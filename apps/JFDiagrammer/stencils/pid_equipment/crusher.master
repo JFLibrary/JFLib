@@ -1,0 +1,287 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Brecher (ISO 10628-2, Zerkleinerungsmaschinen): Gehäuse 30 x 30 mm, unten zum Austrag verjüngt; Aufgabe oben,
+# Austrag unten in der Mitte.  Bauart im Kontextmenü (alle Deutung): allgemein (zwei gezahnte Backen),
+# Backenbrecher (feste, schraffierte Backe und Schwinge am Drehpunkt), Kegelbrecher (Mantel und Brechkegel),
+# Walzenbrecher (zwei Walzen), Hammerbrecher (Rotor mit vier Hämmern über dem Rost).
+# Visio: Brecher, Brechmaschine, Walzenbrecher, Hammerbrecher, Versch. Brecher 1/2.
+master: Crusher
+name.de: Brecher
+name.en: Crusher
+name.es: Trituradora
+name.it: Frantoio
+name.fr: Concasseur
+prompt.de: Brecher nach ISO 10628: Aufgabe oben, Austrag unten; Bauart (allgemein, Backen-, Kegel-, Walzen-, Hammerbrecher) im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Crusher to ISO 10628: feed at the top, discharge at the bottom; kind (general, jaw, cone, roll, hammer crusher) in the context menu. Variants in the context menu.
+prompt.es: Trituradora según ISO 10628: alimentación arriba, descarga abajo; tipo (general, de mandíbulas, de cono, de rodillos, de martillos) en el menú contextual. Variantes en el menú contextual.
+prompt.it: Frantoio secondo ISO 10628: alimentazione in alto, scarico in basso; tipo (generico, a mascelle, a cono, a rulli, a martelli) nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Concasseur selon l'ISO 10628 : alimentation en haut, décharge en bas ; type (général, à mâchoires, à cône, à cylindres, à marteaux) dans le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Brecher, Brechmaschine, Backenbrecher, Kegelbrecher, Walzenbrecher, Hammerbrecher, Zerkleinerung, ISO 10628
+keywords.en: crusher, crushing machine, jaw crusher, cone crusher, roll crusher, hammer crusher, size reduction, ISO 10628
+keywords.es: trituradora, quebrantadora, mandíbulas, cono, rodillos, martillos, trituración, ISO 10628
+keywords.it: frantoio, frantumatore, mascelle, cono, rulli, martelli, frantumazione, ISO 10628
+keywords.fr: concasseur, broyeur, mâchoires, cône, cylindres, marteaux, concassage, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Die Bauart des Brechers"
+        Prompt.en = "The kind of crusher"
+        Prompt.es = "El tipo de trituradora"
+        Prompt.it = "Il tipo di frantoio"
+        Prompt.fr = "Le type de concasseur"
+        Format.de = "Brecher allgemein;Backenbrecher;Kegelbrecher;Walzenbrecher;Hammerbrecher"
+        Format.en = "Crusher, general;Jaw crusher;Cone crusher;Roll crusher;Hammer crusher"
+        Format.es = "Trituradora general;Trituradora de mandíbulas;Trituradora de cono;Trituradora de rodillos;Trituradora de martillos"
+        Format.it = "Frantoio generico;Frantoio a mascelle;Frantoio a cono;Frantoio a rulli;Frantoio a martelli"
+        Format.fr = "Concasseur général;Concasseur à mâchoires;Concasseur à cône;Concasseur à cylindres;Concasseur à marteaux"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Brecher allgemein"
+        Menu.en = "Crusher, general"
+        Menu.es = "Trituradora general"
+        Menu.it = "Frantoio generico"
+        Menu.fr = "Concasseur général"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Backenbrecher"
+        Menu.en = "Jaw crusher"
+        Menu.es = "Trituradora de mandíbulas"
+        Menu.it = "Frantoio a mascelle"
+        Menu.fr = "Concasseur à mâchoires"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Kegelbrecher"
+        Menu.en = "Cone crusher"
+        Menu.es = "Trituradora de cono"
+        Menu.it = "Frantoio a cono"
+        Menu.fr = "Concasseur à cône"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "Walzenbrecher"
+        Menu.en = "Roll crusher"
+        Menu.es = "Trituradora de rodillos"
+        Menu.it = "Frantoio a rulli"
+        Menu.fr = "Concasseur à cylindres"
+Kind4:  Action = SETF(GETREF(Prop.Kind),"INDEX(4,Prop.Kind.Format)")
+        Checked = User.Kind=4; FlyoutChild = TRUE
+        Menu.de = "Hammerbrecher"
+        Menu.en = "Hammer crusher"
+        Menu.es = "Trituradora de martillos"
+        Menu.it = "Frantoio a martelli"
+        Menu.fr = "Concasseur à marteaux"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height*(1/3)
+LineTo  X = Width*(2/3); Y = 0
+LineTo  X = Width*(1/3); Y = 0
+LineTo  X = 0; Y = Height*(1/3)
+LineTo  X = 0; Y = Height
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*(2/15); Y = Height*0.9
+LineTo  X = Width*0.2305; Y = Height*0.8375
+LineTo  X = Width*0.2042; Y = Height*0.725
+LineTo  X = Width*0.3014; Y = Height*0.6625
+LineTo  X = Width*0.275; Y = Height*0.55
+LineTo  X = Width*0.3722; Y = Height*0.4875
+LineTo  X = Width*0.3458; Y = Height*0.375
+LineTo  X = Width*0.443; Y = Height*0.3125
+LineTo  X = Width*(5/12); Y = Height*0.2
+MoveTo  X = Width*(7/12); Y = Height*0.2
+LineTo  X = Width*0.557; Y = Height*0.3125
+LineTo  X = Width*0.6542; Y = Height*0.375
+LineTo  X = Width*0.6278; Y = Height*0.4875
+LineTo  X = Width*0.725; Y = Height*0.55
+LineTo  X = Width*0.6986; Y = Height*0.6625
+LineTo  X = Width*0.7958; Y = Height*0.725
+LineTo  X = Width*0.7695; Y = Height*0.8375
+LineTo  X = Width*(13/15); Y = Height*0.9
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*(7/30); Y = Height*0.9
+LineTo  X = Width*(5/12); Y = Height*0.2
+MoveTo  X = Width*0.27; Y = Height*0.76
+LineTo  X = Width*0.2033; Y = Height*0.72
+MoveTo  X = Width*0.3158; Y = Height*0.585
+LineTo  X = Width*0.2492; Y = Height*0.545
+MoveTo  X = Width*0.3617; Y = Height*0.41
+LineTo  X = Width*0.295; Y = Height*0.37
+MoveTo  X = Width*0.4075; Y = Height*0.235
+LineTo  X = Width*0.3408; Y = Height*0.195
+MoveTo  X = Width*(23/30); Y = Height*(13/15)
+LineTo  X = Width*(7/12); Y = Height*0.2
+Ellipse  X = Width*0.7767; Y = Height*0.9067; A = Width*(49/60); B = Height*0.9067; C = Width*0.7767; D = Height*0.9467
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.9
+LineTo  X = Width*(11/30); Y = Height*(7/30)
+MoveTo  X = Width*0.9; Y = Height*0.9
+LineTo  X = Width*(19/30); Y = Height*(7/30)
+MoveTo  X = Width*0.5; Y = Height*0.7
+LineTo  X = Width*(11/30); Y = Height*(1/3)
+LineTo  X = Width*(19/30); Y = Height*(1/3)
+LineTo  X = Width*0.5; Y = Height*0.7
+LineTo  X = Width*0.5; Y = Height*(14/15)
+
+[Geometry]
+NoShow = NOT(User.Kind=3)
+NoFill = TRUE
+Ellipse  X = Width*(17/60); Y = Height*(8/15); A = Width*(29/60); B = Height*(8/15); C = Width*(17/60); D = Height*(11/15)
+Ellipse  X = Width*(43/60); Y = Height*(8/15); A = Width*(11/12); B = Height*(8/15); C = Width*(43/60); D = Height*(11/15)
+
+[Geometry]
+NoShow = NOT(User.Kind=4)
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*(37/60); B = Height*0.5; C = Width*0.5; D = Height*(37/60)
+MoveTo  X = Width*0.5825; Y = Height*0.5825
+LineTo  X = Width*0.632; Y = Height*0.632
+MoveTo  X = Width*0.4175; Y = Height*0.5825
+LineTo  X = Width*0.368; Y = Height*0.632
+MoveTo  X = Width*0.4175; Y = Height*0.4175
+LineTo  X = Width*0.368; Y = Height*0.368
+MoveTo  X = Width*0.5825; Y = Height*0.4175
+LineTo  X = Width*0.632; Y = Height*0.368
+MoveTo  X = Width*(4/15); Y = Height*0.15
+LineTo  X = Width*(19/60); Y = Height*0.15
+MoveTo  X = Width*0.35; Y = Height*0.15
+LineTo  X = Width*0.4; Y = Height*0.15
+MoveTo  X = Width*(13/30); Y = Height*0.15
+LineTo  X = Width*(29/60); Y = Height*0.15
+MoveTo  X = Width*(31/60); Y = Height*0.15
+LineTo  X = Width*(17/30); Y = Height*0.15
+MoveTo  X = Width*0.6; Y = Height*0.15
+LineTo  X = Width*0.65; Y = Height*0.15
+MoveTo  X = Width*(41/60); Y = Height*0.15
+LineTo  X = Width*(11/15); Y = Height*0.15
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=3)
+Ellipse  X = Width*(17/60); Y = Height*(8/15); A = Width*0.31; B = Height*(8/15); C = Width*(17/60); D = Height*0.56
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=3)
+Ellipse  X = Width*(43/60); Y = Height*(8/15); A = Width*0.7433; B = Height*(8/15); C = Width*(43/60); D = Height*0.56
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=4)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5267; B = Height*0.5; C = Width*0.5; D = Height*0.5267
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=4)
+MoveTo  X = Width*0.6061; Y = Height*0.6485
+LineTo  X = Width*0.6815; Y = Height*0.7239
+LineTo  X = Width*0.7239; Y = Height*0.6815
+LineTo  X = Width*0.6485; Y = Height*0.6061
+LineTo  X = Width*0.6061; Y = Height*0.6485
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=4)
+MoveTo  X = Width*0.3515; Y = Height*0.6061
+LineTo  X = Width*0.2761; Y = Height*0.6815
+LineTo  X = Width*0.3185; Y = Height*0.7239
+LineTo  X = Width*0.3939; Y = Height*0.6485
+LineTo  X = Width*0.3515; Y = Height*0.6061
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=4)
+MoveTo  X = Width*0.3939; Y = Height*0.3515
+LineTo  X = Width*0.3185; Y = Height*0.2761
+LineTo  X = Width*0.2761; Y = Height*0.3185
+LineTo  X = Width*0.3515; Y = Height*0.3939
+LineTo  X = Width*0.3939; Y = Height*0.3515
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=4)
+MoveTo  X = Width*0.6485; Y = Height*0.3939
+LineTo  X = Width*0.7239; Y = Height*0.3185
+LineTo  X = Width*0.6815; Y = Height*0.2761
+LineTo  X = Width*0.6061; Y = Height*0.3515
+LineTo  X = Width*0.6485; Y = Height*0.3939

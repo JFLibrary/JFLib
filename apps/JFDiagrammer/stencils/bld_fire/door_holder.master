@@ -1,0 +1,80 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Feststellanlage (SH-163, Türhaltemagnet; Deutung nach der Art von DIN 14034-6): rotes Quadrat (Rand), unten an der
+# Wand der Haftmagnet als Hufeisen, zur Tür offen, darüber mit Fuge die Ankerplatte der Tür.
+master: Door holder
+name.de: Feststellanlage
+name.en: Door holder
+name.es: Retenedor electromagnético
+name.it: Elettromagnete fermaporta
+name.fr: Ventouse électromagnétique
+prompt.de: Feststellanlage: Türhaltemagnet: hält die Brandschutztür offen und lässt sie bei Alarm zufallen.
+prompt.en: Door holder: hold-open magnet: keeps the fire door open and releases it on alarm.
+prompt.es: Retenedor electromagnético: mantiene abierta la puerta cortafuegos y la suelta en caso de alarma.
+prompt.it: Elettromagnete fermaporta: tiene aperta la porta tagliafuoco e la rilascia in caso di allarme.
+prompt.fr: Ventouse électromagnétique: maintient la porte coupe-feu ouverte et la libère en cas d'alarme.
+keywords.de: Feststellanlage, Türhaltemagnet, Haftmagnet, FSA, Brandschutztür, Brandmeldeanlage, BMA, Brandschutz, Feuerwehrplan, DIN 14034-6
+keywords.en: door holder, hold-open device, door magnet, fire door, fire alarm system, fire detection, fire safety, fire brigade plan
+keywords.es: retenedor, electroimán, puerta cortafuegos, sistema de detección de incendios, protección contra incendios
+keywords.it: fermaporta, elettromagnete, porta tagliafuoco, impianto rivelazione incendi, antincendio
+keywords.fr: ventouse, électroaimant, porte coupe-feu, système de détection incendie, sécurité incendie
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #C1121C
+LineWeight = 0.5 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+DisplayMode = 1
+SelectMode = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# Feld (weiß, roter Rand)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Sign]
+
+[Shape]
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+
+# Haftmagnet (Hufeisen, zur Tür offen)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.24; Y = Height*0.6
+LineTo  X = Width*0.38; Y = Height*0.6
+LineTo  X = Width*0.38; Y = Height*0.3
+LineTo  X = Width*0.62; Y = Height*0.3
+LineTo  X = Width*0.62; Y = Height*0.6
+LineTo  X = Width*0.76; Y = Height*0.6
+LineTo  X = Width*0.76; Y = Height*0.14
+LineTo  X = Width*0.24; Y = Height*0.14
+LineTo  X = Width*0.24; Y = Height*0.6
+
+# Ankerplatte an der Tür
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.18; Y = Height*0.7
+LineTo  X = Width*0.82; Y = Height*0.7
+LineTo  X = Width*0.82; Y = Height*0.8
+LineTo  X = Width*0.18; Y = Height*0.8
+LineTo  X = Width*0.18; Y = Height*0.7

@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# SH-246 Gane-Sarson
+stencil: Data flow Gane Sarson
+file: sw_gane_sarson
+name.de: Datenfluss (Gane-Sarson)
+name.en: Data flow (Gane-Sarson)
+name.es: Flujo de datos (Gane-Sarson)
+name.it: Flusso di dati (Gane-Sarson)
+name.fr: Flux de données (Gane-Sarson)
+category: sw
+masters: gs_process, gs_external_entity, gs_data_store, gs_data_flow
+quick: 4

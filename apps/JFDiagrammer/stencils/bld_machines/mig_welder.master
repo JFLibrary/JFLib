@@ -1,0 +1,108 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# MIG/MAG-Schweißgerät (SH-199): 0,50 x 1,00 m; vorn die Stromquelle, darauf der Drahtvorschubkoffer mit der Drahtspule
+# (Scheibe mit Nabe in einer runden Aussparung), hinten die Gasflasche (Ø 220 mm, Ventil als Loch) zwischen den Rädern, der
+# Brenner vorn links mit dem Schlauchpaket als Linie; nebeneinander mit Fugen.
+master: MIG/MAG welder
+name.de: MIG/MAG-Schweißgerät
+name.en: MIG/MAG welder
+name.es: Equipo de soldadura MIG/MAG
+name.it: Saldatrice MIG/MAG
+name.fr: Poste à souder MIG/MAG
+prompt.de: MIG/MAG-Schweißgerät auf dem Fahrwagen von oben: Stromquelle vorn, Drahtvorschub mit Drahtspule, Gasflasche hinten, Brenner, in echter Größe.
+prompt.en: MIG/MAG welder on its cart from above: power source at the front, wire feeder with wire spool, gas cylinder at the back, torch, in real size.
+prompt.es: Equipo MIG/MAG en carro visto desde arriba: fuente, devanadora con bobina de hilo, botella de gas, antorcha, a tamaño real.
+prompt.it: Saldatrice MIG/MAG su carrello vista dall'alto: generatore, trainafilo con bobina, bombola, torcia, in scala reale.
+prompt.fr: Poste MIG/MAG sur chariot vu de dessus : générateur, dévidoir avec bobine de fil, bouteille de gaz, torche, en taille réelle.
+keywords.de: MIG, MAG, Schutzgasschweißen, Drahtvorschub, Schweißgerät, Schweißen, Schutzgas, Gasflasche
+keywords.en: MIG, MAG, GMAW, wire feeder, welder, welding, shielding gas, gas cylinder
+keywords.es: MIG, MAG, GMAW, devanadora, soldadura, gas de protección, botella de gas
+keywords.it: MIG, MAG, GMAW, trainafilo, saldatura, gas di protezione, bombola
+keywords.fr: MIG, MAG, GMAW, dévidoir, soudage, gaz de protection, bouteille de gaz
+scale: 1:50
+
+[Shape]
+Width = 500 mm
+Width.us = 19.68504 in
+Height = 1000 mm
+Height.us = 39.37008 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Stromquelle
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.13
+LineTo  X = Width*0.9; Y = Height*0.13
+LineTo  X = Width*0.9; Y = Height*0.42
+LineTo  X = Width*0.1; Y = Height*0.42
+LineTo  X = Width*0.1; Y = Height*0.13
+
+# Drahtvorschubkoffer
+[Geometry]
+MoveTo  X = Width*0.14; Y = Height*0.45
+LineTo  X = Width*0.86; Y = Height*0.45
+LineTo  X = Width*0.86; Y = Height*0.74
+LineTo  X = Width*0.14; Y = Height*0.74
+LineTo  X = Width*0.14; Y = Height*0.45
+MoveTo  X = Width*0.73; Y = Height*0.595
+EllipticalArcTo  X = Width*0.27; Y = Height*0.595; A = Width*0.5; B = Height*0.71; C = 0 deg; D = Width/Height*2
+EllipticalArcTo  X = Width*0.73; Y = Height*0.595; A = Width*0.5; B = Height*0.48; C = 0 deg; D = Width/Height*2
+
+# Drahtspule
+[Geometry]
+MoveTo  X = Width*0.68; Y = Height*0.595
+EllipticalArcTo  X = Width*0.32; Y = Height*0.595; A = Width*0.5; B = Height*0.685; C = 0 deg; D = Width/Height*2
+EllipticalArcTo  X = Width*0.68; Y = Height*0.595; A = Width*0.5; B = Height*0.505; C = 0 deg; D = Width/Height*2
+MoveTo  X = Width*0.55; Y = Height*0.595
+EllipticalArcTo  X = Width*0.45; Y = Height*0.595; A = Width*0.5; B = Height*0.62; C = 0 deg; D = Width/Height*2
+EllipticalArcTo  X = Width*0.55; Y = Height*0.595; A = Width*0.5; B = Height*0.57; C = 0 deg; D = Width/Height*2
+
+# Gasflasche mit Ventil (Loch)
+[Geometry]
+MoveTo  X = Width*0.72; Y = Height*0.88
+EllipticalArcTo  X = Width*0.28; Y = Height*0.88; A = Width*0.5; B = Height*0.99; C = 0 deg; D = Width/Height*2
+EllipticalArcTo  X = Width*0.72; Y = Height*0.88; A = Width*0.5; B = Height*0.77; C = 0 deg; D = Width/Height*2
+MoveTo  X = Width*0.57; Y = Height*0.88
+EllipticalArcTo  X = Width*0.43; Y = Height*0.88; A = Width*0.5; B = Height*0.915; C = 0 deg; D = Width/Height*2
+EllipticalArcTo  X = Width*0.57; Y = Height*0.88; A = Width*0.5; B = Height*0.845; C = 0 deg; D = Width/Height*2
+
+# Räder
+[Geometry]
+MoveTo  X = 0; Y = Height*0.79
+LineTo  X = Width*0.08; Y = Height*0.79
+LineTo  X = Width*0.08; Y = Height*0.97
+LineTo  X = 0; Y = Height*0.97
+LineTo  X = 0; Y = Height*0.79
+
+[Geometry]
+MoveTo  X = Width*0.92; Y = Height*0.79
+LineTo  X = Width; Y = Height*0.79
+LineTo  X = Width; Y = Height*0.97
+LineTo  X = Width*0.92; Y = Height*0.97
+LineTo  X = Width*0.92; Y = Height*0.79
+
+# Brenner
+[Geometry]
+MoveTo  X = Width*0.08; Y = 0
+LineTo  X = Width*0.44; Y = 0
+LineTo  X = Width*0.44; Y = Height*0.05
+LineTo  X = Width*0.08; Y = Height*0.05
+LineTo  X = Width*0.08; Y = 0
+
+# Schlauchpaket
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.22; Y = Height*0.45
+LineTo  X = Width*0.04; Y = Height*0.4
+LineTo  X = Width*0.04; Y = Height*0.09
+LineTo  X = Width*0.12; Y = Height*0.05

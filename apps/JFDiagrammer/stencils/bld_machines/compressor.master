@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kompressor (SH-199): 1,20 x 0,60 m; der Kessel (Achteck) mit zwei Aussparungen, darin Motor und Verdichter
+# mit Fugen ringsum.
+master: Air compressor
+name.de: Kompressor
+name.en: Compressor
+name.es: Compresor
+name.it: Compressore
+name.fr: Compresseur
+prompt.de: Kolbenkompressor mit liegendem Kessel von oben, in echter Größe.
+prompt.en: Piston compressor with a horizontal tank from above, in real size.
+prompt.es: Compresor de pistón con calderín horizontal, a tamaño real.
+prompt.it: Compressore a pistoni con serbatoio orizzontale, in scala reale.
+prompt.fr: Compresseur à piston avec réservoir horizontal, en taille réelle.
+keywords.de: Kompressor, Druckluft, Verdichter, Kessel, Maschine, Werkstatt, Fabrik, Fertigung, Fabrikplan
+keywords.en: compressor, compressed air, air tank, machine, workshop, plant, factory, production, plant layout
+keywords.es: compresor, aire comprimido, máquina, taller, fábrica, producción
+keywords.it: compressore, aria compressa, macchina, officina, fabbrica, produzione
+keywords.fr: compresseur, air comprimé, machine, atelier, usine, production
+scale: 1:50
+
+[Shape]
+Width = 1200 mm
+Width.us = 47.24409 in
+Height = 600 mm
+Height.us = 23.62205 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Kessel mit zwei Aussparungen
+[Geometry]
+MoveTo  X = Width*0.06; Y = 0
+LineTo  X = Width*0.94; Y = 0
+LineTo  X = Width; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = Width*0.94; Y = Height
+LineTo  X = Width*0.06; Y = Height
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.06; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height*0.2
+LineTo  X = Width*0.46; Y = Height*0.2
+LineTo  X = Width*0.46; Y = Height*0.8
+LineTo  X = Width*0.2; Y = Height*0.8
+LineTo  X = Width*0.2; Y = Height*0.2
+
+[Geometry]
+MoveTo  X = Width*0.54; Y = Height*0.25
+LineTo  X = Width*0.78; Y = Height*0.25
+LineTo  X = Width*0.78; Y = Height*0.75
+LineTo  X = Width*0.54; Y = Height*0.75
+LineTo  X = Width*0.54; Y = Height*0.25
+
+# Motor
+[Geometry]
+MoveTo  X = Width*0.23; Y = Height*0.24
+LineTo  X = Width*0.43; Y = Height*0.24
+LineTo  X = Width*0.43; Y = Height*0.76
+LineTo  X = Width*0.23; Y = Height*0.76
+LineTo  X = Width*0.23; Y = Height*0.24
+
+# Verdichter
+[Geometry]
+MoveTo  X = Width*0.57; Y = Height*0.29
+LineTo  X = Width*0.75; Y = Height*0.29
+LineTo  X = Width*0.75; Y = Height*0.71
+LineTo  X = Width*0.57; Y = Height*0.71
+LineTo  X = Width*0.57; Y = Height*0.29

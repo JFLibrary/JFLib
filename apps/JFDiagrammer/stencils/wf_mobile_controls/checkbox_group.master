@@ -1,0 +1,827 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Kontrollkästchengruppe: 2 bis 8 Kästchen untereinander (je 160 x 28 px), jedes mit eigenem Haken (Prop.C1 bis C8,
+# Kontextmenü).  Visio: „Kontrollkästchen“ (die Gruppe, SH-233, SH-239).
+master: Check box group
+name.de: Kontrollkästchengruppe
+name.en: Check box group
+name.es: Grupo de casillas
+name.it: Gruppo di caselle di controllo
+name.fr: Groupe de cases à cocher
+prompt.de: Kontrollkästchen untereinander, jedes für sich an oder aus. Anzahl in den Shape-Daten, Haken im Kontextmenü.
+prompt.en: Check boxes in a column, each on or off. Count in the shape data, ticks in the shortcut menu.
+prompt.es: Casillas en columna, cada una activada o no. Número en los datos de forma, marcas en el menú contextual.
+prompt.it: Caselle in colonna, ciascuna attiva o no. Numero nei dati forma, spunte nel menu di scelta rapida.
+prompt.fr: Cases à cocher en colonne, chacune cochée ou non. Nombre dans les données de forme, coches dans le menu contextuel.
+keywords.de: Kontrollkästchen, Gruppe, Mehrfachauswahl, Checkbox, Liste
+keywords.en: check boxes, group, multiple choice, checklist
+keywords.es: casillas, grupo, selección múltiple
+keywords.it: caselle, gruppo, scelta multipla
+keywords.fr: cases à cocher, groupe, choix multiple
+
+[Shape]
+Width = 32 mm
+Width.us = 1.28 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+Height = SETATREF(User.IS,SETATREFEVAL((SETATREFEXPR()-User.E)/User.N))*User.N+User.E
+DisplayMode = 1
+LocPinY = Height
+PinY = 16.8 mm
+PinY.us = 0.672 in
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Zahl der Elemente (2 bis 8, Shape-Daten)
+N:                  Value = MIN(MAX(ROUND(Prop.Count,0),2),8)
+# die Größe eines Elements; Strecken ändert sie (SETATREF)
+IS:                 Value = 5.6 mm
+                    Value.us = 0.224 in
+# fester Rand vor den Elementen
+E0:                 Value = 0
+# feste Ränder zusammen
+E:                  Value = 0
+# die gezeichnete Größe eines Elements
+S1:                 Value = (Height-User.E)/User.N
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Property]
+C1:  Type = 3; Value = TRUE
+    Label.de = "Option 1"
+    Label.en = "Option 1"
+    Label.es = "Opción 1"
+    Label.it = "Opzione 1"
+    Label.fr = "Option 1"
+    Prompt.de = "Ob Option 1 angekreuzt ist"
+    Prompt.en = "Whether option 1 is ticked"
+    Prompt.es = "Si la opción 1 está marcada"
+    Prompt.it = "Se l'opzione 1 è spuntata"
+    Prompt.fr = "Si l'option 1 est cochée"
+    Invisible = User.N<1
+C2:  Type = 3; Value = FALSE
+    Label.de = "Option 2"
+    Label.en = "Option 2"
+    Label.es = "Opción 2"
+    Label.it = "Opzione 2"
+    Label.fr = "Option 2"
+    Prompt.de = "Ob Option 2 angekreuzt ist"
+    Prompt.en = "Whether option 2 is ticked"
+    Prompt.es = "Si la opción 2 está marcada"
+    Prompt.it = "Se l'opzione 2 è spuntata"
+    Prompt.fr = "Si l'option 2 est cochée"
+    Invisible = User.N<2
+C3:  Type = 3; Value = TRUE
+    Label.de = "Option 3"
+    Label.en = "Option 3"
+    Label.es = "Opción 3"
+    Label.it = "Opzione 3"
+    Label.fr = "Option 3"
+    Prompt.de = "Ob Option 3 angekreuzt ist"
+    Prompt.en = "Whether option 3 is ticked"
+    Prompt.es = "Si la opción 3 está marcada"
+    Prompt.it = "Se l'opzione 3 è spuntata"
+    Prompt.fr = "Si l'option 3 est cochée"
+    Invisible = User.N<3
+C4:  Type = 3; Value = FALSE
+    Label.de = "Option 4"
+    Label.en = "Option 4"
+    Label.es = "Opción 4"
+    Label.it = "Opzione 4"
+    Label.fr = "Option 4"
+    Prompt.de = "Ob Option 4 angekreuzt ist"
+    Prompt.en = "Whether option 4 is ticked"
+    Prompt.es = "Si la opción 4 está marcada"
+    Prompt.it = "Se l'opzione 4 è spuntata"
+    Prompt.fr = "Si l'option 4 est cochée"
+    Invisible = User.N<4
+C5:  Type = 3; Value = FALSE
+    Label.de = "Option 5"
+    Label.en = "Option 5"
+    Label.es = "Opción 5"
+    Label.it = "Opzione 5"
+    Label.fr = "Option 5"
+    Prompt.de = "Ob Option 5 angekreuzt ist"
+    Prompt.en = "Whether option 5 is ticked"
+    Prompt.es = "Si la opción 5 está marcada"
+    Prompt.it = "Se l'opzione 5 è spuntata"
+    Prompt.fr = "Si l'option 5 est cochée"
+    Invisible = User.N<5
+C6:  Type = 3; Value = FALSE
+    Label.de = "Option 6"
+    Label.en = "Option 6"
+    Label.es = "Opción 6"
+    Label.it = "Opzione 6"
+    Label.fr = "Option 6"
+    Prompt.de = "Ob Option 6 angekreuzt ist"
+    Prompt.en = "Whether option 6 is ticked"
+    Prompt.es = "Si la opción 6 está marcada"
+    Prompt.it = "Se l'opzione 6 è spuntata"
+    Prompt.fr = "Si l'option 6 est cochée"
+    Invisible = User.N<6
+C7:  Type = 3; Value = FALSE
+    Label.de = "Option 7"
+    Label.en = "Option 7"
+    Label.es = "Opción 7"
+    Label.it = "Opzione 7"
+    Label.fr = "Option 7"
+    Prompt.de = "Ob Option 7 angekreuzt ist"
+    Prompt.en = "Whether option 7 is ticked"
+    Prompt.es = "Si la opción 7 está marcada"
+    Prompt.it = "Se l'opzione 7 è spuntata"
+    Prompt.fr = "Si l'option 7 est cochée"
+    Invisible = User.N<7
+C8:  Type = 3; Value = FALSE
+    Label.de = "Option 8"
+    Label.en = "Option 8"
+    Label.es = "Opción 8"
+    Label.it = "Opzione 8"
+    Label.fr = "Option 8"
+    Prompt.de = "Ob Option 8 angekreuzt ist"
+    Prompt.en = "Whether option 8 is ticked"
+    Prompt.es = "Si la opción 8 está marcada"
+    Prompt.it = "Se l'opzione 8 è spuntata"
+    Prompt.fr = "Si l'option 8 est cochée"
+    Invisible = User.N<8
+Count:  Type = 2; Format = "0"; Value = 3
+       Label.de = "Anzahl"
+       Label.en = "Count"
+       Label.es = "Número"
+       Label.it = "Numero"
+       Label.fr = "Nombre"
+       Prompt.de = "Zahl der Elemente (2 bis 8)"
+       Prompt.en = "Number of items (2 to 8)"
+       Prompt.es = "Número de elementos (de 2 a 8)"
+       Prompt.it = "Numero di elementi (da 2 a 8)"
+       Prompt.fr = "Nombre d'éléments (2 à 8)"
+
+[Actions]
+C1:  Action = SETF(GETREF(Prop.C1),NOT(Prop.C1))
+     Checked = Prop.C1
+     Disabled = User.N<1
+     Menu.de = "Option 1"
+     Menu.en = "Option 1"
+     Menu.es = "Opción 1"
+     Menu.it = "Opzione 1"
+     Menu.fr = "Option 1"
+C2:  Action = SETF(GETREF(Prop.C2),NOT(Prop.C2))
+     Checked = Prop.C2
+     Disabled = User.N<2
+     Menu.de = "Option 2"
+     Menu.en = "Option 2"
+     Menu.es = "Opción 2"
+     Menu.it = "Opzione 2"
+     Menu.fr = "Option 2"
+C3:  Action = SETF(GETREF(Prop.C3),NOT(Prop.C3))
+     Checked = Prop.C3
+     Disabled = User.N<3
+     Menu.de = "Option 3"
+     Menu.en = "Option 3"
+     Menu.es = "Opción 3"
+     Menu.it = "Opzione 3"
+     Menu.fr = "Option 3"
+C4:  Action = SETF(GETREF(Prop.C4),NOT(Prop.C4))
+     Checked = Prop.C4
+     Disabled = User.N<4
+     Menu.de = "Option 4"
+     Menu.en = "Option 4"
+     Menu.es = "Opción 4"
+     Menu.it = "Opzione 4"
+     Menu.fr = "Option 4"
+C5:  Action = SETF(GETREF(Prop.C5),NOT(Prop.C5))
+     Checked = Prop.C5
+     Disabled = User.N<5
+     Menu.de = "Option 5"
+     Menu.en = "Option 5"
+     Menu.es = "Opción 5"
+     Menu.it = "Opzione 5"
+     Menu.fr = "Option 5"
+C6:  Action = SETF(GETREF(Prop.C6),NOT(Prop.C6))
+     Checked = Prop.C6
+     Disabled = User.N<6
+     Menu.de = "Option 6"
+     Menu.en = "Option 6"
+     Menu.es = "Opción 6"
+     Menu.it = "Opzione 6"
+     Menu.fr = "Option 6"
+C7:  Action = SETF(GETREF(Prop.C7),NOT(Prop.C7))
+     Checked = Prop.C7
+     Disabled = User.N<7
+     Menu.de = "Option 7"
+     Menu.en = "Option 7"
+     Menu.es = "Opción 7"
+     Menu.it = "Opzione 7"
+     Menu.fr = "Option 7"
+C8:  Action = SETF(GETREF(Prop.C8),NOT(Prop.C8))
+     Checked = Prop.C8
+     Disabled = User.N<8
+     Menu.de = "Option 8"
+     Menu.en = "Option 8"
+     Menu.es = "Opción 8"
+     Menu.it = "Opzione 8"
+     Menu.fr = "Option 8"
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Item1]
+text.de: Option 1
+text.en: Option 1
+text.es: Opción 1
+text.it: Opzione 1
+text.fr: Option 1
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(1,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<1
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<1
+MoveTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*0.3; Y = Height*0.5-User.P*8
+ArcTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*1; Y = Height*0.5-User.P*8; A = -MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = User.P*16; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.8)
+ArcTo  X = User.P*16; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.1; A = MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+MoveTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*0.1; Y = Height*0.5+User.P*8
+ArcTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*0.9; Y = Height*0.5+User.P*8; A = -MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = 0; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*1
+ArcTo  X = 0; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.2); A = MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+
+# das Häkchen
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<1,NOT(Sheet.1!Prop.C1))
+MoveTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P*3.4
+LineTo  X = User.P*13; Y = Height*0.5+User.P*3.4
+LineTo  X = User.P*11.8; Y = Height*0.5+User.P*4.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P
+LineTo  X = User.P*4; Y = Height*0.5+User.P*1.8
+LineTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+
+[Part Item2]
+text.de: Option 2
+text.en: Option 2
+text.es: Opción 2
+text.it: Opzione 2
+text.fr: Option 2
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(2,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<2
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<2
+MoveTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*0.2; Y = Height*0.5-User.P*8
+ArcTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*0.8; Y = Height*0.5-User.P*8; A = MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = User.P*16; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.9)
+ArcTo  X = User.P*16; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.2; A = MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+MoveTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*0.8; Y = Height*0.5+User.P*8
+ArcTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*0.3; Y = Height*0.5+User.P*8; A = -MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = 0; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.3
+ArcTo  X = 0; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.9); A = -MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+
+# das Häkchen
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<2,NOT(Sheet.1!Prop.C2))
+MoveTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P*3.4
+LineTo  X = User.P*13; Y = Height*0.5+User.P*3.4
+LineTo  X = User.P*11.8; Y = Height*0.5+User.P*4.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P
+LineTo  X = User.P*4; Y = Height*0.5+User.P*1.8
+LineTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+
+[Part Item3]
+text.de: Option 3
+text.en: Option 3
+text.es: Opción 3
+text.it: Opzione 3
+text.fr: Option 3
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(3,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<3
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<3
+MoveTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*1; Y = Height*0.5-User.P*8
+ArcTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*0.1; Y = Height*0.5-User.P*8; A = -MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = User.P*16; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.2)
+ArcTo  X = User.P*16; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.7; A = -MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+MoveTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*0.3; Y = Height*0.5+User.P*8
+ArcTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*1; Y = Height*0.5+User.P*8; A = MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = 0; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.9
+ArcTo  X = 0; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.1); A = MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+
+# das Häkchen
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<3,NOT(Sheet.1!Prop.C3))
+MoveTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P*3.4
+LineTo  X = User.P*13; Y = Height*0.5+User.P*3.4
+LineTo  X = User.P*11.8; Y = Height*0.5+User.P*4.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P
+LineTo  X = User.P*4; Y = Height*0.5+User.P*1.8
+LineTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+
+[Part Item4]
+text.de: Option 4
+text.en: Option 4
+text.es: Opción 4
+text.it: Opzione 4
+text.fr: Option 4
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(4,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<4
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<4
+MoveTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*0.9; Y = Height*0.5-User.P*8
+ArcTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*0.3; Y = Height*0.5-User.P*8; A = MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = User.P*16; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.2)
+ArcTo  X = User.P*16; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*1; A = -MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+MoveTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*0.7; Y = Height*0.5+User.P*8
+ArcTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*0.1; Y = Height*0.5+User.P*8; A = MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = 0; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.1
+ArcTo  X = 0; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.8); A = -MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+
+# das Häkchen
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<4,NOT(Sheet.1!Prop.C4))
+MoveTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P*3.4
+LineTo  X = User.P*13; Y = Height*0.5+User.P*3.4
+LineTo  X = User.P*11.8; Y = Height*0.5+User.P*4.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P
+LineTo  X = User.P*4; Y = Height*0.5+User.P*1.8
+LineTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+
+[Part Item5]
+text.de: Option 5
+text.en: Option 5
+text.es: Opción 5
+text.it: Opzione 5
+text.fr: Option 5
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(5,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<5
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<5
+MoveTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*0.3; Y = Height*0.5-User.P*8
+ArcTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*1; Y = Height*0.5-User.P*8; A = -MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = User.P*16; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.8)
+ArcTo  X = User.P*16; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.1; A = MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+MoveTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*0.1; Y = Height*0.5+User.P*8
+ArcTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*0.9; Y = Height*0.5+User.P*8; A = -MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = 0; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*1
+ArcTo  X = 0; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.2); A = MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+
+# das Häkchen
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<5,NOT(Sheet.1!Prop.C5))
+MoveTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P*3.4
+LineTo  X = User.P*13; Y = Height*0.5+User.P*3.4
+LineTo  X = User.P*11.8; Y = Height*0.5+User.P*4.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P
+LineTo  X = User.P*4; Y = Height*0.5+User.P*1.8
+LineTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+
+[Part Item6]
+text.de: Option 6
+text.en: Option 6
+text.es: Opción 6
+text.it: Opzione 6
+text.fr: Option 6
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(6,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<6
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<6
+MoveTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*0.2; Y = Height*0.5-User.P*8
+ArcTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*0.8; Y = Height*0.5-User.P*8; A = MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = User.P*16; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.9)
+ArcTo  X = User.P*16; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.2; A = MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+MoveTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*0.8; Y = Height*0.5+User.P*8
+ArcTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*0.3; Y = Height*0.5+User.P*8; A = -MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = 0; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.3
+ArcTo  X = 0; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.9); A = -MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+
+# das Häkchen
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<6,NOT(Sheet.1!Prop.C6))
+MoveTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P*3.4
+LineTo  X = User.P*13; Y = Height*0.5+User.P*3.4
+LineTo  X = User.P*11.8; Y = Height*0.5+User.P*4.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P
+LineTo  X = User.P*4; Y = Height*0.5+User.P*1.8
+LineTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+
+[Part Item7]
+text.de: Option 7
+text.en: Option 7
+text.es: Opción 7
+text.it: Opzione 7
+text.fr: Option 7
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(7,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<7
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<7
+MoveTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*1; Y = Height*0.5-User.P*8
+ArcTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*0.1; Y = Height*0.5-User.P*8; A = -MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = User.P*16; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.2)
+ArcTo  X = User.P*16; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.7; A = -MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+MoveTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*0.3; Y = Height*0.5+User.P*8
+ArcTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*1; Y = Height*0.5+User.P*8; A = MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = 0; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.9
+ArcTo  X = 0; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.1); A = MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+
+# das Häkchen
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<7,NOT(Sheet.1!Prop.C7))
+MoveTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P*3.4
+LineTo  X = User.P*13; Y = Height*0.5+User.P*3.4
+LineTo  X = User.P*11.8; Y = Height*0.5+User.P*4.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P
+LineTo  X = User.P*4; Y = Height*0.5+User.P*1.8
+LineTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+
+[Part Item8]
+text.de: Option 8
+text.en: Option 8
+text.es: Opción 8
+text.it: Opzione 8
+text.fr: Option 8
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.E0-Sheet.1!User.S1*(MIN(8,Sheet.1!User.N)-0.5))
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.S1)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<8
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.N<8
+MoveTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*0.9; Y = Height*0.5-User.P*8
+ArcTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*0.3; Y = Height*0.5-User.P*8; A = MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = User.P*16; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.2)
+ArcTo  X = User.P*16; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*1; A = -MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+MoveTo  X = User.P*16+MIN(User.P*2.5,(User.P*16)*0.08)*0.7; Y = Height*0.5+User.P*8
+ArcTo  X = -MIN(User.P*2.5,(User.P*16)*0.08)*0.1; Y = Height*0.5+User.P*8; A = MIN(User.P*1.3,(User.P*16)*0.025)
+MoveTo  X = 0; Y = Height*0.5+User.P*8+MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.1
+ArcTo  X = 0; Y = Height*0.5-User.P*8-(MIN(User.P*2.5,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.12)*0.8); A = -MIN(User.P*0.9,(Height*0.5+User.P*8-(Height*0.5-User.P*8))*0.05)
+
+# das Häkchen
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<8,NOT(Sheet.1!Prop.C8))
+MoveTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P*3.4
+LineTo  X = User.P*13; Y = Height*0.5+User.P*3.4
+LineTo  X = User.P*11.8; Y = Height*0.5+User.P*4.6
+LineTo  X = User.P*6.4; Y = Height*0.5-User.P
+LineTo  X = User.P*4; Y = Height*0.5+User.P*1.8
+LineTo  X = User.P*2.8; Y = Height*0.5+User.P*0.6

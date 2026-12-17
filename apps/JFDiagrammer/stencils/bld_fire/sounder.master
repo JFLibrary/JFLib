@@ -1,0 +1,77 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Akustischer Signalgeber (SH-163, Deutung): rotes Quadrat (Rand), darin ein Trichter mit Schall.
+master: Sounder
+name.de: Akustischer Signalgeber
+name.en: Sounder
+name.es: Sirena
+name.it: Sirena
+name.fr: Sirène
+prompt.de: Akustischer Signalgeber (Sirene, Hupe) der Brandmeldeanlage.
+prompt.en: Sounder (siren, horn) of the fire alarm system.
+prompt.es: Sirena del sistema de incendios.
+prompt.it: Sirena dell'impianto antincendio.
+prompt.fr: Sirène du système de détection incendie.
+keywords.de: Signalgeber, Sirene, Hupe, Alarm, Brandmeldeanlage, BMA, Brandschutz, Feuerwehrplan, DIN 14034-6
+keywords.en: sounder, siren, horn, alarm, fire alarm system, fire detection, fire safety, fire brigade plan
+keywords.es: sirena, alarma, sistema de detección de incendios, protección contra incendios
+keywords.it: sirena, allarme, impianto rivelazione incendi, antincendio
+keywords.fr: sirène, alarme, système de détection incendie, sécurité incendie
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #C1121C
+LineWeight = 0.5 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+DisplayMode = 1
+SelectMode = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# Feld
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Sign]
+
+[Shape]
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+
+# Trichter
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.38
+LineTo  X = Width*0.36; Y = Height*0.38
+LineTo  X = Width*0.64; Y = Height*0.14
+LineTo  X = Width*0.64; Y = Height*0.86
+LineTo  X = Width*0.36; Y = Height*0.62
+LineTo  X = Width*0.2; Y = Height*0.62
+LineTo  X = Width*0.2; Y = Height*0.38
+
+# Schall
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.72; Y = Height*0.46
+LineTo  X = Width*0.84; Y = Height*0.46
+LineTo  X = Width*0.84; Y = Height*0.54
+LineTo  X = Width*0.72; Y = Height*0.54
+LineTo  X = Width*0.72; Y = Height*0.46

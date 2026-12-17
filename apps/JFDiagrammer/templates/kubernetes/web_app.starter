@@ -1,0 +1,101 @@
+# Erzeugt von templates/make_arch_templates.py (JD34) -- nicht von Hand ändern.
+starter: web_app
+name.de: Beispiel: Webanwendung im Cluster
+name.en: Sample: web application in a cluster
+name.es: Ejemplo: aplicación web en un clúster
+name.it: Esempio: applicazione web in un cluster
+name.fr: Exemple : application web dans un cluster
+description.de: Eine Webanwendung in einem Namespace: Ingress, Service, Deployment mit Pods, Einstellungen und Speicher, zum Abwandeln.
+description.en: A web application in a namespace: ingress, service, deployment with pods, settings and storage, to adapt.
+description.es: Una aplicación web en un namespace: ingress, servicio, deployment con pods, ajustes y almacenamiento, para adaptar.
+description.it: Un'applicazione web in un namespace: ingress, servizio, deployment con pod, impostazioni e memoria, da adattare.
+description.fr: Une application web dans un namespace : ingress, service, deployment avec pods, paramètres et stockage, à adapter.
+
+[Shapes]
+title:  Stencil = "c4"; Master = "Diagram title"
+        PinX = 80 mm; PinY = 195 mm; PinX.us = 3.15 in; PinY.us = 7.7 in
+        Width = 140 mm; Height = 15 mm; Width.us = 5.5 in; Height.us = 0.6 in
+        Text.de = "Kubernetes: Webanwendung im Cluster\n{cp 1}Namespace shop im Cluster produktion"; Text.en = "Kubernetes: web application in a cluster\n{cp 1}Namespace shop in the cluster production"; Text.es = "Kubernetes: aplicación web en un clúster\n{cp 1}Namespace shop en el clúster producción"
+        Text.it = "Kubernetes: applicazione web in un cluster\n{cp 1}Namespace shop nel cluster produzione"; Text.fr = "Kubernetes : application web dans un cluster\n{cp 1}Namespace shop dans le cluster production"
+cluster: Stencil = "kubernetes"; Master = "Cluster frame"
+        PinX = 145 mm; PinY = 98 mm; PinX.us = 5.7 in; PinY.us = 3.85 in
+        Width = 220 mm; Height = 160 mm; Width.us = 8.65 in; Height.us = 6.3 in
+        Text.de = "Cluster: produktion"; Text.en = "Cluster: production"; Text.es = "Clúster: producción"
+        Text.it = "Cluster: produzione"; Text.fr = "Cluster : production"
+ns:     Stencil = "kubernetes"; Master = "Namespace frame"
+        PinX = 120 mm; PinY = 95 mm; PinX.us = 4.7 in; PinY.us = 3.75 in
+        Width = 150 mm; Height = 130 mm; Width.us = 5.9 in; Height.us = 5.1 in
+        In = "cluster"
+        Text.de = "Namespace: shop"; Text.en = "Namespace: shop"; Text.es = "Namespace: shop"
+        Text.it = "Namespace: shop"; Text.fr = "Namespace : shop"
+ing:    Stencil = "kubernetes"; Master = "Ingress"
+        PinX = 70 mm; PinY = 140 mm; PinX.us = 2.75 in; PinY.us = 5.5 in
+        In = "ns"
+        Text.de = "shop.example"; Text.en = "shop.example"; Text.es = "shop.example"
+        Text.it = "shop.example"; Text.fr = "shop.example"
+svc:    Stencil = "kubernetes"; Master = "Service"
+        PinX = 115 mm; PinY = 140 mm; PinX.us = 4.55 in; PinY.us = 5.5 in
+        In = "ns"
+        Text.de = "shop"; Text.en = "shop"; Text.es = "shop"
+        Text.it = "shop"; Text.fr = "shop"
+pod1:   Stencil = "kubernetes"; Master = "Pod"
+        PinX = 165 mm; PinY = 140 mm; PinX.us = 6.5 in; PinY.us = 5.5 in
+        In = "ns"
+        Text.de = "shop-7d4f-a"; Text.en = "shop-7d4f-a"; Text.es = "shop-7d4f-a"
+        Text.it = "shop-7d4f-a"; Text.fr = "shop-7d4f-a"
+dep:    Stencil = "kubernetes"; Master = "Deployment"
+        PinX = 70 mm; PinY = 95 mm; PinX.us = 2.75 in; PinY.us = 3.75 in
+        In = "ns"
+        Text.de = "shop"; Text.en = "shop"; Text.es = "shop"
+        Text.it = "shop"; Text.fr = "shop"
+rs:     Stencil = "kubernetes"; Master = "ReplicaSet"
+        PinX = 115 mm; PinY = 95 mm; PinX.us = 4.55 in; PinY.us = 3.75 in
+        In = "ns"
+        Text.de = "shop-7d4f"; Text.en = "shop-7d4f"; Text.es = "shop-7d4f"
+        Text.it = "shop-7d4f"; Text.fr = "shop-7d4f"
+pod2:   Stencil = "kubernetes"; Master = "Pod"
+        PinX = 165 mm; PinY = 95 mm; PinX.us = 6.5 in; PinY.us = 3.75 in
+        In = "ns"
+        Text.de = "shop-7d4f-b"; Text.en = "shop-7d4f-b"; Text.es = "shop-7d4f-b"
+        Text.it = "shop-7d4f-b"; Text.fr = "shop-7d4f-b"
+cm:     Stencil = "kubernetes"; Master = "ConfigMap"
+        PinX = 70 mm; PinY = 50 mm; PinX.us = 2.75 in; PinY.us = 1.95 in
+        In = "ns"
+        Text.de = "shop-config"; Text.en = "shop-config"; Text.es = "shop-config"
+        Text.it = "shop-config"; Text.fr = "shop-config"
+sec:    Stencil = "kubernetes"; Master = "Secret"
+        PinX = 115 mm; PinY = 50 mm; PinX.us = 4.55 in; PinY.us = 1.95 in
+        In = "ns"
+        Text.de = "shop-db"; Text.en = "shop-db"; Text.es = "shop-db"
+        Text.it = "shop-db"; Text.fr = "shop-db"
+pvc:    Stencil = "kubernetes"; Master = "PersistentVolumeClaim"
+        PinX = 165 mm; PinY = 50 mm; PinX.us = 6.5 in; PinY.us = 1.95 in
+        In = "ns"
+        Text.de = "daten"; Text.en = "daten"; Text.es = "daten"
+        Text.it = "daten"; Text.fr = "daten"
+pv:     Stencil = "kubernetes"; Master = "PersistentVolume"
+        PinX = 225 mm; PinY = 50 mm; PinX.us = 8.85 in; PinY.us = 1.95 in
+        In = "cluster"
+        Text.de = "pv-0042"; Text.en = "pv-0042"; Text.es = "pv-0042"
+        Text.it = "pv-0042"; Text.fr = "pv-0042"
+user:   Stencil = "kubernetes"; Master = "User"
+        PinX = 18 mm; PinY = 140 mm; PinX.us = 0.7 in; PinY.us = 5.5 in
+        Text.de = "Kundin"; Text.en = "Customer"; Text.es = "Cliente"
+        Text.it = "Cliente"; Text.fr = "Cliente"
+helm:   Stencil = "kubernetes"; Master = "Helm chart"
+        PinX = 18 mm; PinY = 95 mm; PinX.us = 0.7 in; PinY.us = 3.75 in
+        Text.de = "shop-chart"; Text.en = "shop-chart"; Text.es = "shop-chart"
+        Text.it = "shop-chart"; Text.fr = "shop-chart"
+a1:     From = "user"; To = "ing"
+a2:     From = "ing"; To = "svc"
+a3:     From = "svc"; To = "pod1"
+a4:     From = "helm"; To = "dep"
+a5:     From = "dep"; To = "rs"
+a6:     From = "rs"; To = "pod2"
+a7:     From = "pvc"; To = "pv"
+tip:    Stencil = "callouts"; Master = "Tip"
+        PinX = 232 mm; PinY = 192 mm; PinX.us = 9.15 in; PinY.us = 7.55 in
+        Width = 80 mm; Height = 22 mm; Width.us = 3.15 in; Height.us = 0.85 in
+        Tip = TRUE
+        Text.de = "Tipp: Rahmen nehmen auf, was Sie hineinlegen, und wachsen mit. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Frames take what you drop into them and grow with it. You can delete this note."; Text.es = "Consejo: los marcos acogen lo que coloque dentro y crecen con ello. Puede eliminar esta nota."
+        Text.it = "Suggerimento: le cornici accolgono ciò che vi si rilascia e crescono con esso. È possibile eliminare questa nota."; Text.fr = "Conseil : les cadres accueillent ce que vous y déposez et s'agrandissent avec. Vous pouvez supprimer cette note."

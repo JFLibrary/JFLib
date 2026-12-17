@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Storage Gateway Cached Volume
+name.de: AWS Storage Gateway Cached Volume
+name.en: AWS Storage Gateway Cached Volume
+name.es: AWS Storage Gateway Cached Volume
+name.it: AWS Storage Gateway Cached Volume
+name.fr: AWS Storage Gateway Cached Volume
+prompt.de: AWS Storage Gateway Cached Volume: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Storage Gateway Cached Volume: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Storage Gateway Cached Volume: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Storage Gateway Cached Volume: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Storage Gateway Cached Volume : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Storage Gateway Cached Volume, AWS, Speicher, Storage, Gateway, Cached, Volume
+keywords.en: AWS Storage Gateway Cached Volume, AWS, Storage, Gateway, Cached, Volume
+keywords.es: AWS Storage Gateway Cached Volume, AWS, Almacenamiento, Storage, Gateway, Cached, Volume
+keywords.it: AWS Storage Gateway Cached Volume, AWS, Archiviazione, Storage, Gateway, Cached, Volume
+keywords.fr: AWS Storage Gateway Cached Volume, AWS, Stockage, Storage, Gateway, Cached, Volume
+text.de: AWS Storage Gateway Cached Volume
+text.en: AWS Storage Gateway Cached Volume
+text.es: AWS Storage Gateway Cached Volume
+text.it: AWS Storage Gateway Cached Volume
+text.fr: AWS Storage Gateway Cached Volume
+line_style: Connector
+svg: Res_AWS-Storage-Gateway_Cached-Volume_48.svg
+include: ../aws_common/icon.inc

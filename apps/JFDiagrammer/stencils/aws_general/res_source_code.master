@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Source Code
+name.de: Quellcode
+name.en: Source Code
+name.es: Código fuente
+name.it: Codice sorgente
+name.fr: Code source
+prompt.de: Quellcode: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Source Code: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Código fuente: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Codice sorgente: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Code source : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Quellcode, AWS, Allgemein, Source, Code
+keywords.en: Source Code, AWS, General, Source, Code
+keywords.es: Código fuente, AWS, General, Source, Code
+keywords.it: Codice sorgente, AWS, Generale, Source, Code
+keywords.fr: Code source, AWS, Général, Source, Code
+text.de: Quellcode
+text.en: Source Code
+text.es: Código fuente
+text.it: Codice sorgente
+text.fr: Code source
+line_style: Connector
+svg: Res_Source-Code_48_Light.svg
+include: ../aws_common/icon.inc

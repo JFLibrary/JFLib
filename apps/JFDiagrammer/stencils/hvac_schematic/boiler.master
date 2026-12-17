@@ -1,0 +1,120 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Heizkessel (SH-187, Visio: Boiler): Kessel 20 x 30 mm, unten die Flamme (Teil Ink, wie JD38s Kessel), darüber
+# das Heizwasser als Rohrschlange von Rücklauf (links) zu Vorlauf (rechts), Abgas oben (Deutung; JD38s Kessel ist
+# ein Dampfkessel mit Trommel).
+master: HVAC boiler
+name.de: Heizkessel
+name.en: Boiler
+name.es: Caldera
+name.it: Caldaia
+name.fr: Chaudière
+prompt.de: Heizkessel (Warmwasserkessel): Kessel mit der Flamme und dem Heizwasser darüber; Rücklauf links, Vorlauf rechts, Abgas oben.
+prompt.en: Heating boiler (hot water boiler): the boiler with the flame and the heating water above it; return left, flow right, flue gas at the top.
+prompt.es: Caldera de calefacción (de agua caliente): la caldera con la llama y el agua encima; retorno a la izquierda, impulsión a la derecha, humos arriba.
+prompt.it: Caldaia per riscaldamento (ad acqua calda): la caldaia con la fiamma e l'acqua sopra; ritorno a sinistra, mandata a destra, fumi in alto.
+prompt.fr: Chaudière de chauffage (à eau chaude) : la chaudière avec la flamme et l'eau au-dessus ; retour à gauche, départ à droite, fumées en haut.
+keywords.de: Heizkessel, Kessel, Boiler, Wärmeerzeuger, Brenner, Vorlauf, Rücklauf, Anlagenschema, HLK
+keywords.en: boiler, heating boiler, hot water boiler, heat generator, burner, control diagram, HVAC
+keywords.es: caldera, caldera de calefacción, generador de calor, quemador
+keywords.it: caldaia, generatore di calore, bruciatore
+keywords.fr: chaudière, générateur de chaleur, brûleur
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "HVAC;Equipment"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = -1 mm-0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*(2/3); DirX = 1; DirY = 0
+Row  X = Width; Y = Height*(2/3); DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*(2/3)
+LineTo  X = Width*0.15; Y = Height*(2/3)
+MoveTo  X = Width*0.15; Y = Height*(2/3)
+LineTo  X = Width*0.2083; Y = Height*0.75
+LineTo  X = Width*0.325; Y = Height*(7/12)
+LineTo  X = Width*0.4417; Y = Height*0.75
+LineTo  X = Width*0.5583; Y = Height*(7/12)
+LineTo  X = Width*0.675; Y = Height*0.75
+LineTo  X = Width*0.7917; Y = Height*(7/12)
+LineTo  X = Width*0.85; Y = Height*(2/3)
+MoveTo  X = Width*0.85; Y = Height*(2/3)
+LineTo  X = Width; Y = Height*(2/3)
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.4
+EllipticalArcTo  X = Width*0.35; Y = Height*0.2; A = Width*0.3928; B = Height*0.3107; C = 0 deg; D = Width/Height*1.5
+EllipticalArcTo  X = Width*0.65; Y = Height*0.2; A = Width*0.5; B = Height*0.1; C = 0 deg; D = Width/Height*1.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.4; A = Width*0.6072; B = Height*0.3107; C = 0 deg; D = Width/Height*1.5
+MoveTo  X = Width*0.5; Y = Height*0.295
+EllipticalArcTo  X = Width*0.44; Y = Height*0.2; A = Width*0.4567; B = Height*0.2512; C = 0 deg; D = Width/Height*1.5
+EllipticalArcTo  X = Width*0.56; Y = Height*0.2; A = Width*0.5; B = Height*0.16; C = 0 deg; D = Width/Height*1.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.295; A = Width*0.5433; B = Height*0.2512; C = 0 deg; D = Width/Height*1.5
+LineTo  X = Width*0.5; Y = Height*0.295

@@ -1,0 +1,100 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Gasbehälter (ISO 10628-2, Deutung): Wasserbecken 30 x 18 mm, darin die Glocke 24 mm breit mit gewölbtem
+# Dach (Teil Cover, über dem Becken).  Visio: Gasbehälter.
+master: Gas holder
+name.de: Gasbehälter
+name.en: Gas holder
+name.es: Gasómetro
+name.it: Gasometro
+name.fr: Gazomètre
+prompt.de: Gasbehälter (Glockengasbehälter, Gasometer) nach ISO 10628: die Glocke im Wasserbecken; Gas unten, Wasser an den Seiten.
+prompt.en: Gas holder (bell gasholder, gasometer) to ISO 10628: the bell in the water tank; gas at the bottom, water at the sides.
+prompt.es: Gasómetro de campana según ISO 10628: la campana en el depósito de agua; gas abajo, agua a los lados.
+prompt.it: Gasometro a campana secondo ISO 10628: la campana nella vasca d'acqua; gas in basso, acqua ai lati.
+prompt.fr: Gazomètre à cloche selon l'ISO 10628 : la cloche dans la cuve d'eau ; gaz en bas, eau sur les côtés.
+keywords.de: Gasbehälter, Gasometer, Glockengasbehälter, Gasspeicher, Glocke, ISO 10628
+keywords.en: gas holder, gasometer, bell gasholder, gas storage, bell, ISO 10628
+keywords.es: gasómetro, depósito de gas, campana, almacenamiento de gas, ISO 10628
+keywords.it: gasometro, serbatoio di gas, campana, accumulo di gas, ISO 10628
+keywords.fr: gazomètre, réservoir de gaz, cloche, stockage de gaz, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Vessel"
+
+[Controls]
+Row_1:  X = Width*1.2; Y = Height*1.1
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*(1/3); Y = 0; DirX = 0; DirY = 1
+Row  X = Width*(2/3); Y = 0; DirX = 0; DirY = 1
+Row  X = 0; Y = Height*(1/3); DirX = 1; DirY = 0
+Row  X = Width; Y = Height*(1/3); DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.6
+LineTo  X = 0; Y = Height*0.6
+LineTo  X = 0; Y = 0
+
+[Part Cover]
+
+[Shape]
+# getönt und umrandet wie das Symbol, über dessen eigener Geometrie (Flächen, die andere überdecken)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = Sheet.1!LinePattern
+FillForegnd = Sheet.1!FillForegnd
+FillBkgnd = Sheet.1!FillForegnd
+FillPattern = Sheet.1!FillPattern
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.2
+LineTo  X = Width*0.1; Y = Height*0.8
+EllipticalArcTo  X = Width*0.9; Y = Height*0.8; A = Width*0.5; B = Height; C = 0 deg; D = Width/Height*2
+LineTo  X = Width*0.9; Y = Height*0.2
+LineTo  X = Width*0.1; Y = Height*0.2

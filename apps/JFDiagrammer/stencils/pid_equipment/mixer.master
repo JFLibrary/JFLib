@@ -1,0 +1,259 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Mischer (ISO 10628-2): Trog 40 x 27 mm mit dem Austragsstutzen unten in der Mitte (Kasten 40 x 30 mm);
+# Aufgabe oben, Austrag unten.  Bauart im Kontextmenü (Deutung): Paddelmischer (Welle mit vier Paddeln),
+# Bandmischer (Welle mit äußerem und innerem Band), Doppelkonusmischer (Doppelkegel auf der liegenden Achse
+# zwischen zwei Böcken, eigener Umriss), Kneter (zwei Sigma-Schaufeln in ihren Mulden).  Flüssigkeiten
+# mischt das Rührwerk im Behälter.  Visio: Mischer, Versch. Mischer, Bandmischer, Doppelmischer, Kneter,
+# Versch. Kneter.
+master: Mixer
+name.de: Mischer
+name.en: Mixer
+name.es: Mezclador
+name.it: Miscelatore
+name.fr: Mélangeur
+prompt.de: Mischer für Feststoffe und Pasten nach ISO 10628: Aufgabe oben, Austrag unten; Bauart (Paddel-, Band-, Doppelkonusmischer, Kneter) im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Mixer for solids and pastes to ISO 10628: feed at the top, discharge at the bottom; kind (paddle mixer, ribbon blender, double cone blender, kneader) in the context menu. Variants in the context menu.
+prompt.es: Mezclador para sólidos y pastas según ISO 10628: alimentación arriba, descarga abajo; tipo (de paletas, de cintas, de doble cono, amasadora) en el menú contextual. Variantes en el menú contextual.
+prompt.it: Miscelatore per solidi e paste secondo ISO 10628: alimentazione in alto, scarico in basso; tipo (a pale, a nastro, a doppio cono, impastatrice) nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Mélangeur pour solides et pâtes selon l'ISO 10628 : alimentation en haut, décharge en bas ; type (à pales, à rubans, à double cône, malaxeur) dans le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Mischer, Paddelmischer, Bandmischer, Doppelmischer, Doppelkonusmischer, Kneter, Knetmaschine, ISO 10628
+keywords.en: mixer, paddle mixer, ribbon blender, double cone blender, tumble blender, kneader, ISO 10628
+keywords.es: mezclador, mezclador de paletas, mezclador de cintas, doble cono, amasadora, ISO 10628
+keywords.it: miscelatore, miscelatore a pale, a nastro, doppio cono, impastatrice, ISO 10628
+keywords.fr: mélangeur, mélangeur à pales, mélangeur à rubans, double cône, malaxeur, pétrin, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Die Bauart des Mischers"
+        Prompt.en = "The kind of mixer"
+        Prompt.es = "El tipo de mezclador"
+        Prompt.it = "Il tipo di miscelatore"
+        Prompt.fr = "Le type de mélangeur"
+        Format.de = "Paddelmischer;Bandmischer;Doppelkonusmischer;Kneter"
+        Format.en = "Paddle mixer;Ribbon blender;Double cone blender;Kneader"
+        Format.es = "Mezclador de paletas;Mezclador de cintas;Mezclador de doble cono;Amasadora"
+        Format.it = "Miscelatore a pale;Miscelatore a nastro;Miscelatore a doppio cono;Impastatrice"
+        Format.fr = "Mélangeur à pales;Mélangeur à rubans;Mélangeur à double cône;Malaxeur"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Paddelmischer"
+        Menu.en = "Paddle mixer"
+        Menu.es = "Mezclador de paletas"
+        Menu.it = "Miscelatore a pale"
+        Menu.fr = "Mélangeur à pales"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Bandmischer"
+        Menu.en = "Ribbon blender"
+        Menu.es = "Mezclador de cintas"
+        Menu.it = "Miscelatore a nastro"
+        Menu.fr = "Mélangeur à rubans"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Doppelkonusmischer"
+        Menu.en = "Double cone blender"
+        Menu.es = "Mezclador de doble cono"
+        Menu.it = "Miscelatore a doppio cono"
+        Menu.fr = "Mélangeur à double cône"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "Kneter"
+        Menu.en = "Kneader"
+        Menu.es = "Amasadora"
+        Menu.it = "Impastatrice"
+        Menu.fr = "Malaxeur"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Kind<>2)
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height*0.2
+LineTo  X = Width*0.925; Y = Height*0.1
+LineTo  X = Width*0.575; Y = Height*0.1
+LineTo  X = Width*0.575; Y = 0
+LineTo  X = Width*0.425; Y = 0
+LineTo  X = Width*0.425; Y = Height*0.1
+LineTo  X = Width*0.075; Y = Height*0.1
+LineTo  X = 0; Y = Height*0.2
+LineTo  X = 0; Y = Height
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+MoveTo  X = Width*0.425; Y = Height
+LineTo  X = Width*0.575; Y = Height
+LineTo  X = Width*0.875; Y = Height*0.6
+LineTo  X = Width*0.875; Y = Height*0.4
+LineTo  X = Width*0.575; Y = 0
+LineTo  X = Width*0.425; Y = 0
+LineTo  X = Width*0.125; Y = Height*0.4
+LineTo  X = Width*0.125; Y = Height*0.6
+LineTo  X = Width*0.425; Y = Height
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*(8/15)
+LineTo  X = Width; Y = Height*(8/15)
+MoveTo  X = Width*0.2; Y = Height*0.3
+LineTo  X = Width*0.2; Y = Height*(23/30)
+MoveTo  X = Width*0.4; Y = Height*0.3
+LineTo  X = Width*0.4; Y = Height*(23/30)
+MoveTo  X = Width*0.6; Y = Height*0.3
+LineTo  X = Width*0.6; Y = Height*(23/30)
+MoveTo  X = Width*0.8; Y = Height*0.3
+LineTo  X = Width*0.8; Y = Height*(23/30)
+MoveTo  X = Width*0.15; Y = Height*0.3
+LineTo  X = Width*0.25; Y = Height*0.3
+MoveTo  X = Width*0.15; Y = Height*(23/30)
+LineTo  X = Width*0.25; Y = Height*(23/30)
+MoveTo  X = Width*0.35; Y = Height*0.3
+LineTo  X = Width*0.45; Y = Height*0.3
+MoveTo  X = Width*0.35; Y = Height*(23/30)
+LineTo  X = Width*0.45; Y = Height*(23/30)
+MoveTo  X = Width*0.55; Y = Height*0.3
+LineTo  X = Width*0.65; Y = Height*0.3
+MoveTo  X = Width*0.55; Y = Height*(23/30)
+LineTo  X = Width*0.65; Y = Height*(23/30)
+MoveTo  X = Width*0.75; Y = Height*0.3
+LineTo  X = Width*0.85; Y = Height*0.3
+MoveTo  X = Width*0.75; Y = Height*(23/30)
+LineTo  X = Width*0.85; Y = Height*(23/30)
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*(8/15)
+LineTo  X = Width; Y = Height*(8/15)
+MoveTo  X = Width*0.075; Y = Height*(8/15)
+LineTo  X = Width*0.1281; Y = Height*(47/60)
+LineTo  X = Width*(15/64); Y = Height*(17/60)
+LineTo  X = Width*0.3406; Y = Height*(47/60)
+LineTo  X = Width*0.4469; Y = Height*(17/60)
+LineTo  X = Width*0.5531; Y = Height*(47/60)
+LineTo  X = Width*0.6594; Y = Height*(17/60)
+LineTo  X = Width*(49/64); Y = Height*(47/60)
+LineTo  X = Width*0.8719; Y = Height*(17/60)
+LineTo  X = Width*0.925; Y = Height*(8/15)
+MoveTo  X = Width*0.175; Y = Height*(8/15)
+LineTo  X = Width*0.2292; Y = Height*0.4
+LineTo  X = Width*0.3375; Y = Height*(2/3)
+LineTo  X = Width*0.4458; Y = Height*0.4
+LineTo  X = Width*0.5542; Y = Height*(2/3)
+LineTo  X = Width*0.6625; Y = Height*0.4
+LineTo  X = Width*0.7708; Y = Height*(2/3)
+LineTo  X = Width*0.825; Y = Height*(8/15)
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.05; Y = Height*0.5
+LineTo  X = Width*0.125; Y = Height*0.5
+MoveTo  X = Width*0.875; Y = Height*0.5
+LineTo  X = Width*0.95; Y = Height*0.5
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.05; Y = Height*0.5
+LineTo  X = Width*0.1; Y = 0
+MoveTo  X = Width*0.9; Y = 0
+LineTo  X = Width*0.95; Y = Height*0.5
+LineTo  X = Width; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=3)
+NoFill = TRUE
+Ellipse  X = Width*0.3; Y = Height*(8/15); A = Width*0.475; B = Height*(8/15); C = Width*0.3; D = Height*(23/30)
+Ellipse  X = Width*0.7; Y = Height*(8/15); A = Width*0.875; B = Height*(8/15); C = Width*0.7; D = Height*(23/30)
+MoveTo  X = Width*0.1625; Y = Height*(8/15)
+EllipticalArcTo  X = Width*0.3; Y = Height*(8/15); A = Width*0.2313; B = Height*0.62; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.4375; Y = Height*(8/15); A = Width*0.3688; B = Height*0.4467; C = 0 deg; D = Width/Height*0.75
+MoveTo  X = Width*0.5625; Y = Height*(8/15)
+EllipticalArcTo  X = Width*0.7; Y = Height*(8/15); A = Width*0.6312; B = Height*0.4467; C = 0 deg; D = Width/Height*0.75
+EllipticalArcTo  X = Width*0.8375; Y = Height*(8/15); A = Width*0.7688; B = Height*0.62; C = 0 deg; D = Width/Height*0.75
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=3)
+Ellipse  X = Width*0.3; Y = Height*(8/15); A = Width*0.32; B = Height*(8/15); C = Width*0.3; D = Height*0.56
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=3)
+Ellipse  X = Width*0.7; Y = Height*(8/15); A = Width*0.72; B = Height*(8/15); C = Width*0.7; D = Height*0.56

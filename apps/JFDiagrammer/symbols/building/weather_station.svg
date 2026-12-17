@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Weather station: an outdoor unit with a cup anemometer, a light sensor and a rain sensor</title>
+  <path class="ink" d="M32 25V12" stroke-width="1.75"/>
+  <path class="ink" d="M18 12H46"/>
+  <g class="tint" fill="#3E8A86" stroke="none">
+    <path d="M18 8A4 4 0 0 0 18 16Z"/><path d="M46 8A4 4 0 0 1 46 16Z"/>
+  </g>
+  <circle class="ink" cx="32" cy="12" r="1.75" fill="#2E343B" stroke="none"/>
+  <rect class="body" x="13" y="25" width="38" height="17" rx="3" fill="#F7F8FA"/>
+  <rect class="shade" x="17" y="29" width="12" height="9" rx="1" fill="#DCDFE3" stroke-width="1"/>
+  <circle class="tint" cx="23" cy="33.5" r="2.2" fill="#3E8A86" stroke="none"/>
+  <path class="tint" d="M38 29.5C36.25 31.75 35.25 33.25 35.25 34.5A2.75 2.75 0 0 0 40.75 34.5C40.75 33.25 39.75 31.75 38 29.5Z" fill="#3E8A86" stroke="none"/>
+  <circle class="ok" cx="46" cy="29" r="1" fill="#3C9A5F" stroke="none"/>
+</svg>

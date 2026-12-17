@@ -1,0 +1,121 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Volumenstromregler (SH-187, Visio: VAV-Box / DD-VAV-Box als Bauart Einkanal / Zweikanal): Kasten mit dem Pfeil der
+# Verstellbarkeit über die Mitte, die Spitze als Umriss; Zweikanal: der Eintritt durch eine Linie geteilt (Deutung).
+master: AHU VAV box
+name.de: Volumenstromregler
+name.en: VAV box
+name.es: Regulador de caudal
+name.it: Regolatore di portata
+name.fr: Régulateur de débit
+prompt.de: Volumenstromregler nach DIN EN 12792: Kasten mit dem Pfeil der Verstellbarkeit; Einkanal oder Zweikanal im Kontextmenü. Auf einen Kanal gezogen dockt es hinein und nimmt seine Breite an.
+prompt.en: Variable air volume box to EN 12792: a box with the arrow of adjustability; single or dual duct in the context menu. Dragged onto a duct it docks into it and takes its width.
+prompt.es: Regulador de caudal variable según EN 12792: caja con la flecha de regulación; uno o dos conductos en el menú contextual. Arrastrado sobre un conducto se acopla y toma su ancho.
+prompt.it: Regolatore di portata variabile secondo EN 12792: riquadro con la freccia di regolazione; uno o due canali nel menu contestuale. Trascinato su un canale vi si aggancia e ne prende la larghezza.
+prompt.fr: Régulateur de débit variable selon l'EN 12792 : boîte avec la flèche de réglage ; simple ou double gaine dans le menu contextuel. Glissé sur une gaine, il s'y insère et prend sa largeur.
+keywords.de: Volumenstromregler, VVS, VAV, VAV-Box, DD-VAV-Box, Zweikanal, Regler, Anlagenschema, RLT, HLK
+keywords.en: VAV box, variable air volume, dual duct, DD VAV box, controller, control diagram, AHU, HVAC
+keywords.es: regulador de caudal, VAV, doble conducto, esquema, climatización
+keywords.it: regolatore di portata, VAV, doppio canale, schema, HVAC
+keywords.fr: régulateur de débit, VAV, double gaine, schéma, CVC
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 15 mm
+BeginY.us = 0.6 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 15 mm
+EndY.us = 0.6 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+# sitzt im Luftkanal, auf den es fällt (diagram_core::plan; Art 1 = Luftkanal)
+JFD_Opening: Value = 3
+JFD_DockKind: Value = 1
+msvShapeCategories: Value = "HVAC;Controls"
+Kind: Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind: Type = 1
+      Label.de = "Bauart"
+      Label.en = "Kind"
+      Label.es = "Tipo"
+      Label.it = "Tipo"
+      Label.fr = "Type"
+      Prompt.de = "Einkanal- oder Zweikanal-Volumenstromregler (Warm- und Kaltluft)"
+      Prompt.en = "Single or dual duct VAV box (warm and cold air)"
+      Prompt.es = "Regulador de caudal de uno o dos conductos (aire caliente y frío)"
+      Prompt.it = "Regolatore di portata a uno o due canali (aria calda e fredda)"
+      Prompt.fr = "Régulateur de débit simple ou double gaine (air chaud et froid)"
+      Format.de = "Einkanal;Zweikanal"
+      Format.en = "Single duct;Dual duct"
+      Format.es = "Un conducto;Dos conductos"
+      Format.it = "Un canale;Due canali"
+      Format.fr = "Simple gaine;Double gaine"
+      Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind: Action = 0
+      Menu.de = "Bauart"
+      Menu.en = "Kind"
+      Menu.es = "Tipo"
+      Menu.it = "Tipo"
+      Menu.fr = "Type"
+Kind0: Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+       Checked = User.Kind=0; FlyoutChild = TRUE
+       Menu.de = "Einkanal"
+       Menu.en = "Single duct"
+       Menu.es = "Un conducto"
+       Menu.it = "Un canale"
+       Menu.fr = "Simple gaine"
+Kind1: Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+       Checked = User.Kind=1; FlyoutChild = TRUE
+       Menu.de = "Zweikanal"
+       Menu.en = "Dual duct"
+       Menu.es = "Dos conductos"
+       Menu.it = "Due canali"
+       Menu.fr = "Double gaine"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Pfeil der Verstellbarkeit, Spitze als Umriss
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5-MIN(Width,Height)*0.35; Y = Height*0.5-MIN(Width,Height)*0.35
+LineTo  X = Width*0.5+MIN(Width,Height)*0.35-((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))/SQRT(((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))^2+((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))^2)*MIN(Width,Height)*0.22; Y = Height*0.5+MIN(Width,Height)*0.35-((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))/SQRT(((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))^2+((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))^2)*MIN(Width,Height)*0.22
+MoveTo  X = Width*0.5+MIN(Width,Height)*0.35; Y = Height*0.5+MIN(Width,Height)*0.35
+LineTo  X = Width*0.5+MIN(Width,Height)*0.35-((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))/SQRT(((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))^2+((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))^2)*MIN(Width,Height)*0.22-((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))/SQRT(((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))^2+((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))^2)*MIN(Width,Height)*0.22*0.4; Y = Height*0.5+MIN(Width,Height)*0.35-((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))/SQRT(((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))^2+((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))^2)*MIN(Width,Height)*0.22+((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))/SQRT(((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))^2+((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))^2)*MIN(Width,Height)*0.22*0.4
+LineTo  X = Width*0.5+MIN(Width,Height)*0.35-((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))/SQRT(((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))^2+((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))^2)*MIN(Width,Height)*0.22+((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))/SQRT(((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))^2+((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))^2)*MIN(Width,Height)*0.22*0.4; Y = Height*0.5+MIN(Width,Height)*0.35-((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))/SQRT(((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))^2+((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))^2)*MIN(Width,Height)*0.22-((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))/SQRT(((Width*0.5+MIN(Width,Height)*0.35)-(Width*0.5-MIN(Width,Height)*0.35))^2+((Height*0.5+MIN(Width,Height)*0.35)-(Height*0.5-MIN(Width,Height)*0.35))^2)*MIN(Width,Height)*0.22*0.4
+LineTo  X = Width*0.5+MIN(Width,Height)*0.35; Y = Height*0.5+MIN(Width,Height)*0.35
+
+# Zweikanal: Eintritt geteilt
+[Geometry]
+NoFill = TRUE
+NoShow = User.Kind<>1
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5-MIN(Width,Height)*0.22; Y = Height*0.5

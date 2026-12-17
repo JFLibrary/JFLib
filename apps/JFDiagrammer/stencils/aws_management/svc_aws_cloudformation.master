@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS CloudFormation
+name.de: AWS CloudFormation
+name.en: AWS CloudFormation
+name.es: AWS CloudFormation
+name.it: AWS CloudFormation
+name.fr: AWS CloudFormation
+prompt.de: AWS CloudFormation: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS CloudFormation: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS CloudFormation: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS CloudFormation: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS CloudFormation : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS CloudFormation, AWS, Verwaltung und Steuerung, CloudFormation
+keywords.en: AWS CloudFormation, AWS, Management & Governance, CloudFormation
+keywords.es: AWS CloudFormation, AWS, Administración y gobernanza, CloudFormation
+keywords.it: AWS CloudFormation, AWS, Gestione e governance, CloudFormation
+keywords.fr: AWS CloudFormation, AWS, Gestion et gouvernance, CloudFormation
+text.de: AWS CloudFormation
+text.en: AWS CloudFormation
+text.es: AWS CloudFormation
+text.it: AWS CloudFormation
+text.fr: AWS CloudFormation
+line_style: Connector
+svg: Arch_AWS-CloudFormation_48.svg
+include: ../aws_common/icon.inc

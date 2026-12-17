@@ -1,0 +1,55 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Entnahmekanban (SH-044): eine Karte mit abgeschrägter Ecke in Ocker (Variantenfarbe 3).
+master: Withdrawal kanban
+name.de: Entnahmekanban
+name.en: Withdrawal kanban
+name.es: Kanban de retirada
+name.it: Kanban di prelievo
+name.fr: Kanban de retrait
+prompt.de: Eine Karte, mit der ein Prozess Material aus dem Supermarkt holt.
+prompt.en: A card with which a process takes material from the supermarket.
+prompt.es: Una tarjeta con la que un proceso retira material del supermercado.
+prompt.it: Una scheda con cui un processo preleva materiale dal supermercato.
+prompt.fr: Une carte avec laquelle un processus retire du matériel du supermarché.
+keywords.de: Kanban, Entnahme, Karte, Ziehen, Wertstrom
+keywords.en: kanban, withdrawal, card, pull, value stream
+keywords.es: kanban, retirada, tarjeta
+keywords.it: kanban, prelievo, scheda
+keywords.fr: kanban, retrait, carte
+text.de: Entnahme
+text.en: Withdrawal
+text.es: Retirada
+text.it: Prelievo
+text.fr: Retrait
+
+[Shape]
+Width = 24 mm
+Width.us = 0.96 in
+Height = 12 mm
+Height.us = 0.48 in
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+ObjType = 1
+TxtWidth = Width*0.9
+TxtHeight = Height
+TxtPinX = Width*0.45
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories: Value = "ValueStream;Kanban"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.62
+LineTo  X = Width*0.84; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

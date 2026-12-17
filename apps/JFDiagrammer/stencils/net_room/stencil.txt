@@ -1,0 +1,12 @@
+# Netzwerkraumelemente (SH-155, JD37): Tür, Fenster, Stuhl und Tisch für Netzwerk-Raumpläne (Vorlage
+# Detailliertes Netzwerk); einfache Umrisse, nicht maßstäblich.  „Tabelle“ in Visio meint den Tisch (Stichwort).
+stencil: Network Room Elements
+file: net_room
+name.de: Netzwerkraumelemente
+name.en: Network room elements
+name.es: Elementos de sala de red
+name.it: Elementi della sala di rete
+name.fr: Éléments de salle réseau
+category: network
+masters: door, window, chair, table
+quick: 4

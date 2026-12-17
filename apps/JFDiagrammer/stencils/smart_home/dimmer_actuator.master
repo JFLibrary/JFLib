@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Dimmaktor (SH-E05): Reiheneinbaugerät mit Klemmen und einer ansteigenden Rampe (die Helligkeit).
+# Rolle: Aktor, Ocker.
+master: Dimming actuator
+name.de: Dimmaktor
+name.en: Dimming actuator
+name.es: Actuador de regulación
+name.it: Attuatore dimmer
+name.fr: Actionneur de variation
+prompt.de: Dimmaktor im Verteiler: schaltet und dimmt Leuchten.
+prompt.en: Dimming actuator in the distribution board: switches and dims luminaires.
+prompt.es: Actuador de regulación en el cuadro: conmuta y regula luminarias.
+prompt.it: Attuatore dimmer nel quadro: commuta e regola gli apparecchi di illuminazione.
+prompt.fr: Actionneur de variation dans le tableau : commute et fait varier les luminaires.
+keywords.de: Dimmaktor, Dimmer, Aktor, Licht, Helligkeit, Reiheneinbau, KNX
+keywords.en: dimming actuator, dimmer, actuator, light, brightness, DIN rail, KNX
+keywords.es: actuador de regulación, regulador, actuador, luz, carril DIN, KNX
+keywords.it: attuatore dimmer, dimmer, attuatore, luce, guida DIN, KNX
+keywords.fr: actionneur de variation, variateur, actionneur, lumière, rail DIN, KNX
+text.de: Dimmaktor\n{fld 0}
+text.en: Dimming actuator\n{fld 0}
+text.es: Actuador de regulación\n{fld 0}
+text.it: Attuatore dimmer\n{fld 0}
+text.fr: Actionneur de variation\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/dimmer_actuator.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "KNX TP"
+        Value.en = "KNX TP"
+        Value.es = "KNX TP"
+        Value.it = "KNX TP"
+        Value.fr = "KNX TP"

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Person bust, 3-D: head and shoulders</title>
+  <path class="front" d="M9 46C9 36.5 17.5 31 32 31C46.5 31 55 36.5 55 46Z" fill="#ACBFD3"/>
+  <path class="side" d="M42 32.2C50 34 55 38.6 55 46H42Z" fill="#6C8EB1" stroke="none"/>
+  <path class="ink" d="M9 46C9 36.5 17.5 31 32 31C46.5 31 55 36.5 55 46Z"/>
+  <path class="front" d="M27 23V31.6Q32 35.5 37 31.6V23Z" fill="#ACBFD3"/>
+  <path class="side" d="M34 23V33.6Q36 33 37 31.6V23Z" fill="#6C8EB1" stroke="none"/>
+  <path class="ink" d="M27 23V31.6Q32 35.5 37 31.6V23"/>
+  <circle class="front" cx="32" cy="14.5" r="10.5" fill="#ACBFD3"/>
+  <path class="side" d="M34.94 4.42A10.5 10.5 0 0 1 34.94 24.58A13.96 13.96 0 0 0 34.94 4.42Z" fill="#6C8EB1" stroke="none"/>
+  <circle class="ink" cx="32" cy="14.5" r="10.5" fill="none"/>
+</svg>

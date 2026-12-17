@@ -1,0 +1,107 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Liegestuhl (SH-214, Visio: „Liegestuhl“): 1,40 x 0,60 m, die Länge senkrecht (Kopfende oben wie die Liege von JD46); zwei
+# Holme an den Seiten, Querstäbe oben und unten, dazwischen die Bespannung in drei Streifen, beim Knick zwischen Sitz und
+# Lehne geteilt, alle mit Fuge.
+master: Deck chair
+name.de: Liegestuhl
+name.en: Deck chair
+name.es: Tumbona plegable
+name.it: Sedia a sdraio
+name.fr: Transat
+prompt.de: Klappbarer Liegestuhl von oben (1,40 x 0,60 m): Holzrahmen mit gestreifter Bespannung, Kopfende oben.
+prompt.en: Folding deck chair from above (1.40 x 0.60 m): wooden frame with striped canvas, head end at the top.
+prompt.es: Tumbona plegable vista desde arriba (1,40 x 0,60 m): bastidor de madera con lona a rayas, cabecera arriba.
+prompt.it: Sedia a sdraio vista dall'alto (1,40 x 0,60 m): telaio in legno con tela a strisce, testa in alto.
+prompt.fr: Transat vu de dessus (1,40 x 0,60 m) : cadre en bois avec toile rayée, tête en haut.
+keywords.de: Liegestuhl, Strandstuhl, Klappliege, Garten, Terrasse, Gartenmöbel, Lageplan
+keywords.en: deck chair, beach chair, folding chair, garden, patio, garden furniture, site plan
+keywords.es: tumbona, hamaca, silla de playa, jardín, terraza, muebles de jardín
+keywords.it: sdraio, sedia pieghevole, lettino, giardino, terrazza, mobili da giardino
+keywords.fr: transat, chaise longue, chilienne, jardin, terrasse, mobilier de jardin
+scale: 1:100
+
+[Shape]
+Width = 600 mm
+Width.us = 23.62205 in
+Height = 1400 mm
+Height.us = 55.11811 in
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+# Holme
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.075-User.J*0.5; Y = 0
+LineTo  X = Width*0.075-User.J*0.5; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.925+User.J*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.925+User.J*0.5; Y = Height
+LineTo  X = Width*0.925+User.J*0.5; Y = 0
+
+# Querstäbe
+[Geometry]
+MoveTo  X = Width*0.075+User.J*0.5; Y = 0
+LineTo  X = Width*0.925-User.J*0.5; Y = 0
+LineTo  X = Width*0.925-User.J*0.5; Y = Height*0.04286-User.J*0.5
+LineTo  X = Width*0.075+User.J*0.5; Y = Height*0.04286-User.J*0.5
+LineTo  X = Width*0.075+User.J*0.5; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.075+User.J*0.5; Y = Height*0.95714+User.J*0.5
+LineTo  X = Width*0.925-User.J*0.5; Y = Height*0.95714+User.J*0.5
+LineTo  X = Width*0.925-User.J*0.5; Y = Height
+LineTo  X = Width*0.075+User.J*0.5; Y = Height
+LineTo  X = Width*0.075+User.J*0.5; Y = Height*0.95714+User.J*0.5
+
+# Bespannung (drei Streifen, Sitz und Lehne)
+[Geometry]
+MoveTo  X = Width*0.075+User.J*0.5; Y = Height*0.04286+User.J*0.5
+LineTo  X = Width*0.35833-User.J*0.5; Y = Height*0.04286+User.J*0.5
+LineTo  X = Width*0.35833-User.J*0.5; Y = Height*0.44286-User.J*0.5
+LineTo  X = Width*0.075+User.J*0.5; Y = Height*0.44286-User.J*0.5
+LineTo  X = Width*0.075+User.J*0.5; Y = Height*0.04286+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.35833+User.J*0.5; Y = Height*0.04286+User.J*0.5
+LineTo  X = Width*0.64167-User.J*0.5; Y = Height*0.04286+User.J*0.5
+LineTo  X = Width*0.64167-User.J*0.5; Y = Height*0.44286-User.J*0.5
+LineTo  X = Width*0.35833+User.J*0.5; Y = Height*0.44286-User.J*0.5
+LineTo  X = Width*0.35833+User.J*0.5; Y = Height*0.04286+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.64167+User.J*0.5; Y = Height*0.04286+User.J*0.5
+LineTo  X = Width*0.925-User.J*0.5; Y = Height*0.04286+User.J*0.5
+LineTo  X = Width*0.925-User.J*0.5; Y = Height*0.44286-User.J*0.5
+LineTo  X = Width*0.64167+User.J*0.5; Y = Height*0.44286-User.J*0.5
+LineTo  X = Width*0.64167+User.J*0.5; Y = Height*0.04286+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.075+User.J*0.5; Y = Height*0.44286+User.J*0.5
+LineTo  X = Width*0.35833-User.J*0.5; Y = Height*0.44286+User.J*0.5
+LineTo  X = Width*0.35833-User.J*0.5; Y = Height*0.95714-User.J*0.5
+LineTo  X = Width*0.075+User.J*0.5; Y = Height*0.95714-User.J*0.5
+LineTo  X = Width*0.075+User.J*0.5; Y = Height*0.44286+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.35833+User.J*0.5; Y = Height*0.44286+User.J*0.5
+LineTo  X = Width*0.64167-User.J*0.5; Y = Height*0.44286+User.J*0.5
+LineTo  X = Width*0.64167-User.J*0.5; Y = Height*0.95714-User.J*0.5
+LineTo  X = Width*0.35833+User.J*0.5; Y = Height*0.95714-User.J*0.5
+LineTo  X = Width*0.35833+User.J*0.5; Y = Height*0.44286+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.64167+User.J*0.5; Y = Height*0.44286+User.J*0.5
+LineTo  X = Width*0.925-User.J*0.5; Y = Height*0.44286+User.J*0.5
+LineTo  X = Width*0.925-User.J*0.5; Y = Height*0.95714-User.J*0.5
+LineTo  X = Width*0.64167+User.J*0.5; Y = Height*0.95714-User.J*0.5
+LineTo  X = Width*0.64167+User.J*0.5; Y = Height*0.44286+User.J*0.5

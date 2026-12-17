@@ -1,0 +1,71 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Mischkammer (SH-187, Visio: Mehrfachgebläse): Kasten, zwei Linien von den linken Ecken treffen sich und laufen
+# weiter (Deutung); Punkte auch oben und unten für den zweiten Kanal.
+master: AHU mixing chamber
+name.de: Mischkammer
+name.en: Mixing box
+name.es: Caja de mezcla
+name.it: Camera di miscela
+name.fr: Caisson de mélange
+prompt.de: Mischkammer nach DIN EN 12792: Außen- und Umluft treffen sich; der zweite Luftstrom klebt oben oder unten. Auf einen Kanal gezogen dockt es hinein und nimmt seine Breite an.
+prompt.en: Mixing box to EN 12792: outdoor and recirculation air meet; the second air stream glues at the top or bottom. Dragged onto a duct it docks into it and takes its width.
+prompt.es: Caja de mezcla según EN 12792: el aire exterior y el recirculado se encuentran; la segunda corriente se pega arriba o abajo. Arrastrado sobre un conducto se acopla y toma su ancho.
+prompt.it: Camera di miscela secondo EN 12792: aria esterna e di ricircolo si incontrano; il secondo flusso si incolla in alto o in basso. Trascinato su un canale vi si aggancia e ne prende la larghezza.
+prompt.fr: Caisson de mélange selon l'EN 12792 : l'air neuf et l'air recyclé se rejoignent ; le second flux se colle en haut ou en bas. Glissé sur une gaine, il s'y insère et prend sa largeur.
+keywords.de: Mischkammer, Mischteil, Mischluft, Mehrfachgebläse, Umluft, Außenluft, Anlagenschema, RLT, HLK
+keywords.en: mixing box, mixing chamber, mixing section, recirculation, control diagram, AHU, HVAC
+keywords.es: caja de mezcla, cámara de mezcla, recirculación, esquema, climatización
+keywords.it: camera di miscela, ricircolo, schema, HVAC
+keywords.fr: caisson de mélange, chambre de mélange, recyclage, schéma, CVC
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 15 mm
+BeginY.us = 0.6 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 15 mm
+EndY.us = 0.6 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+# sitzt im Luftkanal, auf den es fällt (diagram_core::plan; Art 1 = Luftkanal)
+JFD_Opening: Value = 3
+JFD_DockKind: Value = 1
+msvShapeCategories: Value = "HVAC;Controls"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width*0.55; Y = Height*0.5
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.55; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

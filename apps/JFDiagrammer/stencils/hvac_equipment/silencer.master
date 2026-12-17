@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Schalldämpfer (SH-184, Visio: Dämpfer): Kasten mit drei Wellen längs (Kulissen, Deutung).
+master: HVAC silencer
+name.de: Schalldämpfer
+name.en: Silencer
+name.es: Silenciador
+name.it: Silenziatore
+name.fr: Silencieux
+prompt.de: Schalldämpfer im Luftkanal nach DIN EN 12792 als Symbol.
+prompt.en: Duct silencer to EN 12792 as a symbol.
+prompt.es: Silenciador de conducto según EN 12792 como símbolo.
+prompt.it: Silenziatore da canale secondo EN 12792 come simbolo.
+prompt.fr: Silencieux de gaine selon l'EN 12792 comme symbole.
+keywords.de: Schalldämpfer, Kulissenschalldämpfer, Lüftung, HLK
+keywords.en: silencer, sound attenuator, ventilation, HVAC
+keywords.es: silenciador
+keywords.it: silenziatore
+keywords.fr: silencieux
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+msvShapeCategories: Value = "HVAC;Equipment"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.3
+LineTo  X = Width*0.2; Y = Height*0.36
+LineTo  X = Width*0.3; Y = Height*0.30
+LineTo  X = Width*0.4; Y = Height*0.36
+LineTo  X = Width*0.5; Y = Height*0.30
+LineTo  X = Width*0.6; Y = Height*0.36
+LineTo  X = Width*0.7; Y = Height*0.30
+LineTo  X = Width*0.8; Y = Height*0.36
+LineTo  X = Width*0.9; Y = Height*0.30
+MoveTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.56
+LineTo  X = Width*0.3; Y = Height*0.50
+LineTo  X = Width*0.4; Y = Height*0.56
+LineTo  X = Width*0.5; Y = Height*0.50
+LineTo  X = Width*0.6; Y = Height*0.56
+LineTo  X = Width*0.7; Y = Height*0.50
+LineTo  X = Width*0.8; Y = Height*0.56
+LineTo  X = Width*0.9; Y = Height*0.50
+MoveTo  X = Width*0.1; Y = Height*0.7
+LineTo  X = Width*0.2; Y = Height*0.76
+LineTo  X = Width*0.3; Y = Height*0.70
+LineTo  X = Width*0.4; Y = Height*0.76
+LineTo  X = Width*0.5; Y = Height*0.70
+LineTo  X = Width*0.6; Y = Height*0.76
+LineTo  X = Width*0.7; Y = Height*0.70
+LineTo  X = Width*0.8; Y = Height*0.76
+LineTo  X = Width*0.9; Y = Height*0.70

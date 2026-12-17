@@ -1,0 +1,197 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Stellantrieb (SH-186, Visio: Stellglied): Antrieb allein, ohne Ventilkörper, Kasten 10 x 10 mm; die Formen
+# wie die Antriebe am Regelventil von JD38 (ISA 5.1): Motor (Kreis mit M), Magnet (Quadrat mit S), Membran
+# (Halbkreis), Kolben (Rechteck mit Querstrich); unten der Stiel zur Klappe oder zum Ventil.
+master: HVAC actuator
+name.de: Stellantrieb
+name.en: Actuator
+name.es: Actuador
+name.it: Attuatore
+name.fr: Servomoteur
+prompt.de: Stellantrieb einer Klappe oder eines Ventils nach ISA 5.1; unten die Wirkverbindung zum Stellglied, an den Seiten und oben die Wirklinien; Antriebsart im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Actuator of a damper or valve to ISA 5.1; below the link to the final control element, signal lines at the sides and on top; kind of drive in the context menu. Variants in the context menu.
+prompt.es: Actuador de una compuerta o válvula según ISA 5.1; abajo la unión con el elemento final, líneas de señal a los lados y arriba. Variantes en el menú contextual.
+prompt.it: Attuatore di una serranda o valvola secondo ISA 5.1; in basso il collegamento all'organo di regolazione, linee di segnale ai lati e in alto. Varianti nel menu contestuale.
+prompt.fr: Servomoteur d'un registre ou d'une vanne selon l'ISA 5.1 ; en bas la liaison à l'organe de réglage, lignes de signal sur les côtés et en haut. Variantes dans le menu contextuel.
+keywords.de: Stellantrieb, Stellglied, Klappenantrieb, Ventilantrieb, Stellmotor, Antrieb, ISA 5.1
+keywords.en: actuator, damper actuator, valve actuator, drive, motor, ISA 5.1
+keywords.es: actuador, servomotor, accionamiento, ISA 5.1
+keywords.it: attuatore, servomotore, azionamento, ISA 5.1
+keywords.fr: servomoteur, actionneur, entraînement, ISA 5.1
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "HVAC;Instrument"
+Actuator:  Value = MAX(0,LOOKUP(Prop.Actuator,Prop.Actuator.Format))
+
+[Property]
+Actuator:  Type = 1
+        Label.de = "Antrieb"
+        Label.en = "Actuator"
+        Label.es = "Accionamiento"
+        Label.it = "Attuatore"
+        Label.fr = "Actionneur"
+        Prompt.de = "Elektromotorisch (M), Magnet (S), pneumatisch mit Membran oder Kolben, nach ISA 5.1"
+        Prompt.en = "Electric motor (M), solenoid (S), pneumatic diaphragm or piston, to ISA 5.1"
+        Prompt.es = "Motor eléctrico (M), solenoide (S), neumático de membrana o pistón, según ISA 5.1"
+        Prompt.it = "Motore elettrico (M), solenoide (S), pneumatico a membrana o a pistone, secondo ISA 5.1"
+        Prompt.fr = "Moteur électrique (M), solénoïde (S), pneumatique à membrane ou à piston, selon l'ISA 5.1"
+        Format.de = "Motor;Magnet;Membran;Kolben"
+        Format.en = "Motor;Solenoid;Diaphragm;Piston"
+        Format.es = "Motor;Solenoide;Membrana;Pistón"
+        Format.it = "Motore;Solenoide;Membrana;Pistone"
+        Format.fr = "Moteur;Solénoïde;Membrane;Piston"
+        Value = INDEX(0,Prop.Actuator.Format)
+
+[Actions]
+Actuator:  Action = 0
+        Menu.de = "Antrieb"
+        Menu.en = "Actuator"
+        Menu.es = "Accionamiento"
+        Menu.it = "Attuatore"
+        Menu.fr = "Actionneur"
+Actuator0:  Action = SETF(GETREF(Prop.Actuator),"INDEX(0,Prop.Actuator.Format)")
+        Checked = User.Actuator=0; FlyoutChild = TRUE
+        Menu.de = "Motor"
+        Menu.en = "Motor"
+        Menu.es = "Motor"
+        Menu.it = "Motore"
+        Menu.fr = "Moteur"
+Actuator1:  Action = SETF(GETREF(Prop.Actuator),"INDEX(1,Prop.Actuator.Format)")
+        Checked = User.Actuator=1; FlyoutChild = TRUE
+        Menu.de = "Magnet"
+        Menu.en = "Solenoid"
+        Menu.es = "Solenoide"
+        Menu.it = "Solenoide"
+        Menu.fr = "Solénoïde"
+Actuator2:  Action = SETF(GETREF(Prop.Actuator),"INDEX(2,Prop.Actuator.Format)")
+        Checked = User.Actuator=2; FlyoutChild = TRUE
+        Menu.de = "Membran"
+        Menu.en = "Diaphragm"
+        Menu.es = "Membrana"
+        Menu.it = "Membrana"
+        Menu.fr = "Membrane"
+Actuator3:  Action = SETF(GETREF(Prop.Actuator),"INDEX(3,Prop.Actuator.Format)")
+        Checked = User.Actuator=3; FlyoutChild = TRUE
+        Menu.de = "Kolben"
+        Menu.en = "Piston"
+        Menu.es = "Pistón"
+        Menu.it = "Pistone"
+        Menu.fr = "Piston"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Actuator=0)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.85; B = Height*0.5; C = Width*0.5; D = Height*0.85
+
+[Geometry]
+NoShow = NOT(User.Actuator=1)
+MoveTo  X = Width*0.2; Y = Height*0.2
+LineTo  X = Width*0.8; Y = Height*0.2
+LineTo  X = Width*0.8; Y = Height*0.8
+LineTo  X = Width*0.2; Y = Height*0.8
+LineTo  X = Width*0.2; Y = Height*0.2
+
+[Geometry]
+NoShow = NOT(User.Actuator=2)
+MoveTo  X = Width*0.05; Y = Height*0.3
+LineTo  X = Width*0.95; Y = Height*0.3
+EllipticalArcTo  X = Width*0.05; Y = Height*0.3; A = Width*0.5; B = Height*0.75; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.05; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Actuator=3)
+MoveTo  X = Width*0.2; Y = Height*0.25
+LineTo  X = Width*0.8; Y = Height*0.25
+LineTo  X = Width*0.8; Y = Height*0.75
+LineTo  X = Width*0.2; Y = Height*0.75
+LineTo  X = Width*0.2; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Actuator=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.15
+MoveTo  X = Width*0.4071; Y = Height*0.37
+LineTo  X = Width*0.4071; Y = Height*0.63
+LineTo  X = Width*0.5; Y = Height*0.4814
+LineTo  X = Width*0.5929; Y = Height*0.63
+LineTo  X = Width*0.5929; Y = Height*0.37
+
+[Geometry]
+NoShow = NOT(User.Actuator=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.2
+MoveTo  X = Width*0.5929; Y = Height*0.6021
+LineTo  X = Width*0.5557; Y = Height*0.63
+LineTo  X = Width*0.4443; Y = Height*0.63
+LineTo  X = Width*0.4071; Y = Height*0.5929
+LineTo  X = Width*0.4071; Y = Height*0.5371
+LineTo  X = Width*0.4443; Y = Height*0.5
+LineTo  X = Width*0.5557; Y = Height*0.5
+LineTo  X = Width*0.5929; Y = Height*0.4629
+LineTo  X = Width*0.5929; Y = Height*0.4071
+LineTo  X = Width*0.5557; Y = Height*0.37
+LineTo  X = Width*0.4443; Y = Height*0.37
+LineTo  X = Width*0.4071; Y = Height*0.3979
+
+[Geometry]
+NoShow = NOT(User.Actuator=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Actuator=3)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.25
+MoveTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.8; Y = Height*0.5

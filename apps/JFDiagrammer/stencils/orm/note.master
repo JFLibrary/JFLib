@@ -1,0 +1,84 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Anmerkung (SH-281; Visio: Index-Anmerkung): eigene Darstellung, ORM 2 hat kein Zeichen dafür: ein Kasten mit
+# Faltecke oben rechts, der Text links oben; mit dem Einschränkungsverbinder an das Element.
+master: Model note
+name.de: Anmerkung
+name.en: Note
+name.es: Nota
+name.it: Nota
+name.fr: Note
+prompt.de: Eine Anmerkung zum Modell, etwa zu einem Index; mit dem Einschränkungsverbinder an das Element.
+prompt.en: A note on the model, such as on an index; joined to the element with the constraint connector.
+prompt.es: Una nota sobre el modelo, como sobre un índice; unida al elemento con el conector de restricción.
+prompt.it: Una nota sul modello, ad esempio su un indice; collegata all'elemento con il connettore di vincolo.
+prompt.fr: Une note sur le modèle, par exemple sur un index ; reliée à l'élément par le connecteur de contrainte.
+keywords.de: Anmerkung, Notiz, Kommentar, Index, Text, ORM
+keywords.en: note, comment, annotation, index, text, ORM
+keywords.es: nota, comentario, anotación, índice, ORM
+keywords.it: nota, commento, annotazione, indice, ORM
+keywords.fr: note, commentaire, annotation, index, ORM
+text.de: Anmerkung
+text.en: Note
+text.es: Nota
+text.it: Nota
+text.fr: Note
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 30 mm
+Width.us = 1.25 in
+Height = 15 mm
+Height.us = 0.625 in
+ObjType = 4
+VerticalAlign = 0
+LeftMargin = 1.5 mm
+LeftMargin.us = 0.06 in
+RightMargin = 4 mm
+RightMargin.us = 0.16 in
+TopMargin = 1 mm
+TopMargin.us = 0.04 in
+BottomMargin = 1 mm
+BottomMargin.us = 0.04 in
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ORM;Note"
+# die Größe der Faltecke
+F: Value = MIN(3 mm,Height*0.3,Width*0.3)
+   Value.us = MIN(0.12 in,Height*0.3,Width*0.3)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height-User.F
+LineTo  X = Width-User.F; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Faltkante
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.F; Y = Height
+LineTo  X = Width-User.F; Y = Height-User.F
+LineTo  X = Width; Y = Height-User.F

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Redshift Streaming Ingestion
+name.de: Amazon Redshift Streaming Ingestion
+name.en: Amazon Redshift Streaming Ingestion
+name.es: Amazon Redshift Streaming Ingestion
+name.it: Amazon Redshift Streaming Ingestion
+name.fr: Amazon Redshift Streaming Ingestion
+prompt.de: Amazon Redshift Streaming Ingestion: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Redshift Streaming Ingestion: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Redshift Streaming Ingestion: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Redshift Streaming Ingestion: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Redshift Streaming Ingestion : Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Redshift Streaming Ingestion, AWS, Analyse, Redshift, Streaming, Ingestion
+keywords.en: Amazon Redshift Streaming Ingestion, AWS, Analytics, Redshift, Streaming, Ingestion
+keywords.es: Amazon Redshift Streaming Ingestion, AWS, Análisis, Redshift, Streaming, Ingestion
+keywords.it: Amazon Redshift Streaming Ingestion, AWS, Analisi, Redshift, Streaming, Ingestion
+keywords.fr: Amazon Redshift Streaming Ingestion, AWS, Analytique, Redshift, Streaming, Ingestion
+text.de: Amazon Redshift Streaming Ingestion
+text.en: Amazon Redshift Streaming Ingestion
+text.es: Amazon Redshift Streaming Ingestion
+text.it: Amazon Redshift Streaming Ingestion
+text.fr: Amazon Redshift Streaming Ingestion
+line_style: Connector
+svg: Res_Amazon-Redshift_Streaming-Ingestion_48.svg
+include: ../aws_common/icon.inc

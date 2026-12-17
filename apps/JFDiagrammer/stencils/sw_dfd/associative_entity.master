@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Assoziative Entität: Rechteck 30 x 20 mm, darin die Raute (Teil Diamond, Verbinder-Liste: weiß in Kontrast).
+# Visio: „Entität 2“.
+master: DFD associative entity
+name.de: Assoziative Entität
+name.en: Associative entity
+name.es: Entidad asociativa
+name.it: Entità associativa
+name.fr: Entité associative
+prompt.de: Assoziative Entität: eine Beziehung mit eigenen Daten, ein Rechteck mit einer Raute darin.
+prompt.en: Associative entity: a relationship with data of its own, a rectangle with a diamond inside.
+prompt.es: Entidad asociativa: una relación con datos propios, un rectángulo con un rombo dentro.
+prompt.it: Entità associativa: una relazione con dati propri, un rettangolo con un rombo all'interno.
+prompt.fr: Entité associative : une relation avec ses propres données, un rectangle avec un losange à l'intérieur.
+keywords.de: Entität, Beziehung, ER, Datenmodell, Yourdon
+keywords.en: entity, relationship, ER, data model, Yourdon
+keywords.es: entidad, relación, ER, modelo de datos
+keywords.it: entità, relazione, ER, modello dei dati
+keywords.fr: entité, relation, ER, modèle de données
+text.de: Bestellung
+text.en: Order
+text.es: Pedido
+text.it: Ordine
+text.fr: Commande
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 20 mm
+Height.us = 0.75 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "DFD;Entity;Associative"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Raute im Rechteck
+[Part Diamond]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0

@@ -1,0 +1,61 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Eckpodest (SH-180; Visio: „Eckabsatz“): 1,20 x 1,20 m, Umriss und die Lauflinie von unten nach rechts im Viertelkreis.
+master: Corner landing
+name.de: Eckpodest
+name.en: Corner landing
+name.es: Rellano de esquina
+name.it: Pianerottolo d'angolo
+name.fr: Palier d'angle
+prompt.de: Viertelpodest für eine Treppe mit Richtungswechsel um 90°; die Lauflinie biegt darauf ab.
+prompt.en: Quarter landing for a stair turning by 90°; the walking line turns on it.
+prompt.es: Rellano de esquina para una escalera que gira 90°.
+prompt.it: Pianerottolo d'angolo per una scala che gira di 90°.
+prompt.fr: Palier d'angle pour un escalier tournant à 90°.
+keywords.de: Eckpodest, Viertelpodest, Eckabsatz, Podest, Treppe, Stufen, Lauflinie, Treppenhaus, Gebäudekern, DIN 1356
+keywords.en: corner landing, quarter landing, landing, stairs, staircase, steps, walking line, building core
+keywords.es: rellano, descansillo, escalera, peldaños, línea de huella, núcleo
+keywords.it: pianerottolo, ripiano, scala, gradini, linea di passo, nucleo
+keywords.fr: palier, palier d'angle, escalier, marches, ligne de foulée, noyau
+scale: 1:50
+
+[Shape]
+Width = 1200 mm
+Width.us = 47.24409 in
+Height = 1200 mm
+Height.us = 47.24409 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Podest
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Lauflinie im Viertelkreis
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0
+LineTo  X = Width*0.50616; Y = Height*0.07822
+LineTo  X = Width*0.52447; Y = Height*0.15451
+LineTo  X = Width*0.5545; Y = Height*0.227
+LineTo  X = Width*0.59549; Y = Height*0.29389
+LineTo  X = Width*0.64645; Y = Height*0.35355
+LineTo  X = Width*0.70611; Y = Height*0.40451
+LineTo  X = Width*0.773; Y = Height*0.4455
+LineTo  X = Width*0.84549; Y = Height*0.47553
+LineTo  X = Width*0.92178; Y = Height*0.49384
+LineTo  X = Width; Y = Height*0.5

@@ -277,7 +277,9 @@ impl Ui {
         self.box_begin(0, BOX_H, 2);
         self.next_size(-1, caption);
         self.text(TS_CAPTION | TX_SECONDARY | TX_CENTER | TX_ELLIPSIS, label);
-        self.next_size(caption, caption);
+        // 4 DIP wider than high: a style sets a button's icon at least 4 DIP in, and a 16 DIP
+        // icon in a caption-wide (18 DIP) button lost its right edge to the button's clip
+        self.next_size(caption + 4, caption);
         let ev = self.ribbon_button(
             id,
             action_label,
@@ -568,6 +570,97 @@ impl Ui {
         // semantic and focus records still retain each part's own hit rectangle.
         self.wp.ctx.last_rect = whole;
         ev | (menu & EV_OPEN)
+    }
+
+    /// A small (one row) split action: the icon and label run `id`, the chevron at the end
+    /// opens `menu_id`'s popup.  Both parts share one outline and one hover look, with a
+    /// hairline between them while the pointer is over either part, so the row reads as one
+    /// control (two buttons side by side drew two outlines that did not meet).  Both parts
+    /// are focusable and named for semantics (`menu_label` names the chevron's part);
+    /// Alt+Down or F4 on either opens the popup.  `menu_flags`: ST_DISABLED disables the
+    /// chevron's part alone (a menu with nothing usable).  Size: next_size, else the menu
+    /// button's natural size.  Pair `menu_id` with a flyout; returns the main part's EV_*
+    /// plus EV_OPEN while the popup is open.
+    #[cfg_attr(jfgui_dev, track_caller)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn ribbon_small_split_button(
+        &mut self,
+        id: u32,
+        menu_id: u32,
+        label: &str,
+        menu_label: &str,
+        icon: u32,
+        flags: u32,
+        menu_flags: u32,
+    ) -> u32 {
+        let _src = self.src_scope();
+        let flags = flags | self.take_flags() | ST_SUBTLE | ST_MENU;
+        let st = self.style;
+        let mut sp = Sp {
+            flags,
+            icon,
+            label: Some(label),
+            ..Sp::default()
+        };
+        let (w, h) = st.button_size(self, &mut sp);
+        let whole = self.place(w, h);
+        let arrow = self.dp(18).min(whole[2].max(0));
+        let split = whole[0] + whole[2] - arrow;
+        let hit_flags = HB_FOCUS
+            | if flags & ST_DISABLED != 0 {
+                HB_DISABLED
+            } else {
+                0
+            };
+        self.wp.ctx.last_rect = [whole[0], whole[1], split - whole[0], whole[3]];
+        let ev = self.behave(id, hit_flags);
+        self.sp_placed(&mut sp, ev);
+        if flags & ST_CHECKED != 0 {
+            self.wp.ctx.last_state |= SS_CHECKED as u32;
+        }
+        self.sem(K_BUTTON, id, Some(label), 0);
+        self.focus_ring_draw(ev);
+        self.wp.ctx.last_rect = [split, whole[1], arrow, whole[3]];
+        let menu_off = (flags | menu_flags) & ST_DISABLED != 0;
+        let menu = self.behave(menu_id, HB_FOCUS | if menu_off { HB_DISABLED } else { 0 });
+        let keyboard = (ev | menu) & EV_FOCUS != 0 && self.open_key();
+        if !menu_off && (menu & EV_ACT != 0 || keyboard) {
+            if keyboard {
+                self.focus(menu_id);
+            }
+            self.popup_open(menu_id);
+            if self.wp.ctx.focus_visible {
+                self.pp_flag(menu_id, PPF_FOCUS);
+            }
+        }
+        if self.popup_is_open(menu_id) {
+            self.wp.ctx.last_state |= SS_OPEN as u32;
+        }
+        self.sem(K_BUTTON, menu_id, Some(menu_label), 0);
+        self.focus_ring_draw(menu);
+        if menu & EV_HOVER != 0 {
+            self.sp_placed(&mut sp, menu);
+        }
+        sp.place(whole);
+        self.draw_clip(whole[0], whole[1], whole[2], whole[3]);
+        st.button(self, &sp);
+        // the line between the parts while either is under the pointer (or its menu is open)
+        if !menu_off && ((ev | menu) & EV_HOVER != 0 || self.popup_is_open(menu_id)) {
+            let inset = self.dp(4);
+            let hair = self.hair();
+            let c = self.color(T_CTRL_STROKE);
+            self.draw_color(c);
+            self.draw_rect(split, whole[1] + inset, hair, (whole[3] - 2 * inset).max(0));
+        }
+        self.draw_unclip();
+        self.keytip_ribbon(id, [whole[0], whole[1], split - whole[0], whole[3]], label, flags & ST_DISABLED != 0);
+        self.keytip_ribbon(menu_id, [split, whole[1], arrow, whole[3]], menu_label, menu_off);
+        self.wp.ctx.last_rect = whole;
+        ev | if self.popup_is_open(menu_id) {
+            EV_OPEN
+        } else {
+            0
+        }
     }
 
     /// Begin an inset horizontal gallery on an input-colored surface. The caller

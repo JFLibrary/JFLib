@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Kunde/Lieferant (SH-044): ein Werk mit Sheddach (drei Zacken) in Schiefer (Variantenfarbe 7), der Name darin.
+master: Customer/supplier
+name.de: Kunde/Lieferant
+name.en: Customer/supplier
+name.es: Cliente/proveedor
+name.it: Cliente/fornitore
+name.fr: Client/fournisseur
+prompt.de: Ein Unternehmen außerhalb des Wertstroms: Lieferant links, Kunde rechts.
+prompt.en: A company outside the value stream: supplier on the left, customer on the right.
+prompt.es: Una empresa fuera del flujo de valor: proveedor a la izquierda, cliente a la derecha.
+prompt.it: Un'azienda fuori dal flusso del valore: fornitore a sinistra, cliente a destra.
+prompt.fr: Une entreprise hors de la chaîne de valeur : fournisseur à gauche, client à droite.
+keywords.de: Kunde, Lieferant, Fabrik, Unternehmen, Wertstrom
+keywords.en: customer, supplier, factory, company, value stream
+keywords.es: cliente, proveedor, fábrica
+keywords.it: cliente, fornitore, fabbrica
+keywords.fr: client, fournisseur, usine
+text.de: Lieferant
+text.en: Supplier
+text.es: Proveedor
+text.it: Fornitore
+text.fr: Fournisseur
+
+[Shape]
+Width = 32 mm
+Width.us = 1.25 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+ObjType = 1
+TxtWidth = Width
+TxtHeight = Height*0.6
+TxtPinX = Width*0.5
+TxtPinY = Height*0.3
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories: Value = "ValueStream;Outside"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.3; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height*0.6; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.3; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.6
+LineTo  X = Width*0.667; Y = Height
+LineTo  X = Width*0.667; Y = Height*0.6
+LineTo  X = Width*0.333; Y = Height
+LineTo  X = Width*0.333; Y = Height*0.6
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

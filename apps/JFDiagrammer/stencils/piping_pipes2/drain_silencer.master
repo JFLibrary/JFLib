@@ -1,0 +1,90 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-202, Visio: Abflussdämpfer.
+# Ausblaseschalldämpfer (ISO 10628-2; Deutung): der Schalldämpfer stehend, Kasten 5 x 6,5 mm mit drei
+# versetzten Kulissen, die Leitung von unten (der Verbindungspunkt), oben der offene Austritt.  Ein
+# Endstück, kein Einsetzen in Leitungen.  Visio: Abflussdämpfer.
+# Zeichnung geteilt mit JD38 (sym_valves3: Drain silencer).
+master: Building drain silencer
+name.de: Ausblaseschalldämpfer
+name.en: Drain silencer
+name.es: Silenciador de descarga
+name.it: Silenziatore di scarico
+name.fr: Silencieux de décharge
+prompt.de: Ausblaseschalldämpfer nach ISO 10628: der Schalldämpfer am Ende einer Ablass- oder Abblaseleitung, offen nach oben; die Leitung klebt unten am Verbindungspunkt.
+prompt.en: Drain silencer to ISO 10628: the silencer at the end of a drain or blow-off line, open at the top; the pipe glues to the connection point at the bottom.
+prompt.es: Silenciador de descarga según ISO 10628: el silenciador al final de una línea de purga, abierto arriba; la tubería se pega al punto de conexión abajo.
+prompt.it: Silenziatore di scarico secondo ISO 10628: il silenziatore alla fine di una linea di spurgo, aperto in alto; la tubazione si incolla al punto di connessione in basso.
+prompt.fr: Silencieux de décharge selon l'ISO 10628 : le silencieux au bout d'une ligne de purge, ouvert en haut ; la tuyauterie se colle au point de connexion en bas.
+keywords.de: Ausblaseschalldämpfer, Abflussdämpfer, Abblaseschalldämpfer, Schalldämpfer, Ablass, Abblasen, ISO 10628, Abflussdämpfer
+keywords.en: drain silencer, discharge silencer, blow-off silencer, vent silencer, silencer, blowdown, ISO 10628
+keywords.es: silenciador de descarga, silenciador de purga, silenciador de venteo, silenciador, ISO 10628
+keywords.it: silenziatore di scarico, silenziatore di spurgo, silenziatore di sfiato, silenziatore, ISO 10628
+keywords.fr: silencieux de décharge, silencieux de purge, silencieux d'évent, silencieux, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Fitting"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.2
+LineTo  X = Width*0.75; Y = Height*0.2
+LineTo  X = Width*0.75; Y = Height*0.85
+LineTo  X = Width*0.25; Y = Height*0.85
+LineTo  X = Width*0.25; Y = Height*0.2
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.2
+MoveTo  X = Width*0.5; Y = Height*0.85
+LineTo  X = Width*0.5; Y = Height
+MoveTo  X = Width*0.25; Y = Height*0.375
+LineTo  X = Width*0.6; Y = Height*0.375
+MoveTo  X = Width*0.4; Y = Height*0.525
+LineTo  X = Width*0.75; Y = Height*0.525
+MoveTo  X = Width*0.25; Y = Height*0.675
+LineTo  X = Width*0.6; Y = Height*0.675

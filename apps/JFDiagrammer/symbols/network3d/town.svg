@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Town, 3-D: three gabled houses</title>
+  <polygon class="top" points="38,18 46,11 53,4 45,11" fill="#D8E1EA"/>
+  <polygon class="side" points="46,11 54,18 61,11 53,4" fill="#6C8EB1"/>
+  <polygon class="side" points="54,18 54,28 61,21 61,11" fill="#6C8EB1"/>
+  <polygon class="front" points="38,18 46,11 54,18 54,28 38,28" fill="#ACBFD3"/>
+  <rect class="deep" x="40.56" y="22.2" width="3.2" height="5.8" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="46.32" y="20.2" width="4.8" height="3.4" fill="#ECF0F5" stroke-width="0.75"/>
+  <polygon class="top" points="9,22 17,15 24,8 16,15" fill="#D8E1EA"/>
+  <polygon class="side" points="17,15 25,22 32,15 24,8" fill="#6C8EB1"/>
+  <polygon class="side" points="25,22 25,33 32,26 32,15" fill="#6C8EB1"/>
+  <polygon class="front" points="9,22 17,15 25,22 25,33 9,33" fill="#ACBFD3"/>
+  <rect class="deep" x="11.56" y="26.62" width="3.2" height="6.38" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="17.32" y="24.42" width="4.8" height="3.74" fill="#ECF0F5" stroke-width="0.75"/>
+  <polygon class="top" points="17,32 27,23 34,16 24,25" fill="#D8E1EA"/>
+  <polygon class="side" points="27,23 37,32 44,25 34,16" fill="#6C8EB1"/>
+  <polygon class="side" points="37,32 37,45 44,38 44,25" fill="#6C8EB1"/>
+  <polygon class="front" points="17,32 27,23 37,32 37,45 17,45" fill="#ACBFD3"/>
+  <rect class="deep" x="20.2" y="37.46" width="4" height="7.54" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="27.4" y="34.86" width="6" height="4.42" fill="#ECF0F5" stroke-width="0.75"/>
+</svg>

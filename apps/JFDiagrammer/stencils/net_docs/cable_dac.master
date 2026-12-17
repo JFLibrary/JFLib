@@ -1,0 +1,238 @@
+# Erzeugt von stencils/make_net_docs.py (JD34) -- nicht von Hand ändern.
+# Direktkabel (DAC) (SH-E13): dynamischer Verbinder; die Art (Prop.Kind, Kontextmenü) setzt Farbe, Muster und
+# Stärke wie JFNetworker (paint.rs, cable_style); feste Farben, weil die Farbe die Art nennt.
+master: DAC cable
+name.de: Direktkabel (DAC)
+name.en: DAC cable
+name.es: Cable DAC
+name.it: Cavo DAC
+name.fr: Câble DAC
+prompt.de: Direktkabel (DAC) zwischen SFP-Schächten, braun; Art, Länge und Nummer in den Shape-Daten.
+prompt.en: Direct attach cable (DAC) between SFP cages, brown; kind, length and number in the shape data.
+prompt.es: Cable de conexión directa (DAC) entre ranuras SFP, marrón; tipo, longitud y número en los datos.
+prompt.it: Cavo a collegamento diretto (DAC) tra slot SFP, marrone; tipo, lunghezza e numero nei dati.
+prompt.fr: Câble à connexion directe (DAC) entre cages SFP, brun ; type, longueur et numéro dans les données.
+keywords.de: Kabel, Kabelart, Verbinder, Verkabelung, Direktkabel (DAC), Twinax, SFP+, Direct Attach
+keywords.en: cable, cable kind, connector, cabling, DAC cable, twinax, SFP+, direct attach
+keywords.es: cable, tipo de cable, conector, cableado, Cable DAC, twinax, SFP+
+keywords.it: cavo, tipo di cavo, connettore, cablaggio, Cavo DAC, twinax, SFP+
+keywords.fr: câble, type de câble, connecteur, câblage, Câble DAC, twinax, SFP+
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 40 mm
+EndX.us = 1.5 in
+EndY = 20 mm
+EndY.us = 0.75 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 1
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LineColor = IF(User.K=0,RGB(90,97,105),IF(User.K=1,RGB(90,97,105),IF(User.K=2,RGB(181,104,31),IF(User.K=3,RGB(181,104,31),IF(User.K=4,RGB(138,106,42),IF(User.K=5,RGB(181,104,31),IF(User.K=6,RGB(111,90,72),IF(User.K=7,RGB(123,94,167),IF(User.K=8,RGB(79,134,198),IF(User.K=9,RGB(176,69,63),IF(User.K=10,RGB(90,97,105),IF(User.K=11,RGB(61,140,132),RGB(90,97,105)))))))))))))
+LinePattern = IF(User.K=0,1,IF(User.K=1,2,IF(User.K=2,1,IF(User.K=3,4,IF(User.K=4,1,IF(User.K=5,2,IF(User.K=6,1,IF(User.K=7,5,IF(User.K=8,3,IF(User.K=9,1,IF(User.K=10,1,IF(User.K=11,3,1))))))))))))
+LineWeight = IF(User.K=0,1.5 pt,IF(User.K=1,1.5 pt,IF(User.K=2,1.5 pt,IF(User.K=3,1.5 pt,IF(User.K=4,1.75 pt,IF(User.K=5,2.25 pt,IF(User.K=6,2.5 pt,IF(User.K=7,1.25 pt,IF(User.K=8,1.25 pt,IF(User.K=9,1.5 pt,IF(User.K=10,1 pt,IF(User.K=11,1 pt,1.5 pt))))))))))))
+TxtWidth = 34 mm
+TxtWidth.us = 1.4 in
+TxtHeight = 5 mm
+TxtHeight.us = 0.2 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+# die Kabelart (0 Kupfer ... 11 Funk), Prop.Kind in jeder der fünf Sprachen eingetragen
+K: Value = MAX(0,MAX(LOOKUP(Prop.Kind,Prop.Kind.Format),LOOKUP(Prop.Kind,"Kupfer;Kupfer, gekreuzt;Glasfaser Multimode;Glasfaser Singlemode;Direktkabel (DAC);Aktives Glasfaserkabel (AOC);Koaxialkabel;Telefonkabel (RJ11);Konsolenkabel;Seriell;WAN-Leitung;Funk"),LOOKUP(Prop.Kind,"Copper;Copper, crossover;Fibre, multimode;Fibre, single-mode;Direct attach (DAC);Active optical (AOC);Coaxial;Telephone (RJ11);Console;Serial;WAN line;Wireless"),LOOKUP(Prop.Kind,"Cobre;Cobre, cruzado;Fibra multimodo;Fibra monomodo;Cable directo (DAC);Óptico activo (AOC);Coaxial;Telefónico (RJ11);Consola;Serie;Línea WAN;Radio"),LOOKUP(Prop.Kind,"Rame;Rame, incrociato;Fibra multimodale;Fibra monomodale;Cavo diretto (DAC);Ottico attivo (AOC);Coassiale;Telefonico (RJ11);Console;Seriale;Linea WAN;Radio"),LOOKUP(Prop.Kind,"Cuivre;Cuivre, croisé;Fibre multimode;Fibre monomode;Câble direct (DAC);Optique actif (AOC);Coaxial;Téléphone (RJ11);Console;Série;Liaison WAN;Radio")))
+
+[Property]
+Kind: Type = 1
+      Label.de = "Kabelart"
+      Label.en = "Cable kind"
+      Label.es = "Tipo de cable"
+      Label.it = "Tipo di cavo"
+      Label.fr = "Type de câble"
+      Prompt.de = "Art des Kabels; bestimmt Farbe und Linienmuster"
+      Prompt.en = "Kind of the cable; sets colour and line pattern"
+      Prompt.es = "Tipo del cable; fija el color y el trazo"
+      Prompt.it = "Tipo del cavo; determina colore e tratto"
+      Prompt.fr = "Type du câble ; fixe la couleur et le trait"
+      Format.de = "Kupfer;Kupfer, gekreuzt;Glasfaser Multimode;Glasfaser Singlemode;Direktkabel (DAC);Aktives Glasfaserkabel (AOC);Koaxialkabel;Telefonkabel (RJ11);Konsolenkabel;Seriell;WAN-Leitung;Funk"
+      Format.en = "Copper;Copper, crossover;Fibre, multimode;Fibre, single-mode;Direct attach (DAC);Active optical (AOC);Coaxial;Telephone (RJ11);Console;Serial;WAN line;Wireless"
+      Format.es = "Cobre;Cobre, cruzado;Fibra multimodo;Fibra monomodo;Cable directo (DAC);Óptico activo (AOC);Coaxial;Telefónico (RJ11);Consola;Serie;Línea WAN;Radio"
+      Format.it = "Rame;Rame, incrociato;Fibra multimodale;Fibra monomodale;Cavo diretto (DAC);Ottico attivo (AOC);Coassiale;Telefonico (RJ11);Console;Seriale;Linea WAN;Radio"
+      Format.fr = "Cuivre;Cuivre, croisé;Fibre multimode;Fibre monomode;Câble direct (DAC);Optique actif (AOC);Coaxial;Téléphone (RJ11);Console;Série;Liaison WAN;Radio"
+      Value.de = "Direktkabel (DAC)"
+      Value.en = "Direct attach (DAC)"
+      Value.es = "Cable directo (DAC)"
+      Value.it = "Cavo diretto (DAC)"
+      Value.fr = "Câble direct (DAC)"
+Grade: Type = 1
+       Label.de = "Kategorie"
+       Label.en = "Category"
+       Label.es = "Categoría"
+       Label.it = "Categoria"
+       Label.fr = "Catégorie"
+       Prompt.de = "Kategorie: Cat5e bis Cat8, OM3, OM4, OS2"
+       Prompt.en = "Category: Cat5e to Cat8, OM3, OM4, OS2"
+       Prompt.es = "Categoría: Cat5e a Cat8, OM3, OM4, OS2"
+       Prompt.it = "Categoria: da Cat5e a Cat8, OM3, OM4, OS2"
+       Prompt.fr = "Catégorie : Cat5e à Cat8, OM3, OM4, OS2"
+       Format = ";Cat5e;Cat6;Cat6A;Cat7;Cat8;OM3;OM4;OS2"
+       Value = ""
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge des Kabels"
+        Prompt.en = "Length of the cable"
+        Prompt.es = "Longitud del cable"
+        Prompt.it = "Lunghezza del cavo"
+        Prompt.fr = "Longueur du câble"
+        Format = "0.# u"
+        Value = 0 m
+        Value.us = 0 ft
+CableId: Type = 0
+         Label.de = "Kabelnummer"
+         Label.en = "Cable number"
+         Label.es = "Número de cable"
+         Label.it = "Numero del cavo"
+         Label.fr = "Numéro de câble"
+         Prompt.de = "Bezeichnung des Kabels, steht am Kabel"
+         Prompt.en = "Name of the cable, shown on it"
+         Prompt.es = "Nombre del cable, se muestra en él"
+         Prompt.it = "Nome del cavo, mostrato su di esso"
+         Prompt.fr = "Nom du câble, affiché dessus"
+         Value = ""
+
+[Field]
+Row  Value = IF(STRSAME(Prop.CableId,""),"",Prop.CableId&IF(STRSAME(Prop.Grade,""),""," · "&Prop.Grade)); Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"
+
+[Actions]
+Kind: Action = 0
+      Menu.de = "Kabelart"
+      Menu.en = "Cable kind"
+      Menu.es = "Tipo de cable"
+      Menu.it = "Tipo di cavo"
+      Menu.fr = "Type de câble"
+Kind0: Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+       Checked = User.K=0; FlyoutChild = TRUE
+       Menu.de = "Kupfer"
+       Menu.en = "Copper"
+       Menu.es = "Cobre"
+       Menu.it = "Rame"
+       Menu.fr = "Cuivre"
+Kind1: Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+       Checked = User.K=1; FlyoutChild = TRUE
+       Menu.de = "Kupfer, gekreuzt"
+       Menu.en = "Copper, crossover"
+       Menu.es = "Cobre, cruzado"
+       Menu.it = "Rame, incrociato"
+       Menu.fr = "Cuivre, croisé"
+Kind2: Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+       Checked = User.K=2; FlyoutChild = TRUE
+       Menu.de = "Glasfaser Multimode"
+       Menu.en = "Fibre, multimode"
+       Menu.es = "Fibra multimodo"
+       Menu.it = "Fibra multimodale"
+       Menu.fr = "Fibre multimode"
+Kind3: Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+       Checked = User.K=3; FlyoutChild = TRUE
+       Menu.de = "Glasfaser Singlemode"
+       Menu.en = "Fibre, single-mode"
+       Menu.es = "Fibra monomodo"
+       Menu.it = "Fibra monomodale"
+       Menu.fr = "Fibre monomode"
+Kind4: Action = SETF(GETREF(Prop.Kind),"INDEX(4,Prop.Kind.Format)")
+       Checked = User.K=4; FlyoutChild = TRUE
+       Menu.de = "Direktkabel (DAC)"
+       Menu.en = "Direct attach (DAC)"
+       Menu.es = "Cable directo (DAC)"
+       Menu.it = "Cavo diretto (DAC)"
+       Menu.fr = "Câble direct (DAC)"
+Kind5: Action = SETF(GETREF(Prop.Kind),"INDEX(5,Prop.Kind.Format)")
+       Checked = User.K=5; FlyoutChild = TRUE
+       Menu.de = "Aktives Glasfaserkabel (AOC)"
+       Menu.en = "Active optical (AOC)"
+       Menu.es = "Óptico activo (AOC)"
+       Menu.it = "Ottico attivo (AOC)"
+       Menu.fr = "Optique actif (AOC)"
+Kind6: Action = SETF(GETREF(Prop.Kind),"INDEX(6,Prop.Kind.Format)")
+       Checked = User.K=6; FlyoutChild = TRUE
+       Menu.de = "Koaxialkabel"
+       Menu.en = "Coaxial"
+       Menu.es = "Coaxial"
+       Menu.it = "Coassiale"
+       Menu.fr = "Coaxial"
+Kind7: Action = SETF(GETREF(Prop.Kind),"INDEX(7,Prop.Kind.Format)")
+       Checked = User.K=7; FlyoutChild = TRUE
+       Menu.de = "Telefonkabel (RJ11)"
+       Menu.en = "Telephone (RJ11)"
+       Menu.es = "Telefónico (RJ11)"
+       Menu.it = "Telefonico (RJ11)"
+       Menu.fr = "Téléphone (RJ11)"
+Kind8: Action = SETF(GETREF(Prop.Kind),"INDEX(8,Prop.Kind.Format)")
+       Checked = User.K=8; FlyoutChild = TRUE
+       Menu.de = "Konsolenkabel"
+       Menu.en = "Console"
+       Menu.es = "Consola"
+       Menu.it = "Console"
+       Menu.fr = "Console"
+Kind9: Action = SETF(GETREF(Prop.Kind),"INDEX(9,Prop.Kind.Format)")
+       Checked = User.K=9; FlyoutChild = TRUE
+       Menu.de = "Seriell"
+       Menu.en = "Serial"
+       Menu.es = "Serie"
+       Menu.it = "Seriale"
+       Menu.fr = "Série"
+Kind10: Action = SETF(GETREF(Prop.Kind),"INDEX(10,Prop.Kind.Format)")
+        Checked = User.K=10; FlyoutChild = TRUE
+        Menu.de = "WAN-Leitung"
+        Menu.en = "WAN line"
+        Menu.es = "Línea WAN"
+        Menu.it = "Linea WAN"
+        Menu.fr = "Liaison WAN"
+Kind11: Action = SETF(GETREF(Prop.Kind),"INDEX(11,Prop.Kind.Format)")
+        Checked = User.K=11; FlyoutChild = TRUE
+        Menu.de = "Funk"
+        Menu.en = "Wireless"
+        Menu.es = "Radio"
+        Menu.it = "Radio"
+        Menu.fr = "Radio"

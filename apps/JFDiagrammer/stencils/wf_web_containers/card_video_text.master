@@ -1,0 +1,338 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Karte 320 x 300 px: Videofläche oben (Teil Video, 160 px) mit Wiedergabeknopf (Teil Play) und Dauer (Teil
+# Duration), Überschrift (Teil Heading) und Text (Teil Body).  Visio: „Video- und Textkarte 1“ (SH-230),
+# „Videoclipcontainer 1“ (SH-237).
+master: Video and text card
+name.de: Video- und Textkarte
+name.en: Video and text card
+name.es: Tarjeta de vídeo y texto
+name.it: Scheda video e testo
+name.fr: Carte vidéo et texte
+prompt.de: Eine Karte mit Video, Überschrift und Text. Texte ändern Sie mit einem zweiten Klick.
+prompt.en: A card with a video, a heading and text. Click twice to change a text.
+prompt.es: Una tarjeta con vídeo, título y texto. Haga clic dos veces para cambiar un texto.
+prompt.it: Una scheda con video, titolo e testo. Fai clic due volte per cambiare un testo.
+prompt.fr: Une carte avec vidéo, titre et texte. Cliquez deux fois pour modifier un texte.
+keywords.de: Karte, Video, Film, Clip, Text, Videoclip
+keywords.en: card, video, movie, clip, text, video clip
+keywords.es: tarjeta, vídeo, clip, texto
+keywords.it: scheda, video, filmato, clip, testo
+keywords.fr: carte, vidéo, film, clip, texte
+
+[Shape]
+Width = 64 mm
+Width.us = 2.56 in
+Height = 60 mm
+Height.us = 2.4 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# niedriger als 300 px: die senkrechten Maße schrumpfen mit
+K:                  Value = MIN(1,Height/(User.P*300))
+# ein Pixel senkrecht (schrumpft mit K)
+Q:                  Value = User.P*User.K
+msvShapeCategories: Value = "Wireframe;Card"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.2; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.3
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Part Video]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Q*80)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.Q*160)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #D9D9D9
+FillBkgnd = #D9D9D9
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.7; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Part Heading]
+text.de: Überschrift
+text.en: Heading
+text.es: Título
+text.it: Titolo
+text.fr: Titre
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*12)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Q*184)
+Width = GUARD(Sheet.1!Width-Sheet.1!User.P*24)
+Height = GUARD(Sheet.1!User.Q*28)
+LocPinX = GUARD(0)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 10 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Body]
+text.de: Ein kurzer Text beschreibt, was das Video zeigt.
+text.en: A short text says what the video shows.
+text.es: Un texto breve explica lo que muestra el vídeo.
+text.it: Un breve testo descrive ciò che mostra il video.
+text.fr: Un court texte décrit ce que montre la vidéo.
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*12)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Q*204)
+Width = GUARD(Sheet.1!Width-Sheet.1!User.P*24)
+Height = GUARD(MAX(0,Sheet.1!Height-Sheet.1!User.Q*216))
+LocPinX = GUARD(0)
+LocPinY = GUARD(Height)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Play]
+
+[Shape]
+LineColor = #595959
+LineWeight = 1.25 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# Wiedergabe
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height-Sheet.1!User.Q*80; A = Width*0.5+Sheet.1!User.Q*24; B = Height-Sheet.1!User.Q*80; C = Width*0.5; D = Height-Sheet.1!User.Q*80+Sheet.1!User.Q*24
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5-(Sheet.1!User.Q*24)*0.3; Y = Height-Sheet.1!User.Q*80+(Sheet.1!User.Q*24)*0.48
+LineTo  X = Width*0.5+(Sheet.1!User.Q*24)*0.52; Y = Height-Sheet.1!User.Q*80
+LineTo  X = Width*0.5-(Sheet.1!User.Q*24)*0.3; Y = Height-Sheet.1!User.Q*80-(Sheet.1!User.Q*24)*0.48
+LineTo  X = Width*0.5-(Sheet.1!User.Q*24)*0.3; Y = Height-Sheet.1!User.Q*80+(Sheet.1!User.Q*24)*0.48
+
+[Part Duration]
+text.de: 3:15
+text.en: 3:15
+text.es: 3:15
+text.it: 3:15
+text.fr: 3:15
+
+[Shape]
+PinX = GUARD(Sheet.1!Width-Sheet.1!User.P*28)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Q*142)
+Width = GUARD(Sheet.1!User.P*40)
+Height = GUARD(Sheet.1!User.Q*20)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #FFFFFF; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)

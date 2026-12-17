@@ -1,0 +1,74 @@
+# Erzeugt von templates/make_arch_templates.py (JD34) -- nicht von Hand ändern.
+starter: containers
+name.de: Beispiel: Container
+name.en: Sample: containers
+name.es: Ejemplo: contenedores
+name.it: Esempio: container
+name.fr: Exemple : conteneurs
+description.de: Die Container eines Softwaresystems in seiner Grenze: Webanwendung, App, API, Datenbank und Warteschlange, zum Abwandeln.
+description.en: The containers of a software system inside its boundary: web application, app, API, database and queue, to adapt.
+description.es: Los contenedores de un sistema de software dentro de su límite: aplicación web, app, API, base de datos y cola, para adaptar.
+description.it: I container di un sistema software nel suo confine: applicazione web, app, API, database e coda, da adattare.
+description.fr: Les conteneurs d'un système logiciel dans sa limite : application web, app, API, base de données et file d'attente, à adapter.
+
+[Shapes]
+title:  Stencil = "c4"; Master = "Diagram title"
+        PinX = 80 mm; PinY = 195 mm; PinX.us = 3.15 in; PinY.us = 7.7 in
+        Width = 140 mm; Height = 15 mm; Width.us = 5.5 in; Height.us = 0.6 in
+        Text.de = "[Container] Onlinebanking\n{cp 1}Woraus das Onlinebanking besteht"; Text.en = "[Container] Online banking\n{cp 1}What online banking is made of"; Text.es = "[Contenedor] Banca en línea\n{cp 1}De qué se compone la banca en línea"
+        Text.it = "[Container] Home banking\n{cp 1}Di cosa è fatto l'home banking"; Text.fr = "[Conteneur] Banque en ligne\n{cp 1}De quoi se compose la banque en ligne"
+sb:     Stencil = "c4"; Master = "Software system boundary"
+        PinX = 170 mm; PinY = 100 mm; PinX.us = 6.7 in; PinY.us = 3.95 in
+        Width = 180 mm; Height = 160 mm; Width.us = 7.1 in; Height.us = 6.3 in
+        Text.de = "Onlinebanking\n{cp 1}[Softwaresystem]"; Text.en = "Online banking\n{cp 1}[Software System]"; Text.es = "Banca en línea\n{cp 1}[Sistema de software]"
+        Text.it = "Home banking\n{cp 1}[Sistema software]"; Text.fr = "Banque en ligne\n{cp 1}[Système logiciel]"
+cust:   Stencil = "c4"; Master = "Person"
+        PinX = 35 mm; PinY = 148 mm; PinX.us = 1.4 in; PinY.us = 5.85 in
+        Text.de = "Bankkunde\n{cp 1}[Person]"; Text.en = "Bank customer\n{cp 1}[Person]"; Text.es = "Cliente del banco\n{cp 1}[Persona]"
+        Text.it = "Cliente della banca\n{cp 1}[Persona]"; Text.fr = "Client de la banque\n{cp 1}[Personne]"
+web:    Stencil = "c4"; Master = "Web browser container"
+        PinX = 120 mm; PinY = 150 mm; PinX.us = 4.7 in; PinY.us = 5.9 in
+        In = "sb"
+        Text.de = "Web-App\n{cp 1}[Container: TypeScript]\nOberfläche im Browser"; Text.en = "Web app\n{cp 1}[Container: TypeScript]\nUser interface in the browser"; Text.es = "Aplicación web\n{cp 1}[Contenedor: TypeScript]\nInterfaz en el navegador"
+        Text.it = "App web\n{cp 1}[Container: TypeScript]\nInterfaccia nel browser"; Text.fr = "Application web\n{cp 1}[Conteneur : TypeScript]\nInterface dans le navigateur"
+app:    Stencil = "c4"; Master = "Mobile app container"
+        PinX = 205 mm; PinY = 145 mm; PinX.us = 8.05 in; PinY.us = 5.7 in
+        In = "sb"
+        Text.de = "Banking-App\n{cp 1}[Container: Kotlin]\nFür Android"; Text.en = "Banking app\n{cp 1}[Container: Kotlin]\nFor Android"; Text.es = "App bancaria\n{cp 1}[Contenedor: Kotlin]\nPara Android"
+        Text.it = "App bancaria\n{cp 1}[Container: Kotlin]\nPer Android"; Text.fr = "Application bancaire\n{cp 1}[Conteneur : Kotlin]\nPour Android"
+api:    Stencil = "c4"; Master = "Container"
+        PinX = 170 mm; PinY = 100 mm; PinX.us = 6.7 in; PinY.us = 3.95 in
+        In = "sb"
+        Text.de = "API-Anwendung\n{cp 1}[Container: Rust]\nJSON über HTTPS"; Text.en = "API application\n{cp 1}[Container: Rust]\nJSON over HTTPS"; Text.es = "Aplicación API\n{cp 1}[Contenedor: Rust]\nJSON sobre HTTPS"
+        Text.it = "Applicazione API\n{cp 1}[Container: Rust]\nJSON su HTTPS"; Text.fr = "Application API\n{cp 1}[Conteneur : Rust]\nJSON sur HTTPS"
+db:     Stencil = "c4"; Master = "Database container"
+        PinX = 170 mm; PinY = 45 mm; PinX.us = 6.7 in; PinY.us = 1.75 in
+        In = "sb"
+        Text.de = "Datenbank\n{cp 1}[Container: PostgreSQL]\nNutzer, Sitzungen"; Text.en = "Database\n{cp 1}[Container: PostgreSQL]\nUsers, sessions"; Text.es = "Base de datos\n{cp 1}[Contenedor: PostgreSQL]\nUsuarios, sesiones"
+        Text.it = "Database\n{cp 1}[Container: PostgreSQL]\nUtenti, sessioni"; Text.fr = "Base de données\n{cp 1}[Conteneur : PostgreSQL]\nUtilisateurs, sessions"
+queue:  Stencil = "c4"; Master = "Queue container"
+        PinX = 240 mm; PinY = 100 mm; PinX.us = 9.45 in; PinY.us = 3.95 in
+        In = "sb"
+        Text.de = "Ereignisse\n{cp 1}[Container: Kafka]\nBuchungen, Hinweise"; Text.en = "Events\n{cp 1}[Container: Kafka]\nPostings, notices"; Text.es = "Eventos\n{cp 1}[Contenedor: Kafka]\nMovimientos, avisos"
+        Text.it = "Eventi\n{cp 1}[Container: Kafka]\nMovimenti, avvisi"; Text.fr = "Événements\n{cp 1}[Conteneur : Kafka]\nOpérations, avis"
+r1:     Stencil = "c4"; Master = "Relationship"; From = "cust"; To = "web"
+        Text.de = "Nutzt\n{cp 1}[HTTPS]"; Text.en = "Uses\n{cp 1}[HTTPS]"; Text.es = "Usa\n{cp 1}[HTTPS]"
+        Text.it = "Usa\n{cp 1}[HTTPS]"; Text.fr = "Utilise\n{cp 1}[HTTPS]"
+r2:     Stencil = "c4"; Master = "Relationship"; From = "web"; To = "api"
+        Text.de = "Ruft auf\n{cp 1}[JSON/HTTPS]"; Text.en = "Calls\n{cp 1}[JSON/HTTPS]"; Text.es = "Llama a\n{cp 1}[JSON/HTTPS]"
+        Text.it = "Chiama\n{cp 1}[JSON/HTTPS]"; Text.fr = "Appelle\n{cp 1}[JSON/HTTPS]"
+r3:     Stencil = "c4"; Master = "Relationship"; From = "app"; To = "api"
+        Text.de = "Ruft auf\n{cp 1}[JSON/HTTPS]"; Text.en = "Calls\n{cp 1}[JSON/HTTPS]"; Text.es = "Llama a\n{cp 1}[JSON/HTTPS]"
+        Text.it = "Chiama\n{cp 1}[JSON/HTTPS]"; Text.fr = "Appelle\n{cp 1}[JSON/HTTPS]"
+r4:     Stencil = "c4"; Master = "Relationship"; From = "api"; To = "db"
+        Text.de = "Liest und schreibt\n{cp 1}[SQL]"; Text.en = "Reads and writes\n{cp 1}[SQL]"; Text.es = "Lee y escribe\n{cp 1}[SQL]"
+        Text.it = "Legge e scrive\n{cp 1}[SQL]"; Text.fr = "Lit et écrit\n{cp 1}[SQL]"
+r5:     Stencil = "c4"; Master = "Relationship"; From = "api"; To = "queue"
+        Text.de = "Meldet Ereignisse\n{cp 1}[Kafka]"; Text.en = "Publishes events\n{cp 1}[Kafka]"; Text.es = "Publica eventos\n{cp 1}[Kafka]"
+        Text.it = "Pubblica eventi\n{cp 1}[Kafka]"; Text.fr = "Publie des événements\n{cp 1}[Kafka]"
+tip:    Stencil = "callouts"; Master = "Tip"
+        PinX = 37 mm; PinY = 55 mm; PinX.us = 1.45 in; PinY.us = 2.15 in
+        Width = 50 mm; Height = 50 mm; Width.us = 1.95 in; Height.us = 1.95 in
+        Tip = TRUE
+        Text.de = "Tipp: Datenbank, Warteschlange, Webbrowser und Mobile App sind eigene Formen des Containers. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Database, queue, web browser and mobile app are forms of the container of their own. You can delete this note."; Text.es = "Consejo: base de datos, cola, navegador web y aplicación móvil son formas propias del contenedor. Puede eliminar esta nota."
+        Text.it = "Suggerimento: database, coda, browser web e app mobile sono forme proprie del container. È possibile eliminare questa nota."; Text.fr = "Conseil : base de données, file d'attente, navigateur web et application mobile sont des formes propres du conteneur. Vous pouvez supprimer cette note."

@@ -1,0 +1,164 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Zentrifuge (ISO 10628-2): Gehäuse 30 x 15 mm mit der Trommel als Trapez und der Achse (Deutung).
+# Dekanter im Kontextmenü: liegende Trommel aus Zylinder und Kegel mit der Schnecke (Deutung).
+# Visio: Zentrifuge 1/2.
+master: Centrifuge
+name.de: Zentrifuge
+name.en: Centrifuge
+name.es: Centrífuga
+name.it: Centrifuga
+name.fr: Centrifugeuse
+prompt.de: Zentrifuge nach ISO 10628: die Trommel um die senkrechte Achse (oder der liegende Dekanter, Kontextmenü); Zulauf oben, Abläufe an den Seiten. Varianten im Kontextmenü.
+prompt.en: Centrifuge to ISO 10628: the drum round the upright axis (or the horizontal decanter, context menu); feed at the top, outlets at the sides. Variants in the context menu.
+prompt.es: Centrífuga según ISO 10628: el tambor alrededor del eje vertical (o el decantador horizontal, menú contextual); alimentación arriba, salidas a los lados. Variantes en el menú contextual.
+prompt.it: Centrifuga secondo ISO 10628: il tamburo attorno all'asse verticale (o il decanter orizzontale, menu contestuale); alimentazione in alto, uscite ai lati. Varianti nel menu contestuale.
+prompt.fr: Centrifugeuse selon l'ISO 10628 : le tambour autour de l'axe vertical (ou le décanteur horizontal, menu contextuel) ; alimentation en haut, sorties sur les côtés. Variantes dans le menu contextuel.
+keywords.de: Zentrifuge, Schleuder, Separator, Dekanter, Trommel, Schälzentrifuge, ISO 10628
+keywords.en: centrifuge, separator, decanter, drum, basket centrifuge, ISO 10628
+keywords.es: centrífuga, separador, decantador, tambor, ISO 10628
+keywords.it: centrifuga, separatore, decanter, tamburo, ISO 10628
+keywords.fr: centrifugeuse, séparateur, décanteur, tambour, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Die Bauart der Zentrifuge"
+        Prompt.en = "The kind of centrifuge"
+        Prompt.es = "El tipo de centrífuga"
+        Prompt.it = "Il tipo di centrifuga"
+        Prompt.fr = "Le type de centrifugeuse"
+        Format.de = "Trommelzentrifuge;Dekanter"
+        Format.en = "Basket centrifuge;Decanter centrifuge"
+        Format.es = "Centrífuga de cesta;Decantador centrífugo"
+        Format.it = "Centrifuga a cesto;Decanter centrifugo"
+        Format.fr = "Centrifugeuse à panier;Décanteur centrifuge"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Trommelzentrifuge"
+        Menu.en = "Basket centrifuge"
+        Menu.es = "Centrífuga de cesta"
+        Menu.it = "Centrifuga a cesto"
+        Menu.fr = "Centrifugeuse à panier"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Dekanter"
+        Menu.en = "Decanter centrifuge"
+        Menu.es = "Decantador centrífugo"
+        Menu.it = "Decanter centrifugo"
+        Menu.fr = "Décanteur centrifuge"
+
+[Controls]
+Row_1:  X = Width*1.2; Y = Height*1.1
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*(1/6); Y = Height*0.15
+LineTo  X = Width*(5/6); Y = Height*0.15
+LineTo  X = Width*(11/15); Y = Height*0.6
+LineTo  X = Width*(4/15); Y = Height*0.6
+LineTo  X = Width*(1/6); Y = Height*0.15
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.75
+LineTo  X = Width*0.5; Y = Height
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.6
+LineTo  X = Width*0.5; Y = Height*0.05
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.175
+LineTo  X = Width*(2/3); Y = Height*0.175
+LineTo  X = Width*0.9; Y = Height*0.3
+LineTo  X = Width*0.9; Y = Height*0.45
+LineTo  X = Width*(2/3); Y = Height*0.575
+LineTo  X = Width*0.1; Y = Height*0.575
+LineTo  X = Width*0.1; Y = Height*0.175
+MoveTo  X = Width*(1/30); Y = Height*0.375
+LineTo  X = Width*(29/30); Y = Height*0.375
+MoveTo  X = Width*(2/15); Y = Height*0.375
+LineTo  X = Width*(1/6); Y = Height*0.525
+LineTo  X = Width*(7/30); Y = Height*0.225
+LineTo  X = Width*0.3; Y = Height*0.525
+LineTo  X = Width*(11/30); Y = Height*0.225
+LineTo  X = Width*(13/30); Y = Height*0.525
+LineTo  X = Width*0.5; Y = Height*0.225
+LineTo  X = Width*(17/30); Y = Height*0.525
+LineTo  X = Width*(19/30); Y = Height*0.225
+LineTo  X = Width*(2/3); Y = Height*0.375
+MoveTo  X = Width*0.5; Y = Height*0.75
+LineTo  X = Width*0.5; Y = Height*0.575

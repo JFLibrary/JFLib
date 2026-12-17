@@ -1,0 +1,128 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Transformator mit zwei Wicklungen (IEC 60617-6, Form 2, Wicklungsform): je Wicklung vier Halbkreise
+# 3 mm, die Primärwicklung links (Anschlüsse links oben und unten), die Sekundärwicklung rechts, der
+# Magnetkern als zwei Linien dazwischen (im Kontextmenü abschaltbar: Luftübertrager).
+master: Transformer
+name.de: Transformator
+name.en: Transformer
+name.es: Transformador
+name.it: Trasformatore
+name.fr: Transformateur
+prompt.de: Transformator mit zwei Wicklungen nach IEC 60617-6 (Wicklungsform): Primärwicklung links, Sekundärwicklung rechts, dazwischen der Kern. Varianten im Kontextmenü.
+prompt.en: Transformer with two windings to IEC 60617-6 (winding form): primary on the left, secondary on the right, the core between. Variants in the context menu.
+prompt.es: Transformador de dos devanados según IEC 60617-6 (forma de devanados): primario a la izquierda, secundario a la derecha, el núcleo entre ambos. Variantes en el menú contextual.
+prompt.it: Trasformatore a due avvolgimenti secondo IEC 60617-6 (forma ad avvolgimenti): primario a sinistra, secondario a destra, il nucleo in mezzo. Varianti nel menu contestuale.
+prompt.fr: Transformateur à deux enroulements selon la CEI 60617-6 (forme à enroulements) : primaire à gauche, secondaire à droite, le noyau entre les deux. Variantes dans le menu contextuel.
+keywords.de: Transformator, Trafo, Übertrager, Wicklung, Kern, Netztrafo, Spannungswandler, IEC 60617-6
+keywords.en: transformer, windings, core, mains transformer, coupling transformer, voltage transformer, IEC 60617-6
+keywords.es: transformador, devanados, núcleo, transformador de red, transformador de tensión, IEC 60617-6
+keywords.it: trasformatore, avvolgimenti, nucleo, trasformatore di rete, trasformatore di tensione, IEC 60617-6
+keywords.fr: transformateur, enroulements, noyau, transformateur d'alimentation, transformateur de tension, CEI 60617-6
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Transformer"
+Core:  Value = IF(Prop.Core,1,0)
+
+[Property]
+Core:  Type = 3
+        Label.de = "Kern"
+        Label.en = "Core"
+        Label.es = "Núcleo"
+        Label.it = "Nucleo"
+        Label.fr = "Noyau"
+        Prompt.de = "Mit Magnetkern (zwei Linien zwischen den Wicklungen)"
+        Prompt.en = "With a magnetic core (two lines between the windings)"
+        Prompt.es = "Con núcleo magnético (dos líneas entre los devanados)"
+        Prompt.it = "Con nucleo magnetico (due linee tra gli avvolgimenti)"
+        Prompt.fr = "Avec noyau magnétique (deux lignes entre les enroulements)"
+        Value = TRUE
+
+[Actions]
+Core:  Action = SETF(GETREF(Prop.Core),NOT(Prop.Core))
+        Checked = User.Core=1
+        Menu.de = "Magnetkern"
+        Menu.en = "Magnetic core"
+        Menu.es = "Núcleo magnético"
+        Menu.it = "Nucleo magnetico"
+        Menu.fr = "Noyau magnétique"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height; DirX = 1; DirY = 0
+Row  X = 0; Y = 0; DirX = 1; DirY = 0
+Row  X = Width; Y = Height; DirX = -1; DirY = 0
+Row  X = Width; Y = 0; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width*0.3; Y = Height
+LineTo  X = Width*0.3; Y = Height*0.8
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.3; Y = 0
+LineTo  X = Width*0.3; Y = Height*0.2
+MoveTo  X = Width*0.3; Y = Height*0.2
+EllipticalArcTo  X = Width*0.3; Y = Height*0.35; A = Width*0.375; B = Height*0.275; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.3; Y = Height*0.5; A = Width*0.375; B = Height*0.425; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.3; Y = Height*0.65; A = Width*0.375; B = Height*0.575; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.3; Y = Height*0.8; A = Width*0.375; B = Height*0.725; C = 0 deg; D = Width/Height
+MoveTo  X = Width; Y = Height
+LineTo  X = Width*0.7; Y = Height
+LineTo  X = Width*0.7; Y = Height*0.8
+MoveTo  X = Width; Y = 0
+LineTo  X = Width*0.7; Y = 0
+LineTo  X = Width*0.7; Y = Height*0.2
+MoveTo  X = Width*0.7; Y = Height*0.2
+EllipticalArcTo  X = Width*0.7; Y = Height*0.35; A = Width*0.625; B = Height*0.275; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.7; Y = Height*0.5; A = Width*0.625; B = Height*0.425; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.7; Y = Height*0.65; A = Width*0.625; B = Height*0.575; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.7; Y = Height*0.8; A = Width*0.625; B = Height*0.725; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Core=1)
+NoFill = TRUE
+MoveTo  X = Width*0.465; Y = Height*0.15
+LineTo  X = Width*0.465; Y = Height*0.85
+MoveTo  X = Width*0.535; Y = Height*0.15
+LineTo  X = Width*0.535; Y = Height*0.85

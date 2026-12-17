@@ -1,0 +1,128 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Entlüftung (ISO 1219-1): Stich nach oben mit hohlem Dreieck (Luft ins Freie); dauernd gedrosselt mit Drossel im
+# Stich (Kontextmenü).  Visio: Entlüftung.
+master: Bleed
+name.de: Entlüftung
+name.en: Bleed
+name.es: Purga de aire
+name.it: Spurgo
+name.fr: Purge d'air
+prompt.de: Entlüftungsstelle nach ISO 1219-1: Luft entweicht nach oben aus der Leitung, an deren Abzweig der Anschluss unten klebt. Varianten im Kontextmenü.
+prompt.en: Air bleed to ISO 1219-1: air escapes upwards from the line whose branch the port at the bottom glues to. Variants in the context menu.
+prompt.es: Purga de aire según ISO 1219-1: el aire escapa hacia arriba de la línea a cuya derivación se pega la conexión inferior. Variantes en el menú contextual.
+prompt.it: Spurgo d'aria secondo ISO 1219-1: l'aria esce verso l'alto dalla linea alla cui derivazione si incolla la connessione in basso. Varianti nel menu contestuale.
+prompt.fr: Purge d'air selon l'ISO 1219-1 : l'air s'échappe vers le haut de la conduite à la dérivation de laquelle se colle l'orifice du bas. Variantes dans le menu contextuel.
+keywords.de: Entlüftung, Entlüftungsstelle, Luftauslass, Entlüftungsventil, Drossel, ISO 1219
+keywords.en: bleed, air bleed, vent, bleed point, throttle, ISO 1219
+keywords.es: purga, purga de aire, venteo, estrangulador, ISO 1219
+keywords.it: spurgo, sfiato, sfiato d'aria, strozzatore, ISO 1219
+keywords.fr: purge, purge d'air, évent, étrangleur, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Entlüftung frei oder dauernd über eine Drossel (ISO 1219-1)"
+        Prompt.en = "Bleed open or continuous through a throttle (ISO 1219-1)"
+        Prompt.es = "Purga libre o continua a través de un estrangulador (ISO 1219-1)"
+        Prompt.it = "Spurgo libero o continuo tramite uno strozzatore (ISO 1219-1)"
+        Prompt.fr = "Purge libre ou continue par un étrangleur (ISO 1219-1)"
+        Format.de = "Entlüftung;Dauernd, gedrosselt"
+        Format.en = "Bleed;Continuous, throttled"
+        Format.es = "Purga;Continua, estrangulada"
+        Format.it = "Spurgo;Continuo, strozzato"
+        Format.fr = "Purge;Continue, étranglée"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Entlüftung"
+        Menu.en = "Bleed"
+        Menu.es = "Purga"
+        Menu.it = "Spurgo"
+        Menu.fr = "Purge"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Dauernd, gedrosselt"
+        Menu.en = "Continuous, throttled"
+        Menu.es = "Continua, estrangulada"
+        Menu.it = "Continuo, strozzato"
+        Menu.fr = "Continue, étranglée"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.975
+LineTo  X = Width*0.28; Y = Height*0.75
+LineTo  X = Width*0.72; Y = Height*0.75
+LineTo  X = Width*0.5; Y = Height*0.975
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.75
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.26; Y = Height*0.275
+EllipticalArcTo  X = Width*0.26; Y = Height*0.525; A = Width*0.4; B = Height*0.4; C = 0 deg; D = Width/Height*2
+MoveTo  X = Width*0.74; Y = Height*0.275
+EllipticalArcTo  X = Width*0.74; Y = Height*0.525; A = Width*0.6; B = Height*0.4; C = 0 deg; D = Width/Height*2

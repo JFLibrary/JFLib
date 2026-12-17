@@ -1,0 +1,183 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Titelblock (SH-017, IDEF0): der Fuß des Formblatts nach FIPS 183 mit den Feldern Knoten (links), Titel
+# (Mitte) und Nummer (rechts), drei Teile mit Fugen (Designs ohne Shape-Linien); oben links in jedem Feld
+# die kleine Überschrift, darunter der Wert aus den Shape-Daten (Titel leer: der Seitenname).
+master: IDEF0 title block
+name.de: Titelblock
+name.en: Title block
+name.es: Bloque de título
+name.it: Riquadro del titolo
+name.fr: Cartouche
+prompt.de: Der Fuß des IDEF0-Formblatts: Knoten, Titel und Nummer des Diagramms; ohne Titel steht dort der Seitenname.
+prompt.en: The footer of the IDEF0 form: node, title and number of the diagram; without a title it shows the page name.
+prompt.es: El pie del formulario IDEF0: nodo, título y número del diagrama; sin título muestra el nombre de la página.
+prompt.it: Il piè di pagina del modulo IDEF0: nodo, titolo e numero del diagramma; senza titolo mostra il nome della pagina.
+prompt.fr: Le pied du formulaire IDEF0 : nœud, titre et numéro du diagramme ; sans titre il affiche le nom de la page.
+keywords.de: Titelblock, Fußzeile, Knoten, Titel, Nummer, Formblatt, IDEF0
+keywords.en: title block, footer, node, title, number, form, IDEF0
+keywords.es: bloque de título, pie, nodo, título, número, IDEF0
+keywords.it: riquadro, piè di pagina, nodo, titolo, numero, IDEF0
+keywords.fr: cartouche, pied, nœud, titre, numéro, IDEF0
+
+[Shape]
+Width = 180 mm
+Width.us = 7 in
+Height = 12 mm
+Height.us = 0.5 in
+ObjType = 4
+DisplayMode = 1
+
+[User]
+# die Fuge zwischen den Feldern
+G: Value = 0.8 mm
+   Value.us = 0.03 in
+msvShapeCategories: Value = "IDEF0;TitleBlock"
+
+[Property]
+Node: Type = 0
+      Label.de = "Knoten"
+      Label.en = "Node"
+      Label.es = "Nodo"
+      Label.it = "Nodo"
+      Label.fr = "Nœud"
+      Prompt.de = "Die Knotennummer des Diagramms, z. B. A0 oder A21"
+      Prompt.en = "The node number of the diagram, e.g. A0 or A21"
+      Prompt.es = "El número de nodo del diagrama, p. ej. A0 o A21"
+      Prompt.it = "Il numero di nodo del diagramma, ad es. A0 o A21"
+      Prompt.fr = "Le numéro de nœud du diagramme, p. ex. A0 ou A21"
+      Value = "A0"
+Title: Type = 0
+       Label.de = "Titel"
+       Label.en = "Title"
+       Label.es = "Título"
+       Label.it = "Titolo"
+       Label.fr = "Titre"
+       Prompt.de = "Der Name der zerlegten Aktivität; leer: der Seitenname"
+       Prompt.en = "The name of the detailed activity; empty: the page name"
+       Prompt.es = "El nombre de la actividad detallada; vacío: el nombre de la página"
+       Prompt.it = "Il nome dell'attività dettagliata; vuoto: il nome della pagina"
+       Prompt.fr = "Le nom de l'activité détaillée ; vide : le nom de la page"
+       Value = ""
+Number: Type = 0
+        Label.de = "Nummer"
+        Label.en = "Number"
+        Label.es = "Número"
+        Label.it = "Numero"
+        Label.fr = "Numéro"
+        Prompt.de = "Die Nummer des Blatts (C-Nummer)"
+        Prompt.en = "The number of the sheet (C-number)"
+        Prompt.es = "El número de la hoja (número C)"
+        Prompt.it = "Il numero del foglio (numero C)"
+        Prompt.fr = "Le numéro de la feuille (numéro C)"
+        Value = ""
+
+[Part Node]
+text.de: KNOTEN:\n{cp 1}{fld 0}
+text.en: NODE:\n{cp 1}{fld 0}
+text.es: NODO:\n{cp 1}{fld 0}
+text.it: NODO:\n{cp 1}{fld 0}
+text.fr: NŒUD :\n{cp 1}{fld 0}
+
+[Shape]
+TxtPinX = (0+Width*0.2-Sheet.1!User.G*0.5)*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width*0.2-Sheet.1!User.G*0.5-(0)
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 10 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.Node; Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.2-Sheet.1!User.G*0.5; Y = 0
+LineTo  X = Width*0.2-Sheet.1!User.G*0.5; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Title]
+text.de: TITEL:\n{cp 1}{fld 0}
+text.en: TITLE:\n{cp 1}{fld 0}
+text.es: TÍTULO:\n{cp 1}{fld 0}
+text.it: TITOLO:\n{cp 1}{fld 0}
+text.fr: TITRE :\n{cp 1}{fld 0}
+
+[Shape]
+TxtPinX = (Width*0.2+Sheet.1!User.G*0.5+Width*0.8-Sheet.1!User.G*0.5)*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width*0.8-Sheet.1!User.G*0.5-(Width*0.2+Sheet.1!User.G*0.5)
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 10 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = IF(STRSAME(Sheet.1!Prop.Title,""),PAGENAME(),Sheet.1!Prop.Title); Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = Width*0.2+Sheet.1!User.G*0.5; Y = 0
+LineTo  X = Width*0.8-Sheet.1!User.G*0.5; Y = 0
+LineTo  X = Width*0.8-Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.2+Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.2+Sheet.1!User.G*0.5; Y = 0
+
+[Part Number]
+text.de: NUMMER:\n{cp 1}{fld 0}
+text.en: NUMBER:\n{cp 1}{fld 0}
+text.es: NÚMERO:\n{cp 1}{fld 0}
+text.it: NUMERO:\n{cp 1}{fld 0}
+text.fr: NUMÉRO :\n{cp 1}{fld 0}
+
+[Shape]
+TxtPinX = (Width*0.8+Sheet.1!User.G*0.5+Width)*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width-(Width*0.8+Sheet.1!User.G*0.5)
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+
+[Character]
+Row  Size = 6 pt
+Row  Size = 10 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.Number; Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = Width*0.8+Sheet.1!User.G*0.5; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.8+Sheet.1!User.G*0.5; Y = Height
+LineTo  X = Width*0.8+Sheet.1!User.G*0.5; Y = 0

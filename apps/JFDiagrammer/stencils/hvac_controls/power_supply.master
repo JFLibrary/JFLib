@@ -1,0 +1,109 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Stromanschluss (SH-186, Visio: Stromanschluss), Kasten 20 x 10 mm: die Anschlussstelle (offener Kreis nach
+# IEC 60617) mit dem Leitungsstück nach rechts, links daneben die Versorgung nach ISA 5.1 („ES“, elektrisch)
+# über der Spannung, beides Felder aus den Shape-Daten.  Deutung: ISA 5.1 schreibt die Versorgung an das
+# Leitungsende, ein eigenes Zeichen hat sie nicht.
+master: HVAC power supply
+name.de: Stromanschluss
+name.en: Power supply
+name.es: Alimentación eléctrica
+name.it: Alimentazione elettrica
+name.fr: Alimentation électrique
+prompt.de: Stromanschluss eines Feldgeräts: Anschlussstelle mit der Versorgung nach ISA 5.1 (ES) und der Spannung aus den Shape-Daten; die Leitung klebt rechts.
+prompt.en: Power supply of a field device: a terminal with the supply to ISA 5.1 (ES) and the voltage from the shape data; the wiring glues on the right.
+prompt.es: Alimentación de un aparato de campo: borne con la alimentación según ISA 5.1 (ES) y la tensión de los datos de forma; la línea se pega a la derecha.
+prompt.it: Alimentazione di un apparecchio di campo: morsetto con l'alimentazione secondo ISA 5.1 (ES) e la tensione dai dati della forma; la linea si incolla a destra.
+prompt.fr: Alimentation d'un appareil de terrain : borne avec l'alimentation selon l'ISA 5.1 (ES) et la tension des données de forme ; la ligne se colle à droite.
+keywords.de: Stromanschluss, Stromversorgung, Spannungsversorgung, Netzanschluss, ES, 230 V, 24 V
+keywords.en: power supply, power connection, electric supply, mains, ES, 24 V
+keywords.es: alimentación, conexión eléctrica, ES
+keywords.it: alimentazione, allacciamento elettrico, ES
+keywords.fr: alimentation, raccordement électrique, ES
+text.de: {fld 0}\n{fld 1}
+text.en: {fld 0}\n{fld 1}
+text.es: {fld 0}\n{fld 1}
+text.it: {fld 0}\n{fld 1}
+text.fr: {fld 0}\n{fld 1}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+TxtWidth = Width*0.65
+TxtPinX = Width*0.33
+# der Text im Symbol, aufrecht
+TxtHeight = Height*0.8
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "HVAC;Power"
+
+[Property]
+Supply:  Type = 0
+        Label.de = "Versorgung"
+        Label.en = "Supply"
+        Label.es = "Alimentación"
+        Label.it = "Alimentazione"
+        Label.fr = "Alimentation"
+        Prompt.de = "Art der Versorgung nach ISA 5.1: ES elektrisch, AS Luft, HS hydraulisch"
+        Prompt.en = "Kind of supply to ISA 5.1: ES electric, AS air, HS hydraulic"
+        Prompt.es = "Tipo de alimentación según ISA 5.1: ES eléctrica, AS aire, HS hidráulica"
+        Prompt.it = "Tipo di alimentazione secondo ISA 5.1: ES elettrica, AS aria, HS idraulica"
+        Prompt.fr = "Type d'alimentation selon l'ISA 5.1 : ES électrique, AS air, HS hydraulique"
+        Value = "ES"
+Voltage:  Type = 0
+        Label.de = "Spannung"
+        Label.en = "Voltage"
+        Label.es = "Tensión"
+        Label.it = "Tensione"
+        Label.fr = "Tension"
+        Prompt.de = "Spannung oder Druck der Versorgung, z. B. 24 V AC"
+        Prompt.en = "Voltage or pressure of the supply, e.g. 24 V AC"
+        Prompt.es = "Tensión o presión de la alimentación, p. ej. 24 V CA"
+        Prompt.it = "Tensione o pressione dell'alimentazione, ad es. 24 V CA"
+        Prompt.fr = "Tension ou pression de l'alimentation, p. ex. 24 V CA"
+        Value = "230 V"
+
+[Field]
+Row  Value = Prop.Supply; Type = 0; Format = "@"
+Row  Value = Prop.Voltage; Type = 0; Format = "@"
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.75; Y = Height*0.5; A = Width*0.81; B = Height*0.5; C = Width*0.75; D = Height*0.62
+MoveTo  X = Width*0.81; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

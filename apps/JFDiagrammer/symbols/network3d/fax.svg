@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Fax, 3-D: a flat box with the handset, the sheet behind and the keypad</title>
+  <polygon class="top" points="6,26 50,26 60,16 16,16" fill="#D8E1EA"/>
+  <polygon class="side" points="50,26 60,16 60,30 50,40" fill="#6C8EB1"/>
+  <rect class="front" x="6" y="26" width="44" height="14" fill="#ACBFD3"/>
+  <polygon class="deep" points="34.3,18.7 55.3,18.7 56.7,17.3 35.7,17.3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="37" y="6.5" width="16" height="11.5" fill="#ECF0F5"/>
+  <polyline class="deep" points="40,9.5 50,9.5" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="40,12 47,12" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="40,14.5 50,14.5" stroke="#415D7A" stroke-width="0.75"/>
+  <path class="side" d="M9 21.5V15.5Q9 12.5 12 12.5H27Q30 12.5 30 15.5V21.5H24V17.5Q24 16 22.5 16H16.5Q15 16 15 17.5V21.5Z" fill="#6C8EB1"/>
+  <rect class="deep" x="9" y="21.5" width="6" height="2.5" rx="0.6" fill="#415D7A"/>
+  <rect class="deep" x="24" y="21.5" width="6" height="2.5" rx="0.6" fill="#415D7A"/>
+  <rect class="deep" x="9.5" y="29" width="2.6" height="2.1" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="13.1" y="29" width="2.6" height="2.1" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="16.7" y="29" width="2.6" height="2.1" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="9.5" y="32.3" width="2.6" height="2.1" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="13.1" y="32.3" width="2.6" height="2.1" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="16.7" y="32.3" width="2.6" height="2.1" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="9.5" y="35.6" width="2.6" height="2.1" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="13.1" y="35.6" width="2.6" height="2.1" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="16.7" y="35.6" width="2.6" height="2.1" rx="0.4" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="23" y="29" width="14" height="4.2" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="deep" x="23" y="35.5" width="22" height="1.6" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="42" cy="30.5" r="0.9" fill="#3C9A5F" stroke="none"/>
+</svg>

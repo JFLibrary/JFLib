@@ -1,0 +1,17 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Außen (SH-164, JD47): Draufsichten in echter Größe (Masterseiten 1:100, große Anlagen 1:200).
+# Erzeugt von make_site.py.
+# Die ersten vier sind die Schnell-Shapes, danach FEATURES.md in ihrer Reihenfolge.
+# Für Unfall- und Tatortskizzen im Freien: Fahrzeuge auch von der Seite, Straßenmarkierungen; die übrigen
+# Master sind dieselben wie in Fahrzeuge, Pflanzen, Gartenzubehör, Parkplätze und Straßen, Öffentliche Plätze,
+# dazu Kopien aus Beweismittel (JD45), Anmerkungen, Bemaßung und Titelblöcke (P2).
+stencil: Exterior
+file: site_exterior
+name.de: Außen
+name.en: Exterior
+name.es: Exterior
+name.it: Esterno
+name.fr: Extérieur
+category: outdoor
+masters: police_car, midsize_car, straight_road, reference_point, police_car_side, two_door_car, compact_pickup, van_side, small_van, suv_side, suv, title_block_small, broadleaf_hedge, cactus, deciduous_shrub_a, potted_plant_1, wooden_fence, chain_link_fence, street_light, junction_area, lane_marking, lane_divider, compass, text_8pt, callout_straight, aligned, scale_bar, drawing_scale
+quick: 4

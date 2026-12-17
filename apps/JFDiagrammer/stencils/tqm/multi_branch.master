@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Mehrfachverzweigung (SH-043): eine Raute 36 x 24 mm mit drei kleinen Pfeilspitzen innen an der unteren Ecke und
+# den Mitten der unteren Kanten (Teil Ink); dort liegen zusätzliche Verbindungspunkte (Ecken, dann die Mitten der
+# unteren Kanten).  Eigene Darstellung.
+master: Multi-branch
+name.de: Mehrfachverzweigung
+name.en: Multi-branch
+name.es: Bifurcación múltiple
+name.it: Diramazione multipla
+name.fr: Embranchement multiple
+prompt.de: Eine Entscheidung mit mehr als zwei Ausgängen; zusätzliche Verbindungspunkte liegen auf den unteren Kanten.
+prompt.en: A decision with more than two exits; extra connection points lie on the lower edges.
+prompt.es: Una decisión con más de dos salidas; hay puntos de conexión adicionales en los bordes inferiores.
+prompt.it: Una decisione con più di due uscite; punti di connessione aggiuntivi sui bordi inferiori.
+prompt.fr: Une décision à plus de deux sorties ; des points de connexion supplémentaires sont sur les bords inférieurs.
+keywords.de: Verzweigung, mehrfach, Entscheidung, Raute, Fallunterscheidung, Ausgänge
+keywords.en: multi-branch, multiple, decision, diamond, case, exits
+keywords.es: bifurcación múltiple, decisión, rombo, casos, salidas
+keywords.it: diramazione multipla, decisione, rombo, casi, uscite
+keywords.fr: embranchement multiple, décision, losange, cas, sorties
+text.de: Verzweigung
+text.en: Branch
+text.es: Bifurcación
+text.it: Diramazione
+text.fr: Embranchement
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.72
+TxtHeight = Height*0.44
+TxtPinX = Width*0.5
+TxtPinY = Height*0.62
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+SelectMode = 0
+
+[User]
+msvShapeCategories: Value = "Flowchart;Decision"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width*0.25; Y = Height*0.25; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = Height*0.25; DirX = 0; DirY = 1
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.09
+LineTo  X = Width*0.53333; Y = Height*0.22333
+LineTo  X = Width*0.46667; Y = Height*0.22333
+LineTo  X = Width*0.5; Y = Height*0.09
+
+[Geometry]
+MoveTo  X = Width*0.27311; Y = Height*0.30201
+LineTo  X = Width*0.35015; Y = Height*0.38521
+LineTo  X = Width*0.29468; Y = Height*0.44068
+LineTo  X = Width*0.27311; Y = Height*0.30201
+
+[Geometry]
+MoveTo  X = Width*0.72689; Y = Height*0.30201
+LineTo  X = Width*0.70532; Y = Height*0.44068
+LineTo  X = Width*0.64985; Y = Height*0.38521
+LineTo  X = Width*0.72689; Y = Height*0.30201

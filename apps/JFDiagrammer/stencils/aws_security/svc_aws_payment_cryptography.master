@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Payment Cryptography
+name.de: AWS Payment Cryptography
+name.en: AWS Payment Cryptography
+name.es: AWS Payment Cryptography
+name.it: AWS Payment Cryptography
+name.fr: AWS Payment Cryptography
+prompt.de: AWS Payment Cryptography: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Payment Cryptography: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Payment Cryptography: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Payment Cryptography: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Payment Cryptography : Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Payment Cryptography, AWS, Sicherheit und Identität, Payment, Cryptography
+keywords.en: AWS Payment Cryptography, AWS, Security, Identity & Compliance, Payment, Cryptography
+keywords.es: AWS Payment Cryptography, AWS, Seguridad e identidad, Payment, Cryptography
+keywords.it: AWS Payment Cryptography, AWS, Sicurezza e identità, Payment, Cryptography
+keywords.fr: AWS Payment Cryptography, AWS, Sécurité et identité, Payment, Cryptography
+text.de: AWS Payment Cryptography
+text.en: AWS Payment Cryptography
+text.es: AWS Payment Cryptography
+text.it: AWS Payment Cryptography
+text.fr: AWS Payment Cryptography
+line_style: Connector
+svg: Arch_AWS-Payment-Cryptography_48.svg
+include: ../aws_common/icon.inc

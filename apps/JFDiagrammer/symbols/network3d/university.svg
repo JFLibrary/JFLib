@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>University, 3-D: two wings and the main hall with a dome</title>
+  <polygon class="top" points="5,27 20,27 28,19 13,19" fill="#D8E1EA"/>
+  <polygon class="side" points="20,27 28,19 28,36 20,44" fill="#6C8EB1"/>
+  <rect class="front" x="5" y="27" width="15" height="17" fill="#ACBFD3"/>
+  <rect class="deep" x="7.5" y="30" width="2.6" height="3.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="11.5" y="30" width="2.6" height="3.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="15.5" y="30" width="2.6" height="3.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="7.5" y="35.5" width="2.6" height="3.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="11.5" y="35.5" width="2.6" height="3.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="15.5" y="35.5" width="2.6" height="3.4" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="20,18 38,18 46,10 28,10" fill="#D8E1EA"/>
+  <polygon class="side" points="38,18 46,10 46,36 38,44" fill="#6C8EB1"/>
+  <rect class="front" x="20" y="18" width="18" height="26" fill="#ACBFD3"/>
+  <polygon class="top" points="38,27 53,27 61,19 46,19" fill="#D8E1EA"/>
+  <polygon class="side" points="53,27 61,19 61,36 53,44" fill="#6C8EB1"/>
+  <rect class="front" x="38" y="27" width="15" height="17" fill="#ACBFD3"/>
+  <rect class="deep" x="40.5" y="30" width="2.6" height="3.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="44.5" y="30" width="2.6" height="3.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="48.5" y="30" width="2.6" height="3.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="40.5" y="35.5" width="2.6" height="3.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="44.5" y="35.5" width="2.6" height="3.4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="48.5" y="35.5" width="2.6" height="3.4" fill="#415D7A" stroke="none"/>
+  <circle class="screen" cx="29" cy="24" r="3" fill="#ECF0F5" stroke-width="0.75"/>
+  <path class="deep" d="M25.5 44V37A3.5 3.5 0 0 1 32.5 37V44Z" fill="#415D7A" stroke="none"/>
+  <path class="front" d="M26 14.5A7 7 0 0 1 40 14.5Z" fill="#ACBFD3"/>
+  <path class="side" d="M36 8.7A7 7 0 0 1 40 14.5H37.3A9 9 0 0 0 36 8.7Z" fill="#6C8EB1" stroke="none"/>
+  <path class="ink" d="M26 14.5A7 7 0 0 1 40 14.5Z"/>
+  <polyline class="ink" points="33,7.5 33,3.5" stroke-width="1"/>
+</svg>

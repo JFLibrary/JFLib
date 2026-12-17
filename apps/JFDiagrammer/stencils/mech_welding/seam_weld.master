@@ -1,0 +1,58 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Rollennaht, Widerstand (Nr. 14): Kreis r 2,2 mm mit zwei Waagrechten 6 mm, mittig auf der Bezugslinie (ohne Seite);
+# der Master hat die Linie auf halber Höhe.  Visio: Widerstand….
+master: Resistance seam weld
+name.de: Rollennaht
+name.en: Resistance seam weld
+name.es: Soldadura por roldana
+name.it: Saldatura a rulli
+name.fr: Soudure à la molette
+prompt.de: Grundsymbol Rollennaht nach ISO 2553; setzen Sie es mittig auf eine Bezugslinie.
+prompt.en: Elementary symbol resistance seam weld to ISO 2553; centre it on a reference line.
+prompt.es: Símbolo elemental soldadura por roldana según ISO 2553; céntrelo sobre una línea de referencia.
+prompt.it: Simbolo elementare saldatura a rulli secondo ISO 2553; centralo su una linea di riferimento.
+prompt.fr: Symbole élémentaire soudure à la molette selon l'ISO 2553 ; centrez-le sur une ligne de référence.
+keywords.de: Rollennaht, Liniennaht, Widerstand, Widerstandsrollennaht, Nahtsymbol, Grundsymbol, ISO 2553
+keywords.en: resistance seam weld, seam weld, resistance seam, weld symbol, elementary symbol, ISO 2553
+keywords.es: soldadura por roldana, soldadura por costura, resistencia, símbolo de soldadura, símbolo elemental, ISO 2553
+keywords.it: saldatura a rulli, saldatura continua, resistenza, simbolo di saldatura, simbolo elementare, ISO 2553
+keywords.fr: soudure à la molette, soudage à la molette, résistance, symbole de soudure, symbole élémentaire, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(6*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = 4*User.U; Y = 3*User.U; A = 4*User.U+2.2*User.U; B = 3*User.U; C = 4*User.U; D = 3*User.U+2.2*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 1*User.U; Y = 3.9*User.U
+LineTo  X = 7*User.U; Y = 3.9*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 1*User.U; Y = 2.1*User.U
+LineTo  X = 7*User.U; Y = 2.1*User.U

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Inventory, 3-D: a shelf with boxes on two levels</title>
+  <polygon class="side" points="51,5.5 53.5,5.5 56,3 53.5,3" fill="#6C8EB1"/>
+  <polygon class="deep" points="53.5,5.5 56,3 56,36.5 53.5,39" fill="#415D7A"/>
+  <rect class="deep" x="51" y="5.5" width="2.5" height="33.5" fill="#415D7A"/>
+  <polygon class="side" points="13.5,5.5 16,5.5 18.5,3 16,3" fill="#6C8EB1"/>
+  <polygon class="deep" points="16,5.5 18.5,3 18.5,36.5 16,39" fill="#415D7A"/>
+  <rect class="deep" x="13.5" y="5.5" width="2.5" height="33.5" fill="#415D7A"/>
+  <polygon class="top" points="8,41.5 48,41.5 56,33.5 16,33.5" fill="#D8E1EA"/>
+  <polygon class="deep" points="48,41.5 56,33.5 56,36 48,44" fill="#415D7A"/>
+  <rect class="side" x="8" y="41.5" width="40" height="2.5" fill="#6C8EB1"/>
+  <polygon class="top" points="12.5,30.5 22.5,30.5 27.5,25.5 17.5,25.5" fill="#D8E1EA"/>
+  <polygon class="side" points="22.5,30.5 27.5,25.5 27.5,35 22.5,40" fill="#6C8EB1"/>
+  <rect class="front" x="12.5" y="30.5" width="10" height="9.5" fill="#ACBFD3"/>
+  <polygon class="top" points="24.5,33.5 33.5,33.5 38.5,28.5 29.5,28.5" fill="#D8E1EA"/>
+  <polygon class="side" points="33.5,33.5 38.5,28.5 38.5,35 33.5,40" fill="#6C8EB1"/>
+  <rect class="front" x="24.5" y="33.5" width="9" height="6.5" fill="#ACBFD3"/>
+  <rect class="screen" x="25.5" y="37" width="4" height="2.6" fill="#ECF0F5" stroke="none"/>
+  <polygon class="top" points="35.5,30 45.5,30 50.5,25 40.5,25" fill="#D8E1EA"/>
+  <polygon class="side" points="45.5,30 50.5,25 50.5,35 45.5,40" fill="#6C8EB1"/>
+  <rect class="front" x="35.5" y="30" width="10" height="10" fill="#ACBFD3"/>
+  <polygon class="top" points="8,26 48,26 56,18 16,18" fill="#D8E1EA"/>
+  <polygon class="deep" points="48,26 56,18 56,20.5 48,28.5" fill="#415D7A"/>
+  <rect class="side" x="8" y="26" width="40" height="2.5" fill="#6C8EB1"/>
+  <polygon class="top" points="12.5,14 25.5,14 30.5,9 17.5,9" fill="#D8E1EA"/>
+  <polygon class="side" points="25.5,14 30.5,9 30.5,19.5 25.5,24.5" fill="#6C8EB1"/>
+  <rect class="front" x="12.5" y="14" width="13" height="10.5" fill="#ACBFD3"/>
+  <rect class="screen" x="14" y="19" width="5" height="3" fill="#ECF0F5" stroke="none"/>
+  <polygon class="top" points="28.5,16.5 43.5,16.5 48.5,11.5 33.5,11.5" fill="#D8E1EA"/>
+  <polygon class="side" points="43.5,16.5 48.5,11.5 48.5,19.5 43.5,24.5" fill="#6C8EB1"/>
+  <rect class="front" x="28.5" y="16.5" width="15" height="8" fill="#ACBFD3"/>
+  <polygon class="side" points="8,11 10.5,11 13,8.5 10.5,8.5" fill="#6C8EB1"/>
+  <polygon class="deep" points="10.5,11 13,8.5 13,42 10.5,44.5" fill="#415D7A"/>
+  <rect class="deep" x="8" y="11" width="2.5" height="33.5" fill="#415D7A"/>
+  <polygon class="side" points="45.5,11 48,11 50.5,8.5 48,8.5" fill="#6C8EB1"/>
+  <polygon class="deep" points="48,11 50.5,8.5 50.5,42 48,44.5" fill="#415D7A"/>
+  <rect class="deep" x="45.5" y="11" width="2.5" height="33.5" fill="#415D7A"/>
+</svg>

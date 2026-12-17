@@ -1,0 +1,12 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Compliance-Shapes (SH-039, JD36, in Visio „Kompatibilitäts-Shapes“): Risiken, Kontrollen und Rollen für
+# Kontrollprozesse, eigene Symbole in Ziegelrot.
+stencil: Compliance Shapes
+file: compliance
+name.de: Compliance-Shapes
+name.en: Compliance shapes
+name.es: Formas de cumplimiento
+name.it: Forme di conformità
+name.fr: Formes de conformité
+category: business
+masters: risk, control, input, output, assertion, worker, role

@@ -1,0 +1,108 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Feuerlöscher (SH-E08): eigenes Piktogramm, Behälter mit Schild (Loch), Ventil, Hebel, Schlauch und Düse, je
+# mit Fuge; Rot nach ISO 3864-1.
+master: Fire extinguisher
+name.de: Feuerlöscher
+name.en: Fire extinguisher
+name.es: Extintor
+name.it: Estintore
+name.fr: Extincteur
+prompt.de: Brandschutzzeichen: ein Löscher mit Schlauch; Rot nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Fire equipment sign: an extinguisher with its hose; red after ISO 3864-1, own pictogram.
+prompt.es: Señal de equipo contra incendios: un extintor con manguera; rojo según ISO 3864-1, pictograma propio.
+prompt.it: Segnale antincendio: un estintore con tubo; rosso secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de matériel d'incendie: un extincteur avec son tuyau; rouge selon ISO 3864-1, pictogramme propre.
+keywords.de: Feuerlöscher, Löscher, Handfeuerlöscher, Brandschutz, Löschen, Brandschutzzeichen
+keywords.en: fire extinguisher, extinguisher, portable extinguisher, fire safety, extinguishing, fire sign
+keywords.es: extintor, extintor portátil, protección contra incendios, extinción, señal
+keywords.it: estintore, estintore portatile, antincendio, spegnimento, segnale
+keywords.fr: extincteur, extincteur portatif, incendie, extinction, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Behälter mit Schild
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.14
+LineTo  X = Width*0.62; Y = Height*0.14
+LineTo  X = Width*0.62; Y = Height*0.6
+LineTo  X = Width*0.58; Y = Height*0.66
+LineTo  X = Width*0.44; Y = Height*0.66
+LineTo  X = Width*0.4; Y = Height*0.6
+LineTo  X = Width*0.4; Y = Height*0.14
+MoveTo  X = Width*0.44; Y = Height*0.32
+LineTo  X = Width*0.58; Y = Height*0.32
+LineTo  X = Width*0.58; Y = Height*0.46
+LineTo  X = Width*0.44; Y = Height*0.46
+LineTo  X = Width*0.44; Y = Height*0.32
+
+# Ventil
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.46; Y = Height*0.69
+LineTo  X = Width*0.56; Y = Height*0.69
+LineTo  X = Width*0.56; Y = Height*0.75
+LineTo  X = Width*0.46; Y = Height*0.75
+LineTo  X = Width*0.46; Y = Height*0.69
+
+# Hebel
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.44; Y = Height*0.79
+LineTo  X = Width*0.7; Y = Height*0.85
+LineTo  X = Width*0.7; Y = Height*0.89
+LineTo  X = Width*0.44; Y = Height*0.83
+LineTo  X = Width*0.44; Y = Height*0.79
+
+# Schlauch
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.58; Y = Height*0.74
+LineTo  X = Width*0.8; Y = Height*0.74
+LineTo  X = Width*0.8; Y = Height*0.36
+LineTo  X = Width*0.76; Y = Height*0.36
+LineTo  X = Width*0.76; Y = Height*0.7
+LineTo  X = Width*0.58; Y = Height*0.7
+LineTo  X = Width*0.58; Y = Height*0.74
+
+# Düse
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.75; Y = Height*0.24
+LineTo  X = Width*0.81; Y = Height*0.24
+LineTo  X = Width*0.81; Y = Height*0.33
+LineTo  X = Width*0.75; Y = Height*0.33
+LineTo  X = Width*0.75; Y = Height*0.24

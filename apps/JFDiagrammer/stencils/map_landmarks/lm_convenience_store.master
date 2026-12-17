@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Laden (SH-217, JD48): eingeschossiger Laden mit Schild, gestreifter Markise über dem
+# Schaufenster und Tür (eigene Zeichnung).
+master: Map convenience store
+name.de: Laden
+name.en: Convenience store
+name.es: Tienda
+name.it: Minimarket
+name.fr: Supérette
+prompt.de: Laden: kleiner Laden mit gestreifter Markise, Schaufenster und Schild; der gelbe Punkt verschiebt den Namen.
+prompt.en: Convenience store: a small shop with a striped awning, a window and a sign; the yellow handle moves the name.
+prompt.es: Tienda: tienda pequeña con toldo a rayas, escaparate y letrero; el punto amarillo mueve el nombre.
+prompt.it: Minimarket: piccolo negozio con tenda a righe, vetrina e insegna; il punto giallo sposta il nome.
+prompt.fr: Supérette : petite boutique avec store rayé, vitrine et enseigne ; la poignée jaune déplace le nom.
+keywords.de: Laden, Geschäft, Kiosk, Lebensmittel, Einkaufen, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: shop, store, convenience store, grocery, shopping, directions, map, building, landmark
+keywords.es: tienda, comercio, colmado, compras, indicaciones, mapa, edificio
+keywords.it: negozio, alimentari, minimarket, spesa, indicazioni, mappa, edificio
+keywords.fr: magasin, boutique, épicerie, courses, itinéraire, carte, bâtiment, repère
+text.de: Laden
+text.en: Convenience store
+text.es: Tienda
+text.it: Minimarket
+text.fr: Supérette
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_convenience_store.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 105
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

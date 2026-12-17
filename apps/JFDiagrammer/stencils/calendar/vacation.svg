@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Vacation: a palm tree on a small island in the sea</title>
+  <path class="tint" d="M4 43C7 41.5 9 41.5 12 43S17 44.5 20 43S25 41.5 28 43S33 44.5 36 43S41 41.5 44 43" stroke="#4F7396" stroke-width="2.5"/>
+  <path class="tint" d="M20.5 36C21.5 28 23 21 26 14.5L28.5 15.5C26 22 24.6 28.5 24.2 36Z" fill="#8E8540" stroke="none"/>
+  <path class="ink" d="M20.5 36C21.5 28 23 21 26 14.5L28.5 15.5C26 22 24.6 28.5 24.2 36Z"/>
+  <path class="tint" d="M7 40C10 34.5 16 32.5 24 32.5S38 34.5 41 40Z" fill="#C9792B" stroke="none"/>
+  <path class="ink" d="M7 40C10 34.5 16 32.5 24 32.5S38 34.5 41 40Z"/>
+  <path class="tint" d="M27 14.5C32 9.5 39.5 10.5 43 18.5C37.5 15.5 32.5 15 27 14.5Z" fill="#3E8A86" stroke="none"/>
+  <path class="ink" d="M27 14.5C32 9.5 39.5 10.5 43 18.5C37.5 15.5 32.5 15 27 14.5Z"/>
+  <path class="tint" d="M27 14.5C22 9.5 14.5 10.5 11 18.5C16.5 15.5 21.5 15 27 14.5Z" fill="#3E8A86" stroke="none"/>
+  <path class="ink" d="M27 14.5C22 9.5 14.5 10.5 11 18.5C16.5 15.5 21.5 15 27 14.5Z"/>
+  <path class="tint" d="M27 14.5C26.5 8 32 4 40 5C35 8.5 30.5 11 27 14.5Z" fill="#3E8A86" stroke="none"/>
+  <path class="ink" d="M27 14.5C26.5 8 32 4 40 5C35 8.5 30.5 11 27 14.5Z"/>
+  <path class="tint" d="M27 14.5C27.5 8 22 4 14 5C19 8.5 23.5 11 27 14.5Z" fill="#3E8A86" stroke="none"/>
+  <path class="ink" d="M27 14.5C27.5 8 22 4 14 5C19 8.5 23.5 11 27 14.5Z"/>
+  <circle class="port" cx="25.4" cy="17.4" r="1.7" fill="#4F555D" stroke="none"/>
+  <circle class="port" cx="28.9" cy="17.8" r="1.7" fill="#4F555D" stroke="none"/>
+</svg>

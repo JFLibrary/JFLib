@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Straße 4 (SH-221, JD48; Visio: Straße 4): Rampe über zwei Zellen längs u vom Boden auf die Höhe der Hochstraße,
+# Stützmauer vorn und am Ende, Geländer (eigene Zeichnung).
+master: 3-D road 4
+name.de: Straße 4
+name.en: Road 4
+name.es: Carretera 4
+name.it: Strada 4
+name.fr: Route 4
+prompt.de: Straße 4: Rampe über zwei Zellen, steigt nach rechts unten auf die Höhe der Hochstraße 1; gespiegelt: nach links unten, Hochstraße 2 (isometrisch).
+prompt.en: Road 4: a ramp over two cells rising to the lower right to the deck of elevated road 1; flipped: to the lower left, elevated road 2 (isometric).
+prompt.es: Carretera 4: rampa sobre dos celdas que sube hacia abajo a la derecha hasta la carretera elevada 1; reflejada: hacia abajo a la izquierda, carretera elevada 2 (isométrico).
+prompt.it: Strada 4: rampa su due celle che sale verso il basso a destra fino alla strada sopraelevata 1; riflessa: verso il basso a sinistra, sopraelevata 2 (isometrico).
+prompt.fr: Route 4 : rampe sur deux cellules montant vers le bas à droite jusqu'à la route surélevée 1 ; retournée : vers le bas à gauche, route surélevée 2 (isométrique).
+keywords.de: Rampe, Auffahrt, Steigung, Straße, Kachel, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: ramp, slip road, slope, road, tile, 3-D, isometric, directions, map
+keywords.es: rampa, acceso, carretera, 3D, isométrico, indicaciones
+keywords.it: rampa, svincolo, strada, 3D, isometrico, indicazioni
+keywords.fr: rampe, bretelle, route, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_road_4.svg
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 16.5 mm
+Height.us = 0.66 in
+QuickStyleFillColor = 106
+LocPinX = Width*0.5
+LocPinY = Height*0.45455
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

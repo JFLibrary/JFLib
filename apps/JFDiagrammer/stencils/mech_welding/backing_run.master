@@ -1,0 +1,54 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Gegenlage (ISO 2553:1992 Tabelle 1 Nr. 9, seit 2013 Zusatzsymbol): Kreisabschnitt 4,8 x 1,8 mm mit Sehne auf der Linie,
+# meist auf der Gegenseite zum Grundsymbol.  Visio „Rückwärtss…“ (Fehlübersetzung von back weld).  Visio: Rückwärtss….
+master: Backing run
+name.de: Gegenlage
+name.en: Backing run
+name.es: Pasada de respaldo
+name.it: Ripresa al rovescio
+name.fr: Reprise à l'envers
+prompt.de: Grundsymbol Gegenlage nach ISO 2553; setzen Sie es mit der Unterkante auf eine Bezugslinie.
+prompt.en: Elementary symbol backing run to ISO 2553; put its lower edge on a reference line.
+prompt.es: Símbolo elemental pasada de respaldo según ISO 2553; ponga su borde inferior sobre una línea de referencia.
+prompt.it: Simbolo elementare ripresa al rovescio secondo ISO 2553; posa il bordo inferiore su una linea di riferimento.
+prompt.fr: Symbole élémentaire reprise à l'envers selon l'ISO 2553 ; posez son bord inférieur sur une ligne de référence.
+keywords.de: Gegenlage, Wurzellage, Gegennaht, Rückwärtsschweißung, Nahtsymbol, Grundsymbol, ISO 2553
+keywords.en: backing run, back run, backing weld, back weld, weld symbol, elementary symbol, ISO 2553
+keywords.es: pasada de respaldo, pasada de raíz, respaldo, símbolo de soldadura, símbolo elemental, ISO 2553
+keywords.it: ripresa al rovescio, ripresa, rovescio, simbolo di saldatura, simbolo elementare, ISO 2553
+keywords.fr: reprise à l'envers, reprise, envers, symbole de soudure, symbole élémentaire, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(6*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 1.6*User.U; Y = 0
+LineTo  X = 6.4*User.U; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 1.6*User.U; Y = 0
+EllipticalArcTo  X = 6.4*User.U; Y = 0; A = 4*User.U; B = 1.8*User.U; C = 0 deg; D = 1

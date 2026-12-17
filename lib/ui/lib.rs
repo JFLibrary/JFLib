@@ -85,7 +85,7 @@ pub use tab_ruler::{tab_kind_name, TabRulerEv, TabRulerSpec, TabRulerState};
 pub use shape_edit::{
     SeBox, SeEv, SeGlue, SeGuide, SeMark, SeModel, SePoint, SeQuick, SeShape, SeState, SEF_1D, SEF_BEGIN_DYN, SEF_BEGIN_GLUED, SEF_DYNAMIC, SEF_END_DYN,
     SEF_END_GLUED, SEF_GROUP, SEF_LOCK_ASPECT, SEF_LOCK_BEGIN, SEF_LOCK_END, SEF_LOCK_H, SEF_LOCK_MOVE, SEF_LOCK_PIN, SEF_LOCK_ROTATE,
-    SEF_LOCK_W, SEF_NOARROWS, SEF_NOGLUE, SEF_NOSELECT, SEF_NOSNAP, SEF_UP, SE_ARC, SE_CONNECT, SE_CPOINT, SE_ELLIPSE, SE_FREEFORM, SE_LINE, SE_PLACE,
+    SEF_LOCK_W, SEF_NOARROWS, SEF_NOGLUE, SEF_NOSELECT, SEF_NOSNAP, SEF_POINTS, SEF_UP, SE_ARC, SE_CONNECT, SE_CPOINT, SE_ELLIPSE, SE_FREEFORM, SE_LINE, SE_PLACE,
     SE_POINTER, SE_RECT, SE_TEXT, SPF_FREE, SPF_GLUE, SPF_OUTWARD, SP_ARC, SP_CONN, SP_CONTROL, SP_ECC, SP_SEGMENT, SP_TARGET, SP_VERTEX,
 };
 mod dirty;
@@ -279,7 +279,7 @@ pub use popup::{Command, Mi}; // ui-popup: the command table and menu records
 pub use ribbon::{RibbonGroup, RibbonGroupMode, RibbonLayout, RibbonMetrics, RibbonSample};
 pub use ribbon_shell::{BackstageItem, RibbonTab, BS_ACTION, BS_FOOTER, BS_SEP, RT_CONTEXT, RT_FILE};
 pub use stencil::{
-    stencil_drag_decode, StencilDef, StencilEvent, StencilHit, StencilLabels, StencilPanel, StencilState, StencilTile, SD_EDITABLE, SK_QUICK,
+    stencil_drag_decode, StencilDef, StencilEvent, StencilHit, StencilLabels, StencilPanel, StencilState, StencilTile, SD_DIRTY, SD_EDITABLE, SK_QUICK,
     SK_SEARCH, SV_DETAILS, SV_ICONS, SV_ICONS_NAMES, SV_NAMES, TL_ARMED, TL_DISABLED, TL_QUICK,
 }; // the Shapes window (stencil.rs)
 pub use runtime::{Runtime, launch, run, run_window};
@@ -295,7 +295,7 @@ pub use shell::{CmdItem, NavState};
 // docking (dock.rs): the panels, the layout, the sides and flags
 pub use dock::{
     dock_float_id, DockPanel, DockState, DOCK_BOTTOM, DOCK_CENTER, DOCK_FLOAT, DOCK_FLOAT_MAX, DOCK_LEFT, DOCK_MK_BOTTOM, DOCK_MK_CENTER, DOCK_MK_LEFT,
-    DOCK_MK_RIGHT, DOCK_MK_TOP, DOCK_RIGHT, DP_GROUP, DP_HIDDEN, DP_NOCLOSE, DP_NOFLOAT, DOCK_HOLD_MS, DOCK_TAB_HOLD,
+    DOCK_MK_RIGHT, DOCK_MK_TOP, DOCK_RIGHT, DP_ASK, DP_GROUP, DP_HIDDEN, DP_NOCLOSE, DP_NOFLOAT, DOCK_HOLD_MS, DOCK_TAB_HOLD,
 };
 // the taskbar button's progress and jump list tasks (ui.taskbar_progress / taskbar_tasks)
 pub use plat::taskbar::{JumpTask, TaskbarProgress};

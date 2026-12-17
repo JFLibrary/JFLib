@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Government building, 3-D: a hall with columns under a pediment on a plinth</title>
+  <polygon class="top" points="4,40 54,40 62,32 12,32" fill="#D8E1EA"/>
+  <polygon class="side" points="54,40 62,32 62,36 54,44" fill="#6C8EB1"/>
+  <rect class="front" x="4" y="40" width="50" height="4" fill="#ACBFD3"/>
+  <polyline class="ink" points="4,42 54,42" stroke-width="0.75"/>
+  <polygon class="top" points="8.5,21.5 52.5,21.5 57.5,16.5 13.5,16.5" fill="#D8E1EA"/>
+  <polygon class="side" points="52.5,21.5 57.5,16.5 57.5,32.5 52.5,37.5" fill="#6C8EB1"/>
+  <rect class="front" x="8.5" y="21.5" width="44" height="16" fill="#ACBFD3"/>
+  <rect class="deep" x="10.5" y="24.5" width="40" height="13" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="11.2" y="24.5" width="2.6" height="13" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="screen" x="17.3" y="24.5" width="2.6" height="13" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="screen" x="23.4" y="24.5" width="2.6" height="13" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="screen" x="29.5" y="24.5" width="2.6" height="13" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="screen" x="35.6" y="24.5" width="2.6" height="13" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="screen" x="41.7" y="24.5" width="2.6" height="13" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="screen" x="47.8" y="24.5" width="2.6" height="13" fill="#ECF0F5" stroke-width="0.75"/>
+  <polygon class="top" points="7.5,21.5 30.5,12.5 35.5,7.5 12.5,16.5" fill="#D8E1EA"/>
+  <polygon class="side" points="30.5,12.5 53.5,21.5 58.5,16.5 35.5,7.5" fill="#6C8EB1"/>
+  <polygon class="front" points="7.5,21.5 30.5,12.5 53.5,21.5" fill="#ACBFD3"/>
+  <circle class="deep" cx="30.5" cy="18.2" r="1.6" fill="#415D7A" stroke="none"/>
+</svg>

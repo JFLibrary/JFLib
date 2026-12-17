@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Air quality sensor: a wall unit with vents and a carbon dioxide molecule as its mark</title>
+  <rect class="body" x="14" y="5" width="36" height="38" rx="3" fill="#F7F8FA"/>
+  <path class="tint" d="M25.5 16.75H28.5M25.5 19.25H28.5M35.5 16.75H38.5M35.5 19.25H38.5" stroke="#3E8A86" stroke-width="1.25"/>
+  <g class="tint" fill="#3E8A86" stroke="none">
+    <circle cx="22.5" cy="18" r="3.25"/><circle cx="32" cy="18" r="3.75"/><circle cx="41.5" cy="18" r="3.25"/>
+  </g>
+  <path class="port" d="M20 31H44M20 34.5H44M20 38H44" stroke="#4F555D" stroke-width="1.5"/>
+  <circle class="ok" cx="44.5" cy="9.5" r="1" fill="#3C9A5F" stroke="none"/>
+</svg>

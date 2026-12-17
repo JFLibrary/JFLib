@@ -1,0 +1,82 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Externer Prozess (SH-043): eine Raute im Quadrat 24 x 24 mm, Text darunter; die Raute ist ein Loch
+# (Gerade-Ungerade-Regel) mit einer kleineren Raute darin wie beim Vorgang mit Prüfung, so bleiben beide Formen
+# auch in Designs ohne Shape-Linien zu sehen.  Eigene Darstellung.
+master: External process
+name.de: Externer Prozess
+name.en: External process
+name.es: Proceso externo
+name.it: Processo esterno
+name.fr: Processus externe
+prompt.de: Ein Prozess, den eine andere Organisation ausführt.
+prompt.en: A process carried out by another organization.
+prompt.es: Un proceso que realiza otra organización.
+prompt.it: Un processo svolto da un'altra organizzazione.
+prompt.fr: Un processus réalisé par une autre organisation.
+keywords.de: extern, Prozess, Fremdleistung, Raute, Quadrat, TQM
+keywords.en: external, process, outsourced, diamond, square, TQM
+keywords.es: externo, proceso, subcontratado, rombo, cuadrado
+keywords.it: esterno, processo, esternalizzato, rombo, quadrato
+keywords.fr: externe, processus, sous-traité, losange, carré
+text.de: Externer Prozess
+text.en: External process
+text.es: Proceso externo
+text.it: Processo esterno
+text.fr: Processus externe
+line_style: Connector
+
+[Shape]
+Width = 24 mm
+Width.us = 1 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = 40 mm
+TxtWidth.us = 1.6 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 1
+QuickStyleLineMatrix = 100
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "TQM"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.04
+LineTo  X = Width*0.96; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.96
+LineTo  X = Width*0.04; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.04
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.1

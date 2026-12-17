@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>ATM router, 3-D: a router box with the router mark, ATM cells and an ATM module</title>
+  <polygon class="top" points="6,22 50,22 58,14 14,14" fill="#D8E1EA"/>
+  <polygon class="side" points="50,22 58,14 58,28 50,36" fill="#6C8EB1"/>
+  <rect class="front" x="6" y="22" width="44" height="14" fill="#ACBFD3"/>
+  <circle class="deep" cx="14" cy="29" r="5" fill="#415D7A"/>
+  <polyline class="screen" points="11.6,26.6 16.4,31.4" stroke="#ECF0F5" stroke-width="1"/>
+  <polyline class="screen" points="16.4,26.6 11.6,31.4" stroke="#ECF0F5" stroke-width="1"/>
+  <polyline class="screen" points="11.6,28.4 11.6,26.6 13.4,26.6" stroke="#ECF0F5" stroke-width="1"/>
+  <polyline class="screen" points="14.6,31.4 16.4,31.4 16.4,29.6" stroke="#ECF0F5" stroke-width="1"/>
+  <rect class="deep" x="21.8" y="25.2" width="2.2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="24.9" y="25.2" width="2.2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="28" y="25.2" width="2.2" height="2.2" fill="#415D7A" stroke="none"/>
+  <polyline class="deep" points="21.8,31 29.5,31" stroke="#415D7A" stroke-width="1.1"/>
+  <polyline class="deep" points="28.1,29.6 29.5,31 28.1,32.4" stroke="#415D7A" stroke-width="1.1"/>
+  <rect class="screen" x="32.5" y="25.5" width="10" height="7" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="deep" x="34.2" y="27.6" width="2.6" height="2.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="38.2" y="27.6" width="2.6" height="2.8" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="46" cy="27" r="0.85" fill="#3C9A5F" stroke="none"/>
+  <circle class="ok" cx="46" cy="31" r="0.85" fill="#3C9A5F" stroke="none"/>
+</svg>

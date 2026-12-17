@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Elastic Beanstalk Deployment
+name.de: AWS Elastic Beanstalk Deployment
+name.en: AWS Elastic Beanstalk Deployment
+name.es: AWS Elastic Beanstalk Deployment
+name.it: AWS Elastic Beanstalk Deployment
+name.fr: AWS Elastic Beanstalk Deployment
+prompt.de: AWS Elastic Beanstalk Deployment: AWS-Ressource (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Elastic Beanstalk Deployment: AWS resource (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Elastic Beanstalk Deployment: Recurso de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Elastic Beanstalk Deployment: Risorsa AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Elastic Beanstalk Deployment : Ressource AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Elastic Beanstalk Deployment, AWS, Rechenleistung, Elastic, Beanstalk, Deployment
+keywords.en: AWS Elastic Beanstalk Deployment, AWS, Compute, Elastic, Beanstalk, Deployment
+keywords.es: AWS Elastic Beanstalk Deployment, AWS, Computación, Elastic, Beanstalk, Deployment
+keywords.it: AWS Elastic Beanstalk Deployment, AWS, Calcolo, Elastic, Beanstalk, Deployment
+keywords.fr: AWS Elastic Beanstalk Deployment, AWS, Calcul, Elastic, Beanstalk, Deployment
+text.de: AWS Elastic Beanstalk Deployment
+text.en: AWS Elastic Beanstalk Deployment
+text.es: AWS Elastic Beanstalk Deployment
+text.it: AWS Elastic Beanstalk Deployment
+text.fr: AWS Elastic Beanstalk Deployment
+line_style: Connector
+svg: Res_AWS-Elastic-Beanstalk_Deployment_48.svg
+include: ../aws_common/icon.inc

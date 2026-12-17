@@ -1,0 +1,158 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Richtungsangabe (SH-E08, DIN ISO 23601 7.3 b): Zusatzzeichen, weißer Pfeil mit rechtwinkliger Spitze (nach
+# der Art von ISO 3864-3, eigene Maße: Spitze halb so lang wie hoch, Schaft 0,16 der Seite) auf dem grünen
+# Quadrat; die Richtung (Prop.Direction, Kontextmenü) dreht nur den Pfeil, in 45°-Schritten (User.C, User.Sn).
+master: Direction sign
+name.de: Richtungsangabe
+name.en: Direction sign
+name.es: Señal de dirección
+name.it: Segnale di direzione
+name.fr: Indication de direction
+prompt.de: Rettungszeichen Richtungsangabe: weißer Pfeil auf Grün (ISO 3864-1); die Richtung in 45°-Schritten in den Shape-Daten und im Kontextmenü, das Feld bleibt gerade.
+prompt.en: Safe condition sign direction: a white arrow on green (ISO 3864-1); the direction in steps of 45° in the shape data and the context menu, the field stays upright.
+prompt.es: Señal de salvamento de dirección: flecha blanca sobre verde (ISO 3864-1); la dirección en pasos de 45° en los datos y el menú contextual.
+prompt.it: Segnale di salvataggio di direzione: freccia bianca su verde (ISO 3864-1); la direzione a passi di 45° nei dati e nel menu contestuale.
+prompt.fr: Signal de sauvetage de direction : flèche blanche sur vert (ISO 3864-1) ; la direction par pas de 45° dans les données et le menu contextuel.
+keywords.de: Richtungsangabe, Richtungspfeil, Pfeil, Fluchtrichtung, Rettungsweg, Zusatzzeichen, Rettungszeichen
+keywords.en: direction sign, direction arrow, arrow, escape direction, escape route, supplementary sign, safety sign
+keywords.es: señal de dirección, flecha, dirección de evacuación, vía de evacuación, señal adicional, señal
+keywords.it: segnale di direzione, freccia, direzione di fuga, via di fuga, segnale supplementare, segnale
+keywords.fr: indication de direction, flèche, sens d'évacuation, chemin d'évacuation, panneau additionnel, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #237F52
+FillBkgnd = #237F52
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+# Richtung: 0 rechts, je 45° gegen den Uhrzeigersinn
+D: Value = MAX(0,LOOKUP(Prop.Direction,Prop.Direction.Format))
+C: Value = COS(User.D*0.785398163)
+Sn: Value = SIN(User.D*0.785398163)
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+[Property]
+Direction: Type = 1
+           Label.de = "Richtung"
+           Label.en = "Direction"
+           Label.es = "Dirección"
+           Label.it = "Direzione"
+           Label.fr = "Direction"
+           Prompt.de = "Richtung des Pfeils"
+           Prompt.en = "Direction of the arrow"
+           Prompt.es = "Dirección de la flecha"
+           Prompt.it = "Direzione della freccia"
+           Prompt.fr = "Direction de la flèche"
+           Format.de = "Rechts;Rechts oben;Oben;Links oben;Links;Links unten;Unten;Rechts unten"
+           Format.en = "Right;Up right;Up;Up left;Left;Down left;Down;Down right"
+           Format.es = "Derecha;Arriba a la derecha;Arriba;Arriba a la izquierda;Izquierda;Abajo a la izquierda;Abajo;Abajo a la derecha"
+           Format.it = "Destra;In alto a destra;In alto;In alto a sinistra;Sinistra;In basso a sinistra;In basso;In basso a destra"
+           Format.fr = "Droite;En haut à droite;Haut;En haut à gauche;Gauche;En bas à gauche;Bas;En bas à droite"
+           Value.de = "Rechts"
+           Value.en = "Right"
+           Value.es = "Derecha"
+           Value.it = "Destra"
+           Value.fr = "Droite"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Actions]
+Direction: Action = 0
+           Menu.de = "Richtung"
+           Menu.en = "Direction"
+           Menu.es = "Dirección"
+           Menu.it = "Direzione"
+           Menu.fr = "Direction"
+Direction0: Action = SETF(GETREF(Prop.Direction),"INDEX(0,Prop.Direction.Format)")
+            Checked = User.D=0; FlyoutChild = TRUE
+            Menu.de = "Rechts"
+            Menu.en = "Right"
+            Menu.es = "Derecha"
+            Menu.it = "Destra"
+            Menu.fr = "Droite"
+Direction1: Action = SETF(GETREF(Prop.Direction),"INDEX(1,Prop.Direction.Format)")
+            Checked = User.D=1; FlyoutChild = TRUE
+            Menu.de = "Rechts oben"
+            Menu.en = "Up right"
+            Menu.es = "Arriba a la derecha"
+            Menu.it = "In alto a destra"
+            Menu.fr = "En haut à droite"
+Direction2: Action = SETF(GETREF(Prop.Direction),"INDEX(2,Prop.Direction.Format)")
+            Checked = User.D=2; FlyoutChild = TRUE
+            Menu.de = "Oben"
+            Menu.en = "Up"
+            Menu.es = "Arriba"
+            Menu.it = "In alto"
+            Menu.fr = "Haut"
+Direction3: Action = SETF(GETREF(Prop.Direction),"INDEX(3,Prop.Direction.Format)")
+            Checked = User.D=3; FlyoutChild = TRUE
+            Menu.de = "Links oben"
+            Menu.en = "Up left"
+            Menu.es = "Arriba a la izquierda"
+            Menu.it = "In alto a sinistra"
+            Menu.fr = "En haut à gauche"
+Direction4: Action = SETF(GETREF(Prop.Direction),"INDEX(4,Prop.Direction.Format)")
+            Checked = User.D=4; FlyoutChild = TRUE
+            Menu.de = "Links"
+            Menu.en = "Left"
+            Menu.es = "Izquierda"
+            Menu.it = "Sinistra"
+            Menu.fr = "Gauche"
+Direction5: Action = SETF(GETREF(Prop.Direction),"INDEX(5,Prop.Direction.Format)")
+            Checked = User.D=5; FlyoutChild = TRUE
+            Menu.de = "Links unten"
+            Menu.en = "Down left"
+            Menu.es = "Abajo a la izquierda"
+            Menu.it = "In basso a sinistra"
+            Menu.fr = "En bas à gauche"
+Direction6: Action = SETF(GETREF(Prop.Direction),"INDEX(6,Prop.Direction.Format)")
+            Checked = User.D=6; FlyoutChild = TRUE
+            Menu.de = "Unten"
+            Menu.en = "Down"
+            Menu.es = "Abajo"
+            Menu.it = "In basso"
+            Menu.fr = "Bas"
+Direction7: Action = SETF(GETREF(Prop.Direction),"INDEX(7,Prop.Direction.Format)")
+            Checked = User.D=7; FlyoutChild = TRUE
+            Menu.de = "Rechts unten"
+            Menu.en = "Down right"
+            Menu.es = "Abajo a la derecha"
+            Menu.it = "In basso a destra"
+            Menu.fr = "En bas à droite"
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Pfeil, gedreht um die Mitte
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*(0.5-0.36*Sheet.1!User.C+0.08*Sheet.1!User.Sn); Y = Height*(0.5-0.36*Sheet.1!User.Sn-0.08*Sheet.1!User.C)
+LineTo  X = Width*(0.5+0.1*Sheet.1!User.C+0.08*Sheet.1!User.Sn); Y = Height*(0.5+0.1*Sheet.1!User.Sn-0.08*Sheet.1!User.C)
+LineTo  X = Width*(0.5+0.1*Sheet.1!User.C+0.26*Sheet.1!User.Sn); Y = Height*(0.5+0.1*Sheet.1!User.Sn-0.26*Sheet.1!User.C)
+LineTo  X = Width*(0.5+0.36*Sheet.1!User.C); Y = Height*(0.5+0.36*Sheet.1!User.Sn)
+LineTo  X = Width*(0.5+0.1*Sheet.1!User.C-0.26*Sheet.1!User.Sn); Y = Height*(0.5+0.1*Sheet.1!User.Sn+0.26*Sheet.1!User.C)
+LineTo  X = Width*(0.5+0.1*Sheet.1!User.C-0.08*Sheet.1!User.Sn); Y = Height*(0.5+0.1*Sheet.1!User.Sn+0.08*Sheet.1!User.C)
+LineTo  X = Width*(0.5-0.36*Sheet.1!User.C-0.08*Sheet.1!User.Sn); Y = Height*(0.5-0.36*Sheet.1!User.Sn+0.08*Sheet.1!User.C)
+LineTo  X = Width*(0.5-0.36*Sheet.1!User.C+0.08*Sheet.1!User.Sn); Y = Height*(0.5-0.36*Sheet.1!User.Sn-0.08*Sheet.1!User.C)

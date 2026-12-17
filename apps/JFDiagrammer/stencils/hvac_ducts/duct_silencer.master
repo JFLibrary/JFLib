@@ -1,0 +1,108 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Kulissenschalldämpfer (SH-185, kein eigenes Visio-Shape; Visio: Dämpfer in HKL-Elemente): 1D im Kanal, 1000 mm lang;
+# zwei Kulissen (je 20 % der Breite, 80 % der Länge) mit schräger Schraffur für den Dämmstoff (Deutung).
+master: Duct silencer
+name.de: Kulissenschalldämpfer
+name.en: Duct silencer
+name.es: Silenciador de conducto
+name.it: Silenziatore da canale
+name.fr: Silencieux de gaine
+prompt.de: Kulissenschalldämpfer im Luftkanal in echter Größe: auf einen Kanal gezogen dockt er hinein und nimmt seine Breite an.
+prompt.en: Splitter silencer in a duct in real size: dragged onto a duct it docks into it and takes its width.
+prompt.es: Silenciador de bafles en el conducto a tamaño real: arrastrado sobre un conducto se acopla y toma su ancho.
+prompt.it: Silenziatore a setti nel canale in grandezza reale: trascinato su un canale vi si aggancia e ne prende la larghezza.
+prompt.fr: Silencieux à baffles dans la gaine en taille réelle : glissé sur une gaine, il s'y insère et prend sa largeur.
+keywords.de: Schalldämpfer, Kulissenschalldämpfer, Kulissen, Dämpfer, Telefonieschalldämpfer, Formstück, Luftkanal, Lüftung, HLK
+keywords.en: silencer, sound attenuator, splitter silencer, baffles, fitting, duct, ventilation, HVAC
+keywords.es: silenciador, atenuador acústico, bafles, accesorio, conducto, climatización
+keywords.it: silenziatore, attenuatore acustico, setti, raccordo, canale, ventilazione
+keywords.fr: silencieux, atténuateur acoustique, baffles, raccord, gaine, ventilation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 300 mm
+BeginY.us = 12 in
+EndX = 1000 mm
+EndX.us = 40 in
+EndY = 300 mm
+EndY.us = 12 in
+Height = 400 mm
+Height.us = 16 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+# sitzt im Luftkanal, auf den es fällt (diagram_core::plan; Art 1 = Luftkanal)
+JFD_Opening: Value = 3
+JFD_DockKind: Value = 1
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Kulissen mit Schraffur
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.2
+LineTo  X = Width*0.9; Y = Height*0.2
+LineTo  X = Width*0.9; Y = Height*0.4
+LineTo  X = Width*0.1; Y = Height*0.4
+LineTo  X = Width*0.1; Y = Height*0.2
+MoveTo  X = Width*0.10; Y = Height*0.2
+LineTo  X = Width*0.20; Y = Height*0.4
+MoveTo  X = Width*0.20; Y = Height*0.2
+LineTo  X = Width*0.30; Y = Height*0.4
+MoveTo  X = Width*0.30; Y = Height*0.2
+LineTo  X = Width*0.40; Y = Height*0.4
+MoveTo  X = Width*0.40; Y = Height*0.2
+LineTo  X = Width*0.50; Y = Height*0.4
+MoveTo  X = Width*0.50; Y = Height*0.2
+LineTo  X = Width*0.60; Y = Height*0.4
+MoveTo  X = Width*0.60; Y = Height*0.2
+LineTo  X = Width*0.70; Y = Height*0.4
+MoveTo  X = Width*0.70; Y = Height*0.2
+LineTo  X = Width*0.80; Y = Height*0.4
+MoveTo  X = Width*0.80; Y = Height*0.2
+LineTo  X = Width*0.90; Y = Height*0.4
+MoveTo  X = Width*0.1; Y = Height*0.6
+LineTo  X = Width*0.9; Y = Height*0.6
+LineTo  X = Width*0.9; Y = Height*0.8
+LineTo  X = Width*0.1; Y = Height*0.8
+LineTo  X = Width*0.1; Y = Height*0.6
+MoveTo  X = Width*0.10; Y = Height*0.6
+LineTo  X = Width*0.20; Y = Height*0.8
+MoveTo  X = Width*0.20; Y = Height*0.6
+LineTo  X = Width*0.30; Y = Height*0.8
+MoveTo  X = Width*0.30; Y = Height*0.6
+LineTo  X = Width*0.40; Y = Height*0.8
+MoveTo  X = Width*0.40; Y = Height*0.6
+LineTo  X = Width*0.50; Y = Height*0.8
+MoveTo  X = Width*0.50; Y = Height*0.6
+LineTo  X = Width*0.60; Y = Height*0.8
+MoveTo  X = Width*0.60; Y = Height*0.6
+LineTo  X = Width*0.70; Y = Height*0.8
+MoveTo  X = Width*0.70; Y = Height*0.6
+LineTo  X = Width*0.80; Y = Height*0.8
+MoveTo  X = Width*0.80; Y = Height*0.6
+LineTo  X = Width*0.90; Y = Height*0.8

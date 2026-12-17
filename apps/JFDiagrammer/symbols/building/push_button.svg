@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Push-button sensor: a wall plate with two rockers and their marks</title>
+  <rect class="body" x="16" y="5" width="32" height="38" rx="3" fill="#F7F8FA"/>
+  <rect class="shade" x="21" y="10" width="22" height="13.25" rx="1.25" fill="#DCDFE3" stroke-width="1"/>
+  <rect class="shade" x="21" y="24.75" width="22" height="13.25" rx="1.25" fill="#DCDFE3" stroke-width="1"/>
+  <rect class="tint" x="28" y="15.75" width="8" height="1.75" rx="0.875" fill="#3E8A86" stroke="none"/>
+  <rect class="tint" x="28" y="30.5" width="8" height="1.75" rx="0.875" fill="#3E8A86" stroke="none"/>
+  <circle class="ok" cx="39.5" cy="13.25" r="1" fill="#3C9A5F" stroke="none"/>
+</svg>

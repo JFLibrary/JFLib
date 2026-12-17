@@ -1,0 +1,180 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Rohrbündel-Wärmeübertrager (ISO 10628-2): Mantel 30 x 15 mm zwischen zwei Hauben, zwei Rohre;
+# Mantelstutzen oben links und unten rechts (Deutung).  Variante U-Rohre: Vorkammer links mit Trennblech
+# und beiden Rohrstutzen (bei 5 und 15 mm), der Mantel rechts gewölbt.  Visio: Röhren-WA, Rohrbündel 1/2.
+master: Shell and tube heat exchanger
+name.de: Rohrbündel-Wärmeübertrager
+name.en: Shell and tube heat exchanger
+name.es: Intercambiador de carcasa y tubos
+name.it: Scambiatore a fascio tubiero
+name.fr: Échangeur à faisceau tubulaire
+prompt.de: Rohrbündel-Wärmeübertrager nach ISO 10628: Mantel mit Rohrböden und Rohren, gerade oder als U-Rohre; Rohrseite links und rechts (U-Rohre: links), Mantelseite oben und unten. Varianten im Kontextmenü.
+prompt.en: Shell and tube heat exchanger to ISO 10628: shell with tube sheets and tubes, straight or U-tubes; tube side left and right (U-tubes: left), shell side top and bottom. Variants in the context menu.
+prompt.es: Intercambiador de carcasa y tubos según ISO 10628: carcasa con placas tubulares y tubos, rectos o en U; lado de tubos a izquierda y derecha (en U: izquierda), lado de carcasa arriba y abajo. Variantes en el menú contextual.
+prompt.it: Scambiatore a fascio tubiero secondo ISO 10628: mantello con piastre tubiere e tubi, diritti o a U; lato tubi a sinistra e a destra (a U: sinistra), lato mantello in alto e in basso. Varianti nel menu contestuale.
+prompt.fr: Échangeur à faisceau tubulaire selon l'ISO 10628 : calandre avec plaques tubulaires et tubes, droits ou en U ; côté tubes à gauche et à droite (en U : à gauche), côté calandre en haut et en bas. Variantes dans le menu contextuel.
+keywords.de: Rohrbündel, Rohrbündelwärmeübertrager, Röhren-WA, U-Rohr, Mantel, Rohre, ISO 10628
+keywords.en: shell and tube, tube bundle, U-tube, shell, tubes, heat exchanger, ISO 10628
+keywords.es: carcasa y tubos, haz tubular, tubos en U, intercambiador, ISO 10628
+keywords.it: fascio tubiero, mantello, tubi a U, scambiatore, ISO 10628
+keywords.fr: faisceau tubulaire, calandre, tubes en U, échangeur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Gerade Rohre zwischen festen Rohrböden (Haube an jedem Ende) oder U-Rohre (beide Rohrstutzen an der Vorkammer links)"
+        Prompt.en = "Straight tubes between fixed tube sheets (a head at each end) or U-tubes (both tube nozzles on the channel on the left)"
+        Prompt.es = "Tubos rectos entre placas fijas (un cabezal en cada extremo) o tubos en U (ambas tubuladuras en el canal de la izquierda)"
+        Prompt.it = "Tubi diritti tra piastre fisse (una testata a ogni estremità) o tubi a U (entrambi i bocchelli sulla testata a sinistra)"
+        Prompt.fr = "Tubes droits entre plaques fixes (une boîte à chaque extrémité) ou tubes en U (les deux piquages sur la boîte de gauche)"
+        Format.de = "Feste Rohrböden;U-Rohre"
+        Format.en = "Fixed tube sheets;U-tubes"
+        Format.es = "Placas fijas;Tubos en U"
+        Format.it = "Piastre fisse;Tubi a U"
+        Format.fr = "Plaques fixes;Tubes en U"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Feste Rohrböden"
+        Menu.en = "Fixed tube sheets"
+        Menu.es = "Placas fijas"
+        Menu.it = "Piastre fisse"
+        Menu.fr = "Plaques fixes"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "U-Rohre"
+        Menu.en = "U-tubes"
+        Menu.es = "Tubos en U"
+        Menu.it = "Tubi a U"
+        Menu.fr = "Tubes en U"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = IF(User.Kind=1,Height*0.25,Height*0.5); DirX = 1; DirY = 0
+Row  X = IF(User.Kind=1,0,Width); Y = IF(User.Kind=1,Height*0.75,Height*0.5); DirX = IF(User.Kind=1,1,-1); DirY = 0
+Row  X = Width*0.25; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.75; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+MoveTo  X = Width*0.125; Y = Height*0.125
+LineTo  X = Width*0.875; Y = Height*0.125
+LineTo  X = Width*0.875; Y = Height*0.875
+LineTo  X = Width*0.125; Y = Height*0.875
+LineTo  X = Width*0.125; Y = Height*0.125
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.125; Y = Height*0.25
+LineTo  X = Width*0.125; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+MoveTo  X = Width*0.875; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = Width*0.875; Y = Height*0.75
+LineTo  X = Width*0.875; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+MoveTo  X = Width*0.125; Y = Height*0.125
+LineTo  X = Width*0.8125; Y = Height*0.125
+EllipticalArcTo  X = Width*0.8125; Y = Height*0.875; A = Width; B = Height*0.5; C = 0 deg; D = Width/Height*0.5
+LineTo  X = Width*0.125; Y = Height*0.875
+LineTo  X = Width*0.125; Y = Height*0.125
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+MoveTo  X = 0; Y = Height*0.125
+LineTo  X = Width*0.125; Y = Height*0.125
+LineTo  X = Width*0.125; Y = Height*0.875
+LineTo  X = 0; Y = Height*0.875
+LineTo  X = 0; Y = Height*0.125
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.125; Y = Height*0.375
+LineTo  X = Width*0.875; Y = Height*0.375
+MoveTo  X = Width*0.125; Y = Height*0.625
+LineTo  X = Width*0.875; Y = Height*0.625
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.875
+LineTo  X = Width*0.25; Y = Height
+MoveTo  X = Width*0.75; Y = Height*0.125
+LineTo  X = Width*0.75; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.125; Y = Height*0.5
+MoveTo  X = Width*0.125; Y = Height*0.375
+LineTo  X = Width*0.6875; Y = Height*0.375
+MoveTo  X = Width*0.125; Y = Height*0.625
+LineTo  X = Width*0.6875; Y = Height*0.625
+MoveTo  X = Width*0.6875; Y = Height*0.625
+EllipticalArcTo  X = Width*0.6875; Y = Height*0.375; A = Width*0.75; B = Height*0.5; C = 0 deg; D = Width/Height*0.5

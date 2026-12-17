@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Key server, 3-D: a tower server with a public (light) and a private (dark) key</title>
+  <polygon class="top" points="9,10.5 28,10.5 36,2.5 17,2.5" fill="#D8E1EA"/>
+  <polygon class="side" points="28,10.5 36,2.5 36,36 28,44" fill="#6C8EB1"/>
+  <rect class="front" x="9" y="10.5" width="19" height="33.5" fill="#ACBFD3"/>
+  <rect class="deep" x="12" y="14.5" width="13" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="21.5" y="15.4" width="2.5" height="1.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="12" y="19.5" width="13" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="21.5" y="20.4" width="2.5" height="1.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="12" y="24.5" width="13" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="21.5" y="25.4" width="2.5" height="1.2" fill="#ECF0F5" stroke="none"/>
+  <polyline class="deep" points="12,31 25,31" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="12,33.5 25,33.5" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="12,36 25,36" stroke="#415D7A" stroke-width="0.9"/>
+  <circle class="ok" cx="13" cy="41" r="0.9" fill="#3C9A5F" stroke="none"/>
+  <path class="side" d="M35.84 23.8H59V27.2H56.5V31H54V27.2H51.5V30.2H49V27.2H35.84A5.6 5.6 0 1 1 35.84 23.8Z" fill="#6C8EB1" transform="translate(2.2 -2.2)"/>
+  <path class="screen" d="M35.84 23.8H59V27.2H56.5V31H54V27.2H51.5V30.2H49V27.2H35.84A5.6 5.6 0 1 1 35.84 23.8Z" fill="#ECF0F5"/>
+  <circle class="deep" cx="28.37" cy="25.5" r="2.02" fill="#415D7A"/>
+  <path class="side" d="M35.84 36.9H59V40.3H56.5V44.1H54V40.3H51.5V43.3H49V40.3H35.84A5.6 5.6 0 1 1 35.84 36.9Z" fill="#6C8EB1" transform="translate(2.2 -2.2)"/>
+  <path class="deep" d="M35.84 36.9H59V40.3H56.5V44.1H54V40.3H51.5V43.3H49V40.3H35.84A5.6 5.6 0 1 1 35.84 36.9Z" fill="#415D7A"/>
+  <circle class="screen" cx="28.37" cy="38.6" r="2.02" fill="#ECF0F5"/>
+</svg>

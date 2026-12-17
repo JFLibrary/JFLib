@@ -1,0 +1,117 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Optoelektronischer Sensor: ein Block 10 x 8 mm im Kasten 20 x 20 mm mit Anschlüssen links und rechts auf
+# halber Höhe, von links oben zeigen die zwei parallelen Pfeile der optischen Strahlung (IEC 60617-2) auf
+# ihn.  Visios „Optoelektr. Sensor“.  Unsicher: Block statt eines bestimmten Bauelements (eigene
+# Zusammensetzung).
+master: Optoelectronic sensor
+name.de: Optoelektronischer Sensor
+name.en: Optoelectronic sensor
+name.es: Sensor optoelectrónico
+name.it: Sensore optoelettronico
+name.fr: Capteur optoélectronique
+prompt.de: Lichtempfindlicher Sensor: ein Block, auf den die zwei parallelen Pfeile der optischen Strahlung (IEC 60617-2) zeigen.
+prompt.en: Light-sensitive sensor: a block with the two parallel arrows of optical radiation (IEC 60617-2) pointing at it.
+prompt.es: Sensor sensible a la luz: un bloque al que apuntan las dos flechas paralelas de la radiación óptica (IEC 60617-2).
+prompt.it: Sensore sensibile alla luce: un blocco su cui puntano le due frecce parallele della radiazione ottica (IEC 60617-2).
+prompt.fr: Capteur photosensible : un bloc vers lequel pointent les deux flèches parallèles du rayonnement optique (CEI 60617-2).
+keywords.de: Lichtsensor, optoelektronisch, Fotosensor, Lichtschranke, lichtempfindlich, Strahlung, IEC 60617-2
+keywords.en: light sensor, optoelectronic, photosensor, photoelectric, light-sensitive, radiation, IEC 60617-2
+keywords.es: sensor de luz, optoelectrónico, fotosensor, fotoeléctrico, radiación, IEC 60617-2
+keywords.it: sensore di luce, optoelettronico, fotosensore, fotoelettrico, radiazione, IEC 60617-2
+keywords.fr: capteur de lumière, optoélectronique, photocapteur, photoélectrique, rayonnement, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit dem Teil Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt hinter Ink
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Telecom"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.3
+LineTo  X = Width*0.75; Y = Height*0.3
+LineTo  X = Width*0.75; Y = Height*0.7
+LineTo  X = Width*0.25; Y = Height*0.7
+LineTo  X = Width*0.25; Y = Height*0.3
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.11; Y = Height*0.97
+LineTo  X = Width*(5.509/20); Y = Height*(16.091/20)
+MoveTo  X = Width*0.28; Y = Height*0.97
+LineTo  X = Width*(8.909/20); Y = Height*(16.091/20)
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, kurze Platte, Punkte)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.32; Y = Height*0.76
+LineTo  X = Width*(5.799/20); Y = Height*(16.5789/20)
+LineTo  X = Width*(5.0211/20); Y = Height*(15.801/20)
+LineTo  X = Width*0.32; Y = Height*0.76
+
+[Geometry]
+MoveTo  X = Width*0.49; Y = Height*0.76
+LineTo  X = Width*(9.199/20); Y = Height*(16.5789/20)
+LineTo  X = Width*(8.4211/20); Y = Height*(15.801/20)
+LineTo  X = Width*0.49; Y = Height*0.76

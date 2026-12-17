@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Elemental MediaLive
+name.de: AWS Elemental MediaLive
+name.en: AWS Elemental MediaLive
+name.es: AWS Elemental MediaLive
+name.it: AWS Elemental MediaLive
+name.fr: AWS Elemental MediaLive
+prompt.de: AWS Elemental MediaLive: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Elemental MediaLive: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Elemental MediaLive: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Elemental MediaLive: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Elemental MediaLive : Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Elemental MediaLive, AWS, Mediendienste, Elemental, MediaLive
+keywords.en: AWS Elemental MediaLive, AWS, Media Services, Elemental, MediaLive
+keywords.es: AWS Elemental MediaLive, AWS, Servicios multimedia, Elemental, MediaLive
+keywords.it: AWS Elemental MediaLive, AWS, Servizi multimediali, Elemental, MediaLive
+keywords.fr: AWS Elemental MediaLive, AWS, Services multimédias, Elemental, MediaLive
+text.de: AWS Elemental MediaLive
+text.en: AWS Elemental MediaLive
+text.es: AWS Elemental MediaLive
+text.it: AWS Elemental MediaLive
+text.fr: AWS Elemental MediaLive
+line_style: Connector
+svg: Arch_AWS-Elemental-MediaLive_48.svg
+include: ../aws_common/icon.inc

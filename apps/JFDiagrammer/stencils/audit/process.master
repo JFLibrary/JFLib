@@ -1,0 +1,171 @@
+# Erzeugt von stencils/make_audit.py (JD36) -- nicht von Hand ändern.
+# Vorgang (SH-035): das Rechteck der Verarbeitung nach ISO 5807, ohne Marke abgelegt.
+master: Process
+name.de: Vorgang
+name.en: Process
+name.es: Proceso
+name.it: Processo
+name.fr: Processus
+prompt.de: Ein Verarbeitungsschritt (ISO 5807); eine Prüfmarke wählen Sie im Kontextmenü.
+prompt.en: A processing step (ISO 5807); choose an audit mark in the context menu.
+prompt.es: Un paso de procesamiento (ISO 5807); elija una marca de auditoría en el menú contextual.
+prompt.it: Una fase di elaborazione (ISO 5807); scegli un segno di revisione nel menu contestuale.
+prompt.fr: Une étape de traitement (ISO 5807) ; choisissez une marque d'audit dans le menu contextuel.
+keywords.de: Vorgang, Prozess, Schritt, Verarbeitung
+keywords.en: process, step, processing, operation
+keywords.es: proceso, paso, procesamiento
+keywords.it: processo, fase, elaborazione
+keywords.fr: processus, étape, traitement
+text.de: Vorgang
+text.en: Process
+text.es: Proceso
+text.it: Processo
+text.fr: Processus
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+SelectMode = 0
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# die Größe der Prüfmarke
+M: Value = 5 mm
+   Value.us = 0.2 in
+Mark: Value = MAX(0,LOOKUP(Prop.Mark,Prop.Mark.Format))
+
+[Property]
+Mark: Type = 1
+      Label.de = "Prüfmarke"
+      Label.en = "Audit mark"
+      Label.es = "Marca de auditoría"
+      Label.it = "Segno di revisione"
+      Label.fr = "Marque d'audit"
+      Prompt.de = "Zeichen in der Ecke: geprüft, Abweichung oder Hinweis"
+      Prompt.en = "Sign in the corner: checked, exception or note"
+      Prompt.es = "Signo en la esquina: revisado, desviación o nota"
+      Prompt.it = "Segno nell'angolo: verificato, scostamento o nota"
+      Prompt.fr = "Signe dans le coin : vérifié, écart ou remarque"
+      Format.de = "Keine;Geprüft;Abweichung;Hinweis"
+      Format.en = "None;Checked;Exception;Note"
+      Format.es = "Ninguna;Revisado;Desviación;Nota"
+      Format.it = "Nessuno;Verificato;Scostamento;Nota"
+      Format.fr = "Aucune;Vérifié;Écart;Remarque"
+      Value = INDEX(0,Prop.Mark.Format)
+
+[Actions]
+Mark: Action = 0
+      Menu.de = "Prüfmarke"
+      Menu.en = "Audit mark"
+      Menu.es = "Marca de auditoría"
+      Menu.it = "Segno di revisione"
+      Menu.fr = "Marque d'audit"
+Mark0: Action = SETF(GETREF(Prop.Mark),"INDEX(0,Prop.Mark.Format)")
+       Checked = User.Mark=0; FlyoutChild = TRUE
+       Menu.de = "Keine"
+       Menu.en = "None"
+       Menu.es = "Ninguna"
+       Menu.it = "Nessuno"
+       Menu.fr = "Aucune"
+Mark1: Action = SETF(GETREF(Prop.Mark),"INDEX(1,Prop.Mark.Format)")
+       Checked = User.Mark=1; FlyoutChild = TRUE
+       Menu.de = "Geprüft"
+       Menu.en = "Checked"
+       Menu.es = "Revisado"
+       Menu.it = "Verificato"
+       Menu.fr = "Vérifié"
+Mark2: Action = SETF(GETREF(Prop.Mark),"INDEX(2,Prop.Mark.Format)")
+       Checked = User.Mark=2; FlyoutChild = TRUE
+       Menu.de = "Abweichung"
+       Menu.en = "Exception"
+       Menu.es = "Desviación"
+       Menu.it = "Scostamento"
+       Menu.fr = "Écart"
+Mark3: Action = SETF(GETREF(Prop.Mark),"INDEX(3,Prop.Mark.Format)")
+       Checked = User.Mark=3; FlyoutChild = TRUE
+       Menu.de = "Hinweis"
+       Menu.en = "Note"
+       Menu.es = "Nota"
+       Menu.it = "Nota"
+       Menu.fr = "Remarque"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+# geprüft: ✓
+[Geometry]
+NoShow = Sheet.1!User.Mark<>1
+MoveTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.52
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.14; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.66
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.38; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.42
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.86; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.9
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*1; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.76
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.38; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.14
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.52
+
+# Abweichung: ×
+[Geometry]
+NoShow = Sheet.1!User.Mark<>2
+MoveTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.93134; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.77577
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.77577; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.93134
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.5; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.65556
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.22423; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.93134
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.06866; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.77577
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.34444; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.5
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.06866; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.22423
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.22423; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.06866
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.5; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.34444
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.77577; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.06866
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.93134; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.22423
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.65556; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.5
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.93134; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.77577
+
+# Hinweis: !
+[Geometry]
+NoShow = Sheet.1!User.Mark<>3
+MoveTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.39; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.34
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.61; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.34
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.64; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*1
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.36; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*1
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.39; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.34
+
+[Geometry]
+NoShow = Sheet.1!User.Mark<>3
+MoveTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.39; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.61; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.61; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.22
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.39; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0.22
+LineTo  X = Width-Sheet.1!User.M*1.3+Sheet.1!User.M*0.39; Y = Height-Sheet.1!User.M*1.3+Sheet.1!User.M*0

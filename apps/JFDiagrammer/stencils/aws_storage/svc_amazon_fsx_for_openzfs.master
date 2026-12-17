@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon FSx for OpenZFS
+name.de: Amazon FSx for OpenZFS
+name.en: Amazon FSx for OpenZFS
+name.es: Amazon FSx for OpenZFS
+name.it: Amazon FSx for OpenZFS
+name.fr: Amazon FSx for OpenZFS
+prompt.de: Amazon FSx for OpenZFS: AWS-Dienst (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon FSx for OpenZFS: AWS service (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon FSx for OpenZFS: Servicio de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon FSx for OpenZFS: Servizio AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon FSx for OpenZFS : Service AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon FSx for OpenZFS, AWS, Speicher, FSx, for, OpenZFS
+keywords.en: Amazon FSx for OpenZFS, AWS, Storage, FSx, for, OpenZFS
+keywords.es: Amazon FSx for OpenZFS, AWS, Almacenamiento, FSx, for, OpenZFS
+keywords.it: Amazon FSx for OpenZFS, AWS, Archiviazione, FSx, for, OpenZFS
+keywords.fr: Amazon FSx for OpenZFS, AWS, Stockage, FSx, for, OpenZFS
+text.de: Amazon FSx for OpenZFS
+text.en: Amazon FSx for OpenZFS
+text.es: Amazon FSx for OpenZFS
+text.it: Amazon FSx for OpenZFS
+text.fr: Amazon FSx for OpenZFS
+line_style: Connector
+svg: Arch_Amazon-FSx-for-OpenZFS_48.svg
+include: ../aws_common/icon.inc

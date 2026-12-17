@@ -1,0 +1,266 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Pfeil (ISO 2553:2019 Bild 1, Grundschweißsymbol): Bezugslinie 30 mm, Pfeillinie vom linken Ende zum gelben Punkt mit
+# voller Pfeilspitze, Gabel (Schalter, ein), Kennlinie gestrichelt 1,5 mm darunter (Schalter, aus: das Grundschweißsymbol
+# braucht sie nicht), Ringsum und Baustelle als Schalter; die Angabe in der Gabel als Feld.  Visio: Pfeil.
+master: Weld arrow
+name.de: Pfeil
+name.en: Weld arrow
+name.es: Flecha de soldadura
+name.it: Freccia di saldatura
+name.fr: Flèche de soudage
+prompt.de: Pfeil- und Bezugslinie ohne Nahtsymbol nach ISO 2553 (Grundschweißsymbol); Nahtsymbole darauf setzen.
+prompt.en: Arrow and reference line without a weld symbol to ISO 2553 (basic welding symbol); put weld symbols on it.
+prompt.es: Línea de flecha y de referencia sin símbolo según ISO 2553 (símbolo básico); ponga encima los símbolos.
+prompt.it: Linea di freccia e di riferimento senza simbolo secondo ISO 2553 (simbolo base); posa sopra i simboli.
+prompt.fr: Ligne de flèche et de référence sans symbole selon l'ISO 2553 (symbole de base) ; posez-y les symboles.
+keywords.de: Pfeil, Pfeillinie, Bezugslinie, Grundschweißsymbol, Gabel, ISO 2553
+keywords.en: arrow, arrow line, reference line, basic welding symbol, tail, ISO 2553
+keywords.es: flecha, línea de referencia, símbolo básico, horquilla, ISO 2553
+keywords.it: freccia, linea di riferimento, simbolo base, forcella, ISO 2553
+keywords.fr: flèche, ligne de référence, symbole de base, queue, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(30*User.U)
+Height = GUARD(20*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+Ax: Value = Controls.Arrow
+Ay: Value = Controls.Arrow.Y
+# Länge des letzten Stücks der Pfeillinie
+Al: Value = MAX(SQRT((User.Ax-0)^2+(User.Ay-10*User.U)^2),0.001*User.U)
+
+[Property]
+Info: Type = 0
+      Label.de = "Angabe in der Gabel"
+      Label.en = "Text in the tail"
+      Label.es = "Texto en la horquilla"
+      Label.it = "Testo nella forcella"
+      Label.fr = "Texte dans la queue"
+      Prompt.de = "Prozess nach ISO 4063, WPS, Bewertungsgruppe ... (hinter der Gabel)"
+      Prompt.en = "Process to ISO 4063, WPS, quality level ... (after the tail)"
+      Prompt.es = "Proceso según ISO 4063, WPS, nivel de calidad ..."
+      Prompt.it = "Processo secondo ISO 4063, WPS, livello di qualità ..."
+      Prompt.fr = "Procédé selon l'ISO 4063, DMOS, niveau de qualité ..."
+      Value = ""
+Tail: Type = 3
+      Label.de = "Gabel"
+      Label.en = "Tail"
+      Label.es = "Horquilla"
+      Label.it = "Forcella"
+      Label.fr = "Queue"
+      Prompt.de = "Ja: Gabel am rechten Ende der Bezugslinie"
+      Prompt.en = "Yes: a tail at the right end of the reference line"
+      Prompt.es = "Sí: horquilla al final de la línea"
+      Prompt.it = "Sì: forcella alla fine della linea"
+      Prompt.fr = "Oui : queue au bout de la ligne"
+      Value = TRUE
+IdLine: Type = 3
+        Label.de = "Kennlinie (gestrichelt)"
+        Label.en = "Identification line (dashed)"
+        Label.es = "Línea de identificación (discontinua)"
+        Label.it = "Linea di identificazione (tratteggiata)"
+        Label.fr = "Ligne d'identification (interrompue)"
+        Prompt.de = "Ja: gestrichelte Kennlinie unter der Bezugslinie (System A, nötig sobald ein Symbol eine Seite hat)"
+        Prompt.en = "Yes: dashed identification line under the reference line (system A, needed once a symbol has a side)"
+        Prompt.es = "Sí: línea discontinua bajo la línea de referencia (sistema A)"
+        Prompt.it = "Sì: linea tratteggiata sotto la linea di riferimento (sistema A)"
+        Prompt.fr = "Oui : ligne interrompue sous la ligne de référence (système A)"
+        Value = FALSE
+AllAround: Type = 3
+           Label.de = "Ringsum"
+           Label.en = "All around"
+           Label.es = "Todo alrededor"
+           Label.it = "Tutto attorno"
+           Label.fr = "Tout autour"
+           Prompt.de = "Ja: die Naht läuft rings um das Teil (Kreis am Knick)"
+           Prompt.en = "Yes: the weld runs all around (circle at the junction)"
+           Prompt.es = "Sí: la soldadura rodea la pieza"
+           Prompt.it = "Sì: la saldatura gira tutto attorno"
+           Prompt.fr = "Oui : la soudure fait le tour"
+           Value = FALSE
+Field: Type = 3
+       Label.de = "Baustellennaht"
+       Label.en = "Field weld"
+       Label.es = "Soldadura en obra"
+       Label.it = "Saldatura in cantiere"
+       Label.fr = "Soudure sur chantier"
+       Prompt.de = "Ja: auf der Baustelle zu schweißen (Fähnchen)"
+       Prompt.en = "Yes: welded on site (flag)"
+       Prompt.es = "Sí: se suelda en obra (bandera)"
+       Prompt.it = "Sì: da saldare in cantiere (bandierina)"
+       Prompt.fr = "Oui : soudée sur chantier (drapeau)"
+       Value = FALSE
+
+[Actions]
+Tail: Action = SETF(GETREF(Prop.Tail),NOT(Prop.Tail))
+      Checked = Prop.Tail
+      Menu.de = "Gabel"
+      Menu.en = "Tail"
+      Menu.es = "Horquilla"
+      Menu.it = "Forcella"
+      Menu.fr = "Queue"
+IdLine: Action = SETF(GETREF(Prop.IdLine),NOT(Prop.IdLine))
+        Checked = Prop.IdLine
+        Menu.de = "Kennlinie (gestrichelt)"
+        Menu.en = "Identification line (dashed)"
+        Menu.es = "Línea de identificación (discontinua)"
+        Menu.it = "Linea di identificazione (tratteggiata)"
+        Menu.fr = "Ligne d'identification (interrompue)"
+AllAround: Action = SETF(GETREF(Prop.AllAround),NOT(Prop.AllAround))
+           Checked = Prop.AllAround
+           Menu.de = "Ringsum"
+           Menu.en = "All around"
+           Menu.es = "Todo alrededor"
+           Menu.it = "Tutto attorno"
+           Menu.fr = "Tout autour"
+Field: Action = SETF(GETREF(Prop.Field),NOT(Prop.Field))
+       Checked = Prop.Field
+       Menu.de = "Baustellennaht"
+       Menu.en = "Field weld"
+       Menu.es = "Soldadura en obra"
+       Menu.it = "Saldatura in cantiere"
+       Menu.fr = "Soudure sur chantier"
+
+[Controls]
+Arrow: X = -10*User.U; Y = -6*User.U
+       XDyn = Controls.Arrow; YDyn = Controls.Arrow.Y
+       XCon = 0; YCon = 0; CanGlue = FALSE
+       Tip.de = "Pfeil an den Stoß ziehen"
+       Tip.en = "Drag the arrow to the joint"
+       Tip.es = "Arrastre la flecha a la unión"
+       Tip.it = "Trascina la freccia al giunto"
+       Tip.fr = "Faites glisser la flèche sur le joint"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 10*User.U
+LineTo  X = 30*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.IdLine)
+MoveTo  X = 0; Y = 8.5*User.U
+LineTo  X = 2*User.U; Y = 8.5*User.U
+MoveTo  X = 3.1111*User.U; Y = 8.5*User.U
+LineTo  X = 5.1111*User.U; Y = 8.5*User.U
+MoveTo  X = 6.2222*User.U; Y = 8.5*User.U
+LineTo  X = 8.2222*User.U; Y = 8.5*User.U
+MoveTo  X = 9.3333*User.U; Y = 8.5*User.U
+LineTo  X = 11.3333*User.U; Y = 8.5*User.U
+MoveTo  X = 12.4444*User.U; Y = 8.5*User.U
+LineTo  X = 14.4444*User.U; Y = 8.5*User.U
+MoveTo  X = 15.5556*User.U; Y = 8.5*User.U
+LineTo  X = 17.5556*User.U; Y = 8.5*User.U
+MoveTo  X = 18.6667*User.U; Y = 8.5*User.U
+LineTo  X = 20.6667*User.U; Y = 8.5*User.U
+MoveTo  X = 21.7778*User.U; Y = 8.5*User.U
+LineTo  X = 23.7778*User.U; Y = 8.5*User.U
+MoveTo  X = 24.8889*User.U; Y = 8.5*User.U
+LineTo  X = 26.8889*User.U; Y = 8.5*User.U
+MoveTo  X = 28*User.U; Y = 8.5*User.U
+LineTo  X = 30*User.U; Y = 8.5*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 10*User.U
+LineTo  X = User.Ax; Y = User.Ay
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.Ax; Y = User.Ay
+LineTo  X = User.Ax-((User.Ax-0)/User.Al)*3*User.U-((User.Ay-10*User.U)/User.Al)*0.9*User.U; Y = User.Ay-((User.Ay-10*User.U)/User.Al)*3*User.U+((User.Ax-0)/User.Al)*0.9*User.U
+LineTo  X = User.Ax-((User.Ax-0)/User.Al)*3*User.U+((User.Ay-10*User.U)/User.Al)*0.9*User.U; Y = User.Ay-((User.Ay-10*User.U)/User.Al)*3*User.U-((User.Ax-0)/User.Al)*0.9*User.U
+LineTo  X = User.Ax; Y = User.Ay
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.Tail)
+MoveTo  X = 30*User.U; Y = 10*User.U
+LineTo  X = 33*User.U; Y = 13*User.U
+MoveTo  X = 30*User.U; Y = 10*User.U
+LineTo  X = 33*User.U; Y = 7*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.AllAround)
+Ellipse  X = 0; Y = 10*User.U; A = 0+1.5*User.U; B = 10*User.U; C = 0; D = 10*User.U+1.5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.Field)
+MoveTo  X = 0; Y = 10*User.U
+LineTo  X = 0; Y = 17*User.U
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Prop.Field)
+MoveTo  X = 0; Y = 17*User.U
+LineTo  X = 4*User.U; Y = 15.75*User.U
+LineTo  X = 0; Y = 14.5*User.U
+LineTo  X = 0; Y = 17*User.U
+
+[Part Info]
+# die Angabe hinter der Gabel
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(40*Sheet.1!User.U)
+PinY = GUARD(10.0*Sheet.1!User.U)
+Width = GUARD(14*Sheet.1!User.U)
+Height = GUARD(4.5*Sheet.1!User.U)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+HideText = NOT(Sheet.1!Prop.Tail)
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.Info; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

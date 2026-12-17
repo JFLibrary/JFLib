@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Gartentisch (SH-214, Visio: „Tisch“): rund Ø 1,00 m, Platte aus fünf Latten von 0,20 m (die äußeren Kreisabschnitte), alle
+# mit Fuge, in der mittleren das Schirmloch Ø 5 cm.  Deutung: Tisch als runder Gartentisch (der Picknick-Tisch ist der
+# rechteckige mit Bänken).
+master: Patio table
+name.de: Gartentisch
+name.en: Patio table
+name.es: Mesa de jardín
+name.it: Tavolo da giardino
+name.fr: Table de jardin
+prompt.de: Runder Gartentisch von oben (Ø 1,00 m): Platte aus fünf Latten, in der Mitte das Loch für den Sonnenschirm.
+prompt.en: Round patio table from above (Ø 1.00 m): top of five slats, the hole for the parasol in the middle.
+prompt.es: Mesa de jardín redonda vista desde arriba (Ø 1,00 m): tablero de cinco listones, en el centro el orificio para la sombrilla.
+prompt.it: Tavolo da giardino rotondo visto dall'alto (Ø 1,00 m): piano a cinque doghe, al centro il foro per l'ombrellone.
+prompt.fr: Table de jardin ronde vue de dessus (Ø 1,00 m) : plateau de cinq lattes, au milieu le trou du parasol.
+keywords.de: Gartentisch, Tisch, Terrassentisch, Garten, Terrasse, Gartenmöbel, Lageplan
+keywords.en: patio table, garden table, table, garden, patio, garden furniture, site plan
+keywords.es: mesa, mesa de terraza, mesa redonda, jardín, terraza, muebles de jardín
+keywords.it: tavolo, tavolo da esterno, tavolo rotondo, giardino, terrazza, mobili da giardino
+keywords.fr: table, table de terrasse, table ronde, jardin, terrasse, mobilier de jardin
+scale: 1:100
+
+[Shape]
+Width = 1000 mm
+Width.us = 39.37008 in
+Height = 1000 mm
+Height.us = 39.37008 in
+QuickStyleFillColor = 102
+QuickStyleLineColor = 102
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+
+# Latten (außen Kreisabschnitte)
+[Geometry]
+MoveTo  X = Width*0.1+User.J*0.375; Y = Height*0.2-User.J*0.5
+ArcTo  X = Width*0.9-User.J*0.375; Y = Height*0.2-User.J*0.5; A = Width*0.2-User.J*0.5
+LineTo  X = Width*0.1+User.J*0.375; Y = Height*0.2-User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.9-User.J*0.375; Y = Height*0.8+User.J*0.5
+ArcTo  X = Width*0.1+User.J*0.375; Y = Height*0.8+User.J*0.5; A = Width*0.2-User.J*0.5
+LineTo  X = Width*0.9-User.J*0.375; Y = Height*0.8+User.J*0.5
+
+[Geometry]
+MoveTo  X = Width*0.1-User.J*0.375; Y = Height*0.2+User.J*0.5
+LineTo  X = Width*0.9+User.J*0.375; Y = Height*0.2+User.J*0.5
+ArcTo  X = Width*0.9899-User.J*0.1021; Y = Height*0.4-User.J*0.5; A = Width*0.01217
+LineTo  X = Width*0.0101+User.J*0.1021; Y = Height*0.4-User.J*0.5
+ArcTo  X = Width*0.1-User.J*0.375; Y = Height*0.2+User.J*0.5; A = Width*0.01217
+
+[Geometry]
+MoveTo  X = Width*0.0101-User.J*0.1021; Y = Height*0.4+User.J*0.5
+LineTo  X = Width*0.9899+User.J*0.1021; Y = Height*0.4+User.J*0.5
+ArcTo  X = Width*0.9899+User.J*0.1021; Y = Height*0.6-User.J*0.5; A = Width*0.0101
+LineTo  X = Width*0.0101-User.J*0.1021; Y = Height*0.6-User.J*0.5
+ArcTo  X = Width*0.0101-User.J*0.1021; Y = Height*0.4+User.J*0.5; A = Width*0.0101
+
+[Geometry]
+MoveTo  X = Width*0.0101+User.J*0.1021; Y = Height*0.6+User.J*0.5
+LineTo  X = Width*0.9899-User.J*0.1021; Y = Height*0.6+User.J*0.5
+ArcTo  X = Width*0.9+User.J*0.375; Y = Height*0.8-User.J*0.5; A = Width*0.01217
+LineTo  X = Width*0.1-User.J*0.375; Y = Height*0.8-User.J*0.5
+ArcTo  X = Width*0.0101+User.J*0.1021; Y = Height*0.6+User.J*0.5; A = Width*0.01217
+
+# Schirmloch (Loch)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.025; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.025

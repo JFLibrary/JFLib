@@ -1,0 +1,84 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD51: the register Verfahrenstechnik (RK-12) on the sample of the R&I-Fließbild --
+# Komponenten-Explorer lists the components by kind; Neu nummerieren gives every component the tag of
+# its kind from 101 (B 101, B 102 the tank, P 101 ...; one undo step), its text shows the tag;
+# Anschluss-Explorer lists each pipe with what its ends are glued to; a rectangle turned into a pump
+# gets the next free tag; with Diagrammoptionen a dropped pump gets one too; a format edited (BE-##)
+# and numbered from 1 gives BE-01
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Konstruktion"
+click button:"R&I-Fließbild"
+click button:"Beispiel: R&I-Fließbild"
+click button:"Erstellen"
+expect tab:"Verfahrenstechnik" exists
+click tab:"Verfahrenstechnik"
+expect button:"Kennzeichenformat anwenden..." disabled
+click checkbox:"Komponenten-Explorer"
+expect listitem:"Behälter" exists
+expect listitem:"Pumpen" exists
+expect listitem:"    Pumpe" exists
+click button:"Neu nummerieren..."
+expect dialog:"Komponenten neu nummerieren" exists
+expect textbox:"101" exists
+shot build/JFDiagrammer-process-renumber.png
+click button:"OK"
+expect dialog:"Komponenten neu nummerieren" missing
+expect listitem:"    B 101  Behälter" exists
+expect listitem:"    B 102  Tank" exists
+expect listitem:"    P 101  Pumpe" exists
+# the measuring points keep their letters, the number follows the rows (TI above LIC)
+expect listitem:"    TI 101  Messstelle" exists
+expect listitem:"    LIC 102  Messstelle" exists
+expect listitem:"T 101" missing
+expect listitem:"B 102" exists
+key ctrl+z
+expect listitem:"T 101" exists
+key ctrl+y
+expect listitem:"B 102" exists
+shot build/JFDiagrammer-process-components.png
+# the pipes and their ends
+click checkbox:"Anschluss-Explorer"
+expect listitem:"L 101  Hauptleitung" exists
+expect listitem:"    nach: B 101  Behälter" exists
+expect listitem:"    von: B 101  Behälter" exists
+shot build/JFDiagrammer-process-connections.png
+click checkbox:"Anschluss-Explorer"
+# a rectangle becomes a pump: the next free tag
+cmd 4404
+drag 300,450 340,480
+cmd 4400
+click 320,465
+click tab:"Verfahrenstechnik"
+click button:"In Komponenten umwandeln..."
+expect dialog:"In Komponenten umwandeln" exists
+click combo:"Behälter (B ###)"
+click "Pumpen (P ###)"
+click button:"OK"
+expect dialog:"In Komponenten umwandeln" missing
+expect listitem:"P 102" exists
+# dropped pumps get tags
+click button:"Diagrammoptionen..."
+click checkbox:"Abgelegte Komponenten bekommen das nächste Kennzeichen"
+click button:"OK"
+click tab:"Geräte – Pumpen und Verdichter"
+drag button:"Pumpe" 380,650
+expect listitem:"P 103" exists
+# another format, numbered from 1
+click tab:"Verfahrenstechnik"
+click button:"Kennzeichenformat bearbeiten..."
+expect dialog:"Kennzeichenformat bearbeiten" exists
+click textbox:"B ###"
+key ctrl+a
+type "BE-##"
+click button:"OK"
+expect dialog:"Kennzeichenformat bearbeiten" missing
+click button:"Neu nummerieren..."
+click textbox:"101"
+key ctrl+a
+type "1"
+click button:"OK"
+expect listitem:"BE-01" exists
+expect listitem:"BE-02" exists
+expect listitem:"P 01" missing
+expect listitem:"P 001" exists

@@ -1,0 +1,134 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-202, Visio: Siphon.
+# Siphon (ISO 10628-2; Deutung): U-Bogen 5 mm breit, 4,5 mm tief unter der Leitung, oder eine Schleife
+# r 2,25 mm über ihr.  Visio: Siphon.
+# Zeichnung geteilt mit JD38 (sym_valves3: Siphon).
+master: Building siphon
+name.de: Siphon
+name.en: Siphon
+name.es: Sifón
+name.it: Sifone
+name.fr: Siphon
+prompt.de: Siphon nach ISO 10628: die Leitung als U-Bogen (Geruchsverschluss) oder als Schleife (Wassersackrohr vor einem Manometer); setzt sich in die Leitung. Varianten im Kontextmenü.
+prompt.en: Siphon to ISO 10628: the line as a U-bend (trap) or as a loop (pigtail before a pressure gauge); sits in the pipe. Variants in the context menu.
+prompt.es: Sifón según ISO 10628: la línea en curva en U o en bucle (antes de un manómetro); se inserta en la tubería. Variantes en el menú contextual.
+prompt.it: Sifone secondo ISO 10628: la linea a curva a U o a ricciolo (prima di un manometro); si inserisce nella tubazione. Varianti nel menu contestuale.
+prompt.fr: Siphon selon l'ISO 10628 : la ligne en coude en U ou en boucle (avant un manomètre) ; s'insère dans la tuyauterie. Variantes dans le menu contextuel.
+keywords.de: Siphon, Geruchsverschluss, Wassersack, Wassersackrohr, U-Bogen, Syphon, ISO 10628
+keywords.en: siphon, syphon, trap, U-bend, pigtail, gauge siphon, ISO 10628
+keywords.es: sifón, trampa, curva en U, sifón de manómetro, ISO 10628
+keywords.it: sifone, curva a U, ricciolo, sifone per manometro, ISO 10628
+keywords.fr: siphon, coude en U, queue de cochon, siphon de manomètre, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Fitting"
+JFD_InLine:  Value = TRUE
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Form:  Type = 1
+        Label.de = "Form"
+        Label.en = "Form"
+        Label.es = "Forma"
+        Label.it = "Forma"
+        Label.fr = "Forme"
+        Prompt.de = "U-Bogen (Geruchsverschluss) oder Schleife (Wassersackrohr)"
+        Prompt.en = "U-bend (trap) or loop (pigtail)"
+        Prompt.es = "Curva en U (sifón) o bucle (cola de cerdo)"
+        Prompt.it = "Curva a U (sifone) o ricciolo"
+        Prompt.fr = "Coude en U (siphon) ou boucle (queue de cochon)"
+        Format.de = "U-Bogen;Schleife"
+        Format.en = "U-bend;Loop"
+        Format.es = "Curva en U;Bucle"
+        Format.it = "Curva a U;Ricciolo"
+        Format.fr = "Coude en U;Boucle"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form:  Action = 0
+        Menu.de = "Form"
+        Menu.en = "Form"
+        Menu.es = "Forma"
+        Menu.it = "Forma"
+        Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "U-Bogen"
+        Menu.en = "U-bend"
+        Menu.es = "Curva en U"
+        Menu.it = "Curva a U"
+        Menu.fr = "Coude en U"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Schleife"
+        Menu.en = "Loop"
+        Menu.es = "Bucle"
+        Menu.it = "Ricciolo"
+        Menu.fr = "Boucle"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.3
+EllipticalArcTo  X = Width*0.75; Y = Height*0.3; A = Width*0.5; B = Height*0.05; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.95; A = Width*0.275; B = Height*0.725; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*0.5; A = Width*0.725; B = Height*0.725; C = 0 deg; D = Width/Height

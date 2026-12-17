@@ -1,0 +1,38 @@
+# Erzeugt von templates/make_schedule_templates.py (JD40) -- nicht von Hand ändern.
+starter: sample
+layout: schedule
+name.de: Projekt
+name.en: Project
+name.es: Proyecto
+name.it: Progetto
+name.fr: Projet
+description.de: Ein Jahresprojekt auf einer Blockzeitachse mit Meilensteinen und Intervallen, zum Abwandeln.
+description.en: A year's project on a block timeline with milestones and intervals, to adapt.
+description.es: Un proyecto de un año en una escala de tiempo de bloque con hitos e intervalos, para adaptar.
+description.it: Un progetto annuale su una sequenza temporale a blocco con milestone e intervalli, da adattare.
+description.fr: Un projet d'un an sur une chronologie en bloc avec jalons et intervalles, à adapter.
+
+[Shapes]
+title:  Stencil = "gantt"; Master = "Gantt title"; PinX = 120 mm; PinY = 185 mm; PinX.us = 4.440 in; PinY.us = 6.845 in
+        Text.de = "Projekt „Neue Website“ 2026"; Text.en = "Project “New website” 2026"; Text.es = "Proyecto «Nuevo sitio web» 2026"; Text.it = "Progetto «Nuovo sito web» 2026"; Text.fr = "Projet « Nouveau site web » 2026"
+line:   Stencil = "timeline"; Master = "Block timeline"
+        BeginX = 25 mm; BeginY = 105 mm; EndX = 272 mm; EndY = 105 mm
+        BeginX.us = 0.925 in; BeginY.us = 3.885 in; EndX.us = 10.064 in; EndY.us = 3.885 in
+        User.visBeginDate = 46023; User.visEndDate = 46388; User.visTimeScale = 5
+kickoff:  Stencil = "timeline"; Master = "Diamond milestone"; PinX = 32.4438 mm; PinY = 105 mm; PinX.us = 1.200 in; PinY.us = 3.885 in
+        Prop.visName.de = "Kick-off"; Prop.visName.en = "Kick-off"; Prop.visName.es = "Inicio"; Prop.visName.it = "Kick-off"; Prop.visName.fr = "Lancement"
+concept:  Stencil = "timeline"; Master = "Block interval"; PinX = 49.0233 mm; PinY = 105 mm; PinX.us = 1.814 in; PinY.us = 3.885 in
+        Width = 29.10 mm; Width.us = 1.077 in
+        Prop.visName.de = "Konzept"; Prop.visName.en = "Concept"; Prop.visName.es = "Concepto"; Prop.visName.it = "Concetto"; Prop.visName.fr = "Concept"
+build:  Stencil = "timeline"; Master = "Block interval"; PinX = 116.695 mm; PinY = 105 mm; PinX.us = 4.318 in; PinY.us = 3.885 in
+        Width = 102.18 mm; Width.us = 3.781 in
+        Prop.visName.de = "Umsetzung"; Prop.visName.en = "Implementation"; Prop.visName.es = "Implementación"; Prop.visName.it = "Realizzazione"; Prop.visName.fr = "Réalisation"
+draft:  Stencil = "timeline"; Master = "Circle milestone"; PinX = 108.236 mm; PinY = 105 mm; PinX.us = 4.005 in; PinY.us = 3.885 in
+        Prop.visName.de = "Entwurf fertig"; Prop.visName.en = "Draft ready"; Prop.visName.es = "Borrador listo"; Prop.visName.it = "Bozza pronta"; Prop.visName.fr = "Ébauche prête"
+test:  Stencil = "timeline"; Master = "Curly bracket interval"; PinX = 189.441 mm; PinY = 105 mm; PinX.us = 7.009 in; PinY.us = 3.885 in
+        Width = 39.25 mm; Width.us = 1.452 in
+        Prop.visName.de = "Test"; Prop.visName.en = "Test"; Prop.visName.es = "Prueba"; Prop.visName.it = "Test"; Prop.visName.fr = "Test"
+launch:  Stencil = "timeline"; Master = "Triangle milestone"; PinX = 209.742 mm; PinY = 105 mm; PinX.us = 7.760 in; PinY.us = 3.885 in
+        Prop.visName.de = "Start"; Prop.visName.en = "Launch"; Prop.visName.es = "Lanzamiento"; Prop.visName.it = "Lancio"; Prop.visName.fr = "Lancement"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE; PinX = 200 mm; PinY = 40 mm; PinX.us = 7.400 in; PinY.us = 1.480 in
+        Text.de = "Tipp: Legen Sie Meilensteine und Intervalle auf die Zeitachse; sie setzen sich nach ihrem Datum. Zeitachse › Zeitachse konfigurieren ändert Zeitraum und Skala. Diesen Hinweis können Sie löschen."; Text.en = "Tip: Drop milestones and intervals onto the timeline; they go to their dates. Timeline › Configure Timeline changes the span and the scale. You can delete this note."; Text.es = "Consejo: coloque hitos e intervalos en la escala de tiempo; van a su fecha. Escala de tiempo › Configurar cambia el periodo y la escala. Puede eliminar esta nota."; Text.it = "Suggerimento: rilasciare milestone e intervalli sulla sequenza temporale; vanno alla loro data. Sequenza temporale › Configura cambia periodo e scala. È possibile eliminare questa nota."; Text.fr = "Astuce : déposez jalons et intervalles sur la chronologie ; ils vont à leur date. Chronologie › Configurer change la période et l'échelle. Vous pouvez supprimer cette note."

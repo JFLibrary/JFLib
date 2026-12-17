@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudWatch Rule
+name.de: Amazon CloudWatch Rule
+name.en: Amazon CloudWatch Rule
+name.es: Amazon CloudWatch Rule
+name.it: Amazon CloudWatch Rule
+name.fr: Amazon CloudWatch Rule
+prompt.de: Amazon CloudWatch Rule: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudWatch Rule: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudWatch Rule: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudWatch Rule: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudWatch Rule : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudWatch Rule, AWS, Verwaltung und Steuerung, CloudWatch, Rule
+keywords.en: Amazon CloudWatch Rule, AWS, Management & Governance, CloudWatch, Rule
+keywords.es: Amazon CloudWatch Rule, AWS, Administración y gobernanza, CloudWatch, Rule
+keywords.it: Amazon CloudWatch Rule, AWS, Gestione e governance, CloudWatch, Rule
+keywords.fr: Amazon CloudWatch Rule, AWS, Gestion et gouvernance, CloudWatch, Rule
+text.de: Amazon CloudWatch Rule
+text.en: Amazon CloudWatch Rule
+text.es: Amazon CloudWatch Rule
+text.it: Amazon CloudWatch Rule
+text.fr: Amazon CloudWatch Rule
+line_style: Connector
+svg: Res_Amazon-CloudWatch_Rule_48.svg
+include: ../aws_common/icon.inc

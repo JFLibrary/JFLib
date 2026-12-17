@@ -1,0 +1,113 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Magnetabscheider (ISO 10628-2): Gehäuse 30 x 30 mm, darin die Trommel Ø 16 mm mit dem feststehenden
+# Hufeisenmagneten (voll); unten die Trennwand zwischen den Austrägen (Deutung).  Aufgabe oben, unmagnetisches
+# Gut unten links, magnetisches unten rechts.  Visio: Elektromagnet (Magnetabscheider).
+master: Magnetic separator
+name.de: Magnetabscheider
+name.en: Magnetic separator
+name.es: Separador magnético
+name.it: Separatore magnetico
+name.fr: Séparateur magnétique
+prompt.de: Magnetabscheider (Trommelmagnetscheider) nach ISO 10628: die Trommel mit dem feststehenden Magneten; Aufgabe oben, unmagnetisches Gut links, magnetisches rechts unten.
+prompt.en: Magnetic separator (drum type) to ISO 10628: the drum with the fixed magnet; feed at the top, non-magnetic material bottom left, magnetic bottom right.
+prompt.es: Separador magnético (de tambor) según ISO 10628: el tambor con el imán fijo; alimentación arriba, material no magnético abajo a la izquierda, magnético abajo a la derecha.
+prompt.it: Separatore magnetico (a tamburo) secondo ISO 10628: il tamburo con il magnete fisso; alimentazione in alto, materiale non magnetico in basso a sinistra, magnetico in basso a destra.
+prompt.fr: Séparateur magnétique (à tambour) selon l'ISO 10628 : le tambour avec l'aimant fixe ; alimentation en haut, produit non magnétique en bas à gauche, magnétique en bas à droite.
+keywords.de: Magnetabscheider, Magnetscheider, Trommelmagnet, Elektromagnet, Eisenabscheider, ISO 10628
+keywords.en: magnetic separator, drum magnet, electromagnet, tramp iron separator, ISO 10628
+keywords.es: separador magnético, tambor magnético, electroimán, separador de hierro, ISO 10628
+keywords.it: separatore magnetico, tamburo magnetico, elettromagnete, deferrizzatore, ISO 10628
+keywords.fr: séparateur magnétique, tambour magnétique, électroaimant, déferrailleur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*(1/6); Y = 0; DirX = 0; DirY = 1
+Row  X = Width*(5/6); Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*(13/15)
+LineTo  X = Width*(19/30); Y = Height
+LineTo  X = Width*(11/30); Y = Height
+LineTo  X = 0; Y = Height*(13/15)
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*(8/15); A = Width*(23/30); B = Height*(8/15); C = Width*0.5; D = Height*0.8
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*(13/60)
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.34; Y = Height*(23/60)
+LineTo  X = Width*0.34; Y = Height*0.66
+LineTo  X = Width*0.66; Y = Height*0.66
+LineTo  X = Width*0.66; Y = Height*(23/60)
+LineTo  X = Width*0.6067; Y = Height*(23/60)
+LineTo  X = Width*0.6067; Y = Height*0.6067
+LineTo  X = Width*0.3933; Y = Height*0.6067
+LineTo  X = Width*0.3933; Y = Height*(23/60)
+LineTo  X = Width*0.34; Y = Height*(23/60)

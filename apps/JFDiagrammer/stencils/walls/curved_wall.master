@@ -19,6 +19,7 @@ keywords.es: muro curvo, pared curva, arco, muro, plano
 keywords.it: muro curvo, parete curva, arco, muro, pianta
 keywords.fr: mur courbe, mur en arc, courbure, mur, plan
 scale: 1:50
+layer: Building Envelope, Wall
 
 [Shape]
 BeginX = 120 mm

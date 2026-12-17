@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Simple Notification Service Topic
+name.de: Amazon Simple Notification Service Topic
+name.en: Amazon Simple Notification Service Topic
+name.es: Amazon Simple Notification Service Topic
+name.it: Amazon Simple Notification Service Topic
+name.fr: Amazon Simple Notification Service Topic
+prompt.de: Amazon Simple Notification Service Topic: AWS-Ressource (Anwendungsintegration). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Simple Notification Service Topic: AWS resource (Application Integration). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Simple Notification Service Topic: Recurso de AWS (Integración de aplicaciones). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Simple Notification Service Topic: Risorsa AWS (Integrazione delle applicazioni). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Simple Notification Service Topic : Ressource AWS (Intégration d'applications). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Simple Notification Service Topic, AWS, Anwendungsintegration, Simple, Notification, Service, Topic
+keywords.en: Amazon Simple Notification Service Topic, AWS, Application Integration, Simple, Notification, Service, Topic
+keywords.es: Amazon Simple Notification Service Topic, AWS, Integración de aplicaciones, Simple, Notification, Service, Topic
+keywords.it: Amazon Simple Notification Service Topic, AWS, Integrazione delle applicazioni, Simple, Notification, Service, Topic
+keywords.fr: Amazon Simple Notification Service Topic, AWS, Intégration d'applications, Simple, Notification, Service, Topic
+text.de: Amazon Simple Notification Service Topic
+text.en: Amazon Simple Notification Service Topic
+text.es: Amazon Simple Notification Service Topic
+text.it: Amazon Simple Notification Service Topic
+text.fr: Amazon Simple Notification Service Topic
+line_style: Connector
+svg: Res_Amazon-Simple-Notification-Service_Topic_48.svg
+include: ../aws_common/icon.inc

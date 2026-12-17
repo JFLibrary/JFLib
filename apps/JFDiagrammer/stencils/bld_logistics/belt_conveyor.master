@@ -1,0 +1,80 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Gurtförderer (SH-198; Visio: „Förderband“): 2,00 x 0,60 m; zwei Seitenwangen und der Gurt dazwischen (Flächen mit Fugen),
+# die Trommeln an den Enden als Linien, der Pfeil in Förderrichtung (Spitze in Papiergröße).
+master: Conveyor belt
+name.de: Gurtförderer
+name.en: Belt conveyor
+name.es: Cinta transportadora
+name.it: Nastro trasportatore
+name.fr: Convoyeur à bande
+prompt.de: Gerader Gurtförderer von oben, Förderrichtung nach rechts, in echter Größe.
+prompt.en: Straight belt conveyor from above, conveying to the right, in real size.
+prompt.es: Cinta transportadora recta vista desde arriba, transporte a la derecha, a tamaño real.
+prompt.it: Nastro trasportatore diritto, trasporto verso destra, in scala reale.
+prompt.fr: Convoyeur à bande droit vu de dessus, transport vers la droite, en taille réelle.
+keywords.de: Gurtförderer, Förderband, Bandförderer, Fördertechnik, Lager, Intralogistik, Fabrik, Halle, Fabrikplan
+keywords.en: belt conveyor, conveyor belt, materials handling, warehouse, intralogistics, plant, factory, hall, plant layout
+keywords.es: cinta transportadora, almacén, logística interna, fábrica, nave
+keywords.it: nastro trasportatore, magazzino, logistica interna, fabbrica, capannone
+keywords.fr: convoyeur à bande, tapis, entrepôt, intralogistique, usine, hall
+scale: 1:50
+
+[Shape]
+Width = 2000 mm
+Width.us = 78.74016 in
+Height = 600 mm
+Height.us = 23.62205 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Seitenwange
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.07
+LineTo  X = 0; Y = Height*0.07
+LineTo  X = 0; Y = 0
+
+# Gurt
+[Geometry]
+MoveTo  X = 0; Y = Height*0.155
+LineTo  X = Width; Y = Height*0.155
+LineTo  X = Width; Y = Height*0.845
+LineTo  X = 0; Y = Height*0.845
+LineTo  X = 0; Y = Height*0.155
+
+# Seitenwange
+[Geometry]
+MoveTo  X = 0; Y = Height*0.93
+LineTo  X = Width; Y = Height*0.93
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.93
+
+# Trommeln
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.04; Y = Height*0.155
+LineTo  X = Width*0.04; Y = Height*0.845
+MoveTo  X = Width*0.96; Y = Height*0.155
+LineTo  X = Width*0.96; Y = Height*0.845
+
+# Förderrichtung
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.5
+LineTo  X = Width*0.7; Y = Height*0.5
+MoveTo  X = Width*0.7-2 mm*User.S; Y = Height*0.5+2 mm*User.S*0.45
+LineTo  X = Width*0.7; Y = Height*0.5
+LineTo  X = Width*0.7-2 mm*User.S; Y = Height*0.5-2 mm*User.S*0.45

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Cost Explorer
+name.de: AWS Cost Explorer
+name.en: AWS Cost Explorer
+name.es: AWS Cost Explorer
+name.it: AWS Cost Explorer
+name.fr: AWS Cost Explorer
+prompt.de: AWS Cost Explorer: AWS-Dienst (Kostenmanagement). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Cost Explorer: AWS service (Cloud Financial Management). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Cost Explorer: Servicio de AWS (Gestión de costes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Cost Explorer: Servizio AWS (Gestione dei costi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Cost Explorer : Service AWS (Gestion des coûts). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Cost Explorer, AWS, Kostenmanagement, Cost, Explorer
+keywords.en: AWS Cost Explorer, AWS, Cloud Financial Management, Cost, Explorer
+keywords.es: AWS Cost Explorer, AWS, Gestión de costes, Cost, Explorer
+keywords.it: AWS Cost Explorer, AWS, Gestione dei costi, Cost, Explorer
+keywords.fr: AWS Cost Explorer, AWS, Gestion des coûts, Cost, Explorer
+text.de: AWS Cost Explorer
+text.en: AWS Cost Explorer
+text.es: AWS Cost Explorer
+text.it: AWS Cost Explorer
+text.fr: AWS Cost Explorer
+line_style: Connector
+svg: Arch_AWS-Cost-Explorer_48.svg
+include: ../aws_common/icon.inc

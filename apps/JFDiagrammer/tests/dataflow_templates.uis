@@ -1,0 +1,41 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD42: the software stencils and the template Datenflussdiagramm (VL-72) -- Weitere Shapes ›
+# Software und Datenbank › Software lists the twelve stencils (read when one is opened); Datei › Neu ›
+# Software und Datenbank › Datenflussdiagramm › "Beispiel: Yourdon" opens with the data flow stencils and
+# the sample
+click button:"Weitere Shapes"
+click "Software und Datenbank"
+click "Software"
+expect menuitem:"Datenfluss (Gane-Sarson)" exists
+expect menuitem:"Strukturdiagramm" exists
+expect menuitem:"Steuerelemente" exists
+click "Dialoge"
+expect tab:"Dialoge" selected
+expect button:"Dialogfeld" exists
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Software und Datenbank"
+expect button:"Datenflussdiagramm" exists
+click button:"Datenflussdiagramm"
+expect button:"Beispiel: Yourdon" exists
+expect button:"Beispiel: Gane-Sarson" exists
+click button:"Beispiel: Yourdon"
+click button:"Erstellen"
+expect tab:"Start" selected
+expect tab:"Datenfluss (Yourdon/DeMarco)" selected
+expect tab:"Datenfluss (Gane-Sarson)" exists
+expect listitem:"Kunde" exists
+expect listitem:"Lager" exists
+shot build/JFDiagrammer-dfd-yourdon.png
+# process 1 typed over: two lines are its number and name, the shape data take them and the text shows them
+# again as fields; one line on process 2 is its name alone, the number stays
+click 676,348
+type "1.1\nAuftrag annehmen"
+click 1100,700
+click 902,512
+type "Rechnung schreiben"
+click 1100,700
+expect listitem:"1.1" exists
+expect listitem:"2" exists
+expect listitem:"Rechnung schreiben" missing
+shot build/JFDiagrammer-dfd-typed.png

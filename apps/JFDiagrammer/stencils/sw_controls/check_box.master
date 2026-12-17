@@ -1,0 +1,164 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Kontrollkästchen: JD39s Kontrollkästchen (wf_controls.checkbox, Kasten 16 px, Zustand im Kontextmenü) mit
+# klaren Kanten.  Visio: „Kontrollkästchen“.
+master: Windows check box
+name.de: Kontrollkästchen
+name.en: Check box
+name.es: Casilla
+name.it: Casella di controllo
+name.fr: Case à cocher
+prompt.de: Ein Kontrollkästchen mit Beschriftung wie in Windows; den Zustand wählen Sie im Kontextmenü.
+prompt.en: A check box with its label as in Windows; choose the state from the shortcut menu.
+prompt.es: Una casilla con su etiqueta como en Windows; elija el estado en el menú contextual.
+prompt.it: Una casella di controllo con etichetta come in Windows; scegli lo stato dal menu di scelta rapida.
+prompt.fr: Une case à cocher avec son libellé comme sous Windows ; choisissez l'état dans le menu contextuel.
+keywords.de: Kontrollkästchen, Häkchen, ankreuzen, Checkbox, Windows
+keywords.en: check box, checkbox, tick, Windows
+keywords.es: casilla, marcar, Windows
+keywords.it: casella di controllo, spunta, Windows
+keywords.fr: case à cocher, cocher, Windows
+text.de: Kontrollkästchen
+text.en: Check box
+text.es: Casilla
+text.it: Casella di controllo
+text.fr: Case à cocher
+
+[Shape]
+Width = 32 mm
+Width.us = 1.28 in
+Height = 4.8 mm
+Height.us = 0.192 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = User.P*24
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*24
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# 0 nicht aktiviert, 1 aktiviert, 2 teilweise
+S:                  Value = MAX(0,LOOKUP(Prop.State,Prop.State.Format))
+msvShapeCategories: Value = "Software;Control"
+
+[Property]
+State:  Type = 1
+       Label.de = "Zustand"
+       Label.en = "State"
+       Label.es = "Estado"
+       Label.it = "Stato"
+       Label.fr = "État"
+       Prompt.de = "Aktiviert, nicht aktiviert oder teilweise"
+       Prompt.en = "Selected, cleared or indeterminate"
+       Prompt.es = "Activada, desactivada o indeterminada"
+       Prompt.it = "Selezionata, non selezionata o indeterminata"
+       Prompt.fr = "Cochée, décochée ou indéterminée"
+       Format.de = "Nicht aktiviert;Aktiviert;Teilweise"
+       Format.en = "Cleared;Selected;Indeterminate"
+       Format.es = "Desactivada;Activada;Indeterminada"
+       Format.it = "Non selezionata;Selezionata;Indeterminata"
+       Format.fr = "Décochée;Cochée;Indéterminée"
+       Value = INDEX(1,Prop.State.Format)
+
+[Actions]
+State:  Action = 0
+        Menu.de = "Zustand"
+        Menu.en = "State"
+        Menu.es = "Estado"
+        Menu.it = "Stato"
+        Menu.fr = "État"
+State0:  Action = SETF(GETREF(Prop.State),"INDEX(0,Prop.State.Format)")
+         Checked = User.S=0; FlyoutChild = TRUE
+         Menu.de = "Nicht aktiviert"
+         Menu.en = "Cleared"
+         Menu.es = "Desactivada"
+         Menu.it = "Non selezionata"
+         Menu.fr = "Décochée"
+State1:  Action = SETF(GETREF(Prop.State),"INDEX(1,Prop.State.Format)")
+         Checked = User.S=1; FlyoutChild = TRUE
+         Menu.de = "Aktiviert"
+         Menu.en = "Selected"
+         Menu.es = "Activada"
+         Menu.it = "Selezionata"
+         Menu.fr = "Cochée"
+State2:  Action = SETF(GETREF(Prop.State),"INDEX(2,Prop.State.Format)")
+         Checked = User.S=2; FlyoutChild = TRUE
+         Menu.de = "Teilweise"
+         Menu.en = "Indeterminate"
+         Menu.es = "Indeterminada"
+         Menu.it = "Indeterminata"
+         Menu.fr = "Indéterminée"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kasten
+[Geometry]
+MoveTo  X = 0; Y = Height*0.5-User.P*8
+LineTo  X = User.P*16; Y = Height*0.5-User.P*8
+LineTo  X = User.P*16; Y = Height*0.5+User.P*8
+LineTo  X = 0; Y = Height*0.5+User.P*8
+LineTo  X = 0; Y = Height*0.5-User.P*8
+
+[Part Mark]
+
+[Shape]
+LineColor = #404040
+LineWeight = 1.5 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# das Häkchen
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!User.S=1)
+MoveTo  X = User.P*3.5; Y = Height*0.5+User.P*0.5
+LineTo  X = User.P*6.5; Y = Height*0.5-User.P*3.5
+LineTo  X = User.P*12.5; Y = Height*0.5+User.P*4
+
+# der Strich (teilweise)
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!User.S=2)
+MoveTo  X = User.P*4; Y = Height*0.5
+LineTo  X = User.P*12; Y = Height*0.5

@@ -1,0 +1,1000 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Akkordeon: 2 bis 8 Abschnitte (Kopf 40 px, Teile Item1 bis Item8), der geöffnete zeigt darunter seinen Inhalt
+# (Teil Content, 96 px); Marke Pfeil oder Plus/Minus.  Visio: „Akkordeon 1“, „Akkordeon 2“ (SH-232) in einem
+# Master, „Leporello“ (SH-236).
+master: Accordion
+name.de: Akkordeon
+name.en: Accordion
+name.es: Acordeón
+name.it: Fisarmonica
+name.fr: Accordéon
+prompt.de: Aufklappbare Abschnitte untereinander, einer geöffnet. Anzahl, geöffneter Abschnitt und Marke im Kontextmenü und in den Shape-Daten.
+prompt.en: Collapsible sections in a column, one of them open. Count, open section and marker are in the shortcut menu and the shape data.
+prompt.es: Secciones plegables en columna, una abierta. Número, sección abierta y marca en el menú contextual y los datos de forma.
+prompt.it: Sezioni comprimibili in colonna, una aperta. Numero, sezione aperta e simbolo nel menu di scelta rapida e nei dati forma.
+prompt.fr: Sections repliables en colonne, une ouverte. Nombre, section ouverte et marque dans le menu contextuel et les données de forme.
+keywords.de: Akkordeon, Leporello, aufklappen, Abschnitte, ausklappen
+keywords.en: accordion, collapsible, expand, sections, disclosure
+keywords.es: acordeón, plegable, expandir, secciones
+keywords.it: fisarmonica, comprimibile, espandere, sezioni
+keywords.fr: accordéon, repliable, déplier, sections
+
+[Shape]
+Width = 64 mm
+Width.us = 2.56 in
+Height = SETATREF(User.HH,SETATREFEVAL((SETATREFEXPR()-User.C)/User.N))*User.N+User.C
+LocPinY = Height
+PinY = 51.2 mm
+PinY.us = 2.048 in
+DisplayMode = 1
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# die Zahl der Abschnitte
+N:                  Value = MIN(MAX(ROUND(Prop.Count,0),2),8)
+# der geöffnete Abschnitt (0: keiner)
+O:                  Value = MIN(MAX(ROUND(Prop.Open,0),0),User.N)
+# die Höhe eines Kopfs; Strecken ändert sie (SETATREF)
+HH:                 Value = 8 mm
+                    Value.us = 0.32 in
+# die Höhe des Inhalts
+CH:                 Value = 19.2 mm
+                    Value.us = 0.768 in
+C:                  Value = IF(User.O>0,User.CH,0)
+# 0 Pfeil, 1 Plus und Minus
+M:                  Value = MAX(0,LOOKUP(Prop.Marker,Prop.Marker.Format))
+msvShapeCategories: Value = "Wireframe;Navigation"
+
+[Property]
+Count:  Type = 2; Format = "0"; Value = 4
+       Label.de = "Anzahl"
+       Label.en = "Count"
+       Label.es = "Número"
+       Label.it = "Numero"
+       Label.fr = "Nombre"
+       Prompt.de = "Zahl der Abschnitte (2 bis 8)"
+       Prompt.en = "Number of sections (2 to 8)"
+       Prompt.es = "Número de secciones (de 2 a 8)"
+       Prompt.it = "Numero di sezioni (da 2 a 8)"
+       Prompt.fr = "Nombre de sections (2 à 8)"
+Open:  Type = 2; Format = "0"; Value = 1
+      Label.de = "Geöffnet"
+      Label.en = "Open"
+      Label.es = "Abierta"
+      Label.it = "Aperta"
+      Label.fr = "Ouverte"
+      Prompt.de = "Nummer des geöffneten Abschnitts (0: keiner)"
+      Prompt.en = "Number of the open section (0: none)"
+      Prompt.es = "Número de la sección abierta (0: ninguna)"
+      Prompt.it = "Numero della sezione aperta (0: nessuna)"
+      Prompt.fr = "Numéro de la section ouverte (0 : aucune)"
+Marker:  Type = 1
+        Label.de = "Marke"
+        Label.en = "Marker"
+        Label.es = "Marca"
+        Label.it = "Simbolo"
+        Label.fr = "Marque"
+        Prompt.de = "Pfeil oder Plus und Minus am Kopf"
+        Prompt.en = "Arrow or plus and minus on the header"
+        Prompt.es = "Flecha o más y menos en el encabezado"
+        Prompt.it = "Freccia o più e meno sull'intestazione"
+        Prompt.fr = "Flèche ou plus et moins sur l'en-tête"
+        Format.de = "Pfeil;Plus und Minus"
+        Format.en = "Arrow;Plus and minus"
+        Format.es = "Flecha;Más y menos"
+        Format.it = "Freccia;Più e meno"
+        Format.fr = "Flèche;Plus et moins"
+        Value = INDEX(0,Prop.Marker.Format)
+
+[Actions]
+Open:  Action = 0
+       Menu.de = "Geöffneter Abschnitt"
+       Menu.en = "Open section"
+       Menu.es = "Sección abierta"
+       Menu.it = "Sezione aperta"
+       Menu.fr = "Section ouverte"
+Open0:  Action = SETF(GETREF(Prop.Open),0)
+        Checked = User.O=0; FlyoutChild = TRUE
+        Disabled = User.N<0
+        Menu.de = "Keiner"
+        Menu.en = "None"
+        Menu.es = "Ninguna"
+        Menu.it = "Nessuna"
+        Menu.fr = "Aucune"
+Open1:  Action = SETF(GETREF(Prop.Open),1)
+        Checked = User.O=1; FlyoutChild = TRUE
+        Disabled = User.N<1
+        Menu.de = "1"
+        Menu.en = "1"
+        Menu.es = "1"
+        Menu.it = "1"
+        Menu.fr = "1"
+Open2:  Action = SETF(GETREF(Prop.Open),2)
+        Checked = User.O=2; FlyoutChild = TRUE
+        Disabled = User.N<2
+        Menu.de = "2"
+        Menu.en = "2"
+        Menu.es = "2"
+        Menu.it = "2"
+        Menu.fr = "2"
+Open3:  Action = SETF(GETREF(Prop.Open),3)
+        Checked = User.O=3; FlyoutChild = TRUE
+        Disabled = User.N<3
+        Menu.de = "3"
+        Menu.en = "3"
+        Menu.es = "3"
+        Menu.it = "3"
+        Menu.fr = "3"
+Open4:  Action = SETF(GETREF(Prop.Open),4)
+        Checked = User.O=4; FlyoutChild = TRUE
+        Disabled = User.N<4
+        Menu.de = "4"
+        Menu.en = "4"
+        Menu.es = "4"
+        Menu.it = "4"
+        Menu.fr = "4"
+Open5:  Action = SETF(GETREF(Prop.Open),5)
+        Checked = User.O=5; FlyoutChild = TRUE
+        Disabled = User.N<5
+        Menu.de = "5"
+        Menu.en = "5"
+        Menu.es = "5"
+        Menu.it = "5"
+        Menu.fr = "5"
+Open6:  Action = SETF(GETREF(Prop.Open),6)
+        Checked = User.O=6; FlyoutChild = TRUE
+        Disabled = User.N<6
+        Menu.de = "6"
+        Menu.en = "6"
+        Menu.es = "6"
+        Menu.it = "6"
+        Menu.fr = "6"
+Open7:  Action = SETF(GETREF(Prop.Open),7)
+        Checked = User.O=7; FlyoutChild = TRUE
+        Disabled = User.N<7
+        Menu.de = "7"
+        Menu.en = "7"
+        Menu.es = "7"
+        Menu.it = "7"
+        Menu.fr = "7"
+Open8:  Action = SETF(GETREF(Prop.Open),8)
+        Checked = User.O=8; FlyoutChild = TRUE
+        Disabled = User.N<8
+        Menu.de = "8"
+        Menu.en = "8"
+        Menu.es = "8"
+        Menu.it = "8"
+        Menu.fr = "8"
+Marker:  Action = 0
+         BeginGroup = TRUE
+         Menu.de = "Marke"
+         Menu.en = "Marker"
+         Menu.es = "Marca"
+         Menu.it = "Simbolo"
+         Menu.fr = "Marque"
+Marker0:  Action = SETF(GETREF(Prop.Marker),"INDEX(0,Prop.Marker.Format)")
+          Checked = User.M=0; FlyoutChild = TRUE
+          Menu.de = "Pfeil"
+          Menu.en = "Arrow"
+          Menu.es = "Flecha"
+          Menu.it = "Freccia"
+          Menu.fr = "Flèche"
+Marker1:  Action = SETF(GETREF(Prop.Marker),"INDEX(1,Prop.Marker.Format)")
+          Checked = User.M=1; FlyoutChild = TRUE
+          Menu.de = "Plus und Minus"
+          Menu.en = "Plus and minus"
+          Menu.es = "Más y menos"
+          Menu.it = "Più e meno"
+          Menu.fr = "Plus et moins"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Item1]
+text.de: Abschnitt 1
+text.en: Section 1
+text.es: Sección 1
+text.it: Sezione 1
+text.fr: Section 1
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-(Sheet.1!User.HH*(MIN(1,Sheet.1!User.N)-1)+IF(Sheet.1!User.O>0,IF(1>Sheet.1!User.O,Sheet.1!User.CH,0),0))-Sheet.1!User.HH*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.HH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<1
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*12
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*48
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.O=1,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kopf
+[Geometry]
+NoShow = Sheet.1!User.N<1
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Pfeil: offen
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<1,OR(NOT(Sheet.1!User.O=1),Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5+(User.P*5)*0.5
+LineTo  X = Width-User.P*20; Y = Height*0.5-(User.P*5)*0.5
+LineTo  X = Width-User.P*20+User.P*5; Y = Height*0.5+(User.P*5)*0.5
+
+# Pfeil: zu
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<1,OR(Sheet.1!User.O=1,Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5+User.P*5
+LineTo  X = Width-User.P*20+(User.P*5)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5-User.P*5
+
+# Minus
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<1,Sheet.1!User.M=0)
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5
+ArcTo  X = Width-User.P*20+User.P*5; Y = Height*0.5; A = MIN(User.P*0.6,SQRT((Width-User.P*20+User.P*5-(Width-User.P*20-User.P*5))^2+(Height*0.5-Height*0.5)^2)*0.02)
+
+# Plus: der senkrechte Strich
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<1,OR(Sheet.1!User.O=1,Sheet.1!User.M=0))
+MoveTo  X = Width-User.P*20; Y = Height*0.5-User.P*5
+ArcTo  X = Width-User.P*20; Y = Height*0.5+User.P*5; A = MIN(User.P*0.6,SQRT((Width-User.P*20-(Width-User.P*20))^2+(Height*0.5+User.P*5-(Height*0.5-User.P*5))^2)*0.02)
+
+[Part Item2]
+text.de: Abschnitt 2
+text.en: Section 2
+text.es: Sección 2
+text.it: Sezione 2
+text.fr: Section 2
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-(Sheet.1!User.HH*(MIN(2,Sheet.1!User.N)-1)+IF(Sheet.1!User.O>0,IF(2>Sheet.1!User.O,Sheet.1!User.CH,0),0))-Sheet.1!User.HH*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.HH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<2
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*12
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*48
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.O=2,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kopf
+[Geometry]
+NoShow = Sheet.1!User.N<2
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Pfeil: offen
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<2,OR(NOT(Sheet.1!User.O=2),Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5+(User.P*5)*0.5
+LineTo  X = Width-User.P*20; Y = Height*0.5-(User.P*5)*0.5
+LineTo  X = Width-User.P*20+User.P*5; Y = Height*0.5+(User.P*5)*0.5
+
+# Pfeil: zu
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<2,OR(Sheet.1!User.O=2,Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5+User.P*5
+LineTo  X = Width-User.P*20+(User.P*5)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5-User.P*5
+
+# Minus
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<2,Sheet.1!User.M=0)
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5
+ArcTo  X = Width-User.P*20+User.P*5; Y = Height*0.5; A = MIN(User.P*0.6,SQRT((Width-User.P*20+User.P*5-(Width-User.P*20-User.P*5))^2+(Height*0.5-Height*0.5)^2)*0.02)
+
+# Plus: der senkrechte Strich
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<2,OR(Sheet.1!User.O=2,Sheet.1!User.M=0))
+MoveTo  X = Width-User.P*20; Y = Height*0.5-User.P*5
+ArcTo  X = Width-User.P*20; Y = Height*0.5+User.P*5; A = MIN(User.P*0.6,SQRT((Width-User.P*20-(Width-User.P*20))^2+(Height*0.5+User.P*5-(Height*0.5-User.P*5))^2)*0.02)
+
+[Part Item3]
+text.de: Abschnitt 3
+text.en: Section 3
+text.es: Sección 3
+text.it: Sezione 3
+text.fr: Section 3
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-(Sheet.1!User.HH*(MIN(3,Sheet.1!User.N)-1)+IF(Sheet.1!User.O>0,IF(3>Sheet.1!User.O,Sheet.1!User.CH,0),0))-Sheet.1!User.HH*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.HH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<3
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*12
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*48
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.O=3,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kopf
+[Geometry]
+NoShow = Sheet.1!User.N<3
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Pfeil: offen
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<3,OR(NOT(Sheet.1!User.O=3),Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5+(User.P*5)*0.5
+LineTo  X = Width-User.P*20; Y = Height*0.5-(User.P*5)*0.5
+LineTo  X = Width-User.P*20+User.P*5; Y = Height*0.5+(User.P*5)*0.5
+
+# Pfeil: zu
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<3,OR(Sheet.1!User.O=3,Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5+User.P*5
+LineTo  X = Width-User.P*20+(User.P*5)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5-User.P*5
+
+# Minus
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<3,Sheet.1!User.M=0)
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5
+ArcTo  X = Width-User.P*20+User.P*5; Y = Height*0.5; A = MIN(User.P*0.6,SQRT((Width-User.P*20+User.P*5-(Width-User.P*20-User.P*5))^2+(Height*0.5-Height*0.5)^2)*0.02)
+
+# Plus: der senkrechte Strich
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<3,OR(Sheet.1!User.O=3,Sheet.1!User.M=0))
+MoveTo  X = Width-User.P*20; Y = Height*0.5-User.P*5
+ArcTo  X = Width-User.P*20; Y = Height*0.5+User.P*5; A = MIN(User.P*0.6,SQRT((Width-User.P*20-(Width-User.P*20))^2+(Height*0.5+User.P*5-(Height*0.5-User.P*5))^2)*0.02)
+
+[Part Item4]
+text.de: Abschnitt 4
+text.en: Section 4
+text.es: Sección 4
+text.it: Sezione 4
+text.fr: Section 4
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-(Sheet.1!User.HH*(MIN(4,Sheet.1!User.N)-1)+IF(Sheet.1!User.O>0,IF(4>Sheet.1!User.O,Sheet.1!User.CH,0),0))-Sheet.1!User.HH*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.HH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<4
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*12
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*48
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.O=4,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kopf
+[Geometry]
+NoShow = Sheet.1!User.N<4
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Pfeil: offen
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<4,OR(NOT(Sheet.1!User.O=4),Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5+(User.P*5)*0.5
+LineTo  X = Width-User.P*20; Y = Height*0.5-(User.P*5)*0.5
+LineTo  X = Width-User.P*20+User.P*5; Y = Height*0.5+(User.P*5)*0.5
+
+# Pfeil: zu
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<4,OR(Sheet.1!User.O=4,Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5+User.P*5
+LineTo  X = Width-User.P*20+(User.P*5)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5-User.P*5
+
+# Minus
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<4,Sheet.1!User.M=0)
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5
+ArcTo  X = Width-User.P*20+User.P*5; Y = Height*0.5; A = MIN(User.P*0.6,SQRT((Width-User.P*20+User.P*5-(Width-User.P*20-User.P*5))^2+(Height*0.5-Height*0.5)^2)*0.02)
+
+# Plus: der senkrechte Strich
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<4,OR(Sheet.1!User.O=4,Sheet.1!User.M=0))
+MoveTo  X = Width-User.P*20; Y = Height*0.5-User.P*5
+ArcTo  X = Width-User.P*20; Y = Height*0.5+User.P*5; A = MIN(User.P*0.6,SQRT((Width-User.P*20-(Width-User.P*20))^2+(Height*0.5+User.P*5-(Height*0.5-User.P*5))^2)*0.02)
+
+[Part Item5]
+text.de: Abschnitt 5
+text.en: Section 5
+text.es: Sección 5
+text.it: Sezione 5
+text.fr: Section 5
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-(Sheet.1!User.HH*(MIN(5,Sheet.1!User.N)-1)+IF(Sheet.1!User.O>0,IF(5>Sheet.1!User.O,Sheet.1!User.CH,0),0))-Sheet.1!User.HH*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.HH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<5
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*12
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*48
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.O=5,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kopf
+[Geometry]
+NoShow = Sheet.1!User.N<5
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Pfeil: offen
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<5,OR(NOT(Sheet.1!User.O=5),Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5+(User.P*5)*0.5
+LineTo  X = Width-User.P*20; Y = Height*0.5-(User.P*5)*0.5
+LineTo  X = Width-User.P*20+User.P*5; Y = Height*0.5+(User.P*5)*0.5
+
+# Pfeil: zu
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<5,OR(Sheet.1!User.O=5,Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5+User.P*5
+LineTo  X = Width-User.P*20+(User.P*5)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5-User.P*5
+
+# Minus
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<5,Sheet.1!User.M=0)
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5
+ArcTo  X = Width-User.P*20+User.P*5; Y = Height*0.5; A = MIN(User.P*0.6,SQRT((Width-User.P*20+User.P*5-(Width-User.P*20-User.P*5))^2+(Height*0.5-Height*0.5)^2)*0.02)
+
+# Plus: der senkrechte Strich
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<5,OR(Sheet.1!User.O=5,Sheet.1!User.M=0))
+MoveTo  X = Width-User.P*20; Y = Height*0.5-User.P*5
+ArcTo  X = Width-User.P*20; Y = Height*0.5+User.P*5; A = MIN(User.P*0.6,SQRT((Width-User.P*20-(Width-User.P*20))^2+(Height*0.5+User.P*5-(Height*0.5-User.P*5))^2)*0.02)
+
+[Part Item6]
+text.de: Abschnitt 6
+text.en: Section 6
+text.es: Sección 6
+text.it: Sezione 6
+text.fr: Section 6
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-(Sheet.1!User.HH*(MIN(6,Sheet.1!User.N)-1)+IF(Sheet.1!User.O>0,IF(6>Sheet.1!User.O,Sheet.1!User.CH,0),0))-Sheet.1!User.HH*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.HH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<6
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*12
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*48
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.O=6,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kopf
+[Geometry]
+NoShow = Sheet.1!User.N<6
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Pfeil: offen
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<6,OR(NOT(Sheet.1!User.O=6),Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5+(User.P*5)*0.5
+LineTo  X = Width-User.P*20; Y = Height*0.5-(User.P*5)*0.5
+LineTo  X = Width-User.P*20+User.P*5; Y = Height*0.5+(User.P*5)*0.5
+
+# Pfeil: zu
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<6,OR(Sheet.1!User.O=6,Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5+User.P*5
+LineTo  X = Width-User.P*20+(User.P*5)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5-User.P*5
+
+# Minus
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<6,Sheet.1!User.M=0)
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5
+ArcTo  X = Width-User.P*20+User.P*5; Y = Height*0.5; A = MIN(User.P*0.6,SQRT((Width-User.P*20+User.P*5-(Width-User.P*20-User.P*5))^2+(Height*0.5-Height*0.5)^2)*0.02)
+
+# Plus: der senkrechte Strich
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<6,OR(Sheet.1!User.O=6,Sheet.1!User.M=0))
+MoveTo  X = Width-User.P*20; Y = Height*0.5-User.P*5
+ArcTo  X = Width-User.P*20; Y = Height*0.5+User.P*5; A = MIN(User.P*0.6,SQRT((Width-User.P*20-(Width-User.P*20))^2+(Height*0.5+User.P*5-(Height*0.5-User.P*5))^2)*0.02)
+
+[Part Item7]
+text.de: Abschnitt 7
+text.en: Section 7
+text.es: Sección 7
+text.it: Sezione 7
+text.fr: Section 7
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-(Sheet.1!User.HH*(MIN(7,Sheet.1!User.N)-1)+IF(Sheet.1!User.O>0,IF(7>Sheet.1!User.O,Sheet.1!User.CH,0),0))-Sheet.1!User.HH*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.HH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<7
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*12
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*48
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.O=7,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kopf
+[Geometry]
+NoShow = Sheet.1!User.N<7
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Pfeil: offen
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<7,OR(NOT(Sheet.1!User.O=7),Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5+(User.P*5)*0.5
+LineTo  X = Width-User.P*20; Y = Height*0.5-(User.P*5)*0.5
+LineTo  X = Width-User.P*20+User.P*5; Y = Height*0.5+(User.P*5)*0.5
+
+# Pfeil: zu
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<7,OR(Sheet.1!User.O=7,Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5+User.P*5
+LineTo  X = Width-User.P*20+(User.P*5)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5-User.P*5
+
+# Minus
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<7,Sheet.1!User.M=0)
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5
+ArcTo  X = Width-User.P*20+User.P*5; Y = Height*0.5; A = MIN(User.P*0.6,SQRT((Width-User.P*20+User.P*5-(Width-User.P*20-User.P*5))^2+(Height*0.5-Height*0.5)^2)*0.02)
+
+# Plus: der senkrechte Strich
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<7,OR(Sheet.1!User.O=7,Sheet.1!User.M=0))
+MoveTo  X = Width-User.P*20; Y = Height*0.5-User.P*5
+ArcTo  X = Width-User.P*20; Y = Height*0.5+User.P*5; A = MIN(User.P*0.6,SQRT((Width-User.P*20-(Width-User.P*20))^2+(Height*0.5+User.P*5-(Height*0.5-User.P*5))^2)*0.02)
+
+[Part Item8]
+text.de: Abschnitt 8
+text.en: Section 8
+text.es: Sección 8
+text.it: Sezione 8
+text.fr: Section 8
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-(Sheet.1!User.HH*(MIN(8,Sheet.1!User.N)-1)+IF(Sheet.1!User.O>0,IF(8>Sheet.1!User.O,Sheet.1!User.CH,0),0))-Sheet.1!User.HH*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.HH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.N<8
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*12
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*48
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = IF(Sheet.1!User.O=8,1,0)
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# der Kopf
+[Geometry]
+NoShow = Sheet.1!User.N<8
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Pfeil: offen
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<8,OR(NOT(Sheet.1!User.O=8),Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5+(User.P*5)*0.5
+LineTo  X = Width-User.P*20; Y = Height*0.5-(User.P*5)*0.5
+LineTo  X = Width-User.P*20+User.P*5; Y = Height*0.5+(User.P*5)*0.5
+
+# Pfeil: zu
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<8,OR(Sheet.1!User.O=8,Sheet.1!User.M=1))
+MoveTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5+User.P*5
+LineTo  X = Width-User.P*20+(User.P*5)*0.5; Y = Height*0.5
+LineTo  X = Width-User.P*20-(User.P*5)*0.5; Y = Height*0.5-User.P*5
+
+# Minus
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<8,Sheet.1!User.M=0)
+MoveTo  X = Width-User.P*20-User.P*5; Y = Height*0.5
+ArcTo  X = Width-User.P*20+User.P*5; Y = Height*0.5; A = MIN(User.P*0.6,SQRT((Width-User.P*20+User.P*5-(Width-User.P*20-User.P*5))^2+(Height*0.5-Height*0.5)^2)*0.02)
+
+# Plus: der senkrechte Strich
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.N<8,OR(Sheet.1!User.O=8,Sheet.1!User.M=0))
+MoveTo  X = Width-User.P*20; Y = Height*0.5-User.P*5
+ArcTo  X = Width-User.P*20; Y = Height*0.5+User.P*5; A = MIN(User.P*0.6,SQRT((Width-User.P*20-(Width-User.P*20))^2+(Height*0.5+User.P*5-(Height*0.5-User.P*5))^2)*0.02)
+
+[Part Content]
+text.de: Der Inhalt des geöffneten Abschnitts.
+text.en: The content of the open section.
+text.es: El contenido de la sección abierta.
+text.it: Il contenuto della sezione aperta.
+text.fr: Le contenu de la section ouverte.
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.HH*MAX(Sheet.1!User.O,1)-Sheet.1!User.CH*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.CH)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = Sheet.1!User.O=0
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*12
+TxtPinY = Height-User.P*10
+TxtWidth = Width-User.P*24
+TxtHeight = Height-User.P*20
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight
+TxtAngle = 0 deg
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

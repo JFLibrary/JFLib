@@ -1,0 +1,114 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Formular 150 x 100 px: Webseite mit zwei Feldern und einem Knopf im Kopfband.  Visio: „Formular“ (SH-261).
+master: Form page
+name.de: Formular
+name.en: Form
+name.es: Formulario
+name.it: Modulo
+name.fr: Formulaire
+prompt.de: Eine Seite mit Formular, auf der Besucher Daten eingeben.
+prompt.en: A page with a form where visitors enter data.
+prompt.es: Una página con formulario en la que los visitantes introducen datos.
+prompt.it: Una pagina con un modulo in cui i visitatori inseriscono dati.
+prompt.fr: Une page avec formulaire où les visiteurs saisissent des données.
+keywords.de: Formular, Eingabe, Kontaktformular, Seite, Daten
+keywords.en: form, input, contact form, page, data
+keywords.es: formulario, entrada, contacto, datos
+keywords.it: modulo, input, contatto, dati
+keywords.fr: formulaire, saisie, contact, données
+text.de: Formular
+text.en: Form
+text.es: Formulario
+text.it: Modulo
+text.fr: Formulaire
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+ObjType = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5-User.P*9
+TxtWidth = Width
+TxtHeight = Height-User.P*18
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Website;Page"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.7; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+
+# das Kopfband
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.P*18
+ArcTo  X = Width; Y = Height-User.P*18; A = MIN(User.P*0.8,SQRT((Width)^2+(Height-User.P*18-(Height-User.P*18))^2)*0.02)
+
+# Feld 1
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*6; Y = Height-User.P*9-User.P*3
+LineTo  X = User.P*6+User.P*20; Y = Height-User.P*9-User.P*3
+LineTo  X = User.P*6+User.P*20; Y = Height-User.P*9+User.P*3
+LineTo  X = User.P*6; Y = Height-User.P*9+User.P*3
+LineTo  X = User.P*6; Y = Height-User.P*9-User.P*3
+
+# Feld 2
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*30; Y = Height-User.P*9-User.P*3
+LineTo  X = User.P*30+User.P*20; Y = Height-User.P*9-User.P*3
+LineTo  X = User.P*30+User.P*20; Y = Height-User.P*9+User.P*3
+LineTo  X = User.P*30; Y = Height-User.P*9+User.P*3
+LineTo  X = User.P*30; Y = Height-User.P*9-User.P*3

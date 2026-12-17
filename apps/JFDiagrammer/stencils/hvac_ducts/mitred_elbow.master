@@ -1,0 +1,198 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Gehrungsbogen (SH-185, Visio: Gehrungskrümmer; DIN EN 1505 Winkel): Eintritt links, Austritt oben, Ecken scharf,
+# die Gehrung von der Innen- zur Außenecke; fünf Leitbleche als Viertelkreise über der Gehrung (Radius 0,09 x Breite,
+# Deutung der Darstellung nach DIN 1946), abschaltbar.  Schenkel Prop.Length ab der Innenecke.
+master: Mitred elbow
+name.de: Gehrungsbogen
+name.en: Mitred elbow
+name.es: Codo en inglete
+name.it: Curva a spigolo
+name.fr: Coude à onglet
+prompt.de: Eckiger 90°-Bogen (Winkel) in echter Größe mit Leitblechen auf der Gehrung; Breite und Schenkellänge in den Shape-Daten.
+prompt.en: Square 90° elbow in real size with turning vanes on the mitre; width and leg length in the shape data.
+prompt.es: Codo recto de 90° a tamaño real con álabes directores en el inglete; ancho y longitud de los tramos en los datos de forma.
+prompt.it: Curva a 90° a spigolo vivo in grandezza reale con alette deflettrici; larghezza e lunghezza dei tratti nei dati della forma.
+prompt.fr: Coude à 90° à angle vif en taille réelle avec aubes directrices sur l'onglet ; largeur et longueur des branches dans les données de forme.
+keywords.de: Gehrungsbogen, Gehrungskrümmer, Winkel, Kanalwinkel, Leitbleche, Umlenkschaufeln, Eckbogen, Formstück, Luftkanal, Lüftung, HLK
+keywords.en: mitred elbow, mitered elbow, square elbow, turning vanes, square throat, fitting, duct, ventilation, HVAC
+keywords.es: codo en inglete, codo recto, álabes directores, accesorio, conducto, climatización
+keywords.it: curva a spigolo, gomito, alette deflettrici, raccordo, canale, ventilazione
+keywords.fr: coude à onglet, coude à angle vif, aubes directrices, raccord, gaine, ventilation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+Width = GUARD(User.L+User.W)
+Height = GUARD(User.W+User.L)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(IF(User.Air=1,RGB(214,236,206),IF(User.Air=2,RGB(207,225,246),IF(User.Air=3,RGB(250,237,178),IF(User.Air=4,RGB(228,212,195),IF(User.Air=5,RGB(252,221,190),MSOTINT(THEMEVAL(QuickStyleFillColor),85)))))))
+FillBkgnd = FillForegnd
+
+[User]
+W: Value = Prop.Width
+L: Value = Prop.Length
+Vanes: Value = IF(Prop.Vanes,1,0)
+Air: Value = MAX(0,LOOKUP(Prop.Air,Prop.Air.Format))
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Ancho"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite des Kanals (beim runden Kanal der Durchmesser)"
+       Prompt.en = "Width of the duct (the diameter of a round duct)"
+       Prompt.es = "Ancho del conducto (el diámetro de un conducto circular)"
+       Prompt.it = "Larghezza del canale (il diametro di un canale circolare)"
+       Prompt.fr = "Largeur de la gaine (le diamètre d'une gaine circulaire)"
+       Format = "0 u"
+       Format.us = "0.## u"
+       Value = 400 mm
+       Value.us = 16 in
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge der Schenkel ab der Innenecke"
+        Prompt.en = "Length of the legs from the inner corner"
+        Prompt.es = "Longitud de los tramos desde la esquina interior"
+        Prompt.it = "Lunghezza dei tratti dall'angolo interno"
+        Prompt.fr = "Longueur des branches depuis l'angle intérieur"
+        Format = "0 u"
+        Format.us = "0.## u"
+        Value = 200 mm
+        Value.us = 8 in
+Vanes: Type = 3
+       Label.de = "Leitbleche"
+       Label.en = "Turning vanes"
+       Label.es = "Álabes directores"
+       Label.it = "Alette deflettrici"
+       Label.fr = "Aubes directrices"
+       Prompt.de = "Leitbleche auf der Gehrung zeigen"
+       Prompt.en = "Show the turning vanes on the mitre"
+       Prompt.es = "Mostrar los álabes en el inglete"
+       Prompt.it = "Mostrare le alette sulla giunzione a 45°"
+       Prompt.fr = "Afficher les aubes sur l'onglet"
+       Value = TRUE
+Air: Type = 1
+     Label.de = "Luftart"
+     Label.en = "Kind of air"
+     Label.es = "Tipo de aire"
+     Label.it = "Tipo di aria"
+     Label.fr = "Type d'air"
+     Prompt.de = "Luftart nach DIN EN 16798-3: färbt das Shape (Außenluft grün, Zuluft blau, Abluft gelb, Fortluft braun, Umluft orange) und stellt das Kürzel vor die Größe"
+     Prompt.en = "Kind of air to EN 16798-3: tints the shape (outdoor air green, supply blue, extract yellow, exhaust brown, recirculation orange) and puts its code before the size"
+     Prompt.es = "Tipo de aire según EN 16798-3: colorea la forma (exterior verde, impulsión azul, extracción amarillo, expulsión marrón, recirculado naranja) y antepone su código al tamaño"
+     Prompt.it = "Tipo di aria secondo EN 16798-3: colora la forma (esterna verde, mandata blu, ripresa giallo, espulsa marrone, ricircolo arancione) e premette il codice alla dimensione"
+     Prompt.fr = "Type d'air selon l'EN 16798-3 : colore la forme (air neuf vert, soufflé bleu, repris jaune, rejeté brun, recyclé orange) et place son code devant la taille"
+     Format.de = "Keine;Außenluft;Zuluft;Abluft;Fortluft;Umluft"
+     Format.en = "None;Outdoor air;Supply air;Extract air;Exhaust air;Recirculation air"
+     Format.es = "Ninguno;Aire exterior;Aire de impulsión;Aire de extracción;Aire de expulsión;Aire recirculado"
+     Format.it = "Nessuno;Aria esterna;Aria di mandata;Aria di ripresa;Aria espulsa;Aria di ricircolo"
+     Format.fr = "Aucun;Air neuf;Air soufflé;Air repris;Air rejeté;Air recyclé"
+     Value = INDEX(0,Prop.Air.Format)
+
+[Actions]
+Air: Action = 0
+     Menu.de = "Luftart"
+     Menu.en = "Kind of air"
+     Menu.es = "Tipo de aire"
+     Menu.it = "Tipo di aria"
+     Menu.fr = "Type d'air"
+Air0: Action = SETF(GETREF(Prop.Air),"INDEX(0,Prop.Air.Format)")
+      Checked = User.Air=0; FlyoutChild = TRUE
+      Menu.de = "Keine"
+      Menu.en = "None"
+      Menu.es = "Ninguno"
+      Menu.it = "Nessuno"
+      Menu.fr = "Aucun"
+Air1: Action = SETF(GETREF(Prop.Air),"INDEX(1,Prop.Air.Format)")
+      Checked = User.Air=1; FlyoutChild = TRUE
+      Menu.de = "Außenluft"
+      Menu.en = "Outdoor air"
+      Menu.es = "Aire exterior"
+      Menu.it = "Aria esterna"
+      Menu.fr = "Air neuf"
+Air2: Action = SETF(GETREF(Prop.Air),"INDEX(2,Prop.Air.Format)")
+      Checked = User.Air=2; FlyoutChild = TRUE
+      Menu.de = "Zuluft"
+      Menu.en = "Supply air"
+      Menu.es = "Aire de impulsión"
+      Menu.it = "Aria di mandata"
+      Menu.fr = "Air soufflé"
+Air3: Action = SETF(GETREF(Prop.Air),"INDEX(3,Prop.Air.Format)")
+      Checked = User.Air=3; FlyoutChild = TRUE
+      Menu.de = "Abluft"
+      Menu.en = "Extract air"
+      Menu.es = "Aire de extracción"
+      Menu.it = "Aria di ripresa"
+      Menu.fr = "Air repris"
+Air4: Action = SETF(GETREF(Prop.Air),"INDEX(4,Prop.Air.Format)")
+      Checked = User.Air=4; FlyoutChild = TRUE
+      Menu.de = "Fortluft"
+      Menu.en = "Exhaust air"
+      Menu.es = "Aire de expulsión"
+      Menu.it = "Aria espulsa"
+      Menu.fr = "Air rejeté"
+Air5: Action = SETF(GETREF(Prop.Air),"INDEX(5,Prop.Air.Format)")
+      Checked = User.Air=5; FlyoutChild = TRUE
+      Menu.de = "Umluft"
+      Menu.en = "Recirculation air"
+      Menu.es = "Aire recirculado"
+      Menu.it = "Aria di ricircolo"
+      Menu.fr = "Air recyclé"
+Vanes: Action = SETF(GETREF(Prop.Vanes),NOT(Prop.Vanes))
+       Checked = User.Vanes=1
+       Menu.de = "Leitbleche"
+       Menu.en = "Turning vanes"
+       Menu.es = "Álabes directores"
+       Menu.it = "Alette deflettrici"
+       Menu.fr = "Aubes directrices"
+
+[Connection]
+Row  X = 0; Y = User.W*0.5; DirX = 1; DirY = 0
+Row  X = User.L+User.W*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = User.L+User.W; Y = 0
+LineTo  X = User.L+User.W; Y = User.W+User.L
+LineTo  X = User.L; Y = User.W+User.L
+LineTo  X = User.L; Y = User.W
+LineTo  X = 0; Y = User.W
+LineTo  X = 0; Y = 0
+
+# die Gehrung
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.L; Y = User.W
+LineTo  X = User.L+User.W; Y = 0
+
+# Leitbleche
+[Geometry]
+NoFill = TRUE
+NoShow = User.Vanes=0
+MoveTo  X = User.L+User.W*0.1667-User.W*0.09*0.7071; Y = User.W*0.8333-User.W*0.09*0.2929
+EllipticalArcTo  X = User.L+User.W*0.1667+User.W*0.09*0.2929; Y = User.W*0.8333+User.W*0.09*0.7071; A = User.L+User.W*0.1667; B = User.W*0.8333; C = 0 deg; D = 1
+MoveTo  X = User.L+User.W*0.3333-User.W*0.09*0.7071; Y = User.W*0.6667-User.W*0.09*0.2929
+EllipticalArcTo  X = User.L+User.W*0.3333+User.W*0.09*0.2929; Y = User.W*0.6667+User.W*0.09*0.7071; A = User.L+User.W*0.3333; B = User.W*0.6667; C = 0 deg; D = 1
+MoveTo  X = User.L+User.W*0.5000-User.W*0.09*0.7071; Y = User.W*0.5000-User.W*0.09*0.2929
+EllipticalArcTo  X = User.L+User.W*0.5000+User.W*0.09*0.2929; Y = User.W*0.5000+User.W*0.09*0.7071; A = User.L+User.W*0.5000; B = User.W*0.5000; C = 0 deg; D = 1
+MoveTo  X = User.L+User.W*0.6667-User.W*0.09*0.7071; Y = User.W*0.3333-User.W*0.09*0.2929
+EllipticalArcTo  X = User.L+User.W*0.6667+User.W*0.09*0.2929; Y = User.W*0.3333+User.W*0.09*0.7071; A = User.L+User.W*0.6667; B = User.W*0.3333; C = 0 deg; D = 1
+MoveTo  X = User.L+User.W*0.8333-User.W*0.09*0.7071; Y = User.W*0.1667-User.W*0.09*0.2929
+EllipticalArcTo  X = User.L+User.W*0.8333+User.W*0.09*0.2929; Y = User.W*0.1667+User.W*0.09*0.7071; A = User.L+User.W*0.8333; B = User.W*0.1667; C = 0 deg; D = 1

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Inspector
+name.de: Amazon Inspector
+name.en: Amazon Inspector
+name.es: Amazon Inspector
+name.it: Amazon Inspector
+name.fr: Amazon Inspector
+prompt.de: Amazon Inspector: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Inspector: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Inspector: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Inspector: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Inspector : Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Inspector, AWS, Sicherheit und Identität, Inspector
+keywords.en: Amazon Inspector, AWS, Security, Identity & Compliance, Inspector
+keywords.es: Amazon Inspector, AWS, Seguridad e identidad, Inspector
+keywords.it: Amazon Inspector, AWS, Sicurezza e identità, Inspector
+keywords.fr: Amazon Inspector, AWS, Sécurité et identité, Inspector
+text.de: Amazon Inspector
+text.en: Amazon Inspector
+text.es: Amazon Inspector
+text.it: Amazon Inspector
+text.fr: Amazon Inspector
+line_style: Connector
+svg: Arch_Amazon-Inspector_48.svg
+include: ../aws_common/icon.inc

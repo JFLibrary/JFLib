@@ -1,0 +1,157 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Durchflussmesser (ISO 1219-1, Volumenstrommessgerät): Kreis Ø 14 mm in der Leitung mit zwei Bögen; Durchflussanzeige
+# zusätzlich mit Zeigerpfeil wie das Manometer (Deutung; Kontextmenü).  Visio: Flussmessg…, Flussanzeige.
+master: Flow meter
+name.de: Durchflussmesser
+name.en: Flow meter
+name.es: Caudalímetro
+name.it: Misuratore di portata
+name.fr: Débitmètre
+prompt.de: Durchflussmesser (Volumenstrom) nach ISO 1219-1, als Anzeige mit Zeiger; setzt sich in die Leitung, auf die er fällt. Varianten im Kontextmenü.
+prompt.en: Flow meter (volume flow) to ISO 1219-1, as an indicator with a pointer; sits in the line it is dropped on. Variants in the context menu.
+prompt.es: Caudalímetro según ISO 1219-1, como indicador con aguja; se inserta en la línea sobre la que cae. Variantes en el menú contextual.
+prompt.it: Misuratore di portata secondo ISO 1219-1, come indicatore con lancetta; si inserisce nella linea su cui cade. Varianti nel menu contestuale.
+prompt.fr: Débitmètre selon l'ISO 1219-1, en indicateur à aiguille ; s'insère dans la ligne où il est déposé. Variantes dans le menu contextuel.
+keywords.de: Durchflussmesser, Durchflussanzeige, Volumenstrom, Flussmessgerät, Messgerät, ISO 1219
+keywords.en: flow meter, flow indicator, volume flow, flowmeter, gauge, ISO 1219
+keywords.es: caudalímetro, indicador de caudal, caudal, medidor, ISO 1219
+keywords.it: misuratore di portata, indicatore di portata, flussometro, strumento, ISO 1219
+keywords.fr: débitmètre, indicateur de débit, débit, instrument, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Measuring"
+JFD_InLine:  Value = TRUE
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Messgerät (Volumenstrom) oder Anzeige mit Zeiger"
+        Prompt.en = "Meter (volume flow) or indicator with a pointer"
+        Prompt.es = "Medidor (caudal) o indicador con aguja"
+        Prompt.it = "Misuratore (portata) o indicatore con lancetta"
+        Prompt.fr = "Débitmètre ou indicateur à aiguille"
+        Format.de = "Durchflussmesser;Durchflussanzeige"
+        Format.en = "Flow meter;Flow indicator"
+        Format.es = "Caudalímetro;Indicador de caudal"
+        Format.it = "Misuratore di portata;Indicatore di portata"
+        Format.fr = "Débitmètre;Indicateur de débit"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Durchflussmesser"
+        Menu.en = "Flow meter"
+        Menu.es = "Caudalímetro"
+        Menu.it = "Misuratore di portata"
+        Menu.fr = "Débitmètre"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Durchflussanzeige"
+        Menu.en = "Flow indicator"
+        Menu.es = "Indicador de caudal"
+        Menu.it = "Indicatore di portata"
+        Menu.fr = "Indicateur de débit"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.85; B = Height*0.5; C = Width*0.5; D = Height*0.85
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.15; Y = Height*0.5
+MoveTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.197; Y = Height*0.675
+EllipticalArcTo  X = Width*0.803; Y = Height*0.675; A = Width*0.5; B = Height*0.59; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.197; Y = Height*0.325
+EllipticalArcTo  X = Width*0.803; Y = Height*0.325; A = Width*0.5; B = Height*0.41; C = 0 deg; D = Width/Height
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.28; Y = Height*0.28
+LineTo  X = Width*0.6422; Y = Height*0.6422
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Kind=1)
+MoveTo  X = Width*0.72; Y = Height*0.72
+LineTo  X = Width*0.5927; Y = Height*0.6634
+LineTo  X = Width*0.6634; Y = Height*0.5927
+LineTo  X = Width*0.72; Y = Height*0.72

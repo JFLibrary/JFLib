@@ -1,0 +1,44 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Ellipse (SH-022, generisch).
+master: Flowchart ellipse
+name.de: Ellipse
+name.en: Ellipse
+name.es: Elipse
+name.it: Ellisse
+name.fr: Ellipse
+prompt.de: Eine Ellipse, etwa für einen Zustand oder ein Ereignis.
+prompt.en: An ellipse, for instance for a state or an event.
+prompt.es: Una elipse, por ejemplo para un estado o un evento.
+prompt.it: Un'ellisse, ad esempio per uno stato o un evento.
+prompt.fr: Une ellipse, par exemple pour un état ou un événement.
+keywords.de: Ellipse, Oval, Zustand, Ereignis
+keywords.en: ellipse, oval, state, event
+keywords.es: elipse, óvalo, estado, evento
+keywords.it: ellisse, ovale, stato, evento
+keywords.fr: ellipse, ovale, état, événement
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.76
+TxtHeight = Height*0.76
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

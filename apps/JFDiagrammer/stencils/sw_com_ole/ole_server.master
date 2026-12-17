@@ -1,0 +1,124 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# OLE-Server: Fenster 40 x 30 mm (US 1,5 x 1,125 in).  Die Fläche der Gruppe trägt den Namen der Anwendung; oben das
+# Titelband 6 mm (Teil Band, SHADE 40, eigener Text „Server“ per zweitem Klick) mit drei Fensterknöpfen rechts als
+# Löchern (je ein Abschnitt, Visio füllt gerade-ungerade: die Fläche darunter scheint durch).  Deutung: eine
+# Server-Anwendung als Fenster mit Titelband „Server“.  Visio: „OLE-Server/Anwendung“.
+master: OLE server application
+name.de: OLE-Server
+name.en: OLE server
+name.es: Servidor OLE
+name.it: Server OLE
+name.fr: Serveur OLE
+prompt.de: OLE-Server: eine Anwendung, die anderen Objekte bereitstellt, als Fenster mit Titelband; der Text ist ihr Name.
+prompt.en: OLE server: an application that provides objects to others, as a window with a title band; the text is its name.
+prompt.es: Servidor OLE: una aplicación que proporciona objetos a otras, como ventana con banda de título; el texto es su nombre.
+prompt.it: Server OLE: un'applicazione che fornisce oggetti ad altre, come finestra con banda del titolo; il testo è il suo nome.
+prompt.fr: Serveur OLE : une application qui fournit des objets à d'autres, en fenêtre avec bandeau de titre ; le texte est son nom.
+keywords.de: OLE, Server, Anwendung, Fenster, Programm, COM
+keywords.en: OLE, server, application, window, program, COM
+keywords.es: OLE, servidor, aplicación, ventana, programa, COM
+keywords.it: OLE, server, applicazione, finestra, programma, COM
+keywords.fr: OLE, serveur, application, fenêtre, programme, COM
+text.de: Anwendung
+text.en: Application
+text.es: Aplicación
+text.it: Applicazione
+text.fr: Application
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 30 mm
+Height.us = 1.125 in
+TxtPinX = Width*0.5
+TxtPinY = (Height-User.B)*0.5
+TxtWidth = Width
+TxtHeight = Height-User.B
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+DisplayMode = 1
+
+[User]
+# die Höhe des Titelbands
+B:                  Value = MIN(6 mm,Height*0.4)
+                    Value.us = MIN(0.25 in,Height*0.4)
+msvShapeCategories: Value = "COM;Server"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# das Titelband: Fläche dunkler, drei Knöpfe als Löcher (Knopf 0,4 x Bandhöhe, Fuge 0,2)
+[Part Band]
+text.de: Server
+text.en: Server
+text.es: Servidor
+text.it: Server
+text.fr: Serveur
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.B*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.B)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(SHADE(THEMEVAL("FillColor"),40))
+FillBkgnd = FillForegnd
+TxtPinX = (Width-Height*2)*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width-Height*2
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 1.5 mm
+RightMargin = 1.5 mm
+TopMargin = 1.5 mm
+BottomMargin = 1.5 mm
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = Width-Height*0.65; Y = Height*0.3
+LineTo  X = Width-Height*0.25; Y = Height*0.3
+LineTo  X = Width-Height*0.25; Y = Height*0.7
+LineTo  X = Width-Height*0.65; Y = Height*0.7
+LineTo  X = Width-Height*0.65; Y = Height*0.3
+
+[Geometry]
+MoveTo  X = Width-Height*1.25; Y = Height*0.3
+LineTo  X = Width-Height*0.85; Y = Height*0.3
+LineTo  X = Width-Height*0.85; Y = Height*0.7
+LineTo  X = Width-Height*1.25; Y = Height*0.7
+LineTo  X = Width-Height*1.25; Y = Height*0.3
+
+[Geometry]
+MoveTo  X = Width-Height*1.85; Y = Height*0.3
+LineTo  X = Width-Height*1.45; Y = Height*0.3
+LineTo  X = Width-Height*1.45; Y = Height*0.7
+LineTo  X = Width-Height*1.85; Y = Height*0.7
+LineTo  X = Width-Height*1.85; Y = Height*0.3

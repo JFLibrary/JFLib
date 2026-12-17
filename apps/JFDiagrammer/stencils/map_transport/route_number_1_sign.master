@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Straßennummer 1 (SH-220, JD48): Bundesstraße (StVO Zeichen 401): gelbes Rechteck mit schwarzem Rand, die Nummer als
+# Text (fett, schwarz) auf dem Schild.
+master: Route number sign 1
+name.de: Straßennummer 1
+name.en: Route number 1
+name.es: Número de carretera 1
+name.it: Numero di strada 1
+name.fr: Numéro de route 1
+prompt.de: Nummer einer Bundes- oder Hauptstraße: gelbes Schild mit schwarzem Rand und schwarzer Zahl (StVO Zeichen 401); Text = Nummer.
+prompt.en: Number of a national or main road: yellow plate with a black border and number; the text is the number.
+prompt.es: Número de carretera nacional: placa amarilla con borde y número negros; el texto es el número.
+prompt.it: Numero di strada statale: targa gialla con bordo e numero neri; il testo è il numero.
+prompt.fr: Numéro de route nationale : plaque jaune à bord et chiffres noirs ; le texte est le numéro.
+keywords.de: Straßennummer, Bundesstraße, Nummer, Schild, Verkehrszeichen, Schild, Straßenverkehr
+keywords.en: route number, road number, national road, traffic sign, road sign, sign
+keywords.es: número de carretera, nacional, señal de tráfico, señal
+keywords.it: numero di strada, statale, segnale stradale, cartello
+keywords.fr: numéro de route, nationale, panneau de signalisation, panneau
+text.de: 27
+text.en: 27
+text.es: 27
+text.it: 27
+text.fr: 27
+
+[Shape]
+Width = 12 mm
+Width.us = 0.48 in
+Height = 5 mm
+Height.us = 0.2 in
+LinePattern = 0
+FillPattern = 0
+ShdwPattern = 0
+SelectMode = 0
+LockAspect = 0
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt; Style = 1; Color = #1E1E1E
+
+[Part Border]
+
+[Shape]
+FillForegnd = #1E1E1E
+FillBkgnd = #1E1E1E
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Face]
+
+[Shape]
+FillForegnd = #F6B600
+FillBkgnd = #F6B600
+FillPattern = 1
+LinePattern = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.035; Y = Height*0.08
+LineTo  X = Width*0.965; Y = Height*0.08
+LineTo  X = Width*0.965; Y = Height*0.92
+LineTo  X = Width*0.035; Y = Height*0.92
+LineTo  X = Width*0.035; Y = Height*0.08

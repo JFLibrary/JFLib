@@ -1,0 +1,16 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Fahrzeuge (SH-176, JD47): Draufsichten in echter Größe (Masterseiten 1:100, große Anlagen 1:200).
+# Erzeugt von make_site.py.
+# Die ersten vier sind die Schnell-Shapes, danach FEATURES.md in ihrer Reihenfolge.
+# Fahrzeuge von oben, die Fahrtrichtung nach rechts; Maße europäischer Fahrzeuge (EU 96/53: Breite
+# höchstens 2,55 m, Sattelzug 16,50 m, Gelenkbus 18,75 m).  Wendekreise als Kreisring aus Shape-Daten.
+stencil: Vehicles
+file: site_vehicles
+name.de: Fahrzeuge
+name.en: Vehicles
+name.es: Vehículos
+name.it: Veicoli
+name.fr: Véhicules
+category: outdoor
+masters: compact_car, midsize_car, truck, bicycle, large_car, limousine, small_van, large_van, compact_pickup, large_pickup, small_semi, large_semi, tractor_unit_large, tractor_unit_medium, tractor_unit_small, semi_trailer, city_bus, articulated_bus, school_bus, tram, fire_engine, ambulance, motorcycle, turning_circle_truck, turning_circle_bus, turning_circle_very_large, turning_circle_large, turning_circle_small
+quick: 4

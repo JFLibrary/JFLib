@@ -1,5 +1,6 @@
 # Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
 # Erdung (SH-E03): Anschlussstrich von oben, drei kürzer werdende Querstriche; Verbindungspunkt oben.
+# Visio (SH-175, Elektrik und Telekommunikation): Masse; Visios „Masse“ ist die Erdung (eine Fehlübersetzung von „Ground“).
 master: Earth
 name.de: Erdung
 name.en: Earth
@@ -11,8 +12,8 @@ prompt.en: Earth (earth electrode, earthing connection) after DIN EN 60617; the 
 prompt.es: Toma de tierra según DIN EN 60617; la línea se conecta arriba.
 prompt.it: Messa a terra secondo DIN EN 60617; la linea si collega in alto.
 prompt.fr: Terre (prise de terre) selon DIN EN 60617 ; la ligne se raccorde en haut.
-keywords.de: Erdung, Erde, Erder, Fundamenterder, PE, Elektro, Verteilung, Installation
-keywords.en: earth, ground, earth electrode, PE, electrical, distribution, installation
+keywords.de: Erdung, Erde, Erder, Fundamenterder, PE, Elektro, Verteilung, Installation, Masse
+keywords.en: earth, ground, earth electrode, PE, electrical, distribution, installation, ground
 keywords.es: tierra, puesta a tierra, eléctrico, distribución, instalación
 keywords.it: terra, dispersore, elettrico, distribuzione, impianto
 keywords.fr: terre, mise à la terre, électrique, distribution, installation

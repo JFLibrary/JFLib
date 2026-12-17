@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Airport, 3-D landmark</title>
+  <polygon class="top" points="18,30 52,30 62,20 28,20" fill="#D8E1EA"/>
+  <polygon class="side" points="52,30 62,20 62,30 52,40" fill="#6C8EB1"/>
+  <rect class="front" x="18" y="30" width="34" height="10" fill="#ACBFD3"/>
+  <rect class="screen" x="20" y="31.5" width="30" height="4" fill="#ECF0F5" stroke-width="0.6"/>
+  <polyline class="ink" points="26,31.5 26,35.5" stroke-width="0.5"/>
+  <polyline class="ink" points="44,31.5 44,35.5" stroke-width="0.5"/>
+  <rect class="deep" x="32" y="35.5" width="6" height="4.5" fill="#415D7A"/>
+  <polygon class="deep" points="53.5,30 60.5,23 60.5,27 53.5,34" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="6,16 11,16 16,11 11,11" fill="#D8E1EA"/>
+  <polygon class="side" points="11,16 16,11 16,35 11,40" fill="#6C8EB1"/>
+  <rect class="front" x="6" y="16" width="5" height="24" fill="#ACBFD3"/>
+  <polygon class="top" points="2,11 13,11 20,4 9,4" fill="#D8E1EA"/>
+  <polygon class="side" points="13,11 11.5,17 18.5,10 20,4" fill="#6C8EB1"/>
+  <polygon class="front" points="2,11 13,11 11.5,17 3.5,17" fill="#ACBFD3"/>
+  <polygon class="screen" points="3.1,12.2 11.9,12.2 11.1,15.4 3.9,15.4" fill="#ECF0F5" stroke-width="0.6"/>
+  <polyline class="ink" points="7.5,12.2 7.5,15.4" stroke-width="0.5"/>
+  <polyline class="ink" points="11,7.5 11,3.5" stroke-width="0.75"/>
+  <polygon class="side" points="39.61,10.86 45.44,9.4 47.07,4.49 43.67,5.34" fill="#6C8EB1"/>
+  <polygon class="screen" points="24.7,6.84 27.61,6.12 33.74,10.05 50.73,5.82 53.76,5.58 55.67,6.23 56.21,7.13 55.5,8.44 53.25,9.72 33.35,14.68 28.12,14.34 26.71,12.84" fill="#ECF0F5"/>
+  <polygon class="top" points="39.73,11.34 45.56,9.89 35.19,16.98 31.79,17.82" fill="#D8E1EA"/>
+</svg>

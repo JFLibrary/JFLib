@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>PoE injector: small box with a power cord, a bolt, a data port in and a powered port out</title>
+  <path class="ink" d="M10 29H7.5A2 2 0 0 0 5.5 31V37"/>
+  <rect class="shade" x="3" y="37" width="5" height="6" rx="1" fill="#DCDFE3"/>
+  <path class="ink" d="M4.5 43V45.5M6.5 43V45.5" stroke-width="1.25"/>
+  <rect class="port" x="15" y="33" width="6" height="2.5" rx="0.75" fill="#4F555D" stroke="none"/>
+  <rect class="port" x="43" y="33" width="6" height="2.5" rx="0.75" fill="#4F555D" stroke="none"/>
+  <rect class="body" x="10" y="15" width="44" height="19" rx="3" fill="#F7F8FA" stroke="none"/>
+  <rect class="tint" x="13" y="18" width="10.5" height="13" rx="1" fill="#4F7396" stroke="none"/>
+  <path class="body" d="M19.4 19.6L15.4 25.2H18.3L17.1 29.6L21.6 23.4H18.6Z" fill="#F7F8FA" stroke="none"/>
+  <rect class="ink" x="10" y="15" width="44" height="19" rx="3"/>
+  <path class="port" d="M27 19.5H34V24.5H32.5V26H28.5V24.5H27Z" fill="#4F555D" stroke="none"/>
+  <path class="port" d="M42 19.5H49V24.5H47.5V26H43.5V24.5H42Z" fill="#4F555D" stroke="none"/>
+  <path class="ink" d="M35.8 22.75H40.2M38.8 21.35L40.2 22.75L38.8 24.15" stroke-width="1.1"/>
+  <circle class="ok" cx="30.5" cy="29.5" r="0.8" fill="#3C9A5F" stroke="none"/>
+  <circle class="ok" cx="45.5" cy="29.5" r="0.8" fill="#3C9A5F" stroke="none"/>
+  <path class="tint" d="M49.3 28L47.9 30H48.9L48.4 31.6L49.9 29.4H48.9Z" fill="#4F7396" stroke="none"/>
+</svg>

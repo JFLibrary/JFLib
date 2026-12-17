@@ -34,6 +34,7 @@ mod nav;
 use ui::Ui;
 
 pub(crate) use hf::{overlay, prepare, SheetInfo};
+pub(crate) use explorer::chosen_style;
 pub(crate) use nav::{reading_order, refresh_reading_order};
 
 use crate::commands::{EXPLORER_DELETE, HEADER_FOOTER, PANE_EXPLORER, PANE_LAYERS, PANE_NAVIGATION};

@@ -1,0 +1,162 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Motorstarter (SH-187, Visio: Anlasser): Kasten 20 x 10 mm (IEC 60617 Anlasser allgemein, Deutung) mit der Art
+# im Kontextmenü: Direktanlauf (Schließer), Stern-Dreieck (Stern und Dreieck), Frequenzumrichter (Umrichter-Diagonale
+# mit Wechselstrom ein- und ausgangsseitig).
+master: HVAC motor starter
+name.de: Motorstarter
+name.en: Motor starter
+name.es: Arrancador de motor
+name.it: Avviatore del motore
+name.fr: Démarreur de moteur
+prompt.de: Motorstarter (Anlasser) nach IEC 60617: Kasten mit Schließer (Direktanlauf), Stern und Dreieck oder dem Umrichter; Netz links, Motor rechts, Steuerung oben. Varianten im Kontextmenü.
+prompt.en: Motor starter to IEC 60617: a box with a make contact (direct-on-line), star and delta or the converter; supply left, motor right, control at the top. Variants in the context menu.
+prompt.es: Arrancador de motor según IEC 60617: caja con contacto (arranque directo), estrella y triángulo o el variador; red a la izquierda, motor a la derecha, mando arriba. Variantes en el menú contextual.
+prompt.it: Avviatore del motore secondo IEC 60617: riquadro con contatto (avviamento diretto), stella e triangolo o l'inverter; rete a sinistra, motore a destra, comando in alto. Varianti nel menu contestuale.
+prompt.fr: Démarreur de moteur selon l'IEC 60617 : boîte avec contact (démarrage direct), étoile et triangle ou le variateur ; réseau à gauche, moteur à droite, commande en haut. Variantes dans le menu contextuel.
+keywords.de: Motorstarter, Anlasser, Schütz, Stern-Dreieck, Frequenzumrichter, Sanftanlauf, Anlagenschema, HLK
+keywords.en: motor starter, starter, contactor, star-delta, frequency converter, VFD, control diagram, HVAC
+keywords.es: arrancador, contactor, estrella-triángulo, variador de frecuencia
+keywords.it: avviatore, contattore, stella-triangolo, inverter
+keywords.fr: démarreur, contacteur, étoile-triangle, variateur de fréquence
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "HVAC;Equipment"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Anlauf"
+        Label.en = "Starting"
+        Label.es = "Arranque"
+        Label.it = "Avviamento"
+        Label.fr = "Démarrage"
+        Prompt.de = "Direktanlauf (Schütz), Stern-Dreieck-Anlauf oder Frequenzumrichter"
+        Prompt.en = "Direct-on-line (contactor), star-delta or frequency converter"
+        Prompt.es = "Arranque directo (contactor), estrella-triángulo o variador de frecuencia"
+        Prompt.it = "Avviamento diretto (contattore), stella-triangolo o inverter"
+        Prompt.fr = "Démarrage direct (contacteur), étoile-triangle ou variateur de fréquence"
+        Format.de = "Direktanlauf;Stern-Dreieck;Frequenzumrichter"
+        Format.en = "Direct-on-line;Star-delta;Frequency converter"
+        Format.es = "Arranque directo;Estrella-triángulo;Variador de frecuencia"
+        Format.it = "Avviamento diretto;Stella-triangolo;Inverter"
+        Format.fr = "Démarrage direct;Étoile-triangle;Variateur de fréquence"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Anlauf"
+        Menu.en = "Starting"
+        Menu.es = "Arranque"
+        Menu.it = "Avviamento"
+        Menu.fr = "Démarrage"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Direktanlauf"
+        Menu.en = "Direct-on-line"
+        Menu.es = "Arranque directo"
+        Menu.it = "Avviamento diretto"
+        Menu.fr = "Démarrage direct"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Stern-Dreieck"
+        Menu.en = "Star-delta"
+        Menu.es = "Estrella-triángulo"
+        Menu.it = "Stella-triangolo"
+        Menu.fr = "Étoile-triangle"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Frequenzumrichter"
+        Menu.en = "Frequency converter"
+        Menu.es = "Variador de frecuencia"
+        Menu.it = "Inverter"
+        Menu.fr = "Variateur de fréquence"
+
+[Controls]
+Row_1:  X = Width*1.4; Y = Height*1.3
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.5
+LineTo  X = Width*0.4; Y = Height*0.5
+MoveTo  X = Width*0.4; Y = Height*0.5
+LineTo  X = Width*0.62; Y = Height*0.76
+MoveTo  X = Width*0.6; Y = Height*0.5
+LineTo  X = Width*0.85; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.75
+LineTo  X = Width*0.3; Y = Height*0.55
+LineTo  X = Width*0.4; Y = Height*0.75
+MoveTo  X = Width*0.3; Y = Height*0.55
+LineTo  X = Width*0.3; Y = Height*0.25
+MoveTo  X = Width*0.6; Y = Height*0.25
+LineTo  X = Width*0.8; Y = Height*0.25
+LineTo  X = Width*0.7; Y = Height*0.75
+LineTo  X = Width*0.6; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = Height
+MoveTo  X = Width*0.15; Y = Height*0.72
+EllipticalArcTo  X = Width*0.25; Y = Height*0.72; A = Width*0.2; B = Height*0.81; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.35; Y = Height*0.72; A = Width*0.3; B = Height*0.63; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.65; Y = Height*0.28
+EllipticalArcTo  X = Width*0.75; Y = Height*0.28; A = Width*0.7; B = Height*0.37; C = 0 deg; D = Width/Height*0.5
+EllipticalArcTo  X = Width*0.85; Y = Height*0.28; A = Width*0.8; B = Height*0.19; C = 0 deg; D = Width/Height*0.5

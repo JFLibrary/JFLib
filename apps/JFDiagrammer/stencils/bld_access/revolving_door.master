@@ -1,0 +1,139 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Karusselltür (SH-160; Visio: „Drehtür“) als Plansymbol der Zutrittskontrolle, nicht das Bauteil (das ist in SH-212):
+# Trommel aus zwei Wandbögen (oben und unten offen), vier Flügel im Kreuz, Achse gefüllt, ein Bogenpfeil für die
+# Drehrichtung.
+master: Access revolving door
+name.de: Karusselltür
+name.en: Revolving door
+name.es: Puerta giratoria
+name.it: Porta girevole
+name.fr: Porte tambour
+prompt.de: Karusselltür: Karusselltür als Zutrittspunkt (Vereinzelung); das Bauteil selbst liegt in der Wand.
+prompt.en: Revolving door: revolving door as an access point (one person at a time); the door itself is in the wall.
+prompt.es: Puerta giratoria: puerta giratoria como punto de acceso.
+prompt.it: Porta girevole: porta girevole come varco di accesso.
+prompt.fr: Porte tambour: porte tambour comme point d'accès.
+keywords.de: Karusselltür, Drehtür, Vereinzelung, Zutrittspunkt, Zutrittskontrolle, Zutritt, Sicherheit, Sicherheitsplan
+keywords.en: revolving door, security revolving door, interlock, access point, access control, access, security, security plan
+keywords.es: puerta giratoria, esclusa, punto de acceso, control de acceso, acceso, seguridad
+keywords.it: porta girevole, bussola, varco, controllo accessi, accesso, sicurezza
+keywords.fr: porte tambour, tambour, sas, point d'accès, contrôle d'accès, accès, sécurité
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+ShdwPattern = 0
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Name: Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Bezeichnung des Geräts im Plan (der Text unter dem Symbol)"
+      Prompt.en = "Label of the device in the plan (the text under the symbol)"
+      Prompt.es = "Nombre del equipo en el plano (texto bajo el símbolo)"
+      Prompt.it = "Nome del dispositivo nel piano (testo sotto il simbolo)"
+      Prompt.fr = "Nom de l'appareil sur le plan (texte sous le symbole)"
+      Value = "Z1"
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+# Trommel: zwei Wandbögen, oben und unten offen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.79568; Y = Height*0.14762
+LineTo  X = Width*0.85238; Y = Height*0.20432
+LineTo  X = Width*0.89837; Y = Height*0.27
+LineTo  X = Width*0.93226; Y = Height*0.34267
+LineTo  X = Width*0.95301; Y = Height*0.42012
+LineTo  X = Width*0.96; Y = Height*0.5
+LineTo  X = Width*0.95301; Y = Height*0.57988
+LineTo  X = Width*0.93226; Y = Height*0.65733
+LineTo  X = Width*0.89837; Y = Height*0.73
+LineTo  X = Width*0.85238; Y = Height*0.79568
+LineTo  X = Width*0.79568; Y = Height*0.85238
+MoveTo  X = Width*0.20432; Y = Height*0.85238
+LineTo  X = Width*0.14762; Y = Height*0.79568
+LineTo  X = Width*0.10163; Y = Height*0.73
+LineTo  X = Width*0.06774; Y = Height*0.65733
+LineTo  X = Width*0.04699; Y = Height*0.57988
+LineTo  X = Width*0.04; Y = Height*0.5
+LineTo  X = Width*0.04699; Y = Height*0.42012
+LineTo  X = Width*0.06774; Y = Height*0.34267
+LineTo  X = Width*0.10163; Y = Height*0.27
+LineTo  X = Width*0.14762; Y = Height*0.20432
+LineTo  X = Width*0.20432; Y = Height*0.14762
+
+# vier Flügel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.57071; Y = Height*0.57071
+LineTo  X = Width*0.79698; Y = Height*0.79698
+MoveTo  X = Width*0.42929; Y = Height*0.57071
+LineTo  X = Width*0.20302; Y = Height*0.79698
+MoveTo  X = Width*0.42929; Y = Height*0.42929
+LineTo  X = Width*0.20302; Y = Height*0.20302
+MoveTo  X = Width*0.57071; Y = Height*0.42929
+LineTo  X = Width*0.79698; Y = Height*0.20302
+
+# Achse
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.07; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.07
+
+# Drehrichtung (Bogen zwischen zwei Flügeln)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.63151; Y = Height*0.76964
+LineTo  X = Width*0.59436; Y = Height*0.78477
+LineTo  X = Width*0.55553; Y = Height*0.79482
+LineTo  X = Width*0.5157; Y = Height*0.79959
+LineTo  X = Width*0.47559; Y = Height*0.79901
+LineTo  X = Width*0.43592; Y = Height*0.79308
+LineTo  X = Width*0.39739; Y = Height*0.78191
+
+# Pfeilspitze
+[Geometry]
+MoveTo  X = Width*0.32366; Y = Height*0.74271
+LineTo  X = Width*0.37345; Y = Height*0.84769
+LineTo  X = Width*0.42134; Y = Height*0.71613
+LineTo  X = Width*0.32366; Y = Height*0.74271

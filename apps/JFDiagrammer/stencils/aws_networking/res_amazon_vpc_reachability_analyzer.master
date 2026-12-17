@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon VPC Reachability Analyzer
+name.de: Amazon VPC Reachability Analyzer
+name.en: Amazon VPC Reachability Analyzer
+name.es: Amazon VPC Reachability Analyzer
+name.it: Amazon VPC Reachability Analyzer
+name.fr: Amazon VPC Reachability Analyzer
+prompt.de: Amazon VPC Reachability Analyzer: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon VPC Reachability Analyzer: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon VPC Reachability Analyzer: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon VPC Reachability Analyzer: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon VPC Reachability Analyzer : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon VPC Reachability Analyzer, AWS, Netzwerk und Auslieferung, VPC, Reachability, Analyzer
+keywords.en: Amazon VPC Reachability Analyzer, AWS, Networking & Content Delivery, VPC, Reachability, Analyzer
+keywords.es: Amazon VPC Reachability Analyzer, AWS, Redes y entrega de contenido, VPC, Reachability, Analyzer
+keywords.it: Amazon VPC Reachability Analyzer, AWS, Reti e distribuzione di contenuti, VPC, Reachability, Analyzer
+keywords.fr: Amazon VPC Reachability Analyzer, AWS, Réseau et diffusion de contenu, VPC, Reachability, Analyzer
+text.de: Amazon VPC Reachability Analyzer
+text.en: Amazon VPC Reachability Analyzer
+text.es: Amazon VPC Reachability Analyzer
+text.it: Amazon VPC Reachability Analyzer
+text.fr: Amazon VPC Reachability Analyzer
+line_style: Connector
+svg: Res_Amazon-VPC_Reachability-Analyzer_48.svg
+include: ../aws_common/icon.inc

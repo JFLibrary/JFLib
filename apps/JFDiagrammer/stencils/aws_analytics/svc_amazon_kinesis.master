@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Kinesis
+name.de: Amazon Kinesis
+name.en: Amazon Kinesis
+name.es: Amazon Kinesis
+name.it: Amazon Kinesis
+name.fr: Amazon Kinesis
+prompt.de: Amazon Kinesis: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Kinesis: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Kinesis: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Kinesis: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Kinesis : Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Kinesis, AWS, Analyse, Kinesis
+keywords.en: Amazon Kinesis, AWS, Analytics, Kinesis
+keywords.es: Amazon Kinesis, AWS, Análisis, Kinesis
+keywords.it: Amazon Kinesis, AWS, Analisi, Kinesis
+keywords.fr: Amazon Kinesis, AWS, Analytique, Kinesis
+text.de: Amazon Kinesis
+text.en: Amazon Kinesis
+text.es: Amazon Kinesis
+text.it: Amazon Kinesis
+text.fr: Amazon Kinesis
+line_style: Connector
+svg: Arch_Amazon-Kinesis_48.svg
+include: ../aws_common/icon.inc

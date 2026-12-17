@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Treppe (SH-E08): in echter Größe (Masterseite 1:50), 12 Stufen; Lauflinie mit Kreis am Antritt und Pfeil am
+# Austritt (DIN 1356-1); feste Linien wie der Plan.
+master: Stairs
+name.de: Treppe
+name.en: Stairs
+name.es: Escalera
+name.it: Scala
+name.fr: Escalier
+prompt.de: Treppe im Grundriss in echter Größe: Stufen und Lauflinie mit Pfeil nach oben.
+prompt.en: Stairs in the floor plan in real size: treads and the walking line with its arrow upwards.
+prompt.es: Escalera en planta a tamaño real: peldaños y línea de huella con flecha hacia arriba.
+prompt.it: Scala in pianta in scala reale: gradini e linea di passo con freccia verso l'alto.
+prompt.fr: Escalier en plan en taille réelle : marches et ligne de foulée avec flèche vers le haut.
+keywords.de: Treppe, Stufen, Lauflinie, Treppenhaus, Grundriss
+keywords.en: stairs, staircase, treads, walking line, floor plan
+keywords.es: escalera, peldaños, línea de huella, caja de escalera, plano
+keywords.it: scala, gradini, linea di passo, vano scala, pianta
+keywords.fr: escalier, marches, ligne de foulée, cage d'escalier, plan
+scale: 1:50
+
+[Shape]
+Width = 1200 mm
+Width.us = 48 in
+Height = 3360 mm
+Height.us = 132 in
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+LineColor = #1E1E1E
+LineWeight = 0.5 pt
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Pfeil in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "EscapePlan"
+
+# Umriss
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Stufen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.08333
+LineTo  X = Width; Y = Height*0.08333
+MoveTo  X = 0; Y = Height*0.16667
+LineTo  X = Width; Y = Height*0.16667
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+MoveTo  X = 0; Y = Height*0.33333
+LineTo  X = Width; Y = Height*0.33333
+MoveTo  X = 0; Y = Height*0.41667
+LineTo  X = Width; Y = Height*0.41667
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = 0; Y = Height*0.58333
+LineTo  X = Width; Y = Height*0.58333
+MoveTo  X = 0; Y = Height*0.66667
+LineTo  X = Width; Y = Height*0.66667
+MoveTo  X = 0; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.75
+MoveTo  X = 0; Y = Height*0.83333
+LineTo  X = Width; Y = Height*0.83333
+MoveTo  X = 0; Y = Height*0.91667
+LineTo  X = Width; Y = Height*0.91667
+
+# Lauflinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.04+1 mm*User.S
+LineTo  X = Width*0.5; Y = Height*0.96
+
+# Antritt
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.04; A = Width*0.5+1 mm*User.S; B = Height*0.04; C = Width*0.5; D = Height*0.04+1 mm*User.S
+
+# Pfeil am Austritt (offen)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5-1.2 mm*User.S; Y = Height*0.96-2.5 mm*User.S
+LineTo  X = Width*0.5; Y = Height*0.96
+LineTo  X = Width*0.5+1.2 mm*User.S; Y = Height*0.96-2.5 mm*User.S

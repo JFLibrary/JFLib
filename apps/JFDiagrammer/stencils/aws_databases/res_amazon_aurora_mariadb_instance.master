@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Aurora MariaDB Instance
+name.de: Amazon Aurora MariaDB Instance
+name.en: Amazon Aurora MariaDB Instance
+name.es: Amazon Aurora MariaDB Instance
+name.it: Amazon Aurora MariaDB Instance
+name.fr: Amazon Aurora MariaDB Instance
+prompt.de: Amazon Aurora MariaDB Instance: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Aurora MariaDB Instance: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Aurora MariaDB Instance: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Aurora MariaDB Instance: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora MariaDB Instance : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Aurora MariaDB Instance, AWS, Datenbanken, Aurora, MariaDB, Instance
+keywords.en: Amazon Aurora MariaDB Instance, AWS, Databases, Aurora, MariaDB, Instance
+keywords.es: Amazon Aurora MariaDB Instance, AWS, Bases de datos, Aurora, MariaDB, Instance
+keywords.it: Amazon Aurora MariaDB Instance, AWS, Database, Aurora, MariaDB, Instance
+keywords.fr: Amazon Aurora MariaDB Instance, AWS, Bases de données, Aurora, MariaDB, Instance
+text.de: Amazon Aurora MariaDB Instance
+text.en: Amazon Aurora MariaDB Instance
+text.es: Amazon Aurora MariaDB Instance
+text.it: Amazon Aurora MariaDB Instance
+text.fr: Amazon Aurora MariaDB Instance
+line_style: Connector
+svg: Res_Amazon-Aurora-MariaDB-Instance_48.svg
+include: ../aws_common/icon.inc

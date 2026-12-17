@@ -1,0 +1,91 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Einstellpfeil (ISO 1219-1): schräger Pfeil mit voller Spitze über ein Symbol.  Visio: Variabler Pfeil.
+master: Adjustment arrow
+name.de: Einstellpfeil
+name.en: Adjustment arrow
+name.es: Flecha de ajuste
+name.it: Freccia di regolazione
+name.fr: Flèche de réglage
+prompt.de: Schrägpfeil nach ISO 1219-1: legen Sie ihn quer über ein Symbol, das einstellbar oder verstellbar ist.
+prompt.en: Oblique arrow to ISO 1219-1: put it across a symbol that is adjustable or variable.
+prompt.es: Flecha oblicua según ISO 1219-1: colóquela sobre un símbolo regulable o variable.
+prompt.it: Freccia obliqua secondo ISO 1219-1: mettila di traverso su un simbolo regolabile o variabile.
+prompt.fr: Flèche oblique selon l'ISO 1219-1 : placez-la en travers d'un symbole réglable ou variable.
+keywords.de: Einstellpfeil, variabler Pfeil, einstellbar, verstellbar, Schrägpfeil, ISO 1219
+keywords.en: adjustment arrow, variable arrow, adjustable, variable, oblique arrow, ISO 1219
+keywords.es: flecha de ajuste, flecha variable, regulable, variable, ISO 1219
+keywords.it: freccia di regolazione, freccia variabile, regolabile, variabile, ISO 1219
+keywords.fr: flèche de réglage, flèche variable, réglable, variable, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.075; Y = Height*0.075
+LineTo  X = Width*0.8472; Y = Height*0.8472
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.925; Y = Height*0.925
+LineTo  X = Width*0.7977; Y = Height*0.8684
+LineTo  X = Width*0.8684; Y = Height*0.7977
+LineTo  X = Width*0.925; Y = Height*0.925

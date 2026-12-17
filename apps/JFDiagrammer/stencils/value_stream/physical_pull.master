@@ -1,0 +1,54 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Physisches Ziehen (SH-044): ein Dreiviertelkreis als Band mit Pfeilspitze in Dark des Designs (das übliche
+# Pull-Zeichen), ein Umriss.
+master: Physical pull
+name.de: Physisches Ziehen
+name.en: Physical pull
+name.es: Arrastre físico
+name.it: Prelievo fisico
+name.fr: Tirage physique
+prompt.de: Der nächste Prozess holt das Material selbst aus dem Supermarkt.
+prompt.en: The next process fetches the material itself from the supermarket.
+prompt.es: El proceso siguiente recoge él mismo el material del supermercado.
+prompt.it: Il processo successivo preleva da sé il materiale dal supermercato.
+prompt.fr: Le processus suivant va chercher lui-même le matériel au supermarché.
+keywords.de: Ziehen, Pull, Kreis, Pfeil, Supermarkt, Wertstrom
+keywords.en: pull, physical pull, circle, arrow, supermarket, value stream
+keywords.es: arrastre, pull, círculo, flecha
+keywords.it: prelievo, pull, cerchio, freccia
+keywords.fr: tirage, pull, cercle, flèche
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 14 mm
+Height.us = 0.56 in
+LinePattern = 0
+FillForegnd = THEMEGUARD(THEMEVAL("Dark"))
+FillBkgnd = FillForegnd
+FillPattern = 1
+ObjType = 1
+LockAspect = 1
+
+[User]
+msvShapeCategories: Value = "ValueStream;Pull"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.92
+EllipticalArcTo  X = Width*0.08; Y = Height*0.5; A = Width*0.203; B = Height*0.797; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*0.08; A = Width*0.203; B = Height*0.203; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.92; Y = Height*0.5; A = Width*0.797; B = Height*0.203; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.98; Y = Height*0.5
+LineTo  X = Width*0.85; Y = Height*0.76
+LineTo  X = Width*0.72; Y = Height*0.5
+LineTo  X = Width*0.78; Y = Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.22; A = Width*0.698; B = Height*0.302; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.22; Y = Height*0.5; A = Width*0.302; B = Height*0.302; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*0.78; A = Width*0.302; B = Height*0.698; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5; Y = Height*0.92

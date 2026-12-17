@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Reihenhaus (SH-217, JD48): drei schmale Giebelhäuser verschiedener Höhe aneinander, Türen
+# und Fenster (eigene Zeichnung).
+master: Map town house
+name.de: Reihenhaus
+name.en: Town house
+name.es: Casa adosada
+name.it: Casa a schiera
+name.fr: Maison de ville
+prompt.de: Reihenhaus: drei schmale Giebelhäuser in einer Reihe; der gelbe Punkt verschiebt den Namen.
+prompt.en: Town house: three narrow gabled houses in a row; the yellow handle moves the name.
+prompt.es: Casa adosada: tres casas estrechas con frontón en hilera; el punto amarillo mueve el nombre.
+prompt.it: Casa a schiera: tre case strette a timpano in fila; il punto giallo sposta il nome.
+prompt.fr: Maison de ville : trois maisons étroites à pignon en rangée ; la poignée jaune déplace le nom.
+keywords.de: Reihenhaus, Stadthaus, Häuserzeile, Altstadt, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: town house, terraced house, row house, terrace, directions, map, building, landmark
+keywords.es: casa adosada, casa de ciudad, hilera de casas, indicaciones, mapa, edificio
+keywords.it: casa a schiera, case in fila, centro storico, indicazioni, mappa, edificio
+keywords.fr: maison de ville, maisons mitoyennes, maisons en bande, itinéraire, carte, bâtiment, repère
+text.de: Reihenhaus
+text.en: Town house
+text.es: Casa adosada
+text.it: Casa a schiera
+text.fr: Maison de ville
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_town_house.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 100
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

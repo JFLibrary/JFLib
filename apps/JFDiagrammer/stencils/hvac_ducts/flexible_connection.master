@@ -1,0 +1,153 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Segeltuchstutzen (SH-185, Visio: Flexible Verbindung 1 / 2 als Darstellung im Kontextmenü): 1D im Kanal, 150 mm;
+# Flanschstriche an beiden Enden 20 mm über die Kanalwand (User.O); Faltenbalg: die Seiten als Zickzack mit vier
+# Falten; schraffiert: die Fläche mit vier schrägen Strichen (beides Deutung).
+master: Flexible connection
+name.de: Segeltuchstutzen
+name.en: Flexible connection
+name.es: Conexión flexible
+name.it: Giunto antivibrante
+name.fr: Manchette souple
+prompt.de: Elastischer Stutzen (Segeltuchstutzen) gegen Körperschall, etwa am Ventilator: auf einen Kanal gezogen dockt er hinein und nimmt seine Breite an; Faltenbalg oder schraffiert im Kontextmenü.
+prompt.en: Flexible connection (canvas connector) against structure-borne noise, e.g. at a fan: dragged onto a duct it docks into it and takes its width; bellows or hatched in the context menu.
+prompt.es: Conexión flexible (manguito de lona) contra vibraciones, p. ej. en el ventilador: arrastrada sobre un conducto se acopla y toma su ancho; fuelle o rayado en el menú contextual.
+prompt.it: Giunto antivibrante (in tela) contro le vibrazioni, ad es. al ventilatore: trascinato su un canale vi si aggancia e ne prende la larghezza; soffietto o tratteggiato nel menu contestuale.
+prompt.fr: Manchette souple (toile) contre les vibrations, p. ex. au ventilateur : glissée sur une gaine, elle s'y insère et prend sa largeur ; soufflet ou hachuré dans le menu contextuel.
+keywords.de: Segeltuchstutzen, elastischer Stutzen, flexible Verbindung, Kompensator, Schwingungsdämpfer, Faltenbalg, Formstück, Luftkanal, Lüftung, HLK
+keywords.en: flexible connection, canvas connector, flexible connector, vibration isolator, bellows, fitting, duct, ventilation, HVAC
+keywords.es: conexión flexible, manguito de lona, antivibratorio, fuelle, accesorio, conducto, climatización
+keywords.it: giunto antivibrante, giunto in tela, soffietto, raccordo, canale, ventilazione
+keywords.fr: manchette souple, manchette anti-vibratile, soufflet, raccord, gaine, ventilation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 300 mm
+BeginY.us = 12 in
+EndX = 150 mm
+EndX.us = 6 in
+EndY = 300 mm
+EndY.us = 12 in
+Height = 400 mm
+Height.us = 16 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+# sitzt im Luftkanal, auf den es fällt (diagram_core::plan; Art 1 = Luftkanal)
+JFD_Opening: Value = 3
+JFD_DockKind: Value = 1
+# Überstand der Flanschstriche (echtes Maß)
+O: Value = 20 mm
+   Value.us = 0.8 in
+Kind: Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind: Type = 1
+      Label.de = "Darstellung"
+      Label.en = "Drawing"
+      Label.es = "Representación"
+      Label.it = "Rappresentazione"
+      Label.fr = "Représentation"
+      Prompt.de = "Faltenbalg (Seiten im Zickzack) oder schraffiertes Segeltuch"
+      Prompt.en = "Bellows (zigzag sides) or hatched canvas"
+      Prompt.es = "Fuelle (lados en zigzag) o lona rayada"
+      Prompt.it = "Soffietto (lati a zigzag) o tela tratteggiata"
+      Prompt.fr = "Soufflet (côtés en zigzag) ou toile hachurée"
+      Format.de = "Faltenbalg;Schraffiert"
+      Format.en = "Bellows;Hatched"
+      Format.es = "Fuelle;Rayado"
+      Format.it = "Soffietto;Tratteggiato"
+      Format.fr = "Soufflet;Hachuré"
+      Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind: Action = 0
+      Menu.de = "Darstellung"
+      Menu.en = "Drawing"
+      Menu.es = "Representación"
+      Menu.it = "Rappresentazione"
+      Menu.fr = "Représentation"
+Kind0: Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+       Checked = User.Kind=0; FlyoutChild = TRUE
+       Menu.de = "Faltenbalg"
+       Menu.en = "Bellows"
+       Menu.es = "Fuelle"
+       Menu.it = "Soffietto"
+       Menu.fr = "Soufflet"
+Kind1: Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+       Checked = User.Kind=1; FlyoutChild = TRUE
+       Menu.de = "Schraffiert"
+       Menu.en = "Hatched"
+       Menu.es = "Rayado"
+       Menu.it = "Tratteggiato"
+       Menu.fr = "Hachuré"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+# Faltenbalg
+[Geometry]
+NoShow = User.Kind<>0
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.125; Y = MIN(Height*0.1,Width*0.2)
+LineTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.375; Y = MIN(Height*0.1,Width*0.2)
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.625; Y = MIN(Height*0.1,Width*0.2)
+LineTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.875; Y = MIN(Height*0.1,Width*0.2)
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.875; Y = Height-MIN(Height*0.1,Width*0.2)
+LineTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.625; Y = Height-MIN(Height*0.1,Width*0.2)
+LineTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.375; Y = Height-MIN(Height*0.1,Width*0.2)
+LineTo  X = Width*0.25; Y = Height
+LineTo  X = Width*0.125; Y = Height-MIN(Height*0.1,Width*0.2)
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Segeltuch
+[Geometry]
+NoShow = User.Kind<>1
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = User.Kind<>1
+MoveTo  X = Width*0.00; Y = 0
+LineTo  X = Width*0.25; Y = Height
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.50; Y = Height
+MoveTo  X = Width*0.50; Y = 0
+LineTo  X = Width*0.75; Y = Height
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*1.00; Y = Height
+
+# Flansche
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = -User.O
+LineTo  X = 0; Y = Height+User.O
+MoveTo  X = Width; Y = -User.O
+LineTo  X = Width; Y = Height+User.O

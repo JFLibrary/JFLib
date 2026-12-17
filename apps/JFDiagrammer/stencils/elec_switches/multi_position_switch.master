@@ -1,0 +1,279 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Stufenschalter (IEC 60617-7, Mehrstellungsschalter): gemeinsamer Anschluss unten bei x 15, die
+# Stellungen oben im Abstand 10 mm (2: x 10, 20; 3: x 5, 15, 25; 4: x 0 … 30), das Kontaktstück in
+# Richtung Stellung 1 (offen gezeichnet).  Stellungen im Kontextmenü (die Punkte wandern mit,
+# unbenutzte liegen auf dem letzten); Betätigung Drehen macht ihn zum Wahlschalter.  Visios
+# „Zweistellungs-“, „Dreistellungs-“, „Vierstellungsschalter“ und „Wahlschalter 1“.  Unsicher: die
+# Darstellung der Stellungen (IEC zeichnet sie auch auf einem Bogen um den Drehpunkt).
+master: Multi-position switch
+name.de: Stufenschalter
+name.en: Multi-position switch
+name.es: Conmutador de varias posiciones
+name.it: Commutatore a più posizioni
+name.fr: Commutateur à plusieurs positions
+prompt.de: Stufenschalter nach IEC 60617-7: ein Kontaktstück und zwei, drei oder vier Stellungen; als Wahlschalter mit Drehbetätigung. Varianten im Kontextmenü.
+prompt.en: Multi-position switch to IEC 60617-7: one moving contact and two, three or four positions; as a selector switch operated by turning. Variants in the context menu.
+prompt.es: Conmutador de varias posiciones según IEC 60617-7: un contacto móvil y dos, tres o cuatro posiciones; como selector de giro. Variantes en el menú contextual.
+prompt.it: Commutatore a più posizioni secondo IEC 60617-7: un contatto mobile e due, tre o quattro posizioni; come selettore a rotazione. Varianti nel menu contestuale.
+prompt.fr: Commutateur à plusieurs positions selon la CEI 60617-7 : un contact mobile et deux, trois ou quatre positions ; en sélecteur rotatif. Variantes dans le menu contextuel.
+keywords.de: Stufenschalter, Wahlschalter, Drehschalter, Zweistellungsschalter, Dreistellungsschalter, Vierstellungsschalter, IEC 60617-7
+keywords.en: multi-position switch, selector switch, rotary switch, two-position, three-position, four-position, IEC 60617-7
+keywords.es: conmutador de posiciones, selector, conmutador rotativo, dos posiciones, tres posiciones, cuatro posiciones, IEC 60617-7
+keywords.it: commutatore a posizioni, selettore, commutatore rotativo, due posizioni, tre posizioni, quattro posizioni, IEC 60617-7
+keywords.fr: commutateur à positions, sélecteur, commutateur rotatif, deux positions, trois positions, quatre positions, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+Positions:  Value = MAX(0,LOOKUP(Prop.Positions,Prop.Positions.Format))
+Actuator:  Value = MAX(0,LOOKUP(Prop.Actuator,Prop.Actuator.Format))
+
+[Property]
+Positions:  Type = 1
+        Label.de = "Stellungen"
+        Label.en = "Positions"
+        Label.es = "Posiciones"
+        Label.it = "Posizioni"
+        Label.fr = "Positions"
+        Prompt.de = "Zwei, drei oder vier Stellungen"
+        Prompt.en = "Two, three or four positions"
+        Prompt.es = "Dos, tres o cuatro posiciones"
+        Prompt.it = "Due, tre o quattro posizioni"
+        Prompt.fr = "Deux, trois ou quatre positions"
+        Format.de = "2 Stellungen;3 Stellungen;4 Stellungen"
+        Format.en = "2 positions;3 positions;4 positions"
+        Format.es = "2 posiciones;3 posiciones;4 posiciones"
+        Format.it = "2 posizioni;3 posizioni;4 posizioni"
+        Format.fr = "2 positions;3 positions;4 positions"
+        Value = INDEX(1,Prop.Positions.Format)
+Actuator:  Type = 1
+        Label.de = "Betätigung"
+        Label.en = "Actuator"
+        Label.es = "Accionamiento"
+        Label.it = "Azionamento"
+        Label.fr = "Commande"
+        Prompt.de = "Ohne Angabe oder Drehen (Wahlschalter)"
+        Prompt.en = "Not stated or turning (selector switch)"
+        Prompt.es = "Sin indicar o giro (selector)"
+        Prompt.it = "Non indicato o rotazione (selettore)"
+        Prompt.fr = "Non indiqué ou rotation (sélecteur)"
+        Format.de = "Ohne Angabe;Drehen (Wahlschalter)"
+        Format.en = "Not stated;Turning (selector)"
+        Format.es = "Sin indicar;Giro (selector)"
+        Format.it = "Non indicato;Rotazione (selettore)"
+        Format.fr = "Non indiqué;Rotation (sélecteur)"
+        Value = INDEX(0,Prop.Actuator.Format)
+
+[Actions]
+Positions:  Action = 0
+        Menu.de = "Stellungen"
+        Menu.en = "Positions"
+        Menu.es = "Posiciones"
+        Menu.it = "Posizioni"
+        Menu.fr = "Positions"
+Positions0:  Action = SETF(GETREF(Prop.Positions),"INDEX(0,Prop.Positions.Format)")
+        Checked = User.Positions=0; FlyoutChild = TRUE
+        Menu.de = "2 Stellungen"
+        Menu.en = "2 positions"
+        Menu.es = "2 posiciones"
+        Menu.it = "2 posizioni"
+        Menu.fr = "2 positions"
+Positions1:  Action = SETF(GETREF(Prop.Positions),"INDEX(1,Prop.Positions.Format)")
+        Checked = User.Positions=1; FlyoutChild = TRUE
+        Menu.de = "3 Stellungen"
+        Menu.en = "3 positions"
+        Menu.es = "3 posiciones"
+        Menu.it = "3 posizioni"
+        Menu.fr = "3 positions"
+Positions2:  Action = SETF(GETREF(Prop.Positions),"INDEX(2,Prop.Positions.Format)")
+        Checked = User.Positions=2; FlyoutChild = TRUE
+        Menu.de = "4 Stellungen"
+        Menu.en = "4 positions"
+        Menu.es = "4 posiciones"
+        Menu.it = "4 posizioni"
+        Menu.fr = "4 positions"
+Actuator:  Action = 0
+        Menu.de = "Betätigung"
+        Menu.en = "Actuator"
+        Menu.es = "Accionamiento"
+        Menu.it = "Azionamento"
+        Menu.fr = "Commande"
+Actuator0:  Action = SETF(GETREF(Prop.Actuator),"INDEX(0,Prop.Actuator.Format)")
+        Checked = User.Actuator=0; FlyoutChild = TRUE
+        Menu.de = "Ohne Angabe"
+        Menu.en = "Not stated"
+        Menu.es = "Sin indicar"
+        Menu.it = "Non indicato"
+        Menu.fr = "Non indiqué"
+Actuator1:  Action = SETF(GETREF(Prop.Actuator),"INDEX(1,Prop.Actuator.Format)")
+        Checked = User.Actuator=1; FlyoutChild = TRUE
+        Menu.de = "Drehen (Wahlschalter)"
+        Menu.en = "Turning (selector)"
+        Menu.es = "Giro (selector)"
+        Menu.it = "Rotazione (selettore)"
+        Menu.fr = "Rotation (sélecteur)"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = IF(User.Positions=0,Width*(10/30),IF(User.Positions=1,Width*(5/30),0)); Y = Height; DirX = 0; DirY = -1
+Row  X = IF(User.Positions=0,Width*(20/30),IF(User.Positions=1,Width*0.5,Width*(10/30))); Y = Height; DirX = 0; DirY = -1
+Row  X = IF(User.Positions=0,Width*(20/30),IF(User.Positions=1,Width*(25/30),Width*(20/30))); Y = Height; DirX = 0; DirY = -1
+Row  X = IF(User.Positions=0,Width*(20/30),IF(User.Positions=1,Width*(25/30),Width)); Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Positions=2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.65
+
+[Geometry]
+NoShow = NOT(User.Positions=1)
+NoFill = TRUE
+MoveTo  X = Width*(5/30); Y = Height
+LineTo  X = Width*(5/30); Y = Height*0.65
+
+[Geometry]
+NoShow = NOT(OR(User.Positions=0,User.Positions=2))
+NoFill = TRUE
+MoveTo  X = Width*(10/30); Y = Height
+LineTo  X = Width*(10/30); Y = Height*0.65
+
+[Geometry]
+NoShow = NOT(User.Positions=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.65
+
+[Geometry]
+NoShow = NOT(OR(User.Positions=0,User.Positions=2))
+NoFill = TRUE
+MoveTo  X = Width*(20/30); Y = Height
+LineTo  X = Width*(20/30); Y = Height*0.65
+
+[Geometry]
+NoShow = NOT(User.Positions=1)
+NoFill = TRUE
+MoveTo  X = Width*(25/30); Y = Height
+LineTo  X = Width*(25/30); Y = Height*0.65
+
+[Geometry]
+NoShow = NOT(User.Positions=2)
+NoFill = TRUE
+MoveTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height*0.65
+
+[Geometry]
+NoShow = NOT(User.Positions=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.3616; Y = Height*(11.643/20)
+
+[Geometry]
+NoShow = NOT(AND(User.Actuator=1,User.Positions=0))
+NoFill = TRUE
+MoveTo  X = Width*(13.75/30); Y = Height*0.35
+LineTo  X = Width*0.425; Y = Height*0.35
+MoveTo  X = Width*(12.05/30); Y = Height*0.35
+LineTo  X = Width*(11.05/30); Y = Height*0.35
+MoveTo  X = Width*0.345; Y = Height*0.35
+LineTo  X = Width*(9.35/30); Y = Height*0.35
+MoveTo  X = Width*(8.65/30); Y = Height*0.35
+LineTo  X = Width*0.255; Y = Height*0.35
+MoveTo  X = Width*(6.95/30); Y = Height*0.35
+LineTo  X = Width*(5.95/30); Y = Height*0.35
+MoveTo  X = Width*0.175; Y = Height*0.35
+LineTo  X = Width*(4.4/30); Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(User.Positions=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.2083; Y = Height*0.6
+
+[Geometry]
+NoShow = NOT(AND(User.Actuator=1,User.Positions=1))
+NoFill = TRUE
+MoveTo  X = Width*(12.5/30); Y = Height*0.35
+LineTo  X = Width*(11.5/30); Y = Height*0.35
+MoveTo  X = Width*0.36; Y = Height*0.35
+LineTo  X = Width*(9.8/30); Y = Height*0.35
+MoveTo  X = Width*(9.1/30); Y = Height*0.35
+LineTo  X = Width*0.27; Y = Height*0.35
+MoveTo  X = Width*(7.4/30); Y = Height*0.35
+LineTo  X = Width*(6.4/30); Y = Height*0.35
+MoveTo  X = Width*0.19; Y = Height*0.35
+LineTo  X = Width*(4.7/30); Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(User.Positions=2)
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*(1.412/30); Y = Height*(12.247/20)
+
+[Geometry]
+NoShow = NOT(AND(User.Actuator=1,User.Positions=2))
+NoFill = TRUE
+MoveTo  X = Width*0.375; Y = Height*0.35
+LineTo  X = Width*(10.25/30); Y = Height*0.35
+MoveTo  X = Width*(9.55/30); Y = Height*0.35
+LineTo  X = Width*0.285; Y = Height*0.35
+MoveTo  X = Width*(7.85/30); Y = Height*0.35
+LineTo  X = Width*(6.85/30); Y = Height*0.35
+MoveTo  X = Width*0.205; Y = Height*0.35
+LineTo  X = Width*(5.15/30); Y = Height*0.35
+MoveTo  X = Width*(4.45/30); Y = Height*0.35
+LineTo  X = Width*(4.4/30); Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(User.Actuator=1)
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.45
+LineTo  X = Width*(4.4/30); Y = Height*0.45
+LineTo  X = Width*(4.4/30); Y = Height*0.25
+LineTo  X = Width*(5.8/30); Y = Height*0.25

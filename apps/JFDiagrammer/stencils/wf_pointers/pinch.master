@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Zusammenziehen: Geste 64 x 64 px: die Hand und Marken für die Bewegung.
+# Motiv: Hand mit Daumen und Zeigefinger, zwei Pfeile zu den Fingerspitzen hin.
+# Visio: „Zwei-Finger…“.
+master: Pinch
+name.de: Zusammenziehen
+name.en: Pinch
+name.es: Pellizcar
+name.it: Avvicina le dita
+name.fr: Pincer
+prompt.de: Touch-Geste „Zusammenziehen“ für mobile Drahtmodelle.
+prompt.en: “Pinch” touch gesture for mobile wireframes.
+prompt.es: Gesto táctil «Pellizcar» para esquemas móviles.
+prompt.it: Gesto touch «Avvicina le dita» per wireframe mobili.
+prompt.fr: Geste tactile « Pincer » pour les maquettes mobiles.
+keywords.de: zusammenziehen, Finger zusammen, verkleinern, zwei Finger, Geste, Touch
+keywords.en: pinch, pinch in, zoom out, two fingers, gesture, touch
+keywords.es: pellizcar, juntar los dedos, alejar, dos dedos, gesto, táctil
+keywords.it: avvicinare le dita, pizzico, rimpicciolire, due dita, gesto, touch
+keywords.fr: pincer, rapprocher les doigts, zoom arrière, deux doigts, geste, tactile
+svg: pinch.svg
+
+[Shape]
+Width = 12.8 mm
+Width.us = 0.512 in
+Height = 12.8 mm
+Height.us = 0.512 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Application Integration (category)
+name.de: Anwendungsintegration
+name.en: Application Integration
+name.es: Integración de aplicaciones
+name.it: Integrazione delle applicazioni
+name.fr: Intégration d'applications
+prompt.de: Anwendungsintegration: AWS-Kategoriesymbol. Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Application Integration: AWS category icon. Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Integración de aplicaciones: Icono de categoría de AWS. Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Integrazione delle applicazioni: Icona di categoria AWS. Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Intégration d'applications : Icône de catégorie AWS. Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Anwendungsintegration, AWS, Application, Integration
+keywords.en: Application Integration, AWS, Application, Integration
+keywords.es: Integración de aplicaciones, AWS, Application, Integration
+keywords.it: Integrazione delle applicazioni, AWS, Application, Integration
+keywords.fr: Intégration d'applications, AWS, Application, Integration
+text.de: Anwendungsintegration
+text.en: Application Integration
+text.es: Integración de aplicaciones
+text.it: Integrazione delle applicazioni
+text.fr: Intégration d'applications
+line_style: Connector
+svg: Arch-Category_Application-Integration_48.svg
+include: ../aws_common/icon.inc

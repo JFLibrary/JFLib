@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Straße 2 (SH-221, JD48; Visio: Straße 2): gerade Straße über zwei Zellen längs u, Gehwege, Fahrbahn und je Zelle
+# zwei Striche der Mittellinie (eigene Zeichnung).
+master: 3-D road 2
+name.de: Straße 2
+name.en: Road 2
+name.es: Carretera 2
+name.it: Strada 2
+name.fr: Route 2
+prompt.de: Straße 2: lange gerade Straße über zwei Zellen nach rechts unten; gespiegelt: nach links unten (isometrisch).
+prompt.en: Road 2: a long straight road over two cells to the lower right; flipped: to the lower left (isometric).
+prompt.es: Carretera 2: carretera recta larga sobre dos celdas hacia abajo a la derecha; reflejada: hacia abajo a la izquierda (isométrico).
+prompt.it: Strada 2: strada diritta lunga su due celle verso il basso a destra; riflessa: verso il basso a sinistra (isometrico).
+prompt.fr: Route 2 : longue route droite sur deux cellules vers le bas à droite ; retournée : vers le bas à gauche (isométrique).
+keywords.de: gerade, lang, Straße, Kachel, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: straight, long, road, tile, 3-D, isometric, directions, map
+keywords.es: recta, larga, carretera, 3D, isométrico, indicaciones
+keywords.it: diritta, lunga, strada, 3D, isometrico, indicazioni
+keywords.fr: droite, longue, route, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_road_2.svg
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 15 mm
+Height.us = 0.6 in
+QuickStyleFillColor = 106
+LocPinX = Width*0.5
+LocPinY = Height*0.5
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

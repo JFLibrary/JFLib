@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Jalousieaktor (SH-E05): Reiheneinbaugerät mit Klemmen, Lamellen und einem Pfeil auf und ab.
+# Rolle: Aktor, Ocker.
+master: Blind actuator
+name.de: Jalousieaktor
+name.en: Blind actuator
+name.es: Actuador de persianas
+name.it: Attuatore per tapparelle
+name.fr: Actionneur de stores
+prompt.de: Jalousieaktor im Verteiler: fährt Jalousien, Rollläden und Markisen und stellt die Lamellen.
+prompt.en: Blind actuator in the distribution board: moves blinds, shutters and awnings and sets the slats.
+prompt.es: Actuador de persianas en el cuadro: mueve persianas, contraventanas y toldos y orienta las lamas.
+prompt.it: Attuatore per tapparelle nel quadro: muove tapparelle, persiane e tende e orienta le lamelle.
+prompt.fr: Actionneur de stores dans le tableau : pilote stores, volets roulants et marquises et oriente les lamelles.
+keywords.de: Jalousieaktor, Rollladenaktor, Jalousie, Rollladen, Markise, Aktor, KNX
+keywords.en: blind actuator, shutter actuator, blind, shutter, awning, actuator, KNX
+keywords.es: actuador de persianas, persiana, toldo, lamas, actuador, KNX
+keywords.it: attuatore per tapparelle, tapparella, tenda, lamelle, attuatore, KNX
+keywords.fr: actionneur de stores, store, volet roulant, marquise, actionneur, KNX
+text.de: Jalousieaktor\n{fld 0}
+text.en: Blind actuator\n{fld 0}
+text.es: Actuador de persianas\n{fld 0}
+text.it: Attuatore per tapparelle\n{fld 0}
+text.fr: Actionneur de stores\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/blind_actuator.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "KNX TP"
+        Value.en = "KNX TP"
+        Value.es = "KNX TP"
+        Value.it = "KNX TP"
+        Value.fr = "KNX TP"

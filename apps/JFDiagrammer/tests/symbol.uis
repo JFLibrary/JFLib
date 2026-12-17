@@ -1,0 +1,73 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD52 (RE-14, RK-11): Symbol -- while the text is edited, Textwerkzeuge › Text ›
+# Symbol shows twenty characters and puts the one clicked at the caret, the editing goes on behind
+# it; with a shape selected, Einfügen › Text › Symbol puts it at the end of the shape's text (one
+# undo step); Weitere Symbole opens the dialog Symbol: a block's characters, the character code,
+# Einfügen keeps the dialog open; the character used last comes first in the gallery
+theme light
+cmd 4404
+drag 500,330 640,420
+cmd 4400
+key f2
+type "Preis "
+click tab:"Text"
+expect button:"Symbol" enabled
+click button:"Symbol"
+expect button:"€" exists
+expect menuitem:"Weitere Symbole …" exists
+click button:"€"
+type " 5"
+click 1000,700
+expect listitem:"Preis € 5" exists
+# not editing: at the end of the selected shape's text, one undo step (the shape edited last and
+# unchanged since: its editing goes on behind the symbol, as after Feld)
+click 570,375
+click tab:"Einfügen"
+expect button:"Symbol" enabled
+click button:"Symbol"
+click button:"©"
+click 1000,700
+expect listitem:"Preis € 5©" exists
+key ctrl+z
+expect listitem:"Preis € 5" exists
+# the dialog: the code 03C8 chooses ψ in Griechisch; Einfügen twice, the dialog stays
+click 570,375
+click tab:"Einfügen"
+click button:"Symbol"
+click menuitem:"Weitere Symbole …"
+expect dialog:"Symbol" exists
+click #2018706177
+key ctrl+a
+type "03C8"
+expect button:"ψ" checked
+click button:"Einfügen"
+expect dialog:"Symbol" exists
+expect listitem:"Preis € 5ψ" exists
+click button:"Einfügen"
+expect listitem:"Preis € 5ψψ" exists
+click button:"Schließen"
+expect dialog:"Symbol" missing
+# the one used last comes first in the gallery
+click button:"Symbol"
+expect button:"ψ" exists
+key esc
+# while the text is edited: the dialog's character at the caret, the editing goes on when it closes
+click 570,375
+key f2
+key end
+type "x"
+click tab:"Text"
+click button:"Symbol"
+click menuitem:"Weitere Symbole …"
+click #2018706177
+key ctrl+a
+type "2192"
+click button:"Einfügen"
+click button:"Schließen"
+type "y"
+click 1000,700
+expect listitem:"Preis € 5ψψx→y" exists
+# nothing selected: the command is grey
+click 1000,700
+click tab:"Einfügen"
+expect button:"Symbol" disabled

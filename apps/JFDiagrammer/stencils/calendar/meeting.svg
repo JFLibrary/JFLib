@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Meeting: three people at a table</title>
+  <path class="body" d="M4.5 33V30C4.5 26.4 7.8 24 12 24S19.5 26.4 19.5 30V33Z" fill="#F7F8FA" stroke="none"/>
+  <path class="ink" d="M4.5 33V30C4.5 26.4 7.8 24 12 24S19.5 26.4 19.5 30V33Z"/>
+  <circle class="body" cx="12" cy="18" r="4.2" fill="#F7F8FA" stroke="none"/>
+  <circle class="ink" cx="12" cy="18" r="4.2"/>
+  <path class="body" d="M28.5 33V30C28.5 26.4 31.8 24 36 24S43.5 26.4 43.5 30V33Z" fill="#F7F8FA" stroke="none"/>
+  <path class="ink" d="M28.5 33V30C28.5 26.4 31.8 24 36 24S43.5 26.4 43.5 30V33Z"/>
+  <circle class="body" cx="36" cy="18" r="4.2" fill="#F7F8FA" stroke="none"/>
+  <circle class="ink" cx="36" cy="18" r="4.2"/>
+  <path class="tint" d="M15 33V27.5C15 23.2 19 20.5 24 20.5S33 23.2 33 27.5V33Z" fill="#4F7396" stroke="none"/>
+  <path class="ink" d="M15 33V27.5C15 23.2 19 20.5 24 20.5S33 23.2 33 27.5V33Z"/>
+  <circle class="tint" cx="24" cy="14" r="5" fill="#4F7396" stroke="none"/>
+  <circle class="ink" cx="24" cy="14" r="5"/>
+  <rect class="shade" x="4" y="32" width="40" height="5" rx="1" fill="#DCDFE3" stroke="none"/>
+  <rect class="ink" x="4" y="32" width="40" height="5" rx="1"/>
+  <path class="ink" d="M9 37V43M39 37V43" stroke-width="2"/>
+</svg>

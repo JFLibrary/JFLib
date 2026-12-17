@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Vereinbarung (SH-038, JD36): eigene Grafik im Stil des Symbolsatzes (agreement.svg)
+master: Agreement
+name.de: Vereinbarung
+name.en: Agreement
+name.es: Acuerdo
+name.it: Accordo
+name.fr: Accord
+prompt.de: Eine Vereinbarung über einen Dienst, etwa ein Service-Level-Agreement (SLA) mit zugesagten Werten.
+prompt.en: An agreement about a service, such as a service level agreement (SLA) with committed targets.
+prompt.es: Un acuerdo sobre un servicio, como un acuerdo de nivel de servicio (SLA) con objetivos comprometidos.
+prompt.it: Un accordo su un servizio, come un accordo sul livello di servizio (SLA) con obiettivi concordati.
+prompt.fr: Un accord sur un service, par exemple un accord de niveau de service (SLA) avec des objectifs convenus.
+keywords.de: Vereinbarung, SLA, Service-Level, Servicevereinbarung, Vertrag, ITIL
+keywords.en: agreement, SLA, service level, contract, commitment, ITIL
+keywords.es: acuerdo, SLA, nivel de servicio, contrato, ITIL
+keywords.it: accordo, SLA, livello di servizio, contratto, ITIL
+keywords.fr: accord, SLA, niveau de service, contrat, ITIL
+text.de: Vereinbarung
+text.en: Agreement
+text.es: Acuerdo
+text.it: Accordo
+text.fr: Accord
+line_style: Connector
+svg: agreement.svg
+include: ../workflow_common/icon.inc

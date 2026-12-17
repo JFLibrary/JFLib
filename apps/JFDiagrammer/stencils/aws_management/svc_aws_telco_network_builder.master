@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Telco Network Builder
+name.de: AWS Telco Network Builder
+name.en: AWS Telco Network Builder
+name.es: AWS Telco Network Builder
+name.it: AWS Telco Network Builder
+name.fr: AWS Telco Network Builder
+prompt.de: AWS Telco Network Builder: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Telco Network Builder: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Telco Network Builder: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Telco Network Builder: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Telco Network Builder : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Telco Network Builder, AWS, Verwaltung und Steuerung, Telco, Network, Builder
+keywords.en: AWS Telco Network Builder, AWS, Management & Governance, Telco, Network, Builder
+keywords.es: AWS Telco Network Builder, AWS, Administración y gobernanza, Telco, Network, Builder
+keywords.it: AWS Telco Network Builder, AWS, Gestione e governance, Telco, Network, Builder
+keywords.fr: AWS Telco Network Builder, AWS, Gestion et gouvernance, Telco, Network, Builder
+text.de: AWS Telco Network Builder
+text.en: AWS Telco Network Builder
+text.es: AWS Telco Network Builder
+text.it: AWS Telco Network Builder
+text.fr: AWS Telco Network Builder
+line_style: Connector
+svg: Arch_AWS-Telco-Network-Builder_48.svg
+include: ../aws_common/icon.inc

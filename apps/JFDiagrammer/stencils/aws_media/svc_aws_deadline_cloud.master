@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Deadline Cloud
+name.de: AWS Deadline Cloud
+name.en: AWS Deadline Cloud
+name.es: AWS Deadline Cloud
+name.it: AWS Deadline Cloud
+name.fr: AWS Deadline Cloud
+prompt.de: AWS Deadline Cloud: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Deadline Cloud: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Deadline Cloud: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Deadline Cloud: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Deadline Cloud : Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Deadline Cloud, AWS, Mediendienste, Deadline, Cloud
+keywords.en: AWS Deadline Cloud, AWS, Media Services, Deadline, Cloud
+keywords.es: AWS Deadline Cloud, AWS, Servicios multimedia, Deadline, Cloud
+keywords.it: AWS Deadline Cloud, AWS, Servizi multimediali, Deadline, Cloud
+keywords.fr: AWS Deadline Cloud, AWS, Services multimédias, Deadline, Cloud
+text.de: AWS Deadline Cloud
+text.en: AWS Deadline Cloud
+text.es: AWS Deadline Cloud
+text.it: AWS Deadline Cloud
+text.fr: AWS Deadline Cloud
+line_style: Connector
+svg: Arch_AWS-Deadline-Cloud_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,3 @@
+#!args --check --only stencils/aws,stencils/bld,stencils/services
+# diagramiotest --check, the largest stencil groups, part 1 (tests/vsdx.uis says how the groups are
+# split; vsdx_stencils3.uis leaves these out)

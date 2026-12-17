@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>ATM switch, 3-D: a 1U box with the ATM mark (cells and an arrow) and duplex fibre ports</title>
+  <polygon class="top" points="4,24 53,24 61,16 12,16" fill="#D8E1EA"/>
+  <polygon class="side" points="53,24 61,16 61,28 53,36" fill="#6C8EB1"/>
+  <rect class="front" x="4" y="24" width="49" height="12" fill="#ACBFD3"/>
+  <polyline class="deep" points="6.8,24 6.8,36" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="50.2,24 50.2,36" stroke="#415D7A" stroke-width="0.75"/>
+  <rect class="deep" x="9" y="25.8" width="10.5" height="8.4" rx="0.8" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="10.4" y="27" width="2" height="2" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="13.3" y="27" width="2" height="2" fill="#ECF0F5" stroke="none"/>
+  <rect class="screen" x="16.2" y="27" width="2" height="2" fill="#ECF0F5" stroke="none"/>
+  <polyline class="screen" points="10.4,31.6 18,31.6" stroke="#ECF0F5" stroke-width="0.9"/>
+  <polyline class="screen" points="16.7,30.3 18,31.6 16.7,32.9" stroke="#ECF0F5" stroke-width="0.9"/>
+  <rect class="deep" x="22" y="26.4" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="23.85" y="26.4" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="26.3" y="26.4" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="28.15" y="26.4" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30.6" y="26.4" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="32.45" y="26.4" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="34.9" y="26.4" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="36.75" y="26.4" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="39.2" y="26.4" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="41.05" y="26.4" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43.5" y="26.4" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="45.35" y="26.4" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22" y="30.8" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="23.85" y="30.8" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="26.3" y="30.8" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="28.15" y="30.8" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30.6" y="30.8" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="32.45" y="30.8" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="34.9" y="30.8" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="36.75" y="30.8" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="39.2" y="30.8" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="41.05" y="30.8" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43.5" y="30.8" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="45.35" y="30.8" width="1.4" height="2.6" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="47.9" cy="27.5" r="0.85" fill="#3C9A5F" stroke="none"/>
+</svg>

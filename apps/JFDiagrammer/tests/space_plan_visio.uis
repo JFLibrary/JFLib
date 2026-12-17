@@ -1,0 +1,9 @@
+#!args apps/JFDiagrammer/tests/plan_visio_space.vsdx --no-system-fonts
+# JFDiagrammer, JD51: a drawing Visio made from its space plan template brings the register Plan in its
+# form for space plans -- plan_visio_space.vsdx is our own empty plan page (plan_page.vsdx) with the
+# EventList Visio 16 writes into drawings of its space plan template (EventItem Targets "Aec" and
+# "FMModel", measured 2026-12-08): the space plan's form shows, not the building plan's
+expect tab:"Plan" exists
+click tab:"Plan"
+expect button:"Shapes beschriften..." exists
+expect button:"Bemaßung hinzufügen" missing

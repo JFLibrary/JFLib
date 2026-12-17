@@ -1,0 +1,79 @@
+# Erzeugt von stencils/make_fault_tree.py (JD36) -- nicht von Hand ändern.
+# Prioritäts-UND-Gatter (SH-037): das UND-Gatter mit einem Balken über der Grundlinie (Teil Ink).
+master: Priority AND gate
+name.de: Prioritäts-UND-Gatter
+name.en: Priority AND gate
+name.es: Puerta Y con prioridad
+name.it: Porta AND con priorità
+name.fr: Porte ET prioritaire
+prompt.de: Wie UND, aber die Eingangsereignisse müssen in der Reihenfolge von links nach rechts eintreten.
+prompt.en: Like AND, but the input events must occur in order from left to right.
+prompt.es: Como Y, pero los eventos de entrada deben ocurrir en orden de izquierda a derecha.
+prompt.it: Come AND, ma gli eventi di ingresso devono verificarsi in ordine da sinistra a destra.
+prompt.fr: Comme ET, mais les événements d'entrée doivent survenir dans l'ordre de gauche à droite.
+keywords.de: Priorität, UND, Reihenfolge, Gatter, Fehlerbaum
+keywords.en: priority, AND, sequence, gate, fault tree
+keywords.es: prioridad, Y, secuencia, puerta
+keywords.it: priorità, AND, sequenza, porta
+keywords.fr: priorité, ET, séquence, porte
+line_style: Connector
+
+[Shape]
+Width = 16 mm
+Width.us = 0.64 in
+Height = 16 mm
+Height.us = 0.64 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width+1 mm
+TxtPinX.us = Width+0.04 in
+TxtPinY = Height*0.5
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+SelectMode = 0
+ObjType = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "FaultTree;Gate"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.5
+EllipticalArcTo  X = 0; Y = Height*0.5; A = Width*0.5; B = Height; C = 0 deg; D = Width/Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+MoveTo  X = Width*0.08; Y = Height*0.16
+LineTo  X = Width*0.92; Y = Height*0.16
+LineTo  X = Width*0.92; Y = Height*0.16+0.8 mm
+LineTo  X = Width*0.08; Y = Height*0.16+0.8 mm
+LineTo  X = Width*0.08; Y = Height*0.16

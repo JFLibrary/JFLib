@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 19.2" width="128" height="76.8"
+     fill="none" stroke="#2E343B" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>Car 3, isometric</title>
+  <polygon class="front" points="9.12,8.88 17.12,12.88 17.12,7.44 9.12,3.44" fill="#ACBFD3"/>
+  <polygon class="side" points="21.28,10.8 17.12,12.88 17.12,7.44 21.28,5.36" fill="#6C8EB1"/>
+  <polygon class="top" points="13.28,1.36 21.28,5.36 17.12,7.44 9.12,3.44" fill="#D8E1EA"/>
+  <polygon class="front" points="17.12,12.88 18.72,13.68 18.72,11.44 17.12,10.64" fill="#ACBFD3"/>
+  <polygon class="side" points="22.88,11.6 18.72,13.68 18.72,11.44 22.88,9.36" fill="#6C8EB1"/>
+  <polygon class="top" points="21.28,8.56 22.88,9.36 18.72,11.44 17.12,10.64" fill="#D8E1EA"/>
+  <polygon class="screen" points="20.96,8.08 17.44,9.84 17.44,7.92 20.96,6.16" fill="#ECF0F5" stroke="none"/>
+  <polygon class="screen" points="14.88,8.88 16.64,9.76 16.64,7.84 14.88,6.96" fill="#ECF0F5" stroke="none"/>
+  <polygon class="deep" points="10.24,10.4 11.68,11.12 11.68,9.36 10.24,8.64" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="15.84,13.2 17.28,13.92 17.28,12.16 15.84,11.44" fill="#415D7A" stroke="none"/>
+</svg>

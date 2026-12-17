@@ -1,0 +1,137 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Energiedreieck (ISO 1219-1): gleichseitig, 6 mm, Spitze nach rechts; hohl = pneumatisch, voll = hydraulisch
+# (Kontextmenü).  Visio: Pneum./Hyd. Energie.
+master: Energy triangle
+name.de: Energiedreieck
+name.en: Energy triangle
+name.es: Triángulo de energía
+name.it: Triangolo dell'energia
+name.fr: Triangle d'énergie
+prompt.de: Energiedreieck nach ISO 1219-1: zeigt die Richtung des Energieflusses, hohl für Druckluft, voll für Hydraulik. Varianten im Kontextmenü.
+prompt.en: Energy triangle to ISO 1219-1: it shows the direction of the energy flow, hollow for compressed air, solid for hydraulics. Variants in the context menu.
+prompt.es: Triángulo de energía según ISO 1219-1: indica la dirección del flujo de energía, hueco para aire comprimido, lleno para hidráulica. Variantes en el menú contextual.
+prompt.it: Triangolo dell'energia secondo ISO 1219-1: indica la direzione del flusso di energia, vuoto per aria compressa, pieno per oleodinamica. Varianti nel menu contestuale.
+prompt.fr: Triangle d'énergie selon l'ISO 1219-1 : il indique le sens du flux d'énergie, creux pour l'air comprimé, plein pour l'hydraulique. Variantes dans le menu contextuel.
+keywords.de: Energiedreieck, Energierichtung, Dreieck, pneumatisch, hydraulisch, ISO 1219
+keywords.en: energy triangle, energy direction, triangle, pneumatic, hydraulic, ISO 1219
+keywords.es: triángulo de energía, dirección de la energía, neumático, hidráulico, ISO 1219
+keywords.it: triangolo dell'energia, direzione dell'energia, pneumatico, idraulico, ISO 1219
+keywords.fr: triangle d'énergie, sens de l'énergie, pneumatique, hydraulique, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+Medium:  Value = MAX(0,LOOKUP(Prop.Medium,Prop.Medium.Format))
+
+[Property]
+Medium:  Type = 1
+        Label.de = "Medium"
+        Label.en = "Medium"
+        Label.es = "Fluido"
+        Label.it = "Fluido"
+        Label.fr = "Fluide"
+        Prompt.de = "Hydraulisch (volles Dreieck) oder pneumatisch (hohles Dreieck), ISO 1219-1"
+        Prompt.en = "Hydraulic (solid triangle) or pneumatic (hollow triangle), ISO 1219-1"
+        Prompt.es = "Hidráulico (triángulo lleno) o neumático (triángulo hueco), ISO 1219-1"
+        Prompt.it = "Idraulico (triangolo pieno) o pneumatico (triangolo vuoto), ISO 1219-1"
+        Prompt.fr = "Hydraulique (triangle plein) ou pneumatique (triangle creux), ISO 1219-1"
+        Format.de = "Pneumatisch;Hydraulisch"
+        Format.en = "Pneumatic;Hydraulic"
+        Format.es = "Neumático;Hidráulico"
+        Format.it = "Pneumatico;Idraulico"
+        Format.fr = "Pneumatique;Hydraulique"
+        Value = INDEX(0,Prop.Medium.Format)
+
+[Actions]
+Medium:  Action = 0
+        Menu.de = "Medium"
+        Menu.en = "Medium"
+        Menu.es = "Fluido"
+        Menu.it = "Fluido"
+        Menu.fr = "Fluide"
+Medium0:  Action = SETF(GETREF(Prop.Medium),"INDEX(0,Prop.Medium.Format)")
+        Checked = User.Medium=0; FlyoutChild = TRUE
+        Menu.de = "Pneumatisch"
+        Menu.en = "Pneumatic"
+        Menu.es = "Neumático"
+        Menu.it = "Pneumatico"
+        Menu.fr = "Pneumatique"
+Medium1:  Action = SETF(GETREF(Prop.Medium),"INDEX(1,Prop.Medium.Format)")
+        Checked = User.Medium=1; FlyoutChild = TRUE
+        Menu.de = "Hydraulisch"
+        Menu.en = "Hydraulic"
+        Menu.es = "Hidráulico"
+        Menu.it = "Idraulico"
+        Menu.fr = "Hydraulique"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Medium=0)
+MoveTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.8
+LineTo  X = Width*0.25; Y = Height*0.2
+LineTo  X = Width*0.85; Y = Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Medium=1)
+MoveTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.8
+LineTo  X = Width*0.25; Y = Height*0.2
+LineTo  X = Width*0.85; Y = Height*0.5

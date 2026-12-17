@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon WorkSpaces
+name.de: Amazon WorkSpaces
+name.en: Amazon WorkSpaces
+name.es: Amazon WorkSpaces
+name.it: Amazon WorkSpaces
+name.fr: Amazon WorkSpaces
+prompt.de: Amazon WorkSpaces: AWS-Dienst (Endbenutzer-Computing). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon WorkSpaces: AWS service (End User Computing). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon WorkSpaces: Servicio de AWS (Informática para usuarios finales). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon WorkSpaces: Servizio AWS (Elaborazione per utenti finali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon WorkSpaces : Service AWS (Informatique pour utilisateurs finaux). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon WorkSpaces, AWS, Endbenutzer-Computing, WorkSpaces
+keywords.en: Amazon WorkSpaces, AWS, End User Computing, WorkSpaces
+keywords.es: Amazon WorkSpaces, AWS, Informática para usuarios finales, WorkSpaces
+keywords.it: Amazon WorkSpaces, AWS, Elaborazione per utenti finali, WorkSpaces
+keywords.fr: Amazon WorkSpaces, AWS, Informatique pour utilisateurs finaux, WorkSpaces
+text.de: Amazon WorkSpaces
+text.en: Amazon WorkSpaces
+text.es: Amazon WorkSpaces
+text.it: Amazon WorkSpaces
+text.fr: Amazon WorkSpaces
+line_style: Connector
+svg: Arch_Amazon-WorkSpaces_48.svg
+include: ../aws_common/icon.inc

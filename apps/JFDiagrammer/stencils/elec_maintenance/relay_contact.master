@@ -1,0 +1,216 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Relaiskontakt (IEC 60617-7), waagrecht in Signalrichtung: der Kontakt aus Schalter und Relais eine
+# Vierteldrehung nach rechts gedreht, Kasten 20 x 10 mm, Anschlüsse links und rechts auf halber Höhe, das
+# Kontaktstück steigt nach rechts.  Kontakt (Schließer, Öffner, Wechsler) und Verzögerung im Kontextmenü;
+# beim Wechsler liegt der Öffner rechts oben (Punkt 2), der Schließer rechts unten (Punkt 3), sonst liegen
+# beide auf dem rechten Anschluss.  Visios „Relaiskontakt“.
+master: Relay contact
+name.de: Relaiskontakt
+name.en: Relay contact
+name.es: Contacto de relé
+name.it: Contatto di relè
+name.fr: Contact de relais
+prompt.de: Relaiskontakt nach IEC 60617-7, waagrecht in Signalrichtung: Schließer, Öffner oder Wechsler; auch verzögert. Varianten im Kontextmenü.
+prompt.en: Relay contact to IEC 60617-7, horizontal in the direction of the signal: make, break or change-over contact; also delayed. Variants in the context menu.
+prompt.es: Contacto de relé según IEC 60617-7, horizontal en el sentido de la señal: cierre, apertura o conmutado; también retardado. Variantes en el menú contextual.
+prompt.it: Contatto di relè secondo IEC 60617-7, orizzontale nel verso del segnale: chiusura, apertura o scambio; anche ritardato. Varianti nel menu contestuale.
+prompt.fr: Contact de relais selon la CEI 60617-7, horizontal dans le sens du signal : fermeture, ouverture ou inverseur ; aussi temporisé. Variantes dans le menu contextuel.
+keywords.de: Relaiskontakt, Kontakt, Schließer, Öffner, Wechsler, waagrecht, Funktionsplan, IEC 60617-7
+keywords.en: relay contact, contact, make contact, break contact, change-over, horizontal, function diagram, IEC 60617-7
+keywords.es: contacto de relé, contacto, cierre, apertura, conmutado, horizontal, esquema funcional, IEC 60617-7
+keywords.it: contatto di relè, contatto, chiusura, apertura, scambio, orizzontale, schema funzionale, IEC 60617-7
+keywords.fr: contact de relais, contact, fermeture, ouverture, inverseur, horizontal, schéma fonctionnel, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Maintenance"
+Contact:  Value = MAX(0,LOOKUP(Prop.Contact,Prop.Contact.Format))
+Delay:  Value = MAX(0,LOOKUP(Prop.Delay,Prop.Delay.Format))
+
+[Property]
+Contact:  Type = 1
+        Label.de = "Kontakt"
+        Label.en = "Contact"
+        Label.es = "Contacto"
+        Label.it = "Contatto"
+        Label.fr = "Contact"
+        Prompt.de = "Schließer, Öffner oder Wechsler"
+        Prompt.en = "Make, break or change-over contact"
+        Prompt.es = "Contacto de cierre, de apertura o conmutado"
+        Prompt.it = "Contatto di chiusura, di apertura o di scambio"
+        Prompt.fr = "Contact à fermeture, à ouverture ou inverseur"
+        Format.de = "Schließer;Öffner;Wechsler"
+        Format.en = "Make contact;Break contact;Change-over contact"
+        Format.es = "Cierre (NA);Apertura (NC);Conmutado"
+        Format.it = "Chiusura (NA);Apertura (NC);Scambio"
+        Format.fr = "Fermeture (NO);Ouverture (NF);Inverseur"
+        Value = INDEX(0,Prop.Contact.Format)
+Delay:  Type = 1
+        Label.de = "Verzögerung"
+        Label.en = "Delay"
+        Label.es = "Retardo"
+        Label.it = "Ritardo"
+        Label.fr = "Temporisation"
+        Prompt.de = "Ohne, beim Anzug (Schließen) oder beim Abfall (Öffnen) verzögert"
+        Prompt.en = "None, delayed on operating (closing) or on release (opening)"
+        Prompt.es = "Sin retardo, retardado a la conexión o a la desconexión"
+        Prompt.it = "Senza, ritardato all'eccitazione o alla diseccitazione"
+        Prompt.fr = "Sans, temporisé au travail ou au repos"
+        Format.de = "Unverzögert;Anzugverzögert;Abfallverzögert"
+        Format.en = "Not delayed;Delayed on operating;Delayed on release"
+        Format.es = "Sin retardo;Retardo a la conexión;Retardo a la desconexión"
+        Format.it = "Non ritardato;Ritardato all'eccitazione;Ritardato alla diseccitazione"
+        Format.fr = "Non temporisé;Temporisé au travail;Temporisé au repos"
+        Value = INDEX(0,Prop.Delay.Format)
+
+[Actions]
+Contact:  Action = 0
+        Menu.de = "Kontakt"
+        Menu.en = "Contact"
+        Menu.es = "Contacto"
+        Menu.it = "Contatto"
+        Menu.fr = "Contact"
+Contact0:  Action = SETF(GETREF(Prop.Contact),"INDEX(0,Prop.Contact.Format)")
+        Checked = User.Contact=0; FlyoutChild = TRUE
+        Menu.de = "Schließer"
+        Menu.en = "Make contact"
+        Menu.es = "Cierre (NA)"
+        Menu.it = "Chiusura (NA)"
+        Menu.fr = "Fermeture (NO)"
+Contact1:  Action = SETF(GETREF(Prop.Contact),"INDEX(1,Prop.Contact.Format)")
+        Checked = User.Contact=1; FlyoutChild = TRUE
+        Menu.de = "Öffner"
+        Menu.en = "Break contact"
+        Menu.es = "Apertura (NC)"
+        Menu.it = "Apertura (NC)"
+        Menu.fr = "Ouverture (NF)"
+Contact2:  Action = SETF(GETREF(Prop.Contact),"INDEX(2,Prop.Contact.Format)")
+        Checked = User.Contact=2; FlyoutChild = TRUE
+        Menu.de = "Wechsler"
+        Menu.en = "Change-over contact"
+        Menu.es = "Conmutado"
+        Menu.it = "Scambio"
+        Menu.fr = "Inverseur"
+Delay:  Action = 0
+        Menu.de = "Verzögerung"
+        Menu.en = "Delay"
+        Menu.es = "Retardo"
+        Menu.it = "Ritardo"
+        Menu.fr = "Temporisation"
+Delay0:  Action = SETF(GETREF(Prop.Delay),"INDEX(0,Prop.Delay.Format)")
+        Checked = User.Delay=0; FlyoutChild = TRUE
+        Menu.de = "Unverzögert"
+        Menu.en = "Not delayed"
+        Menu.es = "Sin retardo"
+        Menu.it = "Non ritardato"
+        Menu.fr = "Non temporisé"
+Delay1:  Action = SETF(GETREF(Prop.Delay),"INDEX(1,Prop.Delay.Format)")
+        Checked = User.Delay=1; FlyoutChild = TRUE
+        Menu.de = "Anzugverzögert"
+        Menu.en = "Delayed on operating"
+        Menu.es = "Retardo a la conexión"
+        Menu.it = "Ritardato all'eccitazione"
+        Menu.fr = "Temporisé au travail"
+Delay2:  Action = SETF(GETREF(Prop.Delay),"INDEX(2,Prop.Delay.Format)")
+        Checked = User.Delay=2; FlyoutChild = TRUE
+        Menu.de = "Abfallverzögert"
+        Menu.en = "Delayed on release"
+        Menu.es = "Retardo a la desconexión"
+        Menu.it = "Ritardato alla diseccitazione"
+        Menu.fr = "Temporisé au repos"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = IF(User.Contact=2,Height,Height*0.5); DirX = -1; DirY = 0
+Row  X = Width; Y = IF(User.Contact=2,0,Height*0.5); DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Contact=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.5
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.65; Y = Height*0.5
+MoveTo  X = Width*0.3; Y = Height*0.5
+LineTo  X = Width*0.71; Y = Height*0.86
+
+[Geometry]
+NoShow = NOT(User.Contact=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.5
+MoveTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width*0.65; Y = Height*0.92
+MoveTo  X = Width*0.3; Y = Height*0.5
+LineTo  X = Width*0.71; Y = Height*0.86
+
+[Geometry]
+NoShow = NOT(User.Contact=2)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3; Y = Height*0.5
+MoveTo  X = Width*0.3; Y = Height*0.5
+LineTo  X = Width*0.71; Y = Height*0.86
+MoveTo  X = Width; Y = Height
+LineTo  X = Width*0.65; Y = Height
+LineTo  X = Width*0.65; Y = Height*0.74
+MoveTo  X = Width; Y = 0
+LineTo  X = Width*0.65; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Delay=1)
+NoFill = TRUE
+MoveTo  X = Width*0.595; Y = Height*0.84
+EllipticalArcTo  X = Width*0.415; Y = Height*0.84; A = Width*0.505; B = Height*0.96; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.505; Y = Height*0.96
+LineTo  X = Width*0.505; Y = Height*0.68
+
+[Geometry]
+NoShow = NOT(User.Delay=2)
+NoFill = TRUE
+MoveTo  X = Width*0.595; Y = Height*0.96
+EllipticalArcTo  X = Width*0.415; Y = Height*0.96; A = Width*0.505; B = Height*0.84; C = 0 deg; D = Width/Height*0.5
+MoveTo  X = Width*0.505; Y = Height*0.84
+LineTo  X = Width*0.505; Y = Height*0.68

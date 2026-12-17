@@ -1,0 +1,112 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Gruppenadresse (SH-E05): Schild in Papiergröße (16 x 6 mm, Normal) zum Auflegen auf eine Verbindung; der Text
+# ist ein Feld „Haupt/Mittel/Unter“ aus den Shape-Daten (dreistufig), die Zahlen mit FORMAT(…,"0").  Kein
+# ShapeSplit: das Schild teilt den Verbinder nicht, auf den es gelegt wird.
+master: Group address
+name.de: Gruppenadresse
+name.en: Group address
+name.es: Dirección de grupo
+name.it: Indirizzo di gruppo
+name.fr: Adresse de groupe
+prompt.de: Gruppenadresse als kleines Schild auf einer Verbindung; Haupt-, Mittel- und Untergruppe stehen in den Shape-Daten.
+prompt.en: Group address as a small tag on a connection; main, middle and sub group are in the shape data.
+prompt.es: Dirección de grupo como pequeña etiqueta sobre una conexión; grupo principal, intermedio y subgrupo en los datos.
+prompt.it: Indirizzo di gruppo come piccola etichetta su un collegamento; gruppo principale, intermedio e sottogruppo nei dati.
+prompt.fr: Adresse de groupe en petite étiquette sur une liaison ; groupe principal, intermédiaire et sous-groupe dans les données.
+keywords.de: Gruppenadresse, KNX, Adresse, Schild, Hauptgruppe, Funktion
+keywords.en: group address, KNX, address, tag, main group, function
+keywords.es: dirección de grupo, KNX, dirección, etiqueta, grupo principal
+keywords.it: indirizzo di gruppo, KNX, indirizzo, etichetta, gruppo principale
+keywords.fr: adresse de groupe, KNX, adresse, étiquette, groupe principal
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = 16 mm
+Width.us = 0.625 in
+Height = 6 mm
+Height.us = 0.25 in
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[Property]
+Main: Type = 2
+      Label.de = "Hauptgruppe"
+      Label.en = "Main group"
+      Label.es = "Grupo principal"
+      Label.it = "Gruppo principale"
+      Label.fr = "Groupe principal"
+      Prompt.de = "Hauptgruppe (0 bis 31), meist das Gewerk, z. B. Licht"
+      Prompt.en = "Main group (0 to 31), usually the trade, e.g. lighting"
+      Prompt.es = "Grupo principal (0 a 31), normalmente el oficio, p. ej. iluminación"
+      Prompt.it = "Gruppo principale (da 0 a 31), di solito l'impianto, ad es. luci"
+      Prompt.fr = "Groupe principal (0 à 31), en général le lot, p. ex. éclairage"
+      Format = "0"
+      Value = 1
+Middle: Type = 2
+        Label.de = "Mittelgruppe"
+        Label.en = "Middle group"
+        Label.es = "Grupo intermedio"
+        Label.it = "Gruppo intermedio"
+        Label.fr = "Groupe intermédiaire"
+        Prompt.de = "Mittelgruppe (0 bis 7), z. B. das Geschoss oder die Funktion"
+        Prompt.en = "Middle group (0 to 7), e.g. the floor or the function"
+        Prompt.es = "Grupo intermedio (0 a 7), p. ej. la planta o la función"
+        Prompt.it = "Gruppo intermedio (da 0 a 7), ad es. il piano o la funzione"
+        Prompt.fr = "Groupe intermédiaire (0 à 7), p. ex. l'étage ou la fonction"
+        Format = "0"
+        Value = 0
+Sub: Type = 2
+     Label.de = "Untergruppe"
+     Label.en = "Sub group"
+     Label.es = "Subgrupo"
+     Label.it = "Sottogruppo"
+     Label.fr = "Sous-groupe"
+     Prompt.de = "Untergruppe (0 bis 255), die einzelne Funktion"
+     Prompt.en = "Sub group (0 to 255), the single function"
+     Prompt.es = "Subgrupo (0 a 255), la función individual"
+     Prompt.it = "Sottogruppo (da 0 a 255), la singola funzione"
+     Prompt.fr = "Sous-groupe (0 à 255), la fonction individuelle"
+     Format = "0"
+     Value = 1
+GroupName: Type = 0
+           Label.de = "Bezeichnung"
+           Label.en = "Name"
+           Label.es = "Nombre"
+           Label.it = "Nome"
+           Label.fr = "Nom"
+           Prompt.de = "Was die Gruppenadresse schaltet oder meldet, z. B. Licht Wohnen schalten"
+           Prompt.en = "What the group address switches or reports, e.g. switch living room light"
+           Prompt.es = "Qué conmuta o informa la dirección de grupo, p. ej. conmutar luz salón"
+           Prompt.it = "Cosa commuta o segnala l'indirizzo di gruppo, ad es. commutare luce soggiorno"
+           Prompt.fr = "Ce que l'adresse de groupe commute ou signale, p. ex. commuter lumière séjour"
+           Value = ""
+
+[Field]
+Row  Value = FORMAT(Prop.Main,"0")&"/"&FORMAT(Prop.Middle,"0")&"/"&FORMAT(Prop.Sub,"0"); Format = "@"; Type = 0
+
+[Character]
+Row  Size = 7 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# das Schild
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

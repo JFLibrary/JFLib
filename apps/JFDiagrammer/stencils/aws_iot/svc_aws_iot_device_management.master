@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Device Management
+name.de: AWS IoT Device Management
+name.en: AWS IoT Device Management
+name.es: AWS IoT Device Management
+name.it: AWS IoT Device Management
+name.fr: AWS IoT Device Management
+prompt.de: AWS IoT Device Management: AWS-Dienst (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Device Management: AWS service (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Device Management: Servicio de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Device Management: Servizio AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Device Management : Service AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Device Management, AWS, Internet der Dinge, IoT, Device, Management
+keywords.en: AWS IoT Device Management, AWS, Internet of Things, IoT, Device, Management
+keywords.es: AWS IoT Device Management, AWS, Internet de las cosas, IoT, Device, Management
+keywords.it: AWS IoT Device Management, AWS, Internet delle cose, IoT, Device, Management
+keywords.fr: AWS IoT Device Management, AWS, Internet des objets, IoT, Device, Management
+text.de: AWS IoT Device Management
+text.en: AWS IoT Device Management
+text.es: AWS IoT Device Management
+text.it: AWS IoT Device Management
+text.fr: AWS IoT Device Management
+line_style: Connector
+svg: Arch_AWS-IoT-Device-Management_48.svg
+include: ../aws_common/icon.inc

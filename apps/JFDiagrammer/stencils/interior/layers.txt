@@ -1,0 +1,39 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+shape_categories: Furniture
+
+[aligned]
+layer: Dimensions
+shape_categories: Dimension
+
+[callout_straight]
+layer: Annotations
+shape_categories: -
+
+[datum, drawing_scale, north_arrow_1, scale_bar, text_8pt]
+layer: Annotations
+shape_categories: Annotation
+
+[room, room_l, room_t, wall]
+shape_categories: Wall
+
+[telephone]
+layer: Equipment, Power/Comm.
+shape_categories: Furniture
+
+[television]
+layer: Equipment, Electrical Appliance
+shape_categories: Appliance
+
+[title_block_small]
+layer: -
+shape_categories: TitleBlock
+
+[double_bed, single_bed, wide_bed, french_bed, bunk_bed, nightstand, dresser, dresser_*, bookcase, sofa, loveseat, recliner, lounger, footstool, chair, *_table, desk, grand_piano, upright_piano, floor_lamp, floor_lamp_side, palm, leafy_plant]
+layer: Furniture, Movable Furnishings
+
+[wall_tv]
+layer: Equipment
+
+[kitchen_sink_*, shower, *bathtub, toilet, wall_hung_toilet, bidet, pedestal_basin_*, vanity]
+layer: Fixtures, Plumbing Fixture

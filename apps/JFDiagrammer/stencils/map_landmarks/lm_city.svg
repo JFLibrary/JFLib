@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>City, 3-D landmark</title>
+  <polygon class="top" points="8,13 34,13 39,8 13,8" fill="#D8E1EA"/>
+  <polygon class="side" points="34,13 39,8 39,30 34,35" fill="#6C8EB1"/>
+  <rect class="front" x="8" y="13" width="26" height="22" fill="#ACBFD3"/>
+  <rect class="deep" x="10" y="15" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="14" y="15" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="18" y="15" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22" y="15" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="26" y="15" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30" y="15" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="10" y="19" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="14" y="19" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="18" y="19" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22" y="19" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="26" y="19" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30" y="19" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="10" y="23" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="14" y="23" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="18" y="23" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22" y="23" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="26" y="23" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30" y="23" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="10" y="27" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="14" y="27" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="18" y="27" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22" y="27" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="26" y="27" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30" y="27" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="25,7 36,7 41,2 30,2" fill="#D8E1EA"/>
+  <polygon class="side" points="36,7 41,2 41,30 36,35" fill="#6C8EB1"/>
+  <rect class="front" x="25" y="7" width="11" height="28" fill="#ACBFD3"/>
+  <rect class="deep" x="27.25" y="9" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31.75" y="9" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.25" y="13" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31.75" y="13" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.25" y="17" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31.75" y="17" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.25" y="21" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31.75" y="21" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.25" y="25" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31.75" y="25" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.25" y="29" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="31.75" y="29" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="41,15 51,15 56,10 46,10" fill="#D8E1EA"/>
+  <polygon class="side" points="51,15 56,10 56,30 51,35" fill="#6C8EB1"/>
+  <rect class="front" x="41" y="15" width="10" height="20" fill="#ACBFD3"/>
+  <rect class="deep" x="43" y="17" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="47" y="17" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43" y="21" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="47" y="21" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43" y="25" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="47" y="25" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43" y="29" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="47" y="29" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="2,25 15,25 20,20 7,20" fill="#D8E1EA"/>
+  <polygon class="side" points="15,25 20,20 20,35 15,40" fill="#6C8EB1"/>
+  <rect class="front" x="2" y="25" width="13" height="15" fill="#ACBFD3"/>
+  <rect class="deep" x="3.83" y="27" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="7.5" y="27" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="11.17" y="27" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="3.83" y="31" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="7.5" y="31" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="11.17" y="31" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="3.83" y="35" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="7.5" y="35" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="11.17" y="35" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="17,20 29,20 34,15 22,15" fill="#D8E1EA"/>
+  <polygon class="side" points="29,20 34,15 34,35 29,40" fill="#6C8EB1"/>
+  <rect class="front" x="17" y="20" width="12" height="20" fill="#ACBFD3"/>
+  <rect class="deep" x="18.67" y="22" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22" y="22" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="25.33" y="22" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="18.67" y="26" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22" y="26" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="25.33" y="26" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="18.67" y="30" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22" y="30" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="25.33" y="30" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="18.67" y="34" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22" y="34" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="25.33" y="34" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="31,28 45,28 50,23 36,23" fill="#D8E1EA"/>
+  <polygon class="side" points="45,28 50,23 50,35 45,40" fill="#6C8EB1"/>
+  <rect class="front" x="31" y="28" width="14" height="12" fill="#ACBFD3"/>
+  <rect class="deep" x="33" y="30" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="37" y="30" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="41" y="30" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="33" y="34" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="37" y="34" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="41" y="34" width="2" height="2.2" fill="#415D7A" stroke="none"/>
+  <polyline class="ink" points="33,4.5 33,-0.5" stroke-width="1"/>
+</svg>

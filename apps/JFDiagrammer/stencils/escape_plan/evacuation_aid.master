@@ -1,0 +1,114 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Evakuierungshilfe (SH-E08, DIN ISO 23601 7.3 e, für Menschen mit Behinderung): eigenes Piktogramm, ein
+# Evakuierungsstuhl mit Schiebegriff und sitzender eckiger Figur, schräg auf einer Treppe, je mit Fuge; Grün nach
+# ISO 3864-1.
+master: Evacuation aid
+name.de: Evakuierungshilfe
+name.en: Evacuation aid
+name.es: Ayuda de evacuación
+name.it: Ausilio di evacuazione
+name.fr: Aide à l'évacuation
+prompt.de: Rettungszeichen: eine sitzende Person in einem Evakuierungsstuhl auf einer Treppe; Grün nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Safe condition sign: a seated person in an evacuation chair on a stair; green after ISO 3864-1, own pictogram.
+prompt.es: Señal de salvamento: una persona sentada en una silla de evacuación en una escalera; verde según ISO 3864-1, pictograma propio.
+prompt.it: Segnale di salvataggio: una persona seduta su una sedia di evacuazione su una scala; verde secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de sauvetage: une personne assise dans une chaise d'évacuation dans un escalier; vert selon ISO 3864-1, pictogramme propre.
+keywords.de: Evakuierungshilfe, Evakuierungsstuhl, Rettungsstuhl, Treppe, Behinderung, Barrierefrei, Rettungszeichen
+keywords.en: evacuation aid, evacuation chair, stair chair, stairs, disability, accessible, safety sign
+keywords.es: ayuda de evacuación, silla de evacuación, escalera, discapacidad, accesible, señal
+keywords.it: ausilio di evacuazione, sedia di evacuazione, scala, disabilità, accessibile, segnale
+keywords.fr: aide à l'évacuation, chaise d'évacuation, escalier, handicap, accessible, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #237F52
+FillBkgnd = #237F52
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Treppe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.12
+LineTo  X = Width*0.9; Y = Height*0.12
+LineTo  X = Width*0.9; Y = Height*0.18
+LineTo  X = Width*0.7; Y = Height*0.18
+LineTo  X = Width*0.7; Y = Height*0.26
+LineTo  X = Width*0.5; Y = Height*0.26
+LineTo  X = Width*0.5; Y = Height*0.34
+LineTo  X = Width*0.3; Y = Height*0.34
+LineTo  X = Width*0.3; Y = Height*0.42
+LineTo  X = Width*0.1; Y = Height*0.42
+LineTo  X = Width*0.1; Y = Height*0.12
+
+# Raupe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.24; Y = Height*0.474
+LineTo  X = Width*0.76; Y = Height*0.266
+LineTo  X = Width*0.76; Y = Height*0.316
+LineTo  X = Width*0.24; Y = Height*0.524
+LineTo  X = Width*0.24; Y = Height*0.474
+
+# Stuhl mit Schiebegriff
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.86
+LineTo  X = Width*0.35; Y = Height*0.86
+LineTo  X = Width*0.35; Y = Height*0.58
+LineTo  X = Width*0.63; Y = Height*0.58
+LineTo  X = Width*0.63; Y = Height*0.4
+LineTo  X = Width*0.58; Y = Height*0.4
+LineTo  X = Width*0.58; Y = Height*0.53
+LineTo  X = Width*0.3; Y = Height*0.53
+LineTo  X = Width*0.3; Y = Height*0.81
+LineTo  X = Width*0.2; Y = Height*0.81
+LineTo  X = Width*0.2; Y = Height*0.86
+
+# sitzende Figur
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.38; Y = Height*0.61
+LineTo  X = Width*0.66; Y = Height*0.61
+LineTo  X = Width*0.66; Y = Height*0.4
+LineTo  X = Width*0.78; Y = Height*0.4
+LineTo  X = Width*0.78; Y = Height*0.44
+LineTo  X = Width*0.72; Y = Height*0.44
+LineTo  X = Width*0.72; Y = Height*0.67
+LineTo  X = Width*0.5; Y = Height*0.67
+LineTo  X = Width*0.5; Y = Height*0.76
+LineTo  X = Width*0.38; Y = Height*0.76
+LineTo  X = Width*0.38; Y = Height*0.61
+
+# Kopf
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.44; Y = Height*0.835; A = Width*0.44+Width*0.045; B = Height*0.835; C = Width*0.44; D = Height*0.835+Width*0.045

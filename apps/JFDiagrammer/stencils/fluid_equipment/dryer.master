@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Trockner (ISO 1219-1, Form nach der Fassung 1991): Raute 20 x 20 mm mit zwei Querlinien, Ablass als Stich unten.
+# Visio: Trockner/Öler (Trockner).
+master: Dryer
+name.de: Trockner
+name.en: Dryer
+name.es: Secador
+name.it: Essiccatore
+name.fr: Sécheur
+prompt.de: Drucklufttrockner nach ISO 1219-1: entzieht der Druckluft Feuchtigkeit; setzt sich in die Leitung, auf die er fällt.
+prompt.en: Air dryer to ISO 1219-1: it removes moisture from the compressed air; sits in the line it is dropped on.
+prompt.es: Secador de aire según ISO 1219-1: elimina la humedad del aire comprimido; se inserta en la línea sobre la que cae.
+prompt.it: Essiccatore d'aria secondo ISO 1219-1: toglie l'umidità all'aria compressa; si inserisce nella linea su cui cade.
+prompt.fr: Sécheur d'air selon l'ISO 1219-1 : il retire l'humidité de l'air comprimé ; s'insère dans la ligne où il est déposé.
+keywords.de: Trockner, Lufttrockner, Drucklufttrockner, Kältetrockner, Adsorptionstrockner, Aufbereitung, ISO 1219
+keywords.en: dryer, air dryer, compressed air dryer, refrigeration dryer, desiccant dryer, ISO 1219
+keywords.es: secador, secador de aire, secador frigorífico, secador de adsorción, ISO 1219
+keywords.it: essiccatore, essiccatore d'aria, essiccatore a refrigerazione, ad adsorbimento, ISO 1219
+keywords.fr: sécheur, sécheur d'air, sécheur frigorifique, sécheur par adsorption, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Conditioning"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*(5/6)
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = 0; Y = Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*(2/3)
+LineTo  X = Width*0.75; Y = Height*(2/3)
+MoveTo  X = Width*0.25; Y = Height*(1/3)
+LineTo  X = Width*0.75; Y = Height*(1/3)
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.5; Y = Height*(1/15)

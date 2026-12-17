@@ -1,0 +1,140 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Wärmetauscher (SH-187, Visio: Wärmetauscher): Wasserseite; die Wärmerückgewinnung der
+# Luftseite ist ein eigener Master.
+# Wärmeübertrager allgemein (ISO 10628-2): Kreis Ø 20 mm mit Zickzack-Rohrschlange von links nach rechts
+# (Fließlinien gekreuzt: der andere Strom oben-unten); nicht gekreuzt: die Rohrschlange von links nach oben,
+# der andere Strom unten-rechts (Deutung).  Visio: Wärmetauscher 1/2.
+# Zeichnung geteilt mit JD38 (sym_heat: Heat exchanger).
+master: HVAC heat exchanger
+name.de: Wärmetauscher
+name.en: Heat exchanger
+name.es: Intercambiador de calor
+name.it: Scambiatore di calore
+name.fr: Échangeur de chaleur
+prompt.de: Wärmeübertrager allgemein nach ISO 10628: ein Kreis, durch den die Rohrschlange läuft; Fließlinien gekreuzt (links-rechts und oben-unten) oder nicht gekreuzt. Varianten im Kontextmenü.
+prompt.en: Heat exchanger, general, to ISO 10628: a circle with the coil running through it; flow lines crossing (left-right and top-bottom) or not crossing. Variants in the context menu.
+prompt.es: Intercambiador de calor general según ISO 10628: un círculo atravesado por el serpentín; líneas de flujo cruzadas (izquierda-derecha y arriba-abajo) o sin cruce. Variantes en el menú contextual.
+prompt.it: Scambiatore di calore generico secondo ISO 10628: un cerchio attraversato dalla serpentina; linee di flusso incrociate (sinistra-destra e alto-basso) o non incrociate. Varianti nel menu contestuale.
+prompt.fr: Échangeur de chaleur général selon l'ISO 10628 : un cercle traversé par le serpentin ; lignes d'écoulement croisées (gauche-droite et haut-bas) ou non croisées. Variantes dans le menu contextuel.
+keywords.de: Wärmeübertrager, Wärmetauscher, Kühler, Erhitzer, Rohrschlange, Kreuzstrom, ISO 10628
+keywords.en: heat exchanger, cooler, heater, coil, crossing flow lines, ISO 10628
+keywords.es: intercambiador de calor, enfriador, calentador, serpentín, ISO 10628
+keywords.it: scambiatore di calore, refrigerante, riscaldatore, serpentina, ISO 10628
+keywords.fr: échangeur de chaleur, refroidisseur, réchauffeur, serpentin, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "HVAC;Equipment"
+Flow:  Value = MAX(0,LOOKUP(Prop.Flow,Prop.Flow.Format))
+
+[Property]
+Flow:  Type = 1
+        Label.de = "Fließlinien"
+        Label.en = "Flow lines"
+        Label.es = "Líneas de flujo"
+        Label.it = "Linee di flusso"
+        Label.fr = "Lignes d'écoulement"
+        Prompt.de = "Die Fließlinien der beiden Ströme kreuzen sich (Rohrschlange von links nach rechts) oder nicht (von links nach oben)"
+        Prompt.en = "The flow lines of the two streams cross (coil from left to right) or not (from left to top)"
+        Prompt.es = "Las líneas de flujo de las dos corrientes se cruzan (serpentín de izquierda a derecha) o no (de izquierda a arriba)"
+        Prompt.it = "Le linee di flusso delle due correnti si incrociano (serpentina da sinistra a destra) o no (da sinistra verso l'alto)"
+        Prompt.fr = "Les lignes d'écoulement des deux fluides se croisent (serpentin de gauche à droite) ou non (de gauche vers le haut)"
+        Format.de = "Gekreuzt;Nicht gekreuzt"
+        Format.en = "Crossing;Not crossing"
+        Format.es = "Cruzadas;Sin cruce"
+        Format.it = "Incrociate;Non incrociate"
+        Format.fr = "Croisées;Non croisées"
+        Value = INDEX(0,Prop.Flow.Format)
+
+[Actions]
+Flow:  Action = 0
+        Menu.de = "Fließlinien"
+        Menu.en = "Flow lines"
+        Menu.es = "Líneas de flujo"
+        Menu.it = "Linee di flusso"
+        Menu.fr = "Lignes d'écoulement"
+Flow0:  Action = SETF(GETREF(Prop.Flow),"INDEX(0,Prop.Flow.Format)")
+        Checked = User.Flow=0; FlyoutChild = TRUE
+        Menu.de = "Gekreuzt"
+        Menu.en = "Crossing"
+        Menu.es = "Cruzadas"
+        Menu.it = "Incrociate"
+        Menu.fr = "Croisées"
+Flow1:  Action = SETF(GETREF(Prop.Flow),"INDEX(1,Prop.Flow.Format)")
+        Checked = User.Flow=1; FlyoutChild = TRUE
+        Menu.de = "Nicht gekreuzt"
+        Menu.en = "Not crossing"
+        Menu.es = "Sin cruce"
+        Menu.it = "Non incrociate"
+        Menu.fr = "Non croisées"
+
+[Controls]
+Row_1:  X = Width*1.2; Y = Height*1.1
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.5; D = Height
+
+[Geometry]
+NoShow = NOT(User.Flow=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+LineTo  X = Width*0.325; Y = Height*0.75
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.675; Y = Height*0.75
+LineTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Flow=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.15; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.75
+LineTo  X = Width*0.375; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height

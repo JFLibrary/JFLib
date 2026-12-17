@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Identity Access Management MFA Token
+name.de: AWS Identity Access Management MFA Token
+name.en: AWS Identity Access Management MFA Token
+name.es: AWS Identity Access Management MFA Token
+name.it: AWS Identity Access Management MFA Token
+name.fr: AWS Identity Access Management MFA Token
+prompt.de: AWS Identity Access Management MFA Token: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Identity Access Management MFA Token: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Identity Access Management MFA Token: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Identity Access Management MFA Token: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Identity Access Management MFA Token : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Identity Access Management MFA Token, AWS, Sicherheit und Identität, Identity, Access, Management, MFA
+keywords.en: AWS Identity Access Management MFA Token, AWS, Security, Identity & Compliance, Identity, Access, Management, MFA
+keywords.es: AWS Identity Access Management MFA Token, AWS, Seguridad e identidad, Identity, Access, Management, MFA
+keywords.it: AWS Identity Access Management MFA Token, AWS, Sicurezza e identità, Identity, Access, Management, MFA
+keywords.fr: AWS Identity Access Management MFA Token, AWS, Sécurité et identité, Identity, Access, Management, MFA
+text.de: AWS Identity Access Management MFA Token
+text.en: AWS Identity Access Management MFA Token
+text.es: AWS Identity Access Management MFA Token
+text.it: AWS Identity Access Management MFA Token
+text.fr: AWS Identity Access Management MFA Token
+line_style: Connector
+svg: Res_AWS-Identity-Access-Management_MFA-Token_48.svg
+include: ../aws_common/icon.inc

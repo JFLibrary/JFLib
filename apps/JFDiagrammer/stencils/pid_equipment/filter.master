@@ -1,0 +1,240 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Filter (ISO 10628-2): Gehäuse 20 x 30 mm, das Filtermittel als gestrichelte Linie quer zum Durchfluss;
+# Zulauf oben, Filtrat unten.  Kerzenfilter im Kontextmenü: drei gestrichelte Kerzen auf dem Rohrboden
+# (Deutung).  Visio: Filter 1/2.
+master: Filter
+name.de: Filter
+name.en: Filter
+name.es: Filtro
+name.it: Filtro
+name.fr: Filtre
+prompt.de: Filter nach ISO 10628: das Gehäuse mit dem Filtermittel als gestrichelte Linie; Zulauf oben, Filtrat unten; Kerzenfilter im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Filter to ISO 10628: the housing with the filter medium as a dashed line; feed at the top, filtrate at the bottom; candle filter in the context menu. Variants in the context menu.
+prompt.es: Filtro según ISO 10628: la carcasa con el medio filtrante como línea discontinua; alimentación arriba, filtrado abajo; filtro de bujías en el menú contextual. Variantes en el menú contextual.
+prompt.it: Filtro secondo ISO 10628: l'involucro con il mezzo filtrante come linea tratteggiata; alimentazione in alto, filtrato in basso; filtro a candele nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Filtre selon l'ISO 10628 : le corps avec le média filtrant en trait interrompu ; alimentation en haut, filtrat en bas ; filtre à bougies dans le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Filter, Flüssigkeitsfilter, Kerzenfilter, Filtermittel, Filtration, ISO 10628
+keywords.en: filter, liquid filter, candle filter, cartridge filter, filter medium, filtration, ISO 10628
+keywords.es: filtro, filtro de líquidos, filtro de bujías, filtro de cartuchos, filtración, ISO 10628
+keywords.it: filtro, filtro per liquidi, filtro a candele, filtro a cartucce, filtrazione, ISO 10628
+keywords.fr: filtre, filtre à liquide, filtre à bougies, filtre à cartouches, filtration, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Die Bauart des Filters"
+        Prompt.en = "The kind of filter"
+        Prompt.es = "El tipo de filtro"
+        Prompt.it = "Il tipo di filtro"
+        Prompt.fr = "Le type de filtre"
+        Format.de = "Filter allgemein;Kerzenfilter"
+        Format.en = "Filter, general;Candle filter"
+        Format.es = "Filtro general;Filtro de bujías"
+        Format.it = "Filtro generico;Filtro a candele"
+        Format.fr = "Filtre général;Filtre à bougies"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Filter allgemein"
+        Menu.en = "Filter, general"
+        Menu.es = "Filtro general"
+        Menu.it = "Filtro generico"
+        Menu.fr = "Filtre général"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Kerzenfilter"
+        Menu.en = "Candle filter"
+        Menu.es = "Filtro de bujías"
+        Menu.it = "Filtro a candele"
+        Menu.fr = "Filtre à bougies"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.075; Y = Height*0.5
+MoveTo  X = Width*0.1321; Y = Height*0.5
+LineTo  X = Width*0.2071; Y = Height*0.5
+MoveTo  X = Width*0.2643; Y = Height*0.5
+LineTo  X = Width*0.3393; Y = Height*0.5
+MoveTo  X = Width*0.3964; Y = Height*0.5
+LineTo  X = Width*0.4714; Y = Height*0.5
+MoveTo  X = Width*0.5286; Y = Height*0.5
+LineTo  X = Width*0.6036; Y = Height*0.5
+MoveTo  X = Width*0.6607; Y = Height*0.5
+LineTo  X = Width*0.7357; Y = Height*0.5
+MoveTo  X = Width*0.7929; Y = Height*0.5
+LineTo  X = Width*0.8679; Y = Height*0.5
+MoveTo  X = Width*0.925; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.2
+LineTo  X = Width; Y = Height*0.2
+MoveTo  X = Width*0.175; Y = Height*0.2
+LineTo  X = Width*0.175; Y = Height*0.25
+MoveTo  X = Width*0.175; Y = Height*0.2861
+LineTo  X = Width*0.175; Y = Height*0.3361
+MoveTo  X = Width*0.175; Y = Height*0.3722
+LineTo  X = Width*0.175; Y = Height*0.4222
+MoveTo  X = Width*0.175; Y = Height*(11/24)
+LineTo  X = Width*0.175; Y = Height*(61/120)
+MoveTo  X = Width*0.175; Y = Height*0.5444
+LineTo  X = Width*0.175; Y = Height*0.5944
+MoveTo  X = Width*0.175; Y = Height*0.6306
+LineTo  X = Width*0.175; Y = Height*0.6806
+MoveTo  X = Width*0.175; Y = Height*(43/60)
+LineTo  X = Width*0.175; Y = Height*(23/30)
+MoveTo  X = Width*0.325; Y = Height*0.2
+LineTo  X = Width*0.325; Y = Height*0.25
+MoveTo  X = Width*0.325; Y = Height*0.2861
+LineTo  X = Width*0.325; Y = Height*0.3361
+MoveTo  X = Width*0.325; Y = Height*0.3722
+LineTo  X = Width*0.325; Y = Height*0.4222
+MoveTo  X = Width*0.325; Y = Height*(11/24)
+LineTo  X = Width*0.325; Y = Height*(61/120)
+MoveTo  X = Width*0.325; Y = Height*0.5444
+LineTo  X = Width*0.325; Y = Height*0.5944
+MoveTo  X = Width*0.325; Y = Height*0.6306
+LineTo  X = Width*0.325; Y = Height*0.6806
+MoveTo  X = Width*0.325; Y = Height*(43/60)
+LineTo  X = Width*0.325; Y = Height*(23/30)
+MoveTo  X = Width*0.425; Y = Height*0.2
+LineTo  X = Width*0.425; Y = Height*0.25
+MoveTo  X = Width*0.425; Y = Height*0.2861
+LineTo  X = Width*0.425; Y = Height*0.3361
+MoveTo  X = Width*0.425; Y = Height*0.3722
+LineTo  X = Width*0.425; Y = Height*0.4222
+MoveTo  X = Width*0.425; Y = Height*(11/24)
+LineTo  X = Width*0.425; Y = Height*(61/120)
+MoveTo  X = Width*0.425; Y = Height*0.5444
+LineTo  X = Width*0.425; Y = Height*0.5944
+MoveTo  X = Width*0.425; Y = Height*0.6306
+LineTo  X = Width*0.425; Y = Height*0.6806
+MoveTo  X = Width*0.425; Y = Height*(43/60)
+LineTo  X = Width*0.425; Y = Height*(23/30)
+MoveTo  X = Width*0.575; Y = Height*0.2
+LineTo  X = Width*0.575; Y = Height*0.25
+MoveTo  X = Width*0.575; Y = Height*0.2861
+LineTo  X = Width*0.575; Y = Height*0.3361
+MoveTo  X = Width*0.575; Y = Height*0.3722
+LineTo  X = Width*0.575; Y = Height*0.4222
+MoveTo  X = Width*0.575; Y = Height*(11/24)
+LineTo  X = Width*0.575; Y = Height*(61/120)
+MoveTo  X = Width*0.575; Y = Height*0.5444
+LineTo  X = Width*0.575; Y = Height*0.5944
+MoveTo  X = Width*0.575; Y = Height*0.6306
+LineTo  X = Width*0.575; Y = Height*0.6806
+MoveTo  X = Width*0.575; Y = Height*(43/60)
+LineTo  X = Width*0.575; Y = Height*(23/30)
+MoveTo  X = Width*0.675; Y = Height*0.2
+LineTo  X = Width*0.675; Y = Height*0.25
+MoveTo  X = Width*0.675; Y = Height*0.2861
+LineTo  X = Width*0.675; Y = Height*0.3361
+MoveTo  X = Width*0.675; Y = Height*0.3722
+LineTo  X = Width*0.675; Y = Height*0.4222
+MoveTo  X = Width*0.675; Y = Height*(11/24)
+LineTo  X = Width*0.675; Y = Height*(61/120)
+MoveTo  X = Width*0.675; Y = Height*0.5444
+LineTo  X = Width*0.675; Y = Height*0.5944
+MoveTo  X = Width*0.675; Y = Height*0.6306
+LineTo  X = Width*0.675; Y = Height*0.6806
+MoveTo  X = Width*0.675; Y = Height*(43/60)
+LineTo  X = Width*0.675; Y = Height*(23/30)
+MoveTo  X = Width*0.825; Y = Height*0.2
+LineTo  X = Width*0.825; Y = Height*0.25
+MoveTo  X = Width*0.825; Y = Height*0.2861
+LineTo  X = Width*0.825; Y = Height*0.3361
+MoveTo  X = Width*0.825; Y = Height*0.3722
+LineTo  X = Width*0.825; Y = Height*0.4222
+MoveTo  X = Width*0.825; Y = Height*(11/24)
+LineTo  X = Width*0.825; Y = Height*(61/120)
+MoveTo  X = Width*0.825; Y = Height*0.5444
+LineTo  X = Width*0.825; Y = Height*0.5944
+MoveTo  X = Width*0.825; Y = Height*0.6306
+LineTo  X = Width*0.825; Y = Height*0.6806
+MoveTo  X = Width*0.825; Y = Height*(43/60)
+LineTo  X = Width*0.825; Y = Height*(23/30)
+MoveTo  X = Width*0.175; Y = Height*(23/30)
+LineTo  X = Width*0.225; Y = Height*(23/30)
+MoveTo  X = Width*0.275; Y = Height*(23/30)
+LineTo  X = Width*0.325; Y = Height*(23/30)
+MoveTo  X = Width*0.425; Y = Height*(23/30)
+LineTo  X = Width*0.475; Y = Height*(23/30)
+MoveTo  X = Width*0.525; Y = Height*(23/30)
+LineTo  X = Width*0.575; Y = Height*(23/30)
+MoveTo  X = Width*0.675; Y = Height*(23/30)
+LineTo  X = Width*0.725; Y = Height*(23/30)
+MoveTo  X = Width*0.775; Y = Height*(23/30)
+LineTo  X = Width*0.825; Y = Height*(23/30)

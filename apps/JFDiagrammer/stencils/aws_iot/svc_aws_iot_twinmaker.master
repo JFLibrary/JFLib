@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT TwinMaker
+name.de: AWS IoT TwinMaker
+name.en: AWS IoT TwinMaker
+name.es: AWS IoT TwinMaker
+name.it: AWS IoT TwinMaker
+name.fr: AWS IoT TwinMaker
+prompt.de: AWS IoT TwinMaker: AWS-Dienst (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT TwinMaker: AWS service (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT TwinMaker: Servicio de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT TwinMaker: Servizio AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT TwinMaker : Service AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT TwinMaker, AWS, Internet der Dinge, IoT, TwinMaker
+keywords.en: AWS IoT TwinMaker, AWS, Internet of Things, IoT, TwinMaker
+keywords.es: AWS IoT TwinMaker, AWS, Internet de las cosas, IoT, TwinMaker
+keywords.it: AWS IoT TwinMaker, AWS, Internet delle cose, IoT, TwinMaker
+keywords.fr: AWS IoT TwinMaker, AWS, Internet des objets, IoT, TwinMaker
+text.de: AWS IoT TwinMaker
+text.en: AWS IoT TwinMaker
+text.es: AWS IoT TwinMaker
+text.it: AWS IoT TwinMaker
+text.fr: AWS IoT TwinMaker
+line_style: Connector
+svg: Arch_AWS-IoT-TwinMaker_48.svg
+include: ../aws_common/icon.inc

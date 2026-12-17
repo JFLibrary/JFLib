@@ -1,0 +1,33 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Gerade Straße 1 (SH-221, JD48): eine Zelle, Gehwege, Fahrbahn und Mittellinie längs der u-Achse.
+master: 3-D straight road 1
+name.de: Gerade Straße 1
+name.en: Straight road 1
+name.es: Carretera recta 1
+name.it: Strada diritta 1
+name.fr: Route droite 1
+prompt.de: Gerade Straße 1: Straßenkachel, Fahrbahn nach rechts unten (isometrisch).
+prompt.en: Straight road 1: road tile, the carriageway to the lower right (isometric).
+prompt.es: Carretera recta 1: baldosa de carretera hacia abajo a la derecha (isométrico).
+prompt.it: Strada diritta 1: tessera di strada verso il basso a destra (isometrico).
+prompt.fr: Route droite 1 : dalle de route vers le bas à droite (isométrique).
+keywords.de: Straße, gerade, Kachel, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: road, straight, tile, 3-D, isometric, directions, map
+keywords.es: carretera, recta, 3D, isométrico, indicaciones
+keywords.it: strada, diritta, 3D, isometrico, indicazioni
+keywords.fr: route, droite, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_road_straight_1.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleFillColor = 106
+LocPinX = Width*0.5
+LocPinY = Height*0.5
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS DeepRacer
+name.de: AWS DeepRacer
+name.en: AWS DeepRacer
+name.es: AWS DeepRacer
+name.it: AWS DeepRacer
+name.fr: AWS DeepRacer
+prompt.de: AWS DeepRacer: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS DeepRacer: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS DeepRacer: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS DeepRacer: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS DeepRacer : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS DeepRacer, AWS, Künstliche Intelligenz, DeepRacer
+keywords.en: AWS DeepRacer, AWS, Artificial Intelligence, DeepRacer
+keywords.es: AWS DeepRacer, AWS, Inteligencia artificial, DeepRacer
+keywords.it: AWS DeepRacer, AWS, Intelligenza artificiale, DeepRacer
+keywords.fr: AWS DeepRacer, AWS, Intelligence artificielle, DeepRacer
+text.de: AWS DeepRacer
+text.en: AWS DeepRacer
+text.es: AWS DeepRacer
+text.it: AWS DeepRacer
+text.fr: AWS DeepRacer
+line_style: Connector
+svg: Arch_AWS-DeepRacer_48.svg
+include: ../aws_common/icon.inc

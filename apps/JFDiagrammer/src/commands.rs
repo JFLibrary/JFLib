@@ -215,6 +215,9 @@ commands! {
     PANE_SIZEPOS = 0x1412, "Größe und Position", 0, 0;
     PANE_DATA = 0x1413, "Shape-Daten", JD_SHAPE_DATA, 0;
     PANE_PANZOOM = 0x1414, "Verschieben und Zoomen", 0, 0;
+    // Ansicht › Anzeigen: the Shapes panel as a check box beside Lineal (a panel closed by
+    // accident is found again; Visio has it only in Aufgabenbereiche)
+    SHAPES_BAR = 0x1415, "Shapes-Leiste", 0, 0;
     // pages
     PAGE_NEXT = 0x1420, "Nächste Seite", 0, 0;
     PAGE_PREV = 0x1421, "Vorherige Seite", 0, 0;
@@ -285,6 +288,47 @@ commands! {
     // (JD15, ST-05) a lane's context menu (structures_cff.rs)
     CFF_LANE_BEFORE = 0x1538, "Bahn davor einfügen", JD_CFF_SWIMLANE, 0;
     CFF_LANE_AFTER = 0x1539, "Bahn danach einfügen", JD_CFF_SWIMLANE, 0;
+    // (JD52, RK-03) Einfügen › Seite, Anordnen › Richtung and Ränder, Entwurf › Formatvorlage
+    CFF_PAGE = 0x1540, "Seite|Flussdiagramm", JD_NEW_PAGE, JD_NEW_PAGE_L;
+    CFF_DIRECTION = 0x1541, "Richtung|Flussdiagramm", JD_CFF_DIRECTION, 0;
+    CFF_LTR = 0x1542, "Von links nach rechts", 0, 0;
+    CFF_RTL = 0x1543, "Von rechts nach links", 0, 0;
+    CFF_MARGINS = 0x1544, "Ränder|Flussdiagramm", JD_CFF_MARGINS, 0;
+    CFF_MARGIN_0 = 0x1545, "Kein Rand", 0, 0;
+    CFF_MARGIN_1 = 0x1546, "Schmal|Rand", 0, 0;
+    CFF_MARGIN_2 = 0x1547, "Mittel|Rand", 0, 0;
+    CFF_MARGIN_3 = 0x1548, "Breit|Rand", 0, 0;
+    CFF_STYLE = 0x1549, "Formatvorlage|Flussdiagramm", 0, JD_QUICK_STYLES_L;
+    CFF_STYLE_1 = 0x154A, "Hell|Flussdiagramm", 0, 0;
+    CFF_STYLE_2 = 0x154B, "Grau|Flussdiagramm", 0, 0;
+    CFF_STYLE_3 = 0x154C, "Farbig|Flussdiagramm", 0, 0;
+    CFF_STYLE_4 = 0x154D, "Kontur|Flussdiagramm", 0, 0;
+    // (JD52, RK-02) Bildtools › Format (picture_tools.rs)
+    PIC_BRIGHTNESS = 0x1B40, "Helligkeit", JD_PIC_BRIGHTNESS, 0;
+    PIC_BRIGHT_1 = 0x1B41, "+40 %|Helligkeit", 0, 0;
+    PIC_BRIGHT_2 = 0x1B42, "+30 %|Helligkeit", 0, 0;
+    PIC_BRIGHT_3 = 0x1B43, "+20 %|Helligkeit", 0, 0;
+    PIC_BRIGHT_4 = 0x1B44, "+10 %|Helligkeit", 0, 0;
+    PIC_BRIGHT_5 = 0x1B45, "Normal|Helligkeit", 0, 0;
+    PIC_BRIGHT_6 = 0x1B46, "-10 %|Helligkeit", 0, 0;
+    PIC_BRIGHT_7 = 0x1B47, "-20 %|Helligkeit", 0, 0;
+    PIC_BRIGHT_8 = 0x1B48, "-30 %|Helligkeit", 0, 0;
+    PIC_BRIGHT_9 = 0x1B49, "-40 %|Helligkeit", 0, 0;
+    PIC_CONTRAST = 0x1B4A, "Kontrast", JD_PIC_CONTRAST, 0;
+    PIC_CONTRAST_1 = 0x1B4B, "+40 %|Kontrast", 0, 0;
+    PIC_CONTRAST_2 = 0x1B4C, "+30 %|Kontrast", 0, 0;
+    PIC_CONTRAST_3 = 0x1B4D, "+20 %|Kontrast", 0, 0;
+    PIC_CONTRAST_4 = 0x1B4E, "+10 %|Kontrast", 0, 0;
+    PIC_CONTRAST_5 = 0x1B4F, "Normal|Kontrast", 0, 0;
+    PIC_CONTRAST_6 = 0x1B50, "-10 %|Kontrast", 0, 0;
+    PIC_CONTRAST_7 = 0x1B51, "-20 %|Kontrast", 0, 0;
+    PIC_CONTRAST_8 = 0x1B52, "-30 %|Kontrast", 0, 0;
+    PIC_CONTRAST_9 = 0x1B53, "-40 %|Kontrast", 0, 0;
+    PIC_CORRECTIONS = 0x1B54, "Bildkorrekturoptionen …", 0, 0;
+    PIC_AUTO_BALANCE = 0x1B55, "Automatischer Ausgleich", JD_PIC_AUTO_BALANCE, 0;
+    PIC_COMPRESS = 0x1B56, "Bilder komprimieren", JD_PIC_COMPRESS, 0;
+    PIC_ROTATE = 0x1B57, "Drehen|Bild", JD_ROTATE_RIGHT, 0;
+    PIC_CROP = 0x1B58, "Zuschneiden", JD_PIC_CROP, JD_PIC_CROP_L;
     // the shape's context menu
     SHAPE_DATA_DEFINE = 0x1600, "Shape-Daten definieren", 0, 0;
     HYPERLINK = 0x1601, "Hyperlink", 0, 0;
@@ -543,6 +587,19 @@ commands! {
     ORG_WIDTH_MORE = 0x1D33, "Breite vergrößern", JD_ORG_WIDTH_MORE, 0;
     ORG_WIDTH_LESS = 0x1D34, "Breite verkleinern", JD_ORG_WIDTH_LESS, 0;
     ORG_PHOTOS = 0x1D35, "Mehrere Bilder", JD_ORG_PICTURES_MULTIPLE, 0;
+    // (JD49) Organigramm › Shapes, the gallery of the eleven styles (orgchart_styles.rs): 0x1D40..0x1D4F
+    ORG_DESIGNS = 0x1D40, "Stile|Organigramm", JD_ORG_STYLE_EDGE, 0;
+    ORG_DESIGN_CARDS = 0x1D41, "Karten|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_PIPS = 0x1D42, "Augenzahl|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_PETALS = 0x1D43, "Blütenblätter|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_BOUND = 0x1D44, "Eingebunden|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_BELT = 0x1D45, "Gürtel|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_NOTCH = 0x1D46, "Kerbe|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_COIN = 0x1D47, "Münze|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_PERSPECTIVE = 0x1D48, "Perspektive|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_SHAPES = 0x1D49, "Formenspiel|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_STONE = 0x1D4A, "Stein|Organigramm-Stil", 0, 0;
+    ORG_DESIGN_SLATE = 0x1D4B, "Tafel|Organigramm-Stil", 0, 0;
     // (JD33) Zeitachsen-Tools › Zeitachse (timeline_ui.rs): 0x2600..0x260F
     TL_CONFIGURE = 0x2600, "Zeitachse konfigurieren...", JD_TL_CONFIGURE, 0;
     TL_MILESTONE = 0x2601, "Meilenstein einfügen", JD_TL_MILESTONE, 0;
@@ -550,6 +607,52 @@ commands! {
     TL_EXPAND = 0x2603, "Zeitachse erweitern...", JD_TL_EXPAND, 0;
     TL_SYNC = 0x2604, "Synchronisieren...|Zeitachse", JD_TL_SYNC, 0;
     TL_MARKER = 0x2605, "Datum und Beschreibung...", 0, 0;
+    // (JD40) Gantt-Diagramm-Tools › Gantt-Diagramm, Kalender-Tools › Kalender (schedule_ui.rs):
+    // 0x2740..0x275F
+    GANTT_OPTIONS = 0x2740, "Gantt-Optionen...", JD_GANTT_OPTIONS, 0;
+    GANTT_TASK_NEW = 0x2741, "Vorgang einfügen", JD_GANTT_TASK_NEW, 0;
+    GANTT_MILESTONE_NEW = 0x2742, "Meilenstein einfügen|Gantt", JD_GANTT_MILESTONE_NEW, 0;
+    GANTT_TASK_DELETE = 0x2743, "Vorgang löschen", JD_GANTT_TASK_DELETE, 0;
+    GANTT_INDENT = 0x2744, "Einzug vergrößern|Gantt", JD_INDENT_MORE, 0;
+    GANTT_OUTDENT = 0x2745, "Einzug verkleinern|Gantt", JD_INDENT_LESS, 0;
+    GANTT_LINK = 0x2746, "Vorgänge verknüpfen", JD_GANTT_LINK, 0;
+    GANTT_UNLINK = 0x2747, "Verknüpfung lösen", JD_GANTT_UNLINK, 0;
+    GANTT_TASK_EDIT = 0x2748, "Vorgang bearbeiten...", 0, 0;
+    GANTT_IMPORT = 0x2749, "Vorgänge importieren...", JD_GANTT_IMPORT, 0;
+    GANTT_EXPORT = 0x274A, "Vorgänge exportieren...", JD_GANTT_EXPORT, 0;
+    CAL_CONFIGURE = 0x2750, "Kalender konfigurieren...", JD_CAL_MONTH, 0;
+    CAL_APPOINTMENT_NEW = 0x2751, "Termin einfügen", JD_CAL_APPOINTMENT, 0;
+    CAL_IMPORT = 0x2752, "Termine importieren...", JD_CAL_IMPORT, 0;
+    CAL_ENTRY_EDIT = 0x2753, "Termin bearbeiten...", 0, 0;
+    // (JD51) Gantt-Diagramm › Spalten, Navigation, Arbeitszeit (schedule_ui.rs)
+    GANTT_COL_INSERT = 0x2754, "Spalte einfügen...", JD_GANTT_COL_INSERT, 0;
+    GANTT_COL_HIDE = 0x2755, "Spalte ausblenden...", JD_GANTT_COL_HIDE, 0;
+    GANTT_PREV = 0x2756, "Zurück|Gantt", JD_GANTT_PREV, 0;
+    GANTT_NEXT = 0x2757, "Weiter|Gantt", JD_GANTT_NEXT, 0;
+    GANTT_GO_START = 0x2758, "Zum Anfang|Gantt", JD_GANTT_GO_START, 0;
+    GANTT_GO_FINISH = 0x2759, "Zum Ende|Gantt", JD_GANTT_GO_FINISH, 0;
+    GANTT_SCROLL_TASK = 0x275A, "Zum Vorgang", JD_GANTT_SCROLL_TASK, 0;
+    GANTT_WORKTIME = 0x275B, "Arbeitszeit...", JD_GANTT_WORKTIME, 0;
+    // (JD51) Plan of the building plans and the walls' menu (plan_register.rs): 0x2800..0x280F
+    PLAN_TO_WALLS = 0x2800, "In Wände konvertieren...", JD_PLAN_TO_WALLS, JD_PLAN_TO_WALLS_L;
+    PLAN_DISPLAY = 0x2801, "Anzeigeoptionen...|Plan", JD_PLAN_DISPLAY, JD_PLAN_DISPLAY_L;
+    PLAN_DIMENSION = 0x2802, "Bemaßung hinzufügen", JD_PLAN_DIMENSION, 0;
+    PLAN_GUIDE = 0x2803, "Führungslinie hinzufügen", JD_PLAN_GUIDE, 0;
+    PLAN_DISPLAY_SHAPE = 0x2804, "Anzeigeoptionen festlegen...", JD_PLAN_DISPLAY, 0;
+    // (JD51) Plan in its form for space plans (plan_register.rs): 0x2810..0x281F
+    PLAN_LABEL = 0x2810, "Shapes beschriften...", JD_PLAN_LABEL, JD_PLAN_LABEL_L;
+    PLAN_CATEGORY = 0x2811, "Kategorie zuweisen...", JD_PLAN_CATEGORY, JD_PLAN_CATEGORY_L;
+    PLAN_IMPORT = 0x2812, "Daten importieren...|Plan", JD_PLAN_IMPORT, JD_PLAN_IMPORT_L;
+    PLAN_REFRESH = 0x2813, "Aktualisieren|Plan", JD_REFRESH_ALL, JD_REFRESH_ALL_L;
+    PLAN_EXPLORER = 0x2814, "Explorer-Fenster", JD_PLAN_EXPLORER, 0;
+    // (JD51) Verfahrenstechnik (process_register.rs): 0x2820..0x282F
+    PE_RENUMBER = 0x2820, "Neu nummerieren...", JD_PE_RENUMBER, JD_PE_RENUMBER_L;
+    PE_TAG_APPLY = 0x2821, "Kennzeichenformat anwenden...", JD_PE_TAG_APPLY, 0;
+    PE_COMPONENTS = 0x2822, "Komponenten-Explorer", JD_PE_COMPONENTS, 0;
+    PE_CONNECTIONS = 0x2823, "Anschluss-Explorer", JD_PE_CONNECTIONS, 0;
+    PE_TAG_EDIT = 0x2824, "Kennzeichenformat bearbeiten...", JD_PE_TAG_EDIT, 0;
+    PE_CONVERT = 0x2825, "In Komponenten umwandeln...", JD_PE_CONVERT, 0;
+    PE_OPTIONS = 0x2826, "Diagrammoptionen...", JD_PE_OPTIONS, 0;
     // (JD20 Kommentare) Überprüfen › Kommentare (comments_ui.rs)
     COMMENTS_PANE = 0x1E80, "Kommentarbereich", JD_COMMENTS, JD_COMMENTS_L;
     COMMENT_TAGS = 0x1E81, "Tags anzeigen", JD_SHOW_TAGS, 0;
@@ -564,6 +667,22 @@ commands! {
     LANGUAGE = 0x1E01, "Sprache", 0, JD_LANGUAGE_L;
     PROOF_LANG = 0x1E02, "Sprache für die Korrekturhilfen festlegen…", JD_PROOF_LANGUAGE, 0;
     LANG_PREFS = 0x1E03, "Spracheinstellungen", 0, 0;
+    // (JD50) Schablone und Master bearbeiten (master_edit.rs): the stencil's menu, a tile's
+    // Master bearbeiten ▸, the register Master-Tools › Master bearbeiten, a shape's menu
+    STENCIL_SAVE_AS = 0x2900, "Schablone speichern unter...", 0, 0;
+    DOC_STENCIL = 0x2901, "Dokumentschablone anzeigen", 0, 0;
+    MASTER_PROPS = 0x2902, "Master-Eigenschaften...", 0, JD_SHAPESHEET_L;
+    MASTER_ICON = 0x2903, "Symbol bearbeiten...", 0, JD_PICTURES_L;
+    MASTER_EDIT = 0x2904, "Master-Shape bearbeiten", 0, 0;
+    MASTER_CLOSE = 0x2905, "Master schließen", 0, JD_CLOSE_L;
+    MASTER_DISCARD = 0x2906, "Änderungen verwerfen", 0, 0;
+    MASTER_ICON_RENDER = 0x2907, "Symbol neu erzeugen", 0, 0;
+    MASTER_FIT = 0x2908, "Seite an Shapes anpassen", 0, 0;
+    INSTANCE_MASTER = 0x2909, "Master bearbeiten", 0, 0;
+    // (JD50, MS-08) Formatvorlagen (master_edit/styles.rs)
+    STYLE_DEFINE = 0x290A, "Formatvorlage definieren...", 0, 0;
+    STYLE_APPLY = 0x290B, "Formatvorlage...", 0, 0;
+    USE_MASTER_FORMAT = 0x290C, "Format des Masters verwenden", 0, 0;
 }
 
 /// a command's handler: what it does (the function behind it exists)
@@ -594,6 +713,7 @@ static HANDLERS: &[(u32, Handler)] = &[
     (ZOOM_OUT, |a, _| a.zoom_step(-1)),
     (FORMAT_PANE, |a, _| a.panes.show(crate::panes::P_FORMAT)),
     (PANE_SHAPES, |a, _| a.panes.toggle(crate::panes::P_SHAPES)),
+    (SHAPES_BAR, |a, _| a.panes.toggle(crate::panes::P_SHAPES)),
     (PANE_FORMAT, |a, _| a.panes.toggle(crate::panes::P_FORMAT)),
     (PANE_SIZEPOS, |a, _| a.panes.toggle(crate::panes::P_SIZEPOS)),
     (PANE_DATA, |a, _| a.panes.toggle(crate::panes::P_DATA)),
@@ -903,6 +1023,8 @@ static HANDLERS: &[(u32, Handler)] = &[
     (A11Y_CHECK, crate::a11y_check::toggle),
     (ALT_TEXT, crate::dlg_alt_text::open),
     (SCREEN_TIP, crate::dlg_screen_tip::open),
+    // (JD52, RE-14) Symbol: its gallery at the button (dlg_symbol::flyout)
+    (SYMBOL, |a, ui| crate::cmds_shell::open_menu(a, ui, SYMBOL)),
     (LINK_BACK, crate::link_nav::back),
     (LINK_FORWARD, crate::link_nav::forward),
     // (JD20 spell) Rechtschreibung (F7), Sprache ▾ and its two commands
@@ -933,6 +1055,7 @@ static CHECKED: &[(u32, fn(&Diagrammer) -> bool)] = &[
     (SELECT_AREA, |a| !a.se.lasso),
     (GRID, |a| a.view_grid),
     (PANE_SHAPES, |a| a.panes.visible(crate::panes::P_SHAPES)),
+    (SHAPES_BAR, |a| a.panes.visible(crate::panes::P_SHAPES)),
     (PANE_FORMAT, |a| a.panes.visible(crate::panes::P_FORMAT)),
     (PANE_SIZEPOS, |a| a.panes.visible(crate::panes::P_SIZEPOS)),
     (PANE_DATA, |a| a.panes.visible(crate::panes::P_DATA)),
@@ -985,6 +1108,11 @@ static CHECKED: &[(u32, fn(&Diagrammer) -> bool)] = &[
     (PANE_SHAPE_DATA_WINDOW, |a| a.panes.visible(crate::panes::P_DATA)),
     (PANE_EXTERNAL_DATA, |a| a.panes.visible(crate::panes::P_EXTERNAL)),
     (DATA_AUTO_LINK_REFRESH, crate::data_refresh::auto_link_on),
+    // (JD51) Plan › Explorer-Fenster
+    (PLAN_EXPLORER, crate::plan_register::explorer_on),
+    // (JD51) Verfahrenstechnik › Einblenden/Ausblenden
+    (PE_COMPONENTS, crate::process_register::components_on),
+    (PE_CONNECTIONS, crate::process_register::connections_on),
     // (JD21 layout) Positionieren › Seitenumbrüche vermeiden
     (AVOID_BREAKS, crate::layout_cmds::avoid_on),
     // (JD21 jumps) the page shown has line jumps
@@ -1030,10 +1158,18 @@ pub(crate) fn handler(id: u32) -> Option<Handler> {
 /// the command exists and works
 pub(crate) fn enabled(id: u32) -> bool {
     handler(id).is_some() || crate::structures_cmds::owns(id) || crate::layout_ui::owns(id) || crate::owned_cmds::owns(id)
+        // (JD52, RK-02) Bildtools › Format
+        || crate::picture_tools::owns(id)
         // (JD28) the register Organigramm
         || crate::orgchart_cmds::owns(id)
         // (JD33) the register Zeitachse
         || crate::timeline_ui::owns(id)
+        // (JD40) the registers Gantt-Diagramm and Kalender
+        || crate::schedule_ui::owns(id)
+        // (JD51) the register Plan
+        || crate::plan_register::owns(id)
+        // (JD51) the register Verfahrenstechnik
+        || crate::process_register::owns(id)
 }
 
 /// (JD7) the command exists and can run now (a selection, something to undo ...)
@@ -1073,12 +1209,20 @@ pub(crate) fn usable(app: &Diagrammer, id: u32) -> bool {
         && crate::orgchart_cmds::available(app, id)
         // (JD33) the register Zeitachse
         && crate::timeline_ui::available(app, id)
+        // (JD40) the registers Gantt-Diagramm and Kalender
+        && crate::schedule_ui::available(app, id)
+        // (JD51) the register Plan
+        && crate::plan_register::available(app, id)
+        // (JD51) the register Verfahrenstechnik
+        && crate::process_register::available(app, id)
         // (JD20 Kommentare)
         && crate::comments_ui::available(app, id)
         // (JD20 a11y) Alternativtext, QuickInfo, Barrierefreiheit überprüfen, Zurück / Vorwärts
         && crate::a11y_check::available(app, id)
         // (JD20 spell) Rechtschreibung needs a drawing
         && crate::dlg_spell::available(app, id)
+        // (JD52, RK-02) the picture commands want a picture
+        && crate::picture_tools::available(app, id)
 }
 
 /// the toggle is on
@@ -1094,6 +1238,10 @@ pub(crate) fn checked(app: &Diagrammer, id: u32) -> bool {
     if crate::owned_cmds::owns(id) {
         return crate::owned_cmds::checked(app, id);
     }
+    // (JD52, RK-02) Bildtools › Format
+    if crate::picture_tools::owns(id) {
+        return crate::picture_tools::checked(app, id);
+    }
     CHECKED.iter().find(|c| c.0 == id).is_some_and(|c| (c.1)(app))
 }
 
@@ -1106,6 +1254,11 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
     if crate::layout_ui::owns(id) {
         return crate::layout_ui::run(app, ui, id);
     }
+    // (JD52, RK-02) Bildtools › Format
+    if crate::picture_tools::owns(id) {
+        crate::picture_tools::run(app, ui, id);
+        return true;
+    }
     // (JD28) the register Organigramm, a card's menu rows
     if crate::orgchart_cmds::owns(id) {
         crate::orgchart_cmds::run(app, ui, id);
@@ -1115,6 +1268,21 @@ pub(crate) fn run(app: &mut Diagrammer, ui: &mut Ui, id: u32) -> bool {
     // (JD33) the register Zeitachse
     if crate::timeline_ui::owns(id) {
         crate::timeline_ui::run(app, ui, id);
+        return true;
+    }
+    // (JD40) the registers Gantt-Diagramm and Kalender
+    if crate::schedule_ui::owns(id) {
+        crate::schedule_ui::run(app, ui, id);
+        return true;
+    }
+    // (JD51) the register Plan
+    if crate::plan_register::owns(id) {
+        crate::plan_register::run(app, ui, id);
+        return true;
+    }
+    // (JD51) the register Verfahrenstechnik
+    if crate::process_register::owns(id) {
+        crate::process_register::run(app, ui, id);
         return true;
     }
     // (JD22) pages, formats, design parts, view, panes

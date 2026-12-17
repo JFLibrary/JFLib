@@ -18,6 +18,7 @@ keywords.es: muro, pared, plano de planta, plano, espesor, eje
 keywords.it: muro, parete, pianta, progetto, spessore, asse
 keywords.fr: mur, cloison, plan, plan de masse, épaisseur, axe
 scale: 1:50
+layer: Building Envelope, Wall
 
 [Shape]
 BeginX = 120 mm

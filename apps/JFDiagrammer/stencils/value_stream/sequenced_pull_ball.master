@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_value_stream.py (JD36) -- nicht von Hand ändern.
+# Zugkugel (SH-044, in Visio „Sequenzierte Zugkugel“): eine Kugel mit Ring und Punkt (Löcher und Fläche nach der
+# Gerade-Ungerade-Regel), Text darunter.
+master: Sequenced pull ball
+name.de: Zugkugel
+name.en: Sequenced pull ball
+name.es: Bola de secuencia
+name.it: Sfera di sequenza
+name.fr: Boule de séquence
+prompt.de: Ein Zeichen, das den nächsten Auftrag in fester Reihenfolge zieht.
+prompt.en: A sign that pulls the next order in a fixed sequence.
+prompt.es: Una señal que tira del siguiente pedido en orden fijo.
+prompt.it: Un segnale che preleva il prossimo ordine in sequenza fissa.
+prompt.fr: Un signal qui tire la commande suivante dans un ordre fixe.
+keywords.de: Zugkugel, Sequenz, Reihenfolge, Ziehen, Wertstrom
+keywords.en: pull ball, sequence, order, pull, value stream
+keywords.es: bola, secuencia, pull
+keywords.it: sfera, sequenza, pull
+keywords.fr: boule, séquence, pull
+text.de: Sequenz
+text.en: Sequence
+text.es: Secuencia
+text.it: Sequenza
+text.fr: Séquence
+line_style: Connector
+
+[Shape]
+Width = 12 mm
+Width.us = 0.48 in
+Height = 12 mm
+Height.us = 0.48 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 100
+ObjType = 1
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ValueStream;Pull"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.36; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.36
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.18; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.18

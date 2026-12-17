@@ -1,0 +1,92 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Datenblock: hoher Kasten 25 x 35 mm (US 1 x 1,5 in), Text der Gruppe (Inhalt) mittig darunter; oben links die Adresse
+# als Teil Address ohne Geometrie (Zeile 5 mm, eigener Text, liegt auf der Fläche).  Visio: „Datenblock“.
+master: Memory data block
+name.de: Datenblock
+name.en: Data block
+name.es: Bloque de datos
+name.it: Blocco di dati
+name.fr: Bloc de données
+prompt.de: Datenblock: ein Block im Speicher, oben links seine Adresse (zweiter Klick), in der Mitte der Inhalt.
+prompt.en: Data block: a block in memory, its address at the top left (second click), the content in the middle.
+prompt.es: Bloque de datos: un bloque en memoria, su dirección arriba a la izquierda (segundo clic), el contenido en el centro.
+prompt.it: Blocco di dati: un blocco in memoria, l'indirizzo in alto a sinistra (secondo clic), il contenuto al centro.
+prompt.fr: Bloc de données : un bloc en mémoire, son adresse en haut à gauche (second clic), le contenu au milieu.
+keywords.de: Datenblock, Block, Speicher, Adresse, Puffer, Daten
+keywords.en: data block, block, memory, address, buffer, data
+keywords.es: bloque de datos, memoria, dirección, búfer
+keywords.it: blocco di dati, memoria, indirizzo, buffer
+keywords.fr: bloc de données, mémoire, adresse, tampon
+text.de: Daten
+text.en: Data
+text.es: Datos
+text.it: Dati
+text.fr: Données
+
+[Shape]
+Width = 25 mm
+Width.us = 1 in
+Height = 35 mm
+Height.us = 1.5 in
+TxtPinX = Width*0.5
+TxtPinY = (Height-User.A)*0.5
+TxtWidth = Width
+TxtHeight = Height-User.A
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+DisplayMode = 1
+
+[User]
+# die Höhe der Adresszeile
+A:                  Value = MIN(5 mm,Height*0.3)
+                    Value.us = MIN(0.2 in,Height*0.3)
+msvShapeCategories: Value = "Memory;Block"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Adresse oben links (nur Text)
+[Part Address]
+text.de: 0x0000
+text.en: 0x0000
+text.es: 0x0000
+text.it: 0x0000
+text.fr: 0x0000
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.A*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.A)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+
+[Paragraph]
+Row  HorzAlign = 0

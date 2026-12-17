@@ -1,0 +1,121 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Notdusche (SH-E08): eigenes Piktogramm, Rohr und Brausekopf, drei Wasserstriche, darunter eine eckige Figur, je
+# mit Fuge; Grün nach ISO 3864-1.
+master: Safety shower
+name.de: Notdusche
+name.en: Safety shower
+name.es: Ducha de emergencia
+name.it: Doccia di emergenza
+name.fr: Douche de sécurité
+prompt.de: Rettungszeichen: eine Person unter einer Dusche; Grün nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Safe condition sign: a person under a shower; green after ISO 3864-1, own pictogram.
+prompt.es: Señal de salvamento: una persona bajo una ducha; verde según ISO 3864-1, pictograma propio.
+prompt.it: Segnale di salvataggio: una persona sotto una doccia; verde secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de sauvetage: une personne sous une douche; vert selon ISO 3864-1, pictogramme propre.
+keywords.de: Notdusche, Körperdusche, Sicherheitsdusche, Dusche, Wasser, Erste Hilfe, Rettungszeichen
+keywords.en: safety shower, emergency shower, body shower, shower, water, first aid, safety sign
+keywords.es: ducha de emergencia, ducha de seguridad, ducha, agua, primeros auxilios, señal
+keywords.it: doccia di emergenza, doccia di sicurezza, doccia, acqua, pronto soccorso, segnale
+keywords.fr: douche de sécurité, douche d'urgence, douche, eau, premiers secours, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #237F52
+FillBkgnd = #237F52
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Rohr
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.12; Y = Height*0.86
+LineTo  X = Width*0.6; Y = Height*0.86
+LineTo  X = Width*0.6; Y = Height*0.74
+LineTo  X = Width*0.54; Y = Height*0.74
+LineTo  X = Width*0.54; Y = Height*0.8
+LineTo  X = Width*0.12; Y = Height*0.8
+LineTo  X = Width*0.12; Y = Height*0.86
+
+# Brausekopf
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.4; Y = Height*0.64
+LineTo  X = Width*0.74; Y = Height*0.64
+LineTo  X = Width*0.64; Y = Height*0.71
+LineTo  X = Width*0.5; Y = Height*0.71
+LineTo  X = Width*0.4; Y = Height*0.64
+
+# Wasser
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.41; Y = Height*0.52
+LineTo  X = Width*0.445; Y = Height*0.52
+LineTo  X = Width*0.415; Y = Height*0.6
+LineTo  X = Width*0.38; Y = Height*0.6
+LineTo  X = Width*0.41; Y = Height*0.52
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.555; Y = Height*0.52
+LineTo  X = Width*0.59; Y = Height*0.52
+LineTo  X = Width*0.59; Y = Height*0.6
+LineTo  X = Width*0.555; Y = Height*0.6
+LineTo  X = Width*0.555; Y = Height*0.52
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.7; Y = Height*0.52
+LineTo  X = Width*0.735; Y = Height*0.52
+LineTo  X = Width*0.765; Y = Height*0.6
+LineTo  X = Width*0.73; Y = Height*0.6
+LineTo  X = Width*0.7; Y = Height*0.52
+
+# Kopf
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.57; Y = Height*0.44; A = Width*0.57+Width*0.05; B = Height*0.44; C = Width*0.57; D = Height*0.44+Width*0.05
+
+# Rumpf und Beine
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.47; Y = Height*0.36
+LineTo  X = Width*0.67; Y = Height*0.36
+LineTo  X = Width*0.67; Y = Height*0.24
+LineTo  X = Width*0.63; Y = Height*0.24
+LineTo  X = Width*0.63; Y = Height*0.12
+LineTo  X = Width*0.585; Y = Height*0.12
+LineTo  X = Width*0.585; Y = Height*0.24
+LineTo  X = Width*0.555; Y = Height*0.24
+LineTo  X = Width*0.555; Y = Height*0.12
+LineTo  X = Width*0.51; Y = Height*0.12
+LineTo  X = Width*0.51; Y = Height*0.24
+LineTo  X = Width*0.47; Y = Height*0.24
+LineTo  X = Width*0.47; Y = Height*0.36

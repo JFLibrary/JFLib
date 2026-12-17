@@ -1,7 +1,9 @@
 // diagramiotest -- the tests of the diagram codecs (lib/diagram_io), after the pattern of codectest
 //
-//   diagramiotest --check [--only NAME]   every group, or those whose names start with NAME;
-//                                         exit code 1 when a check fails (tests/vsdx.uis runs it)
+//   diagramiotest --check [--only A,B] [--except C,D]   every group, or those whose names start
+//                                         with A or B, without those starting with C or D; exit
+//                                         code 1 when a check fails (tests/vsdx*.uis run it, each
+//                                         a share of the groups)
 //   diagramiotest --corpus DIR            the local load tests with the files in DIR (default: the
 //                                         first apps/JFDiagrammer/context/files above the current
 //                                         folder; skipped when there is none)
@@ -33,16 +35,123 @@
 //                                         (stencil_business.rs), (JD27) probeblatt-jd27.png
 //   diagramiotest --write-jd29-overview DIR   (JD29) <folder>-alle.png (and -kontrast) of the
 //                                         software and database stencils only
+//   diagramiotest --write-jd52-gegenprobe DIR   (JD52) the Visio counter-check of the gaps P1/P2 (jd52.rs)
+//   diagramiotest --write-overview FOLDERS DIR   (JD52) <folder>-alle.png (and -kontrast) of the
+//                                         stencils named (comma-separated folders) only
 //   diagramiotest --write-jd29-gegenprobe DIR   (JD29) the software and database stencils, the
 //                                         templates uml and database, a drawing from each starter,
 //                                         the probe sheet and every master for the Visio counter-check
 //   diagramiotest --write-jd29-probe DIR   (JD29) probeblatt-jd29.png and .vsdx: the software
 //                                         and database stencils (stencil_software.rs)
+//   diagramiotest --write-jd38-overview DIR [--folder F]   (JD38) every master of the process
+//                                         stencils, all and in every variant (stencil_pid.rs);
+//                                         JFD_SOURCES_DIR=apps/JFDiagrammer reads the tables from disk
+//   diagramiotest --write-jd38-gegenprobe DIR   (JD38) the process stencils, the templates pid and
+//                                         process_flow, the probe sheet, every master and every variant
+//   diagramiotest --write-jd38-probe DIR   (JD38) probeblatt-jd38.png and .vsdx: the process
+//                                         engineering stencils and a small P&ID (stencil_pid.rs)
+//   diagramiotest --write-jd41-overview DIR [--folder F]   (JD41) every master of the mechanical
+//                                         stencils, all and in every variant (stencil_mech.rs)
+//   diagramiotest --write-jd41-gegenprobe DIR   (JD41) the mechanical stencils, the templates
+//                                         mech_parts and fluid_power, the probe sheet, every master and
+//                                         every variant for the Visio counter-check
+//   diagramiotest --write-jd41-probe DIR   (JD41) probeblatt-jd41.png and .vsdx: the mechanical
+//                                         engineering stencils, a pneumatic circuit and a part drawing
+//   diagramiotest --write-jd44-overview DIR [--folder F]   (JD44) every master of the building
+//                                         services stencils, all and in every variant (stencil_services.rs)
+//   diagramiotest --write-jd44-gegenprobe DIR   (JD44) the building services stencils, the templates
+//                                         hvac_plan, hvac_control and plumbing_plan, the probe sheet, every
+//                                         master and every variant for the Visio counter-check
+//   diagramiotest --write-jd44-probe DIR   (JD44) probeblatt-jd44.vsdx and a PNG per page: the building
+//                                         services stencils, a small air handling unit and a room at 1:50
+//   diagramiotest --write-jd45-overview DIR [--folder F]   (JD45) every master of the building, security
+//                                         and factory stencils (stencil_bld.rs)
+//   diagramiotest --write-jd45-gegenprobe DIR   (JD45) the stencils, the templates of VL-63, the probe sheet and
+//                                         every master for the Visio counter-check (stencil_bld.rs)
+//   diagramiotest --write-jd45-probe DIR   (JD45) probeblatt-jd45.vsdx and a PNG per page: things at 1:50,
+//                                         plan symbols, a floor plan at 1:100 (stencil_bld.rs)
 //   diagramiotest --write-jd30-probe DIR   (JD30) probeblatt-jd30.png and .vsdx: the electrical
 //                                         stencils and a small circuit (stencil_electrical.rs)
+//   diagramiotest --write-jd35-overview DIR   (JD35) <folder>-alle.png of every electrical stencil
+//   diagramiotest --write-jd35-gegenprobe DIR   (JD35) the files of the Visio counter-check
+//   diagramiotest --write-jd35-probe DIR   (JD35) probeblatt-jd35.png and .vsdx: the P3 electrical
+//                                         stencils and the three new forms of VL-40 (stencil_electrical2.rs)
 //   diagramiotest --write-jd30-gegenprobe DIR   (JD30) the electrical stencils, the template
 //                                         electrical, the probe sheet and every master for the
 //                                         Visio counter-check
+//   diagramiotest --write-jd32-probe DIR   (JD32) probeblatt-jd32.png and .vsdx: the AWS stencils,
+//                                         the group frames and a small architecture (stencil_aws.rs)
+//   diagramiotest --write-jd32-gegenprobe DIR   (JD32) the AWS stencils, the template aws, the probe
+//                                         sheet and every master for the Visio counter-check
+//   diagramiotest --write-jd34a-probe DIR   (JD34) probeblatt-jd34a.png and .vsdx: the C4 elements,
+//                                         a system context and a container diagram (stencil_arch.rs)
+//   diagramiotest --write-jd34a-gegenprobe DIR   (JD34) the architecture stencils and the probe
+//                                         sheet (NetLab, Kontrast) for the Visio counter-check
+//   diagramiotest --write-jd34-overview DIR   (JD34) <folder>-alle.png and -alle-kontrast.png of the
+//                                         smart home, escape plan and network documentation stencils
+//   diagramiotest --write-jd34-probe DIR   (JD34) probeblatt-jd34.vsdx and a PNG per page: shapes, an
+//                                         escape plan at 1:100, a patch panel over a switch, WLAN
+//                                         coverage (stencil_building.rs)
+//   diagramiotest --write-jd34-gegenprobe DIR   (JD34) the three stencils, the templates escape_plan,
+//                                         smart_home and net_docs, a drawing from each starter, the
+//                                         probe sheet and every master for the Visio counter-check
+//   diagramiotest --write-jd39-overview DIR   (JD39) <folder>-alle.png and -alle-kontrast.png of the
+//                                         wireframe and website stencils (stencil_wireframe.rs)
+//   diagramiotest --write-jd39-probe DIR   (JD39) probeblatt-jd39.vsdx and a PNG per page: controls,
+//                                         containers, icons, a web and a mobile wireframe, a site map
+//   diagramiotest --write-jd39-gegenprobe DIR   (JD39) the fifteen stencils, the four templates, a drawing
+//                                         from each starter, the probe sheet and every master for the
+//                                         Visio counter-check
+//   diagramiotest --write-jd42-overview DIR [--folder F]   (JD42) <folder>-alle.png and -alle-kontrast.png of the
+//                                         software stencils (stencil_sw.rs)
+//   diagramiotest --write-jd42-gegenprobe DIR   (JD42) the twelve stencils, the template dfd, a drawing
+//                                         from each starter, the probe sheet and every master for the
+//                                         Visio counter-check
+//   diagramiotest --write-jd42-probe DIR   (JD42) probeblatt-jd42.vsdx and a PNG per page: data flow,
+//                                         a Windows-like screen, icons, structure chart, COM, memory,
+//                                         enterprise application
+//   diagramiotest --write-jd36-overview DIR   (JD36) <folder>-alle.png and -alle-kontrast.png of the
+//                                         business process stencils (stencil_bp.rs)
+//   diagramiotest --write-jd36-probe DIR   (JD36) probeblatt-jd36.vsdx and a PNG per page: shapes, an
+//                                         audit flow, a fault tree, a value stream, a House of Quality
+//   diagramiotest --write-jd36-gegenprobe DIR   (JD36) the business process stencils, their templates,
+//                                         a drawing from each starter, the probe sheet and every
+//                                         master for the Visio counter-check
+//   diagramiotest --write-jd46-probe DIR   (JD46) probeblatt-jd46.vsdx and a PNG per page: the furnishing
+//                                         stencils at 1:20 beside P2 furniture, an office and a kitchen
+//                                         at 1:50 (stencil_furnishing.rs)
+//   diagramiotest --write-jd46-gegenprobe DIR   (JD46) the furnishing stencils, the probe sheet, every
+//                                         master and a drawing for the sizes for the Visio counter-check
+//   diagramiotest --write-jd46-overview DIR [--folder F]   (JD46) <folder>-alle.png and -alle-kontrast.png
+//                                         of the furnishing stencils
+//   diagramiotest --write-jd47-probe DIR   (JD47) probeblatt-jd47.vsdx and a PNG per page: the outdoor
+//                                         stencils at 1:100, roads and sports at 1:200 and a site plan at
+//                                         1:200 (stencil_site.rs)
+//   diagramiotest --write-jd47-overview DIR [--folder F]   (JD47) <folder>-alle.png and -alle-kontrast.png
+//                                         of the outdoor stencils
+//   diagramiotest --write-jd47-gegenprobe DIR   (JD47) the outdoor stencils, the site plan and the reflected
+//                                         ceiling plan, the probe sheet, every master and the sizes for the
+//                                         Visio counter-check
+//   diagramiotest --write-jd48-probe DIR   (JD48) probeblatt-jd48.vsdx and a PNG per page: the map stencils, a
+//                                         directions map and the same as a directions map 3-D (stencil_directions.rs)
+//   diagramiotest --write-jd48-gegenprobe DIR   (JD48) the map stencils, their templates, the probe sheet and every
+//                                         master for the Visio counter-check
+//   diagramiotest --write-jd48-overview DIR [--folder F]   (JD48) <folder>-alle.png and -alle-kontrast.png
+//                                         of the map stencils
+//   diagramiotest --write-jd43-overview DIR   (JD43) <folder>-alle.png and -alle-kontrast.png of the
+//                                         flowchart norms and older notations (stencil_notations.rs)
+//   diagramiotest --write-jd43-probe DIR   (JD43) probeblatt-jd43.vsdx and a PNG per page: shapes, an
+//                                         IDEF0 diagram, an SDL process, an ORM fact type
+//   diagramiotest --write-jd43-gegenprobe DIR   (JD43) the seven stencils, the templates IDEF0 and SDL,
+//                                         a drawing from each starter, the probe sheet and every master
+//                                         for the Visio counter-check
+//   diagramiotest --write-jd37-overview DIR   (JD37) <folder>-alle.png and -alle-kontrast.png of the
+//                                         3-D and perspective stencils (stencil_3d.rs)
+//   diagramiotest --write-jd37-probe DIR   (JD37) probeblatt-jd37.vsdx and a PNG per page: 3-D blocks,
+//                                         perspective blocks on a vanishing point, 3-D symbols
+//   diagramiotest --write-jd37-gegenprobe DIR   (JD37) the 3-D stencils, the 3-D templates and
+//                                         Detailliertes Netzwerk, a drawing from each starter, the probe
+//                                         sheet and every master (NetLab, Kontrast) for the Visio check
 //   diagramiotest --write-jd22-pages-probe DIR   (JD22 pages) probeblatt-1.png and -2.png: the
 //                                         backgrounds and the borders of stencils/backgrounds on
 //                                         a background page, NetLab and Kontrast (pages_probe.rs)
@@ -58,10 +167,20 @@
 //                                         chart cards, the helper shapes and a small chart
 //                                         (stencil_orgchart.rs); orgchart-alle.png and
 //                                         -alle-kontrast.png every master of the stencil
+//   diagramiotest --write-jd49-probe DIR   (JD49) probeblatt-jd49.png and .vsdx: the eleven
+//                                         organization chart styles, two small charts
+//                                         (stencil_orgstyles.rs); --write-jd49-gegenprobe DIR the files
+//                                         of the Visio counter-check
 //   diagramiotest --write-jd33-probe DIR   (JD33) probeblatt-jd33.png and .vsdx: the timelines,
 //                                         milestones, intervals, today, elapsed time and an example
 //                                         with an expanded timeline (stencil_timeline.rs);
 //                                         timeline-alle.png every master of the stencil
+//   diagramiotest --write-jd40-probe DIR   (JD40) probeblatt-jd40.png and .vsdx: a Gantt chart, a
+//                                         month with appointments, a PERT network
+//                                         (stencil_schedule.rs); gantt-, calendar-, pert-alle.png
+//   diagramiotest --write-jd40-gegenprobe DIR   (JD40) the schedule stencils (metric, US), the probe
+//                                         sheet and its copy in the design Kontrast for the Visio
+//                                         counter-check
 //   diagramiotest --write-jd33-gegenprobe DIR   (JD33) the timeline stencil (metric, US), the probe
 //                                         sheet and its copy in the design Kontrast for the
 //                                         Visio counter-check
@@ -165,6 +284,14 @@
 //             points, the fishbone's glue
 //             (JD27, stencil_process.rs) stencils/process: BPMN, EPK and the workflow symbols:
 //             every type row of the context menu, BPMN's Disabled rows, the language, Kontrast
+//             (JD36, stencil_bp.rs) stencils/bp: the business process stencils (audit, fault tree,
+//             Six Sigma, House of Quality, TQM, value stream, workflow, ITIL, compliance): both
+//             measures, every master dropped, every context menu row run, counts from shape data
+//             (JD43, stencil_notations.rs) stencils/notations: IDEF0, SDL, miscellaneous flowchart
+//             shapes, EXPRESS-G, Jackson, ORM, ROOM: both measures, every master dropped, every context
+//             menu row run, the ICOM sides of IDEF0, the roles of ORM fact types
+//             (JD32, stencil_aws.rs) stencils/aws: the AWS stencils, every icon against its SVG
+//             file drawn by img_svg, Kontrast, every master dropped, frames as containers, glue
 //   structures  (JD10, structures.rs) a container, a list, a cross-functional flowchart and a
 //             callout built as JFDiagrammer builds them: relationships on both sides, written and
 //             read back unchanged, members, steps and callouts carried after reading
@@ -280,18 +407,50 @@ mod samples;
 mod shapeops;
 // (JD21) groups, boundary members, Shape ändern
 mod groups;
+mod stencil_3d;
+mod stencil_aws;
+// (JD34) the architecture stencils: C4
+mod stencil_arch;
+mod stencil_building;
+mod stencil_wireframe;
+// (JD42) the software stencils: data flow, structure chart, COM, memory, Windows-like screens
+mod stencil_sw;
+// (JD36) the business process stencils of P3
+mod stencil_bp;
 // (U25e) fixed-seed fuzzing of the readers
 #[path = "../../codectest/fuzzkit.rs"]
 #[allow(dead_code)]
 mod fuzzkit;
 mod fuzz;
 mod stencil_business;
+mod stencil_layers;
+mod stencil_rules;
+mod jd52;
+// (JD43) the flowchart norms and the older software notations of P3
+mod stencil_notations;
 // (JD30) the electrical stencils
 mod stencil_electrical;
+mod stencil_furnishing;
+mod stencil_site;
+// (JD48) the map stencils (Karte und Wegbeschreibung)
+mod stencil_directions;
+// (JD35) the P3 electrical stencils
+mod stencil_electrical2;
+// (JD38) the process engineering stencils
+mod stencil_pid;
+// (JD41) the mechanical engineering stencils
+mod stencil_mech;
+// (JD44) the building services stencils
+mod stencil_services;
+// (JD45) the building, security and factory stencils
+mod stencil_bld;
 mod stencil_process;
 mod stencil_network;
 mod stencil_orgchart;
+// (JD49) the ten other organization chart styles
+mod stencil_orgstyles;
 mod stencil_timeline;
+mod stencil_schedule;
 mod stencil_overview;
 mod stencil_plans;
 mod stencil_shapes;
@@ -316,16 +475,25 @@ pub const QUICK_US: u64 = 1_000_000;
 pub struct H {
     pub ok: u32,
     pub failed: u32,
-    only: Option<String>,
+    /// --only A,B: the names' prefixes that run (empty: all)
+    only: Vec<String>,
+    /// --except A,B: the names' prefixes that don't, even when --only names them (the scripts
+    /// tests/vsdx*.uis split the groups so: each of their runs stays within the script timeout)
+    except: Vec<String>,
+}
+
+/// "a,b" -> ["a", "b"] (empty parts dropped)
+fn prefixes(v: Option<String>) -> Vec<String> {
+    v.map(|s| s.split(',').filter(|p| !p.is_empty()).map(String::from).collect()).unwrap_or_default()
 }
 
 impl H {
     pub fn on(&self, name: &str) -> bool {
-        self.only.as_ref().is_none_or(|o| name.starts_with(o.as_str()))
+        (self.only.is_empty() || self.only.iter().any(|o| name.starts_with(o.as_str()))) && !self.except.iter().any(|e| name.starts_with(e.as_str()))
     }
     /// whether a group runs: `on`, or --only names one of its checks (each check then asks `on`)
     pub fn under(&self, group: &str) -> bool {
-        self.only.as_ref().is_none_or(|o| group.starts_with(o.as_str()) || o.starts_with(group))
+        (self.only.is_empty() || self.only.iter().any(|o| group.starts_with(o.as_str()) || o.starts_with(group))) && !self.except.iter().any(|e| group.starts_with(e.as_str()))
     }
     pub fn check(&mut self, name: &str, cond: bool, what: String) {
         if cond {
@@ -414,6 +582,14 @@ fn run() -> i32 {
         // (JD33) the stencil, the probe sheet and its Kontrast copy for the Visio counter-check
         return stencil_timeline::gegenprobe(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-jd40-gegenprobe") {
+        // (JD40) the schedule stencils, the probe sheet and its Kontrast copy for the Visio counter-check
+        return stencil_schedule::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd40-probe") {
+        // (JD40) probeblatt-jd40.png and .vsdx: Gantt chart, month calendar, PERT network; every master
+        return stencil_schedule::previews(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd33-probe") {
         // (JD33) probeblatt-jd33.png and .vsdx: timelines, milestones, intervals; every master
         return stencil_timeline::previews(&dir);
@@ -421,6 +597,14 @@ fn run() -> i32 {
     if let Some(dir) = arg(&args, "--write-jd28-probe") {
         // (JD28) probeblatt-jd28.png and .vsdx: the organization chart; every master
         return stencil_orgchart::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd49-probe") {
+        // (JD49) probeblatt-jd49.png and .vsdx: the organization chart styles
+        return stencil_orgstyles::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd49-gegenprobe") {
+        // (JD49) the stencils, drawings with every master and switched charts for Visio
+        return stencil_orgstyles::gegenprobe(&dir);
     }
     if let Some(file) = arg(&args, "--write-orgchart-visio-like") {
         // (JD28) the fixture of JFDiagrammer's orgchart_visio.uis
@@ -440,6 +624,28 @@ fn run() -> i32 {
         // (JD28) the stencil, the template and drawings for the Visio counter-check
         return stencil_orgchart::gegenprobe(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-jd52-gegenprobe") {
+        // (JD52) the files of the Visio counter-check of the gaps P1/P2
+        return jd52::gegenprobe(&dir);
+    }
+    if let Some(i) = args.iter().position(|a| a == "--write-overview") {
+        // (JD52) <folder>-alle.png and -alle-kontrast.png of the stencils named
+        let (Some(folders), Some(dir)) = (args.get(i + 1), args.get(i + 2)) else {
+            out("error: --write-overview FOLDERS DIR\n");
+            return 2;
+        };
+        let mut ok = true;
+        for f in folders.split(',').filter(|f| !f.is_empty()) {
+            match crate::templates::SOURCES.iter().find(|s| s.0 == "stencils" && s.1 == f) {
+                Some(s) => ok &= stencil_overview::write(dir, s.1),
+                None => {
+                    out(&format!("error: no stencil folder {f}\n"));
+                    ok = false;
+                }
+            }
+        }
+        return if ok { 0 } else { 1 };
+    }
     if let Some(dir) = arg(&args, "--write-jd29-overview") {
         // (JD29) <folder>-alle.png and -alle-kontrast.png of the software and database stencils
         let mut ok = true;
@@ -447,6 +653,114 @@ fn run() -> i32 {
             ok &= stencil_overview::write(&dir, f);
         }
         return if ok { 0 } else { 1 };
+    }
+    if let Some(dir) = arg(&args, "--write-jd36-overview") {
+        // (JD36) <folder>-alle.png and -alle-kontrast.png of the business process stencils
+        return stencil_bp::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd36-probe") {
+        // (JD36) probeblatt-jd36.vsdx and a PNG per page
+        return stencil_bp::probe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd36-gegenprobe") {
+        // (JD36) the stencils, templates and drawings for the Visio counter-check
+        return stencil_bp::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd47-overview") {
+        // (JD47) <folder>-alle.png and -alle-kontrast.png of the outdoor stencils
+        return stencil_site::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd47-gegenprobe") {
+        // (JD47) the files of the Visio counter-check of the outdoor stencils
+        return stencil_site::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd47-probe") {
+        // (JD47) probeblatt-jd47.vsdx and a PNG per page
+        return stencil_site::probe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd46-overview") {
+        // (JD46) <folder>-alle.png and -alle-kontrast.png of the furnishing stencils
+        return stencil_furnishing::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd46-gegenprobe") {
+        // (JD46) the stencils and drawings for the Visio counter-check
+        return stencil_furnishing::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd46-probe") {
+        // (JD46) probeblatt-jd46.vsdx and a PNG per page
+        return stencil_furnishing::probe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd48-overview") {
+        // (JD48) <folder>-alle.png and -alle-kontrast.png of the map stencils
+        return stencil_directions::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd48-probe") {
+        // (JD48) probeblatt-jd48.vsdx and a PNG per page
+        return stencil_directions::probe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd48-gegenprobe") {
+        // (JD48) the stencils, the templates of VL-64 and their starters, the probe sheet and every shape for Visio
+        return stencil_directions::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd43-overview") {
+        // (JD43) <folder>-alle.png and -alle-kontrast.png of the flowchart norms and older notations
+        return stencil_notations::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd43-probe") {
+        // (JD43) probeblatt-jd43.vsdx and a PNG per page
+        return stencil_notations::probe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd43-gegenprobe") {
+        // (JD43) the stencils, templates and drawings for the Visio counter-check
+        return stencil_notations::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd34-overview") {
+        // (JD34) <folder>-alle.png and -alle-kontrast.png of the building and network stencils
+        return stencil_building::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd34-gegenprobe") {
+        // (JD34) the stencils, templates and drawings for the Visio counter-check
+        return stencil_building::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd39-overview") {
+        // (JD39) <folder>-alle.png and -alle-kontrast.png of the wireframe and website stencils
+        return stencil_wireframe::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd39-gegenprobe") {
+        // (JD39) the stencils, templates and drawings for the Visio counter-check
+        return stencil_wireframe::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd39-probe") {
+        // (JD39) probeblatt-jd39.vsdx and a PNG per page
+        return stencil_wireframe::probe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd42-overview") {
+        // (JD42) <folder>-alle.png and -alle-kontrast.png of the software stencils
+        return stencil_sw::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd42-gegenprobe") {
+        // (JD42) the stencils, the template dfd and drawings for the Visio counter-check
+        return stencil_sw::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd42-probe") {
+        // (JD42) probeblatt-jd42.vsdx and a PNG per page
+        return stencil_sw::probe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd37-overview") {
+        // (JD37) <folder>-alle.png and -alle-kontrast.png of the 3-D and perspective stencils
+        return stencil_3d::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd37-gegenprobe") {
+        // (JD37) the 3-D stencils, templates and drawings for the Visio counter-check
+        return stencil_3d::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd37-probe") {
+        // (JD37) probeblatt-jd37.vsdx and a PNG per page
+        return stencil_3d::probe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd34-probe") {
+        // (JD34) probeblatt-jd34.vsdx and a PNG per page
+        return stencil_building::probe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd31-overview") {
         // (JD31) <folder>-alle.png and -alle-kontrast.png of the plan stencils
@@ -464,13 +778,89 @@ fn run() -> i32 {
         // (JD29) the stencils, templates and drawings for the Visio counter-check
         return stencil_software::gegenprobe(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-jd32-probe") {
+        // (JD32) probeblatt-jd32.png and .vsdx: the AWS stencils and a small architecture
+        return stencil_aws::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd32-gegenprobe") {
+        // (JD32) the AWS stencils, the template and drawings for the Visio counter-check
+        return stencil_aws::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd38-overview") {
+        // (JD38) <folder>-alle.png, -alle-kontrast.png, -varianten.png of the process stencils
+        return stencil_pid::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd38-gegenprobe") {
+        // (JD38) the files of the Visio counter-check of the process stencils
+        return stencil_pid::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd38-probe") {
+        // (JD38) probeblatt-jd38.png and .vsdx: the process engineering stencils
+        return stencil_pid::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd41-overview") {
+        // (JD41) <folder>-alle.png, -alle-kontrast.png, -varianten.png of the mechanical stencils
+        return stencil_mech::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd41-gegenprobe") {
+        // (JD41) the files of the Visio counter-check of the mechanical stencils
+        return stencil_mech::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd41-probe") {
+        // (JD41) probeblatt-jd41.png and .vsdx: the mechanical engineering stencils
+        return stencil_mech::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd44-overview") {
+        // (JD44) <folder>-alle.png, -alle-kontrast.png, -varianten.png of the building services stencils
+        return stencil_services::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd44-gegenprobe") {
+        // (JD44) the files of the Visio counter-check of the building services stencils
+        return stencil_services::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd44-probe") {
+        // (JD44) probeblatt-jd44.vsdx and a PNG per page: the building services stencils
+        return stencil_services::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd45-overview") {
+        // (JD45) <folder>-alle.png and -alle-kontrast.png of the building stencils
+        return stencil_bld::overview(&dir, arg(&args, "--folder").as_deref());
+    }
+    if let Some(dir) = arg(&args, "--write-jd45-gegenprobe") {
+        // (JD45) the files of the Visio counter-check of the building stencils
+        return stencil_bld::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd45-probe") {
+        // (JD45) probeblatt-jd45.vsdx and a PNG per page
+        return stencil_bld::probe(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd30-probe") {
         // (JD30) probeblatt-jd30.png and .vsdx: the electrical stencils
         return stencil_electrical::previews(&dir);
     }
+    if let Some(dir) = arg(&args, "--write-jd35-overview") {
+        // (JD35) <folder>-alle.png and -alle-kontrast.png of the electrical stencils
+        return stencil_electrical2::overview(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd35-gegenprobe") {
+        // (JD35) the electrical stencils, the forms of VL-40 and drawings for the Visio counter-check
+        return stencil_electrical2::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd35-probe") {
+        // (JD35) probeblatt-jd35.png and .vsdx: the P3 electrical stencils, and the new forms of VL-40
+        return stencil_electrical2::probe(&dir);
+    }
     if let Some(dir) = arg(&args, "--write-jd30-gegenprobe") {
         // (JD30) the stencils, the template and drawings for the Visio counter-check
         return stencil_electrical::gegenprobe(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd34a-probe") {
+        // (JD34) probeblatt-jd34a.png and .vsdx: the C4 stencil
+        return stencil_arch::previews(&dir);
+    }
+    if let Some(dir) = arg(&args, "--write-jd34a-gegenprobe") {
+        // (JD34) the architecture stencils and the probe sheet for the Visio counter-check
+        return stencil_arch::gegenprobe(&dir);
     }
     if let Some(dir) = arg(&args, "--write-jd29-probe") {
         // (JD29) probeblatt-jd29.png and .vsdx: the software and database stencils
@@ -590,10 +980,10 @@ fn run() -> i32 {
     let check = args.iter().any(|a| a == "--check");
     let corpus_dir = arg(&args, "--corpus");
     if !check && corpus_dir.is_none() {
-        out("Aufruf: diagramiotest --check [--only NAME] [--corpus DIR] | --corpus DIR | --write-samples DIR | --write-golden DIR | --write-drawings DIR | --render-corpus DIR [--width PX] | --write-stencils DIR | --write-stencil-previews DIR | --write-gegenprobe DIR\n");
+        out("Aufruf: diagramiotest --check [--only A,B] [--except C,D] [--corpus DIR] | --corpus DIR | --write-samples DIR | --write-golden DIR | --write-drawings DIR | --render-corpus DIR [--width PX] | --write-stencils DIR | --write-stencil-previews DIR | --write-gegenprobe DIR\n");
         return 2;
     }
-    let mut h = H { ok: 0, failed: 0, only: arg(&args, "--only") };
+    let mut h = H { ok: 0, failed: 0, only: prefixes(arg(&args, "--only")), except: prefixes(arg(&args, "--except")) };
     let t0 = plat::time_us();
     if check {
         if h.on("samples") {
@@ -634,6 +1024,14 @@ fn run() -> i32 {
         if h.on("stencils/business") {
             stencil_business::run(&mut h);
         }
+        // (JD52, SH-G02) layers and shape categories of the stencils
+        if h.on("stencils/layers") {
+            stencil_layers::run(&mut h);
+        }
+        // (JD52) what Visio reads differently: figures of one section, part of a text block
+        if h.on("stencils/rules") {
+            stencil_rules::run(&mut h);
+        }
         // (JD27) the process notations
         if h.on("stencils/process") {
             stencil_process::run(&mut h);
@@ -642,21 +1040,89 @@ fn run() -> i32 {
         if h.on("stencils/software") {
             stencil_software::run(&mut h);
         }
+        // (JD38) the process engineering stencils
+        if h.on("stencils/pid") {
+            stencil_pid::run(&mut h);
+        }
+        // (JD41) the mechanical engineering stencils
+        if h.on("stencils/mech") {
+            stencil_mech::run(&mut h);
+        }
+        // (JD44) the building services stencils
+        if h.on("stencils/services") {
+            stencil_services::run(&mut h);
+        }
+        // (JD45) the building, security and factory stencils
+        if h.on("stencils/bld") {
+            stencil_bld::run(&mut h);
+        }
         // (JD30) the electrical stencils
         if h.on("stencils/electrical") {
             stencil_electrical::run(&mut h);
+        }
+        // (JD32) the AWS architecture stencils (the official icons, unchanged)
+        if h.under("stencils/aws") {
+            stencil_aws::run(&mut h);
+        }
+        // (JD34) the architecture stencils: C4
+        if h.on("stencils/architecture") {
+            stencil_arch::run(&mut h);
         }
         // (JD31) the plan stencils: walls, doors and windows, furniture, dimensions, title blocks
         if h.on("stencils/plans") {
             stencil_plans::run(&mut h);
         }
+        // (JD37) the 3-D and perspective stencils
+        if h.on("stencils/3d") {
+            stencil_3d::run(&mut h);
+        }
+        // (JD34) smart home, escape plans, network documentation
+        if h.on("stencils/building") {
+            stencil_building::run(&mut h);
+        }
+        // (JD39) the wireframe and website stencils
+        if h.on("stencils/wireframe") {
+            stencil_wireframe::run(&mut h);
+        }
+        // (JD46) the furnishing stencils
+        if h.on("stencils/furnishing") {
+            stencil_furnishing::run(&mut h);
+        }
+        // (JD47) the outdoor stencils
+        if h.on("stencils/outdoor") {
+            stencil_site::run(&mut h);
+        }
+        // (JD48) the map stencils
+        if h.on("stencils/directions") {
+            stencil_directions::run(&mut h);
+        }
+        // (JD42) the software stencils
+        if h.on("stencils/sw") {
+            stencil_sw::run(&mut h);
+        }
+        // (JD36) audit, fault tree, Six Sigma, House of Quality, TQM, value stream, symbols
+        if h.on("stencils/bp") {
+            stencil_bp::run(&mut h);
+        }
+        // (JD43) IDEF0, SDL, miscellaneous flowchart shapes, EXPRESS-G, Jackson, ORM, ROOM
+        if h.on("stencils/notations") {
+            stencil_notations::run(&mut h);
+        }
         // (JD28) the organization chart stencil and template
         if h.on("stencils/orgchart") {
             stencil_orgchart::run(&mut h);
         }
+        // (JD49) the ten other organization chart styles
+        if h.under("stencils/orgstyles") {
+            stencil_orgstyles::run(&mut h);
+        }
         // (JD33) the timeline stencil and diagram_core::timeline
         if h.under("stencils/timeline") {
             stencil_timeline::run(&mut h);
+        }
+        // (JD40) the schedule stencils and diagram_core::gantt, calendar, pert
+        if h.under("stencils/schedule") {
+            stencil_schedule::run(&mut h);
         }
         if h.on("templates") {
             templates::run(&mut h);
@@ -693,11 +1159,13 @@ fn run() -> i32 {
         a11y::run(&mut h);
         // (JD17) the binary stencils of 2003-2010 (subgroups vss/cfb, vss/stream ...)
         vss::run(&mut h);
+        if h.on("vss/sample") {
+            vss_sample::run(&mut h);
+        }
         // (U25e) the readers of the VSDX family and of VDX fuzzed with a fixed seed
         if h.under("fuzz") {
             fuzz::run(&mut h);
         }
-        vss_sample::run(&mut h);
         // (JD21) line jumps
         if h.on("jumps") {
             jumps::check(&mut h);

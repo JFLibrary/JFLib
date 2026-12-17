@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Vektorgrafik: Inhaltsart einer Websiteübersicht 48 x 48 px, Name oder Adresse darunter.
+# Motiv: Blatt mit einer geschwungenen Kurve zwischen zwei Knoten.
+# Visio: „Grafik (Vektor)“.
+master: Vector graphic
+name.de: Vektorgrafik
+name.en: Vector graphic
+name.es: Gráfico vectorial
+name.it: Grafica vettoriale
+name.fr: Image vectorielle
+prompt.de: „Vektorgrafik“ in einer Websiteübersicht. Schreiben Sie den Namen oder die Adresse darunter.
+prompt.en: “Vector graphic” in a site map. Type the name or the address below it.
+prompt.es: «Gráfico vectorial» en un mapa del sitio. Escriba el nombre o la dirección debajo.
+prompt.it: «Grafica vettoriale» in una mappa del sito. Scrivi il nome o l'indirizzo sotto.
+prompt.fr: « Image vectorielle » dans un plan du site. Tapez le nom ou l'adresse dessous.
+keywords.de: Vektorgrafik, Zeichnung, SVG, Kurve, Pfad
+keywords.en: vector graphic, drawing, SVG, curve, path
+keywords.es: gráfico vectorial, dibujo, SVG, curva, trazado
+keywords.it: grafica vettoriale, disegno, SVG, curva, tracciato
+keywords.fr: image vectorielle, dessin, SVG, courbe, tracé
+svg: vector_graphic.svg
+
+[Shape]
+Width = 9.6 mm
+Width.us = 0.384 in
+Height = 9.6 mm
+Height.us = 0.384 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

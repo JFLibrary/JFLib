@@ -1,0 +1,270 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Kopie von stencils/sw_gane_sarson/gs_process.master (gleicher NameU): Visio: Vorgang abgerundet; Gane-Sarson.
+# Prozess nach Gane-Sarson: abgerundetes Rechteck 30 x 40 mm (US 1,25 x 1,5 in, Eckenradius 3 mm aus der Norm,
+# nicht aus dem Design), Band oben 8 mm mit der Nummer (Teil Id), Name in der Mitte, Band unten mit dem Ort
+# (Teil Place, Prop.ShowLocation).  Visio: „Prozess“.
+master: Gane-Sarson process
+name.de: Prozess
+name.en: Process
+name.es: Proceso
+name.it: Processo
+name.fr: Processus
+prompt.de: Prozess (Gane-Sarson): ein abgerundetes Rechteck, oben die Nummer, in der Mitte der Name, unten auf Wunsch der Ort.
+prompt.en: Process (Gane-Sarson): a rounded rectangle, the number at the top, the name in the middle, the location at the bottom if you like.
+prompt.es: Proceso (Gane-Sarson): un rectángulo redondeado, arriba el número, en el centro el nombre, abajo la ubicación si lo desea.
+prompt.it: Processo (Gane-Sarson): un rettangolo arrotondato, in alto il numero, al centro il nome, in basso il luogo se vuoi.
+prompt.fr: Processus (Gane-Sarson) : un rectangle arrondi, le numéro en haut, le nom au milieu, l'emplacement en bas si vous le souhaitez.
+keywords.de: Prozess, Gane-Sarson, Datenfluss, DFD, Nummer, abgerundet
+keywords.en: process, Gane-Sarson, data flow, DFD, number, rounded
+keywords.es: proceso, Gane-Sarson, flujo de datos, DFD
+keywords.it: processo, Gane-Sarson, flusso di dati, DFD
+keywords.fr: processus, Gane-Sarson, flux de données, DFD
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 40 mm
+Height.us = 1.5 in
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = (Height-User.Band+User.Low)*0.5
+TxtWidth = Width
+TxtHeight = Height-User.Band-User.Low
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+# der Text zeigt den Namen als Feld (die App schreibt Getipptes zurück)
+JFD_TextProps:      Value = "Name"
+# die Höhe der Bänder oben und unten
+Band:               Value = 8 mm
+                    Value.us = 0.3 in
+# das untere Band, wenn es zu sehen ist
+Low:                Value = IF(Prop.ShowLocation,User.Band,0)
+msvShapeCategories: Value = "DFD;Process;GaneSarson"
+
+[Property]
+Number:  Type = 0
+        Label.de = "Nummer"
+        Label.en = "Number"
+        Label.es = "Número"
+        Label.it = "Numero"
+        Label.fr = "Numéro"
+        Prompt.de = "Die Nummer des Prozesses (Ebene und Stelle, z. B. 1.2)"
+        Prompt.en = "The number of the process (level and place, e.g. 1.2)"
+        Prompt.es = "El número del proceso (nivel y posición, p. ej. 1.2)"
+        Prompt.it = "Il numero del processo (livello e posizione, ad es. 1.2)"
+        Prompt.fr = "Le numéro du processus (niveau et rang, p. ex. 1.2)"
+        Value = "1"
+Name:  Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Was der Prozess tut, Verb und Objekt (z. B. Bestellung prüfen)"
+      Prompt.en = "What the process does, verb and object (e.g. Check order)"
+      Prompt.es = "Lo que hace el proceso, verbo y objeto (p. ej. Comprobar pedido)"
+      Prompt.it = "Cosa fa il processo, verbo e oggetto (ad es. Verifica ordine)"
+      Prompt.fr = "Ce que fait le processus, verbe et objet (p. ex. Vérifier la commande)"
+      Value.de = "Prozess"
+      Value.en = "Process"
+      Value.es = "Proceso"
+      Value.it = "Processo"
+      Value.fr = "Processus"
+Location:  Type = 0
+          Label.de = "Ort"
+          Label.en = "Location"
+          Label.es = "Ubicación"
+          Label.it = "Luogo"
+          Label.fr = "Emplacement"
+          Prompt.de = "Wer oder wo der Prozess ausgeführt wird (unten im Shape)"
+          Prompt.en = "Who or where performs the process (at the bottom of the shape)"
+          Prompt.es = "Quién o dónde se ejecuta el proceso (abajo en la forma)"
+          Prompt.it = "Chi o dove esegue il processo (in basso nella forma)"
+          Prompt.fr = "Qui ou où le processus est exécuté (en bas de la forme)"
+          Value = ""
+ShowLocation:  Type = 3; Value = FALSE
+              Label.de = "Ort zeigen"
+              Label.en = "Show location"
+              Label.es = "Mostrar ubicación"
+              Label.it = "Mostra luogo"
+              Label.fr = "Afficher l'emplacement"
+              Prompt.de = "Band für den Ort unten zeigen"
+              Prompt.en = "Show the band for the location at the bottom"
+              Prompt.es = "Mostrar la banda de la ubicación abajo"
+              Prompt.it = "Mostra la fascia del luogo in basso"
+              Prompt.fr = "Afficher la bande de l'emplacement en bas"
+
+[Actions]
+ShowLocation:  Action = SETF(GETREF(Prop.ShowLocation),NOT(Prop.ShowLocation))
+               Checked = Prop.ShowLocation
+               Menu.de = "Ort zeigen"
+               Menu.en = "Show location"
+               Menu.es = "Mostrar ubicación"
+               Menu.it = "Mostra luogo"
+               Menu.fr = "Afficher l'emplacement"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+[Geometry]
+MoveTo  X = MIN(3 mm,Width*0.2,Height*0.2); Y = 0
+LineTo  X = Width-MIN(3 mm,Width*0.2,Height*0.2); Y = 0
+ArcTo  X = Width; Y = MIN(3 mm,Width*0.2,Height*0.2); A = (MIN(3 mm,Width*0.2,Height*0.2))*0.29289
+LineTo  X = Width; Y = Height-MIN(3 mm,Width*0.2,Height*0.2)
+ArcTo  X = Width-MIN(3 mm,Width*0.2,Height*0.2); Y = Height; A = (MIN(3 mm,Width*0.2,Height*0.2))*0.29289
+LineTo  X = MIN(3 mm,Width*0.2,Height*0.2); Y = Height
+ArcTo  X = 0; Y = Height-MIN(3 mm,Width*0.2,Height*0.2); A = (MIN(3 mm,Width*0.2,Height*0.2))*0.29289
+LineTo  X = 0; Y = MIN(3 mm,Width*0.2,Height*0.2)
+ArcTo  X = MIN(3 mm,Width*0.2,Height*0.2); Y = 0; A = (MIN(3 mm,Width*0.2,Height*0.2))*0.29289
+
+# die Nummer oben im Band, die Linie darunter
+[Part Id]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Band*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.Band)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+VerticalAlign = 1
+
+[User]
+# das Feld zeigt diese Shape-Daten der Gruppe (die App schreibt Getipptes zurück)
+JFD_TextProps: Value = "Number"
+
+[Field]
+Row  Value = Sheet.1!Prop.Number; Format = "@"; Type = 0
+
+# der Kasten des Texts
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Linie zur Fläche
+[Part IdLine]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Band*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.Band)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+# der Ort unten im Band, die Linie darüber (nur mit Prop.ShowLocation)
+[Part Place]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!User.Band*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.Band)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+HideText = NOT(Sheet.1!Prop.ShowLocation)
+LeftMargin = 0.5 mm
+RightMargin = 0.5 mm
+TopMargin = 0.5 mm
+BottomMargin = 0.5 mm
+VerticalAlign = 1
+
+[User]
+# das Feld zeigt diese Shape-Daten der Gruppe (die App schreibt Getipptes zurück)
+JFD_TextProps: Value = "Location"
+
+[Field]
+Row  Value = Sheet.1!Prop.Location; Format = "@"; Type = 0
+
+# der Kasten des Texts
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+NoShow = NOT(Sheet.1!Prop.ShowLocation)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Linie zur Fläche
+[Part PlaceLine]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!User.Band*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.Band)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!Prop.ShowLocation)
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height

@@ -1,0 +1,114 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Barrierefrei (SH-189): Piktogramm aus SH-274 auf der Pin-Kachel.
+master: Accessible pin
+name.de: Barrierefrei
+name.en: Accessible
+name.es: Accesible
+name.it: Accessibile
+name.fr: Accessible
+prompt.de: Barrierefrei: eine Person im Rollstuhl; die Spitze zeigt den Ort.
+prompt.en: Accessible: a person in a wheelchair; the tip marks the place.
+prompt.es: Accesible: una persona en silla de ruedas sobre un campo cuadrado; la punta marca el lugar.
+prompt.it: Accessibile: una persona in sedia a rotelle su un campo quadrato; la punta indica il luogo.
+prompt.fr: Accessible : une personne en fauteuil roulant sur un champ carré  ; la pointe marque le lieu.
+keywords.de: Barrierefrei, Behindert, Rollstuhl, Rollstuhlfahrer, WC, Zugang, Piktogramm, Schild, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: accessible, disabled, wheelchair, access, WC, pictogram, sign, point of interest, POI, pin, map marker, site plan
+keywords.es: accesible, discapacidad, silla de ruedas, acceso, pictograma, señal, punto de interés, pin, marcador, plano
+keywords.it: accessibile, disabili, sedia a rotelle, accesso, pittogramma, segnale, punto di interesse, pin, segnaposto, mappa
+keywords.fr: accessible, handicapé, fauteuil roulant, accès, pictogramme, panneau, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Kopf
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.4; Y = Height*0.8; A = Width*0.4+Width*0.065; B = Height*0.8; C = Width*0.4; D = Height*0.8+Width*0.065
+
+# Rumpf und Beine (sitzend)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.36; Y = Height*0.71
+LineTo  X = Width*0.44; Y = Height*0.71
+LineTo  X = Width*0.44; Y = Height*0.585
+LineTo  X = Width*0.68; Y = Height*0.585
+LineTo  X = Width*0.68; Y = Height*0.3
+LineTo  X = Width*0.75; Y = Height*0.3
+LineTo  X = Width*0.75; Y = Height*0.24
+LineTo  X = Width*0.62; Y = Height*0.24
+LineTo  X = Width*0.62; Y = Height*0.52
+LineTo  X = Width*0.36; Y = Height*0.52
+LineTo  X = Width*0.36; Y = Height*0.71
+
+# Arm
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.46; Y = Height*0.625
+LineTo  X = Width*0.58; Y = Height*0.625
+LineTo  X = Width*0.58; Y = Height*0.665
+LineTo  X = Width*0.46; Y = Height*0.665
+LineTo  X = Width*0.46; Y = Height*0.625
+
+# Rad (Ring)
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.42; Y = Height*0.32; A = Width*0.42+Width*0.17; B = Height*0.32; C = Width*0.42; D = Height*0.32+Width*0.17
+Ellipse  X = Width*0.42; Y = Height*0.32; A = Width*0.42+Width*0.125; B = Height*0.32; C = Width*0.42; D = Height*0.32+Width*0.125

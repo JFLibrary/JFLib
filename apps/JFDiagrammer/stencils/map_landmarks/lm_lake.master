@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# See (SH-217, JD48): unregelmäßig ovale Wasserfläche mit Wellen und Ruderboot auf einer Wiese, Schilf am
+# linken Ufer, kleiner Nadelbaum dahinter (eigene Zeichnung).
+master: Map lake
+name.de: See
+name.en: Lake
+name.es: Lago
+name.it: Lago
+name.fr: Lac
+prompt.de: See: See auf einer Wiese mit Ruderboot und Schilf; der gelbe Punkt verschiebt den Namen.
+prompt.en: Lake: a lake in a meadow with a rowing boat and reeds; the yellow handle moves the name.
+prompt.es: Lago: lago en un prado con barca de remos y juncos; el punto amarillo mueve el nombre.
+prompt.it: Lago: lago in un prato con barca a remi e canne; il punto giallo sposta il nome.
+prompt.fr: Lac : lac dans un pré avec barque et roseaux ; la poignée jaune déplace le nom.
+keywords.de: See, Teich, Weiher, Gewässer, Badesee, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: lake, pond, water, bathing lake, directions, map, building, landmark
+keywords.es: lago, laguna, estanque, agua, indicaciones, mapa, edificio
+keywords.it: lago, stagno, laghetto, acqua, indicazioni, mappa, edificio
+keywords.fr: lac, étang, plan d'eau, itinéraire, carte, bâtiment, repère
+text.de: See
+text.en: Lake
+text.es: Lago
+text.it: Lago
+text.fr: Lac
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_lake.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 101
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

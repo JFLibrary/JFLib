@@ -1,0 +1,263 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Kegelrollenlager einreihig (ISO 8826-1; Voreinstellung 30205 nach DIN 720 / ISO 355: d 25, D 52, T 16,25): Breite der
+# Zeichnung = Gesamtbreite T, Innenring B = 0,92 T und Außenring C = 0,8 T (Deutung: Verhältnisse der Reihe 302),
+# großer Bord und große Rollenstirn links, die Rolle als Trapez zwischen den geneigten Laufbahnen im Teil Cover.
+# Visio: Kegelrollen.
+master: Tapered roller bearing
+name.de: Kegelrollenlager
+name.en: Tapered roller bearing
+name.es: Rodamiento de rodillos cónicos
+name.it: Cuscinetto a rulli conici
+name.fr: Roulement à rouleaux coniques
+prompt.de: Einreihiges Kegelrollenlager im Schnitt oder vereinfacht nach ISO 8826-1, maßstäblich aus Bohrung d, Außendurchmesser D und Gesamtbreite T.
+prompt.en: Single row tapered roller bearing in section or simplified to ISO 8826-1, to scale from bore d, outside diameter D and overall width T.
+prompt.es: Rodamiento de una hilera de rodillos cónicos en sección o simplificado según ISO 8826-1, a escala según d, D y anchura total T.
+prompt.it: Cuscinetto a una corona di rulli conici in sezione o semplificato secondo ISO 8826-1, in scala da d, D e larghezza totale T.
+prompt.fr: Roulement à une rangée de rouleaux coniques en coupe ou simplifié selon l'ISO 8826-1, à l'échelle selon d, D et largeur totale T.
+keywords.de: Kegelrollenlager, Rollenlager, Wälzlager, DIN 720, ISO 355, 30205, ISO 8826, Kegelrollen
+keywords.en: tapered roller bearing, taper roller bearing, roller bearing, DIN 720, ISO 355, 30205, ISO 8826
+keywords.es: rodamiento de rodillos cónicos, rodamiento de rodillos, DIN 720, ISO 355, 30205, ISO 8826
+keywords.it: cuscinetto a rulli conici, cuscinetto a rulli, DIN 720, ISO 355, 30205, ISO 8826
+keywords.fr: roulement à rouleaux coniques, roulement à rouleaux, DIN 720, ISO 355, 30205, ISO 8826
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.B)
+Height = GUARD(User.DA)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# 0 Schnitt, 1 vereinfacht
+V: Value = MAX(0,LOOKUP(Prop.View,Prop.View.Format))
+# Bohrung d
+DI: Value = Prop.Bore*1 mm
+# Außendurchmesser D
+DA: Value = MAX(Prop.Outer*1 mm,User.DI+2 mm)
+# Breite
+B: Value = MAX(Prop.BWidth*1 mm,1 mm)
+# Querschnittshöhe
+H: Value = (User.DA-User.DI)*0.5
+
+[Property]
+Bore: Type = 2
+      Label.de = "Bohrung d (mm)"
+      Label.en = "Bore d (mm)"
+      Label.es = "Agujero d (mm)"
+      Label.it = "Foro d (mm)"
+      Label.fr = "Alésage d (mm)"
+      Prompt.de = "Innendurchmesser"
+      Prompt.en = "Inside diameter"
+      Prompt.es = "Diámetro interior"
+      Prompt.it = "Diametro interno"
+      Prompt.fr = "Diamètre intérieur"
+      Value = 25
+Outer: Type = 2
+       Label.de = "Außendurchmesser D (mm)"
+       Label.en = "Outside diameter D (mm)"
+       Label.es = "Diámetro exterior D (mm)"
+       Label.it = "Diametro esterno D (mm)"
+       Label.fr = "Diamètre extérieur D (mm)"
+       Prompt.de = "Außendurchmesser"
+       Prompt.en = "Outside diameter"
+       Prompt.es = "Diámetro exterior"
+       Prompt.it = "Diametro esterno"
+       Prompt.fr = "Diamètre extérieur"
+       Value = 52
+BWidth: Type = 2
+        Label.de = "Breite T (mm)"
+        Label.en = "Width T (mm)"
+        Label.es = "Anchura T (mm)"
+        Label.it = "Larghezza T (mm)"
+        Label.fr = "Largeur T (mm)"
+        Prompt.de = "Gesamtbreite des Lagers"
+        Prompt.en = "Overall width of the bearing"
+        Prompt.es = "Anchura total del rodamiento"
+        Prompt.it = "Larghezza totale del cuscinetto"
+        Prompt.fr = "Largeur totale du roulement"
+        Value = 16.25
+View: Type = 1
+      Label.de = "Darstellung"
+      Label.en = "Representation"
+      Label.es = "Representación"
+      Label.it = "Rappresentazione"
+      Label.fr = "Représentation"
+      Prompt.de = "Schnitt mit Ringen und Wälzkörper, oder vereinfacht nach ISO 8826-1 (Kreuz)"
+      Prompt.en = "Section with rings and rolling element, or simplified to ISO 8826-1 (cross)"
+      Prompt.es = "Sección con anillos y elemento rodante, o simplificada según ISO 8826-1 (cruz)"
+      Prompt.it = "Sezione con anelli e corpo volvente, o semplificata secondo ISO 8826-1 (croce)"
+      Prompt.fr = "Coupe avec bagues et élément roulant, ou simplifiée selon l'ISO 8826-1 (croix)"
+      Format.de = "Schnitt;Vereinfacht (ISO 8826-1)"
+      Format.en = "Section;Simplified (ISO 8826-1)"
+      Format.es = "Sección;Simplificada (ISO 8826-1)"
+      Format.it = "Sezione;Semplificata (ISO 8826-1)"
+      Format.fr = "Coupe;Simplifiée (ISO 8826-1)"
+      Value = INDEX(0,Prop.View.Format)
+
+[Actions]
+View: Action = 0
+      Menu.de = "Darstellung"
+      Menu.en = "Representation"
+      Menu.es = "Representación"
+      Menu.it = "Rappresentazione"
+      Menu.fr = "Représentation"
+View0: Action = SETF(GETREF(Prop.View),"INDEX(0,Prop.View.Format)")
+       Checked = User.V=0; FlyoutChild = TRUE
+       Menu.de = "Schnitt"
+       Menu.en = "Section"
+       Menu.es = "Sección"
+       Menu.it = "Sezione"
+       Menu.fr = "Coupe"
+View1: Action = SETF(GETREF(Prop.View),"INDEX(1,Prop.View.Format)")
+       Checked = User.V=1; FlyoutChild = TRUE
+       Menu.de = "Vereinfacht (ISO 8826-1)"
+       Menu.en = "Simplified (ISO 8826-1)"
+       Menu.es = "Simplificada (ISO 8826-1)"
+       Menu.it = "Semplificata (ISO 8826-1)"
+       Menu.fr = "Simplifiée (ISO 8826-1)"
+
+[Controls]
+Row_1: X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.V=0)
+MoveTo  X = 0; Y = User.H
+LineTo  X = Width*0.92; Y = User.H
+LineTo  X = Width*0.92; Y = User.H-User.H*0.31
+LineTo  X = Width*0.84; Y = User.H-User.H*0.31
+LineTo  X = Width*0.84; Y = User.H-User.H*0.26
+LineTo  X = Width*0.12; Y = User.H-User.H*0.36
+LineTo  X = Width*0.12; Y = User.H-User.H*0.45
+LineTo  X = 0; Y = User.H-User.H*0.45
+LineTo  X = 0; Y = User.H
+
+[Geometry]
+NoShow = NOT(User.V=0)
+MoveTo  X = Width*0.2; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = User.H-User.H*0.517
+LineTo  X = Width*0.2; Y = User.H-User.H*0.722
+LineTo  X = Width*0.2; Y = 0
+
+[Geometry]
+NoShow = NOT(User.V=1)
+MoveTo  X = 0 mm; Y = User.H
+LineTo  X = Width; Y = User.H
+LineTo  X = Width; Y = 0
+LineTo  X = 0 mm; Y = 0
+LineTo  X = 0 mm; Y = User.H
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=1)
+MoveTo  X = Width*0.5; Y = User.H-User.H*0.2
+LineTo  X = Width*0.5; Y = User.H-User.H*0.8
+MoveTo  X = Width*0.5-MIN(User.H,Width)*0.3; Y = User.H-User.H*0.5
+LineTo  X = Width*0.5+MIN(User.H,Width)*0.3; Y = User.H-User.H*0.5
+
+[Geometry]
+NoShow = NOT(User.V=0)
+MoveTo  X = 0; Y = Height*0.5+User.DI*0.5
+LineTo  X = Width*0.92; Y = Height*0.5+User.DI*0.5
+LineTo  X = Width*0.92; Y = Height*0.5+User.DI*0.5+User.H*0.31
+LineTo  X = Width*0.84; Y = Height*0.5+User.DI*0.5+User.H*0.31
+LineTo  X = Width*0.84; Y = Height*0.5+User.DI*0.5+User.H*0.26
+LineTo  X = Width*0.12; Y = Height*0.5+User.DI*0.5+User.H*0.36
+LineTo  X = Width*0.12; Y = Height*0.5+User.DI*0.5+User.H*0.45
+LineTo  X = 0; Y = Height*0.5+User.DI*0.5+User.H*0.45
+LineTo  X = 0; Y = Height*0.5+User.DI*0.5
+
+[Geometry]
+NoShow = NOT(User.V=0)
+MoveTo  X = Width*0.2; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height*0.5+User.DI*0.5+User.H*0.517
+LineTo  X = Width*0.2; Y = Height*0.5+User.DI*0.5+User.H*0.722
+LineTo  X = Width*0.2; Y = Height
+
+[Geometry]
+NoShow = NOT(User.V=1)
+MoveTo  X = 0 mm; Y = Height*0.5+User.DI*0.5
+LineTo  X = Width; Y = Height*0.5+User.DI*0.5
+LineTo  X = Width; Y = Height
+LineTo  X = 0 mm; Y = Height
+LineTo  X = 0 mm; Y = Height*0.5+User.DI*0.5
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=1)
+MoveTo  X = Width*0.5; Y = Height*0.5+User.DI*0.5+User.H*0.2
+LineTo  X = Width*0.5; Y = Height*0.5+User.DI*0.5+User.H*0.8
+MoveTo  X = Width*0.5-MIN(User.H,Width)*0.3; Y = Height*0.5+User.DI*0.5+User.H*0.5
+LineTo  X = Width*0.5+MIN(User.H,Width)*0.3; Y = Height*0.5+User.DI*0.5+User.H*0.5
+
+[Part Cover]
+# getönte Flächen über den eigenen (Wälzkörper über den Ringen)
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!FillForegnd
+FillBkgnd = Sheet.1!FillForegnd
+FillPattern = 1
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.V=0)
+MoveTo  X = Sheet.1!Width*0.13; Y = Sheet.1!User.H-Sheet.1!User.H*0.3586
+LineTo  X = Sheet.1!Width*0.82; Y = Sheet.1!User.H-Sheet.1!User.H*0.2628
+LineTo  X = Sheet.1!Width*0.86; Y = Sheet.1!User.H-Sheet.1!User.H*0.553
+LineTo  X = Sheet.1!Width*0.18; Y = Sheet.1!User.H-Sheet.1!User.H*0.727
+LineTo  X = Sheet.1!Width*0.13; Y = Sheet.1!User.H-Sheet.1!User.H*0.3586
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.V=0)
+MoveTo  X = Sheet.1!Width*0.13; Y = Sheet.1!Height*0.5+Sheet.1!User.DI*0.5+Sheet.1!User.H*0.3586
+LineTo  X = Sheet.1!Width*0.82; Y = Sheet.1!Height*0.5+Sheet.1!User.DI*0.5+Sheet.1!User.H*0.2628
+LineTo  X = Sheet.1!Width*0.86; Y = Sheet.1!Height*0.5+Sheet.1!User.DI*0.5+Sheet.1!User.H*0.553
+LineTo  X = Sheet.1!Width*0.18; Y = Sheet.1!Height*0.5+Sheet.1!User.DI*0.5+Sheet.1!User.H*0.727
+LineTo  X = Sheet.1!Width*0.13; Y = Sheet.1!Height*0.5+Sheet.1!User.DI*0.5+Sheet.1!User.H*0.3586
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5

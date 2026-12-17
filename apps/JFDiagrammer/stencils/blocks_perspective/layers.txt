@@ -1,0 +1,7 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: 3D Depth
+shape_categories: Block
+
+[vanishing_point]
+layer: Vanishing Point

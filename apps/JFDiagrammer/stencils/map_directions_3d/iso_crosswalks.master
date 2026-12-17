@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Überwege (SH-221, JD48; Visio: Überwege): die Kreuzung des ersten Teils mit je sechs Balken eines Zebrastreifens
+# auf den vier Armen (eigene Zeichnung).
+master: 3-D crosswalks
+name.de: Überwege
+name.en: Crosswalks
+name.es: Pasos de peatones
+name.it: Strisce pedonali
+name.fr: Passages piétons
+prompt.de: Überwege: Kreuzung mit Zebrastreifen auf allen vier Armen (isometrisch).
+prompt.en: Crosswalks: a crossroads with zebra crossings on all four arms (isometric).
+prompt.es: Pasos de peatones: cruce con pasos de cebra en los cuatro brazos (isométrico).
+prompt.it: Strisce pedonali: incrocio con strisce pedonali su tutti e quattro i rami (isometrico).
+prompt.fr: Passages piétons : carrefour avec passages piétons sur les quatre branches (isométrique).
+keywords.de: Zebrastreifen, Fußgängerüberweg, Kreuzung, Kachel, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: zebra crossing, crosswalk, crossroads, tile, 3-D, isometric, directions, map
+keywords.es: paso de cebra, paso de peatones, cruce, 3D, isométrico, indicaciones
+keywords.it: strisce pedonali, attraversamento, incrocio, 3D, isometrico, indicazioni
+keywords.fr: passage piéton, passage clouté, carrefour, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_crosswalks.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleFillColor = 106
+LocPinX = Width*0.5
+LocPinY = Height*0.5
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

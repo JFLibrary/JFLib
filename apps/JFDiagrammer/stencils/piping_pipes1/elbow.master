@@ -1,0 +1,135 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Rohrbogen (SH-201, Visio: Kniestück 45° / 90°; DIN 2429-2, Deutung): Bogen r 3 mm, gerade Enden, 1,5 mm vor den
+# Enden je ein Verbindungsstrich 3 mm.  90°: Eintritt links, Austritt oben in der Mitte; 45°: Austritt in der Ecke oben
+# rechts (Punkt 2 folgt per Formel, Richtung 45 Grad).  Ein Formstück: die Leitungen kleben an den Punkten.
+master: Building elbow
+name.de: Rohrbogen
+name.en: Elbow
+name.es: Codo
+name.it: Curva
+name.fr: Coude
+prompt.de: Rohrbogen (Kniestück) 90° oder 45° nach DIN 2429: der Bogen mit den Verbindungsstrichen an beiden Enden; die Leitungen kleben an den Enden. Varianten im Kontextmenü.
+prompt.en: Elbow 90° or 45° to DIN 2429: the bend with the joint strokes at both ends; the pipes glue to its ends. Variants in the context menu.
+prompt.es: Codo de 90° o 45° según DIN 2429: la curva con los trazos de unión en ambos extremos; las tuberías se pegan a sus extremos. Variantes en el menú contextual.
+prompt.it: Curva a 90° o 45° secondo DIN 2429: la curva con i tratti di giunzione alle due estremità; i tubi si incollano alle estremità. Varianti nel menu contestuale.
+prompt.fr: Coude à 90° ou 45° selon DIN 2429 : la courbe avec les traits de raccord aux deux extrémités ; les tuyaux se collent à ses extrémités. Variantes dans le menu contextuel.
+keywords.de: Rohrbogen, Bogen, Kniestück, Winkel, 90°, 45°, Formstück, DIN 2429
+keywords.en: elbow, bend, 90 degree, 45 degree, fitting, DIN 2429
+keywords.es: codo, curva, 90°, 45°, accesorio
+keywords.it: curva, gomito, 90°, 45°, raccordo
+keywords.fr: coude, courbe, 90°, 45°, raccord
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Pipe"
+Angle:  Value = MAX(0,LOOKUP(Prop.Angle,Prop.Angle.Format))
+
+[Property]
+Angle:  Type = 1
+        Label.de = "Winkel"
+        Label.en = "Angle"
+        Label.es = "Ángulo"
+        Label.it = "Angolo"
+        Label.fr = "Angle"
+        Prompt.de = "Der Winkel des Rohrbogens"
+        Prompt.en = "The angle of the elbow"
+        Prompt.es = "El ángulo del codo"
+        Prompt.it = "L'angolo della curva"
+        Prompt.fr = "L'angle du coude"
+        Format.de = "90°;45°"
+        Format.en = "90°;45°"
+        Format.es = "90°;45°"
+        Format.it = "90°;45°"
+        Format.fr = "90°;45°"
+        Value = INDEX(0,Prop.Angle.Format)
+
+[Actions]
+Angle:  Action = 0
+        Menu.de = "Winkel"
+        Menu.en = "Angle"
+        Menu.es = "Ángulo"
+        Menu.it = "Angolo"
+        Menu.fr = "Angle"
+Angle0:  Action = SETF(GETREF(Prop.Angle),"INDEX(0,Prop.Angle.Format)")
+        Checked = User.Angle=0; FlyoutChild = TRUE
+        Menu.de = "90°"
+        Menu.en = "90°"
+        Menu.es = "90°"
+        Menu.it = "90°"
+        Menu.fr = "90°"
+Angle1:  Action = SETF(GETREF(Prop.Angle),"INDEX(1,Prop.Angle.Format)")
+        Checked = User.Angle=1; FlyoutChild = TRUE
+        Menu.de = "45°"
+        Menu.en = "45°"
+        Menu.es = "45°"
+        Menu.it = "45°"
+        Menu.fr = "45°"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = IF(User.Angle=1,Width,Width*0.5); Y = Height; DirX = IF(User.Angle=1,-0.7071,0); DirY = IF(User.Angle=1,-0.7071,-1)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.35
+LineTo  X = Width*0.15; Y = Height*0.65
+
+[Geometry]
+NoShow = NOT(User.Angle=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.8; A = Width*0.4121; B = Height*0.5879; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5; Y = Height
+MoveTo  X = Width*0.35; Y = Height*0.85
+LineTo  X = Width*0.65; Y = Height*0.85
+
+[Geometry]
+NoShow = NOT(User.Angle=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3757; Y = Height*0.5
+EllipticalArcTo  X = Width*0.5879; Y = Height*0.5879; A = Width*0.4905; B = Height*0.5228; C = 0 deg; D = Width/Height
+LineTo  X = Width; Y = Height
+MoveTo  X = Width*0.7439; Y = Height*0.9561
+LineTo  X = Width*0.9561; Y = Height*0.7439

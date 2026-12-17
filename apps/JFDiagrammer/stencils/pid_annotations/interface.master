@@ -1,0 +1,127 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Übergabestelle (ISO 10628-2): Fahne 30 x 10 mm, Spitze in Fließrichtung, Text darin.
+# Visio: Schnittstelle 1/2.
+master: Interface
+name.de: Übergabestelle
+name.en: Interface
+name.es: Interfaz
+name.it: Interfaccia
+name.fr: Interface
+prompt.de: Übergabestelle nach ISO 10628: eine Fahne mit dem Hinweis, wohin die Leitung weiterläuft; die Leitung klebt an der Spitze bzw. am Ende. Varianten im Kontextmenü.
+prompt.en: Interface to ISO 10628: a flag saying where the line goes on; the pipe glues to its point or its end. Variants in the context menu.
+prompt.es: Interfaz según ISO 10628: una bandera que indica dónde continúa la línea; la tubería se pega a su punta o a su extremo. Variantes en el menú contextual.
+prompt.it: Interfaccia secondo ISO 10628: una bandiera che indica dove prosegue la linea; la tubazione si incolla alla punta o all'estremità. Varianti nel menu contestuale.
+prompt.fr: Interface selon l'ISO 10628 : un drapeau indiquant où la ligne continue ; la tuyauterie se colle à sa pointe ou à son extrémité. Variantes dans le menu contextuel.
+keywords.de: Übergabestelle, Schnittstelle, Blattverweis, Fortsetzung, Anschluss, ISO 10628
+keywords.en: interface, off-page connector, continuation, battery limit, ISO 10628
+keywords.es: interfaz, conector de página, continuación, límite de batería, ISO 10628
+keywords.it: interfaccia, connettore di pagina, continuazione, limite di batteria, ISO 10628
+keywords.fr: interface, renvoi, continuation, limite de batterie, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Process;Annotation"
+Direction:  Value = MAX(0,LOOKUP(Prop.Direction,Prop.Direction.Format))
+
+[Property]
+Direction:  Type = 1
+        Label.de = "Richtung"
+        Label.en = "Direction"
+        Label.es = "Sentido"
+        Label.it = "Direzione"
+        Label.fr = "Sens"
+        Prompt.de = "Die Spitze zeigt in Fließrichtung: nach rechts oder nach links"
+        Prompt.en = "The point shows the flow direction: to the right or to the left"
+        Prompt.es = "La punta indica el sentido del flujo: a la derecha o a la izquierda"
+        Prompt.it = "La punta indica la direzione del flusso: a destra o a sinistra"
+        Prompt.fr = "La pointe indique le sens d'écoulement : vers la droite ou vers la gauche"
+        Format.de = "Nach rechts;Nach links"
+        Format.en = "To the right;To the left"
+        Format.es = "A la derecha;A la izquierda"
+        Format.it = "A destra;A sinistra"
+        Format.fr = "Vers la droite;Vers la gauche"
+        Value = INDEX(0,Prop.Direction.Format)
+
+[Actions]
+Direction:  Action = 0
+        Menu.de = "Richtung"
+        Menu.en = "Direction"
+        Menu.es = "Sentido"
+        Menu.it = "Direzione"
+        Menu.fr = "Sens"
+Direction0:  Action = SETF(GETREF(Prop.Direction),"INDEX(0,Prop.Direction.Format)")
+        Checked = User.Direction=0; FlyoutChild = TRUE
+        Menu.de = "Nach rechts"
+        Menu.en = "To the right"
+        Menu.es = "A la derecha"
+        Menu.it = "A destra"
+        Menu.fr = "Vers la droite"
+Direction1:  Action = SETF(GETREF(Prop.Direction),"INDEX(1,Prop.Direction.Format)")
+        Checked = User.Direction=1; FlyoutChild = TRUE
+        Menu.de = "Nach links"
+        Menu.en = "To the left"
+        Menu.es = "A la izquierda"
+        Menu.it = "A sinistra"
+        Menu.fr = "Vers la gauche"
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Direction=0)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*(5/6); Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*(5/6); Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Direction=1)
+MoveTo  X = Width*(1/6); Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*(1/6); Y = Height
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(1/6); Y = 0

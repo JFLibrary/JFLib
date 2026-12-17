@@ -1,0 +1,156 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Stoßdämpfer (Deutung aus Zylinder, Feder und Drossel nach ISO 1219-1): Rohr 40 x 10 mm, Kolben mit Rückstellfeder,
+# Stange nach rechts (Verbindungspunkt am Ende), Umströmleitung unten mit Drossel, einstellbar mit Schrägpfeil
+# (Kontextmenü).  Visio: Dämpfer.
+master: Shock absorber
+name.de: Stoßdämpfer
+name.en: Shock absorber
+name.es: Amortiguador
+name.it: Ammortizzatore
+name.fr: Amortisseur
+prompt.de: Hydraulischer Stoßdämpfer: Kolben mit Rückstellfeder, das Öl strömt über eine Drossel, die Stange rechts nimmt den Stoß auf. Varianten im Kontextmenü.
+prompt.en: Hydraulic shock absorber: a piston with a return spring, the oil flows through a throttle, the rod on the right takes the impact. Variants in the context menu.
+prompt.es: Amortiguador hidráulico: émbolo con resorte de retorno, el aceite pasa por un estrangulador, el vástago derecho recibe el choque. Variantes en el menú contextual.
+prompt.it: Ammortizzatore idraulico: pistone con molla di ritorno, l'olio passa da uno strozzatore, lo stelo a destra riceve l'urto. Varianti nel menu contestuale.
+prompt.fr: Amortisseur hydraulique : piston avec ressort de rappel, l'huile passe par un étrangleur, la tige à droite reçoit le choc. Variantes dans le menu contextuel.
+keywords.de: Stoßdämpfer, Dämpfer, Industriestoßdämpfer, Endlagendämpfung, Drossel, ISO 1219
+keywords.en: shock absorber, damper, industrial shock absorber, end position damping, throttle, ISO 1219
+keywords.es: amortiguador, amortiguador industrial, amortiguación, estrangulador, ISO 1219
+keywords.it: ammortizzatore, ammortizzatore industriale, smorzamento, strozzatore, ISO 1219
+keywords.fr: amortisseur, amortisseur industriel, amortissement, étrangleur, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Actuator"
+Adjustable:  Value = IF(Prop.Adjustable,1,0)
+
+[Property]
+Adjustable:  Type = 3
+        Label.de = "Einstellbar"
+        Label.en = "Adjustable"
+        Label.es = "Regulable"
+        Label.it = "Regolabile"
+        Label.fr = "Réglable"
+        Prompt.de = "Ja: die Dämpfung ist einstellbar (Pfeil quer über die Drossel)"
+        Prompt.en = "Yes: the damping is adjustable (an arrow across the throttle)"
+        Prompt.es = "Sí: la amortiguación es regulable (flecha sobre el estrangulador)"
+        Prompt.it = "Sì: lo smorzamento è regolabile (freccia sullo strozzatore)"
+        Prompt.fr = "Oui : l'amortissement est réglable (flèche sur l'étrangleur)"
+        Value = FALSE
+
+[Actions]
+Adjustable:  Action = SETF(GETREF(Prop.Adjustable),NOT(Prop.Adjustable))
+        Checked = User.Adjustable=1
+        Menu.de = "Einstellbar"
+        Menu.en = "Adjustable"
+        Menu.es = "Regulable"
+        Menu.it = "Regolabile"
+        Menu.fr = "Réglable"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.3
+LineTo  X = Width*0.8; Y = Height*0.3
+LineTo  X = Width*0.8; Y = Height*0.7
+LineTo  X = 0; Y = Height*0.7
+LineTo  X = 0; Y = Height*0.3
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*0.7
+MoveTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.012; Y = Height*0.5
+LineTo  X = Width*0.0358; Y = Height*0.61
+LineTo  X = Width*0.0834; Y = Height*0.39
+LineTo  X = Width*0.131; Y = Height*0.61
+LineTo  X = Width*0.1786; Y = Height*0.39
+LineTo  X = Width*0.2262; Y = Height*0.61
+LineTo  X = Width*0.2738; Y = Height*0.39
+LineTo  X = Width*0.3214; Y = Height*0.61
+LineTo  X = Width*0.369; Y = Height*0.39
+LineTo  X = Width*0.4166; Y = Height*0.61
+LineTo  X = Width*0.4642; Y = Height*0.39
+LineTo  X = Width*0.488; Y = Height*0.5
+MoveTo  X = Width*0.1; Y = Height*0.3
+LineTo  X = Width*0.1; Y = Height*0.125
+LineTo  X = Width*0.64; Y = Height*0.125
+LineTo  X = Width*0.64; Y = Height*0.3
+MoveTo  X = Width*0.32; Y = Height*0.245
+EllipticalArcTo  X = Width*0.42; Y = Height*0.245; A = Width*0.37; B = Height*0.175; C = 0 deg; D = Width/Height*0.4
+MoveTo  X = Width*0.32; Y = Height*0.005
+EllipticalArcTo  X = Width*0.42; Y = Height*0.005; A = Width*0.37; B = Height*0.075; C = 0 deg; D = Width/Height*0.4
+
+[Geometry]
+NoShow = NOT(User.Adjustable=1)
+NoFill = TRUE
+MoveTo  X = Width*0.28; Y = Height*0.01
+LineTo  X = Width*0.4339; Y = Height*0.2772
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Adjustable=1)
+MoveTo  X = Width*0.47; Y = Height*0.34
+LineTo  X = Width*0.4159; Y = Height*0.3069
+LineTo  X = Width*0.4387; Y = Height*0.2248
+LineTo  X = Width*0.47; Y = Height*0.34

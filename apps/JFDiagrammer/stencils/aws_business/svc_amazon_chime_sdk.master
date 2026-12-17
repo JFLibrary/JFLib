@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Chime SDK
+name.de: Amazon Chime SDK
+name.en: Amazon Chime SDK
+name.es: Amazon Chime SDK
+name.it: Amazon Chime SDK
+name.fr: Amazon Chime SDK
+prompt.de: Amazon Chime SDK: AWS-Dienst (Geschäftsanwendungen). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Chime SDK: AWS service (Business Applications). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Chime SDK: Servicio de AWS (Aplicaciones empresariales). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Chime SDK: Servizio AWS (Applicazioni aziendali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Chime SDK : Service AWS (Applications d'entreprise). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Chime SDK, AWS, Geschäftsanwendungen, Chime, SDK
+keywords.en: Amazon Chime SDK, AWS, Business Applications, Chime, SDK
+keywords.es: Amazon Chime SDK, AWS, Aplicaciones empresariales, Chime, SDK
+keywords.it: Amazon Chime SDK, AWS, Applicazioni aziendali, Chime, SDK
+keywords.fr: Amazon Chime SDK, AWS, Applications d'entreprise, Chime, SDK
+text.de: Amazon Chime SDK
+text.en: Amazon Chime SDK
+text.es: Amazon Chime SDK
+text.it: Amazon Chime SDK
+text.fr: Amazon Chime SDK
+line_style: Connector
+svg: Arch_Amazon-Chime-SDK_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,144 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Entsperrbares Rückschlagventil (ISO 1219-1, liegend): Gehäuse 20 x 14 mm, Rückschlagventil frei von 1 (links)
+# nach 2 (rechts), Feder (Kontextmenü), Steueranschluss X unten (Punkt 3) mit gestrichelter Steuerleitung zur Kugel.
+# Visio: Kolbenventil („Sitzventil mit Kolben“; Deutung als entsperrbares Rückschlagventil).
+master: Pilot-operated check valve
+name.de: Entsperrbares Rückschlagventil
+name.en: Pilot-operated check valve
+name.es: Válvula antirretorno pilotada
+name.it: Valvola di non ritorno pilotata
+name.fr: Clapet anti-retour piloté
+prompt.de: Entsperrbares Rückschlagventil nach ISO 1219-1: frei von links nach rechts, zurück gesperrt, bis Steuerdruck unten den Kolben gegen die Kugel drückt; setzt sich in die Leitung. Varianten im Kontextmenü.
+prompt.en: Pilot-operated check valve to ISO 1219-1: free from left to right, blocked back until pilot pressure below pushes the piston against the ball; sits in the line. Variants in the context menu.
+prompt.es: Válvula antirretorno pilotada según ISO 1219-1: libre de izquierda a derecha, cerrada en sentido contrario hasta que la presión de pilotaje abajo empuja el émbolo contra la bola; se inserta en la línea. Variantes en el menú contextual.
+prompt.it: Valvola di non ritorno pilotata secondo ISO 1219-1: libera da sinistra a destra, chiusa al ritorno finché la pressione di pilotaggio in basso spinge il pistone contro la sfera; si inserisce nella linea. Varianti nel menu contestuale.
+prompt.fr: Clapet anti-retour piloté selon l'ISO 1219-1 : libre de gauche à droite, fermé en retour jusqu'à ce que la pression de pilotage en bas pousse le piston contre la bille ; s'insère dans la ligne. Variantes dans le menu contextuel.
+keywords.de: entsperrbares Rückschlagventil, Rückschlagventil, Kolbenventil, Sperrventil, Lasthalteventil, Hydraulik, ISO 1219
+keywords.en: pilot-operated check valve, releasable check valve, non-return valve, load holding valve, hydraulics, ISO 1219
+keywords.es: válvula antirretorno pilotada, antirretorno desbloqueable, válvula de bloqueo, hidráulica, ISO 1219
+keywords.it: valvola di non ritorno pilotata, valvola di blocco, valvola di tenuta del carico, oleodinamica, ISO 1219
+keywords.fr: clapet anti-retour piloté, clapet débrayable, clapet de verrouillage, hydraulique, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Valve"
+JFD_InLine:  Value = TRUE
+Spring:  Value = IF(Prop.Spring,1,0)
+
+[Property]
+Spring:  Type = 3
+        Label.de = "Federbelastet"
+        Label.en = "Spring-loaded"
+        Label.es = "Con resorte"
+        Label.it = "Con molla"
+        Label.fr = "À ressort"
+        Prompt.de = "Ja: eine Feder drückt die Kugel auf den Sitz"
+        Prompt.en = "Yes: a spring presses the ball onto its seat"
+        Prompt.es = "Sí: un resorte presiona la bola contra su asiento"
+        Prompt.it = "Sì: una molla preme la sfera sulla sede"
+        Prompt.fr = "Oui : un ressort presse la bille sur son siège"
+        Value = TRUE
+
+[Actions]
+Spring:  Action = SETF(GETREF(Prop.Spring),NOT(Prop.Spring))
+        Checked = User.Spring=1
+        Menu.de = "Federbelastet"
+        Menu.en = "Spring-loaded"
+        Menu.es = "Con resorte"
+        Menu.it = "Con molla"
+        Menu.fr = "À ressort"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*(2/3); Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*(1/6); Y = Height*0.15
+LineTo  X = Width*(5/6); Y = Height*0.15
+LineTo  X = Width*(5/6); Y = Height*0.85
+LineTo  X = Width*(1/6); Y = Height*0.85
+LineTo  X = Width*(1/6); Y = Height*0.15
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.3296; Y = Height*0.5
+MoveTo  X = Width*0.4463; Y = Height*0.675
+LineTo  X = Width*0.3296; Y = Height*0.5
+LineTo  X = Width*0.4463; Y = Height*0.325
+Ellipse  X = Width*(13/30); Y = Height*0.5; A = Width*0.5067; B = Height*0.5; C = Width*(13/30); D = Height*0.61
+
+[Geometry]
+NoShow = NOT(User.Spring=1)
+NoFill = TRUE
+MoveTo  X = Width*0.5067; Y = Height*0.5
+LineTo  X = Width*0.5254; Y = Height*0.58
+LineTo  X = Width*0.5629; Y = Height*0.42
+LineTo  X = Width*0.6004; Y = Height*0.58
+LineTo  X = Width*0.6379; Y = Height*0.42
+LineTo  X = Width*0.6567; Y = Height*0.5
+MoveTo  X = Width*0.6567; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Spring=0)
+NoFill = TRUE
+MoveTo  X = Width*0.5067; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(2/3); Y = 0
+LineTo  X = Width*(2/3); Y = Height*0.06
+MoveTo  X = Width*(2/3); Y = Height*0.19
+LineTo  X = Width*(2/3); Y = Height*0.25
+MoveTo  X = Width*(2/3); Y = Height*0.25
+LineTo  X = Width*0.6322; Y = Height*0.2805
+MoveTo  X = Width*0.5906; Y = Height*0.3173
+LineTo  X = Width*0.5561; Y = Height*0.3477
+MoveTo  X = Width*0.5145; Y = Height*0.3845
+LineTo  X = Width*0.48; Y = Height*0.415

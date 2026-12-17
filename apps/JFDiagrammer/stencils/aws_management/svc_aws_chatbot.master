@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Chatbot
+name.de: AWS Chatbot
+name.en: AWS Chatbot
+name.es: AWS Chatbot
+name.it: AWS Chatbot
+name.fr: AWS Chatbot
+prompt.de: AWS Chatbot: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Chatbot: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Chatbot: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Chatbot: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Chatbot : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Chatbot, AWS, Verwaltung und Steuerung, Chatbot
+keywords.en: AWS Chatbot, AWS, Management & Governance, Chatbot
+keywords.es: AWS Chatbot, AWS, Administración y gobernanza, Chatbot
+keywords.it: AWS Chatbot, AWS, Gestione e governance, Chatbot
+keywords.fr: AWS Chatbot, AWS, Gestion et gouvernance, Chatbot
+text.de: AWS Chatbot
+text.en: AWS Chatbot
+text.es: AWS Chatbot
+text.it: AWS Chatbot
+text.fr: AWS Chatbot
+line_style: Connector
+svg: Arch_AWS-Chatbot_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Outposts Servers
+name.de: AWS Outposts Servers
+name.en: AWS Outposts Servers
+name.es: AWS Outposts Servers
+name.it: AWS Outposts Servers
+name.fr: AWS Outposts Servers
+prompt.de: AWS Outposts Servers: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Outposts Servers: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Outposts Servers: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Outposts Servers: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Outposts Servers : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Outposts Servers, AWS, Rechenleistung, Outposts, Servers
+keywords.en: AWS Outposts Servers, AWS, Compute, Outposts, Servers
+keywords.es: AWS Outposts Servers, AWS, Computación, Outposts, Servers
+keywords.it: AWS Outposts Servers, AWS, Calcolo, Outposts, Servers
+keywords.fr: AWS Outposts Servers, AWS, Calcul, Outposts, Servers
+text.de: AWS Outposts Servers
+text.en: AWS Outposts Servers
+text.es: AWS Outposts Servers
+text.it: AWS Outposts Servers
+text.fr: AWS Outposts Servers
+line_style: Connector
+svg: Arch_AWS-Outposts-servers_48.svg
+include: ../aws_common/icon.inc

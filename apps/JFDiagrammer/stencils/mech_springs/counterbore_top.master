@@ -1,0 +1,227 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Senkung von oben: Kegelsenkung 90° nach DIN 74 Form A (für Senkschrauben ISO 2009/7046, d2 nach Tabellenbuch,
+# Handprüfung) oder Zylindersenkung nach DIN 974-1 Reihe 1 (für Zylinderschrauben ISO 4762); Durchgangsloch d1
+# nach ISO 273 mittel als Loch (zwei Kreise, gerade-ungerade), Mittellinien.  Visio: Senkloch.
+master: Counterbore top view
+name.de: Senkung von oben
+name.en: Countersink, top view
+name.es: Avellanado, vista superior
+name.it: Svasatura, vista dall'alto
+name.fr: Fraisure, vue de dessus
+prompt.de: Senkung für eine Schraube in der Draufsicht: Kegelsenkung 90° (DIN 74 Form A) oder Zylindersenkung (DIN 974-1), Durchgangsloch nach ISO 273, maßstäblich aus der Gewindegröße.
+prompt.en: Countersink or counterbore for a screw seen from above: 90° countersink (DIN 74 form A) or counterbore (DIN 974-1), clearance hole to ISO 273, to scale from the thread size.
+prompt.es: Avellanado para un tornillo visto desde arriba: cónico de 90° (DIN 74 forma A) o cilíndrico (DIN 974-1), agujero pasante según ISO 273, a escala.
+prompt.it: Svasatura per una vite vista dall'alto: conica a 90° (DIN 74 forma A) o cilindrica (DIN 974-1), foro passante secondo ISO 273, in scala.
+prompt.fr: Fraisure ou lamage pour une vis vu de dessus : fraisure à 90° (DIN 74 forme A) ou lamage (DIN 974-1), trou de passage selon l'ISO 273, à l'échelle.
+keywords.de: Senkung, Senkloch, Kegelsenkung, Zylindersenkung, DIN 74, DIN 974, ISO 273, Draufsicht
+keywords.en: countersink, counterbore, countersunk hole, DIN 74, DIN 974, ISO 273, top view
+keywords.es: avellanado, agujero avellanado, DIN 74, DIN 974, ISO 273, vista superior
+keywords.it: svasatura, lamatura, foro svasato, DIN 74, DIN 974, ISO 273, vista dall'alto
+keywords.fr: fraisure, lamage, trou fraisé, DIN 74, DIN 974, ISO 273, vue de dessus
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.D2)
+Height = GUARD(User.D2)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# Index der Gewindegröße in SIZES
+I: Value = MAX(0,LOOKUP(Prop.Size,Prop.Size.Format))
+# Nenndurchmesser d
+D: Value = (IF(User.I=0,3,IF(User.I=1,4,IF(User.I=2,5,IF(User.I=3,6,IF(User.I=4,8,IF(User.I=5,10,IF(User.I=6,12,IF(User.I=7,16,IF(User.I=8,20,24))))))))))*1 mm
+# Steigung P (Regelgewinde)
+P: Value = (IF(User.I=0,0.5,IF(User.I=1,0.7,IF(User.I=2,0.8,IF(User.I=3,1,IF(User.I=4,1.25,IF(User.I=5,1.5,IF(User.I=6,1.75,IF(User.I=7,2,IF(User.I=8,2.5,3))))))))))*1 mm
+# Kerndurchmesser (ISO 724), die dünne Linie nach ISO 6410
+D3: Value = User.D-1.2269*User.P
+# 0 Kegelsenkung, 1 Zylindersenkung
+V: Value = MAX(0,LOOKUP(Prop.View,Prop.View.Format))
+# Durchgangsloch d1 (ISO 273 mittel)
+D1: Value = (IF(User.I=0,3.4,IF(User.I=1,4.5,IF(User.I=2,5.5,IF(User.I=3,6.6,IF(User.I=4,9,IF(User.I=5,11,IF(User.I=6,13.5,IF(User.I=7,17.5,IF(User.I=8,22,26))))))))))*1 mm
+# Senkdurchmesser d2
+D2: Value = IF(User.V=0,(IF(User.I=0,6.4,IF(User.I=1,9.6,IF(User.I=2,10.4,IF(User.I=3,12.4,IF(User.I=4,16.4,IF(User.I=5,20.4,IF(User.I=6,24.4,IF(User.I=7,32.4,IF(User.I=8,40.4,48.4))))))))))*1 mm,(IF(User.I=0,6.5,IF(User.I=1,8,IF(User.I=2,10,IF(User.I=3,11,IF(User.I=4,15,IF(User.I=5,18,IF(User.I=6,20,IF(User.I=7,26,IF(User.I=8,33,40))))))))))*1 mm)
+
+[Property]
+Size: Type = 1
+      Label.de = "Gewindegröße"
+      Label.en = "Thread size"
+      Label.es = "Métrica"
+      Label.it = "Filettatura"
+      Label.fr = "Filetage"
+      Prompt.de = "Nenndurchmesser des metrischen Gewindes (ISO 261); Maße des Teils nach der Norm"
+      Prompt.en = "Nominal diameter of the metric thread (ISO 261); the part's dimensions follow the standard"
+      Prompt.es = "Diámetro nominal de la rosca métrica (ISO 261); las medidas siguen la norma"
+      Prompt.it = "Diametro nominale della filettatura metrica (ISO 261); le misure seguono la norma"
+      Prompt.fr = "Diamètre nominal du filetage métrique (ISO 261) ; les cotes suivent la norme"
+      Format = "M3;M4;M5;M6;M8;M10;M12;M16;M20;M24"
+      Value = INDEX(5,Prop.Size.Format)
+View: Type = 1
+      Label.de = "Darstellung"
+      Label.en = "Representation"
+      Label.es = "Representación"
+      Label.it = "Rappresentazione"
+      Label.fr = "Représentation"
+      Prompt.de = "Schnitt mit Ringen und Wälzkörper, oder vereinfacht nach ISO 8826-1 (Kreuz)"
+      Prompt.en = "Section with rings and rolling element, or simplified to ISO 8826-1 (cross)"
+      Prompt.es = "Sección con anillos y elemento rodante, o simplificada según ISO 8826-1 (cruz)"
+      Prompt.it = "Sezione con anelli e corpo volvente, o semplificata secondo ISO 8826-1 (croce)"
+      Prompt.fr = "Coupe avec bagues et élément roulant, ou simplifiée selon l'ISO 8826-1 (croix)"
+      Format.de = "Kegelsenkung 90°;Zylindersenkung"
+      Format.en = "Countersink 90°;Counterbore"
+      Format.es = "Avellanado cónico 90°;Avellanado cilíndrico"
+      Format.it = "Svasatura conica 90°;Lamatura cilindrica"
+      Format.fr = "Fraisure conique 90°;Lamage"
+      Value = INDEX(0,Prop.View.Format)
+
+[Actions]
+Size: Action = 0
+      Menu.de = "Gewindegröße"
+      Menu.en = "Thread size"
+      Menu.es = "Métrica"
+      Menu.it = "Filettatura"
+      Menu.fr = "Filetage"
+Size0: Action = SETF(GETREF(Prop.Size),"INDEX(0,Prop.Size.Format)")
+       Checked = User.I=0; FlyoutChild = TRUE
+       Menu.de = "M3"
+       Menu.en = "M3"
+       Menu.es = "M3"
+       Menu.it = "M3"
+       Menu.fr = "M3"
+Size1: Action = SETF(GETREF(Prop.Size),"INDEX(1,Prop.Size.Format)")
+       Checked = User.I=1; FlyoutChild = TRUE
+       Menu.de = "M4"
+       Menu.en = "M4"
+       Menu.es = "M4"
+       Menu.it = "M4"
+       Menu.fr = "M4"
+Size2: Action = SETF(GETREF(Prop.Size),"INDEX(2,Prop.Size.Format)")
+       Checked = User.I=2; FlyoutChild = TRUE
+       Menu.de = "M5"
+       Menu.en = "M5"
+       Menu.es = "M5"
+       Menu.it = "M5"
+       Menu.fr = "M5"
+Size3: Action = SETF(GETREF(Prop.Size),"INDEX(3,Prop.Size.Format)")
+       Checked = User.I=3; FlyoutChild = TRUE
+       Menu.de = "M6"
+       Menu.en = "M6"
+       Menu.es = "M6"
+       Menu.it = "M6"
+       Menu.fr = "M6"
+Size4: Action = SETF(GETREF(Prop.Size),"INDEX(4,Prop.Size.Format)")
+       Checked = User.I=4; FlyoutChild = TRUE
+       Menu.de = "M8"
+       Menu.en = "M8"
+       Menu.es = "M8"
+       Menu.it = "M8"
+       Menu.fr = "M8"
+Size5: Action = SETF(GETREF(Prop.Size),"INDEX(5,Prop.Size.Format)")
+       Checked = User.I=5; FlyoutChild = TRUE
+       Menu.de = "M10"
+       Menu.en = "M10"
+       Menu.es = "M10"
+       Menu.it = "M10"
+       Menu.fr = "M10"
+Size6: Action = SETF(GETREF(Prop.Size),"INDEX(6,Prop.Size.Format)")
+       Checked = User.I=6; FlyoutChild = TRUE
+       Menu.de = "M12"
+       Menu.en = "M12"
+       Menu.es = "M12"
+       Menu.it = "M12"
+       Menu.fr = "M12"
+Size7: Action = SETF(GETREF(Prop.Size),"INDEX(7,Prop.Size.Format)")
+       Checked = User.I=7; FlyoutChild = TRUE
+       Menu.de = "M16"
+       Menu.en = "M16"
+       Menu.es = "M16"
+       Menu.it = "M16"
+       Menu.fr = "M16"
+Size8: Action = SETF(GETREF(Prop.Size),"INDEX(8,Prop.Size.Format)")
+       Checked = User.I=8; FlyoutChild = TRUE
+       Menu.de = "M20"
+       Menu.en = "M20"
+       Menu.es = "M20"
+       Menu.it = "M20"
+       Menu.fr = "M20"
+Size9: Action = SETF(GETREF(Prop.Size),"INDEX(9,Prop.Size.Format)")
+       Checked = User.I=9; FlyoutChild = TRUE
+       Menu.de = "M24"
+       Menu.en = "M24"
+       Menu.es = "M24"
+       Menu.it = "M24"
+       Menu.fr = "M24"
+View: Action = 0
+      Menu.de = "Darstellung"
+      Menu.en = "Representation"
+      Menu.es = "Representación"
+      Menu.it = "Rappresentazione"
+      Menu.fr = "Représentation"
+View0: Action = SETF(GETREF(Prop.View),"INDEX(0,Prop.View.Format)")
+       Checked = User.V=0; FlyoutChild = TRUE
+       Menu.de = "Kegelsenkung 90°"
+       Menu.en = "Countersink 90°"
+       Menu.es = "Avellanado cónico 90°"
+       Menu.it = "Svasatura conica 90°"
+       Menu.fr = "Fraisure conique 90°"
+View1: Action = SETF(GETREF(Prop.View),"INDEX(1,Prop.View.Format)")
+       Checked = User.V=1; FlyoutChild = TRUE
+       Menu.de = "Zylindersenkung"
+       Menu.en = "Counterbore"
+       Menu.es = "Avellanado cilíndrico"
+       Menu.it = "Lamatura cilindrica"
+       Menu.fr = "Lamage"
+
+[Controls]
+Row_1: X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.D2*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.D2*0.5
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.D1*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.D1*0.5
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5
+MoveTo  X = Sheet.1!Width*0.5; Y = -2 mm
+LineTo  X = Sheet.1!Width*0.5; Y = Sheet.1!Height+2 mm

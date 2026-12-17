@@ -1,0 +1,234 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Druckregelventil (Druckminderventil, ISO 1219-1, liegend): Feld 20 mm, Pfeil in Linie mit den Anschlüssen (in Ruhe
+# offen), Steuerleitung vom Ausgang 2 unten an das Feld, Feder oben, einstellbar.  Mit Entlüftung (Kontextmenü): ein
+# zweiter Weg vom Ausgang zur Entlüftung nach unten mit hohlem Dreieck (3-Wege-Druckregelventil; Deutung der
+# Anordnung).  Visio: Druckmind…
+master: Pressure regulating valve
+name.de: Druckregelventil
+name.en: Pressure regulator
+name.es: Válvula reguladora de presión
+name.it: Regolatore di pressione
+name.fr: Régulateur de pression
+prompt.de: Druckregelventil (Druckminderventil) nach ISO 1219-1: hält den Druck am Ausgang rechts unter dem Eingangsdruck konstant; setzt sich in die Leitung. Varianten im Kontextmenü.
+prompt.en: Pressure regulator (pressure reducing valve) to ISO 1219-1: it keeps the pressure at the outlet on the right constant below the inlet pressure; sits in the line. Variants in the context menu.
+prompt.es: Válvula reguladora (reductora) de presión según ISO 1219-1: mantiene constante la presión de salida a la derecha por debajo de la de entrada; se inserta en la línea. Variantes en el menú contextual.
+prompt.it: Regolatore (riduttore) di pressione secondo ISO 1219-1: mantiene costante la pressione d'uscita a destra sotto quella d'ingresso; si inserisce nella linea. Varianti nel menu contestuale.
+prompt.fr: Régulateur (réducteur) de pression selon l'ISO 1219-1 : il maintient constante la pression de sortie à droite sous la pression d'entrée ; s'insère dans la ligne. Variantes dans le menu contextuel.
+keywords.de: Druckregelventil, Druckminderventil, Druckregler, Druckminderer, Entlüftung, Druckventil, ISO 1219
+keywords.en: pressure regulator, pressure reducing valve, reducer, relieving regulator, pressure valve, ISO 1219
+keywords.es: válvula reguladora de presión, válvula reductora, regulador, manorreductor, ISO 1219
+keywords.it: regolatore di pressione, valvola riduttrice, riduttore, scarico, ISO 1219
+keywords.fr: régulateur de pression, réducteur de pression, détendeur, échappement, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 40 mm
+Height.us = 1.6 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Valve"
+JFD_InLine:  Value = TRUE
+Adjustable:  Value = IF(Prop.Adjustable,1,0)
+Relieving:  Value = IF(Prop.Relieving,1,0)
+
+[Property]
+Adjustable:  Type = 3
+        Label.de = "Einstellbar"
+        Label.en = "Adjustable"
+        Label.es = "Regulable"
+        Label.it = "Regolabile"
+        Label.fr = "Réglable"
+        Prompt.de = "Ja: der Pfeil der Einstellbarkeit quer über die Drossel"
+        Prompt.en = "Yes: the arrow of adjustability across the throttle"
+        Prompt.es = "Sí: la flecha de regulación cruza el estrangulador"
+        Prompt.it = "Sì: la freccia di regolazione attraversa lo strozzatore"
+        Prompt.fr = "Oui : la flèche de réglage traverse l'étrangleur"
+        Value = TRUE
+Relieving:  Type = 3
+        Label.de = "Mit Entlüftung"
+        Label.en = "Relieving"
+        Label.es = "Con escape"
+        Label.it = "Con scarico"
+        Label.fr = "Avec échappement"
+        Prompt.de = "Ja: bei zu hohem Ausgangsdruck entlüftet das Ventil den Ausgang ins Freie (3-Wege-Druckregelventil)"
+        Prompt.en = "Yes: when the outlet pressure is too high the valve vents the outlet to atmosphere (3-way pressure regulator)"
+        Prompt.es = "Sí: si la presión de salida es excesiva, la válvula descarga la salida a la atmósfera (regulador de 3 vías)"
+        Prompt.it = "Sì: se la pressione d'uscita è troppo alta la valvola scarica l'uscita in atmosfera (regolatore a 3 vie)"
+        Prompt.fr = "Oui : si la pression de sortie est trop haute, la valve met la sortie à l'échappement (régulateur 3 voies)"
+        Value = FALSE
+
+[Actions]
+Adjustable:  Action = SETF(GETREF(Prop.Adjustable),NOT(Prop.Adjustable))
+        Checked = User.Adjustable=1
+        Menu.de = "Einstellbar"
+        Menu.en = "Adjustable"
+        Menu.es = "Regulable"
+        Menu.it = "Regolabile"
+        Menu.fr = "Réglable"
+Relieving:  Action = SETF(GETREF(Prop.Relieving),NOT(Prop.Relieving))
+        Checked = User.Relieving=1
+        Menu.de = "Mit Entlüftung"
+        Menu.en = "Relieving"
+        Menu.es = "Con escape"
+        Menu.it = "Con scarico"
+        Menu.fr = "Avec échappement"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.25
+LineTo  X = Width*0.75; Y = Height*0.25
+LineTo  X = Width*0.75; Y = Height*0.75
+LineTo  X = Width*0.25; Y = Height*0.75
+LineTo  X = Width*0.25; Y = Height*0.25
+
+[Geometry]
+NoShow = NOT(User.Relieving=1)
+MoveTo  X = Width*0.375; Y = Height*0.02
+LineTo  X = Width*0.4175; Y = Height*0.105
+LineTo  X = Width*0.3325; Y = Height*0.105
+LineTo  X = Width*0.375; Y = Height*0.02
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.2875; Y = Height*0.5
+LineTo  X = Width*0.6575; Y = Height*0.5
+MoveTo  X = Width*0.875; Y = Height*0.5
+LineTo  X = Width*0.875; Y = Height*0.47
+MoveTo  X = Width*0.875; Y = Height*0.4425
+LineTo  X = Width*0.875; Y = Height*0.4125
+MoveTo  X = Width*0.875; Y = Height*0.385
+LineTo  X = Width*0.875; Y = Height*0.355
+MoveTo  X = Width*0.875; Y = Height*0.3275
+LineTo  X = Width*0.875; Y = Height*0.2975
+MoveTo  X = Width*0.875; Y = Height*0.27
+LineTo  X = Width*0.875; Y = Height*0.24
+MoveTo  X = Width*0.875; Y = Height*0.2125
+LineTo  X = Width*0.875; Y = Height*0.1825
+MoveTo  X = Width*0.875; Y = Height*0.155
+LineTo  X = Width*0.875; Y = Height*0.125
+MoveTo  X = Width*0.875; Y = Height*0.125
+LineTo  X = Width*0.845; Y = Height*0.125
+MoveTo  X = Width*0.8175; Y = Height*0.125
+LineTo  X = Width*0.7875; Y = Height*0.125
+MoveTo  X = Width*0.76; Y = Height*0.125
+LineTo  X = Width*0.73; Y = Height*0.125
+MoveTo  X = Width*0.7025; Y = Height*0.125
+LineTo  X = Width*0.6725; Y = Height*0.125
+MoveTo  X = Width*0.645; Y = Height*0.125
+LineTo  X = Width*0.615; Y = Height*0.125
+MoveTo  X = Width*0.5875; Y = Height*0.125
+LineTo  X = Width*0.5575; Y = Height*0.125
+MoveTo  X = Width*0.53; Y = Height*0.125
+LineTo  X = Width*0.5; Y = Height*0.125
+MoveTo  X = Width*0.5; Y = Height*0.125
+LineTo  X = Width*0.5; Y = Height*0.155
+MoveTo  X = Width*0.5; Y = Height*0.22
+LineTo  X = Width*0.5; Y = Height*0.25
+MoveTo  X = Width*0.5; Y = Height*0.75
+LineTo  X = Width*0.55; Y = Height*0.7667
+LineTo  X = Width*0.45; Y = Height*0.8
+LineTo  X = Width*0.55; Y = Height*0.8333
+LineTo  X = Width*0.45; Y = Height*0.8667
+LineTo  X = Width*0.55; Y = Height*0.9
+LineTo  X = Width*0.45; Y = Height*0.9333
+LineTo  X = Width*0.5; Y = Height*0.95
+
+[Geometry]
+NoShow = NOT(User.Adjustable=1)
+NoFill = TRUE
+MoveTo  X = Width*0.375; Y = Height*0.7375
+LineTo  X = Width*0.5977; Y = Height*0.9496
+
+[Geometry]
+NoShow = NOT(User.Relieving=1)
+NoFill = TRUE
+MoveTo  X = Width*0.625; Y = Height*0.5
+LineTo  X = Width*0.4151; Y = Height*0.3027
+MoveTo  X = Width*0.375; Y = Height*0.25
+LineTo  X = Width*0.375; Y = Height*0.105
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.7125; Y = Height*0.5
+LineTo  X = Width*0.6475; Y = Height*0.525
+LineTo  X = Width*0.6475; Y = Height*0.475
+LineTo  X = Width*0.7125; Y = Height*0.5
+
+[Geometry]
+Ellipse  X = Width*0.875; Y = Height*0.5; A = Width*0.895; B = Height*0.5; C = Width*0.875; D = Height*0.52
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Adjustable=1)
+MoveTo  X = Width*0.6375; Y = Height*0.9875
+LineTo  X = Width*0.5732; Y = Height*0.9608
+LineTo  X = Width*0.6077; Y = Height*0.9246
+LineTo  X = Width*0.6375; Y = Height*0.9875
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Relieving=1)
+MoveTo  X = Width*0.375; Y = Height*0.265
+LineTo  X = Width*0.4395; Y = Height*0.2913
+LineTo  X = Width*0.4052; Y = Height*0.3277
+LineTo  X = Width*0.375; Y = Height*0.265

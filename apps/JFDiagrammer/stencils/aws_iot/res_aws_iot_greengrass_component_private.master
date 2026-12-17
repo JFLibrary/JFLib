@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Greengrass Component Private
+name.de: AWS IoT Greengrass Component Private
+name.en: AWS IoT Greengrass Component Private
+name.es: AWS IoT Greengrass Component Private
+name.it: AWS IoT Greengrass Component Private
+name.fr: AWS IoT Greengrass Component Private
+prompt.de: AWS IoT Greengrass Component Private: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Greengrass Component Private: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Greengrass Component Private: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Greengrass Component Private: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Greengrass Component Private : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Greengrass Component Private, AWS, Internet der Dinge, IoT, Greengrass, Component, Private
+keywords.en: AWS IoT Greengrass Component Private, AWS, Internet of Things, IoT, Greengrass, Component, Private
+keywords.es: AWS IoT Greengrass Component Private, AWS, Internet de las cosas, IoT, Greengrass, Component, Private
+keywords.it: AWS IoT Greengrass Component Private, AWS, Internet delle cose, IoT, Greengrass, Component, Private
+keywords.fr: AWS IoT Greengrass Component Private, AWS, Internet des objets, IoT, Greengrass, Component, Private
+text.de: AWS IoT Greengrass Component Private
+text.en: AWS IoT Greengrass Component Private
+text.es: AWS IoT Greengrass Component Private
+text.it: AWS IoT Greengrass Component Private
+text.fr: AWS IoT Greengrass Component Private
+line_style: Connector
+svg: Res_AWS-IoT-Greengrass_Component-Private_48.svg
+include: ../aws_common/icon.inc

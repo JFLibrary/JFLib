@@ -1,0 +1,129 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Lautsprecher (SH-163, Sprachalarm; Deutung nach der Art von DIN 14034-6): rotes Quadrat (Rand), darin Magnet und
+# Membran nebeneinander mit Fuge und zwei Schallbögen (unterscheidet ihn vom Trichter des akustischen Signalgebers).
+master: Voice alarm loudspeaker
+name.de: Lautsprecher (Sprachalarm)
+name.en: Voice alarm loudspeaker
+name.es: Altavoz de evacuación
+name.it: Altoparlante EVAC
+name.fr: Haut-parleur d'évacuation
+prompt.de: Lautsprecher (Sprachalarm): Lautsprecher der Sprachalarmanlage (SAA) für Durchsagen und Alarmtexte.
+prompt.en: Voice alarm loudspeaker: loudspeaker of the voice alarm system for announcements and alarm messages.
+prompt.es: Altavoz de evacuación: altavoz del sistema de evacuación por voz.
+prompt.it: Altoparlante EVAC: altoparlante del sistema di evacuazione vocale (EVAC).
+prompt.fr: Haut-parleur d'évacuation: haut-parleur du système d'alarme vocale.
+keywords.de: Lautsprecher, Sprachalarm, SAA, ELA, Durchsage, Brandmeldeanlage, BMA, Brandschutz, Feuerwehrplan, DIN 14034-6
+keywords.en: loudspeaker, voice alarm, VACIE, public address, evacuation, fire alarm system, fire detection, fire safety, fire brigade plan
+keywords.es: altavoz, evacuación por voz, megafonía, sistema de detección de incendios, protección contra incendios
+keywords.it: altoparlante, EVAC, diffusione sonora, impianto rivelazione incendi, antincendio
+keywords.fr: haut-parleur, alarme vocale, sonorisation, système de détection incendie, sécurité incendie
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #C1121C
+LineWeight = 0.5 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+DisplayMode = 1
+SelectMode = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# Feld (weiß, roter Rand)
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Sign]
+
+[Shape]
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+
+# Magnet
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.12; Y = Height*0.38
+LineTo  X = Width*0.26; Y = Height*0.38
+LineTo  X = Width*0.26; Y = Height*0.62
+LineTo  X = Width*0.12; Y = Height*0.62
+LineTo  X = Width*0.12; Y = Height*0.38
+
+# Membran
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.38
+LineTo  X = Width*0.5; Y = Height*0.18
+LineTo  X = Width*0.5; Y = Height*0.82
+LineTo  X = Width*0.3; Y = Height*0.62
+LineTo  X = Width*0.3; Y = Height*0.38
+
+# Schallwellen (zwei Bögen)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.62021; Y = Height*0.37979
+LineTo  X = Width*0.63753; Y = Height*0.40008
+LineTo  X = Width*0.65147; Y = Height*0.42282
+LineTo  X = Width*0.66168; Y = Height*0.44747
+LineTo  X = Width*0.66791; Y = Height*0.47341
+LineTo  X = Width*0.67; Y = Height*0.5
+LineTo  X = Width*0.66791; Y = Height*0.52659
+LineTo  X = Width*0.66168; Y = Height*0.55253
+LineTo  X = Width*0.65147; Y = Height*0.57718
+LineTo  X = Width*0.63753; Y = Height*0.59992
+LineTo  X = Width*0.62021; Y = Height*0.62021
+LineTo  X = Width*0.58485; Y = Height*0.58485
+LineTo  X = Width*0.59708; Y = Height*0.57053
+LineTo  X = Width*0.60692; Y = Height*0.55448
+LineTo  X = Width*0.61413; Y = Height*0.53708
+LineTo  X = Width*0.61852; Y = Height*0.51877
+LineTo  X = Width*0.62; Y = Height*0.5
+LineTo  X = Width*0.61852; Y = Height*0.48123
+LineTo  X = Width*0.61413; Y = Height*0.46292
+LineTo  X = Width*0.60692; Y = Height*0.44552
+LineTo  X = Width*0.59708; Y = Height*0.42947
+LineTo  X = Width*0.58485; Y = Height*0.41515
+LineTo  X = Width*0.62021; Y = Height*0.37979
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.71213; Y = Height*0.28787
+LineTo  X = Width*0.74271; Y = Height*0.32366
+LineTo  X = Width*0.7673; Y = Height*0.3638
+LineTo  X = Width*0.78532; Y = Height*0.40729
+LineTo  X = Width*0.79631; Y = Height*0.45307
+LineTo  X = Width*0.8; Y = Height*0.5
+LineTo  X = Width*0.79631; Y = Height*0.54693
+LineTo  X = Width*0.78532; Y = Height*0.59271
+LineTo  X = Width*0.7673; Y = Height*0.6362
+LineTo  X = Width*0.74271; Y = Height*0.67634
+LineTo  X = Width*0.71213; Y = Height*0.71213
+LineTo  X = Width*0.67678; Y = Height*0.67678
+LineTo  X = Width*0.70225; Y = Height*0.64695
+LineTo  X = Width*0.72275; Y = Height*0.6135
+LineTo  X = Width*0.73776; Y = Height*0.57725
+LineTo  X = Width*0.74692; Y = Height*0.53911
+LineTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width*0.74692; Y = Height*0.46089
+LineTo  X = Width*0.73776; Y = Height*0.42275
+LineTo  X = Width*0.72275; Y = Height*0.3865
+LineTo  X = Width*0.70225; Y = Height*0.35305
+LineTo  X = Width*0.67678; Y = Height*0.32322
+LineTo  X = Width*0.71213; Y = Height*0.28787

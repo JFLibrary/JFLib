@@ -1,0 +1,188 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Drehfeld 80 x 24 px: weißes Feld mit dem Wert (Prop.Value als Textfeld), rechts zwei Pfeilknöpfe übereinander
+# (Teile Buttons und Arrows); Plus 1 und Minus 1 im Kontextmenü wie JD39 (wf_controls2.number_input).
+# Visio: „Wartekreisel“ (das Drehfeld, nicht der Ladekreis).
+master: Spin box
+name.de: Drehfeld
+name.en: Spin box
+name.es: Cuadro de número con flechas
+name.it: Casella numerica con frecce
+name.fr: Zone numérique à flèches
+prompt.de: Ein Zahlenfeld mit zwei kleinen Pfeilknöpfen wie in Windows; der Wert steht in den Shape-Daten, Plus und Minus im Kontextmenü.
+prompt.en: A number box with two small arrow buttons as in Windows; the value is in the shape data, plus and minus in the shortcut menu.
+prompt.es: Un cuadro numérico con dos pequeños botones de flecha como en Windows; el valor está en los datos de forma, más y menos en el menú contextual.
+prompt.it: Una casella numerica con due piccoli pulsanti freccia come in Windows; il valore è nei dati forma, più e meno nel menu di scelta rapida.
+prompt.fr: Une zone numérique avec deux petits boutons fléchés comme sous Windows ; la valeur est dans les données de forme, plus et moins dans le menu contextuel.
+keywords.de: Drehfeld, Zahlenfeld, Zahl, Pfeile, Wert, Spin, Windows
+keywords.en: spin box, up-down control, number, arrows, value, Windows
+keywords.es: cuadro de número, flechas, valor, Windows
+keywords.it: casella numerica, frecce, valore, Windows
+keywords.fr: zone numérique, flèches, valeur, Windows
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = 16 mm
+Width.us = 0.64 in
+Height = 4.8 mm
+Height.us = 0.192 in
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*26
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Software;Control"
+
+[Property]
+Value:  Type = 2; Format = "0"; Value = 10
+       Label.de = "Wert"
+       Label.en = "Value"
+       Label.es = "Valor"
+       Label.it = "Valore"
+       Label.fr = "Valeur"
+       Prompt.de = "Die angezeigte Zahl"
+       Prompt.en = "The number shown"
+       Prompt.es = "El número mostrado"
+       Prompt.it = "Il numero mostrato"
+       Prompt.fr = "Le nombre affiché"
+
+[Actions]
+Plus:  Action = SETF(GETREF(Prop.Value),Prop.Value+1)
+       Menu.de = "Plus 1"
+       Menu.en = "Plus 1"
+       Menu.es = "Más 1"
+       Menu.it = "Più 1"
+       Menu.fr = "Plus 1"
+Minus:  Action = SETF(GETREF(Prop.Value),Prop.Value-1)
+        Menu.de = "Minus 1"
+        Menu.en = "Minus 1"
+        Menu.es = "Menos 1"
+        Menu.it = "Meno 1"
+        Menu.fr = "Moins 1"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Field]
+Row  Value = Prop.Value; Format = "0"; Type = 2
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die beiden Pfeilknöpfe (grau)
+[Part Buttons]
+
+[Shape]
+LineColor = #8C8C8C
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #E3E3E3
+FillBkgnd = #E3E3E3
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# oben
+[Geometry]
+MoveTo  X = Width-User.P*17; Y = Height*0.5
+LineTo  X = Width-User.P; Y = Height*0.5
+LineTo  X = Width-User.P; Y = Height-User.P
+LineTo  X = Width-User.P*17; Y = Height-User.P
+LineTo  X = Width-User.P*17; Y = Height*0.5
+
+# unten
+[Geometry]
+MoveTo  X = Width-User.P*17; Y = User.P
+LineTo  X = Width-User.P; Y = User.P
+LineTo  X = Width-User.P; Y = Height*0.5
+LineTo  X = Width-User.P*17; Y = Height*0.5
+LineTo  X = Width-User.P*17; Y = User.P
+
+# die Pfeile (dunkel)
+[Part Arrows]
+
+[Shape]
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #404040
+FillBkgnd = #404040
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# nach oben
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-User.P*9-User.P*3; Y = Height*0.75-User.P*1.5
+LineTo  X = Width-User.P*9+User.P*3; Y = Height*0.75-User.P*1.5
+LineTo  X = Width-User.P*9; Y = Height*0.75+User.P*1.5
+LineTo  X = Width-User.P*9-User.P*3; Y = Height*0.75-User.P*1.5
+
+# nach unten
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-User.P*9-User.P*3; Y = Height*0.25-(-User.P*1.5)
+LineTo  X = Width-User.P*9+User.P*3; Y = Height*0.25-(-User.P*1.5)
+LineTo  X = Width-User.P*9; Y = Height*0.25-User.P*1.5
+LineTo  X = Width-User.P*9-User.P*3; Y = Height*0.25-(-User.P*1.5)

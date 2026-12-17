@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_bp_symbols.py (JD36) -- nicht von Hand ändern.
+# Bearbeiter (SH-039, JD36): eigene Grafik im Stil des Symbolsatzes (worker.svg)
+master: Worker
+name.de: Bearbeiter
+name.en: Worker
+name.es: Trabajador
+name.it: Addetto
+name.fr: Opérateur
+prompt.de: Eine Person, die einen Arbeitsschritt im Kontrollprozess ausführt (Person am Schreibtisch).
+prompt.en: A person who carries out a work step in the control process (person at a desk).
+prompt.es: Una persona que realiza un paso de trabajo en el proceso de control (persona en un escritorio).
+prompt.it: Una persona che svolge una fase di lavoro nel processo di controllo (persona alla scrivania).
+prompt.fr: Une personne qui exécute une étape de travail dans le processus de contrôle (personne à un bureau).
+keywords.de: Bearbeiter, Mitarbeiter, Sachbearbeiter, Arbeit, Ausführung, Compliance
+keywords.en: worker, employee, clerk, work, execution, compliance
+keywords.es: trabajador, empleado, trabajo, ejecución, cumplimiento
+keywords.it: addetto, dipendente, operatore, lavoro, conformità
+keywords.fr: opérateur, employé, travail, exécution, conformité
+text.de: Bearbeiter
+text.en: Worker
+text.es: Trabajador
+text.it: Addetto
+text.fr: Opérateur
+line_style: Connector
+svg: worker.svg
+include: ../workflow_common/icon.inc

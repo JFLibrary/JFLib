@@ -1,0 +1,192 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Luftkühler (ISO 10628-2, Deutung): Rohrbündel 40 x 10 mm mit dem Rohr als Zickzack, der Ventilator
+# (Kreis Ø 10 mm mit zwei Flügeln wie in Pumpen und Verdichter) darunter oder darüber.  Kasten 40 x 30 mm.
+# Visio: Luftkühler, Kondensator (luftgekühlt).
+master: Air cooler
+name.de: Luftkühler
+name.en: Air cooler
+name.es: Aerorrefrigerante
+name.it: Refrigerante ad aria
+name.fr: Aéroréfrigérant
+prompt.de: Luftkühler (luftgekühlter Wärmeübertrager, Luftkondensator) nach ISO 10628: Rohrbündel mit Ventilator; Produkt links und rechts. Varianten im Kontextmenü.
+prompt.en: Air cooler (air-cooled heat exchanger, air-cooled condenser) to ISO 10628: tube bundle with a fan; product left and right. Variants in the context menu.
+prompt.es: Aerorrefrigerante (intercambiador enfriado por aire, condensador de aire) según ISO 10628: haz de tubos con ventilador; producto a izquierda y derecha. Variantes en el menú contextual.
+prompt.it: Refrigerante ad aria (scambiatore raffreddato ad aria, condensatore ad aria) secondo ISO 10628: fascio tubiero con ventilatore; prodotto a sinistra e a destra. Varianti nel menu contestuale.
+prompt.fr: Aéroréfrigérant (échangeur refroidi par air, aérocondenseur) selon l'ISO 10628 : faisceau de tubes avec ventilateur ; produit à gauche et à droite. Variantes dans le menu contextuel.
+keywords.de: Luftkühler, Luftkondensator, Kondensator luftgekühlt, Rückkühler, Ventilator, ISO 10628
+keywords.en: air cooler, air-cooled condenser, air-cooled heat exchanger, fin fan, fan, ISO 10628
+keywords.es: aerorrefrigerante, condensador de aire, intercambiador de aire, ventilador, ISO 10628
+keywords.it: refrigerante ad aria, condensatore ad aria, air cooler, ventilatore, ISO 10628
+keywords.fr: aéroréfrigérant, aérocondenseur, échangeur à air, ventilateur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+Fan:  Value = MAX(0,LOOKUP(Prop.Fan,Prop.Fan.Format))
+
+[Property]
+Fan:  Type = 1
+        Label.de = "Ventilator"
+        Label.en = "Fan"
+        Label.es = "Ventilador"
+        Label.it = "Ventilatore"
+        Label.fr = "Ventilateur"
+        Prompt.de = "Ventilator unter dem Bündel (drückend) oder darüber (saugend)"
+        Prompt.en = "Fan below the bundle (forced draft) or above it (induced draft)"
+        Prompt.es = "Ventilador bajo el haz (tiro forzado) o encima (tiro inducido)"
+        Prompt.it = "Ventilatore sotto il fascio (tiraggio forzato) o sopra (tiraggio indotto)"
+        Prompt.fr = "Ventilateur sous le faisceau (tirage forcé) ou au-dessus (tirage induit)"
+        Format.de = "Unten (drückend);Oben (saugend)"
+        Format.en = "Below (forced draft);Above (induced draft)"
+        Format.es = "Abajo (tiro forzado);Arriba (tiro inducido)"
+        Format.it = "Sotto (tiraggio forzato);Sopra (tiraggio indotto)"
+        Format.fr = "Dessous (tirage forcé);Dessus (tirage induit)"
+        Value = INDEX(0,Prop.Fan.Format)
+
+[Actions]
+Fan:  Action = 0
+        Menu.de = "Ventilator"
+        Menu.en = "Fan"
+        Menu.es = "Ventilador"
+        Menu.it = "Ventilatore"
+        Menu.fr = "Ventilateur"
+Fan0:  Action = SETF(GETREF(Prop.Fan),"INDEX(0,Prop.Fan.Format)")
+        Checked = User.Fan=0; FlyoutChild = TRUE
+        Menu.de = "Unten (drückend)"
+        Menu.en = "Below (forced draft)"
+        Menu.es = "Abajo (tiro forzado)"
+        Menu.it = "Sotto (tiraggio forzato)"
+        Menu.fr = "Dessous (tirage forcé)"
+Fan1:  Action = SETF(GETREF(Prop.Fan),"INDEX(1,Prop.Fan.Format)")
+        Checked = User.Fan=1; FlyoutChild = TRUE
+        Menu.de = "Oben (saugend)"
+        Menu.en = "Above (induced draft)"
+        Menu.es = "Arriba (tiro inducido)"
+        Menu.it = "Sopra (tiraggio indotto)"
+        Menu.fr = "Dessus (tirage induit)"
+
+[Controls]
+Row_1:  X = Width*1.15; Y = Height*1.1
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*(1/3)
+LineTo  X = Width; Y = Height*(1/3)
+LineTo  X = Width; Y = Height*(2/3)
+LineTo  X = 0; Y = Height*(2/3)
+LineTo  X = 0; Y = Height*(1/3)
+
+[Geometry]
+NoShow = NOT(User.Fan=0)
+Ellipse  X = Width*0.5; Y = Height*(1/6); A = Width*0.625; B = Height*(1/6); C = Width*0.5; D = Height*(1/3)
+
+[Geometry]
+NoShow = NOT(User.Fan=1)
+Ellipse  X = Width*0.5; Y = Height*(5/6); A = Width*0.625; B = Height*(5/6); C = Width*0.5; D = Height
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.1; Y = Height*0.5
+MoveTo  X = Width*0.1; Y = Height*0.5
+LineTo  X = Width*0.1333; Y = Height*0.6
+LineTo  X = Width*0.2; Y = Height*0.4
+LineTo  X = Width*0.2667; Y = Height*0.6
+LineTo  X = Width*0.3333; Y = Height*0.4
+LineTo  X = Width*0.4; Y = Height*0.6
+LineTo  X = Width*0.4667; Y = Height*0.4
+LineTo  X = Width*0.5333; Y = Height*0.6
+LineTo  X = Width*0.6; Y = Height*0.4
+LineTo  X = Width*0.6667; Y = Height*0.6
+LineTo  X = Width*0.7333; Y = Height*0.4
+LineTo  X = Width*0.8; Y = Height*0.6
+LineTo  X = Width*0.8667; Y = Height*0.4
+LineTo  X = Width*0.9; Y = Height*0.5
+MoveTo  X = Width*0.9; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Fan=0)
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.45; Y = Height*(4/15)
+LineTo  X = Width*0.55; Y = Height*(4/15)
+LineTo  X = Width*0.5; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Fan=0)
+MoveTo  X = Width*0.5; Y = Height*(1/6)
+LineTo  X = Width*0.45; Y = Height*(1/15)
+LineTo  X = Width*0.55; Y = Height*(1/15)
+LineTo  X = Width*0.5; Y = Height*(1/6)
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Fan=1)
+MoveTo  X = Width*0.5; Y = Height*(5/6)
+LineTo  X = Width*0.45; Y = Height*(14/15)
+LineTo  X = Width*0.55; Y = Height*(14/15)
+LineTo  X = Width*0.5; Y = Height*(5/6)
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Fan=1)
+MoveTo  X = Width*0.5; Y = Height*(5/6)
+LineTo  X = Width*0.45; Y = Height*(11/15)
+LineTo  X = Width*0.55; Y = Height*(11/15)
+LineTo  X = Width*0.5; Y = Height*(5/6)

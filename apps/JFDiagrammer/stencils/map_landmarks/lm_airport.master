@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Flughafen (SH-217, JD48): Flugzeug im Steigflug mit Flügeln in die Tiefe über dem Terminal, Tower mit Kanzel
+# links (eigene Zeichnung).
+master: Map airport
+name.de: Flughafen
+name.en: Airport
+name.es: Aeropuerto
+name.it: Aeroporto
+name.fr: Aéroport
+prompt.de: Flughafen: Flugzeug im Steigflug über Terminal und Tower; der gelbe Punkt verschiebt den Namen.
+prompt.en: Airport: an aircraft climbing over the terminal and the control tower; the yellow handle moves the name.
+prompt.es: Aeropuerto: avión en ascenso sobre la terminal y la torre de control; el punto amarillo mueve el nombre.
+prompt.it: Aeroporto: aereo in salita sopra il terminal e la torre di controllo; il punto giallo sposta il nome.
+prompt.fr: Aéroport : avion en montée au-dessus de l'aérogare et de la tour de contrôle ; la poignée jaune déplace le nom.
+keywords.de: Flughafen, Flugplatz, Flugzeug, Terminal, Tower, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: airport, airfield, aircraft, plane, terminal, directions, map, building, landmark
+keywords.es: aeropuerto, aeródromo, avión, terminal, indicaciones, mapa, edificio
+keywords.it: aeroporto, aereo, terminal, indicazioni, mappa, edificio
+keywords.fr: aéroport, aérodrome, avion, aérogare, itinéraire, carte, bâtiment, repère
+text.de: Flughafen
+text.en: Airport
+text.es: Aeropuerto
+text.it: Aeroporto
+text.fr: Aéroport
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_airport.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 102
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

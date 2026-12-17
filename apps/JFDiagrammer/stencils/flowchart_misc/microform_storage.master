@@ -1,0 +1,127 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Mikroformspeicher (SH-022, eigene Darstellung): gespeicherte Daten nach ISO 5807 (beide Seiten nach links gewölbt)
+# mit den Perforationslöchern der Mikroform oben und unten.
+master: Microform storage
+name.de: Mikroformspeicher
+name.en: Microform storage
+name.es: Almacenamiento en microforma
+name.it: Archivio su microforma
+name.fr: Stockage sur microforme
+prompt.de: Daten, die auf Mikrofilm abgelegt sind.
+prompt.en: Data stored on microfilm.
+prompt.es: Datos almacenados en microfilme.
+prompt.it: Dati archiviati su microfilm.
+prompt.fr: Données stockées sur microfilm.
+keywords.de: Mikroform, Mikrofilm, Mikrofiche, Film, Datenträger
+keywords.en: microform, microfilm, microfiche, film, medium
+keywords.es: microforma, microfilme, microficha, película, soporte
+keywords.it: microforma, microfilm, microscheda, pellicola, supporto
+keywords.fr: microforme, microfilm, microfiche, film, support
+text.de: Filmarchiv
+text.en: Film archive
+text.es: Archivo de película
+text.it: Archivio film
+text.fr: Archives film
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.75
+TxtHeight = Height*0.7
+TxtPinX = Width*0.475
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# die Größe der Perforationslöcher
+S: Value = MIN(1.6 mm,Height*0.08)
+   Value.us = MIN(0.06 in,Height*0.08)
+
+[Connection]
+Row  X = Width*0.55; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.85; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.55; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.15; Y = 0
+LineTo  X = Width; Y = 0
+EllipticalArcTo  X = Width; Y = Height; A = Width*0.85; B = Height*0.5; C = 0 deg; D = Width*0.3/Height
+LineTo  X = Width*0.15; Y = Height
+EllipticalArcTo  X = Width*0.15; Y = 0; A = 0; B = Height*0.5; C = 0 deg; D = Width*0.3/Height
+
+[Geometry]
+MoveTo  X = Width*0.25-User.S*0.5; Y = User.S*0.6
+LineTo  X = Width*0.25+User.S*0.5; Y = User.S*0.6
+LineTo  X = Width*0.25+User.S*0.5; Y = User.S*0.6+User.S
+LineTo  X = Width*0.25-User.S*0.5; Y = User.S*0.6+User.S
+LineTo  X = Width*0.25-User.S*0.5; Y = User.S*0.6
+
+[Geometry]
+MoveTo  X = Width*0.38-User.S*0.5; Y = User.S*0.6
+LineTo  X = Width*0.38+User.S*0.5; Y = User.S*0.6
+LineTo  X = Width*0.38+User.S*0.5; Y = User.S*0.6+User.S
+LineTo  X = Width*0.38-User.S*0.5; Y = User.S*0.6+User.S
+LineTo  X = Width*0.38-User.S*0.5; Y = User.S*0.6
+
+[Geometry]
+MoveTo  X = Width*0.51-User.S*0.5; Y = User.S*0.6
+LineTo  X = Width*0.51+User.S*0.5; Y = User.S*0.6
+LineTo  X = Width*0.51+User.S*0.5; Y = User.S*0.6+User.S
+LineTo  X = Width*0.51-User.S*0.5; Y = User.S*0.6+User.S
+LineTo  X = Width*0.51-User.S*0.5; Y = User.S*0.6
+
+[Geometry]
+MoveTo  X = Width*0.64-User.S*0.5; Y = User.S*0.6
+LineTo  X = Width*0.64+User.S*0.5; Y = User.S*0.6
+LineTo  X = Width*0.64+User.S*0.5; Y = User.S*0.6+User.S
+LineTo  X = Width*0.64-User.S*0.5; Y = User.S*0.6+User.S
+LineTo  X = Width*0.64-User.S*0.5; Y = User.S*0.6
+
+[Geometry]
+MoveTo  X = Width*0.77-User.S*0.5; Y = User.S*0.6
+LineTo  X = Width*0.77+User.S*0.5; Y = User.S*0.6
+LineTo  X = Width*0.77+User.S*0.5; Y = User.S*0.6+User.S
+LineTo  X = Width*0.77-User.S*0.5; Y = User.S*0.6+User.S
+LineTo  X = Width*0.77-User.S*0.5; Y = User.S*0.6
+
+[Geometry]
+MoveTo  X = Width*0.25-User.S*0.5; Y = Height-User.S*1.6
+LineTo  X = Width*0.25+User.S*0.5; Y = Height-User.S*1.6
+LineTo  X = Width*0.25+User.S*0.5; Y = Height-User.S*1.6+User.S
+LineTo  X = Width*0.25-User.S*0.5; Y = Height-User.S*1.6+User.S
+LineTo  X = Width*0.25-User.S*0.5; Y = Height-User.S*1.6
+
+[Geometry]
+MoveTo  X = Width*0.38-User.S*0.5; Y = Height-User.S*1.6
+LineTo  X = Width*0.38+User.S*0.5; Y = Height-User.S*1.6
+LineTo  X = Width*0.38+User.S*0.5; Y = Height-User.S*1.6+User.S
+LineTo  X = Width*0.38-User.S*0.5; Y = Height-User.S*1.6+User.S
+LineTo  X = Width*0.38-User.S*0.5; Y = Height-User.S*1.6
+
+[Geometry]
+MoveTo  X = Width*0.51-User.S*0.5; Y = Height-User.S*1.6
+LineTo  X = Width*0.51+User.S*0.5; Y = Height-User.S*1.6
+LineTo  X = Width*0.51+User.S*0.5; Y = Height-User.S*1.6+User.S
+LineTo  X = Width*0.51-User.S*0.5; Y = Height-User.S*1.6+User.S
+LineTo  X = Width*0.51-User.S*0.5; Y = Height-User.S*1.6
+
+[Geometry]
+MoveTo  X = Width*0.64-User.S*0.5; Y = Height-User.S*1.6
+LineTo  X = Width*0.64+User.S*0.5; Y = Height-User.S*1.6
+LineTo  X = Width*0.64+User.S*0.5; Y = Height-User.S*1.6+User.S
+LineTo  X = Width*0.64-User.S*0.5; Y = Height-User.S*1.6+User.S
+LineTo  X = Width*0.64-User.S*0.5; Y = Height-User.S*1.6
+
+[Geometry]
+MoveTo  X = Width*0.77-User.S*0.5; Y = Height-User.S*1.6
+LineTo  X = Width*0.77+User.S*0.5; Y = Height-User.S*1.6
+LineTo  X = Width*0.77+User.S*0.5; Y = Height-User.S*1.6+User.S
+LineTo  X = Width*0.77-User.S*0.5; Y = Height-User.S*1.6+User.S
+LineTo  X = Width*0.77-User.S*0.5; Y = Height-User.S*1.6

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudFront Functions
+name.de: Amazon CloudFront Functions
+name.en: Amazon CloudFront Functions
+name.es: Amazon CloudFront Functions
+name.it: Amazon CloudFront Functions
+name.fr: Amazon CloudFront Functions
+prompt.de: Amazon CloudFront Functions: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudFront Functions: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudFront Functions: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudFront Functions: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudFront Functions : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudFront Functions, AWS, Netzwerk und Auslieferung, CloudFront, Functions
+keywords.en: Amazon CloudFront Functions, AWS, Networking & Content Delivery, CloudFront, Functions
+keywords.es: Amazon CloudFront Functions, AWS, Redes y entrega de contenido, CloudFront, Functions
+keywords.it: Amazon CloudFront Functions, AWS, Reti e distribuzione di contenuti, CloudFront, Functions
+keywords.fr: Amazon CloudFront Functions, AWS, Réseau et diffusion de contenu, CloudFront, Functions
+text.de: Amazon CloudFront Functions
+text.en: Amazon CloudFront Functions
+text.es: Amazon CloudFront Functions
+text.it: Amazon CloudFront Functions
+text.fr: Amazon CloudFront Functions
+line_style: Connector
+svg: Res_Amazon-CloudFront_Functions_48.svg
+include: ../aws_common/icon.inc

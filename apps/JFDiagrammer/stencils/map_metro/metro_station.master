@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Station (SH-218, JD48): 1D-Öffnung derselben Art wie die Linien (JFD_Opening 3, JFD_DockKind 8): Kreis mit dem
+# Durchmesser seiner Länge, weiß mit dunklem Ring; dockt in die Linie wie eine Tür in die Wand; ein Verbindungspunkt in
+# der Mitte (Umsteigestation, Beschriftung).
+master: Metro station
+name.de: Station
+name.en: Station
+name.es: Estación
+name.it: Stazione
+name.fr: Station
+prompt.de: Haltestelle; auf eine Linie gezogen rastet sie ein und wandert mit ihr. Der Name steht daneben.
+prompt.en: Stop; dragged onto a line it snaps in and moves with it. The name stands beside it.
+prompt.es: Parada; arrastrada sobre una línea encaja y se mueve con ella.
+prompt.it: Fermata; trascinata su una linea si inserisce e si sposta con essa.
+prompt.fr: Arrêt ; glissé sur une ligne, il s'y insère et la suit.
+keywords.de: Station, Haltestelle, Bahnhof, Stadtbahn
+keywords.en: station, stop, metro
+keywords.es: estación, parada, metro
+keywords.it: stazione, fermata, metropolitana
+keywords.fr: station, arrêt, métro
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 2 mm
+BeginY.us = 0.08 in
+EndX = 4 mm
+EndX.us = 0.16 in
+EndY = 2 mm
+EndY.us = 0.08 in
+Height = 2 mm
+Height.us = 0.08 in
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LineColor = THEMEGUARD(THEMEVAL("Dark"))
+LineWeight = 1.25 pt
+LinePattern = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5+Width*0.5+0.5 mm*User.S
+TxtWidth = 30 mm*User.S
+TxtHeight = 4 mm*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = 0 mm
+TxtAngle = -Angle
+VerticalAlign = 2
+
+[User]
+# dockt in eine Straße bzw. Linie (diagram_core::plan)
+JFD_Opening: Value = 3
+# 7 Straßen, 8 Stadtbahn
+JFD_DockKind: Value = 8
+# Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# der Kreis (Durchmesser = Länge)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.5

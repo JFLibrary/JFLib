@@ -1,0 +1,21 @@
+# Erzeugt von templates/make_electrical_templates.py (JD35) -- nicht von Hand ändern.
+# Schaltkreise und Logik (VL-40, JD35): Logik- und Analogschaltungen nach IEC 60617 in der DIN-EN-Fassung
+# (F14) mit den Schablonen Analoge und digitale Logik, Integrierte Schaltkreise, Grundlegende Elemente,
+# Halbleiter, Stecker und Klemmen, Leitungen; A4 bzw. Letter quer.  Quellformat: ../README.md
+template: Circuits and Logic
+file: electrical_circuits
+name.de: Schaltkreise und Logik
+name.en: Circuits and Logic
+name.es: Circuitos y lógica
+name.it: Circuiti e logica
+name.fr: Circuits et logique
+description.de: Digitale und analoge Schaltungen mit Verknüpfungs- und Kippgliedern, Bausteinen und Operationsverstärkern nach IEC 60617.
+description.en: Digital and analogue circuits with logic gates, flip-flops, integrated circuits and operational amplifiers to IEC 60617.
+description.es: Circuitos digitales y analógicos con puertas, biestables, circuitos integrados y amplificadores operacionales según IEC 60617.
+description.it: Circuiti digitali e analogici con porte, flip-flop, circuiti integrati e amplificatori operazionali secondo IEC 60617.
+description.fr: Circuits numériques et analogiques avec portes, bascules, circuits intégrés et amplificateurs opérationnels selon la CEI 60617.
+category: engineering
+order: 101
+stencils: elec_logic, elec_ic, elec_basic, elec_semi, elec_connectors, elec_paths
+active: elec_logic
+starters: counter

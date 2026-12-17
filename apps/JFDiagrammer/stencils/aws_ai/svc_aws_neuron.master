@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Neuron
+name.de: AWS Neuron
+name.en: AWS Neuron
+name.es: AWS Neuron
+name.it: AWS Neuron
+name.fr: AWS Neuron
+prompt.de: AWS Neuron: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Neuron: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Neuron: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Neuron: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Neuron : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Neuron, AWS, Künstliche Intelligenz, Neuron
+keywords.en: AWS Neuron, AWS, Artificial Intelligence, Neuron
+keywords.es: AWS Neuron, AWS, Inteligencia artificial, Neuron
+keywords.it: AWS Neuron, AWS, Intelligenza artificiale, Neuron
+keywords.fr: AWS Neuron, AWS, Intelligence artificielle, Neuron
+text.de: AWS Neuron
+text.en: AWS Neuron
+text.es: AWS Neuron
+text.it: AWS Neuron
+text.fr: AWS Neuron
+line_style: Connector
+svg: Arch_AWS-Neuron_48.svg
+include: ../aws_common/icon.inc

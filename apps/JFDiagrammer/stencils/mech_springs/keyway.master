@@ -1,0 +1,178 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Keilnut (DIN 6885-1: Breite b, Wellennuttiefe t1 und Nabennuttiefe t2 nach dem Wellendurchmesser, über 10 bis 95 mm):
+# Querschnitt der Welle mit der Nut oben (Kreis mit Rechteck b x t1), oder der Nabe (Außendurchmesser aus den
+# Shape-Daten) mit Bohrung d und Nut b x t2 als Loch; Mittellinien.  Visio: Keilnut.
+master: Keyway
+name.de: Keilnut
+name.en: Keyway
+name.es: Chavetero
+name.it: Cava per linguetta
+name.fr: Rainure de clavette
+prompt.de: Passfedernut nach DIN 6885-1 im Querschnitt als Wellennut oder Nabennut, Breite und Tiefe aus dem Wellendurchmesser, maßstäblich.
+prompt.en: Keyway to DIN 6885-1 in cross-section as a shaft or hub keyway, width and depth from the shaft diameter, to scale.
+prompt.es: Chavetero según DIN 6885-1 en sección transversal, en el eje o en el cubo, anchura y profundidad según el diámetro, a escala.
+prompt.it: Cava per linguetta secondo DIN 6885-1 in sezione trasversale, sull'albero o sul mozzo, larghezza e profondità dal diametro, in scala.
+prompt.fr: Rainure de clavette selon la DIN 6885-1 en section, sur l'arbre ou dans le moyeu, largeur et profondeur selon le diamètre, à l'échelle.
+keywords.de: Keilnut, Passfedernut, Wellennut, Nabennut, DIN 6885, Querschnitt
+keywords.en: keyway, keyseat, shaft keyway, hub keyway, DIN 6885, cross-section
+keywords.es: chavetero, ranura de chaveta, eje, cubo, DIN 6885, sección
+keywords.it: cava per linguetta, sede linguetta, albero, mozzo, DIN 6885, sezione
+keywords.fr: rainure de clavette, logement de clavette, arbre, moyeu, DIN 6885, section
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(IF(User.V=0,User.DS,User.DN))
+Height = GUARD(IF(User.V=0,User.DS,User.DN))
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# 0 Wellennut, 1 Nabennut
+V: Value = MAX(0,LOOKUP(Prop.View,Prop.View.Format))
+# Wellendurchmesser d
+DS: Value = MAX(Prop.Diam*1 mm,6 mm)
+# Zeile der Tabelle DIN 6885-1
+I: Value = IF(User.DS<=12 mm,0,IF(User.DS<=17 mm,1,IF(User.DS<=22 mm,2,IF(User.DS<=30 mm,3,IF(User.DS<=38 mm,4,IF(User.DS<=44 mm,5,IF(User.DS<=50 mm,6,IF(User.DS<=58 mm,7,IF(User.DS<=65 mm,8,IF(User.DS<=75 mm,9,IF(User.DS<=85 mm,10,11)))))))))))
+# Nutbreite b
+B: Value = (IF(User.I=0,4,IF(User.I=1,5,IF(User.I=2,6,IF(User.I=3,8,IF(User.I=4,10,IF(User.I=5,12,IF(User.I=6,14,IF(User.I=7,16,IF(User.I=8,18,IF(User.I=9,20,IF(User.I=10,22,25))))))))))))*1 mm
+# Wellennuttiefe t1
+T1: Value = (IF(User.I=0,2.5,IF(User.I=1,3,IF(User.I=2,3.5,IF(User.I=3,4,IF(User.I=4,5,IF(User.I=5,5,IF(User.I=6,5.5,IF(User.I=7,6,IF(User.I=8,7,IF(User.I=9,7.5,IF(User.I=10,9,9))))))))))))*1 mm
+# Nabennuttiefe t2
+T2: Value = (IF(User.I=0,1.8,IF(User.I=1,2.3,IF(User.I=2,2.8,IF(User.I=3,3.3,IF(User.I=4,3.3,IF(User.I=5,3.3,IF(User.I=6,3.8,IF(User.I=7,4.3,IF(User.I=8,4.4,IF(User.I=9,4.9,IF(User.I=10,5.4,5.4))))))))))))*1 mm
+# Außendurchmesser der Nabe
+DN: Value = MAX(Prop.Hub*1 mm,User.DS+User.T2*2+4 mm)
+# Höhe der Nutkanten über der Mitte
+Y0: Value = SQRT(MAX(0,POW(User.DS*0.5,2)-POW(User.B*0.5,2)))
+
+[Property]
+Diam: Type = 2
+      Label.de = "Durchmesser d (mm)"
+      Label.en = "Diameter d (mm)"
+      Label.es = "Diámetro d (mm)"
+      Label.it = "Diametro d (mm)"
+      Label.fr = "Diamètre d (mm)"
+      Prompt.de = "Durchmesser der Welle"
+      Prompt.en = "Diameter of the shaft"
+      Prompt.es = "Diámetro del eje"
+      Prompt.it = "Diametro dell'albero"
+      Prompt.fr = "Diamètre de l'arbre"
+      Value = 25
+Hub: Type = 2
+     Label.de = "Nabendurchmesser (mm)"
+     Label.en = "Hub diameter (mm)"
+     Label.es = "Diámetro del cubo (mm)"
+     Label.it = "Diametro del mozzo (mm)"
+     Label.fr = "Diamètre du moyeu (mm)"
+     Prompt.de = "Außendurchmesser der Nabe (Nabennut)"
+     Prompt.en = "Outside diameter of the hub (hub keyway)"
+     Prompt.es = "Diámetro exterior del cubo"
+     Prompt.it = "Diametro esterno del mozzo"
+     Prompt.fr = "Diamètre extérieur du moyeu"
+     Value = 45
+View: Type = 1
+      Label.de = "Darstellung"
+      Label.en = "Representation"
+      Label.es = "Representación"
+      Label.it = "Rappresentazione"
+      Label.fr = "Représentation"
+      Prompt.de = "Schnitt mit Ringen und Wälzkörper, oder vereinfacht nach ISO 8826-1 (Kreuz)"
+      Prompt.en = "Section with rings and rolling element, or simplified to ISO 8826-1 (cross)"
+      Prompt.es = "Sección con anillos y elemento rodante, o simplificada según ISO 8826-1 (cruz)"
+      Prompt.it = "Sezione con anelli e corpo volvente, o semplificata secondo ISO 8826-1 (croce)"
+      Prompt.fr = "Coupe avec bagues et élément roulant, ou simplifiée selon l'ISO 8826-1 (croix)"
+      Format.de = "Wellennut;Nabennut"
+      Format.en = "Shaft keyway;Hub keyway"
+      Format.es = "Chavetero del eje;Chavetero del cubo"
+      Format.it = "Cava sull'albero;Cava sul mozzo"
+      Format.fr = "Rainure d'arbre;Rainure de moyeu"
+      Value = INDEX(0,Prop.View.Format)
+
+[Actions]
+View: Action = 0
+      Menu.de = "Darstellung"
+      Menu.en = "Representation"
+      Menu.es = "Representación"
+      Menu.it = "Rappresentazione"
+      Menu.fr = "Représentation"
+View0: Action = SETF(GETREF(Prop.View),"INDEX(0,Prop.View.Format)")
+       Checked = User.V=0; FlyoutChild = TRUE
+       Menu.de = "Wellennut"
+       Menu.en = "Shaft keyway"
+       Menu.es = "Chavetero del eje"
+       Menu.it = "Cava sull'albero"
+       Menu.fr = "Rainure d'arbre"
+View1: Action = SETF(GETREF(Prop.View),"INDEX(1,Prop.View.Format)")
+       Checked = User.V=1; FlyoutChild = TRUE
+       Menu.de = "Nabennut"
+       Menu.en = "Hub keyway"
+       Menu.es = "Chavetero del cubo"
+       Menu.it = "Cava sul mozzo"
+       Menu.fr = "Rainure de moyeu"
+
+[Controls]
+Row_1: X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.V=0)
+MoveTo  X = Width*0.5-User.B*0.5; Y = Height*0.5+User.Y0
+LineTo  X = Width*0.5-User.B*0.5; Y = Height*0.5+User.DS*0.5-User.T1
+LineTo  X = Width*0.5+User.B*0.5; Y = Height*0.5+User.DS*0.5-User.T1
+LineTo  X = Width*0.5+User.B*0.5; Y = Height*0.5+User.Y0
+EllipticalArcTo  X = Width*0.5-User.B*0.5; Y = Height*0.5+User.Y0; A = Width*0.5; B = Height*0.5-User.DS*0.5; C = 0 deg; D = 1
+
+[Geometry]
+NoShow = NOT(User.V=1)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+User.DN*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+User.DN*0.5
+
+[Geometry]
+NoShow = NOT(User.V=1)
+MoveTo  X = Width*0.5-User.B*0.5; Y = Height*0.5+User.Y0
+LineTo  X = Width*0.5-User.B*0.5; Y = Height*0.5+User.DS*0.5+User.T2
+LineTo  X = Width*0.5+User.B*0.5; Y = Height*0.5+User.DS*0.5+User.T2
+LineTo  X = Width*0.5+User.B*0.5; Y = Height*0.5+User.Y0
+EllipticalArcTo  X = Width*0.5-User.B*0.5; Y = Height*0.5+User.Y0; A = Width*0.5; B = Height*0.5-User.DS*0.5; C = 0 deg; D = 1
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5
+MoveTo  X = Sheet.1!Width*0.5; Y = -2 mm
+LineTo  X = Sheet.1!Width*0.5; Y = Sheet.1!Height+2 mm

@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Schleife: 1D-Shape, ein Kreisbogen über der Strecke zwischen den Enden (10 mm), 12 mm hoch, Pfeil 13 am Ende;
+# ein Spiegeln (FlipY) legt ihn unter die Strecke.  Visio: „Schleife auf Mitte 1“ und „2“.
+master: DFD loop
+name.de: Schleife
+name.en: Loop
+name.es: Bucle
+name.it: Ciclo
+name.fr: Boucle
+prompt.de: Schleife: ein Datenfluss, der zum selben Prozess zurückkehrt. Kleben Sie beide Enden an den Prozess.
+prompt.en: Loop: a data flow that returns to the same process. Glue both ends to the process.
+prompt.es: Bucle: un flujo de datos que vuelve al mismo proceso. Pegue ambos extremos al proceso.
+prompt.it: Ciclo: un flusso di dati che torna allo stesso processo. Incolla entrambe le estremità al processo.
+prompt.fr: Boucle : un flux de données qui revient au même processus. Collez les deux extrémités au processus.
+keywords.de: Schleife, Rückbezug, Datenfluss, Bogen, DFD
+keywords.en: loop, self flow, data flow, arc, DFD
+keywords.es: bucle, flujo de datos, arco, DFD
+keywords.it: ciclo, flusso di dati, arco, DFD
+keywords.fr: boucle, flux de données, arc, DFD
+text.de: Daten
+text.en: Data
+text.es: Datos
+text.it: Dati
+text.fr: Données
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 12 mm
+BeginY.us = 0.5 in
+EndX = 10 mm
+EndX.us = 0.4 in
+EndY = 12 mm
+EndY.us = 0.5 in
+Height = 24 mm
+Height.us = 1 in
+QuickStyleType = 3
+BeginArrow = 0
+EndArrow = 13
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Width*0.5
+TxtPinY = Height+4 mm
+TxtPinY.us = Height+0.15 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+GlueType = 2
+
+[User]
+msvShapeCategories: Value = "DFD;Flow"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+EllipticalArcTo  X = Width; Y = Height*0.5; A = Width*0.5; B = Height; C = 0 deg; D = 1

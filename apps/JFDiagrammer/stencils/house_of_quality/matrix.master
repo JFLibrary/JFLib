@@ -1,0 +1,183 @@
+# Erzeugt von stencils/make_house_of_quality.py (JD36) -- nicht von Hand ändern.
+# Matrix (SH-042): die Zellen der Beziehungsmatrix (bis 20 x 20).
+master: Matrix
+name.de: Matrix
+name.en: Matrix
+name.es: Matriz
+name.it: Matrice
+name.fr: Matrice
+prompt.de: Die Beziehungsmatrix: Zellen ohne Beschriftung; Zahl der Zeilen und Spalten in den Shape-Daten.
+prompt.en: The relationship matrix: cells without labels; numbers of rows and columns in the shape data.
+prompt.es: La matriz de relaciones: celdas sin rótulos; número en los datos.
+prompt.it: La matrice delle relazioni: celle senza etichette.
+prompt.fr: La matrice des relations : cellules sans libellés ; nombre dans les données.
+keywords.de: Matrix, Beziehungen, Raster, QFD
+keywords.en: matrix, relationships, grid, QFD
+keywords.es: matriz, relaciones
+keywords.it: matrice, relazioni
+keywords.fr: matrice, relations
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+ObjType = 4
+Width = 40 mm
+Width.us = 1.6 in
+Height = 40 mm
+Height.us = 1.6 in
+
+[User]
+# die Zahl der Zeilen (1 bis 20) und der Spalten
+N: Value = MIN(MAX(ROUND(Prop.Rows,0),1),20)
+M: Value = MIN(MAX(ROUND(Prop.Columns,0),1),20)
+# die Breiten der Spalte der Anforderungen und der Gewichte, die Höhe der Spaltenköpfe und der Zeilen darunter
+WL: Value = 0 mm
+    Value.us = 0 in
+WW: Value = 0 mm
+    Value.us = 0 in
+HC: Value = 0 mm
+    Value.us = 0 in
+HB: Value = 0 mm
+    Value.us = 0 in
+# das Raster: linker Rand, Zellbreite, unterer Rand, Zeilenhöhe, oberer Rand, Dachhöhe
+X0: Value = User.WL+User.WW
+C: Value = MAX((Width-User.X0-0 mm)/User.M,2 mm)
+   Value.us = MAX((Width-User.X0-0 mm)/User.M,0.08 in)
+YB: Value = 0 mm
+RH: Value = 0 mm
+R: Value = MAX((Height-User.YB-User.HC-User.RH)/User.N,2 mm)
+   Value.us = MAX((Height-User.YB-User.HC-User.RH)/User.N,0.08 in)
+YM: Value = User.YB+User.N*User.R
+
+[Property]
+Rows: Type = 2
+      Label.de = "Zeilen"
+      Label.en = "Rows"
+      Label.es = "Filas"
+      Label.it = "Righe"
+      Label.fr = "Lignes"
+      Prompt.de = "Anzahl der Zeilen"
+      Prompt.en = "Number of rows"
+      Prompt.es = "Número de filas"
+      Prompt.it = "Numero di righe"
+      Prompt.fr = "Nombre de lignes"
+      Format = "0"
+      Value = 5
+Columns: Type = 2
+         Label.de = "Spalten"
+         Label.en = "Columns"
+         Label.es = "Columnas"
+         Label.it = "Colonne"
+         Label.fr = "Colonnes"
+         Prompt.de = "Anzahl der Spalten"
+         Prompt.en = "Number of columns"
+         Prompt.es = "Número de columnas"
+         Prompt.it = "Numero di colonne"
+         Prompt.fr = "Nombre de colonnes"
+         Format = "0"
+         Value = 5
+
+[Part Lines]
+line_style: Connector
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(1,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(1,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(2,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(2,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(3,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(3,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(4,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(4,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(5,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(5,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(6,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(6,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(7,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(7,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(8,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(8,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(9,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(9,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(10,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(10,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(11,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(11,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(12,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(12,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(13,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(13,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(14,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(14,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(15,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(15,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(16,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(16,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(17,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(17,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(18,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(18,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM-MIN(19,Sheet.1!User.N)*Sheet.1!User.R
+LineTo  X = Width; Y = Sheet.1!User.YM-MIN(19,Sheet.1!User.N)*Sheet.1!User.R
+MoveTo  X = 0; Y = Sheet.1!User.YM
+LineTo  X = Width; Y = Sheet.1!User.YM
+MoveTo  X = Sheet.1!User.X0; Y = 0
+LineTo  X = Sheet.1!User.X0; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(1,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(1,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(2,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(2,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(3,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(3,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(4,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(4,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(5,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(5,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(6,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(6,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(7,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(7,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(8,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(8,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(9,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(9,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(10,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(10,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(11,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(11,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(12,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(12,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(13,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(13,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(14,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(14,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(15,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(15,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(16,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(16,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(17,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(17,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(18,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(18,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Sheet.1!User.X0+MIN(19,Sheet.1!User.M)*Sheet.1!User.C; Y = 0
+LineTo  X = Sheet.1!User.X0+MIN(19,Sheet.1!User.M)*Sheet.1!User.C; Y = Sheet.1!User.YM+Sheet.1!User.HC
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Sheet.1!User.YM+Sheet.1!User.HC

@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# CD-ROM 3D (SH-024, JD37): eigene Grafik cd_rom.svg
+master: CD-ROM 3-D
+name.de: CD-ROM
+name.en: CD-ROM
+name.es: CD-ROM
+name.it: CD-ROM
+name.fr: CD-ROM
+prompt.de: Eine optische Disc mit Daten, aus ihrer Hülle gezogen.
+prompt.en: An optical disc with data, pulled out of its case.
+prompt.es: Un disco óptico con datos, sacado de su estuche.
+prompt.it: Un disco ottico con dati, estratto dalla custodia.
+prompt.fr: Un disque optique de données, sorti de son boîtier.
+keywords.de: CD-ROM, CD, Disc, optischer Datenträger, Datenträger, Hülle
+keywords.en: CD-ROM, CD, disc, optical disc, storage medium, case
+keywords.es: CD-ROM, CD, disco, disco óptico, soporte de datos, estuche
+keywords.it: CD-ROM, CD, disco, disco ottico, supporto dati, custodia
+keywords.fr: CD-ROM, CD, disque, disque optique, support de données, boîtier
+text.de: CD-ROM
+text.en: CD-ROM
+text.es: CD-ROM
+text.it: CD-ROM
+text.fr: CD-ROM
+line_style: Connector
+svg: cd_rom.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 101
+

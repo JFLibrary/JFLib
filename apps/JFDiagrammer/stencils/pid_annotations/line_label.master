@@ -1,0 +1,171 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Leitungsfahne (eigene Darstellung): Fahne, Kasten oder unterstrichener Text 40 x 10 mm mit Zeiger wie
+# die Beschriftungen von JD10 (Controls.Association, msvStructureType Callout).  Visio: Beschriftungsplakette
+# 1/2/3.
+master: Line label
+name.de: Leitungsfahne
+name.en: Line label
+name.es: Etiqueta de línea
+name.it: Etichetta di linea
+name.fr: Étiquette de ligne
+prompt.de: Beschriftung einer Leitung (Nennweite, Druckstufe, Werkstoff, Leitungsnummer) mit Zeiger: ziehen Sie den gelben Punkt auf die Leitung; Form im Kontextmenü. Varianten im Kontextmenü.
+prompt.en: Label of a pipe (size, pressure rating, material, line number) with a pointer: drag the yellow point onto the pipe; form in the context menu. Variants in the context menu.
+prompt.es: Etiqueta de una tubería (diámetro, presión, material, número de línea) con puntero: arrastre el punto amarillo a la tubería; forma en el menú contextual. Variantes en el menú contextual.
+prompt.it: Etichetta di una tubazione (diametro, pressione, materiale, numero di linea) con puntatore: trascinate il punto giallo sulla tubazione; forma nel menu contestuale. Varianti nel menu contestuale.
+prompt.fr: Étiquette d'une tuyauterie (diamètre, pression, matériau, numéro de ligne) avec pointeur : faites glisser le point jaune sur la tuyauterie ; forme dans le menu contextuel. Variantes dans le menu contextuel.
+keywords.de: Leitungsfahne, Beschriftung, Leitungsnummer, Nennweite, Fahne, Beschriftungsplakette
+keywords.en: line label, line number, pipe label, flag, tag, size
+keywords.es: etiqueta de línea, número de línea, bandera, ISO 10628
+keywords.it: etichetta di linea, numero di linea, bandiera
+keywords.fr: étiquette de ligne, numéro de ligne, drapeau
+text.de: DN 50 - PN 16
+text.en: DN 50 - PN 16
+text.es: DN 50 - PN 16
+text.it: DN 50 - PN 16
+text.fr: DN 50 - PN 16
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Callout"
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+msvStructureType:  Value = "Callout"
+msvSDCalloutNoHighlight:  Value = FALSE
+# die Spitze des Zeigers und der nächste Punkt des Kastens
+Ax:  Value = Controls.Association
+Ay:  Value = Controls.Association.Y
+Out:  Value = OR(User.Ax<0,User.Ax>Width,User.Ay<0,User.Ay>Height)
+Px:  Value = MIN(MAX(User.Ax,0),Width)
+Py:  Value = MIN(MAX(User.Ay,0),Height)
+Dot:  Value = 0.8 mm
+      Value.us = 0.032 in
+
+[Property]
+Form:  Type = 1
+        Label.de = "Form"
+        Label.en = "Form"
+        Label.es = "Forma"
+        Label.it = "Forma"
+        Label.fr = "Forme"
+        Prompt.de = "Fahne, Kasten oder unterstrichener Text"
+        Prompt.en = "Flag, box or underlined text"
+        Prompt.es = "Bandera, caja o texto subrayado"
+        Prompt.it = "Bandiera, riquadro o testo sottolineato"
+        Prompt.fr = "Drapeau, cadre ou texte souligné"
+        Format.de = "Fahne;Kasten;Unterstrichen"
+        Format.en = "Flag;Box;Underlined"
+        Format.es = "Bandera;Caja;Subrayado"
+        Format.it = "Bandiera;Riquadro;Sottolineato"
+        Format.fr = "Drapeau;Cadre;Souligné"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form:  Action = 0
+        Menu.de = "Form"
+        Menu.en = "Form"
+        Menu.es = "Forma"
+        Menu.it = "Forma"
+        Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "Fahne"
+        Menu.en = "Flag"
+        Menu.es = "Bandera"
+        Menu.it = "Bandiera"
+        Menu.fr = "Drapeau"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Kasten"
+        Menu.en = "Box"
+        Menu.es = "Caja"
+        Menu.it = "Riquadro"
+        Menu.fr = "Cadre"
+Form2:  Action = SETF(GETREF(Prop.Form),"INDEX(2,Prop.Form.Format)")
+        Checked = User.Form=2; FlyoutChild = TRUE
+        Menu.de = "Unterstrichen"
+        Menu.en = "Underlined"
+        Menu.es = "Subrayado"
+        Menu.it = "Sottolineato"
+        Menu.fr = "Souligné"
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Controls]
+Association:  X = -10 mm; Y = -8 mm
+        X.us = -0.4 in; Y.us = -0.32 in
+        XDyn = User.Px; YDyn = User.Py
+        XCon = 2; YCon = 2; CanGlue = FALSE
+        Tip.de = "Zeiger auf das Ziel ziehen"
+        Tip.en = "Drag the pointer onto the target"
+        Tip.es = "Arrastre el puntero al objetivo"
+        Tip.it = "Trascinate il puntatore sul bersaglio"
+        Tip.fr = "Faites glisser le pointeur sur la cible"
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.85; Y = 0
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.85; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Out)
+Ellipse  X = User.Ax; Y = User.Ay; A = User.Ax+User.Dot; B = User.Ay; C = User.Ax; D = User.Ay+User.Dot
+
+[Geometry]
+NoShow = NOT(User.Form=2)
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Out)
+NoFill = TRUE
+MoveTo  X = User.Px; Y = User.Py
+LineTo  X = User.Ax; Y = User.Ay

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Assertion: two people and a check mark</title>
+  <path class="tint" d="M3 44V37C3 30.5 8 27 15 27C22 27 27 30.5 27 37V44Z" fill="#A65A4A"/>
+  <circle class="body" cx="15" cy="16" r="7" fill="#F7F8FA"/>
+  <path class="tint" d="M27 44V37C27 30.5 32 27 39 27C46 27 51 30.5 51 37V44Z" fill="#A65A4A"/>
+  <circle class="body" cx="39" cy="16" r="7" fill="#F7F8FA"/>
+  <circle class="ok" cx="52" cy="12" r="9" fill="#3C9A5F"/>
+  <path class="body" d="M47.5 12L51 15.5L57 8.5" stroke="#F7F8FA" stroke-width="2.25"/>
+</svg>

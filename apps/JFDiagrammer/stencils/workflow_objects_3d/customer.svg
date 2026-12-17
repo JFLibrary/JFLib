@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Customer, 3-D: a person beside a shopping cart</title>
+  <polyline class="ink" points="33.5,22 30.5,14 27,14" stroke-width="1.2"/>
+  <polygon class="deep" points="33,22 55,22 61,16 39,16" fill="#415D7A"/>
+  <polygon class="side" points="55,22 61,16 58,27 52,33" fill="#6C8EB1"/>
+  <polygon class="front" points="33,22 55,22 52,33 36,33" fill="#ACBFD3"/>
+  <polyline class="deep" points="39.5,23.5 39.5,31.5" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="44,23.5 44,31.5" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="48.5,23.5 48.5,31.5" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="35,27.5 53.5,27.5" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="ink" points="36,33 37.5,38 53,38" stroke-width="1.2"/>
+  <circle class="deep" cx="39.5" cy="41.2" r="2.6" fill="#415D7A"/>
+  <circle class="screen" cx="39.5" cy="41.2" r="0.9" fill="#ECF0F5" stroke="none"/>
+  <circle class="deep" cx="51" cy="41.2" r="2.6" fill="#415D7A"/>
+  <circle class="screen" cx="51" cy="41.2" r="0.9" fill="#ECF0F5" stroke="none"/>
+  <path class="front" d="M4.8 46V38A11.2 8 0 0 1 27.2 38V46Z" fill="#ACBFD3"/>
+  <path class="side" d="M20.8 30.77A11.2 8 0 0 1 27.2 38V46H20.8Z" fill="#6C8EB1" stroke="none"/>
+  <path class="ink" d="M4.8 46V38A11.2 8 0 0 1 27.2 38V46Z"/>
+  <circle class="front" cx="16" cy="22" r="7.2" fill="#ACBFD3"/>
+  <path class="side" d="M18 15.08A7.2 7.2 0 0 1 18 28.92A9.6 9.6 0 0 0 18 15.08Z" fill="#6C8EB1" stroke="none"/>
+  <circle class="ink" cx="16" cy="22" r="7.2" fill="none"/>
+</svg>

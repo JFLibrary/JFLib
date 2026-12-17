@@ -1,0 +1,96 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Symmetrierglied (Balun): der Umsetzer nach IEC 60617-2 (Quadrat 12 mm mit Diagonale) im Kasten 20 x 20 mm,
+# links oben das Kennzeichen der Koaxialleitung (IEC 60617-3: Kreis mit Tangente), rechts unten zwei
+# parallele Striche (symmetrische Zweidrahtleitung); ein Anschluss links auf halber Höhe, zwei rechts je
+# 5 mm über und unter der Mitte.  Visios „Balun“.  Unsicher: die Form (eigene Zusammensetzung).
+master: Balun
+name.de: Symmetrierglied (Balun)
+name.en: Balun
+name.es: Balun (simetrizador)
+name.it: Balun (simmetrizzatore)
+name.fr: Symétriseur (balun)
+prompt.de: Symmetrierglied (Balun) als Umsetzer nach IEC 60617-2: von der unsymmetrischen Koaxialseite (links) auf die symmetrische Zweidrahtseite (rechts).
+prompt.en: Balun as a converter to IEC 60617-2: from the unbalanced coaxial side (left) to the balanced two-wire side (right).
+prompt.es: Balun como convertidor según IEC 60617-2: del lado coaxial asimétrico (izquierda) al lado simétrico de dos hilos (derecha).
+prompt.it: Balun come convertitore secondo IEC 60617-2: dal lato coassiale sbilanciato (sinistra) al lato bilanciato a due fili (destra).
+prompt.fr: Symétriseur en convertisseur selon la CEI 60617-2 : du côté coaxial asymétrique (gauche) au côté symétrique bifilaire (droite).
+keywords.de: Symmetrierglied, Balun, Symmetrierübertrager, unsymmetrisch, symmetrisch, Koaxial, Antenne
+keywords.en: balun, balanced, unbalanced, balun transformer, coaxial, antenna, matching
+keywords.es: balun, simetrizador, simétrico, asimétrico, coaxial, antena
+keywords.it: balun, simmetrizzatore, bilanciato, sbilanciato, coassiale, antenna
+keywords.fr: balun, symétriseur, symétrique, asymétrique, coaxial, antenne
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;RF"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.75; DirX = -1; DirY = 0
+Row  X = Width; Y = Height*0.25; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.2; Y = Height*0.2
+LineTo  X = Width*0.8; Y = Height*0.2
+LineTo  X = Width*0.8; Y = Height*0.8
+LineTo  X = Width*0.2; Y = Height*0.8
+LineTo  X = Width*0.2; Y = Height*0.2
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.2
+LineTo  X = Width*0.8; Y = Height*0.8
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.2; Y = Height*0.5
+MoveTo  X = Width*0.8; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.75
+MoveTo  X = Width*0.8; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+Ellipse  X = Width*0.36; Y = Height*0.64; A = Width*0.44; B = Height*0.64; C = Width*0.36; D = Height*0.72
+MoveTo  X = Width*0.27; Y = Height*0.56
+LineTo  X = Width*0.45; Y = Height*0.56
+MoveTo  X = Width*0.54; Y = Height*0.41
+LineTo  X = Width*0.71; Y = Height*0.41
+MoveTo  X = Width*0.54; Y = Height*0.33
+LineTo  X = Width*0.71; Y = Height*0.33

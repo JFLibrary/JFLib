@@ -1,0 +1,126 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Elektrische Leitung (ISO 1219-1): dynamischer Verbinder mit dem Linienmuster „Fluid pattern electric“ (je 20 mm
+# ein Blitzzeichen; Deutung).  Visio: Elektrisch.
+master: Electric line
+name.de: Elektrische Leitung
+name.en: Electric line
+name.es: Línea eléctrica
+name.it: Linea elettrica
+name.fr: Ligne électrique
+prompt.de: Elektrische Leitung in Fluidschaltplänen nach ISO 1219-1: ein Verbinder mit Blitzpfeil-Marken, etwa zu einem Elektromagneten. Varianten im Kontextmenü.
+prompt.en: Electric line in fluid power diagrams to ISO 1219-1: a connector with lightning marks, e.g. to a solenoid. Variants in the context menu.
+prompt.es: Línea eléctrica en esquemas de fluidos según ISO 1219-1: un conector con marcas de rayo, p. ej. hacia un electroimán. Variantes en el menú contextual.
+prompt.it: Linea elettrica negli schemi fluidici secondo ISO 1219-1: un connettore con segni a fulmine, ad es. verso un elettromagnete. Varianti nel menu contestuale.
+prompt.fr: Ligne électrique dans les schémas fluidiques selon l'ISO 1219-1 : un connecteur avec des marques d'éclair, par ex. vers un électroaimant. Variantes dans le menu contextuel.
+keywords.de: elektrische Leitung, Kabel, Signal, Elektromagnet, Steuerung, ISO 1219
+keywords.en: electric line, cable, signal, solenoid, control, ISO 1219
+keywords.es: línea eléctrica, cable, señal, electroimán, mando, ISO 1219
+keywords.it: linea elettrica, cavo, segnale, elettromagnete, comando, ISO 1219
+keywords.fr: ligne électrique, câble, signal, électroaimant, commande, ISO 1219
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 20 mm
+EndY.us = 0.8 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 1
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+# wie die Symbole: Linie 2 der Verbinder-Liste in der Variantenfarbe; die Fließrichtung als
+# Linienende (gefülltes Dreieck, ISO 10628) aus den Shape-Daten
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 6 mm
+TxtHeight.us = 0.24 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LinePattern = USE("Fluid pattern electric")
+BeginArrow = IF(User.Flow=2,4,0)
+EndArrow = IF(User.Flow=1,4,0)
+BeginArrowSize = 2
+EndArrowSize = 2
+
+[User]
+msvShapeCategories:  Value = "Fluid;Line"
+Flow:  Value = MAX(0,LOOKUP(Prop.Flow,Prop.Flow.Format))
+
+[Property]
+Flow:  Type = 1
+        Label.de = "Strömungsrichtung"
+        Label.en = "Flow direction"
+        Label.es = "Sentido del flujo"
+        Label.it = "Direzione del flusso"
+        Label.fr = "Sens d'écoulement"
+        Prompt.de = "Ein Pfeil der Strömungsrichtung: ohne, am Ende oder am Anfang der Leitung"
+        Prompt.en = "A flow arrow: none, at the end or at the start of the line"
+        Prompt.es = "Una flecha del flujo: ninguna, al final o al principio de la línea"
+        Prompt.it = "Una freccia del flusso: nessuna, alla fine o all'inizio della linea"
+        Prompt.fr = "Une flèche d'écoulement : aucune, à la fin ou au début de la ligne"
+        Format.de = "Ohne Pfeil;Pfeil am Ende;Pfeil am Anfang"
+        Format.en = "No arrow;Arrow at the end;Arrow at the start"
+        Format.es = "Sin flecha;Flecha al final;Flecha al principio"
+        Format.it = "Senza freccia;Freccia alla fine;Freccia all'inizio"
+        Format.fr = "Sans flèche;Flèche à la fin;Flèche au début"
+        Value = INDEX(0,Prop.Flow.Format)
+
+[Actions]
+Flow:  Action = 0
+        Menu.de = "Strömungsrichtung"
+        Menu.en = "Flow direction"
+        Menu.es = "Sentido del flujo"
+        Menu.it = "Direzione del flusso"
+        Menu.fr = "Sens d'écoulement"
+Flow0:  Action = SETF(GETREF(Prop.Flow),"INDEX(0,Prop.Flow.Format)")
+        Checked = User.Flow=0; FlyoutChild = TRUE
+        Menu.de = "Ohne Pfeil"
+        Menu.en = "No arrow"
+        Menu.es = "Sin flecha"
+        Menu.it = "Senza freccia"
+        Menu.fr = "Sans flèche"
+Flow1:  Action = SETF(GETREF(Prop.Flow),"INDEX(1,Prop.Flow.Format)")
+        Checked = User.Flow=1; FlyoutChild = TRUE
+        Menu.de = "Pfeil am Ende"
+        Menu.en = "Arrow at the end"
+        Menu.es = "Flecha al final"
+        Menu.it = "Freccia alla fine"
+        Menu.fr = "Flèche à la fin"
+Flow2:  Action = SETF(GETREF(Prop.Flow),"INDEX(2,Prop.Flow.Format)")
+        Checked = User.Flow=2; FlyoutChild = TRUE
+        Menu.de = "Pfeil am Anfang"
+        Menu.en = "Arrow at the start"
+        Menu.es = "Flecha al principio"
+        Menu.it = "Freccia all'inizio"
+        Menu.fr = "Flèche au début"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+        XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+        Tip.de = "Text verschieben"
+        Tip.en = "Move the text"
+        Tip.es = "Mover el texto"
+        Tip.it = "Sposta il testo"
+        Tip.fr = "Déplacer le texte"

@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Auslandsabteilung 3D (SH-010, JD37): Daten und Texte wie departments/international, Grafik international.svg
+master: International 3-D
+name.de: Auslandsabteilung
+name.en: International
+name.es: Internacional
+name.it: Ufficio estero
+name.fr: International
+prompt.de: Die Auslandsabteilung betreut Geschäfte und Partner im Ausland.
+prompt.en: The international department handles business and partners abroad.
+prompt.es: El departamento internacional gestiona los negocios y socios en el extranjero.
+prompt.it: L'ufficio estero segue gli affari e i partner all'estero.
+prompt.fr: Le service international gère les affaires et les partenaires à l'étranger.
+keywords.de: Ausland, International, Export, weltweit, Globus
+keywords.en: international, foreign, abroad, export, worldwide, globe
+keywords.es: internacional, extranjero, exportación, mundial, globo
+keywords.it: estero, internazionale, export, mondo, globo
+keywords.fr: international, étranger, export, monde, globe
+text.de: Auslandsabteilung
+text.en: International
+text.es: Internacional
+text.it: Ufficio estero
+text.fr: International
+line_style: Connector
+svg: international.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 100
+

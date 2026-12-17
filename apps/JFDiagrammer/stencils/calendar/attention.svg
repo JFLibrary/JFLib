@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Attention: a warning triangle with an exclamation mark</title>
+  <path class="tint" d="M24 6L43.5 40H4.5Z" fill="#C9792B" stroke="none"/>
+  <path class="ink" d="M24 6L43.5 40H4.5Z"/>
+  <path class="ink" d="M24 17V29" stroke-width="3"/>
+  <circle class="ink" cx="24" cy="34.5" r="1.9" fill="#2E343B" stroke="none"/>
+</svg>

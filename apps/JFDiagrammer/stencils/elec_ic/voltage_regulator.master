@@ -1,0 +1,197 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Spannungsregler: eigene Darstellung im Blockstil (IEC 60617 hat kein eigenes Symbol für den integrierten
+# Regler): Rechteck 20 x 15 mm mit den Anschlussnamen IN (links), OUT (rechts) und GND bzw. ADJ (unten,
+# Anschluss in der Mitte der Unterkante).  Art im Kontextmenü.  Visios „Spannungsregler“.
+master: Voltage regulator
+name.de: Spannungsregler
+name.en: Voltage regulator
+name.es: Regulador de tensión
+name.it: Regolatore di tensione
+name.fr: Régulateur de tension
+prompt.de: Integrierter Spannungsregler als Baustein mit IN, OUT und GND (fest) oder ADJ (einstellbar) unten. Varianten im Kontextmenü.
+prompt.en: Integrated voltage regulator as a block with IN, OUT and GND (fixed) or ADJ (adjustable) at the bottom. Variants in the context menu.
+prompt.es: Regulador de tensión integrado como bloque con IN, OUT y GND (fijo) o ADJ (ajustable) abajo. Variantes en el menú contextual.
+prompt.it: Regolatore di tensione integrato come blocco con IN, OUT e GND (fisso) o ADJ (regolabile) in basso. Varianti nel menu contestuale.
+prompt.fr: Régulateur de tension intégré en bloc avec IN, OUT et GND (fixe) ou ADJ (réglable) en bas. Variantes dans le menu contextuel.
+keywords.de: Spannungsregler, Festspannungsregler, Längsregler, Stabilisierung, Netzteil, 7805, LM317
+keywords.en: voltage regulator, fixed regulator, linear regulator, stabiliser, power supply, 7805, LM317
+keywords.es: regulador de tensión, regulador lineal, estabilizador, fuente de alimentación, 7805, LM317
+keywords.it: regolatore di tensione, regolatore lineare, stabilizzatore, alimentatore, 7805, LM317
+keywords.fr: régulateur de tension, régulateur linéaire, stabilisateur, alimentation, 7805, LM317
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Logic;IC"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Festspannungsregler (GND) oder einstellbarer Regler (ADJ)"
+        Prompt.en = "Fixed regulator (GND) or adjustable regulator (ADJ)"
+        Prompt.es = "Regulador fijo (GND) o ajustable (ADJ)"
+        Prompt.it = "Regolatore fisso (GND) o regolabile (ADJ)"
+        Prompt.fr = "Régulateur fixe (GND) ou réglable (ADJ)"
+        Format.de = "Fest;Einstellbar"
+        Format.en = "Fixed;Adjustable"
+        Format.es = "Fijo;Ajustable"
+        Format.it = "Fisso;Regolabile"
+        Format.fr = "Fixe;Réglable"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Fest"
+        Menu.en = "Fixed"
+        Menu.es = "Fijo"
+        Menu.it = "Fisso"
+        Menu.fr = "Fixe"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Einstellbar"
+        Menu.en = "Adjustable"
+        Menu.es = "Ajustable"
+        Menu.it = "Regolabile"
+        Menu.fr = "Réglable"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = Width*(5/30); Y = Height*0.125
+LineTo  X = Width*(25/30); Y = Height*0.125
+LineTo  X = Width*(25/30); Y = Height*0.875
+LineTo  X = Width*(5/30); Y = Height*0.875
+LineTo  X = Width*(5/30); Y = Height*0.125
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(5/30); Y = Height*0.5
+MoveTo  X = Width*(25/30); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.125
+MoveTo  X = Width*(6.686/30); Y = Height*0.445
+LineTo  X = Width*(6.686/30); Y = Height*0.555
+MoveTo  X = Width*(6.4/30); Y = Height*0.555
+LineTo  X = Width*0.2324; Y = Height*0.555
+MoveTo  X = Width*(6.4/30); Y = Height*0.445
+LineTo  X = Width*0.2324; Y = Height*0.445
+MoveTo  X = Width*(7.324/30); Y = Height*0.445
+LineTo  X = Width*(7.324/30); Y = Height*0.555
+LineTo  X = Width*(8.644/30); Y = Height*0.445
+LineTo  X = Width*(8.644/30); Y = Height*0.555
+MoveTo  X = Width*0.6312; Y = Height*0.478
+LineTo  X = Width*0.6312; Y = Height*0.522
+EllipticalArcTo  X = Width*0.6532; Y = Height*0.555; A = Width*(19.129/30); B = Height*(10.907/20); C = 0 deg; D = Width/Height*0.6667
+EllipticalArcTo  X = Width*0.6752; Y = Height*0.522; A = Width*(20.063/30); B = Height*(10.907/20); C = 0 deg; D = Width/Height*0.6667
+LineTo  X = Width*0.6752; Y = Height*0.478
+EllipticalArcTo  X = Width*0.6532; Y = Height*0.445; A = Width*(20.063/30); B = Height*(9.093/20); C = 0 deg; D = Width/Height*0.6667
+EllipticalArcTo  X = Width*0.6312; Y = Height*0.478; A = Width*(19.129/30); B = Height*(9.093/20); C = 0 deg; D = Width/Height*0.6667
+MoveTo  X = Width*(20.608/30); Y = Height*0.555
+LineTo  X = Width*(20.608/30); Y = Height*0.478
+EllipticalArcTo  X = Width*(21.268/30); Y = Height*0.445; A = Width*(20.801/30); B = Height*(9.093/20); C = 0 deg; D = Width/Height*0.6667
+EllipticalArcTo  X = Width*(21.928/30); Y = Height*0.478; A = Width*0.7245; B = Height*(9.093/20); C = 0 deg; D = Width/Height*0.6667
+LineTo  X = Width*(21.928/30); Y = Height*0.555
+MoveTo  X = Width*(22.28/30); Y = Height*0.555
+LineTo  X = Width*(23.6/30); Y = Height*0.555
+MoveTo  X = Width*(22.94/30); Y = Height*0.555
+LineTo  X = Width*(22.94/30); Y = Height*0.445
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*(13.9/30); Y = Height*0.3035
+EllipticalArcTo  X = Width*(13.157/30); Y = Height*0.3189; A = Width*0.4527; B = Height*0.3175; C = 0 deg; D = Width/Height*0.6667
+EllipticalArcTo  X = Width*(12.668/30); Y = Height*0.287; A = Width*0.4268; B = Height*0.3071; C = 0 deg; D = Width/Height*0.6667
+LineTo  X = Width*(12.668/30); Y = Height*0.243
+EllipticalArcTo  X = Width*(13.328/30); Y = Height*0.21; A = Width*0.4287; B = Height*(4.393/20); C = 0 deg; D = Width/Height*0.6667
+EllipticalArcTo  X = Width*(13.988/30); Y = Height*0.243; A = Width*(13.795/30); B = Height*(4.393/20); C = 0 deg; D = Width/Height*0.6667
+LineTo  X = Width*(13.988/30); Y = Height*0.2606
+LineTo  X = Width*0.4472; Y = Height*0.2606
+MoveTo  X = Width*0.478; Y = Height*0.21
+LineTo  X = Width*0.478; Y = Height*0.32
+LineTo  X = Width*0.522; Y = Height*0.21
+LineTo  X = Width*0.522; Y = Height*0.32
+MoveTo  X = Width*(16.012/30); Y = Height*0.21
+LineTo  X = Width*(16.012/30); Y = Height*0.32
+LineTo  X = Width*(16.672/30); Y = Height*0.32
+EllipticalArcTo  X = Width*(17.332/30); Y = Height*0.287; A = Width*0.5713; B = Height*(6.207/20); C = 0 deg; D = Width/Height*0.6667
+LineTo  X = Width*(17.332/30); Y = Height*0.243
+EllipticalArcTo  X = Width*(16.672/30); Y = Height*0.21; A = Width*0.5713; B = Height*(4.393/20); C = 0 deg; D = Width/Height*0.6667
+LineTo  X = Width*(16.012/30); Y = Height*0.21
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*(12.712/30); Y = Height*0.21
+LineTo  X = Width*(13.438/30); Y = Height*0.32
+LineTo  X = Width*(14.164/30); Y = Height*0.21
+MoveTo  X = Width*0.4318; Y = Height*0.2463
+LineTo  X = Width*(13.922/30); Y = Height*0.2463
+MoveTo  X = Width*(14.516/30); Y = Height*0.21
+LineTo  X = Width*(14.516/30); Y = Height*0.32
+LineTo  X = Width*(15.176/30); Y = Height*0.32
+EllipticalArcTo  X = Width*(15.836/30); Y = Height*0.287; A = Width*(15.643/30); B = Height*(6.207/20); C = 0 deg; D = Width/Height*0.6667
+LineTo  X = Width*(15.836/30); Y = Height*0.243
+EllipticalArcTo  X = Width*(15.176/30); Y = Height*0.21; A = Width*(15.643/30); B = Height*(4.393/20); C = 0 deg; D = Width/Height*0.6667
+LineTo  X = Width*(14.516/30); Y = Height*0.21
+MoveTo  X = Width*(17.288/30); Y = Height*0.32
+LineTo  X = Width*(17.288/30); Y = Height*0.2375
+EllipticalArcTo  X = Width*(16.738/30); Y = Height*0.21; A = Width*0.5709; B = Height*(4.361/20); C = 0 deg; D = Width/Height*0.6667
+EllipticalArcTo  X = Width*0.5396; Y = Height*0.2375; A = Width*(16.349/30); B = Height*(4.361/20); C = 0 deg; D = Width/Height*0.6667

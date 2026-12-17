@@ -1,0 +1,69 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Menüknopf 40 x 40 px: drei Striche.  Visio: „Hamburger…“ (SH-233, SH-239).
+master: Menu button
+name.de: Menüknopf
+name.en: Menu button
+name.es: Botón de menú
+name.it: Pulsante menu
+name.fr: Bouton de menu
+prompt.de: Der Knopf mit drei Strichen, der ein Menü öffnet.
+prompt.en: The button with three lines that opens a menu.
+prompt.es: El botón de tres líneas que abre un menú.
+prompt.it: Il pulsante con tre linee che apre un menu.
+prompt.fr: Le bouton à trois traits qui ouvre un menu.
+keywords.de: Menü, Hamburger, Menüknopf, drei Striche, Navigation
+keywords.en: menu, hamburger, menu button, three lines, navigation
+keywords.es: menú, hamburguesa, botón de menú, navegación
+keywords.it: menu, hamburger, pulsante menu, navigazione
+keywords.fr: menu, hamburger, bouton de menu, navigation
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #595959
+LineWeight = 1.5 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+LockAspect = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*10; Y = Height*0.5+User.P*7
+ArcTo  X = Width-User.P*10; Y = Height*0.5+User.P*7; A = MIN(User.P*0.6,SQRT((Width-User.P*10-User.P*10)^2+(Height*0.5+User.P*7-(Height*0.5+User.P*7))^2)*0.02)
+MoveTo  X = User.P*10; Y = Height*0.5+User.P*0
+ArcTo  X = Width-User.P*10; Y = Height*0.5+User.P*0; A = -MIN(User.P*0.6,SQRT((Width-User.P*10-User.P*10)^2+(Height*0.5+User.P*0-(Height*0.5+User.P*0))^2)*0.02)
+MoveTo  X = User.P*10; Y = Height*0.5+User.P*-7
+ArcTo  X = Width-User.P*10; Y = Height*0.5+User.P*-7; A = MIN(User.P*0.6,SQRT((Width-User.P*10-User.P*10)^2+(Height*0.5+User.P*-7-(Height*0.5+User.P*-7))^2)*0.02)

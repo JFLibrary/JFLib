@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DynamoDB Standard Infrequent Access Table Class
+name.de: Amazon DynamoDB Standard Infrequent Access Table Class
+name.en: Amazon DynamoDB Standard Infrequent Access Table Class
+name.es: Amazon DynamoDB Standard Infrequent Access Table Class
+name.it: Amazon DynamoDB Standard Infrequent Access Table Class
+name.fr: Amazon DynamoDB Standard Infrequent Access Table Class
+prompt.de: Amazon DynamoDB Standard Infrequent Access Table Class: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DynamoDB Standard Infrequent Access Table Class: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DynamoDB Standard Infrequent Access Table Class: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DynamoDB Standard Infrequent Access Table Class: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DynamoDB Standard Infrequent Access Table Class : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DynamoDB Standard Infrequent Access Table Class, AWS, Datenbanken, DynamoDB, Standard, Infrequent, Access
+keywords.en: Amazon DynamoDB Standard Infrequent Access Table Class, AWS, Databases, DynamoDB, Standard, Infrequent, Access
+keywords.es: Amazon DynamoDB Standard Infrequent Access Table Class, AWS, Bases de datos, DynamoDB, Standard, Infrequent, Access
+keywords.it: Amazon DynamoDB Standard Infrequent Access Table Class, AWS, Database, DynamoDB, Standard, Infrequent, Access
+keywords.fr: Amazon DynamoDB Standard Infrequent Access Table Class, AWS, Bases de données, DynamoDB, Standard, Infrequent, Access
+text.de: Amazon DynamoDB Standard Infrequent Access Table Class
+text.en: Amazon DynamoDB Standard Infrequent Access Table Class
+text.es: Amazon DynamoDB Standard Infrequent Access Table Class
+text.it: Amazon DynamoDB Standard Infrequent Access Table Class
+text.fr: Amazon DynamoDB Standard Infrequent Access Table Class
+line_style: Connector
+svg: Res_Amazon-DynamoDB_Standard-Infrequent-Access-Table-Class_48.svg
+include: ../aws_common/icon.inc

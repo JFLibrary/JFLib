@@ -1,0 +1,156 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Markierung: Form 48 x 48 px in Grau (Füllung mittelgrau, Linie wie die Symbole: 1,5 Einheiten des Rasters 24 = 0,6 mm),
+# die Form im Kontextmenü und in den Shape-Daten: Kreis, Raute, Dreieck (Vorgabe), Quadrat; Name oder Notiz darunter.
+# Visio: „Goldener Kreis“, „Lilafarbene Raute“, „Blaues Dreiecke“, „Grünes Quadrat“ in einem Master (die Farben
+# werden Grau wie alle Drahtmodelle; „Dreiecke“ ist ein Tippfehler Visios, FEATURES 4.13).
+master: Site map marker
+name.de: Markierung
+name.en: Marker
+name.es: Marcador
+name.it: Indicatore
+name.fr: Marqueur
+prompt.de: Eine Markierung in einer Websiteübersicht, etwa für neue oder zu prüfende Seiten. Die Form wählen Sie im Kontextmenü.
+prompt.en: A marker in a site map, for example for new pages or pages to review. Choose the form in the shortcut menu.
+prompt.es: Un marcador en un mapa del sitio, por ejemplo para páginas nuevas o por revisar. Elija la forma en el menú contextual.
+prompt.it: Un indicatore in una mappa del sito, ad esempio per pagine nuove o da rivedere. Scegli la forma nel menu di scelta rapida.
+prompt.fr: Un marqueur dans un plan du site, par exemple pour les pages nouvelles ou à revoir. Choisissez la forme dans le menu contextuel.
+keywords.de: Markierung, Marke, Kreis, Raute, Dreieck, Quadrat, Hervorhebung
+keywords.en: marker, mark, circle, diamond, triangle, square, highlight
+keywords.es: marcador, marca, círculo, rombo, triángulo, cuadrado
+keywords.it: indicatore, segno, cerchio, rombo, triangolo, quadrato
+keywords.fr: marqueur, marque, cercle, losange, triangle, carré
+
+[Shape]
+Width = 9.6 mm
+Width.us = 0.384 in
+Height = 9.6 mm
+Height.us = 0.384 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+LineColor = #595959
+LineWeight = 1.7 pt
+LinePattern = 1
+FillForegnd = #A6A6A6
+FillBkgnd = #A6A6A6
+FillPattern = 1
+LineCap = 0
+Rounding = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# 0 Kreis, 1 Raute, 2 Dreieck, 3 Quadrat
+F:                  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+msvShapeCategories: Value = "Website;Site map"
+
+[Property]
+Form:  Type = 1
+      Label.de = "Form"
+      Label.en = "Form"
+      Label.es = "Forma"
+      Label.it = "Forma"
+      Label.fr = "Forme"
+      Prompt.de = "Kreis, Raute, Dreieck oder Quadrat"
+      Prompt.en = "Circle, diamond, triangle or square"
+      Prompt.es = "Círculo, rombo, triángulo o cuadrado"
+      Prompt.it = "Cerchio, rombo, triangolo o quadrato"
+      Prompt.fr = "Cercle, losange, triangle ou carré"
+      Format.de = "Kreis;Raute;Dreieck;Quadrat"
+      Format.en = "Circle;Diamond;Triangle;Square"
+      Format.es = "Círculo;Rombo;Triángulo;Cuadrado"
+      Format.it = "Cerchio;Rombo;Triangolo;Quadrato"
+      Format.fr = "Cercle;Losange;Triangle;Carré"
+      Value = INDEX(2,Prop.Form.Format)
+
+[Actions]
+Form:  Action = 0
+       Menu.de = "Form"
+       Menu.en = "Form"
+       Menu.es = "Forma"
+       Menu.it = "Forma"
+       Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.F=0; FlyoutChild = TRUE
+        Menu.de = "Kreis"
+        Menu.en = "Circle"
+        Menu.es = "Círculo"
+        Menu.it = "Cerchio"
+        Menu.fr = "Cercle"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.F=1; FlyoutChild = TRUE
+        Menu.de = "Raute"
+        Menu.en = "Diamond"
+        Menu.es = "Rombo"
+        Menu.it = "Rombo"
+        Menu.fr = "Losange"
+Form2:  Action = SETF(GETREF(Prop.Form),"INDEX(2,Prop.Form.Format)")
+        Checked = User.F=2; FlyoutChild = TRUE
+        Menu.de = "Dreieck"
+        Menu.en = "Triangle"
+        Menu.es = "Triángulo"
+        Menu.it = "Triangolo"
+        Menu.fr = "Triangle"
+Form3:  Action = SETF(GETREF(Prop.Form),"INDEX(3,Prop.Form.Format)")
+        Checked = User.F=3; FlyoutChild = TRUE
+        Menu.de = "Quadrat"
+        Menu.en = "Square"
+        Menu.es = "Cuadrado"
+        Menu.it = "Quadrato"
+        Menu.fr = "Carré"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+# Kreis
+[Geometry]
+NoShow = User.F<>0
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.35417; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.35417
+
+# Raute
+[Geometry]
+NoShow = User.F<>1
+MoveTo  X = Width*0.5; Y = Height*0.875
+LineTo  X = Width*0.875; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.125
+LineTo  X = Width*0.125; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.875
+
+# Dreieck
+[Geometry]
+NoShow = User.F<>2
+MoveTo  X = Width*0.5; Y = Height*0.84167
+LineTo  X = Width*0.875; Y = Height*0.19167
+LineTo  X = Width*0.125; Y = Height*0.19167
+LineTo  X = Width*0.5; Y = Height*0.84167
+
+# Quadrat
+[Geometry]
+NoShow = User.F<>3
+MoveTo  X = Width*0.1875; Y = Height*0.8125
+LineTo  X = Width*0.8125; Y = Height*0.8125
+LineTo  X = Width*0.8125; Y = Height*0.1875
+LineTo  X = Width*0.1875; Y = Height*0.1875
+LineTo  X = Width*0.1875; Y = Height*0.8125

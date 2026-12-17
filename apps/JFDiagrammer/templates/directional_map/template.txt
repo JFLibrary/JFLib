@@ -1,0 +1,26 @@
+# Erzeugt von templates/make_map_templates.py (JD48) -- nicht von Hand ändern.
+# Wegbeschreibung (VL-64, JD48): A4 quer 1:1 (US Letter), die Kartenschablonen, Startdiagramm „Beispiel: Anfahrt“.
+template: Directional Map
+file: directional_map
+name.de: Wegbeschreibung
+name.en: Directional Map
+name.es: Mapa de indicaciones
+name.it: Mappa stradale
+name.fr: Plan d'accès
+description.de: Anfahrtsskizzen und Wegbeschreibungen mit Straßen, Kreuzungen, Stadtbahn, Verkehrszeichen und markanten Gebäuden.
+description.en: Sketch maps and directions with roads, junctions, metro lines, traffic signs and landmarks.
+description.es: Croquis y mapas de indicaciones con carreteras, cruces, metro, señales y lugares destacados.
+description.it: Schizzi e mappe stradali con strade, incroci, metropolitana, segnali e luoghi di riferimento.
+description.fr: Croquis et plans d'accès avec routes, carrefours, métro, panneaux et points de repère.
+category: maps
+order: 90
+stencils: map_roads, map_transport, map_landmarks, map_metro, map_recreation
+active: map_roads
+starters: sample
+
+[PageSheet]
+PageWidth = 297 mm
+PageHeight = 210 mm
+PageWidth.us = 11 in
+PageHeight.us = 8.5 in
+PrintPageOrientation = 2

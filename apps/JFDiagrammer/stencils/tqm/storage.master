@@ -1,0 +1,65 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Lagerung (SH-043, in Visio „Speicher“): das Dreieck mit der Spitze nach unten der ASME-Arbeitsablaufsymbole.
+master: Storage
+name.de: Lagerung
+name.en: Storage
+name.es: Almacenamiento
+name.it: Immagazzinamento
+name.fr: Stockage
+prompt.de: Ein geplantes Lager, aus dem nur gegen Beleg entnommen wird (ASME-Symbol).
+prompt.en: A planned store from which only a document releases goods (ASME symbol).
+prompt.es: Un almacén previsto del que solo se retira con documento (símbolo ASME).
+prompt.it: Un magazzino previsto da cui si preleva solo con documento (simbolo ASME).
+prompt.fr: Un stockage prévu dont on ne sort que sur document (symbole ASME).
+keywords.de: Lager, Lagerung, Speicher, Dreieck, ASME, TQM
+keywords.en: storage, store, warehouse, triangle, ASME, TQM
+keywords.es: almacén, almacenamiento, triángulo
+keywords.it: magazzino, immagazzinamento, triangolo
+keywords.fr: stockage, magasin, triangle
+text.de: Lager
+text.en: Storage
+text.es: Almacén
+text.it: Magazzino
+text.fr: Stock
+line_style: Connector
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 14 mm
+Height.us = 0.56 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 1
+QuickStyleLineMatrix = 100
+SelectMode = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "TQM"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.75; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.25; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Width*0.5; Y = 0

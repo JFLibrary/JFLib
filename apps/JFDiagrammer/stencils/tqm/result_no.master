@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Nein-Ergebnis (SH-043): ein kurzer Pfeil 20 mm (Linie und Spitze aus der Verbinder-Liste) mit der Beschriftung
+# über der Linie (Text des Masters in fünf Sprachen).
+master: No result
+name.de: Nein-Ergebnis
+name.en: No result
+name.es: Resultado no
+name.it: Risultato no
+name.fr: Résultat non
+prompt.de: Ein kurzer Pfeil für den Nein-Ausgang einer Entscheidung, mit der Beschriftung „Nein“; die Enden ziehen.
+prompt.en: A short arrow for the no exit of a decision, labelled “No”; drag the ends.
+prompt.es: Una flecha corta para la salida no de una decisión, rotulada «No»; arrastre los extremos.
+prompt.it: Una freccia corta per l'uscita no di una decisione, con la scritta «No»; trascina le estremità.
+prompt.fr: Une flèche courte pour la sortie non d'une décision, marquée « Non » ; faites glisser les extrémités.
+keywords.de: Nein, Ergebnis, Ausgang, Entscheidung, Pfeil, Verzweigung
+keywords.en: no, result, exit, decision, arrow, branch
+keywords.es: no, resultado, salida, decisión, flecha
+keywords.it: no, risultato, uscita, decisione, freccia
+keywords.fr: non, résultat, sortie, décision, flèche
+text.de: Nein
+text.en: No
+text.es: No
+text.it: No
+text.fr: Non
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 2.5 mm
+BeginY.us = 0.1 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 2.5 mm
+EndY.us = 0.1 in
+Height = 0 mm
+Height.us = 0 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = THEMEVAL("ConnectorEnd",13)
+ObjType = 4
+GlueType = 2
+TxtWidth = 16 mm
+TxtWidth.us = 0.64 in
+TxtHeight = 6 mm
+TxtHeight.us = 0.24 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5+3.5 mm
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

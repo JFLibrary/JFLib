@@ -1,0 +1,86 @@
+# Erzeugt von stencils/make_orgchart.py (JD28) -- nicht von Hand ändern.
+# Titel Stein (SH-054, JD49): die Überschrift eines Organigramms, Text ohne Rahmen
+# (Text Only), links mittig das Zeichen des Stils in Variantenfarbe 1 (Teile mit eigenem Kasten, Seite M).
+master: Title Stone
+name.de: Titel Stein
+name.en: Title Stone
+name.es: Título Piedra
+name.it: Titolo Pietra
+name.fr: Titre Pierre
+prompt.de: Überschrift des Organigramms, links das Zeichen des Stils.
+prompt.en: The heading of the organization chart with the style's emblem on its left.
+prompt.es: El título del organigrama con el emblema del estilo a la izquierda.
+prompt.it: Il titolo dell'organigramma con l'emblema dello stile a sinistra.
+prompt.fr: Le titre de l'organigramme avec l'emblème du style à gauche.
+keywords.de: Titel, Überschrift, Kopf, Name, Stein, Kiesel, rund, Natur
+keywords.en: title, heading, header, name, stone, pebble, round, nature
+keywords.es: título, encabezado, cabecera, nombre, piedra, guijarro, redondo
+keywords.it: titolo, intestazione, testata, nome, pietra, ciottolo, rotondo
+keywords.fr: titre, en-tête, intitulé, nom, pierre, galet, rond
+text.de: Titel
+text.en: Title
+text.es: Título
+text.it: Titolo
+text.fr: Titre
+style: Text Only
+
+[Shape]
+Width = 120 mm
+Width.us = 4.75 in
+Height = 12 mm
+Height.us = 0.5 in
+DisplayMode = 1
+TxtWidth = MAX(Width-User.TL,0.04 in)
+TxtHeight = Height
+TxtPinX = User.TL+TxtWidth*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+
+[User]
+# die Seite des Zeichens, der Abstand des Texts zu ihm, der linke Rand des Texts
+M:  Value = Height*0.75
+Pad:  Value = 3 mm
+      Value.us = 0.12 in
+TL:  Value = User.M+User.Pad
+
+[Character]
+Row  Style = 1; Size = 16 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+# der Kasten: ohne Linie und Fläche, ein Ziel für den Klick
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# das Zeichen des Stils
+[Part EmblemPebble]
+
+[Shape]
+PinX = GUARD((Sheet.1!User.M)*0.5)
+PinY = GUARD((Sheet.1!Height-Sheet.1!User.M)*0.5+(Sheet.1!User.M)*0.06+((Sheet.1!User.M)*0.88)*0.5)
+Width = GUARD(Sheet.1!User.M)
+Height = GUARD((Sheet.1!User.M)*0.88)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# der kleine Stein (Anteile seines Kastens)
+[Geometry]
+RelMoveTo  X = 0; Y = 0.55
+RelCubBezTo  X = 0.5; Y = 1; A = 0; B = 0.9; C = 0.2; D = 1
+RelCubBezTo  X = 1; Y = 0.42; A = 0.85; B = 1; C = 1; D = 0.78
+RelCubBezTo  X = 0.45; Y = 0; A = 1; B = 0.1; C = 0.78; D = 0
+RelCubBezTo  X = 0; Y = 0.55; A = 0.15; B = 0; C = 0; D = 0.2

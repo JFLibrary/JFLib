@@ -1,0 +1,162 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Lüfterrad (ISO 10628-2, Ventilator in Achsrichtung gesehen; Deutung): Nabe Ø 4,8 mm, Flügel als volle
+# Blätter bis Ø 19,2 mm, die Vorderkante stärker gewölbt; zwei oder drei Flügel im Kontextmenü (Kasten
+# 20 x 20 mm).  Ohne Verbindungspunkte und ObjType: es liegt in einem Kühlturm, Luftkühler oder Kanal.
+# Visio: Gebläseflügel, 3 Gebläseflügel.
+master: Fan wheel
+name.de: Lüfterrad
+name.en: Fan wheel
+name.es: Rodete de ventilador
+name.it: Girante del ventilatore
+name.fr: Roue de ventilateur
+prompt.de: Lüfterrad (Flügelrad eines Ventilators) nach ISO 10628, in Achsrichtung gesehen; zwei oder drei Flügel; in einen Kühlturm, Luftkühler oder Kanal setzen. Varianten im Kontextmenü.
+prompt.en: Fan wheel (the impeller of a fan) to ISO 10628, seen along the axis; two or three blades; put it into a cooling tower, air cooler or duct. Variants in the context menu.
+prompt.es: Rodete de ventilador según ISO 10628, visto en la dirección del eje; dos o tres aspas; colóquelo en una torre de refrigeración, un aerorrefrigerante o un conducto. Variantes en el menú contextual.
+prompt.it: Girante del ventilatore secondo ISO 10628, vista lungo l'asse; due o tre pale; mettetela in una torre di raffreddamento, un aerorefrigerante o un condotto. Varianti nel menu contestuale.
+prompt.fr: Roue de ventilateur selon l'ISO 10628, vue dans l'axe ; deux ou trois pales ; placez-la dans une tour de refroidissement, un aéroréfrigérant ou une gaine. Variantes dans le menu contextuel.
+keywords.de: Lüfterrad, Gebläseflügel, Flügelrad, Propeller, Ventilator, Kühlturm, ISO 10628
+keywords.en: fan wheel, blower blade, impeller, propeller, fan, cooling tower, ISO 10628
+keywords.es: rodete de ventilador, aspa, hélice, ventilador, torre de refrigeración, ISO 10628
+keywords.it: girante del ventilatore, pala, elica, ventilatore, torre di raffreddamento, ISO 10628
+keywords.fr: roue de ventilateur, pale, hélice, ventilateur, tour de refroidissement, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Pump"
+Blades:  Value = MAX(0,LOOKUP(Prop.Blades,Prop.Blades.Format))
+
+[Property]
+Blades:  Type = 1
+        Label.de = "Flügel"
+        Label.en = "Blades"
+        Label.es = "Aspas"
+        Label.it = "Pale"
+        Label.fr = "Pales"
+        Prompt.de = "Die Zahl der Flügel"
+        Prompt.en = "The number of blades"
+        Prompt.es = "El número de aspas"
+        Prompt.it = "Il numero di pale"
+        Prompt.fr = "Le nombre de pales"
+        Format.de = "2 Flügel;3 Flügel"
+        Format.en = "2 blades;3 blades"
+        Format.es = "2 aspas;3 aspas"
+        Format.it = "2 pale;3 pale"
+        Format.fr = "2 pales;3 pales"
+        Value = INDEX(1,Prop.Blades.Format)
+
+[Actions]
+Blades:  Action = 0
+        Menu.de = "Flügel"
+        Menu.en = "Blades"
+        Menu.es = "Aspas"
+        Menu.it = "Pale"
+        Menu.fr = "Pales"
+Blades0:  Action = SETF(GETREF(Prop.Blades),"INDEX(0,Prop.Blades.Format)")
+        Checked = User.Blades=0; FlyoutChild = TRUE
+        Menu.de = "2 Flügel"
+        Menu.en = "2 blades"
+        Menu.es = "2 aspas"
+        Menu.it = "2 pale"
+        Menu.fr = "2 pales"
+Blades1:  Action = SETF(GETREF(Prop.Blades),"INDEX(1,Prop.Blades.Format)")
+        Checked = User.Blades=1; FlyoutChild = TRUE
+        Menu.de = "3 Flügel"
+        Menu.en = "3 blades"
+        Menu.es = "3 aspas"
+        Menu.it = "3 pale"
+        Menu.fr = "3 pales"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.62; B = Height*0.5; C = Width*0.5; D = Height*0.62
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Blades=0)
+MoveTo  X = Width*0.6039; Y = Height*0.56
+EllipticalArcTo  X = Width*0.9157; Y = Height*0.74; A = Width*0.6948; B = Height*0.7626; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.6039; Y = Height*0.56; A = Width*0.7898; B = Height*0.598; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.6039; Y = Height*0.56
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Blades=0)
+MoveTo  X = Width*0.3961; Y = Height*0.44
+EllipticalArcTo  X = Width*0.0843; Y = Height*0.26; A = Width*0.3052; B = Height*0.2374; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.3961; Y = Height*0.44; A = Width*0.2102; B = Height*0.402; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.3961; Y = Height*0.44
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Blades=1)
+MoveTo  X = Width*0.5; Y = Height*0.62
+EllipticalArcTo  X = Width*0.5; Y = Height*0.98; A = Width*0.37; B = Height*0.8; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.5; Y = Height*0.62; A = Width*0.56; B = Height*0.8; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.5; Y = Height*0.62
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Blades=1)
+MoveTo  X = Width*0.3961; Y = Height*0.44
+EllipticalArcTo  X = Width*0.0843; Y = Height*0.26; A = Width*0.3052; B = Height*0.2374; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.3961; Y = Height*0.44; A = Width*0.2102; B = Height*0.402; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.3961; Y = Height*0.44
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Blades=1)
+MoveTo  X = Width*0.6039; Y = Height*0.44
+EllipticalArcTo  X = Width*0.9157; Y = Height*0.26; A = Width*0.8248; B = Height*0.4626; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.6039; Y = Height*0.44; A = Width*0.7298; B = Height*0.298; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.6039; Y = Height*0.44

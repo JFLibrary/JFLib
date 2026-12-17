@@ -1,0 +1,3 @@
+#!args --check --only stencils --except stencils/aws,stencils/bld,stencils/services,stencils/mech,stencils/sw,stencils/electrical,stencils/3d,stencils/wireframe
+# diagramiotest --check, every stencil group but those of vsdx_stencils1.uis and vsdx_stencils2.uis
+# (tests/vsdx.uis says how the groups are split; a new stencil group lands here)

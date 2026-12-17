@@ -1,0 +1,102 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Listenfeldeintrag 160 x 20 px: eine Zeile wie im Listenfeld, ohne Rand; gewählt (Prop.Selected, Kontextmenü) in
+# der Akzentfarbe mit weißer Schrift, sonst weiß.  Visio: „Listenfeldelement“.
+master: List box item
+name.de: Listenfeldeintrag
+name.en: List box item
+name.es: Elemento de cuadro de lista
+name.it: Voce di casella di riepilogo
+name.fr: Élément de zone de liste
+prompt.de: Eine einzelne Zeile eines Listenfelds; gewählt (in der Akzentfarbe) oder nicht schalten Sie im Kontextmenü.
+prompt.en: A single row of a list box; switch it selected (in the accent colour) or not from the shortcut menu.
+prompt.es: Una sola fila de un cuadro de lista; márquela como seleccionada (en el color de acento) o no en el menú contextual.
+prompt.it: Una singola riga di una casella di riepilogo; selezionala (nel colore d'accento) o no dal menu di scelta rapida.
+prompt.fr: Une seule ligne d'une zone de liste ; sélectionnez-la (dans la couleur d'accent) ou non dans le menu contextuel.
+keywords.de: Listenfeldeintrag, Listeneintrag, Zeile, Eintrag, Auswahl, Windows
+keywords.en: list box item, list item, row, entry, selection, Windows
+keywords.es: elemento de lista, fila, entrada, selección, Windows
+keywords.it: voce di elenco, riga, selezione, Windows
+keywords.fr: élément de liste, ligne, sélection, Windows
+text.de: Eintrag
+text.en: Item
+text.es: Elemento
+text.it: Voce
+text.fr: Élément
+
+[Shape]
+Width = 32 mm
+Width.us = 1.28 in
+Height = 4 mm
+Height.us = 0.16 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(Prop.Selected,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),RGB(255,255,255))
+FillBkgnd = FillForegnd
+QuickStyleFillColor = 100
+TxtPinX = User.P*6
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*8
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Software;Control"
+
+[Property]
+Selected:  Type = 3; Value = FALSE
+          Label.de = "Gewählt"
+          Label.en = "Selected"
+          Label.es = "Seleccionado"
+          Label.it = "Selezionato"
+          Label.fr = "Sélectionné"
+          Prompt.de = "Ob der Eintrag gewählt ist"
+          Prompt.en = "Whether the item is selected"
+          Prompt.es = "Si el elemento está seleccionado"
+          Prompt.it = "Se la voce è selezionata"
+          Prompt.fr = "Si l'élément est sélectionné"
+
+[Actions]
+Selected:  Action = SETF(GETREF(Prop.Selected),NOT(Prop.Selected))
+           Checked = Prop.Selected
+           Menu.de = "Gewählt"
+           Menu.en = "Selected"
+           Menu.es = "Seleccionado"
+           Menu.it = "Selezionato"
+           Menu.fr = "Sélectionné"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = IF(Prop.Selected,RGB(255,255,255),RGB(64,64,64)); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

@@ -1,0 +1,107 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Verhalten im Brandfall (SH-E08, DIN ISO 23601 7.4): Gruppe; weiße Fläche mit rotem Rand und den Schritten
+# (eigene Worte), Teil Band rot mit dem Titel.
+master: Fire safety notice
+name.de: Verhalten im Brandfall
+name.en: Fire safety notice
+name.es: En caso de incendio
+name.it: In caso di incendio
+name.fr: En cas d'incendie
+prompt.de: Hinweis „Verhalten im Brandfall“: rotes Band, die Schritte als Text zum Anpassen.
+prompt.en: Notice “In case of fire”: red band, the steps as text to adapt.
+prompt.es: Aviso «En caso de incendio»: banda roja, los pasos como texto editable.
+prompt.it: Avviso «In caso di incendio»: fascia rossa, i passi come testo modificabile.
+prompt.fr: Consigne « En cas d'incendie » : bandeau rouge, les étapes en texte modifiable.
+keywords.de: Verhalten im Brandfall, Brandschutzordnung, Hinweis, Brand, Notruf
+keywords.en: fire safety notice, in case of fire, fire instructions, fire, emergency call
+keywords.es: en caso de incendio, instrucciones, aviso, incendio, llamada de emergencia
+keywords.it: in caso di incendio, istruzioni, avviso, incendio, chiamata di emergenza
+keywords.fr: en cas d'incendie, consignes, consigne, incendie, appel d'urgence
+text.de: 1  Ruhe bewahren\n2  Brand melden: Notruf 112\n3  Andere warnen, Türen schließen\n4  Den grünen Rettungswegen folgen, keinen Aufzug benutzen\n5  Zur Sammelstelle gehen\n6  Löschen nur ohne eigene Gefahr
+text.en: 1  Stay calm\n2  Report the fire: emergency number\n3  Warn others, close doors\n4  Follow the green escape routes, do not use lifts\n5  Go to the assembly point\n6  Fight the fire only if it is safe
+text.es: 1  Mantenga la calma\n2  Avise del incendio: 112\n3  Avise a los demás, cierre las puertas\n4  Siga las vías verdes, no use el ascensor\n5  Vaya al punto de reunión\n6  Extinga solo sin riesgo
+text.it: 1  Mantenere la calma\n2  Segnalare l'incendio: 112\n3  Avvisare gli altri, chiudere le porte\n4  Seguire le vie di fuga verdi, non usare l'ascensore\n5  Andare al punto di raccolta\n6  Spegnere solo senza rischi
+text.fr: 1  Garder son calme\n2  Signaler l'incendie : 112\n3  Prévenir les autres, fermer les portes\n4  Suivre les chemins verts, ne pas prendre l'ascenseur\n5  Rejoindre le point de rassemblement\n6  N'éteindre que sans danger
+
+[Shape]
+Width = 95 mm
+Width.us = 3.75 in
+Height = 52 mm
+Height.us = 2 in
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+LineColor = #C1121C
+LineWeight = 1 pt
+LinePattern = 1
+ShdwPattern = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = (Height-User.B)*0.5
+TxtWidth = Width
+TxtHeight = Height-User.B
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 0
+LeftMargin = 2.5 mm
+RightMargin = 2 mm
+TopMargin = 2 mm
+BottomMargin = 1 mm
+
+[User]
+# Höhe des Bands in Papiermaß
+B: Value = 8 mm*User.S
+   Value.us = 0.32 in*User.S
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "EscapePlan"
+
+[Character]
+Row  Size = 7.5 pt; Color = #1E1E1E
+
+[Paragraph]
+Row  HorzAlign = 0; SpLine = -120%
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Band]
+text.de: Verhalten im Brandfall
+text.en: In case of fire
+text.es: En caso de incendio
+text.it: In caso di incendio
+text.fr: En cas d'incendie
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.B*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.B)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+VerticalAlign = 1
+LeftMargin = 2.5 mm
+RightMargin = 2 mm
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 10 pt; Style = 1; Color = #FFFFFF
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

@@ -1,0 +1,69 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Kopie von stencils/audit/check_2.master (gleicher NameU): Visio: Prüfvorgang 2.
+# Prüfschritt 2 (SH-035): ein schwarzes Quadrat (Dark des Designs), Text darunter.
+master: Audit check 2
+name.de: Prüfschritt 2
+name.en: Audit check 2
+name.es: Comprobación 2
+name.it: Verifica 2
+name.fr: Contrôle 2
+prompt.de: Eine Prüfhandlung im Ablauf, als schwarzes Quadrat.
+prompt.en: An audit procedure in the flow, as a black square.
+prompt.es: Un procedimiento de auditoría en el flujo, como cuadrado negro.
+prompt.it: Una procedura di revisione nel flusso, come quadrato nero.
+prompt.fr: Une procédure d'audit dans le flux, en carré noir.
+keywords.de: Prüfung, Prüfschritt, Kontrolle, Quadrat, schwarz
+keywords.en: check, audit procedure, control, square, black
+keywords.es: comprobación, control, cuadrado, negro
+keywords.it: verifica, controllo, quadrato, nero
+keywords.fr: contrôle, vérification, carré, noir
+text.de: Prüfung
+text.en: Check
+text.es: Comprobación
+text.it: Verifica
+text.fr: Contrôle
+line_style: Connector
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+LineColor = THEMEGUARD(THEMEVAL("Dark"))
+FillForegnd = THEMEGUARD(THEMEVAL("Dark"))
+FillBkgnd = FillForegnd
+FillPattern = 1
+ObjType = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

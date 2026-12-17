@@ -1,0 +1,113 @@
+# Erzeugt von stencils/make_house_of_quality.py (JD36) -- nicht von Hand ändern.
+# Bewertung (SH-042): ● stark, ○ mittel, △ schwach (die übliche QFD-Schreibweise), schwarz (Dark des Designs)
+# auf den hellen Zellen; Ringe als zwei Abschnitte (Visio füllt nach der Gerade-Ungerade-Regel).
+master: Rating
+name.de: Bewertung
+name.en: Rating
+name.es: Valoración
+name.it: Valutazione
+name.fr: Évaluation
+prompt.de: Stärke der Beziehung zwischen Anforderung und Merkmal: stark (9), mittel (3), schwach (1); im Kontextmenü wählen.
+prompt.en: Strength of the relation between requirement and feature: strong (9), medium (3), weak (1); choose in the context menu.
+prompt.es: Fuerza de la relación entre requisito y característica: fuerte (9), media (3), débil (1); elija en el menú contextual.
+prompt.it: Forza della relazione tra requisito e caratteristica: forte (9), media (3), debole (1); scegli nel menu contestuale.
+prompt.fr: Force de la relation entre exigence et caractéristique : forte (9), moyenne (3), faible (1) ; choisissez dans le menu contextuel.
+keywords.de: Bewertung, Beziehung, stark, mittel, schwach, QFD
+keywords.en: rating, relationship, strong, medium, weak, QFD
+keywords.es: valoración, relación, fuerte, media, débil
+keywords.it: valutazione, relazione, forte, media, debole
+keywords.fr: évaluation, relation, forte, moyenne, faible
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+LockAspect = 1
+LinePattern = 0
+FillForegnd = THEMEGUARD(THEMEVAL("Dark"))
+FillBkgnd = FillForegnd
+FillPattern = 1
+ObjType = 4
+
+[User]
+Rating: Value = MAX(0,LOOKUP(Prop.Rating,Prop.Rating.Format))
+# das Gewicht der Bewertung (9, 3, 1)
+Weight: Value = IF(User.Rating=0,9,IF(User.Rating=1,3,1))
+
+[Property]
+Rating: Type = 1
+        Label.de = "Bewertung"
+        Label.en = "Rating"
+        Label.es = "Valoración"
+        Label.it = "Valutazione"
+        Label.fr = "Évaluation"
+        Prompt.de = "stark, mittel oder schwach"
+        Prompt.en = "strong, medium or weak"
+        Prompt.es = "fuerte, media o débil"
+        Prompt.it = "forte, media o debole"
+        Prompt.fr = "forte, moyenne ou faible"
+        Format.de = "Stark;Mittel;Schwach"
+        Format.en = "Strong;Medium;Weak"
+        Format.es = "Fuerte;Media;Débil"
+        Format.it = "Forte;Media;Debole"
+        Format.fr = "Forte;Moyenne;Faible"
+        Value = INDEX(0,Prop.Rating.Format)
+
+[Actions]
+Rating: Action = 0
+        Menu.de = "Bewertung"
+        Menu.en = "Rating"
+        Menu.es = "Valoración"
+        Menu.it = "Valutazione"
+        Menu.fr = "Évaluation"
+Rating0: Action = SETF(GETREF(Prop.Rating),"INDEX(0,Prop.Rating.Format)")
+         Checked = User.Rating=0; FlyoutChild = TRUE
+         Menu.de = "Stark"
+         Menu.en = "Strong"
+         Menu.es = "Fuerte"
+         Menu.it = "Forte"
+         Menu.fr = "Forte"
+Rating1: Action = SETF(GETREF(Prop.Rating),"INDEX(1,Prop.Rating.Format)")
+         Checked = User.Rating=1; FlyoutChild = TRUE
+         Menu.de = "Mittel"
+         Menu.en = "Medium"
+         Menu.es = "Media"
+         Menu.it = "Media"
+         Menu.fr = "Moyenne"
+Rating2: Action = SETF(GETREF(Prop.Rating),"INDEX(2,Prop.Rating.Format)")
+         Checked = User.Rating=2; FlyoutChild = TRUE
+         Menu.de = "Schwach"
+         Menu.en = "Weak"
+         Menu.es = "Débil"
+         Menu.it = "Debole"
+         Menu.fr = "Faible"
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Kreis (stark, mittel)
+[Geometry]
+NoShow = User.Rating=2
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.46; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.46
+
+# das Loch (mittel)
+[Geometry]
+NoShow = User.Rating<>1
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.3; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.3
+
+# Dreieck (schwach)
+[Geometry]
+NoShow = User.Rating<>2
+MoveTo  X = Width*0.04; Y = Height*0.08
+LineTo  X = Width*0.96; Y = Height*0.08
+LineTo  X = Width*0.5; Y = Height*0.92
+LineTo  X = Width*0.04; Y = Height*0.08
+
+# sein Loch
+[Geometry]
+NoShow = User.Rating<>2
+MoveTo  X = Width*0.22; Y = Height*0.22
+LineTo  X = Width*0.78; Y = Height*0.22
+LineTo  X = Width*0.5; Y = Height*0.71
+LineTo  X = Width*0.22; Y = Height*0.22

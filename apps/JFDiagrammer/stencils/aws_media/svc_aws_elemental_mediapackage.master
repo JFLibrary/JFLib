@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Elemental MediaPackage
+name.de: AWS Elemental MediaPackage
+name.en: AWS Elemental MediaPackage
+name.es: AWS Elemental MediaPackage
+name.it: AWS Elemental MediaPackage
+name.fr: AWS Elemental MediaPackage
+prompt.de: AWS Elemental MediaPackage: AWS-Dienst (Mediendienste). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Elemental MediaPackage: AWS service (Media Services). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Elemental MediaPackage: Servicio de AWS (Servicios multimedia). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Elemental MediaPackage: Servizio AWS (Servizi multimediali). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Elemental MediaPackage : Service AWS (Services multimédias). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Elemental MediaPackage, AWS, Mediendienste, Elemental, MediaPackage
+keywords.en: AWS Elemental MediaPackage, AWS, Media Services, Elemental, MediaPackage
+keywords.es: AWS Elemental MediaPackage, AWS, Servicios multimedia, Elemental, MediaPackage
+keywords.it: AWS Elemental MediaPackage, AWS, Servizi multimediali, Elemental, MediaPackage
+keywords.fr: AWS Elemental MediaPackage, AWS, Services multimédias, Elemental, MediaPackage
+text.de: AWS Elemental MediaPackage
+text.en: AWS Elemental MediaPackage
+text.es: AWS Elemental MediaPackage
+text.it: AWS Elemental MediaPackage
+text.fr: AWS Elemental MediaPackage
+line_style: Connector
+svg: Arch_AWS-Elemental-MediaPackage_48.svg
+include: ../aws_common/icon.inc

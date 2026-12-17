@@ -1,0 +1,79 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Steuerdruck (ISO 1219-1): Rechteck 5 x 8 mm mit Energiedreieck zum Ventil, Steuerleitung von links.  Visio: Kolben.
+master: Pilot pressure
+name.de: Steuerdruck
+name.en: Pilot pressure
+name.es: Presión de pilotaje
+name.it: Pressione di pilotaggio
+name.fr: Pression de pilotage
+prompt.de: Steuerdruck (Betätigung) nach ISO 1219-1: Steuerkolben mit Energiedreieck, die Steuerleitung kommt von links; legen Sie sie mit der rechten Kante an das Ende eines Ventilkörpers.
+prompt.en: Pilot pressure (actuator) to ISO 1219-1: a pilot piston with the energy triangle, the pilot line comes from the left; put it with its right edge at the end of a valve body.
+prompt.es: Presión de pilotaje (accionamiento) según ISO 1219-1: émbolo de pilotaje con el triángulo de energía, la línea de pilotaje llega por la izquierda; colóquelo con su borde derecho en el extremo de un cuerpo.
+prompt.it: Pressione di pilotaggio (comando) secondo ISO 1219-1: pistone di pilotaggio con il triangolo dell'energia, la linea di pilotaggio arriva da sinistra; mettilo con il bordo destro all'estremità di un corpo valvola.
+prompt.fr: Pression de pilotage (commande) selon l'ISO 1219-1 : piston de pilotage avec le triangle d'énergie, la conduite de pilotage arrive par la gauche ; placez-la, bord droit contre l'extrémité d'un corps.
+keywords.de: Steuerdruck, Kolben, Druckbetätigung, pneumatisch, Betätigung, Baukasten, Wegeventil, ISO 1219
+keywords.en: pilot pressure, piston, pressure operated, pneumatic, actuator, kit, directional valve, ISO 1219
+keywords.es: presión de pilotaje, émbolo, neumático, accionamiento, kit, válvula distribuidora, ISO 1219
+keywords.it: pressione di pilotaggio, pistone, pneumatico, comando, kit, valvola distributrice, ISO 1219
+keywords.fr: pression de pilotage, piston, pneumatique, commande, kit, distributeur, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Actuator"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width; Y = Height*0.3
+LineTo  X = Width; Y = Height*0.7
+LineTo  X = Width*0.5; Y = Height*0.7
+LineTo  X = Width*0.5; Y = Height*0.3
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.5
+MoveTo  X = Width*0.92; Y = Height*0.5
+LineTo  X = Width*0.6; Y = Height*0.6
+LineTo  X = Width*0.6; Y = Height*0.4
+LineTo  X = Width*0.92; Y = Height*0.5

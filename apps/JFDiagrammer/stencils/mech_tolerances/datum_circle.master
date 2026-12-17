@@ -1,0 +1,187 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Bezugssymbol (Visio: Bezugssymbol, „Bezugsbuchstabe im Kreis“): datum_feature() mit Kreis Ø8 statt Quadrat.  Deutung als
+# ältere Form des Bezugskennzeichens (Buchstabe im Kreis, mit Dreieck am Element), nicht als Bezugsstelle: der
+# Bezugsstellenrahmen nach ISO 5459 ist immer waagrecht geteilt (Größe oben, Buchstabe und Nummer unten) und ist der
+# eigene Master Bezugsstelle; ISO 5459:2011 verlangt für Bezüge das Quadrat, der Kreis dient alten Zeichnungen.
+master: Datum letter in circle
+name.de: Bezugssymbol (Kreis)
+name.en: Datum symbol (circle)
+name.es: Símbolo de referencia (círculo)
+name.it: Simbolo di riferimento (cerchio)
+name.fr: Symbole de référence (cercle)
+prompt.de: Ältere Form des Bezugskennzeichens: Buchstabe im Kreis statt im Quadrat, Linie zum Bezugsdreieck; der Buchstabe aus den Shape-Daten.
+prompt.en: Older form of the datum feature indicator: the letter in a circle instead of a square, a line to the datum triangle; the letter from the shape data.
+prompt.es: Forma antigua del indicador de referencia: letra en un círculo en lugar de un cuadrado, línea al triángulo; la letra de los datos de forma.
+prompt.it: Forma precedente dell'indicatore di riferimento: lettera in un cerchio invece che in un quadrato, linea al triangolo; la lettera dai dati forma.
+prompt.fr: Forme ancienne de l'indicateur de référence : lettre dans un cercle au lieu d'un carré, ligne vers le triangle ; la lettre tirée des données.
+keywords.de: Bezugssymbol, Bezug, Bezugsbuchstabe, Kreis, alte Zeichnung, ISO 5459
+keywords.en: datum symbol, datum, datum letter, circle, legacy drawing, ISO 5459
+keywords.es: símbolo de referencia, referencia, letra, círculo, ISO 5459
+keywords.it: simbolo di riferimento, riferimento, lettera, cerchio, ISO 5459
+keywords.fr: symbole de référence, référence, lettre, cercle, ISO 5459
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(8*User.U)
+Height = GUARD(8*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+Tx: Value = Controls.Target
+Ty: Value = Controls.Target.Y
+V: Value = MAX(0,LOOKUP(Prop.Triangle,Prop.Triangle.Format))
+# die Spitze des Dreiecks zeigt zum Rahmen
+Dir: Value = IF(User.Ty<Height*0.5,1,-1)
+# die Linie verlässt den Rahmen an der Seite zum Dreieck
+Ey: Value = IF(User.Ty<Height*0.5,0,Height)
+
+[Property]
+Letter: Type = 0
+        Label.de = "Bezugsbuchstabe"
+        Label.en = "Datum letter"
+        Label.es = "Letra de referencia"
+        Label.it = "Lettera di riferimento"
+        Label.fr = "Lettre de référence"
+        Prompt.de = "Großbuchstabe des Bezugs"
+        Prompt.en = "Capital letter of the datum"
+        Prompt.es = "Letra mayúscula"
+        Prompt.it = "Lettera maiuscola"
+        Prompt.fr = "Lettre majuscule"
+        Value = "A"
+Triangle: Type = 1
+          Label.de = "Bezugsdreieck"
+          Label.en = "Datum triangle"
+          Label.es = "Triángulo de referencia"
+          Label.it = "Triangolo di riferimento"
+          Label.fr = "Triangle de référence"
+          Prompt.de = "Das Dreieck am Bezugselement: gefüllt oder offen (ISO 5459 lässt beides zu)"
+          Prompt.en = "The triangle at the datum feature: filled or open (ISO 5459 allows both)"
+          Prompt.es = "El triángulo en el elemento de referencia: lleno o abierto (ISO 5459 admite ambos)"
+          Prompt.it = "Il triangolo sull'elemento di riferimento: pieno o aperto (ISO 5459 ammette entrambi)"
+          Prompt.fr = "Le triangle sur l'élément de référence : plein ou ouvert (l'ISO 5459 admet les deux)"
+          Format.de = "Gefüllt;Offen"
+          Format.en = "Filled;Open"
+          Format.es = "Lleno;Abierto"
+          Format.it = "Pieno;Aperto"
+          Format.fr = "Plein;Ouvert"
+          Value = INDEX(0,Prop.Triangle.Format)
+
+[Actions]
+Triangle: Action = 0
+          Menu.de = "Bezugsdreieck"
+          Menu.en = "Datum triangle"
+          Menu.es = "Triángulo de referencia"
+          Menu.it = "Triangolo di riferimento"
+          Menu.fr = "Triangle de référence"
+Triangle0: Action = SETF(GETREF(Prop.Triangle),"INDEX(0,Prop.Triangle.Format)")
+           Checked = User.V=0; FlyoutChild = TRUE
+           Menu.de = "Gefüllt"
+           Menu.en = "Filled"
+           Menu.es = "Lleno"
+           Menu.it = "Pieno"
+           Menu.fr = "Plein"
+Triangle1: Action = SETF(GETREF(Prop.Triangle),"INDEX(1,Prop.Triangle.Format)")
+           Checked = User.V=1; FlyoutChild = TRUE
+           Menu.de = "Offen"
+           Menu.en = "Open"
+           Menu.es = "Abierto"
+           Menu.it = "Aperto"
+           Menu.fr = "Ouvert"
+
+[Controls]
+Target: X = 4.0*User.U; Y = -8*User.U
+        XDyn = Controls.Target; YDyn = Controls.Target.Y
+        XCon = 0; YCon = 0; CanGlue = FALSE
+        Tip.de = "Dreieck auf das Bezugselement ziehen"
+        Tip.en = "Drag the triangle onto the datum feature"
+        Tip.es = "Arrastre el triángulo al elemento"
+        Tip.it = "Trascina il triangolo sull'elemento"
+        Tip.fr = "Faites glisser le triangle sur l'élément"
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = 4*User.U; Y = 4*User.U; A = 4*User.U+4*User.U; B = 4*User.U; C = 4*User.U; D = 4*User.U+4*User.U
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = User.Ey
+LineTo  X = User.Tx; Y = User.Ty+User.Dir*3.4*User.U
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(User.V=0)
+MoveTo  X = User.Tx-2*User.U; Y = User.Ty
+LineTo  X = User.Tx+2*User.U; Y = User.Ty
+LineTo  X = User.Tx; Y = User.Ty+User.Dir*3.4*User.U
+LineTo  X = User.Tx-2*User.U; Y = User.Ty
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.V=1)
+MoveTo  X = User.Tx-2*User.U; Y = User.Ty
+LineTo  X = User.Tx+2*User.U; Y = User.Ty
+LineTo  X = User.Tx; Y = User.Ty+User.Dir*3.4*User.U
+LineTo  X = User.Tx-2*User.U; Y = User.Ty
+
+[Part Letter]
+# der Bezugsbuchstabe
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!Height)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.Letter; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

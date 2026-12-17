@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon GameLift Streams
+name.de: Amazon GameLift Streams
+name.en: Amazon GameLift Streams
+name.es: Amazon GameLift Streams
+name.it: Amazon GameLift Streams
+name.fr: Amazon GameLift Streams
+prompt.de: Amazon GameLift Streams: AWS-Dienst (Spieletechnik). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon GameLift Streams: AWS service (Games). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon GameLift Streams: Servicio de AWS (Videojuegos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon GameLift Streams: Servizio AWS (Videogiochi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon GameLift Streams : Service AWS (Jeux vidéo). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon GameLift Streams, AWS, Spieletechnik, GameLift, Streams
+keywords.en: Amazon GameLift Streams, AWS, Games, GameLift, Streams
+keywords.es: Amazon GameLift Streams, AWS, Videojuegos, GameLift, Streams
+keywords.it: Amazon GameLift Streams, AWS, Videogiochi, GameLift, Streams
+keywords.fr: Amazon GameLift Streams, AWS, Jeux vidéo, GameLift, Streams
+text.de: Amazon GameLift Streams
+text.en: Amazon GameLift Streams
+text.es: Amazon GameLift Streams
+text.it: Amazon GameLift Streams
+text.fr: Amazon GameLift Streams
+line_style: Connector
+svg: Arch_Amazon-GameLift-Streams_48.svg
+include: ../aws_common/icon.inc

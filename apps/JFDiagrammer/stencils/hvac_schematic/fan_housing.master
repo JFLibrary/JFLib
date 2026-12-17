@@ -1,0 +1,80 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Ventilatorgehäuse (SH-187, Visio: Gebläsegehäuse): das Spiralgehäuse als eine Fläche, die Wand von der Zunge oben
+# rechts im Uhrzeigersinn einmal herum (0,62 bis 0,95 des Kreises), der Austritt oben nach rechts bis an das Ende
+# des Teils; darin das Laufrad mit Nabe (Deutung).
+master: AHU fan housing
+name.de: Ventilatorgehäuse
+name.en: Fan housing
+name.es: Carcasa del ventilador
+name.it: Coclea del ventilatore
+name.fr: Volute de ventilateur
+prompt.de: Spiralgehäuse eines Radialventilators mit Laufrad und Austritt. Auf einen Kanal gezogen dockt es hinein und nimmt seine Breite an.
+prompt.en: Spiral casing of a centrifugal fan with impeller and outlet. Dragged onto a duct it docks into it and takes its width.
+prompt.es: Carcasa espiral de un ventilador centrífugo con rodete y salida. Arrastrado sobre un conducto se acopla y toma su ancho.
+prompt.it: Coclea di un ventilatore centrifugo con girante e uscita. Trascinato su un canale vi si aggancia e ne prende la larghezza.
+prompt.fr: Volute d'un ventilateur centrifuge avec roue et sortie. Glissé sur une gaine, il s'y insère et prend sa largeur.
+keywords.de: Ventilatorgehäuse, Gebläsegehäuse, Spiralgehäuse, Radialventilator, Laufrad, Anlagenschema, RLT, HLK
+keywords.en: fan housing, fan scroll, spiral casing, centrifugal fan, control diagram, AHU, HVAC
+keywords.es: carcasa del ventilador, voluta, ventilador centrífugo, esquema, climatización
+keywords.it: coclea, chiocciola, ventilatore centrifugo, schema, HVAC
+keywords.fr: volute, carter de ventilateur, ventilateur centrifuge, schéma, CVC
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 15 mm
+BeginY.us = 0.6 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 15 mm
+EndY.us = 0.6 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+# sitzt im Luftkanal, auf den es fällt (diagram_core::plan; Art 1 = Luftkanal)
+JFD_Opening: Value = 3
+JFD_DockKind: Value = 1
+msvShapeCategories: Value = "HVAC;Controls"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+# Spiralgehäuse mit Austritt
+[Geometry]
+MoveTo  X = Width*0.5+MIN(Width,Height)*0.45*0.31; Y = Height*0.5+MIN(Width,Height)*0.45*0.5369
+EllipticalArcTo  X = Width*0.5+MIN(Width,Height)*0.45*0.5629; Y = Height*0.5+MIN(Width,Height)*0.45*0.325; A = Width*0.5+MIN(Width,Height)*0.45*0.449; B = Height*0.5+MIN(Width,Height)*0.45*0.449; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+MIN(Width,Height)*0.45*0.68; Y = Height*0.5+MIN(Width,Height)*0.45*0; A = Width*0.5+MIN(Width,Height)*0.45*0.6423; B = Height*0.5+MIN(Width,Height)*0.45*0.1721; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+MIN(Width,Height)*0.45*0.6149; Y = Height*0.5-MIN(Width,Height)*0.45*0.355; A = Width*0.5+MIN(Width,Height)*0.45*0.6713; B = Height*0.5-MIN(Width,Height)*0.45*0.1799; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+MIN(Width,Height)*0.45*0.37; Y = Height*0.5-MIN(Width,Height)*0.45*0.6409; A = Width*0.5+MIN(Width,Height)*0.45*0.5127; B = Height*0.5-MIN(Width,Height)*0.45*0.5127; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5+MIN(Width,Height)*0.45*0; Y = Height*0.5-MIN(Width,Height)*0.45*0.77; A = Width*0.5+MIN(Width,Height)*0.45*0.1954; B = Height*0.5-MIN(Width,Height)*0.45*0.7293; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5-MIN(Width,Height)*0.45*0.4; Y = Height*0.5-MIN(Width,Height)*0.45*0.6928; A = Width*0.5-MIN(Width,Height)*0.45*0.2032; B = Height*0.5-MIN(Width,Height)*0.45*0.7583; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5-MIN(Width,Height)*0.45*0.7188; Y = Height*0.5-MIN(Width,Height)*0.45*0.415; A = Width*0.5-MIN(Width,Height)*0.45*0.5763; B = Height*0.5-MIN(Width,Height)*0.45*0.5763; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5-MIN(Width,Height)*0.45*0.86; Y = Height*0.5-MIN(Width,Height)*0.45*0; A = Width*0.5-MIN(Width,Height)*0.45*0.8162; B = Height*0.5-MIN(Width,Height)*0.45*0.2187; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5-MIN(Width,Height)*0.45*0.7708; Y = Height*0.5+MIN(Width,Height)*0.45*0.445; A = Width*0.5-MIN(Width,Height)*0.45*0.8452; B = Height*0.5+MIN(Width,Height)*0.45*0.2265; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5-MIN(Width,Height)*0.45*0.46; Y = Height*0.5+MIN(Width,Height)*0.45*0.7967; A = Width*0.5-MIN(Width,Height)*0.45*0.6399; B = Height*0.5+MIN(Width,Height)*0.45*0.6399; C = 0 deg; D = 1
+EllipticalArcTo  X = Width*0.5-MIN(Width,Height)*0.45*0; Y = Height*0.5+MIN(Width,Height)*0.45*0.95; A = Width*0.5-MIN(Width,Height)*0.45*0.242; B = Height*0.5+MIN(Width,Height)*0.45*0.9031; C = 0 deg; D = 1
+LineTo  X = Width; Y = Height*0.5+MIN(Width,Height)*0.45*0.95
+LineTo  X = Width; Y = Height*0.5+MIN(Width,Height)*0.45*0.5369
+LineTo  X = Width*0.5+MIN(Width,Height)*0.45*0.31; Y = Height*0.5+MIN(Width,Height)*0.45*0.5369
+
+# Laufrad
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5+MIN(Width,Height)*0.45*0; Y = Height*0.5+MIN(Width,Height)*0.45*0; A = Width*0.5+MIN(Width,Height)*0.45*0+MIN(Width,Height)*0.45*0.4; B = Height*0.5+MIN(Width,Height)*0.45*0; C = Width*0.5+MIN(Width,Height)*0.45*0; D = Height*0.5+MIN(Width,Height)*0.45*0+MIN(Width,Height)*0.45*0.4
+Ellipse  X = Width*0.5+MIN(Width,Height)*0.45*0; Y = Height*0.5+MIN(Width,Height)*0.45*0; A = Width*0.5+MIN(Width,Height)*0.45*0+MIN(Width,Height)*0.45*0.12; B = Height*0.5+MIN(Width,Height)*0.45*0; C = Width*0.5+MIN(Width,Height)*0.45*0; D = Height*0.5+MIN(Width,Height)*0.45*0+MIN(Width,Height)*0.45*0.12

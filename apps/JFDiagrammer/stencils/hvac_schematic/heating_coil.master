@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Lufterhitzer (SH-187, Visio: Thermoblock): Kasten, Diagonale, Plus oben links (DIN EN 12792, Deutung).
+master: Heating coil
+name.de: Lufterhitzer
+name.en: Heating coil
+name.es: Batería de calor
+name.it: Batteria di riscaldamento
+name.fr: Batterie chaude
+prompt.de: Lufterhitzer (Heizregister) nach DIN EN 12792: Kasten mit Diagonale und Plus. Auf einen Kanal gezogen dockt es hinein und nimmt seine Breite an.
+prompt.en: Heating coil to EN 12792: box with a diagonal and a plus. Dragged onto a duct it docks into it and takes its width.
+prompt.es: Batería de calor según EN 12792: caja con diagonal y signo más. Arrastrado sobre un conducto se acopla y toma su ancho.
+prompt.it: Batteria di riscaldamento secondo EN 12792: riquadro con diagonale e più. Trascinato su un canale vi si aggancia e ne prende la larghezza.
+prompt.fr: Batterie chaude selon l'EN 12792 : boîte avec diagonale et plus. Glissé sur une gaine, il s'y insère et prend sa largeur.
+keywords.de: Lufterhitzer, Heizregister, Erhitzer, Wärmetauscher, RLT, HLK
+keywords.en: heating coil, heater, air heater, AHU, HVAC
+keywords.es: batería de calor, calentador, climatización
+keywords.it: batteria calda, riscaldatore, HVAC
+keywords.fr: batterie chaude, réchauffeur, CVC
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 15 mm
+BeginY.us = 0.6 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 15 mm
+EndY.us = 0.6 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+# sitzt im Luftkanal, auf den es fällt (diagram_core::plan; Art 1 = Luftkanal)
+JFD_Opening: Value = 3
+JFD_DockKind: Value = 1
+msvShapeCategories: Value = "HVAC;Controls"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = Height
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.27-MIN(Width,Height)*0.12; Y = Height*0.73
+LineTo  X = Width*0.27+MIN(Width,Height)*0.12; Y = Height*0.73
+MoveTo  X = Width*0.27; Y = Height*0.73-MIN(Width,Height)*0.12
+LineTo  X = Width*0.27; Y = Height*0.73+MIN(Width,Height)*0.12

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EMR Cluster
+name.de: Amazon EMR Cluster
+name.en: Amazon EMR Cluster
+name.es: Amazon EMR Cluster
+name.it: Amazon EMR Cluster
+name.fr: Amazon EMR Cluster
+prompt.de: Amazon EMR Cluster: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EMR Cluster: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EMR Cluster: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EMR Cluster: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EMR Cluster : Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EMR Cluster, AWS, Analyse, EMR, Cluster
+keywords.en: Amazon EMR Cluster, AWS, Analytics, EMR, Cluster
+keywords.es: Amazon EMR Cluster, AWS, Análisis, EMR, Cluster
+keywords.it: Amazon EMR Cluster, AWS, Analisi, EMR, Cluster
+keywords.fr: Amazon EMR Cluster, AWS, Analytique, EMR, Cluster
+text.de: Amazon EMR Cluster
+text.en: Amazon EMR Cluster
+text.es: Amazon EMR Cluster
+text.it: Amazon EMR Cluster
+text.fr: Amazon EMR Cluster
+line_style: Connector
+svg: Res_Amazon-EMR_Cluster_48.svg
+include: ../aws_common/icon.inc

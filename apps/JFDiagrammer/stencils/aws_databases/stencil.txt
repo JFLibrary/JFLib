@@ -1,0 +1,14 @@
+# AWS Datenbanken (SH-108, JD32): AWS-Original (CC BY-ND 2.0), geschrieben von make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31; nicht von Hand ändern.
+stencil: AWS Databases
+file: awsdb
+name.de: AWS Datenbanken
+name.en: AWS Databases
+name.es: AWS Bases de datos
+name.it: AWS Database
+name.fr: AWS Bases de données
+category: aws
+masters: svc_amazon_rds, svc_amazon_aurora, svc_amazon_dynamodb, svc_amazon_elasticache, svc_amazon_documentdb, svc_amazon_neptune, svc_amazon_keyspaces, svc_amazon_memorydb, svc_amazon_timestream, svc_aws_database_migration_service, svc_oracle_database_at_aws, res_amazon_aurora_amazon_rds_instance, res_amazon_aurora_amazon_rds_instance_aternate, res_amazon_aurora_instance, res_amazon_aurora_instance_alternate, res_amazon_aurora_mariadb_instance, res_amazon_aurora_mariadb_instance_alternate, res_amazon_aurora_mysql_instance, res_amazon_aurora_mysql_instance_alternate, res_amazon_aurora_oracle_instance, res_amazon_aurora_oracle_instance_alternate, res_amazon_aurora_piops_instance, res_amazon_aurora_postgresql_instance, res_amazon_aurora_postgresql_instance_alternate, res_amazon_aurora_sql_server_instance, res_amazon_aurora_sql_server_instance_alternate, res_amazon_aurora_trusted_language_extensions_for_postgresql, res_amazon_documentdb_elastic_clusters, res_amazon_dynamodb_accelerator, res_amazon_dynamodb_attribute, res_amazon_dynamodb_attributes, res_amazon_dynamodb_global_secondary_index, res_amazon_dynamodb_item, res_amazon_dynamodb_items, res_amazon_dynamodb_standard_access_table_class, res_amazon_dynamodb_standard_infrequent_access_table_class, res_amazon_dynamodb_stream, res_amazon_dynamodb_table, res_amazon_elasticache_cache_node, res_amazon_elasticache_for_memcached, res_amazon_elasticache_for_redis, res_amazon_elasticache_for_valkey, res_amazon_rds_blue_green_deployments, res_amazon_rds_multi_az, res_amazon_rds_multi_az_db_cluster, res_amazon_rds_optimized_writes, res_amazon_rds_proxy_instance, res_amazon_rds_proxy_instance_alternate, res_amazon_rds_trusted_language_extensions_for_postgresql, res_aws_database_migration_service_database_migration_workfl, cat_databases_category
+quick: 6
+language: en
+notice: AWS Architecture Icons (Icon package 2026-07-31) © Amazon Web Services, Inc. or its affiliates. Licensed under the Creative Commons Attribution-NoDerivs 2.0 Generic licence (CC BY-ND 2.0), https://creativecommons.org/licenses/by-nd/2.0/ . The icons are unchanged; JFDiagrammer only converts their SVG drawing into shape geometry. AWS and the AWS icons are trademarks of Amazon.com, Inc. or its affiliates.

@@ -1,0 +1,66 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Entität (SH-279, EXPRESS-G): ein Kasten mit durchgezogener Linie.
+master: EXPRESS-G entity
+name.de: Entität
+name.en: Entity
+name.es: Entidad
+name.it: Entità
+name.fr: Entité
+prompt.de: Eine Entität des Schemas (EXPRESS-G).
+prompt.en: An entity of the schema (EXPRESS-G).
+prompt.es: Una entidad del esquema (EXPRESS-G).
+prompt.it: Un'entità dello schema (EXPRESS-G).
+prompt.fr: Une entité du schéma (EXPRESS-G).
+keywords.de: Entität, EXPRESS-G, STEP, Schema, Kasten
+keywords.en: entity, EXPRESS-G, STEP, schema, box
+keywords.es: entidad, EXPRESS-G, STEP, esquema
+keywords.it: entità, EXPRESS-G, STEP, schema
+keywords.fr: entité, EXPRESS-G, STEP, schéma
+text.de: Entität
+text.en: Entity
+text.es: Entidad
+text.it: Entità
+text.fr: Entité
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 30 mm
+Width.us = 1.25 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = Width*0.92
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ObjType = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "EXPRESS-G;Definition"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Moon phases: a crescent moon with a small star</title>
+  <path class="tint" d="M37.52 32.44A17 17 0 1 1 15.06 9.98A16 16 0 0 0 37.52 32.44Z" fill="#C9792B" stroke="none"/>
+  <path class="ink" d="M37.52 32.44A17 17 0 1 1 15.06 9.98A16 16 0 0 0 37.52 32.44Z"/>
+  <path class="tint" d="M37.5 5L38.77 9.23L43 10.5L38.77 11.77L37.5 16L36.23 11.77L32 10.5L36.23 9.23Z" fill="#C9792B" stroke="none"/>
+  <path class="ink" d="M37.5 5L38.77 9.23L43 10.5L38.77 11.77L37.5 16L36.23 11.77L32 10.5L36.23 9.23Z" stroke-width="1"/>
+</svg>

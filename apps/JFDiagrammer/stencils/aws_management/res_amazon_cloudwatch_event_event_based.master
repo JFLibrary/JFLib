@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudWatch Event Event Based
+name.de: Amazon CloudWatch Event Event Based
+name.en: Amazon CloudWatch Event Event Based
+name.es: Amazon CloudWatch Event Event Based
+name.it: Amazon CloudWatch Event Event Based
+name.fr: Amazon CloudWatch Event Event Based
+prompt.de: Amazon CloudWatch Event Event Based: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudWatch Event Event Based: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudWatch Event Event Based: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudWatch Event Event Based: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudWatch Event Event Based : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudWatch Event Event Based, AWS, Verwaltung und Steuerung, CloudWatch, Event, Based
+keywords.en: Amazon CloudWatch Event Event Based, AWS, Management & Governance, CloudWatch, Event, Based
+keywords.es: Amazon CloudWatch Event Event Based, AWS, Administración y gobernanza, CloudWatch, Event, Based
+keywords.it: Amazon CloudWatch Event Event Based, AWS, Gestione e governance, CloudWatch, Event, Based
+keywords.fr: Amazon CloudWatch Event Event Based, AWS, Gestion et gouvernance, CloudWatch, Event, Based
+text.de: Amazon CloudWatch Event Event Based
+text.en: Amazon CloudWatch Event Event Based
+text.es: Amazon CloudWatch Event Event Based
+text.it: Amazon CloudWatch Event Event Based
+text.fr: Amazon CloudWatch Event Event Based
+line_style: Connector
+svg: Res_Amazon-CloudWatch_Event-Event-Based_48.svg
+include: ../aws_common/icon.inc

@@ -64,6 +64,10 @@ pub(crate) fn page(app: &mut Diagrammer, ui: &mut Ui) {
     title(ui, t("Neu"));
     ui.box_begin(ID_PAGE, BOX_H, 24);
     categories(app, ui);
+    // the column takes the page's width beside the categories, so that the tiles wrap at the
+    // window's edge (a natural width would be one row of every tile: six network templates ran
+    // past the edge)
+    ui.next_size(-1, 0);
     ui.box_begin(0, BOX_V, 8);
     // (JD15, UI-05) the search over every template, a drawing as a new one
     ui.box_begin(ID_SEARCH, BOX_H | BOX_XCENTER, 12);

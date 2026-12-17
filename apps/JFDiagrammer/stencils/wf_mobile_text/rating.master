@@ -1,0 +1,263 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Bewertung 120 x 24 px: fünf Sterne (Umriss), gefüllt bis Prop.Stars (0 bis 5).  Visio: „Bewertung“ (SH-234, SH-240).
+master: Rating
+name.de: Bewertung
+name.en: Rating
+name.es: Valoración
+name.it: Valutazione
+name.fr: Évaluation
+prompt.de: Bewertung mit fünf Sternen; wie viele gefüllt sind, wählen Sie im Kontextmenü.
+prompt.en: A rating of five stars; choose how many are filled from the shortcut menu.
+prompt.es: Valoración de cinco estrellas; elija cuántas están rellenas en el menú contextual.
+prompt.it: Valutazione a cinque stelle; scegli quante sono piene dal menu di scelta rapida.
+prompt.fr: Évaluation à cinq étoiles ; choisissez combien sont pleines dans le menu contextuel.
+keywords.de: Bewertung, Sterne, Rezension, Punkte
+keywords.en: rating, stars, review, score
+keywords.es: valoración, estrellas, reseña, puntuación
+keywords.it: valutazione, stelle, recensione, punteggio
+keywords.fr: évaluation, étoiles, avis, note
+
+[Shape]
+Width = 24 mm
+Width.us = 0.96 in
+Height = 4.8 mm
+Height.us = 0.192 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+R:                  Value = MIN(MAX(ROUND(Prop.Stars,0),0),5)
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Property]
+Stars:  Type = 2; Format = "0"; Value = 3
+       Label.de = "Sterne"
+       Label.en = "Stars"
+       Label.es = "Estrellas"
+       Label.it = "Stelle"
+       Label.fr = "Étoiles"
+       Prompt.de = "Gefüllte Sterne (0 bis 5)"
+       Prompt.en = "Filled stars (0 to 5)"
+       Prompt.es = "Estrellas rellenas (0 a 5)"
+       Prompt.it = "Stelle piene (da 0 a 5)"
+       Prompt.fr = "Étoiles pleines (0 à 5)"
+
+[Actions]
+Stars:  Action = 0
+        Menu.de = "Sterne"
+        Menu.en = "Stars"
+        Menu.es = "Estrellas"
+        Menu.it = "Stelle"
+        Menu.fr = "Étoiles"
+Stars0:  Action = SETF(GETREF(Prop.Stars),0)
+         Checked = User.R=0; FlyoutChild = TRUE
+         Menu.de = "0"
+         Menu.en = "0"
+         Menu.es = "0"
+         Menu.it = "0"
+         Menu.fr = "0"
+Stars1:  Action = SETF(GETREF(Prop.Stars),1)
+         Checked = User.R=1; FlyoutChild = TRUE
+         Menu.de = "1"
+         Menu.en = "1"
+         Menu.es = "1"
+         Menu.it = "1"
+         Menu.fr = "1"
+Stars2:  Action = SETF(GETREF(Prop.Stars),2)
+         Checked = User.R=2; FlyoutChild = TRUE
+         Menu.de = "2"
+         Menu.en = "2"
+         Menu.es = "2"
+         Menu.it = "2"
+         Menu.fr = "2"
+Stars3:  Action = SETF(GETREF(Prop.Stars),3)
+         Checked = User.R=3; FlyoutChild = TRUE
+         Menu.de = "3"
+         Menu.en = "3"
+         Menu.es = "3"
+         Menu.it = "3"
+         Menu.fr = "3"
+Stars4:  Action = SETF(GETREF(Prop.Stars),4)
+         Checked = User.R=4; FlyoutChild = TRUE
+         Menu.de = "4"
+         Menu.en = "4"
+         Menu.es = "4"
+         Menu.it = "4"
+         Menu.fr = "4"
+Stars5:  Action = SETF(GETREF(Prop.Stars),5)
+         Checked = User.R=5; FlyoutChild = TRUE
+         Menu.de = "5"
+         Menu.en = "5"
+         Menu.es = "5"
+         Menu.it = "5"
+         Menu.fr = "5"
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# Stern 1: Umriss
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1+User.P*0; Y = Height*0.5+User.P*9.4
+LineTo  X = Width*0.1+User.P*-2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.1+User.P*-9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.1+User.P*-3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.1+User.P*-5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.1+User.P*0; Y = Height*0.5+User.P*-4.8
+LineTo  X = Width*0.1+User.P*5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.1+User.P*3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.1+User.P*9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.1+User.P*2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.1+User.P*0; Y = Height*0.5+User.P*9.4
+
+# Stern 1: gefüllt
+[Geometry]
+NoLine = TRUE
+NoShow = User.R<1
+MoveTo  X = Width*0.1+User.P*0; Y = Height*0.5+User.P*9.4
+LineTo  X = Width*0.1+User.P*-2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.1+User.P*-9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.1+User.P*-3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.1+User.P*-5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.1+User.P*0; Y = Height*0.5+User.P*-4.8
+LineTo  X = Width*0.1+User.P*5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.1+User.P*3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.1+User.P*9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.1+User.P*2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.1+User.P*0; Y = Height*0.5+User.P*9.4
+
+# Stern 2: Umriss
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.3+User.P*0; Y = Height*0.5+User.P*9.4
+LineTo  X = Width*0.3+User.P*-2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.3+User.P*-9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.3+User.P*-3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.3+User.P*-5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.3+User.P*0; Y = Height*0.5+User.P*-4.8
+LineTo  X = Width*0.3+User.P*5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.3+User.P*3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.3+User.P*9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.3+User.P*2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.3+User.P*0; Y = Height*0.5+User.P*9.4
+
+# Stern 2: gefüllt
+[Geometry]
+NoLine = TRUE
+NoShow = User.R<2
+MoveTo  X = Width*0.3+User.P*0; Y = Height*0.5+User.P*9.4
+LineTo  X = Width*0.3+User.P*-2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.3+User.P*-9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.3+User.P*-3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.3+User.P*-5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.3+User.P*0; Y = Height*0.5+User.P*-4.8
+LineTo  X = Width*0.3+User.P*5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.3+User.P*3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.3+User.P*9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.3+User.P*2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.3+User.P*0; Y = Height*0.5+User.P*9.4
+
+# Stern 3: Umriss
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5+User.P*0; Y = Height*0.5+User.P*9.4
+LineTo  X = Width*0.5+User.P*-2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.5+User.P*-9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.5+User.P*-3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.5+User.P*-5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.5+User.P*0; Y = Height*0.5+User.P*-4.8
+LineTo  X = Width*0.5+User.P*5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.5+User.P*3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.5+User.P*9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.5+User.P*2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.5+User.P*0; Y = Height*0.5+User.P*9.4
+
+# Stern 3: gefüllt
+[Geometry]
+NoLine = TRUE
+NoShow = User.R<3
+MoveTo  X = Width*0.5+User.P*0; Y = Height*0.5+User.P*9.4
+LineTo  X = Width*0.5+User.P*-2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.5+User.P*-9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.5+User.P*-3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.5+User.P*-5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.5+User.P*0; Y = Height*0.5+User.P*-4.8
+LineTo  X = Width*0.5+User.P*5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.5+User.P*3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.5+User.P*9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.5+User.P*2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.5+User.P*0; Y = Height*0.5+User.P*9.4
+
+# Stern 4: Umriss
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.7+User.P*0; Y = Height*0.5+User.P*9.4
+LineTo  X = Width*0.7+User.P*-2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.7+User.P*-9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.7+User.P*-3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.7+User.P*-5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.7+User.P*0; Y = Height*0.5+User.P*-4.8
+LineTo  X = Width*0.7+User.P*5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.7+User.P*3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.7+User.P*9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.7+User.P*2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.7+User.P*0; Y = Height*0.5+User.P*9.4
+
+# Stern 4: gefüllt
+[Geometry]
+NoLine = TRUE
+NoShow = User.R<4
+MoveTo  X = Width*0.7+User.P*0; Y = Height*0.5+User.P*9.4
+LineTo  X = Width*0.7+User.P*-2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.7+User.P*-9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.7+User.P*-3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.7+User.P*-5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.7+User.P*0; Y = Height*0.5+User.P*-4.8
+LineTo  X = Width*0.7+User.P*5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.7+User.P*3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.7+User.P*9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.7+User.P*2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.7+User.P*0; Y = Height*0.5+User.P*9.4
+
+# Stern 5: Umriss
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.9+User.P*0; Y = Height*0.5+User.P*9.4
+LineTo  X = Width*0.9+User.P*-2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.9+User.P*-9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.9+User.P*-3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.9+User.P*-5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.9+User.P*0; Y = Height*0.5+User.P*-4.8
+LineTo  X = Width*0.9+User.P*5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.9+User.P*3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.9+User.P*9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.9+User.P*2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.9+User.P*0; Y = Height*0.5+User.P*9.4
+
+# Stern 5: gefüllt
+[Geometry]
+NoLine = TRUE
+NoShow = User.R<5
+MoveTo  X = Width*0.9+User.P*0; Y = Height*0.5+User.P*9.4
+LineTo  X = Width*0.9+User.P*-2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.9+User.P*-9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.9+User.P*-3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.9+User.P*-5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.9+User.P*0; Y = Height*0.5+User.P*-4.8
+LineTo  X = Width*0.9+User.P*5.87785; Y = Height*0.5+User.P*-8.69017
+LineTo  X = Width*0.9+User.P*3.99444; Y = Height*0.5+User.P*-1.89787
+LineTo  X = Width*0.9+User.P*9.51057; Y = Height*0.5+User.P*2.49017
+LineTo  X = Width*0.9+User.P*2.4687; Y = Height*0.5+User.P*2.79787
+LineTo  X = Width*0.9+User.P*0; Y = Height*0.5+User.P*9.4

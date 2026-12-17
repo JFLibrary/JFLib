@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Barn, 3-D landmark</title>
+  <polygon class="top" points="14,19.5 27,14 39,2 26,7.5" fill="#D8E1EA"/>
+  <polygon class="top" points="27,14 40,19.5 52,7.5 39,2" fill="#D8E1EA"/>
+  <polygon class="side" points="40,19.5 44,27 56,15 52,7.5" fill="#6C8EB1"/>
+  <polygon class="side" points="44,27 44,40 56,28 56,15" fill="#6C8EB1"/>
+  <polygon class="front" points="10,40 10,27 14,19.5 27,14 40,19.5 44,27 44,40" fill="#ACBFD3"/>
+  <rect class="side" x="20.5" y="28.5" width="13" height="11.5" fill="#6C8EB1"/>
+  <polyline class="ink" points="27,28.5 27,40" stroke-width="0.6"/>
+  <polyline class="screen" points="21.3,29.3 26.2,39.2" stroke="#ECF0F5" stroke-width="1"/>
+  <polyline class="screen" points="26.2,29.3 21.3,39.2" stroke="#ECF0F5" stroke-width="1"/>
+  <polyline class="screen" points="27.8,29.3 32.7,39.2" stroke="#ECF0F5" stroke-width="1"/>
+  <polyline class="screen" points="32.7,29.3 27.8,39.2" stroke="#ECF0F5" stroke-width="1"/>
+  <rect class="deep" x="24" y="20.5" width="6" height="5" fill="#415D7A"/>
+  <polygon class="deep" points="48,26 52,22 52,26 48,30" fill="#415D7A" stroke="none"/>
+</svg>

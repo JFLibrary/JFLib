@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backup support for Amazon FSx for NetApp ONTAP
+name.de: AWS Backup support for Amazon FSx for NetApp ONTAP
+name.en: AWS Backup support for Amazon FSx for NetApp ONTAP
+name.es: AWS Backup support for Amazon FSx for NetApp ONTAP
+name.it: AWS Backup support for Amazon FSx for NetApp ONTAP
+name.fr: AWS Backup support for Amazon FSx for NetApp ONTAP
+prompt.de: AWS Backup support for Amazon FSx for NetApp ONTAP: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backup support for Amazon FSx for NetApp ONTAP: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backup support for Amazon FSx for NetApp ONTAP: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backup support for Amazon FSx for NetApp ONTAP: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backup support for Amazon FSx for NetApp ONTAP : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backup support for Amazon FSx for NetApp ONTAP, AWS, Speicher, Backup, support, for, FSx
+keywords.en: AWS Backup support for Amazon FSx for NetApp ONTAP, AWS, Storage, Backup, support, for, FSx
+keywords.es: AWS Backup support for Amazon FSx for NetApp ONTAP, AWS, Almacenamiento, Backup, support, for, FSx
+keywords.it: AWS Backup support for Amazon FSx for NetApp ONTAP, AWS, Archiviazione, Backup, support, for, FSx
+keywords.fr: AWS Backup support for Amazon FSx for NetApp ONTAP, AWS, Stockage, Backup, support, for, FSx
+text.de: AWS Backup support for Amazon FSx for NetApp ONTAP
+text.en: AWS Backup support for Amazon FSx for NetApp ONTAP
+text.es: AWS Backup support for Amazon FSx for NetApp ONTAP
+text.it: AWS Backup support for Amazon FSx for NetApp ONTAP
+text.fr: AWS Backup support for Amazon FSx for NetApp ONTAP
+line_style: Connector
+svg: Res_AWS-Backup_AWS-Backup-support-for-Amazon-FSx-for-NetApp-ONTAP_48.svg
+include: ../aws_common/icon.inc

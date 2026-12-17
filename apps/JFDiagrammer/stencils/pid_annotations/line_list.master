@@ -1,0 +1,76 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Rohrleitungsliste: ein Textfeld, das die App aus den Shapes der Seite füllt (User.JFD_List = "Pipe";
+# Zeile je Shape: Kennzeichen, Name des Masters).  Visio zeigt den zuletzt geschriebenen Text.
+master: Line list
+name.de: Rohrleitungsliste
+name.en: Line list
+name.es: Lista de líneas
+name.it: Elenco linee
+name.fr: Liste des lignes
+prompt.de: Liste aller Rohrleitungen der Seite mit Kennzeichen und Bezeichnung; JFDiagrammer füllt sie beim Ablegen und Ändern.
+prompt.en: A list of all lines on the page with tag and name; JFDiagrammer fills it when shapes are dropped or changed.
+prompt.es: Lista de todos los líneas de la página con etiqueta y nombre; JFDiagrammer la rellena.
+prompt.it: Elenco di tutte le linee della pagina con sigla e nome; JFDiagrammer lo compila.
+prompt.fr: Liste de tous les lignes de la page avec repère et nom ; JFDiagrammer la remplit.
+keywords.de: Rohrleitungsliste, Liste, Stückliste, Bericht, Rohrleitungen
+keywords.en: Line list, list, bill of materials, report, lines
+keywords.es: Lista de líneas, lista, informe, líneas
+keywords.it: Elenco linee, elenco, distinta, linee
+keywords.fr: Liste des lignes, liste, nomenclature, lignes
+text.de: Rohrleitungsliste
+text.en: Line list
+text.es: Lista de líneas
+text.it: Elenco linee
+text.fr: Liste des lignes
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 60 mm
+Width.us = 2.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+TxtHeight = Height
+TopMargin = 1.5 mm
+LeftMargin = 2 mm
+RightMargin = 2 mm
+VerticalAlign = 0
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+BottomMargin = 0 pt
+
+[User]
+msvShapeCategories:  Value = "Process;Annotation"
+JFD_List:  Value = "Pipe"
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

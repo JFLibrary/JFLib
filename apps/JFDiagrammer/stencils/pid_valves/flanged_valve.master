@@ -1,0 +1,99 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Armatur mit Flanschen (ISO 10628-2): Durchgangsform 10 x 5 mm in der Mitte eines Kastens 20 x 10 mm,
+# auf jeder Seite ein Flanschpaar (Striche 7 mm, 2 mm Abstand, der innere am Körper), die Leitung bis an
+# den Rand.  Visio: Flanschventil.
+master: Flanged valve
+name.de: Flanschventil
+name.en: Flanged valve
+name.es: Válvula bridada
+name.it: Valvola flangiata
+name.fr: Robinet à brides
+prompt.de: Armatur mit Flanschen nach ISO 10628: die Durchgangsform zwischen zwei Flanschverbindungen; setzt sich in die Leitung.
+prompt.en: Flanged valve to ISO 10628: the straight-through form between two flanged joints; sits in the pipe.
+prompt.es: Válvula bridada según ISO 10628: la forma de paso recto entre dos uniones con bridas; se inserta en la tubería.
+prompt.it: Valvola flangiata secondo ISO 10628: la forma a passaggio diritto tra due giunzioni flangiate; si inserisce nella tubazione.
+prompt.fr: Robinet à brides selon l'ISO 10628 : la forme droite entre deux raccords à brides ; s'insère dans la tuyauterie.
+keywords.de: Flanschventil, Flanscharmatur, Flansch, Armatur, Absperrarmatur, ISO 10628
+keywords.en: flanged valve, flanged ends, flange, valve, shut-off valve, ISO 10628
+keywords.es: válvula bridada, extremos con bridas, brida, válvula, ISO 10628
+keywords.it: valvola flangiata, estremità flangiate, flangia, valvola, ISO 10628
+keywords.fr: robinet à brides, vanne à brides, bride, robinet, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Valve"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.75
+LineTo  X = Width*0.25; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.75; Y = Height*0.75
+LineTo  X = Width*0.75; Y = Height*0.25
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.15; Y = Height*0.5
+MoveTo  X = Width*0.15; Y = Height*0.15
+LineTo  X = Width*0.15; Y = Height*0.85
+MoveTo  X = Width*0.25; Y = Height*0.15
+LineTo  X = Width*0.25; Y = Height*0.85
+MoveTo  X = Width*0.75; Y = Height*0.15
+LineTo  X = Width*0.75; Y = Height*0.85
+MoveTo  X = Width*0.85; Y = Height*0.15
+LineTo  X = Width*0.85; Y = Height*0.85
+MoveTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

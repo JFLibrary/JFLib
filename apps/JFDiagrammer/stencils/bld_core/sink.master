@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Ausgussbecken (SH-180; Visio: „Spülbecken“): 50 x 40 cm, Becken mit tiefer Wanne (Loch) und Ablauf.
+master: Cleaner's sink
+name.de: Ausgussbecken
+name.en: Sink
+name.es: Vertedero
+name.it: Lavello
+name.fr: Évier
+prompt.de: Ausgussbecken (Spülbecken) an der Wand (oben), in echter Größe.
+prompt.en: Utility sink at the wall (top), in real size.
+prompt.es: Vertedero junto a la pared, a tamaño real.
+prompt.it: Lavello a parete, in scala reale.
+prompt.fr: Évier contre le mur, en taille réelle.
+keywords.de: Ausgussbecken, Spülbecken, Becken, Putzraum, Sanitär, Bad, WC-Anlage, Gebäudekern, DIN 18022
+keywords.en: sink, utility sink, slop sink, cleaner's room, sanitary, bathroom, washroom, building core
+keywords.es: vertedero, fregadero, sanitario, baño, aseos
+keywords.it: lavello, vuotatoio, sanitario, bagno, servizi
+keywords.fr: évier, vidoir, sanitaire, salle de bains, toilettes
+scale: 1:50
+
+[Shape]
+Width = 500 mm
+Width.us = 19.68504 in
+Height = 400 mm
+Height.us = 15.74803 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Becken mit Wanne
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.12; Y = Height*0.12
+LineTo  X = Width*0.88; Y = Height*0.12
+LineTo  X = Width*0.88; Y = Height*0.8
+LineTo  X = Width*0.12; Y = Height*0.8
+LineTo  X = Width*0.12; Y = Height*0.12
+
+# Ablauf
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.4; A = Width*0.5+Width*0.05; B = Height*0.4; C = Width*0.5; D = Height*0.4+Width*0.05
+
+# Armatur
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.9; A = Width*0.5+Width*0.04; B = Height*0.9; C = Width*0.5; D = Height*0.9+Width*0.04

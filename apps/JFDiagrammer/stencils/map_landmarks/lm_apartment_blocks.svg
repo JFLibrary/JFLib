@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Apartment blocks, 3-D landmark</title>
+  <polygon class="top" points="28,8 52,8 58,2 34,2" fill="#D8E1EA"/>
+  <polygon class="side" points="52,8 58,2 58,26 52,32" fill="#6C8EB1"/>
+  <rect class="front" x="28" y="8" width="24" height="24" fill="#ACBFD3"/>
+  <rect class="deep" x="30" y="9.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="34.6" y="9.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="39.2" y="9.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43.8" y="9.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="48.4" y="9.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30" y="15.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="34.6" y="15.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="39.2" y="15.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43.8" y="15.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="48.4" y="15.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="30" y="21.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="34.6" y="21.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="39.2" y="21.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="43.8" y="21.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="48.4" y="21.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="29.4" y="11.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="34" y="11.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="38.6" y="11.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="43.2" y="11.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="47.8" y="11.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="29.4" y="17.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="34" y="17.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="38.6" y="17.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="43.2" y="17.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="47.8" y="17.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="29.4" y="23.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="34" y="23.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="38.6" y="23.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="43.2" y="23.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="47.8" y="23.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <polygon class="top" points="6,22 32,22 38,16 12,16" fill="#D8E1EA"/>
+  <polygon class="side" points="32,22 38,16 38,34 32,40" fill="#6C8EB1"/>
+  <rect class="front" x="6" y="22" width="26" height="18" fill="#ACBFD3"/>
+  <rect class="deep" x="8.3" y="23.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="13.1" y="23.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="17.9" y="23.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22.7" y="23.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.5" y="23.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="8.3" y="29.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="13.1" y="29.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="17.9" y="29.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22.7" y="29.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.5" y="29.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="8.3" y="35.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="13.1" y="35.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="22.7" y="35.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="27.5" y="35.4" width="3" height="3.8" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="7.7" y="25.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="12.5" y="25.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="17.3" y="25.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="22.1" y="25.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="26.9" y="25.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="7.7" y="31.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="12.5" y="31.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="17.3" y="31.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="22.1" y="31.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="26.9" y="31.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="7.7" y="37.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="12.5" y="37.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="22.1" y="37.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="screen" x="26.9" y="37.6" width="4.2" height="2" fill="#ECF0F5" stroke-width="0.5"/>
+  <rect class="deep" x="17.3" y="34.5" width="3.4" height="5.5" fill="#415D7A"/>
+  <polygon class="deep" points="33.2,22.2 36.8,18.6 36.8,22.4 33.2,26" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="33.2,28.2 36.8,24.6 36.8,28.4 33.2,32" fill="#415D7A" stroke="none"/>
+  <polygon class="deep" points="33.2,34.2 36.8,30.6 36.8,34.4 33.2,38" fill="#415D7A" stroke="none"/>
+</svg>

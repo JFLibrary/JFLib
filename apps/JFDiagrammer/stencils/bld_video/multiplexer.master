@@ -1,0 +1,115 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Video-Multiplexer (SH-211): Gehäuse 12 x 8 mm, darin das Trapez des Multiplexers (breit an den Eingängen) mit drei
+# Eingängen links und einem Ausgang rechts.
+master: Video multiplexer
+name.de: Video-Multiplexer
+name.en: Video multiplexer
+name.es: Multiplexor de vídeo
+name.it: Multiplexer video
+name.fr: Multiplexeur vidéo
+prompt.de: Video-Multiplexer: führt mehrere Kamerabilder auf eine Leitung oder einen Bildschirm zusammen.
+prompt.en: Video multiplexer: combines several camera pictures onto one line or screen.
+prompt.es: Multiplexor de vídeo: combina varias imágenes de cámara en una línea o pantalla.
+prompt.it: Multiplexer video: combina più immagini di telecamera su una linea o uno schermo.
+prompt.fr: Multiplexeur vidéo: combine plusieurs images de caméra sur une ligne ou un écran.
+keywords.de: Multiplexer, MUX, Bildteiler, Quad, Videoüberwachung, Video, Sicherheit, Sicherheitsplan
+keywords.en: multiplexer, MUX, quad splitter, video surveillance, CCTV, video, security, security plan
+keywords.es: multiplexor, MUX, divisor de imagen, videovigilancia, CCTV, vídeo, seguridad
+keywords.it: multiplexer, MUX, divisore, videosorveglianza, TVCC, video, sicurezza
+keywords.fr: multiplexeur, MUX, diviseur, vidéosurveillance, vidéo, sécurité
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 12 mm
+Width.us = 0.48 in
+Height = 8 mm
+Height.us = 0.32 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+ShdwPattern = 0
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Name: Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Bezeichnung im Plan (der Text am Symbol)"
+      Prompt.en = "Label in the plan (the text at the symbol)"
+      Prompt.es = "Nombre en el plano"
+      Prompt.it = "Nome nel piano"
+      Prompt.fr = "Nom sur le plan"
+      Value = "MUX1"
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+# Gehäuse (Rahmen um eine Öffnung)
+[Geometry]
+MoveTo  X = Width*0.02; Y = Height*0.1
+LineTo  X = Width*0.98; Y = Height*0.1
+LineTo  X = Width*0.98; Y = Height*0.9
+LineTo  X = Width*0.02; Y = Height*0.9
+LineTo  X = Width*0.02; Y = Height*0.1
+MoveTo  X = Width*0.07833; Y = Height*0.1875
+LineTo  X = Width*0.92167; Y = Height*0.1875
+LineTo  X = Width*0.92167; Y = Height*0.8125
+LineTo  X = Width*0.07833; Y = Height*0.8125
+LineTo  X = Width*0.07833; Y = Height*0.1875
+
+# Trapez (Multiplexer), breit an den Eingängen
+[Geometry]
+MoveTo  X = Width*0.3; Y = Height*0.3
+LineTo  X = Width*0.6; Y = Height*0.4
+LineTo  X = Width*0.6; Y = Height*0.6
+LineTo  X = Width*0.3; Y = Height*0.7
+LineTo  X = Width*0.3; Y = Height*0.3
+
+# drei Eingänge
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height*0.38
+LineTo  X = Width*0.27; Y = Height*0.38
+MoveTo  X = Width*0.15; Y = Height*0.5
+LineTo  X = Width*0.27; Y = Height*0.5
+MoveTo  X = Width*0.15; Y = Height*0.62
+LineTo  X = Width*0.27; Y = Height*0.62
+
+# ein Ausgang
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.63; Y = Height*0.5
+LineTo  X = Width*0.84; Y = Height*0.5

@@ -1,0 +1,50 @@
+# Erzeugt von stencils/make_net_docs.py (JD34) -- nicht von Hand ändern.
+# PoE-Injektor (SH-E13, eigene Grafik im Stil des gemeinsamen Symbolsatzes): Kasten mit Netzkabel, Blitz im
+# Netzwerk-Farbton, zwei RJ45 (Daten rein, PoE raus); Größe, Text und Inventar wie die Geräte von JD13.
+master: PoE injector
+name.de: PoE-Injektor
+name.en: PoE injector
+name.es: Inyector PoE
+name.it: Iniettore PoE
+name.fr: Injecteur PoE
+prompt.de: PoE-Injektor: speist Strom in ein Netzwerkkabel ein, zwischen Switch ohne PoE und Endgerät (Daten rein, PoE raus).
+prompt.en: PoE injector: feeds power into a network cable, between a switch without PoE and the device (data in, PoE out).
+prompt.es: Inyector PoE: alimenta un cable de red entre un switch sin PoE y el dispositivo (datos entran, PoE sale).
+prompt.it: Iniettore PoE: immette alimentazione in un cavo di rete tra uno switch senza PoE e il dispositivo (dati in, PoE out).
+prompt.fr: Injecteur PoE : alimente un câble réseau entre un commutateur sans PoE et l'appareil (données entrée, PoE sortie).
+keywords.de: PoE-Injektor, Injektor, PoE, Power over Ethernet, Netzteil, Stromversorgung
+keywords.en: PoE injector, injector, PoE, Power over Ethernet, power supply, midspan
+keywords.es: inyector PoE, inyector, PoE, alimentación por Ethernet, fuente de alimentación
+keywords.it: iniettore PoE, iniettore, PoE, alimentazione via Ethernet, alimentatore
+keywords.fr: injecteur PoE, injecteur, PoE, alimentation par Ethernet, bloc d'alimentation
+include: ../net_common/symbol.inc, ../net_common/asset.inc
+svg: ../../symbols/network/poe_injector.svg
+
+[Shape]
+
+[Property]
+ShapeType: Type = 0; Invisible = TRUE; Label = "ShapeType"
+    Value.de = Netzwerk
+    Value.en = Network
+    Value.es = Red
+    Value.it = Rete
+    Value.fr = Réseau
+SubShapeType: Type = 0; Invisible = TRUE; Label = "SubShapeType"
+    Value.de = PoE-Injektor
+    Value.en = PoE injector
+    Value.es = Inyector PoE
+    Value.it = Iniettore PoE
+    Value.fr = Injecteur PoE
+PoE: Type = 1
+     Label.de = "PoE-Klasse"
+     Label.en = "PoE class"
+     Label.es = "Clase PoE"
+     Label.it = "Classe PoE"
+     Label.fr = "Classe PoE"
+     Prompt.de = "Leistung, die der Injektor einspeist"
+     Prompt.en = "Power the injector feeds in"
+     Prompt.es = "Potencia que entrega el inyector"
+     Prompt.it = "Potenza che l'iniettore immette"
+     Prompt.fr = "Puissance que l'injecteur fournit"
+     Format = "PoE 15 W;PoE+ 30 W;PoE++ 60 W;PoE++ 90 W"
+     Value = "PoE+ 30 W"

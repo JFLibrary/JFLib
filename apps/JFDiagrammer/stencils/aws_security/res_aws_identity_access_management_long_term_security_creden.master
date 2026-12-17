@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Identity Access Management Long Term Security Credential
+name.de: AWS Identity Access Management Long Term Security Credential
+name.en: AWS Identity Access Management Long Term Security Credential
+name.es: AWS Identity Access Management Long Term Security Credential
+name.it: AWS Identity Access Management Long Term Security Credential
+name.fr: AWS Identity Access Management Long Term Security Credential
+prompt.de: AWS Identity Access Management Long Term Security Credential: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Identity Access Management Long Term Security Credential: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Identity Access Management Long Term Security Credential: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Identity Access Management Long Term Security Credential: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Identity Access Management Long Term Security Credential : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Identity Access Management Long Term Security Credential, AWS, Sicherheit und Identität, Identity, Access, Management, Long
+keywords.en: AWS Identity Access Management Long Term Security Credential, AWS, Security, Identity & Compliance, Identity, Access, Management, Long
+keywords.es: AWS Identity Access Management Long Term Security Credential, AWS, Seguridad e identidad, Identity, Access, Management, Long
+keywords.it: AWS Identity Access Management Long Term Security Credential, AWS, Sicurezza e identità, Identity, Access, Management, Long
+keywords.fr: AWS Identity Access Management Long Term Security Credential, AWS, Sécurité et identité, Identity, Access, Management, Long
+text.de: AWS Identity Access Management Long Term Security Credential
+text.en: AWS Identity Access Management Long Term Security Credential
+text.es: AWS Identity Access Management Long Term Security Credential
+text.it: AWS Identity Access Management Long Term Security Credential
+text.fr: AWS Identity Access Management Long Term Security Credential
+line_style: Connector
+svg: Res_AWS-Identity-Access-Management_Long-Term-Security-Credential_48.svg
+include: ../aws_common/icon.inc

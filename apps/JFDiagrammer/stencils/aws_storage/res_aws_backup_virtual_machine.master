@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backup Virtual Machine
+name.de: AWS Backup Virtual Machine
+name.en: AWS Backup Virtual Machine
+name.es: AWS Backup Virtual Machine
+name.it: AWS Backup Virtual Machine
+name.fr: AWS Backup Virtual Machine
+prompt.de: AWS Backup Virtual Machine: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backup Virtual Machine: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backup Virtual Machine: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backup Virtual Machine: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backup Virtual Machine : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backup Virtual Machine, AWS, Speicher, Backup, Virtual, Machine
+keywords.en: AWS Backup Virtual Machine, AWS, Storage, Backup, Virtual, Machine
+keywords.es: AWS Backup Virtual Machine, AWS, Almacenamiento, Backup, Virtual, Machine
+keywords.it: AWS Backup Virtual Machine, AWS, Archiviazione, Backup, Virtual, Machine
+keywords.fr: AWS Backup Virtual Machine, AWS, Stockage, Backup, Virtual, Machine
+text.de: AWS Backup Virtual Machine
+text.en: AWS Backup Virtual Machine
+text.es: AWS Backup Virtual Machine
+text.it: AWS Backup Virtual Machine
+text.fr: AWS Backup Virtual Machine
+line_style: Connector
+svg: Res_AWS-Backup_Virtual-Machine_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,161 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Statusleiste 360 x 24 px: Uhrzeit links (Text), Empfang, WLAN und Akku rechts (Teil Ink).
+# Visio: „Statusleiste“ (SH-232).
+master: Status bar
+name.de: Statusleiste
+name.en: Status bar
+name.es: Barra de estado
+name.it: Barra di stato
+name.fr: Barre d'état
+prompt.de: Statusleiste eines Telefons: Uhrzeit, Empfang, WLAN und Akku.
+prompt.en: A phone's status bar: time, signal, Wi-Fi and battery.
+prompt.es: La barra de estado de un teléfono: hora, señal, wifi y batería.
+prompt.it: La barra di stato di un telefono: ora, segnale, Wi-Fi e batteria.
+prompt.fr: La barre d'état d'un téléphone : heure, réseau, Wi-Fi et batterie.
+keywords.de: Statusleiste, Uhrzeit, Akku, Empfang, Telefon
+keywords.en: status bar, time, battery, signal, phone
+keywords.es: barra de estado, hora, batería, señal
+keywords.it: barra di stato, ora, batteria, segnale
+keywords.fr: barre d'état, heure, batterie, réseau
+text.de: 9:41
+text.en: 9:41
+text.es: 9:41
+text.it: 9:41
+text.fr: 9:41
+
+[Shape]
+Width = 72 mm
+Width.us = 2.88 in
+Height = 4.8 mm
+Height.us = 0.192 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = User.P*16
+TxtPinY = Height*0.5
+TxtWidth = User.P*80
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Navigation"
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = #595959
+LineWeight = 1 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-User.P*76; Y = Height*0.5-User.P*5
+LineTo  X = Width-User.P*76+User.P*2.6; Y = Height*0.5-User.P*5
+LineTo  X = Width-User.P*76+User.P*2.6; Y = Height*0.5-User.P*5+User.P*3
+LineTo  X = Width-User.P*76; Y = Height*0.5-User.P*5+User.P*3
+LineTo  X = Width-User.P*76; Y = Height*0.5-User.P*5
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-User.P*72; Y = Height*0.5-User.P*5
+LineTo  X = Width-User.P*72+User.P*2.6; Y = Height*0.5-User.P*5
+LineTo  X = Width-User.P*72+User.P*2.6; Y = Height*0.5-User.P*5+User.P*5
+LineTo  X = Width-User.P*72; Y = Height*0.5-User.P*5+User.P*5
+LineTo  X = Width-User.P*72; Y = Height*0.5-User.P*5
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-User.P*68; Y = Height*0.5-User.P*5
+LineTo  X = Width-User.P*68+User.P*2.6; Y = Height*0.5-User.P*5
+LineTo  X = Width-User.P*68+User.P*2.6; Y = Height*0.5-User.P*5+User.P*7
+LineTo  X = Width-User.P*68; Y = Height*0.5-User.P*5+User.P*7
+LineTo  X = Width-User.P*68; Y = Height*0.5-User.P*5
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-User.P*64; Y = Height*0.5-User.P*5
+LineTo  X = Width-User.P*64+User.P*2.6; Y = Height*0.5-User.P*5
+LineTo  X = Width-User.P*64+User.P*2.6; Y = Height*0.5-User.P*5+User.P*9
+LineTo  X = Width-User.P*64; Y = Height*0.5-User.P*5+User.P*9
+LineTo  X = Width-User.P*64; Y = Height*0.5-User.P*5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*49.76775; Y = Height*0.5-User.P*5+User.P*1.76775
+ArcTo  X = Width-User.P*46.23225; Y = Height*0.5-User.P*5+User.P*1.76775; A = -User.P*0.73225
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*51.88905; Y = Height*0.5-User.P*5+User.P*3.88905
+ArcTo  X = Width-User.P*44.11095; Y = Height*0.5-User.P*5+User.P*3.88905; A = -User.P*1.61095
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*54.01035; Y = Height*0.5-User.P*5+User.P*6.01035
+ArcTo  X = Width-User.P*41.98965; Y = Height*0.5-User.P*5+User.P*6.01035; A = -User.P*2.48965
+
+# der Akku
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*36; Y = Height*0.5-User.P*5
+LineTo  X = Width-User.P*16; Y = Height*0.5-User.P*5
+LineTo  X = Width-User.P*16; Y = Height*0.5+User.P*5
+LineTo  X = Width-User.P*36; Y = Height*0.5+User.P*5
+LineTo  X = Width-User.P*36; Y = Height*0.5-User.P*5
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width-User.P*34; Y = Height*0.5-User.P*3
+LineTo  X = Width-User.P*22; Y = Height*0.5-User.P*3
+LineTo  X = Width-User.P*22; Y = Height*0.5+User.P*3
+LineTo  X = Width-User.P*34; Y = Height*0.5+User.P*3
+LineTo  X = Width-User.P*34; Y = Height*0.5-User.P*3

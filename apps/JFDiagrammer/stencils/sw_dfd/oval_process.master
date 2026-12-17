@@ -1,0 +1,94 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Ovaler Prozess: Ellipse 40 x 25 mm (US 1,5 x 1 in), Nummer über dem Namen als Felder.  Visio: „Ovaler Prozess“; Visios
+# „Ovaler Prozess (Datenübertragung)“ hat kein Gegenstück in der Notation und entfällt.
+master: DFD oval process
+name.de: Ovaler Prozess
+name.en: Oval process
+name.es: Proceso ovalado
+name.it: Processo ovale
+name.fr: Processus ovale
+prompt.de: Prozess als Ellipse (Platz für längere Namen); Nummer und Name aus den Shape-Daten. Tippen Sie zwei Zeilen, Nummer und Name, oder eine für den Namen allein.
+prompt.en: Process as an ellipse (room for longer names); number and name from the shape data. Type two lines, number and name, or one for the name alone.
+prompt.es: Proceso como elipse (espacio para nombres más largos); número y nombre de los datos de forma. Escriba dos líneas, número y nombre, o una sola para el nombre.
+prompt.it: Processo come ellisse (spazio per nomi più lunghi); numero e nome dai dati della forma. Digita due righe, numero e nome, oppure una per il solo nome.
+prompt.fr: Processus en ellipse (place pour des noms plus longs) ; numéro et nom issus des données de forme. Tapez deux lignes, numéro et nom, ou une seule pour le nom.
+keywords.de: Prozess, Ellipse, oval, Datenfluss, DFD
+keywords.en: process, ellipse, oval, data flow, DFD
+keywords.es: proceso, elipse, óvalo, DFD
+keywords.it: processo, ellisse, ovale, DFD
+keywords.fr: processus, ellipse, ovale, DFD
+text.de: {fld 0}\n{fld 1}
+text.en: {fld 0}\n{fld 1}
+text.es: {fld 0}\n{fld 1}
+text.it: {fld 0}\n{fld 1}
+text.fr: {fld 0}\n{fld 1}
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 25 mm
+Height.us = 1 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width*0.8
+TxtHeight = Height*0.75
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+# die Shape-Daten, die der Text als Felder zeigt (die App schreibt Getipptes zurück)
+JFD_TextProps:      Value = "Number;Name"
+msvShapeCategories: Value = "DFD;Process"
+
+[Property]
+Number:  Type = 0
+        Label.de = "Nummer"
+        Label.en = "Number"
+        Label.es = "Número"
+        Label.it = "Numero"
+        Label.fr = "Numéro"
+        Prompt.de = "Die Nummer des Prozesses (Ebene und Stelle, z. B. 1.2)"
+        Prompt.en = "The number of the process (level and place, e.g. 1.2)"
+        Prompt.es = "El número del proceso (nivel y posición, p. ej. 1.2)"
+        Prompt.it = "Il numero del processo (livello e posizione, ad es. 1.2)"
+        Prompt.fr = "Le numéro du processus (niveau et rang, p. ex. 1.2)"
+        Value = "1"
+Name:  Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Was der Prozess tut, Verb und Objekt (z. B. Bestellung prüfen)"
+      Prompt.en = "What the process does, verb and object (e.g. Check order)"
+      Prompt.es = "Lo que hace el proceso, verbo y objeto (p. ej. Comprobar pedido)"
+      Prompt.it = "Cosa fa il processo, verbo e oggetto (ad es. Verifica ordine)"
+      Prompt.fr = "Ce que fait le processus, verbe et objet (p. ex. Vérifier la commande)"
+      Value.de = "Prozess"
+      Value.en = "Process"
+      Value.es = "Proceso"
+      Value.it = "Processo"
+      Value.fr = "Processus"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width*0.8536; Y = Height*0.1464; DirX = -1; DirY = 1
+Row  X = Width*0.8536; Y = Height*0.8536; DirX = -1; DirY = -1
+Row  X = Width*0.1464; Y = Height*0.8536; DirX = 1; DirY = -1
+Row  X = Width*0.1464; Y = Height*0.1464; DirX = 1; DirY = 1
+
+[Field]
+Row  Value = Prop.Number; Format = "@"; Type = 0
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5

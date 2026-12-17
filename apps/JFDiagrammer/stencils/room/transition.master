@@ -1,0 +1,71 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Übergang (SH-282, ROOM): dynamischer Verbinder mit Bögen (ConLineRouteExt 2) und hohler Dreieckspitze (14).
+master: ROOM transition
+name.de: Übergang
+name.en: Transition
+name.es: Transición
+name.it: Transizione
+name.fr: Transition
+prompt.de: Ein Übergang zwischen Zuständen; der Auslöser (Nachricht:Port) steht daran.
+prompt.en: A transition between states; its trigger (message:port) stands on it.
+prompt.es: Una transición entre estados; su disparador (mensaje:puerto) va en ella.
+prompt.it: Una transizione tra stati; il suo innesco (messaggio:porta) sta su di essa.
+prompt.fr: Une transition entre états ; son déclencheur (message:port) y figure.
+keywords.de: Übergang, Transition, Auslöser, ROOM
+keywords.en: transition, trigger, ROOM
+keywords.es: transición, disparador, ROOM
+keywords.it: transizione, innesco, ROOM
+keywords.fr: transition, déclencheur, ROOM
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+EndY.us = 0 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 1
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = 0
+EndArrow = 14
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ConLineRouteExt = 2
+EndArrowSize = 2
+
+[User]
+msvShapeCategories: Value = "ROOM;Transition"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0; Y = 0.5
+RelLineTo  X = 1; Y = 0.5
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"

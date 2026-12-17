@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Accounting, 3-D: a calculator with display and keys</title>
+  <polygon class="top" points="16,10 42,10 50,2 24,2" fill="#D8E1EA"/>
+  <polygon class="side" points="42,10 50,2 50,34 42,42" fill="#6C8EB1"/>
+  <rect class="front" x="16" y="10" width="26" height="32" fill="#ACBFD3"/>
+  <rect class="screen" x="19.5" y="13.5" width="19" height="6" fill="#ECF0F5"/>
+  <rect class="deep" x="19.5" y="22.5" width="3.8" height="3.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="24.5" y="22.5" width="3.8" height="3.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="29.5" y="22.5" width="3.8" height="3.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="side" x="34.5" y="22.5" width="3.8" height="3.4" rx="0.5" fill="#6C8EB1" stroke="none"/>
+  <rect class="deep" x="19.5" y="27.1" width="3.8" height="3.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="24.5" y="27.1" width="3.8" height="3.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="29.5" y="27.1" width="3.8" height="3.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="side" x="34.5" y="27.1" width="3.8" height="3.4" rx="0.5" fill="#6C8EB1" stroke="none"/>
+  <rect class="deep" x="19.5" y="31.7" width="3.8" height="3.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="24.5" y="31.7" width="3.8" height="3.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="29.5" y="31.7" width="3.8" height="3.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="side" x="34.5" y="31.7" width="3.8" height="3.4" rx="0.5" fill="#6C8EB1" stroke="none"/>
+  <rect class="deep" x="19.5" y="36.3" width="3.8" height="3.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="24.5" y="36.3" width="3.8" height="3.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="29.5" y="36.3" width="3.8" height="3.4" rx="0.5" fill="#415D7A" stroke="none"/>
+  <rect class="side" x="34.5" y="36.3" width="3.8" height="3.4" rx="0.5" fill="#6C8EB1" stroke="none"/>
+</svg>

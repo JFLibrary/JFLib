@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Device Defender
+name.de: AWS IoT Device Defender
+name.en: AWS IoT Device Defender
+name.es: AWS IoT Device Defender
+name.it: AWS IoT Device Defender
+name.fr: AWS IoT Device Defender
+prompt.de: AWS IoT Device Defender: AWS-Dienst (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Device Defender: AWS service (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Device Defender: Servicio de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Device Defender: Servizio AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Device Defender : Service AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Device Defender, AWS, Internet der Dinge, IoT, Device, Defender
+keywords.en: AWS IoT Device Defender, AWS, Internet of Things, IoT, Device, Defender
+keywords.es: AWS IoT Device Defender, AWS, Internet de las cosas, IoT, Device, Defender
+keywords.it: AWS IoT Device Defender, AWS, Internet delle cose, IoT, Device, Defender
+keywords.fr: AWS IoT Device Defender, AWS, Internet des objets, IoT, Device, Defender
+text.de: AWS IoT Device Defender
+text.en: AWS IoT Device Defender
+text.es: AWS IoT Device Defender
+text.it: AWS IoT Device Defender
+text.fr: AWS IoT Device Defender
+line_style: Connector
+svg: Arch_AWS-IoT-Device-Defender_48.svg
+include: ../aws_common/icon.inc

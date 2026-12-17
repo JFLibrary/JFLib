@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Schaltfeld (ISO 1219-1): Quadrat 20 mm.  Visio: Feld.
+master: Switching position
+name.de: Schaltfeld
+name.en: Switching position
+name.es: Casilla de posición
+name.it: Casella di posizione
+name.fr: Case de position
+prompt.de: Ein Schaltfeld (Quadrat) nach ISO 1219-1: reihen Sie Felder zu einem Ventilkörper und legen Sie Feldeinsätze hinein.
+prompt.en: One switching position (square) to ISO 1219-1: line up squares to a valve body and put inserts into them.
+prompt.es: Una casilla de posición (cuadrado) según ISO 1219-1: alinee casillas para formar un cuerpo y coloque insertos.
+prompt.it: Una casella di posizione (quadrato) secondo ISO 1219-1: allinea le caselle in un corpo valvola e inserisci gli inserti.
+prompt.fr: Une case de position (carré) selon l'ISO 1219-1 : alignez les cases en un corps de distributeur et placez-y des inserts.
+keywords.de: Schaltfeld, Feld, Schaltstellung, Quadrat, Baukasten, ISO 1219
+keywords.en: switching position, square, envelope, kit, ISO 1219
+keywords.es: casilla, posición, cuadrado, kit, ISO 1219
+keywords.it: casella, posizione, quadrato, kit, ISO 1219
+keywords.fr: case, position, carré, kit, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Valve"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

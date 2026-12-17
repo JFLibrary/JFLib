@@ -1,0 +1,49 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Bogenzeichen (ISO 129-1): Halbkreis 2,8 mm breit, nach ISO 129-1:2018 vor der Maßzahl (ältere Zeichnungen: über ihr).
+# Visio: Bogenlänge.
+master: Arc length symbol
+name.de: Bogenzeichen
+name.en: Arc length symbol
+name.es: Símbolo de longitud de arco
+name.it: Simbolo di lunghezza d'arco
+name.fr: Symbole de longueur d'arc
+prompt.de: Zeichen für die Bogenlänge nach ISO 129-1; in Texthöhe (10 pt), zum Setzen vor die Maßzahl.
+prompt.en: Arc length symbol to ISO 129-1; in text height (10 pt), to put in front of the value.
+prompt.es: Símbolo de longitud de arco según ISO 129-1; a la altura del texto (10 pt), para poner delante de la cifra.
+prompt.it: Simbolo di lunghezza d'arco secondo ISO 129-1; all'altezza del testo (10 pt), da mettere davanti alla quota.
+prompt.fr: Symbole de longueur d'arc selon l'ISO 129-1 ; à la hauteur du texte (10 pt), à placer devant la cote.
+keywords.de: Bogenlänge, Bogenmaß, Bogen, Maßzeichen, Symbol, ISO 129-1
+keywords.en: arc length, arc, curved length, dimensioning symbol, sign, ISO 129-1
+keywords.es: longitud de arco, arco, símbolo de cota, signo, ISO 129-1
+keywords.it: lunghezza d'arco, arco, simbolo di quotatura, segno, ISO 129-1
+keywords.fr: longueur d'arc, arc, symbole de cotation, signe, ISO 129-1
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(3.4*User.U)
+Height = GUARD(3*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0.3*User.U; Y = 1*User.U
+EllipticalArcTo  X = 3.1*User.U; Y = 1*User.U; A = 1.7*User.U; B = 2.4*User.U; C = 0 deg; D = 1

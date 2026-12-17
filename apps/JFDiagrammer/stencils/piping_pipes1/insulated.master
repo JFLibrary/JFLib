@@ -1,0 +1,113 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Gedämmte Leitung (SH-201, Visio: Isoliert; Deutung): Kasten 20 x 10 mm, die Leitung durch, die Dämmung 14 x 5 mm
+# umrandet, darin die Zickzack-Schraffur für Dämmstoffe (ISO 128-50) über und unter der Leitung.
+master: Building insulated pipe
+name.de: Gedämmte Leitung
+name.en: Insulated pipe
+name.es: Tubería aislada
+name.it: Tubo isolato
+name.fr: Tuyau isolé
+prompt.de: Gedämmte (isolierte) Leitung: die Dämmung als Zickzack-Schraffur nach ISO 128 über und unter der Leitung. Setzt sich in die Leitung, auf die es fällt.
+prompt.en: Insulated pipe: the insulation as zigzag hatching to ISO 128 above and below the pipe. Sits in the pipe it is dropped on.
+prompt.es: Tubería aislada: el aislamiento como rayado en zigzag según ISO 128 encima y debajo del tubo. Se inserta en la tubería sobre la que cae.
+prompt.it: Tubo isolato: l'isolamento come tratteggio a zigzag secondo ISO 128 sopra e sotto il tubo. Si inserisce nella tubazione su cui cade.
+prompt.fr: Tuyau isolé : l'isolant en hachures en zigzag selon l'ISO 128 au-dessus et au-dessous du tuyau. S'insère dans la tuyauterie sur laquelle il tombe.
+keywords.de: Gedämmt, Isoliert, Dämmung, Wärmedämmung, Kältedämmung
+keywords.en: insulated, insulation, thermal insulation, lagging
+keywords.es: aislado, aislamiento térmico
+keywords.it: isolato, isolamento termico
+keywords.fr: isolé, isolation thermique, calorifuge
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Pipe"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.15; Y = Height*0.25
+LineTo  X = Width*0.85; Y = Height*0.25
+LineTo  X = Width*0.85; Y = Height*0.75
+LineTo  X = Width*0.15; Y = Height*0.75
+LineTo  X = Width*0.15; Y = Height*0.25
+MoveTo  X = Width*0.15; Y = Height*0.65
+LineTo  X = Width*0.175; Y = Height*0.735
+LineTo  X = Width*0.225; Y = Height*0.565
+LineTo  X = Width*0.275; Y = Height*0.735
+LineTo  X = Width*0.325; Y = Height*0.565
+LineTo  X = Width*0.375; Y = Height*0.735
+LineTo  X = Width*0.425; Y = Height*0.565
+LineTo  X = Width*0.475; Y = Height*0.735
+LineTo  X = Width*0.525; Y = Height*0.565
+LineTo  X = Width*0.575; Y = Height*0.735
+LineTo  X = Width*0.625; Y = Height*0.565
+LineTo  X = Width*0.675; Y = Height*0.735
+LineTo  X = Width*0.725; Y = Height*0.565
+LineTo  X = Width*0.775; Y = Height*0.735
+LineTo  X = Width*0.825; Y = Height*0.565
+LineTo  X = Width*0.85; Y = Height*0.65
+MoveTo  X = Width*0.15; Y = Height*0.35
+LineTo  X = Width*0.175; Y = Height*0.435
+LineTo  X = Width*0.225; Y = Height*0.265
+LineTo  X = Width*0.275; Y = Height*0.435
+LineTo  X = Width*0.325; Y = Height*0.265
+LineTo  X = Width*0.375; Y = Height*0.435
+LineTo  X = Width*0.425; Y = Height*0.265
+LineTo  X = Width*0.475; Y = Height*0.435
+LineTo  X = Width*0.525; Y = Height*0.265
+LineTo  X = Width*0.575; Y = Height*0.435
+LineTo  X = Width*0.625; Y = Height*0.265
+LineTo  X = Width*0.675; Y = Height*0.435
+LineTo  X = Width*0.725; Y = Height*0.265
+LineTo  X = Width*0.775; Y = Height*0.435
+LineTo  X = Width*0.825; Y = Height*0.265
+LineTo  X = Width*0.85; Y = Height*0.35

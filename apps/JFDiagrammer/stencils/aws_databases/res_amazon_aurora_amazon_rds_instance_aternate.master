@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Aurora Amazon RDS Instance Aternate
+name.de: Amazon Aurora Amazon RDS Instance Aternate
+name.en: Amazon Aurora Amazon RDS Instance Aternate
+name.es: Amazon Aurora Amazon RDS Instance Aternate
+name.it: Amazon Aurora Amazon RDS Instance Aternate
+name.fr: Amazon Aurora Amazon RDS Instance Aternate
+prompt.de: Amazon Aurora Amazon RDS Instance Aternate: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Aurora Amazon RDS Instance Aternate: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Aurora Amazon RDS Instance Aternate: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Aurora Amazon RDS Instance Aternate: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora Amazon RDS Instance Aternate : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Aurora Amazon RDS Instance Aternate, AWS, Datenbanken, Aurora, RDS, Instance, Aternate
+keywords.en: Amazon Aurora Amazon RDS Instance Aternate, AWS, Databases, Aurora, RDS, Instance, Aternate
+keywords.es: Amazon Aurora Amazon RDS Instance Aternate, AWS, Bases de datos, Aurora, RDS, Instance, Aternate
+keywords.it: Amazon Aurora Amazon RDS Instance Aternate, AWS, Database, Aurora, RDS, Instance, Aternate
+keywords.fr: Amazon Aurora Amazon RDS Instance Aternate, AWS, Bases de données, Aurora, RDS, Instance, Aternate
+text.de: Amazon Aurora Amazon RDS Instance Aternate
+text.en: Amazon Aurora Amazon RDS Instance Aternate
+text.es: Amazon Aurora Amazon RDS Instance Aternate
+text.it: Amazon Aurora Amazon RDS Instance Aternate
+text.fr: Amazon Aurora Amazon RDS Instance Aternate
+line_style: Connector
+svg: Res_Amazon-Aurora_Amazon-RDS-Instance-Aternate_48.svg
+include: ../aws_common/icon.inc

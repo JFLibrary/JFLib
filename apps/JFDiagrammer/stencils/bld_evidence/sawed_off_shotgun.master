@@ -1,0 +1,91 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Abgesägte Schrotflinte (SH-167): 48,8 x 11,2 cm, wie die Schrotflinte, die Läufe kurz hinter dem Vorderschaft und der Schaft
+# hinter dem Griff gerade abgeschnitten.
+master: Sawed-off shotgun
+name.de: Abgesägte Schrotflinte
+name.en: Sawed-off shotgun
+name.es: Escopeta recortada
+name.it: Fucile a canne mozze
+name.fr: Fusil à canon scié
+prompt.de: Schrotflinte mit gekürzten Läufen und abgesägtem Schaft (Umriss), in echter Größe.
+prompt.en: Shotgun with cut down barrels and stock (outline), in real size.
+prompt.es: Escopeta con cañones y culata recortados (silueta), a tamaño real.
+prompt.it: Fucile con canne e calcio mozzati (sagoma), in scala reale.
+prompt.fr: Fusil aux canons et à la crosse sciés (silhouette), en taille réelle.
+keywords.de: abgesägte Schrotflinte, Flinte, gekürzt, Schusswaffe, Tatort, Beweismittel
+keywords.en: sawed-off shotgun, sawn-off shotgun, shotgun, firearm, crime scene, evidence
+keywords.es: escopeta recortada, escopeta, arma de fuego, escena del crimen, pruebas
+keywords.it: fucile a canne mozze, lupara, arma da fuoco, scena del crimine, prove
+keywords.fr: fusil à canon scié, fusil, arme à feu, scène de crime, preuves
+scale: 1:50
+
+[Shape]
+Width = 488 mm
+Width.us = 19.2126 in
+Height = 112 mm
+Height.us = 4.40945 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Schaft
+[Geometry]
+MoveTo  X = 0; Y = Height*0.17857
+LineTo  X = Width*0.15984; Y = Height*0.35714
+LineTo  X = Width*0.34836; Y = Height*0.46429
+LineTo  X = Width*0.34836; Y = Height*0.94643
+LineTo  X = Width*0.15984; Y = Height*0.89286
+LineTo  X = 0; Y = Height*0.85714
+LineTo  X = 0; Y = Height*0.17857
+
+# Basküle mit Abzugsbügel
+[Geometry]
+MoveTo  X = Width*0.36066; Y = Height*0.26786
+LineTo  X = Width*0.39549; Y = Height*0.26786
+LineTo  X = Width*0.40574; Y = 0
+LineTo  X = Width*0.54508; Y = 0
+LineTo  X = Width*0.55738; Y = Height*0.26786
+LineTo  X = Width*0.59016; Y = Height*0.26786
+LineTo  X = Width*0.59016; Y = Height
+LineTo  X = Width*0.36066; Y = Height
+LineTo  X = Width*0.36066; Y = Height*0.26786
+MoveTo  X = Width*0.43033; Y = Height*0.0625
+LineTo  X = Width*0.52869; Y = Height*0.0625
+LineTo  X = Width*0.52869; Y = Height*0.20536
+LineTo  X = Width*0.43033; Y = Height*0.20536
+LineTo  X = Width*0.43033; Y = Height*0.0625
+
+# oberer Lauf
+[Geometry]
+MoveTo  X = Width*0.60246; Y = Height*0.79464
+LineTo  X = Width; Y = Height*0.79464
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.60246; Y = Height
+LineTo  X = Width*0.60246; Y = Height*0.79464
+
+# unterer Lauf
+[Geometry]
+MoveTo  X = Width*0.60246; Y = Height*0.5625
+LineTo  X = Width; Y = Height*0.5625
+LineTo  X = Width; Y = Height*0.75893
+LineTo  X = Width*0.60246; Y = Height*0.75893
+LineTo  X = Width*0.60246; Y = Height*0.5625
+
+# Vorderschaft
+[Geometry]
+MoveTo  X = Width*0.71311; Y = Height*0.28571
+LineTo  X = Width*0.93852; Y = Height*0.28571
+LineTo  X = Width*0.95902; Y = Height*0.40179
+LineTo  X = Width*0.95902; Y = Height*0.51786
+LineTo  X = Width*0.71311; Y = Height*0.51786
+LineTo  X = Width*0.71311; Y = Height*0.28571

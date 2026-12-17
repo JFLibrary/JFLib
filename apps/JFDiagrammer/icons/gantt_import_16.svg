@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Vorgänge importieren, 16 px</title>
+  <path class="ink" stroke="#1D2228" d="M1 2.5H15M5.5 1V2M10.5 1V2"/>
+  <rect class="body" fill="#DCDEE1" stroke="#1D2228" x="1.5" y="4.5" width="5" height="2"/>
+  <rect class="body" fill="#DCDEE1" stroke="#1D2228" x="3.5" y="8.5" width="5" height="2"/>
+  <path class="tint" stroke="#1F5FA8" d="M12 12.5H15"/>
+  <polygon class="tint" fill="#1F5FA8" points="12,10 12,15 9.5,12.5"/>
+</svg>

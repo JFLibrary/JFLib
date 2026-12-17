@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64"
+     fill="none" stroke-width="1">
+  <title>Spalte einfügen, 16 px</title>
+  <rect class="body" fill="#DCDEE1" x="2" y="6" width="3" height="1"/>
+  <rect class="body" fill="#DCDEE1" x="10" y="6" width="3" height="1"/>
+  <rect class="ink" stroke="#1D2228" x="1.5" y="5.5" width="12" height="9"/>
+  <path class="ink" stroke="#1D2228" d="M2 7.5H5M10 7.5H13"/>
+  <path class="hi tint" fill="#C2D2E5" stroke="#1F5FA8" d="M5.5 5.5H9.5V14.5H5.5Z M6 7.5H9"/>
+  <path class="ink" fill="#1D2228" d="M13 1H14V2H15V3H14V4H13V3H12V2H13Z"/>
+</svg>

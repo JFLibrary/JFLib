@@ -1,0 +1,84 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Berstscheibe (ISO 10628-2; Deutung): zwei Flanschstriche 5 mm im Abstand 3 mm, dazwischen die Scheibe
+# als Bogen, gewölbt zum Austritt (Fließrichtung links nach rechts).  Visio: Berstscheibe.
+master: Bursting disc
+name.de: Berstscheibe
+name.en: Bursting disc
+name.es: Disco de ruptura
+name.it: Disco di rottura
+name.fr: Disque de rupture
+prompt.de: Berstscheibe nach ISO 10628: die gewölbte Scheibe zwischen zwei Flanschen, die Wölbung zum Austritt; setzt sich in die Leitung.
+prompt.en: Bursting disc to ISO 10628: the domed disc between two flanges, bulging towards the outlet; sits in the pipe.
+prompt.es: Disco de ruptura según ISO 10628: el disco abombado entre dos bridas, convexo hacia la salida; se inserta en la tubería.
+prompt.it: Disco di rottura secondo ISO 10628: il disco bombato tra due flange, convesso verso l'uscita; si inserisce nella tubazione.
+prompt.fr: Disque de rupture selon l'ISO 10628 : le disque bombé entre deux brides, convexe vers la sortie ; s'insère dans la tuyauterie.
+keywords.de: Berstscheibe, Berstsicherung, Reißscheibe, Druckentlastung, Überdrucksicherung, ISO 10628
+keywords.en: bursting disc, rupture disc, burst disc, pressure relief, overpressure protection, ISO 10628
+keywords.es: disco de ruptura, disco de estallido, alivio de presión, sobrepresión, ISO 10628
+keywords.it: disco di rottura, disco di scoppio, sfogo di pressione, sovrapressione, ISO 10628
+keywords.fr: disque de rupture, membrane de rupture, décharge de pression, surpression, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Fitting"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.5
+MoveTo  X = Width*0.35; Y = Height*0.25
+LineTo  X = Width*0.35; Y = Height*0.75
+MoveTo  X = Width*0.4; Y = Height*0.75
+EllipticalArcTo  X = Width*0.4; Y = Height*0.25; A = Width*0.6; B = Height*0.5; C = 0 deg; D = Width/Height
+MoveTo  X = Width*0.65; Y = Height*0.25
+LineTo  X = Width*0.65; Y = Height*0.75
+MoveTo  X = Width*0.65; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

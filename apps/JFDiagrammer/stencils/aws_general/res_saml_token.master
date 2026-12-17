@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: SAML token
+name.de: SAML-Token
+name.en: SAML token
+name.es: Token SAML
+name.it: Token SAML
+name.fr: Jeton SAML
+prompt.de: SAML-Token: AWS-Ressource (Allgemein). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: SAML token: AWS resource (General). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Token SAML: Recurso de AWS (General). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Token SAML: Risorsa AWS (Generale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Jeton SAML : Ressource AWS (Général). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: SAML-Token, AWS, Allgemein, SAML, token
+keywords.en: SAML token, AWS, General, SAML, token
+keywords.es: Token SAML, AWS, General, SAML, token
+keywords.it: Token SAML, AWS, Generale, SAML, token
+keywords.fr: Jeton SAML, AWS, Général, SAML, token
+text.de: SAML-Token
+text.en: SAML token
+text.es: Token SAML
+text.it: Token SAML
+text.fr: Jeton SAML
+line_style: Connector
+svg: Res_SAML-token_48_Light.svg
+include: ../aws_common/icon.inc

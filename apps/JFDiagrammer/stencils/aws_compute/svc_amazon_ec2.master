@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon EC2
+name.de: Amazon EC2
+name.en: Amazon EC2
+name.es: Amazon EC2
+name.it: Amazon EC2
+name.fr: Amazon EC2
+prompt.de: Amazon EC2: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon EC2: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon EC2: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon EC2: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon EC2 : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon EC2, Instance, Server, VM, AWS, Rechenleistung, EC2
+keywords.en: Amazon EC2, Instance, Server, VM, AWS, Compute, EC2
+keywords.es: Amazon EC2, Instance, Server, VM, AWS, Computación, EC2
+keywords.it: Amazon EC2, Instance, Server, VM, AWS, Calcolo, EC2
+keywords.fr: Amazon EC2, Instance, Server, VM, AWS, Calcul, EC2
+text.de: Amazon EC2
+text.en: Amazon EC2
+text.es: Amazon EC2
+text.it: Amazon EC2
+text.fr: Amazon EC2
+line_style: Connector
+svg: Arch_Amazon-EC2_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,136 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Ausgleichsrohr (SH-201, Visio: Ausgleichrohr; DIN 2429-2, Deutung): U-Bogen 5 x 4 mm mit Ecken r 1 mm oder Lyrabogen
+# (Kreis r 2,5 mm über der Leitung) über der Achse.  Die Faltenbälge zeigt der Kompensator.
+master: Building expansion loop
+name.de: Ausgleichsrohr
+name.en: Expansion loop
+name.es: Lira de dilatación
+name.it: Lira di dilatazione
+name.fr: Lyre de dilatation
+prompt.de: Ausgleichsrohr (Dehnungsbogen) nach DIN 2429: die Leitung als U-Bogen oder Lyrabogen über der Achse. Setzt sich in die Leitung, auf die es fällt. Varianten im Kontextmenü.
+prompt.en: Expansion loop to DIN 2429: the pipe as a U-bend or lyre bend above its axis. Sits in the pipe it is dropped on. Variants in the context menu.
+prompt.es: Lira de dilatación según DIN 2429: el tubo en curva en U o lira sobre su eje. Se inserta en la tubería sobre la que cae. Variantes en el menú contextual.
+prompt.it: Lira di dilatazione secondo DIN 2429: il tubo a curva a U o lira sopra l'asse. Si inserisce nella tubazione su cui cade. Varianti nel menu contestuale.
+prompt.fr: Lyre de dilatation selon DIN 2429 : le tuyau en U ou en oméga au-dessus de son axe. S'insère dans la tuyauterie sur laquelle il tombe. Variantes dans le menu contextuel.
+keywords.de: Ausgleichsrohr, Dehnungsbogen, U-Bogen, Lyrabogen, Omegabogen, Dehnungsausgleich
+keywords.en: expansion loop, expansion bend, U-bend, lyre bend
+keywords.es: lira, curva de dilatación
+keywords.it: lira, curva di dilatazione
+keywords.fr: lyre, boucle de dilatation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Pipe"
+JFD_InLine:  Value = TRUE
+Form:  Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+
+[Property]
+Form:  Type = 1
+        Label.de = "Form"
+        Label.en = "Form"
+        Label.es = "Forma"
+        Label.it = "Forma"
+        Label.fr = "Forme"
+        Prompt.de = "U-Bogen oder Lyrabogen"
+        Prompt.en = "U-bend or lyre bend"
+        Prompt.es = "Curva en U o lira"
+        Prompt.it = "Curva a U o lira"
+        Prompt.fr = "Lyre en U ou en oméga"
+        Format.de = "U-Bogen;Lyrabogen"
+        Format.en = "U-bend;Lyre bend"
+        Format.es = "Curva en U;Lira"
+        Format.it = "Curva a U;Lira"
+        Format.fr = "Lyre en U;Lyre en oméga"
+        Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Form:  Action = 0
+        Menu.de = "Form"
+        Menu.en = "Form"
+        Menu.es = "Forma"
+        Menu.it = "Forma"
+        Menu.fr = "Forme"
+Form0:  Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+        Checked = User.Form=0; FlyoutChild = TRUE
+        Menu.de = "U-Bogen"
+        Menu.en = "U-bend"
+        Menu.es = "Curva en U"
+        Menu.it = "Curva a U"
+        Menu.fr = "Lyre en U"
+Form1:  Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+        Checked = User.Form=1; FlyoutChild = TRUE
+        Menu.de = "Lyrabogen"
+        Menu.en = "Lyre bend"
+        Menu.es = "Lira"
+        Menu.it = "Lira"
+        Menu.fr = "Lyre en oméga"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoShow = NOT(User.Form=0)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.15; Y = Height*0.5
+EllipticalArcTo  X = Width*0.25; Y = Height*0.6; A = Width*0.2207; B = Height*0.5293; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.25; Y = Height*0.8
+EllipticalArcTo  X = Width*0.35; Y = Height*0.9; A = Width*0.2793; B = Height*0.8707; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.65; Y = Height*0.9
+EllipticalArcTo  X = Width*0.75; Y = Height*0.8; A = Width*0.7207; B = Height*0.8707; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.75; Y = Height*0.6
+EllipticalArcTo  X = Width*0.85; Y = Height*0.5; A = Width*0.7793; B = Height*0.5293; C = 0 deg; D = Width/Height
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Form=1)
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.35; Y = Height*0.5
+EllipticalArcTo  X = Width*0.5; Y = Height*0.95; A = Width*0.25; B = Height*0.7; C = 0 deg; D = Width/Height
+EllipticalArcTo  X = Width*0.65; Y = Height*0.5; A = Width*0.75; B = Height*0.7; C = 0 deg; D = Width/Height
+LineTo  X = Width; Y = Height*0.5

@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Spannungsversorgung (SH-E05): Reiheneinbaugerät mit Wechsel- zu Gleichstrom und Drossel.
+# Rolle: Systemgerät, Netzwerk-Blau.
+master: Bus power supply
+name.de: Spannungsversorgung
+name.en: Bus power supply
+name.es: Fuente de alimentación
+name.it: Alimentatore
+name.fr: Alimentation
+prompt.de: Spannungsversorgung einer Buslinie mit Drossel, Reiheneinbau.
+prompt.en: Power supply of a bus line with choke, DIN-rail mounted.
+prompt.es: Fuente de alimentación de una línea de bus con bobina, para carril DIN.
+prompt.it: Alimentatore di una linea bus con bobina, su guida DIN.
+prompt.fr: Alimentation d'une ligne de bus avec self, sur rail DIN.
+keywords.de: Spannungsversorgung, Netzteil, Drossel, KNX, Bus, Reiheneinbau
+keywords.en: power supply, choke, KNX, bus, DIN rail
+keywords.es: fuente de alimentación, bobina, KNX, bus, carril DIN
+keywords.it: alimentatore, bobina, KNX, bus, guida DIN
+keywords.fr: alimentation, self, KNX, bus, rail DIN
+text.de: Spannungsversorgung\n{fld 0}
+text.en: Bus power supply\n{fld 0}
+text.es: Fuente de alimentación\n{fld 0}
+text.it: Alimentatore\n{fld 0}
+text.fr: Alimentation\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/power_supply.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "KNX TP"
+        Value.en = "KNX TP"
+        Value.es = "KNX TP"
+        Value.it = "KNX TP"
+        Value.fr = "KNX TP"

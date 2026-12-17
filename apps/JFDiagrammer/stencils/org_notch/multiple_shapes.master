@@ -1,0 +1,172 @@
+# Erzeugt von stencils/make_orgstyles.py (JD49) -- nicht von Hand ändern.
+# Mehrere Shapes Kerbe (SH-050, JD49): eine Marke, die die App beim Ablegen ersetzt (User.JFD_OrgExpand "Multiple"):
+# mehrere Positionen (Art und Anzahl wählt die App).  Gezeichnet als drei kleine Karten im Stil
+# Kerbe, treppab versetzt ohne Überlappung (in Designs ohne Linien bleiben sie getrennt).
+# Keine Karte (kein JFD_OrgKind); ein Klick nimmt das ganze Shape (SelectMode 0).
+master: Multiple shapes Notch
+name.de: Mehrere Shapes Kerbe
+name.en: Multiple shapes Notch
+name.es: Varias formas Muesca
+name.it: Più forme Tacca
+name.fr: Plusieurs formes Encoche
+prompt.de: Legt mehrere Positionen auf einmal an; auf einer Karte abgelegt, werden sie ihr unterstellt.
+prompt.en: Adds several positions at once; dropped on a card, they report to it.
+prompt.es: Añade varios puestos a la vez; si se sueltan sobre una tarjeta, dependen de ella.
+prompt.it: Aggiunge più posizioni in una volta; rilasciate su una scheda, ne dipendono.
+prompt.fr: Ajoute plusieurs postes à la fois ; déposés sur une carte, ils lui sont rattachés.
+keywords.de: mehrere Shapes, Positionen, Stapel, einfügen, Anzahl, Kerbe, Ecke, Ausschnitt
+keywords.en: multiple shapes, positions, stack, insert, number, notch, corner, cut-out
+keywords.es: varias formas, puestos, pila, insertar, número, muesca, esquina, recorte
+keywords.it: più forme, posizioni, pila, inserire, numero, tacca, angolo, ritaglio
+keywords.fr: plusieurs formes, postes, pile, insérer, nombre, encoche, coin, découpe
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 30 mm
+Height.us = 1.2 in
+SelectMode = 0
+
+[User]
+JFD_OrgExpand:  Value = "Multiple"
+
+# die 1. Karte (Position)
+[Part Card1]
+
+[Shape]
+PinX = GUARD((Sheet.1!Width*0.7)*0.5)
+PinY = GUARD(Sheet.1!Height*0.7+(Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die Karte mit der Kerbe oben links
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = MIN(Height*0.4,Width*0.16); Y = Height
+LineTo  X = MIN(Height*0.4,Width*0.16); Y = Height-MIN(Height*0.4,Width*0.16)
+LineTo  X = 0; Y = Height-MIN(Height*0.4,Width*0.16)
+LineTo  X = 0; Y = 0
+
+[Part Card1Tab]
+
+[Shape]
+PinX = GUARD((Sheet.1!Width*0.7)*0.5)
+PinY = GUARD(Sheet.1!Height*0.7+(Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# das Plättchen in der Kerbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height-MIN(Height*0.4,Width*0.16)+MIN(Height*0.4,Width*0.16)*0.15
+LineTo  X = MIN(Height*0.4,Width*0.16)-MIN(Height*0.4,Width*0.16)*0.15; Y = Height-MIN(Height*0.4,Width*0.16)+MIN(Height*0.4,Width*0.16)*0.15
+LineTo  X = MIN(Height*0.4,Width*0.16)-MIN(Height*0.4,Width*0.16)*0.15; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-MIN(Height*0.4,Width*0.16)+MIN(Height*0.4,Width*0.16)*0.15
+
+# die 2. Karte (Position)
+[Part Card2]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.15+(Sheet.1!Width*0.7)*0.5)
+PinY = GUARD(Sheet.1!Height*0.35+(Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die Karte mit der Kerbe oben links
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = MIN(Height*0.4,Width*0.16); Y = Height
+LineTo  X = MIN(Height*0.4,Width*0.16); Y = Height-MIN(Height*0.4,Width*0.16)
+LineTo  X = 0; Y = Height-MIN(Height*0.4,Width*0.16)
+LineTo  X = 0; Y = 0
+
+[Part Card2Tab]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.15+(Sheet.1!Width*0.7)*0.5)
+PinY = GUARD(Sheet.1!Height*0.35+(Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# das Plättchen in der Kerbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height-MIN(Height*0.4,Width*0.16)+MIN(Height*0.4,Width*0.16)*0.15
+LineTo  X = MIN(Height*0.4,Width*0.16)-MIN(Height*0.4,Width*0.16)*0.15; Y = Height-MIN(Height*0.4,Width*0.16)+MIN(Height*0.4,Width*0.16)*0.15
+LineTo  X = MIN(Height*0.4,Width*0.16)-MIN(Height*0.4,Width*0.16)*0.15; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-MIN(Height*0.4,Width*0.16)+MIN(Height*0.4,Width*0.16)*0.15
+
+# die 3. Karte (Position)
+[Part Card3]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.3+(Sheet.1!Width*0.7)*0.5)
+PinY = GUARD((Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 106
+QuickStyleLineColor = 106
+
+# die Karte mit der Kerbe oben links
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = MIN(Height*0.4,Width*0.16); Y = Height
+LineTo  X = MIN(Height*0.4,Width*0.16); Y = Height-MIN(Height*0.4,Width*0.16)
+LineTo  X = 0; Y = Height-MIN(Height*0.4,Width*0.16)
+LineTo  X = 0; Y = 0
+
+[Part Card3Tab]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.3+(Sheet.1!Width*0.7)*0.5)
+PinY = GUARD((Sheet.1!Height*0.3)*0.5)
+Width = GUARD(Sheet.1!Width*0.7)
+Height = GUARD(Sheet.1!Height*0.3)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+FillPattern = 1
+
+# das Plättchen in der Kerbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height-MIN(Height*0.4,Width*0.16)+MIN(Height*0.4,Width*0.16)*0.15
+LineTo  X = MIN(Height*0.4,Width*0.16)-MIN(Height*0.4,Width*0.16)*0.15; Y = Height-MIN(Height*0.4,Width*0.16)+MIN(Height*0.4,Width*0.16)*0.15
+LineTo  X = MIN(Height*0.4,Width*0.16)-MIN(Height*0.4,Width*0.16)*0.15; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height-MIN(Height*0.4,Width*0.16)+MIN(Height*0.4,Width*0.16)*0.15

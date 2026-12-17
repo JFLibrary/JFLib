@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon MSK Connect
+name.de: Amazon MSK Connect
+name.en: Amazon MSK Connect
+name.es: Amazon MSK Connect
+name.it: Amazon MSK Connect
+name.fr: Amazon MSK Connect
+prompt.de: Amazon MSK Connect: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon MSK Connect: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon MSK Connect: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon MSK Connect: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon MSK Connect : Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon MSK Connect, AWS, Analyse, MSK, Connect
+keywords.en: Amazon MSK Connect, AWS, Analytics, MSK, Connect
+keywords.es: Amazon MSK Connect, AWS, Análisis, MSK, Connect
+keywords.it: Amazon MSK Connect, AWS, Analisi, MSK, Connect
+keywords.fr: Amazon MSK Connect, AWS, Analytique, MSK, Connect
+text.de: Amazon MSK Connect
+text.en: Amazon MSK Connect
+text.es: Amazon MSK Connect
+text.it: Amazon MSK Connect
+text.fr: Amazon MSK Connect
+line_style: Connector
+svg: Res_Amazon-MSK_Amazon-MSK-Connect_48.svg
+include: ../aws_common/icon.inc

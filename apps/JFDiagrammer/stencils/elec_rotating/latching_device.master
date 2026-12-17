@@ -1,0 +1,151 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Sperre, Klinke (IEC 60617-2): ein Sägezahn auf der Wirkverbindung, die Klinke von rechts oben greift
+# hinter ihn (eingeklinkt) oder ist abgehoben (ausgeklinkt, Kontextmenü).  Visios „Sperre“.  Unsicher:
+# die Form (eigene Annahme).
+master: Latching device
+name.de: Sperre (Klinke)
+name.en: Latching device
+name.es: Dispositivo de enganche
+name.it: Dispositivo di aggancio
+name.fr: Dispositif d'accrochage
+prompt.de: Sperre (Klinke) nach IEC 60617-2: ein Zahn auf der Wirkverbindung und die Klinke, eingeklinkt oder ausgeklinkt. Varianten im Kontextmenü.
+prompt.en: Latching device to IEC 60617-2: a tooth on the mechanical link and the pawl, engaged or released. Variants in the context menu.
+prompt.es: Dispositivo de enganche según IEC 60617-2: un diente en el enlace mecánico y el trinquete, enganchado o liberado. Variantes en el menú contextual.
+prompt.it: Dispositivo di aggancio secondo IEC 60617-2: un dente sul collegamento meccanico e il nottolino, agganciato o sganciato. Varianti nel menu contestuale.
+prompt.fr: Dispositif d'accrochage selon la CEI 60617-2 : une dent sur la liaison mécanique et le cliquet, accroché ou libéré. Variantes dans le menu contextuel.
+keywords.de: Sperre, Klinke, Sperrklinke, Verklinkung, eingeklinkt, ausgeklinkt, Wirkverbindung, IEC 60617-2
+keywords.en: latch, latching device, pawl, ratchet, engaged, released, mechanical link, IEC 60617-2
+keywords.es: enganche, trinquete, enganchado, liberado, enlace mecánico, IEC 60617-2
+keywords.it: aggancio, nottolino, arpionismo, agganciato, sganciato, collegamento meccanico, IEC 60617-2
+keywords.fr: accrochage, cliquet, verrou, accroché, libéré, liaison mécanique, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Machine"
+State:  Value = MAX(0,LOOKUP(Prop.State,Prop.State.Format))
+
+[Property]
+State:  Type = 1
+        Label.de = "Zustand"
+        Label.en = "State"
+        Label.es = "Estado"
+        Label.it = "Stato"
+        Label.fr = "État"
+        Prompt.de = "Eingeklinkt oder ausgeklinkt"
+        Prompt.en = "Engaged or released"
+        Prompt.es = "Enganchado o liberado"
+        Prompt.it = "Agganciato o sganciato"
+        Prompt.fr = "Accroché ou libéré"
+        Format.de = "Eingeklinkt;Ausgeklinkt"
+        Format.en = "Engaged;Released"
+        Format.es = "Enganchado;Liberado"
+        Format.it = "Agganciato;Sganciato"
+        Format.fr = "Accroché;Libéré"
+        Value = INDEX(0,Prop.State.Format)
+
+[Actions]
+State:  Action = 0
+        Menu.de = "Zustand"
+        Menu.en = "State"
+        Menu.es = "Estado"
+        Menu.it = "Stato"
+        Menu.fr = "État"
+State0:  Action = SETF(GETREF(Prop.State),"INDEX(0,Prop.State.Format)")
+        Checked = User.State=0; FlyoutChild = TRUE
+        Menu.de = "Eingeklinkt"
+        Menu.en = "Engaged"
+        Menu.es = "Enganchado"
+        Menu.it = "Agganciato"
+        Menu.fr = "Accroché"
+State1:  Action = SETF(GETREF(Prop.State),"INDEX(1,Prop.State.Format)")
+        Checked = User.State=1; FlyoutChild = TRUE
+        Menu.de = "Ausgeklinkt"
+        Menu.en = "Released"
+        Menu.es = "Liberado"
+        Menu.it = "Sganciato"
+        Menu.fr = "Libéré"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.05; Y = Height*0.5
+MoveTo  X = Width*0.085; Y = Height*0.5
+LineTo  X = Width*0.135; Y = Height*0.5
+MoveTo  X = Width*0.17; Y = Height*0.5
+LineTo  X = Width*0.22; Y = Height*0.5
+MoveTo  X = Width*0.255; Y = Height*0.5
+LineTo  X = Width*0.305; Y = Height*0.5
+MoveTo  X = Width*0.34; Y = Height*0.5
+LineTo  X = Width*0.39; Y = Height*0.5
+MoveTo  X = Width*0.42; Y = Height*0.5
+LineTo  X = Width*0.55; Y = Height*0.66
+LineTo  X = Width*0.55; Y = Height*0.5
+MoveTo  X = Width*0.55; Y = Height*0.5
+LineTo  X = Width*0.6; Y = Height*0.5
+MoveTo  X = Width*0.635; Y = Height*0.5
+LineTo  X = Width*0.685; Y = Height*0.5
+MoveTo  X = Width*0.72; Y = Height*0.5
+LineTo  X = Width*0.77; Y = Height*0.5
+MoveTo  X = Width*0.805; Y = Height*0.5
+LineTo  X = Width*0.855; Y = Height*0.5
+MoveTo  X = Width*0.89; Y = Height*0.5
+LineTo  X = Width*0.94; Y = Height*0.5
+MoveTo  X = Width*0.975; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.State=0)
+NoFill = TRUE
+MoveTo  X = Width*0.69; Y = Height*0.9
+LineTo  X = Width*0.56; Y = Height*0.66
+
+[Geometry]
+NoShow = NOT(User.State=1)
+NoFill = TRUE
+MoveTo  X = Width*0.69; Y = Height*0.9
+LineTo  X = Width*0.57; Y = Height*0.96

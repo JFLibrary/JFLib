@@ -1,0 +1,98 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Ölabscheider (ISO 10628-2, Deutung): stehender Behälter 20 x 30 mm, Eintritt über ein Tauchrohr, darüber
+# das Abscheidepaket (Kreuz wie Füllkörper), unten der Ölspiegel mit Dreieck.  Visio: Ölabscheider.
+master: Oil separator
+name.de: Ölabscheider
+name.en: Oil separator
+name.es: Separador de aceite
+name.it: Separatore d'olio
+name.fr: Séparateur d'huile
+prompt.de: Ölabscheider nach ISO 10628: Behälter mit Tauchrohr und Abscheidepaket; Eintritt links, Gas oben, Öl unten.
+prompt.en: Oil separator to ISO 10628: vessel with a dip pipe and a separating pack; inlet left, gas at the top, oil at the bottom.
+prompt.es: Separador de aceite según ISO 10628: recipiente con tubo buzo y paquete separador; entrada a la izquierda, gas arriba, aceite abajo.
+prompt.it: Separatore d'olio secondo ISO 10628: recipiente con tubo pescante e pacco separatore; ingresso a sinistra, gas in alto, olio in basso.
+prompt.fr: Séparateur d'huile selon l'ISO 10628 : réservoir avec tube plongeur et matelas séparateur ; entrée à gauche, gaz en haut, huile en bas.
+keywords.de: Ölabscheider, Abscheider, Kältemittel, Ölrückführung, Tropfenabscheider, ISO 10628
+keywords.en: oil separator, separator, refrigerant, oil return, demister, ISO 10628
+keywords.es: separador de aceite, separador, refrigerante, retorno de aceite, ISO 10628
+keywords.it: separatore d'olio, separatore, refrigerante, ritorno dell'olio, ISO 10628
+keywords.fr: séparateur d'huile, séparateur, frigorigène, retour d'huile, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Heat exchanger"
+
+[Controls]
+Row_1:  X = Width*1.35; Y = Height*1.1
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*(1/3); DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*(1/6)
+LineTo  X = 0; Y = Height*(5/6)
+EllipticalArcTo  X = Width; Y = Height*(5/6); A = Width*0.5; B = Height; C = 0 deg; D = Width/Height*3
+LineTo  X = Width; Y = Height*(1/6)
+EllipticalArcTo  X = 0; Y = Height*(1/6); A = Width*0.5; B = 0; C = 0 deg; D = Width/Height*3
+LineTo  X = 0; Y = Height*(1/6)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = 0; Y = Height*0.6
+LineTo  X = Width; Y = Height*0.6
+MoveTo  X = 0; Y = Height*(23/30)
+LineTo  X = Width; Y = Height*(23/30)
+MoveTo  X = 0; Y = Height*0.6
+LineTo  X = Width; Y = Height*(23/30)
+MoveTo  X = 0; Y = Height*(23/30)
+LineTo  X = Width; Y = Height*0.6
+MoveTo  X = 0; Y = Height*0.2
+LineTo  X = Width; Y = Height*0.2
+MoveTo  X = Width*0.675; Y = Height*(17/60)
+LineTo  X = Width*0.825; Y = Height*(17/60)
+LineTo  X = Width*0.75; Y = Height*0.2
+LineTo  X = Width*0.675; Y = Height*(17/60)

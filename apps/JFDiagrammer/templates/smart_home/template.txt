@@ -1,0 +1,31 @@
+# Erzeugt von templates/make_building_templates.py (JD34) -- nicht von Hand ändern.
+# Gebäudeautomation (SH-E05, JD34): A3 quer (US: Tabloid), Smart Home und Gebäudeautomation vorn, die
+# Netzwerk-Dokumentation für die IP-Seite; ein Startdiagramm mit einem Einfamilienhaus.
+template: Building Automation
+file: smart_home
+name.de: Gebäudeautomation
+name.en: Building Automation
+name.es: Domótica
+name.it: Automazione degli edifici
+name.fr: Domotique
+description.de: Smart Home und Gebäudeautomation herstellerneutral: KNX-Bereiche und -Linien, Sensoren, Aktoren, Koppler, Thread, Matter und Zigbee, Szenen; die Adressen in den Shape-Daten.
+description.en: Smart home and building automation, vendor-neutral: KNX areas and lines, sensors, actuators, couplers, Thread, Matter and Zigbee, scenes; the addresses in the shape data.
+description.es: Hogar inteligente y domótica sin fabricante: áreas y líneas KNX, sensores, actuadores, acopladores, Thread, Matter y Zigbee, escenas.
+description.it: Smart home e automazione degli edifici senza marchi: aree e linee KNX, sensori, attuatori, accoppiatori, Thread, Matter e Zigbee, scenari.
+description.fr: Maison connectée et domotique sans marque : zones et lignes KNX, capteurs, actionneurs, coupleurs, Thread, Matter et Zigbee, scènes.
+category: network
+order: 56
+stencils: smart_home, net_docs
+active: smart_home
+starters: sample
+
+[PageSheet]
+PageWidth = 420 mm
+PageHeight = 297 mm
+PageWidth.us = 17 in
+PageHeight.us = 11 in
+PrintPageOrientation = 2
+
+[Style Connector]
+EndArrow = 0
+BeginArrow = 0

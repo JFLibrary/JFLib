@@ -1,0 +1,115 @@
+# Erzeugt von templates/make_dfd_templates.py (JD42) -- nicht von Hand ändern.
+# Startdiagramm „Beispiel: Gane-Sarson“ (VL-72): dieselbe Bestellabwicklung mit abgerundeten Prozessen (Nummer oben,
+# Ort unten), offenen Speichern mit Kennung und einer doppelt gezeichneten Einheit (Kopie-Marke).
+starter: gane_sarson
+name.de: Beispiel: Gane-Sarson
+name.en: Sample: Gane-Sarson
+name.es: Ejemplo: Gane-Sarson
+name.it: Esempio: Gane-Sarson
+name.fr: Exemple : Gane-Sarson
+description.de: Dieselbe Bestellabwicklung nach Gane-Sarson: Prozesse mit Nummer und Ort, Speicher D1 und D2, Flüsse mit rechten Winkeln.
+description.en: The same order processing after Gane-Sarson: processes with number and location, stores D1 and D2, right-angled flows.
+description.es: La misma gestión de pedidos según Gane-Sarson: procesos con número y ubicación, almacenes D1 y D2, flujos en ángulo recto.
+description.it: La stessa gestione ordini secondo Gane-Sarson: processi con numero e luogo, archivi D1 e D2, flussi ad angolo retto.
+description.fr: Le même traitement des commandes selon Gane-Sarson : processus avec numéro et emplacement, stockages D1 et D2, flux à angles droits.
+
+[Shapes]
+title:  Stencil = "standard"; Master = "Text box"
+        PinX = 148 mm; PinY = 202 mm; PinX.us = 5.477 in; PinY.us = 7.953 in
+        Width = 200 mm; Height = 10 mm; Width.us = 7.402 in; Height.us = 0.394 in
+        Text.de = "Datenflussdiagramm (Gane-Sarson): Bestellung"
+        Text.en = "Data flow diagram (Gane-Sarson): order processing"
+        Text.es = "Diagrama de flujo de datos (Gane-Sarson): pedidos"
+        Text.it = "Diagramma di flusso dei dati (Gane-Sarson): ordini"
+        Text.fr = "Diagramme de flux de données (Gane-Sarson) : commandes"
+kunde:  Stencil = "sw_gane_sarson"; Master = "Gane-Sarson external entity"
+        PinX = 35 mm; PinY = 150 mm; PinX.us = 1.295 in; PinY.us = 5.906 in
+        Text.de = "Kunde"
+        Text.en = "Customer"
+        Text.es = "Cliente"
+        Text.it = "Cliente"
+        Text.fr = "Client"
+p1:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson process"
+        PinX = 110 mm; PinY = 150 mm; PinX.us = 4.071 in; PinY.us = 5.906 in
+        Prop.Number = "1"
+        Prop.Name.de = "Bestellung prüfen"
+        Prop.Name.en = "Check order"
+        Prop.Name.es = "Comprobar pedido"
+        Prop.Name.it = "Verifica ordine"
+        Prop.Name.fr = "Vérifier la commande"
+p2:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson process"
+        PinX = 200 mm; PinY = 80 mm; PinX.us = 7.402 in; PinY.us = 3.15 in
+        Prop.Number = "2"
+        Prop.Name.de = "Rechnung erstellen"
+        Prop.Name.en = "Create invoice"
+        Prop.Name.es = "Crear factura"
+        Prop.Name.it = "Crea fattura"
+        Prop.Name.fr = "Établir la facture"
+        Prop.Location.de = "Buchhaltung"
+        Prop.Location.en = "Accounting"
+        Prop.Location.es = "Contabilidad"
+        Prop.Location.it = "Contabilità"
+        Prop.Location.fr = "Comptabilité"
+        Actions = "ShowLocation"
+d1:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson data store"
+        PinX = 110 mm; PinY = 190 mm; PinX.us = 4.071 in; PinY.us = 7.48 in
+        Prop.Number = "D1"
+        Prop.Name.de = "Kunden"
+        Prop.Name.en = "Customers"
+        Prop.Name.es = "Clientes"
+        Prop.Name.it = "Clienti"
+        Prop.Name.fr = "Clients"
+d2:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson data store"
+        PinX = 210 mm; PinY = 150 mm; PinX.us = 7.772 in; PinY.us = 5.906 in
+        Prop.Number = "D2"
+        Prop.Name.de = "Bestellungen"
+        Prop.Name.en = "Orders"
+        Prop.Name.es = "Pedidos"
+        Prop.Name.it = "Ordini"
+        Prop.Name.fr = "Commandes"
+kunde2: Stencil = "sw_gane_sarson"; Master = "Gane-Sarson external entity"
+        PinX = 110 mm; PinY = 80 mm; PinX.us = 4.071 in; PinY.us = 3.15 in
+        Text.de = "Kunde"
+        Text.en = "Customer"
+        Text.es = "Cliente"
+        Text.it = "Cliente"
+        Text.fr = "Client"
+        Actions = "Duplicate"
+f1:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson data flow"; From = "kunde"; To = "p1"
+        Text.de = "Bestellung"
+        Text.en = "Order"
+        Text.es = "Pedido"
+        Text.it = "Ordine"
+        Text.fr = "Commande"
+f2:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson data flow"; From = "d1"; To = "p1"
+        Text.de = "Kundendaten"
+        Text.en = "Customer data"
+        Text.es = "Datos del cliente"
+        Text.it = "Dati cliente"
+        Text.fr = "Données client"
+f3:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson data flow"; From = "p1"; To = "d2"
+        Text.de = "geprüfte Bestellung"
+        Text.en = "checked order"
+        Text.es = "pedido comprobado"
+        Text.it = "ordine verificato"
+        Text.fr = "commande vérifiée"
+f4:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson data flow"; From = "d2"; To = "p2"
+        Text.de = "offene Bestellung"
+        Text.en = "open order"
+        Text.es = "pedido pendiente"
+        Text.it = "ordine aperto"
+        Text.fr = "commande en cours"
+f5:     Stencil = "sw_gane_sarson"; Master = "Gane-Sarson data flow"; From = "p2"; To = "kunde2"
+        Text.de = "Rechnung"
+        Text.en = "Invoice"
+        Text.es = "Factura"
+        Text.it = "Fattura"
+        Text.fr = "Facture"
+tip:    Stencil = "callouts"; Master = "Tip"; Tip = TRUE
+        PinX = 60 mm; PinY = 28 mm; PinX.us = 2.22 in; PinY.us = 1.102 in
+        Width = 90 mm; Height = 32 mm; Width.us = 3.331 in; Height.us = 1.26 in
+        Text.de = "Tipp: Die Nummer steht oben im Prozess, der Ort unten (Kontextmenü „Ort zeigen“). Eine Einheit oder ein Speicher, die mehrmals vorkommen, bekommen im Kontextmenü die Kopie-Marke. Diesen Hinweis können Sie löschen."
+        Text.en = "Tip: The number is at the top of a process, the location at the bottom (shortcut menu “Show location”). An entity or store that appears more than once gets the duplicate mark from the shortcut menu. You can delete this note."
+        Text.es = "Consejo: el número está arriba en el proceso y la ubicación abajo (menú contextual «Mostrar ubicación»). Una entidad o un almacén que aparece varias veces recibe la marca de duplicado en el menú contextual. Puede eliminar esta nota."
+        Text.it = "Suggerimento: il numero è in alto nel processo, il luogo in basso (menu di scelta rapida «Mostra luogo»). Un'entità o un archivio che compare più volte riceve il segno di duplicato dal menu di scelta rapida. È possibile eliminare questa nota."
+        Text.fr = "Astuce : le numéro est en haut du processus, l'emplacement en bas (menu contextuel « Afficher l'emplacement »). Une entité ou un stockage qui apparaît plusieurs fois reçoit la marque de doublon dans le menu contextuel. Vous pouvez supprimer cette note."

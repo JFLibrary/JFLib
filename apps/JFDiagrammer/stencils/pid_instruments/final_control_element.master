@@ -1,0 +1,104 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Stellglied allgemein (Deutung): Kasten 8 x 8 mm mit dem Pfeil „einstellbar“ (IEC 60617).  Visio:
+# Korrekturelement (Fehlübersetzung von „Final control element“).
+master: Final control element
+name.de: Stellglied
+name.en: Final control element
+name.es: Elemento final de control
+name.it: Elemento finale di regolazione
+name.fr: Organe de réglage
+prompt.de: Stellglied allgemein: ein Kasten mit dem Pfeil des Verstellens; Wirkungslinie oben, Leitung links und rechts.
+prompt.en: Final control element, general: a box with the arrow of adjustment; signal line on top, pipe left and right.
+prompt.es: Elemento final de control general: una caja con la flecha de ajuste; línea de señal arriba, tubería a los lados.
+prompt.it: Elemento finale di regolazione generico: una scatola con la freccia di regolazione; linea di segnale in alto, tubazione ai lati.
+prompt.fr: Organe de réglage général : une boîte avec la flèche de réglage ; ligne de signal en haut, tuyauterie à gauche et à droite.
+keywords.de: Stellglied, Stellgerät, Korrekturelement, Regelglied, Verstellung
+keywords.en: final control element, actuator, correcting element, adjustment
+keywords.es: elemento final de control, actuador, ajuste
+keywords.it: elemento finale di regolazione, attuatore
+keywords.fr: organe de réglage, actionneur, réglage
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Instrument"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.2; Y = Height*0.2
+LineTo  X = Width*0.7482; Y = Height*0.7482
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.85; Y = Height*0.85
+LineTo  X = Width*0.6944; Y = Height*0.7793
+LineTo  X = Width*0.7793; Y = Height*0.6944
+LineTo  X = Width*0.85; Y = Height*0.85

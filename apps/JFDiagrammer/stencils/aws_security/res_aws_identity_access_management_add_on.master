@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Identity Access Management Add on
+name.de: AWS Identity Access Management Add on
+name.en: AWS Identity Access Management Add on
+name.es: AWS Identity Access Management Add on
+name.it: AWS Identity Access Management Add on
+name.fr: AWS Identity Access Management Add on
+prompt.de: AWS Identity Access Management Add on: AWS-Ressource (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Identity Access Management Add on: AWS resource (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Identity Access Management Add on: Recurso de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Identity Access Management Add on: Risorsa AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Identity Access Management Add on : Ressource AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Identity Access Management Add on, AWS, Sicherheit und Identität, Identity, Access, Management, Add
+keywords.en: AWS Identity Access Management Add on, AWS, Security, Identity & Compliance, Identity, Access, Management, Add
+keywords.es: AWS Identity Access Management Add on, AWS, Seguridad e identidad, Identity, Access, Management, Add
+keywords.it: AWS Identity Access Management Add on, AWS, Sicurezza e identità, Identity, Access, Management, Add
+keywords.fr: AWS Identity Access Management Add on, AWS, Sécurité et identité, Identity, Access, Management, Add
+text.de: AWS Identity Access Management Add on
+text.en: AWS Identity Access Management Add on
+text.es: AWS Identity Access Management Add on
+text.it: AWS Identity Access Management Add on
+text.fr: AWS Identity Access Management Add on
+line_style: Connector
+svg: Res_AWS-Identity-Access-Management_Add-on_48.svg
+include: ../aws_common/icon.inc

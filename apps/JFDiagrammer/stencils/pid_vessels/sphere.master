@@ -1,0 +1,76 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Kugelbehälter (ISO 10628-2): Kugel Ø 30 mm auf zwei Stützen, Kasten 30 x 40 mm.  Visio: Kugelbehälter.
+master: Sphere
+name.de: Kugelbehälter
+name.en: Sphere
+name.es: Esfera
+name.it: Sfera
+name.fr: Sphère
+prompt.de: Kugelbehälter auf Stützen nach ISO 10628; Stutzen oben und unten.
+prompt.en: Spherical tank on legs to ISO 10628; nozzles top and bottom.
+prompt.es: Depósito esférico sobre patas según ISO 10628; tubuladuras arriba y abajo.
+prompt.it: Serbatoio sferico su gambe secondo ISO 10628; bocchelli in alto e in basso.
+prompt.fr: Sphère de stockage sur pieds selon l'ISO 10628 ; piquages en haut et en bas.
+keywords.de: Kugelbehälter, Kugeltank, Kugel, Flüssiggas, ISO 10628
+keywords.en: sphere, spherical tank, ball tank, LPG, ISO 10628
+keywords.es: esfera, depósito esférico, GLP, ISO 10628
+keywords.it: sfera, serbatoio sferico, GPL, ISO 10628
+keywords.fr: sphère, réservoir sphérique, GPL, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 40 mm
+Height.us = 1.6 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Vessel"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = Height*0.25; DirX = 0; DirY = 1
+Row  X = 0; Y = Height*0.625; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.625; DirX = -1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.625; A = Width; B = Height*0.625; C = Width*0.5; D = Height
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(1/6); Y = Height*0.345
+LineTo  X = Width*(1/6); Y = 0
+MoveTo  X = Width*(5/6); Y = Height*0.345
+LineTo  X = Width*(5/6); Y = 0
+MoveTo  X = Width*(1/15); Y = 0
+LineTo  X = Width*(4/15); Y = 0
+MoveTo  X = Width*(11/15); Y = 0
+LineTo  X = Width*(14/15); Y = 0

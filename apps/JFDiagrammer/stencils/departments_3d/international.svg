@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>International, 3-D: a desk globe</title>
+  <path class="front" d="M21.5 40.4L21.5 43.4A9.73 3.71 -13.28 0 0 40.5 39.6L40.5 36.6A9.73 3.71 -13.28 0 0 21.5 40.4Z" fill="#ACBFD3"/>
+  <path class="side" d="M34.44 41.35A9.73 3.71 -13.28 0 0 40.5 36.6L40.5 39.6A9.73 3.71 -13.28 0 1 34.44 44.35Z" fill="#6C8EB1" stroke="none"/>
+  <path class="ink" d="M21.5 40.4L21.5 43.4A9.73 3.71 -13.28 0 0 40.5 39.6L40.5 36.6A9.73 3.71 -13.28 0 0 21.5 40.4Z"/>
+  <ellipse class="top" cx="31" cy="38.5" rx="9.73" ry="3.71" transform="rotate(-13.28 31 38.5)" fill="#D8E1EA"/>
+  <rect class="side" x="29.5" y="32" width="3" height="6.5" fill="#6C8EB1"/>
+  <path class="side" d="M31 35A16 16 0 0 1 31 3" stroke="#6C8EB1" stroke-width="2.2"/>
+  <circle class="front" cx="31" cy="19" r="13.5" fill="#ACBFD3"/>
+  <path class="side" d="M34.78 6.04A13.5 13.5 0 0 1 34.78 31.96A17.96 17.96 0 0 0 34.78 6.04Z" fill="#6C8EB1" stroke="none"/>
+  <circle class="ink" cx="31" cy="19" r="13.5"/>
+  <path class="deep" d="M17.5 19A13.5 4.05 0 0 0 44.5 19" stroke="#415D7A" stroke-width="0.85"/>
+  <path class="deep" d="M19.31 12.25A11.69 3.38 0 0 0 42.69 12.25" stroke="#415D7A" stroke-width="0.85"/>
+  <path class="deep" d="M19.31 25.75A11.69 3.38 0 0 0 42.69 25.75" stroke="#415D7A" stroke-width="0.85"/>
+  <path class="deep" d="M31 5.5V32.5" stroke="#415D7A" stroke-width="0.85"/>
+  <path class="deep" d="M31 5.5A7.43 13.5 0 0 0 31 32.5" stroke="#415D7A" stroke-width="0.85"/>
+  <path class="deep" d="M31 5.5A7.43 13.5 0 0 1 31 32.5" stroke="#415D7A" stroke-width="0.85"/>
+</svg>

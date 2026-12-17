@@ -1,0 +1,77 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Seitenleitung (SH-168): dynamischer Verbinder in der Linienbreite des Designs wie JD38s Nebenleitung, ohne
+# Fließpfeil; Regner und Ventile teilen sie.
+master: Lateral line
+name.de: Seitenleitung
+name.en: Lateral line
+name.es: Tubería lateral
+name.it: Linea secondaria
+name.fr: Conduite secondaire
+prompt.de: Dünne Leitung vom Ventil zu den Regnern. Kleben Sie die Enden an Regner und Ventile; Regner und Armaturen setzen sich hinein.
+prompt.en: Thin line from the valve to the sprinklers. Glue its ends to sprinklers and valves; sprinklers and fittings sit in it.
+prompt.es: Tubería fina de la válvula a los aspersores. Pegue sus extremos a aspersores y válvulas; aspersores y piezas se insertan en ella.
+prompt.it: Tubo sottile dalla valvola agli irrigatori. Incollane le estremità a irrigatori e valvole; irrigatori e raccordi vi si inseriscono.
+prompt.fr: Conduite fine de la vanne aux arroseurs. Collez ses extrémités aux arroseurs et vannes ; arroseurs et raccords s'y insèrent.
+keywords.de: Leitung, Seitenleitung, Strang, PE-Rohr, Verteilleitung, Bewässerung, Beregnung, Garten, Rasen, Bewässerungsplan
+keywords.en: line, lateral, pipe, PE pipe, branch, irrigation, sprinkler system, garden, lawn, irrigation plan
+keywords.es: tubería, lateral, tubo, riego, aspersión, jardín, césped
+keywords.it: tubo, linea, ramo, irrigazione, impianto di irrigazione, giardino, prato
+keywords.fr: conduite, tuyau, antenne, arrosage, irrigation, jardin, pelouse
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginY = 0 mm
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 20 mm
+EndY.us = 0.8 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 0
+ConLineRouteExt = 1
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+# wie die Symbole: Linie 2 der Verbinder-Liste in der Variantenfarbe; die Fließrichtung als
+# Linienende (gefülltes Dreieck, ISO 10628) aus den Shape-Daten
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 6 mm
+TxtHeight.us = 0.24 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+# Ventile und Armaturen teilen die Leitung, auf die sie fallen
+ShapeSplittable = 1
+# ohne Fließpfeil (die Formatvorlage Connector brächte den Pfeil des Designs)
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories:  Value = "Irrigation;Pipe"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 0.5; Y = 0
+RelLineTo  X = 0.5; Y = 1
+RelLineTo  X = 1; Y = 1
+
+[Controls]
+TextPosition:  X = Width*0.5; Y = Height*0.5
+        XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+        XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+        Tip.de = "Text verschieben"
+        Tip.en = "Move the text"
+        Tip.es = "Mover el texto"
+        Tip.it = "Sposta il testo"
+        Tip.fr = "Déplacer le texte"

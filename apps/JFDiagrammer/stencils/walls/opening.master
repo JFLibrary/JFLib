@@ -17,6 +17,7 @@ keywords.es: abertura, paso, hueco, plano
 keywords.it: apertura, passaggio, vano, pianta
 keywords.fr: ouverture, passage, baie, plan
 scale: 1:50
+layer: Building Envelope, Door
 
 [Shape]
 BeginX = 120 mm

@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Transaktionszentrum: Modulkasten 30 x 15 mm über einer Raute 8 x 5 mm, deren obere Spitze die Unterkante berührt (ein
+# Shape, zwei Flächen nebeneinander, 30 x 20 mm); Verbindungspunkte an den drei freien Spitzen der Raute für die Aufrufe.
+# Deutung: Yourdon/Constantine und Page-Jones zeichnen die Auswahl unter mehreren Aufrufen als eine Raute am Boss, von der
+# die Aufrufe ausgehen; der Bedingte Aufruf (Raute an einem Aufruf) bleibt für einen einzelnen Aufruf.
+# Visio: kein Gegenstück (Ergänzung nach der Norm).
+master: Transaction center
+name.de: Transaktionszentrum
+name.en: Transaction center
+name.es: Centro de transacción
+name.it: Centro di transazione
+name.fr: Centre de transaction
+prompt.de: Transaktionszentrum: ein Modul, das je nach Art der Eingabe genau eines von mehreren Modulen aufruft; die Raute unten ist die Auswahl. Kleben Sie die Aufrufe an die Spitzen der Raute.
+prompt.en: Transaction center: a module that calls exactly one of several modules depending on the kind of input; the diamond below is the selection. Glue the calls to the points of the diamond.
+prompt.es: Centro de transacción: un módulo que llama exactamente a uno de varios módulos según el tipo de entrada; el rombo inferior es la selección. Pegue las llamadas a las puntas del rombo.
+prompt.it: Centro di transazione: un modulo che chiama esattamente uno di più moduli secondo il tipo di input; il rombo in basso è la selezione. Incolla le chiamate alle punte del rombo.
+prompt.fr: Centre de transaction : un module qui appelle exactement un module parmi plusieurs selon le type d'entrée ; le losange en bas est la sélection. Collez les appels aux pointes du losange.
+keywords.de: Transaktionszentrum, Transaktion, Auswahl, Verteiler, Raute, Modul, Strukturdiagramm
+keywords.en: transaction center, transaction, selection, dispatcher, diamond, module, structure chart
+keywords.es: centro de transacción, transacción, selección, rombo, módulo
+keywords.it: centro di transazione, transazione, selezione, rombo, modulo
+keywords.fr: centre de transaction, transaction, sélection, losange, module
+text.de: Verteilen
+text.en: Dispatch
+text.es: Despachar
+text.it: Smistare
+text.fr: Répartir
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 20 mm
+Height.us = 0.75 in
+TxtPinX = Width*0.5
+TxtPinY = (Height+User.D)*0.5
+TxtWidth = Width
+TxtHeight = Height-User.D
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+
+[User]
+# die Höhe der Raute unter dem Kasten
+D:                  Value = 5 mm
+                    Value.us = 0.2 in
+# die halbe Breite der Raute
+DW:                 Value = 4 mm
+                    Value.us = 0.15 in
+msvShapeCategories: Value = "StructureChart;Module"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = (Height+User.D)*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = (Height+User.D)*0.5; DirX = 1; DirY = 0
+Row  X = Width*0.5+User.DW; Y = User.D*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5-User.DW; Y = User.D*0.5; DirX = 1; DirY = 0
+
+# der Modulkasten
+[Geometry]
+MoveTo  X = 0; Y = User.D
+LineTo  X = Width; Y = User.D
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = User.D
+
+# die Raute der Auswahl
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5+User.DW; Y = User.D*0.5
+LineTo  X = Width*0.5; Y = User.D
+LineTo  X = Width*0.5-User.DW; Y = User.D*0.5
+LineTo  X = Width*0.5; Y = 0

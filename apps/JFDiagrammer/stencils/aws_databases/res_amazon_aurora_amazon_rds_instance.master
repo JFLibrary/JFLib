@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Aurora Amazon RDS Instance
+name.de: Amazon Aurora Amazon RDS Instance
+name.en: Amazon Aurora Amazon RDS Instance
+name.es: Amazon Aurora Amazon RDS Instance
+name.it: Amazon Aurora Amazon RDS Instance
+name.fr: Amazon Aurora Amazon RDS Instance
+prompt.de: Amazon Aurora Amazon RDS Instance: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Aurora Amazon RDS Instance: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Aurora Amazon RDS Instance: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Aurora Amazon RDS Instance: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Aurora Amazon RDS Instance : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Aurora Amazon RDS Instance, AWS, Datenbanken, Aurora, RDS, Instance
+keywords.en: Amazon Aurora Amazon RDS Instance, AWS, Databases, Aurora, RDS, Instance
+keywords.es: Amazon Aurora Amazon RDS Instance, AWS, Bases de datos, Aurora, RDS, Instance
+keywords.it: Amazon Aurora Amazon RDS Instance, AWS, Database, Aurora, RDS, Instance
+keywords.fr: Amazon Aurora Amazon RDS Instance, AWS, Bases de données, Aurora, RDS, Instance
+text.de: Amazon Aurora Amazon RDS Instance
+text.en: Amazon Aurora Amazon RDS Instance
+text.es: Amazon Aurora Amazon RDS Instance
+text.it: Amazon Aurora Amazon RDS Instance
+text.fr: Amazon Aurora Amazon RDS Instance
+line_style: Connector
+svg: Res_Amazon-Aurora_Amazon-RDS-Instance_48.svg
+include: ../aws_common/icon.inc

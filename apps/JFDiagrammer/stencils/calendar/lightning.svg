@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Lightning: a cloud with a lightning bolt</title>
+  <path class="tint" d="M26.5 21L18.5 33.5H24L20.5 44L31.5 29.5H26L30 21Z" fill="#C9792B" stroke="none"/>
+  <path class="ink" d="M26.5 21L18.5 33.5H24L20.5 44L31.5 29.5H26L30 21Z"/>
+  <path class="shade" d="M12.5 26A6 6 0 1 1 14 14.19A9 9 0 0 1 32 13.74A6.5 6.5 0 1 1 35 26Z" fill="#DCDFE3" stroke="none"/>
+  <path class="ink" d="M12.5 26A6 6 0 1 1 14 14.19A9 9 0 0 1 32 13.74A6.5 6.5 0 1 1 35 26Z"/>
+</svg>

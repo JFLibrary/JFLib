@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Luftdurchlässe und Gitter (SH-206, JD44; Visio: Schieber, Gitter und Diffusoren): Zu- und
+# Abluftdurchlässe in echten Maßen (Seite 1:50) mit Luftart und Volumenstrom.
+# Geschrieben von make_services.py aus svc_common/hs_diffusers*.py.
+stencil: Registers Grills and Diffusers
+file: hvac_diffusers
+name.de: Luftdurchlässe und Gitter
+name.en: Air Terminals and Grilles
+name.es: Difusores y rejillas
+name.it: Diffusori e griglie
+name.fr: Diffuseurs et grilles
+category: services
+masters: supply_diffuser, return_diffuser, grille, linear_diffuser, wall_grille, strip_diffuser
+quick: 4

@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Block 2 (SH-221, JD48; Visio: Block 2): Hochhaus auf einer Zelle, sieben Geschosse mit Fenstern, Aufbau auf
+# dem Dach (eigene Zeichnung).
+master: 3-D block 2
+name.de: Block 2
+name.en: Block 2
+name.es: Bloque 2
+name.it: Blocco 2
+name.fr: Bloc 2
+prompt.de: Block 2: Hochhaus mit sieben Geschossen (isometrisch).
+prompt.en: Block 2: a high-rise with seven storeys (isometric).
+prompt.es: Bloque 2: rascacielos de siete plantas (isométrico).
+prompt.it: Blocco 2: grattacielo di sette piani (isometrico).
+prompt.fr: Bloc 2 : tour de sept étages (isométrique).
+keywords.de: Hochhaus, Turm, Wolkenkratzer, Gebäude, Haus, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: high-rise, tower, skyscraper, building, house, 3-D, isometric, directions, map
+keywords.es: rascacielos, torre, edificio, casa, 3D, isométrico, indicaciones
+keywords.it: grattacielo, torre, edificio, casa, 3D, isometrico, indicazioni
+keywords.fr: tour, gratte-ciel, bâtiment, maison, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_block_2.svg
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 39 mm
+Height.us = 1.56 in
+QuickStyleFillColor = 100
+LocPinX = Width*0.5
+LocPinY = Height*0.12821
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

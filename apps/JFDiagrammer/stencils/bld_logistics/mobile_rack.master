@@ -1,0 +1,144 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Verschieberegal (SH-198; Visio: „Fahrbares Regal“): 5,20 x 5,20 m; vier doppelseitige Regalwagen (je 1,00 m tief, 4 Felder,
+# Mitte und Feldteilung als Linien) dicht an dicht mit Fugen, ein Gang (1,20 m) offen, darin die Schienen als Linien; die
+# Antriebe rechts als kleine Flächen.
+master: Mobile racking
+name.de: Verschieberegal
+name.en: Mobile racking
+name.es: Estantería móvil
+name.it: Scaffalatura mobile
+name.fr: Rayonnage mobile
+prompt.de: Verschieberegalanlage von oben: vier doppelseitige Regalwagen auf Schienen, ein Gang offen, die Antriebe rechts, in echter Größe.
+prompt.en: Mobile racking from above: four double-sided rack carriages on rails, one aisle open, the drives on the right, in real size.
+prompt.es: Estantería móvil vista desde arriba: cuatro bloques sobre carriles, un pasillo abierto, a tamaño real.
+prompt.it: Scaffalatura mobile vista dall'alto: quattro blocchi su rotaie, un corridoio aperto, in scala reale.
+prompt.fr: Rayonnage mobile vu de dessus : quatre blocs sur rails, une allée ouverte, en taille réelle.
+keywords.de: Verschieberegal, Fahrregal, Fahrbares Regal, Kompaktregal, Lager, Intralogistik, Fabrik, Halle, Fabrikplan
+keywords.en: mobile racking, mobile shelving, compact shelving, warehouse, intralogistics, plant, factory, hall, plant layout
+keywords.es: estantería móvil, compactos, almacén, logística interna, fábrica, nave
+keywords.it: scaffalatura mobile, compattabile, magazzino, logistica interna, fabbrica, capannone
+keywords.fr: rayonnage mobile, compactus, entrepôt, intralogistique, usine, hall
+scale: 1:50
+
+[Shape]
+Width = 5200 mm
+Width.us = 204.72441 in
+Height = 5200 mm
+Height.us = 204.72441 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Regalwagen
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.955; Y = 0
+LineTo  X = Width*0.955; Y = Height*0.1875
+LineTo  X = 0; Y = Height*0.1875
+LineTo  X = 0; Y = 0
+
+# Antriebe
+[Geometry]
+MoveTo  X = Width*0.965; Y = Height*0.03
+LineTo  X = Width; Y = Height*0.03
+LineTo  X = Width; Y = Height*0.1575
+LineTo  X = Width*0.965; Y = Height*0.1575
+LineTo  X = Width*0.965; Y = Height*0.03
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.19712
+LineTo  X = Width*0.955; Y = Height*0.19712
+LineTo  X = Width*0.955; Y = Height*0.38462
+LineTo  X = 0; Y = Height*0.38462
+LineTo  X = 0; Y = Height*0.19712
+
+[Geometry]
+MoveTo  X = Width*0.965; Y = Height*0.22712
+LineTo  X = Width; Y = Height*0.22712
+LineTo  X = Width; Y = Height*0.35462
+LineTo  X = Width*0.965; Y = Height*0.35462
+LineTo  X = Width*0.965; Y = Height*0.22712
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.61538
+LineTo  X = Width*0.955; Y = Height*0.61538
+LineTo  X = Width*0.955; Y = Height*0.80288
+LineTo  X = 0; Y = Height*0.80288
+LineTo  X = 0; Y = Height*0.61538
+
+[Geometry]
+MoveTo  X = Width*0.965; Y = Height*0.64538
+LineTo  X = Width; Y = Height*0.64538
+LineTo  X = Width; Y = Height*0.77288
+LineTo  X = Width*0.965; Y = Height*0.77288
+LineTo  X = Width*0.965; Y = Height*0.64538
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.8125
+LineTo  X = Width*0.955; Y = Height*0.8125
+LineTo  X = Width*0.955; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.8125
+
+[Geometry]
+MoveTo  X = Width*0.965; Y = Height*0.8425
+LineTo  X = Width; Y = Height*0.8425
+LineTo  X = Width; Y = Height*0.97
+LineTo  X = Width*0.965; Y = Height*0.97
+LineTo  X = Width*0.965; Y = Height*0.8425
+
+# Mitte und Felder
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.09375
+LineTo  X = Width*0.955; Y = Height*0.09375
+MoveTo  X = Width*0.23875; Y = 0
+LineTo  X = Width*0.23875; Y = Height*0.1875
+MoveTo  X = Width*0.4775; Y = 0
+LineTo  X = Width*0.4775; Y = Height*0.1875
+MoveTo  X = Width*0.71625; Y = 0
+LineTo  X = Width*0.71625; Y = Height*0.1875
+MoveTo  X = 0; Y = Height*0.29087
+LineTo  X = Width*0.955; Y = Height*0.29087
+MoveTo  X = Width*0.23875; Y = Height*0.19712
+LineTo  X = Width*0.23875; Y = Height*0.38462
+MoveTo  X = Width*0.4775; Y = Height*0.19712
+LineTo  X = Width*0.4775; Y = Height*0.38462
+MoveTo  X = Width*0.71625; Y = Height*0.19712
+LineTo  X = Width*0.71625; Y = Height*0.38462
+MoveTo  X = 0; Y = Height*0.70913
+LineTo  X = Width*0.955; Y = Height*0.70913
+MoveTo  X = Width*0.23875; Y = Height*0.61538
+LineTo  X = Width*0.23875; Y = Height*0.80288
+MoveTo  X = Width*0.4775; Y = Height*0.61538
+LineTo  X = Width*0.4775; Y = Height*0.80288
+MoveTo  X = Width*0.71625; Y = Height*0.61538
+LineTo  X = Width*0.71625; Y = Height*0.80288
+MoveTo  X = 0; Y = Height*0.90625
+LineTo  X = Width*0.955; Y = Height*0.90625
+MoveTo  X = Width*0.23875; Y = Height*0.8125
+LineTo  X = Width*0.23875; Y = Height
+MoveTo  X = Width*0.4775; Y = Height*0.8125
+LineTo  X = Width*0.4775; Y = Height
+MoveTo  X = Width*0.71625; Y = Height*0.8125
+LineTo  X = Width*0.71625; Y = Height
+
+# Schienen im Gang
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.1; Y = Height*0.38462
+LineTo  X = Width*0.1; Y = Height*0.61538
+MoveTo  X = Width*0.48; Y = Height*0.38462
+LineTo  X = Width*0.48; Y = Height*0.61538
+MoveTo  X = Width*0.86; Y = Height*0.38462
+LineTo  X = Width*0.86; Y = Height*0.61538

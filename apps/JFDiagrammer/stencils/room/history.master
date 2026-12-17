@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# History (SH-282, ROOM; Visio: Übergang zu History): Deutung, eTrice hat kein Zeichen dafür (jeder Zustand
+# setzt dort seine tiefe History fort): ein Kreis mit H (als Linien), an dem ein gewöhnlicher Übergang endet.
+master: ROOM history
+name.de: History
+name.en: History
+name.es: Historial
+name.it: Cronologia
+name.fr: Historique
+prompt.de: Das Ziel eines Übergangs zur History: der Zustand wird dort fortgesetzt, wo er verlassen wurde.
+prompt.en: The target of a transition to history: the state resumes where it was left.
+prompt.es: El destino de una transición al historial: el estado continúa donde se dejó.
+prompt.it: La destinazione di una transizione alla cronologia: lo stato riprende da dove era stato lasciato.
+prompt.fr: La cible d'une transition vers l'historique : l'état reprend là où il a été quitté.
+keywords.de: History, Historie, Übergang, fortsetzen, Gedächtnis, ROOM
+keywords.en: history, transition, resume, deep history, ROOM
+keywords.es: historial, transición, reanudar, ROOM
+keywords.it: cronologia, transizione, riprendere, ROOM
+keywords.fr: historique, transition, reprendre, ROOM
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+FillPattern = 1
+Width = 5 mm
+Width.us = 0.2 in
+Height = 5 mm
+Height.us = 0.2 in
+ObjType = 4
+HideText = TRUE
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "ROOM;Point"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.34; Y = Height*0.27
+LineTo  X = Width*0.34; Y = Height*0.73
+MoveTo  X = Width*0.66; Y = Height*0.27
+LineTo  X = Width*0.66; Y = Height*0.73
+MoveTo  X = Width*0.34; Y = Height*0.5
+LineTo  X = Width*0.66; Y = Height*0.5

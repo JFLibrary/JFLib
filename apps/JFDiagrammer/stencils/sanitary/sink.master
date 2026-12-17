@@ -1,0 +1,95 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Spüle (SH-205, Visio: Spülbecken): Einbauspüle 1000 x 500 mm, das Becken links als Loch mit dem Ablauf (wieder
+# gefüllt), die Armatur dahinter als Loch, die Abtropffläche rechts mit vier Rillen (Schlitze).  Anschlüsse:
+# 1 Kaltwasser, 2 Warmwasser, 3 Abwasser über dem Becken.
+master: Kitchen sink
+name.de: Spüle
+name.en: Kitchen sink
+name.es: Fregadero
+name.it: Lavello
+name.fr: Évier
+prompt.de: Einbauspüle in echter Größe (Draufsicht) mit Becken und Abtropffläche; Anschlüsse an der Wand (oben) über dem Becken, von vorn gesehen: links Warmwasser, in der Mitte Abwasser, rechts Kaltwasser.
+prompt.en: Built-in kitchen sink in real size (plan view) with bowl and drainer; connections at the wall (top) behind the bowl, seen from the front: hot water left, waste in the middle, cold water right.
+prompt.es: Fregadero empotrado a tamaño real (vista en planta) con seno y escurridor; conexiones en la pared (arriba): agua caliente a la izquierda, desagüe en el centro, agua fría a la derecha.
+prompt.it: Lavello da incasso in grandezza reale (vista in pianta) con vasca e gocciolatoio; attacchi alla parete (in alto): acqua calda a sinistra, scarico al centro, acqua fredda a destra.
+prompt.fr: Évier encastré en taille réelle (vue en plan) avec bac et égouttoir ; raccords au mur (en haut) : eau chaude à gauche, évacuation au milieu, eau froide à droite.
+keywords.de: Spüle, Spülbecken, Küchenspüle, Abtropffläche, Küche, Sanitär, Bad, Grundriss, DIN 1356
+keywords.en: kitchen sink, sink, drainer, kitchen, plumbing, bathroom, floor plan
+keywords.es: fregadero, escurridor, cocina, sanitario, baño, plano
+keywords.it: lavello, gocciolatoio, cucina, sanitari, bagno, pianta
+keywords.fr: évier, égouttoir, cuisine, sanitaire, salle de bain, plan
+scale: 1:50
+
+[Shape]
+Width = 1000 mm
+Width.us = 40 in
+Height = 500 mm
+Height.us = 20 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "Building;Sanitary"
+
+[Connection]
+Row  X = Width*0.3; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.22; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.26; Y = Height; DirX = 0; DirY = -1
+
+# Platte
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Becken (Loch)
+[Geometry]
+MoveTo  X = Width*0.06; Y = Height*0.14
+LineTo  X = Width*0.46; Y = Height*0.14
+LineTo  X = Width*0.46; Y = Height*0.84
+LineTo  X = Width*0.06; Y = Height*0.84
+LineTo  X = Width*0.06; Y = Height*0.14
+
+# Ablauf (im Becken: wieder gefüllt)
+[Geometry]
+Ellipse  X = Width*0.26; Y = Height*0.49; A = Width*0.26+Width*0.025; B = Height*0.49; C = Width*0.26; D = Height*0.49+Width*0.025
+
+# Armatur (Loch)
+[Geometry]
+MoveTo  X = Width*0.24; Y = Height*0.87
+LineTo  X = Width*0.28; Y = Height*0.87
+LineTo  X = Width*0.28; Y = Height*0.95
+LineTo  X = Width*0.24; Y = Height*0.95
+LineTo  X = Width*0.24; Y = Height*0.87
+
+# Rillen der Abtropffläche (Schlitze)
+[Geometry]
+MoveTo  X = Width*0.54; Y = Height*0.3-User.J*0.3
+LineTo  X = Width*0.92; Y = Height*0.3-User.J*0.3
+LineTo  X = Width*0.92; Y = Height*0.3+User.J*0.3
+LineTo  X = Width*0.54; Y = Height*0.3+User.J*0.3
+LineTo  X = Width*0.54; Y = Height*0.3-User.J*0.3
+
+[Geometry]
+MoveTo  X = Width*0.54; Y = Height*0.42-User.J*0.3
+LineTo  X = Width*0.92; Y = Height*0.42-User.J*0.3
+LineTo  X = Width*0.92; Y = Height*0.42+User.J*0.3
+LineTo  X = Width*0.54; Y = Height*0.42+User.J*0.3
+LineTo  X = Width*0.54; Y = Height*0.42-User.J*0.3
+
+[Geometry]
+MoveTo  X = Width*0.54; Y = Height*0.54-User.J*0.3
+LineTo  X = Width*0.92; Y = Height*0.54-User.J*0.3
+LineTo  X = Width*0.92; Y = Height*0.54+User.J*0.3
+LineTo  X = Width*0.54; Y = Height*0.54+User.J*0.3
+LineTo  X = Width*0.54; Y = Height*0.54-User.J*0.3
+
+[Geometry]
+MoveTo  X = Width*0.54; Y = Height*0.66-User.J*0.3
+LineTo  X = Width*0.92; Y = Height*0.66-User.J*0.3
+LineTo  X = Width*0.92; Y = Height*0.66+User.J*0.3
+LineTo  X = Width*0.54; Y = Height*0.66+User.J*0.3
+LineTo  X = Width*0.54; Y = Height*0.66-User.J*0.3

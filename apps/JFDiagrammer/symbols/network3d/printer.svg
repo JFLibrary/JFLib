@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Printer, 3-D: a box with a sheet in the feed slot and the output slot in front</title>
+  <polygon class="top" points="8,23 50,23 60,13 18,13" fill="#D8E1EA"/>
+  <polygon class="side" points="50,23 60,13 60,29 50,39" fill="#6C8EB1"/>
+  <rect class="front" x="8" y="23" width="42" height="16" fill="#ACBFD3"/>
+  <polygon class="deep" points="22.4,17.6 46.4,17.6 47.8,16.2 23.8,16.2" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="25" y="7" width="20" height="10.5" fill="#ECF0F5"/>
+  <polyline class="deep" points="28,10 42,10" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="28,12.5 39,12.5" stroke="#415D7A" stroke-width="0.75"/>
+  <polyline class="deep" points="28,15 42,15" stroke="#415D7A" stroke-width="0.75"/>
+  <rect class="deep" x="13" y="28.5" width="23" height="2.6" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="16" y="31.1" width="17" height="3.4" fill="#ECF0F5" stroke-width="0.75"/>
+  <rect class="screen" x="39.5" y="27" width="7.5" height="4" fill="#ECF0F5" stroke-width="0.75"/>
+  <circle class="ok" cx="43.2" cy="34.6" r="0.9" fill="#3C9A5F" stroke="none"/>
+</svg>

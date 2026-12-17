@@ -1,0 +1,196 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Kombinationsfeld 200 x 40 px: Feld mit Pfeil; aufgeklappt (Prop.Open) die Liste darunter (Teil List,
+# außerhalb des Kastens, Einträge als Text).  Visio: „Kombinationsfeld“ (SH-233, SH-239).
+master: Combo box
+name.de: Kombinationsfeld
+name.en: Combo box
+name.es: Cuadro combinado
+name.it: Casella combinata
+name.fr: Zone de liste déroulante
+prompt.de: Kombinationsfeld mit Pfeil; aufgeklappt zeigt es seine Einträge. Aufklappen im Kontextmenü.
+prompt.en: A combo box with its arrow; opened, it shows its entries. Open it from the shortcut menu.
+prompt.es: Cuadro combinado con flecha; abierto muestra sus entradas. Ábralo en el menú contextual.
+prompt.it: Casella combinata con freccia; aperta mostra le voci. Aprila dal menu di scelta rapida.
+prompt.fr: Zone de liste déroulante avec sa flèche ; ouverte, elle montre ses entrées. Ouvrez-la dans le menu contextuel.
+keywords.de: Kombinationsfeld, Dropdown, Auswahlliste, Liste, Menü
+keywords.en: combo box, drop-down, select, list, menu
+keywords.es: cuadro combinado, desplegable, lista, selección
+keywords.it: casella combinata, elenco a discesa, lista, selezione
+keywords.fr: zone de liste déroulante, liste, sélection, menu
+text.de: Auswahl
+text.en: Select
+text.es: Seleccionar
+text.it: Seleziona
+text.fr: Sélection
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+TxtPinX = User.P*10
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*42
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Wireframe;Control"
+
+[Property]
+Open:  Type = 3; Value = FALSE
+      Label.de = "Aufgeklappt"
+      Label.en = "Open"
+      Label.es = "Abierto"
+      Label.it = "Aperto"
+      Label.fr = "Ouvert"
+      Prompt.de = "Ob die Liste aufgeklappt ist"
+      Prompt.en = "Whether the list is open"
+      Prompt.es = "Si la lista está abierta"
+      Prompt.it = "Se l'elenco è aperto"
+      Prompt.fr = "Si la liste est ouverte"
+
+[Actions]
+Open:  Action = SETF(GETREF(Prop.Open),NOT(Prop.Open))
+       Checked = Prop.Open
+       Menu.de = "Aufgeklappt"
+       Menu.en = "Open"
+       Menu.es = "Abierto"
+       Menu.it = "Aperto"
+       Menu.fr = "Ouvert"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.7; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+
+# die Trennlinie
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*32; Y = User.P*6
+ArcTo  X = Width-User.P*32; Y = Height-User.P*6; A = MIN(User.P*0.8,SQRT((Width-User.P*32-(Width-User.P*32))^2+(Height-User.P*6-User.P*6)^2)*0.02)
+
+# der Pfeil
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*16-User.P*5; Y = Height*0.5+(User.P*5)*0.5
+LineTo  X = Width-User.P*16; Y = Height*0.5-(User.P*5)*0.5
+LineTo  X = Width-User.P*16+User.P*5; Y = Height*0.5+(User.P*5)*0.5
+
+[Part List]
+text.de: Eintrag 1\nEintrag 2\nEintrag 3
+text.en: Entry 1\nEntry 2\nEntry 3
+text.es: Entrada 1\nEntrada 2\nEntrada 3
+text.it: Voce 1\nVoce 2\nVoce 3
+text.fr: Entrée 1\nEntrée 2\nEntrée 3
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(-Sheet.1!User.P*50)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.P*96)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+HideText = NOT(Sheet.1!Prop.Open)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*10
+RightMargin = User.P*10
+TopMargin = User.P*10
+BottomMargin = User.P*10
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpLine = -150%; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(Sheet.1!Prop.Open)
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Sheet.1!Prop.Open)
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)

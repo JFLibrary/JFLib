@@ -1,0 +1,59 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Diagonal skalieren 2: Mauszeiger 32 x 32 px, weiß mit dunklem Umriss.
+# Motiv: Doppelpfeil von rechts oben nach links unten.
+# Visio: „Diagonal skalieren 2“.
+master: Diagonal resize pointer 2
+name.de: Diagonal skalieren 2
+name.en: Diagonal resize 2
+name.es: Cambiar tamaño diagonal 2
+name.it: Ridimensionamento diagonale 2
+name.fr: Redimensionnement diagonal 2
+prompt.de: Mauszeiger „Diagonal skalieren 2“ für Bildschirmentwürfe.
+prompt.en: “Diagonal resize 2” mouse pointer for screen mock-ups.
+prompt.es: Puntero «Cambiar tamaño diagonal 2» para maquetas de pantalla.
+prompt.it: Puntatore «Ridimensionamento diagonale 2» per bozze di schermate.
+prompt.fr: Pointeur « Redimensionnement diagonal 2 » pour les maquettes d'écran.
+keywords.de: Mauszeiger, diagonal skalieren, Größe ändern, Doppelpfeil, rechts oben, links unten
+keywords.en: mouse pointer, diagonal resize, resize, double arrow, top right, bottom left
+keywords.es: puntero, cambiar tamaño diagonal, flecha doble, arriba a la derecha, abajo a la izquierda
+keywords.it: puntatore, ridimensionamento diagonale, freccia doppia, in alto a destra, in basso a sinistra
+keywords.fr: pointeur, redimensionnement diagonal, double flèche, en haut à droite, en bas à gauche
+svg: pointer_resize_d2.svg
+
+[Shape]
+Width = 6.4 mm
+Width.us = 0.256 in
+Height = 6.4 mm
+Height.us = 0.256 in
+LockAspect = 1
+LockThemeColors = 1
+LockThemeEffects = 1
+ShdwPattern = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P: Value = 0.2 mm
+   Value.us = 0.008 in
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt

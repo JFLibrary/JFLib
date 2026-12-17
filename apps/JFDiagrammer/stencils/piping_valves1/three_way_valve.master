@@ -1,0 +1,195 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-203, Visio: Mischventil (Bauart allgemein), 3-Wege-Kegelventil (Bauart Hahn, im Kontextmenü).
+# Dreiwegearmatur (ISO 10628-2): drei Dreiecke, Punkt 3 unten; Bauart allgemein, Hahn (stehendes Küken wie
+# beim Hahn), Ventil (voller Punkt), Kugelhahn (Kreis).  Visio: 3-Wege-Kegelventil (Bauart Hahn),
+# Mischventil (allgemein; Mischen oder Verteilen zeigen die Fließpfeile der Leitungen).
+# Zeichnung geteilt mit JD38 (sym_valves: Three-way valve).
+master: Building three-way valve
+name.de: Dreiwegearmatur
+name.en: Three-way valve
+name.es: Válvula de tres vías
+name.it: Valvola a tre vie
+name.fr: Robinet trois voies
+prompt.de: Dreiwegearmatur nach ISO 10628: drei Dreiecke mit den Spitzen in der Mitte; setzt sich in die Leitung, der dritte Weg unten. Varianten im Kontextmenü.
+prompt.en: Three-way valve to ISO 10628: three triangles meeting at their tips; sits in the pipe, the third way below. Variants in the context menu.
+prompt.es: Válvula de tres vías según ISO 10628: tres triángulos unidos por las puntas; se inserta en la tubería, la tercera vía abajo. Variantes en el menú contextual.
+prompt.it: Valvola a tre vie secondo ISO 10628: tre triangoli uniti per le punte; si inserisce nella tubazione, la terza via in basso. Varianti nel menu contestuale.
+prompt.fr: Robinet trois voies selon l'ISO 10628 : trois triangles joints par leurs pointes ; s'insère dans la tuyauterie, la troisième voie en bas. Variantes dans le menu contextuel.
+keywords.de: Dreiwegeventil, Dreiwegearmatur, Dreiwegehahn, 3-Wege-Kegelventil, Mischventil, Verteilventil, ISO 10628, Mischventil, 3-Wege-Kegelventil
+keywords.en: three-way valve, three-way cock, three-way plug valve, mixing valve, diverting valve, ISO 10628
+keywords.es: válvula de tres vías, macho de tres vías, mezcladora, desviadora, ISO 10628
+keywords.it: valvola a tre vie, rubinetto a tre vie, miscelatrice, deviatrice, ISO 10628
+keywords.fr: robinet trois voies, robinet à boisseau trois voies, vanne mélangeuse, vanne de dérivation, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Valve"
+JFD_InLine:  Value = TRUE
+Body:  Value = MAX(0,LOOKUP(Prop.Body,Prop.Body.Format))
+
+[Property]
+Body:  Type = 1
+        Label.de = "Bauart"
+        Label.en = "Body"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Die Bauart der Dreiwegearmatur"
+        Prompt.en = "The kind of three-way valve"
+        Prompt.es = "El tipo de válvula de tres vías"
+        Prompt.it = "Il tipo di valvola a tre vie"
+        Prompt.fr = "Le type de robinet trois voies"
+        Format.de = "Armatur allgemein;Hahn;Ventil;Kugelhahn"
+        Format.en = "Valve;Plug valve;Globe valve;Ball valve"
+        Format.es = "Válvula;Válvula de macho;Válvula de globo;Válvula de bola"
+        Format.it = "Valvola;Valvola a maschio;Valvola a globo;Valvola a sfera"
+        Format.fr = "Robinet;Robinet à boisseau;Robinet à soupape;Robinet à boisseau sphérique"
+        Value = INDEX(0,Prop.Body.Format)
+
+[Actions]
+Body:  Action = 0
+        Menu.de = "Bauart"
+        Menu.en = "Body"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Body0:  Action = SETF(GETREF(Prop.Body),"INDEX(0,Prop.Body.Format)")
+        Checked = User.Body=0; FlyoutChild = TRUE
+        Menu.de = "Armatur allgemein"
+        Menu.en = "Valve"
+        Menu.es = "Válvula"
+        Menu.it = "Valvola"
+        Menu.fr = "Robinet"
+Body1:  Action = SETF(GETREF(Prop.Body),"INDEX(1,Prop.Body.Format)")
+        Checked = User.Body=1; FlyoutChild = TRUE
+        Menu.de = "Hahn"
+        Menu.en = "Plug valve"
+        Menu.es = "Válvula de macho"
+        Menu.it = "Valvola a maschio"
+        Menu.fr = "Robinet à boisseau"
+Body2:  Action = SETF(GETREF(Prop.Body),"INDEX(2,Prop.Body.Format)")
+        Checked = User.Body=2; FlyoutChild = TRUE
+        Menu.de = "Ventil"
+        Menu.en = "Globe valve"
+        Menu.es = "Válvula de globo"
+        Menu.it = "Valvola a globo"
+        Menu.fr = "Robinet à soupape"
+Body3:  Action = SETF(GETREF(Prop.Body),"INDEX(3,Prop.Body.Format)")
+        Checked = User.Body=3; FlyoutChild = TRUE
+        Menu.de = "Kugelhahn"
+        Menu.en = "Ball valve"
+        Menu.es = "Válvula de bola"
+        Menu.it = "Valvola a sfera"
+        Menu.fr = "Robinet à boisseau sphérique"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = Width; Y = Height*0.25
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.5
+LineTo  X = Width*0.25; Y = 0
+
+[Part Cover]
+
+[Shape]
+# getönt und umrandet wie das Symbol, über dessen eigener Geometrie (Flächen, die andere überdecken)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = Sheet.1!LinePattern
+FillForegnd = Sheet.1!FillForegnd
+FillBkgnd = Sheet.1!FillForegnd
+FillPattern = Sheet.1!FillPattern
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Body=1)
+MoveTo  X = Width*0.4; Y = Height*0.3
+LineTo  X = Width*0.6; Y = Height*0.3
+LineTo  X = Width*0.6; Y = Height*0.7
+LineTo  X = Width*0.4; Y = Height*0.7
+LineTo  X = Width*0.4; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Body=3)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.68; B = Height*0.5; C = Width*0.5; D = Height*0.68
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Body=2)
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.61; B = Height*0.5; C = Width*0.5; D = Height*0.61

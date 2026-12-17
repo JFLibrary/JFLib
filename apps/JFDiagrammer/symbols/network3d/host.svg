@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Host, 3-D: a wide cabinet with drive bays, a grille and the power button</title>
+  <polygon class="top" points="6,14 48,14 56,6 14,6" fill="#D8E1EA"/>
+  <polygon class="side" points="48,14 56,6 56,36 48,44" fill="#6C8EB1"/>
+  <rect class="front" x="6" y="14" width="42" height="30" fill="#ACBFD3"/>
+  <rect class="deep" x="10" y="17.5" width="15" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="21" y="18.4" width="2.6" height="1.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="10" y="22.1" width="15" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="21" y="23" width="2.6" height="1.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="10" y="26.7" width="15" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="21" y="27.6" width="2.6" height="1.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="28" y="17.5" width="15" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="39" y="18.4" width="2.6" height="1.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="28" y="22.1" width="15" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="39" y="23" width="2.6" height="1.2" fill="#ECF0F5" stroke="none"/>
+  <rect class="deep" x="28" y="26.7" width="15" height="3" fill="#415D7A" stroke="none"/>
+  <rect class="screen" x="39" y="27.6" width="2.6" height="1.2" fill="#ECF0F5" stroke="none"/>
+  <polyline class="deep" points="10,33 33,33" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="10,35.5 33,35.5" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="10,38 33,38" stroke="#415D7A" stroke-width="0.9"/>
+  <circle class="screen" cx="42" cy="38" r="2" fill="#ECF0F5" stroke-width="0.75"/>
+  <polyline class="deep" points="42,36.9 42,38.2" stroke="#415D7A" stroke-width="0.75"/>
+  <circle class="ok" cx="37.5" cy="38" r="0.85" fill="#3C9A5F" stroke="none"/>
+</svg>

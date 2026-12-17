@@ -1,0 +1,344 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Freistich (DIN 509 Reihe 1 und 2, r x t1 mit f und t2 aus der Normtabelle: Werte nach Tabellenbuch, Handprüfung):
+# Wellenabsatz D links, Welle d rechts; Form E: Einstich nur in die Zylinderfläche, Rundung r am Grund an der
+# Planfläche, Auslauf unter 15°; Form F: zusätzlich t2 in die Planfläche mit 8°-Schräge (Deutung des Normbilds).
+# Maßstäblich ist er auf dem Blatt klein: die Bezeichnung "DIN 509 - E0,6x0,3" (Felder aus Form und Größe) steht an
+# einer Hinweislinie mit Pfeil auf den Einstich.  Visio: Aussparung.
+master: Undercut
+name.de: Freistich
+name.en: Undercut
+name.es: Entalladura
+name.it: Gola di scarico
+name.fr: Dégagement
+prompt.de: Freistich nach DIN 509 (Form E oder F) am Wellenabsatz, maßstäblich aus den Durchmessern und der Größe r × t1, mit der Bezeichnung an einer Hinweislinie.
+prompt.en: Undercut to DIN 509 (form E or F) at a shaft shoulder, to scale from the diameters and the size r × t1, with its designation on a leader.
+prompt.es: Entalladura según DIN 509 (forma E o F) en un resalte del eje, a escala según los diámetros y r × t1, con su designación.
+prompt.it: Gola di scarico secondo DIN 509 (forma E o F) su uno spallamento, in scala dai diametri e da r × t1, con la sua designazione.
+prompt.fr: Dégagement selon la DIN 509 (forme E ou F) à un épaulement, à l'échelle selon les diamètres et r × t1, avec sa désignation.
+keywords.de: Freistich, Einstich, Wellenabsatz, DIN 509, Form E, Form F, Aussparung
+keywords.en: undercut, relief groove, shaft shoulder, DIN 509, form E, form F
+keywords.es: entalladura, ranura de alivio, resalte, DIN 509, forma E, forma F
+keywords.it: gola di scarico, scarico, spallamento, DIN 509, forma E, forma F
+keywords.fr: dégagement, gorge de dégagement, épaulement, DIN 509, forme E, forme F
+text.de: DIN 509 – {fld 0}{fld 1}
+text.en: DIN 509 – {fld 0}{fld 1}
+text.es: DIN 509 – {fld 0}{fld 1}
+text.it: DIN 509 – {fld 0}{fld 1}
+text.fr: DIN 509 – {fld 0}{fld 1}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.LS+User.DS)
+Height = GUARD(User.DL)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# Index in der Größenliste
+I: Value = MAX(0,LOOKUP(Prop.Size,Prop.Size.Format))
+# 0 Form E, 1 Form F
+FF: Value = MAX(0,LOOKUP(Prop.Form,Prop.Form.Format))
+# Wellendurchmesser d
+DS: Value = MAX(Prop.Small*1 mm,2 mm)
+# Absatzdurchmesser D
+DL: Value = MAX(Prop.Large*1 mm,User.DS+2 mm)
+# Länge des Absatzes
+LS: Value = User.DL*0.4
+# Radius r
+R: Value = (IF(User.I=0,0.4,IF(User.I=1,0.6,IF(User.I=2,0.6,IF(User.I=3,0.8,IF(User.I=4,1,IF(User.I=5,1,IF(User.I=6,1.2,IF(User.I=7,1.6,IF(User.I=8,2.5,4))))))))))*1 mm
+# Einstichtiefe t1
+T1: Value = (IF(User.I=0,0.2,IF(User.I=1,0.2,IF(User.I=2,0.3,IF(User.I=3,0.3,IF(User.I=4,0.2,IF(User.I=5,0.4,IF(User.I=6,0.2,IF(User.I=7,0.3,IF(User.I=8,0.4,0.5))))))))))*1 mm
+# Breite f
+F: Value = (IF(User.I=0,2,IF(User.I=1,2,IF(User.I=2,2.5,IF(User.I=3,2.5,IF(User.I=4,2.5,IF(User.I=5,4,IF(User.I=6,2.5,IF(User.I=7,4,IF(User.I=8,5,7))))))))))*1 mm
+# Tiefe t2 in der Planfläche (Form F)
+T2: Value = (IF(User.I=0,0.1,IF(User.I=1,0.1,IF(User.I=2,0.2,IF(User.I=3,0.05,IF(User.I=4,0.1,IF(User.I=5,0.3,IF(User.I=6,0.1,IF(User.I=7,0.2,IF(User.I=8,0.3,0.3))))))))))*1 mm
+# Wellenradius
+RS: Value = User.DS*0.5
+# linkes Ende der Bezugslinie (Platz für das Symbol)
+RL: Value = Controls.Row_1-TxtWidth*0.5-(0 mm)
+# Höhe der Bezugslinie unter dem Text
+RY: Value = Controls.Row_1.Y-TxtHeight*0.5
+# Anfang der Hinweislinie
+RX: Value = IF(User.LS+User.F*0.5<Controls.Row_1,User.RL,Controls.Row_1+TxtWidth*0.5)
+# Richtung der Hinweislinie
+RA: Value = ATAN2((Height*0.5+User.RS-User.T1)-User.RY,(User.LS+User.F*0.5)-User.RX)
+
+[Property]
+Size: Type = 1
+      Label.de = "Größe r × t1"
+      Label.en = "Size r × t1"
+      Label.es = "Tamaño r × t1"
+      Label.it = "Dimensione r × t1"
+      Label.fr = "Taille r × t1"
+      Prompt.de = "Radius × Tiefe nach DIN 509"
+      Prompt.en = "Radius × depth to DIN 509"
+      Prompt.es = "Radio × profundidad según DIN 509"
+      Prompt.it = "Raggio × profondità secondo DIN 509"
+      Prompt.fr = "Rayon × profondeur selon la DIN 509"
+      Format.de = "0,4×0,2;0,6×0,2;0,6×0,3;0,8×0,3;1×0,2;1×0,4;1,2×0,2;1,6×0,3;2,5×0,4;4×0,5"
+      Format.en = "0.4×0.2;0.6×0.2;0.6×0.3;0.8×0.3;1×0.2;1×0.4;1.2×0.2;1.6×0.3;2.5×0.4;4×0.5"
+      Format.es = "0,4×0,2;0,6×0,2;0,6×0,3;0,8×0,3;1×0,2;1×0,4;1,2×0,2;1,6×0,3;2,5×0,4;4×0,5"
+      Format.it = "0,4×0,2;0,6×0,2;0,6×0,3;0,8×0,3;1×0,2;1×0,4;1,2×0,2;1,6×0,3;2,5×0,4;4×0,5"
+      Format.fr = "0,4×0,2;0,6×0,2;0,6×0,3;0,8×0,3;1×0,2;1×0,4;1,2×0,2;1,6×0,3;2,5×0,4;4×0,5"
+      Value = INDEX(2,Prop.Size.Format)
+Small: Type = 2
+       Label.de = "Wellendurchmesser d (mm)"
+       Label.en = "Shaft diameter d (mm)"
+       Label.es = "Diámetro del eje d (mm)"
+       Label.it = "Diametro dell'albero d (mm)"
+       Label.fr = "Diamètre de l'arbre d (mm)"
+       Prompt.de = "Durchmesser der Welle mit dem Freistich"
+       Prompt.en = "Diameter of the shaft with the undercut"
+       Prompt.es = "Diámetro del eje con la entalladura"
+       Prompt.it = "Diametro dell'albero con la gola"
+       Prompt.fr = "Diamètre de l'arbre avec le dégagement"
+       Value = 20
+Large: Type = 2
+       Label.de = "Absatzdurchmesser D (mm)"
+       Label.en = "Shoulder diameter D (mm)"
+       Label.es = "Diámetro del resalte D (mm)"
+       Label.it = "Diametro dello spallamento D (mm)"
+       Label.fr = "Diamètre de l'épaulement D (mm)"
+       Prompt.de = "Durchmesser des Wellenabsatzes"
+       Prompt.en = "Diameter of the shoulder"
+       Prompt.es = "Diámetro del resalte"
+       Prompt.it = "Diametro dello spallamento"
+       Prompt.fr = "Diamètre de l'épaulement"
+       Value = 30
+Form: Type = 1
+      Label.de = "Form"
+      Label.en = "Form"
+      Label.es = "Forma"
+      Label.it = "Forma"
+      Label.fr = "Forme"
+      Prompt.de = "Form E oder F nach DIN 509"
+      Prompt.en = "Form E or F to DIN 509"
+      Prompt.es = "Forma E o F según DIN 509"
+      Prompt.it = "Forma E o F secondo DIN 509"
+      Prompt.fr = "Forme E ou F selon la DIN 509"
+      Format.de = "Form E (Zylinderfläche);Form F (Zylinder- und Planfläche)"
+      Format.en = "Form E (cylinder face);Form F (cylinder and plane face)"
+      Format.es = "Forma E (superficie cilíndrica);Forma F (superficie cilíndrica y plana)"
+      Format.it = "Forma E (superficie cilindrica);Forma F (superficie cilindrica e piana)"
+      Format.fr = "Forme E (surface cylindrique);Forme F (surfaces cylindrique et plane)"
+      Value = INDEX(0,Prop.Form.Format)
+
+[Actions]
+Size: Action = 0
+      Menu.de = "Größe r × t1"
+      Menu.en = "Size r × t1"
+      Menu.es = "Tamaño r × t1"
+      Menu.it = "Dimensione r × t1"
+      Menu.fr = "Taille r × t1"
+Size0: Action = SETF(GETREF(Prop.Size),"INDEX(0,Prop.Size.Format)")
+       Checked = User.I=0; FlyoutChild = TRUE
+       Menu.de = "0,4×0,2"
+       Menu.en = "0.4×0.2"
+       Menu.es = "0,4×0,2"
+       Menu.it = "0,4×0,2"
+       Menu.fr = "0,4×0,2"
+Size1: Action = SETF(GETREF(Prop.Size),"INDEX(1,Prop.Size.Format)")
+       Checked = User.I=1; FlyoutChild = TRUE
+       Menu.de = "0,6×0,2"
+       Menu.en = "0.6×0.2"
+       Menu.es = "0,6×0,2"
+       Menu.it = "0,6×0,2"
+       Menu.fr = "0,6×0,2"
+Size2: Action = SETF(GETREF(Prop.Size),"INDEX(2,Prop.Size.Format)")
+       Checked = User.I=2; FlyoutChild = TRUE
+       Menu.de = "0,6×0,3"
+       Menu.en = "0.6×0.3"
+       Menu.es = "0,6×0,3"
+       Menu.it = "0,6×0,3"
+       Menu.fr = "0,6×0,3"
+Size3: Action = SETF(GETREF(Prop.Size),"INDEX(3,Prop.Size.Format)")
+       Checked = User.I=3; FlyoutChild = TRUE
+       Menu.de = "0,8×0,3"
+       Menu.en = "0.8×0.3"
+       Menu.es = "0,8×0,3"
+       Menu.it = "0,8×0,3"
+       Menu.fr = "0,8×0,3"
+Size4: Action = SETF(GETREF(Prop.Size),"INDEX(4,Prop.Size.Format)")
+       Checked = User.I=4; FlyoutChild = TRUE
+       Menu.de = "1×0,2"
+       Menu.en = "1×0.2"
+       Menu.es = "1×0,2"
+       Menu.it = "1×0,2"
+       Menu.fr = "1×0,2"
+Size5: Action = SETF(GETREF(Prop.Size),"INDEX(5,Prop.Size.Format)")
+       Checked = User.I=5; FlyoutChild = TRUE
+       Menu.de = "1×0,4"
+       Menu.en = "1×0.4"
+       Menu.es = "1×0,4"
+       Menu.it = "1×0,4"
+       Menu.fr = "1×0,4"
+Size6: Action = SETF(GETREF(Prop.Size),"INDEX(6,Prop.Size.Format)")
+       Checked = User.I=6; FlyoutChild = TRUE
+       Menu.de = "1,2×0,2"
+       Menu.en = "1.2×0.2"
+       Menu.es = "1,2×0,2"
+       Menu.it = "1,2×0,2"
+       Menu.fr = "1,2×0,2"
+Size7: Action = SETF(GETREF(Prop.Size),"INDEX(7,Prop.Size.Format)")
+       Checked = User.I=7; FlyoutChild = TRUE
+       Menu.de = "1,6×0,3"
+       Menu.en = "1.6×0.3"
+       Menu.es = "1,6×0,3"
+       Menu.it = "1,6×0,3"
+       Menu.fr = "1,6×0,3"
+Size8: Action = SETF(GETREF(Prop.Size),"INDEX(8,Prop.Size.Format)")
+       Checked = User.I=8; FlyoutChild = TRUE
+       Menu.de = "2,5×0,4"
+       Menu.en = "2.5×0.4"
+       Menu.es = "2,5×0,4"
+       Menu.it = "2,5×0,4"
+       Menu.fr = "2,5×0,4"
+Size9: Action = SETF(GETREF(Prop.Size),"INDEX(9,Prop.Size.Format)")
+       Checked = User.I=9; FlyoutChild = TRUE
+       Menu.de = "4×0,5"
+       Menu.en = "4×0.5"
+       Menu.es = "4×0,5"
+       Menu.it = "4×0,5"
+       Menu.fr = "4×0,5"
+Form: Action = 0
+      Menu.de = "Form"
+      Menu.en = "Form"
+      Menu.es = "Forma"
+      Menu.it = "Forma"
+      Menu.fr = "Forme"
+Form0: Action = SETF(GETREF(Prop.Form),"INDEX(0,Prop.Form.Format)")
+       Checked = User.FF=0; FlyoutChild = TRUE
+       Menu.de = "Form E (Zylinderfläche)"
+       Menu.en = "Form E (cylinder face)"
+       Menu.es = "Forma E (superficie cilíndrica)"
+       Menu.it = "Forma E (superficie cilindrica)"
+       Menu.fr = "Forme E (surface cylindrique)"
+Form1: Action = SETF(GETREF(Prop.Form),"INDEX(1,Prop.Form.Format)")
+       Checked = User.FF=1; FlyoutChild = TRUE
+       Menu.de = "Form F (Zylinder- und Planfläche)"
+       Menu.en = "Form F (cylinder and plane face)"
+       Menu.es = "Forma F (superficie cilíndrica y plana)"
+       Menu.it = "Forma F (superficie cilindrica e piana)"
+       Menu.fr = "Forme F (surfaces cylindrique et plane)"
+
+[Field]
+Row  Value = IF(User.FF=0,"E","F"); Format = "@"; Type = 0
+Row  Value = Prop.Size; Format = "@"; Type = 0
+
+[Controls]
+Row_1: X = Width*0.8; Y = Height+4 mm+TxtHeight*0.5
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.FF=0)
+MoveTo  X = 0 mm; Y = Height
+LineTo  X = User.LS; Y = Height*0.5+(User.DL*0.5)
+LineTo  X = User.LS; Y = Height*0.5+(User.RS-User.T1+User.R)
+EllipticalArcTo  X = User.LS+User.R; Y = Height*0.5+(User.RS-User.T1); A = User.LS+User.R*0.2929; B = Height*0.5+(User.RS-User.T1+User.R*0.2929); C = 0 deg; D = 1
+LineTo  X = MAX(User.LS+User.F-User.T1*3.732,User.LS+User.R); Y = Height*0.5+(User.RS-User.T1)
+LineTo  X = User.LS+User.F; Y = Height*0.5+(User.RS)
+LineTo  X = Width; Y = Height*0.5+(User.RS)
+LineTo  X = Width; Y = Height*0.5-(User.RS)
+LineTo  X = User.LS+User.F; Y = Height*0.5-(User.RS)
+LineTo  X = MAX(User.LS+User.F-User.T1*3.732,User.LS+User.R); Y = Height*0.5-(User.RS-User.T1)
+LineTo  X = User.LS+User.R; Y = Height*0.5-(User.RS-User.T1)
+EllipticalArcTo  X = User.LS; Y = Height*0.5-(User.RS-User.T1+User.R); A = User.LS+User.R*0.2929; B = Height*0.5-(User.RS-User.T1+User.R*0.2929); C = 0 deg; D = 1
+LineTo  X = User.LS; Y = Height*0.5-(User.DL*0.5)
+LineTo  X = 0 mm; Y = 0 mm
+LineTo  X = 0 mm; Y = Height
+
+[Geometry]
+NoShow = NOT(User.FF=1)
+MoveTo  X = 0 mm; Y = Height
+LineTo  X = User.LS; Y = Height*0.5+(User.DL*0.5)
+LineTo  X = User.LS; Y = Height*0.5+(User.RS-User.T1+User.R+User.T2*7.115)
+LineTo  X = User.LS-User.T2; Y = Height*0.5+(User.RS-User.T1+User.R)
+EllipticalArcTo  X = User.LS-User.T2+User.R; Y = Height*0.5+(User.RS-User.T1); A = User.LS-User.T2+User.R*0.2929; B = Height*0.5+(User.RS-User.T1+User.R*0.2929); C = 0 deg; D = 1
+LineTo  X = MAX(User.LS+User.F-User.T1*3.732,User.LS-User.T2+User.R); Y = Height*0.5+(User.RS-User.T1)
+LineTo  X = User.LS+User.F; Y = Height*0.5+(User.RS)
+LineTo  X = Width; Y = Height*0.5+(User.RS)
+LineTo  X = Width; Y = Height*0.5-(User.RS)
+LineTo  X = User.LS+User.F; Y = Height*0.5-(User.RS)
+LineTo  X = MAX(User.LS+User.F-User.T1*3.732,User.LS-User.T2+User.R); Y = Height*0.5-(User.RS-User.T1)
+LineTo  X = User.LS-User.T2+User.R; Y = Height*0.5-(User.RS-User.T1)
+EllipticalArcTo  X = User.LS-User.T2; Y = Height*0.5-(User.RS-User.T1+User.R); A = User.LS-User.T2+User.R*0.2929; B = Height*0.5-(User.RS-User.T1+User.R*0.2929); C = 0 deg; D = 1
+LineTo  X = User.LS; Y = Height*0.5-(User.RS-User.T1+User.R+User.T2*7.115)
+LineTo  X = User.LS; Y = Height*0.5-(User.DL*0.5)
+LineTo  X = 0 mm; Y = 0 mm
+LineTo  X = 0 mm; Y = Height
+
+[Part Thin]
+# dünne Linien (ISO 128: Gewindegrund, ISO 6410) in halber Linienbreite
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 1
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!User.RL; Y = Sheet.1!User.RY
+LineTo  X = Sheet.1!Controls.Row_1+Sheet.1!TxtWidth*0.5; Y = Sheet.1!User.RY
+MoveTo  X = Sheet.1!User.RX; Y = Sheet.1!User.RY
+LineTo  X = Sheet.1!User.LS+Sheet.1!User.F*0.5; Y = Sheet.1!Height*0.5+Sheet.1!User.RS-Sheet.1!User.T1
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5
+
+[Part Ink]
+# volle Flächen in der Linienfarbe (Pfeilspitzen der Hinweislinien)
+[Shape]
+LineColor = Sheet.1!LineColor
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Sheet.1!User.LS+Sheet.1!User.F*0.5; Y = Sheet.1!Height*0.5+Sheet.1!User.RS-Sheet.1!User.T1
+LineTo  X = Sheet.1!User.LS+Sheet.1!User.F*0.5-COS(Sheet.1!User.RA)*2.5 mm*ThePage!DrawingScale/ThePage!PageScale+SIN(Sheet.1!User.RA)*0.6 mm*ThePage!DrawingScale/ThePage!PageScale; Y = Sheet.1!Height*0.5+Sheet.1!User.RS-Sheet.1!User.T1-SIN(Sheet.1!User.RA)*2.5 mm*ThePage!DrawingScale/ThePage!PageScale-COS(Sheet.1!User.RA)*0.6 mm*ThePage!DrawingScale/ThePage!PageScale
+LineTo  X = Sheet.1!User.LS+Sheet.1!User.F*0.5-COS(Sheet.1!User.RA)*2.5 mm*ThePage!DrawingScale/ThePage!PageScale-SIN(Sheet.1!User.RA)*0.6 mm*ThePage!DrawingScale/ThePage!PageScale; Y = Sheet.1!Height*0.5+Sheet.1!User.RS-Sheet.1!User.T1-SIN(Sheet.1!User.RA)*2.5 mm*ThePage!DrawingScale/ThePage!PageScale+COS(Sheet.1!User.RA)*0.6 mm*ThePage!DrawingScale/ThePage!PageScale
+LineTo  X = Sheet.1!User.LS+Sheet.1!User.F*0.5; Y = Sheet.1!Height*0.5+Sheet.1!User.RS-Sheet.1!User.T1

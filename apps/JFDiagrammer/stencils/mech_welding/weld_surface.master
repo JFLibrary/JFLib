@@ -1,0 +1,132 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Nahtoberfläche (ISO 2553 Zusatzsymbole): flach (Strich 4,8 mm), gewölbt, hohl (Bogen 1 mm Stich), kerbfrei (Mulde mit
+# Stiel, nach ISO 2553:1992 Tabelle 3 d -- die Form ist eine Deutung des Bilds); 1 mm über das Grundsymbol setzen.
+# Die Schweißangabe hat dieselbe Liste.  Visio: Konturen.
+master: Weld surface
+name.de: Nahtoberfläche
+name.en: Weld surface
+name.es: Superficie del cordón
+name.it: Superficie del cordone
+name.fr: Surface du cordon
+prompt.de: Zusatzsymbol der Nahtoberfläche nach ISO 2553 (flach, gewölbt, hohl, kerbfrei) über einem Stumpfnahtsymbol.
+prompt.en: Supplementary symbol of the weld surface to ISO 2553 (flat, convex, concave, toes blended) above a butt weld symbol.
+prompt.es: Símbolo suplementario de la superficie según ISO 2553 (plana, convexa, cóncava, transición suave) sobre un símbolo a tope.
+prompt.it: Simbolo supplementare della superficie secondo ISO 2553 (piana, convessa, concava, raccordo dolce) sopra un simbolo di testa.
+prompt.fr: Symbole supplémentaire de la surface selon l'ISO 2553 (plate, convexe, concave, raccordement) au-dessus d'un symbole bout à bout.
+keywords.de: Konturen, Nahtoberfläche, flach, gewölbt, hohl, kerbfrei, Zusatzsymbol, ISO 2553
+keywords.en: contour, weld surface, flush, convex, concave, supplementary symbol, ISO 2553
+keywords.es: contorno, superficie, plana, convexa, cóncava, ISO 2553
+keywords.it: contorno, superficie, piana, convessa, concava, ISO 2553
+keywords.fr: contour, surface, plate, convexe, concave, ISO 2553
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(6*User.U)
+Height = GUARD(3.5*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+# 0 flach, 1 gewölbt, 2 hohl, 3 kerbfrei
+C: Value = MAX(0,LOOKUP(Prop.Surface,Prop.Surface.Format))
+
+[Property]
+Surface: Type = 1
+         Label.de = "Nahtoberfläche"
+         Label.en = "Weld surface"
+         Label.es = "Superficie del cordón"
+         Label.it = "Superficie del cordone"
+         Label.fr = "Surface du cordon"
+         Prompt.de = "Form der Nahtoberfläche nach ISO 2553"
+         Prompt.en = "Shape of the weld surface to ISO 2553"
+         Prompt.es = "Forma de la superficie según ISO 2553"
+         Prompt.it = "Forma della superficie secondo ISO 2553"
+         Prompt.fr = "Forme de la surface selon l'ISO 2553"
+         Format.de = "Flach;Gewölbt;Hohl;Kerbfrei"
+         Format.en = "Flat (flush);Convex;Concave;Toes blended smoothly"
+         Format.es = "Plana;Convexa;Cóncava;Transición suave"
+         Format.it = "Piana;Convessa;Concava;Raccordo dolce"
+         Format.fr = "Plate;Convexe;Concave;Raccordement progressif"
+         Value = INDEX(0,Prop.Surface.Format)
+
+[Actions]
+Surface: Action = 0
+         Menu.de = "Nahtoberfläche"
+         Menu.en = "Weld surface"
+         Menu.es = "Superficie del cordón"
+         Menu.it = "Superficie del cordone"
+         Menu.fr = "Surface du cordon"
+Surface0: Action = SETF(GETREF(Prop.Surface),"INDEX(0,Prop.Surface.Format)")
+          Checked = User.C=0; FlyoutChild = TRUE
+          Menu.de = "Flach"
+          Menu.en = "Flat (flush)"
+          Menu.es = "Plana"
+          Menu.it = "Piana"
+          Menu.fr = "Plate"
+Surface1: Action = SETF(GETREF(Prop.Surface),"INDEX(1,Prop.Surface.Format)")
+          Checked = User.C=1; FlyoutChild = TRUE
+          Menu.de = "Gewölbt"
+          Menu.en = "Convex"
+          Menu.es = "Convexa"
+          Menu.it = "Convessa"
+          Menu.fr = "Convexe"
+Surface2: Action = SETF(GETREF(Prop.Surface),"INDEX(2,Prop.Surface.Format)")
+          Checked = User.C=2; FlyoutChild = TRUE
+          Menu.de = "Hohl"
+          Menu.en = "Concave"
+          Menu.es = "Cóncava"
+          Menu.it = "Concava"
+          Menu.fr = "Concave"
+Surface3: Action = SETF(GETREF(Prop.Surface),"INDEX(3,Prop.Surface.Format)")
+          Checked = User.C=3; FlyoutChild = TRUE
+          Menu.de = "Kerbfrei"
+          Menu.en = "Toes blended smoothly"
+          Menu.es = "Transición suave"
+          Menu.it = "Raccordo dolce"
+          Menu.fr = "Raccordement progressif"
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=0)
+MoveTo  X = 0.6*User.U; Y = 0.8*User.U
+LineTo  X = 5.4*User.U; Y = 0.8*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=1)
+MoveTo  X = 0.6*User.U; Y = 0.8*User.U
+EllipticalArcTo  X = 5.4*User.U; Y = 0.8*User.U; A = 3*User.U; B = 1.8*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=2)
+MoveTo  X = 0.6*User.U; Y = 1.8*User.U
+EllipticalArcTo  X = 5.4*User.U; Y = 1.8*User.U; A = 3*User.U; B = 0.8*User.U; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=3)
+MoveTo  X = 3*User.U; Y = 0.8*User.U
+LineTo  X = 3*User.U; Y = 2.8*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.C=3)
+MoveTo  X = 1.7*User.U; Y = 1.9*User.U
+EllipticalArcTo  X = 4.3*User.U; Y = 1.9*User.U; A = 3*User.U; B = 0.8*User.U; C = 0 deg; D = 1

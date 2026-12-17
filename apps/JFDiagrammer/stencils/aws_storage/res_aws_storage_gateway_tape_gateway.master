@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Storage Gateway Tape Gateway
+name.de: AWS Storage Gateway Tape Gateway
+name.en: AWS Storage Gateway Tape Gateway
+name.es: AWS Storage Gateway Tape Gateway
+name.it: AWS Storage Gateway Tape Gateway
+name.fr: AWS Storage Gateway Tape Gateway
+prompt.de: AWS Storage Gateway Tape Gateway: AWS-Ressource (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Storage Gateway Tape Gateway: AWS resource (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Storage Gateway Tape Gateway: Recurso de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Storage Gateway Tape Gateway: Risorsa AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Storage Gateway Tape Gateway : Ressource AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Storage Gateway Tape Gateway, AWS, Speicher, Storage, Gateway, Tape
+keywords.en: AWS Storage Gateway Tape Gateway, AWS, Storage, Gateway, Tape
+keywords.es: AWS Storage Gateway Tape Gateway, AWS, Almacenamiento, Storage, Gateway, Tape
+keywords.it: AWS Storage Gateway Tape Gateway, AWS, Archiviazione, Storage, Gateway, Tape
+keywords.fr: AWS Storage Gateway Tape Gateway, AWS, Stockage, Storage, Gateway, Tape
+text.de: AWS Storage Gateway Tape Gateway
+text.en: AWS Storage Gateway Tape Gateway
+text.es: AWS Storage Gateway Tape Gateway
+text.it: AWS Storage Gateway Tape Gateway
+text.fr: AWS Storage Gateway Tape Gateway
+line_style: Connector
+svg: Res_AWS-Storage-Gateway_Tape-Gateway_48.svg
+include: ../aws_common/icon.inc

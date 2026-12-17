@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Person 2: a standing figure</title>
+  <path class="tint" d="M24 15H40C42.2 15 44 16.8 44 19V31H40V45H33.5V33H30.5V45H24V31H20V19C20 16.8 21.8 15 24 15Z" fill="#4F7396"/>
+  <circle class="body" cx="32" cy="8" r="5.5" fill="#F7F8FA"/>
+</svg>

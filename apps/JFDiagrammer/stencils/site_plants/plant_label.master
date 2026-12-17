@@ -1,0 +1,126 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Pflanzenbeschriftung (SH-196, Visio: „Pflanzenbes…“): wie die Beschriftung gerade Linie der Anmerkungen (JD31,
+# make_annotations.py, Papiergröße 40 x 8 mm): Text über dem Unterstrich, Bezugslinie vom näheren Ende zur Spitze
+# (Controls.Association, msvStructureType Callout: auf eine Pflanze gezogen klebt die Spitze dort und die
+# Beschriftung wandert mit); die Spitze endet in einem Punkt (sie liegt in der Fläche der Pflanze, ISO 128-22).
+# Text: Anzahl und Pflanzenname aus den Shape-Daten (Felder), z. B. „3 Acer campestre“.
+master: Plant label
+name.de: Pflanzenbeschriftung
+name.en: Plant label
+name.es: Rótulo de planta
+name.it: Etichetta pianta
+name.fr: Étiquette de plante
+prompt.de: Anzahl und Name einer Pflanze mit Zeiger: ziehen Sie den gelben Punkt auf die Pflanze, die Beschriftung wandert mit ihr; Anzahl und Name in den Shape-Daten.
+prompt.en: Number and name of a plant with a leader: drag the yellow handle onto the plant, the label moves with it; number and name in the shape data.
+prompt.es: Cantidad y nombre de una planta con línea guía: arrastre el punto amarillo hasta la planta, el rótulo se mueve con ella; cantidad y nombre en los datos de forma.
+prompt.it: Quantità e nome di una pianta con linea guida: trascina il punto giallo sulla pianta, l'etichetta la segue; quantità e nome nei dati della forma.
+prompt.fr: Nombre et nom d'une plante avec ligne de repère : faites glisser la poignée jaune sur la plante, l'étiquette la suit ; nombre et nom dans les données de forme.
+keywords.de: Pflanzenbeschriftung, Beschriftung, Pflanzenliste, Pflanzname, Stückzahl, Bezugslinie, Pflanze, Bepflanzung, Garten, Grünfläche, Lageplan, Landschaftsplan
+keywords.en: plant label, label, plant list, plant name, quantity, leader, plant, planting, garden, green space, site plan, landscape plan
+keywords.es: rótulo, etiqueta, lista de plantas, nombre, cantidad, planta, plantación, jardín, zona verde, plano de situación
+keywords.it: etichetta, elenco piante, nome, quantità, linea guida, pianta, piantagione, giardino, area verde, planimetria
+keywords.fr: étiquette, liste des plantes, nom, quantité, ligne de repère, plante, plantation, jardin, espace vert, plan de masse
+text.de: {fld 0} {fld 1}
+text.en: {fld 0} {fld 1}
+text.es: {fld 0} {fld 1}
+text.it: {fld 0} {fld 1}
+text.fr: {fld 0} {fld 1}
+style: Text Only
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 8 mm
+Height.us = 0.3 in
+VerticalAlign = 2
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 1 mm
+BottomMargin.us = 0.04 in
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+LinePattern = 1
+
+[User]
+msvStructureType: Value = "Callout"
+msvShapeCategories: Value = "Callout"
+msvSDCalloutNoHighlight: Value = FALSE
+Ax: Value = Controls.Association
+Ay: Value = Controls.Association.Y
+Out: Value = OR(User.Ax<0,User.Ax>Width,User.Ay<0,User.Ay>Height)
+# das Ende des Unterstrichs, das der Spitze näher ist
+E: Value = IF(User.Ax<Width*0.5,0,Width)
+# Radius des Punkts an der Spitze
+Dot: Value = 0.8 mm
+     Value.us = 0.03 in
+
+[Paragraph]
+Row  HorzAlign = IF(User.Ax<Width*0.5,0,2)
+
+[Property]
+Count: Type = 2
+       Label.de = "Anzahl"
+       Label.en = "Number"
+       Label.es = "Cantidad"
+       Label.it = "Quantità"
+       Label.fr = "Nombre"
+       Prompt.de = "Anzahl der Pflanzen (die Zahl vor dem Namen)"
+       Prompt.en = "Number of plants (the figure before the name)"
+       Prompt.es = "Número de plantas (la cifra delante del nombre)"
+       Prompt.it = "Numero di piante (la cifra prima del nome)"
+       Prompt.fr = "Nombre de plantes (le chiffre devant le nom)"
+       Format = "0"
+       Value = 3
+Plant: Type = 0
+       Label.de = "Pflanze"
+       Label.en = "Plant"
+       Label.es = "Planta"
+       Label.it = "Pianta"
+       Label.fr = "Plante"
+       Prompt.de = "Name der Pflanze (botanisch oder deutsch)"
+       Prompt.en = "Name of the plant (botanical or common)"
+       Prompt.es = "Nombre de la planta (botánico o común)"
+       Prompt.it = "Nome della pianta (botanico o comune)"
+       Prompt.fr = "Nom de la plante (botanique ou courant)"
+       Value = "Acer campestre"
+
+[Field]
+Row  Value = Prop.Count; Format = "0"; Type = 2
+Row  Value = Prop.Plant; Format = "@"; Type = 0
+
+# Unterstrich
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+# Bezugslinie
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.Out)
+MoveTo  X = User.E; Y = 0
+LineTo  X = User.Ax; Y = User.Ay
+
+# Punkt in Linienfarbe
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(User.Out)
+Ellipse  X = User.Ax; Y = User.Ay; A = User.Ax+User.Dot; B = User.Ay; C = User.Ax; D = User.Ay+User.Dot
+
+[Controls]
+Association: X = -15 mm; Y = -12 mm
+             X.us = -0.6 in
+             Y.us = -0.5 in
+             XDyn = User.E; YDyn = 0
+             XCon = 2; YCon = 2; CanGlue = FALSE
+             Tip.de = "Zeiger auf das Ziel ziehen"
+             Tip.en = "Drag the pointer onto the target"
+             Tip.es = "Arrastre el puntero hasta el destino"
+             Tip.it = "Trascina il puntatore sulla destinazione"
+             Tip.fr = "Faites glisser le pointeur sur la cible"

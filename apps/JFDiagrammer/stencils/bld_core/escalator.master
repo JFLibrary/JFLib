@@ -1,0 +1,174 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Fahrtreppe (SH-180; Visio: „Rolltreppe“): 1,60 x 7,50 m; Balustraden links und rechts (Flächen), dazwischen das
+# Stufenband mit Stufenlinien (40 cm), oben und unten die Kammplatten; Pfeil hinauf oder hinab nach Prop.Direction.
+master: Escalator
+name.de: Fahrtreppe
+name.en: Escalator
+name.es: Escalera mecánica
+name.it: Scala mobile
+name.fr: Escalier mécanique
+prompt.de: Fahrtreppe in echter Größe: Balustraden, Stufenband, Kammplatten; der Pfeil zeigt die Fahrrichtung (Shape-Daten).
+prompt.en: Escalator in real size: balustrades, step band, comb plates; the arrow shows the direction (shape data).
+prompt.es: Escalera mecánica a tamaño real; la flecha indica el sentido.
+prompt.it: Scala mobile in scala reale; la freccia indica il verso.
+prompt.fr: Escalier mécanique en taille réelle ; la flèche indique le sens.
+keywords.de: Fahrtreppe, Rolltreppe, Rolltreppe aufwärts, Treppe, Stufen, Lauflinie, Treppenhaus, Gebäudekern, DIN 1356
+keywords.en: escalator, moving stairs, stairs, staircase, steps, walking line, building core
+keywords.es: escalera mecánica, escalera, peldaños, línea de huella, núcleo
+keywords.it: scala mobile, scala, gradini, linea di passo, nucleo
+keywords.fr: escalier mécanique, escalator, escalier, marches, ligne de foulée, noyau
+scale: 1:50
+
+[Shape]
+Width = 1600 mm
+Width.us = 62.99213 in
+Height = 7500 mm
+Height.us = 295.27559 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+# 0 aufwärts, 1 abwärts
+Dn: Value = MAX(0,LOOKUP(Prop.Direction,Prop.Direction.Format))
+
+[Property]
+Direction: Type = 1
+           Label.de = "Fahrrichtung"
+           Label.en = "Direction"
+           Label.es = "Sentido"
+           Label.it = "Verso"
+           Label.fr = "Sens"
+           Prompt.de = "Fahrrichtung, bezogen auf den unteren Rand"
+           Prompt.en = "Direction of travel, seen from the bottom edge"
+           Prompt.es = "Sentido de marcha"
+           Prompt.it = "Verso di marcia"
+           Prompt.fr = "Sens de marche"
+           Format.de = "Aufwärts;Abwärts"
+           Format.en = "Up;Down"
+           Format.es = "Subida;Bajada"
+           Format.it = "Salita;Discesa"
+           Format.fr = "Montée;Descente"
+           Value.de = "Aufwärts"
+           Value.en = "Up"
+           Value.es = "Subida"
+           Value.it = "Salita"
+           Value.fr = "Montée"
+
+[Actions]
+Direction: Action = 0
+           Menu.de = "Fahrrichtung"
+           Menu.en = "Direction"
+           Menu.es = "Sentido"
+           Menu.it = "Verso"
+           Menu.fr = "Sens"
+Direction0: Action = SETF(GETREF(Prop.Direction),"INDEX(0,Prop.Direction.Format)")
+            Checked = User.Dn=0; FlyoutChild = TRUE
+            Menu.de = "Aufwärts"
+            Menu.en = "Up"
+            Menu.es = "Subida"
+            Menu.it = "Salita"
+            Menu.fr = "Montée"
+Direction1: Action = SETF(GETREF(Prop.Direction),"INDEX(1,Prop.Direction.Format)")
+            Checked = User.Dn=1; FlyoutChild = TRUE
+            Menu.de = "Abwärts"
+            Menu.en = "Down"
+            Menu.es = "Bajada"
+            Menu.it = "Discesa"
+            Menu.fr = "Descente"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+
+# Balustrade links
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.14; Y = 0
+LineTo  X = Width*0.14; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Balustrade rechts
+[Geometry]
+MoveTo  X = Width*0.86; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.86; Y = Height
+LineTo  X = Width*0.86; Y = 0
+
+# Kammplatte unten
+[Geometry]
+MoveTo  X = Width*0.16; Y = 0
+LineTo  X = Width*0.84; Y = 0
+LineTo  X = Width*0.84; Y = Height*0.12
+LineTo  X = Width*0.16; Y = Height*0.12
+LineTo  X = Width*0.16; Y = 0
+
+# Kammplatte oben
+[Geometry]
+MoveTo  X = Width*0.16; Y = Height*0.88
+LineTo  X = Width*0.84; Y = Height*0.88
+LineTo  X = Width*0.84; Y = Height
+LineTo  X = Width*0.16; Y = Height
+LineTo  X = Width*0.16; Y = Height*0.88
+
+# Stufenband
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.16; Y = Height*0.17353
+LineTo  X = Width*0.84; Y = Height*0.17353
+MoveTo  X = Width*0.16; Y = Height*0.21706
+LineTo  X = Width*0.84; Y = Height*0.21706
+MoveTo  X = Width*0.16; Y = Height*0.26059
+LineTo  X = Width*0.84; Y = Height*0.26059
+MoveTo  X = Width*0.16; Y = Height*0.30412
+LineTo  X = Width*0.84; Y = Height*0.30412
+MoveTo  X = Width*0.16; Y = Height*0.34765
+LineTo  X = Width*0.84; Y = Height*0.34765
+MoveTo  X = Width*0.16; Y = Height*0.39118
+LineTo  X = Width*0.84; Y = Height*0.39118
+MoveTo  X = Width*0.16; Y = Height*0.43471
+LineTo  X = Width*0.84; Y = Height*0.43471
+MoveTo  X = Width*0.16; Y = Height*0.47824
+LineTo  X = Width*0.84; Y = Height*0.47824
+MoveTo  X = Width*0.16; Y = Height*0.52176
+LineTo  X = Width*0.84; Y = Height*0.52176
+MoveTo  X = Width*0.16; Y = Height*0.56529
+LineTo  X = Width*0.84; Y = Height*0.56529
+MoveTo  X = Width*0.16; Y = Height*0.60882
+LineTo  X = Width*0.84; Y = Height*0.60882
+MoveTo  X = Width*0.16; Y = Height*0.65235
+LineTo  X = Width*0.84; Y = Height*0.65235
+MoveTo  X = Width*0.16; Y = Height*0.69588
+LineTo  X = Width*0.84; Y = Height*0.69588
+MoveTo  X = Width*0.16; Y = Height*0.73941
+LineTo  X = Width*0.84; Y = Height*0.73941
+MoveTo  X = Width*0.16; Y = Height*0.78294
+LineTo  X = Width*0.84; Y = Height*0.78294
+MoveTo  X = Width*0.16; Y = Height*0.82647
+LineTo  X = Width*0.84; Y = Height*0.82647
+
+# Pfeilschaft
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5; Y = Height*0.75
+
+# Pfeil aufwärts
+[Geometry]
+NoFill = TRUE
+NoShow = User.Dn=1
+MoveTo  X = Width*0.5-2.4 mm*User.S*0.5; Y = Height*0.75-2.4 mm*User.S
+LineTo  X = Width*0.5; Y = Height*0.75
+LineTo  X = Width*0.5+2.4 mm*User.S*0.5; Y = Height*0.75-2.4 mm*User.S
+
+# Pfeil abwärts
+[Geometry]
+NoFill = TRUE
+NoShow = User.Dn=0
+MoveTo  X = Width*0.5-2.4 mm*User.S*0.5; Y = Height*0.25+2.4 mm*User.S
+LineTo  X = Width*0.5; Y = Height*0.25
+LineTo  X = Width*0.5+2.4 mm*User.S*0.5; Y = Height*0.25+2.4 mm*User.S

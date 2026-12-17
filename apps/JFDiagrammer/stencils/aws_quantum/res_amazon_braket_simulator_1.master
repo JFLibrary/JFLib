@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Braket Simulator 1
+name.de: Amazon Braket Simulator 1
+name.en: Amazon Braket Simulator 1
+name.es: Amazon Braket Simulator 1
+name.it: Amazon Braket Simulator 1
+name.fr: Amazon Braket Simulator 1
+prompt.de: Amazon Braket Simulator 1: AWS-Ressource (Quantentechnik). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Braket Simulator 1: AWS resource (Quantum Technologies). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Braket Simulator 1: Recurso de AWS (Tecnologías cuánticas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Braket Simulator 1: Risorsa AWS (Tecnologie quantistiche). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Braket Simulator 1 : Ressource AWS (Technologies quantiques). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Braket Simulator 1, AWS, Quantentechnik, Braket, Simulator
+keywords.en: Amazon Braket Simulator 1, AWS, Quantum Technologies, Braket, Simulator
+keywords.es: Amazon Braket Simulator 1, AWS, Tecnologías cuánticas, Braket, Simulator
+keywords.it: Amazon Braket Simulator 1, AWS, Tecnologie quantistiche, Braket, Simulator
+keywords.fr: Amazon Braket Simulator 1, AWS, Technologies quantiques, Braket, Simulator
+text.de: Amazon Braket Simulator 1
+text.en: Amazon Braket Simulator 1
+text.es: Amazon Braket Simulator 1
+text.it: Amazon Braket Simulator 1
+text.fr: Amazon Braket Simulator 1
+line_style: Connector
+svg: Res_Amazon-Braket_Simulator-1_48.svg
+include: ../aws_common/icon.inc

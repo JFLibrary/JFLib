@@ -1,0 +1,13 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Rohrleitungen (SH-090, JD38): Haupt- und Nebenleitungen als Verbinder nach ISO 10628-2, die
+# Fließrichtung als Linienende.  Geschrieben von make_pid.py aus pid_common/sym_pipes.py.
+stencil: Pipelines
+file: pid_pipes
+name.de: Rohrleitungen
+name.en: Pipelines
+name.es: Tuberías
+name.it: Tubazioni
+name.fr: Tuyauteries
+category: process
+masters: major_pipeline, minor_pipeline
+quick: 2

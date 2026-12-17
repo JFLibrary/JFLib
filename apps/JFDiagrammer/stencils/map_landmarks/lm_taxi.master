@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Taxi (SH-217, JD48): Wagen mit Dachschild, Schachbrettband an der Seite und Frontscheibe rechts (eigene
+# Zeichnung).
+master: Map taxi
+name.de: Taxi
+name.en: Taxi
+name.es: Taxi
+name.it: Taxi
+name.fr: Taxi
+prompt.de: Taxi: Taxi mit Dachschild und Schachbrettband; der gelbe Punkt verschiebt den Namen.
+prompt.en: Taxi: a taxi with a roof sign and a chequered band; the yellow handle moves the name.
+prompt.es: Taxi: taxi con letrero en el techo y franja a cuadros; el punto amarillo mueve el nombre.
+prompt.it: Taxi: taxi con insegna sul tetto e fascia a scacchi; il punto giallo sposta il nome.
+prompt.fr: Taxi : taxi avec enseigne sur le toit et bande à damier ; la poignée jaune déplace le nom.
+keywords.de: Taxi, Taxistand, Auto, Fahrdienst, Wegbeschreibung, Karte, Gebäude, Orientierungspunkt
+keywords.en: taxi, cab, taxi rank, car, directions, map, building, landmark
+keywords.es: taxi, parada de taxis, coche, indicaciones, mapa, edificio
+keywords.it: taxi, posteggio taxi, auto, indicazioni, mappa, edificio
+keywords.fr: taxi, station de taxis, voiture, itinéraire, carte, bâtiment, repère
+text.de: Taxi
+text.en: Taxi
+text.es: Taxi
+text.it: Taxi
+text.fr: Taxi
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: lm_taxi.svg
+
+[Shape]
+Width = 14 mm
+Width.us = 0.56 in
+Height = 10.5 mm
+Height.us = 0.42 in
+QuickStyleFillColor = 102
+TxtWidth = MAX(Width*1.6,20 mm)
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtPinX = Controls.TextPos
+TxtPinY = Controls.TextPos.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+BeginArrow = 0
+EndArrow = 0
+QuickStyleType = 3
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineMatrix = 100
+
+[Controls]
+TextPos: X = Width*0.5; Y = -0.5 mm
+         XDyn = Controls.TextPos; YDyn = Controls.TextPos.Y
+         XCon = 0; YCon = 0; CanGlue = FALSE
+         Tip.de = "Text verschieben"
+         Tip.en = "Move the text"
+         Tip.es = "Mover el texto"
+         Tip.it = "Sposta il testo"
+         Tip.fr = "Déplacer le texte"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

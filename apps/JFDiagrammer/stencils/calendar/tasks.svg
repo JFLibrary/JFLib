@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Tasks: a clipboard with three checked lines</title>
+  <rect class="tint" x="8.5" y="7" width="31" height="37" rx="3" fill="#8E8540" stroke="none"/>
+  <rect class="ink" x="8.5" y="7" width="31" height="37" rx="3"/>
+  <rect class="body" x="12.5" y="11.5" width="23" height="29" rx="0.5" fill="#F7F8FA" stroke="none"/>
+  <rect class="ink" x="12.5" y="11.5" width="23" height="29" rx="0.5"/>
+  <rect class="port" x="17.5" y="4.5" width="13" height="8" rx="2" fill="#4F555D" stroke="none"/>
+  <path class="tint" d="M15.5 20L17.5 22L21 18M15.5 27L17.5 29L21 25M15.5 34L17.5 36L21 32" stroke="#3E8A86" stroke-width="2.5"/>
+  <path class="ink" d="M24 20H32.5M24 27H32.5M24 34H30" stroke-width="2"/>
+</svg>

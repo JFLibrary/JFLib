@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Service Catalog
+name.de: AWS Service Catalog
+name.en: AWS Service Catalog
+name.es: AWS Service Catalog
+name.it: AWS Service Catalog
+name.fr: AWS Service Catalog
+prompt.de: AWS Service Catalog: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Service Catalog: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Service Catalog: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Service Catalog: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Service Catalog : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Service Catalog, AWS, Verwaltung und Steuerung, Service, Catalog
+keywords.en: AWS Service Catalog, AWS, Management & Governance, Service, Catalog
+keywords.es: AWS Service Catalog, AWS, Administración y gobernanza, Service, Catalog
+keywords.it: AWS Service Catalog, AWS, Gestione e governance, Service, Catalog
+keywords.fr: AWS Service Catalog, AWS, Gestion et gouvernance, Service, Catalog
+text.de: AWS Service Catalog
+text.en: AWS Service Catalog
+text.es: AWS Service Catalog
+text.it: AWS Service Catalog
+text.fr: AWS Service Catalog
+line_style: Connector
+svg: Arch_AWS-Service-Catalog_48.svg
+include: ../aws_common/icon.inc

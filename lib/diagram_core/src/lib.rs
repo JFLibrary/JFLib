@@ -133,6 +133,7 @@ pub mod a11y;
 pub mod autoconn;
 // (JD22 pages) backgrounds and borders on a page's background page
 pub mod background;
+pub mod calendar;
 mod cell;
 pub mod comments;
 pub mod data;
@@ -143,6 +144,7 @@ mod document;
 mod edit;
 pub mod field;
 pub mod formula;
+pub mod gantt;
 pub mod geometry;
 pub mod glue;
 pub mod groups;
@@ -159,6 +161,7 @@ pub mod ops;
 pub mod orgchart;
 mod page;
 pub mod pagesetup;
+pub mod pert;
 // (JD31) walls, rooms and the openings in them
 pub mod plan;
 pub mod pointglue;
@@ -176,6 +179,8 @@ mod shape;
 pub mod structure;
 mod sheet;
 mod strings;
+// (JD51) the tags of process components and their formats
+pub mod tags;
 pub mod tools;
 mod units;
 mod views;

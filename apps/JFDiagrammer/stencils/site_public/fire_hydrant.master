@@ -1,0 +1,97 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Überflurhydrant (SH-214, Visio: „Feuerhydrant“; NameU „Fire hydrant“, „Hydrant“ ist vergeben): 0,56 x 0,36 m; Säule
+# Ø 0,24 m, darin die Haube (Loch und Fläche mit Fuge) mit der Betätigungsmutter als fünfeckiges Loch; links und rechts
+# je ein B-Abgang, vorn der A-Abgang (Stutzen und Kupplung), alles mit Fuge.
+master: Fire hydrant
+name.de: Überflurhydrant
+name.en: Fire hydrant
+name.es: Hidrante de columna
+name.it: Idrante soprasuolo
+name.fr: Poteau d'incendie
+prompt.de: Überflurhydrant von oben: Säule mit Haube und Betätigungsmutter, zwei seitliche B-Abgänge und vorn der A-Abgang.
+prompt.en: Pillar fire hydrant from above: column with cap and operating nut, two side outlets and the large outlet in front.
+prompt.es: Hidrante de columna visto desde arriba: columna con caperuza y tuerca de maniobra, dos salidas laterales y la grande delante.
+prompt.it: Idrante soprasuolo visto dall'alto: colonna con cappello e dado di manovra, due uscite laterali e quella grande davanti.
+prompt.fr: Poteau d'incendie vu de dessus : colonne avec chapeau et écrou de manœuvre, deux sorties latérales et la grande devant.
+keywords.de: Hydrant, Überflurhydrant, Löschwasser, Feuerwehr, Verkehr, Straße, Parkplatz, Lageplan
+keywords.en: fire hydrant, pillar hydrant, fire brigade, traffic, road, car park, site plan
+keywords.es: hidrante, bomberos, agua contra incendios, tráfico, calle, aparcamiento
+keywords.it: idrante, vigili del fuoco, antincendio, traffico, strada, parcheggio
+keywords.fr: poteau d'incendie, hydrant, pompiers, circulation, route, parking
+scale: 1:100
+
+[Shape]
+Width = 560 mm
+Width.us = 22.04724 in
+Height = 360 mm
+Height.us = 14.17323 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 4 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.04)
+
+# Säule
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.66667; A = Width*0.5+Width*0.21429; B = Height*0.66667; C = Width*0.5; D = Height*0.66667+Height*0.33333
+
+# Haube (Loch)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.66667; A = Width*0.5+Width*0.14286; B = Height*0.66667; C = Width*0.5; D = Height*0.66667+Height*0.22222
+
+# Haube
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.66667; A = Width*0.5+Width*0.14286-User.J; B = Height*0.66667; C = Width*0.5; D = Height*0.66667+Height*0.22222-User.J
+
+# Betätigungsmutter (Loch)
+[Geometry]
+MoveTo  X = Width*0.5; Y = Height*0.75556
+LineTo  X = Width*0.44565; Y = Height*0.69413
+LineTo  X = Width*0.46641; Y = Height*0.59475
+LineTo  X = Width*0.53359; Y = Height*0.59475
+LineTo  X = Width*0.55435; Y = Height*0.69413
+LineTo  X = Width*0.5; Y = Height*0.75556
+
+# B-Abgänge: Kupplung, Stutzen
+[Geometry]
+MoveTo  X = 0; Y = Height*0.51389
+LineTo  X = Width*0.10714-User.J*0.5; Y = Height*0.51389
+LineTo  X = Width*0.10714-User.J*0.5; Y = Height*0.81944
+LineTo  X = 0; Y = Height*0.81944
+LineTo  X = 0; Y = Height*0.51389
+
+[Geometry]
+MoveTo  X = Width*0.10714+User.J*0.5; Y = Height*0.56944
+LineTo  X = Width*0.28571-User.J*0.5; Y = Height*0.56944
+LineTo  X = Width*0.28571-User.J*0.5; Y = Height*0.76389
+LineTo  X = Width*0.10714+User.J*0.5; Y = Height*0.76389
+LineTo  X = Width*0.10714+User.J*0.5; Y = Height*0.56944
+
+[Geometry]
+MoveTo  X = Width*0.89286+User.J*0.5; Y = Height*0.51389
+LineTo  X = Width; Y = Height*0.51389
+LineTo  X = Width; Y = Height*0.81944
+LineTo  X = Width*0.89286+User.J*0.5; Y = Height*0.81944
+LineTo  X = Width*0.89286+User.J*0.5; Y = Height*0.51389
+
+[Geometry]
+MoveTo  X = Width*0.71429+User.J*0.5; Y = Height*0.56944
+LineTo  X = Width*0.89286-User.J*0.5; Y = Height*0.56944
+LineTo  X = Width*0.89286-User.J*0.5; Y = Height*0.76389
+LineTo  X = Width*0.71429+User.J*0.5; Y = Height*0.76389
+LineTo  X = Width*0.71429+User.J*0.5; Y = Height*0.56944
+
+# A-Abgang: Kupplung, Stutzen
+[Geometry]
+MoveTo  X = Width*0.375; Y = 0
+LineTo  X = Width*0.625; Y = 0
+LineTo  X = Width*0.625; Y = Height*0.16667-User.J*0.5
+LineTo  X = Width*0.375; Y = Height*0.16667-User.J*0.5
+LineTo  X = Width*0.375; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.41964; Y = Height*0.16667+User.J*0.5
+LineTo  X = Width*0.58036; Y = Height*0.16667+User.J*0.5
+LineTo  X = Width*0.58036; Y = Height*0.33333-User.J*0.5
+LineTo  X = Width*0.41964; Y = Height*0.33333-User.J*0.5
+LineTo  X = Width*0.41964; Y = Height*0.16667+User.J*0.5

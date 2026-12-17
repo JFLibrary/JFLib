@@ -1,0 +1,65 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Laubstrauch C (SH-196): große, unregelmäßige Form: neun Bögen ungleicher Weite, ohne Loch;
+# Durchmesser 2 m.
+master: Deciduous shrub C
+name.de: Laubstrauch C
+name.en: Deciduous shrub C
+name.es: Arbusto caducifolio C
+name.it: Arbusto caducifoglio C
+name.fr: Arbuste caduc C
+prompt.de: Laubstrauch von oben: runder Umriss aus Bögen ohne Stamm. Kronendurchmesser 2 m, einstellbar in den Shape-Daten.
+prompt.en: Deciduous shrub from above: a round outline of arcs without a trunk. Crown diameter 2 m, set in the shape data.
+prompt.es: Arbusto caducifolio visto desde arriba: contorno redondo de arcos sin tronco. Diámetro de copa 2 m, ajustable en los datos de forma.
+prompt.it: Arbusto caducifoglio visto dall'alto: contorno rotondo di archi senza tronco. Diametro della chioma 2 m, regolabile nei dati della forma.
+prompt.fr: Arbuste caduc vu de dessus : contour rond en arcs sans tronc. Diamètre de couronne 2 m, réglable dans les données de forme.
+keywords.de: Strauch, Laubstrauch, Busch, Gehölz, Zierstrauch, Pflanze, Bepflanzung, Garten, Grünfläche, Lageplan, Landschaftsplan
+keywords.en: shrub, deciduous shrub, bush, ornamental shrub, plant, planting, garden, green space, site plan, landscape plan
+keywords.es: arbusto, caducifolio, mata, planta, plantación, jardín, zona verde, plano de situación
+keywords.it: arbusto, cespuglio, caducifoglio, pianta, piantagione, giardino, area verde, planimetria
+keywords.fr: arbuste, buisson, caduc, plante, plantation, jardin, espace vert, plan de masse
+scale: 1:100
+
+[Shape]
+Width = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 ft))
+Height = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 m))
+Height.us = SETATREF(Prop.Diameter,SETATREFEVAL(SETATREFEXPR()+0 ft))
+QuickStyleFillColor = 105
+QuickStyleLineColor = 105
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 3 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.03)
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Property]
+Diameter: Type = 2
+          Label.de = "Durchmesser"
+          Label.en = "Diameter"
+          Label.es = "Diámetro"
+          Label.it = "Diametro"
+          Label.fr = "Diamètre"
+          Prompt.de = "Durchmesser (bei Bäumen und Sträuchern der Krone)"
+          Prompt.en = "Diameter (of the crown for trees and shrubs)"
+          Prompt.es = "Diámetro (de la copa en árboles y arbustos)"
+          Prompt.it = "Diametro (della chioma per alberi e arbusti)"
+          Prompt.fr = "Diamètre (de la couronne pour les arbres et arbustes)"
+          Format = "0.## u"
+          Format.us = "0.# u"
+          Value = 2 m
+          Value.us = 6.6 ft
+
+# Strauch
+[Geometry]
+MoveTo  X = Width*0.92199; Y = Height*0.63054
+ArcTo  X = Width*0.75415; Y = Height*0.89419; A = Width*0.10626
+ArcTo  X = Width*0.44674; Y = Height*0.9223; A = Width*0.10496
+ArcTo  X = Width*0.16905; Y = Height*0.80659; A = Width*0.10228
+ArcTo  X = Width*0.02687; Y = Height*0.52323; A = Width*0.10779
+ArcTo  X = Width*0.1558; Y = Height*0.23885; A = Width*0.10616
+ArcTo  X = Width*0.39947; Y = Height*0.0579; A = Width*0.10319
+ArcTo  X = Width*0.7069; Y = Height*0.09723; A = Width*0.10538
+ArcTo  X = Width*0.92939; Y = Height*0.3194; A = Width*0.1069
+ArcTo  X = Width*0.92199; Y = Height*0.63054; A = Width*0.10581

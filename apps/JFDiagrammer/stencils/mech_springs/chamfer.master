@@ -1,0 +1,157 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Fase (ISO 128; Fase c x 45° am Wellenende): Wellenstück d x Länge mit Bruchlinie links (dünn, Freihand), Fase c
+# (höchstens 0,3 d) mit der sichtbaren Kante bei l - c.  Visio: Fase.
+master: Chamfer
+name.de: Fase
+name.en: Chamfer
+name.es: Chaflán
+name.it: Smusso
+name.fr: Chanfrein
+prompt.de: Wellenende mit Fase 45° in Ansicht, maßstäblich aus Durchmesser, Länge und Fasenbreite; das Wellenstück endet links in einer Bruchlinie.
+prompt.en: Shaft end with a 45° chamfer, side view, to scale from diameter, length and chamfer width; the shaft piece ends in a break line on the left.
+prompt.es: Extremo de eje con chaflán a 45° en vista, a escala según diámetro, longitud y chaflán; a la izquierda una línea de rotura.
+prompt.it: Estremità d'albero con smusso a 45° in vista, in scala da diametro, lunghezza e smusso; a sinistra una linea di interruzione.
+prompt.fr: Bout d'arbre avec chanfrein à 45° en vue, à l'échelle selon diamètre, longueur et chanfrein ; à gauche une ligne de rupture.
+keywords.de: Fase, Kante, Wellenende, 45°, ISO 128, ISO 13715, angefaste Kante
+keywords.en: chamfer, bevel, edge, shaft end, 45°, ISO 128, ISO 13715
+keywords.es: chaflán, bisel, arista, extremo de eje, 45°, ISO 128
+keywords.it: smusso, bisello, spigolo, estremità d'albero, 45°, ISO 128
+keywords.fr: chanfrein, biseau, arête, bout d'arbre, 45°, ISO 128
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(User.LL)
+Height = GUARD(User.DD)
+LockWidth = 1
+LockHeight = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+SelectMode = 0
+DisplayMode = 1
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories: Value = "Mechanical;Part"
+# Durchmesser d
+DD: Value = MAX(Prop.Diam*1 mm,1 mm)
+# Länge
+LL: Value = MAX(Prop.SLength*1 mm,2 mm)
+# Fasenbreite c
+C: Value = MIN(MAX(Prop.Chamfer*1 mm,0.1 mm),User.DD*0.3,User.LL*0.5)
+
+[Property]
+Diam: Type = 2
+      Label.de = "Durchmesser d (mm)"
+      Label.en = "Diameter d (mm)"
+      Label.es = "Diámetro d (mm)"
+      Label.it = "Diametro d (mm)"
+      Label.fr = "Diamètre d (mm)"
+      Prompt.de = "Durchmesser der Welle"
+      Prompt.en = "Diameter of the shaft"
+      Prompt.es = "Diámetro del eje"
+      Prompt.it = "Diametro dell'albero"
+      Prompt.fr = "Diamètre de l'arbre"
+      Value = 20
+SLength: Type = 2
+         Label.de = "Länge (mm)"
+         Label.en = "Length (mm)"
+         Label.es = "Longitud (mm)"
+         Label.it = "Lunghezza (mm)"
+         Label.fr = "Longueur (mm)"
+         Prompt.de = "Gezeichnete Länge des Wellenstücks"
+         Prompt.en = "Drawn length of the shaft piece"
+         Prompt.es = "Longitud dibujada del tramo de eje"
+         Prompt.it = "Lunghezza disegnata del tratto d'albero"
+         Prompt.fr = "Longueur dessinée du tronçon d'arbre"
+         Value = 20
+Chamfer: Type = 2
+         Label.de = "Fase c (mm)"
+         Label.en = "Chamfer c (mm)"
+         Label.es = "Chaflán c (mm)"
+         Label.it = "Smusso c (mm)"
+         Label.fr = "Chanfrein c (mm)"
+         Prompt.de = "Breite der Fase unter 45°"
+         Prompt.en = "Width of the 45° chamfer"
+         Prompt.es = "Anchura del chaflán a 45°"
+         Prompt.it = "Larghezza dello smusso a 45°"
+         Prompt.fr = "Largeur du chanfrein à 45°"
+         Value = 2
+
+[Controls]
+Row_1: X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+       XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+       XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0); YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+       Tip.de = "Beschriftung verschieben"
+       Tip.en = "Move the label"
+       Tip.es = "Mover la etiqueta"
+       Tip.it = "Sposta l'etichetta"
+       Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0 mm; Y = 0 mm
+LineTo  X = Width-User.C; Y = 0 mm
+LineTo  X = Width; Y = User.C
+LineTo  X = Width; Y = Height-User.C
+LineTo  X = Width-User.C; Y = Height
+LineTo  X = 0 mm; Y = Height
+EllipticalArcTo  X = 0 mm; Y = Height+(0-(Height))*0.38; A = 0+MIN(Height*0.06,1.5 mm); B = Height+(0-(Height))*0.18; C = 0 deg; D = 1
+EllipticalArcTo  X = 0 mm; Y = Height+(0-(Height))*0.75; A = 0-MIN(Height*0.06,1.5 mm)*0.8; B = Height+(0-(Height))*0.57; C = 0 deg; D = 1
+EllipticalArcTo  X = 0 mm; Y = 0 mm; A = 0+MIN(Height*0.06,1.5 mm)*0.6; B = Height+(0-(Height))*0.88; C = 0 deg; D = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0 mm; Y = Height
+LineTo  X = Width-User.C; Y = Height
+LineTo  X = Width; Y = Height-User.C
+LineTo  X = Width; Y = User.C
+LineTo  X = Width-User.C; Y = 0 mm
+LineTo  X = 0 mm; Y = 0 mm
+MoveTo  X = Width-User.C; Y = 0 mm
+LineTo  X = Width-User.C; Y = Height
+
+[Part Thin]
+# dünne Linien (ISO 128: Gewindegrund, ISO 6410) in halber Linienbreite
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 1
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0 mm; Y = Sheet.1!Height
+EllipticalArcTo  X = 0 mm; Y = Sheet.1!Height+(0-(Sheet.1!Height))*0.38; A = 0+MIN(Sheet.1!Height*0.06,1.5 mm); B = Sheet.1!Height+(0-(Sheet.1!Height))*0.18; C = 0 deg; D = 1
+EllipticalArcTo  X = 0 mm; Y = Sheet.1!Height+(0-(Sheet.1!Height))*0.75; A = 0-MIN(Sheet.1!Height*0.06,1.5 mm)*0.8; B = Sheet.1!Height+(0-(Sheet.1!Height))*0.57; C = 0 deg; D = 1
+EllipticalArcTo  X = 0 mm; Y = 0 mm; A = 0+MIN(Sheet.1!Height*0.06,1.5 mm)*0.6; B = Sheet.1!Height+(0-(Sheet.1!Height))*0.88; C = 0 deg; D = 1
+
+[Part Axis]
+# Mittellinien strichpunktiert (ISO 128), dünn
+[Shape]
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight*0.5
+LinePattern = 4
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -2 mm; Y = Sheet.1!Height*0.5
+LineTo  X = Sheet.1!Width+2 mm; Y = Sheet.1!Height*0.5

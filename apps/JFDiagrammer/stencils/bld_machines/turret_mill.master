@@ -1,0 +1,112 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Revolverkopf-Fräsmaschine (SH-199; Visio: „Revolv.kopf-Fräsmasch.“): 1,80 x 1,70 m; der Ständer hinten mit dem
+# Revolverkopf (Scheibe in einer runden Aussparung), Stößel, Fräskopf (Motor als Kreis), der Tisch links und rechts vom
+# Fräskopf (T-Nuten als Linien) und die Konsole vorn; nebeneinander mit Fugen.
+master: Turret milling machine
+name.de: Revolverkopf-Fräsmaschine
+name.en: Turret milling machine
+name.es: Fresadora de torreta
+name.it: Fresatrice a torretta
+name.fr: Fraiseuse à tourelle
+prompt.de: Revolverkopf-Fräsmaschine von oben: Ständer mit dem runden Revolverkopf hinten, Stößel und Fräskopf über dem Tisch, Konsole vorn, in echter Größe.
+prompt.en: Turret milling machine from above: column with the round turret at the back, ram and head above the table, knee at the front, in real size.
+prompt.es: Fresadora de torreta vista desde arriba: columna con torreta, carnero y cabezal sobre la mesa, consola delante, a tamaño real.
+prompt.it: Fresatrice a torretta vista dall'alto: montante con torretta, slittone e testa sopra la tavola, mensola davanti, in scala reale.
+prompt.fr: Fraiseuse à tourelle vue de dessus : bâti avec tourelle, coulant et tête au-dessus de la table, console devant, en taille réelle.
+keywords.de: Revolverkopffräsmaschine, Konsolfräsmaschine, Fräskopf, Fräsmaschine, Fräsen, Werkzeugmaschine
+keywords.en: turret mill, knee mill, milling head, milling machine, milling, machine tool
+keywords.es: fresadora de torreta, cabezal, fresadora, fresado, máquina herramienta
+keywords.it: fresatrice a torretta, testa, fresatrice, fresatura, macchina utensile
+keywords.fr: fraiseuse à tourelle, tête de fraisage, fraiseuse, fraisage, machine-outil
+scale: 1:50
+
+[Shape]
+Width = 1800 mm
+Width.us = 70.86614 in
+Height = 1700 mm
+Height.us = 66.92913 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Ständer mit runder Aussparung
+[Geometry]
+MoveTo  X = Width*0.27778; Y = Height*0.64706
+LineTo  X = Width*0.72222; Y = Height*0.64706
+LineTo  X = Width*0.72222; Y = Height
+LineTo  X = Width*0.27778; Y = Height
+LineTo  X = Width*0.27778; Y = Height*0.64706
+MoveTo  X = Width*0.63333; Y = Height*0.82353
+EllipticalArcTo  X = Width*0.36667; Y = Height*0.82353; A = Width*0.5; B = Height*0.96471; C = 0 deg; D = Width/Height*0.94444
+EllipticalArcTo  X = Width*0.63333; Y = Height*0.82353; A = Width*0.5; B = Height*0.68235; C = 0 deg; D = Width/Height*0.94444
+
+# Revolverkopf
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.82353; A = Width*0.5+Width*0.11111; B = Height*0.82353; C = Width*0.5; D = Height*0.82353+Width*0.11111
+
+# Stößel
+[Geometry]
+MoveTo  X = Width*0.44444; Y = Height*0.41176
+LineTo  X = Width*0.55556; Y = Height*0.41176
+LineTo  X = Width*0.55556; Y = Height*0.62353
+LineTo  X = Width*0.44444; Y = Height*0.62353
+LineTo  X = Width*0.44444; Y = Height*0.41176
+
+# Fräskopf
+[Geometry]
+MoveTo  X = Width*0.42222; Y = Height*0.21176
+LineTo  X = Width*0.57778; Y = Height*0.21176
+LineTo  X = Width*0.57778; Y = Height*0.38824
+LineTo  X = Width*0.42222; Y = Height*0.38824
+LineTo  X = Width*0.42222; Y = Height*0.21176
+
+# Tisch links
+[Geometry]
+MoveTo  X = 0; Y = Height*0.24706
+LineTo  X = Width*0.4; Y = Height*0.24706
+LineTo  X = Width*0.4; Y = Height*0.36471
+LineTo  X = 0; Y = Height*0.36471
+LineTo  X = 0; Y = Height*0.24706
+
+# Tisch rechts
+[Geometry]
+MoveTo  X = Width*0.6; Y = Height*0.24706
+LineTo  X = Width; Y = Height*0.24706
+LineTo  X = Width; Y = Height*0.36471
+LineTo  X = Width*0.6; Y = Height*0.36471
+LineTo  X = Width*0.6; Y = Height*0.24706
+
+# Konsole
+[Geometry]
+MoveTo  X = Width*0.36111; Y = Height*0.04706
+LineTo  X = Width*0.63889; Y = Height*0.04706
+LineTo  X = Width*0.63889; Y = Height*0.18824
+LineTo  X = Width*0.36111; Y = Height*0.18824
+LineTo  X = Width*0.36111; Y = Height*0.04706
+
+# T-Nuten
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.01111; Y = Height*0.28824
+LineTo  X = Width*0.38889; Y = Height*0.28824
+MoveTo  X = Width*0.01111; Y = Height*0.32353
+LineTo  X = Width*0.38889; Y = Height*0.32353
+MoveTo  X = Width*0.61111; Y = Height*0.28824
+LineTo  X = Width*0.98889; Y = Height*0.28824
+MoveTo  X = Width*0.61111; Y = Height*0.32353
+LineTo  X = Width*0.98889; Y = Height*0.32353
+
+# Motor
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.3; A = Width*0.5+Width*0.05556; B = Height*0.3; C = Width*0.5; D = Height*0.3+Width*0.05556

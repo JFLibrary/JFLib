@@ -1,0 +1,14 @@
+# AWS Kundenunterstützung (SH-112, JD32): AWS-Original (CC BY-ND 2.0), geschrieben von make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31; nicht von Hand ändern.
+stencil: AWS Customer Enablement
+file: awsenab
+name.de: AWS Kundenunterstützung
+name.en: AWS Customer Enablement
+name.es: AWS Habilitación de clientes
+name.it: AWS Supporto ai clienti
+name.fr: AWS Accompagnement des clients
+category: aws
+masters: svc_aws_activate, svc_aws_iq, svc_aws_managed_services, svc_aws_professional_services, svc_aws_re_post, svc_aws_re_post_private, svc_aws_support, svc_aws_training_and_certification, cat_customer_enablement_category
+quick: 6
+language: en
+notice: AWS Architecture Icons (Icon package 2026-07-31) © Amazon Web Services, Inc. or its affiliates. Licensed under the Creative Commons Attribution-NoDerivs 2.0 Generic licence (CC BY-ND 2.0), https://creativecommons.org/licenses/by-nd/2.0/ . The icons are unchanged; JFDiagrammer only converts their SVG drawing into shape geometry. AWS and the AWS icons are trademarks of Amazon.com, Inc. or its affiliates.

@@ -17,6 +17,7 @@ keywords.es: pilar de esquina, pilar, esquina, columna
 keywords.it: pilastro d'angolo, pilastro, angolo, colonna
 keywords.fr: pilier d'angle, pilier, angle, poteau
 scale: 1:50
+layer: Building Envelope, Column
 
 [Shape]
 Width = 615 mm

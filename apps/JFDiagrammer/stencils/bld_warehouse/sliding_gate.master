@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Schiebetor (SH-191): 1D quer über die Öffnung (4,00 m) wie die Schiebetür in SH-212; das Torblatt (8 cm) vor der
+# Wandfläche, halb über die Öffnung geschoben, und ein Pfeil in Schieberichtung in Papiergröße.
+master: Sliding gate
+name.de: Schiebetor
+name.en: Sliding gate
+name.es: Portón corredizo
+name.it: Portone scorrevole
+name.fr: Portail coulissant
+prompt.de: Schiebetor vor der Wand nach DIN 1356; rastet in eine Wand ein. Der Pfeil zeigt die Schieberichtung.
+prompt.en: Sliding gate in front of the wall after DIN 1356; snaps into a wall. The arrow shows the direction.
+prompt.es: Portón corredizo delante del muro según DIN 1356; encaja en un muro. La flecha indica el sentido.
+prompt.it: Portone scorrevole davanti al muro secondo DIN 1356; si inserisce in un muro. La freccia indica il verso.
+prompt.fr: Portail coulissant devant le mur selon DIN 1356 ; s'insère dans un mur. La flèche montre le sens.
+keywords.de: Tor, Schiebetor, Hallentor, Laufschiene, Lager, Logistik, Versand, Warenannahme, Halle
+keywords.en: gate, sliding gate, sliding door, hall door, track, warehouse, logistics, shipping, receiving, hall
+keywords.es: portón, puerta corredera, nave, almacén, logística, expedición, recepción
+keywords.it: portone, cancello scorrevole, capannone, magazzino, logistica, spedizione, ricevimento
+keywords.fr: portail, porte coulissante, hall, entrepôt, logistique, expédition, réception
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 4120 mm
+EndX.us = 163 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 1
+# Türenplan
+msvShapeCategories: Value = "Door"
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Dicke des Torblatts
+L: Value = 80 mm
+   Value.us = 3 in
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+
+# Torblatt vor der Wand
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.45; Y = Height
+LineTo  X = Width*1.45; Y = Height
+LineTo  X = Width*1.45; Y = Height+User.L
+LineTo  X = Width*0.45; Y = Height+User.L
+LineTo  X = Width*0.45; Y = Height
+
+# Pfeil (Schieberichtung)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.15; Y = Height+User.L*2+1 mm*User.S
+LineTo  X = Width*0.4; Y = Height+User.L*2+1 mm*User.S
+MoveTo  X = Width*0.4-1.2 mm*User.S; Y = Height+User.L*2+1 mm*User.S+1.2 mm*User.S*0.5
+LineTo  X = Width*0.4; Y = Height+User.L*2+1 mm*User.S
+LineTo  X = Width*0.4-1.2 mm*User.S; Y = Height+User.L*2+1 mm*User.S-1.2 mm*User.S*0.5

@@ -1,0 +1,57 @@
+# Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
+# Wartungsschalter (SH-175, Visio: Wartungsschalter): der Ausschalter mit drei Querstrichen am Hebel (dreipolig,
+# wie der Reparaturschalter einer Drehstromanlage).  Deutung: DIN EN 60617-11 zeigt die Polzahl mit den
+# Querstrichen; ein eigenes Zeichen für den Wartungsschalter gibt es nicht.
+master: Maintenance switch
+name.de: Wartungsschalter
+name.en: Maintenance switch
+name.es: Interruptor de mantenimiento
+name.it: Interruttore di manutenzione
+name.fr: Interrupteur de maintenance
+prompt.de: Wartungsschalter (Reparaturschalter) an einem Gerät: Ausschalter dreipolig nach DIN EN 60617-11.
+prompt.en: Maintenance (repair) switch at a device: three-pole switch after DIN EN 60617-11.
+prompt.es: Interruptor de mantenimiento junto a un equipo: interruptor tripolar según DIN EN 60617-11.
+prompt.it: Interruttore di manutenzione presso un apparecchio: interruttore tripolare secondo DIN EN 60617-11.
+prompt.fr: Interrupteur de maintenance près d'un appareil : interrupteur tripolaire selon DIN EN 60617-11.
+keywords.de: Wartungsschalter, Reparaturschalter, Revisionsschalter, dreipolig, abschließbar, Schalter, Lichtschalter, Elektro, Installation
+keywords.en: maintenance switch, repair switch, isolator, three-pole, lockable, switch, light switch, electrical, installation
+keywords.es: interruptor de mantenimiento, tripolar, interruptor, eléctrico, instalación
+keywords.it: interruttore di manutenzione, tripolare, interruttore, elettrico, impianto
+keywords.fr: interrupteur de maintenance, tripolaire, interrupteur, électrique, installation
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 6 mm
+Width.us = 0.24 in
+Height = 6 mm
+Height.us = 0.24 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 1
+FillForegnd = LineColor
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Kreis (gefüllt)
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.12; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.12
+
+# Hebel mit drei Querstrichen (dreipolig)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5799; Y = Height*0.5799
+LineTo  X = Width*0.87972; Y = Height*0.87972
+MoveTo  X = Width*0.87972; Y = Height*0.87972
+LineTo  X = Width*0.97942; Y = Height*0.78001
+MoveTo  X = Width*0.81608; Y = Height*0.81608
+LineTo  X = Width*0.91578; Y = Height*0.71637
+MoveTo  X = Width*0.75244; Y = Height*0.75244
+LineTo  X = Width*0.85214; Y = Height*0.65274

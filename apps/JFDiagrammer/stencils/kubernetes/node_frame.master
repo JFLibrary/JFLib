@@ -1,0 +1,45 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Knoten (Rahmen) (SH-E01): ein Container (JD10) ohne Fläche, durchgezogen, in Variantenfarbe 1; der
+# Name oben links (k8s_common/frame.inc).
+master: Node frame
+name.de: Knoten (Rahmen)
+name.en: Node (frame)
+name.es: Nodo (marco)
+name.it: Nodo (cornice)
+name.fr: Nœud (cadre)
+prompt.de: Ein Rahmen um die Pods auf einem Knoten: legen Sie Pods hinein, er wächst mit.
+prompt.en: A frame around the pods on a node: drop pods into it and it grows with them.
+prompt.es: Un marco alrededor de los pods de un nodo: coloque pods dentro y crece con ellos.
+prompt.it: Una cornice attorno ai pod di un nodo: rilascia i pod al suo interno e cresce con essi.
+prompt.fr: Un cadre autour des pods d'un nœud : déposez-y des pods, il s'agrandit avec eux.
+keywords.de: Knoten, Node, Rahmen, Worker, Container
+keywords.en: node, frame, worker, container
+keywords.es: nodo, marco, worker, contenedor
+keywords.it: nodo, cornice, worker, contenitore
+keywords.fr: nœud, cadre, worker, conteneur
+text.de: Knoten
+text.en: Node
+text.es: Nodo
+text.it: Nodo
+text.fr: Nœud
+style: Connector
+include: ../k8s_common/frame.inc
+
+[Shape]
+LinePattern = 1
+
+[User]
+msvShapeCategories:  Value = "Kubernetes;Node"
+
+# die Kopfzeile als Teil wie bei Visios Containern (die Innenseite unten); er zeichnet nichts
+[Part Heading]
+style: Connector
+
+[Shape]
+Height = GUARD(Sheet.1!User.JFD_HeadingSize)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.JFD_HeadingSize*0.5)
+LockTextEdit = 1
+
+[User]
+msvStructureType:           Value = "Heading"
+msvSDContainerHeadingEdge:  Value = "Bottom"

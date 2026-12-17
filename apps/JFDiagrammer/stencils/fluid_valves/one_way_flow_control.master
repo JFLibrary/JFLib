@@ -1,0 +1,209 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Drosselrückschlagventil (ISO 1219-1): oben die (einstellbare) Drossel, unten das Rückschlagventil, frei von
+# 1 (links) nach 2 (rechts); strichpunktierte Baugruppengrenze.  Visio: Einwegredu…
+master: One-way flow control valve
+name.de: Drosselrückschlagventil
+name.en: One-way flow control valve
+name.es: Válvula reguladora unidireccional
+name.it: Regolatore di flusso unidirezionale
+name.fr: Réducteur de débit unidirectionnel
+prompt.de: Drosselrückschlagventil nach ISO 1219-1: Drossel und Rückschlagventil parallel, von links nach rechts frei, zurück gedrosselt; setzt sich in die Leitung. Varianten im Kontextmenü.
+prompt.en: One-way flow control valve to ISO 1219-1: throttle and non-return valve in parallel, free from left to right, throttled back; sits in the line. Variants in the context menu.
+prompt.es: Válvula reguladora unidireccional según ISO 1219-1: estrangulador y antirretorno en paralelo, libre de izquierda a derecha, estrangulada al volver; se inserta en la línea. Variantes en el menú contextual.
+prompt.it: Regolatore di flusso unidirezionale secondo ISO 1219-1: strozzatore e valvola di non ritorno in parallelo, libero da sinistra a destra, strozzato al ritorno; si inserisce nella linea. Varianti nel menu contestuale.
+prompt.fr: Réducteur de débit unidirectionnel selon l'ISO 1219-1 : étrangleur et clapet en parallèle, libre de gauche à droite, étranglé au retour ; s'insère dans la ligne. Variantes dans le menu contextuel.
+keywords.de: Drosselrückschlagventil, Drossel, Rückschlagventil, Stromventil, Abluftdrosselung, ISO 1219
+keywords.en: one-way flow control valve, throttle, non-return valve, flow control, meter-out, ISO 1219
+keywords.es: válvula reguladora unidireccional, estrangulador, antirretorno, regulación de caudal, ISO 1219
+keywords.it: regolatore di flusso unidirezionale, strozzatore, valvola di non ritorno, regolazione di portata, ISO 1219
+keywords.fr: réducteur de débit unidirectionnel, étrangleur, clapet anti-retour, régulateur de débit, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Valve"
+JFD_InLine:  Value = TRUE
+Adjustable:  Value = IF(Prop.Adjustable,1,0)
+
+[Property]
+Adjustable:  Type = 3
+        Label.de = "Einstellbar"
+        Label.en = "Adjustable"
+        Label.es = "Regulable"
+        Label.it = "Regolabile"
+        Label.fr = "Réglable"
+        Prompt.de = "Ja: der Pfeil der Einstellbarkeit quer über die Drossel"
+        Prompt.en = "Yes: the arrow of adjustability across the throttle"
+        Prompt.es = "Sí: la flecha de regulación cruza el estrangulador"
+        Prompt.it = "Sì: la freccia di regolazione attraversa lo strozzatore"
+        Prompt.fr = "Oui : la flèche de réglage traverse l'étrangleur"
+        Value = TRUE
+
+[Actions]
+Adjustable:  Action = SETF(GETREF(Prop.Adjustable),NOT(Prop.Adjustable))
+        Checked = User.Adjustable=1
+        Menu.de = "Einstellbar"
+        Menu.en = "Adjustable"
+        Menu.es = "Regulable"
+        Menu.it = "Regolabile"
+        Menu.fr = "Réglable"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*(1/6); Y = Height*0.5
+MoveTo  X = Width*(1/6); Y = Height*0.25
+LineTo  X = Width*(1/6); Y = Height*0.75
+MoveTo  X = Width*(5/6); Y = Height*0.25
+LineTo  X = Width*(5/6); Y = Height*0.75
+MoveTo  X = Width*(5/6); Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*(1/6); Y = Height*0.75
+LineTo  X = Width*(5/6); Y = Height*0.75
+MoveTo  X = Width*(5/12); Y = Height*0.87
+EllipticalArcTo  X = Width*(7/12); Y = Height*0.87; A = Width*0.5; B = Height*0.8; C = 0 deg; D = Width/Height*(2/3)
+MoveTo  X = Width*(5/12); Y = Height*0.63
+EllipticalArcTo  X = Width*(7/12); Y = Height*0.63; A = Width*0.5; B = Height*0.7; C = 0 deg; D = Width/Height*(2/3)
+
+[Geometry]
+NoShow = NOT(User.Adjustable=1)
+NoFill = TRUE
+MoveTo  X = Width*0.35; Y = Height*0.525
+LineTo  X = Width*0.5981; Y = Height*0.8972
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*(1/6); Y = Height*0.25
+LineTo  X = Width*0.3963; Y = Height*0.25
+MoveTo  X = Width*0.513; Y = Height*0.425
+LineTo  X = Width*0.3963; Y = Height*0.25
+LineTo  X = Width*0.513; Y = Height*0.075
+Ellipse  X = Width*0.5; Y = Height*0.25; A = Width*0.5733; B = Height*0.25; C = Width*0.5; D = Height*0.36
+MoveTo  X = Width*0.5733; Y = Height*0.25
+LineTo  X = Width*(5/6); Y = Height*0.25
+MoveTo  X = Width*(1/15); Y = Height*0.05
+LineTo  X = Width*0.1731; Y = Height*0.05
+MoveTo  X = Width*0.2086; Y = Height*0.05
+LineTo  X = Width*0.2228; Y = Height*0.05
+MoveTo  X = Width*(31/120); Y = Height*0.05
+LineTo  X = Width*0.3648; Y = Height*0.05
+MoveTo  X = Width*0.4003; Y = Height*0.05
+LineTo  X = Width*0.4145; Y = Height*0.05
+MoveTo  X = Width*0.45; Y = Height*0.05
+LineTo  X = Width*0.5565; Y = Height*0.05
+MoveTo  X = Width*0.592; Y = Height*0.05
+LineTo  X = Width*0.6062; Y = Height*0.05
+MoveTo  X = Width*(77/120); Y = Height*0.05
+LineTo  X = Width*0.7481; Y = Height*0.05
+MoveTo  X = Width*0.7836; Y = Height*0.05
+LineTo  X = Width*0.7978; Y = Height*0.05
+MoveTo  X = Width*(5/6); Y = Height*0.05
+LineTo  X = Width*0.9398; Y = Height*0.05
+MoveTo  X = Width*(14/15); Y = Height*0.05
+LineTo  X = Width*(14/15); Y = Height*0.2583
+MoveTo  X = Width*(14/15); Y = Height*0.3278
+LineTo  X = Width*(14/15); Y = Height*0.3556
+MoveTo  X = Width*(14/15); Y = Height*0.425
+LineTo  X = Width*(14/15); Y = Height*0.6333
+MoveTo  X = Width*(14/15); Y = Height*0.7028
+LineTo  X = Width*(14/15); Y = Height*0.7306
+MoveTo  X = Width*(14/15); Y = Height*0.8
+LineTo  X = Width*(14/15); Y = Height*1.0083
+MoveTo  X = Width*(14/15); Y = Height*0.95
+LineTo  X = Width*0.8269; Y = Height*0.95
+MoveTo  X = Width*0.7914; Y = Height*0.95
+LineTo  X = Width*0.7772; Y = Height*0.95
+MoveTo  X = Width*(89/120); Y = Height*0.95
+LineTo  X = Width*0.6352; Y = Height*0.95
+MoveTo  X = Width*0.5997; Y = Height*0.95
+LineTo  X = Width*0.5855; Y = Height*0.95
+MoveTo  X = Width*0.55; Y = Height*0.95
+LineTo  X = Width*0.4435; Y = Height*0.95
+MoveTo  X = Width*0.408; Y = Height*0.95
+LineTo  X = Width*0.3938; Y = Height*0.95
+MoveTo  X = Width*(43/120); Y = Height*0.95
+LineTo  X = Width*0.2519; Y = Height*0.95
+MoveTo  X = Width*0.2164; Y = Height*0.95
+LineTo  X = Width*0.2022; Y = Height*0.95
+MoveTo  X = Width*(1/6); Y = Height*0.95
+LineTo  X = Width*0.0602; Y = Height*0.95
+MoveTo  X = Width*(1/15); Y = Height*0.95
+LineTo  X = Width*(1/15); Y = Height*0.7417
+MoveTo  X = Width*(1/15); Y = Height*0.6722
+LineTo  X = Width*(1/15); Y = Height*0.6444
+MoveTo  X = Width*(1/15); Y = Height*0.575
+LineTo  X = Width*(1/15); Y = Height*0.3667
+MoveTo  X = Width*(1/15); Y = Height*0.2972
+LineTo  X = Width*(1/15); Y = Height*0.2694
+MoveTo  X = Width*(1/15); Y = Height*0.2
+LineTo  X = Width*(1/15); Y = Height*-0.0083
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Adjustable=1)
+MoveTo  X = Width*0.65; Y = Height*0.975
+LineTo  X = Width*0.5651; Y = Height*0.9184
+LineTo  X = Width*0.6123; Y = Height*0.8477
+LineTo  X = Width*0.65; Y = Height*0.975

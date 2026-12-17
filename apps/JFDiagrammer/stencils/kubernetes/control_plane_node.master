@@ -1,0 +1,26 @@
+# Erzeugt von stencils/make_kubernetes.py (JD34) -- nicht von Hand ändern.
+# Steuerungsebene (SH-E01, Kubernetes-Symbol); das SVG daneben: siehe k8s_common/manifest.txt.
+master: Control plane
+name.de: Steuerungsebene
+name.en: Control plane
+name.es: Plano de control
+name.it: Piano di controllo
+name.fr: Plan de contrôle
+prompt.de: Steuerungsebene: Kubernetes-Infrastruktur. Der Knoten der Steuerungsebene: API-Server, Scheduler und Controller. Offizielles Kubernetes-Symbol (Apache-2.0).
+prompt.en: Control plane: Kubernetes infrastructure. The control plane node: API server, scheduler and controllers. Official Kubernetes icon (Apache-2.0).
+prompt.es: Plano de control: Infraestructura de Kubernetes. El nodo del plano de control: servidor API, scheduler y controladores. Icono oficial de Kubernetes (Apache-2.0).
+prompt.it: Piano di controllo: Infrastruttura Kubernetes. Il nodo del piano di controllo: server API, scheduler e controller. Icona ufficiale di Kubernetes (Apache-2.0).
+prompt.fr: Plan de contrôle: Infrastructure Kubernetes. Le nœud du plan de contrôle : serveur API, ordonnanceur et contrôleurs. Icône officielle de Kubernetes (Apache-2.0).
+keywords.de: Steuerungsebene, Kubernetes, k8s, Steuerungsebene, Master, Control Plane
+keywords.en: Control plane, Kubernetes, k8s, control plane, master
+keywords.es: Plano de control, Kubernetes, k8s, plano de control, máster
+keywords.it: Piano di controllo, Kubernetes, k8s, piano di controllo, master
+keywords.fr: Plan de contrôle, Kubernetes, k8s, plan de contrôle, maître
+text.de: Steuerungsebene
+text.en: Control plane
+text.es: Plano de control
+text.it: Piano di controllo
+text.fr: Plan de contrôle
+line_style: Connector
+svg: control-plane.svg
+include: ../k8s_common/icon.inc

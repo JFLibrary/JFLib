@@ -1,0 +1,15 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Bad- und Küchenplan (SH-165, JD46): Draufsichten, maßstäblich (Masterseiten 1:50).  Erzeugt von make_furnishing.py.
+# Nicht im Material: zusammengestellt aus den Sanitärobjekten und Spülen von Innen, den Küchenschränken
+# und den Küchen- und Waschgeräten (dieselben Master).  Die ersten vier sind die Schnell-Shapes,
+# danach das Bad, dann die Küche.
+stencil: Bath and Kitchen Plan
+file: bath_kitchen
+name.de: Bad- und Küchenplan
+name.en: Bath and Kitchen Plan
+name.es: Plano de baño y cocina
+name.it: Pianta di bagno e cucina
+name.fr: Plan de salle de bains et de cuisine
+category: furnishing
+masters: toilet, bathtub, base_cabinet_1, kitchen_sink_2, wall_hung_toilet, bidet, pedestal_basin_1, pedestal_basin_2, vanity, shower, corner_bathtub, oval_bathtub, washer_dryer, kitchen_sink_1, kitchen_sink_3, base_cabinet_2, corner_base_cabinet, l_base_cabinet, angled_base_cabinet, base_end_shelf, tray_cabinet, wall_cabinet_1, wall_cabinet_2, corner_wall_cabinet, refrigerator, built_in_refrigerator, range, built_in_oven, microwave, dishwasher
+quick: 4

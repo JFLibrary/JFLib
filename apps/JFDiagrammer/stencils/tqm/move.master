@@ -1,0 +1,67 @@
+# Erzeugt von stencils/make_tqm.py (JD36) -- nicht von Hand ändern.
+# Verschieben (SH-043): ein schwarzes Dreieck mit der Spitze nach unten (Dark des Designs), Text darunter.
+master: Move
+name.de: Verschieben
+name.en: Move
+name.es: Traslado
+name.it: Spostamento
+name.fr: Déplacement
+prompt.de: Ein Weitergeben ohne Wertschöpfung, als schwarzes Dreieck nach unten.
+prompt.en: Passing on without adding value, as a black triangle pointing down.
+prompt.es: Un traslado sin valor añadido, como triángulo negro hacia abajo.
+prompt.it: Un passaggio senza valore aggiunto, come triangolo nero verso il basso.
+prompt.fr: Un passage sans valeur ajoutée, en triangle noir pointe en bas.
+keywords.de: Verschieben, Weitergabe, Dreieck, schwarz, TQM
+keywords.en: move, hand over, triangle, black, TQM
+keywords.es: traslado, triángulo, negro
+keywords.it: spostamento, triangolo, nero
+keywords.fr: déplacement, triangle, noir
+text.de: Verschieben
+text.en: Move
+text.es: Traslado
+text.it: Spostamento
+text.fr: Déplacement
+line_style: Connector
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = 0 mm
+TxtPinY.us = 0 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleType = 3
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+ObjType = 1
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+LinePattern = 0
+FillForegnd = THEMEGUARD(THEMEVAL("Dark"))
+FillBkgnd = FillForegnd
+FillPattern = 1
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+msvShapeCategories: Value = "TQM"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = Width*0.5; Y = 0

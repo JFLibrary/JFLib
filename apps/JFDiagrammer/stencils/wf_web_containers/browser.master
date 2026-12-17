@@ -1,0 +1,341 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Browserfenster 1280 x 800 px (256 x 160 mm): Registerkarte (Teil Tab, ihr Text ist der Seitentitel), Adressleiste
+# mit Zurück, Vor, Neu laden (Teil Ink); der Text des Shapes ist die Adresse.  Ein Container fester Größe, sein
+# Kopf (76 px) ist die Leiste.  Größen im Kontextmenü (1024 × 768 bis 1920 × 1080).  Visio: „Internetbrowser“ (SH-237).
+master: Web browser
+name.de: Internetbrowser
+name.en: Web browser
+name.es: Explorador web
+name.it: Browser web
+name.fr: Navigateur web
+prompt.de: Ein Browserfenster mit Registerkarte und Adressleiste in einer üblichen Größe; was Sie darauf ablegen, gehört dazu. Die Adresse ist sein Text.
+prompt.en: A browser window with a tab and an address bar in a usual size; what you drop on it belongs to it. The address is its text.
+prompt.es: Una ventana de explorador con pestaña y barra de direcciones en un tamaño habitual; lo que coloque encima le pertenece. La dirección es su texto.
+prompt.it: Una finestra del browser con scheda e barra degli indirizzi in una dimensione consueta; ciò che vi rilasci ne fa parte. L'indirizzo è il suo testo.
+prompt.fr: Une fenêtre de navigateur avec onglet et barre d'adresse dans une taille usuelle ; ce que vous y déposez lui appartient. L'adresse est son texte.
+keywords.de: Browser, Internetbrowser, Webseite, Fenster, Adressleiste, Rahmen
+keywords.en: browser, web browser, web page, window, address bar, frame
+keywords.es: explorador, navegador, página web, ventana, barra de direcciones
+keywords.it: browser, pagina web, finestra, barra degli indirizzi
+keywords.fr: navigateur, page web, fenêtre, barre d'adresse, cadre
+text.de: https://www.beispiel.de
+text.en: https://www.example.com
+text.es: https://www.ejemplo.es
+text.it: https://www.esempio.it
+text.fr: https://www.exemple.fr
+
+[Shape]
+Width = 256 mm
+Width.us = 10.24 in
+Height = 160 mm
+Height.us = 6.4 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+ObjType = 4
+TxtPinX = User.P*126
+TxtPinY = Height-User.P*56
+TxtWidth = Width-User.P*196
+TxtHeight = User.P*28
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                                Value = 0.2 mm
+                                  Value.us = 0.008 in
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "Wireframe;Frame"
+msvSDContainerMargin:             Value = User.P*8
+msvSDContainerResize:             Value = 0
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = User.P*76
+# die Größe in Pixeln (Bildschirmgröße)
+Wpx:                              Value = ROUND(Width/User.P,0)
+Hpx:                              Value = ROUND(Height/User.P,0)
+
+[Actions]
+Size:  Action = 0
+         Menu.de = "Bildschirmgröße"
+         Menu.en = "Screen size"
+         Menu.es = "Tamaño de pantalla"
+         Menu.it = "Dimensioni schermo"
+         Menu.fr = "Taille d'écran"
+Size0:  Action = IF(Width>Height,SETF(GETREF(Width),"User.P*768")+SETF(GETREF(Height),"User.P*1024"),SETF(GETREF(Width),"User.P*1024")+SETF(GETREF(Height),"User.P*768"))
+        Checked = OR(AND(ABS(Width/User.P-1024)<0.5,ABS(Height/User.P-768)<0.5),AND(ABS(Width/User.P-768)<0.5,ABS(Height/User.P-1024)<0.5)); FlyoutChild = TRUE
+        Menu.de = "1024 × 768"
+        Menu.en = "1024 × 768"
+        Menu.es = "1024 × 768"
+        Menu.it = "1024 × 768"
+        Menu.fr = "1024 × 768"
+Size1:  Action = IF(Width>Height,SETF(GETREF(Width),"User.P*800")+SETF(GETREF(Height),"User.P*1280"),SETF(GETREF(Width),"User.P*1280")+SETF(GETREF(Height),"User.P*800"))
+        Checked = OR(AND(ABS(Width/User.P-1280)<0.5,ABS(Height/User.P-800)<0.5),AND(ABS(Width/User.P-800)<0.5,ABS(Height/User.P-1280)<0.5)); FlyoutChild = TRUE
+        Menu.de = "1280 × 800"
+        Menu.en = "1280 × 800"
+        Menu.es = "1280 × 800"
+        Menu.it = "1280 × 800"
+        Menu.fr = "1280 × 800"
+Size2:  Action = IF(Width>Height,SETF(GETREF(Width),"User.P*768")+SETF(GETREF(Height),"User.P*1366"),SETF(GETREF(Width),"User.P*1366")+SETF(GETREF(Height),"User.P*768"))
+        Checked = OR(AND(ABS(Width/User.P-1366)<0.5,ABS(Height/User.P-768)<0.5),AND(ABS(Width/User.P-768)<0.5,ABS(Height/User.P-1366)<0.5)); FlyoutChild = TRUE
+        Menu.de = "1366 × 768"
+        Menu.en = "1366 × 768"
+        Menu.es = "1366 × 768"
+        Menu.it = "1366 × 768"
+        Menu.fr = "1366 × 768"
+Size3:  Action = IF(Width>Height,SETF(GETREF(Width),"User.P*900")+SETF(GETREF(Height),"User.P*1440"),SETF(GETREF(Width),"User.P*1440")+SETF(GETREF(Height),"User.P*900"))
+        Checked = OR(AND(ABS(Width/User.P-1440)<0.5,ABS(Height/User.P-900)<0.5),AND(ABS(Width/User.P-900)<0.5,ABS(Height/User.P-1440)<0.5)); FlyoutChild = TRUE
+        Menu.de = "1440 × 900"
+        Menu.en = "1440 × 900"
+        Menu.es = "1440 × 900"
+        Menu.it = "1440 × 900"
+        Menu.fr = "1440 × 900"
+Size4:  Action = IF(Width>Height,SETF(GETREF(Width),"User.P*1080")+SETF(GETREF(Height),"User.P*1920"),SETF(GETREF(Width),"User.P*1920")+SETF(GETREF(Height),"User.P*1080"))
+        Checked = OR(AND(ABS(Width/User.P-1920)<0.5,ABS(Height/User.P-1080)<0.5),AND(ABS(Width/User.P-1080)<0.5,ABS(Height/User.P-1920)<0.5)); FlyoutChild = TRUE
+        Menu.de = "1920 × 1080"
+        Menu.en = "1920 × 1080"
+        Menu.es = "1920 × 1080"
+        Menu.it = "1920 × 1080"
+        Menu.fr = "1920 × 1080"
+Landscape:  Action = SETF(GETREF(Width),"User.P*"&User.Hpx)+SETF(GETREF(Height),"User.P*"&User.Wpx)
+            Checked = Width>Height
+            Menu.de = "Querformat"
+            Menu.en = "Landscape"
+            Menu.es = "Horizontal"
+            Menu.it = "Orizzontale"
+            Menu.fr = "Paysage"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.7; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8; A = -MIN(User.P*0.9,(Height)*0.05)
+
+# unter der Adressleiste
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.P*76
+ArcTo  X = Width; Y = Height-User.P*76; A = MIN(User.P*0.8,SQRT((Width)^2+(Height-User.P*76-(Height-User.P*76))^2)*0.02)
+
+# die Adresse
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*112+(Height-User.P*42-(Height-User.P*70))*0.5; Y = Height-User.P*70
+LineTo  X = Width-User.P*56-((Height-User.P*42-(Height-User.P*70))*0.5); Y = Height-User.P*70
+ArcTo  X = Width-User.P*56; Y = Height-User.P*70+(Height-User.P*42-(Height-User.P*70))*0.5; A = ((Height-User.P*42-(Height-User.P*70))*0.5)*0.29289
+LineTo  X = Width-User.P*56; Y = Height-User.P*42-((Height-User.P*42-(Height-User.P*70))*0.5)
+ArcTo  X = Width-User.P*56-((Height-User.P*42-(Height-User.P*70))*0.5); Y = Height-User.P*42; A = ((Height-User.P*42-(Height-User.P*70))*0.5)*0.29289
+LineTo  X = User.P*112+(Height-User.P*42-(Height-User.P*70))*0.5; Y = Height-User.P*42
+ArcTo  X = User.P*112; Y = Height-User.P*42-((Height-User.P*42-(Height-User.P*70))*0.5); A = ((Height-User.P*42-(Height-User.P*70))*0.5)*0.29289
+LineTo  X = User.P*112; Y = Height-User.P*70+(Height-User.P*42-(Height-User.P*70))*0.5
+ArcTo  X = User.P*112+(Height-User.P*42-(Height-User.P*70))*0.5; Y = Height-User.P*70; A = ((Height-User.P*42-(Height-User.P*70))*0.5)*0.29289
+
+[Part Strip]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*18)
+Width = GUARD(Sheet.1!Width)
+Height = GUARD(Sheet.1!User.P*36)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #F2F2F2
+FillBkgnd = #F2F2F2
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# die Leiste der Registerkarten
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Tab]
+text.de: Seitentitel
+text.en: Page title
+text.es: Título de la página
+text.it: Titolo pagina
+text.fr: Titre de la page
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*122)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.P*20)
+Width = GUARD(Sheet.1!User.P*220)
+Height = GUARD(Sheet.1!User.P*32)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*12
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*36
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.2; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.3
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9; A = -MIN(User.P*0.9,(Height)*0.05)
+
+# schließen
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width-User.P*20; Y = Height*0.5+User.P*4
+ArcTo  X = Width-User.P*12; Y = Height*0.5-User.P*4; A = MIN(User.P*0.6,SQRT((Width-User.P*12-(Width-User.P*20))^2+(Height*0.5-User.P*4-(Height*0.5+User.P*4))^2)*0.02)
+MoveTo  X = Width-User.P*20; Y = Height*0.5-User.P*4
+ArcTo  X = Width-User.P*12; Y = Height*0.5+User.P*4; A = -MIN(User.P*0.6,SQRT((Width-User.P*12-(Width-User.P*20))^2+(Height*0.5+User.P*4-(Height*0.5-User.P*4))^2)*0.02)
+
+[Part Ink]
+
+[Shape]
+LineColor = #595959
+LineWeight = 1.25 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+# zurück
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*22+(User.P*6)*0.5; Y = Height-User.P*56+User.P*6
+LineTo  X = User.P*22-(User.P*6)*0.5; Y = Height-User.P*56
+LineTo  X = User.P*22+(User.P*6)*0.5; Y = Height-User.P*56-User.P*6
+
+# vor
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*50-(User.P*6)*0.5; Y = Height-User.P*56+User.P*6
+LineTo  X = User.P*50+(User.P*6)*0.5; Y = Height-User.P*56
+LineTo  X = User.P*50-(User.P*6)*0.5; Y = Height-User.P*56-User.P*6
+
+# neu laden
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*84; Y = Height-User.P*56+User.P*6
+ArcTo  X = User.P*78; Y = Height-User.P*56; A = User.P*1.7574
+ArcTo  X = User.P*84; Y = Height-User.P*56-User.P*6; A = User.P*1.7574
+ArcTo  X = User.P*90; Y = Height-User.P*56; A = User.P*1.7574
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*87.2; Y = Height-User.P*56-User.P*1.2
+LineTo  X = User.P*90; Y = Height-User.P*56+User.P*1.6
+LineTo  X = User.P*92.8; Y = Height-User.P*56-User.P*1.2

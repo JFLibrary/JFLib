@@ -1,0 +1,94 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Notruftelefon (SH-E08): eigenes Piktogramm, eckiger Hörer (eine Fläche), schräg, daneben drei kurze Striche
+# für das Klingeln, je mit Fuge; Grün nach ISO 3864-1.
+master: Emergency telephone
+name.de: Notruftelefon
+name.en: Emergency telephone
+name.es: Teléfono de emergencia
+name.it: Telefono di emergenza
+name.fr: Téléphone d'urgence
+prompt.de: Rettungszeichen: ein Telefonhörer, der klingelt; Grün nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Safe condition sign: a ringing telephone handset; green after ISO 3864-1, own pictogram.
+prompt.es: Señal de salvamento: un auricular que suena; verde según ISO 3864-1, pictograma propio.
+prompt.it: Segnale di salvataggio: una cornetta che squilla; verde secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de sauvetage: un combiné qui sonne; vert selon ISO 3864-1, pictogramme propre.
+keywords.de: Notruftelefon, Notruf, Telefon, Telefonhörer, Hilfe rufen, Rettungszeichen
+keywords.en: emergency telephone, emergency call, telephone, handset, call for help, safety sign
+keywords.es: teléfono de emergencia, llamada de emergencia, teléfono, auricular, señal
+keywords.it: telefono di emergenza, chiamata di emergenza, telefono, cornetta, segnale
+keywords.fr: téléphone d'urgence, appel d'urgence, téléphone, combiné, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #237F52
+FillBkgnd = #237F52
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Hörer
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.13584; Y = Height*0.54314
+LineTo  X = Width*0.27161; Y = Height*0.6789
+LineTo  X = Width*0.36777; Y = Height*0.66193
+LineTo  X = Width*0.66193; Y = Height*0.36777
+LineTo  X = Width*0.6789; Y = Height*0.27161
+LineTo  X = Width*0.54314; Y = Height*0.13584
+LineTo  X = Width*0.45263; Y = Height*0.22635
+LineTo  X = Width*0.52617; Y = Height*0.33383
+LineTo  X = Width*0.33383; Y = Height*0.52617
+LineTo  X = Width*0.22635; Y = Height*0.45263
+LineTo  X = Width*0.13584; Y = Height*0.54314
+
+# Klingeln
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.63506; Y = Height*0.53607
+LineTo  X = Width*0.66688; Y = Height*0.56789
+LineTo  X = Width*0.56789; Y = Height*0.66688
+LineTo  X = Width*0.53607; Y = Height*0.63506
+LineTo  X = Width*0.63506; Y = Height*0.53607
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.71991; Y = Height*0.56435
+LineTo  X = Width*0.75173; Y = Height*0.59617
+LineTo  X = Width*0.59617; Y = Height*0.75173
+LineTo  X = Width*0.56435; Y = Height*0.71991
+LineTo  X = Width*0.71991; Y = Height*0.56435
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.80477; Y = Height*0.59263
+LineTo  X = Width*0.83659; Y = Height*0.62445
+LineTo  X = Width*0.62445; Y = Height*0.83659
+LineTo  X = Width*0.59263; Y = Height*0.80477
+LineTo  X = Width*0.80477; Y = Height*0.59263

@@ -1,0 +1,551 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Karte 520 x 216 px: Bild links (Teil Image, 184 x 184 px, höchstens 36 % der Breite), rechts Name (Teil Name),
+# fünf Sterne, vier gefüllt (feste Zeichnung, Teil Rating, mit der Zahl der Bewertungen), Preis 12 pt fett (Teil
+# Price), kurzer Text (Teil Description) und In den Warenkorb (Teil Button, primär).
+# Visio: „Produktbeschreibung“ (SH-237).
+master: Product description
+name.de: Produktbeschreibung
+name.en: Product description
+name.es: Descripción de producto
+name.it: Descrizione del prodotto
+name.fr: Description de produit
+prompt.de: Ein Produkt mit Bild, Name, Bewertung, Preis, kurzem Text und der Schaltfläche In den Warenkorb. Texte ändern Sie mit einem zweiten Klick.
+prompt.en: A product with image, name, rating, price, a short text and the Add to cart button. Click twice to change a text.
+prompt.es: Un producto con imagen, nombre, valoración, precio, un texto breve y el botón Añadir al carrito. Haga clic dos veces para cambiar un texto.
+prompt.it: Un prodotto con immagine, nome, valutazione, prezzo, un breve testo e il pulsante Aggiungi al carrello. Fai clic due volte per cambiare un testo.
+prompt.fr: Un produit avec image, nom, évaluation, prix, un court texte et le bouton Ajouter au panier. Cliquez deux fois pour modifier un texte.
+keywords.de: Produkt, Artikel, Shop, Preis, Warenkorb, Bewertung
+keywords.en: product, item, shop, price, cart, rating
+keywords.es: producto, artículo, tienda, precio, carrito, valoración
+keywords.it: prodotto, articolo, negozio, prezzo, carrello, valutazione
+keywords.fr: produit, article, boutique, prix, panier, évaluation
+
+[Shape]
+Width = 104 mm
+Width.us = 4.16 in
+Height = 43.2 mm
+Height.us = 1.728 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# niedriger als 216 px: die senkrechten Maße schrumpfen mit
+K:                  Value = MIN(1,Height/(User.P*216))
+# ein Pixel senkrecht (schrumpft mit K)
+Q:                  Value = User.P*User.K
+msvShapeCategories: Value = "Wireframe;Card"
+# die Breite des Bilds (184 px, schmaler in einer schmalen Karte)
+IW:                 Value = MIN(User.Q*184,Width*0.36)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = -MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.7; A = -MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*1; Y = Height; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Part Image]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*16+Sheet.1!User.IW*0.5)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Q*108)
+Width = GUARD(Sheet.1!User.IW)
+Height = GUARD(Sheet.1!User.Q*184)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #D9D9D9
+FillBkgnd = #D9D9D9
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.2; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.8; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.3
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.9; A = -MIN(User.P*0.9,(Height)*0.05)
+
+# das Kreuz des Platzhalters
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.6,SQRT((Width)^2+(Height)^2)*0.02)
+MoveTo  X = 0; Y = Height
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*0.6,SQRT((Width)^2+(-Height)^2)*0.02)
+
+[Part Name]
+text.de: Wanderschuh
+text.en: Hiking boot
+text.es: Bota de montaña
+text.it: Scarpone da trekking
+text.fr: Chaussure de randonnée
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*32+Sheet.1!User.IW)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Q*27)
+Width = GUARD(MAX(0,Sheet.1!Width-(Sheet.1!User.P*32+Sheet.1!User.IW)-Sheet.1!User.P*16))
+Height = GUARD(Sheet.1!User.Q*26)
+LocPinX = GUARD(0)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 10 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Rating]
+text.de: (128)
+text.en: (128)
+text.es: (128)
+text.it: (128)
+text.fr: (128)
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*32+Sheet.1!User.IW)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Q*51)
+Width = GUARD(MAX(0,Sheet.1!Width-(Sheet.1!User.P*32+Sheet.1!User.IW)-Sheet.1!User.P*16))
+Height = GUARD(Sheet.1!User.Q*18)
+LocPinX = GUARD(0)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = User.P*92
+TxtPinY = Height*0.5
+TxtWidth = Width-User.P*92
+TxtHeight = Height
+TxtLocPinX = 0
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #A6A6A6; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+# Stern 1
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*8; Y = Height*0.5+User.P*7.05
+LineTo  X = User.P*8-User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*8-User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*8-User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*8-User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*8; Y = Height*0.5-User.P*3.6
+LineTo  X = User.P*8+User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*8+User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*8+User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*8+User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*8; Y = Height*0.5+User.P*7.05
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*8; Y = Height*0.5+User.P*7.05
+LineTo  X = User.P*8-User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*8-User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*8-User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*8-User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*8; Y = Height*0.5-User.P*3.6
+LineTo  X = User.P*8+User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*8+User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*8+User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*8+User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*8; Y = Height*0.5+User.P*7.05
+
+# Stern 2
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*25; Y = Height*0.5+User.P*7.05
+LineTo  X = User.P*25-User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*25-User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*25-User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*25-User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*25; Y = Height*0.5-User.P*3.6
+LineTo  X = User.P*25+User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*25+User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*25+User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*25+User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*25; Y = Height*0.5+User.P*7.05
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*25; Y = Height*0.5+User.P*7.05
+LineTo  X = User.P*25-User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*25-User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*25-User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*25-User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*25; Y = Height*0.5-User.P*3.6
+LineTo  X = User.P*25+User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*25+User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*25+User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*25+User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*25; Y = Height*0.5+User.P*7.05
+
+# Stern 3
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*42; Y = Height*0.5+User.P*7.05
+LineTo  X = User.P*42-User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*42-User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*42-User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*42-User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*42; Y = Height*0.5-User.P*3.6
+LineTo  X = User.P*42+User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*42+User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*42+User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*42+User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*42; Y = Height*0.5+User.P*7.05
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*42; Y = Height*0.5+User.P*7.05
+LineTo  X = User.P*42-User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*42-User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*42-User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*42-User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*42; Y = Height*0.5-User.P*3.6
+LineTo  X = User.P*42+User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*42+User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*42+User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*42+User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*42; Y = Height*0.5+User.P*7.05
+
+# Stern 4
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*59; Y = Height*0.5+User.P*7.05
+LineTo  X = User.P*59-User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*59-User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*59-User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*59-User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*59; Y = Height*0.5-User.P*3.6
+LineTo  X = User.P*59+User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*59+User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*59+User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*59+User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*59; Y = Height*0.5+User.P*7.05
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = User.P*59; Y = Height*0.5+User.P*7.05
+LineTo  X = User.P*59-User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*59-User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*59-User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*59-User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*59; Y = Height*0.5-User.P*3.6
+LineTo  X = User.P*59+User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*59+User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*59+User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*59+User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*59; Y = Height*0.5+User.P*7.05
+
+# Stern 5
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*76; Y = Height*0.5+User.P*7.05
+LineTo  X = User.P*76-User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*76-User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*76-User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*76-User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*76; Y = Height*0.5-User.P*3.6
+LineTo  X = User.P*76+User.P*4.408; Y = Height*0.5-User.P*6.518
+LineTo  X = User.P*76+User.P*2.996; Y = Height*0.5-User.P*1.423
+LineTo  X = User.P*76+User.P*7.133; Y = Height*0.5+User.P*1.868
+LineTo  X = User.P*76+User.P*1.852; Y = Height*0.5+User.P*2.098
+LineTo  X = User.P*76; Y = Height*0.5+User.P*7.05
+
+[Part Price]
+text.de: 89,90 €
+text.en: $89.90
+text.es: 89,90 €
+text.it: 89,90 €
+text.fr: 89,90 €
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*32+Sheet.1!User.IW)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Q*77)
+Width = GUARD(MAX(0,Sheet.1!Width-(Sheet.1!User.P*32+Sheet.1!User.IW)-Sheet.1!User.P*16))
+Height = GUARD(Sheet.1!User.Q*30)
+LocPinX = GUARD(0)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 12 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Description]
+text.de: Leichter, wasserdichter Schuh für lange Touren.
+text.en: Light, waterproof boot for long hikes.
+text.es: Bota ligera e impermeable para rutas largas.
+text.it: Scarpone leggero e impermeabile per lunghe escursioni.
+text.fr: Chaussure légère et imperméable pour les longues randonnées.
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*32+Sheet.1!User.IW)
+PinY = GUARD(Sheet.1!Height-Sheet.1!User.Q*96)
+Width = GUARD(MAX(0,Sheet.1!Width-(Sheet.1!User.P*32+Sheet.1!User.IW)-Sheet.1!User.P*16))
+Height = GUARD(MAX(0,Sheet.1!Height-Sheet.1!User.Q*160))
+LocPinX = GUARD(0)
+LocPinY = GUARD(Height)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 0
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 0
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Button]
+text.de: In den Warenkorb
+text.en: Add to cart
+text.es: Añadir al carrito
+text.it: Aggiungi al carrello
+text.fr: Ajouter au panier
+
+[Shape]
+PinX = GUARD(Sheet.1!User.P*32+Sheet.1!User.IW)
+PinY = GUARD(Sheet.1!User.Q*36)
+Width = GUARD(MIN(Sheet.1!User.P*176,MAX(0,Sheet.1!Width-(Sheet.1!User.P*32+Sheet.1!User.IW)-Sheet.1!User.P*16)))
+Height = GUARD(Sheet.1!User.Q*40)
+LocPinX = GUARD(0)
+LocPinY = GUARD(Height*0.5)
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #595959
+FillBkgnd = #595959
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel (vom Master)
+P: Value = Sheet.1!User.P
+
+[Character]
+Row  Color = #FFFFFF; Size = 8 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = Width; Y = Height; A = MIN(User.P*0.9,(Height)*0.05)
+ArcTo  X = 0; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+ArcTo  X = 0; Y = 0; A = MIN(User.P*0.9,(Height)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.3; Y = 0
+ArcTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*1; Y = 0; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = Width; Y = -MIN(User.P*2.5,(Height)*0.12)*0.8
+ArcTo  X = Width; Y = Height+MIN(User.P*2.5,(Height)*0.12)*0.1; A = MIN(User.P*0.9,(Height)*0.05)
+MoveTo  X = Width+MIN(User.P*2.5,(Width)*0.08)*0.1; Y = Height
+ArcTo  X = -MIN(User.P*2.5,(Width)*0.08)*0.9; Y = Height; A = -MIN(User.P*1.3,(Width)*0.025)
+MoveTo  X = 0; Y = Height+MIN(User.P*2.5,(Height)*0.12)*1
+ArcTo  X = 0; Y = -MIN(User.P*2.5,(Height)*0.12)*0.2; A = MIN(User.P*0.9,(Height)*0.05)

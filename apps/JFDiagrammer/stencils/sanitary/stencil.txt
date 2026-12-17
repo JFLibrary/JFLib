@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Sanitär und Heizung (SH-205, JD44; Visio: Sanitär): Sanitärobjekte und Heizkörper in echten Maßen
+# (Seite 1:50, DIN 1356), Speicher und Geräte.  Geschrieben von make_services.py aus
+# svc_common/hs_sanitary*.py.
+stencil: Plumbing
+file: sanitary
+name.de: Sanitär und Heizung
+name.en: Plumbing and Heating
+name.es: Fontanería y calefacción
+name.it: Sanitari e riscaldamento
+name.fr: Sanitaire et chauffage
+category: services
+masters: washbasin, wc, bathtub, shower, radiator, sink, shower_head, towel_rail, water_heater, circulating_pump, convector, radiant_panel, heater_cooler, coil, pipe_coil, tank, water_level
+quick: 4

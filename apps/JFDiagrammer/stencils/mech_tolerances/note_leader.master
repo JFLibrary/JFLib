@@ -1,0 +1,151 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Hinweislinie mit Text (ISO 128-22): der eigene Text (10 pt, getippt) über einer waagrechten Bezugslinie am unteren Rand,
+# so lang wie der Text; gerade Hinweislinie von ihrem näheren Ende zum gelben Punkt, Ende Pfeil, Punkt oder ohne.
+# Visio: Beschriftung.
+master: Note on leader
+name.de: Hinweislinie mit Text
+name.en: Note on a leader
+name.es: Línea de referencia con texto
+name.it: Linea di richiamo con testo
+name.fr: Ligne de repère avec texte
+prompt.de: Text auf einer waagrechten Bezugslinie mit Hinweislinie nach ISO 128-22; den Text tippen, die Linie wächst mit.
+prompt.en: Text on a horizontal reference line with a leader to ISO 128-22; type the text, the line grows with it.
+prompt.es: Texto sobre una línea horizontal con línea de referencia según ISO 128-22; escriba el texto, la línea crece con él.
+prompt.it: Testo su una linea orizzontale con linea di richiamo secondo ISO 128-22; digita il testo, la linea si allunga.
+prompt.fr: Texte sur une ligne horizontale avec ligne de repère selon l'ISO 128-22 ; tapez le texte, la ligne s'allonge.
+keywords.de: Hinweislinie, Beschriftung, Bezugslinie, Text, Anmerkung, ISO 128-22
+keywords.en: leader, callout, note, reference line, annotation, ISO 128-22
+keywords.es: línea de referencia, nota, texto, anotación, ISO 128-22
+keywords.it: linea di richiamo, nota, testo, annotazione, ISO 128-22
+keywords.fr: ligne de repère, note, texte, annotation, ISO 128-22
+text.de: Hinweis
+text.en: Note
+text.es: Nota
+text.it: Nota
+text.fr: Note
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(MAX(12*User.U,TEXTWIDTH(TheText)*1.1+2*User.U))
+Height = GUARD(MAX(5*User.U,TEXTHEIGHT(TheText,Width)+1*User.U))
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+VerticalAlign = 2
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 3 pt
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+# Spitze der Hinweislinie
+Ax: Value = Controls.Leader
+Ay: Value = Controls.Leader.Y
+# die Seite, an der die Hinweislinie beginnt
+Sx: Value = IF(User.Ax<Width*0.5,0,Width)
+Sy: Value = 0
+L: Value = MAX(SQRT((User.Ax-User.Sx)^2+(User.Ay-User.Sy)^2),0.001*User.U)
+# 0 Pfeil, 1 Punkt, 2 ohne
+E: Value = MAX(0,LOOKUP(Prop.LeaderEnd,Prop.LeaderEnd.Format))
+
+[Property]
+LeaderEnd: Type = 1
+           Label.de = "Ende der Hinweislinie"
+           Label.en = "Leader end"
+           Label.es = "Final de la línea"
+           Label.it = "Fine della linea"
+           Label.fr = "Extrémité de la ligne"
+           Prompt.de = "ISO 128-22: Pfeil auf einer Kante, Punkt innerhalb einer Fläche, ohne an einer Maßlinie"
+           Prompt.en = "ISO 128-22: arrowhead on an edge, dot inside a surface, none on a dimension line"
+           Prompt.es = "ISO 128-22: flecha sobre una arista, punto dentro de una superficie, nada sobre una línea de cota"
+           Prompt.it = "ISO 128-22: freccia su uno spigolo, punto dentro una superficie, niente su una linea di quota"
+           Prompt.fr = "ISO 128-22 : flèche sur une arête, point à l'intérieur d'une surface, rien sur une ligne de cote"
+           Format.de = "Pfeil;Punkt;Ohne"
+           Format.en = "Arrowhead;Dot;None"
+           Format.es = "Flecha;Punto;Ninguno"
+           Format.it = "Freccia;Punto;Nessuno"
+           Format.fr = "Flèche;Point;Aucun"
+           Value = INDEX(0,Prop.LeaderEnd.Format)
+
+[Actions]
+LeaderEnd: Action = 0
+           Menu.de = "Ende der Hinweislinie"
+           Menu.en = "Leader end"
+           Menu.es = "Final de la línea"
+           Menu.it = "Fine della linea"
+           Menu.fr = "Extrémité de la ligne"
+LeaderEnd0: Action = SETF(GETREF(Prop.LeaderEnd),"INDEX(0,Prop.LeaderEnd.Format)")
+            Checked = User.E=0; FlyoutChild = TRUE
+            Menu.de = "Pfeil"
+            Menu.en = "Arrowhead"
+            Menu.es = "Flecha"
+            Menu.it = "Freccia"
+            Menu.fr = "Flèche"
+LeaderEnd1: Action = SETF(GETREF(Prop.LeaderEnd),"INDEX(1,Prop.LeaderEnd.Format)")
+            Checked = User.E=1; FlyoutChild = TRUE
+            Menu.de = "Punkt"
+            Menu.en = "Dot"
+            Menu.es = "Punto"
+            Menu.it = "Punto"
+            Menu.fr = "Point"
+LeaderEnd2: Action = SETF(GETREF(Prop.LeaderEnd),"INDEX(2,Prop.LeaderEnd.Format)")
+            Checked = User.E=2; FlyoutChild = TRUE
+            Menu.de = "Ohne"
+            Menu.en = "None"
+            Menu.es = "Ninguno"
+            Menu.it = "Nessuno"
+            Menu.fr = "Aucun"
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Controls]
+Leader: X = -10*User.U; Y = -8*User.U
+        XDyn = Controls.Leader; YDyn = Controls.Leader.Y
+        XCon = 0; YCon = 0; CanGlue = FALSE
+        Tip.de = "Hinweislinie an das Element ziehen"
+        Tip.en = "Drag the leader to the feature"
+        Tip.es = "Arrastre la línea al elemento"
+        Tip.it = "Trascina la linea sull'elemento"
+        Tip.fr = "Faites glisser la ligne sur l'élément"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.Sx; Y = User.Sy
+LineTo  X = User.Ax; Y = User.Ay
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(User.E=0)
+MoveTo  X = User.Ax; Y = User.Ay
+LineTo  X = User.Ax-((User.Ax-User.Sx)/User.L)*3*User.U-((User.Ay-User.Sy)/User.L)*0.9*User.U; Y = User.Ay-((User.Ay-User.Sy)/User.L)*3*User.U+((User.Ax-User.Sx)/User.L)*0.9*User.U
+LineTo  X = User.Ax-((User.Ax-User.Sx)/User.L)*3*User.U+((User.Ay-User.Sy)/User.L)*0.9*User.U; Y = User.Ay-((User.Ay-User.Sy)/User.L)*3*User.U-((User.Ax-User.Sx)/User.L)*0.9*User.U
+LineTo  X = User.Ax; Y = User.Ay
+
+[Geometry]
+NoLine = TRUE
+NoShow = NOT(User.E=1)
+Ellipse  X = User.Ax; Y = User.Ay; A = User.Ax+0.7*User.U; B = User.Ay; C = User.Ax; D = User.Ay+0.7*User.U

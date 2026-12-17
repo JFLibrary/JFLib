@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Fargate
+name.de: AWS Fargate
+name.en: AWS Fargate
+name.es: AWS Fargate
+name.it: AWS Fargate
+name.fr: AWS Fargate
+prompt.de: AWS Fargate: AWS-Dienst (Container). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Fargate: AWS service (Containers). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Fargate: Servicio de AWS (Contenedores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Fargate: Servizio AWS (Container). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Fargate : Service AWS (Conteneurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Fargate, AWS, Container, Fargate
+keywords.en: AWS Fargate, AWS, Containers, Fargate
+keywords.es: AWS Fargate, AWS, Contenedores, Fargate
+keywords.it: AWS Fargate, AWS, Container, Fargate
+keywords.fr: AWS Fargate, AWS, Conteneurs, Fargate
+text.de: AWS Fargate
+text.en: AWS Fargate
+text.es: AWS Fargate
+text.it: AWS Fargate
+text.fr: AWS Fargate
+line_style: Connector
+svg: Arch_AWS-Fargate_48.svg
+include: ../aws_common/icon.inc

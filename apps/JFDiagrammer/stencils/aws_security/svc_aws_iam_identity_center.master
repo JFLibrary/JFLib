@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IAM Identity Center
+name.de: AWS IAM Identity Center
+name.en: AWS IAM Identity Center
+name.es: AWS IAM Identity Center
+name.it: AWS IAM Identity Center
+name.fr: AWS IAM Identity Center
+prompt.de: AWS IAM Identity Center: AWS-Dienst (Sicherheit und Identität). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IAM Identity Center: AWS service (Security, Identity & Compliance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IAM Identity Center: Servicio de AWS (Seguridad e identidad). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IAM Identity Center: Servizio AWS (Sicurezza e identità). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IAM Identity Center : Service AWS (Sécurité et identité). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IAM Identity Center, SSO, Single Sign-On, AWS, Sicherheit und Identität, IAM, Identity, Center
+keywords.en: AWS IAM Identity Center, SSO, Single Sign-On, AWS, Security, Identity & Compliance, IAM, Identity, Center
+keywords.es: AWS IAM Identity Center, SSO, Single Sign-On, AWS, Seguridad e identidad, IAM, Identity, Center
+keywords.it: AWS IAM Identity Center, SSO, Single Sign-On, AWS, Sicurezza e identità, IAM, Identity, Center
+keywords.fr: AWS IAM Identity Center, SSO, Single Sign-On, AWS, Sécurité et identité, IAM, Identity, Center
+text.de: AWS IAM Identity Center
+text.en: AWS IAM Identity Center
+text.es: AWS IAM Identity Center
+text.it: AWS IAM Identity Center
+text.fr: AWS IAM Identity Center
+line_style: Connector
+svg: Arch_AWS-IAM-Identity-Center_48.svg
+include: ../aws_common/icon.inc

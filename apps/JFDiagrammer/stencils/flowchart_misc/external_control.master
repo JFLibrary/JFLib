@@ -1,0 +1,79 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Kopie von stencils/tqm/external_control.master (gleicher NameU): Visio: Externes Steuerelement.
+# Externe Steuerung (SH-043, in Visio „Externes Steuerelement“): ein Kasten 36 x 24 mm mit einem Pfeil von der
+# Oberkante nach unten (Teil Ink), der Text darunter.  Eigene Darstellung.
+master: External control
+name.de: Externe Steuerung
+name.en: External control
+name.es: Control externo
+name.it: Controllo esterno
+name.fr: Contrôle externe
+prompt.de: Ein Einfluss von außen auf den Ablauf, etwa eine Vorgabe oder Norm, als Kasten mit Pfeil von oben.
+prompt.en: An outside influence on the flow, such as a rule or standard, as a box with an arrow from above.
+prompt.es: Una influencia externa sobre el flujo, como una norma, como cuadro con una flecha desde arriba.
+prompt.it: Un'influenza esterna sul flusso, ad esempio una regola o norma, come riquadro con freccia dall'alto.
+prompt.fr: Une influence extérieure sur le flux, par exemple une règle ou une norme, en cadre avec une flèche venant d'en haut.
+keywords.de: extern, Steuerung, Einfluss, Vorgabe, Norm, Pfeil
+keywords.en: external, control, influence, rule, standard, arrow
+keywords.es: externo, control, influencia, norma, flecha
+keywords.it: esterno, controllo, influenza, norma, freccia
+keywords.fr: externe, contrôle, influence, norme, flèche
+text.de: Steuerung
+text.en: Control
+text.es: Control
+text.it: Controllo
+text.fr: Contrôle
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtWidth = Width*0.92
+TxtHeight = Height*0.5
+TxtPinX = Width*0.5
+TxtPinY = Height*0.25
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+SelectMode = 0
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Part Body]
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Part Ink]
+
+[Shape]
+LineColor = IF(Sheet.2!LinePattern=0,Sheet.2!Char.Color,Sheet.2!LineColor)
+LineWeight = IF(Sheet.2!LinePattern=0,1 pt,Sheet.2!LineWeight)
+LinePattern = 1
+FillForegnd = LineColor
+FillBkgnd = LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+
+[Geometry]
+MoveTo  X = Width*0.47; Y = Height
+LineTo  X = Width*0.53; Y = Height
+LineTo  X = Width*0.53; Y = Height*0.74
+LineTo  X = Width*0.6; Y = Height*0.74
+LineTo  X = Width*0.5; Y = Height*0.52
+LineTo  X = Width*0.4; Y = Height*0.74
+LineTo  X = Width*0.47; Y = Height*0.74
+LineTo  X = Width*0.47; Y = Height

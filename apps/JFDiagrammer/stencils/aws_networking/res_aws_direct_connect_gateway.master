@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Direct Connect Gateway
+name.de: AWS Direct Connect Gateway
+name.en: AWS Direct Connect Gateway
+name.es: AWS Direct Connect Gateway
+name.it: AWS Direct Connect Gateway
+name.fr: AWS Direct Connect Gateway
+prompt.de: AWS Direct Connect Gateway: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Direct Connect Gateway: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Direct Connect Gateway: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Direct Connect Gateway: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Direct Connect Gateway : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Direct Connect Gateway, AWS, Netzwerk und Auslieferung, Direct, Connect, Gateway
+keywords.en: AWS Direct Connect Gateway, AWS, Networking & Content Delivery, Direct, Connect, Gateway
+keywords.es: AWS Direct Connect Gateway, AWS, Redes y entrega de contenido, Direct, Connect, Gateway
+keywords.it: AWS Direct Connect Gateway, AWS, Reti e distribuzione di contenuti, Direct, Connect, Gateway
+keywords.fr: AWS Direct Connect Gateway, AWS, Réseau et diffusion de contenu, Direct, Connect, Gateway
+text.de: AWS Direct Connect Gateway
+text.en: AWS Direct Connect Gateway
+text.es: AWS Direct Connect Gateway
+text.it: AWS Direct Connect Gateway
+text.fr: AWS Direct Connect Gateway
+line_style: Connector
+svg: Res_AWS-Direct-Connect_Gateway_48.svg
+include: ../aws_common/icon.inc

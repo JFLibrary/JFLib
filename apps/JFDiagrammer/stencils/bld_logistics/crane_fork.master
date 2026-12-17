@@ -1,0 +1,92 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Palettengabel (SH-198; Krananbau): 1,40 x 1,00 m, Zinken 1,20 m; der Rücken links, die zwei Zinken außen und der
+# Oberträger in der Mitte mit der Aufhängeöse im Schwerpunkt (Loch), nebeneinander mit Fugen.
+master: Crane fork
+name.de: Palettengabel
+name.en: Crane fork
+name.es: Horquilla para grúa
+name.it: Forca per gru
+name.fr: Fourche à palettes pour grue
+prompt.de: Palettengabel zum Anhängen an einen Kran, von oben: Rücken, Oberträger mit Aufhängeöse, zwei Zinken rechts, in echter Größe.
+prompt.en: Pallet fork for a crane hook, from above: back, top beam with suspension eye, two tines on the right, in real size.
+prompt.es: Horquilla portapalés para grúa vista desde arriba: dorso, viga con ojal, dos púas a la derecha, a tamaño real.
+prompt.it: Forca portapallet per gru vista dall'alto: dorso, trave con occhiello, due rebbi a destra, in scala reale.
+prompt.fr: Fourche porte-palettes pour grue vue de dessus : dos, poutre avec anneau, deux bras à droite, en taille réelle.
+keywords.de: Palettengabel, Krangabel, Lastaufnahmemittel, Kran, Lager, Intralogistik, Fabrik, Halle, Fabrikplan
+keywords.en: crane fork, pallet fork, lifting attachment, crane, warehouse, intralogistics, plant, factory, hall, plant layout
+keywords.es: horquilla para grúa, accesorio de elevación, almacén, logística interna, fábrica, nave
+keywords.it: forca per gru, accessorio di sollevamento, magazzino, logistica interna, fabbrica, capannone
+keywords.fr: fourche pour grue, accessoire de levage, entrepôt, intralogistique, usine, hall
+scale: 1:50
+
+[Shape]
+Width = 1400 mm
+Width.us = 55.11811 in
+Height = 1000 mm
+Height.us = 39.37008 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Rücken
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.12; Y = 0
+LineTo  X = Width*0.12; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Zinke
+[Geometry]
+MoveTo  X = Width*0.155; Y = Height*0.06
+LineTo  X = Width*0.98; Y = Height*0.06
+LineTo  X = Width; Y = Height*0.102
+LineTo  X = Width; Y = Height*0.158
+LineTo  X = Width*0.98; Y = Height*0.2
+LineTo  X = Width*0.155; Y = Height*0.2
+LineTo  X = Width*0.155; Y = Height*0.06
+
+# Zinke
+[Geometry]
+MoveTo  X = Width*0.155; Y = Height*0.8
+LineTo  X = Width*0.98; Y = Height*0.8
+LineTo  X = Width; Y = Height*0.842
+LineTo  X = Width; Y = Height*0.898
+LineTo  X = Width*0.98; Y = Height*0.94
+LineTo  X = Width*0.155; Y = Height*0.94
+LineTo  X = Width*0.155; Y = Height*0.8
+
+# Oberträger mit Öse (Loch)
+[Geometry]
+MoveTo  X = Width*0.155; Y = Height*0.42
+LineTo  X = Width*0.62; Y = Height*0.42
+LineTo  X = Width*0.62; Y = Height*0.58
+LineTo  X = Width*0.155; Y = Height*0.58
+LineTo  X = Width*0.155; Y = Height*0.42
+MoveTo  X = Width*0.415; Y = Height*0.5
+LineTo  X = Width*0.41272; Y = Height*0.51607
+LineTo  X = Width*0.40621; Y = Height*0.5297
+LineTo  X = Width*0.39648; Y = Height*0.5388
+LineTo  X = Width*0.385; Y = Height*0.542
+LineTo  X = Width*0.37352; Y = Height*0.5388
+LineTo  X = Width*0.36379; Y = Height*0.5297
+LineTo  X = Width*0.35728; Y = Height*0.51607
+LineTo  X = Width*0.355; Y = Height*0.5
+LineTo  X = Width*0.35728; Y = Height*0.48393
+LineTo  X = Width*0.36379; Y = Height*0.4703
+LineTo  X = Width*0.37352; Y = Height*0.4612
+LineTo  X = Width*0.385; Y = Height*0.458
+LineTo  X = Width*0.39648; Y = Height*0.4612
+LineTo  X = Width*0.40621; Y = Height*0.4703
+LineTo  X = Width*0.41272; Y = Height*0.48393
+LineTo  X = Width*0.415; Y = Height*0.5

@@ -1,0 +1,34 @@
+# Erzeugt von templates/make_bld_templates.py (JD45) -- nicht von Hand ändern.
+# Raumplan (VL-63, JD45): A3 quer 1:100 (US: Tabloid, 1/8" = 1'-0"), Ressourcen vorn, dazu Wände und Möbel; ein
+# Startdiagramm mit einer Büroetage.
+template: Space Plan
+file: space_plan
+name.de: Raumplan
+name.en: Space Plan
+name.es: Plano de espacios
+name.it: Pianta degli spazi
+name.fr: Plan des espaces
+description.de: Raumpläne im Maßstab 1:100: Räume mit Daten und Fläche, Personen, Inventar, Raum- und Inventarbericht.
+description.en: Space plans at 1:100: rooms with data and area, people, assets, room and inventory reports.
+description.es: Planos de espacios a escala 1:100: salas con datos, personas, inventario e informes.
+description.it: Piante degli spazi in scala 1:100: locali con dati, persone, inventario e rapporti.
+description.fr: Plans des espaces à l'échelle 1:100 : pièces avec données, personnes, inventaire et rapports.
+category: maps
+order: 87
+stencils: bld_resources, walls, office_furniture, furniture, annotations
+active: bld_resources
+registers: space_plan
+starters: sample
+
+[PageSheet]
+PageWidth = 42000 mm
+PageHeight = 29700 mm
+PageScale = 1 mm
+DrawingScale = 100 mm
+DrawingScaleType = 4
+PageWidth.us = 1632 in
+PageHeight.us = 1056 in
+PageScale.us = 0.125 in
+DrawingScale.us = 12 in
+DrawingScaleType.us = 1
+PrintPageOrientation = 2

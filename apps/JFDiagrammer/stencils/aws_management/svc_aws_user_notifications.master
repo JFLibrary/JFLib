@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS User Notifications
+name.de: AWS User Notifications
+name.en: AWS User Notifications
+name.es: AWS User Notifications
+name.it: AWS User Notifications
+name.fr: AWS User Notifications
+prompt.de: AWS User Notifications: AWS-Dienst (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS User Notifications: AWS service (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS User Notifications: Servicio de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS User Notifications: Servizio AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS User Notifications : Service AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS User Notifications, AWS, Verwaltung und Steuerung, User, Notifications
+keywords.en: AWS User Notifications, AWS, Management & Governance, User, Notifications
+keywords.es: AWS User Notifications, AWS, Administración y gobernanza, User, Notifications
+keywords.it: AWS User Notifications, AWS, Gestione e governance, User, Notifications
+keywords.fr: AWS User Notifications, AWS, Gestion et gouvernance, User, Notifications
+text.de: AWS User Notifications
+text.en: AWS User Notifications
+text.es: AWS User Notifications
+text.it: AWS User Notifications
+text.fr: AWS User Notifications
+line_style: Connector
+svg: Arch_AWS-User-Notifications_48.svg
+include: ../aws_common/icon.inc

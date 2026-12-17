@@ -1,0 +1,23 @@
+# AWS-Architektur (VL-54, JD32): Querformat, die AWS-Schablonen mit den offiziellen AWS-Symbolen
+# (AWS-Original, CC BY-ND 2.0, unverändert; Namensnennung in den Schablonen und unter Datei › Info),
+# zuerst die Gruppenrahmen, ein Startdiagramm.  Quellformat: ../README.md
+template: AWS Architecture
+file: aws
+name.de: AWS-Architektur
+name.en: AWS Architecture
+name.es: Arquitectura de AWS
+name.it: Architettura AWS
+name.fr: Architecture AWS
+description.de: Architekturdiagramme für Amazon Web Services mit den offiziellen AWS-Symbolen: Gruppenrahmen für Cloud, Region, VPC und Subnetze, dazu Rechenleistung, Netzwerk, Datenbanken, Speicher und Sicherheit.
+description.en: Architecture diagrams for Amazon Web Services with the official AWS icons: group frames for the cloud, Regions, VPCs and subnets, and compute, networking, databases, storage and security.
+description.es: Diagramas de arquitectura de Amazon Web Services con los iconos oficiales de AWS: marcos de grupo para la nube, regiones, VPC y subredes, además de computación, redes, bases de datos, almacenamiento y seguridad.
+description.it: Diagrammi di architettura per Amazon Web Services con le icone ufficiali AWS: cornici di gruppo per cloud, regioni, VPC e subnet, oltre a calcolo, reti, database, archiviazione e sicurezza.
+description.fr: Diagrammes d'architecture pour Amazon Web Services avec les icônes officielles AWS : cadres de groupe pour le cloud, les régions, les VPC et les sous-réseaux, ainsi que calcul, réseau, bases de données, stockage et sécurité.
+category: network
+order: 54
+stencils: awsgrp, awsgen, awscomp, awscont, awsnet, awsdb, awsstor, awssec, awsint, awsmgmt
+active: awsgrp
+starters: sample
+
+[PageSheet]
+PrintPageOrientation = 2

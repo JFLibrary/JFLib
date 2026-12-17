@@ -17,6 +17,14 @@ apps/game2/content/stilprobe/*.jfs -text
 apps/coretest/tests/cms/** -text
 # formats::encoding's multi-byte indexes (tools/gen_encodings.py): little-endian words, byte for byte
 lib/formats/src/cjk.bin binary
+# (JD32) the AWS Architecture Icons in JFDiagrammer's AWS stencils stay byte for byte as AWS published them
+# (CC BY-ND 2.0, unchanged; stencils/aws_common/manifest.txt holds their SHA-256): no line-ending conversion
+apps/JFDiagrammer/stencils/aws_*/*.svg -text
+# (JD34) JFDiagrammer's Kubernetes icons (apps/JFDiagrammer/stencils/kubernetes, k8s_common): byte for byte as
+# published, their SHA-256 in k8s_common/manifest.txt; no line-ending conversion on checkout
+apps/JFDiagrammer/stencils/kubernetes/*.svg -text
+apps/JFDiagrammer/stencils/k8s_common/*.svg -text
+apps/JFDiagrammer/stencils/k8s_common/LICENSE-Apache-2.0.txt -text
 # GameCAD's plans (apps/gamecad/plans) are built into the program (include_bytes!) and must read back as the same bytes:
 # no line-ending conversion on checkout
 apps/gamecad/plans/*.citymap -text

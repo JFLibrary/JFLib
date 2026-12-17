@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon DocumentDB Elastic Clusters
+name.de: Amazon DocumentDB Elastic Clusters
+name.en: Amazon DocumentDB Elastic Clusters
+name.es: Amazon DocumentDB Elastic Clusters
+name.it: Amazon DocumentDB Elastic Clusters
+name.fr: Amazon DocumentDB Elastic Clusters
+prompt.de: Amazon DocumentDB Elastic Clusters: AWS-Ressource (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon DocumentDB Elastic Clusters: AWS resource (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon DocumentDB Elastic Clusters: Recurso de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon DocumentDB Elastic Clusters: Risorsa AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon DocumentDB Elastic Clusters : Ressource AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon DocumentDB Elastic Clusters, AWS, Datenbanken, DocumentDB, Elastic, Clusters
+keywords.en: Amazon DocumentDB Elastic Clusters, AWS, Databases, DocumentDB, Elastic, Clusters
+keywords.es: Amazon DocumentDB Elastic Clusters, AWS, Bases de datos, DocumentDB, Elastic, Clusters
+keywords.it: Amazon DocumentDB Elastic Clusters, AWS, Database, DocumentDB, Elastic, Clusters
+keywords.fr: Amazon DocumentDB Elastic Clusters, AWS, Bases de données, DocumentDB, Elastic, Clusters
+text.de: Amazon DocumentDB Elastic Clusters
+text.en: Amazon DocumentDB Elastic Clusters
+text.es: Amazon DocumentDB Elastic Clusters
+text.it: Amazon DocumentDB Elastic Clusters
+text.fr: Amazon DocumentDB Elastic Clusters
+line_style: Connector
+svg: Res_Amazon-DocumentDB_Elastic-Clusters_48.svg
+include: ../aws_common/icon.inc

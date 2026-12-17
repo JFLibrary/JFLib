@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Hochfrequenz und Wellenleiter (SH-073, JD35): Stoßstellen, Koppler, Zirkulatoren und Resonatoren der Hochfrequenztechnik (VHF-UHF-SHF) nach IEC 60617-10,
+# in der DIN-EN-Fassung (F14), neu gezeichnet.  Geschrieben von make_electrical.py aus
+# elec_common/sym_rf.py, sym_rf2.py.
+stencil: RF and Waveguides
+file: elec_rf
+name.de: Hochfrequenz und Wellenleiter
+name.en: RF and Waveguides
+name.es: Alta frecuencia y guías de onda
+name.it: Alta frequenza e guide d'onda
+name.fr: Haute fréquence et guides d'ondes
+category: electrical
+masters: circulator, discontinuity, tuning_screw, eh_tuner, step_transformer, directional_coupler, mode_filter, rotary_joint, isolator, phase_shifter, gyrator, polarization_rotator, cavity_resonator, balun, frequency_filter, ferrite_bead, waveguide, laser
+quick: 6

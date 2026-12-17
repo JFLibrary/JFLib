@@ -1,0 +1,145 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Öffner (IEC 60617-7, Ruhekontakt): das feste Kontaktstück knickt nach links unter die Spitze des
+# beweglichen, in Ruhe geschlossen.  Verzögerung im Kontextmenü wie beim Schließer (das Kontaktstück
+# bewegt sich beim Betätigen ebenfalls nach rechts).  Visios „Unterbrecher“ und „Verzögerte
+# Unterbrechung 1/2“.
+master: Break contact
+name.de: Öffner
+name.en: Break contact
+name.es: Contacto de apertura
+name.it: Contatto di apertura
+name.fr: Contact à ouverture
+prompt.de: Öffner (Ruhekontakt) nach IEC 60617-7: in Ruhestellung geschlossen; auch anzug- oder abfallverzögert. Varianten im Kontextmenü.
+prompt.en: Break contact (normally closed) to IEC 60617-7: closed at rest; also delayed on operating or on release. Variants in the context menu.
+prompt.es: Contacto de apertura (normalmente cerrado) según IEC 60617-7: cerrado en reposo; también con retardo a la conexión o a la desconexión. Variantes en el menú contextual.
+prompt.it: Contatto di apertura (normalmente chiuso) secondo IEC 60617-7: chiuso a riposo; anche ritardato all'eccitazione o alla diseccitazione. Varianti nel menu contestuale.
+prompt.fr: Contact à ouverture (normalement fermé) selon la CEI 60617-7 : fermé au repos ; aussi temporisé au travail ou au repos. Variantes dans le menu contextuel.
+keywords.de: Öffner, Ruhekontakt, Kontakt, NC, Unterbrecher, Schalter, verzögert, IEC 60617-7
+keywords.en: break contact, normally closed, NC, contact, switch, delayed, IEC 60617-7
+keywords.es: contacto de apertura, normalmente cerrado, NC, contacto, interruptor, retardado, IEC 60617-7
+keywords.it: contatto di apertura, normalmente chiuso, NC, contatto, interruttore, ritardato, IEC 60617-7
+keywords.fr: contact à ouverture, normalement fermé, NF, contact, interrupteur, temporisé, CEI 60617-7
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Switch"
+Delay:  Value = MAX(0,LOOKUP(Prop.Delay,Prop.Delay.Format))
+
+[Property]
+Delay:  Type = 1
+        Label.de = "Verzögerung"
+        Label.en = "Delay"
+        Label.es = "Retardo"
+        Label.it = "Ritardo"
+        Label.fr = "Temporisation"
+        Prompt.de = "Ohne, beim Anzug (Schließen) oder beim Abfall (Öffnen) verzögert"
+        Prompt.en = "None, delayed on operating (closing) or on release (opening)"
+        Prompt.es = "Sin retardo, retardado a la conexión o a la desconexión"
+        Prompt.it = "Senza, ritardato all'eccitazione o alla diseccitazione"
+        Prompt.fr = "Sans, temporisé au travail ou au repos"
+        Format.de = "Unverzögert;Anzugverzögert;Abfallverzögert"
+        Format.en = "Not delayed;Delayed on operating;Delayed on release"
+        Format.es = "Sin retardo;Retardo a la conexión;Retardo a la desconexión"
+        Format.it = "Non ritardato;Ritardato all'eccitazione;Ritardato alla diseccitazione"
+        Format.fr = "Non temporisé;Temporisé au travail;Temporisé au repos"
+        Value = INDEX(0,Prop.Delay.Format)
+
+[Actions]
+Delay:  Action = 0
+        Menu.de = "Verzögerung"
+        Menu.en = "Delay"
+        Menu.es = "Retardo"
+        Menu.it = "Ritardo"
+        Menu.fr = "Temporisation"
+Delay0:  Action = SETF(GETREF(Prop.Delay),"INDEX(0,Prop.Delay.Format)")
+        Checked = User.Delay=0; FlyoutChild = TRUE
+        Menu.de = "Unverzögert"
+        Menu.en = "Not delayed"
+        Menu.es = "Sin retardo"
+        Menu.it = "Non ritardato"
+        Menu.fr = "Non temporisé"
+Delay1:  Action = SETF(GETREF(Prop.Delay),"INDEX(1,Prop.Delay.Format)")
+        Checked = User.Delay=1; FlyoutChild = TRUE
+        Menu.de = "Anzugverzögert"
+        Menu.en = "Delayed on operating"
+        Menu.es = "Retardo a la conexión"
+        Menu.it = "Ritardato all'eccitazione"
+        Menu.fr = "Temporisé au travail"
+Delay2:  Action = SETF(GETREF(Prop.Delay),"INDEX(2,Prop.Delay.Format)")
+        Checked = User.Delay=2; FlyoutChild = TRUE
+        Menu.de = "Abfallverzögert"
+        Menu.en = "Delayed on release"
+        Menu.es = "Retardo a la desconexión"
+        Menu.it = "Ritardato alla diseccitazione"
+        Menu.fr = "Temporisé au repos"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*0.3
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.65
+LineTo  X = Width*0.08; Y = Height*0.65
+MoveTo  X = Width*0.5; Y = Height*0.3
+LineTo  X = Width*0.14; Y = Height*0.71
+
+[Geometry]
+NoShow = NOT(User.Delay=1)
+NoFill = TRUE
+MoveTo  X = Width*0.16; Y = Height*0.595
+EllipticalArcTo  X = Width*0.16; Y = Height*0.415; A = Width*0.04; B = Height*0.505; C = 0 deg; D = Width/Height*2
+MoveTo  X = Width*0.04; Y = Height*0.505
+LineTo  X = Width*0.32; Y = Height*0.505
+
+[Geometry]
+NoShow = NOT(User.Delay=2)
+NoFill = TRUE
+MoveTo  X = Width*0.04; Y = Height*0.595
+EllipticalArcTo  X = Width*0.04; Y = Height*0.415; A = Width*0.16; B = Height*0.505; C = 0 deg; D = Width/Height*2
+MoveTo  X = Width*0.16; Y = Height*0.505
+LineTo  X = Width*0.32; Y = Height*0.505

@@ -1,0 +1,131 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Container 40 Fuß (SH-191): 12192 x 2438 mm wie der 20-Fuß-Container, Dach mit Sicken (Linien), die vier Eckbeschläge
+# als kleine Flächen, die Türseite rechts.
+master: Shipping container 40 ft
+name.de: Container 40 Fuß
+name.en: Shipping container 40 ft
+name.es: Contenedor de 40 pies
+name.it: Container da 40 piedi
+name.fr: Conteneur 40 pieds
+prompt.de: ISO-Container 40 Fuß von oben (12,19 x 2,44 m), die Türen rechts, in echter Größe.
+prompt.en: ISO container 40 ft from above (12.19 x 2.44 m), doors on the right, in real size.
+prompt.es: Contenedor ISO de 40 pies visto desde arriba, puertas a la derecha, a tamaño real.
+prompt.it: Container ISO da 40 piedi visto dall'alto, porte a destra, in scala reale.
+prompt.fr: Conteneur ISO 40 pieds vu de dessus, portes à droite, en taille réelle.
+keywords.de: Container, Seecontainer, ISO-Container, FEU, Lager, Logistik, Versand, Warenannahme, Halle
+keywords.en: container, shipping container, ISO container, FEU, warehouse, logistics, shipping, receiving, hall
+keywords.es: contenedor, FEU, almacén, logística, expedición, recepción
+keywords.it: container, FEU, magazzino, logistica, spedizione, ricevimento
+keywords.fr: conteneur, EVP, entrepôt, logistique, expédition, réception
+scale: 1:50
+
+[Shape]
+Width = 12192 mm
+Width.us = 480 in
+Height = 2438 mm
+Height.us = 95.98425 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Dach
+[Geometry]
+MoveTo  X = Width*0.0124; Y = Height*0.06
+LineTo  X = Width*0.9876; Y = Height*0.06
+LineTo  X = Width*0.9876; Y = Height*0.94
+LineTo  X = Width*0.0124; Y = Height*0.94
+LineTo  X = Width*0.0124; Y = Height*0.06
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.0124; Y = 0
+LineTo  X = Width*0.0124; Y = Height*0.06
+LineTo  X = 0; Y = Height*0.06
+LineTo  X = 0; Y = 0
+
+[Geometry]
+MoveTo  X = 0; Y = Height*0.94
+LineTo  X = Width*0.0124; Y = Height*0.94
+LineTo  X = Width*0.0124; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.94
+
+[Geometry]
+MoveTo  X = Width*0.9876; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.06
+LineTo  X = Width*0.9876; Y = Height*0.06
+LineTo  X = Width*0.9876; Y = 0
+
+[Geometry]
+MoveTo  X = Width*0.9876; Y = Height*0.94
+LineTo  X = Width; Y = Height*0.94
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.9876; Y = Height
+LineTo  X = Width*0.9876; Y = Height*0.94
+
+# Sicken
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.04167; Y = Height*0.12
+LineTo  X = Width*0.04167; Y = Height*0.88
+MoveTo  X = Width*0.08333; Y = Height*0.12
+LineTo  X = Width*0.08333; Y = Height*0.88
+MoveTo  X = Width*0.125; Y = Height*0.12
+LineTo  X = Width*0.125; Y = Height*0.88
+MoveTo  X = Width*0.16667; Y = Height*0.12
+LineTo  X = Width*0.16667; Y = Height*0.88
+MoveTo  X = Width*0.20833; Y = Height*0.12
+LineTo  X = Width*0.20833; Y = Height*0.88
+MoveTo  X = Width*0.25; Y = Height*0.12
+LineTo  X = Width*0.25; Y = Height*0.88
+MoveTo  X = Width*0.29167; Y = Height*0.12
+LineTo  X = Width*0.29167; Y = Height*0.88
+MoveTo  X = Width*0.33333; Y = Height*0.12
+LineTo  X = Width*0.33333; Y = Height*0.88
+MoveTo  X = Width*0.375; Y = Height*0.12
+LineTo  X = Width*0.375; Y = Height*0.88
+MoveTo  X = Width*0.41667; Y = Height*0.12
+LineTo  X = Width*0.41667; Y = Height*0.88
+MoveTo  X = Width*0.45833; Y = Height*0.12
+LineTo  X = Width*0.45833; Y = Height*0.88
+MoveTo  X = Width*0.5; Y = Height*0.12
+LineTo  X = Width*0.5; Y = Height*0.88
+MoveTo  X = Width*0.54167; Y = Height*0.12
+LineTo  X = Width*0.54167; Y = Height*0.88
+MoveTo  X = Width*0.58333; Y = Height*0.12
+LineTo  X = Width*0.58333; Y = Height*0.88
+MoveTo  X = Width*0.625; Y = Height*0.12
+LineTo  X = Width*0.625; Y = Height*0.88
+MoveTo  X = Width*0.66667; Y = Height*0.12
+LineTo  X = Width*0.66667; Y = Height*0.88
+MoveTo  X = Width*0.70833; Y = Height*0.12
+LineTo  X = Width*0.70833; Y = Height*0.88
+MoveTo  X = Width*0.75; Y = Height*0.12
+LineTo  X = Width*0.75; Y = Height*0.88
+MoveTo  X = Width*0.79167; Y = Height*0.12
+LineTo  X = Width*0.79167; Y = Height*0.88
+MoveTo  X = Width*0.83333; Y = Height*0.12
+LineTo  X = Width*0.83333; Y = Height*0.88
+MoveTo  X = Width*0.875; Y = Height*0.12
+LineTo  X = Width*0.875; Y = Height*0.88
+MoveTo  X = Width*0.91667; Y = Height*0.12
+LineTo  X = Width*0.91667; Y = Height*0.88
+MoveTo  X = Width*0.95833; Y = Height*0.12
+LineTo  X = Width*0.95833; Y = Height*0.88
+
+# Türseite
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.97; Y = Height*0.06
+LineTo  X = Width*0.97; Y = Height*0.94

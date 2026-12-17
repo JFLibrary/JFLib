@@ -1,0 +1,95 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# SH-202, Visio: Filter.
+# Filter in der Leitung (ISO 10628-2, Raute wie ISO 1219): Raute 7 x 7 mm, die Ecken auf der Leitung, das
+# Filterelement gestrichelt quer zur Strömung.  Visio: Filter.
+# Zeichnung geteilt mit JD38 (sym_valves3: Pipe filter).
+master: Building pipe filter
+name.de: Rohrfilter
+name.en: Pipe filter
+name.es: Filtro de tubería
+name.it: Filtro di linea
+name.fr: Filtre de ligne
+prompt.de: Filter in der Rohrleitung nach ISO 10628: eine Raute mit dem gestrichelten Filterelement quer zur Strömung; setzt sich in die Leitung.
+prompt.en: Filter in a pipe to ISO 10628: a diamond with the dashed filter element across the flow; sits in the pipe.
+prompt.es: Filtro en la tubería según ISO 10628: un rombo con el elemento filtrante a trazos transversal al flujo; se inserta en la tubería.
+prompt.it: Filtro in linea secondo ISO 10628: un rombo con l'elemento filtrante tratteggiato trasversale al flusso; si inserisce nella tubazione.
+prompt.fr: Filtre de ligne selon l'ISO 10628 : un losange avec l'élément filtrant en tirets en travers de l'écoulement ; s'insère dans la tuyauterie.
+keywords.de: Filter, Rohrfilter, Leitungsfilter, Sieb, Filterelement, ISO 10628
+keywords.en: filter, pipe filter, line filter, strainer, filter element, ISO 10628
+keywords.es: filtro, filtro de tubería, filtro de línea, colador, ISO 10628
+keywords.it: filtro, filtro di linea, filtro in linea, elemento filtrante, ISO 10628
+keywords.fr: filtre, filtre de ligne, filtre en ligne, crépine, élément filtrant, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# setzt sich in die Rohrleitung, auf die es fällt (Visios Verbinder teilen; diagram_core::autoconn)
+ShapeSplit = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Fitting"
+JFD_InLine:  Value = TRUE
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.15; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.15
+LineTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width*0.5; Y = Height*0.85
+LineTo  X = Width*0.15; Y = Height*0.5
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.15; Y = Height*0.5
+MoveTo  X = Width*0.85; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.15
+LineTo  X = Width*0.5; Y = Height*0.25
+MoveTo  X = Width*0.5; Y = Height*0.35
+LineTo  X = Width*0.5; Y = Height*0.45
+MoveTo  X = Width*0.5; Y = Height*0.55
+LineTo  X = Width*0.5; Y = Height*0.65
+MoveTo  X = Width*0.5; Y = Height*0.75
+LineTo  X = Width*0.5; Y = Height*0.85

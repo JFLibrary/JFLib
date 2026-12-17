@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Competitor, 3-D: two persons facing off with a lightning bolt between them</title>
+  <path class="front" d="M3.92 46V38.8A10.08 7.2 0 0 1 24.08 38.8V46Z" fill="#ACBFD3"/>
+  <path class="side" d="M18.32 32.29A10.08 7.2 0 0 1 24.08 38.8V46H18.32Z" fill="#6C8EB1" stroke="none"/>
+  <path class="ink" d="M3.92 46V38.8A10.08 7.2 0 0 1 24.08 38.8V46Z"/>
+  <circle class="front" cx="14" cy="24.4" r="6.48" fill="#ACBFD3"/>
+  <path class="side" d="M15.8 18.18A6.48 6.48 0 0 1 15.8 30.62A8.64 8.64 0 0 0 15.8 18.18Z" fill="#6C8EB1" stroke="none"/>
+  <circle class="ink" cx="14" cy="24.4" r="6.48" fill="none"/>
+  <path class="deep" d="M35 7L26 27L32 27L28 44L40.5 21.5L34 21.5L39.5 7Z" fill="#415D7A" transform="translate(2.2 -2.2)"/>
+  <path class="side" d="M35 7L26 27L32 27L28 44L40.5 21.5L34 21.5L39.5 7Z" fill="#6C8EB1"/>
+  <path class="top" d="M39.92 46V38.8A10.08 7.2 0 0 1 60.08 38.8V46Z" fill="#D8E1EA"/>
+  <path class="front" d="M54.32 32.29A10.08 7.2 0 0 1 60.08 38.8V46H54.32Z" fill="#ACBFD3" stroke="none"/>
+  <path class="ink" d="M39.92 46V38.8A10.08 7.2 0 0 1 60.08 38.8V46Z"/>
+  <circle class="top" cx="50" cy="24.4" r="6.48" fill="#D8E1EA"/>
+  <path class="front" d="M51.8 18.18A6.48 6.48 0 0 1 51.8 30.62A8.64 8.64 0 0 0 51.8 18.18Z" fill="#ACBFD3" stroke="none"/>
+  <circle class="ink" cx="50" cy="24.4" r="6.48" fill="none"/>
+</svg>

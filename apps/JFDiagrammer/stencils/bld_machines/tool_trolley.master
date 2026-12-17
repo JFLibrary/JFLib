@@ -1,0 +1,73 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Werkzeugwagen (SH-199; Visio: „Fahrbarer Werkzeugschrank“): 0,90 x 0,50 m; die Deckplatte mit Rand (die Ablagewanne als
+# Loch), vorn die Schubladenfronten (übereinander, eine Front), links der Schiebegriff, nebeneinander mit Fugen; die Rollen
+# liegen darunter.
+master: Tool trolley
+name.de: Werkzeugwagen
+name.en: Tool trolley
+name.es: Carro de herramientas
+name.it: Carrello portautensili
+name.fr: Servante d'atelier
+prompt.de: Werkzeugwagen von oben: Deckplatte mit Rand (Ablagewanne), vorn die Schubladenfronten, Schiebegriff links, in echter Größe.
+prompt.en: Tool trolley from above: top with a raised edge (tray), drawer fronts at the front, push handle on the left, in real size.
+prompt.es: Carro de herramientas visto desde arriba: tapa con borde, frentes de cajones, asa a la izquierda, a tamaño real.
+prompt.it: Carrello portautensili visto dall'alto: piano con bordo, frontali dei cassetti, maniglia a sinistra, in scala reale.
+prompt.fr: Servante d'atelier vue de dessus : plateau à rebord, façades des tiroirs, poignée à gauche, en taille réelle.
+keywords.de: Werkzeugwagen, Werkstattwagen, Fahrbarer Werkzeugschrank, Schubladen, Maschine, Werkstatt, Fabrik, Fertigung, Fabrikplan
+keywords.en: tool trolley, tool cart, mobile tool cabinet, roller cabinet, machine, workshop, plant, factory, production, plant layout
+keywords.es: carro de herramientas, carro de taller, máquina, taller, fábrica, producción
+keywords.it: carrello portautensili, carrello da officina, macchina, officina, fabbrica, produzione
+keywords.fr: servante, chariot d'atelier, machine, atelier, usine, production
+scale: 1:50
+
+[Shape]
+Width = 900 mm
+Width.us = 35.43307 in
+Height = 500 mm
+Height.us = 19.68504 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Schiebegriff
+[Geometry]
+MoveTo  X = 0; Y = Height*0.18
+LineTo  X = Width*0.13333; Y = Height*0.18
+LineTo  X = Width*0.13333; Y = Height*0.24
+LineTo  X = Width*0.03333; Y = Height*0.24
+LineTo  X = Width*0.03333; Y = Height*0.76
+LineTo  X = Width*0.13333; Y = Height*0.76
+LineTo  X = Width*0.13333; Y = Height*0.82
+LineTo  X = 0; Y = Height*0.82
+LineTo  X = 0; Y = Height*0.18
+
+# Deckplatte mit Ablagewanne
+[Geometry]
+MoveTo  X = Width*0.16111; Y = Height*0.2
+LineTo  X = Width; Y = Height*0.2
+LineTo  X = Width; Y = Height
+LineTo  X = Width*0.16111; Y = Height
+LineTo  X = Width*0.16111; Y = Height*0.2
+MoveTo  X = Width*0.20556; Y = Height*0.28
+LineTo  X = Width*0.95556; Y = Height*0.28
+LineTo  X = Width*0.95556; Y = Height*0.92
+LineTo  X = Width*0.20556; Y = Height*0.92
+LineTo  X = Width*0.20556; Y = Height*0.28
+
+# Schubladenfronten
+[Geometry]
+MoveTo  X = Width*0.16111; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height*0.15
+LineTo  X = Width*0.16111; Y = Height*0.15
+LineTo  X = Width*0.16111; Y = 0

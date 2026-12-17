@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Agreement: two signed copies side by side, joined by a round seal with a star</title>
+  <g class="body" fill="#F7F8FA"><path d="M4 4H24L30 10V42H4Z"/><path d="M34 4H54L60 10V42H34Z"/></g>
+  <g class="shade" fill="#DCDFE3"><path d="M24 4V10H30Z"/><path d="M54 4V10H60Z"/></g>
+  <path class="port" d="M8 11H19M8 16.5H26M8 22H26M38 11H49M38 16.5H56M38 22H56M8 37H19M45 37H56" stroke="#4F555D" stroke-width="1.25"/>
+  <circle class="tint" cx="32" cy="33" r="9.5" fill="#6A6390"/>
+  <circle class="body" cx="32" cy="33" r="6.8" stroke="#F7F8FA" stroke-width="1.25"/>
+  <path class="body" d="M32 29.2L32.97 31.87L35.8 31.96L33.57 33.71L34.35 36.44L32 34.85L29.65 36.44L30.43 33.71L28.2 31.96L31.03 31.87Z" fill="#F7F8FA" stroke="none"/>
+</svg>

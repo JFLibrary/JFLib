@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS IoT Thing Vibration Sensor
+name.de: AWS IoT Thing Vibration Sensor
+name.en: AWS IoT Thing Vibration Sensor
+name.es: AWS IoT Thing Vibration Sensor
+name.it: AWS IoT Thing Vibration Sensor
+name.fr: AWS IoT Thing Vibration Sensor
+prompt.de: AWS IoT Thing Vibration Sensor: AWS-Ressource (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS IoT Thing Vibration Sensor: AWS resource (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS IoT Thing Vibration Sensor: Recurso de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS IoT Thing Vibration Sensor: Risorsa AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS IoT Thing Vibration Sensor : Ressource AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS IoT Thing Vibration Sensor, AWS, Internet der Dinge, IoT, Thing, Vibration, Sensor
+keywords.en: AWS IoT Thing Vibration Sensor, AWS, Internet of Things, IoT, Thing, Vibration, Sensor
+keywords.es: AWS IoT Thing Vibration Sensor, AWS, Internet de las cosas, IoT, Thing, Vibration, Sensor
+keywords.it: AWS IoT Thing Vibration Sensor, AWS, Internet delle cose, IoT, Thing, Vibration, Sensor
+keywords.fr: AWS IoT Thing Vibration Sensor, AWS, Internet des objets, IoT, Thing, Vibration, Sensor
+text.de: AWS IoT Thing Vibration Sensor
+text.en: AWS IoT Thing Vibration Sensor
+text.es: AWS IoT Thing Vibration Sensor
+text.it: AWS IoT Thing Vibration Sensor
+text.fr: AWS IoT Thing Vibration Sensor
+line_style: Connector
+svg: Res_AWS-IoT_Thing_Vibration-Sensor_48.svg
+include: ../aws_common/icon.inc

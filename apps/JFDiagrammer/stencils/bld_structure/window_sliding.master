@@ -1,0 +1,75 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Schiebefenster (SH-212): Laibungen, Wandflächen, zwei Glasflügel als Doppellinien, gegeneinander versetzt und in der
+# Mitte überlappend.
+master: Sliding window
+name.de: Schiebefenster
+name.en: Sliding window
+name.es: Ventana corredera
+name.it: Finestra scorrevole
+name.fr: Fenêtre coulissante
+prompt.de: Schiebefenster: zwei Flügel auf zwei Ebenen, überlappend; rastet in eine Wand ein.
+prompt.en: Sliding window: two sashes on two planes, overlapping; snaps into a wall.
+prompt.es: Ventana corredera: dos hojas superpuestas; encaja en un muro.
+prompt.it: Finestra scorrevole: due ante sovrapposte; si inserisce in un muro.
+prompt.fr: Fenêtre coulissante : deux vantaux superposés ; s'insère dans un mur.
+keywords.de: Schiebefenster, Schiebeflügel, Fenster, Verglasung, Grundriss, DIN 1356
+keywords.en: sliding window, slider, window, glazing, floor plan
+keywords.es: ventana corredera, ventana, acristalamiento, plano
+keywords.it: finestra scorrevole, finestra, vetrata, pianta
+keywords.fr: fenêtre coulissante, fenêtre, vitrage, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 1630 mm
+EndX.us = 65 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 2
+# für Türen- und Fensterplan
+msvShapeCategories: Value = "Window"
+# halber Abstand der Glaslinien, auf dem Papier 0,4 mm
+G: Value = 0.4 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.016 in*ThePage!DrawingScale/ThePage!PageScale
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Rahmen und zwei versetzte Glasflügel
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = Height*0.4+User.G
+LineTo  X = Width*0.55; Y = Height*0.4+User.G
+MoveTo  X = 0; Y = Height*0.4-User.G
+LineTo  X = Width*0.55; Y = Height*0.4-User.G
+MoveTo  X = Width*0.45; Y = Height*0.6+User.G
+LineTo  X = Width; Y = Height*0.6+User.G
+MoveTo  X = Width*0.45; Y = Height*0.6-User.G
+LineTo  X = Width; Y = Height*0.6-User.G

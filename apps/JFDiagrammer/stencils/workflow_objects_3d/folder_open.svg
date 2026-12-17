@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Open folder, 3-D: papers in an opened folder</title>
+  <polygon class="top" points="12,9 25,9 28,12 54,12 57,9 31,9 28,6 15,6" fill="#D8E1EA"/>
+  <polygon class="deep" points="54,12 57,9 57,37 54,40" fill="#415D7A"/>
+  <polygon class="side" points="12,9 25,9 28,12 54,12 54,40 12,40" fill="#6C8EB1"/>
+  <polygon class="top" points="15,12 43,8 46,36 18,40" fill="#D8E1EA" stroke-width="0.75"/>
+  <polygon class="screen" points="20,11 49,11 49,38 20,38" fill="#ECF0F5" stroke-width="0.75"/>
+  <polyline class="deep" points="24,16 44,16" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="24,19.5 44,19.5" stroke="#415D7A" stroke-width="0.9"/>
+  <polyline class="deep" points="24,23 44,23" stroke="#415D7A" stroke-width="0.9"/>
+  <polygon class="front" points="7,44 48,44 54,28 13,28" fill="#ACBFD3"/>
+</svg>

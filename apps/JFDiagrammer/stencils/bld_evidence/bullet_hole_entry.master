@@ -1,0 +1,46 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Einschussloch (SH-167): 12 x 12 mm, runder Ring (Abstreifring) um das Loch, zwei Kreise.
+master: Bullet hole entry
+name.de: Einschussloch
+name.en: Bullet hole entry
+name.es: Orificio de entrada
+name.it: Foro d'entrata
+name.fr: Orifice d'entrée
+prompt.de: Einschussloch: rundes Loch mit Abstreifring, in echter Größe.
+prompt.en: Bullet entry hole: a round hole with its ring, in real size.
+prompt.es: Orificio de entrada de bala: agujero redondo con su anillo, a tamaño real.
+prompt.it: Foro d'entrata del proiettile: foro rotondo con l'anello, in scala reale.
+prompt.fr: Orifice d'entrée de balle : trou rond avec son anneau, en taille réelle.
+keywords.de: Einschuss, Einschussloch, Schuss, Loch, Tatort, Beweismittel
+keywords.en: bullet hole, entry hole, entry, shot, crime scene, evidence
+keywords.es: orificio de entrada, disparo, agujero, escena del crimen, pruebas
+keywords.it: foro d'entrata, sparo, foro, scena del crimine, prove
+keywords.fr: orifice d'entrée, impact, tir, trou, scène de crime, preuves
+scale: 1:50
+
+[Shape]
+Width = 12 mm
+Width.us = 0.47244 in
+Height = 12 mm
+Height.us = 0.47244 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Ring
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.5
+
+# Loch
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.25; B = Height*0.5; C = Width*0.5; D = Height*0.5+Height*0.25

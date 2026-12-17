@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Rain: a cloud with three rain drops</title>
+  <path class="shade" d="M12.5 26A6 6 0 1 1 14 14.19A9 9 0 0 1 32 13.74A6.5 6.5 0 1 1 35 26Z" fill="#DCDFE3" stroke="none"/>
+  <path class="ink" d="M12.5 26A6 6 0 1 1 14 14.19A9 9 0 0 1 32 13.74A6.5 6.5 0 1 1 35 26Z"/>
+  <path class="tint" d="M14.5 30C14.5 30 11.5 34.2 11.5 36A3 3 0 0 0 17.5 36C17.5 34.2 14.5 30 14.5 30Z" fill="#4F7396" stroke="none"/>
+  <path class="ink" d="M14.5 30C14.5 30 11.5 34.2 11.5 36A3 3 0 0 0 17.5 36C17.5 34.2 14.5 30 14.5 30Z" stroke-width="1"/>
+  <path class="tint" d="M24 34.5C24 34.5 21 38.7 21 40.5A3 3 0 0 0 27 40.5C27 38.7 24 34.5 24 34.5Z" fill="#4F7396" stroke="none"/>
+  <path class="ink" d="M24 34.5C24 34.5 21 38.7 21 40.5A3 3 0 0 0 27 40.5C27 38.7 24 34.5 24 34.5Z" stroke-width="1"/>
+  <path class="tint" d="M33.5 30C33.5 30 30.5 34.2 30.5 36A3 3 0 0 0 36.5 36C36.5 34.2 33.5 30 33.5 30Z" fill="#4F7396" stroke="none"/>
+  <path class="ink" d="M33.5 30C33.5 30 30.5 34.2 30.5 36A3 3 0 0 0 36.5 36C36.5 34.2 33.5 30 33.5 30Z" stroke-width="1"/>
+</svg>

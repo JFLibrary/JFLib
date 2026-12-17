@@ -1,0 +1,55 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Stehlampe seitlich (SH-188, Visio: „Lampe (seitlich)“): Ansicht statt Draufsicht (oben ist oben): unten der
+# flache Fuß, der Stab, oben der Schirm als Trapez, je eine Fuge.
+master: Floor lamp side view
+name.de: Stehlampe (seitlich)
+name.en: Floor lamp (side view)
+name.es: Lámpara de pie (vista lateral)
+name.it: Lampada da terra (vista laterale)
+name.fr: Lampadaire (vue de côté)
+prompt.de: Stehlampe in Seitenansicht für Ansichten und Schnitte, maßstäblich: flacher Fuß, dünner Stab, oben der Schirm.
+prompt.en: Floor lamp in side view for elevations and sections, to scale: flat base, thin stem, the shade on top.
+prompt.es: Lámpara de pie en vista lateral para alzados y secciones, a escala: base plana, vástago fino, arriba la pantalla.
+prompt.it: Lampada da terra in vista laterale per prospetti e sezioni, in scala: base piatta, stelo sottile, in alto il paralume.
+prompt.fr: Lampadaire en vue de côté pour élévations et coupes, à l'échelle : pied plat, tige fine, en haut l'abat-jour.
+keywords.de: Lampe, Stehlampe, Leuchte, Seitenansicht, Ansicht, Wohnzimmer
+keywords.en: lamp, floor lamp, standard lamp, side view, elevation, living room
+keywords.es: lámpara, lámpara de pie, luz, vista lateral, alzado, salón
+keywords.it: lampada, lampada da terra, luce, vista laterale, prospetto, soggiorno
+keywords.fr: lampe, lampadaire, luminaire, vue de côté, élévation, salon
+scale: 1:50
+
+[Shape]
+Width = 450 mm
+Width.us = 17.71654 in
+Height = 1600 mm
+Height.us = 62.99213 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+# Fuß
+[Geometry]
+MoveTo  X = Width*0.22222; Y = 0
+LineTo  X = Width*0.77778; Y = 0
+LineTo  X = Width*0.77778; Y = Height*0.03125-User.J*0.5
+LineTo  X = Width*0.22222; Y = Height*0.03125-User.J*0.5
+LineTo  X = Width*0.22222; Y = 0
+
+# Stab
+[Geometry]
+MoveTo  X = Width*0.45556; Y = Height*0.03125+User.J*0.5
+LineTo  X = Width*0.54444; Y = Height*0.03125+User.J*0.5
+LineTo  X = Width*0.54444; Y = Height*0.78125-User.J*0.5
+LineTo  X = Width*0.45556; Y = Height*0.78125-User.J*0.5
+LineTo  X = Width*0.45556; Y = Height*0.03125+User.J*0.5
+
+# Schirm
+[Geometry]
+MoveTo  X = 0; Y = Height*0.78125+User.J*0.5
+LineTo  X = Width; Y = Height*0.78125+User.J*0.5
+LineTo  X = Width*0.77778; Y = Height
+LineTo  X = Width*0.22222; Y = Height
+LineTo  X = 0; Y = Height*0.78125+User.J*0.5

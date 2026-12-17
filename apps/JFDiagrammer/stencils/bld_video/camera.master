@@ -1,0 +1,172 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Kamera (SH-211): Blickfeld als Kreisausschnitt in echter Größe (10 m, 60°), die Kamera in Papiergröße (7 x 4 mm)
+# links in der Mitte, Drehpunkt an der Kamera; ohne Blickfeld ist das Shape nur die Kamera.
+master: Surveillance camera
+name.de: Kamera
+name.en: Camera
+name.es: Cámara
+name.it: Telecamera
+name.fr: Caméra
+prompt.de: Feste Kamera mit ihrem Blickfeld in echter Größe: Reichweite und Blickwinkel in den Shape-Daten; drehen Sie das Shape in die Blickrichtung.
+prompt.en: Fixed camera with its field of view in real size: range and angle of view in the shape data; turn the shape to the direction of view.
+prompt.es: Cámara fija con su campo de visión a tamaño real: alcance y ángulo en los datos; gire la forma hacia la dirección de visión.
+prompt.it: Telecamera fissa con il campo visivo in scala reale: portata e angolo nei dati; ruotare la forma nella direzione di ripresa.
+prompt.fr: Caméra fixe avec son champ de vision en taille réelle : portée et angle dans les données ; tournez la forme dans la direction de vue.
+keywords.de: Kamera, Überwachungskamera, Blickfeld, Sichtfeld, Videoüberwachung, Video, Sicherheit, Sicherheitsplan
+keywords.en: camera, surveillance camera, field of view, video surveillance, CCTV, video, security, security plan
+keywords.es: cámara, cámara de vigilancia, campo de visión, videovigilancia, CCTV, vídeo, seguridad
+keywords.it: telecamera, campo visivo, videosorveglianza, TVCC, video, sicurezza
+keywords.fr: caméra, champ de vision, vidéosurveillance, vidéo, sécurité
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+scale: 1:50
+
+[Shape]
+Width = GUARD(User.Cx+User.Rr)
+Height = GUARD(MAX(2*User.Rr*SIN(MIN(User.A2,PI()/2)),User.Ch))
+LocPinX = GUARD(User.Cx*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegndTrans = 70%
+DisplayMode = 1
+SelectMode = 0
+TxtPinX = User.Cx*0.5
+TxtPinY = Height*0.5-User.Ch*0.5-0.5 mm*User.S
+TxtWidth = 20 mm*User.S
+TxtWidth.us = 0.8 in*User.S
+TxtHeight = 4 mm*User.S
+TxtHeight.us = 0.16 in*User.S
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+TxtAngle = -Angle
+VerticalAlign = 0
+LockWidth = 1
+LockHeight = 1
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Länge der Kamera auf dem Papier
+Cx: Value = 7 mm*User.S
+    Value.us = 0.28 in*User.S
+# Höhe der Kamera auf dem Papier
+Ch: Value = 4 mm*User.S
+    Value.us = 0.16 in*User.S
+# Reichweite, 0 ohne Blickfeld
+Rr: Value = IF(Prop.ShowView,Prop.Range,0 mm)
+    Value.us = IF(Prop.ShowView,Prop.Range,0 in)
+# halber Blickwinkel (Bogenmaß), 5° bis 180°
+A2: Value = MIN(MAX(Prop.ViewAngle,5),180)*PI()/360
+
+# Blickfeld: Kreisausschnitt vor dem Objektiv
+[Geometry]
+NoShow = NOT(Prop.ShowView)
+MoveTo  X = User.Cx; Y = Height*0.5
+LineTo  X = User.Cx+User.Rr*COS(User.A2); Y = Height*0.5-User.Rr*SIN(User.A2)
+ArcTo  X = User.Cx+User.Rr*COS(User.A2); Y = Height*0.5+User.Rr*SIN(User.A2); A = User.Rr*(1-COS(User.A2))
+LineTo  X = User.Cx; Y = Height*0.5
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = User.Cx; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 6 pt
+
+[Property]
+Name: Type = 0
+      Label.de = "Name"
+      Label.en = "Name"
+      Label.es = "Nombre"
+      Label.it = "Nome"
+      Label.fr = "Nom"
+      Prompt.de = "Bezeichnung im Plan (der Text am Symbol)"
+      Prompt.en = "Label in the plan (the text at the symbol)"
+      Prompt.es = "Nombre en el plano"
+      Prompt.it = "Nome nel piano"
+      Prompt.fr = "Nom sur le plan"
+      Value = "K1"
+Range: Type = 2
+       Label.de = "Reichweite"
+       Label.en = "Range"
+       Label.es = "Alcance"
+       Label.it = "Portata"
+       Label.fr = "Portée"
+       Prompt.de = "Reichweite des Blickfelds"
+       Prompt.en = "Range of the field of view"
+       Prompt.es = "Alcance del campo de visión"
+       Prompt.it = "Portata del campo visivo"
+       Prompt.fr = "Portée du champ de vision"
+       Format = "0.# u"
+       Value = 10 m
+       Value.us = 30 ft
+ViewAngle: Type = 2
+           Label.de = "Blickwinkel (°)"
+           Label.en = "Angle of view (°)"
+           Label.es = "Ángulo de visión (°)"
+           Label.it = "Angolo di campo (°)"
+           Label.fr = "Angle de vue (°)"
+           Prompt.de = "Öffnungswinkel des Objektivs in Grad (5 bis 180)"
+           Prompt.en = "Angle of view of the lens in degrees (5 to 180)"
+           Prompt.es = "Ángulo de visión del objetivo en grados (5 a 180)"
+           Prompt.it = "Angolo di campo dell'obiettivo in gradi (da 5 a 180)"
+           Prompt.fr = "Angle de vue de l'objectif en degrés (5 à 180)"
+           Format = "0"
+           Value = 60
+ShowView: Type = 3
+          Label.de = "Blickfeld zeigen"
+          Label.en = "Show field of view"
+          Label.es = "Mostrar campo de visión"
+          Label.it = "Mostra campo visivo"
+          Label.fr = "Afficher le champ de vision"
+          Prompt.de = "Ja: das Blickfeld wird in echter Größe gezeichnet"
+          Prompt.en = "Yes: the field of view is drawn in real size"
+          Prompt.es = "Sí: el campo de visión se dibuja a tamaño real"
+          Prompt.it = "Sì: il campo visivo è disegnato in scala reale"
+          Prompt.fr = "Oui : le champ de vision est dessiné en taille réelle"
+          Value = TRUE
+
+[Actions]
+ShowView: Action = SETF(GETREF(Prop.ShowView),NOT(Prop.ShowView))
+          Checked = Prop.ShowView
+          Menu.de = "Blickfeld zeigen"
+          Menu.en = "Show field of view"
+          Menu.es = "Mostrar campo de visión"
+          Menu.it = "Mostra campo visivo"
+          Menu.fr = "Afficher le champ de vision"
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+[Part Camera]
+
+[Shape]
+PinX = GUARD(Sheet.1!User.Cx*0.5)
+PinY = GUARD(Sheet.1!Height*0.5)
+Width = GUARD(Sheet.1!User.Cx)
+Height = GUARD(Sheet.1!User.Ch)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("LineColor"))
+FillBkgnd = THEMEGUARD(THEMEVAL("LineColor"))
+FillPattern = 1
+
+# Gehäuse
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.18
+LineTo  X = Width*0.6; Y = Height*0.18
+LineTo  X = Width*0.6; Y = Height*0.82
+LineTo  X = 0; Y = Height*0.82
+LineTo  X = 0; Y = Height*0.18
+
+# Objektiv
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.65; Y = Height*0.34
+LineTo  X = Width; Y = Height*0.08
+LineTo  X = Width; Y = Height*0.92
+LineTo  X = Width*0.65; Y = Height*0.66
+LineTo  X = Width*0.65; Y = Height*0.34

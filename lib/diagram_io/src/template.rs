@@ -17,6 +17,8 @@
 //   set_stencil_windows(&mut doc, &list)   the windows part for these stencils (EX-11)
 //   info(&doc) -> Info              the catalogue's cells (the document sheet's JFD_ cells)
 //   registers(&doc)                 the context registers a template brought (VL-04)
+//   visio_registers(&doc)           (JD51) the registers a drawing Visio made from one of its
+//                                   templates asks for (its add-on events)
 //   to_drawing(&mut doc, lang)      a new drawing from a template (DF-05, VL-03)
 //
 // `files(name)` gives the text of "template.txt", of "<name>.starter" and of the rules file, all
@@ -40,13 +42,16 @@
 //    the document sheet and the page sheets, the windows part with the stencils
 //    (set_stencil_windows) and the rule set's part.
 // 3. Each form is a copy of that: the blank form, then per starter diagram its JFD_Starter (and
-//    own description) and the shapes of [Shapes] on the first page in file order -- master
+//    own description; (JD49) its own `stencils` in the windows part) and the shapes of [Shapes]
+//    on the first page in file order -- master
 //    instances as JFDiagrammer drops them (instance::import_master, instance::place in the
 //    build language), dynamic connectors glued to the whole shapes at both ends
 //    (glue::new_connector), cross-functional flowcharts (structure::cff::create); (JD28) a
 //    shape's shape data and User cells (`Prop.<Row>`, `User.<Row>`), and with `layout: orgchart`
 //    each organization chart of the page laid out under its root (orgchart::relayout, as
-//    Organigramm > Neu layouten does).  JFD_Default marks the form the catalogue chooses first.
+//    Organigramm > Neu layouten does); (JD40) with `layout: schedule` the timelines get their ticks
+//    and the markers on them their dates, the year sheets their months, the task rows on a Gantt
+//    chart become its rows (gantt::adopt), the PERT network its formulas.  JFD_Default marks the form the catalogue chooses first.
 // 4. The formula engine computes every formula of each form and the values are stored: no
 //    stale value goes into the file.
 // The same sources always give the same documents and the same bytes.
@@ -93,8 +98,8 @@ use diagram_core::orgchart;
 use diagram_core::plan;
 use diagram_core::structure::{self, cff};
 use diagram_core::{
-    CellAddr, Dimension, DocKind, Document, EditError, Owner, PageRef, Part, RowKey, SecKey, ShapeRef, SheetRef, StyleRefs, Text,
-    Transaction, Unit, Value,
+    CellAddr, Dimension, DocKind, Document, EditError, Owner, PageRef, Part, RowKey, SecKey, ShapeRef, SheetRef, StyleRefs,
+    TextItem, Transaction, Unit, Value,
 };
 
 use crate::stencil::{self, SourceError, CATEGORIES};
@@ -184,8 +189,10 @@ pub const JFD_RULE: &str = "JFD_Rule";
 pub const JFD_LAYER: &str = "JFD_Layer";
 
 /// the context registers a template may bring (VL-04): (JD28) "orgchart" the register
-/// Organigramm
-pub const REGISTERS: [&str; 2] = ["cff", "orgchart"];
+/// Organigramm; (JD40) "timeline", "gantt", "calendar" the registers Zeitachse, Gantt-Diagramm,
+/// Kalender; (JD51) "plan" the register Plan of building plans, "space_plan" the same register in
+/// its form for space plans, "process" the register Verfahrenstechnik
+pub const REGISTERS: [&str; 8] = ["cff", "orgchart", "timeline", "gantt", "calendar", "plan", "space_plan", "process"];
 
 const CT_VALIDATION: &str = "application/vnd.ms-visio.validation+xml";
 const REL_VALIDATION: &str = "http://schemas.microsoft.com/visio/2010/relationships/validation";
@@ -766,6 +773,9 @@ struct ShapeSrc {
     actions: Vec<String>,
     // (JD28) shape data and User cells (Prop.<Row>, User.<Row>), set after the drop
     data: Vec<Cell0>,
+    // (JD37) control points glued to a connection point of a shape in an earlier row:
+    // (row name of the control, row index of the target, point from 0, line)
+    ctl_glue: Vec<(String, usize, u32, u32)>,
 }
 
 struct Starter {
@@ -777,12 +787,46 @@ struct Starter {
     shapes: Vec<ShapeSrc>,
     // (JD28) `layout: orgchart` (its line): the organization charts laid out after the shapes
     orgchart: Option<u32>,
+    // (JD40) `layout: schedule` (its line): timelines, year sheets, Gantt charts, PERT networks set up
+    schedule: Option<u32>,
+    // (JD49) `stencils`: the stencils this form opens instead of the template's (and the line)
+    stencils: Option<(Vec<String>, u32)>,
 }
 
 // (JD28) a starter shape's shape data or User cell: "Prop.<Row>" / "User.<Row>" -> (VSDX
 // section, row name, cell); (JD31) also a control point's place, "Controls.<Row>.X" / ".Y" (a
 // dimension line's distance); None for other names and row names that are none (letters, digits, _)
 fn data_cell(name: &str) -> Option<(&'static str, &str, &'static str)> {
+    data_cell_of(name).filter(|d| d.0.is_none()).map(|d| (d.1, d.2, d.3))
+}
+
+// (JD34) as data_cell, and "Sub.<n>.Prop.<Row>" / "Sub.<n>.User.<Row>": the shape's n-th subshape
+// (from 1, a group master's parts in the order of its file) -> (Some(n), section, row, cell)
+fn data_cell_of(name: &str) -> Option<(Option<usize>, &'static str, &str, &'static str)> {
+    if let Some(r) = name.strip_prefix("Sub.") {
+        let (k, rest) = r.split_once('.')?;
+        let k: usize = k.parse().ok().filter(|&k| k >= 1)?;
+        let (sec, row, cell) = data_cell(rest).filter(|d| d.0 != "Control")?;
+        return Some((Some(k), sec, row, cell));
+    }
+    data_cell_plain(name).map(|(s, r, c)| (None, s, r, c))
+}
+
+// (JD37) a control point glued to a connection point of a shape in an earlier row (a perspective
+// block's vanishing point on the vanishing point shape): "Controls.<Row>.On" (that row's name) ->
+// (Row, true), "Controls.<Row>.Point" (the point, from 1; without it 1) -> (Row, false)
+fn control_glue_of(name: &str) -> Option<(&str, bool)> {
+    let r = name.strip_prefix("Controls.")?;
+    let (row, on) = match (r.strip_suffix(".On"), r.strip_suffix(".Point")) {
+        (Some(x), _) => (x, true),
+        (_, Some(x)) => (x, false),
+        _ => return None,
+    };
+    let ok = !row.is_empty() && !row.starts_with(|c: char| c.is_ascii_digit()) && row.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    ok.then_some((row, on))
+}
+
+fn data_cell_plain(name: &str) -> Option<(&'static str, &str, &'static str)> {
     let (sec, row, cell) = if let Some(r) = name.strip_prefix("Prop.") {
         ("Property", r, "Value")
     } else if let Some(r) = name.strip_prefix("User.") {
@@ -808,12 +852,13 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
     let src = template_src::parse(file, text, STARTER_SECS)?;
     first_key(file, &src, "starter")?;
     let es = stencil_src::resolve(file, &src.header, m)?;
-    stencil::keys_known(file, &es, &["starter", "name", "description", "layout"])?;
+    stencil::keys_known(file, &es, &["starter", "name", "description", "layout", "stencils"])?;
     // (JD28) `layout: orgchart`: the organization charts of the page laid out after the shapes
-    let orgchart = match stencil::single(file, &es, "layout")? {
-        None => None,
-        Some(e) if e.value.trim() == "orgchart" => Some(e.line),
-        Some(e) => return Err(err(file, e.line, format!("layout: „{}“ gibt es nicht (bekannt: orgchart)", e.value.trim()))),
+    let (orgchart, schedule) = match stencil::single(file, &es, "layout")? {
+        None => (None, None),
+        Some(e) if e.value.trim() == "orgchart" => (Some(e.line), None),
+        Some(e) if e.value.trim() == "schedule" => (None, Some(e.line)),
+        Some(e) => return Err(err(file, e.line, format!("layout: „{}“ gibt es nicht (bekannt: orgchart, schedule)", e.value.trim()))),
     };
     let name = stencil::single(file, &es, "starter")?.map(|e| e.value.clone()).unwrap_or_default();
     if !stem_ok(&name) {
@@ -821,6 +866,11 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
     }
     let names = stencil::five(file, &es, "name", true, 1)?.unwrap_or_default();
     let description = stencil::five(file, &es, "description", false, 1)?;
+    // (JD49) a starter of a style opens that style's stencils (Organigramm: Gürtel, Münze ...)
+    let stencils = match stencil::single(file, &es, "stencils")? {
+        None => None,
+        Some(e) => Some((stems(file, e, "stencils")?, e.line)).filter(|(v, _)| !v.is_empty()),
+    };
     let mut heads: Vec<(String, bool)> = Vec::new();
     let mut shapes: Vec<ShapeSrc> = Vec::new();
     for sec in src.sections("Shapes") {
@@ -835,11 +885,11 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                     text_names.push(e.name.as_str());
                 }
             }
-            let cells = cells_of(file, &row.cells, m, &|n| SHAPE_CELLS.contains(&n) || data_cell(n).is_some(), "[Shapes]", &text_names)?;
+            let cells = cells_of(file, &row.cells, m, &|n| SHAPE_CELLS.contains(&n) || data_cell_of(n).is_some() || control_glue_of(n).is_some(), "[Shapes]", &text_names)?;
             let get = |n: &str| cell(&cells, n);
             // the cells a kind of row takes; `data`: also Prop.<Row> and User.<Row>
             let only = |allowed: &[&str], data: bool, what: &str| -> Result<(), SourceError> {
-                match cells.iter().find(|c| !allowed.contains(&c.name.as_str()) && !(data && data_cell(&c.name).is_some())) {
+                match cells.iter().find(|c| !allowed.contains(&c.name.as_str()) && !(data && (data_cell_of(&c.name).is_some() || control_glue_of(&c.name).is_some()))) {
                     Some(c) => Err(err(file, c.line, format!("{}: {} gibt es bei {what} nicht", row.head, c.name))),
                     None => Ok(()),
                 }
@@ -862,16 +912,25 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
             };
             let (kind, shape) = if (get("From").is_some() || get("To").is_some()) && get("Stencil").is_some() {
                 // (JD29) a connector master between two shapes (a UML relationship)
-                only(&["Stencil", "Master", "From", "To", "Text"], false, "einem Verbinder-Master (Stencil, Master, From, To)")?;
+                // (JD34) with its Actions rows and shape data (a radio link's protocol)
+                only(&["Stencil", "Master", "From", "To", "Text", "Actions"], true, "einem Verbinder-Master (Stencil, Master, From, To)")?;
                 let ms = get("Master").ok_or_else(|| err(file, row.line, format!("{}: Master fehlt", row.head)))?;
                 let kind = ShapeKind0::Master { stencil: string(file, get("Stencil").expect("Stencil"))?, master: string(file, ms)? };
                 let link = Some((row_of("From")?, row_of("To")?));
-                let s = ShapeSrc { line: row.line, kind, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link, member_of: None, actions: Vec::new(), data: Vec::new() };
+                let actions = match get("Actions") {
+                    Some(c) => string(file, c)?.split(';').map(str::trim).filter(|a| !a.is_empty()).map(String::from).collect(),
+                    None => Vec::new(),
+                };
+                let data: Vec<Cell0> = cells.iter().filter(|c| data_cell_of(&c.name).is_some()).cloned().collect();
+                if let Some(c) = data.iter().find(|c| matches!(c.val, CellVal::Plain(Value0::Color(_)))) {
+                    return Err(err(file, c.line, format!("{}: eine Zahl, TRUE/FALSE oder ein Text", c.name)));
+                }
+                let s = ShapeSrc { line: row.line, kind, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link, member_of: None, actions, data, ctl_glue: Vec::new() };
                 (true, s)
             } else if get("From").is_some() || get("To").is_some() {
                 only(&["From", "To", "Text"], false, "einem Verbinder (From, To)")?;
                 let (from, to) = (row_of("From")?, row_of("To")?);
-                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Connector { from, to }, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None, member_of: None, actions: Vec::new(), data: Vec::new() };
+                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Connector { from, to }, pin: [0.0; 2], size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None, member_of: None, actions: Vec::new(), data: Vec::new(), ctl_glue: Vec::new() };
                 (true, s)
             } else if let Some(c) = get("Cff") {
                 only(&["Cff", "PinX", "PinY", "Lanes", "Phases", "Text"], false, "einem funktionsübergreifenden Flussdiagramm (Cff)")?;
@@ -882,7 +941,7 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                 };
                 let lanes = get("Lanes").map_or(Ok(2), |c| count(file, c, MAX_LANES))?.max(1);
                 let phases = get("Phases").map_or(Ok(1), |c| count(file, c, MAX_LANES))?;
-                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Cff { horizontal, lanes, phases }, pin: pin(&cells)?, size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None, member_of: None, actions: Vec::new(), data: Vec::new() };
+                let s = ShapeSrc { line: row.line, kind: ShapeKind0::Cff { horizontal, lanes, phases }, pin: pin(&cells)?, size: [None, None], angle: None, text, tip: false, ends: None, glued: [None, None], list: None, link: None, member_of: None, actions: Vec::new(), data: Vec::new(), ctl_glue: Vec::new() };
                 (false, s)
             } else {
                 only(
@@ -975,20 +1034,49 @@ fn starter_of(file: &str, text: &str, m: Measure) -> Result<Starter, SourceError
                     None => Vec::new(),
                 };
                 // (JD28) shape data and User cells: constants (a User cell has no languages)
-                let data: Vec<Cell0> = cells.iter().filter(|c| data_cell(&c.name).is_some()).cloned().collect();
+                let data: Vec<Cell0> = cells.iter().filter(|c| data_cell_of(&c.name).is_some()).cloned().collect();
                 for c in &data {
                     if let CellVal::Plain(Value0::Color(_)) = c.val {
                         return Err(err(file, c.line, format!("{}: eine Zahl, TRUE/FALSE oder ein Text", c.name)));
                     }
                 }
-                let s = ShapeSrc { line: row.line, kind, pin, size: [size_of("Width")?, size_of("Height")?], angle, text, tip, ends, glued, list, link: None, member_of, actions, data };
+                // (JD37) control points glued: Controls.<Row>.On = "row" [, Controls.<Row>.Point = n]
+                let mut ctl_glue = Vec::new();
+                for c in &cells {
+                    let Some((ctl, on)) = control_glue_of(&c.name) else { continue };
+                    let on_name = format!("Controls.{ctl}.On");
+                    if !on {
+                        if get(&on_name).is_none() {
+                            return Err(err(file, c.line, format!("{}: {} braucht {on_name}", row.head, c.name)));
+                        }
+                        continue;
+                    }
+                    let target = string(file, c)?;
+                    let i = match heads.iter().position(|(h, _)| *h == target) {
+                        Some(i) if !heads[i].1 => i,
+                        Some(_) => return Err(err(file, c.line, format!("{on_name}: {target} ist ein Verbinder"))),
+                        None => return Err(err(file, c.line, format!("{on_name}: es gibt keine Zeile {target} davor"))),
+                    };
+                    let point = match get(&format!("Controls.{ctl}.Point")) {
+                        None => 0,
+                        Some(p) => {
+                            let n = count(file, p, 10_000)?;
+                            if n == 0 {
+                                return Err(err(file, p.line, format!("Controls.{ctl}.Point zählt ab 1")));
+                            }
+                            n as u32 - 1
+                        }
+                    };
+                    ctl_glue.push((String::from(ctl), i, point, c.line));
+                }
+                let s = ShapeSrc { line: row.line, kind, pin, size: [size_of("Width")?, size_of("Height")?], angle, text, tip, ends, glued, list, link: None, member_of, actions, data, ctl_glue };
                 (false, s)
             };
             heads.push((row.head.clone(), kind));
             shapes.push(shape);
         }
     }
-    Ok(Starter { file: String::from(file), name, names, description, shapes, orgchart })
+    Ok(Starter { file: String::from(file), name, names, description, shapes, orgchart, schedule, stencils })
 }
 
 // ---------------------------------------------------------------- building
@@ -1160,10 +1248,29 @@ fn doc_metric(doc: &Document) -> bool {
     doc.resolve(SheetRef::Page(page), &CellAddr::single(sym)).unit() != Some(Unit::Inches)
 }
 
-// a text in five languages on a shape: the build language's as its text, all in JFD_Text
+// a text in five languages on a shape: the build language's as its text, all in JFD_Text; (JD34)
+// with the marks of a master's text ("{cp 1}" starts the run of Character row 1), each naming a
+// row the shape has
 fn shape_text(tx: &mut Transaction, s: ShapeRef, t: &[String; 5], lang: usize, file: &str, line: u32) -> Result<(), SourceError> {
-    tx.set_text(s, Some(Text::plain(&t[lang]))).map_err(|e| fail(file, line, "der Text", e))?;
+    let ck = SecKey::one(tx.intern("Character"));
+    let size = tx.intern("Size");
+    for x in t {
+        for item in diagram_core::field::marked(x).items {
+            if let TextItem::Cp(ix) = item {
+                if tx.doc().resolve(SheetRef::Shape(s), &CellAddr::row(ck, RowKey::Index(ix), size)).cell.is_none() {
+                    return Err(err(file, line, format!("Text: die Formatmarke {}{ix}{} hat keine Zeile {ix} in [Character] des Masters", diagram_core::field::CP_OPEN, diagram_core::field::MARK_CLOSE)));
+                }
+            }
+        }
+    }
+    tx.set_text(s, Some(diagram_core::field::marked(&t[lang]))).map_err(|e| fail(file, line, "der Text", e))?;
     user_text(tx, SheetRef::Shape(s), instance::JFD_TEXT, &join5(t), file, line)
+}
+
+// (JD34) a text as the shape shows it: the characters of a text with marks
+fn shown(t: &str) -> String {
+    let c = diagram_core::field::marked(t).chars();
+    String::from(c.trim_end_matches('\n'))
 }
 
 // the shapes of a starter diagram on the first page (step 3 of the module comment)
@@ -1215,8 +1322,15 @@ fn place_starter(doc: &mut Document, st: &Starter, lang: usize, stencils: &mut S
                 // (JD28) shape data (a row the master has; in five languages: the build
                 // language's, all five in the shape's JFD_TrN for to_drawing) and User cells
                 for c in &s.data {
-                    let Some((sec, row, cell_name)) = data_cell(&c.name) else { continue };
-                    let sheet = SheetRef::Shape(shape);
+                    let Some((sub, sec, row, cell_name)) = data_cell_of(&c.name) else { continue };
+                    // (JD34) Sub.<n>.: the shape's n-th subshape (a port of a patch panel)
+                    let sheet = match sub {
+                        None => SheetRef::Shape(shape),
+                        Some(k) => match tx.doc().shape(shape).and_then(|x| x.children().nth(k - 1)) {
+                            Some(ch) => SheetRef::Shape(ch),
+                            None => return Err(err(file, c.line, format!("{}: {master} hat kein Teil {k}", c.name))),
+                        },
+                    };
                     // (JD31) a control point the master has: its X or Y as a length
                     if sec == "Control" {
                         let addr = CellAddr::row(SecKey::one(tx.intern(sec)), RowKey::Named(tx.intern(row)), tx.intern(cell_name));
@@ -1276,6 +1390,20 @@ fn place_starter(doc: &mut Document, st: &Starter, lang: usize, stencils: &mut S
                     let at = at.ok_or_else(|| err(file, gline, format!("das Ziel hat keinen Verbindungspunkt {}", point + 1)))?;
                     let end = if k == 0 { glue::End::Begin } else { glue::End::End };
                     glue::glue(&mut tx, &mut eng, shape, end, at, Target::Point { shape: target, row: point }).map_err(|e| fail(file, gline, "das Kleben", e))?;
+                }
+                // (JD37) control points glued to connection points (a perspective block's vanishing
+                // point on the vanishing point shape), as the app glues a dragged control point
+                for (ctl, row, point, gline) in &s.ctl_glue {
+                    let Some(&target) = made.get(*row) else { return Err(err(file, *gline, "die Zeile fehlt")) };
+                    let sk = SecKey::one(tx.intern("Control"));
+                    let rk = RowKey::Named(tx.intern(ctl));
+                    if !tx.doc().rows(SheetRef::Shape(shape), sk).iter().any(|r| r.key == rk) {
+                        return Err(err(file, *gline, format!("Controls.{ctl}.On: {master} hat keinen Steuerpunkt {ctl}")));
+                    }
+                    let at = glue::connection_points(tx.doc(), target).into_iter().find(|p| p.row == *point).map(|p| p.at);
+                    let at = at.ok_or_else(|| err(file, *gline, format!("das Ziel hat keinen Verbindungspunkt {}", point + 1)))?;
+                    diagram_core::pointglue::glue_control(&mut tx, &mut eng, shape, rk, at, Target::Point { shape: target, row: *point })
+                        .map_err(|e| fail(file, *gline, "das Kleben des Steuerpunkts", e))?;
                 }
                 // (JD29) into its list, the list laid out
                 if let Some((row, lline)) = s.list {
@@ -1352,7 +1480,50 @@ fn place_starter(doc: &mut Document, st: &Starter, lang: usize, stencils: &mut S
         let opts = orgchart::Opts::from_page(tx.doc(), page);
         orgchart::relayout(&mut tx, &mut eng, owner, &roots, &opts).map_err(|e| fail(file, line, "layout: orgchart", e))?;
     }
+    // (JD40) `layout: schedule`: as the app sets them up when they are dropped
+    if let Some(line) = st.schedule {
+        schedule(&mut tx, &mut eng, owner).map_err(|e| fail(file, line, "layout: schedule", e))?;
+    }
     let _ = tx.commit();
+    Ok(())
+}
+
+// (JD40) `layout: schedule`: the timelines' ticks (their dates as the file sets them) and the markers
+// on them set onto them at their places; the year sheets' twelve months; the task rows lying on a
+// Gantt chart made its rows; the PERT network's formulas
+fn schedule(tx: &mut diagram_core::Transaction, eng: &mut Engine, owner: Owner) -> Result<(), diagram_core::EditError> {
+    use diagram_core::{calendar, gantt, pert, timeline};
+    let tops: Vec<ShapeRef> = tx.doc().top_shapes(owner).collect();
+    for &s in &tops {
+        if timeline::is_timeline(tx.doc(), s) {
+            if let Some(c) = timeline::config(tx.doc(), s) {
+                timeline::configure(tx, eng, s, &c)?;
+            }
+        }
+    }
+    for &s in &tops {
+        let doc = tx.doc();
+        if timeline::kind(doc, s).is_some_and(|k| k.is_marker()) {
+            let pin = timeline::pin_of(doc, s);
+            let h = diagram_core::ops::frame(doc, s).h.abs();
+            if let Some(tl) = timeline::timeline_near(doc, owner, pin, 4.0 / 25.4 + h * 0.5, &[s]) {
+                timeline::attach(tx, eng, s, tl, pin)?;
+            }
+        }
+    }
+    for &s in &tops {
+        if calendar::sheet_kind(tx.doc(), s) == Some(calendar::Sheet::Year) {
+            calendar::layout_year(tx, eng, s, 0)?;
+        }
+    }
+    for &s in &tops {
+        if tx.doc().shape(s).is_some() && gantt::is_chart(tx.doc(), s) {
+            gantt::adopt(tx, eng, s, 0)?;
+        }
+    }
+    if !pert::nodes(tx.doc(), owner).is_empty() {
+        pert::relink(tx, eng, owner)?;
+    }
     Ok(())
 }
 
@@ -1390,6 +1561,11 @@ pub fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure, stencils:
         let st = starter_of(&file, &t, measure)?;
         if let Some(prev) = starters.iter().find(|p| p.name == st.name) {
             return Err(err(&file, 1, format!("starter: {} hat schon {}", st.name, prev.file)));
+        }
+        if let Some((list, line)) = &st.stencils {
+            if let Some(stem) = list.iter().find(|s| cache.doc(s).is_none()) {
+                return Err(err(&file, *line, format!("stencils: die Schablone {stem} gibt es nicht (der Dateistamm aus ihrer stencil.txt)")));
+            }
         }
         starters.push(st);
     }
@@ -1436,6 +1612,10 @@ pub fn build(files: &dyn Fn(&str) -> Option<String>, measure: Measure, stencils:
             let _ = tx.commit();
         }
         place_starter(&mut doc, st, h.lang, &mut cache)?;
+        if let Some((list, _)) = &st.stencils {
+            let w: Vec<StencilWindow> = list.iter().enumerate().map(|(k, s)| StencilWindow { document: stencil_file(s, measure), active: k == 0 }).collect();
+            set_stencil_windows(&mut doc, &w);
+        }
         compute(&mut doc, &st.file)?;
         out.push(built(doc, format!("{}-{}", h.file, st.name), Some(st.name.clone()), true));
     }
@@ -1681,6 +1861,53 @@ pub fn registers(doc: &Document) -> Vec<String> {
         .unwrap_or_default()
 }
 
+// (JD51) the add-ons whose events mark a drawing Visio made from one of its templates, and the
+// register of ours that drawing asks for (an EventItem's Target in document.xml's EventList; Visio
+// 16 starts the add-on when the drawing is made and opened, and shows its register while the
+// drawing is active).  Measured 2026-12-08 on drawings Visio 16 made from its German templates:
+// the building plans (floor, home, office, electrical, HVAC, plumbing, ceiling, plant, security
+// plan) "Aec", the space plan "Aec" and "FMModel" (the space plan's form of the register wins),
+// P&ID and process flow "PESolution", the Gantt chart "GC", timeline and calendar "ts" (the
+// calendar's document sheet has User.visCalTimeFormat, the timeline's User.visTLShowProps).
+// Visio's organization charts ("OrgC11") and cross-functional flowcharts ("CFF14") bring their
+// registers too; their registers are not looked up here.
+const VISIO_ADDONS: [(&str, &str); 4] = [("FMModel", "space_plan"), ("Aec", "plan"), ("PESolution", "process"), ("GC", "gantt")];
+
+/// (JD51) the context registers a drawing Visio made from one of its templates asks for (Visio's
+/// own add-on events, see VISIO_ADDONS; names of REGISTERS, each once): Visio's drawings show our
+/// registers too
+pub fn visio_registers(doc: &Document) -> Vec<&'static str> {
+    let mut targets: Vec<String> = Vec::new();
+    for e in doc.extras.items() {
+        let diagram_core::ExtraItem::Element(x) = e.item else { continue };
+        let s = doc.str(x);
+        if !s.trim_start().starts_with("<EventList") {
+            continue;
+        }
+        let mut rest = s;
+        while let Some(at) = rest.find("Target=") {
+            rest = &rest[at + 7..];
+            let Some(q) = rest.chars().next().filter(|c| *c == '\'' || *c == '"') else { continue };
+            let Some(end) = rest[1..].find(q) else { break };
+            targets.push(String::from(&rest[1..1 + end]));
+            rest = &rest[1 + end..];
+        }
+    }
+    let has = |name: &str| targets.iter().any(|t| t.eq_ignore_ascii_case(name));
+    let mut out: Vec<&'static str> = Vec::new();
+    for (addon, reg) in VISIO_ADDONS {
+        // the space plan's form of Plan replaces the building plan's
+        if has(addon) && !(reg == "plan" && out.contains(&"space_plan")) {
+            out.push(reg);
+        }
+    }
+    if has("ts") {
+        let calendar = user_value(doc, SheetRef::Document, "visCalTimeFormat").is_some();
+        out.push(if calendar { "calendar" } else { "timeline" });
+    }
+    out
+}
+
 // the text of a five-language list in `lang`, else the first one there
 fn pick(t: &[String; 5], lang: usize) -> String {
     let own = t.get(lang).map_or("", String::as_str);
@@ -1716,7 +1943,7 @@ fn localize_shape(tx: &mut Transaction, s: ShapeRef, lang: usize) -> bool {
     if let Some(t) = &own {
         let v = pick(&five_of(t), lang);
         if !v.is_empty() {
-            let _ = tx.set_text(s, Some(Text::plain(&v)));
+            let _ = tx.set_text(s, Some(diagram_core::field::marked(&v)));
         }
         drop_user(tx, sheet, instance::JFD_TEXT);
         changed = true;
@@ -1760,8 +1987,9 @@ fn localize_shape(tx: &mut Transaction, s: ShapeRef, lang: usize) -> bool {
         if let Some(mt) = &texts.text {
             let cur = tx.doc().shape(s).and_then(|x| x.text()).map(|t| t.chars()).unwrap_or_default();
             let cur = cur.trim_end_matches('\n');
+            // (JD34) compared as shown: a master's text may carry marks ("{cp 1}", "{fld 0}")
             let want = pick(mt, lang);
-            if !want.is_empty() && cur != want && mt.iter().any(|x| !x.is_empty() && x == cur) && tx.set_text(s, Some(Text::plain(&want))).is_ok() {
+            if !want.is_empty() && cur != shown(&want) && mt.iter().any(|x| !x.is_empty() && shown(x) == cur) && tx.set_text(s, Some(diagram_core::field::marked(&want))).is_ok() {
                 changed = true;
             }
         }

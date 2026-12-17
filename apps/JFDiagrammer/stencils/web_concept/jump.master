@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Sprung 48 x 48 px: Kreis mit Bogenpfeil, der Name darunter.  Visio: „Jump“ (SH-261).
+master: Jump
+name.de: Sprung
+name.en: Jump
+name.es: Salto
+name.it: Salto
+name.fr: Saut
+prompt.de: Ein Sprung an eine andere Stelle der Übersicht oder auf eine andere Seite.
+prompt.en: A jump to another place of the map or to another page.
+prompt.es: Un salto a otro lugar del mapa o a otra página.
+prompt.it: Un salto in un altro punto della mappa o a un'altra pagina.
+prompt.fr: Un saut vers un autre endroit du plan ou une autre page.
+keywords.de: Sprung, Verweis, Seitenverweis, weiter, Link
+keywords.en: jump, reference, off-page reference, continue, link
+keywords.es: salto, referencia, vínculo
+keywords.it: salto, riferimento, collegamento
+keywords.fr: saut, renvoi, lien
+text.de: Sprung
+text.en: Jump
+text.es: Salto
+text.it: Salto
+text.fr: Saut
+
+[Shape]
+Width = 9.6 mm
+Width.us = 0.384 in
+Height = 9.6 mm
+Height.us = 0.384 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+LockAspect = 1
+ObjType = 1
+TxtPinX = Width*0.5
+TxtPinY = 0
+TxtWidth = Width*3
+TxtHeight = User.P*16
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+TxtAngle = 0 deg
+VerticalAlign = 0
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Website;Page"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 7 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.5
+
+# der Bogenpfeil
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.35
+ArcTo  X = Width*0.72; Y = Height*0.42; A = -Height*0.22
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.6; Y = Height*0.36
+LineTo  X = Width*0.72; Y = Height*0.42
+LineTo  X = Width*0.74; Y = Height*0.3

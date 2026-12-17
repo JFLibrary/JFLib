@@ -1,6 +1,7 @@
 # Erzeugt von stencils/make_install.py (JD31) -- nicht von Hand ändern.
 # Türöffner (SH-E03): Kasten (Schließblech) auf einem Anschlussstrich zur Wand, darin ein Riegel mit gefülltem
 # Keil (die Falle).
+# Visio (SH-175, Elektrik und Telekommunikation): Türöffner.
 master: Electric door opener
 name.de: Türöffner
 name.en: Electric door opener
@@ -12,8 +13,8 @@ prompt.en: Electric door opener (in the door frame) after DIN EN 60617-11.
 prompt.es: Abrepuertas eléctrico (en el marco) según DIN EN 60617-11.
 prompt.it: Apriporta elettrico (nel telaio) secondo DIN EN 60617-11.
 prompt.fr: Gâche électrique (dans le dormant) selon DIN EN 60617-11.
-keywords.de: Türöffner, Türsummer, elektrischer Türöffner, Gegensprechanlage, Klingelanlage, Elektro, Installation
-keywords.en: door opener, door strike, buzzer, door bell system, electrical, installation
+keywords.de: Türöffner, Türsummer, elektrischer Türöffner, Gegensprechanlage, Klingelanlage, Elektro, Installation, Türöffner
+keywords.en: door opener, door strike, buzzer, door bell system, electrical, installation, door opener
 keywords.es: abrepuertas, cerradero eléctrico, timbre, instalación
 keywords.it: apriporta, serratura elettrica, campanello, impianto
 keywords.fr: gâche, ouvre-porte, sonnette, installation

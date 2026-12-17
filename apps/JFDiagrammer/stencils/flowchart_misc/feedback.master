@@ -1,0 +1,78 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Kopie von stencils/tqm/feedback.master (gleicher NameU): Visio: Feedback.
+# Rückkopplung (SH-043): ein 1D-Shape mit aufrechtem Kasten (wie der dynamische Verbinder: lokal (0, 0) ist der
+# Anfang, (Width, Height) das Ende): die Linie geht vom Anfang nach unten, waagrecht zurück und hinauf zum Ende,
+# Pfeilspitze des Designs am Ende.  Die Tiefe unter dem tieferen Ende setzt der Steuerpunkt (mindestens 2 mm).
+# Linie aus der Verbinder-Liste.  Eigene Darstellung.
+master: Feedback
+name.de: Rückkopplung
+name.en: Feedback
+name.es: Retroalimentación
+name.it: Retroazione
+name.fr: Rétroaction
+prompt.de: Eine Rückführung von einem späteren zu einem früheren Schritt; die Enden ziehen, der gelbe Punkt bestimmt die Tiefe.
+prompt.en: A return from a later to an earlier step; drag the ends, the yellow handle sets the depth.
+prompt.es: Un retorno de un paso posterior a uno anterior; arrastre los extremos, el punto amarillo fija la profundidad.
+prompt.it: Un ritorno da una fase successiva a una precedente; trascina le estremità, il punto giallo regola la profondità.
+prompt.fr: Un retour d'une étape ultérieure vers une étape antérieure ; faites glisser les extrémités, la poignée jaune règle la profondeur.
+keywords.de: Rückkopplung, Rückführung, Schleife, Korrektur, Regelkreis, Pfeil
+keywords.en: feedback, return, loop, correction, control loop, arrow
+keywords.es: retroalimentación, retorno, bucle, corrección, flecha
+keywords.it: retroazione, ritorno, ciclo, correzione, freccia
+keywords.fr: rétroaction, retour, boucle, correction, flèche
+style: Connector
+
+[Shape]
+BeginX = 40 mm
+BeginX.us = 1.6 in
+BeginY = 12 mm
+BeginY.us = 0.5 in
+EndX = 0 mm
+EndX.us = 0 in
+EndY = 12 mm
+EndY.us = 0.5 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 100
+QuickStyleFillMatrix = 100
+BeginArrow = 0
+EndArrow = THEMEVAL("ConnectorEnd",13)
+ObjType = 4
+GlueType = 2
+TxtWidth = 30 mm
+TxtWidth.us = 1.2 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.32 in
+TxtPinX = Width*0.5
+TxtPinY = User.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+# die Höhe der waagrechten Rückführung
+Y: Value = MIN(Controls.Depth.Y,MIN(0,Height)-2 mm)
+   Value.us = MIN(Controls.Depth.Y,MIN(0,Height)-0.08 in)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = User.Y
+LineTo  X = Width; Y = User.Y
+LineTo  X = Width; Y = Height
+
+[Controls]
+Depth: X = Width*0.5; Y = -8 mm
+       Y.us = -0.32 in
+       XDyn = Controls.Depth; YDyn = Controls.Depth.Y
+       XCon = 1; YCon = 2; CanGlue = FALSE
+       Tip.de = "Tiefe ändern"
+       Tip.en = "Change the depth"
+       Tip.es = "Cambiar la profundidad"
+       Tip.it = "Cambia la profondità"
+       Tip.fr = "Modifier la profondeur"

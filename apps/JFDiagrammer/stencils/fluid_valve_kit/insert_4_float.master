@@ -1,0 +1,99 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Feldeinsatz 4 Anschlüsse halb verbunden (ISO 1219-1): 2, 4 und 3 verbunden, 1 gesperrt (Schwimmstellung).
+# Visio: 4 Anschl. halbverb.
+master: Insert 4 ports float
+name.de: Feldeinsatz 4 Anschl. 2, 4 → 3
+name.en: Insert 4 ports 2, 4 → 3
+name.es: Inserto 4 conex. 2, 4 → 3
+name.it: Inserto 4 conn. 2, 4 → 3
+name.fr: Insert 4 orifices 2, 4 → 3
+prompt.de: Feldeinsatz für 4 Anschlüsse nach ISO 1219-1: 2 und 4 mit 3 verbunden, 1 gesperrt (Schwimmstellung); legen Sie ihn auf ein Schaltfeld.
+prompt.en: Position insert for 4 ports to ISO 1219-1: 2 and 4 connected to 3, 1 blocked (float); put it on a switching position.
+prompt.es: Inserto para 4 conexiones según ISO 1219-1: 2 y 4 unidas a 3, 1 cerrada (flotante); colóquelo en una casilla.
+prompt.it: Inserto per 4 connessioni secondo ISO 1219-1: 2 e 4 collegate a 3, 1 chiusa (flottante); mettilo su una casella.
+prompt.fr: Insert pour 4 orifices selon l'ISO 1219-1 : 2 et 4 reliés à 3, 1 fermé (flottant) ; posez-le sur une case.
+keywords.de: Feldeinsatz, Strömungsweg, Schaltstellung, Baukasten, Wegeventil, ISO 1219
+keywords.en: position insert, flow path, switching position, kit, directional valve, ISO 1219
+keywords.es: inserto, vía de flujo, posición, kit, válvula distribuidora, ISO 1219
+keywords.it: inserto, via di flusso, posizione, kit, valvola distributrice, ISO 1219
+keywords.fr: insert, voie, position, kit, distributeur, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Valve"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height
+LineTo  X = Width*0.25; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = Height
+LineTo  X = Width*0.75; Y = Height*0.5
+MoveTo  X = Width*0.75; Y = 0
+LineTo  X = Width*0.75; Y = Height*0.5
+MoveTo  X = Width*0.25; Y = Height*0.5
+LineTo  X = Width*0.75; Y = Height*0.5
+MoveTo  X = Width*0.25; Y = 0
+LineTo  X = Width*0.25; Y = Height*0.2
+MoveTo  X = Width*0.15; Y = Height*0.2
+LineTo  X = Width*0.35; Y = Height*0.2
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.75; Y = Height*0.5; A = Width*0.79; B = Height*0.5; C = Width*0.75; D = Height*0.54

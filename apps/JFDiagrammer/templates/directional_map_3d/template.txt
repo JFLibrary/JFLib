@@ -1,0 +1,26 @@
+# Erzeugt von templates/make_map_templates.py (JD48) -- nicht von Hand ändern.
+# Wegbeschreibung 3D (VL-64, JD48): A4 quer 1:1 (US Letter), die isometrischen Kacheln, Startdiagramm „Beispiel: Anfahrt 3D“.
+template: 3-D Directional Map
+file: directional_map_3d
+name.de: Wegbeschreibung 3D
+name.en: 3-D Directional Map
+name.es: Mapa de indicaciones 3D
+name.it: Mappa stradale 3D
+name.fr: Plan d'accès 3D
+description.de: Isometrische Anfahrtsskizzen aus Kacheln: Straßen, Kreuzungen, Gebäude, Bäume und Fahrzeuge.
+description.en: Isometric sketch maps of tiles: roads, junctions, buildings, trees and vehicles.
+description.es: Croquis isométricos de baldosas: carreteras, cruces, edificios, árboles y vehículos.
+description.it: Schizzi isometrici a tessere: strade, incroci, edifici, alberi e veicoli.
+description.fr: Croquis isométriques en dalles : routes, carrefours, bâtiments, arbres et véhicules.
+category: maps
+order: 91
+stencils: map_directions_3d, map_landmarks
+active: map_directions_3d
+starters: sample
+
+[PageSheet]
+PageWidth = 297 mm
+PageHeight = 210 mm
+PageWidth.us = 11 in
+PageHeight.us = 8.5 in
+PrintPageOrientation = 2

@@ -1,0 +1,9 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Flow Equipment
+
+[supply_duct, return_duct, pipe, pipe_connection, flow_arrow]
+layer: Flow Segment
+
+[three_way_valve, two_way_valve]
+layer: Flow Controller

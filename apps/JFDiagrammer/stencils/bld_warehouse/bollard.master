@@ -1,0 +1,47 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Poller (SH-191; Visio: „Sicherheits… (2)“, zweiter Master): Ø 22 cm, die Scheibe mit der Kappe als Kreis.
+master: Bollard
+name.de: Poller
+name.en: Bollard
+name.es: Bolardo
+name.it: Paletto di protezione
+name.fr: Borne de protection
+prompt.de: Stahlpoller (Rammschutzpfosten) von oben mit Kappe, in echter Größe.
+prompt.en: Steel bollard (protection post) from above with its cap, in real size.
+prompt.es: Bolardo de acero visto desde arriba con su tapa, a tamaño real.
+prompt.it: Paletto di protezione in acciaio visto dall'alto con il tappo, in scala reale.
+prompt.fr: Borne de protection en acier vue de dessus avec son capuchon, en taille réelle.
+keywords.de: Poller, Rammpfosten, Schutzpfosten, Lager, Logistik, Versand, Warenannahme, Halle
+keywords.en: bollard, protection post, safety post, warehouse, logistics, shipping, receiving, hall
+keywords.es: bolardo, poste, almacén, logística, expedición, recepción
+keywords.it: paletto, dissuasore, magazzino, logistica, spedizione, ricevimento
+keywords.fr: borne, potelet, entrepôt, logistique, expédition, réception
+scale: 1:50
+
+[Shape]
+Width = 220 mm
+Width.us = 8.66142 in
+Height = 220 mm
+Height.us = 8.66142 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Poller
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.5; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.5
+
+# Kappe
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.3; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.3

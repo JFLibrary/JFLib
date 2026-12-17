@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudFront Edge Location
+name.de: Amazon CloudFront Edge Location
+name.en: Amazon CloudFront Edge Location
+name.es: Amazon CloudFront Edge Location
+name.it: Amazon CloudFront Edge Location
+name.fr: Amazon CloudFront Edge Location
+prompt.de: Amazon CloudFront Edge Location: AWS-Ressource (Netzwerk und Auslieferung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudFront Edge Location: AWS resource (Networking & Content Delivery). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudFront Edge Location: Recurso de AWS (Redes y entrega de contenido). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudFront Edge Location: Risorsa AWS (Reti e distribuzione di contenuti). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudFront Edge Location : Ressource AWS (Réseau et diffusion de contenu). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudFront Edge Location, AWS, Netzwerk und Auslieferung, CloudFront, Edge, Location
+keywords.en: Amazon CloudFront Edge Location, AWS, Networking & Content Delivery, CloudFront, Edge, Location
+keywords.es: Amazon CloudFront Edge Location, AWS, Redes y entrega de contenido, CloudFront, Edge, Location
+keywords.it: Amazon CloudFront Edge Location, AWS, Reti e distribuzione di contenuti, CloudFront, Edge, Location
+keywords.fr: Amazon CloudFront Edge Location, AWS, Réseau et diffusion de contenu, CloudFront, Edge, Location
+text.de: Amazon CloudFront Edge Location
+text.en: Amazon CloudFront Edge Location
+text.es: Amazon CloudFront Edge Location
+text.it: Amazon CloudFront Edge Location
+text.fr: Amazon CloudFront Edge Location
+line_style: Connector
+svg: Res_Amazon-CloudFront_Edge-Location_48.svg
+include: ../aws_common/icon.inc

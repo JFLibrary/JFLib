@@ -1,0 +1,92 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Badewanne 1 (SH-188): Rand mit Loch, darin das Becken (achteckig, am Kopfende breiter) mit dem Ablauf als Loch.
+master: Bathtub
+name.de: Badewanne
+name.en: Bathtub
+name.es: Bañera
+name.it: Vasca da bagno
+name.fr: Baignoire
+prompt.de: Rechteckige Badewanne in Draufsicht, maßstäblich: Rand, Becken mit dem Ablauf am Fußende; die Größe steht in den Shape-Daten.
+prompt.en: Rectangular bathtub in top view, to scale: rim, basin with the drain at the foot end; the size is in the shape data.
+prompt.es: Bañera rectangular en planta, a escala: borde, cubeta con el desagüe a los pies; el tamaño está en los datos de la forma.
+prompt.it: Vasca da bagno rettangolare in pianta, in scala: bordo, vasca con lo scarico ai piedi; le dimensioni sono nei dati della forma.
+prompt.fr: Baignoire rectangulaire vue de dessus, à l'échelle : bord, cuve avec la bonde au pied ; la taille est dans les données de la forme.
+keywords.de: Badewanne, Wanne, Bad, Sanitär, Badezimmer
+keywords.en: bathtub, bath, tub, bathroom, sanitary
+keywords.es: bañera, baño, sanitario
+keywords.it: vasca da bagno, vasca, bagno, sanitari
+keywords.fr: baignoire, bain, salle de bains, sanitaire
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 1700 mm
+       Value.us = 66.92913 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 750 mm
+       Value.us = 29.52756 in
+
+# Rand mit Loch
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.08824; Y = Height*0.12
+LineTo  X = Width*0.89412; Y = Height*0.12
+LineTo  X = Width*0.94706; Y = Height*0.24
+LineTo  X = Width*0.94706; Y = Height*0.76
+LineTo  X = Width*0.89412; Y = Height*0.88
+LineTo  X = Width*0.08824; Y = Height*0.88
+LineTo  X = Width*0.05294; Y = Height*0.8
+LineTo  X = Width*0.05294; Y = Height*0.2
+LineTo  X = Width*0.08824; Y = Height*0.12
+
+# Becken mit Ablauf
+[Geometry]
+MoveTo  X = Width*0.08824+User.J; Y = Height*0.12+User.J
+LineTo  X = Width*0.89412-User.J; Y = Height*0.12+User.J
+LineTo  X = Width*0.94706-User.J; Y = Height*0.24+User.J
+LineTo  X = Width*0.94706-User.J; Y = Height*0.76-User.J
+LineTo  X = Width*0.89412-User.J; Y = Height*0.88-User.J
+LineTo  X = Width*0.08824+User.J; Y = Height*0.88-User.J
+LineTo  X = Width*0.05294+User.J; Y = Height*0.8-User.J
+LineTo  X = Width*0.05294+User.J; Y = Height*0.2+User.J
+LineTo  X = Width*0.08824+User.J; Y = Height*0.12+User.J
+Ellipse  X = Width*0.88235; Y = Height*0.5; A = Width*0.88235+Width*0.01765; B = Height*0.5; C = Width*0.88235; D = Height*0.5+Height*0.04

@@ -1,0 +1,109 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Bach 2 (SH-214, Visio: „Gewässer 4“): Streifen auf der Achse (site_common.strip), 1,50 m breit (Prop.Width), eine eigene
+# Art (User.JFD_DockKind 6, KIND_WATER): Bäche verbinden sich nur untereinander Ende an Ende, nichts dockt hinein;
+# das Wasser getönt ohne Umriss (Bäche laufen ineinander), die Ufer als Linien.  Deutung wie Bach 1, hier als Streifen
+# für Bachläufe aus Geraden.
+master: Stream 2
+name.de: Bach 2
+name.en: Stream 2
+name.es: Arroyo 2
+name.it: Ruscello 2
+name.fr: Ruisseau 2
+prompt.de: Bach als Streifen auf seiner Achse: ziehen Sie die Enden, die Breite steht in den Shape-Daten; Bäche verbinden sich Ende an Ende.
+prompt.en: Stream as a strip on its axis: drag its ends, the width is in the shape data; streams join end to end.
+prompt.es: Arroyo como franja sobre su eje: arrastre los extremos, la anchura está en los datos de forma; los arroyos se unen por sus extremos.
+prompt.it: Ruscello come striscia sul suo asse: trascinarne le estremità, la larghezza è nei dati della forma; i ruscelli si uniscono alle estremità.
+prompt.fr: Ruisseau en bande sur son axe : faites glisser ses extrémités, la largeur est dans les données de forme ; les ruisseaux se raccordent bout à bout.
+keywords.de: Bach, Fließgewässer, Graben, Wasserlauf, Gewässer, Wasser, Park, Lageplan
+keywords.en: stream, brook, creek, watercourse, water, waterside, park, site plan
+keywords.es: arroyo, riachuelo, cauce, agua, parque, plano de situación
+keywords.it: ruscello, torrente, corso d'acqua, acqua, parco, planimetria
+keywords.fr: ruisseau, cours d'eau, ru, eau, parc, plan de masse
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:100
+
+[Shape]
+BeginX = 1125 mm
+BeginX.us = 44.29134 in
+BeginY = 1875 mm
+BeginY.us = 73.8189 in
+EndX = 11125 mm
+EndX.us = 437.99213 in
+EndY = 1875 mm
+EndY.us = 73.8189 in
+Height = User.JFD_WallThickness
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+ShdwPattern = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),75))
+FillBkgnd = FillForegnd
+TxtWidth = Width
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+
+[User]
+# die Breite (diagram_core::plan: was andockt, nimmt sie an)
+JFD_WallThickness: Value = Prop.Width
+# Geometry1 ist die Achse
+JFD_WallAxis: Value = 1
+# Art 6 Gewässer: Bäche verbinden sich nur untereinander
+JFD_DockKind: Value = 6
+# Zeichnungseinheiten je Papiereinheit der Seite (Papiermaße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite des Bachs"
+       Prompt.en = "Width of the stream"
+       Prompt.es = "Anchura del arroyo"
+       Prompt.it = "Larghezza del ruscello"
+       Prompt.fr = "Largeur du ruisseau"
+       Format = "0.## u"
+       Format.us = "0.# u"
+       Value = 1.5 m
+       Value.us = 4.9 ft
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+
+# die Achse
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+# das Wasser (Bäche laufen ineinander)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die Ufer
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height

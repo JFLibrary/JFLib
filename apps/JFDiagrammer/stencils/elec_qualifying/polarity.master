@@ -1,0 +1,119 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Polarität (IEC 60617-2): Pluszeichen 4,8 mm (positiv) oder Minuszeichen (negativ), im Kontextmenü.  Ein
+# Master für Visios „Positive Polarität“ und „Negative Polarität“.
+master: Polarity
+name.de: Polarität
+name.en: Polarity
+name.es: Polaridad
+name.it: Polarità
+name.fr: Polarité
+prompt.de: Kennzeichen Polarität nach IEC 60617-2: Pluszeichen (positiv) oder Minuszeichen (negativ). Varianten im Kontextmenü.
+prompt.en: Qualifier polarity to IEC 60617-2: plus sign (positive) or minus sign (negative). Variants in the context menu.
+prompt.es: Símbolo de polaridad según IEC 60617-2: signo más (positiva) o signo menos (negativa). Variantes en el menú contextual.
+prompt.it: Simbolo di polarità secondo IEC 60617-2: segno più (positiva) o segno meno (negativa). Varianti nel menu contestuale.
+prompt.fr: Symbole de polarité selon la CEI 60617-2 : signe plus (positive) ou signe moins (négative). Variantes dans le menu contextuel.
+keywords.de: Polarität, positiv, negativ, Plus, Minus, Pluspol, Minuspol, IEC 60617-2
+keywords.en: polarity, positive, negative, plus, minus, positive pole, negative pole, IEC 60617-2
+keywords.es: polaridad, positiva, negativa, más, menos, polo, IEC 60617-2
+keywords.it: polarità, positiva, negativa, più, meno, polo, IEC 60617-2
+keywords.fr: polarité, positive, négative, plus, moins, pôle, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Qualifier"
+Polarity:  Value = MAX(0,LOOKUP(Prop.Polarity,Prop.Polarity.Format))
+
+[Property]
+Polarity:  Type = 1
+        Label.de = "Polarität"
+        Label.en = "Polarity"
+        Label.es = "Polaridad"
+        Label.it = "Polarità"
+        Label.fr = "Polarité"
+        Prompt.de = "Positive oder negative Polarität"
+        Prompt.en = "Positive or negative polarity"
+        Prompt.es = "Polaridad positiva o negativa"
+        Prompt.it = "Polarità positiva o negativa"
+        Prompt.fr = "Polarité positive ou négative"
+        Format.de = "Positiv (+);Negativ (−)"
+        Format.en = "Positive (+);Negative (−)"
+        Format.es = "Positiva (+);Negativa (−)"
+        Format.it = "Positiva (+);Negativa (−)"
+        Format.fr = "Positive (+);Négative (−)"
+        Value = INDEX(0,Prop.Polarity.Format)
+
+[Actions]
+Polarity:  Action = 0
+        Menu.de = "Polarität"
+        Menu.en = "Polarity"
+        Menu.es = "Polaridad"
+        Menu.it = "Polarità"
+        Menu.fr = "Polarité"
+Polarity0:  Action = SETF(GETREF(Prop.Polarity),"INDEX(0,Prop.Polarity.Format)")
+        Checked = User.Polarity=0; FlyoutChild = TRUE
+        Menu.de = "Positiv (+)"
+        Menu.en = "Positive (+)"
+        Menu.es = "Positiva (+)"
+        Menu.it = "Positiva (+)"
+        Menu.fr = "Positive (+)"
+Polarity1:  Action = SETF(GETREF(Prop.Polarity),"INDEX(1,Prop.Polarity.Format)")
+        Checked = User.Polarity=1; FlyoutChild = TRUE
+        Menu.de = "Negativ (−)"
+        Menu.en = "Negative (−)"
+        Menu.es = "Negativa (−)"
+        Menu.it = "Negativa (−)"
+        Menu.fr = "Négative (−)"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Geometry]
+NoShow = NOT(User.Polarity=0)
+NoFill = TRUE
+MoveTo  X = Width*0.26; Y = Height*0.5
+LineTo  X = Width*0.74; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = Height*0.26
+LineTo  X = Width*0.5; Y = Height*0.74
+
+[Geometry]
+NoShow = NOT(User.Polarity=1)
+NoFill = TRUE
+MoveTo  X = Width*0.26; Y = Height*0.5
+LineTo  X = Width*0.74; Y = Height*0.5

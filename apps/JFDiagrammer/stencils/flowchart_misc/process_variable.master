@@ -1,0 +1,71 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Prozess (variabel) (SH-022, generisch): ein Rechteck mit abgeschrägten Ecken; die Schräge am Steuerpunkt Corner auf
+# der Oberkante (Abstand von links, bleibt beim Strecken), von 0 (Rechteck) bis zur halben Höhe (Achteck).
+master: Process (variable)
+name.de: Prozess (variabel)
+name.en: Process (variable)
+name.es: Proceso (variable)
+name.it: Processo (variabile)
+name.fr: Processus (variable)
+prompt.de: Ein Verarbeitungsschritt mit einstellbar abgeschrägten Ecken. Der gelbe Steuerpunkt ändert die Schräge.
+prompt.en: A processing step with adjustable bevelled corners. The yellow control handle changes the bevel.
+prompt.es: Un paso de procesamiento con esquinas biseladas ajustables. El controlador amarillo cambia el bisel.
+prompt.it: Una fase di elaborazione con angoli smussati regolabili. La maniglia gialla cambia lo smusso.
+prompt.fr: Une étape de traitement aux coins biseautés réglables. La poignée jaune modifie le biseau.
+keywords.de: Prozess, Vorgang, variabel, Ecken, abgeschrägt, Achteck
+keywords.en: process, step, variable, corners, bevelled, octagon
+keywords.es: proceso, variable, esquinas, biselado, octágono
+keywords.it: processo, variabile, angoli, smussato, ottagono
+keywords.fr: processus, variable, coins, biseauté, octogone
+text.de: Prozess
+text.en: Process
+text.es: Proceso
+text.it: Processo
+text.fr: Processus
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 24 mm
+Height.us = 1 in
+TxtHeight = Height
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+TxtWidth = Width-User.C*0.6
+TxtPinX = Width*0.5
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+# die Schräge der Ecken
+C: Value = MIN(MAX(Controls.Corner,0),Height*0.5,Width*0.5)
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = User.C; Y = 0
+LineTo  X = Width-User.C; Y = 0
+LineTo  X = Width; Y = User.C
+LineTo  X = Width; Y = Height-User.C
+LineTo  X = Width-User.C; Y = Height
+LineTo  X = User.C; Y = Height
+LineTo  X = 0; Y = Height-User.C
+LineTo  X = 0; Y = User.C
+LineTo  X = User.C; Y = 0
+
+[Controls]
+Corner: X = 5 mm; Y = Height
+        X.us = 0.2 in
+        XDyn = Controls.Corner; YDyn = Controls.Corner.Y
+        XCon = 2; YCon = 1; CanGlue = FALSE
+        Tip.de = "Schräge der Ecken ändern"
+        Tip.en = "Change the bevel of the corners"
+        Tip.es = "Cambiar el bisel de las esquinas"
+        Tip.it = "Cambia lo smusso degli angoli"
+        Tip.fr = "Modifier le biseau des angles"

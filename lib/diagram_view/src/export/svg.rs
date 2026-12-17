@@ -237,7 +237,7 @@ impl Svg {
     /// a filter; a picture among them: the filter floods the group's alpha with the colour
     fn soft(&mut self, doc: &Document, it: &Item, s: &SoftItem) {
         let blur = s.sigma();
-        let flood = s.parts.iter().any(|p| matches!(p, ItemKind::Image(_)));
+        let flood = s.parts.iter().any(|p| matches!(p, ItemKind::Image(_))) || s.inner.is_some();
         let mut attrs = String::new();
         if blur > 0.0 || flood {
             let id = self.id("blur");
@@ -250,11 +250,21 @@ impl Svg {
                 n((b[0] - a[0]).max(0.0)),
                 n((b[1] - a[1]).max(0.0)),
             );
-            if blur > 0.0 {
+            let of = if let Some(d) = s.inner {
+                // an inner shadow: the alpha less itself moved against the offset (blurred)
+                let _ = write!(self.o, "<feOffset in=\"SourceAlpha\" dx=\"{}\" dy=\"{}\" result=\"m\"/>", n(-d[0] * 72.0), n(d[1] * 72.0));
+                if blur > 0.0 {
+                    let _ = write!(self.o, "<feGaussianBlur in=\"m\" stdDeviation=\"{}\" result=\"m\"/>", n(blur * 72.0));
+                }
+                self.o.push_str("<feComposite in=\"SourceAlpha\" in2=\"m\" operator=\"out\" result=\"a\"/>");
+                "a"
+            } else if blur > 0.0 {
                 let _ = write!(self.o, "<feGaussianBlur stdDeviation=\"{}\" result=\"a\"/>", n(blur * 72.0));
-            }
+                "a"
+            } else {
+                "SourceGraphic"
+            };
             if flood {
-                let of = if blur > 0.0 { "a" } else { "SourceGraphic" };
                 let _ = write!(self.o, "<feFlood flood-color=\"{}\" result=\"c\"/><feComposite in=\"c\" in2=\"{of}\" operator=\"in\"/>", hex(s.color));
             }
             self.o.push_str("</filter>\n");

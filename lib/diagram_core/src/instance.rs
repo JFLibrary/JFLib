@@ -62,7 +62,9 @@ use crate::strings::Sym;
 use crate::units::Unit;
 
 mod detach;
+mod master_edit;
 pub use detach::detach;
+pub use master_edit::{instances_of, master_document, page_into_master, replace_master, sync_instances};
 
 /// the five languages, in the order of every five-language value
 pub const LANGS: [&str; 5] = ["de", "en", "es", "it", "fr"];
@@ -81,6 +83,10 @@ pub const JFD_QUICK: &str = "JFD_Quick";
 pub const JFD_CATEGORY: &str = "JFD_Category";
 /// JFD_Tr1, JFD_Tr2 ...: "Section.Row.Cell|de|en|es|it|fr" for translated cells of the master shape
 pub const JFD_TR: &str = "JFD_Tr";
+/// (JD52, SH-G02) JFD_Layer1, JFD_Layer2 ... on a master's page sheet: the names of its Layer
+/// rows 0, 1 ... in "de|en|es|it|fr" (a dropped master names the layers it brings in the
+/// language of the drop)
+pub const JFD_LAYER: &str = "JFD_Layer";
 
 /// the position of a language code in LANGS
 pub fn lang_index(code: &str) -> Option<usize> {
@@ -503,10 +509,16 @@ impl Copier<'_> {
     }
 
     fn master(&mut self, tx: &mut Transaction, m: MasterRef) -> Result<MasterRef, EditError> {
+        self.master_into(tx, m, None)
+    }
+
+    // (JD50) `into`: replace that master of tx's document by the copy (it keeps its slot and ID;
+    // no UniqueID match, no renaming) instead of adding one
+    fn master_into(&mut self, tx: &mut Transaction, m: MasterRef, into: Option<MasterRef>) -> Result<MasterRef, EditError> {
         let src = self.src;
         let master = src.master(m).ok_or(EditError::NoMaster)?;
         // the copy already in the document (MS-02: matched by UniqueID)
-        if let Some(uid) = master.header.unique_id.map(|u| src.str(u)) {
+        if let Some(uid) = master.header.unique_id.map(|u| src.str(u)).filter(|_| into.is_none()) {
             if let Some(found) = tx.doc().masters().find(|&r| tx.doc().master(r).and_then(|x| x.header.unique_id).is_some_and(|u| tx.doc().str(u).eq_ignore_ascii_case(uid))) {
                 let fid = tx.doc().master(found).map_or(0, |x| x.header.id);
                 self.masters.insert(master.header.id, fid);
@@ -549,6 +561,20 @@ impl Copier<'_> {
             part: None,
         };
         self.depth -= 1;
+        if let Some(target) = into {
+            let tid = tx.doc().master(target).ok_or(EditError::NoMaster)?.header.id;
+            self.masters.insert(master.header.id, tid);
+            tx.replace_master(target, copy)?;
+            for name in uses(src, master) {
+                if tx.doc().master_by_name_u(&name).is_some() {
+                    continue;
+                }
+                if let Some(u) = src.master_by_name_u(&name).filter(|&u| u != m) {
+                    self.master(tx, u)?;
+                }
+            }
+            return Ok(target);
+        }
         let pos = tx.doc.masters.len() as u32;
         let (slot, id) = tx.doc.masters.alloc().ok_or(EditError::NoIds)?;
         let mut copy = copy;
@@ -618,6 +644,12 @@ fn uses(src: &Document, master: &Master) -> Vec<String> {
     out
 }
 
+// (JD50) master `m` of `src` as the new contents of master `into` of tx's document (master_edit.rs)
+fn copy_into(tx: &mut Transaction, src: &Document, m: MasterRef, into: MasterRef) -> Result<(), EditError> {
+    let mut c = Copier { src, styles: BTreeMap::new(), masters: BTreeMap::new(), depth: 0 };
+    c.master_into(tx, m, Some(into)).map(|_| ())
+}
+
 /// master `m` of document `src` in the document of `tx`: the copy already there with the same
 /// UniqueID, else a new copy (see the head of this file)
 pub fn import_master(tx: &mut Transaction, src: &Document, m: MasterRef) -> Result<MasterRef, EditError> {
@@ -673,8 +705,8 @@ pub fn place(tx: &mut Transaction, page: PageRef, master: MasterRef, x: f64, y: 
         }
         // (JD26) the texts of the subshapes of a group master's parts in this language
         localize_parts(tx, shape, lang)?;
-        // (LY-03) the master's layers onto the page
-        bring_layers(tx, page, master, shape)?;
+        // (LY-03) the master's layers onto the page, (JD52) named in this language
+        bring_layers_in(tx, page, master, shape, Some(lang))?;
         // translated cells (Control.Row_1.Prompt: a control point's tip ...) in this language
         let ms = tx.doc().master(master).and_then(|m| m.master_shape()).map(|slot| SheetRef::Shape(ShapeRef { owner: Owner::Master(master), slot }));
         for (cell, values) in &texts.translated {
@@ -888,6 +920,13 @@ pub(crate) const LAYER_CELLS: [&str; 7] = ["Visible", "Print", "Lock", "Snap", "
 /// LayerMember with the page's indices (Visio's: a master's shapes name the rows of the
 /// master's Layer section, an instance on a page names the page's)
 pub fn bring_layers(tx: &mut Transaction, page: PageRef, master: MasterRef, shape: ShapeRef) -> Result<(), EditError> {
+    bring_layers_in(tx, page, master, shape, None)
+}
+
+/// (JD52, SH-G02) bring_layers with the language of the drop (an index into LANGS): a layer the
+/// page gets is named in it when the master's page sheet has its five names (User.JFD_Layer<n>,
+/// the stencil build tool's), else as the master's Layer row
+pub fn bring_layers_in(tx: &mut Transaction, page: PageRef, master: MasterRef, shape: ShapeRef, lang: Option<usize>) -> Result<(), EditError> {
     let sec = SecKey::one(crate::names::LAYER);
     // the master's layers: index -> (Name, NameUniv, the cells to take over)
     let theirs: Vec<(u32, String, String, Vec<(&str, Value)>)> = {
@@ -896,7 +935,11 @@ pub fn bring_layers(tx: &mut Transaction, page: PageRef, master: MasterRef, shap
             .into_iter()
             .filter_map(|l| {
                 let RowKey::Index(ix) = l.key() else { return None };
-                let name = String::from(l.text("Name").or_else(|| l.text("NameUniv"))?);
+                let own = lang.and_then(|k| user_text(doc, SheetRef::Master(master), &format!("{JFD_LAYER}{}", ix + 1)).map(|t| five(&t)).and_then(|f| f.get(k).cloned())).filter(|n| !n.is_empty());
+                let name = own.unwrap_or_else(|| String::from(l.text("Name").or_else(|| l.text("NameUniv")).unwrap_or_default()));
+                if name.is_empty() {
+                    return None;
+                }
                 let univ = String::from(l.text("NameUniv").unwrap_or(&name));
                 let cells = LAYER_CELLS.iter().filter_map(|c| match l.get(c).value() {
                     Value::Absent => None,

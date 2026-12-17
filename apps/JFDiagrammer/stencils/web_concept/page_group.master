@@ -1,0 +1,113 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Seitengruppe 162 x 112 px: drei Seiten versetzt, die vordere mit Kopfband und Name.  Visio: „Seitengruppe“ (SH-261).
+master: Page group
+name.de: Seitengruppe
+name.en: Page group
+name.es: Grupo de páginas
+name.it: Gruppo di pagine
+name.fr: Groupe de pages
+prompt.de: Mehrere gleichartige Seiten, etwa alle Produktseiten.
+prompt.en: Several pages of the same kind, such as all product pages.
+prompt.es: Varias páginas del mismo tipo, como todas las páginas de producto.
+prompt.it: Più pagine dello stesso tipo, ad esempio tutte le pagine prodotto.
+prompt.fr: Plusieurs pages du même type, par exemple toutes les pages produit.
+keywords.de: Seitengruppe, Seiten, Stapel, Website, Bereich
+keywords.en: page group, pages, stack, web site, section
+keywords.es: grupo de páginas, páginas, pila
+keywords.it: gruppo di pagine, pagine, pila
+keywords.fr: groupe de pages, pages, pile
+text.de: Seitengruppe
+text.en: Page group
+text.es: Grupo de páginas
+text.it: Gruppo di pagine
+text.fr: Groupe de pages
+
+[Shape]
+Width = 32.4 mm
+Width.us = 1.296 in
+Height = 22.4 mm
+Height.us = 0.896 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+ObjType = 1
+TxtPinX = (Width-User.P*12)*0.5
+TxtPinY = (Height-User.P*12-User.P*18)*0.5
+TxtWidth = Width-User.P*12
+TxtHeight = Height-User.P*12-User.P*18
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+msvShapeCategories: Value = "Website;Page"
+
+[Connection]
+Row  X = (Width-User.P*12)*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = (Height-User.P*12)*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+# die Seite dahinter (12 px versetzt)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*12; Y = Height-User.P*12+User.P*6
+LineTo  X = User.P*12; Y = Height-User.P*12+User.P*12
+LineTo  X = Width-User.P*12+User.P*12; Y = Height-User.P*12+User.P*12
+LineTo  X = Width-User.P*12+User.P*12; Y = User.P*12
+LineTo  X = Width-User.P*12+User.P*6; Y = User.P*12
+
+# die Seite dahinter (6 px versetzt)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*6; Y = Height-User.P*12
+LineTo  X = User.P*6; Y = Height-User.P*12+User.P*6
+LineTo  X = Width-User.P*12+User.P*6; Y = Height-User.P*12+User.P*6
+LineTo  X = Width-User.P*12+User.P*6; Y = User.P*6
+LineTo  X = Width-User.P*12; Y = User.P*6
+
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+ArcTo  X = Width-User.P*12; Y = 0; A = MIN(User.P*1.3,(Width-User.P*12)*0.025)
+ArcTo  X = Width-User.P*12; Y = Height-User.P*12; A = MIN(User.P*0.9,(Height-User.P*12)*0.05)
+ArcTo  X = 0; Y = Height-User.P*12; A = -MIN(User.P*1.3,(Width-User.P*12)*0.025)
+ArcTo  X = 0; Y = 0; A = -MIN(User.P*0.9,(Height-User.P*12)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = -(MIN(User.P*2.5,(Width-User.P*12)*0.08)*0.2); Y = 0
+ArcTo  X = Width-User.P*12+MIN(User.P*2.5,(Width-User.P*12)*0.08)*0.8; Y = 0; A = MIN(User.P*1.3,(Width-User.P*12)*0.025)
+MoveTo  X = Width-User.P*12; Y = -(MIN(User.P*2.5,(Height-User.P*12)*0.12)*0.9)
+ArcTo  X = Width-User.P*12; Y = Height-User.P*12+MIN(User.P*2.5,(Height-User.P*12)*0.12)*0.2; A = MIN(User.P*0.9,(Height-User.P*12)*0.05)
+MoveTo  X = Width-User.P*12+MIN(User.P*2.5,(Width-User.P*12)*0.08)*0.8; Y = Height-User.P*12
+ArcTo  X = -(MIN(User.P*2.5,(Width-User.P*12)*0.08)*0.3); Y = Height-User.P*12; A = -MIN(User.P*1.3,(Width-User.P*12)*0.025)
+MoveTo  X = 0; Y = Height-User.P*12+MIN(User.P*2.5,(Height-User.P*12)*0.12)*0.3
+ArcTo  X = 0; Y = -(MIN(User.P*2.5,(Height-User.P*12)*0.12)*0.9); A = -MIN(User.P*0.9,(Height-User.P*12)*0.05)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height-User.P*12-User.P*18
+ArcTo  X = Width-User.P*12; Y = Height-User.P*12-User.P*18; A = MIN(User.P*0.8,SQRT((Width-User.P*12)^2+(Height-User.P*12-User.P*18-(Height-User.P*12-User.P*18))^2)*0.02)

@@ -1,0 +1,88 @@
+# Erzeugt von stencils/make_escape_plan.py (JD34) -- nicht von Hand ändern.
+# Notausgang (SH-E08): eigenes Piktogramm, ein Pfeil durch die Türzarge in die Öffnung (die linke Zarge mit
+# Fugen um den Schaft); Grün nach ISO 3864-1.
+master: Emergency exit
+name.de: Notausgang
+name.en: Emergency exit
+name.es: Salida de emergencia
+name.it: Uscita di emergenza
+name.fr: Sortie de secours
+prompt.de: Rettungszeichen: ein Pfeil in eine Türöffnung; Grün nach ISO 3864-1, eigenes Piktogramm.
+prompt.en: Safe condition sign: an arrow into a doorway; green after ISO 3864-1, own pictogram.
+prompt.es: Señal de salvamento: una flecha hacia una puerta; verde según ISO 3864-1, pictograma propio.
+prompt.it: Segnale di salvataggio: una freccia verso una porta; verde secondo ISO 3864-1, pittogramma proprio.
+prompt.fr: Signal de sauvetage: une flèche vers une porte; vert selon ISO 3864-1, pictogramme propre.
+keywords.de: Notausgang, Ausgang, Fluchtweg, Rettungsweg, Tür, Rettungszeichen
+keywords.en: emergency exit, exit, escape route, door, safety sign
+keywords.es: salida de emergencia, salida, evacuación, vía de evacuación, puerta, señal
+keywords.it: uscita di emergenza, uscita, via di fuga, evacuazione, porta, segnale
+keywords.fr: sortie de secours, sortie, évacuation, chemin d'évacuation, porte, signal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+FillForegnd = #237F52
+FillBkgnd = #237F52
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "EscapePlan;SafetySign"
+
+# das Feld in der Sicherheitsfarbe
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Part Pictogram]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Zarge und Sturz
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.52; Y = Height*0.56
+LineTo  X = Width*0.52; Y = Height*0.86
+LineTo  X = Width*0.86; Y = Height*0.86
+LineTo  X = Width*0.86; Y = Height*0.14
+LineTo  X = Width*0.8; Y = Height*0.14
+LineTo  X = Width*0.8; Y = Height*0.8
+LineTo  X = Width*0.58; Y = Height*0.8
+LineTo  X = Width*0.58; Y = Height*0.56
+LineTo  X = Width*0.52; Y = Height*0.56
+
+# linke Zarge unten
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.52; Y = Height*0.14
+LineTo  X = Width*0.58; Y = Height*0.14
+LineTo  X = Width*0.58; Y = Height*0.36
+LineTo  X = Width*0.52; Y = Height*0.36
+LineTo  X = Width*0.52; Y = Height*0.14
+
+# Pfeil
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.12; Y = Height*0.4
+LineTo  X = Width*0.6; Y = Height*0.4
+LineTo  X = Width*0.6; Y = Height*0.33
+LineTo  X = Width*0.77; Y = Height*0.46
+LineTo  X = Width*0.6; Y = Height*0.59
+LineTo  X = Width*0.6; Y = Height*0.52
+LineTo  X = Width*0.12; Y = Height*0.52
+LineTo  X = Width*0.12; Y = Height*0.4

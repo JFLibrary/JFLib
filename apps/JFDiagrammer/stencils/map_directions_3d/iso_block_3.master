@@ -1,0 +1,34 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Block 3 (SH-221, JD48; Visio: Block 3): Winkelbau über 2 × 2 Zellen, zwei Flügel mit drei Geschossen, ein
+# Dach in L-Form (eigene Zeichnung).
+master: 3-D block 3
+name.de: Block 3
+name.en: Block 3
+name.es: Bloque 3
+name.it: Blocco 3
+name.fr: Bloc 3
+prompt.de: Block 3: Gebäude in L-Form über 2 × 2 Zellen (isometrisch).
+prompt.en: Block 3: an L-shaped building over 2 × 2 cells (isometric).
+prompt.es: Bloque 3: edificio en forma de L sobre 2 × 2 celdas (isométrico).
+prompt.it: Blocco 3: edificio a L su 2 × 2 celle (isometrico).
+prompt.fr: Bloc 3 : bâtiment en L sur 2 × 2 cellules (isométrique).
+keywords.de: L-Form, Winkelbau, Wohnblock, Gebäude, Haus, 3D, isometrisch, Wegbeschreibung, Anfahrt
+keywords.en: L-shape, wing, apartment block, building, house, 3-D, isometric, directions, map
+keywords.es: forma de L, bloque de viviendas, edificio, casa, 3D, isométrico, indicaciones
+keywords.it: forma a L, condominio, edificio, casa, 3D, isometrico, indicazioni
+keywords.fr: en L, immeuble, bâtiment, maison, 3D, isométrique, itinéraire
+line_style: Connector
+include: ../icon3d_common/tones.inc
+svg: iso_block_3.svg
+
+[Shape]
+Width = 40 mm
+Width.us = 1.6 in
+Height = 32.5 mm
+Height.us = 1.3 in
+QuickStyleFillColor = 100
+LocPinX = Width*0.5
+LocPinY = Height*0.30769
+LockAspect = 1
+BeginArrow = 0
+EndArrow = 0

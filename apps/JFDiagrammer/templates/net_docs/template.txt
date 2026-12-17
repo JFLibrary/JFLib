@@ -1,0 +1,31 @@
+# Erzeugt von templates/make_building_templates.py (JD34) -- nicht von Hand ändern.
+# Netzwerk-Dokumentation (SH-E13, JD34): A3 quer (US: Tabloid), Netzwerk-Dokumentation vorn, dazu Netzwerksymbole
+# und Peripheriegeräte; ein Startdiagramm mit einem Patchfeld über einem Switch.
+template: Network Documentation
+file: net_docs
+name.de: Netzwerk-Dokumentation
+name.en: Network Documentation
+name.es: Documentación de red
+name.it: Documentazione di rete
+name.fr: Documentation réseau
+description.de: Netzwerk dokumentieren im Stil von JFNetworker: Patchfelder und Switches mit Portbelegung, VLAN- und Subnetz-Bereiche, PoE, WLAN-Ausleuchtung und Kabelarten.
+description.en: Document networks in JFNetworker's style: patch panels and switches with their port assignment, VLAN and subnet areas, PoE, WLAN coverage and cable kinds.
+description.es: Documente redes al estilo de JFNetworker: paneles y switches con asignación de puertos, VLAN, subredes, PoE, cobertura WLAN y tipos de cable.
+description.it: Documentare reti nello stile di JFNetworker: pannelli e switch con assegnazione delle porte, VLAN, sottoreti, PoE, copertura WLAN e tipi di cavo.
+description.fr: Documentez les réseaux dans le style de JFNetworker : panneaux et commutateurs avec affectation des ports, VLAN, sous-réseaux, PoE, couverture WLAN et types de câble.
+category: network
+order: 55
+stencils: net_docs, netsym, netperi
+active: net_docs
+starters: sample
+
+[PageSheet]
+PageWidth = 420 mm
+PageHeight = 297 mm
+PageWidth.us = 17 in
+PageHeight.us = 11 in
+PrintPageOrientation = 2
+
+[Style Connector]
+EndArrow = 0
+BeginArrow = 0

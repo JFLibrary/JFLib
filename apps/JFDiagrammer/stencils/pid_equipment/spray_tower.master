@@ -1,0 +1,157 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Sprühturm (ISO 10628-2): Turm 30 x 50 mm mit kegeligem Boden, oben die Sprühdüse (volles Dreieck) mit
+# dem Sprühkegel aus fünf gestrichelten Strahlen (Deutung).  Flüssigkeit oben, Gas links oben und rechts
+# unten, Produkt unten; die Beschriftung im Turm unter dem Sprühkegel.  Visio: Spritzturm.
+master: Spray tower
+name.de: Sprühturm
+name.en: Spray tower
+name.es: Torre de pulverización
+name.it: Torre di nebulizzazione
+name.fr: Tour de pulvérisation
+prompt.de: Sprühturm (Sprühtrockner, Sprühwäscher) nach ISO 10628: der Turm mit der Sprühdüse oben; Flüssigkeit oben, Gas seitlich ein und aus, Produkt unten.
+prompt.en: Spray tower (spray dryer, spray scrubber) to ISO 10628: the tower with the spray nozzle at the top; liquid at the top, gas in and out at the sides, product at the bottom.
+prompt.es: Torre de pulverización (secador por atomización, lavador) según ISO 10628: la torre con la boquilla arriba; líquido arriba, gas por los lados, producto abajo.
+prompt.it: Torre di nebulizzazione (essiccatore a spruzzo, scrubber) secondo ISO 10628: la torre con l'ugello in alto; liquido in alto, gas ai lati, prodotto in basso.
+prompt.fr: Tour de pulvérisation (sécheur par atomisation, laveur) selon l'ISO 10628 : la tour avec la buse en haut ; liquide en haut, gaz sur les côtés, produit en bas.
+keywords.de: Sprühturm, Spritzturm, Sprühtrockner, Zerstäubungstrockner, Sprühwäscher, Wäscher, ISO 10628
+keywords.en: spray tower, spray dryer, spray scrubber, scrubber, atomizer, ISO 10628
+keywords.es: torre de pulverización, secador por atomización, lavador, atomizador, ISO 10628
+keywords.it: torre di nebulizzazione, essiccatore a spruzzo, scrubber, atomizzatore, ISO 10628
+keywords.fr: tour de pulvérisation, sécheur par atomisation, atomiseur, laveur, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 50 mm
+Height.us = 2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Machine"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.9; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.4; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+LineTo  X = Width; Y = Height*0.36
+LineTo  X = Width*0.6; Y = Height*0.08
+LineTo  X = Width*0.4; Y = Height*0.08
+LineTo  X = 0; Y = Height*0.36
+LineTo  X = 0; Y = Height
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.08
+LineTo  X = Width*0.5; Y = 0
+MoveTo  X = Width*0.5; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.94
+MoveTo  X = Width*0.5; Y = Height*0.886
+LineTo  X = Width*0.4651; Y = Height*0.8645
+MoveTo  X = Width*0.4336; Y = Height*0.8451
+LineTo  X = Width*0.3988; Y = Height*0.8236
+MoveTo  X = Width*0.3673; Y = Height*0.8042
+LineTo  X = Width*0.3324; Y = Height*0.7827
+MoveTo  X = Width*0.3009; Y = Height*0.7633
+LineTo  X = Width*0.2661; Y = Height*0.7418
+MoveTo  X = Width*0.2346; Y = Height*0.7224
+LineTo  X = Width*0.1997; Y = Height*0.7009
+MoveTo  X = Width*0.1682; Y = Height*0.6815
+LineTo  X = Width*(2/15); Y = Height*0.66
+MoveTo  X = Width*0.5; Y = Height*0.886
+LineTo  X = Width*(23/48); Y = Height*0.8587
+MoveTo  X = Width*0.4594; Y = Height*0.8328
+LineTo  X = Width*0.4385; Y = Height*0.8055
+MoveTo  X = Width*0.4188; Y = Height*0.7796
+LineTo  X = Width*0.3979; Y = Height*0.7524
+MoveTo  X = Width*0.3781; Y = Height*0.7265
+LineTo  X = Width*0.3573; Y = Height*0.6992
+MoveTo  X = Width*0.3375; Y = Height*0.6733
+LineTo  X = Width*(19/60); Y = Height*0.646
+MoveTo  X = Width*0.5; Y = Height*0.886
+LineTo  X = Width*0.5; Y = Height*0.856
+MoveTo  X = Width*0.5; Y = Height*0.832
+LineTo  X = Width*0.5; Y = Height*0.802
+MoveTo  X = Width*0.5; Y = Height*0.778
+LineTo  X = Width*0.5; Y = Height*0.748
+MoveTo  X = Width*0.5; Y = Height*0.724
+LineTo  X = Width*0.5; Y = Height*0.694
+MoveTo  X = Width*0.5; Y = Height*0.67
+LineTo  X = Width*0.5; Y = Height*0.64
+MoveTo  X = Width*0.5; Y = Height*0.886
+LineTo  X = Width*(25/48); Y = Height*0.8587
+MoveTo  X = Width*0.5406; Y = Height*0.8328
+LineTo  X = Width*0.5615; Y = Height*0.8055
+MoveTo  X = Width*0.5813; Y = Height*0.7796
+LineTo  X = Width*0.6021; Y = Height*0.7524
+MoveTo  X = Width*0.6219; Y = Height*0.7265
+LineTo  X = Width*0.6427; Y = Height*0.6992
+MoveTo  X = Width*0.6625; Y = Height*0.6733
+LineTo  X = Width*(41/60); Y = Height*0.646
+MoveTo  X = Width*0.5; Y = Height*0.886
+LineTo  X = Width*0.5349; Y = Height*0.8645
+MoveTo  X = Width*0.5664; Y = Height*0.8451
+LineTo  X = Width*0.6012; Y = Height*0.8236
+MoveTo  X = Width*0.6327; Y = Height*0.8042
+LineTo  X = Width*0.6676; Y = Height*0.7827
+MoveTo  X = Width*0.6991; Y = Height*0.7633
+LineTo  X = Width*0.7339; Y = Height*0.7418
+MoveTo  X = Width*0.7654; Y = Height*0.7224
+LineTo  X = Width*0.8003; Y = Height*0.7009
+MoveTo  X = Width*0.8318; Y = Height*0.6815
+LineTo  X = Width*(13/15); Y = Height*0.66
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+MoveTo  X = Width*0.45; Y = Height*0.94
+LineTo  X = Width*0.55; Y = Height*0.94
+LineTo  X = Width*0.5; Y = Height*0.9
+LineTo  X = Width*0.45; Y = Height*0.94

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Backup
+name.de: AWS Backup
+name.en: AWS Backup
+name.es: AWS Backup
+name.it: AWS Backup
+name.fr: AWS Backup
+prompt.de: AWS Backup: AWS-Dienst (Speicher). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Backup: AWS service (Storage). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Backup: Servicio de AWS (Almacenamiento). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Backup: Servizio AWS (Archiviazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Backup : Service AWS (Stockage). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Backup, AWS, Speicher, Backup
+keywords.en: AWS Backup, AWS, Storage, Backup
+keywords.es: AWS Backup, AWS, Almacenamiento, Backup
+keywords.it: AWS Backup, AWS, Archiviazione, Backup
+keywords.fr: AWS Backup, AWS, Stockage, Backup
+text.de: AWS Backup
+text.en: AWS Backup
+text.es: AWS Backup
+text.it: AWS Backup
+text.fr: AWS Backup
+line_style: Connector
+svg: Arch_AWS-Backup_48.svg
+include: ../aws_common/icon.inc

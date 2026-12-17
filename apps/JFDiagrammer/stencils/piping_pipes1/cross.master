@@ -1,0 +1,84 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Kreuzstück (SH-201, Visio: Kreuz; DIN 2429-2, Deutung): Kreuz 10 x 10 mm, an jedem Ende 1,5 mm vor dem Rand ein
+# Verbindungsstrich 3 mm (allgemeine Rohrverbindung).  Ein Formstück: die Leitungen kleben an den vier Punkten.
+master: Building cross
+name.de: Kreuzstück
+name.en: Cross fitting
+name.es: Cruz
+name.it: Raccordo a croce
+name.fr: Croix
+prompt.de: Kreuzstück (Formstück mit vier Abgängen) nach DIN 2429: die Kreuzung mit den Verbindungsstrichen an den vier Enden; vier Enden für die Leitungen.
+prompt.en: Cross fitting (four-way fitting) to DIN 2429: the crossing with the joint strokes at its four ends; four ends for the pipes.
+prompt.es: Cruz (accesorio de cuatro vías) según DIN 2429: el cruce con los trazos de unión en sus cuatro extremos; cuatro extremos para las tuberías.
+prompt.it: Raccordo a croce (a quattro vie) secondo DIN 2429: l'incrocio con i tratti di giunzione alle quattro estremità; quattro estremità per i tubi.
+prompt.fr: Croix (raccord à quatre voies) selon DIN 2429 : le croisement avec les traits de raccord à ses quatre extrémités ; quatre extrémités pour les tuyaux.
+keywords.de: Kreuzstück, Kreuz, Formstück, Rohrkreuz, Fitting, DIN 2429
+keywords.en: cross, cross fitting, four-way fitting, fitting, DIN 2429
+keywords.es: cruz, accesorio en cruz, accesorio
+keywords.it: raccordo a croce, croce, raccordo
+keywords.fr: croix, raccord en croix, raccord
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Building;Pipe"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height
+MoveTo  X = Width*0.15; Y = Height*0.35
+LineTo  X = Width*0.15; Y = Height*0.65
+MoveTo  X = Width*0.85; Y = Height*0.35
+LineTo  X = Width*0.85; Y = Height*0.65
+MoveTo  X = Width*0.35; Y = Height*0.15
+LineTo  X = Width*0.65; Y = Height*0.15
+MoveTo  X = Width*0.35; Y = Height*0.85
+LineTo  X = Width*0.65; Y = Height*0.85

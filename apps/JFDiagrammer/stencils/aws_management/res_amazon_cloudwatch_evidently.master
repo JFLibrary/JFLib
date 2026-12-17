@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon CloudWatch Evidently
+name.de: Amazon CloudWatch Evidently
+name.en: Amazon CloudWatch Evidently
+name.es: Amazon CloudWatch Evidently
+name.it: Amazon CloudWatch Evidently
+name.fr: Amazon CloudWatch Evidently
+prompt.de: Amazon CloudWatch Evidently: AWS-Ressource (Verwaltung und Steuerung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon CloudWatch Evidently: AWS resource (Management & Governance). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon CloudWatch Evidently: Recurso de AWS (Administración y gobernanza). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon CloudWatch Evidently: Risorsa AWS (Gestione e governance). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon CloudWatch Evidently : Ressource AWS (Gestion et gouvernance). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon CloudWatch Evidently, AWS, Verwaltung und Steuerung, CloudWatch, Evidently
+keywords.en: Amazon CloudWatch Evidently, AWS, Management & Governance, CloudWatch, Evidently
+keywords.es: Amazon CloudWatch Evidently, AWS, Administración y gobernanza, CloudWatch, Evidently
+keywords.it: Amazon CloudWatch Evidently, AWS, Gestione e governance, CloudWatch, Evidently
+keywords.fr: Amazon CloudWatch Evidently, AWS, Gestion et gouvernance, CloudWatch, Evidently
+text.de: Amazon CloudWatch Evidently
+text.en: Amazon CloudWatch Evidently
+text.es: Amazon CloudWatch Evidently
+text.it: Amazon CloudWatch Evidently
+text.fr: Amazon CloudWatch Evidently
+line_style: Connector
+svg: Res_Amazon-CloudWatch_Evidently_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,70 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Volumenstrommessung (SH-187, Visio: Luftstromstation): Kasten mit dem Messgitter quer zum Kanal, drei Messpunkte als
+# Kreise auf der Linie (Deutung).
+master: AHU flow measuring station
+name.de: Volumenstrommessung
+name.en: Air flow measuring station
+name.es: Medición de caudal
+name.it: Misura di portata
+name.fr: Mesure de débit
+prompt.de: Messstrecke für den Volumenstrom: Kasten mit dem Messgitter (Linie mit drei Messpunkten). Auf einen Kanal gezogen dockt es hinein und nimmt seine Breite an.
+prompt.en: Air flow measuring station: a box with the measuring grid (a line with three measuring points). Dragged onto a duct it docks into it and takes its width.
+prompt.es: Tramo de medición de caudal: caja con la rejilla de medición (línea con tres puntos de medida). Arrastrado sobre un conducto se acopla y toma su ancho.
+prompt.it: Tratto di misura della portata: riquadro con la griglia di misura (linea con tre punti di misura). Trascinato su un canale vi si aggancia e ne prende la larghezza.
+prompt.fr: Station de mesure de débit : boîte avec la grille de mesure (ligne avec trois points de mesure). Glissé sur une gaine, il s'y insère et prend sa largeur.
+keywords.de: Volumenstrommessung, Luftstromstation, Messgitter, Messkreuz, Durchflussmessung, Anlagenschema, RLT, HLK
+keywords.en: air flow measuring station, flow grid, measuring cross, control diagram, AHU, HVAC
+keywords.es: medición de caudal, estación de caudal, rejilla de medición, esquema, climatización
+keywords.it: misura di portata, griglia di misura, schema, HVAC
+keywords.fr: mesure de débit, grille de mesure, schéma, CVC
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 15 mm
+BeginY.us = 0.6 in
+EndX = 20 mm
+EndX.us = 0.8 in
+EndY = 15 mm
+EndY.us = 0.6 in
+Height = 20 mm
+Height.us = 0.8 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+
+[User]
+# sitzt im Luftkanal, auf den es fällt (diagram_core::plan; Art 1 = Luftkanal)
+JFD_Opening: Value = 3
+JFD_DockKind: Value = 1
+msvShapeCategories: Value = "HVAC;Controls"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height
+Ellipse  X = Width*0.5; Y = Height*0.25; A = Width*0.5+MIN(Width,Height)*0.07; B = Height*0.25; C = Width*0.5; D = Height*0.25+MIN(Width,Height)*0.07
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+MIN(Width,Height)*0.07; B = Height*0.5; C = Width*0.5; D = Height*0.5+MIN(Width,Height)*0.07
+Ellipse  X = Width*0.5; Y = Height*0.75; A = Width*0.5+MIN(Width,Height)*0.07; B = Height*0.75; C = Width*0.5; D = Height*0.75+MIN(Width,Height)*0.07

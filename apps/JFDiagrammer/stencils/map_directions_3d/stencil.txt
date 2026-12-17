@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Wegbeschreibung 3D (SH-221, JD48; Visio: Wegbeschreibungs-Shapes 3D): isometrische Kacheln (Straßen, Kreuzungen,
+# Brücke, Fluss), Gebäude, Fahrzeuge und Bäume für Anfahrtsskizzen.  Geschrieben von make_directions.py aus
+# dir_common/sym_3d*.py.
+stencil: Directional Map Shapes 3-D
+file: map_directions_3d
+name.de: Wegbeschreibung 3D
+name.en: Directional map 3-D
+name.es: Mapa de indicaciones 3D
+name.it: Mappa stradale 3D
+name.fr: Plan d'accès 3D
+category: directions
+masters: iso_road_straight_1, iso_road_straight_2, iso_crossroads, iso_three_roads, iso_corner_1, iso_block_1, iso_petrol_station_1, iso_tree, iso_car_1, iso_road_1, iso_road_2, iso_road_3, iso_road_4, iso_elevated_road_1, iso_elevated_road_2, iso_corner_2, iso_crosswalks, iso_bridge, iso_river, iso_car_2, iso_car_3, iso_car_4, iso_car_5, iso_train_1, iso_train_2, iso_pedestrian_bridge, iso_one_way_arrow, iso_block_2, iso_block_3, iso_block_4, iso_block_5, iso_block_6, iso_block_7, iso_factory, iso_petrol_station_2, iso_store_1, iso_store_2, iso_roof_1, iso_airport
+quick: 4

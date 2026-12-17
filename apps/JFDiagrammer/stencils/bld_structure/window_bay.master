@@ -1,0 +1,81 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Erkerfenster (SH-212; Visio: „Gartenfenster“): Laibungen, vor der Außenseite (unten) ein Trapez 60 cm tief, seine drei
+# Seiten verglast (Doppellinien).
+master: Bay window
+name.de: Erkerfenster
+name.en: Bay window
+name.es: Ventana mirador
+name.it: Finestra a bovindo
+name.fr: Fenêtre en saillie
+prompt.de: Erkerfenster: der Erker tritt vor die Außenseite der Wand, verglast auf drei Seiten; rastet in eine Wand ein.
+prompt.en: Bay window: the bay projects beyond the outer face of the wall, glazed on three sides; snaps into a wall.
+prompt.es: Ventana mirador que sobresale del muro, acristalada en tres lados.
+prompt.it: Bovindo che sporge dal muro, vetrato su tre lati.
+prompt.fr: Fenêtre en saillie, vitrée sur trois côtés.
+keywords.de: Erker, Erkerfenster, Gartenfenster, Bay, Fenster, Verglasung, Grundriss, DIN 1356
+keywords.en: bay window, oriel, garden window, window, glazing, floor plan
+keywords.es: mirador, ventana saliente, ventana, acristalamiento, plano
+keywords.it: bovindo, erker, finestra, vetrata, pianta
+keywords.fr: oriel, bow-window, fenêtre, vitrage, plan
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 1200 mm
+BeginY.us = 48 in
+EndX = 2130 mm
+EndX.us = 85 in
+EndY = 1200 mm
+EndY.us = 48 in
+Height = 240 mm
+Height.us = 6 in
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# 1 Tür, 2 Fenster, 3 Öffnung (diagram_core::plan)
+JFD_Opening: Value = 2
+# für Türen- und Fensterplan
+msvShapeCategories: Value = "Window"
+# halber Abstand der Glaslinien, auf dem Papier 0,4 mm
+G: Value = 0.4 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.016 in*ThePage!DrawingScale/ThePage!PageScale
+
+# deckt die Wand in der Öffnung ab
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Laibungen und Innenseite
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = 0; Y = Height
+MoveTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+
+# Erker (Außenkante)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.25; Y = -600 mm
+LineTo  X = Width*0.75; Y = -600 mm
+LineTo  X = Width; Y = 0
+
+# Glas (innere Linie)
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.06; Y = -User.G*2
+LineTo  X = Width*0.27; Y = -600 mm+User.G*4
+LineTo  X = Width*0.73; Y = -600 mm+User.G*4
+LineTo  X = Width*0.94; Y = -User.G*2

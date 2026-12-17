@@ -1,0 +1,122 @@
+# Erzeugt von stencils/make_wireframe.py (JD39) -- nicht von Hand ändern.
+# Telefon 392 x 780 px: Gehäuse mit runden Ecken, Bildschirm 360 x 640 px (16 px Rand, 70 px oben und unten),
+# Lautsprecher und Leiste.  Ein Container fester Größe; der Name darüber.  Visio: „Mobiltelefon“ (SH-231).
+master: Mobile phone
+name.de: Mobiltelefon
+name.en: Mobile phone
+name.es: Teléfono móvil
+name.it: Telefono cellulare
+name.fr: Téléphone mobile
+prompt.de: Ein Telefon mit Bildschirm 360 × 640; was Sie auf dem Bildschirm ablegen, gehört dazu.
+prompt.en: A phone with a 360 × 640 screen; what you drop on the screen belongs to it.
+prompt.es: Un teléfono con pantalla de 360 × 640; lo que coloque en la pantalla le pertenece.
+prompt.it: Un telefono con schermo 360 × 640; ciò che rilasci sullo schermo ne fa parte.
+prompt.fr: Un téléphone avec écran 360 × 640 ; ce que vous déposez sur l'écran lui appartient.
+keywords.de: Telefon, Smartphone, Handy, Gerät, mobil, Rahmen
+keywords.en: phone, smartphone, mobile, device, frame
+keywords.es: teléfono, móvil, dispositivo, marco
+keywords.it: telefono, smartphone, cellulare, dispositivo
+keywords.fr: téléphone, smartphone, mobile, appareil
+text.de: Telefon
+text.en: Phone
+text.es: Teléfono
+text.it: Telefono
+text.fr: Téléphone
+
+[Shape]
+Width = 78.4 mm
+Width.us = 3.136 in
+Height = 156 mm
+Height.us = 6.24 in
+LineColor = #595959
+LineWeight = 0.75 pt
+LinePattern = 1
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+DisplayMode = 1
+ObjType = 4
+TxtPinX = 0
+TxtPinY = Height+User.P*6
+TxtWidth = Width
+TxtHeight = User.P*22
+TxtLocPinX = 0
+TxtLocPinY = 0
+TxtAngle = 0 deg
+VerticalAlign = 2
+LeftMargin = 0
+RightMargin = 0
+TopMargin = 0
+BottomMargin = 0
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                                Value = 0.2 mm
+                                  Value.us = 0.008 in
+msvStructureType:                 Value = "Container"
+msvShapeCategories:               Value = "Wireframe;Frame"
+msvSDContainerMargin:             Value = User.P*16
+msvSDContainerResize:             Value = 0
+msvSDContainerLocked:             Value = FALSE
+msvSDContainerNoHighlight:        Value = FALSE
+msvSDContainerNoRibbon:           Value = FALSE
+msvSDContainerStyle:              Value = 1
+msvSDContainerStyleCount:         Value = 1
+msvSDHeadingStyle:                Value = 1
+msvSDHeadingStyleCount:           Value = 1
+msvSDContainerRequiredCategories: Value = ""
+msvSDContainerExcludedCategories: Value = "DoNotContain"
+JFD_HeadingEdge:                  Value = "Top"
+JFD_HeadingSize:                  Value = User.P*70
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = #404040; Size = 8 pt; Style = 1
+
+[Paragraph]
+Row  HorzAlign = 0; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+MoveTo  X = User.P*48; Y = 0
+LineTo  X = Width-User.P*48; Y = 0
+ArcTo  X = Width; Y = User.P*48; A = (User.P*48)*0.29289
+LineTo  X = Width; Y = Height-User.P*48
+ArcTo  X = Width-User.P*48; Y = Height; A = (User.P*48)*0.29289
+LineTo  X = User.P*48; Y = Height
+ArcTo  X = 0; Y = Height-User.P*48; A = (User.P*48)*0.29289
+LineTo  X = 0; Y = User.P*48
+ArcTo  X = User.P*48; Y = 0; A = (User.P*48)*0.29289
+
+# der Bildschirm
+[Geometry]
+NoFill = TRUE
+MoveTo  X = User.P*16-(MIN(User.P*2.5,(Width-User.P*16-User.P*16)*0.08)*0.3); Y = User.P*70
+ArcTo  X = Width-User.P*16+MIN(User.P*2.5,(Width-User.P*16-User.P*16)*0.08)*1; Y = User.P*70; A = -MIN(User.P*1.3,(Width-User.P*16-User.P*16)*0.025)
+MoveTo  X = Width-User.P*16; Y = User.P*70-(MIN(User.P*2.5,(Height-User.P*70-User.P*70)*0.12)*0.8)
+ArcTo  X = Width-User.P*16; Y = Height-User.P*70+MIN(User.P*2.5,(Height-User.P*70-User.P*70)*0.12)*0.1; A = MIN(User.P*0.9,(Height-User.P*70-User.P*70)*0.05)
+MoveTo  X = Width-User.P*16+MIN(User.P*2.5,(Width-User.P*16-User.P*16)*0.08)*0.1; Y = Height-User.P*70
+ArcTo  X = User.P*16-(MIN(User.P*2.5,(Width-User.P*16-User.P*16)*0.08)*0.9); Y = Height-User.P*70; A = -MIN(User.P*1.3,(Width-User.P*16-User.P*16)*0.025)
+MoveTo  X = User.P*16; Y = Height-User.P*70+MIN(User.P*2.5,(Height-User.P*70-User.P*70)*0.12)*1
+ArcTo  X = User.P*16; Y = User.P*70-(MIN(User.P*2.5,(Height-User.P*70-User.P*70)*0.12)*0.2); A = MIN(User.P*0.9,(Height-User.P*70-User.P*70)*0.05)
+
+# der Lautsprecher
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5-User.P*28; Y = Height-User.P*36
+ArcTo  X = Width*0.5+User.P*28; Y = Height-User.P*36; A = MIN(User.P*0.8,SQRT((Width*0.5+User.P*28-(Width*0.5-User.P*28))^2+(Height-User.P*36-(Height-User.P*36))^2)*0.02)
+
+# die Leiste
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5-User.P*48; Y = User.P*34
+ArcTo  X = Width*0.5+User.P*48; Y = User.P*34; A = MIN(User.P*0.8,SQRT((Width*0.5+User.P*48-(Width*0.5-User.P*48))^2+(User.P*34-User.P*34)^2)*0.02)

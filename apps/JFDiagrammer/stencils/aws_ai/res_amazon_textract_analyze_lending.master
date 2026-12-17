@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Textract Analyze Lending
+name.de: Amazon Textract Analyze Lending
+name.en: Amazon Textract Analyze Lending
+name.es: Amazon Textract Analyze Lending
+name.it: Amazon Textract Analyze Lending
+name.fr: Amazon Textract Analyze Lending
+prompt.de: Amazon Textract Analyze Lending: AWS-Ressource (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Textract Analyze Lending: AWS resource (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Textract Analyze Lending: Recurso de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Textract Analyze Lending: Risorsa AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Textract Analyze Lending : Ressource AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Textract Analyze Lending, AWS, Künstliche Intelligenz, Textract, Analyze, Lending
+keywords.en: Amazon Textract Analyze Lending, AWS, Artificial Intelligence, Textract, Analyze, Lending
+keywords.es: Amazon Textract Analyze Lending, AWS, Inteligencia artificial, Textract, Analyze, Lending
+keywords.it: Amazon Textract Analyze Lending, AWS, Intelligenza artificiale, Textract, Analyze, Lending
+keywords.fr: Amazon Textract Analyze Lending, AWS, Intelligence artificielle, Textract, Analyze, Lending
+text.de: Amazon Textract Analyze Lending
+text.en: Amazon Textract Analyze Lending
+text.es: Amazon Textract Analyze Lending
+text.it: Amazon Textract Analyze Lending
+text.fr: Amazon Textract Analyze Lending
+line_style: Connector
+svg: Res_Amazon-Textract_Analyze-Lending_48.svg
+include: ../aws_common/icon.inc

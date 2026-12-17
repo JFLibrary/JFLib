@@ -1,0 +1,129 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Flachschleifmaschine (SH-199): 2,40 x 1,60 m; Ständer und Schleifspindelkopf hinten, die Schutzhaube der Schleifscheibe
+# über dem Tisch, der Tisch links und rechts davon (die Pole der Magnetspannplatte als Linien), vorn das Bett mit dem Handrad
+# (Kreis) und das Bedienpult; nebeneinander mit Fugen.
+master: Surface grinder
+name.de: Flachschleifmaschine
+name.en: Surface grinder
+name.es: Rectificadora plana
+name.it: Rettificatrice tangenziale
+name.fr: Rectifieuse plane
+prompt.de: Flachschleifmaschine von oben: Ständer und Schleifspindelkopf hinten, Schutzhaube über dem langen Tisch mit Magnetspannplatte, Bett vorn, in echter Größe.
+prompt.en: Surface grinder from above: column and wheelhead at the back, wheel guard above the long table with magnetic chuck, base at the front, in real size.
+prompt.es: Rectificadora plana vista desde arriba: columna, cabezal, protector de la muela sobre la mesa con plato magnético, a tamaño real.
+prompt.it: Rettificatrice tangenziale vista dall'alto: montante, testa, carter della mola sopra la tavola con piano magnetico, in scala reale.
+prompt.fr: Rectifieuse plane vue de dessus : montant, tête porte-meule, carter au-dessus de la table avec plateau magnétique, en taille réelle.
+keywords.de: Schleifmaschine, Flachschleifen, Planschleifmaschine, Schleifscheibe, Maschine, Werkstatt, Fabrik, Fertigung, Fabrikplan
+keywords.en: grinder, surface grinding, grinding wheel, magnetic chuck, machine, workshop, plant, factory, production, plant layout
+keywords.es: rectificadora, muela, plato magnético, máquina, taller, fábrica, producción
+keywords.it: rettificatrice, mola, piano magnetico, macchina, officina, fabbrica, produzione
+keywords.fr: rectifieuse, meule, plateau magnétique, machine, atelier, usine, production
+scale: 1:50
+
+[Shape]
+Width = 2400 mm
+Width.us = 94.48819 in
+Height = 1600 mm
+Height.us = 62.99213 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Ständer
+[Geometry]
+MoveTo  X = Width*0.375; Y = Height*0.71875
+LineTo  X = Width*0.625; Y = Height*0.71875
+LineTo  X = Width*0.625; Y = Height
+LineTo  X = Width*0.375; Y = Height
+LineTo  X = Width*0.375; Y = Height*0.71875
+
+# Schleifspindelkopf
+[Geometry]
+MoveTo  X = Width*0.425; Y = Height*0.49375
+LineTo  X = Width*0.575; Y = Height*0.49375
+LineTo  X = Width*0.575; Y = Height*0.69375
+LineTo  X = Width*0.425; Y = Height*0.69375
+LineTo  X = Width*0.425; Y = Height*0.49375
+
+# Schutzhaube
+[Geometry]
+MoveTo  X = Width*0.4125; Y = Height*0.35
+LineTo  X = Width*0.5875; Y = Height*0.35
+LineTo  X = Width*0.5875; Y = Height*0.46875
+LineTo  X = Width*0.4125; Y = Height*0.46875
+LineTo  X = Width*0.4125; Y = Height*0.35
+
+# Tisch links
+[Geometry]
+MoveTo  X = 0; Y = Height*0.3125
+LineTo  X = Width*0.39583; Y = Height*0.3125
+LineTo  X = Width*0.39583; Y = Height*0.5
+LineTo  X = 0; Y = Height*0.5
+LineTo  X = 0; Y = Height*0.3125
+
+# Tisch rechts
+[Geometry]
+MoveTo  X = Width*0.60417; Y = Height*0.3125
+LineTo  X = Width; Y = Height*0.3125
+LineTo  X = Width; Y = Height*0.5
+LineTo  X = Width*0.60417; Y = Height*0.5
+LineTo  X = Width*0.60417; Y = Height*0.3125
+
+# Bett
+[Geometry]
+MoveTo  X = Width*0.29167; Y = Height*0.05
+LineTo  X = Width*0.70833; Y = Height*0.05
+LineTo  X = Width*0.70833; Y = Height*0.2875
+LineTo  X = Width*0.29167; Y = Height*0.2875
+LineTo  X = Width*0.29167; Y = Height*0.05
+
+# Bedienpult
+[Geometry]
+MoveTo  X = Width*0.75; Y = Height*0.05
+LineTo  X = Width*0.875; Y = Height*0.05
+LineTo  X = Width*0.875; Y = Height*0.25
+LineTo  X = Width*0.75; Y = Height*0.25
+LineTo  X = Width*0.75; Y = Height*0.05
+
+# Magnetspannplatte
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.25; Y = Height*0.3375
+LineTo  X = Width*0.25; Y = Height*0.475
+MoveTo  X = Width*0.275; Y = Height*0.3375
+LineTo  X = Width*0.275; Y = Height*0.475
+MoveTo  X = Width*0.3; Y = Height*0.3375
+LineTo  X = Width*0.3; Y = Height*0.475
+MoveTo  X = Width*0.325; Y = Height*0.3375
+LineTo  X = Width*0.325; Y = Height*0.475
+MoveTo  X = Width*0.35; Y = Height*0.3375
+LineTo  X = Width*0.35; Y = Height*0.475
+MoveTo  X = Width*0.375; Y = Height*0.3375
+LineTo  X = Width*0.375; Y = Height*0.475
+MoveTo  X = Width*0.625; Y = Height*0.3375
+LineTo  X = Width*0.625; Y = Height*0.475
+MoveTo  X = Width*0.65; Y = Height*0.3375
+LineTo  X = Width*0.65; Y = Height*0.475
+MoveTo  X = Width*0.675; Y = Height*0.3375
+LineTo  X = Width*0.675; Y = Height*0.475
+MoveTo  X = Width*0.7; Y = Height*0.3375
+LineTo  X = Width*0.7; Y = Height*0.475
+MoveTo  X = Width*0.725; Y = Height*0.3375
+LineTo  X = Width*0.725; Y = Height*0.475
+MoveTo  X = Width*0.75; Y = Height*0.3375
+LineTo  X = Width*0.75; Y = Height*0.475
+
+# Handrad
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.15625; A = Width*0.5+Width*0.0375; B = Height*0.15625; C = Width*0.5; D = Height*0.15625+Width*0.0375

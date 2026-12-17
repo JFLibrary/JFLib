@@ -1,0 +1,56 @@
+#!args --no-system-fonts
+# JFDiagrammer, JD48: the map stencils and VL-64 -- Datei › Neu › Pläne und Grundrisse offers Wegbeschreibung and
+# Wegbeschreibung 3D; the sample of the directions map opens with its stencils (Straßen in front) and its streets;
+# Weitere Shapes › Pläne und Grundrisse › Karte lists the six stencils (read when one is opened, not at start-up) and
+# opens Wegbeschreibung 3D in front; Verkehr, open with the sample, closes from the menu and opens again in front; a
+# smart road found by the search and dropped shows its road class in the shape data
+click tab:"Datei"
+expect button:"Neu" selected
+click button:"Pläne und Grundrisse"
+expect button:"Wegbeschreibung 3D" exists
+click button:"Wegbeschreibung"
+expect button:"Beispiel: Anfahrt" exists
+click button:"Beispiel: Anfahrt"
+click button:"Erstellen"
+expect tab:"Start" selected
+expect tab:"Straßen" selected
+expect tab:"Verkehr" exists
+expect tab:"Markante Gebäude" exists
+expect listitem:"Schulweg" exists
+expect listitem:"Bahnhofstraße" exists
+shot build/JFDiagrammer-directions-sample.png
+click button:"Weitere Shapes"
+click "Pläne und Grundrisse"
+click "Karte"
+expect menuitem:"Freizeitanlagen" exists
+expect menuitem:"Markante Gebäude" exists
+expect menuitem:"Stadtbahn" exists
+expect menuitem:"Straßen" exists
+expect menuitem:"Verkehr" exists
+click menuitem:"Wegbeschreibung 3D"
+expect tab:"Wegbeschreibung 3D" selected
+expect button:"Block 1" exists
+# Verkehr is open: its row closes it, the next time it opens in front
+click button:"Weitere Shapes"
+click "Pläne und Grundrisse"
+click "Karte"
+click menuitem:"Verkehr"
+wait 600
+expect tab:"Verkehr" missing
+click button:"Weitere Shapes"
+click "Pläne und Grundrisse"
+click "Karte"
+click menuitem:"Verkehr"
+expect tab:"Verkehr" selected
+# the smart roads are far down the stencil (rows out of sight are not drawn): found by the search box (#24577)
+focus #24577
+type "intelligente"
+expect button:"Intelligente Straße 1" exists
+drag button:"Intelligente Straße 1" 560,300
+wait 600
+expect listitem:"Intelligente Straße 1" exists
+shot build/JFDiagrammer-directions-drop.png
+cmd 5139
+expect tab:"Shape-Daten" selected
+expect text:"Straßenart" exists
+expect #20784 text "Landstraße"

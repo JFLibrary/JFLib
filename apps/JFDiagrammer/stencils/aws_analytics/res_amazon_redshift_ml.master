@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Redshift ML
+name.de: Amazon Redshift ML
+name.en: Amazon Redshift ML
+name.es: Amazon Redshift ML
+name.it: Amazon Redshift ML
+name.fr: Amazon Redshift ML
+prompt.de: Amazon Redshift ML: AWS-Ressource (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Redshift ML: AWS resource (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Redshift ML: Recurso de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Redshift ML: Risorsa AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Redshift ML : Ressource AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Redshift ML, AWS, Analyse, Redshift
+keywords.en: Amazon Redshift ML, AWS, Analytics, Redshift
+keywords.es: Amazon Redshift ML, AWS, Análisis, Redshift
+keywords.it: Amazon Redshift ML, AWS, Analisi, Redshift
+keywords.fr: Amazon Redshift ML, AWS, Analytique, Redshift
+text.de: Amazon Redshift ML
+text.en: Amazon Redshift ML
+text.es: Amazon Redshift ML
+text.it: Amazon Redshift ML
+text.fr: Amazon Redshift ML
+line_style: Connector
+svg: Res_Amazon-Redshift_ML_48.svg
+include: ../aws_common/icon.inc

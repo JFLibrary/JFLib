@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Redshift
+name.de: Amazon Redshift
+name.en: Amazon Redshift
+name.es: Amazon Redshift
+name.it: Amazon Redshift
+name.fr: Amazon Redshift
+prompt.de: Amazon Redshift: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Redshift: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Redshift: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Redshift: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Redshift : Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Redshift, AWS, Analyse, Redshift
+keywords.en: Amazon Redshift, AWS, Analytics, Redshift
+keywords.es: Amazon Redshift, AWS, Análisis, Redshift
+keywords.it: Amazon Redshift, AWS, Analisi, Redshift
+keywords.fr: Amazon Redshift, AWS, Analytique, Redshift
+text.de: Amazon Redshift
+text.en: Amazon Redshift
+text.es: Amazon Redshift
+text.it: Amazon Redshift
+text.fr: Amazon Redshift
+line_style: Connector
+svg: Arch_Amazon-Redshift_48.svg
+include: ../aws_common/icon.inc

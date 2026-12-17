@@ -1,0 +1,62 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Grenze (SH-200): Rechteck ohne Füllung, gestrichelt (Muster 2), der Name als Text oben links innen.
+master: Boundary
+name.de: Grenze
+name.en: Boundary
+name.es: Límite
+name.it: Confine
+name.fr: Limite
+prompt.de: Gestrichelte Grenze eines Bereichs (Abteilung, Zone) in echter Größe; der Name oben links.
+prompt.en: Dashed boundary of an area (department, zone) in real size; the name at the top left.
+prompt.es: Límite discontinuo de una zona en tamaño real; el nombre arriba a la izquierda.
+prompt.it: Confine tratteggiato di un'area in scala reale; il nome in alto a sinistra.
+prompt.fr: Limite en tirets d'une zone en taille réelle ; le nom en haut à gauche.
+keywords.de: Grenze, Bereich, Zone, Abteilung, Flächenplanung, Raumplan, Belegung, Inventar, Umzug
+keywords.en: boundary, area, zone, department, space planning, room plan, occupancy, inventory, move
+keywords.es: límite, zona, planificación de espacios, inventario, mudanza
+keywords.it: confine, area, zona, pianificazione degli spazi, inventario, trasloco
+keywords.fr: limite, zone, planification des espaces, inventaire, déménagement
+text.de: Bereich
+text.en: Area
+text.es: Zona
+text.it: Area
+text.fr: Zone
+scale: 1:50
+
+[Shape]
+Width = 8000 mm
+Width.us = 314.96063 in
+Height = 5000 mm
+Height.us = 196.85039 in
+LinePattern = 2
+FillPattern = 0
+TxtPinX = 0 mm
+TxtPinY = Height
+TxtWidth = 80 mm*User.S
+TxtWidth.us = 3.2 in*User.S
+TxtHeight = 6 mm*User.S
+TxtHeight.us = 0.24 in*User.S
+TxtLocPinX = 0 mm
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Connection]
+Row  X = 0; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height; DirX = 0; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

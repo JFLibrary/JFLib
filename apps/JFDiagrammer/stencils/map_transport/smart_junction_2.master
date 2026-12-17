@@ -1,0 +1,378 @@
+# Erzeugt von stencils/make_directions.py (JD48) -- nicht von Hand ändern.
+# Intelligente Kreuzung 2 (SH-220, JD48): 1D-Gruppe, Wand der Straßen; die Hauptstraße von Anfang bis Ende, zwei Arme
+# vom gelben Punkt A auf der Achse zu E1 und E2; Straßenart je Straße (Breite, Markierung); Achse = Hauptstraße und Arme, ein
+# Verbindungspunkt an jedem Ende.
+master: Smart junction 2
+name.de: Intelligente Kreuzung 2
+name.en: Smart junction 2
+name.es: Cruce inteligente 2
+name.it: Incrocio intelligente 2
+name.fr: Carrefour intelligent 2
+prompt.de: Hauptstraße mit Straßen nach beiden Seiten; gelbe Punkte setzen die Kreuzung und die Enden der Arme.
+prompt.en: Main road with roads to both sides; yellow handles set the crossing and the ends of the arms.
+prompt.es: Carretera principal con carreteras a ambos lados; los puntos amarillos fijan el cruce y los brazos.
+prompt.it: Strada principale con strade su entrambi i lati; i punti gialli fissano l'incrocio e i bracci.
+prompt.fr: Route principale avec routes des deux côtés ; les poignées jaunes fixent le croisement et les bras.
+keywords.de: Kreuzung, Abzweig, Einmündung, Straßenart, Straße, Karte, Wegbeschreibung, Anfahrt
+keywords.en: junction, branch, crossing, road class, road, street, map, directions
+keywords.es: cruce, desvío, tipo, carretera, calle, mapa, indicaciones
+keywords.it: incrocio, diramazione, tipo, strada, via, mappa, indicazioni
+keywords.fr: carrefour, embranchement, type, route, rue, carte, itinéraire
+text_style: Normal
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 20 mm
+BeginY.us = 0.8 in
+EndX = 40 mm
+EndX.us = 1.6 in
+EndY = 20 mm
+EndY.us = 0.8 in
+Height = User.JFD_WallThickness
+SelectMode = 0
+DisplayMode = 2
+FillPattern = 0
+LinePattern = 0
+ShdwPattern = 0
+BeginArrow = 0
+EndArrow = 0
+TextBkgnd = THEMEGUARD(THEMEVAL("VariantColor7"))
+TextBkgndTrans = 0%
+TxtPinX = Width*0.25
+TxtPinY = Height*0.5
+TxtWidth = Height*6
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(ABS(Angle)>90.5 deg,180 deg,0 deg)
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = THEMEGUARD(THEMEVAL("Light"))
+
+[User]
+# die Art der Hauptstraße
+Class: Value = MAX(0,LOOKUP(Prop.Class,Prop.Class.Format))
+# die Art der zweiten Straße
+Class2: Value = MAX(0,LOOKUP(Prop.Class2,Prop.Class2.Format))
+# die Art der dritten Straße
+Class3: Value = MAX(0,LOOKUP(Prop.Class3,Prop.Class3.Format))
+# die Breite der Hauptstraße (diagram_core::plan)
+JFD_WallThickness: Value = (IF(User.Class=0,8 mm,IF(User.Class=1,6.5 mm,IF(User.Class=2,5 mm,IF(User.Class=3,3.5 mm,2.5 mm)))))*User.S
+                   Value.us = (IF(User.Class=0,0.32 in,IF(User.Class=1,0.26 in,IF(User.Class=2,0.2 in,IF(User.Class=3,0.14 in,0.1 in)))))*User.S
+# die Breite der zweiten Straße
+W2: Value = (IF(User.Class2=0,8 mm,IF(User.Class2=1,6.5 mm,IF(User.Class2=2,5 mm,IF(User.Class2=3,3.5 mm,2.5 mm)))))*User.S
+    Value.us = (IF(User.Class2=0,0.32 in,IF(User.Class2=1,0.26 in,IF(User.Class2=2,0.2 in,IF(User.Class2=3,0.14 in,0.1 in)))))*User.S
+# die Breite der dritten Straße
+W3: Value = (IF(User.Class3=0,8 mm,IF(User.Class3=1,6.5 mm,IF(User.Class3=2,5 mm,IF(User.Class3=3,3.5 mm,2.5 mm)))))*User.S
+    Value.us = (IF(User.Class3=0,0.32 in,IF(User.Class3=1,0.26 in,IF(User.Class3=2,0.2 in,IF(User.Class3=3,0.14 in,0.1 in)))))*User.S
+# Geometry1 ist die Achse
+JFD_WallAxis: Value = 1
+# 7 Straßen (JD48)
+JFD_DockKind: Value = 7
+# Zeichnungseinheiten je Papiereinheit (Breiten in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Property]
+Class: Type = 1
+       Label.de = "Hauptstraße"
+       Label.en = "Main road"
+       Label.es = "Carretera principal"
+       Label.it = "Strada principale"
+       Label.fr = "Route principale"
+       Prompt.de = "Art der durchgehenden Straße"
+       Prompt.en = "Kind of the through road"
+       Prompt.es = "Tipo de la carretera principal"
+       Prompt.it = "Tipo della strada principale"
+       Prompt.fr = "Type de la route principale"
+       Format.de = "Autobahn;Mehrspurige Straße;Landstraße;Verbindungsstraße;Nebenstraße"
+       Format.en = "Motorway;Dual carriageway;Main road;Secondary road;Minor road"
+       Format.es = "Autopista;Autovía;Carretera principal;Carretera secundaria;Camino local"
+       Format.it = "Autostrada;Superstrada;Strada principale;Strada secondaria;Strada locale"
+       Format.fr = "Autoroute;Voie express;Route principale;Route secondaire;Route locale"
+       Value = INDEX(2,Prop.Class.Format)
+Class2: Type = 1
+        Label.de = "Zweite Straße"
+        Label.en = "Second road"
+        Label.es = "Segunda carretera"
+        Label.it = "Seconda strada"
+        Label.fr = "Deuxième route"
+        Prompt.de = "Art des Arms nach oben"
+        Prompt.en = "Kind of the arm upwards"
+        Prompt.es = "Tipo del brazo superior"
+        Prompt.it = "Tipo del braccio superiore"
+        Prompt.fr = "Type du bras supérieur"
+        Format.de = "Autobahn;Mehrspurige Straße;Landstraße;Verbindungsstraße;Nebenstraße"
+        Format.en = "Motorway;Dual carriageway;Main road;Secondary road;Minor road"
+        Format.es = "Autopista;Autovía;Carretera principal;Carretera secundaria;Camino local"
+        Format.it = "Autostrada;Superstrada;Strada principale;Strada secondaria;Strada locale"
+        Format.fr = "Autoroute;Voie express;Route principale;Route secondaire;Route locale"
+        Value = INDEX(4,Prop.Class2.Format)
+Class3: Type = 1
+        Label.de = "Dritte Straße"
+        Label.en = "Third road"
+        Label.es = "Tercera carretera"
+        Label.it = "Terza strada"
+        Label.fr = "Troisième route"
+        Prompt.de = "Art des Arms nach unten"
+        Prompt.en = "Kind of the arm downwards"
+        Prompt.es = "Tipo del brazo inferior"
+        Prompt.it = "Tipo del braccio inferiore"
+        Prompt.fr = "Type du bras inférieur"
+        Format.de = "Autobahn;Mehrspurige Straße;Landstraße;Verbindungsstraße;Nebenstraße"
+        Format.en = "Motorway;Dual carriageway;Main road;Secondary road;Minor road"
+        Format.es = "Autopista;Autovía;Carretera principal;Carretera secundaria;Camino local"
+        Format.it = "Autostrada;Superstrada;Strada principale;Strada secondaria;Strada locale"
+        Format.fr = "Autoroute;Voie express;Route principale;Route secondaire;Route locale"
+        Value = INDEX(4,Prop.Class3.Format)
+
+[Actions]
+Class: Action = 0
+       Menu.de = "Hauptstraße"
+       Menu.en = "Main road"
+       Menu.es = "Carretera principal"
+       Menu.it = "Strada principale"
+       Menu.fr = "Route principale"
+ClassV0: Action = SETF(GETREF(Prop.Class),"INDEX(0,Prop.Class.Format)")
+         Checked = User.Class=0; FlyoutChild = TRUE
+         Menu.de = "Autobahn"
+         Menu.en = "Motorway"
+         Menu.es = "Autopista"
+         Menu.it = "Autostrada"
+         Menu.fr = "Autoroute"
+ClassV1: Action = SETF(GETREF(Prop.Class),"INDEX(1,Prop.Class.Format)")
+         Checked = User.Class=1; FlyoutChild = TRUE
+         Menu.de = "Mehrspurige Straße"
+         Menu.en = "Dual carriageway"
+         Menu.es = "Autovía"
+         Menu.it = "Superstrada"
+         Menu.fr = "Voie express"
+ClassV2: Action = SETF(GETREF(Prop.Class),"INDEX(2,Prop.Class.Format)")
+         Checked = User.Class=2; FlyoutChild = TRUE
+         Menu.de = "Landstraße"
+         Menu.en = "Main road"
+         Menu.es = "Carretera principal"
+         Menu.it = "Strada principale"
+         Menu.fr = "Route principale"
+ClassV3: Action = SETF(GETREF(Prop.Class),"INDEX(3,Prop.Class.Format)")
+         Checked = User.Class=3; FlyoutChild = TRUE
+         Menu.de = "Verbindungsstraße"
+         Menu.en = "Secondary road"
+         Menu.es = "Carretera secundaria"
+         Menu.it = "Strada secondaria"
+         Menu.fr = "Route secondaire"
+ClassV4: Action = SETF(GETREF(Prop.Class),"INDEX(4,Prop.Class.Format)")
+         Checked = User.Class=4; FlyoutChild = TRUE
+         Menu.de = "Nebenstraße"
+         Menu.en = "Minor road"
+         Menu.es = "Camino local"
+         Menu.it = "Strada locale"
+         Menu.fr = "Route locale"
+Class2: Action = 0
+        Menu.de = "Zweite Straße"
+        Menu.en = "Second road"
+        Menu.es = "Segunda carretera"
+        Menu.it = "Seconda strada"
+        Menu.fr = "Deuxième route"
+Class2V0: Action = SETF(GETREF(Prop.Class2),"INDEX(0,Prop.Class2.Format)")
+          Checked = User.Class2=0; FlyoutChild = TRUE
+          Menu.de = "Autobahn"
+          Menu.en = "Motorway"
+          Menu.es = "Autopista"
+          Menu.it = "Autostrada"
+          Menu.fr = "Autoroute"
+Class2V1: Action = SETF(GETREF(Prop.Class2),"INDEX(1,Prop.Class2.Format)")
+          Checked = User.Class2=1; FlyoutChild = TRUE
+          Menu.de = "Mehrspurige Straße"
+          Menu.en = "Dual carriageway"
+          Menu.es = "Autovía"
+          Menu.it = "Superstrada"
+          Menu.fr = "Voie express"
+Class2V2: Action = SETF(GETREF(Prop.Class2),"INDEX(2,Prop.Class2.Format)")
+          Checked = User.Class2=2; FlyoutChild = TRUE
+          Menu.de = "Landstraße"
+          Menu.en = "Main road"
+          Menu.es = "Carretera principal"
+          Menu.it = "Strada principale"
+          Menu.fr = "Route principale"
+Class2V3: Action = SETF(GETREF(Prop.Class2),"INDEX(3,Prop.Class2.Format)")
+          Checked = User.Class2=3; FlyoutChild = TRUE
+          Menu.de = "Verbindungsstraße"
+          Menu.en = "Secondary road"
+          Menu.es = "Carretera secundaria"
+          Menu.it = "Strada secondaria"
+          Menu.fr = "Route secondaire"
+Class2V4: Action = SETF(GETREF(Prop.Class2),"INDEX(4,Prop.Class2.Format)")
+          Checked = User.Class2=4; FlyoutChild = TRUE
+          Menu.de = "Nebenstraße"
+          Menu.en = "Minor road"
+          Menu.es = "Camino local"
+          Menu.it = "Strada locale"
+          Menu.fr = "Route locale"
+Class3: Action = 0
+        Menu.de = "Dritte Straße"
+        Menu.en = "Third road"
+        Menu.es = "Tercera carretera"
+        Menu.it = "Terza strada"
+        Menu.fr = "Troisième route"
+Class3V0: Action = SETF(GETREF(Prop.Class3),"INDEX(0,Prop.Class3.Format)")
+          Checked = User.Class3=0; FlyoutChild = TRUE
+          Menu.de = "Autobahn"
+          Menu.en = "Motorway"
+          Menu.es = "Autopista"
+          Menu.it = "Autostrada"
+          Menu.fr = "Autoroute"
+Class3V1: Action = SETF(GETREF(Prop.Class3),"INDEX(1,Prop.Class3.Format)")
+          Checked = User.Class3=1; FlyoutChild = TRUE
+          Menu.de = "Mehrspurige Straße"
+          Menu.en = "Dual carriageway"
+          Menu.es = "Autovía"
+          Menu.it = "Superstrada"
+          Menu.fr = "Voie express"
+Class3V2: Action = SETF(GETREF(Prop.Class3),"INDEX(2,Prop.Class3.Format)")
+          Checked = User.Class3=2; FlyoutChild = TRUE
+          Menu.de = "Landstraße"
+          Menu.en = "Main road"
+          Menu.es = "Carretera principal"
+          Menu.it = "Strada principale"
+          Menu.fr = "Route principale"
+Class3V3: Action = SETF(GETREF(Prop.Class3),"INDEX(3,Prop.Class3.Format)")
+          Checked = User.Class3=3; FlyoutChild = TRUE
+          Menu.de = "Verbindungsstraße"
+          Menu.en = "Secondary road"
+          Menu.es = "Carretera secundaria"
+          Menu.it = "Strada secondaria"
+          Menu.fr = "Route secondaire"
+Class3V4: Action = SETF(GETREF(Prop.Class3),"INDEX(4,Prop.Class3.Format)")
+          Checked = User.Class3=4; FlyoutChild = TRUE
+          Menu.de = "Nebenstraße"
+          Menu.en = "Minor road"
+          Menu.es = "Camino local"
+          Menu.it = "Strada locale"
+          Menu.fr = "Route locale"
+
+[Controls]
+A: X = Width*0.5; Y = Height*0.5
+   XDyn = Controls.A; YDyn = Controls.A.Y
+   XCon = 0; YCon = 2; CanGlue = FALSE
+   Tip.de = "Kreuzung verschieben"
+   Tip.en = "Move the junction"
+   Tip.es = "Mover el cruce"
+   Tip.it = "Spostare l'incrocio"
+   Tip.fr = "Déplacer le carrefour"
+E1: X = Width*0.5; Y = Height*0.5+15 mm*User.S
+    Y.us = Height*0.5+0.6 in*User.S
+    XDyn = Controls.A; YDyn = Height*0.5
+    XCon = 0; YCon = 2; CanGlue = FALSE
+    Tip.de = "Ende des Arms"
+    Tip.en = "End of the arm"
+    Tip.es = "Final del brazo"
+    Tip.it = "Fine del braccio"
+    Tip.fr = "Fin du bras"
+E2: X = Width*0.5; Y = Height*0.5-15 mm*User.S
+    Y.us = Height*0.5-0.6 in*User.S
+    XDyn = Controls.A; YDyn = Height*0.5
+    XCon = 0; YCon = 2; CanGlue = FALSE
+    Tip.de = "Ende des zweiten Arms"
+    Tip.en = "End of the second arm"
+    Tip.es = "Final del segundo brazo"
+    Tip.it = "Fine del secondo braccio"
+    Tip.fr = "Fin du deuxième bras"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Controls.E1; Y = Controls.E1.Y; DirX = 0; DirY = 0
+Row  X = Controls.E2; Y = Controls.E2.Y; DirX = 0; DirY = 0
+
+# die Achse: Hauptstraße und Arme
+[Geometry]
+NoFill = TRUE
+NoShow = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Controls.A; Y = Height*0.5
+LineTo  X = Controls.E1; Y = Controls.E1.Y
+MoveTo  X = Controls.A; Y = Height*0.5
+LineTo  X = Controls.E2; Y = Controls.E2.Y
+
+[Part Band]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("VariantColor7"))
+LineWeight = Sheet.1!Height/Sheet.1!User.S
+LinePattern = 1
+LineCap = 0
+FillPattern = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Part Arm1]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("VariantColor7"))
+LineWeight = Sheet.1!User.W2/Sheet.1!User.S
+LinePattern = 1
+LineCap = 0
+FillPattern = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!Controls.A; Y = Height*0.5
+LineTo  X = Sheet.1!Controls.E1; Y = Sheet.1!Controls.E1.Y
+
+[Part Arm2]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("VariantColor7"))
+LineWeight = Sheet.1!User.W3/Sheet.1!User.S
+LinePattern = 1
+LineCap = 0
+FillPattern = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Sheet.1!Controls.A; Y = Height*0.5
+LineTo  X = Sheet.1!Controls.E2; Y = Sheet.1!Controls.E2.Y
+
+[Part Centre]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = 0.75 pt
+LinePattern = USE("Map centre line pattern")
+LineCap = 1
+FillPattern = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = OR(Sheet.1!User.Class=0,Sheet.1!User.Class>2)
+MoveTo  X = Height*0.5; Y = Height*0.5
+LineTo  X = MAX(Sheet.1!Controls.A-MAX(Sheet.1!User.W2,Sheet.1!User.W3)*0.5+Sheet.1!Height*0.5,Height*0.5); Y = Height*0.5
+MoveTo  X = MIN(Sheet.1!Controls.A+MAX(Sheet.1!User.W2,Sheet.1!User.W3)*0.5+Sheet.1!Height*0.5,Width-Height*0.5); Y = Height*0.5
+LineTo  X = Width-Height*0.5; Y = Height*0.5
+
+[Part Median]
+
+[Shape]
+LineColor = THEMEGUARD(THEMEVAL("Light"))
+LineWeight = 0.75 pt
+LinePattern = 1
+LineCap = 1
+FillPattern = 0
+
+[Geometry]
+NoFill = TRUE
+NoShow = Sheet.1!User.Class<>0
+MoveTo  X = Height*0.5; Y = Height*0.5
+LineTo  X = MAX(Sheet.1!Controls.A-MAX(Sheet.1!User.W2,Sheet.1!User.W3)*0.5+Sheet.1!Height*0.5,Height*0.5); Y = Height*0.5
+MoveTo  X = MIN(Sheet.1!Controls.A+MAX(Sheet.1!User.W2,Sheet.1!User.W3)*0.5+Sheet.1!Height*0.5,Width-Height*0.5); Y = Height*0.5
+LineTo  X = Width-Height*0.5; Y = Height*0.5

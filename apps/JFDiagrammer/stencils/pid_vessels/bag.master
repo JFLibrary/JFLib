@@ -1,0 +1,87 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Sack (ISO 10628-2, Deutung): bauchiger Sack 20 x 20 mm, oben abgebunden (Hals, Band und zwei Zipfel).
+# Visio: Sack.
+master: Bag
+name.de: Sack
+name.en: Bag
+name.es: Saco
+name.it: Sacco
+name.fr: Sac
+prompt.de: Sack nach ISO 10628: gefüllter, oben abgebundener Sack; Öffnung oben.
+prompt.en: Bag (sack) to ISO 10628: a filled bag tied at the top; opening at the top.
+prompt.es: Saco según ISO 10628: un saco lleno atado arriba; abertura arriba.
+prompt.it: Sacco secondo ISO 10628: un sacco pieno legato in alto; apertura in alto.
+prompt.fr: Sac selon l'ISO 10628 : un sac rempli noué en haut ; ouverture en haut.
+keywords.de: Sack, Beutel, Big Bag, Gebinde, Schüttgut, ISO 10628
+keywords.en: bag, sack, big bag, bulk bag, bulk solids, ISO 10628
+keywords.es: saco, bolsa, big bag, sólidos a granel, ISO 10628
+keywords.it: sacco, big bag, materiale sfuso, ISO 10628
+keywords.fr: sac, big bag, vrac, produits en vrac, ISO 10628
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Process;Equipment;Vessel"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = Width*0.2; Y = 0
+LineTo  X = Width*0.8; Y = 0
+EllipticalArcTo  X = Width*0.75; Y = Height*0.65; A = Width*0.925; B = Height*0.3; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.55; Y = Height*0.8
+LineTo  X = Width*0.65; Y = Height*0.95
+LineTo  X = Width*0.6; Y = Height
+LineTo  X = Width*0.5; Y = Height*0.925
+LineTo  X = Width*0.4; Y = Height
+LineTo  X = Width*0.35; Y = Height*0.95
+LineTo  X = Width*0.45; Y = Height*0.8
+LineTo  X = Width*0.25; Y = Height*0.65
+EllipticalArcTo  X = Width*0.2; Y = 0; A = Width*0.075; B = Height*0.3; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.2; Y = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.425; Y = Height*0.8
+LineTo  X = Width*0.575; Y = Height*0.8

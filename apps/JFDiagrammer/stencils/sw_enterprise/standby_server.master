@@ -1,0 +1,36 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Bereitschaftsserver: das Netzwerksymbol symbols/network/server_tower.svg (JD13) um 9 nach links gerückt wie bei den
+# Rollen-Servern, rechts unten eine Plakette (Scheibe Ø 20 im Raster 64 x 48, Bernstein #D39A2C der Symbole mit hellem
+# Ring) mit Pause-Zeichen, die Bereitschaftsleuchte bernsteinfarben statt grün; geschrieben von standby_svg().  Feste
+# Farben wie alle Netzwerksymbole.  Größe und Text wie die Netzwerksymbole (net_common/symbol.inc).
+# Visio: „Reserve“.
+master: Standby server
+name.de: Bereitschaftsserver
+name.en: Standby server
+name.es: Servidor en espera
+name.it: Server di riserva
+name.fr: Serveur de secours
+prompt.de: Bereitschaftsserver: ein Server, der bereitsteht und übernimmt, wenn ein anderer ausfällt; der Name steht darunter.
+prompt.en: Standby server: a server that stands ready and takes over when another one fails; the name is below.
+prompt.es: Servidor en espera: un servidor preparado que toma el relevo cuando otro falla; el nombre está debajo.
+prompt.it: Server di riserva: un server pronto che subentra quando un altro si guasta; il nome è sotto.
+prompt.fr: Serveur de secours : un serveur prêt qui prend le relais quand un autre tombe en panne ; le nom est dessous.
+keywords.de: Bereitschaftsserver, Reserve, Standby, Ausfallsicherheit, Failover, Redundanz, Server
+keywords.en: standby server, spare, standby, failover, redundancy, server
+keywords.es: servidor en espera, reserva, conmutación por error, redundancia, servidor
+keywords.it: server di riserva, standby, failover, ridondanza, server
+keywords.fr: serveur de secours, réserve, basculement, redondance, serveur
+text.de: Bereitschaftsserver
+text.en: Standby server
+text.es: Servidor en espera
+text.it: Server di riserva
+text.fr: Serveur de secours
+include: ../net_common/symbol.inc
+svg: standby_server.svg
+
+[Shape]
+QuickStyleFontMatrix = 1
+QuickStyleVariation = 2
+
+[User]
+msvShapeCategories: Value = "Enterprise;Computer"

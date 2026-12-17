@@ -1,0 +1,77 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Datenspeicher nach Yourdon: zwei waagrechte Linien 40 mm lang, 10 mm Abstand (US 1,5 x 0,4 in),
+# Linien aus der Verbinder-Liste (Kontrast).  Visio: „Datenspeicher“.
+master: DFD data store
+name.de: Datenspeicher
+name.en: Data store
+name.es: Almacén de datos
+name.it: Archivio dati
+name.fr: Stockage de données
+prompt.de: Datenspeicher (Yourdon): zwischen zwei Linien der Name des Speichers.
+prompt.en: Data store (Yourdon): the name of the store between two lines.
+prompt.es: Almacén de datos (Yourdon): el nombre del almacén entre dos líneas.
+prompt.it: Archivio dati (Yourdon): il nome dell'archivio tra due linee.
+prompt.fr: Stockage de données (Yourdon) : le nom du stockage entre deux lignes.
+keywords.de: Datenspeicher, Speicher, Datei, Tabelle, Ablage, DFD
+keywords.en: data store, store, file, table, DFD
+keywords.es: almacén de datos, archivo, tabla, DFD
+keywords.it: archivio dati, file, tabella, DFD
+keywords.fr: stockage de données, fichier, table, DFD
+text.de: Kunden
+text.en: Customers
+text.es: Clientes
+text.it: Clienti
+text.fr: Clients
+style: Connector
+
+[Shape]
+Width = 40 mm
+Width.us = 1.5 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+FillForegndTrans = 100%
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+
+[User]
+msvShapeCategories: Value = "DFD;Store"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+# die Fläche zwischen den Linien (durchsichtig, nimmt den Klick)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die beiden Linien
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height
+LineTo  X = Width; Y = Height
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0

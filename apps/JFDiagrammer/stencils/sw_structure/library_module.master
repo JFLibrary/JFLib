@@ -1,0 +1,83 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Bibliotheksmodul (vordefiniertes Modul): Rechteck 30 x 15 mm, innen 2,5 mm von den Seiten je eine senkrechte Linie
+# (Teil Sides, Verbinder-Liste: weiß in Kontrast); die Gruppe liegt hinter dem Teil (DisplayMode 1), sonst deckt ihr
+# Kasten die Linien zu.  Visio: „Funktion mit Aufruf“.
+master: Library module
+name.de: Bibliotheksmodul
+name.en: Library module
+name.es: Módulo de biblioteca
+name.it: Modulo di libreria
+name.fr: Module de bibliothèque
+prompt.de: Bibliotheksmodul: ein vorhandenes Modul (Bibliothek, Systemaufruf), seitlich mit doppelten Linien.
+prompt.en: Library module: an existing module (library, system call), with double lines at the sides.
+prompt.es: Módulo de biblioteca: un módulo existente (biblioteca, llamada al sistema), con líneas dobles a los lados.
+prompt.it: Modulo di libreria: un modulo esistente (libreria, chiamata di sistema), con linee doppie ai lati.
+prompt.fr: Module de bibliothèque : un module existant (bibliothèque, appel système), avec doubles lignes sur les côtés.
+keywords.de: Bibliotheksmodul, vordefiniert, Bibliothek, Modul, Strukturdiagramm
+keywords.en: library module, predefined, library, module, structure chart
+keywords.es: módulo de biblioteca, predefinido, biblioteca
+keywords.it: modulo di libreria, predefinito, libreria
+keywords.fr: module de bibliothèque, prédéfini, bibliothèque
+text.de: Bibliothek
+text.en: Library
+text.es: Biblioteca
+text.it: Libreria
+text.fr: Bibliothèque
+
+[Shape]
+Width = 30 mm
+Width.us = 1.25 in
+Height = 15 mm
+Height.us = 0.6 in
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width-5 mm
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+LeftMargin = 1 mm
+RightMargin = 1 mm
+TopMargin = 1 mm
+BottomMargin = 1 mm
+VerticalAlign = 1
+ObjType = 1
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "StructureChart;Module"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# die inneren senkrechten Linien
+[Part Sides]
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+LockTextEdit = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleFillMatrix = 100
+QuickStyleFontMatrix = 100
+QuickStyleLineColor = IF(THEMEPROP("Embellishment")=3,1,100)
+BeginArrow = 0
+EndArrow = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 2.5 mm; Y = 0
+LineTo  X = 2.5 mm; Y = Height
+MoveTo  X = Width-2.5 mm; Y = 0
+LineTo  X = Width-2.5 mm; Y = Height

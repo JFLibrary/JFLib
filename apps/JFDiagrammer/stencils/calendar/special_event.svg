@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="192" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Special event: a star burst with a small star in a light centre</title>
+  <path class="tint" d="M24 3.5L28.14 8.55L34.25 6.25L35.31 12.69L41.75 13.75L39.45 19.86L44.5 24L39.45 28.14L41.75 34.25L35.31 35.31L34.25 41.75L28.14 39.45L24 44.5L19.86 39.45L13.75 41.75L12.69 35.31L6.25 34.25L8.55 28.14L3.5 24L8.55 19.86L6.25 13.75L12.69 12.69L13.75 6.25L19.86 8.55Z" fill="#6A6390" stroke="none"/>
+  <path class="ink" d="M24 3.5L28.14 8.55L34.25 6.25L35.31 12.69L41.75 13.75L39.45 19.86L44.5 24L39.45 28.14L41.75 34.25L35.31 35.31L34.25 41.75L28.14 39.45L24 44.5L19.86 39.45L13.75 41.75L12.69 35.31L6.25 34.25L8.55 28.14L3.5 24L8.55 19.86L6.25 13.75L12.69 12.69L13.75 6.25L19.86 8.55Z"/>
+  <circle class="body" cx="24" cy="24" r="10" fill="#F7F8FA" stroke="none"/>
+  <circle class="ink" cx="24" cy="24" r="10"/>
+  <path class="tint" d="M24 18.4L25.59 22.42L29.9 22.68L26.57 25.43L27.64 29.62L24 27.3L20.36 29.62L21.43 25.43L18.1 22.68L22.41 22.42Z" fill="#C9792B" stroke="none"/>
+  <path class="ink" d="M24 18.4L25.59 22.42L29.9 22.68L26.57 25.43L27.64 29.62L24 27.3L20.36 29.62L21.43 25.43L18.1 22.68L22.41 22.42Z" stroke-width="1"/>
+</svg>

@@ -1,6 +1,13 @@
-#!args --check
+#!args --check --except stencils,templates
 # diagramiotest is a console program: --check runs every group (src/main.rs: samples, xml, limits,
 # refs, rels, zip, roundtrip/samples, roundtrip/new, roundtrip/hostile, and corpus and
 # roundtrip/corpus when apps/JFDiagrammer/context/files is found above the current folder, else
 # they are skipped) and ignores the script (build_rs.py test passes --script); a failing check
 # exits with code 1
+#
+# The groups are split over five scripts, each well within build_rs.py's script timeout under the
+# suite's load: this one every group but the stencils and the templates (a new group lands here),
+# vsdx_templates.uis the templates, vsdx_stencils1.uis and vsdx_stencils2.uis the largest stencil
+# groups by name, vsdx_stencils3.uis every other stencil group (a new one lands there).
+# vsdx_stencils3.uis's --except must list exactly the groups of vsdx_stencils1.uis and
+# vsdx_stencils2.uis, or a group runs twice or not at all.

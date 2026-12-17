@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Braket Chip
+name.de: Amazon Braket Chip
+name.en: Amazon Braket Chip
+name.es: Amazon Braket Chip
+name.it: Amazon Braket Chip
+name.fr: Amazon Braket Chip
+prompt.de: Amazon Braket Chip: AWS-Ressource (Quantentechnik). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Braket Chip: AWS resource (Quantum Technologies). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Braket Chip: Recurso de AWS (Tecnologías cuánticas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Braket Chip: Risorsa AWS (Tecnologie quantistiche). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Braket Chip : Ressource AWS (Technologies quantiques). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Braket Chip, AWS, Quantentechnik, Braket, Chip
+keywords.en: Amazon Braket Chip, AWS, Quantum Technologies, Braket, Chip
+keywords.es: Amazon Braket Chip, AWS, Tecnologías cuánticas, Braket, Chip
+keywords.it: Amazon Braket Chip, AWS, Tecnologie quantistiche, Braket, Chip
+keywords.fr: Amazon Braket Chip, AWS, Technologies quantiques, Braket, Chip
+text.de: Amazon Braket Chip
+text.en: Amazon Braket Chip
+text.es: Amazon Braket Chip
+text.it: Amazon Braket Chip
+text.fr: Amazon Braket Chip
+line_style: Connector
+svg: Res_Amazon-Braket_Chip_48.svg
+include: ../aws_common/icon.inc

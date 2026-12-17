@@ -1,0 +1,119 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Einwanderung (SH-189; Passkontrolle): eine Person (Kopf und Schultern) links, rechts ein Reisepass mit Wappen
+# (Ring als Loch mit Scheibe) und Zeile, je mit Fuge.
+master: Immigration pin
+name.de: Einwanderung
+name.en: Immigration
+name.es: Inmigración
+name.it: Immigrazione
+name.fr: Immigration
+prompt.de: Einwanderung: die Passkontrolle; die Spitze zeigt den Ort.
+prompt.en: Immigration: passport control; the tip marks the place.
+prompt.es: Inmigración: el control de pasaportes; la punta marca el lugar.
+prompt.it: Immigrazione: il controllo passaporti; la punta indica il luogo.
+prompt.fr: Immigration : le contrôle des passeports ; la pointe marque le lieu.
+keywords.de: Einwanderung, Passkontrolle, Reisepass, Grenzkontrolle, Einreise, Interessanter Punkt, Pin, Kartenmarke, Lageplan, Wegweiser
+keywords.en: immigration, passport control, passport, border control, arrivals, point of interest, POI, pin, map marker, site plan
+keywords.es: inmigración, control de pasaportes, pasaporte, frontera, punto de interés, pin, marcador, plano
+keywords.it: immigrazione, controllo passaporti, passaporto, frontiera, punto di interesse, pin, segnaposto, mappa
+keywords.fr: immigration, contrôle des passeports, passeport, frontière, point d'intérêt, épingle, repère, plan
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 13 mm
+Height.us = 0.52 in
+LocPinX = Width*0.5
+LocPinY = 0 mm
+LinePattern = 0
+FillPattern = 1
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+QuickStyleFillColor = 100
+QuickStyleLineColor = 100
+
+[User]
+msvShapeCategories: Value = "PointOfInterest"
+
+[Character]
+Row  Size = 6 pt
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+
+# Kachel mit Spitze (die Spitze ist der Ort)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = 0; Y = Height*0.23077
+LineTo  X = Width*0.38; Y = Height*0.23077
+LineTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.62; Y = Height*0.23077
+LineTo  X = Width; Y = Height*0.23077
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.23077
+
+[Part Pictogram]
+
+[Shape]
+PinX = GUARD(Sheet.1!Width*0.5)
+PinY = GUARD(Sheet.1!Height*0.61538)
+Width = GUARD(Sheet.1!Width*0.9)
+Height = GUARD(Sheet.1!Height*0.69231)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = THEMEGUARD(THEMEVAL("Light"))
+FillBkgnd = THEMEGUARD(THEMEVAL("Light"))
+FillPattern = 1
+LinePattern = 0
+
+# Person: Kopf
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.3; Y = Height*0.505; A = Width*0.3+Width*0.085; B = Height*0.505; C = Width*0.3; D = Height*0.505+Width*0.085
+
+# Schultern
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.12; Y = Height*0.2
+LineTo  X = Width*0.48; Y = Height*0.2
+LineTo  X = Width*0.48; Y = Height*0.32
+LineTo  X = Width*0.42; Y = Height*0.39
+LineTo  X = Width*0.18; Y = Height*0.39
+LineTo  X = Width*0.12; Y = Height*0.32
+LineTo  X = Width*0.12; Y = Height*0.2
+
+# Reisepass mit Zeile (Loch)
+[Geometry]
+NoLine = TRUE
+MoveTo  X = Width*0.5; Y = Height*0.2
+LineTo  X = Width*0.82; Y = Height*0.2
+LineTo  X = Width*0.82; Y = Height*0.74
+LineTo  X = Width*0.5; Y = Height*0.74
+LineTo  X = Width*0.5; Y = Height*0.2
+MoveTo  X = Width*0.56; Y = Height*0.3
+LineTo  X = Width*0.76; Y = Height*0.3
+LineTo  X = Width*0.76; Y = Height*0.34
+LineTo  X = Width*0.56; Y = Height*0.34
+LineTo  X = Width*0.56; Y = Height*0.3
+
+# Wappen: Ring als Loch
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.66; Y = Height*0.55; A = Width*0.66+Width*0.075; B = Height*0.55; C = Width*0.66; D = Height*0.55+Width*0.075
+
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.66; Y = Height*0.55; A = Width*0.66+Width*0.045; B = Height*0.55; C = Width*0.66; D = Height*0.55+Width*0.045

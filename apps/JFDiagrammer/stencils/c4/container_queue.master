@@ -1,0 +1,107 @@
+# Erzeugt von stencils/make_c4.py (JD34) -- nicht von Hand ändern.
+# Container: Warteschlange (SH-E02, C4): eine liegende Röhre, das Ende rechts durch eine Fuge abgesetzt.
+master: Queue container
+name.de: Container: Warteschlange
+name.en: Container: queue
+name.es: Contenedor: cola
+name.it: Container: coda
+name.fr: Conteneur : file d'attente
+prompt.de: Ein Container, der Nachrichten weiterreicht: eine Warteschlange, ein Ereignisstrom. Im Kontextmenü: Extern.
+prompt.en: A container that passes messages on: a queue, an event stream. In the context menu: External.
+prompt.es: Un contenedor que transmite mensajes: una cola, un flujo de eventos. En el menú contextual: Externo.
+prompt.it: Un container che inoltra messaggi: una coda, un flusso di eventi. Nel menu contestuale: Esterno.
+prompt.fr: Un conteneur qui transmet des messages : une file d'attente, un flux d'événements. Dans le menu contextuel : Externe.
+keywords.de: C4, Container, Warteschlange, Nachrichten, Ereignisse, Broker
+keywords.en: C4, container, queue, messages, events, broker
+keywords.es: C4, contenedor, cola, mensajes, eventos, broker
+keywords.it: C4, container, coda, messaggi, eventi, broker
+keywords.fr: C4, conteneur, file d'attente, messages, événements, broker
+text.de: Warteschlange\n{cp 1}[Container: Technologie]\nBeschreibung
+text.en: Queue\n{cp 1}[Container: Technology]\nDescription
+text.es: Cola\n{cp 1}[Contenedor: Tecnología]\nDescripción
+text.it: Coda\n{cp 1}[Container: Tecnologia]\nDescrizione
+text.fr: File d'attente\n{cp 1}[Conteneur : Technologie]\nDescription
+
+[Shape]
+Width = 50 mm
+Width.us = 2 in
+Height = 25 mm
+Height.us = 1 in
+ObjType = 1
+# die Farbe der Ebene: Variantenfarbe 1 (extern: 7) in der Tönung der Ebene, die Linie dunkler;
+# die Schrift hell auf dunklen, dunkel auf hellen Flächen
+QuickStyleFillColor = IF(Prop.External,106,100)
+QuickStyleLineColor = IF(Prop.External,106,100)
+FillForegnd = THEMEGUARD(MSOTINT(User.Base,User.Tint))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LineColor = THEMEGUARD(MSOTINT(User.Base,User.Tint-35))
+VerticalAlign = 1
+TxtWidth = MAX(Width-User.RX*3-User.G,0.04 in)
+TxtHeight = Height
+TxtPinX = (Width-User.RX-User.G)*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+
+[User]
+msvShapeCategories:  Value = "C4;Container;Queue"
+# Ebene: Tönung der Variantenfarbe (negativ dunkler)
+Tint:  Value = 30
+External:  Value = IF(Prop.External,1,0)
+# die Grundfarbe: die Variantenfarbe; ohne Design (der Master in der Schablone und ihr Symbol, eine Visio-Seite
+# ohne Design) NetLabs Blau bzw. Schiefer statt Visios Farben für „Kein Design“
+Base:  Value = IF(ISTHEMED(),THEMEVAL(QuickStyleFillColor),IF(Prop.External,RGB(77,85,96),RGB(31,95,168)))
+# waagrechte Halbachse des Endes, Abstand, Verhältnis der Halbachsen
+RX:  Value = MIN(Width*0.1,Height*0.25)
+G:  Value = 1 mm
+    Value.us = 0.04 in
+Ratio:  Value = User.RX/(Height*0.5)
+
+[Property]
+External:  Type = 3
+        Label.de = "Extern"
+        Label.en = "External"
+        Label.es = "Externo"
+        Label.it = "Esterno"
+        Label.fr = "Externe"
+        Prompt.de = "Außerhalb des betrachteten Systems (grau gezeichnet)"
+        Prompt.en = "Outside the system in scope (drawn grey)"
+        Prompt.es = "Fuera del sistema considerado (dibujado en gris)"
+        Prompt.it = "Fuori dal sistema considerato (disegnato in grigio)"
+        Prompt.fr = "En dehors du système étudié (dessiné en gris)"
+        Value = FALSE
+
+[Actions]
+External:  Action = SETF(GETREF(Prop.External),NOT(Prop.External))
+        Checked = User.External=1
+        Menu.de = "Extern"
+        Menu.en = "External"
+        Menu.es = "Externo"
+        Menu.it = "Esterno"
+        Menu.fr = "Externe"
+
+[Character]
+Row  Style = 1; Size = 10 pt; Color = THEMEGUARD(IF(User.Tint>=50,THEMEVAL("Dark"),THEMEVAL("Light")))
+Row  Style = 0; Size = 8 pt; Color = Char.Color; Font = Char.Font
+
+[Paragraph]
+Row  HorzAlign = 1
+
+# 1 der Körper
+[Geometry]
+MoveTo  X = Width-User.RX-User.G; Y = Height
+LineTo  X = User.RX; Y = Height
+EllipticalArcTo  X = User.RX; Y = 0; A = 0; B = Height*0.5; C = 0 deg; D = User.Ratio
+LineTo  X = Width-User.RX-User.G; Y = 0
+EllipticalArcTo  X = Width-User.RX-User.G; Y = Height; A = Width-User.RX*2-User.G; B = Height*0.5; C = 0 deg; D = User.Ratio
+
+# 2 das Ende
+[Geometry]
+Ellipse  X = Width-User.RX; Y = Height*0.5; A = Width; B = Height*0.5; C = Width-User.RX; D = Height
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0

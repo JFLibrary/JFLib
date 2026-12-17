@@ -1,0 +1,14 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Schrauben und Muttern (SH-082, JD41; Visio: Schrauben 1): Schrauben und Muttern in Ansicht und
+# Draufsicht, maßstäblich aus Gewindegröße und Länge (ISO 4014/4017, 4032, 4762 ...), vereinfacht
+# nach ISO 6410.  Geschrieben von make_mech.py aus mech_common/sym_screws*.py.
+stencil: Fasteners 1
+file: mech_screws
+name.de: Schrauben und Muttern
+name.en: Bolts, Screws and Nuts
+name.es: Tornillos y tuercas
+name.it: Viti e dadi
+name.fr: Vis et écrous
+category: mechanical
+masters: hex_screw, hex_nut, hex_top, socket_cap_screw, square_bolt, square_top, square_nut, square_nut_top, hex_nut_top, cap_nut, socket_cap_top, set_screw_socket, wing_screw, wing_screw_top, wing_nut, wing_nut_top, pan_head_screw, pan_head_top, round_head_screw, round_head_top, countersunk_screw, countersunk_top, raised_countersunk_screw, raised_countersunk_top, cheese_head_screw, cheese_head_top, hex_fit_bolt, slotted_shoulder_screw
+quick: 4

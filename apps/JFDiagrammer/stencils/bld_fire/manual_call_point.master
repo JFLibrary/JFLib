@@ -1,0 +1,98 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Handfeuermelder (SH-163, Deutung): rotes Quadrat (gefüllt) mit weißem Knopf; die Wand unten.
+master: Manual fire alarm button
+name.de: Handfeuermelder
+name.en: Manual call point
+name.es: Pulsador manual
+name.it: Pulsante manuale
+name.fr: Déclencheur manuel
+prompt.de: Handfeuermelder (Druckknopfmelder): roter Kasten mit Knopf.
+prompt.en: Manual call point: red box with its button.
+prompt.es: Pulsador manual de alarma: caja roja con botón.
+prompt.it: Pulsante manuale d'allarme: scatola rossa con pulsante.
+prompt.fr: Déclencheur manuel : boîtier rouge avec bouton.
+keywords.de: Handfeuermelder, Druckknopfmelder, Feuermelder, Alarm, Brandmeldeanlage, BMA, Brandschutz, Feuerwehrplan, DIN 14034-6
+keywords.en: manual call point, break glass, fire alarm button, fire alarm system, fire detection, fire safety, fire brigade plan
+keywords.es: pulsador manual, pulsador de alarma, sistema de detección de incendios, protección contra incendios
+keywords.it: pulsante manuale, pulsante d'allarme, impianto rivelazione incendi, antincendio
+keywords.fr: déclencheur manuel, bris de glace, système de détection incendie, sécurité incendie
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+Width = 8 mm
+Width.us = 0.32 in
+Height = 8 mm
+Height.us = 0.32 in
+LineColor = #C1121C
+LineWeight = 0.5 pt
+LinePattern = 1
+FillPattern = 1
+ShdwPattern = 0
+DisplayMode = 1
+SelectMode = 0
+FillForegnd = #C1121C
+FillBkgnd = #C1121C
+TxtPinX = Width*0.5
+TxtPinY = -0.5 mm
+TxtPinY.us = -0.02 in
+TxtWidth = 24 mm
+TxtWidth.us = 0.96 in
+TxtHeight = 4 mm
+TxtHeight.us = 0.16 in
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight
+VerticalAlign = 0
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+[Character]
+Row  Size = 6 pt; Color = #C1121C
+
+[Property]
+Name: Type = 0
+      Label.de = "Melder-Nr."
+      Label.en = "Detector no."
+      Label.es = "N.º de detector"
+      Label.it = "N. rivelatore"
+      Label.fr = "N° de détecteur"
+      Prompt.de = "Meldergruppe und Melder (z. B. 12/3), der Text unter dem Symbol"
+      Prompt.en = "Zone and detector (e.g. 12/3), the text under the symbol"
+      Prompt.es = "Zona y detector (p. ej. 12/3)"
+      Prompt.it = "Zona e rivelatore (es. 12/3)"
+      Prompt.fr = "Zone et détecteur (p. ex. 12/3)"
+      Value = "1/1"
+
+[Field]
+Row  Value = Prop.Name; Format = "@"; Type = 0
+
+# Kasten (rot)
+[Geometry]
+MoveTo  X = Width*0.1; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.1
+LineTo  X = Width*0.9; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.9
+LineTo  X = Width*0.1; Y = Height*0.1
+
+[Part Button]
+
+[Shape]
+FillForegnd = #FFFFFF
+FillBkgnd = #FFFFFF
+FillPattern = 1
+LinePattern = 0
+
+# Knopf (weiß)
+[Geometry]
+NoLine = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.5+Width*0.2; B = Height*0.5; C = Width*0.5; D = Height*0.5+Width*0.2

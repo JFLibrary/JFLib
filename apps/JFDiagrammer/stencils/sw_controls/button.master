@@ -1,0 +1,129 @@
+# Erzeugt von stencils/make_software.py (JD42) -- nicht von Hand ändern.
+# Schaltfläche 100 x 28 px: graue Fläche, Rand grau, als Standardschaltfläche in der Akzentfarbe und 1,5 pt;
+# deaktiviert blass.  Darstellung über Shape-Daten und Kontextmenü wie JD39.  Visio: „Schaltfläche“.
+master: Command button
+name.de: Schaltfläche
+name.en: Button
+name.es: Botón
+name.it: Pulsante
+name.fr: Bouton
+prompt.de: Eine Schaltfläche wie in Windows. Standard, Standardschaltfläche (Rand in der Akzentfarbe) oder deaktiviert wählen Sie im Kontextmenü.
+prompt.en: A button as in Windows. Choose default, default button (edge in the accent colour) or disabled from the shortcut menu.
+prompt.es: Un botón como en Windows. Elija estándar, botón predeterminado (borde en el color de acento) o desactivado en el menú contextual.
+prompt.it: Un pulsante come in Windows. Scegli standard, pulsante predefinito (bordo nel colore d'accento) o disattivato dal menu di scelta rapida.
+prompt.fr: Un bouton comme sous Windows. Choisissez standard, bouton par défaut (bord dans la couleur d'accent) ou désactivé dans le menu contextuel.
+keywords.de: Schaltfläche, Knopf, Button, OK, Abbrechen, Windows
+keywords.en: button, command button, push button, OK, Cancel, Windows
+keywords.es: botón, aceptar, cancelar, Windows
+keywords.it: pulsante, OK, annulla, Windows
+keywords.fr: bouton, OK, annuler, Windows
+text.de: OK
+text.en: OK
+text.es: Aceptar
+text.it: OK
+text.fr: OK
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 5.6 mm
+Height.us = 0.224 in
+LinePattern = 1
+FillPattern = 1
+ShdwPattern = 0
+Rounding = 0
+LineCap = 0
+LockThemeColors = 1
+LockThemeEffects = 1
+FillForegnd = IF(User.S=2,RGB(242,242,242),RGB(227,227,227))
+FillBkgnd = FillForegnd
+QuickStyleFillColor = 100
+LineColor = IF(User.S=1,THEMEVAL(QuickStyleFillColor,RGB(31,95,168)),IF(User.S=2,RGB(217,217,217),RGB(140,140,140)))
+LineWeight = IF(User.S=1,1.5 pt,0.75 pt)
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtWidth = Width
+TxtHeight = Height
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = 0 deg
+VerticalAlign = 1
+LeftMargin = User.P*4
+RightMargin = User.P*4
+TopMargin = User.P*4
+BottomMargin = User.P*4
+
+[User]
+# ein Pixel: alle Maße der Geometrie in Pixeln (1 px = 0,2 mm, US 0,008 in)
+P:                  Value = 0.2 mm
+                    Value.us = 0.008 in
+# 0 Standard, 1 Standardschaltfläche, 2 Deaktiviert
+S:                  Value = MAX(0,LOOKUP(Prop.Look,Prop.Look.Format))
+msvShapeCategories: Value = "Software;Control"
+
+[Property]
+Look:  Type = 1
+      Label.de = "Darstellung"
+      Label.en = "Appearance"
+      Label.es = "Apariencia"
+      Label.it = "Aspetto"
+      Label.fr = "Apparence"
+      Prompt.de = "Standard, Standardschaltfläche oder deaktiviert"
+      Prompt.en = "Default, default button or disabled"
+      Prompt.es = "Estándar, botón predeterminado o desactivado"
+      Prompt.it = "Standard, pulsante predefinito o disattivato"
+      Prompt.fr = "Standard, bouton par défaut ou désactivé"
+      Format.de = "Standard;Standardschaltfläche;Deaktiviert"
+      Format.en = "Default;Default button;Disabled"
+      Format.es = "Estándar;Botón predeterminado;Desactivado"
+      Format.it = "Standard;Pulsante predefinito;Disattivato"
+      Format.fr = "Standard;Bouton par défaut;Désactivé"
+      Value = INDEX(0,Prop.Look.Format)
+
+[Actions]
+Look:  Action = 0
+       Menu.de = "Darstellung"
+       Menu.en = "Appearance"
+       Menu.es = "Apariencia"
+       Menu.it = "Aspetto"
+       Menu.fr = "Apparence"
+Look0:  Action = SETF(GETREF(Prop.Look),"INDEX(0,Prop.Look.Format)")
+        Checked = User.S=0; FlyoutChild = TRUE
+        Menu.de = "Standard"
+        Menu.en = "Default"
+        Menu.es = "Estándar"
+        Menu.it = "Standard"
+        Menu.fr = "Standard"
+Look1:  Action = SETF(GETREF(Prop.Look),"INDEX(1,Prop.Look.Format)")
+        Checked = User.S=1; FlyoutChild = TRUE
+        Menu.de = "Standardschaltfläche"
+        Menu.en = "Default button"
+        Menu.es = "Botón predeterminado"
+        Menu.it = "Pulsante predefinito"
+        Menu.fr = "Bouton par défaut"
+Look2:  Action = SETF(GETREF(Prop.Look),"INDEX(2,Prop.Look.Format)")
+        Checked = User.S=2; FlyoutChild = TRUE
+        Menu.de = "Deaktiviert"
+        Menu.en = "Disabled"
+        Menu.es = "Desactivado"
+        Menu.it = "Disattivato"
+        Menu.fr = "Désactivé"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Character]
+Row  Color = IF(User.S=2,RGB(166,166,166),RGB(64,64,64)); Size = 8 pt; Style = 0
+
+[Paragraph]
+Row  HorzAlign = 1; SpBefore = 0 pt; SpAfter = 0 pt
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Reserved Instance Reporting
+name.de: Reserved Instance Reporting
+name.en: Reserved Instance Reporting
+name.es: Reserved Instance Reporting
+name.it: Reserved Instance Reporting
+name.fr: Reserved Instance Reporting
+prompt.de: Reserved Instance Reporting: AWS-Dienst (Kostenmanagement). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Reserved Instance Reporting: AWS service (Cloud Financial Management). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Reserved Instance Reporting: Servicio de AWS (Gestión de costes). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Reserved Instance Reporting: Servizio AWS (Gestione dei costi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Reserved Instance Reporting : Service AWS (Gestion des coûts). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Reserved Instance Reporting, AWS, Kostenmanagement, Reserved, Instance, Reporting
+keywords.en: Reserved Instance Reporting, AWS, Cloud Financial Management, Reserved, Instance, Reporting
+keywords.es: Reserved Instance Reporting, AWS, Gestión de costes, Reserved, Instance, Reporting
+keywords.it: Reserved Instance Reporting, AWS, Gestione dei costi, Reserved, Instance, Reporting
+keywords.fr: Reserved Instance Reporting, AWS, Gestion des coûts, Reserved, Instance, Reporting
+text.de: Reserved Instance Reporting
+text.en: Reserved Instance Reporting
+text.es: Reserved Instance Reporting
+text.it: Reserved Instance Reporting
+text.fr: Reserved Instance Reporting
+line_style: Connector
+svg: Arch_Reserved-Instance-Reporting_48.svg
+include: ../aws_common/icon.inc

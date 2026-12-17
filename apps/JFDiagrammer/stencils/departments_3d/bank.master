@@ -1,0 +1,30 @@
+# Erzeugt von stencils/make_3d.py (JD37) -- nicht von Hand ändern.
+# Bank 3D (SH-010, JD37): Daten und Texte wie departments/bank, Grafik bank.svg
+master: Bank 3-D
+name.de: Bank
+name.en: Bank
+name.es: Banco
+name.it: Banca
+name.fr: Banque
+prompt.de: Eine Bank als Stelle außerhalb des Unternehmens.
+prompt.en: A bank as a party outside the company.
+prompt.es: Un banco como entidad externa a la empresa.
+prompt.it: Una banca come ente esterno all'azienda.
+prompt.fr: Une banque comme partenaire extérieur à l'entreprise.
+keywords.de: Bank, Geldinstitut, Zahlung, extern
+keywords.en: bank, financial institution, payment, external
+keywords.es: banco, entidad financiera, pago, externo
+keywords.it: banca, istituto finanziario, pagamento, esterno
+keywords.fr: banque, établissement financier, paiement, externe
+text.de: Bank
+text.en: Bank
+text.es: Banco
+text.it: Banca
+text.fr: Banque
+line_style: Connector
+svg: bank.svg
+include: ../workflow_common/icon.inc, ../icon3d_common/tones.inc
+
+[Shape]
+QuickStyleFillColor = 100
+

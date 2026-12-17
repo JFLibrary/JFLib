@@ -1,0 +1,60 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Textblock: der eigene Text des Shapes in 10 pt (wie die Maße der Schweißangabe), links, ohne Ränder, 30 x 7 mm zu Beginn
+# und frei in der Größe.  Visio: Textblock.
+master: Welding text block
+name.de: Textblock
+name.en: Text block
+name.es: Bloque de texto
+name.it: Blocco di testo
+name.fr: Bloc de texte
+prompt.de: Freier Text in 10 pt für Maße und Angaben an Schweißsymbolen.
+prompt.en: Free text of 10 pt for dimensions and notes at welding symbols.
+prompt.es: Texto libre de 10 pt para cotas e indicaciones de los símbolos de soldadura.
+prompt.it: Testo libero da 10 pt per quote e indicazioni dei simboli di saldatura.
+prompt.fr: Texte libre de 10 pt pour les cotes et indications des symboles de soudage.
+keywords.de: Textblock, Text, Maß, Angabe, Schweißangabe
+keywords.en: text block, text, dimension, note, welding symbol
+keywords.es: bloque de texto, texto, cota, indicación, soldadura
+keywords.it: blocco di testo, testo, quota, indicazione, saldatura
+keywords.fr: bloc de texte, texte, cote, indication, soudure
+text.de: Text
+text.en: Text
+text.es: Texto
+text.it: Testo
+text.fr: Texte
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+Width = 30*User.U
+Height = 7*User.U
+LockWidth = 0
+LockHeight = 0
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+
+[Character]
+Row  Size = 10 pt
+
+[Paragraph]
+Row  HorzAlign = 0

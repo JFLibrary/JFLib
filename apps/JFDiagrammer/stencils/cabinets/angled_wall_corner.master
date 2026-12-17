@@ -1,0 +1,84 @@
+# Erzeugt von stencils/make_furnishing.py (JD46) -- nicht von Hand ändern.
+# Wandschrank-Ecke schräg (SH-207, Visio: „WS Ecke schräg“): Wände oben und links, Fünfeck mit schräger Front (45°),
+# Schenkel 35 cm tief, gestrichelt ohne Füllung; die Türfuge parallel zur Schräge als Linie.
+master: Angled wall corner
+name.de: Wandschrank-Ecke schräg
+name.en: Angled wall corner
+name.es: Mueble alto de esquina achaflanado
+name.it: Pensile angolare obliquo
+name.fr: Meuble haut d'angle biais
+prompt.de: Eck-Oberschrank mit schräger Tür (60 x 60 cm, 35 cm tief) in Draufsicht, maßstäblich, gestrichelt (über der Schnittebene); die Größe steht in den Shape-Daten.
+prompt.en: Corner wall cabinet with an angled door (60 x 60 cm, 35 cm deep) in top view, to scale, dashed (above the section plane); the size is in the shape data.
+prompt.es: Mueble alto de esquina con puerta en chaflán (60 x 60 cm, 35 cm de fondo) en planta, a escala, discontinuo (sobre el plano de corte); el tamaño está en los datos de la forma.
+prompt.it: Pensile angolare con anta obliqua (60 x 60 cm, profondo 35 cm) in pianta, in scala, tratteggiato (sopra il piano di sezione); le dimensioni sono nei dati della forma.
+prompt.fr: Meuble haut d'angle à porte biaise (60 x 60 cm, 35 cm de profondeur) vu de dessus, à l'échelle, en tirets (au-dessus du plan de coupe) ; la taille est dans les données de la forme.
+keywords.de: Eck-Oberschrank, Diagonalschrank, Wandschrank, Hängeschrank, Ecke, Küche
+keywords.en: angled wall corner, diagonal corner wall cabinet, wall cabinet, corner, kitchen
+keywords.es: mueble alto de esquina, chaflán, rinconero alto, esquina, cocina
+keywords.it: pensile angolare, anta obliqua, pensile, angolo, cucina
+keywords.fr: meuble haut d'angle, porte biaise, meuble haut, angle, cuisine
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+scale: 1:50
+
+[Shape]
+Width = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Width.us = SETATREF(Prop.Width,SETATREFEVAL(SETATREFEXPR()+0 in))
+Height = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 mm))
+Height.us = SETATREF(Prop.Depth,SETATREFEVAL(SETATREFEXPR()+0 in))
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+LinePattern = 2
+BeginArrow = 0
+EndArrow = 0
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 8 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.08)
+
+[Property]
+Width: Type = 2
+       Label.de = "Breite"
+       Label.en = "Width"
+       Label.es = "Anchura"
+       Label.it = "Larghezza"
+       Label.fr = "Largeur"
+       Prompt.de = "Breite (quer zur Vorderseite)"
+       Prompt.en = "Width (along the front)"
+       Prompt.es = "Anchura (a lo largo del frente)"
+       Prompt.it = "Larghezza (lungo il fronte)"
+       Prompt.fr = "Largeur (le long de la façade)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 600 mm
+       Value.us = 23.62205 in
+Depth: Type = 2
+       Label.de = "Tiefe"
+       Label.en = "Depth"
+       Label.es = "Profundidad"
+       Label.it = "Profondità"
+       Label.fr = "Profondeur"
+       Prompt.de = "Tiefe (von vorn nach hinten)"
+       Prompt.en = "Depth (from front to back)"
+       Prompt.es = "Profundidad (de delante hacia atrás)"
+       Prompt.it = "Profondità (dal fronte al retro)"
+       Prompt.fr = "Profondeur (de l'avant vers l'arrière)"
+       Format = "0 u"
+       Format.us = "0.# u"
+       Value = 600 mm
+       Value.us = 23.62205 in
+
+# Umriss und Front
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.58333; Y = 0
+LineTo  X = Width; Y = Height*0.41667
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.44191; Y = 0
+LineTo  X = Width; Y = Height*0.55809

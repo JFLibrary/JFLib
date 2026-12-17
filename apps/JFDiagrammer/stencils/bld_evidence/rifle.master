@@ -1,0 +1,84 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Gewehr (SH-167): 110 x 15,6 cm, von der Seite, Mündung rechts: Schaft mit Abzugsbügel (Loch), Verschlussgehäuse darüber,
+# Lauf und Kastenmagazin, jedes eine Fläche mit Fuge.
+master: Rifle
+name.de: Gewehr
+name.en: Rifle
+name.es: Fusil
+name.it: Fucile
+name.fr: Fusil
+prompt.de: Gewehr von der Seite (Umriss), in echter Größe.
+prompt.en: Rifle from the side (outline), in real size.
+prompt.es: Fusil de lado (silueta), a tamaño real.
+prompt.it: Fucile di lato (sagoma), in scala reale.
+prompt.fr: Fusil de profil (silhouette), en taille réelle.
+keywords.de: Gewehr, Büchse, Langwaffe, Schusswaffe, Waffe, Tatort, Beweismittel
+keywords.en: rifle, long gun, firearm, gun, weapon, crime scene, evidence
+keywords.es: fusil, rifle, arma larga, arma de fuego, escena del crimen, pruebas
+keywords.it: fucile, carabina, arma lunga, arma da fuoco, scena del crimine, prove
+keywords.fr: fusil, carabine, arme d'épaule, arme à feu, scène de crime, preuves
+scale: 1:50
+
+[Shape]
+Width = 1100 mm
+Width.us = 43.30709 in
+Height = 156 mm
+Height.us = 6.14173 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*User.S
+   Value.us = 0.04 in*User.S
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = 0
+Row  X = 0; Y = Height*0.5; DirX = 0; DirY = 0
+
+# Schaft mit Abzugsbügel
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width*0.25455; Y = Height*0.46154
+LineTo  X = Width*0.31364; Y = Height*0.51282
+LineTo  X = Width*0.31818; Y = Height*0.30769
+LineTo  X = Width*0.39273; Y = Height*0.30769
+LineTo  X = Width*0.39818; Y = Height*0.55128
+LineTo  X = Width*0.72727; Y = Height*0.55128
+LineTo  X = Width*0.75455; Y = Height*0.62821
+LineTo  X = Width*0.75455; Y = Height*0.75641
+LineTo  X = Width*0.28182; Y = Height*0.75641
+LineTo  X = Width*0.22727; Y = Height*0.83333
+LineTo  X = 0; Y = Height*0.89744
+LineTo  X = 0; Y = 0
+MoveTo  X = Width*0.33273; Y = Height*0.35897
+LineTo  X = Width*0.38182; Y = Height*0.35897
+LineTo  X = Width*0.38182; Y = Height*0.47436
+LineTo  X = Width*0.33273; Y = Height*0.47436
+LineTo  X = Width*0.33273; Y = Height*0.35897
+
+# Verschlussgehäuse
+[Geometry]
+MoveTo  X = Width*0.28727; Y = Height*0.79487
+LineTo  X = Width*0.50909; Y = Height*0.79487
+LineTo  X = Width*0.50909; Y = Height
+LineTo  X = Width*0.28727; Y = Height
+LineTo  X = Width*0.28727; Y = Height*0.79487
+
+# Lauf
+[Geometry]
+MoveTo  X = Width*0.51455; Y = Height*0.82051
+LineTo  X = Width; Y = Height*0.82051
+LineTo  X = Width; Y = Height*0.9359
+LineTo  X = Width*0.51455; Y = Height*0.9359
+LineTo  X = Width*0.51455; Y = Height*0.82051
+
+# Magazin
+[Geometry]
+MoveTo  X = Width*0.40727; Y = Height*0.24359
+LineTo  X = Width*0.46; Y = Height*0.24359
+LineTo  X = Width*0.46364; Y = Height*0.51282
+LineTo  X = Width*0.40727; Y = Height*0.51282
+LineTo  X = Width*0.40727; Y = Height*0.24359

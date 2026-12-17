@@ -36,9 +36,17 @@ const MARGIN: f64 = 2.0;
 // (JD13) nothing is recomputed: the instance inherits the values the build computed for the
 // master (only its pin is its own); a recalculation per icon made a stencil of 150 masters take
 // minutes, the engine's incremental path growing with the document
+// (JD50) a document whose first page has shapes (a drawing's own masters) or no page at all (some
+// stencils of other programs) gets an empty page of its own inside the transaction
 pub(crate) fn master_icon(doc: &mut Document, m: MasterRef) -> Result<Vec<u8>, EditError> {
-    let page = doc.pages().next().ok_or(EditError::NoPage)?;
+    let first = doc.pages().next();
+    let empty = first.filter(|&p| doc.top_shapes(Owner::Page(p)).next().is_none());
     let mut tx = doc.transaction("icon");
+    let page = match (empty, first) {
+        (Some(p), _) => p,
+        (None, Some(like)) => tx.add_page_like(like, "Icon", "Icon", false, None)?,
+        (None, None) => tx.add_page("Icon", "Icon", false, None)?,
+    };
     let shape = tx.add_instance(Owner::Page(page), m, 0.0, 0.0)?;
     let d = tx.doc();
     let drawing = render::build(d, page, &mut ApproxMeasure, &Options { background: false, hidden_layers: true, print: false });
@@ -408,7 +416,7 @@ fn nearest(pal: &[[u8; 3]], c: [u8; 3]) -> usize {
 }
 
 // the ICO file of 32 x 32 pixels (None: transparent), 4 bits per pixel
-fn ico(pixels: &[Option<[u8; 3]>]) -> Vec<u8> {
+pub(crate) fn ico(pixels: &[Option<[u8; 3]>]) -> Vec<u8> {
     // entry 0 black (the transparent pixels' colour), then up to 15 colours
     let hist = histogram(pixels);
     let without_black: Vec<([u8; 3], u32)> = hist.iter().copied().filter(|(c, _)| *c != [0, 0, 0]).collect();

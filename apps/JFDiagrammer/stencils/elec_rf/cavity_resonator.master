@@ -1,0 +1,134 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Hohlraumresonator: ein Rechteck 10 x 8 mm mit doppelter Wand (innen 7,2 x 5,2 mm) auf dem Übertragungsweg,
+# waagrecht 20 x 10 mm; zwei Tore (Durchgang) oder nur das linke (Reaktion, Kontextmenü; dann liegt der
+# zweite Punkt auf dem ersten).  Visios „Resonator“.  Unsicher: die Form (eigene Annahme).
+master: Cavity resonator
+name.de: Hohlraumresonator
+name.en: Cavity resonator
+name.es: Resonador de cavidad
+name.it: Risonatore a cavità
+name.fr: Résonateur à cavité
+prompt.de: Hohlraumresonator: ein Rechteck mit doppelter Wand, als Durchgangsresonator mit zwei Toren oder als Reaktionsresonator mit einem. Varianten im Kontextmenü.
+prompt.en: Cavity resonator: a rectangle with a double wall, as a transmission resonator with two ports or as a reaction resonator with one. Variants in the context menu.
+prompt.es: Resonador de cavidad: un rectángulo de doble pared, como resonador de transmisión con dos puertos o de reacción con uno. Variantes en el menú contextual.
+prompt.it: Risonatore a cavità: un rettangolo a doppia parete, come risonatore di trasmissione con due porte o di reazione con una. Varianti nel menu contestuale.
+prompt.fr: Résonateur à cavité : un rectangle à double paroi, en résonateur de transmission à deux accès ou de réaction à un accès. Variantes dans le menu contextuel.
+keywords.de: Hohlraumresonator, Resonator, Topfkreis, Hohlraum, Schwingkreis, Wellenleiter, Hochfrequenz
+keywords.en: cavity resonator, resonator, cavity, resonant circuit, waveguide, microwave
+keywords.es: resonador de cavidad, resonador, cavidad, circuito resonante, guía de onda, microondas
+keywords.it: risonatore a cavità, risonatore, cavità, circuito risonante, guida d'onda, microonde
+keywords.fr: résonateur à cavité, résonateur, cavité, circuit résonant, guide d'ondes, hyperfréquence
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 20 mm
+Width.us = 0.8 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;RF"
+Ports:  Value = MAX(0,LOOKUP(Prop.Ports,Prop.Ports.Format))
+
+[Property]
+Ports:  Type = 1
+        Label.de = "Tore"
+        Label.en = "Ports"
+        Label.es = "Puertos"
+        Label.it = "Porte"
+        Label.fr = "Accès"
+        Prompt.de = "Durchgangsresonator (zwei Tore) oder Reaktionsresonator (ein Tor)"
+        Prompt.en = "Transmission resonator (two ports) or reaction resonator (one port)"
+        Prompt.es = "Resonador de transmisión (dos puertos) o de reacción (un puerto)"
+        Prompt.it = "Risonatore di trasmissione (due porte) o di reazione (una porta)"
+        Prompt.fr = "Résonateur de transmission (deux accès) ou de réaction (un accès)"
+        Format.de = "Zwei;Eins"
+        Format.en = "Two;One"
+        Format.es = "Dos;Uno"
+        Format.it = "Due;Una"
+        Format.fr = "Deux;Un"
+        Value = INDEX(0,Prop.Ports.Format)
+
+[Actions]
+Ports:  Action = 0
+        Menu.de = "Tore"
+        Menu.en = "Ports"
+        Menu.es = "Puertos"
+        Menu.it = "Porte"
+        Menu.fr = "Accès"
+Ports0:  Action = SETF(GETREF(Prop.Ports),"INDEX(0,Prop.Ports.Format)")
+        Checked = User.Ports=0; FlyoutChild = TRUE
+        Menu.de = "Zwei"
+        Menu.en = "Two"
+        Menu.es = "Dos"
+        Menu.it = "Due"
+        Menu.fr = "Deux"
+Ports1:  Action = SETF(GETREF(Prop.Ports),"INDEX(1,Prop.Ports.Format)")
+        Checked = User.Ports=1; FlyoutChild = TRUE
+        Menu.de = "Eins"
+        Menu.en = "One"
+        Menu.es = "Uno"
+        Menu.it = "Una"
+        Menu.fr = "Un"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+Row  X = IF(User.Ports=0,Width,0); Y = Height*0.5; DirX = IF(User.Ports=0,-1,1); DirY = 0
+
+[Geometry]
+MoveTo  X = Width*0.25; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.1
+LineTo  X = Width*0.75; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.9
+LineTo  X = Width*0.25; Y = Height*0.1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.32; Y = Height*0.24
+LineTo  X = Width*0.68; Y = Height*0.24
+LineTo  X = Width*0.68; Y = Height*0.76
+LineTo  X = Width*0.32; Y = Height*0.76
+LineTo  X = Width*0.32; Y = Height*0.24
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width*0.25; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Ports=0)
+NoFill = TRUE
+MoveTo  X = Width*0.75; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5

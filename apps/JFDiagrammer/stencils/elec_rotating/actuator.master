@@ -1,0 +1,192 @@
+# Erzeugt von stencils/make_electrical.py (JD30) -- nicht von Hand ändern.
+# Betätigung (IEC 60617-2, Betätigungen): das Kennzeichen links, die gestrichelte Wirkverbindung nach
+# rechts zum Verbindungspunkt.  Art im Kontextmenü: Hand allgemein (Querstrich), Drücken, Ziehen
+# (eckige Klammer), Drehen (Stufe), Pilzdruckknopf (Halbkreis, Not-Halt), Rolle (Kreis).  Visios
+# „Manuelle Steuerung“.
+master: Actuator
+name.de: Betätigung
+name.en: Actuator
+name.es: Accionamiento
+name.it: Azionamento
+name.fr: Commande
+prompt.de: Betätigung nach IEC 60617-2 am Ende einer Wirkverbindung: Hand allgemein, Drücken, Ziehen, Drehen, Pilzdruckknopf oder Rolle. Varianten im Kontextmenü.
+prompt.en: Actuator to IEC 60617-2 at the end of a mechanical link: manual general, pushing, pulling, turning, mushroom head or roller. Variants in the context menu.
+prompt.es: Accionamiento según IEC 60617-2 al final de un enlace mecánico: manual, presión, tracción, giro, seta o rodillo. Variantes en el menú contextual.
+prompt.it: Azionamento secondo IEC 60617-2 all'estremità di un collegamento meccanico: manuale, pressione, trazione, rotazione, fungo o rullo. Varianti nel menu contestuale.
+prompt.fr: Commande selon la CEI 60617-2 au bout d'une liaison mécanique : manuelle, poussée, traction, rotation, coup de poing ou galet. Variantes dans le menu contextuel.
+keywords.de: Betätigung, Handbetätigung, Drücken, Ziehen, Drehen, Pilzdruckknopf, Wirkverbindung, IEC 60617-2
+keywords.en: actuator, manual operation, push, pull, turn, mushroom head, mechanical link, IEC 60617-2
+keywords.es: accionamiento, manual, presión, tracción, giro, seta, enlace mecánico, IEC 60617-2
+keywords.it: azionamento, manuale, pressione, trazione, rotazione, fungo, collegamento meccanico, IEC 60617-2
+keywords.fr: commande, manuelle, poussée, traction, rotation, coup de poing, liaison mécanique, CEI 60617-2
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# die Beschriftung neben dem Symbol, aufrecht wie bei Visios Elektro-Shapes; die Breite mit
+# Spielraum für die fette Schrift mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Electrical;Machine"
+Kind:  Value = MAX(0,LOOKUP(Prop.Kind,Prop.Kind.Format))
+
+[Property]
+Kind:  Type = 1
+        Label.de = "Art"
+        Label.en = "Kind"
+        Label.es = "Tipo"
+        Label.it = "Tipo"
+        Label.fr = "Type"
+        Prompt.de = "Hand allgemein, Drücken, Ziehen, Drehen, Pilzdruckknopf oder Rolle"
+        Prompt.en = "Manual general, pushing, pulling, turning, mushroom head or roller"
+        Prompt.es = "Manual general, presión, tracción, giro, seta o rodillo"
+        Prompt.it = "Manuale generale, pressione, trazione, rotazione, fungo o rullo"
+        Prompt.fr = "Manuelle générale, poussée, traction, rotation, coup de poing ou galet"
+        Format.de = "Hand, allgemein;Drücken;Ziehen;Drehen;Pilzdruckknopf;Rolle"
+        Format.en = "Manual, general;Pushing;Pulling;Turning;Mushroom head;Roller"
+        Format.es = "Manual, general;Presión;Tracción;Giro;Seta;Rodillo"
+        Format.it = "Manuale, generale;Pressione;Trazione;Rotazione;Fungo;Rullo"
+        Format.fr = "Manuelle, générale;Poussée;Traction;Rotation;Coup de poing;Galet"
+        Value = INDEX(0,Prop.Kind.Format)
+
+[Actions]
+Kind:  Action = 0
+        Menu.de = "Art"
+        Menu.en = "Kind"
+        Menu.es = "Tipo"
+        Menu.it = "Tipo"
+        Menu.fr = "Type"
+Kind0:  Action = SETF(GETREF(Prop.Kind),"INDEX(0,Prop.Kind.Format)")
+        Checked = User.Kind=0; FlyoutChild = TRUE
+        Menu.de = "Hand, allgemein"
+        Menu.en = "Manual, general"
+        Menu.es = "Manual, general"
+        Menu.it = "Manuale, generale"
+        Menu.fr = "Manuelle, générale"
+Kind1:  Action = SETF(GETREF(Prop.Kind),"INDEX(1,Prop.Kind.Format)")
+        Checked = User.Kind=1; FlyoutChild = TRUE
+        Menu.de = "Drücken"
+        Menu.en = "Pushing"
+        Menu.es = "Presión"
+        Menu.it = "Pressione"
+        Menu.fr = "Poussée"
+Kind2:  Action = SETF(GETREF(Prop.Kind),"INDEX(2,Prop.Kind.Format)")
+        Checked = User.Kind=2; FlyoutChild = TRUE
+        Menu.de = "Ziehen"
+        Menu.en = "Pulling"
+        Menu.es = "Tracción"
+        Menu.it = "Trazione"
+        Menu.fr = "Traction"
+Kind3:  Action = SETF(GETREF(Prop.Kind),"INDEX(3,Prop.Kind.Format)")
+        Checked = User.Kind=3; FlyoutChild = TRUE
+        Menu.de = "Drehen"
+        Menu.en = "Turning"
+        Menu.es = "Giro"
+        Menu.it = "Rotazione"
+        Menu.fr = "Rotation"
+Kind4:  Action = SETF(GETREF(Prop.Kind),"INDEX(4,Prop.Kind.Format)")
+        Checked = User.Kind=4; FlyoutChild = TRUE
+        Menu.de = "Pilzdruckknopf"
+        Menu.en = "Mushroom head"
+        Menu.es = "Seta"
+        Menu.it = "Fungo"
+        Menu.fr = "Coup de poing"
+Kind5:  Action = SETF(GETREF(Prop.Kind),"INDEX(5,Prop.Kind.Format)")
+        Checked = User.Kind=5; FlyoutChild = TRUE
+        Menu.de = "Rolle"
+        Menu.en = "Roller"
+        Menu.es = "Rodillo"
+        Menu.it = "Rullo"
+        Menu.fr = "Galet"
+
+[Controls]
+Row_1:  X = Width*0.5; Y = Height+1 mm+0.5*(ABS(SIN(Angle))*TxtWidth+ABS(COS(Angle))*TxtHeight)
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.44; Y = Height*0.5
+LineTo  X = Width*0.54; Y = Height*0.5
+MoveTo  X = Width*0.61; Y = Height*0.5
+LineTo  X = Width*0.71; Y = Height*0.5
+MoveTo  X = Width*0.78; Y = Height*0.5
+LineTo  X = Width*0.88; Y = Height*0.5
+MoveTo  X = Width*0.95; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+
+[Geometry]
+NoShow = NOT(User.Kind=0)
+NoFill = TRUE
+MoveTo  X = Width*0.44; Y = Height*0.7
+LineTo  X = Width*0.44; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Kind=1)
+NoFill = TRUE
+MoveTo  X = Width*0.44; Y = Height*0.7
+LineTo  X = Width*0.3; Y = Height*0.7
+LineTo  X = Width*0.3; Y = Height*0.3
+LineTo  X = Width*0.44; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Kind=2)
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.7
+LineTo  X = Width*0.44; Y = Height*0.7
+LineTo  X = Width*0.44; Y = Height*0.3
+LineTo  X = Width*0.3; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Kind=3)
+NoFill = TRUE
+MoveTo  X = Width*0.3; Y = Height*0.7
+LineTo  X = Width*0.44; Y = Height*0.7
+LineTo  X = Width*0.44; Y = Height*0.3
+LineTo  X = Width*0.58; Y = Height*0.3
+
+[Geometry]
+NoShow = NOT(User.Kind=4)
+NoFill = TRUE
+MoveTo  X = Width*0.44; Y = Height*0.7
+EllipticalArcTo  X = Width*0.44; Y = Height*0.3; A = Width*0.24; B = Height*0.5; C = 0 deg; D = Width/Height
+LineTo  X = Width*0.44; Y = Height*0.7
+
+[Geometry]
+NoShow = NOT(User.Kind=5)
+NoFill = TRUE
+Ellipse  X = Width*0.32; Y = Height*0.5; A = Width*0.44; B = Height*0.5; C = Width*0.32; D = Height*0.62

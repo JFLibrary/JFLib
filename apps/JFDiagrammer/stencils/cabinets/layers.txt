@@ -1,0 +1,10 @@
+# (JD52, SH-G02) the layers and shape categories of this stencil's masters (stencils/README.md:
+# Ebenen und Kategorien); written by hand, the make_*.py generators leave this file alone
+layer: Fixtures, Cabinet
+shape_categories: Furniture
+
+[*_end_shelf, rail_*]
+layer: Fixtures, Counter Or Shelf
+
+[locker]
+layer: Furniture

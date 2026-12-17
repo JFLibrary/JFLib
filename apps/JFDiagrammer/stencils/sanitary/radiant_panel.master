@@ -1,0 +1,219 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Strahlungsheizung (SH-205, Visio: Strahlungsheizung (ob.), Strahlungsheizung (vo.)): Deckenstrahlplatte;
+# Draufsicht 1500 x 600 mm mit vier Registerrohren längs (Schlitze), Vorderansicht 1500 x 400 mm: die Platte
+# (60 mm) unter der Decke, darunter fünf Wellen der Wärmestrahlung mit Pfeilspitzen (Deutung).  Anschlüsse am
+# linken Ende: 1 Vorlauf, 2 Rücklauf.
+master: Radiant panel
+name.de: Strahlungsheizung
+name.en: Radiant panel
+name.es: Panel radiante
+name.it: Pannello radiante
+name.fr: Panneau rayonnant
+prompt.de: Deckenstrahlplatte (Strahlungsheizung) in echter Größe, Draufsicht mit den Registerrohren oder Vorderansicht mit der Wärmestrahlung; Vor- und Rücklauf an einem Ende.
+prompt.en: Ceiling radiant panel in real size, plan view with its register tubes or front view with the heat radiation; flow and return at one end.
+prompt.es: Panel radiante de techo a tamaño real, en planta con los tubos o de frente con la radiación; ida y retorno en un extremo.
+prompt.it: Pannello radiante a soffitto in grandezza reale, in pianta con i tubi o di fronte con l'irraggiamento; mandata e ritorno a un'estremità.
+prompt.fr: Panneau rayonnant de plafond en taille réelle, en plan avec ses tubes ou de face avec le rayonnement ; départ et retour à une extrémité.
+keywords.de: Strahlungsheizung, Deckenstrahlplatte, Strahlplatte, Deckenheizung, Strahlungsheizung oben, vorn, Heizung, Haustechnik, Grundriss
+keywords.en: radiant panel, ceiling radiant panel, radiant heating, top view, front view, heating, building services, floor plan
+keywords.es: panel radiante, calefacción radiante, calefacción, instalaciones, plano
+keywords.it: pannello radiante, riscaldamento radiante, riscaldamento, impianti, pianta
+keywords.fr: panneau rayonnant, chauffage rayonnant, chauffage, CVC, plan
+scale: 1:50
+
+[Shape]
+Width = 1500 mm
+Width.us = 60 in
+Height = 600 mm
+Height.us = 24 in
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier
+J: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+msvShapeCategories: Value = "Building;Heating"
+View: Value = MAX(0,LOOKUP(Prop.View,Prop.View.Format))
+# Breite und Höhe jeder Ansicht (echte Maße, Konstanten: beim Ablegen außerhalb des Achterbereichs
+# mit dem Shape umgerechnet); BW und BH die der aktuellen, die das Kontextmenü einsetzt
+W0: Value = 1500 mm
+    Value.us = 60 in
+H0: Value = 600 mm
+    Value.us = 24 in
+W1: Value = 1500 mm
+    Value.us = 60 in
+H1: Value = 400 mm
+    Value.us = 16 in
+BW: Value = IF(User.View=0,User.W0,User.W1)
+BH: Value = IF(User.View=0,User.H0,User.H1)
+
+[Property]
+View: Type = 1
+      Label.de = "Ansicht"
+      Label.en = "View"
+      Label.es = "Vista"
+      Label.it = "Vista"
+      Label.fr = "Vue"
+      Prompt.de = "Draufsicht (von oben) oder Vorderansicht (von vorn)"
+      Prompt.en = "Plan view (from above) or front view"
+      Prompt.es = "Vista en planta (desde arriba) o vista frontal"
+      Prompt.it = "Vista in pianta (dall'alto) o vista frontale"
+      Prompt.fr = "Vue en plan (de dessus) ou vue de face"
+      Format.de = "Draufsicht;Vorderansicht"
+      Format.en = "Plan view;Front view"
+      Format.es = "Vista en planta;Vista frontal"
+      Format.it = "Vista in pianta;Vista frontale"
+      Format.fr = "Vue en plan;Vue de face"
+      Value = INDEX(0,Prop.View.Format)
+
+[Actions]
+View: Action = 0
+      Menu.de = "Ansicht"
+      Menu.en = "View"
+      Menu.es = "Vista"
+      Menu.it = "Vista"
+      Menu.fr = "Vue"
+View0: Action = SETF(GETREF(Prop.View),"INDEX(0,Prop.View.Format)")+SETF(GETREF(Width),"User.BW")+SETF(GETREF(Height),"User.BH")
+       Checked = User.View=0; FlyoutChild = TRUE
+       Menu.de = "Draufsicht"
+       Menu.en = "Plan view"
+       Menu.es = "Vista en planta"
+       Menu.it = "Vista in pianta"
+       Menu.fr = "Vue en plan"
+View1: Action = SETF(GETREF(Prop.View),"INDEX(1,Prop.View.Format)")+SETF(GETREF(Width),"User.BW")+SETF(GETREF(Height),"User.BH")
+       Checked = User.View=1; FlyoutChild = TRUE
+       Menu.de = "Vorderansicht"
+       Menu.en = "Front view"
+       Menu.es = "Vista frontal"
+       Menu.it = "Vista frontale"
+       Menu.fr = "Vue de face"
+
+[Connection]
+Row  X = 0; Y = IF(User.View=1,Height*0.9,Height*0.35); DirX = 1; DirY = 0
+Row  X = 0; Y = IF(User.View=1,Height*0.95,Height*0.65); DirX = 1; DirY = 0
+
+# Draufsicht: Platte
+[Geometry]
+NoShow = NOT(User.View=0)
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Registerrohre (Schlitze)
+[Geometry]
+NoShow = NOT(User.View=0)
+MoveTo  X = Width*0.04; Y = Height*0.2-User.J*0.3
+LineTo  X = Width*0.96; Y = Height*0.2-User.J*0.3
+LineTo  X = Width*0.96; Y = Height*0.2+User.J*0.3
+LineTo  X = Width*0.04; Y = Height*0.2+User.J*0.3
+LineTo  X = Width*0.04; Y = Height*0.2-User.J*0.3
+
+[Geometry]
+NoShow = NOT(User.View=0)
+MoveTo  X = Width*0.04; Y = Height*0.4-User.J*0.3
+LineTo  X = Width*0.96; Y = Height*0.4-User.J*0.3
+LineTo  X = Width*0.96; Y = Height*0.4+User.J*0.3
+LineTo  X = Width*0.04; Y = Height*0.4+User.J*0.3
+LineTo  X = Width*0.04; Y = Height*0.4-User.J*0.3
+
+[Geometry]
+NoShow = NOT(User.View=0)
+MoveTo  X = Width*0.04; Y = Height*0.6-User.J*0.3
+LineTo  X = Width*0.96; Y = Height*0.6-User.J*0.3
+LineTo  X = Width*0.96; Y = Height*0.6+User.J*0.3
+LineTo  X = Width*0.04; Y = Height*0.6+User.J*0.3
+LineTo  X = Width*0.04; Y = Height*0.6-User.J*0.3
+
+[Geometry]
+NoShow = NOT(User.View=0)
+MoveTo  X = Width*0.04; Y = Height*0.8-User.J*0.3
+LineTo  X = Width*0.96; Y = Height*0.8-User.J*0.3
+LineTo  X = Width*0.96; Y = Height*0.8+User.J*0.3
+LineTo  X = Width*0.04; Y = Height*0.8+User.J*0.3
+LineTo  X = Width*0.04; Y = Height*0.8-User.J*0.3
+
+# Vorderansicht: Platte
+[Geometry]
+NoShow = NOT(User.View=1)
+MoveTo  X = 0; Y = Height*0.85
+LineTo  X = Width; Y = Height*0.85
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = Height*0.85
+
+# Wärmestrahlung (Wellen)
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.View=1)
+MoveTo  X = Width*0.1; Y = Height*0.8
+LineTo  X = Width*0.1+User.J*0.8; Y = Height*0.7
+LineTo  X = Width*0.1-User.J*0.8; Y = Height*0.6
+LineTo  X = Width*0.1+User.J*0.8; Y = Height*0.5
+LineTo  X = Width*0.1-User.J*0.8; Y = Height*0.4
+LineTo  X = Width*0.1+User.J*0.8; Y = Height*0.3
+LineTo  X = Width*0.1; Y = Height*0.24
+MoveTo  X = Width*0.3; Y = Height*0.8
+LineTo  X = Width*0.3+User.J*0.8; Y = Height*0.7
+LineTo  X = Width*0.3-User.J*0.8; Y = Height*0.6
+LineTo  X = Width*0.3+User.J*0.8; Y = Height*0.5
+LineTo  X = Width*0.3-User.J*0.8; Y = Height*0.4
+LineTo  X = Width*0.3+User.J*0.8; Y = Height*0.3
+LineTo  X = Width*0.3; Y = Height*0.24
+MoveTo  X = Width*0.5; Y = Height*0.8
+LineTo  X = Width*0.5+User.J*0.8; Y = Height*0.7
+LineTo  X = Width*0.5-User.J*0.8; Y = Height*0.6
+LineTo  X = Width*0.5+User.J*0.8; Y = Height*0.5
+LineTo  X = Width*0.5-User.J*0.8; Y = Height*0.4
+LineTo  X = Width*0.5+User.J*0.8; Y = Height*0.3
+LineTo  X = Width*0.5; Y = Height*0.24
+MoveTo  X = Width*0.7; Y = Height*0.8
+LineTo  X = Width*0.7+User.J*0.8; Y = Height*0.7
+LineTo  X = Width*0.7-User.J*0.8; Y = Height*0.6
+LineTo  X = Width*0.7+User.J*0.8; Y = Height*0.5
+LineTo  X = Width*0.7-User.J*0.8; Y = Height*0.4
+LineTo  X = Width*0.7+User.J*0.8; Y = Height*0.3
+LineTo  X = Width*0.7; Y = Height*0.24
+MoveTo  X = Width*0.9; Y = Height*0.8
+LineTo  X = Width*0.9+User.J*0.8; Y = Height*0.7
+LineTo  X = Width*0.9-User.J*0.8; Y = Height*0.6
+LineTo  X = Width*0.9+User.J*0.8; Y = Height*0.5
+LineTo  X = Width*0.9-User.J*0.8; Y = Height*0.4
+LineTo  X = Width*0.9+User.J*0.8; Y = Height*0.3
+LineTo  X = Width*0.9; Y = Height*0.24
+
+# Pfeilspitzen
+[Geometry]
+NoShow = NOT(User.View=1)
+MoveTo  X = Width*0.1; Y = Height*0.08
+LineTo  X = Width*0.1-User.J*1.1; Y = Height*0.24
+LineTo  X = Width*0.1+User.J*1.1; Y = Height*0.24
+LineTo  X = Width*0.1; Y = Height*0.08
+
+[Geometry]
+NoShow = NOT(User.View=1)
+MoveTo  X = Width*0.3; Y = Height*0.08
+LineTo  X = Width*0.3-User.J*1.1; Y = Height*0.24
+LineTo  X = Width*0.3+User.J*1.1; Y = Height*0.24
+LineTo  X = Width*0.3; Y = Height*0.08
+
+[Geometry]
+NoShow = NOT(User.View=1)
+MoveTo  X = Width*0.5; Y = Height*0.08
+LineTo  X = Width*0.5-User.J*1.1; Y = Height*0.24
+LineTo  X = Width*0.5+User.J*1.1; Y = Height*0.24
+LineTo  X = Width*0.5; Y = Height*0.08
+
+[Geometry]
+NoShow = NOT(User.View=1)
+MoveTo  X = Width*0.7; Y = Height*0.08
+LineTo  X = Width*0.7-User.J*1.1; Y = Height*0.24
+LineTo  X = Width*0.7+User.J*1.1; Y = Height*0.24
+LineTo  X = Width*0.7; Y = Height*0.08
+
+[Geometry]
+NoShow = NOT(User.View=1)
+MoveTo  X = Width*0.9; Y = Height*0.08
+LineTo  X = Width*0.9-User.J*1.1; Y = Height*0.24
+LineTo  X = Width*0.9+User.J*1.1; Y = Height*0.24
+LineTo  X = Width*0.9; Y = Height*0.08

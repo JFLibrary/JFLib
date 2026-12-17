@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>USB stick, 3-D: a memory stick with its plug</title>
+  <polygon class="screen" points="5,21 18,21 20.5,18.5 7.5,18.5" fill="#ECF0F5"/>
+  <polygon class="top" points="18,21 20.5,18.5 20.5,29.5 18,32" fill="#D8E1EA"/>
+  <rect class="screen" x="5" y="21" width="13" height="11" fill="#ECF0F5"/>
+  <rect class="deep" x="7.5" y="23" width="3.4" height="2.8" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="7.5" y="28.2" width="3.4" height="2.8" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="17,16 57,16 61,12 21,12" fill="#D8E1EA"/>
+  <polygon class="side" points="57,16 61,12 61,33 57,37" fill="#6C8EB1"/>
+  <rect class="front" x="17" y="16" width="40" height="21" fill="#ACBFD3"/>
+  <rect class="screen" x="23" y="20.5" width="22" height="12" rx="1" fill="#ECF0F5" stroke-width="0.75"/>
+  <polyline class="deep" points="26.5,26.5 41.5,26.5" stroke="#415D7A" stroke-width="1.2"/>
+  <circle class="deep" cx="51.5" cy="21.5" r="1.6" fill="#415D7A" stroke="none"/>
+  <circle class="ok" cx="51.5" cy="31.5" r="1" fill="#3C9A5F" stroke="none"/>
+</svg>

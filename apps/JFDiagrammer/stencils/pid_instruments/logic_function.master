@@ -1,0 +1,144 @@
+# Erzeugt von stencils/make_pid.py (JD38) -- nicht von Hand ändern.
+# Verknüpfung (IEC 60617-12 statt ISAs Schrift „AND“/„OR“, F2): Kasten 10 x 20 mm mit dem Zeichen als
+# Textfeld; NICHT mit dem Negationskreis am Ausgang.  Visio: UND-Schaltung, ODER-Schaltung, NICHT-Schaltung.
+master: Logic function
+name.de: Verknüpfung
+name.en: Logic function
+name.es: Función lógica
+name.it: Funzione logica
+name.fr: Fonction logique
+prompt.de: Binäre Verknüpfung in einer Steuerung: Kasten mit dem Zeichen nach IEC 60617-12 (&, ≥1, 1, =1); Eingänge links, Ausgang rechts. Varianten im Kontextmenü.
+prompt.en: Binary logic function in a control: a box with the sign to IEC 60617-12 (&, ≥1, 1, =1); inputs left, output right. Variants in the context menu.
+prompt.es: Función lógica binaria: una caja con el signo según IEC 60617-12 (&, ≥1, 1, =1); entradas a la izquierda, salida a la derecha. Variantes en el menú contextual.
+prompt.it: Funzione logica binaria: una scatola con il segno secondo IEC 60617-12 (&, ≥1, 1, =1); ingressi a sinistra, uscita a destra. Varianti nel menu contestuale.
+prompt.fr: Fonction logique binaire : une boîte avec le signe selon la CEI 60617-12 (&, ≥1, 1, =1) ; entrées à gauche, sortie à droite. Variantes dans le menu contextuel.
+keywords.de: UND, ODER, NICHT, Verknüpfung, Logik, Verriegelung, UND-Schaltung, ODER-Schaltung, NICHT-Schaltung
+keywords.en: AND, OR, NOT, logic, gate, interlock logic, binary
+keywords.es: Y, O, NO, lógica, puerta, binario
+keywords.it: AND, OR, NOT, logica, porta, binario
+keywords.fr: ET, OU, NON, logique, porte, binaire
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 20 mm
+Height.us = 0.8 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# der Text im Symbol, aufrecht
+TxtWidth = Width*0.9
+TxtHeight = Height*0.8
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+VerticalAlign = 1
+
+[User]
+msvShapeCategories:  Value = "Process;Instrument"
+Logic:  Value = MAX(0,LOOKUP(Prop.Logic,Prop.Logic.Format))
+
+[Property]
+Logic:  Type = 1
+        Label.de = "Verknüpfung"
+        Label.en = "Function"
+        Label.es = "Función"
+        Label.it = "Funzione"
+        Label.fr = "Fonction"
+        Prompt.de = "UND, ODER, NICHT oder exklusives ODER (Zeichen nach IEC 60617-12)"
+        Prompt.en = "AND, OR, NOT or exclusive OR (signs to IEC 60617-12)"
+        Prompt.es = "Y, O, NO u O exclusivo (signos según IEC 60617-12)"
+        Prompt.it = "AND, OR, NOT o OR esclusivo (segni secondo IEC 60617-12)"
+        Prompt.fr = "ET, OU, NON ou OU exclusif (signes selon la CEI 60617-12)"
+        Format.de = "UND;ODER;NICHT;Exklusives ODER"
+        Format.en = "AND;OR;NOT;Exclusive OR"
+        Format.es = "Y;O;NO;O exclusivo"
+        Format.it = "AND;OR;NOT;OR esclusivo"
+        Format.fr = "ET;OU;NON;OU exclusif"
+        Value = INDEX(0,Prop.Logic.Format)
+
+[Actions]
+Logic:  Action = 0
+        Menu.de = "Verknüpfung"
+        Menu.en = "Function"
+        Menu.es = "Función"
+        Menu.it = "Funzione"
+        Menu.fr = "Fonction"
+Logic0:  Action = SETF(GETREF(Prop.Logic),"INDEX(0,Prop.Logic.Format)")
+        Checked = User.Logic=0; FlyoutChild = TRUE
+        Menu.de = "UND"
+        Menu.en = "AND"
+        Menu.es = "Y"
+        Menu.it = "AND"
+        Menu.fr = "ET"
+Logic1:  Action = SETF(GETREF(Prop.Logic),"INDEX(1,Prop.Logic.Format)")
+        Checked = User.Logic=1; FlyoutChild = TRUE
+        Menu.de = "ODER"
+        Menu.en = "OR"
+        Menu.es = "O"
+        Menu.it = "OR"
+        Menu.fr = "OU"
+Logic2:  Action = SETF(GETREF(Prop.Logic),"INDEX(2,Prop.Logic.Format)")
+        Checked = User.Logic=2; FlyoutChild = TRUE
+        Menu.de = "NICHT"
+        Menu.en = "NOT"
+        Menu.es = "NO"
+        Menu.it = "NOT"
+        Menu.fr = "NON"
+Logic3:  Action = SETF(GETREF(Prop.Logic),"INDEX(3,Prop.Logic.Format)")
+        Checked = User.Logic=3; FlyoutChild = TRUE
+        Menu.de = "Exklusives ODER"
+        Menu.en = "Exclusive OR"
+        Menu.es = "O exclusivo"
+        Menu.it = "OR esclusivo"
+        Menu.fr = "OU exclusif"
+
+[Field]
+Row  Value = INDEX(User.Logic,"&;≥1;1;=1"); Type = 0; Format = "@"
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Connection]
+Row  X = 0; Y = Height*0.75; DirX = 1; DirY = 0
+Row  X = 0; Y = Height*0.25; DirX = 1; DirY = 0
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+[Geometry]
+NoShow = NOT(User.Logic=2)
+NoFill = TRUE
+Ellipse  X = Width*0.9; Y = Height*0.5; A = Width; B = Height*0.5; C = Width*0.9; D = Height*0.55

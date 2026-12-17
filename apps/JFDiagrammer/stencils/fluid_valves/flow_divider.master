@@ -1,0 +1,186 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Stromteilventil (ISO 1219-1): Gehäuse 20 mm, Zufluss unten (Punkt 1), zwei Blenden in den Zweigen zu den
+# Abflüssen oben (Punkte 2 und 3), Pfeile in Strömungsrichtung; als Teiler und Summierer mit Pfeilen in beide
+# Richtungen (Kontextmenü).  Visio: Strömungst…
+master: Flow divider
+name.de: Stromteilventil
+name.en: Flow divider
+name.es: Divisor de caudal
+name.it: Divisore di flusso
+name.fr: Diviseur de débit
+prompt.de: Stromteilventil nach ISO 1219-1: teilt den Zufluss unten auf zwei Abflüsse oben auf. Varianten im Kontextmenü.
+prompt.en: Flow divider to ISO 1219-1: it splits the inflow at the bottom into two outflows at the top. Variants in the context menu.
+prompt.es: Divisor de caudal según ISO 1219-1: reparte el caudal de entrada inferior en dos salidas superiores. Variantes en el menú contextual.
+prompt.it: Divisore di flusso secondo ISO 1219-1: divide il flusso in ingresso in basso in due uscite in alto. Varianti nel menu contestuale.
+prompt.fr: Diviseur de débit selon l'ISO 1219-1 : il partage le débit d'entrée en bas entre deux sorties en haut. Variantes dans le menu contextuel.
+keywords.de: Stromteilventil, Stromteiler, Mengenteiler, Stromsummierer, Gleichlauf, Hydraulik, ISO 1219
+keywords.en: flow divider, flow divider valve, flow combiner, synchronisation, hydraulics, ISO 1219
+keywords.es: divisor de caudal, válvula divisora, combinador, sincronización, hidráulica, ISO 1219
+keywords.it: divisore di flusso, valvola divisoria, combinatore, sincronismo, oleodinamica, ISO 1219
+keywords.fr: diviseur de débit, valve diviseuse, combineur, synchronisation, hydraulique, ISO 1219
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 30 mm
+Width.us = 1.2 in
+Height = 30 mm
+Height.us = 1.2 in
+# Linie aus der Verbinder-Liste (Stil 2, Variantenfarbe), ohne Linienenden; die Fläche aus
+# einer hellen Tönung der Variantenfarbe; die Schrift dunkel (Verbinder-Schrift 1)
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 1
+QuickStyleFillColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+FillForegnd = THEMEGUARD(MSOTINT(THEMEVAL(QuickStyleFillColor),85))
+FillBkgnd = FillForegnd
+ObjType = 1
+# Gruppe mit den Teilen Cover/Ink: ein Klick nimmt das ganze Symbol, die eigene Geometrie liegt dahinter
+SelectMode = 0
+DisplayMode = 1
+# die Beschriftung neben dem Symbol, aufrecht; die Breite mit Spielraum für die fette Schrift
+# mancher Designs
+TxtWidth = MAX(TEXTWIDTH(TheText)*1.15+1 mm,4 mm)
+TxtHeight = TEXTHEIGHT(TheText,TxtWidth)
+TxtPinX = Controls.Row_1
+TxtPinY = Controls.Row_1.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+TxtAngle = IF(BITXOR(FlipX,FlipY),1,-1)*Angle
+
+[User]
+msvShapeCategories:  Value = "Fluid;Valve"
+Function:  Value = MAX(0,LOOKUP(Prop.Function,Prop.Function.Format))
+
+[Property]
+Function:  Type = 1
+        Label.de = "Funktion"
+        Label.en = "Function"
+        Label.es = "Función"
+        Label.it = "Funzione"
+        Label.fr = "Fonction"
+        Prompt.de = "Nur teilen oder teilen und zusammenführen (Pfeile in beide Richtungen)"
+        Prompt.en = "Divide only, or divide and combine (arrows both ways)"
+        Prompt.es = "Solo dividir, o dividir y combinar (flechas en ambos sentidos)"
+        Prompt.it = "Solo dividere, o dividere e unire (frecce nei due sensi)"
+        Prompt.fr = "Diviser seulement, ou diviser et réunir (flèches dans les deux sens)"
+        Format.de = "Stromteiler;Stromteiler und -summierer"
+        Format.en = "Flow divider;Flow divider and combiner"
+        Format.es = "Divisor de caudal;Divisor y combinador de caudal"
+        Format.it = "Divisore di flusso;Divisore e combinatore di flusso"
+        Format.fr = "Diviseur de débit;Diviseur-combineur de débit"
+        Value = INDEX(0,Prop.Function.Format)
+
+[Actions]
+Function:  Action = 0
+        Menu.de = "Funktion"
+        Menu.en = "Function"
+        Menu.es = "Función"
+        Menu.it = "Funzione"
+        Menu.fr = "Fonction"
+Function0:  Action = SETF(GETREF(Prop.Function),"INDEX(0,Prop.Function.Format)")
+        Checked = User.Function=0; FlyoutChild = TRUE
+        Menu.de = "Stromteiler"
+        Menu.en = "Flow divider"
+        Menu.es = "Divisor de caudal"
+        Menu.it = "Divisore di flusso"
+        Menu.fr = "Diviseur de débit"
+Function1:  Action = SETF(GETREF(Prop.Function),"INDEX(1,Prop.Function.Format)")
+        Checked = User.Function=1; FlyoutChild = TRUE
+        Menu.de = "Stromteiler und -summierer"
+        Menu.en = "Flow divider and combiner"
+        Menu.es = "Divisor y combinador de caudal"
+        Menu.it = "Divisore e combinatore di flusso"
+        Menu.fr = "Diviseur-combineur de débit"
+
+[Controls]
+Row_1:  X = Width+1 mm+0.5*(ABS(SIN(Angle))*TxtHeight+ABS(COS(Angle))*TxtWidth); Y = Height*0.5
+        XDyn = Controls.Row_1; YDyn = Controls.Row_1.Y
+        XCon = (Controls.Row_1>Width/2)*2+2+IF(OR(HideText,STRSAME(SHAPETEXT(TheText),"")),5,0)
+        YCon = (Controls.Row_1.Y>Height/2)*2+2; CanGlue = FALSE
+        Tip.de = "Beschriftung verschieben"
+        Tip.en = "Move the label"
+        Tip.es = "Mover la etiqueta"
+        Tip.it = "Sposta l'etichetta"
+        Tip.fr = "Déplacer l'étiquette"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width*(1/3); Y = Height; DirX = 0; DirY = -1
+Row  X = Width*(2/3); Y = Height; DirX = 0; DirY = -1
+
+[Geometry]
+MoveTo  X = Width*(1/6); Y = Height*(1/6)
+LineTo  X = Width*(5/6); Y = Height*(1/6)
+LineTo  X = Width*(5/6); Y = Height*(5/6)
+LineTo  X = Width*(1/6); Y = Height*(5/6)
+LineTo  X = Width*(1/6); Y = Height*(1/6)
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height*(4/15)
+MoveTo  X = Width*(1/3); Y = Height
+LineTo  X = Width*(1/3); Y = Height*(4/15)
+LineTo  X = Width*(2/3); Y = Height*(4/15)
+LineTo  X = Width*(2/3); Y = Height
+MoveTo  X = Width*0.25; Y = Height*0.6
+LineTo  X = Width*0.3067; Y = Height*(8/15)
+LineTo  X = Width*0.25; Y = Height*(7/15)
+MoveTo  X = Width*(5/12); Y = Height*0.6
+LineTo  X = Width*0.36; Y = Height*(8/15)
+LineTo  X = Width*(5/12); Y = Height*(7/15)
+MoveTo  X = Width*(7/12); Y = Height*0.6
+LineTo  X = Width*0.64; Y = Height*(8/15)
+LineTo  X = Width*(7/12); Y = Height*(7/15)
+MoveTo  X = Width*0.75; Y = Height*0.6
+LineTo  X = Width*0.6933; Y = Height*(8/15)
+LineTo  X = Width*0.75; Y = Height*(7/15)
+
+[Part Ink]
+
+[Shape]
+# fest in der Linienfarbe des Symbols (Pfeilspitzen, Punkte, volle Flächen der Norm)
+LineColor = Sheet.1!LineColor
+LineWeight = Sheet.1!LineWeight
+LinePattern = 1
+FillForegnd = Sheet.1!LineColor
+FillBkgnd = Sheet.1!LineColor
+FillPattern = 1
+FillForegndTrans = 0%
+ShdwPattern = 0
+LockTextEdit = 1
+
+[Geometry]
+Ellipse  X = Width*0.5; Y = Height*(4/15); A = Width*0.5267; B = Height*(4/15); C = Width*0.5; D = Height*0.2933
+
+[Geometry]
+MoveTo  X = Width*(1/3); Y = Height*(47/60)
+LineTo  X = Width*0.3; Y = Height*0.7033
+LineTo  X = Width*(11/30); Y = Height*0.7033
+LineTo  X = Width*(1/3); Y = Height*(47/60)
+
+[Geometry]
+MoveTo  X = Width*(2/3); Y = Height*(47/60)
+LineTo  X = Width*(19/30); Y = Height*0.7033
+LineTo  X = Width*0.7; Y = Height*0.7033
+LineTo  X = Width*(2/3); Y = Height*(47/60)
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Function=1)
+MoveTo  X = Width*(1/3); Y = Height*0.35
+LineTo  X = Width*(11/30); Y = Height*0.43
+LineTo  X = Width*0.3; Y = Height*0.43
+LineTo  X = Width*(1/3); Y = Height*0.35
+
+[Geometry]
+NoShow = NOT(Sheet.1!User.Function=1)
+MoveTo  X = Width*(2/3); Y = Height*0.35
+LineTo  X = Width*0.7; Y = Height*0.43
+LineTo  X = Width*(19/30); Y = Height*0.43
+LineTo  X = Width*(2/3); Y = Height*0.35

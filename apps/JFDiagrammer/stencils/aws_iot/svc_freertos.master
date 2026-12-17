@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: FreeRTOS
+name.de: FreeRTOS
+name.en: FreeRTOS
+name.es: FreeRTOS
+name.it: FreeRTOS
+name.fr: FreeRTOS
+prompt.de: FreeRTOS: AWS-Dienst (Internet der Dinge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: FreeRTOS: AWS service (Internet of Things). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: FreeRTOS: Servicio de AWS (Internet de las cosas). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: FreeRTOS: Servizio AWS (Internet delle cose). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: FreeRTOS : Service AWS (Internet des objets). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: FreeRTOS, AWS, Internet der Dinge
+keywords.en: FreeRTOS, AWS, Internet of Things
+keywords.es: FreeRTOS, AWS, Internet de las cosas
+keywords.it: FreeRTOS, AWS, Internet delle cose
+keywords.fr: FreeRTOS, AWS, Internet des objets
+text.de: FreeRTOS
+text.en: FreeRTOS
+text.es: FreeRTOS
+text.it: FreeRTOS
+text.fr: FreeRTOS
+line_style: Connector
+svg: Arch_FreeRTOS_48.svg
+include: ../aws_common/icon.inc

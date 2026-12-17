@@ -1,0 +1,4324 @@
+# Erzeugt von stencils/make_net_docs.py (JD34) -- nicht von Hand ändern.
+# LWL-Patchfeld (SH-E13): wie das Patchfeld, je Port eine LC-Duplex-Kupplung (Gehäuse, zwei Öffnungen als Löcher,
+# je eine Ferrule); Shape-Daten Ziel, Faser (z. B. 1/2), Kabel und Status.  Standardmäßig 12 Ports, Beschriftung
+# über der Front.
+master: Fibre patch panel
+name.de: LWL-Patchfeld
+name.en: Fibre patch panel
+name.es: Panel de fibra óptica
+name.it: Pannello in fibra ottica
+name.fr: Panneau de brassage optique
+prompt.de: LWL-Patchfeld mit bis zu 24 LC-Duplex-Kupplungen: Ziel, Fasern, Kabel und Status je Port in den Shape-Daten des Ports (zweiter Klick); die Beschriftung zeigt das Ziel.
+prompt.en: Fibre patch panel with up to 24 LC duplex couplers: destination, fibres, cable and status of each port in the port's shape data (second click); the label shows the destination.
+prompt.es: Panel de fibra óptica con hasta 24 acopladores LC dúplex: destino, fibras, cable y estado en los datos del puerto (segundo clic); el rótulo muestra el destino.
+prompt.it: Pannello in fibra ottica con fino a 24 accoppiatori LC duplex: destinazione, fibre, cavo e stato nei dati della porta (secondo clic); l'etichetta mostra la destinazione.
+prompt.fr: Panneau de brassage optique jusqu'à 24 traversées LC duplex : destination, fibres, câble et état dans les données du port (deuxième clic) ; l'étiquette montre la destination.
+keywords.de: LWL-Patchfeld, Glasfaser, Spleißbox, LC-Duplex, Faser, Portbelegung, Verkabelung
+keywords.en: fibre patch panel, fiber, optical, splice box, LC duplex, port assignment, cabling
+keywords.es: panel de fibra, fibra óptica, caja de empalmes, LC dúplex, asignación de puertos, cableado
+keywords.it: pannello in fibra, fibra ottica, cassetto ottico, LC duplex, assegnazione porte, cablaggio
+keywords.fr: panneau optique, fibre optique, tiroir optique, LC duplex, affectation des ports, câblage
+text.de: LWL-Patchfeld
+text.en: Fibre panel
+text.es: Panel de fibra
+text.it: Pannello fibra
+text.fr: Panneau optique
+
+[Shape]
+Width = GUARD(18 mm+User.N*10 mm+INT((User.N-1)/6)*3 mm)
+Width.us = GUARD(0.72 in+User.N*0.4 in+INT((User.N-1)/6)*0.12 in)
+Height = 48 mm
+Height.us = 1.92 in
+LockWidth = 1
+LockHeight = 1
+DisplayMode = 1
+FillForegnd = #F7F8FA
+FillBkgnd = #F7F8FA
+FillPattern = 1
+LineColor = #2E343B
+LineWeight = 0.75 pt
+LinePattern = 1
+ShdwPattern = 0
+TxtPinX = -2 mm
+TxtPinX.us = -0.08 in
+TxtPinY = User.F0+User.FH*0.5
+TxtWidth = 40 mm
+TxtWidth.us = 1.6 in
+TxtHeight = User.FH
+TxtLocPinX = TxtWidth
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# die Zahl der sichtbaren Ports (Prop.Ports, 1 bis 24)
+N: Value = MAX(1,MIN(24,ROUND(Prop.Ports,0)))
+# 1: Beschriftungen über der Front (Prop.Labels, in jeder der fünf Sprachen), sonst darunter
+Up: Value = IF(MAX(LOOKUP(Prop.Labels,Prop.Labels.Format),LOOKUP(Prop.Labels,"Oben;Unten"),LOOKUP(Prop.Labels,"Above;Below"),LOOKUP(Prop.Labels,"Arriba;Abajo"),LOOKUP(Prop.Labels,"Sopra;Sotto"),LOOKUP(Prop.Labels,"Au-dessus;En dessous"))=0,1,0)
+# Unterkante der Front und der Beschriftungszone
+F0: Value = IF(User.Up,0 mm,30 mm)
+       Value.us = IF(User.Up,0 in,1.2 in)
+L0: Value = IF(User.Up,18 mm,0 mm)
+       Value.us = IF(User.Up,0.72 in,0 in)
+# Bezeichnung der Shape-Daten der Ports
+LTarget: Value.de = "Ziel"
+         Value.en = "Destination"
+         Value.es = "Destino"
+         Value.it = "Destinazione"
+         Value.fr = "Destination"
+PTarget: Value.de = "Wohin der Port führt: Dose, Gerät oder Port am anderen Ende"
+         Value.en = "Where the port leads: outlet, device or the port at the other end"
+         Value.es = "Adónde lleva el puerto: toma, dispositivo o puerto del otro extremo"
+         Value.it = "Dove porta la porta: presa, dispositivo o porta all'altro capo"
+         Value.fr = "Où mène le port : prise, appareil ou port à l'autre bout"
+LFibre: Value.de = "Faser"
+        Value.en = "Fibre"
+        Value.es = "Fibra"
+        Value.it = "Fibra"
+        Value.fr = "Fibre"
+PFibre: Value.de = "Fasernummern des Duplex-Ports im Verlegekabel, z. B. 1/2"
+        Value.en = "Fibre numbers of the duplex port in the installation cable, e.g. 1/2"
+        Value.es = "Números de fibra del puerto dúplex en el cable de instalación, p. ej. 1/2"
+        Value.it = "Numeri delle fibre della porta duplex nel cavo di installazione, ad es. 1/2"
+        Value.fr = "Numéros des fibres du port duplex dans le câble d'installation, p. ex. 1/2"
+LCable: Value.de = "Kabel"
+        Value.en = "Cable"
+        Value.es = "Cable"
+        Value.it = "Cavo"
+        Value.fr = "Câble"
+PCable: Value.de = "Nummer des Verlegekabels"
+        Value.en = "Number of the installation cable"
+        Value.es = "Número del cable de instalación"
+        Value.it = "Numero del cavo di installazione"
+        Value.fr = "Numéro du câble d'installation"
+LStatus: Value.de = "Status"
+         Value.en = "Status"
+         Value.es = "Estado"
+         Value.it = "Stato"
+         Value.fr = "État"
+PStatus: Value.de = "Frei, belegt, reserviert oder defekt"
+         Value.en = "Free, in use, reserved or faulty"
+         Value.es = "Libre, ocupado, reservado o averiado"
+         Value.it = "Libera, occupata, riservata o guasta"
+         Value.fr = "Libre, occupé, réservé ou défectueux"
+# Listen der Ports
+FStatus: Value.de = "Frei;Belegt;Reserviert;Defekt"
+         Value.en = "Free;In use;Reserved;Faulty"
+         Value.es = "Libre;Ocupado;Reservado;Averiado"
+         Value.it = "Libera;Occupata;Riservata;Guasta"
+         Value.fr = "Libre;Occupé;Réservé;Défectueux"
+FH: Value = 18 mm
+    Value.us = 0.72 in
+
+[Property]
+Ports: Type = 2
+       Label.de = "Ports"
+       Label.en = "Ports"
+       Label.es = "Puertos"
+       Label.it = "Porte"
+       Label.fr = "Ports"
+       Prompt.de = "Anzahl der Ports (1 bis 24)"
+       Prompt.en = "Number of ports (1 to 24)"
+       Prompt.es = "Número de puertos (1 a 24)"
+       Prompt.it = "Numero di porte (da 1 a 24)"
+       Prompt.fr = "Nombre de ports (1 à 24)"
+       Format = "0"
+       Value = 12
+FirstPort: Type = 2
+           Label.de = "Erster Port"
+           Label.en = "First port"
+           Label.es = "Primer puerto"
+           Label.it = "Prima porta"
+           Label.fr = "Premier port"
+           Prompt.de = "Nummer des ersten Ports; die übrigen zählen weiter"
+           Prompt.en = "Number of the first port; the others count on"
+           Prompt.es = "Número del primer puerto; los demás siguen contando"
+           Prompt.it = "Numero della prima porta; le altre proseguono"
+           Prompt.fr = "Numéro du premier port ; les autres suivent"
+           Format = "0"
+           Value = 1
+Labels: Type = 1
+        Label.de = "Beschriftung"
+        Label.en = "Labels"
+        Label.es = "Rótulos"
+        Label.it = "Etichette"
+        Label.fr = "Étiquettes"
+        Prompt.de = "Ob die Beschriftungen der Ports über oder unter der Front stehen"
+        Prompt.en = "Whether the port labels stand above or below the face"
+        Prompt.es = "Si los rótulos de los puertos van encima o debajo del frontal"
+        Prompt.it = "Se le etichette delle porte stanno sopra o sotto il frontale"
+        Prompt.fr = "Si les étiquettes des ports se trouvent au-dessus ou en dessous de la face"
+        Format.de = "Oben;Unten"
+        Format.en = "Above;Below"
+        Format.es = "Arriba;Abajo"
+        Format.it = "Sopra;Sotto"
+        Format.fr = "Au-dessus;En dessous"
+        Value.de = "Oben"
+        Value.en = "Above"
+        Value.es = "Arriba"
+        Value.it = "Sopra"
+        Value.fr = "Au-dessus"
+Rack: Type = 0
+      Label.de = "Schrank"
+      Label.en = "Rack"
+      Label.es = "Armario"
+      Label.it = "Armadio"
+      Label.fr = "Baie"
+      Prompt.de = "Schrank und Höheneinheit, in dem das Patchfeld sitzt"
+      Prompt.en = "Rack and rack unit the patch panel sits in"
+      Prompt.es = "Armario y unidad de altura donde está el panel"
+      Prompt.it = "Armadio e unità in cui si trova il pannello"
+      Prompt.fr = "Baie et unité de hauteur du panneau"
+      Value = ""
+Category: Type = 0
+          Label.de = "Kategorie"
+          Label.en = "Category"
+          Label.es = "Categoría"
+          Label.it = "Categoria"
+          Label.fr = "Catégorie"
+          Prompt.de = "Kategorie der Verkabelung (Cat6A, OM4 …)"
+          Prompt.en = "Category of the cabling (Cat6A, OM4 …)"
+          Prompt.es = "Categoría del cableado (Cat6A, OM4 …)"
+          Prompt.it = "Categoria del cablaggio (Cat6A, OM4 …)"
+          Prompt.fr = "Catégorie du câblage (Cat6A, OM4 …)"
+          Value = ""
+
+# die Front
+[Geometry]
+MoveTo  X = 0; Y = User.F0
+LineTo  X = Width; Y = User.F0
+LineTo  X = Width; Y = User.F0+User.FH
+LineTo  X = 0; Y = User.F0+User.FH
+LineTo  X = 0; Y = User.F0
+
+[Connection]
+Row  X = IF(User.N<1,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,14 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<1,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,0.56 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<2,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,24 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<2,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,0.96 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<3,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,34 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<3,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,1.36 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<4,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,44 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<4,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,1.76 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<5,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,54 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<5,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,2.16 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<6,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,64 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<6,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,2.56 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<7,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,77 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<7,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,3.08 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<8,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,87 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<8,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,3.48 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<9,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,97 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<9,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,3.88 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<10,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,107 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<10,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,4.28 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<11,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,117 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<11,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,4.68 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<12,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,127 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<12,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,5.08 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<13,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,140 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<13,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,5.6 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<14,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,150 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<14,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,6 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<15,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,160 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<15,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,6.4 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<16,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,170 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<16,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,6.8 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<17,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,180 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<17,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,7.2 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<18,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,190 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<18,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,7.6 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<19,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,203 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<19,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,8.12 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<20,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,213 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<20,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,8.52 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<21,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,223 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<21,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,8.92 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<22,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,233 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<22,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,9.32 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<23,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,243 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<23,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,9.72 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+Row  X = IF(User.N<24,9 mm+(User.N-0.5)*10 mm+INT((User.N-1)/6)*3 mm,253 mm); Y = User.F0+IF(User.Up,4.5 mm,13.5 mm); DirX = 0; DirY = IF(User.Up,1,-1)
+     X.us = IF(User.N<24,0.36 in+(User.N-0.5)*0.4 in+INT((User.N-1)/6)*0.12 in,10.12 in)
+     Y.us = User.F0+IF(User.Up,0.18 in,0.54 in)
+
+[Character]
+Row  Size = 8 pt; Style = 1; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 2
+
+[Part Ears]
+
+[Shape]
+FillForegnd = #DCDFE3
+FillBkgnd = #DCDFE3
+FillPattern = 1
+LineColor = #2E343B
+LineWeight = 0.75 pt
+LinePattern = 1
+ShdwPattern = 0
+
+# linkes Ohr mit Langloch
+[Geometry]
+MoveTo  X = 0; Y = Sheet.1!User.F0
+LineTo  X = User.E; Y = Sheet.1!User.F0
+LineTo  X = User.E; Y = Sheet.1!User.F0+Sheet.1!User.FH
+LineTo  X = 0; Y = Sheet.1!User.F0+Sheet.1!User.FH
+LineTo  X = 0; Y = Sheet.1!User.F0
+MoveTo  X = User.E*0.5-User.E*0.14; Y = Sheet.1!User.F0+Sheet.1!User.FH*0.36
+LineTo  X = User.E*0.5+User.E*0.14; Y = Sheet.1!User.F0+Sheet.1!User.FH*0.36
+LineTo  X = User.E*0.5+User.E*0.14; Y = Sheet.1!User.F0+Sheet.1!User.FH*0.64
+LineTo  X = User.E*0.5-User.E*0.14; Y = Sheet.1!User.F0+Sheet.1!User.FH*0.64
+LineTo  X = User.E*0.5-User.E*0.14; Y = Sheet.1!User.F0+Sheet.1!User.FH*0.36
+
+# rechtes Ohr mit Langloch
+[Geometry]
+MoveTo  X = Width-User.E; Y = Sheet.1!User.F0
+LineTo  X = Width; Y = Sheet.1!User.F0
+LineTo  X = Width; Y = Sheet.1!User.F0+Sheet.1!User.FH
+LineTo  X = Width-User.E; Y = Sheet.1!User.F0+Sheet.1!User.FH
+LineTo  X = Width-User.E; Y = Sheet.1!User.F0
+MoveTo  X = Width-User.E*0.5-User.E*0.14; Y = Sheet.1!User.F0+Sheet.1!User.FH*0.36
+LineTo  X = Width-User.E*0.5+User.E*0.14; Y = Sheet.1!User.F0+Sheet.1!User.FH*0.36
+LineTo  X = Width-User.E*0.5+User.E*0.14; Y = Sheet.1!User.F0+Sheet.1!User.FH*0.64
+LineTo  X = Width-User.E*0.5-User.E*0.14; Y = Sheet.1!User.F0+Sheet.1!User.FH*0.64
+LineTo  X = Width-User.E*0.5-User.E*0.14; Y = Sheet.1!User.F0+Sheet.1!User.FH*0.36
+
+[User]
+E: Value = 9 mm
+   Value.us = 0.36 in
+
+[Part P1]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(14 mm)
+PinX.us = GUARD(0.56 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<1
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+0; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<1
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<1
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<1
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<1
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<1
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L1]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(14 mm)
+PinX.us = GUARD(0.56 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.3!User.St=1,RGB(79,115,150),IF(Sheet.3!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<1
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.3!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<1,Sheet.3!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P2]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(24 mm)
+PinX.us = GUARD(0.96 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<2
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+1; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<2
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<2
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<2
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<2
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<2
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L2]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(24 mm)
+PinX.us = GUARD(0.96 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.5!User.St=1,RGB(79,115,150),IF(Sheet.5!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<2
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.5!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<2,Sheet.5!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P3]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(34 mm)
+PinX.us = GUARD(1.36 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<3
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+2; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<3
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<3
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<3
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<3
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<3
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L3]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(34 mm)
+PinX.us = GUARD(1.36 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.7!User.St=1,RGB(79,115,150),IF(Sheet.7!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<3
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.7!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<3,Sheet.7!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P4]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(44 mm)
+PinX.us = GUARD(1.76 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<4
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+3; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<4
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<4
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<4
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<4
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<4
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L4]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(44 mm)
+PinX.us = GUARD(1.76 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.9!User.St=1,RGB(79,115,150),IF(Sheet.9!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<4
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.9!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<4,Sheet.9!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P5]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(54 mm)
+PinX.us = GUARD(2.16 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<5
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+4; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<5
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<5
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<5
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<5
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<5
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L5]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(54 mm)
+PinX.us = GUARD(2.16 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.11!User.St=1,RGB(79,115,150),IF(Sheet.11!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<5
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.11!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<5,Sheet.11!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P6]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(64 mm)
+PinX.us = GUARD(2.56 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<6
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+5; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<6
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<6
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<6
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<6
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<6
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L6]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(64 mm)
+PinX.us = GUARD(2.56 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.13!User.St=1,RGB(79,115,150),IF(Sheet.13!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<6
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.13!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<6,Sheet.13!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P7]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(77 mm)
+PinX.us = GUARD(3.08 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<7
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+6; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<7
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<7
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<7
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<7
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<7
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L7]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(77 mm)
+PinX.us = GUARD(3.08 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.15!User.St=1,RGB(79,115,150),IF(Sheet.15!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<7
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.15!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<7,Sheet.15!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P8]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(87 mm)
+PinX.us = GUARD(3.48 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<8
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+7; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<8
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<8
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<8
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<8
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<8
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L8]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(87 mm)
+PinX.us = GUARD(3.48 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.17!User.St=1,RGB(79,115,150),IF(Sheet.17!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<8
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.17!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<8,Sheet.17!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P9]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(97 mm)
+PinX.us = GUARD(3.88 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<9
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+8; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<9
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<9
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<9
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<9
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<9
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L9]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(97 mm)
+PinX.us = GUARD(3.88 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.19!User.St=1,RGB(79,115,150),IF(Sheet.19!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<9
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.19!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<9,Sheet.19!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P10]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(107 mm)
+PinX.us = GUARD(4.28 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<10
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+9; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<10
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<10
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<10
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<10
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<10
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L10]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(107 mm)
+PinX.us = GUARD(4.28 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.21!User.St=1,RGB(79,115,150),IF(Sheet.21!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<10
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.21!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<10,Sheet.21!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P11]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(117 mm)
+PinX.us = GUARD(4.68 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<11
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+10; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<11
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<11
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<11
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<11
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<11
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L11]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(117 mm)
+PinX.us = GUARD(4.68 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.23!User.St=1,RGB(79,115,150),IF(Sheet.23!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<11
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.23!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<11,Sheet.23!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P12]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(127 mm)
+PinX.us = GUARD(5.08 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<12
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+11; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<12
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<12
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<12
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<12
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<12
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L12]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(127 mm)
+PinX.us = GUARD(5.08 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.25!User.St=1,RGB(79,115,150),IF(Sheet.25!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<12
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.25!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<12,Sheet.25!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P13]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(140 mm)
+PinX.us = GUARD(5.6 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<13
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+12; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<13
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<13
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<13
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<13
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<13
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L13]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(140 mm)
+PinX.us = GUARD(5.6 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.27!User.St=1,RGB(79,115,150),IF(Sheet.27!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<13
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.27!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<13,Sheet.27!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P14]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(150 mm)
+PinX.us = GUARD(6 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<14
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+13; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<14
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<14
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<14
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<14
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<14
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L14]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(150 mm)
+PinX.us = GUARD(6 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.29!User.St=1,RGB(79,115,150),IF(Sheet.29!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<14
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.29!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<14,Sheet.29!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P15]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(160 mm)
+PinX.us = GUARD(6.4 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<15
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+14; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<15
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<15
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<15
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<15
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<15
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L15]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(160 mm)
+PinX.us = GUARD(6.4 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.31!User.St=1,RGB(79,115,150),IF(Sheet.31!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<15
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.31!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<15,Sheet.31!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P16]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(170 mm)
+PinX.us = GUARD(6.8 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<16
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+15; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<16
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<16
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<16
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<16
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<16
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L16]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(170 mm)
+PinX.us = GUARD(6.8 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.33!User.St=1,RGB(79,115,150),IF(Sheet.33!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<16
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.33!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<16,Sheet.33!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P17]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(180 mm)
+PinX.us = GUARD(7.2 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<17
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+16; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<17
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<17
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<17
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<17
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<17
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L17]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(180 mm)
+PinX.us = GUARD(7.2 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.35!User.St=1,RGB(79,115,150),IF(Sheet.35!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<17
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.35!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<17,Sheet.35!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P18]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(190 mm)
+PinX.us = GUARD(7.6 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<18
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+17; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<18
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<18
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<18
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<18
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<18
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L18]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(190 mm)
+PinX.us = GUARD(7.6 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.37!User.St=1,RGB(79,115,150),IF(Sheet.37!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<18
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.37!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<18,Sheet.37!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P19]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(203 mm)
+PinX.us = GUARD(8.12 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<19
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+18; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<19
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<19
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<19
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<19
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<19
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L19]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(203 mm)
+PinX.us = GUARD(8.12 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.39!User.St=1,RGB(79,115,150),IF(Sheet.39!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<19
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.39!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<19,Sheet.39!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P20]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(213 mm)
+PinX.us = GUARD(8.52 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<20
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+19; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<20
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<20
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<20
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<20
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<20
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L20]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(213 mm)
+PinX.us = GUARD(8.52 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.41!User.St=1,RGB(79,115,150),IF(Sheet.41!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<20
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.41!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<20,Sheet.41!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P21]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(223 mm)
+PinX.us = GUARD(8.92 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<21
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+20; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<21
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<21
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<21
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<21
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<21
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L21]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(223 mm)
+PinX.us = GUARD(8.92 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.43!User.St=1,RGB(79,115,150),IF(Sheet.43!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<21
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.43!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<21,Sheet.43!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P22]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(233 mm)
+PinX.us = GUARD(9.32 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<22
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+21; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<22
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<22
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<22
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<22
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<22
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L22]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(233 mm)
+PinX.us = GUARD(9.32 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.45!User.St=1,RGB(79,115,150),IF(Sheet.45!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<22
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.45!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<22,Sheet.45!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P23]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(243 mm)
+PinX.us = GUARD(9.72 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<23
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+22; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<23
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<23
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<23
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<23
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<23
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L23]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(243 mm)
+PinX.us = GUARD(9.72 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.47!User.St=1,RGB(79,115,150),IF(Sheet.47!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<23
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.47!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<23,Sheet.47!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+
+[Part P24]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(253 mm)
+PinX.us = GUARD(10.12 in)
+PinY = GUARD(Sheet.1!User.F0+9 mm)
+PinY.us = GUARD(Sheet.1!User.F0+0.36 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(18 mm)
+Height.us = GUARD(0.72 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = #4F555D
+FillBkgnd = #4F555D
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<24
+TxtPinX = Width*0.5
+TxtPinY = Height*IF(Sheet.1!User.Up,0.82222,0.17778)
+TxtWidth = Width
+TxtHeight = Height*0.28
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[User]
+# Index des Status (0 frei ... 3 defekt, -1 leer), in jeder der fünf Sprachen eingetragen
+St: Value = MAX(LOOKUP(Prop.Status,Prop.Status.Format),LOOKUP(Prop.Status,"Frei;Belegt;Reserviert;Defekt"),LOOKUP(Prop.Status,"Free;In use;Reserved;Faulty"),LOOKUP(Prop.Status,"Libre;Ocupado;Reservado;Averiado"),LOOKUP(Prop.Status,"Libera;Occupata;Riservata;Guasta"),LOOKUP(Prop.Status,"Libre;Occupé;Réservé;Défectueux"))
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Field]
+Row  Value = Sheet.1!Prop.FirstPort+23; Format = "0"; Type = 2
+
+[Property]
+Target: Type = 0; Label = Sheet.1!User.LTarget; Prompt = Sheet.1!User.PTarget
+        Value = ""
+Fibre: Type = 0; Label = Sheet.1!User.LFibre; Prompt = Sheet.1!User.PFibre
+       Value = ""
+Cable: Type = 0; Label = Sheet.1!User.LCable; Prompt = Sheet.1!User.PCable
+       Value = ""
+Status: Type = 1; Label = Sheet.1!User.LStatus; Prompt = Sheet.1!User.PStatus
+        Format = Sheet.1!User.FStatus
+        Value = ""
+
+# die LC-Duplex-Kupplung
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<24
+MoveTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+LineTo  X = Width*0.9; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.25,0.47222)
+LineTo  X = Width*0.1; Y = Height*IF(Sheet.1!User.Up,0.52778,0.75)
+
+# Öffnung links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<24
+MoveTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.45; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.17; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Öffnung rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<24
+MoveTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+LineTo  X = Width*0.83; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.3,0.52222)
+LineTo  X = Width*0.55; Y = Height*IF(Sheet.1!User.Up,0.47778,0.7)
+
+# Ferrule links
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<24
+MoveTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.36; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.26; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+# Ferrule rechts
+[Geometry]
+NoLine = TRUE
+NoShow = Sheet.1!User.N<24
+MoveTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+LineTo  X = Width*0.74; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.36111,0.58333)
+LineTo  X = Width*0.64; Y = Height*IF(Sheet.1!User.Up,0.41667,0.63889)
+
+[Part L24]
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(253 mm)
+PinX.us = GUARD(10.12 in)
+PinY = GUARD(Sheet.1!User.L0+15 mm)
+PinY.us = GUARD(Sheet.1!User.L0+0.6 in)
+Width = GUARD(10 mm)
+Width.us = GUARD(0.4 in)
+Height = GUARD(30 mm)
+Height.us = GUARD(1.2 in)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+FillForegnd = IF(Sheet.49!User.St=1,RGB(79,115,150),IF(Sheet.49!User.St=2,RGB(160,112,60),RGB(166,90,74)))
+FillBkgnd = FillForegnd
+FillPattern = 1
+LinePattern = 0
+ShdwPattern = 0
+HideText = Sheet.1!User.N<24
+TxtAngle = 90 deg
+TxtPinX = Width*0.5
+TxtPinY = IF(Sheet.1!User.Up,Height*0.57,Height*0.43)
+TxtWidth = Height*0.8
+TxtHeight = Width
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 6 pt; Color = #2E343B
+
+# zur Front hin bündig: über der Front unten beginnend, darunter oben endend
+[Paragraph]
+Row  HorzAlign = IF(Sheet.1!User.Up,0,2)
+
+[Field]
+Row  Value = Sheet.49!Prop.Target; Format = "@"; Type = 0
+
+# der Status als Balken an der Front
+[Geometry]
+NoLine = TRUE
+NoShow = OR(Sheet.1!User.N<24,Sheet.49!User.St<1)
+MoveTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)
+LineTo  X = Width*0.8; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.08667,Height*0.96667)
+LineTo  X = Width*0.2; Y = IF(Sheet.1!User.Up,Height*0.03333,Height*0.91333)

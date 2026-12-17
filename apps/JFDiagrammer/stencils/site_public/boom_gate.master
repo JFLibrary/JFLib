@@ -1,0 +1,202 @@
+# Erzeugt von stencils/make_site.py (JD47) -- nicht von Hand ändern.
+# Schranke (SH-214): Antriebssäule 0,40 x 0,40 m (so breit wie das Shape hoch ist) mit der Drehachse als Loch, der Baum
+# 10 cm breit mit Fuge daran; Länge 4,40 m in den Shape-Daten (Prop.Length, Säule und Baum).  Der Baum ist in Felder von
+# 0,50 m in echter Länge geteilt (User.P, bis 30), jedes zweite ein Loch mit Rand (die rot-weißen Streifen); ein längerer
+# Baum verteilt sie weiter, die über User.N sind ausgeblendet.
+master: Boom gate
+name.de: Schranke
+name.en: Boom gate
+name.es: Barrera
+name.it: Sbarra
+name.fr: Barrière levante
+prompt.de: Schranke von oben: Antriebssäule und Schlagbaum mit Streifen; die Länge (Säule und Baum) steht in den Shape-Daten.
+prompt.en: Boom gate from above: drive column and striped boom; the length (column and boom) is in the shape data.
+prompt.es: Barrera vista desde arriba: columna de accionamiento y pluma a rayas; la longitud (columna y pluma) está en los datos de forma.
+prompt.it: Sbarra vista dall'alto: colonna motore e asta a strisce; la lunghezza (colonna e asta) è nei dati della forma.
+prompt.fr: Barrière levante vue de dessus : fût motorisé et lisse rayée ; la longueur (fût et lisse) est dans les données de forme.
+keywords.de: Schranke, Schlagbaum, Zufahrt, Einfahrtskontrolle, Verkehr, Straße, Parkplatz, Lageplan
+keywords.en: boom gate, barrier, boom barrier, access control, traffic, road, car park, site plan
+keywords.es: barrera, pluma, control de acceso, tráfico, calle, aparcamiento
+keywords.it: sbarra, barriera, controllo accessi, traffico, strada, parcheggio
+keywords.fr: barrière, lisse, contrôle d'accès, circulation, route, parking
+scale: 1:100
+
+[Shape]
+Height = 400 mm
+Height.us = 15.74803 in
+Width = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 m))
+Width.us = SETATREF(Prop.Length,SETATREFEVAL(SETATREFEXPR()+0 ft))
+
+[User]
+# Fuge zwischen Flächen, 1 mm auf dem Papier, höchstens 5 % der kleineren Seite
+J: Value = MIN(1 mm*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.05)
+   Value.us = MIN(0.04 in*ThePage!DrawingScale/ThePage!PageScale,MIN(Width,Height)*0.05)
+# Länge eines Felds des Baums (echte Länge)
+P: Value = 500 mm
+   Value.us = 19.68504 in
+# Anfang des Baums (die Säule ist so breit wie das Shape hoch)
+X0: Value = Height+User.J
+# Länge des Baums
+B: Value = Width-User.X0
+# Felder über die Länge (1 bis 30)
+N: Value = MAX(1,MIN(30,ROUND(User.B/User.P,0)))
+# Rand der Löcher (2 cm)
+E: Value = Height*0.05
+
+[Property]
+Length: Type = 2
+        Label.de = "Länge"
+        Label.en = "Length"
+        Label.es = "Longitud"
+        Label.it = "Lunghezza"
+        Label.fr = "Longueur"
+        Prompt.de = "Länge der Schranke (Antriebssäule und Baum)"
+        Prompt.en = "Length of the boom gate (column and boom)"
+        Prompt.es = "Longitud de la barrera (columna y pluma)"
+        Prompt.it = "Lunghezza della sbarra (colonna e asta)"
+        Prompt.fr = "Longueur de la barrière (fût et lisse)"
+        Format = "0.## u"
+        Format.us = "0.# u"
+        Value = 4.4 m
+        Value.us = 14.4 ft
+
+# Antriebssäule
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Height; Y = 0
+LineTo  X = Height; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0
+
+# Drehachse (Loch)
+[Geometry]
+Ellipse  X = Height*0.62; Y = Height*0.5; A = Height*0.62+Height*0.12; B = Height*0.5; C = Height*0.62; D = Height*0.5+Height*0.12
+
+# Baum
+[Geometry]
+MoveTo  X = User.X0; Y = Height*0.375
+LineTo  X = Width; Y = Height*0.375
+LineTo  X = Width; Y = Height*0.625
+LineTo  X = User.X0; Y = Height*0.625
+LineTo  X = User.X0; Y = Height*0.375
+
+# Streifen (Löcher, die über User.N ausgeblendet)
+[Geometry]
+NoShow = User.N<2
+MoveTo  X = User.X0+User.B*MIN(1,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(2,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(2,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(1,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(1,User.N)/User.N+User.E; Y = Height*0.425
+
+[Geometry]
+NoShow = User.N<4
+MoveTo  X = User.X0+User.B*MIN(3,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(4,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(4,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(3,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(3,User.N)/User.N+User.E; Y = Height*0.425
+
+[Geometry]
+NoShow = User.N<6
+MoveTo  X = User.X0+User.B*MIN(5,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(6,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(6,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(5,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(5,User.N)/User.N+User.E; Y = Height*0.425
+
+[Geometry]
+NoShow = User.N<8
+MoveTo  X = User.X0+User.B*MIN(7,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(8,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(8,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(7,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(7,User.N)/User.N+User.E; Y = Height*0.425
+
+[Geometry]
+NoShow = User.N<10
+MoveTo  X = User.X0+User.B*MIN(9,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(10,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(10,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(9,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(9,User.N)/User.N+User.E; Y = Height*0.425
+
+[Geometry]
+NoShow = User.N<12
+MoveTo  X = User.X0+User.B*MIN(11,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(12,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(12,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(11,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(11,User.N)/User.N+User.E; Y = Height*0.425
+
+[Geometry]
+NoShow = User.N<14
+MoveTo  X = User.X0+User.B*MIN(13,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(14,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(14,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(13,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(13,User.N)/User.N+User.E; Y = Height*0.425
+
+[Geometry]
+NoShow = User.N<16
+MoveTo  X = User.X0+User.B*MIN(15,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(16,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(16,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(15,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(15,User.N)/User.N+User.E; Y = Height*0.425
+
+[Geometry]
+NoShow = User.N<18
+MoveTo  X = User.X0+User.B*MIN(17,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(18,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(18,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(17,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(17,User.N)/User.N+User.E; Y = Height*0.425
+
+[Geometry]
+NoShow = User.N<20
+MoveTo  X = User.X0+User.B*MIN(19,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(20,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(20,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(19,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(19,User.N)/User.N+User.E; Y = Height*0.425
+
+[Geometry]
+NoShow = User.N<22
+MoveTo  X = User.X0+User.B*MIN(21,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(22,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(22,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(21,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(21,User.N)/User.N+User.E; Y = Height*0.425
+
+[Geometry]
+NoShow = User.N<24
+MoveTo  X = User.X0+User.B*MIN(23,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(24,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(24,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(23,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(23,User.N)/User.N+User.E; Y = Height*0.425
+
+[Geometry]
+NoShow = User.N<26
+MoveTo  X = User.X0+User.B*MIN(25,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(26,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(26,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(25,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(25,User.N)/User.N+User.E; Y = Height*0.425
+
+[Geometry]
+NoShow = User.N<28
+MoveTo  X = User.X0+User.B*MIN(27,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(28,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(28,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(27,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(27,User.N)/User.N+User.E; Y = Height*0.425
+
+[Geometry]
+NoShow = User.N<30
+MoveTo  X = User.X0+User.B*MIN(29,User.N)/User.N+User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(30,User.N)/User.N-User.E; Y = Height*0.425
+LineTo  X = User.X0+User.B*MIN(30,User.N)/User.N-User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(29,User.N)/User.N+User.E; Y = Height*0.575
+LineTo  X = User.X0+User.B*MIN(29,User.N)/User.N+User.E; Y = Height*0.425

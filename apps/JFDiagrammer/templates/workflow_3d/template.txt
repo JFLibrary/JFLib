@@ -1,0 +1,23 @@
+# Erzeugt von templates/make_3d_templates.py (JD37) -- nicht von Hand ändern.
+# Arbeitsflussdiagramm 3D (VL-23, JD37): Abteilungen 3D (SH-010), Arbeitsfluss-Objekte 3D (SH-024) und -Schritte
+# 3D (SH-026); A4 bzw. Letter quer.  Quellformat: ../README.md
+template: Work Flow Diagram 3-D
+file: workflow_3d
+name.de: Arbeitsflussdiagramm 3D
+name.en: Work Flow Diagram 3-D
+name.es: Diagrama de flujo de trabajo 3D
+name.it: Diagramma del flusso di lavoro 3D
+name.fr: Diagramme de flux de travail 3D
+description.de: Abläufe zwischen Abteilungen, Personen und Dokumenten als räumliche Symbole mit Pfeilen.
+description.en: Workflows between departments, people and documents as three-dimensional symbols with arrows.
+description.es: Flujos de trabajo entre departamentos, personas y documentos como símbolos tridimensionales con flechas.
+description.it: Flussi di lavoro tra reparti, persone e documenti come simboli tridimensionali con frecce.
+description.fr: Flux de travail entre services, personnes et documents sous forme de symboles en relief avec des flèches.
+category: flowchart
+order: 49
+stencils: departments_3d, workflow_objects_3d, workflow_steps_3d, arrows, connectors, callouts
+active: departments_3d
+starters: sample
+
+[PageSheet]
+PrintPageOrientation = 2

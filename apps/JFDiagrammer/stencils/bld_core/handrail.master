@@ -1,0 +1,49 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Handlauf (SH-180): 1D, 6 cm breit gezeichnet (Höhe = Dicke im Grundriss), die Enden als Kreise (Halter).
+master: Handrail
+name.de: Handlauf
+name.en: Handrail
+name.es: Pasamanos
+name.it: Corrimano
+name.fr: Main courante
+prompt.de: Handlauf in echter Größe (Ø 40 mm); ziehen Sie die Enden an die Treppe.
+prompt.en: Handrail in real size (Ø 40 mm); drag the ends to the stair.
+prompt.es: Pasamanos a tamaño real; arrastre los extremos.
+prompt.it: Corrimano in scala reale; trascinare le estremità.
+prompt.fr: Main courante en taille réelle ; faites glisser les extrémités.
+keywords.de: Handlauf, Geländer, Treppe, Treppe, Stufen, Lauflinie, Treppenhaus, Gebäudekern, DIN 1356
+keywords.en: handrail, rail, stair, stairs, staircase, steps, walking line, building core
+keywords.es: pasamanos, barandilla, escalera, peldaños, línea de huella, núcleo
+keywords.it: corrimano, ringhiera, scala, gradini, linea di passo, nucleo
+keywords.fr: main courante, rampe, escalier, marches, ligne de foulée, noyau
+scale: 1:50
+
+[Shape]
+BeginX = 120 mm
+BeginX.us = 6 in
+BeginY = 200 mm
+BeginY.us = 8 in
+EndX = 3120 mm
+EndX.us = 126 in
+EndY = 200 mm
+EndY.us = 8 in
+Height = 60 mm
+Height.us = 2.3622 in
+
+[User]
+# Zeichnungseinheiten je Papiereinheit (Marken in Papiergröße)
+S: Value = ThePage!DrawingScale/ThePage!PageScale
+
+# Handlauf
+[Geometry]
+MoveTo  X = 0; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.25
+LineTo  X = Width; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.75
+LineTo  X = 0; Y = Height*0.25
+
+# Enden (Halter)
+[Geometry]
+NoFill = TRUE
+Ellipse  X = 0; Y = Height*0.5; A = 0+Height*0.5; B = Height*0.5; C = 0; D = Height*0.5+Height*0.5
+Ellipse  X = Width; Y = Height*0.5; A = Width+Height*0.5; B = Height*0.5; C = Width; D = Height*0.5+Height*0.5

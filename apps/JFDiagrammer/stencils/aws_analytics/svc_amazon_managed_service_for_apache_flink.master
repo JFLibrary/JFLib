@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Managed Service for Apache Flink
+name.de: Amazon Managed Service for Apache Flink
+name.en: Amazon Managed Service for Apache Flink
+name.es: Amazon Managed Service for Apache Flink
+name.it: Amazon Managed Service for Apache Flink
+name.fr: Amazon Managed Service for Apache Flink
+prompt.de: Amazon Managed Service for Apache Flink: AWS-Dienst (Analyse). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Managed Service for Apache Flink: AWS service (Analytics). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Managed Service for Apache Flink: Servicio de AWS (Análisis). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Managed Service for Apache Flink: Servizio AWS (Analisi). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Managed Service for Apache Flink : Service AWS (Analytique). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Managed Service for Apache Flink, AWS, Analyse, Managed, Service, for, Apache
+keywords.en: Amazon Managed Service for Apache Flink, AWS, Analytics, Managed, Service, for, Apache
+keywords.es: Amazon Managed Service for Apache Flink, AWS, Análisis, Managed, Service, for, Apache
+keywords.it: Amazon Managed Service for Apache Flink, AWS, Analisi, Managed, Service, for, Apache
+keywords.fr: Amazon Managed Service for Apache Flink, AWS, Analytique, Managed, Service, for, Apache
+text.de: Amazon Managed Service for Apache Flink
+text.en: Amazon Managed Service for Apache Flink
+text.es: Amazon Managed Service for Apache Flink
+text.it: Amazon Managed Service for Apache Flink
+text.fr: Amazon Managed Service for Apache Flink
+line_style: Connector
+svg: Arch_Amazon-Managed-Service-for-Apache-Flink_48.svg
+include: ../aws_common/icon.inc

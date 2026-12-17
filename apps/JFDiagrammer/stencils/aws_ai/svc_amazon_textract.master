@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon Textract
+name.de: Amazon Textract
+name.en: Amazon Textract
+name.es: Amazon Textract
+name.it: Amazon Textract
+name.fr: Amazon Textract
+prompt.de: Amazon Textract: AWS-Dienst (Künstliche Intelligenz). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon Textract: AWS service (Artificial Intelligence). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon Textract: Servicio de AWS (Inteligencia artificial). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon Textract: Servizio AWS (Intelligenza artificiale). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon Textract : Service AWS (Intelligence artificielle). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon Textract, AWS, Künstliche Intelligenz, Textract
+keywords.en: Amazon Textract, AWS, Artificial Intelligence, Textract
+keywords.es: Amazon Textract, AWS, Inteligencia artificial, Textract
+keywords.it: Amazon Textract, AWS, Intelligenza artificiale, Textract
+keywords.fr: Amazon Textract, AWS, Intelligence artificielle, Textract
+text.de: Amazon Textract
+text.en: Amazon Textract
+text.es: Amazon Textract
+text.it: Amazon Textract
+text.fr: Amazon Textract
+line_style: Connector
+svg: Arch_Amazon-Textract_48.svg
+include: ../aws_common/icon.inc

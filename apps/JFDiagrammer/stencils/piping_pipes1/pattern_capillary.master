@@ -1,0 +1,37 @@
+# Erzeugt von stencils/make_services.py (JD44) -- nicht von Hand ändern.
+# Linienmuster Kapillarrohr (ISA 5.1): je 10 mm ein X.
+# Zeichnung geteilt mit JD38 (sym_instruments: PID pattern capillary).
+master: Building pattern capillary
+name.de: Muster Kapillar
+name.en: Pattern capillary
+name.es: Patrón capilar
+name.it: Motivo capillare
+name.fr: Motif capillaire
+prompt.de: Linienmuster
+prompt.en: Line pattern
+prompt.es: Patrón de línea
+prompt.it: Motivo di linea
+prompt.fr: Motif de ligne
+hidden: true
+line_pattern: tile
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 4 mm
+Height.us = 0.16 in
+# schwarz: Visio setzt die Linienfarbe ein
+LineColor = RGB(0,0,0)
+FillForegnd = RGB(0,0,0)
+FillBkgnd = RGB(0,0,0)
+FillPattern = 1
+LinePattern = 1
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.42; Y = Height*0.25
+LineTo  X = Width*0.58; Y = Height*0.75
+MoveTo  X = Width*0.42; Y = Height*0.75
+LineTo  X = Width*0.58; Y = Height*0.25

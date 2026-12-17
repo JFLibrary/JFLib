@@ -1,0 +1,55 @@
+# Erzeugt von stencils/make_audit.py (JD36) -- nicht von Hand ändern.
+# Ereignis (SH-035): eine Stadionform in Violett (Variantenfarbe 5, wie die Ereignisse der EPK).
+master: Event
+name.de: Ereignis
+name.en: Event
+name.es: Evento
+name.it: Evento
+name.fr: Événement
+prompt.de: Ein Ereignis, das den Ablauf auslöst oder abschließt.
+prompt.en: An event that starts or ends the flow.
+prompt.es: Un evento que inicia o termina el flujo.
+prompt.it: Un evento che avvia o conclude il flusso.
+prompt.fr: Un événement qui déclenche ou termine le flux.
+keywords.de: Ereignis, Auslöser, Anlass, Stadion
+keywords.en: event, trigger, occasion, stadium
+keywords.es: evento, desencadenante
+keywords.it: evento, innesco
+keywords.fr: événement, déclencheur
+text.de: Ereignis
+text.en: Event
+text.es: Evento
+text.it: Evento
+text.fr: Événement
+
+[Shape]
+Width = 36 mm
+Width.us = 1.5 in
+Height = 18 mm
+Height.us = 0.75 in
+TxtWidth = Width*0.66
+TxtHeight = Height
+TxtPinX = Width*0.5
+TxtPinY = Height*0.5
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+ShapeSplit = 1
+ObjType = 1
+QuickStyleFillColor = 104
+QuickStyleLineColor = 104
+
+[User]
+msvShapeCategories: Value = "Flowchart"
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 1
+Row  X = Width; Y = Height*0.5; DirX = -1; DirY = 0
+Row  X = Width*0.5; Y = Height; DirX = 0; DirY = -1
+Row  X = 0; Y = Height*0.5; DirX = 1; DirY = 0
+
+[Geometry]
+MoveTo  X = 0+MIN(Height*0.5,(Width-0)*0.5); Y = 0
+LineTo  X = Width-MIN(Height*0.5,(Width-0)*0.5); Y = 0
+ArcTo  X = Width-MIN(Height*0.5,(Width-0)*0.5); Y = Height; A = MIN(Height*0.5,(Width-0)*0.5)
+LineTo  X = 0+MIN(Height*0.5,(Width-0)*0.5); Y = Height
+ArcTo  X = 0+MIN(Height*0.5,(Width-0)*0.5); Y = 0; A = MIN(Height*0.5,(Width-0)*0.5)

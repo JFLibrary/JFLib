@@ -1,0 +1,38 @@
+# Erzeugt von stencils/make_smart_home.py (JD34) -- nicht von Hand ändern.
+# Türschloss (SH-E05): Türschild mit Drücker, Schlüsselloch und Zustandsanzeige.
+# Rolle: Aktor, Ocker.
+master: Smart lock
+name.de: Türschloss
+name.en: Smart lock
+name.es: Cerradura inteligente
+name.it: Serratura intelligente
+name.fr: Serrure connectée
+prompt.de: Elektronisches Türschloss: verriegelt und entriegelt die Tür und meldet ihren Zustand.
+prompt.en: Electronic door lock: locks and unlocks the door and reports its state.
+prompt.es: Cerradura electrónica: bloquea y desbloquea la puerta e informa de su estado.
+prompt.it: Serratura elettronica: blocca e sblocca la porta e ne segnala lo stato.
+prompt.fr: Serrure électronique : verrouille et déverrouille la porte et signale son état.
+keywords.de: Türschloss, Schloss, Smart Lock, Tür, Zutritt, Sicherheit
+keywords.en: smart lock, door lock, lock, door, access, security
+keywords.es: cerradura inteligente, cerradura, puerta, acceso, seguridad
+keywords.it: serratura intelligente, serratura, porta, accesso, sicurezza
+keywords.fr: serrure connectée, serrure, porte, accès, sécurité
+text.de: Türschloss\n{fld 0}
+text.en: Smart lock\n{fld 0}
+text.es: Cerradura inteligente\n{fld 0}
+text.it: Serratura intelligente\n{fld 0}
+text.fr: Serrure connectée\n{fld 0}
+line_style: Connector
+include: ../net_common/symbol.inc, ../sh_common/device.inc
+svg: ../../symbols/building/door_lock.svg
+
+[Shape]
+BeginArrow = 0
+EndArrow = 0
+
+[Property]
+Medium: Value.de = "Thread"
+        Value.en = "Thread"
+        Value.es = "Thread"
+        Value.it = "Thread"
+        Value.fr = "Thread"

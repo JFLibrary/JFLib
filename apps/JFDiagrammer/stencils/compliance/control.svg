@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Control: a closed padlock</title>
+  <path class="ink" d="M22 22V12A10 10 0 0 1 42 12V22" stroke-width="5.5"/>
+  <path class="shade" d="M22 22V12A10 10 0 0 1 42 12V22" stroke="#DCDFE3" stroke-width="2.5"/>
+  <rect class="tint" x="12" y="22" width="40" height="23" rx="3" fill="#A65A4A"/>
+  <path class="body" d="M32 28.5A3.5 3.5 0 0 0 30.2 35V39.5H33.8V35A3.5 3.5 0 0 0 32 28.5Z" fill="#F7F8FA"/>
+</svg>

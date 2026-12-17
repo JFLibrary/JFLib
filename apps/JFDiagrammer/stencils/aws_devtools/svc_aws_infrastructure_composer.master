@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Infrastructure Composer
+name.de: AWS Infrastructure Composer
+name.en: AWS Infrastructure Composer
+name.es: AWS Infrastructure Composer
+name.it: AWS Infrastructure Composer
+name.fr: AWS Infrastructure Composer
+prompt.de: AWS Infrastructure Composer: AWS-Dienst (Entwicklerwerkzeuge). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Infrastructure Composer: AWS service (Developer Tools). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Infrastructure Composer: Servicio de AWS (Herramientas para desarrolladores). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Infrastructure Composer: Servizio AWS (Strumenti per sviluppatori). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Infrastructure Composer : Service AWS (Outils pour développeurs). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Infrastructure Composer, AWS, Entwicklerwerkzeuge, Infrastructure, Composer
+keywords.en: AWS Infrastructure Composer, AWS, Developer Tools, Infrastructure, Composer
+keywords.es: AWS Infrastructure Composer, AWS, Herramientas para desarrolladores, Infrastructure, Composer
+keywords.it: AWS Infrastructure Composer, AWS, Strumenti per sviluppatori, Infrastructure, Composer
+keywords.fr: AWS Infrastructure Composer, AWS, Outils pour développeurs, Infrastructure, Composer
+text.de: AWS Infrastructure Composer
+text.en: AWS Infrastructure Composer
+text.es: AWS Infrastructure Composer
+text.it: AWS Infrastructure Composer
+text.fr: AWS Infrastructure Composer
+line_style: Connector
+svg: Arch_AWS-Infrastructure-Composer_48.svg
+include: ../aws_common/icon.inc

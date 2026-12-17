@@ -1,0 +1,198 @@
+# Erzeugt von stencils/make_mech.py (JD41) -- nicht von Hand ändern.
+# Oberflächenangabe (ISO 21920-1, Maße nach ISO 1302 für h = 3,5 mm): kurzer Schenkel 5 mm, langer 10 mm, beide 60°;
+# materialabtrennend mit Querstrich, nicht materialabtrennend mit Kreis; Kenngröße als Feld über der Querlinie,
+# ringsum mit Kreis.  Visio: Oberfläche…
+master: Surface texture
+name.de: Oberflächenangabe
+name.en: Surface texture
+name.es: Indicación de superficie
+name.it: Indicazione di rugosità
+name.fr: État de surface
+prompt.de: Oberflächenangabe nach ISO 21920-1 (ISO 1302): Grundsymbol mit Fertigungsart und Kenngröße aus den Shape-Daten; die Spitze auf die Fläche.
+prompt.en: Surface texture symbol to ISO 21920-1 (ISO 1302): basic symbol with the process and the parameter from the shape data; the tip on the surface.
+prompt.es: Símbolo de estado superficial según ISO 21920-1 (ISO 1302): símbolo básico con el proceso y el parámetro de los datos de forma; la punta sobre la superficie.
+prompt.it: Simbolo di rugosità secondo ISO 21920-1 (ISO 1302): simbolo base con il processo e il parametro dai dati forma; la punta sulla superficie.
+prompt.fr: Symbole d'état de surface selon l'ISO 21920-1 (ISO 1302) : symbole de base avec le procédé et le paramètre tirés des données ; la pointe sur la surface.
+keywords.de: Oberfläche, Rauheit, Rautiefe, Ra, Rz, Oberflächenzeichen, ISO 1302, ISO 21920
+keywords.en: surface texture, roughness, Ra, Rz, surface symbol, ISO 1302, ISO 21920
+keywords.es: estado superficial, rugosidad, Ra, Rz, ISO 1302
+keywords.it: rugosità, finitura superficiale, Ra, Rz, ISO 1302
+keywords.fr: état de surface, rugosité, Ra, Rz, ISO 1302
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = GUARD(22*User.U)
+Height = GUARD(12*User.U)
+LockWidth = 1
+LockHeight = 1
+FillForegnd = LineColor
+FillPattern = 1
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFontMatrix = 1
+BeginArrow = 0
+EndArrow = 0
+LinePattern = 1
+ShdwPattern = 0
+SelectMode = 0
+DisplayMode = 1
+
+[User]
+msvShapeCategories: Value = "Mechanical;Annotation"
+# ein Papiermillimeter (US 0,04 in) im Maßstab der Seite
+U: Value = 1 mm*ThePage!DrawingScale/ThePage!PageScale
+   Value.us = 0.04 in*ThePage!DrawingScale/ThePage!PageScale
+R: Value = MAX(0,LOOKUP(Prop.Process,Prop.Process.Format))
+
+[Property]
+Process: Type = 1
+         Label.de = "Fertigungsart"
+         Label.en = "Process"
+         Label.es = "Proceso"
+         Label.it = "Processo"
+         Label.fr = "Procédé"
+         Prompt.de = "Ob die Fläche materialabtrennend bearbeitet wird"
+         Prompt.en = "Whether the surface is made by removing material"
+         Prompt.es = "Si la superficie se obtiene con arranque de material"
+         Prompt.it = "Se la superficie è ottenuta con asportazione"
+         Prompt.fr = "Si la surface est obtenue par enlèvement de matière"
+         Format.de = "Beliebig;Materialabtrennend;Nicht materialabtrennend"
+         Format.en = "Any process;Material removal;No material removal"
+         Format.es = "Cualquier proceso;Con arranque de material;Sin arranque de material"
+         Format.it = "Qualsiasi processo;Con asportazione;Senza asportazione"
+         Format.fr = "Tout procédé;Enlèvement de matière;Sans enlèvement de matière"
+         Value = INDEX(1,Prop.Process.Format)
+Requirement: Type = 0
+             Label.de = "Kenngröße"
+             Label.en = "Parameter"
+             Label.es = "Parámetro"
+             Label.it = "Parametro"
+             Label.fr = "Paramètre"
+             Prompt.de = "Kenngröße mit Wert, etwa Ra 3,2"
+             Prompt.en = "Parameter with its value, e.g. Ra 3.2"
+             Prompt.es = "Parámetro con su valor, p. ej. Ra 3,2"
+             Prompt.it = "Parametro con il valore, ad es. Ra 3,2"
+             Prompt.fr = "Paramètre avec sa valeur, par ex. Ra 3,2"
+             Value.de = "Ra 3,2"
+             Value.en = "Ra 3.2"
+             Value.es = "Ra 3,2"
+             Value.it = "Ra 3,2"
+             Value.fr = "Ra 3,2"
+AllAround: Type = 3
+           Label.de = "Ringsum"
+           Label.en = "All around"
+           Label.es = "Todo alrededor"
+           Label.it = "Tutto attorno"
+           Label.fr = "Tout autour"
+           Prompt.de = "Ja: gilt für alle Flächen des Umrisses (Kreis)"
+           Prompt.en = "Yes: applies to all surfaces of the outline (circle)"
+           Prompt.es = "Sí: vale para todas las superficies del contorno"
+           Prompt.it = "Sì: vale per tutte le superfici del contorno"
+           Prompt.fr = "Oui : vaut pour toutes les surfaces du contour"
+           Value = FALSE
+
+[Actions]
+Process: Action = 0
+         Menu.de = "Fertigungsart"
+         Menu.en = "Process"
+         Menu.es = "Proceso"
+         Menu.it = "Processo"
+         Menu.fr = "Procédé"
+Process0: Action = SETF(GETREF(Prop.Process),"INDEX(0,Prop.Process.Format)")
+          Checked = User.R=0; FlyoutChild = TRUE
+          Menu.de = "Beliebig"
+          Menu.en = "Any process"
+          Menu.es = "Cualquier proceso"
+          Menu.it = "Qualsiasi processo"
+          Menu.fr = "Tout procédé"
+Process1: Action = SETF(GETREF(Prop.Process),"INDEX(1,Prop.Process.Format)")
+          Checked = User.R=1; FlyoutChild = TRUE
+          Menu.de = "Materialabtrennend"
+          Menu.en = "Material removal"
+          Menu.es = "Con arranque de material"
+          Menu.it = "Con asportazione"
+          Menu.fr = "Enlèvement de matière"
+Process2: Action = SETF(GETREF(Prop.Process),"INDEX(2,Prop.Process.Format)")
+          Checked = User.R=2; FlyoutChild = TRUE
+          Menu.de = "Nicht materialabtrennend"
+          Menu.en = "No material removal"
+          Menu.es = "Sin arranque de material"
+          Menu.it = "Senza asportazione"
+          Menu.fr = "Sans enlèvement de matière"
+AllAround: Action = SETF(GETREF(Prop.AllAround),NOT(Prop.AllAround))
+           Checked = Prop.AllAround
+           Menu.de = "Ringsum"
+           Menu.en = "All around"
+           Menu.es = "Todo alrededor"
+           Menu.it = "Tutto attorno"
+           Menu.fr = "Tout autour"
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0.113*User.U; Y = 5*User.U
+LineTo  X = 3*User.U; Y = 0
+LineTo  X = 8.774*User.U; Y = 10*User.U
+LineTo  X = 22*User.U; Y = 10*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.R=1)
+MoveTo  X = 0.113*User.U; Y = 5*User.U
+LineTo  X = 5.887*User.U; Y = 5*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(User.R=2)
+Ellipse  X = 3*User.U; Y = 3.33*User.U; A = 3*User.U+1.6*User.U; B = 3.33*User.U; C = 3*User.U; D = 3.33*User.U+1.6*User.U
+
+[Geometry]
+NoFill = TRUE
+NoShow = NOT(Prop.AllAround)
+Ellipse  X = 8.774*User.U; Y = 10*User.U; A = 8.774*User.U+1.2*User.U; B = 10*User.U; C = 8.774*User.U; D = 10*User.U+1.2*User.U
+
+[Part Requirement]
+# die Kenngröße über der Querlinie
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+
+[Shape]
+PinX = GUARD(Sheet.1!User.U*15.5)
+PinY = GUARD(Sheet.1!User.U*11.6)
+Width = GUARD(Sheet.1!User.U*13)
+Height = GUARD(Sheet.1!User.U*4)
+LocPinX = GUARD(Width*0.5)
+LocPinY = GUARD(Height*0.5)
+LineColor = Sheet.1!LineColor
+FillForegnd = Sheet.1!FillForegnd
+ShdwPattern = 0
+LockTextEdit = 1
+QuickStyleFontMatrix = 1
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+
+[Character]
+Row  Size = 8 pt
+
+[Paragraph]
+Row  HorzAlign = 0
+
+[Field]
+Row  Value = Sheet.1!Prop.Requirement; Format = "@"; Type = 0
+
+[Geometry]
+NoFill = TRUE
+NoLine = TRUE
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width; Y = Height
+LineTo  X = 0; Y = Height
+LineTo  X = 0; Y = 0

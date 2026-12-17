@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Mainframe Modernization
+name.de: AWS Mainframe Modernization
+name.en: AWS Mainframe Modernization
+name.es: AWS Mainframe Modernization
+name.it: AWS Mainframe Modernization
+name.fr: AWS Mainframe Modernization
+prompt.de: AWS Mainframe Modernization: AWS-Dienst (Migration und Modernisierung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Mainframe Modernization: AWS service (Migration & Modernization). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Mainframe Modernization: Servicio de AWS (Migración y modernización). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Mainframe Modernization: Servizio AWS (Migrazione e modernizzazione). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Mainframe Modernization : Service AWS (Migration et modernisation). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Mainframe Modernization, AWS, Migration und Modernisierung, Mainframe, Modernization
+keywords.en: AWS Mainframe Modernization, AWS, Migration & Modernization, Mainframe, Modernization
+keywords.es: AWS Mainframe Modernization, AWS, Migración y modernización, Mainframe, Modernization
+keywords.it: AWS Mainframe Modernization, AWS, Migrazione e modernizzazione, Mainframe, Modernization
+keywords.fr: AWS Mainframe Modernization, AWS, Migration et modernisation, Mainframe, Modernization
+text.de: AWS Mainframe Modernization
+text.en: AWS Mainframe Modernization
+text.es: AWS Mainframe Modernization
+text.it: AWS Mainframe Modernization
+text.fr: AWS Mainframe Modernization
+line_style: Connector
+svg: Arch_AWS-Mainframe-Modernization_48.svg
+include: ../aws_common/icon.inc

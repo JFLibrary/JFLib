@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+  <title>Presence detector: a ceiling dome with a faceted lens, its field of view below</title>
+  <path class="tint" d="M14 38L23 30M50 38L41 30M32 42V33" stroke="#3E8A86" stroke-width="1.5"/>
+  <path class="body" d="M12 16H52V19A20 13 0 0 1 12 19Z" fill="#F7F8FA"/>
+  <rect class="shade" x="9" y="11" width="46" height="5" rx="1.5" fill="#DCDFE3"/>
+  <path class="shade" d="M22 19.5A10 8.5 0 0 0 42 19.5Z" fill="#DCDFE3" stroke-width="1"/>
+  <path class="ink" d="M27 19.5V25.5M32 19.5V27.5M37 19.5V25.5" stroke-width="0.9"/>
+  <circle class="ok" cx="46" cy="21" r="1" fill="#3C9A5F" stroke="none"/>
+</svg>

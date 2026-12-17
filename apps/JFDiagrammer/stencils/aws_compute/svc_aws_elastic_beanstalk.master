@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: AWS Elastic Beanstalk
+name.de: AWS Elastic Beanstalk
+name.en: AWS Elastic Beanstalk
+name.es: AWS Elastic Beanstalk
+name.it: AWS Elastic Beanstalk
+name.fr: AWS Elastic Beanstalk
+prompt.de: AWS Elastic Beanstalk: AWS-Dienst (Rechenleistung). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: AWS Elastic Beanstalk: AWS service (Compute). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: AWS Elastic Beanstalk: Servicio de AWS (Computación). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: AWS Elastic Beanstalk: Servizio AWS (Calcolo). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: AWS Elastic Beanstalk : Service AWS (Calcul). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: AWS Elastic Beanstalk, AWS, Rechenleistung, Elastic, Beanstalk
+keywords.en: AWS Elastic Beanstalk, AWS, Compute, Elastic, Beanstalk
+keywords.es: AWS Elastic Beanstalk, AWS, Computación, Elastic, Beanstalk
+keywords.it: AWS Elastic Beanstalk, AWS, Calcolo, Elastic, Beanstalk
+keywords.fr: AWS Elastic Beanstalk, AWS, Calcul, Elastic, Beanstalk
+text.de: AWS Elastic Beanstalk
+text.en: AWS Elastic Beanstalk
+text.es: AWS Elastic Beanstalk
+text.it: AWS Elastic Beanstalk
+text.fr: AWS Elastic Beanstalk
+line_style: Connector
+svg: Arch_AWS-Elastic-Beanstalk_48.svg
+include: ../aws_common/icon.inc

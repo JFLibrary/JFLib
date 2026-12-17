@@ -1,0 +1,26 @@
+# AWS-Original (CC BY-ND 2.0, SH-G06), Symbol; geschrieben von stencils/make_aws.py aus dem
+# AWS-Icon-Paket 2026-07-31: nicht von Hand ändern.  Das SVG daneben ist die Datei von AWS, unverändert.
+master: Amazon ElastiCache
+name.de: Amazon ElastiCache
+name.en: Amazon ElastiCache
+name.es: Amazon ElastiCache
+name.it: Amazon ElastiCache
+name.fr: Amazon ElastiCache
+prompt.de: Amazon ElastiCache: AWS-Dienst (Datenbanken). Offizielles AWS-Symbol, unverändert (CC BY-ND 2.0).
+prompt.en: Amazon ElastiCache: AWS service (Databases). Official AWS icon, unchanged (CC BY-ND 2.0).
+prompt.es: Amazon ElastiCache: Servicio de AWS (Bases de datos). Icono oficial de AWS, sin cambios (CC BY-ND 2.0).
+prompt.it: Amazon ElastiCache: Servizio AWS (Database). Icona ufficiale AWS, invariata (CC BY-ND 2.0).
+prompt.fr: Amazon ElastiCache : Service AWS (Bases de données). Icône officielle AWS, inchangée (CC BY-ND 2.0).
+keywords.de: Amazon ElastiCache, AWS, Datenbanken, ElastiCache
+keywords.en: Amazon ElastiCache, AWS, Databases, ElastiCache
+keywords.es: Amazon ElastiCache, AWS, Bases de datos, ElastiCache
+keywords.it: Amazon ElastiCache, AWS, Database, ElastiCache
+keywords.fr: Amazon ElastiCache, AWS, Bases de données, ElastiCache
+text.de: Amazon ElastiCache
+text.en: Amazon ElastiCache
+text.es: Amazon ElastiCache
+text.it: Amazon ElastiCache
+text.fr: Amazon ElastiCache
+line_style: Connector
+svg: Arch_Amazon-ElastiCache_48.svg
+include: ../aws_common/icon.inc

@@ -1,0 +1,89 @@
+# Erzeugt von stencils/make_building.py (JD45) -- nicht von Hand ändern.
+# Spurenmarke (SH-167): Aufsteller von vorn (Trapez) in der Variantenfarbe, die Nummer als Feld darin.
+master: Evidence marker
+name.de: Spurenmarke
+name.en: Evidence marker
+name.es: Marcador de prueba
+name.it: Segnaprove
+name.fr: Cavalier de preuve
+prompt.de: Nummerierte Spurenmarke (Aufsteller): die Nummer in den Shape-Daten; in Papiergröße.
+prompt.en: Numbered evidence marker (tent): the number in the shape data; in paper size.
+prompt.es: Marcador de prueba numerado: el número en los datos; a tamaño de papel.
+prompt.it: Segnaprove numerato: il numero nei dati; in dimensione carta.
+prompt.fr: Cavalier de preuve numéroté : le numéro dans les données ; en taille papier.
+keywords.de: Spurenmarke, Nummer, Aufsteller, Markierung, Tatort, Tatortskizze, Spurensicherung, Beweis, Beweismittel
+keywords.en: evidence marker, number, tent, marker, crime scene, crime scene sketch, forensics, evidence
+keywords.es: marcador, número, escena del crimen, croquis, pruebas, policía científica
+keywords.it: segnaprove, numero, scena del crimine, schizzo, prove, rilievi
+keywords.fr: cavalier, numéro, repère, scène de crime, croquis, preuves, police scientifique
+text.de: {fld 0}
+text.en: {fld 0}
+text.es: {fld 0}
+text.it: {fld 0}
+text.fr: {fld 0}
+line_style: Connector
+fill_style: Normal
+text_style: Normal
+
+[Shape]
+Width = 7 mm
+Width.us = 0.28 in
+Height = 7 mm
+Height.us = 0.28 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+QuickStyleFillMatrix = 100
+ShdwPattern = 0
+QuickStyleFillColor = 100
+FillForegnd = THEMEGUARD(THEMEVAL(QuickStyleFillColor))
+FillBkgnd = FillForegnd
+QuickStyleFontMatrix = 100
+TxtPinX = Width*0.5
+TxtPinY = Height*0.42
+TxtWidth = Width
+TxtHeight = Height*0.6
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+VerticalAlign = 1
+LeftMargin = 0 pt
+RightMargin = 0 pt
+TopMargin = 0 pt
+BottomMargin = 0 pt
+BeginArrow = 0
+EndArrow = 0
+
+[Connection]
+Row  X = Width*0.5; Y = 0; DirX = 0; DirY = 0
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0
+
+[Character]
+Row  Size = 8 pt; Style = 1; Color = THEMEGUARD(THEMEVAL("Light"))
+
+[Paragraph]
+Row  HorzAlign = 1
+
+[Property]
+Number: Type = 0
+        Label.de = "Nummer"
+        Label.en = "Number"
+        Label.es = "Número"
+        Label.it = "Numero"
+        Label.fr = "Numéro"
+        Prompt.de = "Nummer der Spur"
+        Prompt.en = "Number of the trace"
+        Prompt.es = "Número de la prueba"
+        Prompt.it = "Numero della prova"
+        Prompt.fr = "Numéro de la trace"
+        Value = "1"
+
+[Field]
+Row  Value = Prop.Number; Format = "@"; Type = 0
+
+# Aufsteller
+[Geometry]
+MoveTo  X = 0; Y = 0
+LineTo  X = Width; Y = 0
+LineTo  X = Width*0.8; Y = Height*0.86
+LineTo  X = Width*0.2; Y = Height*0.86
+LineTo  X = 0; Y = 0

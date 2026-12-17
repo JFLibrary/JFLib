@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48" width="256" height="192"
+     fill="none" stroke="#2E343B" stroke-width="1" stroke-linejoin="round" stroke-linecap="round">
+  <title>Fire station, 3-D landmark</title>
+  <polygon class="top" points="4,8 13,8 20,1 11,1" fill="#D8E1EA"/>
+  <polygon class="side" points="13,8 20,1 20,33 13,40" fill="#6C8EB1"/>
+  <rect class="front" x="4" y="8" width="9" height="32" fill="#ACBFD3"/>
+  <rect class="deep" x="7.5" y="11" width="2" height="4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="7.5" y="18" width="2" height="4" fill="#415D7A" stroke="none"/>
+  <rect class="deep" x="7.5" y="25" width="2" height="4" fill="#415D7A" stroke="none"/>
+  <polygon class="top" points="18,22 52,22 62,12 28,12" fill="#D8E1EA"/>
+  <polygon class="side" points="52,22 62,12 62,30 52,40" fill="#6C8EB1"/>
+  <rect class="front" x="18" y="22" width="34" height="18" fill="#ACBFD3"/>
+  <rect class="side" x="20" y="28" width="9" height="12" fill="#6C8EB1"/>
+  <rect class="screen" x="21" y="29.3" width="7" height="2.6" fill="#ECF0F5" stroke-width="0.5"/>
+  <polyline class="ink" points="20,34.5 29,34.5" stroke-width="0.5"/>
+  <polyline class="ink" points="20,37.3 29,37.3" stroke-width="0.5"/>
+  <rect class="side" x="31.5" y="28" width="9" height="12" fill="#6C8EB1"/>
+  <rect class="screen" x="32.5" y="29.3" width="7" height="2.6" fill="#ECF0F5" stroke-width="0.5"/>
+  <polyline class="ink" points="31.5,34.5 40.5,34.5" stroke-width="0.5"/>
+  <polyline class="ink" points="31.5,37.3 40.5,37.3" stroke-width="0.5"/>
+  <rect class="side" x="43" y="28" width="9" height="12" fill="#6C8EB1"/>
+  <rect class="screen" x="44" y="29.3" width="7" height="2.6" fill="#ECF0F5" stroke-width="0.5"/>
+  <polyline class="ink" points="43,34.5 52,34.5" stroke-width="0.5"/>
+  <polyline class="ink" points="43,37.3 52,37.3" stroke-width="0.5"/>
+  <circle class="screen" cx="35" cy="25" r="1.9" fill="#ECF0F5" stroke-width="0.6"/>
+  <polygon class="deep" points="55,25 59,21 59,25 55,29" fill="#415D7A" stroke="none"/>
+</svg>

@@ -1,0 +1,105 @@
+#!args --no-system-fonts --save-dir build
+# JFDiagrammer, JD50: masters as patterns, the icon, styles, saving a stencil (MS-05, MS-08, MS-09,
+# MS-11, RK-08, RK-09) -- a circle dragged into the document stencil becomes the drawing's master;
+# Master-Eigenschaften makes it a fill pattern; Shape formatieren offers it for a rectangle (the
+# pane is open from the start, so the canvas keeps its place); a master a shape uses is not deleted;
+# Symbol bearbeiten paints and turns the automatic icon off; Formatvorlage definieren from the
+# selected shape, Formatvorlage… for one part, Format des Masters verwenden; a new stencil saved
+# under a name in its file dialog
+cmd 5636
+cmd 4405
+drag 340,430 400,490
+cmd 4400
+click button:"Weitere Shapes"
+click "Dokumentschablone anzeigen"
+expect tab:"Dokumentschablone" selected
+drag 370,460 120,500
+expect button:"Shape" exists
+# a fill pattern, tiled
+rclick button:"Shape"
+click menuitem:"Master bearbeiten"
+click menuitem:"Master-Eigenschaften..."
+move 900,700
+expect dialog:"Master-Eigenschaften" exists
+type "Punkte"
+click #2052194315
+click listitem:"Füllmuster"
+click button:"OK"
+expect button:"Punkte" exists
+# a rectangle filled with it (Shape formatieren › Füllmuster)
+cmd 4404
+drag 520,300 700,420
+cmd 4400
+click 610,360
+click #1585446931
+click listitem:"Punkte"
+shot build/JFDiagrammer-fill-pattern.png
+# an instance of it on the page: the document stencil keeps the master
+drag button:"Punkte" 450,600
+click tab:"Dokumentschablone"
+rclick button:"Punkte"
+click menuitem:"Löschen"
+expect button:"Punkte" exists
+# Symbol bearbeiten: the pen on a pixel (the grid's first one), OK turns the automatic icon off
+rclick button:"Punkte"
+click menuitem:"Master bearbeiten"
+click menuitem:"Symbol bearbeiten..."
+move 900,700
+expect dialog:"Symbol bearbeiten..." exists
+click radio:"Stift"
+click canvas:"Symbol, Zeile 1, Spalte 1: Transparent"
+click button:"OK"
+expect dialog:"Symbol bearbeiten..." missing
+rclick button:"Punkte"
+click menuitem:"Master bearbeiten"
+click menuitem:"Master-Eigenschaften..."
+move 900,700
+expect checkbox:"Symbol automatisch aus dem Shape erzeugen" unchecked
+click button:"Abbrechen"
+# a style from the selected rectangle; given to the circle on the page for its fill only
+click 900,700
+wait 600
+click 610,360
+cmd 10506
+move 900,700
+expect dialog:"Formatvorlage definieren..." exists
+click checkbox:"Formatierung des gewählten Shapes übernehmen"
+click button:"OK"
+expect dialog:"Formatvorlage definieren..." missing
+click 900,700
+wait 600
+rclick 370,460
+click menuitem:"Formatieren"
+click menuitem:"Formatvorlage..."
+move 900,700
+expect dialog:"Formatvorlage" exists
+click radio:"Nur Füllung"
+click button:"OK"
+expect dialog:"Formatvorlage" missing
+cmd 8961
+click listitem:"Formatvorlagen"
+key right
+expect listitem:"Formatvorlage1" exists
+cmd 8961
+# Format des Masters verwenden: the rectangle's own fill goes
+click 900,700
+wait 600
+click 610,360
+cmd 10508
+shot build/JFDiagrammer-styles.png
+# a new stencil saved under a name: its title follows the file
+click button:"Weitere Shapes"
+click "Neue Schablone (metrisch)"
+drag 610,360 120,560
+expect tab:"Schablone1" selected
+rclick tab:"Schablone1"
+click menuitem:"Schablone speichern unter..."
+click #2052587532
+key ctrl+a
+type "jd50-eigene.vssx"
+click button:"Speichern"
+expect tab:"jd50-eigene" exists
+rclick tab:"jd50-eigene"
+click menuitem:"Schablone schließen"
+expect tab:"jd50-eigene" missing
+expect dialog:"Schablone schließen" missing

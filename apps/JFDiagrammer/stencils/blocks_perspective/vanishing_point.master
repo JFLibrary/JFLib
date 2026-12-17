@@ -1,0 +1,48 @@
+# Erzeugt von stencils/make_blocks3d.py (JD37) -- nicht von Hand ändern.
+# Fluchtpunkt (SH-005, JD37): der gemeinsame Punkt der perspektivischen Blöcke.  Ihr Steuerpunkt
+# „Fluchtpunkt“ klebt an seinem Verbindungspunkt (LOC(PNT(…)) in Controls.VanishingPoint): wird er
+# verschoben, folgen alle Blöcke, die an ihm kleben.  Nur Linien (Connector, Schnellformat 3), damit er
+# auch in Designs ohne Shape-Linien sichtbar ist; er wird nicht gedruckt.
+master: Vanishing point
+name.de: Fluchtpunkt
+name.en: Vanishing point
+name.es: Punto de fuga
+name.it: Punto di fuga
+name.fr: Point de fuite
+prompt.de: Gemeinsamer Fluchtpunkt der perspektivischen Blöcke. Kleben Sie ihren Fluchtpunkt-Steuerpunkt hierher; verschieben Sie ihn, ändert sich die Perspektive aller.
+prompt.en: Common vanishing point of the perspective blocks. Glue their vanishing point handles here; moving it changes the perspective of all of them.
+prompt.es: Punto de fuga común de los bloques en perspectiva. Pegue aquí sus controladores de punto de fuga; al moverlo cambia la perspectiva de todos.
+prompt.it: Punto di fuga comune dei blocchi prospettici. Incolla qui le loro maniglie del punto di fuga; spostandolo cambia la prospettiva di tutti.
+prompt.fr: Point de fuite commun des blocs en perspective. Collez-y leurs poignées de point de fuite ; le déplacer change la perspective de tous.
+keywords.de: Fluchtpunkt, Perspektive, Zentralperspektive, Horizont, Blöcke
+keywords.en: vanishing point, perspective, one-point perspective, horizon, blocks
+keywords.es: punto de fuga, perspectiva, perspectiva central, horizonte, bloques
+keywords.it: punto di fuga, prospettiva, prospettiva centrale, orizzonte, blocchi
+keywords.fr: point de fuite, perspective, perspective centrale, horizon, blocs
+style: Connector
+
+[Shape]
+Width = 10 mm
+Width.us = 0.4 in
+Height = 10 mm
+Height.us = 0.4 in
+QuickStyleType = 3
+QuickStyleLineMatrix = 2
+QuickStyleLineColor = 100
+BeginArrow = 0
+EndArrow = 0
+NonPrinting = TRUE
+
+[Connection]
+Row  X = Width*0.5; Y = Height*0.5; DirX = 0; DirY = 0; Type = 0
+
+[Geometry]
+NoFill = TRUE
+Ellipse  X = Width*0.5; Y = Height*0.5; A = Width*0.8; B = Height*0.5; C = Width*0.5; D = Height*0.8
+
+[Geometry]
+NoFill = TRUE
+MoveTo  X = 0; Y = Height*0.5
+LineTo  X = Width; Y = Height*0.5
+MoveTo  X = Width*0.5; Y = 0
+LineTo  X = Width*0.5; Y = Height

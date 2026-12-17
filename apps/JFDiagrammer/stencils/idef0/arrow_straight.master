@@ -1,0 +1,92 @@
+# Erzeugt von stencils/make_notations.py (JD43) -- nicht von Hand ändern.
+# Pfeil, gerade (SH-017, IDEF0): ein gerades Stück (ShapeRouteStyle 2), gefüllte Spitze (13).
+master: IDEF0 straight arrow
+name.de: Pfeil, gerade
+name.en: Straight arrow
+name.es: Flecha recta
+name.it: Freccia diritta
+name.fr: Flèche droite
+prompt.de: Ein IDEF0-Pfeil aus einem geraden Stück.
+prompt.en: An IDEF0 arrow of one straight segment.
+prompt.es: Una flecha IDEF0 de un solo tramo recto.
+prompt.it: Una freccia IDEF0 di un solo tratto diritto.
+prompt.fr: Une flèche IDEF0 d'un seul segment droit.
+keywords.de: Pfeil, gerade, IDEF0, Verbinder, ein Abschnitt
+keywords.en: arrow, straight, IDEF0, connector, one segment
+keywords.es: flecha, recta, IDEF0, conector, un tramo
+keywords.it: freccia, diritta, IDEF0, connettore, un tratto
+keywords.fr: flèche, droite, IDEF0, connecteur, un segment
+style: Connector
+
+[Shape]
+BeginX = 0 mm
+BeginX.us = 0 in
+BeginY = 20 mm
+BeginY.us = 0.75 in
+EndX = 20 mm
+EndX.us = 0.75 in
+EndY = 0 mm
+EndY.us = 0 in
+Width = GUARD(EndX-BeginX)
+Height = GUARD(EndY-BeginY)
+Angle = GUARD(0DA)
+ObjType = 2
+GlueType = 2
+ShapeRouteStyle = 2
+ConLineRouteExt = 0
+ConFixedCode = 0
+NoAlignBox = TRUE
+DynFeedback = 2
+QuickStyleType = 3
+BeginArrow = 0
+EndArrow = IF(Prop.Head,13,0)
+TxtWidth = 30 mm
+TxtWidth.us = 1.25 in
+TxtHeight = 8 mm
+TxtHeight.us = 0.3 in
+TxtPinX = Controls.TextPosition
+TxtPinY = Controls.TextPosition.Y
+TxtLocPinX = TxtWidth*0.5
+TxtLocPinY = TxtHeight*0.5
+EndArrowSize = 2
+
+[User]
+msvShapeCategories: Value = "IDEF0;Arrow"
+
+[Property]
+Head: Type = 3
+      Label.de = "Pfeilspitze"
+      Label.en = "Arrowhead"
+      Label.es = "Punta de flecha"
+      Label.it = "Punta di freccia"
+      Label.fr = "Pointe de flèche"
+      Prompt.de = "Ohne Spitze endet der Pfeil an einer Verzweigung"
+      Prompt.en = "Without a head the arrow ends at a branch point"
+      Prompt.es = "Sin punta la flecha termina en un punto de bifurcación"
+      Prompt.it = "Senza punta la freccia finisce in un punto di diramazione"
+      Prompt.fr = "Sans pointe la flèche s'arrête à un point d'embranchement"
+      Value = TRUE
+
+[Actions]
+Head: Action = SETF(GETREF(Prop.Head),NOT(Prop.Head))
+      Checked = Prop.Head
+      Menu.de = "Pfeilspitze"
+      Menu.en = "Arrowhead"
+      Menu.es = "Punta de flecha"
+      Menu.it = "Punta di freccia"
+      Menu.fr = "Pointe de flèche"
+
+[Controls]
+TextPosition: X = Width*0.5; Y = Height*0.5
+              XDyn = Controls.TextPosition; YDyn = Controls.TextPosition.Y
+              XCon = IF(OR(STRSAME(SHAPETEXT(TheText),""),HideText),5,0); YCon = 0; CanGlue = FALSE
+              Tip.de = "Text verschieben"
+              Tip.en = "Move the text"
+              Tip.es = "Mover el texto"
+              Tip.it = "Sposta il testo"
+              Tip.fr = "Déplacer le texte"
+
+[Geometry]
+NoFill = TRUE
+RelMoveTo  X = 0; Y = 0
+RelLineTo  X = 1; Y = 1
