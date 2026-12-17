@@ -34,6 +34,8 @@
 //
 //   verkehr      (wave 5; --bench-teil verkehr, not in the default run, the whole town) the market, the Bahnhofstraße and the Hohe Straße
 //                with and without the tram and the traffic in the picture, the tick with and without them (bilder_verkehr.rs)
+//   luft         (engine wave 1; --bench-teil luft, not in the default run) as vergleich: the air, without it, without its clouds, its
+//                fog, the class Medium's
 //   vergleich    (--bench-teil vergleich, not in the default run) the GPU's time of the scripted play's pictures (every
 //                third tick, replayed) with the picture's settings of szene.rs and variants of them, the variants taking
 //                turns in blocks of 30 frames over the same pictures (the machine's other load hits them alike): the cascades'
@@ -726,7 +728,7 @@ type Fund = (usize, f64, [usize; 4], Option<(Vec<u8>, usize, usize)>);
 type Variante = (&'static str, fn(&mut render3d::Scene, &render3d::Quality));
 
 fn v_einstellungen(s: &mut render3d::Scene, q: &render3d::Quality) {
-    let _ = crate::szene::einstellen(s, q, &crate::szene::licht(Tageszeit::Morgen));
+    let _ = crate::szene::einstellen(s, q, &crate::szene::licht(crate::szene::Ort::Stadt, Tageszeit::Morgen, crate::szene::Wetter::Klar));
 }
 
 fn v_ohne_werfer(s: &mut render3d::Scene, q: &render3d::Quality) {
@@ -751,9 +753,42 @@ fn v_drei_kaskaden(s: &mut render3d::Scene, q: &render3d::Quality) {
     let _ = s.set_shadows(Some(&render3d::Shadows { cascades: 3, distance: 60.0, split: 0.75, reach: 120.0, ..base }));
 }
 
+/// (engine wave 1, --bench-teil luft) without the air, and without parts of it
+fn v_ohne_luft(s: &mut render3d::Scene, q: &render3d::Quality) {
+    v_einstellungen(s, q);
+    let _ = s.set_air(None);
+}
+
+fn v_luft(s: &mut render3d::Scene, q: &render3d::Quality, f: fn(&mut render3d::Air)) {
+    v_einstellungen(s, q);
+    if let Some(mut a) = s.air() {
+        f(&mut a);
+        let _ = s.set_air(Some(&a));
+    }
+}
+
+fn v_ohne_wolken(s: &mut render3d::Scene, q: &render3d::Quality) {
+    v_luft(s, q, |a| a.clouds = None);
+}
+
+fn v_ohne_nebel(s: &mut render3d::Scene, q: &render3d::Quality) {
+    v_luft(s, q, |a| a.fog = None);
+}
+
+fn v_nur_dunst(s: &mut render3d::Scene, q: &render3d::Quality) {
+    v_luft(s, q, |a| (a.fog, a.clouds) = (None, None));
+}
+
+fn v_mittel(s: &mut render3d::Scene, q: &render3d::Quality) {
+    v_luft(s, q, |a| *a = a.for_class(render3d::GpuClass::Medium));
+}
+
+const LUFT: [Variante; 6] = [("mit der Luft des Morgens", v_einstellungen), ("ohne Luft", v_ohne_luft), ("ohne Wolken", v_ohne_wolken), ("ohne Nebel", v_ohne_nebel), ("nur Himmel und Dunst", v_nur_dunst), ("Luft der Klasse Medium", v_mittel)];
+
 /// the scripted play's pictures replayed under the variants (see the module header)
-fn vergleich(st: &mut Studio) {
-    let varianten: [Variante; 4] = [("wie Welle 4a: ohne Werfer-Test", v_ohne_werfer), ("szene.rs: mit Werfer-Test", v_einstellungen), (if crate::szene::ao_halb() { "AO in voller Auflösung (bis S19)" } else { "AO in halber Auflösung" }, v_ao_voll), ("drei Kaskaden statt vier", v_drei_kaskaden)];
+fn vergleich(st: &mut Studio, luft: bool) {
+    let welche: [Variante; 4] = [("wie Welle 4a: ohne Werfer-Test", v_ohne_werfer), ("szene.rs: mit Werfer-Test", v_einstellungen), (if crate::szene::ao_halb() { "AO in voller Auflösung (bis S19)" } else { "AO in halber Auflösung" }, v_ao_voll), ("drei Kaskaden statt vier", v_drei_kaskaden)];
+    let varianten: &[Variante] = if luft { &LUFT } else { &welche };
     // the pictures: every third tick of the play
     let schritte = ablauf::geschichte(&st.s.orte);
     let mut p = Spieler::neu(schritte);
@@ -832,12 +867,13 @@ fn vergleich(st: &mut Studio) {
     if let Some(sc) = st.sz.scene_mut() {
         v_einstellungen(sc, &q);
     }
-    out(&format!("  vergleich: {} Bilder des gespielten Skripts (jeder dritte Takt), die Varianten abwechselnd in Blöcken von 30 (ms der GPU: Median, 95. Perzentil; Schatten; über 6,94 ms)\n", bilder.len()));
+    out(&format!("  vergleich: {} Bilder des gespielten Skripts (jeder dritte Takt), die Varianten abwechselnd in Blöcken von 30 (ms der GPU: das ruhigste Zehntel, Median, 95. Perzentil; Schatten; über 6,94 ms)\n", bilder.len()));
     for ((name, _), z) in varianten.iter().zip(&zeiten) {
         let ges: Vec<f64> = z.iter().map(|x| x.gesamt).collect();
         let sch: Vec<f64> = z.iter().map(|x| x.schatten).collect();
         let nach: Vec<f64> = z.iter().map(|x| x.nach).collect();
-        out(&format!("    {name:<34} {:5.2} {:5.2}   Schatten {:5.2} {:5.2}   Phase 2 bis FXAA {:5.2} {:5.2}   über 6,94 ms {:4} von {}\n",
+        let ruhig = anteil(&ges, 0.1);
+        out(&format!("    {name:<34} {ruhig:5.2} {:5.2} {:5.2}   Schatten {:5.2} {:5.2}   Phase 2 bis FXAA {:5.2} {:5.2}   über 6,94 ms {:4} von {}\n",
             anteil(&ges, 0.5), anteil(&ges, 0.95), anteil(&sch, 0.5), anteil(&sch, 0.95), anteil(&nach, 0.5), anteil(&nach, 0.95), ges.iter().filter(|x| **x > 6.944).count(), ges.len()));
     }
 }
@@ -894,7 +930,7 @@ pub fn bench() -> i32 {
             }
         }
     }
-    if mit("ansichten") || mit("spiel") || teil == "vergleich" {
+    if mit("ansichten") || mit("spiel") || teil == "vergleich" || teil == "luft" {
         let mut st = match Studio::neu(w, h) {
             Ok(s) => s,
             Err(e) => {
@@ -910,8 +946,8 @@ pub fn bench() -> i32 {
                 bericht(&format!("Ansicht {name}"), &b, 2);
             }
         }
-        if teil == "vergleich" {
-            vergleich(&mut st);
+        if teil == "vergleich" || teil == "luft" {
+            vergleich(&mut st, teil == "luft");
             return 0;
         }
         if mit("spiel") {

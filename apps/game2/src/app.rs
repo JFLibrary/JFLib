@@ -59,7 +59,7 @@ use physics::Vec3;
 use ui::*;
 
 use crate::klang::{Gehoert, Klang, Rahmen};
-use crate::szene::{Bild, LebenBild, Moment, Szene, Tageszeit};
+use crate::szene::{Bild, LebenBild, Moment, Szene, Tageszeit, Wetter};
 use crate::takt::Takt;
 use crate::texte::{geld, meldung, t};
 use crate::welt::Welt;
@@ -68,6 +68,9 @@ const ID_VIEW: u32 = 100;
 const ID_NEU: u32 = 110;
 const ID_LADEN: u32 = 111;
 const ID_MUNSTER: u32 = 109;
+/// (engine wave 1) the training area's time of day and weather
+const ID_TAGESZEIT: u32 = 107;
+const ID_WETTER: u32 = 108;
 const ID_ENDE: u32 = 112;
 const ID_WEITER: u32 = 113;
 const ID_SPEICHERN: u32 = 114;
@@ -341,6 +344,8 @@ pub struct App2 {
     gang: Gangwerk,
     leute_gang: Vec<Gangwerk>,
     zeit: Tageszeit,
+    /// (engine wave 1) the training area's own time of day and weather, chosen in its pause menu (`--zeit`, `--wetter`)
+    heide_zeit: (Tageszeit, Wetter),
     scripted: bool,
     datei: &'static str,
     /// (wave 5, klang) where the volumes are kept
@@ -382,6 +387,8 @@ impl App2 {
         };
         let szene = Szene::neu(welt.clone(), orte.clone(), nachbau.as_ref()).unwrap_or_else(|e| panic!("{e}"));
         let zeit = if plat::args().iter().any(|a| a == "--abend") { Tageszeit::Abend } else { Tageszeit::Morgen };
+        let zeit_arg = crate::arg("--zeit").and_then(|s| Tageszeit::aus(&s)).unwrap_or(zeit);
+        let wetter_arg = crate::arg("--wetter").and_then(|s| Wetter::aus(&s)).unwrap_or(Wetter::Klar);
         let n = orte.leute.len();
         let hinweis_menu = if welt.is_none() { t("Ohne gebackene Welt: der Nachbau aus Kisten (python apps/game2/tools/welt.py)") } else { String::new() };
         let a = App2 {
@@ -449,6 +456,7 @@ impl App2 {
             gang: Gangwerk::default(),
             leute_gang: alloc::vec![Gangwerk::default(); n],
             zeit,
+            heide_zeit: (zeit_arg, wetter_arg),
             scripted,
             datei: if scripted { "mem://game2/spielstand.sav" } else { "data://spielstand_tiger.sav" },
             klangdatei: if scripted { "mem://game2/klang.ini" } else { "config://klang_tiger.ini" },
@@ -491,10 +499,15 @@ impl App2 {
             _ => Szene::neu(self.welt.clone(), self.orte.clone(), None),
         };
         let mut sz = sz.unwrap_or_else(|e| panic!("{e}"));
-        sz.bild.zeit = self.zeit;
+        (sz.bild.zeit, sz.bild.wetter) = self.himmel();
         self.szene = Rc::new(RefCell::new(sz));
         // (the gaits of the people there are)
         self.leute_gang = alloc::vec![Gangwerk::default(); if self.heide { 0 } else { self.orte.leute.len() }];
+    }
+
+    /// (engine wave 1) the time of day and the weather of the map one is on
+    fn himmel(&self) -> (Tageszeit, Wetter) {
+        if self.heide { self.heide_zeit } else { (self.zeit, Wetter::Klar) }
     }
 
     /// (Munster) a game on the training area
@@ -868,10 +881,11 @@ impl App2 {
                 g.step(sz.gang_takt(), 0.0, dt);
             }
         }
+        let himmel = self.himmel();
         let mut sz = self.szene.borrow_mut();
         let bild: &mut Bild = &mut sz.bild;
         bild.setzen(s, &a, &b, k, self.gang, &self.leute_gang);
-        bild.zeit = self.zeit;
+        (bild.zeit, bild.wetter) = himmel;
         bild.leben = LebenBild::zwischen(&self.leben[0], &self.leben[1], k);
         // ((S36) the view turns with the mouse at once, not a tick later: what the next tick will take is in this frame's picture
         // already; not at the bench and on the way there, its camera is its own)
@@ -1071,7 +1085,7 @@ impl App2 {
     }
 
     fn menu_pause(&mut self, ui: &mut Ui, w: i32, h: i32) {
-        App2::panel(ui, w, h, 360, 580);
+        App2::panel(ui, w, h, 360, if self.heide { 660 } else { 580 });
         ui.heading(1, TS_TITLE, &t("Pause"));
         ui.spacer(6);
         if self.menueknopf(ui, ID_WEITER, &t("Weiterspielen")) {
@@ -1083,6 +1097,16 @@ impl App2 {
         }
         if self.menueknopf(ui, ID_LADEN2, &t("Laden")) {
             self.laden();
+        }
+        // (engine wave 1) the training area's time of day and weather: each press the next one, seen at once behind the menu
+        if self.heide {
+            let (z, w) = self.heide_zeit;
+            if self.menueknopf(ui, ID_TAGESZEIT, &format!("{}: {}", t("Tageszeit"), t(z.name()))) {
+                self.heide_zeit.0 = Tageszeit::ALLE[(z as usize + 1) % Tageszeit::ALLE.len()];
+            }
+            if self.menueknopf(ui, ID_WETTER, &format!("{}: {}", t("Wetter"), t(w.name()))) {
+                self.heide_zeit.1 = Wetter::ALLE[(w as usize + 1) % Wetter::ALLE.len()];
+            }
         }
         ui.spacer(4);
         self.maustempo(ui);
@@ -1650,7 +1674,7 @@ impl App for App2 {
         }
         // (wave 5) what there is to hear, from where the picture is seen
         let ohr = self.szene.borrow().bild.ansicht;
-        let r = Rahmen { laeuft: self.zustand == Zustand::Spielen && aktiv, abend: self.zeit == Tageszeit::Abend, ohr, gang: (self.gang.phase, self.gang.tempo) };
+        let r = Rahmen { laeuft: self.zustand == Zustand::Spielen && aktiv, abend: self.himmel().0.abends(), ohr, gang: (self.gang.phase, self.gang.tempo) };
         self.klang.bild(self.spiel.as_ref(), &r, dt, &mut self.gehoert);
         ui.timer(TIMER_FRAME, if ui.headless() { 1 } else { self.uhr.warten(now_us) });
         // ((S33) what --beobachten says; not a text of the game, not translated)

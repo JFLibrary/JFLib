@@ -48,10 +48,13 @@ pub struct Air {
     pub land: [f32; 3],
     /// the molecules' scattering against the earth's (1)
     pub rayleigh: f32,
-    /// the haze's extinction at the ground, 1/m (3.9 / the distance one can see: 4e-6 the clearest air, 1e-4 a summer's day,
-    /// 8e-4 hazy), and the height over which it thins to 1/e
+    /// how fast the haze at the ground takes away what one sees, 1/m (3.9 / the distance one can see: 4e-6 the clearest air, 1e-4 a
+    /// summer's day, 8e-4 hazy), and the height over which it thins to 1/e.  (The haze throws most of the light on forward, where it is
+    /// as good as not scattered: its extinction proper, which the sun's disc suffers, is larger, see AirModel)
     pub haze: f32,
     pub haze_height: f32,
+    /// its colour: how much of red, green and blue it takes and scatters against that (fine summer haze is bluish)
+    pub haze_tint: [f32; 3],
     /// the share of the light it meets that the haze scatters (the rest it swallows), how much of that goes forward (0 ..= 0.95)
     pub haze_albedo: f32,
     pub haze_forward: f32,
@@ -71,7 +74,7 @@ pub struct Air {
 impl Air {
     /// a summer's day's air under a sun of this illuminance above the atmosphere: no fog, no clouds, the costs of GpuClass::High
     pub const fn new(sun: [f32; 3]) -> Air {
-        Air { sun, disc: 0.0093, disc_light: 120.0, ground: 0.0, land: [0.10, 0.12, 0.06], rayleigh: 1.0, haze: 4.0e-5, haze_height: 1200.0, haze_albedo: 0.92,
+        Air { sun, disc: 0.0093, disc_light: 120.0, ground: 0.0, land: [0.10, 0.12, 0.06], rayleigh: 1.0, haze: 4.0e-5, haze_height: 1200.0, haze_tint: [0.8, 1.0, 1.25], haze_albedo: 0.92,
               haze_forward: 0.76, ozone: 1.0, multiple: 1.0, fog: None, clouds: None, cloud_steps: 10, fog_steps: 8, shafts: true }
     }
 
@@ -89,12 +92,12 @@ impl Air {
 
     fn check(&self) -> Result<()> {
         let pos = |v: f32| v.is_finite() && v >= 0.0;
-        let colours = self.sun.iter().chain(self.land.iter()).all(|v| pos(*v));
+        let colours = self.sun.iter().chain(self.land.iter()).chain(self.haze_tint.iter()).all(|v| pos(*v) && *v < 1.0e6) && self.haze_tint.iter().all(|v| *v <= 4.0);
         let fine = colours && pos(self.disc) && self.disc < 0.5 && pos(self.disc_light) && self.ground.is_finite() && pos(self.rayleigh) && self.rayleigh <= 100.0 && pos(self.haze)
             && self.haze <= 0.05 && self.haze_height.is_finite() && self.haze_height >= 10.0 && self.haze_height <= 20_000.0 && (0.0..=1.0).contains(&self.haze_albedo)
             && (0.0..=0.95).contains(&self.haze_forward) && pos(self.ozone) && self.ozone <= 100.0 && (0.0..=1.0).contains(&self.multiple) && self.cloud_steps <= 64 && self.fog_steps <= 64;
         if !fine {
-            return Err(GpuError::Invalid("Air: finite values, not negative; disc below 0.5, haze at most 0.05, haze_height 10 ..= 20000, haze_forward 0 ..= 0.95, at most 64 steps"));
+            return Err(GpuError::Invalid("Air: finite values, not negative; disc below 0.5, haze at most 0.05, haze_height 10 ..= 20000, haze_forward 0 ..= 0.95, haze_tint at most 4, at most 64 steps"));
         }
         if let Some(f) = &self.fog {
             f.check()?;
@@ -121,17 +124,31 @@ pub struct Fog {
     pub size: f32,
     /// how much of the sun's light it throws forward (0 ..= 0.95): it shines towards the sun
     pub forward: f32,
+    /// how bright it is against a fog in the same light
+    pub light: f32,
+    /// where it lies: everywhere, or along a line only (a river, a hollow)
+    pub along: Option<FogBand>,
+}
+
+/// (engine wave 1) the line a fog lies along (Fog::along): between two places (world x, z), as wide to either side (m; from half of that
+/// on it thins out)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FogBand {
+    pub a: [f64; 2],
+    pub b: [f64; 2],
+    pub width: f32,
 }
 
 impl Fog {
     /// fog one sees `sight` metres in at the height `base`, thinning over `height` metres
     pub fn new(sight: f32, base: f64, height: f32) -> Fog {
-        Fog { density: 3.9 / sight, base, height, banks: 0.6, size: 90.0, forward: 0.6 }
+        Fog { density: 3.9 / sight, base, height, banks: 0.6, size: 90.0, forward: 0.6, light: 1.0, along: None }
     }
 
     fn check(&self) -> Result<()> {
         let fine = self.density.is_finite() && (0.0..=10.0).contains(&self.density) && self.base.is_finite() && self.height.is_finite() && self.height >= 0.1 && self.height <= 5000.0
-            && (0.0..=1.0).contains(&self.banks) && self.size.is_finite() && self.size >= 1.0 && (0.0..=0.95).contains(&self.forward);
+            && (0.0..=1.0).contains(&self.banks) && self.size.is_finite() && self.size >= 1.0 && (0.0..=0.95).contains(&self.forward) && self.light.is_finite()
+            && (0.0..=100.0).contains(&self.light) && self.along.is_none_or(|l| l.a.iter().chain(l.b.iter()).all(|v| v.is_finite()) && l.width.is_finite() && l.width > 0.0);
         if fine { Ok(()) } else { Err(GpuError::Invalid("Fog: density 0 ..= 10, height 0.1 ..= 5000, banks 0 ..= 1, size at least 1, forward 0 ..= 0.95")) }
     }
 }
@@ -151,6 +168,8 @@ pub struct Clouds {
     pub sharpness: f32,
     /// 0 ..= 1: how much of the sun their shadows take from the land
     pub shadow: f32,
+    /// how bright they are in the sun and the sky against a white surface in the same light
+    pub light: f32,
     /// how much faster than the wind at the ground they drift
     pub drift: f32,
 }
@@ -158,13 +177,13 @@ pub struct Clouds {
 impl Clouds {
     /// this share of the sky covered by clouds 700 m wide, 1100 m up
     pub const fn new(cover: f32) -> Clouds {
-        Clouds { cover, height: 1100.0, thickness: 420.0, size: 700.0, sharpness: 0.6, shadow: 0.6, drift: 2.0 }
+        Clouds { cover, height: 1100.0, thickness: 420.0, size: 700.0, sharpness: 0.6, shadow: 0.6, light: 1.0, drift: 2.0 }
     }
 
     fn check(&self) -> Result<()> {
         let fine = (0.0..=1.0).contains(&self.cover) && self.height.is_finite() && (50.0..=20_000.0).contains(&self.height) && self.thickness.is_finite()
             && (1.0..=10_000.0).contains(&self.thickness) && self.size.is_finite() && (10.0..=100_000.0).contains(&self.size) && (0.0..=1.0).contains(&self.sharpness)
-            && (0.0..=1.0).contains(&self.shadow) && self.drift.is_finite() && self.drift.abs() <= 100.0;
+            && (0.0..=1.0).contains(&self.shadow) && self.light.is_finite() && (0.0..=100.0).contains(&self.light) && self.drift.is_finite() && self.drift.abs() <= 100.0;
         if fine { Ok(()) } else { Err(GpuError::Invalid("Clouds: cover, sharpness, shadow 0 ..= 1, height 50 ..= 20000, thickness 1 ..= 10000, size 10 ..= 100000")) }
     }
 }
@@ -190,20 +209,22 @@ const TOP: f64 = 100.0;
 /// the edge's and the ground's geometry: sqrt(Rt^2 - Rg^2)
 const RIM2: f64 = TOP * (2.0 * RG + TOP);
 /// Rayleigh's scattering at the ground for red, green, blue (1/km) and its scale height (km); ozone's absorption at its densest, its
-/// layer's middle and half width (km): the values of Hillaire 2020, table 1
+/// layer's middle and half width (km): the values of Hillaire 2020, table 1, but for the ozone's absorption.  There it is that of three
+/// wavelengths (0.650, 1.881, 0.085 e-3 at 680, 550 and 440 nm) and turns every dusk purple: ozone takes most about 600 nm, where
+/// sRGB's red has its weight and 680 nm does not see it.  Here it is weighed over the three primaries
 const RAYLEIGH: V3 = [5.802e-3, 13.558e-3, 33.1e-3];
 const RAYLEIGH_H: f64 = 8.0;
-const OZONE: V3 = [0.650e-3, 1.881e-3, 0.085e-3];
+const OZONE: V3 = [2.3e-3, 1.75e-3, 0.2e-3];
 const OZONE_MID: f64 = 25.0;
 const OZONE_HALF: f64 = 15.0;
 /// the sun's disc for the light at sunset, radians from its middle
 const SUN_R: f64 = 0.00465;
 
 /// the tables' sizes: transmittance (directions, heights), multiple scattering (the sun's height, height)
-pub(crate) const TW: usize = 192;
-pub(crate) const TH: usize = 48;
-pub(crate) const MW: usize = 32;
-pub(crate) const MH: usize = 24;
+pub(crate) const TW: usize = 128;
+pub(crate) const TH: usize = 40;
+pub(crate) const MW: usize = 28;
+pub(crate) const MH: usize = 16;
 
 /// e^x for x in -700 ..= 700 in some ten multiplications (math::exp sums a series of divisions: the tables take a million)
 fn ex(x: f64) -> f64 {
@@ -214,6 +235,18 @@ fn ex(x: f64) -> f64 {
     let r = x - k * core::f64::consts::LN_2;
     let p = 1.0 + r * (1.0 + r * (0.5 + r * (1.0 / 6.0 + r * (1.0 / 24.0 + r * (1.0 / 120.0 + r * (1.0 / 720.0 + r * (1.0 / 5040.0 + r * (1.0 / 40320.0 + r / 362880.0))))))));
     p * f64::from_bits(((k as i64 + 1023) as u64) << 52)
+}
+
+/// the square root by Newton's steps for its reciprocal (math::sqrt divides six times)
+fn root(x: f64) -> f64 {
+    if x <= 0.0 {
+        return 0.0;
+    }
+    let mut y = f64::from_bits(0x5FE6_EB50_C7B5_37A9 - (x.to_bits() >> 1));
+    for _ in 0..4 {
+        y *= 1.5 - 0.5 * x * y * y;
+    }
+    x * y
 }
 
 fn mul3(a: V3, b: V3) -> V3 {
@@ -242,17 +275,27 @@ fn phase_ray(nu: f64) -> f64 {
 fn phase_mie(nu: f64, g: f64) -> f64 {
     let g2 = g * g;
     let d = 1.0 + g2 - 2.0 * g * nu;
-    3.0 / (8.0 * PI) * (1.0 - g2) * (1.0 + nu * nu) / ((2.0 + g2) * d * math::sqrt(d))
+    3.0 / (8.0 * PI) * (1.0 - g2) * (1.0 + nu * nu) / ((2.0 + g2) * d * root(d))
 }
 
 /// what the tables depend on
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Medium {
     rayleigh: V3,
-    /// the haze's scattering and extinction at the ground (1/km), its scale height (km)
+    /// the haze's scattering and extinction at the ground (1/km), its scale height (km); ((Joseph, Wiscombe and Weinman 1976, "The
+    /// Delta-Eddington Approximation") the light in the narrow peak of its phase function counted as not scattered: the share g^2 of it)
     mie_s: f64,
     mie_t: f64,
     mie_h: f64,
+    tint: V3,
+    /// its scattering and its extinction with the peak, against mie_s and mie_t: what single scattering and the sun's disc take; the
+    /// forward share of the rest of the phase function
+    peak: f64,
+    full: f64,
+    rest: f64,
+    /// the light scattered more than once is not quite even: it keeps 1 + lean cos(angle to the sun) of where it came from, the more
+    /// of it haze scattered (fitted to light paths followed at random: apps/render3dtest airtest.rs)
+    lean: f64,
     ozone: V3,
     land: V3,
     multiple: f64,
@@ -261,7 +304,13 @@ struct Medium {
 impl Medium {
     fn of(a: &Air) -> Medium {
         let t = a.haze as f64 * 1000.0;
-        Medium { rayleigh: math::mul(RAYLEIGH, a.rayleigh as f64), mie_s: t * a.haze_albedo as f64, mie_t: t, mie_h: a.haze_height as f64 / 1000.0, ozone: math::mul(OZONE, a.ozone as f64),
+        let (w, g) = (a.haze_albedo as f64, a.haze_forward as f64);
+        // (the peak's light comes back only as light scattered more than once: without that, the haze is taken as it is)
+        let f = g * g * a.multiple as f64;
+        let full = 1.0 / (1.0 - w * f);
+        let rest = (g - f) / (1.0 - f);
+        let (deep, clear) = (t * a.haze_height as f64 / 1000.0, RAYLEIGH[1] * RAYLEIGH_H * a.rayleigh as f64);
+        Medium { rayleigh: math::mul(RAYLEIGH, a.rayleigh as f64), mie_s: t * full * w * (1.0 - f), mie_t: t, mie_h: a.haze_height as f64 / 1000.0, tint: a.haze_tint.map(|v| v as f64), peak: 1.0 / (1.0 - f), full, rest, lean: 0.9 * rest * deep / (deep + clear).max(1e-9), ozone: math::mul(OZONE, a.ozone as f64),
                  land: a.land.map(|v| v as f64), multiple: a.multiple as f64 }
     }
 
@@ -272,7 +321,7 @@ impl Medium {
 
     /// the extinction for densities (1/km)
     fn extinction(&self, d: V3) -> V3 {
-        core::array::from_fn(|k| self.rayleigh[k] * d[0] + self.mie_t * d[1] + self.ozone[k] * d[2])
+        core::array::from_fn(|k| self.rayleigh[k] * d[0] + self.mie_t * self.tint[k] * d[1] + self.ozone[k] * d[2])
     }
 }
 
@@ -280,7 +329,7 @@ impl Medium {
 /// of the radii, so that metres count beside 6360 km)
 fn height_at(h: f64, mu: f64, s: f64) -> f64 {
     let q = h * (2.0 * RG + h) + s * (s + 2.0 * (RG + h) * mu);
-    q / (RG + math::sqrt((RG * RG + q).max(0.0)))
+    q / (RG + root((RG * RG + q).max(0.0)))
 }
 
 /// how far a ray goes to the atmosphere's edge; to the ground, if it meets it
@@ -288,7 +337,7 @@ fn to_top(h: f64, mu: f64) -> f64 {
     let b = (RG + h) * mu;
     let c = RIM2 - h * (2.0 * RG + h);
     // (the form without a difference of near values, on either side)
-    let d = math::sqrt(b * b + c);
+    let d = root(b * b + c);
     if b > 0.0 { c / (d + b) } else { d - b }
 }
 
@@ -299,7 +348,7 @@ fn to_ground(h: f64, mu: f64) -> Option<f64> {
     let b = -(RG + h) * mu;
     let c = h * (2.0 * RG + h);
     let d = b * b - c;
-    if d < 0.0 { None } else { Some(c / (b + math::sqrt(d))) }
+    if d < 0.0 { None } else { Some(c / (b + root(d))) }
 }
 
 /// (engine wave 1) the air's tables (see the head of this file) and what is read from them: made by Scene::set_air, or alone for tools,
@@ -322,7 +371,7 @@ impl AirModel {
         for j in 0..TH {
             let h = height_of(j as f64 / (TH - 1) as f64);
             for i in 0..TW {
-                trans.push(s.through(h, cosine_of(h, i as f64 / (TW - 1) as f64)));
+                trans.push(s.through(h, cosine_of(h, i as f64 / (TW - 1) as f64), 1.0));
             }
         }
         s.trans = Arc::new(trans);
@@ -354,9 +403,10 @@ impl AirModel {
         &self.air
     }
 
-    /// the light that comes through from the atmosphere's edge to height h along the cosine mu, integrated (for the table)
-    fn through(&self, h: f64, mu: f64) -> V3 {
-        const N: usize = 64;
+    /// the light that comes through from the atmosphere's edge to height h along the cosine mu, integrated (for the table); haze: how
+    /// much of it (1, or Medium::full)
+    fn through(&self, h: f64, mu: f64, haze: f64) -> V3 {
+        const N: usize = 24;
         let mut od = [0.0; 3];
         // from the ray's lowest point outwards on either side (a ray down to a tangent point has its thickest air in its middle),
         // the steps growing with the square of the way
@@ -369,52 +419,54 @@ impl AirModel {
             }
             for i in 0..N {
                 let (a, b) = (i as f64 / N as f64, (i + 1) as f64 / N as f64);
-                // (Simpson's rule over each step)
+                // (two points a step, Gauss and Legendre's)
                 let (sa, sb) = (from + len * a * a, from + len * b * b);
-                let w = (sb - sa).abs() / 6.0;
-                for (s, k) in [(sa, 1.0), (0.5 * (sa + sb), 4.0), (sb, 1.0)] {
-                    let d = self.m.density(height_at(h, mu, s).max(0.0));
-                    od = math::add(od, math::mul(d, w * k));
+                let (mid, half) = (0.5 * (sa + sb), 0.5 * (sb - sa));
+                for x in [-0.577_350_269_189_625_8, 0.577_350_269_189_625_8] {
+                    let d = self.m.density(height_at(h, mu, mid + half * x).max(0.0));
+                    od = math::add(od, math::mul(d, half.abs()));
                 }
             }
         }
-        core::array::from_fn(|k| ex(-(self.m.rayleigh[k] * od[0] + self.m.mie_t * od[1] + self.m.ozone[k] * od[2])))
+        core::array::from_fn(|k| ex(-(self.m.rayleigh[k] * od[0] + self.m.mie_t * self.m.tint[k] * haze * od[1] + self.m.ozone[k] * od[2])))
     }
 
     /// the transmittance to the atmosphere's edge from the table (bilinear)
     pub(crate) fn trans_at(&self, h: f64, mu: f64) -> V3 {
         let h = h.clamp(0.0, TOP);
-        let rho = math::sqrt(h * (2.0 * RG + h));
-        let rim = math::sqrt(RIM2);
+        let rho = root(h * (2.0 * RG + h));
+        let rim = root(RIM2);
         let (lo, hi) = (TOP - h, rho + rim);
         let u = ((to_top(h, mu) - lo) / (hi - lo)).clamp(0.0, 1.0);
         bilinear(&self.trans, TW, TH, u, rho / rim)
     }
 
-    /// the sun's light at height h against that above the atmosphere: through the air, and the share of its disc above the horizon
+    /// the sun's light at height h against that above the atmosphere: through the air (what the haze throws straight on with it), and
+    /// the share of its disc above the horizon
     pub(crate) fn sun_at(&self, h: f64, mu: f64) -> V3 {
         let h = h.max(0.0);
-        // the horizon's angle below the level: cos and sin of it
-        let rho = math::sqrt(h * (2.0 * RG + h));
-        let (sh, ch) = (RG / (RG + h), rho / (RG + h));
-        let seen = smooth(-sh * SUN_R, sh * SUN_R, mu + ch);
-        if seen <= 0.0 {
-            return [0.0; 3];
-        }
-        math::mul(self.trans_at(h, mu), seen)
+        let seen = sun_seen(h, mu);
+        if seen <= 0.0 { [0.0; 3] } else { math::mul(self.trans_at(h, mu), seen) }
+    }
+
+    /// the same for the disc alone
+    fn disc_at(&self, h: f64, mu: f64) -> V3 {
+        let h = h.clamp(0.0, TOP);
+        let seen = sun_seen(h, mu);
+        if seen <= 0.0 { [0.0; 3] } else { math::mul(self.through(h, mu.max(-root(h * (2.0 * RG + h)) / (RG + h)), self.m.full), seen) }
     }
 
     /// the light scattered more than once at height h for a sun of cosine mu, against the sun's above the atmosphere: the radiance of a
     /// uniform light around the point (times the scattering)
     pub(crate) fn multi_at(&self, h: f64, mu: f64) -> V3 {
-        let v = math::sqrt((h / TOP).clamp(0.0, 1.0));
+        let v = root((h / TOP).clamp(0.0, 1.0));
         bilinear(&self.multi, MW, MH, at_sun(mu), v)
     }
 
     /// (the table) Hillaire's second order and the sum of all those after it, each a share of the one before
     fn scattered(&self, h: f64, mus: f64, dirs: &[(V3, f64)]) -> V3 {
-        const N: usize = 20;
-        let sun = [math::sqrt((1.0 - mus * mus).max(0.0)), mus, 0.0];
+        const N: usize = 16;
+        let sun = [root((1.0 - mus * mus).max(0.0)), mus, 0.0];
         let (mut second, mut share) = ([0.0; 3], [0.0; 3]);
         for &(d, w) in dirs {
             let hit = to_ground(h, d[1]);
@@ -431,7 +483,7 @@ impl AirModel {
                 let mu = ((RG + h) * mus + s * nu) / (RG + hs);
                 let lit = self.sun_at(hs, mu);
                 for k in 0..3 {
-                    let sca = self.m.rayleigh[k] * den[0] + self.m.mie_s * den[1];
+                    let sca = self.m.rayleigh[k] * den[0] + self.m.mie_s * self.m.tint[k] * den[1];
                     let through = ex(-ext[k] * (sb - sa));
                     let part = if ext[k] > 1e-12 { (1.0 - through) / ext[k] } else { sb - sa };
                     second[k] += w * t[k] * sca * lit[k] / (4.0 * PI) * part;
@@ -454,18 +506,38 @@ impl AirModel {
     /// of Air::sun: what the GPU's table holds, without the disc, the fog and the clouds; `steps` along the ray (48 is plenty)
     pub fn radiance(&self, height: f64, dir: [f64; 3], sun: [f64; 3], steps: u32) -> [f64; 3] {
         let (d, s) = (math::norm(dir), math::norm(sun));
-        let c = self.unit(height / 1000.0, d, s, steps);
+        let c = self.unit(height / 1000.0, d, s, self.slant(s[1]), steps);
         mul3(c, self.air.sun.map(|v| v as f64))
     }
 
-    /// radiance for a sun of 1
-    fn unit(&self, h: f64, d: V3, sun: V3, n: u32) -> V3 {
+    /// the sun's light over the height as exp(a + b x the molecules' density + c x the haze's), per colour: from its logarithm at
+    /// three heights (the sun's cosine mu is the one at the ground: over some kilometres the zenith is the same)
+    fn over_height(&self, mu: f64) -> [V3; 3] {
+        let at = [0.0, 0.8 * self.m.mie_h, 2.5 * self.m.mie_h + 1.0];
+        let dens = at.map(|h| self.m.density(h));
+        let ln = at.map(|h| self.sun_at(h, mu).map(|v| math::ln(v.max(1e-9))));
+        let (r1, m1, r2, m2) = (dens[1][0] - 1.0, dens[1][1] - 1.0, dens[2][0] - 1.0, dens[2][1] - 1.0);
+        let det = r1 * m2 - r2 * m1;
+        let ray: V3 = core::array::from_fn(|k| ((ln[1][k] - ln[0][k]) * m2 - (ln[2][k] - ln[0][k]) * m1) / det);
+        let haze: V3 = core::array::from_fn(|k| (r1 * (ln[2][k] - ln[0][k]) - r2 * (ln[1][k] - ln[0][k])) / det);
+        [core::array::from_fn(|k| ln[0][k] - ray[k] - haze[k]), ray, haze]
+    }
+
+    /// the haze's depth towards the sun at the ground, for a tint of 1 (it thins with the haze)
+    fn slant(&self, mu: f64) -> f64 {
+        (-self.over_height(mu)[2][0] / self.m.tint[0].max(1e-3)).max(0.0)
+    }
+
+    /// radiance for a sun of 1; slant: AirModel::slant.  (The haze's single scattering: the part of its phase function that is left
+    /// without the peak, and the peak, which what the haze takes with its whole extinction weakens, Nakajima and Tanaka 1988)
+    fn unit(&self, h: f64, d: V3, sun: V3, slant: f64, n: u32) -> V3 {
         let h = h.clamp(0.0, TOP);
         let hit = to_ground(h, d[1]);
         let far = hit.unwrap_or_else(|| to_top(h, d[1]));
         let nu = math::dot(d, sun);
-        let (pr, pm) = (phase_ray(nu), phase_mie(nu, self.air.haze_forward as f64));
-        let (mut l, mut t) = ([0.0; 3], [1.0; 3]);
+        let (pr, rest, lean) = (phase_ray(nu), phase_mie(nu, self.m.rest), 1.0 + self.m.lean * nu);
+        let sharp = (self.m.peak * phase_mie(nu, self.air.haze_forward as f64) - rest).max(0.0);
+        let (mut l, mut t, mut seen) = ([0.0; 3], [1.0; 3], 0.0);
         for i in 0..n {
             let (a, b) = (i as f64 / n as f64, (i + 1) as f64 / n as f64);
             let (sa, sb) = (far * a * a, far * b * b);
@@ -475,11 +547,14 @@ impl AirModel {
             let ext = self.m.extinction(den);
             let mu = ((RG + h) * sun[1] + s * nu) / (RG + hs);
             let (lit, multi) = (self.sun_at(hs, mu), self.multi_at(hs, mu));
+            let here = self.m.mie_t * den[1] * (sb - sa);
+            let pm = rest + sharp * ex((1.0 - self.m.full) * (seen + 0.5 * here + slant * den[1]));
+            seen += here;
             for k in 0..3 {
-                let (r, m) = (self.m.rayleigh[k] * den[0], self.m.mie_s * den[1]);
+                let (r, m) = (self.m.rayleigh[k] * den[0], self.m.mie_s * self.m.tint[k] * den[1]);
                 let through = ex(-ext[k] * (sb - sa));
                 let part = if ext[k] > 1e-12 { (1.0 - through) / ext[k] } else { sb - sa };
-                l[k] += t[k] * part * (lit[k] * (r * pr + m * pm) + multi[k] * (r + m));
+                l[k] += t[k] * part * (lit[k] * (r * pr + m * pm) + multi[k] * lean * (r + m));
                 t[k] *= through;
             }
         }
@@ -497,13 +572,19 @@ impl AirModel {
         core::array::from_fn(|k| lit[k] * mus.max(0.0) / PI + multi[k])
     }
 
+    /// the sun's illuminance `height` metres above Air::ground for a sun towards `sun`: what the air has left of Air::sun, 0 behind the
+    /// horizon (its disc goes down over half a degree)
+    pub fn sunlight(&self, height: f64, sun: [f64; 3]) -> [f64; 3] {
+        mul3(self.disc_at(height / 1000.0, math::norm(sun)[1]), self.air.sun.map(|v| v as f64))
+    }
+
     /// what follows from this air for a sun towards `sun` (any length), at the ground: 0.1 ms, so for a sun that moves when it has
     /// moved by a hundredth of a degree or so, not in every frame
     pub fn light(&self, sun: [f64; 3]) -> AirLight {
         let s = math::norm(sun);
         let e0 = self.air.sun.map(|v| v as f64);
         let eye = 0.002;
-        let mut direct = mul3(self.sun_at(eye, s[1]), e0);
+        let mut direct = mul3(self.disc_at(eye, s[1]), e0);
         // the sky's irradiance over pi on a surface facing up, on walls towards and away from the sun: rings of equal weight in the
         // height's sine, half the circle (the other is the same)
         const RINGS: usize = 8;
@@ -511,17 +592,18 @@ impl AirModel {
         let flat = math::norm([s[0], 0.0, s[2]]);
         let flat = if math::dot(flat, flat) > 0.5 { flat } else { [1.0, 0.0, 0.0] };
         let side = [-flat[2], 0.0, flat[0]];
+        let slant = self.slant(s[1]);
         let (mut up, mut to, mut away) = ([0.0; 3], [0.0; 3], [0.0; 3]);
         for j in 0..RINGS {
             // (the square of the sine even: more rings low down, where the sky is brightest)
             let (a, b) = (j as f64 / RINGS as f64, (j + 1) as f64 / RINGS as f64);
             let y = 0.5 * (a * a + b * b);
             let w = (b * b - a * a) * 2.0 * PI / (TURNS as f64 * PI);
-            let c = math::sqrt(1.0 - y * y);
+            let c = root(1.0 - y * y);
             for i in 0..TURNS {
                 let (sn, cs) = math::sincos(PI * (i as f64 + 0.5) / TURNS as f64);
                 let d = [c * (flat[0] * cs + side[0] * sn), y, c * (flat[2] * cs + side[2] * sn)];
-                let l = mul3(self.unit(eye, d, s, 20), e0);
+                let l = mul3(self.unit(eye, d, s, slant, 16), e0);
                 up = math::add(up, math::mul(l, w * y));
                 to = math::add(to, math::mul(l, w * (c * cs).max(0.0)));
                 away = math::add(away, math::mul(l, w * (-c * cs).max(0.0)));
@@ -538,12 +620,26 @@ impl AirModel {
             to = math::add(math::mul(to, dim), math::mul(down, 0.55));
             away = math::add(math::mul(away, dim), math::mul(down, 0.45));
         }
-        // the land's light from below: what it throws back of the sun and the sky
+        // the haze's glow around the sun that a wall facing it gets beyond what the sky light's broad glow can say goes to the sun (it
+        // comes from about there): as much on the wall, and what it gives the ground is the sky's no longer
+        let t = s[1].max(0.0) / math::len([s[0], 0.0, s[2]]).max(0.05);
+        let side: V3 = core::array::from_fn(|k| (to[k] - away[k]).max(0.0));
+        let (ls, lu) = (luma(side), luma(up));
+        let share = if t > 0.0 && t < 0.9 && ls > 0.0 { ((ls - 0.7 * lu) / ((1.0 - 0.7 * t) * ls)).clamp(0.0, 0.5 * lu / (t * ls)).min(1.0) } else { 0.0 };
+        let mut glow = [0.0; 3];
+        for k in 0..3 {
+            let more = share * side[k];
+            glow[k] = (side[k] - more).min(up[k]);
+            up[k] -= more * t;
+            direct[k] += more * PI / root(1.0 - s[1] * s[1]).max(0.05);
+        }
+        // what the land throws back of the sun and the sky; SkyLight gives a wall half of sky and ground, and the glow towards the sun; up
+        // the sky and half of the glow: the faces up and the walls on both sides come out as they are, the faces down about so
         let below = mul3(math::add(math::mul(direct, s[1].max(0.0) / PI), up), self.m.land);
-        // SkyLight's walls get half of sky and ground and the glow; up gets the sky and half of the glow
         let f32s = |c: V3| c.map(|v| v.max(0.0) as f32);
-        let glow: V3 = core::array::from_fn(|k| (to[k] - away[k]).max(0.0));
-        let sky = SkyLight { glow: f32s(glow), ..SkyLight::new(f32s(math::sub(up, math::mul(glow, 0.5))), f32s(math::sub(below, math::mul(glow, 0.5)))) };
+        let sky: V3 = core::array::from_fn(|k| up[k] - 0.5 * glow[k]);
+        let ground: V3 = core::array::from_fn(|k| (2.0 * away[k] + below[k] - sky[k]).max(0.3 * below[k]));
+        let sky = SkyLight { glow: f32s(glow), ..SkyLight::new(f32s(sky), f32s(ground)) };
         let white = luma(math::add(math::mul(direct, 1.0 / PI), up));
         // (the eye follows the light, but not all the way down)
         let exposure = if white > 0.0 { (1.3 / white).min(math::pow(1.3 / white, 0.8)) } else { 1.0 };
@@ -557,16 +653,24 @@ impl AirModel {
     }
 }
 
+/// the share of the sun's disc over the horizon at height h
+fn sun_seen(h: f64, mu: f64) -> f64 {
+    // (the horizon's angle below the level: its cosine and sine)
+    let rho = root(h * (2.0 * RG + h));
+    let (c, s) = (RG / (RG + h), rho / (RG + h));
+    smooth(-c * SUN_R, c * SUN_R, mu + s)
+}
+
 /// the transmittance table's rows and columns: the height of v, the cosine of u at that height (Bruneton and Neyret's: by the way to
 /// the atmosphere's edge between the shortest and the one that touches the ground)
 fn height_of(v: f64) -> f64 {
     let rho2 = v * v * RIM2;
-    rho2 / (RG + math::sqrt(RG * RG + rho2))
+    rho2 / (RG + root(RG * RG + rho2))
 }
 
 fn cosine_of(h: f64, u: f64) -> f64 {
-    let rho = math::sqrt(h * (2.0 * RG + h));
-    let (lo, hi) = (TOP - h, rho + math::sqrt(RIM2));
+    let rho = root(h * (2.0 * RG + h));
+    let (lo, hi) = (TOP - h, rho + root(RIM2));
     let d = lo + (hi - lo) * u;
     if d <= 0.0 {
         return 1.0;
@@ -581,7 +685,7 @@ fn sun_of(u: f64) -> f64 {
 }
 
 fn at_sun(mu: f64) -> f64 {
-    if mu < 0.0 { 0.4 * (1.0 - math::sqrt((-mu / 0.25).min(1.0))) } else { 0.4 + 0.6 * math::sqrt(mu.min(1.0)) }
+    if mu < 0.0 { 0.4 * (1.0 - root((-mu / 0.25).min(1.0))) } else { 0.4 + 0.6 * root(mu.min(1.0)) }
 }
 
 /// bilinear at u, v (0 and 1: the first and last texels' middles)
@@ -596,15 +700,15 @@ fn bilinear(t: &[V3], w: usize, h: usize, u: f64, v: f64) -> V3 {
 
 /// directions over the sphere and their shares of it (the half towards +z: the sun lies in the plane z = 0)
 fn sphere() -> Vec<(V3, f64)> {
-    const RINGS: usize = 12;
-    const TURNS: usize = 6;
+    const RINGS: usize = 10;
+    const TURNS: usize = 4;
     let mut out = Vec::with_capacity(RINGS * TURNS);
     for j in 0..RINGS {
         // (finer about the horizon: the long ways through the air)
         let edge = |j: usize| { let x = 2.0 * j as f64 / RINGS as f64 - 1.0; x * x.abs() };
         let (a, b) = (edge(j), edge(j + 1));
         let y = 0.5 * (a + b);
-        let c = math::sqrt(1.0 - y * y);
+        let c = root(1.0 - y * y);
         for i in 0..TURNS {
             let (sn, cs) = math::sincos(PI * (i as f64 + 0.5) / TURNS as f64);
             out.push(([c * cs, y, c * sn], (b - a) * 0.5 / TURNS as f64));
@@ -616,15 +720,50 @@ fn sphere() -> Vec<(V3, f64)> {
 // ---------------------------------------------------------------- the renderer's part
 
 /// bytes of air_over.wgsl's AirBlock, and where it lies in a frame's stage (behind hdr.wgsl's block)
-pub(crate) const AIR_BYTES: u64 = 45 * 16;
+pub(crate) const AIR_BYTES: u64 = 49 * 16;
 pub(crate) const AIR_WORDS: usize = AIR_BYTES as usize / 4;
+/// the places of its members, vec4f each (four cascades of four)
+const ON: usize = 0;
+const EYE: usize = 1;
+const RIGHT: usize = 2;
+const UP: usize = 3;
+const FWD: usize = 4;
+const LENS: usize = 5;
+const SUN: usize = 6;
+const LIT: usize = 7;
+const LIT_RAY: usize = 8;
+const LIT_HAZE: usize = 9;
+const MULTI: usize = 10;
+const RAY: usize = 11;
+const HAZE: usize = 12;
+const TINT: usize = 13;
+const SUN_H: usize = 14;
+const FOG: usize = 15;
+const FOG_N: usize = 16;
+const FOG_SUN: usize = 17;
+const FOG_SKY: usize = 18;
+const FOG_A: usize = 19;
+const FOG_W: usize = 20;
+const CLOUD: usize = 21;
+const CLOUD_N: usize = 22;
+const CLOUD_M: usize = 23;
+const CLOUD_SUN: usize = 24;
+const CLOUD_SKY: usize = 25;
+const CLOUD_LAND: usize = 26;
+const SHAFTS: usize = 27;
+const CASCADES: usize = 28;
+const SKY_SUN: usize = 44;
+const SKY_RAY: usize = 45;
+const SKY_HAZE: usize = 46;
+const SKY_OZONE: usize = 47;
+const SKY_LAND: usize = 48;
 /// the sky's two images: azimuths and heights (an even number: half of them under the horizon)
 const SKY_W: u32 = 192;
 const SKY_H: u32 = 108;
 /// a side of the noise's tiles
 const NOISE: usize = 512;
 
-/// the noise of clouds and fog: four tiles in one (x puffs, y their fine edges, z soft banks, w finer ones), each channel's values
+/// the noise of clouds and fog: four tiles in one (x puffs, y the heaps on them, z soft banks, w finer ones), each channel's values
 /// spread evenly over 0 ..= 1 (so a share of the sky is a threshold), with mip levels; from a hash of whole numbers, the same everywhere
 fn noise_levels() -> Vec<Vec<u8>> {
     // gradient noise (Perlin) over a lattice of n x n that repeats, -1 ..= 1
@@ -665,7 +804,7 @@ fn noise_levels() -> Vec<Vec<u8>> {
         out
     };
     // the octaves of each channel: cells a side, weight, whether it is folded (round heaps with creases between them)
-    const CHANNELS: [&[(usize, f32, bool)]; 4] = [&[(5, 0.9, false), (7, 0.55, true), (15, 0.30, true), (31, 0.16, true), (64, 0.08, true)], &[(32, 0.5, true), (64, 0.3, true), (128, 0.2, true)],
+    const CHANNELS: [&[(usize, f32, bool)]; 4] = [&[(5, 0.9, false), (7, 0.5, true), (13, 0.22, true)], &[(9, 0.5, true), (19, 0.3, true), (41, 0.18, true), (83, 0.1, true)],
                                                   &[(5, 0.6, false), (11, 0.3, false), (23, 0.12, false)], &[(19, 0.5, false), (41, 0.3, false), (83, 0.2, false)]];
     let mut px = vec![0u8; NOISE * NOISE * 4];
     let mut seed = 1;
@@ -964,36 +1103,34 @@ impl SceneAir {
         let e0: V3 = a.sun.map(|v| (v * ex) as f64);
         let mut w = [0.0f32; AIR_WORDS];
         let turn = f.turn.map_or(0.0, |t| { let x = t as f64 * 0.618_033_988_749_894_9; x - math::floor(x) });
-        put(&mut w, 0, [1.0, c.ortho.is_some() as u32 as f64, f.viewmodel as u32 as f64], turn);
+        put(&mut w, ON, [1.0, c.ortho.is_some() as u32 as f64, f.viewmodel as u32 as f64], turn);
         // ---- the view
         let eye = math::sub(c.eye, f.origin);
         let height = c.eye[1] - a.ground;
-        put(&mut w, 1, eye, height);
+        put(&mut w, EYE, eye, height);
         let right = math::cross(c.forward, c.up);
         let (fx, fy) = match c.ortho {
             Some(h) => (2.0 / (h * c.aspect), 2.0 / h),
             None => { let fy = 1.0 / math::tan(c.fov_y * 0.5); (fy / c.aspect, fy) }
         };
         let (pw, ph) = (f.size.0.max(1) as f64, f.size.1.max(1) as f64);
-        put(&mut w, 2, math::mul(right, 1.0 / fx), 1.0 / pw);
-        put(&mut w, 3, math::mul(c.up, 1.0 / fy), 1.0 / ph);
-        put(&mut w, 4, c.forward, if c.ortho.is_some() { 1e-4 } else { 2.0 / (fy * ph) });
+        put(&mut w, RIGHT, math::mul(right, 1.0 / fx), 1.0 / pw);
+        put(&mut w, UP, math::mul(c.up, 1.0 / fy), 1.0 / ph);
+        put(&mut w, FWD, c.forward, if c.ortho.is_some() { 1e-4 } else { 2.0 / (fy * ph) });
         let b = c.view_block(f.origin, if f.viewmodel { (0.5, 0.0) } else { (1.0, 0.0) });
-        put(&mut w, 5, [b[46] as f64, b[47] as f64, f.shift[0]], f.shift[1]);
+        put(&mut w, LENS, [b[46] as f64, b[47] as f64, f.shift[0]], f.shift[1]);
         // ---- the sun, the light in the air: far up (where the haze has thinned to a twentieth) and at the ground
         let r = 0.5 * a.disc as f64;
-        put(&mut w, 6, s, r);
-        let up = 3.0 * m.m.mie_h;
-        // (the sun's cosine is the one at the eye: over some kilometres the zenith is the same)
-        let (low, far) = (m.sun_at(0.0, s[1]), m.sun_at(up, s[1]));
-        let ln: V3 = core::array::from_fn(|k| math::ln(low[k].max(1e-9)) - math::ln(far[k].max(1e-9)));
-        put(&mut w, 7, mul3(far, e0), ex_neg(3.0));
+        put(&mut w, SUN, s, r);
+        let [lit, by_ray, by_haze] = m.over_height(s[1]);
+        put(&mut w, LIT, lit, m.m.peak);
         let disc = if a.disc > 0.0 { a.disc_light as f64 / PI } else { 0.0 };
-        put(&mut w, 8, ln, disc);
+        put(&mut w, LIT_HAZE, by_haze, disc);
+        put(&mut w, LIT_RAY, by_ray, m.m.rest);
         let h_km = (height / 1000.0).clamp(0.0, TOP);
-        put(&mut w, 9, mul3(m.multi_at(h_km, s[1]), e0), a.haze_forward as f64);
+        put(&mut w, MULTI, mul3(m.multi_at(h_km, s[1]), e0), a.haze_forward as f64);
         let ray = math::mul(m.m.rayleigh, 1e-3);
-        put(&mut w, 10, ray, 1e-3 / RAYLEIGH_H);
+        put(&mut w, RAY, ray, 1e-3 / RAYLEIGH_H);
         // ---- the sky's table: drawn anew when the sun, its light or the eye's height changed (the height by more than shows)
         let want = SkyKey { sun: s[1], light: a.sun.map(|v| v * ex), eye: h_km, model: self.version };
         let near = |k: &SkyKey| SkyKey { eye: want.eye, ..*k } == want && (k.eye - want.eye).abs() <= 0.0005 + 0.01 * want.eye;
@@ -1002,12 +1139,13 @@ impl SceneAir {
             None => { self.draw = Some(want); want }
         };
         let dip = angle(math::sqrt(key.eye * (2.0 * RG + key.eye)), RG);
-        put(&mut w, 11, [m.m.mie_s * 1e-3, m.m.mie_t * 1e-3, 1e-3 / m.m.mie_h], dip);
-        put(&mut w, 40, e0, s[1]);
-        put(&mut w, 41, m.m.rayleigh, 1.0 / RAYLEIGH_H);
-        put(&mut w, 42, [m.m.mie_s, m.m.mie_t, 1.0 / m.m.mie_h], 0.0);
-        put(&mut w, 43, m.m.ozone, key.eye);
-        put(&mut w, 44, mul3(m.land_light(s[1]), m.m.land), 0.0);
+        put(&mut w, HAZE, [m.m.mie_s * 1e-3, m.m.mie_t * 1e-3, 1e-3 / m.m.mie_h], dip);
+        put(&mut w, TINT, m.m.tint, m.slant(s[1]));
+        put(&mut w, SKY_SUN, e0, s[1]);
+        put(&mut w, SKY_RAY, m.m.rayleigh, 1.0 / RAYLEIGH_H);
+        put(&mut w, SKY_HAZE, [m.m.mie_s, m.m.mie_t, 1.0 / m.m.mie_h], m.m.full - 1.0);
+        put(&mut w, SKY_OZONE, m.m.ozone, key.eye);
+        put(&mut w, SKY_LAND, mul3(m.land_light(s[1]), m.m.land), m.m.lean);
         // ---- what moves with the wind, in whole tiles of the noise (worked out here in f64)
         let off = |x: f64, z: f64| [x - math::floor(x), z - math::floor(z)];
         let flat = math::norm([s[0], 0.0, s[2]]);
@@ -1024,35 +1162,41 @@ impl SceneAir {
                 over = 400.0 * ex_neg((400.0 - over) / 400.0);
             }
             let soft = mix(0.30, 0.05, cl.sharpness as f64);
-            put(&mut w, 17, [cl.height as f64 + a.ground - f.origin[1], cl.thickness as f64, cover_threshold(cl.cover as f64)], 1.0 / soft);
+            put(&mut w, CLOUD, [cl.height as f64 + a.ground - f.origin[1], cl.thickness as f64, cover_threshold(cl.cover as f64)], 1.0 / soft);
             let at = [f.origin[0] - self.drift[0] * cl.drift as f64, f.origin[2] - self.drift[1] * cl.drift as f64];
             let k = 1.0 / (6.0 * cl.size as f64);
             let o = off(at[0] * k, at[1] * k);
             let shade = cl.shadow as f64 * smooth(0.03, 0.14, s[1]);
-            put(&mut w, 18, [k, o[0], o[1]], shade);
+            put(&mut w, CLOUD_N, [k, o[0], o[1]], shade);
             // (the second tile 2.37 times as large, turned by 37 degrees)
             let (sn, cs) = math::sincos(0.6458);
             let (mx, my) = (cs * k / 2.37, sn * k / 2.37);
             let o = off(at[0] * mx + at[1] * my, at[1] * mx - at[0] * my);
-            put(&mut w, 19, [mx, my, o[0]], o[1]);
+            put(&mut w, CLOUD_M, [mx, my, o[0]], o[1]);
             let hc = cl.height as f64 / 1000.0;
-            put(&mut w, 20, math::mul(mul3(m.sun_at(hc + 0.3, s[1]), e0), 0.92 / PI), 9.0 / cl.thickness as f64);
-            put(&mut w, 21, math::mul(sky, 0.85), 5.5);
-            put(&mut w, 22, math::add(math::mul(sky, 0.30), math::mul(land, 0.9)), 0.0);
+            let k = cl.light as f64;
+            put(&mut w, CLOUD_SUN, math::mul(mul3(m.sun_at(hc + 0.3, s[1]), e0), 0.85 * k / PI), 9.0 / cl.thickness as f64);
+            put(&mut w, CLOUD_SKY, math::mul(sky, 1.1 * k), 5.0);
+            put(&mut w, CLOUD_LAND, math::mul(math::add(math::mul(sky, 0.45), land), k), 0.0);
         }
-        put(&mut w, 12, [flat[0], flat[2], over], steps);
+        put(&mut w, SUN_H, [flat[0], flat[2], over], steps);
         if let Some(g) = a.fog.filter(|g| g.density > 0.0) {
-            put(&mut w, 13, [g.density as f64, g.base - f.origin[1], 1.0 / g.height as f64], a.fog_steps as f64);
+            put(&mut w, FOG, [g.density as f64, g.base - f.origin[1], 1.0 / g.height as f64], a.fog_steps as f64);
             let k = 1.0 / (5.0 * g.size as f64);
             let o = off((f.origin[0] - self.drift[0]) * k, (f.origin[2] - self.drift[1]) * k);
-            put(&mut w, 14, [k, o[0], o[1]], g.banks as f64);
-            put(&mut w, 15, mul3(m.sun_at(h_km, s[1]), e0), g.forward as f64);
-            put(&mut w, 16, math::mul(math::add(sky, land), 0.55), 0.6 * (g.density * g.height) as f64 / s[1].max(0.1));
+            put(&mut w, FOG_N, [k, o[0], o[1]], g.banks as f64);
+            put(&mut w, FOG_SUN, math::mul(mul3(m.sun_at(h_km, s[1]), e0), g.light as f64), g.forward as f64);
+            put(&mut w, FOG_SKY, math::mul(math::add(sky, land), 0.8 * g.light as f64), 0.6 * (g.density * g.height) as f64 / s[1].max(0.1));
+        }
+        if let Some(l) = a.fog.and_then(|g| g.along) {
+            let (dx, dz) = (l.b[0] - l.a[0], l.b[1] - l.a[1]);
+            put(&mut w, FOG_A, [l.a[0] - f.origin[0], l.a[1] - f.origin[2], dx], dz);
+            put(&mut w, FOG_W, [1.0 / (dx * dx + dz * dz).max(1e-6), 1.0 / l.width as f64, 0.0], 0.0);
         }
         let shafts = a.shafts && a.fog_steps > 0 && a.fog.is_some() && s[1] > 0.0;
-        put(&mut w, 23, [if shafts { f.cascades.len() as f64 } else { 0.0 }, 1.0 / f.map.max(1) as f64, SKY_W as f64], SKY_H as f64);
+        put(&mut w, SHAFTS, [if shafts { f.cascades.len() as f64 } else { 0.0 }, 1.0 / f.map.max(1) as f64, SKY_W as f64], SKY_H as f64);
         for (k, c) in f.cascades.iter().enumerate().filter(|_| shafts) {
-            w[4 * 24 + 16 * k..4 * 24 + 16 * (k + 1)].copy_from_slice(&c.receiver(f.origin));
+            w[4 * CASCADES + 16 * k..4 * CASCADES + 16 * (k + 1)].copy_from_slice(&c.receiver(f.origin));
         }
         w
     }

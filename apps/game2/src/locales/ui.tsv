@@ -357,6 +357,15 @@ T: Türen und Luken	T: doors and hatches
 Puma	Puma
 In den Puma steigen	Get into the Puma
 Truppenübungsplatz Munster	Munster training area
+Tageszeit	Time of day
+Morgen	Morning
+Mittag	Noon
+Abend	Evening
+Dämmerung	Dusk
+Wetter	Weather
+Klar	Clear
+Dunstig	Hazy
+Nebel	Fog
 Der Übungsplatz wird geladen …	Loading the training area …
 Das Gefecht ist vorbei: Blau hat gewonnen. R stellt alle wieder auf.	The fight is over: Blue has won. R sets everything up again.
 Das Gefecht ist vorbei: Rot hat gewonnen. R stellt alle wieder auf.	The fight is over: Red has won. R sets everything up again.

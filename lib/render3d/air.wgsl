@@ -4,7 +4,8 @@
 //
 // fs_sky: the sky around the eye into two small images, by the azimuth from the sun (u) and the height over or under the horizon (v,
 //   finer near it; Hillaire 2020): the light of the molecules and all that was scattered more than once or thrown back by the land; and,
-//   apart, what the haze scatters once without its phase function, which is so sharp towards the sun that it is applied per pixel.
+//   apart, what the haze scatters once without its phase function, which is so sharp towards the sun that it is applied per pixel (the
+//   alpha: how much is left of its peak, the light thrown almost straight on, of which the haze takes more than of the rest).
 //   Along each ray the sun's light comes from the table of the transmittance, the light scattered more than once from that of the
 //   multiple scattering (both worked out by air.rs)
 // fs_air: over the scene's image (premultiplied: what is added, and the mean of what the air takes): where nothing was drawn the sky,
@@ -116,6 +117,9 @@ fn fs_sky(@builtin(position) at: vec4f) -> SkyOut {
     var t = vec3f(1.0);
     var a = vec3f(0.0);
     var m = vec3f(0.0);
+    // (how much the haze's whole extinction leaves of the peak of its phase function: the mean along the ray)
+    var seen = 0.0;
+    var peak = 0.0;
     const N = 40u;
     for (var i = 0u; i < N; i++) {
         let x0 = f32(i) / f32(N);
@@ -126,15 +130,19 @@ fn fs_sky(@builtin(position) at: vec4f) -> SkyOut {
         let h = max(height_at(h0, mu, s), 0.0);
         let sr = air.sky_ray.xyz * exp(-h * air.sky_ray.w);
         let dm = exp(-h * air.sky_haze.z);
-        let sm = air.sky_haze.x * dm;
-        let ext = max(sr + air.sky_haze.y * dm + air.sky_ozone.xyz * max(1.0 - abs(h - 25.0) / 15.0, 0.0), vec3f(1e-9));
+        let sm = air.sky_haze.x * dm * air.tint.xyz;
+        let ext = max(sr + air.sky_haze.y * dm * air.tint.xyz + air.sky_ozone.xyz * max(1.0 - abs(h - 25.0) / 15.0, 0.0), vec3f(1e-9));
         let mus = ((RG + h0) * ms + s * nu) / (RG + h);
         let lit = sun_at(h, mus);
-        let multi = multi_at(h, mus);
+        let multi = multi_at(h, mus) * (1.0 + air.sky_land.w * nu);
         let taken = air_taken(ext * (s1 - s0));
         let part = t * taken / ext;
         a += part * (sr * (pr * lit + multi) + sm * multi);
-        m += part * sm * lit;
+        let here = part * sm * lit;
+        m += here;
+        let way = air.sky_haze.y * dm * (s1 - s0);
+        peak += (here.x + here.y + here.z) * exp(-air.sky_haze.w * (seen + 0.5 * way + air.tint.w * dm));
+        seen += way;
         t = t * (vec3f(1.0) - taken);
     }
     if ground {
@@ -142,7 +150,7 @@ fn fs_sky(@builtin(position) at: vec4f) -> SkyOut {
     }
     var out: SkyOut;
     out.air = vec4f(a * air.sky_sun.xyz, 1.0);
-    out.haze = vec4f(m * air.sky_sun.xyz, 1.0);
+    out.haze = vec4f(m * air.sky_sun.xyz, peak / max(m.x + m.y + m.z, 1e-20));
     return out;
 }
 
@@ -160,7 +168,10 @@ fn sky_at(d: vec3f, nu: f32) -> vec3f {
         y = half + 0.5 + sqrt(clamp(-e / (HALF_PI - dip), 0.0, 1.0)) * (half - 1.0);
     }
     let uv = vec2f((sqrt(0.5 - 0.5 * cs) * (size.x - 1.0) + 0.5) / size.x, y / size.y);
-    return textureSampleLevel(sky_a, air_smp, uv, 0.0).xyz + textureSampleLevel(sky_b, air_smp, uv, 0.0).xyz * air_phase(nu, air.multi.w);
+    let haze = textureSampleLevel(sky_b, air_smp, uv, 0.0);
+    let rest = air_phase(nu, air.lit_ray.w);
+    let sharp = max(air.lit.w * air_phase(nu, air.multi.w) - rest, 0.0);
+    return textureSampleLevel(sky_a, air_smp, uv, 0.0).xyz + haze.xyz * (rest + sharp * haze.w);
 }
 
 // ---------------------------------------------------------------- the clouds
@@ -177,6 +188,35 @@ struct Puffs {
     way: f32,
 }
 
+// how much of the field over the cloud's edge is left at the share f of the thickness: wide and flat below, heaped above
+fn cloud_edge(f: f32) -> f32 {
+    return air.cloud.z + f * (0.16 + 0.26 * f);
+}
+
+// the mean of clamp(g, 0, 1) while g goes evenly from a to b
+fn cloud_mean(a: f32, b: f32) -> f32 {
+    let lo = clamp(a, 0.0, 1.0);
+    let hi = clamp(b, 0.0, 1.0);
+    if abs(b - a) < 1e-3 {
+        return 0.5 * (lo + hi);
+    }
+    // (the integral of the clamp: g^2 / 2 up to 1, g - 1 / 2 beyond)
+    let ia = 0.5 * lo * lo + max(a - 1.0, 0.0);
+    let ib = 0.5 * hi * hi + max(b - 1.0, 0.0);
+    return (ib - ia) / (b - a);
+}
+
+// the field at the share f of the layer along the ray (z; x, y: the place).  The finer heaps come from two planes of the noise, either
+// leaning another way: they change with the height as they do across, and no edge stands straight up
+fn cloud_heap(d: vec3f, f: f32, lod: f32, heaps: f32) -> vec3f {
+    let q = air.eye.xz + d.xz * cloud_way(air.sun_h.z + f * air.cloud.y, d.y);
+    let w = (q * air.cloud_n.x + air.cloud_n.yz) * 4.0;
+    let h = f * air.cloud.y * air.cloud_n.x * 4.0;
+    let fine = textureSampleLevel(air_noise, air_rep, vec2f(w.x, 0.75 * w.y + h), heaps).y
+        + textureSampleLevel(air_noise, air_rep, vec2f(w.y + 0.37, h + 0.61 - 0.75 * w.x), heaps).y;
+    return vec3f(q, cloud_puffs(q, lod) + (fine - 1.0) * 0.20);
+}
+
 fn clouds_at(d: vec3f, nu: f32, noise: f32) -> Puffs {
     var out: Puffs;
     out.c = vec4f(0.0);
@@ -187,40 +227,47 @@ fn clouds_at(d: vec3f, nu: f32, noise: f32) -> Puffs {
         return out;
     }
     let thick = air.cloud.y;
-    let mid = cloud_way(air.sun_h.z + 0.4 * thick, d.y);
     // a pixel's width on the layer (the geometric mean of across and along) in texels of the first tile
-    let wide = mid * air.fwd.w / sqrt(max(d.y, 0.02));
+    let wide = cloud_way(air.sun_h.z + 0.4 * thick, d.y) * air.fwd.w / sqrt(max(d.y, 0.02));
     let lod = clamp(log2(max(wide * air.cloud_n.x * 512.0, 1.0)), 0.0, 8.0);
     let steps = 1.0 / f32(n);
+    // (the heaps no finer than a step sees; the finest grain of the edge is the ray's own, one for all steps)
+    let heaps = max(lod + 2.0, log2(max(thick * air.cloud_n.x * 2048.0 * steps, 1.0)));
+    // (and the large tile, which hardly changes over the layer's thickness)
+    let mid = air.eye.xz + d.xz * cloud_way(air.sun_h.z + 0.3 * thick, d.y);
+    let own = (textureSampleLevel(air_noise, air_rep, (mid * air.cloud_n.x + air.cloud_n.yz) * 7.0, lod + 2.8).y - 0.5) * 0.09 + cloud_large(mid);
     // towards the sun by a part of the thickness: how much cloud lies before a point
     let lean = air.sun.xz / max(air.sun.y, 0.18) * (0.22 * thick);
-    let glow = air_phase(nu, 0.55) * 4.0 * AIR_PI;
+    let glow = min(air_phase(nu, 0.55) * 4.0 * AIR_PI, 4.0);
     var sum = vec3f(0.0);
     var left = 1.0;
     var way = 0.0;
+    // between two places along the ray the field goes evenly: no steps show, and the noise only moves the places a little
+    var f0 = 0.0;
+    var g0 = (cloud_heap(d, 0.0, lod, heaps).z + own - cloud_edge(0.0)) * air.cloud.w;
     for (var i = 0u; i < n; i++) {
-        let f = (f32(i) + noise) * steps;
-        let s = cloud_way(air.sun_h.z + f * thick, d.y);
-        let q = air.eye.xz + d.xz * s;
-        // the higher, the less of the cloud's core is left: flat below, heaped above
-        let edge = air.cloud.z + 0.52 * f * f;
-        let dense = clamp((cloud_field(q, lod) - edge) * air.cloud.w, 0.0, 1.0);
+        let f1 = min((f32(i) + 0.5 + noise) * steps, 1.0);
+        let h = cloud_heap(d, f1, lod, heaps);
+        let g1 = (h.z + own - cloud_edge(f1)) * air.cloud.w;
+        let dense = cloud_mean(g0, g1);
         if dense > 0.0 {
-            let before = max(cloud_field(q + lean, lod) - (air.cloud.z + 0.52 * (f + 0.22) * (f + 0.22)), 0.0);
+            let before = max(cloud_puffs(h.xy + lean, lod) + own - cloud_edge(f1 + 0.2), 0.0);
             let sun = exp(-before * air.cloud_sky.w);
-            let light = air.cloud_sun.xyz * (sun * (0.75 + 0.25 * f) * mix(1.0, glow, 0.25)) + mix(air.cloud_land.xyz, air.cloud_sky.xyz, 0.35 + 0.65 * f);
-            let here = left * (1.0 - exp(-dense * air.cloud_sun.w * thick * steps / max(d.y, 0.12)));
+            let light = air.cloud_sun.xyz * (sun * mix(1.0, glow, 0.2)) + mix(air.cloud_land.xyz, air.cloud_sky.xyz, 0.4 + 0.6 * f1);
+            let here = left * (1.0 - exp(-dense * air.cloud_sun.w * thick * (f1 - f0) / max(d.y, 0.12)));
             sum += here * light;
-            way += here * s;
+            way += here * (f0 + f1);
             left = left - here;
             if left < 0.02 {
                 break;
             }
         }
+        f0 = f1;
+        g0 = g1;
     }
     let a = 1.0 - left;
     if a > 0.0 {
-        out.way = way / a;
+        out.way = cloud_way(air.sun_h.z + 0.5 * way / a * thick, d.y);
         out.c = vec4f(sum, a) * fade;
     }
     return out;
@@ -243,43 +290,72 @@ fn shaft(p: vec3f) -> f32 {
     return 1.0;
 }
 
+// the part of a ray (start, d a unit vector, from 0 to far) on which there may be fog: under five of its heights, within the width of its
+// line; none: x not under y
+fn fog_part(start: vec3f, d: vec3f, far: f32) -> vec2f {
+    var part = vec2f(0.0, far);
+    let over = 5.0 / air.fog.z - (start.y - air.fog.y);
+    if over < 0.0 {
+        if d.y >= 0.0 {
+            return vec2f(1.0, 0.0);
+        }
+        part.x = over / d.y;
+    } else if d.y > 1e-5 {
+        part.y = min(far, over / d.y);
+    }
+    if air.fog_w.y > 0.0 {
+        // in the line's own directions, along it and across: the way through a box of its length and width
+        let l = air.fog_a.zw * sqrt(air.fog_w.x);
+        let v = start.xz - air.fog_a.xy;
+        let p = vec2f(dot(v, l), v.y * l.x - v.x * l.y);
+        let w = vec2f(dot(d.xz, l), d.z * l.x - d.x * l.y);
+        let g = select(w, vec2f(1e-6), abs(w) < vec2f(1e-6));
+        let width = 1.0 / air.fog_w.y;
+        let a = (vec2f(-width) - p) / g;
+        let b = (vec2f(inverseSqrt(air.fog_w.x) + width, width) - p) / g;
+        let lo = min(a, b);
+        let hi = max(a, b);
+        part = vec2f(max(part.x, max(lo.x, lo.y)), min(part.y, min(hi.x, hi.y)));
+    }
+    return part;
+}
+
 // the fog along d (a unit vector) from `start`, len metres, in steps that grow with the way: its banks and the shafts of light between
 // what stands in it
 fn fog_way(start: vec3f, d: vec3f, len: f32, nu: f32, noise: f32) -> AirWay {
     var w: AirWay;
     w.s = vec3f(0.0);
     w.t = vec3f(1.0);
+    let part = fog_part(start, d, len);
+    if part.x >= part.y {
+        return w;
+    }
     let y0 = start.y - air.fog.y;
     let thin = air.fog.z;
     let low = -0.69 / thin;
-    // the way ends where the fog does: above five of its heights, and where nothing is seen through it any more
-    var far = len;
-    let over = 5.0 / thin - y0;
-    if d.y > 1e-5 {
-        far = min(far, max(over, 0.0) / d.y);
-    }
-    let whole = air.fog.x * air_mean(max(y0, low), max(y0 + d.y * far, low), thin);
-    if whole * far < 0.0005 {
+    let whole = air.fog.x * air_mean(max(y0 + d.y * part.x, low), max(y0 + d.y * part.y, low), thin);
+    if whole * (part.y - part.x) < 0.0005 {
         return w;
     }
     let n = u32(air.fog.w);
     if n == 0u {
-        return air_fog_plain(y0, y0 + d.y * far, far, nu);
+        return air_fog_plain(y0 + d.y * part.x, y0 + d.y * part.y, part.y - part.x, nu, air_fog_here(start.xz + d.xz * part.y));
     }
-    far = min(far, 9.0 / whole);
+    // (beyond nine depths of it nothing is seen)
+    let far = min(part.y - part.x, 9.0 / whole);
     var left = 1.0;
     var sum = vec3f(0.0);
-    var s0 = 0.0;
+    var s0 = part.x;
     for (var i = 0u; i < n; i++) {
         let x = f32(i + 1u) / f32(n);
-        let s1 = far * x * x;
+        let s1 = part.x + far * x * x;
         let s = mix(s0, s1, noise);
         let p = start + d * s;
         let a = max(y0 + d.y * s0, low);
         let b = max(y0 + d.y * s1, low);
         let k = textureSampleLevel(air_noise, air_rep, p.xz * air.fog_n.x + air.fog_n.yz, log2(1.0 + s * air.fwd.w * air.fog_n.x * 512.0)).zw;
         let bank = 1.0 + air.fog_n.w * (1.6 * (k.x - 0.5) + 0.8 * (k.y - 0.5));
-        let taken = 1.0 - exp(-air.fog.x * air_mean(a, b, thin) * max(bank, 0.0) * (s1 - s0));
+        let taken = 1.0 - exp(-air.fog.x * air_mean(a, b, thin) * max(bank, 0.0) * air_fog_here(p.xz) * (s1 - s0));
         sum += left * taken * air_fog_light(0.5 * (a + b), nu, shaft(p));
         left = left * (1.0 - taken);
         s0 = s1;
@@ -336,7 +412,7 @@ fn air_pixel(at: vec2f, d: f32) -> AirWay {
         var l = sky_at(dir, nu);
         // the disc: as bright as the air lets it through, its rim a little darker and soft over a pixel
         let rim = air.sun.w;
-        if air.lit_ln.w > 0.0 && dir.y > -sin(air.haze.w) {
+        if air.lit_haze.w > 0.0 && dir.y > -sin(air.haze.w) {
             let off = acos(clamp(nu, -1.0, 1.0));
             let disc = 1.0 - smoothstep(rim - air.fwd.w, rim + air.fwd.w, off);
             if disc > 0.0 {
@@ -352,7 +428,11 @@ fn air_pixel(at: vec2f, d: f32) -> AirWay {
         }
         w.s = l;
         w.t = vec3f(0.0);
+        // (a ray down meets the land where nothing is drawn any more, or passes over the horizon: then up to its lowest place)
         far = 1.0e5;
+        if dir.y < 0.0 {
+            far = clamp(min(-h0 / dir.y, -3180000.0 * dir.y), 1.0, far);
+        }
     } else {
         w = air_haze(h0, h0 + v.y, len, nu);
     }
@@ -369,8 +449,8 @@ fn air_pixel(at: vec2f, d: f32) -> AirWay {
 fn sun_disc(mu: f32) -> vec3f {
     let e = max(asin(clamp(mu, -1.0, 1.0)), 0.0) * 57.29578;
     let mass = 1.0 / (max(mu, 0.0) + 0.50572 * pow(e + 6.07995, -1.6364));
-    let depth = air.ray.xyz / air.ray.w + air.haze.y / air.haze.z;
-    return air.sky_sun.xyz * exp(-depth * mass) * air.lit_ln.w;
+    let depth = air.ray.xyz / air.ray.w + air.tint.xyz * (air.haze.y / air.haze.z);
+    return air.sky_sun.xyz * exp(-depth * mass) * air.lit_haze.w;
 }
 
 // over the scene's image, premultiplied (one alpha for the three colours: their mean)

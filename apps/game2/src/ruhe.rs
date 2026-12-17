@@ -42,7 +42,7 @@ use render3d::Antialias;
 
 use crate::bilder::{ansicht, aufloesung, speichern, Studio};
 use crate::out;
-use crate::szene::{licht, Tageszeit};
+use crate::szene::{licht, Ort, Tageszeit, Wetter};
 
 /// name, eye, target (in the town), the evening's light
 struct Blick {
@@ -105,7 +105,7 @@ fn stellen(st: &mut Studio, w: &Weise) -> Result<(), String> {
     // (the light and the settings come with a frame when the time of day changed: one first, then the changes)
     st.bild_lesen(0)?;
     let s = st.sz.scene_mut().ok_or("keine Szene")?;
-    crate::szene::einstellen(s, &q, &licht(zeit)).map_err(g)?;
+    crate::szene::einstellen(s, &q, &licht(Ort::Stadt, zeit, Wetter::Klar)).map_err(g)?;
     s.set_antialias(w.aa);
     if let Some(t) = &st.werte {
         s.set_temporal(t).map_err(g)?;

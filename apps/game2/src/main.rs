@@ -19,6 +19,8 @@
 //   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py)
 //   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (Munster) the training area (src/t_munster.rs)
 //   game2 --abend                  the evening light instead of the morning's
+//   game2 --zeit morgen|mittag|abend|daemmerung, --wetter klar|dunstig|nebel   (engine wave 1) the training area's time of day and weather
+//                                  (its pause menu changes them; also with --munster-bilder) (src/luft.rs)
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
 //                                  (wave 5) verkehr passanten reparatur klang leben (--ganz: longer), boden auto takt
@@ -68,6 +70,7 @@ mod fuhrpark;
 mod klang;
 mod ledger;
 mod leute_bilder;
+mod luft;
 mod messung;
 mod panzer_hud;
 mod ruhe;
@@ -159,7 +162,7 @@ impl Ctx {
 }
 
 /// the options of a run with the window (the others are handled before it)
-const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--stumm", "--ao-voll", "--behalten", "--nah", "--rate", "--zeiten", "--kanten", "--anisotropie",
+const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--stumm", "--ao-voll", "--behalten", "--nah", "--zeit", "--wetter", "--rate", "--zeiten", "--kanten", "--anisotropie",
     // the UI library's own (lib/ui)
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];

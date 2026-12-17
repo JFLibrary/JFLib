@@ -33,15 +33,21 @@ struct AirBlock {
     lens: vec4f,
     // towards the sun, w: its disc's radius (radians)
     sun: vec4f,
-    // the sun's light far up and the logarithm of the ground's against it; their w: the haze's density far up, the disc's radiance
+    // the sun's light that reaches a height is sky_sun times exp(lit + lit_ray x the molecules' density there + lit_haze x the haze's);
+    // their w: the haze's single scattering against the share of it that is not straight on, the forward share g of the phase function
+    // without its peak, the disc's radiance
     lit: vec4f,
-    lit_ln: vec4f,
+    lit_ray: vec4f,
+    lit_haze: vec4f,
     // the light scattered more than once at the eye, w: the haze's forward share g
     multi: vec4f,
     // the molecules' scattering at the ground (1/m), w: 1 / their scale height
     ray: vec4f,
-    // the haze's scattering and extinction at the ground, 1 / its scale height; w: the horizon's angle below the level
+    // the haze's scattering and extinction at the ground (what it throws straight on left out), 1 / its scale height; w: the horizon's
+    // angle below the level
     haze: vec4f,
+    // the haze's colour; w: its depth towards the sun at the ground
+    tint: vec4f,
     // the sun's horizontal direction (x, z); z: the clouds' height over the eye as they are drawn; w: the steps through them
     sun_h: vec4f,
     // the fog's extinction at its base, the base relative to the origin, 1 / its height, the steps through it
@@ -51,6 +57,10 @@ struct AirBlock {
     // the sun's and the sky's light in it; their w: its forward share, what its own height takes from the sun
     fog_sun: vec4f,
     fog_sky: vec4f,
+    // the line the fog lies along: its start (x, z relative to the origin) and its way; 1 / its length squared, 1 / its width (0:
+    // everywhere)
+    fog_a: vec4f,
+    fog_w: vec4f,
     // the clouds: their base relative to the origin, thickness, the field's threshold, 1 / the width of its edge
     cloud: vec4f,
     // 1 / the first tile of the noise, its offsets; w: the shadows' strength (0: none)
@@ -66,7 +76,8 @@ struct AirBlock {
     shafts: vec4f,
     cascades: array<AirCascade, 4>,
     // fs_sky (lengths in km): the sun's light above the atmosphere, w: the sine of its height; the molecules' scattering, w: 1 / their
-    // scale height; the haze's scattering, extinction, 1 / scale height; ozone's absorption, w: the eye's height; the land's light
+    // scale height; the haze's scattering, extinction, 1 / scale height, w: how much more its whole extinction is; ozone's absorption, w:
+    // the eye's height; the land's light, w: how much the light scattered more than once leans towards the sun
     sky_sun: vec4f,
     sky_ray: vec4f,
     sky_haze: vec4f,
@@ -82,11 +93,11 @@ struct AirWay {
 
 const AIR_PI: f32 = 3.141592653589793;
 
-// the mean of exp(-k y) between the heights y0 and y1
+// the mean of exp(-k y) between the heights y0 and y1 (from the lower up: nothing grows beyond what a float holds)
 fn air_mean(y0: f32, y1: f32, k: f32) -> f32 {
-    let d = (y1 - y0) * k;
-    let a = exp(-y0 * k);
-    if abs(d) < 0.01 {
+    let d = abs(y1 - y0) * k;
+    let a = exp(-min(y0, y1) * k);
+    if d < 0.01 {
         return a * (1.0 - 0.5 * d + d * d * (1.0 / 6.0));
     }
     return a * (1.0 - exp(-d)) / d;
@@ -104,20 +115,33 @@ fn air_phase(nu: f32, g: f32) -> f32 {
     return 3.0 / (8.0 * AIR_PI) * (1.0 - g2) * (1.0 + nu * nu) / ((2.0 + g2) * d * sqrt(d));
 }
 
-// molecules and haze along `len` metres from the height h0 to h1; nu: the cosine between the way and the sun
+// molecules and haze along `len` metres from the height h0 to h1; nu: the cosine between the way and the sun.  In two halves: from high
+// up down to the land under a low sun the light changes along the way
 fn air_haze(h0: f32, h1: f32, len: f32, nu: f32) -> AirWay {
-    let haze = air_mean(h0, h1, air.haze.z);
-    let sr = air.ray.xyz * air_mean(h0, h1, air.ray.w);
-    let sm = air.haze.x * haze;
-    let st = max(sr + air.haze.y * haze, vec3f(1e-12));
-    let taken = air_taken(st * len);
-    let up = clamp((haze - air.lit.w) / (1.0 - air.lit.w), 0.0, 1.0);
-    let lit = air.lit.xyz * exp(air.lit_ln.xyz * up);
+    let mid = 0.5 * (h0 + h1);
     let pr = 3.0 / (16.0 * AIR_PI) * (1.0 + nu * nu);
-    let light = sr * (pr * lit + air.multi.xyz) + sm * (air_phase(nu, air.multi.w) * lit + air.multi.xyz);
+    // (the haze's phase function: what is left without its peak, and the peak, weakened by the haze's whole extinction up to there)
+    let rest = air_phase(nu, air.lit_ray.w);
+    let sharp = max(air.lit.w * air_phase(nu, air.multi.w) - rest, 0.0);
+    let multi = air.multi.xyz * (1.0 + air.sky_land.w * nu);
     var w: AirWay;
-    w.s = light / st * taken;
-    w.t = vec3f(1.0) - taken;
+    w.s = vec3f(0.0);
+    w.t = vec3f(1.0);
+    for (var i = 0u; i < 2u; i++) {
+        let a = select(h0, mid, i == 1u);
+        let b = select(mid, h1, i == 1u);
+        let haze = air_mean(a, b, air.haze.z);
+        let clear = air_mean(a, b, air.ray.w);
+        let sr = air.ray.xyz * clear;
+        let sm = air.haze.x * haze * air.tint.xyz;
+        let st = max(sr + air.haze.y * haze * air.tint.xyz, vec3f(1e-12));
+        let taken = air_taken(st * (0.5 * len));
+        let lit = air.sky_sun.xyz * exp(min(air.lit.xyz + air.lit_ray.xyz * clear + air.lit_haze.xyz * haze, vec3f(0.0)));
+        let before = (f32(i) + 0.5) * 0.5 * len * air.haze.y + air.tint.w;
+        let pm = rest + sharp * exp(-air.sky_haze.w * haze * before);
+        w.s += w.t * (sr * (pr * lit + multi) + sm * (pm * lit + multi)) / st * taken;
+        w.t = w.t * (vec3f(1.0) - taken);
+    }
     return w;
 }
 
@@ -129,12 +153,22 @@ fn air_fog_light(y: f32, nu: f32, sun: f32) -> vec3f {
     return air.fog_sun.xyz * (p * sun * exp(-above)) + air.fog_sky.xyz;
 }
 
-// the fog along a way in one step (y0, y1: the ends' heights over its base)
-fn air_fog_plain(y0: f32, y1: f32, len: f32, nu: f32) -> AirWay {
+// how much of the fog there is at a place (x, z): all of it up to half the width of its line, none beyond
+fn air_fog_here(q: vec2f) -> f32 {
+    if air.fog_w.y == 0.0 {
+        return 1.0;
+    }
+    let v = q - air.fog_a.xy;
+    let t = clamp(dot(v, air.fog_a.zw) * air.fog_w.x, 0.0, 1.0);
+    return 1.0 - smoothstep(0.5, 1.0, length(v - air.fog_a.zw * t) * air.fog_w.y);
+}
+
+// the fog along a way in one step (y0, y1: the ends' heights over its base; here: air_fog_here)
+fn air_fog_plain(y0: f32, y1: f32, len: f32, nu: f32, here: f32) -> AirWay {
     let low = -0.69 / air.fog.z;
     let a = max(y0, low);
     let b = max(y1, low);
-    let taken = 1.0 - exp(-air.fog.x * air_mean(a, b, air.fog.z) * len);
+    let taken = 1.0 - exp(-air.fog.x * here * air_mean(a, b, air.fog.z) * len);
     var w: AirWay;
     w.s = air_fog_light(0.5 * (a + b), nu, 1.0) * taken;
     w.t = vec3f(1.0 - taken);
@@ -158,7 +192,7 @@ fn air_over(c: vec4f, p: vec3f) -> vec4f {
     var out = c.xyz * a.t + a.s * c.w;
     if air.fog.x > 0.0 {
         let y1 = p.y - air.fog.y;
-        let f = air_fog_plain(y1 - v.y, y1, len, nu);
+        let f = air_fog_plain(y1 - v.y, y1, len, nu, air_fog_here(p.xz));
         out = out * f.t + f.s * c.w;
     }
     return vec4f(out, c.w);

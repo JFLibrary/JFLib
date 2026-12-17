@@ -92,7 +92,7 @@ mod texture;
 
 pub(crate) use store::{Counts, Ids, Kind, Pool, slot};
 
-pub use air::{Air, AirLight, AirModel, Clouds, Fog};
+pub use air::{Air, AirLight, AirModel, Clouds, Fog, FogBand};
 pub use dfg::{DFG, DFG_N, dfg_table};
 pub use env::{Environment, EnvironmentData, SKY_SIZE, Sky, env_dir, env_face, from_half, to_half};
 pub use shadow::{CASCADES_MAX, Cascade, Shadows};
