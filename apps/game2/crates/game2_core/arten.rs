@@ -337,6 +337,18 @@ const T_64BV: Werte = Werte {
     ..T_90M
 };
 
+/// it carries its bridge on its back
+const LEGUAN: Werte = Werte {
+    masse: 63_000.0,
+    vor: 17.5,
+    zurueck: 7.0,
+    anzug: 2.2,
+    kraft: 17.0,
+    wenden: 0.62,
+    waffen: &[MG5],
+    ..DIENST
+};
+
 // ---- on wheels (wenden has no meaning: they steer)
 
 const BOXER: Werte = Werte {
@@ -606,6 +618,7 @@ arten! {
     Bueffel "bergepanzer_bueffel" "Büffel" "In den Büffel steigen" 0 BUEFFEL;
     Bradley "m2a3_bradley" "Bradley" "In den Bradley steigen" 0 BRADLEY;
     T64Bv "t_64bv" "T-64BV" "In den T-64BV steigen" 0 T_64BV;
+    Leguan "brueckenleger_leguan" "Leguan" "In den Leguan steigen" 0 LEGUAN;
 }
 
 impl Art {

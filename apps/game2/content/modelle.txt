@@ -136,6 +136,9 @@ m2a3_bradley_wrack2 fahrzeuge/m2a3_bradley.jfs teile=1 zustand=ausgebrannt
 t_64bv fahrzeuge/t_64bv.jfs teile=1
 t_64bv_wrack1 fahrzeuge/t_64bv.jfs teile=1 zustand=beschaedigt
 t_64bv_wrack2 fahrzeuge/t_64bv.jfs teile=1 zustand=ausgebrannt
+brueckenleger_leguan fahrzeuge/brueckenleger_leguan.jfs teile=1
+brueckenleger_leguan_wrack1 fahrzeuge/brueckenleger_leguan.jfs teile=1 zustand=beschaedigt
+brueckenleger_leguan_wrack2 fahrzeuge/brueckenleger_leguan.jfs teile=1 zustand=ausgebrannt
 # die Leute der Stadt, je in drei Stufen (src/bild_leute.rs)
 leute_arbeiter leute/leute.jfs art=arbeiter
 leute_buerger leute/leute.jfs art=buerger

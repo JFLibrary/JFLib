@@ -43,6 +43,7 @@ pub fn run(c: &mut Ctx) {
         seil(c, &g)?;
         bruecke(c, &g)?;
         bruecke_zwei(c, &g)?;
+        leguan(c, &g)?;
         versorgen(c, &g)?;
         wechseln(c, &g)
     };
@@ -252,6 +253,63 @@ fn zwei(g: &Arc<Gelaende>, a: (f64, f64, f64), b: (f64, f64, f64)) -> Result<Spi
     }
     lauf(&mut s, 60, &Eingabe::default());
     Ok(s)
+}
+
+/// the real bridge layer before the ditch: its bridge out and down, over it, and home again from the far side
+fn leguan(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    use game2_core::panzer::Legen;
+    let Some(art) = Art::ALLE.into_iter().find(|a| a.datei() == "brueckenleger_leguan") else { return Ok(()) };
+    let [gx0, gx1, gz, _, _] = GRABEN;
+    let x = 0.5 * (gx0 + gx1);
+    let orte = game2_core::orte::Orte::eingebaut()?;
+    let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
+    let o = (g.ort(x, gz + 17.3) + Vec3::new(0.0, 0.05, 0.0), 0.0);
+    s.panzer_dazu(art, o, o);
+    lauf(&mut s, 60, &Eingabe::default());
+    s.benutzen("panzer:0");
+    lauf(&mut s, 20, &Eingabe::default());
+    let legt = |s: &Spiel| s.gefecht.as_ref().map_or(Legen::Nichts, |g| g.panzer[0].legen);
+    let text = |s: &Spiel| s.meldung.as_ref().map(|m| m.text.clone()).unwrap_or_default();
+    let taste = |s: &mut Spiel| {
+        s.tick(&Eingabe { kuppeln: true, ..Eingabe::default() });
+        let mut t = 0;
+        while legt(s) != Legen::Nichts && t < 60 * 90 {
+            s.tick(&Eingabe::default());
+            t += 1;
+        }
+        t as f64 * DT
+    };
+    let t = taste(&mut s);
+    let lage = s.gefecht.as_ref().and_then(|g| g.bruecken.first()).map(|b| (b.lage, b.teile.len()));
+    c.check(lage.is_some_and(|l| l.1 == 2) && t > 10.0, || format!("Leguan: nach {t:.0} s: {}", text(&s)));
+    let Some((lage, _)) = lage else { return Ok(()) };
+    let eben = lage.rot.rotate(Vec3::new(0.0, 0.0, 1.0)).y;
+    // (the arm goes home, then it drives over)
+    lauf(&mut s, 60 * 12, &Eingabe::default());
+    let mut tief = 0.0f64;
+    let hoehe = game2_core::munster::Gelaende::hoehe(g, x, gz + 17.3);
+    for _ in 0..60 * 30 {
+        let v = s.sim.velocity(s.gefecht.as_ref().ok_or("gefecht")?.panzer[0].koerper).map_or(0.0, |v| v.0.length());
+        s.tick(&Eingabe { vor: if v < 3.0 { 0.6 } else { 0.1 }, ..Eingabe::default() });
+        tief = tief.min(ort(&s, 0).y - hoehe);
+        if ort(&s, 0).z < gz - 30.0 {
+            break;
+        }
+    }
+    let z = ort(&s, 0).z;
+    c.check(z < gz - 29.0 && tief > -0.9, || format!("Leguan: über seine Brücke {:.1} m hinter den Graben, {tief:.1} m tief", gz - z));
+    // ---- turned round on the far side, straight before the end
+    let mitte = lage.transform_point(Vec3::new(0.0, 0.0, 13.15));
+    let o = mitte + lage.rot.rotate(Vec3::new(0.0, 0.0, 17.3));
+    let (koerper, m) = s.gefecht.as_ref().map(|g| (g.panzer[0].koerper, g.panzer[0].bau.mitte)).ok_or("gefecht")?;
+    let rot = Quat::from_axis_angle(Vec3::Y, 2.0 * core::f64::consts::PI);
+    s.sim.set_iso(koerper, Iso::new(Vec3::new(o.x, game2_core::munster::Gelaende::hoehe(g, o.x, o.z) + 0.05, o.z) + rot.rotate(m), rot));
+    s.sim.set_velocity(koerper, Vec3::ZERO, Vec3::ZERO);
+    lauf(&mut s, 60, &Eingabe { bremse: true, ..Eingabe::default() });
+    let t2 = taste(&mut s);
+    c.check(s.gefecht.as_ref().is_some_and(|g| g.bruecken.is_empty() && !g.panzer[0].bruecke_weg) && t2 > 10.0, || format!("Leguan: aufnehmen nach {t2:.0} s: {}", text(&s)));
+    c.note(&format!("Leguan: die Brücke liegt nach {t:.0} s, {:.1} Grad geneigt, aufgenommen in {t2:.0} s", physics::math::atan2(eben, 1.0) / GRAD));
+    Ok(())
 }
 
 /// beside a lorry the ammunition comes back, beside a recovery vehicle what is broken; from afar nothing
@@ -609,6 +667,21 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         foto(&mut st, &format!("{name}_seite"), a(12.5 * d, 3.0, 5.0), a(0.0, 1.8 * d * d, 3.0), 50.0)?;
     }
     foto(&mut st, "15_strasse", auf(-150.0, 540.0, 2.4), auf(-330.0, 460.0, 0.5), 55.0)?;
+    // ---- a bridge over the ditch, stage by stage
+    if will("bruecke") {
+        if let Some((nr, koerper, mitte)) = st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().find(|p| p.bau.bruecke.is_some()).map(|p| (p.nr, p.koerper, p.bau.mitte))) {
+            let [gx0, gx1, gz, _, _] = GRABEN;
+            let o = Iso::new(g.ort(0.5 * (gx0 + gx1), gz + 17.3) + Vec3::new(0.0, 0.05, 0.0), Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI));
+            st.s.sim.set_iso(koerper, Iso::new(o.transform_point(mitte), o.rot));
+            st.s.benutzen(&format!("panzer:{nr}"));
+            lauf(&mut st.s, 60, &Eingabe::default());
+            st.s.tick(&Eingabe { kuppeln: true, ..Eingabe::default() });
+            for k in 0..6 {
+                foto(&mut st, &format!("bruecke_{k}"), o.transform_point(Vec3::new(-23.0, 7.5, 2.0)), o.transform_point(Vec3::new(0.0, 1.2, 11.0)), 62.0)?;
+                lauf(&mut st.s, 60 * 4, &Eingabe::default());
+            }
+        }
+    }
     // ---- in the middle of a fight: over the shoulder of one who has somebody before him, beside a helicopter
     if will("schlacht") {
         st.s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });

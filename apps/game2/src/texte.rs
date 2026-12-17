@@ -59,6 +59,8 @@ pub fn geld(p: i64) -> String {
 /// the window's own texts and the hints of game2_core
 pub const FENSTER: &[&str] = &[
     // (experiment) the tanks
+    "In den Leguan steigen",
+    "Leguan",
     "In den T-64BV steigen",
     "T-64BV",
     "Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.",
