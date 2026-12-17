@@ -24,6 +24,7 @@
 //                   still while paused); a device change (Windows, Linux, macOS, iOS); play()'s
 //                   mixer closes after 2 s of silence and the next play() opens it again
 //   --test capture  the microphone's side (capture.rs) with fake input only: never opens a device
+//   --test capture-server   (Linux) the same against the sound server tests/pulse_capture.py makes up, no other
 //
 // The tones of play, sounds and pulse are quiet (-26 dBFS) and short; they are audible on the
 // speakers.  silent plays nothing that can be heard.
@@ -72,6 +73,8 @@ pub fn run(name: &str) -> i32 {
         "pulse" => t_pulse(&mut t),
         "silent" => t_silent(&mut t),
         "capture" => crate::capture::run(&mut t),
+        #[cfg(target_os = "linux")]
+        "capture-server" => crate::capture::server(&mut t),
         _ => {
             plat::write_stderr(b"usage: audiotest --test play|sounds|pulse|silent|capture\n");
             return 2;

@@ -28,6 +28,7 @@ python apps/audiotest/tests/android_audio.py --serial emulator-5554 --apk build/
 | `tests/capture.uis` (`--test capture`) | the microphone's side with fake inputs only (`jfgui_AUDIO_INPUT`): a tone at three rates, the app's WAV file, the ring when nobody reads, pause / start / clear, the meter, the states `Asking` and `Denied`, no microphone; opens no device |
 | `tests/pulse.uis` (`--test pulse`) | Linux: the PulseAudio server (WSLg's, pipewire-pulse) lists the stream, corks it while paused, reports its latency; a system sound from a scratch sound theme |
 | `tests/audio_web.mjs` | Chromium and Firefox: an AnalyserNode hears the 440 Hz tone through the SharedArrayBuffer ring and through posted buffers, the chime; `Blocked` until a click |
+| `tests/pulse_capture.py` | (Linux) the microphone against a PulseAudio server the script makes up: the stream's properties, its tone, pause, a source that moves, a killed stream, the refusals |
 | `tests/android_audio.py` | an emulator or device: audioserver plays the app's AAudio track; the self-test (`jfgui_SELFTEST=audio`, `src/selftest.rs`) passes |
 
 Without an output device the device tests report `SKIP`, not a failure. The tones of `play`,
@@ -41,7 +42,7 @@ Linux, Android and in the browser only (`#!only`); `silent` is the one for macOS
 | `src/main.rs` | the app: generator, sounds, dialog |
 | `src/tone.rs` | the generator's fill (frequency and volume glide, no clicks) |
 | `src/tests.rs` | `--test play / sounds / pulse / silent` |
-| `src/capture.rs` | `--test capture` |
+| `src/capture.rs` | `--test capture`, `--test capture-server` |
 | `src/selftest.rs` | the self-test on UI timers (Android) |
 | `assets/klang.wav`, `assets/klang.oga` | the chime (`app://`) |
 | `android/` | the Android manifest and icon (the shared Java host of `android/`) |
