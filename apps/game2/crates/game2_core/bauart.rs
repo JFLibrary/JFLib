@@ -175,6 +175,10 @@ pub enum Nutzen {
     Rohrstuetze,
     /// a bridge going out (Bauart::legen_reihe)
     Legen,
+    /// a trailer (anhaenger.rs): from its way to its place and back, a leg that comes down to the ground, the small wheel it stands on alone
+    Spreizen,
+    Senken,
+    Stuetzrad,
 }
 
 /// a part that moves on a joint (FAHRZEUG.md)
@@ -295,6 +299,9 @@ pub struct Bauart {
     pub werkzeuge: Vec<(usize, Vec3, f64, bool)>,
     /// a bridge layer's bridge: half its width, the line of its roadway from the front to the back [z, y] in the frame of a joint, that joint
     pub bruecke: Option<(f64, Vec<[f64; 2]>, usize)>,
+    /// the pin a trailer's eye hangs on; what only a trailer has
+    pub haken: Option<Vec3>,
+    pub gezogen: Option<crate::anhaenger::Gezogen>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
     pub koerper: Vec<Koerper>,
@@ -403,9 +410,11 @@ impl Bauart {
         let z3 = |n: &str| d.get(n).and_then(|v| v.zahlen::<3>()).map(v3).ok_or_else(|| format!("{n}: [x, y, z] erwartet"));
         let zahlen = |n: &str| -> Result<Vec<f64>, String> { l(n)?.iter().map(|v| v.zahl().ok_or_else(|| format!("{n}: nur Zahlen"))).collect() };
         // (a tank's file names no drive: a track)
+        let gezogen = d.get("ANTRIEB").and_then(|v| v.text()) == Some("gezogen");
         let antrieb = match d.get("ANTRIEB").and_then(|v| v.text()) {
             None | Some("kette") => Antrieb::Kette,
-            Some("rad") => Antrieb::Rad,
+            // (a trailer stands on wheels like the others, one axle may do)
+            Some("rad" | "gezogen") => Antrieb::Rad,
             Some("luft") => Antrieb::Luft,
             Some(a) => return Err(format!("ANTRIEB: {a}")),
         };
@@ -424,7 +433,7 @@ impl Bauart {
         let (mut spur_je, mut lenken) = (je("SPUR_JE", sonst("SPUR", 0.0))?, je("LENKEN", 0.0)?);
         let mut getrieben: Vec<bool> = je("ANGETRIEBEN", 1.0)?.into_iter().map(|v| v > 0.0).collect();
         let rad: Vec<u8> = l("ROLLEN_ART")?.iter().map(|v| u8::from(v.text() == Some("b"))).collect();
-        if achsen.len() < (match antrieb { Antrieb::Kette => 3, Antrieb::Rad => 2, Antrieb::Luft => 0 }) || achsen.len() > ACHSEN || arm_nach.len() != achsen.len() || rad.len() != achsen.len() {
+        if achsen.len() < (match antrieb { Antrieb::Kette => 3, Antrieb::Rad => if gezogen { 1 } else { 2 }, Antrieb::Luft => 0 }) || achsen.len() > ACHSEN || arm_nach.len() != achsen.len() || rad.len() != achsen.len() {
             return Err(String::from("ACHSEN_Z, ROLLEN_ART und ARM_NACH: drei bis acht Achsen, gleich viele"));
         }
         let (mut arm_nach, mut rad) = (arm_nach, rad);
@@ -569,6 +578,9 @@ impl Bauart {
                 "fahrwerk" => Nutzen::Fahrwerk,
                 "rohrstuetze" => Nutzen::Rohrstuetze,
                 "legen" => Nutzen::Legen,
+                "spreizen" => Nutzen::Spreizen,
+                "senken" => Nutzen::Senken,
+                "stuetzrad" => Nutzen::Stuetzrad,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
@@ -632,14 +644,14 @@ impl Bauart {
         } else {
             None
         };
-        let n = (achsen.len() as f64).max(2.0);
+        let n = (achsen.len() as f64).max(if gezogen { 1.0 } else { 2.0 });
         // (all of them sit as deep in their springs as the Tiger and sway as little)
         // (a wheel is softer sprung than a track's, a helicopter's gear has little way)
         let ruhe = match antrieb { Antrieb::Kette => 0.1059, Antrieb::Rad => 0.13, Antrieb::Luft => 0.09 };
         let feder = w.masse * 9.81 / (2.0 * n * ruhe);
         let daempfer = 0.758 * sqrt(feder * w.masse / (2.0 * n));
         let mut feder_je = [1.0; ACHSEN];
-        if antrieb != Antrieb::Luft {
+        if antrieb != Antrieb::Luft && achsen.len() > 1 {
             let z = &achsen[..n as usize];
             let m = z.iter().sum::<f64>() / n;
             let k = n * (z3("WANNE_MITTE")?.z - m) / z.iter().map(|z| (z - m) * (z - m)).sum::<f64>();
@@ -647,6 +659,7 @@ impl Bauart {
                 *f = (1.0 + k * (z - m)).clamp(0.4, 1.6);
             }
         }
+        let gezogen = if gezogen { Some(crate::anhaenger::Gezogen::lesen(&d, &gelenke)?) } else { None };
         let b = Bauart {
             art,
             w,
@@ -706,6 +719,8 @@ impl Bauart {
             nebel,
             insassen,
             werkzeuge,
+            haken: d.get("HAKEN").and_then(|v| v.zahlen::<3>()).map(v3),
+            gezogen,
             seil: d.get("SEIL").and_then(|v| v.zahlen::<3>()).map(v3),
             bruecke: d.get("BRUECKE").map(|b| -> Result<(f64, Vec<[f64; 2]>, usize), String> {
                 let p: Vec<[f64; 2]> = b.get("profil").and_then(|v| v.liste()).ok_or("BRUECKE: profil fehlt")?.iter().filter_map(|v| v.zahlen::<2>()).collect();

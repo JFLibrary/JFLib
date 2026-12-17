@@ -266,6 +266,24 @@ const PZH_2000: Werte = Werte {
     ..LEOPARD
 };
 
+/// a gun on wheels that a lorry pulls (anhaenger.rs; wenden: how fast its crew turns the whole of it): it swings a little to each side
+const FELDHAUBITZE: Werte = Werte {
+    masse: 9_000.0,
+    vor: 0.0,
+    zurueck: 0.0,
+    wenden: 9.0 * GRAD,
+    drehzahl: [0.0; 2],
+    turm_tempo: 10.0 * GRAD,
+    schwenk: 20.0 * GRAD,
+    rohr: [-2.0 * GRAD, 52.0 * GRAD],
+    stabil: Stabil::Nichts,
+    waffen: &[FELD_155],
+    loescher: 0,
+    gurt: 0,
+    mg_vorrat: 0,
+    ..PZH_2000
+};
+
 /// what the engineers' vehicles have in common: a machine gun on a ring, turned by hand, no sight worth the name
 const DIENST: Werte = Werte {
     turm_tempo: 120.0 * GRAD,
@@ -619,6 +637,7 @@ arten! {
     Bradley "m2a3_bradley" "Bradley" "In den Bradley steigen" 0 BRADLEY;
     T64Bv "t_64bv" "T-64BV" "In den T-64BV steigen" 0 T_64BV;
     Leguan "brueckenleger_leguan" "Leguan" "In den Leguan steigen" 0 LEGUAN;
+    Feldhaubitze "feldhaubitze" "Feldhaubitze" "An die Feldhaubitze treten" 0 FELDHAUBITZE;
 }
 
 impl Art {

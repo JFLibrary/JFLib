@@ -1338,6 +1338,15 @@ impl Szene {
                 f.fig.update(s, &place, &f.model)
             };
             let luke = g.panzer.as_ref().and_then(|p| p.in_der_luke(&self.bild.leben.gefecht));
+            // (Munster) the crews beside the guns walk
+            let mann = |m: &game2_core::anhaenger::Mann, gang: &Gang| {
+                let rund = m.weg / gang.schritt[usize::from(m.tempo > 0.5 * (gang.tempo[1] + gang.tempo[2]))].max(0.1);
+                let zeit = 10.0 + self.bild.leben.takt * game2_core::spiel::DT + 1.7 * m.gier;
+                let dauer = gang.clips[0].duration();
+                let gang = Gangwerk { phase: rund - rund as i64 as f64, zeit: zeit - (zeit / dauer) as i64 as f64 * dauer, tempo: m.tempo, luft: 0.0 };
+                Figurbild { ort: m.ort, gier: m.gier, gang }
+            };
+            let fuehrer = g.panzer.as_ref().and_then(|p| p.geschuetzfuehrer(&self.bild.leben.gefecht));
             match &self.bild.figur {
                 Some(fb) => setze(&mut fg.spieler, fb, &mut g.s, &fg.gang)?,
                 None if self.bild.faehrt => {
@@ -1355,6 +1364,10 @@ impl Szene {
                     let fb = Figurbild { ort, gier, gang: Gangwerk::default() };
                     setze(&mut fg.spieler, &fb, &mut g.s, &fg.gang)?;
                 }
+                None if fuehrer.is_some() => {
+                    let fb = mann(&fuehrer.unwrap_or_default(), &fg.gang);
+                    setze(&mut fg.spieler, &fb, &mut g.s, &fg.gang)?;
+                }
                 None if g.panzer.as_ref().is_some_and(|p| p.sitz(&self.bild.leben.gefecht).is_some()) => {
                     // (Munster) in an open vehicle, in a cockpit: it sits in its place
                     if let Some((i, lenk)) = g.panzer.as_ref().and_then(|p| p.sitz(&self.bild.leben.gefecht)) {
@@ -1370,8 +1383,13 @@ impl Szene {
             // (Munster) the crews one sees sitting
             if !fg.besatzung.is_empty() {
                 let plaetze = g.panzer.as_ref().map_or(Vec::new(), |p| p.sitze(&self.bild.leben.gefecht, self.bild.ansicht.eye));
+                let stehen = g.panzer.as_ref().map_or(Vec::new(), |p| p.mannschaft(&self.bild.leben.gefecht, self.bild.ansicht.eye));
                 let unten = Iso::at(Vec3::new(0.0, -300.0, 0.0));
                 for (k, f) in fg.besatzung.iter_mut().enumerate() {
+                    if let Some(m) = k.checked_sub(plaetze.len()).and_then(|k| stehen.get(k)) {
+                        setze(f, &mann(m, &fg.gang), &mut g.s, &fg.gang)?;
+                        continue;
+                    }
                     sitzen(f, &fg.fahrer, sk, base.rot, &mut g.s, plaetze.get(k).unwrap_or(&unten), 0.0)?;
                 }
             }

@@ -1,0 +1,80 @@
+// (Munster) Die Maße der Feldhaubitze, eines Geschützes auf Rädern, das der Lkw wie einen Anhänger zieht: was PANZER.md und FAHRZEUG.md („Anhänger“)
+// verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, z = 0
+// die Achse der großen Räder, vorn +z ist, wohin das Rohr in Stellung zeigt; gezogen wird sie nach hinten, an der Öse am Ende der Holme (−z), das Rohr
+// über die Holme gedreht.
+let NAME = "Feldhaubitze"
+let ANTRIEB = "gezogen"
+
+// ---- eine Achse mit zwei großen Rädern an Schwingarmen
+let ACHSEN_Z = [0.0]
+let ROLLEN_ART = ["a"]
+let ROLLE_R = 0.585
+let ROLLE_Y = 0.585
+let AUS = 0.12
+let EIN = 0.14
+let SPUR = 0.915
+let SPUR_JE = [0.915]
+let REIFEN = 0.340
+let KETTENBREITE = 0.340
+let LENKEN = [0.0]
+let EINSCHLAG = 0
+let ANGETRIEBEN = [1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- Unterlafette, Oberlafette (turm: was sich auf dem Drehkranz dreht), Wiege und Rohr
+let DACH = 0.950
+let TURM_X = 0.0
+let TURM_Z = 0.120
+let ZAPFEN = [0.670, -0.550]
+let MUENDUNG = 6.250
+let MUENDUNGEN = [[0.0, 0.0, 6.250]]
+let RUECKLAUF = 0.780
+let TURM_MG = nil
+let BUG_MG = nil
+// der Blick des Zielfernrohrs rechts an der Wiege, vor ihrem Ende: dahinter stünde sie im Bild
+let OPTIK = [-0.365, 0.150, 1.900]
+let NEBEL = []
+let KUPPEL = [0.620, -1.100]
+let KUPPEL_Y = 0.600
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let SEHSCHLITZ = [0.400, 1.900, -1.600]
+let INSASSEN = []
+
+// ---- gezogen: die Öse (Bezug der wanne, so wie sie fährt), wie weit sich das Gespann knickt (Grad), die Last an der Öse als Anteil des Gewichts
+let OESE = [0.0, 0.960, -6.900]
+let KNICK = 74
+let STUETZLAST = 0.06
+// wo sie außer auf ihren Rädern steht, wenn niemand sie zieht: ein Gelenk und der Punkt darin, der auf den Boden kommt
+let STUETZEN = [["holm links", 0.0, -0.160, -5.720], ["holm rechts", 0.0, -0.160, -5.720]]
+// auf dem Marsch steht das Rohr über den Holmen (Grad) und liegt so hoch; so hoch geht es, während es herumschwenkt
+let MARSCH_TURM = 180
+let MARSCH_ROHR = 0.0
+let SCHWENK_ROHR = 4.0
+
+// ---- die Mannschaft neben dem Geschütz: wo sie steht (x, z, wohin sie schaut in Grad); der erste führt sie
+let STEHEN = [[2.150, 0.700, 25], [1.420, -0.820, -20], [1.900, -1.900, -55], [-1.420, -0.820, 20], [3.050, -3.150, -20], [-2.250, -2.300, 60]]
+
+// ---- was sich bewegt.  gabel: der Holm schwenkt um das senkrechte Lager (-KLAPP geschlossen, außen gespreizt); holm: er senkt sich, bis sein Ende auf
+// dem Boden liegt; rad: das Stützrad am Holm klappt herunter, wenn sie ohne Lkw auf Rädern steht; stapel: die Kisten neben dem Geschütz, auf dem
+// Marsch unter der Erde: nicht da
+let KLAPP = 5.6
+let GELENKE = [
+  {name: "gabel links", an: "wanne", ort: [0.680, 0.700, -0.660], achse: [0, -1, 0], art: "dreh", von: -5.6, bis: 29, ruhe: -5.6, tempo: 11, nutzen: "spreizen"},
+  {name: "gabel rechts", an: "wanne", ort: [-0.680, 0.700, -0.660], achse: [0, 1, 0], art: "dreh", von: -5.6, bis: 29, ruhe: -5.6, tempo: 11, nutzen: "spreizen"},
+  {name: "holm links", an: "gabel links", ort: [0.0, 0.0, -0.130], achse: [-1, 0, 0], art: "dreh", von: -5, bis: 12, ruhe: -1.5, tempo: 6, nutzen: "senken"},
+  {name: "holm rechts", an: "gabel rechts", ort: [0.0, 0.0, -0.130], achse: [-1, 0, 0], art: "dreh", von: -5, bis: 12, ruhe: -1.5, tempo: 6, nutzen: "senken"},
+  {name: "rad links", an: "holm links", ort: [0.125, -0.010, -4.700], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 96, ruhe: 96, tempo: 80, nutzen: "stuetzrad"},
+  {name: "rad rechts", an: "holm rechts", ort: [-0.125, -0.010, -4.700], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 96, ruhe: 96, tempo: 80, nutzen: "stuetzrad"},
+  {name: "stapel", an: "wanne", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "schub", von: -3.0, bis: 0.0, ruhe: -3.0, tempo: 2.4, nutzen: "spreizen"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- womit es zusammenstößt: die Lafette zwischen und mit den Rädern; Wiege und Verschluss
+let WANNE_MITTE = [0.0, 0.900, 0.380]
+let WANNE_HALB = [1.080, 0.420, 1.420]
+let TURM_MITTE = [0.0, 0.600, 0.200]
+let TURM_HALB = [0.360, 0.420, 1.500]

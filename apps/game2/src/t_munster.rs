@@ -121,7 +121,8 @@ fn aufstellung(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
         let l = p.lage(&s.sim);
         let n = p.bau.art.name();
         let soll = g.aufstellung[i].1 .0;
-        let ab = (l.pos - Vec3::new(soll.x, if soll.z > 0.0 { LAGER_Y } else { l.pos.y }, soll.z)).length();
+        let hof = soll.x >= HOF[0] && soll.z >= HOF[1];
+        let ab = (l.pos - Vec3::new(soll.x, if hof { LAGER_Y } else { l.pos.y }, soll.z)).length();
         c.check(ab < 0.25, || format!("{n} steht {ab:.2} m neben seinem Platz"));
         for q in &g.panzer[..i] {
             let d = (q.lage(&s.sim).pos - l.pos).length();
@@ -665,6 +666,9 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         let a = |x: f64, y: f64, z: f64| o.transform_point(Vec3::new(x, y, z));
         foto(&mut st, &name, a(-9.5 * d, 3.4, 13.5 * d), a(0.0, 1.6 * d * d, 3.5), 50.0)?;
         foto(&mut st, &format!("{name}_seite"), a(12.5 * d, 3.0, 5.0), a(0.0, 1.8 * d * d, 3.0), 50.0)?;
+    }
+    if will("anhaenger") {
+        crate::t_anhaenger::bilder(&mut st, &mut foto)?;
     }
     foto(&mut st, "15_strasse", auf(-150.0, 540.0, 2.4), auf(-330.0, 460.0, 0.5), 55.0)?;
     // ---- the heather in the wind: calm, a fresh wind, and as one walks through it (each picture after half a second of the game, a frame a tick)

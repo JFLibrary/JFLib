@@ -313,6 +313,8 @@ pub struct Spiel {
     /// (Munster) the tanks (None: there are none; panzer_dazu puts one up)
     pub gefecht: Option<Gefecht>,
     sieg_gemeldet: bool,
+    /// (Munster) something hangs on the hook of the player's vehicle: the camera stands farther back
+    zieht: bool,
     /// (Munster) the training area instead of the town
     pub karte: Option<crate::munster::Karte>,
 }
@@ -476,6 +478,7 @@ impl Spiel {
             laute: Vec::new(),
             werkbank: None,
             gefecht: None,
+            zieht: false,
             sieg_gemeldet: false,
             karte: None,
             orte,
@@ -705,7 +708,11 @@ impl Spiel {
             kuppeln: e.kuppeln,
         };
         if let Some(p) = g.panzer.get_mut(g.mein).filter(|_| drin && e.auf) {
-            p.offen = !p.offen;
+            // (a gun on a trailer goes into its place or out of it)
+            if p.zug.is_some() { g.ansage = p.stellung_wechseln() } else { p.offen = !p.offen }
+        }
+        if !drin && e.kuppeln && self.modus == Modus::ZuFuss {
+            g.kuppeln_anhaenger(&mut self.sim, None, Some(self.figur.position));
         }
         let vorfall = g.vorfaelle.last().map_or(0, |v| v.nr);
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);
@@ -715,6 +722,12 @@ impl Spiel {
             let dreht = self.sim.velocity(p.koerper).map_or(0.0, |v| v.1.y) * DT;
             self.kamera.yaw = game::camera::wrap_angle(self.kamera.yaw + if a.is_finite() { dreht } else { 0.0 });
         }
+        let zieht = drin && g.mein().is_some_and(|p| p.last > 0.0);
+        if zieht != self.zieht && drin {
+            self.kamera.max_distance = if zieht { 34.0 } else { 22.0 };
+            self.kamera.distance = if zieht { kamera::ABSTAND_GESPANN } else { kamera::ABSTAND_PANZER };
+        }
+        self.zieht = zieht;
         let jetzt = g.mein().map_or(Platz::Kommandant, |p| p.platz);
         let sieger = g.sieger;
         let ansage = g.ansage.take();
@@ -757,6 +770,7 @@ impl Spiel {
 
     fn panzer_einsteigen(&mut self) {
         self.modus = Modus::ImPanzer;
+        self.zieht = false;
         self.kamera.min_distance = 5.5;
         self.kamera.max_distance = 22.0;
         self.kamera.distance = kamera::ABSTAND_PANZER;

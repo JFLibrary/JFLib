@@ -17,6 +17,7 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
+use game2_core::anhaenger::Mann;
 use game2_core::bauart::{Antrieb, Art, Bauart, Gruppe, Teil};
 use game2_core::flug::{heckrotor_iso, rotor_iso};
 use game2_core::gefecht::{Vorfall, Was};
@@ -86,6 +87,8 @@ pub struct Gefechtsbild {
     /// the bridges that lie, piece by piece: which kind's, which joint's group, where; a rope: its two ends
     pub bruecken: Vec<(usize, usize, Iso)>,
     pub seil: Option<(Vec3, Vec3)>,
+    /// the crews beside the guns: whose, which of them (0 the one the player is)
+    pub leute: Vec<(usize, usize, Mann)>,
     /// the tank the player sits in
     pub mein: Option<usize>,
 }
@@ -100,6 +103,7 @@ impl Gefechtsbild {
             nebel: g.nebel.clone(),
             bruecken: g.bruecken.iter().flat_map(|b| b.teile.iter().map(|t| (b.art, t.0, t.1))).collect(),
             seil: g.seil_enden(&s.sim),
+            leute: g.panzer.iter().enumerate().flat_map(|(i, p)| p.zug.iter().flat_map(move |z| z.leute.iter().enumerate().map(move |(n, m)| (i, n, *m)))).collect(),
             mein: (s.modus == Modus::ImPanzer).then_some(g.mein),
         }
     }
@@ -115,6 +119,11 @@ impl Gefechtsbild {
                 (Some(x), Some(y)) => Some((x.0.lerp(y.0, k), x.1.lerp(y.1, k))),
                 (_, y) => y,
             },
+            leute: b.leute.iter().enumerate().map(|(i, y)| {
+                let x = a.leute.get(i).filter(|x| (x.0, x.1) == (y.0, y.1) && (x.2.ort - y.2.ort).length() < 1.0).unwrap_or(y).2;
+                let m = |u: f64, v: f64| u + (v - u) * k;
+                (y.0, y.1, Mann { ort: x.ort.lerp(y.2.ort, k), gier: x.gier + game::camera::wrap_angle(y.2.gier - x.gier) * k, tempo: m(x.tempo, y.2.tempo), weg: m(x.weg, y.2.weg), fort: y.2.fort })
+            }).collect(),
             mein: b.mein,
         }
     }
@@ -1350,6 +1359,20 @@ impl Teile {
         v.into_iter().map(|x| x.1).collect()
     }
 
+    /// the crews beside the guns near by, the nearest first
+    pub fn mannschaft(&self, g: &Gefechtsbild, auge: Vec3) -> Vec<Mann> {
+        let aussen = g.meiner().is_some_and(|st| st.platz == panzer::Platz::Kommandant);
+        let mut v: Vec<(f64, Mann)> = g.leute.iter().filter(|(i, n, m)| !m.fort && !(aussen && *n == 0 && g.mein == Some(*i))).map(|x| ((x.2.ort - auge).length(), x.2)).filter(|x| x.0 < 120.0).collect();
+        v.sort_by(|a, b| a.0.total_cmp(&b.0));
+        v.into_iter().map(|x| x.1).collect()
+    }
+
+    /// the one the player is at a gun, while it is seen from outside
+    pub fn geschuetzfuehrer(&self, g: &Gefechtsbild) -> Option<Mann> {
+        g.meiner().filter(|st| st.platz == panzer::Platz::Kommandant)?;
+        g.leute.iter().find(|x| Some(x.0) == g.mein && x.1 == 0 && !x.2.fort).map(|x| x.2)
+    }
+
     /// where the figure stands in the hatch of the player's tank
     pub fn in_der_luke(&self, g: &Gefechtsbild) -> Option<(Vec3, f64)> {
         g.meiner().and_then(|st| kommandant(&self.bau[st.art], st))
@@ -1358,7 +1381,7 @@ impl Teile {
 
 /// where the figure stands in the hatch (its feet, its yaw); None while the lid is shut
 fn kommandant(b: &Bauart, st: &Stand) -> Option<(Vec3, f64)> {
-    if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() {
+    if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() || b.gezogen.is_some() {
         return None;
     }
     let t = turm_iso(b, &st.lage, if b.luke_fest { 0.0 } else { st.turm });

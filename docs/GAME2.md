@@ -3309,6 +3309,7 @@ eigene; ohne sie fehlt nur der Eintrag im Menü.
 - **25 Fahrzeuge und Hubschrauber** (`content/fahrzeuge`, Bauplan in `PANZER.md` und `FAHRZEUG.md`; ihre Werte in `game2_core/arten.rs`), jedes mit zwei
   Wracks: Kampf- und Schützenpanzer, Rad- und Flugabwehrfahrzeuge, eine Panzerhaubitze, vier Dienstfahrzeuge, sieben Hubschrauber. Ohne
   Hoheitszeichen und ohne Markennamen.
+- **Ein Geschütz hinter dem Lkw** (`game2_core/anhaenger.rs`, unten): die Feldhaubitze, zweimal auf dem Platz.
 - **Was sie können**: Panzerung aus Platten und inneren Teilen (`beschuss.rs`), Geschosse, Raketen und Lenkflugkörper (`waffen.rs`, `gefecht.rs`), ein
   Flugmodell (`flug.rs`), Feuerleitkarte der Haubitze, Radar der Flak, Bagger, Kran mit Winde, eine Brücke in zwei Hälften, Nachschub und
   Instandsetzung, Besatzungen für beide Seiten (`panzer_ki.rs`). Menschen kommen nicht zu Schaden, Getroffenes brennt leer aus.
@@ -3334,7 +3335,51 @@ Ein Takt mit 35 Fahrzeugen im Gefecht: 3,3 ms. Laden: 6 s.
 `rich_field_remove` (beide Systeme), `render2dtest/window.uis` unter Linux. Dazu unter Windows `plattest/screen.uis` und `touch.uis`: sie fotografieren den
 Bildschirm und lesen den Zeiger, und am Rechner wurde gearbeitet; `plat` und `plattest` sind in diesem Zweig nicht angefasst.
 
-**Offen**: der Baggerarm stößt nirgends an; der Kran hebt nichts; Bäume verdecken höher als 3,6 m nicht die Sicht der Besatzungen. (Das Raster des Bodens ist seit
+### Das Geschütz hinter dem Lkw (17.12.2026)
+
+Der Lkw zieht die Feldhaubitze wie einen Anhänger, sie wird abgehängt, in Stellung gebracht und dann gespielt wie die Panzerhaubitze: dieselbe Karte,
+dieselbe Granate. Sie ist ein Fahrzeug wie die anderen (`Art::Feldhaubitze` in `arten.rs`, mit den Bild-Tasten erreichbar); was nur ein Anhänger hat, steht in
+`anhaenger.rs` und kennt kein bestimmtes Fahrzeug. Wessen Datei einen `HAKEN` nennt, zieht; wessen `ANTRIEB` `"gezogen"` ist, wird gezogen
+(`FAHRZEUG.md`, „Anhänger“).
+
+| Taste | im Lkw | am Geschütz | zu Fuß |
+| --- | --- | --- | --- |
+| V | anhängen, abhängen (steht die Öse hinter dem Haken, sagt ein Hinweis, wie weit es noch ist) | abhängen | an der Öse: anhängen, abhängen |
+| T | | in Stellung gehen, fahrbereit machen (je 5 bis 7 s) | |
+| B | | die Feuerleitkarte | |
+| A D | | die Mannschaft dreht das ganze Geschütz (9° je Sekunde) | |
+| Bild auf, Bild ab | das nächste Fahrzeug, auch die Geschütze | ebenso | in das letzte |
+
+- **Wo sie stehen**: eine auf dem Hof, ihre Öse 3,5 m hinter dem Haken des Lkw (zurücksetzen, V); eine in Stellung in der Heide südlich des Panzergeländes.
+- **Das Gespann**: ein Kugelgelenk von `lib/physics` am Haken, das sich 74° weit knickt; eigene Räder, 9 t, die Bremse des Lkw wirkt auch dort. Beim Anhängen
+  hebt die Mannschaft die Öse hinüber: das Gelenk hält sie an einem Ort, der von ihr zum Haken gleitet. Geht eins von beiden verloren, löst es sich. An der
+  Physik war nichts zu ergänzen.
+- **In Stellung**: Die Holme gehen auseinander und senken sich, bis sie auf dem Boden liegen, wo der auch ist; das Rohr schwenkt nach vorn. Es schwenkt 20° zu
+  jeder Seite (auf der Karte zwei gestrichelte Linien); liegt das Ziel daneben, dreht die Mannschaft die Lafette von selbst. 24 Schuss, 12 s zum Laden, der
+  Lkw bringt neue. Nur in Stellung feuert sie, nur fahrbereit hängt sie am Haken.
+- **Die Mannschaft**: sechs Mann, nur im Bild. Sie steht daneben, schiebt an den Holmen, steigt auf den Lkw, geht allem aus dem Weg, was dort fährt, und läuft vor
+  Einschlägen davon. Im Gefecht bringt sie ihr Geschütz selbst in Stellung und feuert wie die der Panzerhaubitze.
+- Der Wurfbogen beider Haubitzen wird flacher, wo das Geschütz schief steht und sein Rohr nicht weiter hochgeht (`Panzer::bogen`); vorher kam es dort nie zum Schuss.
+
+| gemessen (`--test anhaenger`) | |
+| --- | --- |
+| Höchsttempo, auf 54 km/h | 77 km/h in 11,4 s (der Lkw allein: 90 km/h, 9,2 s) |
+| Schlangenlinien und Vollbremsung bei 77 km/h | Knick höchstens 2,3°, 35 m Bremsweg |
+| engster Kreis | der Lkw 18,0 m, der Anhänger 16,7 m |
+| über Schwellen von 12 cm, über die Heide, durch die Furt (1,05 m Wasser) | die Öse nie mehr als 1 mm vom Haken |
+| ein Takt mit Lkw und Anhänger | 40 µs statt 26 µs |
+
+```sh
+python apps/game2/tools/munster.py feldhaubitze                 # das Modell und seine zwei Wracks
+build/release/win/game2.exe --munster-bilder DIR --welt build/game2-stadt --nur anhaenger,fahr_feldhaubitze
+python apps/game2/tools/munster.py --skripte anhaenger          # im Fenster: an den Haken, fahren, abhängen, Karte, Schuss, fahrbereit
+```
+
+**Geprüft**: die Gruppe `anhaenger` (93), dazu `panzer` (1987), `flug` (289) und `munster` (787); die Passung des Modells auf dem Marsch, beim Herumschwenken,
+in Stellung an allen Anschlägen und für beide Wracks ohne Befund. **Offen**: Die Holme stoßen gespreizt an nichts (nur der geschlossene Anhänger ist ein Körper bis zur Öse);
+rollende Räder hört man nicht.
+
+**Offen** auf dem Platz: der Baggerarm stößt nirgends an; der Kran hebt nichts; Bäume verdecken höher als 3,6 m nicht die Sicht der Besatzungen. (Das Raster des Bodens ist seit
 der [Engine-Welle 1](#engine-welle-1-land-und-pflanzen-stand-17122026) 1 m.)
 
 ## Engine-Welle 1: Luft, Land, Rauch (Zuschnitt 17.12.2026)

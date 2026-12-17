@@ -63,6 +63,9 @@ let INSASSEN = [[0.660, 1.888, 3.150, 0], [-0.660, 1.888, 3.150, 0], [0.820, 2.0
 // das Auge des Fahrers, 0,75 m über seiner Hüfte: über das Lenkrad durch die linke Frontscheibe
 let SEHSCHLITZ = [0.660, 2.638, 3.100]
 
+// ---- der Bolzen der Anhängerkupplung: daran hängt eine Öse (FAHRZEUG.md, „Anhänger“)
+let HAKEN = [0.0, 0.968, -4.232]
+
 // ---- womit es zusammenstößt
 let WANNE_MITTE = [0.0, 1.880, 0.0]
 let WANNE_HALB = [1.250, 1.080, 4.240]

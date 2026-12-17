@@ -99,7 +99,8 @@ pub fn run(c: &mut Ctx) {
     }
     let mut alle = || -> Result<(), String> {
         // (the helicopters: t_flug.rs)
-        for b in bau.iter().filter(|b| b.antrieb != Antrieb::Luft) {
+        // (what is pulled does not drive: t_anhaenger.rs)
+        for b in bau.iter().filter(|b| b.antrieb != Antrieb::Luft && b.gezogen.is_none()) {
             steht(c, b.art)?;
             fahren(c, b.art)?;
             if b.antrieb == Antrieb::Kette {
@@ -148,10 +149,12 @@ fn arten(c: &mut Ctx, b: &Bauart) {
         let frei = matches!(m.teil, Teil::Geschuetz | Teil::Optik | Teil::Turmkranz);
         c.check(frei || draussen <= 2, || format!("{n}: {:?} bei {:?} liegt mit {draussen} Ecken außerhalb der Panzerung", m.teil, m.lo));
     }
+    // (a trailer drives with nothing, its ammunition stands beside it)
+    let gezogen = b.gezogen.is_some();
     for t in [Teil::Motor, Teil::Getriebe, Teil::Tank, Teil::Turmkranz, Teil::Geschuetz, Teil::Optik] {
-        c.check(b.module.iter().any(|m| m.teil == t), || format!("{n}: {t:?} fehlt"));
+        c.check(b.module.iter().any(|m| m.teil == t) || gezogen && t == Teil::Getriebe, || format!("{n}: {t:?} fehlt"));
     }
-    c.check(b.module.iter().any(|m| matches!(m.teil, Teil::Munition(_))), || format!("{n}: keine Munition"));
+    c.check(b.module.iter().any(|m| matches!(m.teil, Teil::Munition(_))) || gezogen, || format!("{n}: keine Munition"));
     let dick = b.koerper.iter().flat_map(|k| &k.platten).map(|p| p.1).fold(0.0, f64::max);
     c.note(&format!("{n}: {} Körper, {} Teile darin, die dickste Platte {dick:.0} mm, {} Glieder", b.koerper.len(), b.module.len(), b.glieder));
     // (glass counts as half a millimetre of steel, the open top of a car as nothing)
