@@ -78,11 +78,19 @@ fn set(t: &mut T, dev: &Device) -> Option<Set> {
     s.set_tonemap(Tonemap::None);
     s.set_camera(&Camera::look_at(EYE, [0.0; 3], [0.0, 1.0, 0.0], 1.0, W as f64 / H as f64, 0.1, f64::INFINITY));
     t.res(s.set_particles(512), "set_particles")?;
+    t.res(s.set_smoke(Some(&small(true))), "set_smoke")?;
     let off = t.res(Off::new(dev, W, H, Format::Rgba8Unorm), "target")?;
     Some(Set { r, s, off })
 }
 
-/// the layer as large as the picture
+/// small pictures of the puffs (a rasteriser on the CPU makes these too), the layer at half the size of the picture or as large
+fn small(half: bool) -> SmokeDetail {
+    let mut d = SmokeDetail::new();
+    (d.tile, d.frames, d.half) = (64, 8, half);
+    d
+}
+
+/// the pictures an app has, the layer as large as the picture
 fn whole() -> SmokeDetail {
     let mut d = SmokeDetail::new();
     d.half = false;
@@ -433,7 +441,7 @@ fn nothing_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let (n, _) = diff(&base, &shot(t, dev, &mut x, "five puffs")?);
     t.res(x.s.set_smoke(None), "set_smoke")?;
     let off = shot(t, dev, &mut x, "switched off")? == base;
-    t.res(x.s.set_smoke(Some(&SmokeDetail::new())), "set_smoke")?;
+    t.res(x.s.set_smoke(Some(&small(true))), "set_smoke")?;
     let (again, _) = diff(&base, &shot(t, dev, &mut x, "on again")?);
     x.s.set_time(2.5);
     let dead = shot(t, dev, &mut x, "all dead")? == base;
@@ -489,7 +497,7 @@ fn limit_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let beside: [(V3, u32); 3] = [([0.0; 3], 3), ([-2.9, 0.0, 6.0], 100), ([-3.9, 0.0, 3.5], 100)];
     let draw = |t: &mut T, cover: f32, groups: &[(V3, u32)]| {
         let mut x = set(t, dev)?;
-        let mut d = whole();
+        let mut d = small(false);
         d.cover = cover;
         t.res(x.s.set_smoke(Some(&d)), "set_smoke")?;
         let mut e = Emitter::new(21);
@@ -524,7 +532,7 @@ fn history_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let over_time = Antialias::Temporal;
     x.s.set_antialias(over_time);
     x.s.set_wind([5.0, 0.0]);
-    t.res(x.s.set_smoke(Some(&whole())), "set_smoke")?;
+    t.res(x.s.set_smoke(Some(&small(false))), "set_smoke")?;
     let mut e = Emitter::new(13);
     // (so much drag that it goes with the wind at once)
     (e.life, e.speed, e.radius, e.size, e.color, e.drag) = ([1.2, 1.2], [0.0, 0.0], 0.25, [1.2, 1.6], [[0.85, 0.85, 0.85, 0.7]; 2], 50.0);
@@ -576,10 +584,9 @@ fn history_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
 // ---------------------------------------------------------------- the effects
 
 fn effects_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
-    let mut coarse = SmokeDetail::new();
-    (coarse.tile, coarse.frames, coarse.share) = (64, 8, 0.4);
-    let mut fine = coarse;
-    fine.share = 1.0;
+    let fine = small(true);
+    let mut coarse = fine;
+    coarse.share = 0.4;
     let (mut unseen, mut differ, mut most, mut fewer) = (Vec::new(), 0, 0, 0);
     for x in Effect::ALL {
         // (how many particles were born, the last picture: twice the same, with a smaller share)
@@ -601,9 +608,12 @@ fn effects_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
                 let lights = t.res(fx.frame(&mut y.s, 0.05, EYE, 2), "frame")?;
                 most = most.max(lights.len());
                 t.res(y.s.set_lights(&lights), "set_lights")?;
-                let img = shot(t, dev, &mut y, "an effect")?;
-                largest = largest.max(diff(&base, &img).0);
-                last = Some(img);
+                // (what flashes is seen at once, what rises after a while; not every frame: a rasteriser on the CPU draws these too)
+                if [0, 1, 4, 9, 19].contains(&f) {
+                    let img = shot(t, dev, &mut y, "an effect")?;
+                    largest = largest.max(diff(&base, &img).0);
+                    last = Some(img);
+                }
             }
             if largest < 60 {
                 unseen.push(format!("{x:?} ({largest} pixels{})", if detail.is_none() { ", plain" } else { "" }));
@@ -644,7 +654,7 @@ fn refusals_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let mut d = SmokeDetail::new();
     d.tile = 100;
     let tile = bad(x.s.set_smoke(Some(&d)));
-    let mut fx = t.res(Effects::new(&mut x.s, Some(&SmokeDetail::new()), &[Effect::Fire]), "Effects::new")?;
+    let mut fx = t.res(Effects::new(&mut x.s, Some(&small(true)), &[Effect::Fire]), "Effects::new")?;
     let unknown = bad(fx.once(&mut x.s, Effect::Steel, &Dose::new([0.0; 3])));
     x.s.set_camera(&Camera::ortho_at([0.0, 0.0, 8.0], [0.0; 3], [0.0, 1.0, 0.0], 6.0, W as f64 / H as f64, 0.1, 50.0));
     let base = shot(t, dev, &mut x, "without a perspective")?;

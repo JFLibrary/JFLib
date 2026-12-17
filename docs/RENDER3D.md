@@ -907,7 +907,7 @@ let mut lichter = fx.frame(&mut scene, dt, auge, 8)?;       // was brennt, leuch
 
 Kleinere Klassen nehmen weniger, dafür dichtere Teilchen, mindestens eins je Schicht. Ohne `SmokeDetail` werden dieselben Effekte aus Scheiben und Streifen gemacht, die das Licht haben, das die Bälle am Tag hätten. `render3dtest --smoke-shots DIR` zeichnet jeden in zwölf Augenblicken, `--smoke-sheets DIR` die Bilder der Bälle.
 
-**Geprüft**: `render3dtest --test smoke` (Voll und Basis), gegen eigene Referenzen: die Orte der GPU gegen die auf der CPU geschrittene Bewegungsgleichung (Runge und Kutta, 1 ms; 480 Orte mit und ohne Widerstand, mit Wirbel, am Hang: unter 0,01 mm); ein Ball halb in einer Wand, im Licht von Sonne, Umgebung und zwei Lampen, Pixel für Pixel gegen die CPU (Rauch und Feuer, rund 7 000 Pixel, davon 5 000 in der Überblendung an der Fläche: höchstens 1 von 255 daneben); die Reihenfolge; dieselben Aufrufe, dasselbe Bild; was ein Bild Byte für Byte lassen muss; die Grenze gegen das Übermalen; ziehender Rauch mit der zeitlichen Kantenglättung gegen das Mittel aus 16 verschobenen Bildern (1,2 von 255) und was er zurücklässt (höchstens 2); alle Effekte.
+**Geprüft**: `render3dtest --test smoke` (Voll und Basis), gegen eigene Referenzen: die Orte der GPU gegen die auf der CPU geschrittene Bewegungsgleichung (Runge und Kutta, 1 ms; 480 Orte mit und ohne Widerstand, mit Wirbel, am Hang: unter 0,01 mm); ein Ball halb in einer Wand, im Licht von Sonne, Umgebung und zwei Lampen, Pixel für Pixel gegen die CPU (Rauch und Feuer, rund 7 000 Pixel, davon 5 000 in der Überblendung an der Fläche: höchstens 1 von 255 daneben); die Reihenfolge; dieselben Aufrufe, dasselbe Bild; was ein Bild Byte für Byte lassen muss; die Grenze gegen das Übermalen; ziehender Rauch mit der zeitlichen Kantenglättung gegen das Mittel aus 16 verschobenen Bildern (1,2 von 255) und was er zurücklässt (höchstens 2); alle Effekte. Sieben Fehler, je einer in den Shadern (Wind vertauscht, ein Wirbel, der sich zu schnell dreht, die alte lineare Überblendung, Licht von der falschen Seite, der Schlüssel der Sortierung, die Deckung ohne den Ort, die Bewegung nicht weitergegeben), lassen die Gruppe scheitern. Unter der Validierungsschicht mit Synchronisationsprüfung 0 Meldungen. Im Browser (Chrome 159, WebGPU) die Bilder `smoke` (linear, halbe Auflösung) und `puffs` (direkt ins Ziel, FXAA) der Galerie gegen Vulkan: 1 095 von 57 600 Pixeln um höchstens 2 von 255 anders; 425, davon vier um bis zu 18.
 
 ## Tests
 
@@ -1354,6 +1354,8 @@ Punktlichter (dieselbe Szene ohne Schatten, die Lichter zufällig über die Szen
 - **Alles mit halber Verdeckung**: RTX 2,0 ms (Ziel über 144 Bilder/s hält weit), M2 10,3 ms (rund 97 Bilder/s; der M2 ist Medium wie die Iris Xe, deren Ziel 60 Bilder/s sind).
 
 ## Was nicht getestet ist
+
+Aus der Engine-Welle 1 (Rauch, Staub, Feuer): andere GPUs als die RTX 2070 SUPER und lavapipe (die Stufen `Medium` und `Low` sind nur mit ihren gröberen Werten auf der RTX gezeichnet, nicht auf schwacher Hardware gemessen), Android und iOS (gebaut für `aarch64-linux-android`, nicht gezeichnet), ein echtes Fenster auf dem Übungsplatz (dieselben Durchgänge offscreen), die zweite Warteschlange.
 
 Aus GAME2 Welle 5 (das ruhige Bild): andere GPUs als die RTX 2070 SUPER und lavapipe (die Kosten auf schwächeren sind geschätzt), der Browser, Android und iOS (gebaut, nicht gezeichnet), Temporal zusammen mit der zweiten Warteschlange oder einer orthografischen Kamera in einem Spiel.
 
