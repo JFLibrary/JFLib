@@ -3371,7 +3371,7 @@ Beleuchtung. Das kommt danach, mit einem eigenen Ja.
 Teil a der Welle (`claude/eng-luft`): die Luft der Engine ([RENDER3D.md](RENDER3D.md#luft-engine-welle-1)) in beiden Teilen des Spiels. Was der Nutzer sieht: ein Himmel mit ziehenden Schönwetterwolken statt einer Farbe, ihre Schatten auf Dächern und Heide, Dunst vor allem, was fern ist, Dunstschwaden am Fluss am Morgen; auf dem Übungsplatz vier Tageszeiten und drei Wetter.
 
 - **`src/luft.rs`**: `licht(Ort, Tageszeit, Wetter)` beschreibt Sonnenstand, Dunst, Nebel, Wolken und die Maße des Bildes; `einstellen` (`szene.rs`) gibt die Luft der Szene und nimmt Sonnenfarbe und Himmelslicht aus dem Modell (`Scene::air_light`). Von Hand steht dort nur noch, wie viel davon auf das Land fällt.
-- **Die Stadt** behält ihre zwei Tageszeiten (Sonne 33° und 12° hoch) und deren Licht: Der Nutzer hatte beide abgenommen. Die Sonne über der Luft ist so gewählt, dass eine weiße Wand in der Morgensonne so hell und so warm ist wie vorher (WERTE). Der Himmel und der Dunst sind doppelt so hell gemalt, wie es das Licht auf dem Land verlangt (`HELL`): physikalisch wäre er neben besonnten Häusern dunkel, die Stadt hatte immer einen freundlichen.
+- **Die Stadt** behält ihre zwei Tageszeiten (Sonne 33° und 12° hoch) und deren Licht: Der Nutzer hatte beide abgenommen. Die Sonne über der Luft ist so gewählt, dass eine weiße Wand in der Morgensonne so hell und so warm ist wie vorher; ebenso das Licht im Schatten (die Gruppe `munster` hält beide Zeiten auf 12 % an den abgenommenen Werten). An den 16 Orten von `--ansichten` liegt das Mittel der unteren Bildhälfte am Morgen und am Abend im Mittel 4 Stufen von 255 neben vorher, höchstens 14. Der Himmel und der Dunst sind doppelt so hell gemalt, wie es das Licht auf dem Land verlangt (`HELL`): physikalisch wäre er neben besonnten Häusern dunkel, die Stadt hatte immer einen freundlichen.
 - **Am Fluss** liegt am Morgen Dunst (`Fog::along`: entlang einer Linie; die Stadt ist eben, nach der Höhe allein läge er auch auf dem Markt).
 - **Der Übungsplatz**: Die gemalte Kuppel (`himmel`) ist fort. Im Pausenmenü stehen **Tageszeit** (Morgen, Mittag, Abend, Dämmerung) und **Wetter** (Klar, Dunstig, Nebel), jeder Druck das nächste, sofort hinter dem Menü zu sehen; als Argumente `--zeit` und `--wetter` (Fenster und `--munster-bilder`). Nach einem Wechsel belichtet die Szene neu und mischt nichts vom alten Bild hinein. In der Stadt bleibt die Belichtung stehen wie bisher.
 - **Die Regeln ändern sich nicht**: Die Besatzungen der anderen sehen im Nebel so weit wie bei klarem Wetter (`panzer_ki.rs` kennt kein Wetter); der Nebel nimmt also nur dem Spieler die Sicht. Wärmebild- und Nachtsichtgeräte gibt es nicht.
@@ -3381,4 +3381,9 @@ Teil a der Welle (`claude/eng-luft`): die Luft der Engine ([RENDER3D.md](RENDER3
 build/release/win/game2.exe --ansichten DIR --himmel                    # in die Sonne, vom Dach, am Fluss (dazu die 16 Orte ohne --himmel)
 build/release/win/game2.exe --munster-bilder DIR --nur luft --zeit abend --wetter dunstig
 build/release/win/game2.exe --bench --bench-teil luft                   # die Kosten der Luft und ihrer Teile, abwechselnd
+build/release/win/game2.exe --klasse niedrig                            # gezeichnet wie auf einer schwächeren GPU
 ```
+
+KOSTENTABELLE
+
+**Geprüft**: PRUEFUNG

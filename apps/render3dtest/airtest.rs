@@ -827,8 +827,10 @@ fn whole(t: &mut T, dev: &Device) -> Option<Vec<f32>> {
     l.s.set_camera(&cam);
     let before = l.pic(t, "without air")?;
     // with it, without and with ambient occlusion (the two ways the pass goes), then off again
+    let t0 = plat::time_us();
     l.air(t, &full())?;
     let blended = l.pic(t, "with air")?;
+    out(&format!("  the first picture with air: {:.0} ms (its tables, the noise, the pipelines)", (plat::time_us() - t0) as f64 / 1000.0));
     let mut ao = Ao::new(1.0);
     ao.strength = 0.0;
     t.res(l.s.set_ao(Some(&ao)), "set_ao")?;

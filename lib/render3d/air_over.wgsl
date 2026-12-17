@@ -59,7 +59,7 @@ struct AirBlock {
     fog_sun: vec4f,
     fog_sky: vec4f,
     // the line the fog lies along: its start (x, z relative to the origin) and its way; 1 / its length squared, 1 / its width (0:
-    // everywhere)
+    // everywhere); z: how far from the eye the cascades' maps reach at most
     fog_a: vec4f,
     fog_w: vec4f,
     // the clouds: their base relative to the origin, thickness, the field's threshold, 1 / the width of its edge

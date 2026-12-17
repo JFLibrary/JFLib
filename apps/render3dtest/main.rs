@@ -175,6 +175,7 @@ mod gltfgen;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod airtest;
+#[cfg(not(target_arch = "wasm32"))]
 mod alphatest;
 #[cfg(not(target_arch = "wasm32"))]
 mod bench;
@@ -189,6 +190,7 @@ mod fadetest;
 // (GAME2 wave 4b) impostors
 #[cfg(not(target_arch = "wasm32"))]
 mod horizontest;
+#[cfg(not(target_arch = "wasm32"))]
 mod imptest;
 // (GAME2 wave 4b) a streamed world's levels of detail and texture uploads
 #[cfg(not(target_arch = "wasm32"))]
@@ -196,6 +198,7 @@ mod celllodtest;
 // (GAME2 before wave 5) a streamed world's meshes within a byte budget per update
 #[cfg(not(target_arch = "wasm32"))]
 mod cellmeshtest;
+#[cfg(not(target_arch = "wasm32"))]
 mod cellswaptest;
 // (GAME2 before wave 5, S31) a streamed world's CPU copies freed once on the GPU
 #[cfg(not(target_arch = "wasm32"))]
@@ -226,6 +229,7 @@ mod lodtest;
 // (GAME2 wave 2b) the picture of style 1; its gallery image is the browser's too
 #[cfg(not(target_arch = "wasm32"))]
 mod looktest;
+#[cfg(not(target_arch = "wasm32"))]
 mod temporaltest;
 mod lookgallery;
 #[cfg(not(target_arch = "wasm32"))]

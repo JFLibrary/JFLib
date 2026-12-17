@@ -75,14 +75,14 @@ impl Air {
     /// a summer's day's air under a sun of this illuminance above the atmosphere: no fog, no clouds, the costs of GpuClass::High
     pub const fn new(sun: [f32; 3]) -> Air {
         Air { sun, disc: 0.0093, disc_light: 120.0, ground: 0.0, land: [0.10, 0.12, 0.06], rayleigh: 1.0, haze: 4.0e-5, haze_height: 1200.0, haze_tint: [0.8, 1.0, 1.25], haze_albedo: 0.92,
-              haze_forward: 0.76, ozone: 1.0, multiple: 1.0, fog: None, clouds: None, cloud_steps: 10, fog_steps: 8, shafts: true }
+              haze_forward: 0.76, ozone: 1.0, multiple: 1.0, fog: None, clouds: None, cloud_steps: 10, fog_steps: 6, shafts: true }
     }
 
-    /// what a GPU of this class affords: High the clouds in 10 steps, the fog in 8 with the sun's shafts; Medium 6 and 4 without
+    /// what a GPU of this class affords: High the clouds in 10 steps, the fog in 6 with the sun's shafts; Medium 6 and 4 without
     /// them; Low 3, the fog in one step; Software neither clouds nor banks of fog
     pub const fn for_class(self, class: GpuClass) -> Air {
         let (cloud_steps, fog_steps, shafts) = match class {
-            GpuClass::High => (10, 8, true),
+            GpuClass::High => (10, 6, true),
             GpuClass::Medium => (6, 4, false),
             GpuClass::Low => (3, 0, false),
             GpuClass::Software => (0, 0, false),
@@ -1193,6 +1193,8 @@ impl SceneAir {
             put(&mut w, FOG_A, [l.a[0] - f.origin[0], l.a[1] - f.origin[2], dx], dz);
             put(&mut w, FOG_W, [1.0 / (dx * dx + dz * dz).max(1e-6), 1.0 / l.width as f64, 0.0], 0.0);
         }
+        // (how far from the eye a cascade's map may hold a place)
+        w[4 * FOG_W + 2] = f.cascades.last().map_or(0.0, |c| 1.5 * c.far as f32);
         let shafts = a.shafts && a.fog_steps > 0 && a.fog.is_some() && s[1] > 0.0;
         put(&mut w, SHAFTS, [if shafts { f.cascades.len() as f64 } else { 0.0 }, 1.0 / f.map.max(1) as f64, SKY_W as f64], SKY_H as f64);
         for (k, c) in f.cascades.iter().enumerate().filter(|_| shafts) {

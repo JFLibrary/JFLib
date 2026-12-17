@@ -369,7 +369,11 @@ fn fog_way(start: vec3f, d: vec3f, len: f32, nu: f32, noise: f32) -> FogWay {
         let k = textureSampleLevel(air_noise, air_rep, p.xz * air.fog_n.x + air.fog_n.yz, log2(1.0 + s * air.fwd.w * air.fog_n.x * 512.0)).zw;
         let bank = 1.0 + air.fog_n.w * (1.6 * (k.x - 0.5) + 0.8 * (k.y - 0.5));
         let taken = 1.0 - exp(-air.fog.x * air_mean(a, b, thin) * max(bank, 0.0) * air_fog_here(p.xz) * (s1 - s0));
-        sum += left * taken * air_fog_light(0.5 * (a + b), nu, shaft(p));
+        var sun = 1.0;
+        if s < air.fog_w.z {
+            sun = shaft(p);
+        }
+        sum += left * taken * air_fog_light(0.5 * (a + b), nu, sun);
         way += left * taken * s;
         left = left * (1.0 - taken);
         s0 = s1;

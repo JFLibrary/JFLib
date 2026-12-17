@@ -598,7 +598,7 @@ scene.set_wind([3.0, 1.1]); scene.set_time(t);                            // Wol
 
 | Klasse (`Air::for_class`) | Wolken | Nebel | Strahlen |
 | --- | --- | --- | --- |
-| `High` | 10 Schritte | 8 Schritte | ja |
+| `High` | 10 Schritte | 6 Schritte | ja |
 | `Medium` | 6 | 4 | nein |
 | `Low` | 3 | ein Schritt, ohne Bänke | nein |
 | `Software` | keine | ein Schritt | nein |
@@ -618,7 +618,7 @@ scene.set_wind([3.0, 1.1]); scene.set_time(t);                            // Wol
 | dieselbe Welt 2200 km vom Ursprung von zwei Ursprüngen | 0 Werte mehr als 0,01 verschieden |
 | ausgeschaltet | Byte für Byte wie vorher; Voll = Basis exakt |
 
-344 Bilder mit der Sonne von −120° bis 90° und dem Auge von 0 bis 200 km: kein Wert, der keine Zahl ist. Ohne Luft sind alle 88 Bilder der Galerie (`--dump`, zwei Formate, beide Stufen) Byte für Byte die eines Programms von vor dieser Welle. Dass der Test etwas merkt: GEGENPROBE.
+344 Bilder mit der Sonne von −120° bis 90° und dem Auge von 0 bis 200 km: kein Wert, der keine Zahl ist. Ohne Luft sind alle 88 Bilder der Galerie (`--dump`, zwei Formate, beide Stufen) Byte für Byte die eines Programms von vor dieser Welle. Dass der Test etwas merkt: mit einer um ein Zwanzigstel falschen Skalenhöhe der Moleküle in der Engine schlagen fünf seiner Prüfungen an (der Himmel im Mittel 5,7 statt 0,34 % daneben).
 
 **Kosten** auf der RTX 2070 SUPER in 1080p: KOSTEN
 

@@ -1245,6 +1245,8 @@ pub fn gallery_in(name: &str, r: &mut Renderer, format: Format) -> gpu::Result<S
         "skin" => crate::skinlimb::skin_gallery(r),
         // (GAME2 wave 2b) the picture of style 1
         "look" => crate::lookgallery::look_gallery(r),
+        // (engine wave 1) the air
+        "air" => crate::lookgallery::air_gallery(r),
         _ => later_gallery_in(name, r, format),
     }
 }
