@@ -1192,7 +1192,7 @@ impl App2 {
             }
             // (Munster) the hook of a lorry, the eye of what it pulls
             if let Some(z) = s.karte.as_ref().and_then(|_| crate::geschuetz_hud::kuppeln(s)) {
-                App2::block(ui, w / 2, unten - if s.modus == Modus::ZuFuss { ui.dp(44) } else { 0 }, 1, &[z], true);
+                App2::block(ui, w / 2, unten - ui.dp(if s.modus == Modus::ZuFuss { 44 } else { 100 }), 1, &[z], true);
             }
         }
         if !self.szene.borrow().bereit() {

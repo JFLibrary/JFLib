@@ -667,6 +667,9 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         foto(&mut st, &name, a(-9.5 * d, 3.4, 13.5 * d), a(0.0, 1.6 * d * d, 3.5), 50.0)?;
         foto(&mut st, &format!("{name}_seite"), a(12.5 * d, 3.0, 5.0), a(0.0, 1.8 * d * d, 3.0), 50.0)?;
     }
+    if will("anhaenger") {
+        crate::t_anhaenger::bilder(&mut st, &mut foto)?;
+    }
     foto(&mut st, "15_strasse", auf(-150.0, 540.0, 2.4), auf(-330.0, 460.0, 0.5), 55.0)?;
     // ---- a bridge over the ditch, stage by stage
     if will("bruecke") {

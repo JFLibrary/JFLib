@@ -10,6 +10,7 @@
 //   verloren    the lorry burns out, the gun is wrecked, all are put up again: nothing hangs on what is gone
 //   stellung    one key: its legs apart, the barrel ahead, and back; only so it fires, only so it is pulled
 //   feuern      the map, its swing, the crew turns the whole of it, a shell flies; a slow reload, the lorry brings more
+//   am_hang     on a slope it still fires, whichever way it leans
 //   leute       its crew walks, steps aside, runs from a blast, climbs onto the lorry
 //   gleich      two runs, the same numbers; what a tick costs
 
@@ -46,6 +47,7 @@ pub fn run(c: &mut Ctx) {
         verloren(c)?;
         stellung(c)?;
         feuern(c)?;
+        am_hang(c)?;
         leute(c)?;
         gleich(c)
     };
@@ -595,6 +597,28 @@ fn feuern(c: &mut Ctx) -> Result<(), String> {
     Ok(())
 }
 
+/// on a slope, whichever way it leans, the gun still reaches its place
+fn am_hang(c: &mut Ctx) -> Result<(), String> {
+    for gier in [0.0, 0.5 * PI, PI, 1.5 * PI] {
+        let mut s = ebene()?;
+        let rot = Quat::from_axis_angle(Vec3::X, 8.0 * GRAD);
+        let platte = RigidBody::fixed(Shape::cuboid(Vec3::new(30.0, 0.5, 30.0)), Iso::new(Vec3::new(X, 6.0, 0.0) - rot.rotate(Vec3::new(0.0, 0.5, 0.0)), rot));
+        s.sim.add(platte.with_layers(welt::EBENE_WELT, u32::MAX)).map_err(|e| format!("{e:?}"))?;
+        let o = (Vec3::new(X, 6.3, 0.0), gier);
+        s.panzer_dazu(Art::Feldhaubitze, o, o);
+        lauf(&mut s, 120, &Eingabe::default());
+        s.benutzen("panzer:0");
+        s.tick(&Eingabe { auf: true, ..Eingabe::default() });
+        lauf(&mut s, 60 * 12, &Eingabe::default());
+        s.tick(&Eingabe { arbeit: true, ..Eingabe::default() });
+        lauf(&mut s, 60 * 12, &Eingabe::default());
+        s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
+        let z = p(&s, 0);
+        c.check(z.schuss.is_some(), || format!("am Hang, {:.0} Grad: kein Schuss, fest {}, Rohr {:.1} Grad", gier / GRAD, z.steht_fest(), z.rohr / GRAD));
+    }
+    Ok(())
+}
+
 fn leute(c: &mut Ctx) -> Result<(), String> {
     let mut s = hof(0.5, 0.0)?;
     let da = |s: &Spiel| p(s, 1).zug.as_ref().map_or(Vec::new(), |z| z.leute.clone());
@@ -662,5 +686,125 @@ fn gleich(c: &mut Ctx) -> Result<(), String> {
     };
     let (ohne, mit) = (messen(false)?, messen(true)?);
     c.note(&format!("Prüfsumme einer Fahrt {a:016x}; ein Takt: der Lkw allein {ohne:.0} µs, mit Anhänger {mit:.0} µs"));
+    Ok(())
+}
+
+// ---- the pictures (game2 --munster-bilder DIR --nur anhaenger)
+
+/// a picture from a place to a place, with a field of view (degrees)
+pub type Foto<'a> = dyn FnMut(&mut crate::bilder::Studio, &str, Vec3, Vec3, f64) -> Result<(), String> + 'a;
+
+fn hinsetzen(s: &mut Spiel, k: usize, o: Vec3, gier: f64) {
+    if let Some((i, m)) = s.gefecht.as_ref().map(|g| (g.panzer[k].koerper, g.panzer[k].bau.mitte)) {
+        let l = game2_core::panzer::lage_von(o, gier);
+        s.sim.set_iso(i, Iso::new(l.transform_point(m), l.rot));
+        s.sim.set_velocity(i, Vec3::ZERO, Vec3::ZERO);
+    }
+}
+
+/// the gun on the training area: on the park, on the hook, over the heath, in the ford, ready, at work, as a wreck
+pub fn bilder(st: &mut crate::bilder::Studio, foto: &mut Foto) -> Result<(), String> {
+    let (Some(lkw), Some(nr)) = st.s.gefecht.as_ref().map_or((None, None), |g| (g.panzer.iter().position(|p| p.bau.haken.is_some()), g.panzer.iter().position(|p| p.zug.is_some()))) else { return Err(String::from("kein Anhänger auf dem Platz")) };
+    let gel = st.s.karte.as_ref().map(|k| k.gelaende.clone()).ok_or("kein Gelände")?;
+    let an = |s: &Spiel, k: usize, x: f64, y: f64, z: f64| lage(s, k).transform_point(Vec3::new(x, y, z));
+    let leer = Eingabe::default();
+    let (a, b) = (an(&st.s, nr, 9.5, 3.2, -9.0), an(&st.s, nr, 0.0, 1.0, -4.0));
+    foto(st, "anhaenger_hof", a, b, 50.0)?;
+    // ---- from the far way to the hook by the game's own keys
+    st.s.benutzen(&format!("panzer:{lkw}"));
+    let mut n = 0;
+    while g(&st.s).kuppelhinweis(&st.s.sim, None) != Some(Kuppel::Anhaengen) && n < 60 * 20 {
+        let (weit, v) = (g(&st.s).kuppelhinweis(&st.s.sim, None), tempo(&st.s, lkw));
+        let nah = !matches!(weit, Some(Kuppel::Fern(d)) if d > 1.0);
+        st.s.tick(&Eingabe { vor: if !nah && v < 0.9 { -0.4 } else { 0.0 }, bremse: nah, ..Eingabe::default() });
+        n += 1;
+    }
+    taste_v(&mut st.s);
+    lauf(&mut st.s, 90, &leer);
+    let (a, b) = (an(&st.s, nr, -3.4, 2.0, -5.4), an(&st.s, nr, 0.0, 0.9, -6.8));
+    foto(st, "anhaenger_haken", a, b, 44.0)?;
+    // ---- over the heath: along the sandy way, in a bend, through the ford
+    let mut fahren = |st: &mut crate::bilder::Studio, name: &str, von: [f64; 2], nach: [f64; 2], takte: u32, seite: f64| -> Result<(), String> {
+        lauf(&mut st.s, 200, &Eingabe { bremse: true, ..Eingabe::default() });
+        taste_v(&mut st.s);
+        lauf(&mut st.s, 5, &Eingabe::default());
+        let gier = atan2(von[0] - nach[0], von[1] - nach[1]);
+        let vorn = Vec3::new(nach[0] - von[0], 0.0, nach[1] - von[1]).normalize_or_zero();
+        let o = gel.ort(von[0], von[1]);
+        let q = o - vorn * 11.6;
+        hinsetzen(&mut st.s, lkw, o + Vec3::new(0.0, 0.1, 0.0), gier);
+        hinsetzen(&mut st.s, nr, gel.ort(q.x, q.z) + Vec3::new(0.0, 0.1, 0.0), gier + PI);
+        lauf(&mut st.s, 60, &Eingabe::default());
+        taste_v(&mut st.s);
+        lauf(&mut st.s, 90, &Eingabe::default());
+        for k in 0..takte {
+            let l = lage(&st.s, lkw);
+            let d = l.rot.inverse_rotate(Vec3::new(nach[0] - l.pos.x, 0.0, nach[1] - l.pos.z));
+            let s = if seite != 0.0 && k > takte / 2 { seite } else { (-2.5 * atan2(d.x, d.z)).clamp(-1.0, 1.0) };
+            st.s.tick(&Eingabe { vor: if tempo(&st.s, lkw) < 8.0 { 0.8 } else { 0.2 }, seite: s, ..Eingabe::default() });
+        }
+        let (a, b) = (an(&st.s, lkw, -9.5, 3.4, 9.5), an(&st.s, lkw, 0.0, 1.0, -4.5));
+        foto(st, &format!("anhaenger_{name}"), a, b, 50.0)?;
+        let (a, b) = (an(&st.s, nr, 7.0, 4.5, 8.5), an(&st.s, nr, 0.0, 1.0, -5.0));
+        foto(st, &format!("anhaenger_{name}_hinten"), a, b, 50.0)
+    };
+    fahren(st, "heide", [-90.0, 60.0], [-60.0, -140.0], 60 * 9, 0.0)?;
+    fahren(st, "kurve", [-60.0, -140.0], [-150.0, -330.0], 60 * 12, 1.0)?;
+    fahren(st, "furt", [395.0, 40.0], [FURT[0] - 8.0, FURT[1]], 60 * 9, 0.0)?;
+    // ---- ready: step by step, then at work
+    st.s.tick(&Eingabe { bremse: true, ..Eingabe::default() });
+    lauf(&mut st.s, 120, &Eingabe { bremse: true, ..Eingabe::default() });
+    taste_v(&mut st.s);
+    let [x, z] = gel.freier_platz(-40.0, -300.0);
+    hinsetzen(&mut st.s, nr, gel.ort(x, z) + Vec3::new(0.0, 0.05, 0.0), 0.0);
+    st.s.tick(&Eingabe { benutzen: true, ..Eingabe::default() });
+    st.s.benutzen(&format!("panzer:{nr}"));
+    if let Some(z) = st.s.gefecht.as_mut().and_then(|g| g.panzer[nr].zug.as_mut()) {
+        z.leute.clear();
+    }
+    lauf(&mut st.s, 120, &leer);
+    for k in 0..4 {
+        let (a, b) = (an(&st.s, nr, 9.0, 4.4, 8.0), an(&st.s, nr, 0.0, 1.0, -1.0));
+        foto(st, &format!("anhaenger_stellung{k}"), a, b, 52.0)?;
+        if k == 0 {
+            st.s.tick(&Eingabe { auf: true, ..Eingabe::default() });
+        }
+        lauf(&mut st.s, if k < 2 { 110 } else { 260 }, &leer);
+    }
+    let ziel = an(&st.s, nr, 60.0, 0.0, 420.0);
+    st.s.tick(&Eingabe { arbeit: true, ..Eingabe::default() });
+    if let Some(p) = st.s.gefecht.as_mut().map(|g| &mut g.panzer[nr]) {
+        p.feuerleit = Some(Vec3::new(ziel.x, 0.0, ziel.z));
+    }
+    lauf(&mut st.s, 60 * 12, &leer);
+    let (a, b) = (an(&st.s, nr, -9.0, 3.0, -7.5), an(&st.s, nr, 0.0, 1.8, 1.0));
+    foto(st, "anhaenger_gerichtet", a, b, 52.0)?;
+    // (the flash and its light stand in the second tick; the scene sees the shot as it draws)
+    st.s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
+    if p(&st.s, nr).schuss.is_none() {
+        let (q, l) = (p(&st.s, nr), lage(&st.s, nr));
+        return Err(format!("kein Schuss: {:?}, Rohr {:.1}, fest {}", q.feuerleit.map(|o| q.bogen(&l, o).0), q.rohr / GRAD, q.steht_fest()));
+    }
+    lauf(&mut st.s, 1, &leer);
+    let (a, b) = (an(&st.s, nr, 11.0, 3.4, -7.0), an(&st.s, nr, 0.5, 3.4, 1.0));
+    foto(st, "anhaenger_schuss", a, b, 56.0)?;
+    lauf(&mut st.s, 60, &leer);
+    // ---- the crew turns it
+    st.s.tick(&Eingabe { platz: Some(2), ..Eingabe::default() });
+    lauf(&mut st.s, 60 * 4, &Eingabe { seite: 1.0, ..Eingabe::default() });
+    let (a, b) = (an(&st.s, nr, 8.0, 4.0, -10.0), an(&st.s, nr, 0.0, 0.8, -3.0));
+    foto(st, "anhaenger_dreht", a, b, 52.0)?;
+    lauf(&mut st.s, 60, &leer);
+    // ---- what is left of it
+    for (k, ende) in [Ende::Beschaedigt, Ende::Ausgebrannt].into_iter().enumerate() {
+        if let Some(mut g) = st.s.gefecht.take() {
+            g.panzer[nr].schaden.ende = None;
+            g.beenden(&mut st.s.sim, nr, ende, false);
+            st.s.gefecht = Some(g);
+        }
+        lauf(&mut st.s, 60 * 5, &leer);
+        let (a, b) = (an(&st.s, nr, 9.0, 4.0, 7.0), an(&st.s, nr, 0.0, 1.0, -1.0));
+        foto(st, &format!("anhaenger_wrack{}", k + 1), a, b, 52.0)?;
+    }
     Ok(())
 }

@@ -729,12 +729,24 @@ impl Panzer {
         let d = p - m;
         let weit = sqrt(d.x * d.x + d.z * d.z).max(60.0);
         // (steep: it comes down behind the hills, and one can see it fly)
-        let hoch = (54.0 * GRAD).min(self.bau.w.rohr[1] - 0.02);
+        // (as steep as the gun goes where the hull leans)
+        let ganz = self.bau.w.rohr[1] - 0.02;
+        let hin = |hoch: f64| {
+            let (s, c) = sincos(hoch);
+            Vec3::new(d.x / weit * c, s, d.z / weit * c)
+        };
+        let mut hoch = (54.0 * GRAD).min(ganz);
+        for _ in 0..3 {
+            let zu_hoch = im_rumpf(l, hin(hoch))[1] - ganz;
+            if zu_hoch <= 0.0 {
+                break;
+            }
+            hoch = (hoch - zu_hoch).max(15.0 * GRAD);
+        }
         let (s, c) = sincos(hoch);
         let v2 = 9.81 * weit * weit / (2.0 * c * c * (weit * s / c - d.y).max(5.0));
         let v = sqrt(v2);
-        let r = Vec3::new(d.x / weit * c, s, d.z / weit * c);
-        (im_rumpf(l, r), v, weit / (v * c))
+        (im_rumpf(l, hin(hoch)), v, weit / (v * c))
     }
 
     /// the share of their speed the turret and the gun have at the sight's magnification now

@@ -53,6 +53,8 @@ pub const FREI_AUTO: u32 = TAKTE;
 pub const PANZER_DREHPUNKT: f64 = 3.9;
 pub const ABSTAND_PANZER: f64 = 11.0;
 pub const NICK_PANZER: f64 = -0.14;
+/// behind a lorry with something on its hook: both in the picture
+pub const ABSTAND_GESPANN: f64 = 23.0;
 /// behind a helicopter: higher over its ground point, farther away
 pub const LUFT_DREHPUNKT: f64 = 5.6;
 pub const ABSTAND_LUFT: f64 = 19.0;
