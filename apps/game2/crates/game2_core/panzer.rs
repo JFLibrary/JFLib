@@ -708,7 +708,7 @@ impl Panzer {
     pub fn blickfeld(&self, feld: f64) -> f64 {
         match self.platz {
             Platz::Kommandant => feld,
-            Platz::Fahrer if self.flug.is_some() => feld,
+            Platz::Fahrer if self.flug.is_some() || self.zug.is_some() => feld,
             Platz::Richtschuetze if self.feuerleit.is_some() => 45.0 * GRAD,
             Platz::Fahrer => if self.kzf { KZF_FELD } else { SCHLITZ_FELD },
             Platz::Richtschuetze => {
@@ -1030,7 +1030,7 @@ impl Panzer {
                     self.kzf = b.zoom > 0.0;
                     self.kopf = self.bug;
                 }
-                let (seite, hoch) = if self.flug.is_some() { (115.0 * GRAD, [-62.0 * GRAD, 45.0 * GRAD]) } else if self.kzf { (BUG_SEITE, BUG_HOCH) } else { (KOPF_SEITE, KOPF_HOCH) };
+                let (seite, hoch) = if self.flug.is_some() || self.zug.is_some() { (115.0 * GRAD, [-62.0 * GRAD, 45.0 * GRAD]) } else if self.kzf { (BUG_SEITE, BUG_HOCH) } else { (KOPF_SEITE, KOPF_HOCH) };
                 // (the telescope is turned with the gun: slower, as its picture is larger)
                 let fein = if self.kzf { 0.55 } else { 1.0 };
                 self.kopf[0] = clamp(self.kopf[0] - b.blick[0] * fein, -seite, seite);

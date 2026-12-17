@@ -118,11 +118,13 @@ pub struct Anhaenger {
     /// they run from something, so long still (s); the last thing that happened they know of
     schreck: f64,
     weiss: u32,
+    /// steel on steel: the eye on the pin, off it
+    klirrt: bool,
 }
 
 impl Anhaenger {
     fn neu() -> Anhaenger {
-        Anhaenger { stellung: Stellung::Fahrt, bereit: false, von_anfang: false, fest: false, an: None, gelenk: None, hebt_an: None, bremse: 0.0, wende: 0.0, hebt: false, daneben: false, leute: Vec::new(), schreck: 0.0, weiss: 0 }
+        Anhaenger { stellung: Stellung::Fahrt, bereit: false, von_anfang: false, fest: false, an: None, gelenk: None, hebt_an: None, bremse: 0.0, wende: 0.0, hebt: false, daneben: false, leute: Vec::new(), schreck: 0.0, weiss: 0, klirrt: false }
     }
 
     /// the eye is on the hook
@@ -296,13 +298,15 @@ impl Panzer {
                 fertig &= self.gelenke[k] == soll;
             }
         }
-        z.fest = unten && z.stellung == Stellung::Feuer;
+        let fest = unten && z.stellung == Stellung::Feuer;
+        let klirrt = core::mem::take(&mut z.klirrt) || fest && !z.fest;
+        z.fest = fest;
         z.stellung = match (bereit, fertig) {
             (true, true) if unten || z.stellung == Stellung::Feuer => Stellung::Feuer,
             (false, true) if eingezogen => Stellung::Fahrt,
             _ => Stellung::Wechselt,
         };
-        if vorher != z.stellung {
+        if vorher != z.stellung || klirrt {
             self.laute.push(Laut { art: LautArt::Gurt, ort: l.pos });
         }
         if z.stellung != Stellung::Feuer || !bereit {
@@ -315,7 +319,8 @@ impl Panzer {
     pub(crate) fn rollen(&mut self, sim: &mut Simulation, l: &Iso) {
         let b = self.bau.clone();
         let (Some(g), Some(z)) = (&b.gezogen, self.zug.as_ref()) else { return };
-        let frei = z.an.is_some();
+        // (on a recovery vehicle's rope it rolls too, unless its legs are down)
+        let frei = z.an.is_some() || self.geschleppt && z.stellung == Stellung::Fahrt;
         let haengt = z.haengt();
         let v = sim.velocity(self.koerper).unwrap_or((Vec3::ZERO, Vec3::ZERO));
         let ahead = l.rot.rotate(VORN);
@@ -550,7 +555,7 @@ impl Gefecht {
             if let Some(j) = z.gelenk.take() {
                 sim.remove_joint(j);
             }
-            (z.an, z.hebt_an, z.bremse) = (None, None, 0.0);
+            (z.an, z.hebt_an, z.bremse, z.klirrt) = (None, None, 0.0, true);
         }
     }
 
@@ -584,6 +589,7 @@ impl Gefecht {
             // ---- the eye held at a place that goes over to the pin, once there it turns on it as far as the two may bend
             let u = (u - HEBEN / von.length().max(0.3) * DT).max(0.0);
             z.hebt_an = (u > 0.0).then_some((von, u));
+            z.klirrt = u == 0.0;
             if let Some(j) = z.gelenk.take() {
                 sim.remove_joint(j);
             }

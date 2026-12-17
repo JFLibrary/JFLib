@@ -46,11 +46,39 @@ let GELENKE = [
 - `von`, `bis`: die Anschläge; `ruhe`: so fährt das Fahrzeug; `tempo`: Grad oder Meter je Sekunde.
 - `nutzen`: wer es bewegt. `tuer`, `rampe`, `plane`, `bordwand`, `haube`, `luke`: auf und zu mit einer Taste; `arm`: der Arbeitsplatz, Gelenk für Gelenk in der
   Reihenfolge der Liste (Schild, Bagger, Kran, Stütze, Winde, Brücke); `werfer`: klappt aus, wenn Lenkflugkörper gewählt sind; `radar`: von selbst;
-  `fahrwerk`: ein beim Fliegen; `rohrstuetze`: weg vor dem Richten; `legen`: eine Brücke fährt von selbst aus und ein (unten, `BRUECKE`).
+  `fahrwerk`: ein beim Fliegen; `rohrstuetze`: weg vor dem Richten; `legen`: eine Brücke fährt von selbst aus und ein (unten, `BRUECKE`); `spreizen`, `senken`, `stuetzrad`: ein Anhänger (unten).
 - Namen: klein, ohne Umlaute, mit Leerzeichen erlaubt. Kolben und Gestänge, die zwei Teile verbinden, gehören als kurze Stücke zu einem davon (das Spiel
   streckt nichts); ihre Enden liegen so in Buchsen, dass es bei jeder Stellung gut aussieht.
 
 Bilder: `--param gelenk_rampe=112`, `--param gelenk_arm_2=60` (Leerzeichen werden `_`), `--param auf=1` stellt alle auf `bis`.
+
+## Anhänger (`let ANTRIEB = "gezogen"`)
+
+Was ein Lkw zieht (`game2_core/anhaenger.rs`; das Vorbild ist `feldhaubitze*.jfs`). Das Hauptskript baut es mit `{antrieb: "rad"}`, alles unter „Räder“ gilt, nur genügt
+**eine** Achse. Gezogen wird es **nach hinten**: vorn +z ist, wohin sein Rohr in Stellung zeigt, die Öse liegt bei −z. `NAME_masse.jfs` nennt dazu:
+
+```js
+let OESE = [0.0, 0.96, -6.90]    // die Mitte der Öse, so wie er fährt (Bezug der wanne)
+let KNICK = 74                   // wie weit sich das Gespann knickt (Grad)
+let STUETZLAST = 0.06            // der Anteil seines Gewichts, der auf dem Haken ruht
+let STUETZEN = [["holm links", 0.0, -0.160, -5.720], ...]   // worauf er außer den Rädern steht: ein Gelenk und der Punkt darin, der auf den Boden kommt
+let MARSCH_TURM = 180            // so steht und liegt das Rohr auf dem Marsch (Grad)
+let MARSCH_ROHR = 0.0
+let SCHWENK_ROHR = 4.0           // so hoch geht es, während es herumschwenkt (über Räder, Holme und die Gabel, in der es liegt)
+let STEHEN = [[2.15, 0.70, 25], ...]   // die Mannschaft daneben: x, z, wohin jeder schaut; drei bis sechs, der erste ist der Spieler
+```
+
+Seine Gelenke bewegt die Taste T, `nutzen` sagt, wie:
+
+- `spreizen`: von `ruhe` (Marsch) nach `bis` (Stellung). Ein `schub` kommt zuletzt und geht zuerst (die Kisten daneben, auf dem Marsch 3 m unter der Erde).
+- `senken`: geht von `ruhe` hinunter, bis sein Punkt aus `STUETZEN` den Boden berührt, höchstens bis `bis`; zum Drehen hebt die Mannschaft es wieder an.
+- `stuetzrad`: auf `von` steht es unten (der Anhänger steht allein und fahrbereit), auf `ruhe` ist es eingeklappt.
+
+**Wer ihn zieht**, nennt in seiner Datei nur den Bolzen: `let HAKEN = [0.0, 0.968, -4.232]` (Bezug der wanne; die Öse sollte etwa so hoch liegen). `arten.rs` sagt
+von einem Anhänger Gewicht, Schwenkbereich (`schwenk`) und wie schnell ihn die Mannschaft dreht (`wenden`).
+
+In `NAME_panzerung.jfs` entfallen `getriebe` und `munition`. Die zwei Wracks stehen mit gespreizten Holmen; ihr Rohr bleibt so hoch, dass es in jeder Richtung über ihnen frei
+steht, denn zerstört werden kann er auch auf dem Marsch.
 
 ## Räder (`antrieb: "rad"`)
 

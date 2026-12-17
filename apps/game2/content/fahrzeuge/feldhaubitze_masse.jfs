@@ -32,8 +32,8 @@ let MUENDUNGEN = [[0.0, 0.0, 6.250]]
 let RUECKLAUF = 0.780
 let TURM_MG = nil
 let BUG_MG = nil
-// das Zielfernrohr für den direkten Schuss rechts an der Wiege, knapp vor seiner Linse
-let OPTIK = [-0.365, 0.150, 0.640]
+// der Blick des Zielfernrohrs rechts an der Wiege, vor ihrem Ende: dahinter stünde sie im Bild
+let OPTIK = [-0.365, 0.150, 1.900]
 let NEBEL = []
 let KUPPEL = [0.620, -1.100]
 let KUPPEL_Y = 0.600

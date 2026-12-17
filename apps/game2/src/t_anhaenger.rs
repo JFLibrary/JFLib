@@ -11,6 +11,7 @@
 //   stellung    one key: its legs apart, the barrel ahead, and back; only so it fires, only so it is pulled
 //   feuern      the map, its swing, the crew turns the whole of it, a shell flies; a slow reload, the lorry brings more
 //   am_hang     on a slope it still fires, whichever way it leans
+//   schaden     hit and blasted as the others are; its crew is far away at the end
 //   leute       its crew walks, steps aside, runs from a blast, climbs onto the lorry
 //   gleich      two runs, the same numbers; what a tick costs
 
@@ -48,6 +49,7 @@ pub fn run(c: &mut Ctx) {
         stellung(c)?;
         feuern(c)?;
         am_hang(c)?;
+        schaden(c)?;
         leute(c)?;
         gleich(c)
     };
@@ -504,6 +506,16 @@ fn stellung(c: &mut Ctx) -> Result<(), String> {
     s.tick(&Eingabe { auf: true, ..Eingabe::default() });
     c.check(text(&s).contains("abhängen") && stufe(&s) == Stellung::Fahrt, || format!("am Haken in Stellung: {}", text(&s)));
     c.note(&format!("in Stellung in {auf:.1} s, fahrbereit in {zu:.1} s"));
+    // ---- another mind halfway: it turns round from where it is, both ways
+    let mut s = am_geschuetz()?;
+    for (hin, warten) in [(Stellung::Fahrt, 150), (Stellung::Fahrt, 330)] {
+        s.tick(&Eingabe { auf: true, ..Eingabe::default() });
+        lauf(&mut s, warten, &Eingabe::default());
+        let mitten = stufe(&s);
+        let t = wechseln(&mut s, hin);
+        let gut = p(&s, 1).gelenke.iter().zip(&p(&s, 1).bau.gelenke).all(|(w, g)| *w == g.ruhe || g.name.starts_with("rad")) && (p(&s, 1).turm.abs() - PI).abs() < 1e-3;
+        c.check(mitten == Stellung::Wechselt && t < 12.0 && gut, || format!("nach {warten} Takten umgekehrt: {mitten:?}, {t:.1} s, Rohr {:.0} Grad", p(&s, 1).turm / GRAD));
+    }
     Ok(())
 }
 
@@ -594,6 +606,45 @@ fn feuern(c: &mut Ctx) -> Result<(), String> {
     lkw_nach(&mut s, Vec3::new(e.x + 6.0, 0.0, e.z), 0.0);
     lauf(&mut s, 60 * 40, &Eingabe::default());
     c.check(p(&s, 1).granaten() == p(&s, 1).bau.w.waffen[0].vorrat, || format!("neben dem Lkw: {} von {}", p(&s, 1).granaten(), p(&s, 1).bau.w.waffen[0].vorrat));
+    Ok(())
+}
+
+/// hit as the others are: steel that stops little, a blast near by, its tyres; at the end its crew is far away
+fn schaden(c: &mut Ctx) -> Result<(), String> {
+    // ---- a blast beside it: it suffers, a tyre may burst, the crew mends what is broken
+    let mut s = am_geschuetz()?;
+    let wurf = |s: &mut Spiel, von: Vec3, d: Vec3, pen: f64, waffe: game2_core::waffen::Waffe| {
+        if let Some(g) = s.gefecht.as_mut() {
+            g.einwurf(0, von, d, pen);
+            if let Some(x) = g.geschosse.last_mut() {
+                x.waffe = waffe;
+            }
+        }
+    };
+    let l = lage(&s, 1);
+    wurf(&mut s, l.pos + Vec3::new(5.0, 12.0, 0.0), -Vec3::Y, 10.0, game2_core::waffen::SPRENG_120);
+    lauf(&mut s, 60, &Eingabe::default());
+    let heil = p(&s, 1).schaden.struktur;
+    c.check(heil < 0.98 && !p(&s, 1).zerstoert(), || format!("nach einer Sprenggranate daneben: {:.0} %", 100.0 * heil));
+    // ---- shots into its middle until it is given up
+    let mut n = 0;
+    while !p(&s, 1).zerstoert() && n < 30 {
+        let l = lage(&s, 1);
+        wurf(&mut s, l.transform_point(Vec3::new(30.0, 0.75, -0.2 + 0.1 * (n % 5) as f64)), l.rot.rotate(-Vec3::X), 165.0, game2_core::waffen::KWK_88);
+        lauf(&mut s, 40, &Eingabe::default());
+        n += 1;
+    }
+    c.check(p(&s, 1).zerstoert() && n >= 2, || format!("nach {n} Treffern {:.0} %", 100.0 * p(&s, 1).schaden.struktur));
+    lauf(&mut s, 60 * 12, &Eingabe::default());
+    let o = lage(&s, 1).pos;
+    let nah = p(&s, 1).zug.as_ref().map_or(0.0, |z| z.leute.iter().map(|m| (m.ort - o).length()).fold(f64::INFINITY, f64::min));
+    c.check(nah > 15.0 && p(&s, 1).schaden.ende.is_some_and(|e| e.wrack && e.turm_ab.is_none()), || format!("{nah:.0} m vom Wrack weg, {:?}", p(&s, 1).schaden.ende));
+    c.note(&format!("eine Sprenggranate daneben lässt {:.0} %, nach {n} Treffern der 8,8 ist es aus", 100.0 * heil));
+    // ---- nobody uses a wreck: no place, no map, no hook
+    s.tick(&Eingabe { auf: true, ..Eingabe::default() });
+    s.tick(&Eingabe { arbeit: true, ..Eingabe::default() });
+    taste_v(&mut s);
+    c.check(g(&s).gespann(1).is_none() && p(&s, 1).feuerleit.is_none(), || String::from("das Wrack lässt sich bedienen"));
     Ok(())
 }
 

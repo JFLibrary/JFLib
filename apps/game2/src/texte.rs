@@ -79,6 +79,7 @@ pub const FENSTER: &[&str] = &[
     "am Haken",
     "fahrbereit",
     "in Stellung",
+    "nicht in Stellung",
     "die Mannschaft arbeitet …",
     "Die Mannschaft dreht das Geschütz …",
     "V: abhängen  ·  Maus: umsehen  ·  E: weggehen  ·  Bild auf, Bild ab: anderes Fahrzeug",

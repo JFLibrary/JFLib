@@ -142,6 +142,8 @@ impl Optik {
         let (fach, bau): (&mut Rahmenbild, fn(i32, i32) -> Rc<Surface>) = match platz {
             Platz::Richtschuetze => (&mut self.rund, rund),
             Platz::Fahrer if p.kzf => (&mut self.rund, rund),
+            // (who leads a gun stands in the open)
+            Platz::Fahrer if p.zug.is_some() => return,
             Platz::Fahrer if p.bau.art == Art::Tiger => (&mut self.schlitz, schlitz),
             Platz::Fahrer => (&mut self.spiegel, spiegel),
             Platz::Kommandant => return,
@@ -480,7 +482,7 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     let sek = |x: f64| format!("{}", (x + 0.99) as i64);
     if platz == Platz::Richtschuetze || fliegt {
         let g = p.geladen();
-        let stand = if !p.kanone_ganz() && p.waffe().rohrwaffe() { t("zerstört") } else if p.granaten() == 0 { t("leer") } else if g >= 1.0 { t("bereit") } else { fuell(&t("lädt, {} s"), &[sek((1.0 - g) * p.ladezeit())]) };
+        let stand = if !p.bereit() { t("nicht in Stellung") } else if !p.kanone_ganz() && p.waffe().rohrwaffe() { t("zerstört") } else if p.granaten() == 0 { t("leer") } else if g >= 1.0 { t("bereit") } else { fuell(&t("lädt, {} s"), &[sek((1.0 - g) * p.ladezeit())]) };
         // (a belt: what is in it, what is left; the one chosen is lit, the others wait with their key)
         for (k, (s, w)) in p.waffen.iter().zip(p.bau.w.waffen).enumerate() {
             let zahl = if w.magazin > 1 { format!("{} / {}", s.drin, s.vorrat) } else { format!("{}", s.alle()) };
