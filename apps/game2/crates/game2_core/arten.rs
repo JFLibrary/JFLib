@@ -202,6 +202,26 @@ const PUMA: Werte = Werte {
     ..LEOPARD
 };
 
+/// light, with three weapons in one cradle: the thin barrel for what is thin, the thick one's shells for the rest
+const BMP_3: Werte = Werte {
+    masse: 18_700.0,
+    vor: 19.4,
+    zurueck: 5.6,
+    anzug: 3.2,
+    kraft: 19.5,
+    wenden: 0.95,
+    drehzahl: [700.0, 2000.0],
+    turm_tempo: 35.0 * GRAD,
+    turm_auf: 1.8,
+    rohr_tempo: 30.0 * GRAD,
+    rohr_auf: 1.8,
+    rohr: [-6.0 * GRAD, 60.0 * GRAD],
+    waffen: &[A72_30, A70_100],
+    loescher: 1,
+    mg_vorrat: 2000,
+    ..PUMA
+};
+
 // ---- on wheels (wenden has no meaning: they steer)
 
 const BOXER: Werte = Werte {
@@ -430,6 +450,7 @@ arten! {
     Hmmwv "hmmwv" "HMMWV" "In den HMMWV steigen" 0 HMMWV;
     Ah64E "ah_64e_apache" "AH-64E Apache" "In den Apache steigen" 0 AH_64E;
     LkwHx "lkw_man_hx" "LKW HX" "In den LKW steigen" 0 LKW_HX;
+    Bmp3 "bmp_3" "BMP-3" "In den BMP-3 steigen" 1 BMP_3;
 }
 
 impl Art {
