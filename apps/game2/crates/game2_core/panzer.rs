@@ -355,6 +355,7 @@ pub struct Panzer {
     /// a shell leaves the gun in this tick: from where, which way
     pub abschuss: Option<(Vec3, Vec3, Option<usize>)>,
     /// the target a guided missile has before it: which one, how long it has been held (s)
+    fang_uhr: u64,
     pub fang: Option<(usize, f64)>,
     /// the point its sight shows: a missile without a target of its own flies there
     pub leitpunkt: Option<Vec3>,
@@ -470,6 +471,7 @@ impl Panzer {
             kzf: false,
             halten: None,
             abschuss: None,
+            fang_uhr: 0,
             fang: None,
             leitpunkt: None,
             feuerleit: None,
@@ -852,7 +854,9 @@ impl Panzer {
         let rad = rad || bau.antrieb == Antrieb::Luft;
         // (the six places under a wheel: along its rim, on two lines across the track)
         let (dz, dx) = (0.675 * rr, 0.234 * bau.breite);
-        let stellen = [(-dz, dx), (0.0, dx), (dz, dx), (-dz, -dx), (0.0, -dx), (dz, -dx)];
+        let stellen = [(0.0, dx), (0.0, -dx), (-dz, dx), (dz, dx), (-dz, -dx), (dz, -dx)];
+        // (among many only the player's own feels its way so finely)
+        let stellen = &stellen[..if matches!(hand, Hand::Spieler(_)) || ziele.len() <= 6 { 6 } else { 2 }];
         for (s, kette) in self.ketten.iter_mut().enumerate() {
             for (i, r) in kette.rollen.iter_mut().enumerate().take(n) {
                 let x = if s == 0 { bau.spur_je[i] } else { -bau.spur_je[i] };
@@ -860,7 +864,7 @@ impl Panzer {
                 // (a flat tyre stands a fifth of its height lower)
                 let platt = if rad && bau.antrieb == Antrieb::Rad && self.schaden.reifen & 1 << (2 * i + s) != 0 { 0.20 * rr } else { 0.0 };
                 let (mut hoch, mut normal) = (f64::NEG_INFINITY, up);
-                for (dz, dx) in stellen {
+                for &(dz, dx) in stellen {
                     let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
                     if let Some((_, h)) = sim.world().ray_cast(von, -up, 0.45 + ry + bau.aus + 0.02, &filter) {
                         let y = 0.45 - h.t + auf + sqrt(rr * rr - dz * dz) - platt;
@@ -1064,6 +1068,12 @@ impl Panzer {
             self.fang = None;
             return;
         }
+        // (the long looks over the land: every fifth tick, each at its own)
+        const JEDEN: u64 = 5;
+        self.fang_uhr += 1;
+        if !(self.fang_uhr + self.nr as u64).is_multiple_of(JEDEN) && self.fang.is_none_or(|f| ziele.get(f.0).is_some_and(|z| !z.wrack)) {
+            return;
+        }
         let (o, d) = match (self.zielblick(sim), hand) {
             (Some(v), Hand::Spieler(_)) => (v.eye, v.forward),
             _ => {
@@ -1087,7 +1097,7 @@ impl Panzer {
             }
         }
         self.fang = best.map(|(_, i)| (i, match self.fang {
-            Some((j, t)) if j == i => (t + DT).min(FANG),
+            Some((j, t)) if j == i => (t + JEDEN as f64 * DT).min(FANG),
             _ => 0.0,
         }));
     }
