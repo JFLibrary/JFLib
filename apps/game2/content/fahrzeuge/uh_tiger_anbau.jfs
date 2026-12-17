@@ -344,8 +344,9 @@ fn anbauten(nummer_text, wo = "alles") {
   add(zwei(geom.merge(rohr_durch(0.010, [lw.unter(FORM, 5.08, 5.6, 0.01), lw.unter(FORM, 5.10, 5.6, -0.10)], 8), rohr_durch(0.008, [lw.unter(FORM, 5.10, 5.6, -0.096), lw.unter(FORM, 5.10, 5.6, -0.096) + vec(0, 0, 0.30)], 8))), BLANK, "staurohre")
   // die Leuchtstreifen für den Verbandsflug
   add(zwei(geom.merge(auf(4.76, 4.45, kiste(-0.09, -0.018, -0.002, 0.09, 0.018, 0.005).bevel(0.002, 1)), auf(0.45, 4.62, kiste(-0.16, -0.022, -0.002, 0.16, 0.022, 0.005).bevel(0.002, 1)))), LEUCHT, "formationslicht")
-  // die Drahtschneider: unter der Nase und auf dem Dach des Piloten
-  add(geom.merge(wz.zy([[4.800, 0.850], [4.650, 0.790], [4.700, 0.700], [4.940, 0.640]], -0.010, 0.010), wz.zy([[3.300, 2.292], [3.140, 2.292], [3.330, 2.440], [3.420, 2.430]], -0.009, 0.009)), STAHL, "drahtschneider")
+  // die Drahtschneider: auf dem Dach des Piloten und unter der Nase (beim französischen dreht sich dort die Kanone)
+  add(wz.zy([[3.300, 2.292], [3.140, 2.292], [3.330, 2.440], [3.420, 2.430]], -0.009, 0.009), STAHL, "drahtschneider")
+  add(wz.zy([[4.800, 0.850], [4.650, 0.790], [4.700, 0.700], [4.940, 0.640]], -0.010, 0.010), STAHL, "drahtschneider unten")
   // Landescheinwerfer unter dem Bauch, das Blitzlicht, Antennen
   add(geom.lathe([[0, -0.050], [0.064, -0.050], [0.076, -0.032], [0.076, 0.022], [0, 0.022]], 20, 35).move(0.0, 0.690, 3.46), STAHL, "scheinwerfer")
   add(geom.cylinder(0.060, 0.006, 18).move(0.0, 0.636, 3.46), "panzer_glas", "scheinwerfer glas")

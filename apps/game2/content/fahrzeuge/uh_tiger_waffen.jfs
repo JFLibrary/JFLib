@@ -138,5 +138,5 @@ fn nasenrest() {
   let hin = fn(m) { return m.rotate_x(28).rotate_y(-14).move(0.02, 1.090, 5.36) }
   return [teil(geom.merge(hin(geom.sphere(0.102, 20, 12).move(0, -0.102, 0)), hin(um_z([[0.044, 0.078], [0.060, 0.074], [0.058, 0.098], [0.046, 0.100]], 16, 35)), rohr_durch(0.016, [[-0.10, 1.30, 5.14], [-0.02, 1.16, 5.34]], 8), rohr_durch(0.016, [[0.12, 1.16, 5.14], [0.05, 1.10, 5.33]], 8)), STAHLB, "nasenkugel rest")]
 }
-let WRACK = {nase: fn() { return ze.nase(NASE_BIS) + nasenkugel() }, nasenrest: nasenrest, visier: fn(zustand) { return mastvisier(zustand == "beschaedigt" ? 13 : 24) }, kanone: kanone, fest: aufhaengungen,
+let WRACK = {nase: fn() { return ze.nase(NASE_BIS) + nasenkugel() }, nasenrest: nasenrest, visier: fn(zustand) { return mastvisier(zustand == "beschaedigt" ? 13 : 24) }, kanone: fn(zustand) { return zustand == "beschaedigt" ? kanone(-4, -8) : kanone(4, -10) }, fest: aufhaengungen, boden: fn(zustand) { return [] },
   behaelter: behaelter, starter: starter, rakete: rakete, starter_brand: starter_brand, RAKETEN: M.RAKETEN, BEHAELTER: M.BEHAELTER, nummer: "43", offen: true, blickfeld: false}

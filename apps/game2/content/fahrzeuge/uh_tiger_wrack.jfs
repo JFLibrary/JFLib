@@ -2,7 +2,8 @@
 // der Ausleger hinter den Triebwerken abgeknickt, Blätter zersplittert, Einschüsse, Scheiben gesprungen) und ausgebrannt (die Kohlefaser zu schwarzen Fetzen
 // verbrannt, das nackte Gerippe, Triebwerke und Getriebe als Klumpen darin, der Ausleger daneben).  Zwei Gruppen im Bezug des Rumpfs: wanne (der Rumpf und was
 // am Boden liegt), turm (der Ausleger).  Was die beiden unterscheidet, kommt in der Map V:
-//   nase()  nasenrest()  visier(zustand)  kanone(gier, hoch)  fest()     Teile an ihrem Platz (nasenrest: was nach dem Brand davon bleibt)
+//   nase()  nasenrest()  visier(zustand)  kanone(zustand)  fest()        Teile an ihrem Platz (nasenrest: was nach dem Brand davon bleibt)
+//   boden(zustand)                                                       Listen von Teilen, die neben dem Rumpf liegen (jede kommt auf den Boden)
 //   behaelter(leer)  starter()  rakete()  starter_brand()                 links gebaut, die Rakete und der Rest des Starters um den Ursprung
 //   RAKETEN  BEHAELTER  nummer  offen (ein hohler Rotorkopf)  blickfeld (der Pilot hat ein Blickfeldgerät)
 
@@ -201,7 +202,7 @@ fn _beschaedigt_rumpf(V) {
     if i != 2 { t += _name(bewegt(V.rakete(), fn(m) { return ha(m.move(p[0], p[1], p[2])).mirror("x") }), "rechts ${i}") }
   }
   // ---- was nur eine der beiden hat: die Kanone (niedergeschlagen), das Visier, Anbauten
-  t += V.fest() + V.kanone(-4, -8) + V.visier("beschaedigt")
+  t += V.fest() + V.kanone("beschaedigt") + V.visier("beschaedigt")
   // ---- das Fahrwerk: links gespreizt, rechts ist die Strebe abgebrochen (sie liegt am Boden)
   t += _name(_strebe(47), "links")
   let ab = lw.fluegel([[[0.440, 1.080, 1.900], [0.440, 1.080, 1.330], 0.150, [0.79, 0.61, 0]], [[0.600, 0.876, 1.800], [0.615, 0.858, 1.332], 0.124, [0.79, 0.61, 0]]], 8)
@@ -284,6 +285,7 @@ fn _beschaedigt_boden(V) {
   let f = [teil(lw.fluegel([[[0, 1.600, -5.860], [0, 1.660, -7.040], 0.142, [1, 0, 0]], an.FINNE_UNTEN[1], an.FINNE_UNTEN[2], an.FINNE_UNTEN[3]], 9), L, "finne unten")] + an.sporn() + bewegt(an.laufrad("b"), fn(m) { return m.move(0, M.ROLLE_R_B, M.ACHSEN_Z[1]) })
   t += auf_boden(_name(bewegt(f, fn(m) { return m.move(0, -0.8, 6.4).rotate_z(86).rotate_y(-35).move(1.55, 0, -5.2) }), "am boden"))
   t += auf_boden(_name(bewegt(V.rakete(), fn(m) { return m.rotate_z(20).rotate_y(71).move(3.5, 0, 1.9) }), "am boden"))
+  for l in V.boden("beschaedigt") { t += auf_boden(_name(l, "am boden")) }
   return t
 }
 
@@ -382,7 +384,7 @@ fn _ausgebrannt_rumpf(V) {
   add(hart(biege(ri.soft_move([1.2, 2.1, 0.2], 0.45, [0, -0.07, -0.05]), -7).mirror("x"), 30), KOHLE, "fluegel rechts")
   t += _seite([teil(biege(x.m, -7), VL, x.name) for x in nur(an.fluegel(), ["fluegelwurzel", "triebwerkstraeger"])], false, "rechts")
   // ---- was nur eine hat: die Kanone gesenkt, Anbauten
-  t += _verbrannt(V.fest()) + _verbrannt(V.kanone(4, -10))
+  t += _verbrannt(V.fest()) + _verbrannt(V.kanone("ausgebrannt"))
   // ---- das Fahrwerk: die Reifen sind verbrannt, die Streben gespreizt
   t += _name(_verbrannt(_strebe(40, false)), "links") + _seite(_verbrannt(_strebe(38, false)), false, "rechts")
   // Asche und Trümmer im Rumpf
@@ -441,6 +443,7 @@ fn _ausgebrannt_boden(V) {
   t += auf_boden([teil(hart(fl.move(-1.85, -1.88, 0), 30).rotate_z(14).rotate_y(40).move(-2.15, 0, 0.10), KOHLE, "fluegel stueck")])
   let f = [teil(lw.fluegel([[[0, 1.560, -5.870], [0, 1.620, -7.040], 0.142, [1, 0, 0]], an.FINNE_UNTEN[1], an.FINNE_UNTEN[2], an.FINNE_UNTEN[3]], 9), VL, "finne unten")] + _verbrannt(an.sporn() + bewegt(an.laufrad("b", false), fn(m) { return m.move(0, M.ROLLE_R_B, M.ACHSEN_Z[1]) }))
   t += auf_boden(_name(bewegt(f, fn(m) { return m.move(0, -0.8, 6.4).rotate_z(87).rotate_y(30).move(1.95, 0, -4.8) }), "am boden"))
+  for l in V.boden("ausgebrannt") { t += auf_boden(_name(_verbrannt(l), "am boden")) }
   let o = _schmal()
   t += auf_boden(_name(bewegt(wr.blattstueck(o, 2.4, 6.4, [[3.8, 4], [5.0, -6]], 25, VERKOHLT), fn(m) { return m.rotate_z(176).rotate_y(70).move(-4.7, 0, -0.4) }), "streifen a"))
   t += auf_boden(_name(bewegt(wr.blattstueck(o, 3.2, 5.9, [[4.4, 6]], 29, VERKOHLT), fn(m) { return m.rotate_z(3).rotate_y(-52).move(4.1, 0, -2.4) }), "streifen b"))
