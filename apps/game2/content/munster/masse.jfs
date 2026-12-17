@@ -1,0 +1,19 @@
+// (Experiment) Der Übungsplatz: womit man an den Bauten anstößt, je Modell `munster_NAME` Kästen [x0, y0, z0, x1, y1, z1] in seinem Bezug (Meter,
+// Boden y = 0, vorn +z, +x links).  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst (crates/game2_core/munster.rs), die Modelle auch.
+let KOLLISION = [
+  {name: "halle", kaesten: [[-24, 0, -9, 24, 7, -8.6], [-24, 0, -8.6, -23.6, 7, 9], [23.6, 0, -8.6, 24, 7, 9], [-24, 7, -9, 24, 7.4, 9]]},
+  {name: "kaserne", kaesten: [[-20, 0, -6, 20, 8.4, 6]]},
+  {name: "wache", kaesten: [[-4, 0, -2.6, 4, 3.4, 2.6]]},
+  {name: "tanklager", kaesten: [[-7, 0, -2.4, 7, 4.2, 2.4]]},
+  {name: "lampe", kaesten: [[-0.12, 0, -0.12, 0.12, 8, 0.12]]},
+  {name: "hangar", kaesten: [[-17, 0, -13, 17, 9, -12.6], [-17, 0, -12.6, -16.6, 9, 13], [16.6, 0, -12.6, 17, 9, 13], [-17, 9, -13, 17, 9.4, 13]]},
+  {name: "flugleitung", kaesten: [[-5, 0, -4, 5, 9, 4]]},
+  {name: "windsack", kaesten: [[-0.1, 0, -0.1, 0.1, 6, 0.1]]},
+  {name: "leitstand", kaesten: [[-3, 0, -3, 3, 11, 3]]},
+  {name: "bahnschild", kaesten: []},
+  {name: "uebungshaus_a", kaesten: [[-6, 0, -5, 6, 6.4, 5]]},
+  {name: "uebungshaus_b", kaesten: [[-7, 0, -4.5, 7, 3.4, 4.5]]},
+  {name: "uebungshaus_c", kaesten: [[-5, 0, -9, 5, 7.5, 9]]},
+  {name: "igel", kaesten: [[-0.5, 0, -0.5, 0.5, 1.1, 0.5]]},
+  {name: "findling", kaesten: [[-1.1, 0, -0.8, 1.1, 1.2, 0.8]]},
+]
