@@ -107,6 +107,9 @@ pub enum Teil {
     Rotor,
     Heckrotor,
     Cockpit,
+    /// an aircraft's: a wing (left or right by its place), the surfaces that steer it
+    Fluegel,
+    Ruder,
 }
 
 impl Teil {
@@ -123,6 +126,8 @@ impl Teil {
             Teil::Rotor => "Rotorkopf",
             Teil::Heckrotor => "Heckrotor",
             Teil::Cockpit => "Cockpit",
+            Teil::Fluegel => "Tragfläche",
+            Teil::Ruder => "Ruder",
         }
     }
 }
@@ -175,6 +180,8 @@ pub enum Nutzen {
     Rohrstuetze,
     /// a bridge going out (Bauart::legen_reihe)
     Legen,
+    /// an aircraft's surfaces, its gear with its doors: jet.rs says where they stand
+    Jet,
 }
 
 /// a part that moves on a joint (FAHRZEUG.md)
@@ -217,6 +224,8 @@ pub struct Luftteile {
     pub heck_halb: Vec3,
     /// the radius of the second kind of wheel
     pub rolle_r_b: f64,
+    /// it has wings instead of a rotor (jet.rs)
+    pub jet: Option<crate::jet::Jetteile>,
 }
 
 #[derive(Clone, Debug)]
@@ -353,6 +362,26 @@ fn prisma(gruppe: Gruppe, zy: bool, p: &[[f64; 2]], von: f64, bis: f64, platten:
     Ok(Koerper { gruppe, flaechen: f, platten, lo, hi })
 }
 
+/// an aircraft's own numbers (FAHRZEUG.md: JET)
+fn jetteile(j: &Wert) -> Result<crate::jet::Jetteile, String> {
+    let z = |n: &str| j.get(n).and_then(|v| v.zahl()).ok_or_else(|| format!("JET: {n} fehlt"));
+    let p = |n: &str| j.get(n).and_then(|v| v.zahlen::<3>()).map(v3).ok_or_else(|| format!("JET: {n}: [x, y, z] erwartet"));
+    let duesen: Vec<Vec3> = j.get("duesen").and_then(|v| v.liste()).unwrap_or(&[]).iter().filter_map(|v| v.zahlen::<3>()).map(v3).collect();
+    let mut lasten = Vec::new();
+    for (i, l) in j.get("lasten").and_then(|v| v.liste()).unwrap_or(&[]).iter().enumerate() {
+        let fehlt = |n: &str| format!("JET: lasten {i}: {n} fehlt");
+        lasten.push(crate::jet::Last {
+            waffe: l.get("waffe").and_then(|v| v.zahl()).ok_or_else(|| fehlt("waffe"))? as usize,
+            ort: l.get("ort").and_then(|v| v.zahlen::<3>()).map(v3).ok_or_else(|| fehlt("ort"))?,
+            gruppe: String::from(l.get("gruppe").and_then(|v| v.text()).ok_or_else(|| fehlt("gruppe"))?),
+        });
+    }
+    if duesen.is_empty() {
+        return Err(String::from("JET: duesen fehlt"));
+    }
+    Ok(crate::jet::Jetteile { duesen, duese_r: z("duese_r")?, blaetter: z("blaetter")? as usize, spitze: p("spitze")?, schirm: p("schirm")?, lasten })
+}
+
 impl Bauart {
     /// the joints of a bridge in the order they go out (back in the other one): first what puts its pieces together, then what carries
     /// it, each in the list's order; the last one lets it down
@@ -420,7 +449,8 @@ impl Bauart {
             let l = zahlen(n)?;
             if l.len() == achsen.len() { Ok(l) } else { Err(format!("{n}: so viele wie Achsen")) }
         };
-        let raeder = achsen.len();
+        // (an aircraft's wheels hang on its legs, which are joints)
+        let raeder = if d.get("JET").is_some() { 0 } else { achsen.len() };
         let (mut spur_je, mut lenken) = (je("SPUR_JE", sonst("SPUR", 0.0))?, je("LENKEN", 0.0)?);
         let mut getrieben: Vec<bool> = je("ANGETRIEBEN", 1.0)?.into_iter().map(|v| v > 0.0).collect();
         let rad: Vec<u8> = l("ROLLEN_ART")?.iter().map(|v| u8::from(v.text() == Some("b"))).collect();
@@ -505,6 +535,8 @@ impl Bauart {
                 Some("rotor") => Teil::Rotor,
                 Some("heckrotor") => Teil::Heckrotor,
                 Some("cockpit") => Teil::Cockpit,
+                Some("fluegel") => Teil::Fluegel,
+                Some("ruder") => Teil::Ruder,
                 // (others the game has no use for)
                 _ => continue,
             };
@@ -569,6 +601,7 @@ impl Bauart {
                 "fahrwerk" => Nutzen::Fahrwerk,
                 "rohrstuetze" => Nutzen::Rohrstuetze,
                 "legen" => Nutzen::Legen,
+                "jet" => Nutzen::Jet,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
@@ -612,12 +645,16 @@ impl Bauart {
             muendungen.push(Vec3::new(0.0, 0.0, muendung));
         }
         let nabe = |n: &str| d.get(n).and_then(|v| v.zahlen::<2>()).map(|a| Vec3::new(0.0, a[0], a[1]));
+        let jet = d.get("JET").map(jetteile).transpose()?;
         let luft = if antrieb == Antrieb::Luft {
+            // (an aircraft has no rotor: its weight hangs at z = 0)
+            let starr = jet.is_some();
             Some(Luftteile {
-                rotor: nabe("ROTOR").ok_or("ROTOR: [y, z] erwartet")?,
-                rotor_r: z("ROTOR_R")?,
-                sinn: z("ROTOR_SINN")?,
-                neigung: z("ROTOR_NEIGUNG")? * GRAD,
+                rotor: nabe("ROTOR").or(starr.then(|| Vec3::new(0.0, 2.0, 0.0))).ok_or("ROTOR: [y, z] erwartet")?,
+                rotor_r: if starr { 0.01 } else { z("ROTOR_R")? },
+                sinn: if starr { 1.0 } else { z("ROTOR_SINN")? },
+                neigung: if starr { 0.0 } else { z("ROTOR_NEIGUNG")? * GRAD },
+                jet,
                 rotor_2: nabe("ROTOR_2"),
                 heckrotor: d.get("HECKROTOR").and_then(|v| v.zahlen::<3>()).map(v3),
                 heckrotor_r: sonst("HECKROTOR_R", 1.0),

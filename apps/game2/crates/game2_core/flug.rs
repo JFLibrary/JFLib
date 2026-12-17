@@ -55,10 +55,12 @@ pub struct Flug {
     pub folgt: bool,
     /// how hard it met something in the last tenth of a second (m/s), its speed before that step, whether a blade touches something
     pub aufprall: f64,
-    vorher: Vec3,
+    pub(crate) vorher: Vec3,
     pub streift: bool,
     /// the farthest it may fly: the middle, the radius (Munster ends somewhere)
     pub grenze: Option<(Vec3, f64)>,
+    /// it has wings (jet.rs)
+    pub jet: Option<alloc::boxed::Box<crate::jet::Jet>>,
 }
 
 impl Flug {
@@ -80,6 +82,7 @@ impl Flug {
             vorher: Vec3::ZERO,
             streift: false,
             grenze: None,
+            jet: None,
         }
     }
 
@@ -137,6 +140,9 @@ impl Panzer {
 
     /// the thrust of the rotor for what the pilot wants.  `b`: None: nobody flies it
     pub(crate) fn fliegen(&mut self, sim: &mut Simulation, b: Option<&Befehl>, l: &Iso) {
+        if self.jet().is_some() {
+            return self.jet_fliegen(sim, b, l);
+        }
         let bau = self.bau.clone();
         let (w, Some(teile)) = (bau.w, bau.luft.as_ref()) else { return };
         let Some((v, om)) = sim.velocity(self.koerper) else { return };
@@ -264,6 +270,12 @@ impl Panzer {
     /// the sight and the gun: the gunner's keys turn the sight (it stays on its place in the world while the helicopter moves), the
     /// pilot's head and the camera outside lead it; the gun goes where it looks, as far as its mounting lets it
     pub(crate) fn zielen_luft(&mut self, sim: &Simulation, ziele: &[Ziel], hand: &Hand, l: &Iso) {
+        // (an aircraft's gun is part of it)
+        if let Some(f) = self.flug.as_mut().filter(|f| f.jet.is_some()) {
+            (f.visier, f.folgt) = ([0.0; 2], true);
+            (self.turm, self.rohr) = (0.0, 0.0);
+            return;
+        }
         let w = self.bau.w;
         let fein = self.fein();
         let blick = match hand {

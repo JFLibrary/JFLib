@@ -256,6 +256,8 @@ pub enum DauerArt {
     Panzer { drehzahl: f64, gas: f64, tempo: f64 },
     /// a helicopter: its rotor's speed 0 .. 1, how hard it pulls, two rotors above each other
     Rotor { dreht: f64, last: f64, doppelt: bool },
+    /// a jet's engines: how fast they turn 0 .. 1, their push 0 .. 1, the afterburner 0 .. 1
+    Strahl { dreht: f64, schub: f64, nb: f64 },
     /// hooves and iron tyres on cobbles: the speed (m/s)
     Gespann { tempo: f64 },
     /// people standing and talking: how many

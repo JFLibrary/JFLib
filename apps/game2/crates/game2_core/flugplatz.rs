@@ -1,0 +1,328 @@
+// flugplatz -- (Munster) the airfield at the western edge of the training area, the air a jet may use and the land under it
+//
+//   the numbers   the runway 18/36 (1 800 x 45 m, due north), its taxiway, the apron with two hangars, where the jet stands
+//   eben, beton   what the map's ground has to know (munster.rs asks): where it is level, where concrete lies, what stays free of trees
+//   Luftraum      how far and how high one may fly; the jet turns back by itself at its edge (jet.rs)
+//   land, flur    the land beyond the map: smooth hills, fields, woods, a lake, villages as a mosaic of parcels (a picture draws the same:
+//                 src/bild_weite.rs); hindernis: what one would fly into there
+//
+// x to the east, z to the south, the middle of the training area at (0, 0), as in munster.rs.  Everything is worked out from the numbers here and
+// the noise of munster.rs: the same on every machine.
+
+use physics::math::{clamp, sqrt};
+use physics::Vec3;
+
+use crate::munster::{rausch, stufe, wurf, HALB, LAGER_Y};
+
+/// the runway: its middle line (x), half its width, its ends (z: the one in the north, the one in the south), its height
+pub const BAHN_X: f64 = -1120.0;
+pub const BAHN_B: f64 = 22.5;
+pub const BAHN_Z: [f64; 2] = [-1000.0, 800.0];
+pub const PLATZ_Y: f64 = LAGER_Y;
+/// where wheels should touch: so far behind the threshold
+pub const AUFSETZEN: f64 = 260.0;
+/// the angle of the glide path (radians)
+pub const GLEITWEG: f64 = 3.0 * core::f64::consts::PI / 180.0;
+/// the taxiway beside it: its middle line, half its width; the ways across from it to the runway (z), half their width
+pub const ROLLWEG_X: f64 = -1030.0;
+pub const ROLLWEG_B: f64 = 9.0;
+pub const QUERWEGE: [f64; 3] = [-988.0, -100.0, 788.0];
+pub const QUERWEG_B: f64 = 10.0;
+/// the apron [x0, z0, x1, z1]; where the jet stands on it (x, z, yaw: to the west), the hangars behind (x, z)
+pub const VORFELD: [f64; 4] = [-1021.0, 330.0, -946.0, 570.0];
+pub const STAND: [f64; 3] = [-981.0, 420.0, core::f64::consts::FRAC_PI_2];
+pub const HANGARS: [[f64; 2]; 2] = [[-932.0, 420.0], [-932.0, 500.0]];
+/// the level place with all of it: its middle, its half sides
+pub const PLATZ: [f64; 4] = [-1048.0, -100.0, 124.0, 916.0];
+
+/// a concrete place: every rectangle [x0, z0, x1, z1] of it
+pub fn flaechen() -> [[f64; 4]; 6] {
+    let quer = |z: f64| [BAHN_X + BAHN_B, z - QUERWEG_B, ROLLWEG_X - ROLLWEG_B, z + QUERWEG_B];
+    [
+        [BAHN_X - BAHN_B, BAHN_Z[0], BAHN_X + BAHN_B, BAHN_Z[1]],
+        [ROLLWEG_X - ROLLWEG_B, BAHN_Z[0], ROLLWEG_X + ROLLWEG_B, BAHN_Z[1]],
+        VORFELD,
+        quer(QUERWEGE[0]),
+        quer(QUERWEGE[1]),
+        quer(QUERWEGE[2]),
+    ]
+}
+
+pub fn beton(x: f64, z: f64) -> bool {
+    // (far from it first: the whole map asks)
+    x < VORFELD[2] && x > BAHN_X - BAHN_B && flaechen().iter().any(|f| x > f[0] && x < f[2] && z > f[1] && z < f[3])
+}
+
+/// how far beyond an end of the runway a place is (m), how far beside its line
+fn achse(x: f64, z: f64) -> (f64, f64) {
+    ((BAHN_Z[0] - z).max(z - BAHN_Z[1]), (x - BAHN_X).abs())
+}
+
+/// the ground in line with the runway stays under the way in and out: `h` there, cut down to a gentle slope
+pub fn einflug(x: f64, z: f64, h: f64) -> f64 {
+    let (vor, quer) = achse(x, z);
+    if !(0.0..1200.0).contains(&vor) {
+        return h;
+    }
+    let k = stufe(150.0 + 0.10 * vor, 70.0 + 0.06 * vor, quer);
+    h.min(PLATZ_Y + 0.018 * vor) * k + h * (1.0 - k)
+}
+
+/// no tree stands there: beside the runway, in line with it, round the apron
+pub fn frei(x: f64, z: f64) -> bool {
+    let (vor, quer) = achse(x, z);
+    if vor > 0.0 {
+        return vor < 620.0 && quer < 58.0 + 0.05 * vor;
+    }
+    x > BAHN_X - 62.0 && x < PLATZ[0] + PLATZ[2] + 12.0
+}
+
+// ---- the air
+
+/// where one may fly: round the middle of the training area so far (m) and no higher (m over the sea); at `umkehr` the jet begins to turn back
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Luftraum {
+    pub weit: f64,
+    pub umkehr: f64,
+    pub decke: f64,
+}
+
+pub const LUFTRAUM: Luftraum = Luftraum { weit: 13_500.0, umkehr: 10_500.0, decke: 6_500.0 };
+
+// ---- the land beyond the map
+
+/// what a parcel is
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Flur {
+    /// pines, broad-leaved trees: their crowns stand KRONEN over the ground
+    Kiefern,
+    Laubwald,
+    Stoppel,
+    Acker,
+    Saat,
+    Mais,
+    Wiese,
+    Heide,
+    See,
+    Dorf,
+}
+
+impl Flur {
+    pub const ALLE: [Flur; 10] = [Flur::Kiefern, Flur::Laubwald, Flur::Stoppel, Flur::Acker, Flur::Saat, Flur::Mais, Flur::Wiese, Flur::Heide, Flur::See, Flur::Dorf];
+
+    pub fn wald(self) -> bool {
+        matches!(self, Flur::Kiefern | Flur::Laubwald)
+    }
+}
+
+pub const KRONEN: f64 = 14.0;
+/// the parcels begin so far from the middle (as a square; nearer the map's own ground and its trees); up to WALDRAND all of it is wood
+pub const FLUR_AB: f64 = 1690.0;
+pub const WALDRAND: f64 = 2150.0;
+/// the parcels' raster (m): longer than wide, as fields are, and turned a little against north
+pub const FLUR_L: f64 = 430.0;
+pub const FLUR_B: f64 = 250.0;
+const DREH: [f64; 2] = [0.9510565162951535, 0.3090169943749474];
+
+/// the lakes: [x, z, radius], their height; the villages: [x, z, radius]
+pub const SEEN: [[f64; 3]; 3] = [[5200.0, 3600.0, 620.0], [-6100.0, 4700.0, 820.0], [2600.0, -7400.0, 540.0]];
+pub const DOERFER: [[f64; 3]; 9] = [
+    [3300.0, 900.0, 330.0],
+    [-3900.0, -1500.0, 360.0],
+    [600.0, 4100.0, 420.0],
+    [-1800.0, -5200.0, 340.0],
+    [7300.0, -2900.0, 460.0],
+    [-8200.0, 300.0, 430.0],
+    [-3300.0, 8300.0, 400.0],
+    [6400.0, 8100.0, 380.0],
+    [1900.0, -10200.0, 420.0],
+];
+
+fn see_y(s: &[f64; 3]) -> f64 {
+    huegel(s[0], s[1]) - 3.0
+}
+
+fn huegel(x: f64, z: f64) -> f64 {
+    15.0 + 46.0 * (rausch(x, z, 3400.0, 71) - 0.5) + 14.0 * (rausch(x, z, 1150.0, 72) - 0.5)
+}
+
+/// the ground far out: long gentle waves, level at the lakes and the villages
+pub fn land(x: f64, z: f64) -> f64 {
+    let mut h = huegel(x, z);
+    for s in &SEEN {
+        let d = sqrt((x - s[0]) * (x - s[0]) + (z - s[1]) * (z - s[1]));
+        let k = stufe(s[2] + 700.0, s[2] + 180.0, d);
+        if k > 0.0 {
+            h += (see_y(s) + 1.2 * stufe(s[2] + 40.0, s[2] + 260.0, d) - h) * k;
+        }
+    }
+    h
+}
+
+/// the ground beyond the map's edge: where the map's own (`nah`) turns into the land far out
+pub fn uebergang(x: f64, z: f64, nah: f64) -> f64 {
+    let r = x.abs().max(z.abs());
+    if r <= 1500.0 {
+        return nah;
+    }
+    let k = stufe(1500.0, 2600.0, r);
+    nah + (land(x, z) - nah) * k
+}
+
+/// so much deeper the picture's own ground lies where the parcels cover it
+pub fn versenkt(x: f64, z: f64) -> f64 {
+    9.0 * stufe(1740.0, 1900.0, x.abs().max(z.abs()))
+}
+
+/// a place in the parcels' turned raster and back
+fn zum_raster(x: f64, z: f64) -> [f64; 2] {
+    [x * DREH[0] + z * DREH[1], z * DREH[0] - x * DREH[1]]
+}
+
+fn vom_raster(u: f64, v: f64) -> [f64; 2] {
+    [u * DREH[0] - v * DREH[1], u * DREH[1] + v * DREH[0]]
+}
+
+/// the middle of a parcel
+pub fn stelle(i: i64, k: i64) -> [f64; 2] {
+    let (a, b) = (wurf(i, k, 81), wurf(i, k, 82));
+    // (the rows stand against each other, as bricks do)
+    let schub = if k & 1 == 0 { 0.0 } else { 0.5 };
+    vom_raster((i as f64 + schub + 0.24 + 0.52 * a) * FLUR_L, (k as f64 + 0.26 + 0.48 * b) * FLUR_B)
+}
+
+/// the raster's square a place lies in
+pub fn feld(x: f64, z: f64) -> (i64, i64) {
+    let [u, v] = zum_raster(x, z);
+    let ganz = |v: f64| { let i = v as i64; if (i as f64) > v { i - 1 } else { i } };
+    (ganz(u / FLUR_L), ganz(v / FLUR_B))
+}
+
+/// what a parcel is, by its number
+pub fn art(i: i64, k: i64) -> Flur {
+    let [x, z] = stelle(i, k);
+    let nah = |q: &[f64; 3], mehr: f64| (x - q[0]) * (x - q[0]) + (z - q[1]) * (z - q[1]) < (q[2] + mehr) * (q[2] + mehr);
+    if x.abs().max(z.abs()) < WALDRAND + 160.0 {
+        return Flur::Kiefern;
+    }
+    if SEEN.iter().any(|s| nah(s, 0.0)) {
+        return Flur::See;
+    }
+    if DOERFER.iter().any(|d| nah(d, 0.0)) {
+        return Flur::Dorf;
+    }
+    let w = wurf(i, k, 83);
+    // (round a lake and a village no dark wood)
+    if SEEN.iter().any(|s| nah(s, 330.0)) {
+        return if w < 0.45 { Flur::Laubwald } else { Flur::Wiese };
+    }
+    let offen = DOERFER.iter().any(|d| nah(d, 420.0));
+    let wald = 0.72 * rausch(x, z, 2300.0, 84) + 0.28 * rausch(x, z, 800.0, 85);
+    if !offen && wald + 0.10 * (w - 0.5) > 0.52 {
+        return if rausch(x, z, 1500.0, 86) + 0.2 * (wurf(i, k, 87) - 0.5) > 0.62 { Flur::Laubwald } else { Flur::Kiefern };
+    }
+    if !offen && rausch(x, z, 1700.0, 88) > 0.74 {
+        return Flur::Heide;
+    }
+    match w {
+        w if w < 0.27 => Flur::Stoppel,
+        w if w < 0.42 => Flur::Acker,
+        w if w < 0.58 => Flur::Saat,
+        w if w < 0.74 => Flur::Mais,
+        _ => Flur::Wiese,
+    }
+}
+
+/// the parcel a place lies in: the nearest middle (in the raster's own measure, as the picture cuts them)
+pub fn flur(x: f64, z: f64) -> (i64, i64) {
+    let (i, k) = feld(x, z);
+    let mut best = (f64::INFINITY, (i, k));
+    for dk in -2..=2 {
+        for di in -2..=2 {
+            let s = stelle(i + di, k + dk);
+            let d = (s[0] - x) * (s[0] - x) + (s[1] - z) * (s[1] - z);
+            if d < best.0 {
+                best = (d, (i + di, k + dk));
+            }
+        }
+    }
+    best.1
+}
+
+/// beyond the map: the height one would touch something at (the crowns of a wood, the roofs of a village, the ground)
+pub fn hindernis(x: f64, z: f64, boden: f64) -> f64 {
+    let r = x.abs().max(z.abs());
+    if r < FLUR_AB {
+        return boden + if frei(x, z) { 0.0 } else { KRONEN };
+    }
+    let (i, k) = flur(x, z);
+    boden + match art(i, k) {
+        a if a.wald() => KRONEN,
+        Flur::Dorf => 9.0,
+        Flur::Mais => 2.0,
+        _ => 0.0,
+    }
+}
+
+/// beyond the map's walls: nothing there is a body one could stand on
+pub fn draussen(x: f64, z: f64) -> bool {
+    x.abs().max(z.abs()) > HALB - 5.0
+}
+
+// ---- the way in
+
+/// the runway seen by somebody who wants to land: its threshold, the way he has to fly (a unit vector along the ground), its number
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Anflug {
+    pub schwelle: Vec3,
+    pub hin: Vec3,
+    pub nummer: &'static str,
+}
+
+/// the end of the runway that is nearer to the line he comes in on
+pub fn anflug(ort: Vec3, kurs: Vec3) -> Anflug {
+    let nord = Anflug { schwelle: Vec3::new(BAHN_X, PLATZ_Y, BAHN_Z[1]), hin: Vec3::new(0.0, 0.0, -1.0), nummer: "36" };
+    let sued = Anflug { schwelle: Vec3::new(BAHN_X, PLATZ_Y, BAHN_Z[0]), hin: Vec3::new(0.0, 0.0, 1.0), nummer: "18" };
+    // (the one he stands before: he is behind its threshold, and looks its way if both are far)
+    let wert = |a: &Anflug| (a.schwelle - ort).dot(a.hin) + 1500.0 * kurs.dot(a.hin);
+    if wert(&nord) >= wert(&sued) { nord } else { sued }
+}
+
+impl Anflug {
+    /// where the glide path is `weit` metres before the place to touch down
+    pub fn gleitweg(&self, weit: f64) -> Vec3 {
+        let (s, c) = physics::math::sincos(GLEITWEG);
+        self.schwelle + self.hin * (AUFSETZEN - weit) + Vec3::new(0.0, weit.max(0.0) * s / c, 0.0)
+    }
+
+    /// a place's way to the touch down point along the ground, how far to the right of the line it is, how far over the glide path
+    pub fn ablage(&self, ort: Vec3) -> [f64; 3] {
+        let d = ort - self.schwelle;
+        let weit = AUFSETZEN - d.dot(self.hin);
+        let rechts = self.hin.cross(Vec3::Y);
+        [weit, d.dot(rechts), ort.y - self.gleitweg(weit).y]
+    }
+}
+
+/// the lights beside the runway every 60 m: where, which colour (0 white, 1 green: the threshold, 2 red: the end)
+pub fn lampen() -> alloc::vec::Vec<(Vec3, u8)> {
+    let mut v = alloc::vec::Vec::new();
+    let n = ((BAHN_Z[1] - BAHN_Z[0]) / 60.0) as i64;
+    for k in 0..=n {
+        let z = BAHN_Z[0] + 60.0 * k as f64;
+        for x in [-1.0, 1.0] {
+            v.push((Vec3::new(BAHN_X + x * (BAHN_B + 1.2), PLATZ_Y, z), 0));
+        }
+    }
+    for (z, aus) in [(BAHN_Z[0], -1.6), (BAHN_Z[1], 1.6)] {
+        for i in -5..=5 {
+            v.push((Vec3::new(BAHN_X + 4.2 * i as f64, PLATZ_Y, z + aus), if i % 2 == 0 { 1 } else { 2 }));
+        }
+    }
+    v
+}
+
+/// the share of the far land's haze at a distance from the middle
+pub fn dunst(x: f64, z: f64) -> f64 {
+    clamp((sqrt(x * x + z * z) - 15_000.0) / 17_000.0, 0.0, 1.0)
+}

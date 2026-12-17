@@ -213,6 +213,13 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let mut mehr: Vec<(Art, usize)> = Vec::new();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
     for art in Art::ALLE.into_iter().filter(|a| hat(*a)) {
+        // (the jet waits on the airfield, also while the others fight)
+        if art.jet().is_some() {
+            let [x, z, gier] = game2_core::flugplatz::STAND;
+            let o = (Vec3::new(x, y, z), gier);
+            s.panzer_dazu(art, o, o);
+            continue;
+        }
         let fliegt = art.fliegt();
         let steht = if fliegt {
             let p = PADS[luft % PADS.len()];

@@ -1,0 +1,826 @@
+// jet -- (Munster) an aircraft with fixed wings: a vehicle of panzer.rs whose wings carry it (a helicopter's rotor: flug.rs)
+//
+//   Jetwerte      what one can do, after the real one: wing, drag, thrust, limits
+//   Jetteile      what its model's file says beside a helicopter's: nozzles, wing tips, what hangs where (bauart.rs reads it)
+//   Jet           its state: the throttle, the engines, where the pilot wants to go, the gear, the brakes, the parachutes
+//   jet_fliegen   before the physics' step: the forces of the air, the flight control, the wheels' part on the ground
+//   ansicht_jet   the pilot's eye and the camera behind
+//
+// How it flies.  The forces are the real ones in kind and size: lift by the wing's angle to the air, up to where the flow breaks off; drag that
+// grows with the lift (a tight turn costs speed) and near the speed of sound; thrust that falls with the height; its weight.  They move its
+// middle.  How it points is the flight control's work: the pilot only shows where he wants to go (the mouse moves a mark in the world), it rolls
+// the wings so that their lift pulls there, pulls as hard as the wing, the nine g and the speed allow, and comes out level again.  It never
+// leaves the angle at which the wings still carry: without speed the nose simply goes down.  A and D roll it by hand.
+//
+// On the ground.  It stands on the springs of panzer.rs; its wheels roll freely, the nose wheel steers by the keys or towards the mark.  Once it is
+// fast enough it lifts its nose when the mark is above the horizon, and flies when the wings carry.  For the landing there is help (B): the
+// throttle holds the speed of the approach, near the ground it sinks no faster than its legs take, its wings stay level.
+//
+// What breaks.  An engine: half the push.  A wing with holes: it rolls to that side and carries less; a wing gone: it spins down.  The control
+// surfaces: it answers slowly.  Whoever flies into the ground, a tree or a house is thrown out by his seat before (spiel.rs).
+
+use physics::math::{atan2, clamp, sincos, sqrt};
+use physics::{Filter, Iso, Mat3, Quat, Simulation, Vec3};
+
+use crate::bauart::Teil;
+use crate::flugplatz::{self, Luftraum};
+use crate::munster::stufe;
+use crate::panzer::{einheit, hin, Befehl, Panzer, Platz, VORN};
+use crate::spiel::DT;
+use crate::welt::{EBENE_AUTO, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
+
+const G: f64 = 9.81;
+const GRAD: f64 = core::f64::consts::PI / 180.0;
+
+/// what an aircraft can do (its mass: Werte::masse)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Jetwerte {
+    /// the wing (m²); lift = a x + b x² of the angle x (rad) up to `alpha`, where it breaks off; what it loses by its own lift
+    pub flaeche: f64,
+    pub auftrieb: [f64; 2],
+    pub alpha: f64,
+    pub induziert: f64,
+    /// the drag of itself; of the gear, the airbrake; m² of the braking parachute (with its factor)
+    pub cw: f64,
+    pub cw_fahrwerk: f64,
+    pub cw_klappe: f64,
+    pub schirm: f64,
+    /// the push of one engine at the ground: dry, with the afterburner (N)
+    pub schub: f64,
+    pub schub_nb: f64,
+    /// the most g, how fast it rolls (rad/s), how fast its nose comes up
+    pub g: f64,
+    pub rollen: f64,
+    pub nicken: f64,
+    /// speeds (m/s): the nose comes up, the approach, the gear bears no more
+    pub abheben: f64,
+    pub anflug: f64,
+    pub fahrwerk: f64,
+}
+
+/// 11 t empty, two engines of 60 kN, 90 kN with the afterburner, 51 m² of delta wing
+pub const EUROFIGHTER: Jetwerte = Jetwerte {
+    flaeche: 51.2,
+    auftrieb: [2.65, 2.0],
+    alpha: 27.0 * GRAD,
+    induziert: 0.17,
+    cw: 0.0185,
+    cw_fahrwerk: 0.022,
+    cw_klappe: 0.060,
+    schirm: 13.0,
+    schub: 60_000.0,
+    schub_nb: 90_000.0,
+    g: 9.0,
+    rollen: 3.7,
+    nicken: 0.85,
+    abheben: 62.0,
+    anflug: 76.0,
+    fahrwerk: 150.0,
+};
+
+/// something that hangs under it: which weapon of Werte::waffen, where, the model's group
+#[derive(Clone, Debug, PartialEq)]
+pub struct Last {
+    pub waffe: usize,
+    pub ort: Vec3,
+    pub gruppe: alloc::string::String,
+}
+
+/// what its model's file says
+#[derive(Clone, Debug, PartialEq)]
+pub struct Jetteile {
+    /// the rings of the nozzles (their middles; the air goes out to -z), their radius, how many leaves each has
+    pub duesen: alloc::vec::Vec<Vec3>,
+    pub duese_r: f64,
+    pub blaetter: usize,
+    /// the tip of the left wing; where the braking parachute's line is made fast
+    pub spitze: Vec3,
+    pub schirm: Vec3,
+    /// what hangs under it, each weapon's in the order it leaves
+    pub lasten: alloc::vec::Vec<Last>,
+}
+
+/// the marks of the throttle: full without the afterburner, full with it
+pub const VOLL: f64 = 1.0;
+pub const NACHBRENNER: f64 = 1.4;
+/// it holds at full for so long before the afterburner comes (s)
+const RAST: f64 = 0.35;
+/// flares aboard, seconds between two groups
+pub const FACKELN: u8 = 16;
+pub const FACKEL_PAUSE: f64 = 0.9;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Jet {
+    pub w: Jetwerte,
+    /// the throttle (0 .. VOLL .. NACHBRENNER), how long it has stood against the stop at full
+    pub hebel: f64,
+    rast: f64,
+    /// the push of each engine: the share of the dry one, of the afterburner
+    pub gas: [f64; 2],
+    pub nb: [f64; 2],
+    /// where the pilot wants to go, what is up in his view; the view turned aside while he looks round (to the left, up)
+    pub ziel: Vec3,
+    pub oben: Vec3,
+    pub umsehen: [f64; 2],
+    /// the gear 0 up .. 1 down, wanted down; seconds in which it does not move by itself (a key was pressed)
+    pub fahrwerk: f64,
+    pub unten: bool,
+    von_hand: f64,
+    /// the airbrake 0 .. 1, the wheels' brakes, the braking parachute: 0 packed .. 1 open, whether it can still be used
+    pub klappe: f64,
+    pub bremst: bool,
+    pub schirm: f64,
+    pub schirm_da: bool,
+    schirm_will: bool,
+    /// the way in with help
+    pub anflug: bool,
+    /// its wheels are on the ground; ticks since they were last; nobody drives it: it holds
+    pub boden: bool,
+    frei: u32,
+    pub haelt: bool,
+    /// where the surfaces stand (-1 .. 1): pitch, roll, yaw
+    pub ruder: [f64; 3],
+    /// how fast it rolls (rad/s, to the right); how fast it gets faster (m/s²)
+    roll: f64,
+    laengs: f64,
+    /// for the instruments: the angle to the air (rad), g, the speed in the air (m/s), Mach, the climb (m/s), what is below (y)
+    pub alpha: f64,
+    pub last: f64,
+    pub tempo: f64,
+    pub mach: f64,
+    pub steigt: f64,
+    pub grund: f64,
+    /// the wings carry as much as they can
+    pub grenze: bool,
+    /// how long until it meets the ground if it goes on like this (s), big: never
+    pub bis_boden: f64,
+    /// the air it may use (None: a test's plain)
+    pub raum: Option<Luftraum>,
+    /// it is being turned back
+    pub umkehr: bool,
+    /// the gun's nose is wanted on the mark (0 .. 1): it fires, or somebody is before it
+    pub zielt: f64,
+    /// it has touched down and shall stay there: its wings carry no more
+    gelandet: bool,
+    /// its pilot has left it with his seat; it lies where no body carries it
+    pub leer: bool,
+    liegt: bool,
+    /// its place and speed before the last step
+    pub vorher: (Vec3, Vec3),
+    /// the wheels' turn, for the picture; how far behind it the camera is
+    pub rad: f64,
+    pub abstand: f64,
+}
+
+impl Jet {
+    pub fn neu(w: Jetwerte) -> Jet {
+        Jet {
+            w,
+            hebel: 0.0,
+            rast: 0.0,
+            gas: [0.0; 2],
+            nb: [0.0; 2],
+            ziel: Vec3::ZERO,
+            oben: Vec3::Y,
+            umsehen: [0.0; 2],
+            fahrwerk: 1.0,
+            unten: true,
+            von_hand: 0.0,
+            klappe: 0.0,
+            bremst: false,
+            schirm: 0.0,
+            schirm_da: true,
+            schirm_will: false,
+            anflug: false,
+            boden: true,
+            frei: 0,
+            haelt: true,
+            ruder: [0.0; 3],
+            roll: 0.0,
+            laengs: 0.0,
+            alpha: 0.0,
+            last: 1.0,
+            tempo: 0.0,
+            mach: 0.0,
+            steigt: 0.0,
+            grund: 0.0,
+            grenze: false,
+            bis_boden: 1.0e3,
+            raum: None,
+            umkehr: false,
+            zielt: 0.0,
+            gelandet: false,
+            leer: false,
+            liegt: false,
+            vorher: (Vec3::ZERO, Vec3::ZERO),
+            rad: 0.0,
+            abstand: crate::kamera::ABSTAND_JET,
+        }
+    }
+
+    /// its springs carry it: the gear is down
+    pub fn auf_raedern(&self) -> bool {
+        !self.liegt && self.fahrwerk > 0.95
+    }
+
+    /// the mark follows the mouse: round what is up in the view; the view rights itself slowly
+    fn schauen(&mut self, blick: [f64; 2], umsehen: bool, vorn: Vec3) {
+        if self.ziel == Vec3::ZERO {
+            (self.ziel, self.oben) = (einheit(Vec3::new(vorn.x, vorn.y.clamp(-0.2, 0.2), vorn.z), VORN), Vec3::Y);
+        }
+        if umsehen {
+            self.umsehen[0] = clamp(self.umsehen[0] - blick[0], -2.9, 2.9);
+            self.umsehen[1] = clamp(self.umsehen[1] - blick[1], -1.2, 1.2);
+        } else {
+            for u in self.umsehen.iter_mut() {
+                *u -= *u * (7.0 * DT).min(1.0);
+            }
+            let rechts = einheit(self.ziel.cross(self.oben), Vec3::X);
+            let q = Quat::from_axis_angle(self.oben, -blick[0]).mul(Quat::from_axis_angle(rechts, -blick[1]));
+            self.ziel = einheit(q.rotate(self.ziel), self.ziel);
+            self.oben = q.rotate(self.oben);
+        }
+        let oben = einheit(self.oben - self.ziel * self.oben.dot(self.ziel), Vec3::Y);
+        let gerade = Vec3::Y - self.ziel * self.ziel.y;
+        let flach = 1.0 - self.ziel.y * self.ziel.y;
+        self.oben = einheit(oben + (einheit(gerade, oben) - oben) * (2.6 * flach * flach * DT), oben);
+    }
+
+    /// the throttle by the keys; past full only after a moment against the stop
+    fn hebeln(&mut self, vor: f64) {
+        if vor > 0.0 {
+            let neu = self.hebel + 0.62 * vor.min(1.0) * DT;
+            if self.hebel < VOLL && neu >= VOLL {
+                (self.hebel, self.rast) = (VOLL, 0.0);
+            } else if self.hebel == VOLL && self.rast < RAST {
+                self.rast += DT;
+            } else {
+                self.hebel = neu.min(NACHBRENNER);
+            }
+        } else {
+            self.rast = 0.0;
+            if vor < 0.0 {
+                self.hebel = (self.hebel + 0.75 * vor.max(-1.0) * DT).max(0.0);
+            }
+        }
+    }
+
+    /// the lift's factor at an angle to the air, and back
+    pub fn ca(&self, a: f64) -> f64 {
+        let w = &self.w;
+        let b = a.abs();
+        let grenze = w.alpha + 4.0 * GRAD;
+        let an = |x: f64| w.auftrieb[0] * x + w.auftrieb[1] * x * x;
+        // (beyond it breaks off: what a plate at that angle still gives)
+        let platte = 1.05 * physics::math::sin(2.0 * b);
+        let c = if b <= grenze { an(b) } else { platte + (an(grenze) - platte).max(0.0) * stufe(grenze + 14.0 * GRAD, grenze, b) };
+        if a < 0.0 { -0.8 * c } else { c }
+    }
+
+    fn winkel(&self, ca: f64) -> f64 {
+        let [a, b] = self.w.auftrieb;
+        if ca < 0.0 {
+            return ca / (0.8 * a);
+        }
+        (-a + sqrt(a * a + 4.0 * b * ca)) / (2.0 * b)
+    }
+}
+
+/// the air's density at a height (kg/m³), the speed of sound there
+pub fn luft(y: f64) -> (f64, f64) {
+    let h = (y / 1000.0).max(0.0);
+    // (e^-x by its series' inverse: exact enough up to 10 km)
+    let x = h / 9.3;
+    (1.225 / (1.0 + x * (1.0 + x * (0.5 + x * (1.0 / 6.0 + x / 24.0)))), 340.3 - 4.1 * h)
+}
+
+/// a turn about `a` that takes its three axes there (the model's: x left, y up, z ahead)
+fn aus_achsen(links: Vec3, oben: Vec3, vorn: Vec3) -> Quat {
+    // (through two arcs: ahead first, then about it)
+    let erst = Quat::from_rotation_arc(VORN, vorn);
+    let y = erst.rotate(Vec3::Y);
+    let w = atan2(y.cross(oben).dot(vorn), y.dot(oben));
+    let q = Quat::from_axis_angle(vorn, w).mul(erst);
+    debug_assert!(Mat3::from_cols(links, oben, vorn).determinant() > 0.0);
+    q.normalize()
+}
+
+impl Panzer {
+    pub fn jet(&self) -> Option<&Jet> {
+        self.flug.as_ref().and_then(|f| f.jet.as_deref())
+    }
+
+    /// how whole its engines are: left, right
+    fn triebwerke(&self) -> [f64; 2] {
+        let mut h = [1.0f64; 2];
+        for (m, t) in self.bau.module.iter().zip(&self.schaden.teile).filter(|(m, _)| m.teil == Teil::Motor) {
+            let k = usize::from(m.lo.x + m.hi.x < 0.0);
+            h[k] = h[k].min(*t);
+        }
+        h
+    }
+
+    /// how whole its wings are: left, right
+    fn fluegel(&self) -> [f64; 2] {
+        let mut h = [1.0f64; 2];
+        for (m, t) in self.bau.module.iter().zip(&self.schaden.teile).filter(|(m, _)| m.teil == Teil::Fluegel) {
+            let k = usize::from(m.lo.x + m.hi.x < 0.0);
+            h[k] = h[k].min(*t);
+        }
+        h
+    }
+
+    /// the forces and the flight control for this step.  `b`: None: nobody sits in it
+    pub(crate) fn jet_fliegen(&mut self, sim: &mut Simulation, b: Option<&Befehl>, l: &Iso) {
+        let Some((v, om)) = sim.velocity(self.koerper) else { return };
+        let (motor, fluegel) = (self.triebwerke(), self.fluegel());
+        let ruder = 0.22 + 0.78 * self.teil(|t| t == Teil::Ruder);
+        let tot = self.zerstoert();
+        let masse = self.bau.w.masse;
+        let hart = self.ketten.iter().any(|k| k.rollen.iter().take(self.bau.n()).enumerate().any(|(i, r)| r.traegt && self.bau.spur_je[i] > 0.0));
+        let Some(mut f) = self.flug.take() else { return };
+        let Some(mut j) = f.jet.take() else {
+            self.flug = Some(f);
+            return;
+        };
+        let w = j.w;
+        if j.liegt {
+            sim.set_gravity_scale(self.koerper, 0.0);
+            sim.set_velocity(self.koerper, Vec3::ZERO, Vec3::ZERO);
+            (f.vorher, f.ueber, f.jet) = (Vec3::ZERO, 0.0, Some(j));
+            self.flug = Some(f);
+            return;
+        }
+        let b = b.filter(|_| !tot && !j.leer);
+        let leer = Befehl::default();
+        let da = b.is_some();
+        let c = b.unwrap_or(&leer);
+        // ---- what is below, what is ahead
+        let (vorn, up) = (l.rot.rotate(VORN), l.rot.rotate(Vec3::Y));
+        let filter = Filter::mask(EBENE_WELT | EBENE_TUER);
+        let aussen = j.raum.is_some() && flugplatz::draussen(l.pos.x, l.pos.z);
+        j.grund = if aussen {
+            flugplatz::hindernis(l.pos.x, l.pos.z, crate::munster::fern(l.pos.x, l.pos.z))
+        } else {
+            let von = l.transform_point(Vec3::new(0.0, 0.7, 0.0));
+            sim.world().ray_cast(von, -Vec3::Y, 9000.0, &filter).map_or(l.pos.y - 9000.0, |(_, h)| h.point.y)
+        };
+        f.ueber = l.pos.y - j.grund;
+        let tempo = v.length();
+        j.vorher = (l.pos, v);
+        // ---- the engines: they run up once somebody is in it
+        let laeuft = da && motor[0].max(motor[1]) > 0.0;
+        f.dreht = hin(f.dreht, if laeuft { 1.0 } else { 0.0 }, DT / if laeuft { 5.0 } else { 7.0 });
+        f.winkel = 0.0;
+        if da {
+            j.schauen(c.blick, c.mg && self.platz != Platz::Richtschuetze, vorn);
+            if c.vor != 0.0 || !j.anflug {
+                j.hebeln(c.vor);
+            }
+            if c.kuppeln && j.schirm_da {
+                (j.schirm_will, j.schirm_da) = if j.schirm > 0.0 { (false, false) } else { (true, true) };
+            }
+            if c.arbeit {
+                j.anflug = !j.anflug && !j.boden;
+            }
+        } else {
+            j.hebel = hin(j.hebel, 0.0, 0.8 * DT);
+            (j.anflug, j.bremst) = (false, true);
+        }
+        let (rho, schall) = luft(l.pos.y);
+        j.mach = tempo / schall;
+        if j.anflug && !j.boden && c.vor == 0.0 {
+            // (the throttle holds the speed of the approach; just over the ground it goes back)
+            let soll = if f.ueber < 3.5 { 0.0 } else { clamp(0.42 + 0.060 * (w.anflug - tempo) - 0.09 * j.laengs, 0.0, VOLL) };
+            j.hebel = hin(j.hebel.min(VOLL), soll, 0.9 * DT);
+        }
+        for k in 0..2 {
+            let an = if motor[k] > 0.0 && da { f.dreht } else { 0.0 };
+            let trocken = (j.hebel / VOLL).min(1.0) * stufe(0.55, 1.0, an);
+            j.gas[k] = hin(j.gas[k], trocken, if trocken > j.gas[k] { 0.55 } else { 0.8 } * DT);
+            let nb = if j.gas[k] > 0.96 && motor[k] > 0.3 { ((j.hebel - VOLL) / (NACHBRENNER - VOLL)).clamp(0.0, 1.0) } else { 0.0 };
+            j.nb[k] = hin(j.nb[k], nb, 1.9 * DT);
+        }
+        // ---- the gear, the airbrake, the parachute
+        j.von_hand = (j.von_hand - DT).max(0.0);
+        if j.boden {
+            j.unten = true;
+        } else if da {
+            let faehrt_aus = j.anflug && tempo < w.fahrwerk - 8.0 || tempo < 1.35 * w.anflug && f.ueber < 260.0 && v.y < -0.5 && j.hebel < 0.75;
+            if c.auf {
+                (j.unten, j.von_hand) = (!j.unten && tempo < w.fahrwerk, 12.0);
+            } else if tempo > w.fahrwerk || j.von_hand == 0.0 && f.ueber > 18.0 && (tempo > 1.5 * w.anflug || v.y > 3.0 && tempo > 1.15 * w.anflug) && !j.anflug {
+                j.unten = false;
+            } else if j.von_hand == 0.0 && faehrt_aus {
+                j.unten = true;
+            }
+        }
+        j.fahrwerk = hin(j.fahrwerk, if j.unten { 1.0 } else { 0.0 }, DT / 3.2);
+        j.bremst = c.bremse || !da;
+        j.klappe = hin(j.klappe, if c.bremse && da || j.boden && tempo > 25.0 && j.hebel < 0.2 { 1.0 } else { 0.0 }, 1.6 * DT);
+        if j.schirm > 0.0 && (tempo < 6.0 || tempo > 1.35 * w.anflug) {
+            // (it is thrown off when it has done its work; too fast it tears)
+            (j.schirm_will, j.schirm_da, j.schirm) = (false, false, 0.0);
+        }
+        let zieht = j.schirm_will && (j.boden || f.ueber < 3.0);
+        j.schirm = if zieht { (j.schirm + DT / 0.9).min(1.0) } else { 0.0 };
+        // ---- the air: from ahead even when it hangs still
+        let kommt = einheit(v + vorn * (12.0 - tempo).max(0.0), vorn);
+        let links = l.rot.rotate(Vec3::X);
+        let up_p = einheit(up - kommt * up.dot(kommt), links.cross(kommt) * -1.0);
+        let links_p = up_p.cross(kommt);
+        let alpha = atan2(-kommt.dot(up), kommt.dot(vorn));
+        let schiebt = clamp(kommt.dot(links), -1.0, 1.0);
+        let q = 0.5 * rho * tempo * tempo * w.flaeche;
+        // (near the ground the air under the wings carries a little more and costs less)
+        let nah = stufe(11.0, 1.0, f.ueber);
+        let ganz = 0.5 * (fluegel[0] + fluegel[1]);
+        j.gelandet = j.hebel < 0.5 && tempo > 12.0 && (j.gelandet || j.boden && j.hebel < 0.4 && tempo < 1.3 * w.anflug);
+        let ca = j.ca(alpha) * (0.15 + 0.85 * ganz) * (1.0 + 0.10 * nah) * if j.gelandet { 0.30 } else { 1.0 };
+        let welle = 0.034 * stufe(0.88, 1.12, j.mach) * (1.0 - 0.25 * stufe(1.2, 1.9, j.mach));
+        let (sa, _) = sincos(alpha);
+        let abriss = if alpha.abs() > 0.6 { 1.6 * sa * sa } else { 0.0 };
+        let cw = w.cw + welle + w.cw_fahrwerk * j.fahrwerk + w.cw_klappe * j.klappe + 0.004 * (1.0 - ganz) * 8.0 + w.induziert * ca * ca * (1.0 - 0.22 * nah) + abriss;
+        let wind = q * cw + 0.5 * rho * tempo * tempo * w.schirm * j.schirm;
+        let dicht = rho / 1.225;
+        let druck = sqrt(sqrt(dicht)) * sqrt(dicht) * (1.0 + 0.26 * j.mach * j.mach).min(1.75);
+        let mut schub = 0.0;
+        for k in 0..2 {
+            schub += if motor[k] > 0.0 { 0.35 + 0.65 * motor[k] } else { 0.0 } * (w.schub * (0.04 * f.dreht + 0.96 * j.gas[k]) + (w.schub_nb - w.schub) * j.nb[k]) * druck;
+        }
+        let a = vorn * (schub / masse) + up_p * (q * ca / masse) - kommt * (wind / masse) - links_p * (q * 1.1 * schiebt / masse);
+        j.last = a.dot(up) / G;
+        j.laengs = (a - Vec3::new(0.0, G, 0.0)).dot(kommt);
+        (j.alpha, j.tempo, j.steigt) = (alpha, tempo, v.y);
+        // ---- where to: what the pilot shows, what the edge of the air and the ground make of it
+        let mut ziel = if j.ziel == Vec3::ZERO { vorn } else { j.ziel };
+        j.umkehr = false;
+        if let Some(r) = j.raum {
+            let d = Vec3::new(l.pos.x, 0.0, l.pos.z);
+            let weit = d.length();
+            if weit > r.umkehr && da {
+                // (gently round, the mark with it: the pilot sees where he goes)
+                let heim = einheit(Vec3::new(-d.x, 0.0, -d.z), VORN);
+                let zu = stufe(r.umkehr, r.weit, weit);
+                if j.ziel.dot(heim) < 0.55 {
+                    j.umkehr = true;
+                    let seite = if j.ziel.cross(heim).y >= 0.0 { 1.0 } else { -1.0 };
+                    let dreh = Quat::from_axis_angle(Vec3::Y, seite * (0.15 + 0.35 * zu).min(44.0 / tempo.max(80.0)) * DT);
+                    j.ziel = dreh.rotate(j.ziel);
+                    j.oben = dreh.rotate(j.oben);
+                    ziel = j.ziel;
+                }
+            }
+            let frei = r.decke - l.pos.y;
+            if ziel.y > 0.0 && frei < 900.0 {
+                ziel = einheit(Vec3::new(ziel.x, ziel.y.min(0.9 * (frei / 900.0).max(-0.1)), ziel.z), ziel);
+            }
+        }
+        let landet = j.fahrwerk > 0.5 && tempo < 1.5 * w.anflug && f.ueber < 40.0 && v.y < 2.0;
+        if landet && da {
+            // (it does not sink faster than its legs take)
+            let ab = -(0.95 + 0.27 * f.ueber.max(0.0)) / tempo.max(30.0);
+            if ziel.y < ab {
+                ziel = einheit(Vec3::new(ziel.x, ab * sqrt(ziel.x * ziel.x + ziel.z * ziel.z).max(0.2), ziel.z), ziel);
+            }
+        }
+        // ---- its wheels on the ground?
+        j.frei = if hart { 0 } else { (j.frei + 1).min(1000) };
+        j.boden = j.auf_raedern() && (hart || j.boden && j.frei < if j.gelandet { 90 } else { 5 });
+        f.luft = !j.boden && (f.ueber > 0.35 || j.frei > 5);
+        j.haelt = !da && tempo < 25.0 || da && c.bremse && tempo < 1.0 || da && tempo < 0.4 && j.hebel < 0.02;
+        j.rad += v.dot(vorn) * DT * 2.4;
+        let g_welt = Vec3::new(0.0, -G, 0.0);
+        let mut v_neu = v + a * DT;
+        let dreht;
+        if j.boden || j.auf_raedern() && f.ueber < 0.3 && tempo < 30.0 {
+            // ---- rolling
+            let flach = einheit(Vec3::new(vorn.x, 0.0, vorn.z), VORN);
+            let wunsch = Vec3::new(ziel.x, 0.0, ziel.z);
+            let ab = if c.seite != 0.0 {
+                // (by the keys; the mark goes round with it)
+                -clamp(c.seite, -1.0, 1.0) * 2.0
+            } else if wunsch.length() > 0.2 && da {
+                atan2(flach.cross(wunsch).y, flach.dot(wunsch))
+            } else {
+                0.0
+            };
+            let am_meisten = 0.62f64.min(tempo / 6.0).min(4.2 / tempo.max(1.0));
+            let kurve = clamp(1.3 * ab, -am_meisten, am_meisten);
+            if c.seite != 0.0 && da {
+                let q = Quat::from_axis_angle(Vec3::Y, kurve * DT);
+                (j.ziel, j.oben) = (q.rotate(j.ziel), q.rotate(j.oben));
+            }
+            // (its wheels lead it round)
+            if tempo > 0.5 {
+                v_neu = Quat::from_axis_angle(Vec3::Y, kurve * DT).rotate(v_neu);
+            }
+            self.lenk = hin(self.lenk, clamp(atan2(4.5 * kurve, tempo.max(2.0)), -0.7, 0.7), 1.6 * DT);
+            if j.bremst || !da {
+                let ab = (if da { 4.1 } else { 2.2 } * DT).min(tempo);
+                v_neu = v_neu - einheit(v, VORN) * ab;
+            } else {
+                // (the wheels roll, a little held)
+                v_neu = v_neu - einheit(v, VORN) * (0.16 * DT).min(tempo);
+            }
+            // the nose: up when it is fast enough and wanted, else down on its wheel
+            let nick = atan2(vorn.y, sqrt(vorn.x * vorn.x + vorn.z * vorn.z));
+            let wirkt = stufe(0.72 * w.abheben, 0.98 * w.abheben, tempo);
+            let hoch = da && ziel.y > 0.035 && j.hebel > 0.5 && wirkt > 0.0;
+            let soll = if hoch { (atan2(ziel.y, sqrt(1.0 - ziel.y * ziel.y).max(0.1)) + 7.0 * GRAD).min(14.5 * GRAD) * wirkt } else { 0.0 };
+            let rate = if hoch { clamp(2.6 * (soll - nick), -0.05, 0.17 * ruder) } else if nick > 0.6 * GRAD { -0.075 } else { 0.0 };
+            let gier = om.dot(up);
+            let mut o = om + up * ((kurve - gier) * (9.0 * DT).min(1.0));
+            if rate != 0.0 {
+                let ist = -om.dot(links);
+                o = o - links * ((rate - ist) * (14.0 * DT).min(1.0));
+            }
+            // (it does not lean out of a bend)
+            let rollt = om.dot(vorn);
+            o = o - vorn * (rollt * (5.0 * DT).min(1.0));
+            dreht = o;
+            j.roll = 0.0;
+            j.ruder = [hin(j.ruder[0], if hoch { 0.6 } else if tempo > 25.0 && j.hebel < 0.3 { -1.0 } else { 0.0 }, 2.0 * DT), hin(j.ruder[1], 0.0, 2.0 * DT), hin(j.ruder[2], clamp(1.5 * kurve, -1.0, 1.0), 3.0 * DT)];
+            j.grenze = false;
+        } else {
+            // ---- flying: what has to pull where
+            let vorne = if landet { kommt } else { einheit(kommt + (vorn - kommt) * j.zielt, kommt) };
+            // (to somewhere behind it round in a level bend, not over the ground's side)
+            let ziel = {
+                let (a, b) = (atan2(kommt.x, kommt.z), atan2(ziel.x, ziel.z));
+                let um = game::camera::wrap_angle(b - a);
+                if um.abs() > 1.35 && ziel.y.abs() < 0.8 && kommt.y.abs() < 0.8 {
+                    let (s, co) = sincos(a + 1.35 * um.signum());
+                    let flach = sqrt(1.0 - ziel.y * ziel.y);
+                    Vec3::new(s * flach, ziel.y, co * flach)
+                } else {
+                    ziel
+                }
+            };
+            let quer = ziel - vorne * ziel.dot(vorne);
+            let weit = atan2(quer.length(), ziel.dot(vorne));
+            let hin_zu = einheit(quer, up_p);
+            // (how much the wings can give now)
+            let q_frei = q.max(1.0);
+            let a_wing = q_frei * j.ca(w.alpha) * ganz.max(0.1) / masse;
+            let a_max = (w.g * G).min(a_wing + schub / masse * 0.4);
+            let g_quer = g_welt - kommt * g_welt.dot(kommt);
+            let dreh = (2.1 * weit).min(0.97 * a_max / tempo.max(40.0));
+            let voll = sqrt((0.92 * a_max * a_max - g_quer.dot(g_quer)).max(0.0));
+            let wunsch = hin_zu * (dreh * tempo).min(voll.max(0.25 * G)) - g_quer;
+            let al = wunsch.length();
+            // the way the wings have to lie: level for small pushes down, over only for large ones
+            let eben_l = Vec3::Y - kommt * kommt.y;
+            let eben_l = if eben_l.length() > 0.2 { einheit(eben_l, up_p) } else { up_p };
+            let eben_s = eben_l.cross(kommt);
+            let (hoch, seit) = (wunsch.dot(eben_l), wunsch.dot(eben_s));
+            let hoch_l = if weit < 0.62 { hoch.max(0.42 * G) } else { hoch };
+            let mut soll_up = einheit(eben_l * hoch_l + eben_s * seit, up_p);
+            if landet && f.ueber < 14.0 {
+                let k = stufe(14.0, 5.0, f.ueber);
+                soll_up = einheit(soll_up + (eben_l - soll_up) * (0.9 * k), eben_l);
+            }
+            let phi = atan2(up_p.cross(soll_up).dot(kommt), up_p.dot(soll_up));
+            // ---- roll: as fast as the air over the surfaces lets it
+            let greift = (q / w.flaeche / 9000.0).clamp(0.0, 1.0);
+            let greift = greift * (2.0 - greift) * ruder;
+            let p_max = w.rollen * greift * (1.0 - 0.45 * stufe(0.2, w.alpha, alpha));
+            let von_hand = da && c.seite != 0.0;
+            let p_soll = if von_hand { clamp(c.seite, -1.0, 1.0) * p_max } else if da { clamp(3.6 * phi, -p_max, p_max) } else { 0.25 * j.roll };
+            // (a torn wing pulls to its side)
+            let schief = 3.4 * (fluegel[1] - fluegel[0]) * greift.max(0.15);
+            let p_soll = if tot || fluegel[0].min(fluegel[1]) <= 0.0 { 2.4 * if fluegel[0] < fluegel[1] { -1.0 } else { 1.0 } } else { p_soll - schief };
+            j.roll = hin(j.roll, p_soll, (3.0 + 13.0 * greift) * DT);
+            // ---- pull: the angle that gives this lift
+            let a_n = if tot {
+                0.0
+            } else if phi.abs() > 1.35 && weit > 0.3 {
+                0.4 * G
+            } else {
+                wunsch.dot(up_p)
+            };
+            let a_n = a_n.clamp(-2.6 * G, w.g * G) - schub / masse * sa;
+            let ca_soll = a_n * masse / (q_frei * (0.15 + 0.85 * ganz).max(0.1));
+            let hoechst = if landet && f.ueber < 6.0 { 13.5 * GRAD } else { w.alpha };
+            let a_soll = if tot { 0.0 } else { j.winkel(ca_soll.min(3.0)).clamp(-9.0 * GRAD, hoechst) };
+            j.grenze = a_soll >= hoechst - 0.01 || al >= 0.98 * w.g * G;
+            let rate = w.nicken * (0.25 + 0.75 * greift);
+            let schritt = clamp((a_soll - alpha) * 6.5, -1.15 * rate, rate);
+            let a_neu = alpha + schritt * DT;
+            // ---- so it points: the air it will have, the wings rolled on, the nose at its angle, no slip
+            let v_dann = v_neu + g_welt * DT;
+            let t_dann = v_dann.length();
+            let kommt2 = einheit(v_dann + vorn * (12.0 - t_dann).max(0.0), vorn);
+            let (s, co) = sincos(j.roll * DT);
+            let u = up_p * co - links_p * s;
+            let u = einheit(u - kommt2 * u.dot(kommt2), up_p);
+            let (s, co) = sincos(a_neu);
+            let (f2, u2) = (kommt2 * co + u * s, u * co - kommt2 * s);
+            let l2 = u2.cross(f2);
+            let (s, co) = sincos(schiebt * (1.0 - 4.0 * DT));
+            let (f3, l3) = (f2 * co - l2 * s, l2 * co + f2 * s);
+            let soll = aus_achsen(l3, u2, f3);
+            let mut q = soll.mul(l.rot.conjugate());
+            if q.w < 0.0 {
+                q = Quat::new(-q.x, -q.y, -q.z, -q.w);
+            }
+            let o = q.to_scaled_axis() * (1.0 / DT);
+            let ol = o.length();
+            dreht = if ol > 6.0 { o * (6.0 / ol) } else { o };
+            j.ruder = [hin(j.ruder[0], clamp(2.2 * schritt + 0.6 * a_neu, -1.0, 1.0), 4.0 * DT), hin(j.ruder[1], clamp(0.5 * p_soll / w.rollen.max(0.1) + 0.12 * (p_soll - j.roll), -1.0, 1.0), 6.0 * DT), hin(j.ruder[2], clamp(-2.0 * schiebt, -1.0, 1.0), 4.0 * DT)];
+        }
+        // ---- does it fly into something in this step?
+        let weg = v_neu * DT;
+        let lang = weg.length();
+        let d = weg * (1.0 / lang.max(1e-9));
+        j.bis_boden = 1.0e3;
+        let mut schlaegt: Option<(Vec3, Vec3)> = None;
+        if aussen {
+            if l.pos.y + 0.5 < j.grund {
+                schlaegt = Some((Vec3::new(l.pos.x, j.grund, l.pos.z), Vec3::Y));
+            }
+            if v.y < -1.0 {
+                j.bis_boden = (f.ueber / -v.y).max(0.0);
+            }
+        } else if tempo > 12.0 {
+            // (the nose, the middle, both tips)
+            let sp = self.bau.luft.as_ref().and_then(|x| x.jet.as_ref()).map_or(Vec3::new(5.4, 2.3, -2.0), |x| x.spitze);
+            let bug = self.bau.mitte + Vec3::new(0.0, 0.0, self.bau.halb.z + 1.6);
+            for (k, p) in [bug, self.bau.mitte, sp, Vec3::new(-sp.x, sp.y, sp.z)].into_iter().enumerate() {
+                let o = l.transform_point(p);
+                let weiter = if k == 0 && !j.boden { 2.5 * tempo } else { 0.0 };
+                let Some((_, h)) = sim.world().ray_cast(o, d, 1.15 * lang + 0.2 + weiter, &filter) else { continue };
+                // (the wall at the map's edge is for those on the ground)
+                if j.raum.is_some() && flugplatz::draussen(h.point.x, h.point.z) {
+                    continue;
+                }
+                let zu = -v.dot(h.normal);
+                if k == 0 {
+                    j.bis_boden = h.t / tempo;
+                }
+                if h.t < 1.15 * lang + 0.2 && zu > if j.auf_raedern() && h.normal.y > 0.7 { 9.0 } else { 5.0 } {
+                    schlaegt = Some((h.point, h.normal));
+                    break;
+                }
+            }
+        }
+        // ---- a wing tip on the ground
+        if !j.boden && f.ueber < 6.0 && !aussen && tempo > 12.0 {
+            let sp = self.bau.luft.as_ref().and_then(|x| x.jet.as_ref()).map_or(Vec3::new(5.4, 2.3, -2.0), |x| x.spitze);
+            for (k, x) in [sp.x, -sp.x].into_iter().enumerate() {
+                let p = l.transform_point(Vec3::new(x, sp.y, sp.z));
+                if sim.world().ray_cast(p + Vec3::new(0.0, 3.0, 0.0), -Vec3::Y, 3.0, &filter).is_some() {
+                    self.fluegel_schaden(k, 0.9 * DT);
+                }
+            }
+        }
+        if let Some((o, n)) = schlaegt {
+            self.zerschellen(sim, &mut f, &mut j, o, n, aussen);
+            f.jet = Some(j);
+            self.flug = Some(f);
+            return;
+        }
+        // (the wall at the map's edge does not hold it, nor does the ground it flies over; near it its body is there)
+        let rand = j.raum.is_some() && l.pos.x.abs().max(l.pos.z.abs()) > crate::munster::HALB - 60.0;
+        let fest = f.ueber < 12.0 && !aussen && !(rand && f.ueber > 1.2);
+        sim.set_layers(self.koerper, EBENE_PANZER, if fest { EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER } else { 0 });
+        f.vorher = v_neu - Vec3::new(0.0, G * DT, 0.0);
+        sim.set_velocity(self.koerper, v_neu, dreht);
+        let (fw, offen) = (j.fahrwerk, j.boden && tempo < 8.0);
+        let (ru, al, kl, rad) = (j.ruder, j.alpha, j.klappe, j.rad);
+        f.jet = Some(j);
+        self.flug = Some(f);
+        if !offen && da {
+            self.offen = false;
+        }
+        self.jet_gelenke(fw, ru, al, kl, rad);
+    }
+
+    /// the gun is fixed: the whole aircraft aims.  While it fires, or while somebody is before it near the mark, the nose goes there instead of
+    /// its way
+    pub(crate) fn jet_zielt(&mut self, sim: &Simulation, ziele: &[crate::beschuss::Ziel], feuert: bool) {
+        let starr = self.waffe().rohrwaffe();
+        let (o, nr, seit) = (self.lage(sim).pos, self.nr, self.seit);
+        let Some(j) = self.flug.as_mut().and_then(|f| f.jet.as_mut()) else { return };
+        let davor = || ziele.iter().enumerate().any(|(i, z)| {
+            let d = z.wanne_mitte() - o;
+            let l = d.length();
+            i != nr && !z.wrack && l < 2200.0 && l > 30.0 && d.dot(j.ziel) > 0.975 * l
+        });
+        let will = starr && !j.boden && (feuert || seit < 1.2 || davor());
+        j.zielt = hin(j.zielt, if will { 1.0 } else { 0.0 }, 1.6 * DT);
+    }
+
+    pub(crate) fn fluegel_schaden(&mut self, seite: usize, s: f64) {
+        for (m, t) in self.bau.module.iter().zip(self.schaden.teile.iter_mut()) {
+            if m.teil == Teil::Fluegel && usize::from(m.lo.x + m.hi.x < 0.0) == seite {
+                *t = (*t - s).max(0.0);
+            }
+        }
+    }
+
+    /// it ends here: at `o` in the ground, a house, a wood
+    fn zerschellen(&mut self, sim: &mut Simulation, f: &mut crate::flug::Flug, j: &mut Jet, o: Vec3, n: Vec3, aussen: bool) {
+        let v = j.vorher.1;
+        let flach = Vec3::new(v.x, 0.0, v.z);
+        let hin = einheit(flach, VORN);
+        let mut p = o + n * 0.4;
+        if !aussen {
+            let von = o + n * 2.0 + Vec3::new(0.0, 3.0, 0.0);
+            p.y = sim.world().ray_cast(von, -Vec3::Y, 400.0, &Filter::mask(EBENE_WELT)).map_or(p.y, |(_, h)| h.point.y);
+        }
+        let rot = Quat::from_axis_angle(Vec3::Y, atan2(hin.x, hin.z));
+        sim.set_iso(self.koerper, Iso::new(p + rot.rotate(self.bau.mitte) + Vec3::new(0.0, 0.05, 0.0), rot));
+        let weiter = if n.y > 0.6 && !aussen { hin * (0.07 * flach.length()).min(13.0) } else { Vec3::ZERO };
+        sim.set_velocity(self.koerper, weiter, Vec3::ZERO);
+        sim.set_layers(self.koerper, EBENE_PANZER, EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER);
+        (j.liegt, j.fahrwerk, j.unten, j.boden) = (aussen, 1.0, true, true);
+        (j.gas, j.nb, j.schirm) = ([0.0; 2], [0.0; 2], 0.0);
+        (f.vorher, f.aufprall, f.ueber, f.luft) = (weiter, 60.0, 0.0, false);
+        self.schaden.struktur = 0.0;
+    }
+
+    /// the joints that only it has: their stand from its state (FAHRZEUG.md: nutzen "jet")
+    fn jet_gelenke(&mut self, fahrwerk: f64, ruder: [f64; 3], alpha: f64, klappe: f64, rad: f64) {
+        let [nick, roll, gier] = ruder;
+        let bau = self.bau.clone();
+        for (g, w) in bau.gelenke.iter().zip(self.gelenke.iter_mut()).filter(|(g, _)| g.nutzen == crate::bauart::Nutzen::Jet) {
+            let links = if g.name.ends_with("links") { 1.0 } else { -1.0 };
+            let n = g.name.as_str();
+            *w = if n.starts_with("rad ") {
+                game::camera::wrap_angle(rad)
+            } else if n.starts_with("bein") {
+                g.bis * (1.0 - stufe(0.28, 1.0, fahrwerk))
+            } else if n.starts_with("klappe") {
+                g.bis * (1.0 - stufe(0.0, 0.30, fahrwerk))
+            } else if n.starts_with("canard") {
+                g.bis * nick
+            } else if n.starts_with("flaperon") {
+                g.bis * clamp(-0.65 * nick + links * roll, -1.0, 1.0)
+            } else if n.starts_with("vorfluegel") {
+                g.bis * stufe(0.06, 0.30, alpha)
+            } else if n.starts_with("seitenruder") {
+                g.bis * gier
+            } else if n.starts_with("luftbremse") {
+                g.bis * klappe
+            } else {
+                continue;
+            };
+        }
+    }
+
+    /// the pilot's eye (his head turned to the mark), the camera behind the aircraft: calm, level with the horizon, the aircraft a little below
+    pub(crate) fn ansicht_jet(&self, sim: &Simulation) -> Option<game::View> {
+        let j = self.jet()?;
+        let l = self.lage(sim);
+        let vorn = l.rot.rotate(VORN);
+        let (ziel, oben) = if j.ziel == Vec3::ZERO { (einheit(Vec3::new(vorn.x, 0.0, vorn.z), VORN), Vec3::Y) } else { (j.ziel, j.oben) };
+        if self.platz != Platz::Kommandant {
+            let eye = l.transform_point(self.bau.luft.as_ref().map_or(Vec3::ZERO, |f| f.pilot));
+            // (in the cockpit's own frame: his head goes as far as a head goes)
+            let w = crate::panzer::im_rumpf(&l, ziel);
+            let (gier, hoch) = (clamp(w[0] + j.umsehen[0], -2.3, 2.3), clamp(w[1] + j.umsehen[1], -0.75, 1.25));
+            let q = l.rot.mul(crate::panzer::dreh([gier, hoch]));
+            return Some(game::View { eye, forward: q.rotate(VORN), up: q.rotate(Vec3::Y) });
+        }
+        let rechts = ziel.cross(oben);
+        let q = Quat::from_axis_angle(oben, j.umsehen[0]).mul(Quat::from_axis_angle(rechts, j.umsehen[1]));
+        let (f, up) = (q.rotate(ziel), q.rotate(oben));
+        // (faster: a little farther behind)
+        let weit = j.abstand + 2.6 * stufe(60.0, 260.0, j.tempo) + 1.6 * 0.5 * (j.nb[0] + j.nb[1]);
+        let um = l.transform_point(Vec3::new(0.0, 2.2, -1.0)) + up * (0.21 * weit);
+        let mut eye = um - f * weit;
+        if j.raum.is_some() && flugplatz::draussen(eye.x, eye.z) {
+            eye.y = eye.y.max(crate::munster::fern(eye.x, eye.z) + 1.5);
+        } else if let Some((_, h)) = sim.world().ray_cast(um, -f, weit + 0.6, &Filter::mask(EBENE_WELT | EBENE_TUER)) {
+            if !flugplatz::draussen(h.point.x, h.point.z) || j.raum.is_none() {
+                eye = um - f * (h.t - 0.6).max(1.0);
+            }
+        }
+        Some(game::View { eye, forward: f, up })
+    }
+
+    /// where a bomb that leaves now without a target comes down (its place, the seconds until then)
+    pub fn bombe_faellt(&self, sim: &Simulation) -> Option<(Vec3, f64)> {
+        let l = self.lage(sim);
+        let (mut p, mut v) = (l.pos, sim.velocity(self.koerper)?.0);
+        let weit = self.jet()?.raum.is_some();
+        let dt = 0.1;
+        for k in 0..400 {
+            let n = p + v * dt - Vec3::new(0.0, 0.5 * G * dt * dt, 0.0);
+            let d = n - p;
+            let lang = d.length().max(1e-9);
+            if weit && flugplatz::draussen(n.x, n.z) {
+                let h = crate::munster::fern(n.x, n.z);
+                if n.y < h {
+                    return Some((Vec3::new(n.x, h, n.z), k as f64 * dt));
+                }
+            } else if let Some((_, h)) = sim.world().ray_cast(p, d * (1.0 / lang), lang, &Filter::mask(EBENE_WELT | EBENE_TUER)) {
+                return Some((h.point, (k as f64 + h.t / lang) * dt));
+            }
+            p = n;
+            v.y -= G * dt;
+        }
+        None
+    }
+}

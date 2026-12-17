@@ -558,6 +558,26 @@ const MI_28N: Werte = Werte {
     ..KA_52
 };
 
+/// an aircraft with fixed wings (how it flies: jet.rs): two engines, a gun in the wing's root, missiles and bombs under it
+const EUROFIGHTER: Werte = Werte {
+    masse: 15_800.0,
+    vor: 410.0,
+    zurueck: 0.0,
+    anzug: 11.0,
+    kraft: 150.0,
+    wenden: 0.6,
+    drehzahl: [4000.0, 10_000.0],
+    turm_tempo: 1.0,
+    rohr_tempo: 1.0,
+    schwenk: 0.0,
+    rohr: [0.0, 0.0],
+    stabil: Stabil::Nichts,
+    zoom: [1.0, 1.0, 1.0],
+    zoom_tempo: [1.0, 1.0, 1.0],
+    waffen: &[BK_27, IRIS_T, METEOR, BRIMSTONE, LENKBOMBE],
+    ..KA_52
+};
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -619,6 +639,7 @@ arten! {
     Bradley "m2a3_bradley" "Bradley" "In den Bradley steigen" 0 BRADLEY;
     T64Bv "t_64bv" "T-64BV" "In den T-64BV steigen" 0 T_64BV;
     Leguan "brueckenleger_leguan" "Leguan" "In den Leguan steigen" 0 LEGUAN;
+    Eurofighter "eurofighter" "Eurofighter" "In den Eurofighter steigen" 0 EUROFIGHTER;
 }
 
 impl Art {
@@ -657,9 +678,14 @@ impl Art {
         self.datei() == "bergepanzer_bueffel"
     }
 
-    /// a helicopter
+    /// a helicopter, a jet
     pub fn fliegt(self) -> bool {
         TAFEL[self.nr()].fliegt
+    }
+
+    /// an aircraft with fixed wings: what it can do in the air
+    pub fn jet(self) -> Option<crate::jet::Jetwerte> {
+        (self.datei() == "eurofighter").then_some(crate::jet::EUROFIGHTER)
     }
 
     pub fn werte(self) -> Werte {

@@ -42,7 +42,7 @@ use crate::beschuss::{strahl, Treff, Ziel};
 use crate::flug::Flug;
 use crate::spiel::{DT, REICHWEITE};
 use crate::umfeld::{Laut, LautArt};
-use crate::waffen::{Flug as Flugart, Waffe, WaffenStand};
+use crate::waffen::{Flug as Flugart, Sucht, Waffe, WaffenStand};
 use crate::welt::{EBENE_AUTO, EBENE_LEUTE, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
 
 pub const GRAD: f64 = core::f64::consts::PI / 180.0;
@@ -134,6 +134,8 @@ pub struct Befehl {
     pub arbeit: bool,
     /// hook on, let go; lay the bridge, take it up
     pub kuppeln: bool,
+    /// (a jet in the air) its gear
+    pub auf: bool,
 }
 
 /// who the player is
@@ -476,7 +478,7 @@ impl Panzer {
             leitpunkt: None,
             feuerleit: None,
             abschuss_v: 0.0,
-            nebel: NEBEL_LADUNGEN,
+            nebel: if bau.art.jet().is_some() { crate::jet::FACKELN } else { NEBEL_LADUNGEN },
             nebel_laedt: 0.0,
             wirft: false,
             wolken: Vec::new(),
@@ -511,7 +513,11 @@ impl Panzer {
             gas: 0.0,
             ruhig: 0,
             ort,
-            flug: bau.luft.as_ref().map(|_| Flug::neu()),
+            flug: bau.luft.as_ref().map(|f| {
+                let mut x = Flug::neu();
+                x.jet = bau.art.jet().filter(|_| f.jet.is_some()).map(|w| alloc::boxed::Box::new(crate::jet::Jet::neu(w)));
+                x
+            }),
             auge: None,
             bau: bau.clone(),
             nr,
@@ -549,6 +555,7 @@ impl Panzer {
             tempo: sim.velocity(self.koerper).map_or(Vec3::ZERO, |v| v.0),
             turm_da: e.is_none_or(|e| e.turm_ab.is_none()),
             wrack: e.is_some(),
+            stoert: self.jet().is_some() && self.nebel_laedt > 0.0,
         }
     }
 
@@ -648,6 +655,9 @@ impl Panzer {
 
     /// the player's eye in the two seats inside (None: the commander, whose camera is the game's)
     pub fn ansicht(&self, sim: &Simulation) -> Option<View> {
+        if self.jet().is_some() {
+            return self.ansicht_jet(sim);
+        }
         let l = self.lage(sim);
         let (auge, rot) = match self.platz {
             Platz::Kommandant => return None,
@@ -692,7 +702,7 @@ impl Panzer {
     pub fn blickfeld(&self, feld: f64) -> f64 {
         match self.platz {
             Platz::Kommandant => feld,
-            Platz::Fahrer if self.flug.is_some() => feld,
+            Platz::Fahrer | Platz::Richtschuetze if self.flug.is_some() && (self.platz == Platz::Fahrer || self.jet().is_some()) => feld,
             Platz::Richtschuetze if self.feuerleit.is_some() => 45.0 * GRAD,
             Platz::Fahrer => if self.kzf { KZF_FELD } else { SCHLITZ_FELD },
             Platz::Richtschuetze => {
@@ -747,7 +757,12 @@ impl Panzer {
     /// somebody climbs in: the racks are full
     pub fn auffuellen(&mut self) {
         (self.waffen, self.mg) = (self.bau.w.waffen.iter().map(WaffenStand::voll).collect(), [Mg::voll(&self.bau); 2]);
-        self.nebel = NEBEL_LADUNGEN;
+        self.nebel = self.nebel_voll();
+    }
+
+    /// how many loads of smoke (a jet: groups of flares) it carries
+    pub fn nebel_voll(&self) -> u8 {
+        if self.jet().is_some() { crate::jet::FACKELN } else { NEBEL_LADUNGEN }
     }
 
     /// before the physics' step.  `ziele`: the tanks as this tick began
@@ -797,7 +812,7 @@ impl Panzer {
             Hand::Niemand => false,
         };
         if nebelt && self.nebel > 0 && self.nebel_laedt == 0.0 && !self.bau.nebel.is_empty() {
-            (self.nebel, self.nebel_laedt, self.wirft) = (self.nebel - 1, NEBEL_PAUSE, true);
+            (self.nebel, self.nebel_laedt, self.wirft) = (self.nebel - 1, if self.jet().is_some() { crate::jet::FACKEL_PAUSE } else { NEBEL_PAUSE }, true);
             self.laute.push(Laut { art: LautArt::Raketenstart, ort: l.transform_point(Vec3::new(0.0, self.bau.dach, 0.0)) });
         }
         // (the hatch is open while the commander stands in it)
@@ -822,7 +837,7 @@ impl Panzer {
             s.tick(w, DT, mal);
         }
         self.fangen(sim, ziele, hand);
-        self.leitpunkt = self.zielblick(sim).filter(|_| b.is_some() && self.waffe().flug == Flugart::Lenk).map(|v| self.blickpunkt(sim, ziele, &v, WEIT));
+        self.leitpunkt = self.zielblick(sim).filter(|_| b.is_some() && self.waffe().flug == Flugart::Lenk && self.jet().is_none()).map(|v| self.blickpunkt(sim, ziele, &v, WEIT));
         let w = self.waffe();
         // (a howitzer fires at its place only once it is laid)
         let gerichtet = self.feuerleit.is_none_or(|p| { let (q, _, _) = self.bogen(&l, p); game::camera::wrap_angle(q[0] - self.turm).abs() < 0.006 && (q[1] - self.rohr).abs() < 0.006 });
@@ -841,8 +856,20 @@ impl Panzer {
         }
         sim.set_gravity_scale(self.koerper, 1.0);
         if self.flug.is_some() {
+            self.jet_zielt(sim, ziele, druck || halten);
             self.fliegen(sim, faehrt.as_ref(), &l);
         }
+        // (an aircraft in the air, its legs away)
+        let rollt_frei = match self.jet() {
+            Some(j) if !j.auf_raedern() || self.flug.as_ref().is_some_and(|f| f.ueber > 2.5) => {
+                for k in self.ketten.iter_mut() {
+                    k.rollen = Default::default();
+                }
+                return;
+            }
+            Some(j) => !j.haelt,
+            None => false,
+        };
         // ---- the springs and the tracks on the ground
         let n = bau.n();
         let teil = bau.w.masse / (2.0 * n as f64);
@@ -851,7 +878,7 @@ impl Panzer {
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER);
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * ACHSEN);
         let rad = bau.antrieb == Antrieb::Rad;
-        let bremst = (faehrt.is_none_or(|b| b.bremse) || !bemannt || bau.antrieb == Antrieb::Luft) && !self.geschleppt;
+        let bremst = (faehrt.is_none_or(|b| b.bremse) || !bemannt || bau.antrieb == Antrieb::Luft) && !self.geschleppt && !rollt_frei;
         let rad = rad || bau.antrieb == Antrieb::Luft;
         // (the six places under a wheel: along its rim, on two lines across the track)
         let (dz, dx) = (0.675 * rr, 0.234 * bau.breite);
@@ -902,7 +929,7 @@ impl Panzer {
                 let grenze = kraft * DT;
                 let (griff, quer) = if rad { (0.85, 0.80) } else { (GRIFF, GRIFF_QUER) };
                 // (a wheel the motor does not turn rolls along; the brake is on all of them)
-                let tempo = if rad && !bau.getrieben[i] && !bremst || self.geschleppt { vp.dot(f) } else { kette.tempo };
+                let tempo = if rad && (!bau.getrieben[i] || rollt_frei) && !bremst || self.geschleppt { vp.dot(f) } else { kette.tempo };
                 let jl = clamp((tempo - vp.dot(f)) * teil * 0.8, -griff * grenze, griff * grenze);
                 let jq = clamp(-vp.dot(q) * teil * 0.8, -quer * grenze, quer * grenze);
                 kraefte.push((up * grenze + f * jl + q * jq, p));
@@ -974,7 +1001,9 @@ impl Panzer {
     /// the seats, what the player's eye and hand do in them
     fn setzen(&mut self, b: Option<&Befehl>) {
         let Some(b) = b else { return };
-        if let Some(p) = b.platz.filter(|p| *p != self.platz) {
+        // (an aircraft has one seat)
+        let platz = b.platz.map(|p| if p == Platz::Richtschuetze && self.jet().is_some() { Platz::Fahrer } else { p });
+        if let Some(p) = platz.filter(|p| *p != self.platz) {
             self.platz = p;
             // (the driver looks ahead, out of his visor)
             (self.kopf, self.kzf) = ([0.0; 2], false);
@@ -1085,7 +1114,12 @@ impl Panzer {
         if !(self.fang_uhr + self.nr as u64).is_multiple_of(JEDEN) && self.fang.is_none_or(|f| ziele.get(f.0).is_some_and(|z| !z.wrack)) {
             return;
         }
+        // (an aircraft's weapons look where its pilot wants to go, as far as each of them can)
+        let w = self.waffe();
+        let (reicht, kegel) = if w.reichweite > 0.0 { (w.reichweite, w.kegel) } else { (2500.0, if radar { 0.92 } else { 0.978 }) };
+        let eigen = self.jet().map(|j| (self.lage(sim).transform_point(self.bau.mitte), einheit(j.ziel, VORN)));
         let (o, d) = match (self.zielblick(sim), hand) {
+            _ if eigen.is_some() => eigen.unwrap_or((Vec3::ZERO, VORN)),
             (Some(v), Hand::Spieler(_)) => (v.eye, v.forward),
             _ => {
                 let (m, r) = self.bohrung(sim);
@@ -1094,17 +1128,19 @@ impl Panzer {
             }
         };
         let mut best: Option<(f64, usize)> = None;
-        for (i, z) in ziele.iter().enumerate().filter(|(i, z)| *i != self.nr && !z.wrack && (!radar || z.luft && z.seite != self.seite)) {
+        for (i, z) in ziele.iter().enumerate().filter(|(i, z)| *i != self.nr && !z.wrack && (!radar || z.luft && z.seite != self.seite && !z.stoert) && (w.sucht == Sucht::Alles || z.luft == (w.sucht == Sucht::Luft))) {
             let w = z.wanne_mitte() - o;
             let weit = w.length();
             let c = w.dot(d) / weit.max(1.0);
+            // (an aircraft's: rather one of the other side)
+            let rang = c + if eigen.is_some() && z.seite != self.seite { 0.03 } else { 0.0 };
             // (12 degrees about the middle, 2.5 km, nothing of the town before it)
             if verdeckt(&self.wolken, o, z.wanne_mitte()) {
                 continue;
             }
             // (the radar looks wider)
-            if weit < 2500.0 && c > if radar { 0.92 } else { 0.978 } && best.is_none_or(|b| c > b.0) && sim.world().ray_cast(o, w * (1.0 / weit), weit - 2.5, &Filter::mask(EBENE_WELT | EBENE_TUER)).is_none() {
-                best = Some((c, i));
+            if weit < reicht && c > kegel && best.is_none_or(|b| rang > b.0) && sim.world().ray_cast(o, w * (1.0 / weit), weit - 2.5, &Filter::mask(EBENE_WELT | EBENE_TUER)).is_none() {
+                best = Some((rang, i));
             }
         }
         self.fang = best.map(|(_, i)| (i, match self.fang {
@@ -1213,6 +1249,17 @@ impl Panzer {
         let l = self.lage(sim);
         let k = self.waffen[self.wahl].fiel as usize;
         let voraus = l.rot.rotate(VORN);
+        // (what hangs under an aircraft falls off its rail and goes where its nose points)
+        if let Some(t) = self.bau.luft.as_ref().and_then(|f| f.jet.as_ref()) {
+            let meine: Vec<Vec3> = t.lasten.iter().filter(|x| x.waffe == self.wahl).map(|x| x.ort).collect();
+            let p = l.transform_point(meine.get(k.wrapping_sub(1) % meine.len().max(1)).copied().unwrap_or(self.bau.mitte));
+            self.ruhig = 0;
+            self.seit = 1.0e6;
+            self.abschuss = Some((p - l.rot.rotate(Vec3::Y) * 0.4, voraus, self.fang.filter(|f| f.1 >= FANG).map(|f| f.0)));
+            self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: p, richtung: voraus, kaliber: w.kaliber, flug: w.flug });
+            self.laute.push(Laut { art: if w.gleitet { LautArt::Gurt } else { LautArt::Raketenstart }, ort: p });
+            return;
+        }
         let (o, r, ziel) = if w.flug == Flugart::Lenk {
             let i = an_iso(&self.bau, &l, self.turm, self.rohr, &self.gelenke, self.bau.raketen_an);
             let n = self.bau.raketen.len().max(1);
@@ -1253,7 +1300,7 @@ impl Panzer {
         let rechner = self.bau.w.rechner;
         let (m, r) = self.muendung_von(sim, w);
         // to what the sight's middle shows; a tank that measures the distance lifts the gun for the shell's drop
-        let d = match self.zielblick(sim).filter(|_| spieler) {
+        let d = match self.zielblick(sim).filter(|_| spieler && self.jet().is_none()) {
             Some(v) => {
                 let mut p = self.blickpunkt(sim, ziele, &v, WEIT);
                 if rechner {
@@ -1402,11 +1449,21 @@ impl Panzer {
     /// a second beside a lorry with ammunition -> whether something was missing
     pub fn munition_nehmen(&mut self) -> bool {
         let mut fehlt = false;
+        let (starr, voll_nebel) = (self.jet().is_some(), self.nebel_voll());
+        if let Some(j) = self.flug.as_mut().and_then(|f| f.jet.as_mut()).filter(|j| !j.schirm_da) {
+            j.schirm_da = true;
+            fehlt = true;
+        }
         for (w, s) in self.bau.w.waffen.iter().zip(self.waffen.iter_mut()) {
             let leer = w.vorrat.saturating_sub(s.alle());
             if leer > 0 {
                 s.vorrat += leer.min(w.vorrat.div_ceil(25));
                 fehlt = true;
+                // (under an aircraft it is hung up at once)
+                if starr {
+                    let n = s.vorrat.min(w.magazin - s.drin.min(w.magazin));
+                    (s.drin, s.vorrat) = (s.drin + n, s.vorrat - n);
+                }
             }
         }
         let (gurt, voll) = (self.bau.w.gurt, self.bau.w.mg_vorrat);
@@ -1417,7 +1474,7 @@ impl Panzer {
                 fehlt = true;
             }
         }
-        if self.nebel < NEBEL_LADUNGEN && !self.bau.nebel.is_empty() {
+        if self.nebel < voll_nebel && !self.bau.nebel.is_empty() {
             self.nebel += 1;
             fehlt = true;
         }
@@ -1526,8 +1583,27 @@ impl Panzer {
             raketen: self.bau.w.waffen.iter().zip(&self.waffen).find(|(w, _)| w.flug == Flugart::Lenk).map_or(0, |(_, s)| s.drin),
             reifen: self.schaden.reifen,
             bruecke_weg: self.bruecke_weg,
+            jet: self.jet().map(|j| Jetstand { nb: j.nb, gas: j.gas, schirm: j.schirm, tempo: j.tempo, last: j.last, alpha: j.alpha, leer: j.leer, boden: j.boden, traegt: core::array::from_fn(|k| self.waffen.get(k).map_or(0, |s| s.drin)) }),
         }
     }
+}
+
+/// what a picture needs of a jet besides
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Jetstand {
+    /// the engines: the afterburner, the dry push (left, right)
+    pub nb: [f64; 2],
+    pub gas: [f64; 2],
+    /// the braking parachute, how fast it is, g, the angle to the air
+    pub schirm: f64,
+    pub tempo: f64,
+    pub last: f64,
+    pub alpha: f64,
+    /// its pilot and the canopy are gone
+    pub leer: bool,
+    pub boden: bool,
+    /// what still hangs there, by the number of the weapon
+    pub traegt: [u32; 6],
 }
 
 pub const VORN: Vec3 = Vec3::new(0.0, 0.0, 1.0);
@@ -1648,6 +1724,7 @@ pub struct Stand {
     pub reifen: u16,
     /// its bridge lies somewhere else
     pub bruecke_weg: bool,
+    pub jet: Option<Jetstand>,
 }
 
 /// the most joints a vehicle has
@@ -1656,7 +1733,8 @@ pub const GELENKE: usize = 24;
 impl Stand {
     /// between two ticks (k: 0 the first, 1 the second)
     pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
-        if (a.lage.pos - b.lage.pos).length() > 3.0 {
+        // (a jet makes ten metres in a tick)
+        if (a.lage.pos - b.lage.pos).length() > if b.jet.is_some() { 14.0 } else { 3.0 } {
             return *b;
         }
         let m = |x: f64, y: f64| x + (y - x) * k;
