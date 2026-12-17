@@ -551,11 +551,11 @@ impl Teile {
                 v
             }
         };
-        let mut d = TerrainDesc::new(TerrainLayer::new(stoffe[0], 11.0));
+        let mut d = TerrainDesc::new(TerrainLayer::new(stoffe[0], 6.0));
         d.spacing = RASTER;
         d.levels = 6;
         for k in 1..4 {
-            d.layers[k] = Some(TerrainLayer::new(stoffe[k], [0.0, 9.0, 7.0, 8.0][k]));
+            d.layers[k] = Some(TerrainLayer::new(stoffe[k], [0.0, 4.0, 4.0, 4.0][k]));
         }
         (d.sharpness, d.normals, d.triplanar) = (0.16, true, false);
         s.set_terrain(Some(&d.for_class(q.class))).map_err(fehler)?;

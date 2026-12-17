@@ -102,7 +102,7 @@ fn gras(variante, stufe) {
       let t = fern ? 0.2 : math.sqrt((j + 0.3) / n)
       let l = q[3] * (1.16 - 0.30 * t) * zw(zi, 0.88, 1.1) * (fern ? 1.1 : 1.0)
       let p = c + vec(math.sin_deg(az), 0, math.cos_deg(az)) * (q[2] * t)
-      halme.push(w.stelle(k, p, l * (fern ? 1.5 : zw(zi, 0.85, 1.1)), l, fern ? 45 * j : zw(zi, -80, 80), fern ? 0 : 30.0 * t + zw(zi, -5, 5), az).normals_from(von, 0.9))
+      halme.push(w.stelle(k, p, l * (fern ? 1.5 : zw(zi, 0.85, 1.1)), l, fern ? 45 * j - az : zw(zi, -80, 80), fern ? 0 : 30.0 * t + zw(zi, -5, 5), az).normals_from(von, 0.9))
     }
   }
   return [w.teil(geom.merge(halme), "gras_halme", "halme")]
