@@ -225,6 +225,21 @@ const BOXER: Werte = Werte {
     ..LEOPARD
 };
 
+/// the Boxer with a gun against what flies: its radar leads the barrel
+const SKYRANGER_35: Werte = Werte {
+    masse: 38_500.0,
+    turm_tempo: 110.0 * GRAD,
+    turm_auf: 7.0,
+    rohr_tempo: 80.0 * GRAD,
+    rohr_auf: 6.0,
+    rohr: [-10.0 * GRAD, 85.0 * GRAD],
+    radar: true,
+    waffen: &[KDG_35],
+    gurt: 200,
+    mg_vorrat: 1200,
+    ..BOXER
+};
+
 /// a light open car with a machine gun on a post: fast, small, and nothing on it stops a bullet
 const JEEP: Werte = Werte {
     masse: 2_350.0,
@@ -368,6 +383,7 @@ arten! {
     UhTiger "uh_tiger" "UH Tiger" "In den UH Tiger steigen" 0 UH_TIGER;
     TigreHad "tigre_had" "Tigre HAD" "In den Tigre HAD steigen" 0 TIGRE_HAD;
     Jeep "jeep" "Wolf" "In den Wolf steigen" 0 JEEP;
+    Skyranger35 "skyranger_35" "Skyranger 35" "In den Skyranger steigen" 0 SKYRANGER_35;
 }
 
 impl Art {
