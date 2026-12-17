@@ -46,6 +46,9 @@ pub const KINDS: &[(&str, &str)] = &[
     ("hair", "Haar (Strähnen entlang v)"),
     ("paint", "glatte gestrichene Fläche (Rahmen, Schilder)"),
     ("camo", "gespritzter Tarnanstrich: breite Bänder in color2 und Rotbraun auf color, Staub und abgestoßene Stellen (Experiment Tiger)"),
+    ("camo_nato", "Dreifarb-Fleckentarn mit klaren Rändern: color die Grundfarbe, color2 die zweite, dazu Schwarz (Experiment Panzer)"),
+    ("armor_paint", "einfarbiger Anstrich auf gewalztem oder gegossenem Panzerstahl, mit Staub und weichen dunkleren Stellen (Experiment Panzer)"),
+    ("burnt", "ausgebrannter Panzerstahl: Rost, Asche, Ruß; wear 1 ganz verbrannt, 0.3 noch viel Farbe (color, color2 als Flecken) unter Ruß (Experiment Panzer)"),
 ];
 
 /// what a material asks the generator for
@@ -742,6 +745,60 @@ fn camo(s: &TexSpec, u: f64, v: f64) -> Px {
     Px { c, h: 0.5 + 0.25 * (walz - 0.5) + 0.25 * (blot - 0.5) - 0.2 * ab, r: 0.62 + 0.12 * blot + 0.15 * staub, m: 0.0, a: 1.0 }
 }
 
+/// (experiment, the tanks) what lies on every paint of a tank: a little unevenness of the steel, dust, a few soft darker places
+fn stahlanstrich(s: &TexSpec, u: f64, v: f64, c: [f64; 3]) -> Px {
+    let seed = s.seed;
+    let blot = fbm(u, v, 6, 6, 3, seed);
+    let walz = vnoise(u * 96.0, v * 96.0, 96, 96, seed ^ 1);
+    let mut c = scale(c, 0.90 + 0.18 * blot);
+    let staub = smoothstep(0.55, 0.85, fbm(u, v, 9, 9, 3, seed ^ 2)) * s.wear;
+    c = mix(c, [0.62, 0.55, 0.42], staub * 0.30);
+    let ab = smoothstep(0.66, 0.84, fbm(u + 0.02 * (walz - 0.5), v + 0.02 * (blot - 0.5), 22, 22, 3, seed ^ 3)) * s.wear;
+    c = mix(c, scale(c, 0.70), ab * 0.5);
+    Px { c, h: 0.5 + 0.25 * (walz - 0.5) + 0.25 * (blot - 0.5), r: 0.62 + 0.12 * blot + 0.15 * staub, m: 0.0, a: 1.0 }
+}
+
+fn armor_paint(s: &TexSpec, u: f64, v: f64) -> Px {
+    stahlanstrich(s, u, v, s.color.unwrap_or([0.30, 0.31, 0.20]))
+}
+
+/// (experiment, the tanks) large patches with clear edges: the ground colour, the second, black
+fn camo_nato(s: &TexSpec, u: f64, v: f64) -> Px {
+    let seed = s.seed;
+    let grund = s.color.unwrap_or([0.27, 0.32, 0.22]);
+    let zwei = s.color2.unwrap_or([0.35, 0.24, 0.18]);
+    let z = 0.012 * (vnoise(u * 40.0, v * 40.0, 40, 40, seed ^ 7) - 0.5);
+    let a = smoothstep(0.540, 0.552, fbm(u, v, 3, 3, 2, seed ^ 11) + z);
+    let b = smoothstep(0.575, 0.587, fbm(u, v, 4, 4, 2, seed ^ 12) + z);
+    let c = mix(mix(grund, zwei, a), [0.085, 0.085, 0.08], b);
+    stahlanstrich(s, u, v, c)
+}
+
+/// (experiment, the tanks) steel after a fire: rust in browns, ash where it was hottest, soot in clouds and running down, and, the less `wear`,
+/// the more of the old paint under it
+fn burnt(s: &TexSpec, u: f64, v: f64) -> Px {
+    let seed = s.seed;
+    let farbe = s.color.unwrap_or([0.45, 0.38, 0.25]);
+    let zwei = s.color2.unwrap_or(farbe);
+    let gross = fbm(u, v, 3, 3, 3, seed);
+    let fein = fbm(u, v, 14, 14, 3, seed ^ 1);
+    let korn = vnoise(u * 110.0, v * 110.0, 110, 110, seed ^ 2);
+    // rust: from a dark brown to orange
+    let rost = mix([0.205, 0.115, 0.080], [0.46, 0.255, 0.135], smoothstep(0.30, 0.75, 0.55 * fein + 0.45 * gross));
+    let mut c = scale(rost, 0.85 + 0.3 * korn);
+    // ash: grey-white, in the middle of the hottest places
+    let asche = smoothstep(0.60, 0.78, fbm(u, v, 5, 5, 3, seed ^ 3)) * s.wear;
+    c = mix(c, [0.56, 0.53, 0.49], asche * 0.75);
+    // the old paint where the fire did not reach
+    let alt = smoothstep(s.wear - 0.16, s.wear + 0.10, 1.0 - fbm(u, v, 4, 4, 3, seed ^ 4) * 0.9) * (1.0 - smoothstep(0.85, 1.0, s.wear));
+    let farben = mix(farbe, zwei, smoothstep(0.50, 0.54, fbm(u, v, 3, 3, 2, seed ^ 5)));
+    c = mix(c, scale(farben, 0.62 + 0.3 * fein), alt);
+    // soot: clouds, and streaks along v
+    let russ = smoothstep(0.50, 0.80, 0.6 * fbm(u, v, 4, 4, 3, seed ^ 6) + 0.4 * fbm(u, v, 24, 3, 2, seed ^ 8));
+    c = mix(c, [0.045, 0.042, 0.040], russ * 0.85);
+    Px { c, h: 0.5 + 0.45 * (korn - 0.5) + 0.35 * (fein - 0.5) - 0.2 * alt, r: 0.88 + 0.1 * fein, m: 0.0, a: 1.0 }
+}
+
 fn rubber(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
     let base = s.color.unwrap_or([0.11, 0.11, 0.1]);
@@ -865,7 +922,8 @@ fn look(kind: &str) -> Look {
         "beaver_tile" => l(0.02, 1.6, 0.5, 0.02),
         "slate" => l(0.01, 1.4, 0.4, 0.02),
         "cast_iron" => l(0.0015, 1.2, 0.4, 0.01),
-        "camo" => l(0.0012, 0.8, 0.25, 0.012),
+        "camo" | "camo_nato" | "armor_paint" => l(0.0012, 0.8, 0.25, 0.012),
+        "burnt" => l(0.0022, 1.1, 0.35, 0.012),
         "brass" | "zinc" | "lacquer" => l(0.0005, 0.6, 0.2, 0.01),
         "glass" => l(0.0008, 0.2, 0.0, 0.02),
         "rubber" => l(0.002, 1.2, 0.3, 0.005),
@@ -907,6 +965,9 @@ fn texel(s: &TexSpec, u: f64, v: f64) -> Px {
         "glass" => glass(s, u, v),
         "lacquer" => lacquer(s, u, v),
         "camo" => camo(s, u, v),
+        "camo_nato" => camo_nato(s, u, v),
+        "armor_paint" => armor_paint(s, u, v),
+        "burnt" => burnt(s, u, v),
         "rubber" => rubber(s, u, v),
         "wool" => wool(s, u, v),
         "linen" => linen(s, u, v),

@@ -1,20 +1,21 @@
 // (Experiment) Der Turm des Tigers mit Kuppel, Luken, Kasten und Ersatzgliedern, die Blende, das Rohr und der Deckel der Kuppel
-// (tiger_fahrwerk.jfs hat den Bezug und die Werkzeuge).
+// (PANZER.md sagt, in welchem Bezug).
 
 let ht = import("../stilprobe/haus_teile.jfs")
 let M = import("tiger_masse.jfs")
 let f = import("tiger_fahrwerk.jfs")
+let wz = import("panzer_werkzeug.jfs")
 let w = import("tiger_wanne.jfs")
 
 let teil = ht.teil
 let kiste = ht.kiste
-let zy = f.zy
-let um_x = f.um_x
-let um_z = f.um_z
-let naht = f.naht
-let griff = f.griff
-let runde = f.runde
-let platte = f.platte
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let naht = wz.naht
+let griff = wz.griff
+let runde = wz.runde
+let platte = wz.platte
 let TARN = f.TARN
 let STAHL = f.STAHL
 let DUNKEL = f.DUNKEL
@@ -48,7 +49,7 @@ fn _kuppel(add) {
   let KH = M.KUPPEL_Y
   add(o(geom.lathe([[0.315, TO - 0.02], [0.415, TO - 0.02], [0.415, KH - 0.045], [0.400, KH - 0.020], [0.375, KH], [0.315, KH]], 56, 35)), TARN, "kuppel")
   add(o(geom.lathe([[0.410, TO - 0.02], [0.450, TO - 0.02], [0.450, TO + 0.016], [0.425, TO + 0.030], [0.410, TO + 0.030]], 56, 30)), TARN, "kuppel flansch")
-  add(o(f.kranz_y(16, 0.434, TO + 0.018, 0.010, 0.010)), STAHL, "kuppel schrauben")
+  add(o(wz.kranz_y(16, 0.434, TO + 0.018, 0.010, 0.010)), STAHL, "kuppel schrauben")
   let lip = []
   let sl = []
   for k in 0..5 {
@@ -104,7 +105,7 @@ fn turm(nummer = "131") {
   add(geom.difference(geom.prism(_grund(0), TO - TU).move(0, TU, 0), schnitt), TARN, "wand")
   // das Dach sitzt in den Wänden: die Naht um seine Kante; die vorderen Kanten
   add(geom.sweep(profile.circle(0.008, 6), [[p[0], _dach(p[1]) + 0.001, p[1]] for p in _grund(0.075)], true, 60), TARN, "dachnaht")
-  add(f.beide(naht([[TX - 0.002, TU + 0.01, TV - 0.002], [TX - 0.002, _dach(TV) - 0.005, TV - 0.002]], 0.008)), TARN, "naehte")
+  add(wz.beide(naht([[TX - 0.002, TU + 0.01, TV - 0.002], [TX - 0.002, _dach(TV) - 0.005, TV - 0.002]], 0.008)), TARN, "naehte")
   _kuppel(add)
   // ---- die Luke des Ladeschützen rechts, sein Winkelspiegel, der Lüfter
   add(platte([runde(-0.275, -0.235, 0.275, 0.235, 0.05)], TO - 0.004, 0.022).move(-0.46, 0, -0.06), TARN, "ladeluke rahmen")
@@ -120,7 +121,7 @@ fn turm(nummer = "131") {
   add(geom.merge(w.pilz(0.150, 0.080).move(0.02, _dach(0.36) - 0.010, 0.36), geom.lathe([[0, 0], [0.175, 0], [0.175, 0.010], [0, 0.012]], 32, 30).move(0.02, _dach(0.36) - 0.010, 0.36)), TARN, "luefter")
   // zwei Hebezapfen an den Seiten
   let oe = um_x([[0, -0.01], [0.040, -0.01], [0.040, 0.030], [0.052, 0.034], [0.052, 0.046], [0, 0.048]], 20, 30)
-  add(f.beide(oe.move(0.962, 0.68, 0.845)), TARN, "hebezapfen")
+  add(wz.beide(oe.move(0.962, 0.68, 0.845)), TARN, "hebezapfen")
   _kasten(add)
   _ersatz(add)
   // ---- rechts hinten der Notausstieg
@@ -149,7 +150,7 @@ fn rohr() {
   add(guss.mesh(2), TARN, "blende")
   add(um_z([[0, 0.20], [0.275, 0.20], [0.268, 0.315], [0.235, 0.370], [0.185, 0.395], [0, 0.395]], 48, 35), TARN, "wulst")
   add(um_z([[0, 0.38], [0.172, 0.38], [0.168, 0.600], [0.156, 0.625], [0, 0.625]], 44, 35), TARN, "huelse")
-  add(f.kranz_x(10, 0.205, 0.386, 0.012, 0.014).rotate_y(-90), STAHL, "schrauben")
+  add(wz.kranz_x(10, 0.205, 0.386, 0.012, 0.014).rotate_y(-90), STAHL, "schrauben")
   // links zwei Löcher der Optik unter ihrem Regenblech, rechts das MG
   let ring = um_z([[0.022, 0.20], [0.046, 0.20], [0.046, 0.280], [0.040, 0.288], [0.022, 0.288]], 20, 30)
   let loch = um_z([[0, 0.20], [0.023, 0.20], [0.023, 0.282], [0, 0.282]], 16, 30)

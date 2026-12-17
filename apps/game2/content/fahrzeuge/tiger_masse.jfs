@@ -1,35 +1,57 @@
-// (Experiment) Die Maße des Tigers, die das Modell (tiger_*.jfs) und das Spiel (game2_core/panzer.rs) teilen.  Nur Zahlen und Listen.
-// Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// (Experiment) Die Maße des Tigers (Ausf. E): was PANZER.md für jeden Panzer verlangt, dazu ein paar Zahlen nur für das Modell.  Nur
+// Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der
+// aufliegenden Kette.
+let NAME = "Tiger"
 
-// das Laufwerk: acht Achsen je Seite im Abstand von 515 mm, die Rollen 80 cm im Durchmesser
-let ACHSEN = 8
-let ABSTAND = 0.515
+// ---- das Laufwerk: acht Achsen je Seite im Abstand von 515 mm, die Rollen 80 cm im Durchmesser, geschachtelt
+let ACHSEN_Z = [1.8025, 1.2875, 0.7725, 0.2575, -0.2575, -0.7725, -1.2875, -1.8025]
+let ROLLEN_ART = ["a", "b", "a", "b", "a", "b", "a", "b"]
 let ROLLE_R = 0.40
-let ROLLE_Y = 0.487          // ihre Mitte, in Ruhe
-let SPUR = 1.415             // die Mitte der Kette
-// die drei Rollen einer Achse, von der Mitte der Kette nach außen gerechnet: ungerade Achsen (A), gerade (B)
-let ROLLEN_A = [0.300, -0.043, -0.195]
-let ROLLEN_B = [0.210, 0.043, -0.300]
-let ARM = 0.430              // der Schwingarm: Drehpunkt bis Achse
-let ARM_Y = 0.700            // sein Drehpunkt
+let ROLLE_Y = 0.487
+let AUS = 0.13
+let EIN = 0.17
+let SPUR = 1.415
+let ARM = 0.430
+let ARM_X = 1.020
+let ARM_Y = 0.700
+let ARM_NACH = [1, 1, 1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = true         // rechts zeigen die Arme nach vorn
 
-// die Kette: die Linie durch ihre Bolzen; so weit liegt sie über dem Boden und über der Lauffläche der Rollen
+// ---- die Kette
 let GLIEDER = 96
 let TEILUNG = 0.130
+let KETTENBREITE = 0.725
 let BOLZEN_Y = 0.052
 let AUF_ROLLE = 0.035
-let ZAEHNE = 20              // des Triebrads: sein Teilkreis ist ZAEHNE * TEILUNG / (2 pi)
-let KRANZ = 0.249            // seine Zahnkränze neben der Mitte der Kette: zwischen den Rollen der ersten Achse
-let TRIEB = [2.550, 0.760]   // z, y des Triebrads
-let LEIT = [-2.450, 0.660]   // des Leitrads
+let DURCHHANG = 0.010
+let ZAEHNE = 20
+let TRIEB = [2.550, 0.760]
+let LEIT = [-2.450, 0.660]
 let LEIT_R = 0.300
+let STUETZROLLEN = []
 
-// die Wanne und der Turm
-let DACH = 1.780             // das Wannendach
-let TURM_Z = 0.150           // die Mitte des Turmkranzes
-let ZAPFEN = [0.425, 0.860]  // y, z der Schildzapfen im Turm
-let MUENDUNG = 4.300         // die Mündung vor den Schildzapfen
-let RUECKLAUF = 0.580        // so weit läuft das Rohr zurück
-let KUPPEL = [0.460, -0.300] // x, z der Kommandantenkuppel im Turm
-let KUPPEL_Y = 1.100         // ihr Rand über dem Wannendach
-let BUG_MG = [-0.620, 1.535, 1.935] // die Mitte der Kugel des Bug-MGs in der Fahrerfront
+// ---- Wanne, Turm, Rohr
+let DACH = 1.780
+let TURM_Z = 0.150
+let ZAPFEN = [0.425, 0.860]
+let MUENDUNG = 4.300
+let RUECKLAUF = 0.580
+let KUPPEL = [0.460, -0.300]
+let KUPPEL_Y = 1.100
+let LUKE = [0.845, 1.104, -0.300, -90, 112]
+let ANTENNEN = [[-1.300, 1.780, -1.000]]
+let ANTENNEN_AM_TURM = false
+let SEHSCHLITZ = [0.620, 1.555, 1.780]
+let OPTIK = [0.445, 0.055, 0.360]
+let TURM_MG = [-0.420, 0.030, 0.360]
+let BUG_MG = [-0.620, 1.535, 1.865]
+let WANNE_MITTE = [0.0, 1.180, 0.0]
+let WANNE_HALB = [1.800, 0.620, 3.000]
+let TURM_MITTE = [0.0, 0.450, -0.200]
+let TURM_HALB = [1.030, 0.420, 1.250]
+
+// ---- nur für das Modell: die drei Rollen einer Achse von der Mitte der Kette nach außen (A: die äußerste Reihe, B dazwischen), die
+// Zahnkränze neben der Mitte (zwischen den Rollen der ersten Achse)
+let ROLLEN_A = [0.300, -0.043, -0.195]
+let ROLLEN_B = [0.210, 0.043, -0.300]
+let KRANZ = 0.249

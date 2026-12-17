@@ -1,22 +1,23 @@
-// (Experiment) Die Wanne des Tigers mit allem, was auf ihr sitzt, und die Antenne (tiger_fahrwerk.jfs hat den Bezug und die Werkzeuge).
+// (Experiment) Die Wanne des Tigers mit allem, was auf ihr sitzt, und die Antenne (PANZER.md sagt, in welchem Bezug).
 
 let ht = import("../stilprobe/haus_teile.jfs")
 let M = import("tiger_masse.jfs")
 let f = import("tiger_fahrwerk.jfs")
+let wz = import("panzer_werkzeug.jfs")
 
 let teil = ht.teil
 let kiste = ht.kiste
-let zy = f.zy
-let um_x = f.um_x
-let um_z = f.um_z
-let beide = f.beide
-let schraube = f.schraube
-let rohr_durch = f.rohr_durch
-let naht = f.naht
-let griff = f.griff
-let kreis = f.kreis
-let runde = f.runde
-let platte = f.platte
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let beide = wz.beide
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let naht = wz.naht
+let griff = wz.griff
+let kreis = wz.kreis
+let runde = wz.runde
+let platte = wz.platte
 let TARN = f.TARN
 let STAHL = f.STAHL
 let DUNKEL = f.DUNKEL
@@ -61,7 +62,7 @@ fn _lampe() {
   t.push(teil(geom.merge(
     um_z([[0, -0.085], [0.035, -0.080], [0.068, -0.045], [0.082, 0.0], [0.084, 0.030], [0.078, 0.034], [0.0, 0.030]], 28, 40).move(0, 0.135, 0),
     geom.cylinder(0.014, 0.075, 10), geom.cylinder(0.030, 0.014, 12)), TARN, "lampe"))
-  t.push(teil(um_z([[0, 0.030], [0.074, 0.030], [0.070, 0.042], [0.04, 0.052], [0, 0.056]], 28, 40).move(0, 0.135, 0), "tiger_glas", "lampe glas"))
+  t.push(teil(um_z([[0, 0.030], [0.074, 0.030], [0.070, 0.042], [0.04, 0.052], [0, 0.056]], 28, 40).move(0, 0.135, 0), "panzer_glas", "lampe glas"))
   t.push(teil(kiste(-0.076, 0.142, 0.030, 0.076, 0.176, 0.064).bevel(0.008, 2), TARN, "lampe blende"))
   return t
 }
@@ -216,7 +217,7 @@ fn _hinten(add) {
     kiste(0.22, 1.345, -3.01, 0.27, 1.455, -2.90).bevel(0.008, 1)), STAHL, "wagenheber")
   add(geom.merge([kiste(x - 0.012, 1.345, -3.005, x + 0.012, 1.46, -2.83) for x in [-0.20, 0.17]]), TARN, "wagenheber halter")
   add(_heck(geom.merge(geom.box(0.13, 0.07, 0.05).bevel(0.008, 1).move(0, 0, 0.045), geom.box(0.03, 0.03, 0.05).move(0, 0.02, 0.015)), 1.28, 1.44), TARN, "abstandslicht")
-  add(_heck(geom.merge(geom.box(0.030, 0.026, 0.004).move(-0.028, 0.020, 0.071), geom.box(0.030, 0.026, 0.004).move(0.028, 0.020, 0.071)), 1.28, 1.44), "tiger_gruen", "abstandslicht glas")
+  add(_heck(geom.merge(geom.box(0.030, 0.026, 0.004).move(-0.028, 0.020, 0.071), geom.box(0.030, 0.026, 0.004).move(0.028, 0.020, 0.071)), 1.28, 1.44), "panzer_gruen", "abstandslicht glas")
   add(kiste(-1.42, 1.36, -3.00, -1.12, 1.62, -2.86).bevel(0.012, 1), HOLZ, "klotz")
   add(geom.merge(kiste(-1.43, 1.42, -3.008, -1.11, 1.45, -2.84), kiste(-1.43, 1.54, -3.008, -1.11, 1.57, -2.84)), STAHL, "klotz baender")
 }

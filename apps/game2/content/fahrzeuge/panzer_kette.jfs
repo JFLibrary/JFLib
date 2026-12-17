@@ -1,0 +1,119 @@
+// (Experiment) Die Kette eines Panzers auf ihrem Weg in Ruhe, für die Bilder des Werkzeugs und die Wracks; das Spiel rechnet ihn selbst in
+// jedem Bild (game2_core/panzer.rs, kettenweg: dieselben Schritte).  M: das Modul NAME_masse.jfs (PANZER.md nennt seine Zahlen).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+
+fn _grad(a) { return a * 180 / math.pi }
+
+/// der Winkel der Normalen, an der das Band von Kreis a (Halbmesser ra) außen herum zu Kreis b läuft; das Band läuft links herum
+fn _tangente(a, ra, b, rb) {
+  let dz = b[0] - a[0]
+  let dy = b[1] - a[1]
+  let d = math.sqrt(dz * dz + dy * dy)
+  return _grad(math.atan2(dy, dz)) - _grad(math.acos(math.clamp((ra - rb) / d, -1, 1)))
+}
+
+/// der Halbmesser, auf dem die Bolzen um das Triebrad laufen
+fn teilkreis(M) { return M.ZAEHNE * M.TEILUNG / (2 * math.pi) }
+
+/// die Linie der Bolzen: Punkte [z, y], unten nach vorn, vorn herum, oben zurück, hinten herum; geschlossen.  hub: so weit steht jede
+/// Rolle über ihrer Ruhelage (vorgabe 0)
+fn kettenweg(M, hub = nil) {
+  let n = len(M.ACHSEN_Z)
+  let y = fn(i) { return M.ROLLE_Y + (hub == nil ? 0.0 : hub[i]) }
+  let rr = M.ROLLE_R + M.AUF_ROLLE
+  let trieb_vorn = M.TRIEB[0] > M.LEIT[0]
+  let rt = teilkreis(M)
+  let rl = M.LEIT_R + M.AUF_ROLLE
+  // das Rad vorn, das Rad hinten: Mitte und Halbmesser
+  let V = trieb_vorn ? M.TRIEB : M.LEIT
+  let rv = trieb_vorn ? rt : rl
+  let H = trieb_vorn ? M.LEIT : M.TRIEB
+  let rh = trieb_vorn ? rl : rt
+  let p = []
+  let bogen = fn(c, r, w0, w1, n) {
+    for k in 0..n + 1 {
+      let w = w0 + (w1 - w0) * k / n
+      p.push([c[0] + r * math.cos_deg(w), c[1] + r * math.sin_deg(w)])
+    }
+  }
+  let v = [M.ACHSEN_Z[0], y(0)]
+  let h = [M.ACHSEN_Z[n - 1], y(n - 1)]
+  let w0 = math.min(_tangente(H, rh, h, rr), -90)
+  let w1 = math.max(_tangente(v, rr, V, rv), -90)
+  // am Boden: unter jeder Rolle
+  bogen(h, rr, w0, -90, 6)
+  let i = n - 2
+  while i > 0 { p.push([M.ACHSEN_Z[i], y(i) - rr]); i -= 1 }
+  bogen(v, rr, -90, w1, 6)
+  // oben: die Auflagen von vorn nach hinten: die Stützrollen, oder ohne sie die Laufrollen von der dritten bis zur vorletzten
+  let auf = []
+  if len(M.STUETZROLLEN) > 0 {
+    for s in M.STUETZROLLEN { auf.push([s[0], s[1] + s[2] + M.AUF_ROLLE]) }
+  } else {
+    for k in 2..n - 1 { auf.push([M.ACHSEN_Z[k], y(k) + rr]) }
+  }
+  // vorn herum bis dorthin, wo die Kette auf die erste Auflage zuläuft
+  let a1 = auf[0]
+  let wv = 90 + _grad(math.atan2(2 * math.max(V[1] + rv - a1[1], 0.0), V[0] - a1[0]))
+  bogen(V, rv, w1, wv, 36)
+  let a = p[len(p) - 1]
+  for k in 1..13 { let u = 1.0 - k / 12.0; p.push([a1[0] + (a[0] - a1[0]) * u, a1[1] + (a[1] - a1[1]) * u * u]) }
+  for k in 1..len(auf) {
+    let q = auf[k - 1]
+    let r = auf[k]
+    for j in 1..5 { let u = j / 4.0; p.push([q[0] + (r[0] - q[0]) * u, q[1] + (r[1] - q[1]) * u - 4 * M.DURCHHANG * u * (1 - u)]) }
+  }
+  let a2 = auf[len(auf) - 1]
+  let wh = 90 - _grad(math.atan2(2 * math.max(H[1] + rh - a2[1], 0.0), a2[0] - H[0]))
+  let e = [H[0] + rh * math.cos_deg(wh), H[1] + rh * math.sin_deg(wh)]
+  for k in 1..11 { let u = k / 10.0; p.push([a2[0] + (e[0] - a2[0]) * u, a2[1] + (e[1] - a2[1]) * u * u]) }
+  bogen(H, rh, wh, w0 + 360, 30)
+  p.push(p[0])
+  return p
+}
+
+fn _laengen(p) {
+  let s = [0.0]
+  for k in 1..len(p) {
+    let dz = p[k][0] - p[k - 1][0]
+    let dy = p[k][1] - p[k - 1][1]
+    s.push(s[k - 1] + math.sqrt(dz * dz + dy * dy))
+  }
+  return s
+}
+
+/// n Glieder gleichmäßig auf einen Weg [[z, y], ...] gelegt (innen ist links vom Weg), bei x = 0 -> Teile.  Auch für eine abgeworfene
+/// Kette, die am Boden liegt: ein Weg von vorn nach hinten legt sie mit den Stollen nach oben, einer von hinten nach vorn richtig herum
+fn auf_weg(glied, p, n) {
+  let s = _laengen(p)
+  let m = len(p)
+  let ganz = s[m - 1]
+  let zu = math.abs(p[0][0] - p[m - 1][0]) + math.abs(p[0][1] - p[m - 1][1]) < 1e-9
+  let bei = fn(x) {
+    let q = zu ? x - math.floor(x / ganz) * ganz : math.min(x, ganz)
+    let k = 1
+    while k < m - 1 && s[k] < q { k += 1 }
+    let u = (q - s[k - 1]) / math.max(s[k] - s[k - 1], 1e-9)
+    return [p[k - 1][0] + (p[k][0] - p[k - 1][0]) * u, p[k - 1][1] + (p[k][1] - p[k - 1][1]) * u]
+  }
+  let l = [[] for x in glied]
+  for i in 0..n {
+    let a = bei(i * ganz / n)
+    let b = bei((i + 1) * ganz / n)
+    let w = _grad(math.atan2(b[1] - a[1], b[0] - a[0]))
+    for j in 0..len(glied) { l[j].push(glied[j].m.rotate_x(-w).move(0, a[1], a[0])) }
+  }
+  return [ht.teil(geom.merge(l[j]), glied[j].mat, glied[j].name) for j in 0..len(glied)]
+}
+
+/// die ganze Kette einer Seite in Ruhe -> Teile; sie sagt, wie gut die Zahl der Glieder passt (höchstens 1 % daneben)
+fn kette(M, glied) {
+  let p = kettenweg(M)
+  let s = _laengen(p)
+  let ganz = s[len(s) - 1]
+  let soll = M.GLIEDER * M.TEILUNG
+  print("Kette: ${math.round(ganz * 1000)} mm Weg, ${M.GLIEDER} Glieder zu ${math.round(M.TEILUNG * 1000)} mm sind ${math.round(soll * 1000)} mm")
+  assert(math.abs(ganz / soll - 1) < 0.01, "die Kette passt nicht auf ihren Weg: Leitrad verschieben oder die Zahl der Glieder ändern")
+  return auf_weg(glied, p, M.GLIEDER)
+}

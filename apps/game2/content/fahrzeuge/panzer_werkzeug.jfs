@@ -1,0 +1,79 @@
+// (Experiment) Werkzeug für alle Panzer: Profile, Drehkörper, Schrauben, Nähte, Platten.  Der Bezug überall: y nach oben, vorn +z, +x links.
+// Was jede Gruppe ist und wo ihr Ursprung liegt, steht in PANZER.md.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+
+/// ein Profil [[z, y], ...] (Ansicht von links) zwischen x0 und x1
+fn zy(pts, x0, x1) { return geom.extrude(pts, x1 - x0).rotate_y(-90).move((x0 + x1) / 2, 0, 0) }
+
+/// ein Drehkörper [[r, x], ...] um die x-Achse, um die z-Achse [[r, z], ...]
+fn um_x(p, n = 32, glatt = 30) { return geom.lathe(p, n, glatt).rotate_z(-90) }
+fn um_z(p, n = 32, glatt = 30) { return geom.lathe(p, n, glatt).rotate_x(90) }
+
+/// auf beiden Seiten
+fn beide(m) { return geom.merge(m, m.mirror("x")) }
+
+/// ein Schraubenkopf auf y = 0
+fn schraube(r = 0.014, h = 0.012) { return geom.cylinder(r, h, 6) }
+
+/// n Köpfe im Kreis r um die x-Achse, ihr Fuß bei x
+fn kranz_x(n, r, x, kopf = 0.014, hoch = 0.012, ab = 0) {
+  let l = []
+  for k in 0..n {
+    let a = ab + 360.0 * k / n
+    l.push(schraube(kopf, hoch).rotate_z(-90).move(x, r * math.cos_deg(a), r * math.sin_deg(a)))
+  }
+  return geom.merge(l)
+}
+
+/// n Köpfe im Kreis auf einer waagerechten Fläche
+fn kranz_y(n, r, y, kopf = 0.012, hoch = 0.010, ab = 0) {
+  let l = []
+  for k in 0..n { l.push(schraube(kopf, hoch).move(r * math.cos_deg(ab + 360.0 * k / n), y, r * math.sin_deg(ab + 360.0 * k / n))) }
+  return geom.merge(l)
+}
+
+/// ein Rohr durch die Punkte
+fn rohr_durch(r, p, n = 10) { return geom.sweep(profile.circle(r, n), p, false, 50) }
+
+/// eine Schweißnaht: eine kleine Raupe
+fn naht(p, r = 0.007) { return geom.sweep(profile.circle(r, 6), p, false, 60) }
+
+/// ein Griff: ein Bügel über die Länge l entlang x, h hoch, auf y = 0
+fn griff(l, h = 0.05, r = 0.008) { return rohr_durch(r, [[-l / 2, -0.004, 0], [-l / 2, h, 0], [l / 2, h, 0], [l / 2, -0.004, 0]], 8) }
+
+/// ein Kreis als Umriss
+fn kreis(cx, cy, r, n = 20) { return [[cx + r * math.cos_deg(360.0 * k / n), cy + r * math.sin_deg(360.0 * k / n)] for k in 0..n] }
+
+/// ein Rechteck mit runden Ecken als Umriss
+fn runde(x0, y0, x1, y1, r, n = 4) {
+  let l = []
+  for e in [[x1 - r, y1 - r, 0], [x0 + r, y1 - r, 90], [x0 + r, y0 + r, 180], [x1 - r, y0 + r, 270]] {
+    for k in 0..n + 1 { l.push([e[0] + r * math.cos_deg(e[2] + 90.0 * k / n), e[1] + r * math.sin_deg(e[2] + 90.0 * k / n)]) }
+  }
+  return l
+}
+
+/// eine Platte aus Umrissen [x, z] (von oben gesehen, vorn unten im Blatt), von y bis y + h; die Kante oben gefast
+fn platte(umrisse, y, h, fase = 0.004) {
+  // (geom.region steht in der xy-Ebene, die Vorderseite nach +z: um x gedreht liegt sie, y wird -z)
+  return geom.region([[[p[0], -p[1]] for p in u] for u in umrisse], h, {bevel: fase}).rotate_x(-90).move(0, y, 0)
+}
+
+/// ein Blech der Dicke d entlang eines Wegs [[z, y], ...] von x0 bis x1
+fn blech(weg, d, x0, x1) {
+  return geom.sweep(profile.rect(x1 - x0, d), [[(x0 + x1) / 2, p[1], p[0]] for p in weg], false, 50)
+}
+
+/// ein Stiel (Werkzeug) entlang z, die Maserung längs
+fn stiel(x, y, z0, z1, r = 0.017) { return geom.cylinder(r, z1 - z0, 10).rotate_z(-90).uv(0.5).rotate_y(-90).move(x, y, z0) }
+
+/// ein durchschlagenes Loch: ein dunkler Trichter mit aufgeworfenem Rand, auf z = 0, nach +z; Teile
+fn loch(r, rand, name) {
+  return [
+    teil(um_z([[r * 0.95, -0.02], [r * 1.0, 0.004], [r * 1.25, 0.012], [r * 1.7, 0.003], [r * 1.75, -0.02]], 14, 40).jitter(r * 0.10, 3), rand, name + " rand"),
+    teil(um_z([[0, 0.0015], [r * 1.02, 0.0015], [r * 1.02, -0.01], [0, -0.01]], 14), "panzer_dunkel", name)]
+}
