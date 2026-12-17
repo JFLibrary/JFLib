@@ -1,0 +1,56 @@
+// (Experiment) Panzerung und innere Teile des Brückenlegers Leguan (PANZER.md), in Millimetern: die Wanne ein leichter Leopard 2 ohne
+// Verbundpanzerung wie beim Büffel, darauf die flache Kabine aus gewalztem Stahl gegen Maschinenkanonen von vorn und Splitter von überall.
+// Schürzen und Staukästen sind eingerechnet.  Brücke, Schlitten und Stützschild bewegen sich und zählen nicht, ebenso die Schienen und Auflager
+// unter der Brücke; nur die zwei Wangen mit dem Mast vor dem Bug stehen im Weg.
+let KOERPER = [
+  // ---- das Fahrgestell (dieselben drei Körper für jedes Fahrzeug auf leopard2_fahrwerk.jfs): die Wanne zwischen den Ketten
+  {gruppe: "wanne", art: "zy", von: -0.985, bis: 0.985, punkte: [[-3.460, 0.500], [2.800, 0.500], [3.560, 0.980], [3.700, 1.200], [1.720, 1.680], [-1.200, 1.682], [-3.780, 1.680], [-3.920, 1.160], [-3.800, 0.860]],
+   platten: ["Wannenboden", "Unterbug", "Bugnase", "Bugdach", "Wannendach", "Motordeck", "Heck", "Heck", "Heck unten"], dicke: [25, 70, 90, 45, 20, 18, 25, 25, 20], seite: 45, seitenname: "untere Wannenseite"},
+  // die Kästen über den Ketten mit den leichten Schürzen davor: vorn bis zum Kotflügel, hinten bis zum Triebrad
+  {gruppe: "wanne", art: "zy", von: -1.780, bis: 1.780, punkte: [[0.380, 0.860], [3.120, 0.860], [3.420, 1.020], [3.420, 1.264], [1.720, 1.675], [0.380, 1.676]],
+   platten: ["Kettenraum", "Kettenraum", "Schürze vorn", "Bugdach", "Wannendach", "Kettenraum"], dicke: [12, 12, 15, 35, 20, 15], seite: 38, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.780, bis: 1.780, punkte: [[-2.960, 0.860], [0.380, 0.860], [0.380, 1.676], [-3.780, 1.675], [-3.890, 1.270], [-3.600, 1.120]],
+   platten: ["Kettenraum", "Kettenraum", "Motordeck", "Heck", "Kettenraum", "Kettenraum"], dicke: [12, 15, 18, 20, 12, 12], seite: 35, seitenname: "Wannenseite"},
+  // ---- die Kabine in Scheiben: die Front läuft an den Ecken zurück
+  {gruppe: "wanne", art: "zy", von: -0.900, bis: 0.900, punkte: [[0.500, 1.325], [3.120, 1.325], [2.500, 1.820], [0.560, 1.820], [0.500, 1.770]],
+   platten: ["Wannendach", "Kabinenfront", "Kabinendach", "Kabinenheck", "Kabinenheck"], dicke: [20, 65, 20, 25, 25], seite: 35, seitenname: "Kabinenseite"},
+  {gruppe: "wanne", art: "zy", von: 0.900, bis: 1.300, punkte: [[0.500, 1.400], [2.920, 1.400], [2.920, 1.488], [2.500, 1.820], [0.560, 1.820], [0.500, 1.770]],
+   platten: ["Wannendach", "Kabinenfront", "Kabinenfront", "Kabinendach", "Kabinenheck", "Kabinenheck"], dicke: [20, 60, 65, 20, 25, 25], seite: 35, seitenname: "Kabinenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.300, bis: -0.900, punkte: [[0.500, 1.400], [2.920, 1.400], [2.920, 1.488], [2.500, 1.820], [0.560, 1.820], [0.500, 1.770]],
+   platten: ["Wannendach", "Kabinenfront", "Kabinenfront", "Kabinendach", "Kabinenheck", "Kabinenheck"], dicke: [20, 60, 65, 20, 25, 25], seite: 35, seitenname: "Kabinenseite"},
+  {gruppe: "wanne", art: "zy", von: 1.300, bis: 1.660, punkte: [[0.500, 1.500], [2.540, 1.500], [2.540, 1.788], [2.500, 1.820], [0.560, 1.820], [0.500, 1.770]],
+   platten: ["Wannendach", "Kabinenfront", "Kabinenfront", "Kabinendach", "Kabinenheck", "Kabinenheck"], dicke: [20, 60, 65, 20, 25, 25], seite: 35, seitenname: "Kabinenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.660, bis: -1.300, punkte: [[0.500, 1.500], [2.540, 1.500], [2.540, 1.788], [2.500, 1.820], [0.560, 1.820], [0.500, 1.770]],
+   platten: ["Wannendach", "Kabinenfront", "Kabinenfront", "Kabinendach", "Kabinenheck", "Kabinenheck"], dicke: [20, 60, 65, 20, 25, 25], seite: 35, seitenname: "Kabinenseite"},
+  // dahinter das Hydraulikaggregat und der lange Staukasten: dünnes Blech
+  {gruppe: "wanne", art: "zy", von: 0.660, bis: 1.520, punkte: [[-1.085, 1.600], [-0.250, 1.600], [-0.250, 1.990], [-1.085, 2.010]],
+   platten: ["Motordeck", "Hydraulikaggregat", "Hydraulikaggregat", "Hydraulikaggregat"], dicke: [18, 6, 6, 6], seite: 6, seitenname: "Hydraulikaggregat"},
+  {gruppe: "wanne", art: "zy", von: -1.540, bis: -0.640, punkte: [[-1.100, 1.600], [-0.240, 1.600], [-0.240, 1.955], [-1.100, 1.955]],
+   platten: ["Motordeck", "Staukasten", "Staukasten", "Staukasten"], dicke: [18, 4, 4, 4], seite: 4, seitenname: "Staukasten"},
+  // ---- vor dem Bug: die zwei Wangen und der Mast, an dem die Verlegezunge läuft
+  {gruppe: "wanne", art: "zy", von: 0.456, bis: 0.545, punkte: [[2.950, 1.385], [3.850, 1.140], [3.850, 2.320], [3.330, 2.320]],
+   platten: ["Verlegerahmen", "Verlegerahmen", "Verlegerahmen", "Verlegerahmen"], dicke: [20, 20, 20, 20], seite: 20, seitenname: "Verlegerahmen"},
+  {gruppe: "wanne", art: "zy", von: 0.340, bis: 0.545, punkte: [[3.850, 0.420], [4.310, 0.420], [4.310, 2.335], [3.850, 2.335]],
+   platten: ["Mast", "Mast", "Mast", "Mast"], dicke: [25, 30, 20, 20], seite: 25, seitenname: "Mast"},
+  {gruppe: "wanne", art: "zy", von: -0.545, bis: -0.456, punkte: [[2.950, 1.385], [3.850, 1.140], [3.850, 2.320], [3.330, 2.320]],
+   platten: ["Verlegerahmen", "Verlegerahmen", "Verlegerahmen", "Verlegerahmen"], dicke: [20, 20, 20, 20], seite: 20, seitenname: "Verlegerahmen"},
+  {gruppe: "wanne", art: "zy", von: -0.545, bis: -0.340, punkte: [[3.850, 0.420], [4.310, 0.420], [4.310, 2.335], [3.850, 2.335]],
+   platten: ["Mast", "Mast", "Mast", "Mast"], dicke: [25, 30, 20, 20], seite: 25, seitenname: "Mast"},
+  // ---- der Ring des Kommandanten mit seinem Deckel, das MG auf dem Bock
+  {gruppe: "turm", art: "xz", von: -0.020, bis: 0.105, punkte: [[-0.180, -0.435], [0.180, -0.435], [0.435, -0.180], [0.435, 0.180], [0.180, 0.435], [-0.180, 0.435], [-0.435, 0.180], [-0.435, -0.180]],
+   platten: ["Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel"], dicke: [25, 25, 25, 25, 25, 25, 25, 25], seite: 18, seitenname: "Kuppel"},
+  {gruppe: "rohr", art: "zy", von: -0.105, bis: 0.240, punkte: [[-0.200, -0.140], [0.330, -0.140], [0.330, 0.070], [-0.200, 0.070]],
+   platten: ["Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Maschinengewehr"},
+]
+let MODULE = [
+  // ---- im Fahrgestell
+  {name: "motor", gruppe: "wanne", lo: [-0.800, 0.600, -2.750], hi: [0.800, 1.580, -1.350]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.850, 0.650, -3.450], hi: [0.850, 1.350, -2.800]},
+  {name: "tank", gruppe: "wanne", lo: [1.060, 1.300, -3.000], hi: [1.680, 1.640, -0.600]},
+  {name: "tank", gruppe: "wanne", lo: [-1.680, 1.300, -3.000], hi: [-1.060, 1.640, -0.600]},
+  // ---- unter der Kabine: die Kiste mit den Gurten des MGs und den Nebelwurfkörpern, der Ring, das MG, die Winkelspiegel des Fahrers
+  {name: "munition", gruppe: "wanne", lo: [0.440, 1.000, 0.900], hi: [0.880, 1.320, 1.340], abblasen: true},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.300, -0.015, -0.300], hi: [0.300, 0.050, 0.300]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.040, -0.080, -0.180], hi: [0.040, 0.060, 0.310]},
+  {name: "optik", gruppe: "wanne", lo: [-1.290, 1.680, 2.260], hi: [-0.930, 1.800, 2.480]},
+]

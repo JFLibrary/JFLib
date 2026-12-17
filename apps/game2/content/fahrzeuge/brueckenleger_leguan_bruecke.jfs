@@ -1,0 +1,211 @@
+// (Experiment) Die Brücke des Leguan: eine Hälfte, 13 m lang, 4 m breit, 0,69 m hoch.  Beide Hälften sind dieses eine Modell; die hintere steht um 180
+// Grad gedreht.  Zwei Fahrbahnen aus Aluminium von 1,45 m mit einem Spalt dazwischen, jede auf zwei Fachwerken, außen eine Rampe bis auf den Boden,
+// innen die Kupplung: auf der einen Seite (+x) Zungen, auf der anderen (-x) Gabeln, von oben offen; gedreht passt beides ineinander.
+//
+// Der Bezug: z = 0 die Ebene der Kupplung, z = 13 die Spitze der Rampe, y = 0 die Unterkante (liegt auf dem Boden), x = 0 die Mitte des Spalts.
+//   haelfte(von, bis)   die Teile der Felder von bis bis (0 bis FELDER; ohne Angabe alle), für das Wrack: so lässt sie sich brechen und knicken
+//   fahr(z)             die Höhe der Fahrbahn bei z
+// In den Spalt ragt nur: die Querträger oben (y über 0,35, von z = 3.0 bis 9.8) und außen neben der Rampe die Aufnahmen für die Bolzen der
+// Verlegezunge (z = 10.0 bis 11.2, |x| über 0.50).  Darunter und davor ist Platz für den Verlegerahmen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let F = import("leopard2_fahrwerk.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let schraube = wz.schraube
+let TARN = F.TARN
+let GRUEN = F.GRUEN
+let STAHL = F.STAHL
+let ALU = "leguan_alu"
+let RIPPE = "leguan_rippen"
+let GELB = "leguan_gelb_lack"
+
+let L = 13.0
+let XI = 0.550        // die Fahrbahn: innen, außen
+let XA = 2.000
+let HD = 0.680        // ihre Höhe, an der Spitze der Rampe
+let HE = 0.026
+let RZ = 8.900        // ab hier fällt die Rampe
+let DP = 0.060        // die Dicke der Platte
+let WB = 0.070        // die Breite der Gurte
+let WI = 0.620        // das innere Fachwerk von hier bis + WB, das äußere ebenso
+let WA = 1.860
+/// die Knoten der Fachwerke: dazwischen liegen die Felder
+let KNOTEN = [0.170, 1.260, 2.350, 3.440, 4.530, 5.620, 6.710, 7.800, 8.900, 9.950, 11.000, 13.000]
+let FELDER = len(KNOTEN) - 1
+let STEIG = math.atan2(HD - HE, L - RZ) * 180 / math.pi
+
+fn fahr(z) { return z <= RZ ? HD : HD - (z - RZ) * (HD - HE) / (L - RZ) }
+/// die Unterseite der Platte
+fn unter(z) { return z <= RZ ? HD - DP : fahr(z) - DP - 0.001 }
+
+/// was links steht, steht rechts gespiegelt noch einmal
+fn _beide(m) { return geom.merge(m, m.mirror("x")) }
+
+/// ein Stab im Fachwerk von (z0, y0) nach (z1, y1), b breit in der Ansicht, zwischen x0 und x1
+fn stab(z0, y0, z1, y1, b, x0, x1) {
+  let dz = z1 - z0
+  let dy = y1 - y0
+  let l = math.sqrt(dz * dz + dy * dy)
+  let a = [-dy / l * b / 2, dz / l * b / 2]
+  let p = [[z0 - a[0], y0 - a[1]], [z1 - a[0], y1 - a[1]], [z1 + a[0], y1 + a[1]], [z0 + a[0], y0 + a[1]]]
+  return zy(p, x0, x1)
+}
+
+/// ein Band entlang der Fahrbahn zwischen z0 und z1: oben um o über ihr, unten um u unter ihr, aber nie tiefer als tief
+fn band(z0, z1, o, u, x0, x1, tief = 0.0) {
+  if z0 < RZ && z1 > RZ { return geom.merge(band(z0, RZ, o, u, x0, x1), band(RZ, z1, o, u, x0, x1, tief)) }
+  let un = fn(z) { return math.max(tief, fahr(z) - u) }
+  return zy([[z0, un(z0)], [z1, un(z1)], [z1, math.max(un(z1) + 0.004, fahr(z1) + o)], [z0, fahr(z0) + o]], x0, x1)
+}
+
+/// ein Fachwerk von Feld i bis j bei x0: Gurte, Pfosten, Streben; blech: die Knotenbleche liegen auf dieser Seite (1 außen, -1 innen, 0 ohne)
+fn _fachwerk(x0, i, j, blech) {
+  let x1 = x0 + WB
+  let l = []
+  let k = []
+  let za = KNOTEN[i]
+  let ze = math.min(KNOTEN[j], 11.0)
+  // Untergurt und Obergurt
+  l.push(kiste(x0, 0.0, za, x1, 0.090, ze))
+  l.push(band(za, ze, -DP - 0.001, DP + 0.066, x0, x1))
+  let xm = [x0 + 0.010, x1 - 0.010]
+  for n in i..j + 1 {
+    let z = KNOTEN[n]
+    if n == FELDER { break }
+    let o = unter(z) - 0.050
+    if n == 0 { l.push(kiste(x0, 0.070, z, x1, o + 0.010, z + 0.110)) } else if n < 10 { l.push(kiste(xm[0], 0.070, z - 0.032, xm[1], o, z + 0.032)) }
+    // die Streben: abwechselnd nach oben und unten
+    if n < j && n < 10 {
+      let zn = KNOTEN[n + 1]
+      let on = unter(zn) - 0.050
+      let a = n == 0 ? 0.110 : 0.0
+      l.push(n % 2 == 0 ? stab(z + a + 0.020, 0.070, zn - 0.030, on + 0.016, 0.070, xm[0], xm[1]) : stab(z + 0.030, o + 0.016, zn - 0.030, 0.070, 0.070, xm[0], xm[1]))
+    }
+    // die Knotenbleche mit zwei Bolzen: wo die Streben zusammenlaufen
+    if blech != 0 && n > 0 && n < 10 {
+      let bx = blech > 0 ? [x1 - 0.011, x1 - 0.001] : [x0 + 0.001, x0 + 0.011]
+      let unten = n % 2 == 0
+      let p = unten ? [[z - 0.150, 0.012], [z + 0.150, 0.012], [z + 0.070, 0.175], [z - 0.070, 0.175]] : [[z - 0.065, o - 0.110], [z + 0.065, o - 0.110], [z + 0.140, o + 0.045], [z - 0.140, o + 0.045]]
+      if unten || o > 0.30 {
+        k.push(zy(p, bx[0], bx[1]))
+        for q in unten ? [[-0.095, 0.045], [0.095, 0.045], [0.0, 0.135]] : [[-0.090, o + 0.005], [0.090, o + 0.005], [0.0, o - 0.075]] { k.push(schraube(0.015, 0.011).rotate_z(-90 * blech).move(blech > 0 ? bx[1] - 0.001 : bx[0] + 0.001, q[1], z + q[0])) }
+      }
+    }
+  }
+  // das letzte Stück unter der Rampe: eine volle Wand bis zur Spitze
+  if j == FELDER { l.push(zy([[11.0, 0.0], [12.70, 0.0], [12.70, unter(12.70)], [11.0, unter(11.0)]], x0 + 0.008, x1 - 0.008)) }
+  return [geom.merge(l), len(k) > 0 ? geom.merge(k) : nil]
+}
+
+/// die Kupplung eines Fachwerks mit der Mitte bei x: eine Zunge (nach z = -0.16) oder eine Gabel aus zwei Wangen
+fn _zunge(x) { return geom.region([[[-0.300, 0.040], [0.120, 0.040], [0.158, 0.080], [0.158, 0.540], [0.120, 0.580], [-0.300, 0.580]], wz.kreis(0.085, 0.150, 0.030, 10), wz.kreis(0.085, 0.470, 0.030, 10)], 0.044, {}).rotate_y(90).move(x - 0.022, 0, 0) }
+fn _gabel(x) {
+  let w = fn(a, b) { return zy([[0.004, 0.040], [0.300, 0.040], [0.300, 0.580], [0.030, 0.580], [0.004, 0.550]], x + a, x + b) }
+  return geom.merge(w(0.0235, 0.046), w(-0.046, -0.0235))
+}
+
+/// die Teile einer Hälfte
+fn haelfte(von = 0, bis = FELDER) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let za = von == 0 ? 0.0 : KNOTEN[von]
+  let ze = KNOTEN[bis]
+  // ---- die Fahrbahnen: die Platte, an der Kupplung zwischen den Zungen ausgespart
+  let d = []
+  let a = von == 0 ? KNOTEN[0] : za
+  d.push(band(a, math.min(ze, 12.800), 0.0, DP + 0.001, XI + 0.044, XA - 0.044))
+  if von == 0 { for q in [[XI + 0.044, 0.602], [0.708, 1.842], [1.948, XA - 0.044]] { d.push(kiste(q[0], HD - DP, 0.003, q[1], HD, a)) } }
+  add(_beide(geom.merge(d)), ALU, "fahrbahn")
+  // die Querrippen gegen das Rutschen: kleine dreieckige Leisten
+  let r = []
+  let n = int((ze - za) / 0.2)
+  for k in 0..n + 1 {
+    let z = za + 0.12 + 0.2 * k
+    if z > ze - 0.05 || z > 12.70 { break }
+    // (die erste nur zwischen den Aussparungen der Kupplung)
+    let e = von == 0 && k == 0 ? 0.164 : 0.052
+    let s = zy([[-0.016, -0.002], [0.016, -0.002], [0.0, 0.008]], XI + e, XA - e)
+    r.push((z > RZ ? s.rotate_x(STEIG) : s).move(0, fahr(z), z))
+  }
+  add(_beide(geom.merge(r)), RIPPE, "rippen")
+  // ---- die Ränder: außen ein Schrammbord mit hohem Rand im Tarnanstrich, innen ein schmalerer
+  let zb = math.min(ze, 12.800)
+  add(_beide(band(math.max(za, 0.004), zb, 0.042, 0.112, XA - 0.045, XA, 0.038)), TARN, "rand")
+  add(_beide(band(math.max(za, 0.004), zb, 0.042, 0.098, XI, XI + 0.045, 0.038)), GRUEN, "rand innen")
+  // Konsolen vom Fachwerk unter die zwei Ränder, an jedem Knoten; außen am Rand weiße Leuchtflecken für den Einweiser bei Nacht
+  let c = []
+  let e = []
+  for k in von..bis + 1 {
+    let z = KNOTEN[k]
+    if k > 0 && k < 10 { let o = unter(z + 0.02) - 0.004; c.push(geom.extrude([[WA + WB - 0.010, o - 0.200], [WA + WB + 0.004, o - 0.200], [XA - 0.004, o - 0.040], [XA - 0.004, o], [WA + WB - 0.010, o]], 0.024).move(0, 0, z)); c.push(kiste(XI + 0.035, o - 0.044, z - 0.014, WI + 0.012, o, z + 0.014)) }
+    if k % 2 == 1 && k < 11 && k < bis { let w = z + 0.540; e.push(zy([[w - 0.060, fahr(w - 0.060) - 0.075], [w + 0.060, fahr(w + 0.060) - 0.075], [w + 0.060, fahr(w + 0.060) - 0.030], [w - 0.060, fahr(w - 0.060) - 0.030]], XA - 0.002, XA + 0.004)) }
+  }
+  if len(c) > 0 { add(_beide(geom.merge(c)), GRUEN, "konsolen") }
+  if len(e) > 0 { add(_beide(geom.merge(e)), "panzer_weiss", "leuchtflecken") }
+  // ---- die Fachwerke
+  let w = _fachwerk(WA, von, bis, 1)
+  add(_beide(w[0]), TARN, "fachwerk")
+  if w[1] != nil { add(_beide(w[1]), GRUEN, "knotenbleche") }
+  let v = _fachwerk(WI, von, bis, 0)
+  add(_beide(v[0]), GRUEN, "fachwerk innen")
+  // ---- zwischen den zwei Fachwerken einer Bahn: Querträger unter der Platte, unten ein Windverband
+  let q = []
+  for k in von..bis + 1 {
+    let z = KNOTEN[k]
+    if k >= 10 { break }
+    let y = unter(k == 0 ? z + 0.1 : z + 0.04)
+    let c = k == 0 ? z + 0.055 : z
+    q.push(kiste(WI + WB - 0.006, y - 0.100, c - 0.030, WA + 0.006, y, c + 0.030))
+    if k < 9 { q.push(kiste(WI + WB - 0.006, 0.014, c - 0.022, WA + 0.006, 0.062, c + 0.022)) }
+    if k < bis && k < 9 {
+      let g = k % 2 == 0
+      q.push(geom.prism([[g ? WI + WB - 0.010 : WA - 0.030, c], [g ? WI + WB + 0.030 : WA + 0.010, c], [g ? WA + 0.010 : WI + WB + 0.030, KNOTEN[k + 1]], [g ? WA - 0.030 : WI + WB - 0.010, KNOTEN[k + 1]]], 0.022).move(0, 0.026, 0))
+    }
+  }
+  if len(q) > 0 { add(_beide(geom.merge(q)), GRUEN, "quertraeger") }
+  // ---- über dem Spalt: vier Träger, die die zwei Bahnen verbinden, mit Fußblechen an den inneren Fachwerken
+  let m = []
+  for z in [3.000, 5.000, 6.900, 9.700] {
+    if z < za || z > ze { continue }
+    let o = z > RZ ? 0.470 : 0.610
+    m.push(geom.extrude([[-0.070, -0.120], [0.070, -0.120], [0.070, -0.100], [0.012, -0.100], [0.012, -0.020], [0.070, -0.020], [0.070, 0.0], [-0.070, 0.0], [-0.070, -0.020], [-0.012, -0.020], [-0.012, -0.100], [-0.070, -0.100]], 2 * WI + 0.012).rotate_y(90).move(0, o, z))
+    for s in [1, -1] { m.push(kiste(s * 0.606 - 0.014, o - 0.190, z - 0.115, s * 0.606 + 0.014, o + 0.004, z + 0.115)) }
+  }
+  if len(m) > 0 { add(geom.merge(m), GRUEN, "spalttraeger") }
+  // ---- die Kupplung
+  if von == 0 {
+    add(geom.merge(_zunge(WI + WB / 2), _zunge(WA + WB / 2)), STAHL, "zungen")
+    add(geom.merge(_gabel(-WI - WB / 2), _gabel(-WA - WB / 2)), STAHL, "gabeln")
+    // die Riegel der Gabeln mit ihren Griffen, gelb
+    let g = []
+    for x in [-WI - WB / 2, -WA - WB / 2] { for y in [0.150, 0.470] { g.push(um_x([[0, -0.058], [0.024, -0.058], [0.024, 0.058], [0, 0.058]], 8, 40).move(x, y, 0.235)) } }
+    add(geom.merge(g), GELB, "riegel")
+    // Bolzen, mit denen Zungen und Gabeln an den Fachwerken sitzen
+    let h = []
+    for y in [0.130, 0.310, 0.490] { for z in [0.205, 0.265] {
+      h.push(schraube(0.016, 0.012).rotate_z(-90).move(WA + WB - 0.001, y, z))
+      h.push(schraube(0.016, 0.012).rotate_z(90).move(WI + 0.001, y, z))
+    } }
+    add(geom.merge(h), STAHL, "kupplungsbolzen")
+  }
+  // ---- an der Rampe: die Aufnahmen der Verlegezunge, nach unten offene Haken, und die stählerne Spitze
+  if bis == FELDER {
+    let h = [zy([[10.000, 0.173], [10.205, 0.173], [10.205, 0.215], [10.228, 0.2375], [10.272, 0.2375], [10.295, 0.215], [10.295, 0.173], [10.905, 0.173], [10.905, 0.215], [10.928, 0.2375], [10.972, 0.2375], [10.995, 0.215], [10.995, 0.173], [11.160, 0.173], [11.200, 0.205], [11.200, 0.228], [10.000, 0.415]], 0.500, 0.530)]
+    for c in [[10.040, 0.300, 0.370], [10.550, 0.240, 0.305], [11.140, 0.176, 0.214]] { h.push(kiste(0.520, c[1], c[0] - 0.035, WI + 0.012, c[2], c[0] + 0.035)) }
+    add(_beide(geom.merge(h)), STAHL, "aufnahmen")
+    add(_beide(zy([[12.700, 0.0], [L, 0.0], [L, HE], [12.700, fahr(12.700) + 0.010], [12.680, fahr(12.680) - 0.030]], XI + 0.053, XA - 0.053)), STAHL, "spitze")
+  }
+  return t
+}
+
+// ---- die zwei Gelenke
+
+fn gelenk(n) {
+  let l = haelfte()
+  return [teil(n == "haelfte vorn" ? t.m : t.m.rotate_y(180), t.mat, "gelenk ${n} ${t.name}") for t in l]
+}
