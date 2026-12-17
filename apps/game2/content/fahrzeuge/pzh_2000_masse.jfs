@@ -1,0 +1,78 @@
+// (Experiment) Die Maße der Panzerhaubitze 2000: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
+// Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// 11,67 m lang mit dem Rohr nach vorn (die Wanne 7,90), 3,59 m breit, 3,07 m hoch bis auf die Matten des Turmdachs.
+let NAME = "Panzerhaubitze 2000"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk: sieben Doppelrollen je Seite auf 4,91 m, 70 cm im Durchmesser, vier Stützrollen, das Triebrad vorn
+let ACHSEN_Z = [2.455, 1.637, 0.818, 0.0, -0.818, -1.637, -2.455]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.350
+let ROLLE_Y = 0.440
+let AUS = 0.15
+let EIN = 0.20
+let SPUR = 1.410
+let ARM = 0.420
+let ARM_X = 1.148
+let ARM_Y = 0.620
+let ARM_NACH = [1, 1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 550 mm breit, mit Gummipolstern
+let GLIEDER = 83
+let TEILUNG = 0.183
+let KETTENBREITE = 0.550
+let BOLZEN_Y = 0.055
+let AUF_ROLLE = 0.035
+let DURCHHANG = 0.010
+let ZAEHNE = 12
+let TRIEB = [3.280, 0.830]
+let LEIT = [-3.130, 0.800]
+let LEIT_R = 0.300
+let STUETZROLLEN = [[2.050, 1.000, 0.100], [0.820, 1.000, 0.100], [-0.820, 1.000, 0.100], [-2.050, 1.000, 0.100]]
+
+// ---- Wanne, Turm, Rohr: der Turm sitzt weit hinten, die Schildzapfen liegen dicht hinter seiner schrägen Stirn
+let DACH = 1.940
+let TURM_X = 0.0
+let TURM_Z = -1.050
+let ZAPFEN = [0.580, 1.040]
+let MUENDUNG = 7.870
+let MUENDUNGEN = [[0.0, 0.0, 7.870]]
+let RUECKLAUF = 0.500
+let KUPPEL = [-0.920, -0.160]
+let KUPPEL_Y = 1.200
+let LUKE = [-0.920, 1.204, -0.500, 0, 108]
+let ANTENNEN = [[1.320, 1.102, -2.240], [-1.320, 1.102, -2.240]]
+let ANTENNEN_AM_TURM = true
+// vor dem mittleren Winkelspiegel des Fahrers (rechts vorn), vor dem Fenster des Direktzielfernrohrs rechts an der Wiege
+let SEHSCHLITZ = [-0.850, 2.000, 2.330]
+let OPTIK = [-0.405, 0.020, 1.600]
+// das MG3 auf dem Ring der Kommandantenkuppel: seine Mündung bei Höhe 0 des Rohrs
+let TURM_MG = [-1.040, 0.880, 0.280]
+let BUG_MG = nil
+// je vier Becher links und rechts an der Vorderkante des Dachs
+let NEBEL = [[0.620, 1.190, 1.130, 12, 42], [0.755, 1.190, 1.115, 26, 42], [0.885, 1.190, 1.080, 40, 42], [1.000, 1.190, 1.020, 54, 42],
+  [-0.620, 1.190, 1.130, -12, 42], [-0.755, 1.190, 1.115, -26, 42], [-0.885, 1.190, 1.080, -40, 42], [-1.000, 1.190, 1.020, -54, 42]]
+let INSASSEN = []
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- was sich sonst bewegt: die Rohrstütze klappt nach vorn auf den Bug; in der Hecktür sitzt die Klappe des Geschossladers
+let GELENKE = [
+  {name: "rohrstuetze", an: "wanne", ort: [0.0, 1.790, 2.950], achse: [1, 0, 0], art: "dreh", von: 0, bis: 107, ruhe: 0, tempo: 60, nutzen: "rohrstuetze"},
+  {name: "hecktuer", an: "wanne", ort: [0.610, 0.700, -3.722], achse: [0, -1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 60, nutzen: "tuer"},
+  {name: "ladeklappe", an: "hecktuer", ort: [-0.610, 0.300, -0.052], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 92, ruhe: 0, tempo: 70, nutzen: "haube"},
+  {name: "turmtuer links", an: "turm", ort: [0.640, 0.200, -2.446], achse: [0, -1, 0], art: "dreh", von: 0, bis: 92, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "turmtuer rechts", an: "turm", ort: [-0.640, 0.200, -2.446], achse: [0, 1, 0], art: "dreh", von: 0, bis: 92, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "luke ladeschuetze", an: "turm", ort: [0.860, 1.150, -0.500], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "luke fahrer", an: "wanne", ort: [-1.260, 1.962, 1.930], achse: [0, 1, 0], art: "dreh", von: 0, bis: 96, ruhe: 0, tempo: 80, nutzen: "luke"},
+]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.235, 0.190]
+let WANNE_HALB = [1.790, 0.705, 3.950]
+let TURM_MITTE = [0.0, 0.590, -0.200]
+let TURM_HALB = [1.620, 0.490, 2.200]
+
+// ---- nur für das Modell: die Mitte der beiden Zahnkränze neben der Mitte der Kette
+let KRANZ = 0.243
