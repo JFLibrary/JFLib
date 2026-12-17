@@ -2,7 +2,7 @@
 // synthetic (say.rs); exit code = failures
 //
 //   voicetest --check [--quick]     every group (tests/check.uis)
-//   voicetest --test NAME           one group: codec front jitter relay chat
+//   voicetest --test NAME           one group: codec front jitter relay chat net
 //   voicetest --bench               what a frame costs to encode, decode and cover, a relay's round
 //   voicetest --wav DIR             (by hand, for ears) the test voices as WAV files: as they are, after the codec
 //                                   at three rates, with a tenth of the packets lost
@@ -17,6 +17,7 @@ mod codec;
 mod front;
 mod jitter;
 mod measure;
+mod net;
 mod relay;
 mod say;
 
@@ -104,6 +105,7 @@ const GROUPS: &[Group] = &[
     ("jitter", jitter::run),
     ("relay", relay::run),
     ("chat", chat::run),
+    ("net", net::run),
 ];
 
 fn voicetest() -> i32 {
@@ -119,7 +121,7 @@ fn voicetest() -> i32 {
     }
     let only: Option<String> = plat::arg_value("--test");
     if only.is_none() && !flag("--check") {
-        out("usage: voicetest --check [--quick] | --test codec|front|jitter|relay|chat | --bench | --wav DIR\n");
+        out("usage: voicetest --check [--quick] | --test codec|front|jitter|relay|chat|net | --bench | --wav DIR\n");
         return 2;
     }
     for (name, run) in GROUPS.iter().filter(|g| only.as_deref().is_none_or(|o| o == g.0)) {

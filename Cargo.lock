@@ -2209,6 +2209,8 @@ name = "voicetest"
 version = "0.1.0"
 dependencies = [
  "jflib-build",
+ "jflib-game",
+ "jflib-netchan",
  "jflib-plat",
  "jflib-rt",
  "jflib-voice",

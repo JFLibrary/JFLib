@@ -22,6 +22,9 @@ workspace = true
 rt.workspace = true
 plat.workspace = true
 voice.workspace = true
+# one connection for the app's messages, game::net's and the voices (src/net.rs)
+netchan.workspace = true
+game.workspace = true
 
 [build-dependencies]
 jflib-build.workspace = true
