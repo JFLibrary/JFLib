@@ -576,7 +576,7 @@ impl Teile {
         };
         let mut d = TerrainDesc::new(TerrainLayer::new(stoffe[0], 6.0));
         d.spacing = RASTER;
-        d.levels = 6;
+        d.levels = 7;
         for k in 1..4 {
             d.layers[k] = Some(TerrainLayer::new(stoffe[k], [0.0, 4.0, 4.0, 4.0][k]));
         }

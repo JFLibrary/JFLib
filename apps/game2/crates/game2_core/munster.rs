@@ -2,7 +2,7 @@
 // sand, a barracks with its vehicle park and a heliport, the ground where tanks learn to drive, a firing range with targets, a village of
 // bare concrete to fight in
 //
-//   Gelaende     the ground: its heights and what grows on it on a grid of 2 m (the picture's terrain and the collision are the same
+//   Gelaende     the ground: its heights and what grows on it on a grid of 1 m (the picture's terrain and the collision are the same
 //                surface), what stands where
 //   Karte        the map in a game: its trees (a tank knocks them down), the range's targets, the score
 //   wege         the ways a crew may take over the open land
@@ -25,8 +25,8 @@ use crate::welt::EBENE_WELT;
 
 /// half the side of the area one can be in, the grid's spacing, its samples a side
 pub const HALB: f64 = 1280.0;
-pub const RASTER: f64 = 2.0;
-pub const N: usize = 1281;
+pub const RASTER: f64 = 1.0;
+pub const N: usize = 2561;
 /// the slabs of concrete lie so far over the picture's ground (the collision's is their top)
 pub const PLATTE: f64 = 0.06;
 
@@ -295,8 +295,24 @@ fn heide(x: f64, z: f64) -> f64 {
     stufe(0.52 - 0.20 * herz, 0.62 - 0.20 * herz, m)
 }
 
-impl Gelaende {
-    pub fn neu() -> Gelaende {
+/// what the ground is worked out from: its ways, how near each place of the grid is to one
+pub struct Vorarbeit {
+    beton: Vec<Vec<[f64; 2]>>,
+    sand: Vec<Vec<[f64; 2]>>,
+    strasse: Vec<f32>,
+    weg: Vec<f32>,
+}
+
+/// a row of the grid: the heights, what grows, where concrete lies
+#[derive(Default)]
+pub struct Reihe {
+    h: Vec<f32>,
+    g: Vec<[u8; 4]>,
+    platte: Vec<u8>,
+}
+
+impl Vorarbeit {
+    pub fn neu() -> Vorarbeit {
         let beton: Vec<Vec<[f64; 2]>> = BETON.iter().map(|p| runden(p)).collect();
         let sand: Vec<Vec<[f64; 2]>> = SANDWEGE.iter().map(|p| runden(p)).collect();
         // ---- how near each place is to a road (only near them is it looked at)
@@ -314,18 +330,20 @@ impl Gelaende {
                 }
             }
         }
-        let mut m = Gelaende { h: Vec::with_capacity(N * N), g: Vec::with_capacity(N * N), platte: Vec::with_capacity(N * N), beton, sand, bauten: Vec::new(), baeume: Vec::new(), ferne: Vec::new() };
-        for k in 0..N {
-            for j in 0..N {
-                m.messen(stelle(j), stelle(k), strasse[k * N + j] as f64, weg[k * N + j] as f64);
-            }
-        }
-        m.bauen();
-        m.pflanzen(&strasse, &weg);
-        m.zaun();
-        m
+        Vorarbeit { beton, sand, strasse, weg }
     }
 
+    /// row k of the N (each for itself: on as many threads as there are)
+    pub fn reihe(&self, k: usize) -> Reihe {
+        let mut r = Reihe { h: Vec::with_capacity(N), g: Vec::with_capacity(N), platte: Vec::with_capacity(N) };
+        for j in 0..N {
+            r.messen(stelle(j), stelle(k), self.strasse[k * N + j] as f64, self.weg[k * N + j] as f64);
+        }
+        r
+    }
+}
+
+impl Reihe {
     /// one sample of the grid; `ds`, `dw`: how far the concrete, the sandy ways are
     fn messen(&mut self, x: f64, z: f64, ds: f64, dw: f64) {
         let platz = kasten(LAGER, x, z).min(kasten(HELI, x, z)).min(kasten(DORF, x, z));
@@ -342,15 +360,15 @@ impl Gelaende {
             y = misch(y, FURT_RAND, stufe(1.6, 1.15, d));
             y = misch(y, FURT_RAND - FURT_TIEFE, stufe(1.05, 0.45, d));
         }
-        // ---- the ditch, straight, its walls as steep as the grid has them
+        // ---- the ditch, straight
         let [gx0, gx1, gz, gb, gt] = GRABEN;
         let am_graben = x > gx0 - 12.0 && x < gx1 + 12.0 && (z - gz).abs() < 16.0;
         if am_graben {
             let lang = stufe(gx0 - 12.0, gx0, x) * stufe(gx1 + 12.0, gx1, x);
             y = misch(y, GRABEN_Y, lang * stufe(16.0, 10.0, (z - gz).abs()));
-            if (z - gz).abs() < gb && x > gx0 && x < gx1 {
-                y = GRABEN_Y - gt;
-            }
+            // (its walls fall over 2 m, its ends too)
+            let hinein = |ab: f64| clamp(0.5 * ab, 0.0, 1.0);
+            y = misch(y, GRABEN_Y - gt, hinein(gb + 1.0 - (z - gz).abs()) * hinein(x - gx0) * hinein(gx1 - x));
         }
         let hof = x > HOF[0] && x < HOF[2] && z > HOF[1] && z < HOF[3];
         let pad = PADS.iter().any(|p| (x - p[0]).abs() < PAD - 0.5 && (z - p[1]).abs() < PAD - 0.5);
@@ -383,6 +401,28 @@ impl Gelaende {
         self.h.push(y as f32);
         self.g.push([b8(hd), b8(gr), b8(sa), b8(er)]);
         self.platte.push(u8::from(ds < STRASSE_B || hof || pad));
+    }
+}
+
+impl Gelaende {
+    pub fn neu() -> Gelaende {
+        let v = Vorarbeit::neu();
+        let reihen = (0..N).map(|k| v.reihe(k)).collect();
+        Gelaende::aus(v, reihen)
+    }
+
+    /// the ground of its N rows, and what stands on it
+    pub fn aus(v: Vorarbeit, reihen: Vec<Reihe>) -> Gelaende {
+        let mut m = Gelaende { h: Vec::with_capacity(N * N), g: Vec::with_capacity(N * N), platte: Vec::with_capacity(N * N), beton: v.beton, sand: v.sand, bauten: Vec::new(), baeume: Vec::new(), ferne: Vec::new() };
+        for r in reihen {
+            m.h.extend(r.h);
+            m.g.extend(r.g);
+            m.platte.extend(r.platte);
+        }
+        m.bauen();
+        m.pflanzen(&v.strasse, &v.weg);
+        m.zaun();
+        m
     }
 
     fn index(x: f64, z: f64) -> Option<(usize, usize, f64, f64)> {
@@ -902,7 +942,8 @@ impl Karte {
 
     /// the earth at a place higher or lower by so much (concrete, buildings and the edge stay as they are)
     fn heben(&mut self, i: usize, k: usize, h: f64) -> bool {
-        if i < 8 || k < 8 || i + 8 >= N || k + 8 >= N || h.abs() < 1e-5 {
+        const RAND: usize = (16.0 / RASTER) as usize;
+        if i < RAND || k < RAND || i + RAND >= N || k + RAND >= N || h.abs() < 1e-5 {
             return false;
         }
         let g = &self.gelaende;
@@ -941,8 +982,9 @@ impl Karte {
         let mut weg = 0.0;
         let i0 = |v: f64| (((v + HALB) / RASTER + 0.5).max(0.0) as usize).min(N - 1);
         let (mi, mk) = (i0(kante.x), i0(kante.z));
-        for k in mk.saturating_sub(2)..=mk + 2 {
-            for i in mi.saturating_sub(2)..=mi + 2 {
+        let r = ((halb + 0.5).max(1.05) / RASTER) as usize + 1;
+        for k in mk.saturating_sub(r)..=mk + r {
+            for i in mi.saturating_sub(r)..=mi + r {
                 let (x, z) = (stelle(i) - kante.x, stelle(k) - kante.z);
                 let (a, b) = (x * quer[0] + z * quer[1], x * hin[0] + z * hin[1]);
                 if a.abs() > halb + 0.5 || b.abs() > 1.05 || voll.is_some_and(|v| v + weg > LOEFFEL + 0.1) {
@@ -967,11 +1009,23 @@ impl Karte {
 
     /// so much earth (m³) onto a place
     pub fn schuetten(&mut self, x: f64, z: f64, menge: f64) {
-        let i0 = |v: f64| (((v + HALB) / RASTER).max(0.0) as usize).min(N - 2);
-        let (i, k) = (i0(x), i0(z));
-        let (a, b) = (clamp((x - stelle(i)) / RASTER, 0.0, 1.0), clamp((z - stelle(k)) / RASTER, 0.0, 1.0));
-        for (di, dk, g) in [(0, 0, (1.0 - a) * (1.0 - b)), (1, 0, a * (1.0 - b)), (0, 1, (1.0 - a) * b), (1, 1, a * b)] {
-            self.heben(i + di, k + dk, menge * g / (RASTER * RASTER));
+        // (a cone: the samples within its radius by how near they are)
+        const R: f64 = 1.9;
+        let i0 = |v: f64| (((v + HALB) / RASTER + 0.5).max(0.0) as usize).min(N - 1);
+        let (i, k, r) = (i0(x), i0(z), (R / RASTER) as usize + 1);
+        let mut alle: Vec<(usize, usize, f64)> = Vec::new();
+        for b in k.saturating_sub(r)..=(k + r).min(N - 1) {
+            for a in i.saturating_sub(r)..=(i + r).min(N - 1) {
+                let (u, v) = (stelle(a) - x, stelle(b) - z);
+                let g = 1.0 - sqrt(u * u + v * v) / R;
+                if g > 0.0 {
+                    alle.push((a, b, g));
+                }
+            }
+        }
+        let summe: f64 = alle.iter().map(|q| q.2).sum();
+        for (a, b, g) in alle {
+            self.heben(a, b, menge * g / summe / (RASTER * RASTER));
         }
     }
 

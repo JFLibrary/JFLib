@@ -206,7 +206,7 @@ fn erde(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
     let o = g.ort(440.0, 330.0);
     let k = s.karte.as_mut().ok_or("erde")?;
-    let summe = |k: &game2_core::munster::Karte| (-12..=12).flat_map(|a| (-12..=12).map(move |b| (a, b))).map(|(a, b)| { let (x, z) = (440.0 + 2.0 * a as f64, 330.0 + 2.0 * b as f64); (k.hoehe(x, z) - g.hoehe(x, z)) * 4.0 }).sum::<f64>();
+    let summe = |k: &game2_core::munster::Karte| (-24..=24).flat_map(|a| (-24..=24).map(move |b| (a, b))).map(|(a, b)| { let (x, z) = (440.0 + a as f64, 330.0 + b as f64); k.hoehe(x, z) - g.hoehe(x, z) }).sum::<f64>();
     // a blade of 3.7 m half a metre deep over five metres towards the north
     for i in 0..120 {
         let z = 330.0 - i as f64 * 0.042;

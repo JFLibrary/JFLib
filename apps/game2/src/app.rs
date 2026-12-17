@@ -184,9 +184,22 @@ enum Beginn {
     Stand(Vec<u8>),
 }
 
-/// the training area's ground
+/// the training area's ground, its rows worked out on every core
 pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
-    Arc::new(game2_core::munster::Gelaende::neu())
+    use game2_core::munster::{Gelaende, Vorarbeit, N};
+    let v = Vorarbeit::neu();
+    let fertig = rt::sync::SpinLock::new(Vec::with_capacity(N));
+    let ganz = plat::parallel_for(N, &|k, _| {
+        let r = v.reihe(k);
+        fertig.lock().push((k, r));
+    });
+    let mut reihen = core::mem::take(&mut *fertig.lock());
+    if ganz.is_ok() && reihen.len() == N {
+        reihen.sort_unstable_by_key(|x| x.0);
+        Arc::new(Gelaende::aus(v, reihen.into_iter().map(|x| x.1).collect()))
+    } else {
+        Arc::new(Gelaende::neu())
+    }
 }
 
 pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
