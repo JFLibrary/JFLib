@@ -257,6 +257,8 @@ pub struct Passanten {
     pub netz: Arc<Netz>,
     pub leute: Vec<Passant>,
     pub phase: Phase,
+    /// (experiment) there is shooting in the town: whoever is out runs into the nearest house, nobody comes out
+    pub alarm: bool,
     /// the middle of the market
     markt: Vec3,
     /// how many are there or on their way there (counted at the start of each tick)
@@ -577,6 +579,22 @@ impl Passanten {
 
     /// a place to go to, taken for m (`von`: where it is; None: anywhere)
     fn aufsuchen(&mut self, m: &mut Passant, von: Option<Vec3>) {
+        if let Some(p) = von.filter(|_| self.alarm) {
+            let mut best = (f64::INFINITY, m.wer.heim);
+            for (n, z) in self.netz.ziele.iter().enumerate().filter(|(_, z)| z.art.tuer()) {
+                let d = (z.ort - p).length();
+                // (not all of them to the same door)
+                if d < 1.5 * best.0 {
+                    let d = d * zwischen(&mut m.zufall, 0.75, 1.5);
+                    if d < best.0 {
+                        best = (d, n as u16);
+                    }
+                }
+            }
+            self.verlassen(m);
+            (m.ziel, m.platz) = (best.1, 0);
+            return;
+        }
         let g = lust(m.wer.art, self.phase);
         // (the market fills to what the phase asks for: the fuller, the less it draws)
         let soll = match self.phase { Phase::Morgen => 105.0, Phase::Mittag => 70.0, Phase::Nachmittag => 90.0, Phase::Abend => 60.0 };
@@ -1914,6 +1932,27 @@ impl Teil for Passanten {
         let mut gesucht = 0;
         self.reihe.clear();
         for (i, m) in leute.iter_mut().enumerate() {
+            if self.alarm {
+                match &mut m.tun {
+                    Tun::Drin { bis } if u.takt >= *bis && !m.faehrt => *bis = u.takt + 300 + (i as u64 * 37) % 900,
+                    // (one after the other sees what is going on)
+                    Tun::Steht { bis, .. } => *bis = (*bis).min(u.takt + i as u64 % 70),
+                    Tun::Geht if m.nah && gesucht < 3 => {
+                        let z = &self.netz.ziele[m.ziel as usize];
+                        if !(z.art.tuer() && (z.ort - m.ort).length() < 60.0) {
+                            if let Some(st) = m.route.get(m.k as usize) {
+                                gesucht += 1;
+                                let hier = (st.kante, m.s);
+                                self.aufsuchen(m, Some(m.ort));
+                                if !self.weg_suchen(m, hier) {
+                                    m.ziel = m.wer.heim;
+                                }
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
             let (dx, dz) = (m.ort.x - u.fokus.x, m.ort.z - u.fokus.z);
             let weit = VOLL + if m.nah { 14.0 } else { 6.0 };
             let mut nah = dx * dx + dz * dz < weit * weit;
@@ -2033,7 +2072,8 @@ impl Teil for Passanten {
                 } else if d < 0.06 || (matches!(m.tun, Tun::Steht { .. }) && d < 0.12) {
                     [0.0; 2]
                 } else {
-                    let v = if m.tun == Tun::Geht { m.wer.tempo } else { m.wer.tempo.min(0.35 + 1.6 * d) };
+                    let lauf = if self.alarm { (2.3 * m.wer.tempo).min(3.3) } else { m.wer.tempo };
+                    let v = if m.tun == Tun::Geht { lauf } else { lauf.min(0.35 + 1.6 * d) };
                     self.waehlen(m, i, [dx / d * v, dz / d * v], &leute, figur, if matches!(m.tun, Tun::Ein | Tun::Aus) { &[] } else { &g })
                 }
             };

@@ -8,6 +8,8 @@
 //               with a blow fires no more; a fire is put out, the second one is not; the ammunition throws the turret
 //   duell       two crews on the plain: they see each other, lay their guns, hit, and one of them is left
 //   feld        the fight of the game: it begins, everybody goes to his place; all whole again after the reset
+//   strassen    from every start of the fight there is a way along the streets to the market
+//   buerger     during a fight the people of the town run into the houses and stay there; after it they come out again
 
 use alloc::format;
 use alloc::string::String;
@@ -18,6 +20,7 @@ use game2_core::beschuss::{beschuss, Anflug, Ausgang, Ziel};
 use game2_core::gefecht::Was;
 use game2_core::panzer::{Ende, Flick};
 use game2_core::spiel::{Eingabe, Modus, Spiel, DT};
+use game2_core::welt;
 use physics::{Iso, Quat, Vec3};
 
 use crate::t_panzer::{ebene, gier, lage, lauf, p, GRAD, X};
@@ -28,7 +31,9 @@ pub fn run(c: &mut Ctx) -> Result<(), String> {
     stellen(c)?;
     folgen(c)?;
     duell(c)?;
-    feld(c)
+    feld(c)?;
+    strassen(c)?;
+    buerger(c)
 }
 
 fn ziel(art: Art) -> Result<Ziel, String> {
@@ -216,12 +221,12 @@ fn folgen(c: &mut Ctx) -> Result<(), String> {
 }
 
 /// what came of a fight of crews on the plain
-fn kampf(a: Art, b: Art, weit: f64, quer: f64) -> Result<(Option<u8>, f64, u32, u32), String> {
+fn kampf(a: Art, b: Art, weit: f64, quer: f64, nach: u32) -> Result<(Option<u8>, f64, u32, u32), String> {
     let mut s = ebene()?;
     let (oa, ob) = ((Vec3::new(X, 0.0, 0.0), 0.0), (Vec3::new(X + quer, 0.0, -weit), core::f64::consts::PI));
     s.panzer_dazu(a, oa, oa);
     s.panzer_dazu(b, ob, ob);
-    lauf(&mut s, 30, &Eingabe::default());
+    lauf(&mut s, 30 + nach, &Eingabe::default());
     s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });
     let mut t = 0.0;
     let (mut schuesse, mut treffer, mut nr) = (0, 0, 0);
@@ -238,6 +243,12 @@ fn kampf(a: Art, b: Art, weit: f64, quer: f64) -> Result<(Option<u8>, f64, u32, 
         for v in g.vorfaelle.iter().filter(|v| v.nr > nr) {
             treffer += u32::from(matches!(v.was, Was::Abpraller | Was::Gestoppt | Was::Durchschlag));
         }
+        if crate::flag("--ausfuehrlich") {
+            for v in g.vorfaelle.iter().filter(|v| v.nr > nr && !matches!(v.was, Was::Einschlag | Was::Austritt)) {
+                let z = &g.panzer[v.panzer.map_or(0, |p| p as usize)];
+                out(&format!("    {t:5.1} s  {} {:?} {:.0} % {:?}\n", z.bau.art.name(), v.was, z.schaden.struktur * 100.0, v.gruppe));
+            }
+        }
         nr = g.vorfaelle.last().map_or(nr, |v| v.nr);
         if g.sieger.is_some() {
             break;
@@ -250,9 +261,9 @@ fn duell(c: &mut Ctx) -> Result<(), String> {
     for (a, b) in [(Art::Tiger, Art::Sherman), (Art::Leopard, Art::Abrams), (Art::Tiger, Art::Abrams), (Art::Leopard, Art::Sherman)] {
         let mut gewonnen = [0; 3];
         let (mut dauer, mut sch, mut tr) = (0.0, 0, 0);
-        let faelle = [(160.0, 0.0), (240.0, 60.0), (120.0, -70.0), (300.0, 20.0)];
-        for (w, q) in faelle {
-            let (s, t, n, m) = kampf(a, b, w, q)?;
+        let faelle = [(160.0, 0.0), (240.0, 60.0), (120.0, -70.0), (300.0, 20.0), (200.0, -20.0), (90.0, 10.0)];
+        for (k, (w, q)) in faelle.into_iter().enumerate() {
+            let (s, t, n, m) = kampf(a, b, w, q, 37 * k as u32)?;
             gewonnen[s.map_or(2, |s| s as usize)] += 1;
             (dauer, sch, tr) = (dauer + t, sch + n, tr + m);
         }
@@ -290,6 +301,59 @@ fn feld(c: &mut Ctx) -> Result<(), String> {
     let g = s.gefecht.as_ref().ok_or("feld")?;
     let heil = g.panzer.iter().enumerate().all(|(i, p)| !p.zerstoert() && p.schaden.struktur == 1.0 && (p.lage(&s.sim).pos - Vec3::new(X + 6.0 * i as f64, 0.0, 0.0)).length() < 0.3);
     c.check(heil && !g.an && g.sieger.is_none() && s.modus == Modus::ImPanzer, || String::from("feld: nach dem Aufstellen"));
+    Ok(())
+}
+
+fn strassen(c: &mut Ctx) -> Result<(), String> {
+    let s = crate::t_verkehr::platte()?;
+    let Some(l) = s.leben.as_ref() else { return Err(String::from("strassen: kein Leben")) };
+    let st = game2_core::panzer_ki::Strassen::aus(&l.verkehr.netz);
+    let m = crate::app::PANZER_ORT;
+    for (art, _, (o, _)) in crate::app::PANZER {
+        let w = st.weg([o.x, o.z], [m.x, m.z], &[]);
+        let mut lang = 0.0;
+        let mut sprung = 0.0f64;
+        for k in 1..w.len() {
+            let d = physics::math::sqrt((w[k][0] - w[k - 1][0]) * (w[k][0] - w[k - 1][0]) + (w[k][1] - w[k - 1][1]) * (w[k][1] - w[k - 1][1]));
+            lang += d;
+            sprung = sprung.max(d);
+        }
+        let nah = st.naechste([o.x, o.z]).map_or(f64::MAX, |n| n.2);
+        c.note(&format!("{}: {lang:.0} m auf den Straßen bis zum Markt, {nah:.1} m neben der nächsten", art.name()));
+        c.check(lang < 900.0 && sprung < 70.0, || format!("strassen: {}: {lang:.0} m, der längste Schritt {sprung:.0} m", art.name()));
+        if art.seite() == 1 {
+            c.check(nah < 4.0 && lang > 250.0, || format!("strassen: {} beginnt {nah:.1} m neben der Straße, {lang:.0} m weit weg", art.name()));
+        }
+    }
+    Ok(())
+}
+
+fn buerger(c: &mut Ctx) -> Result<(), String> {
+    use game2_core::passanten::Tun;
+    let mut s = crate::t_verkehr::platte()?;
+    // (two tanks far out on plains of their own, so far apart that they do not find each other)
+    for (k, art) in [Art::Tiger, Art::Abrams].into_iter().enumerate() {
+        let x = X + 3000.0 * k as f64;
+        welt::kiste(&mut s.sim, Vec3::new(x - 400.0, -1.0, -400.0), Vec3::new(x + 400.0, 0.0, 400.0));
+        let o = (Vec3::new(x, 0.1, 0.0), 0.0);
+        s.panzer_dazu(art, o, o);
+    }
+    let draussen = |s: &Spiel| {
+        let f = s.fokus();
+        s.leben.as_ref().map_or(0, |l| l.passanten.leute.iter().filter(|m| (m.ort - f).length() < 70.0 && !matches!(m.tun, Tun::Drin { .. } | Tun::Hinein { .. })).count())
+    };
+    lauf(&mut s, 900, &Eingabe::default());
+    let vorher = draussen(&s);
+    s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });
+    lauf(&mut s, 1500, &Eingabe::default());
+    let jetzt = draussen(&s);
+    lauf(&mut s, 900, &Eingabe::default());
+    let dann = draussen(&s);
+    s.tick(&Eingabe { zuruecksetzen: true, ..Eingabe::default() });
+    lauf(&mut s, 3000, &Eingabe::default());
+    let danach = draussen(&s);
+    c.note(&format!("am Markt sind {vorher} Leute auf der Straße, nach 25 s Gefecht {jetzt}, nach 40 s {dann}, 50 s nach dem Ende {danach}"));
+    c.check(vorher > 20 && jetzt * 3 < vorher && dann * 6 < vorher && danach > dann, || format!("buerger: {vorher}, {jetzt}, {dann}, {danach}"));
     Ok(())
 }
 
@@ -336,6 +400,9 @@ fn bilder_lauf(dir: &str) -> Result<u32, String> {
         st.bild(m);
         let alt = st.sz.bild.fov;
         st.sz.bild.im_panzer = kam.is_none();
+        if kam.is_some() {
+            st.sz.bild.ab = 0.05;
+        }
         if let Some((i, e, z, fov)) = kam {
             let l = st.s.gefecht.as_ref().map_or(Iso::IDENTITY, |g| g.panzer[i].lage(&st.s.sim));
             let v = l.rot.rotate(Vec3::new(0.0, 0.0, 1.0));
@@ -352,6 +419,31 @@ fn bilder_lauf(dir: &str) -> Result<u32, String> {
     };
     lauf(&mut st, 60, &still)?;
     foto(&mut st, "start", None, 12)?;
+    // ---- what they cost: frames with and without them by turns (ms: the scene's prepare on the CPU, the rest with the wait for the GPU)
+    if will("kosten") {
+        st.bild(m);
+        let mut zeiten: [Vec<(u64, u64)>; 2] = [Vec::new(), Vec::new()];
+        for k in 0..400usize {
+            st.s.tick(&still);
+            st.bild(m);
+            let l = st.s.gefecht.as_ref().map_or(Iso::IDENTITY, |g| g.panzer[1].lage(&st.s.sim));
+            st.sz.bild.ansicht = ansicht(l.transform_point(Vec3::new(-4.0, 4.5, 17.0)), l.transform_point(Vec3::new(3.0, 1.0, 0.0)));
+            let ohne = k / 20 % 2 == 1;
+            if ohne {
+                st.sz.bild.leben.gefecht.panzer.clear();
+            }
+            let (_, a, b) = st.off.frame_zeiten(&st.dev, &mut st.sz, false).map_err(|e| format!("{e}"))?;
+            if k % 20 >= 5 {
+                zeiten[usize::from(ohne)].push((a, b));
+            }
+        }
+        let mitte = |v: &[(u64, u64)], f: fn(&(u64, u64)) -> u64| {
+            let mut x: Vec<u64> = v.iter().map(f).collect();
+            x.sort_unstable();
+            x[x.len() / 2] as f64 / 1000.0
+        };
+        out(&format!("  Kosten der vier Panzer (Median): Vorbereiten {:.2} ms mit, {:.2} ohne; Bild {:.2} ms mit, {:.2} ohne\n", mitte(&zeiten[0], |t| t.0), mitte(&zeiten[1], |t| t.0), mitte(&zeiten[0], |t| t.1), mitte(&zeiten[1], |t| t.1)));
+    }
     let arten: Vec<(usize, Art)> = st.s.gefecht.as_ref().map_or(Vec::new(), |g| g.panzer.iter().enumerate().map(|(i, p)| (i, p.bau.art)).collect());
     // ---- each of them as it stands
     for &(i, art) in &arten {
@@ -402,20 +494,17 @@ fn bilder_lauf(dir: &str) -> Result<u32, String> {
             }
             st.s.tick(&Eingabe { zuruecksetzen: true, ..still });
             lauf(&mut st, 40, &still)?;
+            schlag(&mut st.s, i);
+            lauf(&mut st, 3, &still)?;
+            let sim = &mut st.s.sim;
             if let Some(g) = st.s.gefecht.as_mut() {
-                let z = &mut g.panzer[i].schaden;
-                if ende == Ende::Beschaedigt {
-                    z.struktur = 0.01;
-                } else {
-                    (z.loescher, z.brennt) = (0, 12.9);
-                }
-            }
-            if ende == Ende::Beschaedigt {
-                // (a shell of the Tiger's from the side, made by hand)
-                schlag(&mut st.s, i);
+                // (the modern ones burn out, the others' ammunition goes up)
+                let offen = !g.panzer[i].bau.w.pfeil;
+                g.panzer[i].schaden.ende = None;
+                g.beenden(sim, i, ende, ende == Ende::Ausgebrannt && offen);
             }
             let mut t = 0;
-            for (b, bis) in [4u32, 14, 44, 60, 90, 180, 420].into_iter().enumerate() {
+            for (b, bis) in [2u32, 14, 41, 60, 90, 170, 420].into_iter().enumerate() {
                 lauf(&mut st, bis - t, &still)?;
                 t = bis;
                 foto(&mut st, &format!("{n}_ende{k}_{b}"), Some((i, [9.0, 3.6, 10.0], [0.0, 1.8, 0.3], 50.0)), 0)?;
@@ -432,7 +521,7 @@ fn schlag(s: &mut Spiel, i: usize) {
     let Some(g) = s.gefecht.as_mut() else { return };
     let l = g.panzer[i].lage(&s.sim);
     let von = (i + 1) % g.panzer.len();
-    g.einwurf(von, l.transform_point(Vec3::new(9.0, 1.5, 0.4)), l.rot.rotate(Vec3::new(-1.0, 0.0, 0.0)), 400.0);
+    g.einwurf(von, l.transform_point(Vec3::new(9.0, 1.5, 0.4)), l.rot.rotate(Vec3::new(-1.0, 0.0, 0.0)), 60.0);
 }
 
 // ---- fights in the town without a picture

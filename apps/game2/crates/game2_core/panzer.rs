@@ -51,7 +51,7 @@ const GRIFF_QUER: f64 = 0.55;
 const BREMSE: f64 = 4.5;
 const AUSROLLEN: f64 = 1.3;
 /// the sideways pull a bend may have at speed (m/s²), how fast the turn builds up
-const KURVE: f64 = 2.8;
+const KURVE: f64 = 3.6;
 const WENDEN_AUF: f64 = 1.6;
 /// the tracks go this much faster against each other than the hull turns: they scrub
 const SCHLUPF: f64 = 1.1;
@@ -301,6 +301,8 @@ pub struct Panzer {
     pub bau: Arc<Bauart>,
     /// its number among the tanks
     pub nr: usize,
+    /// which tank this is of all that ever stood there (the picture forgets the marks of the one before)
+    pub geburt: u32,
     pub schaden: Schaden,
     /// the driver looks through the bow machine gun's telescope
     pub kzf: bool,
@@ -405,6 +407,7 @@ impl Panzer {
             ort,
             bau: bau.clone(),
             nr,
+            geburt: 0,
         }
     }
 
@@ -917,6 +920,7 @@ impl Panzer {
         let e = self.schaden.ende;
         Stand {
             art: self.bau.art.nr(),
+            geburt: self.geburt,
             lage: self.lage(sim),
             turm: self.turm,
             rohr: self.rohr,
@@ -1009,6 +1013,7 @@ pub fn rohr_iso(b: &Bauart, rohr: f64) -> Iso {
 pub struct Stand {
     /// which kind (bauart::Art::nr)
     pub art: usize,
+    pub geburt: u32,
     pub lage: Iso,
     pub turm: f64,
     pub rohr: f64,

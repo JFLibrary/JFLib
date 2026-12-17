@@ -415,8 +415,8 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
         Platz::Kommandant => "Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen",
     };
     let zeilen = [fuell(&t("{} km/h"), &[format!("{kmh}")]), t(tasten)];
-    let breit = ui.dp(if platz == Platz::Richtschuetze { 300 } else { 560 }).min(w - 3 * rand - b);
-    let hb = ui.dp(if platz == Platz::Richtschuetze { 84 } else { 52 });
+    let breit = ui.dp(if platz == Platz::Kommandant { 560 } else { 300 }).min(w - 3 * rand - b);
+    let hb = ui.dp(if platz == Platz::Kommandant { 52 } else { 84 });
     ui.draw_color(0x9014_161C);
     ui.draw_rrect(rand, h - rand - hb, breit, hb, ui.dp(6));
     ui.next_rect_px(rand + ui.dp(10), h - rand - hb + ui.dp(6), breit - ui.dp(20), ui.dp(20));
@@ -444,8 +444,8 @@ fn umriss(ui: &mut Ui, x0: i32, y0: i32, b: i32, h: i32, p: &Panzer, st: &Stand)
     let z = &p.schaden;
     let e = ui.dp(100) as f64 / 100.0;
     let (lang, breit) = (2.0 * bau.halb.z, 2.0 * bau.halb.x);
-    let m = ((h as f64 - 40.0 * e) / lang).min((b as f64 - 34.0 * e) / breit);
-    let (cx, cy) = (x0 as f64 + 0.5 * b as f64, y0 as f64 + 0.5 * h as f64 + 6.0 * e);
+    let m = ((h as f64 - 62.0 * e) / lang).min((b as f64 - 34.0 * e) / breit);
+    let (cx, cy) = (x0 as f64 + 0.5 * b as f64, y0 as f64 + 0.5 * h as f64 + 2.0 * e);
     // (front up; the tank's left is the picture's left)
     let ort = |x: f64, z: f64| [cx - x * m, cy - (z - bau.mitte.z) * m];
     let kasten = |ui: &mut Ui, lo: [f64; 2], hi: [f64; 2], f: u32, r: i32| {
@@ -453,7 +453,7 @@ fn umriss(ui: &mut Ui, x0: i32, y0: i32, b: i32, h: i32, p: &Panzer, st: &Stand)
         ui.draw_color(f);
         ui.draw_rrect(a[0] as i32, a[1] as i32, ((c[0] - a[0]) as i32).max(2), ((c[1] - a[1]) as i32).max(2), r);
     };
-    ui.draw_color(0x9014_161C);
+    ui.draw_color(0xC014_161C);
     ui.draw_rrect(x0, y0, b, h, ui.dp(6));
     let (hb, l) = (bau.halb.x, bau.halb.z);
     let blinkt = st.seit as i64 % 2 == 0;
@@ -481,7 +481,7 @@ fn umriss(ui: &mut Ui, x0: i32, y0: i32, b: i32, h: i32, p: &Panzer, st: &Stand)
     stift.kreis(o, r, 0.0, 0xF042_483E);
     stift.kreis(o, r, 2.4, farbe(kranz));
     let g = p.teil(|t| t == Teil::Geschuetz);
-    stift.linie(dreh(0.0, 0.5 * bau.turm_halb.z), dreh(0.0, bau.zapfen[1] + bau.muendung * 0.92), 4.2, farbe(g));
+    stift.linie(dreh(0.0, 0.5 * bau.turm_halb.z), dreh(0.0, (bau.zapfen[1] + bau.muendung).min(bau.halb.z + 0.9)), 4.2, farbe(g));
     let seh = p.teil(|t| t == Teil::Optik);
     stift.kreis(dreh(bau.optik.x, bau.zapfen[1]), 2.6 * e, 0.0, farbe(seh));
     for k in 0..bau.module.len() {
@@ -494,7 +494,7 @@ fn umriss(ui: &mut Ui, x0: i32, y0: i32, b: i32, h: i32, p: &Panzer, st: &Stand)
     let px = ui.dp(12);
     let name = format!("{}  {} %", p.bau.art.name(), (z.struktur * 100.0 + 0.5) as i64);
     let tb = text_w(&name, px);
-    text(ui, x0 + (b - tb) / 2, y0 + ui.dp(15), &name, px, true, farbe(z.struktur.max(0.001)));
+    text(ui, x0 + (b - tb) / 2, y0 + h - ui.dp(9), &name, px, true, farbe(z.struktur.max(0.001)));
 }
 
 /// what is hurt, what is mended, what the last hit did, how the fight stands
@@ -518,7 +518,7 @@ fn zustand(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, st: &Stand) {
     }
     // ---- the tank from above, over the plate with the speed
     let (b, hb) = (ui.dp(118), ui.dp(178));
-    let unten = h - rand - ui.dp(if p.platz == Platz::Richtschuetze { 84 } else { 52 }) - ui.dp(8);
+    let unten = h - rand - ui.dp(if p.platz == Platz::Kommandant { 52 } else { 84 }) - ui.dp(8);
     umriss(ui, rand, unten - hb, b, hb, p, st);
     // ---- what is the matter, beside it
     let mut zeilen: Vec<(String, u32)> = Vec::new();
@@ -558,8 +558,11 @@ fn zustand(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, st: &Stand) {
         let lebt = |s: u8| g.panzer.iter().filter(|q| q.bau.art.seite() == s && !q.zerstoert()).count();
         fuell(&t("Gefecht: {} gegen {}  ·  R: alle neu aufstellen"), &[format!("{}", lebt(seite)), format!("{}", lebt(1 - seite))])
     };
-    let px = ui.dp(14);
-    text(ui, (w - text_w(&oben, px)) / 2, ui.dp(26), &oben, px, true, 0xE0F0_ECE0);
+    let bo = text_w(&oben, ui.dp(15)) + ui.dp(36);
+    ui.draw_color(0x9014_161C);
+    ui.draw_rrect((w - bo) / 2, ui.dp(10), bo, ui.dp(28), ui.dp(6));
+    ui.next_rect_px((w - bo) / 2, ui.dp(14), bo, ui.dp(20));
+    ui.text(TS_BODY_STRONG | TX_CENTER, &oben);
     treffer(ui, w, g, DT);
 }
 

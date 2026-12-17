@@ -191,13 +191,13 @@ const fn im_glied(k: usize) -> Standplatz {
     (Vec3::new(PANZER_ORT.x + PANZER_JE * k as f64, PANZER_ORT.y, PANZER_ORT.z), PANZER_GIER)
 }
 
-/// all of them: where they stand on the market, where they go when a fight begins (the one side stays, the other comes from the station
-/// and from over the bridge)
+/// all of them: where they stand on the market, where they go when a fight begins (the one side stays, the other comes from beyond the
+/// station and from under the castle: nobody sees anybody at first)
 pub const PANZER: [(Art, Standplatz, Standplatz); 4] = [
     (Art::Tiger, im_glied(0), im_glied(0)),
     (Art::Leopard, im_glied(1), im_glied(1)),
-    (Art::Sherman, im_glied(2), (Vec3::new(-560.0, 0.2, 7.8), -1.57)),
-    (Art::Abrams, im_glied(3), (Vec3::new(60.0, 0.2, -45.0), 1.57)),
+    (Art::Sherman, im_glied(2), (Vec3::new(-568.0, 0.2, 104.0), 3.14)),
+    (Art::Abrams, im_glied(3), (Vec3::new(216.97, 0.2, -128.5), 3.2)),
 ];
 
 /// the tanks whose models there are, on the market

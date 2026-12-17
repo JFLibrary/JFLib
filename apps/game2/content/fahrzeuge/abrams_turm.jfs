@@ -321,7 +321,7 @@ fn _dach(add) {
 }
 
 /// der Turm -> Teile; ohne: so anfangende Namen bleiben weg (die Wracks)
-fn turm(nummer = "214", ohne = []) {
+fn turm(nummer = "65", ohne = []) {
   let t = []
   let add = fn(m, mat, name) { if len(ohne.filter(fn(o) { return name.starts_with(o) })) == 0 { t.push(teil(m, mat, "turm ${name}")) } }
   add(geom.cylinder(1.120, 0.10, 64).move(0, -0.035, 0), STAHL, "kranz")

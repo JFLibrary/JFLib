@@ -74,7 +74,7 @@ fn _drehkorb(t, feuer) {
 
 /// das offene Loch des Turmkranzes in der Wanne, dunkel, mit seinem Rand (zu sehen, wenn der Turm weg ist)
 fn _kranzloch(t, hin, stahl) {
-  t.push(teil(hin(geom.cylinder(0.925, 0.006, 56).move(0, YD - 0.001, M.TURM_Z)), DUNKEL, "wrack wanne turmloch"))
+  t.push(teil(hin(geom.cylinder(0.925, 0.006, 56).move(0, YD - 0.001, M.TURM_Z)), RUSS, "wrack wanne turmloch"))
   t.push(teil(hin(geom.lathe([[0.900, 0.0], [0.985, 0.0], [0.985, 0.014], [0.915, 0.018], [0.900, 0.010]], 56, 30).move(0, YD, M.TURM_Z)), stahl, "wrack wanne turmloch rand"))
 }
 
@@ -99,13 +99,13 @@ fn _beschaedigt() {
   // rechts ist alles heil; links ist der Panzer von seiner gerissenen Kette gelaufen, die äußere Rolle der fünften Achse fehlt
   let o = {hoehe: [M.ROLLE_Y for z in M.ACHSEN_Z], gummi: true, tief: 0.0, ohne: [], schief: {}, feuer: HEIL, hin: hier}
   _laufwerk(wanne, -1, o)
-  pw.nimm(wanne, "wanne", k.kette(M, f.glied()), fn(m) { return m.move(M.SPUR, 0, 0).mirror("x") }, HEIL)
+  pw.nimm(wanne, "wanne", k.kette(M, f.glied(true)), fn(m) { return m.move(M.SPUR, 0, 0).mirror("x") }, HEIL)
   let b = M.ROLLE_R + 0.001
   o.hoehe = [b, b, b, b, b, M.ROLLE_Y - 0.02, M.ROLLE_Y, M.ROLLE_Y]
   o.ohne = [4]
   o.schief = {"1": 6.0}
   _laufwerk(wanne, 1, o)
-  let gl = f.glied()
+  let gl = f.glied(true)
   let kette = fn(p, verkehrt = false) { pw.nimm(wanne, "wanne", pw.liegend(M, gl, p, verkehrt), hier, HEIL) }
   let u = M.BOLZEN_Y
   // (unter den hinteren Rollen und dahinter; neben dem Panzer auf die Zähne gefallen; über dem Triebrad hängt der Rest)
@@ -153,7 +153,7 @@ fn _ausgebrannt() {
   pw.nimm(wanne, "wanne", wa.bugmg(), fn(m) { return hin(m.rotate_x(22).rotate_y(7).move(M.BUG_MG[0], M.BUG_MG[1], M.BUG_MG[2])) }, FEUER)
   _kranzloch(wanne, hin, "panzer_stahl_brand")
   // ohne die große Klappe sieht man in den Motorraum: dunkel, der Block, Schutt
-  wanne.push(teil(hin(wz.platte([wz.runde(-0.49, -2.60, 0.49, -1.24, 0.05)], YD - 0.003, 0.005, 0.001)), DUNKEL, "wrack wanne motorraum"))
+  wanne.push(teil(hin(wz.platte([wz.runde(-0.49, -2.60, 0.49, -1.24, 0.05)], YD - 0.003, 0.005, 0.001)), RUSS, "wrack wanne motorraum"))
   let mo = []
   for s in [1, -1] { for i in 0..5 { mo.push(geom.cylinder(0.045, 0.035, 12).move(s * 0.17, YD, -2.38 + i * 0.235)) } }
   for s in [1, -1] { mo.push(kiste(s * 0.17 - 0.075, YD, -2.46, s * 0.17 + 0.075, YD + 0.012, -1.36).bevel(0.005, 1)) }
@@ -180,7 +180,7 @@ fn _ausgebrannt() {
   o.schief = {"4": 8.0}
   o.hoehe = [h, h, h, h, h + 0.026, h, h, h]
   _laufwerk(wanne, -1, o)
-  let gl = f.glied()
+  let gl = f.glied(true)
   let kette = fn(p, verkehrt = false) { pw.nimm(wanne, "wanne", pw.liegend(M, gl, p, verkehrt), fn(m) { return m }, FEUER) }
   // links liegt sie ganz am Boden, der obere Lauf ist nach außen gefallen und zerbrochen
   kette([[M.SPUR, boden, -3.300], [M.SPUR, boden, 2.500], [1.440, boden, 3.300]])
@@ -214,7 +214,7 @@ fn _ausgebrannt() {
     else if p.name == "turm ladeluke" || p.name == "turm ladeluke beschlag" { teile.push(teil(p.m.move(0.46, -0.865, -0.105).rotate_x(-112).move(-0.46, 0.865, 0.105), p.mat, p.name)) }
     else { teile.push(p) }
   }
-  teile.push(teil(wz.platte([wz.runde(-0.235, -0.195, 0.235, 0.195, 0.04)], 0.838, 0.004, 0.001).move(-0.46, 0, -0.06), DUNKEL, "turm ladeluke schacht"))
+  teile.push(teil(wz.platte([wz.runde(-0.235, -0.195, 0.235, 0.195, 0.04)], 0.838, 0.004, 0.001).move(-0.46, 0, -0.06), RUSS, "turm ladeluke schacht"))
   pw.nimm(turm, "turm", teile, mit, FEUER, ["turm kasten deckel", "turm kasten beschlag", "turm luefter", "turm winkelspiegel glas"], t_eigen)
   // das Rohr hängt und ist ganz zurückgelaufen
   let r_hin = fn(m) { return mit(m.rotate_x(8).move(0, M.ZAPFEN[0], M.ZAPFEN[1])) }

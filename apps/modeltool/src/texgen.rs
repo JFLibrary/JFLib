@@ -782,10 +782,10 @@ fn burnt(s: &TexSpec, u: f64, v: f64) -> Px {
     let zwei = s.color2.unwrap_or(farbe);
     let gross = fbm(u, v, 3, 3, 3, seed);
     let fein = fbm(u, v, 14, 14, 3, seed ^ 1);
-    let korn = vnoise(u * 110.0, v * 110.0, 110, 110, seed ^ 2);
+    let korn = fbm(u, v, 90, 90, 2, seed ^ 2);
     // rust: from a dark brown to orange
     let rost = mix([0.165, 0.108, 0.085], [0.335, 0.215, 0.148], smoothstep(0.34, 0.80, 0.55 * fein + 0.45 * gross));
-    let mut c = scale(rost, 0.85 + 0.3 * korn);
+    let mut c = scale(rost, 0.92 + 0.16 * korn);
     // ash: grey-white, in the middle of the hottest places
     let asche = smoothstep(0.60, 0.78, fbm(u, v, 5, 5, 3, seed ^ 3)) * s.wear;
     c = mix(c, [0.40, 0.37, 0.335], asche * 0.62);

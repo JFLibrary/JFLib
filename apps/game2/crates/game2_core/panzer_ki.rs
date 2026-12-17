@@ -175,9 +175,9 @@ pub struct Lagebild<'a> {
 const SICHT: f64 = 650.0;
 const NAH: f64 = 170.0;
 /// so long it looks before its first shot (s; and up to as much again)
-const REAKTION: f64 = 1.3;
-/// how far beside its place it aims at first (rad: 4.5 mils), the sight worse
-const FEHLER: f64 = 0.0045;
+const REAKTION: f64 = 1.9;
+/// how far beside its place it aims at first (rad: 6.5 mils)
+const FEHLER: f64 = 0.0065;
 
 /// what a crew is doing
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -257,9 +257,9 @@ impl Ki {
         self.gesehen = (self.gesehen - 0.8).max(0.0);
     }
 
-    fn wuerfel(&mut self) -> Pcg32 {
+    fn wuerfel(&mut self, uhr: u64) -> Pcg32 {
         self.wurf += 1;
-        Pcg32::derive(0x6B69_0000 + self.nr as u64, self.wurf as u64)
+        Pcg32::derive(0x6B69_0000 + self.nr as u64, uhr.wrapping_mul(64) + self.wurf as u64)
     }
 
     /// can a place be seen from another (the town only)
@@ -339,7 +339,7 @@ impl Ki {
             let neu = self.suchen(b, auge, seite);
             if neu != self.ziel {
                 if neu.is_some() {
-                    let mut w = self.wuerfel();
+                    let mut w = self.wuerfel(b.uhr);
                     self.gesehen = -w.f64() * REAKTION;
                     self.fehler = [w.f64() * 2.0 - 1.0, w.f64() * 2.0 - 1.0];
                     self.punkt = (Gruppe::Wanne, b.ziele[neu.unwrap_or(0)].bau.mitte);
@@ -414,7 +414,7 @@ impl Ki {
             if frei {
                 a.feuer = true;
                 self.schuesse += 1;
-                let mut w = self.wuerfel();
+                let mut w = self.wuerfel(b.uhr);
                 self.fehler = [w.f64() * 2.0 - 1.0, w.f64() * 2.0 - 1.0];
             }
         }
@@ -572,7 +572,7 @@ impl Ki {
     /// back a little, and the next time another street
     fn stecken(&mut self, b: &Lagebild, hier: [f64; 2]) {
         (self.klemmt, self.wartet) = (0.0, 0.0);
-        let mut w = self.wuerfel();
+        let mut w = self.wuerfel(b.uhr);
         self.zurueck = 1.8 + 1.6 * w.f64();
         self.dreht = if w.f64() < 0.5 { 0.8 } else { -0.8 };
         if let Some((k, _, _)) = b.strassen.naechste(self.weg.get(self.am).copied().unwrap_or(hier)) {

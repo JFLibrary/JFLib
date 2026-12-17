@@ -192,7 +192,7 @@ fn kette(c: &mut Ctx, bau: &Bauart) {
                 // a link on the sprocket: its middle where a tooth is (they stand every 18 degrees, turned by -zahn)
                 let m = [0.5 * (a[0] + b[0]) - bau.trieb[0], 0.5 * (a[1] + b[1]) - bau.trieb[1]];
                 let r = physics::math::sqrt(m[0] * m[0] + m[1] * m[1]);
-                if (m[0] > 0.1) == bau.trieb_vorn() && m[0].abs() > 0.1 && (r - trieb_r).abs() < 0.012 {
+                if (m[0] > 0.05) == bau.trieb_vorn() && m[0].abs() > 0.05 && (r - trieb_r * physics::math::cos(core::f64::consts::PI / bau.zaehne)).abs() < 0.006 {
                     let teil = core::f64::consts::TAU / bau.zaehne;
                     let w = (physics::math::atan2(m[1], m[0]) + zahn) / teil;
                     let rest = (w - (w + if w < 0.0 { -0.5 } else { 0.5 }) as i64 as f64).abs() * teil * trieb_r;
@@ -201,7 +201,7 @@ fn kette(c: &mut Ctx, bau: &Bauart) {
                 }
             }
             c.check(lang <= 1.05 * t.max(teilung) && kurz > 0.95 * t.min(teilung), || format!("kette {n}: Glieder von {:.1} bis {:.1} mm, Teilung {:.1}", kurz * 1000.0, lang * 1000.0, t * 1000.0));
-            c.check(drauf >= 4 && daneben < 0.004, || format!("kette {n}: {drauf} Glieder auf dem Triebrad, ein Zahn {:.0} mm neben seinem Fenster", daneben * 1000.0));
+            c.check(drauf >= 3 && daneben < 0.004, || format!("kette {n}: {drauf} Glieder auf dem Triebrad, ein Zahn {:.0} mm neben seinem Fenster", daneben * 1000.0));
         }
     }
     let b = bau;

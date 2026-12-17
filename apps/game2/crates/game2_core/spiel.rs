@@ -716,6 +716,7 @@ impl Spiel {
     /// (4b) the town's life: it sees the figure, the uncle's car and its own parts as the last tick left them
     fn leben_tick(&mut self) {
         let Some(mut l) = self.leben.take() else { return };
+        l.passanten.alarm = self.gefecht.as_ref().is_some_and(|g| g.an && g.sieger.is_none());
         let (fokus, lage) = (self.fokus(), self.auto_lage());
         let figur = (self.modus == Modus::ZuFuss).then_some(self.figur.position);
         let mut hs = core::mem::take(&mut self.hindernisse);

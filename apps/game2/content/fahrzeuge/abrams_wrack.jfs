@@ -324,7 +324,7 @@ fn _beschaedigt() {
   w.push(teil(geom.merge(kiste(-0.17, 0, -0.08, 0.17, 0.18, 0.08).bevel(0.006, 1).rotate_y(38).move(-2.55, 0.0, -3.45), kiste(-0.09, 0, -0.17, 0.09, 0.16, 0.17).bevel(0.006, 1).rotate_z(90).rotate_y(-18).move(-1.60, 0.09, -4.75)), STAHL, "gepaeck kisten"))
 
   // ---- der Turm: Optiken zerschlagen, Luken offen, die MGs hängen, der Korb verbogen
-  let H = tu.turm("214")
+  let H = tu.turm("65")
   let t = _ohne(H, "turm", ["kuppel mg", "lader mg", "ladeluke", "optik glas", "optik laeden", "citv glas", "citv kopf", "citv schirm", "planen", "riemen", "saecke", "kisten", "korb", "windmesser"])
   t += _nur(H, "turm", ["ladeluke ring", "ladeluke innen", "ladeluke scharnier"])
   t += _hin(_nur(H, "turm", ["korb"]), fn(m) { return m.soft_move([-1.30, 0.60, -3.26], 1.0, [0.24, -0.16, 0.30]) })
@@ -470,7 +470,7 @@ fn _ausgebrannt() {
 
   // ---- der Turm: das Heck durchgebrannt, die Platten fort, die Schiebetüren zum Kampfraum offen
   let B = [-1.120, 0.300, -2.560, 1.120, -1.340]      // der Munitionsraum: x0, Boden, z0, x1, z1
-  let T = tu.turm("214")
+  let T = tu.turm("65")
   let t = _um(_ohne(T, "turm", ["wand", "kuppel mg", "lader mg", "ladeluke", "optik glas", "optik laeden", "citv glas", "citv kopf", "citv schirm", "planen", "riemen", "saecke", "kisten", "korb", "windmesser", "nummer", "erkennung", "abblas", "reling", "naehte", "dachnaht", "antennen", "kuehl", "nebelwerfer kappen", "staukasten"]), VERBRANNT,
     [["turm optik", ANGEBRANNT], ["turm wangendach", ANGEBRANNT]])
   let rueck = kiste(-0.24, -0.15, -0.5, 0.24, 0.15, 0.5).rotate_z(17).move(-0.66, 0.600, -2.720)

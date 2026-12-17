@@ -299,8 +299,10 @@ pub struct Bild {
     pub raeder: [Iso; 4],
     /// (S18) the figure sits at the wheel (it drives)
     pub faehrt: bool,
-    /// (experiment) the player is in the Tiger
+    /// (experiment) the player is in a tank; from how far on the picture begins (the driver sits behind his armour: what is between
+    /// his eye and its outer face is not drawn)
     pub im_panzer: bool,
+    pub ab: f64,
     /// the steering wheel's turn: -1 full right .. 1 full left (game2_core spiel.rs: Wagen::lenkrad)
     pub lenkrad: f64,
     pub tuer: f64,
@@ -352,6 +354,7 @@ impl Bild {
             raeder: [a; 4],
             faehrt: false,
             im_panzer: false,
+            ab: AB,
             lenkrad: 0.0,
             tuer: 0.0,
             zeit: Tageszeit::Morgen,
@@ -381,6 +384,8 @@ pub struct Moment {
     pub am_werk: bool,
 }
 
+/// from how far on the picture begins (m)
+const AB: f64 = 0.05;
 /// the vertical field of view of the game (radians)
 pub const FELD: f64 = 55.0 * core::f64::consts::PI / 180.0;
 
@@ -415,6 +420,12 @@ impl Bild {
         self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss && !s.kamera_nah && !b.am_werk).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
         self.faehrt = s.modus == game2_core::spiel::Modus::ImAuto;
         self.im_panzer = s.modus == game2_core::spiel::Modus::ImPanzer;
+        self.ab = match s.panzer().filter(|_| s.platz() == Some(game2_core::panzer::Platz::Fahrer)) {
+            Some(p) if p.kzf => 0.25,
+            Some(p) if p.bau.art == game2_core::bauart::Art::Tiger => 0.40,
+            Some(_) => 0.16,
+            None => AB,
+        };
         self.lenkrad = a.lenkrad + (b.lenkrad - a.lenkrad) * k;
         for (i, p) in s.leute.iter().enumerate() {
             if let (Some(g), Some(fb)) = (leute.get(i), self.leute.get_mut(i)) {
@@ -1304,7 +1315,7 @@ impl Szene {
         }
         self.auge = Some((v.eye, v.forward));
         let aspect = w as f64 / h.max(1) as f64;
-        let cam = game_render3d::camera(&self.bild.ansicht, self.bild.fov, aspect, 0.05, f64::INFINITY);
+        let cam = game_render3d::camera(&self.bild.ansicht, self.bild.fov, aspect, self.bild.ab, f64::INFINITY);
         g.origin.update(self.bild.ansicht.eye);
         game_render3d::cells::follow(&g.origin, &mut g.s);
         g.r.set_size(w, h)?;

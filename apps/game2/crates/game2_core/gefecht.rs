@@ -133,6 +133,7 @@ pub struct Gefecht {
     pub strassen: Arc<Strassen>,
     geschoss: u32,
     vorfall: u32,
+    geburten: u32,
     /// ticks since the tanks are there
     pub uhr: u64,
     /// how fast a flying turret fell in the tick before
@@ -180,6 +181,7 @@ impl Gefecht {
             strassen,
             geschoss: 0,
             vorfall: 0,
+            geburten: 0,
             uhr: 0,
             faellt: Vec::new(),
         }
@@ -207,6 +209,8 @@ impl Gefecht {
                 ort.y = h.point.y + 0.02;
             }
             self.panzer[i] = Panzer::neu(sim, dinge, &self.bau[art.nr()], i, ort, gier);
+            self.geburten += 1;
+            self.panzer[i].geburt = self.geburten;
             self.ki[i] = Ki::neu(i);
             self.faellt[i] = 0.0;
         }
@@ -433,7 +437,7 @@ impl Gefecht {
         if abblasen.is_some() {
             p.schaden.abgeblasen = true;
             p.granaten = p.granaten.min(p.bau.w.granaten / 3);
-            p.schaden.struktur = (p.schaden.struktur - 0.12).max(0.0);
+            p.schaden.struktur = (p.schaden.struktur - 0.25).max(0.0);
         }
         let ende = if knall {
             Some((Ende::Ausgebrannt, true))
@@ -466,6 +470,11 @@ impl Gefecht {
         if i == self.mein || g.von == self.mein {
             self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein, art, ausgang: e.ausgang, platte, wirksam, winkel, teile, kette: riss.is_some(), ende: ende.map(|e| e.0) });
         }
+    }
+
+    /// a tank comes to its end, whatever it had left (the tests, the pictures)
+    pub fn beenden(&mut self, sim: &mut Simulation, i: usize, ende: Ende, knall: bool) {
+        self.enden(sim, i, ende, knall, &mut Vec::new());
     }
 
     /// the end of a tank begins

@@ -1,11 +1,12 @@
 #!args --welt build/game2-stadt
-#!timeout 600
-# (experiment) game2's window headless in the whole town: the Tiger on the market.  `cmd 16` puts the figure beside it: "[E] In den Tiger
+#!timeout 900
+# (experiment) game2's window headless in the whole town: the tanks on the market.  `cmd 16` puts the figure beside the Tiger: "[E] In den Tiger
 # steigen"; E climbs in: the commander; W drives, the handbrake stops.  F2 the gunner: the sight, the wheel zooms, F fires (the plate counts until
-# the next round is loaded), the right button the machine gun; F1 the driver at his visor with the bow machine gun; F3 the commander again;
-# E gets out.
+# the next round is loaded), the right button the machine gun; F1 the driver at his visor with the bow machine gun, the wheel puts his eye to that
+# gun's telescope; F3 the commander again; G begins the fight, the crews find each other; R puts all of them back; E gets out.
 click "Neues Spiel"
 wait 6000
+shot build/tiger_start.png
 cmd 16
 wait 600
 expect text:"[E]  In den Tiger steigen" exists
@@ -13,6 +14,7 @@ key e
 wait 1500
 expect text:"F3  Kommandant" exists
 expect text:"Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen" exists
+expect text:"G: Gefecht beginnen" exists
 shot build/tiger_kommandant.png
 keydown w
 wait 2500
@@ -56,13 +58,36 @@ key f1
 wait 1200
 expect text:"Bug-MG  ·  bereit" exists
 shot build/tiger_fahrer.png
+wheel 640,360 120
+wait 800
+shot build/tiger_kzf.png
 down 640,360 r
 wait 900
 shot build/tiger_fahrer_mg.png
 up 640,360 r
+wheel 640,360 -120
+wait 600
 key f3
 wait 1200
 expect text:"Bug-MG  ·  bereit" missing
+# the fight
+key g
+wait 1500
+expect text:"Gefecht: 2 gegen 2  ·  R: alle neu aufstellen" exists
+shot build/tiger_gefecht_0.png
+wait 25000
+shot build/tiger_gefecht_1.png
+wait 20000
+shot build/tiger_gefecht_2.png
+wait 20000
+shot build/tiger_gefecht_3.png
+wait 30000
+shot build/tiger_gefecht_4.png
+key r
+wait 1500
+expect text:"G: Gefecht beginnen" exists
+expect text:"F3  Kommandant" exists
+shot build/tiger_neu.png
 key e
 wait 600
 expect text:"F3  Kommandant" missing

@@ -19,7 +19,7 @@ let _defs = [
   ["panzer_kette_brand", {texture: "burnt", color: "#4a3a2e", tile: 0.8, wear: 0.9, seed: 62}],
   ["panzer_stahl_brand", {texture: "burnt", color: "#54483e", tile: 0.8, wear: 0.95, seed: 63}],
   ["panzer_russ", {texture: "burnt", color: "#191614", color2: "#0d0c0b", tile: 1.2, wear: 0.0, seed: 64}],
-  ["panzer_asche", {texture: "plaster", color: "#8f8a82", tile: 0.8, wear: 0.8, seed: 65}],
+  ["panzer_asche", {texture: "plaster", color: "#5c5750", tile: 0.6, wear: 0.9, seed: 65}],
 ]
 
 fn all() { for d in _defs { model.material(d[0], d[1]) } }

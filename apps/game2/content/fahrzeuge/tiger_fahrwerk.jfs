@@ -94,8 +94,8 @@ fn leitrad() {
 }
 
 /// ein Kettenglied: die Platte mit den Fenstern für die Zähne, die Augen der Bolzen (fünf hier, vier dort), zwei Führungszähne, der
-/// Greifer und die Stollen außen
-fn glied() {
+/// Greifer und die Stollen außen.  einfach: für die Wracks, deren Kette nicht läuft: Kästen statt Augen, ohne Fasen
+fn glied(einfach = false) {
   let T = M.TEILUNG
   let B = 0.350
   let t = []
@@ -109,17 +109,19 @@ fn glied() {
     let x1 = -B + (k + 1) * s - 0.002
     let vorn = k % 2 == 1
     let z = vorn ? T : 0.0
+    if einfach { au.push(kiste(x0, -0.017, z - 0.017, x1, 0.017, z + 0.017)); continue }
     au.push(geom.cylinder(0.019, x1 - x0, 10).rotate_z(-90).move(x0, 0, z))
     au.push(vorn ? kiste(x0, -0.013, T - 0.024, x1, 0.013, T) : kiste(x0, -0.013, 0.0, x1, 0.013, 0.024))
   }
   t.push(teil(geom.merge(au), KETTE, "augen"))
-  t.push(teil(geom.cylinder(0.011, 2 * B + 0.024, 8).rotate_z(-90).move(-B - 0.012, 0, 0), KETTE, "bolzen"))
+  if !einfach { t.push(teil(geom.cylinder(0.011, 2 * B + 0.024, 8).rotate_z(-90).move(-B - 0.012, 0, 0), KETTE, "bolzen")) }
   // innen: zwei Führungszähne, sie laufen zwischen den Rollen
   let zahn = _zahn()
   t.push(teil(geom.merge(zahn.move(0.125, 0.008, T / 2), zahn.move(-0.125, 0.008, T / 2)), KETTE, "zaehne"))
   // außen: der Greifer quer, vier Stollen längs
-  let st = [kiste(-B + 0.004, -0.050, 0.054, B - 0.004, -0.008, 0.079).bevel(0.006, 1)]
-  for x in [-0.315, -0.135, 0.135, 0.315] { st.push(kiste(x - 0.020, -0.040, 0.018, x + 0.020, -0.008, T - 0.018).bevel(0.005, 1)) }
+  let st = [kiste(-B + 0.004, -0.050, 0.054, B - 0.004, -0.008, 0.079)]
+  for x in [-0.315, -0.135, 0.135, 0.315] { st.push(kiste(x - 0.020, -0.040, 0.018, x + 0.020, -0.008, T - 0.018)) }
+  if !einfach { st = [m.bevel(0.005, 1) for m in st] }
   t.push(teil(geom.merge(st), KETTE, "stollen"))
   return [teil(p.m, p.mat, "kette ${p.name}") for p in t]
 }

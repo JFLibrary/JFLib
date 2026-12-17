@@ -136,6 +136,7 @@ impl Artteile {
 /// a tank's instances
 struct Eins {
     art: usize,
+    geburt: u32,
     wanne: Stueck,
     bugmg: Stueck,
     turm: Stueck,
@@ -283,14 +284,15 @@ fn wolken(s: &mut Scene) -> gpu::Result<Wolken> {
         e.color = [[24.0, 14.0, 5.0, 1.0], [6.0, 1.6, 0.2, 0.0]];
     });
     let feuer = e(13, &|e| {
-        (e.life, e.speed, e.spread, e.radius) = ([0.35, 0.85], [0.7, 2.6], 0.40, 0.34);
-        (e.size, e.gravity, e.drag) = ([0.62, 0.14], -3.2, 0.8);
-        e.color = [[8.5, 3.0, 0.55, 0.62], [2.4, 0.28, 0.02, 0.0]];
+        // (many small ones that lie over each other: single large ones look like balls)
+        (e.life, e.speed, e.spread, e.radius) = ([0.25, 0.75], [0.8, 3.0], 0.34, 0.36);
+        (e.size, e.gravity, e.drag) = ([0.46, 0.05], -3.6, 0.7);
+        e.color = [[3.6, 1.25, 0.20, 0.42], [1.1, 0.10, 0.01, 0.0]];
     });
     let strahl = e(14, &|e| {
-        (e.life, e.speed, e.spread, e.radius) = ([0.16, 0.52], [7.0, 16.0], 0.13, 0.16);
-        (e.size, e.gravity, e.drag) = ([0.42, 1.15], -1.0, 1.6);
-        e.color = [[20.0, 8.5, 1.8, 0.75], [3.5, 0.5, 0.04, 0.0]];
+        (e.life, e.speed, e.spread, e.radius) = ([0.14, 0.50], [7.0, 17.0], 0.12, 0.15);
+        (e.size, e.gravity, e.drag) = ([0.32, 0.80], -1.0, 1.5);
+        e.color = [[9.0, 3.8, 0.75, 0.46], [1.3, 0.16, 0.01, 0.0]];
     });
     let rauch = e(15, &|e| {
         e.blend = ParticleBlend::Alpha;
@@ -305,15 +307,15 @@ fn wolken(s: &mut Scene) -> gpu::Result<Wolken> {
         e.color = [[0.20, 0.195, 0.19, 0.36], [0.34, 0.33, 0.32, 0.0]];
     });
     let ball = e(17, &|e| {
-        (e.life, e.speed, e.spread, e.radius) = ([0.22, 0.80], [2.0, 15.0], 1.9, 0.7);
-        (e.size, e.gravity, e.drag) = ([1.5, 3.0], -2.0, 3.2);
-        e.color = [[20.0, 8.0, 1.8, 0.85], [2.6, 0.35, 0.03, 0.0]];
+        (e.life, e.speed, e.spread, e.radius) = ([0.22, 0.85], [2.0, 17.0], 1.9, 0.8);
+        (e.size, e.gravity, e.drag) = ([1.3, 2.7], -2.5, 3.0);
+        e.color = [[11.0, 4.4, 0.9, 0.55], [1.4, 0.18, 0.01, 0.0]];
     });
     let qualm = e(18, &|e| {
         e.blend = ParticleBlend::Alpha;
         (e.life, e.speed, e.spread, e.radius) = ([1.1, 3.2], [1.5, 9.0], 1.7, 0.9);
         (e.size, e.gravity, e.drag) = ([1.1, 4.4], -0.7, 1.9);
-        e.color = [[0.055, 0.052, 0.048, 0.72], [0.20, 0.19, 0.18, 0.0]];
+        e.color = [[0.040, 0.037, 0.034, 0.80], [0.17, 0.16, 0.15, 0.0]];
     });
     let truemmer = e(19, &|e| {
         e.blend = ParticleBlend::Alpha;
@@ -549,6 +551,7 @@ impl Teile {
         }
         Ok(Some(Eins {
             art,
+            geburt: 0,
             wanne,
             bugmg,
             turm,
@@ -585,10 +588,19 @@ impl Teile {
             }
         }
         for (i, st) in g.panzer.iter().enumerate() {
-            if self.eins.get(i).is_some_and(|e| e.art == st.art) {
+            if let Some(e) = self.eins.get_mut(i).filter(|e| e.art == st.art) {
+                if e.geburt != st.geburt {
+                    // (another one in its place: nothing has happened to it yet)
+                    (e.geburt, e.schuss, e.kugel, e.abblasen) = (st.geburt, 0, 0, None);
+                    e.loecher.clear();
+                    for m in self.marken.iter_mut().filter(|m| m.panzer == i) {
+                        m.gross = [0.0; 3];
+                    }
+                }
                 continue;
             }
             let Some(mut e) = self.dazu(s, st.art)? else { return Ok(()) };
+            e.geburt = st.geburt;
             // (a shot of before this scene is not seen again)
             e.schuss = st.schuss.map_or(0, |x| x.nr);
             e.kugel = st.kugeln.iter().flatten().map(|k| k.nr).max().unwrap_or(0);
@@ -728,17 +740,17 @@ impl Teile {
                     }
                     Was::Stichflamme => s.emit(w.glut, o, hoch, 60)?,
                     Was::Explosion => {
-                        s.emit(w.ball, o, hoch, 54)?;
-                        s.emit(w.qualm, o, hoch, 46)?;
+                        s.emit(w.ball, o, hoch, 110)?;
+                        s.emit(w.qualm, o, hoch, 90)?;
                         s.emit(w.truemmer, o, hoch, 110)?;
                         s.emit(w.glut, o, hoch, 150)?;
-                        s.emit(w.strahl, o, hoch, 40)?;
+                        s.emit(w.strahl, o, hoch, 90)?;
                         s.emit(w.boden, (v.ort - Vec3::new(0.0, 1.5, 0.0)).to_array(), hoch, 60)?;
                         self.blitze.push((0.0, v.ort + Vec3::new(0.0, 1.5, 0.0)));
                     }
                     Was::Verpuffung => {
-                        s.emit(w.ball, o, hoch, 26)?;
-                        s.emit(w.qualm, o, hoch, 34)?;
+                        s.emit(w.ball, o, hoch, 56)?;
+                        s.emit(w.qualm, o, hoch, 56)?;
                         s.emit(w.truemmer, o, hoch, 24)?;
                         s.emit(w.glut, o, hoch, 70)?;
                         self.blitze.push((0.02, v.ort + Vec3::new(0.0, 1.0, 0.0)));
@@ -1026,12 +1038,12 @@ impl Eins {
             let turm = rahmen(b, st, Gruppe::Turm);
             let loch = l.transform_point(Vec3::new(0.0, b.dach, b.turm_z));
             if e.ende == Ende::Ausgebrannt && !e.wrack {
-                let kraft = if e.knall { 190.0 } else { 70.0 };
+                let kraft = if e.knall { 420.0 } else { 170.0 };
                 let d = turm.rot.rotate(Vec3::Y).to_array();
                 for x in [b.kuppel[0], -b.kuppel[0]] {
                     s.emit(w.strahl, turm.transform_point(Vec3::new(x, b.kuppel_y, b.kuppel[1])).to_array(), d, n(4, 0.5 * kraft))?;
                 }
-                s.emit(w.feuer, auf_deck.to_array(), hoch, n(5, 60.0))?;
+                s.emit(w.feuer, auf_deck.to_array(), hoch, n(5, 170.0))?;
                 let k = (0.75 + 0.25 * sin(uhr * 47.0)) as f32;
                 lichter.push(Light::point((loch + Vec3::new(0.0, 2.2, 0.0)).to_array(), [1.0, 0.55, 0.22], 130.0 * k, Some(26.0)));
             } else if e.ende == Ende::Ausgebrannt {
@@ -1039,8 +1051,8 @@ impl Eins {
                 let f = clamp(1.0 - (e.seit - 12.0) / 80.0, 0.0, 1.0);
                 let r = clamp(1.0 - (e.seit - 60.0) / 170.0, 0.0, 1.0);
                 let mitte = if st.turm_ab.is_some() { loch - Vec3::new(0.0, 0.3, 0.0) } else { turm.transform_point(Vec3::new(b.kuppel[0], b.kuppel_y - 0.2, b.kuppel[1])) };
-                s.emit(w.feuer, mitte.to_array(), hoch, n(4, 52.0 * f))?;
-                s.emit(w.feuer, auf_deck.to_array(), hoch, n(5, 44.0 * f))?;
+                s.emit(w.feuer, mitte.to_array(), hoch, n(4, 190.0 * f))?;
+                s.emit(w.feuer, auf_deck.to_array(), hoch, n(5, 160.0 * f))?;
                 s.emit(w.rauch, (mitte + Vec3::new(0.0, 0.6, 0.0)).to_array(), hoch, n(2, 11.0 * r))?;
                 s.emit(w.rauch, (auf_deck + Vec3::new(0.0, 0.5, 0.0)).to_array(), hoch, n(3, 7.0 * r))?;
                 if f > 0.02 {
@@ -1058,7 +1070,7 @@ impl Eins {
         }
         // ---- a fire on the deck, a hurt motor
         if st.brennt {
-            s.emit(w.feuer, auf_deck.to_array(), hoch, n(5, 58.0))?;
+            s.emit(w.feuer, auf_deck.to_array(), hoch, n(5, 190.0))?;
             s.emit(w.rauch, (auf_deck + Vec3::new(0.0, 0.5, 0.0)).to_array(), hoch, n(3, 10.0))?;
             let k = (0.75 + 0.15 * sin(uhr * 13.0) + 0.10 * sin(uhr * 29.0)) as f32;
             lichter.push(Light::point((auf_deck + Vec3::new(0.0, 1.0, 0.0)).to_array(), [1.0, 0.50, 0.18], 55.0 * k, Some(18.0)));
@@ -1070,7 +1082,7 @@ impl Eins {
         if let Some((t, p)) = self.abblasen.as_mut() {
             let o = rahmen(b, st, Gruppe::Turm).transform_point(*p);
             let k = clamp(1.0 - *t / 4.2, 0.0, 1.0);
-            s.emit(w.strahl, o.to_array(), hoch, n(4, 210.0 * k))?;
+            s.emit(w.strahl, o.to_array(), hoch, n(4, 430.0 * k))?;
             s.emit(w.rauch, (o + Vec3::new(0.0, 2.5, 0.0)).to_array(), hoch, n(2, 10.0 * k))?;
             lichter.push(Light::point((o + Vec3::new(0.0, 2.0, 0.0)).to_array(), [1.0, 0.58, 0.25], (220.0 * k) as f32, Some(32.0)));
             *t += dt;

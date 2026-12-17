@@ -141,6 +141,23 @@ Unterseite mit Kranz und abgerissenem Drehkorb, die Wanne unter ihm ein offenes,
 
 Ein Wrack ist erkennbar dasselbe Fahrzeug: Es entsteht aus den Funktionen des heilen, mit Weglassen, Drehen, Verbiegen und anderem Material.
 
+Alle zwölf Modelle (heil, `_wrack1`, `_wrack2`) stehen in `content/modelle.txt`; `python apps/game2/tools/panzer.py [NAME ..]` backt nur sie
+in eine Stadt, die es schon gibt.
+
+## Im Spiel
+
+| Datei | Was sie tut |
+| --- | --- |
+| `game2_core/bauart.rs` | liest `NAME_masse.jfs` und `NAME_panzerung.jfs`; die Tabelle `WERTE` sagt, was ein Panzer kann (Tempo, Turm, Optik, Kanone, Durchschlag) |
+| `game2_core/panzer.rs` | ein Panzer: Federn, Ketten, Plätze, Turm, Rohr, Gewehre, sein Schaden; der Weg der Kette, auch der gerissenen |
+| `game2_core/beschuss.rs` | ein Geschoss trifft: welche Platte, wie schräg, prallt es ab, kommt es durch, was trifft es innen |
+| `game2_core/gefecht.rs` | alle Panzer, Geschosse in der Luft, Feuer, Flicken, das Ende; wer wo steht, das Gefecht |
+| `game2_core/panzer_ki.rs` | die Besatzungen: Straßen, Sehen, Zielen, Fahren |
+| `src/bild_panzer.rs`, `src/panzer_hud.rs` | das Bild mit Funken, Feuer, Rauch, Treffermarken und Wracks; Optiken und Anzeigen |
+| `src/t_panzer.rs`, `src/t_gefecht.rs` | `--test panzer`, `--panzer-bilder DIR`, `--panzer-schlacht N` (N Gefechte in der gebackenen Stadt ohne Bild) |
+
+Ein neuer Panzer braucht seine Dateien hier, einen Eintrag in `Art`, `WERTE` und `DATEIEN` (`bauart.rs`) und einen Platz in `app.rs` (`PANZER`).
+
 ## Der Stil
 
 Wie die Fahrzeuge des Spiels: klar gebaute Formen mit gefasten Kanten, gemalt wirkende Texturen, **etwas feiner** als dort; erkennbar
