@@ -1,0 +1,170 @@
+// (Experiment) Das Räumschild des Pionierpanzers Dachs: hohl gewölbt, 3,25 m breit, mit den ausgeklappten Verbreiterungen 3,74 m; zwei Schubarme an
+// Ohren unter dem Bug, zwei Zylinder, hinten Träger und Rippen.  schild() ist die Gruppe "gelenk schild" im Bezug ihrer Achse (hoch getragen),
+// lager() steht an der Wanne.  Gebaut wird es in seiner tiefsten Stellung (15 cm unter dem Boden) und um TIEF Grad zurückgedreht.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let f = import("leopard1_fahrwerk.jfs")
+let wa = import("leopard1_wanne.jfs")
+let M = import("pionierpanzer_dachs_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let beide = wz.beide
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let TARN = f.TARN
+let GRUEN = f.GRUEN
+let STAHL = f.STAHL
+let LAPPEN = f.LAPPEN
+let BLANK = "pionierpanzer_dachs_blank"
+let WETZ = "pionierpanzer_dachs_abgewetzt_lack"
+let KOLBEN = "pionierpanzer_dachs_kolben"
+
+let O = M.GELENKE[0].ort          // die Achse des Schilds: y 0.570, z 2.950
+let TIEF = 31                     // sein tiefster Wert
+let KANTE = [1.020, -0.720]       // die Schneide dort: z, y von der Achse aus (y = -0.15 über dem Boden)
+let HOCH = 0.940
+// die hohle Stirn, von der Schneide hinauf: z, y von der Schneide aus; unten schneidet sie mit 50 Grad
+let STIRN = [[0.000, 0.000], [-0.095, 0.113], [-0.142, 0.215], [-0.168, 0.330], [-0.176, 0.450], [-0.166, 0.580], [-0.130, 0.710], [-0.074, 0.830], [0.000, 0.940]]
+// die Breiten: das Mittelstück, die Verbreiterungen
+let X1 = 1.625
+let X2 = 1.632
+let X3 = 1.870
+
+/// ein Band entlang der Stirn von Punkt a bis b: vorn um vor, hinten um dick versetzt -> Umriss [z, y]
+fn band(vor, dick, a = 0, b = 8) {
+  let v = []
+  let h = []
+  for i in a..b + 1 {
+    let p = STIRN[math.max(i - 1, 0)]
+    let q = STIRN[math.min(i + 1, 8)]
+    let l = math.hypot(q[0] - p[0], q[1] - p[1])
+    // (die Normale nach vorn)
+    let n = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]
+    let s = STIRN[i]
+    v.push([KANTE[0] + s[0] + n[0] * vor, KANTE[1] + s[1] + n[1] * vor])
+    h.push([KANTE[0] + s[0] - n[0] * dick, KANTE[1] + s[1] - n[1] * dick])
+  }
+  let l = v
+  for i in 0..len(h) { l.push(h[len(h) - 1 - i]) }
+  return l
+}
+/// das z der Rückseite der Stirn auf der Höhe y über der Schneide (Dicke 28 mm)
+fn hinten(y) {
+  for i in 1..9 {
+    let a = STIRN[i - 1]
+    let b = STIRN[i]
+    if y <= b[1] { return KANTE[0] + a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) - 0.026 }
+  }
+  return KANTE[0] - 0.026
+}
+/// die Rückseite der Stirn von y0 bis y1 (über der Schneide) als Linie, e in die Platte hinein: woran Rippen und Arme sitzen -> [[z, y], ...]
+fn ruecken(y0, y1, e = 0.008) {
+  let n = math.max(int((y1 - y0) / 0.06), 1)
+  return [[hinten(y0 + (y1 - y0) * i / n) + e, KANTE[1] + y0 + (y1 - y0) * i / n] for i in 0..n + 1]
+}
+fn zurueck(m) { return m.rotate_x(-TIEF) }
+
+/// die Stirn mit Schneide, Wangen und Schrauben (im tiefsten Stand, um die Achse) -> Teile; die Platte als Mesh für die Wracks: stirnplatte(x0, x1)
+fn stirnplatte(x0, x1) { return zy(band(0.0, 0.028), x0, x1) }
+fn _stirn() {
+  let t = []
+  t.push(teil(stirnplatte(-X1, X1), TARN, "platte"))
+  // vorn, wo die Erde rollt, ist der Lack fort
+  t.push(teil(zy(band(0.0035, -0.0005, 2, 6), -X1 + 0.004, X1 - 0.004), WETZ, "stirn"))
+  t.push(teil(zy(band(0.016, -0.0005, 0, 2), -X1, X1), BLANK, "schneide"))
+  let s = []
+  for i in 0..14 { s.push(schraube(0.017, 0.010).rotate_x(50).move(-1.520 + i * 3.040 / 13, KANTE[1] + 0.134, KANTE[0] - 0.092)) }
+  t.push(teil(geom.merge(s), STAHL, "schneide schrauben"))
+  // oben ein Rohr als Kante, außen die Wangen des Mittelstücks
+  t.push(teil(geom.merge(um_x([[0, -X1], [0.024, -X1], [0.024, X1], [0, X1]], 12).move(0, KANTE[1] + HOCH, KANTE[0] - 0.014)), TARN, "oberkante"))
+  return t
+}
+/// die Wange am äußeren Rand: 12 cm tief, unten läuft sie auf die Schneide zu -> Umriss
+fn wange() { let l = band(0.016, 0.120); l[17] = band(0.016, 0.020)[17]; l[16] = band(0.016, 0.070)[16]; return l }
+/// eine Verbreiterung links: ihre Platte mit eigener Schneide, hinten zwei Scharniere und der Riegel -> Teile
+fn verbreiterung() {
+  let t = [teil(stirnplatte(X2, X3), TARN, "platte"), teil(zy(band(0.0035, -0.0005, 2, 6), X2 + 0.004, X3 - 0.004), WETZ, "stirn"), teil(zy(band(0.016, -0.0005, 0, 2), X2, X3), BLANK, "schneide")]
+  t.push(teil(geom.merge(schraube(0.017, 0.010).rotate_x(50).move(1.690, KANTE[1] + 0.134, KANTE[0] - 0.092), schraube(0.017, 0.010).rotate_x(50).move(1.812, KANTE[1] + 0.134, KANTE[0] - 0.092)), STAHL, "schneide schrauben"))
+  let s = []
+  for y in [0.240, 0.640] {
+    s.push(geom.cylinder(0.026, 0.150, 12).move(X2 - 0.004, KANTE[1] + y - 0.075, hinten(y) - 0.020))
+    for x in [X2 - 0.075, X2 + 0.065] { s.push(kiste(x - 0.060, KANTE[1] + y - 0.045, hinten(y) - 0.030, x + 0.060, KANTE[1] + y + 0.045, hinten(y) + 0.014).bevel(0.005, 1)) }
+  }
+  t.push(teil(geom.merge(s), GRUEN, "scharniere"))
+  // außen die Wange mit dem Peilstab
+  t.push(teil(geom.merge(zy(wange(), X3 - 0.004, X3 + 0.010)), TARN, "wange"))
+  t.push(teil(geom.cylinder(0.007, 0.300, 8).move(X3 - 0.030, KANTE[1] + HOCH - 0.02, KANTE[0] - 0.020), STAHL, "peilstab"))
+  t.push(teil(geom.merge(geom.cylinder(0.013, 0.075, 10).move(X3 - 0.030, KANTE[1] + HOCH + 0.270, KANTE[0] - 0.020)), "leopard1_orange", "peilstab kopf"))
+  return t
+}
+/// hinter der Stirn: zwei Kastenträger, Rippen -> Mesh; n: die Träger in n Stücken, damit sie sich biegen lassen (die Wracks)
+fn gerippe(n = 1) {
+  let l = []
+  for q in [[0.210, 0.330, 0.092], [0.620, 0.720, 0.070]] {
+    let z = math.min(hinten(q[0]), hinten(q[1]))
+    let b = 2 * (X1 - 0.030) / n
+    for i in 0..n { l.push(kiste(-X1 + 0.030 + b * i, KANTE[1] + q[0], z - q[2], -X1 + 0.030 + b * (i + 1), KANTE[1] + q[1], z + 0.030).bevel(0.010, 1, "x")) }
+  }
+  for x in [0.170, 0.530, 1.180, 1.585] {
+    let m = zy(ruecken(0.090, 0.860) + [[hinten(0.860) - 0.030, KANTE[1] + 0.860], [hinten(0.620) - 0.086, KANTE[1] + 0.720], [hinten(0.330) - 0.108, KANTE[1] + 0.330], [hinten(0.210) - 0.108, KANTE[1] + 0.200], [hinten(0.090) - 0.020, KANTE[1] + 0.100]], x - 0.011, x + 0.011)
+    l.push(m); l.push(m.mirror("x"))
+  }
+  return geom.merge(l)
+}
+fn schuh(x0, x1) { return zy(ruecken(0.150, 0.530) + [[hinten(0.520) - 0.060, KANTE[1] + 0.500], [hinten(0.330) - 0.170, KANTE[1] + 0.400], [hinten(0.330) - 0.170, KANTE[1] + 0.260], [hinten(0.160) - 0.030, KANTE[1] + 0.160]], x0, x1) }
+/// ein Schubarm links: das Auge um die Achse, der Kasten zum Schild, sein Schuh -> Mesh
+fn arm() {
+  let y = [0.200, 0.470]
+  return geom.merge(
+    um_x([[0, 0.742], [0.066, 0.742], [0.066, 0.858], [0, 0.858]], 20, 35),
+    zy([[-0.046, -0.044], [0.010, -0.066], [0.450, -0.290]] + ruecken(y[0], y[1]) + [[0.420, -0.130], [0.060, 0.034], [-0.020, 0.058]], 0.752, 0.848),
+    schuh(0.700, 0.724), schuh(0.876, 0.900))
+}
+
+/// die Gruppe im Bezug ihrer Achse, hoch getragen (Wert 0); nummer: keine Schrift darauf
+fn schild() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(zurueck(m), mat, "gelenk schild ${name}")) }
+  for p in _stirn() { add(p.m, p.mat, p.name) }
+  for p in verbreiterung() { add(p.m, p.mat, "fluegel l ${p.name}"); add(p.m.mirror("x"), p.mat, "fluegel r ${p.name}") }
+  add(gerippe(), TARN, "gerippe")
+  add(beide(arm()), TARN, "arme")
+  add(beide(wz.kranz_x(6, 0.040, 0.858, 0.009, 0.010)), STAHL, "arme schrauben")
+  add(beide(kiste(ZX - 0.052, KANTE[1] + 0.545, 0.700, ZX + 0.052, KANTE[1] + 0.665, hinten(0.600) + 0.006).bevel(0.010, 1)), GRUEN, "zylinder auge")
+  for p in zylinder() { t.push(p) }
+  return t
+}
+
+// ---- die zwei Hubzylinder (im Bezug der Achse, Wert 0): am Schild der Zylinder, zum Bug hin die Stange; sie endet zwischen den Wangen ihres Bocks
+let ZX = 0.350
+let ZH = [0.262, 0.222]           // das Ende der Stange: z, y
+let ZS = [0.722, 0.303]           // am Schild
+fn zylinder() {
+  let p = fn(u, x) { return [x, ZH[1] + (ZS[1] - ZH[1]) * u, ZH[0] + (ZS[0] - ZH[0]) * u] }
+  let n = "gelenk schild zylinder"
+  let t = []
+  t.push(teil(beide(geom.merge(rohr_durch(0.048, [p(0.42, ZX), p(0.96, ZX)], 18), rohr_durch(0.056, [p(0.40, ZX), p(0.46, ZX)], 18))), GRUEN, n))
+  t.push(teil(beide(geom.merge(rohr_durch(0.027, [p(0.0, ZX), p(0.44, ZX)], 14))), KOLBEN, n + " stange"))
+  t.push(teil(beide(rohr_durch(0.010, [[ZX + 0.030, p(0.50, 0)[1] + 0.045, p(0.50, 0)[2]], [ZX + 0.060, p(0.62, 0)[1] + 0.060, p(0.62, 0)[2]], [ZX + 0.100, p(0.90, 0)[1] + 0.020, p(0.90, 0)[2] + 0.010]], 7)), LAPPEN, n + " schlauch"))
+  return t
+}
+
+/// was an der Wanne sitzt: die Ohren der Schubarme unter der Bugplatte, die Böcke der Zylinder mit ihren Bolzen -> Teile "wanne ..."
+fn lager() {
+  let y = O[1]
+  let z = O[2]
+  let ohr = zy([[z - 0.130, y - 0.100], [z - 0.060, y - 0.098], [z + 0.045, y - 0.086], [z + 0.092, y - 0.030], [z + 0.092, y + 0.030], [z + 0.170, y + 0.170], [z + 0.100, y + 0.130]], 0.866, 0.900)
+  let ohr2 = zy([[z - 0.130, y - 0.100], [z - 0.060, y - 0.098], [z + 0.045, y - 0.086], [z + 0.092, y - 0.030], [z + 0.092, y + 0.030], [z + 0.170, y + 0.170], [z + 0.100, y + 0.130]], 0.700, 0.734)
+  let t = [teil(beide(geom.merge(ohr, ohr2)), TARN, "wanne schildlager")]
+  t.push(teil(beide(geom.merge(um_x([[0, 0.690], [0.034, 0.690], [0.034, 0.912], [0, 0.912]], 14), um_x([[0, 0.900], [0.052, 0.900], [0.052, 0.914], [0.044, 0.920], [0, 0.920]], 16))).move(0, y, z), STAHL, "wanne schildlager bolzen"))
+  // (die Böcke: zwei Wangen, zwischen ihnen wandert das Ende der Stange)
+  let bock = fn(x) { return zy([[3.060, 0.660], [3.130, 0.560], [3.300, 0.545], [3.400, 0.640], [3.425, 0.820], [3.440, 0.985], [3.300, 0.880]], x - 0.010, x + 0.010) }
+  t.push(teil(beide(geom.merge(bock(ZX - 0.066), bock(ZX + 0.066), kiste(ZX - 0.066, 0.545, 3.130, ZX + 0.066, 0.565, 3.300))), TARN, "wanne schildbock"))
+  let b = um_x([[0, ZX + 0.074], [0.030, ZX + 0.074], [0.030, ZX + 0.090], [0, ZX + 0.092]], 12)
+  t.push(teil(beide(geom.merge(b, b.mirror("x").move(2 * ZX, 0, 0))).move(0, 0.720, 3.250), STAHL, "wanne schildbock bolzen"))
+  return t
+}
