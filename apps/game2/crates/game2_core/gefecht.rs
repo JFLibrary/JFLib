@@ -217,7 +217,15 @@ impl Gefecht {
             if let Some((_, h)) = sim.world().ray_cast(ort + Vec3::new(0.0, 14.0, 0.0), Vec3::new(0.0, -1.0, 0.0), 40.0, &Filter::mask(EBENE_WELT)) {
                 ort.y = h.point.y + 0.02;
             }
+            // (a helicopter begins the fight in the air: on the ground it would be a target)
+            let luft = kampf && self.bau[art.nr()].luft.is_some();
+            if luft {
+                ort.y += 38.0;
+            }
             self.panzer[i] = Panzer::neu(sim, dinge, &self.bau[art.nr()], i, ort, gier);
+            if let Some(f) = self.panzer[i].flug.as_mut().filter(|_| luft) {
+                f.in_der_luft();
+            }
             self.geburten += 1;
             self.panzer[i].geburt = self.geburten;
             self.ki[i] = Ki::neu(i);

@@ -83,6 +83,11 @@ impl Flug {
         }
     }
 
+    /// it flies already, its rotor at its speed
+    pub fn in_der_luft(&mut self) {
+        (self.luft, self.dreht, self.ueber) = (true, 1.0, 38.0);
+    }
+
     /// after the physics' step: a speed lost at once is what it ran into
     pub fn angekommen(&mut self, v: Vec3, l: &Iso, schaden: &mut Schaden, b: &Bauart) {
         // (its springs take a blow in a few steps: what it lost in the last tenth of a second counts)

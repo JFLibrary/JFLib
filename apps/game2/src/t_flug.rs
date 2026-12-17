@@ -8,10 +8,12 @@
 //   ausfall     without a motor it goes down fast, with the flare it can be survived; without its tail rotor it turns round itself; without a
 //               rotor it falls and is a wreck
 //   mauer       into a wall at speed it is a wreck; the blades near one push it off
+//   gefecht     its own crew against a tank: it takes off, stands off, hits it, is hit
 //   grenze      it does not fly out of its ground nor higher than it may
 
 use alloc::format;
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use game2_core::bauart::{Art, Bauart, Teil};
 use game2_core::spiel::{Eingabe, Modus, Spiel, DT};
@@ -36,6 +38,7 @@ pub fn run(c: &mut Ctx) {
             ausfall(c, art)?;
             mauer(c, art)?;
             grenze(c, art)?;
+            gefecht(c, art)?;
         }
         Ok(())
     };
@@ -294,6 +297,39 @@ fn mauer(c: &mut Ctx, art: Art) -> Result<(), String> {
     lauf(&mut s, 60 * 6, &Eingabe::default());
     c.check(!p(&s).zerstoert() && lage(&s).pos.x < o.x - 0.3, || format!("{n}: die Wand neben ihm schiebt es nicht weg ({:.2} m)", lage(&s).pos.x - o.x));
     Ok(())
+}
+
+/// a helicopter's crew against one tank on the open plain
+fn gefecht(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let n = art.name();
+    for gegner in [Art::Leopard, Art::Sherman, Art::Tiger, Art::Abrams].into_iter().filter(|g| g.seite() != art.seite()) {
+        let mut s = ebene()?;
+        s.panzer_dazu(art, (Vec3::new(X, 0.0, 0.0), 0.0), (Vec3::new(X, 0.0, 0.0), 0.0));
+        s.panzer_dazu(gegner, (Vec3::new(X, 0.0, -800.0), 0.0), (Vec3::new(X, 0.0, -800.0), core::f64::consts::PI));
+        lauf(&mut s, 60, &Eingabe::default());
+        s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });
+        let (mut oben, mut t, mut schuesse) = (0.0f64, 0, [0u32; 4]);
+        let mut letzter = 0;
+        while t < 60 * 150 && s.gefecht.as_ref().is_some_and(|g| g.sieger.is_none()) {
+            s.tick(&Eingabe::default());
+            let g = s.gefecht.as_ref().ok_or("gefecht")?;
+            oben = oben.max(g.panzer[0].flug.as_ref().map_or(0.0, |f| f.ueber));
+            if let Some(x) = g.panzer[0].schuss.filter(|x| x.nr != letzter) {
+                letzter = x.nr;
+                schuesse[g.panzer[0].wahl.min(3)] += 1;
+            }
+            t += 1;
+        }
+        let g = s.gefecht.as_ref().ok_or("gefecht")?;
+        let stand: Vec<String> = g.panzer.iter().map(|p| format!("{} {:.0} %{}", p.bau.art.name(), p.schaden.struktur * 100.0, if p.zerstoert() { " zerstört" } else { "" })).collect();
+        c.note(&format!("{n} gegen {}: nach {:.0} s: {}; bis {oben:.0} m hoch, Schüsse je Waffe {:?}", gegner.name(), t as f64 * DT, stand.join(", "), &schuesse[..p_waffen(art)]));
+        c.check(oben > 30.0 && schuesse.iter().sum::<u32>() > 0, || format!("{n}: seine Besatzung fliegt und schießt nicht"));
+    }
+    Ok(())
+}
+
+fn p_waffen(art: Art) -> usize {
+    art.werte().waffen.len().min(4)
 }
 
 fn grenze(c: &mut Ctx, art: Art) -> Result<(), String> {

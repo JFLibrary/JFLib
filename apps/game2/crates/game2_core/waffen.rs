@@ -182,7 +182,7 @@ pub const MG5: Waffe = Waffe { name: "MG5", kaliber: 7.62, durchschlag: 9.0, abf
 
 pub const RAKETE_70: Waffe = Waffe { name: "Raketen", munition: Munition::Spreng, flug: Flug::Rakete, kaliber: 70.0, durchschlag: 60.0, abfall: 0.0, v0: 640.0, tempo: 5.0, magazin: 19, nachladen: 9.0, vorrat: 76, rueckstoss: 0.0, streut: 0.0075, splitter: 1.0, wirkung: 0.55, spreng: 6.5, ..LEER };
 pub const RAKETE_80: Waffe = Waffe { kaliber: 80.0, vorrat: 80, magazin: 20, wirkung: 0.60, spreng: 7.0, ..RAKETE_70 };
-const LENK: Waffe = Waffe { munition: Munition::Hohl, flug: Flug::Lenk, abfall: 0.0, nachladen: 4.0, splitter: 0.5, wirkung: 1.25, spreng: 4.0, ..LEER };
+const LENK: Waffe = Waffe { munition: Munition::Hohl, flug: Flug::Lenk, abfall: 0.0, nachladen: 4.0, splitter: 0.5, wirkung: 1.0, spreng: 4.0, ..LEER };
 pub const SPIKE: Waffe = Waffe { name: "Spike", kaliber: 130.0, durchschlag: 900.0, v0: 180.0, magazin: 2, nachladen: 18.0, vorrat: 6, ..LENK };
 pub const TOW: Waffe = Waffe { name: "TOW", kaliber: 152.0, durchschlag: 860.0, v0: 280.0, magazin: 2, nachladen: 18.0, vorrat: 7, ..LENK };
 pub const HOT: Waffe = Waffe { name: "HOT 3", kaliber: 150.0, durchschlag: 1100.0, v0: 240.0, magazin: 4, nachladen: 12.0, vorrat: 8, ..LENK };

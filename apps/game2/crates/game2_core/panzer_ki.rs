@@ -10,6 +10,9 @@
 // place it has chosen: one its shell goes through, if it finds one.  The first shot is the worst; the longer it sees its target the
 // better it aims.  It waits for people and cars in its way; where it is stuck it goes back and takes another street.  What is
 // broken holds it: without a track it fights where it stands, without a gun it backs away.
+//
+// A helicopter's crew (luft) flies over the town, stops some hundred metres before whom it has chosen, its nose on him, fires and then goes
+// to another side of him before it fires again.
 
 use alloc::vec::Vec;
 
@@ -21,9 +24,10 @@ use crate::bauart::Gruppe;
 use crate::beschuss::{beschuss, strahl, Anflug, Ausgang, Ziel};
 use crate::gefecht::weite;
 use crate::netz::Netz;
-use crate::panzer::{im_rumpf, turm_iso, Auftrag, Panzer};
+use crate::panzer::{im_rumpf, turm_iso, Auftrag, Panzer, FANG};
 use crate::spiel::{gier_von_iso, DT};
 use crate::umfeld::{Art as Hinderart, Hindernis};
+use crate::waffen::{Flug, Munition};
 use crate::welt::{EBENE_TUER, EBENE_WELT};
 
 /// a street between two junctions: its middle
@@ -190,6 +194,32 @@ pub enum Tun {
     /// for somebody in its way
     Wartet,
     Zurueck,
+    Fliegt,
+}
+
+/// the weapon a crew takes against this one at this distance: what goes through it, what reaches it, what still has rounds
+pub fn waffenwahl(p: &Panzer, z: &Ziel, weit: f64) -> usize {
+    let haut = z.bau.haut;
+    let mut best = (f64::MIN, p.wahl);
+    for (k, (s, w)) in p.waffen.iter().zip(p.bau.w.waffen).enumerate() {
+        if s.alle() == 0 || w.rohrwaffe() && !p.kanone_ganz() {
+            continue;
+        }
+        let pen = w.durchschlag - w.abfall * weit * 0.001;
+        let wert = match (w.flug, w.munition) {
+            (Flug::Lenk, _) => if z.luft { 3.0 } else if haut > 12.0 && weit > 70.0 { 12.0 } else { 2.0 },
+            (Flug::Rakete, _) => if z.luft { 0.0 } else if haut < 25.0 { 7.0 } else { 3.0 },
+            (_, Munition::Spreng) if w.tempo == 0.0 => if z.luft { 0.0 } else if haut < 14.0 { 6.5 } else { 1.0 },
+            // (a gun: how well it goes through; fast ones against what flies)
+            _ => (4.0 * pen / haut.max(4.0)).min(9.0) + if z.luft && w.tempo > 0.0 { 8.0 } else { 0.0 } - if z.luft && w.tempo == 0.0 { 4.0 } else { 0.0 },
+        };
+        // (it does not change for nothing)
+        let wert = wert + if k == p.wahl { 0.8 } else { 0.0 } - if s.drin == 0 && s.laedt > 4.0 { 5.0 } else { 0.0 };
+        if wert > best.0 {
+            best = (wert, k);
+        }
+    }
+    best.1
 }
 
 #[derive(Clone, Debug)]
@@ -221,6 +251,10 @@ pub struct Ki {
     blick: Option<(Vec3, f64)>,
     schuesse: u32,
     wurf: u32,
+    /// the weapon it thinks best now; a helicopter: from which side of its target it attacks (radians), how long it has been there
+    wahl: usize,
+    winkel: f64,
+    dort: f64,
 }
 
 impl Ki {
@@ -247,6 +281,9 @@ impl Ki {
             blick: None,
             schuesse: 0,
             wurf: 0,
+            wahl: 0,
+            winkel: nr as f64 * 2.4,
+            dort: 0.0,
         }
     }
 
@@ -334,6 +371,9 @@ impl Ki {
         let auge = turm.transform_point(Vec3::new(0.0, p.bau.turm_mitte.y + p.bau.turm_halb.y + 0.25, 0.0));
         let seite = p.seite;
         let mut a = Auftrag::default();
+        if p.flug.is_some() && p.traegt() {
+            return self.luft(b, p, &l);
+        }
         // ---- look (a fifth of a second between two looks, each crew in its own tick)
         if (b.uhr + 3 * self.nr as u64).is_multiple_of(12) {
             let neu = self.suchen(b, auge, seite);
@@ -363,6 +403,7 @@ impl Ki {
             self.weg_seit = 0.0;
             self.zuletzt = Some(z.lage.pos);
             if (b.uhr + 3 * self.nr as u64).is_multiple_of(40) {
+                self.wahl = waffenwahl(p, z, weite(z.lage.pos, l.pos));
                 self.zielpunkt(b, p, z, muendung);
             }
             a = self.schiessen(b, p, z, &l, i);
@@ -399,10 +440,18 @@ impl Ki {
         let quer = Vec3::new(punkt.z - zapfen.z, 0.0, -(punkt.x - zapfen.x)).normalize_or_zero();
         let ziel = punkt + z.tempo * t + Vec3::new(0.0, 0.5 * 9.81 * t * t + self.fehler[1] * um * 0.7, 0.0) + quer * (self.fehler[0] * um);
         let soll = im_rumpf(l, ziel - zapfen);
-        let mut a = Auftrag { richten: Some(soll), ..Auftrag::default() };
+        let mut a = Auftrag { richten: Some(soll), waffe: Some(self.wahl as u8), ..Auftrag::default() };
+        // (a missile flies there by itself once it has seen its target for a moment)
+        if w.flug == Flug::Lenk {
+            a.richten = Some(im_rumpf(l, punkt - zapfen));
+            a.feuer = p.fang.is_some_and(|f| f.0 == nr && f.1 >= FANG) && p.geladen() >= 1.0 && self.gesehen > 3.0 && (b.uhr + 47 * self.nr as u64).is_multiple_of(280);
+            return a;
+        }
         let dt = game::camera::wrap_angle(soll[0] - p.turm).abs();
         let dr = (soll[1] - p.rohr).abs();
-        let genau = (0.35 / weit.max(5.0)).max(0.0015);
+        // (an automatic cannon fires bursts: it may begin a little beside)
+        let schnell = w.tempo > 0.0;
+        let genau = (if schnell { 1.1 } else { 0.35 } / weit.max(5.0)).max(if schnell { 0.004 } else { 0.0015 });
         let ruhig = if rechner { 12.0 } else { 1.2 };
         if dt < genau && dr < genau && self.gesehen > REAKTION && p.geladen() >= 1.0 && p.granaten() > 0 && p.kanone_ganz() && p.tempo(b.sim).abs() < ruhig {
             // (nothing of the town and nobody of its own in the way)
@@ -412,11 +461,85 @@ impl Ki {
                 Some(x) => x.panzer == Some(nr) || x.panzer.is_some_and(|k| b.ziele[k].seite != p.seite) || x.t > weit - 2.5 && x.panzer.is_none(),
             };
             if frei {
-                a.feuer = true;
-                self.schuesse += 1;
-                let mut w = self.wuerfel(b.uhr);
-                self.fehler = [w.f64() * 2.0 - 1.0, w.f64() * 2.0 - 1.0];
+                // (bursts of a second, a breath between them)
+                a.feuer = !schnell || (b.uhr + 11 * self.nr as u64) % 100 < 62;
+                if !schnell || (b.uhr + 11 * self.nr as u64).is_multiple_of(33) {
+                    self.schuesse += 1;
+                    let mut w = self.wuerfel(b.uhr);
+                    self.fehler = [w.f64() * 2.0 - 1.0, w.f64() * 2.0 - 1.0];
+                }
             }
+        }
+        a
+    }
+
+    /// a helicopter's crew: above the town to its place beside the target, the nose on him, then the weapons
+    fn luft(&mut self, b: &Lagebild, p: &Panzer, l: &physics::Iso) -> Auftrag {
+        let mut a = Auftrag::default();
+        let Some(f) = p.flug.as_ref() else { return a };
+        self.tun = Tun::Fliegt;
+        // whom: the nearest of the others, those in the air last
+        if (b.uhr + 3 * self.nr as u64).is_multiple_of(30) || self.ziel.is_some_and(|i| b.ziele[i].wrack) {
+            let wert = |z: &Ziel| weite(z.lage.pos, l.pos) + if z.luft { 400.0 } else { 0.0 };
+            let neu = b.ziele.iter().enumerate().filter(|(_, z)| !z.wrack && z.seite != p.seite).min_by(|x, y| wert(x.1).total_cmp(&wert(y.1))).map(|x| x.0);
+            if neu != self.ziel {
+                (self.ziel, self.gesehen, self.dort) = (neu, 0.0, 0.0);
+                self.punkt = neu.map_or(self.punkt, |i| (Gruppe::Wanne, b.ziele[i].bau.mitte));
+            }
+        }
+        let boden = l.pos.y - f.ueber;
+        let Some(i) = self.ziel else {
+            // (nobody left: it stays up there)
+            a.hoch = i8::from(f.ueber < 40.0);
+            return a;
+        };
+        let z = &b.ziele[i];
+        // ---- the place it attacks from: some hundred metres off, another side after every few shots, or when it was hit
+        let fern = if p.waffen.iter().zip(p.bau.w.waffen).any(|(s, w)| w.flug == Flug::Lenk && s.alle() > 0) { 320.0 } else { 190.0 };
+        let (si, co) = sincos(self.winkel);
+        let ort = Vec3::new(z.lage.pos.x + fern * si, 0.0, z.lage.pos.z + fern * co);
+        let hin = Vec3::new(ort.x - l.pos.x, 0.0, ort.z - l.pos.z);
+        let weit = hin.length();
+        self.dort = if weit < 90.0 { self.dort + DT } else { 0.0 };
+        if self.blick.take().is_some() || self.dort > 13.0 || self.schuesse > 24 {
+            let mut w = self.wuerfel(b.uhr);
+            self.winkel += (0.9 + 0.9 * w.f64()) * if w.f64() < 0.5 { -1.0 } else { 1.0 };
+            (self.dort, self.schuesse) = (0.0, 0);
+        }
+        // ---- up: over what stands before it
+        let v = b.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
+        let voraus = Vec3::new(v.x, 0.0, v.z);
+        let frei = voraus.length() < 4.0 || b.sim.world().ray_cast(l.pos + Vec3::new(0.0, 1.0, 0.0), voraus.normalize_or_zero(), 40.0 + 3.2 * voraus.length(), &Filter::mask(EBENE_WELT)).is_none();
+        let soll = boden.max(z.lage.pos.y) + 42.0 + 7.0 * (self.nr % 3) as f64;
+        a.hoch = if !f.luft || !frei || l.pos.y < soll - 4.0 { 1 } else if l.pos.y > soll + 14.0 && weit < 200.0 { -1 } else { 0 };
+        // ---- there, then the nose on the target
+        let zu = z.wanne_mitte() - l.pos;
+        let sieht = Ki::frei(b.sim, l.transform_point(p.bau.optik), z.wanne_mitte(), 3.0);
+        let reist = weit > 90.0;
+        let kurs = im_rumpf(l, if reist { hin } else { zu })[0];
+        a.seite = -clamp(1.6 * kurs, -1.0, 1.0);
+        a.vor = if reist && f.ueber > 18.0 { clamp(weit / 260.0, 0.2, 0.85) * clamp(1.3 - 1.2 * kurs.abs(), 0.0, 1.0) } else { 0.0 } * if frei { 1.0 } else { 0.0 };
+        if !sieht || zu.length() > 900.0 {
+            self.gesehen = 0.0;
+            return a;
+        }
+        self.gesehen += DT;
+        if (b.uhr + 3 * self.nr as u64).is_multiple_of(40) {
+            self.wahl = waffenwahl(p, z, zu.length());
+        }
+        let nase = im_rumpf(l, zu)[0].abs();
+        let s = self.schiessen(b, p, z, l, i);
+        a.richten = s.richten;
+        a.waffe = s.waffe;
+        let w = p.waffe();
+        a.feuer = match w.flug {
+            Flug::Lenk => s.feuer,
+            // (a salvo when the nose is on him)
+            Flug::Rakete => nase < 0.06 && zu.length() < 480.0 && (b.uhr + 11 * self.nr as u64) % 260 < 70,
+            Flug::Geschoss => f.folgt && zu.length() < 700.0 && (b.uhr + 11 * self.nr as u64) % 130 < 60,
+        };
+        if a.feuer && b.uhr.is_multiple_of(30) {
+            self.schuesse += 1;
         }
         a
     }

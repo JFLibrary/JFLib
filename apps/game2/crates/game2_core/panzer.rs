@@ -230,6 +230,9 @@ pub struct Auftrag {
     pub richten: Option<[f64; 2]>,
     pub feuer: bool,
     pub mg: bool,
+    /// another weapon; a helicopter: up (1), down (-1)
+    pub waffe: Option<u8>,
+    pub hoch: i8,
 }
 
 /// whose hands are on it
@@ -664,7 +667,7 @@ impl Panzer {
             // (a helicopter keeps its height and stands in the air; up and down the gunner may ask for)
             Hand::Spieler(b) if self.platz == Platz::Richtschuetze => Some(Befehl { bremse: b.bremse && self.flug.is_some(), sinken: b.sinken, ..Befehl::default() }),
             Hand::Spieler(b) => Some(*b),
-            Hand::Besatzung(a) => Some(Befehl { vor: a.vor, seite: a.seite, bremse: a.bremse, ..Befehl::default() }),
+            Hand::Besatzung(a) => Some(Befehl { vor: a.vor, seite: a.seite, bremse: if self.flug.is_some() { a.hoch > 0 } else { a.bremse }, sinken: a.hoch < 0, ..Befehl::default() }),
         };
         self.lenken(faehrt.as_ref(), v_vor);
         self.auge = b.and_then(|b| b.auge).filter(|_| self.flug.is_some() && self.platz == Platz::Kommandant);
@@ -677,7 +680,12 @@ impl Panzer {
         self.abschuss = None;
         // (the hatch is open while the commander stands in it)
         self.luke = hin(self.luke, if b.is_some() && self.platz == Platz::Kommandant { 1.0 } else { 0.0 }, DT / LUKE_ZEIT);
-        if let Some(k) = b.and_then(|b| b.waffe) {
+        let wahl = match hand {
+            Hand::Spieler(b) => b.waffe,
+            Hand::Besatzung(a) => a.waffe,
+            Hand::Niemand => None,
+        };
+        if let Some(k) = wahl {
             self.waehlen(k as usize);
         }
         // (the press, the trigger held)
@@ -936,6 +944,7 @@ impl Panzer {
             (Some(v), Hand::Spieler(_)) => (v.eye, v.forward),
             _ => {
                 let (m, r) = self.bohrung(sim);
+                let r = if self.flug.is_some() { self.visier_richtung(&self.lage(sim)) } else { r };
                 (m - r * (self.bau.muendung + 0.5), r)
             }
         };

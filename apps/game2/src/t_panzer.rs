@@ -25,7 +25,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use game2_core::bauart::{Art, Bauart, Teil};
+use game2_core::bauart::{Antrieb, Art, Bauart, Teil};
 use game2_core::gefecht::Was;
 use game2_core::panzer::{self, kettenweg, Panzer, Platz, ACHSEN};
 use game2_core::spiel::{Eingabe, Modus, Spiel, DT};
@@ -95,13 +95,20 @@ pub fn run(c: &mut Ctx) {
     };
     for b in &bau {
         arten(c, b);
-        kette(c, b);
+        if b.antrieb == Antrieb::Kette {
+            kette(c, b);
+        }
     }
     let mut alle = || -> Result<(), String> {
-        for b in &bau {
+        // (the helicopters: t_flug.rs)
+        for b in bau.iter().filter(|b| b.antrieb != Antrieb::Luft) {
             steht(c, b.art)?;
             fahren(c, b.art)?;
-            wenden(c, b.art)?;
+            if b.antrieb == Antrieb::Kette {
+                wenden(c, b.art)?;
+            } else {
+                lenken(c, b.art)?;
+            }
         }
         bordstein(c)?;
         hang(c)?;
@@ -122,6 +129,7 @@ pub fn run(c: &mut Ctx) {
 /// a kind's numbers: the armour goes round the parts inside, the eyes are not in the armour behind them, the wheels do not touch
 fn arten(c: &mut Ctx, b: &Bauart) {
     let n = b.art.name();
+    let luft = b.antrieb == Antrieb::Luft;
     let r = b.achsen.windows(2).map(|w| w[0] - w[1]).fold(f64::MAX, f64::min);
     // (wheels that stand nearer than they are thick are put into each other: two kinds of them by turns)
     let geschachtelt = b.rad.windows(2).all(|w| w[0] != w[1]);
@@ -150,7 +158,14 @@ fn arten(c: &mut Ctx, b: &Bauart) {
     c.check(b.module.iter().any(|m| matches!(m.teil, Teil::Munition(_))), || format!("{n}: keine Munition"));
     let dick = b.koerper.iter().flat_map(|k| &k.platten).map(|p| p.1).fold(0.0, f64::max);
     c.note(&format!("{n}: {} Körper, {} Teile darin, die dickste Platte {dick:.0} mm, {} Glieder", b.koerper.len(), b.module.len(), b.glieder));
-    c.check(dick > 60.0 && b.koerper.iter().flat_map(|k| &k.platten).all(|p| p.1 >= 5.0 && p.1 < 2000.0), || format!("{n}: eine Platte ohne sinnvolle Dicke"));
+    let duenn = if luft || b.antrieb == Antrieb::Rad { 1.0 } else { 5.0 };
+    c.check(dick > duenn && b.koerper.iter().flat_map(|k| &k.platten).all(|p| p.1 >= duenn && p.1 < 2000.0), || format!("{n}: eine Platte ohne sinnvolle Dicke"));
+    c.check(b.muendungen.len() >= b.w.waffen.iter().filter(|w| w.rohrwaffe()).map(|w| w.muendung + w.rohre).max().unwrap_or(1), || format!("{n}: eine Waffe ohne Mündung"));
+    c.check(!b.raketen.is_empty() || !b.w.waffen.iter().any(|w| w.flug == game2_core::waffen::Flug::Lenk), || format!("{n}: Lenkflugkörper ohne Starter"));
+    c.check(b.gelenke.len() <= panzer::GELENKE, || format!("{n}: {} Gelenke", b.gelenke.len()));
+    if b.antrieb != Antrieb::Kette {
+        return;
+    }
     // the track's band round its wheels (a little more or less is the slack)
     let w = kettenweg(b, &[0.0; ACHSEN]);
     let soll = b.glieder as f64 * b.teilung;
@@ -165,6 +180,43 @@ fn auf_platz(s: &mut Spiel, n: u8) {
 /// the angle between two directions (degrees)
 fn winkel(a: Vec3, b: Vec3) -> f64 {
     physics::math::atan2(a.cross(b).length(), a.dot(b)) / GRAD
+}
+
+/// wheels: it turns the way the key says, back the other way round as a car does, not on the spot; a flat tyre makes it lame
+fn lenken(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let n = art.name();
+    let mut s = besetzt_mit(art)?;
+    let o = lage(&s).pos;
+    lauf(&mut s, 120, &Eingabe { seite: 1.0, ..Eingabe::default() });
+    c.check((lage(&s).pos - o).length() < 0.2 && gier(&s).abs() < 0.02, || format!("{n}: es dreht im Stand"));
+    lauf(&mut s, 150, &Eingabe { vor: 0.4, seite: 1.0, ..Eingabe::default() });
+    let g = gier(&s);
+    c.check(g < -0.25, || format!("{n}: D lenkt nicht nach rechts ({:.0} Grad)", g / GRAD));
+    // the circle it needs
+    let (mut lo, mut hi) = (Vec3::new(1e9, 0.0, 1e9), Vec3::new(-1e9, 0.0, -1e9));
+    for _ in 0..60 * 24 {
+        s.tick(&Eingabe { vor: 0.22, seite: 1.0, ..Eingabe::default() });
+        let q = lage(&s).pos;
+        (lo, hi) = (Vec3::new(lo.x.min(q.x), 0.0, lo.z.min(q.z)), Vec3::new(hi.x.max(q.x), 0.0, hi.z.max(q.z)));
+    }
+    let kreis = (hi.x - lo.x).max(hi.z - lo.z);
+    c.check(kreis > 5.0 && kreis < 32.0, || format!("{n}: der Wendekreis misst {kreis:.1} m"));
+    lauf(&mut s, 240, &Eingabe { bremse: true, ..Eingabe::default() });
+    let g0 = gier(&s);
+    lauf(&mut s, 150, &Eingabe { vor: -1.0, seite: 1.0, ..Eingabe::default() });
+    let d = game::camera::wrap_angle(gier(&s) - g0);
+    c.check(d > 0.1, || format!("{n}: rückwärts mit D dreht sich die Front nicht nach links ({:.0} Grad)", d / GRAD));
+    // a bend at full speed: it does not fall over
+    let mut s = besetzt_mit(art)?;
+    lauf(&mut s, 60 * 12, &Eingabe { vor: 1.0, ..Eingabe::default() });
+    let mut schief = 0.0f64;
+    for _ in 0..240 {
+        s.tick(&Eingabe { vor: 1.0, seite: -1.0, ..Eingabe::default() });
+        schief = schief.max(neigung(&lage(&s)));
+    }
+    c.check(schief < 16.0, || format!("{n}: in der schnellen Kurve neigt es sich {schief:.0} Grad"));
+    c.note(&format!("{n}: Wendekreis {kreis:.1} m, {schief:.1} Grad Neigung in der schnellen Kurve"));
+    Ok(())
 }
 
 fn kette(c: &mut Ctx, bau: &Bauart) {

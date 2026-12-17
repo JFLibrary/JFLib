@@ -36,6 +36,9 @@ pub fn run(c: &mut Ctx) -> Result<(), String> {
     buerger(c)
 }
 
+/// the tanks the tests of the armour and the fight know by heart
+const VIER: [Art; 4] = [Art::Tiger, Art::Sherman, Art::Leopard, Art::Abrams];
+
 fn ziel(art: Art) -> Result<Ziel, String> {
     Ok(Ziel { seite: 0, luft: false, bau: alloc::sync::Arc::new(Bauart::lesen(art)?), lage: Iso::IDENTITY, turm: 0.0, rohr: 0.0, tempo: Vec3::ZERO, turm_da: true, wrack: false })
 }
@@ -69,10 +72,10 @@ fn platten(c: &mut Ctx) -> Result<(), String> {
 
 fn stellen(c: &mut Ctx) -> Result<(), String> {
     let mut zeilen: Vec<String> = Vec::new();
-    for auf in Art::ALLE {
+    for auf in VIER {
         let z = ziel(auf)?;
         let (wm, tm) = (z.wanne_mitte(), z.turm_mitte());
-        for von in Art::ALLE {
+        for von in VIER {
             if von.seite() == auf.seite() {
                 continue;
             }
@@ -293,7 +296,7 @@ fn duell(c: &mut Ctx) -> Result<(), String> {
 
 fn feld(c: &mut Ctx) -> Result<(), String> {
     let mut s = ebene()?;
-    for (k, art) in Art::ALLE.into_iter().enumerate() {
+    for (k, art) in VIER.into_iter().enumerate() {
         let x = X + 6.0 * k as f64;
         s.panzer_dazu(art, (Vec3::new(x, 0.0, 0.0), 0.0), (Vec3::new(x, 0.0, if art.seite() == 0 { 0.0 } else { -200.0 }), if art.seite() == 0 { 0.0 } else { core::f64::consts::PI }));
     }
