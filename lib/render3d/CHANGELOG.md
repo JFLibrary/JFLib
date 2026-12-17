@@ -30,6 +30,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (game 2 engine wave 1) Plants as fields: `Scene::set_plants(&[PlantKind])` (`PlantLevel`, `PlantMask`, `PlantStats`, `set_plant_share`, `set_plant_mask`, `update_plant_mask`): heather, grass and flowers on the scene's terrain, placed by the GPU from a hash of their place around the camera, culled against the view and the depth pyramid, thinning out with the distance into the ground's colour, bent by the wind (`Scene::set_wind`) with their own motion for the anti-aliasing over time, flattened where the mask says so; `Quality::plants`
 - (game 2 engine wave 1) The sun's shadows beyond the cascades: `Scene::set_far_shadows(Option<&FarShadows>)`, `Renderer::set_far_caster(mesh, on)`, `invalidate_far_shadows`, `far_shadow_stats`: hills, woods and houses throw their shadows as far as two maps of the shadows' height reach (2 km to each side), made anew only when the camera or the sun went far enough or a caster came or went, a part of them per frame; `Quality::far_shadows`. `Scene::take_pass_times` (`PassTimes`): the GPU time of plants and far shadows
 
+### Changed
+
+- `Scene::set_transform` with the transform an instance has already sends nothing to the GPU (a game that sets what stands still with what moves: the training area's upload per frame from 1.0 to 0.2 ms on the CPU)
+
 ### Fixed
 
 - Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block

@@ -265,9 +265,30 @@ struct Look<'a> {
     out: Vec<Square>,
 }
 
+/// a box (min xyz, max xyz) against the view's planes: None outside one of them, else whether it lies inside them all
+fn in_view(planes: &[[f32; 4]; 6], b: &[f64; 6]) -> Option<bool> {
+    // (a little larger: what the planes' and the heights' rounding to f32 cost)
+    let pad = 0.05 + 1e-6 * b.iter().fold(0.0f64, |a, v| a.max(v.abs()));
+    let mut whole = true;
+    for p in planes {
+        let (mut far, mut near) = (p[3] as f64, p[3] as f64);
+        for k in 0..3 {
+            let n = p[k] as f64;
+            let (lo, hi) = (n * (b[k] - pad), n * (b[k + 3] + pad));
+            far += lo.max(hi);
+            near += lo.min(hi);
+        }
+        if far < 0.0 {
+            return None;
+        }
+        whole &= near >= 0.0;
+    }
+    Some(whole)
+}
+
 impl Look<'_> {
-    /// `about`: the least and greatest height of the square around it
-    fn walk(&mut self, q: [i64; 2], rank: u32, about: Option<(f32, f32)>) {
+    /// `about`: the least and greatest height of the square around it, and whether all of that one is in view
+    fn walk(&mut self, q: [i64; 2], rank: u32, about: Option<((f32, f32), bool)>) {
         let side = SIDE * self.spacing * (1u64 << rank) as f64;
         let at = [q[0] as f64 * side, q[1] as f64 * side];
         let o = self.terrain.desc.origin;
@@ -281,20 +302,24 @@ impl Look<'_> {
         let seen = |(lo, hi): (f32, f32)| {
             let (y0, y1) = (o[1] + lo as f64 - room, o[1] + hi as f64 + room + self.high);
             let b = [at[0] - self.wide - self.origin[0], y0 - self.origin[1], at[1] - self.wide - self.origin[2], at[0] + side + self.wide - self.origin[0], y1 - self.origin[1], at[1] + side + self.wide - self.origin[2]];
-            crate::terrain::in_planes(&self.planes, &b).then_some((y0, y1))
+            in_view(&self.planes, &b).map(|whole| (y0, y1, whole))
         };
         // (most lie beside the view whatever their height; a small one takes the heights of what it is a part of: looking them up is
         // what this walk costs)
-        let mut own = about;
-        let mut y = about.and_then(&seen);
+        let mut own = about.map(|a| a.0);
+        let mut y = match about {
+            Some(((lo, hi), true)) => Some((o[1] + lo as f64 - room, o[1] + hi as f64 + room + self.high, true)),
+            Some((h, false)) => seen(h),
+            None => None,
+        };
         if about.is_some() && y.is_none() {
             return;
         }
-        if about.is_none() || side > 12.0 {
+        if about.is_none() || (side > 30.0 && !y.is_some_and(|y| y.2)) {
             own = self.terrain.heights_over([at[0] - o[0], at[1] - o[2]], [at[0] + side - o[0], at[1] + side - o[2]]);
             y = own.and_then(&seen);
         }
-        let Some((y0, y1)) = y else { return };
+        let (Some((y0, y1, whole)), Some(own)) = (y, own) else { return };
         let gy = gap(y0, y1, self.eye[1]);
         let near = math::sqrt(gx * gx + gy * gy + gz * gz);
         if near >= self.reach {
@@ -304,7 +329,7 @@ impl Look<'_> {
             // its four quarters, the nearest first
             let (a, c) = ((self.eye[0] > at[0] + 0.5 * side) as i64, (self.eye[2] > at[1] + 0.5 * side) as i64);
             for (i, k) in [(a, c), (1 - a, c), (a, 1 - c), (1 - a, 1 - c)] {
-                self.walk([2 * q[0] + i, 2 * q[1] + k], rank - 1, own);
+                self.walk([2 * q[0] + i, 2 * q[1] + k], rank - 1, Some((own, whole)));
             }
             return;
         }

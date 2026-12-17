@@ -859,6 +859,11 @@ fn view_lists(dev: &Device, r: &Renderer, list_cap: u32, visible_cap: u32, spher
     Ok(ViewLists { ubo, draws, visible, group, render })
 }
 
+/// the same transform bit for bit
+fn same_bits(a: &Transform, b: &Transform) -> bool {
+    (0..3).all(|k| a.pos[k].to_bits() == b.pos[k].to_bits() && a.scale[k].to_bits() == b.scale[k].to_bits()) && (0..4).all(|k| a.rot[k].to_bits() == b.rot[k].to_bits())
+}
+
 /// the record of a slot: its bounding sphere relative to origin, safe against what f32 rounds (nothing
 /// visible may go missing), and its instance words.  (G7f) A viewmodel's slot: its transform in the camera's space (x
 /// right, y up, -z forward) taken to the world
@@ -1480,6 +1485,10 @@ impl Scene {
     pub fn set_transform(&mut self, id: InstanceId, t: &Transform) -> Result<()> {
         Scene::check_transform(t)?;
         let i = self.get(id)?;
+        // ((GAME2 engine wave 1) where it is already: nothing to send.  Games set what stands still with what moves)
+        if same_bits(&self.slots[i].t, t) {
+            return Ok(());
+        }
         let mirrored = t.mirrored();
         if mirrored != self.slots[i].mirrored {
             self.stale = true;

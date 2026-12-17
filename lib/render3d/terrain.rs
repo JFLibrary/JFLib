@@ -803,7 +803,7 @@ fn e(binding: u32, buffer: &Buffer) -> BindEntry<'_> {
 }
 
 /// a box (min xyz, max xyz) is not wholly outside one of the planes
-pub(crate) fn in_planes(planes: &[[f32; 4]; 6], b: &[f64; 6]) -> bool {
+fn in_planes(planes: &[[f32; 4]; 6], b: &[f64; 6]) -> bool {
     // (a little larger: what the planes' and the heights' rounding to f32 cost)
     let pad = 0.05 + 1e-6 * b.iter().fold(0.0f64, |a, v| a.max(v.abs()));
     for p in planes {

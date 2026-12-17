@@ -344,6 +344,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (wave 5) the paving follows its street and turns with it, slabs, kerbs and gutters too; the workshop's lamps throw their light down out of their shades; the car keeps its feet at a kerb and steering slows it as tyres do
 - **game2:** (wave 5) the town is stored, loaded and drawn anew: near, far and collision as three worlds (`tools/welt.py` bakes them; a world baked before is not read any more). With people, traffic and the tram 4.5 to 5.5 ms of an RTX 2070 SUPER a picture instead of 6.5 to 8.1 without them, 0.7 to 1.2 GB of memory instead of 4.3, 2 s from the click to the game; at most 80 pictures a second (`--rate N`). Gone: the levels of detail with their cross-fade (`--stufen-faktor`, `--stufen-band`, `--ohne-stufen`). New: `--speicher`, `--ansichten DIR`, `--nah R`, `--bench-teil horizont`
 - **physics:** A ray that meets two triangles of a `TriMesh` at the very same distance reports the one with the lower index, whatever the order of the tree
+- **render3d:** `Scene::set_transform` with the transform an instance has already sends nothing to the GPU (a game that sets what stands still with what moves: the training area's upload per frame from 1.0 to 0.2 ms on the CPU)
 
 ### Deprecated
 
