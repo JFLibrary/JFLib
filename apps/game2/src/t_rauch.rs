@@ -368,30 +368,25 @@ fn laufen(dir: &str) -> Result<u32, String> {
     let (w, h) = aufloesung();
     let nur: Option<Vec<String>> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect());
     let zeit = if crate::flag("--abend") { Tageszeit::Abend } else { Tageszeit::Morgen };
-    let st = Studio::munster(w, h)?;
-    let mut l = Lauf { st, dir: String::from(dir), w, h, nur, zeit, faehrt: None, fehler: 0 };
-    if crate::flag("--kosten") {
-        kosten_munster(&mut l)?;
-        if l.will("stadt") {
-            l.st = Studio::neu(w, h)?;
-            kosten_stadt(&mut l)?;
+    let kosten = crate::flag("--kosten");
+    let in_stadt = |n: &str| if kosten { n == "stadt" } else { STADT.contains(&n) };
+    let mut fehler = 0;
+    // (each part only where something of it is wanted: both take their time to load)
+    for die_stadt in [false, true] {
+        if nur.as_ref().is_some_and(|n| !n.iter().any(|x| in_stadt(x) == die_stadt)) {
+            continue;
         }
-        return Ok(0);
-    }
-    if STADT.iter().any(|n| l.will(n)) {
-        if l.nur.as_ref().is_some_and(|n| n.iter().all(|x| STADT.contains(&x.as_str()))) {
-            // (nothing of the training area is wanted)
-            l.st = Studio::neu(w, h)?;
-            stadt(&mut l)?;
-            return Ok(l.fehler);
+        let st = if die_stadt { Studio::neu(w, h)? } else { Studio::munster(w, h)? };
+        let mut l = Lauf { st, dir: String::from(dir), w, h, nur: nur.clone(), zeit, faehrt: None, fehler: 0 };
+        match (die_stadt, kosten) {
+            (false, false) => munster(&mut l)?,
+            (false, true) => kosten_munster(&mut l)?,
+            (true, false) => stadt(&mut l)?,
+            (true, true) => kosten_stadt(&mut l)?,
         }
-        munster(&mut l)?;
-        l.st = Studio::neu(w, h)?;
-        stadt(&mut l)?;
-        return Ok(l.fehler);
+        fehler += l.fehler;
     }
-    munster(&mut l)?;
-    Ok(l.fehler)
+    Ok(fehler)
 }
 
 pub fn run(dir: &str) -> i32 {

@@ -5,7 +5,7 @@
 //   let mut chimney = Source::new(Effect::Chimney);
 //   each frame, after Scene::set_time:
 //     fx.run(&mut scene, &mut chimney, &Dose::new(top), dt)?;              a lasting source
-//     fx.once(&mut scene, Effect::Explosion, &Dose { size: 1.5, ..Dose::new(at) })?;     something that happens
+//     fx.once(&mut scene, Effect::Explosion, &Dose::new(at).sized(1.5))?;  something that happens
 //     lights.extend(fx.frame(&mut scene, dt, eye, 8)?);                   pieces that fly on and trail smoke; the lights of what burns,
 //                                                                         the nearest and brightest first
 //

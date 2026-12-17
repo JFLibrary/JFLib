@@ -457,6 +457,23 @@ fn nothing_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     }
     let (seen_old, _) = diff(&base, &old[0].0);
     let old = old[0] == old[1];
+    // in the frame it is born in: there when it needs no time to come (a puff, a streak that will be far away in the next), else not yet
+    let mut born = Vec::new();
+    for (streak, come) in [(false, 0.0), (true, 0.0), (false, 0.1)] {
+        let mut y = set(t, dev)?;
+        let mut e = Emitter::new(4);
+        (e.life, e.size, e.speed) = ([0.03, 0.03], if streak { [0.1, 0.1] } else { [1.5, 1.5] }, if streak { [800.0, 800.0] } else { [0.0, 0.0] });
+        (e.shape, e.stretch) = (if streak { ParticleShape::Streak } else { ParticleShape::Disc }, 0.001);
+        e.color = [[0.8, 0.8, 0.8, 0.9]; 2];
+        let mut p = Puff::new(Sheet::Smoke);
+        p.fade = [come, 1.0];
+        e.puff = Some(p);
+        let id = t.res(y.s.add_emitter(&e), "add_emitter")?;
+        y.s.set_time(1.0);
+        t.res(y.s.emit(id, [0.0; 3], [1.0, 0.0, 0.0], 1), "emit")?;
+        born.push(diff(&base, &shot(t, dev, &mut y, "just born")?).0);
+    }
+    t.ok(born[0] > 1500 && born[1] > 60 && born[2] == 0, &format!("{level}: in the frame it is born in a puff without a time to come has {} pixels, a streak at 800 m/s {}; one that comes slowly {}", born[0], born[1], born[2]));
     t.ok(silent && n > 2000 && off && again == n && dead && old && seen_old > 500,
          &format!("{level}: byte for byte the picture without smoke: an emitter that never emits ({silent}), smoke switched off ({off}), all died ({dead}); five puffs change {n} pixels, switched on again {again}; \
                    an old emitter's records and its {seen_old} pixels beside puffs out of sight: the same ({old})"));

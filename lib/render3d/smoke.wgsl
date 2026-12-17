@@ -304,7 +304,9 @@ fn cs_smoke(@builtin(global_invocation_id) gid: vec3u) {
     let streak = (p.flags & STREAK) != 0u;
     // ---- opacity and heat now
     let fade = unpack2x16float(p.fade);
-    let here = smoothstep(0.0, max(fade.x, 1e-4), t) * (1.0 - smoothstep(min(fade.y, 0.9999), 1.0, t));
+    // (without a time to come it is there in the frame it is born in: a tracer or a flash lives for two)
+    let come = select(smoothstep(0.0, max(fade.x, 1e-4), t), 1.0, fade.x <= 0.0);
+    let here = come * (1.0 - smoothstep(min(fade.y, 0.9999), 1.0, t));
     let c = mix(vec4f(unpack2x16float(p.c0rg), unpack2x16float(p.c0ba)), vec4f(unpack2x16float(p.c1rg), unpack2x16float(p.c1ba)), t);
     let g = mix(vec4f(unpack2x16float(p.g0rg), unpack2x16float(p.g0bc)), vec4f(unpack2x16float(p.g1rg), unpack2x16float(p.g1bc)), t);
     let opacity = clamp(c.w, 0.0, 1.0) * here;

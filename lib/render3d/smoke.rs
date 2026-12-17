@@ -45,7 +45,7 @@ pub struct Puff {
     pub cool: [f32; 2],
     /// how the size goes from birth to death: its share of the life to this power (1: evenly, 0.5: fast at first)
     pub grow: f32,
-    /// the share of its life over which it comes, and from which on it goes
+    /// the share of its life over which it comes (0: it is there at once, in the frame it is born in), and from which on it goes
     pub fade: [f32; 2],
     /// how far it has worn away from its thin places at its death (0 ..= 0.9)
     pub thin: f32,
