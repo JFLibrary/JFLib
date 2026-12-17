@@ -9,9 +9,9 @@
 //
 // The seats (2026-12-17).  Who sits where is who the player is: the driver looks out of his visor and has the bow machine gun, the gunner
 // looks through the sight beside the gun, turns the turret and fires the gun and the machine gun beside it, the commander stands in the
-// hatch (the camera behind the tank) and leaves the turret alone.  The motor and the tracks answer from every seat: somebody
-// drives.  The turret turns as fast as the real one's motor let it, the finer the sight the slower; the sight follows the gun, so the mouse
-// moves a wish (soll) that the turret goes after.
+// hatch (the camera behind the tank) and leaves the turret alone.  The driver and the commander drive it; the gunner does not: his keys
+// (W A S D) are the turret's and the gun's, the tank rolls out.  The turret turns as fast as the real one's motor let it, the
+// finer the sight the slower, and only while a key is held; the sight is fixed to the gun.
 //
 // A shell flies: its time and its drop are those of 773 m/s, and the marks of the sight are right for them.  Both guns and the sight stand
 // beside each other: what is fired goes to the point the sight's middle shows.
@@ -107,6 +107,7 @@ const GRAD: f64 = core::f64::consts::PI / 180.0;
 pub const TURM_TEMPO: f64 = 8.51 * GRAD;
 const TURM_AUF: f64 = 0.6;
 const ROHR_TEMPO: f64 = 5.0 * GRAD;
+const ROHR_AUF: f64 = 0.45;
 pub const ROHR_UNTEN: f64 = -8.0 * GRAD;
 pub const ROHR_OBEN: f64 = 17.0 * GRAD;
 
@@ -114,8 +115,6 @@ pub const ROHR_OBEN: f64 = 17.0 * GRAD;
 /// have at each: the finer the sight, the finer the hand
 pub const ZOOM: [f64; 3] = [1.5, 2.5, 5.0];
 pub const ZOOM_TEMPO: [f64; 3] = [1.0, 0.62, 0.30];
-/// how far ahead of the turret the gunner's wish may be
-const VORAUS: f64 = 100.0 * GRAD;
 
 /// the driver turns his head this far behind the visor; the bow machine gun's ball
 pub const KOPF_SEITE: f64 = 38.0 * GRAD;
@@ -168,14 +167,14 @@ pub struct Kette {
 /// what the player wants of it in a tick
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Befehl {
-    /// -1 back .. 1 forward, -1 left .. 1 right
+    /// -1 back .. 1 forward, -1 left .. 1 right: the tank's way, at the gunner's seat the gun (forward is up)
     pub vor: f64,
     pub seite: f64,
     pub bremse: bool,
     /// the gun (a press), the machine gun of the seat (held)
     pub feuer: bool,
     pub mg: bool,
-    /// the mouse's way this tick (radians at the game's own field of view: right and down positive), the wheel's notches
+    /// the mouse's way this tick (radians: right and down positive; the driver's), the wheel's notches (the gunner's sight)
     pub blick: [f64; 2],
     pub zoom: f64,
     /// another seat
@@ -276,8 +275,6 @@ pub struct Panzer {
     /// the sight's step of ZOOM, its magnification now (it glides)
     pub stufe: usize,
     pub zoom: f64,
-    /// where the gunner wants the gun (a direction in the world)
-    soll: Vec3,
     /// the driver's view and the bow machine gun in the hull: to the left, up
     pub kopf: [f64; 2],
     pub bug: [f64; 2],
@@ -301,6 +298,7 @@ pub struct Panzer {
     pub turm: f64,
     turm_tempo: f64,
     pub rohr: f64,
+    rohr_tempo: f64,
     /// seconds since the last shot (large: never), that shot
     pub seit: f64,
     pub schuss: Option<Schuss>,
@@ -348,7 +346,6 @@ impl Panzer {
             platz: Platz::default(),
             stufe: 0,
             zoom: ZOOM[0],
-            soll: l.rot.rotate(Vec3::new(0.0, 0.0, 1.0)),
             kopf: [0.0; 2],
             bug: [0.0; 2],
             granaten: GRANATEN,
@@ -365,6 +362,7 @@ impl Panzer {
             turm: 0.0,
             turm_tempo: 0.0,
             rohr: 0.03,
+            rohr_tempo: 0.0,
             seit: 1.0e6,
             schuss: None,
             luke: 0.0,
@@ -447,12 +445,6 @@ impl Panzer {
         ZOOM_TEMPO[k] + (ZOOM_TEMPO[k + 1] - ZOOM_TEMPO[k]) * u
     }
 
-    /// where the gunner wants the gun, as seen from where it points: to the left, up (radians)
-    pub fn wunsch(&self, sim: &Simulation) -> [f64; 2] {
-        let w = im_rumpf(&self.lage(sim), self.soll);
-        [game::camera::wrap_angle(w[0] - self.turm), w[1] - self.rohr]
-    }
-
     /// what the middle of a view shows, at least NAECHSTES away
     fn blickpunkt(&self, sim: &Simulation, v: &View, weit: f64) -> Vec3 {
         let t = sim.world().ray_cast(v.eye, v.forward, weit, &self.sicht(EBENE_WELT | EBENE_TUER | EBENE_AUTO)).map_or(weit, |(_, h)| h.t);
@@ -482,9 +474,11 @@ impl Panzer {
         let up = l.rot.rotate(Vec3::Y);
         let v_vor = v.dot(ahead);
         self.laute.clear();
-        self.lenken(b, v_vor);
-        self.setzen(&l, b);
-        self.zielen(&l, b);
+        self.setzen(b);
+        // (nobody drives while the player is the gunner: it rolls out)
+        let faehrt = b.map(|b| if self.platz == Platz::Richtschuetze { Befehl::default() } else { *b });
+        self.lenken(faehrt.as_ref(), v_vor);
+        self.zielen(b);
         self.seit += DT;
         // (the shell arrives)
         if let Some(x) = self.schuss.filter(|x| self.seit >= x.flug && self.seit - DT < x.flug) {
@@ -602,12 +596,11 @@ impl Panzer {
     }
 
     /// the seats, what the player's eye and hand do in them
-    fn setzen(&mut self, l: &Iso, b: Option<&Befehl>) {
+    fn setzen(&mut self, b: Option<&Befehl>) {
         let Some(b) = b else { return };
         if let Some(p) = b.platz.filter(|p| *p != self.platz) {
             self.platz = p;
-            // (the gunner takes the gun as it stands, the driver looks ahead)
-            self.soll = self.rohr_lage(l).rot.rotate(VORN);
+            // (the driver looks ahead)
             self.kopf = [0.0; 2];
         }
         match self.platz {
@@ -617,11 +610,6 @@ impl Panzer {
                     self.stufe = if b.zoom > 0.0 { (self.stufe + 1).min(ZOOM.len() - 1) } else { self.stufe.saturating_sub(1) };
                 }
                 self.zoom += (ZOOM[self.stufe] - self.zoom) * 0.22;
-                // (the same way of the mouse is the same way in the picture at every magnification)
-                let w = im_rumpf(l, self.soll);
-                let seite = clamp(game::camera::wrap_angle(w[0] - self.turm) - b.blick[0] / self.zoom, -VORAUS, VORAUS);
-                let hoch = clamp(w[1] - b.blick[1] / self.zoom, ROHR_UNTEN, ROHR_OBEN);
-                self.soll = l.rot.mul(dreh([self.turm + seite, hoch])).rotate(VORN);
             }
             Platz::Fahrer => {
                 self.kopf[0] = clamp(self.kopf[0] - b.blick[0], -KOPF_SEITE, KOPF_SEITE);
@@ -630,20 +618,19 @@ impl Panzer {
         }
     }
 
-    /// the turret and the gun after the gunner's wish; in the other seats they stay as they are in the hull
-    fn zielen(&mut self, l: &Iso, b: Option<&Befehl>) {
+    /// the turret and the gun by the gunner's keys: they gather speed, run at theirs while a key is held and come to rest; in the other
+    /// seats they stay as they are in the hull.  (The finer the sight, the softer the start too: a short press is a small step)
+    fn zielen(&mut self, b: Option<&Befehl>) {
         let fein = self.fein();
-        let (mut d, mut rohr) = (0.0, self.rohr);
-        if b.is_some() && self.platz == Platz::Richtschuetze {
-            let w = im_rumpf(l, self.soll);
-            d = game::camera::wrap_angle(w[0] - self.turm);
-            rohr = clamp(w[1], ROHR_UNTEN, ROHR_OBEN);
-        }
-        let tempo = clamp(d * 4.0, -TURM_TEMPO * fein, TURM_TEMPO * fein);
-        self.turm_tempo = hin(self.turm_tempo, tempo, TURM_AUF * DT);
+        let (seite, hoch) = b.filter(|_| self.platz == Platz::Richtschuetze).map_or((0.0, 0.0), |b| (clamp(b.seite, -1.0, 1.0), clamp(b.vor, -1.0, 1.0)));
+        self.turm_tempo = hin(self.turm_tempo, -seite * TURM_TEMPO * fein, TURM_AUF * fein * DT);
         self.turm = game::camera::wrap_angle(self.turm + self.turm_tempo * DT);
-        let r = clamp((rohr - self.rohr) * 8.0, -ROHR_TEMPO * fein, ROHR_TEMPO * fein);
-        self.rohr += r * DT;
+        self.rohr_tempo = hin(self.rohr_tempo, hoch * ROHR_TEMPO * fein, ROHR_AUF * fein * DT);
+        let r = self.rohr + self.rohr_tempo * DT;
+        self.rohr = clamp(r, ROHR_UNTEN, ROHR_OBEN);
+        if self.rohr != r {
+            self.rohr_tempo = 0.0;
+        }
     }
 
     fn feuern(&mut self, sim: &mut Simulation) {

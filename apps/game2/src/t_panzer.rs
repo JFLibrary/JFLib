@@ -9,8 +9,8 @@
 //   hang        parked on a slope of 8 degrees it does not creep
 //   mauer       a wall stops it
 //   plaetze     F1, F2, F3: three eyes; the hatch is open only for the commander, whose looking round leaves the turret alone
-//   turm        the turret turns 8.51 degrees a second and slower the finer the sight; the gun ends where the gunner wanted it, its
-//               height within its limits
+//   turm        the turret turns 8.51 degrees a second while the gunner holds A or D, slower the finer the sight, and stops when he lets
+//               go; W and S take the gun to its limits; his mouse does nothing, he does not drive
 //   schuss      it fires (only the gunner does), the hull rocks, the shell meets what the sight's middle shows; the next round takes its time;
 //               over 800 m it drops as far as the sight's mark says
 //   gewehre     14 shots a second, a belt of 150, a new one after its time; the bow's ball follows the driver's eye to its stops
@@ -329,10 +329,19 @@ fn plaetze(c: &mut Ctx) -> Result<(), String> {
         c.check(s.platz() == Some(platz) && (q - ort).length() < 0.12, || format!("plaetze: {platz:?}: das Auge bei {q:?}"));
         c.check(winkel(v.forward, l.rot.rotate(Vec3::new(0.0, 0.0, 1.0))) < 3.0 && (v.up.dot(v.forward)).abs() < 1e-9, || format!("plaetze: {platz:?} blickt nach {:?}", v.forward));
         c.check(p(&s).luke == 0.0, || format!("plaetze: {platz:?}: die Luke ist offen"));
-        // the tank drives from every seat, the eye goes with it
-        let von = v.eye;
+        // the driver drives, his eye goes with the tank; the gunner does not, his keys are the gun's, his mouse is nothing
+        let (von, rohr) = (l.pos, p(&s).rohr);
         lauf(&mut s, 120, &Eingabe { vor: 1.0, ..Eingabe::default() });
-        c.check((s.ansicht().eye - von).length() > 1.5, || format!("plaetze: {platz:?}: das Auge bleibt stehen"));
+        let weg = (lage(&s).pos - von).length();
+        if platz == Platz::Fahrer {
+            c.check(weg > 1.5 && (s.ansicht().eye - v.eye).length() > 1.5 && p(&s).rohr == rohr, || format!("plaetze: der Fahrer kommt {weg:.2} m weit"));
+        } else {
+            c.check(weg < 0.02 && p(&s).rohr > rohr + 5.0 * GRAD, || format!("plaetze: der Richtschütze fährt {weg:.2} m, das Rohr steht auf {:.1} Grad", p(&s).rohr / GRAD));
+            lauf(&mut s, 30, &Eingabe::default());
+            let (t, r) = (p(&s).turm, p(&s).rohr);
+            lauf(&mut s, 60, &Eingabe { blick_x: 0.02, blick_y: 0.02, umsehen: true, ..Eingabe::default() });
+            c.check(p(&s).turm == t && p(&s).rohr == r, || String::from("plaetze: die Maus bewegt die Kanone"));
+        }
         lauf(&mut s, 120, &Eingabe { bremse: true, ..Eingabe::default() });
     }
     auf_platz(&mut s, 2);
@@ -350,30 +359,33 @@ fn turm(c: &mut Ctx) -> Result<(), String> {
             s.tick(&Eingabe { zoom: 1.0, ..Eingabe::default() });
         }
         lauf(&mut s, 90, &Eingabe::default());
-        // (the whole way at once: 95 degrees to the left of where it points)
-        s.tick(&Eingabe { blick_x: -95.0 * GRAD * p(&s).zoom, ..Eingabe::default() });
-        lauf(&mut s, 60, &Eingabe::default());
+        let links = Eingabe { seite: -1.0, ..Eingabe::default() };
+        lauf(&mut s, 60, &links);
         let t = p(&s).turm;
-        lauf(&mut s, 120, &Eingabe::default());
+        lauf(&mut s, 120, &links);
         let tempo = (p(&s).turm - t) / 2.0 / GRAD;
         let soll = 8.51 * panzer::ZOOM_TEMPO[n];
         let feld = s.blickfeld(crate::szene::FELD) / GRAD;
         c.note(&format!("der Turm dreht bei {zoom}facher Vergrößerung {tempo:.2} Grad je Sekunde (eine Umdrehung in {:.0} s), das Bild ist {feld:.1} Grad hoch", 360.0 / tempo));
         c.check((tempo - soll).abs() < 0.02, || format!("turm: {tempo:.3} Grad/s bei {zoom}fach statt {soll:.3}"));
-    }
-    // ---- it arrives where the gunner wanted it, at the limits of the gun too
-    for (seite, hoch) in [(40.0, 3.0), (-70.0, -4.0), (10.0, 30.0), (-5.0, -30.0)] {
-        let mut s = besetzt()?;
-        auf_platz(&mut s, 1);
+        // the key let go: it stops; a short press is a small step
         lauf(&mut s, 30, &Eingabe::default());
-        s.tick(&Eingabe { blick_x: -seite * GRAD * p(&s).zoom, blick_y: -hoch * GRAD * p(&s).zoom, ..Eingabe::default() });
-        lauf(&mut s, 900, &Eingabe::default());
-        let ist = [p(&s).turm / GRAD, p(&s).rohr / GRAD];
-        let grad = (hoch + 0.03 / GRAD).clamp(panzer::ROHR_UNTEN / GRAD, panzer::ROHR_OBEN / GRAD);
-        c.check((ist[0] - seite).abs() < 0.1 && (ist[1] - grad).abs() < 0.1, || format!("turm: steht auf {:.2} und {:.2} Grad statt {seite} und {grad:.2}", ist[0], ist[1]));
-        let [a, b] = p(&s).wunsch(&s.sim);
-        c.check(a.abs() < 0.002 && b.abs() < 0.002, || format!("turm: der Wunsch bleibt {:.3} {:.3} Grad davor", a / GRAD, b / GRAD));
+        let t = p(&s).turm;
+        lauf(&mut s, 60, &Eingabe::default());
+        c.check(p(&s).turm == t, || String::from("turm: er dreht ohne Taste weiter"));
+        lauf(&mut s, 4, &links);
+        lauf(&mut s, 30, &Eingabe::default());
+        let schritt = (p(&s).turm - t) / GRAD;
+        c.note(&format!("ein kurzer Druck bei {zoom}facher Vergrößerung: {schritt:.3} Grad ({:.0} cm auf 100 m)", schritt * GRAD * 10_000.0));
+        c.check(schritt > 0.005 && schritt < 0.25, || format!("turm: ein kurzer Druck sind {schritt:.3} Grad"));
     }
+    // ---- the gun up and down to its limits, the turret to the right
+    let mut s = besetzt()?;
+    auf_platz(&mut s, 1);
+    lauf(&mut s, 300, &Eingabe { vor: 1.0, seite: 1.0, ..Eingabe::default() });
+    c.check((p(&s).rohr - panzer::ROHR_OBEN).abs() < 1e-9 && p(&s).turm < -35.0 * GRAD, || format!("turm: oben {:.2} Grad, rechts {:.2}", p(&s).rohr / GRAD, p(&s).turm / GRAD));
+    lauf(&mut s, 400, &Eingabe { vor: -1.0, ..Eingabe::default() });
+    c.check((p(&s).rohr - panzer::ROHR_UNTEN).abs() < 1e-9, || format!("turm: unten {:.2} Grad", p(&s).rohr / GRAD));
     Ok(())
 }
 
@@ -412,7 +424,8 @@ fn schuss(c: &mut Ctx) -> Result<(), String> {
     let mut s = besetzt()?;
     welt::kiste(&mut s.sim, Vec3::new(X - 60.0, 0.0, -806.0), Vec3::new(X + 60.0, 60.0, -804.0));
     auf_platz(&mut s, 1);
-    lauf(&mut s, 60, &Eingabe { blick_y: -0.0006, ..Eingabe::default() });
+    // (up a little, so that the shell reaches the wall)
+    lauf(&mut s, 12, &Eingabe { vor: 1.0, ..Eingabe::default() });
     lauf(&mut s, 60, &Eingabe::default());
     s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
     let Some(x) = p(&s).schuss else { return Err(String::from("schuss: nichts fiel")) };
@@ -614,9 +627,8 @@ fn bilder_lauf(dir: &str) -> Result<u32, String> {
     // ---- the turret to the side by the gunner, the gun up
     lauf(&mut st, 60, &Eingabe { bremse: true, ..Eingabe::default() }, m)?;
     auf_platz(&mut st.s, 1);
-    st.s.tick(&Eingabe { blick_x: -1.25 * panzer::ZOOM[0], blick_y: -0.10, ..Eingabe::default() });
-    for _ in 0..620 {
-        st.s.tick(&still);
+    for k in 0..510 {
+        st.s.tick(&Eingabe { seite: -1.0, vor: if k < 66 { 1.0 } else { 0.0 }, ..Eingabe::default() });
     }
     lauf(&mut st, 20, &still, m)?;
     foto(&mut st, "turm_seite", Some(([6.2, 2.4, 8.2], [0.6, 1.6, 0.4], 46.0)), m, 8)?;
@@ -631,6 +643,15 @@ fn bilder_lauf(dir: &str) -> Result<u32, String> {
         }
         foto(&mut st, &format!("optik_{n}"), None, m, 8)?;
     }
+    // what the gunner sees after a shot
+    lauf(&mut st, 1, &Eingabe { feuer: true, ..Eingabe::default() }, m)?;
+    let mut t = 0;
+    for (k, bis) in [10u32, 25, 45, 75].into_iter().enumerate() {
+        lauf(&mut st, bis - t, &still, m)?;
+        t = bis;
+        foto(&mut st, &format!("optik_nach_{k}"), None, m, 0)?;
+    }
+    lauf(&mut st, 260, &still, m)?;
     lauf(&mut st, 1, &Eingabe { zoom: -1.0, ..Eingabe::default() }, m)?;
     lauf(&mut st, 1, &Eingabe { zoom: -1.0, ..Eingabe::default() }, m)?;
     for _ in 0..40 {

@@ -590,9 +590,11 @@ impl App2 {
         let ax = |a: bool, b: bool| (a as i32 - b as i32) as f64;
         let p = self.pad;
         let im_auto = self.spiel.as_ref().is_some_and(|s| matches!(s.modus, Modus::ImAuto | Modus::ImPanzer));
+        // (experiment: the Tiger's gunner does not drive, the triggers are nothing to him)
+        let richtet = self.spiel.as_ref().is_some_and(|s| s.platz() == Some(game2_core::panzer::Platz::Richtschuetze));
         // the keys and the pad's left stick (forward is the stick up: its axis is down positive); in the car the triggers
         let mut vor = ax(self.halt(plat::KC_W), self.halt(plat::KC_S));
-        let pad_vor = if im_auto { p.gas - p.bremse - p.links.1.max(0.0) } else { -p.links.1 };
+        let pad_vor = if im_auto && !richtet { p.gas - p.bremse - p.links.1.max(0.0) } else { -p.links.1 };
         if pad_vor.abs() > vor.abs() {
             vor = pad_vor.clamp(-1.0, 1.0);
         }
@@ -891,7 +893,7 @@ impl App2 {
     }
 
     fn menu_start(&mut self, ui: &mut Ui, w: i32, h: i32) {
-        App2::panel(ui, w, h, 440, 425);
+        App2::panel(ui, w, h, 440, 440);
         ui.heading(1, TS_TITLE, &t(NAME));
         ui.text(TS_BODY | TX_WRAP, &t("Eine Kleinstadt im Sommer 1912"));
         ui.spacer(8);
@@ -907,7 +909,7 @@ impl App2 {
         ui.spacer(6);
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("W A S D gehen, Umschalt laufen, Leertaste springen, Maus oder Pfeile: umsehen, E benutzen, Esc Pause"));
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, H Hupe, E aussteigen"));
-        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Tiger: F1 Fahrer, F2 Richtschütze, F3 Kommandant, W A S D fahren, linke Maustaste Kanone, rechte Maustaste MG, Mausrad Zoom, E aussteigen"));
+        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Tiger: F1 Fahrer, F2 Richtschütze, F3 Kommandant, W A S D fahren (beim Richtschützen: die Kanone richten), linke Maustaste Kanone, rechte Maustaste MG, Mausrad Zoom, E aussteigen"));
         if !self.hinweis_menu.is_empty() {
             ui.text(TS_CAPTION | TX_WRAP, &self.hinweis_menu.clone());
         }

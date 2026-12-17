@@ -23,6 +23,12 @@ wait 2500
 keyup space
 key f2
 wait 1500
+# (the gunner's D turns the turret, W lifts the gun; the tank stays)
+keydown d
+wait 600
+keyup d
+wait 400
+expect text:"0 km/h" exists
 expect text:"8,8-cm-Kanone  ·  bereit" exists
 expect text:"Turm-MG  ·  bereit" exists
 shot build/tiger_optik_1.png
@@ -36,6 +42,7 @@ key f
 wait 100
 shot build/tiger_schuss.png
 wait 400
+shot build/tiger_nach_schuss.png
 expect text:"8,8-cm-Kanone  ·  lädt, 4 s" exists
 expect text:"91" exists
 wait 5000

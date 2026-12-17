@@ -42,6 +42,8 @@ struct Wolken {
     funken: EmitterId,
     pulver: EmitterId,
     boden: EmitterId,
+    /// where a shell comes in
+    wolke: EmitterId,
     brocken: EmitterId,
     auspuff: EmitterId,
     ketten: EmitterId,
@@ -113,15 +115,23 @@ fn wolken(s: &mut Scene) -> gpu::Result<Wolken> {
     });
     let pulver = e(3, &|e| {
         e.blend = ParticleBlend::Alpha;
-        (e.life, e.speed, e.spread, e.radius) = ([1.1, 3.4], [1.0, 15.0], 0.55, 0.15);
-        (e.size, e.gravity, e.drag) = ([0.45, 3.0], -0.22, 2.3);
-        e.color = [[0.62, 0.58, 0.50, 0.50], [0.50, 0.48, 0.45, 0.0]];
+        // (2026-12-17, the user: after a shot one sees next to nothing, true to life and no fun: thin, small and soon gone)
+        (e.life, e.speed, e.spread, e.radius) = ([0.35, 0.95], [2.0, 17.0], 0.42, 0.12);
+        (e.size, e.gravity, e.drag) = ([0.30, 1.35], -0.6, 2.6);
+        e.color = [[0.62, 0.58, 0.50, 0.26], [0.52, 0.50, 0.47, 0.0]];
     });
     let boden = e(4, &|e| {
         e.blend = ParticleBlend::Alpha;
-        (e.life, e.speed, e.spread, e.radius) = ([0.8, 2.2], [1.5, 8.0], 1.45, 0.9);
-        (e.size, e.gravity, e.drag) = ([0.6, 3.0], 0.15, 2.4);
-        e.color = [[0.46, 0.39, 0.28, 0.34], [0.46, 0.40, 0.31, 0.0]];
+        // (low over the ground, away to the sides)
+        (e.life, e.speed, e.spread, e.radius) = ([0.4, 1.0], [1.5, 7.0], 1.45, 0.8);
+        (e.size, e.gravity, e.drag) = ([0.35, 1.3], 1.2, 2.6);
+        e.color = [[0.46, 0.39, 0.28, 0.16], [0.46, 0.40, 0.31, 0.0]];
+    });
+    let wolke = e(11, &|e| {
+        e.blend = ParticleBlend::Alpha;
+        (e.life, e.speed, e.spread, e.radius) = ([0.4, 1.1], [1.0, 8.0], 1.0, 0.35);
+        (e.size, e.gravity, e.drag) = ([0.45, 1.7], 0.2, 2.8);
+        e.color = [[0.47, 0.42, 0.33, 0.30], [0.48, 0.44, 0.37, 0.0]];
     });
     let brocken = e(5, &|e| {
         e.blend = ParticleBlend::Alpha;
@@ -181,6 +191,7 @@ fn wolken(s: &mut Scene) -> gpu::Result<Wolken> {
         funken: s.add_emitter(&funken)?,
         pulver: s.add_emitter(&pulver)?,
         boden: s.add_emitter(&boden)?,
+        wolke: s.add_emitter(&wolke)?,
         brocken: s.add_emitter(&brocken)?,
         auspuff: s.add_emitter(&auspuff)?,
         ketten: s.add_emitter(&ketten)?,
@@ -319,10 +330,11 @@ impl Teile {
                 leg(s, t, &l.mul(&Iso::at(Vec3::new(x, p[1], p[0]))).mul(&um_x(-p[2])))?;
             }
         }
-        self.wolken_setzen(s, st, takt, &rohr)
+        self.wolken_setzen(s, st, takt, &rohr, optik)
     }
 
-    fn wolken_setzen(&mut self, s: &mut Scene, st: &Stand, takt: f64, rohr: &Iso) -> gpu::Result<()> {
+    /// `optik`: seen through the gunner's sight
+    fn wolken_setzen(&mut self, s: &mut Scene, st: &Stand, takt: f64, rohr: &Iso, optik: bool) -> gpu::Result<()> {
         // (a script's run draws seldom: what was in the air then has gone meanwhile)
         let lang = if self.takt.is_finite() { clamp((takt - self.takt) * DT, 0.0, 60.0) } else { 0.0 };
         let dt = lang.min(0.25);
@@ -343,16 +355,18 @@ impl Teile {
             let quer = rohr.rot.rotate(Vec3::X);
             s.emit(w.blitz, m, r.to_array(), 26)?;
             s.emit(w.funken, m, r.to_array(), 44)?;
-            s.emit(w.pulver, m, r.to_array(), 46)?;
+            // (through the sight, four metres behind the muzzle, none of it: one puff there covers all of the picture, and the gunner wants
+            // to see where he hit)
+            s.emit(w.pulver, m, r.to_array(), if optik { 0 } else { 16 })?;
             // (the brake throws a good part of it to the sides)
             for q in [quer, -quer] {
                 let o = (x.muendung - r * 0.25 + q * 0.15).to_array();
                 let d = (q - r * 0.35).to_array();
                 s.emit(w.blitz, o, d, 8)?;
-                s.emit(w.pulver, o, d, 18)?;
+                s.emit(w.pulver, o, d, if optik { 0 } else { 7 })?;
             }
             let unten = Vec3::new(x.muendung.x, l.pos.y + 0.5, x.muendung.z);
-            s.emit(w.boden, unten.to_array(), [0.0, 1.0, 0.0], 34)?;
+            s.emit(w.boden, unten.to_array(), [0.0, 1.0, 0.0], if optik { 0 } else { 16 })?;
             // (its tracer, as long as it flies)
             if let Some(i) = LEUCHTSPUR.iter().rposition(|l| (*l as f64) < x.flug) {
                 s.emit(w.granate[i], (x.muendung + r * 2.0).to_array(), r.to_array(), 1)?;
@@ -367,8 +381,9 @@ impl Teile {
                 s.emit(w.blitz, o, n.to_array(), 10)?;
                 s.emit(w.funken, o, n.to_array(), 30)?;
                 s.emit(w.brocken, o, n.to_array(), 60)?;
-                s.emit(w.boden, o, n.to_array(), 60)?;
-                s.emit(w.pulver, o, n.to_array(), 30)?;
+                // (fewer puffs where it comes in close by: they are as large in the picture as the house)
+                let weit = (p - x.muendung).length();
+                s.emit(w.wolke, o, n.to_array(), clamp(0.6 * weit, 5.0, 26.0) as u32)?;
             }
         }
         // ---- the machine guns

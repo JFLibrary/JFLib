@@ -272,6 +272,6 @@ leer	empty
 lädt, {} s	loading, {} s
 neuer Gurt, {} s	new belt, {} s
 Maus: umsehen und zielen  ·  rechte Maustaste: Bug-MG  ·  E: aussteigen	Mouse: look and aim  ·  right mouse button: bow MG  ·  E: get out
-linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom	Left mouse button: gun  ·  right mouse button: turret MG  ·  wheel: zoom
+W A S D: Kanone richten  ·  linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom	W A S D: lay the gun  ·  left mouse button: gun  ·  right mouse button: turret MG  ·  wheel: zoom
 Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen	Mouse: look  ·  wheel: distance  ·  W A S D: drive  ·  E: get out
-Im Tiger: F1 Fahrer, F2 Richtschütze, F3 Kommandant, W A S D fahren, linke Maustaste Kanone, rechte Maustaste MG, Mausrad Zoom, E aussteigen	In the Tiger: F1 driver, F2 gunner, F3 commander, W A S D drive, left mouse button gun, right mouse button MG, wheel zoom, E gets out
+Im Tiger: F1 Fahrer, F2 Richtschütze, F3 Kommandant, W A S D fahren (beim Richtschützen: die Kanone richten), linke Maustaste Kanone, rechte Maustaste MG, Mausrad Zoom, E aussteigen	In the Tiger: F1 driver, F2 gunner, F3 commander, W A S D drive (the gunner: lay the gun), left mouse button gun, right mouse button MG, wheel zoom, E gets out

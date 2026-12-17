@@ -1,8 +1,7 @@
 // panzer_hud -- (experiment) what the player in the Tiger has before his eyes (app.rs draws it over the picture)
 //
 //   the gunner    the round sight in its dark tube, the graticule (the middle triangle's tip is where the shell goes, the small ones 4 mils
-//                 apart, the dashes below for 4, 8, 12, 16 and 20 hundred metres), where the turret is on its way to, the hull under the
-//                 turret as a dial, the compass
+//                 apart, the dashes below for 4, 8, 12, 16 and 20 hundred metres), the hull under the turret as a dial, the compass
 //   the driver    the visor's slit, where the bow machine gun points
 //   the commander nothing but the crew
 //   for all       the crew with their keys, the weapons with their rounds, the speed, the keys of the seat
@@ -219,28 +218,6 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
                     }
                 }
             }
-            // ---- where the turret is going
-            let [links, hoch] = p.wunsch(&s.sim);
-            let (dx, dy) = (-links, -hoch);
-            let weit = sqrt(dx * dx + dy * dy);
-            let reicht = 0.86 * r;
-            if weit * k > 7.0 * e {
-                let a = 0xE0FF_B347;
-                if weit * k < reicht {
-                    let q = [cx + dx * k, cy + dy * k];
-                    z.kreis(q, 5.0 * e, 3.4, 0x7000_0000);
-                    z.kreis(q, 5.0 * e, 1.8, a);
-                } else {
-                    // (beyond the edge: an arrow there)
-                    let (ux, uy) = (dx / weit, dy / weit);
-                    let q = [cx + ux * reicht, cy + uy * reicht];
-                    for (breit, farbe) in [(4.6, 0x8000_0000u32), (2.4, a)] {
-                        for v in [-1.0, 1.0] {
-                            z.linie(q, [q[0] - ux * 10.0 * e - uy * v * 8.0 * e, q[1] - uy * 10.0 * e + ux * v * 8.0 * e], breit, farbe);
-                        }
-                    }
-                }
-            }
             // ---- the hull under the turret: the dial at the bottom of the sight
             let (zx, zy, zr) = (cx, cy + 0.79 * r, 0.115 * r);
             for i in 0..24 {
@@ -255,10 +232,6 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
             z.linie(vorn(0.40, -0.16), vorn(0.40, 0.16), 2.0, 0xE020_2020);
             z.kreis([zx, zy], 0.17 * zr, 0.0, 0xFFF4_F4F0);
             z.linie([zx, zy], [zx, zy - 0.74 * zr], 2.6, 0xFFF4_F4F0);
-            if links.abs() > 0.02 {
-                let (a, b) = sincos(-links);
-                z.linie([zx + a * 0.78 * zr, zy - b * 0.78 * zr], [zx + a * 1.12 * zr, zy - b * 1.12 * zr], 2.4, 0xFFFF_B347);
-            }
             let zoom = format!("{}×", ZOOM[p.stufe]).replace('.', if ui::i18n::language_code() == "de" { "," } else { "." });
             let px = ui.dp(15);
             text(ui, (cx + 0.70 * r) as i32, (cy + 0.70 * r) as i32, &zoom, px, true, 0xE0F0_ECE0);
@@ -374,11 +347,11 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, platz: Platz) {
     let kmh = (p.tempo(&s.sim).abs() * 3.6 + 0.5) as i64;
     let tasten = match platz {
         Platz::Fahrer => "Maus: umsehen und zielen  ·  rechte Maustaste: Bug-MG  ·  E: aussteigen",
-        Platz::Richtschuetze => "linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom",
+        Platz::Richtschuetze => "W A S D: Kanone richten  ·  linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom",
         Platz::Kommandant => "Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen",
     };
     let zeilen = [fuell(&t("{} km/h"), &[format!("{kmh}")]), t(tasten)];
-    let breit = ui.dp(if platz == Platz::Richtschuetze { 260 } else { 560 }).min(w - 3 * rand - b);
+    let breit = ui.dp(if platz == Platz::Richtschuetze { 300 } else { 560 }).min(w - 3 * rand - b);
     let hb = ui.dp(if platz == Platz::Richtschuetze { 84 } else { 52 });
     ui.draw_color(0x9014_161C);
     ui.draw_rrect(rand, h - rand - hb, breit, hb, ui.dp(6));
