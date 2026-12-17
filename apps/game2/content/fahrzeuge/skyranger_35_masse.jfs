@@ -1,0 +1,77 @@
+// (Experiment) Die Maße des Skyranger 35: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte
+// und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte zwischen der ersten und letzten Achse.
+let NAME = "Skyranger 35"
+let ANTRIEB = "rad"
+
+// ---- vier angetriebene Achsen, die vorderen zwei lenken; Reifen 415/80 R 27 (wie boxer_fahrmodul.jfs)
+let ACHSEN_Z = [2.550, 1.000, -1.000, -2.550]
+let ROLLEN_ART = ["a", "a", "a", "a"]
+let ROLLE_R = 0.640
+let ROLLE_Y = 0.640
+let AUS = 0.20
+let EIN = 0.20
+let SPUR = 1.270
+let SPUR_JE = [1.270, 1.270, 1.270, 1.270]
+let REIFEN = 0.420
+let KETTENBREITE = 0.420
+let LENKEN = [1.0, 0.6, 0.0, 0.0]
+let EINSCHLAG = 30
+let ANGETRIEBEN = [1, 1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der unbemannte Turm auf dem Dach des Missionsmoduls; die Zapfen liegen hoch über seinem Dach, zwischen zwei Wangen
+let DACH = 2.170
+let TURM_X = 0.000
+let TURM_Z = -1.150
+let ZAPFEN = [0.860, 0.100]
+let MUENDUNG = 3.850
+let MUENDUNGEN = [[0.0, 0.0, 3.850]]
+let RUECKLAUF = 0.055
+// rechts neben der Kanone in ihrer Wiege ein leichtes MG
+let TURM_MG = [-0.280, 0.000, 0.990]
+let BUG_MG = nil
+// vor dem großen Fenster des Sensorkopfs: er sitzt links über dem Dach auf der Achse der Zapfen und hebt sich mit der Kanone
+let OPTIK = [0.790, 0.130, 0.350]
+// je Seite zwei Gruppen zu drei Bechern
+let NEBEL = [[1.186, 0.520, 0.242, 30, 40], [1.260, 0.520, 0.160, 48, 40], [1.334, 0.520, 0.078, 66, 40],
+  [1.312, 0.520, -0.323, 100, 40], [1.260, 0.520, -0.420, 118, 40], [1.208, 0.520, -0.517, 136, 40],
+  [-1.186, 0.520, 0.242, -30, 40], [-1.260, 0.520, 0.160, -48, 40], [-1.334, 0.520, 0.078, -66, 40],
+  [-1.312, 0.520, -0.323, -100, 40], [-1.260, 0.520, -0.420, -118, 40], [-1.208, 0.520, -0.517, -136, 40]]
+
+// ---- die Luke des Kommandanten rechts vorn im Dach des Moduls.  Sie dreht sich nicht mit (LUKE_AN); ihre Zahlen stehen trotzdem im Bezug
+// des Turms, wie er in Ruhe steht
+let LUKE_AN = "wanne"
+let KUPPEL = [-0.660, 1.990]
+let KUPPEL_Y = 0.110
+let LUKE = [-0.995, 0.116, 1.990, 90, 105]
+
+let ANTENNEN = [[0.700, 0.520, -1.480], [-0.700, 0.520, -1.480]]
+let ANTENNEN_AM_TURM = true
+
+// ---- was sich sonst bewegt
+let GELENKE = [
+  {name: "hecktuer", an: "wanne", ort: [0.425, 1.100, -3.262], achse: [0, -1, 0], art: "dreh", von: 0, bis: 110, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "fahrerluke", an: "wanne", ort: [-0.905, 2.196, 1.660], achse: [0, 0, 1], art: "dreh", von: 0, bis: 110, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "schuetzenluke", an: "wanne", ort: [0.995, 2.286, 0.840], achse: [0, 0, -1], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "aggregatklappe", an: "wanne", ort: [1.155, 1.972, -3.792], achse: [1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 60, nutzen: "haube"},
+  {name: "wartungsklappe", an: "wanne", ort: [-1.476, 2.006, -2.595], achse: [0, 0, -1], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 60, nutzen: "haube"},
+  {name: "ladeklappe", an: "turm", ort: [0.000, 0.352, -1.424], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 60, nutzen: "haube"},
+  {name: "radar", an: "turm", ort: [0.000, 0.985, -1.000], achse: [0, 1, 0], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 180, nutzen: "radar"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let INSASSEN = []
+
+// die Augen: der Fahrer vor seinem mittleren Winkelspiegel
+let SEHSCHLITZ = [-0.580, 2.235, 2.200]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.360, 0.050]
+let WANNE_HALB = [1.495, 0.810, 3.900]
+let TURM_MITTE = [0.0, 0.480, 0.000]
+let TURM_HALB = [1.200, 0.400, 1.420]
+
+// ---- nur für das Modell: die zwei Plätze der Bedienung unter den Luken (Hüfte x, y, z, Gier), der Innenraum (zwei Ecken)
+let SITZE = [[0.480, 1.400, 0.260, 0], [-0.480, 1.400, 0.260, 0]]
+let RAUM = [[-0.790, 1.045, -3.170], [0.790, 2.110, 0.950]]
