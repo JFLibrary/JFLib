@@ -3330,5 +3330,9 @@ Ein Takt mit 35 Fahrzeugen im Gefecht: 3,3 ms. Laden: 6 s.
 
 **Geprüft**: die Gruppen `panzer` (1968), `flug` (289) und `munster` (712) in `game2 --check`; die Passung jedes Modells, heil und als Wrack, ohne Befund.
 
+**Volle Testreihe** auf d2c147dfd (Windows und Linux, 17.12.2026): 1748 von 1755 Skripten, 749 Unit-Tests. Bekannte Fehler: jfWord `rich_fields` und
+`rich_field_remove` (beide Systeme), `render2dtest/window.uis` unter Linux. Dazu unter Windows `plattest/screen.uis` und `touch.uis`: sie fotografieren den
+Bildschirm und lesen den Zeiger, und am Rechner wurde gearbeitet; `plat` und `plattest` sind in diesem Zweig nicht angefasst.
+
 **Offen**: der Baggerarm stößt nirgends an; der Kran hebt nichts; Bäume verdecken höher als 3,6 m nicht die Sicht der Besatzungen; der Boden hat
 ein Raster von 2 m (ein Löffel gräbt grob).
