@@ -1,0 +1,58 @@
+// (Experiment) Die Rotoren der Mi-24: der Hauptrotor (rotor 1) mit fünf Blättern an einem Kopf mit Schlag- und Schwenkgelenken und Dämpfern (mi_werk.jfs), der
+// Heckrotor mit drei breiten Blättern.  Der Bezug: die Mitte der Nabe, die Drehachse y (beim Heckrotor x), ein Blatt nach +z (beim Heckrotor nach +y).
+
+let M = import("mi_24_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let mi = import("mi_werk.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let KOPF = "mi_24_kopf"
+let BLANK = "mi_24_blank"
+let BLATT = "mi_24_blatt"
+let NASE = "mi_24_nase"
+let MATS = {kopf: KOPF, blank: BLANK, gummi: "mi_24_gummi", blatt: BLATT, nase: NASE, band: ""}
+
+/// die Werte eines Blatts (luft_werkzeug.blatt): gerade, die Spitze nur gerundet
+fn werte() { return {R: M.ROTOR_R, wurzel: 2.050, tiefe: 0.580, dicke: 0.115, sinn: M.ROTOR_SINN, anstell: 8, schraenkung: 6, durchhang: 0.300, pfeil_ab: 8.420, pfeil: 0.0} }
+let GRIFF = 1.020
+let KOPFMASS = {r: 0.260, h: 0.130, griff: 1.020, sinn: M.ROTOR_SINN, horn: -0.330, taumel: 0.300, mast: 0.112, unten: -0.640}
+fn hals() { return mi.rotorhals(KOPFMASS, MATS) }
+fn kopf() {
+  let t = mi.rotornabe(KOPFMASS, MATS)
+  // obenauf der Ölbehälter der Gelenke
+  t.push(teil(geom.lathe([[0, 0.130], [0.130, 0.130], [0.150, 0.150], [0.150, 0.215], [0.120, 0.250], [0.050, 0.268], [0.035, 0.290], [0, 0.290]], 20, 40), "mi_24_teile_lack", "oelbehaelter"))
+  return t
+}
+fn rotor1() { return lw.teile(mi.fuenf(mi.rotorblatt(werte(), GRIFF, MATS) + hals()) + kopf(), "rotor 1") }
+
+// ---- der Heckrotor: die Finne liegt bei -x
+/// ein Blatt nach +y -> [Blatt, Nase]; r1: da ist es abgebrochen
+fn heckblatt(r1 = 0.0) {
+  let R = r1 > 0 ? r1 : M.HECKROTOR_R
+  let s = fn(r, c, d, w) { let a = vec(math.sin_deg(w), 0, math.cos_deg(w)); return [vec(0, r, 0) + a * (c * 0.30), vec(0, r, 0) - a * (c * 0.70), d, [math.cos_deg(w), 0, -math.sin_deg(w)]] }
+  let l = [s(0.330, 0.110, 0.050, 9), s(0.430, 0.210, 0.042, 9), s(0.540, 0.285, 0.038, 9), s(math.min(1.200, R - 0.06), 0.285, 0.032, 6)]
+  if r1 == 0 { l += [s(R - 0.040, 0.285, 0.026, 3), s(R, 0.240, 0.012, 2)] } else { l.push(s(R, 0.283, 0.030, 5)) }
+  return [teil(lw.fluegel(l, 6), BLATT, "blatt"), teil(lw.nasenleiste([l[2], l[3], s(R - 0.05, 0.285, 0.027, 3)], 0.10, 0.0025, 4), NASE, "blattnase")]
+}
+fn heckkopf() {
+  let t = []
+  t.push(teil(um_x([[0, -0.200], [0.055, -0.200], [0.055, -0.080], [0.105, -0.070], [0.112, -0.040], [0.112, 0.045], [0.090, 0.070], [0.060, 0.080], [0.050, 0.140], [0.030, 0.165], [0, 0.170]], 18, 35), KOPF, "nabe"))
+  let a = []
+  let b = []
+  for k in 0..3 {
+    let hin = fn(m) { return m.rotate_x(120.0 * k) }
+    a.push(hin(geom.merge(kiste(-0.038, 0.070, -0.050, 0.038, 0.210, 0.050).bevel(0.010, 1), kiste(-0.044, 0.190, -0.044, 0.044, 0.400, 0.044).bevel(0.012, 1))))
+    b.push(hin(geom.merge(um_x([[0, -0.054], [0.016, -0.054], [0.016, 0.054], [0, 0.054]], 7).move(0, 0.165, 0), um_x([[0, -0.054], [0.014, -0.054], [0.014, 0.054], [0, 0.054]], 7).move(0, 0.350, 0), wz.rohr_durch(0.010, [[0.020, 0.230, 0.035], [0.030, 0.230, 0.110], [0.118, 0.080, 0.088]], 6))))
+  }
+  t.push(teil(geom.merge(a), "mi_24_teile_lack", "huelsen"))
+  t.push(teil(geom.merge(b), BLANK, "bolzen"))
+  t.push(teil(um_x([[0, 0.095], [0.112, 0.095], [0.120, 0.106], [0.112, 0.118], [0, 0.118]], 15, 35), KOPF, "spinne"))
+  return t
+}
+fn heckrotor() {
+  let l = heckkopf()
+  for t in heckblatt() { l.push(teil(geom.merge([t.m.rotate_x(120.0 * k) for k in 0..3]), t.mat, t.name)) }
+  return lw.teile(l, "heckrotor")
+}

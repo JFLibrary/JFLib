@@ -1,0 +1,81 @@
+// (Experiment) Die Maße des Kampfhubschraubers Mi-24: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
+// Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem Hauptrotor.
+// Das Vorbild: Rumpf 17,5 m, Höhe 3,97 m über dem Rotorkopf und 6,5 m über dem Heckrotor, Rotor 17,3 m, Heckrotor 3,9 m, Stummelflügel 6,5 m, Spur 3,03 m,
+// Radstand 4,39 m, über beide drehenden Rotoren 21,35 m.
+let NAME = "Mi-24"
+let ANTRIEB = "luft"
+
+// ---- die Rotoren: der Hauptrotor dreht von oben gesehen mit dem Uhrzeiger; der Heckrotor (drei Blätter) sitzt links an der Finne
+let ROTOR = [3.900, 0.0]
+let ROTOR_R = 8.650
+let ROTOR_SINN = -1
+let ROTOR_NEIGUNG = 4
+let ROTOR_2 = nil
+let HECKROTOR = [0.450, 4.540, -10.720]
+let HECKROTOR_R = 1.950
+
+// ---- das Fahrwerk: alle Räder gehören zu Gelenken
+let ACHSEN_Z = []
+let ROLLEN_ART = []
+let SPUR_JE = []
+let LENKEN = []
+let ROLLE_R = 0.360
+let ROLLE_Y = 0.360
+let ROLLE_R_B = 0.240
+let AUS = 0.03
+let EIN = 0.05
+
+// ---- die Augen: der Schütze vorn und tief, der Pilot hinter ihm und höher; das Visier sitzt im Behälter rechts unter dem Kinn
+let PILOT = [0.0, 2.600, 3.700]
+let SCHUETZE = [0.0, 1.950, 5.080]
+let OPTIK = [-0.400, 0.715, 4.960]
+let INSASSEN = [[0.0, 1.810, 3.620, 0], [0.0, 1.170, 5.000, 0]]
+
+// ---- die Bordwaffe (12,7 mm, vier Läufe) in ihrem runden Turm unter dem Bug
+let TURM_X = 0.0
+let DACH = 0.975
+let TURM_Z = 5.420
+let ZAPFEN = [-0.185, 0.060]
+let MUENDUNG = 0.820
+let MUENDUNGEN = [[0.0, 0.0, 0.820]]
+let RUECKLAUF = 0.020
+let KANONE_GIER = [-60, 60]
+let KANONE_HOEHE = [-60, 20]
+let TURM_MITTE = [0.0, -0.200, 0.120]
+let TURM_HALB = [0.290, 0.200, 0.450]
+
+// ---- unter den Flügeln: innen und in der Mitte Behälter zu 20 Raketen von 80 mm, an den Spitzen je zwei Lenkflugkörper in Startrohren
+let BEHAELTER = [[1.720, 1.270, 0.800, 20], [2.480, 1.110, 0.700, 20], [-1.720, 1.270, 0.800, 20], [-2.480, 1.110, 0.700, 20]]
+let RAKETEN = [[2.985, 1.150, -0.050], [3.215, 1.150, -0.050], [-2.985, 1.150, -0.050], [-3.215, 1.150, -0.050]]
+let RAKETEN_AN = "rumpf"
+let NEBEL = []
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let LUKE = nil
+
+// ---- wo das Abgas austritt: zu beiden Seiten, hinten an den Triebwerken
+let TRIEBWERK = [[1.060, 2.640, -1.060], [-1.060, 2.640, -1.060]]
+
+// ---- was sich bewegt: die Haube des Schützen klappt nach rechts, der Pilot hat rechts eine Tür wie ein Auto; die Türen der Kabine sind geteilt (oben nach oben, unten
+// nach unten); das Bugbein klappt nach hinten, die Hauptbeine drehen sich nach innen und nach hinten, dabei bleibt das Rad aufrecht
+let GELENKE = [
+  {name: "haube vorn", an: "rumpf", ort: [-0.600, 1.665, 5.040], achse: [0, 0, 1], art: "dreh", von: 0, bis: 80, ruhe: 0, tempo: 50, nutzen: "haube"},
+  {name: "tuer pilot", an: "rumpf", ort: [-0.790, 1.900, 3.930], achse: [0, 1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 60, nutzen: "tuer"},
+  {name: "tuer oben links", an: "rumpf", ort: [0.672, 2.214, 1.300], achse: [0, 0, 1], art: "dreh", von: 0, bis: 84, ruhe: 0, tempo: 60, nutzen: "tuer"},
+  {name: "tuer unten links", an: "rumpf", ort: [0.806, 0.972, 1.300], achse: [0, 0, -1], art: "dreh", von: 0, bis: 112, ruhe: 0, tempo: 80, nutzen: "tuer"},
+  {name: "tuer oben rechts", an: "rumpf", ort: [-0.672, 2.214, 1.300], achse: [0, 0, -1], art: "dreh", von: 0, bis: 84, ruhe: 0, tempo: 60, nutzen: "tuer"},
+  {name: "tuer unten rechts", an: "rumpf", ort: [-0.806, 0.972, 1.300], achse: [0, 0, 1], art: "dreh", von: 0, bis: 112, ruhe: 0, tempo: 80, nutzen: "tuer"},
+  {name: "bugbein", an: "rumpf", ort: [0.0, 1.020, 3.780], achse: [1, 0, 0], art: "dreh", von: 0, bis: 78, ruhe: 0, tempo: 26, nutzen: "fahrwerk"},
+  {name: "fahrwerk links", an: "rumpf", ort: [0.800, 1.050, -0.465], achse: [1, 0, 0], art: "dreh", von: 0, bis: 79, ruhe: 0, tempo: 26, nutzen: "fahrwerk"},
+  {name: "bein links", an: "fahrwerk links", ort: [0.0, 0.0, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 58, ruhe: 0, tempo: 19.3, nutzen: "fahrwerk"},
+  {name: "rad links", an: "bein links", ort: [0.545, -0.690, -0.385], achse: [0, 0, 1], art: "dreh", von: 0, bis: 58, ruhe: 0, tempo: 19.3, nutzen: "fahrwerk"},
+  {name: "fahrwerk rechts", an: "rumpf", ort: [-0.800, 1.050, -0.465], achse: [1, 0, 0], art: "dreh", von: 0, bis: 79, ruhe: 0, tempo: 26, nutzen: "fahrwerk"},
+  {name: "bein rechts", an: "fahrwerk rechts", ort: [0.0, 0.0, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 58, ruhe: 0, tempo: 19.3, nutzen: "fahrwerk"},
+  {name: "rad rechts", an: "bein rechts", ort: [-0.545, -0.690, -0.385], achse: [0, 0, -1], art: "dreh", von: 0, bis: 58, ruhe: 0, tempo: 19.3, nutzen: "fahrwerk"},
+]
+
+// ---- womit er zusammenstößt: der Rumpf mit Triebwerken und Flügelwurzeln, der Heckausleger mit dem Leitwerk
+let WANNE_MITTE = [0.0, 1.950, 1.600]
+let WANNE_HALB = [1.000, 1.250, 4.750]
+let HECK_MITTE = [0.0, 2.700, -7.150]
+let HECK_HALB = [0.450, 1.500, 3.950]

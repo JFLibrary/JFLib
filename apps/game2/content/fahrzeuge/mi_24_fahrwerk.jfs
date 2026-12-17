@@ -1,0 +1,81 @@
+// (Experiment) Das Einziehfahrwerk der Mi-24, alles Gelenke: vorn ein Bein mit Zwillingsrädern, es klappt nach hinten in den Bauch; hinten je ein gekröpftes Bein,
+// das sich beim Einfahren nach innen und nach hinten oben dreht; das Rad bleibt dabei aufrecht (gelenk rad ...) und liegt am Ende halb versenkt in der Seite.
+// Jede Gruppe im Bezug ihres Gelenks (der Drehpunkt im Ursprung, ausgefahren, so wie sie steht).
+
+let M = import("mi_24_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let mi = import("mi_werk.jfs")
+let ze = import("mi_24_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let rohr_durch = wz.rohr_durch
+let LACK = ze.K
+let STAHL = ze.STAHL
+let BLANK = ze.BLANK
+let GUMMI = ze.GUMMI
+
+/// wo die Radmitten stehen (im Bezug des Rumpfs)
+let BUGRAD = [0.165, 0.240, 3.540]
+let HAUPTRAD = [1.515, 0.360, -0.850]
+fn zahl(name) { return ze.gelenkzahl(name) }
+
+fn bugbein(gummi = true) {
+  let r = vec(BUGRAD) - vec(zahl("bugbein").ort)
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // der Querbolzen, der Zylinder, die Kolbenstange, unten die Schleppgabel mit der Achse
+  add(geom.merge(um_x([[0, -0.298], [0.032, -0.298], [0.032, 0.298], [0, 0.298]], 12), um_x([[0, -0.130], [0.058, -0.130], [0.058, 0.130], [0, 0.130]], 16)), STAHL, "bolzen")
+  add(geom.lathe([[0, -0.500], [0.052, -0.500], [0.064, -0.485], [0.064, -0.440], [0.055, -0.430], [0.055, -0.060], [0.066, -0.030], [0.066, 0.010], [0, 0.010]], 18, 35), LACK, "zylinder")
+  add(geom.cylinder(0.038, 0.290, 14).move(0, -0.700, 0), BLANK, "kolben")
+  let g = wz.zy([[0.050, -0.680], [-0.030, -0.650], [r.z - 0.040, r.y + 0.020], [r.z - 0.020, r.y - 0.040], [0.030, -0.760]], -0.045, 0.045).bevel(0.010, 1)
+  add(geom.merge(g, um_x([[0, -0.225], [0.026, -0.225], [0.026, 0.225], [0, 0.225]], 12).move(0, r.y, r.z)), STAHL, "achse")
+  add(geom.merge(rohr_durch(0.013, [[0, -0.450, 0.060], [0, -0.580, 0.140], [0, -0.690, 0.045]], 6), um_x([[0, -0.030], [0.019, -0.030], [0.019, 0.030], [0, 0.030]], 10).move(0, -0.580, 0.140)), STAHL, "schere")
+  add(geom.merge([rohr_durch(0.014, [[s * 0.056, -0.36, -0.020], [s * 0.066, -0.14, -0.110]], 6) for s in [1, -1]] + [um_x([[0, -0.090], [0.019, -0.090], [0.019, 0.090], [0, 0.090]], 10).move(0, -0.14, -0.110)]), STAHL, "strebe")
+  add(rohr_durch(0.006, [[0.048, -0.06, 0.040], [0.066, -0.30, 0.045], [0.046, -0.47, 0.044], [0.058, -0.60, 0.034], [0.046, -0.70, 0.010]], 6), GUMMI, "leitung")
+  // zwei Klappen am Bein: sie decken eingefahren den Schacht vorn
+  add(geom.merge(kiste(-0.200, -0.400, 0.088, 0.200, -0.080, 0.096).bevel(0.003, 1), kiste(-0.030, -0.360, 0.050, 0.030, -0.130, 0.090)), ze.B, "klappe")
+  for x in lw.rad(M.ROLLE_R_B, 0.130, 0.120, GUMMI, LACK, BLANK, 16) {
+    if !gummi && x.name == "reifen" { continue }
+    t.push(teil(geom.merge(x.m.move(r.x, r.y, r.z), x.m.rotate_y(180).move(-r.x, r.y, r.z)), x.mat, x.name))
+  }
+  return lw.teile(t, "gelenk bugbein")
+}
+/// der Drehzapfen am Rumpf (links)
+fn zapfen() {
+  let t = [teil(geom.merge(um_x([[0, -0.436], [0.040, -0.436], [0.040, 0.030], [0.054, 0.036], [0.054, 0.066], [0, 0.066]], 14, 35), um_x([[0, -0.110], [0.072, -0.110], [0.072, -0.045], [0, -0.045]], 16, 35)), STAHL, "zapfen")]
+  t.push(teil(wz.kranz_x(6, 0.034, 0.064, 0.008, 0.008), BLANK, "schrauben"))
+  return lw.teile(t, "gelenk fahrwerk links")
+}
+/// das gekröpfte Bein (links), unten die Gabel für das Rad
+fn bein() {
+  let p = vec(zahl("rad links").ort)
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let knie = vec(0.150, -0.385, -0.155)
+  add(geom.merge(um_x([[0, -0.042], [0.055, -0.042], [0.055, 0.028], [0, 0.028]], 16), rohr_durch(0.045, [[0.0, -0.010, -0.004], [knie.x, knie.y, knie.z], [p.x - 0.020, p.y + 0.010, p.z + 0.010]], 12), geom.sphere(0.051, 12, 8).move(knie.x, knie.y - 0.051, knie.z)), LACK, "bein")
+  // das Federbein hinter ihm: oben am Auge neben dem Zapfen, unten an der Gabel
+  let o = vec(0.030, -0.050, -0.150)
+  let u = vec(0.330, -0.560, -0.385)
+  let v = (u - o).normalized()
+  let l = (u - o).length()
+  let an = fn(m) { return lw.richten(m, v).move(o) }
+  add(geom.merge(an(geom.lathe([[0, -0.030], [0.046, -0.030], [0.046, l * 0.56], [0.054, l * 0.57], [0.054, l * 0.63], [0, l * 0.63]], 14, 35)), rohr_durch(0.034, [[0.000, -0.020, -0.020], [0.016, -0.036, -0.100], [o.x, o.y, o.z]], 8)), LACK, "federbein")
+  add(an(geom.cylinder(0.030, l * 0.42, 12).move(0, l * 0.58, 0)), BLANK, "kolben")
+  add(geom.merge(an(geom.sphere(0.046, 10, 6).move(0, l - 0.046, 0)), rohr_durch(0.036, [[u.x, u.y, u.z], [p.x - 0.060, p.y + 0.010, p.z]], 8), um_x([[0, -0.080], [0.056, -0.080], [0.060, -0.064], [0.060, 0.010], [0.046, 0.024], [0, 0.024]], 16, 35).move(p)), STAHL, "gabel")
+  add(rohr_durch(0.007, [[0.044, 0.030, -0.020], [knie.x + 0.050, knie.y + 0.056, knie.z + 0.010], [p.x - 0.120, p.y + 0.090, p.z + 0.020]], 6), GUMMI, "leitung")
+  return lw.teile(t, "gelenk bein links")
+}
+/// das Rad mit seiner Achse (links)
+fn rad(gummi = true) {
+  let d = HAUPTRAD[0] - zahl("fahrwerk links").ort[0] - zahl("rad links").ort[0]
+  let t = [teil(geom.merge(um_x([[0, -0.030], [0.036, -0.030], [0.036, d + 0.02], [0, d + 0.02]], 12), um_x([[0.034, d - 0.140], [0.140, d - 0.140], [0.148, d - 0.126], [0.148, d - 0.060], [0.034, d - 0.060]], 18, 35)), STAHL, "achse")]
+  for x in lw.rad(M.ROLLE_R, 0.280, 0.175, GUMMI, LACK, BLANK, 26) { if gummi || x.name != "reifen" { t.push(teil(x.m.move(d, 0, 0), x.mat, x.name)) } }
+  return lw.teile(t, "gelenk rad links")
+}
+fn gelenk(name) {
+  if name == "bugbein" { return bugbein() }
+  let l = name.starts_with("fahrwerk") ? zapfen() : name.starts_with("bein") ? bein() : rad()
+  return name.ends_with("links") ? l : [teil(t.m.mirror("x"), t.mat, t.name.replace("links", "rechts")) for t in l]
+}
