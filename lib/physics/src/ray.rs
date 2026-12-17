@@ -203,15 +203,14 @@ pub(crate) fn triangle(o: Vec3, d: Vec3, a: Vec3, b: Vec3, c: Vec3, tmax: f64) -
     let bz = sz * pb[kz];
     let cz = sz * pc[kz];
     let t = u * az + v * bz + w * cz;
-    if det > 0.0 {
-        if t < 0.0 || t > tmax * det {
-            return None;
-        }
-    } else if t > 0.0 || t < tmax * det {
+    if if det > 0.0 { t < 0.0 } else { t > 0.0 } {
         return None;
     }
+    // (compared as it is reported: a hit at exactly the time of the best one so far is found whichever comes first, and
+    // the lower triangle wins it)
     let inv = 1.0 / det;
-    Some((t * inv, [u * inv, v * inv, w * inv]))
+    let t = t * inv;
+    if t > tmax { None } else { Some((t, [u * inv, v * inv, w * inv])) }
 }
 
 /// the unit normal of triangle (a, b, c) facing against d

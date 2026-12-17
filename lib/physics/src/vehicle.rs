@@ -25,7 +25,7 @@
 // cosine and atan2, fixed orders; a cloned Simulation steps on to the same bits.  docs/PHYSICS.md, "Fahrzeuge".
 
 use crate::hull::ConvexHull;
-use crate::math::{Iso, Quat, Vec3, abs, atan2, clamp, max, min, sincos, sqrt};
+use crate::math::{Aabb, Iso, Quat, Vec3, abs, atan2, clamp, max, min, sincos, sqrt};
 use crate::query::NO_TRIANGLE;
 use crate::shape::Shape;
 use crate::solver::{self, NONE, SBody, Soft};
@@ -534,6 +534,19 @@ impl Vehicle {
         let hub = w.position + w.direction * (w.travel - c);
         let rot = Quat::from_axis_angle(-w.direction, s.steer).mul(Quat::from_axis_angle(Vec3::X, -s.angle));
         Some(chassis.mul(&Iso::new(hub, rot)))
+    }
+
+    /// the box around everything its wheels reach, given the chassis' placement
+    pub(crate) fn wheels_box(&self, chassis: &Iso) -> Aabb {
+        let mut b = Aabb::EMPTY;
+        for w in &self.params.wheels {
+            let r = Vec3::splat(w.radius + w.width);
+            for hub in [w.position, w.position + w.direction * w.travel] {
+                let p = chassis.transform_point(hub);
+                b = b.add_point(p - r).add_point(p + r);
+            }
+        }
+        b
     }
 
     /// the input, made sane: numbers in their ranges, NaN as 0, the gear one that exists

@@ -1,5 +1,5 @@
 // mesh -- a static triangle mesh: vertices in f32 (as render3d's meshes), a fixed BVH, the active edges,
-// and the queries against it in its own frame
+// and the queries against it in its own frame; or a grid of heights (heights.rs) behind the same queries (Surface)
 //
 // Seams: every triangle is tested as the closed triangle it is, so a shape sweeping across a shared edge
 // meets the edge of one triangle or the other, there is no gap.  The opposite trouble -- a shape sliding over
@@ -13,6 +13,7 @@
 use crate::bvh::{self, BvhNode, STACK};
 use crate::convex::{Core, Placed};
 use crate::gjk::{self, Cast, Sep};
+use crate::heights::HeightGrid;
 use crate::math::{Aabb, Vec3, inverse_dir, max, ray_box};
 use crate::ray;
 use alloc::vec;
@@ -33,7 +34,8 @@ pub(crate) const APPROACH: f64 = 1e-12;
 /// why [`TriMesh::new`] refused the data
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MeshError {
-    /// the index count is not a multiple of 3, or there are more than [`MAX_TRIANGLES`] triangles
+    /// the index count is not a multiple of 3, or there are more than [`MAX_TRIANGLES`] triangles (a height field: its
+    /// sides, its spacing or the number of its heights do not fit)
     IndexCount,
     /// an index is not below the vertex count
     IndexRange,
@@ -59,8 +61,25 @@ impl Default for MeshOptions {
 
 /// A static triangle mesh with its tree.  Triangles have two sides.  Triangles without area (all three
 /// corners on a line) are left out: they cannot be hit and their edges belong to their neighbours.
+///
+/// A ground on a regular grid of heights has a form of its own ([`TriMesh::from_heights`]): no tree and no stored
+/// triangles, the cells under a query are taken directly, and its heights can be changed in place.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TriMesh {
+    form: Form,
+    aabb: Aabb,
+    input_triangles: u32,
+}
+
+/// what a mesh is inside: triangles in a tree, or a grid of heights (heights.rs)
+#[derive(Clone, Debug, PartialEq)]
+enum Form {
+    Tree(Tree),
+    Heights(HeightGrid),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct Tree {
     vertices: Vec<[f32; 3]>,
     /// the triangles in the order of the tree's leaves
     tris: Vec<[u32; 3]>,
@@ -70,8 +89,6 @@ pub struct TriMesh {
     /// (b - a) x (c - a)), bit 3 + e = seen from the back
     flags: Vec<u8>,
     nodes: Vec<BvhNode>,
-    aabb: Aabb,
-    input_triangles: u32,
 }
 
 /// a hit on a mesh in its own frame
@@ -203,17 +220,24 @@ fn edge_sides(vertices: &[[f32; 3]], tris: &[[u32; 3]], t1: usize, e1: usize, t2
         let v = tris[t];
         [v3(&vertices[v[0] as usize]), v3(&vertices[v[1] as usize]), v3(&vertices[v[2] as usize])]
     };
-    let [a, b, c] = tri(t1);
-    let [p, q, r] = tri(t2);
+    edge_bits(&tri(t1), e1, &tri(t2), e2, cos_flat)
+}
+
+/// the flag bits of edge e1 of triangle t1 against the neighbour t2 that shares it (its edge e2, run the other way
+/// round): the one rule for a mesh's stored flags and for a height field's, which are worked out when a contact asks
+pub(crate) fn edge_bits(t1: &[Vec3; 3], e1: usize, t2: &[Vec3; 3], e2: usize, cos_flat: f64) -> u8 {
+    let both = (1u8 << e1) | (8u8 << e1);
+    if cos_flat > 1.0 {
+        return both;
+    }
+    let ([a, b, c], [p, q, r]) = (*t1, *t2);
     let (Some(n1), Some(n2)) = ((b - a).cross(c - a).try_normalize(), (q - p).cross(r - p).try_normalize()) else {
         return both;
     };
     if n1.dot(n2) >= cos_flat {
         return 0; // flat: inactive on both sides
     }
-    let opposite = tri(t2)[(e2 + 2) % 3];
-    let edge_start = tri(t1)[e1];
-    let h = n1.dot(opposite - edge_start);
+    let h = n1.dot(t2[(e2 + 2) % 3] - t1[e1]);
     if h < 0.0 {
         1u8 << e1 // convex seen from the front
     } else {
@@ -222,7 +246,7 @@ fn edge_sides(vertices: &[[f32; 3]], tris: &[[u32; 3]], t1: usize, e1: usize, t2
 }
 
 /// the distance between two boxes (0 when they touch or overlap)
-fn box_gap(a: &Aabb, b: &Aabb) -> f64 {
+pub(crate) fn box_gap(a: &Aabb, b: &Aabb) -> f64 {
     let dx = max(0.0, max(a.min.x - b.max.x, b.min.x - a.max.x));
     let dy = max(0.0, max(a.min.y - b.max.y, b.min.y - a.max.y));
     let dz = max(0.0, max(a.min.z - b.max.z, b.min.z - a.max.z));
@@ -256,7 +280,7 @@ impl TriMesh {
     /// (GAME2 round after wave 4) the tree's order of the triangles: per stored triangle its index in the caller's list.  With
     /// [`TriMesh::nodes`] what [`TriMesh::with_tree`] takes to make the mesh again without building its tree
     pub fn tree_order(&self) -> &[u32] {
-        &self.ids
+        self.tree().map_or(&[], |t| &t.ids)
     }
 
     /// (GAME2 round after wave 4) the mesh a build made, from its tree instead of building one: the same positions, indices
@@ -376,7 +400,7 @@ impl TriMesh {
             Some(nd) => nd.aabb(),
             None => Aabb::EMPTY,
         };
-        Ok(TriMesh { vertices: positions.to_vec(), tris, ids, flags, nodes: nodes.to_vec(), aabb, input_triangles: n_in as u32 })
+        Ok(TriMesh { form: Form::Tree(Tree { vertices: positions.to_vec(), tris, ids, flags, nodes: nodes.to_vec() }), aabb, input_triangles: n_in as u32 })
     }
 
     /// the mesh with the caller's flags, or the flags of its own active edges
@@ -412,14 +436,50 @@ impl TriMesh {
             Some(f) => ids.iter().map(|&i| f[i as usize] & 0x3f).collect(),
             None => edge_flags(positions, &tris, opt.active_edge_cos),
         };
-        Ok(TriMesh { vertices: positions.to_vec(), tris, ids, flags, nodes, aabb, input_triangles: n_in as u32 })
+        Ok(TriMesh { form: Form::Tree(Tree { vertices: positions.to_vec(), tris, ids, flags, nodes }), aabb, input_triangles: n_in as u32 })
     }
 
-    /// stored triangle t's corners in the mesh's frame
-    #[inline]
-    pub(crate) fn tri(&self, t: usize) -> [Vec3; 3] {
-        let v = self.tris[t];
-        [v3(&self.vertices[v[0] as usize]), v3(&self.vertices[v[1] as usize]), v3(&self.vertices[v[2] as usize])]
+    /// (GAME2 engine wave 1) A ground as a grid of heights: `nx` samples along x and `nz` along z (2 to [`MAX_GRID`] a
+    /// side), `spacing` metres apart, the heights row by row (z outer, x inner) and finite; sample (i, j) lies at
+    /// (i `spacing`, height, j `spacing`) of the mesh's frame (rounded to f32 as a mesh's corners are).
+    ///
+    /// Every cell is two triangles along the diagonal from (i, j) to (i + 1, j + 1), as render3d's terrain and
+    /// geom's Heightfield draw it: triangle 2 c of cell c = j (nx - 1) + i is (i, j), (i + 1, j + 1), (i + 1, j),
+    /// triangle 2 c + 1 is (i, j), (i, j + 1), (i + 1, j + 1).  Every query gives the bits the [`TriMesh`] of these
+    /// triangles gives, its active edges included, with 4 bytes a sample instead of some 110: the cells under a query are
+    /// taken directly, there is no tree.  [`TriMesh::set_heights`] changes it in place.
+    pub fn from_heights(nx: usize, nz: usize, spacing: f64, heights: Vec<f32>) -> Result<TriMesh, MeshError> {
+        TriMesh::from_heights_with(nx, nz, spacing, heights, &MeshOptions::default())
+    }
+
+    /// [`TriMesh::from_heights`] with the threshold of the active edges of `opt` (`max_leaf` is not used).  IndexCount
+    /// for sides, a spacing or a number of heights that do not fit, NotFinite
+    pub fn from_heights_with(nx: usize, nz: usize, spacing: f64, heights: Vec<f32>, opt: &MeshOptions) -> Result<TriMesh, MeshError> {
+        let g = HeightGrid::new(nx, nz, spacing, heights, opt.active_edge_cos)?;
+        Ok(TriMesh { aabb: g.aabb(), input_triangles: g.triangles() as u32, form: Form::Heights(g) })
+    }
+
+    /// the grid of a mesh made by [`TriMesh::from_heights`], None for one of triangles
+    pub fn heights(&self) -> Option<&HeightGrid> {
+        match &self.form {
+            Form::Heights(g) => Some(g),
+            Form::Tree(_) => None,
+        }
+    }
+
+    /// New heights for the samples `at` .. `at` + `size` ([x, z], row by row) of a height field -> false, and nothing
+    /// changed, when the mesh is not one, the rectangle does not lie in it or a height is not finite.  The work is the
+    /// rectangle's (and that of the blocks of 16 cells it touches).  On a body: [`crate::World::set_heights`],
+    /// [`crate::Simulation::set_heights`]
+    pub fn set_heights(&mut self, at: [usize; 2], size: [usize; 2], heights: &[f32]) -> bool {
+        let Form::Heights(g) = &mut self.form else {
+            return false;
+        };
+        if !g.set(at, size, heights) {
+            return false;
+        }
+        self.aabb = g.aabb();
+        true
     }
 
     /// the number of triangles in the caller's list (with the ones left out for having no area)
@@ -427,14 +487,17 @@ impl TriMesh {
         self.input_triangles as usize
     }
 
-    /// the number of triangles in the tree
+    /// the number of triangles in the tree (a height field: two a cell)
     pub fn stored_triangle_count(&self) -> usize {
-        self.tris.len()
+        match &self.form {
+            Form::Tree(t) => t.tris.len(),
+            Form::Heights(g) => g.triangles(),
+        }
     }
 
-    /// the positions as given, in the mesh's frame
+    /// the positions as given, in the mesh's frame (none for a height field: [`TriMesh::heights`], [`TriMesh::triangles`])
     pub fn vertices(&self) -> &[[f32; 3]] {
-        &self.vertices
+        self.tree().map_or(&[], |t| &t.vertices)
     }
 
     /// the box around the mesh in its own frame
@@ -442,47 +505,146 @@ impl TriMesh {
         self.aabb
     }
 
-    /// the tree's nodes (the root first)
+    /// the tree's nodes (the root first; none for a height field)
     pub fn nodes(&self) -> &[BvhNode] {
-        &self.nodes
+        self.tree().map_or(&[], |t| &t.nodes)
     }
 
     /// the depth of the tree
     pub fn depth(&self) -> u32 {
-        bvh::depth(&self.nodes)
+        bvh::depth(self.nodes())
     }
 
-    /// the stored triangles in tree order: their caller's index and corners (for brute-force references)
+    fn tree(&self) -> Option<&Tree> {
+        match &self.form {
+            Form::Tree(t) => Some(t),
+            Form::Heights(_) => None,
+        }
+    }
+
+    /// the stored triangles in tree order (a height field's cell by cell): their caller's index and corners (for
+    /// brute-force references)
     pub fn triangles(&self) -> impl Iterator<Item = (u32, [Vec3; 3])> + '_ {
-        (0..self.tris.len()).map(|t| (self.ids[t], self.tri(t)))
+        (0..self.stored_triangle_count()).map(|t| match &self.form {
+            Form::Tree(m) => (m.ids[t], m.tri(t)),
+            Form::Heights(g) => (t as u32, g.tri(g.handle(t))),
+        })
     }
 
     /// the active-edge bits of the triangle with the caller's index `id` (bit e: edge e from the front,
     /// bit 3 + e: from the back), None when it was left out
     pub fn edge_flags(&self, id: u32) -> Option<u8> {
-        self.ids.iter().position(|&i| i == id).map(|t| self.flags[t])
+        match &self.form {
+            Form::Tree(m) => m.ids.iter().position(|&i| i == id).map(|t| m.flags[t]),
+            Form::Heights(g) => ((id as usize) < g.triangles()).then(|| g.flags(g.handle(id as usize))),
+        }
     }
 
-    /// the bytes the mesh holds (vertices, triangles, ids, flags, nodes)
+    /// the bytes the mesh holds (vertices, triangles, ids, flags, nodes; a height field's heights and blocks)
     pub fn memory_bytes(&self) -> usize {
-        self.vertices.capacity() * 12
-            + self.tris.capacity() * 12
-            + self.ids.capacity() * 4
-            + self.flags.capacity()
-            + self.nodes.capacity() * core::mem::size_of::<BvhNode>()
-            + core::mem::size_of::<TriMesh>()
+        core::mem::size_of::<TriMesh>()
+            + match &self.form {
+                Form::Tree(m) => {
+                    m.vertices.capacity() * 12 + m.tris.capacity() * 12 + m.ids.capacity() * 4 + m.flags.capacity() + m.nodes.capacity() * core::mem::size_of::<BvhNode>()
+                }
+                Form::Heights(g) => g.memory_bytes(),
+            }
     }
 
-    // ------------------------------------------------------------ the active edges at work
+    // ------------------------------------------------------------ the queries, each by the mesh's form
 
-    #[inline]
-    fn active(&self, t: usize, e: usize, front: bool) -> bool {
-        self.flags[t] & (if front { 1u8 } else { 8u8 }) << e != 0
+    /// the first triangle the ray o + t d hits (t <= tmax; equal t: the lower caller's index)
+    pub(crate) fn ray(&self, brute: bool, o: Vec3, d: Vec3, tmax: f64) -> Option<LocalHit> {
+        match &self.form {
+            Form::Tree(m) => m.ray(brute, o, d, tmax),
+            Form::Heights(g) => g.ray(brute, o, d, tmax),
+        }
     }
 
-    /// the normal of a contact at `p` on stored triangle t, `n` from the triangle towards the shape: the
+    /// every triangle the ray hits (t <= tmax), in no particular order
+    pub(crate) fn ray_all(&self, brute: bool, o: Vec3, d: Vec3, tmax: f64, out: &mut Vec<LocalHit>) {
+        match &self.form {
+            Form::Tree(m) => m.ray_all(brute, o, d, tmax, out),
+            Form::Heights(g) => g.ray_all(brute, o, d, tmax, out),
+        }
+    }
+
+    /// the first triangle convex `a` (in the mesh's frame) meets when it moves by r
+    pub(crate) fn cast(&self, brute: bool, a: &Placed, r: Vec3) -> Option<LocalHit> {
+        match &self.form {
+            Form::Tree(m) => m.cast(brute, a, r),
+            Form::Heights(g) => g.cast(brute, a, r),
+        }
+    }
+
+    /// every triangle within `margin` of convex `a` (in the mesh's frame)
+    pub(crate) fn contacts(&self, brute: bool, a: &Placed, margin: f64, out: &mut Vec<LocalHit>) {
+        match &self.form {
+            Form::Tree(m) => m.contacts(brute, a, margin, out),
+            Form::Heights(g) => g.contacts(brute, a, margin, out),
+        }
+    }
+
+    /// every triangle within `margin` of convex `a` with what a contact manifold needs ([`Surface::near_triangles`])
+    pub(crate) fn near_triangles(&self, a: &Placed, margin: f64, f: impl FnMut(u32, [Vec3; 3], Vec3, Sep)) {
+        match &self.form {
+            Form::Tree(m) => m.near_triangles(a, margin, f),
+            Form::Heights(g) => g.near_triangles(a, margin, f),
+        }
+    }
+
+    /// does convex `a` touch or overlap a triangle
+    pub(crate) fn intersects(&self, brute: bool, a: &Placed) -> bool {
+        match &self.form {
+            Form::Tree(m) => m.intersects(brute, a),
+            Form::Heights(g) => g.intersects(brute, a),
+        }
+    }
+
+    /// the triangle nearest to convex `a` within `max_dist` (equal distance: the lower caller's index)
+    pub(crate) fn separation(&self, brute: bool, a: &Placed, max_dist: f64) -> Option<(Sep, u32)> {
+        match &self.form {
+            Form::Tree(m) => m.separation(brute, a, max_dist),
+            Form::Heights(g) => g.separation(brute, a, max_dist),
+        }
+    }
+
+    /// the point of the mesh nearest to p within max_dist: (point, distance, caller's triangle index)
+    pub(crate) fn closest_point(&self, brute: bool, p: Vec3, max_dist: f64) -> Option<(Vec3, f64, u32)> {
+        match &self.form {
+            Form::Tree(m) => m.closest_point(brute, p, max_dist),
+            Form::Heights(g) => g.closest_point(brute, p, max_dist),
+        }
+    }
+}
+
+/// The queries against triangles in the mesh's frame, over what a form gives: a triangle by its handle (a number below
+/// 2^31), its caller's index, its active edges, and the walks that visit every triangle a query can meet.  Results never
+/// depend on the order of a walk, so two forms of the same triangles give the same bits.
+pub(crate) trait Surface {
+    /// the corners of the triangle with this handle
+    fn tri(&self, t: usize) -> [Vec3; 3];
+
+    /// the triangle's index in the caller's list
+    fn id(&self, t: usize) -> u32;
+
+    /// is edge e of the triangle active seen from its front (from its back)
+    fn active(&self, t: usize, e: usize, front: bool) -> bool;
+
+    /// visit the triangles whose box, grown by `ext`, the ray o + t d enters before `tmax`, nearest first as far as it
+    /// goes; `leaf(first, count, tmax)` returns the new tmax.  A box entered exactly at tmax is still visited (ties
+    /// between hits are broken by the triangle's index).
+    fn walk_ray(&self, brute: bool, o: Vec3, d: Vec3, ext: Vec3, tmax: f64, leaf: impl FnMut(usize, usize, f64) -> f64);
+
+    /// visit the triangles whose box touches `bx`
+    fn walk_box(&self, brute: bool, bx: &Aabb, leaf: impl FnMut(usize, usize));
+
+    /// visit the triangles nearer than `best` to `bx` (box distance); `leaf` returns the new best distance
+    fn walk_near(&self, brute: bool, bx: &Aabb, best: f64, leaf: impl FnMut(usize, usize, f64) -> f64);
+
+    /// the normal of a contact at `p` on triangle t, `n` from the triangle towards the shape: the
     /// triangle's own normal unless the contact is on an active edge or vertex
-    pub(crate) fn fix_normal(&self, t: usize, tri: &[Vec3; 3], p: Vec3, n: Vec3) -> Vec3 {
+    fn fix_normal(&self, t: usize, tri: &[Vec3; 3], p: Vec3, n: Vec3) -> Vec3 {
         let Some(face) = (tri[1] - tri[0]).cross(tri[2] - tri[0]).try_normalize() else {
             return n;
         };
@@ -504,11 +666,210 @@ impl TriMesh {
         }
     }
 
-    // ------------------------------------------------------------ traversals
+    // ------------------------------------------------------------ queries in the mesh's frame
 
-    /// visit the leaves whose box, grown by `ext`, the ray o + t d enters before `tmax`, nearest first;
-    /// `leaf(first, count, tmax)` returns the new tmax.  A box entered exactly at tmax is still visited (ties
-    /// between hits are broken by the triangle's index).
+    /// the first triangle the ray o + t d hits (t <= tmax; equal t: the lower caller's index)
+    fn ray(&self, brute: bool, o: Vec3, d: Vec3, tmax: f64) -> Option<LocalHit> {
+        let mut best: Option<LocalHit> = None;
+        self.walk_ray(brute, o, d, Vec3::ZERO, tmax, |first, count, tmax| {
+            let mut tm = tmax;
+            for t in first..first + count {
+                let [a, b, c] = self.tri(t);
+                if let Some((th, _)) = ray::triangle(o, d, a, b, c, tm) {
+                    let id = self.id(t);
+                    if best.is_none_or(|h| th < h.t || (th == h.t && id < h.tri)) {
+                        best = Some(LocalHit { t: th, point: o + d * th, normal: ray::tri_normal_against(a, b, c, d), tri: id, depth: 0.0 });
+                        tm = th;
+                    }
+                }
+            }
+            tm
+        });
+        best
+    }
+
+    /// every triangle the ray hits (t <= tmax), in no particular order
+    fn ray_all(&self, brute: bool, o: Vec3, d: Vec3, tmax: f64, out: &mut Vec<LocalHit>) {
+        self.walk_ray(brute, o, d, Vec3::ZERO, tmax, |first, count, tmax| {
+            for t in first..first + count {
+                let [a, b, c] = self.tri(t);
+                if let Some((th, _)) = ray::triangle(o, d, a, b, c, tmax) {
+                    out.push(LocalHit { t: th, point: o + d * th, normal: ray::tri_normal_against(a, b, c, d), tri: self.id(t), depth: 0.0 });
+                }
+            }
+            tmax
+        });
+    }
+
+    /// the cast of convex `a` (in the mesh's frame) by r against one stored triangle -> (lambda, normal,
+    /// point on the triangle, depth) when it moves into it
+    fn cast_triangle(&self, a: &Placed, r: Vec3, t: usize) -> Option<(f64, Vec3, Vec3, f64)> {
+        let tri = self.tri(t);
+        let b = Placed::new(Core::Triangle(tri), 0.0, None, Vec3::ZERO);
+        let rl = r.length();
+        match gjk::cast(a, &b, r) {
+            Cast::Miss => None,
+            Cast::Start => {
+                let s = gjk::separation(a, &b, a.center() - b.center());
+                let n = self.fix_normal(t, &tri, s.pb, s.normal);
+                if n.dot(r) < -APPROACH * rl { Some((0.0, n, s.pb, max(0.0, -s.dist))) } else { None }
+            }
+            Cast::Hit { lambda, normal, pb } => {
+                let n = self.fix_normal(t, &tri, pb, normal);
+                if n.dot(r) < -APPROACH * rl { Some((lambda, n, pb, 0.0)) } else { None }
+            }
+        }
+    }
+
+    /// the first triangle convex `a` (in the mesh's frame) meets when it moves by r
+    fn cast(&self, brute: bool, a: &Placed, r: Vec3) -> Option<LocalHit> {
+        let bx = a.aabb();
+        let c = bx.center();
+        let pad = gjk::CAST_SKIN + 1e-9 + 1e-12 * max(c.abs().max_elem(), bx.half_extents().max_elem());
+        let ext = bx.half_extents() + Vec3::splat(pad);
+        let mut best: Option<LocalHit> = None;
+        self.walk_ray(brute, c, r, ext, 1.0, |first, count, tmax| {
+            let mut tm = tmax;
+            for t in first..first + count {
+                if let Some((lambda, n, p, depth)) = self.cast_triangle(a, r, t) {
+                    let id = self.id(t);
+                    if best.is_none_or(|h| lambda < h.t || (lambda == h.t && id < h.tri)) {
+                        best = Some(LocalHit { t: lambda, point: p, normal: n, tri: id, depth });
+                        tm = lambda;
+                    }
+                }
+            }
+            tm
+        });
+        best
+    }
+
+    /// the contact of convex `a` with one stored triangle if their gap is at most `margin`: (normal from the
+    /// triangle, gap along it (negative: depth), point on the triangle)
+    fn contact_triangle(&self, a: &Placed, t: usize, margin: f64) -> Option<(Vec3, f64, Vec3)> {
+        let tri = self.tri(t);
+        let b = Placed::new(Core::Triangle(tri), 0.0, None, Vec3::ZERO);
+        let s = gjk::separation(a, &b, a.center() - b.center());
+        if s.dist > margin {
+            return None;
+        }
+        // on an inactive edge the triangle's normal, with the true distance (the depth over the plane would
+        // count the bend of a slightly convex flat edge as penetration)
+        let n = self.fix_normal(t, &tri, s.pb, s.normal);
+        Some((n, s.dist, s.pb))
+    }
+
+    /// every triangle within `margin` of convex `a` (in the mesh's frame)
+    fn contacts(&self, brute: bool, a: &Placed, margin: f64, out: &mut Vec<LocalHit>) {
+        let bx = a.aabb().expanded(max(margin, 0.0));
+        self.walk_box(brute, &bx, |first, count| {
+            for t in first..first + count {
+                if let Some((n, gap, p)) = self.contact_triangle(a, t, margin) {
+                    out.push(LocalHit { t: gap, point: p, normal: n, tri: self.id(t), depth: max(0.0, -gap) });
+                }
+            }
+        });
+    }
+
+    /// every triangle within `margin` of convex `a` (in the mesh's frame) with what a contact manifold needs:
+    /// `f(caller's index, corners, normal from the triangle towards a (the triangle's own on an inactive edge
+    /// or vertex), the separation from GJK / EPA)`, in the order of the tree (the caller sorts)
+    fn near_triangles(&self, a: &Placed, margin: f64, mut f: impl FnMut(u32, [Vec3; 3], Vec3, Sep)) {
+        let bx = a.aabb().expanded(max(margin, 0.0));
+        self.walk_box(false, &bx, |first, count| {
+            for t in first..first + count {
+                let tri = self.tri(t);
+                let b = Placed::new(Core::Triangle(tri), 0.0, None, Vec3::ZERO);
+                let s = gjk::separation(a, &b, a.center() - b.center());
+                if s.dist <= margin {
+                    let n = self.fix_normal(t, &tri, s.pb, s.normal);
+                    f(self.id(t), tri, n, s);
+                }
+            }
+        });
+    }
+
+    /// does convex `a` touch or overlap a triangle
+    fn intersects(&self, brute: bool, a: &Placed) -> bool {
+        let bx = a.aabb();
+        let mut hit = false;
+        self.walk_box(brute, &bx, |first, count| {
+            if hit {
+                return;
+            }
+            for t in first..first + count {
+                let b = Placed::new(Core::Triangle(self.tri(t)), 0.0, None, Vec3::ZERO);
+                let g = gjk::distance(a, &b);
+                if g.overlap || g.dist <= a.margin {
+                    hit = true;
+                    return;
+                }
+            }
+        });
+        hit
+    }
+
+    /// the triangle nearest to convex `a` within `max_dist` (equal distance: the lower caller's index)
+    fn separation(&self, brute: bool, a: &Placed, max_dist: f64) -> Option<(Sep, u32)> {
+        let bx = a.aabb();
+        let mut best: Option<(Sep, u32)> = None;
+        self.walk_near(brute, &bx, max_dist, |first, count, best_d| {
+            let mut bd = best_d;
+            for t in first..first + count {
+                let tri = self.tri(t);
+                let b = Placed::new(Core::Triangle(tri), 0.0, None, Vec3::ZERO);
+                let s = gjk::separation(a, &b, a.center() - b.center());
+                let id = self.id(t);
+                if s.dist <= bd && best.as_ref().is_none_or(|(o, oi)| s.dist < o.dist || (s.dist == o.dist && id < *oi)) {
+                    best = Some((s, id));
+                    bd = max(s.dist, 0.0);
+                }
+            }
+            bd
+        });
+        best
+    }
+
+    /// the point of the mesh nearest to p within max_dist: (point, distance, caller's triangle index)
+    fn closest_point(&self, brute: bool, p: Vec3, max_dist: f64) -> Option<(Vec3, f64, u32)> {
+        let bx = Aabb::new(p, p);
+        let mut best: Option<(Vec3, f64, u32)> = None;
+        self.walk_near(brute, &bx, max_dist, |first, count, best_d| {
+            let mut bd = best_d;
+            for t in first..first + count {
+                let [a, b, c] = self.tri(t);
+                let w = gjk::tri_bary(a, b, c, p);
+                let q = a * w[0] + b * w[1] + c * w[2];
+                let d = (q - p).length();
+                let id = self.id(t);
+                if d <= bd && best.is_none_or(|(_, od, oi)| d < od || (d == od && id < oi)) {
+                    best = Some((q, d, id));
+                    bd = d;
+                }
+            }
+            bd
+        });
+        best
+    }
+}
+
+impl Surface for Tree {
+    #[inline]
+    fn tri(&self, t: usize) -> [Vec3; 3] {
+        let v = self.tris[t];
+        [v3(&self.vertices[v[0] as usize]), v3(&self.vertices[v[1] as usize]), v3(&self.vertices[v[2] as usize])]
+    }
+
+    #[inline]
+    fn id(&self, t: usize) -> u32 {
+        self.ids[t]
+    }
+
+    #[inline]
+    fn active(&self, t: usize, e: usize, front: bool) -> bool {
+        self.flags[t] & (if front { 1u8 } else { 8u8 }) << e != 0
+    }
+
     fn walk_ray(&self, brute: bool, o: Vec3, d: Vec3, ext: Vec3, mut tmax: f64, mut leaf: impl FnMut(usize, usize, f64) -> f64) {
         if self.nodes.is_empty() {
             return;
@@ -560,7 +921,6 @@ impl TriMesh {
         }
     }
 
-    /// visit the leaves whose box touches `bx`
     fn walk_box(&self, brute: bool, bx: &Aabb, mut leaf: impl FnMut(usize, usize)) {
         if self.nodes.is_empty() {
             return;
@@ -587,8 +947,6 @@ impl TriMesh {
         }
     }
 
-    /// visit the leaves nearer than `best` to `bx` (box distance), nearer subtrees first; `leaf` returns
-    /// the new best distance
     fn walk_near(&self, brute: bool, bx: &Aabb, mut best: f64, mut leaf: impl FnMut(usize, usize, f64) -> f64) {
         if self.nodes.is_empty() {
             return;
@@ -623,191 +981,5 @@ impl TriMesh {
             }
             sp += 2;
         }
-    }
-
-    // ------------------------------------------------------------ queries in the mesh's frame
-
-    /// the first triangle the ray o + t d hits (t <= tmax; equal t: the lower caller's index)
-    pub(crate) fn ray(&self, brute: bool, o: Vec3, d: Vec3, tmax: f64) -> Option<LocalHit> {
-        let mut best: Option<LocalHit> = None;
-        self.walk_ray(brute, o, d, Vec3::ZERO, tmax, |first, count, tmax| {
-            let mut tm = tmax;
-            for t in first..first + count {
-                let [a, b, c] = self.tri(t);
-                if let Some((th, _)) = ray::triangle(o, d, a, b, c, tm) {
-                    let id = self.ids[t];
-                    if best.is_none_or(|h| th < h.t || (th == h.t && id < h.tri)) {
-                        best = Some(LocalHit { t: th, point: o + d * th, normal: ray::tri_normal_against(a, b, c, d), tri: id, depth: 0.0 });
-                        tm = th;
-                    }
-                }
-            }
-            tm
-        });
-        best
-    }
-
-    /// every triangle the ray hits (t <= tmax), in no particular order
-    pub(crate) fn ray_all(&self, brute: bool, o: Vec3, d: Vec3, tmax: f64, out: &mut Vec<LocalHit>) {
-        self.walk_ray(brute, o, d, Vec3::ZERO, tmax, |first, count, tmax| {
-            for t in first..first + count {
-                let [a, b, c] = self.tri(t);
-                if let Some((th, _)) = ray::triangle(o, d, a, b, c, tmax) {
-                    out.push(LocalHit { t: th, point: o + d * th, normal: ray::tri_normal_against(a, b, c, d), tri: self.ids[t], depth: 0.0 });
-                }
-            }
-            tmax
-        });
-    }
-
-    /// the cast of convex `a` (in the mesh's frame) by r against one stored triangle -> (lambda, normal,
-    /// point on the triangle, depth) when it moves into it
-    pub(crate) fn cast_triangle(&self, a: &Placed, r: Vec3, t: usize) -> Option<(f64, Vec3, Vec3, f64)> {
-        let tri = self.tri(t);
-        let b = Placed::new(Core::Triangle(tri), 0.0, None, Vec3::ZERO);
-        let rl = r.length();
-        match gjk::cast(a, &b, r) {
-            Cast::Miss => None,
-            Cast::Start => {
-                let s = gjk::separation(a, &b, a.center() - b.center());
-                let n = self.fix_normal(t, &tri, s.pb, s.normal);
-                if n.dot(r) < -APPROACH * rl { Some((0.0, n, s.pb, max(0.0, -s.dist))) } else { None }
-            }
-            Cast::Hit { lambda, normal, pb } => {
-                let n = self.fix_normal(t, &tri, pb, normal);
-                if n.dot(r) < -APPROACH * rl { Some((lambda, n, pb, 0.0)) } else { None }
-            }
-        }
-    }
-
-    /// the first triangle convex `a` (in the mesh's frame) meets when it moves by r
-    pub(crate) fn cast(&self, brute: bool, a: &Placed, r: Vec3) -> Option<LocalHit> {
-        let bx = a.aabb();
-        let c = bx.center();
-        let pad = gjk::CAST_SKIN + 1e-9 + 1e-12 * max(c.abs().max_elem(), bx.half_extents().max_elem());
-        let ext = bx.half_extents() + Vec3::splat(pad);
-        let mut best: Option<LocalHit> = None;
-        self.walk_ray(brute, c, r, ext, 1.0, |first, count, tmax| {
-            let mut tm = tmax;
-            for t in first..first + count {
-                if let Some((lambda, n, p, depth)) = self.cast_triangle(a, r, t) {
-                    let id = self.ids[t];
-                    if best.is_none_or(|h| lambda < h.t || (lambda == h.t && id < h.tri)) {
-                        best = Some(LocalHit { t: lambda, point: p, normal: n, tri: id, depth });
-                        tm = lambda;
-                    }
-                }
-            }
-            tm
-        });
-        best
-    }
-
-    /// the contact of convex `a` with one stored triangle if their gap is at most `margin`: (normal from the
-    /// triangle, gap along it (negative: depth), point on the triangle)
-    pub(crate) fn contact_triangle(&self, a: &Placed, t: usize, margin: f64) -> Option<(Vec3, f64, Vec3)> {
-        let tri = self.tri(t);
-        let b = Placed::new(Core::Triangle(tri), 0.0, None, Vec3::ZERO);
-        let s = gjk::separation(a, &b, a.center() - b.center());
-        if s.dist > margin {
-            return None;
-        }
-        // on an inactive edge the triangle's normal, with the true distance (the depth over the plane would
-        // count the bend of a slightly convex flat edge as penetration)
-        let n = self.fix_normal(t, &tri, s.pb, s.normal);
-        Some((n, s.dist, s.pb))
-    }
-
-    /// every triangle within `margin` of convex `a` (in the mesh's frame)
-    pub(crate) fn contacts(&self, brute: bool, a: &Placed, margin: f64, out: &mut Vec<LocalHit>) {
-        let bx = a.aabb().expanded(max(margin, 0.0));
-        self.walk_box(brute, &bx, |first, count| {
-            for t in first..first + count {
-                if let Some((n, gap, p)) = self.contact_triangle(a, t, margin) {
-                    out.push(LocalHit { t: gap, point: p, normal: n, tri: self.ids[t], depth: max(0.0, -gap) });
-                }
-            }
-        });
-    }
-
-    /// every triangle within `margin` of convex `a` (in the mesh's frame) with what a contact manifold needs:
-    /// `f(caller's index, corners, normal from the triangle towards a (the triangle's own on an inactive edge
-    /// or vertex), the separation from GJK / EPA)`, in the order of the tree (the caller sorts)
-    pub(crate) fn near_triangles(&self, a: &Placed, margin: f64, mut f: impl FnMut(u32, [Vec3; 3], Vec3, Sep)) {
-        let bx = a.aabb().expanded(max(margin, 0.0));
-        self.walk_box(false, &bx, |first, count| {
-            for t in first..first + count {
-                let tri = self.tri(t);
-                let b = Placed::new(Core::Triangle(tri), 0.0, None, Vec3::ZERO);
-                let s = gjk::separation(a, &b, a.center() - b.center());
-                if s.dist <= margin {
-                    let n = self.fix_normal(t, &tri, s.pb, s.normal);
-                    f(self.ids[t], tri, n, s);
-                }
-            }
-        });
-    }
-
-    /// does convex `a` touch or overlap a triangle
-    pub(crate) fn intersects(&self, brute: bool, a: &Placed) -> bool {
-        let bx = a.aabb();
-        let mut hit = false;
-        self.walk_box(brute, &bx, |first, count| {
-            if hit {
-                return;
-            }
-            for t in first..first + count {
-                let b = Placed::new(Core::Triangle(self.tri(t)), 0.0, None, Vec3::ZERO);
-                let g = gjk::distance(a, &b);
-                if g.overlap || g.dist <= a.margin {
-                    hit = true;
-                    return;
-                }
-            }
-        });
-        hit
-    }
-
-    /// the triangle nearest to convex `a` within `max_dist` (equal distance: the lower caller's index)
-    pub(crate) fn separation(&self, brute: bool, a: &Placed, max_dist: f64) -> Option<(Sep, u32)> {
-        let bx = a.aabb();
-        let mut best: Option<(Sep, u32)> = None;
-        self.walk_near(brute, &bx, max_dist, |first, count, best_d| {
-            let mut bd = best_d;
-            for t in first..first + count {
-                let tri = self.tri(t);
-                let b = Placed::new(Core::Triangle(tri), 0.0, None, Vec3::ZERO);
-                let s = gjk::separation(a, &b, a.center() - b.center());
-                let id = self.ids[t];
-                if s.dist <= bd && best.as_ref().is_none_or(|(o, oi)| s.dist < o.dist || (s.dist == o.dist && id < *oi)) {
-                    best = Some((s, id));
-                    bd = max(s.dist, 0.0);
-                }
-            }
-            bd
-        });
-        best
-    }
-
-    /// the point of the mesh nearest to p within max_dist: (point, distance, caller's triangle index)
-    pub(crate) fn closest_point(&self, brute: bool, p: Vec3, max_dist: f64) -> Option<(Vec3, f64, u32)> {
-        let bx = Aabb::new(p, p);
-        let mut best: Option<(Vec3, f64, u32)> = None;
-        self.walk_near(brute, &bx, max_dist, |first, count, best_d| {
-            let mut bd = best_d;
-            for t in first..first + count {
-                let [a, b, c] = self.tri(t);
-                let w = gjk::tri_bary(a, b, c, p);
-                let q = a * w[0] + b * w[1] + c * w[2];
-                let d = (q - p).length();
-                let id = self.ids[t];
-                if d <= bd && best.is_none_or(|(_, od, oi)| d < od || (d == od && id < oi)) {
-                    best = Some((q, d, id));
-                    bd = d;
-                }
-            }
-            bd
-        });
-        best
     }
 }

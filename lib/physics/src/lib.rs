@@ -2,7 +2,8 @@
 // bodies with contacts and joints; deterministic, the same bits on every target
 //
 //   Shape          sphere, capsule, box, convex hull (ConvexHull::new: quickhull), static triangle mesh
-//                  (TriMesh: f32 vertices, a binned-SAH tree, active edges against ghost collisions)
+//                  (TriMesh: f32 vertices, a binned-SAH tree, active edges against ghost collisions; or a ground as a
+//                  grid of heights, TriMesh::from_heights: no tree, its heights can be changed)
 //   World          bodies (shape, Iso, layers) in dynamic AABB trees; ray_cast, ray_cast_all, cast (a
 //                  swept convex shape: time of impact, normal, contact point), overlap, contacts
 //                  (penetration depth and normal per body and triangle), closest_point
@@ -38,6 +39,7 @@ mod bvh;
 mod character;
 mod convex;
 mod gjk;
+mod heights;
 mod hull;
 mod joint;
 mod manifold;
@@ -58,6 +60,7 @@ mod world;
 pub use bvh::BvhNode;
 pub use character::{CharacterController, CharacterInput, CharacterParams, CharacterState, MAX_WALL_TOUCHES, StepEvents, Touch};
 pub use gjk::{CAST_SKIN, cast_fallbacks};
+pub use heights::{HeightGrid, MAX_GRID};
 pub use hull::{ConvexHull, HullError, MAX_HULL_POINTS};
 pub use joint::{Joint, JointError, JointId, JointKind, Motor, Spring};
 pub use mass::MassProps;
