@@ -3336,3 +3336,32 @@ Bildschirm und lesen den Zeiger, und am Rechner wurde gearbeitet; `plat` und `pl
 
 **Offen**: der Baggerarm stößt nirgends an; der Kran hebt nichts; Bäume verdecken höher als 3,6 m nicht die Sicht der Besatzungen; der Boden hat
 ein Raster von 2 m (ein Löffel gräbt grob).
+
+## Engine-Welle 1: Luft, Land, Rauch (Zuschnitt 17.12.2026)
+
+Der Nutzer (17.12.2026): Die Engine wird erst einmal weiterentwickelt, bevor neuer Inhalt kommt; diese drei Teile zusammen. Alles entsteht in `lib/` als
+Ergänzung, gleich gut für die Stadt und für den Übungsplatz; beide Teile des Spiels bleiben getrennt. Je Teil ein Agent (Opus 5.5 auf xhigh) in einem eigenen
+Worktree, zusammengeführt auf `claude/eng-welle1`.
+
+| | a Licht und Luft (`claude/eng-luft`) | b Land und Pflanzen (`claude/eng-land`) | c Rauch, Staub, Feuer (`claude/eng-rauch`) |
+| --- | --- | --- | --- |
+| heute | der Himmel der Stadt ist eine Farbe, der der Heide ein gerechnetes Bild auf einer Kuppel; Sonne, Himmelslicht und Farben je Tageszeit von Hand; ferne Wälder stehen hart am Horizont | der Boden liegt als viele Dreiecksnetze in der Physik; Heide und Gras sind einzelne Instanzen, die die CPU setzt (bis 115 m); Schatten enden bei 60 m | Partikel sind weiche Scheiben ohne Textur, Drehung, Licht und Schatten; Feuerbälle leuchten als Kugeln; sie schneiden Wände und Boden hart |
+| danach | eine physikalische Atmosphäre: Himmel, Sonnenfarbe und Himmelslicht folgen aus dem Stand der Sonne, vom Morgen bis in die Dämmerung; Dunst in der Ferne; Bodennebel; eine Wolkenschicht, deren Schatten über das Land ziehen | Höhenfelder in `lib/physics`, änderbar im Lauf; Pflanzen als Felder, die die GPU setzt, aussortiert und im Wind bewegt, viel dichter und weiter; Schatten von Hügeln, Bäumen und Häusern auch jenseits von 60 m | Partikel mit erzeugten Bildfolgen, Drehung, Licht und Schatten der Sonne, weichen Übergängen an Flächen, Wind; Rauch, Staub, Feuer, Dampf und Explosionen daraus; in der Stadt Schornsteinrauch und Staub hinter Wagen |
+| neue Dateien | `lib/render3d/air.rs`, `air.wgsl` | `lib/render3d/plants.rs`, `plants.wgsl`, `far_shadow.*`; `lib/physics/src/heights.rs` | `lib/render3d/particles.*`, `effects.rs` |
+| Zeit auf der RTX 2070 SUPER in 1080p | höchstens 0,6 ms | die Heide am Boden von 8,1 auf höchstens 6,5 ms bei mehr Pflanzen | höchstens 0,4 ms in der Stadt, 1,5 ms im Gefecht |
+
+**Was für alle gilt**
+
+- Wer nichts davon einschaltet, bekommt dieselben Bilder Byte für Byte und dieselben Prüfsummen wie vorher. Keine Änderung, die Programme bricht.
+- Die Regeln des Spiels ändern sich nicht: `game2 --sums` in der Stadt bleibt (`welt=c403816dac1bf0a1`, `nachbau`, `leute`, `werkbank`). Auf dem Übungsplatz
+  dürfen sich Zahlen ändern, wo sein Boden es tut.
+- Die Grenze der Stadt bleibt: höchstens 6,7 ms GPU je Bild im 95. Perzentil in 1080p, mit allem zusammen. Schwächere Klassen (`Quality`) bekommen weniger
+  oder nichts davon, der Browser übersetzt die Shader (nicht dauerhaft länger als heute).
+- **Die Nahtstelle zwischen a, b und c**: Die Luft kommt auf alles Deckende in einem Durchgang über das Bild (nach der Verdeckung, vor dem Durchsichtigen);
+  Pflanzen und Gelände brauchen dafür nichts. Durchsichtiges und Partikel rufen am Ende ihres Fragment-Shaders genau eine Funktion,
+  `air_over(farbe_vormultipliziert, ort)`; a baut sie, c lässt an genau einer Stelle Platz dafür. Den Wind (Richtung und Stärke, waagerecht) gibt die Szene
+  vor: `Scene::set_wind([x, z])` in m/s; b baut ihn, a (Wolken) und c (Rauch) bekommen ihn bis zum Zusammenführen als eigenen Wert.
+- `shaders_spv.rs` ist erzeugt: beim Zusammenführen wird es neu geschrieben, nicht von Hand verglichen.
+
+**Nicht in dieser Welle**: Laternen mit Schatten bei Nacht (Cluster-Shading), Ketten- und Gelenkfahrzeuge in `lib/physics`, kleinere private Bytes, globale
+Beleuchtung. Das kommt danach, mit einem eigenen Ja.
