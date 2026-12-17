@@ -1,0 +1,33 @@
+// (Experiment) 10 m Gleis für den Laufwagen, entlang x: zwei Schienen im Abstand von 1,0 m (Oberkante y = 0,12) auf Schwellen, die halb im Sand
+// liegen; in der Mitte Rollen für das Zugseil und das Seil.  Aneinander gesetzt läuft es durch.
+//   modeltool schiene.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Schiene des Laufwagens")
+mat.nimm(["rost", "holz", "stahl_dunkel"])
+let s = b.neu()
+let p = [[-0.045, 0.0], [0.045, 0.0], [0.045, 0.010], [0.008, 0.018], [0.008, 0.056], [0.024, 0.062], [0.024, 0.080], [-0.024, 0.080], [-0.024, 0.062], [-0.008, 0.056], [-0.008, 0.018], [-0.045, 0.010]]
+for q in [-1, 1] { b.dazu(s, "schiene", "rost", geom.extrude(p, 10.0).rotate_y(90).move(0, 0.04, q * 0.5)) }
+let z = w.samen("schwellen")
+for k in 0..13 {
+  let x = -4.615 + 0.769 * k
+  let m = geom.box(0.20 + w.zw(z, -0.02, 0.02), 0.15, 1.55 + w.zw(z, -0.08, 0.08)).bevel(0.012).rotate_y(w.zw(z, -1.6, 1.6)).move(x, -0.11, w.zw(z, -0.02, 0.02))
+  b.dazu(s, "schwelle", "holz", m)
+  for q in [-1, 1] {
+    for r in [-1, 1] { b.dazu(s, "nagel", "stahl_dunkel", kasten(x - 0.02, 0.04, q * 0.5 + r * 0.058 - 0.013, x + 0.02, 0.064, q * 0.5 + r * 0.058 + 0.013)) }
+  }
+}
+for k in 0..4 {
+  let x = -4.615 + 0.769 * (3 * k + 1)
+  b.dazu(s, "seilrolle", "stahl_dunkel", geom.merge(geom.lathe([[0, -0.04], [0.05, -0.04], [0.03, 0.0], [0.05, 0.04], [0, 0.04]], 12).rotate_x(90).move(x, 0.095, 0), kasten(x - 0.02, 0.04, -0.06, x + 0.02, 0.12, -0.042), kasten(x - 0.02, 0.04, 0.042, x + 0.02, 0.12, 0.06)))
+}
+b.dazu(s, "seil", "stahl_dunkel", geom.cylinder(0.011, 10.0, 6).move(0, -5.0, 0).rotate_z(90).move(0, 0.136, 0))
+b.fertig(s)
+model.allow("seilrolle", ["seilrolle", "seil"], 0.02)
+model.allow("schiene", "nagel", 0.01)
+model.exempt(["schiene", "seil", "schwelle"], ["free_end"])
+model.expect_fit()
+model.budget(3000)
+model.camera("schraeg", [5.2, 1.7, 3.0], [0.6, 0, 0], 55, 1500, 800)

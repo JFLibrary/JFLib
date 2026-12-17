@@ -16,6 +16,7 @@ let _DEFS = {
   boden_beton: {texture: "roadslab", color: "#a39e93", tile: 2.0, wear: 0.6, relief: 0.6, seed: 6},
   // dieselben Platten in ihrer wahren Größe (Hubschrauberplatz, Höfe)
   platten: {texture: "roadslab", color: "#a39e93", tile: 4.0, wear: 0.5, seed: 6},
+  hallenboden: {texture: "roadslab", color: "#989690", tile: 4.0, wear: 0.06, seed: 7},
   // ---- Pflanzen
   kiefer_rinde: {texture: "pinebark", color: "#7a6f66", color2: "#ab7350", tile: [1.0, 16.0], seed: 1},
   kiefer_masse: {texture: "pineneedles", color: "#5c6e54", color2: "#1b251b", tile: 1.0, count: 8, seed: 2},
@@ -62,9 +63,11 @@ let _DEFS = {
   leuchte_gruen: {color: "#59b07a", roughness: 0.3},
   stoff_orange: {texture: "linen", color: "#d9662a", tile: 0.6, wear: 0.5, count: 64, seed: 4},
   stoff_weiss: {texture: "linen", color: "#e6e2d8", tile: 0.6, wear: 0.5, count: 64, seed: 5},
-  scheibe_oliv: {texture: "boards", color: "#4b5238", color2: "#8a7350", tile: 2.4, count: 4, wear: 0.5, seed: 8},
-  scheibe_hell: {texture: "boards", color: "#b9b294", color2: "#8a7350", tile: 2.4, count: 4, wear: 0.5, seed: 9},
-  sperrholz: {texture: "boards", color: "#9c8259", color2: "#7d6645", tile: 2.4, count: 2, wear: 0.6, seed: 10},
+  scheibe_oliv: {texture: "armor_paint", color: "#4f563c", tile: 1.6, wear: 0.6, seed: 8},
+  scheibe_hell: {texture: "armor_paint", color: "#bdb698", tile: 1.6, wear: 0.6, seed: 9},
+  scheibe_dunkel: {texture: "armor_paint", color: "#33382b", tile: 1.6, wear: 0.5, seed: 11},
+  erde: {texture: "heathsand", color: "#8d7a5e", tile: 3.0, wear: 0.8, seed: 12},
+  sperrholz: {texture: "oak", color: "#a58a60", tile: 1.1, wear: 0.5, seed: 10},
 }
 
 /// diese Materialien festlegen
