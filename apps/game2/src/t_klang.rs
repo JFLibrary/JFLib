@@ -299,7 +299,7 @@ fn decke(c: &mut Ctx, bank: &Arc<Bank>) {
 
 /// a frame's picture around an ear, with nothing in it
 fn leer<'a>(o: &'a Orte, ohr: Vec3, vorn: Vec3) -> Hoerbild<'a> {
-    Hoerbild { ohr: View { eye: ohr, forward: vorn, up: Vec3::Y }, abend: false, laeuft: true, figur: None, luft: None, wagen: None, werkstatt: &o.werkstatt, tuer: 0.0, ereignisse: &[], laute: &[], dauer: &[], meldung: false, bank: None, bankort: Vec3::ZERO }
+    Hoerbild { ohr: View { eye: ohr, forward: vorn, up: Vec3::Y }, abend: false, laeuft: true, figur: None, luft: None, wagen: None, werkstatt: &o.werkstatt, tuer: 0.0, ereignisse: &[], laute: &[], dauer: &[], meldung: false, bank: None, bankort: Vec3::ZERO, heide: false }
 }
 
 fn gedraenge(c: &mut Ctx, bank: &Arc<Bank>) {

@@ -261,6 +261,7 @@ fn spaziergang(b: &mut Buehne, o: &Orte, weg: &Weg, abend: bool, sekunden: f64, 
             meldung: false,
             bank: bk,
             bankort: game2_core::reparatur::ort_der_werkbank(o),
+            heide: false,
         };
         b.bild(&h, &mut out);
     }

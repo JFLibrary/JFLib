@@ -195,6 +195,8 @@ pub struct Hoerbild<'a> {
     pub bank: Option<Art>,
     /// where the device lies (the bench's sounds come from there)
     pub bankort: Vec3,
+    /// (experiment) the training area in the heath: no town around
+    pub heide: bool,
 }
 
 /// the volumes of the settings, percent
@@ -701,6 +703,9 @@ impl Regie {
 
     /// what is under the feet at a place
     fn grund(&self, h: &Hoerbild<'_>, ort: Vec3) -> Grund {
+        if h.heide {
+            return Grund::Gras;
+        }
         let w = h.werkstatt;
         let hp = w.haus(ort);
         let f = &w.flur;
@@ -793,6 +798,26 @@ impl Regie {
         }
         for v in self.vogel.iter_mut() {
             *v += dt;
+        }
+        if h.heide {
+            // (a bird now and then out of a pine or a birch, crickets in the grass)
+            if self.frist[F_VOGEL] <= 0.0 {
+                self.frist[F_VOGEL] = self.zw(3.5, 9.0);
+                let wurf = self.rng.f64();
+                let (t, k) = if wurf < 0.30 { (Ton::Buchfink, 1) } else if wurf < 0.75 { (Ton::Meise, 3) } else { (Ton::Amsel, 0) };
+                if self.vogel[k] > if k == 3 { 0.0 } else { 18.0 } {
+                    self.vogel[k] = 0.0;
+                    let p = self.ringsum(ohr, 14.0, 45.0, ohr.y + 4.0);
+                    let w = Wurf::neu(t, p).g(self.zw(0.5, 0.9)).hoehe(self.zw(0.95, 1.06));
+                    self.wirf(h, post, w);
+                }
+            }
+            if self.frist[F_GRILLE] <= 0.0 {
+                self.frist[F_GRILLE] = self.zw(1.0, 2.6);
+                let p = self.ringsum(ohr, 4.0, 18.0, ohr.y - 1.4);
+                self.spiel(h, post, Wurf::neu(Ton::Grille, p).g(0.7));
+            }
+            return;
         }
         // the trees within 75 m, gathered anew twice a second
         self.baum_frist -= dt;
@@ -1056,6 +1081,20 @@ impl Regie {
                     dazu(id, Art::Gemurmel { leute }, ort + Vec3::new(0.0, 0.7, 0.0), 0.2 + 0.02 * leute.min(10) as f64, inv(4.0, 60.0), false, U, OFFEN);
                 }
             }
+        }
+        if h.heide {
+            // (the wind over the open land: more of it the higher one is)
+            let hoehe = ((ohr.y - 14.0) / 160.0).clamp(0.0, 1.0);
+            let mut z = Ziel::mitte((PEGEL * (0.07 + 0.12 * hoehe)) as f32);
+            z.grenz = 9000.0;
+            v.push(QuellStand { id: AB + 80, art: Art::Wind { staerke: 0.45 + 0.45 * hoehe }, schiene: U, ziel: z });
+            v.retain(|q| q.ziel.laut() > 0.0006);
+            v.sort_by(|a, b| b.ziel.laut().total_cmp(&a.ziel.laut()));
+            v.truncate(QUELLEN_MAX);
+            v.sort_by_key(|q| q.id);
+            self.zahl.quellen = v.len();
+            out.append(&mut v);
+            return;
         }
         // the market: by day a murmur over the square (less when the town's people are heard themselves), in the evening the
         // inns behind their windows

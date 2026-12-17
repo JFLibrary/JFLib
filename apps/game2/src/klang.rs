@@ -340,5 +340,6 @@ pub fn hoerbild<'a>(s: &'a Spiel, r: &Rahmen, dauer: &'a [Dauerlaut], neu: &'a G
             Klangart::Spielwerk => Art::Spielwerk { tempo },
         }),
         bankort: bank + Vec3::new(0.0, 0.05, 0.0),
+            heide: s.karte.is_some(),
     }
 }
