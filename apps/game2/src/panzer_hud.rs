@@ -470,7 +470,8 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
             let zahl = if w.magazin > 1 { format!("{} / {}", s.drin, s.vorrat) } else { format!("{}", s.alle()) };
             let taste = if p.waffen.len() > 1 { format!("{}  ", k + 1) } else { String::new() };
             let mein = k == p.wahl;
-            waffen.push((if mein { format!("{taste}{}  ·  {stand}", t(w.name)) } else { format!("{taste}{}", t(w.name)) }, zahl, if mein { g } else { s.geladen(w, 1.0) }, mein && p.waffen.len() > 1));
+            // (that it is ready its green bar says too)
+            waffen.push((if mein && (g < 1.0 || stand != t("bereit") || p.waffen.len() == 1) { format!("{taste}{}  ·  {stand}", t(w.name)) } else { format!("{taste}{}", t(w.name)) }, zahl, if mein { g } else { s.geladen(w, 1.0) }, mein && p.waffen.len() > 1));
         }
     }
     if (platz == Platz::Richtschuetze || platz == Platz::Fahrer && p.bau.bug_mg.is_some()) && p.bau.w.mg_vorrat > 0 {
@@ -487,7 +488,8 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
         ui.draw_rect(x, y + hoch, (b as f64 * g) as i32, ui.dp(2));
     }
     // the speed, what the keys do
-    let kmh = (p.tempo(&s.sim).abs() * 3.6 + 0.5) as i64;
+    let v = s.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
+    let kmh = (if fliegt { sqrt(v.x * v.x + v.z * v.z) } else { p.tempo(&s.sim).abs() } * 3.6 + 0.5) as i64;
     let auf = p.bau.gelenke.iter().any(|g| g.nutzen == game2_core::bauart::Nutzen::Auf);
     let tasten = match platz {
         Platz::Richtschuetze if fliegt => "W A S D: Visier  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  Leertaste, Umschalt: steigen, sinken",

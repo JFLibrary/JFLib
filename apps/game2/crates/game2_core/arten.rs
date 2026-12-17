@@ -206,20 +206,20 @@ const BOXER: Werte = Werte {
 // ---- the helicopters (wenden: how fast they turn about themselves in the hover)
 
 /// a heavy one with two rotors, its cannon at the right side: it aims with the whole helicopter
-pub const KA_52: Werte = Werte {
+const KA_52: Werte = Werte {
     masse: 10_400.0,
     vor: 74.0,
     zurueck: 22.0,
     anzug: 6.0,
-    kraft: 13.0,
+    kraft: 12.5,
     wenden: 1.25,
     drehzahl: [600.0, 1500.0],
     turm_tempo: 70.0 * GRAD,
     turm_auf: 6.0,
     rohr_tempo: 60.0 * GRAD,
     rohr_auf: 6.0,
-    schwenk: 12.0 * GRAD,
-    rohr: [-37.0 * GRAD, 9.0 * GRAD],
+    schwenk: 9.0 * GRAD,
+    rohr: [-37.0 * GRAD, 3.0 * GRAD],
     stabil: Stabil::Ganz,
     zoom: [1.5, 4.0, 12.0],
     zoom_tempo: [0.75, 0.28, 0.09],
@@ -292,6 +292,7 @@ arten! {
     Abrams "abrams" "Abrams" "In den Abrams steigen" 1 ABRAMS;
     Puma "puma" "Puma" "In den Puma steigen" 0 PUMA;
     Boxer "gtk_boxer" "Boxer" "In den Boxer steigen" 0 BOXER;
+    Ka52 "ka_52" "Ka-52" "In die Ka-52 steigen" 1 KA_52;
 }
 
 impl Art {

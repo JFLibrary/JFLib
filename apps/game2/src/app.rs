@@ -1684,9 +1684,10 @@ impl App for App2 {
                     CMD_TUER => self.stelle(w.welt(Vec3::new(4.15, 0.0, 1.6)), w.welt(Vec3::new(4.15, 1.4, 0.0))),
                     CMD_PANZER => {
                         // (beside the one of that number)
-                        let (o, g) = PANZER[(arg as usize).min(PANZER.len() - 1)].1;
+                        let steht = self.spiel.as_ref().filter(|_| self.heide).and_then(|s| s.gefecht.as_ref()).and_then(|g| g.panzer.iter().find(|p| p.bau.art.nr() == arg as usize).map(|p| (g.aufstellung[p.nr].1, p.bau.halb.x + 1.6)));
+                        let ((o, g), weit) = steht.unwrap_or((PANZER[(arg as usize).min(PANZER.len() - 1)].1, 3.1));
                         let (s, c) = physics::math::sincos(g);
-                        self.stelle(o + Vec3::new(c, 0.0, -s) * 3.1, o + Vec3::new(0.0, 1.4, 0.0));
+                        self.stelle(o + Vec3::new(c, 0.0, -s) * weit, o + Vec3::new(0.0, 1.4, 0.0));
                     }
                     CMD_AUTO => {
                         let a = o.auto;

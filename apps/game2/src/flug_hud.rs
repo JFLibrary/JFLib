@@ -101,7 +101,7 @@ pub fn zeichnen(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, st: &Stand, 
         let zoom = format!("{}×", p.bau.w.zoom[p.stufe]).replace('.', if ui::i18n::language_code() == "de" { "," } else { "." });
         wort(&mut z, cx + bx - 44.0 * e, cy + by - 10.0 * e, &zoom, 15.0, GRUEN, false);
         // the sight and the gun in the hull: a small plan of where both point
-        let (px, py, r) = (cx - bx + 62.0 * e, cy + by - 62.0 * e, 44.0 * e);
+        let (px, py, r) = (cx - bx + 62.0 * e, cy - by + 62.0 * e, 44.0 * e);
         z.kreis([px, py], r, 1.2, MATT);
         z.linie([px - 6.0 * e, py + 10.0 * e], [px, py - 12.0 * e], 1.6, MATT);
         z.linie([px + 6.0 * e, py + 10.0 * e], [px, py - 12.0 * e], 1.6, MATT);
