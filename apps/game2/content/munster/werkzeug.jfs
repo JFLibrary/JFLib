@@ -11,6 +11,7 @@
 //   roehre(pfad, radien, n)      ein Stamm, ein Ast: offene Enden geschlossen; die UV per Box an ihrem Ort (die Höhe bleibt die der Rinde)
 //   teil(m, mat, name), hinein(teile), streue
 //   z = samen("kiefer 1"); zw(z, a, b); ganz(z, a, b); ja(z, p)        Zufall (../pflanzen/zufall.jfs)
+//   laengs(m)                    ein liegendes Brett: die Maserung entlang x
 //   kasten(x0, y0, z0, x1, y1, z1, fase = 0)     ein Quader zwischen zwei Ecken
 
 let zufall = import("../pflanzen/zufall.jfs")
@@ -35,6 +36,9 @@ fn kasten(x0, y0, z0, x1, y1, z1, fase = 0.0) {
   if fase > 0.0 { k = k.bevel(fase) }
   return k.move(0.5 * (x0 + x1), y0, 0.5 * (z0 + z1))
 }
+
+/// die Maserung entlang x statt entlang y (Bohlen, die liegen: boards läuft entlang v)
+fn laengs(m) { return m.rotate_z(90).uv(1.0).rotate_z(-90) }
 
 fn karte(dick = 0.03) {
   // drei Ecken und eine vierte: die Ecken eines Quadrats, abwechselnd vorn und hinten

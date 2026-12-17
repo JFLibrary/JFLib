@@ -1,0 +1,40 @@
+// (Experiment) Der Wagen, auf dem die beweglichen Ziele fahren: 6 m lang (entlang x), oben 0,5 m hoch, vier Räder mit Spurkranz auf Schienen im
+// Abstand von 1,0 m (schiene.jfs: ihre Oberkante auf y = 0,12).
+//   modeltool laufwagen.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Laufwagen")
+mat.nimm(["stahl", "stahl_dunkel", "stahl_gelb", "holz", "rost", "farbe_schwarz"])
+let s = b.neu()
+// der Rahmen: zwei Träger längs, fünf quer
+let u = [[-0.035, -0.07], [0.035, -0.07], [0.035, -0.056], [-0.021, -0.056], [-0.021, 0.056], [0.035, 0.056], [0.035, 0.07], [-0.035, 0.07]]
+b.dazu(s, "rahmen laengs", "stahl", geom.merge(geom.extrude(u, 5.9).rotate_y(90).move(0, 0.375, -0.38), geom.extrude(u, 5.9).rotate_y(-90).move(0, 0.375, 0.38)))
+for k in 0..5 { b.dazu(s, "rahmen quer", "stahl", kasten(-2.95 + 1.45 * k, 0.32, -0.359, -2.85 + 1.45 * k, 0.43, 0.359)) }
+// Bohlen, oben bündig auf 0,5 m
+for k in 0..20 { b.dazu(s, "bohlen", "holz", kasten(-2.97 + 0.297 * k + 0.004 * (k % 3), 0.445, -0.62 + 0.01 * (k % 2), -2.97 + 0.297 * k + 0.283, 0.500 - 0.002 * (k % 3), 0.62 - 0.012 * (k % 3))) }
+// Räder: Lauffläche auf der Schiene, der Spurkranz innen
+for x in [-2.2, 2.2] {
+  b.dazu(s, "achse", "stahl_dunkel", geom.cylinder(0.028, 1.18, 12).rotate_x(90).move(x, 0.26, -0.59))
+  for q in [-1, 1] {
+    let r = geom.lathe([[0, -0.05], [0.14, -0.05], [0.14, 0.022], [0.172, 0.026], [0.172, 0.046], [0.15, 0.05], [0, 0.05]], 22)
+    b.dazu(s, "rad", "rost", (q > 0 ? r.rotate_x(-90) : r.rotate_x(90)).move(x, 0.26, q * 0.5))
+    b.dazu(s, "achslager", "stahl_dunkel", kasten(x - 0.07, 0.19, q * 0.38 - 0.035, x + 0.07, 0.305, q * 0.38 + 0.035))
+  }
+}
+// Puffer aus Holz, Schäkel fürs Zugseil, Warnstreifen
+for q in [-1, 1] {
+  b.dazu(s, "puffer", "stahl_gelb", kasten(math.min(q * 2.95, q * 3.0), 0.31, -0.45, math.max(q * 2.95, q * 3.0), 0.44, 0.45))
+  for k in 0..4 { b.dazu(s, "puffer streifen", "farbe_schwarz", kasten(math.min(q * 3.0, q * 3.003), 0.312, -0.42 + 0.24 * k, math.max(q * 3.0, q * 3.003), 0.438, -0.31 + 0.24 * k)) }
+  b.dazu(s, "schaekel", "stahl_dunkel", geom.torus(0.045, 0.013, 14, 8).move(0, -0.013, 0).rotate_x(90).move(q * 3.035, 0.26, 0))
+  b.dazu(s, "schaekel", "stahl_dunkel", kasten(math.min(q * 2.93, q * 3.01), 0.245, -0.02, math.max(q * 2.93, q * 3.01), 0.275, 0.02))
+  b.dazu(s, "schaekel", "stahl_dunkel", kasten(math.min(q * 2.93, q * 2.95), 0.245, -0.02, math.max(q * 2.93, q * 2.95), 0.33, 0.02))
+}
+b.fertig(s)
+model.allow("*", "*", 0.03)
+model.allow("achse", ["rad", "achslager"])
+model.exempt(["rahmen*", "achse", "puffer"], ["free_end"])
+model.expect_fit()
+model.budget(4000)
+model.camera("schraeg", [4.2, 2.0, 3.6], [0, 0.25, 0], 50, 1500, 800)

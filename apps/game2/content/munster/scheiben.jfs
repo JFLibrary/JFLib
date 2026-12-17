@@ -1,0 +1,196 @@
+// (Experiment) Klappscheiben der Schießbahn: bemaltes Sperrholz auf einem Stahlrahmen, das umfällt, wenn es getroffen wird.
+//   art=panzer   ein Panzer von vorn, 3,5 x 2,35 m
+//   art=seite    ein Panzer von der Seite, 6,8 x 2,35 m
+//   art=rund     eine runde Scheibe, 2 m, auf zwei Beinen, oben 2,6 m
+//   art=lkw      ein Lastwagen von der Seite, 6,2 x 2,9 m
+// Zwei Gruppen nach dem Anfang ihrer Namen: "fuss ..." steht (Rahmen, Lager, Kasten des Antriebs hinter einem Kugelfang aus Bohlen und Erde auf der
+// Seite des Schützen, +z), "klapp ..." dreht das Spiel um x durch den Ursprung (y = 0): aufrecht entlang +y, die bemalte Seite nach +z, gefallen
+// liegt sie nach -z.  lage=0..90 (nur zum Ansehen): so weit ist sie gefallen.  Maße wie SCHEIBEN in munster.rs.
+//   modeltool scheiben.jfs --param art=panzer [--param lage=60] --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+let art = params.get("art", "panzer")
+let lage = params.get("lage", 0)
+model.name("Scheibe ${art}")
+mat.nimm(["sperrholz", "scheibe_hell", "scheibe_oliv", "scheibe_dunkel", "farbe_weiss", "farbe_schwarz", "farbe_rot", "stahl_dunkel", "stahl", "holz", "erde", "stahl_gelb"])
+let s = b.neu()
+let HALB = {panzer: 1.75, seite: 3.40, rund: 1.0, lkw: 3.10}[art]
+assert(HALB != nil, "scheiben.jfs: art=panzer, seite, rund oder lkw")
+
+// ---- Umrisse (von vorn gesehen, gegen den Uhrzeigersinn)
+fn kreis(x, y, r, n = 24) { return [[x + r * math.cos_deg(360.0 * k / n), y + r * math.sin_deg(360.0 * k / n)] for k in 0..n] }
+
+/// ein Vieleck um d nach innen versetzt
+fn einzug(p, d) {
+  let n = len(p)
+  let out = []
+  for i in 0..n {
+    let a = p[(i + n - 1) % n]
+    let c = p[i]
+    let e = p[(i + 1) % n]
+    let u = vec.norm([c[0] - a[0], c[1] - a[1]])
+    let v = vec.norm([e[0] - c[0], e[1] - c[1]])
+    // die Normalen nach innen (links der Kante), auf Gehrung
+    let m = [-u[1] - v[1], u[0] + v[0]]
+    let k = d / math.max(0.35, (m[0] * -u[1] + m[1] * u[0]))
+    out.push([c[0] + m[0] * k, c[1] + m[1] * k])
+  }
+  return out
+}
+
+let PANZER = [[-1.75, 0.04], [-1.12, 0.04], [-1.12, 0.42], [1.12, 0.42], [1.12, 0.04], [1.75, 0.04], [1.75, 1.05], [1.62, 1.32], [1.15, 1.37], [1.28, 1.50], [1.22, 1.95], [0.86, 2.14], [0.42, 2.17],
+  [0.40, 2.35], [-0.04, 2.35], [-0.06, 2.18], [-0.86, 2.14], [-1.22, 1.95], [-1.28, 1.50], [-1.15, 1.37], [-1.62, 1.32], [-1.75, 1.05]]
+let SEITE = [[-3.05, 0.04], [2.35, 0.04], [2.75, 0.35], [2.95, 0.85], [2.85, 1.15], [2.0, 1.32], [1.25, 1.36], [1.38, 1.60], [3.40, 1.68], [3.40, 1.86], [1.48, 1.90], [1.1, 2.16], [0.36, 2.20],
+  [0.30, 2.35], [-0.25, 2.35], [-0.32, 2.22], [-1.55, 2.14], [-1.75, 1.75], [-1.70, 1.40], [-3.15, 1.36], [-3.36, 0.95], [-3.40, 0.45]]
+let LKW = [[-3.10, 0.74], [3.02, 0.62], [3.10, 0.95], [3.10, 1.46], [2.72, 2.34], [1.52, 2.42], [1.46, 2.74], [1.30, 2.90], [-2.95, 2.90], [-3.10, 2.74]]
+let LRAD = [[2.15, 0.56], [-1.05, 0.56], [-2.32, 0.56]]
+
+/// die Flächen der Scheibe, um d kleiner
+fn flaechen(d) {
+  if art == "panzer" { return [einzug(PANZER, d)] }
+  if art == "seite" { return [einzug(SEITE, d)] }
+  if art == "rund" { return [kreis(0, 1.6, 1.0 - d, 48)] }
+  let l = [einzug(LKW, d)]
+  for r in LRAD { l.push(kreis(r[0], r[1], 0.52 - d)) }
+  return l
+}
+fn platte(umrisse, z0, dick) { return geom.region(umrisse, dick, {rule: "nonzero"}).move(0, 0, z0) }
+
+// ---- die Scheibe: 16 mm Sperrholz, vorn der helle Rand und darauf der Anstrich
+b.dazu(s, "klapp holz", "sperrholz", platte(flaechen(0.0), -0.008, 0.016))
+b.dazu(s, "klapp rand", art == "rund" ? "farbe_weiss" : "scheibe_hell", platte(flaechen(0.004), 0.008, 0.002))
+let V = 0.010
+let dunkel = []
+let flicken = []
+let loecher = []
+if art == "rund" {
+  let ring = fn(a, i) { return geom.region([kreis(0, 1.6, a, 48), kreis(0, 1.6, i, 48)], 0.002).move(0, 0, V) }
+  b.dazu(s, "klapp ringe", "farbe_schwarz", geom.merge(ring(0.84, 0.66), ring(0.48, 0.32)))
+  b.dazu(s, "klapp mitte", "farbe_rot", platte([kreis(0, 1.6, 0.15)], V, 0.002))
+  flicken = [[-0.28, 1.78, 0.12, 12], [0.22, 1.34, 0.10, 40], [0.52, 1.92, 0.13, -20], [-0.62, 1.22, 0.11, 8]]
+  loecher = [[0.09, 1.71, 0.035], [-0.42, 1.48, 0.03], [0.31, 1.15, 0.04]]
+} else {
+  b.dazu(s, "klapp anstrich", "scheibe_oliv", platte(flaechen(0.085), V, 0.002))
+  V = V + 0.002
+  if art == "panzer" {
+    for q in [-1, 1] {
+      // Ketten, Lampen, Schürze
+      dunkel.push(kasten(q * 1.43 - 0.23, 0.12, V, q * 1.43 + 0.23, 0.96, V + 0.002))
+      b.dazu(s, "klapp hell", "scheibe_hell", platte([kreis(q * 1.30, 1.20, 0.055, 12)], V, 0.002))
+    }
+    // Blende und Rohr von vorn, die Optik, der Schatten unter dem Turm
+    dunkel.push(platte([[[-0.36, 1.50], [0.36, 1.50], [0.42, 1.68], [0.36, 1.92], [-0.36, 1.92], [-0.42, 1.68]]], V, 0.002))
+    b.dazu(s, "klapp hell", "scheibe_hell", geom.region([kreis(0, 1.71, 0.12, 16), kreis(0, 1.71, 0.075, 16)], 0.002).move(0, 0, V + 0.002))
+    dunkel.push(kasten(-1.02, 1.385, V, 1.02, 1.43, V + 0.002))
+    dunkel.push(kasten(0.60, 1.86, V, 0.86, 1.98, V + 0.002))
+    flicken = [[-0.82, 1.06, 0.15, 10], [0.55, 0.92, 0.13, -14], [0.86, 1.62, 0.12, 25], [-0.18, 0.74, 0.14, 4], [-0.92, 1.80, 0.11, 33], [0.16, 1.18, 0.12, -8]]
+    loecher = [[-0.44, 0.98, 0.04], [0.98, 1.16, 0.035], [0.30, 0.62, 0.045]]
+  }
+  if art == "seite" {
+    // das Laufwerk: ein dunkles Band, darauf die Rollen
+    dunkel.push(platte([[[-2.92, 0.13], [2.28, 0.13], [2.62, 0.42], [2.74, 0.76], [-3.06, 0.76], [-3.24, 0.46]]], V, 0.002))
+    for k in 0..7 {
+      let r = k == 0 || k == 6 ? 0.22 : 0.27
+      let y = k == 0 || k == 6 ? 0.52 : 0.42
+      b.dazu(s, "klapp rollen", "scheibe_oliv", platte([kreis(-2.78 + 0.86 * k, y, r, 20)], V + 0.002, 0.002))
+      b.dazu(s, "klapp hell", "scheibe_hell", platte([kreis(-2.78 + 0.86 * k, y, 0.05, 10)], V + 0.004, 0.002))
+    }
+    dunkel.push(kasten(-1.55, 1.385, V, 1.15, 1.43, V + 0.002))
+    dunkel.push(kasten(-2.9, 0.90, V, 2.62, 0.925, V + 0.002))
+    dunkel.push(kasten(0.55, 1.72, V, 0.585, 2.0, V + 0.002))
+    flicken = [[-0.82, 1.06, 0.16, 10], [1.35, 1.10, 0.14, -14], [0.12, 1.82, 0.13, 25], [-2.1, 1.14, 0.15, 4], [-1.1, 1.70, 0.12, 33], [2.1, 0.98, 0.13, -8], [0.62, 1.58, 0.12, 60]]
+    loecher = [[-0.30, 1.15, 0.05], [0.86, 1.92, 0.035], [-1.62, 0.98, 0.04], [1.92, 1.22, 0.04]]
+  }
+  if art == "lkw" {
+    // Führerhaus: Fenster, Tür; Plane mit Spriegeln; Räder
+    dunkel.push(platte([[[2.60, 1.52], [2.36, 2.14], [1.92, 2.16], [1.92, 1.52]]], V, 0.002))
+    dunkel.push(kasten(1.46, 0.74, V, 1.52, 2.34, V + 0.002))
+    for k in 0..5 { dunkel.push(kasten(-2.72 + 0.98 * k, 1.42, V, -2.685 + 0.98 * k, 2.80, V + 0.002)) }
+    dunkel.push(kasten(-2.98, 1.36, V, 1.38, 1.41, V + 0.002))
+    for r in LRAD {
+      dunkel.push(platte([kreis(r[0], r[1], 0.43)], V, 0.002))
+      b.dazu(s, "klapp rollen", "scheibe_oliv", platte([kreis(r[0], r[1], 0.22, 18)], V + 0.002, 0.002))
+    }
+    flicken = [[-0.82, 1.96, 0.16, 10], [0.65, 2.20, 0.14, -14], [0.12, 1.62, 0.13, 25], [-2.2, 2.34, 0.15, 4], [2.75, 1.12, 0.12, 33], [-1.9, 1.64, 0.13, -8]]
+    loecher = [[-0.30, 2.45, 0.05], [1.16, 1.72, 0.035], [-1.42, 2.08, 0.04], [2.2, 1.24, 0.04]]
+  }
+  b.dazu(s, "klapp dunkel", "scheibe_dunkel", geom.merge(dunkel))
+}
+// ---- alte Treffer: mit Sperrholz geflickt, die letzten noch offen
+for f in flicken {
+  let p = geom.region([[[-f[2], -f[2] * 0.8], [f[2], -f[2] * 0.8], [f[2], f[2] * 0.8], [-f[2], f[2] * 0.8]]], 0.005).rotate_z(f[3]).move(f[0], f[1], V + 0.0005)
+  b.dazu(s, "klapp flicken", "sperrholz", p)
+}
+for l in loecher {
+  let p = []
+  for k in 0..9 { p.push([l[2] * (k % 2 == 0 ? 1.25 : 0.8) * math.cos_deg(40.0 * k), l[2] * (k % 2 == 0 ? 1.25 : 0.8) * math.sin_deg(40.0 * k)]) }
+  b.dazu(s, "klapp loch", "farbe_schwarz", geom.region([p], 0.002).move(l[0], l[1], V + 0.0005))
+}
+// ---- hinten: Latten aus Stahl, quer und hoch; unten die Welle, auf der sie sitzt
+let HOEHEN = {panzer: [[-1.42, 1.22], [-0.52, 2.04], [0.52, 2.04], [1.42, 1.22]], seite: [[-2.9, 1.26], [-1.45, 2.02], [0.0, 2.24], [1.0, 2.06], [2.2, 1.18]], rund: [[-0.45, 2.3], [0.45, 2.3]],
+  lkw: [[-2.4, 2.8], [-1.0, 2.8], [0.4, 2.8], [2.1, 2.28]]}[art]
+for h in HOEHEN { b.dazu(s, "klapp latte", "stahl_dunkel", kasten(h[0] - 0.03, art == "rund" ? 0.72 : 0.028, -0.058, h[0] + 0.03, h[1], -0.008)) }
+let QUER = {panzer: [[0.62, -1.02, 1.02], [1.62, -1.1, 1.1]], seite: [[0.72, -3.1, 2.7], [1.62, -1.5, 1.2]], rund: [[1.6, -0.9, 0.9]], lkw: [[1.0, -2.95, 2.95], [2.2, -2.95, 2.6]]}[art]
+for q in QUER { b.dazu(s, "klapp latte quer", "stahl_dunkel", kasten(q[1], q[0], -0.098, q[2], q[0] + 0.06, -0.058)) }
+if art == "rund" {
+  // die zwei Beine, unter den Latten
+  for h in HOEHEN { b.dazu(s, "klapp bein", "holz", kasten(h[0] - 0.05, 0.028, -0.058, h[0] + 0.05, 0.72, -0.008)) }
+}
+let welle = HALB * (art == "rund" ? 0.75 : 0.94)
+b.dazu(s, "klapp welle", "stahl", geom.cylinder(0.034, 2 * welle, 14).move(0, -welle, 0).rotate_z(90))
+
+// ---- der Fuß: Längsträger am Boden, Lager der Welle, der Kasten des Antriebs mit seinem Arm
+let lager = []
+for h in HOEHEN { lager.push(h[0] + (h[0] > 0 ? -0.16 : 0.16)) }
+for x in lager {
+  b.dazu(s, "fuss traeger", "stahl", kasten(x - 0.05, -0.20, -0.16, x + 0.05, -0.055, 0.52))
+  for z in [-0.14, 0.48] { b.dazu(s, "fuss anker", "stahl_dunkel", kasten(x + 0.05, -0.40, z - 0.02, x + 0.075, -0.025, z + 0.02)) }
+  b.dazu(s, "fuss lager", "stahl_dunkel", geom.extrude([[-0.075, -0.055], [0.075, -0.055], [0.062, 0.02], [0.035, 0.055], [-0.035, 0.055], [-0.062, 0.02]], 0.07).rotate_y(90).move(x, 0, 0))
+}
+b.dazu(s, "fuss traeger", "stahl", kasten(lager[0] - 0.12, -0.20, 0.36, lager[len(lager) - 1] + 0.12, -0.055, 0.44))
+let mx = art == "seite" ? 0.55 : art == "lkw" ? -0.3 : 0.0
+b.dazu(s, "fuss motor", "stahl_gelb", kasten(mx - 0.24, -0.055, 0.16, mx + 0.24, 0.30, 0.48, 0.012))
+b.dazu(s, "fuss motor deckel", "stahl_dunkel", geom.merge(kasten(mx - 0.26, 0.30, 0.14, mx + 0.26, 0.32, 0.50), kasten(mx - 0.05, 0.32, 0.30, mx + 0.05, 0.345, 0.34)))
+b.dazu(s, "fuss arm", "stahl_dunkel", geom.merge(kasten(mx - 0.30, -0.06, -0.05, mx - 0.26, 0.06, 0.05), kasten(mx - 0.30, 0.0, 0.05, mx - 0.26, 0.05, 0.24), geom.cylinder(0.022, 0.07, 10).rotate_z(90).move(mx - 0.235, 0.025, 0.22)))
+// ---- der Kugelfang davor: zwei Wände aus Bohlen, Pfähle, Erde dazwischen
+let bx = HALB + (art == "rund" ? 0.35 : 0.12)
+for z in [0.60, 1.02] {
+  for k in 0..3 { b.dazu(s, "fuss bohlen", "holz", w.laengs(kasten(-bx, -0.12 + 0.18 * k, z - 0.02, bx, 0.055 + 0.18 * k, z + 0.02))) }
+}
+for q in [-1, 1] {
+  for k in 0..3 { b.dazu(s, "fuss bohlen", "holz", kasten(math.min(q * bx, q * (bx - 0.04)), -0.12 + 0.18 * k, 0.62, math.max(q * bx, q * (bx - 0.04)), 0.055 + 0.18 * k, 1.00)) }
+}
+let np = int(bx / 0.8) + 1
+for k in 0..(np + 1) {
+  let x = -bx + 0.12 + (2.0 * bx - 0.24) * k / np
+  for z in [0.58, 1.04] { b.dazu(s, "fuss pfahl", "holz", kasten(x - 0.035, -0.40, math.min(z, z + (z > 0.8 ? 0.06 : -0.06)), x + 0.035, 0.47, math.max(z, z + (z > 0.8 ? 0.06 : -0.06)))) }
+}
+// die Erde: ein Rücken über dem Rand der Bohlen, unruhig
+let nx = math.max(4, int(bx * 4.0))
+let e = cage.box(2.0 * bx - 0.08, 0.56, 0.38, nx, 1, 2).move(0, -0.14, 0.81)
+e = e.soft_move([0, 0.42, 0.81], 100.0, [0, 0.0, 0])
+for k in 0..(nx + 1) {
+  let x = -bx + 2.0 * bx * k / nx
+  e = e.soft_move([x, 0.42, 0.81], 0.17, [0, 0.07 + 0.05 * math.sin(x * 5.3) * math.cos(x * 2.1), 0.02 * math.sin(x * 7.0)])
+}
+b.dazu(s, "fuss erde", "erde", e.mesh(0).smooth(50))
+
+// ---- ins Modell: was klappt, um x gedreht (nur zum Ansehen)
+for n in s.folge {
+  let t = s.teile[n]
+  let m = len(t.l) == 1 ? t.l[0] : geom.merge(t.l)
+  model.add(lage != 0 && n.starts_with("klapp") ? m.rotate_x(-lage) : m, t.mat, n)
+}
+model.allow("klapp welle", ["klapp *", "fuss lager", "fuss arm"])
+model.allow("klapp *", "klapp *", 0.004)
+model.allow(["fuss lager", "fuss arm"], ["klapp *"], 0.03)
+model.allow("fuss *", "fuss *", 0.06)
+model.exempt(["klapp*"], ["hidden", "coincident", "free_end"])
+model.exempt(["fuss*"], ["free_end"])
+model.budget(5000)
+model.expect_fit()
+model.camera("vorn", [0.6, 1.7, art == "panzer" || art == "rund" ? 6.0 : 8.6], [0, 1.15, 0], 50, 1400, 900)
+model.camera("hinten", [-2.6, 1.7, -4.6], [0, 1.0, 0], 55, 1400, 900)
+model.camera("fuss", [1.8, 1.0, 2.6], [0.1, 0.2, 0.3], 50, 1400, 900)

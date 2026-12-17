@@ -428,6 +428,7 @@ pub fn roadslab(s: &TexSpec, u: f64, v: f64) -> Px {
     // ---- tyres and tracks have passed: two dark bands a slab wide, scuffs in bows
     let spur = |m: f64| smoothstep(0.17, 0.05, abs(fx - m + 0.03 * (gross - 0.5)));
     let reifen = (spur(0.27) + spur(0.74)).min(1.0) * smoothstep(0.30, 0.62, fbm(u, v, 5, 3, 3, seed ^ 6));
+    let reifen = reifen * (0.35 + 1.1 * s.wear).min(1.0);
     c = mix(c, [0.30, 0.285, 0.265], 0.34 * reifen);
     for (mx, my, r, k) in [(0.22, 0.10, 0.42, 1u64), (0.80, 0.75, 0.30, 2)] {
         let q = |a: f64, m: f64| {
@@ -439,7 +440,7 @@ pub fn roadslab(s: &TexSpec, u: f64, v: f64) -> Px {
         let band = smoothstep(0.035, 0.020, abs(e)) * smoothstep(0.45, 0.62, fbm(u, v, 4, 4, 3, seed ^ (k * 13)));
         let stollen = e * 14.0 + umlauf(a, b) * r * 62.0;
         let f = abs(stollen - floor(stollen) - 0.5) * 2.0;
-        c = mix(c, [0.36, 0.34, 0.31], 0.26 * band * smoothstep(0.25, 0.65, f));
+        c = mix(c, [0.36, 0.34, 0.31], 0.26 * (0.35 + 1.1 * s.wear).min(1.0) * band * smoothstep(0.25, 0.65, f));
     }
     // ---- oil and rust
     for (g, farbe, k) in [(5i64, [0.22, 0.205, 0.185], 21u64), (7, [0.50, 0.36, 0.24], 22)] {
@@ -451,7 +452,7 @@ pub fn roadslab(s: &TexSpec, u: f64, v: f64) -> Px {
     // ---- cracks from edge to edge, dirt in them
     let mut r = 0.0f64;
     for j in 0..3u64 {
-        if rnd_id(id, 50 + j) > 0.28 + 0.45 * s.wear {
+        if rnd_id(id, 50 + j) > 0.06 + 0.74 * s.wear {
             continue;
         }
         let (p, q) = if rnd_id(id, 60 + j) < 0.5 { (fx, fy) } else { (fy, fx) };
