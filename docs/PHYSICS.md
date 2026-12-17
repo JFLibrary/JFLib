@@ -1197,6 +1197,7 @@ sim.set_heights(id, [x0, z0], [5, 5], &neue);                        // gegraben
 
 **Geprüft** (`physicstest --test heights`, 114 769 Prüfungen): jede Abfrage gegen dasselbe Land als `TriMesh` Bit für Bit (zufällige, flache und steile Felder, Rand und Ecken,
 gedreht und verschoben, mit aktiven Kanten und ohne), geänderte Höhen gegen ein neu gebautes Feld, geteilte Felder, ein Auto und Kisten auf Land, das sich
-unter ihnen ändert, was verweigert wird. Prüfsumme `physicstest heights checksum=a9d5d36fcfd75576` (@@LINUX@@).
+unter ihnen ändert, was verweigert wird. Prüfsumme `physicstest heights checksum=a9d5d36fcfd75576` unter Windows und Linux; andere Ziele nicht gelaufen. Bruchtest: sieht die
+Abfrage eine Zelle zu wenig an, sind 20 150 der 114 769 falsch.
 
 **Nicht gebaut**: Reibung je Zelle, Löcher, mehrere Auflösungen in einem Feld.

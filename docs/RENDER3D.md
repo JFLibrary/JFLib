@@ -922,6 +922,9 @@ keine zuviel, Höhe auf 0,01 mm; nach einer Reise dieselben 1467 Bit für Bit; i
 letzten Bildes ist die, die es hatte; mit und ohne Verdeckung dasselbe Bild; ohne Pflanzen wie vorher Byte für Byte; was verweigert wird.
 Bruchtests: fehlt die Barriere zwischen `cs_plants_end` und dem Zeichnen, meldet die Validierung fünf Fehler.
 
+**Gemessen** (RTX 2070 SUPER, 1600 × 900, die Heide von Spiel 2 am Boden: sieben Arten, 1150 Quadrate, Platz für 114 000 Pflanzen): setzen 0,03 ms, zeichnen 2,0 ms, ihre Schatten
+0,25 ms; die CPU 0,27 ms je Bild. Dazu [GAME2.md](GAME2.md#engine-welle-1-land-und-pflanzen-stand-17122026).
+
 **Nicht gebaut**: Kronen der Bäume im Wind (es ginge an alle Wörter von `draw.wgsl` und bräuchte ihre Bewegung im Bewegungsbild), Pflanzen ohne Gelände
 (auf Meshes, also in der Stadt), einzelne Halme als Kurven, Schatten der Pflanzen in fernen Kaskaden, Pflanzen mit einer orthografischen Kamera gemessen.
 
@@ -963,6 +966,9 @@ sollen: was feststeht.
 Sonne 12° bis 26° hoch, und mit Kaskaden davor: 4000 Punkte je Bild, 0 falsch (was näher als ein paar Texel an einer Schattenkante liegt, zählt nicht); die Karten bleiben, wenn die
 Kamera 20 m geht und sich dreht, anderes sich bewegt, ein Werfer um 20 cm; um einen anderen Ort neu gemacht sagen sie dasselbe; ein Werfer geht und kommt, die Sonne bewegt
 sich; zwei Szenen eines Renderers; ohne sie wie vorher Byte für Byte. Bruchtest: 15 % zu viel Höhe je Schritt macht 30 von 3588 Punkten falsch.
+
+**Gemessen** (RTX 2070 SUPER): im Bild 0,2 ms auf der Heide in 1600 × 900 (dort liegt fast alles jenseits der Kaskaden), 0,07 ms in den Straßen der Stadt in 1920 × 1080; beide
+Karten neu zusammen 1,0 ms, verteilt auf neun Bilder, das teuerste 0,5 ms (die Sicht von oben mit 45 000 Bäumen); die CPU unter 0,1 ms.
 
 **Nicht gebaut**: Schatten bewegter Dinge jenseits der Kaskaden, Licht unter Kronen hindurch, ein Überblenden zwischen alter und neuer Karte (bei einer Sonne, die sichtbar wandert).
 

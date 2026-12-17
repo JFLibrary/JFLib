@@ -788,6 +788,21 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
             let eigene = st.sz.scene_mut().map_or(Vec::new(), |sc| sc.take_pass_times());
             let pflanzen = |k: usize| mitte(eigene.iter().skip(30).map(|p| p.plants[k]).collect());
             let kraut = st.sz.scene_mut().map(|sc| sc.plant_stats()).unwrap_or_default();
+            // (both maps of the far shadows anew, a part of them a frame: what that adds to those frames)
+            if let Some(sc) = st.sz.scene_mut() {
+                sc.set_stats(true);
+                sc.invalidate_far_shadows([-1e5; 2], [1e5; 2]);
+            }
+            for _ in 0..24 {
+                st.off.frame(&st.dev, &mut st.sz, false).map_err(|e| format!("{e}"))?;
+            }
+            let mut teile: Vec<f64> = st.sz.scene_mut().map_or(Vec::new(), |sc| {
+                sc.collect_stats();
+                sc.take_stats();
+                sc.set_stats(false);
+                sc.take_pass_times().iter().map(|p| p.far).filter(|t| *t > 0.01).collect()
+            });
+            teile.sort_unstable_by(f64::total_cmp);
             let gut: Vec<_> = bilder.iter().skip(30).filter_map(|f| f.stamps.map(|s| (s, f))).collect();
             let von = |w: &dyn Fn(&([f64; 4], &render3d::FrameStats)) -> f64| mitte(gut.iter().map(w).collect());
             out(&format!("  {n}: Vorbereiten {:.2} ms, Bild {:.2} ms; GPU {:.2} ms (Median)\n", mitte(zeiten.iter().map(|t| t.0 as f64 / 1000.0).collect()), mitte(zeiten.iter().map(|t| t.1 as f64 / 1000.0).collect()), von(&|x| x.0[3] - x.0[0])));
@@ -802,6 +817,7 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
                 von(&|x| x.1.occlusion[2]),
                 von(&|x| x.1.visible as f64)
             ));
+            out(&format!("    ferne Schatten, die Karten neu: {} Bilder, zusammen {:.2} ms, das teuerste {:.2}\n", teile.len(), teile.iter().sum::<f64>(), teile.last().copied().unwrap_or(0.0)));
             out(&format!("    Pflanzen: setzen {:.2}, zeichnen {:.2}; {kraut:?}\n", pflanzen(0), pflanzen(1)));
         }
     }

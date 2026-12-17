@@ -3334,8 +3334,8 @@ Ein Takt mit 35 Fahrzeugen im Gefecht: 3,3 ms. Laden: 6 s.
 `rich_field_remove` (beide Systeme), `render2dtest/window.uis` unter Linux. Dazu unter Windows `plattest/screen.uis` und `touch.uis`: sie fotografieren den
 Bildschirm und lesen den Zeiger, und am Rechner wurde gearbeitet; `plat` und `plattest` sind in diesem Zweig nicht angefasst.
 
-**Offen**: der Baggerarm stößt nirgends an; der Kran hebt nichts; Bäume verdecken höher als 3,6 m nicht die Sicht der Besatzungen; der Boden hat
-ein Raster von 2 m (ein Löffel gräbt grob).
+**Offen**: der Baggerarm stößt nirgends an; der Kran hebt nichts; Bäume verdecken höher als 3,6 m nicht die Sicht der Besatzungen. (Das Raster des Bodens ist seit
+der [Engine-Welle 1](#engine-welle-1-land-und-pflanzen-stand-17122026) 1 m.)
 
 ## Engine-Welle 1: Luft, Land, Rauch (Zuschnitt 17.12.2026)
 
@@ -3365,3 +3365,41 @@ Worktree, zusammengeführt auf `claude/eng-welle1`.
 
 **Nicht in dieser Welle**: Laternen mit Schatten bei Nacht (Cluster-Shading), Ketten- und Gelenkfahrzeuge in `lib/physics`, kleinere private Bytes, globale
 Beleuchtung. Das kommt danach, mit einem eigenen Ja.
+
+### Engine-Welle 1: Land und Pflanzen (Stand 17.12.2026)
+
+Der Teil b der Welle. In `lib/`: Höhenfelder ([PHYSICS.md](PHYSICS.md#höhenfelder-game2-engine-welle-1)), Pflanzen als Felder
+([RENDER3D.md](RENDER3D.md#pflanzen-game2-engine-welle-1)) und Schatten jenseits der Kaskaden ([RENDER3D.md](RENDER3D.md#ferne-schatten-game2-engine-welle-1)).
+Was das Spiel daraus macht:
+
+- **Der Boden des Übungsplatzes ist ein Feld** (`game2_core/munster.rs`, `Karte::boden`) statt 64 Netzen, und sein Raster ist jetzt **1 m statt 2 m**: ein Löffel gräbt
+  feiner, die Form der Karte ist geblieben (die Wände des Panzergrabens fallen weiter über 2 m ab). Die Höhen rechnen alle Kerne (`Vorarbeit::reihe`, 0,6 s); gegraben wird in dasselbe Feld hinein
+  (`Simulation::set_heights`), kein Stück wird neu gebaut. Das Bild nimmt dieselben Punkte (sieben Stufen des Geländes statt sechs). Die Kollision der Stadt ist unverändert.
+- **Heide, Gras, Blumen** (`bild_munster.rs` `kraut_arten`, `src/kraut.rs`): sieben Arten auf der GPU statt der Quadrate der CPU. Die Polster der Heide bis 320 m statt 115 m, ohne
+  Ring; nah mit Rispen, dazwischen junge Heide; trockenes Gras, Halme, gelbe und weiße Blüten. Der Boden hat den Farbton dessen, was auf ihm wächst. Die Maske (ein Wert je
+  Meter) hält Beton, Häuser, Gegrabenes und dichten Wald frei; im Hof ist gemäht. **Wo ein Fahrzeug fährt, bleibt seine Spur** (`Teile::spuren`).
+- **Ferne Schatten** auf dem Platz (Gelände, Bäume, Häuser, das Waldmeer) und in der Stadt (`szene.rs` `ferne_schatten`): dort werfen die Platzhalter aller
+  Blöcke, ob nah die echten Stücke stehen oder nicht. Abends liegen Straßen und Höfe auch hinter 60 m im Schatten, vorher standen sie dort im Licht.
+- **In der Stadt wächst nichts Neues**: Ihre Wiesen sind gebackene Meshes, kein Gelände von `render3d`; dafür bräuchten die Pflanzen eine andere Quelle für die Höhe.
+- Für Vergleiche: `--fern-schatten aus`, `--pflanzen aus`, `--belichtung X` (sonst hängt die Belichtung am ersten Bild, also daran, wie viel der Stadt da schon
+  geladen war), `--munster-bilder DIR --zeit abend`; neue Bilder `16_wind*` und `17_spuren`; `--nur kosten` sagt jetzt, welcher Durchgang wie lange braucht.
+
+| RTX 2070 SUPER, 1600 × 900, offscreen, Release, abwechselnd | Heide am Boden | Hof | aus der Luft |
+| --- | --- | --- | --- |
+| GPU je Bild vorher, Median | 8,1 ms | 3,2 ms | 2,8 ms |
+| GPU je Bild jetzt, mit allem | **5,8 ms** | 3,2 ms | 2,6 ms |
+| davon die fernen Schatten | 0,2 ms | 0,2 ms | 0,2 ms |
+| CPU (Szene vorbereiten) vorher / jetzt, im selben Lauf unter Last | 4,0 / 3,4 ms | 3,7 / 3,2 ms | 3,6 / 2,9 ms |
+
+Die Zeit der Heide kam von den Instanzen: Die Pflanzen der CPU gingen durch die Sicht, die Kaskaden und den ersten Durchgang. Jetzt liegen sie hinter der Verdeckung, werfen
+nur aus Teilen ohne Löcher und haben in der Ferne gröbere Polster. Auf der CPU spart am meisten, dass ein Teil eines Fahrzeugs, das steht, nicht mehr hochgeht
+(`Scene::set_transform` mit demselben Ort). In der Stadt (`--bench --bench-teil stadt --nur gehen`, 1080p, zweite Runde): Median 5,77 vorher, 5,79 ms jetzt, 95. Perzentil 6,56 und
+6,55 ms; der Hauptdurchgang 0,07 ms länger; die CPU gleich. Ein Takt im Gefecht (`--munster-schlacht`, 60 s, zwei Runden unter Last): 5,8 und 3,9 ms vorher, 5,1 und 3,1 ms jetzt.
+Der Boden in der Physik: 182 MB und 4 s beim Laden als Netze, jetzt 26 MB in 1 m (6,6 MB in 2 m) und wenige Millisekunden, dazu 0,6 s für die Höhen selbst.
+
+**Geprüft**: `game2 --check`, darin `munster` (712), `panzer` (1968), `flug` (289); `--sums --welt build/game2-stadt`: alle vier wie vorher; die 32 Ansichten der Stadt mit
+`--fern-schatten aus` gegen den Stand davor: gleich bis auf das Rauschen zweier Läufe (höchstens 0,7 % der Pixel um mehr als 8 Stufen); `--ruhe` an vier Orten mit und ohne
+ferne Schatten: dasselbe Flimmern.
+
+**Offen**: Kronen der Bäume im Wind; Gras auf den Wiesen der Stadt; die Besatzungen sehen durch hohes Gras wie vorher; Schatten von Fahrzeugen enden weiter mit der letzten Kaskade (114 m auf
+dem Platz, 60 m in der Stadt).
