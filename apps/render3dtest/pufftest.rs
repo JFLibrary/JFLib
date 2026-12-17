@@ -488,13 +488,14 @@ fn limit_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
         x.s.set_time(2.0);
         shot(t, dev, &mut x, "large puffs")
     };
-    let mean = |v: &[u8]| v.chunks_exact(4).map(|p| p[0] as f64 + p[1] as f64 + p[2] as f64).sum::<f64>() / (v.len() as f64 * 0.75);
     let (none, all, few) = (draw(t, 1000.0, &[])?, draw(t, 1000.0, &many)?, draw(t, 4.0, &many)?);
-    let share = (mean(&few) - mean(&none)) / (mean(&all) - mean(&none));
+    // (how much of the picture behind they take: the sum of what they change)
+    let taken = |v: &[u8]| v.iter().zip(&none).map(|(a, b)| a.abs_diff(*b) as f64).sum::<f64>();
+    let share = taken(&few) / taken(&all);
     let (n, _) = diff(&all, &few);
     let (m, _) = diff(&draw(t, 1000.0, &beside)?, &draw(t, 4.0, &beside)?);
     t.ok(n > 1000 && (share - 1.0).abs() < 0.25 && m == 0,
-         &format!("{level}: sixty large puffs held to cover the picture 4 times: {n} pixels differ, their light is {share:.2} of what all of them give; two hundred beside the eye take nothing from three before it ({m} pixels)"));
+         &format!("{level}: sixty large puffs held to cover the picture 4 times: {n} pixels differ, they change the picture by {share:.2} of what all of them do; two hundred beside the eye take nothing from three before it ({m} pixels)"));
     Some(())
 }
 
