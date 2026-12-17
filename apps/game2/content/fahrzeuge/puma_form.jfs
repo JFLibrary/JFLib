@@ -1,0 +1,122 @@
+// (Experiment) Die Form des Puma: der Umriss der Wanne und kleines Werkzeug, das Wanne, Turm, Gelenke und Wracks teilen (aufgesetzte Tafeln,
+// Winkelspiegel, Kameras, Schäkel).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("puma_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let kiste = ht.kiste
+let zy = wz.zy
+
+// ---- die Wanne: halbe Breite zwischen den Ketten; die Kästen über ihnen: Unterseite, halbe Breite unten und am Dach, wo sie sich neigen
+let WU = 0.990
+let WO = 1.620
+let WD = 1.440
+let YU = 0.460
+let YS = 1.240
+let YK = 1.500
+let YD = M.DACH
+let HZ = -3.600        // die Heckwand
+let KNICK = 1.300      // dort beginnt der lange Bug
+let NASE = [3.660, 1.130]
+let NEIGUNG = math.atan2(YD - NASE[1], NASE[0] - KNICK) * 180 / math.pi
+// der Kampfraum: halbe Breite, Boden, Decke, von z bis z; die Öffnung im Heck: halbe Breite, Schwelle, Sturz
+let RAUM = [0.920, 0.640, 2.050, -3.500, -1.060]
+let TOR = [0.700, 0.660, 2.000]
+// x, z und Halbmesser der Drehluke über ihm
+let HECKLUKE = [-0.500, -2.440, 0.300]
+
+/// die Höhe des Daches bei z
+fn dach(z) { return z <= KNICK ? YD : YD - (z - KNICK) * (YD - NASE[1]) / (NASE[0] - KNICK) }
+/// auf den Bug: m steht auf y = 0, vorn +z
+fn auf_bug(m, x, z) { return m.rotate_x(NEIGUNG).move(x, dach(z), z) }
+
+/// ein konvexer Körper zwischen zwei oder mehr Vielecken gleich vieler Punkte (seine Querschnitte)
+fn zwischen(ringe) {
+  let m = cage.loft([[[p[0], p[1], p[2]] for p in r] for r in ringe], true, "ngon", "ngon").mesh(0).flat()
+  return m.check().outward ? m : m.flip()
+}
+
+fn _v(p) { return vec(p[0], p[1], p[2]) }
+fn _l(v) { return [v.x, v.y, v.z] }
+
+/// die Normale eines ebenen Vielecks, gegen den Uhrzeigersinn gesehen
+fn normale(p) { return (_v(p[1]) - _v(p[0])).cross(_v(p[len(p) - 1]) - _v(p[0])).normalized() }
+
+/// das Vieleck, jede Kante um d nach innen gerückt
+fn enger(p, d) {
+  let n = len(p)
+  let N = normale(p)
+  let l = []
+  for i in 0..n {
+    let a = (_v(p[i]) - _v(p[(i + n - 1) % n])).normalized()
+    let b = (_v(p[(i + 1) % n]) - _v(p[i])).normalized()
+    // (der Schnitt der beiden gerückten Kanten: entlang ihrer Winkelhalbierenden)
+    let h = N.cross(a) + N.cross(b)
+    l.push(_l(_v(p[i]) + h * (2.0 * d / math.max(h.dot(h), 0.2))))
+  }
+  return l
+}
+
+/// eine aufgesetzte Tafel über dem ebenen Vieleck p (gegen den Uhrzeigersinn, von außen gesehen): dick, die Kante gefast, ringsum spalt frei
+fn tafel(p, dick, fase = 0.012, spalt = 0.006, tief = 0.004) {
+  let N = normale(p)
+  let a = enger(p, spalt)
+  let b = enger(p, spalt + fase)
+  let auf = fn(q, h) { return [_l(_v(x) + N * h) for x in q] }
+  return zwischen([auf(a, -tief), auf(a, dick - fase), auf(b, dick)])
+}
+
+/// m (auf y = 0, vorn +z) auf das ebene Vieleck p an den Punkt o: oben ist seine Normale, quer (x) liegt waagerecht
+fn auf_flaeche(m, p, o, heben = 0.0) {
+  let N = normale(p)
+  let nick = math.acos(math.clamp(N.y, -1, 1)) * 180 / math.pi
+  let gier = math.atan2(N.x, N.z) * 180 / math.pi
+  return m.rotate_x(nick).rotate_y(gier).move(o[0] + N.x * heben, o[1] + N.y * heben, o[2] + N.z * heben)
+}
+/// der Punkt eines Vierecks: u längs der ersten Kante, v zur gegenüberliegenden hin
+fn punkt(p, u, v) {
+  let a = _v(p[0]).lerp(p[1], u)
+  let b = _v(p[3]).lerp(p[2], u)
+  return _l(a.lerp(_l(b), v))
+}
+
+/// ein versenkter Bolzen mit Scheibe auf y = 0
+fn bolzen(r = 0.024) { return geom.lathe([[0, -0.004], [r, -0.004], [r, 0.006], [r * 0.58, 0.008], [r * 0.58, 0.017], [0, 0.017]], 10, 30) }
+
+/// eine Klammer für Werkzeug
+fn klammer(x, y, z, b = 0.05) { return kiste(x - b / 2, y - 0.02, z - 0.012, x + b / 2, y + 0.022, z + 0.012).bevel(0.004, 1) }
+
+/// ein Winkelspiegel: der Block mit seinem Glas nach vorn, auf y = 0 -> [Block, Glas]
+fn winkelspiegel(b = 0.17, h = 0.075, t = 0.10) {
+  return [zy([[-t / 2, -0.02], [t / 2, -0.02], [t / 2, h * 0.75], [t / 2 - 0.015, h], [-t / 2, h * 0.85]], -b / 2, b / 2).bevel(0.006, 1),
+    kiste(-b / 2 + 0.016, 0.012, t / 2 - 0.004, b / 2 - 0.016, h * 0.70, t / 2 + 0.004)]
+}
+
+/// eine Kamera der Rundumsicht in ihrem Gehäuse: die Rückwand auf z = 0, sie schaut nach +z -> [Gehäuse, Glas]
+fn kamera(b = 0.13, h = 0.085, t = 0.085) {
+  return [geom.merge(geom.difference(kiste(-b / 2, -h / 2, -0.01, b / 2, h / 2, t), kiste(-b / 2 + 0.014, -h / 2 + 0.014, t - 0.018, b / 2 - 0.014, h / 2 - 0.012, t + 0.1)), kiste(-b / 2 - 0.004, h / 2 - 0.004, -0.01, b / 2 + 0.004, h / 2 + 0.006, t + 0.022).bevel(0.003, 1)),
+    geom.merge(kiste(-b / 2 + 0.012, -h / 2 + 0.012, t - 0.022, b / 2 - 0.012, h / 2 - 0.010, t - 0.016), wz.um_z([[0, t - 0.018], [0.020, t - 0.018], [0.018, t - 0.006], [0, t - 0.004]], 14, 40).move(-b * 0.18, 0, 0))]
+}
+
+/// ein Schäkel am Auge (dem Loch bei x, y, z): der Bolzen quer, der Bügel hängt
+fn schaekel(x, y, z) {
+  return geom.merge(
+    wz.rohr_durch(0.016, [[x - 0.068, y, z], [x + 0.068, y, z]], 10),
+    geom.sweep(profile.circle(0.014, 8), [[x - 0.053, y + 0.02, z], [x - 0.053, y - 0.064, z], [x - 0.031, y - 0.112, z], [x + 0.031, y - 0.112, z], [x + 0.053, y - 0.064, z], [x + 0.053, y + 0.02, z]], false, 60))
+}
+
+/// eine Hebeöse auf y = 0, quer zu z
+fn hebeoese() { return geom.region([[[-0.060, -0.01], [0.060, -0.01], [0.040, 0.056], [-0.040, 0.056]], wz.kreis(0, 0.026, 0.016, 12)], 0.024, {bevel: 0.004}).move(0, 0, -0.012) }
+
+/// ein Gitter: Rahmen, schräge Lamellen, darunter das Dunkel; liegend um den Ursprung, a breit (x), b tief (z) -> [Rahmen, Lamellen, Grund]
+fn gitter(a, b, n, w = 52, rand = 0.035) {
+  let x = a / 2
+  let z = b / 2
+  let rah = wz.platte([wz.runde(-x, -z, x, z, 0.02, 2), wz.runde(-x + rand, -z + rand, x - rand, z - rand, 0.008, 2)], -0.004, 0.030, 0.005)
+  let l = []
+  for k in 0..n { l.push(geom.box(a - 2 * rand + 0.01, 0.005, math.min((b - 2 * rand) / n * 0.72, 0.030)).rotate_x(w).move(0, 0.011, -z + rand + (b - 2 * rand) * (k + 0.5) / n)) }
+  // Stege längs unter den Lamellen
+  let m = int(a / 0.28)
+  for k in 1..m + 1 { let q = -x + a * k / (m + 1.0); l.push(kiste(q - 0.004, -0.002, -z + rand, q + 0.004, 0.016, z - rand)) }
+  return [rah, geom.merge(l), kiste(-x + rand - 0.004, -0.003, -z + rand - 0.004, x - rand + 0.004, 0.002, z - rand + 0.004)]
+}
