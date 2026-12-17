@@ -1,7 +1,7 @@
 // texgen_munster -- (Munster) the texture kinds of the training area in the Lüneburg Heath (content/munster): its ground (heather in
 // bloom, dry grass, heath sand, the wood's floor, slabs of a military road), its plants (bark of pine and birch, needles and blossom as
 // the mass of a crown or a cushion and as sprays cut out by alpha), an erratic boulder's granite, shuttered concrete, ribbed sheet metal,
-// wire mesh.  The same rules as texgen.rs (patterns on the torus [0, 1)², an integer hash, + - * / and the correctly rounded square root:
+// wire mesh; and the paint of its vehicles, whole and burnt.  The same rules as texgen.rs (patterns on the torus [0, 1)², an integer hash, + - * / and the correctly rounded square root:
 // the same bytes on every target); not in texgen::KINDS: the style sample's checksum stays.
 //
 // Two things carry nearly all of it: strokes (striche: short blades at jittered points of a periodic grid, each in a direction of its
@@ -38,6 +38,10 @@ pub const KINDS: &[(&str, &str)] = &[
     ("soot", "eine Rußfahne an einer Wand, ausgeschnitten: unten dicht, nach oben zerfranst"),
     ("shotmarks", "Einschläge im Beton, ausgeschnitten: dunkle Löcher in abgeplatzten Rändern; count: so dicht (6)"),
     ("wiremesh", "Maschendraht, ausgeschnitten; count: Maschen je Kachel (12)"),
+    ("camo", "gespritzter Tarnanstrich: breite Bänder in color2 und Rotbraun auf color, Staub und abgestoßene Stellen"),
+    ("camo_nato", "Dreifarb-Fleckentarn mit klaren Rändern: color die Grundfarbe, color2 die zweite, dazu Schwarz"),
+    ("armor_paint", "einfarbiger Anstrich auf gewalztem oder gegossenem Panzerstahl, mit Staub und weichen dunkleren Stellen"),
+    ("burnt", "ausgebrannter Panzerstahl: Rost, Asche, Ruß; wear 1 ganz verbrannt, 0.3 noch viel Farbe (color, color2 als Flecken) unter Ruß"),
 ];
 
 fn lerp(a: f64, b: f64, t: f64) -> f64 {
@@ -1082,9 +1086,97 @@ pub fn wiremesh(s: &TexSpec, u: f64, v: f64) -> Px {
     Px { c, h: 0.5 * rund.clamp(0.0, 1.0), r: 0.5 + 0.3 * rost, m: 0.0, a: innen }
 }
 
+// ---- the paint of the vehicles, whole and burnt
+
+/// a sprayed pattern: wide bands along the contours of two soft noises, their edges a few centimetres wide, over
+/// rolled steel (a little uneven), dust in the hollows and a few soft darker places
+fn camo(s: &TexSpec, u: f64, v: f64) -> Px {
+    let seed = s.seed;
+    let base = s.color.unwrap_or([0.69, 0.60, 0.38]);
+    let gruen = s.color2.unwrap_or([0.29, 0.34, 0.20]);
+    let braun = [0.40, 0.21, 0.14];
+    // (the edge of a spray gun wavers a little)
+    let zittern = 0.02 * (vnoise(u * 24.0, v * 24.0, 24, 24, seed ^ 7) - 0.5);
+    let band = |n: f64, breit: f64| 1.0 - smoothstep(breit - 0.016, breit + 0.016, (n - 0.5 + zittern).abs());
+    let a = band(fbm(u, v, 3, 3, 2, seed ^ 11), 0.070);
+    let b = band(fbm(u, v, 3, 3, 2, seed ^ 12), 0.052);
+    let blot = fbm(u, v, 6, 6, 3, seed);
+    let walz = vnoise(u * 96.0, v * 96.0, 96, 96, seed ^ 1);
+    let mut c = mix(base, gruen, a);
+    c = mix(c, braun, b * (1.0 - 0.75 * a));
+    c = scale(c, 0.90 + 0.18 * blot);
+    let staub = smoothstep(0.55, 0.85, fbm(u, v, 9, 9, 3, seed ^ 2)) * s.wear;
+    c = mix(c, [0.62, 0.55, 0.42], staub * 0.35);
+    // (worn places: a few soft ones, as painted, no hard chips)
+    let ab = smoothstep(0.66, 0.84, fbm(u + 0.02 * (walz - 0.5), v + 0.02 * (blot - 0.5), 22, 22, 3, seed ^ 3)) * s.wear;
+    c = mix(c, scale(c, 0.70), ab * 0.55);
+    Px { c, h: 0.5 + 0.25 * (walz - 0.5) + 0.25 * (blot - 0.5) - 0.2 * ab, r: 0.62 + 0.12 * blot + 0.15 * staub, m: 0.0, a: 1.0 }
+}
+
+/// what lies on every paint of a tank: a little unevenness of the steel, dust, a few soft darker places
+fn stahlanstrich(s: &TexSpec, u: f64, v: f64, c: [f64; 3]) -> Px {
+    let seed = s.seed;
+    let blot = fbm(u, v, 6, 6, 3, seed);
+    let walz = vnoise(u * 96.0, v * 96.0, 96, 96, seed ^ 1);
+    let mut c = scale(c, 0.90 + 0.18 * blot);
+    let staub = smoothstep(0.55, 0.85, fbm(u, v, 9, 9, 3, seed ^ 2)) * s.wear;
+    c = mix(c, [0.62, 0.55, 0.42], staub * 0.30);
+    let ab = smoothstep(0.66, 0.84, fbm(u + 0.02 * (walz - 0.5), v + 0.02 * (blot - 0.5), 22, 22, 3, seed ^ 3)) * s.wear;
+    c = mix(c, scale(c, 0.70), ab * 0.5);
+    Px { c, h: 0.5 + 0.25 * (walz - 0.5) + 0.25 * (blot - 0.5), r: 0.62 + 0.12 * blot + 0.15 * staub, m: 0.0, a: 1.0 }
+}
+
+fn armor_paint(s: &TexSpec, u: f64, v: f64) -> Px {
+    stahlanstrich(s, u, v, s.color.unwrap_or([0.30, 0.31, 0.20]))
+}
+
+/// large patches with clear edges: the ground colour, the second, black
+fn camo_nato(s: &TexSpec, u: f64, v: f64) -> Px {
+    let seed = s.seed;
+    let grund = s.color.unwrap_or([0.27, 0.32, 0.22]);
+    let zwei = s.color2.unwrap_or([0.35, 0.24, 0.18]);
+    let z = 0.012 * (vnoise(u * 40.0, v * 40.0, 40, 40, seed ^ 7) - 0.5);
+    let a = smoothstep(0.540, 0.552, fbm(u, v, 3, 3, 2, seed ^ 11) + z);
+    let b = smoothstep(0.575, 0.587, fbm(u, v, 4, 4, 2, seed ^ 12) + z);
+    let c = mix(mix(grund, zwei, a), [0.085, 0.085, 0.08], b);
+    stahlanstrich(s, u, v, c)
+}
+
+/// steel after a fire: rust in browns, ash where it was hottest, soot in clouds and running down, and, the less `wear`,
+/// the more of the old paint under it
+fn burnt(s: &TexSpec, u: f64, v: f64) -> Px {
+    let seed = s.seed;
+    let farbe = s.color.unwrap_or([0.45, 0.38, 0.25]);
+    let zwei = s.color2.unwrap_or(farbe);
+    let gross = fbm(u, v, 3, 3, 3, seed);
+    let fein = fbm(u, v, 14, 14, 3, seed ^ 1);
+    let korn = fbm(u, v, 90, 90, 2, seed ^ 2);
+    // rust: from a dark brown to orange
+    let rost = mix([0.165, 0.108, 0.085], [0.335, 0.215, 0.148], smoothstep(0.34, 0.80, 0.55 * fein + 0.45 * gross));
+    let mut c = scale(rost, 0.92 + 0.16 * korn);
+    // ash: grey-white, in the middle of the hottest places
+    let asche = smoothstep(0.60, 0.78, fbm(u, v, 5, 5, 3, seed ^ 3)) * s.wear;
+    c = mix(c, [0.40, 0.37, 0.335], asche * 0.62);
+    // the old paint where the fire did not reach
+    let alt = smoothstep(s.wear - 0.16, s.wear + 0.10, 1.0 - fbm(u, v, 4, 4, 3, seed ^ 4) * 0.9) * (1.0 - smoothstep(0.85, 1.0, s.wear));
+    let farben = mix(farbe, zwei, smoothstep(0.50, 0.54, fbm(u, v, 3, 3, 2, seed ^ 5)));
+    c = mix(c, scale(farben, 0.62 + 0.3 * fein), alt);
+    // soot: clouds, and streaks along v
+    let russ = smoothstep(0.50, 0.80, 0.6 * fbm(u, v, 4, 4, 3, seed ^ 6) + 0.4 * fbm(u, v, 24, 3, 2, seed ^ 8));
+    c = mix(c, [0.045, 0.042, 0.040], russ * 0.85);
+    Px { c, h: 0.5 + 0.45 * (korn - 0.5) + 0.35 * (fein - 0.5) - 0.2 * alt, r: 0.88 + 0.1 * fein, m: 0.0, a: 1.0 }
+}
+
 /// a kind's texel (None: not one of these)
 pub fn texel(s: &TexSpec, u: f64, v: f64) -> Option<Px> {
-    // (the functions draw from the top down)
+    match s.kind.as_str() {
+        "camo" => return Some(camo(s, u, v)),
+        "camo_nato" => return Some(camo_nato(s, u, v)),
+        "armor_paint" => return Some(armor_paint(s, u, v)),
+        "burnt" => return Some(burnt(s, u, v)),
+        _ => {}
+    }
+    // (the others draw from the top down)
     let v = 1.0 - v;
     Some(match s.kind.as_str() {
         "heath" => heath(s, u, v),
@@ -1130,6 +1222,8 @@ pub fn look(kind: &str) -> Option<[f64; 4]> {
         "soot" => [0.001, 0.3, 0.10, 0.02],
         "shotmarks" => [0.012, 0.9, 0.35, 0.01],
         "wiremesh" => [0.003, 0.3, 0.10, 0.01],
+        "camo" | "camo_nato" | "armor_paint" => [0.0012, 0.8, 0.25, 0.012],
+        "burnt" => [0.0022, 1.1, 0.35, 0.012],
         _ => return None,
     })
 }
