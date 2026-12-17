@@ -2588,6 +2588,13 @@ impl Scene {
         }
         f.stage.write(0, &view)?;
         f.stage.write(LIGHTS_AT, &lights)?;
+        // (engine wave 1) the air: its tables, its block (the clouds' and the fog's drift with the wind)
+        if let Some(a) = &mut self.look.air {
+            let turn = self.temporal.on.then(|| self.temporal.turn());
+            let fr = crate::air::Frame { camera: &self.camera, sun: self.sun.direction, origin: self.origin, exposure: self.exposure, time: self.time, wind: self.wind, size, shift, turn,
+                                         viewmodel: self.viewmodel.is_some(), cascades: &self.cascade_info, map: self.shadows.map_or(1, |s| s.size), stage: &f.stage };
+            a.prepare(r, &fr)?;
+        }
         // (G7f) the blended instances' list: a block's vertices, none counted yet; (third review) their blocks' arguments: the
         // dispatch that makes them (0, 1, 1), their draw
         if self.blend_on {

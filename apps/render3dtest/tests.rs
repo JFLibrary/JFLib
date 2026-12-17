@@ -1115,14 +1115,17 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
                         (render3d::SKIN_WGSL, &[("CS_SKIN", "skin")][..]),
                         // (GAME2 wave 2b) the picture of style 1
                         (render3d::LOOK_WGSL, &[("FS_LOOK", "fs_look"), ("FS_LOOK_MASK", "fs_look_mask"), ("FS_LOOK_SPLIT", "fs_look_split"),
-                                                ("FS_LOOK_SPLIT_MASK", "fs_look_split_mask"), ("FS_BLEND_LOOK", "fs_blend_look"),
+                                                ("FS_LOOK_SPLIT_MASK", "fs_look_split_mask"), ("FS_BLEND_LOOK", "fs_blend_look"), ("FS_BLEND_LOOK_AIR", "fs_blend_look_air"),
                                                 ("FS_LOOK_IMPOSTOR", "fs_look_impostor"), ("FS_LOOK_SPLIT_IMPOSTOR", "fs_look_split_impostor")][..]),
                         (render3d::TERRAIN_LOOK_WGSL, &[("FS_TERRAIN_LOOK", "fs_terrain_look"), ("FS_TERRAIN_LOOK_SPLIT", "fs_terrain_look_split")][..]),
                         (render3d::HDR_WGSL, &[("VS_HDR", "vs_hdr"), ("FS_AO", "fs_ao"), ("FS_AO_BLUR", "fs_ao_blur"), ("FS_COMPOSE", "fs_compose"), ("FS_DOWN0", "fs_down0"),
                                                ("FS_DOWN", "fs_down"), ("FS_UP", "fs_up"), ("FS_FINAL", "fs_final"), ("CS_HISTOGRAM", "cs_histogram"),
                                                ("CS_EXPOSURE", "cs_exposure")][..]),
                         // (GAME2 wave 5) the anti-aliasing over time
-                        (render3d::TEMPORAL_WGSL, &[("VS_MOTION", "vs_motion"), ("FS_MOTION", "fs_motion"), ("FS_RESOLVE", "fs_resolve"), ("FS_SHARPEN", "fs_sharpen")][..])] {
+                        (render3d::TEMPORAL_WGSL, &[("VS_MOTION", "vs_motion"), ("FS_MOTION", "fs_motion"), ("FS_RESOLVE", "fs_resolve"), ("FS_SHARPEN", "fs_sharpen")][..]),
+                        // (engine wave 1) the air
+                        (render3d::AIR_WGSL, &[("FS_SKY", "fs_sky"), ("FS_AIR", "fs_air"), ("FS_COMPOSE_AIR", "fs_compose_air"), ("FS_FINAL_AIR", "fs_final_air")][..]),
+                        (render3d::PARTICLES_AIR_WGSL, &[("FS_PARTICLE_AIR", "fs_particle_air")][..])] {
         match wgsl::compile(src, &opt) {
             Ok(o) => {
                 for (name, entry) in list {
@@ -1140,7 +1143,7 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
 
 fn gen_shaders(path: &str) -> i32 {
     let Some(v) = compile_shaders() else { return 1 };
-    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl, draw.wgsl + terrain.wgsl, skin.wgsl, draw.wgsl + look.wgsl, draw.wgsl + terrain.wgsl + look.wgsl + look_terrain.wgsl, hdr.wgsl, temporal.wgsl (shader::BASIS, no robustness); do not edit\n");
+    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl, draw.wgsl + terrain.wgsl, skin.wgsl, draw.wgsl + look.wgsl, draw.wgsl + terrain.wgsl + look.wgsl + look_terrain.wgsl, hdr.wgsl, temporal.wgsl, air.wgsl, particles_air.wgsl (with what lib.rs puts before them; shader::BASIS, no robustness); do not edit\n");
     for (name, w) in &v {
         s.push_str(&format!("pub const {name}: &[u32] = &[\n"));
         for row in w.chunks(10) {
@@ -1180,7 +1183,9 @@ fn shaders(t: &mut T) {
                                        ("VS_TERRAIN", render3d::VS_TERRAIN_SPV), ("FS_TERRAIN", render3d::FS_TERRAIN_SPV), ("VS_TERRAIN_DEPTH", render3d::VS_TERRAIN_DEPTH_SPV),
                                        ("CS_SKIN", render3d::CS_SKIN_SPV)];
     // (GAME2 wave 2b) the picture of style 1
-    let look: [(&str, &[u32]); 27] = [("VS_MOTION", render3d::VS_MOTION_SPV), ("FS_MOTION", render3d::FS_MOTION_SPV), ("FS_RESOLVE", render3d::FS_RESOLVE_SPV), ("FS_SHARPEN", render3d::FS_SHARPEN_SPV),
+    let look: [(&str, &[u32]); 33] = [("FS_SKY", render3d::FS_SKY_SPV), ("FS_AIR", render3d::FS_AIR_SPV), ("FS_COMPOSE_AIR", render3d::FS_COMPOSE_AIR_SPV), ("FS_FINAL_AIR", render3d::FS_FINAL_AIR_SPV),
+                                      ("FS_PARTICLE_AIR", render3d::FS_PARTICLE_AIR_SPV), ("FS_BLEND_LOOK_AIR", render3d::FS_BLEND_LOOK_AIR_SPV),
+                                      ("VS_MOTION", render3d::VS_MOTION_SPV), ("FS_MOTION", render3d::FS_MOTION_SPV), ("FS_RESOLVE", render3d::FS_RESOLVE_SPV), ("FS_SHARPEN", render3d::FS_SHARPEN_SPV),
                                       ("FS_LOOK", render3d::FS_LOOK_SPV), ("FS_LOOK_MASK", render3d::FS_LOOK_MASK_SPV), ("FS_LOOK_SPLIT", render3d::FS_LOOK_SPLIT_SPV),
                                       ("FS_LOOK_SPLIT_MASK", render3d::FS_LOOK_SPLIT_MASK_SPV), ("FS_BLEND_LOOK", render3d::FS_BLEND_LOOK_SPV),
                                       ("FS_TERRAIN_LOOK", render3d::FS_TERRAIN_LOOK_SPV), ("FS_TERRAIN_LOOK_SPLIT", render3d::FS_TERRAIN_LOOK_SPLIT_SPV),
