@@ -318,13 +318,13 @@ pub struct LebenBild {
     pub leute: crate::bild_leute::Stand,
     /// the workshop's bench
     pub bank: crate::bild_bank::Stand,
-    /// (experiment) the Tiger
-    pub panzer: Option<game2_core::panzer::Stand>,
+    /// (experiment) the tanks
+    pub gefecht: crate::bild_panzer::Gefechtsbild,
 }
 
 impl LebenBild {
     pub fn von(s: &game2_core::spiel::Spiel) -> LebenBild {
-        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), panzer: s.panzer.as_ref().map(|p| p.stand(&s.sim)) }
+        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), gefecht: crate::bild_panzer::Gefechtsbild::von(s) }
     }
 
     /// between two ticks (k: 0 the first, 1 the second)
@@ -334,10 +334,7 @@ impl LebenBild {
             verkehr: crate::bild_verkehr::Stand::zwischen(&a.verkehr, &b.verkehr, k),
             leute: crate::bild_leute::Stand::zwischen(&a.leute, &b.leute, k),
             bank: crate::bild_bank::Stand::zwischen(&a.bank, &b.bank, k),
-            panzer: match (&a.panzer, &b.panzer) {
-                (Some(x), Some(y)) => Some(game2_core::panzer::Stand::zwischen(x, y, k)),
-                (_, y) => *y,
-            },
+            gefecht: crate::bild_panzer::Gefechtsbild::zwischen(&a.gefecht, &b.gefecht, k),
         }
     }
 }
@@ -1104,7 +1101,7 @@ impl Szene {
     pub fn prepare(&mut self, w: u32, h: u32) -> gpu::Result<()> {
         let sofort = self.sofort() && !self.geduldig;
         // (experiment) the magnification of the Tiger's sight: the pieces in full detail and the sun's shadows reach as much farther
-        let nah = self.bild.leben.panzer.as_ref().filter(|p| self.bild.im_panzer && p.platz == game2_core::panzer::Platz::Richtschuetze).map_or(1.0, |p| p.zoom.clamp(1.0, 2.6));
+        let nah = self.bild.leben.gefecht.meiner().filter(|p| self.bild.im_panzer && p.platz == game2_core::panzer::Platz::Richtschuetze).map_or(1.0, |p| p.zoom.clamp(1.0, 2.6));
         let Some(g) = self.gpu.as_mut() else { return Ok(()) };
         if let Some(sh) = g.s.shadows().filter(|sh| (sh.distance - SCHATTEN * nah).abs() > 0.5) {
             g.s.set_shadows(Some(&Shadows { distance: SCHATTEN * nah, ..sh }))?;
@@ -1235,7 +1232,7 @@ impl Szene {
                 let place = game::Transform::new(place.pos, place.rot.mul(base.rot));
                 f.fig.update(s, &place, &f.model)
             };
-            let luke = self.bild.leben.panzer.as_ref().and_then(crate::bild_panzer::kommandant);
+            let luke = g.panzer.as_ref().and_then(|p| p.in_der_luke(&self.bild.leben.gefecht));
             match &self.bild.figur {
                 Some(fb) => setze(&mut fg.spieler, fb, &mut g.s, &fg.gang)?,
                 None if self.bild.faehrt => {
@@ -1294,7 +1291,7 @@ impl Szene {
             l.setzen(&mut g.r, &mut g.s, &leben.leute, leben.takt)?;
         }
         if let Some(p) = g.panzer.as_mut() {
-            p.setzen(&mut g.s, leben.panzer.as_ref(), leben.takt, self.bild.im_panzer)?;
+            p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer)?;
         }
         if let Some(b) = g.bank.as_mut() {
             b.setzen(&mut g.r, &mut g.s, &leben.bank)?;

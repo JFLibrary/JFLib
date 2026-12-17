@@ -27,12 +27,17 @@ use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, Me
 /// the textures' edge: materials that cover much of a vehicle, and the rest
 const TEXEL: u32 = 512;
 const TEXEL_KLEIN: u32 = 256;
-const GROSS: [&str; 9] = ["tiger_tarn", "bahn_rot", "bahn_hell", "eiche_hell", "lack_farbe", "fell", "wagenholz", "wagenbrett", "eiche"];
+const GROSS: [&str; 8] = ["bahn_rot", "bahn_hell", "eiche_hell", "lack_farbe", "fell", "wagenholz", "wagenbrett", "eiche"];
 
 /// the levels of detail: the share of a group's triangles, the largest error (m), shown below this share of the view's height
 const STUFEN: [(f64, f64, f32); 2] = [(0.30, 0.006, 0.28), (0.07, 0.03, 0.085)];
 /// a group is not drawn below this share of the view's height (at 1080 lines about 5 pixels)
 const WEG: f32 = 0.005;
+
+/// (experiment) a model or a material of a tank, by its name
+fn ist_panzer(name: &str) -> bool {
+    game2_core::bauart::Art::ALLE.iter().any(|a| name.strip_prefix(a.datei()).is_some_and(|r| r.is_empty() || r.starts_with('_')))
+}
 
 /// a material by its name and its tint
 struct Stoff {
@@ -97,8 +102,14 @@ impl Vorrat {
                 continue;
             }
             let n = if GROSS.contains(&m.name.as_str()) { TEXEL } else { TEXEL_KLEIN };
-            // (experiment: the Tiger's paint covers 3.2 m, its track and steel are seen from close by)
-            let n = if m.name.starts_with("tiger_") { 2 * n } else { n };
+            // (experiment: a tank's paint covers some metres, its track and steel are seen from close by)
+            let n = if m.name.starts_with("panzer_") {
+                TEXEL
+            } else if ist_panzer(&m.name) {
+                if m.name.ends_with("_tarn") || m.name.ends_with("_lack") { 2 * TEXEL } else { TEXEL }
+            } else {
+                n
+            };
             let t = [
                 self.textur(r, doc, ordner, &m.base_color_texture, n, true)?,
                 self.textur(r, doc, ordner, &m.normal_texture, n, false)?,
@@ -198,6 +209,28 @@ pub struct Fertig {
     /// where it was read (its textures lie there)
     pub ordner: String,
     gruppen: Vec<(&'static str, Vec<FertigTeil>)>,
+}
+
+impl Fertig {
+    /// (experiment) a group's triangles at full detail
+    pub fn dreiecke(&self, name: &str) -> Vec<[[f32; 3]; 3]> {
+        let teile = self.gruppen.iter().filter(|g| g.0 == name).flat_map(|g| &g.1);
+        teile.flat_map(|t| t.voll.ix.chunks_exact(3).map(|i| [t.voll.p[i[0] as usize], t.voll.p[i[1] as usize], t.voll.p[i[2] as usize]])).collect()
+    }
+
+    /// (experiment) another group: one's mirror image, front to back
+    pub fn spiegeln(&mut self, von: &str, name: &'static str) {
+        let Some(g) = self.gruppen.iter().find(|g| g.0 == von) else { return };
+        let um = |r: &Roh| Roh {
+            stoff: r.stoff,
+            p: r.p.iter().map(|p| [p[0], p[1], -p[2]]).collect(),
+            n: r.n.iter().map(|p| [p[0], p[1], -p[2]]).collect(),
+            uv: r.uv.clone(),
+            ix: r.ix.chunks_exact(3).flat_map(|i| [i[0], i[2], i[1]]).collect(),
+        };
+        let teile = g.1.iter().map(|t| FertigTeil { voll: um(&t.voll), stufen: t.stufen.iter().map(|(r, u)| (um(r), *u)).collect() }).collect();
+        self.gruppen.push((name, teile));
+    }
 }
 
 type Fach = Arc<SpinLock<Option<Result<Option<Fertig>, String>>>>;
@@ -348,8 +381,8 @@ impl Modell {
         let e = |x: gpu::GpuError| format!("{x}");
         v.texturen(r, &f.doc, &f.ordner).map_err(e)?;
         let mut gruppen = Vec::new();
-        // (experiment: the Tiger's groups are from a link of 73 cm to a hull of 6 m; the shares of STUFEN and WEG are those of a car of 4 m)
-        let klein = f.ordner.ends_with("/tiger");
+        // (experiment: a tank's groups are from a link of 73 cm to a hull of 7 m; the shares of STUFEN and WEG are those of a car of 4 m)
+        let klein = f.ordner.rsplit('/').next().is_some_and(ist_panzer);
         for (name, liste) in &f.gruppen {
             let mut teile = Vec::new();
             let ecken = || liste.iter().flat_map(|t| t.voll.p.iter());

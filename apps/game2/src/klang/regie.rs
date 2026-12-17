@@ -147,6 +147,12 @@ pub fn angaben(t: Ton) -> Angaben {
         Ton::Einschlag => (0.8, inv(14.0, 1200.0), K::Eigen, G),
         Ton::Mg => (0.42, inv(14.0, 1500.0), K::Eigen, G),
         Ton::Gurt => (0.3, inv(4.0, 60.0), K::Eigen, G),
+        Ton::Abpraller => (0.75, inv(16.0, 1400.0), K::Eigen, G),
+        Ton::Panzertreffer => (0.85, inv(18.0, 1500.0), K::Eigen, G),
+        Ton::KetteRiss => (0.6, inv(12.0, 600.0), K::Eigen, G),
+        Ton::Stichflamme => (0.8, inv(14.0, 900.0), K::Eigen, G),
+        Ton::Explosion => (1.0, inv(32.0, 4000.0), K::Eigen, G),
+        Ton::Aufschlag => (0.85, inv(14.0, 900.0), K::Eigen, G),
     };
     Angaben { pegel, weit, klasse, schiene }
 }
@@ -763,6 +769,12 @@ impl Regie {
                 LautArt::Einschlag => Ton::Einschlag,
                 LautArt::Mg => Ton::Mg,
                 LautArt::Gurt => Ton::Gurt,
+                LautArt::Abpraller => Ton::Abpraller,
+                LautArt::Treffer => Ton::Panzertreffer,
+                LautArt::KetteRiss => Ton::KetteRiss,
+                LautArt::Stichflamme => Ton::Stichflamme,
+                LautArt::Explosion => Ton::Explosion,
+                LautArt::Aufschlag => Ton::Aufschlag,
             };
             self.spiel(h, post, Wurf::neu(t, l.ort + Vec3::new(0.0, 1.2, 0.0)));
         }

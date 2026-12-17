@@ -79,6 +79,7 @@ mod t_kamera;
 mod t_klang;
 mod t_leben;
 mod t_menu;
+mod t_gefecht;
 mod t_panzer;
 mod t_passanten;
 mod t_reparatur;
@@ -221,6 +222,12 @@ fn run() -> i32 {
         return bilder_verkehr::run(&dir);
     }
     // (experiment) the Tiger in the town
+    if let Some(n) = arg("--panzer-schlacht") {
+        return t_gefecht::schlacht(n.parse().unwrap_or(1));
+    }
+    if flag("--panzer-plaetze") {
+        return t_gefecht::plaetze();
+    }
     if let Some(dir) = arg("--panzer-bilder") {
         return t_panzer::bilder(&dir);
     }

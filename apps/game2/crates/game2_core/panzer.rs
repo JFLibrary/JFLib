@@ -1,23 +1,25 @@
-// panzer -- (experiment) the Tiger: a tracked vehicle of 57 t the player can climb into.  Nothing of the story knows it; it is there
-// only after Spiel::panzer_aufstellen (the window calls it in the whole town), so every scripted play stays as it was.
+// panzer -- (experiment) a tank: a tracked vehicle the player can climb into, or that its own crew drives (panzer_ki.rs).  Which one it is and
+// what it can do says bauart.rs; who meets whom with what, gefecht.rs.  Nothing of the story knows it; tanks are there only after
+// Spiel::panzer_aufstellen (the window calls it in the whole town), so every scripted play stays as it was.
 //
-//   Panzer       its state: the hull's body, two tracks with eight road wheels each, the turret, the gun, the hatch, the aerial
-//   vor_schritt  before the physics' step: what the driver wants, the springs, the tracks' grip on the ground, the turret
-//   nach_schritt after it: what follows the hull (the aerial swings, a parked tank comes to rest)
+//   Panzer       its state: the hull's body, two tracks with their road wheels, the turret, the gun, the hatch, the aerials, what is broken
+//   vor_schritt  before the physics' step: what the driver wants, the springs, the tracks' grip on the ground, the turret, the guns
+//   nach_schritt after it: what follows the hull (the aerials swing, a parked tank comes to rest)
 //   Stand        what a picture needs, mixed between two ticks (src/bild_panzer.rs)
-//   kettenweg, glieder   where the 96 links of a track lie for the wheels' heights of the moment
+//   kettenweg, glieder   where the links of a track lie for the wheels' heights of the moment, and those of a torn one
 //
-// The seats (2026-12-17).  Who sits where is who the player is: the driver looks out of his visor and has the bow machine gun, the gunner
-// looks through the sight beside the gun, turns the turret and fires the gun and the machine gun beside it, the commander stands in the
-// hatch (the camera behind the tank) and leaves the turret alone.  The driver and the commander drive it; the gunner does not: his keys
-// (W A S D) are the turret's and the gun's, the tank rolls out.  The turret turns as fast as the real one's motor let it, the
-// finer the sight the slower, and only while a key is held; the sight is fixed to the gun.
+// The seats (2026-12-17).  Who sits where is who the player is: the driver looks out of his visor and has the bow machine gun where there is
+// one, the gunner looks through the sight beside the gun, turns the turret and fires the gun and the machine gun beside it, the
+// commander stands in the hatch (the camera behind the tank) and leaves the turret alone.  The driver and the commander drive it; the
+// gunner does not: his keys (W A S D) are the turret's and the gun's, the tank rolls out.  The turret turns as fast as the real one's
+// motor let it, the finer the sight the slower, and only while a key is held; the sight is fixed to the gun.  Where there is a bow machine
+// gun the driver's seat has a second eye: the wheel changes between the visor and that gun's own little telescope.
 //
-// A shell flies: its time and its drop are those of 773 m/s, and the marks of the sight are right for them.  Both guns and the sight stand
-// beside each other: what is fired goes to the point the sight's middle shows.
+// A shell flies (gefecht.rs): its time and its drop are its own, and the marks of the sight are right for them.  Both guns and the
+// sight stand beside each other: what is fired goes to the point the sight's middle shows.
 //
-// The frame is the model's (content/fahrzeuge/tiger_*.jfs): front +z, +x left, the ground at y = 0, z = 0 the middle of the track
-// on the ground.  The body's origin is MITTE in it.
+// The frame is the model's (content/fahrzeuge/PANZER.md): front +z, +x left, the ground at y = 0, z = 0 the middle of the track
+// on the ground.  The body's origin is Bauart::mitte in it.
 //
 // How it drives.  Each road wheel looks down with six rays (three along its rim, so that it climbs a kerb instead of jumping onto
 // it, on two lines across the track's width), its spring pushes the hull up, and what weight it carries is what its piece of track can
@@ -25,6 +27,8 @@
 // at most the grip times the weight.  Steering is the two tracks at different speeds; the hull turns against the tracks'
 // scrubbing, so it turns less than the tracks would alone, as the real thing does.
 
+use alloc::format;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use game::interact::Usable;
@@ -32,112 +36,43 @@ use game::{Entity, Pose, Transform, View, World};
 use physics::math::{atan2, clamp, sincos, sqrt};
 use physics::{BodyId, Filter, Iso, MassProps, Mat3, Quat, RigidBody, Shape, Simulation, Vec3};
 
+pub use crate::bauart::ACHSEN;
+use crate::bauart::{Bauart, Stabil, Teil};
+use crate::beschuss::{strahl, Treff, Ziel};
 use crate::spiel::{DT, REICHWEITE};
 use crate::umfeld::{Laut, LautArt};
-use crate::welt::{EBENE_AUTO, EBENE_LEUTE, EBENE_TUER, EBENE_WELT};
+use crate::welt::{EBENE_AUTO, EBENE_LEUTE, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
 
-// ---- the dimensions (tiger_masse.jfs has the same: t_panzer.rs compares them)
-pub const ACHSEN: usize = 8;
-pub const ABSTAND: f64 = 0.515;
-pub const ROLLE_R: f64 = 0.40;
-pub const ROLLE_Y: f64 = 0.487;
-pub const SPUR: f64 = 1.415;
-pub const ARM: f64 = 0.430;
-pub const ARM_Y: f64 = 0.700;
-pub const GLIEDER: usize = 96;
-pub const TEILUNG: f64 = 0.130;
-pub const BOLZEN_Y: f64 = 0.052;
-pub const AUF_ROLLE: f64 = 0.035;
-pub const ZAEHNE: f64 = 20.0;
-pub const TRIEB: [f64; 2] = [2.550, 0.760];
-pub const LEIT: [f64; 2] = [-2.450, 0.660];
-pub const LEIT_R: f64 = 0.300;
-pub const DACH: f64 = 1.780;
-pub const TURM_Z: f64 = 0.150;
-pub const ZAPFEN: [f64; 2] = [0.425, 0.860];
-pub const MUENDUNG: f64 = 4.300;
-pub const RUECKLAUF: f64 = 0.580;
-pub const KUPPEL: [f64; 2] = [0.460, -0.300];
-pub const KUPPEL_Y: f64 = 1.100;
-/// the middle of the bow machine gun's ball in the front plate
-pub const BUG_MG: [f64; 3] = [-0.620, 1.535, 1.935];
-
-/// the driver's eye at his visor, the gunner's at the sight's front lens (in the gun's frame), the machine gun's muzzle beside the gun
-pub const SEHSCHLITZ: Vec3 = Vec3::new(0.62, 1.555, 2.06);
-pub const OPTIK: Vec3 = Vec3::new(0.445, 0.055, 0.36);
-pub const TURM_MG: Vec3 = Vec3::new(-0.420, 0.030, 0.36);
-
-/// the sprocket's pitch circle
-pub const TRIEB_R: f64 = ZAEHNE * TEILUNG / core::f64::consts::TAU;
-
-/// the hull's box: its middle in the model's frame, half its size (its underside 55 cm over the ground: lower things are climbed)
-pub const MITTE: Vec3 = Vec3::new(0.0, 1.18, 0.0);
-pub const HALB: Vec3 = Vec3::new(1.80, 0.62, 3.00);
-pub const MASSE: f64 = 57_000.0;
-
-/// the springs: their strength, their damping, how far a wheel drops below its rest and rises above it
-const FEDER: f64 = 330_000.0;
-const DAEMPFER: f64 = 26_000.0;
-const AUS: f64 = 0.13;
-const EIN: f64 = 0.17;
-const ANSCHLAG: f64 = 1_400_000.0;
-/// the spring pressed in by the weight at rest
-const RUHE: f64 = MASSE * 9.81 / (2.0 * ACHSEN as f64 * FEDER);
+const GRAD: f64 = core::f64::consts::PI / 180.0;
 
 /// the grip along the track and across it
 const GRIFF: f64 = 0.95;
 const GRIFF_QUER: f64 = 0.55;
-
-/// forwards and backwards at most (m/s: 38 and 11 km/h), the push, the brake, rolling out (m/s²)
-pub const VOR: f64 = 10.5;
-pub const ZURUECK: f64 = 3.2;
-const ANZUG: f64 = 1.9;
 const BREMSE: f64 = 4.5;
 const AUSROLLEN: f64 = 1.3;
-/// turning on the spot (rad/s), the sideways pull a bend may have at speed (m/s²), how fast the turn builds up
-const WENDEN: f64 = 0.44;
+/// the sideways pull a bend may have at speed (m/s²), how fast the turn builds up
 const KURVE: f64 = 2.8;
 const WENDEN_AUF: f64 = 1.6;
 /// the tracks go this much faster against each other than the hull turns: they scrub
 const SCHLUPF: f64 = 1.1;
 
-const GRAD: f64 = core::f64::consts::PI / 180.0;
-
-/// the turret turns 8.51 degrees a second at most (its motor; a whole turn takes 42 s), the gun goes up and down with the handwheel
-pub const TURM_TEMPO: f64 = 8.51 * GRAD;
-const TURM_AUF: f64 = 0.6;
-const ROHR_TEMPO: f64 = 5.0 * GRAD;
-const ROHR_AUF: f64 = 0.45;
-pub const ROHR_UNTEN: f64 = -8.0 * GRAD;
-pub const ROHR_OBEN: f64 = 17.0 * GRAD;
-
-/// the sight's magnifications (2.5 and 5 are the real one's, the first to look around), and the share of their speed turret and gun
-/// have at each: the finer the sight, the finer the hand
-pub const ZOOM: [f64; 3] = [1.5, 2.5, 5.0];
-pub const ZOOM_TEMPO: [f64; 3] = [1.0, 0.62, 0.30];
-
-/// the driver turns his head this far behind the visor; the bow machine gun's ball
-pub const KOPF_SEITE: f64 = 38.0 * GRAD;
-pub const KOPF_HOCH: [f64; 2] = [-17.0 * GRAD, 15.0 * GRAD];
-pub const BUG_SEITE: f64 = 15.0 * GRAD;
+/// the driver turns his head this far behind the visor; the bow machine gun's ball; its barrel in front of the ball's middle
+pub const KOPF_SEITE: f64 = 26.0 * GRAD;
+pub const KOPF_HOCH: [f64; 2] = [-12.0 * GRAD, 12.0 * GRAD];
+pub const BUG_SEITE: f64 = 19.0 * GRAD;
 pub const BUG_HOCH: [f64; 2] = [-10.0 * GRAD, 15.0 * GRAD];
 const BUG_TEMPO: f64 = 1.5;
+pub const BUG_ROHR: f64 = 0.30;
+/// the height of the picture in the visor, in that gun's own telescope (the real one shows 18 degrees, 1.8 times as large)
+pub const SCHLITZ_FELD: f64 = 34.0 * GRAD;
+pub const KZF_FELD: f64 = 20.0 * GRAD;
 
-/// a round is loaded in this many seconds; what the shot does to the hull (N s), to what it meets
-pub const LADEZEIT: f64 = 4.0;
-const RUECKSTOSS: f64 = 26_000.0;
-const WUCHT: f64 = 9_000.0;
-/// how far a shell is followed, its speed at the muzzle, the rounds aboard
+/// how far a shell is followed
 pub const WEIT: f64 = 2000.0;
-pub const V0: f64 = 773.0;
-pub const GRANATEN: u32 = 92;
 /// what is nearer is fired at as if it were here (the sight stands 45 cm beside the gun)
 const NAECHSTES: f64 = 30.0;
 
-/// the machine guns: shots a second, rounds in a belt, rounds aboard for each, seconds to put a new belt in, their spread (rad), how far
-pub const MG_TEMPO: f64 = 14.0;
-pub const GURT: u32 = 150;
-pub const MG_VORRAT: u32 = 2250;
+/// seconds to put a new belt into a machine gun, its spread (rad), how far it fires
 pub const GURTZEIT: f64 = 4.5;
 const MG_STREUT: f64 = 0.0016;
 pub const MG_WEIT: f64 = 900.0;
@@ -145,6 +80,8 @@ const MG_WUCHT: f64 = 9.0;
 
 /// the hatch opens or shuts in this time (s)
 const LUKE_ZEIT: f64 = 0.7;
+/// a torn track lies on the ground after this time
+const KETTE_FAELLT: f64 = 0.7;
 
 /// a road wheel
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -210,16 +147,18 @@ pub struct Mg {
 }
 
 impl Mg {
-    const VOLL: Mg = Mg { gurt: GURT, vorrat: MG_VORRAT, laedt: 0.0, naechster: 0.0 };
+    fn voll(b: &Bauart) -> Mg {
+        Mg { gurt: b.w.gurt, vorrat: b.w.mg_vorrat, laedt: 0.0, naechster: 0.0 }
+    }
 
     /// a tick with the trigger held or not -> a shot falls
-    fn tick(&mut self, abzug: bool) -> bool {
+    fn tick(&mut self, b: &Bauart, abzug: bool) -> bool {
         // (what is over of a tick counts for the next shot)
         self.naechster = (self.naechster - DT).max(-DT);
         if self.laedt > 0.0 {
             self.laedt = (self.laedt - DT).max(0.0);
             if self.laedt == 0.0 {
-                let n = self.vorrat.min(GURT);
+                let n = self.vorrat.min(b.w.gurt);
                 (self.gurt, self.vorrat) = (n, self.vorrat - n);
             }
             return false;
@@ -234,7 +173,7 @@ impl Mg {
             return false;
         }
         self.gurt -= 1;
-        self.naechster += 1.0 / MG_TEMPO;
+        self.naechster += 1.0 / b.w.mg_tempo;
         true
     }
 }
@@ -250,6 +189,8 @@ pub struct Kugel {
     /// how far it goes, what it meets there
     pub weit: f64,
     pub treffer: Option<(Vec3, Vec3)>,
+    /// that is a tank's armour: it glances off
+    pub stahl: bool,
     /// a tracer
     pub leucht: bool,
 }
@@ -257,16 +198,90 @@ pub struct Kugel {
 /// the bullets a picture may still have to show (both guns fire 28 a second)
 pub const KUGELN: usize = 8;
 
-/// where a shell went
+/// the last shell that left the gun (gefecht.rs lets it fly)
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Schuss {
     /// which one it is (1 the first)
     pub nr: u32,
     pub muendung: Vec3,
     pub richtung: Vec3,
-    /// what it meets: the place, the surface's direction; how long it flies there (s)
-    pub treffer: Option<(Vec3, Vec3)>,
-    pub flug: f64,
+}
+
+/// what its crew wants of it in a tick (panzer_ki.rs)
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Auftrag {
+    pub vor: f64,
+    pub seite: f64,
+    pub bremse: bool,
+    /// the gun goes there: to the left in the hull's frame, up
+    pub richten: Option<[f64; 2]>,
+    pub feuer: bool,
+    pub mg: bool,
+}
+
+/// whose hands are on it
+#[derive(Clone, Copy, Debug)]
+pub enum Hand<'a> {
+    Niemand,
+    Spieler(&'a Befehl),
+    Besatzung(&'a Auftrag),
+}
+
+/// how a tank ends
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ende {
+    /// knocked out, given up
+    Beschaedigt,
+    Ausgebrannt,
+}
+
+/// the end under way and after it
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Untergang {
+    pub ende: Ende,
+    /// seconds since it began
+    pub seit: f64,
+    /// the ammunition goes up: after some flames from the hatches the turret flies
+    pub knall: bool,
+    /// it is the wreck by now
+    pub wrack: bool,
+    /// the turret lies somewhere else: its body
+    pub turm_ab: Option<BodyId>,
+}
+
+/// what the crew mends
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Flick {
+    Kette(usize),
+    /// a part by its number in Bauart::module
+    Modul(usize),
+}
+
+/// what is left of it
+#[derive(Clone, Debug, PartialEq)]
+pub struct Schaden {
+    /// the whole tank: 1 .. 0
+    pub struktur: f64,
+    /// the parts of Bauart::module: 1 .. 0
+    pub teile: Vec<f64>,
+    /// the tracks: 0 whole, else the seconds since they tore
+    pub kette: [f64; 2],
+    /// for the picture: 0 on its wheels .. 1 on the ground
+    pub liegt: [f64; 2],
+    /// seconds it has been burning (0: it is not), what is left to put that out with
+    pub brennt: f64,
+    pub loescher: u8,
+    /// what is being mended: the seconds left, all of them
+    pub flickt: Option<(Flick, f64, f64)>,
+    /// the ammunition behind the doors has gone
+    pub abgeblasen: bool,
+    pub ende: Option<Untergang>,
+}
+
+impl Schaden {
+    fn heil(b: &Bauart) -> Schaden {
+        Schaden { struktur: 1.0, teile: alloc::vec![1.0; b.module.len()], kette: [0.0; 2], liegt: [0.0; 2], brennt: 0.0, loescher: b.w.loescher, flickt: None, abgeblasen: false, ende: None }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -283,8 +298,16 @@ pub struct Panzer {
     pub mg: [Mg; 2],
     pub kugeln: [Option<Kugel>; KUGELN],
     geschossen: u32,
-    /// the shell under way: the body it will meet
-    ziel: Option<BodyId>,
+    pub bau: Arc<Bauart>,
+    /// its number among the tanks
+    pub nr: usize,
+    pub schaden: Schaden,
+    /// the driver looks through the bow machine gun's telescope
+    pub kzf: bool,
+    /// where the gun points in the world (a stabilised one stays there)
+    halten: Option<Vec3>,
+    /// a shell leaves the gun in this tick: from where, which way
+    pub abschuss: Option<(Vec3, Vec3)>,
     /// what is heard of this tick
     pub laute: Vec<Laut>,
     pub koerper: BodyId,
@@ -321,16 +344,19 @@ pub fn lage_von(ort: Vec3, gier: f64) -> Iso {
     Iso::new(ort, Quat::from_axis_angle(Vec3::Y, gier + core::f64::consts::PI))
 }
 
-fn drehkoerper(iso: &Iso) -> RigidBody {
-    let mut b = *iso;
-    b.pos = iso.transform_point(MITTE);
-    let (h, l, m) = (2.2, 6.0, 3.4);
-    let k = MASSE / 12.0;
-    RigidBody::dynamic(Shape::cuboid(HALB), b)
-        .with_mass(MassProps::new(MASSE, Vec3::new(0.0, -0.12, 0.0), Mat3::diagonal(Vec3::new(k * (h * h + l * l), k * (m * m + l * l), k * (m * m + h * h)))))
+fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
+    let mut o = *iso;
+    o.pos = iso.transform_point(b.mitte);
+    let (h, l, m) = (2.0 * b.halb.y + 0.96, 2.0 * b.halb.z, 2.0 * b.halb.x - 0.2);
+    let k = b.w.masse / 12.0;
+    RigidBody::dynamic(Shape::cuboid(b.halb), o)
+        .with_mass(MassProps::new(b.w.masse, Vec3::new(0.0, -0.12, 0.0), Mat3::diagonal(Vec3::new(k * (h * h + l * l), k * (m * m + l * l), k * (m * m + h * h)))))
         .with_friction(0.35)
-        .with_layers(EBENE_AUTO, EBENE_WELT | EBENE_TUER | EBENE_AUTO)
+        .with_layers(EBENE_PANZER, EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER)
 }
+
+/// what "use" says beside each kind
+const HINWEIS: [&str; 4] = ["In den Tiger steigen", "In den Sherman steigen", "In den Leopard 2 steigen", "In den Abrams steigen"];
 
 /// towards a value by at most a step
 fn hin(jetzt: f64, soll: f64, schritt: f64) -> f64 {
@@ -338,21 +364,25 @@ fn hin(jetzt: f64, soll: f64, schritt: f64) -> f64 {
 }
 
 impl Panzer {
-    pub fn neu(sim: &mut Simulation, dinge: &mut World, ort: Vec3, gier: f64) -> Panzer {
+    pub fn neu(sim: &mut Simulation, dinge: &mut World, bau: &Arc<Bauart>, nr: usize, ort: Vec3, gier: f64) -> Panzer {
         let l = lage_von(ort, gier);
-        let koerper = sim.add(drehkoerper(&l)).expect("der Panzer");
-        let ding = dinge.spawn_with((Pose::new(Transform::new(l.transform_point(MITTE), l.rot)), Usable::boxed(Vec3::new(0.0, 0.25, 0.0), Vec3::new(1.95, 1.25, 3.1), "In den Tiger steigen", "panzer").with_reach(REICHWEITE).with_body(koerper)));
+        let koerper = sim.add(drehkoerper(bau, &l)).expect("der Panzer");
+        let kasten = Vec3::new(bau.halb.x + 0.15, bau.halb.y + 0.63, bau.halb.z + 0.1);
+        let ding = dinge.spawn_with((Pose::new(Transform::new(l.transform_point(bau.mitte), l.rot)), Usable::boxed(Vec3::new(0.0, 0.25, 0.0), kasten, HINWEIS[bau.art.nr()], &format!("panzer:{nr}")).with_reach(REICHWEITE).with_body(koerper)));
         Panzer {
             platz: Platz::default(),
             stufe: 0,
-            zoom: ZOOM[0],
+            zoom: bau.w.zoom[0],
             kopf: [0.0; 2],
             bug: [0.0; 2],
-            granaten: GRANATEN,
-            mg: [Mg::VOLL; 2],
+            granaten: bau.w.granaten,
+            mg: [Mg::voll(bau); 2],
             kugeln: [None; KUGELN],
             geschossen: 0,
-            ziel: None,
+            schaden: Schaden::heil(bau),
+            kzf: false,
+            halten: None,
+            abschuss: None,
             laute: Vec::new(),
             koerper,
             ding,
@@ -373,13 +403,68 @@ impl Panzer {
             gas: 0.0,
             ruhig: 0,
             ort,
+            bau: bau.clone(),
+            nr,
         }
+    }
+
+    /// out of the world again (its turret too)
+    pub fn weg(&self, sim: &mut Simulation, dinge: &mut World) {
+        sim.remove(self.koerper);
+        if let Some(k) = self.schaden.ende.and_then(|e| e.turm_ab) {
+            sim.remove(k);
+        }
+        dinge.despawn(self.ding);
     }
 
     /// the model's frame in the world
     pub fn lage(&self, sim: &Simulation) -> Iso {
         let i = sim.iso(self.koerper).unwrap_or(Iso::IDENTITY);
-        Iso::new(i.transform_point(-MITTE), i.rot)
+        Iso::new(i.transform_point(-self.bau.mitte), i.rot)
+    }
+
+    /// what the others see of it
+    pub fn als_ziel(&self, sim: &Simulation) -> Ziel {
+        let e = self.schaden.ende;
+        Ziel {
+            bau: self.bau.clone(),
+            lage: self.lage(sim),
+            turm: self.turm,
+            rohr: self.rohr,
+            tempo: sim.velocity(self.koerper).map_or(Vec3::ZERO, |v| v.0),
+            turm_da: e.is_none_or(|e| e.turm_ab.is_none()),
+            wrack: e.is_some(),
+        }
+    }
+
+    // ---- what still works
+
+    /// the worst of the parts of a kind (1 whole .. 0 gone; 1 where it has none)
+    pub fn teil(&self, f: impl Fn(Teil) -> bool) -> f64 {
+        self.bau.module.iter().zip(&self.schaden.teile).filter(|(m, _)| f(m.teil)).map(|(_, h)| *h).fold(1.0, f64::min)
+    }
+
+    pub fn zerstoert(&self) -> bool {
+        self.schaden.ende.is_some()
+    }
+
+    /// it can drive
+    pub fn faehrt(&self) -> bool {
+        !self.zerstoert() && self.schaden.kette == [0.0; 2] && self.teil(|t| matches!(t, Teil::Motor | Teil::Getriebe)) > 0.0
+    }
+
+    /// the share of its speed the turret has left
+    fn kranz(&self) -> f64 {
+        let k = self.teil(|t| t == Teil::Turmkranz);
+        if k <= 0.0 { 0.0 } else { 0.35 + 0.65 * k }
+    }
+
+    pub fn kanone_ganz(&self) -> bool {
+        self.teil(|t| t == Teil::Geschuetz) > 0.0
+    }
+
+    pub fn optik_ganz(&self) -> bool {
+        self.teil(|t| t == Teil::Optik) > 0.0
     }
 
     /// its speed ahead (m/s)
@@ -390,29 +475,29 @@ impl Panzer {
 
     /// the turret's yaw in the world (as everywhere: -Z at 0)
     pub fn richtung(&self, sim: &Simulation) -> f64 {
-        let r = turm_iso(&self.lage(sim), self.turm).rot.rotate(Vec3::new(0.0, 0.0, 1.0));
+        let r = turm_iso(&self.bau, &self.lage(sim), self.turm).rot.rotate(Vec3::new(0.0, 0.0, 1.0));
         atan2(-r.x, -r.z)
     }
 
     /// the share of the next round that is loaded
     pub fn geladen(&self) -> f64 {
-        (self.seit / LADEZEIT).min(1.0)
+        (self.seit / self.ladezeit()).min(1.0)
     }
 
-    /// the filter that does not see it
-    fn sicht(&self, maske: u32) -> Filter {
-        Filter::mask(maske).excluding(self.koerper)
+    /// seconds for a round (longer once the rack beside the loader has gone)
+    pub fn ladezeit(&self) -> f64 {
+        self.bau.w.ladezeit * if self.schaden.abgeblasen { 1.8 } else { 1.0 }
     }
 
     /// the gun's frame in the world
     fn rohr_lage(&self, l: &Iso) -> Iso {
-        turm_iso(l, self.turm).mul(&rohr_iso(self.rohr))
+        turm_iso(&self.bau, l, self.turm).mul(&rohr_iso(&self.bau, self.rohr))
     }
 
     /// where the bore points now: the muzzle, the direction
     pub fn bohrung(&self, sim: &Simulation) -> (Vec3, Vec3) {
         let s = self.rohr_lage(&self.lage(sim));
-        (s.transform_point(Vec3::new(0.0, 0.0, MUENDUNG)), s.rot.rotate(VORN))
+        (s.transform_point(Vec3::new(0.0, 0.0, self.bau.muendung)), s.rot.rotate(VORN))
     }
 
     /// the player's eye in the two seats inside (None: the commander, whose camera is the game's)
@@ -422,83 +507,98 @@ impl Panzer {
             Platz::Kommandant => return None,
             Platz::Richtschuetze => {
                 let s = self.rohr_lage(&l);
-                (s.transform_point(OPTIK), s.rot)
+                (s.transform_point(self.bau.optik), s.rot)
             }
-            Platz::Fahrer => (l.transform_point(SEHSCHLITZ), l.rot.mul(dreh(self.kopf))),
+            // (through the telescope in the ball: beside its gun, where that points)
+            Platz::Fahrer if self.kzf => {
+                let s = bug_iso(&self.bau, &l, self.bug);
+                (s.transform_point(Vec3::new(-0.06, 0.05, 0.10)), s.rot)
+            }
+            Platz::Fahrer => (l.transform_point(self.bau.sehschlitz), l.rot.mul(dreh(self.kopf))),
         };
         Some(View { eye: auge, forward: rot.rotate(VORN), up: rot.rotate(Vec3::Y) })
     }
 
     /// the vertical field of view of the seat when the game's own is `feld`
     pub fn blickfeld(&self, feld: f64) -> f64 {
-        if self.platz != Platz::Richtschuetze {
-            return feld;
+        match self.platz {
+            Platz::Kommandant => feld,
+            Platz::Fahrer => if self.kzf { KZF_FELD } else { SCHLITZ_FELD },
+            Platz::Richtschuetze => {
+                let (s, c) = sincos(0.5 * feld);
+                2.0 * atan2(s, c * self.zoom)
+            }
         }
-        let (s, c) = sincos(0.5 * feld);
-        2.0 * atan2(s, c * self.zoom)
     }
 
     /// the share of their speed the turret and the gun have at the sight's magnification now
     pub fn fein(&self) -> f64 {
-        let k = if self.zoom < ZOOM[1] { 0 } else { 1 };
-        let u = clamp((self.zoom - ZOOM[k]) / (ZOOM[k + 1] - ZOOM[k]), 0.0, 1.0);
-        ZOOM_TEMPO[k] + (ZOOM_TEMPO[k + 1] - ZOOM_TEMPO[k]) * u
+        let (z, t) = (&self.bau.w.zoom, &self.bau.w.zoom_tempo);
+        let k = if self.zoom < z[1] { 0 } else { 1 };
+        let u = clamp((self.zoom - z[k]) / (z[k + 1] - z[k]), 0.0, 1.0);
+        t[k] + (t[k + 1] - t[k]) * u
     }
 
     /// what the middle of a view shows, at least NAECHSTES away
-    fn blickpunkt(&self, sim: &Simulation, v: &View, weit: f64) -> Vec3 {
-        let t = sim.world().ray_cast(v.eye, v.forward, weit, &self.sicht(EBENE_WELT | EBENE_TUER | EBENE_AUTO)).map_or(weit, |(_, h)| h.t);
+    fn blickpunkt(&self, sim: &Simulation, ziele: &[Ziel], v: &View, weit: f64) -> Vec3 {
+        let t = strahl(sim, ziele, Some(self.nr), v.eye, v.forward, weit).map_or(weit, |h| h.t);
         v.eye + v.forward * t.max(NAECHSTES)
     }
 
     /// what the bow machine gun would hit now, whether the driver's view is within its ball's reach
-    pub fn bug_ziel(&self, sim: &Simulation) -> (Vec3, bool) {
+    pub fn bug_ziel(&self, sim: &Simulation, ziele: &[Ziel]) -> (Vec3, bool) {
         let l = self.lage(sim);
-        let (von, r) = bug_rohr(&l, self.bug);
-        let p = sim.world().ray_cast(von, r, MG_WEIT, &self.sicht(EBENE_WELT | EBENE_TUER | EBENE_AUTO)).map_or(von + r * MG_WEIT, |(_, h)| h.point);
-        let drin = self.kopf[0].abs() <= BUG_SEITE + 0.03 && self.kopf[1] >= BUG_HOCH[0] - 0.03 && self.kopf[1] <= BUG_HOCH[1] + 0.03;
+        let (von, r) = bug_rohr(&self.bau, &l, self.bug);
+        let p = strahl(sim, ziele, Some(self.nr), von, r, MG_WEIT).map_or(von + r * MG_WEIT, |h| h.ort);
+        let drin = self.kzf || self.kopf[0].abs() <= BUG_SEITE + 0.03 && self.kopf[1] >= BUG_HOCH[0] - 0.03 && self.kopf[1] <= BUG_HOCH[1] + 0.03;
         (p, drin)
     }
 
     /// somebody climbs in: the racks are full
     pub fn auffuellen(&mut self) {
-        (self.granaten, self.mg) = (GRANATEN, [Mg::VOLL; 2]);
+        (self.granaten, self.mg) = (self.bau.w.granaten, [Mg::voll(&self.bau); 2]);
     }
 
-    /// before the physics' step.  `b`: the driver's wishes (None: nobody is in it)
-    pub fn vor_schritt(&mut self, sim: &mut Simulation, b: Option<&Befehl>) {
+    /// before the physics' step.  `ziele`: the tanks as this tick began
+    pub fn vor_schritt(&mut self, sim: &mut Simulation, ziele: &[Ziel], hand: Hand) {
+        let bau = self.bau.clone();
+        // (nobody is in a wreck)
+        let hand = if self.zerstoert() { Hand::Niemand } else { hand };
+        let b = if let Hand::Spieler(b) = hand { Some(b) } else { None };
+        let bemannt = !matches!(hand, Hand::Niemand);
         let Some(iso) = sim.iso(self.koerper) else { return };
         let Some((v, _)) = sim.velocity(self.koerper) else { return };
-        let l = Iso::new(iso.transform_point(-MITTE), iso.rot);
+        let l = Iso::new(iso.transform_point(-bau.mitte), iso.rot);
         let ahead = l.rot.rotate(Vec3::new(0.0, 0.0, 1.0));
         let up = l.rot.rotate(Vec3::Y);
         let v_vor = v.dot(ahead);
         self.laute.clear();
         self.setzen(b);
         // (nobody drives while the player is the gunner: it rolls out)
-        let faehrt = b.map(|b| if self.platz == Platz::Richtschuetze { Befehl::default() } else { *b });
+        let faehrt = match hand {
+            Hand::Niemand => None,
+            Hand::Spieler(_) if self.platz == Platz::Richtschuetze => Some(Befehl::default()),
+            Hand::Spieler(b) => Some(*b),
+            Hand::Besatzung(a) => Some(Befehl { vor: a.vor, seite: a.seite, bremse: a.bremse, ..Befehl::default() }),
+        };
         self.lenken(faehrt.as_ref(), v_vor);
-        self.zielen(b);
+        self.zielen(&hand, &l);
         self.seit += DT;
-        // (the shell arrives)
-        if let Some(x) = self.schuss.filter(|x| self.seit >= x.flug && self.seit - DT < x.flug) {
-            if let Some((p, _)) = x.treffer {
-                self.laute.push(Laut { art: LautArt::Einschlag, ort: p });
-                // (a car it meets flies; the kinematic ones, the traffic and the tram, stay)
-                if let Some(k) = self.ziel.take() {
-                    sim.apply_impulse(k, x.richtung * WUCHT + Vec3::new(0.0, 0.25 * WUCHT, 0.0), p);
-                }
-            }
-        }
+        self.abschuss = None;
         // (the hatch is open while the commander stands in it)
         self.luke = hin(self.luke, if b.is_some() && self.platz == Platz::Kommandant { 1.0 } else { 0.0 }, DT / LUKE_ZEIT);
-        if b.is_some_and(|b| b.feuer) && self.platz == Platz::Richtschuetze && self.seit >= LADEZEIT && self.granaten > 0 {
-            self.feuern(sim);
+        let abzug = match hand {
+            Hand::Niemand => false,
+            Hand::Spieler(b) => b.feuer && self.platz == Platz::Richtschuetze,
+            Hand::Besatzung(a) => a.feuer,
+        };
+        if abzug && self.seit >= self.ladezeit() && self.granaten > 0 && self.kanone_ganz() {
+            self.feuern(sim, ziele, b.is_some());
         }
-        self.maschinengewehre(sim, &l, b.is_some_and(|b| b.mg));
+        self.maschinengewehre(sim, ziele, &l, &hand);
         // (a parked tank that has come to rest is held there: its springs and tracks would creep on a slope)
         if self.ruhig > 60 {
-            if b.is_none() {
+            if !bemannt {
                 sim.set_gravity_scale(self.koerper, 0.0);
                 sim.set_velocity(self.koerper, Vec3::ZERO, Vec3::ZERO);
                 return;
@@ -507,37 +607,42 @@ impl Panzer {
         }
         sim.set_gravity_scale(self.koerper, 1.0);
         // ---- the springs and the tracks on the ground
-        let teil = MASSE / (2.0 * ACHSEN as f64);
-        let auf = BOLZEN_Y + AUF_ROLLE;
-        let filter = self.sicht(EBENE_WELT | EBENE_TUER);
+        let n = bau.n();
+        let teil = bau.w.masse / (2.0 * n as f64);
+        let auf = bau.bolzen_y + bau.auf_rolle;
+        let (rr, ry) = (bau.rolle_r, bau.rolle_y);
+        let filter = Filter::mask(EBENE_WELT | EBENE_TUER);
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * ACHSEN);
+        // (the six places under a wheel: along its rim, on two lines across the track)
+        let (dz, dx) = (0.675 * rr, 0.234 * bau.breite);
+        let stellen = [(-dz, dx), (0.0, dx), (dz, dx), (-dz, -dx), (0.0, -dx), (dz, -dx)];
         for (s, kette) in self.ketten.iter_mut().enumerate() {
-            let x = if s == 0 { SPUR } else { -SPUR };
-            for (i, r) in kette.rollen.iter_mut().enumerate() {
-                let z = achse_z(i);
+            let x = if s == 0 { bau.spur } else { -bau.spur };
+            for (i, r) in kette.rollen.iter_mut().enumerate().take(n) {
+                let z = bau.achsen[i];
                 let (mut hoch, mut normal) = (f64::NEG_INFINITY, up);
-                for (dz, dx) in [(-0.27, 0.17), (0.0, 0.17), (0.27, 0.17), (-0.27, -0.17), (0.0, -0.17), (0.27, -0.17)] {
-                    let von = l.transform_point(Vec3::new(x + dx, ROLLE_Y + 0.45, z + dz));
-                    if let Some((_, h)) = sim.world().ray_cast(von, -up, 0.45 + ROLLE_Y + AUS + 0.02, &filter) {
-                        let y = ROLLE_Y + 0.45 - h.t + auf + sqrt(ROLLE_R * ROLLE_R - dz * dz) - ROLLE_Y;
+                for (dz, dx) in stellen {
+                    let von = l.transform_point(Vec3::new(x + dx, ry + 0.45, z + dz));
+                    if let Some((_, h)) = sim.world().ray_cast(von, -up, 0.45 + ry + bau.aus + 0.02, &filter) {
+                        let y = 0.45 - h.t + auf + sqrt(rr * rr - dz * dz);
                         if y > hoch && h.normal.dot(up) > 0.3 {
                             (hoch, normal) = (y, h.normal);
                         }
                     }
                 }
                 // (hanging free it drops to its stop)
-                let soll = if hoch > -AUS { hoch.min(EIN) } else { -AUS };
+                let soll = if hoch > -bau.aus { hoch.min(bau.ein) } else { -bau.aus };
                 r.hub = hin(r.hub, soll, 1.8 * DT);
                 r.traegt = false;
-                let druck = hoch + RUHE;
+                let druck = hoch + bau.ruhe;
                 if druck <= 0.0 {
                     continue;
                 }
-                let p = l.transform_point(Vec3::new(x, ROLLE_Y + hoch - ROLLE_R - auf, z));
+                let p = l.transform_point(Vec3::new(x, ry + hoch - rr - auf, z));
                 let vp = sim.velocity_at(self.koerper, p).unwrap_or(Vec3::ZERO);
-                let mut kraft = FEDER * druck.min(EIN + RUHE) - DAEMPFER * vp.dot(up);
-                if hoch > EIN {
-                    kraft += ANSCHLAG * (hoch - EIN);
+                let mut kraft = bau.feder * druck.min(bau.ein + bau.ruhe) - bau.daempfer * vp.dot(up);
+                if hoch > bau.ein {
+                    kraft += 4.25 * bau.feder * (hoch - bau.ein);
                 }
                 if kraft <= 0.0 {
                     continue;
@@ -560,16 +665,20 @@ impl Panzer {
 
     /// the tracks' speeds from the driver's wishes
     fn lenken(&mut self, b: Option<&Befehl>, v: f64) {
+        let w = self.bau.w;
         let leer = Befehl { bremse: true, ..Befehl::default() };
-        let an = b.is_some();
-        let b = b.unwrap_or(&leer);
-        let soll = if b.bremse { 0.0 } else if b.vor > 0.0 { VOR * b.vor.min(1.0) } else { ZURUECK * b.vor.max(-1.0) };
+        let motor = self.teil(|t| t == Teil::Motor);
+        let an = b.is_some() && motor > 0.0;
+        // (a torn track, a dead motor: it stays where it is)
+        let b = b.filter(|_| self.faehrt()).unwrap_or(&leer);
+        let matt = 0.40 + 0.60 * motor.min(self.teil(|t| t == Teil::Getriebe));
+        let soll = if b.bremse { 0.0 } else if b.vor > 0.0 { w.vor * matt * b.vor.min(1.0) } else { w.zurueck * b.vor.max(-1.0) };
         // (the motor's pull falls with the speed; against the way it rolls it brakes)
         let gegen = soll * self.fahrt < -1e-9 || b.bremse;
         let rate = if gegen {
             BREMSE
         } else if soll.abs() > self.fahrt.abs() {
-            ANZUG.min(12.0 / self.fahrt.abs().max(1.0))
+            w.anzug.min(w.kraft / self.fahrt.abs().max(1.0)) * matt
         } else {
             AUSROLLEN
         };
@@ -578,19 +687,21 @@ impl Panzer {
         self.fahrt = clamp(self.fahrt, v - 1.4, v + 1.4);
         // steering: back it goes round as a car does
         let seite = if self.fahrt < -0.3 { -b.seite } else { b.seite };
-        let grenze = WENDEN.min(KURVE / self.fahrt.abs().max(0.1));
+        let grenze = w.wenden.min(KURVE / self.fahrt.abs().max(0.1));
         self.wende = hin(self.wende, -clamp(seite, -1.0, 1.0) * grenze, WENDEN_AUF * DT);
         for (s, k) in self.ketten.iter_mut().enumerate() {
-            let x = if s == 0 { SPUR } else { -SPUR };
+            let x = if s == 0 { self.bau.spur } else { -self.bau.spur };
             k.tempo = self.fahrt - self.wende * x * SCHLUPF;
             k.weg += k.tempo * DT;
         }
         // the motor: four gears, idling when nobody asks
         let t = self.ketten[0].tempo.abs().max(self.ketten[1].tempo.abs());
-        let gang = [0.0, 2.2, 4.6, 7.4];
+        let gang = [0.0, 0.21 * w.vor, 0.438 * w.vor, 0.705 * w.vor];
         let i = gang.iter().rposition(|g| t >= *g).unwrap_or(0);
-        let oben = if i + 1 < gang.len() { gang[i + 1] } else { 11.5 };
-        let dreht = if an { 620.0 + 420.0 * (if i == 0 { t / 2.2 } else { 1.0 }) + 900.0 * (t - gang[i]) / (oben - gang[i]) * if i == 0 { 0.6 } else { 1.0 } } else { 0.0 };
+        let oben = if i + 1 < gang.len() { gang[i + 1] } else { 1.095 * w.vor };
+        let [leer, voll] = w.drehzahl;
+        let spanne = (voll - leer) / 1320.0;
+        let dreht = if an { leer + spanne * (420.0 * (if i == 0 { t / gang[1] } else { 1.0 }) + 900.0 * (t - gang[i]) / (oben - gang[i]) * if i == 0 { 0.6 } else { 1.0 }) } else { 0.0 };
         self.drehzahl = hin(self.drehzahl, dreht, 2600.0 * DT);
         self.gas = hin(self.gas, if an { b.vor.abs().max(b.seite.abs() * 0.8).min(1.0) } else { 0.0 }, 3.0 * DT);
     }
@@ -600,91 +711,147 @@ impl Panzer {
         let Some(b) = b else { return };
         if let Some(p) = b.platz.filter(|p| *p != self.platz) {
             self.platz = p;
-            // (the driver looks ahead)
-            self.kopf = [0.0; 2];
+            // (the driver looks ahead, out of his visor)
+            (self.kopf, self.kzf) = ([0.0; 2], false);
         }
+        let zoom = self.bau.w.zoom;
         match self.platz {
             Platz::Kommandant => {}
             Platz::Richtschuetze => {
                 if b.zoom != 0.0 {
-                    self.stufe = if b.zoom > 0.0 { (self.stufe + 1).min(ZOOM.len() - 1) } else { self.stufe.saturating_sub(1) };
+                    self.stufe = if b.zoom > 0.0 { (self.stufe + 1).min(zoom.len() - 1) } else { self.stufe.saturating_sub(1) };
                 }
-                self.zoom += (ZOOM[self.stufe] - self.zoom) * 0.22;
+                self.zoom += (zoom[self.stufe] - self.zoom) * 0.22;
             }
             Platz::Fahrer => {
-                self.kopf[0] = clamp(self.kopf[0] - b.blick[0], -KOPF_SEITE, KOPF_SEITE);
-                self.kopf[1] = clamp(self.kopf[1] - b.blick[1], KOPF_HOCH[0], KOPF_HOCH[1]);
+                // (the wheel: his eye at the machine gun's telescope, or back at the visor, looking where it did)
+                if b.zoom != 0.0 && self.bau.bug_mg.is_some() && self.kzf != (b.zoom > 0.0) {
+                    self.kzf = b.zoom > 0.0;
+                    self.kopf = self.bug;
+                }
+                let (seite, hoch) = if self.kzf { (BUG_SEITE, BUG_HOCH) } else { (KOPF_SEITE, KOPF_HOCH) };
+                // (the telescope is turned with the gun: slower, as its picture is larger)
+                let fein = if self.kzf { 0.55 } else { 1.0 };
+                self.kopf[0] = clamp(self.kopf[0] - b.blick[0] * fein, -seite, seite);
+                self.kopf[1] = clamp(self.kopf[1] - b.blick[1] * fein, hoch[0], hoch[1]);
             }
         }
     }
 
     /// the turret and the gun by the gunner's keys: they gather speed, run at theirs while a key is held and come to rest; in the other
-    /// seats they stay as they are in the hull.  (The finer the sight, the softer the start too: a short press is a small step)
-    fn zielen(&mut self, b: Option<&Befehl>) {
-        let fein = self.fein();
-        let (seite, hoch) = b.filter(|_| self.platz == Platz::Richtschuetze).map_or((0.0, 0.0), |b| (clamp(b.seite, -1.0, 1.0), clamp(b.vor, -1.0, 1.0)));
-        self.turm_tempo = hin(self.turm_tempo, -seite * TURM_TEMPO * fein, TURM_AUF * fein * DT);
+    /// seats they stay as they are in the hull.  (The finer the sight, the softer the start too: a short press is a small step.)  A crew
+    /// of its own names the place and they go there.  A stabilised gun stays on its target while the hull moves under it
+    fn zielen(&mut self, hand: &Hand, l: &Iso) {
+        let w = self.bau.w;
+        let richtet = match hand {
+            Hand::Niemand => false,
+            Hand::Spieler(_) => self.platz == Platz::Richtschuetze,
+            Hand::Besatzung(_) => true,
+        };
+        if let Some(d) = self.halten.filter(|_| richtet && w.stabil != Stabil::Nichts && self.kranz() > 0.0) {
+            let q = im_rumpf(l, d);
+            // (what the hull did in one tick, not a jump)
+            let dt = game::camera::wrap_angle(q[0] - self.turm);
+            if w.stabil == Stabil::Ganz && dt.abs() < 0.05 {
+                self.turm = game::camera::wrap_angle(self.turm + dt);
+            }
+            if (q[1] - self.rohr).abs() < 0.05 {
+                self.rohr = clamp(q[1], w.rohr[0], w.rohr[1]);
+            }
+        }
+        let k = self.kranz();
+        match hand {
+            Hand::Besatzung(a) => {
+                let soll = a.richten.unwrap_or([self.turm, self.rohr]);
+                // (as fast as it may still stop in time)
+                let hin_zu = |d: f64, tempo: f64, auf: f64| clamp(d.signum() * (sqrt(1.6 * auf * d.abs()) - 0.5 * auf * DT).max(0.0), -tempo, tempo);
+                let dt = game::camera::wrap_angle(soll[0] - self.turm);
+                let dr = clamp(soll[1], w.rohr[0], w.rohr[1]) - self.rohr;
+                self.turm_tempo = hin(self.turm_tempo, hin_zu(dt, w.turm_tempo * k, w.turm_auf), 2.0 * w.turm_auf * DT);
+                self.rohr_tempo = hin(self.rohr_tempo, hin_zu(dr, w.rohr_tempo * k.min(1.0), w.rohr_auf), 2.0 * w.rohr_auf * DT);
+                // (the last bit in one go)
+                if dt.abs() < 0.0006 && self.turm_tempo.abs() < 0.02 && k > 0.0 {
+                    (self.turm, self.turm_tempo) = (self.turm + dt, 0.0);
+                }
+                if dr.abs() < 0.0006 && self.rohr_tempo.abs() < 0.02 && k > 0.0 {
+                    (self.rohr, self.rohr_tempo) = (self.rohr + dr, 0.0);
+                }
+            }
+            _ => {
+                let (seite, hoch) = match hand {
+                    Hand::Spieler(b) if richtet => (clamp(b.seite, -1.0, 1.0), clamp(b.vor, -1.0, 1.0)),
+                    _ => (0.0, 0.0),
+                };
+                let fein = self.fein();
+                self.turm_tempo = hin(self.turm_tempo, -seite * w.turm_tempo * fein * k, w.turm_auf * fein * DT);
+                self.rohr_tempo = hin(self.rohr_tempo, hoch * w.rohr_tempo * fein * if k > 0.0 { 1.0 } else { 0.4 }, w.rohr_auf * fein * DT);
+            }
+        }
         self.turm = game::camera::wrap_angle(self.turm + self.turm_tempo * DT);
-        self.rohr_tempo = hin(self.rohr_tempo, hoch * ROHR_TEMPO * fein, ROHR_AUF * fein * DT);
-        let r = self.rohr + self.rohr_tempo * DT;
-        self.rohr = clamp(r, ROHR_UNTEN, ROHR_OBEN);
+        // (a gun knocked off its trunnions sinks)
+        let r = if self.kanone_ganz() { self.rohr + self.rohr_tempo * DT } else { hin(self.rohr, 0.7 * w.rohr[0], 0.12 * DT) };
+        self.rohr = clamp(r, w.rohr[0], w.rohr[1]);
         if self.rohr != r {
             self.rohr_tempo = 0.0;
         }
+        self.halten = richtet.then(|| self.rohr_lage(l).rot.rotate(VORN));
     }
 
-    fn feuern(&mut self, sim: &mut Simulation) {
+    fn feuern(&mut self, sim: &mut Simulation, ziele: &[Ziel], spieler: bool) {
+        let w = self.bau.w;
         let (m, r) = self.bohrung(sim);
-        // to what the sight's middle shows
-        let d = match self.ansicht(sim) {
-            Some(v) => (self.blickpunkt(sim, &v, WEIT) - m).normalize_or_zero(),
+        // to what the sight's middle shows; a tank that measures the distance lifts the gun for the shell's drop
+        let d = match self.ansicht(sim).filter(|_| spieler) {
+            Some(v) => {
+                let mut p = self.blickpunkt(sim, ziele, &v, WEIT);
+                if w.rechner {
+                    let t = (p - m).length() / w.v0;
+                    p.y += 0.5 * 9.81 * t * t;
+                }
+                (p - m).normalize_or_zero()
+            }
             None => r,
         };
-        let (t, flug) = self.fliegen(sim, m - r * 1.5, d);
+        // (a gun with a blow in it does not hold its line)
+        let g = self.teil(|t| t == Teil::Geschuetz);
+        let d = if g < 0.7 { streuen(d, self.schuss.map_or(0, |s| s.nr) + 31, 0.010 * (1.0 - g)) } else { d };
         // the hull rocks back
-        sim.apply_impulse(self.koerper, r * -RUECKSTOSS, m - r * MUENDUNG);
+        sim.apply_impulse(self.koerper, r * -w.rueckstoss, m - r * self.bau.muendung);
         self.ruhig = 0;
         self.seit = 0.0;
         self.granaten -= 1;
-        self.ziel = t.map(|x| x.0);
-        self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: m, richtung: d, treffer: t.map(|(_, p, n)| (p, n)), flug });
+        self.abschuss = Some((m - r * 1.5, d));
+        self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: m, richtung: d });
         self.laute.push(Laut { art: LautArt::Kanone, ort: m });
     }
 
-    /// a shell's way in pieces of a thirtieth of a second -> what it meets, after how long
-    fn fliegen(&self, sim: &Simulation, von: Vec3, richtung: Vec3) -> (Option<(BodyId, Vec3, Vec3)>, f64) {
-        let f = self.sicht(EBENE_WELT | EBENE_TUER | EBENE_AUTO);
-        let h = 1.0 / 30.0;
-        let (mut p, mut v, mut t) = (von, richtung * V0, 0.0);
-        while t * V0 < WEIT {
-            let q = p + v * h - Vec3::new(0.0, 0.5 * 9.81 * h * h, 0.0);
-            let w = q - p;
-            let l = w.length();
-            if let Some((k, x)) = sim.world().ray_cast(p, w * (1.0 / l), l, &f) {
-                return (Some((k, x.point, x.normal)), t + h * x.t / l);
-            }
-            (p, t) = (q, t + h);
-            v.y -= 9.81 * h;
-        }
-        (None, t)
-    }
-
     /// the two machine guns: beside the gun the gunner's, in the bow the driver's
-    fn maschinengewehre(&mut self, sim: &mut Simulation, l: &Iso, abzug: bool) {
-        // the bow's ball follows the driver's eye: to the point he looks at
-        if self.platz == Platz::Fahrer {
-            if let Some(v) = self.ansicht(sim) {
-                let p = self.blickpunkt(sim, &v, MG_WEIT);
-                let w = im_rumpf(l, (p - l.transform_point(Vec3::new(BUG_MG[0], BUG_MG[1], BUG_MG[2]))).normalize_or_zero());
+    fn maschinengewehre(&mut self, sim: &mut Simulation, ziele: &[Ziel], l: &Iso, hand: &Hand) {
+        let (abzug, ki) = match hand {
+            Hand::Niemand => (false, false),
+            Hand::Spieler(b) => (b.mg, false),
+            Hand::Besatzung(a) => (a.mg, true),
+        };
+        // the bow's ball follows the driver's eye: to the point he looks at; at its telescope the hand turns it
+        if let Some(kugel) = self.bau.bug_mg.filter(|_| self.platz == Platz::Fahrer && !ki) {
+            let soll = if self.kzf {
+                Some(self.kopf)
+            } else {
+                self.ansicht(sim).map(|v| im_rumpf(l, (self.blickpunkt(sim, ziele, &v, MG_WEIT) - l.transform_point(kugel)).normalize_or_zero()))
+            };
+            if let Some(w) = soll {
                 self.bug[0] = hin(self.bug[0], clamp(w[0], -BUG_SEITE, BUG_SEITE), BUG_TEMPO * DT);
                 self.bug[1] = hin(self.bug[1], clamp(w[1], BUG_HOCH[0], BUG_HOCH[1]), BUG_TEMPO * DT);
             }
         }
         for k in 0..2 {
             let bug = k == 1;
-            let hand = abzug && self.platz == if bug { Platz::Fahrer } else { Platz::Richtschuetze };
+            if bug && self.bau.bug_mg.is_none() {
+                continue;
+            }
+            let hand = abzug && if ki { !bug } else { self.platz == if bug { Platz::Fahrer } else { Platz::Richtschuetze } };
             let leer = self.mg[k].laedt == 0.0;
-            let faellt = self.mg[k].tick(hand);
+            let faellt = self.mg[k].tick(&self.bau, hand);
             if leer && self.mg[k].laedt > 0.0 {
                 self.laute.push(Laut { art: LautArt::Gurt, ort: l.transform_point(Vec3::new(0.0, 1.6, 1.0)) });
             }
@@ -692,43 +859,37 @@ impl Panzer {
                 continue;
             }
             let (von, r) = if bug {
-                bug_rohr(l, self.bug)
+                bug_rohr(&self.bau, l, self.bug)
             } else {
-                let von = self.rohr_lage(l).transform_point(TURM_MG);
-                match self.ansicht(sim) {
-                    Some(v) => (von, (self.blickpunkt(sim, &v, MG_WEIT) - von).normalize_or_zero()),
+                let rl = self.rohr_lage(l);
+                let von = rl.transform_point(self.bau.turm_mg);
+                match self.ansicht(sim).filter(|_| !ki) {
+                    Some(v) => (von, (self.blickpunkt(sim, ziele, &v, MG_WEIT) - von).normalize_or_zero()),
+                    None if ki => (von, rl.rot.rotate(VORN)),
                     None => continue,
                 }
             };
             self.geschossen += 1;
             let nr = self.geschossen;
-            // (its spread: another for every bullet, the same in every run)
-            let z = |n: u32| {
-                let x = (nr.wrapping_mul(2) + n).wrapping_mul(747_796_405).wrapping_add(2_891_336_453);
-                let x = ((x >> ((x >> 28) + 4)) ^ x).wrapping_mul(277_803_737);
-                ((x >> 22 ^ x) >> 8) as f64 / (1u32 << 24) as f64 * 2.0 - 1.0
-            };
-            let quer = r.any_perpendicular();
-            let hoch = r.cross(quer);
-            let r = (r + quer * (z(0) * MG_STREUT) + hoch * (z(1) * MG_STREUT)).normalize_or_zero();
-            let t = sim.world().ray_cast(von, r, MG_WEIT, &self.sicht(EBENE_WELT | EBENE_TUER | EBENE_AUTO));
-            if let Some((k, h)) = t {
-                sim.apply_impulse(k, r * MG_WUCHT, h.point);
+            let r = streuen(r, nr, MG_STREUT);
+            let t = strahl(sim, ziele, Some(self.nr), von, r, MG_WEIT);
+            if let Some((k, h)) = t.and_then(|h| h.koerper.map(|k| (k, h))) {
+                sim.apply_impulse(k, r * MG_WUCHT, h.ort);
             }
-            self.kugeln[nr as usize % KUGELN] = Some(Kugel { nr, bug, von, richtung: r, weit: t.map_or(MG_WEIT, |(_, h)| h.t), treffer: t.map(|(_, h)| (h.point, h.normal)), leucht: nr.is_multiple_of(3) });
+            self.kugeln[nr as usize % KUGELN] = Some(Kugel { nr, bug, von, richtung: r, weit: t.map_or(MG_WEIT, |h| h.t), treffer: t.map(|h: Treff| (h.ort, h.normal)), stahl: t.is_some_and(|h| h.panzer.is_some()), leucht: nr.is_multiple_of(3) });
             self.laute.push(Laut { art: LautArt::Mg, ort: von });
         }
     }
 
-    /// after the physics' step
-    pub fn nach_schritt(&mut self, sim: &Simulation, dinge: &mut World, bemannt: bool) {
+    /// after the physics' step.  `ich`: the player is in it, `bemannt`: somebody is
+    pub fn nach_schritt(&mut self, sim: &Simulation, dinge: &mut World, ich: bool, bemannt: bool) {
         let l = self.lage(sim);
         if let Some(mut p) = dinge.get_mut::<Pose>(self.ding) {
-            p.now = Transform::new(l.transform_point(MITTE), l.rot);
+            p.now = Transform::new(l.transform_point(self.bau.mitte), l.rot);
             p.prev = p.now;
         }
         if let Some(mut u) = dinge.get_mut::<Usable>(self.ding) {
-            u.enabled = !bemannt;
+            u.enabled = !ich && !self.zerstoert() && self.fahrt.abs() < 1.5;
         }
         let (v, _) = sim.velocity(self.koerper).unwrap_or((Vec3::ZERO, Vec3::ZERO));
         // (by the way it made, not by its velocity: that has the gravity of the step in it which the springs take back in the next)
@@ -736,7 +897,7 @@ impl Panzer {
         self.ort = l.pos;
         self.ruhig = if still { (self.ruhig + 1).min(1000) } else { 0 };
         // the aerial: a rod that swings against its foot's acceleration
-        let p = sim.velocity_at(self.koerper, l.transform_point(Vec3::new(-1.3, DACH + 1.0, -1.0))).unwrap_or(v);
+        let p = sim.velocity_at(self.koerper, l.transform_point(Vec3::new(-1.3, self.bau.dach + 1.0, -1.0))).unwrap_or(v);
         let a = l.rot.inverse_rotate((p - self.fuss) * (1.0 / DT));
         self.fuss = p;
         let (om, d) = (core::f64::consts::TAU * 1.5, 0.07);
@@ -745,28 +906,40 @@ impl Panzer {
             self.antenne_tempo[k] += (soll - om * om * self.antenne[k] - 2.0 * d * om * self.antenne_tempo[k]) * DT;
             self.antenne[k] = clamp(self.antenne[k] + self.antenne_tempo[k] * DT, -0.45, 0.45);
         }
+        // a torn track falls, a mended one comes up again
+        for (l, k) in self.schaden.liegt.iter_mut().zip(self.schaden.kette) {
+            *l = hin(*l, if k > 0.0 { 1.0 } else { 0.0 }, DT / KETTE_FAELLT);
+        }
     }
 
     /// what a picture needs
     pub fn stand(&self, sim: &Simulation) -> Stand {
+        let e = self.schaden.ende;
         Stand {
+            art: self.bau.art.nr(),
             lage: self.lage(sim),
             turm: self.turm,
             rohr: self.rohr,
-            zurueck: ruecklauf(self.seit),
+            zurueck: ruecklauf(self.bau.ruecklauf, self.seit),
             luke: self.luke,
             antenne: self.antenne,
             weg: [self.ketten[0].weg, self.ketten[1].weg],
             tempo: [self.ketten[0].tempo, self.ketten[1].tempo],
             hub: [self.ketten[0].rollen.map(|r| r.hub), self.ketten[1].rollen.map(|r| r.hub)],
+            liegt: self.schaden.liegt,
             gas: self.gas,
             laeuft: self.drehzahl > 100.0,
             seit: self.seit,
             schuss: self.schuss,
             platz: self.platz,
+            kzf: self.kzf,
             zoom: self.zoom,
             bug: self.bug,
             kugeln: self.kugeln,
+            motor: self.teil(|t| t == Teil::Motor),
+            brennt: self.schaden.brennt > 0.0,
+            ende: e,
+            turm_ab: e.and_then(|e| e.turm_ab).and_then(|k| sim.iso(k)).map(|i| Iso::new(i.transform_point(-self.bau.turm_mitte), i.rot)),
         }
     }
 }
@@ -779,53 +952,63 @@ fn dreh(w: [f64; 2]) -> Quat {
 }
 
 /// a direction of the world in the hull: to the left, up
-fn im_rumpf(l: &Iso, d: Vec3) -> [f64; 2] {
+pub fn im_rumpf(l: &Iso, d: Vec3) -> [f64; 2] {
     let q = l.rot.inverse_rotate(d);
     [atan2(q.x, q.z), atan2(q.y, sqrt(q.x * q.x + q.z * q.z))]
 }
 
+/// a direction a little beside another: another for every number, the same in every run
+pub fn streuen(r: Vec3, nr: u32, um: f64) -> Vec3 {
+    let z = |n: u32| {
+        let x = (nr.wrapping_mul(2) + n).wrapping_mul(747_796_405).wrapping_add(2_891_336_453);
+        let x = ((x >> ((x >> 28) + 4)) ^ x).wrapping_mul(277_803_737);
+        ((x >> 22 ^ x) >> 8) as f64 / (1u32 << 24) as f64 * 2.0 - 1.0
+    };
+    let quer = r.any_perpendicular();
+    let hoch = r.cross(quer);
+    (r + quer * (z(0) * um) + hoch * (z(1) * um)).normalize_or_zero()
+}
+
 /// the bow machine gun's muzzle and where it points
-pub fn bug_rohr(l: &Iso, bug: [f64; 2]) -> (Vec3, Vec3) {
-    let r = l.rot.rotate(dreh(bug).rotate(VORN));
-    (l.transform_point(Vec3::new(BUG_MG[0], BUG_MG[1], BUG_MG[2])) + r * 0.46, r)
+pub fn bug_rohr(b: &Bauart, l: &Iso, bug: [f64; 2]) -> (Vec3, Vec3) {
+    let i = bug_iso(b, l, bug);
+    let r = i.rot.rotate(VORN);
+    (i.pos + r * BUG_ROHR, r)
 }
 
 /// the bow machine gun's frame in the world (the model's group `bugmg`)
-pub fn bug_iso(l: &Iso, bug: [f64; 2]) -> Iso {
-    l.mul(&Iso::new(Vec3::new(BUG_MG[0], BUG_MG[1], BUG_MG[2]), dreh(bug)))
+pub fn bug_iso(b: &Bauart, l: &Iso, bug: [f64; 2]) -> Iso {
+    l.mul(&Iso::new(b.bug_mg.unwrap_or(b.sehschlitz), dreh(bug)))
 }
 
 /// how far below the bore's line a shell is after `weit` metres, as an angle (the marks of the sight)
-pub fn fall(weit: f64) -> f64 {
-    0.5 * 9.81 * weit / (V0 * V0)
+pub fn fall(v0: f64, weit: f64) -> f64 {
+    0.5 * 9.81 * weit / (v0 * v0)
 }
 
-/// how far the barrel has run back `t` seconds after a shot
-pub fn ruecklauf(t: f64) -> f64 {
+/// how far the barrel has run back `t` seconds after a shot, `weit` at most
+pub fn ruecklauf(weit: f64, t: f64) -> f64 {
     if t < 0.06 {
-        return RUECKLAUF * (t / 0.06);
+        return weit * (t / 0.06);
     }
     let u = ((t - 0.06) / 1.1).min(1.0);
-    RUECKLAUF * (1.0 - u * u * (3.0 - 2.0 * u))
-}
-
-/// an axle's place along the hull (0: the first)
-pub fn achse_z(i: usize) -> f64 {
-    ((ACHSEN - 1) as f64 * 0.5 - i as f64) * ABSTAND
+    weit * (1.0 - u * u * (3.0 - 2.0 * u))
 }
 
 /// the turret's frame in the world, the gun's in the turret's
-pub fn turm_iso(lage: &Iso, turm: f64) -> Iso {
-    lage.mul(&Iso::new(Vec3::new(0.0, DACH, TURM_Z), Quat::from_axis_angle(Vec3::Y, turm)))
+pub fn turm_iso(b: &Bauart, lage: &Iso, turm: f64) -> Iso {
+    lage.mul(&Iso::new(Vec3::new(0.0, b.dach, b.turm_z), Quat::from_axis_angle(Vec3::Y, turm)))
 }
 
-pub fn rohr_iso(rohr: f64) -> Iso {
-    Iso::new(Vec3::new(0.0, ZAPFEN[0], ZAPFEN[1]), Quat::from_axis_angle(Vec3::X, -rohr))
+pub fn rohr_iso(b: &Bauart, rohr: f64) -> Iso {
+    Iso::new(Vec3::new(0.0, b.zapfen[0], b.zapfen[1]), Quat::from_axis_angle(Vec3::X, -rohr))
 }
 
 /// what a picture shows of it
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stand {
+    /// which kind (bauart::Art::nr)
+    pub art: usize,
     pub lage: Iso,
     pub turm: f64,
     pub rohr: f64,
@@ -835,14 +1018,22 @@ pub struct Stand {
     pub weg: [f64; 2],
     pub tempo: [f64; 2],
     pub hub: [[f64; ACHSEN]; 2],
+    /// the tracks: 0 on their wheels .. 1 torn, on the ground
+    pub liegt: [f64; 2],
     pub gas: f64,
     pub laeuft: bool,
     pub seit: f64,
     pub schuss: Option<Schuss>,
     pub platz: Platz,
+    pub kzf: bool,
     pub zoom: f64,
     pub bug: [f64; 2],
     pub kugeln: [Option<Kugel>; KUGELN],
+    /// how whole the motor is (it smokes), a fire, its end, its turret where that flew to
+    pub motor: f64,
+    pub brennt: bool,
+    pub ende: Option<Untergang>,
+    pub turm_ab: Option<Iso>,
 }
 
 impl Stand {
@@ -869,6 +1060,11 @@ impl Stand {
             weg: m2(a.weg, b.weg),
             tempo: m2(a.tempo, b.tempo),
             zoom: m(a.zoom, b.zoom),
+            liegt: m2(a.liegt, b.liegt),
+            turm_ab: match (a.turm_ab, b.turm_ab) {
+                (Some(x), Some(y)) => Some(Iso::new(x.pos.lerp(y.pos, k), game::nlerp(x.rot, y.rot, k))),
+                (_, y) => y,
+            },
             bug: m2(a.bug, b.bug),
             hub,
             ..*b
@@ -886,113 +1082,182 @@ fn tangente(a: [f64; 2], ra: f64, b: [f64; 2], rb: f64) -> f64 {
     atan2(dy, dz) - atan2(sqrt(1.0 - c * c), c)
 }
 
-/// the way of a track's pins for the wheels' heights: points [z, y], along the ground to the front, over the sprocket, back on the
-/// wheels, round the idler; closed (the last point is the first).  `s`: how much track lies up to each point: on the sprocket as long
-/// as the way is (its teeth hold the links at their pitch), elsewhere the 96 links share what there is (a wheel that rises or drops
-/// changes the way by a few centimetres, which the real track has as slack); `trieb`: that length and the angle where the
-/// sprocket's arc begins, `lang`: the way's own length
+/// the way of a track's pins for the wheels' heights: points [z, y], along the ground to the front, round the wheel there, back over
+/// the return rollers or on the road wheels, round the wheel behind; closed (the last point is the first).  The same steps as in
+/// content/fahrzeuge/panzer_kette.jfs.  `s`: how much track lies up to each point: on the sprocket as long as the way is (its
+/// teeth hold the links at their pitch), elsewhere the links share what there is (a wheel that rises or drops changes the way by a few
+/// centimetres, which the real track has as slack); `trieb`: that length and the angle where the sprocket's arc begins, `lang`: the
+/// way's own length; `riss`: the length at which a torn track parts (behind the wheel in front)
 pub struct Weg {
     pub p: Vec<[f64; 2]>,
     pub s: Vec<f64>,
     trieb: (f64, f64),
     pub lang: f64,
+    riss: f64,
+    /// the end of the ground in front: its length, its place
+    boden: (f64, f64),
+    /// the links, their pitch, the sprocket's circle, the pins' height on the ground
+    glieder: usize,
+    teilung: f64,
+    trieb_r: f64,
+    flach: f64,
 }
 
-pub fn kettenweg(hub: &[f64; ACHSEN]) -> Weg {
+pub fn kettenweg(b: &Bauart, hub: &[f64; ACHSEN]) -> Weg {
     let grad = core::f64::consts::PI / 180.0;
-    let (rl, rr) = (LEIT_R + AUF_ROLLE, ROLLE_R + AUF_ROLLE);
-    let y = |i: usize| ROLLE_Y + hub[i];
-    let mut p: Vec<[f64; 2]> = Vec::with_capacity(160);
+    let n = b.n();
+    let rr = b.rolle_r + b.auf_rolle;
+    let (rt, rl) = (b.trieb_r(), b.leit_r + b.auf_rolle);
+    let y = |i: usize| b.rolle_y + hub[i];
+    // the wheel in front, the wheel behind
+    let vorn = b.trieb_vorn();
+    let (vm, vr, hm, hr) = if vorn { (b.trieb, rt, b.leit, rl) } else { (b.leit, rl, b.trieb, rt) };
+    let mut p: Vec<[f64; 2]> = Vec::with_capacity(190);
     let bogen = |p: &mut Vec<[f64; 2]>, c: [f64; 2], r: f64, w0: f64, w1: f64, n: usize| {
         for k in 0..=n {
             let (s, c2) = sincos(w0 + (w1 - w0) * k as f64 / n as f64);
             p.push([c[0] + r * c2, c[1] + r * s]);
         }
     };
-    let letzte = ACHSEN - 1;
-    let (v, h) = ([achse_z(0), y(0)], [achse_z(letzte), y(letzte)]);
-    let w0 = tangente(LEIT, rl, h, rr);
-    let w1 = tangente(v, rr, TRIEB, TRIEB_R);
+    let (v, h) = ([b.achsen[0], y(0)], [b.achsen[n - 1], y(n - 1)]);
+    let w0 = tangente(hm, hr, h, rr).min(-90.0 * grad);
+    let w1 = tangente(v, rr, vm, vr).max(-90.0 * grad);
     // along the ground: under every wheel
-    bogen(&mut p, h, rr, w0.min(-90.0 * grad), -90.0 * grad, 5);
-    for i in (1..letzte).rev() {
-        p.push([achse_z(i), y(i) - rr]);
+    bogen(&mut p, h, rr, w0, -90.0 * grad, 5);
+    for i in (1..n - 1).rev() {
+        p.push([b.achsen[i], y(i) - rr]);
     }
-    bogen(&mut p, v, rr, -90.0 * grad, w1.max(-90.0 * grad), 5);
-    // over the sprocket
-    let ab = p.len();
-    bogen(&mut p, TRIEB, TRIEB_R, w1, 106.0 * grad, 36);
-    let auf = p.len() - 1;
-    // back: down onto the third wheel, over the wheels, up to the idler; a little slack between them
-    let a = p[p.len() - 1];
-    let oben = |i: usize| [achse_z(i), y(i) + rr];
-    let m = oben(2);
+    let unten = p.len();
+    bogen(&mut p, v, rr, -90.0 * grad, w1, 5);
+    // what it lies on on its way back, from the front: the return rollers, without them the road wheels from the third to the last but one
+    let mut auf: Vec<[f64; 2]> = Vec::with_capacity(8);
+    if b.stuetz.is_empty() {
+        auf.extend((2..n - 1).map(|i| [b.achsen[i], y(i) + rr]));
+    } else {
+        auf.extend(b.stuetz.iter().map(|s| [s[0], s[1] + s[2] + b.auf_rolle]));
+    }
+    let (a1, a2) = (auf[0], auf[auf.len() - 1]);
+    // round the wheel in front, to where it runs down onto the first of them
+    let wv = 90.0 * grad + atan2(2.0 * (vm[1] + vr - a1[1]).max(0.0), vm[0] - a1[0]);
+    let bv = p.len();
+    bogen(&mut p, vm, vr, w1, wv, 36);
+    let bv2 = p.len() - 1;
+    let a = p[bv2];
     for k in 1..=12 {
         let u = 1.0 - k as f64 / 12.0;
-        p.push([m[0] + (a[0] - m[0]) * u, m[1] + (a[1] - m[1]) * u * u]);
+        p.push([a1[0] + (a[0] - a1[0]) * u, a1[1] + (a[1] - a1[1]) * u * u]);
     }
-    for i in 3..letzte {
-        let (q, r) = (oben(i - 1), oben(i));
-        p.push([0.5 * (q[0] + r[0]), 0.5 * (q[1] + r[1]) - 0.010]);
-        p.push(r);
+    for k in 1..auf.len() {
+        let (q, r) = (auf[k - 1], auf[k]);
+        for j in 1..=4 {
+            let u = j as f64 / 4.0;
+            p.push([q[0] + (r[0] - q[0]) * u, q[1] + (r[1] - q[1]) * u - 4.0 * b.durchhang * u * (1.0 - u)]);
+        }
     }
-    let m = oben(letzte - 1);
-    let (s, c) = sincos(84.0 * grad);
-    let e = [LEIT[0] + rl * c, LEIT[1] + rl * s];
+    let wh = 90.0 * grad - atan2(2.0 * (hm[1] + hr - a2[1]).max(0.0), a2[0] - hm[0]);
+    let (s, c) = sincos(wh);
+    let e = [hm[0] + hr * c, hm[1] + hr * s];
     for k in 1..=10 {
         let u = k as f64 / 10.0;
-        p.push([m[0] + (e[0] - m[0]) * u, m[1] + (e[1] - m[1]) * u * u]);
+        p.push([a2[0] + (e[0] - a2[0]) * u, a2[1] + (e[1] - a2[1]) * u * u]);
     }
-    bogen(&mut p, LEIT, rl, 84.0 * grad, w0.min(-90.0 * grad) + core::f64::consts::TAU, 26);
+    let bh = p.len();
+    bogen(&mut p, hm, hr, wh, w0 + core::f64::consts::TAU, 36);
+    let bh2 = p.len() - 1;
     let erster = p[0];
     p.push(erster);
+    let (ab, zu, beginn) = if vorn { (bv, bv2, w1) } else { (bh, bh2, wh) };
     let stueck = |k: usize| {
         let (dz, dy) = (p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]);
         sqrt(dz * dz + dy * dy)
     };
     let lang: f64 = (1..p.len()).map(stueck).sum();
-    let bogen: f64 = (ab + 1..=auf).map(stueck).sum();
-    let mal = (GLIEDER as f64 * TEILUNG - bogen) / (lang - bogen);
+    let rund: f64 = (ab + 1..=zu).map(stueck).sum();
+    let mal = (b.glieder as f64 * b.teilung - rund) / (lang - rund);
     let mut s = Vec::with_capacity(p.len());
     let mut l = 0.0;
     for k in 0..p.len() {
         if k > 0 {
-            l += stueck(k) * if k > ab && k <= auf { 1.0 } else { mal };
+            l += stueck(k) * if k > ab && k <= zu { 1.0 } else { mal };
         }
         s.push(l);
     }
-    let trieb = (s[ab], w1);
-    Weg { p, s, trieb, lang }
+    let trieb = (s[ab], beginn);
+    let (riss, boden) = (s[bv2 + 6], (s[unten], p[unten][0]));
+    Weg { p, s, trieb, lang, riss, boden, glieder: b.glieder, teilung: b.teilung, trieb_r: rt, flach: b.bolzen_y }
 }
 
 impl Weg {
-    /// the links of a track that has run `weg` metres: per link its pin [z, y] and the angle of its way there (0: to the front); the
-    /// sprocket's turn that puts its teeth into them
-    pub fn glieder(&self, weg: f64, out: &mut Vec<[f64; 3]>) -> f64 {
+    fn bei(&self, x: f64) -> [f64; 2] {
+        let k = self.s.partition_point(|&s| s <= x).clamp(1, self.s.len() - 1);
+        let u = (x - self.s[k - 1]) / (self.s[k] - self.s[k - 1]).max(1e-12);
+        [self.p[k - 1][0] + (self.p[k][0] - self.p[k - 1][0]) * u, self.p[k - 1][1] + (self.p[k][1] - self.p[k - 1][1]) * u]
+    }
+
+    /// where the pin at length x of a torn track lies: in front of the tear it has fallen forwards and lies flat before the wheels, behind
+    /// it the upper run hangs slack and its end is down at the side of the first wheel it lay on
+    fn gerissen(&self, x: f64) -> [f64; 2] {
+        let (s0, z0) = self.boden;
+        if x <= s0 {
+            return self.bei(x);
+        }
+        if x <= self.riss {
+            // (it lies in easy waves)
+            let d = x - s0;
+            let hoch = (physics::math::sin(d * 3.4) * 0.030).max(0.0) * (d / 0.6).min(1.0);
+            return [z0 + d * 0.985, self.flach + hoch];
+        }
+        // the free end: the first 90 cm hang down from where it still lies
+        let frei = 0.9;
+        let d = x - self.riss;
+        if d < frei {
+            let a = self.bei(self.riss + frei);
+            let h = (frei - d).min(a[1] - self.flach);
+            return [a[0] + 0.05 + 0.10 * (frei - d), a[1] - h];
+        }
+        // (the rest sags the more the nearer it is to that end)
+        let a = self.bei(x);
+        let u = ((x - self.riss - frei) / 1.6).min(1.0);
+        [a[0], a[1] - 0.05 * (1.0 - u) * physics::math::sin((x - self.riss) * 4.0).abs()]
+    }
+
+    /// the links of a track that has run `weg` metres: per link its pin [z, y] and the angle of its way there (0: to the front); `liegt`:
+    /// how far it has come off (0 .. 1).  -> the sprocket's turn that puts its teeth into them
+    pub fn glieder(&self, weg: f64, liegt: f64, out: &mut Vec<[f64; 3]>) -> f64 {
         out.clear();
-        let t = TEILUNG;
-        let ganz = GLIEDER as f64 * t;
+        let t = self.teilung;
+        let n = self.glieder;
+        let ganz = n as f64 * t;
         // (a link of number i stays the same piece of the track: the picture's motion is its own)
         let von = |x: f64| {
             let r = x - (x / ganz) as i64 as f64 * ganz;
             if r < 0.0 { r + ganz } else { r }
         };
+        let faellt = liegt * liegt * (3.0 - 2.0 * liegt);
         let bei = |x: f64| -> [f64; 2] {
-            let x = von(x);
-            let k = self.s.partition_point(|&s| s <= x).clamp(1, self.s.len() - 1);
-            let u = (x - self.s[k - 1]) / (self.s[k] - self.s[k - 1]).max(1e-12);
-            [self.p[k - 1][0] + (self.p[k][0] - self.p[k - 1][0]) * u, self.p[k - 1][1] + (self.p[k][1] - self.p[k - 1][1]) * u]
+            let a = self.bei(x);
+            if liegt <= 0.0 {
+                return a;
+            }
+            let b = self.gerissen(x);
+            [a[0] + (b[0] - a[0]) * faellt, a[1] + (b[1] - a[1]) * faellt]
         };
-        let lauf = weg;
-        let pins: Vec<[f64; 2]> = (0..GLIEDER).map(|i| bei(i as f64 * t - lauf)).collect();
-        for i in 0..GLIEDER {
-            let (a, b) = (pins[i], pins[(i + 1) % GLIEDER]);
+        for i in 0..n {
+            let x = von(i as f64 * t - weg);
+            let a = bei(x);
+            let b = if liegt > 0.0 && x <= self.riss && x + t > self.riss {
+                // (the link before the tear goes on as the one before it: there is none behind)
+                let c = bei(x - t);
+                [2.0 * a[0] - c[0], 2.0 * a[1] - c[1]]
+            } else {
+                bei(von(x + t))
+            };
             out.push([a[0], a[1], atan2(b[1] - a[1], b[0] - a[0])]);
         }
         // the middle of link 0 carried onto the sprocket's circle
-        lauf / TRIEB_R + (self.trieb.0 - 0.5 * t) / TRIEB_R - self.trieb.1
+        weg / self.trieb_r + (self.trieb.0 - 0.5 * t) / self.trieb_r - self.trieb.1
     }
 }
 
 /// the layers of what stands in the way of somebody getting out
-pub const IM_WEG: u32 = EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_LEUTE;
+pub const IM_WEG: u32 = EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_LEUTE | EBENE_PANZER;

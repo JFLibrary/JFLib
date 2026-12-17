@@ -226,6 +226,13 @@ pub enum LautArt {
     Einschlag,
     Mg,
     Gurt,
+    /// a shell on armour: it glances off, it bites; a track tears; the ammunition burns, goes up; the turret comes down
+    Abpraller,
+    Treffer,
+    KetteRiss,
+    Stichflamme,
+    Explosion,
+    Aufschlag,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

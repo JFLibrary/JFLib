@@ -1,0 +1,634 @@
+// gefecht -- (experiment) all the tanks: where they stand, the shells in the air, what a hit does, how a tank ends, what its crew mends
+//
+//   Gefecht      the tanks, the shells, what happened (Vorfall: for the picture and the ears), the fight
+//   vor_schritt  before the physics' step: the player's hands and the crews', the shots, the shells' way of this tick, the fires
+//   nach_schritt after it
+//   beginnen     the fight: every tank goes to its place in the town, the crews wake; zuruecksetzen: all of them whole on the market again
+//
+// Two sides: the Tiger and the Leopard against the Sherman and the Abrams.  Before the fight the tanks stand without a crew, and
+// the player climbs into whichever he likes; a hit on one wakes all the crews where they stand.  The tank the player sits in is his;
+// when he gets out during a fight its own crew takes it over.
+//
+// What a hit does.  beschuss.rs says whether the shell went through and what it met inside.  Each part has its health: a dead motor or
+// gearbox stops the tank, a jammed ring the turret, a gun with a blow in it fires no more, a cracked sight shows little.  Petrol and a
+// shattered motor may burn; the crew has one or two means to put that out, then the fire finds the ammunition.  Ammunition that is hit hard
+// goes up: flames out of the hatches for half a second, then the turret flies; behind the doors of the modern ones it burns away
+// through the roof's panels and the tank lives on, slower to load.  A torn track holds the tank where it is.  Standing still and not
+// burning, the crew mends one thing after the other.  What is left of the whole tank (struktur) falls with every shell that
+// comes through; at nothing the crew gives it up.  Nobody is hurt: the crews are out before anybody looks.
+
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+
+use game::World;
+use physics::math::{sincos, sqrt};
+use physics::{Filter, Iso, MassProps, Mat3, RigidBody, Shape, Simulation, Vec3};
+use base::rng::Pcg32;
+
+use crate::bauart::{Art, Bauart, Gruppe, Teil};
+use crate::beschuss::{beschuss, Anflug, Ausgang, Ergebnis, Ziel};
+use crate::panzer::{turm_iso, Befehl, Ende, Flick, Hand, Panzer, Untergang, WEIT};
+use crate::panzer_ki::{Ki, Lagebild, Strassen};
+use crate::spiel::DT;
+use crate::umfeld::{Hindernis, Laut, LautArt};
+use crate::welt::{EBENE_AUTO, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
+
+/// what happened (its place, the surface's direction there, the way the shell flew)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Was {
+    /// a shell met the town
+    Einschlag,
+    /// on a tank: it glanced off, stayed in the plate, went through, came out again
+    Abpraller,
+    Gestoppt,
+    Durchschlag,
+    Austritt,
+    /// a track tore (0 left, 1 right), is on its wheels again
+    KetteRiss(u8),
+    KetteGanz(u8),
+    Geflickt,
+    Brand,
+    Geloescht,
+    /// the ammunition behind the doors burns away through the roof
+    Abblasen,
+    /// flames out of the hatches: the ammunition goes up; then the turret flies
+    Stichflamme,
+    Explosion,
+    /// a burning tank burns out
+    Verpuffung,
+    /// given up
+    Aus,
+    /// the turret comes down
+    Aufschlag,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Vorfall {
+    /// 1 the first of them all
+    pub nr: u32,
+    pub was: Was,
+    pub ort: Vec3,
+    pub normal: Vec3,
+    pub richtung: Vec3,
+    pub panzer: Option<u8>,
+    /// a hit on armour: which part of the tank
+    pub gruppe: Option<Gruppe>,
+}
+
+/// how many of them are kept for a picture that comes late
+const VORFAELLE: usize = 48;
+
+/// a shell in the air
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Geschoss {
+    pub nr: u32,
+    /// whose
+    pub von: usize,
+    pub ort: Vec3,
+    pub v: Vec3,
+    pub weit: f64,
+    /// what it goes through (at the muzzle; after a track or a tank what is left)
+    pub durchschlag: f64,
+    /// how often it glanced off
+    pub prall: u8,
+}
+
+/// what the player reads of a hit: his own, or one on his tank
+#[derive(Clone, Debug, PartialEq)]
+pub struct Treffermeldung {
+    pub takt: u64,
+    /// on the player's tank
+    pub auf_mich: bool,
+    /// which kind was hit
+    pub art: Art,
+    pub ausgang: Ausgang,
+    pub platte: String,
+    /// the plate as the shell met it (mm), the way it came (degrees from square on)
+    pub wirksam: f64,
+    pub winkel: f64,
+    pub teile: Vec<Teil>,
+    pub kette: bool,
+    pub ende: Option<Ende>,
+}
+
+/// a place and a yaw
+pub type Standplatz = (Vec3, f64);
+
+pub struct Gefecht {
+    pub bau: Vec<Arc<Bauart>>,
+    pub panzer: Vec<Panzer>,
+    /// the tank the player is in, or was in last
+    pub mein: usize,
+    pub geschosse: Vec<Geschoss>,
+    pub vorfaelle: Vec<Vorfall>,
+    pub meldung: Option<Treffermeldung>,
+    /// the crews are awake
+    pub an: bool,
+    /// the side that is left over
+    pub sieger: Option<u8>,
+    /// which tank stands where before the fight, where in it
+    pub aufstellung: Vec<(Art, Standplatz, Standplatz)>,
+    pub ki: Vec<Ki>,
+    pub strassen: Arc<Strassen>,
+    geschoss: u32,
+    vorfall: u32,
+    /// ticks since the tanks are there
+    pub uhr: u64,
+    /// how fast a flying turret fell in the tick before
+    faellt: Vec<f64>,
+}
+
+/// flames for so long before the turret flies; a burning tank burns out after
+const STICHFLAMME: f64 = 0.6;
+const BRENNT_AUS: f64 = 2.6;
+/// a fire is put out after, finds the ammunition after (s), takes of the whole tank a second
+const LOESCHEN: f64 = 3.2;
+const DURCHGEBRANNT: f64 = 13.0;
+const FEUER: f64 = 0.035;
+/// ammunition goes up below this health
+const ZUENDET: f64 = 0.40;
+
+/// how long the crew mends something (s)
+pub fn flickzeit(f: Flick, b: &Bauart) -> f64 {
+    match f {
+        Flick::Kette(_) => 9.0,
+        Flick::Modul(k) => match b.module[k].teil {
+            Teil::Motor => 16.0,
+            Teil::Getriebe => 13.0,
+            Teil::Turmkranz => 9.0,
+            Teil::Geschuetz => 13.0,
+            Teil::Optik => 6.0,
+            Teil::Tank | Teil::Munition(_) => 1.0,
+        },
+    }
+}
+
+impl Gefecht {
+    pub fn neu(bau: Vec<Arc<Bauart>>, strassen: Arc<Strassen>) -> Gefecht {
+        Gefecht {
+            bau,
+            panzer: Vec::new(),
+            mein: 0,
+            geschosse: Vec::new(),
+            vorfaelle: Vec::new(),
+            meldung: None,
+            an: false,
+            sieger: None,
+            aufstellung: Vec::new(),
+            ki: Vec::new(),
+            strassen,
+            geschoss: 0,
+            vorfall: 0,
+            uhr: 0,
+            faellt: Vec::new(),
+        }
+    }
+
+    /// another tank: where it stands before the fight, where in it
+    pub fn dazu(&mut self, sim: &mut Simulation, dinge: &mut World, art: Art, steht: Standplatz, kaempft: Standplatz) {
+        let nr = self.panzer.len();
+        self.aufstellung.push((art, steht, kaempft));
+        self.panzer.push(Panzer::neu(sim, dinge, &self.bau[art.nr()], nr, steht.0, steht.1));
+        self.ki.push(Ki::neu(nr));
+        self.faellt.push(0.0);
+    }
+
+    fn stellen(&mut self, sim: &mut Simulation, dinge: &mut World, kampf: bool, ausser: Option<usize>) {
+        for i in 0..self.panzer.len() {
+            if Some(i) == ausser {
+                continue;
+            }
+            self.panzer[i].weg(sim, dinge);
+            let (art, a, b) = self.aufstellung[i];
+            let (mut ort, gier) = if kampf { b } else { a };
+            // (onto the street, wherever its height is)
+            if let Some((_, h)) = sim.world().ray_cast(ort + Vec3::new(0.0, 14.0, 0.0), Vec3::new(0.0, -1.0, 0.0), 40.0, &Filter::mask(EBENE_WELT)) {
+                ort.y = h.point.y + 0.02;
+            }
+            self.panzer[i] = Panzer::neu(sim, dinge, &self.bau[art.nr()], i, ort, gier);
+            self.ki[i] = Ki::neu(i);
+            self.faellt[i] = 0.0;
+        }
+        self.geschosse.clear();
+        self.meldung = None;
+        self.sieger = None;
+    }
+
+    /// the fight: every tank but the player's to its place in the town, the crews wake
+    pub fn beginnen(&mut self, sim: &mut Simulation, dinge: &mut World, drin: bool) {
+        self.stellen(sim, dinge, true, drin.then_some(self.mein).filter(|&m| !self.panzer[m].zerstoert()));
+        self.an = true;
+    }
+
+    /// all of them whole and empty on the market again
+    pub fn zuruecksetzen(&mut self, sim: &mut Simulation, dinge: &mut World) {
+        self.stellen(sim, dinge, false, None);
+        self.an = false;
+    }
+
+    pub fn mein(&self) -> Option<&Panzer> {
+        self.panzer.get(self.mein)
+    }
+
+    /// the tanks as the others see them
+    pub fn ziele(&self, sim: &Simulation) -> Vec<Ziel> {
+        self.panzer.iter().map(|p| p.als_ziel(sim)).collect()
+    }
+
+    fn melden(&mut self, was: Was, ort: Vec3, normal: Vec3, richtung: Vec3, panzer: Option<usize>) {
+        self.vorfall += 1;
+        if self.vorfaelle.len() >= VORFAELLE {
+            self.vorfaelle.remove(0);
+        }
+        self.vorfaelle.push(Vorfall { nr: self.vorfall, was, ort, normal, richtung, panzer: panzer.map(|p| p as u8), gruppe: None });
+    }
+
+    /// before the physics' step.  `spieler`: his hands, where he sits in a tank
+    pub fn vor_schritt(&mut self, sim: &mut Simulation, spieler: Option<&Befehl>, hindernisse: &[Hindernis], laute: &mut Vec<Laut>) {
+        self.uhr += 1;
+        let ziele = self.ziele(sim);
+        for i in 0..self.panzer.len() {
+            let ich = spieler.filter(|_| i == self.mein);
+            let auftrag = match ich {
+                Some(_) => None,
+                None if self.an && !self.panzer[i].zerstoert() => {
+                    let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: &self.strassen, uhr: self.uhr };
+                    Some(self.ki[i].tick(&bild))
+                }
+                None => None,
+            };
+            let hand = match (ich, &auftrag) {
+                (Some(b), _) => Hand::Spieler(b),
+                (None, Some(a)) => Hand::Besatzung(a),
+                _ => Hand::Niemand,
+            };
+            let p = &mut self.panzer[i];
+            p.vor_schritt(sim, &ziele, hand);
+            laute.append(&mut p.laute);
+            if let Some((von, d)) = p.abschuss.take() {
+                self.geschoss += 1;
+                let w = p.bau.w;
+                self.geschosse.push(Geschoss { nr: self.geschoss, von: i, ort: von, v: d * w.v0, weit: 0.0, durchschlag: w.durchschlag, prall: 0 });
+            }
+            self.zustand(sim, i, ich.is_some() || auftrag.is_some(), laute);
+        }
+        self.fliegen(sim, laute);
+        // ---- who is left
+        if self.an && self.sieger.is_none() {
+            let lebt = |s: u8| self.panzer.iter().any(|p| p.bau.art.seite() == s && !p.zerstoert());
+            match (lebt(0), lebt(1)) {
+                (true, false) => self.sieger = Some(0),
+                (false, true) => self.sieger = Some(1),
+                _ => {}
+            }
+        }
+    }
+
+    /// a shell from nowhere, as if a tank had fired it (the tests, the pictures)
+    pub fn einwurf(&mut self, von: usize, ort: Vec3, richtung: Vec3, durchschlag: f64) {
+        self.geschoss += 1;
+        let v0 = self.panzer[von].bau.w.v0;
+        self.geschosse.push(Geschoss { nr: self.geschoss, von, ort, v: richtung * v0, weit: 0.0, durchschlag, prall: 0 });
+    }
+
+    /// the shells' way in this tick
+    fn fliegen(&mut self, sim: &mut Simulation, laute: &mut Vec<Laut>) {
+        if self.geschosse.is_empty() {
+            return;
+        }
+        let ziele = self.ziele(sim);
+        let mut alle = core::mem::take(&mut self.geschosse);
+        alle.retain_mut(|g| {
+            let schritt = g.v * DT - Vec3::new(0.0, 0.5 * 9.81 * DT * DT, 0.0);
+            let l = schritt.length();
+            let d = schritt * (1.0 / l.max(1e-9));
+            let welt = sim.world().ray_cast(g.ort, d, l, &Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_AUTO));
+            let grenze = welt.as_ref().map_or(l, |(_, h)| h.t);
+            // (what a shell goes through falls with its way)
+            let w = self.panzer[g.von].bau.w;
+            let pen = (g.durchschlag - w.abfall * g.weit * 0.001).max(5.0);
+            let mut erster: Option<(f64, usize, Ergebnis)> = None;
+            for (i, z) in ziele.iter().enumerate() {
+                if i == g.von && g.prall == 0 {
+                    continue;
+                }
+                let a = Anflug { von: g.ort, richtung: d, kaliber: w.kaliber, pfeil: w.pfeil, durchschlag: pen, splitter: w.splitter, wirkung: w.wirkung, nr: g.nr * 4 + g.prall as u32 };
+                if let Some(e) = beschuss(z, &a) {
+                    let t = (e.ort - g.ort).dot(d);
+                    if t <= grenze && erster.as_ref().is_none_or(|x| t < x.0) {
+                        erster = Some((t, i, e));
+                    }
+                }
+            }
+            if let Some((_, i, e)) = erster {
+                self.treffen(sim, i, &e, g, d, laute);
+                match e.ausgang {
+                    Ausgang::Abgeprallt if g.prall < 2 => {
+                        // (it goes on along the plate, slower)
+                        let r = d - e.normal * (1.75 * d.dot(e.normal));
+                        g.v = r.normalize_or_zero() * (g.v.length() * 0.45);
+                        g.ort = e.ort + e.normal * 0.06;
+                        g.durchschlag = pen * 0.25;
+                        g.prall += 1;
+                        return true;
+                    }
+                    Ausgang::Kette | Ausgang::Durchschlagen => {
+                        if let Some((p, rest)) = e.hinaus {
+                            if e.ausgang == Ausgang::Durchschlagen {
+                                self.melden(Was::Austritt, p, d, d, Some(i));
+                            }
+                            g.weit += (p - g.ort).length();
+                            g.ort = p;
+                            g.durchschlag = rest;
+                            // (behind its first tank its own one is no more in its back)
+                            return g.weit < WEIT;
+                        }
+                        return false;
+                    }
+                    _ => return false,
+                }
+            }
+            if let Some((k, h)) = welt {
+                self.melden(Was::Einschlag, h.point, h.normal, d, None);
+                laute.push(Laut { art: LautArt::Einschlag, ort: h.point });
+                // (a car it meets flies; the kinematic ones, the traffic and the tram, stay)
+                let j = 9_000.0 * if g.prall > 0 { 0.2 } else { 1.0 };
+                sim.apply_impulse(k, d * j + Vec3::new(0.0, 0.25 * j, 0.0), h.point);
+                return false;
+            }
+            g.ort = g.ort + schritt;
+            g.v.y -= 9.81 * DT;
+            g.weit += l;
+            g.weit < WEIT
+        });
+        alle.append(&mut self.geschosse);
+        self.geschosse = alle;
+    }
+
+    /// a shell's work on a tank
+    fn treffen(&mut self, sim: &mut Simulation, i: usize, e: &Ergebnis, g: &Geschoss, d: Vec3, laute: &mut Vec<Laut>) {
+        let mut wuerfel = Pcg32::derive(0x7472_6566_6665, g.nr as u64 * 8 + i as u64);
+        let was = match e.ausgang {
+            Ausgang::Abgeprallt => Was::Abpraller,
+            Ausgang::Durchschlagen => Was::Durchschlag,
+            _ => Was::Gestoppt,
+        };
+        // (one that glances off: the way it goes on)
+        let hin = if was == Was::Abpraller { (d - e.normal * (1.75 * d.dot(e.normal))).normalize_or_zero() } else { d };
+        self.melden(was, e.ort, e.normal, hin, Some(i));
+        if e.ausgang != Ausgang::Kette {
+            let g = self.panzer[i].bau.koerper[e.koerper].gruppe;
+            if let Some(v) = self.vorfaelle.last_mut() {
+                v.gruppe = Some(g);
+            }
+        }
+        laute.push(Laut { art: if was == Was::Abpraller { LautArt::Abpraller } else { LautArt::Treffer }, ort: e.ort });
+        // the blow
+        let j = 5_500.0 * if g.prall > 0 { 0.2 } else { 1.0 };
+        sim.apply_impulse(self.panzer[i].koerper, d * j, e.ort);
+        // (the crews of a parked row wake with the first hit)
+        if !self.panzer[i].zerstoert() && g.prall == 0 {
+            self.an = true;
+            self.ki[i].getroffen(-d);
+        }
+        if self.panzer[i].zerstoert() {
+            return;
+        }
+        let mut teile: Vec<Teil> = Vec::new();
+        let (mut knall, mut abblasen, mut brand) = (false, None, false);
+        let p = &mut self.panzer[i];
+        let mut riss = None;
+        if let Some(k) = e.kette.filter(|&k| p.schaden.kette[k] == 0.0) {
+            p.schaden.kette[k] = DT;
+            riss = Some(k);
+        }
+        for &(k, s) in &e.teile {
+            let m = p.bau.module[k];
+            let (vorher, jetzt) = (p.schaden.teile[k], (p.schaden.teile[k] - s).max(0.0));
+            p.schaden.teile[k] = jetzt;
+            if s > 0.12 && !teile.contains(&m.teil) {
+                teile.push(m.teil);
+            }
+            match m.teil {
+                Teil::Munition(ab) if jetzt < ZUENDET && vorher >= ZUENDET && p.granaten > 0 => {
+                    if ab {
+                        abblasen = Some(turm_oder_wanne(p, sim, m.gruppe == Gruppe::Wanne, 0.5 * (m.lo.x + m.hi.x), m.hi.y, 0.5 * (m.lo.z + m.hi.z)));
+                    } else {
+                        knall = true;
+                    }
+                }
+                Teil::Tank => brand |= s > 0.15 && wuerfel.f64() < 0.55,
+                Teil::Motor => brand |= jetzt <= 0.0 && vorher > 0.0 && wuerfel.f64() < 0.50,
+                _ => {}
+            }
+        }
+        p.schaden.struktur = (p.schaden.struktur - e.struktur).max(0.0);
+        p.schaden.flickt = None;
+        if brand && p.schaden.brennt == 0.0 {
+            p.schaden.brennt = DT;
+        } else {
+            brand = false;
+        }
+        if abblasen.is_some() {
+            p.schaden.abgeblasen = true;
+            p.granaten = p.granaten.min(p.bau.w.granaten / 3);
+            p.schaden.struktur = (p.schaden.struktur - 0.12).max(0.0);
+        }
+        let ende = if knall {
+            Some((Ende::Ausgebrannt, true))
+        } else if p.schaden.struktur <= 0.0 {
+            Some((if p.schaden.brennt > 0.0 { Ende::Ausgebrannt } else { Ende::Beschaedigt }, false))
+        } else {
+            None
+        };
+        let l = p.lage(sim);
+        let art = p.bau.art;
+        let (wirksam, winkel) = (e.wirksam, e.winkel * 180.0 / core::f64::consts::PI);
+        let platte = if e.ausgang == Ausgang::Kette { String::from("Kette") } else { p.bau.koerper[e.koerper].platten[e.platte].0.clone() };
+        if let Some(k) = riss {
+            let x = if k == 0 { p.bau.spur } else { -p.bau.spur };
+            let z = p.bau.achsen[0] + 0.6;
+            self.melden(Was::KetteRiss(k as u8), l.transform_point(Vec3::new(x, 0.6, z)), Vec3::Y, d, Some(i));
+            laute.push(Laut { art: LautArt::KetteRiss, ort: l.pos });
+        }
+        if let Some(o) = abblasen {
+            self.melden(Was::Abblasen, o, Vec3::Y, d, Some(i));
+            laute.push(Laut { art: LautArt::Stichflamme, ort: o });
+        }
+        if brand {
+            self.melden(Was::Brand, l.pos, Vec3::Y, d, Some(i));
+        }
+        if let Some((ende, knall)) = ende {
+            self.enden(sim, i, ende, knall, laute);
+        }
+        // ---- the player reads of it
+        if i == self.mein || g.von == self.mein {
+            self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein, art, ausgang: e.ausgang, platte, wirksam, winkel, teile, kette: riss.is_some(), ende: ende.map(|e| e.0) });
+        }
+    }
+
+    /// the end of a tank begins
+    fn enden(&mut self, sim: &mut Simulation, i: usize, ende: Ende, knall: bool, laute: &mut Vec<Laut>) {
+        let p = &mut self.panzer[i];
+        if p.zerstoert() {
+            return;
+        }
+        p.schaden.ende = Some(Untergang { ende, seit: 0.0, knall, wrack: ende == Ende::Beschaedigt, turm_ab: None });
+        (p.schaden.brennt, p.schaden.flickt) = (0.0, None);
+        p.platz = crate::panzer::Platz::Kommandant;
+        let o = turm_iso(&p.bau, &p.lage(sim), p.turm).transform_point(p.bau.turm_mitte);
+        let was = match (ende, knall) {
+            (Ende::Beschaedigt, _) => Was::Aus,
+            (_, true) => Was::Stichflamme,
+            _ => Was::Brand,
+        };
+        self.melden(was, o, Vec3::Y, Vec3::Y, Some(i));
+        laute.push(Laut { art: if knall { LautArt::Stichflamme } else { LautArt::Treffer }, ort: o });
+    }
+
+    /// what goes on in a tank: the fire, the mending, the end
+    fn zustand(&mut self, sim: &mut Simulation, i: usize, bemannt: bool, laute: &mut Vec<Laut>) {
+        let uhr = self.uhr;
+        let p = &mut self.panzer[i];
+        let l = p.lage(sim);
+        let mitte = l.transform_point(Vec3::new(0.0, p.bau.dach, p.bau.turm_z));
+        // ---- the end goes its way
+        if let Some(mut u) = p.schaden.ende {
+            let vorher = u.seit;
+            u.seit += DT;
+            let hier = |t: f64| vorher < t && u.seit >= t;
+            let mut was = None;
+            if u.ende == Ende::Ausgebrannt {
+                if u.knall && hier(STICHFLAMME) {
+                    u.wrack = true;
+                    u.turm_ab = turm_werfen(sim, p, &l, uhr);
+                    was = Some(Was::Explosion);
+                } else if !u.knall && hier(BRENNT_AUS) {
+                    u.wrack = true;
+                    was = Some(Was::Verpuffung);
+                }
+            }
+            p.schaden.ende = Some(u);
+            if let Some(k) = u.turm_ab {
+                // (it comes down: from a fall to rest in one tick)
+                let v = sim.velocity(k).map_or(0.0, |v| v.0.y);
+                if self.faellt[i] < -3.5 && v > 0.35 * self.faellt[i] {
+                    let o = sim.iso(k).map_or(mitte, |x| x.pos);
+                    self.melden(Was::Aufschlag, o - Vec3::new(0.0, 0.5, 0.0), Vec3::Y, Vec3::Y, Some(i));
+                    laute.push(Laut { art: LautArt::Aufschlag, ort: o });
+                }
+                self.faellt[i] = v;
+            }
+            if let Some(w) = was {
+                self.melden(w, mitte, Vec3::Y, Vec3::Y, Some(i));
+                laute.push(Laut { art: if w == Was::Explosion { LautArt::Explosion } else { LautArt::Stichflamme }, ort: mitte });
+            }
+            return;
+        }
+        // ---- a fire
+        if p.schaden.brennt > 0.0 {
+            p.schaden.brennt += DT;
+            p.schaden.struktur = (p.schaden.struktur - FEUER * DT).max(0.02);
+            if p.schaden.loescher > 0 && p.schaden.brennt > LOESCHEN && bemannt {
+                p.schaden.loescher -= 1;
+                p.schaden.brennt = 0.0;
+                self.melden(Was::Geloescht, l.pos, Vec3::Y, Vec3::Y, Some(i));
+            } else if p.schaden.brennt > DURCHGEBRANNT {
+                // (what stands behind doors burns away, what lies open goes up)
+                let offen = p.bau.module.iter().any(|m| m.teil == Teil::Munition(false)) && p.granaten > 0;
+                self.enden(sim, i, Ende::Ausgebrannt, offen, laute);
+            }
+            return;
+        }
+        // ---- the crew mends
+        for k in p.schaden.kette.iter_mut().filter(|k| **k > 0.0) {
+            *k += DT;
+        }
+        let steht = p.tempo(sim).abs() < 0.4;
+        if !bemannt || !steht {
+            return;
+        }
+        if p.schaden.flickt.is_none() {
+            let f = p.schaden.kette.iter().position(|k| *k > 1.5).map(Flick::Kette).or_else(|| {
+                let rang = |t: Teil| match t {
+                    Teil::Motor => 0,
+                    Teil::Getriebe => 1,
+                    Teil::Geschuetz => 2,
+                    Teil::Turmkranz => 3,
+                    Teil::Optik => 4,
+                    _ => 9,
+                };
+                (0..p.schaden.teile.len()).filter(|&k| p.schaden.teile[k] <= 0.0 && rang(p.bau.module[k].teil) < 9).min_by_key(|&k| rang(p.bau.module[k].teil)).map(Flick::Modul)
+            });
+            if let Some(f) = f {
+                let t = flickzeit(f, &p.bau);
+                p.schaden.flickt = Some((f, t, t));
+            }
+        }
+        if let Some((f, rest, ganz)) = p.schaden.flickt {
+            let rest = rest - DT;
+            if rest > 0.0 {
+                p.schaden.flickt = Some((f, rest, ganz));
+                return;
+            }
+            p.schaden.flickt = None;
+            match f {
+                Flick::Kette(k) => {
+                    p.schaden.kette[k] = 0.0;
+                    self.melden(Was::KetteGanz(k as u8), l.pos, Vec3::Y, Vec3::Y, Some(i));
+                }
+                Flick::Modul(k) => {
+                    p.schaden.teile[k] = 0.55;
+                    self.melden(Was::Geflickt, l.pos, Vec3::Y, Vec3::Y, Some(i));
+                }
+            }
+            laute.push(Laut { art: LautArt::Gurt, ort: l.pos });
+        }
+    }
+
+    /// after the physics' step
+    pub fn nach_schritt(&mut self, sim: &Simulation, dinge: &mut World, drin: bool) {
+        for (i, p) in self.panzer.iter_mut().enumerate() {
+            let ich = drin && i == self.mein;
+            p.nach_schritt(sim, dinge, ich, ich || self.an);
+        }
+    }
+}
+
+/// a point of the turret's or the hull's frame in the world
+fn turm_oder_wanne(p: &Panzer, sim: &Simulation, wanne: bool, x: f64, y: f64, z: f64) -> Vec3 {
+    let l = p.lage(sim);
+    let i = if wanne { l } else { turm_iso(&p.bau, &l, p.turm) };
+    i.transform_point(Vec3::new(x, y, z))
+}
+
+/// the turret flies: a body of its own, up and a little aside, turning over
+fn turm_werfen(sim: &mut Simulation, p: &Panzer, l: &Iso, uhr: u64) -> Option<physics::BodyId> {
+    let mut w = Pcg32::derive(0x7475_726D, uhr.wrapping_mul(8).wrapping_add(p.nr as u64));
+    let b = &p.bau;
+    let t = turm_iso(b, l, p.turm);
+    let halb = Vec3::new(b.turm_halb.x * 0.94, b.turm_halb.y * 0.94, b.turm_halb.z * 0.94);
+    let i = Iso::new(t.transform_point(b.turm_mitte + Vec3::new(0.0, 0.06, 0.0)), t.rot);
+    let masse = 0.19 * b.w.masse;
+    let k = masse / 3.0;
+    let koerper = RigidBody::dynamic(Shape::cuboid(halb), i)
+        .with_mass(MassProps::new(masse, Vec3::new(0.0, -0.1, 0.0), Mat3::diagonal(Vec3::new(k * (halb.y * halb.y + halb.z * halb.z), k * (halb.x * halb.x + halb.z * halb.z), k * (halb.x * halb.x + halb.y * halb.y)))))
+        .with_friction(0.7)
+        .with_layers(EBENE_PANZER, EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER);
+    let id = sim.add(koerper).ok()?;
+    let (s, c) = sincos(w.f64() * core::f64::consts::TAU);
+    let v0 = sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
+    let hoch = 8.6 + 2.0 * w.f64();
+    let seit = 1.7 + 1.0 * w.f64();
+    let dreht = 1.5 + 1.3 * w.f64();
+    // (over the side it flies to)
+    sim.set_velocity(id, v0 + Vec3::new(c * seit, hoch, s * seit), Vec3::new(s * dreht, 0.5 * (w.f64() - 0.5), -c * dreht));
+    Some(id)
+}
+
+/// how far two places are from each other on the ground
+pub fn weite(a: Vec3, b: Vec3) -> f64 {
+    let (x, z) = (a.x - b.x, a.z - b.z);
+    sqrt(x * x + z * z)
+}

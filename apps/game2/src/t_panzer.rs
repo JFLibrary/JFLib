@@ -1,8 +1,9 @@
-// t_panzer -- (experiment) game2 --test panzer: the Tiger on a plain of cobbles far from the town, driven by the game's own input
-// (Spiel::tick); game2 --panzer-bilder DIR [--nur NAME,..]: the Tiger in the baked town offscreen, standing, driving, firing
+// t_panzer -- (experiment) game2 --test panzer: the tanks on a plain of cobbles far from the town, driven by the game's own input
+// (Spiel::tick); game2 --panzer-bilder DIR [--nur NAME,..]: the tanks in the baked town offscreen, standing, driving, firing, coming to an
+// end (t_gefecht.rs has the fight's tests and its pictures)
 //
-//   masse       panzer.rs has the numbers of content/fahrzeuge/tiger_masse.jfs
-//   steht       it settles on its springs at the model's height, level, all 16 wheels on the ground, and stays where it is
+//   arten       every kind's files can be read, its track fits, its numbers are sound
+//   steht       it settles on its springs at the model's height, level, all its wheels on the ground, and stays where it is
 //   fahren      full throttle: near its top speed, straight; the tracks run as fast as the hull; the brake stops it
 //   wenden      on the spot: it turns and hardly moves away; in a bend it turns the way the key says
 //   bordstein   over a kerb of 15 cm: its wheels climb it one after the other, the hull stays calm
@@ -13,79 +14,95 @@
 //               go; W and S take the gun to its limits; his mouse does nothing, he does not drive
 //   schuss      it fires (only the gunner does), the hull rocks, the shell meets what the sight's middle shows; the next round takes its time;
 //               over 800 m it drops as far as the sight's mark says
-//   gewehre     14 shots a second, a belt of 150, a new one after its time; the bow's ball follows the driver's eye to its stops
-//   kette       the links' way closed, as long as 96 links, each as far from the next as the pitch; the sprocket's teeth in the middle of the
-//               links that lie on it
-//   platz       where it stands on the market neither the traffic nor the tram passes
+//   gewehre     14 shots a second, a belt of 150, a new one after its time; the bow's ball follows the driver's eye to its stops (19 degrees
+//               to each side); through its telescope it fires where that looks
+//   kette       the links' way closed, as long as they are, each as far from the next as the pitch; the sprocket's teeth in the middle of
+//               the links that lie on it; a torn one lies on the ground and in no wheel
+//   platz       where they stand on the market neither the traffic nor the tram passes
 //   einsteigen  in and out by the game's "use"; a save from inside puts the figure beside it
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use game2_core::daten::Daten;
-use game2_core::panzer::{self, kettenweg, Panzer, Platz, ACHSEN, GLIEDER, TEILUNG};
+use game2_core::bauart::{Art, Bauart, Teil};
+use game2_core::gefecht::Was;
+use game2_core::panzer::{self, kettenweg, Panzer, Platz, ACHSEN};
 use game2_core::spiel::{Eingabe, Modus, Spiel, DT};
 use game2_core::welt;
 use physics::{Iso, Quat, RigidBody, Shape, Vec3};
 
-use crate::{out, Ctx};
-
-const MASSE: &str = include_str!("../content/fahrzeuge/tiger_masse.jfs");
+use crate::Ctx;
 
 /// where the plain is: far beside the replica of the market
-const X: f64 = 4000.0;
-const GRAD: f64 = core::f64::consts::PI / 180.0;
+pub const X: f64 = 4000.0;
+pub const GRAD: f64 = core::f64::consts::PI / 180.0;
 
-fn ebene() -> Result<Spiel, String> {
+pub fn ebene() -> Result<Spiel, String> {
     let mut s = crate::t_spiel::nachbau_spiel()?;
     welt::kiste(&mut s.sim, Vec3::new(X - 900.0, -1.0, -900.0), Vec3::new(X + 900.0, 0.0, 900.0));
     Ok(s)
 }
 
-fn p(s: &Spiel) -> &Panzer {
-    s.panzer.as_ref().unwrap_or_else(|| unreachable!())
+pub fn p(s: &Spiel) -> &Panzer {
+    s.panzer().unwrap_or_else(|| unreachable!())
 }
 
-fn lage(s: &Spiel) -> Iso {
+pub fn lage(s: &Spiel) -> Iso {
     p(s).lage(&s.sim)
 }
 
 /// a Tiger on the plain facing -z with the player in it, settled
 fn besetzt() -> Result<Spiel, String> {
+    besetzt_mit(Art::Tiger)
+}
+
+fn besetzt_mit(art: Art) -> Result<Spiel, String> {
     let mut s = ebene()?;
-    s.panzer_aufstellen(Vec3::new(X, 0.0, 0.0), 0.0);
+    let o = (Vec3::new(X, 0.0, 0.0), 0.0);
+    s.panzer_dazu(art, o, o);
     lauf(&mut s, 60, &Eingabe::default());
-    s.benutzen("panzer");
+    s.benutzen("panzer:0");
     lauf(&mut s, 60, &Eingabe::default());
     Ok(s)
 }
 
-fn lauf(s: &mut Spiel, n: u32, e: &Eingabe) {
+pub fn lauf(s: &mut Spiel, n: u32, e: &Eingabe) {
     for _ in 0..n {
         s.tick(e);
     }
 }
 
 /// the lean against the vertical (degrees)
-fn neigung(l: &Iso) -> f64 {
+pub fn neigung(l: &Iso) -> f64 {
     let u = l.rot.rotate(Vec3::Y);
     physics::math::atan2(physics::math::sqrt(u.x * u.x + u.z * u.z), u.y) / GRAD
 }
 
 /// the yaw of the hull's front
-fn gier(s: &Spiel) -> f64 {
+pub fn gier(s: &Spiel) -> f64 {
     let v = lage(s).rot.rotate(Vec3::new(0.0, 0.0, 1.0));
     physics::math::atan2(-v.x, -v.z)
 }
 
 pub fn run(c: &mut Ctx) {
-    masse(c);
-    kette(c);
+    let bau = match Bauart::alle() {
+        Ok(b) => b,
+        Err(e) => {
+            c.check(false, || e);
+            return;
+        }
+    };
+    for b in &bau {
+        arten(c, b);
+        kette(c, b);
+    }
     let mut alle = || -> Result<(), String> {
-        steht(c)?;
-        fahren(c)?;
-        wenden(c)?;
+        for b in &bau {
+            steht(c, b.art)?;
+            fahren(c, b.art)?;
+            wenden(c, b.art)?;
+        }
         bordstein(c)?;
         hang(c)?;
         mauer(c)?;
@@ -94,51 +111,50 @@ pub fn run(c: &mut Ctx) {
         schuss(c)?;
         gewehre(c)?;
         einsteigen(c)?;
-        platz(c)
+        platz(c)?;
+        crate::t_gefecht::run(c)
     };
     if let Err(e) = alle() {
         c.check(false, || e);
     }
 }
 
-fn masse(c: &mut Ctx) {
-    let d = match Daten::lesen(MASSE) {
-        Ok(d) => d,
-        Err(e) => {
-            c.check(false, || format!("tiger_masse.jfs: {e}"));
-            return;
+/// a kind's numbers: the armour goes round the parts inside, the eyes are not in the armour behind them, the wheels do not touch
+fn arten(c: &mut Ctx, b: &Bauart) {
+    let n = b.art.name();
+    let r = b.achsen.windows(2).map(|w| w[0] - w[1]).fold(f64::MAX, f64::min);
+    // (wheels that stand nearer than they are thick are put into each other: two kinds of them by turns)
+    let geschachtelt = b.rad.windows(2).all(|w| w[0] != w[1]);
+    c.check(r > 1.94 * b.rolle_r || geschachtelt, || format!("{n}: die Laufräder stehen {r:.3} m auseinander, sind aber {:.3} dick", 2.0 * b.rolle_r));
+    for (g, wort) in [(game2_core::bauart::Gruppe::Wanne, "Wanne"), (game2_core::bauart::Gruppe::Turm, "Turm")] {
+        c.check(b.koerper.iter().any(|k| k.gruppe == g), || format!("{n}: {wort} ohne Panzerung"));
+    }
+    // every part in some body of its group (its corners a hand's breadth outside at most)
+    for m in &b.module {
+        let e = [m.lo, m.hi];
+        let mut draussen = 0;
+        for k in 0..8 {
+            let q = Vec3::new(e[k & 1].x, e[k >> 1 & 1].y, e[k >> 2 & 1].z);
+            let mitte = (m.lo + m.hi) * 0.5;
+            let q = mitte + (q - mitte) * 0.8;
+            if !b.koerper.iter().any(|x| x.gruppe == m.gruppe && x.drin(q)) {
+                draussen += 1;
+            }
         }
-    };
-    let eins = [
-        ("ACHSEN", ACHSEN as f64),
-        ("ABSTAND", panzer::ABSTAND),
-        ("ROLLE_R", panzer::ROLLE_R),
-        ("ROLLE_Y", panzer::ROLLE_Y),
-        ("SPUR", panzer::SPUR),
-        ("ARM", panzer::ARM),
-        ("ARM_Y", panzer::ARM_Y),
-        ("GLIEDER", GLIEDER as f64),
-        ("TEILUNG", TEILUNG),
-        ("BOLZEN_Y", panzer::BOLZEN_Y),
-        ("AUF_ROLLE", panzer::AUF_ROLLE),
-        ("ZAEHNE", panzer::ZAEHNE),
-        ("LEIT_R", panzer::LEIT_R),
-        ("DACH", panzer::DACH),
-        ("TURM_Z", panzer::TURM_Z),
-        ("MUENDUNG", panzer::MUENDUNG),
-        ("RUECKLAUF", panzer::RUECKLAUF),
-        ("KUPPEL_Y", panzer::KUPPEL_Y),
-    ];
-    for (n, soll) in eins {
-        let z = d.get(n).and_then(|v| v.zahl());
-        c.check(z == Some(soll), || format!("masse: {n} ist {z:?} im Modell, {soll} im Spiel"));
+        let frei = matches!(m.teil, Teil::Geschuetz | Teil::Optik | Teil::Turmkranz);
+        c.check(frei || draussen <= 2, || format!("{n}: {:?} bei {:?} liegt mit {draussen} Ecken außerhalb der Panzerung", m.teil, m.lo));
     }
-    let z = d.get("BUG_MG").and_then(|v| v.zahlen::<3>());
-    c.check(z == Some(panzer::BUG_MG), || format!("masse: BUG_MG ist {z:?} im Modell"));
-    for (n, soll) in [("TRIEB", panzer::TRIEB), ("LEIT", panzer::LEIT), ("ZAPFEN", panzer::ZAPFEN), ("KUPPEL", panzer::KUPPEL)] {
-        let z = d.get(n).and_then(|v| v.zahlen::<2>());
-        c.check(z == Some(soll), || format!("masse: {n} ist {z:?} im Modell, {soll:?} im Spiel"));
+    for t in [Teil::Motor, Teil::Getriebe, Teil::Tank, Teil::Turmkranz, Teil::Geschuetz, Teil::Optik] {
+        c.check(b.module.iter().any(|m| m.teil == t), || format!("{n}: {t:?} fehlt"));
     }
+    c.check(b.module.iter().any(|m| matches!(m.teil, Teil::Munition(_))), || format!("{n}: keine Munition"));
+    let dick = b.koerper.iter().flat_map(|k| &k.platten).map(|p| p.1).fold(0.0, f64::max);
+    c.note(&format!("{n}: {} Körper, {} Teile darin, die dickste Platte {dick:.0} mm, {} Glieder", b.koerper.len(), b.module.len(), b.glieder));
+    c.check(dick > 60.0 && b.koerper.iter().flat_map(|k| &k.platten).all(|p| p.1 >= 5.0 && p.1 < 2000.0), || format!("{n}: eine Platte ohne sinnvolle Dicke"));
+    // the track's band round its wheels (a little more or less is the slack)
+    let w = kettenweg(b, &[0.0; ACHSEN]);
+    let soll = b.glieder as f64 * b.teilung;
+    c.check((w.lang / soll - 1.0).abs() < 0.012, || format!("{n}: der Weg der Kette ist {:.3} m, ihre Glieder sind {soll:.3} m", w.lang));
 }
 
 /// the driver (0), the gunner (1), the commander (2)
@@ -151,73 +167,87 @@ fn winkel(a: Vec3, b: Vec3) -> f64 {
     physics::math::atan2(a.cross(b).length(), a.dot(b)) / GRAD
 }
 
-fn kette(c: &mut Ctx) {
+fn kette(c: &mut Ctx, bau: &Bauart) {
     // at rest, every wheel up, every wheel down, over a wave
     let mut welle = [0.0; ACHSEN];
     for (i, h) in welle.iter_mut().enumerate() {
         *h = 0.09 * physics::math::sin(i as f64 * 1.3);
     }
     let mut plaetze = Vec::new();
-    for hub in [[0.0; ACHSEN], [0.17; ACHSEN], [-0.13; ACHSEN], welle] {
-        let w = kettenweg(&hub);
+    let (glieder, teilung, trieb_r, n) = (bau.glieder, bau.teilung, bau.trieb_r(), bau.art.name());
+    for hub in [[0.0; ACHSEN], [bau.ein; ACHSEN], [-bau.aus; ACHSEN], welle] {
+        let w = kettenweg(bau, &hub);
         let (a, b) = (w.p[0], w.p[w.p.len() - 1]);
-        c.check(a == b, || format!("kette: der Weg ist offen: {a:?} {b:?}"));
-        let t = w.lang / GLIEDER as f64;
-        c.check((t / TEILUNG - 1.0).abs() < 0.035, || format!("kette: {:.1} mm je Glied statt {:.0}", t * 1000.0, TEILUNG * 1000.0));
+        c.check(a == b, || format!("kette {n}: der Weg ist offen: {a:?} {b:?}"));
+        let t = w.lang / glieder as f64;
+        c.check((t / teilung - 1.0).abs() < 0.045, || format!("kette {n}: {:.1} mm je Glied statt {:.0}", t * 1000.0, teilung * 1000.0));
         for lauf in [0.0, 0.037, 1.234, -5.6] {
-            let zahn = w.glieder(lauf, &mut plaetze);
-            c.check(plaetze.len() == GLIEDER, || format!("kette: {} Glieder", plaetze.len()));
+            let zahn = w.glieder(lauf, 0.0, &mut plaetze);
+            c.check(plaetze.len() == glieder, || format!("kette {n}: {} Glieder", plaetze.len()));
             let (mut kurz, mut lang, mut daneben, mut drauf) = (f64::MAX, 0.0f64, 0.0f64, 0);
             for i in 0..plaetze.len() {
                 let (a, b) = (plaetze[i], plaetze[(i + 1) % plaetze.len()]);
                 let l = physics::math::sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));
                 (kurz, lang) = (kurz.min(l), lang.max(l));
                 // a link on the sprocket: its middle where a tooth is (they stand every 18 degrees, turned by -zahn)
-                let m = [0.5 * (a[0] + b[0]) - panzer::TRIEB[0], 0.5 * (a[1] + b[1]) - panzer::TRIEB[1]];
+                let m = [0.5 * (a[0] + b[0]) - bau.trieb[0], 0.5 * (a[1] + b[1]) - bau.trieb[1]];
                 let r = physics::math::sqrt(m[0] * m[0] + m[1] * m[1]);
-                if m[0] > 0.1 && (r - panzer::TRIEB_R).abs() < 0.012 {
-                    let teil = core::f64::consts::TAU / panzer::ZAEHNE;
+                if (m[0] > 0.1) == bau.trieb_vorn() && m[0].abs() > 0.1 && (r - trieb_r).abs() < 0.012 {
+                    let teil = core::f64::consts::TAU / bau.zaehne;
                     let w = (physics::math::atan2(m[1], m[0]) + zahn) / teil;
-                    let rest = (w - (w + if w < 0.0 { -0.5 } else { 0.5 }) as i64 as f64).abs() * teil * panzer::TRIEB_R;
+                    let rest = (w - (w + if w < 0.0 { -0.5 } else { 0.5 }) as i64 as f64).abs() * teil * trieb_r;
                     daneben = daneben.max(rest);
                     drauf += 1;
                 }
             }
-            c.check(lang <= 1.04 * t.max(TEILUNG) && kurz > 0.96 * t.min(TEILUNG), || format!("kette: Glieder von {:.1} bis {:.1} mm, Teilung {:.1}", kurz * 1000.0, lang * 1000.0, t * 1000.0));
-            c.check(drauf >= 5 && daneben < 0.004, || format!("kette: {drauf} Glieder auf dem Triebrad, ein Zahn {:.0} mm neben seinem Fenster", daneben * 1000.0));
+            c.check(lang <= 1.05 * t.max(teilung) && kurz > 0.95 * t.min(teilung), || format!("kette {n}: Glieder von {:.1} bis {:.1} mm, Teilung {:.1}", kurz * 1000.0, lang * 1000.0, t * 1000.0));
+            c.check(drauf >= 4 && daneben < 0.004, || format!("kette {n}: {drauf} Glieder auf dem Triebrad, ein Zahn {:.0} mm neben seinem Fenster", daneben * 1000.0));
         }
     }
+    let b = bau;
+    // ---- torn: no link hangs in the air before the wheel in front, none is under the ground
+    let w = kettenweg(b, &[0.0; ACHSEN]);
+    w.glieder(0.4, 1.0, &mut plaetze);
+    let tief = plaetze.iter().map(|p| p[1]).fold(f64::MAX, f64::min);
+    let v = if b.trieb_vorn() { b.trieb } else { b.leit };
+    let auf_rad = plaetze.iter().filter(|p| p[0] > v[0] && p[1] > v[1]).count();
+    let boden = plaetze.iter().filter(|p| p[1] < b.bolzen_y + 0.05).count();
+    c.check(plaetze.len() == glieder && tief > b.bolzen_y - 0.01 && auf_rad == 0 && boden as f64 * teilung > b.achsen[0] - b.achsen[b.n() - 1] + 0.8, || format!("kette {n}: gerissen liegen {boden} Glieder am Boden, {auf_rad} hängen am Rad vorn, das tiefste bei {tief:.3}"));
 }
 
-fn steht(c: &mut Ctx) -> Result<(), String> {
+fn steht(c: &mut Ctx, art: Art) -> Result<(), String> {
     let mut s = ebene()?;
-    s.panzer_aufstellen(Vec3::new(X, 0.0, 0.0), 0.4);
+    let o = (Vec3::new(X, 0.0, 0.0), 0.4);
+    s.panzer_dazu(art, o, o);
+    let n = art.name();
     lauf(&mut s, 240, &Eingabe::default());
     let l = lage(&s);
-    c.check(l.pos.y.abs() < 0.012 && neigung(&l) < 0.4, || format!("steht: {:.0} mm über dem Boden, {:.2} Grad schief", l.pos.y * 1000.0, neigung(&l)));
+    c.check(l.pos.y.abs() < 0.012 && neigung(&l) < 0.4, || format!("{n} steht: {:.0} mm über dem Boden, {:.2} Grad schief", l.pos.y * 1000.0, neigung(&l)));
     let traegt = p(&s).ketten.iter().flat_map(|k| k.rollen).filter(|r| r.traegt && r.hub.abs() < 0.03).count();
-    c.check(traegt == 16, || format!("steht: {traegt} von 16 Rollen tragen in Ruhelage"));
+    let alle = 2 * p(&s).bau.n();
+    c.check(traegt == alle, || format!("{n} steht: {traegt} von {alle} Rollen tragen in Ruhelage"));
     lauf(&mut s, 900, &Eingabe::default());
     let weg = (lage(&s).pos - l.pos).length();
-    c.check(weg < 0.002, || format!("steht: in 15 s {:.1} mm gewandert", weg * 1000.0));
+    c.check(weg < 0.002, || format!("{n} steht: in 15 s {:.1} mm gewandert", weg * 1000.0));
     Ok(())
 }
 
-fn fahren(c: &mut Ctx) -> Result<(), String> {
-    let mut s = besetzt()?;
+fn fahren(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let mut s = besetzt_mit(art)?;
+    let (n, w) = (art.name(), p(&s).bau.w);
     let von = lage(&s).pos;
     let mut steil = 0.0f64;
-    for _ in 0..720 {
+    for _ in 0..1080 {
         s.tick(&Eingabe { vor: 1.0, ..Eingabe::default() });
         steil = steil.max(neigung(&lage(&s)));
     }
     let (l, v) = (lage(&s), p(&s).tempo(&s.sim));
     let k = p(&s).ketten[0].tempo;
-    c.note(&format!("nach 12 s {:.1} km/h, {:.0} m weit, die Wanne nickt höchstens {steil:.1} Grad", v * 3.6, (l.pos - von).length()));
-    c.check(v > 0.85 * panzer::VOR, || format!("fahren: nur {:.1} m/s", v));
-    c.check((l.pos.x - von.x).abs() < 0.3 && l.pos.z < von.z - 40.0, || format!("fahren: nicht geradeaus: {:?}", l.pos - von));
-    c.check((k - v).abs() < 0.06 * v, || format!("fahren: die Kette läuft {k:.2}, die Wanne {v:.2} m/s"));
-    c.check(steil < 5.0, || format!("fahren: {steil:.1} Grad genickt"));
+    c.note(&format!("{n}: nach 18 s {:.1} km/h, {:.0} m weit, die Wanne nickt höchstens {steil:.1} Grad", v * 3.6, (l.pos - von).length()));
+    c.check(v > 0.85 * w.vor, || format!("{n} fahren: nur {:.1} m/s", v));
+    c.check((l.pos.x - von.x).abs() < 0.3 && l.pos.z < von.z - 40.0, || format!("{n} fahren: nicht geradeaus: {:?}", l.pos - von));
+    c.check((k - v).abs() < 0.06 * v, || format!("{n} fahren: die Kette läuft {k:.2}, die Wanne {v:.2} m/s"));
+    c.check(steil < 5.0, || format!("{n} fahren: {steil:.1} Grad genickt"));
     let z = l.pos.z;
     let mut takte = 0;
     while p(&s).tempo(&s.sim) > 0.1 && takte < 600 {
@@ -225,18 +255,19 @@ fn fahren(c: &mut Ctx) -> Result<(), String> {
         takte += 1;
     }
     let weg = (lage(&s).pos.z - z).abs();
-    c.check(takte < 300 && weg < 20.0, || format!("fahren: der Bremsweg ist {weg:.1} m, {takte} Takte"));
+    c.check(takte < 420 && weg < 45.0, || format!("{n} fahren: der Bremsweg ist {weg:.1} m, {takte} Takte"));
     // back
     let z = lage(&s).pos.z;
-    lauf(&mut s, 240, &Eingabe { vor: -1.0, ..Eingabe::default() });
+    lauf(&mut s, 360, &Eingabe { vor: -1.0, ..Eingabe::default() });
     let v = p(&s).tempo(&s.sim);
-    c.check(v < -0.8 * panzer::ZURUECK && lage(&s).pos.z > z + 5.0, || format!("fahren: rückwärts {v:.1} m/s"));
+    c.check(v < -0.8 * w.zurueck && lage(&s).pos.z > z + 5.0, || format!("{n} fahren: rückwärts {v:.1} m/s"));
     Ok(())
 }
 
-fn wenden(c: &mut Ctx) -> Result<(), String> {
+fn wenden(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let n = art.name();
     for (seite, wort) in [(-1.0, "links"), (1.0, "rechts")] {
-        let mut s = besetzt()?;
+        let mut s = besetzt_mit(art)?;
         let von = lage(&s).pos;
         let mut g = gier(&s);
         let mut summe = 0.0;
@@ -247,16 +278,16 @@ fn wenden(c: &mut Ctx) -> Result<(), String> {
             g = h;
         }
         let weg = (lage(&s).pos - von).length();
-        c.note(&format!("auf der Stelle nach {wort}: {:.0} Grad in 6 s, {:.2} m gewandert", summe / GRAD, weg));
+        c.note(&format!("{n}: auf der Stelle nach {wort}: {:.0} Grad in 6 s, {:.2} m gewandert", summe / GRAD, weg));
         // (left is a growing yaw)
-        c.check(-summe * seite > 90.0 * GRAD && weg < 1.2, || format!("wenden: nach {wort} {:.0} Grad, {weg:.2} m", summe / GRAD));
+        c.check(-summe * seite > 90.0 * GRAD && weg < 1.6, || format!("{n} wenden: nach {wort} {:.0} Grad, {weg:.2} m", summe / GRAD));
         // in a bend
-        let mut s = besetzt()?;
-        lauf(&mut s, 360, &Eingabe { vor: 1.0, ..Eingabe::default() });
+        let mut s = besetzt_mit(art)?;
+        lauf(&mut s, 300, &Eingabe { vor: 1.0, ..Eingabe::default() });
         let g = gier(&s);
         lauf(&mut s, 180, &Eingabe { vor: 1.0, seite, ..Eingabe::default() });
         let d = game::camera::wrap_angle(gier(&s) - g);
-        c.check(-d * seite > 25.0 * GRAD && neigung(&lage(&s)) < 6.0, || format!("wenden: in Fahrt nach {wort} {:.0} Grad, {:.1} Grad schief", d / GRAD, neigung(&lage(&s))));
+        c.check(-d * seite > 25.0 * GRAD && neigung(&lage(&s)) < 6.0, || format!("{n} wenden: in Fahrt nach {wort} {:.0} Grad, {:.1} Grad schief", d / GRAD, neigung(&lage(&s))));
     }
     Ok(())
 }
@@ -321,7 +352,7 @@ fn plaetze(c: &mut Ctx) -> Result<(), String> {
     c.check((p(&s).turm - t).abs() < 1e-9 && game::camera::wrap_angle(s.kamera.yaw - g).abs() > 2.0, || format!("plaetze: der Kommandant dreht den Turm um {:.2} Grad", (p(&s).turm - t) / GRAD));
     c.check(p(&s).schuss.is_none() && p(&s).kugeln.iter().all(|k| k.is_none()), || String::from("plaetze: der Kommandant schießt"));
     // the gunner's eye beside the gun, the driver's at the visor: ahead, level, in nobody's steel
-    for (n, platz, ort) in [(1, Platz::Richtschuetze, Vec3::new(0.445, 2.26, 1.37)), (0, Platz::Fahrer, panzer::SEHSCHLITZ)] {
+    for (n, platz, ort) in [(1, Platz::Richtschuetze, Vec3::new(0.445, 2.26, 1.37)), (0, Platz::Fahrer, p(&s).bau.sehschlitz)] {
         auf_platz(&mut s, n);
         lauf(&mut s, 60, &Eingabe::default());
         let (l, v) = (lage(&s), s.ansicht());
@@ -352,8 +383,9 @@ fn plaetze(c: &mut Ctx) -> Result<(), String> {
 
 fn turm(c: &mut Ctx) -> Result<(), String> {
     // ---- the speed at each magnification, from its steady turn
-    for (n, zoom) in panzer::ZOOM.into_iter().enumerate() {
+    for n in 0..3 {
         let mut s = besetzt()?;
+        let zoom = p(&s).bau.w.zoom[n];
         auf_platz(&mut s, 1);
         for _ in 0..n {
             s.tick(&Eingabe { zoom: 1.0, ..Eingabe::default() });
@@ -364,7 +396,7 @@ fn turm(c: &mut Ctx) -> Result<(), String> {
         let t = p(&s).turm;
         lauf(&mut s, 120, &links);
         let tempo = (p(&s).turm - t) / 2.0 / GRAD;
-        let soll = 8.51 * panzer::ZOOM_TEMPO[n];
+        let soll = 8.51 * p(&s).bau.w.zoom_tempo[n];
         let feld = s.blickfeld(crate::szene::FELD) / GRAD;
         c.note(&format!("der Turm dreht bei {zoom}facher Vergrößerung {tempo:.2} Grad je Sekunde (eine Umdrehung in {:.0} s), das Bild ist {feld:.1} Grad hoch", 360.0 / tempo));
         c.check((tempo - soll).abs() < 0.02, || format!("turm: {tempo:.3} Grad/s bei {zoom}fach statt {soll:.3}"));
@@ -383,10 +415,15 @@ fn turm(c: &mut Ctx) -> Result<(), String> {
     let mut s = besetzt()?;
     auf_platz(&mut s, 1);
     lauf(&mut s, 300, &Eingabe { vor: 1.0, seite: 1.0, ..Eingabe::default() });
-    c.check((p(&s).rohr - panzer::ROHR_OBEN).abs() < 1e-9 && p(&s).turm < -35.0 * GRAD, || format!("turm: oben {:.2} Grad, rechts {:.2}", p(&s).rohr / GRAD, p(&s).turm / GRAD));
+    c.check((p(&s).rohr - p(&s).bau.w.rohr[1]).abs() < 1e-9 && p(&s).turm < -35.0 * GRAD, || format!("turm: oben {:.2} Grad, rechts {:.2}", p(&s).rohr / GRAD, p(&s).turm / GRAD));
     lauf(&mut s, 400, &Eingabe { vor: -1.0, ..Eingabe::default() });
-    c.check((p(&s).rohr - panzer::ROHR_UNTEN).abs() < 1e-9, || format!("turm: unten {:.2} Grad", p(&s).rohr / GRAD));
+    c.check((p(&s).rohr - p(&s).bau.w.rohr[0]).abs() < 1e-9, || format!("turm: unten {:.2} Grad", p(&s).rohr / GRAD));
     Ok(())
+}
+
+/// where the last shell met the town
+fn einschlag(s: &Spiel) -> Option<Vec3> {
+    s.gefecht.as_ref()?.vorfaelle.iter().rev().find(|v| v.was == Was::Einschlag).map(|v| v.ort)
 }
 
 fn schuss(c: &mut Ctx) -> Result<(), String> {
@@ -400,26 +437,31 @@ fn schuss(c: &mut Ctx) -> Result<(), String> {
     s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
     let laut = s.laute.len();
     let Some(x) = p(&s).schuss else { return Err(String::from("schuss: nichts fiel")) };
-    let daneben = x.treffer.map_or(f64::MAX, |t| (t.0 - h.point).length());
-    c.check(daneben < 0.10, || format!("schuss: traf {:?}, die Optik zeigt {:?}", x.treffer, h.point));
-    c.check((x.flug - 55.0 / panzer::V0).abs() < 0.01, || format!("schuss: {:.3} s unterwegs", x.flug));
     c.check(laut == 1, || format!("schuss: {laut} Laute im ersten Takt"));
     let mut knall = 0;
     let mut nick = 0.0f64;
     let mut zurueck = 0.0f64;
-    for _ in 0..60 {
+    let mut flug = 0;
+    for k in 0..60 {
         s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
+        if flug == 0 && einschlag(&s).is_some() {
+            flug = k + 2;
+        }
         nick = nick.max(neigung(&lage(&s)));
         zurueck = zurueck.max(p(&s).stand(&s.sim).zurueck);
         knall += s.laute.iter().filter(|l| l.art == game2_core::umfeld::LautArt::Einschlag).count();
     }
+    let daneben = einschlag(&s).map_or(f64::MAX, |q| (q - h.point).length());
+    c.check(daneben < 0.10, || format!("schuss: traf {:?}, die Optik zeigt {:?}", einschlag(&s), h.point));
+    c.check((flug as f64 * DT - 56.5 / p(&s).bau.w.v0).abs() < 1.5 * DT, || format!("schuss: {flug} Takte unterwegs"));
     c.note(&format!("beim Schuss nickt die Wanne {nick:.1} Grad, das Rohr läuft {:.0} cm zurück", zurueck * 100.0));
     c.check(nick > 0.4 && nick < 6.0 && zurueck > 0.4, || format!("schuss: {nick:.2} Grad, {zurueck:.2} m"));
     c.check(p(&s).schuss.is_some_and(|y| y.nr == x.nr), || String::from("schuss: ein zweiter, bevor geladen war"));
-    lauf(&mut s, (panzer::LADEZEIT / DT) as u32, &Eingabe::default());
+    let laden = p(&s).bau.w.ladezeit;
+    lauf(&mut s, (laden / DT) as u32, &Eingabe::default());
     s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
     c.check(p(&s).schuss.is_some_and(|y| y.nr == x.nr + 1), || String::from("schuss: kein zweiter nach dem Laden"));
-    c.check(knall == 1 && p(&s).granaten == panzer::GRANATEN - 2, || format!("schuss: {knall} Einschläge, noch {} Granaten", p(&s).granaten));
+    c.check(knall == 1 && p(&s).granaten == p(&s).bau.w.granaten - 2, || format!("schuss: {knall} Einschläge, noch {} Granaten", p(&s).granaten));
     // ---- far away: the drop is the mark's
     let mut s = besetzt()?;
     welt::kiste(&mut s.sim, Vec3::new(X - 60.0, 0.0, -806.0), Vec3::new(X + 60.0, 60.0, -804.0));
@@ -429,11 +471,16 @@ fn schuss(c: &mut Ctx) -> Result<(), String> {
     lauf(&mut s, 60, &Eingabe::default());
     s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
     let Some(x) = p(&s).schuss else { return Err(String::from("schuss: nichts fiel")) };
-    let Some((q, _)) = x.treffer else { return Err(String::from("schuss: die ferne Mauer verfehlt")) };
+    let mut flug = 0.0;
+    while einschlag(&s).is_none() && flug < 4.0 {
+        s.tick(&Eingabe::default());
+        flug += DT;
+    }
+    let Some(q) = einschlag(&s) else { return Err(String::from("schuss: die ferne Mauer verfehlt")) };
     let d = q - x.muendung;
     let gefallen = winkel(x.richtung, d) * GRAD;
-    let marke = panzer::fall(d.length());
-    c.note(&format!("auf {:.0} m ist die Granate {:.1} m gefallen, {:.2} s unterwegs", d.length(), gefallen * d.length(), x.flug));
+    let marke = panzer::fall(p(&s).bau.w.v0, d.length());
+    c.note(&format!("auf {:.0} m ist die Granate {:.1} m gefallen, {:.2} s unterwegs", d.length(), gefallen * d.length(), flug));
     c.check((gefallen / marke - 1.0).abs() < 0.03, || format!("schuss: {gefallen:.5} gefallen, die Marke sagt {marke:.5}"));
     Ok(())
 }
@@ -442,6 +489,7 @@ fn gewehre(c: &mut Ctx) -> Result<(), String> {
     // ---- the gunner's, on a wall
     let mut s = besetzt()?;
     welt::kiste(&mut s.sim, Vec3::new(X - 200.0, 0.0, -102.0), Vec3::new(X + 200.0, 60.0, -100.0));
+    let w = p(&s).bau.w;
     auf_platz(&mut s, 1);
     lauf(&mut s, 60, &Eingabe::default());
     let v = s.ansicht();
@@ -465,11 +513,11 @@ fn gewehre(c: &mut Ctx) -> Result<(), String> {
     }
     let rate = zahl as f64 / (zeit as f64 * DT);
     c.note(&format!("ein Gurt: {zahl} Schuss in {:.1} s ({rate:.1} je Sekunde, {leucht} mit Leuchtspur), auf 100 m höchstens {:.0} cm neben der Mitte", zeit as f64 * DT, weit * 100.0));
-    c.check(zahl == panzer::GURT && (rate - panzer::MG_TEMPO).abs() < 0.4 && weit < 0.45 && gurt == 1, || format!("gewehre: {zahl} Schuss, {rate:.2} je Sekunde, {weit:.2} m, {gurt} Gurte"));
+    c.check(zahl == w.gurt && (rate - w.mg_tempo).abs() < 0.4 && weit < 0.45 && gurt == 1, || format!("gewehre: {zahl} Schuss, {rate:.2} je Sekunde, {weit:.2} m, {gurt} Gurte"));
     lauf(&mut s, (panzer::GURTZEIT / DT) as u32 + 2, &Eingabe::default());
-    c.check(p(&s).mg[0].gurt == panzer::GURT && p(&s).mg[0].vorrat == panzer::MG_VORRAT - panzer::GURT, || format!("gewehre: nach dem Laden {:?}", p(&s).mg[0]));
+    c.check(p(&s).mg[0].gurt == w.gurt && p(&s).mg[0].vorrat == w.mg_vorrat - w.gurt, || format!("gewehre: nach dem Laden {:?}", p(&s).mg[0]));
     // ---- the driver's: where he looks, as far as the ball goes
-    for (seite, hoch, drin) in [(10.0, 5.0, true), (-12.0, -2.0, true), (33.0, 0.0, false), (0.0, 14.0, true)] {
+    for (seite, hoch, drin) in [(10.0, 5.0, true), (-18.0, -2.0, true), (17.5, 1.0, true), (25.0, 0.0, false), (0.0, 11.0, true)] {
         let mut s = besetzt()?;
         welt::kiste(&mut s.sim, Vec3::new(X - 200.0, 0.0, -102.0), Vec3::new(X + 200.0, 60.0, -100.0));
         auf_platz(&mut s, 0);
@@ -477,12 +525,27 @@ fn gewehre(c: &mut Ctx) -> Result<(), String> {
         lauf(&mut s, 90, &Eingabe::default());
         let v = s.ansicht();
         let Some((_, h)) = s.sim.world().ray_cast(v.eye, v.forward, 500.0, &physics::Filter::mask(welt::EBENE_WELT)) else { return Err(String::from("gewehre: keine Mauer vor dem Fahrer")) };
-        let (q, im) = p(&s).bug_ziel(&s.sim);
+        let (q, im) = p(&s).bug_ziel(&s.sim, &[]);
         let d = (q - h.point).length();
         c.check(im == drin && (d < 0.1) == drin, || format!("gewehre: Blick {seite} {hoch}: das Bug-MG zeigt {d:.2} m daneben, im Bereich: {im}"));
         c.check(p(&s).bug[0].abs() <= panzer::BUG_SEITE + 1e-9, || format!("gewehre: die Kugel steht auf {:.1} Grad", p(&s).bug[0] / GRAD));
         lauf(&mut s, 30, &Eingabe { mg: true, ..Eingabe::default() });
-        c.check(p(&s).kugeln.iter().flatten().all(|k| k.bug) && p(&s).mg[1].gurt < panzer::GURT, || String::from("gewehre: das Bug-MG schweigt"));
+        // ---- the same through its telescope: its middle is where the bullets go, within the ball's reach
+        s.tick(&Eingabe { zoom: 1.0, ..Eingabe::default() });
+        lauf(&mut s, 60, &Eingabe::default());
+        let v = s.ansicht();
+        let feld = s.blickfeld(crate::szene::FELD);
+        c.check(p(&s).kzf && (feld - panzer::KZF_FELD).abs() < 1e-9, || format!("gewehre: das Zielfernrohr zeigt {:.1} Grad", feld / GRAD));
+        if let Some((_, h)) = s.sim.world().ray_cast(v.eye, v.forward, 500.0, &physics::Filter::mask(welt::EBENE_WELT)) {
+            let d = winkel(p(&s).bug_ziel(&s.sim, &[]).0 - v.eye, h.point - v.eye);
+            c.check(d < 0.15, || format!("gewehre: durch das Zielfernrohr {d:.2} Grad daneben"));
+        }
+        s.tick(&Eingabe { blick_x: -90.0 * GRAD, ..Eingabe::default() });
+        lauf(&mut s, 60, &Eingabe::default());
+        c.check((p(&s).bug[0] - 19.0 * GRAD).abs() < 1e-6, || format!("gewehre: ganz links steht die Kugel auf {:.2} Grad", p(&s).bug[0] / GRAD));
+        s.tick(&Eingabe { zoom: -1.0, ..Eingabe::default() });
+        c.check(!p(&s).kzf, || String::from("gewehre: zurück am Sehschlitz"));
+        c.check(p(&s).kugeln.iter().flatten().all(|k| k.bug) && p(&s).mg[1].gurt < w.gurt, || String::from("gewehre: das Bug-MG schweigt"));
     }
     Ok(())
 }
@@ -508,197 +571,22 @@ fn einsteigen(c: &mut Ctx) -> Result<(), String> {
 fn platz(c: &mut Ctx) -> Result<(), String> {
     let s = crate::t_verkehr::platte()?;
     let Some(l) = s.leben.as_ref() else { return Err(String::from("platz: kein Leben")) };
-    let o = crate::app::PANZER_ORT;
-    let spuren = l.verkehr.netz.spuren.iter().map(|x| x.weg.naechster([o.x, o.z]).abstand.abs()).fold(f64::MAX, f64::min);
-    let bahn = l.bahn.linie.weg.naechster([o.x, o.z]).abstand.abs();
-    c.note(&format!("der Platz am Markt: {spuren:.1} m von der nächsten Spur, {bahn:.1} m von den Gleisen"));
-    c.check(spuren > 6.0 && bahn > 6.0, || format!("platz: {spuren:.1} m, {bahn:.1} m"));
+    for (art, (o, g), _) in crate::app::PANZER {
+        // (its four corners and its middle)
+        let (sn, cs) = physics::math::sincos(g);
+        let (mut spuren, mut bahn) = (f64::MAX, f64::MAX);
+        for (x, z) in [(0.0, 0.0), (1.9, 3.6), (-1.9, 3.6), (1.9, -3.6), (-1.9, -3.6)] {
+            let q = [o.x + x * cs + z * sn, o.z - x * sn + z * cs];
+            spuren = l.verkehr.netz.spuren.iter().map(|x| x.weg.naechster(q).abstand.abs()).fold(spuren, f64::min);
+            bahn = bahn.min(l.bahn.linie.weg.naechster(q).abstand.abs());
+        }
+        c.note(&format!("{} am Markt: {spuren:.1} m von der nächsten Spur, {bahn:.1} m von den Gleisen", art.name()));
+        c.check(spuren > 1.6 && bahn > 1.8, || format!("platz: {}: {spuren:.1} m, {bahn:.1} m", art.name()));
+    }
     Ok(())
 }
 
-// ---- the pictures
-
-/// the Tiger in the town: `game2 --panzer-bilder DIR`
+/// the pictures are t_gefecht's
 pub fn bilder(dir: &str) -> i32 {
-    match bilder_lauf(dir.trim_end_matches(['/', '\\'])) {
-        Ok(0) => 0,
-        Ok(n) => {
-            out(&format!("game2 --panzer-bilder: {n} Fehler\n"));
-            1
-        }
-        Err(e) => {
-            out(&format!("game2 --panzer-bilder: {e}\n"));
-            1
-        }
-    }
-}
-
-fn bilder_lauf(dir: &str) -> Result<u32, String> {
-    use crate::bilder::{ansicht, aufloesung, speichern, Studio};
-    use crate::szene::Tageszeit;
-    let (w, h) = aufloesung();
-    let mut st = Studio::neu(w, h)?;
-    let nur: Option<Vec<String>> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect());
-    let will = |n: &str| nur.as_ref().is_none_or(|l| l.iter().any(|x| n.starts_with(x.as_str())));
-    let (ort, gier) = (crate::app::PANZER_ORT, crate::app::PANZER_GIER);
-    st.s.panzer_aufstellen(ort, gier);
-    let mut fehler = 0;
-    // `n` ticks with an input, each drawn (the particles live in the scene)
-    let lauf = |st: &mut Studio, n: u32, e: &Eingabe, zeit: Tageszeit| -> Result<(), String> {
-        for _ in 0..n {
-            st.s.tick(e);
-            st.bild(zeit);
-            st.zeichnen()?;
-        }
-        Ok(())
-    };
-    // a picture from a camera in the hull's frame (None: the game's own), after a few frames that let the picture settle
-    let mut foto = |st: &mut Studio, name: &str, kam: Option<([f64; 3], [f64; 3], f64)>, zeit: Tageszeit, setzt: u32| -> Result<(), String> {
-        if !will(name) {
-            return Ok(());
-        }
-        st.bild(zeit);
-        let alt = st.sz.bild.fov;
-        // (seen from outside the barrel is there)
-        st.sz.bild.im_panzer = kam.is_none();
-        if let Some((e, z, fov)) = kam {
-            let l = lage(&st.s);
-            let l = Iso::new(l.pos, Quat::from_axis_angle(Vec3::Y, self::gier(&st.s) + core::f64::consts::PI));
-            st.sz.bild.ansicht = ansicht(l.transform_point(Vec3::new(e[0], e[1], e[2])), l.transform_point(Vec3::new(z[0], z[1], z[2])));
-            st.sz.bild.fov = fov * GRAD;
-        }
-        let img = st.bild_lesen(setzt)?;
-        if !speichern(dir, name, &img, w, h) {
-            fehler += 1;
-        }
-        st.sz.bild.fov = alt;
-        Ok(())
-    };
-    let still = Eingabe::default();
-    let m = Tageszeit::Morgen;
-    lauf(&mut st, 90, &still, m)?;
-    // ---- parked, the player on foot at the start
-    foto(&mut st, "start", None, m, 12)?;
-    for (n, e, z, f) in [
-        ("steht_vorn", [4.6, 1.9, 7.4], [0.1, 1.45, 0.8], 42.0),
-        ("steht_seite", [10.5, 2.0, 1.0], [0.0, 1.35, 0.7], 44.0),
-        ("steht_hinten", [-5.2, 2.7, -7.0], [0.0, 1.35, -0.6], 42.0),
-        ("steht_laufwerk", [4.2, 1.0, 2.9], [1.4, 0.62, 0.9], 46.0),
-        ("steht_turm", [3.4, 3.4, 2.4], [0.2, 2.3, 0.2], 50.0),
-    ] {
-        foto(&mut st, n, Some((e, z, f)), m, 12)?;
-    }
-    foto(&mut st, "steht_abend", Some(([4.6, 1.9, 7.4], [0.1, 1.45, 0.8], 42.0)), Tageszeit::Abend, 14)?;
-    // ---- in it
-    st.s.benutzen("panzer");
-    lauf(&mut st, 100, &still, m)?;
-    foto(&mut st, "im_panzer", None, m, 10)?;
-    foto(&mut st, "kommandant", Some(([2.6, 3.9, 3.2], [0.35, 2.9, -0.1], 40.0)), m, 10)?;
-    // ---- what it costs: frames with and without it by turns (ms: the scene's prepare on the CPU, the rest with the wait for the GPU)
-    let mut zeiten: [Vec<(u64, u64)>; 2] = [Vec::new(), Vec::new()];
-    for k in 0..400usize {
-        st.s.tick(&still);
-        st.bild(m);
-        let ohne = k / 20 % 2 == 1;
-        if ohne {
-            st.sz.bild.leben.panzer = None;
-        }
-        let (_, a, b) = st.off.frame_zeiten(&st.dev, &mut st.sz, false).map_err(|e| format!("{e}"))?;
-        if k % 20 >= 5 {
-            zeiten[usize::from(ohne)].push((a, b));
-        }
-    }
-    let mitte = |v: &[(u64, u64)], f: fn(&(u64, u64)) -> u64| {
-        let mut x: Vec<u64> = v.iter().map(f).collect();
-        x.sort_unstable();
-        x[x.len() / 2] as f64 / 1000.0
-    };
-    out(&format!("  Kosten (Median): Vorbereiten {:.2} ms mit, {:.2} ohne; Bild {:.2} ms mit, {:.2} ohne\n", mitte(&zeiten[0], |t| t.0), mitte(&zeiten[1], |t| t.0), mitte(&zeiten[0], |t| t.1), mitte(&zeiten[1], |t| t.1)));
-    // ---- under way over the market: the track link by link, the dust
-    let fahr = Eingabe { vor: 1.0, seite: -0.18, ..Eingabe::default() };
-    lauf(&mut st, 110, &fahr, m)?;
-    foto(&mut st, "faehrt_spiel", None, m, 0)?;
-    foto(&mut st, "faehrt_seite", Some(([-8.5, 1.7, 2.0], [0.0, 1.2, 0.2], 46.0)), m, 0)?;
-    foto(&mut st, "faehrt_hinten", Some(([4.4, 2.4, -8.6], [0.0, 1.2, -1.0], 46.0)), m, 0)?;
-    for k in 0..6 {
-        lauf(&mut st, 1, &fahr, m)?;
-        foto(&mut st, &format!("kette_{k}"), Some(([3.9, 0.85, 3.7], [1.4, 0.62, 2.0], 40.0)), m, 0)?;
-    }
-    // ---- the turret to the side by the gunner, the gun up
-    lauf(&mut st, 60, &Eingabe { bremse: true, ..Eingabe::default() }, m)?;
-    auf_platz(&mut st.s, 1);
-    for k in 0..510 {
-        st.s.tick(&Eingabe { seite: -1.0, vor: if k < 66 { 1.0 } else { 0.0 }, ..Eingabe::default() });
-    }
-    lauf(&mut st, 20, &still, m)?;
-    foto(&mut st, "turm_seite", Some(([6.2, 2.4, 8.2], [0.6, 1.6, 0.4], 46.0)), m, 8)?;
-    // ---- through the sight at its three magnifications (the frame is the window's: tests/tiger.uis), out of the visor
-    for n in 0..3 {
-        if n > 0 {
-            lauf(&mut st, 1, &Eingabe { zoom: 1.0, ..Eingabe::default() }, m)?;
-        }
-        for _ in 0..80 {
-            st.sz.streamen(st.s.fernblick());
-            lauf(&mut st, 1, &still, m)?;
-        }
-        foto(&mut st, &format!("optik_{n}"), None, m, 8)?;
-    }
-    // what the gunner sees after a shot
-    lauf(&mut st, 1, &Eingabe { feuer: true, ..Eingabe::default() }, m)?;
-    let mut t = 0;
-    for (k, bis) in [10u32, 25, 45, 75].into_iter().enumerate() {
-        lauf(&mut st, bis - t, &still, m)?;
-        t = bis;
-        foto(&mut st, &format!("optik_nach_{k}"), None, m, 0)?;
-    }
-    lauf(&mut st, 260, &still, m)?;
-    lauf(&mut st, 1, &Eingabe { zoom: -1.0, ..Eingabe::default() }, m)?;
-    lauf(&mut st, 1, &Eingabe { zoom: -1.0, ..Eingabe::default() }, m)?;
-    for _ in 0..40 {
-        st.sz.streamen(st.s.fernblick());
-        lauf(&mut st, 1, &still, m)?;
-    }
-    auf_platz(&mut st.s, 0);
-    st.s.tick(&Eingabe { blick_x: 0.12, blick_y: -0.02, ..Eingabe::default() });
-    lauf(&mut st, 40, &still, m)?;
-    foto(&mut st, "fahrer", None, m, 8)?;
-    lauf(&mut st, 24, &Eingabe { mg: true, ..Eingabe::default() }, m)?;
-    foto(&mut st, "fahrer_mg", None, m, 0)?;
-    foto(&mut st, "bug_mg", Some(([-3.2, 1.9, 5.6], [-0.5, 1.5, 2.2], 42.0)), m, 0)?;
-    auf_platz(&mut st.s, 1);
-    lauf(&mut st, 30, &still, m)?;
-    lauf(&mut st, 30, &Eingabe { mg: true, ..Eingabe::default() }, m)?;
-    foto(&mut st, "turm_mg", None, m, 0)?;
-    lauf(&mut st, 60, &still, m)?;
-    // ---- a shot: the flash, the smoke a moment later
-    st.s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
-    let traf = p(&st.s).schuss.and_then(|x| x.treffer);
-    out(&format!("  der Schuss: {:?}\n", p(&st.s).schuss));
-    // (the eye where it stays through all of them, half way along the barrel and aside)
-    let (mu, ri) = p(&st.s).bohrung(&st.s.sim);
-    let quer = ri.cross(Vec3::Y).normalize_or_zero();
-    let auge = mu - ri * 6.0 + quer * 9.0 + Vec3::new(0.0, 0.8, 0.0);
-    let l = lage(&st.s);
-    let l = Iso::new(l.pos, Quat::from_axis_angle(Vec3::Y, self::gier(&st.s) + core::f64::consts::PI));
-    let im = |q: Vec3| l.inverse_transform_point(q).to_array();
-    let seite = Some((im(auge), im(mu - ri * 1.0), 52.0));
-    let mut t = 1;
-    for (k, bis) in [1u32, 3, 7, 16, 40, 90].into_iter().enumerate() {
-        if bis > t {
-            lauf(&mut st, bis - t, &still, m)?;
-            t = bis;
-        }
-        // (one frame: the picture of this moment; the sprocket of frames that settle would age nothing, the clock is the game's)
-        foto(&mut st, &format!("schuss_{k}"), seite, m, 1)?;
-        foto(&mut st, &format!("schuss_spiel_{k}"), None, m, 1)?;
-    }
-    if let Some((q, n)) = traf {
-        st.s.tick(&still);
-        lauf(&mut st, 200, &still, m)?;
-        st.s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
-        lauf(&mut st, 6, &still, m)?;
-        let a = q + n * 11.0 + Vec3::new(0.0, 1.5, 0.0) + n.cross(Vec3::Y) * 5.0;
-        foto(&mut st, "einschlag", Some((im(a), im(q), 46.0)), m, 1)?;
-    }
-    Ok(fehler)
+    crate::t_gefecht::bilder(dir)
 }

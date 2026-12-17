@@ -1,20 +1,24 @@
-// panzer_hud -- (experiment) what the player in the Tiger has before his eyes (app.rs draws it over the picture)
+// panzer_hud -- (experiment) what the player in a tank has before his eyes (app.rs draws it over the picture)
 //
 //   the gunner    the round sight in its dark tube, the graticule (the middle triangle's tip is where the shell goes, the small ones 4 mils
-//                 apart, the dashes below for 4, 8, 12, 16 and 20 hundred metres), the hull under the turret as a dial, the compass
-//   the driver    the visor's slit, where the bow machine gun points
+//                 apart, the dashes below for 4, 8, 12, 16 and 20 hundred metres; where the tank reckons that itself a cross and the
+//                 distance), the hull under the turret as a dial, the compass
+//   the driver    the visor's slit, where the bow machine gun points; or that gun's own small telescope; a periscope where there is no visor
 //   the commander nothing but the crew
-//   for all       the crew with their keys, the weapons with their rounds, the speed, the keys of the seat
+//   for all       the crew with their keys, the weapons with their rounds, the speed, the keys of the seat, the tank from above with what
+//                 of it is hurt, what the crew mends, what the last hit did
 //
-//   Optik         the two frames as pictures of the window's size, made once and again when it changes
+//   Optik         the frames as pictures of the window's size, made once and again when it changes
 
 use alloc::format;
 use alloc::rc::Rc;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use game2_core::panzer::{self, Platz, Stand, ZOOM};
-use game2_core::spiel::Spiel;
+use game2_core::bauart::{Art, Bauart, Gruppe, Teil};
+use game2_core::beschuss::{strahl, Ausgang};
+use game2_core::panzer::{self, Ende, Flick, Panzer, Platz, Stand};
+use game2_core::spiel::{Spiel, DT};
 use gfx::{Surface, FMT_PARGB};
 use physics::math::{atan2, clamp, sincos, sqrt};
 use physics::Vec3;
@@ -29,6 +33,7 @@ type Rahmenbild = Option<(i32, i32, Rc<Surface>)>;
 pub struct Optik {
     rund: Rahmenbild,
     schlitz: Rahmenbild,
+    spiegel: Rahmenbild,
     ver: u32,
 }
 
@@ -95,19 +100,30 @@ fn rund(w: i32, h: i32) -> Rc<Surface> {
     })
 }
 
-/// the visor: a wide slit in thick steel
+/// the visor: a narrow slit in thick steel, its glass block behind it
 fn schlitz(w: i32, h: i32) -> Rc<Surface> {
+    let fh = h as f64;
+    fenster(w, h, (0.5 * fh).min(0.40 * w as f64), 0.135 * fh, 0.040 * fh)
+}
+
+/// a periscope: higher, its corners nearly square
+fn spiegel(w: i32, h: i32) -> Rc<Surface> {
+    let fh = h as f64;
+    fenster(w, h, (0.56 * fh).min(0.42 * w as f64), 0.175 * fh, 0.018 * fh)
+}
+
+fn fenster(w: i32, h: i32, hx: f64, hy: f64, rad: f64) -> Rc<Surface> {
     let (fw, fh) = (w as f64, h as f64);
-    let (cx, cy, hx, hy, rad) = (0.5 * fw, 0.47 * fh, 0.455 * fw, 0.285 * fh, 0.075 * fh);
+    let (cx, cy) = (0.5 * fw, 0.5 * fh);
     malen(w, h, |x, y| {
         let (px, py) = (x - cx, y - cy);
         let (qx, qy) = (px.abs() - hx + rad, py.abs() - hy + rad);
         let (mx, my) = (qx.max(0.0), qy.max(0.0));
         let d = (sqrt(mx * mx + my * my) + qx.max(qy).min(0.0) - rad) / fh;
-        if d < -0.07 {
+        if d < -0.045 {
             return ([0.0; 3], 0.0);
         }
-        let innen = stufe(-0.07, 0.0, d);
+        let innen = stufe(-0.045, 0.0, d);
         let a = (0.72 * innen * innen).max(stufe(-0.004, 0.004, d));
         if d < -0.004 {
             return ([0.0; 3], a);
@@ -122,10 +138,12 @@ fn schlitz(w: i32, h: i32) -> Rc<Surface> {
 
 impl Optik {
     /// the frame of a seat over the whole window
-    fn rahmen(&mut self, ui: &mut Ui, w: i32, h: i32, platz: Platz) {
+    fn rahmen(&mut self, ui: &mut Ui, w: i32, h: i32, p: &Panzer, platz: Platz) {
         let (fach, bau): (&mut Rahmenbild, fn(i32, i32) -> Rc<Surface>) = match platz {
             Platz::Richtschuetze => (&mut self.rund, rund),
-            Platz::Fahrer => (&mut self.schlitz, schlitz),
+            Platz::Fahrer if p.kzf => (&mut self.rund, rund),
+            Platz::Fahrer if p.bau.art == Art::Tiger => (&mut self.schlitz, schlitz),
+            Platz::Fahrer => (&mut self.spiegel, spiegel),
             Platz::Kommandant => return,
         };
         if !fach.as_ref().is_some_and(|f| (f.0, f.1) == (w, h)) {
@@ -176,10 +194,13 @@ impl Stift<'_> {
     }
 }
 
-/// everything over the picture while the player is in the Tiger
+/// everything over the picture while the player is in a tank
 pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &Stand, sicht: &game::View, fov: f64) {
-    let (Some(p), Some(platz)) = (&s.panzer, s.platz()) else { return };
-    optik.rahmen(ui, w, h, platz);
+    let (Some(p), Some(platz)) = (s.panzer(), s.platz()) else { return };
+    let b = &p.bau;
+    if !p.zerstoert() {
+        optik.rahmen(ui, w, h, p, platz);
+    }
     let e = ui.dp(100) as f64 / 100.0;
     let (cx, cy) = (0.5 * w as f64, 0.5 * h as f64);
     // px of a tangent of 1
@@ -196,26 +217,54 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
             let mut z = Stift { ui, e };
             // ---- the graticule (its mils are true; at the lowest magnification it stays as large as one can read)
             let m = (k * STRICH).max(3.0 * e);
-            z.dreieck([cx, cy], 4.0 * m, 4.0 * m);
-            for i in 1..=3 {
-                for v in [-1.0, 1.0] {
-                    z.dreieck([cx + v * (4.0 * i as f64 + 1.0) * m, cy + 2.0 * m], 2.0 * m, 2.0 * m);
+            let stufen = b.w.zoom;
+            if b.w.rechner {
+                // (a cross with a gap, a dot where the shell goes: the tank lifts the gun by itself)
+                for (x, y) in [(-1.0, 0.0), (1.0, 0.0), (0.0, 1.0)] {
+                    z.strich([cx + x * 14.0 * e, cy + y * 14.0 * e], [cx + x * 74.0 * e, cy + y * 74.0 * e]);
+                    z.strich([cx + x * 74.0 * e - y * 7.0 * e, cy + y * 74.0 * e - x * 7.0 * e], [cx + x * 74.0 * e + y * 7.0 * e, cy + y * 74.0 * e + x * 7.0 * e]);
+                }
+                z.kreis([cx, cy], 2.2 * e, 0.0, 0xF0FF_5A3C);
+                let ziele = s.gefecht.as_ref().map_or(Vec::new(), |g| g.ziele(&s.sim));
+                let weit = strahl(&s.sim, &ziele, Some(p.nr), sicht.eye, sicht.forward, panzer::WEIT).map(|x| x.t);
+                let zahl = weit.map_or(String::from("- - -"), |t| format!("{} m", (t / 5.0 + 0.5) as i64 * 5));
+                let px = (15.0 * e) as i32;
+                text(z.ui, cx as i32 - text_w(&zahl, px) / 2, (cy + 0.52 * r) as i32, &zahl, px, true, 0xF0FF_B347);
+            } else {
+                z.dreieck([cx, cy], 4.0 * m, 4.0 * m);
+                for i in 1..=3 {
+                    for v in [-1.0, 1.0] {
+                        z.dreieck([cx + v * (4.0 * i as f64 + 1.0) * m, cy + 2.0 * m], 2.0 * m, 2.0 * m);
+                    }
+                }
+                // ---- the drop of the shell: dashes for the distances (from 2.5 times on, below they would lie on each other)
+                if st.zoom > 0.5 * (stufen[0] + stufen[1]) {
+                    for (i, weit) in [400.0, 800.0, 1200.0, 1600.0, 2000.0].into_iter().enumerate() {
+                        let y = cy + k * panzer::fall(b.w.v0, weit);
+                        let lang = if i % 2 == 1 { 5.0 } else { 3.0 };
+                        for v in [-1.0, 1.0] {
+                            z.strich([cx + v * 16.0 * m, y], [cx + v * (16.0 + lang) * m, y]);
+                        }
+                        if i % 2 == 1 {
+                            let px = (11.0 * e) as i32;
+                            let zahl = format!("{}", weit as i64 / 100);
+                            let x = (cx - (22.5 * m) - text_w(&zahl, px) as f64) as i32;
+                            text(z.ui, x, (y + 0.36 * px as f64) as i32, &zahl, px, true, 0xF0E8_E4D0);
+                        }
+                    }
                 }
             }
-            // ---- the drop of the shell: dashes for the distances (from 2.5 times on, below they would lie on each other)
-            if st.zoom > 0.5 * (ZOOM[0] + ZOOM[1]) {
-                for (i, weit) in [400.0, 800.0, 1200.0, 1600.0, 2000.0].into_iter().enumerate() {
-                    let y = cy + k * panzer::fall(weit);
-                    let lang = if i % 2 == 1 { 5.0 } else { 3.0 };
-                    for v in [-1.0, 1.0] {
-                        z.strich([cx + v * 16.0 * m, y], [cx + v * (16.0 + lang) * m, y]);
-                    }
-                    if i % 2 == 1 {
-                        let px = (11.0 * e) as i32;
-                        let zahl = format!("{}", weit as i64 / 100);
-                        let x = (cx - (22.5 * m) - text_w(&zahl, px) as f64) as i32;
-                        text(z.ui, x, (y + 0.36 * px as f64) as i32, &zahl, px, true, 0xF0E8_E4D0);
-                    }
+            // (a cracked lens)
+            if !p.optik_ganz() {
+                let mut a = 0.4;
+                for i in 0..9 {
+                    let (sn, cs) = sincos(a);
+                    let l = r * (0.55 + 0.11 * (i % 4) as f64);
+                    let mitte = [cx + 0.16 * r, cy - 0.12 * r];
+                    let knick = [mitte[0] + cs * 0.4 * l + sn * 8.0 * e, mitte[1] + sn * 0.4 * l - cs * 8.0 * e];
+                    z.linie(mitte, knick, 1.6, 0xB0F0_F4F8);
+                    z.linie(knick, [mitte[0] + cs * l, mitte[1] + sn * l], 1.1, 0x90F0_F4F8);
+                    a += 0.55 + 0.13 * (i % 3) as f64;
                 }
             }
             // ---- the hull under the turret: the dial at the bottom of the sight
@@ -232,18 +281,30 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
             z.linie(vorn(0.40, -0.16), vorn(0.40, 0.16), 2.0, 0xE020_2020);
             z.kreis([zx, zy], 0.17 * zr, 0.0, 0xFFF4_F4F0);
             z.linie([zx, zy], [zx, zy - 0.74 * zr], 2.6, 0xFFF4_F4F0);
-            let zoom = format!("{}×", ZOOM[p.stufe]).replace('.', if ui::i18n::language_code() == "de" { "," } else { "." });
+            let zoom = format!("{}×", p.bau.w.zoom[p.stufe]).replace('.', if ui::i18n::language_code() == "de" { "," } else { "." });
             let px = ui.dp(15);
             text(ui, (cx + 0.70 * r) as i32, (cy + 0.70 * r) as i32, &zoom, px, true, 0xE0F0_ECE0);
             kompass(ui, w, h, e, sicht);
         }
         Platz::Fahrer => {
-            let (ziel, drin) = p.bug_ziel(&s.sim);
-            let (von, r) = panzer::bug_rohr(&st.lage, st.bug);
             let mut z = Stift { ui, e };
+            if p.kzf {
+                // (its telescope: a triangle whose tip is where it fires, a line to each side)
+                z.dreieck([cx, cy], 15.0 * e, 15.0 * e);
+                for v in [-1.0, 1.0] {
+                    z.strich([cx + v * 26.0 * e, cy + 15.0 * e], [cx + v * 78.0 * e, cy + 15.0 * e]);
+                }
+                kompass(ui, w, h, e, sicht);
+                tafel(ui, w, h, s, p, platz);
+                zustand(ui, w, h, s, p, st);
+                return;
+            }
             // (where the eye looks: a dot; where the machine gun points: a ring with four ticks, grey while the ball is at its stop)
             z.kreis([cx, cy], 1.6 * e, 0.0, 0xC0F0_F0F0);
-            if let Some(q) = punkt(von + r * (ziel - von).length()) {
+            let ziele = s.gefecht.as_ref().map_or(Vec::new(), |g| g.ziele(&s.sim));
+            let (ziel, drin) = p.bug_ziel(&s.sim, &ziele);
+            let (von, r) = panzer::bug_rohr(b, &st.lage, st.bug);
+            if let Some(q) = punkt(von + r * (ziel - von).length()).filter(|_| b.bug_mg.is_some()) {
                 let farbe = if drin { 0xF0FF_B347 } else { 0xA0B0_B0B0 };
                 for (breit, f) in [(3.6, 0x7000_0000u32), (1.8, farbe)] {
                     z.kreis(q, 10.0 * e, breit, f);
@@ -256,7 +317,10 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
         }
         Platz::Kommandant => {}
     }
-    tafel(ui, w, h, s, platz);
+    if !p.zerstoert() {
+        tafel(ui, w, h, s, p, platz);
+    }
+    zustand(ui, w, h, s, p, st);
 }
 
 /// the compass at the bottom: the direction of the view (0 north, -Z in the town)
@@ -313,8 +377,7 @@ fn zeile(ui: &mut Ui, r: [i32; 4], name: &str, wert: &str, hell: bool) {
 }
 
 /// the crew, the weapons, the speed, the keys of the seat
-fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, platz: Platz) {
-    let Some(p) = &s.panzer else { return };
+fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     let rand = ui.dp(16);
     let (b, hoch) = (ui.dp(250), ui.dp(28));
     let x = w - rand - b;
@@ -327,10 +390,10 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, platz: Platz) {
     let sek = |x: f64| format!("{}", (x + 0.99) as i64);
     if platz == Platz::Richtschuetze {
         let g = p.geladen();
-        let stand = if p.granaten == 0 { t("leer") } else if g >= 1.0 { t("bereit") } else { fuell(&t("lädt, {} s"), &[sek((1.0 - g) * panzer::LADEZEIT)]) };
-        waffen.push((format!("{}  ·  {stand}", t("8,8-cm-Kanone")), format!("{}", p.granaten), g));
+        let stand = if !p.kanone_ganz() { t("zerstört") } else if p.granaten == 0 { t("leer") } else if g >= 1.0 { t("bereit") } else { fuell(&t("lädt, {} s"), &[sek((1.0 - g) * p.ladezeit())]) };
+        waffen.push((format!("{}  ·  {stand}", t(p.bau.w.kanone)), format!("{}", p.granaten), g));
     }
-    if platz != Platz::Kommandant {
+    if platz == Platz::Richtschuetze || platz == Platz::Fahrer && p.bau.bug_mg.is_some() {
         let (m, name) = if platz == Platz::Fahrer { (&p.mg[1], "Bug-MG") } else { (&p.mg[0], "Turm-MG") };
         let stand = if m.laedt > 0.0 { fuell(&t("neuer Gurt, {} s"), &[sek(m.laedt)]) } else if m.gurt == 0 { t("leer") } else { t("bereit") };
         waffen.push((format!("{}  ·  {stand}", t(name)), format!("{} / {}", m.gurt, m.vorrat), if m.laedt > 0.0 { 1.0 - m.laedt / panzer::GURTZEIT } else { 1.0 }));
@@ -346,7 +409,8 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, platz: Platz) {
     // the speed, what the keys do
     let kmh = (p.tempo(&s.sim).abs() * 3.6 + 0.5) as i64;
     let tasten = match platz {
-        Platz::Fahrer => "Maus: umsehen und zielen  ·  rechte Maustaste: Bug-MG  ·  E: aussteigen",
+        Platz::Fahrer if p.bau.bug_mg.is_none() => "W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen",
+        Platz::Fahrer => "Maus: umsehen und zielen  ·  rechte Maustaste: Bug-MG  ·  Mausrad: durch das Zielfernrohr des MGs  ·  E: aussteigen",
         Platz::Richtschuetze => "W A S D: Kanone richten  ·  linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom",
         Platz::Kommandant => "Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen",
     };
@@ -359,4 +423,181 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, platz: Platz) {
     ui.text(TS_BODY_STRONG, &zeilen[0]);
     ui.next_rect_px(rand + ui.dp(10), h - rand - hb + ui.dp(27), breit - ui.dp(20), hb - ui.dp(30));
     ui.text(TS_CAPTION | TX_WRAP, &zeilen[1]);
+}
+
+/// a part's colour by its health
+fn farbe(h: f64) -> u32 {
+    if h <= 0.0 {
+        0xFFD8_3A2C
+    } else if h < 0.4 {
+        0xFFE0_7A3C
+    } else if h < 0.75 {
+        0xFFE2_C04A
+    } else {
+        0xFF7F_9A58
+    }
+}
+
+/// the tank from above: its tracks, its hull, the parts inside, the turret as it stands, each in the colour of its health
+fn umriss(ui: &mut Ui, x0: i32, y0: i32, b: i32, h: i32, p: &Panzer, st: &Stand) {
+    let bau: &Bauart = &p.bau;
+    let z = &p.schaden;
+    let e = ui.dp(100) as f64 / 100.0;
+    let (lang, breit) = (2.0 * bau.halb.z, 2.0 * bau.halb.x);
+    let m = ((h as f64 - 40.0 * e) / lang).min((b as f64 - 34.0 * e) / breit);
+    let (cx, cy) = (x0 as f64 + 0.5 * b as f64, y0 as f64 + 0.5 * h as f64 + 6.0 * e);
+    // (front up; the tank's left is the picture's left)
+    let ort = |x: f64, z: f64| [cx - x * m, cy - (z - bau.mitte.z) * m];
+    let kasten = |ui: &mut Ui, lo: [f64; 2], hi: [f64; 2], f: u32, r: i32| {
+        let (a, c) = (ort(hi[0], hi[1]), ort(lo[0], lo[1]));
+        ui.draw_color(f);
+        ui.draw_rrect(a[0] as i32, a[1] as i32, ((c[0] - a[0]) as i32).max(2), ((c[1] - a[1]) as i32).max(2), r);
+    };
+    ui.draw_color(0x9014_161C);
+    ui.draw_rrect(x0, y0, b, h, ui.dp(6));
+    let (hb, l) = (bau.halb.x, bau.halb.z);
+    let blinkt = st.seit as i64 % 2 == 0;
+    for k in 0..2 {
+        let x = if k == 0 { bau.spur } else { -bau.spur };
+        let f = if z.kette[k] > 0.0 { if blinkt { 0xFFD8_3A2C } else { 0xFFE0_7A3C } } else { 0xFF5A_5F56 };
+        kasten(ui, [x - 0.5 * bau.breite, bau.mitte.z - l], [x + 0.5 * bau.breite, bau.mitte.z + l], f, ui.dp(3));
+    }
+    let innen = (hb - bau.breite).max(0.5 * hb);
+    kasten(ui, [-innen, bau.mitte.z - l], [innen, bau.mitte.z + l], 0xFF30_352E, ui.dp(3));
+    let teil = |k: usize| (bau.module[k], z.teile[k]);
+    for k in 0..bau.module.len() {
+        let (t, hp) = teil(k);
+        if t.gruppe == Gruppe::Wanne {
+            kasten(ui, [t.lo.x, t.lo.z], [t.hi.x, t.hi.z], farbe(hp), ui.dp(2));
+        }
+    }
+    // the turret turned as it is: a disc, the gun
+    let (sn, cs) = sincos(st.turm);
+    let dreh = |x: f64, z: f64| ort(x * cs + z * sn, bau.turm_z - x * sn + z * cs);
+    let r = 0.72 * bau.turm_halb.x * m;
+    let kranz = p.teil(|t| t == Teil::Turmkranz);
+    let mut stift = Stift { ui, e };
+    let o = ort(0.0, bau.turm_z);
+    stift.kreis(o, r, 0.0, 0xF042_483E);
+    stift.kreis(o, r, 2.4, farbe(kranz));
+    let g = p.teil(|t| t == Teil::Geschuetz);
+    stift.linie(dreh(0.0, 0.5 * bau.turm_halb.z), dreh(0.0, bau.zapfen[1] + bau.muendung * 0.92), 4.2, farbe(g));
+    let seh = p.teil(|t| t == Teil::Optik);
+    stift.kreis(dreh(bau.optik.x, bau.zapfen[1]), 2.6 * e, 0.0, farbe(seh));
+    for k in 0..bau.module.len() {
+        let (t, hp) = teil(k);
+        if t.gruppe == Gruppe::Turm && matches!(t.teil, Teil::Munition(_)) {
+            let q = dreh(0.5 * (t.lo.x + t.hi.x), 0.5 * (t.lo.z + t.hi.z));
+            stift.linie([q[0] - 4.0 * e, q[1]], [q[0] + 4.0 * e, q[1]], 6.0, farbe(hp));
+        }
+    }
+    let px = ui.dp(12);
+    let name = format!("{}  {} %", p.bau.art.name(), (z.struktur * 100.0 + 0.5) as i64);
+    let tb = text_w(&name, px);
+    text(ui, x0 + (b - tb) / 2, y0 + ui.dp(15), &name, px, true, farbe(z.struktur.max(0.001)));
+}
+
+/// what is hurt, what is mended, what the last hit did, how the fight stands
+fn zustand(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, st: &Stand) {
+    let Some(g) = &s.gefecht else { return };
+    let z = &p.schaden;
+    let rand = ui.dp(16);
+    if p.zerstoert() {
+        // ---- it is over
+        let (b, hb) = (ui.dp(520).min(w - 2 * rand), ui.dp(86));
+        let (x, y) = ((w - b) / 2, h - rand - hb);
+        ui.draw_color(0xB014_161C);
+        ui.draw_rrect(x, y, b, hb, ui.dp(6));
+        ui.next_rect_px(x + ui.dp(14), y + ui.dp(10), b - ui.dp(28), ui.dp(30));
+        let aus = z.ende.is_some_and(|e| e.ende == Ende::Ausgebrannt);
+        ui.text(TS_SUBTITLE | TX_CENTER, &fuell(&t(if aus { "{}: ausgebrannt" } else { "{}: außer Gefecht" }), &[String::from(p.bau.art.name())]));
+        ui.next_rect_px(x + ui.dp(14), y + ui.dp(48), b - ui.dp(28), ui.dp(24));
+        ui.text(TS_BODY | TX_CENTER, &t("E: aussteigen  ·  R: alle Panzer neu aufstellen"));
+        treffer(ui, w, g, DT);
+        return;
+    }
+    // ---- the tank from above, over the plate with the speed
+    let (b, hb) = (ui.dp(118), ui.dp(178));
+    let unten = h - rand - ui.dp(if p.platz == Platz::Richtschuetze { 84 } else { 52 }) - ui.dp(8);
+    umriss(ui, rand, unten - hb, b, hb, p, st);
+    // ---- what is the matter, beside it
+    let mut zeilen: Vec<(String, u32)> = Vec::new();
+    if z.brennt > 0.0 {
+        zeilen.push((t(if z.loescher > 0 { "Feuer! Die Besatzung löscht." } else { "Feuer! Nichts mehr zum Löschen da." }), 0xFFFF_7A4A));
+    }
+    let sek = |f: Flick| z.flickt.filter(|x| x.0 == f).map(|x| format!("{}", (x.1 + 0.99) as i64));
+    for k in 0..2 {
+        if z.kette[k] > 0.0 {
+            let name = t(if k == 0 { "Linke Kette gerissen" } else { "Rechte Kette gerissen" });
+            zeilen.push((sek(Flick::Kette(k)).map_or(name.clone(), |x| format!("{name}  ·  {}", fuell(&t("wird geflickt, {} s"), &[x]))), 0xFFFF_A060));
+        }
+    }
+    for (k, m) in p.bau.module.iter().enumerate() {
+        if z.teile[k] <= 0.0 && !matches!(m.teil, Teil::Munition(_) | Teil::Tank) {
+            let name = fuell(&t("{} ausgefallen"), &[t(m.teil.name())]);
+            zeilen.push((sek(Flick::Modul(k)).map_or(name.clone(), |x| format!("{name}  ·  {}", fuell(&t("wird geflickt, {} s"), &[x]))), 0xFFFF_A060));
+        }
+    }
+    if z.abgeblasen {
+        zeilen.push((t("Bereitschaftsmunition abgebrannt, Nachladen dauert länger"), 0xFFE2_C04A));
+    }
+    if !zeilen.is_empty() && !p.faehrt() && z.flickt.is_none() && z.brennt == 0.0 && p.tempo(&s.sim).abs() > 0.4 {
+        zeilen.push((t("Zum Flicken anhalten."), 0xFFE8_E4D8));
+    }
+    let px = ui.dp(15);
+    let mut y = unten - ui.dp(8) - ui.dp(22) * (zeilen.len() as i32 - 1).max(0);
+    for (zeile, f) in &zeilen {
+        text(ui, rand + b + ui.dp(14), y, zeile, px, true, *f);
+        y += ui.dp(22);
+    }
+    // ---- the fight
+    let oben = if !g.an {
+        t("G: Gefecht beginnen")
+    } else {
+        let seite = p.bau.art.seite();
+        let lebt = |s: u8| g.panzer.iter().filter(|q| q.bau.art.seite() == s && !q.zerstoert()).count();
+        fuell(&t("Gefecht: {} gegen {}  ·  R: alle neu aufstellen"), &[format!("{}", lebt(seite)), format!("{}", lebt(1 - seite))])
+    };
+    let px = ui.dp(14);
+    text(ui, (w - text_w(&oben, px)) / 2, ui.dp(26), &oben, px, true, 0xE0F0_ECE0);
+    treffer(ui, w, g, DT);
+}
+
+/// what the last hit did, for five seconds
+fn treffer(ui: &mut Ui, w: i32, g: &game2_core::gefecht::Gefecht, dt: f64) {
+    let Some(m) = &g.meldung else { return };
+    let alter = g.uhr.saturating_sub(m.takt) as f64 * dt;
+    if alter > 5.0 {
+        return;
+    }
+    let hell = ((1.0 - stufe(4.2, 5.0, alter)) * 255.0) as u32;
+    let was = match m.ausgang {
+        Ausgang::Abgeprallt => "Abgeprallt",
+        Ausgang::Gestoppt => "Nicht durchschlagen",
+        Ausgang::Kette => "Kette getroffen",
+        Ausgang::Durchschlagen => "Durchschlag",
+    };
+    let mut titel = if m.auf_mich { format!("{}  ·  {}", t("Wir sind getroffen"), t(was)) } else { format!("{}: {}", m.art.name(), t(was)) };
+    if let Some(e) = m.ende {
+        titel = format!("{titel}  ·  {}", t(if e == Ende::Ausgebrannt { "brennt aus" } else { "außer Gefecht" }));
+    }
+    let mut teile: Vec<String> = Vec::new();
+    if m.ausgang != Ausgang::Kette {
+        teile.push(format!("{} ({} mm, {}°)", m.platte, (m.wirksam.min(9999.0) + 0.5) as i64, (m.winkel + 0.5) as i64));
+    }
+    if m.kette {
+        teile.push(t("Kette gerissen"));
+    }
+    teile.extend(m.teile.iter().map(|x| t(x.name())));
+    let farbe = match (m.auf_mich, m.ausgang) {
+        (true, Ausgang::Durchschlagen) => 0x00FF_6A4A,
+        (true, _) => 0x00FF_B080,
+        (false, Ausgang::Durchschlagen) => 0x00FF_D060,
+        _ => 0x00E8_E4D8,
+    };
+    let (gross, klein) = (ui.dp(20), ui.dp(14));
+    let y = ui.dp(74);
+    text(ui, (w - text_w(&titel, gross)) / 2, y, &titel, gross, true, hell << 24 | farbe);
+    let zeile = teile.join("  ·  ");
+    text(ui, (w - text_w(&zeile, klein)) / 2, y + ui.dp(22), &zeile, klein, false, hell << 24 | 0x00F0_ECE0);
 }

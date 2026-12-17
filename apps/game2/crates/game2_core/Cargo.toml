@@ -16,6 +16,7 @@ workspace = true
 
 [dependencies]
 rt.workspace = true
+base.workspace = true
 physics.workspace = true
 game.workspace = true
 anim.workspace = true

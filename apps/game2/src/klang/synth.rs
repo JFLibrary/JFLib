@@ -112,10 +112,17 @@ pub enum Ton {
     /// a shot of a machine gun, a new belt put in
     Mg,
     Gurt,
+    /// a shell glances off armour, bites into it; a track tears; ammunition burns; a tank goes up; its turret comes down
+    Abpraller,
+    Panzertreffer,
+    KetteRiss,
+    Stichflamme,
+    Explosion,
+    Aufschlag,
 }
 
 impl Ton {
-    pub const ALLE: [Ton; 65] = [
+    pub const ALLE: [Ton; 71] = [
         Ton::Schritt(Grund::Pflaster),
         Ton::Schritt(Grund::Platten),
         Ton::Schritt(Grund::Kies),
@@ -182,6 +189,12 @@ impl Ton {
         Ton::Einschlag,
         Ton::Mg,
         Ton::Gurt,
+        Ton::Abpraller,
+        Ton::Panzertreffer,
+        Ton::KetteRiss,
+        Ton::Stichflamme,
+        Ton::Explosion,
+        Ton::Aufschlag,
     ];
 
     /// its place in ALLE
@@ -248,6 +261,12 @@ impl Ton {
             Ton::Pinsel => ("pinsel", "ein Pinsel wischt den Schmutz ab", 420, 3),
             Ton::Deckel => ("deckel", "der Deckel eines Gehäuses springt auf oder schnappt zu", 240, 3),
             Ton::Absprung => ("absprung", "die Figur stößt sich zum Sprung ab: die Sohlen scharren, die Weste fliegt auf", 260, 4),
+            Ton::Abpraller => ("abpraller", "eine Granate prallt ab: der helle Schlag auf Stahl, das Geschoss jault davon", 1700, 3),
+            Ton::Panzertreffer => ("panzertreffer", "eine Granate im Panzer: ein harter Schlag, der Stahl dröhnt nach", 1900, 3),
+            Ton::KetteRiss => ("kette_riss", "eine Kette reißt: ein Knall, die Glieder rasseln zu Boden", 1500, 2),
+            Ton::Stichflamme => ("stichflamme", "Pulver brennt ab: ein Fauchen, das anschwillt und abreißt", 2600, 2),
+            Ton::Explosion => ("explosion", "ein Panzer fliegt in die Luft: der Schlag, das Grollen, Trümmer fallen", 4600, 2),
+            Ton::Aufschlag => ("aufschlag", "ein Turm schlägt auf: elf Tonnen Stahl auf Pflaster", 1700, 2),
             Ton::Kanone => ("kanone", "die Kanone des Tigers: der Knall, der Druck, das Grollen zwischen den Häusern", 3200, 2),
             Ton::Einschlag => ("einschlag", "das Geschoss schlägt ein: der Schlag, Steine fallen", 2300, 2),
             Ton::Mg => ("mg", "ein Schuss des Maschinengewehrs: trocken und hell, ein kurzes Echo", 260, 5),
@@ -839,6 +858,70 @@ fn bau(t: Ton, variante: u32) -> Vec<f32> {
                 b.rausch(Rausch { at: at + 25.0 * v, len: 1700.0, was: Was::Tief, f0: 380.0, f1: 70.0, q: 0.7, an: 45.0, ab: 4.0, g });
             }
             b.moden(980.0 + 40.0 * v, 0.10, 1.0, &[(1180.0, 260.0, 1.0), (2650.0, 170.0, 0.7), (4100.0, 90.0, 0.4)]);
+        }
+        Ton::Abpraller => {
+            b.rausch(Rausch { at: 0.0, len: 60.0, was: Was::Hoch, f0: 3000.0, f1: 1500.0, q: 0.8, an: 0.2, ab: 6.0, g: 1.0 });
+            b.moden(0.0, 1.0, 1.0 + 0.05 * v, &[(620.0, 260.0, 1.0), (1370.0, 190.0, 0.9), (2410.0, 120.0, 0.7), (3820.0, 70.0, 0.5), (5300.0, 40.0, 0.3)]);
+            // (it whines away, tumbling)
+            let f = 2300.0 + 260.0 * v;
+            let mut pts: Vec<Punkt> = vec![(30.0, f * 1.25, 0.0)];
+            for i in 1..22 {
+                let u = i as f64 / 22.0;
+                pts.push((30.0 + 1300.0 * u, f * (1.25 - 0.75 * u) * b.zw(0.985, 1.015), (1.0 - u) * b.zw(0.45, 1.0)));
+            }
+            pts.push((1380.0, f * 0.48, 0.0));
+            b.pfiff(0.0, 0.5, &pts, 0.25, 0.25);
+        }
+        Ton::Panzertreffer => {
+            b.rausch(Rausch { at: 0.0, len: 80.0, was: Was::Hoch, f0: 2200.0, f1: 800.0, q: 0.8, an: 0.3, ab: 5.5, g: 1.2 });
+            b.gleit(Gleit { at: 0.0, len: 300.0, f0: 130.0, f1: 42.0, ober: 0.5, an: 0.6, ab: 4.0, g: 1.5 });
+            b.moden(0.0, 1.0, 1.0 + 0.04 * v, &[(96.0, 420.0, 1.3), (187.0, 330.0, 1.0), (344.0, 240.0, 0.8), (713.0, 150.0, 0.6), (1490.0, 80.0, 0.4), (2730.0, 40.0, 0.25)]);
+            b.rausch(Rausch { at: 4.0, len: 420.0, was: Was::Tief, f0: 1100.0, f1: 140.0, q: 0.7, an: 1.0, ab: 5.0, g: 1.4 });
+        }
+        Ton::KetteRiss => {
+            b.rausch(Rausch { at: 0.0, len: 60.0, was: Was::Hoch, f0: 2600.0, f1: 1100.0, q: 0.8, an: 0.2, ab: 6.0, g: 1.0 });
+            b.moden(0.0, 1.0, 1.0, &[(210.0, 90.0, 1.0), (540.0, 60.0, 0.8), (1330.0, 35.0, 0.5)]);
+            let mut t = 90.0;
+            for i in 0..22 {
+                let (f, g) = (b.zw(320.0, 900.0), b.zw(0.25, 0.7) * (1.0 - i as f64 * 0.028));
+                b.moden(t, g, 1.0, &[(f, 34.0, 1.0), (f * 2.4, 18.0, 0.6), (f * 4.1, 9.0, 0.3)]);
+                t += b.zw(22.0, 74.0);
+            }
+            b.rausch(Rausch { at: 700.0, len: 300.0, was: Was::Tief, f0: 600.0, f1: 150.0, q: 0.7, an: 6.0, ab: 4.5, g: 0.6 });
+        }
+        Ton::Stichflamme => {
+            b.rausch(Rausch { at: 0.0, len: 2200.0, was: Was::Band, f0: 380.0, f1: 900.0 + 80.0 * v, q: 0.5, an: 420.0, ab: 1.6, g: 1.5 });
+            b.rausch(Rausch { at: 0.0, len: 2400.0, was: Was::Tief, f0: 240.0, f1: 150.0, q: 0.7, an: 260.0, ab: 1.8, g: 1.5 });
+            b.rausch(Rausch { at: 60.0, len: 1500.0, was: Was::Hoch, f0: 2400.0, f1: 3600.0, q: 0.7, an: 500.0, ab: 2.2, g: 0.35 });
+            for _ in 0..14 {
+                let (at, f, g) = (b.zw(120.0, 2100.0), b.zw(700.0, 2600.0), b.zw(0.08, 0.3));
+                klick(b, at, f, g);
+            }
+        }
+        Ton::Explosion => {
+            b.rausch(Rausch { at: 0.0, len: 120.0, was: Was::Hoch, f0: 2400.0, f1: 600.0, q: 0.8, an: 0.3, ab: 5.0, g: 1.1 });
+            b.gleit(Gleit { at: 0.0, len: 1100.0, f0: 74.0 + 5.0 * v, f1: 22.0, ober: 0.5, an: 1.0, ab: 3.6, g: 2.3 });
+            b.rausch(Rausch { at: 2.0, len: 1700.0, was: Was::Tief, f0: 760.0, f1: 70.0, q: 0.7, an: 2.0, ab: 4.2, g: 3.0 });
+            for (at, g) in [(260.0, 0.9), (620.0, 0.62), (1150.0, 0.42), (1900.0, 0.26)] {
+                b.rausch(Rausch { at: at + 35.0 * v, len: 2300.0, was: Was::Tief, f0: 300.0, f1: 55.0, q: 0.7, an: 70.0, ab: 3.6, g });
+            }
+            let mut t = 900.0;
+            for _ in 0..22 {
+                let (f, g) = (b.zw(400.0, 1900.0), b.zw(0.05, 0.26));
+                b.moden(t, g, 1.0, &[(f, 40.0, 1.0), (f * 2.6, 20.0, 0.6), (f * 4.4, 10.0, 0.3)]);
+                t += b.zw(40.0, 210.0);
+            }
+        }
+        Ton::Aufschlag => {
+            b.gleit(Gleit { at: 0.0, len: 340.0, f0: 92.0, f1: 30.0, ober: 0.5, an: 1.0, ab: 4.0, g: 1.9 });
+            b.rausch(Rausch { at: 0.0, len: 420.0, was: Was::Tief, f0: 1300.0, f1: 130.0, q: 0.7, an: 0.8, ab: 5.0, g: 1.8 });
+            b.moden(0.0, 1.0, 1.0 + 0.05 * v, &[(118.0, 380.0, 1.2), (263.0, 290.0, 0.9), (571.0, 170.0, 0.6), (1240.0, 80.0, 0.35)]);
+            let mut t = 220.0;
+            for i in 0..9 {
+                let (f, g) = (b.zw(260.0, 900.0), b.zw(0.2, 0.5) / (1.0 + 0.3 * i as f64));
+                b.moden(t, g, 1.0, &[(f, 60.0, 1.0), (f * 2.7, 28.0, 0.5)]);
+                t += b.zw(60.0, 150.0);
+            }
         }
         Ton::Mg => {
             b.rausch(Rausch { at: 0.0, len: 34.0, was: Was::Hoch, f0: 2300.0 + 220.0 * v, f1: 1300.0, q: 0.8, an: 0.2, ab: 5.0, g: 1.0 });

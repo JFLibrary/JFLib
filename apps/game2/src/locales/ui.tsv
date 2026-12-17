@@ -271,7 +271,47 @@ bereit	ready
 leer	empty
 lädt, {} s	loading, {} s
 neuer Gurt, {} s	new belt, {} s
-Maus: umsehen und zielen  ·  rechte Maustaste: Bug-MG  ·  E: aussteigen	Mouse: look and aim  ·  right mouse button: bow MG  ·  E: get out
+Maus: umsehen und zielen  ·  rechte Maustaste: Bug-MG  ·  Mausrad: durch das Zielfernrohr des MGs  ·  E: aussteigen	Mouse: look and aim  ·  right mouse button: bow MG  ·  wheel: through the MG's own sight  ·  E: get out
 W A S D: Kanone richten  ·  linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom	W A S D: lay the gun  ·  left mouse button: gun  ·  right mouse button: turret MG  ·  wheel: zoom
 Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen	Mouse: look  ·  wheel: distance  ·  W A S D: drive  ·  E: get out
-Im Tiger: F1 Fahrer, F2 Richtschütze, F3 Kommandant, W A S D fahren (beim Richtschützen: die Kanone richten), linke Maustaste Kanone, rechte Maustaste MG, Mausrad Zoom, E aussteigen	In the Tiger: F1 driver, F2 gunner, F3 commander, W A S D drive (the gunner: lay the gun), left mouse button gun, right mouse button MG, wheel zoom, E gets out
+Im Panzer: F1 Fahrer, F2 Richtschütze, F3 Kommandant, W A S D fahren (beim Richtschützen: die Kanone richten), linke Maustaste Kanone, rechte Maustaste MG, Mausrad Zoom, G Gefecht beginnen, R Panzer neu aufstellen, E aussteigen	In a tank: F1 driver, F2 gunner, F3 commander, W A S D drive (the gunner: lay the gun), left mouse button gun, right mouse button MG, wheel zoom, G begins a fight, R puts the tanks back, E gets out
+In den Sherman steigen	Climb into the Sherman
+In den Leopard 2 steigen	Climb into the Leopard 2
+In den Abrams steigen	Climb into the Abrams
+76-mm-Kanone	76 mm gun
+120-mm-Kanone	120 mm gun
+zerstört	destroyed
+W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen	W A S D: drive  ·  mouse: look around  ·  E: get out
+Das Gefecht beginnt: Die anderen Panzer sind irgendwo in der Stadt.	The fight begins: the other tanks are somewhere in the town.
+Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu.	The fight begins. Climb into a tank, or watch.
+Das Gefecht ist vorbei: Tiger und Leopard haben gewonnen. R stellt alle Panzer wieder auf.	The fight is over: Tiger and Leopard have won. R puts all tanks back.
+Das Gefecht ist vorbei: Sherman und Abrams haben gewonnen. R stellt alle Panzer wieder auf.	The fight is over: Sherman and Abrams have won. R puts all tanks back.
+Alle Panzer stehen wieder auf dem Markt.	All tanks are back on the market.
+{}: ausgebrannt	{}: burnt out
+{}: außer Gefecht	{}: knocked out
+E: aussteigen  ·  R: alle Panzer neu aufstellen	E: get out  ·  R: put all tanks back
+Feuer! Die Besatzung löscht.	Fire! The crew is putting it out.
+Feuer! Nichts mehr zum Löschen da.	Fire! Nothing left to put it out with.
+Linke Kette gerissen	Left track broken
+Rechte Kette gerissen	Right track broken
+wird geflickt, {} s	being repaired, {} s
+{} ausgefallen	{} out of action
+Bereitschaftsmunition abgebrannt, Nachladen dauert länger	Ready ammunition burnt, loading takes longer
+Zum Flicken anhalten.	Stop to repair.
+G: Gefecht beginnen	G: begin the fight
+Gefecht: {} gegen {}  ·  R: alle neu aufstellen	Fight: {} against {}  ·  R: put all back
+Abgeprallt	Ricochet
+Nicht durchschlagen	Not penetrated
+Kette getroffen	Track hit
+Durchschlag	Penetration
+Wir sind getroffen	We are hit
+brennt aus	burns out
+außer Gefecht	knocked out
+Kette gerissen	track broken
+Motor	Engine
+Getriebe	Gearbox
+Kraftstofftank	Fuel tank
+Munition	Ammunition
+Turmdrehkranz	Turret ring
+Kanone	Gun
+Zieloptik	Gun sight

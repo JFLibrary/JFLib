@@ -52,6 +52,8 @@ use game2_core::orte::Orte;
 use game2_core::reparatur::{Anweisung, Bankeingabe, Wahl};
 use game2_core::geraete::{self, Schaden, WERKZEUGE};
 use game2_core::spiel::{Anzeige, Eingabe, Modus, Spiel, DT};
+use game2_core::bauart::Art;
+use game2_core::gefecht::Standplatz;
 use game2_core::welt::{self, Zellkoerper};
 use game2_core::{speicher, NAME};
 use physics::Vec3;
@@ -180,9 +182,32 @@ enum Beginn {
     Stand(Vec<u8>),
 }
 
-/// (experiment) where the Tiger stands at the start of a game: on the market left of the fountain, its front to the player
-pub const PANZER_ORT: Vec3 = Vec3::new(-273.5, -0.15, -27.0);
-pub const PANZER_GIER: f64 = -1.95;
+/// (experiment) the tanks in a row on the market's north side, their fronts to the square: where the Tiger stands, their yaw, how far apart
+pub const PANZER_ORT: Vec3 = Vec3::new(-256.0, -0.15, -34.5);
+pub const PANZER_GIER: f64 = 2.80;
+const PANZER_JE: f64 = 7.2;
+
+const fn im_glied(k: usize) -> Standplatz {
+    (Vec3::new(PANZER_ORT.x + PANZER_JE * k as f64, PANZER_ORT.y, PANZER_ORT.z), PANZER_GIER)
+}
+
+/// all of them: where they stand on the market, where they go when a fight begins (the one side stays, the other comes from the station
+/// and from over the bridge)
+pub const PANZER: [(Art, Standplatz, Standplatz); 4] = [
+    (Art::Tiger, im_glied(0), im_glied(0)),
+    (Art::Leopard, im_glied(1), im_glied(1)),
+    (Art::Sherman, im_glied(2), (Vec3::new(-560.0, 0.2, 7.8), -1.57)),
+    (Art::Abrams, im_glied(3), (Vec3::new(60.0, 0.2, -45.0), 1.57)),
+];
+
+/// the tanks whose models there are, on the market
+pub fn panzer_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
+    if s.gefecht.is_none() {
+        for (art, steht, kaempft) in PANZER.into_iter().filter(|p| hat(p.0)) {
+            s.panzer_dazu(art, steht, kaempft);
+        }
+    }
+}
 
 /// (S35) a new game's loading screen stays at least this long (microseconds)
 const LADEN_MINDESTENS: u64 = 400_000;
@@ -220,6 +245,9 @@ pub struct App2 {
     /// its machine gun held, the seat asked for, the frames of its sight and its visor
     mg: bool,
     platz: Option<u8>,
+    /// a fight wanted; all tanks on the market again
+    gefecht: bool,
+    neu_aufstellen: bool,
     optik: crate::panzer_hud::Optik,
     antwort: Option<u8>,
     blick: (f64, f64),
@@ -322,6 +350,8 @@ impl App2 {
             abzug: false,
             mg: false,
             platz: None,
+            gefecht: false,
+            neu_aufstellen: false,
             optik: crate::panzer_hud::Optik::default(),
             antwort: None,
             blick: (0.0, 0.0),
@@ -437,7 +467,8 @@ impl App2 {
         }
         // (experiment) the Tiger, on the market where the town is whole and has its model
         if self.welt.as_ref().is_some_and(|w| w.ganze_stadt(&self.orte) && w.hat_modell(crate::bild_panzer::NAME)) {
-            s.panzer_aufstellen(PANZER_ORT, PANZER_GIER);
+            let w = self.welt.clone();
+            panzer_hinstellen(&mut s, |a| w.as_ref().is_some_and(|w| w.hat_modell(a.datei())));
         }
         // the cells already in (a second game): their collision again
         self.zk = Zellkoerper::neu();
@@ -610,7 +641,7 @@ impl App2 {
         // the view held: the right mouse button, the arrows, the right stick (in the car the camera does not swing back)
         let umsehen = self.maus.is_some() || p.rechts != (0.0, 0.0) || [plat::KC_LEFT, plat::KC_RIGHT, plat::KC_UP, plat::KC_DOWN].iter().any(|&k| self.halt(k));
         let bremse = self.halt(plat::KC_SPACE) || p.handbremse;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg: self.mg, platz: self.platz, bank: Bankeingabe::default() };
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg: self.mg, platz: self.platz, gefecht: self.gefecht, zuruecksetzen: self.neu_aufstellen, bank: Bankeingabe::default() };
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
@@ -619,6 +650,7 @@ impl App2 {
         self.hupe = false;
         self.feuer = false;
         self.platz = None;
+        (self.gefecht, self.neu_aufstellen) = (false, false);
         self.antwort = None;
         e
     }
@@ -754,8 +786,30 @@ impl App2 {
             let (forward, _, up) = game::camera::basis(kam.yaw, kam.pitch);
             bild.ansicht = game::View { eye: a.ziel.lerp(b.ziel, k) - forward * (a.arm + (b.arm - a.arm) * k), forward, up };
         }
-        // (experiment) the Tiger's shot shakes the picture for a moment
-        if let Some(p) = bild.leben.panzer.as_ref().filter(|p| s.modus == Modus::ImPanzer && p.schuss.is_some() && p.seit < 0.7) {
+        // (experiment) a shot shakes the picture for a moment, a blow on the armour and an explosion near by too
+        let mut stoss = 0.0f64;
+        if let Some(g) = &s.gefecht {
+            for (p, i) in g.panzer.iter().zip(0..) {
+                if let Some(u) = p.schaden.ende.filter(|u| u.knall && u.seit > 0.6 && u.seit < 1.5) {
+                    let d = (p.lage(&s.sim).pos - bild.ansicht.eye).length();
+                    stoss = stoss.max((1.0 - (u.seit - 0.6) / 0.9) * (14.0 / d.max(6.0)).min(1.6));
+                }
+                if let Some(m) = g.meldung.as_ref().filter(|m| m.auf_mich && i == g.mein && s.modus == Modus::ImPanzer) {
+                    let t = g.uhr.saturating_sub(m.takt) as f64 * DT;
+                    if t < 0.5 {
+                        stoss = stoss.max(1.1 * (1.0 - t / 0.5));
+                    }
+                }
+            }
+        }
+        if stoss > 0.0 {
+            let u = bild.leben.takt * DT;
+            let (a, b) = (physics::math::sin(u * 71.0), physics::math::sin(u * 53.0 + 1.0));
+            let v = bild.ansicht;
+            let k = 0.016 * stoss * stoss / if innen { 2.0 } else { 1.0 };
+            bild.ansicht.forward = (v.forward + v.up * (k * a) + v.right() * (k * b)).normalize_or_zero();
+        }
+        if let Some(p) = bild.leben.gefecht.meiner().copied().filter(|p| s.modus == Modus::ImPanzer && p.schuss.is_some() && p.seit < 0.7) {
             let (st, _) = physics::math::sincos(p.seit * 55.0);
             let a = (1.0 - p.seit / 0.7) * (1.0 - p.seit / 0.7) / if innen { p.zoom } else { 1.0 };
             let v = bild.ansicht;
@@ -909,7 +963,7 @@ impl App2 {
         ui.spacer(6);
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("W A S D gehen, Umschalt laufen, Leertaste springen, Maus oder Pfeile: umsehen, E benutzen, Esc Pause"));
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, H Hupe, E aussteigen"));
-        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Tiger: F1 Fahrer, F2 Richtschütze, F3 Kommandant, W A S D fahren (beim Richtschützen: die Kanone richten), linke Maustaste Kanone, rechte Maustaste MG, Mausrad Zoom, E aussteigen"));
+        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Panzer: F1 Fahrer, F2 Richtschütze, F3 Kommandant, W A S D fahren (beim Richtschützen: die Kanone richten), linke Maustaste Kanone, rechte Maustaste MG, Mausrad Zoom, G Gefecht beginnen, R Panzer neu aufstellen, E aussteigen"));
         if !self.hinweis_menu.is_empty() {
             ui.text(TS_CAPTION | TX_WRAP, &self.hinweis_menu.clone());
         }
@@ -1001,7 +1055,7 @@ impl App2 {
         // (experiment) in the Tiger: the frame of the seat, its weapons, the crew
         if s.modus == Modus::ImPanzer {
             let sicht = self.szene.borrow();
-            if let Some(st) = &sicht.bild.leben.panzer {
+            if let Some(st) = sicht.bild.leben.gefecht.meiner() {
                 crate::panzer_hud::zeichnen(ui, &mut self.optik, w, h, s, st, &sicht.bild.ansicht, sicht.bild.fov);
             }
         }
@@ -1199,7 +1253,7 @@ fn kamera_lage(s: &Spiel) -> &'static str {
             let d = game::camera::wrap_angle(s.kamera.yaw - game2_core::spiel::gier_von_iso(&s.auto_lage()));
             if d.abs() < 0.05 { "Kamera: hinter dem Wagen" } else { "Kamera: frei" }
         }
-        Modus::ImPanzer => "Kamera: Tiger",
+        Modus::ImPanzer => "Kamera: Panzer",
     }
 }
 
@@ -1381,6 +1435,8 @@ impl App for App2 {
                             plat::KC_F1 => self.platz = Some(0),
                             plat::KC_F2 => self.platz = Some(1),
                             plat::KC_F3 => self.platz = Some(2),
+                            plat::KC_G => self.gefecht = true,
+                            plat::KC_R => self.neu_aufstellen = true,
                             c if (plat::KC_1..plat::KC_1 + 9).contains(&c) => self.antwort = Some((c - plat::KC_1) as u8),
                             _ => {}
                         }

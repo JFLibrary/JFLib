@@ -567,6 +567,7 @@ name = "game2_core"
 version = "0.1.0"
 dependencies = [
  "jflib-anim",
+ "jflib-base",
  "jflib-game",
  "jflib-physics",
  "jflib-rt",
