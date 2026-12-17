@@ -1,4 +1,4 @@
-// (Experiment) Was sich am Lkw der HX-Reihe an Gelenken bewegt (lkw_man_hx_masse.jfs, GELENKE): zwei Türen, Heckklappe, zwei Bordwände, das Verdeck
+// (Munster) Was sich am Lkw der HX-Reihe an Gelenken bewegt (lkw_man_hx_masse.jfs, GELENKE): zwei Türen, Heckklappe, zwei Bordwände, das Verdeck
 // in drei Stücken.  Jedes im Bezug seines Gelenks, geschlossen.
 
 let ht = import("../stilprobe/haus_teile.jfs")

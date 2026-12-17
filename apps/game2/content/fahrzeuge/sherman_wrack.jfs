@@ -1,4 +1,4 @@
-// (Experiment) Die zwei Wracks des Sherman (PANZER.md): beschädigt (getroffen und aufgegeben) und ausgebrannt.  Beide entstehen aus den
+// (Munster) Die zwei Wracks des Sherman (PANZER.md): beschädigt (getroffen und aufgegeben) und ausgebrannt.  Beide entstehen aus den
 // Funktionen des heilen Panzers: mit Weglassen, Drehen, Verbiegen und anderem Material.
 
 let ht = import("../stilprobe/haus_teile.jfs")

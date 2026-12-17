@@ -1,4 +1,4 @@
-// (Experiment) Die zwei Wracks des GTK Boxer (PANZER.md, "Die Wracks"): das Fahrmodul aus boxer_fahrmodul_wrack.jfs, hier das Missionsmodul und
+// (Munster) Die zwei Wracks des GTK Boxer (PANZER.md, "Die Wracks"): das Fahrmodul aus boxer_fahrmodul_wrack.jfs, hier das Missionsmodul und
 // die Waffenstation.  Zwei Gruppen: wanne (alles außer der Station, auch die Luke des Kommandanten) und turm (die Station in ihrem Bezug).
 
 let ht = import("../stilprobe/haus_teile.jfs")

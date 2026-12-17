@@ -36,7 +36,7 @@ gltf.workspace = true
 crypto.workspace = true
 # the vehicles' levels of detail (wave 5, src/fuhrpark.rs)
 geom.workspace = true
-# (experiment) the frames of the Tiger's sight and visor (src/panzer_hud.rs)
+# (Munster) the frames of the Tiger's sight and visor (src/panzer_hud.rs)
 gfx.workspace = true
 # --bilder (src/bilder.rs)
 img_png.workspace = true

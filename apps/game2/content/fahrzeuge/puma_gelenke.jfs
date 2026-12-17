@@ -1,4 +1,4 @@
-// (Experiment) Was sich am Puma an Gelenken bewegt (FAHRZEUG.md): die Heckrampe, der Starter der Lenkflugkörper, die Luken der Besatzung, die
+// (Munster) Was sich am Puma an Gelenken bewegt (FAHRZEUG.md): die Heckrampe, der Starter der Lenkflugkörper, die Luken der Besatzung, die
 // Drehluke des Schützentrupps; dazu ein Lenkflugkörper in seinem Startrohr.  Jedes Teil im Bezug seines Gelenks, so wie es bei 0 steht.
 
 let ht = import("../stilprobe/haus_teile.jfs")

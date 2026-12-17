@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur der Panzerhaubitze 2000: der Dreifarb-Fleckentarn der NATO, heil und angebrannt, seine drei Farben allein (das
+// (Munster) Die Materialien nur der Panzerhaubitze 2000: der Dreifarb-Fleckentarn der NATO, heil und angebrannt, seine drei Farben allein (das
 // Rohr, Räder, Kleinteile), der helle Anstrich innen, Geschosse und Treibladungen; das Übrige: panzer_material.jfs
 let _defs = [
   ["pzh_2000_tarn", {texture: "camo_nato", color: "#4c553b", color2: "#594737", tile: 4.2, wear: 0.46, seed: 71}],

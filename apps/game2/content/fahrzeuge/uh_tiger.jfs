@@ -1,4 +1,4 @@
-// (Experiment) Der Kampfhubschrauber Tiger in der deutschen Ausführung (UHT) als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt
+// (Munster) Der Kampfhubschrauber Tiger in der deutschen Ausführung (UHT) als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt
 // (teile, zustand, turm, rohr, rotor, gelenk_...).  Der französische: tigre_had.jfs.
 let mat = import("../stilprobe/material.jfs")
 let pm = import("panzer_material.jfs")

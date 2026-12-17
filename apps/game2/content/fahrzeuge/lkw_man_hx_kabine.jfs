@@ -1,4 +1,4 @@
-// (Experiment) Die Kabine des Lkw der HX-Reihe, außen: hoch, kantig, über dem Motor; die Blechhaut mit ihren Öffnungen, die zwei Frontscheiben, Grill,
+// (Munster) Die Kabine des Lkw der HX-Reihe, außen: hoch, kantig, über dem Motor; die Blechhaut mit ihren Öffnungen, die zwei Frontscheiben, Grill,
 // Stoßstange mit Lampen, Tritte und Griffe, Spiegel, das Dach mit der Luke.  Innen: lkw_man_hx_innen.jfs; die Türen: lkw_man_hx_gelenke.jfs.
 
 let ht = import("../stilprobe/haus_teile.jfs")

@@ -1,4 +1,4 @@
-// (Experiment) Was der Pionierpanzer Dachs über die Materialien des Leopard-1-Fahrgestells (leopard1_material.jfs) hinaus braucht: das MG, die blank
+// (Munster) Was der Pionierpanzer Dachs über die Materialien des Leopard-1-Fahrgestells (leopard1_material.jfs) hinaus braucht: das MG, die blank
 // gescheuerten Flächen von Schild und Löffel, die Kolbenstangen; nach dem Brand das verrostete Grabgerät.
 let _defs = [
   ["pionierpanzer_dachs_waffe", {texture: "armor_paint", color: "#2b2c27", tile: 0.8, wear: 0.20, seed: 301}],

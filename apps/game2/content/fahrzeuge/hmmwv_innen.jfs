@@ -1,4 +1,4 @@
-// (Experiment) Das Innere des HMMWV: das Armaturenbrett, Lenkrad, Pedale, Hebel, vier Sitze weit außen, dazwischen der breite Tunnel mit Funkgerät und
+// (Munster) Das Innere des HMMWV: das Armaturenbrett, Lenkrad, Pedale, Hebel, vier Sitze weit außen, dazwischen der breite Tunnel mit Funkgerät und
 // dem Tritt des Schützen, hinten die Ladefläche; unter der Haube der große V8 mit seinem schräg liegenden Kühler.
 
 let ht = import("../stilprobe/haus_teile.jfs")

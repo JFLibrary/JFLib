@@ -1,4 +1,4 @@
-// (Experiment) Der Pionierpanzer Dachs als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// (Munster) Der Pionierpanzer Dachs als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
 // gelenk_..., auf, daneben).  Das Fahrgestell (leopard1_*.jfs) ist das des Leopard 1; was dieses Fahrzeug ausmacht (Aufbau, Schild, Bagger, Winden),
 // steht in pionierpanzer_dachs_*.jfs.
 let mat = import("../stilprobe/material.jfs")

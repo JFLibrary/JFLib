@@ -34,7 +34,7 @@ const STUFEN: [(f64, f64, f32); 2] = [(0.30, 0.006, 0.28), (0.07, 0.03, 0.085)];
 /// a group is not drawn below this share of the view's height (at 1080 lines about 5 pixels)
 const WEG: f32 = 0.005;
 
-/// (experiment) a model or a material of a tank, by its name
+/// (Munster) a model or a material of a tank, by its name
 fn ist_panzer(name: &str) -> bool {
     game2_core::bauart::Art::ALLE.iter().any(|a| name.strip_prefix(a.datei()).is_some_and(|r| r.is_empty() || r.starts_with('_')))
 }
@@ -138,7 +138,7 @@ impl Vorrat {
                 continue;
             }
             let n = if GROSS.contains(&m.name.as_str()) { TEXEL } else { TEXEL_KLEIN };
-            // (experiment: a tank's paint covers some metres, its track and steel are seen from close by)
+            // (Munster: a tank's paint covers some metres, its track and steel are seen from close by)
             let n = if m.name.starts_with("panzer_") {
                 TEXEL
             } else if ist_panzer(&m.name) {
@@ -177,7 +177,7 @@ impl Vorrat {
         mat.normal_texture = tex[1];
         mat.metallic_roughness_texture = tex[2];
         mat.occlusion_texture = tex[3];
-        // (experiment: leaves and blossom cut out of cards)
+        // (Munster: leaves and blossom cut out of cards)
         mat.alpha_cutoff = (m.alpha_mode == gltf::AlphaMode::Mask).then_some(m.alpha_cutoff);
         let mut d = MaterialDesc::new(mat);
         d.double_sided = m.double_sided;
@@ -251,13 +251,13 @@ pub struct Fertig {
 }
 
 impl Fertig {
-    /// (experiment) a group's triangles at full detail
+    /// (Munster) a group's triangles at full detail
     pub fn dreiecke(&self, name: &str) -> Vec<[[f32; 3]; 3]> {
         let teile = self.gruppen.iter().filter(|g| g.0 == name).flat_map(|g| &g.1);
         teile.flat_map(|t| t.voll.ix.chunks_exact(3).map(|i| [t.voll.p[i[0] as usize], t.voll.p[i[1] as usize], t.voll.p[i[2] as usize]])).collect()
     }
 
-    /// (experiment) another group: one's mirror image, front to back
+    /// (Munster) another group: one's mirror image, front to back
     pub fn spiegeln(&mut self, von: &str, name: &str) {
         let Some(g) = self.gruppen.iter().find(|g| g.0 == von) else { return };
         let um = |r: &Roh| Roh {
@@ -272,7 +272,7 @@ impl Fertig {
     }
 }
 
-/// (experiment) a model's groups with their levels as they were worked out once, beside the model (tools/panzer.py has them written)
+/// (Munster) a model's groups with their levels as they were worked out once, beside the model (tools/munster.py has them written)
 const FERTIG: &str = "fertig.bin";
 const KOPF: &[u8; 8] = b"JFFERT01";
 
@@ -483,7 +483,7 @@ impl Modell {
                     indices: z.ix.clone(),
                 };
                 let mut vor = dreiecke;
-                // (experiment: cards of leaves are not joined into fewer: their far picture comes early)
+                // (Munster: cards of leaves are not joined into fewer: their far picture comes early)
                 let karten = doc.materials.get(z.stoff).is_some_and(|m| ["kiefer_", "birke_", "wacholder_", "heide_", "gras_"].iter().any(|p| m.name.starts_with(p)));
                 for (anteil, fehler, unter) in STUFEN {
                     if dreiecke < 150 || karten {
@@ -512,7 +512,7 @@ impl Modell {
         let e = |x: gpu::GpuError| format!("{x}");
         v.texturen(r, &f.doc, &f.ordner).map_err(e)?;
         let mut gruppen = Vec::new();
-        // (experiment: a tank's groups are from a link of 73 cm to a hull of 7 m; the shares of STUFEN and WEG are those of a car of 4 m)
+        // (Munster: a tank's groups are from a link of 73 cm to a hull of 7 m; the shares of STUFEN and WEG are those of a car of 4 m)
         let klein = f.ordner.rsplit('/').next().is_some_and(ist_panzer);
         for (name, liste) in &f.gruppen {
             let mut teile = Vec::new();

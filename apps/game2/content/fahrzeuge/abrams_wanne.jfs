@@ -1,4 +1,4 @@
-// (Experiment) Die Wanne des M1A2 mit allem, was auf ihr sitzt, und die Antenne (PANZER.md sagt, in welchem Bezug).
+// (Munster) Die Wanne des M1A2 mit allem, was auf ihr sitzt, und die Antenne (PANZER.md sagt, in welchem Bezug).
 
 let M = import("abrams_masse.jfs")
 let f = import("abrams_fahrwerk.jfs")

@@ -1,4 +1,4 @@
-// (Experiment) Ein Landeplatz für Hubschrauber: eine Betonplatte 26 x 26 m, 6 cm hoch über dem Boden (sie reicht 0,5 m hinein), ein weißes H in
+// (Munster) Ein Landeplatz für Hubschrauber: eine Betonplatte 26 x 26 m, 6 cm hoch über dem Boden (sie reicht 0,5 m hinein), ein weißes H in
 // einem Kreis, gelbe Striche am Rand, versenkte Lampen.
 //   modeltool hpad.jfs --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")

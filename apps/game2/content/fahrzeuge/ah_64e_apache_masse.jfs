@@ -1,4 +1,4 @@
-// (Experiment) Die Maße des Kampfhubschraubers AH-64E Apache: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.
+// (Munster) Die Maße des Kampfhubschraubers AH-64E Apache: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.
 // Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem Hauptrotor.
 // Das Vorbild: Rumpf 15,06 m, Höhe 3,84 m über dem Rotorkopf und 4,9 m über dem Radar auf dem Mast, Rotor 14,63 m, Heckrotor 2,80 m, Stummelflügel
 // 5,23 m, Spur 2,03 m, Radstand 10,59 m, über beide drehenden Rotoren 17,73 m.

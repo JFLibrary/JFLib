@@ -1,4 +1,4 @@
-// (Experiment) Was sich am HMMWV an Gelenken bewegt (hmmwv_masse.jfs, GELENKE): vier Türen, die Haube (mit Kotflügeln, Grill und Lampen; sie klappt
+// (Munster) Was sich am HMMWV an Gelenken bewegt (hmmwv_masse.jfs, GELENKE): vier Türen, die Haube (mit Kotflügeln, Grill und Lampen; sie klappt
 // nach vorn), die schräge Heckklappe, die Ladeklappe.  Jedes im Bezug seines Gelenks, geschlossen.
 
 let ht = import("../stilprobe/haus_teile.jfs")

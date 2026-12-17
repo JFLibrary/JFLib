@@ -1,4 +1,4 @@
-// (Experiment) Ein Feld Maschendrahtzaun, 2,5 m lang (entlang x), 2,2 m hoch: der Pfosten bei x = -1,25, das nächste Feld bringt den nächsten; oben
+// (Munster) Ein Feld Maschendrahtzaun, 2,5 m lang (entlang x), 2,2 m hoch: der Pfosten bei x = -1,25, das nächste Feld bringt den nächsten; oben
 // ein Ausleger nach +z mit drei Drähten.  ende=1: auch bei x = +1,25 ein Pfosten (das letzte Feld).
 //   modeltool zaun.jfs [--param ende=1] --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")

@@ -1,6 +1,6 @@
 #!args --welt build/game2-stadt
 #!timeout 600
-# (experiment) the howitzer on the training area (`cmd 16 19`: its number in arten.rs): the map of the fire control opens (B), the place moves
+# (Munster) the howitzer on the training area (`cmd 16 19`: its number in arten.rs): the map of the fire control opens (B), the place moves
 # (W A S D), the barrel rises by itself, a shell flies over the hills; the map closes again
 click "Truppenübungsplatz Munster"
 wait 9000

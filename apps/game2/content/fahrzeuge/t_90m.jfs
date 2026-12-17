@@ -1,4 +1,4 @@
-// (Experiment) Der Kampfpanzer T-90M als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand,
+// (Munster) Der Kampfpanzer T-90M als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand,
 // turm, rohr, daneben).
 let mat = import("../stilprobe/material.jfs")
 let pm = import("panzer_material.jfs")

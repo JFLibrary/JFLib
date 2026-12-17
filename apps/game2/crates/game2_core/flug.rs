@@ -1,4 +1,4 @@
-// flug -- (experiment) a helicopter in the air: a vehicle of panzer.rs whose weight a rotor carries
+// flug -- (Munster) a helicopter in the air: a vehicle of panzer.rs whose weight a rotor carries
 //
 //   Flug          its state: the rotor, whether it flies, the height it holds, the sight in its nose, how hard it last met something
 //   fliegen       before the physics' step: what the pilot wants becomes a lean and a thrust

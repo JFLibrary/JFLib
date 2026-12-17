@@ -1,4 +1,4 @@
-// t_munster -- (experiment) game2 --test munster: the training area without a picture; game2 --munster-bilder DIR [--nur NAME,..]: its pictures
+// t_munster -- (Munster) game2 --test munster: the training area without a picture; game2 --munster-bilder DIR [--nur NAME,..]: its pictures
 // offscreen (needs a baked world for the models), what a frame of it costs; game2 --munster-schlacht [--sekunden S]: a fight there without a picture
 //
 //   boden       level places are level, the concrete lies on them, the pool holds water, the ditch is one; the collision is the surface the numbers
@@ -28,7 +28,7 @@ use crate::{out, Ctx};
 pub fn run(c: &mut Ctx) {
     let mut alle = || -> Result<(), String> {
         let t0 = plat::time_us();
-        let g = Arc::new(Gelaende::neu());
+        let g = crate::app::munster_gelaende();
         let t1 = plat::time_us();
         let mut s = spiel(&g)?;
         let t2 = plat::time_us();
@@ -739,7 +739,7 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
 /// game2 --munster-schlacht: who does what to whom in a fight on the training area
 pub fn schlacht() -> i32 {
     let lauf = || -> Result<(), String> {
-        let g = Arc::new(Gelaende::neu());
+        let g = crate::app::munster_gelaende();
         let mut s = spiel(&g)?;
         let dauer = crate::arg("--sekunden").and_then(|v| v.parse::<f64>().ok()).unwrap_or(240.0);
         lauf(&mut s, 60, &Eingabe::default());

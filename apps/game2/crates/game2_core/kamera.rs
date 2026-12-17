@@ -49,7 +49,7 @@ pub const AUTO_DREHPUNKT: f64 = 0.9;
 pub const ABSTAND_AUTO: f64 = 7.0;
 pub const NICK_AUTO: f64 = -0.2;
 pub const FREI_AUTO: u32 = TAKTE;
-/// (experiment) the Tiger: the pivot over its ground point (above the hatch, so that the middle of the picture is free), the eye behind it
+/// (Munster) the Tiger: the pivot over its ground point (above the hatch, so that the middle of the picture is free), the eye behind it
 pub const PANZER_DREHPUNKT: f64 = 3.9;
 pub const ABSTAND_PANZER: f64 = 11.0;
 pub const NICK_PANZER: f64 = -0.14;

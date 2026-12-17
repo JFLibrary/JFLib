@@ -1,4 +1,4 @@
-// (Experiment) Die Wanne des Tigers mit allem, was auf ihr sitzt, und die Antenne (PANZER.md sagt, in welchem Bezug).
+// (Munster) Die Wanne des Tigers mit allem, was auf ihr sitzt, und die Antenne (PANZER.md sagt, in welchem Bezug).
 
 let ht = import("../stilprobe/haus_teile.jfs")
 let M = import("tiger_masse.jfs")

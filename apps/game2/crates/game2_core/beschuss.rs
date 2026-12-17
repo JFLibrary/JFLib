@@ -1,4 +1,4 @@
-// beschuss -- (experiment) what a ray meets and what a shell does to a tank: the geometry of the armour (bauart.rs) in the world
+// beschuss -- (Munster) what a ray meets and what a shell does to a tank: the geometry of the armour (bauart.rs) in the world
 //
 //   Ziel         a tank as the others see it at the beginning of a tick: where its hull, its turret, its gun are
 //   strahl       the first thing on a ray: the town, a car, a tank's armour (for the sights, the bullets, the shells)

@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des HMMWV (PANZER.md), in Millimetern: gegen Splitter und Gewehrmunition, nicht mehr.  Türen 8 mm, der
+// (Munster) Panzerung und innere Teile des HMMWV (PANZER.md), in Millimetern: gegen Splitter und Gewehrmunition, nicht mehr.  Türen 8 mm, der
 // Rest 2 bis 6; die dicken Scheiben zählen wie 6 mm.  Die schrägen Seiten über der Gürtellinie sind drei Stufen.  (0.1: innen offen)
 let KOERPER = [
   // ---- der Vorbau: der Motorraum zwischen den Rädern, die Haube über ihnen, die Ecken mit den Lampen

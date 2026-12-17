@@ -1,4 +1,4 @@
-// (Experiment) Die Form des Skyranger 35: der Umriss des Turms mit seinen ebenen Flächen und das kleine Werkzeug, das Modul, Turm und Wracks
+// (Munster) Die Form des Skyranger 35: der Umriss des Turms mit seinen ebenen Flächen und das kleine Werkzeug, das Modul, Turm und Wracks
 // teilen (Tafeln auf schrägen Flächen, Gitter, Lüfter).
 
 let ht = import("../stilprobe/haus_teile.jfs")

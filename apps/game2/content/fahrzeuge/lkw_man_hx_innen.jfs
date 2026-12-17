@@ -1,4 +1,4 @@
-// (Experiment) Das Innere der Kabine des Lkw der HX-Reihe: Motortunnel mit dem Podest des Schützen, Armaturenbrett, Lenkrad, Pedale, zwei Sitze,
+// (Munster) Das Innere der Kabine des Lkw der HX-Reihe: Motortunnel mit dem Podest des Schützen, Armaturenbrett, Lenkrad, Pedale, zwei Sitze,
 // Staukästen und Funk an der Rückwand.
 
 let ht = import("../stilprobe/haus_teile.jfs")

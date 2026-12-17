@@ -1,4 +1,4 @@
-// (Experiment) Was sich an der Panzerhaubitze 2000 an Gelenken bewegt (FAHRZEUG.md): die Rohrstütze auf dem Bug, die Hecktür mit der Klappe des
+// (Munster) Was sich an der Panzerhaubitze 2000 an Gelenken bewegt (FAHRZEUG.md): die Rohrstütze auf dem Bug, die Hecktür mit der Klappe des
 // Geschossladers, die zwei Türen am Turmheck, die Luken des Ladeschützen und des Fahrers.  Jedes Teil im Bezug seines Gelenks, so wie es bei 0 steht.
 
 let ht = import("../stilprobe/haus_teile.jfs")

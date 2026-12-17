@@ -1,4 +1,4 @@
-// (Experiment) Der Turm des Tigers mit Kuppel, Luken, Kasten und Ersatzgliedern, die Blende, das Rohr und der Deckel der Kuppel
+// (Munster) Der Turm des Tigers mit Kuppel, Luken, Kasten und Ersatzgliedern, die Blende, das Rohr und der Deckel der Kuppel
 // (PANZER.md sagt, in welchem Bezug).
 
 let ht = import("../stilprobe/haus_teile.jfs")

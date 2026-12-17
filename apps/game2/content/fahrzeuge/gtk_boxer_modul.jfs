@@ -1,4 +1,4 @@
-// (Experiment) Das Missionsmodul des GTK Boxer (Gruppentransport): der Kasten mit seinem Trog zwischen den Rädern, hohl, mit acht Sitzen; die
+// (Munster) Das Missionsmodul des GTK Boxer (Gruppentransport): der Kasten mit seinem Trog zwischen den Rädern, hohl, mit acht Sitzen; die
 // Kacheln der Flanken, das Dach mit Luken, Staukästen und Werkzeug, die Heckrampe mit ihrer Tür.  Alles im Bezug der Wanne, die Gelenke in ihrem.
 
 let ht = import("../stilprobe/haus_teile.jfs")

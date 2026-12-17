@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile der Ka-52 (PANZER.md, FAHRZEUG.md), in Millimetern: Aluminium und Kunststoff umgerechnet auf Stahl.  Die Haut
+// (Munster) Panzerung und innere Teile der Ka-52 (PANZER.md, FAHRZEUG.md), in Millimetern: Aluminium und Kunststoff umgerechnet auf Stahl.  Die Haut
 // hält nichts auf; um die Besatzung eine Wanne aus Stahl und Aluminium gegen 12,7 mm und Splitter, Panzerglas vorn, dünne Platten um die Triebwerke.
 let KOERPER = [
   // ---- das Cockpit: unten die Wanne, oben die Scheiben

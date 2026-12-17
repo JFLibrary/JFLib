@@ -1,4 +1,4 @@
-// (Experiment) Die Panzerhaubitze 2000, das Laufwerk: Doppelrollen, Triebrad vorn, Leitrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem
+// (Munster) Die Panzerhaubitze 2000, das Laufwerk: Doppelrollen, Triebrad vorn, Leitrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem
 // eigenen Bezug (PANZER.md).  Die Rollen sind die des Leopard 2, die Kette ist schmaler.
 
 let w = import("panzer_werkzeug.jfs")

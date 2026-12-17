@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur des französischen Tiger (HAD): sein Anstrich in Graugrün und Sand mit Schwarz, heil und angebrannt; die goldenen Fenster
+// (Munster) Die Materialien nur des französischen Tiger (HAD): sein Anstrich in Graugrün und Sand mit Schwarz, heil und angebrannt; die goldenen Fenster
 // des Dachvisiers.  Alles andere teilt er mit dem deutschen (uh_tiger_material.jfs, gemeinsame()).
 let _defs = [
   ["tigre_had_tarn", {texture: "camo_nato", color: "#5a6044", color2: "#93825a", tile: 5.8, wear: 0.35, seed: 63}],

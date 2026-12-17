@@ -1,0 +1,124 @@
+# content/modelle_munster.txt: the training area's models (tools/munster.py bakes them into build/game2-munster, apart from the town's:
+# modelle.txt).  A line a model: NAME SCRIPT [PARAM=VALUE ...]; a vehicle's two wrecks after it (NAME_wrack1, NAME_wrack2); a new vehicle also
+# needs its row in crates/game2_core/arten.rs (content/fahrzeuge/FAHRZEUG.md)
+tiger fahrzeuge/tiger.jfs teile=1
+tiger_wrack1 fahrzeuge/tiger.jfs teile=1 zustand=beschaedigt
+tiger_wrack2 fahrzeuge/tiger.jfs teile=1 zustand=ausgebrannt
+sherman fahrzeuge/sherman.jfs teile=1
+sherman_wrack1 fahrzeuge/sherman.jfs teile=1 zustand=beschaedigt
+sherman_wrack2 fahrzeuge/sherman.jfs teile=1 zustand=ausgebrannt
+leopard fahrzeuge/leopard.jfs teile=1
+leopard_wrack1 fahrzeuge/leopard.jfs teile=1 zustand=beschaedigt
+leopard_wrack2 fahrzeuge/leopard.jfs teile=1 zustand=ausgebrannt
+abrams fahrzeuge/abrams.jfs teile=1
+abrams_wrack1 fahrzeuge/abrams.jfs teile=1 zustand=beschaedigt
+abrams_wrack2 fahrzeuge/abrams.jfs teile=1 zustand=ausgebrannt
+puma fahrzeuge/puma.jfs teile=1
+puma_wrack1 fahrzeuge/puma.jfs teile=1 zustand=beschaedigt
+puma_wrack2 fahrzeuge/puma.jfs teile=1 zustand=ausgebrannt
+gtk_boxer fahrzeuge/gtk_boxer.jfs teile=1
+gtk_boxer_wrack1 fahrzeuge/gtk_boxer.jfs teile=1 zustand=beschaedigt
+gtk_boxer_wrack2 fahrzeuge/gtk_boxer.jfs teile=1 zustand=ausgebrannt
+ka_52 fahrzeuge/ka_52.jfs teile=1
+ka_52_wrack1 fahrzeuge/ka_52.jfs teile=1 zustand=beschaedigt
+ka_52_wrack2 fahrzeuge/ka_52.jfs teile=1 zustand=ausgebrannt
+munster_boden munster/boden.jfs
+munster_kiefer1 munster/kiefer.jfs variante=1
+munster_kiefer2 munster/kiefer.jfs variante=2
+munster_kiefer3 munster/kiefer.jfs variante=3
+munster_birke1 munster/birke.jfs variante=1
+munster_birke2 munster/birke.jfs variante=2
+munster_wacholder1 munster/wacholder.jfs variante=1
+munster_wacholder2 munster/wacholder.jfs variante=2
+munster_heide1 munster/heide.jfs variante=1
+munster_heide2 munster/heide.jfs variante=2
+munster_heide3 munster/heide.jfs variante=3
+munster_heide_fern1 munster/heide.jfs variante=1 stufe=1
+munster_heide_fern2 munster/heide.jfs variante=2 stufe=1
+munster_heide_fern3 munster/heide.jfs variante=3 stufe=1
+munster_gras1 munster/gras.jfs variante=1
+munster_gras2 munster/gras.jfs variante=2
+munster_gras_fern1 munster/gras.jfs variante=1 stufe=1
+munster_gras_fern2 munster/gras.jfs variante=2 stufe=1
+munster_findling munster/findling.jfs
+munster_halle munster/halle.jfs
+munster_hangar munster/hangar.jfs
+munster_hpad munster/hpad.jfs
+munster_laufwagen munster/laufwagen.jfs
+munster_schiene munster/schiene.jfs
+munster_scheibe_panzer munster/scheiben.jfs art=panzer
+munster_scheibe_seite munster/scheiben.jfs art=seite
+munster_scheibe_rund munster/scheiben.jfs art=rund
+munster_scheibe_lkw munster/scheiben.jfs art=lkw
+t_90m fahrzeuge/t_90m.jfs teile=1
+t_90m_wrack1 fahrzeuge/t_90m.jfs teile=1 zustand=beschaedigt
+t_90m_wrack2 fahrzeuge/t_90m.jfs teile=1 zustand=ausgebrannt
+uh_tiger fahrzeuge/uh_tiger.jfs teile=1
+uh_tiger_wrack1 fahrzeuge/uh_tiger.jfs teile=1 zustand=beschaedigt
+uh_tiger_wrack2 fahrzeuge/uh_tiger.jfs teile=1 zustand=ausgebrannt
+tigre_had fahrzeuge/tigre_had.jfs teile=1
+tigre_had_wrack1 fahrzeuge/tigre_had.jfs teile=1 zustand=beschaedigt
+tigre_had_wrack2 fahrzeuge/tigre_had.jfs teile=1 zustand=ausgebrannt
+munster_kaserne munster/kaserne.jfs
+munster_wache munster/wache.jfs
+munster_tanklager munster/tanklager.jfs
+munster_flugleitung munster/flugleitung.jfs
+munster_leitstand munster/leitstand.jfs
+munster_lampe munster/lampe.jfs
+munster_windsack munster/windsack.jfs
+munster_igel munster/igel.jfs
+munster_zaun munster/zaun.jfs
+munster_uebungshaus_a munster/uebungshaus_a.jfs
+munster_uebungshaus_b munster/uebungshaus_b.jfs
+munster_uebungshaus_c munster/uebungshaus_c.jfs
+munster_bahnschild1 munster/bahnschild.jfs nummer=1
+munster_bahnschild2 munster/bahnschild.jfs nummer=2
+munster_bahnschild3 munster/bahnschild.jfs nummer=3
+munster_bahnschild4 munster/bahnschild.jfs nummer=4
+munster_bahnschild5 munster/bahnschild.jfs nummer=5
+munster_bahnschild6 munster/bahnschild.jfs nummer=6
+jeep fahrzeuge/jeep.jfs teile=1
+jeep_wrack1 fahrzeuge/jeep.jfs teile=1 zustand=beschaedigt
+jeep_wrack2 fahrzeuge/jeep.jfs teile=1 zustand=ausgebrannt
+skyranger_35 fahrzeuge/skyranger_35.jfs teile=1
+skyranger_35_wrack1 fahrzeuge/skyranger_35.jfs teile=1 zustand=beschaedigt
+skyranger_35_wrack2 fahrzeuge/skyranger_35.jfs teile=1 zustand=ausgebrannt
+hmmwv fahrzeuge/hmmwv.jfs teile=1
+hmmwv_wrack1 fahrzeuge/hmmwv.jfs teile=1 zustand=beschaedigt
+hmmwv_wrack2 fahrzeuge/hmmwv.jfs teile=1 zustand=ausgebrannt
+ah_64e_apache fahrzeuge/ah_64e_apache.jfs teile=1
+ah_64e_apache_wrack1 fahrzeuge/ah_64e_apache.jfs teile=1 zustand=beschaedigt
+ah_64e_apache_wrack2 fahrzeuge/ah_64e_apache.jfs teile=1 zustand=ausgebrannt
+lkw_man_hx fahrzeuge/lkw_man_hx.jfs teile=1
+lkw_man_hx_wrack1 fahrzeuge/lkw_man_hx.jfs teile=1 zustand=beschaedigt
+lkw_man_hx_wrack2 fahrzeuge/lkw_man_hx.jfs teile=1 zustand=ausgebrannt
+bmp_3 fahrzeuge/bmp_3.jfs teile=1
+bmp_3_wrack1 fahrzeuge/bmp_3.jfs teile=1 zustand=beschaedigt
+bmp_3_wrack2 fahrzeuge/bmp_3.jfs teile=1 zustand=ausgebrannt
+mi_24 fahrzeuge/mi_24.jfs teile=1
+mi_24_wrack1 fahrzeuge/mi_24.jfs teile=1 zustand=beschaedigt
+mi_24_wrack2 fahrzeuge/mi_24.jfs teile=1 zustand=ausgebrannt
+mi_28n fahrzeuge/mi_28n.jfs teile=1
+mi_28n_wrack1 fahrzeuge/mi_28n.jfs teile=1 zustand=beschaedigt
+mi_28n_wrack2 fahrzeuge/mi_28n.jfs teile=1 zustand=ausgebrannt
+flakpanzer_gepard fahrzeuge/flakpanzer_gepard.jfs teile=1
+flakpanzer_gepard_wrack1 fahrzeuge/flakpanzer_gepard.jfs teile=1 zustand=beschaedigt
+flakpanzer_gepard_wrack2 fahrzeuge/flakpanzer_gepard.jfs teile=1 zustand=ausgebrannt
+pzh_2000 fahrzeuge/pzh_2000.jfs teile=1
+pzh_2000_wrack1 fahrzeuge/pzh_2000.jfs teile=1 zustand=beschaedigt
+pzh_2000_wrack2 fahrzeuge/pzh_2000.jfs teile=1 zustand=ausgebrannt
+pionierpanzer_dachs fahrzeuge/pionierpanzer_dachs.jfs teile=1
+pionierpanzer_dachs_wrack1 fahrzeuge/pionierpanzer_dachs.jfs teile=1 zustand=beschaedigt
+pionierpanzer_dachs_wrack2 fahrzeuge/pionierpanzer_dachs.jfs teile=1 zustand=ausgebrannt
+bergepanzer_bueffel fahrzeuge/bergepanzer_bueffel.jfs teile=1
+bergepanzer_bueffel_wrack1 fahrzeuge/bergepanzer_bueffel.jfs teile=1 zustand=beschaedigt
+bergepanzer_bueffel_wrack2 fahrzeuge/bergepanzer_bueffel.jfs teile=1 zustand=ausgebrannt
+m2a3_bradley fahrzeuge/m2a3_bradley.jfs teile=1
+m2a3_bradley_wrack1 fahrzeuge/m2a3_bradley.jfs teile=1 zustand=beschaedigt
+m2a3_bradley_wrack2 fahrzeuge/m2a3_bradley.jfs teile=1 zustand=ausgebrannt
+t_64bv fahrzeuge/t_64bv.jfs teile=1
+t_64bv_wrack1 fahrzeuge/t_64bv.jfs teile=1 zustand=beschaedigt
+t_64bv_wrack2 fahrzeuge/t_64bv.jfs teile=1 zustand=ausgebrannt
+brueckenleger_leguan fahrzeuge/brueckenleger_leguan.jfs teile=1
+brueckenleger_leguan_wrack1 fahrzeuge/brueckenleger_leguan.jfs teile=1 zustand=beschaedigt
+brueckenleger_leguan_wrack2 fahrzeuge/brueckenleger_leguan.jfs teile=1 zustand=ausgebrannt

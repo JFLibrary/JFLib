@@ -1,4 +1,4 @@
-// (Experiment) Werkzeug für alle Hubschrauber (FAHRZEUG.md): die Haut eines Rumpfs als Bleche über einer Form aus Querschnitten, mit Fenstern,
+// (Munster) Werkzeug für alle Hubschrauber (FAHRZEUG.md): die Haut eines Rumpfs als Bleche über einer Form aus Querschnitten, mit Fenstern,
 // Spanten und Stringern; Flügel und Rotorblätter, Rotorkopf, Raketenbehälter, Startrohre, Lenkflugkörper, Aufhängung, Visierkugel, Schleudersitz,
 // Instrumententräger, Räder.  Der Bezug überall: y nach oben, vorn +z, +x links.  Was Teile gibt, gibt {m, mat, name}; die Namen kommen ohne
 // ihre Gruppe, teile(liste, "rumpf links") setzt sie davor.

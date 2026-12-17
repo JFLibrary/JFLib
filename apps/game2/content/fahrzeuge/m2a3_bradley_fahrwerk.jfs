@@ -1,4 +1,4 @@
-// (Experiment) Der M2A3 Bradley, das Laufwerk: Doppelrollen, Triebrad vorn, Leitrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem eigenen
+// (Munster) Der M2A3 Bradley, das Laufwerk: Doppelrollen, Triebrad vorn, Leitrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem eigenen
 // Bezug (PANZER.md).  Wanne: m2a3_bradley_wanne.jfs, Turm und Rohr: m2a3_bradley_turm.jfs, Gelenke: m2a3_bradley_gelenke.jfs, Wracks: ..._wrack.jfs.
 
 let w = import("panzer_werkzeug.jfs")

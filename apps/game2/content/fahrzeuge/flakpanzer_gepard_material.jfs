@@ -1,4 +1,4 @@
-// (Experiment) Was der Flakpanzer Gepard über die Materialien des Leopard-1-Fahrgestells (leopard1_material.jfs) hinaus braucht: die Hauben der zwei
+// (Munster) Was der Flakpanzer Gepard über die Materialien des Leopard-1-Fahrgestells (leopard1_material.jfs) hinaus braucht: die Hauben der zwei
 // Radare, heil und verschmort, die Hülsen der 35-mm-Munition.
 let _defs = [
   ["flakpanzer_gepard_radom", {texture: "paint", color: "#565d47", tile: 0.9, wear: 0.22, seed: 95}],

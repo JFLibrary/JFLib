@@ -1,4 +1,4 @@
-// (Experiment) Die Kette eines Panzers auf ihrem Weg in Ruhe, für die Bilder des Werkzeugs und die Wracks; das Spiel rechnet ihn selbst in
+// (Munster) Die Kette eines Panzers auf ihrem Weg in Ruhe, für die Bilder des Werkzeugs und die Wracks; das Spiel rechnet ihn selbst in
 // jedem Bild (game2_core/panzer.rs, kettenweg: dieselben Schritte).  M: das Modul NAME_masse.jfs (PANZER.md nennt seine Zahlen).
 
 let ht = import("../stilprobe/haus_teile.jfs")

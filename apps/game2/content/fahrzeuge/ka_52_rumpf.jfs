@@ -1,4 +1,4 @@
-// (Experiment) Der Rumpf der Ka-52: die Haut aus Blechen über einer Form aus Querschnitten (luft_werkzeug.jfs), das Cockpit mit zwei Sitzen nebeneinander,
+// (Munster) Der Rumpf der Ka-52: die Haut aus Blechen über einer Form aus Querschnitten (luft_werkzeug.jfs), das Cockpit mit zwei Sitzen nebeneinander,
 // die Triebwerke an den Flanken, die Haube über dem Getriebe, Stummelflügel, Heckausleger mit dem Leitwerk im Kreuz; dazu die zwei Türen (Gelenke).
 // Alles im Bezug des Rumpfs (Boden y = 0, z = 0 unter den Rotoren); die Türen im Bezug ihrer Scharniere.
 

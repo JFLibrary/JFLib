@@ -1,4 +1,4 @@
-// (Experiment) Der Übungsplatz: womit man an den Bauten anstößt, je Modell `munster_NAME` Kästen [x0, y0, z0, x1, y1, z1] in seinem Bezug (Meter,
+// (Munster) Der Übungsplatz: womit man an den Bauten anstößt, je Modell `munster_NAME` Kästen [x0, y0, z0, x1, y1, z1] in seinem Bezug (Meter,
 // Boden y = 0, vorn +z, +x links).  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst (crates/game2_core/munster.rs), die Modelle auch.
 let KOLLISION = [
   {name: "halle", kaesten: [[-24, 0, -9, 24, 6.2, -8.6], [-24, 0, -8.6, -23.3, 6.4, 8.75], [23.3, 0, -8.6, 24, 6.4, 8.75], [-21.3, 0, -8.6, 22.7, 1.9, -7.5],

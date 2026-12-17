@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des Tigers (PANZER.md): die Dicken der Bleche nach dem Vorbild (Ausf. E), in Millimetern.
+// (Munster) Panzerung und innere Teile des Tigers (PANZER.md): die Dicken der Bleche nach dem Vorbild (Ausf. E), in Millimetern.
 let KOERPER = [
   {gruppe: "wanne", art: "zy", von: -0.960, bis: 0.960, punkte: [[-2.720, 0.500], [2.220, 0.500], [2.860, 0.860], [2.660, 1.300], [1.930, 1.415], [-2.800, 1.415]],
    platten: ["Wannenboden", "Unterbug", "Bug", "Bugdach", "Wannendach", "Heck"], dicke: [25, 100, 100, 60, 25, 80], seite: 60, seitenname: "untere Wannenseite"},

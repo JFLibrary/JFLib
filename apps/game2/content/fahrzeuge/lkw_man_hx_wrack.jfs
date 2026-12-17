@@ -1,4 +1,4 @@
-// (Experiment) Die zwei Wracks des Lkw der HX-Reihe (PANZER.md, "Die Wracks").  Zwei Gruppen: wanne (alles außer dem Drehring) und turm (der Ring mit
+// (Munster) Die zwei Wracks des Lkw der HX-Reihe (PANZER.md, "Die Wracks").  Zwei Gruppen: wanne (alles außer dem Drehring) und turm (der Ring mit
 // dem MG, in seinem Bezug; der Wagen steht schief, also auch er).
 
 let ht = import("../stilprobe/haus_teile.jfs")

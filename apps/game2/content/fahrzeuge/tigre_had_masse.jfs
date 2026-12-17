@@ -1,4 +1,4 @@
-// (Experiment) Die Maße des Kampfhubschraubers Tiger in der französischen Ausführung (HAD): was FAHRZEUG.md für einen Hubschrauber verlangt.  Nur Zahlen,
+// (Munster) Die Maße des Kampfhubschraubers Tiger in der französischen Ausführung (HAD): was FAHRZEUG.md für einen Hubschrauber verlangt.  Nur Zahlen,
 // Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem Hauptrotor.  Zelle, Rotoren, Fahrwerk und
 // Türen sind die des deutschen (uh_tiger_masse.jfs): diese Zahlen stehen in beiden Dateien und müssen gleich bleiben.
 let NAME = "Tigre HAD"

@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur des Brückenlegers Leguan; sein Anstrich ist der des Leopard 2 (leopard_material.jfs), das Übrige: panzer_material.jfs.
+// (Munster) Die Materialien nur des Brückenlegers Leguan; sein Anstrich ist der des Leopard 2 (leopard_material.jfs), das Übrige: panzer_material.jfs.
 let _defs = [
   ["leguan_alu", {texture: "armor_paint", color: "#85857e", tile: 1.6, wear: 0.70, seed: 401}],                        // die Fahrbahnen: stranggepresstes Aluminium, matt und staubig
   ["leguan_rippen", {texture: "cast_iron", color: "#6d6d68", tile: 0.4, wear: 0.60, seed: 402}],                     // ihre Querrippen, von Ketten abgefahren

@@ -1,4 +1,4 @@
-// (Experiment) Die zwei Wracks des leichten Geländewagens (PANZER.md, "Die Wracks").  Zwei Gruppen: wanne (alles außer dem MG, auch die Säule des
+// (Munster) Die zwei Wracks des leichten Geländewagens (PANZER.md, "Die Wracks").  Zwei Gruppen: wanne (alles außer dem MG, auch die Säule des
 // Drehzapfens) und turm (der Kopf mit dem MG, in seinem Bezug; der Wagen steht schief, also auch er).
 
 let ht = import("../stilprobe/haus_teile.jfs")

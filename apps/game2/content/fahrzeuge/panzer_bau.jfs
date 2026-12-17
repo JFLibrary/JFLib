@@ -1,4 +1,4 @@
-// (Experiment) Stellt einen Panzer aus seinen Gruppen zusammen: das Hauptskript NAME.jfs ruft bauen(M, T, name) und setzt seine Kameras.
+// (Munster) Stellt einen Panzer aus seinen Gruppen zusammen: das Hauptskript NAME.jfs ruft bauen(M, T, name) und setzt seine Kameras.
 //
 //   M   das Modul NAME_masse.jfs
 //   T   eine Map der Funktionen, die die Gruppen bauen (je eine Liste von Teilen {m, mat, name} in ihrem eigenen Bezug, PANZER.md):

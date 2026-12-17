@@ -1,4 +1,4 @@
-// (Experiment) Die Zelle des AH-64E: der lange, schmale Rumpf aus genieteten Blechen über einer Form aus Querschnitten (luft_werkzeug.jfs), Spanten und
+// (Munster) Die Zelle des AH-64E: der lange, schmale Rumpf aus genieteten Blechen über einer Form aus Querschnitten (luft_werkzeug.jfs), Spanten und
 // Stringer darunter, die großen Gerätekästen an beiden Wangen, das gestufte Cockpit (vorn tief der Schütze, dahinter höher der Pilot) mit flachen Scheiben in
 // schweren Rahmen und beiden Türen rechts, der hohe Aufbau um Getriebe und Mast.  Alles im Bezug des Rumpfs (Boden y = 0, z = 0 unter dem Hauptrotor); die
 // Türen im Bezug ihrer Scharniere.  Triebwerke, Flügel, Leitwerk, Fahrwerk, Anbauten: ah_64e_apache_anbau.jfs.

@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien des leichten Geländewagens: der Dreifarb-Fleckentarn, seine Farben allein, Sitze, Plane, Gummi, die Scheibe; für die
+// (Munster) Die Materialien des leichten Geländewagens: der Dreifarb-Fleckentarn, seine Farben allein, Sitze, Plane, Gummi, die Scheibe; für die
 // Wracks angebrannt, verkohlt, verrostet.  Das Übrige: panzer_material.jfs.
 let _defs = [
   ["jeep_tarn", {texture: "camo_nato", color: "#4c553b", color2: "#584636", tile: 2.5, wear: 0.50, seed: 19}],

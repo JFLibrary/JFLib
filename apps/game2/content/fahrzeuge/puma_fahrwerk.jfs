@@ -1,4 +1,4 @@
-// (Experiment) Der Schützenpanzer Puma, das Laufwerk: Doppelrollen, Triebrad vorn, Leitrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem
+// (Munster) Der Schützenpanzer Puma, das Laufwerk: Doppelrollen, Triebrad vorn, Leitrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem
 // eigenen Bezug (PANZER.md).  Wanne: puma_wanne.jfs, Turm und Rohr: puma_turm.jfs, Gelenke: puma_gelenke.jfs, Wracks: puma_wrack.jfs.
 
 let w = import("panzer_werkzeug.jfs")

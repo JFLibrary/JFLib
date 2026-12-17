@@ -1,4 +1,4 @@
-// (Experiment) Abstellhalle für Fahrzeuge, 48 x 18 m, 7,4 m hoch: Stahlrahmen, Betonsockel, Trapezblech; vorn (+z) offen, sechs Stände zwischen
+// (Munster) Abstellhalle für Fahrzeuge, 48 x 18 m, 7,4 m hoch: Stahlrahmen, Betonsockel, Trapezblech; vorn (+z) offen, sechs Stände zwischen
 // Stahlstützen, innen Betonboden, Leuchten, an der Rückwand Werkbänke, Schränke, Fässer, Reifen.  Die Kästen dazu in masse.jfs.
 //   modeltool halle.jfs --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")

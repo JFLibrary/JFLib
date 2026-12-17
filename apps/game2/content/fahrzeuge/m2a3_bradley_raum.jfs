@@ -1,4 +1,4 @@
-// (Experiment) Der Kampfraum des M2A3 Bradley, wie man ihn durch die offene Rampe sieht: hell gestrichene Wände, der Gummiboden, zwei Bänke
+// (Munster) Der Kampfraum des M2A3 Bradley, wie man ihn durch die offene Rampe sieht: hell gestrichene Wände, der Gummiboden, zwei Bänke
 // gegenüber, darüber die Halter der Lenkflugkörper, Munitionskästen, vorn der Schirm um den Turmkorb.  Im Bezug der Wanne.
 
 let ht = import("../stilprobe/haus_teile.jfs")

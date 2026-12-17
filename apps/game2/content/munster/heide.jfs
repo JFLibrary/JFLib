@@ -1,4 +1,4 @@
-// (Experiment) Ein Stück Heide, 2,5 x 2,5 m, in voller Blüte: Polster, die ineinander gewachsen sind, rosa-violette Ähren über graugrünen
+// (Munster) Ein Stück Heide, 2,5 x 2,5 m, in voller Blüte: Polster, die ineinander gewachsen sind, rosa-violette Ähren über graugrünen
 // Trieben, Lücken dazwischen (dort sieht man den Boden).  variante=1,2,3; stufe=1: dasselbe Stück für weiter weg
 //   modeltool heide.jfs --param variante=1 [--param stufe=1] --out DIR --cameras --tex 1024
 let k = import("kraut.jfs")

@@ -1,4 +1,4 @@
-// (Experiment) Was nur der französische Tiger (HAD) trägt: die 30-mm-Kanone im Turm unter der Nase (turm, rohr, lauf), das Visier mit seinen goldenen Fenstern
+// (Munster) Was nur der französische Tiger (HAD) trägt: die 30-mm-Kanone im Turm unter der Nase (turm, rohr, lauf), das Visier mit seinen goldenen Fenstern
 // auf dem Dach hinter dem Cockpit, innen die Behälter mit 22 Raketen, außen je vier Lenkflugkörper an Schienen (rakete).
 
 let M = import("tigre_had_masse.jfs")

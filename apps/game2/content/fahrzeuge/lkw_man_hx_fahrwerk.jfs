@@ -1,4 +1,4 @@
-// (Experiment) Das Fahrwerk des Lkw der HX-Reihe: das Rad, die halbe Achse mit Feder, der Leiterrahmen mit Motor, Getriebe und Wellen, was an ihm
+// (Munster) Das Fahrwerk des Lkw der HX-Reihe: das Rad, die halbe Achse mit Feder, der Leiterrahmen mit Motor, Getriebe und Wellen, was an ihm
 // hängt (Tank, Batterien, Luftflaschen, Auspuff, Seitenschutz), zwischen Kabine und Pritsche Ersatzrad, Kran und Luftfilterturm, das Heck.
 
 let ht = import("../stilprobe/haus_teile.jfs")

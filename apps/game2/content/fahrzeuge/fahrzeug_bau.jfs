@@ -1,4 +1,4 @@
-// (Experiment) Stellt die Fahrzeuge mit Rädern, Gelenken und Rotoren zusammen (FAHRZEUG.md): was panzer_bau.jfs für den Kampfpanzer tut, hier
+// (Munster) Stellt die Fahrzeuge mit Rädern, Gelenken und Rotoren zusammen (FAHRZEUG.md): was panzer_bau.jfs für den Kampfpanzer tut, hier
 // für Kette, Rad und Luft, mit beweglichen Teilen (Türen, Rampen, Kräne, Arme, Radar, Starter) an ihren Gelenken.
 //
 //   bauen(M, T, name, o)   M das Modul NAME_masse.jfs, T die Map der Gruppen, o: {antrieb: "kette" | "rad" | "luft", luke_an: "wanne", wenn die Luke fest im Dach sitzt}

@@ -1,4 +1,4 @@
-// (Experiment) Panzersperre: ein Igel aus drei Stahlträgern, die sich in der Mitte kreuzen, 1,1 m hoch, rostig.  Der Kasten in masse.jfs.
+// (Munster) Panzersperre: ein Igel aus drei Stahlträgern, die sich in der Mitte kreuzen, 1,1 m hoch, rostig.  Der Kasten in masse.jfs.
 //   modeltool igel.jfs --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")
 let b = import("bau.jfs")

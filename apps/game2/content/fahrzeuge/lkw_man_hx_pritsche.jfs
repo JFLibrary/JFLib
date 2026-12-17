@@ -1,4 +1,4 @@
-// (Experiment) Die Pritsche des Lkw der HX-Reihe: Hilfsrahmen, Boden, Stirnwand, Rungen und Schienen, die Klappbänke; die Bordwände (Bretter aus
+// (Munster) Die Pritsche des Lkw der HX-Reihe: Hilfsrahmen, Boden, Stirnwand, Rungen und Schienen, die Klappbänke; die Bordwände (Bretter aus
 // Aluminium) und das Verdeck in drei Stücken, die auf den Schienen übereinander nach vorn laufen.
 
 let ht = import("../stilprobe/haus_teile.jfs")

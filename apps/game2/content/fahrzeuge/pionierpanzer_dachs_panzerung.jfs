@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des Pionierpanzers Dachs (PANZER.md), in Millimetern.  Die Wanne wie leopard1_panzerung.jfs (Walzstahl: die
+// (Munster) Panzerung und innere Teile des Pionierpanzers Dachs (PANZER.md), in Millimetern.  Die Wanne wie leopard1_panzerung.jfs (Walzstahl: die
 // Bugplatte 70 mm, unter ihr 50, die schrägen Flanken 35 bis 45, das Heck 25); der Aufbau 35 vorn, 30 an den Seiten, 20 hinten, das Dach 10.  Wo zwei
 // Körper des Aufbaus aneinanderstoßen, ist die innere Fläche dünn.  Schild und Baggerarm bewegen sich und zählen nicht als Panzerung, nur die Säule.
 let KOERPER = [

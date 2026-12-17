@@ -1,4 +1,4 @@
-// (Experiment) Die Zelle der Mi-24: der Rumpf aus Blechen über einer Form aus Querschnitten (luft_werkzeug.jfs) im Anstrich aus Kästchen (mi_werk.jfs), Spanten
+// (Munster) Die Zelle der Mi-24: der Rumpf aus Blechen über einer Form aus Querschnitten (luft_werkzeug.jfs) im Anstrich aus Kästchen (mi_werk.jfs), Spanten
 // und Stringer darunter, die zwei gewölbten Hauben in Stufen hintereinander (vorn tief der Schütze, dahinter höher der Pilot), die Kabine für acht Mann mit
 // Fenstern und geteilten Türen, die Triebwerkshaube über ihr, die Schächte des Fahrwerks.  Alles im Bezug des Rumpfs (Boden y = 0, z = 0 unter dem Hauptrotor);
 // die Türen im Bezug ihrer Gelenke.  Triebwerke, Flügel, Leitwerk, Anbauten: mi_24_anbau.jfs.

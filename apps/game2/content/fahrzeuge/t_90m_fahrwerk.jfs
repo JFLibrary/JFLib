@@ -1,4 +1,4 @@
-// (Experiment) Der T-90M, das Laufwerk: Laufrolle, Leitrad, Triebrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem eigenen Bezug
+// (Munster) Der T-90M, das Laufwerk: Laufrolle, Leitrad, Triebrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem eigenen Bezug
 // (PANZER.md).  Wanne: t_90m_wanne.jfs, Turm und Rohr: t_90m_turm.jfs, die Wracks: t_90m_wrack.jfs.
 
 let w = import("panzer_werkzeug.jfs")

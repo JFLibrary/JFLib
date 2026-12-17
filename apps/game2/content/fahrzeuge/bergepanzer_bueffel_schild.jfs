@@ -1,4 +1,4 @@
-// (Experiment) Der Räum- und Stützschild des Büffel: die Gruppe "gelenk schild" im Bezug seines Drehpunkts unter dem Bug (bei Wert 0 hoch getragen,
+// (Munster) Der Räum- und Stützschild des Büffel: die Gruppe "gelenk schild" im Bezug seines Drehpunkts unter dem Bug (bei Wert 0 hoch getragen,
 // bei 30,5 Grad steht die Schneide 0,15 m unter dem Boden) und das, was dafür an der Wanne sitzt (halter).
 
 let ht = import("../stilprobe/haus_teile.jfs")

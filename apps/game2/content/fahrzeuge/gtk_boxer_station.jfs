@@ -1,4 +1,4 @@
-// (Experiment) Die ferngesteuerte Waffenstation des GTK Boxer (im Stil der FLW 200) mit dem 12,7-mm-MG: turm der Drehkranz mit Gabel und
+// (Munster) Die ferngesteuerte Waffenstation des GTK Boxer (im Stil der FLW 200) mit dem 12,7-mm-MG: turm der Drehkranz mit Gabel und
 // Nebelwerfern, rohr die Wiege mit Waffe, Munitionskasten und Visier, lauf das Rohr (PANZER.md sagt, in welchem Bezug).
 
 let ht = import("../stilprobe/haus_teile.jfs")

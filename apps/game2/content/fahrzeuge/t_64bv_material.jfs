@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur des T-64BV: der Anstrich aus Kästchen in drei Farben (Grün, staubiger Sand, Schwarz; jede ein Material, das
+// (Munster) Die Materialien nur des T-64BV: der Anstrich aus Kästchen in drei Farben (Grün, staubiger Sand, Schwarz; jede ein Material, das
 // Muster baut t_64bv_form.jfs), heil und angebrannt; Räder und Kleinteile, die Kette, der Gummi der Schürzen; das Übrige: panzer_material.jfs
 let _defs = [
   ["t_64bv_gruen_lack", {texture: "armor_paint", color: "#5f6549", tile: 2.4, wear: 0.46, seed: 601}],

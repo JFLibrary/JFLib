@@ -1,6 +1,5 @@
-// t_panzer -- (experiment) game2 --test panzer: the tanks on a plain of cobbles far from the town, driven by the game's own input
-// (Spiel::tick); game2 --panzer-bilder DIR [--nur NAME,..]: the tanks in the baked town offscreen, standing, driving, firing, coming to an
-// end (t_gefecht.rs has the fight's tests and its pictures)
+// t_panzer -- (Munster) game2 --test panzer: the vehicles on a plain far from the town, driven by the game's own input (Spiel::tick); t_gefecht.rs
+// has the fight's tests, t_munster.rs the training area's and the pictures
 //
 //   arten       every kind's files can be read, its track fits, its numbers are sound
 //   steht       it settles on its springs at the model's height, level, all its wheels on the ground, and stays where it is
@@ -18,7 +17,6 @@
 //               to each side); through its telescope it fires where that looks
 //   kette       the links' way closed, as long as they are, each as far from the next as the pitch; the sprocket's teeth in the middle of
 //               the links that lie on it; a torn one lies on the ground and in no wheel
-//   platz       where they stand on the market neither the traffic nor the tram passes
 //   einsteigen  in and out by the game's "use"; a save from inside puts the figure beside it
 
 use alloc::format;
@@ -118,7 +116,6 @@ pub fn run(c: &mut Ctx) {
         schuss(c)?;
         gewehre(c)?;
         einsteigen(c)?;
-        platz(c)?;
         crate::t_gefecht::run(c)
     };
     if let Err(e) = alle() {
@@ -629,27 +626,4 @@ fn einsteigen(c: &mut Ctx) -> Result<(), String> {
     lauf(&mut s, 120, &Eingabe::default());
     c.check(p(&s).luke == 0.0, || String::from("einsteigen: die Luke bleibt offen"));
     Ok(())
-}
-
-fn platz(c: &mut Ctx) -> Result<(), String> {
-    let s = crate::t_verkehr::platte()?;
-    let Some(l) = s.leben.as_ref() else { return Err(String::from("platz: kein Leben")) };
-    for (art, (o, g), _) in crate::app::PANZER {
-        // (its four corners and its middle)
-        let (sn, cs) = physics::math::sincos(g);
-        let (mut spuren, mut bahn) = (f64::MAX, f64::MAX);
-        for (x, z) in [(0.0, 0.0), (1.9, 3.6), (-1.9, 3.6), (1.9, -3.6), (-1.9, -3.6)] {
-            let q = [o.x + x * cs + z * sn, o.z - x * sn + z * cs];
-            spuren = l.verkehr.netz.spuren.iter().map(|x| x.weg.naechster(q).abstand.abs()).fold(spuren, f64::min);
-            bahn = bahn.min(l.bahn.linie.weg.naechster(q).abstand.abs());
-        }
-        c.note(&format!("{} am Markt: {spuren:.1} m von der nächsten Spur, {bahn:.1} m von den Gleisen", art.name()));
-        c.check(spuren > 1.6 && bahn > 1.8, || format!("platz: {}: {spuren:.1} m, {bahn:.1} m", art.name()));
-    }
-    Ok(())
-}
-
-/// the pictures are t_gefecht's
-pub fn bilder(dir: &str) -> i32 {
-    crate::t_gefecht::bilder(dir)
 }

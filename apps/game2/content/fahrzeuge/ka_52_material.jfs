@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur der Ka-52: oben ein dunkles Graugrün, unten ein helles Graublau; Radom, Blätter, Scheiben, Cockpit; angebrannt und
+// (Munster) Die Materialien nur der Ka-52: oben ein dunkles Graugrün, unten ein helles Graublau; Radom, Blätter, Scheiben, Cockpit; angebrannt und
 // geschmolzen für die Wracks.  Das Übrige: panzer_material.jfs.
 let _defs = [
   ["ka_52_lack", {texture: "armor_paint", color: "#50574c", tile: 2.6, wear: 0.30, seed: 71}],

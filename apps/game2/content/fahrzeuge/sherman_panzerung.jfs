@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des Sherman M4A3(76)W HVSS (PANZER.md): die Dicken der Bleche nach dem Vorbild, in Millimetern.
+// (Munster) Panzerung und innere Teile des Sherman M4A3(76)W HVSS (PANZER.md): die Dicken der Bleche nach dem Vorbild, in Millimetern.
 // Die Munition liegt beim „W“ nass am Boden unter dem Turmkorb, nicht mehr in den Kästen über den Ketten; sechs Schuss griffbereit im Turm.
 let KOERPER = [
   // der Getriebedeckel: 108 mm an der Nase, unten und oben dünner

@@ -1,4 +1,4 @@
-// texgen_munster -- (experiment) the texture kinds of the training area in the Lüneburg Heath (content/munster): its ground (heather in
+// texgen_munster -- (Munster) the texture kinds of the training area in the Lüneburg Heath (content/munster): its ground (heather in
 // bloom, dry grass, heath sand, the wood's floor, slabs of a military road), its plants (bark of pine and birch, needles and blossom as
 // the mass of a crown or a cushion and as sprays cut out by alpha), an erratic boulder's granite, shuttered concrete, ribbed sheet metal,
 // wire mesh.  The same rules as texgen.rs (patterns on the torus [0, 1)², an integer hash, + - * / and the correctly rounded square root:

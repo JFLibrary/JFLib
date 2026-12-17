@@ -1,4 +1,4 @@
-// (Experiment) Der Bergepanzer 3 Büffel als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// (Munster) Der Bergepanzer 3 Büffel als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
 // gelenk_..., auf); dazu lot=1: der Haken hängt senkrecht unter dem geneigten Ausleger, wie ihn das Spiel zeigen soll (bergepanzer_bueffel_masse.jfs,
 // lot).  Das Fahrgestell ist das des Leopard 2 (leopard2_fahrwerk.jfs).
 let mat = import("../stilprobe/material.jfs")

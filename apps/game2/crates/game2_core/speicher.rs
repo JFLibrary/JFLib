@@ -58,7 +58,7 @@ fn schreiben(s: &Spiel, w: &mut Writer) {
     w.u8(match s.modus {
         Modus::ZuFuss => 0,
         Modus::ImAuto => 1,
-        // (experiment: the Tiger is not in a save; whoever sits in it stands beside it afterwards)
+        // (Munster: the Tiger is not in a save; whoever sits in it stands beside it afterwards)
         Modus::ImPanzer => 0,
     });
     w.vec3(s.figur.position);

@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur des Puma: der Dreifarb-Fleckentarn der NATO, heil und angebrannt, seine Farben allein, die Kette, das Innere
+// (Munster) Die Materialien nur des Puma: der Dreifarb-Fleckentarn der NATO, heil und angebrannt, seine Farben allein, die Kette, das Innere
 // des Kampfraums; das Übrige: panzer_material.jfs
 let _defs = [
   ["puma_tarn", {texture: "camo_nato", color: "#4d563b", color2: "#5a4737", tile: 3.6, wear: 0.42, seed: 17}],

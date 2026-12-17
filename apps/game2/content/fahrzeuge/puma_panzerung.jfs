@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des Puma in Schutzstufe C (PANZER.md), in Millimetern: die Schutzwirkung gegen Wuchtgeschosse, auf Stahl
+// (Munster) Panzerung und innere Teile des Puma in Schutzstufe C (PANZER.md), in Millimetern: die Schutzwirkung gegen Wuchtgeschosse, auf Stahl
 // umgerechnet und senkrecht zur Fläche.  Die wirklichen Werte sind geheim; öffentlich ist: rundum gegen 14,5 mm, Front und Flanken gegen 30-mm-
 // Geschosse, Dach gegen Bomblets, Boden gegen schwere Minen.  Die Module sind in die Platten der Flanken und des Bugs eingerechnet.
 let KOERPER = [

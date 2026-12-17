@@ -1,4 +1,4 @@
-// arten -- (experiment) which vehicles and helicopters there are, and what each can do (by hand, after the real ones)
+// arten -- (Munster) which vehicles and helicopters there are, and what each can do (by hand, after the real ones)
 //
 //   Art      the kinds, in the order of everything that counts them; a new one is a line of the table `arten!` at the end and its Werte
 //   Werte    what it can do

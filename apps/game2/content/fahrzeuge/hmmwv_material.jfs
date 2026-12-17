@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien des HMMWV: der Sandton, innen Oliv, Sitze, Planen, Gummi, das dicke Glas; für die Wracks angebrannt, verkohlt,
+// (Munster) Die Materialien des HMMWV: der Sandton, innen Oliv, Sitze, Planen, Gummi, das dicke Glas; für die Wracks angebrannt, verkohlt,
 // verrostet.  Das Übrige: panzer_material.jfs.
 let _defs = [
   ["hmmwv_tarn", {texture: "armor_paint", color: "#b8a27c", tile: 2.8, wear: 0.65, seed: 141}],

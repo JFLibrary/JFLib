@@ -1,4 +1,4 @@
-// (Experiment) Was sich am BMP-3 an Gelenken bewegt (FAHRZEUG.md): die zwei Türen im Heck und die zwei Dachluken über dem Gang.  Jedes Teil im Bezug
+// (Munster) Was sich am BMP-3 an Gelenken bewegt (FAHRZEUG.md): die zwei Türen im Heck und die zwei Dachluken über dem Gang.  Jedes Teil im Bezug
 // seines Gelenks, so wie es bei 0 steht (geschlossen).
 
 let f = import("bmp_3_fahrwerk.jfs")

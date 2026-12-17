@@ -1,4 +1,4 @@
-// (Experiment) Die Maße des Kampfhubschraubers Mi-24: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
+// (Munster) Die Maße des Kampfhubschraubers Mi-24: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
 // Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem Hauptrotor.
 // Das Vorbild: Rumpf 17,5 m, Höhe 3,97 m über dem Rotorkopf und 6,5 m über dem Heckrotor, Rotor 17,3 m, Heckrotor 3,9 m, Stummelflügel 6,5 m, Spur 3,03 m,
 // Radstand 4,39 m, über beide drehenden Rotoren 21,35 m.

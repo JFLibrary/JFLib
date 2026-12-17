@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien des Tiger (UHT): der Dreifarb-Fleckentarn der NATO; dazu, was er mit dem französischen teilt (Scheiben, Cockpit, Rotor, Waffen,
+// (Munster) Die Materialien des Tiger (UHT): der Dreifarb-Fleckentarn der NATO; dazu, was er mit dem französischen teilt (Scheiben, Cockpit, Rotor, Waffen,
 // Reifen), und was nach dem Absturz davon bleibt.  Der eigene Anstrich des französischen steht in tigre_had_material.jfs.  Das Übrige: panzer_material.jfs.
 let _eigene = [
   ["uh_tiger_tarn", {texture: "camo_nato", color: "#4b543a", color2: "#574536", tile: 5.2, wear: 0.35, seed: 14}],

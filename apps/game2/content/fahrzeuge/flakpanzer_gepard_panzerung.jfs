@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des Flakpanzers Gepard (PANZER.md), in Millimetern.  Die Wanne wie leopard1_panzerung.jfs (Walzstahl: die
+// (Munster) Panzerung und innere Teile des Flakpanzers Gepard (PANZER.md), in Millimetern.  Die Wanne wie leopard1_panzerung.jfs (Walzstahl: die
 // Bugplatte 70 mm, unter ihr 50, die schrägen Flanken 35 bis 45, das Heck 25); der Turm hält Splitter und kleine Kaliber ab: 15 bis 40 mm.  Wo zwei Körper
 // des Turms aneinanderstoßen, ist die innere Fläche dünn.
 let KOERPER = [

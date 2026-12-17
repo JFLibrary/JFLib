@@ -1,4 +1,4 @@
-// (Experiment) Werkzeug für die zwei leichten Geländewagen (jeep*.jfs, hmmwv*.jfs): Bleche, Reifen heil und platt, Kanister, Sitze, Antenne,
+// (Munster) Werkzeug für die zwei leichten Geländewagen (jeep*.jfs, hmmwv*.jfs): Bleche, Reifen heil und platt, Kanister, Sitze, Antenne,
 // Werkzeug am Wagen, und für ihre Wracks Ruß, Durchschüsse, gesprungene Scheiben, verbrannte Reifen.  Der Bezug wie überall (PANZER.md).
 
 let ht = import("../stilprobe/haus_teile.jfs")

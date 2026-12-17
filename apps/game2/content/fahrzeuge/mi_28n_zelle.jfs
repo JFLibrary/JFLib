@@ -1,4 +1,4 @@
-// (Experiment) Die Zelle der Mi-28N: der schmale Rumpf aus Blechen über einer Form aus Querschnitten (luft_werkzeug.jfs), Spanten und Stringer darunter, zwei
+// (Munster) Die Zelle der Mi-28N: der schmale Rumpf aus Blechen über einer Form aus Querschnitten (luft_werkzeug.jfs), Spanten und Stringer darunter, zwei
 // getrennte Cockpits in Stufen (vorn tief der Schütze, dahinter höher der Pilot) mit flachen, dicken Scheiben in schweren Rahmen, die Tür des Schützen links,
 // die des Piloten rechts, die Nase mit dem Fingerhut des Radoms und dem Visier darunter, der Aufbau um Getriebe und Mast.  Alles im Bezug des Rumpfs (Boden
 // y = 0, z = 0 unter dem Hauptrotor); die Türen im Bezug ihrer Scharniere.  Triebwerke, Flügel, Leitwerk, Fahrwerk, Anbauten: mi_28n_anbau.jfs.

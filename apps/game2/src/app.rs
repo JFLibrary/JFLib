@@ -53,7 +53,6 @@ use game2_core::reparatur::{Anweisung, Bankeingabe, Wahl};
 use game2_core::geraete::{self, Schaden, WERKZEUGE};
 use game2_core::spiel::{Anzeige, Eingabe, Modus, Spiel, DT};
 use game2_core::bauart::Art;
-use game2_core::gefecht::Standplatz;
 use game2_core::welt::{self, Zellkoerper};
 use game2_core::{speicher, NAME};
 use physics::Vec3;
@@ -92,7 +91,7 @@ pub const CMD_AUTO: u32 = 12;
 pub const CMD_WERKBANK: u32 = 13;
 pub const CMD_ZEIT: u32 = 14;
 pub const CMD_AUFTRAG: u32 = 15;
-/// (experiment) beside the Tiger
+/// (Munster) beside the vehicle of that number (its place in arten.rs)
 pub const CMD_PANZER: u32 = 16;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
@@ -131,7 +130,7 @@ struct PadEingabe {
     springen: bool,
     pause: bool,
     hupe: bool,
-    /// (experiment) the Tiger's gun, its machine gun held, the sight
+    /// (Munster) the Tiger's gun, its machine gun held, the sight
     feuer: bool,
     mg: bool,
     zoom: i8,
@@ -179,42 +178,12 @@ enum Zustand {
 /// what the loading screen begins once it is on the screen
 enum Beginn {
     Neu,
-    /// (experiment) the training area in the heath
+    /// (Munster) the training area in the heath
     Munster,
     /// a saved game's bytes
     Stand(Vec<u8>),
 }
 
-/// (experiment) the tanks in a row on the market's north side, their fronts to the square: where the Tiger stands, their yaw, how far apart
-pub const PANZER_ORT: Vec3 = Vec3::new(-256.0, -0.15, -34.5);
-pub const PANZER_GIER: f64 = 2.80;
-const PANZER_JE: f64 = 7.2;
-
-const fn im_glied(k: usize) -> Standplatz {
-    (Vec3::new(PANZER_ORT.x + PANZER_JE * k as f64, PANZER_ORT.y, PANZER_ORT.z), PANZER_GIER)
-}
-
-/// all of them: where they stand on the market, where they go when a fight begins (the one side stays, the other comes from beyond the
-/// station and from under the castle: nobody sees anybody at first)
-pub const PANZER: [(Art, Standplatz, Standplatz); 4] = [
-    (Art::Tiger, im_glied(0), im_glied(0)),
-    (Art::Leopard, im_glied(1), im_glied(1)),
-    (Art::Sherman, im_glied(2), (Vec3::new(-568.0, 0.2, 104.0), 3.14)),
-    (Art::Abrams, im_glied(3), (Vec3::new(216.97, 0.2, -128.5), 3.2)),
-];
-
-/// the tanks whose models there are, on the market
-pub fn panzer_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
-    if s.gefecht.is_none() {
-        for (art, steht, kaempft) in PANZER.into_iter().filter(|p| hat(p.0)) {
-            s.panzer_dazu(art, steht, kaempft);
-        }
-    }
-}
-
-/// everything there is on the training area: what rolls in two rows on the vehicle park, its fronts to the gate, the helicopters on their pads.
-/// In a fight the red side (what comes from the east, some kinds more than once: those wait in the north from the start) comes from the north,
-/// the blue one, all the others, from the south; who works rather than fights stays on the park
 /// the training area's ground, its tiles of collision worked out on every core
 pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
     use game2_core::munster::Gelaende;
@@ -296,7 +265,7 @@ pub struct App2 {
     ver: u32,
     welt: Option<Arc<Welt>>,
     orte: Arc<Orte>,
-    /// (experiment) the training area's ground once it was made; the scene is the one of it
+    /// (Munster) the training area's ground once it was made; the scene is the one of it
     gelaende: Option<Arc<game2_core::munster::Gelaende>>,
     heide: bool,
     inhalt: Arc<Inhalt>,
@@ -320,7 +289,7 @@ pub struct App2 {
     bank_leiste: [i32; 4],
     links: bool,
     knueppel: bool,
-    /// (experiment) the Tiger's gun: pressed since the last tick, the left button held
+    /// (Munster) the Tiger's gun: pressed since the last tick, the left button held
     feuer: bool,
     abzug: bool,
     /// its machine gun held, the seat asked for, the frames of its sight and its visor
@@ -528,13 +497,13 @@ impl App2 {
         self.leute_gang = alloc::vec![Gangwerk::default(); if self.heide { 0 } else { self.orte.leute.len() }];
     }
 
-    /// (experiment) a game on the training area
+    /// (Munster) a game on the training area
     fn munster_spiel(&mut self) {
         let g = self.gelaende.get_or_insert_with(munster_gelaende).clone();
         self.karte(Some(g.clone()));
         let mut s = Spiel::munster(&self.orte, self.inhalt.clone(), g).unwrap_or_else(|e| panic!("{e}"));
         let w = self.welt.clone();
-        munster_hinstellen(&mut s, |a| w.as_ref().is_some_and(|w| w.hat_modell(a.datei())));
+        munster_hinstellen(&mut s, |a| w.as_ref().is_some_and(|w| w.hat_munster(a.datei())));
         self.zk = Zellkoerper::neu();
         self.vorher = Some(Moment::von(&s));
         self.jetzt = self.vorher;
@@ -595,11 +564,6 @@ impl App2 {
                 l.verkehr.tageszeit(self.zeit == Tageszeit::Abend);
                 l.passanten.phase = if self.zeit == Tageszeit::Abend { game2_core::passanten::Phase::Abend } else { game2_core::passanten::Phase::Morgen };
             }
-        }
-        // (experiment) the Tiger, on the market where the town is whole and has its model
-        if self.welt.as_ref().is_some_and(|w| w.ganze_stadt(&self.orte) && w.hat_modell(crate::bild_panzer::NAME)) {
-            let w = self.welt.clone();
-            panzer_hinstellen(&mut s, |a| w.as_ref().is_some_and(|w| w.hat_modell(a.datei())));
         }
         // the cells already in (a second game): their collision again
         self.zk = Zellkoerper::neu();
@@ -754,7 +718,7 @@ impl App2 {
         let ax = |a: bool, b: bool| (a as i32 - b as i32) as f64;
         let p = self.pad;
         let im_auto = self.spiel.as_ref().is_some_and(|s| matches!(s.modus, Modus::ImAuto | Modus::ImPanzer));
-        // (experiment: the Tiger's gunner does not drive, the triggers are nothing to him)
+        // (Munster: the Tiger's gunner does not drive, the triggers are nothing to him)
         let richtet = self.spiel.as_ref().is_some_and(|s| s.platz() == Some(game2_core::panzer::Platz::Richtschuetze));
         // the keys and the pad's left stick (forward is the stick up: its axis is down positive); in the car the triggers
         let mut vor = ax(self.halt(plat::KC_W), self.halt(plat::KC_S));
@@ -920,7 +884,7 @@ impl App2 {
             let (forward, _, up) = game::camera::basis(kam.yaw, kam.pitch);
             bild.ansicht = game::View { eye: a.ziel.lerp(b.ziel, k) - forward * (a.arm + (b.arm - a.arm) * k), forward, up };
         }
-        // (experiment) a shot shakes the picture for a moment, a blow on the armour and an explosion near by too
+        // (Munster) a shot shakes the picture for a moment, a blow on the armour and an explosion near by too
         let mut stoss = 0.0f64;
         if let Some(g) = &s.gefecht {
             for (p, i) in g.panzer.iter().zip(0..) {
@@ -1088,7 +1052,7 @@ impl App2 {
         if self.menueknopf(ui, ID_NEU, &t("Neues Spiel")) {
             self.lade(Beginn::Neu);
         }
-        if self.welt.as_ref().is_some_and(|w| w.hat_modell(crate::bild_panzer::NAME)) && self.menueknopf(ui, ID_MUNSTER, &t("Truppenübungsplatz Munster")) {
+        if self.welt.as_ref().is_some_and(|w| w.munster.is_some()) && self.menueknopf(ui, ID_MUNSTER, &t("Truppenübungsplatz Munster")) {
             self.lade(Beginn::Munster);
         }
         if self.menueknopf(ui, ID_LADEN, &t("Spiel laden")) {
@@ -1100,7 +1064,6 @@ impl App2 {
         ui.spacer(6);
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("W A S D gehen, Umschalt laufen, Leertaste springen, Maus oder Pfeile: umsehen, E benutzen, Esc Pause"));
         ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, H Hupe, E aussteigen"));
-        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Panzer: F1 Fahrer, F2 Richtschütze, F3 Kommandant, W A S D fahren (beim Richtschützen: die Kanone richten), linke Maustaste Kanone, rechte Maustaste MG, Mausrad Zoom, G Gefecht beginnen, R Panzer neu aufstellen, E aussteigen"));
         if !self.hinweis_menu.is_empty() {
             ui.text(TS_CAPTION | TX_WRAP, &self.hinweis_menu.clone());
         }
@@ -1168,7 +1131,7 @@ impl App2 {
         if s.am_werk() {
             return;
         }
-        // (experiment) the training area has no money and no quests: the range's count instead
+        // (Munster) the training area has no money and no quests: the range's count instead
         if let Some(k) = &s.karte {
             crate::panzer_hud::bahn(ui, w, s, k);
         } else {
@@ -1194,7 +1157,7 @@ impl App2 {
             };
             App2::block(ui, m, unten, 0, &[format!("{}  ·  {}", crate::texte::fuell(&t("{} km/h"), &[format!("{kmh}")]), gang)], true);
         }
-        // (experiment) in the Tiger: the frame of the seat, its weapons, the crew
+        // (Munster) in the Tiger: the frame of the seat, its weapons, the crew
         if s.modus == Modus::ImPanzer {
             let sicht = self.szene.borrow();
             if let Some(st) = sicht.bild.leben.gefecht.meiner() {
@@ -1211,7 +1174,7 @@ impl App2 {
             if let Some(hw) = &s.hinweis {
                 App2::block(ui, w / 2, unten, 1, &[format!("[E]  {}", t(&hw.text))], true);
             } else if s.karte.is_some() && s.modus == Modus::ZuFuss {
-                // (experiment) the training area is wide, its vehicles many
+                // (Munster) the training area is wide, its vehicles many
                 App2::block(ui, w / 2, unten, 1, &[t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.")], false);
             }
         }
@@ -1607,7 +1570,7 @@ impl App for App2 {
         // the mouse: caught, it turns the view (S36); where the platform cannot catch it and at the bench the right button held
         // turns it; the wheel zooms
         self.fangen(ui, aktiv, neu);
-        // (experiment: in the Tiger the right button is the machine gun)
+        // (Munster: in the Tiger the right button is the machine gun)
         let im_panzer = self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ImPanzer);
         if inp.btn & (1 << BTN_RIGHT) != 0 && !self.gefangen && !im_panzer {
             if let Some((x0, y0)) = self.maus {
@@ -1628,7 +1591,7 @@ impl App for App2 {
             if zeile { self.weiter = true } else { self.benutzen = true }
         }
         self.hupe |= self.pad.hupe && self.zustand == Zustand::Spielen;
-        // (experiment) the left button fires, a press a shot; not the one that closed a menu
+        // (Munster) the left button fires, a press a shot; not the one that closed a menu
         let gedrueckt = inp.btn & (1 << BTN_LEFT) != 0;
         self.feuer |= self.zustand == Zustand::Spielen && (self.pad.feuer || gedrueckt && !self.abzug);
         self.abzug = gedrueckt || self.zustand != Zustand::Spielen;
@@ -1740,11 +1703,11 @@ impl App for App2 {
                     }
                     CMD_TUER => self.stelle(w.welt(Vec3::new(4.15, 0.0, 1.6)), w.welt(Vec3::new(4.15, 1.4, 0.0))),
                     CMD_PANZER => {
-                        // (beside the one of that number)
-                        let steht = self.spiel.as_ref().filter(|_| self.heide).and_then(|s| s.gefecht.as_ref()).and_then(|g| g.panzer.iter().find(|p| p.bau.art.nr() == arg as usize).map(|p| (g.aufstellung[p.nr].1, p.bau.halb.x + 1.6)));
-                        let ((o, g), weit) = steht.unwrap_or((PANZER[(arg as usize).min(PANZER.len() - 1)].1, 3.1));
-                        let (s, c) = physics::math::sincos(g);
-                        self.stelle(o + Vec3::new(c, 0.0, -s) * weit, o + Vec3::new(0.0, 1.4, 0.0));
+                        let steht = self.spiel.as_ref().and_then(|s| s.gefecht.as_ref()).and_then(|g| g.panzer.iter().find(|p| p.bau.art.nr() == arg as usize).map(|p| (g.aufstellung[p.nr].1, p.bau.halb.x + 1.6)));
+                        if let Some(((o, g), weit)) = steht {
+                            let (s, c) = physics::math::sincos(g);
+                            self.stelle(o + Vec3::new(c, 0.0, -s) * weit, o + Vec3::new(0.0, 1.4, 0.0));
+                        }
                     }
                     CMD_AUTO => {
                         let a = o.auto;

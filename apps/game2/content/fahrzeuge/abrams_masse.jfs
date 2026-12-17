@@ -1,4 +1,4 @@
-// (Experiment) Die Maße des M1A2 (SEP): was PANZER.md für jeden Panzer verlangt, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte
+// (Munster) Die Maße des M1A2 (SEP): was PANZER.md für jeden Panzer verlangt, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte
 // und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
 // Das Vorbild: Wanne 7,92 m lang, 3,66 m breit (mit Schürzen), Dach des Turms 2,38 m hoch, Seelenachse 1,89 m, Auflage der Kette 4,57 m,
 // Spur 2,845 m, mit dem Rohr nach vorn 9,83 m.

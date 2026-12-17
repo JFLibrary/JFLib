@@ -1,4 +1,4 @@
-// (Experiment) Werkzeug für alle Panzer: Profile, Drehkörper, Schrauben, Nähte, Platten.  Der Bezug überall: y nach oben, vorn +z, +x links.
+// (Munster) Werkzeug für alle Panzer: Profile, Drehkörper, Schrauben, Nähte, Platten.  Der Bezug überall: y nach oben, vorn +z, +x links.
 // Was jede Gruppe ist und wo ihr Ursprung liegt, steht in PANZER.md.
 
 let ht = import("../stilprobe/haus_teile.jfs")

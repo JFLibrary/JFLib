@@ -1,4 +1,4 @@
-// (Experiment) Das Fahrwerk des leichten Geländewagens: das Rad, die halbe Starrachse, die mit ihm auf und ab geht, Rahmen, Getriebe, Wellen und
+// (Munster) Das Fahrwerk des leichten Geländewagens: das Rad, die halbe Starrachse, die mit ihm auf und ab geht, Rahmen, Getriebe, Wellen und
 // Auspuff unter dem Boden.
 
 let ht = import("../stilprobe/haus_teile.jfs")

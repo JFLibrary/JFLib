@@ -1,4 +1,4 @@
-// (Experiment) Das Laufwerk des Leopard 1, für jedes Fahrzeug auf seinem Fahrgestell (Flakpanzer Gepard, Pionierpanzer Dachs): sieben Doppelrollen
+// (Munster) Das Laufwerk des Leopard 1, für jedes Fahrzeug auf seinem Fahrgestell (Flakpanzer Gepard, Pionierpanzer Dachs): sieben Doppelrollen
 // je Seite, vier Stützrollen, das Leitrad vorn, das Triebrad hinten, Kettenglied mit zwei Gummipolstern, Schwingarm, jedes in seinem eigenen
 // Bezug (PANZER.md).  Die Wanne: leopard1_wanne.jfs (dort steht die Schnittstelle des ganzen Fahrgestells), das Wrack: leopard1_wrack.jfs.
 //

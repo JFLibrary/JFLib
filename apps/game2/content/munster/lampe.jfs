@@ -1,4 +1,4 @@
-// (Experiment) Peitschenlampe am Hof, 8 m: verzinkter Stahlmast, ein Arm nach +z, ein flacher Kopf; unten eine Klappe.  Der Kasten in masse.jfs.
+// (Munster) Peitschenlampe am Hof, 8 m: verzinkter Stahlmast, ein Arm nach +z, ein flacher Kopf; unten eine Klappe.  Der Kasten in masse.jfs.
 //   modeltool lampe.jfs --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")
 let b = import("bau.jfs")

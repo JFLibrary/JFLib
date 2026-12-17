@@ -1,4 +1,4 @@
-// (Experiment) Die Maße des Schützenpanzers Puma (S1, Schutzstufe C): was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das
+// (Munster) Die Maße des Schützenpanzers Puma (S1, Schutzstufe C): was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das
 // Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der
 // aufliegenden Kette.  Die Wanne misst 7,40 x 3,70 m, das Turmdach liegt auf 2,92 m, der Kopf des Rundblickperiskops auf 3,40 m.
 let NAME = "Puma"

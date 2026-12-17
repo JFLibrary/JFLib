@@ -1,4 +1,4 @@
-// (Experiment) Was auf dem Boden der Heide wächst und liegt: Heidekraut, trockenes Gras, ein Findling.  Je Funktion eine Liste von Teilen
+// (Munster) Was auf dem Boden der Heide wächst und liegt: Heidekraut, trockenes Gras, ein Findling.  Je Funktion eine Liste von Teilen
 // {m, mat, name}.  Heide und Gras sind Stücke von 2,5 x 2,5 m, die das Spiel dicht an dicht legt, gedreht und skaliert: ihr Rand ist
 // ausgefranst, die Polster stecken 5 cm im Boden (er ist nicht eben), ihre Normalen kommen von weit unten (ein Teppich, keine Bälle).
 //

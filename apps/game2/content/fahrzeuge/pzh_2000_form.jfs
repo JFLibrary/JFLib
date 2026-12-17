@@ -1,4 +1,4 @@
-// (Experiment) Die Form der Panzerhaubitze 2000: die Umrisse von Wanne und Turm und was Wanne, Turm, Gelenke und Wracks teilen.  Das kleine Werkzeug
+// (Munster) Die Form der Panzerhaubitze 2000: die Umrisse von Wanne und Turm und was Wanne, Turm, Gelenke und Wracks teilen.  Das kleine Werkzeug
 // (Tafeln, Winkelspiegel, Gitter, Schäkel) ist das des Puma (puma_form.jfs), unverändert; Bolzen und Ösen sind hier einfacher: es sind viele.
 
 let ht = import("../stilprobe/haus_teile.jfs")

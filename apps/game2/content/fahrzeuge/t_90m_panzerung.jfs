@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des T-90M (PANZER.md): die Dicken in Millimetern, die (geschätzte) Schutzwirkung gegen Wuchtgeschosse als
+// (Munster) Panzerung und innere Teile des T-90M (PANZER.md): die Dicken in Millimetern, die (geschätzte) Schutzwirkung gegen Wuchtgeschosse als
 // Stahl, senkrecht zur Fläche: der Bug wirkt von vorn wie 700 mm (253 mm bei 69 Grad Schräge), die Wangen des Turms wie 800 mm (640 mm bei 37 Grad).
 // Die Reaktivkästen sind eingerechnet.  Die Wangen sind Keile: in vier Schichten geteilt, links und rechts neben der Blende je ein Körper.
 let KOERPER = [

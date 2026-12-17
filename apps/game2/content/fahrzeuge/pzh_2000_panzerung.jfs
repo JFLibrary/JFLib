@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile der Panzerhaubitze 2000 (PANZER.md), in Millimetern: geschweißter Panzerstahl, der rundum Kugeln und
+// (Munster) Panzerung und innere Teile der Panzerhaubitze 2000 (PANZER.md), in Millimetern: geschweißter Panzerstahl, der rundum Kugeln und
 // Splitter hält (öffentlich: gegen 14,5 mm), vorn dicker; auf dem Turmdach die Noppenmatten gegen Bomblets (5 mm eingerechnet).  Die stählernen
 // Schürzen und die Staukästen stecken in den Platten der Seiten.  Die Seiten des Turms neigen sich: er besteht links und rechts aus drei Lagen.
 let KOERPER = [

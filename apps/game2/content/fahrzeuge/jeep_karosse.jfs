@@ -1,4 +1,4 @@
-// (Experiment) Die Karosserie des leichten Geländewagens "Wolf": Wanne aus Blech, Kotflügel, Bug mit Grill und Lampen, Stirnwand, Frontscheibe,
+// (Munster) Die Karosserie des leichten Geländewagens "Wolf": Wanne aus Blech, Kotflügel, Bug mit Grill und Lampen, Stirnwand, Frontscheibe,
 // Überrollbügel, Verdeck, alles, was außen daran hängt.  Innen: jeep_innen.jfs; Türen, Haube, Hecktür: jeep_gelenke.jfs.
 
 let ht = import("../stilprobe/haus_teile.jfs")

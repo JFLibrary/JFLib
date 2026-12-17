@@ -1,4 +1,4 @@
-// (Experiment) Die Maße des Kampfhubschraubers Tiger in der deutschen Ausführung (UHT): was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar
+// (Munster) Die Maße des Kampfhubschraubers Tiger in der deutschen Ausführung (UHT): was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar
 // Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter
 // dem Hauptrotor.  Das Vorbild: Rumpf 14,08 m, Höhe 3,83 m über dem Rotorkopf und 5,20 m über dem Mastvisier, Rotor 13,00 m, Heckrotor 2,70 m,
 // Stummelflügel 4,52 m, Spur 2,38 m.  Die Zelle teilt er mit dem französischen (tigre_had): uh_tiger_zelle.jfs, uh_tiger_anbau.jfs, uh_tiger_rotor.jfs.

@@ -1,4 +1,4 @@
-// (Experiment) Die Maße der Panzerhaubitze 2000: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
+// (Munster) Die Maße der Panzerhaubitze 2000: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
 // Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
 // 11,67 m lang mit dem Rohr nach vorn (die Wanne 7,90), 3,59 m breit, 3,07 m hoch bis auf die Matten des Turmdachs.
 let NAME = "Panzerhaubitze 2000"

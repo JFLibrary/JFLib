@@ -1,4 +1,4 @@
-// (Experiment) 10 m Gleis für den Laufwagen, entlang x: zwei Schienen im Abstand von 1,0 m (Oberkante y = 0,12) auf Schwellen, die halb im Sand
+// (Munster) 10 m Gleis für den Laufwagen, entlang x: zwei Schienen im Abstand von 1,0 m (Oberkante y = 0,12) auf Schwellen, die halb im Sand
 // liegen; in der Mitte Rollen für das Zugseil und das Seil.  Aneinander gesetzt läuft es durch.
 //   modeltool schiene.jfs --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")

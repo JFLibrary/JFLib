@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur des BMP-3: der grüne Anstrich mit viel Staub, heil und angebrannt; das Grün der Kleinteile; die Kette; Gummi;
+// (Munster) Die Materialien nur des BMP-3: der grüne Anstrich mit viel Staub, heil und angebrannt; das Grün der Kleinteile; die Kette; Gummi;
 // das helle Innere; was nach dem Brand bleibt.  Das Übrige: panzer_material.jfs
 let _defs = [
   ["bmp_3_tarn", {texture: "armor_paint", color: "#51563a", tile: 4.0, wear: 1.0, seed: 161}],

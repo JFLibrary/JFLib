@@ -1,4 +1,4 @@
-// (Experiment) Der Übungsplatz: was seine Modelle teilen.
+// (Munster) Der Übungsplatz: was seine Modelle teilen.
 //
 //   karte(dick = 0.03)           eine Zweigkarte, 1 x 1 m: der Fuß auf y = 0, mittig, ihre Fläche nach +z und -z, die Textur füllt sie
 //                                einmal.  Ein flaches Tetraeder: geschlossen, von beiden Seiten eine (über ihre Diagonale eben gefaltete)

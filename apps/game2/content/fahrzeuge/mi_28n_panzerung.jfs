@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile der Mi-28N (PANZER.md, FAHRZEUG.md), in Millimetern, auf Stahl umgerechnet.  Um jeden der zwei Männer eine Wanne aus
+// (Munster) Panzerung und innere Teile der Mi-28N (PANZER.md, FAHRZEUG.md), in Millimetern, auf Stahl umgerechnet.  Um jeden der zwei Männer eine Wanne aus
 // Titan und Keramik und rundum dicke Scheiben, ein Schott zwischen ihnen; die Haut des Rumpfs ist dünn, um Triebwerke und Getriebe etwas stärker.
 let KOERPER = [
   // ---- die zwei Cockpits: unten die Wannen aus Titan und Keramik, oben die dicken Scheiben, dazwischen ein gepanzertes Schott

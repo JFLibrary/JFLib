@@ -1,4 +1,4 @@
-// (Experiment) Das Fahrgestell des Leopard 2 ohne Turm, für die Fahrzeuge, die darauf gebaut sind (Bergepanzer Büffel, Brückenleger Leguan).  Es
+// (Munster) Das Fahrgestell des Leopard 2 ohne Turm, für die Fahrzeuge, die darauf gebaut sind (Bergepanzer Büffel, Brückenleger Leguan).  Es
 // nimmt alles aus leopard_wanne.jfs und leopard_fahrwerk.jfs und ändert dort nichts; dazu kommen nur die leichten Schürzen vorn (statt der
 // schweren Module des Kampfpanzers) mit den Klappen darüber.  Sein Wrack: leopard2_fahrwerk_wrack.jfs.
 //

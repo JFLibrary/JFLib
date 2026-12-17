@@ -274,7 +274,6 @@ neuer Gurt, {} s	new belt, {} s
 Maus: umsehen und zielen  ·  rechte Maustaste: Bug-MG  ·  Mausrad: durch das Zielfernrohr des MGs  ·  E: aussteigen	Mouse: look and aim  ·  right mouse button: bow MG  ·  wheel: through the MG's own sight  ·  E: get out
 W A S D: Kanone richten  ·  linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom	W A S D: lay the gun  ·  left mouse button: gun  ·  right mouse button: turret MG  ·  wheel: zoom
 Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen	Mouse: look  ·  wheel: distance  ·  W A S D: drive  ·  E: get out
-Im Panzer: F1 Fahrer, F2 Richtschütze, F3 Kommandant, W A S D fahren (beim Richtschützen: die Kanone richten), linke Maustaste Kanone, rechte Maustaste MG, Mausrad Zoom, G Gefecht beginnen, R Panzer neu aufstellen, E aussteigen	In a tank: F1 driver, F2 gunner, F3 commander, W A S D drive (the gunner: lay the gun), left mouse button gun, right mouse button MG, wheel zoom, G begins a fight, R puts the tanks back, E gets out
 In den Sherman steigen	Climb into the Sherman
 In den Leopard 2 steigen	Climb into the Leopard 2
 In den Abrams steigen	Climb into the Abrams
@@ -282,11 +281,7 @@ In den Abrams steigen	Climb into the Abrams
 120-mm-Kanone	120 mm gun
 zerstört	destroyed
 W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen	W A S D: drive  ·  mouse: look around  ·  E: get out
-Das Gefecht beginnt: Die anderen Panzer sind irgendwo in der Stadt.	The fight begins: the other tanks are somewhere in the town.
 Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu.	The fight begins. Climb into a tank, or watch.
-Das Gefecht ist vorbei: Tiger und Leopard haben gewonnen. R stellt alle Panzer wieder auf.	The fight is over: Tiger and Leopard have won. R puts all tanks back.
-Das Gefecht ist vorbei: Sherman und Abrams haben gewonnen. R stellt alle Panzer wieder auf.	The fight is over: Sherman and Abrams have won. R puts all tanks back.
-Alle Panzer stehen wieder auf dem Markt.	All tanks are back on the market.
 {}: ausgebrannt	{}: burnt out
 {}: außer Gefecht	{}: knocked out
 E: aussteigen  ·  R: alle Panzer neu aufstellen	E: get out  ·  R: put all tanks back
@@ -387,8 +382,6 @@ Angehängt. Langsam anfahren.	Hooked on. Pull away slowly.
 Zum Anhängen näher heranfahren.	Drive nearer to hook on.
 Das Seil ist gerissen.	The rope has snapped.
 Brücke aufgenommen.	The bridge is up again.
-Zum Aufnehmen mit ausgefahrenem Arm an die Brücke fahren.	Drive to the bridge with the arm out to take it up.
-Erst den Arm ganz ablegen: beide Enden der Brücke müssen aufliegen.	Lower the arm all the way first: both ends of the bridge have to rest on the ground.
 Die Brücke liegt.	The bridge is down.
 T-90M	T-90M
 In den T-90M steigen	Get into the T-90M
@@ -440,3 +433,9 @@ T-64BV	T-64BV
 In den T-64BV steigen	Get into the T-64BV
 Leguan	Leguan
 In den Leguan steigen	Get into the Leguan
+Schild	Blade
+Drehkranz	Slewing ring
+Ausleger	Boom
+Teleskop	Telescope
+Löffel	Bucket
+Haken	Hook

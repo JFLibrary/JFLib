@@ -1,4 +1,4 @@
-// (Experiment) Die zwei Wracks des HMMWV (PANZER.md, "Die Wracks").  Zwei Gruppen: wanne (alles unter dem Drehring) und turm (der Ring mit Deckel,
+// (Munster) Die zwei Wracks des HMMWV (PANZER.md, "Die Wracks").  Zwei Gruppen: wanne (alles unter dem Drehring) und turm (der Ring mit Deckel,
 // Schild und MG, in seinem Bezug; der Wagen steht schief, also auch er).
 
 let ht = import("../stilprobe/haus_teile.jfs")

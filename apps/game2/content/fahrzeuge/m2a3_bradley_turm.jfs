@@ -1,4 +1,4 @@
-// (Experiment) Der Zweimannturm des M2A3 Bradley: der kantige Körper mit angeschraubten Platten, das Visier des Richtschützen, der Rundblickkopf des
+// (Munster) Der Zweimannturm des M2A3 Bradley: der kantige Körper mit angeschraubten Platten, das Visier des Richtschützen, der Rundblickkopf des
 // Kommandanten, Luken, Nebelwerfer, hinten der halbrunde Schild mit dem Gepäck; die 25 mm in ihrer Blende, rechts daneben das MG; der Deckel (PANZER.md).
 
 let ht = import("../stilprobe/haus_teile.jfs")

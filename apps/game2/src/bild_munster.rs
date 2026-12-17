@@ -1,10 +1,10 @@
-// bild_munster -- (experiment) the training area in the heath in the scene (game2_core munster.rs says where everything is)
+// bild_munster -- (Munster) the training area in the heath in the scene (game2_core munster.rs says where everything is)
 //
 //   Stand     what a picture needs of it: the trees that fall, the targets
 //   Teile     the ground (render3d's terrain: heather, grass, sand, earth by their weights), the slabs of concrete, the pool, the sky, the trees with
 //             their levels and far pictures, the buildings, the targets; around the camera patches of heather and dry grass
 //
-// The models are baked with the others (content/modelle.txt, munster_...); what is not there yet is drawn as a plain shape.
+// The models are baked apart from the town's (content/modelle_munster.txt, tools/munster.py); what is not there yet is drawn as a plain shape.
 
 use alloc::format;
 use alloc::string::String;
@@ -176,11 +176,11 @@ impl Holer<'_> {
     /// the same with a colour on each material (by its name)
     fn gruppen_getoent(&mut self, name: &str, gruppen: &'static [&'static str], ton: &dyn Fn(&str) -> [f32; 3]) -> Result<Option<Vec<Netz>>, String> {
         let voll = format!("munster_{name}");
-        if !self.welt.hat_modell(&voll) {
+        if !self.welt.hat_munster(&voll) {
             return Ok(None);
         }
         let g: Gruppierung = Arc::new(move |n: &str| if gruppen.is_empty() { Some(String::from("alles")) } else { gruppen.iter().find(|g| n.starts_with(**g)).map(|g| String::from(*g)) });
-        let mut l = Lader::neu(vec![(self.welt.modell_ordner(&voll), Some(g))]);
+        let mut l = Lader::neu(vec![(self.welt.munster_ordner(&voll), Some(g))]);
         let Some(f) = l.naechstes()? else { return Ok(None) };
         let m = Modell::neu(self.r, &mut self.v, &f)?;
         let mut out = Vec::new();
@@ -224,11 +224,11 @@ impl Holer<'_> {
         let mut v = Vec::new();
         for k in 0..6 {
             let n = if k == 0 { format!("munster_{name}") } else { format!("munster_{name}{k}") };
-            if !self.welt.hat_modell(&n) {
+            if !self.welt.hat_munster(&n) {
                 continue;
             }
             let netz = self.ganz(n.trim_start_matches("munster_"))?;
-            let ordner = self.welt.modell_ordner(&n);
+            let ordner = self.welt.munster_ordner(&n);
             if let Some(imp) = fern_lesen(&ordner).or_else(|| fern_rechnen(&ordner, name)).filter(|_| name != "zaun") {
                 let imp = self.r.add_impostor(&imp).map_err(fehler)?;
                 self.fern(&netz, imp)?;

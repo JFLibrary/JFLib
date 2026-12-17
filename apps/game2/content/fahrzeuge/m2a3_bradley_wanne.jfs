@@ -1,4 +1,4 @@
-// (Experiment) Die Wanne des M2A3 Bradley mit allem, was auf ihr sitzt, und die Antenne (PANZER.md sagt, in welchem Bezug); der Kampfraum:
+// (Munster) Die Wanne des M2A3 Bradley mit allem, was auf ihr sitzt, und die Antenne (PANZER.md sagt, in welchem Bezug); der Kampfraum:
 // m2a3_bradley_raum.jfs.  Was an beiden Seiten sitzt, heißt " l" (links, +x) und " r"; die Platten der Flanken haben eine Nummer von vorn.
 
 let ht = import("../stilprobe/haus_teile.jfs")

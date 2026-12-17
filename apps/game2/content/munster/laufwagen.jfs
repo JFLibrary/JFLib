@@ -1,4 +1,4 @@
-// (Experiment) Der Wagen, auf dem die beweglichen Ziele fahren: 6 m lang (entlang x), oben 0,5 m hoch, vier Räder mit Spurkranz auf Schienen im
+// (Munster) Der Wagen, auf dem die beweglichen Ziele fahren: 6 m lang (entlang x), oben 0,5 m hoch, vier Räder mit Spurkranz auf Schienen im
 // Abstand von 1,0 m (schiene.jfs: ihre Oberkante auf y = 0,12).
 //   modeltool laufwagen.jfs --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")

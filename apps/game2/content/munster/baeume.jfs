@@ -1,4 +1,4 @@
-// (Experiment) Die Bäume der Heide: Kiefer, Birke, Wacholder.  Je Funktion eine Liste von Teilen {m, mat, name}, der Fuß 0,3 m im Boden (der ist
+// (Munster) Die Bäume der Heide: Kiefer, Birke, Wacholder.  Je Funktion eine Liste von Teilen {m, mat, name}, der Fuß 0,3 m im Boden (der ist
 // nicht eben).  Das Spiel stellt jeden tausendmal hin, gedreht und skaliert: höchstens drei Materialien, geschlossene Polster mit den Normalen
 // ihrer Masse, Zweige nur als Karten aus vier Dreiecken (werkzeug.jfs).
 //

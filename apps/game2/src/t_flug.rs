@@ -1,4 +1,4 @@
-// t_flug -- (experiment) game2 --test flug: every helicopter on the plain of t_panzer, flown by the game's own input
+// t_flug -- (Munster) game2 --test flug: every helicopter on the plain of t_panzer, flown by the game's own input
 //
 //   zahlen      its files can be read; its rotor is over its hull, the parts that keep it up are there
 //   start       nobody in it: it stands; the rotor needs its time to run up, then it rises and, without a key, keeps its height

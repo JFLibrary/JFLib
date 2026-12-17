@@ -1,4 +1,4 @@
-# Fahrzeuge mit Rädern, Gelenken und Rotoren (Experiment)
+# Fahrzeuge mit Rädern, Gelenken und Rotoren (Munster)
 
 Was `PANZER.md` für den Kampfpanzer sagt, gilt weiter: der Bezug (Meter, y nach oben, **vorn +z, +x links**, der Boden y = 0), die Dateien je
 Fahrzeug, die Gruppen und ihre Ursprünge, die Panzerung, die zwei Wracks, der Stil, das Prüfen. Hier steht nur, was dazukommt. Das

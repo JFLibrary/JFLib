@@ -1,4 +1,4 @@
-// (Experiment) Das Fahrmodul des Boxer als Wrack (PANZER.md, "Die Wracks"), für jedes Fahrzeug der Familie, dazu das Werkzeug für seine Module.
+// (Munster) Das Fahrmodul des Boxer als Wrack (PANZER.md, "Die Wracks"), für jedes Fahrzeug der Familie, dazu das Werkzeug für seine Module.
 //
 //   beschaedigt()   zwei Reifen platt, ein Rad ab und daneben, eine Kachel abgerissen, der Motor angebrannt -> Teile im Bezug der Wanne
 //   ausgebrannt()   ohne Reifen auf Felgen und Bauch, der Motorraum offen -> Teile, schon gesackt; was sonst dazugehört, sackt mit gesackt(m)

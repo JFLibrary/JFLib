@@ -1,4 +1,4 @@
-// (Experiment) Unterkunft, 40 x 12 m, zwei Geschosse, 8,4 m bis zum First: ein Bau der 1960er Jahre, verputzt, Fenster in Reihen, zwei Eingänge
+// (Munster) Unterkunft, 40 x 12 m, zwei Geschosse, 8,4 m bis zum First: ein Bau der 1960er Jahre, verputzt, Fenster in Reihen, zwei Eingänge
 // mit Vordach und Treppenhausfenster, ein flaches Satteldach aus Blech.  nummer=1..99: die Nummer des Blocks am Giebel und an den Eingängen
 // (0: keine).  Der Kasten in masse.jfs.
 //   modeltool kaserne.jfs --out DIR --cameras --tex 1024

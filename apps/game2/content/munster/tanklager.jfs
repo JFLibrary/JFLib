@@ -1,4 +1,4 @@
-// (Experiment) Tanklager, 14 x 4,8 m, 4,2 m hoch: zwei liegende Stahltanks auf Sätteln in einer Wanne aus Beton, Laufsteg, Leiter, Rohre, vorn (+z)
+// (Munster) Tanklager, 14 x 4,8 m, 4,2 m hoch: zwei liegende Stahltanks auf Sätteln in einer Wanne aus Beton, Laufsteg, Leiter, Rohre, vorn (+z)
 // zwei Zapfsäulen unter einem schmalen Dach, rote Tafeln.  Der Kasten in masse.jfs.
 //   modeltool tanklager.jfs --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")

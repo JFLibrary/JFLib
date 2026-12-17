@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des M2A3 Bradley (PANZER.md), in Millimetern: Aluminium (5083, 7039) auf Stahl umgerechnet, dazu die
+// (Munster) Panzerung und innere Teile des M2A3 Bradley (PANZER.md), in Millimetern: Aluminium (5083, 7039) auf Stahl umgerechnet, dazu die
 // angeschraubten Stahlplatten; senkrecht zur Fläche.  Öffentlich ist: rundum gegen 14,5 mm, mit der Zusatzpanzerung gegen 30-mm-Geschosse von vorn,
 // Titan auf dem Turmdach.  Die reaktiven Kacheln hat dieser nicht.
 let KOERPER = [

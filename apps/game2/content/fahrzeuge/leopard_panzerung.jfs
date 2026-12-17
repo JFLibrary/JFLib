@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des Leopard 2 A7V (PANZER.md), in Millimetern.  Die Verbundpanzerung mit ihrer Schutzwirkung gegen
+// (Munster) Panzerung und innere Teile des Leopard 2 A7V (PANZER.md), in Millimetern.  Die Verbundpanzerung mit ihrer Schutzwirkung gegen
 // Wuchtgeschosse, umgerechnet auf Stahl und senkrecht zur Fläche; die wirklichen Werte sind geheim: hier stehen öffentliche Schätzungen (von
 // vorn etwa 650 bis 700 mm an der Bugnase, 850 bis 900 mm am Turm).  Die Schürzen und Module der Seite sind eingerechnet.
 let KOERPER = [

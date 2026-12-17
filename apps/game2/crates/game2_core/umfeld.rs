@@ -221,7 +221,7 @@ pub enum LautArt {
     Wiehern,
     /// a person says good day (no words: a murmur)
     Gruss,
-    /// (experiment) the Tiger's gun; its shell meets something; a shot of a machine gun, a new belt
+    /// (Munster) the Tiger's gun; its shell meets something; a shot of a machine gun, a new belt
     Kanone,
     Einschlag,
     Mg,
@@ -252,7 +252,7 @@ pub enum DauerArt {
     Motor { drehzahl: f64, gas: f64 },
     /// the tram on its rails: its speed (m/s), its motors' load 0 .. 1
     Bahn { tempo: f64, last: f64 },
-    /// (experiment) the Tiger: its motor, its tracks
+    /// (Munster) the Tiger: its motor, its tracks
     Panzer { drehzahl: f64, gas: f64, tempo: f64 },
     /// a helicopter: its rotor's speed 0 .. 1, how hard it pulls, two rotors above each other
     Rotor { dreht: f64, last: f64, doppelt: bool },

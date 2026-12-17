@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur des M2A3: der staubige Sandton, seine Kleinteile, das Innere des Kampfraums, das Gepäck; für die Wracks
+// (Munster) Die Materialien nur des M2A3: der staubige Sandton, seine Kleinteile, das Innere des Kampfraums, das Gepäck; für die Wracks
 // angebrannt, verkohlt, geschmolzenes Aluminium.  Das Übrige: panzer_material.jfs
 let _defs = [
   ["bradley_tarn", {texture: "armor_paint", color: "#b9a27c", tile: 3.0, wear: 0.75, seed: 171}],

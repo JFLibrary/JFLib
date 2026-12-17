@@ -1,4 +1,4 @@
-// (Experiment) Die Panzerhaubitze 2000 als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand,
+// (Munster) Die Panzerhaubitze 2000 als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand,
 // turm, rohr, gelenk_NAME, auf).  Steht die Rohrstütze (gelenk_rohrstuetze=0, so wie beim Fahren), liegt das Rohr darin; zum Richten klappt sie weg.
 let mat = import("../stilprobe/material.jfs")
 let pm = import("panzer_material.jfs")

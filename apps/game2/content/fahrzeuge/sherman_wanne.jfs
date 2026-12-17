@@ -1,4 +1,4 @@
-// (Experiment) Die Wanne des Sherman M4A3(76)W HVSS mit allem, was auf ihr sitzt, die Kugel des Bug-MGs und die Antenne (PANZER.md sagt,
+// (Munster) Die Wanne des Sherman M4A3(76)W HVSS mit allem, was auf ihr sitzt, die Kugel des Bug-MGs und die Antenne (PANZER.md sagt,
 // in welchem Bezug).
 
 let ht = import("../stilprobe/haus_teile.jfs")

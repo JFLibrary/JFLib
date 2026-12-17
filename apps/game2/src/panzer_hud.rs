@@ -1,4 +1,4 @@
-// panzer_hud -- (experiment) what the player in a tank has before his eyes (app.rs draws it over the picture)
+// panzer_hud -- (Munster) what the player in a tank has before his eyes (app.rs draws it over the picture)
 //
 //   the gunner    the round sight in its dark tube, the graticule (the middle triangle's tip is where the shell goes, the small ones 4 mils
 //                 apart, the dashes below for 4, 8, 12, 16 and 20 hundred metres; where the tank reckons that itself a cross and the
@@ -438,10 +438,18 @@ fn zeile(ui: &mut Ui, r: [i32; 4], name: &str, wert: &str, hell: bool) {
     }
 }
 
-/// a joint's name as one reads it: the first letter large
-fn gross(n: &str) -> String {
-    let mut c = n.chars();
-    c.next().map_or(String::new(), |a| a.to_uppercase().chain(c).collect())
+/// a joint's name as one reads it (the models' names have no umlauts and small letters)
+fn gelenkname(n: &str) -> String {
+    let text = match n {
+        "schild" => "Schild",
+        "drehkranz" => "Drehkranz",
+        "ausleger" => "Ausleger",
+        "teleskop" => "Teleskop",
+        "loeffel" => "Löffel",
+        "haken" => "Haken",
+        _ => return String::from(n),
+    };
+    t(text)
 }
 
 /// how high the plate with the keys is
@@ -493,7 +501,7 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
             let v = p.gelenke[k];
             let wert = if x.art == game2_core::bauart::Bewegung::Schub { format!("{:.1} m", v).replace('.', if ui::i18n::language_code() == "de" { "," } else { "." }) } else { format!("{}°", (v * 180.0 / core::f64::consts::PI + if v < 0.0 { -0.5 } else { 0.5 }) as i64) };
             let spanne = (x.bis - x.von).abs().max(1e-6);
-            waffen.push((format!("{}  {}", n + 1, gross(&x.name)), wert, ((v - x.von.min(x.bis)) / spanne).clamp(0.0, 1.0), n == p.griff));
+            waffen.push((format!("{}  {}", n + 1, gelenkname(&x.name)), wert, ((v - x.von.min(x.bis)) / spanne).clamp(0.0, 1.0), n == p.griff));
         }
     }
     y -= ui.dp(12);

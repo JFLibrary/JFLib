@@ -1,4 +1,4 @@
-// (Experiment) Der M1A2, das Laufwerk: Laufrolle, Leitrad, Triebrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem eigenen Bezug
+// (Munster) Der M1A2, das Laufwerk: Laufrolle, Leitrad, Triebrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem eigenen Bezug
 // (PANZER.md).  Wanne: abrams_wanne.jfs, Turm und Rohr: abrams_turm.jfs, die Wracks: abrams_wrack.jfs.
 
 let w = import("panzer_werkzeug.jfs")

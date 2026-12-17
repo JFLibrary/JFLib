@@ -1,4 +1,4 @@
-// (Experiment) Das Innere des leichten Geländewagens: Armaturenbrett, Lenkrad, Pedale, Hebel, Sitze, Bank, Funkgerät, der Fuß des Drehzapfens; unter
+// (Munster) Das Innere des leichten Geländewagens: Armaturenbrett, Lenkrad, Pedale, Hebel, Sitze, Bank, Funkgerät, der Fuß des Drehzapfens; unter
 // der Haube der Motor mit Kühler, Batterie, Luftfilter und Leitungen.
 
 let ht = import("../stilprobe/haus_teile.jfs")

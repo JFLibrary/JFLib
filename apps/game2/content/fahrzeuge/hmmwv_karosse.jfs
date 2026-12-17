@@ -1,4 +1,4 @@
-// (Experiment) Die Karosserie des HMMWV: sehr breit und flach, das feste Dach mit dem Loch für den Drehring, hinten schräg; Stoßstangen, Winde,
+// (Munster) Die Karosserie des HMMWV: sehr breit und flach, das feste Dach mit dem Loch für den Drehring, hinten schräg; Stoßstangen, Winde,
 // Frontscheibe, Spiegel, Lampen.  Innen: hmmwv_innen.jfs; Haube, Türen, Klappen: hmmwv_gelenke.jfs.
 
 let ht = import("../stilprobe/haus_teile.jfs")

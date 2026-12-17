@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile der Mi-24 (PANZER.md, FAHRZEUG.md), in Millimetern, auf Stahl umgerechnet.  Die Haut hält nichts auf; um die Besatzung
+// (Munster) Panzerung und innere Teile der Mi-24 (PANZER.md, FAHRZEUG.md), in Millimetern, auf Stahl umgerechnet.  Die Haut hält nichts auf; um die Besatzung
 // je eine Wanne aus Stahl gegen Gewehre und Splitter, Panzerglas nur vorn, dünne Platten um Triebwerke und Getriebe.
 let KOERPER = [
   // ---- die zwei Cockpits: unten die Wannen aus Stahl, oben die Hauben; nur die flachen Frontscheiben sind dick

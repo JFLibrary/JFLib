@@ -1,4 +1,4 @@
-// (Experiment) Ein Findling der Eiszeit, 2,2 x 1,6 x 1,3 m: Granit, vom Eis rund geschliffen, eine Seite abgeplatzt, Flechten; er steckt 0,3 m
+// (Munster) Ein Findling der Eiszeit, 2,2 x 1,6 x 1,3 m: Granit, vom Eis rund geschliffen, eine Seite abgeplatzt, Flechten; er steckt 0,3 m
 // im Boden
 //   modeltool findling.jfs --out DIR --cameras --tex 1024
 let k = import("kraut.jfs")

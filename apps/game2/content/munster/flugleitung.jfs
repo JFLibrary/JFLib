@@ -1,4 +1,4 @@
-// (Experiment) Flugleitung des Hubschrauberplatzes, 10 x 8 m, 9 m hoch: zwei Geschosse Putz mit flachem Dach, darauf die Kanzel, ein Raum aus schrägen
+// (Munster) Flugleitung des Hubschrauberplatzes, 10 x 8 m, 9 m hoch: zwei Geschosse Putz mit flachem Dach, darauf die Kanzel, ein Raum aus schrägen
 // Scheiben mit dunklem Dach, Antennen, Windmesser, ein Drehlicht.  Der Kasten in masse.jfs.
 //   modeltool flugleitung.jfs --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")

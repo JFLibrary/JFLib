@@ -1,4 +1,4 @@
-// (Experiment) Der Sherman M4A3(76)W HVSS als Modell: PANZER.md und panzer_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm,
+// (Munster) Der Sherman M4A3(76)W HVSS als Modell: PANZER.md und panzer_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm,
 // rohr, daneben).
 let mat = import("../stilprobe/material.jfs")
 let pm = import("panzer_material.jfs")

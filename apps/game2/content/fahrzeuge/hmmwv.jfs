@@ -1,4 +1,4 @@
-// (Experiment) Der HMMWV mit festem Dach und dem 12,7-mm-MG im Drehring: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile,
+// (Munster) Der HMMWV mit festem Dach und dem 12,7-mm-MG im Drehring: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile,
 // zustand, turm, rohr, gelenk_..., auf, lenkung); dazu luke=GRAD: der Deckel offen, besatzung=N: die Figur des Spiels auf Platz N, beides nur für
 // die Bilder.
 let mat = import("../stilprobe/material.jfs")

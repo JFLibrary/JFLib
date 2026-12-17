@@ -1,4 +1,4 @@
-// (Experiment) Der Kran des Büffel in vier Gelenken, jedes im Bezug seiner Achse bei Wert 0; dort zeigt der Ausleger nach rechts (-x):
+// (Munster) Der Kran des Büffel in vier Gelenken, jedes im Bezug seiner Achse bei Wert 0; dort zeigt der Ausleger nach rechts (-x):
 //   drehkranz   die Säule auf dem Sockel: Teller, Gehäuse, zwei Wangen, zwischen denen der Ausleger sitzt
 //   ausleger    der Kasten von 5,35 m mit seinen zwei Hubzylindern; sie enden zwischen den Wangen, dicht am Drehpunkt: so stimmt ihr Ende immer
 //   teleskop    das innere Stück mit dem Kopf; es steckt 4 m tief im Ausleger

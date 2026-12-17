@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur des Sherman: Olive drab mit Staub, heil und angebrannt; das Übrige: panzer_material.jfs
+// (Munster) Die Materialien nur des Sherman: Olive drab mit Staub, heil und angebrannt; das Übrige: panzer_material.jfs
 let _defs = [
   ["sherman_lack", {texture: "armor_paint", color: "#545139", tile: 3.0, wear: 0.75, seed: 21}],
   ["sherman_russ_hell", {texture: "armor_paint", color: "#3f3c2c", tile: 1.0, wear: 0.2, seed: 24}],      // Ruß auf Farbe, am Rand und innen

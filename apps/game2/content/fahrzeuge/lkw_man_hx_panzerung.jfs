@@ -1,4 +1,4 @@
-// (Experiment) Bleche und innere Teile des Lkw der HX-Reihe (PANZER.md), in Millimetern.  Nichts davon ist Panzerung: die Kabine 1,5 bis 2 mm Blech, das
+// (Munster) Bleche und innere Teile des Lkw der HX-Reihe (PANZER.md), in Millimetern.  Nichts davon ist Panzerung: die Kabine 1,5 bis 2 mm Blech, das
 // Glas so viel wert wie ein halber Millimeter, Motor, Rahmen und Ersatzrad halten das eine oder andere auf.  Nach oben ist die Pritsche offen (0.1:
 // Luft); das Verdeck zählt nicht, es ist eine Plane und lässt sich abnehmen.
 let KOERPER = [

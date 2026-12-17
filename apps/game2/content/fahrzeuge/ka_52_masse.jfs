@@ -1,4 +1,4 @@
-// (Experiment) Die Maße der Ka-52: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte
+// (Munster) Die Maße der Ka-52: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte
 // und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter den Rotoren.
 // Das Vorbild: Rumpf 13,5 m, Höhe 4,95 m, zwei gegenläufige Rotoren von 14,5 m, Stummelflügel 7,3 m, Spur 2,67 m, Radstand 4,91 m.
 let NAME = "Ka-52"

@@ -1,4 +1,4 @@
-// (Experiment) Was der Skyranger 35 über die Materialien der Boxer-Familie (boxer_fahrmodul_material.jfs) hinaus braucht: die Verkleidung der
+// (Munster) Was der Skyranger 35 über die Materialien der Boxer-Familie (boxer_fahrmodul_material.jfs) hinaus braucht: die Verkleidung der
 // Radarantennen, heil und verschmort, die Hülsen der 35-mm-Munition.
 let _defs = [
   ["skyranger_35_radom", {texture: "paint", color: "#454b3f", tile: 0.8, wear: 0.20, seed: 71}],

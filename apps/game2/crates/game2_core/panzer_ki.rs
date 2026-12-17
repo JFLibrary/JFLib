@@ -1,4 +1,4 @@
-// panzer_ki -- (experiment) the tanks' own crews: they look for the other side in the town's streets, lay the gun and fire
+// panzer_ki -- (Munster) the tanks' own crews: they look for the other side in the town's streets, lay the gun and fire
 //
 //   Strassen   the town's roads for something as wide as a tank: the middles of the streets between the junctions (netz.rs), a way from
 //              one place to another
@@ -23,7 +23,6 @@ use base::rng::Pcg32;
 use crate::bauart::Gruppe;
 use crate::beschuss::{beschuss, strahl, Anflug, Ausgang, Ziel};
 use crate::gefecht::weite;
-use crate::netz::Netz;
 use crate::panzer::{im_rumpf, turm_iso, verdeckt, Auftrag, Panzer, FANG};
 use crate::spiel::{gier_von_iso, DT};
 use crate::umfeld::{Art as Hinderart, Hindernis};
@@ -61,28 +60,6 @@ impl Strassen {
                 Kante { von, nach, p, lang: d2(a, b) }
             })
             .collect();
-        Strassen { knoten, kanten }
-    }
-
-    pub fn aus(n: &Netz) -> Strassen {
-        let knoten = n.knoten.iter().map(|k| k.ort).collect();
-        let mut kanten: Vec<Kante> = Vec::new();
-        for s in &n.spuren {
-            if kanten.iter().any(|k| (k.von, k.nach) == (s.nach, s.von) || (k.von, k.nach) == (s.von, s.nach)) {
-                continue;
-            }
-            // (the lane lies `quer` right of the middle; right of [dx, dz] is [-dz, dx])
-            let l = s.weg.laenge();
-            let m = (l / 4.0) as usize + 1;
-            let p: Vec<[f64; 2]> = (0..=m)
-                .map(|k| {
-                    let (q, d) = s.weg.bei(l * k as f64 / m as f64);
-                    [q[0] + d[1] * s.quer, q[1] - d[0] * s.quer]
-                })
-                .collect();
-            let lang = p.windows(2).map(|w| d2(w[0], w[1])).sum();
-            kanten.push(Kante { von: s.von, nach: s.nach, p, lang });
-        }
         Strassen { knoten, kanten }
     }
 

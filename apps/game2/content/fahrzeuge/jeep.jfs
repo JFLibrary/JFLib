@@ -1,4 +1,4 @@
-// (Experiment) Der leichte Geländewagen "Wolf", offen, mit dem MG auf dem Drehzapfen: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es
+// (Munster) Der leichte Geländewagen "Wolf", offen, mit dem MG auf dem Drehzapfen: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es
 // gibt (teile, zustand, turm, rohr, gelenk_..., auf, lenkung); dazu besatzung=N: die Figur des Spiels auf Platz N.
 let mat = import("../stilprobe/material.jfs")
 let pm = import("panzer_material.jfs")

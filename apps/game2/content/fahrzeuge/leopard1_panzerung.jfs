@@ -1,4 +1,4 @@
-// (Experiment) Die Panzerung der Wanne des Leopard 1 (leopard1_wanne.jfs) und was in ihr sitzt, in Millimetern (PANZER.md): zum Abschreiben in
+// (Munster) Die Panzerung der Wanne des Leopard 1 (leopard1_wanne.jfs) und was in ihr sitzt, in Millimetern (PANZER.md): zum Abschreiben in
 // NAME_panzerung.jfs jedes Fahrzeugs darauf, denn das Spiel liest nur diese Datei und nur Literale.  Walzstahl: die Bugplatte 70 mm, unter ihr 50,
 // die Seiten 35 bis 45, das Heck 25, Dach und Boden 10 bis 15.  Die schräge Flanke steht hier in drei Stufen (ein Prisma hat senkrechte Stirnflächen):
 // ihre Schräge von 32 Grad steckt in der Dicke, die dünnen Schürzen und Staukästen auch.

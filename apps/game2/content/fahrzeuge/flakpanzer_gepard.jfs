@@ -1,4 +1,4 @@
-// (Experiment) Der Flakpanzer Gepard als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// (Munster) Der Flakpanzer Gepard als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
 // gelenk_..., auf, daneben).  Das Fahrgestell (leopard1_*.jfs) ist das des Leopard 1, auch der Pionierpanzer Dachs fährt darauf; was dieses
 // Fahrzeug ausmacht, steht in flakpanzer_gepard_*.jfs.
 let mat = import("../stilprobe/material.jfs")

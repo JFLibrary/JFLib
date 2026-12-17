@@ -1,4 +1,4 @@
-// (Experiment) Wache am Tor, 8 x 5,2 m, 3,4 m hoch: ein flacher Bau mit breitem Dach, vorn (+z) große Scheiben mit einem Schalter, eine Tür, eine
+// (Munster) Wache am Tor, 8 x 5,2 m, 3,4 m hoch: ein flacher Bau mit breitem Dach, vorn (+z) große Scheiben mit einem Schalter, eine Tür, eine
 // Bank, Scheinwerfer und Antenne auf dem Dach.  Der Kasten in masse.jfs.
 //   modeltool wache.jfs --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")

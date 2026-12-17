@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur der Mi-28N: oben Graugrün mit braunen Flecken, unten ein helles Graublau wie bei der Ka-52; Scheiben, Cockpit, Rotor, Waffen,
+// (Munster) Die Materialien nur der Mi-28N: oben Graugrün mit braunen Flecken, unten ein helles Graublau wie bei der Ka-52; Scheiben, Cockpit, Rotor, Waffen,
 // Reifen; und was nach dem Absturz davon bleibt.  Das Übrige: panzer_material.jfs.
 let _defs = [
   ["mi_28n_tarn", {texture: "camo_nato", color: "#56604f", color2: "#5c5342", tile: 7.5, wear: 0.34, seed: 144}],

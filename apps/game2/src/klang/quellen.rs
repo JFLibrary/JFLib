@@ -32,7 +32,7 @@ pub enum Art {
     Rollen { tempo: f64, grund: Grund },
     /// the tram: the speed, its motors' load 0 .. 1
     Bahn { tempo: f64, last: f64 },
-    /// (experiment) a helicopter: how many blades go by a second, how hard they pull 0 .. 1
+    /// (Munster) a helicopter: how many blades go by a second, how hard they pull 0 .. 1
     Rotor { schlaege: f64, last: f64 },
     /// hooves and iron tyres: the speed
     Gespann { tempo: f64 },

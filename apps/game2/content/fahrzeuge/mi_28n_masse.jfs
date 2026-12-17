@@ -1,4 +1,4 @@
-// (Experiment) Die Maße des Kampfhubschraubers Mi-28N: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
+// (Munster) Die Maße des Kampfhubschraubers Mi-28N: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
 // Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem Hauptrotor.
 // Das Vorbild: Rumpf 17,0 m, Höhe 3,82 m über dem Rotorkopf und 4,7 m über der Kugel des Radars, Rotor 17,2 m, Heckrotor 3,84 m, Stummelflügel 5,9 m,
 // Spur 2,29 m, Radstand 11,0 m, über beide drehenden Rotoren 21,16 m.

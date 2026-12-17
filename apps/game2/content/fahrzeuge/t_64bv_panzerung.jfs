@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des T-64BV (PANZER.md): die Dicken in Millimetern, die (geschätzte) Schutzwirkung gegen Wuchtgeschosse als
+// (Munster) Panzerung und innere Teile des T-64BV (PANZER.md): die Dicken in Millimetern, die (geschätzte) Schutzwirkung gegen Wuchtgeschosse als
 // Stahl, senkrecht zur Fläche: der Bug wirkt von vorn wie 510 mm (191 mm bei 68 Grad Schräge), die Front des Turms wie 550 mm.  Die Reaktivkästen sind
 // eingerechnet (30 mm, mehr bringen sie gegen ein Wuchtgeschoss nicht).  Der Keil der Kästen ist in vier Schichten geteilt, links und rechts der Blende.
 let KOERPER = [

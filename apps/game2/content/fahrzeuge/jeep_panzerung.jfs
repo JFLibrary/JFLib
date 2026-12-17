@@ -1,4 +1,4 @@
-// (Experiment) Bleche und innere Teile des leichten Geländewagens "Wolf" (PANZER.md), in Millimetern.  Nichts davon ist Panzerung: 1 bis 3 mm Blech,
+// (Munster) Bleche und innere Teile des leichten Geländewagens "Wolf" (PANZER.md), in Millimetern.  Nichts davon ist Panzerung: 1 bis 3 mm Blech,
 // der Motor hält das eine oder andere auf, das Schild am MG 8 mm.  Nach oben ist der Wagen offen (0.1: Luft).
 let KOERPER = [
   // ---- der Vorbau: der Motorraum zwischen den Rädern, die Kotflügel darüber, die Ecken am Bug

@@ -1,13 +1,13 @@
 #!args --welt build/game2-stadt
 #!timeout 900
-# (experiment) game2's window headless in the whole town: the tanks on the market.  `cmd 16` puts the figure beside the Tiger: "[E] In den Tiger
-# steigen"; E climbs in: the commander; W drives, the handbrake stops.  F2 the gunner: the sight, the wheel zooms, F fires (the plate counts until
-# the next round is loaded), the right button the machine gun; F1 the driver at his visor with the bow machine gun, the wheel puts his eye to that
-# gun's telescope; F3 the commander again; G begins the fight, the crews find each other; R puts all of them back; E gets out.
-click "Neues Spiel"
-wait 6000
+# (Munster) game2's window headless on the training area: the Tiger (`cmd 16 0`: its number in arten.rs) and its crew.  E climbs in: the
+# commander; W drives, the handbrake stops.  F2 the gunner: the sight, the wheel zooms, F fires (the plate counts until the next round is
+# loaded), the right button the machine gun; F1 the driver at his visor with the bow machine gun, the wheel puts his eye to that gun's
+# telescope; F3 the commander again; G begins the fight, the crews find each other; R puts all of them back; E gets out.
+click "Truppenübungsplatz Munster"
+wait 9000
 shot build/tiger_start.png
-cmd 16
+cmd 16 0
 wait 600
 expect text:"[E]  In den Tiger steigen" exists
 key e
@@ -73,7 +73,7 @@ expect text:"Bug-MG  ·  bereit" missing
 # the fight
 key g
 wait 1500
-expect text:"Gefecht: 2 gegen 2  ·  R: alle neu aufstellen" exists
+expect text:"Gefecht: 21 gegen 15  ·  R: alle neu aufstellen" exists
 shot build/tiger_gefecht_0.png
 wait 25000
 shot build/tiger_gefecht_1.png

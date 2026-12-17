@@ -1,4 +1,4 @@
-// (Experiment) Windsack am Hubschrauberplatz: ein Mast von 6 m, rot und weiß, oben ein drehbarer Ring mit dem Sack, orange und weiß, vom Wind aus
+// (Munster) Windsack am Hubschrauberplatz: ein Mast von 6 m, rot und weiß, oben ein drehbarer Ring mit dem Sack, orange und weiß, vom Wind aus
 // Westen nach +x getragen, die Spitze hängt; eine Lampe darüber.  Der Kasten in masse.jfs.
 //   modeltool windsack.jfs --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")

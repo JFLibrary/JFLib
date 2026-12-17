@@ -1,4 +1,4 @@
-// (Experiment) Der Brückenleger Leguan als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// (Munster) Der Brückenleger Leguan als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
 // gelenk_..., auf).  Das Fahrgestell ist das des Leopard 2 (leopard2_fahrwerk.jfs).  Dazu:
 //   bruecke=fort      das Fahrzeug ohne seine Brücke (sie liegt irgendwo)
 //   bruecke=allein    nur die ausgefahrene Brücke, auf dem Boden

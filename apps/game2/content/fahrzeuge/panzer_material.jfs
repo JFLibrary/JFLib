@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien aller Panzer.  Was nur einer hat (sein Anstrich), steht in NAME_material.jfs und heißt NAME_...: Namen, die auf
+// (Munster) Die Materialien aller Panzer.  Was nur einer hat (sein Anstrich), steht in NAME_material.jfs und heißt NAME_...: Namen, die auf
 // _tarn, _lack oder _brand enden, bekommen im Spiel große Texturen.
 
 let _defs = [

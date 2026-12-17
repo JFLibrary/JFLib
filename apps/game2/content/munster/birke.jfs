@@ -1,4 +1,4 @@
-// (Experiment) Birke, 12 m: weißer Stamm mit schwarzen Malen, am Fuß dunkel, dünne hängende Zweige mit kleinen hellen Blättern: man sieht den
+// (Munster) Birke, 12 m: weißer Stamm mit schwarzen Malen, am Fuß dunkel, dünne hängende Zweige mit kleinen hellen Blättern: man sieht den
 // Himmel hindurch.  variante=1: ein Stamm, 2: gegabelt, lockerer
 //   modeltool birke.jfs --param variante=1 --out DIR --cameras --tex 1024
 let b = import("baeume.jfs")

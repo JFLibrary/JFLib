@@ -1,4 +1,4 @@
-// (Experiment) Der unbemannte Turm des Puma: der flache, kantige Körper mit aufgesetzten Tafeln, Rundblickperiskop, Abstandsschutz, Nebelwerfer; die
+// (Munster) Der unbemannte Turm des Puma: der flache, kantige Körper mit aufgesetzten Tafeln, Rundblickperiskop, Abstandsschutz, Nebelwerfer; die
 // Maschinenkanone in ihrer Wiege mit dem MG links und der Optik des Richtschützen rechts, das Rohr, der Deckel der Dachluke (PANZER.md).
 
 let ht = import("../stilprobe/haus_teile.jfs")

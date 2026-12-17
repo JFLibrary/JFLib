@@ -1,4 +1,4 @@
-// (Experiment) Übungshaus B, 14 x 9 m, ein Geschoss, 3,4 m: roher Beton, vorn ein breites Ladenfenster und eine Tür, innen drei Räume und eine
+// (Munster) Übungshaus B, 14 x 9 m, ein Geschoss, 3,4 m: roher Beton, vorn ein breites Ladenfenster und eine Tür, innen drei Räume und eine
 // Treppe auf das flache Dach; die rechte Ecke ist aufgebrochen.  Man kann hinein und hinauf (Kästen in masse.jfs).
 //   modeltool uebungshaus_b.jfs --out DIR --cameras --tex 1024 [--param kaesten=1]
 let h = import("haus.jfs")

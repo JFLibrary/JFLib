@@ -1,4 +1,4 @@
-// (Experiment) Die Rotoren der Mi-24: der Hauptrotor (rotor 1) mit fünf Blättern an einem Kopf mit Schlag- und Schwenkgelenken und Dämpfern (mi_werk.jfs), der
+// (Munster) Die Rotoren der Mi-24: der Hauptrotor (rotor 1) mit fünf Blättern an einem Kopf mit Schlag- und Schwenkgelenken und Dämpfern (mi_werk.jfs), der
 // Heckrotor mit drei breiten Blättern.  Der Bezug: die Mitte der Nabe, die Drehachse y (beim Heckrotor x), ein Blatt nach +z (beim Heckrotor nach +y).
 
 let M = import("mi_24_masse.jfs")

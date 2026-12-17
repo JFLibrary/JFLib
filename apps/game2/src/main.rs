@@ -16,9 +16,8 @@
 //   game2 --leute-bilder DIR       (wave 5) the town's people offscreen: every kind, their walks, the market, a street, a lane
 //                                  (--nur NAME, --messen: what they cost) (src/leute_bilder.rs)
 //   game2 --wegebau OUT ..         (wave 5) the people's ways from the plan and the baked town (tools/wege.py calls it)
-//   game2 --modell-fertig NAME,..   (experiment) vehicles' models made ready to be read fast (tools/panzer.py)
-//   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (experiment) the training area (src/t_munster.rs)
-//   game2 --panzer-bilder DIR [--nur NAME,..]   (experiment) the Tiger in the baked town offscreen (src/t_panzer.rs)
+//   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py)
+//   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (Munster) the training area (src/t_munster.rs)
 //   game2 --abend                  the evening light instead of the morning's
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
@@ -198,7 +197,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             // (2026-12-16) even motion on displays of 60 to 165 Hz
             "takt" => t_takt::run(&mut c),
             "leben" => t_leben::run(&mut c),
-            // (experiment)
+            // (Munster)
             "panzer" => t_panzer::run(&mut c),
             "flug" => t_flug::run(&mut c),
             "munster" => t_munster::run(&mut c),
@@ -229,10 +228,6 @@ fn run() -> i32 {
     if let Some(dir) = arg("--verkehr-bilder") {
         return bilder_verkehr::run(&dir);
     }
-    // (experiment) the Tiger in the town
-    if let Some(n) = arg("--panzer-schlacht") {
-        return t_gefecht::schlacht(n.parse().unwrap_or(1));
-    }
     if let Some(n) = arg("--modell-fertig") {
         return match bild_panzer::fertig_machen(&n) {
             Ok(()) => 0,
@@ -247,12 +242,6 @@ fn run() -> i32 {
     }
     if flag("--munster-schlacht") {
         return t_munster::schlacht();
-    }
-    if flag("--panzer-plaetze") {
-        return t_gefecht::plaetze();
-    }
-    if let Some(dir) = arg("--panzer-bilder") {
-        return t_panzer::bilder(&dir);
     }
     // (wave 5) pictures of the town's people, their measurement
     if let Some(dir) = arg("--leute-bilder") {

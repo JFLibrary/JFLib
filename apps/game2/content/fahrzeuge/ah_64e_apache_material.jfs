@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur des AH-64E: ein einziges dunkles Olivgrün, abgewetzt, mit helleren (neueren) Blechen dazwischen; Scheiben, Cockpit, Rotor,
+// (Munster) Die Materialien nur des AH-64E: ein einziges dunkles Olivgrün, abgewetzt, mit helleren (neueren) Blechen dazwischen; Scheiben, Cockpit, Rotor,
 // Waffen, Reifen; und was nach dem Absturz davon bleibt (die Zelle ist aus Aluminium: sie verbeult, reißt und schmilzt).  Das Übrige: panzer_material.jfs.
 let _defs = [
   ["ah_64e_apache_lack", {texture: "armor_paint", color: "#454738", tile: 2.6, wear: 0.42, seed: 301}],

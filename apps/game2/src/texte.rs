@@ -58,7 +58,13 @@ pub fn geld(p: i64) -> String {
 
 /// the window's own texts and the hints of game2_core
 pub const FENSTER: &[&str] = &[
-    // (experiment) the tanks
+    // (Munster) the tanks
+    "Haken",
+    "Löffel",
+    "Teleskop",
+    "Ausleger",
+    "Drehkranz",
+    "Schild",
     "In den Leguan steigen",
     "Leguan",
     "In den T-64BV steigen",
@@ -110,8 +116,6 @@ pub const FENSTER: &[&str] = &[
     "In den T-90M steigen",
     "T-90M",
     "Die Brücke liegt.",
-    "Erst den Arm ganz ablegen: beide Enden der Brücke müssen aufliegen.",
-    "Zum Aufnehmen mit ausgefahrenem Arm an die Brücke fahren.",
     "Brücke aufgenommen.",
     "Das Seil ist gerissen.",
     "Zum Anhängen näher heranfahren.",
@@ -191,11 +195,7 @@ pub const FENSTER: &[&str] = &[
     "120-mm-Kanone",
     "zerstört",
     "W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen",
-    "Das Gefecht beginnt: Die anderen Panzer sind irgendwo in der Stadt.",
     "Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu.",
-    "Das Gefecht ist vorbei: Tiger und Leopard haben gewonnen. R stellt alle Panzer wieder auf.",
-    "Das Gefecht ist vorbei: Sherman und Abrams haben gewonnen. R stellt alle Panzer wieder auf.",
-    "Alle Panzer stehen wieder auf dem Markt.",
     "{}: ausgebrannt",
     "{}: außer Gefecht",
     "E: aussteigen  ·  R: alle Panzer neu aufstellen",
@@ -238,7 +238,6 @@ pub const FENSTER: &[&str] = &[
     "Maus: umsehen und zielen  ·  rechte Maustaste: Bug-MG  ·  Mausrad: durch das Zielfernrohr des MGs  ·  E: aussteigen",
     "W A S D: Kanone richten  ·  linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom",
     "Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen",
-    "Im Panzer: F1 Fahrer, F2 Richtschütze, F3 Kommandant, W A S D fahren (beim Richtschützen: die Kanone richten), linke Maustaste Kanone, rechte Maustaste MG, Mausrad Zoom, G Gefecht beginnen, R Panzer neu aufstellen, E aussteigen",
     "Spiel 2",
     "Eine Kleinstadt im Sommer 1912",
     "Neues Spiel",

@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur der Mi-24: der Anstrich aus Kästchen in Sandgrau und Grün (jede Farbe ein Material, das Muster baut mi_werk.jfs), unten
+// (Munster) Die Materialien nur der Mi-24: der Anstrich aus Kästchen in Sandgrau und Grün (jede Farbe ein Material, das Muster baut mi_werk.jfs), unten
 // ein staubiges Graublau; Scheiben, Cockpit, Kabine, Rotor, Waffen, Reifen; und was nach dem Absturz davon bleibt.  Das Übrige: panzer_material.jfs.
 let _defs = [
   ["mi_24_hell_lack", {texture: "armor_paint", color: "#8b8770", tile: 2.6, wear: 0.34, seed: 401}],

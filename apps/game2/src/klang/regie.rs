@@ -142,7 +142,7 @@ pub fn angaben(t: Ton) -> Angaben {
         Ton::Absprung => (0.13, inv(2.5, 30.0), K::Eigen, G),
         Ton::Landung(Grund::Gras) => (0.24, inv(2.5, 30.0), K::Eigen, G),
         Ton::Landung(_) => (0.3, inv(2.5, 30.0), K::Eigen, G),
-        // (experiment)
+        // (Munster)
         Ton::Kanone => (0.95, inv(22.0, 2500.0), K::Eigen, G),
         Ton::Einschlag => (0.8, inv(14.0, 1200.0), K::Eigen, G),
         Ton::Mg => (0.42, inv(14.0, 1500.0), K::Eigen, G),
@@ -195,7 +195,7 @@ pub struct Hoerbild<'a> {
     pub bank: Option<Art>,
     /// where the device lies (the bench's sounds come from there)
     pub bankort: Vec3,
-    /// (experiment) the training area in the heath: no town around
+    /// (Munster) the training area in the heath: no town around
     pub heide: bool,
 }
 
@@ -771,7 +771,7 @@ impl Regie {
                 LautArt::Peitsche => Ton::Peitsche,
                 LautArt::Wiehern => Ton::Wiehern,
                 LautArt::Gruss => Ton::Gruss,
-                // (experiment)
+                // (Munster)
                 LautArt::Kanone => Ton::Kanone,
                 LautArt::Einschlag => Ton::Einschlag,
                 LautArt::Mg => Ton::Mg,
@@ -1067,7 +1067,7 @@ impl Regie {
                     }
                 }
                 DauerArt::Bahn { tempo, last } => dazu(id, Art::Bahn { tempo, last }, ort, 0.32, inv(7.0, 220.0), false, U, OFFEN),
-                // (experiment) the Tiger: a big motor, and 57 t on steel tracks: the tram's rumble and wheels on stone
+                // (Munster) the Tiger: a big motor, and 57 t on steel tracks: the tram's rumble and wheels on stone
                 DauerArt::Panzer { drehzahl, gas, tempo } => {
                     dazu(id, Art::Motor { drehzahl: 0.62 * drehzahl, gas: gas.max(0.15) }, ort, 0.42 + 0.22 * gas, inv(9.0, 220.0), false, G, OFFEN);
                     if tempo > 0.2 {

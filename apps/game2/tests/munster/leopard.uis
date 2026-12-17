@@ -1,10 +1,10 @@
 #!args --welt build/game2-stadt
 #!timeout 600
-# (experiment) game2's window headless in the whole town: the Leopard beside the Tiger (`cmd 16 1`): its seats, the sight that measures the
-# distance, its gun; a shell into the Sherman beside it wakes the crews where they stand, the hit is told
-click "Neues Spiel"
-wait 6000
-cmd 16 1
+# (Munster) game2's window headless on the training area: the Leopard 2 (`cmd 16 2`): its seats, the sight that measures the distance, its
+# gun; a shell into its neighbour wakes the crews where they stand, the hit is told
+click "Truppenübungsplatz Munster"
+wait 9000
+cmd 16 2
 wait 600
 expect text:"[E]  In den Leopard 2 steigen" exists
 key e

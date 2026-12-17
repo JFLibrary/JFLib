@@ -1,4 +1,4 @@
-// (Experiment) Die zwei Wracks des Skyranger 35 (PANZER.md, "Die Wracks"): das Fahrmodul aus boxer_fahrmodul_wrack.jfs, hier das Missionsmodul und
+// (Munster) Die zwei Wracks des Skyranger 35 (PANZER.md, "Die Wracks"): das Fahrmodul aus boxer_fahrmodul_wrack.jfs, hier das Missionsmodul und
 // der Turm.  Zwei Gruppen: wanne (alles außer dem Turm, auch die Luken im Dach) und turm (der Turm mit Kanone, Sensoren und Radar in seinem Bezug).
 
 let ht = import("../stilprobe/haus_teile.jfs")

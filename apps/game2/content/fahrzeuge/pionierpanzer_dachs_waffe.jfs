@@ -1,4 +1,4 @@
-// (Experiment) Die einzige Waffe des Pionierpanzers Dachs: auf dem Kranz der Kommandantenluke der drehende Ring mit einer hohen Fliegerabwehrlafette (turm),
+// (Munster) Die einzige Waffe des Pionierpanzers Dachs: auf dem Kranz der Kommandantenluke der drehende Ring mit einer hohen Fliegerabwehrlafette (turm),
 // in ihr die Wiege mit dem MG5 aus jeep_waffe.jfs (rohr, lauf), im Ring der Lukendeckel (luke).  Die Bezüge: PANZER.md.
 
 let ht = import("../stilprobe/haus_teile.jfs")

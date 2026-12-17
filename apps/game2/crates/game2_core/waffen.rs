@@ -1,4 +1,4 @@
-// waffen -- (experiment) what the vehicles and helicopters fire: guns that load shell by shell, automatic cannons, rockets, guided missiles
+// waffen -- (Munster) what the vehicles and helicopters fire: guns that load shell by shell, automatic cannons, rockets, guided missiles
 //
 //   Waffe         what a weapon can do (by hand, after the real ones)
 //   Munition      what its shells are: steel that bursts inside, darts, high explosive, a shaped charge

@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien der Boxer-Familie (GTK Boxer, Skyranger 35): der Dreifarb-Fleckentarn der NATO, heil und angebrannt, seine drei
+// (Munster) Die Materialien der Boxer-Familie (GTK Boxer, Skyranger 35): der Dreifarb-Fleckentarn der NATO, heil und angebrannt, seine drei
 // Farben allein (Räder, Kleinteile), der helle Anstrich innen, die Reifen; das Übrige: panzer_material.jfs
 let _defs = [
   ["boxer_tarn", {texture: "camo_nato", color: "#4c553b", color2: "#584636", tile: 3.6, wear: 0.50, seed: 9}],

@@ -1,4 +1,4 @@
-// (Experiment) Der Drehring auf dem Dach des HMMWV: turm der Ring mit dem Schild des Schützen, der Lafette und der Rückenlehne, rohr die Wiege mit dem
+// (Munster) Der Drehring auf dem Dach des HMMWV: turm der Ring mit dem Schild des Schützen, der Lafette und der Rückenlehne, rohr die Wiege mit dem
 // M2HB (12,7 mm) und seinem Kasten, lauf das Rohr, luke der Deckel am Ring (PANZER.md sagt, in welchem Bezug).
 
 let ht = import("../stilprobe/haus_teile.jfs")

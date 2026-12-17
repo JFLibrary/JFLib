@@ -1,4 +1,4 @@
-// (Experiment) Der Leopard 2 A7V, das Laufwerk: Doppelrollen, Triebrad, Leitrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem eigenen
+// (Munster) Der Leopard 2 A7V, das Laufwerk: Doppelrollen, Triebrad, Leitrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem eigenen
 // Bezug (PANZER.md).  Wanne: leopard_wanne.jfs, Turm und Rohr: leopard_turm.jfs, Wracks: leopard_wrack.jfs.
 
 let w = import("panzer_werkzeug.jfs")

@@ -1,4 +1,4 @@
-// (Experiment) Der T-64BV, das Laufwerk: Laufrolle, Leitrad, Triebrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem eigenen Bezug
+// (Munster) Der T-64BV, das Laufwerk: Laufrolle, Leitrad, Triebrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem eigenen Bezug
 // (PANZER.md).  Alles ist klein und leicht: die Rollen tragen keinen Gummi, sondern dünne Reifen aus Stahl (gefedert wird innen).
 
 let w = import("panzer_werkzeug.jfs")

@@ -1,4 +1,4 @@
-// (Experiment) Die zwei gegenläufigen Rotoren der Ka-52 (rotor 1 oben, rotor 2 unten), je drei Blätter mit gepfeilten Spitzen; die Blätter und Köpfe aus
+// (Munster) Die zwei gegenläufigen Rotoren der Ka-52 (rotor 1 oben, rotor 2 unten), je drei Blätter mit gepfeilten Spitzen; die Blätter und Köpfe aus
 // luft_werkzeug.jfs.  Der Bezug: die Mitte des Rotorkopfs, die Drehachse y, ein Blatt nach +z.
 
 let M = import("ka_52_masse.jfs")

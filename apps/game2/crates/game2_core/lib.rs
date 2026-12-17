@@ -66,7 +66,7 @@ pub mod spiel;
 pub mod umfeld;
 /// the traffic on the roads
 pub mod verkehr;
-/// (experiment) the tanks: their kinds, one of them, what a shell does to it, all of them against each other, their crews
+/// (Munster) the tanks: their kinds, one of them, what a shell does to it, all of them against each other, their crews
 pub mod arten;
 pub mod bauart;
 pub mod beschuss;

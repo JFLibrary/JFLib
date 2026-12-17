@@ -1,4 +1,4 @@
-// (Experiment) Ein Stück Heide zum Ansehen: rund 40 x 40 m mit Boden, Heide und Gras dicht an dicht, Kiefern, Birken, Wacholder, Findling und
+// (Munster) Ein Stück Heide zum Ansehen: rund 40 x 40 m mit Boden, Heide und Gras dicht an dicht, Kiefern, Birken, Wacholder, Findling und
 // einem Sandweg hindurch, dahinter nur noch der Boden.  Danach wird alles beurteilt, was hier wächst.
 //   modeltool --szene probe.jfs --out DIR [--views knie,auge,turm,weg,weit] [--light morgen,abend]     (im Bild des Spiels)
 let w = import("werkzeug.jfs")

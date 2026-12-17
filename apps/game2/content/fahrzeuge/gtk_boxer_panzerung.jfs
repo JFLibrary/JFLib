@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des GTK Boxer A2 (PANZER.md), in Millimetern.  Rundum gegen 14,5 mm, vorn auch darüber: Stahl mit
+// (Munster) Panzerung und innere Teile des GTK Boxer A2 (PANZER.md), in Millimetern.  Rundum gegen 14,5 mm, vorn auch darüber: Stahl mit
 // aufgeschraubten Verbundkacheln, hier mit ihrer Schutzwirkung, umgerechnet auf Stahl und senkrecht zur Fläche (die wirklichen Werte sind
 // geheim).  Bis zum Missionsmodul (unten genannt) beschreiben die Körper das Fahrmodul, dazu motor, getriebe und tank.
 let KOERPER = [

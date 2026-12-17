@@ -1,4 +1,4 @@
-// (Experiment) Die zwei Wracks des M1A2 (PANZER.md): beschaedigt (getroffen und aufgegeben) und ausgebrannt.  Sie entstehen aus den Funktionen
+// (Munster) Die zwei Wracks des M1A2 (PANZER.md): beschaedigt (getroffen und aufgegeben) und ausgebrannt.  Sie entstehen aus den Funktionen
 // des heilen Panzers, mit Weglassen, Drehen, Verbiegen und anderem Material; zwei Gruppen: wanne (mit Laufwerk und Ketten) und turm.
 
 let M = import("abrams_masse.jfs")

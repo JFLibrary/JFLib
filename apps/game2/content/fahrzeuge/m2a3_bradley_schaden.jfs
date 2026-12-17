@@ -1,4 +1,4 @@
-// (Experiment) Werkzeug für die Wracks des M2A3 Bradley, nach dem des Puma (puma_wrack.jfs): Teile auswählen, umfärben und hinlegen, Ruß, Durchschüsse,
+// (Munster) Werkzeug für die Wracks des M2A3 Bradley, nach dem des Puma (puma_wrack.jfs): Teile auswählen, umfärben und hinlegen, Ruß, Durchschüsse,
 // Schrammen, Asche, aufgerissene Bleche; dazu die Öffnung unter dem Turm und seine Unterseite.
 
 let ht = import("../stilprobe/haus_teile.jfs")

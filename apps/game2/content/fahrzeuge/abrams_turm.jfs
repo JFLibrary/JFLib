@@ -1,4 +1,4 @@
-// (Experiment) Der Turm des M1A2 mit Luken, Optiken, Nebelwerfern, Staukästen und dem Korb am Heck, die Blende, das Rohr der 120 mm und der
+// (Munster) Der Turm des M1A2 mit Luken, Optiken, Nebelwerfern, Staukästen und dem Korb am Heck, die Blende, das Rohr der 120 mm und der
 // Deckel des Kommandanten (PANZER.md sagt, in welchem Bezug).
 
 let M = import("abrams_masse.jfs")

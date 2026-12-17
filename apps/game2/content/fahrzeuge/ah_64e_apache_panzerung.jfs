@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des AH-64E (PANZER.md, FAHRZEUG.md), in Millimetern Stahl: die Haut aus Aluminium hält kaum etwas auf; um die Besatzung
+// (Munster) Panzerung und innere Teile des AH-64E (PANZER.md, FAHRZEUG.md), in Millimetern Stahl: die Haut aus Aluminium hält kaum etwas auf; um die Besatzung
 // liegen Wannen und Sitze aus Keramik und Aramid gegen 12,7 mm und Splitter, zwischen beiden Plätzen eine Scheibe, vorn Panzerglas, um die Triebwerke dünne
 // Platten.  Nur Literale.
 let KOERPER = [

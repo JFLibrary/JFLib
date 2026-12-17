@@ -1,4 +1,4 @@
-// (Experiment) Der GTK Boxer A2 als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// (Munster) Der GTK Boxer A2 als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
 // gelenk_..., auf, lenkung).  Das Fahrmodul (boxer_fahrmodul*.jfs) trägt auch andere Module; was dieses Fahrzeug ausmacht, steht in gtk_boxer_*.jfs.
 let mat = import("../stilprobe/material.jfs")
 let pm = import("panzer_material.jfs")

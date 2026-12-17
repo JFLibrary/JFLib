@@ -1,4 +1,4 @@
-// (Experiment) Leitstand der Schießbahn, 6 x 6 m, 11 m hoch: ein Schaft aus Sichtbeton mit Tür und Fensterschlitzen, oben ein Raum aus Glas mit
+// (Munster) Leitstand der Schießbahn, 6 x 6 m, 11 m hoch: ein Schaft aus Sichtbeton mit Tür und Fensterschlitzen, oben ein Raum aus Glas mit
 // einem Balkon, der zur Bahn schaut (+z), Scheinwerfer, Lautsprecher, die rote Flagge, die sagt, dass geschossen wird.  Kasten in masse.jfs.
 //   modeltool leitstand.jfs --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")

@@ -1,4 +1,4 @@
-// munster -- (experiment) the second map: a training area in the Lüneburg Heath, after the one at Munster: purple heather, pines and birches,
+// munster -- (Munster) the second map: a training area in the Lüneburg Heath, after the one at Munster: purple heather, pines and birches,
 // sand, a barracks with its vehicle park and a heliport, the ground where tanks learn to drive, a firing range with targets, a village of
 // bare concrete to fight in
 //

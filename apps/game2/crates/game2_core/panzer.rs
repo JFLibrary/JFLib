@@ -1,4 +1,4 @@
-// panzer -- (experiment) a tank: a tracked vehicle the player can climb into, or that its own crew drives (panzer_ki.rs).  Which one it is and
+// panzer -- (Munster) a tank: a tracked vehicle the player can climb into, or that its own crew drives (panzer_ki.rs).  Which one it is and
 // what it can do says bauart.rs; who meets whom with what, gefecht.rs.  Nothing of the story knows it; tanks are there only after
 // Spiel::panzer_aufstellen (the window calls it in the whole town), so every scripted play stays as it was.
 //

@@ -1,4 +1,4 @@
-// (Experiment) Der Boden des Übungsplatzes als Muster: fünf Platten 2 x 2 m nebeneinander, jede mit einem Material, ihre UV von 0 bis 1.
+// (Munster) Der Boden des Übungsplatzes als Muster: fünf Platten 2 x 2 m nebeneinander, jede mit einem Material, ihre UV von 0 bis 1.
 // Das Spiel nimmt nur die Texturen: die Heide auf 6 m gelegt, das andere auf 4 m (darum ist alles darauf so viel kleiner, als es ist).
 //   modeltool boden.jfs --out DIR --cameras --tex 2048
 let mat = import("material.jfs")

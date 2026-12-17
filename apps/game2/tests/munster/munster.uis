@@ -1,6 +1,6 @@
 #!args --welt build/game2-stadt
 #!timeout 600
-# (experiment) game2's window headless on the training area: the menu's second map, the Ka-52 (`cmd 16 6`: its number in arten.rs): the rotor runs
+# (Munster) game2's window headless on the training area: the menu's second map, the Ka-52 (`cmd 16 6`: its number in arten.rs): the rotor runs
 # up, it rises, flies ahead, its three seats, a rocket, down again
 click "Truppenübungsplatz Munster"
 wait 9000

@@ -1,4 +1,4 @@
-// (Experiment) Was sich am leichten Geländewagen an Gelenken bewegt (jeep_masse.jfs, GELENKE): zwei Türen, die Motorhaube, die Hecktür mit dem
+// (Munster) Was sich am leichten Geländewagen an Gelenken bewegt (jeep_masse.jfs, GELENKE): zwei Türen, die Motorhaube, die Hecktür mit dem
 // Ersatzrad.  Jedes im Bezug seines Gelenks, geschlossen.
 
 let ht = import("../stilprobe/haus_teile.jfs")

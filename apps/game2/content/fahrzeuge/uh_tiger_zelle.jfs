@@ -1,4 +1,4 @@
-// (Experiment) Die Zelle der beiden Tiger (uh_tiger, tigre_had): der schmale, kantige Rumpf aus Schalen über einer Form aus Querschnitten (luft_werkzeug.jfs),
+// (Munster) Die Zelle der beiden Tiger (uh_tiger, tigre_had): der schmale, kantige Rumpf aus Schalen über einer Form aus Querschnitten (luft_werkzeug.jfs),
 // die Spanten darunter, die Nase, das gestufte Cockpit mit zwei Plätzen hintereinander (vorn tief der Pilot, dahinter höher der Kommandant), flache Scheiben,
 // die zwei Türen (Gelenke: vorn links, hinten rechts).  Alles im Bezug des Rumpfs (Boden y = 0, z = 0 unter dem Hauptrotor); die Türen im Bezug ihrer
 // Scharniere.  Triebwerke, Flügel, Leitwerk, Fahrwerk und Anbauten: uh_tiger_anbau.jfs.

@@ -45,10 +45,10 @@ pub const KINDS: &[(&str, &str)] = &[
     ("skin", "Haut"),
     ("hair", "Haar (Strähnen entlang v)"),
     ("paint", "glatte gestrichene Fläche (Rahmen, Schilder)"),
-    ("camo", "gespritzter Tarnanstrich: breite Bänder in color2 und Rotbraun auf color, Staub und abgestoßene Stellen (Experiment Tiger)"),
-    ("camo_nato", "Dreifarb-Fleckentarn mit klaren Rändern: color die Grundfarbe, color2 die zweite, dazu Schwarz (Experiment Panzer)"),
-    ("armor_paint", "einfarbiger Anstrich auf gewalztem oder gegossenem Panzerstahl, mit Staub und weichen dunkleren Stellen (Experiment Panzer)"),
-    ("burnt", "ausgebrannter Panzerstahl: Rost, Asche, Ruß; wear 1 ganz verbrannt, 0.3 noch viel Farbe (color, color2 als Flecken) unter Ruß (Experiment Panzer)"),
+    ("camo", "gespritzter Tarnanstrich: breite Bänder in color2 und Rotbraun auf color, Staub und abgestoßene Stellen (Munster)"),
+    ("camo_nato", "Dreifarb-Fleckentarn mit klaren Rändern: color die Grundfarbe, color2 die zweite, dazu Schwarz (Munster)"),
+    ("armor_paint", "einfarbiger Anstrich auf gewalztem oder gegossenem Panzerstahl, mit Staub und weichen dunkleren Stellen (Munster)"),
+    ("burnt", "ausgebrannter Panzerstahl: Rost, Asche, Ruß; wear 1 ganz verbrannt, 0.3 noch viel Farbe (color, color2 als Flecken) unter Ruß (Munster)"),
 ];
 
 /// what a material asks the generator for
@@ -720,7 +720,7 @@ fn lacquer(s: &TexSpec, u: f64, v: f64) -> Px {
     Px { c, h: 0.5 + 0.15 * (peel - 0.5), r: 0.2 + 0.1 * blot + 0.4 * dust, m: 0.0, a: 1.0 }
 }
 
-/// (experiment Tiger) a sprayed pattern: wide bands along the contours of two soft noises, their edges a few centimetres wide, over
+/// (Munster) a sprayed pattern: wide bands along the contours of two soft noises, their edges a few centimetres wide, over
 /// rolled steel (a little uneven), dust in the hollows and a few soft darker places
 fn camo(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
@@ -745,7 +745,7 @@ fn camo(s: &TexSpec, u: f64, v: f64) -> Px {
     Px { c, h: 0.5 + 0.25 * (walz - 0.5) + 0.25 * (blot - 0.5) - 0.2 * ab, r: 0.62 + 0.12 * blot + 0.15 * staub, m: 0.0, a: 1.0 }
 }
 
-/// (experiment, the tanks) what lies on every paint of a tank: a little unevenness of the steel, dust, a few soft darker places
+/// (Munster) what lies on every paint of a tank: a little unevenness of the steel, dust, a few soft darker places
 fn stahlanstrich(s: &TexSpec, u: f64, v: f64, c: [f64; 3]) -> Px {
     let seed = s.seed;
     let blot = fbm(u, v, 6, 6, 3, seed);
@@ -762,7 +762,7 @@ fn armor_paint(s: &TexSpec, u: f64, v: f64) -> Px {
     stahlanstrich(s, u, v, s.color.unwrap_or([0.30, 0.31, 0.20]))
 }
 
-/// (experiment, the tanks) large patches with clear edges: the ground colour, the second, black
+/// (Munster) large patches with clear edges: the ground colour, the second, black
 fn camo_nato(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
     let grund = s.color.unwrap_or([0.27, 0.32, 0.22]);
@@ -774,7 +774,7 @@ fn camo_nato(s: &TexSpec, u: f64, v: f64) -> Px {
     stahlanstrich(s, u, v, c)
 }
 
-/// (experiment, the tanks) steel after a fire: rust in browns, ash where it was hottest, soot in clouds and running down, and, the less `wear`,
+/// (Munster) steel after a fire: rust in browns, ash where it was hottest, soot in clouds and running down, and, the less `wear`,
 /// the more of the old paint under it
 fn burnt(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
@@ -941,7 +941,7 @@ fn look(kind: &str) -> Look {
         "arcs" => l(0.01, 1.3, 0.45, 0.014),
         "curb" => l(0.004, 1.2, 0.35, 0.02),
         "flags" => l(0.007, 1.3, 0.35, 0.025),
-        // (experiment) the heath (texgen_munster.rs)
+        // (Munster) the heath (texgen_munster.rs)
         _ => crate::texgen_munster::look(kind).map_or(l(0.0005, 0.6, 0.2, 0.01), |[a, b, c, d]| l(a, b, c, d)),
     }
 }
@@ -985,7 +985,7 @@ fn texel(s: &TexSpec, u: f64, v: f64) -> Px {
         "arcs" => crate::texgen_pflaster::arcs(s, u, v),
         "curb" => crate::texgen_pflaster::curb(s, u, v),
         "flags" => crate::texgen_pflaster::flags(s, u, v),
-        // (experiment) the heath: its ground, its plants (texgen_munster.rs; not in KINDS either)
+        // (Munster) the heath: its ground, its plants (texgen_munster.rs; not in KINDS either)
         _ => crate::texgen_munster::texel(s, u, v).unwrap_or_else(|| paint(s, u, v)),
     }
 }

@@ -1,4 +1,4 @@
-// (Experiment) Die Wanne des Leopard 2 A7V mit allem, was auf ihr sitzt, und die Antenne (PANZER.md sagt, in welchem Bezug).  Was an beiden
+// (Munster) Die Wanne des Leopard 2 A7V mit allem, was auf ihr sitzt, und die Antenne (PANZER.md sagt, in welchem Bezug).  Was an beiden
 // Seiten sitzt, heißt " l" (links, +x) und " r"; die Module und Schürzen haben eine Nummer von vorn: so kann das Wrack einzelne weglassen.
 
 let ht = import("../stilprobe/haus_teile.jfs")

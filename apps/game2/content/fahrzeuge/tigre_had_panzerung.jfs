@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des Tigre HAD (PANZER.md, FAHRZEUG.md), in Millimetern; die Zelle ist die des deutschen (uh_tiger_panzerung.jfs): Kohlefaser, Aramid und Keramik umgerechnet auf Stahl.  Die
+// (Munster) Panzerung und innere Teile des Tigre HAD (PANZER.md, FAHRZEUG.md), in Millimetern; die Zelle ist die des deutschen (uh_tiger_panzerung.jfs): Kohlefaser, Aramid und Keramik umgerechnet auf Stahl.  Die
 // Schale des Rumpfs hält kaum etwas auf; um die Besatzung liegt eine Wanne gegen 12,7 mm und Splitter, vorn Panzerglas, um die Triebwerke dünne Platten.
 let KOERPER = [
   // ---- das Cockpit: vorn der Pilot, dahinter höher der Schütze; unten die Wannen, oben die Scheiben

@@ -1,4 +1,4 @@
-// (Experiment) Was den T-64BV ausmacht, einmal für Wanne, Turm und Wracks: der Anstrich aus Kästchen (drei Farben), der Reaktivkasten und wie er
+// (Munster) Was den T-64BV ausmacht, einmal für Wanne, Turm und Wracks: der Anstrich aus Kästchen (drei Farben), der Reaktivkasten und wie er
 // auf seinem Platz sitzt, die Form des gegossenen Turms (ein flachgedrücktes Ei) als Funktionen: wo seine Haut ist.
 
 let M = import("t_64bv_masse.jfs")

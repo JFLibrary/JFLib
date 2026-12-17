@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des M1A2 (PANZER.md): die Dicken in Millimetern.  Die Wangen des Turms und der Bug sind
+// (Munster) Panzerung und innere Teile des M1A2 (PANZER.md): die Dicken in Millimetern.  Die Wangen des Turms und der Bug sind
 // Verbundpanzerung: ihre (geschätzte) Schutzwirkung gegen Wuchtgeschosse als Stahl, senkrecht zur Fläche.  Der Turm ist in Schichten geteilt,
 // weil seine Wände sich nach innen lehnen; sein Dach fällt vorn ab (die Stirn der obersten Schicht steht für diese flache Platte).
 let KOERPER = [

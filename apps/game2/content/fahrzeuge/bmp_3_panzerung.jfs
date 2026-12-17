@@ -1,4 +1,4 @@
-// (Experiment) Panzerung und innere Teile des BMP-3 (PANZER.md): die Dicken in Millimetern, das Aluminium als Stahl gerechnet.  Von vorn wirkt die Wanne
+// (Munster) Panzerung und innere Teile des BMP-3 (PANZER.md): die Dicken in Millimetern, das Aluminium als Stahl gerechnet.  Von vorn wirkt die Wanne
 // wie 50 bis 60 mm (35 mm mit einer vorgesetzten Platte von 12 mm): der flache Bug hat dafür 25 mm bei 66 Grad, der Unterbug 35 mm bei 56 Grad; das
 // Schwallbrett ist eingerechnet.  Flanke und Turm laufen schräg zu: in Schichten geteilt, die Schräge steckt in der Dicke.  Die Schürzen sind Gummi.
 let KOERPER = [

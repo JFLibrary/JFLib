@@ -1,4 +1,4 @@
-// (Experiment) Werkzeug für die Wracks der Panzer: Teile des heilen mit anderem Material übernehmen, Ruß, Asche, Durchschüsse, Schrammen,
+// (Munster) Werkzeug für die Wracks der Panzer: Teile des heilen mit anderem Material übernehmen, Ruß, Asche, Durchschüsse, Schrammen,
 // Risse, Glieder einer Kette, die am Boden liegt.  (Der Sherman hat es zuerst gehabt und behält seines.)
 
 let ht = import("../stilprobe/haus_teile.jfs")

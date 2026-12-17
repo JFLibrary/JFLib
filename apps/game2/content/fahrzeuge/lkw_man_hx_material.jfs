@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien des Lkw der HX-Reihe: der Dreifarb-Fleckentarn, seine Farben allein, Planen, Sitze, Gummi, Glas; für die Wracks
+// (Munster) Die Materialien des Lkw der HX-Reihe: der Dreifarb-Fleckentarn, seine Farben allein, Planen, Sitze, Gummi, Glas; für die Wracks
 // angebrannt, verkohlt, verrostet.  Das Übrige: panzer_material.jfs.
 let _defs = [
   ["lkw_man_hx_tarn", {texture: "camo_nato", color: "#4c553b", color2: "#584636", tile: 3.1, wear: 0.46, seed: 42}],

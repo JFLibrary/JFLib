@@ -67,7 +67,7 @@ pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, S
 /// how cells and textures load: on threads in the window; in a script's run (headless: its clock is virtual, `wait` does
 /// not wait for threads) and offscreen in each update, up to 40 ms of work a frame, so they come in a fixed number of frames
 pub fn laden() -> Loading {
-    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--panzer-bilder") || crate::flag("--munster-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--ansichten") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
+    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--munster-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--ansichten") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
         Loading::Frames { budget_us: 40_000 }
     } else {
         Loading::default_for_target()
@@ -175,7 +175,7 @@ pub fn licht(t: Tageszeit) -> Licht {
     }
 }
 
-/// (experiment) the same over open land: no walls around, the whole sky and the bright ground light what lies in the shade
+/// (Munster) the same over open land: no walls around, the whole sky and the bright ground light what lies in the shade
 pub fn licht_heide(t: Tageszeit) -> Licht {
     let l = licht(t);
     Licht { himmel: l.himmel.map(|v| 1.75 * v), boden: [1.9 * l.boden[0], 2.0 * l.boden[1], 1.5 * l.boden[2]], ..l }
@@ -272,7 +272,7 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     let mut a = AutoExposure::new(l.schluessel);
     a.min = 0.7;
     a.max = 2.2;
-    // (experiment: the Tiger's particles need the scene's clock, which nobody set before; the exposure stays at the first picture's as then)
+    // (Munster: the Tiger's particles need the scene's clock, which nobody set before; the exposure stays at the first picture's as then)
     (a.speed_up, a.speed_down) = (0.0, 0.0);
     s.set_auto_exposure(Some(&a))?;
     let mut g = Grade::NEUTRAL;
@@ -305,7 +305,7 @@ pub struct Bild {
     pub raeder: [Iso; 4],
     /// (S18) the figure sits at the wheel (it drives)
     pub faehrt: bool,
-    /// (experiment) the player is in a tank; from how far on the picture begins (the driver sits behind his armour: what is between
+    /// (Munster) the player is in a tank; from how far on the picture begins (the driver sits behind his armour: what is between
     /// his eye and its outer face is not drawn)
     pub im_panzer: bool,
     pub ab: f64,
@@ -326,7 +326,7 @@ pub struct LebenBild {
     pub leute: crate::bild_leute::Stand,
     /// the workshop's bench
     pub bank: crate::bild_bank::Stand,
-    /// (experiment) the tanks
+    /// (Munster) the tanks
     pub gefecht: crate::bild_panzer::Gefechtsbild,
     pub munster: crate::bild_munster::Stand,
 }
@@ -495,12 +495,12 @@ struct Figuren {
     fahrer: Fahrer,
     spieler: Figur3,
     leute: Vec<Figur3>,
-    /// (experiment) the men one sees sitting in the vehicles
+    /// (Munster) the men one sees sitting in the vehicles
     besatzung: Vec<Figur3>,
 }
 
 struct Gpu {
-    /// (experiment) the training area
+    /// (Munster) the training area
     munster: Option<crate::bild_munster::Teile>,
     r: Renderer,
     s: Scene,
@@ -522,7 +522,7 @@ struct Gpu {
     stadtleute: Option<crate::bild_leute::Teile>,
     /// (None in the replica, and in a world baked without the devices)
     bank: Option<crate::bild_bank::Teile>,
-    /// (experiment; None: a world baked without its model)
+    /// the training area's vehicles (None: in the town)
     panzer: Option<crate::bild_panzer::Teile>,
     /// (2026-12-16) the GPU's time of the window's pictures: two stamps for each of MESSPLAETZE pictures that take turns (None: the
     /// GPU has none), per place the CPU's time of its picture while its stamps are not read
@@ -621,7 +621,7 @@ pub struct Szene {
     pub budget: bool,
     /// (wave 5) the tram and the vehicles loaded in any baked world, not only where the town's life is (their pictures and their test)
     pub fuhrpark: bool,
-    /// (experiment) the training area's ground instead of the town
+    /// (Munster) the training area's ground instead of the town
     gelaende: Option<Arc<game2_core::munster::Gelaende>>,
     gpu: Option<Gpu>,
     /// the last error of the GPU's side (the window shows it)
@@ -776,7 +776,7 @@ impl Szene {
         Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None })
     }
 
-    /// (experiment) the training area: the town's models, none of its cells
+    /// (Munster) the training area: the town's models, none of its cells
     pub fn munster(welt: Arc<Welt>, orte: Arc<Orte>, gelaende: Arc<game2_core::munster::Gelaende>) -> Result<Szene, String> {
         let mut s = Szene::mit_laden(Some(welt), orte, None, laden())?;
         s.strom = None;
@@ -1079,7 +1079,7 @@ impl Szene {
             Ok(Figur3 { fig, pose: rig.skeleton.rest_pose(), tmp: [rig.skeleton.rest_pose(), rig.skeleton.rest_pose()], model })
         };
         let mut spieler_teile: Vec<SkinnedPart> = parts.iter().map(|p| p.1).collect();
-        // (experiment: on the training area he and the crews wear olive)
+        // (Munster: on the training area he and the crews wear olive)
         if heide {
             for (k, m) in fdoc.materials.iter().enumerate() {
                 let ton = match m.name.as_str() {
@@ -1163,10 +1163,10 @@ impl Szene {
         let verkehr = if !heide && welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
         let stadtleute = if !heide && welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
         let bank = crate::bild_bank::Teile::neu(&mut r, &mut s, &welt)?;
-        let panzer = crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt, heide)?;
-        let munster = match &self.gelaende {
-            Some(g) => Some(crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?),
-            None => None,
+        // (the training area's vehicles, then its ground: nothing of them is in the town)
+        let (panzer, munster) = match &self.gelaende {
+            Some(g) => (Some(crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt)?), Some(crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?)),
+            None => (None, None),
         };
         let origin = Origin::default();
         let mut g = Gpu { munster, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
@@ -1177,7 +1177,7 @@ impl Szene {
     /// everything into the scene for a frame of w x h
     pub fn prepare(&mut self, w: u32, h: u32) -> gpu::Result<()> {
         let sofort = self.sofort() && !self.geduldig;
-        // (experiment) the magnification of the Tiger's sight: the pieces in full detail and the sun's shadows reach as much farther
+        // (Munster) the magnification of the Tiger's sight: the pieces in full detail and the sun's shadows reach as much farther
         let nah = self.bild.leben.gefecht.meiner().filter(|p| self.bild.im_panzer && p.platz == game2_core::panzer::Platz::Richtschuetze).map_or(1.0, |p| p.zoom.clamp(1.0, 2.6));
         let Some(g) = self.gpu.as_mut() else { return Ok(()) };
         // (over open land one looks farther)
@@ -1215,7 +1215,7 @@ impl Szene {
             // (a script's headless run draws only for its shots, offscreen pictures want everything: there the cells that wait
             // for textures come in at once)
             for n in 0..400 {
-                // (experiment: through the Tiger's sight what is far is seen as near: full detail up to there)
+                // (Munster: through the Tiger's sight what is far is seen as near: full detail up to there)
                 c.horizont.set_at_once(NAH_TAUSCH * nah_faktor() * nah);
                 let f = c.fern.update(&st.fern, &mut g.r, &mut g.s)?;
                 c.horizont.before(&mut c.nah, &st.nah, &c.fern, &st.fern, &auge, sofort || self.eilig);
@@ -1323,14 +1323,14 @@ impl Szene {
                     let place = game::Transform::new(place.pos, place.rot.mul(base.rot));
                     f.fig.update(&mut g.s, &place, &f.model)?;
                 }
-                // (experiment) it stands in the Tiger's hatch
+                // (Munster) it stands in the Tiger's hatch
                 None if luke.is_some() => {
                     let (ort, gier) = luke.unwrap_or((Vec3::ZERO, 0.0));
                     let fb = Figurbild { ort, gier, gang: Gangwerk::default() };
                     setze(&mut fg.spieler, &fb, &mut g.s, &fg.gang)?;
                 }
                 None if g.panzer.as_ref().is_some_and(|p| p.sitz(&self.bild.leben.gefecht).is_some()) => {
-                    // (experiment) in an open vehicle, in a cockpit: it sits in its place
+                    // (Munster) in an open vehicle, in a cockpit: it sits in its place
                     if let Some((i, lenk)) = g.panzer.as_ref().and_then(|p| p.sitz(&self.bild.leben.gefecht)) {
                         sitzen(&mut fg.spieler, &fg.fahrer, sk, base.rot, &mut g.s, &i, lenk * self.fd.bereich().1)?;
                     }
@@ -1341,7 +1341,7 @@ impl Szene {
                     setze(&mut fg.spieler, &fb, &mut g.s, &fg.gang)?;
                 }
             }
-            // (experiment) the crews one sees sitting
+            // (Munster) the crews one sees sitting
             if !fg.besatzung.is_empty() {
                 let plaetze = g.panzer.as_ref().map_or(Vec::new(), |p| p.sitze(&self.bild.leben.gefecht, self.bild.ansicht.eye));
                 let unten = Iso::at(Vec3::new(0.0, -300.0, 0.0));

@@ -1,4 +1,4 @@
-// (Experiment) Die Ka-52 als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr, rotor, gelenk_...).
+// (Munster) Die Ka-52 als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr, rotor, gelenk_...).
 let mat = import("../stilprobe/material.jfs")
 let pm = import("panzer_material.jfs")
 let fm = import("material_fahrzeuge.jfs")

@@ -1,4 +1,4 @@
-// flug_hud -- (experiment) what a helicopter's pilot and gunner have before their eyes (panzer_hud.rs draws the plates around it)
+// flug_hud -- (Munster) what a helicopter's pilot and gunner have before their eyes (panzer_hud.rs draws the plates around it)
 //
 //   the pilot     in his helmet's glass: the horizon with its ladder, speed on the left, height on the right, where the nose points, where
 //                 the gun and the rockets go, how it drifts over the ground

@@ -1,4 +1,4 @@
-// (Experiment) Das Schild einer Schießbahn: eine weiße Tafel 2,0 x 1,5 m mit ihrer Nummer auf zwei Pfosten, zu beiden Seiten lesbar (+z und -z).
+// (Munster) Das Schild einer Schießbahn: eine weiße Tafel 2,0 x 1,5 m mit ihrer Nummer auf zwei Pfosten, zu beiden Seiten lesbar (+z und -z).
 //   modeltool bahnschild.jfs --param nummer=3 --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")
 let b = import("bau.jfs")

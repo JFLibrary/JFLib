@@ -1,4 +1,4 @@
-// (Experiment) Das MG auf dem Drehzapfen des leichten Geländewagens: turm der Kopf mit der Gabel, rohr die Wiege mit dem MG5 (7,62 mm), seinem
+// (Munster) Das MG auf dem Drehzapfen des leichten Geländewagens: turm der Kopf mit der Gabel, rohr die Wiege mit dem MG5 (7,62 mm), seinem
 // Munitionskasten und dem kleinen Schild, lauf das Rohr (PANZER.md sagt, in welchem Bezug).
 
 let ht = import("../stilprobe/haus_teile.jfs")

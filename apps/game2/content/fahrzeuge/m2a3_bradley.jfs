@@ -1,4 +1,4 @@
-// (Experiment) Der Schützenpanzer M2A3 Bradley als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile,
+// (Munster) Der Schützenpanzer M2A3 Bradley als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile,
 // zustand, turm, rohr, gelenk_NAME, auf).
 let mat = import("../stilprobe/material.jfs")
 let pm = import("panzer_material.jfs")

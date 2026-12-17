@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur des T-90M: der Anstrich in drei Farben (Grün, Sand, Schwarz mit klaren Rändern), heil und angebrannt, seine
+// (Munster) Die Materialien nur des T-90M: der Anstrich in drei Farben (Grün, Sand, Schwarz mit klaren Rändern), heil und angebrannt, seine
 // Farben allein (Räder, Kleinteile, das Rohr); die Kette; die Gummischürzen; das Übrige: panzer_material.jfs
 let _defs = [
   ["t_90m_tarn", {texture: "camo_nato", color: "#4b5339", color2: "#8f8160", tile: 4.2, wear: 0.62, seed: 83}],

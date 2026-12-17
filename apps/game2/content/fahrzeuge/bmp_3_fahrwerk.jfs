@@ -1,4 +1,4 @@
-// (Experiment) Der Schützenpanzer BMP-3, das Laufwerk: Laufrolle, Leitrad, Triebrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem eigenen
+// (Munster) Der Schützenpanzer BMP-3, das Laufwerk: Laufrolle, Leitrad, Triebrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem eigenen
 // Bezug (PANZER.md).  Wanne: bmp_3_wanne.jfs, Turm und Rohre: bmp_3_turm.jfs, Türen und Luken: bmp_3_gelenke.jfs, Wracks: bmp_3_wrack.jfs.
 
 let w = import("panzer_werkzeug.jfs")

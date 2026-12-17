@@ -1,4 +1,4 @@
-// (Experiment) Der Ring auf dem Dach des Lkw der HX-Reihe: turm der drehende Ring mit der Gabel, rohr die Wiege mit dem MG5 (7,62 mm, aus
+// (Munster) Der Ring auf dem Dach des Lkw der HX-Reihe: turm der drehende Ring mit der Gabel, rohr die Wiege mit dem MG5 (7,62 mm, aus
 // jeep_waffe.jfs) und seinem Kasten, lauf das Rohr (PANZER.md sagt, in welchem Bezug).
 
 let ht = import("../stilprobe/haus_teile.jfs")

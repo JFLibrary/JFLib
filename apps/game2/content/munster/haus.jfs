@@ -1,4 +1,4 @@
-// (Experiment) Der Übungsplatz: die Häuser des Übungsdorfs, rohe Betonschalen mit leeren Öffnungen, in die man hineingehen kann.
+// (Munster) Der Übungsplatz: die Häuser des Übungsdorfs, rohe Betonschalen mit leeren Öffnungen, in die man hineingehen kann.
 //
 //   bauen(def)        das Modell eines Hauses aus seiner Beschreibung; gibt seine Kästen [x0, y0, z0, x1, y1, z1] (womit man anstößt), die
 //                     Öffnungen frei.  Gedruckt ("KASTEN NAME [...]") mit --param kaesten=1: so stehen sie in masse.jfs

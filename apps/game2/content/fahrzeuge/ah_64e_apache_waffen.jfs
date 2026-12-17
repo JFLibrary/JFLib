@@ -1,4 +1,4 @@
-// (Experiment) Was der AH-64E trägt: die 30-mm-Kanone in ihrer Gabel unter dem Bauch (turm, rohr, lauf), innen unter den Flügeln die Behälter mit
+// (Munster) Was der AH-64E trägt: die 30-mm-Kanone in ihrer Gabel unter dem Bauch (turm, rohr, lauf), innen unter den Flügeln die Behälter mit
 // 19 Raketen von 70 mm, außen die Starter mit je vier Lenkflugkörpern an Schienen (rakete).
 
 let M = import("ah_64e_apache_masse.jfs")

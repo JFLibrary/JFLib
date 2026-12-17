@@ -47,6 +47,13 @@ pub fn ordner() -> Option<String> {
     kandidaten.into_iter().find(|d| plat::file_exists(&format!("{d}/welt/nah/world.pack")) == 1)
 }
 
+/// the folder of the training area's models (apps/game2/tools/munster.py bakes them apart from the town's into build/game2-munster and links it):
+/// --munster DIR, else game2-munster in the program's folder.  None: there is no training area in the menu
+pub fn munster() -> Option<String> {
+    let neben = plat::current_exe().and_then(|e| { let e = e.replace(['\\'], "/"); e.rfind('/').map(|k| format!("{}/game2-munster", &e[..k])) });
+    crate::arg("--munster").into_iter().chain(neben).find(|d| plat::file_exists(&format!("{d}/munster_boden/model.glb")) == 1)
+}
+
 /// (S35) the whole town beside the program, if it is baked and linked there (the tests that must run in all of it)
 pub fn stadt() -> Option<String> {
     let exe = plat::current_exe()?.replace(['\\'], "/");
@@ -60,6 +67,8 @@ pub struct Welt {
     pub dir: String,
     /// where the models lie (the same folder; a test's world has cells of its own)
     pub modelle: String,
+    /// the training area's models, if they are baked (munster())
+    pub munster: Option<String>,
     pub nah: Pack,
     pub fern: Pack,
     pub koll: Pack,
@@ -111,7 +120,7 @@ impl Welt {
             let o = format!("{dir}/{n}");
             glb(&o, !hat_bilder(&o))
         };
-        Ok(Welt { dir: String::from(dir), modelle: String::from(dir), nah, fern, koll, werkstatt: modell("werkstatt")?, figur: modell("figur")?, auto: modell("auto")? })
+        Ok(Welt { dir: String::from(dir), modelle: String::from(dir), munster: munster(), nah, fern, koll, werkstatt: modell("werkstatt")?, figur: modell("figur")?, auto: modell("auto")? })
     }
 
     /// (wave 5) a further model of the game by its name in content/modelle.txt; None: this world was baked without it
@@ -195,6 +204,15 @@ impl Welt {
 
     pub fn modell_ordner(&self, name: &str) -> String {
         format!("{}/modelle/{name}", self.modelle)
+    }
+
+    /// one of the training area's models: whether it is baked, its folder
+    pub fn hat_munster(&self, name: &str) -> bool {
+        self.munster.is_some() && plat::file_exists(&format!("{}/model.glb", self.munster_ordner(name))) == 1
+    }
+
+    pub fn munster_ordner(&self, name: &str) -> String {
+        format!("{}/{name}", self.munster.as_deref().unwrap_or(""))
     }
 
     /// (before wave 5, S22) what the cells hold on the ground, [x0, z0, x1, z1]: every cell's square and its content (a cell

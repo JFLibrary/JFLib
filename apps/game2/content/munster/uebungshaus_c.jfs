@@ -1,4 +1,4 @@
-// (Experiment) Übungshaus C, 10 x 18 m, zwei hohe Geschosse, 7,5 m mit der Brüstung: das große am Ende der Straße.  Vorn (+z) eine Einfahrt von 3,8 m,
+// (Munster) Übungshaus C, 10 x 18 m, zwei hohe Geschosse, 7,5 m mit der Brüstung: das große am Ende der Straße.  Vorn (+z) eine Einfahrt von 3,8 m,
 // dahinter eine Halle, hinten Räume und die Treppe; oben ein Saal mit Stützen, ein Stück der linken Wand ist herausgeschossen.
 //   modeltool uebungshaus_c.jfs --out DIR --cameras --tex 1024 [--param kaesten=1]
 let h = import("haus.jfs")

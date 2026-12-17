@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien der Fahrzeuge auf dem Fahrgestell des Leopard 1 (leopard1_*.jfs): der Dreifarb-Fleckentarn der NATO (Bronzegrün,
+// (Munster) Die Materialien der Fahrzeuge auf dem Fahrgestell des Leopard 1 (leopard1_*.jfs): der Dreifarb-Fleckentarn der NATO (Bronzegrün,
 // Lederbraun, Teerschwarz), heil und angebrannt; seine Farben allein (Räder, Kleinteile, Rohre); die Kette; was nach einem Brand bleibt.  Das
 // Übrige: panzer_material.jfs.  Ein Fahrzeug nimmt sie mit all() und braucht nur für seine Besonderheiten eigene.
 let _defs = [

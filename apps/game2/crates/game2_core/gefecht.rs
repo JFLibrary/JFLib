@@ -1,4 +1,4 @@
-// gefecht -- (experiment) all the tanks: where they stand, the shells in the air, what a hit does, how a tank ends, what its crew mends
+// gefecht -- (Munster) all the tanks: where they stand, the shells in the air, what a hit does, how a tank ends, what its crew mends
 //
 //   Gefecht      the tanks, the shells, what happened (Vorfall: for the picture and the ears), the fight
 //   vor_schritt  before the physics' step: the player's hands and the crews', the shots, the shells' way of this tick, the fires

@@ -1,4 +1,4 @@
-// bauart -- (experiment) the kinds of vehicles: what the models' files say of them (content/fahrzeuge/NAME_masse.jfs, NAME_panzerung.jfs;
+// bauart -- (Munster) the kinds of vehicles: what the models' files say of them (content/fahrzeuge/NAME_masse.jfs, NAME_panzerung.jfs;
 // PANZER.md and FAHRZEUG.md explain both); which there are and what they can do: arten.rs
 //
 //   Bauart     its dimensions, its armour as convex bodies with a thickness for each face, the parts inside, its values

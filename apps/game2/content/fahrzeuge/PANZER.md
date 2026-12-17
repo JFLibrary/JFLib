@@ -1,4 +1,4 @@
-# Ein Panzer für das Spiel (Experiment)
+# Ein Panzer für das Spiel (Munster)
 
 Der Bauplan, dem jeder Panzer folgt: welche Dateien er hat, in welchen Gruppen das Modell entsteht, welche Zahlen das Spiel aus ihm
 liest, wie Panzerung und innere Teile beschrieben sind und was seine zwei Wracks zeigen. Das Vorbild ist der Tiger (`tiger*.jfs`).
@@ -141,7 +141,7 @@ Unterseite mit Kranz und abgerissenem Drehkorb, die Wanne unter ihm ein offenes,
 
 Ein Wrack ist erkennbar dasselbe Fahrzeug: Es entsteht aus den Funktionen des heilen, mit Weglassen, Drehen, Verbiegen und anderem Material.
 
-Alle zwölf Modelle (heil, `_wrack1`, `_wrack2`) stehen in `content/modelle.txt`; `python apps/game2/tools/panzer.py [NAME ..]` backt nur sie
+Alle zwölf Modelle (heil, `_wrack1`, `_wrack2`) stehen in `content/modelle.txt`; `python apps/game2/tools/munster.py [NAME ..]` backt nur sie
 in eine Stadt, die es schon gibt.
 
 ## Im Spiel

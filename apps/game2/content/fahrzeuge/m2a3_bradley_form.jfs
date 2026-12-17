@@ -1,4 +1,4 @@
-// (Experiment) Die Form des M2A3 Bradley: die Umrisse von Wanne und Turm und was Wanne, Turm, Gelenke und Wracks teilen.  Das kleine Werkzeug
+// (Munster) Die Form des M2A3 Bradley: die Umrisse von Wanne und Turm und was Wanne, Turm, Gelenke und Wracks teilen.  Das kleine Werkzeug
 // (Tafeln, Winkelspiegel, Gitter, Schäkel) ist das des Puma (puma_form.jfs), unverändert.
 
 let ht = import("../stilprobe/haus_teile.jfs")

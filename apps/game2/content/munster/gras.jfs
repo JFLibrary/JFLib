@@ -1,4 +1,4 @@
-// (Experiment) Ein Stück trockenes Heidegras (Drahtschmiele), 2,5 x 2,5 m: dünne strohfarbene Büschel, 0,25 bis 0,5 m hoch, mit lockeren
+// (Munster) Ein Stück trockenes Heidegras (Drahtschmiele), 2,5 x 2,5 m: dünne strohfarbene Büschel, 0,25 bis 0,5 m hoch, mit lockeren
 // Rispen.  variante=1,2; stufe=1: dasselbe Stück für weiter weg
 //   modeltool gras.jfs --param variante=1 [--param stufe=1] --out DIR --cameras --tex 1024
 let k = import("kraut.jfs")

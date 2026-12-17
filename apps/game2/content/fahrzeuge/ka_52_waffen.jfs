@@ -1,4 +1,4 @@
-// (Experiment) Die Waffen der Ka-52: rechts am Rumpf die 30-mm-Kanone in ihrer Lafette, die nur wenige Grad schwenkt (turm, rohr, lauf), unter den Flügeln
+// (Munster) Die Waffen der Ka-52: rechts am Rumpf die 30-mm-Kanone in ihrer Lafette, die nur wenige Grad schwenkt (turm, rohr, lauf), unter den Flügeln
 // innen die Behälter mit je 20 ungelenkten Raketen, außen die Starter mit je sechs Rohren, darin die Lenkflugkörper (rakete).
 
 let M = import("ka_52_masse.jfs")

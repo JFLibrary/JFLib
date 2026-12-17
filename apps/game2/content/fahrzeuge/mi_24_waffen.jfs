@@ -1,4 +1,4 @@
-// (Experiment) Die Waffen der Mi-24: das vierläufige 12,7-mm-Maschinengewehr in seinem runden Turm unter dem Bug (turm, rohr, lauf), unter den Flügeln innen und in
+// (Munster) Die Waffen der Mi-24: das vierläufige 12,7-mm-Maschinengewehr in seinem runden Turm unter dem Bug (turm, rohr, lauf), unter den Flügeln innen und in
 // der Mitte Behälter mit je 20 ungelenkten Raketen, an den Spitzen eine Platte mit zwei Startrohren, darin die Lenkflugkörper (rakete).
 
 let M = import("mi_24_masse.jfs")

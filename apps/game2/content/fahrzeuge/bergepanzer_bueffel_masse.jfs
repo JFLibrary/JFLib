@@ -1,4 +1,4 @@
-// (Experiment) Die Maße des Bergepanzers 3 Büffel: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
+// (Munster) Die Maße des Bergepanzers 3 Büffel: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
 // Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
 let NAME = "Büffel"
 let ANTRIEB = "kette"

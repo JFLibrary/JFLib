@@ -1,4 +1,4 @@
-// (Experiment) Die Maße des Schützenpanzers M2A3 Bradley: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
+// (Munster) Die Maße des Schützenpanzers M2A3 Bradley: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
 // Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
 // Das Vorbild: 6,55 m lang, 3,60 m breit mit der Zusatzpanzerung, das Dach des Turms auf 2,57 m, sein Visier auf 2,97 m, der Kopf des Kommandanten
 // darüber; Auflage der Kette 3,91 m, Spur 2,44 m, Kette 533 mm breit mit Gliedern zu 152 mm, Drehkranz 1,52 m; der Turm sitzt rechts der Mitte.

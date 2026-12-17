@@ -1,4 +1,4 @@
-// (Experiment) Der Übungsplatz: die Materialien seiner Modelle, aus den erzeugten Texturen von modeltool (apps/modeltool/src/texgen_munster.rs
+// (Munster) Der Übungsplatz: die Materialien seiner Modelle, aus den erzeugten Texturen von modeltool (apps/modeltool/src/texgen_munster.rs
 // für Heide, Bäume, Beton, Blech, Draht; texgen.rs für Putz, Lack, Glas).
 //
 //   nimm(["heide_masse", "heide_aehren"])       diese Materialien festlegen (ein Modell nennt nur, was es braucht)

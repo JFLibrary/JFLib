@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur des M1A2: der Sandton, heil und angebrannt; das Übrige: panzer_material.jfs
+// (Munster) Die Materialien nur des M1A2: der Sandton, heil und angebrannt; das Übrige: panzer_material.jfs
 let _defs = [
   ["abrams_tarn", {texture: "armor_paint", color: "#b9a27c", tile: 3.2, wear: 0.75, seed: 71}],
   ["abrams_angebrannt_tarn", {texture: "burnt", color: "#b9a27c", color2: "#a58f6c", tile: 3.2, wear: 0.54, seed: 72}],

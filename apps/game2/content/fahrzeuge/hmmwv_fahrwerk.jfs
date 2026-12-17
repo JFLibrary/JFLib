@@ -1,4 +1,4 @@
-// (Experiment) Das Fahrwerk des HMMWV: die großen Räder mit ihren Naben, die Einzelradaufhängung mit Untersetzung am Rad, Rahmen, Getriebe, Wellen,
+// (Munster) Das Fahrwerk des HMMWV: die großen Räder mit ihren Naben, die Einzelradaufhängung mit Untersetzung am Rad, Rahmen, Getriebe, Wellen,
 // Auspuff und Tank.
 
 let ht = import("../stilprobe/haus_teile.jfs")

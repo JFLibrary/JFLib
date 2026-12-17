@@ -1,4 +1,4 @@
-// (Experiment) Hubschrauberhalle, 34 x 26 m, 9,4 m hoch: ein flaches Tonnendach aus Blech auf Bogenbindern, die Giebel verkleidet, vorn (+z) ein
+// (Munster) Hubschrauberhalle, 34 x 26 m, 9,4 m hoch: ein flaches Tonnendach aus Blech auf Bogenbindern, die Giebel verkleidet, vorn (+z) ein
 // Tor von 25 x 5,9 m, dessen sechs Schiebeflügel ganz offen stehen.  Innen heller Boden, Strahler, Hebebühne, Wagen.  Die Kästen in masse.jfs.
 //   modeltool hangar.jfs --out DIR --cameras --tex 1024
 let w = import("werkzeug.jfs")

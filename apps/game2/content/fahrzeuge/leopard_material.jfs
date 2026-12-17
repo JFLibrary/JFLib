@@ -1,4 +1,4 @@
-// (Experiment) Die Materialien nur des Leopard 2: der Dreifarb-Fleckentarn der NATO (modeltool: camo_nato: Bronzegrün, Lederbraun, Teerschwarz),
+// (Munster) Die Materialien nur des Leopard 2: der Dreifarb-Fleckentarn der NATO (modeltool: camo_nato: Bronzegrün, Lederbraun, Teerschwarz),
 // heil und angebrannt; seine drei Farben allein (Räder, Kleinteile, das Rohr); die Kette, dunkler als die der alten; das Übrige: panzer_material.jfs
 let _defs = [
   ["leopard_tarn", {texture: "camo_nato", color: "#4b543a", color2: "#574536", tile: 3.8, wear: 0.45, seed: 9}],

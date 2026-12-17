@@ -1,4 +1,4 @@
-// bild_panzer -- (experiment) the tanks in the scene (szene.rs): the models' groups (content/fahrzeuge/NAME.jfs teile=1, each in its own
+// bild_panzer -- (Munster) the tanks in the scene (szene.rs): the models' groups (content/fahrzeuge/NAME.jfs teile=1, each in its own
 // frame) put where game2_core's panzer.rs says, their wrecks, and what flies about them: flashes, sparks, smoke, dust, fire
 //
 //   Gefechtsbild  what a picture needs of all of them, mixed between two ticks
@@ -30,9 +30,6 @@ use render3d::{Emitter, EmitterId, Instance, InstanceId, Light, Material, Materi
 use crate::fuhrpark::{transform, Lader, Modell, Vorrat};
 use crate::welt::Welt;
 
-/// the first model's name in content/modelle.txt (a world without it has no tanks)
-pub const NAME: &str = "tiger";
-
 /// the groups by the beginning of their parts' names (the longer names first)
 const GRUPPEN: [&str; 21] = ["rumpf", "rotor 1", "rotor 2", "heckrotor", "rakete", "wrack wanne", "wrack turm", "wanne", "bugmg", "turm", "rohr", "laufrad a", "laufrad b", "lauf", "luke", "antenne", "treibrad", "leitrad", "stuetzrolle", "kette", "schwinge"];
 
@@ -45,19 +42,19 @@ fn gruppierung(b: &Bauart) -> crate::fuhrpark::Gruppierung {
     Arc::new(move |name: &str| namen.iter().find(|g| name.starts_with(g.as_str()) && name[g.len()..].starts_with(' ')).cloned())
 }
 
-/// game2 --modell-fertig NAME,..: the vehicles' models made ready to be read fast (tools/panzer.py)
+/// game2 --modell-fertig NAME,..: the vehicles' models made ready to be read fast (tools/munster.py)
 pub fn fertig_machen(namen: &str) -> Result<(), String> {
-    let dir = crate::welt::ordner().ok_or("keine gebackene Welt")?;
+    let dir = crate::welt::munster().ok_or("kein gebackener Übungsplatz (python apps/game2/tools/munster.py)")?;
     let bau = Bauart::alle()?;
     for n in namen.split(',') {
         if n.starts_with("munster_") {
-            let bytes = crate::bild_munster::fern_schreiben(&alloc::format!("{dir}/modelle/{n}"), n)?;
+            let bytes = crate::bild_munster::fern_schreiben(&alloc::format!("{dir}/{n}"), n)?;
             crate::out(&alloc::format!("{n}: {:.1} MB Fernbild\n", bytes as f64 / 1e6));
             continue;
         }
         let stamm = n.trim_end_matches("_wrack1").trim_end_matches("_wrack2");
         let b = bau.iter().find(|b| b.art.datei() == stamm).ok_or_else(|| alloc::format!("{n}: kein Fahrzeug aus arten.rs"))?;
-        let bytes = crate::fuhrpark::fertig_schreiben(&alloc::format!("{dir}/modelle/{n}"), &gruppierung(b))?;
+        let bytes = crate::fuhrpark::fertig_schreiben(&alloc::format!("{dir}/{n}"), &gruppierung(b))?;
         crate::out(&alloc::format!("{n}: {:.1} MB\n", bytes as f64 / 1e6));
     }
     Ok(())
@@ -605,28 +602,24 @@ fn auspuff(b: &Bauart) -> [f64; 3] {
 }
 
 impl Teile {
-    /// None: a world baked without the models
-    pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt, heide: bool) -> Result<Option<Teile>, String> {
-        if !welt.hat_modell(NAME) {
-            return Ok(None);
-        }
+    /// only for the training area: the town has none of them
+    pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt) -> Result<Teile, String> {
         let t0 = plat::time_us();
         let e = |x: gpu::GpuError| alloc::format!("Panzer: {x}");
         let bau = Bauart::alle()?;
         let mut v = Vorrat::default();
         // every kind that is there, its two wrecks after it
-        // (in the town only those that stand there)
-        let da: Vec<Art> = Art::ALLE.into_iter().filter(|a| (heide || crate::app::PANZER.iter().any(|p| p.0 == *a)) && welt.hat_modell(a.datei())).collect();
+        let da: Vec<Art> = Art::ALLE.into_iter().filter(|a| welt.hat_munster(a.datei())).collect();
         let mut namen: Vec<(usize, usize, String)> = Vec::new();
         for a in &da {
             for (k, n) in ["", "_wrack1", "_wrack2"].into_iter().enumerate() {
                 let n = alloc::format!("{}{n}", a.datei());
-                if welt.hat_modell(&n) {
+                if welt.hat_munster(&n) {
                     namen.push((a.nr(), k, n));
                 }
             }
         }
-        let mut l = Lader::neu(namen.iter().map(|n| (welt.modell_ordner(&n.2), Some(gruppierung(&bau[n.0])))).collect());
+        let mut l = Lader::neu(namen.iter().map(|n| (welt.munster_ordner(&n.2), Some(gruppierung(&bau[n.0])))).collect());
         let mut arten: Vec<Option<Artteile>> = (0..Art::ALLE.len()).map(|_| None).collect();
         for (art, k, name) in &namen {
             let Some(mut f) = l.naechstes()? else { return Err(alloc::format!("{name}: das Modell fehlt")) };
@@ -650,10 +643,10 @@ impl Teile {
             }
         }
         let wolken = wolken(s).map_err(e)?;
-        if crate::flag("--panzer-bilder") || heide {
+        {
             crate::out(&alloc::format!("  die Panzer: {} Modelle, {} Dreiecke in den Gruppen, {:.1} MB Texturen, {:.1} s\n", namen.len(), v.dreiecke, v.texel as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6));
         }
-        Ok(Some(Teile {
+        Ok(Teile {
             bau,
             arten,
             eins: Vec::new(),
@@ -675,7 +668,7 @@ impl Teile {
             lampen: s.lights().to_vec(),
             leuchtet: false,
             blitze: Vec::new(),
-        }))
+        })
     }
 
     /// the instances of one more tank, all of them under the ground

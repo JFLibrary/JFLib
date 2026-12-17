@@ -1,4 +1,4 @@
-// (Experiment) Der Turm des Leopard 2 A7V: die Pfeilpanzerung vorn, Seitenmodule, das lange Heck mit Abblasplatten und Kühlanlage, Optiken,
+// (Munster) Der Turm des Leopard 2 A7V: die Pfeilpanzerung vorn, Seitenmodule, das lange Heck mit Abblasplatten und Kühlanlage, Optiken,
 // Luken, Waffenstation, Nebelwerfer; die schmale Blende, das Rohr L/55 und der Deckel des Kommandanten (PANZER.md sagt, in welchem Bezug).
 
 let ht = import("../stilprobe/haus_teile.jfs")

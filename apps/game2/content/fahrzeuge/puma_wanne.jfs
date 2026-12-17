@@ -1,4 +1,4 @@
-// (Experiment) Die Wanne des Puma mit allem, was auf ihr sitzt, samt dem Kampfraum hinten, und die Antenne (PANZER.md sagt, in welchem Bezug).
+// (Munster) Die Wanne des Puma mit allem, was auf ihr sitzt, samt dem Kampfraum hinten, und die Antenne (PANZER.md sagt, in welchem Bezug).
 // Was an beiden Seiten sitzt, heißt " l" (links, +x) und " r"; die Module der Flanken haben eine Nummer von vorn: das Wrack lässt einzelne weg.
 
 let ht = import("../stilprobe/haus_teile.jfs")

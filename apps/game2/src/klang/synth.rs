@@ -106,7 +106,7 @@ pub enum Ton {
     Absprung,
     /// lands on both feet
     Landung(Grund),
-    // ---- (experiment) the Tiger's gun, its shell in a wall
+    // ---- (Munster) the Tiger's gun, its shell in a wall
     Kanone,
     Einschlag,
     /// a shot of a machine gun, a new belt put in
