@@ -476,7 +476,12 @@ impl Ki {
         let ruhe = 1.0 / (1.0 + 0.45 * self.gesehen.max(0.0) + 0.35 * self.schuesse as f64);
         let um = weit * FEHLER * ruhe * if rechner { 0.45 } else { 1.0 } * if p.optik_ganz() { 1.0 } else { 3.0 } + 0.10 * v * ruhe;
         // (a tank's gun is not made for what flies)
-        let um = um + if z.luft && !self.radar { (0.012 * weit + 0.06 * v) * if w.tempo > 0.0 { 0.35 } else { 1.0 } } else { 0.0 };
+        let um = um + match z.luft {
+                true if !self.radar => (0.012 * weit + 0.06 * v) * if w.tempo > 0.0 { 0.35 } else { 1.0 },
+                // (a radar's crew fires itself in: wide at first, dead on after some seconds)
+                true => 0.030 * weit * (1.0 - self.gesehen / 8.0).max(0.0),
+                false => 0.0,
+            };
         let quer = Vec3::new(punkt.z - zapfen.z, 0.0, -(punkt.x - zapfen.x)).normalize_or_zero();
         let ziel = punkt + z.tempo * t + Vec3::new(0.0, 0.5 * 9.81 * t * t + self.fehler[1] * um * 0.7, 0.0) + quer * (self.fehler[0] * um);
         let soll = im_rumpf(l, ziel - zapfen);

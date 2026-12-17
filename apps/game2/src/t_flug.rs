@@ -40,6 +40,9 @@ pub fn run(c: &mut Ctx) {
             grenze(c, art)?;
             gefecht(c, art)?;
         }
+        for art in Art::ALLE.into_iter().filter(|a| a.werte().radar) {
+            flak(c, art)?;
+        }
         Ok(())
     };
     if let Err(e) = alle() {
@@ -326,6 +329,43 @@ fn gefecht(c: &mut Ctx, art: Art) -> Result<(), String> {
         c.note(&format!("{n} gegen {}: nach {:.0} s: {}; bis {oben:.0} m hoch, Schüsse je Waffe {:?}", gegner.name(), t as f64 * DT, stand.join(", "), &schuesse[..p_waffen(art)]));
         c.check(oben > 30.0 && schuesse.iter().sum::<u32>() > 0, || format!("{n}: seine Besatzung fliegt und schießt nicht"));
     }
+    Ok(())
+}
+
+/// what a gun with a radar does to a helicopter that flies past 600 m away, 50 m up
+fn flak(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let n = art.name();
+    let Some(opfer) = Art::ALLE.into_iter().find(|a| a.fliegt() && a.seite() != art.seite()) else { return Ok(()) };
+    let mut s = ebene()?;
+    let o = (Vec3::new(X, 0.0, 0.0), -0.5 * core::f64::consts::PI);
+    s.panzer_dazu(opfer, o, o);
+    let f = (Vec3::new(X + 250.0, 0.0, -600.0), core::f64::consts::PI);
+    s.panzer_dazu(art, f, f);
+    lauf(&mut s, 60, &Eingabe::default());
+    s.benutzen("panzer:0");
+    for _ in 0..60 * 40 {
+        s.tick(&hoch());
+        if lage(&s).pos.y > 45.0 {
+            break;
+        }
+    }
+    s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });
+    let (mut t, mut erster, mut getroffen) = (0, 0, 0);
+    while t < 60 * 60 && s.gefecht.as_ref().is_some_and(|g| g.sieger.is_none()) {
+        s.tick(&Eingabe { vor: 1.0, ..Eingabe::default() });
+        t += 1;
+        let g = s.gefecht.as_ref().ok_or("gefecht")?;
+        if erster == 0 && g.panzer[1].schuss.is_some() {
+            erster = t;
+        }
+        if getroffen == 0 && g.panzer[0].schaden.struktur < 1.0 {
+            getroffen = t;
+        }
+    }
+    let g = s.gefecht.as_ref().ok_or("gefecht")?;
+    let schuesse = g.panzer[1].schuss.map_or(0, |x| x.nr);
+    c.note(&format!("{n} gegen {} im Vorbeiflug: der erste Schuss nach {:.1} s, der erste Treffer nach {:.1} s, am Ende ({:.1} s) {:.0} %, {schuesse} Schüsse", opfer.name(), erster as f64 * DT, getroffen as f64 * DT, t as f64 * DT, 100.0 * g.panzer[0].schaden.struktur));
+    c.check(getroffen > 0 && g.panzer[0].zerstoert(), || format!("{n}: es holt den Hubschrauber nicht herunter"));
     Ok(())
 }
 
