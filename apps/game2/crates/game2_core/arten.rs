@@ -222,6 +222,29 @@ const BMP_3: Werte = Werte {
     ..PUMA
 };
 
+/// two barrels and two radars on the hull of a Leopard 1: nothing flies near it for long
+const GEPARD: Werte = Werte {
+    masse: 47_500.0,
+    vor: 18.0,
+    zurueck: 6.7,
+    anzug: 2.4,
+    kraft: 12.9,
+    wenden: 0.72,
+    drehzahl: [750.0, 2200.0],
+    turm_tempo: 90.0 * GRAD,
+    turm_auf: 5.0,
+    rohr_tempo: 45.0 * GRAD,
+    rohr_auf: 4.0,
+    rohr: [-10.0 * GRAD, 85.0 * GRAD],
+    zoom: [1.5, 4.0, 10.0],
+    zoom_tempo: [0.55, 0.22, 0.08],
+    radar: true,
+    waffen: &[KDA_35],
+    gurt: 0,
+    mg_vorrat: 0,
+    ..LEOPARD
+};
+
 // ---- on wheels (wenden has no meaning: they steer)
 
 const BOXER: Werte = Werte {
@@ -415,6 +438,22 @@ const MI_24: Werte = Werte {
     ..KA_52
 };
 
+/// narrow and armoured, its cannon looks far to both sides, sixteen missiles at its wings
+const MI_28N: Werte = Werte {
+    masse: 10_900.0,
+    vor: 82.0,
+    zurueck: 22.0,
+    anzug: 6.2,
+    kraft: 13.0,
+    wenden: 1.2,
+    turm_tempo: 90.0 * GRAD,
+    rohr_tempo: 70.0 * GRAD,
+    schwenk: 110.0 * GRAD,
+    rohr: [-40.0 * GRAD, 13.0 * GRAD],
+    waffen: &[A42_30, RAKETE_80, ATAKA],
+    ..KA_52
+};
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -468,6 +507,8 @@ arten! {
     LkwHx "lkw_man_hx" "LKW HX" "In den LKW steigen" 0 LKW_HX;
     Bmp3 "bmp_3" "BMP-3" "In den BMP-3 steigen" 1 BMP_3;
     Mi24 "mi_24" "Mi-24" "In die Mi-24 steigen" 0 MI_24;
+    Mi28N "mi_28n" "Mi-28N" "In die Mi-28N steigen" 1 MI_28N;
+    Gepard "flakpanzer_gepard" "Gepard" "In den Gepard steigen" 0 GEPARD;
 }
 
 impl Art {
