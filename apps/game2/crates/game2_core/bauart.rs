@@ -546,22 +546,22 @@ impl Bauart {
         let mut gelenke: Vec<Gelenk> = Vec::new();
         for (i, g) in d.get("GELENKE").and_then(|v| v.liste()).unwrap_or(&[]).iter().enumerate() {
             let fehlt = |n: &str| format!("GELENKE {i}: {n} fehlt");
-            let t = |n: &str| g.get(n).and_then(|v| v.text()).ok_or_else(|| fehlt(n));
+            let wort = |n: &str| g.get(n).and_then(|v| v.text()).ok_or_else(|| fehlt(n));
             let f = |n: &str| g.get(n).and_then(|v| v.zahl()).ok_or_else(|| fehlt(n));
             let v = |n: &str| g.get(n).and_then(|v| v.zahlen::<3>()).map(v3).ok_or_else(|| fehlt(n));
-            let an = match t("an")? {
+            let an = match wort("an")? {
                 "wanne" | "rumpf" => An::Wanne,
                 "turm" => An::Turm,
                 "rohr" => An::Rohr,
                 n => An::Gelenk(gelenke.iter().position(|g| g.name == n).ok_or_else(|| format!("GELENKE {i}: hängt an {n}, das vor ihm stehen muss"))?),
             };
-            let art = match t("art")? {
+            let art = match wort("art")? {
                 "dreh" => Bewegung::Dreh,
                 "schub" => Bewegung::Schub,
                 "dauer" => Bewegung::Dauer,
                 a => return Err(format!("GELENKE {i}: art {a}")),
             };
-            let nutzen = match t("nutzen")? {
+            let nutzen = match wort("nutzen")? {
                 "tuer" | "rampe" | "plane" | "bordwand" | "haube" | "luke" => Nutzen::Auf,
                 "arm" => Nutzen::Arm,
                 "werfer" => Nutzen::Werfer,
@@ -572,7 +572,7 @@ impl Bauart {
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
-            gelenke.push(Gelenk { name: String::from(t("name")?), an, ort: v("ort")?, achse: v("achse")?, art, von: f("von")? * k, bis: f("bis")? * k, ruhe: f("ruhe")? * k, tempo: f("tempo")? * k, nutzen, lot: matches!(g.get("lot"), Some(Wert::Bool(true))), hubseil: g.get("hubseil").and_then(|v| v.liste()).unwrap_or(&[]).iter().filter_map(|v| v.zahlen::<2>()).collect() });
+            gelenke.push(Gelenk { name: String::from(wort("name")?), an, ort: v("ort")?, achse: v("achse")?, art, von: f("von")? * k, bis: f("bis")? * k, ruhe: f("ruhe")? * k, tempo: f("tempo")? * k, nutzen, lot: matches!(g.get("lot"), Some(Wert::Bool(true))), hubseil: g.get("hubseil").and_then(|v| v.liste()).unwrap_or(&[]).iter().filter_map(|v| v.zahlen::<2>()).collect() });
         }
         let mut werkzeuge = Vec::new();
         for w in d.get("WERKZEUGE").and_then(|v| v.liste()).unwrap_or(&[]) {
