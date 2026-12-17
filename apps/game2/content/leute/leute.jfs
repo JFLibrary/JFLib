@@ -1,0 +1,599 @@
+// Die Leute der Stadt (Spiel 2, Welle 5): Männer, Frauen und Kinder von 1912 aus den Bausteinen von mensch.jfs, je in drei
+// Stufen und mit Teilen, die nur manche tragen (Hüte, Bärte, Körbe).
+//   --param art=arbeiter | buerger | dame | magd | alter | junge | maedchen
+//   --param stufe=0 | 1 | 2      nur diese Stufe, mit der Passung und der Bewegung als Regeln des Modells (so prüft man sie); ohne:
+//                                alle drei ineinander, wie das Spiel sie bekommt (content/modelle.txt)
+//   --param spiel=NAME,NAME      nur diese Spielarten (ohne: die erste jeder Gruppe, zum Ansehen)
+//   --param pose=NAME            eine Pose aus bewegungen.jfs (clip_N) ansehen
+//   modeltool leute.jfs --param art=dame --param stufe=0 --beauty --pruefen --bewegung
+let M = import("mensch.jfs")
+let G = import("../spiel/gang.jfs")
+let B = import("pruefung.jfs")
+
+let art = params.get("art", "arbeiter")
+let stufe = params.get("stufe", "alle")
+let POSE = params.get("pose", "")
+model.name("Leute: ${art}")
+M.stoffe()
+
+// die Spielarten je Mensch: Gruppen, aus denen das Spiel je eine wählt (src/bild_leute.rs hat dieselben Namen)
+let SPIEL = {
+  arbeiter: [["muetze", "kahl"], ["schnurrbart", "glatt"]],
+  buerger: [["melone", "strohhut"], ["schnurrbart", "vollbart", "glatt"], ["stock", "zeitung", "leer"]],
+  dame: [["grosser_hut", "kleiner_hut"], ["tasche", "leer"]],
+  magd: [["kopftuch", "dutt"], ["korb", "leer"]],
+  alter: [["hut", "kahl"], ["vollbart", "schnurrbart"], ["stock", "leer"]],
+  junge: [["muetze", "kahl"]],
+  maedchen: [["strohhut", "schleife"]],
+}
+
+/// der Schnurrbart der Stilprobe, oder ein voller Bart
+fn bart(g) {
+  if g.d == 2 { return }
+  let q = M.kopf_von("mann")
+  for s in [1, -1] {
+    let h = M.fig.bart_haelfte(q.k3).mesh(g.l)
+    M.dazu(g, "haar", "schnurrbart_" + (s > 0 ? "l" : "r"), M.ans(g.m, s > 0 ? h : h.mirror("x")), "kopf", "schnurrbart")
+  }
+}
+
+fn vollbart(g) {
+  if g.d == 2 { return }
+  let q = M.kopf_von("mann")
+  // Reihen von den Schläfen um das Kinn: oben die Linie der Wange und der Unterlippe, unten unter dem Kinn, dort voller
+  let haut = q.k.mesh(1)
+  let nk = g.d == 0 ? 16 : 8
+  let nr = g.d == 0 ? 5 : 3
+  let wange = [[0, 1.584], [14, 1.586], [26, 1.604], [48, 1.622], [70, 1.638], [88, 1.668]]
+  let reihen = []
+  for i in 0..(nr + 1) {
+    let t = float(i) / nr
+    let pts = []
+    for k in 0..(nk + 1) {
+      let w = -88 + 176.0 * k / nk
+      let a = math.abs(w)
+      let y = 1.668
+      for z in 1..len(wange) {
+        if a <= wange[z][0] {
+          y = wange[z - 1][1] + (wange[z][1] - wange[z - 1][1]) * (a - wange[z - 1][0]) / (wange[z][0] - wange[z - 1][0])
+          break
+        }
+      }
+      let unten = 1.548 + 0.07 * math.pow(a / 88, 2.0)
+      pts.push([0.12 * math.sin_deg(w) * (1 - 0.25 * t), y + (unten - y) * t, 0.13 * math.cos_deg(w) * (1 - 0.2 * t)])
+    }
+    let dicke = 0.004 + 0.011 * math.sin_deg(t * 150)
+    reihen.push([p.point + p.normal * dicke + vec(0, -0.022 * t * t * math.max(0, 1 - math.abs(p.point.x) / 0.06), 0.004 * t) for p in haut.closest(pts)])
+  }
+  let k = cage.loft(reihen, false, "none", "none").solidify(0.012, 0.5)
+  let km = k.mesh(0)
+  // (die Reihen laufen von oben nach unten: außen ist, wo die Haut nicht ist)
+  M.dazu(g, "haar", "vollbart", M.ans(g.m, km), "kopf", "vollbart")
+  for s in [1, -1] {
+    let h = M.fig.bart_haelfte(q.k3).mesh(0)
+    M.dazu(g, "haar", "oberlippe_" + (s > 0 ? "l" : "r"), M.ans(g.m, s > 0 ? h : h.mirror("x")), "kopf", "vollbart")
+  }
+}
+
+/// was jemand in der rechten oder linken Hand trägt: im Bezug der Hand der Ruhe, an den Knochen der Hand gebunden.  f(p, u, w, n) baut
+/// es aus dem Griff p, der Richtung der Hand u, der zum Daumen w und der zum Handrücken n (links; rechts gespiegelt)
+fn in_der_hand(g, s, stoff, stueck, spiel, f) {
+  let m = g.m
+  let h = M.SK0.head("hand_l")
+  let u = (h - M.SK0.head("forearm_l")).normalized()
+  let n = vec(0, 0, 1).cross(u).normalized()
+  let w = u.cross(n)
+  let p = M.am_arm(m, 1, h + u * 0.085 - n * 0.022)
+  let mesh = f(p, u, w, n)
+  M.dazu(g, stoff, stueck + (s > 0 ? "_l" : "_r"), s > 0 ? mesh : mesh.mirror("x"), "griff" + (s > 0 ? "_l" : "_r"), spiel)
+}
+
+// ---- wo die Hand in einer Pose ist: Drehungen als 3 x 3-Matrizen (Zeilen), wie model.pose sie rechnet
+fn _mm(a, b) { return [[a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j] for j in 0..3] for i in 0..3] }
+fn _mv(m, v) { return vec(m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z, m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z, m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z) }
+fn _mvt(m, v) { return vec(m[0][0] * v.x + m[1][0] * v.y + m[2][0] * v.z, m[0][1] * v.x + m[1][1] * v.y + m[2][1] * v.z, m[0][2] * v.x + m[1][2] * v.y + m[2][2] * v.z) }
+fn _euler(e) {
+  let c = [math.cos_deg(q) for q in e]
+  let s = [math.sin_deg(q) for q in e]
+  let x = [[1, 0, 0], [0, c[0], -s[0]], [0, s[0], c[0]]]
+  let y = [[c[1], 0, s[1]], [0, 1, 0], [-s[1], 0, c[1]]]
+  let z = [[c[2], -s[2], 0], [s[2], c[2], 0], [0, 0, 1]]
+  return _mm(z, _mm(y, x))
+}
+
+/// die Hand der Seite s im Stehen des Menschen: {rot, ort (des Punkts p an ihr)}
+fn hand_im_stehen(g, s, p, pose = nil) {
+  if pose == nil { pose = (art == "alter" ? B.W.clips["stehen_alt"] : G.clips["stehen"]).keys[0].pose }
+  let sk = M.skelett(g.m)
+  let n = s > 0 ? "_l" : "_r"
+  let rot = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+  let ort = sk.head("pelvis")
+  let vorher = ort
+  for b in ["pelvis", "spine_01", "spine_02", "spine_03", "clavicle" + n, "upperarm" + n, "forearm" + n, "hand" + n] {
+    let h = sk.head(b)
+    ort = ort + _mv(rot, h - vorher)
+    vorher = h
+    if pose.get(b, nil) != nil { rot = _mm(rot, _euler(pose[b])) }
+  }
+  return {rot: rot, ort: ort + _mv(rot, p - vorher)}
+}
+
+/// ein Ding, gebaut wie es an der linken Hand im Stehen hängt (der Griff im Ursprung, y nach oben, z nach vorn), in die Ruhe gedreht
+fn haengt(g, mesh, p, pose = nil) {
+  let r = hand_im_stehen(g, 1, p, pose).rot
+  // die Drehung zurück (die Transponierte) als Achse und Winkel
+  let t = r[0][0] + r[1][1] + r[2][2]
+  let w = math.acos(math.clamp((t - 1) / 2, -1, 1)) * 180 / math.pi
+  let a = vec(r[1][2] - r[2][1], r[2][0] - r[0][2], r[0][1] - r[1][0])
+  return (a.length() < 1e-9 ? mesh : mesh.rotate(w, a.normalized())).move(p)
+}
+
+/// ein Spazierstock: der Schaft hängt im Stehen senkrecht (die Hand zeigt schräg nach unten, der Arm hängt dann), ein Knauf oder
+/// eine Krücke
+fn stock(g, s, spiel, kruecke) {
+  let m = g.m
+  in_der_hand(g, s, "holz", "stock", spiel, fn(p, u, w, n) {
+    // die Spitze ein wenig vor und neben dem Fuß, 1,5 cm über dem Boden (im Gehen schwingt er mit)
+    let h = hand_im_stehen(g, 1, p).ort
+    let ab = vec(0.03, 0.015 - h.y, 0.1)
+    let l = ab.length()
+    ab = ab / l
+    let o = vec(0, 0, 0)
+    let schaft = geom.sweep(profile.circle(0.0105, g.d == 0 ? 10 : 6), [o - ab * 0.015, o + ab * l * 0.5, o + ab * l])
+    if !kruecke { return haengt(g, geom.merge(schaft, geom.sphere(0.021, g.d == 0 ? 12 : 8).move(o - ab * 0.03 - vec(0, 0.021, 0))), p) }
+    let v = vec(0, 0, 1)
+    let bogen = [o - ab * 0.015, o - ab * 0.032 + v * 0.004, o - ab * 0.04 + v * 0.026, o - ab * 0.036 + v * 0.055, o - ab * 0.024 + v * 0.078]
+    return haengt(g, geom.merge(schaft, geom.sweep(profile.circle(0.0115, g.d == 0 ? 10 : 6), bogen)), p)
+  })
+}
+
+/// ein Reisigbesen in beiden Händen (nur beim Fegen zu sehen: "?besen"), gebaut in der Pose fegen und an die linke Hand gebunden: der
+/// Stiel läuft von der rechten Hand durch die linke bis kurz über den Boden.  Beim Fegen dreht sich nur der Rumpf, beide Hände
+/// bleiben so am Stiel
+fn besen(g) {
+  let pose = B.W.clips["fegen"].keys[0].pose
+  let m = g.m
+  let h = M.SK0.head("hand_l")
+  let u = (h - M.SK0.head("forearm_l")).normalized()
+  let n = vec(0, 0, 1).cross(u).normalized()
+  let pl = M.am_arm(m, 1, h + u * 0.075 - n * 0.02)
+  let pr = vec(-pl.x, pl.y, pl.z)
+  let a = hand_im_stehen(g, 1, pl, pose).ort
+  let b = hand_im_stehen(g, -1, pr, pose).ort
+  let d = (a - b).normalized()
+  // (im Bezug der linken Hand: der Griff im Ursprung)
+  let unten = d * ((a.y - 0.2) / math.max(0.2, -d.y))
+  let seg = g.d == 0 ? 10 : 6
+  let stiel = geom.sweep(profile.circle(0.0125, seg), [b - a - d * 0.16, vec(0, 0, 0), unten + d * 0.06])
+  let reisig = M.schlauch([unten - d * 0.02, unten + d * 0.03, unten + d * 0.1, unten + d * 0.2], [[0.02, 0.02], [0.034, 0.034], [0.05, 0.042], [0.085, 0.05]], seg).mesh(g.l)
+  M.dazu(g, "holz", "besenstiel", haengt(g, stiel, pl, pose), "griff_l", "besen")
+  M.dazu(g, "korb", "reisig", haengt(g, reisig, pl, pose), "griff_l", "besen")
+}
+
+/// ein Henkelkorb, der am Griff hängt
+fn korb(g, s, spiel) {
+  let d = g.d
+  let k = g.m.arm
+  in_der_hand(g, s, "korb", "korb", spiel, fn(p, u, w, n) {
+    let seg = d == 0 ? 18 : (d == 1 ? 10 : 6)
+    let kb = cage.lathe([[0, 0.0], [0.1, 0.0], [0.125, 0.06], [0.14, 0.13], [0.146, 0.135], [0.128, 0.125], [0.11, 0.03], [0, 0.025]], seg).scale(1.25, 1, 0.68).mesh(0).smooth(50)
+    let bogen = [[-0.168, 0.08, 0], [-0.168, 0.22, 0], [-0.1, 0.325, 0], [0, 0.36, 0], [0.1, 0.325, 0], [0.168, 0.22, 0], [0.168, 0.08, 0]]
+    let henkel = geom.sweep(profile.circle(0.009, 6), bogen, false, 60)
+    return haengt(g, geom.merge(kb, henkel).rotate_y(90).move(0.045, -0.35, 0), p)
+  })
+}
+
+// ---------------------------------------------------------------- die Menschen
+
+/// der Rumpf eines Mannes (Ringe der Stilprobe); r: rx, rz
+let MANN = [{y: 0.8, rx: 0.165, rz: 0.125}, {y: 0.88, rx: 0.18, rz: 0.132}, {y: 0.98, rx: 0.172, rz: 0.124}, {y: 1.08, rx: 0.162, rz: 0.118}, {y: 1.18, rx: 0.17, rz: 0.122, z: 0.003},
+            {y: 1.28, rx: 0.188, rz: 0.128, z: 0.004}, {y: 1.37, rx: 0.205, rz: 0.118}, {y: 1.43, rx: 0.198, rz: 0.098, z: -0.004}, {y: 1.468, rx: 0.13, rz: 0.086, z: -0.003}, {y: 1.495, rx: 0.072, rz: 0.068}]
+
+/// Kragen eines Hemds: ein stehender Ring um den Hals
+fn kragen(g, stoff, hoehe = 0.045, weit = 1.0) {
+  let m = g.m
+  let y = M.hoch(m, 1.472)
+  let h = hoehe * (m.h[7] / 1.772)
+  let q = m.arm * weit * (g.d == 0 ? 1 : 1.07)
+  let n = g.d == 0 ? 12 : 8
+  if g.d == 2 { return }
+  let k = cage.loft([cage.ring([0, y, 0.002], 0.079 * q, 0.072 * q, n), cage.ring([0, y + h, 0.004], 0.067 * q, 0.065 * q, n)], true, "none", "none").solidify(0.008, 1)
+  M.dazu(g, stoff, "kragen", k.mesh(g.l), "hals")
+}
+
+/// das offene V einer Jacke oder Weste: die Hemdbrust, darüber (o.revers) die zwei Revers, die Krawatte, die Knöpfe
+fn brust(g, c3, o) {
+  if g.d == 2 { return }
+  let m = g.m
+  let y0 = M.hoch(m, o.unten)
+  let y1 = M.hoch(m, 1.455)
+  let b = o.breit * m.sx / 0.212
+  let nr = g.d == 0 ? 6 : 3
+  let reihen = [{y: y0 + (y1 - y0) * float(i) / nr, x0: -b * (0.04 + 0.96 * float(i) / nr), x1: b * (0.04 + 0.96 * float(i) / nr)} for i in 0..(nr + 1)]
+  M.dazu(g, "hemd", "brust", M.blatt(c3, reihen, 0.004, 0.006, 4).mesh(0), "rumpfblatt")
+  if o.get("krawatte", false) {
+    let kr = [{y: y0 + (y1 - y0) * (0.06 + 0.9 * float(i) / nr), x0: -0.013 - 0.007 * (1 - float(i) / nr), x1: 0.013 + 0.007 * (1 - float(i) / nr)} for i in 0..(nr + 1)]
+    M.dazu(g, "band", "krawatte", M.blatt(c3, kr, 0.009, 0.006, 2).mesh(0), "rumpfblatt")
+    M.dazu(g, "band", "knoten", geom.sphere(0.016, 8).scale(1, 1.1, 0.7).move(0, y1 - 0.02, M.vorn(c3, 0, y1 - 0.01) + 0.002), "rumpfblatt")
+  }
+  if o.get("revers", false) {
+    for s in [1, -1] {
+      // das Revers: ein Streifen am Rand des V, oben breit, mit einer Spitze
+      let rr = []
+      for i in 0..(nr + 1) {
+        let t = float(i) / nr
+        let innen = b * (0.04 + 0.92 * t)
+        let weite = 0.012 + 0.05 * math.sin_deg(math.min(1, t * 1.15) * 150) * m.sx / 0.212
+        let a = s > 0 ? innen : -(innen + weite)
+        let e = s > 0 ? innen + weite : -innen
+        rr.push({y: y0 + (y1 - y0) * t, x0: a, x1: e})
+      }
+      M.dazu(g, o.revers, "revers_" + (s > 0 ? "l" : "r"), M.blatt(c3, rr, 0.011, 0.008, 2).mesh(0), "rumpfblatt")
+    }
+  }
+  let kn = []
+  for y in o.get("knoepfe", []) { kn.push(M.knopf(g, c3, 0.0, M.hoch(m, y), 0.0085 * m.arm)) }
+  if len(kn) > 0 { M.dazu(g, "metall", "knoepfe", geom.merge(kn), "rumpfblatt") }
+}
+
+fn arbeiter(d) {
+  let g = M.neu(M.MASSE.mann, d)
+  M.kopf(g, "mann")
+  M.haende(g)
+  M.hosenbeine(g, "hose", 1.04)
+  M.schuhe(g, 0.12)
+  // die Hose bis zur Taille, darüber die Weste, das Hemd an Schultern und Ärmeln
+  M.rumpf(g, "hose", "bund", [{y: 0.82, rx: 0.15, rz: 0.115}, {y: 0.88, rx: 0.176, rz: 0.126}, {y: 0.96, rx: 0.172, rz: 0.122}, {y: 1.04, rx: 0.16, rz: 0.115}, {y: 1.1, rx: 0.15, rz: 0.108}], 1, 1, "becken")
+  let c3 = M.rumpf(g, "weste", "rumpf", [{y: 0.985, rx: 0.17, rz: 0.123}, {y: 1.0, rx: 0.175, rz: 0.126}] + [q for q in MANN if q.y > 1.0], 1.0, 1.02)
+  M.aermel(g, "hemd", 0.98, d == 2 ? 0.95 : 0.62)
+  if d < 2 {
+    // die Ärmel aufgekrempelt
+    let E = M.SK0.head("forearm_l")
+    let H = M.SK0.tail("forearm_l")
+    let a = M.am_arm(g.m, 1, E + (H - E) * 0.6)
+    let u = (H - E).normalized()
+    let w = M.schlauch([a - u * 0.022, a - u * 0.012, a + u * 0.012, a + u * 0.022], [[0.04, 0.043], [0.05, 0.054], [0.05, 0.054], [0.04, 0.043]], 8)
+    M.beide(g, "hemd", "krempe", fn(s) { let q = w.mesh(g.l); return s > 0 ? q : q.mirror("x") }, "arm")
+    let z = M.schlauch([a - u * 0.04, a + u * 0.06, M.am_arm(g.m, 1, E + (H - E) * 0.93)], [[0.036, 0.04], [0.033, 0.036], [0.028, 0.031]], 8)
+    M.beide(g, "haut", "unterarm", fn(s) { let q = z.mesh(g.l); return s > 0 ? q : q.mirror("x") }, "arm")
+    brust(g, c3, {unten: 1.2, breit: 0.075, knoepfe: [1.08, 1.13, 1.18]})
+  }
+  kragen(g, "hemd", 0.032)
+  let mz = M.fig.muetze()
+  M.dazu(g, "hut", "muetze", M.ans(g.m, mz.deckel.mesh(g.l)), "kopf", "muetze")
+  M.dazu(g, "hut", "schirm", M.ans(g.m, mz.schirm.mesh(g.l)), "kopf", "muetze")
+  M.haar(g, "mann", false, 0.0035, {spiel: "muetze"})
+  M.haar(g, "mann", true, 0.006, {spiel: "kahl"})
+  bart(g)
+  besen(g)
+  return g
+}
+
+fn buerger(d) {
+  let g = M.neu(M.MASSE.mann, d)
+  M.kopf(g, "mann")
+  M.haende(g)
+  M.hosenbeine(g, "hose", 1.0)
+  M.schuhe(g, 0.12)
+  let c3 = M.rumpf(g, "jacke", "rumpf", MANN, 1.03, 1.05, "mantel")
+  M.aermel(g, "jacke", 1.04, 0.96)
+  if d < 2 {
+    // die Manschette schaut aus dem Ärmel
+    let E = M.SK0.head("forearm_l")
+    let H = M.SK0.tail("forearm_l")
+    let k = M.schlauch([M.am_arm(g.m, 1, E + (H - E) * 0.9), M.am_arm(g.m, 1, E + (H - E) * 1.03)], [[0.036, 0.04], [0.037, 0.041]], 8)
+    M.beide(g, "hemd", "manschette", fn(s) { let q = k.mesh(g.l); return s > 0 ? q : q.mirror("x") }, "arm")
+    brust(g, c3, {unten: 1.2, breit: 0.062, revers: "jacke", krawatte: true, knoepfe: [1.02, 1.1, 1.17]})
+    // zwei Taschen mit Klappe
+    for s in [1, -1] {
+      let x = s * 0.105
+      let y = M.hoch(g.m, 0.95)
+      let t = M.blatt(c3, [{y: y - 0.02, x0: x - 0.05, x1: x + 0.05}, {y: y + 0.02, x0: x - 0.05, x1: x + 0.05}], 0.003, 0.006, 3)
+      M.dazu(g, "jacke", "tasche_" + (s > 0 ? "l" : "r"), t.mesh(0), "rumpfblatt")
+    }
+  }
+  kragen(g, "hemd", 0.055)
+  M.hut(g, "hut", "melone", [[0.078, 1.715], [0.093, 1.718], [0.097, 1.745], [0.093, 1.79], [0.07, 1.822], [0, 1.834]], {spiel: "melone"})
+  M.hut(g, "hut", "krempe", [[0.09, 1.72], [0.128, 1.73], [0.136, 1.742], [0.132, 1.744], [0.122, 1.736], [0.09, 1.728]], {spiel: "melone", ring: true})
+  M.hut(g, "band", "hutband", [[0.093, 1.724], [0.1005, 1.724], [0.1005, 1.748], [0.093, 1.748]], {spiel: "melone", ring: true})
+  M.hut(g, "stroh", "boden", [[0.08, 1.715], [0.094, 1.716], [0.095, 1.722], [0.0945, 1.788], [0.088, 1.795], [0, 1.796]], {spiel: "strohhut"})
+  M.hut(g, "stroh", "krempe", [[0.09, 1.72], [0.145, 1.72], [0.147, 1.724], [0.145, 1.728], [0.09, 1.728]], {spiel: "strohhut", ring: true})
+  M.hut(g, "band", "strohband", [[0.092, 1.727], [0.0985, 1.727], [0.0985, 1.765], [0.092, 1.765]], {spiel: "strohhut", ring: true})
+  M.haar(g, "mann", false, 0.0035)
+  bart(g)
+  vollbart(g)
+  stock(g, -1, "stock", false)
+  // die Zeitung unter der Hand, gefaltet
+  in_der_hand(g, 1, "papier", "zeitung", "zeitung", fn(p, u, w, n) { return haengt(g, geom.box(0.02, 0.27, 0.17).bevel(0.006, 1).move(0.0, -0.13, 0.03), p) })
+  return g
+}
+
+/// eine Frau: die Ringe ihres Oberkörpers (Höhen der Stilprobe), Taille, Brust, schmale Schultern
+let FRAU = [{y: 0.99, rx: 0.1, rz: 0.084}, {y: 1.06, rx: 0.113, rz: 0.096}, {y: 1.13, rx: 0.12, rz: 0.1, z: 0.004}, {y: 1.22, rx: 0.14, rz: 0.118, z: 0.016}, {y: 1.29, rx: 0.15, rz: 0.12, z: 0.016},
+            {y: 1.36, rx: 0.162, rz: 0.104, z: 0.004}, {y: 1.42, rx: 0.158, rz: 0.088, z: -0.004}, {y: 1.458, rx: 0.095, rz: 0.072, z: -0.002}, {y: 1.475, rx: 0.058, rz: 0.056}]
+/// ein langer Rock: von der Taille über die Hüften glockig bis an die Knöchel
+let ROCK = [{y: 0.1, rx: 0.27, rz: 0.3, z: -0.025}, {y: 0.28, rx: 0.235, rz: 0.265, z: -0.022}, {y: 0.5, rx: 0.2, rz: 0.215, z: -0.018}, {y: 0.7, rx: 0.182, rz: 0.178, z: -0.015}, {y: 0.86, rx: 0.172, rz: 0.15, z: -0.012},
+            {y: 0.96, rx: 0.15, rz: 0.125, z: -0.006}, {y: 1.04, rx: 0.118, rz: 0.102}, {y: 1.075, rx: 0.113, rz: 0.098}]
+
+/// das Haar einer Frau: voll um den Kopf, oben oder hinten zu einem Knoten
+fn frisur(g, hoehe, spiel = nil) {
+  M.haar(g, "frau", true, 0.014, {unten: 1.632, stirn: 1.757, spiel: spiel})
+  if g.d == 2 { return }
+  let k = cage.lathe([[0, -0.034], [0.03, -0.026], [0.043, 0], [0.032, 0.026], [0, 0.034]], g.d == 0 ? 10 : 8).scale(1, 0.85, 1)
+  M.dazu(g, "haar", "knoten", M.ans(g.m, k.rotate_x(-60).mesh(g.l).move(0, hoehe, hoehe > 1.75 ? -0.03 : -0.118)), "kopf", spiel)
+}
+
+fn dame(d) {
+  let g = M.neu(M.MASSE.frau, d)
+  M.kopf(g, "frau")
+  M.haende(g)
+  M.schuhe(g, 0.2)
+  M.rock(g, "rock", ROCK)
+  let c3 = M.rumpf(g, "bluse", "rumpf", FRAU)
+  M.aermel(g, "bluse", 0.92, 0.96, 1.1)
+  if d < 2 {
+    // der Gürtel, die Knopfleiste, eine Brosche
+    let m = g.m
+    let gu = M.huelle([{y: M.hoch(m, 1.045), rx: 0.119, rz: 0.102}, {y: M.hoch(m, 1.06), rx: 0.1195, rz: 0.1025}, {y: M.hoch(m, 1.078), rx: 0.118, rz: 0.1015}], 12)
+    M.dazu(g, "band", "guertel", gu.mesh(g.l), "rumpfblatt")
+    let leiste = M.blatt(c3, [{y: M.hoch(m, 1.09 + 0.09 * i), x0: -0.011, x1: 0.011} for i in 0..5], 0.002, 0.004, 2)
+    M.dazu(g, "bluse", "leiste", leiste.mesh(0), "rumpfblatt")
+    M.dazu(g, "metall", "brosche", M.knopf(g, c3, 0, M.hoch(m, 1.44), 0.011), "rumpfblatt")
+    kragen(g, "bluse", 0.06, 0.86)
+  }
+  frisur(g, 1.655)
+  // der große Hut mit Blumen; der kleine mit Band
+  M.hut(g, "hut", "krone", [[0.09, 1.735], [0.102, 1.74], [0.108, 1.78], [0.095, 1.818], [0, 1.83]], {spiel: "grosser_hut", neig: 3})
+  M.hut(g, "hut", "krempe", [[0.095, 1.738], [0.17, 1.748], [0.212, 1.738], [0.215, 1.742], [0.17, 1.756], [0.095, 1.748]], {spiel: "grosser_hut", neig: 3, ring: true})
+  M.hut(g, "band", "hutband", [[0.1, 1.746], [0.113, 1.746], [0.1145, 1.772], [0.102, 1.772]], {spiel: "grosser_hut", neig: 3, ring: true})
+  if d < 2 {
+    let bl = []
+    for i in 0..5 { bl.push(geom.sphere(0.021 - 0.002 * (i % 2), 8).scale(1, 0.8, 1).move(0.075 + 0.02 * math.cos_deg(i * 72), 1.757 + 0.006 * (i % 2), 0.075 + 0.024 * math.sin_deg(i * 72))) }
+    M.dazu(g, "blume", "blumen", M.ans(g.m, geom.merge(bl)), "kopf", "grosser_hut")
+  }
+  M.hut(g, "hut", "topf", [[0.092, 1.728], [0.112, 1.732], [0.122, 1.742], [0.118, 1.75], [0.105, 1.752], [0.1, 1.8], [0.08, 1.822], [0, 1.828]], {spiel: "kleiner_hut", neig: 2})
+  M.hut(g, "band", "topfband", [[0.1, 1.75], [0.109, 1.75], [0.1065, 1.778], [0.1, 1.778]], {spiel: "kleiner_hut", neig: 2, ring: true})
+  // eine Handtasche
+  in_der_hand(g, 1, "band", "tasche", "tasche", fn(p, u, w, n) {
+    let k = cage.box(0.05, 0.13, 0.17, 2, 2, 2).mesh(g.d == 0 ? 1 : 0)
+    let b = geom.sweep(profile.circle(0.005, 6), [[0, 0.12, -0.06], [0, 0.19, -0.045], [0, 0.22, 0], [0, 0.19, 0.045], [0, 0.12, 0.06]], false, 60)
+    return haengt(g, geom.merge(k, b).move(0.02, -0.22, 0), p)
+  })
+  return g
+}
+
+fn magd(d) {
+  let g = M.neu(M.MASSE.frau, d)
+  let m = g.m
+  M.kopf(g, "frau")
+  M.haende(g)
+  M.schuhe(g, 0.2)
+  let rk = M.rock(g, "rock", [{y: q.y + (q.y < 0.2 ? 0.02 : 0), rx: q.rx * 1.03, rz: q.rz * 1.02, z: q.get("z", 0)} for q in ROCK])
+  let c3 = M.rumpf(g, "bluse", "rumpf", FRAU, 1.04, 1.03)
+  M.aermel(g, "bluse", 0.98, 0.9)
+  // die Schürze: ein Blatt vor dem Rock, von der Taille bis unter das Knie, ein Latz, das Band um die Taille
+  if d < 2 {
+    let r3 = rk.subdivide(d == 0 ? 2 : 1)
+    let reihen = []
+    let nr = d == 0 ? 7 : 4
+    for i in 0..(nr + 1) {
+      let t = float(i) / nr
+      let y = 0.3 + (1.05 - 0.3) * t
+      let w = 0.155 - 0.07 * t
+      reihen.push({y: M.hoch(m, y), x0: -w, x1: w})
+    }
+    M.dazu(g, "schuerze", "blatt", M.blatt(r3, reihen, d == 0 ? 0.009 : 0.014, 0.008, 6).mesh(0), "rockblatt")
+    let latz = M.blatt(c3, [{y: M.hoch(m, 1.06), x0: -0.08, x1: 0.08}, {y: M.hoch(m, 1.16), x0: -0.078, x1: 0.078}, {y: M.hoch(m, 1.27), x0: -0.07, x1: 0.07}], 0.004, 0.005, 4)
+    M.dazu(g, "schuerze", "latz", latz.mesh(0), "rumpfblatt")
+    let bd = M.huelle([{y: M.hoch(m, 1.045), rx: 0.122, rz: 0.104}, {y: M.hoch(m, 1.058), rx: 0.1225, rz: 0.1045}, {y: M.hoch(m, 1.072), rx: 0.121, rz: 0.1035}], 12)
+    M.dazu(g, "schuerze", "band", bd.mesh(g.l), "rumpfblatt")
+  } else {
+    let bl = M.huelle([{y: M.hoch(m, 0.3), rx: 0.16, rz: 0.06, z: 0.19}, {y: M.hoch(m, 1.04), rx: 0.085, rz: 0.04, z: 0.07}], 6)
+    M.dazu(g, "schuerze", "blatt", bl.mesh(0), "rockblatt")
+  }
+  // das Schultertuch: ein Kragen aus Stoff über Schultern und Brust, vorn geknotet
+  let f = d == 0 ? [12, 1] : (d == 1 ? [12, 0] : [6, 0])
+  let tu = M.huelle([{y: M.hoch(m, 1.25), rx: 0.212, rz: 0.142, z: 0.005}, {y: M.hoch(m, 1.32), rx: 0.226, rz: 0.142, z: 0.005}, {y: M.hoch(m, 1.4), rx: 0.216, rz: 0.12}, {y: M.hoch(m, 1.45), rx: 0.15, rz: 0.094}, {y: M.hoch(m, 1.482), rx: 0.074, rz: 0.07}], f[0])
+  M.dazu(g, "tuch", "schulter", tu.mesh(f[1]), "brust")
+  if d < 2 {
+    let zk = M.vorn(tu.subdivide(2), 0, M.hoch(m, 1.3))
+    M.dazu(g, "tuch", "knoten", geom.sphere(0.02, 8).scale(1.1, 0.9, 0.8).move(0, M.hoch(m, 1.29), zk - 0.004), "brust")
+    for s in [1, -1] {
+      M.dazu(g, "tuch", "zipfel_" + (s > 0 ? "l" : "r"), M.schlauch([[s * 0.008, M.hoch(m, 1.305), zk + 0.002], [s * 0.022, M.hoch(m, 1.26), zk + 0.006], [s * 0.04, M.hoch(m, 1.2), zk - 0.002]], [[0.008, 0.006], [0.017, 0.007], [0.006, 0.004]], 6).mesh(g.l), "brust")
+    }
+  }
+  // das Kopftuch, unter dem Kinn gebunden, oder das Haar mit einem Knoten im Nacken
+  let q = M.kopf_von("frau")
+  if d < 2 {
+    // Ringe von der Öffnung um das Gesicht nach hinten über den Kopf, unter dem Kinn geschlossen
+    let haut = q.k.mesh(1)
+    let n = d == 0 ? 20 : 12
+    let nr = d == 0 ? 6 : 4
+    let ringe = []
+    for i in 0..nr {
+      let t = float(i) / (nr - 1)
+      let pts = []
+      for a in 0..n {
+        let w = 360.0 * a / n
+        pts.push([(0.1 + 0.03 * math.sin_deg(t * 180)) * math.cos_deg(w), 1.652 + 0.14 * math.sin_deg(w) - 0.012 * t, 0.052 - 0.145 * t + 0.02 * math.max(0, math.sin_deg(w)) * (1 - t)])
+      }
+      // (grob liegen die Flächen zwischen den Ringen tiefer: mehr Luft über dem Haar)
+      let dicke = 0.013 + 0.012 * math.sin_deg(t * 140) + (d == 0 ? 0 : 0.011)
+      ringe.push([p.point + p.normal * dicke + vec(0, 0, -0.012 * t) for p in haut.closest(pts)])
+    }
+    let kt = cage.loft(ringe, true, "none", {pole: 0.034}).solidify(0.014, 0.5)
+    M.dazu(g, "tuch", "kopftuch", M.ans(m, kt.mesh(g.l)), "kopf", "kopftuch")
+    M.dazu(g, "tuch", "kopfknoten", M.ans(m, geom.sphere(0.019, 8).scale(1.3, 0.8, 0.9).move(0, 1.542, 0.062)), "kopf", "kopftuch")
+    M.haar(g, "frau", true, d == 0 ? 0.006 : 0.008, {unten: 1.64, stirn: 1.755, spiel: "kopftuch"})
+  } else {
+    M.dazu(g, "tuch", "kopftuch", M.ans(m, cage.lathe([[0, 1.56], [0.078, 1.59], [0.101, 1.68], [0.088, 1.765], [0, 1.806]], 8).scale(1.02, 1, 1.1).move(0, 0, -0.024).mesh(0)), "kopf", "kopftuch")
+  }
+  frisur(g, 1.64, "dutt")
+  korb(g, 1, "korb")
+  besen(g)
+  return g
+}
+
+fn alter(d) {
+  let g = M.neu(M.MASSE.alt, d)
+  M.kopf(g, "mann")
+  M.haende(g)
+  M.hosenbeine(g, "hose", 0.97)
+  M.schuhe(g, 0.12)
+  // ein langer Rock (Gehrock) bis an die Knie
+  let lang = [{y: 0.56, rx: 0.2, rz: 0.17, z: -0.005}, {y: 0.68, rx: 0.192, rz: 0.156, z: -0.004}] + MANN
+  let c3 = M.rumpf(g, "jacke", "rumpf", lang, 1.04, 1.1, "mantel")
+  M.aermel(g, "jacke", 1.04, 0.97)
+  brust(g, c3, {unten: 1.24, breit: 0.058, revers: "jacke", knoepfe: [1.06, 1.13, 1.2]})
+  kragen(g, "hemd", 0.04)
+  if d < 2 {
+    let y = M.hoch(g.m, 1.44)
+    M.dazu(g, "band", "schleife", geom.merge(geom.sphere(0.014, 8).scale(1.6, 0.8, 0.7).move(0.02, y, 0), geom.sphere(0.014, 8).scale(1.6, 0.8, 0.7).move(-0.02, y, 0)).move(0, -0.01, M.vorn(c3, 0, y - 0.01) + 0.004), "brust")
+  }
+  M.hut(g, "hut", "krone", [[0.08, 1.712], [0.094, 1.716], [0.098, 1.76], [0.092, 1.806], [0.06, 1.812], [0.03, 1.8], [0, 1.798]], {spiel: "hut"})
+  M.hut(g, "hut", "krempe", [[0.09, 1.718], [0.14, 1.716], [0.155, 1.722], [0.153, 1.728], [0.138, 1.724], [0.09, 1.728]], {spiel: "hut", ring: true})
+  M.hut(g, "band", "hutband", [[0.092, 1.724], [0.1, 1.724], [0.1015, 1.752], [0.094, 1.752]], {spiel: "hut", ring: true})
+  M.haar(g, "mann", false, 0.005)
+  bart(g)
+  vollbart(g)
+  stock(g, -1, "stock", true)
+  return g
+}
+
+/// der Rumpf eines Kinds (Höhen der Stilprobe)
+let KIND = [{y: 0.82, rx: 0.12, rz: 0.1}, {y: 0.9, rx: 0.126, rz: 0.102}, {y: 1.0, rx: 0.118, rz: 0.097}, {y: 1.1, rx: 0.114, rz: 0.095}, {y: 1.22, rx: 0.12, rz: 0.096}, {y: 1.33, rx: 0.132, rz: 0.091},
+            {y: 1.41, rx: 0.13, rz: 0.077, z: -0.003}, {y: 1.452, rx: 0.076, rz: 0.061}, {y: 1.475, rx: 0.052, rz: 0.05}]
+
+fn junge(d) {
+  let g = M.neu(M.MASSE.junge, d)
+  let m = g.m
+  M.kopf(g, "kind")
+  M.haende(g)
+  // eine kurze Hose bis an die Knie, Strümpfe, Schnürstiefel, ein Matrosenhemd
+  M.hosenbeine(g, "hose", 1.12, 0.5)
+  M.waden(g, "strumpf")
+  M.schuhe(g, 0.2)
+  M.rumpf(g, "hose", "bund", [{y: 0.82, rx: 0.12, rz: 0.1}, {y: 0.89, rx: 0.128, rz: 0.104}, {y: 0.97, rx: 0.122, rz: 0.1}], 1, 1, "becken")
+  let c3 = M.rumpf(g, "hemd", "rumpf", [{y: 0.9, rx: 0.134, rz: 0.108}] + [q for q in KIND if q.y > 0.95], d == 2 ? 1.09 : 1.03, 1.03)
+  M.aermel(g, "hemd", 0.94, 0.95)
+  if d < 2 {
+    // der Matrosenkragen: hinten ein Viereck, vorn ein V, das Halstuch
+    let yk = M.hoch(m, 1.445)
+    for s in [1, -1] {
+      let b = M.blatt(c3, [{y: M.hoch(m, 1.2), x0: s > 0 ? 0.0 : -0.03, x1: s > 0 ? 0.03 : 0.0}, {y: M.hoch(m, 1.3), x0: s > 0 ? 0.02 : -0.066, x1: s > 0 ? 0.066 : -0.02}, {y: M.hoch(m, 1.4), x0: s > 0 ? 0.034 : -0.08, x1: s > 0 ? 0.08 : -0.034}], 0.004, 0.005, 2)
+      M.dazu(g, "tuch", "kragen_" + (s > 0 ? "l" : "r"), b.mesh(0), "rumpfblatt")
+    }
+    let hinten = M.schlauch([[0, M.hoch(m, 1.26), -0.0], [0, yk, 0.0]], [[0.1, 0.1], [0.07, 0.07]], 8)
+    let rk = cage.sheet(0.17, 0.02, 4, 1).mesh(0)
+    M.dazu(g, "tuch", "knoten", geom.sphere(0.016, 8).scale(1.2, 1, 0.7).move(0, M.hoch(m, 1.2), M.vorn(c3, 0, M.hoch(m, 1.2)) + 0.004), "rumpfblatt")
+    for s in [1, -1] {
+      let zz = M.vorn(c3, 0, M.hoch(m, 1.16))
+      M.dazu(g, "tuch", "zipfel_" + (s > 0 ? "l" : "r"), M.schlauch([[s * 0.005, M.hoch(m, 1.21), zz + 0.008], [s * 0.014, M.hoch(m, 1.15), zz + 0.012], [s * 0.022, M.hoch(m, 1.09), zz + 0.008]], [[0.006, 0.005], [0.012, 0.006], [0.005, 0.004]], 6).mesh(0), "rumpfblatt")
+    }
+  }
+  M.hut(g, "hut", "muetze", [[0.082, 1.722], [0.094, 1.724], [0.1, 1.75], [0.118, 1.782], [0.112, 1.802], [0.07, 1.81], [0, 1.808]], {spiel: "muetze", neig: -6})
+  M.hut(g, "band", "muetzenband", [[0.088, 1.722], [0.0995, 1.722], [0.1025, 1.748], [0.092, 1.748]], {spiel: "muetze", neig: -6, ring: true})
+  M.haar(g, "kind", false, 0.005, {spiel: "muetze"})
+  M.haar(g, "kind", true, 0.012, {spiel: "kahl"})
+  return g
+}
+
+fn maedchen(d) {
+  let g = M.neu(M.MASSE.maedchen, d)
+  let m = g.m
+  M.kopf(g, "kind")
+  M.haende(g)
+  M.waden(g, "strumpf")
+  M.schuhe(g, 0.2)
+  // ein Kleid bis unter die Knie, eine weiße Schürze darüber
+  let rk = M.rock(g, "rock", [{y: 0.38, rx: 0.175, rz: 0.178}, {y: 0.55, rx: 0.158, rz: 0.155}, {y: 0.72, rx: 0.142, rz: 0.132}, {y: 0.88, rx: 0.126, rz: 0.11}, {y: 1.0, rx: 0.108, rz: 0.093}, {y: 1.06, rx: 0.1, rz: 0.088}])
+  let c3 = M.rumpf(g, "rock", "rumpf", [{y: 0.98, rx: 0.09, rz: 0.078}] + [q for q in KIND if q.y > 1.05], d == 2 ? 1.0 : 0.94, 0.96)
+  M.aermel(g, "rock", 0.9, 0.95, 1.08)
+  if d < 2 {
+    let r3 = rk.subdivide(d == 0 ? 2 : 1)
+    let nr = d == 0 ? 5 : 3
+    let reihen = [{y: M.hoch(m, 0.46 + 0.57 * float(i) / nr), x0: -(0.1 - 0.035 * float(i) / nr), x1: 0.1 - 0.035 * float(i) / nr} for i in 0..(nr + 1)]
+    M.dazu(g, "schuerze", "blatt", M.blatt(r3, reihen, d == 0 ? 0.008 : 0.01, 0.007, 5).mesh(0), "rockblatt")
+    M.dazu(g, "schuerze", "latz", M.blatt(c3, [{y: M.hoch(m, 1.02), x0: -0.062, x1: 0.062}, {y: M.hoch(m, 1.16), x0: -0.058, x1: 0.058}, {y: M.hoch(m, 1.3), x0: -0.05, x1: 0.05}], 0.004, 0.005, 4).mesh(0), "rumpfblatt")
+    let bd = M.huelle([{y: M.hoch(m, 1.0), rx: 0.11, rz: 0.096}, {y: M.hoch(m, 1.025), rx: 0.108, rz: 0.0945}, {y: M.hoch(m, 1.05), rx: 0.105, rz: 0.093}], 12)
+    M.dazu(g, "schuerze", "band", bd.mesh(g.l), "rumpfblatt")
+    kragen(g, "schuerze", 0.03, 0.9)
+  }
+  M.haar(g, "kind", true, 0.011, {unten: 1.62})
+  // zwei Zöpfe über den Rücken
+  if d < 2 {
+    for s in [1, -1] {
+      let n = d == 0 ? 7 : 4
+      let pts = []
+      let rad = []
+      for i in 0..(n + 1) {
+        let t = float(i) / n
+        pts.push([s * (0.055 + 0.016 * math.sin_deg(t * 180)), 1.645 - 0.28 * t, -0.066 - 0.055 * math.sin_deg(math.min(1, t * 1.6) * 90)])
+        rad.push([0.0165 + (i % 2 == 0 ? 0.0 : 0.0035) - 0.006 * t, 0.0165 + (i % 2 == 0 ? 0.0 : 0.0035) - 0.006 * t])
+      }
+      M.dazu(g, "haar", "zopf_" + (s > 0 ? "l" : "r"), M.ans(m, M.schlauch(pts, rad, 6).mesh(g.l)), "kopf")
+      M.dazu(g, "band", "schleifchen_" + (s > 0 ? "l" : "r"), M.ans(m, geom.sphere(0.017, 8).scale(1.1, 0.5, 1.1).move(pts[n - 1][0], pts[n - 1][1] - 0.008, pts[n - 1][2])), "kopf")
+    }
+  }
+  M.hut(g, "stroh", "hut", [[0.088, 1.726], [0.112, 1.73], [0.165, 1.722], [0.168, 1.727], [0.112, 1.74], [0.104, 1.775], [0.08, 1.806], [0, 1.815]], {spiel: "strohhut", neig: -8})
+  M.hut(g, "band", "strohband", [[0.1, 1.737], [0.1145, 1.737], [0.1095, 1.762], [0.1, 1.762]], {spiel: "strohhut", neig: -8, ring: true})
+  if d < 2 {
+    let sch = geom.merge(geom.sphere(0.026, 10).scale(1.5, 0.8, 0.45).move(0.034, 1.782, -0.03), geom.sphere(0.026, 10).scale(1.5, 0.8, 0.45).move(-0.034, 1.782, -0.03), geom.sphere(0.013, 8).move(0, 1.788, -0.03))
+    M.dazu(g, "band", "schleife", M.ans(m, sch), "kopf", "schleife")
+  }
+  return g
+}
+
+let BAU = {arbeiter: arbeiter, buerger: buerger, dame: dame, magd: magd, alter: alter, junge: junge, maedchen: maedchen}
+assert(BAU.get(art, nil) != nil, "leute.jfs: die Art \"${art}\" gibt es nicht")
+
+let stufen = stufe == "alle" ? [0, 1, 2] : [int(stufe)]
+let sk = nil
+let masse = nil
+for d in stufen {
+  let g = BAU[art](d)
+  if sk == nil {
+    sk = M.skelett(g.m)
+    masse = g.m
+  }
+  if stufe != "alle" {
+    // zum Ansehen und Prüfen: je Gruppe eine Spielart
+    let wahl = params.get("spiel", "") == "" ? [q[0] for q in SPIEL[art]] : params.get("spiel", "").split(",")
+    g.teile = [t for t in g.teile if !t.name.contains("?") || wahl.contains(t.name.split("?")[1])]
+  }
+  M.binden(sk, g)
+  M.setzen(g)
+}
+M.passung()
+if stufe != "alle" {
+  // die Bewegungen des Spiels: das Gehen (bewegungen.jfs: gang_fuer), das Stehen, die Gesten
+  let gezeigt = false
+  for c in B.fuer(art, G.clips) {
+    let i = 0
+    for k in c.keys {
+      let name = "${c.name}_${i}"
+      model.motion_pose(name, sk, k.pose)
+      if name == POSE {
+        model.pose(sk, k.pose, [0, k.get("hoch", 0), 0])
+        gezeigt = true
+      }
+      i += 1
+    }
+  }
+  assert(POSE == "" || gezeigt, "leute.jfs: die Pose \"${POSE}\" gibt es nicht")
+  M.beweglichkeit()
+  B.beweglichkeit(art)
+  model.expect_fit()
+  // (die Finger bewegt das Spiel nicht: Faust, Spreizen und Daumen der Stilprobe bleiben ungeprüft)
+  if stufe == "0" || stufe == 0 {
+    let eigene = []
+    for c in B.fuer(art, G.clips) { eigene.push(c.name + "_*") }
+    // (mit dem Besen in den Händen nur das Fegen)
+    if params.get("spiel", "").contains("besen") { model.expect_motion(poses: ["rest", "fegen_*"]) } else { model.expect_motion(poses: ["rest", "arm_forward_*", "arm_side_*", "elbow_*", "wrist_*", "head_*", "spine_*", "sit", "stride"] + eigene) }
+  }
+}
+let hh = masse.h[7]
+model.camera("vorn", [0.0, hh * 0.56, hh * 1.75], [0, hh * 0.52, 0], 36, 700, 1000)
+model.camera("seite", [hh * 1.75, hh * 0.56, 0], [0, hh * 0.52, 0], 36, 700, 1000)
+model.camera("hinten", [-hh * 0.7, hh * 0.6, -hh * 1.6], [0, hh * 0.52, 0], 36, 700, 1000)
+model.camera("gesicht", [hh * 0.12, hh * 0.955, hh * 0.4], [0, hh * 0.93, 0.0], 32, 1000, 1000)

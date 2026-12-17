@@ -2851,25 +2851,27 @@ impl Core {
         };
         self.send_msg(W::msg(if ok { MSG_CHANNEL_SUCCESS } else { MSG_CHANNEL_FAILURE }).u32(remote).0);
     }
-    /// data on a channel (what its window does not take waits)
+    /// data on a channel (what its window does not take waits); dropped where channel_sends says no
     pub fn send(&mut self, id: u32, data: &[u8]) {
-        let Some(c) = self.chans.get_mut(&id) else {
-            return;
-        };
-        if c.eof_want || c.close_want {
+        if !self.channel_sends(id) {
             return;
         }
-        c.pending.extend_from_slice(data);
-        self.flush_chan(id);
+        if let Some(c) = self.chans.get_mut(&id) {
+            c.pending.extend_from_slice(data);
+            self.flush_chan(id);
+        }
     }
     /// stderr data on a channel, as much as the window and one packet take now -> the bytes that
     /// went.  Unlike send's data, the rest does not wait: nothing goes while send's data waits
-    /// or the channel is not open (or ends); the embedder sends the rest later or drops it
+    /// or the channel is not open (or ends, or the connection is over); the embedder sends the rest later or drops it
     pub fn send_ext(&mut self, id: u32, code: u32, data: &[u8]) -> usize {
+        if !self.channel_sends(id) {
+            return 0;
+        }
         let Some(c) = self.chans.get_mut(&id) else {
             return 0;
         };
-        if c.eof_want || c.close_want || !c.pending.is_empty() || !c.open {
+        if !c.pending.is_empty() || !c.open {
             return 0;
         }
         let n = data.len().min(c.win_out as usize).min(c.max_out as usize);
@@ -2898,6 +2900,11 @@ impl Core {
     /// the channel is still there
     pub fn channel_open(&self, id: u32) -> bool {
         self.chans.contains_key(&id)
+    }
+    /// send takes data on it: there, and neither its end nor its close asked for, nor the connection over
+    /// (send drops it then)
+    pub fn channel_sends(&self, id: u32) -> bool {
+        self.phase != Phase::Dead && self.chans.get(&id).is_some_and(|c| !c.eof_want && !c.close_want)
     }
     /// bytes that wait for a channel's window
     pub fn channel_pending(&self, id: u32) -> usize {

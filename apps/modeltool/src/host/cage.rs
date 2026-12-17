@@ -701,6 +701,12 @@ impl ModelHost<'_> {
                 self.model.surfaces.push(parts);
                 Ok(Value::Nil)
             }
+            // (GAME2 wave 5)
+            "sheet" => {
+                let parts = self.names_of(cx, name, arg(args, 0), "parts")?;
+                self.model.sheets.extend(parts);
+                Ok(Value::Nil)
+            }
             "sun" => {
                 let dir = vec3(cx, name, args, 0, "direction")?;
                 let strength = num_or(cx, name, args, 1, 1.0, "strength")?;
@@ -797,6 +803,7 @@ impl ModelHost<'_> {
                 let m = self.meshes[id].uv_box(s);
                 return self.handle_own(cx, name, m, true).map(Some);
             }
+            "uv_path" => return self.uv_path(cx, name, id, rest).map(Some),
             // (GAME2 wave 4b) normals turned away from a centre: n + amount (dir - n), unit length (a vertex at the centre, or
             // one whose blend vanishes, keeps its own); never more than about 70 degrees from the normal it had (the amount
             // halved until it is), so it still faces its triangles
@@ -977,8 +984,8 @@ pub fn tex_of(cx: &mut Cx, f: &str, v: Value, color: [f64; 3], color_given: bool
         return Err(throw(cx, f, &format!("texture muss der Name einer Art sein, nicht {}", s)));
     };
     // ((GAME2 wave 4b) and the plants' kinds)
-    if !texgen::KINDS.iter().chain(crate::texgen_pflanzen::KINDS).any(|k| k.0 == kind) {
-        let names: Vec<&str> = texgen::KINDS.iter().chain(crate::texgen_pflanzen::KINDS).map(|k| k.0).collect();
+    if !texgen::KINDS.iter().chain(crate::texgen_pflanzen::KINDS).chain(crate::texgen_pflaster::KINDS).any(|k| k.0 == kind) {
+        let names: Vec<&str> = texgen::KINDS.iter().chain(crate::texgen_pflanzen::KINDS).chain(crate::texgen_pflaster::KINDS).map(|k| k.0).collect();
         return Err(throw(cx, f, &format!("die Textur \"{}\" gibt es nicht (es gibt: {})", kind, names.join(", "))));
     }
     let mut t = TexSpec::new(&kind);

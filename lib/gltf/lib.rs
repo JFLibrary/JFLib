@@ -428,16 +428,27 @@ impl Document {
     }
 }
 
+/// (GAME2 foundation round, S35) as `load`, but no image is decoded: Image::width and height as its file says, rgba empty; for a program that has
+/// its textures elsewhere (compressed for the GPU beside the model) and would decode them for nothing.  A file `load` refuses for an
+/// image's content may be read here
+pub fn load_without_images(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits) -> Result<Document> {
+    load_images(bytes, files, limits, false)
+}
+
 /// read a .glb or a .gltf (by its first bytes); `files` gives the bytes of a relative URI the file names
 pub fn load(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits) -> Result<Document> {
+    load_images(bytes, files, limits, true)
+}
+
+fn load_images(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits, images: bool) -> Result<Document> {
     if bytes.len() as u64 > limits.file_bytes {
         return Err(Error::Limit(format!("the file has {} bytes, the limit is {}", bytes.len(), limits.file_bytes)));
     }
     if bytes.starts_with(b"glTF") {
         let (json, bin) = glb_chunks(bytes)?;
-        read::document(json, bin, files, limits)
+        read::document(json, bin, files, limits, images)
     } else {
-        read::document(bytes, None, files, limits)
+        read::document(bytes, None, files, limits, images)
     }
 }
 

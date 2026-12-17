@@ -16,7 +16,7 @@ fig.skin(f.skelett)
 model.surface(["figur haut", "figur hemd", "figur weste", "figur hose", "figur nagel"])
 let zeige = params.get("pose", "")
 let namen = []
-for clip in ["stehen", "gehen", "laufen"] {
+for clip in ["stehen", "gehen", "laufen", "sprung"] {
   let c = G.clips[clip]
   let i = 0
   for k in c.keys {

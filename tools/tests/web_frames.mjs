@@ -43,13 +43,15 @@ async function appWorker(app,width=1280,height=800,dpi=96){
 }
 const event=(type,x,y,button=0,data=0,mods=0)=>({type:'event',event:[type,button,mods,0,x,y,data>>>0]});
 const only=process.argv.find(a=>a.startsWith('--apps='))?.slice(7).split(',');
-for(const app of only||['template','gallery','Kritzel','jfWord']){
+for(const app of only||['template','gallery','jfWord']){
   const one=await appWorker(app),batch=await appWorker(app);
   const initial=one.hash();assert.equal(batch.hash(),initial);
   // Curves, repeated pressure changes and release must not collapse to an endpoint.
-  const steps=[event(1,380,350),event(2,380,350,1)];
-  for(let i=1;i<=72;i++)steps.push(event(1,380+i*3,350+Math.round(Math.sin(i*.2)*65),0,(i%2?20000:55000)|(1<<16)));
-  steps.push(event(3,596,350+Math.round(Math.sin(72*.2)*65),1));
+  // In the gallery they drag its slider (id 140) from the left end to the right one.
+  const [x0,y0]=app==='gallery'?[40,446]:[380,350];
+  const steps=[event(1,x0,y0),event(2,x0,y0,1)];
+  for(let i=1;i<=72;i++)steps.push(event(1,x0+i*3,y0+Math.round(Math.sin(i*.2)*65),0,(i%2?20000:55000)|(1<<16)));
+  steps.push(event(3,x0+216,y0+Math.round(Math.sin(72*.2)*65),1));
   steps.push(event(5,0,0,0,17,2),event(5,0,0,0,90,2),event(6,0,0,0,90,2),event(6,0,0,0,17));
   // Redo keeps undo/redo edges in the same ordered input batch.
   steps.push(event(5,0,0,0,17,2),event(5,0,0,0,89,2),event(6,0,0,0,89,2),event(6,0,0,0,17));
@@ -57,7 +59,7 @@ for(const app of only||['template','gallery','Kritzel','jfWord']){
   for(const message of steps)await one.send(message);
   for(let i=0;i<steps.length;i+=19){await batch.send({type:'batch',messages:steps.slice(i,i+19)});await batch.fullCheck();}
   assert.equal(batch.hash(),one.hash(),`${app}: batched strokes/keys equal individually rendered input`);
-  if(app==='Kritzel')assert.notEqual(one.hash(),initial,'drawing changes the image');
+  if(app==='gallery')assert.notEqual(one.hash(),initial,'the drag changes the picture');
   await one.fullCheck();
   // Menu overlay, close, resize and expose do not leave stale pixels behind.
   for(const message of [event(5,0,0,0,18,4),event(6,0,0,0,18),event(5,0,0,0,27),event(6,0,0,0,27),

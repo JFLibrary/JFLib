@@ -514,6 +514,17 @@ Kompositionsänderungen einschließlich JNI, Rust-Layout und nativem Rasterisier
 Median 0,84 ms, P95 1,75 ms, Maximum 9,45 ms. Das ist keine vollständige Messung vom
 Fingerkontakt bis zur Ausgabe durch das Android-Display.
 
+Ein Feld, das die App selbst zeichnet (`ui.richtext`, `ui.code_editor`, eine Leinwand mit
+`ime_inline`), meldet dem Host keinen Text; die Bildschirmtastatur erreicht es über ihren
+Vorschlagstext (als Preedit des Felds) und ihre Commits (als getippter Text). Das prüft ein
+zweiter Test über eine echte `GalleryInputConnection` am Rich-Text-Feld am Ende der Seite
+„Texteingabe“, den Text liest er aus dem Barrierefreiheitsbaum (10 Prüfungen auf dem Emulator,
+docs/ANDROID.md AN5):
+
+```powershell
+adb -s DEVICE_SERIAL shell am instrument -w -r org.jflib.gallery/.GalleryOwnImeInstrumentation
+```
+
 Bei der Kontrolle des ruhenden Vordergrundprozesses sank die beobachtete CPU-Auslastung
 von etwa 68 % auf 0–1 %. In 32 Sekunden ohne Eingabe wurden keine neuen UI-Frames
 gezeichnet. Die sichtbare Eingabe wurde zusätzlich mit der Samsung-Tastatur geprüft.

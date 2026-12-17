@@ -17,22 +17,23 @@
 // one part.
 //
 //   stadt        (before wave 5, S22; --bench-teil stadt, not in the default run) a world of the whole town (game2 --welt
-//                build/game2-stadt, welt.py --stadt) streamed as in the window (threads, the textures' and meshes' budgets),
-//                the camera along a route at a walker's (1.5 m/s, 1.7 m up, 135 m), a car's (12 m/s, 2.2 m up, the whole
-//                route) and a flight's pace (30 m/s, 60 m up), looking 30 m ahead: the frames as above, the cells shown and
-//                hidden, the most memory the live cells held (Cell::memory_bytes) and their vertices and indices on the GPU.
-//                The route: the tram line from the station across the market to the castle (citymap.jfs, line 240), or
-//                --bench-weg "X,Z;X,Z;...".  (S31) Also the process's memory at most (private and working set: plat's
-//                win_test_usage), the GPU's bytes (textures, the meshes' pools), the instances in the scene and those the GPU
-//                found visible, an estimate of the instances and triangles in view (every 6th frame: the shown cells' spheres
-//                against the view, each at the level render3d picks), and the worst frames that put cells into the scene and
-//                that dropped cells
+//                build/game2-stadt, welt.py --stadt) streamed as in the window (threads, the textures' and meshes' budgets):
+//                standing at the market and turning round once (10 s), then along a route at a walker's (1.5 m/s, 1.7 m up, 135 m)
+//                and a car's pace (12 m/s, 2.2 m up, the whole route), looking 30 m ahead: the frames as above, what came and
+//                went, the process's memory and the GPU's at most, the instances in the scene and those the GPU found visible, the
+//                worst frames that put near pieces into the scene and that dropped some.  ((foundation round) in the whole town with
+//                its life: people, traffic and the tram around the eye, a tick a frame; --ohne-leben without it.)  The route: the tram line from the
+//                station across the market to the castle (citymap.jfs, line 240), or --bench-weg "X,Z;X,Z;...".  --nur stehen,
+//                gehen,fahren: some of them
 //
-//   stufen       (S31; --bench-teil stufen, not in the default run) the walk of stadt in a world with levels of detail, every
-//                second frame drawn with the levels and without (the levels' bias 1e6) in one scene at a fixed exposure: how
-//                many pixels the levels change per place, and how much more the picture changes from one frame to the next
-//                with the levels than without (a level that pops); --bench-bilder DIR: the three worst places
+//   horizont     (foundation round, S35; --bench-teil horizont, not in the default run) what one sees when a near piece and its
+//                stand-in change places: along the walk and the drive, every time some did so in view, the picture before and after
+//                with nothing else changed (a fixed exposure): the pixels that differ by more than 8 and 24 of 255, the largest
+//                patch of squares of 12 x 12 pixels at least half changed; --bench-bilder DIR: the worst places, before above,
+//                after below, four times enlarged
 //
+//   verkehr      (wave 5; --bench-teil verkehr, not in the default run, the whole town) the market, the Bahnhofstraße and the Hohe Straße
+//                with and without the tram and the traffic in the picture, the tick with and without them (bilder_verkehr.rs)
 //   vergleich    (--bench-teil vergleich, not in the default run) the GPU's time of the scripted play's pictures (every
 //                third tick, replayed) with the picture's settings of szene.rs and variants of them, the variants taking
 //                turns in blocks of 30 frames over the same pictures (the machine's other load hits them alike): the cascades'
@@ -65,6 +66,8 @@ struct Gpu {
     hoch: f64,
     sicht: f64,
     schatten: f64,
+    /// (S35) of it, each cascade's culling and pass
+    kaskaden: [f64; 4],
     haupt: f64,
     verdeckung: f64,
     nach: f64,
@@ -78,90 +81,14 @@ impl Gpu {
         let gesamt = s[3] - s[0];
         let hoch = s[1] - s[0];
         let sicht = s[2] - s[1];
-        let schatten: f64 = f.cascades.iter().map(|c| c[0] + c[1]).sum();
+        let kaskaden = f.cascades.map(|c| c[0] + c[1]);
+        let schatten: f64 = kaskaden.iter().sum();
         // (the HDR path of style 1, hdr.rs: phase 1's pass, then the pyramid and phase 2's culling, then phase 2's pass and
         // everything after it up to FXAA in the last stamp; FrameStats::draw holds phase 1's and that last part)
         let nach = f.occlusion[2];
         let haupt = f.draw - nach;
         let verdeckung = f.occlusion[0] + f.occlusion[1];
-        Some(Gpu { gesamt, hoch, sicht, schatten, haupt, verdeckung, nach, sichtbar: f.visible })
-    }
-}
-
-/// (S31) a shown cell for the estimate of the triangles in the camera's view (messung only): per instance its sphere in the
-/// world (centre, radius: the mesh's box centre and its farthest corner, as the levels of modeltool --stufen measure it) and
-/// its mesh; per mesh its triangles; the levels of the meshes that have them (the cell's .lod file beside it, if any)
-struct Zellbild {
-    kugeln: Vec<([f64; 3], f64, u32)>,
-    dreiecke: Vec<u64>,
-    stufen: alloc::collections::BTreeMap<u32, Vec<(Option<u32>, f32)>>,
-}
-
-impl Zellbild {
-    fn von(c: &game::cells::Cell, ordner: &str) -> Zellbild {
-        let o = c.data.origin();
-        let mut kugeln = Vec::with_capacity(c.data.instances.len());
-        for i in &c.data.instances {
-            let Some(m) = c.data.meshes.get(i.mesh as usize) else { continue };
-            let (lo, hi) = m.bounds();
-            if lo[0] > hi[0] {
-                continue;
-            }
-            let mitte = [0.5 * (lo[0] as f64 + hi[0] as f64), 0.5 * (lo[1] as f64 + hi[1] as f64), 0.5 * (lo[2] as f64 + hi[2] as f64)];
-            let r2 = m.positions.iter().map(|p| (0..3).map(|k| (p[k] as f64 - mitte[k]) * (p[k] as f64 - mitte[k])).sum::<f64>()).fold(0.0, f64::max);
-            let s = i.scale.iter().fold(0.0f64, |a, &x| a.max(x.abs() as f64));
-            let q = physics::Quat::from_f32(i.rot);
-            let w = q.rotate(Vec3::new(mitte[0] * i.scale[0] as f64, mitte[1] * i.scale[1] as f64, mitte[2] * i.scale[2] as f64));
-            kugeln.push(([o[0] + i.pos[0] + w.x, o[1] + i.pos[1] + w.y, o[2] + i.pos[2] + w.z], physics::math::sqrt(r2) * s, i.mesh));
-        }
-        let dreiecke = c.data.meshes.iter().map(|m| m.triangles()).collect();
-        let mut stufen = alloc::collections::BTreeMap::new();
-        if let Some(l) = plat::read_file(&format!("{ordner}/{}", game_render3d::cells::CellLods::path(c.data.id))).and_then(|b| game_render3d::cells::CellLods::decode(&b).ok()) {
-            for (m, v) in l.meshes {
-                stufen.insert(m, v);
-            }
-        }
-        Zellbild { kugeln, dreiecke, stufen }
-    }
-
-    /// the instances in the view (their spheres not wholly outside one of its four sides, not behind the eye) and their
-    /// triangles at the level render3d picks (the size: the sphere's radius times fy over its distance)
-    fn im_blick(&self, v: &game::camera::View, fov: f64, aspect: f64, bias: f64) -> (u64, u64) {
-        let (s, c) = physics::math::sincos(0.5 * fov);
-        let (ty, fy) = (s / c, c / s);
-        let tx = ty * aspect;
-        let (kx, ky) = (physics::math::sqrt(1.0 + tx * tx), physics::math::sqrt(1.0 + ty * ty));
-        // (the view's up at right angles to where it looks, as render3d's camera has it)
-        let f = v.forward;
-        let r = f.cross(Vec3::Y).normalize_or_zero();
-        let u = r.cross(f);
-        let (mut n, mut t) = (0u64, 0u64);
-        for &(m, rad, mesh) in &self.kugeln {
-            let d = Vec3::new(m[0], m[1], m[2]) - v.eye;
-            let z = d.dot(f);
-            if z < -rad {
-                continue;
-            }
-            let (x, y) = (d.dot(r), d.dot(u));
-            if x.abs() - z * tx > rad * kx || y.abs() - z * ty > rad * ky {
-                continue;
-            }
-            let mut welche = Some(mesh);
-            if let Some(levels) = self.stufen.get(&mesh) {
-                let size = rad * fy * bias / d.length().max(1e-30);
-                for (lm, below) in levels {
-                    if size >= *below as f64 {
-                        break;
-                    }
-                    welche = *lm;
-                }
-            }
-            if let Some(k) = welche {
-                n += 1;
-                t += self.dreiecke.get(k as usize).copied().unwrap_or(0);
-            }
-        }
-        (n, t)
+        Some(Gpu { gesamt, hoch, sicht, schatten, kaskaden, haupt, verdeckung, nach, sichtbar: f.visible })
     }
 }
 
@@ -189,11 +116,9 @@ struct Bild {
     tex: u32,
     zellen: u32,
     ereignisse: u32,
-    /// (S31) cells hidden in the frame's events; instances in the scene; the estimate of the instances and triangles in the
-    /// camera's view (Zellbild::im_blick: every few frames, else 0)
+    /// (S31) near pieces dropped in the frame's events; instances in the scene
     versteckt: u32,
     instanzen: u32,
-    blick: Option<(u64, u64)>,
     gpu: Option<Gpu>,
     /// what the frame showed (a mark of the play, a view)
     was: String,
@@ -247,6 +172,9 @@ fn bericht(name: &str, bilder: &[Bild], langsam: usize) {
         zeile("  Hochladen", gr(&|x| x.hoch));
         zeile("  Sichtbarkeit", gr(&|x| x.sicht));
         zeile("  Schatten (Kaskaden)", gr(&|x| x.schatten));
+        for k in 0..4 {
+            zeile(&format!("    Kaskade {}", k + 1), gr(&|x| x.kaskaden[k]));
+        }
         zeile("  Hauptdurchgang (Phase 1)", gr(&|x| x.haupt));
         zeile("  Pyramide, Sicht Phase 2", gr(&|x| x.verdeckung));
         zeile("  Phase 2, AO, HDR, FXAA", gr(&|x| x.nach));
@@ -296,6 +224,16 @@ fn gpu_zuordnen(sz: &mut Szene, bilder: &mut [Bild]) {
     for (b, f) in bilder[l - n..].iter_mut().zip(&st[m - n..]) {
         b.gpu = Gpu::von(f);
     }
+}
+
+/// (ledger.rs) the passes of the last frames, from the scene's stats
+pub fn ein_bild(sz: &mut Szene) {
+    let Some(sc) = sz.scene_mut() else { return };
+    sc.collect_stats();
+    let g: Vec<Gpu> = sc.take_stats().iter().filter_map(Gpu::von).collect();
+    sc.set_stats(false);
+    let m = |f: &dyn Fn(&Gpu) -> f64| anteil(&g.iter().map(f).collect::<Vec<f64>>(), 0.5);
+    out(&format!("  ein Bild am Markt (GPU, Median von {}): {:.2} ms: hochladen {:.2}, Sicht {:.2}, Schatten {:.2}, Hauptdurchgang {:.2}, Verdeckung {:.2}, danach {:.2}; {:.0} Instanzen sichtbar\n", g.len(), m(&|x| x.gesamt), m(&|x| x.hoch), m(&|x| x.sicht), m(&|x| x.schatten), m(&|x| x.haupt), m(&|x| x.verdeckung), m(&|x| x.nach), m(&|x| x.sichtbar as f64)));
 }
 
 /// the quarter streamed in as in the window, from nothing (see the module header)
@@ -464,14 +402,11 @@ fn weg_laenge(weg: &[[f64; 2]], x: f64, z: f64) -> (f64, f64) {
     (sum, at)
 }
 
-/// (before wave 5, S22) the whole town along a route as in the window (see the module header) -> per part its name and frames
-fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
-    let dir = crate::welt::ordner().ok_or("keine gebackene Welt (python apps/game2/tools/welt.py --stadt, game2 --welt build/game2-stadt)")?;
-    let welt = Arc::new(Welt::laden(&dir)?);
-    let orte = Arc::new(game2_core::orte::Orte::eingebaut()?);
-    if !welt.ganze_stadt(&orte) {
-        out("  stadt: diese Welt ist nur das Marktviertel (die ganze Stadt: welt.py --stadt, game2 --welt build/game2-stadt)\n");
-    }
+/// what a part of the town's measurement is: name, metres a second, the eye's height, from and to along the route
+type Teil = (&'static str, f64, f64, f64, f64);
+
+/// the route and its parts (see the module header; standing: 0 m/s, the length is its seconds)
+fn strecke() -> Result<(Vec<[f64; 2]>, Vec<Teil>), String> {
     let weg: Vec<[f64; 2]> = match crate::arg("--bench-weg") {
         Some(t) => t.split(';').filter_map(|p| {
             let v: Vec<f64> = p.split(',').filter_map(|x| x.trim().parse().ok()).collect();
@@ -482,284 +417,310 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
     if weg.len() < 2 {
         return Err(String::from("--bench-weg: mindestens zwei Punkte X,Z;X,Z"));
     }
-    // (the walk: the 135 m of the route up to the market's west side, -319, -11: from the cell west of it into the market's)
+    // (the walk: the 135 m of the route up to the market's west side, -319, -11; standing: 60 m further, in the middle of the market)
     let (len, markt) = weg_laenge(&weg, -319.0, -11.0);
-    let teile = [("gehen", 1.5, 1.7, (markt - 135.0).max(0.0), markt), ("fahren", 12.0, 2.2, 0.0, len), ("fliegen", 30.0, 60.0, 0.0, len)];
+    let alle: Vec<Teil> = alloc::vec![("stehen", 0.0, 1.7, (markt + 60.0).min(len), 10.0), ("gehen", 1.5, 1.7, (markt - 135.0).max(0.0), markt), ("fahren", 12.0, 2.2, 0.0, len)];
+    let nur = crate::arg("--nur");
+    Ok((weg, alle.into_iter().filter(|t| nur.as_ref().is_none_or(|n| n.split(',').any(|x| x == t.0))).collect()))
+}
+
+/// where the camera is after t seconds of a part, and the ground below it
+fn blick(weg: &[[f64; 2]], teil: &Teil, t: f64) -> (Vec3, game::camera::View) {
+    let (_, v, hoch, s0, s1) = *teil;
+    let (p, d) = auf_weg(weg, if v > 0.0 { s0 + v * t } else { s0 });
+    let eye = p + Vec3::new(0.0, hoch, 0.0);
+    let ziel = if v > 0.0 {
+        let (q, _) = auf_weg(weg, s0 + v * t + 30.0);
+        (if (q - p).length() > 1.0 { q } else { p + d * 30.0 }) + Vec3::new(0.0, hoch * 0.8, 0.0)
+    } else {
+        let (s, c) = physics::math::sincos(t / s1 * core::f64::consts::TAU);
+        p + Vec3::new(d.x * c - d.z * s, 0.0, d.x * s + d.z * c) * 30.0 + Vec3::new(0.0, 3.0, 0.0)
+    };
+    // ((S31) up at right angles to the view, as render3d wants it)
+    (p, crate::bilder::ansicht(eye, ziel))
+}
+
+/// the part's frames at 60 a second
+fn bilder_von(teil: &Teil) -> usize {
+    ((if teil.1 > 0.0 { (teil.4 - teil.3) / teil.1 } else { teil.4 }) * 60.0) as usize
+}
+
+/// the town loaded around a part's start as behind the loading screen -> the seconds it took
+fn laden_um(sz: &mut Szene, dev: &gpu::Device, off: &mut Off, p: Vec3) -> Result<f64, String> {
+    let t0 = plat::time_us();
+    sz.schnell(true);
+    let mut fertig = 0;
+    while plat::time_us() - t0 < 180_000_000 && fertig < 30 {
+        sz.streamen(p);
+        off.frame(dev, sz, false).map_err(|e| format!("{e}: {}", sz.fehler.clone().unwrap_or_default()))?;
+        // (a run in frames calls itself loaded with the collision alone: here everything in reach is to be in the picture)
+        if sz.bereit() && sz.alles_da(p) {
+            fertig += 1;
+        }
+    }
+    sz.schnell(false);
+    if fertig < 30 {
+        return Err(String::from("die Stadt kam nicht in drei Minuten"));
+    }
+    Ok((plat::time_us() - t0) as f64 / 1e6)
+}
+
+/// a tick of the town's life around the eye: the figure stands under it, beside the route
+fn lebt(s: &mut game2_core::spiel::Spiel, p: Vec3) {
+    s.figur = physics::CharacterState::new(Vec3::new(p.x, 0.0, p.z + 5.0));
+    s.tick(&game2_core::spiel::Eingabe::default());
+}
+
+/// (before wave 5, S22) the whole town along a route as in the window (see the module header) -> per part its name and frames
+fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
+    let dir = crate::welt::ordner().ok_or("keine gebackene Welt (python apps/game2/tools/welt.py --stadt, game2 --welt build/game2-stadt)")?;
+    let welt = Arc::new(Welt::laden(&dir)?);
+    let orte = Arc::new(game2_core::orte::Orte::eingebaut()?);
+    if !welt.ganze_stadt(&orte) {
+        out("  stadt: diese Welt ist nur das Marktviertel (die ganze Stadt: welt.py --stadt, game2 --welt build/game2-stadt)\n");
+    }
+    let (weg, teile) = strecke()?;
     let dev = device()?;
     let mut alle = Vec::new();
-    for (name, v, hoch, s0, s1) in teile {
+    for teil in teile {
+        let name = teil.0;
         let mut sz = Szene::mit_laden(Some(welt.clone()), orte.clone(), None, Loading::Background)?;
         sz.attach_to(&dev).map_err(|e| format!("{e}: {}", sz.fehler.clone().unwrap_or_default()))?;
         let mut off = Off::new(&dev, w, h).map_err(|e| format!("{e}"))?;
         sz.bild.figur = None;
         sz.bild.zeit = Tageszeit::Morgen;
-        let blick = |s: f64| -> game::camera::View {
-            let (p, d) = auf_weg(&weg, s);
-            let (q, _) = auf_weg(&weg, s + 30.0);
-            let eye = p + Vec3::new(0.0, hoch, 0.0);
-            let ziel = if (q - p).length() > 1.0 { q } else { p + d * 30.0 };
-            let ziel = ziel + Vec3::new(0.0, if hoch > 10.0 { hoch * 0.55 } else { hoch * 0.8 }, 0.0);
-            // ((S31) up at right angles to the view, as render3d wants it: with the world's up the flight's view 40 degrees
-            // down was drawn nearly level, as bilder.rs found for its pictures)
-            let forward = (ziel - eye).normalize_or_zero();
-            let rechts = forward.cross(Vec3::Y).normalize_or_zero();
-            game::camera::View { eye, forward, up: if rechts == Vec3::ZERO { Vec3::Y } else { rechts.cross(forward) } }
-        };
-        // the cells around the start first, not counted ((S31) each cell for the estimate of what is in view as it is shown,
-        // before its meshes leave the CPU)
-        let p0 = auf_weg(&weg, s0).0;
-        sz.bild.ansicht = blick(s0);
-        let t0 = plat::time_us();
-        let mut fertig = 0;
-        let mut zbild: alloc::collections::BTreeMap<game::cells::CellId, Zellbild> = alloc::collections::BTreeMap::new();
-        let zordner = welt.zellen();
-        while plat::time_us() - t0 < 180_000_000 {
-            for e in sz.streamen(p0) {
-                match e {
-                    game::cells::CellEvent::Show(id) => {
-                        if let Some(c) = sz.streamer.as_ref().and_then(|st| st.cell(id)) {
-                            zbild.insert(id, Zellbild::von(c, &zordner));
-                        }
-                    }
-                    game::cells::CellEvent::Hide(id) => {
-                        zbild.remove(&id);
-                    }
-                    game::cells::CellEvent::Failed(..) => {}
-                }
+        let (p0, v0) = blick(&weg, &teil, 0.0);
+        sz.bild.ansicht = v0;
+        let (cpu0, _, _) = plat::win_test_usage();
+        let dauer = laden_um(&mut sz, &dev, &mut off, p0)?;
+        // (half a minute before the first frame: the streets are full by then)
+        let mut leben = None;
+        if welt.ganze_stadt(&orte) && !crate::flag("--ohne-leben") {
+            let mut s = crate::t_spiel::nachbau_spiel()?;
+            s.beleben();
+            for _ in 0..1800 {
+                lebt(&mut s, p0);
             }
-            off.frame(&dev, &mut sz, false).map_err(|e| format!("{e}"))?;
-            if sz.bereit(p0, 250.0) && sz.stats.waiting == 0 {
-                fertig += 1;
-                if fertig > 30 {
-                    break;
-                }
-            }
+            leben = Some(s);
         }
-        out(&format!("  stadt {name}: die Zellen um den Anfang in {:.1} s ({} gezeigt)\n", (plat::time_us() - t0) as f64 / 1e6, sz.stats.cells));
+        out(&format!("  stadt {name}: geladen in {dauer:.1} s ({:.1} s CPU), {} Stücke nah, {} Blöcke fern\n", (plat::win_test_usage().0 - cpu0) as f64 / 1e6, sz.stats.cells, sz.stats.fern));
         if let Some(sc) = sz.scene_mut() {
             sc.set_stats(true);
             let _ = sc.take_stats();
         }
-        let n = ((s1 - s0) / v * 60.0) as usize;
+        let n = bilder_von(&teil);
         let mut bilder = Vec::with_capacity(n);
-        let (mut mem, mut gpu_b, mut live_max, mut gezeigt, mut versteckt, mut warten, mut fehl) = (0u64, 0u64, 0usize, 0u32, 0u32, 0u32, 0u32);
-        // ((S31) the process's memory at most, the GPU's bytes at most: textures, the meshes' pools in use and their room; the
-        // cells for the estimate of what is in view, made when they are shown)
-        let (mut ram_ws, mut ram_priv, mut gpu_tex, mut gpu_mesh, mut gpu_raum) = (0u64, 0u64, 0u64, 0u64, 0u64);
+        let (mut gezeigt, mut versteckt, mut warten, mut fehl, mut live_max) = (0u32, 0u32, 0u32, 0u32, 0usize);
+        let (mut gesehen, mut ungesehen) = (0u32, 0u32);
+        // (S35) the nearest piece that was still only a stand-in, the frames where one was nearer than 55 m (it is due at 60)
+        let (mut ersatz, mut spaet) = (f64::INFINITY, 0u32);
+        // (at most: the process's working set and private bytes, the GPU's textures, meshes, the meshes' pools, what the device holds)
+        let mut most = [0u64; 6];
         for k in 0..n {
-            let s = s0 + v * k as f64 / 60.0;
-            let p = auf_weg(&weg, s).0;
-            sz.bild.ansicht = blick(s);
-            let a = plat::time_us();
-            let ev = sz.streamen(p);
-            let strom = plat::time_us() - a;
-            let mut hid = 0;
-            for e in &ev {
-                match e {
-                    game::cells::CellEvent::Show(id) => {
-                        gezeigt += 1;
-                        if let Some(c) = sz.streamer.as_ref().and_then(|st| st.cell(*id)) {
-                            zbild.insert(*id, Zellbild::von(c, &zordner));
-                        }
-                    }
-                    game::cells::CellEvent::Hide(id) => {
-                        versteckt += 1;
-                        hid += 1;
-                        zbild.remove(id);
-                    }
-                    game::cells::CellEvent::Failed(id, why) => {
-                        fehl += 1;
-                        out(&format!("  Zelle {id:?}: {why}\n"));
-                    }
-                }
+            let (p, v) = blick(&weg, &teil, k as f64 / 60.0);
+            sz.bild.ansicht = v;
+            let t0 = plat::time_us();
+            if let Some(s) = &mut leben {
+                lebt(s, p);
+                sz.bild.leben = crate::szene::LebenBild::von(s);
+                sz.bild.leben.leute.sehen(v.eye, v.forward);
             }
+            let takt = plat::time_us() - t0;
+            let vor = (sz.strom.as_ref().map_or((0, 0, 0), |s| { let x = s.nah.stats(); (x.shown, x.hidden, x.failures) }), plat::time_us());
+            let ev = sz.streamen(p).len() as u32;
+            let strom = plat::time_us() - vor.1;
+            let nach = sz.strom.as_ref().map_or((0, 0, 0), |s| { let x = s.nah.stats(); (x.shown, x.hidden, x.failures) });
+            let (kam, ging) = ((nach.0 - vor.0.0) as u32, (nach.1 - vor.0.1) as u32);
+            (gezeigt, versteckt, fehl) = (gezeigt + kam, versteckt + ging, fehl + (nach.2 - vor.0.2) as u32);
             let (_, vorb, rest) = off.frame_zeiten(&dev, &mut sz, false).map_err(|e| format!("{e}"))?;
-            // (the window holds its tick while a cell within 40 m of the figure is not shown: app.rs)
-            if !sz.bereit(p, 40.0) {
-                warten += 1;
-            }
-            // ((S31) every 6th frame what is in view, outside the frame's times)
-            let im = (k % 6 == 0).then(|| {
-                let (mut a, mut b) = (0u64, 0u64);
-                for (id, z) in &zbild {
-                    if sz.gezeigt(*id) {
-                        let (x, y) = z.im_blick(&sz.bild.ansicht, sz.bild.fov, w as f64 / h as f64, crate::szene::stufen_faktor() as f64);
-                        a += x;
-                        b += y;
-                    }
-                }
-                (a, b)
-            });
-            bilder.push(Bild { strom, vorb, rest, tex: sz.stats.textures_up, zellen: sz.stats.cells_up, ereignisse: ev.len() as u32, versteckt: hid, instanzen: sz.instanzen(), blick: im,
-                               was: format!("{s:.0} m bei {:.0}, {:.0}, {} Zellen gezeigt, {} warten, nach {name}", p.x, p.z, sz.stats.cells, sz.stats.waiting), ..Bild::default() });
-            if k % 30 == 0 || !ev.is_empty() {
-                if let Some(st) = sz.streamer.as_ref() {
-                    let live = st.live();
-                    live_max = live_max.max(live.len());
-                    let cells: Vec<&game::cells::Cell> = live.iter().filter_map(|id| st.cell(*id)).collect();
-                    mem = mem.max(cells.iter().map(|c| c.memory_bytes() as u64).sum());
-                }
+            // (the window's game stands still while the collision around the figure is not there)
+            warten += !sz.bereit() as u32;
+            let weit = sz.naechster_ersatz(p);
+            (ersatz, spaet) = (ersatz.min(weit), spaet + (weit < 55.0) as u32);
+            let h = sz.horizont();
+            (gesehen, ungesehen) = (gesehen + h.seen, ungesehen + h.unseen);
+            bilder.push(Bild { takt, strom, vorb, rest, tex: sz.stats.textures_up, zellen: sz.stats.cells_up, ereignisse: ev, versteckt: ging, instanzen: sz.instanzen(),
+                               was: format!("{:.0} s bei {:.0}, {:.0}, {} Stücke, {} warten, nach {name}", k as f64 / 60.0, p.x, p.z, sz.stats.cells, sz.stats.waiting), ..Bild::default() });
+            if k % 30 == 0 || kam + ging > 0 {
+                live_max = live_max.max(sz.zellen_geladen() as usize);
                 let (ws, pr) = speicher();
-                ram_ws = ram_ws.max(ws);
-                ram_priv = ram_priv.max(pr);
                 let (t, m, r) = sz.gpu_speicher();
-                gpu_tex = gpu_tex.max(t);
-                gpu_mesh = gpu_mesh.max(m);
-                gpu_raum = gpu_raum.max(r);
-                gpu_b = gpu_mesh;
+                for (a, b) in most.iter_mut().zip([ws, pr, t, m, r, dev.memory_reserved()]) {
+                    *a = (*a).max(b);
+                }
             }
         }
         gpu_zuordnen(&mut sz, &mut bilder);
-        out(&format!("  stadt {name}: {:.0} m mit {v} m/s, {hoch} m hoch: {gezeigt} Zellen gezeigt, {versteckt} versteckt, {fehl} fehlgeschlagen; höchstens {live_max} Zellen geladen, ihr Speicher (Cell::memory_bytes) höchstens {:.0} MB, ihre Ecken und Indizes auf der GPU höchstens {:.0} MB; Bilder, in denen eine Zelle bis 40 m fehlte (das Fenster hielte den Takt an): {warten}\n",
-            s1 - s0, mem as f64 / 1e6, gpu_b as f64 / 1e6));
-        out(&format!("  stadt {name}: der Prozess höchstens {:.0} MB privat ({:.0} MB im Arbeitsspeicher); die GPU höchstens {:.0} MB Texturen, {:.0} MB Meshes ({:.0} MB Platz in den Pools)\n",
-            ram_priv as f64 / 1e6, ram_ws as f64 / 1e6, gpu_tex as f64 / 1e6, gpu_mesh as f64 / 1e6, gpu_raum as f64 / 1e6));
+        let mb = most.map(|x| x as f64 / 1e6);
+        out(&format!("  stadt {name}: {:.0} s: {gezeigt} Stücke kamen, {versteckt} gingen, {fehl} fehlgeschlagen; höchstens {live_max} geladen; mit ihrem Stellvertreter getauscht {ungesehen} ungesehen, {gesehen} im Blick; Bilder, in denen das Spiel gewartet hätte: {warten}; das nächste Stück, das noch sein Stellvertreter zeigte, in {ersatz:.0} m, näher als 55 m in {spaet} Bildern\n", n as f64 / 60.0));
+        out(&format!("  stadt {name}: höchstens der Prozess {:.0} MB im Arbeitsspeicher, {:.0} MB privat; die GPU {:.0} MB im Ganzen, darin {:.0} MB Texturen, {:.0} MB Meshes ({:.0} MB Platz)\n", mb[0], mb[1], mb[5], mb[2], mb[3], mb[4]));
         alle.push((format!("stadt {name}"), bilder));
     }
     Ok(alle)
 }
 
-/// (S31) a part's instances and triangles (in the scene, visible, in view) and its frames where cells came and went
+/// (S31) a part's instances (in the scene, visible) and its frames where near pieces came and went
 fn bericht_stadt(name: &str, bilder: &[Bild]) {
     if bilder.is_empty() {
         return;
     }
-    let z = |v: &mut Vec<f64>| -> (f64, f64, f64) {
-        v.sort_by(|a, b| a.total_cmp(b));
-        if v.is_empty() {
-            return (0.0, 0.0, 0.0);
-        }
-        (v[v.len() / 2], v[((v.len() as f64 * 0.99) as usize).min(v.len() - 1)], v[v.len() - 1])
-    };
-    let mut inst: Vec<f64> = bilder.iter().map(|b| b.instanzen as f64).collect();
-    let mut sicht: Vec<f64> = bilder.iter().filter_map(|b| b.gpu.map(|g| g.sichtbar as f64)).collect();
-    let mut bi: Vec<f64> = bilder.iter().filter_map(|b| b.blick.map(|x| x.0 as f64)).collect();
-    let mut bt: Vec<f64> = bilder.iter().filter_map(|b| b.blick.map(|x| x.1 as f64)).collect();
-    let (a, b, c, d) = (z(&mut inst), z(&mut sicht), z(&mut bi), z(&mut bt));
-    out(&format!("    Instanzen in der Szene: Median {:.0}, 99 % {:.0}, höchstens {:.0}; sichtbar (GPU): {:.0} / {:.0} / {:.0}; im Blick (geschätzt): {:.0} / {:.0} / {:.0}; Dreiecke im Blick (geschätzt, mit Stufen): {:.0} / {:.0} / {:.0}\n",
-        a.0, a.1, a.2, b.0, b.1, b.2, c.0, c.1, c.2, d.0, d.1, d.2));
-    let teil = |f: &dyn Fn(&Bild) -> bool| -> (usize, f64, f64, f64, f64, usize) {
+    let z = |v: Vec<f64>| (anteil(&v, 0.5), anteil(&v, 0.99), anteil(&v, 1.0));
+    let (a, b) = (z(bilder.iter().map(|b| b.instanzen as f64).collect()), z(bilder.iter().filter_map(|b| b.gpu.map(|g| g.sichtbar as f64)).collect()));
+    out(&format!("    Instanzen in der Szene: Median {:.0}, 99 % {:.0}, höchstens {:.0}; sichtbar (GPU): {:.0} / {:.0} / {:.0}\n", a.0, a.1, a.2, b.0, b.1, b.2));
+    for (was, f) in [("mit Stücken in die Szene", (|b: &Bild| b.zellen > 0) as fn(&Bild) -> bool), ("mit verworfenen Stücken", |b| b.versteckt > 0), ("ohne beides", |b| b.zellen == 0 && b.versteckt == 0)] {
         let v: Vec<&Bild> = bilder.iter().filter(|b| f(b)).collect();
         let mx = |g: &dyn Fn(&Bild) -> f64| v.iter().map(|b| g(b)).fold(0.0, f64::max);
-        (v.len(), mx(&|b| b.ms()), mx(&|b| b.strom as f64 / 1000.0), mx(&|b| b.vorb as f64 / 1000.0), mx(&|b| b.rest as f64 / 1000.0), v.iter().filter(|b| b.ms() > 33.333).count())
-    };
-    for (was, t) in [("mit Zellen in die Szene", teil(&|b| b.zellen > 0)), ("mit verworfenen Zellen", teil(&|b| b.versteckt > 0)), ("ohne beides", teil(&|b| b.zellen == 0 && b.versteckt == 0))] {
-        out(&format!("    {name}, Bilder {was}: {}, höchstens {:.2} ms (Streamer {:.2}, vorbereiten {:.2}, Aufzeichnen und Warten {:.2}); über 33,3 ms: {}\n", t.0, t.1, t.2, t.3, t.4, t.5));
+        out(&format!("    {name}, Bilder {was}: {}, höchstens {:.2} ms (Streamer {:.2}, vorbereiten {:.2}, Aufzeichnen und Warten {:.2}); über 12 ms: {}, über 16,7 ms: {}\n",
+            v.len(), mx(&|b| b.ms()), mx(&|b| b.strom as f64 / 1000.0), mx(&|b| b.vorb as f64 / 1000.0), mx(&|b| b.rest as f64 / 1000.0), v.iter().filter(|b| b.ms() > 12.0).count(), v.iter().filter(|b| b.ms() > 16.667).count()));
     }
 }
 
-/// (S31) the walk of the part stadt with the levels of detail and without them, frame by frame, in one scene (the levels'
-/// bias set to 1 and to 1e6 in turn: then no level ever shows; a fixed exposure, so the two pictures of a place differ only
-/// by the levels): per place how many pixels the levels change (by more than 8 and 24 of 255), and per step how much more the
-/// picture changes from one frame to the next with the levels than without (a level that pops shows as a jump there); the
-/// worst places' pictures into --bench-bilder DIR (stufen_K_mit.png, _ohne.png, _unterschied.png: red over 24)
-fn stufen(w: u32, h: u32) -> Result<(), String> {
+/// (S35) what the exchange of near pieces and stand-ins changes in the picture (see the module header)
+fn horizont(w: u32, h: u32) -> Result<(), String> {
     let dir = crate::welt::ordner().ok_or("keine gebackene Welt")?;
     let welt = Arc::new(Welt::laden(&dir)?);
-    if !welt.stufen {
-        return Err(String::from("diese Welt hat keine Detailstufen (welt.py backt sie)"));
-    }
     let orte = Arc::new(game2_core::orte::Orte::eingebaut()?);
-    let (len, markt) = weg_laenge(WEG, -319.0, -11.0);
-    let _ = len;
-    let (s0, s1) = ((markt - 135.0).max(0.0), markt);
+    let (weg, teile) = strecke()?;
     let dev = device()?;
-    let mut sz = Szene::mit_laden(Some(welt.clone()), orte.clone(), None, Loading::Frames { budget_us: 40_000 })?;
-    sz.attach_to(&dev).map_err(|e| format!("{e}: {}", sz.fehler.clone().unwrap_or_default()))?;
-    let mut off = Off::new(&dev, w, h).map_err(|e| format!("{e}"))?;
-    sz.bild.figur = None;
-    sz.bild.zeit = Tageszeit::Morgen;
-    let blick = |s: f64| -> game::camera::View {
-        let (p, d) = auf_weg(WEG, s);
-        let (q, _) = auf_weg(WEG, s + 30.0);
-        let eye = p + Vec3::new(0.0, 1.7, 0.0);
-        let ziel = (if (q - p).length() > 1.0 { q } else { p + d * 30.0 }) + Vec3::new(0.0, 1.36, 0.0);
-        let forward = (ziel - eye).normalize_or_zero();
-        let rechts = forward.cross(Vec3::Y).normalize_or_zero();
-        game::camera::View { eye, forward, up: rechts.cross(forward) }
-    };
-    // the cells around the start, every one in the scene
-    sz.bild.ansicht = blick(s0);
-    for _ in 0..3000 {
-        sz.streamen(auf_weg(WEG, s0).0);
-        off.frame(&dev, &mut sz, false).map_err(|e| format!("{e}"))?;
-        if sz.alles_da(auf_weg(WEG, s0).0) {
-            break;
-        }
-    }
-    // a fixed exposure for both pictures of a place (the automatic one follows the frames)
-    let bias = crate::szene::stufen_faktor();
-    if let Some(sc) = sz.scene_mut() {
-        sc.set_auto_exposure(None).map_err(|e| format!("{e}"))?;
-        sc.set_exposure(1.2);
-    }
     let bilder_dir = crate::arg("--bench-bilder");
-    let schritt = 2usize;
-    let n = ((s1 - s0) / 1.5 * 60.0) as usize / schritt;
-    let px = (w * h) as f64;
-    let zaehle = |a: &[u8], b: &[u8], grenze: i32| a.chunks_exact(4).zip(b.chunks_exact(4)).filter(|(p, q)| (0..3).any(|c| (p[c] as i32 - q[c] as i32).abs() > grenze)).count();
-    let (mut vorher_mit, mut vorher_ohne): (Option<Vec<u8>>, Option<Vec<u8>>) = (None, None);
-    let mut orte_diff: Vec<(f64, usize, usize, f64)> = Vec::new();
-    let mut spruenge: Vec<(f64, i64)> = Vec::new();
-    let mut schlimmste: Vec<(usize, f64, Vec<u8>, Vec<u8>)> = Vec::new();
-    for k in 0..n {
-        let s = s0 + 1.5 * (k * schritt) as f64 / 60.0;
-        let p = auf_weg(WEG, s).0;
-        sz.bild.ansicht = blick(s);
-        for _ in 0..schritt {
-            sz.streamen(p);
+    for teil in teile.iter().filter(|t| t.1 > 0.0) {
+        let mut sz = Szene::mit_laden(Some(welt.clone()), orte.clone(), None, Loading::Frames { budget_us: 20_000 })?;
+        sz.attach_to(&dev).map_err(|e| format!("{e}: {}", sz.fehler.clone().unwrap_or_default()))?;
+        sz.geduldig = true;
+        let mut off = Off::new(&dev, w, h).map_err(|e| format!("{e}"))?;
+        sz.bild.figur = None;
+        sz.bild.zeit = Tageszeit::Morgen;
+        let (p0, v0) = blick(&weg, teil, 0.0);
+        sz.bild.ansicht = v0;
+        laden_um(&mut sz, &dev, &mut off, p0)?;
+        for _ in 0..30 {
+            off.frame(&dev, &mut sz, false).map_err(|e| format!("{e}"))?;
         }
-        let mut bild = |b: f32, sz: &mut Szene| -> Result<Vec<u8>, String> {
-            if let Some(sc) = sz.scene_mut() {
-                sc.set_lod_bias(b);
+        if let Some(sc) = sz.scene_mut() {
+            sc.set_auto_exposure(None).map_err(|e| format!("{e}"))?;
+            sc.set_exposure(1.2);
+        }
+        // (every 10 cm of the walk, every 40 cm of the drive)
+        let schritt = 4 * if teil.1 > 5.0 { 1 } else { 1 } as usize;
+        let mut funde: Vec<Fund> = Vec::new();
+        let (mut tausche, mut mal, mut d8, mut d24, mut flecken) = (0u32, 0u32, Vec::new(), Vec::new(), 0u32);
+        for k in (0..bilder_von(teil)).step_by(schritt) {
+            let t = k as f64 / 60.0;
+            let (p, v) = blick(&weg, teil, t);
+            sz.bild.ansicht = v;
+            for _ in 0..schritt {
+                sz.streamen(p);
             }
-            off.frame(&dev, sz, true).map_err(|e| format!("{e}"))?.ok_or_else(|| String::from("kein Bild"))
-        };
-        let mit = bild(bias, &mut sz)?;
-        let ohne = bild(1.0e6, &mut sz)?;
-        let (d8, d24) = (zaehle(&mit, &ohne, 8), zaehle(&mit, &ohne, 24));
-        orte_diff.push((s, d8, d24, 0.0));
-        if let (Some(a), Some(b)) = (&vorher_mit, &vorher_ohne) {
-            spruenge.push((s, zaehle(a, &mit, 24) as i64 - zaehle(b, &ohne, 24) as i64));
-        }
-        if bilder_dir.is_some() {
-            schlimmste.push((d24, s, mit.clone(), ohne.clone()));
-            schlimmste.sort_by(|a, b| b.0.cmp(&a.0));
-            schlimmste.truncate(3);
-        }
-        vorher_mit = Some(mit);
-        vorher_ohne = Some(ohne);
-    }
-    let mut d8: Vec<f64> = orte_diff.iter().map(|x| x.1 as f64 / px * 100.0).collect();
-    let mut d24: Vec<f64> = orte_diff.iter().map(|x| x.2 as f64 / px * 100.0).collect();
-    d8.sort_by(|a, b| a.total_cmp(b));
-    d24.sort_by(|a, b| a.total_cmp(b));
-    let q = |v: &[f64], f: f64| v.get(((v.len() as f64 * f) as usize).min(v.len().saturating_sub(1))).copied().unwrap_or(0.0);
-    out(&format!("  stufen: {} Orte der Strecke von {:.0} m (gehen), Faktor der Stufen {bias}; die Stufen ändern Pixel um mehr als 8: Median {:.3} %, 95 % {:.3} %, höchstens {:.3} %; um mehr als 24: {:.3} / {:.3} / {:.3} %\n",
-        orte_diff.len(), s1 - s0, q(&d8, 0.5), q(&d8, 0.95), q(&d8, 1.0), q(&d24, 0.5), q(&d24, 0.95), q(&d24, 1.0)));
-    let mut sp: Vec<i64> = spruenge.iter().map(|x| x.1).collect();
-    sp.sort();
-    let most = spruenge.iter().max_by_key(|x| x.1).copied().unwrap_or((0.0, 0));
-    out(&format!("  stufen: von einem Bild zum nächsten ({} cm) ändern mit Stufen mehr Pixel um mehr als 24 als ohne: Median {}, 99 % {}, höchstens {} ({:.3} % des Bilds, bei {:.0} m)\n",
-        (1.5 * schritt as f64 / 60.0 * 100.0) as i64, sp.get(sp.len() / 2).copied().unwrap_or(0), sp.get(sp.len() * 99 / 100).copied().unwrap_or(0), most.1, most.1 as f64 / px * 100.0, most.0));
-    if let Some(d) = bilder_dir {
-        let d = String::from(d.trim_end_matches(['/', '\\']));
-        for (k, (n24, s, mit, ohne)) in schlimmste.iter().enumerate() {
-            let mut vis = ohne.clone();
-            for (pv, (a, b)) in vis.chunks_exact_mut(4).zip(mit.chunks_exact(4).zip(ohne.chunks_exact(4))) {
-                if (0..3).any(|c| (a[c] as i32 - b[c] as i32).abs() > 24) {
-                    pv.copy_from_slice(&[255, 0, 0, 255]);
-                }
+            sz.halt = true;
+            let vor = off.frame(&dev, &mut sz, true).map_err(|e| format!("{e}"))?.ok_or("kein Bild")?;
+            sz.halt = false;
+            off.frame(&dev, &mut sz, false).map_err(|e| format!("{e}"))?;
+            let x = sz.horizont();
+            if x.seen + x.back == 0 {
+                continue;
             }
-            for (name, img) in [("mit", mit), ("ohne", ohne), ("unterschied", &vis)] {
-                let path = format!("{d}/stufen_{}_{name}.png", k + 1);
-                let ok = plat::write_file(&path, &img_png::encode(img, w as usize, h as usize, w as usize * 4, false));
-                out(&format!("  {} {path} ({s:.0} m, {n24} Pixel um mehr als 24)\n", if ok { "ok  " } else { "FEHLER" }));
+            sz.halt = true;
+            let nach = off.frame(&dev, &mut sz, true).map_err(|e| format!("{e}"))?.ok_or("kein Bild")?;
+            sz.halt = false;
+            (tausche, mal) = (tausche + x.seen + x.back, mal + 1);
+            let (n8, n24, _, _) = crate::ansichten::unterschied(&vor, &nach);
+            (d8.push(n8 as f64), d24.push(n24 as f64));
+            let (n, kasten) = fleck(&vor, &nach, w as usize, h as usize);
+            if n > 0 {
+                flecken += 1;
+                funde.push((n, t, kasten, bilder_dir.is_some().then(|| ausschnitt(&vor, &nach, w as usize, h as usize, kasten))));
+                funde.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.total_cmp(&b.1)));
+                funde.truncate(8);
+            }
+        }
+        let px = (w * h) as f64 / 100.0;
+        out(&format!("  horizont {}: {tausche} Stücke im Blick getauscht, in {mal} Bildern; Pixel um mehr als 8 anders: Median {:.3} %, 95 % {:.3} %, höchstens {:.3} %; um mehr als 24: {:.3} / {:.3} / {:.3} %; mit Flecken (12 x 12 Pixel, zur Hälfte anders): {flecken}\n",
+            teil.0, anteil(&d8, 0.5) / px, anteil(&d8, 0.95) / px, anteil(&d8, 1.0) / px, anteil(&d24, 0.5) / px, anteil(&d24, 0.95) / px, anteil(&d24, 1.0) / px));
+        for (k, (n, t, kasten, bild)) in funde.iter().enumerate() {
+            out(&format!("    {n} Quadrate bei {t:.1} s ({},{} bis {},{})\n", kasten[0], kasten[1], kasten[2], kasten[3]));
+            if let (Some((px, bw, bh)), Some(d)) = (bild, &bilder_dir) {
+                crate::bilder::speichern(d.trim_end_matches(['/', '\\']), &format!("tausch_{}_{}", teil.0, k + 1), px, *bw as u32, *bh as u32);
             }
         }
     }
     Ok(())
 }
+
+/// (S32) the side of the squares the pop check looks at (pixels)
+const FLECK: usize = 12;
+
+/// (S32) the largest patch of squares (FLECK x FLECK pixels) that differ by more than 24 in at least half of their pixels,
+/// squares side by side together -> (its squares, its box in pixels x0, y0, x1, y1)
+fn fleck(a: &[u8], b: &[u8], w: usize, h: usize) -> (usize, [usize; 4]) {
+    let (bw, bh) = (w / FLECK, h / FLECK);
+    let mut zahl = alloc::vec![0u16; bw * bh];
+    for (i, (p, q)) in a.chunks_exact(4).zip(b.chunks_exact(4)).enumerate() {
+        let (x, y) = ((i % w) / FLECK, (i / w) / FLECK);
+        if x < bw && y < bh && (0..3).any(|c| (p[c] as i32 - q[c] as i32).abs() > 24) {
+            zahl[y * bw + x] += 1;
+        }
+    }
+    let voll = (FLECK * FLECK / 2) as u16;
+    let mut best = (0usize, [0usize; 4]);
+    let mut stapel: Vec<usize> = Vec::new();
+    for k in 0..bw * bh {
+        if zahl[k] < voll {
+            continue;
+        }
+        let (mut n, mut box4) = (0usize, [usize::MAX, usize::MAX, 0, 0]);
+        zahl[k] = 0;
+        stapel.push(k);
+        while let Some(j) = stapel.pop() {
+            let (x, y) = (j % bw, j / bw);
+            n += 1;
+            box4 = [box4[0].min(x * FLECK), box4[1].min(y * FLECK), box4[2].max((x + 1) * FLECK), box4[3].max((y + 1) * FLECK)];
+            let mut dazu = |m: usize, s: &mut Vec<usize>| {
+                if zahl[m] >= voll {
+                    zahl[m] = 0;
+                    s.push(m);
+                }
+            };
+            if x > 0 {
+                dazu(j - 1, &mut stapel);
+            }
+            if x + 1 < bw {
+                dazu(j + 1, &mut stapel);
+            }
+            if y > 0 {
+                dazu(j - bw, &mut stapel);
+            }
+            if y + 1 < bh {
+                dazu(j + bw, &mut stapel);
+            }
+        }
+        if n > best.0 {
+            best = (n, box4);
+        }
+    }
+    best
+}
+
+/// (S32) a patch of two pictures: 240 x 120 pixels about the box, four times enlarged, `a` above `b`, a white line between
+fn ausschnitt(a: &[u8], b: &[u8], w: usize, h: usize, kasten: [usize; 4]) -> (Vec<u8>, usize, usize) {
+    let (cw, ch, f) = (240usize.min(w), 120usize.min(h), 4usize);
+    let x0 = ((kasten[0] + kasten[2]) / 2).saturating_sub(cw / 2).min(w - cw);
+    let y0 = ((kasten[1] + kasten[3]) / 2).saturating_sub(ch / 2).min(h - ch);
+    let (ow, oh) = (cw * f, ch * f * 2 + 4);
+    let mut o = alloc::vec![255u8; ow * oh * 4];
+    for (k, img) in [a, b].iter().enumerate() {
+        for y in 0..ch * f {
+            for x in 0..ow {
+                let s = ((y0 + y / f) * w + x0 + x / f) * 4;
+                let d = ((k * (ch * f + 4) + y) * ow + x) * 4;
+                o[d..d + 4].copy_from_slice(&img[s..s + 4]);
+            }
+        }
+    }
+    (o, ow, oh)
+}
+
+/// (S32) a patch found on the way: squares, metres along the way, its box, the two pictures (--bench-bilder)
+type Fund = (usize, f64, [usize; 4], Option<(Vec<u8>, usize, usize)>);
 
 /// a variant of the picture's settings for the comparison
 type Variante = (&'static str, fn(&mut render3d::Scene, &render3d::Quality));
@@ -886,9 +847,19 @@ pub fn bench() -> i32 {
     let teil = crate::arg("--bench-teil").unwrap_or_default();
     let mit = |t: &str| teil.is_empty() || teil == t;
     out(&format!("  Messung: {w} x {h}, Morgen, je Bild bis die GPU fertig ist (CPU und GPU addiert)\n"));
-    // ((S31) the levels of detail against none along the walk: only by name)
-    if teil == "stufen" {
-        return match stufen(w, h) {
+    // ((S35) near pieces and stand-ins changing places: only by name)
+    if teil == "horizont" {
+        return match horizont(w, h) {
+            Ok(()) => 0,
+            Err(e) => {
+                out(&format!("game2 --bench: {e}\n"));
+                1
+            }
+        };
+    }
+    // ((wave 5) the tram and the traffic with and without: only by name)
+    if teil == "verkehr" {
+        return match crate::bilder_verkehr::messen() {
             Ok(()) => 0,
             Err(e) => {
                 out(&format!("game2 --bench: {e}\n"));

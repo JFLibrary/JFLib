@@ -190,6 +190,9 @@ fn servers(t: &mut T, srv: &DavSrv) {
     let pl = "repos/strangelocks";
     srv.set_file(&format!("{}/locks/notes.txt", pl), b"n");
     t.check("dav servers: ... a file of its own in locks/: NotEmpty", matches!(Repo::create_in(ds(srv, pl), &opts([1u8; 32], None, &signer)), Err(CasError::NotEmpty)));
+    // (a probe of the clock is SftpStore's, not this store's)
+    srv.set_file("repos/strangeclock/tmp/clock.0000000000000001aaaaaaaa", b"");
+    t.check("dav servers: ... a probe of SFTP's clock in tmp/ (not this store's): NotEmpty", matches!(Repo::create_in(ds(srv, "repos/strangeclock"), &opts([1u8; 32], None, &signer)), Err(CasError::NotEmpty)));
     let pa = "repos/strangeaside";
     srv.set_file(&format!("{}/tmp/{}.pack.old.0000000000000001aaaaaaaa", pa, "ab".repeat(32)), b"x");
     t.check("dav servers: ... an old version of a pack in tmp/ (the store sets none aside): NotEmpty", matches!(Repo::create_in(ds(srv, pa), &opts([1u8; 32], None, &signer)), Err(CasError::NotEmpty)));

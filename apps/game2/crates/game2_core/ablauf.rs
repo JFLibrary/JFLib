@@ -8,6 +8,9 @@
 //   Spieler       runs a list of steps on a game, one Eingabe per tick; a step that does not reach its goal in its time
 //                 is a failure (the text says which and where)
 //   Summe         FNV-1a over the state every second and at the end: the checksum of `game2 --sums`
+//   Handwerker    (wave 5) the hands at the bench: what a player would do next to mend the device that lies there, with the
+//                 keys or with the pointer alone
+//   werkstatt()   (wave 5) a play of the bench: the coachman's watch, then the first customer from the letter to the pay
 //   geschichte()  the standard play: the coachman's watch from the job to the pay, the door, the workshop's bench,
 //                 drawers and ledger, the creditor, the car out and back
 //
@@ -23,7 +26,9 @@ use game::save::Writer;
 use physics::math::{atan2, sqrt};
 use physics::Vec3;
 
+use crate::geraete::{Schaden, PINSEL};
 use crate::orte::Orte;
+use crate::reparatur::{Anweisung, Bankeingabe, Laden, Wahl, Werkbank, Wo};
 use crate::spiel::{Anzeige, Eingabe, Modus, Spiel};
 
 /// a step of a scripted play
@@ -45,6 +50,12 @@ pub enum Schritt {
     Halte,
     /// nothing for so many ticks
     Warte(u32),
+    /// (wave 5) mend the device on the bench by hand until it runs; true: with the pointer alone, else with keys
+    Repariere(bool),
+    /// (wave 5) get up from the bench
+    Aufstehen,
+    /// (wave 5) wait until a customer left a letter on the counter, or until the shelf is empty and paid (at most 4 minutes)
+    Kundschaft(bool),
     /// a mark for the tests: the state now (a save, a picture)
     Marke(&'static str),
 }
@@ -124,6 +135,14 @@ impl Summe {
         }
         if let Some(h) = &s.hinweis {
             self.s(&h.text);
+        }
+        // (wave 5; nothing while the town's life is off)
+        if let Some(l) = &s.leben {
+            l.summe(self);
+        }
+        // (and while the bench acts by its old rules)
+        if let Some(b) = &s.werkbank {
+            b.summe(self);
         }
     }
 }
@@ -292,12 +311,137 @@ impl Spieler {
                     }
                     return e;
                 }
+                Schritt::Repariere(zeiger) => {
+                    let Some(b) = s.werkbank.as_ref().filter(|b| b.an) else {
+                        self.falsch(s, String::from("sitzt nicht an der Werkbank"));
+                        break;
+                    };
+                    if b.lauf.is_some() && b.arbeit.as_ref().is_some_and(|a| a.fertig) {
+                        self.naechster();
+                        continue;
+                    }
+                    if self.takte > 4 * 60 * 60 {
+                        self.falsch(s, format!("nicht repariert: {:?}", b.arbeit));
+                        break;
+                    }
+                    e.bank = Handwerker { zeiger, erst_falsch: false }.eingabe(b);
+                    return e;
+                }
+                Schritt::Aufstehen => {
+                    if self.gedrueckt && s.werkbank.as_ref().is_none_or(|b| !b.an && b.blende <= 0.0) {
+                        self.naechster();
+                        continue;
+                    }
+                    e.bank.verlassen = !self.gedrueckt;
+                    self.gedrueckt = true;
+                    return e;
+                }
+                Schritt::Kundschaft(kommt) => {
+                    let da = s.werkbank.as_ref().is_some_and(|b| if kommt { b.laden == Laden::Theke } else { matches!(b.laden, Laden::Wartet(_)) });
+                    if da {
+                        self.naechster();
+                        continue;
+                    }
+                    if self.takte > 4 * 60 * 60 {
+                        self.falsch(s, String::from("kein Kunde"));
+                        break;
+                    }
+                    return e;
+                }
                 Schritt::Marke(m) => {
                     self.marken.push((m, s.takt));
                     self.naechster();
                     continue;
                 }
             }
+        }
+        e
+    }
+}
+
+/// the hands at the bench (see the module header)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Handwerker {
+    /// with the pointer alone (a click acts where it points), else with the keys
+    pub zeiger: bool,
+    /// a wrong spare part is tried first
+    pub erst_falsch: bool,
+}
+
+impl Handwerker {
+    /// what to work on next (None: the spare parts must be laid out first)
+    pub fn naechstes(&self, b: &Werkbank) -> Option<Wahl> {
+        let (a, g) = (b.arbeit.as_ref()?, b.geraet()?);
+        if b.bereit() {
+            return Some(Wahl::Aufzug);
+        }
+        let geht = |i: u8| matches!(b.anweisung_teil(i), Anweisung::Heraus(_) | Anweisung::Buersten(_));
+        for f in &a.fehler {
+            let x = &g.fehler[*f as usize];
+            let t = &a.teile[x.teil as usize];
+            if t.heil && t.schmutz == 0 {
+                continue;
+            }
+            // what lies over it comes off first, from the outside in
+            // (with what holds those: a bridge's screws)
+            let mut ueber = g.teile[x.teil as usize].ueber;
+            for _ in 0..4 {
+                ueber = g.teile.iter().enumerate().filter(|(k, _)| ueber & (1 << k) != 0).fold(ueber, |m, (_, t)| m | t.ueber);
+            }
+            if let Some(i) = (0..a.teile.len() as u8).find(|i| ueber & (1 << i) != 0 && a.teile[*i as usize].wo == Wo::Drin && geht(*i)) {
+                return Some(Wahl::Teil(i));
+            }
+            match x.art {
+                Schaden::Schmutz => return Some(Wahl::Teil(x.teil)),
+                _ if t.wo == Wo::Drin => return Some(Wahl::Teil(x.teil)),
+                _ => {}
+            }
+            // (its place is not free yet: what belongs under it goes back first)
+            if matches!(b.anweisung_teil(x.teil), Anweisung::Fehlt(_)) {
+                continue;
+            }
+            let f = a.faecher?;
+            return Some(match a.hand {
+                Some(_) => Wahl::Teil(x.teil),
+                None => {
+                    let soll = if self.erst_falsch { 1 } else { 0 };
+                    Wahl::Fach(f.lage.iter().position(|n| *n == soll).unwrap_or(0) as u8)
+                }
+            });
+        }
+        // everything back, from the inside out
+        (0..a.teile.len() as u8).rev().find(|i| matches!(b.anweisung_teil(*i), Anweisung::Hinein(_))).map(Wahl::Teil)
+    }
+
+    pub fn eingabe(&self, b: &Werkbank) -> Bankeingabe {
+        let mut e = Bankeingabe::default();
+        if b.tut.is_some() || b.blende < 1.0 {
+            return e;
+        }
+        let Some(w) = self.naechstes(b) else {
+            e.schublade = true;
+            return e;
+        };
+        if w == Wahl::Aufzug {
+            e.aufziehen = true;
+            return e;
+        }
+        // the tool it wants
+        if let (Wahl::Teil(i), Some(a), Some(g)) = (w, &b.arbeit, b.geraet()) {
+            let t = if a.teile[i as usize].wo == Wo::Drin && a.teile[i as usize].schmutz > 0 { PINSEL } else { g.teile[i as usize].werkzeug };
+            if t != b.werkzeug {
+                e.werkzeug = Some(t);
+                return e;
+            }
+        }
+        if self.zeiger {
+            // (the pointer goes there and clicks; what it hits is the bench's to say)
+            e.zeiger = b.zeiger_auf(w);
+            e.tun = b.wahl == w;
+        } else if b.wahl == w {
+            e.tun = true;
+        } else {
+            e.weiter = 1;
         }
         e
     }
@@ -409,6 +553,78 @@ pub fn geschichte(o: &Orte) -> Vec<Schritt> {
     v.push(Marke("gefahren"));
     v.push(Benutze("Aussteigen"));
     v.push(Warte(30));
+    v.push(Marke("ende"));
+    v
+}
+
+/// (wave 5) a play of the bench: the coachman's watch mended by hand with the keys, brought back and paid; the first customer's
+/// letter and mantel clock, mended with the pointer, fetched and paid
+pub fn werkstatt(o: &Orte) -> Vec<Schritt> {
+    use Schritt::*;
+    let mut v = Vec::new();
+    let start = o.start.ort;
+    let (bei, lindner) = vor_person(o, "lindner", start, 1.3);
+    v.push(Gehe { ziel: bei, laufen: true, nah: 0.25 });
+    v.push(Schaue(lindner));
+    v.push(Benutze("Mit Kutscher Lindner sprechen"));
+    v.push(Weiter);
+    v.push(Antworte(0, "Geben Sie her, ich repariere sie."));
+    v.push(Weiter);
+    v.push(Marke("auftrag"));
+    let vor_tuer = haus(o, 4.15, 0.0, 1.6);
+    let flur = haus(o, 4.15, 0.25, -0.5);
+    let innen = haus(o, 4.15, 0.28, -2.3);
+    let bank = haus(o, 6.2, 0.28, -3.95);
+    let bank_blick = haus(o, 7.0, 1.35, -3.95);
+    v.push(Gehe { ziel: vor_tuer, laufen: true, nah: 0.2 });
+    v.push(Schaue(haus(o, 4.15, 1.4, 0.0)));
+    v.push(Benutze("Werkstatt aufschließen"));
+    v.push(Warte(70));
+    v.push(Gehe { ziel: flur, laufen: false, nah: 0.2 });
+    v.push(Gehe { ziel: innen, laufen: false, nah: 0.2 });
+    v.push(Gehe { ziel: bank, laufen: false, nah: 0.15 });
+    v.push(Schaue(bank_blick));
+    v.push(Benutze("Werkbank benutzen"));
+    v.push(Repariere(false));
+    v.push(Warte(120));
+    v.push(Marke("repariert"));
+    v.push(Aufstehen);
+    v.push(Gehe { ziel: innen, laufen: false, nah: 0.2 });
+    v.push(Gehe { ziel: flur, laufen: false, nah: 0.2 });
+    v.push(Gehe { ziel: vor_tuer, laufen: false, nah: 0.25 });
+    let (bei2, _) = vor_person(o, "lindner", vor_tuer, 1.3);
+    v.push(Gehe { ziel: bei2, laufen: true, nah: 0.25 });
+    v.push(Schaue(lindner));
+    v.push(Benutze("Mit Kutscher Lindner sprechen"));
+    v.push(Weiter);
+    v.push(Antworte(0, "Hier ist Ihre Uhr. Sie geht wieder."));
+    v.push(Weiter);
+    v.push(Marke("bezahlt"));
+    v.push(Gehe { ziel: vor_tuer, laufen: true, nah: 0.2 });
+    v.push(Gehe { ziel: flur, laufen: false, nah: 0.2 });
+    v.push(Gehe { ziel: innen, laufen: false, nah: 0.2 });
+    // the letter on the counter's free end, read from the side of the room
+    v.push(Gehe { ziel: haus(o, 2.45, 0.28, -3.6), laufen: false, nah: 0.15 });
+    v.push(Schaue(haus(o, 2.1, 1.4, -2.48)));
+    v.push(Kundschaft(true));
+    v.push(Warte(4));
+    v.push(Marke("brief"));
+    v.push(Benutze("Den Zettel lesen"));
+    v.push(Weiter);
+    v.push(Weiter);
+    v.push(Antworte(0, "Den Auftrag annehmen."));
+    v.push(Gehe { ziel: innen, laufen: false, nah: 0.3 });
+    v.push(Gehe { ziel: bank, laufen: false, nah: 0.15 });
+    v.push(Schaue(bank_blick));
+    v.push(Benutze("Werkbank benutzen"));
+    v.push(Repariere(true));
+    v.push(Warte(330));
+    v.push(Aufstehen);
+    v.push(Warte(4));
+    v.push(Marke("regal"));
+    v.push(Kundschaft(false));
+    v.push(Marke("geholt"));
+    v.push(Warte(60));
     v.push(Marke("ende"));
     v
 }

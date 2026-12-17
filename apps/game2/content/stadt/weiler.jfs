@@ -17,7 +17,7 @@ let fs = import("fassade.jfs")
 let dach = import("dach.jfs")
 let haus = import("haus.jfs")
 let hof = import("hof.jfs")
-let sp = import("stadtplan.jfs")
+let bz = import("bezug.jfs")
 
 // ---- die Regeln der Passung: Tore, Türen und Fenster in ihren Öffnungen, der Sturz vor der Wand, das Dach und die Giebel
 // auf der Krone der Mauern; der Misthaufen in seiner Einfassung, der Brunnen auf seinem Kranz
@@ -29,11 +29,11 @@ model.allow(["weiler brunnen*"], ["weiler brunnen*"])
 model.allow(["fensterbank", "gewaende", "raum", "zarge", "tuerblatt", "fensterrahmen"], "weiler wand")
 model.allow(["dachseite", "first", "ortgang", "rinne", "grat"], "weiler wand")
 
-/// der Bezug einer Parzelle: {a, l (sp.lage der Front), W (die Front), T (die Tiefe), welt (mesh -> Stadt)}
+/// der Bezug einer Parzelle: {a, l (bezug.lage der Front), W (die Front), T (die Tiefe), welt (mesh -> Stadt)}
 fn rahmen(p) {
   let a = p.front.a
   let b = p.front.b
-  let l = sp.lage({a: a, b: b})
+  let l = bz.lage({a: a, b: b})
   let T = 0.0
   for q in p.ring {
     let px = q[0] - a[0]

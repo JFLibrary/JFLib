@@ -521,3 +521,53 @@ fn fill_inset_exact_and_too_wide() {
     assert!(q.iter().any(|p| *p == [0.9, 0.9]) && q.iter().any(|p| *p == [0.1, 0.1]) && q.iter().any(|p| *p == [2.0, 0.1]), "{:?}", q);
 }
 
+/// (GAME2 before wave 5, S33) the point where three planes meet: the f64 nearest to the exact quotient, bit for bit, whichever way
+/// Meet::point found it: random planes, planes through a point on a grid (exact coordinates, zeros among them), nearly parallel
+/// ones, ones moved by an ulp; large and small numbers
+#[test]
+fn meet_point_is_the_exact_one() {
+    use crate::exact::{Meet, Pl, div_round};
+    let mut x: u64 = 0x9e37_79b9_7f4a_7c15;
+    let mut next = || {
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        x.wrapping_mul(0x2545_f491_4f6c_dd1d)
+    };
+    let mut f = move || (next() >> 11) as f64 / (1u64 << 52) as f64 - 1.0;
+    let mut met = 0;
+    for k in 0..60_000 {
+        let size = [1.0, 1e-3, 500.0, 1e6][k % 4];
+        // (a point of the grid of 1/64 m in every other case: planes of small whole normals go through it exactly)
+        let grid = k % 2 == 0;
+        let at = [f() * size, f() * size, if k % 5 == 0 { 0.0 } else { f() * size }].map(|v| if grid { crate::math::floor(v * 64.0) / 64.0 } else { v });
+        let mut plane = |near: Option<Pl>| -> Pl {
+            let mut n = [f(), f(), f()];
+            if grid {
+                n = n.map(|v| crate::math::floor(v * 4.0));
+            }
+            if let (Some(p), 0) = (near, k % 7) {
+                // (nearly the plane before: a sharp edge)
+                n = [p[0] + f() * 1e-6, p[1] + f() * 1e-6, p[2]];
+            }
+            let mut w = -(n[0] * at[0] + n[1] * at[1] + n[2] * at[2]);
+            if k % 11 == 0 {
+                w = w.next_up();
+            }
+            [n[0], n[1], n[2], w]
+        };
+        let p = plane(None);
+        let q = plane(Some(p));
+        let r = plane(None);
+        let mut m = Meet::new(&p, &q, &r);
+        if m.w_sign(&p, &q, &r) == 0 {
+            continue;
+        }
+        met += 1;
+        let got = m.clone().point(&p, &q, &r);
+        let e = m.exact(&p, &q, &r).clone();
+        let want = [div_round(&e[0], &e[3]), div_round(&e[1], &e[3]), div_round(&e[2], &e[3])];
+        assert!(got.iter().zip(&want).all(|(a, b)| a.to_bits() == b.to_bits()), "case {k}: {got:?}, exactly {want:?}");
+    }
+    assert!(met > 40_000, "{met} points");
+}

@@ -22,6 +22,11 @@
 //                                            about 300 000 indices, and 21 000 plates, cubes and balls: the
 //                                            frame on the GPU (third review: every blended instance drew the
 //                                            largest blended mesh's vertices; docs/RENDER3D.md)
+//   render3dtest --bench-lists [--meshes N] [--cell C] [--basis]   (GAME2 before wave 5, S32) the CPU's time of
+//                                            Scene::prepare in a scene as a streamed town makes it: N meshes (20000)
+//                                            with an instance each, three detail levels each or none, without and with
+//                                            the levels' cross-fade; frames in which eight instances move, and frames
+//                                            in which C new meshes (1000) with levels and instances come and as many go
 //   render3dtest --bench-gltf [--nodes N] [--vertices V]   a .glb made here (N nodes over 4 meshes, or one mesh
 //                                            of V vertices): writing, gltf::load, the process's memory before
 //                                            and after, gltf::upload, Scene::add
@@ -756,5 +761,109 @@ pub fn bench_gltf() -> i32 {
     out(&format!("RESULT gltf nodes={nodes} vertices={vertices} glb={} write={write_ms:.1} load={load_ms:.2} mem={} model={model} upload={upload_ms:.2} add={add_ms:.2} prepare={prep_ms:.2}",
                  glb.len(), mem1 as i64 - mem0 as i64));
     t.res(dev.wait_idle(), "wait_idle");
+    (t.fails > 0) as i32
+}
+
+/// (--bench-lists) see the module header: the lists of a town's scene, a mesh of its own per instance
+pub fn bench_lists() -> i32 {
+    use crate::common::{Off, cube};
+    use render3d::{Instance, Lod};
+    let mut t = T { fails: 0, validate: false, inst: None };
+    let Some(g) = setup(&mut t) else { return (t.fails > 0) as i32 };
+    let num = |name: &str, d: usize| plat::arg_value(name).and_then(|v| v.parse::<usize>().ok()).unwrap_or(d);
+    let (n, cell) = (num("--meshes", 20_000), num("--cell", 1000));
+    let basis = plat::args().iter().any(|a| a == "--basis");
+    let desc = if basis { DeviceDesc { max_level: Level::Basis } } else { DeviceDesc::DEFAULT };
+    let Some(dev) = t.res(g.adapter.create_device(&desc), "device") else { return 1 };
+    out(&format!("{} ({}), level {:?}: {n} meshes with an instance each, {cell} of them come and go; release builds measure", dev.info().name, dev.info().driver_info, dev.level()));
+    let box_mesh = cube();
+    // (far apart: a few hundred in view; what is measured is the CPU)
+    let place = |k: usize| Transform::at([((k % 200) as f64 - 100.0) * 4.0, 0.0, -((k / 200) as f64) * 4.0]);
+    for (name, levels, band) in [("no levels", false, 0.0f32), ("levels", true, 0.0), ("levels, cross-fade", true, 0.15)] {
+        let Some(mut r) = t.res(Renderer::new(&dev, &linear_desc(Format::Rgba8Unorm)), "Renderer::new") else { return 1 };
+        let Some(mut s) = t.res(Scene::new(&r), "Scene::new") else { return 1 };
+        let Some(mut off) = t.res(Off::new(&dev, 320, 180, Format::Rgba8Unorm), "target") else { return 1 };
+        let Some(m) = t.res(r.add_material(&Material::color(0.6, 0.5, 0.4)), "add_material") else { return 1 };
+        s.set_lod_fade(band);
+        s.set_camera(&Camera::look_at([0.0, 3.0, 10.0], [0.0, 1.0, -40.0], [0.0, 1.0, 0.0], 0.96, 16.0 / 9.0, 0.1, f64::INFINITY));
+        // a mesh, its levels, its instance (as a cell of game_render3d comes) -> (mesh, levels, instance)
+        type Thing = (MeshId, Vec<MeshId>, InstanceId);
+        let come = |r: &mut Renderer, s: &mut Scene, k: usize| -> gpu::Result<Thing> {
+            let base = r.add_mesh(&box_mesh.data())?;
+            let mut lv = Vec::new();
+            if levels {
+                for _ in 0..3 {
+                    lv.push(r.add_mesh(&box_mesh.data())?);
+                }
+                let lods: Vec<Lod> = lv.iter().zip([0.05f32, 0.02, 0.008]).map(|(&m, below)| Lod { mesh: Some(m), below }).collect();
+                r.set_lods(base, &lods)?;
+            }
+            Ok((base, lv, s.add(Instance { mesh: base, material: m, transform: place(k) })?))
+        };
+        let go = |r: &mut Renderer, s: &mut Scene, x: Thing| -> gpu::Result<()> {
+            s.remove(x.2)?;
+            r.remove_mesh(x.0)?;
+            x.1.iter().try_for_each(|&m| r.remove_mesh(m))
+        };
+        let mut things = alloc::collections::VecDeque::new();
+        for k in 0..n {
+            match t.res(come(&mut r, &mut s, k), "a mesh") {
+                Some(x) => things.push_back(x),
+                None => return 1,
+            }
+        }
+        // (prepare alone: the frame before is done, its wait is not counted)
+        let frame = |t: &mut T, r: &mut Renderer, s: &mut Scene, off: &mut Off| -> Option<f64> {
+            t.res(s.wait_slot(), "wait_slot")?;
+            let t0 = plat::time_us();
+            t.res(s.prepare(r), "prepare")?;
+            let us = plat::time_us() - t0;
+            let id = t.res(off.submit(r, s), "a frame")?;
+            t.res(dev.wait(id, 10_000_000_000), "wait")?;
+            Some(us as f64 / 1000.0)
+        };
+        let (mut still, mut cells, mut gone) = (Vec::new(), Vec::new(), Vec::new());
+        for k in 0..20 {
+            let Some(_) = frame(&mut t, &mut r, &mut s, &mut off) else { return 1 };
+            let _ = k;
+        }
+        for k in 0..200usize {
+            for j in 0..8 {
+                let x = (k * 8 + j) % n;
+                t.res(s.set_transform(things[x].2, &place(x)), "set_transform");
+            }
+            match frame(&mut t, &mut r, &mut s, &mut off) {
+                Some(ms) => still.push(ms),
+                None => return 1,
+            }
+        }
+        for k in 0..12usize {
+            for j in 0..cell {
+                match t.res(come(&mut r, &mut s, (k * cell + j) % n), "a mesh") {
+                    Some(x) => things.push_back(x),
+                    None => return 1,
+                }
+            }
+            match frame(&mut t, &mut r, &mut s, &mut off) {
+                Some(ms) => cells.push(ms),
+                None => return 1,
+            }
+            for _ in 0..cell {
+                if let Some(x) = things.pop_front() {
+                    t.res(go(&mut r, &mut s, x), "remove");
+                }
+            }
+            match frame(&mut t, &mut r, &mut s, &mut off) {
+                Some(ms) => gone.push(ms),
+                None => return 1,
+            }
+            for _ in 0..3 {
+                let Some(_) = frame(&mut t, &mut r, &mut s, &mut off) else { return 1 };
+            }
+        }
+        let most = |v: &[f64]| v.iter().copied().fold(0.0, f64::max);
+        out(&format!("  {name:<19} {:>7} lists: prepare {:.3} ms (median; most {:.3}); with {cell} new meshes {:.2} ms (most {:.2}), with {cell} gone {:.2} ms (most {:.2})", s.lists().len(), stat(&still).med,
+                     most(&still), stat(&cells).med, most(&cells), stat(&gone).med, most(&gone)));
+    }
     (t.fails > 0) as i32
 }

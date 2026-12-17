@@ -439,6 +439,22 @@ pub(crate) struct List {
     pub record: u32,
     /// (GAME2 wave 4b) its mesh is an impostor: drawn by the impostor pipelines
     pub imp: bool,
+    /// (GAME2 before wave 5, S32) the instances the rooms count for it (its own, its detail levels', the fade's lists'), its
+    /// detail levels in Scene::levels (first, number), whether it is among the lists to look at again (Scene::touched)
+    given: u32,
+    levels_at: u32,
+    levels_n: u32,
+    touched: bool,
+}
+
+/// (GAME2 before wave 5, S32) the runs of the draw records by width of indices, class, faces, side, impostors and layer: the
+/// number of a list's run, in the order of the records (RUNS of them)
+const RUNS: usize = 96;
+
+impl List {
+    fn run(&self) -> usize {
+        ((((self.vm as usize * 2 + self.imp as usize) * 2 + self.wide as usize) * 3 + self.class.index()) * 2 + self.double as usize) * 2 + self.mirrored as usize
+    }
 }
 
 /// a slot in no list (none settled yet)
@@ -462,6 +478,8 @@ pub(crate) struct Run {
     pub room: bool,
     /// (GAME2 wave 4b) of impostors
     pub imp: bool,
+    /// (GAME2 before wave 5, S32) its number (List::run)
+    of: u32,
 }
 
 /// (G7f) the blended instances' list: draw record and entries (BLEND_HEAD + cap * BLEND_ITEM bytes, cap a power of two
@@ -532,6 +550,8 @@ pub(crate) struct FrameSlot {
     /// (G5c) the point and spot lights of a frame that sends them
     pub punctual: Option<Buffer>,
     changes: Option<Buffer>,
+    /// (GAME2 before wave 5, S32) the lists' places, levels and draw records of a frame that sends them
+    lists: Option<Buffer>,
     pub scatter_group: Option<BindGroup>,
     pub readback: Option<Buffer>,
     last: Option<(SubmitId, u64)>,
@@ -557,9 +577,8 @@ pub struct Scene {
     /// (G7f) its instances per slot of a mesh and of a material (store.rs)
     mesh_use: Vec<Use>,
     material_use: Vec<Use>,
-    /// (G7f) the renderer's removals and new meshes in old slots, as the last prepare saw them
+    /// (G7f) the renderer's removals, as the last prepare saw them
     pub(crate) seen_removals: u32,
-    seen_mesh_gen: u32,
     /// (third review) the blended instances' blocks (made with the first ones), how many there must be room for
     pub(crate) blocks: Option<Blocks>,
     blocks_need: u64,
@@ -573,6 +592,30 @@ pub struct Scene {
     pub(crate) blend_k: u32,
     blend_need: u32,
     lists_dirty: bool,
+    /// (GAME2 before wave 5, S32) what fit_lists keeps from one prepare to the next (docs/RENDER3D.md "Listen von Bild zu
+    /// Bild"): the lists whose instances or levels changed since, whether all are to be worked out anew, the fade it counted
+    /// with, how far it has read the renderer's log of changed meshes
+    touched: Vec<u32>,
+    refit: bool,
+    fit_fade: bool,
+    seen_log: u64,
+    /// (GAME2 foundation round, S35) Renderer::views_gen at the last look
+    seen_views: u64,
+    /// the detail levels of the lists with instances (threshold, list, the fade's lists: cull.wgsl), those no list names any
+    /// more, every list's indices (number, first, base vertex), the blended lists, the viewmodel's
+    levels: Vec<[u32; 4]>,
+    levels_unused: usize,
+    shapes: Vec<[u32; 3]>,
+    blend_lists: Vec<u32>,
+    vm_blend: bool,
+    /// lists whose room outgrew their capacity in this prepare
+    grown: Vec<u32>,
+    /// the room of all visible lists, per run (List::run) its lists and those with room, whether one of them changed since
+    /// mark_runs
+    room_all: u64,
+    run_n: [u32; RUNS],
+    run_live: [u32; RUNS],
+    runs_dirty: bool,
     /// the renderer's count of materials that changed their class, as the last prepare saw it
     seen_classes: u32,
     live: u32,
@@ -607,7 +650,6 @@ pub struct Scene {
     pub(crate) list_first: Buffer,
     pub(crate) info_len: u32,
     info_cap: u32,
-    seen_lods: u32,
     pub(crate) view: ViewLists,
     /// (G5d) phase 2 of the camera's occlusion test: its lists (the camera's uniform block)
     pub(crate) late: ViewLists,
@@ -642,8 +684,10 @@ pub struct Scene {
     pub(crate) lists_up: Option<Buffer>,
     upload: UploadInfo,
     finished: Vec<FrameStats>,
-    /// the words of the changes, kept between frames
+    /// the words of the changes, kept between frames; (GAME2 before wave 5, S32) of the lists' places and draw records
     scratch: Vec<[u32; CHANGE_WORDS]>,
+    scratch_places: Vec<[u32; 4]>,
+    scratch_draws: Vec<[u32; 5]>,
     /// (G7f) the viewmodel's lens, its view (made with the first frame that has one), its slots, the camera their records
     /// were computed with
     viewmodel: Option<Viewmodel>,
@@ -663,6 +707,8 @@ pub struct Scene {
     pub(crate) skin: skin::SceneSkin,
     /// (GAME2 wave 2b) the picture of style 1: what the scene chose of look.rs and keeps for it
     pub(crate) look: crate::look::SceneLook,
+    /// (GAME2 wave 5) the anti-aliasing over time: the last frame's camera, what moved since (temporal.rs)
+    pub(crate) temporal: crate::temporal::SceneTemporal,
 }
 
 /// (G7f) an emitter of a scene: its description, its particles' next serial number, how often its place was left, alive
@@ -855,7 +901,7 @@ impl Scene {
         let mut frames = Vec::new();
         for _ in 0..r.desc.frames_in_flight {
             let stage = dev.create_buffer(&BufferDesc { size: STAGE_BYTES, usage: none, memory: MemoryKind::Upload })?;
-            frames.push(FrameSlot { stage, punctual: None, changes: None, scatter_group: None, readback: None, last: None, spawn: None });
+            frames.push(FrameSlot { stage, punctual: None, changes: None, lists: None, scatter_group: None, readback: None, last: None, spawn: None });
         }
         Ok(Scene {
             counts: r.counts.clone(),
@@ -870,7 +916,6 @@ impl Scene {
             mesh_use: Vec::new(),
             material_use: Vec::new(),
             seen_removals: r.removals,
-            seen_mesh_gen: r.mesh_gen,
             blend,
             blocks: None,
             blocks_need: 0,
@@ -880,6 +925,21 @@ impl Scene {
             blend_k: 0,
             blend_need: 0,
             lists_dirty: false,
+            touched: Vec::new(),
+            refit: false,
+            fit_fade: false,
+            seen_log: r.mesh_log_at + r.mesh_log.len() as u64,
+            seen_views: r.views_gen,
+            levels: Vec::new(),
+            levels_unused: 0,
+            shapes: Vec::new(),
+            blend_lists: Vec::new(),
+            vm_blend: false,
+            grown: Vec::new(),
+            room_all: 0,
+            run_n: [0; RUNS],
+            run_live: [0; RUNS],
+            runs_dirty: false,
             seen_classes: r.class_gen,
             live: 0,
             camera: Camera::look_at([0.0, 0.0, 5.0], [0.0; 3], [0.0, 1.0, 0.0], 1.0, 1.0, 0.1, f64::INFINITY),
@@ -908,7 +968,6 @@ impl Scene {
             list_first,
             info_len: 0,
             info_cap: list_cap,
-            seen_lods: r.lod_gen,
             view,
             late,
             hidden,
@@ -934,6 +993,8 @@ impl Scene {
             upload: UploadInfo::default(),
             finished: Vec::new(),
             scratch: Vec::new(),
+            scratch_places: Vec::new(),
+            scratch_draws: Vec::new(),
             viewmodel: None,
             vm: None,
             vm_slots: Vec::new(),
@@ -946,6 +1007,7 @@ impl Scene {
             terrain: None,
             skin: skin::SceneSkin::default(),
             look: crate::look::SceneLook::new(),
+            temporal: crate::temporal::SceneTemporal::new(),
             dev,
         })
     }
@@ -964,20 +1026,38 @@ impl Scene {
     }
 
     /// (G7f) the list of a mesh (its id), side, alpha class, faces and layer (the world's, the viewmodel's)
-    fn list_for(&mut self, mesh: u32, mirrored: bool, class: AlphaClass, double: bool, vm: bool) -> u32 {
+    fn list_for(&mut self, r: &Renderer, mesh: u32, mirrored: bool, class: AlphaClass, double: bool, vm: bool) -> u32 {
         let m = slot(mesh);
         if self.list_of_mesh.len() <= m {
             self.list_of_mesh.resize(m + 1, [[[[NO_LIST; 2]; 2]; ALPHA_CLASSES]; 2]);
         }
         let (side, c, d, v) = (mirrored as usize, class.index(), double as usize, vm as usize);
-        if self.list_of_mesh[m][side][c][d][v] == NO_LIST {
-            self.list_of_mesh[m][side][c][d][v] = self.lists.len() as u32;
-            self.lists.push(List { mesh: m as u32, id: mesh, mirrored, class, double, vm, count: 0, room: 0, cap: 0, first: 0, wide: false, record: 0, imp: false });
-            self.lists_dirty = true;
-        }
         let l = self.list_of_mesh[m][side][c][d][v];
-        self.lists[l as usize].id = mesh;
+        if l != NO_LIST {
+            self.lists[l as usize].id = mesh;
+            return l;
+        }
+        let l = self.lists.len() as u32;
+        self.list_of_mesh[m][side][c][d][v] = l;
+        let info = &r.meshes[m];
+        self.lists.push(List { mesh: m as u32, id: mesh, mirrored, class, double, vm, count: 0, room: 0, cap: 0, first: 0, wide: info.wide, record: 0, imp: r.imp[m], given: 0,
+                               levels_at: 0, levels_n: 0, touched: false });
+        self.run_n[self.lists[l as usize].run()] += 1;
+        self.shapes.push([info.indices, info.first_index, info.base_vertex]);
+        if class == AlphaClass::Blend {
+            self.blend_lists.push(l);
+        }
+        self.lists_dirty = true;
         l
+    }
+
+    /// (GAME2 before wave 5, S32) a list whose instances or detail levels changed: fit_lists looks at it
+    fn touch(&mut self, list: u32) {
+        let l = &mut self.lists[list as usize];
+        if !l.touched {
+            l.touched = true;
+            self.touched.push(list);
+        }
     }
 
     /// every changed slot into the list of its mesh, side and its material's alpha class (out of the one it was in);
@@ -993,6 +1073,7 @@ impl Scene {
             if !s.live {
                 if s.list != NO_LIST {
                     self.lists[s.list as usize].count -= 1;
+                    self.touch(s.list);
                     self.slots[i].list = NO_LIST;
                 }
                 continue;
@@ -1008,9 +1089,11 @@ impl Scene {
                     continue;
                 }
                 self.lists[s.list as usize].count -= 1;
+                self.touch(s.list);
             }
-            let to = self.list_for(s.mesh, s.mirrored, k.class, k.double, s.vm);
+            let to = self.list_for(r, s.mesh, s.mirrored, k.class, k.double, s.vm);
             self.lists[to as usize].count += 1;
+            self.touch(to);
             self.slots[i].list = to;
             // (list_of changes: up again)
             if all {
@@ -1019,67 +1102,263 @@ impl Scene {
         }
     }
 
-    /// (G5d) every list's room: its own instances and those of meshes that may pick it as a detail level (lists of
-    /// detail levels are made here, of the same side and alpha class); capacities double when the room does not fit
-    fn fit_lists(&mut self, r: &Renderer) {
-        for l in &mut self.lists {
-            l.room = l.count;
+    /// (GAME2 before wave 5, S32) a list's room grows or shrinks by `n`: its capacity doubles when the room does not fit (the
+    /// blended lists have none: their instances go into one list for all of them)
+    fn room(&mut self, list: usize, n: u32, more: bool) {
+        let l = &mut self.lists[list];
+        let was = l.room;
+        l.room = if more { l.room + n } else { l.room - n };
+        if l.room > l.cap && l.class != AlphaClass::Blend {
+            self.grown.push(list as u32);
         }
+        let (live, run) = (l.room > 0, l.run());
+        if live != (was > 0) {
+            if live {
+                self.run_live[run] += 1;
+            } else {
+                self.run_live[run] -= 1;
+            }
+            self.runs_dirty = true;
+        }
+    }
+
+    /// (GAME2 before wave 5, S32) what list i gave to the rooms of others and its own, taken back (its levels stay until new
+    /// ones take their place); without instances it needs no levels
+    fn take_back(&mut self, i: usize) {
+        let (given, at, n) = (self.lists[i].given, self.lists[i].levels_at as usize, self.lists[i].levels_n as usize);
+        if given > 0 {
+            self.room(i, given, false);
+            for k in at..at + n {
+                let [_, to, mask, before] = self.levels[k];
+                if to != NO_LIST {
+                    self.room(to as usize, given, false);
+                }
+                // (the fade's: of the list's own mesh with the first level, of each level's mesh)
+                if k == at && before != NO_LIST {
+                    self.room(before as usize, given, false);
+                }
+                if mask != NO_LIST {
+                    self.room(mask as usize, given, false);
+                }
+            }
+            self.lists[i].given = 0;
+        }
+        if self.lists[i].count == 0 {
+            self.levels_unused += n;
+            self.lists[i].levels_n = 0;
+        }
+    }
+
+    /// (G5d) every list's room: its own instances and those of meshes that may pick it as a detail level (lists of
+    /// detail levels are made here, of the same side and alpha class); capacities double when the room does not fit.
+    /// (GAME2 before wave 5, S32) Only the lists whose instances or levels changed since the last prepare are worked out
+    /// again: what each gave is taken back, what it has now given
+    fn fit_lists(&mut self, r: &Renderer) {
         let fade = self.fading();
-        for i in 0..self.lists.len() {
-            let (mesh, mirrored, class, double, count) = (self.lists[i].mesh, self.lists[i].mirrored, self.lists[i].class, self.lists[i].double, self.lists[i].count);
+        // the meshes that changed (a new one in an old slot, other detail levels): their lists
+        let end = r.mesh_log_at + r.mesh_log.len() as u64;
+        if fade != self.fit_fade || self.seen_log < r.mesh_log_at {
+            self.refit = true;
+            self.fit_fade = fade;
+        }
+        if self.seen_log < end || self.refit {
+            let from = if self.refit { 0 } else { (self.seen_log - r.mesh_log_at) as usize };
+            let all = 0..self.list_of_mesh.len() as u32;
+            if self.refit {
+                for m in all {
+                    self.mesh_changed(r, m as usize);
+                }
+            } else {
+                for &m in &r.mesh_log[from..] {
+                    self.mesh_changed(r, m as usize);
+                }
+            }
+            self.seen_log = end;
+            // ((GAME2 foundation round, S35) the views a mesh is left out of are in its lists' words)
+            if self.seen_views != r.views_gen {
+                self.seen_views = r.views_gen;
+                self.lists_dirty = true;
+            }
+        }
+        if self.refit {
+            self.refit = false;
+            for i in 0..self.lists.len() {
+                if self.lists[i].count > 0 || self.lists[i].given > 0 {
+                    self.touch(i as u32);
+                }
+            }
+            self.lists_dirty = true;
+        }
+        if self.touched.is_empty() {
+            return;
+        }
+        // (in the order of the lists: those made here get the numbers they had when every list was gone through)
+        let mut touched = core::mem::take(&mut self.touched);
+        touched.sort_unstable();
+        for &i in &touched {
+            self.lists[i as usize].touched = false;
+            self.take_back(i as usize);
+        }
+        // (the levels no list names: when they are more than half, all anew)
+        if self.levels_unused > 1024 && self.levels_unused * 2 > self.levels.len() {
+            let mut kept = Vec::with_capacity(self.levels.len() - self.levels_unused);
+            for l in self.lists.iter_mut().filter(|l| l.levels_n > 0) {
+                let at = l.levels_at as usize;
+                l.levels_at = kept.len() as u32;
+                kept.extend_from_slice(&self.levels[at..at + l.levels_n as usize]);
+            }
+            self.levels = kept;
+            self.levels_unused = 0;
+            self.lists_dirty = true;
+        }
+        for &i in &touched {
+            let i = i as usize;
+            let (mesh, mirrored, class, double, count) = (self.lists[i].mesh as usize, self.lists[i].mirrored, self.lists[i].class, self.lists[i].double, self.lists[i].count);
             let vm = self.lists[i].vm;
             if count == 0 {
                 continue;
             }
-            for k in 0..r.lods[mesh as usize].len() {
-                if let Some(t) = r.lods[mesh as usize][k].mesh {
-                    // ((GAME2 wave 4b) an impostor level: its MASK list)
-                    let tc = if r.imp[slot(t.0)] { AlphaClass::Mask } else { class };
-                    let to = self.list_for(t.0, mirrored, tc, double, vm) as usize;
-                    self.lists[to].room += count;
+            self.room(i, count, true);
+            self.lists[i].given = count;
+            let n = r.lods[mesh].len();
+            let mut new = [[0u32; 4]; crate::LODS_MAX];
+            for (k, d) in r.lods[mesh].iter().enumerate() {
+                // ((GAME2 wave 4b) an impostor level: its MASK list)
+                let to = d.mesh.map_or(NO_LIST, |t| self.list_for(r, t.0, mirrored, if r.imp[slot(t.0)] { AlphaClass::Mask } else { class }, double, vm));
+                if to != NO_LIST {
+                    self.room(to as usize, count, true);
                 }
+                new[k] = [d.below.to_bits(), to, NO_LIST, NO_LIST];
             }
             // (GAME2 wave 4b) a fading instance goes into the MASK lists of its mesh and of each level's mesh (two of them at
-            // a time, a list's own instances at most once each)
-            if fade && !vm && class != AlphaClass::Blend && !r.lods[mesh as usize].is_empty() {
+            // a time, a list's own instances at most once each): each level names its mesh's and that of the level before (the
+            // list's own mesh's before the first)
+            if fade && !vm && class != AlphaClass::Blend && n > 0 {
                 let id = self.lists[i].id;
-                let own = self.list_for(id, mirrored, AlphaClass::Mask, double, vm) as usize;
-                self.lists[own].room += count;
-                for k in 0..r.lods[mesh as usize].len() {
-                    if let Some(t) = r.lods[mesh as usize][k].mesh {
-                        let to = self.list_for(t.0, mirrored, AlphaClass::Mask, double, vm) as usize;
-                        self.lists[to].room += count;
+                let mut before = self.list_for(r, id, mirrored, AlphaClass::Mask, double, vm);
+                self.room(before as usize, count, true);
+                for (k, d) in r.lods[mesh].iter().enumerate() {
+                    let mask = d.mesh.map_or(NO_LIST, |t| self.list_for(r, t.0, mirrored, AlphaClass::Mask, double, vm));
+                    if mask != NO_LIST {
+                        self.room(mask as usize, count, true);
                     }
+                    new[k][2] = mask;
+                    new[k][3] = before;
+                    before = mask;
                 }
             }
-        }
-        // (G7f) blended instances have no room in the visible lists: they are counted for their own list
-        let mut blended = 0u64;
-        for l in &mut self.lists {
-            if l.class == AlphaClass::Blend {
-                blended += l.count as u64;
-                continue;
-            }
-            if l.room > l.cap {
-                l.cap = l.room.max(l.cap * 2).max(16);
+            // (in the place of those it had when as many, else at the end)
+            let (at, had) = (self.lists[i].levels_at as usize, self.lists[i].levels_n as usize);
+            if had == n {
+                if self.levels[at..at + n] != new[..n] {
+                    self.levels[at..at + n].copy_from_slice(&new[..n]);
+                    self.lists_dirty = true;
+                }
+            } else {
+                self.levels_unused += had;
+                self.lists[i].levels_at = self.levels.len() as u32;
+                self.lists[i].levels_n = n as u32;
+                self.levels.extend_from_slice(&new[..n]);
                 self.lists_dirty = true;
+            }
+        }
+        touched.clear();
+        self.touched = touched;
+        // ---- the capacities ((G7f) blended instances have no room in the visible lists: they are counted for their own list)
+        for k in 0..self.grown.len() {
+            let l = &mut self.lists[self.grown[k] as usize];
+            if l.room > l.cap {
+                let cap = l.room.max(l.cap * 2).max(16);
+                self.room_all += (cap - l.cap) as u64;
+                l.cap = cap;
+                self.lists_dirty = true;
+            }
+        }
+        self.grown.clear();
+        if !self.blend_lists.is_empty() {
+            self.fit_blended(r);
+        }
+    }
+
+    /// (GAME2 before wave 5, S32) the lists of a mesh slot whose mesh or detail levels changed: what they draw, their run, and
+    /// those with instances to look at again
+    fn mesh_changed(&mut self, r: &Renderer, m: usize) {
+        let Some(of) = self.list_of_mesh.get(m).copied() else { return };
+        let info = &r.meshes[m];
+        let shape = [info.indices, info.first_index, info.base_vertex];
+        let id = r.mesh_ids.id(m);
+        for l in of.iter().flatten().flatten().flatten().copied().filter(|&l| l != NO_LIST) {
+            let i = l as usize;
+            let was = self.lists[i].run();
+            // (G7f) the id in its slot now (a removed mesh's list serves the next one there); (GAME2 wave 4b) impostors apart
+            self.lists[i].id = id;
+            self.lists[i].wide = info.wide;
+            self.lists[i].imp = r.imp[m];
+            let now = self.lists[i].run();
+            if now != was {
+                self.run_n[was] -= 1;
+                self.run_n[now] += 1;
+                if self.lists[i].room > 0 {
+                    self.run_live[was] -= 1;
+                    self.run_live[now] += 1;
+                }
+            }
+            if now != was || self.shapes[i] != shape {
+                self.shapes[i] = shape;
+                self.lists_dirty = true;
+            }
+            if self.lists[i].count > 0 || self.lists[i].given > 0 {
+                self.touch(l);
+            }
+        }
+    }
+
+    /// (G7f) the blended instances: how many, their lists' block (third review); whether the viewmodel has some
+    fn fit_blended(&mut self, r: &Renderer) {
+        let lists = &self.lists;
+        let mine = || self.blend_lists.iter().map(|&l| &lists[l as usize]).filter(|l| l.count > 0);
+        let blended: u64 = mine().map(|l| l.count as u64).sum();
+        self.vm_blend = mine().any(|l| l.vm);
+        // (third review) a block's vertices, and the blocks if every blended instance is in view, with the detail level
+        // that has the most
+        if blended > 0 {
+            let of = |m: u32| r.meshes[m as usize].indices;
+            let most = |m: u32| r.lods[m as usize].iter().filter_map(|d| d.mesh).map(|t| of(slot(t.0) as u32)).fold(of(m), u32::max);
+            let mut now = mine().map(|l| (l.count as u64, of(l.mesh), most(l.mesh)));
+            // (only when they changed: a ladder of sizes over every list)
+            if !now.clone().eq(self.blend_meshes.iter().copied()) {
+                let meshes: Vec<(u64, u32, u32)> = now.by_ref().collect();
+                self.blend_meshes = meshes;
+                (self.blend_k, self.blocks_need) = block_vertices(&self.blend_meshes, r.max_blocks);
+                self.blocks_one = self.blocks_need == blended;
             }
         }
         self.blend_on = blended > 0;
         self.blend_need = blended.min(u32::MAX as u64) as u32;
-        // (third review) a block's vertices, and the blocks if every blended instance is in view, with the detail level
-        // that has the most
-        if self.blend_on {
-            let of = |m: u32| r.meshes[m as usize].indices;
-            let most = |m: u32| r.lods[m as usize].iter().filter_map(|d| d.mesh).map(|t| of(slot(t.0) as u32)).fold(of(m), u32::max);
-            let mut now = self.lists.iter().filter(|l| l.class == AlphaClass::Blend && l.count > 0).map(|l| (l.count as u64, of(l.mesh), most(l.mesh)));
-            // (only when they changed: a ladder of sizes over every list)
-            if !now.clone().eq(self.blend_meshes.iter().copied()) {
-                self.blend_meshes.clear();
-                self.blend_meshes.extend(&mut now);
-                (self.blend_k, self.blocks_need) = block_vertices(&self.blend_meshes, r.max_blocks);
-                self.blocks_one = self.blocks_need == blended;
+    }
+
+    /// (GAME2 before wave 5, S32) the instances of meshes that got other detail levels go up again: the sphere the culling
+    /// takes holds them.  (A streamed cell sets its meshes' levels and then adds their instances: all of them are among the
+    /// changes already, and nothing is looked for)
+    fn mark_levels(&mut self, r: &Renderer) {
+        if self.seen_log < r.mesh_log_at {
+            self.full_dirty = true;
+            return;
+        }
+        let log = &r.mesh_log[(self.seen_log - r.mesh_log_at) as usize..];
+        let mut meshes: Vec<u32> = log.iter().copied().filter(|&m| self.mesh_use.get(m as usize).is_some_and(|u| u.n > 0)).collect();
+        meshes.sort_unstable();
+        meshes.dedup();
+        if meshes.is_empty() || self.full_dirty {
+            return;
+        }
+        let of = |s: &Slot| s.live && meshes.binary_search(&(slot(s.mesh) as u32)).is_ok();
+        let all: u64 = meshes.iter().map(|&m| self.mesh_use[m as usize].n as u64).sum();
+        let sent = self.dirty.iter().filter(|&&i| of(&self.slots[i as usize])).count() as u64;
+        if sent < all {
+            let more: Vec<u32> = (0..self.slots.len() as u32).filter(|&i| !self.slots[i as usize].dirty && of(&self.slots[i as usize])).collect();
+            for i in more {
+                self.mark(i);
             }
         }
     }
@@ -1139,6 +1418,7 @@ impl Scene {
         }
         self.live += 1;
         self.mark(slot);
+        self.temporal.comes(InstanceId { slot, era }, slot as usize);
         Ok(InstanceId { slot, era })
     }
 
@@ -1179,6 +1459,7 @@ impl Scene {
             self.stale = true;
             self.slots[i].mirrored = mirrored;
         }
+        self.temporal.moves(id, i, &self.slots[i].t, t);
         self.slots[i].t = *t;
         self.mark(id.slot);
         Ok(())
@@ -1482,6 +1763,8 @@ impl Scene {
 
     /// (G7f) anti-aliasing over the finished image (Antialias::None at first)
     pub fn set_antialias(&mut self, a: Antialias) {
+        // (GAME2 wave 5) over time: from its first frame on the scene notes what moves
+        self.temporal.switch(a == Antialias::Temporal);
         self.antialias = a;
     }
 
@@ -1681,17 +1964,42 @@ impl Scene {
             return;
         }
         let Some(rb) = &self.frames[slot].readback else { return };
-        let mut draws = vec![0u32; rb.size() as usize / 4];
-        if rb.read(0, &mut draws).is_err() {
-            return;
-        }
-        // phase 1's records, phase 2's in the second half, (G7f) the blended instances' draw last (drawn with phase 2)
-        let words = draws.len() - (BLEND_HEAD / 4) as usize;
+        // phase 1's records, phase 2's in the second half, (G7f) the blended instances' draw last (drawn with phase 2).
+        // ((GAME2 before wave 5, S32) read in lots of 2048 records: the town has 10 MB of them, and a buffer that large made
+        // anew for every frame cost more than the sum; the browser answers for a buffer once, whole)
+        let words = rb.size() as usize / 4 - (BLEND_HEAD / 4) as usize;
         let half = words / 2;
         let n = self.lists.len().min(half / 5);
-        let blended = draws[words + 1] as u64;
-        let early: u64 = (0..n).map(|i| draws[i * 5 + 1] as u64).sum();
-        let late: u64 = (0..n).map(|i| draws[half + i * 5 + 1] as u64).sum::<u64>() + blended;
+        let mut whole = Vec::new();
+        if cfg!(target_arch = "wasm32") {
+            whole.resize(rb.size() as usize / 4, 0u32);
+            if rb.read(0, &mut whole).is_err() {
+                return;
+            }
+        }
+        let read = |at: usize, out: &mut [u32]| -> bool {
+            if whole.is_empty() {
+                return rb.read(at as u64 * 4, out).is_ok();
+            }
+            out.copy_from_slice(&whole[at..at + out.len()]);
+            true
+        };
+        const LOT: usize = 2048;
+        let mut part = [0u32; LOT * 5];
+        let mut sum = |from: usize| -> Option<u64> {
+            let mut sum = 0u64;
+            for at in (0..n).step_by(LOT) {
+                let m = LOT.min(n - at) * 5;
+                if !read(from + at * 5, &mut part[..m]) {
+                    return None;
+                }
+                sum += part[..m].chunks_exact(5).map(|r| r[1] as u64).sum::<u64>();
+            }
+            Some(sum)
+        };
+        let mut head = [0u32; BLEND_HEAD as usize / 4];
+        let (Some(early), Some(late), true) = (sum(0), sum(half), read(words, &mut head)) else { return };
+        let late = late + head[1] as u64;
         let v = self.ts.as_ref().and_then(|ts| ts.read_ms(slot as u32 * STAMPS, STAMPS).ok());
         let mut cascades = [[0.0; 2]; CASCADES_MAX];
         let (mut draw, mut occlusion) = (0.0, [0.0; 3]);
@@ -1801,14 +2109,14 @@ impl Scene {
             groups = true;
         }
         // (G5d) the lists' records and their detail levels
-        let info = lists + self.lists.iter().map(|l| r.lods[l.mesh as usize].len() as u32).sum::<u32>();
+        let info = lists + self.levels.len() as u32;
         if info > self.info_cap {
             self.info_cap = info.max(self.info_cap * 2);
             self.list_first = storage(&dev, self.info_cap as u64 * 16, none)?;
             self.lists_dirty = true;
             groups = true;
         }
-        let room: u64 = self.lists.iter().map(|l| l.cap as u64).sum();
+        let room = self.room_all;
         if room > u32::MAX as u64 {
             return Err(GpuError::Unsupported("Scene: the visible lists have grown too large"));
         }
@@ -1908,96 +2216,78 @@ impl Scene {
     }
 
     /// the lists' places and draw records, when their layout changed
-    fn upload_lists(&mut self, r: &Renderer) -> Result<()> {
+    fn upload_lists(&mut self, r: &Renderer, slot: usize) -> Result<()> {
         self.lists_up = None;
         if !self.lists_dirty || self.lists.is_empty() {
             return Ok(());
         }
-        self.lists_dirty = false;
-        let mut first = 0u32;
         let n = self.lists.len();
-        for l in &mut self.lists {
-            l.wide = r.meshes[l.mesh as usize].wide;
-            // (GAME2 wave 4b) impostors' lists apart (their runs, their pipelines)
-            l.imp = r.imp[l.mesh as usize];
-            // (G7f) the id in its slot now (a removed mesh's list serves the next one there)
-            l.id = r.mesh_ids.id(l.mesh as usize);
-        }
         // the draw records by width of indices, alpha class and side: each combination's lists side by side (one
-        // multi-draw per side and class in the main pass, and the shadow passes' pipelines take both sides)
-        self.order.clear();
-        self.order.extend(0..n as u32);
-        let lists = &self.lists;
-        // ((G7f) the viewmodel's after the world's: their runs apart)
-        self.order.sort_by_key(|&i| {
-            let l = &lists[i as usize];
-            (l.vm, l.imp, l.wide, l.class.index(), l.double, l.mirrored, i)
-        });
-        for (k, &i) in self.order.iter().enumerate() {
-            self.lists[i as usize].record = k as u32;
+        // multi-draw per side and class in the main pass, and the shadow passes' pipelines take both sides), in a run the
+        // lists in their order.  ((G7f) the viewmodel's after the world's, (GAME2 wave 4b) impostors apart: List::run)
+        let mut next = [0u32; RUNS];
+        let mut at = 0;
+        self.runs.clear();
+        for k in 0..RUNS {
+            next[k] = at;
+            let count = self.run_n[k];
+            if count > 0 {
+                let (mirrored, double, rest) = (k % 2 == 1, k / 2 % 2 == 1, k / 4);
+                let (class, rest) = ([AlphaClass::Opaque, AlphaClass::Mask, AlphaClass::Blend][rest % 3], rest / 3);
+                self.runs.push(Run { first: at, count, wide: rest % 2 == 1, mirrored, class, double, vm: rest / 4 == 1, room: false, imp: rest / 2 % 2 == 1, of: k as u32 });
+            }
+            at += count;
         }
-        let mut places: Vec<[u32; 4]> = Vec::with_capacity(n);
-        let mut levels: Vec<[u32; 4]> = Vec::new();
-        let fade = self.fading();
-        let mut draws = vec![[0u32; 5]; n];
-        for l in &mut self.lists {
-            let m = &r.meshes[l.mesh as usize];
+        self.runs_dirty = true;
+        let (places, draws) = (&mut self.scratch_places, &mut self.scratch_draws);
+        places.clear();
+        places.reserve(n + self.levels.len());
+        draws.resize(n, [0; 5]);
+        self.order.resize(n, 0);
+        let mut first = 0u32;
+        for (i, l) in self.lists.iter_mut().enumerate() {
             l.first = first;
+            let run = l.run();
+            l.record = next[run];
+            next[run] += 1;
+            self.order[l.record as usize] = i as u32;
             // (G5d) its detail levels: threshold and list (u32::MAX: not drawn), after the lists: the lists of the
             // same side and class
-            let lods = &r.lods[l.mesh as usize];
             // (G7f) the number of levels and the list's flags (cull.wgsl: 32-bit indices, double-sided, mirrored, blended)
             let flags = (l.vm as u32) << 27 | (l.wide as u32) << 28 | (l.double as u32) << 29 | (l.mirrored as u32) << 30 | ((l.class == AlphaClass::Blend) as u32) << 31;
-            places.push([first, (n + levels.len()) as u32, lods.len() as u32 | flags, l.record]);
-            // (GAME2 wave 4b) with the cross-fade each level also names the MASK list of its mesh and of the level before (the
-            // list's own mesh before the first): a fading instance is drawn into those
-            let mask_of = |m: usize| -> u32 {
-                if !fade || l.vm || l.class == AlphaClass::Blend {
-                    return NO_LIST;
-                }
-                self.list_of_mesh.get(m).map_or(NO_LIST, |x| x[l.mirrored as usize][AlphaClass::Mask.index()][l.double as usize][0])
-            };
-            let mut before = mask_of(l.mesh as usize);
-            for d in lods {
-                // ((GAME2 wave 4b) an impostor level: its MASK list)
-                let tc = |t: MeshId| if r.imp[slot(t.0)] { AlphaClass::Mask.index() } else { l.class.index() };
-                let to = d.mesh.map_or(NO_LIST, |t| self.list_of_mesh.get(slot(t.0)).map_or(NO_LIST, |x| x[l.mirrored as usize][tc(t)][l.double as usize][l.vm as usize]));
-                let mask = d.mesh.map_or(NO_LIST, |t| mask_of(slot(t.0)));
-                levels.push([d.below.to_bits(), to, mask, before]);
-                before = mask;
-            }
+            // ((GAME2 foundation round, S35) bits 16 to 20: the views the mesh is left out of)
+            let views = (r.views.get(l.mesh as usize).copied().unwrap_or(0) as u32) << 16;
+            places.push([first, n as u32 + l.levels_at, l.levels_n | views | flags, l.record]);
             // (Basis: no first instance is sure to work: the list's start is an offset of the vertex buffer)
-            draws[l.record as usize] = [m.indices, 0, m.first_index, m.base_vertex, if r.multi { first } else { 0 }];
+            let [indices, first_index, base_vertex] = self.shapes[i];
+            draws[l.record as usize] = [indices, 0, first_index, base_vertex, if r.multi { first } else { 0 }];
             first += l.cap;
         }
-        places.extend_from_slice(&levels);
+        places.extend_from_slice(&self.levels);
         self.info_len = places.len() as u32;
-        self.runs.clear();
-        for &i in &self.order {
-            let l = &self.lists[i as usize];
-            match self.runs.last_mut() {
-                Some(r) if r.wide == l.wide && r.mirrored == l.mirrored && r.class == l.class && r.double == l.double && r.vm == l.vm && r.imp == l.imp => r.count += 1,
-                _ => self.runs.push(Run { first: l.record, count: 1, wide: l.wide, mirrored: l.mirrored, class: l.class, double: l.double, vm: l.vm, room: false, imp: l.imp }),
-            }
-        }
         let info = self.info_len as u64 * 16;
         let size = info + n as u64 * DRAW_BYTES;
-        let up = self.dev.create_buffer(&BufferDesc { size, usage: BufferUsage::NONE, memory: MemoryKind::Upload })?;
-        up.write(0, &places)?;
-        up.write(info, &draws)?;
+        // (the frame's own buffer: its last frame is done)
+        let f = &mut self.frames[slot];
+        if f.lists.as_ref().is_none_or(|b| b.size() < size) {
+            f.lists = Some(self.dev.create_buffer(&BufferDesc { size: size.next_power_of_two().max(1 << 14), usage: BufferUsage::NONE, memory: MemoryKind::Upload })?);
+        }
+        let Some(up) = &f.lists else { return Ok(()) };
+        up.write(0, places)?;
+        up.write(info, draws)?;
+        self.lists_dirty = false;
         self.upload.lists = true;
         self.upload.bytes += size;
-        self.lists_up = Some(up);
+        self.lists_up = Some(up.clone());
         Ok(())
     }
 
-    /// which runs have room this frame (rooms change with every prepare, the runs only with the lists' layout)
+    /// which runs have room this frame (rooms change with the lists' instances, the runs only with the lists' layout)
     fn mark_runs(&mut self) {
-        let mut at = 0usize;
-        for run in &mut self.runs {
-            let lists = &self.order[at..at + run.count as usize];
-            run.room = lists.iter().any(|&i| self.lists[i as usize].room > 0);
-            at += run.count as usize;
+        if core::mem::take(&mut self.runs_dirty) {
+            for run in &mut self.runs {
+                run.room = self.run_live[run.of as usize] > 0;
+            }
         }
     }
 
@@ -2104,18 +2394,10 @@ impl Scene {
         // (G7f) an orthographic camera's values
         self.camera.check()?;
         self.wait_slot()?;
-        // (G7f) a removed mesh, or a new one in an old slot: the lists' draw records again
-        if self.seen_mesh_gen != r.mesh_gen {
-            self.seen_mesh_gen = r.mesh_gen;
-            self.lists_dirty = true;
-        }
         self.seen_removals = r.removals;
-        // (G5d) new detail levels: new spheres and new tables of the lists
-        if self.seen_lods != r.lod_gen {
-            self.seen_lods = r.lod_gen;
-            self.full_dirty = true;
-            self.lists_dirty = true;
-        }
+        // (G5d) new detail levels: new spheres of their meshes' instances ((GAME2 before wave 5, S32) the lists' tables, and the
+        // draw records of a new mesh in an old slot: fit_lists)
+        self.mark_levels(r);
         // the last prepare never reached a submission, or failed half way: what it sent is lost
         if self.sent {
             self.full_dirty = true;
@@ -2158,13 +2440,13 @@ impl Scene {
         self.changed = 0;
         self.upload.bytes += r.prepare_materials()?;
         self.settle_lists(r);
+        self.fit_lists(r);
         // (G7f) the viewmodel draws no blended instances
-        if self.lists.iter().any(|l| l.vm && l.class == AlphaClass::Blend && l.count > 0) {
+        if self.vm_blend {
             return Err(GpuError::Invalid("Scene::prepare: an instance of the viewmodel has a blended material"));
         }
-        self.fit_lists(r);
         self.grow(r)?;
-        self.upload_lists(r)?;
+        self.upload_lists(r, slot)?;
         self.mark_runs();
         // this device's stats need a read-back per frame and timestamps
         if self.stats_on {
@@ -2246,15 +2528,28 @@ impl Scene {
             }
         }
         let fr = crate::look::Frame { camera: &self.camera, sun: &self.sun, origin: self.origin, time: self.time, viewmodel: self.viewmodel.is_some(),
-                                      tonemap: self.tonemap == Tonemap::Neutral, terrain, stage: &self.frames[slot].stage, need };
+                                      tonemap: self.tonemap == Tonemap::Neutral, terrain, stage: &self.frames[slot].stage, need,
+                                      temporal: self.temporal.on, turn: self.temporal.turn(), mip_bias: if self.temporal.on { self.temporal.settings.mip_bias } else { 0.0 } };
         crate::look::prepare(&mut self.look, r, &fr, &mut lights)?;
         if let Some(t) = &mut self.terrain {
             t.look = self.look.variant;
         }
+        // (GAME2 wave 5) the anti-aliasing over time: this frame's shift, what moved since the last one
+        let size = r.depth.as_ref().map_or((0, 0), |d| (d.width(), d.height()));
+        let shift = self.shift(size);
+        let depth = if self.viewmodel.is_some() { (0.5, 0.0) } else { (1.0, 0.0) };
+        {
+            let mut block = self.camera.view_block(self.origin, depth);
+            block[51] *= self.lod_bias;
+            let fr = crate::temporal::Frame { block, size, viewmodel: self.viewmodel.is_some(), exposure: self.exposure };
+            self.prepare_temporal(r, slot, &fr)?;
+        }
         let f = &self.frames[slot];
         // (G5d) the cascades take the camera's detail levels; (G7f) with a viewmodel the world's depth takes 0 ..= 0.5
-        let depth = if self.viewmodel.is_some() { (0.5, 0.0) } else { (1.0, 0.0) };
         let mut view = self.camera.view_block(self.origin, depth);
+        if shift != [0.0; 2] {
+            Scene::shifted(&mut view, shift);
+        }
         // (GAME2 wave 4b) the cross-fade's band (the camera's views only: the cascades take the levels without it)
         if self.fading() {
             view[57] = self.lod_fade;
@@ -2288,7 +2583,11 @@ impl Scene {
         // (G7f) the viewmodel's view: the camera's eye and axes, its lens, its depth 0.5 ..= 1
         let vm_cam = self.viewmodel.map(|v| v.camera(&self.camera));
         if let Some(c) = &vm_cam {
-            f.stage.write(VM_AT, &c.view_block(self.origin, (0.5, 0.5)))?;
+            let mut b = c.view_block(self.origin, (0.5, 0.5));
+            if shift != [0.0; 2] {
+                Scene::shifted(&mut b, shift);
+            }
+            f.stage.write(VM_AT, &b)?;
             self.upload.bytes += crate::VIEW_BYTES;
         }
         // (G7f) the outline's uniform block: colour, width, crease, the lenses (post.wgsl Outline)
@@ -2438,12 +2737,49 @@ impl Scene {
         self.waited = false;
         // (GAME2 wave 2b) the frame zeroed a new exposure state
         self.look.submitted();
+        self.temporal.submitted();
         // (G7f) the frame cleared a new ring and took the particles born for it
         if let Some(p) = &mut self.particles {
             p.fresh = false;
             p.last.clear();
             p.zero_frame.clear();
         }
+    }
+}
+
+/// (GAME2 wave 5) what temporal.rs asks of the slots
+impl InstanceId {
+    pub(crate) fn slot_index(&self) -> usize {
+        self.slot as usize
+    }
+}
+
+impl Scene {
+    /// the frames that went out
+    pub(crate) fn frame_number(&self) -> u64 {
+        self.frame
+    }
+
+    /// the live slots of posed meshes (prepare_skin's)
+    pub(crate) fn posed_slots(&self) -> Vec<u32> {
+        self.skin.posed_slots().to_vec()
+    }
+
+    /// a live instance of the world that writes depth: its transform, mesh, sphere and the scale of its detail levels
+    pub(crate) fn seen_as(&self, r: &Renderer, id: InstanceId) -> Option<crate::temporal::SeenAs> {
+        let i = self.get(id).ok()?;
+        let s = &self.slots[i];
+        if s.vm || !crate::temporal::writes_depth(r.kind_of(s.material).class) {
+            return None;
+        }
+        let (sphere, _) = records(s, r, self.origin, &self.camera);
+        let mesh = slot(s.mesh);
+        let levels = r.lods.get(mesh).is_some_and(|l| !l.is_empty());
+        let scale = match self.camera.ortho {
+            Some(h) => 2.0 / h,
+            None => 1.0 / math::tan(self.camera.fov_y * 0.5),
+        };
+        Some(crate::temporal::SeenAs { transform: s.t, mesh, sphere, lod_scale: if levels { scale * self.lod_bias as f64 } else { 0.0 } })
     }
 }
 

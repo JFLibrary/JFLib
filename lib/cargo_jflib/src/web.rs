@@ -93,6 +93,21 @@ fn sysroot(dest: &Path) -> Result<PathBuf, String> {
     Ok(dest.to_path_buf())
 }
 
+/// `host` and `app` as version triples (a `-suffix` is set aside), None for anything else
+fn version_parts(v: &str) -> Option<(u64, u64, u64)> {
+    let mut it = v.split('-').next()?.split('.');
+    let num = |s: Option<&str>| s?.trim().parse::<u64>().ok();
+    Some((num(it.next())?, num(it.next())?, num(it.next()).unwrap_or(0)))
+}
+
+/// the app resolves a newer jflib than this binary's browser host is built from
+fn app_newer(host: &str, app: &str) -> bool {
+    match (version_parts(host), version_parts(app)) {
+        (Some(h), Some(a)) => a > h,
+        _ => false,
+    }
+}
+
 pub(crate) fn run(args: &[String]) -> Result<(), String> {
     let o = crate::opts(args)?;
     let p = cargo::project(o.package.as_deref())?;
@@ -100,6 +115,19 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
         return Err(format!("{}: the browser loads an app as a library: its code in src/lib.rs, src/main.rs only links it \
                             (the template of cargo jflib new)", p.package.name));
     };
+    // The host written below is this binary's (its --version). A newer app's requests it does not
+    // know are dropped without a word -- e.g. REQUEST_WEBSOCKET (32, G7d since 0.2.2): the 0.2.1
+    // loader completed it -3, the socket never opened and the app waited on a connection that
+    // could not come. Refuse that pairing; a newer host with an older app is the designed case
+    // (the host asks for the exports it needs and skips the ones an older app does not have).
+    let host = env!("CARGO_PKG_VERSION");
+    let pkgs = cargo::packages(&p.package.dir, &p.package.dir.join("Cargo.toml"))?;
+    let app = pkgs.iter().find(|r| r.name == "jflib").or_else(|| pkgs.iter().find(|r| r.name == "jflib-plat")).map(|r| r.version.as_str());
+    if let Some(app) = app.filter(|v| app_newer(host, v)) {
+        return Err(format!("{} resolves jflib {app}, but this cargo-jflib is {host}: its browser host does not know the \
+                            newer app's requests and would drop them silently (a WebSocket never opens). \
+                            Update the tool: cargo install cargo-jflib --version {app}", p.package.name));
+    }
     let explicit = o.modes.is_some();
     // a program with std: std for wasm32 comes prebuilt without atomics, so no threads mode
     let all = if p.package.std { "scalar,simd" } else { "scalar,simd,threads" };
@@ -243,8 +271,19 @@ fn serve(root: &Path, port: u16) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::file_of;
+    use super::{app_newer, file_of};
     use std::path::Path;
+
+    #[test]
+    fn a_newer_app_than_the_host_is_refused() {
+        // 0.2.1's host has no REQUEST_WEBSOCKET: a 0.2.2 app's sockets hung forever
+        assert!(app_newer("0.2.1", "0.2.2"));
+        assert!(app_newer("0.2.1", "0.3.0"));
+        assert!(!app_newer("0.2.2", "0.2.2"));
+        assert!(!app_newer("0.2.2", "0.2.1")); // a newer host skips the exports an older app lacks
+        assert!(!app_newer("0.2.2", "0.2.2-beta")); // a suffix sets nothing newer
+        assert!(!app_newer("0.2.2", "dev"));
+    }
 
     #[test]
     fn request_paths_stay_below_the_root() {

@@ -90,6 +90,38 @@ impl TexSpec {
             self.count
         )
     }
+
+    /// (GAME2 before wave 5, S33) the texture of a key (None: not one key() writes)
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn parse(key: &str) -> Option<TexSpec> {
+        let w: Vec<&str> = key.split(' ').collect();
+        if w.len() != 10 || w[0] != "tex1" {
+            return None;
+        }
+        let f = |s: &str| u64::from_str_radix(s, 16).ok().map(f64::from_bits);
+        let c = |s: &str| -> Option<Option<[f64; 3]>> {
+            match s {
+                "-" => Some(None),
+                _ if s.len() == 48 && s.is_ascii() => Some(Some([f(&s[..16])?, f(&s[16..32])?, f(&s[32..])?])),
+                _ => None,
+            }
+        };
+        if w[6].len() != 32 || !w[6].is_ascii() {
+            return None;
+        }
+        let spec = TexSpec {
+            kind: String::from(w[1]),
+            color: c(w[2])?,
+            color2: c(w[3])?,
+            seed: w[4].parse().ok()?,
+            wear: f(w[5])?,
+            tile: [f(&w[6][..16])?, f(&w[6][16..])?],
+            relief: f(w[7])?,
+            roughness: if w[8] == "-" { None } else { Some(f(w[8])?) },
+            count: w[9].parse().ok()?,
+        };
+        (spec.key() == key).then_some(spec)
+    }
 }
 
 /// the metres a kind's texture covers by default
@@ -819,6 +851,11 @@ fn look(kind: &str) -> Look {
         "bark" => l(0.012, 1.6, 0.45, 0.01),
         "leaves" | "foliage" => l(0.003, 1.4, 0.35, 0.004),
         "grass" => l(0.002, 1.2, 0.3, 0.003),
+        // (GAME2 wave 5) streets
+        "rows" => l(0.014, 1.3, 0.45, 0.02),
+        "arcs" => l(0.01, 1.3, 0.45, 0.014),
+        "curb" => l(0.004, 1.2, 0.35, 0.02),
+        "flags" => l(0.007, 1.3, 0.35, 0.025),
         _ => l(0.0005, 0.6, 0.2, 0.01),
     }
 }
@@ -853,6 +890,11 @@ fn texel(s: &TexSpec, u: f64, v: f64) -> Px {
         "leaves" => crate::texgen_pflanzen::leaves(s, u, v),
         "foliage" => crate::texgen_pflanzen::foliage(s, u, v),
         "grass" => crate::texgen_pflanzen::grass(s, u, v),
+        // (GAME2 wave 5) the stones of streets that follow their way (texgen_pflaster.rs; not in KINDS either)
+        "rows" => crate::texgen_pflaster::rows(s, u, v),
+        "arcs" => crate::texgen_pflaster::arcs(s, u, v),
+        "curb" => crate::texgen_pflaster::curb(s, u, v),
+        "flags" => crate::texgen_pflaster::flags(s, u, v),
         _ => paint(s, u, v),
     }
 }

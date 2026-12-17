@@ -1,0 +1,28 @@
+#!timeout 600
+# (2026-12-15) game2's window headless: the start menu without a town behind it, the loading screen after "Neues Spiel" (the name,
+# a bar) until the town around the figure is there, then a jump with Space (a picture of the figure in the air) and the
+# landing; a running jump.
+expect text:"Eine Kleinstadt im Sommer 1912" exists
+shot build/game2_menue.png
+click "Neues Spiel"
+expect text:"Gerbersheim wird geladen …" exists
+shot build/game2_laden.png
+wait 6000
+expect text:"Gerbersheim wird geladen …" missing
+expect text:"12,00 M" exists
+key space
+wait 280
+shot build/game2_sprung.png
+wait 1500
+shot build/game2_gelandet.png
+keydown shift
+keydown w code 26
+wait 900
+key space
+wait 250
+shot build/game2_sprung_laufend.png
+wait 1200
+keyup w
+keyup shift
+expect text:"12,00 M" exists
+expect_nowarn

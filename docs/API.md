@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -73,7 +73,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
   <br>[lib.rs](#wgsl-crate-root) · [ast.rs](#wgslastrs) · [bench.rs](#wgslbenchrs) · [check.rs](#wgslcheckrs) · [ir.rs](#wgslirrs) · [lex.rs](#wgsllexrs) · [parse.rs](#wgslparsers) · [pipeline.rs](#wgslpipeliners) · [print.rs](#wgslprintrs) · [spirv.rs](#wgslspirvrs) · [xid.rs](#wgslxidrs)
 - [plat](#plat) -- the platform layer: windows, input, files, threads, network, processes, desktop services
-  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [screen.rs](#platscreenrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
+  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
 - [base](#base) -- UTF-8, command line, settings files, numbers and text
   <br>[lib.rs](#base-crate-root) · [ini.rs](#baseinirs) · [num.rs](#basenumrs) · [settings.rs](#basesettingsrs) · [rng.rs](#baserngrs) · [metrics.rs](#basemetricsrs) · [cmdtree.rs](#basecmdtreers) · [hashring.rs](#basehashringrs) · [lru.rs](#baselrurs) · [pattern.rs](#basepatternrs)
 - [formats](#formats) -- bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web
@@ -89,15 +89,15 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [datastore](#datastore) -- an embedded journal database: JSON collections, transactions, snapshots, crash recovery, secondary indexes, encryption at rest
   <br>[lib.rs](#datastore-crate-root) · [index.rs](#datastoreindexrs) · [journal.rs](#datastorejournalrs)
 - [netio](#netio) -- HTTP/1.1 server and client, TLS 1.3 subset, X.509 of a private CA, SSH-2, DNS
-  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dane.rs](#netiodaners) · [dns/mod.rs](#netiodnsmodrs) · [dns/resolver.rs](#netiodnsresolverrs) · [dns/secure.rs](#netiodnssecurers) · [http.rs](#netiohttprs) · [mdns/mod.rs](#netiomdnsmodrs) · [mdns/engine.rs](#netiomdnsenginers) · [mdns/run.rs](#netiomdnsrunrs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
+  <br>[lib.rs](#netio-crate-root) · [acme.rs](#netioacmers) · [client.rs](#netioclientrs) · [dane.rs](#netiodaners) · [dns/mod.rs](#netiodnsmodrs) · [dns/resolver.rs](#netiodnsresolverrs) · [dns/secure.rs](#netiodnssecurers) · [h2.rs](#netioh2rs) · [quic.rs](#netioquicrs) · [h3.rs](#netioh3rs) · [http.rs](#netiohttprs) · [mdns/mod.rs](#netiomdnsmodrs) · [mdns/engine.rs](#netiomdnsenginers) · [mdns/run.rs](#netiomdnsrunrs) · [ocsp.rs](#netioocsprs) · [pem.rs](#netiopemrs) · [proxy.rs](#netioproxyrs) · [roots.rs](#netiorootsrs) · [server.rs](#netioserverrs) · [smtp.rs](#netiosmtprs) · [ssh.rs](#netiosshrs) · [tls/mod.rs](#netiotlsmodrs) · [tls/conn.rs](#netiotlsconnrs) · [tls/keysched.rs](#netiotlskeyschedrs) · [tls/kx.rs](#netiotlskxrs) · [tls/record.rs](#netiotlsrecordrs) · [tls/session.rs](#netiotlssessionrs) · [tls/staple.rs](#netiotlsstaplers) · [trust.rs](#netiotrustrs) · [url.rs](#netiourlrs) · [ws.rs](#netiowsrs)
 - [netpkt](#netpkt) -- network packets byte for byte: addresses, checksums, Ethernet to TCP codecs, DHCP, DNS, NTP, syslog, SNMP, SSH, TLS 1.3, EAP and IMAP without I/O, X.509, cookies, URI references, a dissector, pcapng
-  <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs)
+  <br>[lib.rs](#netpkt-crate-root) · [addr.rs](#netpktaddrrs) · [arp.rs](#netpktarprs) · [checksum.rs](#netpktchecksumrs) · [decode.rs](#netpktdecoders) · [dhcp.rs](#netpktdhcprs) · [dns.rs](#netpktdnsrs) · [dnssec.rs](#netpktdnssecrs) · [eth.rs](#netpktethrs) · [icmp.rs](#netpkticmprs) · [ipv4.rs](#netpktipv4rs) · [ipv6.rs](#netpktipv6rs) · [ntp.rs](#netpktntprs) · [pcapng.rs](#netpktpcapngrs) · [pkt.rs](#netpktpktrs) · [syslog.rs](#netpktsyslogrs) · [tcp.rs](#netpkttcprs) · [udp.rs](#netpktudprs) · [http.rs](#netpkthttprs) · [stp.rs](#netpktstprs) · [rip.rs](#netpktriprs) · [nat.rs](#netpktnatrs) · [icmpv6.rs](#netpkticmpv6rs) · [ospf.rs](#netpktospfrs) · [addrsel.rs](#netpktaddrselrs) · [eapol.rs](#netpkteapolrs) · [bgp.rs](#netpktbgprs) · [tftp.rs](#netpkttftprs) · [ftp.rs](#netpktftprs) · [smtp.rs](#netpktsmtprs) · [pop3.rs](#netpktpop3rs) · [imf.rs](#netpktimfrs) · [ber.rs](#netpktberrs) · [snmp.rs](#netpktsnmprs) · [mib.rs](#netpktmibrs) · [telnet.rs](#netpkttelnetrs) · [radius.rs](#netpktradiusrs) · [uri.rs](#netpkturirs) · [ssh.rs](#netpktsshrs) · [snmpv3.rs](#netpktsnmpv3rs) · [eap.rs](#netpkteaprs) · [imap.rs](#netpktimaprs) · [cookie.rs](#netpktcookiers) · [psl.rs](#netpktpslrs) · [x509.rs](#netpktx509rs) · [tls.rs](#netpkttlsrs) · [hpack.rs](#netpkthpackrs) · [h2.rs](#netpkth2rs) · [qpack.rs](#netpktqpackrs) · [h3.rs](#netpkth3rs) · [quic/mod.rs](#netpktquicmodrs) · [quic/crypto.rs](#netpktquiccryptors) · [quic/endpoint.rs](#netpktquicendpointrs) · [quic/frame.rs](#netpktquicframers) · [quic/packet.rs](#netpktquicpacketrs) · [quic/params.rs](#netpktquicparamsrs) · [quic/recovery.rs](#netpktquicrecoveryrs) · [quic/stream.rs](#netpktquicstreamrs) · [quic/conn.rs](#netpktquicconnrs)
 - [eapm](#eapm) -- EAP-MD5 and EAP-PWD as peer and server state machines without I/O
   <br>[lib.rs](#eapm-crate-root)
-- [netfs](#netfs) -- files on servers: S3 (SigV4) and WebDAV clients on netio, ranges, checked listings
-  <br>[lib.rs](#netfs-crate-root) · [src/dav.rs](#netfssrcdavrs) · [src/s3.rs](#netfssrcs3rs) · [src/sigv4.rs](#netfssrcsigv4rs)
+- [netfs](#netfs) -- files on servers: S3 (SigV4), WebDAV and SFTP clients on netio, ranges, checked listings
+  <br>[lib.rs](#netfs-crate-root) · [src/dav.rs](#netfssrcdavrs) · [src/s3.rs](#netfssrcs3rs) · [src/sftp/mod.rs](#netfssrcsftpmodrs) · [src/sftp/proto.rs](#netfssrcsftpprotors) · [src/sigv4.rs](#netfssrcsigv4rs)
 - [cas](#cas) -- content-addressed backup repositories: chunking, packs, signed encrypted snapshots, GC
-  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [remote/mod.rs](#casremotemodrs) · [remote/dav.rs](#casremotedavrs) · [remote/lock.rs](#casremotelockrs) · [remote/s3.rs](#casremotes3rs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
+  <br>[lib.rs](#cas-crate-root) · [chunker.rs](#caschunkerrs) · [pack.rs](#caspackrs) · [remote/mod.rs](#casremotemodrs) · [remote/dav.rs](#casremotedavrs) · [remote/lock.rs](#casremotelockrs) · [remote/s3.rs](#casremotes3rs) · [remote/sftp.rs](#casremotesftprs) · [snapshot.rs](#cassnapshotrs) · [store.rs](#casstorers)
 - [update](#update) -- signed app updates: check, download, apply at the next start, health marker, rollback
   <br>[lib.rs](#update-crate-root) · [appimage.rs](#updateappimagers) · [apply.rs](#updateapplyrs) · [fetch.rs](#updatefetchrs) · [manifest.rs](#updatemanifestrs)
 - [archive](#archive) -- bounded ZIP32 containers (stored and DEFLATE)
@@ -127,9 +127,9 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [anim](#anim) -- Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK
   <br>[lib.rs](#anim-crate-root) · [src/blend.rs](#animsrcblendrs) · [src/clip.rs](#animsrccliprs) · [src/ik.rs](#animsrcikrs) · [src/import.rs](#animsrcimportrs) · [src/machine.rs](#animsrcmachiners) · [src/skeleton.rs](#animsrcskeletonrs) · [src/xform.rs](#animsrcxformrs)
 - [game](#game) -- The game core: a world of entities and components, a fixed tick, input actions, cameras
-  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cellfile.rs](#gamesrccellfilers) · [src/cellfile/compact.rs](#gamesrccellfilecompactrs) · [src/cells.rs](#gamesrccellsrs) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs)
+  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cellfile.rs](#gamesrccellfilers) · [src/cellfile/compact.rs](#gamesrccellfilecompactrs) · [src/cellgrid.rs](#gamesrccellgridrs) · [src/cells.rs](#gamesrccellsrs) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs) · [src/worldstate.rs](#gamesrcworldstaters)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
-  <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
+  <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/horizon.rs](#game_render3dsrchorizonrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
   <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/plan.rs](#geomsrcplanrs) · [src/plan/area.rs](#geomsrcplanarears) · [src/plan/blocks.rs](#geomsrcplanblocksrs) · [src/plan/net.rs](#geomsrcplannetrs) · [src/plan/parcels.rs](#geomsrcplanparcelsrs) · [src/plan/util.rs](#geomsrcplanutilrs) · [src/plan/water.rs](#geomsrcplanwaterrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/bvh.rs](#geomsrcbvhrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers) · [src/fill.rs](#geomsrcfillrs) · [src/simplify.rs](#geomsrcsimplifyrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
@@ -22987,6 +22987,12 @@ TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. .
 LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgs ...
 TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
 HDR_WGSL: &str = include_str!("hdr.wgsl")
+/// (GAME2 wave 5) the anti-aliasing over time: what moved, the history, the sharpening (temporal.rs)
+TEMPORAL_WGSL: &str = include_str!("temporal.wgsl")
+VS_MOTION_SPV: &[u32] = spv::VS_MOTION
+FS_MOTION_SPV: &[u32] = spv::FS_MOTION
+FS_RESOLVE_SPV: &[u32] = spv::FS_RESOLVE
+FS_SHARPEN_SPV: &[u32] = spv::FS_SHARPEN
 FS_LOOK_SPV: &[u32] = spv::FS_LOOK
 /// (GAME2 wave 4b) impostors: draw.wgsl's vertex shaders and fragment shaders, look.wgsl's of the picture of style 1
 VS_IMPOSTOR_SPV: &[u32] = spv::VS_IMPOSTOR
@@ -23094,6 +23100,16 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
 
 - **`struct MaterialId(pub u32)`**
   a material of a Renderer.  (G7f) As MeshId: a place and how often it was used before (Renderer::remove_material)
+
+- **`struct MeshViews`**
+  (GAME2 foundation round, S35) in which views of a scene a mesh's instances are drawn (Renderer::set_mesh_views): the camera's, and
+  as a caster of the sun's shadow each cascade's, the nearest first
+  - `camera: bool`
+  - `cascades: [bool; CASCADES_MAX]`
+
+**`impl MeshViews`**
+
+- **`const ALL: MeshViews = MeshViews { camera: true, cascades: [true; CASCADES_MAX] }`**
 
 - **`enum AlphaClass`**
   how a material's alpha is drawn, and so the lists and pipelines its instances take (docs/RENDER3D.md "Listen je
@@ -23241,8 +23257,14 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   (G5d) a mesh's detail levels: other meshes (or none) for its instances below a projected size, thresholds
   falling, at most LODS_MAX; empty: none.  The visibility picks per instance from the camera's distance (the shadow
   cascades take the camera's pick, so a shadow matches its caster); the sphere culling takes for the mesh's instances
-  grows to hold every level (cull_sphere).  Scenes send all their instances again with their next frame.  Invalid
-  for meshes the renderer does not have and thresholds not finite, not above 0 or not falling
+  grows to hold every level (cull_sphere).  Scenes send the mesh's instances again with their next frame ((GAME2 before
+  wave 5, S32) until then every instance they had).  Invalid for meshes the renderer does not have and thresholds not
+  finite, not above 0 or not falling
+- **`fn set_mesh_views(&mut self, mesh: MeshId, v: MeshViews) -> Result<()>`**
+  (GAME2 foundation round, S35) in which views of its scenes a mesh's instances are drawn (MeshViews::ALL unless set; a new mesh
+  has all).  A scene takes it with its next prepare.  Invalid for a mesh the renderer does not have
+- **`fn mesh_views(&self, mesh: MeshId) -> MeshViews`**
+  (S35) in which views a mesh's instances are drawn
 - **`fn lods(&self, mesh: MeshId) -> &[Lod]`**
   (G5d) a mesh's detail levels (empty: none)
 - **`fn cull_sphere(&self, mesh: MeshId) -> Option<([f64; 3], f64)>`**
@@ -23270,10 +23292,17 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   names (set_material without it, or remove_material, first).  A scene prepared before the removal does not record
   (Invalid): it prepares again
 - **`fn texture_info(&self, id: TextureId) -> Option<TextureInfo>`**
+- **`fn set_anisotropy(&mut self, samples: u16) -> Result<u16>`**
+  (GAME2 wave 5) textures seen at a slant keep their detail along them: up to `samples` along the longer side of a pixel's
+  print (1, as at first: trilinear; 2, 4, 8, 16), at most what the device has (Limits::max_anisotropy; 1 without
+  Features::anisotropy) -> what it is now.  For textures with Sampling::LINEAR; frames in flight keep the old sampler
+- **`fn anisotropy(&self) -> u16`**
 - **`fn texture_count(&self) -> u32`**
   live textures
 - **`fn texture_bytes(&self) -> u64`**
   bytes of GPU memory the texture arrays take
+- **`fn texture_classes(&self) -> Vec<(u32, bool, u32, u32, u64)>`**
+  (GAME2 foundation round, S35) the texture arrays there are: (texels a side, sRGB, layers in use, layers, bytes)
 - **`fn texture_array(&self, class: u32, srgb: bool) -> Option<&Texture>`**
   (tests) the array of a size class and colour space (layers: TextureInfo::layer), None without a texture
 - **`fn add_material(&mut self, m: &Material) -> Result<MaterialId>`**
@@ -23438,6 +23467,10 @@ SkinnedFigure: from an anim pose).  upload draws such a node as any other, in it
 
 - **`fn upload(r: &mut Renderer, doc: &g::Document, scene: Option<usize>) -> Result<Imported>`**
   the document's meshes, textures, materials, and the instances of `scene` (None: the document's)
+
+- **`fn upload_with(r: &mut Renderer, doc: &g::Document, scene: Option<usize>, textures: &mut dyn FnMut(usize, bool) -> Option<crate::ktx2::Ktx2>) -> Result<Imported>`**
+  (GAME2 foundation round, S35) as `upload`, with textures from elsewhere: `textures` is asked for each (image, sRGB) a material takes
+  and gives its levels ready for the GPU (a KTX2 file baked beside the model); None: the document's own image
 
 - **`struct SkinnedNode`**
   (GAME2 wave 2a) a node of the scene with a skin and a mesh: a figure
@@ -23782,6 +23815,16 @@ Split).  hdr.rs records those passes.
 - **`fn set_sky_light(&mut self, s: Option<&SkyLight>) -> Result<()>`**
   (GAME2 wave 2b) the ambient light as a sky light (SkyLight); None: Sun::ambient or the environment as before
 - **`fn sky_light(&self) -> Option<SkyLight>`**
+- **`fn set_texture_bias(&mut self, levels: f32)`**
+  (GAME2 wave 5) the textures' mip levels shifted by `levels` (-4 ..= 12; 0: as the derivatives say; above 0 softer: with 12
+  every texture its mean colour).  Antialias::Temporal adds its own (Temporal::mip_bias).  Drawn by look.wgsl's pipelines,
+  like the settings above; outside the range: clamped
+- **`fn texture_bias(&self) -> f32`**
+- **`fn set_normal_spread(&mut self, on: bool)`**
+  (GAME2 wave 5) a normal map's mip levels keep the roughness: where a texel's normals point many ways (the mean of them is
+  shorter than 1), the highlight is as wide as theirs together, instead of one sharp glint that jumps from pixel to pixel.
+  false at first (as before)
+- **`fn normal_spread(&self) -> bool`**
 - **`fn exposure_buffer(&self) -> Option<&Buffer>`**
   (GAME2 wave 2b; tests) the automatic exposure's state on the GPU: f32 exposure, its goal, the mean log2 luminance, u32
   frames seen, then 128 bins (zeroed after each frame), None before the first frame that had one
@@ -23939,6 +23982,10 @@ group.  Scene::prepare drops those not used lately.
   - `None`
   - `Fxaa` -- FXAA 3.11, quality preset 12: the scene is drawn into an image of the renderer's (the target's size and format), FXAA
     writes it to the target.  The target's old contents are replaced (Load::Keep becomes a clear)
+  - `Temporal` -- (GAME2 wave 5) over time (temporal.rs, Scene::set_temporal): every frame shifted by a part of a pixel and averaged with the
+    frames before, which are brought to where their surfaces are now.  The scene is drawn in linear light (as with AO or
+    bloom); the depth attachment must be sampled and as large as Renderer::set_size says.  For GPUs that can afford about
+    half a millisecond of an RTX 2070 at 1920 x 1080 (Quality::antialias)
 
 ### `render3d/quality.rs`
 
@@ -23988,6 +24035,9 @@ time; discrete GPUs (an NVIDIA T500 at the low end) stay far above.
   - `soft_shadows: Option<SoftShadows>` -- (GAME2 wave 2b) soft shadows (Scene::set_soft_shadows): High 16 taps and a search of 12, Medium 12 and 8, Low 8 and 6
     (penumbras up to 12 texels), Software none (the 3 x 3 filter)
   - `bloom: Option<Bloom>` -- (GAME2 wave 2b) bloom (Scene::set_bloom): High 6 levels, Medium 5, Low and Software none
+  - `antialias: Antialias` -- (GAME2 wave 5) the anti-aliasing (Scene::set_antialias): over time on High and Medium, FXAA on Low, Software and in a
+    browser (the level Basis without Vulkan)
+  - `anisotropy: u16` -- (GAME2 wave 5) the samples along a slanted texture (Renderer::set_anisotropy): High 8, Medium 4, Low 2, Software 1
 
 **`impl Quality`**
 
@@ -24524,6 +24574,69 @@ CASCADES_MAX: usize = 4
   - `axes: [[f64; 3]; 3]` -- the light's basis: x and y of the map, z towards the sun
   - `z_far: f64` -- the depth range along z (world, absolute): far side, near side
   - `z_near: f64`
+
+### `render3d/temporal.rs`
+
+Source: [`lib/render3d/temporal.rs`](../lib/render3d/temporal.rs)
+
+```text
+temporal -- (GAME2 wave 5, the calm picture) anti-aliasing over time (temporal.wgsl; docs/RENDER3D.md "Zeitliche
+Kantenglättung"): Scene::set_antialias(Antialias::Temporal).  The scene is drawn in linear light (look.rs, the variant Hdr or
+Split), each frame shifted by a part of a pixel; after its passes and before the exposure, the bloom and the last pass:
+
+  motion     the instances that moved since the last frame once more: where each point was (their transform of the last frame,
+             a posed mesh's vertices of the last frame) minus where it is, into an Rg16Float image
+  resolve    the frame averaged with the history, which is taken where the pixel's surface was (from the depth and the last
+             camera, or from the motion image), drawn towards the colours around the pixel where it does not belong
+  sharpen    into the scene's image, which the passes after it read as before
+
+The scene keeps (SceneTemporal): the last frame's camera, the transforms of what moved (set_transform notes the old one of an
+instance that takes another), whose joints changed (set_joints), a copy of the posed meshes' vertices of the last frame (copied
+at the start of the frame, before the skinning pass writes the new ones).  The renderer keeps the pipelines (Post) and per
+depth attachment the images (Set, in hdr.rs's node): two histories that take turns, the motion.  A history belongs to one
+scene and its frame before: another scene, a frame that never went out, another size, set_temporal_cut start a new one.
+```
+
+- **`struct Temporal`**
+  (GAME2 wave 5) what Antialias::Temporal does (Scene::set_temporal).  Made with `new` and changed field by field (it may grow)
+  - `phases: u32` -- how many places of a pixel take turns (2 ..= 64; a Halton sequence)
+  - `still: u32` -- the most frames a pixel's mean holds: standing still, and moving by a pixel a frame and more (1 ..= 100)
+  - `moving: u32`
+  - `clamp: f32` -- how far from the mean of the pixels around it the history may lie, in their standard deviations (0.5 ..= 8): smaller, less
+    ghosting and more flicker
+  - `sharpness: f32` -- 0 ..= 1: the sharpening after it
+  - `mip_bias: f32` -- the textures' mip levels shifted by this (-3 ..= 0): a pixel sees several places of its square, so finer levels settle
+  - `filter: f32` -- how fast a sample's weight falls with its distance from the pixel's middle (1 ..= 50: exp(-filter d^2), d in pixels): small,
+    a soft picture with the calmest edges; large, each pixel the mean of its own square
+
+**`impl Temporal`**
+
+- **`const fn new() -> Temporal`**
+  16 places, 64 frames standing and 8 moving, 1.25 deviations, a sharpening of 0.7, one mip level finer, samples weighted by
+  exp(-8 d^2): measured in game 2's town against pictures with 36 samples a pixel (game2 --ruhe)
+
+- **`struct TemporalStats`**
+  (GAME2 wave 5; tests and measurements) what the last prepare gave the temporal anti-aliasing (Scene::temporal_stats)
+  - `movers: u32` -- instances drawn into the motion image, their triangles, the vertices of posed meshes copied for it
+  - `triangles: u64`
+  - `vertices: u64`
+  - `shift: [f32; 2]` -- this frame's shift in pixels (x right, y down)
+
+**`impl Scene`**
+
+- **`fn set_temporal(&mut self, t: &Temporal) -> Result<()>`**
+  (GAME2 wave 5) the temporal anti-aliasing's settings (for Antialias::Temporal).  Invalid for values out of range
+- **`fn temporal(&self) -> Temporal`**
+- **`fn set_temporal_cut(&mut self)`**
+  (GAME2 wave 5) the next frame shows something else (the camera jumped, another place): it starts a new history instead of
+  blending out of the old picture
+- **`fn temporal_stats(&self) -> TemporalStats`**
+  (GAME2 wave 5; tests and measurements) what the last prepare gave the temporal anti-aliasing
+- **`fn set_subpixel(&mut self, p: Option<[f64; 2]>)`**
+  (GAME2 wave 5; tests, pictures of reference) the picture drawn shifted by a part of a pixel (x right, y down), for a target
+  of the renderer's own size (Renderer::set_size): the mean of many such pictures is one with many samples a pixel.  Not
+  together with Antialias::Temporal, which shifts by itself; the noise of shadows, occlusion and cross-fades takes another
+  turn with each call.  None: not shifted, the noise as ever
 
 ### `render3d/terrain.rs`
 
@@ -26467,6 +26580,11 @@ IDENTITY: [f64; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0 
   scenes those of every node without a parent.  Each node is visited once
 - **`fn lights_of(&self, scene: Option<usize>) -> Vec<LightRef>`**
   (G5c) the lights a scene places (KHR_lights_punctual), in the same order as instances()
+
+- **`fn load_without_images(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits) -> Result<Document>`**
+  (GAME2 foundation round, S35) as `load`, but no image is decoded: Image::width and height as its file says, rgba empty; for a program that has
+  its textures elsewhere (compressed for the GPU beside the model) and would decode them for nothing.  A file `load` refuses for an
+  image's content may be read here
 
 - **`fn load(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>, limits: &Limits) -> Result<Document>`**
   read a .glb or a .gltf (by its first bytes); `files` gives the bytes of a relative URI the file names
@@ -29767,6 +29885,8 @@ plat -- the platform layer: one module per OS with the same functions  [src/plat
            sounds (WASAPI, PulseAudio protocol, WebAudio, AAudio)               (audio.rs)
   screen:  monitors() (rect, work area, dpi, refresh, primary; SET_MONITORS), pick_start (a
            pixel's colour anywhere), capture_start (pictures of the screen)  (screen.rs)
+  frameclock: refresh_clock() (when the display takes its pictures: Windows), precise_wait(on)
+           (the window loop's waits end on time)                            (frameclock.rs)
   hotkey:  hotkey_register / hotkey_unregister / hotkey_take: global shortcuts (RegisterHotKey,
            XGrabKey, the GlobalShortcuts portal)                             (hotkey.rs)
   threads: thread_spawn(stack, f) -> Thread (join), thread_yield(), Sem (post / wait),
@@ -30265,8 +30385,10 @@ net -- TCP, UDP and Unix domain sockets (IPv4 and IPv6) with timeouts
             (netd keeps them, names go through getaddrinfo)
   TcpListener::bind(&addr) / accept() / accept_timeout(ms) / local_addr()
   TcpStream::connect(&addr, timeout_ms) / read / write / write_all / read_exact,
-            set_read_timeout / set_write_timeout (ms, None = block), set_nodelay,
-            shutdown_write, peer_addr / local_addr, wait_readable(ms)
+            set_read_timeout / set_write_timeout (ms, None = block), set_write_deadline (the end
+            of all writes), set_nodelay,
+            shutdown_write, peer_addr / local_addr, wait_readable(ms), write_now(buf)
+            (what the send buffer takes at once, perhaps nothing)
   UdpSocket::bind / send_to / recv_from(buf, timeout_ms); answers_to(addr), answer_peers()
             (the answers a socket net.listen allows may send without net.connect, AnswerSet);
             bind_shared(addr) (SO_REUSEADDR, on Apple SO_REUSEPORT too: a multicast group's
@@ -30460,6 +30582,13 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
   bounds each wait, not the whole write: a write takes what fits and returns that count, so
   write_all waits anew after each part -- a slow peer that keeps reading gets everything, one
   that stops reading ends it with TimedOut
+- **`fn set_write_deadline(&self, by: Option<u64>)`**
+  when every write has ended (time_us; None: no such end), beside the write timeout: a write that
+  waits for room ends there with TimedOut, and past it none begins -- so write_all keeps to it as
+  a whole, however steadily a slow peer reads.  write, write_all and write_now keep to it;
+  write_all_by has a deadline of its own in its place (None: none, whatever this one is)
+- **`fn write_deadline(&self) -> Option<u64>`**
+  set_write_deadline's as it is now
 - **`fn set_nodelay(&self, on: bool) -> NetResult<()>`**
 - **`fn set_keepalive(&self, on: bool) -> NetResult<()>`**
 - **`fn peer_uid(&self) -> Option<u32>`**
@@ -30472,12 +30601,19 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
   exactly buf.len() bytes (NetErrorKind::Eof if the peer closes first)
 - **`fn write(&self, buf: &[u8]) -> NetResult<usize>`**
   up to buf.len() bytes.  Without a write timeout the send blocks until the socket took all of
-  buf; with one (set_write_timeout) it takes what fits once there is room within the timeout
-  -- perhaps a part -- and never waits longer (TimedOut when no room came), also beside other
-  threads' writes on the same stream
-- **`fn write_all(&self, mut buf: &[u8]) -> NetResult<()>`**
+  buf; with one (set_write_timeout), or a deadline (set_write_deadline), it takes what fits once
+  there is room within them -- perhaps a part -- and never waits longer (TimedOut when no room
+  came), also beside other threads' writes on the same stream
+- **`fn write_all(&self, buf: &[u8]) -> NetResult<()>`**
+- **`fn write_all_by(&self, mut buf: &[u8], by: Option<u64>) -> NetResult<()>`**
+  write_all with a deadline of its own (time_us; None: none) in place of set_write_deadline's: another
+  thread that sets or takes off that one meanwhile changes the writes after this one alone
 - **`fn wait_readable(&self, ms: u32) -> NetResult<bool>`**
   whether data (or the end) is waiting, within `ms`
+- **`fn write_now(&self, buf: &[u8]) -> NetResult<usize>`**
+  as much of buf as the send buffer takes at once -> how much that is, 0 for nothing: it never waits,
+  whatever the write timeout is (0 as well while another thread's blocking write holds the socket,
+  and past set_write_deadline's end)
 - **`fn shutdown_write(&self) -> NetResult<()>`**
   no more writes from this side (the peer reads the end)
 - **`fn peer_addr(&self) -> NetResult<SocketAddr>`**
@@ -30515,7 +30651,9 @@ MDNS_V6: IpAddr = IpAddr::V6([0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
 - **`fn bind(addr: &SocketAddr) -> NetResult<UdpSocket>`**
   a socket on addr; a fixed port needs net.listen, port 0 (a client's) does not.  A socket whose address
   net.listen allows (a fixed port through the check, port 0 when a rule covers it: checked quietly) may answer
-  the addresses it receives datagrams from without a net.connect rule (an [`AnswerSet`] per socket)
+  the addresses it receives datagrams from without a net.connect rule (an [`AnswerSet`] per socket).  A
+  client's IPv6 socket (the unspecified address, port 0) is dual-stack on every target, as Linux and Apple
+  make it by default: it reaches IPv4 addresses too (IPv4-mapped), Windows' too
 - **`fn bind_shared(addr: &SocketAddr) -> NetResult<UdpSocket>`**
   a socket on addr that shares its port with other sockets and programs (SO_REUSEADDR; on Apple SO_REUSEPORT
   too), as a multicast group's well-known port needs (mDNS 5353, which Avahi or mDNSResponder and other programs
@@ -33976,6 +34114,25 @@ before CGWindowListCreateImage), which need the user's screen recording right fo
 
 - **`fn shot_pixel(s: &Shot, x: i32, y: i32) -> Option<u32>`**
   the pixel 0xRRGGBB at x, y of a shot's B, G, R, x rows (None outside)
+
+### `plat/frameclock.rs`
+
+Source: [`lib/plat/frameclock.rs`](../lib/plat/frameclock.rs)
+
+- **`struct RefreshClock`**
+  (GAME2 wave 5) when the display takes its pictures (refresh_clock)
+  - `period_us: f64` -- a refresh takes this long (microseconds)
+  - `at_us: u64` -- the moment of one refresh, the last before the call or near it (`time_us`)
+
+- **`fn precise_wait(on: bool)`**
+  (GAME2 wave 5) the window loop's waits end on time (false at first); see the module
+
+- **`fn precise_wait_on() -> bool`**
+  whether precise_wait is on
+
+- **`fn refresh_clock() -> Option<RefreshClock>`**
+  (GAME2 wave 5) the display's clock as the compositor has it (the primary display's, or the fastest's, as Windows sees fit); see
+  the module
 
 ### `plat/hotkey.rs`
 
@@ -40416,6 +40573,12 @@ This adapter shares the host's single UI thread and never invokes Android under 
 
 - **`extern "C" fn jfgui_editor_replace(id: u32, len: u32, anchor: u32, caret: u32) -> u32`**
   Queue a bounded, valid editor replacement from the shared JNI input buffer.
+
+- **`extern "C" fn jfgui_preedit(len: u32, caret: u32) -> u32`**
+  A field the app draws itself (ui.richtext, ui.code_editor, a canvas with ime_inline) has the
+  keyboard and no text box is published: GalleryInputConnection hands the keyboard's composition
+  over as the preedit the field draws at its caret (text from the shared JNI input buffer, the
+  caret a byte offset in it; empty: none), as iOS does; the commit comes as text (jfgui_text).
 
 ### `plat/android_edges.rs`
 
@@ -47989,9 +48152,20 @@ netio -- network protocols on top of plat::net
              query_pairs
   http       Request, Response, Body (bytes or a stream sent chunked), Headers, status texts;
              the HTTP/1.1 wire format (bounded parsing, chunked transfer, keep-alive)
-  server     Server::start(addr, ServerConfig, handler): accept thread + worker pool
+  server     Server::start(addr, ServerConfig, handler): accept thread + worker pool; HTTP/2
+             when TLS agrees on h2 or a plain connection begins with its preface
   client     Client::request(...): blocking, timeouts, size limits; Content-Encoding decoded,
-             redirects, cookies (netpkt::cookie), a connection pool, proxies
+             redirects, cookies (netpkt::cookie), a connection pool, proxies; HTTP/2 when the
+             connector agrees on h2 (one connection an origin's requests share), h2c; HTTP/3
+             first with Client::quic
+  h2         HTTP/2 over a Stream on netpkt::h2: the client's shared connection, the server's
+             loop
+  quic       QUIC over UDP on netpkt::quic with this crate's TLS: Connection (a client's, with
+             its thread), Server (one socket, its connections by connection ID, Retry, Version
+             Negotiation, stateless resets); streams in calls that wait; migration, key updates,
+             resumption and 0-RTT
+  h3         HTTP/3 on netpkt::h3 over quic: H3Client (requests share a connection),
+             H3Server (requests through a server Handler)
   proxy      HTTP proxies (absolute form, CONNECT tunnels), NO_PROXY, from the environment
   tls        TLS 1.3 servers and clients (ChaCha20-Poly1305, AES-GCM; X25519MLKEM768,
              X25519, P-256, P-384; Ed25519, ECDSA, RSA keys; SNI, ALPN, mutual auth;
@@ -48033,14 +48207,36 @@ Re-exports: `x509::der`
   - `fn write_all(&self, buf: &[u8]) -> NetResult<()>`
   - `fn set_timeouts(&self, read_ms: Option<u32>, write_ms: Option<u32>)`
     timeouts for the following reads / writes (None: block)
+  - `fn set_write_deadline(&self, _by: Option<u64>)`
+    when the following writes have ended (plat::time_us; None: no such end), beside the write
+    timeout, which a write_all in many parts may begin again and again.  TCP, an SSH channel and TLS
+    over them keep to it.  TimedOut says that not all of it went in time, not that nothing arrives: what
+    the stream had taken by then may still go (TCP's send buffer; an SSH channel queues a write whole).
+    The default does nothing: a stream of one's own without it has the write
+    timeout alone, and nobody else can end its write_all, so a call with a deadline over it
+    (Client::deadline_ms, h2::H2Client::new_by) may return after it, with TimedOut then
+  - `fn write_deadline(&self) -> Option<u64>`
+    set_write_deadline's as it is now (the default, and a stream without one: None).  TLS begins with that
+    of the stream it is put over: a stream of one's own that keeps a deadline and has write_all_by says it
+    here too
+  - `fn write_all_by(&self, buf: &[u8], _by: Option<u64>) -> NetResult<()>`
+    write_all with a deadline of its own in place of set_write_deadline's (which another thread may change
+    meanwhile, for the writes after this one).  The default has set_write_deadline's as it is then
   - `fn shutdown(&self)`
     no more writes from this side
   - `fn wait_readable(&self, _ms: u32) -> bool`
     whether bytes (or the end) can be read within `ms`
+  - `fn write_now(&self, _buf: &[u8]) -> Option<NetResult<usize>>`
+    as much of buf as goes without waiting -> how much (0: nothing now); None: this stream cannot do
+    that (the default).  TLS sends with it what a read has to answer (a KeyUpdate), so that a peer that
+    takes nothing does not hold the read; over a stream without it such an answer goes with the next
+    write
   - `fn end_is_clean(&self) -> bool`
     after read gave Ok(0): whether the peer ended the stream in order.  TLS: only after its
     close_notify -- a TCP end without one may be an attacker cutting a body that runs to the
     end of the connection (HTTP without a length).  Plain streams: always
+  - `fn alpn(&self) -> Option<String>`
+    the protocol TLS agreed on (ALPN: "h2", "http/1.1"), None without TLS or without one
 
 ### `netio/acme.rs`
 
@@ -48360,7 +48556,7 @@ MAX_CHAIN: usize = 1 << 20
 Source: [`lib/netio/client.rs`](../lib/netio/client.rs)
 
 ```text
-client -- a blocking HTTP/1.1 client
+client -- a blocking HTTP/1.1 and HTTP/2 client
 
   Client::new().request("GET", &url, &headers, body) -> Result<Response, HttpError>
   client.fetch(method, &url, &headers, body) -> Fetched { url: the last one, response }
@@ -48376,6 +48572,24 @@ client -- a blocking HTTP/1.1 client
   plat::task's blocking pool: ui.spawn / block_on await it without blocking)
   client.download(&url, &headers, path, &ctl) -> future of the status: the body into the file
   (plat::AtomicFile: replaced only by a whole 2xx body), progress and cancel in ctl
+
+HTTP/2 (crate::h2) when the connector's TLS agreed on h2 (ALPN), or for http:// with h2c (prior
+knowledge, not through a proxy): with a pool, one connection an origin's requests share from
+any number of threads (the server's stream limit waits); a request the server refused or left
+out by GOAWAY, or one on a shared connection that ended before any answer, goes again on a new
+connection when its method is idempotent.  request_on stays HTTP/1.1.
+
+HTTP/3 (crate::h3, over QUIC) with Client::quic (the TLS settings of a QUIC connection to a URL,
+trust::system_quic for public servers): https:// goes over HTTP/3 when the QUIC handshake is
+done in connect_ms (and before the request's deadline), else over TCP as before; not through a
+proxy.  The fall back is the handshake's alone: once QUIC is up, a server that then does not
+answer the request is a timeout (timeout_ms, the deadline), not TCP -- except a request it
+refused or a connection that ended before any answer, which goes again over TCP when its
+method is idempotent.  A handshake this side's TLS refused (the server's certificate) is an
+error, never TCP under another trust.  An origin silent over QUIC for all of connect_ms goes
+over TCP for QUIC_RETRY_MS before QUIC is tried again (the client and its clones remember it, a
+clone with a longer connect_ms tries again sooner; an error at once is not remembered).  With a
+pool, one connection an origin's requests share, as HTTP/2's.
 
 The fields: connect_ms, timeout_ms (any single read or write), deadline_ms (a whole request,
 its redirects included: see below; 0: none), max_body (the body as it came and after decoding),
@@ -48405,7 +48619,13 @@ deadline_ms: each address connected to gets connect_ms or the time left, whichev
 every read waits for bytes only until the deadline (a TLS record that arrives in pieces too);
 a request is written in pieces of 16 KiB, each with the time left as its timeout -- a server
 that takes a piece byte by byte can still keep that piece's write going past the deadline; a
-write that runs out of time is TimedOut. Outside the deadline: the name lookup (the resolver's
+write that runs out of time is TimedOut (over HTTP/2 each wait of a piece's socket write gets
+the connection's timeout_ms, since a piece cut short would break the shared connection for its
+other requests: the writing request stops between pieces at its deadline, a server that keeps
+taking bytes can hold it past that, and a waiting request is never held by another's write --
+but one that takes over the bytes another left in the queue writes them itself, under the same
+rule, and may so pass its own deadline or timeout_ms). Outside
+the deadline: the name lookup (the resolver's
 own timeouts) and the TLS handshake (the connector's: the socket's timeouts are set once, to
 the time left when it begins, and each of its reads and writes may take that long; a handshake
 that ends past the deadline, done or failed, is TimedOut).
@@ -48425,6 +48645,10 @@ that ends past the deadline, done or failed, is TimedOut).
   - `Encoding` -- the body does not decode as its Content-Encoding says
 
 - **`type Connector = Arc<dyn Fn(&Url, TcpStream) -> Result<Box<dyn Stream>, HttpError> + Send + Sync>`**
+  the TLS layer over a TCP connection to the URL's origin (Client::with_connector): the pool
+  keeps connections per origin and connector, so the layer it makes may depend on the origin
+  alone, not on the rest of the URL.  A stream of one's own passes set_write_deadline on to the
+  connection, or writes may go on past deadline_ms (Stream::set_write_deadline)
 
 - **`type RedirectCheck = Arc<dyn Fn(&Url, &Url) -> bool + Send + Sync>`**
   asked before a redirect is followed: (from, to) -> false: the 3xx answer is the result
@@ -48449,10 +48673,33 @@ that ends past the deadline, done or failed, is TimedOut).
   - `user_agent: String`
   - `redirects: u8` -- redirects followed at most (0: a 3xx answer comes back as it is)
   - `decode: bool` -- offer gzip and br and decode the body (see the module header)
+  - `h2c: bool` -- http:// over HTTP/2 with prior knowledge (RFC 9113 3.3), for servers known to speak it;
+    https goes over HTTP/2 whenever the connector agrees on h2 (ALPN)
+  - `quic: Option<QuicTls>` -- https over HTTP/3 (QUIC) first: the TLS settings of a connection to an origin (host,
+    port: its trust, server name, sessions; the ALPN becomes "h3").  The pool shares one
+    connection among all of the origin's requests through the same settings callback, so
+    what it gives depends on the origin alone (a client of other settings makes connections
+    of its own).  A server that does not answer over QUIC within connect_ms gets the request
+    over TCP, and so do its next ones for QUIC_RETRY_MS (one that would give it more time than
+    it had, through a clone with a longer connect_ms, tries QUIC again).  None: TCP only
+
+```rust
+/// how long an origin that did not answer over QUIC (Client::quic) goes over TCP before QUIC is
+/// tried again
+QUIC_RETRY_MS: u64 = 300_000
+```
 
 - **`struct Pool`**
   connections kept open between requests (Client::with_pool): per origin, proxy and TLS
-  layer, at most `per_host` of them and `idle_ms` long
+  layer, at most `per_host` HTTP/1.1 sockets and one HTTP/2 and one HTTP/3 connection (none
+  with per_host 0: nothing is kept), each `idle_ms` long (an HTTP/2 or HTTP/3 connection
+  idle_ms after its last request ended); `max_idle` of every kind together without a request
+  on them -- an HTTP/2 or HTTP/3 connection that carries requests stays and does not count.
+  With max_idle 0 nothing is kept either: requests at the same time share no connection then.
+  No timer runs: what is past idle_ms goes when a request next looks for a connection of its
+  kind (an HTTP/2 one past idle_ms waits for the next HTTP/2 take, HTTP/1.1 sockets for the
+  next HTTP/1.1 take), what is over max_idle at the next take or put of any kind; until then it
+  holds its socket
   - `per_host: usize`
   - `max_idle: usize`
   - `idle_ms: u32`
@@ -48463,9 +48710,13 @@ that ends past the deadline, done or failed, is TimedOut).
   4 per host, 64 in all, 60 s
 - **`fn with_limits(per_host: usize, max_idle: usize, idle_ms: u32) -> Arc<Pool>`**
 - **`fn idle(&self) -> usize`**
-  the connections waiting now
+  the connections waiting for a request now: HTTP/1.1 sockets, and HTTP/2 and HTTP/3
+  connections without one
+- **`fn connections(&self) -> usize`**
+  the connections it holds now, those that carry requests too
 - **`fn clear(&self)`**
-  close them all
+  lets go of them all: each closes now, but for an HTTP/2 or HTTP/3 one that still carries requests
+  -- those go on, and it closes with the last of them
 
 **`impl Client`**
 
@@ -48495,7 +48746,8 @@ that ends past the deadline, done or failed, is TimedOut).
   One request over a connection the caller opened (a socket of its own, a test's stream):
   the client's headers, cookies and decoding, no proxy, pool or redirects; the request asks
   to close the connection, and the stream stays open (with deadline_ms, its timeouts are
-  the time left as the request goes)
+  the time left as the request goes).  HTTP/1.1 only: a stream that agreed on h2 (ALPN) is an
+  error, nothing written
 - **`fn get_to(&self, url: &Url, headers: &Headers, max: u64, on: &mut dyn FnMut(Part<'_>) -> bool) -> Result<(u16, Headers), HttpError>`**
   a GET whose answer goes piece by piece to `on` (downloads larger than memory): first
   Part::Head (false: skip the body), then Part::Data for every piece of the body (false:
@@ -48513,7 +48765,10 @@ that ends past the deadline, done or failed, is TimedOut).
 
 - **`struct Session`**
   requests over one kept-alive connection (reconnected when the server closed it); the
-  client's proxy, cookies and decoding apply, its pool and redirects do not
+  client's proxy, cookies and decoding apply, its pool and redirects do not.  HTTP/1.1 only:
+  its client's connector must offer http/1.1 alone (trust::system_connector, not
+  system_connector_h2) -- a connection on which TLS agreed on h2 is refused before anything is
+  written to it
 
 **`impl Session`**
 
@@ -48524,6 +48779,10 @@ that ends past the deadline, done or failed, is TimedOut).
 
 - **`fn json_headers(token: &str) -> Headers`**
   "Bearer &lt;token>" headers plus JSON content type
+
+- **`type QuicTls = Arc<dyn Fn(&str, u16) -> crate::tls::ClientConfig + Send + Sync>`**
+  the TLS settings of a QUIC connection to an origin, its host and port (Client::quic): the
+  pool shares a connection among the origin's requests through the same callback
 
 ### `netio/dane.rs`
 
@@ -48909,9 +49168,327 @@ encrypted name servers: DNS over TLS (RFC 7858) and over HTTPS (RFC 8484)
   sessions resumed
 - **`fn https(url: &str) -> Option<Server>`**
   DNS over HTTPS to an https URL ("https://dns.example/dns-query"), the system's CAs; None
-  when it is not one
+  when it is not one.  HTTP/2 when the server takes it (RFC 8484 5.2 recommends it; over TCP,
+  Quad9's and Unbound's DNS over HTTPS take no HTTP/1.1), HTTP/1.1 otherwise
 - **`fn at(self, addrs: Vec<SocketAddr>) -> Server`**
   the same server at these addresses (DNS over HTTPS without a lookup of its host)
+
+### `netio/h2.rs`
+
+Source: [`lib/netio/h2.rs`](../lib/netio/h2.rs)
+
+```text
+h2 -- HTTP/2 over a Stream (RFC 9113), on netpkt::h2's core: the client's side, a connection
+that many requests share at once (client::Client and its Pool take it when TLS agreed on "h2",
+or for http:// with Client::h2c), and the server's side (netio::server, when TLS agreed on
+"h2" or a plain connection begins with the HTTP/2 preface)
+
+  H2Client::new(stream, timeout_ms)   open(fields, body, deadline) -> stream id;
+                       head(id, deadline) -> (status, headers); body(id, max, deadline, sink);
+                       finish(id); usable()  (the crate's client drives these)
+  serve(stream, peer, id, cfg, handler, stop, first)   a server connection's loop (the crate's)
+  request_fields(method, scheme, authority, target, headers) / headers_of(fields)
+
+The client: one thread at a time reads the socket (the others wait for it, within their
+deadline, and find their stream's data in its buffer); a stream's window opens as its body is
+read, so a server cannot fill memory faster than the program reads, and what a request leaves
+unread gives the connection's window back when it is finished.  Writes queue in order and one
+thread at a time sends them, outside the lock, in pieces of 16 KiB: a request that does not
+write waits within its own deadline.  The writing thread -- a request's own, or a waiting one
+that takes over what another left -- looks at its deadline between pieces only: a piece is
+written with the timeout_ms the connection was made with (not a later caller's) for each wait
+of its socket write (cut short, it would break the connection for every request on it), and a
+write that moves on begins a new wait, so a peer that takes a piece a little at a time can
+keep the writer past its deadline for as long as it keeps taking bytes; one that takes none
+for timeout_ms ends the connection.  A request
+waits at most its client's timeout_ms without a word from the server for its stream (frames
+for it, a 1xx, its body taken by the windows), whatever else comes on the connection; with a
+deadline, at most until then, and nothing that comes after the deadline counts.  usable():
+the connection lives and takes requests (open waits for the server's limit of streams).
+
+The server: handlers run one after another on the connection's worker thread, while every
+stream's frames are read (multiplexed input and output, but a slow handler holds the streams
+after it); the request bodies of a connection together are at most max_body (413 past it), and
+the windows open only as bodies are taken within it.  A slow peer holds the worker as long as
+over HTTP/1.1 (ServerConfig::read_ms): a frame or a header block must be complete within
+read_ms, a request body must bring MIN_BODY_RATE after read_ms, an answer's data must move on
+within write_ms (however busy the rest of the connection), and a connection with nothing in
+progress goes after idle_ms (PINGs do not keep it); the clocks stand still while a handler
+runs.  Too slow for them: GOAWAY, and the connection ends.
+```
+
+- **`fn request_fields(method: &str, scheme: &str, authority: &str, target: &str, h: &Headers) -> Vec<Field>`**
+  a request's fields: the pseudo-headers, then the headers in lowercase without those HTTP/2
+  does not carry; Authorization, Proxy-Authorization and Cookie values under 20 bytes never
+  indexed (RFC 7541 7.1.3) -- a longer cookie or another header that carries a secret may enter
+  the HPACK table (as its compression wants)
+  (a classic CONNECT: :method and :authority alone, the target's authority form when it has one,
+  RFC 9113 8.5)
+
+- **`fn headers_of(fields: &[Field]) -> Option<Headers>`**
+  the regular fields as Headers (None: a value that is not UTF-8); the Cookie fields a peer
+  split (HTTP/2 lets it, for compression) joined with "; " into one where the first stood, as
+  RFC 9113 8.2.3 asks before HTTP/1.1's view of them (Set-Cookie stays as many fields)
+
+- **`struct H2Client`**
+  an HTTP/2 connection a client's requests share
+
+**`impl H2Client`**
+
+- **`fn new(s: Box<dyn Stream>, timeout_ms: u32) -> Result<Arc<H2Client>, HttpError>`**
+  the connection's preface and SETTINGS go out over s; requests may follow at once
+- **`fn new_by(s: Box<dyn Stream>, timeout_ms: u32, deadline: Option<u64>) -> Result<Arc<H2Client>, HttpError>`**
+  as new, for a request with a deadline (plat::time_us): they go out within it, or the connection
+  is none (TimedOut); its later writes have timeout_ms each (requests with other deadlines share
+  it).  The call itself ends by the deadline over a stream that keeps to Stream::set_write_deadline
+  (TCP, an SSH channel, TLS over them), over another once that one's write_all returns
+- **`fn usable(&self) -> bool`**
+  the connection lives for requests: no error, no GOAWAY, stream ids left (a server at its
+  limit of streams leaves it usable: open waits for one of them to end)
+- **`fn idle_since(&self) -> Option<u64>`**
+  since when no request is open on it (None: one is, or a caller holds it to open one)
+- **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u32, (HttpError, bool)>`**
+  a request on a new stream -> its id; Err with true: nothing of it reached the server
+  (its GOAWAY, the connection gone before): it may go again on a new connection
+- **`fn open_timed(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u32, (HttpError, bool)>`**
+  as open, the request's waits within its own timeout_ms (a client that took the shared
+  connection with another timeout than the one that made it)
+- **`fn head(&self, id: u32, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)>`**
+  the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
+  stream (REFUSED_STREAM, its GOAWAY: not processed), or the connection ended before any
+  answer, a 1xx included (processed or not, nobody knows: only an idempotent request should
+  go again).  TimedOut: what of the request's content still waits by then does not go any more.  A head
+  that waits goes later all the same (HPACK needs it), but made malformed and followed by a reset:
+  no request the server acts on.  A piece that another thread is just writing (frames of 16 KiB
+  together, or a single one) may go as it is
+- **`fn body(&self, id: u32, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
+  the body piece by piece to sink (false from it: stop) -> its length; past max: TooLarge
+- **`fn finish(&self, id: u32)`**
+  the request is done with: a stream still open in the core (not read to its end, an
+  upload the server's early answer left behind, a head this side refused) is reset
+  (CANCEL); what came and was not read gives the connection's window back, and so does what of
+  its upload has not gone yet (a deadline passed between two writes): neither that nor a head
+  that waited behind another thread's write is carried out later (give_up)
+
+- **`fn serve(s: &dyn Stream, peer: SocketAddr, id: Option<String>, cfg: &ServerConfig, handler: &Handler, stop: &AtomicBool, first: &[u8])`**
+  one HTTP/2 connection of the server, its requests in turn through the handler; `first`: bytes
+  already read (a plain connection's preface)
+
+### `netio/quic.rs`
+
+Source: [`lib/netio/quic.rs`](../lib/netio/quic.rs)
+
+```text
+quic -- QUIC over UDP (netpkt::quic with netio's TLS): a client's connection with a socket of
+its own and a thread that drives it, a server's socket with the connections it accepts; streams
+read and written in calls that wait
+
+  Connection::connect(addr, tls, options)    a client (tls: ClientConfig with its ALPN names)
+  Server::bind(addr, tls, options)           a server; accept() -> Connection
+  open / write_all / finish / read / read_to_end / accept_stream / reset / stop / close
+  migrate (a client moves to a new local port), key_update, early, resumed, stats
+
+A server's one thread reads the socket, hands each datagram to its connection by the
+Destination Connection ID, and answers the rest as netpkt::quic::endpoint says (Version
+Negotiation, a Retry when Options::retry asks for one, a stateless reset at a limited rate);
+it runs the timers of all its connections.  Calls on a connection send what they can at once;
+what waits (for acknowledgments, for the pacer) goes when the thread is woken by the next
+datagram or timer.
+```
+
+- **`enum QuicError`**
+  why a QUIC call failed
+  - `Net(NetError)`
+  - `Closed { app: bool, code: u64, reason: String, by_peer: bool }` -- the connection ended: by the application (`app`) or the transport, with its code and
+    reason, by the peer or by us
+  - `TimedOut`
+  - `Stream(StreamError)`
+
+- **`struct Options`**
+  the settings of a client or a server
+  - `quic: Config`
+  - `timeout_ms: u32` -- how long a call waits (connecting, a stream that does not move): milliseconds, 0 forever
+  - `connect_ms: u32` -- a client: how long connect waits for the handshake (0: timeout_ms)
+  - `connect_by: Option<u64>` -- a client: when connect gives up at the latest (plat::time_us; None: connect_ms alone) --
+    an end fixed before the socket and its thread are set up, which their time does not move
+  - `early: bool` -- a client: send 0-RTT when a session allows it (connect returns before the handshake ends).  Whoever
+    sees it can send it again (RFC 8446 8): only what does no harm twice -- H3Client sends safe requests
+    in it alone, on a quic::Connection that is the program's to keep to
+  - `retry: bool` -- a server: every client without a token of ours gets a Retry first (RFC 9000 8.1.2)
+  - `max_conns: usize` -- a server: the connections it keeps at once (more are refused)
+  - `new_tokens: bool` -- a server: NEW_TOKEN tokens to its clients, for their next connections
+
+- **`fn to_addr(a: &SocketAddr) -> Addr`**
+  an address as QUIC has it, a link-local IPv6 one with its zone (the interface)
+
+- **`fn from_addr(a: &Addr, v6: bool) -> SocketAddr`**
+  the address as a socket of this family takes it (an IPv6 socket: IPv4 mapped), a link-local
+  one with its zone
+
+- **`struct Connection`**
+  a QUIC connection (a client's, or one a server accepted)
+
+**`impl Connection`**
+
+- **`fn connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options) -> Result<Connection, QuicError>`**
+  connects to a server; `tls` names the server and the ALPN protocols (QUIC requires one),
+  with its sessions for resumption and 0-RTT.  Returns once the handshake is complete, or at
+  once when 0-RTT goes (Options::early and a session that allows it)
+- **`fn wait_connected(&self) -> Result<(), QuicError>`**
+  waits until the handshake is complete
+- **`fn is_connected(&self) -> bool`**
+- **`fn peer(&self) -> SocketAddr`**
+  the peer's address now
+- **`fn alpn(&self) -> Option<String>`**
+  the application protocol agreed on (ALPN)
+- **`fn early(&self) -> Early`**
+- **`fn resumed(&self) -> bool`**
+- **`fn stats(&self) -> Stats`**
+- **`fn tokens(&self) -> Vec<Vec<u8>>`**
+  a client: the NEW_TOKEN tokens of the server so far (Config::token of a later connection)
+- **`fn closed(&self) -> Option<QuicError>`**
+  the end of the connection, once it ended
+- **`fn open(&self, bidi: bool) -> Result<u64, QuicError>`**
+  opens a stream (waits while the peer's limit holds it back)
+- **`fn write_all(&self, id: u64, data: &[u8]) -> Result<(), QuicError>`**
+  writes all of `data` (waits while the stream's buffer is full, timeout_ms at most without
+  the stream taking any of it)
+- **`fn write(&self, id: u64, data: &[u8]) -> Result<usize, QuicError>`**
+  writes what the stream takes now -> the bytes taken
+- **`fn finish(&self, id: u64) -> Result<(), QuicError>`**
+  ends a stream of ours (FIN after its data)
+- **`fn flush(&self, id: u64) -> Result<(), QuicError>`**
+  waits until every byte written to a stream of ours was acknowledged; a stream reset before
+  that (by us, or at the peer's STOP_SENDING) is an error, its RESET_STREAM acknowledged or
+  not
+- **`fn read(&self, id: u64, buf: &mut [u8]) -> Result<(usize, bool), QuicError>`**
+  reads a stream (waits for data) -> (bytes, the end reached); 0 bytes and false never with
+  a buffer that has room (an empty one gives (0, false) at once)
+- **`fn read_to_end(&self, id: u64, max: usize) -> Result<Vec<u8>, QuicError>`**
+  reads a stream to its end (at most `max` bytes: more is an error)
+- **`fn accept_stream(&self) -> Result<u64, QuicError>`**
+  the next stream the peer opened (waits up to the connection's timeout)
+- **`fn reset(&self, id: u64, code: u64) -> Result<(), QuicError>`**
+  resets the sending half of a stream
+- **`fn stop(&self, id: u64, code: u64) -> Result<(), QuicError>`**
+  asks the peer to stop sending on a stream
+- **`fn key_update(&self)`**
+  a key update of our own
+- **`fn migrate(&self) -> Result<(), QuicError>`**
+  a client moves to a new local port (a new socket): the path is validated with a new
+  connection ID (RFC 9000 9.2).  Not while the last move is undecided (an error): the socket
+  that worked is kept for its failure, a second move would let it go
+- **`fn migrate_to_preferred(&self) -> Result<bool, QuicError>`**
+  a client: moves to the server's preferred address (RFC 9000 9.6) -> false: none.  The
+  address is probed first from the same socket, all else stays on the path in use; its
+  answer moves the connection, none leaves it where it is
+- **`fn close(&self, code: u64, reason: &str)`**
+  ends the connection with the application's code
+- **`fn wait_closed(&self)`**
+  waits until the connection is over (closed by either side, idle)
+
+- **`struct Server`**
+  a QUIC server: a socket and the connections it accepted
+
+**`impl Server`**
+
+- **`fn bind(addr: &SocketAddr, tls: tls::ServerConfig, options: Options) -> Result<Server, QuicError>`**
+  a server on `addr` (port 0: any); `tls` with its identities and ALPN protocols (and its
+  tickets and early_data for resumption and 0-RTT).  It has one socket, so a
+  Config::preferred_address, which needs a second, is refused (AddrNotAvailable): a server that
+  has one drives netpkt::quic itself
+- **`fn local_addr(&self) -> SocketAddr`**
+- **`fn accept(&self, timeout_ms: u32) -> Option<Connection>`**
+  the next connection a client opened (its handshake may still run: wait_connected);
+  `timeout_ms` 0: forever.  None: none within it, or the server stopped
+- **`fn connections(&self) -> usize`**
+  the connections it has now
+- **`fn stop(&mut self)`**
+  closes every connection and stops
+
+### `netio/h3.rs`
+
+Source: [`lib/netio/h3.rs`](../lib/netio/h3.rs)
+
+```text
+h3 -- HTTP/3 over QUIC (RFC 9114; netpkt::h3 driven by netio::quic): a client's connection
+that many requests share at once (client::Client takes it with Client::quic), and a server whose
+requests go through a netio::server Handler
+
+  H3Client::connect(addr, tls, options)   open(fields, body, deadline) -> stream;
+                    head(id, deadline) -> (status, headers); body(id, max, deadline, sink);
+                    finish(id); usable()  (the crate's client drives these)
+  H3Server::start(addr, tls, cfg, handler, options)   local_addr(), stop(); start_with(...,
+                    identify): the identity a client's certificate proves, as TCP's Wrap gives it
+
+The client: its thread reads the socket and keeps each stream's answer; a body is read from
+the stream as the program takes it, so QUIC's windows bound what a server can send ahead.
+connect waits Options::connect_ms for the handshake (0: timeout_ms); each wait of a request
+(a stream, room for its body, the head, the next piece of the body) at most timeout_ms, or
+until its deadline when that comes sooner.  The
+server: a thread per connection takes its requests in turn (a request's body whole, at most
+cfg.max_body; 413 past it), runs the handler and sends the answer as the stream takes it
+(Body::Stream piece by piece); GOAWAY after cfg.max_requests.
+```
+
+- **`struct H3Client`**
+  an HTTP/3 connection a client's requests share
+
+**`impl H3Client`**
+
+- **`fn connect(addr: &SocketAddr, tls: tls::ClientConfig, options: Options) -> Result<Arc<H3Client>, QuicError>`**
+  connects (ALPN "h3"; `tls` names the server, its trust and sessions); returns once the
+  handshake is complete, or at once when 0-RTT goes (Options::early): safe requests (GET, HEAD,
+  OPTIONS, TRACE) go in it, the others once the handshake is complete
+- **`fn usable(&self) -> bool`**
+  it takes another request (open, no GOAWAY)
+- **`fn open(&self, fields: &[Field], body: &[u8], deadline: Option<u64>) -> Result<u64, (HttpError, bool)>`**
+  a request: its head, then its body as the stream takes it.  Err with true: no answer came
+  and it may go again -- the server refused it (its GOAWAY, H3_REQUEST_REJECTED: not
+  processed), or the connection ended before any answer, perhaps during the body (the
+  server may have processed it: only an idempotent request should go again).  A final
+  head that came while the body went is the answer (Ok: head reads it), also when the body
+  stalled after it for timeout_ms -- not past the deadline, which is an error then; when
+  the connection ends after a 1xx the request reached the server:
+  Err with false (a refusal is true even after a 1xx: H3_REQUEST_REJECTED means not
+  processed)
+- **`fn open_timed(&self, fields: &[Field], body: &[u8], deadline: Option<u64>, timeout_ms: u32) -> Result<u64, (HttpError, bool)>`**
+  as open, the request's waits within its own timeout_ms (a client that took the shared
+  connection with another timeout than the one that made it)
+- **`fn head(&self, id: u64, deadline: Option<u64>) -> Result<(u16, Headers), (HttpError, bool)>`**
+  the answer's head (1xx skipped); Err with true: it may go again -- the server refused the
+  request (H3_REQUEST_REJECTED: not processed), or the connection ended before any answer,
+  a 1xx included (processed or not, nobody knows: only an idempotent request should go
+  again)
+- **`fn body(&self, id: u64, max: u64, deadline: Option<u64>, sink: &mut dyn FnMut(&[u8]) -> bool) -> Result<u64, HttpError>`**
+- **`fn finish(&self, id: u64)`**
+  the request is done with: a stream not read to its end is cancelled
+- **`fn idle_since(&self) -> Option<u64>`**
+  since when no request is open on it (None: one is, or a caller holds it to open one)
+
+- **`struct H3Server`**
+  an HTTP/3 server: requests through a Handler
+
+- **`type Identify = Arc<dyn Fn(&[crate::x509::Cert]) -> Option<String> + Send + Sync>`**
+  the identity a client's certificate chain proves (leaf first) -> Request::client_id, as a
+  TCP server's Wrap gives it (tls::ServerConfig::client_auth asks for the certificate)
+
+**`impl H3Server`**
+
+- **`fn start(addr: &SocketAddr, tls: tls::ServerConfig, cfg: ServerConfig, handler: Handler, options: Options) -> Result<H3Server, QuicError>`**
+  a server on `addr` (UDP; port 0: any) for `tls` (its identity, tickets and 0-RTT; ALPN
+  becomes "h3"); `cfg`'s max_body, max_requests, read_ms and write_ms hold as over TCP (a
+  body at MIN_BODY_RATE after read_ms, write_ms without the answer moving on)
+- **`fn start_with(addr: &SocketAddr, mut tls: tls::ServerConfig, cfg: ServerConfig, handler: Handler, mut options: Options, identify: Option<Identify>) -> Result<H3Server, QuicError>`**
+  as start; `identify` names a client by its certificate (Request::client_id; None: no
+  identity, as without client_auth)
+- **`fn local_addr(&self) -> SocketAddr`**
+- **`fn connections(&self) -> usize`**
+  the connections it has now
+- **`fn stop(&mut self)`**
+  closes every connection and stops, as the TCP server's stop: it waits for the handlers
+  running to finish (their answers go nowhere) and no handler starts after it -- a request
+  not yet let through to its handler gets none
 
 ### `netio/http.rs`
 
@@ -49642,8 +50219,9 @@ Re-exports: `plat::certs::{Reason, Refused}`
 Source: [`lib/netio/server.rs`](../lib/netio/server.rs)
 
 ```text
-server -- a blocking HTTP/1.1 server: one accept thread, a pool of worker threads, each
-worker serves one connection at a time (keep-alive, pipelined requests in order)
+server -- a blocking HTTP/1.1 and HTTP/2 server: one accept thread, a pool of worker threads,
+each worker serves one connection at a time (keep-alive, pipelined requests in order; HTTP/2
+when TLS agreed on h2 or a plain connection begins with its preface: crate::h2::serve)
 
   Server::start(&addr, ServerConfig, handler) -> NetResult<Server>
   Server::start_with(.., Some(wrap))   wrap turns an accepted TcpStream into the Stream HTTP
@@ -49914,7 +50492,8 @@ Re-exports: `netpkt::ssh::{fingerprint, known_host_name, HostStatus, KeyFileErro
   and at most WRITE_QUEUE (256 KiB) still waits in the core for the window.  What waits
   becomes packets as the window opens, and the writer thread writes them in their order
   without this call waiting for them.  It blocks until then, at most set_timeouts' write
-  time (TimedOut: the data stays queued all the same).  After eof or shutdown: Err (Reset),
+  time and until set_write_deadline's end (TimedOut: the data stays queued all the same; past
+  that end already as it begins: TimedOut, nothing taken).  After eof or shutdown: Err (Reset),
   and a write waiting then gives up
 - **`fn eof(&self)`**
   no more input from this side (the program sees the end of its input)
@@ -50077,12 +50656,17 @@ conn.rs is the I/O-free core (feed bytes, take bytes); this file drives it over 
     its first handshake (peer_certs) for up to 7 days, while the same client_auth trust asks
     for them and takes them again (each resumption checks them).  None: no tickets
   - `early_data: u32` -- 0-RTT (needs tickets): the most bytes of early data a client may send with a ticket; 0
-    (the default): none.  A ticket that allows more than the server takes now is resumed
+    (the default): none.  In QUIC any other value turns it on and is no limit in bytes (its tickets say
+    0xffffffff, RFC 9001 4.6.1; QUIC's flow control bounds the data).  A ticket that allows more than the server takes now is resumed
     without 0-RTT.  Early data can be replayed by an attacker (RFC 8446 8, E.5): the
     server takes it only from a ClientHello within 10 seconds of the ticket's age and the
-    first time it comes (Tickets::replay_check), keeps it apart (TlsStream::read_early) and
-    hands it to read() only once the handshake is done.  With 0-RTT taken, accept returns
-    after the server's flight, before the client's Finished
+    first time it comes (Tickets::replay_check), and over TCP keeps it apart (TlsStream::read_early)
+    and hands it to read() only once the handshake is done; with 0-RTT taken, accept returns
+    after the server's flight, before the client's Finished.  In QUIC early data comes in the streams
+    like the rest (Stats::early_bytes counts it): h3::H3Server hands a request that came in 0-RTT to
+    its handler with no mark, so a server that takes 0-RTT does only what may be done twice on any
+    request.  The register of what came is the process's own unless Tickets::replay_check gives a shared
+    one: servers that share tickets without it take the same early data once each
   - `ocsp: Option<Arc<Staples>>` -- the OCSP responses to staple for the certificates shown, to clients that ask for one
     (netio::ocsp::refresh keeps them current).  None: no stapling
 
@@ -50176,6 +50760,16 @@ data right after its ClientHello, the server takes it only from a fresh ClientHe
 not seen (8.2, 8.3) and hands it apart from the rest (read_early).  No external PSKs, no
 psk_ke, no TLS 1.2 resumption, no renegotiation; post-handshake KeyUpdate is supported.
 Every protocol error ends the connection with the matching alert.
+
+QUIC's mode (RFC 9001; Conn::quic_client / quic_server, netpkt::quic::Handshake): no records,
+the handshake messages go and come per encryption level, the secrets of each level go to QUIC
+as they are made, the transport parameters travel as an extension; TLS 1.3 only, ALPN
+required, no middlebox compatibility (no session ID, no change_cipher_spec), no
+EndOfEarlyData, no KeyUpdate (QUIC updates its own keys); 0-RTT with tickets whose
+max_early_data_size is 0xffffffff, taken only with the same transport parameters as the ticket's
+and the same application settings, as far as the program names them (netpkt::quic's
+Config::app_context, empty by default: a program of its own protocol puts there what its 0-RTT
+depends on; netio's H3Server does); an alert ends the handshake as QUIC's CRYPTO_ERROR.
 ```
 
 ```rust
@@ -50218,6 +50812,12 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
   cfg.sessions allows it (as much as the session takes); early_taken() says after the
   handshake what the server took.  Empty: Conn::client
 - **`fn server(cfg: ServerConfig) -> Conn`**
+- **`fn quic_client(cfg: ClientConfig, early: bool) -> Conn`**
+  a client of QUIC (RFC 9001): Handshake::start sends its ClientHello with the transport
+  parameters; `early`: 0-RTT when a session of cfg.sessions allows it (cfg.alpn must name
+  the protocols: QUIC requires ALPN)
+- **`fn quic_server(cfg: ServerConfig) -> Conn`**
+  a server of QUIC (RFC 9001); cfg.alpn must name its protocols
 - **`fn established(&self) -> bool`**
 - **`fn ready(&self) -> bool`**
   the connection carries data: established, or a server that took 0-RTT and sent its
@@ -50238,6 +50838,8 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
   that do no harm twice); what is not read here comes first from read_plain once the
   handshake is done
 - **`fn closed(&self) -> bool`**
+  nothing more comes: the connection is over, or the peer closed its side (in TLS 1.3 this one may go on
+  writing then).  What came before it may still wait to be read (has_plain, read_plain)
 - **`fn peer_closed(&self) -> bool`**
   the peer sent close_notify (an orderly end, not a cut connection)
 - **`fn ocsp_response(&self) -> Option<&[u8]>`**
@@ -50249,6 +50851,8 @@ AL_NO_APPLICATION_PROTOCOL: u8 = 120
 - **`fn suite(&self) -> u16`**
   the negotiated cipher suite
 - **`fn take_out(&mut self) -> Vec<u8>`**
+- **`fn unsent(&self) -> usize`**
+  the bytes sealed that take_out has not taken yet
 - **`fn has_plain(&self) -> bool`**
 - **`fn read_plain(&mut self, buf: &mut [u8]) -> usize`**
 - **`fn write_plain(&mut self, data: &[u8]) -> Result<(), TlsError>`**
@@ -50597,6 +51201,8 @@ the user decide (trust on first use, like SSH host keys)
 
   presented_ca(&chain, name, now)  the CA at the end of a server's chain that issued the
                                    server certificate, valid now and for `name`
+  system_connector(extra) / system_connector_h2(extra)   https to public servers (h2: HTTP/2
+                                       offered first)
   connector(ServerTrust, identity, seen)   for Client::with_connector; a CA that is unknown
                                    (Ask) or not the pinned one ends the handshake with
                                    HttpError::Tls(UNTRUSTED) and lands in `seen`
@@ -50637,6 +51243,15 @@ UNTRUSTED: &str = "untrusted-ca"
 - **`fn system_connector(extra: Vec<Cert>) -> Connector`**
   https to public servers (the system's certificate authorities and `extra`); resumes the
   sessions of servers it reached before
+
+- **`fn system_connector_h2(extra: Vec<Cert>) -> Connector`**
+  as system_connector, offering HTTP/2 first (ALPN h2, http/1.1): a Client speaks HTTP/2 to a
+  server that takes it.  Not for wss:// (a WebSocket upgrade needs HTTP/1.1) nor a Session
+  (HTTP/1.1 only: it refuses a connection that agreed on h2)
+
+- **`fn system_quic(extra: Vec<Cert>) -> crate::client::QuicTls`**
+  the TLS settings of HTTP/3 to public servers (Client::quic): the system's certificate
+  authorities and `extra`, sessions of the servers it reached before (resumption, no 0-RTT)
 
 - **`fn connector(trust: ServerTrust, identity: Option<Identity>, seen: Arc<Mutex<Option<Presented>>>) -> Connector`**
 
@@ -51119,6 +51734,23 @@ on every target (simulators, packet tools, tests).
   tls       TLS 1.3 without I/O: Core for a client or a server (push bytes, take_out bytes, read,
             send, take_events), TLS_CHACHA20_POLY1305_SHA256, X25519, Ed25519; the key schedule,
             the names of the protocol's numbers, dissect; uses crate crypto  (RFC 8446)
+  hpack     HTTP/2's header compression: Decoder (limits on integers, Huffman padding, the
+            table and the list's size), Encoder, Huffman, the static table   (RFC 7541)
+  h2        HTTP/2 without I/O: Conn for a client or a server (push bytes, take_out bytes,
+            take_events, request / respond / send / trailers / reset / goaway), flow control,
+            check_fields; limits against Rapid Reset, MadeYouReset, CONTINUATION and frame
+            floods                                                         (RFC 9113)
+  quic      QUIC version 1 without I/O: Conn for a client or a server (datagrams in and out,
+            timers, streams, events) over the trait Handshake (netio's TLS); packets and their
+            protection, frames, transport parameters, loss recovery and NewReno with pacing,
+            flow control, connection IDs, path validation and migration, key updates, Retry,
+            Version Negotiation, stateless resets, 0-RTT; endpoint: a server's datagrams
+            before a connection, its tokens; uses crate crypto        (RFC 9000, 9001, 9002)
+  qpack     HTTP/3's field compression: Encoder and Decoder with dynamic tables, blocked
+            streams, the encoder's and decoder's instructions, the static table  (RFC 9204)
+  h3        HTTP/3 without I/O over quic::Conn: control and QPACK streams, SETTINGS, GOAWAY,
+            requests and responses with bodies, trailers and interim answers, the checks of
+            frames, streams and fields                                     (RFC 9114)
 
 Views (XxxView::parse) check lengths once and then read fields without copying; records
 (XxxHdr, Arp, Icmp) write headers, usually with push_onto / push_v4 into a Pkt.  Multi-byte
@@ -57598,17 +58230,20 @@ MAX_BCRYPT_ROUNDS: u32 = 10_000
 - **`fn reply(&mut self, id: u32, ok: bool)`**
   answers a request with want_reply
 - **`fn send(&mut self, id: u32, data: &[u8])`**
-  data on a channel (what its window does not take waits)
+  data on a channel (what its window does not take waits); dropped where channel_sends says no
 - **`fn send_ext(&mut self, id: u32, code: u32, data: &[u8]) -> usize`**
   stderr data on a channel, as much as the window and one packet take now -> the bytes that
   went.  Unlike send's data, the rest does not wait: nothing goes while send's data waits
-  or the channel is not open (or ends); the embedder sends the rest later or drops it
+  or the channel is not open (or ends, or the connection is over); the embedder sends the rest later or drops it
 - **`fn eof(&mut self, id: u32)`**
   no more data from us on this channel
 - **`fn close(&mut self, id: u32)`**
   closes the channel when what waits went out
 - **`fn channel_open(&self, id: u32) -> bool`**
   the channel is still there
+- **`fn channel_sends(&self, id: u32) -> bool`**
+  send takes data on it: there, and neither its end nor its close asked for, nor the connection over
+  (send drops it then)
 - **`fn channel_pending(&self, id: u32) -> usize`**
   bytes that wait for a channel's window
 
@@ -58640,6 +59275,1764 @@ MAX_RECORD: usize = MAX_PLAIN + 256
 - **`fn dissect(b: &[u8]) -> Vec<Part>`**
   the parts of a segment's payload
 
+### `netpkt/hpack.rs`
+
+Source: [`lib/netpkt/hpack.rs`](../lib/netpkt/hpack.rs)
+
+```text
+hpack -- HPACK, the header compression of HTTP/2 (RFC 7541), without I/O
+
+  Field { name, value, never_index }   a header field as bytes (an HTTP/2 value need not be
+                       UTF-8); never_index: a literal that neither the table nor an intermediary
+                       may keep (7.1.3), as for a short secret an attacker could guess by size
+  Decoder::new(max_table, max_list)   decode(block) -> the fields of one header block;
+                       set_max_table(n) when the size this side announced changes
+                       (SETTINGS_HEADER_TABLE_SIZE): smaller, the next block must begin with an
+                       update within it; set_max_list(n)
+  Encoder::new()       encode(fields, out) appends one header block; set_max_table(n) when the
+                       peer's SETTINGS_HEADER_TABLE_SIZE changes (the next block begins with the
+                       update, the smallest value first when it went down and up again)
+  huffman_encode(bytes, out) / huffman_decode(bytes) / huffman_len(bytes)
+  STATIC               the static table (index 1 to 61)
+
+The decoder's limits: an integer of at most four bytes after its prefix (from 2^28 on an
+error), a string within the block, Huffman padding of at most 7 one bits and no EOS, an index
+into the tables, a table size update only at the start of a block and within what this side
+announced, and the decoded list's size (each field's name and value and 32, RFC 9113's
+SETTINGS_MAX_HEADER_LIST_SIZE): past it the block is still read to its end, so the dynamic
+table stays the peer's, and the fields are dropped (HpackError::ListSize, which HTTP/2 may answer
+with 431 instead of ending the connection).  Every other error leaves the table unknown: the
+connection must end (COMPRESSION_ERROR).
+```
+
+- **`struct Field`**
+  a header field: name and value as bytes
+  - `name: Vec<u8>`
+  - `value: Vec<u8>`
+  - `never_index: bool` -- a literal never indexed (RFC 7541 6.2.3): no table keeps it, an intermediary passes it on
+    so
+
+**`impl Field`**
+
+- **`fn new(name: &[u8], value: &[u8]) -> Field`**
+- **`fn secret(name: &[u8], value: &[u8]) -> Field`**
+  a field no table may keep (a password, a short cookie)
+- **`fn size(&self) -> usize`**
+  its size in a table and in a header list: name, value and 32 (4.1)
+
+- **`enum HpackError`**
+  why a header block could not be read
+  - `Truncated` -- the block ends inside a representation
+  - `Integer` -- an integer of more than four bytes after its prefix (2^28 and more past it)
+  - `Index` -- an index 0, or past both tables
+  - `Huffman` -- Huffman: padding of more than 7 bits or not of ones, or the EOS symbol
+  - `TableSize` -- a table size update past what was announced, after the first field, or missing after
+    the announced size went down
+  - `ListSize` -- the decoded list is larger than allowed; the block was read to its end, the table is the
+    peer's still
+
+```rust
+/// the size of a new dynamic table (SETTINGS_HEADER_TABLE_SIZE's default, RFC 9113 6.5.2)
+DEFAULT_TABLE: usize = 4096
+/// RFC 7541 Appendix A: the static table (index 1 to 61)
+STATIC: [(&str, &str); 61] = [ (":authority", ""), (":method", "GET"), (":method", "PO ...
+```
+
+- **`fn huffman_encode(data: &[u8], out: &mut Vec<u8>)`**
+  the bytes Huffman-coded (5.2): the codes, padded to a byte with ones
+
+- **`fn huffman_len(data: &[u8]) -> usize`**
+  the length of data Huffman-coded
+
+- **`fn huffman_decode(data: &[u8]) -> Option<Vec<u8>>`**
+  Huffman-coded bytes back -> None for padding of more than 7 bits or not of ones, or EOS
+
+- **`struct Decoder`**
+  the receiving side of HPACK: one per connection, fed every header block in order
+
+**`impl Decoder`**
+
+- **`fn new(max_table: usize, max_list: usize) -> Decoder`**
+  max_table: the size this side announced (DEFAULT_TABLE unless its SETTINGS say
+  otherwise); max_list: the largest header list it takes
+- **`fn set_max_table(&mut self, n: usize)`**
+  the size this side announces now (after the peer acknowledged the SETTINGS); of several
+  announcements before the next block, the smallest is the one its first update must reach
+  (RFC 7541 4.2: 100 then 2000 still asks for the eviction to 100)
+- **`fn set_max_list(&mut self, n: usize)`**
+- **`fn table_size(&self) -> usize`**
+  the dynamic table's size in use (the peer's last update)
+- **`fn table_used(&self) -> usize`**
+  the bytes its entries take now (names, values and 32 each: never past table_size)
+- **`fn decode(&mut self, block: &[u8]) -> Result<Vec<Field>, HpackError>`**
+  the fields of one header block (the HEADERS frame's fragment and its CONTINUATIONs)
+
+- **`struct Encoder`**
+  the sending side of HPACK: one per connection, every header block encoded in order
+
+**`impl Encoder`**
+
+- **`fn new() -> Encoder`**
+  a table of DEFAULT_TABLE, what a peer allows until its SETTINGS say otherwise
+- **`fn set_max_table(&mut self, n: usize)`**
+  the peer's SETTINGS_HEADER_TABLE_SIZE: this side uses at most DEFAULT_TABLE of it
+- **`fn encode(&mut self, fields: &[Field], out: &mut Vec<u8>)`**
+  one header block for the fields, appended to out
+
+### `netpkt/h2.rs`
+
+Source: [`lib/netpkt/h2.rs`](../lib/netpkt/h2.rs)
+
+```text
+h2 -- HTTP/2 without I/O (RFC 9113): a connection's frames and state for a client or a server,
+flow control both ways, and HPACK (hpack.rs) for its header blocks
+
+  PREFACE, frame types (DATA ... CONTINUATION), flags, SETTINGS_*, error codes (NO_ERROR ...),
+  error_name(code), frame_name(type)
+  Config               what this side announces and takes: max_concurrent, initial_window,
+                       conn_window, max_frame, max_header_list, header_table, auto_window, and
+                       the budgets against floods (reset_budget, noise_budget)
+  Conn::client(cfg) / Conn::server(cfg)
+    push(bytes)        what the connection brought (any split); take_out() the bytes to send;
+                       take_events() what happened (Event); dead(): nothing more goes or comes
+    request(fields, end) -> stream   a client's request (None: no stream may open now: the
+                       peer's limit of streams, its GOAWAY, the ids used up); can_request()
+    respond(stream, fields, end), informational(stream, fields)   a server's answers
+    send(stream, data) (what the windows do not take waits), end(stream),
+    trailers(stream, fields), reset(stream, code), goaway(code), ping(data)
+    withdrawn(stream, n, rst)   DATA that take_out gave and the embedder did not send
+    consumed(stream, n)  auto_window false: the windows open as the embedder takes the data
+    pending(stream), is_open(stream), active(), footprint()
+    frames_read(), partial(), in_block()   how far the input got (an embedder's clocks for
+                       slow peers: a frame or a header block left unfinished)
+    takes_requests()   a client's connection lives for requests (now or once a stream ends)
+  check_fields(fields, Kind)   RFC 9113 8.2 and 8.3 on decoded fields (a request's, a
+                       response's, trailers): what makes a message malformed
+
+What a peer cannot do: send a frame past SETTINGS_MAX_FRAME_SIZE (FRAME_SIZE_ERROR), data past a
+window (FLOW_CONTROL_ERROR), a header block that does not decode (COMPRESSION_ERROR), open a
+stream with an id not above the last or of the wrong parity, push (it is off: PUSH_PROMISE is
+PROTOCOL_ERROR), interleave frames in a header block; a header block (HEADERS and its
+CONTINUATIONs, compressed) is at most max_header_list bytes and 64 frames (CONTINUATION flood),
+a decoded list past max_header_list is refused per stream (a server answers 431).  A message
+that breaks 8.2 / 8.3 (uppercase names, connection-specific fields, pseudo-header rules, CR LF NUL
+in values, content-length against the data) resets its stream (PROTOCOL_ERROR).  Past
+max_concurrent a new stream is refused (REFUSED_STREAM).  Two budgets end a connection that
+makes this side work for nothing (ENHANCE_YOUR_CALM): reset_budget counts streams the peer
+opened and reset (Rapid Reset, CVE-2023-44487) and streams this side reset for the peer's faults
+(MadeYouReset, CVE-2025-8671), refused ones too; noise_budget counts frames that carry no work
+(PING, SETTINGS, PRIORITY, empty DATA and CONTINUATION, unknown types).  A stream that ends
+normally (not one answered 431) and data that comes earn them back.  Without a clock: rates are
+the embedder's.
+```
+
+```rust
+/// what a client sends first (3.4)
+PREFACE: &[u8; 24] = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n"
+DATA: u8 = 0
+HEADERS: u8 = 1
+PRIORITY: u8 = 2
+RST_STREAM: u8 = 3
+SETTINGS: u8 = 4
+PUSH_PROMISE: u8 = 5
+PING: u8 = 6
+GOAWAY: u8 = 7
+WINDOW_UPDATE: u8 = 8
+CONTINUATION: u8 = 9
+END_STREAM: u8 = 0x1
+ACK: u8 = 0x1
+END_HEADERS: u8 = 0x4
+PADDED: u8 = 0x8
+PRIORITY_FLAG: u8 = 0x20
+SETTINGS_HEADER_TABLE_SIZE: u16 = 1
+SETTINGS_ENABLE_PUSH: u16 = 2
+SETTINGS_MAX_CONCURRENT_STREAMS: u16 = 3
+SETTINGS_INITIAL_WINDOW_SIZE: u16 = 4
+SETTINGS_MAX_FRAME_SIZE: u16 = 5
+SETTINGS_MAX_HEADER_LIST_SIZE: u16 = 6
+SETTINGS_ENABLE_CONNECT_PROTOCOL: u16 = 8
+NO_ERROR: u32 = 0
+PROTOCOL_ERROR: u32 = 1
+INTERNAL_ERROR: u32 = 2
+FLOW_CONTROL_ERROR: u32 = 3
+SETTINGS_TIMEOUT: u32 = 4
+STREAM_CLOSED: u32 = 5
+FRAME_SIZE_ERROR: u32 = 6
+REFUSED_STREAM: u32 = 7
+CANCEL: u32 = 8
+COMPRESSION_ERROR: u32 = 9
+CONNECT_ERROR: u32 = 0xa
+ENHANCE_YOUR_CALM: u32 = 0xb
+/// the largest SETTINGS_HEADER_TABLE_SIZE this side announces (Config::header_table is held to it)
+MAX_HEADER_TABLE: u32 = (1 << 28) - 1
+INADEQUATE_SECURITY: u32 = 0xc
+HTTP_1_1_REQUIRED: u32 = 0xd
+/// the largest window (6.9.1)
+MAX_WINDOW: i64 = (1 << 31) - 1
+/// a window and a frame size until SETTINGS say otherwise (6.5.2)
+DEFAULT_WINDOW: u32 = 65_535
+DEFAULT_FRAME: u32 = 16_384
+/// the largest SETTINGS_MAX_FRAME_SIZE
+MAX_FRAME_LIMIT: u32 = (1 << 24) - 1
+```
+
+- **`fn error_name(code: u32) -> &'static str`**
+
+- **`fn frame_name(t: u8) -> &'static str`**
+
+- **`struct Config`**
+  what this side announces and takes
+  - `max_concurrent: u32` -- streams the peer may have open at once (SETTINGS_MAX_CONCURRENT_STREAMS)
+  - `initial_window: u32` -- each stream's window for the peer's data (SETTINGS_INITIAL_WINDOW_SIZE, at least 65535)
+  - `conn_window: u32` -- the connection's window for the peer's data, all streams together (at least 65535): what
+    the embedder may hold unread
+  - `max_frame: u32` -- the largest frame this side takes (SETTINGS_MAX_FRAME_SIZE, 16384 to 2^24 - 1)
+  - `max_header_list: u32` -- the largest header list (SETTINGS_MAX_HEADER_LIST_SIZE: names, values and 32 each), and
+    the largest header block as it came (compressed)
+  - `header_table: u32` -- the HPACK table the peer may fill (SETTINGS_HEADER_TABLE_SIZE)
+  - `auto_window: bool` -- true: a window opens again as data comes (the embedder buffers what it is given); false:
+    only as the embedder says it took the data (consumed), so a peer cannot send faster than
+    it is read
+  - `reset_budget: u32` -- resets for nothing a connection may cost before it ends (ENHANCE_YOUR_CALM)
+  - `noise_budget: u32` -- frames without work a connection may send before it ends (ENHANCE_YOUR_CALM)
+
+- **`enum Kind`**
+  which message a header block is
+  - `Request`
+  - `Response`
+  - `Trailers`
+
+- **`enum Event`**
+  what happened on a connection
+  - `Headers { stream: u32, fields: Vec<Field>, end: bool }` -- a request's head (server) or a final response's (client); end: no body follows
+  - `Informational { stream: u32, fields: Vec<Field> }` -- a 1xx response's head (client)
+  - `Data { stream: u32, data: Vec<u8>, end: bool }`
+  - `Trailers { stream: u32, fields: Vec<Field> }`
+  - `Reset { stream: u32, code: u32, by_peer: bool }` -- the stream ended before its end: the peer reset it (by_peer), or this side did for a
+    fault of the peer's or the peer's GOAWAY left it out (REFUSED_STREAM: it may be sent again)
+  - `Closed { stream: u32 }` -- the stream is done both ways (or reset): what the embedder holds for it may go
+  - `GoAway { last: u32, code: u32, debug: Vec<u8> }` -- the peer's GOAWAY: no stream above last was or will be taken
+  - `Pong([u8; 8])` -- the answer to this side's PING
+  - `Failed { code: u32, why: String }` -- the connection ended for a fault of the peer's: the GOAWAY this side sent (code, why)
+
+- **`struct Conn`**
+  one HTTP/2 connection, either side
+
+- **`fn check_fields(fields: &[Field], kind: Kind) -> Option<&'static str>`**
+  RFC 9113 8.2 and 8.3: why the fields make a malformed message (None: they do not)
+
+**`impl Conn`**
+
+- **`fn client(cfg: Config) -> Conn`**
+- **`fn server(cfg: Config) -> Conn`**
+- **`fn take_out(&mut self) -> Vec<u8>`**
+- **`fn take_events(&mut self) -> Vec<Event>`**
+- **`fn dead(&self) -> bool`**
+  nothing more goes or comes (a GOAWAY with an error was sent or came)
+- **`fn active(&self) -> usize`**
+  streams open now
+- **`fn is_open(&self, stream: u32) -> bool`**
+- **`fn pending(&self, stream: u32) -> usize`**
+  data of a stream waiting for the windows
+- **`fn footprint(&self) -> usize`**
+  the bytes held: what came and was not a whole frame yet, what waits to go
+- **`fn can_request(&self) -> bool`**
+  a client may open a stream now (the peer's limit, its GOAWAY, the ids)
+- **`fn takes_requests(&self) -> bool`**
+  a client's connection takes requests, now or once one of its streams ends: it lives, no
+  GOAWAY came, ids are left (the peer's limit of streams aside)
+- **`fn frames_read(&self) -> u64`**
+  frames read whole so far (the preface not counted)
+- **`fn preface_done(&self) -> bool`**
+  a server: the client's preface came whole (a client: true)
+- **`fn partial(&self) -> bool`**
+  the input ends inside a frame (or the preface): bytes wait for the rest of it
+- **`fn in_block(&self) -> bool`**
+  a header block waits for its CONTINUATIONs
+- **`fn block_id(&self) -> Option<(u32, u64)>`**
+  the stream of the header block that waits for its CONTINUATIONs, and how many header
+  blocks began before it (a new block has another count, even on the same stream)
+- **`fn push(&mut self, data: &[u8])`**
+- **`fn consumed(&mut self, stream: u32, n: usize)`**
+  with auto_window false: the embedder took n bytes of a stream's data
+- **`fn request(&mut self, fields: &[Field], end: bool) -> Option<u32>`**
+  a client's request on a new stream -> its id (None: no stream may open now)
+- **`fn respond(&mut self, stream: u32, fields: &[Field], end: bool) -> bool`**
+  a server's final answer head on a stream (end: no body; a 204 or 304 has none, nor trailers:
+  without `end` it is refused, and so is a 1xx: informational's, and a head the client would
+  find malformed: check_fields) -> whether it went (refused: another may still go)
+- **`fn informational(&mut self, stream: u32, fields: &[Field]) -> bool`**
+  a server's 1xx head (103 Early Hints, 100 Continue; no 101, which HTTP/2 has not) -> whether it
+  went; another status is refused (respond's), and so is a malformed head
+- **`fn send(&mut self, stream: u32, data: &[u8])`**
+  data on a stream (what the windows do not take waits, and at a server what comes before its
+  final head; an answer to HEAD takes none)
+- **`fn end(&mut self, stream: u32)`**
+  the end of this side's message on a stream, after what waits
+- **`fn trailers(&mut self, stream: u32, fields: &[Field])`**
+  trailers, the end of this side's message, after what waits
+- **`fn withdrawn(&mut self, stream: u32, bytes: usize, rst: bool)`**
+  DATA frames of a client's request that take_out gave and that went nowhere (an embedder's queue let
+  go of them: the request is given up), `bytes` of content in all: they count for the connection's
+  window no more, which is the other streams' then.  A stream still open is reset first (CANCEL: what
+  the core holds of it goes too); where the last of those frames ended it here, `rst` tells the server so
+  (not one that reset the stream itself)
+- **`fn reset(&mut self, stream: u32, code: u32)`**
+  a stream ended from this side (CANCEL, NO_ERROR after a whole answer, ...)
+- **`fn goaway(&mut self, code: u32)`**
+  GOAWAY: no stream above the peer's last is taken; NO_ERROR lets the open ones finish
+- **`fn ping(&mut self, data: [u8; 8])`**
+
+### `netpkt/qpack.rs`
+
+Source: [`lib/netpkt/qpack.rs`](../lib/netpkt/qpack.rs)
+
+```text
+qpack -- HTTP/3's field compression (RFC 9204): the static table, the dynamic table of each
+side, field sections with their Required Insert Count and Base, the encoder's and the decoder's
+instructions, blocked streams
+
+  Encoder::new(max_capacity)          set_peer(capacity, blocked) from the peer's SETTINGS (once)
+    encode(stream, fields, out): the field section into out; take_instructions() the encoder
+    stream's bytes; on_decoder(bytes) the peer's decoder stream
+  Decoder::new(capacity, blocked, max_list)
+    on_encoder(bytes)   the peer's encoder stream; decode(stream, section) -> fields, or Blocked;
+    unblocked() the streams whose sections can be read now; cancel(stream); take_instructions()
+
+The encoder inserts what is worth it (fields it has sent before or a name it knows, not those of
+Field::secret, which go as never-indexed literals), refers to an entry only while the peer's
+limit of blocked streams allows, and evicts only entries the decoder has acknowledged and no
+unacknowledged section refers to.  The decoder checks every reference against the Required
+Insert Count, the capacity against its own setting, integers and Huffman padding as HPACK does,
+the size of a field section against its limit; errors are QPACK_DECOMPRESSION_FAILED,
+QPACK_ENCODER_STREAM_ERROR or QPACK_DECODER_STREAM_ERROR.
+```
+
+```rust
+QPACK_DECOMPRESSION_FAILED: u64 = 0x200
+QPACK_ENCODER_STREAM_ERROR: u64 = 0x201
+QPACK_DECODER_STREAM_ERROR: u64 = 0x202
+/// the static table (RFC 9204 Appendix A)
+STATIC: [(&str, &str); 99] = [ (":authority", ""), (":path", "/"), ("age", "0"), ("con ...
+```
+
+- **`struct QpackError`**
+  why a field section or an instruction is refused
+  - `code: u64` -- QPACK_DECOMPRESSION_FAILED, QPACK_ENCODER_STREAM_ERROR or QPACK_DECODER_STREAM_ERROR
+  - `why: &'static str`
+
+- **`enum Decoded`**
+  what decode gives
+  - `Fields(Vec<Field>)`
+  - `Blocked` -- the section refers to entries not yet inserted: kept, unblocked() says when it can be read
+
+- **`struct Decoder`**
+  a decoder: the peer's encoder stream into the table, field sections into fields
+
+**`impl Decoder`**
+
+- **`fn new(max_capacity: usize, max_blocked: usize, max_list: usize) -> Decoder`**
+- **`fn waiting(&self) -> usize`**
+  the decoder stream's bytes made and not taken yet (Section Acknowledgments and Stream
+  Cancellations: a stream not open yet keeps them here)
+- **`fn take_instructions(&mut self) -> Vec<u8>`**
+  the decoder stream's bytes to send (taken)
+- **`fn table_used(&self) -> usize`**
+  the bytes the dynamic table's entries take now (names, values and 32 each): never past
+  table_capacity
+- **`fn table_capacity(&self) -> usize`**
+  the capacity the encoder set (Set Dynamic Table Capacity; never past max_capacity)
+- **`fn insert_count(&self) -> u64`**
+- **`fn on_encoder(&mut self, b: &[u8]) -> Result<(), QpackError>`**
+  bytes of the peer's encoder stream; after an error none are read any more (the
+  instructions before it count once, nothing is taken twice)
+- **`fn unblocked(&self) -> Vec<u64>`**
+  the streams whose blocked sections can be read now (decode them again)
+- **`fn cancel(&mut self, stream: u64)`**
+  a stream reset or abandoned: its blocked section goes, the encoder hears of it
+- **`fn decode(&mut self, stream: u64, section: &[u8]) -> Result<Decoded, QpackError>`**
+  a field section of a stream (a section blocked before: `section` empty takes the kept one; another
+  of that stream before it is an error: its acknowledgment would be taken for the kept one's, RFC
+  9204 4.4.1 -- HTTP/3 holds a stream's next HEADERS back meanwhile)
+
+*the encoder*
+
+```rust
+/// the sections that name dynamic entries and wait for their acknowledgment, at most: past it, or past
+/// MAX_OPEN_REFS, a section names static entries and literals alone (a decoder that never acknowledges
+/// them, as RFC 9204 2.2.2.1 asks, costs no more)
+MAX_OPEN_SECTIONS: usize = 1024
+/// the references in those sections, at most
+MAX_OPEN_REFS: usize = 16 * 1024
+```
+
+- **`struct Encoder`**
+  an encoder: field sections, with entries of its dynamic table when the peer allows one
+
+**`impl Encoder`**
+
+- **`fn new(max_capacity: usize) -> Encoder`**
+  an encoder that uses at most `max_capacity` bytes of what the peer allows
+- **`fn set_peer(&mut self, capacity: u64, blocked: u64) -> bool`**
+  the peer's SETTINGS_QPACK_MAX_TABLE_CAPACITY and SETTINGS_QPACK_BLOCKED_STREAMS; only the
+  first call counts (SETTINGS come once: a capacity that changed under a table in use would
+  break the Required Insert Count's encoding) -> false for a later one
+- **`fn open_sections(&self) -> usize`**
+  the sections sent that name dynamic entries and are neither acknowledged nor cancelled
+- **`fn open_refs(&self) -> usize`**
+  the references to dynamic entries in those
+- **`fn waiting(&self) -> usize`**
+  the encoder stream's bytes made and not taken yet
+- **`fn take_instructions(&mut self) -> Vec<u8>`**
+  the encoder stream's bytes to send (taken)
+- **`fn on_decoder(&mut self, b: &[u8]) -> Result<(), QpackError>`**
+  the peer's decoder stream, in any pieces: an instruction cut short waits for its rest,
+  each whole one counts once; after an error none are read any more
+- **`fn encode(&mut self, stream: u64, fields: &[Field], out: &mut Vec<u8>)`**
+  a field section for `stream` into `out` (its encoder stream bytes: take_instructions)
+
+### `netpkt/h3.rs`
+
+Source: [`lib/netpkt/h3.rs`](../lib/netpkt/h3.rs)
+
+```text
+h3 -- HTTP/3 without I/O (RFC 9114) on top of netpkt::quic: the control streams with SETTINGS
+and GOAWAY, QPACK's encoder and decoder streams (netpkt::qpack, with a dynamic table both
+ways), request streams with HEADERS, DATA and trailers, interim responses
+
+  Conn::new(quic, cfg)                  over a QUIC connection whose ALPN is "h3" (client or
+                                        server as the QUIC connection is)
+  recv / send / timeout / on_timeout    as netpkt::quic::Conn's, with HTTP/3's work between
+  request(fields, end) -> stream        a client's request (HEADERS)
+  respond / informational / trailers    a server's answer
+  send_body(stream, data, end) -> n     DATA frames as the stream takes them
+  read_body(stream, buf) -> (n, end)    a body as its DATA frames come
+  take_events / reset / goaway / close
+
+Every frame and stream is checked as RFC 9114 says: the first frame of the control stream is
+SETTINGS and no setting of HTTP/2 or twice, one control stream and one QPACK stream of each
+kind per side and none of them closed, no DATA before HEADERS or after trailers, no frame of
+HTTP/2, no push (no MAX_PUSH_ID is sent), content-length against the DATA that came, the
+fields of requests and responses as HTTP/2 checks them (netpkt::h2::check_fields), the size of
+a field section and of a control frame bounded.  Connection errors close the QUIC connection
+with the H3_ code; stream errors reset the stream.
+```
+
+```rust
+H3_NO_ERROR: u64 = 0x100
+H3_GENERAL_PROTOCOL_ERROR: u64 = 0x101
+H3_INTERNAL_ERROR: u64 = 0x102
+H3_STREAM_CREATION_ERROR: u64 = 0x103
+H3_CLOSED_CRITICAL_STREAM: u64 = 0x104
+H3_FRAME_UNEXPECTED: u64 = 0x105
+H3_FRAME_ERROR: u64 = 0x106
+H3_EXCESSIVE_LOAD: u64 = 0x107
+H3_ID_ERROR: u64 = 0x108
+H3_SETTINGS_ERROR: u64 = 0x109
+H3_MISSING_SETTINGS: u64 = 0x10a
+H3_REQUEST_REJECTED: u64 = 0x10b
+H3_REQUEST_CANCELLED: u64 = 0x10c
+H3_REQUEST_INCOMPLETE: u64 = 0x10d
+H3_MESSAGE_ERROR: u64 = 0x10e
+H3_CONNECT_ERROR: u64 = 0x10f
+H3_VERSION_FALLBACK: u64 = 0x110
+// frame types (RFC 9114 7.2)
+DATA: u64 = 0x00
+HEADERS: u64 = 0x01
+CANCEL_PUSH: u64 = 0x03
+SETTINGS: u64 = 0x04
+PUSH_PROMISE: u64 = 0x05
+GOAWAY: u64 = 0x07
+MAX_PUSH_ID: u64 = 0x0d
+// unidirectional stream types (6.2)
+STREAM_CONTROL: u64 = 0x00
+STREAM_PUSH: u64 = 0x01
+STREAM_QPACK_ENCODER: u64 = 0x02
+STREAM_QPACK_DECODER: u64 = 0x03
+// settings (7.2.4.1, RFC 9204 5, RFC 9220)
+SETTINGS_QPACK_MAX_TABLE_CAPACITY: u64 = 0x01
+SETTINGS_MAX_FIELD_SECTION_SIZE: u64 = 0x06
+SETTINGS_QPACK_BLOCKED_STREAMS: u64 = 0x07
+SETTINGS_ENABLE_CONNECT_PROTOCOL: u64 = 0x08
+SETTINGS_H3_DATAGRAM: u64 = 0x33
+/// the ALPN name
+ALPN: &str = "h3"
+```
+
+- **`fn error_name(code: u64) -> &'static str`**
+  the name of an HTTP/3 or QPACK error code
+
+- **`fn reserved(t: u64) -> bool`**
+  a reserved frame or stream type or setting (0x1f \* N + 0x21, 7.2.8): ignored
+
+- **`struct Config`**
+  the settings of a connection
+  - `max_field_section: usize` -- the largest field section we take (SETTINGS_MAX_FIELD_SECTION_SIZE)
+  - `qpack_capacity: usize` -- our QPACK decoder's table and blocked streams (SETTINGS_QPACK_\*)
+  - `qpack_blocked: usize`
+  - `encoder_capacity: usize` -- what our QPACK encoder uses at most of the peer's table
+  - `max_control_frame: usize` -- the largest frame on the control stream
+  - `grease: bool` -- a reserved setting and a reserved frame on the control stream (7.2.4.1, 7.2.8)
+
+**`impl Config`**
+
+- **`fn early_context(&self) -> Vec<u8>`**
+  a server: what 0-RTT depends on of these settings, for quic::Config::app_context -- a
+  ticket is taken for 0-RTT only under the same ones (RFC 9114 7.2.4.2: a client keeps to
+  the settings it remembers, which must not be past the server's current ones)
+
+- **`struct Settings`**
+  the peer's settings
+  - `qpack_max_table_capacity: u64`
+  - `max_field_section_size: Option<u64>` -- None: no limit announced
+  - `qpack_blocked_streams: u64`
+  - `connect_protocol: bool`
+  - `datagram: bool`
+
+- **`enum Event`**
+  what happened, for the program
+  - `Headers { stream: u64, fields: Vec<Field>, end: bool }` -- the head of a request (a server) or of the final response (a client); `end`: no body
+  - `Informational { stream: u64, fields: Vec<Field> }` -- an interim response (1xx) at a client
+  - `Data { stream: u64 }` -- a body has data or its end to read (read_body)
+  - `Trailers { stream: u64, fields: Vec<Field> }`
+  - `Reset { stream: u64, code: u64, by_peer: bool }` -- the peer reset the stream, or asked us to stop sending on it, or the message was
+    malformed (we reset it): the code
+  - `GoAway { id: u64 }` -- the peer's GOAWAY: the first stream (a server's) it will not take
+  - `Connected` -- the QUIC handshake completed (requests of 1-RTT may go)
+  - `Quic(quic::Event)` -- a QUIC event the embedder may want (connection IDs, migration, tokens, 0-RTT)
+  - `Closed { app: bool, code: u64, reason: String, by_peer: bool }`
+
+- **`enum H3Error`**
+  why a call failed
+  - `Blocked` -- the stream's buffer cannot take the frame now: later
+  - `Stream` -- no such stream, or the call does not fit its state
+  - `Fields(&'static str)` -- fields that make a malformed message
+  - `GoingAway` -- the peer's GOAWAY: no new requests
+  - `StreamLimit` -- QUIC's limit of streams: later
+  - `Stopped` -- the peer asked us to stop sending (a server that answered before the whole request
+    came): the answer may still be read
+  - `Closed`
+
+- **`struct Conn`**
+  an HTTP/3 connection
+  - `q: quic::Conn`
+
+**`impl Conn`**
+
+- **`fn new(q: quic::Conn, cfg: Config) -> Conn`**
+  HTTP/3 over a QUIC connection (its ALPN "h3"); `server` as the QUIC connection's side
+- **`fn is_server(&self) -> bool`**
+- **`fn peer_settings(&self) -> Option<Settings>`**
+  the peer's SETTINGS, once they came
+- **`fn take_events(&mut self) -> Vec<Event>`**
+- **`fn has_events(&self) -> bool`**
+- **`fn streams(&self) -> usize`**
+  the request streams that exist now
+- **`fn is_open(&self, stream: u64) -> bool`**
+  a request stream is still open (not both ways done, not reset)
+- **`fn peer_inserts(&self) -> u64`**
+  the entries the peer's QPACK encoder has inserted into this side's table so far
+- **`fn recv(&mut self, d: &mut [u8], from: Addr, now: u64)`**
+- **`fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>`**
+- **`fn timeout(&self) -> Option<u64>`**
+  when on_timeout should run: the transport's timer, or a request head's time running out
+  (set_head_timeout)
+- **`fn on_timeout(&mut self, now: u64)`**
+- **`fn set_head_timeout(&mut self, us: Option<u64>)`**
+  a server: microseconds a request stream's head may take from the stream's first bytes until
+  its fields are read (None: no limit): its HEADERS whole and, when they name dynamic
+  entries not inserted yet, those inserts (the peer's encoder stream) -- past it the stream
+  is reset with H3_REQUEST_INCOMPLETE at on_timeout, whatever the program is doing
+- **`fn close(&mut self, code: u64, reason: &[u8], now: u64)`**
+- **`fn request(&mut self, fields: &[Field], end: bool) -> Result<u64, H3Error>`**
+  a client's request -> its stream
+- **`fn respond(&mut self, stream: u64, fields: &[Field], end: bool) -> Result<(), H3Error>`**
+  a server's final response (`end`: no body; a 204 or 304 has none, nor trailers: without `end`
+  it is refused)
+- **`fn informational(&mut self, stream: u64, fields: &[Field]) -> Result<(), H3Error>`**
+  an interim response (1xx, not 101)
+- **`fn send_body(&mut self, stream: u64, data: &[u8], end: bool) -> Result<usize, H3Error>`**
+  body bytes as DATA frames -> how many the stream took (0: its buffer is full, later); an answer
+  to HEAD takes none (an error)
+- **`fn trailers(&mut self, stream: u64, fields: &[Field]) -> Result<(), H3Error>`**
+  trailers, which end the stream
+- **`fn release(&mut self, stream: u64, code: u64)`**
+  a stream the program is done with: dropped when its answer came whole, else cancelled
+  both ways with `code`
+- **`fn heads_waiting(&self) -> Vec<(u64, u64)>`**
+  a server: the request streams whose head has begun and not been read yet (not whole, or whole
+  and blocked on QPACK inserts), with when its first bytes came (set_head_timeout's limit counts
+  from there)
+- **`fn reset(&mut self, stream: u64, code: u64)`**
+  cancels a request stream both ways
+- **`fn goaway(&mut self)`**
+  a server's GOAWAY (no request streams past those it has); a client's says it takes no push
+- **`fn read_body(&mut self, stream: u64, buf: &mut [u8], now: u64) -> Result<(usize, bool), H3Error>`**
+  reads a body -> (bytes, the end reached: no more data, trailers came before if any)
+
+### `netpkt/quic/mod.rs`
+
+Source: [`lib/netpkt/quic/mod.rs`](../lib/netpkt/quic/mod.rs)
+
+```text
+quic -- QUIC version 1 without I/O: packets, their protection, frames, transport parameters,
+loss recovery and congestion control, streams with flow control, and the connection of a client
+or a server on top of them (RFC 9000, 9001, 9002)
+
+  Conn::client(cfg, tls, peer, seed, now) / Conn::server(cfg, tls, first, seed, now)
+  recv(datagram, from, now)          a datagram from the peer
+  send(buf, now) -> (len, to)        the next datagram to send (None: nothing now)
+  timeout() / on_timeout(now)        the next timer (loss detection, ACK delay, idle, closing)
+  open(bidi) / write / read / finish / reset / stop / take_events / close
+  migrate(now) / key_update()        a client's move to a new local address (its socket the
+                                     caller's to change), a key update of our own
+
+The handshake is TLS 1.3 in QUIC's mode: the trait Handshake, which netio's TLS implements
+(handshake messages per encryption level, the secrets of each level, the transport parameters
+as an extension).  Packet protection with AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305 and
+their header protection; Initial keys of version 1; key updates both ways; Retry with its
+integrity tag, Version Negotiation and stateless resets (endpoint.rs has what a server does
+before a connection exists: the first look at a datagram, Retry and NEW_TOKEN tokens, reset
+tokens).  Loss detection and NewReno congestion control as RFC 9002 gives them, with the PTO,
+persistent congestion and pacing; the anti-amplification limit of a server until the client's
+address is validated; path validation and migration (a client's own, a server's peer that
+moved, NAT rebinding), with the old path back when the new one fails; connection IDs issued and
+retired; 0-RTT (the remembered transport parameters, the server's refusal); idle timeout,
+closing and draining.
+
+No I/O, no clock and no randomness of its own: the caller gives the time (microseconds of a
+monotonic clock) and a seed of 32 random bytes per connection, from which every random value
+of the connection comes (ChaCha20).  Every limit is bounded: streams, their buffers (the flow
+control windows), connection IDs, ACK ranges, the frames a packet may carry.
+```
+
+```rust
+/// QUIC version 1 (RFC 9000)
+VERSION: u32 = 1
+/// the smallest datagram a client's Initial travels in (RFC 9000 14.1), and the size this
+/// implementation sends until a larger one is known to pass
+MIN_DATAGRAM: usize = 1200
+/// the connection IDs this implementation issues
+CID_LEN: usize = 8
+/// the longest connection ID of version 1 (RFC 9000 17.2)
+MAX_CID_LEN: usize = 20
+// transport error codes (RFC 9000 20.1)
+NO_ERROR: u64 = 0x0
+INTERNAL_ERROR: u64 = 0x1
+CONNECTION_REFUSED: u64 = 0x2
+FLOW_CONTROL_ERROR: u64 = 0x3
+STREAM_LIMIT_ERROR: u64 = 0x4
+STREAM_STATE_ERROR: u64 = 0x5
+FINAL_SIZE_ERROR: u64 = 0x6
+FRAME_ENCODING_ERROR: u64 = 0x7
+TRANSPORT_PARAMETER_ERROR: u64 = 0x8
+CONNECTION_ID_LIMIT_ERROR: u64 = 0x9
+PROTOCOL_VIOLATION: u64 = 0xa
+INVALID_TOKEN: u64 = 0xb
+APPLICATION_ERROR: u64 = 0xc
+CRYPTO_BUFFER_EXCEEDED: u64 = 0xd
+KEY_UPDATE_ERROR: u64 = 0xe
+AEAD_LIMIT_REACHED: u64 = 0xf
+NO_VIABLE_PATH: u64 = 0x10
+/// CRYPTO_ERROR: 0x100 plus the TLS alert
+CRYPTO_ERROR: u64 = 0x100
+```
+
+- **`fn error_name(code: u64) -> &'static str`**
+  the name of a transport error code
+
+- **`enum Level`**
+  the encryption levels of the handshake (RFC 9001 2.1)
+  - `Initial`
+  - `Early` -- 0-RTT: a client's early data
+  - `Handshake`
+  - `App` -- 1-RTT
+
+**`impl Level`**
+
+- **`fn index(self) -> usize`**
+
+- **`struct Secret`**
+  a secret of the handshake for one level and direction: the packet keys come from it
+  (crypto::Keys::new); wiped when dropped
+  - `level: Level`
+  - `write: bool` -- ours to send with (else to receive)
+  - `suite: u16` -- the TLS cipher suite (TLS_AES_128_GCM_SHA256, ...)
+  - `secret: Vec<u8>`
+
+- **`enum Early`**
+  a client's 0-RTT
+  - `No` -- not attempted (no session that allows it)
+  - `Offered` -- sent, the server has not answered yet
+  - `Accepted`
+  - `Rejected`
+
+- **`trait Handshake: Send`**
+  TLS 1.3 as QUIC uses it (RFC 9001 4): handshake messages per level, with the secrets of each
+  level as they come; netio::tls::Conn in its QUIC mode is the one this crate's users have
+  - `fn start(&mut self, params: Vec<u8>, context: [u8; 32]) -> Result<(), HandshakeError>`
+    begins the handshake with our transport parameters (a client sends its ClientHello
+    now); `context` is what 0-RTT depends on (a server keeps it in its tickets and takes 0-RTT
+    only with the same; zeros: none).  Err: it cannot begin (the connection closes at once)
+  - `fn read(&mut self, level: Level, data: &[u8]) -> Result<(), HandshakeError>`
+    handshake bytes the peer sent at `level`, in order
+  - `fn write(&mut self, level: Level) -> Vec<u8>`
+    the handshake bytes to send at `level` (taken)
+  - `fn secret(&mut self) -> Option<Secret>`
+    the next new secret, in the order they came
+  - `fn peer_params(&self) -> Option<Vec<u8>>`
+    the peer's transport parameters, once they came
+  - `fn complete(&self) -> bool`
+    the handshake is complete (a client: the server's Finished checked and its own sent; a
+    server: the client's Finished checked)
+  - `fn alpn(&self) -> Option<Vec<u8>>`
+    the application protocol agreed on (ALPN)
+  - `fn early(&self) -> (Early, Option<Vec<u8>>)`
+    a client's 0-RTT and, while it is offered or taken, the server's transport parameters
+    remembered with the session (RFC 9000 7.4.1)
+  - `fn resumed(&self) -> bool`
+    the handshake took a ticket
+  - `fn peer_certs(&self) -> Vec<Vec<u8>>`
+    the peer's certificate chain as it came (DER, leaf first; empty: none, as from a client
+    that was not asked for one)
+
+- **`struct HandshakeError`**
+  a handshake that failed: the TLS alert to send as CRYPTO_ERROR, and why; `transport`: a QUIC
+  transport error to close with instead (a ticket whose early_data is not 0xffffffff is
+  PROTOCOL_VIOLATION, RFC 9001 4.6.1)
+  - `alert: u8`
+  - `why: &'static str`
+  - `transport: Option<u64>`
+
+**`impl HandshakeError`**
+
+- **`fn code(&self) -> u64`**
+  the code the connection closes with
+
+- **`struct Addr`**
+  a peer's address: IPv4 as ::ffff:a.b.c.d
+
+  A link-local IPv6 address means another host on every link, so its zone is part of it: a
+  datagram from the same address by another interface came on another path, validated as any
+  before the connection stays there (the zone a packet came by is not the peer's word: whoever
+  sees one may pass a copy on elsewhere)
+  - `ip: [u8; 16]`
+  - `port: u16`
+  - `zone: u32` -- the IPv6 zone (the interface's index) of a link-local address, 0: none (zoned)
+
+**`impl Addr`**
+
+- **`fn v4(ip: [u8; 4], port: u16) -> Addr`**
+- **`fn v6(ip: [u8; 16], port: u16) -> Addr`**
+- **`fn zoned(self, zone: u32) -> Addr`**
+  the address by zone `zone`: a link-local IPv6 one's (fe80::/10), the others have none
+- **`fn ipv4(&self) -> Option<[u8; 4]>`**
+  the IPv4 address of a mapped one
+- **`fn same_host(&self, o: &Addr) -> bool`**
+  the same host, perhaps another port (RFC 9000 9.4: a new port alone keeps the congestion
+  state)
+
+*variable-length integers*
+
+```rust
+/// the largest variable-length integer (2^62 - 1)
+MAX_VARINT: u64 = (1 << 62) - 1
+```
+
+- **`fn varint_len(v: u64) -> usize`**
+  the bytes of v as a variable-length integer (RFC 9000 16)
+
+- **`fn put_varint(out: &mut Vec<u8>, v: u64)`**
+  appends v (at most MAX_VARINT; larger values are cut to it)
+
+- **`struct Rd<'a>`**
+  a reader of bytes in network order
+  - `b: &'a [u8]`
+
+**`impl<'a> Rd<'a>`**
+
+- **`fn new(b: &'a [u8]) -> Rd<'a>`**
+- **`fn is_empty(&self) -> bool`**
+- **`fn take(&mut self, n: usize) -> Option<&'a [u8]>`**
+- **`fn u8(&mut self) -> Option<u8>`**
+- **`fn u16(&mut self) -> Option<u16>`**
+- **`fn u32(&mut self) -> Option<u32>`**
+- **`fn varint(&mut self) -> Option<u64>`**
+  a variable-length integer
+- **`fn varint_min(&mut self) -> Option<(u64, bool)>`**
+  a variable-length integer and whether it came in its shortest form (Some also for a longer one: false
+  then).  RFC 9000 12.4 asks the shortest of frame types: a caller that needs it refuses false
+
+- **`struct Ranges`**
+  a set of u64 ranges [start, end) in order, merged; bounded only by a call of cap(n) (the
+  lowest go past n) -- insert alone keeps every separate range
+  - `list: Vec<(u64, u64)>`
+
+**`impl Ranges`**
+
+- **`fn new() -> Ranges`**
+- **`fn is_empty(&self) -> bool`**
+- **`fn len(&self) -> usize`**
+- **`fn insert(&mut self, s: u64, e: u64)`**
+  adds [s, e)
+- **`fn remove(&mut self, s: u64, e: u64)`**
+  removes [s, e)
+- **`fn contains(&self, v: u64) -> bool`**
+- **`fn covers(&self, s: u64, e: u64) -> bool`**
+  the whole of [s, e) is in the set
+- **`fn max(&self) -> Option<u64>`**
+- **`fn min(&self) -> Option<u64>`**
+- **`fn cap(&mut self, cap: usize)`**
+  keeps the `cap` highest ranges
+- **`fn pop_first(&mut self) -> Option<(u64, u64)>`**
+  the first range, removed
+
+### `netpkt/quic/crypto.rs`
+
+Source: [`lib/netpkt/quic/crypto.rs`](../lib/netpkt/quic/crypto.rs)
+
+```text
+crypto -- QUIC's packet protection (RFC 9001 5): the Initial secrets of version 1, the packet
+keys and header protection keys of a TLS secret (AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305),
+the next secret of a key update, the integrity tag of a Retry
+```
+
+```rust
+TLS_AES_128_GCM_SHA256: u16 = 0x1301
+TLS_AES_256_GCM_SHA384: u16 = 0x1302
+TLS_CHACHA20_POLY1305_SHA256: u16 = 0x1303
+/// the packets one key may protect (RFC 9001 6.6): AES-GCM's confidentiality limit; a key update
+/// comes before it
+CONFIDENTIALITY_LIMIT: u64 = 1 << 23
+```
+
+- **`fn confidentiality_limit(suite: u16) -> u64`**
+  the packets one key of `suite` may protect (RFC 9001 6.6): AES-GCM's 2^23; ChaCha20-Poly1305's
+  is past the packets there can be (2^62), so none
+
+- **`fn hash_of(suite: u16) -> Option<HashAlg>`**
+  the hash of a suite (None: not one of QUIC's)
+
+- **`fn integrity_limit(suite: u16) -> u64`**
+  the packets that fail to open before a key is given up (RFC 9001 6.6): AES-GCM 2^52,
+  ChaCha20-Poly1305 2^36
+
+- **`fn expand_label(h: HashAlg, secret: &[u8], label: &str, out: &mut [u8]) -> bool`**
+  HKDF-Expand-Label(secret, label, "", out.len()) of TLS 1.3 (RFC 8446 7.1) -> false: a length
+  past HKDF's or the label's limit (nothing derived)
+
+- **`fn initial_secrets(dcid: &[u8]) -> (Vec<u8>, Vec<u8>)`**
+  the client's and the server's Initial secrets of a Destination Connection ID (RFC 9001 5.2)
+
+- **`fn next_secret(suite: u16, secret: &[u8]) -> Vec<u8>`**
+  the secret after a key update (RFC 9001 6.1): "quic ku"
+
+- **`struct PacketKey`**
+  the AEAD key and IV of a secret (RFC 9001 5.1, 5.3)
+  - `suite: u16`
+
+**`impl PacketKey`**
+
+- **`fn new(suite: u16, secret: &[u8]) -> Option<PacketKey>`**
+  "quic key" and "quic iv" of the secret (None: a suite QUIC does not use)
+- **`fn seal(&self, pn: u64, header: &[u8], data: &mut [u8]) -> [u8; 16]`**
+  encrypts `data` in place, with the header as the associated data -> the tag
+- **`fn open(&self, pn: u64, header: &[u8], data: &mut [u8], tag: &[u8; 16]) -> bool`**
+  checks the tag and decrypts in place (false: data untouched)
+
+- **`enum HeaderKey`**
+  the header protection key of a secret (RFC 9001 5.4): "quic hp"; it stays across key updates
+  - `Aes(Aes)`
+  - `ChaCha([u8; 32])`
+
+**`impl HeaderKey`**
+
+- **`fn new(suite: u16, secret: &[u8]) -> Option<HeaderKey>`**
+- **`fn mask(&self, sample: &[u8; 16]) -> [u8; 5]`**
+  the 5 bytes of mask of a 16-byte sample (RFC 9001 5.4.3, 5.4.4)
+
+- **`struct Keys`**
+  the packet and header keys of a secret
+  - `packet: PacketKey`
+  - `header: HeaderKey`
+
+**`impl Keys`**
+
+- **`fn new(suite: u16, secret: &[u8]) -> Option<Keys>`**
+- **`fn initial(dcid: &[u8]) -> (Keys, Keys)`**
+  the Initial keys of a Destination Connection ID: (client's, server's)
+
+- **`fn retry_tag(odcid: &[u8], retry: &[u8]) -> [u8; 16]`**
+  the integrity tag of a Retry (RFC 9001 5.8): AES-128-GCM over the pseudo-packet (the client's
+  original Destination Connection ID, then the Retry without its tag)
+
+### `netpkt/quic/endpoint.rs`
+
+Source: [`lib/netpkt/quic/endpoint.rs`](../lib/netpkt/quic/endpoint.rs)
+
+```text
+endpoint -- what a QUIC server does with a datagram no connection takes (RFC 9000 5.2.2, 6, 8.1,
+10.3, 17.2.5): a Version Negotiation for a version it does not speak, a Retry or a new
+connection for a client's first Initial (with its token checked), a stateless reset for a short
+header of a connection it no longer has; the tokens of Retry and NEW_TOKEN, sealed with a key
+of the server's; the stateless reset tokens of connection IDs
+```
+
+- **`fn reset_token(key: &[u8; 32], cid: &[u8]) -> [u8; 16]`**
+  the stateless reset token of one of our connection IDs (RFC 9000 10.3.2): HMAC-SHA256 under
+  the endpoint's key, so a server that lost the connection still knows it
+
+- **`enum TokenKind`**
+  what a token proved
+  - `Retry { odcid: Vec<u8>, retry_scid: Vec<u8> }` -- of our Retry: the client's original Destination Connection ID, and the Source
+    Connection ID the Retry gave (the second Initial's Destination)
+  - `New` -- of NEW_TOKEN on an earlier connection
+
+```rust
+/// a Retry token lasts 10 seconds, a NEW_TOKEN token a day
+RETRY_TOKEN_MS: u64 = 10_000
+NEW_TOKEN_MS: u64 = 86_400_000
+```
+
+- **`struct Tokens`**
+  a server's tokens (RFC 9000 8.1.3, 8.1.4): sealed with ChaCha20-Poly1305 under its key, bound
+  to the client's address (a Retry token to its port too), with the time they were made
+
+**`impl Tokens`**
+
+- **`fn new(key: [u8; 32]) -> Tokens`**
+- **`fn retry_token(&self, addr: &Addr, odcid: &[u8], retry_scid: &[u8], now_ms: u64, nonce: [u8; 12]) -> Vec<u8>`**
+  a Retry's token for a client at `addr` whose first Initial went to `odcid`, the Retry
+  giving it `retry_scid` (its second Initial must go to that one)
+  `nonce`: 12 bytes never used before with this key (random ones; a second token under the same
+  nonce gives both away and lets others be forged)
+- **`fn new_token(&self, addr: &Addr, now_ms: u64, nonce: [u8; 12]) -> Vec<u8>`**
+  a token for NEW_TOKEN (its next connections from the same address skip the Retry)
+  `nonce`: 12 bytes never used before with this key (random ones; a second token under the same
+  nonce gives both away and lets others be forged)
+- **`fn check(&self, token: &[u8], addr: &Addr, now_ms: u64) -> Option<TokenKind>`**
+  a token of ours, fresh, for this address (None: not one, another address, too old)
+
+- **`enum Action`**
+  what to do with a datagram no connection took
+  - `Accept(First)` -- a client's first Initial: make a connection (Conn::server), then give it the datagram
+  - `Answer(Vec<u8>)` -- send this datagram back to the sender
+  - `Drop`
+
+- **`struct Policy<'a>`**
+  the settings of the decision
+  - `tokens: &'a Tokens`
+  - `retry: bool` -- every client without a valid token gets a Retry first (its address proven before work)
+  - `reset_key: &'a [u8; 32]` -- the key of stateless resets (as Config::reset_key)
+  - `may_reset: bool` -- a stateless reset may go (the caller limits their rate)
+
+- **`fn dcid_of(d: &[u8]) -> Option<&[u8]>`**
+  the Destination Connection ID a datagram is for (to look its connection up); None: not a
+  QUIC packet a server reads
+
+- **`fn unknown(d: &[u8], from: &Addr, policy: &Policy, now_ms: u64, random: [u8; 32]) -> Action`**
+  a datagram from `from` that no connection took; `random` gives the unpredictable bytes
+
+### `netpkt/quic/frame.rs`
+
+Source: [`lib/netpkt/quic/frame.rs`](../lib/netpkt/quic/frame.rs)
+
+```text
+frame -- QUIC's frames (RFC 9000 12.4, 19): reading them out of a packet's payload with the
+checks of each (lengths, limits of values, the shortest frame type), writing them, and which
+packets may carry which
+```
+
+```rust
+PADDING: u64 = 0x00
+PING: u64 = 0x01
+ACK: u64 = 0x02
+ACK_ECN: u64 = 0x03
+RESET_STREAM: u64 = 0x04
+STOP_SENDING: u64 = 0x05
+CRYPTO: u64 = 0x06
+NEW_TOKEN: u64 = 0x07
+STREAM: u64 = 0x08
+MAX_DATA: u64 = 0x10
+MAX_STREAM_DATA: u64 = 0x11
+MAX_STREAMS_BIDI: u64 = 0x12
+MAX_STREAMS_UNI: u64 = 0x13
+DATA_BLOCKED: u64 = 0x14
+STREAM_DATA_BLOCKED: u64 = 0x15
+STREAMS_BLOCKED_BIDI: u64 = 0x16
+STREAMS_BLOCKED_UNI: u64 = 0x17
+NEW_CONNECTION_ID: u64 = 0x18
+RETIRE_CONNECTION_ID: u64 = 0x19
+PATH_CHALLENGE: u64 = 0x1a
+PATH_RESPONSE: u64 = 0x1b
+CONNECTION_CLOSE: u64 = 0x1c
+CONNECTION_CLOSE_APP: u64 = 0x1d
+HANDSHAKE_DONE: u64 = 0x1e
+/// the most streams of one kind (2^60, RFC 9000 4.6)
+MAX_STREAMS: u64 = 1 << 60
+```
+
+- **`enum Frame<'a>`**
+  a frame of a packet's payload
+  - `Padding(usize)` -- a run of PADDING bytes
+  - `Ping`
+  - `Ack { ranges: Vec<(u64, u64)>, delay: u64, ecn: Option<[u64; 3]> }` -- the ranges acknowledged [low, high], highest first; the ACK Delay field (not yet scaled);
+    the ECN counts of ACK_ECN
+  - `ResetStream { id: u64, code: u64, final_size: u64 }`
+  - `StopSending { id: u64, code: u64 }`
+  - `Crypto { offset: u64, data: &'a [u8] }`
+  - `NewToken(&'a [u8])`
+  - `Stream { id: u64, offset: u64, data: &'a [u8], fin: bool }`
+  - `MaxData(u64)`
+  - `MaxStreamData { id: u64, max: u64 }`
+  - `MaxStreams { bidi: bool, max: u64 }`
+  - `DataBlocked(u64)`
+  - `StreamDataBlocked { id: u64, limit: u64 }`
+  - `StreamsBlocked { bidi: bool, limit: u64 }`
+  - `NewConnectionId { seq: u64, retire_prior_to: u64, cid: &'a [u8], token: [u8; 16] }`
+  - `RetireConnectionId(u64)`
+  - `PathChallenge([u8; 8])`
+  - `PathResponse([u8; 8])`
+  - `Close { app: bool, code: u64, frame_type: u64, reason: &'a [u8] }` -- `app`: the application's (0x1d, no frame type); else a transport error and the frame
+    type that caused it
+  - `HandshakeDone`
+
+**`impl Frame<'_>`**
+
+- **`fn ack_eliciting(&self) -> bool`**
+  it makes the peer acknowledge (RFC 9002 2: all but ACK, PADDING, CONNECTION_CLOSE)
+- **`fn probing(&self) -> bool`**
+  a probing frame (RFC 9000 9.1): a packet of these alone does not move the connection
+- **`fn ty(&self) -> u64`**
+  the frame's type
+
+- **`struct FrameError`**
+  a frame that cannot be read: FRAME_ENCODING_ERROR (or the code given) and its type
+  - `code: u64`
+  - `frame_type: u64`
+
+- **`fn parse<'a>(r: &mut Rd<'a>) -> Result<Frame<'a>, FrameError>`**
+  the next frame of a payload
+
+- **`fn allowed(kind: super::packet::Kind, f: &Frame) -> bool`**
+  may a packet of this kind carry the frame (RFC 9000 12.4, table 3): Initial and Handshake
+  carry PADDING, PING, ACK, CRYPTO and the transport's CONNECTION_CLOSE; 0-RTT neither ACK,
+  CRYPTO, HANDSHAKE_DONE, NEW_TOKEN, PATH_RESPONSE nor RETIRE_CONNECTION_ID
+
+- **`fn put_ack(out: &mut Vec<u8>, ranges: &[(u64, u64)], delay: u64)`**
+  an ACK frame of these ranges [low, high] (highest first), the delay already scaled
+
+- **`fn ack_len(ranges: &[(u64, u64)], delay: u64) -> usize`**
+  the bytes of an ACK frame of these ranges
+
+- **`fn put_crypto_header(out: &mut Vec<u8>, offset: u64, len: usize)`**
+  a CRYPTO frame's header (the data follows)
+
+- **`fn crypto_header_len(offset: u64, len: usize) -> usize`**
+
+- **`fn put_stream_header(out: &mut Vec<u8>, id: u64, offset: u64, len: usize, fin: bool)`**
+  a STREAM frame's header with its offset and length (the data follows)
+
+- **`fn stream_header_len(id: u64, offset: u64, len: usize) -> usize`**
+
+- **`fn put(out: &mut Vec<u8>, f: &Frame)`**
+  a whole frame, any of them: ACK and ACK_ECN with their ranges and counts, CRYPTO and STREAM
+  with their data (a header alone, the data written apart: put_crypto_header,
+  put_stream_header)
+
+- **`fn len(f: &Frame) -> usize`**
+  the bytes a frame takes when written
+
+- **`fn name(ty: u64) -> &'static str`**
+  the name of a frame type
+
+### `netpkt/quic/packet.rs`
+
+Source: [`lib/netpkt/quic/packet.rs`](../lib/netpkt/quic/packet.rs)
+
+```text
+packet -- QUIC's packets (RFC 9000 17): long headers (Initial, 0-RTT, Handshake, Retry),
+short headers, Version Negotiation; packet numbers, their truncation and recovery (A.2, A.3);
+header protection on and off (RFC 9001 5.4); the Retry and the stateless reset
+```
+
+- **`enum Kind`**
+  the kinds of packets
+  - `Initial`
+  - `ZeroRtt`
+  - `Handshake`
+  - `Retry`
+  - `Short` -- a short header (1-RTT)
+  - `VersionNegotiation`
+  - `Unsupported` -- a long header of a version we do not speak (its connection IDs are read)
+
+- **`struct Header<'a>`**
+  a packet's header as read before its protection comes off
+  - `kind: Kind`
+  - `version: u32`
+  - `dcid: &'a [u8]`
+  - `scid: &'a [u8]`
+  - `token: &'a [u8]` -- an Initial's token, a Retry's token; a Version Negotiation's list of versions
+  - `pn_offset: usize` -- where the packet number begins
+  - `end: usize` -- where this packet ends in its datagram (a short header: the datagram's end)
+
+**`impl Header<'_>`**
+
+- **`fn long(&self) -> bool`**
+
+- **`fn parse(d: &[u8], short_dcid: usize) -> Option<Header<'_>>`**
+  the header of the packet at the start of `d`; `short_dcid` is the length of our connection
+  IDs (short headers do not carry it).  None: not a QUIC packet we can read (cut short, the fixed
+  bit clear, a connection ID longer than 20 bytes)
+
+- **`fn unprotect(d: &mut [u8], pn_offset: usize, end: usize, hp: &HeaderKey) -> Option<(usize, u64)>`**
+  removes header protection in place (RFC 9001 5.4.1): the first byte and the packet number
+  unmasked -> (packet number length, the truncated packet number).  None: too short to sample
+
+- **`fn protect(p: &mut [u8], pn_offset: usize, pn_len: usize, hp: &HeaderKey)`**
+  puts header protection on a packet whose packet number of `pn_len` bytes begins at
+  `pn_offset` (the payload sealed, at least 4 bytes after the packet number's start besides
+  the 16 sampled)
+
+- **`fn decode_pn(largest: Option<u64>, truncated: u64, pn_len: usize) -> u64`**
+  the full packet number of a truncated one (RFC 9000 A.3); `largest` is the largest received
+  in its space
+
+- **`fn pn_len(pn: u64, largest_acked: Option<u64>) -> usize`**
+  the bytes a packet number takes, given the largest the peer acknowledged (RFC 9000 A.2):
+  twice the distance must fit
+
+- **`fn long_type(kind: Kind) -> u8`**
+  the long header type bits
+
+- **`fn long_header(out: &mut Vec<u8>, kind: Kind, dcid: &[u8], scid: &[u8], token: &[u8], pn: u64, pn_len: usize, payload: usize) -> usize`**
+  a long header (Initial, 0-RTT, Handshake) up to its packet number, for a payload (sealed, the
+  tag included) of `payload` bytes -> the offset of the packet number
+
+- **`fn long_header_len(kind: Kind, dcid: usize, scid: usize, token: usize, pn_len: usize, payload: usize) -> usize`**
+  the bytes of a long header before its packet number
+
+- **`fn short_header(out: &mut Vec<u8>, dcid: &[u8], key_phase: bool, pn: u64, pn_len: usize) -> usize`**
+  a short header up to its packet number -> the offset of the packet number
+
+- **`fn version_negotiation(client_dcid: &[u8], client_scid: &[u8], versions: &[u32], random: u8) -> Vec<u8>`**
+  a Version Negotiation packet (RFC 9000 17.2.1) answering a client's long header: its
+  connection IDs swapped, our versions; `random` fills the unused bits
+
+- **`fn versions(list: &[u8]) -> Option<Vec<u32>>`**
+  the versions of a Version Negotiation packet's list (None: not a whole number of them)
+
+- **`fn retry(client_dcid: &[u8], client_scid: &[u8], new_scid: &[u8], token: &[u8], random: u8) -> Vec<u8>`**
+  a Retry (RFC 9000 17.2.5) to a client whose Initial came with `client_dcid` and
+  `client_scid`: the new connection ID the client sends to, the token, the integrity tag
+
+- **`fn retry_valid(p: &[u8], odcid: &[u8]) -> bool`**
+  a Retry's integrity tag is right for the Destination Connection ID the client sent first
+
+```rust
+/// the shortest stateless reset (RFC 9000 10.3): 5 bytes that look random, the 16 of the token
+MIN_RESET: usize = 21
+```
+
+- **`fn stateless_reset(token: &[u8; 16], random: &[u8]) -> Vec<u8>`**
+  a stateless reset: what looks like a short header with random bytes, the token last;
+  `random` gives the bytes before the token -- at least MIN_RESET - 16 (5) of them, or what
+  comes out is shorter than a reset may be and the peer does not take it as one
+
+### `netpkt/quic/params.rs`
+
+Source: [`lib/netpkt/quic/params.rs`](../lib/netpkt/quic/params.rs)
+
+```text
+params -- QUIC's transport parameters (RFC 9000 7.4, 18): written and read with their checks
+(each at most once, the limits of each value, the server's alone not from a client)
+```
+
+- **`struct PreferredAddress`**
+  a server's preferred address (RFC 9000 18.2, 9.6)
+  - `v4: ([u8; 4], u16)`
+  - `v6: ([u8; 16], u16)`
+  - `cid: Vec<u8>`
+  - `token: [u8; 16]`
+
+- **`struct Params`**
+  the transport parameters of one side
+  - `original_dcid: Option<Vec<u8>>`
+  - `max_idle_timeout: u64` -- milliseconds, 0: none
+  - `stateless_reset_token: Option<[u8; 16]>`
+  - `max_udp_payload_size: u64`
+  - `initial_max_data: u64`
+  - `initial_max_stream_data_bidi_local: u64`
+  - `initial_max_stream_data_bidi_remote: u64`
+  - `initial_max_stream_data_uni: u64`
+  - `initial_max_streams_bidi: u64`
+  - `initial_max_streams_uni: u64`
+  - `ack_delay_exponent: u64`
+  - `max_ack_delay: u64` -- milliseconds
+  - `disable_active_migration: bool`
+  - `preferred_address: Option<PreferredAddress>`
+  - `active_connection_id_limit: u64`
+  - `initial_scid: Option<Vec<u8>>`
+  - `retry_scid: Option<Vec<u8>>`
+
+- **`struct ParamError(pub &'static str)`**
+  why parameters are refused (TRANSPORT_PARAMETER_ERROR)
+
+**`impl ParamError`**
+
+- **`fn code(&self) -> u64`**
+
+**`impl Params`**
+
+- **`fn encode(&self, grease: Option<u64>) -> Vec<u8>`**
+  the parameters as the extension carries them; values that equal the defaults are left
+  out, `grease` adds a reserved parameter (31 \* N + 27, RFC 9000 18.1)
+- **`fn decode(b: &[u8], from_server: bool) -> Result<Params, ParamError>`**
+  the parameters of the peer; `from_server` says which side sent them (a client must not
+  send the server's own: original_destination_connection_id, stateless_reset_token,
+  preferred_address, retry_source_connection_id)
+- **`fn early_context(&self, app: &[u8]) -> [u8; 32]`**
+  what 0-RTT depends on (RFC 9000 7.4.1): the limits a client remembers, hashed; a server
+  takes 0-RTT only when they are the same as when its ticket was made
+
+### `netpkt/quic/recovery.rs`
+
+Source: [`lib/netpkt/quic/recovery.rs`](../lib/netpkt/quic/recovery.rs)
+
+```text
+recovery -- loss detection and congestion control of QUIC (RFC 9002): the RTT estimate, the
+packets in flight of each packet number space, losses by packet and time threshold, the probe
+timeout with its backoff, NewReno with slow start, recovery periods and persistent congestion,
+and a pacer
+
+Times are microseconds of the caller's monotonic clock.
+```
+
+```rust
+/// the packet number spaces (RFC 9000 12.3)
+INITIAL: usize = 0
+HANDSHAKE: usize = 1
+APP: usize = 2
+/// kGranularity (1 ms)
+GRANULARITY: u64 = 1_000
+/// kInitialRtt (333 ms)
+INITIAL_RTT: u64 = 333_000
+/// the packets of a space kept in flight at most (more ack-eliciting packets wait)
+MAX_IN_FLIGHT_PACKETS: usize = 16_384
+```
+
+- **`enum Sent`**
+  what a packet carried that is sent again when it is lost (or done when it is acknowledged)
+  - `Crypto { level: usize, offset: u64, len: u64 }`
+  - `Stream { id: u64, offset: u64, len: u64, fin: bool }`
+  - `ResetStream(u64)`
+  - `StopSending(u64)`
+  - `MaxData`
+  - `MaxStreamData(u64)`
+  - `MaxStreams(bool)`
+  - `DataBlocked`
+  - `StreamDataBlocked(u64)`
+  - `StreamsBlocked(bool)`
+  - `NewConnectionId(u64)`
+  - `RetireConnectionId(u64)`
+  - `HandshakeDone`
+  - `NewToken(Vec<u8>)` -- a NEW_TOKEN's token (sent again when its packet is lost)
+  - `Ack(Vec<(u64, u64)>)` -- the ranges its ACK frame reported (an ACK of it: they need no ACK any more)
+  - `Ping`
+  - `MtuProbe(usize, u64)` -- a probe of a larger datagram size (its loss is no congestion), and the path it went on
+    (Conn's path generation: an ACK after a move is not the new path's)
+  - `PathChallenge`
+  - `PathResponse` -- a PATH_RESPONSE (not sent again when lost: the peer's challenge comes again)
+  - `Aside` -- a PATH_CHALLENGE or PATH_RESPONSE that went alone on the path a move left, which may be gone
+    for good: its bytes count there, its loss and its ACK say nothing
+
+- **`struct SentPacket`**
+  a packet sent and not yet acknowledged or lost
+  - `time: u64`
+  - `size: usize`
+  - `ack_eliciting: bool`
+  - `in_flight: bool`
+  - `frames: Vec<Sent>`
+  - `cc_gen: u64` -- the congestion state it went under (the connection counts them: a new path to another
+    host starts one): a packet of an earlier one is delivered and repaired as any other,
+    but samples no RTT, moves no window of the path in use now and takes none of its room
+
+**`impl SentPacket`**
+
+- **`fn aside(&self) -> bool`**
+  sent on the path a move left (Sent::Aside)
+- **`fn no_sign(&self) -> bool`**
+  its loss is no sign of congestion: a probe of a larger datagram size, one on the path left
+
+- **`struct Space`**
+  one packet number space's packets in flight
+  - `sent: BTreeMap<u64, SentPacket>`
+  - `largest_acked: Option<u64>`
+  - `loss_time: Option<u64>`
+  - `last_ack_eliciting: Option<u64>`
+  - `ack_eliciting_in_flight: usize`
+  - `run: BTreeMap<u64, (u64, u64)>` -- persistent congestion across the losses of several ACKs and timers (RFC 9002 7.6.2): the
+    ack-eliciting packets declared lost since the first RTT sample that may still pair with a
+    later loss (number -> send time, congestion state).  One goes when it is acknowledged
+    after all, and when a packet acknowledged above it has none in flight between the two:
+    every later loss is past that break (trim_run)
+  - `acked_rec: super::Ranges` -- the packets acknowledged, as ranges, down to the lowest that may still be lost or begin a
+    run: a run that begins later is broken by one acknowledged above its first packet
+    before it began too
+  - `lost_times: BTreeMap<u64, u64>` -- the send times of packets declared lost (by number): an ACK that names one late still
+    breaks a run of losses of another space between (Conn's acknowledged send times); the
+    latest MAX_LOST_TIMES, pruned with those times
+  - `lost_evicted: Option<(u64, u64)>` -- the earliest and latest send time of lost packets lost_times let go (past its limit): a
+    late ACK of one of them is not seen, so a run of losses across them is not judged -- kept
+    past the space's keys (discard) until the connection's floor passes it
+
+```rust
+/// the lost packets' send times a space keeps for late ACKs
+MAX_LOST_TIMES: usize = 4096
+```
+
+- **`struct Acked`**
+  what an ACK frame did
+  - `acked: Vec<(u64, SentPacket)>`
+  - `lost: Vec<(u64, SentPacket)>`
+  - `rtt_sample: bool` -- the RTT was sampled
+  - `new: bool` -- a packet was acknowledged for the first time (its record may be gone: none in `acked` then)
+
+- **`struct Rtt`**
+  the RTT estimate (RFC 9002 5)
+  - `latest: u64`
+  - `smoothed: u64`
+  - `var: u64`
+  - `min: u64`
+  - `first: Option<u64>`
+
+**`impl Rtt`**
+
+- **`fn update(&mut self, latest: u64, ack_delay: u64, now: u64)`**
+  a sample: `ack_delay` (already limited by max_ack_delay once the handshake is confirmed)
+- **`fn pto_base(&self) -> u64`**
+  the PTO's base (RFC 9002 6.2.1): smoothed_rtt + max(4 \* rttvar, kGranularity)
+
+- **`struct Congestion`**
+  NewReno (RFC 9002 7) with a pacer
+  - `max_datagram: usize`
+  - `window: usize`
+  - `in_flight: usize`
+  - `ssthresh: usize`
+  - `recovery_start: Option<u64>`
+
+**`impl Congestion`**
+
+- **`fn new(max_datagram: usize) -> Congestion`**
+- **`fn minimum(&self) -> usize`**
+- **`fn reset(&mut self)`**
+  the initial values, nothing in flight (a new path, RFC 9000 9.4: what is still out on the
+  one before counts there; a Retry, RFC 9002 6.3)
+- **`fn can_send(&self, bytes: usize) -> bool`**
+- **`fn on_sent(&mut self, bytes: usize, now: u64, rtt: &Rtt)`**
+- **`fn pace_at(&self) -> u64`**
+  when the pacer lets the next packet go (now or earlier: at once)
+- **`fn on_acked(&mut self, p: &SentPacket)`**
+- **`fn on_congestion(&mut self, sent: u64, now: u64)`**
+  a congestion event of a packet sent at `sent`
+- **`fn on_persistent(&mut self)`**
+- **`fn on_discarded(&mut self, p: &SentPacket)`**
+  a packet no longer in flight (lost, its keys dropped, acknowledged without a say)
+
+- **`fn initial_window(max_datagram: usize) -> usize`**
+  RFC 9002 7.2: min(10 \* max_datagram_size, max(14720, 2 \* max_datagram_size))
+
+**`impl Space`**
+
+- **`fn on_sent(&mut self, pn: u64, p: SentPacket)`**
+- **`fn note_acked(&mut self, ranges: &[(u64, u64)], lowest_lost: Option<u64>)`**
+  an ACK frame's ranges [low, high] -- every packet it names, one declared lost before
+  too (a late acknowledgement breaks a run as well, RFC 9002 7.6.2) -- and the lowest packet
+  the same ACK found lost (out of `sent` already, its run not begun yet): a run of losses is
+  broken above the lowest of them, a run that begins later too
+- **`fn trim_run(&mut self)`**
+  the losses no later one can pair with go: a packet above them was acknowledged, and none
+  in flight lies between the two
+- **`fn judged(&mut self, state: u64)`**
+  persistent congestion of a congestion state was declared elsewhere (Cross): its losses go
+- **`fn live_run_time(&self) -> Option<u64>`**
+  the send time of the earliest loss a later one may still pair with
+- **`fn take_late(&mut self, ranges: &[(u64, u64)]) -> Vec<u64>`**
+  an ACK's ranges [low, high] -> the send times of packets among them that were declared
+  lost before (taken out of lost_times: an ACK names them late); nothing of the bytes in
+  flight changes (they left the count when lost)
+- **`fn lost_unknown_between(&self, from: u64, to: u64) -> bool`**
+  a lost packet whose send time lies between `from` and `to` may have been acknowledged
+  late without it being seen (its time let go past MAX_LOST_TIMES): no run of losses
+  between them is judged persistent on what is not known
+- **`fn persistent_over(&mut self, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)>`**
+  lost packets (of one ACK or one timer, of one congestion state) -> persistent congestion
+  over these and the earlier losses of that state (RFC 9002 7.6): two ack-eliciting
+  packets sent after the first RTT sample more than `duration` apart, none acknowledged
+  between them -> the send times of the two that establish it.  `broken(from, to)`: a
+  packet of any space sent between the two times was acknowledged (RFC 9002 7.6.2: across
+  all spaces).  Each loss is paired with the earliest one no acknowledgement parts from it.
+  A lost MTU probe is neither of the two (its size may be all that was wrong, RFC 9000 14.4)
+- **`fn on_ack(&mut self, ranges: &[(u64, u64)], ack_delay: u64, now: u64, rtt: &mut Rtt, cc_gen: u64) -> Acked`**
+  an ACK frame's ranges [low, high] (highest first) -> the packets newly acknowledged, and
+  the RTT sample when the largest of them is new, sent under congestion state `cc_gen` (the
+  path in use) and ack-eliciting
+- **`fn detect_lost(&mut self, now: u64, rtt: &Rtt) -> Vec<(u64, SentPacket)>`**
+  the packets lost by packet threshold or time threshold (RFC 9002 6.1: packets in flight alone);
+  sets loss_time to when the next packet would be.  The records of the others (an ACK without
+  padding) go by the same thresholds without a loss, their send times kept as a lost one's: a
+  late ACK of one still parts two losses
+- **`fn discard(&mut self) -> Vec<SentPacket>`**
+  every packet, gone (the space's keys are dropped)
+
+- **`struct Cross`**
+  the losses of all packet number spaces together, while there is more than one: persistent
+  congestion needs two of any of them (RFC 9002 7.6.2; Space::persistent_over finds two of one
+  space, by packet number too)
+
+**`impl Cross`**
+
+- **`fn over(&mut self, space: usize, lost: &[(u64, SentPacket)], first_sample: Option<u64>, duration: u64, broken: &dyn Fn(u64, u64) -> bool) -> Option<(u64, u64)>`**
+  lost packets of `space`, of one congestion state -> persistent congestion over two of
+  different spaces: the send times of the two.  The arguments as Space::persistent_over's
+- **`fn acked(&mut self, space: usize, ranges: &[(u64, u64)])`**
+  an ACK frame's ranges [low, high] of `space`: one of them acknowledged after all was not lost
+  and is neither of the two (as Space::note_acked for the space's own)
+- **`fn judged(&mut self, state: u64)`**
+  persistent congestion of a congestion state was declared: the next losses begin anew
+- **`fn trim(&mut self, dead: &dyn Fn(u64) -> bool)`**
+  the losses no later one can pair with go (`dead` says which, by the send time)
+- **`fn drop_space(&mut self, space: usize)`**
+  a space's keys went: none of its losses begins or ends a run
+- **`fn clear(&mut self)`**
+- **`fn earliest(&self) -> Option<u64>`**
+  the send time of the earliest loss kept
+
+- **`fn persistent_duration(rtt: &Rtt, max_ack_delay: u64) -> u64`**
+  persistent congestion (RFC 9002 7.6): ack-eliciting packets lost over a period longer than
+  (smoothed + max(4 var, 1 ms) + max_ack_delay) \* 3 with none acknowledged between them, all
+  sent after the first RTT sample
+
+### `netpkt/quic/stream.rs`
+
+Source: [`lib/netpkt/quic/stream.rs`](../lib/netpkt/quic/stream.rs)
+
+```text
+stream -- the two halves of a QUIC stream (RFC 9000 2, 3, 4): what is sent (the data kept until
+it is acknowledged, the ranges still to send, new and lost ones, the peer's limit, RESET_STREAM)
+and what is received (out of order into place, the final size and its checks, our limit and
+its updates); the CRYPTO stream of a level uses the receiving half too
+```
+
+```rust
+/// the pieces of a stream's data received out of order and not yet read (more: the peer is
+/// refused, no honest one cuts a window into that many)
+MAX_PIECES: usize = 4096
+```
+
+- **`fn is_uni(id: u64) -> bool`**
+  stream IDs (RFC 9000 2.1): bit 0 the side that opened it (1: the server), bit 1 one way
+
+- **`fn by_server(id: u64) -> bool`**
+
+- **`struct SendStream`**
+  the sending half
+  - `fin: bool` -- the program ended the stream
+  - `fin_acked: bool`
+  - `sent_max: u64` -- the highest offset sent so far (bytes past it count against the connection's window)
+  - `max: u64` -- the peer's limit (MAX_STREAM_DATA)
+  - `reset: Option<(u64, u64)>` -- we reset the stream: the code and the final size; acknowledged
+  - `reset_pending: bool`
+  - `reset_acked: bool`
+  - `delivered_at_reset: bool` -- every byte written (and a FIN written) was acknowledged when the reset came: nothing lost
+  - `reset_by_stop: bool` -- the reset answered the peer's STOP_SENDING (not one of the program's)
+  - `stopped: Option<u64>` -- the peer asked us to stop (STOP_SENDING): its code
+  - `blocked_at: Option<u64>` -- the limit a STREAM_DATA_BLOCKED was sent at
+  - `blocked_pending: bool`
+
+**`impl SendStream`**
+
+- **`fn new(max: u64) -> SendStream`**
+- **`fn written(&self) -> u64`**
+  the bytes written so far (the next offset)
+- **`fn buffered(&self) -> usize`**
+  the bytes kept (written and not acknowledged)
+- **`fn write(&mut self, data: &[u8], room: usize) -> usize`**
+  takes up to `room` bytes of data from the program -> how many
+- **`fn finish(&mut self)`**
+- **`fn wants_send(&self) -> bool`**
+  something to send: data, a FIN, a reset
+- **`fn pending_blocked(&self) -> bool`**
+  data waits and the peer's limit holds it back
+- **`fn next(&self, max_len: usize, conn_credit: u64) -> Option<(u64, usize, bool)>`**
+  the next piece to send: at most `max_len` bytes, within the peer's limit and, for bytes
+  past sent_max, within `conn_credit` -> (offset, len, fin)
+- **`fn data(&self, offset: u64, len: usize, out: &mut Vec<u8>)`**
+  the bytes of [offset, offset + len)
+- **`fn on_sent(&mut self, offset: u64, len: usize, fin: bool)`**
+  a piece went out
+- **`fn on_lost(&mut self, offset: u64, len: u64, fin: bool)`**
+- **`fn on_acked(&mut self, offset: u64, len: u64, fin: bool) -> usize`**
+  a piece was acknowledged -> bytes freed from the buffer
+- **`fn done(&self) -> bool`**
+  every byte and the FIN acknowledged; a reset stream: its RESET_STREAM acknowledged (a
+  FIN acknowledged before the reset says nothing then: earlier bytes may still have been
+  out)
+- **`fn all_acked(&self) -> bool`**
+  every byte written so far acknowledged, the FIN too when it was written (a stream kept
+  open counts once its bytes are); a reset stream: its RESET_STREAM acknowledged
+- **`fn do_reset(&mut self, code: u64) -> u64`**
+  resets the stream with `code` -> the final size
+
+- **`struct RecvStream`**
+  the receiving half (and a level's CRYPTO stream)
+  - `read: u64` -- what the program has read
+  - `highest: u64` -- the highest offset received (it counts against the connection's window)
+  - `final_size: Option<u64>`
+  - `max: u64` -- our limit (MAX_STREAM_DATA) and the window it moves by
+  - `window: u64`
+  - `max_pending: bool`
+  - `reset: Option<u64>` -- the peer reset the stream: its code
+  - `stop: Option<u64>` -- we asked the peer to stop (STOP_SENDING): our code; where the program had read to then
+  - `stop_at: u64`
+  - `stop_pending: bool`
+  - `done_read: bool` -- the program read the FIN or the reset
+
+**`impl RecvStream`**
+
+- **`fn new(window: u64) -> RecvStream`**
+- **`fn on_data(&mut self, offset: u64, data: &[u8], fin: bool) -> Result<u64, u64>`**
+  data at `offset` -> how far `highest` moved (for the connection's window), or the error
+  code (FLOW_CONTROL_ERROR past our limit, FINAL_SIZE_ERROR against a known final size)
+- **`fn on_reset(&mut self, code: u64, final_size: u64) -> Result<u64, u64>`**
+  RESET_STREAM -> how far `highest` moved, or FINAL_SIZE_ERROR
+- **`fn ready(&self) -> usize`**
+  bytes ready in order
+- **`fn readable(&self) -> bool`**
+  data or the end to read
+- **`fn read(&mut self, out: &mut [u8]) -> (usize, bool)`**
+  reads in order -> (bytes, the FIN reached); a reset stream reads nothing
+- **`fn all_in(&self) -> bool`**
+  every byte up to the final size came, read or not (after a stop too, though none is kept), or
+  the peer reset the stream -- a STOP_SENDING says nothing more then
+- **`fn discard(&mut self)`**
+  the program stopped reading (STOP_SENDING): the bytes kept go with their memory; what
+  came stays known (all_in)
+- **`fn complete(&self) -> bool`**
+  the whole stream arrived (data and FIN) or was reset
+- **`fn take_ready(&mut self) -> Vec<u8>`**
+  the bytes ready in order, taken out (a CRYPTO stream's)
+
+### `netpkt/quic/conn.rs`
+
+Source: [`lib/netpkt/quic/conn.rs`](../lib/netpkt/quic/conn.rs)
+
+```text
+conn -- a QUIC connection of a client or a server (RFC 9000, 9001, 9002), without I/O: datagrams
+in, datagrams out, timers, streams for the program, events
+```
+
+- **`struct Config`**
+  the settings of a connection
+  - `idle_timeout_ms: u64` -- milliseconds without packets before the connection goes (0: none of ours)
+  - `max_data: u64` -- the connection's receive window (MAX_DATA, all streams together)
+  - `stream_window: u64` -- each stream's receive window (MAX_STREAM_DATA): raising max_data alone leaves every
+    stream at this
+  - `max_streams_bidi: u64` -- the streams the peer may open at once
+  - `max_streams_uni: u64`
+  - `send_buffer: usize` -- the bytes a stream of ours keeps written and not acknowledged
+  - `max_ack_delay_ms: u64` -- milliseconds an ACK may wait (max_ack_delay)
+  - `disable_migration: bool` -- the peer must not move to another address
+  - `token: Vec<u8>` -- a client: a NEW_TOKEN token of an earlier connection to this server
+  - `reset_key: [u8; 32]` -- the key of the stateless reset tokens of our connection IDs (endpoint::reset_token): secret
+    and random, the same as the endpoint's Policy::reset_key so a server that lost a
+    connection can still reset it; all zeros (the default): a key of this connection's own
+    from its seed (unguessable tokens, but no stateless reset after the state is gone)
+  - `app_context: Vec<u8>` -- a server: what 0-RTT depends on beyond the transport parameters (HTTP/3's settings): a
+    ticket is taken for 0-RTT only where this is the same as when it was made.  Empty by
+    default (nothing beyond the transport parameters is compared): a program that changes
+    settings its 0-RTT depends on puts them here (h3::Config::early_context; netio's
+    H3Server adds its own)
+  - `preferred_address: Option<(Option<([u8; 4], u16)>, Option<([u8; 16], u16)>)>` -- a server: the address it asks the client to move to (RFC 9000 9.6).  The program has to take
+    datagrams there too (netio's server has one socket and refuses it)
+  - `key_update_packets: u64` -- a key update after this many packets of one key (0: only at the limit of the keys)
+  - `mtu_discovery: bool` -- look for a path that takes datagrams larger than 1200 bytes
+  - `grease: bool` -- a reserved transport parameter and reserved version numbers now and then (RFC 9000 18.1)
+
+- **`enum Event`**
+  what happened on a connection, for the program (take_events)
+  - `Connected` -- the handshake is complete: streams of 1-RTT may go
+  - `EarlyData(Early)` -- a client's 0-RTT was taken or refused (data refused is sent again under 1-RTT)
+  - `Opened(u64)` -- the peer opened a stream
+  - `Readable(u64)` -- a stream has data or its end to read
+  - `Writable(u64)` -- a stream of ours takes more data
+  - `Reset { id: u64, code: u64 }` -- the peer reset its sending half of a stream
+  - `Stopped { id: u64, code: u64 }` -- the peer asked us to stop sending on a stream (we reset it with the same code)
+  - `NewToken(Vec<u8>)` -- a client: a token for a later connection to this server (NEW_TOKEN)
+  - `CidNew(Vec<u8>)` -- a connection ID of ours that packets may come to now, and one they no longer come to
+  - `CidRetired(Vec<u8>)`
+  - `Migrated(Addr)` -- the connection moved to this address of the peer (a server) or of ours (a client's
+    migration validated)
+  - `PathFailed(Addr)` -- a new path did not validate in time: the connection is back on the one it came from, to
+    the peer at this address (a client's own move failed: its old socket is the one again)
+  - `Closed { app: bool, code: u64, reason: String, by_peer: bool }` -- the connection ended: by the peer or by us (a transport error, the idle timeout, a
+    stateless reset)
+
+- **`enum StreamError`**
+  why a stream call failed
+  - `Unknown` -- no such stream (never opened, or done and gone), or not this direction of it
+  - `Reset(u64)` -- the peer reset it (its code)
+  - `Stopped(u64)` -- the peer asked us to stop (its code)
+  - `Finished` -- it was ended (FIN or reset) by us
+  - `Closed` -- the connection is over
+
+- **`struct Conn`**
+  a QUIC connection
+
+- **`struct Stats`**
+  counts of a connection
+  - `sent_packets: u64`
+  - `recv_packets: u64`
+  - `lost_packets: u64`
+  - `sent_bytes: u64`
+  - `recv_bytes: u64`
+  - `key_updates: u64`
+  - `early_bytes: u64` -- a server: the bytes of stream data that came in 0-RTT packets
+
+- **`struct First`**
+  what a connection's server knows of the client's first Initial
+  - `dcid: Vec<u8>` -- the Destination Connection ID of the client's Initial (the Initial keys come from it)
+  - `scid: Vec<u8>` -- the client's Source Connection ID
+  - `odcid: Vec<u8>` -- the client's original Destination Connection ID (dcid, or after a Retry the one of its
+    first Initial, from the token)
+  - `retried: bool` -- dcid is the Source Connection ID of our Retry
+  - `validated: bool` -- a token validated the client's address
+  - `from: Addr`
+
+**`impl Conn`**
+
+- **`fn client(cfg: Config, tls: Box<dyn Handshake>, peer: Addr, seed: [u8; 32], now: u64) -> Conn`**
+  a client connecting to `peer`; `tls` is TLS in QUIC's mode for the server's name, with
+  the ALPN protocols and the sessions of 0-RTT
+- **`fn server(cfg: Config, tls: Box<dyn Handshake>, first: &First, seed: [u8; 32], now: u64) -> Conn`**
+  a server's connection for a client's first Initial (endpoint::unknown says whether to
+  make one: its Action::Accept carries `first`); the datagram itself goes to recv next
+- **`fn is_server(&self) -> bool`**
+- **`fn is_established(&self) -> bool`**
+  the handshake is complete
+- **`fn is_closing(&self) -> bool`**
+  closing, draining or closed
+- **`fn is_closed(&self) -> bool`**
+  over: nothing to send or receive any more
+- **`fn is_confirmed(&self) -> bool`**
+  the handshake is confirmed (RFC 9001 4.1.2)
+- **`fn peer(&self) -> Addr`**
+  the peer's current address
+- **`fn fallback(&self) -> Option<Addr>`**
+  the peer's address a move in progress goes back to when the new path fails
+- **`fn path_mtu(&self) -> usize`**
+  the datagram size the path in use takes now (1200 until its MTU search found more)
+- **`fn peer_certs(&self) -> Vec<Vec<u8>>`**
+  the peer's certificate chain from the handshake (DER, leaf first)
+- **`fn alpn(&self) -> Option<Vec<u8>>`**
+  the application protocol (ALPN)
+- **`fn resumed(&self) -> bool`**
+- **`fn early(&self) -> Early`**
+- **`fn stats(&self) -> Stats`**
+- **`fn rtt_us(&self) -> u64`**
+  the RTT estimate (smoothed, microseconds)
+- **`fn local_cids(&self) -> Vec<Vec<u8>>`**
+  the connection IDs of ours packets may come to now
+- **`fn peer_params(&self) -> Option<&Params>`**
+  the peer's transport parameters
+- **`fn preferred_address(&self) -> Option<&PreferredAddress>`**
+  a client: the server's preferred address (RFC 9000 9.6)
+- **`fn take_events(&mut self) -> Vec<Event>`**
+- **`fn has_events(&self) -> bool`**
+- **`fn send_token(&mut self, token: Vec<u8>)`**
+  a server: a NEW_TOKEN token for the client (endpoint::Tokens::new_token)
+- **`fn key_update(&mut self)`**
+  a key update of our own (RFC 9001 6.1), as soon as the last one was acknowledged
+- **`fn close(&mut self, code: u64, reason: &[u8], now: u64)`**
+  ends the connection with the application's error code (a reason for the peer's logs)
+- **`fn migrate(&mut self, now: u64) -> bool`**
+  a client moves to another local address (its socket changed): the next packets go with a
+  new connection ID of the peer's and validate the path (RFC 9000 9.2); false: not now (the
+  handshake is not confirmed, the server forbids it, no spare connection ID, the last move
+  not decided yet -- its failure goes back to the path that worked, which a second move
+  would replace with one not known to -- or a probe of the preferred address running: its
+  answer would move the connection from the old socket's path)
+- **`fn migrate_to_preferred(&mut self, to: Addr, now: u64) -> bool`**
+  a client moves to the server's preferred address (RFC 9000 9.6.1): the address is probed
+  first (PATH_CHALLENGE with its connection ID) while all else stays on the path in use;
+  its PATH_RESPONSE moves the connection there (Event::Migrated), none within three PTOs
+  (1 s at least) leaves it where it is.  false: none, or not now (the address stays for a
+  later call: before the handshake is confirmed, while a move of migrate is undecided)
+- **`fn open(&mut self, bidi: bool) -> Option<u64>`**
+  opens a stream of ours -> its ID.  None: the peer's limit is reached (STREAMS_BLOCKED tells it; a
+  higher one comes without an event of its own: ask again after recv); a client whose handshake is
+  not done and that sends no 0-RTT (nothing is told then: ask again after Event::Connected); the
+  connection is closing
+- **`fn can_open(&self, bidi: bool) -> u64`**
+  streams of ours of a kind that may still be opened now
+- **`fn write(&mut self, id: u64, data: &[u8]) -> Result<usize, StreamError>`**
+  writes to a stream -> the bytes taken (0: its buffer is full; Writable comes when it
+  takes more)
+- **`fn finish(&mut self, id: u64) -> Result<(), StreamError>`**
+  ends a stream of ours (FIN after its data)
+- **`fn reset(&mut self, id: u64, code: u64) -> Result<(), StreamError>`**
+  resets the sending half of a stream (RESET_STREAM)
+- **`fn stop(&mut self, id: u64, code: u64) -> Result<(), StreamError>`**
+  asks the peer to stop sending on a stream (STOP_SENDING); what still comes is dropped
+- **`fn read(&mut self, id: u64, buf: &mut [u8]) -> Result<(usize, bool), StreamError>`**
+  reads a stream -> (bytes, the end reached)
+- **`fn stream_begun(&self, id: u64) -> bool`**
+  something of a stream of the peer's came: data, though what is before it is missing, or its end.
+  (a stream of a higher number opens the lower ones too, of which nothing may have come yet)
+- **`fn readable(&self, id: u64) -> usize`**
+  the bytes a stream has ready to read
+- **`fn send_capacity(&self) -> usize`**
+  the most a stream's send buffer holds (Config::send_buffer), full or not: what a stream
+  takes now is writable's
+- **`fn writable(&self, id: u64) -> usize`**
+  the bytes a stream of ours takes now (its buffer's room; 0 once it ended, was reset or
+  stopped)
+- **`fn stream_count(&self) -> usize`**
+  the streams that exist now
+- **`fn has_stream(&self, id: u64) -> bool`**
+  the stream is still the connection's (not yet gone after both its halves were done) --
+  nothing about what of it was acknowledged
+- **`fn stream_known(&self, id: u64) -> bool`**
+  a stream with a sending half of ours that was ever open: one of ours opened (open), or
+  a bidirectional one the peer opened -- gone since or not; not one never opened, nor a
+  unidirectional one of the peer's
+- **`fn stream_aborted(&self, id: u64) -> Option<StreamError>`**
+  a stream of ours the connection still has, its sending half reset before all of it was
+  acknowledged: Reset with the program's code, Stopped with the code of the peer's
+  STOP_SENDING it answered (None: not reset, or reset after everything was acknowledged,
+  or gone)
+- **`fn stream_sent(&self, id: u64) -> bool`**
+  every byte written to a stream of ours so far was acknowledged, the end too when it was written;
+  a stream gone: true.  After a reset it is true once the RESET_STREAM was acknowledged (at once
+  when all bytes were before it): the stream is settled then, its bytes need not have arrived --
+  stream_aborted tells the two apart while the connection still has it
+- **`fn timeout(&self) -> Option<u64>`**
+  when on_timeout should run next (None: no timer)
+- **`fn on_timeout(&mut self, now: u64)`**
+- **`fn next_on_old_socket(&mut self)`**
+  a client that still reads the socket it used before its move (migrate): the datagram recv
+  takes next came there.  Its PATH_CHALLENGEs are answered on that path (RFC 9000 8.2.2):
+  send_old has the datagrams to send by that socket, until the move is decided
+- **`fn recv(&mut self, datagram: &mut [u8], from: Addr, now: u64)`**
+  a datagram from `from`
+- **`fn send_old(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>`**
+  the next datagram to send by the socket a client used before its move (None: nothing now):
+  the PATH_RESPONSEs to the PATH_CHALLENGEs that came there (next_on_old_socket), and nothing
+  else, so the server does not take the client to be back there (RFC 9000 9.1)
+- **`fn send(&mut self, buf: &mut [u8], now: u64) -> Option<(usize, Addr)>`**
+  the next datagram -> its length in `buf` and the address it goes to (None: nothing now;
+  timeout() says when to look again)
+
 ## eapm
 
 *EAP-MD5 and EAP-PWD as peer and server state machines without I/O* -- crate root [`lib/eapm/lib.rs`](../lib/eapm/lib.rs)
@@ -58743,16 +61136,20 @@ goes on to the one a Nak names if it has it; with none left, it answers with Fai
 
 ## netfs
 
-*files on servers: S3 (SigV4) and WebDAV clients on netio, ranges, checked listings* -- crate root [`lib/netfs/src/lib.rs`](../lib/netfs/src/lib.rs)
+*files on servers: S3 (SigV4), WebDAV and SFTP clients on netio, ranges, checked listings* -- crate root [`lib/netfs/src/lib.rs`](../lib/netfs/src/lib.rs)
 
 ```text
 netfs -- remote files: clients for S3 and the other object stores that speak its API (SigV4)
-and for WebDAV, on netio's HTTP client
+and for WebDAV, on netio's HTTP client, and for SFTP over any netio::Stream (an SSH channel)
 
   dav        Dav::new(Config, netio::client::Client): get, get_range, put, mkcol, move_to,
              delete (delete_if), list (PROPFIND Depth 1, checked like S3's listings), stat,
              lock / refresh / unlock, options (its classes); Basic authentication (over https
              or to this machine, never in the clear to another)
+  sftp       Sftp::new(stream) / Sftp::connect(connector): stat, read_file, read_range,
+             write_file (in flight, fsync, its size checked), list, mkdir, remove (remove_if),
+             rmdir, rename (posix-rename: atomic replace), realpath; new sessions after a
+             broken connection; sftp::proto, the protocol without I/O for both sides
   s3         Bucket::new(Config, netio::client::Client): get, get_range, head, put, delete
              (put_if / delete_if), list (ListObjectsV2, every page; a listing found broken
              is an error, never a part of one -- one whose server counts less in KeyCount
@@ -58761,7 +61158,7 @@ and for WebDAV, on netio's HTTP client
              for MinIO, Ceph, Garage, R2 ...
   sigv4      AWS Signature Version 4 on the headers: Credentials, sign, its steps
   Error      what a call of this crate ends with (NotFound, Exists, Locked, Denied, Server,
-             Protocol, Http, Stopped)
+             Protocol, Http, Connection, Stopped)
   Retry      how often an idempotent request is tried again after a transient failure (the
              connection, 500 / 502 / 503 / 504, 429, S3's SlowDown) and how long it waits;
              the _if calls ask the caller before every try, the first too (a write it may no
@@ -58801,6 +61198,7 @@ page without KeyCount, or one counting the keys alone, can leave entries out uns
   - `Protocol(String)` -- an answer that breaks the protocol: a listing cut short, a range that is not the one
     asked for, a length that does not match, XML that does not parse
   - `Http(HttpError)` -- the connection, TLS, the HTTP layer (netio's error)
+  - `Connection(String)` -- a connection that is not HTTP broke (SFTP: the channel ended, a read timed out)
   - `Stopped` -- the caller's `go` said no before the first try: nothing was sent
 
 - **`type Result<T> = core::result::Result<T, Error>`**
@@ -59164,6 +61562,365 @@ GET, HEAD, PUT of the same bytes, DELETE).
   compared with the one asked with: a caller that goes through the pages itself keeps the
   tokens before and stops at one that comes again (list does).
 
+### `netfs/src/sftp/mod.rs`
+
+Source: [`lib/netfs/src/sftp/mod.rs`](../lib/netfs/src/sftp/mod.rs)
+
+```text
+sftp -- an SFTP client (version 3, what OpenSSH's sftp-server speaks) over any netio::Stream:
+the channel of an SSH session (netio::ssh::Client::session) or a test's socket
+
+  Sftp::new(stream) / Sftp::connect(connector)   one session; or sessions from a connector,
+                                   made again when a connection breaks (Retry)
+  .with_retry(Retry) / .with_timeout(ms) / .with_window(n)
+  sftp.extensions() / has(name)    what the server named in VERSION
+  sftp.stat(path) -> Option<Attrs>
+  sftp.read_file(path) -> Option<bytes>        sftp.read_range(path, off, len)
+  sftp.write_file(path, data, Write { exclusive, fsync }) -> synced
+  sftp.write_file_if(.., go)       tried again after a broken connection only while go() says so
+                                   -- an exclusive write not once its OPEN is sent (it may
+                                   have made the file: the connection's error, the caller
+                                   takes a new name); new sessions before that follow Retry
+  sftp.list(dir) -> Vec<Name>      (without "." and ".."; NotFound)
+  sftp.mkdir(path) -> bool         false: a folder is there already
+  sftp.remove(path) / rmdir(path)  one that is not there is fine
+  sftp.remove_if(path, go)         tried again after a broken connection only while go() says so
+  sftp.rename(from, to, replace)   replace: posix-rename@openssh.com (rename(2), atomic);
+                                   without: the protocol's RENAME, which refuses a target;
+                                   not tried again after a broken connection (sftp.retry())
+  sftp.realpath(path)
+  proto                            the protocol without I/O (both sides)
+
+Reads and writes keep `window` requests in flight (16 of up to 64 KiB, less where the server
+names smaller limits with limits@openssh.com).  A READ may answer fewer bytes than asked
+without being at the end: the rest is asked for again; data after an EOF, more data than
+asked, an answer to no request, a packet over proto::MAX_PACKET are protocol errors.  A
+write is checked: the file's size afterwards must be the bytes written, and CLOSE must
+succeed (a server reports a failed write there too).  Statuses: NO_SUCH_FILE is NotFound,
+PERMISSION_DENIED Denied, the others Server { status: the code, code: its name, message }.
+
+One operation at a time per Sftp (a Mutex; threads wait for each other).  A connection that
+breaks (the stream ends or a read waits longer than the timeout) is Error::Connection; with a
+connector the operation is tried again on a new session, as Retry says -- every operation but
+rename, which is not idempotent: tried again after one the server did carry out (its answer
+lost), it would find its source gone (NotFound), so it is the caller's to try again
+(Sftp::retry); and an exclusive write once its OPEN is sent (that OPEN may have made the file,
+and a second one with EXCL would be refused by it: the caller takes a new name).  New sessions
+that could not be made before an operation went out follow Retry for every one.  A protocol error ends the session too, without a second try.
+```
+
+- **`type Connector = Box<dyn Fn() -> Result<Box<dyn Stream>> + Send + Sync>`**
+  makes the stream of a new session (an SSH channel with sftp-server on it)
+
+- **`struct Write`**
+  how write_file writes
+  - `exclusive: bool` -- refuse a file that is there (OPEN with EXCL)
+  - `fsync: bool` -- fsync@openssh.com before CLOSE, where the server has it
+
+- **`struct Sftp`**
+  an SFTP client: one session, or sessions from a connector
+
+**`impl Sftp`**
+
+- **`fn new(stream: Box<dyn Stream>) -> Result<Sftp>`**
+  a session over `stream` (its INIT and VERSION now); no second session when it breaks
+- **`fn connect(connect: Connector) -> Result<Sftp>`**
+  sessions from `connect`: the first now, another one whenever a connection broke
+- **`fn retry(&self) -> Retry`**
+  the tries of this client (for a caller that tries a rename again itself)
+- **`fn with_retry(mut self, r: Retry) -> Sftp`**
+  tries of an operation whose connection broke (with a connector)
+- **`fn with_timeout(mut self, ms: u32) -> Sftp`**
+  the longest a read or write of the stream waits (30 s); for the sessions made from here on
+  and the one there is
+- **`fn with_window(mut self, n: usize) -> Sftp`**
+  READs and WRITEs in flight (16)
+- **`fn extensions(&self) -> Result<Vec<String>>`**
+  the extensions the server named
+- **`fn has(&self, name: &str) -> Result<bool>`**
+- **`fn stat(&self, path: &str) -> Result<Option<Attrs>>`**
+  a file's or folder's attributes (following a link); None when it is not there
+- **`fn read_file(&self, path: &str) -> Result<Option<Vec<u8>>>`**
+  a whole file; None when it is not there
+- **`fn read_range(&self, path: &str, off: u64, len: usize) -> Result<Vec<u8>>`**
+  `len` bytes from `off`, fewer only where the file ends; NotFound when it is not there
+- **`fn write_file(&self, path: &str, data: &[u8], how: Write) -> Result<bool>`**
+  Write a file (made or emptied first; `exclusive`: refused when it is there) -> whether it
+  was synced (fsync@openssh.com asked for and offered).  Its size afterwards must be the
+  bytes written, and CLOSE must succeed.  An exclusive write is not tried again after a
+  connection that broke once its OPEN was sent, whatever Retry allows: the OPEN may have made
+  the file (also where the answer was lost), and whose file the name holds then cannot be
+  told -- the connection's error is the answer, and a caller that tries again takes a new
+  name.  New sessions that could not be made before the OPEN follow Retry as for any call.
+- **`fn write_file_if(&self, path: &str, data: &[u8], how: Write, go: &dyn Fn() -> bool) -> Result<bool>`**
+  write_file, asking `go` before every try, the first too (Stopped before the first), and
+  before it is tried again after a broken connection (the connection's error then; a renewal
+  of a lock object: not after lost_ms)
+- **`fn list(&self, dir: &str) -> Result<Vec<Name>>`**
+  the entries of a folder, without "." and ".."; NotFound when it is not there
+- **`fn mkdir(&self, path: &str) -> Result<bool>`**
+  make a folder (only the owner's) -> false when a folder is there already
+- **`fn remove(&self, path: &str) -> Result<()>`**
+  remove a file; one that is not there is fine
+- **`fn remove_if(&self, path: &str, go: &dyn Fn() -> bool) -> Result<()>`**
+  remove, asking `go` before every try, the first too: a removal the caller may no longer
+  make (cas: its lock lost meanwhile) is not sent (Stopped) or not tried again after a
+  broken connection (the failure is the answer)
+- **`fn rmdir(&self, path: &str) -> Result<()>`**
+  remove an empty folder; one that is not there is fine
+- **`fn rename(&self, from: &str, to: &str, replace: bool) -> Result<()>`**
+  Rename a file.  `replace`: posix-rename@openssh.com, which replaces a target atomically
+  (Server { SSH_FX_OP_UNSUPPORTED } where the server has not got it); without: RENAME,
+  which the server refuses when the target is there.  Not tried again after a broken
+  connection: a rename the server carried out whose answer was lost would find its source
+  gone (NotFound); Sftp::retry for a caller's own tries.
+- **`fn rename_if(&self, from: &str, to: &str, replace: bool, go: &dyn Fn() -> bool) -> Result<()>`**
+  rename, asking `go` once the session is there, right before it is sent (Stopped: not
+  sent) -- a caller that may lose its right to rename meanwhile (cas: its lock, while a new
+  session is made) sends nothing then.  Not tried again, as rename.
+- **`fn realpath(&self, path: &str) -> Result<String>`**
+  the server's absolute form of a path ("." : the folder the session starts in)
+
+- **`fn connector(f: impl Fn() -> Result<Box<dyn Stream>> + Send + Sync + 'static) -> Connector`**
+  the box of a connector (for Sftp::connect)
+
+### `netfs/src/sftp/proto.rs`
+
+Source: [`lib/netfs/src/sftp/proto.rs`](../lib/netfs/src/sftp/proto.rs)
+
+```text
+proto -- the SFTP protocol, version 3 (draft-ietf-secsh-filexfer-02, what OpenSSH speaks), as
+bytes and back, without I/O, for both sides
+
+  init(version) / version_packet(version, extensions)   the first packet of each side
+  request(id, &Request) / reply(id, &Reply)              packets, with their length
+  parse_init / parse_version / parse_request / parse_reply   a packet's body (after its
+                                                        length) -> what it says
+  Framer          bytes from the stream -> whole packets (MAX_PACKET at most)
+  Attrs           size, uid / gid, permissions, access and modification time, extensions
+  codes::*           status codes; open::*  flags of OPEN; EXT_*  the OpenSSH extensions used
+
+Everything a peer sends is bounded: a packet's length (MAX_PACKET), every string by what is
+left of its packet, the entries of a NAME and the extensions by the bytes they need at least;
+a packet with bytes left over or too few is an error.  Names are bytes on the wire; paths and
+file names are UTF-8, and one that is not is refused, never changed (U+FFFD for a byte that is
+no letter could stand for another file); other text (messages, long names) is read leniently.
+```
+
+```rust
+/// the version this speaks
+VERSION: u32 = 3
+/// a packet longer than this is refused (OpenSSH's sftp-server takes 256 KiB)
+MAX_PACKET: usize = 1 << 20
+/// the packet type SSH_FXP_INIT
+INIT: u8 = 1
+/// the packet type SSH_FXP_VERSION
+VERSION_PACKET: u8 = 2
+/// the packet type SSH_FXP_OPEN
+OPEN: u8 = 3
+/// the packet type SSH_FXP_CLOSE
+CLOSE: u8 = 4
+/// the packet type SSH_FXP_READ
+READ: u8 = 5
+/// the packet type SSH_FXP_WRITE
+WRITE: u8 = 6
+/// the packet type SSH_FXP_LSTAT
+LSTAT: u8 = 7
+/// the packet type SSH_FXP_FSTAT
+FSTAT: u8 = 8
+/// the packet type SSH_FXP_SETSTAT
+SETSTAT: u8 = 9
+/// the packet type SSH_FXP_FSETSTAT
+FSETSTAT: u8 = 10
+/// the packet type SSH_FXP_OPENDIR
+OPENDIR: u8 = 11
+/// the packet type SSH_FXP_READDIR
+READDIR: u8 = 12
+/// the packet type SSH_FXP_REMOVE
+REMOVE: u8 = 13
+/// the packet type SSH_FXP_MKDIR
+MKDIR: u8 = 14
+/// the packet type SSH_FXP_RMDIR
+RMDIR: u8 = 15
+/// the packet type SSH_FXP_REALPATH
+REALPATH: u8 = 16
+/// the packet type SSH_FXP_STAT
+STAT: u8 = 17
+/// the packet type SSH_FXP_RENAME
+RENAME: u8 = 18
+/// the packet type SSH_FXP_STATUS
+STATUS: u8 = 101
+/// the packet type SSH_FXP_HANDLE
+HANDLE: u8 = 102
+/// the packet type SSH_FXP_DATA
+DATA: u8 = 103
+/// the packet type SSH_FXP_NAME
+NAME: u8 = 104
+/// the packet type SSH_FXP_ATTRS
+ATTRS: u8 = 105
+/// the packet type SSH_FXP_EXTENDED
+EXTENDED: u8 = 200
+/// the packet type SSH_FXP_EXTENDED_REPLY
+EXTENDED_REPLY: u8 = 201
+/// rename that replaces the target atomically (rename(2))
+EXT_POSIX_RENAME: &str = "posix-rename@openssh.com"
+/// fsync of an open file
+EXT_FSYNC: &str = "fsync@openssh.com"
+/// the server's limits: packet, read and write lengths, open handles
+EXT_LIMITS: &str = "limits@openssh.com"
+```
+
+- **`struct Attrs`**
+  the attributes of a file
+  - `size: Option<u64>`
+  - `uid_gid: Option<(u32, u32)>`
+  - `perm: Option<u32>` -- the mode with the file type (0o040000: a folder)
+  - `times: Option<(u32, u32)>` -- (access, modification) in seconds since 1970
+  - `ext: Vec<(String, Vec<u8>)>`
+
+**`impl Attrs`**
+
+- **`fn is_dir(&self) -> bool`**
+  whether the mode says folder
+- **`fn is_file(&self) -> bool`**
+  whether the mode says regular file (no mode: taken for one)
+- **`fn mtime(&self) -> Option<i64>`**
+  the modification time, seconds since 1970
+
+- **`enum Request`**
+  what a client asks
+  - `Open { path: String, flags: u32, attrs: Attrs }`
+  - `Close { handle: Vec<u8> }`
+  - `Read { handle: Vec<u8>, off: u64, len: u32 }`
+  - `Write { handle: Vec<u8>, off: u64, data: Vec<u8> }`
+  - `Lstat(String)`
+  - `Fstat(Vec<u8>)`
+  - `Setstat { path: String, attrs: Attrs }`
+  - `Fsetstat { handle: Vec<u8>, attrs: Attrs }`
+  - `Opendir(String)`
+  - `Readdir(Vec<u8>)`
+  - `Remove(String)`
+  - `Mkdir { path: String, attrs: Attrs }`
+  - `Rmdir(String)`
+  - `Realpath(String)`
+  - `Stat(String)`
+  - `Rename { from: String, to: String }`
+  - `Extended { name: String, data: Vec<u8> }` -- an extension by its name and its own bytes
+
+- **`struct Name`**
+  an entry of a NAME answer
+  - `name: String`
+  - `long: String` -- as `ls -l` would show it
+  - `attrs: Attrs`
+
+- **`enum Reply`**
+  what a server answers
+  - `Status { code: u32, message: String }`
+  - `Handle(Vec<u8>)`
+  - `Data(Vec<u8>)`
+  - `Name(Vec<Name>)`
+  - `Attrs(Attrs)`
+  - `Extended(Vec<u8>)` -- an extension's answer, its own bytes
+
+- **`fn init(version: u32) -> Vec<u8>`**
+  a client's INIT
+
+- **`fn version_packet(version: u32, ext: &[(String, Vec<u8>)]) -> Vec<u8>`**
+  a server's VERSION with its extensions
+
+- **`fn request(id: u32, r: &Request) -> Vec<u8>`**
+  a request as a packet (with its length)
+
+- **`fn reply(id: u32, r: &Reply) -> Vec<u8>`**
+  an answer as a packet (with its length)
+
+- **`fn ext_paths(a: &str, b: &str) -> Vec<u8>`**
+  the bytes of the OpenSSH extensions' requests: two paths (posix-rename), a handle (fsync)
+
+- **`fn ext_handle(h: &[u8]) -> Vec<u8>`**
+
+- **`fn ext_limits(v: (u64, u64, u64, u64)) -> Vec<u8>`**
+  limits@openssh.com's answer: (max packet, max read, max write, max open handles)
+
+- **`fn parse_limits(d: &[u8]) -> Result<(u64, u64, u64, u64)>`**
+
+- **`fn parse_ext_paths(d: &[u8]) -> Result<(String, String)>`**
+  (the two paths of posix-rename) or (the handle of fsync) from an extension's bytes
+
+- **`fn parse_ext_handle(d: &[u8]) -> Result<Vec<u8>>`**
+
+- **`fn parse_init(body: &[u8]) -> Result<u32>`**
+  INIT's version (a server's side)
+
+- **`fn parse_version(body: &[u8]) -> Result<(u32, Vec<(String, Vec<u8>)>)>`**
+  VERSION's version and extensions
+
+- **`fn parse_request(body: &[u8]) -> Result<(u32, Request)>`**
+  a request (a server's side)
+
+- **`fn parse_reply(body: &[u8]) -> Result<(u32, Reply)>`**
+  an answer (a client's side)
+
+- **`struct Framer`**
+  Bytes from a stream into whole packets: push what came, take packets (their bodies, after
+  the length) while there are; a length over `max` is an error.
+
+**`impl Framer`**
+
+- **`fn new(max: usize) -> Framer`**
+- **`fn push(&mut self, bytes: &[u8])`**
+- **`fn next(&mut self) -> Result<Option<Vec<u8>>>`**
+  the next whole packet's body, if one is there
+- **`fn pending(&self) -> usize`**
+  bytes that came and are no whole packet yet
+
+**`mod codes`**
+
+status codes
+
+```rust
+/// the status SSH_FX_OK
+OK: u32 = 0
+/// the status SSH_FX_EOF
+EOF: u32 = 1
+/// the status SSH_FX_NO_SUCH_FILE
+NO_SUCH_FILE: u32 = 2
+/// the status SSH_FX_PERMISSION_DENIED
+PERMISSION_DENIED: u32 = 3
+/// the status SSH_FX_FAILURE
+FAILURE: u32 = 4
+/// the status SSH_FX_BAD_MESSAGE
+BAD_MESSAGE: u32 = 5
+/// the status SSH_FX_NO_CONNECTION
+NO_CONNECTION: u32 = 6
+/// the status SSH_FX_CONNECTION_LOST
+CONNECTION_LOST: u32 = 7
+/// the status SSH_FX_OP_UNSUPPORTED
+OP_UNSUPPORTED: u32 = 8
+```
+
+- **`fn name(code: u32) -> &'static str`**
+  "SSH_FX_FAILURE" for messages
+
+**`mod open`**
+
+flags of OPEN
+
+```rust
+/// OPEN: SSH_FXF_READ
+READ: u32 = 0x01
+/// OPEN: SSH_FXF_WRITE
+WRITE: u32 = 0x02
+/// OPEN: SSH_FXF_APPEND
+APPEND: u32 = 0x04
+/// OPEN: SSH_FXF_CREAT
+CREAT: u32 = 0x08
+/// OPEN: SSH_FXF_TRUNC
+TRUNC: u32 = 0x10
+/// OPEN: SSH_FXF_EXCL
+EXCL: u32 = 0x20
+```
+
 ### `netfs/src/sigv4.rs`
 
 Source: [`lib/netfs/src/sigv4.rs`](../lib/netfs/src/sigv4.rs)
@@ -59250,6 +62007,8 @@ format "bcrepo-1")
                                         layout of a folder, lock objects (remote/lock.rs)
   remote::DavStore::new(dav, prefix)    in a WebDAV folder (netfs::dav): files written to tmp/
                                         and moved into place, the server's LOCK or lock objects
+  remote::SftpStore::new(sftp, root)    in an SFTP folder (netfs::sftp): written to tmp/,
+                                        fsync@openssh.com, posix-rename onto the name
   repo.writer() -> Writer               put(kind, bytes) / put_stream(reader) -> chunk ids,
                                         finish() (packs and indexes are durable);
                                         finish_unsaved() -> (stats, Unsaved): the same, and
@@ -59595,12 +62354,13 @@ BLOB_OVERHEAD: usize = 2 + 24 + 16
 Source: [`lib/cas/remote/mod.rs`](../lib/cas/remote/mod.rs)
 
 ```text
-remote -- stores for repositories on servers: S3 (and services with its API) and WebDAV, on
-netfs's clients
+remote -- stores for repositories on servers: S3 (and services with its API), WebDAV and SFTP,
+on netfs's clients
 
   S3Store::new(bucket, prefix)    a repository below a prefix of an S3 bucket
                                   (netfs::s3::Bucket over the caller's netio client)
   DavStore::new(dav, prefix)      a repository in a folder of a WebDAV server (netfs::dav)
+  SftpStore::new(sftp, root)      a repository in a folder of an SFTP server (netfs::sftp)
   lock                            the lock of a repository in such a store: lock objects
                                   under locks/, written and listed (LockRoom, acquire), or
                                   a lock the server keeps (LockKeeper, hold); LockState,
@@ -59610,6 +62370,11 @@ netfs's clients
                                   "snapshots/<id>.snap" -- the layout of Folder
   name_at(kind, path)             the name of the object of a kind at such a path (None for
                                   anything else)
+  tmp_suffix, ASIDE, aside_of     names in tmp/ (WebDAV, SFTP): the time before a random part;
+                                  an old version moved aside while repo.json or a snapshot is
+                                  replaced ("<file>.old.<suffix>") and whose object it is;
+  tmp_name, Own, CLOCK            what in tmp/ is a store's own (uploads, old versions aside,
+                                  SFTP's clock probes): anything else there is left alone
 
 One layout for all stores: a folder repository copied to a bucket as it is (rclone, aws s3
 sync) opens there, and back.  The lock is the exception: Folder's LOCK file is the file
@@ -59972,6 +62737,86 @@ those -- a stale one of a create that crashed is passed over); S3 has no folders
 - **`fn with_lock_times(mut self, t: LockTimes) -> S3Store`**
   the times of the lock (LockTimes::default: 30 minutes until a lock is stale)
 - **`fn bucket(&self) -> &Bucket`**
+
+### `cas/remote/sftp.rs`
+
+Source: [`lib/cas/remote/sftp.rs`](../lib/cas/remote/sftp.rs)
+
+```text
+sftp -- SftpStore: a repository in a folder of an SFTP server (OpenSSH's sftp-server, a NAS,
+a hosting account), through netfs::sftp::Sftp
+
+  SftpStore::new(sftp, "backups/office")   relative to the folder the session starts in, or
+                                           absolute ("/srv/backup/office")
+  .with_lock_times(LockTimes)
+  .allow_unsynced()                        a server without fsync@openssh.com: puts that are
+                                           not durable (else refused)
+  store.sftp()
+
+Objects as Folder lays them out (remote::object_path) below the folder; tmp/ for files on
+their way, locks/ for lock objects.
+
+A put: the file in tmp/ made exclusively (OPEN with CREAT and EXCL, only the owner's), written,
+synced with fsync@openssh.com, its size checked, then renamed onto the object's name with
+posix-rename@openssh.com -- rename(2) on the server, which replaces a file atomically.  A
+server without fsync@openssh.com cannot make a put durable (the Store rule), so its puts are
+refused unless the caller takes that on (allow_unsynced).  A server without posix-rename gets
+the protocol's RENAME, which only takes a free name: a file that is there (repo.json and a snapshot saved again, the files a repository
+replaces) is then replaced as DavStore replaces those two -- the old version moved aside
+(tmp/<file>.old.<time><random>), the new one renamed onto the free name, the old one removed; a
+failure moves the old one back (only while the lock is held: an attempt -- a rename of the new
+one carried out whose answer was lost and could not be confirmed leaves the new version in
+place while the put fails, which the Store rule allows: the write may have gone through), and
+where it stays, get and list
+read repo.json and snapshots from tmp/ while they are missing and the next holder of the lock
+puts any of them back.  As in DavStore, a reader that finds neither looks at the place again,
+and a delete removes the old versions aside first.  A new version that never got in place is never read.  A
+rename is not idempotent, so netfs does not try it again: the store does, while its source is
+there and the lock still held (asked before every try).  SFTP has no fsync of a folder
+(fsync@openssh.com takes file handles alone): a rename and a REMOVE survive a crash of the
+server as far as its file system keeps them, so after one an object whose put returned may be
+missing and one whose delete returned may be back (a gc's index of a deleted pack among them:
+Repo neither loads nor keeps an index whose pack is gone) -- the durability the Store asks of
+puts and deletes that no SFTP server can be asked for, and so no reason to refuse every server
+(allow_unsynced is for the file's own sync).  Nor can the store settle a request of a session
+that broke: the server may still carry it out later (a RENAME moving aside what a later try
+put in place, say); SFTP has no rename bound to the file it found.
+
+The lock: lock objects under locks/ (remote::lock), each written whole again to renew it.  SFTP
+tells no time of the server's: its clock is the modification time of a small file written to
+tmp/ for each listing of the locks (tmp/clock.<suffix>, removed again), so the times compared are the server's
+file system's on both sides; it is asked before the lock objects are listed (a slow listing
+makes nothing older).  Taking the lock, the store puts back what was moved aside and is
+missing, removes what was moved aside of an object that is there, and removes uploads and
+probes of the clock in tmp/ older than a day (the store knows its files by name alone,
+remote::tmp_name: tmp/ is the store's, and a file of another's there that has one of its
+names -- <object file>.<24 hex digits>, <object file>.old.<24 hex digits>,
+clock.<24 hex digits> -- is taken for its own; any other name is never removed) -- each removal asking the lock first, stopping once it
+is lost (and then no lock is handed out).  As in DavStore, tidying is best effort: a lock
+taken says nothing of a tidy tmp/.  As in DavStore, every removal asks the write's lock before its
+first try, a replacement removes older versions aside first, get_range of repo.json and
+snapshots sees what get sees, and init takes a crashed create's leftovers for no repository
+(anything else in locks/ or tmp/ is somebody's: NotEmpty);
+the upload to tmp/ goes, and is tried again, only under the write's lock, and puts and deletes
+of repo.json and snapshots through one store never interleave.  Deletes are tried again only while the lock is held.  Listings are
+READDIR to the end; one that breaks off is an error, never a part (gc).  A folder that is not
+there has no objects, as in Folder.
+```
+
+- **`struct SftpStore`**
+  a repository in a folder of an SFTP server
+
+**`impl SftpStore`**
+
+- **`fn new(sftp: Sftp, root: &str) -> SftpStore`**
+  the repository in the folder `root` of `sftp` ("" for the session's folder)
+- **`fn allow_unsynced(mut self) -> SftpStore`**
+  Puts on a server without fsync@openssh.com, where none is durable: a crash of the server
+  may lose an object whose put returned (the Store rule asks otherwise).  Without this such
+  a server's puts are refused.
+- **`fn with_lock_times(mut self, t: LockTimes) -> SftpStore`**
+  the times of the lock (LockTimes::default: 30 minutes)
+- **`fn sftp(&self) -> &Sftp`**
 
 ### `cas/snapshot.rs`
 
@@ -79541,6 +82386,12 @@ target as the queries (checked by physicstest's checksums).
 - **`fn set_iso(&mut self, id: BodyId, iso: Iso) -> bool`**
   put the body somewhere else (teleport) -> false when the id is dead.  It wakes, and so does what touched
   it.
+- **`fn set_moved(&mut self, id: BodyId, from: Iso, to: Iso) -> bool`**
+  Put the body where a step left it, `to`, with the motion that step gave it, from `from`: with
+  [`Simulation::set_world_motion`] on, the World knows the body as moving until the next step, as after the step
+  itself, so a [`crate::CharacterController`] that stood on it is carried on.  For a game that saves between two
+  steps and goes on from there; without set_world_motion it is [`Simulation::set_iso`] with `to`.  -> false when
+  the id is dead
 - **`fn set_velocity(&mut self, id: BodyId, linear: Vec3, angular: Vec3) -> bool`**
   set the velocities (m/s, rad/s) -> false when the id is dead; a static body has none
 - **`fn apply_impulse(&mut self, id: BodyId, impulse: Vec3, point: Vec3) -> bool`**
@@ -80609,6 +83460,8 @@ tick, input actions, camera controllers; without a GPU, so a game's server runs 
                  letterbox bars, effects at ticks; sampled per tick, skippable (TimelinePlayer)
   save           (game 2 wave 3c) a saved game as bytes: header, sections, CRC-32, migration; SaveId and
                  Persist for the World's components the app chooses
+  worldstate     (GAME2 before wave 5, S33) what the files of such a world are, what a new bake of it changed: a running game
+                 takes it over without loading all again
   cells          (GAME2 wave 3a) a large world in square cells (Grid, CellId) loaded around focus points and dropped
                  behind them (Streamer: radii with hysteresis, nearest first, a budget per update, decoded on Assets),
                  their static colliders in a physics::World (CellColliders), the drawing origin that follows the
@@ -80648,6 +83501,10 @@ counts and unloading (docs/GAMECORE.md "Assets")
   assets.update() -> Vec<Change> finished decodes become Ready or Failed; assets nobody holds a handle of (for
                                  `linger` updates) are unloaded: their value goes, their path is forgotten;
                                  what happened, for those who keep something per asset (the GPU's copies)
+  (GAME2 before wave 5, S33) files that are made anew while a game runs: assets.expect(path, stamp) refuses a file that is not
+                                 the one meant (Asset::stamp), assets.restart(&h) reads an entry again whatever it is doing,
+                                 assets.forget(path) lets the next load of a path read it anew beside the old entry,
+                                 assets.reload_error(&h) says why a reload kept the old value
   Handle<T>                      a reference: Clone counts one more, Drop one less; AssetId (index, generation)
                                  names the entry, also after it is gone (a stale id finds nothing)
 
@@ -80660,6 +83517,9 @@ the same frames on every target loads with Loading::Frames.
   a kind of asset: how a file's bytes become its value (on a worker thread)
   - `fn decode(bytes: &[u8], files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> Result<Self, String>`
     decode `bytes` (the file at the handle's path); `files` reads a file beside it by a relative name (None: none)
+  - `fn stamp(bytes: &[u8]) -> u64`
+    (GAME2 before wave 5, S33) which file this is, for Assets::expect: a number that another content of the file changes.
+    FNV-1a over the bytes unless a kind has a cheaper one (a cell file: the hash in its header, which its decode checks)
 
 - **`struct Bytes(pub Vec<u8>)`**
   the raw bytes of a file (an Asset for anything a game decodes itself)
@@ -80718,6 +83578,20 @@ the same frames on every target loads with Loading::Frames.
 
 - **`fn new(mode: Loading) -> Assets<T>`**
   an empty store that decodes as `mode` says
+- **`fn expect(&mut self, path: &str, stamp: Option<u64>)`**
+  (GAME2 before wave 5, S33) the file of `path` has to have this stamp (Asset::stamp; None: any file again): one that has
+  another is refused as one that does not decode, by every read that begins after this.  For files that are made anew
+  while a game reads them: a game that knows which ones belong together (worldstate::WorldState) takes no other
+- **`fn expect_any(&mut self)`**
+  (S33) no path is expected to be a certain file any more
+- **`fn forget(&mut self, path: &str)`**
+  (S33) the next load of `path` reads its file anew, as another entry; who holds the one so far keeps it (its value, its
+  id), and it is unloaded as any other once nobody does
+- **`fn reload_error(&self, h: &Handle<T>) -> Option<&str>`**
+  (S33) why the last reload of an asset kept its old value (None: it took the new one, or is still running)
+- **`fn restart(&mut self, h: &Handle<T>)`**
+  (S33) as reload, but for an asset that is being read as well: that read is given up (its file may be the old one, or have
+  changed meanwhile) and begins again; a value so far stays until the new one has come
 - **`fn mode(&self) -> Loading`**
   how it decodes
 - **`fn set_linger(&mut self, updates: u32)`**
@@ -81263,6 +84137,14 @@ PACK_HASH_AT: usize = 32
   - `materials: Vec<PackMaterial>`
   - `textures: Vec<PackTexture>`
 
+- **`fn renumber_materials(b: &[u8], map: &[u32], codec: Option<CellCodec>) -> Result<Vec<u8>, FormatError>`**
+  (GAME2 before wave 5, S33) A cell file with the materials of its instances numbered anew: material m becomes map[m]; every
+  other byte of the cell stays (nothing is decoded and written again but the instances and the header's counts and hash), so
+  the result is the file CellData::encode or encode_compact gives for the same cell with those materials.  For a world put
+  together from cells baked apart, whose packs number their materials each for itself (modeltool --fuegen).  `codec`: what a
+  version-2 file's sections were compressed with (CompactOptions::codec; not looked at for version 1).  Err: not a cell file,
+  a material beyond the map, no codec for a version-2 file
+
 - **`fn name_ok(n: &str) -> bool`**
   whether a texture's name is one a pack may hold
 
@@ -81350,44 +84232,19 @@ POSITION_STEP_LOG2: i32 = -12
   the grid of a mesh's positions, from the box of its positions (min, max per axis) -> (k, bits): the step 2^k and 16 or 24
   bits per value (see the module header); the error of every decoded coordinate is at most 2^(k - 1)
 
-### `game/src/cells.rs`
+### `game/src/cellgrid.rs`
 
-Source: [`lib/game/src/cells.rs`](../lib/game/src/cells.rs)
+Source: [`lib/game/src/cellgrid.rs`](../lib/game/src/cellgrid.rs)
 
 ```text
-cells -- (GAME2 wave 3a, G7j) a large world in square cells that are loaded around the player and dropped behind
-him, and a drawing origin that follows the camera (docs/GAMECORE.md "Zellen und Nachladen")
-
-  CellId, Grid       cell (x, z) covers x * size <= X < (x + 1) * size and the same along Z (128 m unless set; any
-                     height); cell_of, origin, distance (horizontal, to the cell's square), cells_within
-  Origin             where the GPU's coordinates start: world positions stay f64 (Pose), the drawing origin moves in
-                     whole steps (512 m unless set) once the eye is more than a step away on an axis, and update()
-                     says so with a Rebase (from, to); what the GPU sees is relative to it (relative() -> f32)
-  Streamer           the cells of a Pack (cellfile.rs) around one or more focus points: within load_radius they are
-                     loaded, beyond unload_radius (larger: hysteresis) dropped, in between kept; loads start nearest
-                     first, a few per update; decoded on lib/game's Assets (Loading::Background: worker threads,
-                     Frames: in update) into a Cell, the collision meshes built there too; handed over nearest first
-                     within a budget per update (cells and triangles) -> CellEvent::Show / Hide / Failed
-  Cell               a decoded cell (the Asset): its CellData and its static colliders as physics shapes (a version-2
-                     file's meshes from their stored trees, not built)
-  CellColliders      a shown cell's colliders into a physics::World and out again on Hide; bodies of other cells and
-                     the rest of the world are not touched (World::add / remove change no other body's results)
-  (GAME2 before wave 5, S31) Streamer::set_retry_failed(n): a cell that failed is read again n updates later while it
-                     stays in reach (a file that was not readable for a moment); Streamer::cell_mut and
-                     Cell::release_meshes: the CPU copy of a shown cell's meshes freed once a scene has them on the GPU
-
-Nothing here moves physics: positions stay f64 in the world's frame, a collider sits at its cell's origin with its
-f32 vertices relative to it (the same precision everywhere in the world), and a Rebase only tells what the GPU sees.
-So a figure walks the same bits across cell borders and rebases as in one world that holds every cell at once
-(gametest's group cells).  Deterministic as the rest of lib/game; with Loading::Background only the update a cell
-becomes Ready in depends on the machine: a game keeps its simulation waiting while ready_around(p, r) is false.
+cellgrid -- (GAME2 wave 3a; a file of its own before wave 5, S33) the numbers of a streamed world's cells and where they lie:
+CellId and Grid of cells.rs (game::cells::CellId, game::cells::Grid).  The cells' files (cellfile.rs) need nothing else of the
+streamer, so what bakes them depends on no more (modeltool's build.rs).
 ```
 
 ```rust
 /// a cell's side unless set (metres; docs/GAMECORE.md: why 128)
 CELL_SIZE: f64 = 128.0
-/// the drawing origin's step unless set (metres): the same as game_render3d's ORIGIN_STEP
-ORIGIN_STEP: f64 = 512.0
 ```
 
 - **`struct CellId`**
@@ -81422,6 +84279,52 @@ ORIGIN_STEP: f64 = 512.0
   the horizontal distance from p to the cell's square (0 inside it)
 - **`fn cells_within(&self, p: Vec3, r: f64) -> Vec<CellId>`**
   the cells whose square comes within r of p (horizontally), by id
+
+### `game/src/cells.rs`
+
+Source: [`lib/game/src/cells.rs`](../lib/game/src/cells.rs)
+
+```text
+cells -- (GAME2 wave 3a, G7j) a large world in square cells that are loaded around the player and dropped behind
+him, and a drawing origin that follows the camera (docs/GAMECORE.md "Zellen und Nachladen")
+
+  CellId, Grid       cell (x, z) covers x * size <= X < (x + 1) * size and the same along Z (128 m unless set; any
+                     height); cell_of, origin, distance (horizontal, to the cell's square), cells_within
+  Origin             where the GPU's coordinates start: world positions stay f64 (Pose), the drawing origin moves in
+                     whole steps (512 m unless set) once the eye is more than a step away on an axis, and update()
+                     says so with a Rebase (from, to); what the GPU sees is relative to it (relative() -> f32)
+  Streamer           the cells of a Pack (cellfile.rs) around one or more focus points: within load_radius they are
+                     loaded, beyond unload_radius (larger: hysteresis) dropped, in between kept; loads start nearest
+                     first, a few per update; decoded on lib/game's Assets (Loading::Background: worker threads,
+                     Frames: in update) into a Cell, the collision meshes built there too; handed over nearest first
+                     within a budget per update (cells and triangles) -> CellEvent::Show / Hide / Failed
+  Cell               a decoded cell (the Asset): its CellData and its static colliders as physics shapes (a version-2
+                     file's meshes from their stored trees, not built)
+  CellColliders      a shown cell's colliders into a physics::World and out again on Hide; bodies of other cells and
+                     the rest of the world are not touched (World::add / remove change no other body's results)
+  (GAME2 before wave 5, S31) Streamer::set_retry_failed(n): a cell that failed is read again n updates later while it
+                     stays in reach (a file that was not readable for a moment); Streamer::cell_mut and
+                     Cell::release_meshes: the CPU copy of a shown cell's meshes freed once a scene has them on the GPU
+
+  (GAME2 before wave 5, S33) a world baked anew while the game plays in it (worldstate.rs): Streamer::set_state (no file but the
+                     ones of the pack is taken), Streamer::replace_world(&change): the cells whose content changed are read
+                     again while the old ones stay; take_swapped() gives the ones whose new data has come, for the caller to
+                     put in the place of the old (CellColliders::swap, CellScene::swap), take_swap_failures() the ones whose
+                     new file could not be read: the old cell stays
+  (GAME2 foundation round, S35) Streamer::set_distance_by_content(true): a cell is as far as what is in it (the pack's bounds), not
+                     as its square: for cells whose content reaches beyond it, or small ones that hold a long street
+
+Nothing here moves physics: positions stay f64 in the world's frame, a collider sits at its cell's origin with its
+f32 vertices relative to it (the same precision everywhere in the world), and a Rebase only tells what the GPU sees.
+So a figure walks the same bits across cell borders and rebases as in one world that holds every cell at once
+(gametest's group cells).  Deterministic as the rest of lib/game; with Loading::Background only the update a cell
+becomes Ready in depends on the machine: a game keeps its simulation waiting while ready_around(p, r) is false.
+```
+
+```rust
+/// the drawing origin's step unless set (metres): the same as game_render3d's ORIGIN_STEP
+ORIGIN_STEP: f64 = 512.0
+```
 
 - **`struct Rebase`**
   the drawing origin moved (Origin::update): what was relative to `from` is relative to `to` now (to - from is a
@@ -81533,6 +84436,37 @@ ORIGIN_STEP: f64 = 512.0
 - **`fn new(pack: &Pack, base: &str, params: StreamParams, mode: Loading) -> Streamer`**
   the cells of `pack`, whose files lie in `base` (a folder of the VFS: app://, data://, mem://, a path; cells/X_Z.cell
   beside the pack), decoded as `mode` says
+- **`fn set_distance_by_content(&mut self, on: bool)`**
+  (GAME2 foundation round, S35) how far a cell is: false, the default, the distance to its square; true, the distance to the box
+  around what is in it (PackCell::bounds, horizontally; an empty cell: its square).  A cell that owns whole parts by their
+  middles reaches beyond its square (a street of 100 m in a piece of 32): by its square it would come too late
+- **`fn distance_sq(&self, id: CellId, p: Vec3) -> f64`**
+  the squared horizontal distance from a point to a cell the pack lists (set_distance_by_content)
+- **`fn set_state(&mut self, state: &WorldState)`**
+  (GAME2 before wave 5, S33) the files this pack's cells have: a file that is another one (a bake is writing the world anew)
+  is refused as one that cannot be read, so no cell with the numbers of another pack comes in (with set_retry_failed it
+  is tried again)
+- **`fn replace_world(&mut self, change: &WorldChange)`**
+  (GAME2 before wave 5, S33) The world was baked anew (worldstate::WorldChange): its new pack from now on.
+  ```text
+  * a cell whose content changed is read again: one that is live stays as it is until its new data has come
+    (take_swapped), one that is not live yet comes in with the new data only
+  * a cell the new pack has no more goes with the next update (Hide)
+  * every other cell stays: its instances' materials take the new pack's numbers (CellData::instances; its file is
+    read again only if it was being read just now)
+  ```
+  The caller puts CellScene::replace_world beside it
+- **`fn take_swapped(&mut self) -> Vec<CellId>`**
+  (S33) the live cells whose new data has come since the last call (replace_world), nearest first and at most
+  shows_per_update of them: cell() gives the new data now; the caller takes the old one out of its physics and puts the new
+  one in at once (CellColliders::swap), so nothing stands over a hole, and tells its scene (CellScene::swap).  Call it
+  after every update
+- **`fn take_swap_failures(&mut self) -> Vec<(CellId, String)>`**
+  (S33) the live cells whose new file could not be read or decoded since the last call, and why: the old cell stays
+  (with set_retry_failed the file is tried again)
+- **`fn is_swapping(&self, id: CellId) -> bool`**
+  (S33) a live cell waits for its new data (read, or given by a coming take_swapped): what cell() gives may be either, so
+  a scene that starts anew now leaves it out until it is swapped
 - **`fn set_retry_failed(&mut self, updates: u32)`**
   (GAME2 before wave 5, S31) a cell that failed (its file not readable now, its decode refused) is read again `updates`
   updates after its failure while it stays within reach, and reports Failed again when that fails too; 0, the default:
@@ -81597,6 +84531,9 @@ ORIGIN_STEP: f64 = 512.0
   value) -> how many; a cell already in is left as it is (0)
 - **`fn remove(&mut self, id: CellId, world: &mut dyn StaticBodies) -> usize`**
   a cell's colliders out of the world -> how many went
+- **`fn swap(&mut self, id: CellId, cell: &Cell, world: &mut dyn StaticBodies) -> usize`**
+  (GAME2 before wave 5, S33) a cell whose data was read anew (Streamer::take_swapped): its old colliders out and its new ones in,
+  in one step, so nothing on them is without ground in between -> how many are in.  A cell that was not in stays out (0)
 - **`fn bodies(&self, id: CellId) -> &[BodyId]`**
   the bodies of a cell in the world
 - **`fn cells(&self) -> Vec<CellId>`**
@@ -85318,6 +88255,72 @@ nothing iterates in that order), entities and values iterate in index and column
   the Pose column's version when the systems of the latest tick began: poses with a newer version
   moved in that tick and are between two states (the bridge to render3d writes them every frame)
 
+### `game/src/worldstate.rs`
+
+Source: [`lib/game/src/worldstate.rs`](../lib/game/src/worldstate.rs)
+
+```text
+worldstate -- (GAME2 before wave 5, S33) what the files of a streamed world are, and what changed between two bakes of it, so that
+a running game takes a world baked anew without loading it all again (docs/GAMECORE.md "Eine frische Zelle im laufenden Spiel")
+
+  WorldState      per cell a hash of what it shows and stands for (content), of its file and of its levels' file; per texture
+                  the hash of its file; the hash of the pack.  Beside the world as a text (the baker writes it last, after
+                  every file it names); encode, decode
+  WorldChange     between(the pack and state played so far, the new pack and state): which cells are to be read again, which
+                  went; where the old pack's materials and textures are in the new one.  A pack numbers its materials and
+                  textures in the order its cells brought them, so one changed house can number all of them differently: a
+                  cell whose content did not change is not read again, its materials take their new numbers
+                  (cells::Streamer::replace_world, game_render3d's CellScene::replace_world)
+
+A state file: lines "world 1", "cell X Z CONTENT FILE LEVELS", "texture NAME FILE", "pack FILE"; hashes in hex, 64 bits: FNV-1a
+over the file's bytes (stamp), a cell file's the one in its header; LEVELS 0 for a cell without levels.  What a line starts
+with that this version does not know is skipped.
+```
+
+- **`fn stamp(b: &[u8]) -> u64`**
+  the hash of a file's bytes as a state names it: FNV-1a, 64 bits
+
+- **`struct CellStamp`**
+  a cell as a state names it
+  - `content: u64` -- what it is whatever its pack numbers: its geometry, its collision, its levels, its materials with their textures' files
+  - `file: u64` -- its file (the hash in its header), its levels' file (stamp; 0: none)
+  - `levels: u64`
+
+- **`struct WorldState`**
+  what the files of a world are (see the module header)
+  - `cells: BTreeMap<CellId, CellStamp>`
+  - `textures: BTreeMap<String, u64>` -- by name
+  - `pack: u64`
+
+**`impl WorldState`**
+
+- **`fn encode(&self) -> String`**
+  the text of the state file
+- **`fn decode(t: &str) -> Result<WorldState, String>`**
+  a state file's text -> the state (never panics).  Err: not a state, another version, a line cut short, no pack (the
+  file's last line: one read while it was written)
+
+- **`struct WorldChange`**
+  what a new bake of a world changed (see the module header)
+  - `pack: Pack` -- the new pack and state
+  - `state: WorldState`
+  - `changed: Vec<CellId>` -- cells of both whose content changed, cells only the new pack has, cells only the old one had
+  - `added: Vec<CellId>`
+  - `removed: Vec<CellId>`
+  - `materials: Vec<Option<u32>>` -- per material and texture of the old pack its number in the new one (None: it is not there any more)
+  - `textures: Vec<Option<u32>>`
+
+**`impl WorldChange`**
+
+- **`fn between(old: &Pack, old_state: &WorldState, new: &Pack, new_state: &WorldState) -> Result<WorldChange, String>`**
+  from one pack and state to another.  A cell one of the states does not name counts as changed.  Err: cells of another
+  size (no change of this world: load the new one as a new world)
+- **`fn is_empty(&self) -> bool`**
+  whether nothing of it is to be read or numbered anew
+
+- **`fn renumbered(m: &PackMaterial, textures: &[Option<u32>]) -> Option<PackMaterial>`**
+  a material with its textures' numbers mapped (None: one of them has none)
+
 ## game_render3d
 
 *The bridge from the game core to render3d: entities with a mesh as scene instances* -- crate root [`lib/game_render3d/src/lib.rs`](../lib/game_render3d/src/lib.rs)
@@ -85351,6 +88354,8 @@ instances of a render3d scene, only what changed is written, the scene's origin 
                      instances once its textures are up, gone on Hide; follow(&Origin, &mut Scene) (cells.rs); (GAME2 wave
                      4b) the cells' levels of detail (CellLods, set_lods), a byte budget for textures per update, the
                      texture arrays' room made before streaming (reserve_textures)
+  (GAME2 foundation round, S35) Horizon   near cells around the eye and the stand-ins of everything else, each taking the other's
+                     place unseen (horizon.rs)
 
 Why a crate of its own and not a module of lib/game behind a feature: a game's server is built from the
 same workspace as its client, and Cargo unifies a crate's features over everything one `cargo build`
@@ -85470,6 +88475,16 @@ origin from lib/game's Origin (docs/GAMECORE.md "Zellen und Nachladen")
                       streamer) once a frame after update: the CPU copy of the meshes of the cells in the scene goes
                       (Cell::release_meshes, the collision stays); a cell shown again whose meshes went reads its file anew
 
+  (GAME2 before wave 5, S33) a world baked anew while it is drawn (lib/game's worldstate): cs.set_state(&state) takes no
+                      file but the pack's; cs.replace_world(&change, ..) beside Streamer::replace_world: the new pack from now
+                      on, the textures and materials it still has stay on the renderer under their new numbers; cs.swap(id,
+                      &cell) for each of Streamer::take_swapped(): the old cell stays in the scene until the new one's
+                      textures, levels and meshes are up, then one takes the other's place in one update
+
+  (GAME2 foundation round, S35) near cells and far stand-ins (horizon.rs): cs.set_hold(true): a cell whose textures and meshes are up
+                      waits for let_in before it goes into the scene (complete() lists those); cs.set_out(id, k, true, ..): one
+                      instance of a shown cell out of the scene and back, its mesh stays up
+
 A cell's meshes and instances are its own (no sharing between cells: a shared mesh of a world would be a mesh of the
 pack, which this wave does not need).  What the renderer refuses ends the call with its error; the cell is left out.
 ```
@@ -85547,6 +88562,27 @@ TEXTURES_PER_UPDATE: u32 = 4
   the meshes of the cells in the scene.  false, the default: both stay in memory as long as a cell needs them (wave
   3a's way: a new device puts everything up again from memory).  In game 2's whole town the files and meshes were about
   half of 4.3 GB
+- **`fn set_hold(&mut self, on: bool)`**
+  (GAME2 foundation round, S35) true: a cell that is not in the scene yet waits, once its textures and meshes are up, until let_in
+  names it (a game that shows something else in its place picks the moment: horizon.rs); false, the default: it goes into the
+  scene with the update that has all of it up.  A cell that takes an old one's place (swap) never waits
+- **`fn complete(&self) -> Vec<CellId>`**
+  (S35) the cells that wait for let_in, everything of them up
+- **`fn let_in(&mut self, id: CellId)`**
+  (S35) a cell may go into the scene: with the next update, or the one that has all of it up
+- **`fn set_out(&mut self, id: CellId, k: u32, out: bool, s: &mut Scene) -> Result<bool>`**
+  (S35) instance `k` (in the order of the cell's file) of a shown cell out of the scene (`out`) or back in; its mesh and
+  material stay on the renderer.  instances() keeps the id of one that is out: it is not in the scene until it is back, and has
+  another id then.  -> whether something changed
+- **`fn set_role(&mut self, id: CellId, k: u32, by: [f64; 3], views: MeshViews, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  (S35) instance `k` of a shown cell moved by `by` metres from its place (0: back to it), and in which views its mesh is drawn (the
+  mesh's: every instance of it, Renderer::set_mesh_views): a stand-in that casts the shadow of what it stands for stands a little
+  away from the sun and is in no camera's picture.  Nothing for one that is out (set_out)
+- **`fn set_views(&self, id: CellId, views: MeshViews, r: &mut Renderer) -> Result<()>`**
+  (S35) in which views the meshes of a shown cell are drawn (Renderer::set_mesh_views)
+- **`fn placing(&self, id: CellId) -> Option<u64>`**
+  (S35) a number that is another one each time a cell goes into the scene, also when its new data takes the old one's place
+  (swap): whoever keeps something about its instances knows when it is out of date.  None: not in the scene
 - **`fn release_meshes(&mut self, streamer: &mut Streamer) -> u64`**
   (S31) with set_free_uploaded: the CPU copy of the meshes of every cell in the scene that still has it is freed in the
   streamer (Streamer::release_meshes: on its worker when it drops off its thread; the collision stays) -> the bytes
@@ -85599,6 +88635,23 @@ TEXTURES_PER_UPDATE: u32 = 4
   a texture of the pack, once it is up
 - **`fn material(&self, m: u32) -> Option<MaterialId>`**
   a material of the pack, once a shown cell uses it
+- **`fn set_state(&mut self, state: &WorldState)`**
+  (GAME2 before wave 5, S33) the files this pack has (the state its baker left beside it): textures, levels and cells read
+  after this are taken only if they are these (Assets::expect), so a world that is being written anew gives no file of
+  another bake
+- **`fn replace_world(&mut self, change: &WorldChange, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  (GAME2 before wave 5, S33) The world was baked anew: its new pack from now on (after Streamer::replace_world, with the same
+  change).  What is in the scene stays there; the textures and materials the new pack still has stay on the renderer under
+  their new numbers, the others go with the last cell that uses them.  Cells that waited for their textures are asked for
+  again (by the next update)
+- **`fn swap(&mut self, id: CellId, cell: &Cell, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
+  (GAME2 before wave 5, S33) a cell whose data the streamer read anew (Streamer::take_swapped): asked for as show does, while
+  the old one stays in the scene; with the update that has everything of it up the new one is in the scene and the old
+  one out.  A cell that is not in the scene is shown
+- **`fn swapping(&self) -> usize`**
+  (S33) cells whose new data waits for its textures and meshes while the old one is in the scene
+- **`fn held(&self) -> (usize, usize, usize)`**
+  (S33) what is on the renderer for the cells: textures, materials, meshes (a test counts them over many swaps)
 - **`fn apply(&mut self, ev: &CellEvent, streamer: &Streamer, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
   a Show or Hide of the streamer (Failed: nothing)
 - **`fn show(&mut self, id: CellId, cell: &Cell) -> Result<()>`**
@@ -85619,6 +88672,68 @@ TEXTURES_PER_UPDATE: u32 = 4
 
 - **`fn follow(origin: &Origin, scene: &mut Scene) -> bool`**
   the scene's origin where lib/game's Origin is -> it moved (Scene::set_origin uploads every instance once)
+
+### `game_render3d/src/horizon.rs`
+
+Source: [`lib/game_render3d/src/horizon.rs`](../lib/game_render3d/src/horizon.rs)
+
+```text
+horizon -- (GAME2 foundation round, S35) a streamed world near and far: full detail only in small cells around the eye, everything
+else as stand-ins that are all in memory at once, so nothing is ever missing at the horizon (docs/GAMECORE.md "Nah und fern")
+
+  the near cells   a world of small cells (cells.rs: a Streamer with a short radius, a CellScene), held back by the CellScene
+                   (set_hold) until this module lets them in
+  the far cells    a world of its own in larger cells (a whole multiple of the near ones' side), each holding one instance or a few
+                   per near cell, placed at that cell's corner relative to its own: which tells whose stand-in it is
+  Horizon::update  once a frame: what stands in for what; a near cell goes into the scene, and its stand-in out of it in the same
+                   frame, at a moment nobody sees it: while it is out of the camera's view, or once it is nearer than
+                   `at_once` metres (a cell that comes into reach 100 m away is let in when the eye turns away, at the
+                   latest 70 m away); a near cell that went has its stand-in back in the same frame
+
+  set_proxies      (a scene with three cascades or more) a stand-in whose near cell is in the scene does not go out of it: it leaves
+                   the camera's picture and casts the shadows of the near cell into the last, coarsest cascade, a few thousand
+                   triangles instead of a million, moved a little away from the sun (what lies behind its closed windows and
+                   under its smooth roofs must not stand in its shadow); the near cell casts into the others
+
+There is no cross-fade and no pattern of dots: the stand-ins are made so that from `at_once` metres on what they change is about
+a pixel, and the change is one frame's, a cell at a time.
+```
+
+- **`struct Eye`**
+  the camera as the horizon needs it
+  - `view: View`
+  - `half: f64` -- half the height of what it sees a metre away (the tangent of half the vertical field of view), width over height
+  - `aspect: f64`
+
+- **`struct HorizonStats`**
+  what an update did
+  - `unseen: u32` -- near cells let in: out of the view, or because they were near; near cells that wait for their moment
+  - `seen: u32`
+  - `waiting: u32`
+  - `back: u32` -- stand-ins that came back
+  - `standing: u32` -- instances of stand-ins in the scene now, out of it
+  - `out: u32`
+
+- **`struct Horizon`**
+  which stand-ins belong to which near cells, and who is in the scene (see the module header)
+
+**`impl Horizon`**
+
+- **`fn new(at_once: f64) -> Horizon`**
+  a near cell in view changes places with its stand-in once it is nearer than `at_once` metres
+- **`fn set_at_once(&mut self, metres: f64)`**
+- **`fn set_proxies(&mut self, p: Option<(usize, [f64; 3])>)`**
+  the stand-ins cast for their near cells into the last of `cascades` cascades, moved by `by` metres (away from the sun; 25 cm);
+  None: they go out of the scene and the near cells cast into every cascade.  Takes hold with the next `after`
+- **`fn stats(&self) -> HorizonStats`**
+- **`fn clear(&mut self)`**
+  (a new renderer or scene) nothing is known of the two CellScenes any more
+- **`fn before(&mut self, near: &mut CellScene, near_cells: &Streamer, far: &CellScene, far_cells: &Streamer, eye: &Eye, fast: bool)`**
+  Once a frame, after the events of both streamers and CellScene::update of the far cells, before that of the near ones (which
+  puts in what is let in here; then `after`).  `fast`: every near cell that is complete at once (a loading screen)
+- **`fn after(&mut self, near: &CellScene, far: &mut CellScene, r: &mut Renderer, s: &mut Scene) -> Result<HorizonStats>`**
+  After CellScene::update of the near cells, in the same frame: the stand-ins of those in the scene go out of it, those of the
+  ones that are not come back
 
 ### `game_render3d/src/figure.rs`
 
@@ -86244,7 +89359,9 @@ result is farther from 0 than its error bound; only near 0 (and exactly at 0) it
   The sign of p . x~ (det[p1; p2; p3; s]): with w_sign, the side of plane s at the point (exact).
 - **`fn point(&mut self, p: &Pl, q: &Pl, r: &Pl) -> [f64; 3]`**
   the point's coordinates, each the f64 nearest to the exact quotient (ties to even): equal points give
-  equal bits however their planes were chosen
+  equal bits however their planes were chosen.  (GAME2 before wave 5, S33) Computed in pairs of f64 first, which nearly
+  always tells the nearest one for certain (near_quotient); where it does not (a coordinate that is exactly 0, one
+  near the middle between two f64) the exact quotient decides, as it did for every one before: the same bits
 
 - **`fn div_round(n: &Exp, d: &Exp) -> f64`**
   The f64 nearest to n / d (ties to even), d not 0: an estimate, moved by ulps until n / d lies between two
@@ -87832,6 +90949,12 @@ neighbour, so positions, normals and UV of what stays are the original's (no new
                    surface, a closed one closed), no triangle turned by more than about 75 degrees or to nothing.
   Pieces           connected pieces smaller than a size (the diagonal of their box) may go first, whole: at a distance
                    a screw is nothing, and no collapse makes a box smaller.
+  Distance         (GAME2 before wave 5, S32) the error above is a mean over the planes around a point, and what a collapse
+                   costs in the plane of a small triangle vanishes in the sum: the twigs of a tree went back along
+                   themselves, up to 20 cm at an estimate of 1 cm (the planes of a pointed twig's sides hold a shorter one
+                   too).  With max_distance every point a collapse took is kept on the triangle nearest to
+                   it and followed through every later collapse: one that would leave a point farther than that from the
+                   triangles that take its place is not made, the next best neighbour is tried instead.
 
 Deterministic: + - * / and the correctly rounded square root in f64, every sort with a unique key, no hashing; the
 same mesh and options give the same bits on every target.  deviation() measures what a simplification changed
@@ -87846,6 +90969,10 @@ distance at which a level may show.
   - `drop_below: f64` -- drop connected pieces whose box has a smaller diagonal than this (metres) before anything else; 0 keeps every piece
   - `lock_border: bool` -- points on a border never move (true for meshes that meet another along their border); false: they slide along it
   - `lock_seams: bool` -- points on a seam (UV, hard edge) never move; false: they slide along it
+  - `max_distance: f64` -- (GAME2 before wave 5, S32) no point of the surface that a collapse takes away ends up farther than this (metres) from
+    the surface that stays: what the level may lose, where max_error is only a mean over the triangles around a point.
+    `f64::INFINITY` (the default): not looked at, the same bits as before.  (Pieces dropped whole are not counted: pieces()
+    tells them)
 
 **`impl Options`**
 
@@ -87863,6 +90990,22 @@ distance at which a level may show.
 
 - **`fn simplify(m: &Mesh, o: &Options) -> Result<Simplified, Error>`**
   `m` with fewer triangles (see the module header).  Err for a mesh whose arrays do not fit together.
+
+- **`struct Piece`**
+  (GAME2 before wave 5, S32) a connected piece of a mesh: [`pieces`]
+  - `triangles: Vec<u32>` -- its triangles, rising
+  - `min: Vec3` -- its box
+  - `max: Vec3`
+
+**`impl Piece`**
+
+- **`fn size(&self) -> f64`**
+  the diagonal of its box (metres): what [`Options::drop_below`] is compared with
+
+- **`fn pieces(m: &Mesh) -> Vec<Piece>`**
+  (GAME2 before wave 5, S32) the pieces of a mesh connected through its points, as [`simplify`] drops them (the triangles on
+  fewer than three points belong to none), in the order of their first triangle: for a caller that takes the small ones
+  away itself and measures the rest against what a simplification made of it
 
 - **`fn deviation(a: &Mesh, b: &Mesh) -> f64`**
   The largest distance (metres) from samples of `a`'s surface (its vertices, the middles of its edges and triangles) to

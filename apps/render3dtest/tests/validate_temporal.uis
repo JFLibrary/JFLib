@@ -1,0 +1,4 @@
+#!args --test temporal,filter --validate
+#!timeout 1200
+# (GAME2 wave 5) a part of the validation (validate.uis): the anti-aliasing over time, the anisotropic filter and the normals' spread
+# (temporal.uis) under VK_LAYER_KHRONOS_validation and synchronization validation; a validation error fails

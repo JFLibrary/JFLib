@@ -1,0 +1,72 @@
+// Was die Einzelstücke (einzel.jfs) aus dem Plan der Stadt brauchen (Spiel 2, vor Welle 5, S33): ein Sonderbau nach seiner Art, die
+// Bahnlinien am Bahnhof, das Wasser unter einer Brücke.  einzel.jfs baut damit, ohne den Plan zu lesen (bezug.jfs sagt, warum).
+
+let sp = import("stadtplan.jfs")
+let boden = import("boden.jfs")
+let einzel = import("einzel.jfs")
+
+/// der Sonderbau einer Art im Plan (die Brücken: "bridge" die erste von Hand, "footbridge" der erste abgeleitete Steg
+/// aus Holz), als Sonderbau {kind, ring, front}
+fn finden(art) {
+  for s in sp.plan.specials {
+    if s.kind == art { return s }
+  }
+  for b in sp.plan.bridges {
+    if (art == "bridge" && !b.derived) || (art == "footbridge" && b.derived && b.kind == "wood") { return brueckenbau(b) }
+  }
+  return nil
+}
+
+/// eine Brücke des Plans als Sonderbau: ihre Front entlang des Wegs von a nach b
+fn brueckenbau(b) {
+  return {id: b.id, kind: "bridge", name: b.name, bruecke: bruecke(b), front: {a: b.a, b: b.b}, ring: [b.a, b.b]}
+}
+
+/// ein Sonderbau mit dem, was er sonst noch vom Plan braucht: der Bahnhof die Linien der Bahn, deren Punkte höchstens 400 m nördlich
+/// oder südlich seiner Mitte liegen (bahnen)
+fn mit_plan(s) {
+  if s.kind != "station" { return s }
+  let r = einzel.rahmen(s)
+  let m = r.ort(r.W / 2, 0, -r.D / 2)
+  let t = {}
+  for k in s.keys() { t[k] = s[k] }
+  t.bahnen = [[q for q in l.points if math.abs(q[1] - m[2]) < 400] for l in sp.plan.railways]
+  return t
+}
+
+/// ob (x, z) im Wasser liegt (die Flächen der Art water des Plans in der Zelle des Punkts)
+fn _nass(x, z) {
+  let c = sp.zelle(x, z)
+  for q in sp.plan.ground {
+    if q.kind == "water" && q.cell[0] == c[0] && q.cell[1] == c[1] {
+      let innen = false
+      for r in q.rings {
+        if boden.im_ring(r, x, z) { innen = !innen }
+      }
+      if innen { return true }
+    }
+  }
+  return false
+}
+
+/// eine Brücke des Plans mit dem Wasser unter ihr (nass: von wo bis wo entlang ihrer Achse, in Schritten von 25 cm; nil: keins) und
+/// dem Weg auf ihr (fahrbahn: seine Breite, 0 an Gassen und Wegen; breite: mit den Gehwegen)
+fn bruecke(b) {
+  let l = sp.lage({a: b.a, b: b.b})
+  let L = l.w
+  let xw0 = nil
+  let xw1 = nil
+  let x = 0.0
+  while x <= L {
+    if _nass(b.a[0] + l.dx * x, b.a[1] + l.dz * x) {
+      if xw0 == nil { xw0 = x }
+      xw1 = x
+    }
+    x += 0.25
+  }
+  let w = sp.weg(b.way)
+  return {
+    id: b.id, name: b.name, kind: b.kind, derived: b.derived, width: b.width, a: b.a, b: b.b,
+    nass: xw0 == nil ? nil : [xw0, xw1], fahrbahn: w != nil && w.class != nil ? w.width : 0.0, breite: w != nil && w.full_width != nil ? w.full_width : b.width,
+  }
+}

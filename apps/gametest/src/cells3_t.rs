@@ -12,6 +12,9 @@
 //              call: the same bytes as Cell::release_meshes counts, the cell without meshes, its instances and colliders
 //              kept, a second call and a cell not held 0; the streamer goes on loading and dropping as before
 //
+//   by_content (GAME2 foundation round, S35) Streamer::set_distance_by_content: cells loaded and dropped by the distance to what is in
+//              them; off, the distance to their squares as before (the same cells as Grid::cells_within)
+//
 // The files lie in mem:// (plat's VFS).
 
 use alloc::format;
@@ -34,6 +37,54 @@ pub fn run(c: &mut Ctx) {
     release(c);
     release_threads(c);
     get_mut(c);
+    by_content(c);
+}
+
+/// a world whose cells' content reaches beyond them: three squares of 10 m side by side, the first holds a street 25 m long
+fn by_content(c: &mut Ctx) {
+    let mesh = |x0: f32, x1: f32| game::cellfile::CellMesh {
+        positions: alloc::vec![[x0, 0.0, 1.0], [x1, 0.0, 1.0], [x1, 0.0, 3.0], [x0, 0.0, 3.0]],
+        normals: alloc::vec![[0.0, 1.0, 0.0]; 4],
+        uvs: alloc::vec![[0.0, 0.0]; 4],
+        indices: alloc::vec![0, 2, 1, 0, 3, 2],
+    };
+    let mut cells = Vec::new();
+    for (x, bis) in [(0, 25.0), (1, 4.0), (2, 4.0)] {
+        let mut d = game::cellfile::CellData::new(CellId::new(x, 0), 10.0);
+        d.meshes.push(mesh(1.0, bis));
+        d.instances.push(game::cellfile::CellInstance { mesh: 0, material: 0, pos: [0.0; 3], rot: [0.0, 0.0, 0.0, 1.0], scale: [1.0; 3] });
+        cells.push(d);
+    }
+    let pack = write_world("bc", &cells, 10.0);
+    let p = StreamParams { load_radius: 4.0, unload_radius: 6.0, requests_per_update: 8, shows_per_update: 8, show_triangles: u64::MAX };
+    for an in [false, true] {
+        let mut s = Streamer::new(&pack, &format!("{DIR}bc"), p, Loading::Frames { budget_us: u64::MAX });
+        s.set_distance_by_content(an);
+        let mut seen = Vec::new();
+        for x in [-2.0, 22.0, 28.0, 34.0, 60.0] {
+            for _ in 0..6 {
+                let _ = s.update(&[Vec3::new(x, 5.0, 2.0)]);
+            }
+            seen.push(s.live().iter().map(|i| i.x).collect::<Vec<i32>>());
+        }
+        // (at 22 the street of cell 0, which ends at 25, is there; at 34 cell 2's content, 21 to 24, is 10 m away, its square 4)
+        let want: [&[i32]; 5] = if an { [&[0], &[0, 2], &[0, 2], &[], &[]] } else { [&[0], &[1, 2], &[2], &[2], &[]] };
+        c.check(seen.iter().zip(want).all(|(a, b)| a == b), || format!("by content {an}: live {seen:?}, want {want:?}"));
+        let d = s.distance_sq(CellId::new(0, 0), Vec3::new(27.0, 0.0, 2.0));
+        c.check((d - if an { 4.0 } else { 289.0 }).abs() < 1e-9, || format!("by content {an}: the distance squared {d}"));
+        c.check(s.ready_around(Vec3::new(60.0, 0.0, 2.0), 3.0), || format!("by content {an}: nothing within 3 m of 60, so all of it is ready"));
+    }
+    out("  cells3: cells loaded by the distance to their content\n");
+    // a radius over the whole world and far beyond it: every cell, at once (the squares within it are a hundred thousand million)
+    let (pack, _) = world("alles", 35);
+    let p = StreamParams { load_radius: 5.0e6, unload_radius: 6.0e6, requests_per_update: 64, shows_per_update: 64, show_triangles: u64::MAX };
+    let mut s = Streamer::new(&pack, &format!("{DIR}alles"), p, Loading::Frames { budget_us: u64::MAX });
+    let t0 = plat::time_us();
+    for _ in 0..4 {
+        let _ = s.update(&[Vec3::new(40.0, 0.0, 40.0)]);
+    }
+    c.check(s.live().len() == pack.cells.len() && s.ready_around(Vec3::ZERO, 5.0e6), || format!("a radius over everything: {} of {} cells live", s.live().len(), pack.cells.len()));
+    c.check(plat::time_us() - t0 < 2_000_000, || format!("a radius over everything took {} ms", (plat::time_us() - t0) / 1000));
 }
 
 /// a world of 5 x 5 random cells of 32 m (seed `seed`) as mem://.../NAME -> the pack and the cells' files

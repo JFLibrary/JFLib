@@ -105,14 +105,23 @@
 //                    directly, their file's refusals; texture uploads by a byte budget, the arrays' room made first
 //                    (celllodtest.rs)
 //        cellmeshes  (GAME2 before wave 5) a streamed world's meshes within a byte budget per update
+//        cellswap    (GAME2 before wave 5, S33) a streamed world baked anew while it is drawn: cells swapped, numbers turned
 //                    (CellScene::set_mesh_bytes_per_update): no update over it but for a mesh larger alone, cells in the scene
 //                    only whole, the same picture as without, partly uploaded cells hidden leave nothing; the mesh pools'
 //                    room made first (CellScene::reserve_meshes, Renderer::reserve_meshes) (cellmeshtest.rs)
 //        cellfree    (GAME2 before wave 5, S31) a streamed world's CPU copies freed once on the GPU (CellScene::
 //                    set_free_uploaded, release_meshes): the same picture as kept, the cells without meshes, a new scene of
 //                    the live cells reads their files again and draws the same (cellfreetest.rs)
+//        horizon     (GAME2 foundation round, S35) a world near and far: game_render3d's Horizon, the near cells' stand-ins one frame's
+//                    exchange, Renderer::set_mesh_views (horizontest.rs)
 //        lodbias     (GAME2 before wave 5, S31) Scene::set_lod_bias: the levels by the projected size times a bias, against
 //                    the CPU's pick placed directly (lodbiastest.rs)
+//        temporal    (GAME2 wave 5) the anti-aliasing over time: a still picture against the mean of 64 shifted ones, the flicker of
+//                    a walk against FXAA's, a moving box and a bending limb without ghosts, its histories (temporaltest.rs)
+//        filter      (GAME2 wave 5) anisotropic textures and the normals' spread against the mean of many shifted pictures
+//        lists       (GAME2 before wave 5, S32) a scene's lists kept from one prepare to the next: cells, levels, the
+//                    cross-fade's band, materials, sides and meshes change in a random sequence, every state against a
+//                    scene built anew: picture, lists, entries (liststest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -123,6 +132,7 @@
 //                --bench over the engine (bench.rs); T textures of S texels on the cubes' materials, P % of them MASK
 //   render3dtest --bench-upload              texture upload and mip levels per size class (bench.rs)
 //   render3dtest --bench-blend               the blended draw with and without one large blended mesh (bench.rs)
+//   render3dtest --bench-lists               (GAME2 before wave 5, S32) the CPU's time of Scene::prepare with a town's lists
 //   render3dtest --bench-gltf [--nodes N | --vertices V]   a generated glTF: load time, memory (bench.rs)
 //   render3dtest --gen-shaders FILE          lib/render3d/shaders_spv.rs from lib/render3d/*.wgsl
 //   render3dtest --gen-dfg FILE              lib/render3d/dfg_table.rs: the split-sum's table (render3d::dfg_table)
@@ -173,6 +183,7 @@ mod castertest;
 mod fadetest;
 // (GAME2 wave 4b) impostors
 #[cfg(not(target_arch = "wasm32"))]
+mod horizontest;
 mod imptest;
 // (GAME2 wave 4b) a streamed world's levels of detail and texture uploads
 #[cfg(not(target_arch = "wasm32"))]
@@ -180,12 +191,16 @@ mod celllodtest;
 // (GAME2 before wave 5) a streamed world's meshes within a byte budget per update
 #[cfg(not(target_arch = "wasm32"))]
 mod cellmeshtest;
+mod cellswaptest;
 // (GAME2 before wave 5, S31) a streamed world's CPU copies freed once on the GPU
 #[cfg(not(target_arch = "wasm32"))]
 mod cellfreetest;
 // (GAME2 before wave 5, S31) the detail levels' bias
 #[cfg(not(target_arch = "wasm32"))]
 mod lodbiastest;
+// (GAME2 before wave 5, S32) a scene's lists kept from one prepare to the next
+#[cfg(not(target_arch = "wasm32"))]
+mod liststest;
 #[cfg(not(target_arch = "wasm32"))]
 mod g7ftest;
 #[cfg(not(target_arch = "wasm32"))]
@@ -206,6 +221,7 @@ mod lodtest;
 // (GAME2 wave 2b) the picture of style 1; its gallery image is the browser's too
 #[cfg(not(target_arch = "wasm32"))]
 mod looktest;
+mod temporaltest;
 mod lookgallery;
 #[cfg(not(target_arch = "wasm32"))]
 mod lookscene;

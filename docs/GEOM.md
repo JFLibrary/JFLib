@@ -820,15 +820,22 @@ die des Originals (nichts interpoliert).
   kein Dreieck um mehr als etwa 75 Grad dreht und die Link-Bedingung hält (eine geschlossene Fläche bleibt geschlossen).
 - **Ziel oder Fehler**: `Options::new(ziel)` hält bei `ziel` Dreiecken an, `max_error` (Meter) bei dem größten erlaubten
   Fehler; `drop_below` lässt zusammenhängende Stücke kleiner als dieses Maß (die Diagonale ihrer Box) zuerst ganz fallen
-  (eine Schraube ist in der Ferne nichts, und kein Kollaps macht eine Box kleiner).
+  (eine Schraube ist in der Ferne nichts, und kein Kollaps macht eine Box kleiner). `pieces(m)` gibt diese Stücke mit ihren
+  Dreiecken und Boxen, für einen Aufrufer, der die kleinen selbst wegnimmt.
+- **Was höchstens verloren geht** (S32, `max_distance`): Der quadratische Fehler ist ein Mittel über die Ebenen um einen Punkt.
+  Ein Kollaps entlang eines spitzen Zweigs kostet in den Ebenen seiner Seiten nichts, und so endete ein Zweig 10 bis 20 cm zu
+  früh bei einer Schätzung von 5 bis 10 mm. Mit `max_distance` merkt sich jedes Dreieck die weggenommenen Punkte, die ihm am nächsten
+  liegen; jeder spätere Kollaps prüft sie neu, und einer, nach dem ein Punkt weiter weg läge, unterbleibt (dann kommt der
+  nächstbeste Nachbar dran). Ohne Angabe unendlich: dieselben Bits wie vorher.
 - **`deviation(a, b)`** misst, was eine Vereinfachung geändert hat: den größten Abstand von Proben der einen Fläche zur
   anderen (über `Bvh::closest`); modeltool macht daraus den Abstand, ab dem eine Stufe gezeigt werden darf (ein Pixel von
   1080 Zeilen). `lod_chain(m, verhaeltnisse, o)` baut eine Kette auf einmal.
 - **Bitgleich**: + − × ÷ und die korrekt gerundete Wurzel in f64, jede Sortierung mit eindeutigem Schlüssel, kein Hashing:
   dasselbe Mesh gibt auf jedem Ziel dieselben Bits.
-- **Tests** (`lib/geom/src/tests/simplify.rs`, 9): ein ebenes Gitter wird zwei Dreiecke, eine Kugel bleibt geschlossen und
+- **Tests** (`lib/geom/src/tests/simplify.rs`, 12): ein ebenes Gitter wird zwei Dreiecke, eine Kugel bleibt geschlossen und
   nah, eine UV-Naht und die harten Kanten eines Zylinders bleiben, kleine Stücke fallen nach Maß, feste Ränder bewegen sich
-  nicht, `deviation` gegen eine Rechnung mit roher Kraft, die Fehlergrenze und die Kette, zweimal dieselben Bits.
+  nicht, `deviation` gegen eine Rechnung mit roher Kraft, die Fehlergrenze und die Kette, zweimal dieselben Bits; ein spitzer
+  Zweig, der ohne `max_distance` sein Ende verliert und mit ihm nicht (gegen rohe Kraft, dazu eine Kugel), die Stücke.
 - **Gebraucht** von modeltool: die Stufen gruppierter Szenen (`gruppen.rs`), der Zellen (`--zellen --stufen`) und der
   Pflanzen (`--park`), [RENDER3D.md](RENDER3D.md) für das Zeichnen und Überblenden.
 

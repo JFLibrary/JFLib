@@ -36,6 +36,7 @@ use alloc::vec::Vec;
 
 use geom::{Affine, Axis, Mesh, Solid, Vec3};
 use script::api::{Api, GlobalKind, Sig, Type};
+use crate::again::{Again, Key, Made};
 use script::{Cx, Fail, Host, Object, Operator, Position, Value, Vm};
 
 /// (GAME2 wave 2c) cages, skeletons, skins, poses, cameras, textured materials
@@ -45,6 +46,8 @@ pub use cage::{CameraDef, LightDef, PartSkin, PoseDef, PoseRot, SkelObj, SkinMod
 mod motion_api;
 /// (GAME2 lettering) geom.text, geom.text_size: lines of text as solids from real font outlines
 mod lettering;
+/// (GAME2 wave 5) geom.paving, m.uv_path
+mod paving;
 /// (GAME2 lettering) the fonts geom.text knows: name and file (the checks of group schrift)
 pub fn lettering_fonts() -> &'static [(&'static str, &'static [u8])] {
     lettering::FONTS
@@ -92,6 +95,8 @@ pub fn api() -> Api {
         .method("jitter(amount: float, seed: int = 1): mesh", "jeder Punkt zufällig (aus seed) um bis zu amount Meter je Achse verschoben: behauene Steine, krumme Balken")
         .method("bend(radius: float): mesh", "um die Z-Achse gebogen: x läuft als Bogen mit diesem Radius um (0, radius, 0); negativ hängt durch")
         .method("uv(meters: float = 1): mesh", "UV jetzt per Box-Projektion an dieser Stelle (meters je Einheit) und behalten: die Maserung folgt dem Teil, wenn es danach gedreht wird")
+        // (GAME2 wave 5) host/paving.rs
+        .method("uv_path(path: list, options: map = {}): mesh", "UV entlang eines Wegs [[x, z], ...] statt der Box-Projektion (ein Bordstein, eine Rinne aus geom.sweep): u läuft mit dem Weg, an jeder Biegung mit; waagrechte Flächen nehmen den Abstand quer zum Weg, die anderen ihre Höhe (plus turn); options {tile: Meter je Wiederholung des Materials (1), rows: true: v läuft mit dem Weg, across, along: Meter Boden je Meter Textur quer und längs (1), turn}")
         // (GAME2 wave 4b)
         .method("normals_from(center: vec | list, amount: float = 1): mesh", "die Normalen zur Richtung von center weg gedreht (amount 0: wie sie sind, 1: ganz): eine Krone aus Laubballen schattiert wie ein Körper statt wie einzelne Kugeln")
         .method("closest(points: list): list", "je Punkt der Liste der nächste Punkt der Oberfläche: {point, normal (des Dreiecks, nach außen), distance}; so sitzt etwas sicher auf einer verbeulten Fläche (eine Blattkarte auf ihrem Laubballen)")
@@ -101,7 +106,7 @@ pub fn api() -> Api {
     let mut gone: Vec<String> = Vec::new();
     for m in &mesh.methods {
         // (GAME2 wave 2c: methods added since never were functions)
-        if ["soft_move", "jitter", "bend", "uv", "normals_from", "closest", "transform"].contains(&m.name.as_str()) {
+        if ["soft_move", "jitter", "bend", "uv", "uv_path", "normals_from", "closest", "transform"].contains(&m.name.as_str()) {
             continue;
         }
         if !gone.contains(&m.name) {
@@ -135,6 +140,8 @@ pub fn api() -> Api {
         .func("geom.text(text: str, font: str, cap: float, depth: float, options: map = {}): map", "eine Zeile Text als Körper aus den Umrissen einer Schrift (font \"DejaVu Serif Bold\" oder \"Inter SemiBold\"), gesetzt mit Unterschneidung, gleichmäßig so skaliert, dass die Versalhöhe cap Meter ist: die Grundlinie auf y = 0, der Anfang der Zeile bei x = 0, die Rückseite auf z = 0, die Vorderseite bei z = depth; options {tracking: Sperrung in Tausendstel des Gevierts (0), tolerance: so weit weichen die Kanten höchstens von den Kurven ab (Meter, cap / 400), bevel: Fase an der Vorderkante (Meter, 0), smooth: Grad (35)}; gibt {m, w (Vorschub der Zeile), cap, xh (x-Höhe), asc, desc, ink {x0, y0, x1, y1} (die Box der Umrisse), glyphs, bevel (die genommene Fase: kleiner, wo die gewünschte nicht passt)}")
         .func("geom.text_size(text: str, font: str, cap: float, tracking: float = 0): map", "die Maße einer Zeile wie geom.text, ohne Körper: {w, cap, xh, asc, desc, ink, glyphs}")
         .func("geom.region(contours: list, depth: float, options: map = {}): mesh", "eine Fläche aus Umrissen [[[x, y], ...], ...] (Ansicht von vorn; äußere Umrisse und Löcher in beliebiger Richtung) als Körper von z = 0 bis depth: ein Rahmen, ein Ring, eine Platte mit Öffnungen; options {rule: \"evenodd\" (ein Umriss in einem anderen ist ein Loch) oder \"nonzero\", bevel: Fase an der Vorderkante (Meter, 0), smooth: Grad (35)}")
+        // (GAME2 wave 5) host/paving.rs
+        .func("geom.paving(contours: list, ways: list, y: float, options: map = {}): mesh", "eine Fläche des Bodens [[[x, z], ...], ...] (gerade oder ungerade: ein Umriss in einem anderen ist ein Loch) als Pflaster auf der Höhe y, nur die Oberseite: ihre UV laufen mit den Wegen ways, einer Liste von {points: [[x, z], ...], half: halbe Breite, on: true: über die Enden hinaus gerade weiter}; jeder Weg nimmt seinen Streifen, der erste zuerst (an einer Kreuzung läuft er durch), der letzte auch, was übrig bleibt; an jeder Biegung drehen sich die Reihen mit; options {tile: Meter je Wiederholung des Materials (1), rows: true: u quer zum Weg (Reihen von Bordstein zu Bordstein), sonst längs, across, along: Meter Boden je Meter Textur quer und längs (1), without: Wege, deren Streifen frei bleibt (dort liegt ein anderer Stein), only: true: nur die Streifen der Wege}")
         .namespace("profile", "Profile: Listen von Punkten [x, y]")
         .func("profile.rect(w: float, h: float): list", "Rechteck um den Ursprung")
         .func("profile.circle(r: float, n: int = 32): list", "Vieleck mit n Ecken auf einem Kreis um den Ursprung")
@@ -173,7 +180,11 @@ pub fn api() -> Api {
         .func("model.pose(skeleton: skeleton, rotations: map, root?: vec | list): nil", "eine Pose für die Bilder: {knochen: [x, y, z]} Grad um die Achsen der Figur relativ zum Elternknochen (erst x, dann y, dann z), oder {knochen: {aim: Richtung, twist: Grad}}: der Knochen zeigt in diese Richtung der Figur; root verschiebt die Wurzel")
         .func("model.camera(name: str, eye: vec | list, target: vec | list, fov: float = 40, width: int = 1600, height: int = 1000): nil", "eine Kamera der Schaubilder (--beauty): von eye auf target, fov Grad senkrecht")
         .func("model.sun(direction: vec | list, strength: float = 1, sky: float = 1): nil", "die Sonne der Schaubilder (zur Sonne hin), ihre Stärke und die des Himmelslichts")
+        .func("model.write_data(name: str, value: any): nil", "Daten des Laufs für einen anderen: value (Zahlen, Texte, Listen, Maps) als JSON unter name (a-z, 0-9, _, -); modeltool --lauf --daten-nach ORDNER schreibt sie als ORDNER/name.json")
+        .func("model.read_data(name: str): any", "die Daten, die der Lauf mit --daten name=DATEI bekam (JSON, wie model.write_data sie schreibt)")
         .func("model.surface(parts: list<str>): nil", "diese Teile sind zusammen eine geschlossene Fläche (ein Körper, nach Kleidung geteilt): die Prüfungen nehmen sie verschweißt als ein Teil")
+        // (GAME2 wave 5)
+        .func("model.sheet(parts: list<str>): nil", "diese Teile (Namen mit * als Platzhalter) sind ein Blatt ohne Rückseite, das auf einem anderen Teil liegt (das Pflaster aus geom.paving): die Prüfungen verlangen nicht, dass sie geschlossen sind, alles andere schon")
         // (GAME2 quality round) the fit check (fit.rs): what is meant, and the check as a rule of the model
         .func("model.allow(a: str | list<str>, b: str | list<str>, depth?: float): nil", "Passung: Stücke der Teile a und b dürfen ineinander stecken, bis depth Meter tief (ohne depth beliebig tief: Balken im Putz, Ziegel aufeinander); Namen mit * als Platzhalter, @name für ein Material; a und b dürfen gleich sein (die Stücke eines Teils untereinander)")
         .func("model.exempt(parts: str | list<str>, kinds: str | list<str>): nil", "Passung: diese Teile dürfen das zeigen: \"floats\" (schwebt), \"hidden\" (liegt ganz in einem anderen), \"coincident\" (liegt genau auf einem anderen), \"free_end\" (ein Stab, dessen Ende nichts berührt), \"open\" (eine Öffnung ohne Füllung), \"penetrates\" (steckt beliebig tief in allem)")
@@ -344,6 +355,10 @@ pub struct Model {
     pub light: Option<LightDef>,
     /// (GAME2 wave 2c) parts that are one closed surface together (a body split by garments): checked welded
     pub surfaces: Vec<Vec<String>>,
+    /// (GAME2 wave 5) model.sheet: parts that are a sheet without a back, names with *
+    pub sheets: Vec<String>,
+    /// (GAME2 before wave 5, S33) model.write_data: (name, JSON)
+    pub data: Vec<(String, String)>,
 }
 
 /// (--bench, bench.rs) what the host did in a run: its functions and the methods of a mesh or a vec by name with
@@ -379,6 +394,8 @@ pub struct ModelHost<'a> {
     live: Vec<bool>,
     /// the convex cells of a mesh made by a Boolean operation (moved with it), by mesh id
     solids: Vec<Option<Rc<Solid>>>,
+    /// (GAME2 before wave 5, S33) the bevels and Boolean operations made so far, by what they were made of
+    again: Again,
     /// the ids Host::drop gave back, used again last in, first out
     free: Vec<usize>,
     /// the triangles of every mesh made so far (ARENA_TRIANGLES); (GAME2 before wave 5) read by the run's report
@@ -412,6 +429,8 @@ pub struct ModelHost<'a> {
     tags: Vec<String>,
     /// (GAME2 lettering) the fonts of geom.text, opened when first used
     fonts: lettering::Fonts,
+    /// (GAME2 before wave 5, S33) what model.read_data gives: (name, JSON)
+    pub given: &'a [(String, String)],
 }
 
 impl<'a> ModelHost<'a> {
@@ -421,6 +440,7 @@ impl<'a> ModelHost<'a> {
             meshes: Vec::new(),
             live: Vec::new(),
             solids: Vec::new(),
+            again: Again::default(),
             free: Vec::new(),
             arena: 0,
             made: 0,
@@ -443,6 +463,7 @@ impl<'a> ModelHost<'a> {
             skels: Vec::new(),
             tags: Vec::new(),
             fonts: lettering::Fonts::default(),
+            given: &[],
         }
     }
 
@@ -636,6 +657,11 @@ pub fn api_text() -> String {
     s.push_str(&PALETTE.iter().map(|p| p.0).collect::<Vec<_>>().join(", "));
     s.push('\n');
     s
+}
+
+/// (S33) a name of model.write_data: it becomes a file's
+pub fn data_name_ok(n: &str) -> bool {
+    !n.is_empty() && n.len() <= 60 && n.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
 }
 
 /// "haus.jfs:71" (the line alone when the file is not known)
@@ -1002,6 +1028,7 @@ impl ModelHost<'_> {
                 "along" => self.along(cx, name, args),
                 "text" | "text_size" => self.text_fn(cx, name, f, args),
                 "region" => self.region_fn(cx, name, args),
+                "paving" => self.paving_fn(cx, name, args),
                 _ => Err(Fail::Unknown),
             },
             "cage" => self.cage_fn(cx, name, f, args),
@@ -1253,6 +1280,19 @@ impl ModelHost<'_> {
             return Err(throw(cx, name, &format!("braucht mindestens {} Meshes", least)));
         }
         let ids = self.mesh_items(cx, name, args)?;
+        // ((GAME2 before wave 5, S33) the same bodies the same way again: what they gave the first time)
+        let op = match f {
+            "union" => 1,
+            "difference" => 2,
+            _ => 3,
+        };
+        let key = ids.iter().all(|&i| self.solids[i].is_none()).then(|| Key::of(&[op], ids.iter().map(|&i| &self.meshes[i])));
+        if let Some(b) = key.as_ref().and_then(|q| self.again.get(q)) {
+            cx.spend(b.cost)?;
+            return self.handle_with(cx, name, (*b.mesh).clone(), Some(b.solid.clone()));
+        }
+        // (what solid_of takes for each)
+        let mut cost: u64 = ids.iter().map(|&i| 1 + self.meshes[i].triangle_count() as u64 / 16).sum();
         let mut acc = (*self.solid_of(cx, name, ids[0], "Teil 1")?).clone();
         for (k, &id) in ids.iter().enumerate().skip(1) {
             let o = self.solid_of(cx, name, id, &format!("Teil {}", k + 1))?;
@@ -1265,13 +1305,21 @@ impl ModelHost<'_> {
                 Ok(s) => s,
                 Err(e) => return Err(throw(cx, name, e.message())),
             };
-            cx.spend(1 + acc.cell_count() as u64 * 4)?;
+            let c = 1 + acc.cell_count() as u64 * 4;
+            cx.spend(c)?;
+            cost += c;
         }
         if acc.is_empty() {
             return Err(throw(cx, name, "das Ergebnis ist leer (nichts übrig)"));
         }
         match acc.to_mesh(geom::DEFAULT_SMOOTH_DEG) {
-            Ok(m) => self.handle_with(cx, name, m, Some(Rc::new(acc))),
+            Ok(m) => {
+                let s = Rc::new(acc);
+                if let Some(q) = key {
+                    self.again.put(q, Made { cost, solid: s.clone(), mesh: Rc::new(m.clone()) });
+                }
+                self.handle_with(cx, name, m, Some(s))
+            }
             Err(e) => Err(throw(cx, name, e.message())),
         }
     }
@@ -1399,10 +1447,24 @@ impl ModelHost<'_> {
                         }
                     },
                 };
+                // ((GAME2 before wave 5, S33) the same body bevelled the same way again: what it gave the first time)
+                let how = [0, r.to_bits(), k as u64, only.map_or(0, |a| 1 + a as u64)];
+                let key = self.solids[id].is_none().then(|| Key::of(&how, core::iter::once(&self.meshes[id])));
+                if let Some(b) = key.as_ref().and_then(|q| self.again.get(q)) {
+                    cx.spend(b.cost)?;
+                    return self.handle_with(cx, name, (*b.mesh).clone(), Some(b.solid.clone()));
+                }
                 let solid = self.solid_of(cx, name, id, "das Mesh")?;
-                cx.spend(1 + (k * k) as u64 * solid.plane_count() as u64 / 4)?;
+                let cost = 1 + (k * k) as u64 * solid.plane_count() as u64 / 4;
+                cx.spend(cost)?;
                 return match solid.bevel(r, k, only) {
-                    Ok((s, m)) => self.handle_with(cx, name, m, Some(Rc::new(s))),
+                    Ok((s, m)) => {
+                        let s = Rc::new(s);
+                        if let Some(q) = key {
+                            self.again.put(q, Made { cost: 1 + self.meshes[id].triangle_count() as u64 / 16 + cost, solid: s.clone(), mesh: Rc::new(m.clone()) });
+                        }
+                        self.handle_with(cx, name, m, Some(s))
+                    }
                     Err(e) => Err(throw(cx, name, e.message())),
                 };
             }
@@ -1632,6 +1694,26 @@ impl ModelHost<'_> {
                 self.defined.push((def, here));
                 cx.new_str(&n)
             }
+            // (S33) data from one run to another (the town's plan read once, its cells built from what it says: stadt_planen.jfs)
+            "write_data" => {
+                let Some(n) = cx.str(arg(args, 0)).map(String::from).filter(|n| data_name_ok(n)) else {
+                    return Err(throw(cx, name, "name: 1 bis 60 Zeichen a-z, 0-9, _ und -"));
+                };
+                if self.model.data.iter().any(|d| d.0 == n) {
+                    return Err(throw(cx, name, &format!("\"{n}\" ist schon geschrieben")));
+                }
+                let text = cx.json_encode(arg(args, 1), 0)?;
+                self.model.data.push((n, text));
+                Ok(Value::Nil)
+            }
+            "read_data" => {
+                let given = self.given;
+                let n = cx.str(arg(args, 0)).map(String::from).unwrap_or_default();
+                match given.iter().find(|d| d.0 == n) {
+                    Some(d) => cx.json_decode(&d.1),
+                    None => Err(throw(cx, name, &format!("der Lauf hat keine Daten \"{n}\" (modeltool --lauf --daten {n}=DATEI)"))),
+                }
+            }
             "name" => {
                 let n = cx.display_with(arg(args, 0), &*self);
                 if let Some(at) = &self.name_at {
@@ -1683,7 +1765,7 @@ impl ModelHost<'_> {
                 self.model.expects.push(Expect { size, tolerance: tol, at: cx.position() });
                 Ok(Value::Nil)
             }
-            "skin" | "pose" | "camera" | "sun" | "surface" => self.model_extra(cx, name, f, args),
+            "skin" | "pose" | "camera" | "sun" | "surface" | "sheet" => self.model_extra(cx, name, f, args),
             "allow" | "exempt" | "expect_fit" => self.model_fit(cx, name, f, args),
             "expect_motion" | "motion_pose" | "joint_range" | "motion_allow" => self.model_motion(cx, name, f, args),
             "uv_scale" => {

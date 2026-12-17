@@ -223,9 +223,8 @@ def run_cmd(cmd, quiet=False, env=None):
 
 # ---------------------------------------------------------------- crates
 def compute_crate(name):
-    """crates whose speed matters in development builds too (opt-level 2; Kritzel draws with its
-    own pixel loops, pdf draws pages)"""
-    return (name in ("gfx", "text", "simd", "fx", "Kritzel", "crypto", "compress", "cas", "spell", "physics", "anim", "geom", "pdf")
+    """crates whose speed matters in development builds too (opt-level 2; pdf draws pages)"""
+    return (name in ("gfx", "text", "simd", "fx", "crypto", "compress", "cas", "spell", "physics", "anim", "geom", "pdf")
             or name.startswith("img_"))
 
 
@@ -2661,7 +2660,7 @@ def main():
                               + (["--check"] if a.check else []), cwd=ROOT).returncode
     if a.cmd == "i18n":                             # tools/i18n_check.py
         if a.update and not a.name:
-            print("i18n: --update needs the app (python build_rs.py i18n Kritzel --update)")
+            print("i18n: --update needs the app (python build_rs.py i18n gallery --update)")
             return 1
         return subprocess.run([sys.executable, str(ROOT / "tools" / "i18n_check.py")] + ([a.name] if a.name else [])
                               + [f for f, on in (("--update", a.update), ("--check", a.check), ("--unused", a.unused)) if on],

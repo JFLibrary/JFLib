@@ -1,0 +1,158 @@
+// Die Leute an den Hebeln, am Steuer und an den Zügeln (Spiel 2, Welle 5): die Figur der Stilprobe (../stilprobe/figur_bau.jfs) in
+// anderer Kleidung und in der Pose ihres Platzes.  Das Spiel biegt sie beim Laden einmal in diese Pose (src/fuhrpark.rs) und setzt sie
+// starr in ihr Fahrzeug.  bauen(rolle) fügt sie dem Modell hinzu.
+//
+//   wagenfuehrer   steht auf dem Perron der Straßenbahn, die linke Hand auf der Kurbel des Fahrschalters, die rechte auf der
+//                  Handbremse (bahn_masse.jfs, bahn_bau.jfs); der Ursprung zwischen seinen Füßen, er schaut nach +z
+//   autofahrer     sitzt am Steuer des Wagens der Stilprobe (../spiel/fahrer.jfs, die gerade Stellung); der Ursprung der des Wagens
+//   kutscher       sitzt auf einem Bock, die Zügel in den Händen; der Ursprung unter seinem Sitz auf der Höhe seiner Füße
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let fig = import("../stilprobe/figur_bau.jfs")
+let steuer = import("../spiel/fahrer.jfs")
+
+// ---- Drehungen als 3 x 3-Matrizen (Zeilen), wie figur_bau.jfs (dort privat)
+let _I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+fn _mv(m, v) { return vec(m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z, m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z, m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z) }
+fn _rot(a, grad) {
+  let n = a.normalized()
+  let c = math.cos_deg(grad)
+  let s = math.sin_deg(grad)
+  let t = 1 - c
+  return [[t * n.x * n.x + c, t * n.x * n.y - s * n.z, t * n.x * n.z + s * n.y],
+          [t * n.x * n.y + s * n.z, t * n.y * n.y + c, t * n.y * n.z - s * n.x],
+          [t * n.x * n.z - s * n.y, t * n.y * n.z + s * n.x, t * n.z * n.z + c]]
+}
+fn _bogen(a, b) {
+  let ax = a.cross(b)
+  let l = ax.length()
+  if l < 1e-12 { return _I }
+  return _rot(ax / l, math.atan2(l, a.dot(b)) * 180 / math.pi)
+}
+fn _drall(ruhe, seite, ziel, soll) {
+  let a = ziel.normalized()
+  let p1 = _mv(_bogen(ruhe.normalized(), a), seite)
+  p1 = (p1 - a * p1.dot(a)).normalized()
+  let q = (soll - a * soll.dot(a)).normalized()
+  return math.atan2(p1.cross(q).dot(a), p1.dot(q)) * 180 / math.pi
+}
+
+/// der Arm der Seite s (1 links, -1 rechts), so dass die Faust ein Ding bei `griff` umfasst (im Bezug der Figur); `aus` zieht den
+/// Ellbogen nach außen und unten.  Der Ellbogen ist ein Scharnier wie in figur_bau.jfs
+fn arm(pose, s, griff, aus = [0.5, -1.0, -0.2], faust = 0.085, rumpf = [0, 0, 0]) {
+  let n = s > 0 ? "_l" : "_r"
+  let m = fn(p) { return vec(s * p[0], p[1], p[2]) }
+  let S = m(fig.SCH) + vec(rumpf)
+  let l1 = (m(fig.ELL) - m(fig.SCH)).length()
+  let l2 = (m(fig.HGL) - m(fig.ELL)).length()
+  let G = vec(griff)
+  let W = G - (G - S).normalized() * faust
+  let E = S
+  for i in 0..12 {
+    let d = W - S
+    let l = math.min(d.length(), (l1 + l2) * 0.995)
+    let u = d.normalized()
+    let x = (l * l + l1 * l1 - l2 * l2) / (2 * l)
+    let h = math.sqrt(math.max(0.0, l1 * l1 - x * x))
+    let p = m(aus)
+    p = (p - u * p.dot(u)).normalized()
+    E = S + u * x + p * h
+    W = G - (W - E).normalized() * faust
+  }
+  assert((W - S).length() < (l1 + l2) * 0.995, "fahrer: der Arm ${n} reicht nicht bis ${griff} (${(W - S).length()} m)")
+  let du0 = (m(fig.ELL) - m(fig.SCH)).normalized()
+  let df0 = (m(fig.HGL) - m(fig.ELL)).normalized()
+  let h0 = df0.cross(vec(0, 0, 1)).normalized()
+  let dU = (E - S).normalized()
+  let dF = (W - E).normalized()
+  let h = dU.cross(dF).normalized()
+  let hu = (h0 - du0 * h0.dot(du0)).normalized()
+  let hf = (h0 - df0 * h0.dot(df0)).normalized()
+  pose["upperarm${n}"] = {aim: dU, twist: _drall(du0, hu, dU, h)}
+  pose["forearm${n}"] = {aim: dF, twist: _drall(df0, hf, dF, h)}
+}
+
+/// eine Drehung (3 x 3) als Winkel von model.pose (Grad, erst x, dann y, dann z)
+fn _euler_von(R) {
+  let b = math.asin(math.clamp(-R[2][0], -1, 1))
+  return [math.atan2(R[2][1], R[2][2]) * 180 / math.pi, b * 180 / math.pi, math.atan2(R[1][0], R[0][0]) * 180 / math.pi]
+}
+
+/// die Finger der Seite s um einen Griff von rund 4 cm Stärke: jedes Glied um die Achse quer zu ihm und zur Handfläche gebeugt, wie die
+/// Prüfung der Bewegung sie nimmt (quer zur Hand, vom Daumen weg: ../spiel/fahrer_probe.jfs)
+fn griff(pose, s, sk, w = [[54, 66, 40], [56, 70, 42], [58, 72, 44], [58, 70, 44]]) {
+  let n = s > 0 ? "_l" : "_r"
+  let hu = (sk.tail("hand${n}") - sk.head("hand${n}")).normalized()
+  let tp = sk.head("thumb_01${n}") - sk.head("hand${n}")
+  let front = hu.cross(tp - hu * tp.dot(hu)).normalized() * s
+  for k in 0..4 {
+    for g in 0..3 {
+      let b = "${fig.FINGER[k].n}_0${g + 1}${n}"
+      let d = (sk.tail(b) - sk.head(b)).normalized()
+      let f = (front - d * front.dot(d)).normalized()
+      pose[b] = _euler_von(_rot(d.cross(f), w[k][g]))
+    }
+  }
+  fig.beuge_daumen(pose, s, 12, 0, [18, 10])
+}
+
+/// die Kleidung: das Material eines Teils der Figur je Rolle
+let KLEIDUNG = {
+  wagenfuehrer: {weste: "uniform", hose: "uniform", muetze: "uniform_muetze"},
+  autofahrer: {weste: "kutschrock", hose: "hose", muetze: "muetze"},
+  kutscher: {weste: "kutschrock", hose: "kutschhose", muetze: "uniform_muetze"},
+}
+
+fn pose_wagenfuehrer(sk) {
+  let p = {}
+  // (die Kurbeln aus bahn_bau.jfs: im Bezug des Wagens minus der Platz des Fahrers)
+  arm(p, 1, [0.200, 0.985, 0.290], [0.55, -1.0, -0.35])
+  arm(p, -1, [-0.232, 1.005, 0.283], [0.55, -1.0, -0.35])
+  griff(p, 1, sk)
+  griff(p, -1, sk)
+  p["head"] = [2, 0, 0]
+  return p
+}
+
+/// die Pose auf einem Bock: die Füße auf einem Brett vor und unter dem Sitz, die Unterarme nach vorn, die Zügel in den Fäusten.
+/// sitz: die Höhe der Sitzfläche über den Füßen
+let SITZ = 0.44
+fn pose_kutscher(sk) {
+  let p = {}
+  for s in [1, -1] {
+    let n = s > 0 ? "_l" : "_r"
+    p["thigh${n}"] = {aim: [s * 0.10, -0.06, 1]}
+    p["calf${n}"] = {aim: [s * 0.02, -1, 0.26]}
+    p["foot${n}"] = [-14, 0, 0]
+    arm(p, s, [s * 0.085, 1.115, 0.335], [0.6, -1.0, -0.55])
+    griff(p, s, sk)
+  }
+  p["spine_01"] = [4, 0, 0]
+  p["neck"] = [-2, 0, 0]
+  return p
+}
+
+/// der Mann; ort: wohin sein Bezug kommt (für die Prüfung auf seinem Wagen)
+fn bauen(rolle, ort = [0, 0, 0]) {
+  let f = fig.bauen()
+  let k = KLEIDUNG[rolle]
+  // (die Ellbogen stark gebeugt, die Finger um einen Griff: an der Innenseite des Oberarms und im Handteller bleibt die Haut bis 7 mm
+  // neben dem Weg ihres Knochens, rund so viel wie am Fahrer der Stilprobe; mehr gibt das lineare Skinning nicht her)
+  model.motion_allow(["upperarm_*", "hand_*"], "lag", 0.0085)
+  if rolle == "autofahrer" { model.motion_allow(["clavicle_*", "spine_02"], "lag", 0.0105) }
+  for t in f.teile { model.add(t.m, k.get(t.mat, t.mat), t.name) }
+  fig.skin(f.skelett)
+  model.surface(["figur haut", "figur hemd", "figur weste", "figur hose", "figur nagel"])
+  if rolle == "wagenfuehrer" {
+    model.pose(f.skelett, pose_wagenfuehrer(f.skelett), [0, 0, 0])
+  } else if rolle == "kutscher" {
+    // (die Hüfte bei 0,94: auf den Sitz gesetzt, die Sohlen auf das Brett; ../fahrzeuge/gespann.jfs prüft es mit --param probe=ja)
+    model.pose(f.skelett, pose_kutscher(f.skelett), [ort[0], ort[1] + SITZ + 0.108 - fig.HUE[1], ort[2]])
+  } else if rolle == "autofahrer" {
+    let gerade = [k for k in steuer.sitz.keys if k.lenkung == 0][0]
+    model.pose(f.skelett, gerade.pose, steuer.sitz.wurzel)
+  } else {
+    assert(false, "fahrer: keine Rolle ${rolle}")
+  }
+  return f
+}

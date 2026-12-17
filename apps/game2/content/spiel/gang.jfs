@@ -60,6 +60,13 @@ let clips = {
       thigh_r: [-6, 0, 0], calf_r: [20, 0, 0], foot_r: [-14, 0, 0], thigh_l: [-30, 0, 0], calf_l: [78, 0, 0], foot_l: [-20, 0, 0],
       upperarm_r: [6, 0, 14], upperarm_l: [-8, 0, -14], forearm_r: [-51.12, 23.98, -11.6], forearm_l: [-51.12, -23.98, 11.6]}},
   ]},
+  // (15.12.2026) in der Luft: das linke Bein angezogen, das rechte darunter, die Zehen hängen, die Arme halten das Gleichgewicht;
+  // keine Bewegung im Kreis, das Spiel blendet beim Absprung hinein und beim Landen heraus
+  sprung: {dauer: 1.0, keys: [
+    {t: 0.0, pose: {spine_01: [5, 0, 0], spine_02: [4, 0, 0], neck: [-4, 0, 0],
+      thigh_l: [-34, 0, 0], calf_l: [58, 0, 0], foot_l: [16, 0, 0], thigh_r: [-6, 0, 0], calf_r: [36, 0, 0], foot_r: [18, 0, 0],
+      upperarm_l: [6, 0, -8], upperarm_r: [-12, 0, 8], forearm_l: [-21.13, -11.64, 2.18], forearm_r: [-21.13, 11.64, -2.18]}},
+  ]},
 }
 
 // die Geschwindigkeiten (m/s), bei denen ein Clip allein spielt; dazwischen werden sie überblendet

@@ -307,10 +307,11 @@ def mac_plist(exe_name, app):
     return p
 
 
-def mac_bundle(exe, app=None):
+def mac_bundle(exe, app=None, notices=None):
     """the macOS program exe as exe.app beside it: Contents/MacOS/NAME (a copy), Info.plist (mac_plist),
-    Resources/NAME.icns, signed ad hoc (with the sandbox's entitlements when PERMISSIONS asks for it)
-    -> the bundle's path"""
+    Resources/NAME.icns, the third-party notices in Resources (notices: {relative path: file}; a package
+    has them, build_rs.app_notices), signed ad hoc (with the sandbox's entitlements when PERMISSIONS
+    asks for it) -> the bundle's path"""
     exe = Path(exe)
     name, app = exe.name, app or exe.name
     bundle = exe.with_name(name + ".app")
@@ -324,8 +325,12 @@ def mac_bundle(exe, app=None):
     if local_network(app):                 # macOS 15's local network question (net.mdns)
         plist["NSLocalNetworkUsageDescription"] = LOCAL_NETWORK_TEXT
     icns = mac_icns(app)
+    for relative, source in (notices or {}).items():
+        to = contents / "Resources" / relative
+        to.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, to)
     if icns:
-        (contents / "Resources").mkdir()
+        (contents / "Resources").mkdir(exist_ok=True)
         (contents / "Resources" / f"{name}.icns").write_bytes(icns)
         plist["CFBundleIconFile"] = name
     (contents / "Info.plist").write_bytes(plistlib.dumps(plist, fmt=plistlib.FMT_XML))

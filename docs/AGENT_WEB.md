@@ -337,7 +337,7 @@ landet es wie Firefox dort).
 - `apps/agenttest`: Schema-, Revisions-, Stapel-, Aufgaben-, Ressourcen- und Protokollverträge.
 - `apps/agenttest/tests/ipc_check.py`: getrennte native Prozesse, private Endpunkte, Instanzen,
   CLI und MCP-Gateway. Unter Windows und Linux jeweils mit dem jeweiligen Build ausführen.
-- `apps/agenttest/tests/gui_ipc_check.py`: echte Fenster von Gallery und Kritzel, auch Klicken und
+- `apps/agenttest/tests/gui_ipc_check.py`: echte Fenster von Gallery und jfWord, auch Klicken und
   Tippen mit der zuletzt gelesenen Revision, über eine Verbindung und über die CLI.
 - `apps/gallery/tests/agent_revision.uis` (in `build_rs.py test`): dasselbe kopflos, mit Bildern
   und Mausbewegungen zwischen den Aufrufen.

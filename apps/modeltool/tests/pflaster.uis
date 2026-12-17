@@ -1,0 +1,5 @@
+#!args --test pflaster
+#!timeout 300
+# (GAME2 wave 5) ground paved along its ways (modeltool's geom.paving and m.uv_path; pflaster.rs): the ground covered exactly
+# once, rows across the way at every point and turning with its bends, no cracks, the first way through a crossing, a strip and
+# its rest; a kerb's UV along its path; the stones' textures without a seam

@@ -669,6 +669,7 @@ fn memory(t: &mut T) {
     pump(&mut c, &mut s, &mut ce, &mut se);
     t.check("exec", se.iter().any(|e| matches!(e, Event::ChannelRequest { request: Request::Exec(x), .. } if x == "sha256")));
     let big: Vec<u8> = (0..(3u32 << 20) + 17).map(|i| (i.wrapping_mul(2654435761) >> 24) as u8).collect();
+    t.check("a channel sends until its end is asked for", c.channel_sends(id) && !c.channel_sends(id + 7));
     c.send(id, &big);
     t.check("what the window does not take waits", c.channel_pending(id) == big.len() - (2 << 20));
     let sid = Vec::from(c.session_id());
@@ -699,9 +700,20 @@ fn memory(t: &mut T) {
     pump(&mut c, &mut s, &mut ce, &mut se);
     t.check("the channel ends after it", !c.channel_open(id));
 
-    // a changed byte on the wire, a disconnect
+    // a changed byte on the wire, a disconnect (a channel still there sends nothing more)
     let (mut c, mut s) = logged_in(&["aes128-ctr"], host_ed());
     let (mut ce, mut se) = (Vec::new(), Vec::new());
+    let over = {
+        let (mut c, _s) = logged_in(&["aes128-ctr"], host_ed());
+        let id = c.open_session();
+        let before = c.channel_sends(id);
+        // (not open yet: what is sent waits)
+        c.send(id, b"abc");
+        c.disconnect(ssh::DISC_BY_APPLICATION, "bye");
+        c.send(id, b"defg");
+        (before, c.channel_open(id), c.channel_sends(id), c.channel_pending(id))
+    };
+    t.eq("a channel of a connection this side ended is there and takes nothing (before, there, after, what waits)", over, (true, true, false, 3));
     let _ = c.open_session();
     let mut w = c.take_out();
     let n = w.len();

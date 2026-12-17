@@ -1,0 +1,27 @@
+// Der Boden allein (Welle 5): das Pflaster einiger Zellen ohne Häuser, zum Ansehen von oben und aus der Höhe der Augen, in Sekunden
+// statt einer gebackenen Stadt:
+//
+//   modeltool --szene apps/game2/content/stadt/boden_probe.jfs --out DIR --param zellen=-3,-1,-4,-1 --eye X,Y,Z --target X,Y,Z
+//
+// zellen: i und k je Zelle, hintereinander; alles um --param x=.. z=.. verschoben (die Vorgabe legt den Markt an den Ursprung).
+
+let farben = import("farben.jfs")
+let boden = import("boden.jfs")
+let planen = import("stadt_planen.jfs")
+let sp = import("stadtplan.jfs")
+
+let NUR = {haeuser: false, stilprobe: false, moebel: false, baeume: false, sonderbauten: false, bruecken: false, bahn: false, weiler: false, hoefe: false}
+
+model.name("Spiel 2: der Boden der Stadt allein")
+farben.all()
+let z = [int(v) for v in params.get("zellen", "-3,-1,-4,-1,-3,0,-4,0").split(",")]
+let x0 = float(params.get("x", 300.0))
+let z0 = float(params.get("z", 0.0))
+for n in 0..int(len(z) / 2) {
+  let b = sp.zellen_bereich(z[2 * n], z[2 * n + 1], z[2 * n], z[2 * n + 1])
+  for c in planen.auftrag(b, NUR).boden {
+    let t = boden.flaechen(c, c.weiler)
+    for q in boden.kanten(c, [], c.weiler) { t.push(q) }
+    for q in t { if q.mat != "nur_stoss" { model.add(q.m.move(x0, 0, z0), q.mat, q.name) } }
+  }
+}

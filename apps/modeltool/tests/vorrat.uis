@@ -1,0 +1,7 @@
+#!args --test vorrat
+#!timeout 900
+# (GAME2 before wave 5, S33) The stages of a bake (src/geo.rs, geotex.rs, zellstufe.rs, weltbau.rs; README "Der Vorrat") against the
+# bake in one run: scenes made into pieces and put together give the files of --zellen --anhaengen byte for byte, in whatever
+# order, over an older world, with nothing left of a piece that is gone; the files between the stages read back the same and
+# refuse what is cut short; model.write_data and read_data keep every bit of a number; the marks of the stages (build.rs) have
+# behind them what decides a result and no more.

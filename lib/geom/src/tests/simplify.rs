@@ -2,7 +2,9 @@
 // its outline (error 0, the same area); a sphere keeps a closed, outward surface whose sampled distance from the
 // original stays near the estimated error, with every vertex one of the original's (no new values) and its UV seam
 // whole; a cylinder keeps its hard edges on its caps; small pieces go whole; borders locked meet their neighbour
-// without a crack; deviation() against every triangle by brute force; the same bits twice.
+// without a crack; deviation() against every triangle by brute force; the same bits twice.  (GAME2 before wave 5, S32) With
+// max_distance no vertex of the original ends up farther than that from the result, where without it a twig loses its end;
+// the pieces of a mesh.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -223,4 +225,73 @@ fn closest_points_on_a_box() {
     assert!(near(r[1].0, Vec3::new(0.2, 1.0, -1.0)) && near(r[1].1, Vec3::new(0.0, 0.0, -1.0)) && (r[1].2 - 0.1).abs() < 1e-12, "{:?}", r[1]);
     assert!(near(r[2].0, Vec3::new(0.0, 2.0, 0.0)) && near(r[2].1, Vec3::new(0.0, 1.0, 0.0)) && (r[2].2 - 3.0).abs() < 1e-12, "{:?}", r[2]);
     assert!(Mesh::new().closest_points(&[Vec3::ZERO]).is_empty());
+}
+
+/// a twig: a tube of 8 sides along +x from radius r0 to a point at the length l, a ring every 10 cm, closed at its thick end
+fn twig(l: f64, r0: f64) -> Mesh {
+    let n = (l / 0.1) as usize;
+    let mut p = vec![Vec3::ZERO];
+    for i in 0..n {
+        for k in 0..8 {
+            let (s, c) = crate::math::sin_cos_deg(45.0 * k as f64);
+            let r = r0 * (1.0 - i as f64 / n as f64);
+            p.push(Vec3::new(l * i as f64 / n as f64, r * c, r * s));
+        }
+    }
+    p.push(Vec3::new(l, 0.0, 0.0));
+    let at = |i: usize, k: usize| (1 + i * 8 + k % 8) as u32;
+    let mut ix = Vec::new();
+    for k in 0..8 {
+        ix.extend_from_slice(&[0, at(0, k + 1), at(0, k)]);
+        for i in 0..n - 1 {
+            ix.extend_from_slice(&[at(i, k), at(i + 1, k + 1), at(i + 1, k), at(i, k), at(i, k + 1), at(i + 1, k + 1)]);
+        }
+        ix.extend_from_slice(&[at(n - 1, k), at(n - 1, k + 1), (1 + n * 8) as u32]);
+    }
+    let mut m = Mesh::from_triangles(p, ix).unwrap();
+    m.normals = m.positions.iter().map(|q| Vec3::new(0.0, q.y, q.z).try_normalize().unwrap_or(Vec3::X)).collect();
+    m
+}
+
+#[test]
+fn no_point_farther_than_max_distance() {
+    // (the estimate is a mean over planes: along the twig nothing of it holds the end)
+    let m = twig(3.0, 0.2);
+    assert!(m.check().closed() && m.check().outward(), "{:?}", m.check());
+    let loss = |s: &Mesh| (0..m.vertex_count()).map(|v| brute(s, m.positions[v])).fold(0.0, f64::max);
+    let o = Options { max_error: 0.01, ..Options::new(0) };
+    let without = simplify(&m, &o).unwrap();
+    let with = simplify(&m, &Options { max_distance: 0.03, ..o }).unwrap();
+    assert!(loss(&without.mesh) > 0.09 && without.error < 0.006, "without a limit the twig keeps its end: {} lost, estimate {}", loss(&without.mesh), without.error);
+    assert!(loss(&with.mesh) <= 0.03 + 1e-12, "{} lost", loss(&with.mesh));
+    assert!(with.mesh.triangle_count() * 2 < m.triangle_count() && with.mesh.check().closed() && with.mesh.check().outward(), "{} of {} triangles", with.mesh.triangle_count(), m.triangle_count());
+    assert!(subset(&m, &with.mesh));
+    // a sphere too, followed through every pass
+    let b = sphere(1.0, 48, 24).unwrap();
+    for limit in [0.01, 0.05, 0.2] {
+        let s = simplify(&b, &Options { max_distance: limit, ..Options::new(0) }).unwrap();
+        let d = deviation(&b, &s.mesh);
+        let corners = (0..b.vertex_count()).map(|v| brute(&s.mesh, b.positions[v])).fold(0.0, f64::max);
+        // (the middles of the old triangles may lie a little farther than their corners)
+        assert!(corners <= limit + 1e-12 && d <= 1.5 * limit && s.mesh.triangle_count() < b.triangle_count() / 2, "{limit}: {corners}, {d}, {} triangles", s.mesh.triangle_count());
+    }
+    // infinity is the default: the same bits
+    let a = simplify(&b, &Options::new(300)).unwrap();
+    let c = simplify(&b, &Options { max_distance: f64::INFINITY, ..Options::new(300) }).unwrap();
+    assert_eq!(a.mesh.fingerprint(), c.mesh.fingerprint());
+}
+
+#[test]
+fn pieces_of_a_mesh() {
+    let big = cuboid(2.0, 2.0, 2.0).unwrap();
+    let screw = cuboid(0.01, 0.01, 0.01).unwrap().translated(Vec3::new(1.2, 1.0, 0.0));
+    let m = Mesh::merge(&[&screw, &big]).unwrap();
+    let p = pieces(&m);
+    assert_eq!(p.len(), 2);
+    assert_eq!((p[0].triangles.clone(), p[1].triangles.clone()), ((0..12).collect::<Vec<u32>>(), (12..24).collect::<Vec<u32>>()));
+    assert!((p[0].size() - 0.01 * crate::math::sqrt(3.0)).abs() < 1e-12 && (p[1].size() - crate::math::sqrt(12.0)).abs() < 1e-12, "{} {}", p[0].size(), p[1].size());
+    // what drop_below drops is what pieces() calls smaller
+    let s = simplify(&m, &Options { drop_below: 0.02, ..Options::new(0) }).unwrap();
+    assert_eq!(s.dropped, p.iter().filter(|x| x.size() < 0.02).count());
+    assert!(pieces(&Mesh::new()).is_empty());
 }

@@ -8,11 +8,11 @@
                                       the look (dpkg-reconfigure <deb> changes it), the choice is
                                       an update-alternatives link /usr/bin/<deb>; .desktop + icons
 
-  python tools/package.py Kritzel [--styles winui,kde] [--no-deb] [--no-win] [--out build/dist]
-  python tools/package.py Kritzel --impl asm [--out build/dist_asm]          (legacy mode)
-  python tools/package.py Kritzel [--sign] [--repo build/repo] [--update build/channel
+  python tools/package.py template [--styles winui,kde] [--no-deb] [--no-win] [--out build/dist]
+  python tools/package.py template --impl asm [--out build/dist_asm]          (legacy mode)
+  python tools/package.py template [--sign] [--repo build/repo] [--update build/channel
                                   [--update-url https://host/channel] [--update-key FILE]]
-  python tools/package.py Kritzel --formats setup,deb,appimage,rpm,flatpak,msix,dmg | all
+  python tools/package.py template --formats setup,deb,appimage,rpm,flatpak,msix,dmg | all
 
 --formats (default setup,deb) adds the other formats (tools/pkg_linux.py, tools/pkg_msix.py,
 docs/PACKAGING.md):
@@ -712,7 +712,7 @@ def make_dmg(app, meta, style, dist, work, multi):
     sys.path.insert(0, str(ROOT))
     from tools.apple import mac_bundle, mac_dmg
     exe = ROOT / work / style / "mac" / app
-    bundle = mac_bundle(exe, app)
+    bundle = mac_bundle(exe, app, app_notices([style]))
     version = meta.get("version", "0.1.0")
     out = ROOT / dist / (f"{app}-{version}-{style}-universal.dmg" if multi else f"{app}-{version}-universal.dmg")
     mac_dmg(bundle, out, meta.get("display", app))

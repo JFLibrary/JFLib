@@ -13,7 +13,7 @@ use crate::refs;
 use crate::{examples, out, run};
 
 /// the groups in the order --check runs them
-pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt", "schrift", "pflanzen"];
+pub const ALL: &[&str] = &["prims", "ops", "normals", "checks", "poly", "csg", "bevel", "bounds", "gltf", "script", "watch", "examples", "subdiv", "skin", "textures", "stilprobe", "fit", "motion", "zellen", "stadt", "schrift", "pflanzen", "vorrat", "pflaster", "ferne"];
 /// (follow-up of wave 4b) groups that run only when named: minutes long
 pub const EXTRA: &[&str] = &["pflanzen_samen", "stufen"];
 
@@ -109,11 +109,19 @@ pub fn run(names: &[&str], quick: bool) -> i32 {
             "stadt" => crate::selftest_stadt::stadt(&mut c),
             // (GAME2 lettering) text from font outlines, regions with holes, the sign kinds
             "schrift" => crate::selftest_schrift::schrift(&mut c),
+            // (GAME2 wave 5) ground paved along its ways
+            "pflaster" => crate::selftest_pflaster::pflaster(&mut c),
             // (GAME2 wave 4b) the plants
             "pflanzen" => crate::selftest_pflanzen::pflanzen(&mut c),
             "pflanzen_samen" => crate::selftest_pflanzen::pflanzen_samen(&mut c),
             #[cfg(not(target_arch = "wasm32"))]
             "stufen" => crate::selftest_stufen::stufen(&mut c),
+            // (GAME2 before wave 5, S33) the stages of a bake against the bake in one run (not in the browser, as zellen)
+            #[cfg(not(target_arch = "wasm32"))]
+            "vorrat" => crate::selftest_vorrat::vorrat(&mut c),
+            // (GAME2 foundation round, S35) the far stand-ins and the collision (not in the browser, as zellen)
+            #[cfg(not(target_arch = "wasm32"))]
+            "ferne" => crate::selftest_ferne::ferne(&mut c),
             _ => examples_tests(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -750,7 +758,7 @@ fn host_objects(c: &mut Ctx) {
     let want = [
         "mesh.tris ist nur lesbar: ein mesh ändert sich nie; jede Methode gibt ein neues",
         // (GAME2 wave 2c: soft_move, jitter, bend, uv added; before wave 5: transform)
-        "mesh hat keine Methode keys (es gibt: move, place, center, rotate_x, rotate_y, rotate_z, rotate, scale, mirror, flip, weld, array, radial, flat, smooth, bevel, bounds, area, volume, check, soft_move, jitter, bend, uv, normals_from, closest, transform)",
+        "mesh hat keine Methode keys (es gibt: move, place, center, rotate_x, rotate_y, rotate_z, rotate, scale, mirror, flip, weld, array, radial, flat, smooth, bevel, bounds, area, volume, check, soft_move, jitter, bend, uv, uv_path, normals_from, closest, transform)",
         "tris ist eine Eigenschaft von mesh, keine Methode – ohne Klammern: .tris",
         "move ist eine Methode von mesh, keine Eigenschaft – mit Klammern: move(..)",
         "mesh hat keine Eigenschaft mesh (es gibt: tris)",
@@ -1019,8 +1027,8 @@ fn script(c: &mut Ctx) {
     // (S3: 65 with 82 forms; GAME2 wave 2c: 50 more with 54 forms, the cage, the skeleton, model.skin/pose/camera/sun/surface,
     // geom.along, profile.ellipse, four methods of a mesh; GAME2 quality round: model.allow, exempt, expect_fit; round 2:
     // model.expect_motion, motion_pose, joint_range, motion_allow; GAME2 lettering: geom.text, text_size, region; GAME2 wave
-    // 4b: m.normals_from, m.closest; before wave 5: m.transform)
-    c.check(sigs.len() == 128 && forms == 149, || format!("{} functions and methods, {} forms", sigs.len(), forms));
+    // 4b: m.normals_from, m.closest; before wave 5: m.transform, S33: model.write_data, read_data; wave 5: geom.paving, m.uv_path, model.sheet)
+    c.check(sigs.len() == 133 && forms == 154, || format!("{} functions and methods, {} forms", sigs.len(), forms));
     for (name, forms) in &sigs {
         for sig in forms {
             let params = sig.params.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");

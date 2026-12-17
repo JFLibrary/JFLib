@@ -1,0 +1,513 @@
+// temporaltest -- (GAME2 wave 5) the anti-aliasing over time, the textures' filter and the normals' spread (lib/render3d
+// temporal.rs, look.rs, texture.rs; docs/RENDER3D.md "Zeitliche Kantenglättung"), against the mean of many pictures shifted by
+// parts of a pixel (Scene::set_subpixel: what a pixel's square really holds):
+//   temporal   a still picture of thin bars and a textured floor settles to the mean of 64 samples a pixel (nearer than FXAA
+//              and than no anti-aliasing); while the camera walks, what its error changes from frame to frame (the flicker) is
+//              at most 0.6 of FXAA's, and standing still the bars do not shimmer; a box that crosses the picture leaves nothing behind and stays as sharp as a still one
+//              (and without its motion it does not: the test can tell); a swinging wire stays whole and single; the sky that a near post uncovers is clean; a posed figure likewise, with its joints; a cut starts
+//              anew; another scene in between, a lost frame and another size do not mix histories; what the API refuses
+//   filter     a floor seen at a slant: with 8 samples along it the stripes far away keep their contrast as the mean of many
+//              samples has it; a normal map's far levels reflect as much of the sun as its near ones with set_normal_spread
+// On Voll and Basis.
+
+use alloc::format;
+use alloc::vec;
+use alloc::vec::Vec;
+
+use gpu::*;
+use render3d::{Antialias, Camera, Instance, InstanceId, Material, Renderer, Sampling, Scene, SkyLight, Sun, Temporal, TextureData, TextureRef, Tonemap, Transform};
+
+use crate::common::*;
+use crate::skinlimb;
+use crate::tests::{T, on_levels, shot};
+
+const W: u32 = 320;
+const H: u32 = 180;
+
+fn grey(p: &[u8]) -> f64 {
+    0.2126 * p[0] as f64 + 0.7152 * p[1] as f64 + 0.0722 * p[2] as f64
+}
+
+fn greys(img: &[u8]) -> Vec<f64> {
+    img.chunks_exact(4).map(grey).collect()
+}
+
+/// the mean of the absolute differences (steps of 255) over the pixels `keep` says
+fn off_by(a: &[f64], b: &[f64], keep: &dyn Fn(usize) -> bool) -> f64 {
+    let (mut s, mut n) = (0.0, 0.0);
+    for i in 0..a.len() {
+        if keep(i) {
+            s += (a[i] - b[i]).abs();
+            n += 1.0;
+        }
+    }
+    s / f64::max(n, 1.0)
+}
+
+struct World {
+    r: Renderer,
+    s: Scene,
+    off: Off,
+    cube: render3d::MeshId,
+    red: render3d::MaterialId,
+}
+
+/// a floor of noise, thin bars before a light sky, a sun and a sky light
+fn world(t: &mut T, dev: &Device) -> Option<World> {
+    let mut r = t.res(Renderer::new(dev, &linear_desc(Format::Rgba8Unorm)), "Renderer::new")?;
+    t.res(r.set_size(W, H), "set_size")?;
+    let mut s = t.res(Scene::new(&r), "Scene::new")?;
+    let off = t.res(Off::new(dev, W, H, Format::Rgba8Unorm), "target")?;
+    let tex = t.res(r.add_texture(&TextureData { width: 64, height: 64, rgba: &noise_rgba(64, 64, 5), srgb: false, nearest: false }), "texture")?;
+    let floor = t.res(r.add_material(&Material::textured(TextureRef { texture: tex, sampling: Sampling::LINEAR })), "material")?;
+    let dark = t.res(r.add_material(&Material::color(0.02, 0.02, 0.03)), "material")?;
+    let red = t.res(r.add_material(&Material::color(0.8, 0.1, 0.05)), "material")?;
+    let cube = t.res(r.add_mesh(&cube().data()), "mesh")?;
+    let mut uv = plate();
+    for q in uv.uv.iter_mut() {
+        *q = [q[0] * 10.0, q[1] * 10.0];
+    }
+    let plate = t.res(r.add_mesh(&uv.data()), "mesh")?;
+    // (the plate faces +z: laid down, 40 m a side)
+    let down = quat([1.0, 0.0, 0.0], -core::f64::consts::FRAC_PI_2);
+    t.res(s.add(Instance { mesh: plate, material: floor, transform: Transform { pos: [0.0, 0.0, -10.0], rot: down, scale: [20.0, 20.0, 1.0] } }), "floor")?;
+    for k in 0..9 {
+        let x = k as f64 * 0.7 - 2.8;
+        // posts of 2 cm, and bars across them a little askew
+        t.res(s.add(Instance { mesh: cube, material: dark, transform: Transform { pos: [x, 1.2, -6.0 - k as f64], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.01, 1.2, 0.01] } }), "post")?;
+        t.res(s.add(Instance { mesh: cube, material: dark, transform: Transform { pos: [0.0, 1.4 + 0.14 * k as f64, -8.0], rot: quat([0.0, 0.0, 1.0], 0.06 * (k as f64 - 4.0)), scale: [4.0, 0.008, 0.008] } }), "bar")?;
+    }
+    s.set_camera(&eye(0.0));
+    s.set_sun(&Sun { direction: [0.4, 0.8, 0.5], color: [1.5; 3], ambient: [0.0; 3] });
+    t.res(s.set_sky_light(Some(&SkyLight::new([0.3, 0.35, 0.4], [0.1; 3]))), "sky light")?;
+    s.set_tonemap(Tonemap::None);
+    Some(World { r, s, off, cube, red })
+}
+
+fn eye(z: f64) -> Camera {
+    Camera::look_at([0.1, 1.6, 1.0 - z], [0.0, 1.5, -10.0 - z], [0.0, 1.0, 0.0], 1.0, W as f64 / H as f64, 0.05, f64::INFINITY)
+}
+
+/// the mean of n x n pictures shifted over the pixel
+fn mean(t: &mut T, dev: &Device, w: &mut World, n: u32) -> Option<Vec<f64>> {
+    let aa = w.s.antialias();
+    w.s.set_antialias(Antialias::None);
+    let mut sum = vec![0.0; (W * H) as usize];
+    for k in 0..n * n {
+        let p = [((k % n) as f64 + 0.5) / n as f64 - 0.5, ((k / n) as f64 + 0.5) / n as f64 - 0.5];
+        w.s.set_subpixel(Some(p));
+        let img = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "a shifted picture")?;
+        for (a, b) in sum.iter_mut().zip(greys(&img)) {
+            *a += b / (n * n) as f64;
+        }
+    }
+    w.s.set_subpixel(None);
+    w.s.set_antialias(aa);
+    Some(sum)
+}
+
+fn plain(sharpness: f32) -> Temporal {
+    let mut p = Temporal::new();
+    p.sharpness = sharpness;
+    p.mip_bias = 0.0;
+    // (the reference is the mean of each pixel's square)
+    p.filter = 50.0;
+    p
+}
+
+pub fn temporal(t: &mut T) {
+    on_levels(t, &mut |t, dev, level| {
+        still_and_walk(t, dev, level);
+        moving(t, dev, level);
+        passing(t, dev, level);
+        wire(t, dev, level);
+        posed(t, dev, level);
+        histories(t, dev, level);
+    });
+}
+
+fn still_and_walk(t: &mut T, dev: &Device, level: &str) {
+    let Some(mut w) = world(t, dev) else { return };
+    let Some(want) = mean(t, dev, &mut w, 8) else { return };
+    let all = |_: usize| true;
+    let Some(none) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "none") else { return };
+    w.s.set_antialias(Antialias::Fxaa);
+    let Some(fxaa) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "fxaa") else { return };
+    w.s.set_antialias(Antialias::Temporal);
+    t.res(w.s.set_temporal(&plain(0.0)), "set_temporal");
+    let mut img = Vec::new();
+    for _ in 0..64 {
+        let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "temporal") else { return };
+        img = i;
+    }
+    t.ok(w.s.look_path() == 2, &format!("{level}: drawn in linear light (path {})", w.s.look_path()));
+    let (e0, e1, e2) = (off_by(&greys(&none), &want, &all), off_by(&greys(&fxaa), &want, &all), off_by(&greys(&img), &want, &all));
+    // (bars a third of a pixel wide: the colours around a pixel hold them in some frames only)
+    t.ok(e2 < 0.65 * e1 && e2 < 0.65 * e0, &format!("{level}: still, 64 frames: {e2:.3} steps from the mean of 64 samples (none {e0:.3}, FXAA {e1:.3}; at most 0.65 of either)"));
+    // and it stands: what a pixel changes over a turn of the samples
+    let (mut lo, mut hi) = (greys(&img), greys(&img));
+    for _ in 0..16 {
+        let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "temporal") else { return };
+        for (k, g) in greys(&i).into_iter().enumerate() {
+            (lo[k], hi[k]) = (lo[k].min(g), hi[k].max(g));
+        }
+        img = i;
+    }
+    let moved = lo.iter().zip(&hi).map(|(a, b)| b - a).sum::<f64>() / lo.len() as f64;
+    let much = lo.iter().zip(&hi).filter(|(a, b)| *b - *a > 16.0).count();
+    t.ok(moved < 1.5 && much < lo.len() / 250, &format!("{level}: still: a pixel moves by {moved:.3} steps over 16 frames, {much} by more than 16"));
+    // sharpened it is farther from the soft mean, but not by much
+    t.res(w.s.set_temporal(&plain(1.0)), "set_temporal");
+    let Some(sharp) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "sharpened") else { return };
+    let e3 = off_by(&greys(&sharp), &want, &all);
+    let (n, _) = diff(&sharp, &img);
+    t.ok(n > 1000 && e3 < 4.0 * e0, &format!("{level}: the sharpening changes {n} pixels, {e3:.3} steps from the mean"));
+    // walking: 2 cm a frame
+    let steps = 10usize;
+    let mut refs = Vec::new();
+    for k in 0..steps {
+        w.s.set_camera(&eye(0.02 * k as f64));
+        let Some(m) = mean(t, dev, &mut w, 5) else { return };
+        refs.push(m);
+    }
+    let mut flicker = Vec::new();
+    for aa in [Antialias::Fxaa, Antialias::Temporal] {
+        w.s.set_antialias(aa);
+        t.res(w.s.set_temporal(&plain(0.0)), "set_temporal");
+        w.s.set_temporal_cut();
+        let mut errs: Vec<Vec<f64>> = Vec::new();
+        for k in -24i32..steps as i32 {
+            w.s.set_camera(&eye(0.02 * k as f64));
+            let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "walking") else { return };
+            if k >= 0 {
+                errs.push(greys(&i).iter().zip(&refs[k as usize]).map(|(a, b)| a - b).collect());
+            }
+        }
+        // (the mean over 9 x 9 pixels: a picture that is only softer has the same light there as its reference, wherever its things
+        // have moved to; one that misses a bar in one frame and has it in the next has not)
+        let errs: Vec<Vec<f64>> = errs.iter().map(|e| means(e, 4)).collect();
+        let mut f = 0.0;
+        for k in 2..steps {
+            f += (0..errs[0].len()).map(|i| (errs[k - 2][i] - 2.0 * errs[k - 1][i] + errs[k][i]).abs()).sum::<f64>() * 0.5;
+        }
+        flicker.push(f / (steps - 2) as f64 / errs[0].len() as f64);
+    }
+    t.ok(flicker[1] < 0.6 * flicker[0], &format!("{level}: walking, the flicker beside the mean of 25 samples: {:.3} steps, FXAA {:.3} (at most 0.6 of it)", flicker[1], flicker[0]));
+}
+
+/// the means over squares of 2 r + 1 pixels (at the borders over what is there)
+fn means(e: &[f64], r: usize) -> Vec<f64> {
+    let (w, h) = (W as usize, H as usize);
+    let line = |n: usize, get: &dyn Fn(usize) -> f64, put: &mut dyn FnMut(usize, f64)| {
+        for i in 0..n {
+            let (a, b) = (i.saturating_sub(r), (i + r).min(n - 1));
+            put(i, (a..=b).map(get).sum::<f64>() / (b - a + 1) as f64);
+        }
+    };
+    let mut a = vec![0.0; e.len()];
+    for y in 0..h {
+        line(w, &|x| e[y * w + x], &mut |x, v| a[y * w + x] = v);
+    }
+    let mut b = vec![0.0; e.len()];
+    for x in 0..w {
+        line(h, &|y| a[y * w + x], &mut |y, v| b[y * w + x] = v);
+    }
+    b
+}
+
+/// the box's place in frame k (k 0: where it is looked at)
+fn box_at(k: i32) -> Transform {
+    Transform { pos: [0.4 + 0.06 * k as f64, 0.5, -3.0], rot: quat([0.0, 1.0, 0.0], 0.05 * k as f64), scale: [0.25, 0.5, 0.25] }
+}
+
+fn moving(t: &mut T, dev: &Device, level: &str) {
+    let Some(mut w) = world(t, dev) else { return };
+    w.s.set_antialias(Antialias::Temporal);
+    t.res(w.s.set_temporal(&plain(0.0)), "set_temporal");
+    let add = |t: &mut T, w: &mut World, k: i32| t.res(w.s.add(Instance { mesh: w.cube, material: w.red, transform: box_at(k) }), "box");
+    // still where it will be: what the moving one should look like
+    let Some(mut id) = add(t, &mut w, 0) else { return };
+    let mut want = Vec::new();
+    for _ in 0..48 {
+        let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "a still box") else { return };
+        want = i;
+    }
+    let want = greys(&want);
+    let red = |p: &[u8]| p[0] as i32 > 2 * p[1] as i32 + 20;
+    let mut results = Vec::new();
+    for told in [true, false] {
+        w.s.set_temporal_cut();
+        let mut img = Vec::new();
+        for k in -30..=0 {
+            if told {
+                t.res(w.s.set_transform(id, &box_at(k)), "set_transform");
+            } else {
+                // (the same picture without its motion: another instance in every frame)
+                t.res(w.s.remove(id), "remove");
+                let Some(n) = add(t, &mut w, k) else { return };
+                id = n;
+            }
+            let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "a moving box") else { return };
+            img = i;
+        }
+        let st = w.s.temporal_stats();
+        t.ok(st.movers == told as u32, &format!("{level}: {} in the motion image", st.movers));
+        // the box and what it has just passed: the pixels a red box was at in the frames before, and is at now
+        let g = greys(&img);
+        let boxed: Vec<bool> = img.chunks_exact(4).map(red).collect();
+        let near = |i: usize| {
+            let (x, y) = (i % W as usize, i / W as usize);
+            (80..250).contains(&x) && (60..170).contains(&y)
+        };
+        let trail = off_by(&g, &want, &|i| near(i) && !boxed[i]);
+        let inside = off_by(&g, &want, &|i| near(i) && boxed[i]);
+        results.push((trail, inside));
+    }
+    let ((a, b), (c, d)) = (results[0], results[1]);
+    t.ok(a < 1.6, &format!("{level}: what the box passed is {a:.3} steps from a still picture (at most 1.6; without its motion {c:.3})"));
+    t.ok(b < 2.5 && b < 0.8 * d, &format!("{level}: the box itself {b:.3} steps (at most 2.5; without its motion {d:.3})"));
+}
+
+/// the eye goes by a near post: the sky it uncovers is clean (the sky stays where it is in the picture while the post runs over it)
+fn passing(t: &mut T, dev: &Device, level: &str) {
+    let Some(mut w) = world(t, dev) else { return };
+    w.s.set_antialias(Antialias::Temporal);
+    t.res(w.s.set_temporal(&plain(0.0)), "set_temporal");
+    let post = Transform { pos: [0.35, 1.8, -1.2], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.05, 1.5, 0.05] };
+    if t.res(w.s.add(Instance { mesh: w.cube, material: w.red, transform: post }), "post").is_none() {
+        return;
+    }
+    let side = |k: i32| {
+        let x = 0.1 + 0.02 * k as f64;
+        Camera::look_at([x, 1.6, 1.0], [x - 0.1, 2.2, -10.0], [0.0, 1.0, 0.0], 1.0, W as f64 / H as f64, 0.05, f64::INFINITY)
+    };
+    let mut pictures = Vec::new();
+    for way in [0i32, 1] {
+        w.s.set_temporal_cut();
+        let mut img = Vec::new();
+        for k in -32..=0 {
+            w.s.set_camera(&side(k * way));
+            let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "passing") else { return };
+            img = i;
+        }
+        pictures.push(greys(&img));
+    }
+    // the rows above the bars, where there is nothing but the post and the sky
+    let n = (0..28 * W as usize).filter(|&i| (pictures[0][i] - pictures[1][i]).abs() > 24.0).count();
+    t.ok(n <= 28, &format!("{level}: the sky beside a near post one walks by: {n} pixels off by more than 24 steps (at most one a row)"));
+}
+
+/// a wire of 2.4 cm before the sky, a pixel wide, swinging by a pixel and a half a frame: neither smeared nor doubled
+fn wire(t: &mut T, dev: &Device, level: &str) {
+    let Some(mut w) = world(t, dev) else { return };
+    w.s.set_antialias(Antialias::Temporal);
+    t.res(w.s.set_temporal(&plain(0.0)), "set_temporal");
+    let at = |k: i32| Transform { pos: [0.1, 2.7 + 0.035 * k as f64, -3.0], rot: quat([0.0, 0.0, 1.0], 0.1 + 0.004 * k as f64), scale: [3.0, 0.012, 0.012] };
+    let Some(id) = t.res(w.s.add(Instance { mesh: w.cube, material: w.red, transform: at(0) }), "wire") else { return };
+    let mut still = Vec::new();
+    for _ in 0..48 {
+        let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "a still wire") else { return };
+        still = i;
+    }
+    w.s.set_temporal_cut();
+    let mut img = Vec::new();
+    for k in -30..=0 {
+        t.res(w.s.set_transform(id, &at(k)), "set_transform");
+        let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "a swinging wire") else { return };
+        img = i;
+    }
+    // how dark each column is against the sky: the wire's light is all there, and within two pixels of where the still one is
+    let (a, b) = (greys(&still), greys(&img));
+    let (wd, rows) = (W as usize, 0..70usize);
+    let (mut missing, mut far, mut n) = (0.0f64, 0.0f64, 0.0);
+    for x in (20..300).step_by(4) {
+        let sky = a[x].max(b[x]);
+        let dark = |g: &[f64], y: usize| (sky - g[y * wd + x]).max(0.0);
+        let Some(mid) = rows.clone().max_by(|&p, &q| dark(&a, p).total_cmp(&dark(&a, q))) else { continue };
+        let whole: f64 = (mid.saturating_sub(2)..mid + 3).map(|y| dark(&a, y)).sum();
+        let here: f64 = (mid.saturating_sub(2)..mid + 3).map(|y| dark(&b, y)).sum();
+        let behind: f64 = rows.clone().filter(|&y| y + 2 < mid).map(|y| (dark(&b, y) - dark(&a, y)).max(0.0)).sum::<f64>() + (mid + 3..70).map(|y| (dark(&b, y) - dark(&a, y)).max(0.0)).sum::<f64>();
+        missing += (whole - here) / whole.max(1.0);
+        far += behind / whole.max(1.0);
+        n += 1.0;
+    }
+    t.ok((missing / n).abs() < 0.15 && far / n < 0.15, &format!("{level}: a swinging wire has {:.0} % of the still one's dark, {:.0} % of it elsewhere (at least 85, at most 15)", 100.0 - 100.0 * missing / n, 100.0 * far / n));
+}
+
+fn posed(t: &mut T, dev: &Device, level: &str) {
+    let Some(mut w) = world(t, dev) else { return };
+    w.s.set_antialias(Antialias::Temporal);
+    t.res(w.s.set_temporal(&plain(0.0)), "set_temporal");
+    let limb = skinlimb::limb(16, 24);
+    let Some(skinned) = t.res(w.r.add_skinned_mesh(&limb.geo.data(), &limb.data()), "add_skinned_mesh") else { return };
+    let Some(mesh) = t.res(w.r.add_posed_mesh(skinned), "add_posed_mesh") else { return };
+    let Some(id) = t.res(w.s.add(Instance { mesh, material: w.red, transform: Transform { pos: [0.0, 0.2, -3.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.6; 3] } }), "limb") else { return };
+    let pose = |k: i32| skinlimb::palette(&skinlimb::limb_pose([0.03 * k as f64, 0.05 * k as f64, 0.0, 0.0], [1.0; 3]));
+    let still = |t: &mut T, w: &mut World, id: InstanceId| -> Option<Vec<f64>> {
+        t.res(w.s.set_joints(id, &pose(0)), "set_joints")?;
+        let mut img = Vec::new();
+        for _ in 0..48 {
+            img = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "a still limb")?;
+        }
+        Some(greys(&img))
+    };
+    let Some(want) = still(t, &mut w, id) else { return };
+    w.s.set_temporal_cut();
+    let mut img = Vec::new();
+    for k in -20..=0 {
+        t.res(w.s.set_joints(id, &pose(k)), "set_joints");
+        let Some(i) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "a moving limb") else { return };
+        img = i;
+    }
+    let st = w.s.temporal_stats();
+    t.ok(st.movers == 1 && st.vertices as usize == limb.geo.pos.len(), &format!("{level}: the limb in the motion image with its {} vertices of the last frame ({} kept)", limb.geo.pos.len(), st.vertices));
+    let g = greys(&img);
+    let e = off_by(&g, &want, &|i| (90..240).contains(&(i % W as usize)));
+    t.ok(e < 1.6, &format!("{level}: a limb bending by its joints: {e:.3} steps from a still one (at most 1.6)"));
+    // held still it is no mover any more
+    t.res(w.s.set_joints(id, &pose(0)), "set_joints");
+    let _ = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "held");
+    t.ok(w.s.temporal_stats().movers == 0, &format!("{level}: the same joints again: nothing moved"));
+}
+
+fn histories(t: &mut T, dev: &Device, level: &str) {
+    let Some(mut w) = world(t, dev) else { return };
+    // off: the old picture byte for byte, whatever was on before
+    let Some(old) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "before") else { return };
+    w.s.set_antialias(Antialias::Temporal);
+    t.res(w.s.set_temporal(&plain(0.5)), "set_temporal");
+    let Some(first) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "first") else { return };
+    for _ in 0..7 {
+        let _ = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "more");
+    }
+    // a cut: the first frame again (the shifts begin anew with the anti-aliasing, not with a cut: switched off and on)
+    w.s.set_antialias(Antialias::None);
+    let Some(again) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "off") else { return };
+    let (n, m) = diff(&old, &again);
+    t.ok(n == 0, &format!("{level}: off again, the old picture: {n} pixels differ (largest {m})"));
+    w.s.set_antialias(Antialias::Temporal);
+    let Some(second) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "first again") else { return };
+    let (n, m) = diff(&first, &second);
+    t.ok(n == 0, &format!("{level}: on again, its first frame: {n} pixels differ (largest {m})"));
+    // another scene on the same target in between does not leak into this one's history
+    let Some(mut other) = t.res(Scene::new(&w.r), "Scene::new") else { return };
+    other.set_camera(&eye(0.0));
+    other.set_antialias(Antialias::Temporal);
+    t.res(other.add(Instance { mesh: w.cube, material: w.red, transform: Transform { pos: [0.0, 1.5, -2.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [3.0, 3.0, 0.1] } }), "a wall");
+    let _ = shot(t, dev, &mut w.off, &mut w.r, &mut other, "the other scene");
+    let Some(img) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "back") else { return };
+    // (the floor's noise has some red of its own)
+    let count = |i: &[u8]| i.chunks_exact(4).filter(|p| p[0] as i32 > 2 * p[1] as i32 + 40).count();
+    let reds = count(&img).saturating_sub(count(&second) + 40);
+    t.ok(reds == 0, &format!("{level}: after another scene's frame none of it is in the picture ({reds} pixels)"));
+    // a frame that never went out
+    t.res(w.s.prepare(&mut w.r), "prepare");
+    let Some(img) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "after a lost frame") else { return };
+    t.ok(off_by(&greys(&img), &greys(&old), &|_| true) < 12.0, &format!("{level}: after a frame that never went out the picture is there"));
+    // what it refuses
+    let mut bad = Temporal::new();
+    bad.phases = 1;
+    t.ok(matches!(w.s.set_temporal(&bad), Err(GpuError::Invalid(_))), "set_temporal: one phase = Invalid");
+    bad = Temporal::new();
+    bad.clamp = f32::NAN;
+    t.ok(matches!(w.s.set_temporal(&bad), Err(GpuError::Invalid(_))), "set_temporal: no number = Invalid");
+    t.res(w.r.set_size(W / 2, H), "set_size");
+    let refused = w.off.submit(&mut w.r, &mut w.s);
+    t.ok(matches!(refused, Err(GpuError::Invalid(_))), &format!("{level}: a target of another size than Renderer::set_size = Invalid"));
+    t.res(w.r.set_size(W, H), "set_size");
+    let again = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "the right size");
+    t.ok(again.is_some(), &format!("{level}: and with the right size it draws again"));
+}
+
+/// the filter along slanted textures, the normals' spread
+pub fn filter(t: &mut T) {
+    on_levels(t, &mut |t, dev, level| {
+        let Some(mut r) = t.res(Renderer::new(dev, &linear_desc(Format::Rgba8Unorm)), "Renderer::new") else { return };
+        t.res(r.set_size(W, H), "set_size");
+        let Some(mut s) = t.res(Scene::new(&r), "Scene::new") else { return };
+        let Some(off) = t.res(Off::new(dev, W, H, Format::Rgba8Unorm), "target") else { return };
+        // stripes along the view (a texel's columns black and white in turns, 8 wide)
+        let stripes: Vec<u8> = (0..128u32 * 128).flat_map(|i| { let v = if (i % 128) / 8 % 2 == 0 { 230 } else { 10 }; [v, v, v, 255] }).collect();
+        let Some(tex) = t.res(r.add_texture(&TextureData { width: 128, height: 128, rgba: &stripes, srgb: false, nearest: false }), "texture") else { return };
+        let Some(m) = t.res(r.add_material(&Material::textured(TextureRef { texture: tex, sampling: Sampling::LINEAR })), "material") else { return };
+        let mut uv = plate();
+        for q in uv.uv.iter_mut() {
+            *q = [q[0] * 4.0, q[1] * 40.0];
+        }
+        let Some(plate_id) = t.res(r.add_mesh(&uv.data()), "mesh") else { return };
+        let Some(cube_id) = t.res(r.add_mesh(&cube().data()), "mesh") else { return };
+        let Some(red) = t.res(r.add_material(&Material::color(0.8, 0.1, 0.05)), "material") else { return };
+        let down = quat([1.0, 0.0, 0.0], -core::f64::consts::FRAC_PI_2);
+        t.res(s.add(Instance { mesh: plate_id, material: m, transform: Transform { pos: [0.0, 0.0, -38.0], rot: down, scale: [4.0, 40.0, 1.0] } }), "floor");
+        s.set_camera(&Camera::look_at([0.0, 0.9, 1.0], [0.0, 0.5, -10.0], [0.0, 1.0, 0.0], 0.6, W as f64 / H as f64, 0.05, f64::INFINITY));
+        s.set_sun(&Sun { direction: [0.0, 1.0, 0.0], color: [0.0; 3], ambient: [1.0; 3] });
+        s.set_tonemap(Tonemap::None);
+        let mut w = World { r, s, off, cube: cube_id, red };
+        // (finer levels: what the floor really has there)
+        w.s.set_texture_bias(-3.0);
+        let Some(want) = mean(t, dev, &mut w, 8) else { return };
+        w.s.set_texture_bias(0.0);
+        let Some(tri) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "trilinear") else { return };
+        let most = t.res(w.r.set_anisotropy(8), "set_anisotropy").unwrap_or(1);
+        let Some(ani) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "8 samples") else { return };
+        t.ok(w.r.anisotropy() == most, &format!("{level}: anisotropy {most}"));
+        if most > 1 {
+            // the rows where the floor is some 8 to 30 m away: what the picture lacks of the stripes' contrast
+            let spread = |g: &[f64]| {
+                let mut sum = 0.0;
+                for y in 88..104usize {
+                    let row = &g[y * W as usize + 100..y * W as usize + 220];
+                    let m = row.iter().sum::<f64>() / row.len() as f64;
+                    sum += row.iter().map(|v| (v - m).abs()).sum::<f64>() / row.len() as f64;
+                }
+                sum / 16.0
+            };
+            let (a, b, c) = (spread(&want), spread(&greys(&tri)), spread(&greys(&ani)));
+            // (lavapipe takes such a sampler and filters as before: only not worse there)
+            let soft = render3d::Quality::of(dev).class == render3d::GpuClass::Software;
+            t.ok(if soft { c > 0.9 * b } else { c > 1.5 * b && c > 0.5 * a }, &format!("{level}: the stripes far away: {c:.1} steps of contrast with {most} samples, {b:.1} trilinear, {a:.1} with 64 samples a pixel"));
+        }
+        t.res(w.r.set_anisotropy(1), "set_anisotropy");
+        let Some(back) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "trilinear again") else { return };
+        let (n, _) = diff(&tri, &back);
+        t.ok(n == 0 || DERIVATIVES_VARY, &format!("{level}: with 1 the picture from before: {n} pixels differ"));
+        spread(t, dev, level);
+    });
+}
+
+/// a rough wall of a normal map, so far away that a pixel holds many of its bumps: the sun's highlight on it
+fn spread(t: &mut T, dev: &Device, level: &str) {
+    let Some(mut r) = t.res(Renderer::new(dev, &linear_desc(Format::Rgba8Unorm)), "Renderer::new") else { return };
+    t.res(r.set_size(W, H), "set_size");
+    let Some(mut s) = t.res(Scene::new(&r), "Scene::new") else { return };
+    let Some(off) = t.res(Off::new(dev, W, H, Format::Rgba8Unorm), "target") else { return };
+    let Some(tex) = t.res(r.add_texture(&TextureData { width: 256, height: 256, rgba: &bump_map(256, 3), srgb: false, nearest: false }), "normals") else { return };
+    let mut m = Material::color(0.1, 0.1, 0.1);
+    m.roughness = 0.25;
+    m.normal_texture = Some(TextureRef { texture: tex, sampling: Sampling::LINEAR });
+    let Some(m) = t.res(r.add_material(&m), "material") else { return };
+    let mut uv = plate();
+    for q in uv.uv.iter_mut() {
+        *q = [q[0] * 30.0, q[1] * 30.0];
+    }
+    let Some(plate_id) = t.res(r.add_mesh(&uv.data()), "mesh") else { return };
+    t.res(s.add(Instance { mesh: plate_id, material: m, transform: Transform { pos: [0.0, 0.0, -12.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [6.0, 6.0, 1.0] } }), "wall");
+    s.set_camera(&Camera::look_at([0.0; 3], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0], 0.6, W as f64 / H as f64, 0.05, f64::INFINITY));
+    s.set_sun(&Sun { direction: [0.0, 0.0, 1.0], color: [1.0; 3], ambient: [0.0; 3] });
+    s.set_tonemap(Tonemap::None);
+    let mut w = World { r, s, off, cube: plate_id, red: m };
+    // what a pixel holds: finer levels, 144 samples
+    w.s.set_texture_bias(-3.0);
+    let Some(want) = mean(t, dev, &mut w, 12) else { return };
+    w.s.set_texture_bias(0.0);
+    let Some(a) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "as before") else { return };
+    w.s.set_normal_spread(true);
+    let Some(b) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "with the spread") else { return };
+    let all = |_: usize| true;
+    let (ea, eb) = (off_by(&greys(&a), &want, &all), off_by(&greys(&b), &want, &all));
+    t.ok(eb < 0.85 * ea, &format!("{level}: the highlight on far bumps: {eb:.2} steps from 144 samples a pixel with the normals' spread, {ea:.2} without"));
+    w.s.set_normal_spread(false);
+    let Some(c) = shot(t, dev, &mut w.off, &mut w.r, &mut w.s, "off again") else { return };
+    let (n, _) = diff(&a, &c);
+    t.ok(n == 0 || DERIVATIVES_VARY, &format!("{level}: off again: {n} pixels differ"));
+}

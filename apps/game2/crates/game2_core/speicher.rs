@@ -2,6 +2,12 @@
 // section "STRY") and the game's own (section "SPIE": the tick, on foot or in the car, the figure, the camera, the door, the
 // car, the dialog that runs, the message).  The window writes the bytes to data://spielstand.sav (a script's run to mem://).
 //
+// (wave 5) The town's life adds a section for each of its parts (leben.rs) when it is on; a save without them leaves those
+// parts as they run, a game without it leaves them unread.
+//
+// (wave 5) The workshop's bench adds the section "BANK" (reparatur.rs): the device on it with every part's place, the
+// customers.  A player who sat at it stands beside it after loading.
+//
 // Loading lays the save over the running game: its static world stays (the window's cells, the furniture), the door's
 // leaves and the car are put where the save has them.  A car is saved with its placement and velocities; its wheels'
 // inner state (spin, springs) starts again from rest, so a car loaded in motion settles for a moment.  Everything else
@@ -16,6 +22,7 @@ use game::story::dialog::Stmt;
 use game::story::{DialogRunner, DialogStep, STATE_TAG, STATE_VERSION};
 use physics::{CharacterState, Iso, Quat, Vec3, VehicleInput};
 
+use crate::leben::Leben;
 use crate::spiel::{fluegel_iso, Anzeige, Gespraech, Meldung, Modus, Spiel};
 
 /// the app's tag in its saves and the version of its data
@@ -25,6 +32,9 @@ const TAG: [u8; 4] = *b"SPIE";
 /// (2: after wave 4, the camera over the shoulder: its shoulder, the feet's height it follows, the spring arm's ticks; a
 /// save of version 1 starts them from the figure)
 const TAG_VERSION: u16 = 2;
+/// (wave 5) the workshop's bench (reparatur.rs), when the game has it; a save without it starts the bench anew
+const BANK_TAG: [u8; 4] = *b"BANK";
+const BANK_VERSION: u16 = 1;
 
 fn schreib_strs(w: &mut Writer, v: &[String]) {
     w.u32(v.len() as u32);
@@ -110,6 +120,12 @@ pub fn speichern(s: &Spiel) -> Vec<u8> {
     let mut b = SaveBuilder::new(APP, VERSION);
     b.section(STATE_TAG, STATE_VERSION, |w| s.story.write_state(w));
     b.section(TAG, TAG_VERSION, |w| schreiben(s, w));
+    if let Some(l) = &s.leben {
+        l.schreiben(&mut b);
+    }
+    if let Some(w) = &s.werkbank {
+        b.section(BANK_TAG, BANK_VERSION, |o| w.schreiben(o));
+    }
     b.finish()
 }
 
@@ -210,6 +226,19 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
         return Err(format!("ein Spielstand einer neueren Version (Abschnitt {})", eigen.version));
     }
     let g = lesen(&mut eigen.reader(), eigen.version, s.inhalt.dialoge.len()).map_err(|e| format!("{e}"))?;
+    let leben = if s.leben.is_some() { Some(Leben::lesen(&f)?) } else { None };
+    let bank = match (&s.werkbank, f.section(BANK_TAG)) {
+        (Some(w), Some(sec)) => {
+            if sec.version > BANK_VERSION {
+                return Err(format!("ein Spielstand einer neueren Version (Abschnitt {})", sec.version));
+            }
+            let mut r = sec.reader();
+            let st = crate::reparatur::Werkbank::lesen(&mut r, &w.daten).map_err(|e| format!("{e}"))?;
+            r.end().map_err(|e| format!("{e}"))?;
+            Some(st)
+        }
+        _ => None,
+    };
     // the story first: a refused read leaves it as it was
     let st = f.need(STATE_TAG).map_err(|e| format!("{e}"))?;
     let mut story = s.story.clone();
@@ -219,6 +248,7 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     s.takt = g.takt;
     s.modus = g.modus;
     s.figur = g.figur;
+    s.luft = 0;
     s.gier = g.gier;
     s.kamera.yaw = g.kamera[0];
     s.kamera.pitch = g.kamera[1];
@@ -244,6 +274,12 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     s.wagen.gang = gang;
     s.wagen.frei = frei;
     s.sim.set_vehicle_input(s.wagen.fahrzeug, VehicleInput { throttle: 0.0, brake: 0.0, steer: 0.0, gear: gang, handbrake: if g.modus == Modus::ZuFuss { 1.0 } else { 0.0 } });
+    if let Some(l) = leben {
+        s.leben_uebernehmen(l);
+    }
+    if let Some(w) = s.werkbank.as_mut() {
+        w.uebernehmen(bank, g.takt, &s.story);
+    }
     s.meldung = g.meldung;
     s.gespraech = g.gespraech.map(|mut gs| {
         gs.anzeige = anzeige_jetzt(s, &gs).unwrap_or(gs.anzeige);

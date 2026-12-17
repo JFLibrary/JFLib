@@ -12,7 +12,7 @@
 // A tick: (1) a dialog that runs takes the input (go on, an answer) and nothing moves; (2) the camera turns and zooms;
 // (3) on foot the controller moves the figure along the camera's ground direction, the figure turns towards where it
 // goes; in the car the input is throttle, brake and steering with an automatic gearbox; (4) the door's leaves swing
-// towards open or shut; (5) the Simulation steps (the car and the leaves); (6) on foot: the hint under the gaze
+// towards open or shut; (4b, wave 5) the town's life (leben.rs), when it is on; (5) the Simulation steps (the car and the leaves); (6) on foot: the hint under the gaze
 // (lib/game's pick from the camera, reach from the figure's head) and a press of "use" (the door, a person: a dialog,
 // the car: in, a thing of the workshop: the rules of benutzen.txt); in the car "use" gets out; (7) the story's quests
 // (Story::update) and its events as messages; (8) the camera follows (kamera.rs: the pivot, the spring arm).
@@ -32,7 +32,10 @@ use physics::{BodyId, CharacterController, CharacterInput, CharacterParams, Char
 
 use crate::inhalt::Inhalt;
 use crate::kamera;
+use crate::leben::{Hand, Leben};
 use crate::orte::Orte;
+use crate::reparatur::{Laden, Werkbank};
+use crate::umfeld::{Art, Dauerlaut, Hindernis, Laut, Umfeld};
 use crate::welt::{Nutzding, EBENE_AUTO, EBENE_LEUTE, EBENE_TUER, EBENE_WELT};
 
 /// ticks per second
@@ -55,7 +58,8 @@ pub fn figur_params() -> CharacterParams {
         stop_speed: 1.0,
         air_control: 0.1,
         gravity: 9.81,
-        jump_height: 0.4,
+        // (2026-12-15: onto a low wall, a crate, the fountain's step; two thirds of a second in the air)
+        jump_height: 0.55,
         step_height: 0.32,
         max_slope_deg: 40.0,
         skin: 0.005,
@@ -86,7 +90,31 @@ pub const AUTO_HOCH: f64 = 0.97;
 pub const RAD_RADIUS: f64 = 0.43;
 pub const RAD_SPUR: f64 = 0.69;
 pub const RAD_ACHSE: f64 = 1.45;
-pub const RAD_NABE: f64 = -0.46;
+/// the hub at the bump stop.  (2026-12-15, the user: the car tips over) 25 cm of travel on softer springs instead of 15 cm,
+/// the car as high as before at rest: at a kerb of 15 cm the old springs had 8 cm left, hit their stop and threw a side up
+pub const RAD_NABE: f64 = -0.388;
+pub const RAD_WEG: f64 = 0.25;
+pub const FEDER: f64 = 30_000.0;
+/// the centre of mass below the chassis' middle: 52 cm above the ground (77 before: it lay over after a kerb at 30 km/h), the
+/// inertia about the length (kg m²: the body over axles 1.38 m apart)
+pub const AUTO_SCHWERPUNKT: f64 = -0.45;
+pub const AUTO_ROLLEN: f64 = 600.0;
+/// the tyres' grip on cobbles, and what is left of it sliding (solid rubber on stone gives way before the car tips)
+pub const REIFEN: [f64; 2] = [0.8, 0.85];
+/// the steering at speed: no more lock than a turn at this many m/s² takes, and the tyres' own slip on top (rad).  At full lock
+/// at 50 km/h the front wheels stood across and ploughed: the car lost 22 of 58 km/h in a turn it did not make tighter
+pub const KURVE: f64 = 4.2;
+pub const KURVE_SCHLUPF: f64 = 0.07;
+/// how fast the keys turn the front wheels in and back (full locks per second)
+pub const EINLENKEN: f64 = 2.8;
+pub const ZURUECKLENKEN: f64 = 4.5;
+
+/// the share of full lock the car takes at a speed (m/s): all of it at walking pace, less the faster it goes (KURVE)
+pub fn einschlag(tempo: f64) -> f64 {
+    let voll = VehicleParams::default().max_steer;
+    let v2 = tempo * tempo;
+    ((atan2(2.0 * RAD_ACHSE * KURVE, v2) + KURVE_SCHLUPF) / voll).min(1.0)
+}
 
 /// what the player does in one tick
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -111,6 +139,12 @@ pub struct Eingabe {
     pub weiter: bool,
     /// the car's handbrake
     pub bremse: bool,
+    /// jump (on foot; a press, not the key held)
+    pub springen: bool,
+    /// (wave 5, klang) the car's bulb horn pressed this tick
+    pub hupe: bool,
+    /// (wave 5, klang) what the player does at the bench
+    pub bank: crate::reparatur::Bankeingabe,
 }
 
 /// on foot or in the car
@@ -147,14 +181,23 @@ pub struct Meldung {
     pub bis: u64,
 }
 
-/// what the window can hear or show of a tick (sounds come with wave 5)
+/// what the window can hear or show of a tick (apps/game2/src/klang)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ereignis {
+    /// (wave 5, klang) the key turns in the shop door's lock (TuerAuf comes in the same tick)
+    Aufgeschlossen,
     TuerAuf,
     TuerZu,
     Eingestiegen,
     Ausgestiegen,
     Geld,
+    /// (wave 5, klang) the bulb horn; a quest begins, is done; a drawer of the parts, the ledger; the bench
+    Hupe,
+    AuftragNeu,
+    AuftragFertig,
+    Schublade,
+    Buch,
+    Bank(crate::reparatur::Banklaut),
 }
 
 /// the hint under the gaze
@@ -204,6 +247,8 @@ pub struct Spiel {
     pub sim: Simulation,
     pub ctl: CharacterController,
     pub figur: CharacterState,
+    /// ticks the figure has been in the air (0 on the ground; the picture's, the sound's)
+    pub luft: u32,
     /// the figure's yaw (where its body faces)
     pub gier: f64,
     /// yaw, pitch, the arm's wanted length (the wheel), the pivot as target (kamera.rs)
@@ -232,6 +277,14 @@ pub struct Spiel {
     pub meldung: Option<Meldung>,
     pub hinweis: Option<Hinweis>,
     pub ereignisse: Vec<Ereignis>,
+    /// (wave 5) the town's life (None: as before wave 5; beleben turns it on), the obstacles it sees (gathered anew each
+    /// tick), the sounds of this tick that happen once
+    pub leben: Option<Leben>,
+    hindernisse: Vec<Hindernis>,
+    pub laute: Vec<Laut>,
+    /// (wave 5, klang) the workshop's bench and its customers (reparatur.rs; None: the bench acts by benutzen.txt as before;
+    /// einrichten turns it on)
+    pub werkbank: Option<Werkbank>,
 }
 
 /// the leaves' boxes (half size) and their centres closed, in the house's frame
@@ -274,6 +327,10 @@ pub fn auto_params() -> VehicleParams {
     for (x, z, vorn) in [(-RAD_SPUR, -RAD_ACHSE, true), (RAD_SPUR, -RAD_ACHSE, true), (-RAD_SPUR, RAD_ACHSE, false), (RAD_SPUR, RAD_ACHSE, false)] {
         let mut w = WheelParams::at(Vec3::new(x, RAD_NABE, z));
         w.radius = RAD_RADIUS;
+        w.travel = RAD_WEG;
+        w.stiffness = FEDER;
+        w.tyre.friction = REIFEN[0];
+        w.tyre.slide = REIFEN[1];
         if vorn {
             w.steer = 1.0;
         } else {
@@ -288,7 +345,7 @@ pub fn auto_params() -> VehicleParams {
 
 fn chassis(iso: Iso) -> RigidBody {
     RigidBody::dynamic(Shape::cuboid(AUTO_HALB), iso)
-        .with_mass(MassProps::new(1200.0, Vec3::new(0.0, -0.2, 0.0), Mat3::diagonal(Vec3::new(1845.0, 2020.0, 337.0))))
+        .with_mass(MassProps::new(1200.0, Vec3::new(0.0, AUTO_SCHWERPUNKT, 0.0), Mat3::diagonal(Vec3::new(1845.0, 2020.0, AUTO_ROLLEN))))
         .with_layers(EBENE_AUTO, EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO)
 }
 
@@ -363,6 +420,7 @@ impl Spiel {
             sim,
             ctl: CharacterController::new(figur_params()),
             figur: CharacterState::new(s.ort),
+            luft: 0,
             gier: s.gier,
             kamera,
             kamera_abstand: kamera::ARM,
@@ -383,11 +441,108 @@ impl Spiel {
             meldung: None,
             hinweis: None,
             ereignisse: Vec::new(),
+            leben: None,
+            hindernisse: Vec::new(),
+            laute: Vec::new(),
+            werkbank: None,
             orte,
             inhalt,
         };
         spiel.kamera_setzen();
         spiel
+    }
+
+    /// (wave 5) the town's life from now on: the traffic, the tram, the people
+    pub fn beleben(&mut self) {
+        if self.leben.is_none() {
+            let orte = self.orte.clone();
+            self.leben = Some(Leben::neu(&orte, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute }));
+        }
+    }
+
+    // ---- (wave 5, klang) the bench
+
+    /// the workshop's bench from now on: repairs by hand, customers with their devices
+    pub fn einrichten(&mut self, daten: Arc<crate::geraete::Daten>) {
+        if self.werkbank.is_some() {
+            return;
+        }
+        let mut b = Werkbank::neu(daten);
+        // the letter on the counter (there when a customer left one)
+        let w = &self.orte.werkstatt;
+        let mitte = w.welt(Vec3::new(2.1, 1.4, -2.48));
+        let mut u = Usable::boxed(Vec3::ZERO, Vec3::new(0.36, 0.3, 0.3), "Den Zettel lesen", "theke").with_reach(REICHWEITE);
+        u.enabled = false;
+        b.e_theke = Some(self.dinge.spawn_with((Pose::new(Transform::new(mitte, w.drehung())), u)));
+        self.werkbank = Some(b);
+    }
+
+    /// the player sits at the bench
+    pub fn am_werk(&self) -> bool {
+        self.werkbank.as_ref().is_some_and(|b| b.an)
+    }
+
+    /// (3b) the bench's tick: the hands, the customers; its messages come after the game's own (7b)
+    fn werkbank_tick(&mut self, e: &Eingabe) {
+        let Some(mut b) = self.werkbank.take() else { return };
+        b.tick(&e.bank, &mut self.story, &mut self.ereignisse);
+        // (customers come while nobody talks; the shop's bell is heard in the workshop and in front of its door)
+        if self.gespraech.is_none() {
+            let h = self.orte.werkstatt.haus(self.figur.position);
+            let r = &self.orte.werkstatt.raum;
+            let nah = self.modus == Modus::ZuFuss && h.x > r[0] - 4.0 && h.x < r[3] + 4.0 && h.z > r[2] && h.z < 6.0;
+            b.laden_tick(self.takt, nah, &mut self.story, &mut self.ereignisse);
+        }
+        if let Some(mut u) = b.e_theke.and_then(|e| self.dinge.get_mut::<Usable>(e)) {
+            u.enabled = b.laden == Laden::Theke;
+        }
+        self.werkbank = Some(b);
+    }
+
+    /// the camera's field of view (radians) when the window's own is `feld`: the bench has another
+    pub fn blickfeld(&self, feld: f64) -> f64 {
+        self.werkbank.as_ref().map_or(feld, |b| b.ansicht(&self.orte, self.ansicht_raum(), feld).1)
+    }
+
+    /// (wave 5) what sounds as long as it is there
+    pub fn dauerlaute(&self, out: &mut Vec<Dauerlaut>) {
+        if let Some(l) = &self.leben {
+            l.dauerlaute(out);
+        }
+    }
+
+    /// (4b) the town's life: it sees the figure, the uncle's car and its own parts as the last tick left them
+    fn leben_tick(&mut self) {
+        let Some(mut l) = self.leben.take() else { return };
+        let (fokus, lage) = (self.fokus(), self.auto_lage());
+        let figur = (self.modus == Modus::ZuFuss).then_some(self.figur.position);
+        let mut hs = core::mem::take(&mut self.hindernisse);
+        hs.clear();
+        if let Some(p) = figur {
+            hs.push(Hindernis { art: Art::Figur, nr: 0, ort: p, gier: self.gier, halb: [0.28, 0.28], tempo: self.figur.velocity });
+        }
+        let tempo = self.sim.velocity(self.wagen.koerper).map_or(Vec3::ZERO, |v| v.0);
+        let boden = Vec3::new(lage.pos.x, lage.pos.y - AUTO_HOCH, lage.pos.z);
+        // (the parked one to the millimetre: after a load it settles anew, some thousandths of a millimetre beside where it stood, and
+        // whoever walks round it would go another way than without the save)
+        let steht = tempo.length() < 0.05;
+        let grob = |v: f64| if steht { (v * 1024.0) as i64 as f64 / 1024.0 } else { v };
+        let ort = Vec3::new(grob(boden.x), grob(boden.y), grob(boden.z));
+        hs.push(Hindernis { art: Art::Wagen, nr: 0, ort, gier: grob(gier_von_iso(&lage)), halb: [AUTO_HALB.x, AUTO_HALB.z], tempo: if steht { Vec3::ZERO } else { tempo } });
+        hs.extend_from_slice(&l.sammlung.hindernisse);
+        let absichten = core::mem::take(&mut l.sammlung.absichten);
+        let u = Umfeld { takt: self.takt, fokus, figur, hindernisse: &hs, absichten: &absichten };
+        l.tick(&u, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute });
+        self.hindernisse = hs;
+        self.leben = Some(l);
+    }
+
+    /// (wave 5) a save's parts of the town's life laid over it (speicher.rs)
+    pub(crate) fn leben_uebernehmen(&mut self, g: crate::leben::Gelesen) {
+        if let Some(l) = self.leben.as_mut() {
+            l.uebernehmen(g, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute });
+        }
+        self.laute.clear();
     }
 
     /// the figure's feet
@@ -411,8 +566,13 @@ impl Spiel {
         self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.speed())
     }
 
-    /// where the camera looks from (after the pull in front of walls)
+    /// where the camera looks from (after the pull in front of walls; at the bench, or on the way there, from over it)
     pub fn ansicht(&self) -> View {
+        let raum = self.ansicht_raum();
+        self.werkbank.as_ref().map_or(raum, |b| b.ansicht(&self.orte, raum, 1.0).0)
+    }
+
+    fn ansicht_raum(&self) -> View {
         let (forward, _, up) = game::camera::basis(self.kamera.yaw, self.kamera.pitch);
         View { eye: self.kamera.target - forward * self.kamera_abstand, forward, up }
     }
@@ -433,6 +593,7 @@ impl Spiel {
     /// one tick
     pub fn tick(&mut self, e: &Eingabe) {
         self.ereignisse.clear();
+        self.laute.clear();
         if self.meldung.as_ref().is_some_and(|m| m.bis <= self.takt) {
             self.meldung = None;
         }
@@ -440,7 +601,9 @@ impl Spiel {
         if self.gespraech.is_some() {
             self.gespraech_tick(e);
         }
-        let reden = self.gespraech.is_some();
+        // (3b, wave 5) the bench: its hands, the customers; the figure stands while the player sits there
+        self.werkbank_tick(e);
+        let reden = self.gespraech.is_some() || self.werkbank.as_ref().is_some_and(|b| b.an || b.blende > 0.0);
         // (2) the camera
         if !reden {
             self.kamera.look(e.blick_x, e.blick_y);
@@ -464,6 +627,8 @@ impl Spiel {
             let iso = fluegel_iso(&self.orte, k, auf);
             self.sim.move_kinematic(self.tuer.koerper[k], iso, DT);
         }
+        // (4b) the town's life
+        self.leben_tick();
         // (5) the physics; the steering wheel follows the vehicle's steering
         self.sim.step(DT);
         let lenkung = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.input().steer);
@@ -502,6 +667,9 @@ impl Spiel {
                     }
                 }
                 Modus::ImAuto => {
+                    if e.hupe {
+                        self.ereignisse.push(Ereignis::Hupe);
+                    }
                     if e.benutzen {
                         self.aussteigen();
                     } else {
@@ -513,6 +681,9 @@ impl Spiel {
         // (7) the story
         self.story.update();
         self.geschichte();
+        if let Some((t, w)) = self.werkbank.as_mut().and_then(|b| b.meldung.take()) {
+            self.melde(&t, w);
+        }
         // (8) the camera's pivot and its spring arm
         self.kamera_folgen(!reden && (e.umsehen || e.blick_x != 0.0 || e.blick_y != 0.0));
         self.takt += 1;
@@ -520,10 +691,16 @@ impl Spiel {
 
     fn gehen(&mut self, e: &Eingabe) {
         let wish = game::camera::walk_dir(self.kamera.yaw, clamp(e.vor, -1.0, 1.0), clamp(e.seite, -1.0, 1.0));
-        let input = CharacterInput { wish, run: e.laufen, jump: false, crouch: false };
+        let input = CharacterInput { wish, run: e.laufen, jump: e.springen && self.luft == 0, crouch: false };
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO);
-        let (st, _ev) = self.ctl.step(&self.figur, self.sim.world(), &filter, &input, DT);
+        let (st, ev) = self.ctl.step(&self.figur, self.sim.world(), &filter, &input, DT);
         self.figur = st;
+        self.luft = if st.grounded { 0 } else { self.luft + 1 };
+        // (wave 5) what carried the figure turned it: the tram in a curve; its view turns with it
+        if ev.turned != 0.0 {
+            self.gier = wrap_angle(self.gier + ev.turned);
+            self.kamera.yaw = wrap_angle(self.kamera.yaw + ev.turned);
+        }
         // the body turns towards where it walks (not when it barely moves)
         let v = self.figur.velocity;
         if v.x * v.x + v.z * v.z > 0.04 {
@@ -537,7 +714,12 @@ impl Spiel {
     fn fahren(&mut self, e: &Eingabe) {
         let speed = self.auto_tempo();
         let rpm = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.rpm());
-        let mut ein = VehicleInput { throttle: 0.0, brake: 0.0, steer: clamp(-e.seite, -1.0, 1.0), gear: self.wagen.gang, handbrake: if e.bremse { 1.0 } else { 0.0 } };
+        // the front wheels follow the keys at a driver's pace, back faster than in, and no farther than the speed allows
+        let ziel = clamp(-e.seite, -1.0, 1.0) * einschlag(speed);
+        let jetzt = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.input().steer);
+        let tempo = if ziel * jetzt < 0.0 || ziel.abs() < jetzt.abs() { ZURUECKLENKEN } else { EINLENKEN };
+        let steer = jetzt + clamp(ziel - jetzt, -tempo * DT, tempo * DT);
+        let mut ein = VehicleInput { throttle: 0.0, brake: 0.0, steer, gear: self.wagen.gang, handbrake: if e.bremse { 1.0 } else { 0.0 } };
         if e.vor > 0.0 {
             if self.wagen.gang < 1 {
                 if speed > -0.5 { self.wagen.gang = 1 } else { ein.brake = e.vor }
@@ -573,6 +755,10 @@ impl Spiel {
             self.einsteigen();
         } else if let Some(name) = aktion.strip_prefix("rede:") {
             self.reden(name);
+        } else if let Some(m) = self.leben.as_mut().and_then(|l| l.benutzen(aktion, &mut self.story)) {
+            if let Some(t) = m {
+                self.melde(&t, Vec::new());
+            }
         } else {
             self.regel(aktion);
         }
@@ -583,6 +769,7 @@ impl Spiel {
             if self.story.state.inventory.count("schluessel") > 0 {
                 self.tuer.aufgeschlossen = true;
                 self.tuer.offen = true;
+                self.ereignisse.push(Ereignis::Aufgeschlossen);
                 self.ereignisse.push(Ereignis::TuerAuf);
                 self.melde("Sie schließen die Werkstatt auf.", Vec::new());
             } else {
@@ -717,6 +904,34 @@ impl Spiel {
 
     /// the first rule of benutzen.txt for this thing whose condition holds
     fn regel(&mut self, ding: &str) {
+        // (wave 5) the new bench takes the old one's place: one sits down at it, the spare parts come with it
+        if let Some(b) = self.werkbank.as_mut() {
+            match ding {
+                "werkbank" => {
+                    self.figur.velocity = Vec3::ZERO;
+                    if let Some(t) = b.hinsetzen(&self.story) {
+                        self.melde(t, Vec::new());
+                    }
+                    return;
+                }
+                "theke" => {
+                    self.ereignisse.push(Ereignis::Buch);
+                    self.reden("theke");
+                    return;
+                }
+                "schubladen" => {
+                    self.ereignisse.push(Ereignis::Schublade);
+                    self.melde("Schrauben, Federn, Räder und Zeiger, alles fein sortiert.", Vec::new());
+                    return;
+                }
+                _ => {}
+            }
+        }
+        match ding {
+            "schubladen" => self.ereignisse.push(Ereignis::Schublade),
+            "kassenbuch" => self.ereignisse.push(Ereignis::Buch),
+            _ => {}
+        }
         let inhalt = self.inhalt.clone();
         for r in inhalt.regeln.iter().filter(|r| r.ding == ding) {
             if r.wenn.as_ref().is_some_and(|c| !c.eval(&self.story)) {
@@ -754,10 +969,12 @@ impl Spiel {
         for e in ev {
             match e {
                 StoryEvent::QuestStarted(q) => {
+                    self.ereignisse.push(Ereignis::AuftragNeu);
                     let t = self.inhalt.auftraege.get(&q).map(|d| d.title.text.clone()).unwrap_or(q);
                     self.melde("Neuer Auftrag: {}", alloc::vec![t]);
                 }
                 StoryEvent::QuestDone(q) => {
+                    self.ereignisse.push(Ereignis::AuftragFertig);
                     let t = self.inhalt.auftraege.get(&q).map(|d| d.title.text.clone()).unwrap_or(q);
                     self.melde("Auftrag erledigt: {}", alloc::vec![t]);
                 }

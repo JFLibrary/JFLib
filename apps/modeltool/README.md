@@ -23,6 +23,7 @@ build/win/modeltool.exe --checksum                                     # the det
 build/win/modeltool.exe --checksum-parts                               # its style sample line step by step
 build/win/modeltool.exe --examples apps/modeltool/examples/out         # the examples' pictures and reports
 build/release/win/modeltool.exe --bench apps/modeltool/examples/siedlung.jfs --runs 7   # JFScript's speed target
+build/win/modeltool.exe SCRIPT.jfs --lauf --profil                     # (game 2) where a script's time goes, by function
 ```
 
 `--bench` is the measurement of JFScript's speed target for modeltool (G6 of JFScript's direction paper, stage
@@ -348,6 +349,15 @@ builds by hand, Ctrl+Q ends.
 | `src/stilprobe.rs`, `src/selftest_subdiv.rs` | (game 2) the style sample built in; the checks of subdivision, skins, textures and the assets |
 | `src/fit.rs`, `src/fitgeom.rs` | (game 2) the fit check: pieces, rules, contacts, depths, hidden and floating pieces, free ends, openings, the report; the trees, distances and samples under it |
 | `src/fitrun.rs`, `src/fitsheet.rs` | (game 2) `--pruefen` and `--regeln`; the inspection sheet |
+| `src/gruppen.rs`, `src/umgebung.rs`, `src/stufenmass.rs`, `src/selftest_stufen.rs` | (game 2) levels of detail: making and measuring them; what stands around a mesh in its cell (surfaces in one plane, who is in front); a baked world's levels measured and made again; their checks (group `stufen`) |
+| `src/again.rs` | (game 2 before wave 5) the bevels and Boolean operations of a run by what they were made of: the same one again is a copy |
+| `src/geo.rs`, `src/geotex.rs`, `src/zellstufe.rs`, `src/weltbau.rs` | (game 2 before wave 5) the stages of a bake, each a command of its own: `--lauf`, `--texturen`, `--zellteil`, `--fuegen` |
+| `src/geodatei.rs`, `src/texkern.rs`, `src/texquelle.rs`, `src/farbe.rs`, `src/bild.rs` | (game 2 before wave 5) the files between the stages (a run's geometry `.geo`, a texture's levels), where a bake's textures come from, colours and PNGs without a renderer |
+| `src/zellkern.rs`, `src/stufenkern.rs` | (game 2 before wave 5) the bake of a scene into cells and the levels of one mesh, without scripts, renderer and encoder (until then in cellbake.rs and gruppen.rs) |
+| `src/strahl.rs`, `src/huelle.rs`, `src/fern.rs`, `src/kollision.rs`, `src/verborgen.rs`, `src/glbbilder.rs` | (game 2, foundation round) rays through triangles, the shell of a block, its far stand-in (`--fernteil`), its collision (`--kollteil`), what nobody sees out of a near piece, a model's textures (`--glb-bilder`) |
+| `tests/ferne.uis`, `src/selftest_ferne.rs` | (game 2, foundation round) their tests (group `ferne`) |
+| `src/kennung.rs`, `build.rs` | (game 2 before wave 5) the marks of the stages (`--stufen-kennung`): a hash over every source a stage's code can reach |
+| `tests/vorrat.uis`, `src/selftest_vorrat.rs` | (game 2 before wave 5) the stages' tests (group `vorrat`) |
 | `src/json.rs` | the report's JSON |
 | `src/selftest.rs`, `src/selftest_csg.rs`, `src/refs.rs` | the checks of `--check` (the Boolean operations and bevels in their own file) and their independent references |
 | `src/checksum.rs` | the determinism harness |
@@ -358,6 +368,7 @@ builds by hand, Ctrl+Q ends.
 | `src/motion.rs`, `src/motionmeasure.rs`, `src/motiongeom.rs` | (game 2) the motion check: the body, the regions, the test poses and the joints' ranges, the run; the measurements; the geometry under them |
 | `src/motionreport.rs`, `src/motionrun.rs`, `src/motionsheet.rs`, `src/host/motion_api.rs` | (game 2) its report, `--bewegung`, the inspection sheet, the script's `model.expect_motion`, `motion_pose`, `joint_range`, `motion_allow` |
 | `tests/motion.uis`, `src/selftest_motion.rs` | (game 2) the motion check's tests (group `motion`) |
+| `src/host/paving.rs`, `src/pflaster.rs`, `src/texgen_pflaster.rs`, `src/selftest_pflaster.rs`, `tests/pflaster.uis` | (game 2, wave 5) `geom.paving`, `m.uv_path`: ground paved along its ways, and the texture kinds for it; their checks (group `pflaster`) |
 | `src/host/lettering.rs`, `src/selftest_schrift.rs`, `tests/schrift.uis` | (game 2) `geom.text`, `geom.text_size`, `geom.region`: text from font outlines and regions with holes as solids; their checks (group `schrift`) |
 | `tests/watch.uis`, `tests/watch_fehler.uis`, `tests/kaputt.jfs` | the window headless: the views, dragging, building again; a script with a warning and an error |
 | `tests/web.mjs` | the WebAssembly builds in Node |
@@ -446,6 +457,25 @@ boxes along strokes:
   variant (`--param fehler=1`) is found at every kind, a text that does not fit stops the build with a message.
 
 
+## Ground paved along its ways (game 2, wave 5)
+
+- **`geom.paving(contours, ways, y, options)`** (`src/host/paving.rs`, `src/pflaster.rs`): a region of the ground (contours and holes,
+  `[[[x, z], ...], ...]`) as one mesh facing up, its UV running along the ways. A way is `{points: [[x, z], ...], half: half its
+  width, on: true}` (`on`: straight on beyond its ends); each takes its strip, the first one first, so it runs through a crossing
+  and the others end at its edge; the last one also takes what no way took. Its segments meet on the bisectors of its bends, and
+  between two of them the place along the way runs evenly at every distance from its middle: rows of stones turn with the bend
+  (in strips of at most 2 degrees). Options: `tile` (the metres of the material's tile: neighbouring strips lie a whole tile
+  apart, which nobody sees and which keeps their edges through the simplifier of the detail levels), `rows: true` (u across the way:
+  rows from kerb to kerb; else u along it: slabs), `across`, `along` (metres of ground a metre of texture covers), `without` (ways
+  whose strips stay out), `only: true` (nothing but the strips). Watertight: corners on another strip's edge are in that edge.
+- **`m.uv_path(path, options)`**: UV along a path instead of by box projection, for what `geom.sweep` made (a kerb, a gutter).
+- **`model.sheet(parts)`**: these parts are sheets without a back, lying on other parts (the paving): the build's checks do not ask them
+  to be closed; the rest (no flipped, no degenerate triangles, normals with their faces) holds for them too.
+- **Texture kinds** (`src/texgen_pflaster.rs`): `rows` (setts in rows along u), `arcs` (small setts in segment arcs side by side along u),
+  `curb` (kerb stones with joints), `flags` (slabs in courses along u).
+- **Seen and walked on** (`src/zellkern.rs`): a part of the material `nur_stoss` goes into a cell's collision only, a part whose name
+  begins with `belag ` into its picture only. Game 2's plates stay triangle for triangle what they were under their paving.
+
 ## Levels of detail, plants, impostors (game 2, wave 4b)
 
 - **Levels of a scene** (`src/gruppen.rs`): `--szene` merges a scene's parts by material in squares of 16 m (`--gruppe M`)
@@ -461,7 +491,19 @@ boxes along strokes:
 - **Cells with levels** (`--zellen OUT --stufen`): every mesh of a cell gets its levels as more meshes of the cell and a file
   `cells/X_Z.lod` (`game_render3d::cells::CellLods`) that links them; `CellScene::set_lods(true)` reads them. The console
   shows each cell's triangles at full detail and at each level (the budgets). Without `--stufen` the bake is byte for byte
-  what it was.
+  what it was. (S32, `src/gruppen.rs`, `src/umgebung.rs`) A level is made piece by piece; its error, which sets the distance it
+  shows from, is the largest of what its surface moved, what the mesh's surface lost (both measured) and the largest piece left
+  out whole, and no surface ends farther from where it was than the level may err. A level does not change which of two surfaces
+  is in front: a piece whose faces would go behind another material's surface near it, or come before one, over more than 3
+  square pixels is simplified with more care. Where two materials lie in one plane and can be seen (the plinth of a house whose
+  side is flush with its neighbour's lies in the plane of the wall), rounding decided which one showed, for the mesh and each of
+  its levels anew: the face with the smaller area goes 2 mm out of the plane, in the mesh and so in its levels (not in the
+  collision); the console tells the pairs and the faces. The meshes are worked on every core; the bytes do not depend on it.
+- **A world's levels measured** (S32, `src/stufenmass.rs`): `--zellen WORLD --stufen-messen [--nur-zellen X0,Z0,X1,Z1]
+  [--ort X,Z,R] [--material NAME] [--schlimmste N] [--grenze P]` measures every level of a baked world against its mesh, both
+  ways, in metres and in pixels from where it shows first, and the area of the faces that step back or come forward by more than
+  a centimetre; `--grenze P` exits with 3 above P pixels. `--stufen-neu OUT` makes the levels of a baked world again from its
+  cells into another folder, without running the scripts and encoding the textures.
 - **Plants** (`apps/game2/content/pflanzen`, README there): trees, bushes, hedges and grass in JFScript; the texture kinds
   `bark`, `leaves`, `foliage`, `grass` (`src/texgen_pflanzen.rs`, beside texgen's kinds: the style sample's checksum stays);
   `m.normals_from(center, amount)` turns normals away from a centre (a crown of clumps shades as one body). The files are
@@ -550,6 +592,81 @@ modeltool --szene apps/game2/content/pflanzen/reihe.jfs --out DIR   # every kind
 |---|---|
 | `src/host.rs` (`steps_map`), `src/selftest_stadt.rs` (`transform_steps`) | (game 2 before wave 5) `m.transform`: several maps in one step; its checks |
 
+## Der Vorrat (game 2 before wave 5, S33)
+
+```sh
+modeltool SCRIPT.jfs --lauf --geo F.geo [--param N=W] [--daten NAME=FILE.json] [--daten-nach DIR] [--gelesen FILE] [--profil]
+modeltool --texturen --tex 1024 --bc7 normal --textur DIR/t=KEY [--textur ...]          # generated textures, once each
+modeltool --zellteil PIECE --geo F.geo [--geo-umgebung U.geo] --texturliste FILE --eine-zelle X,Z [--stufen ...]   # a cell
+modeltool --zellen WORLD --fuegen LIST [--stand STATE] [--summe]                          # the world from its pieces
+modeltool --stufen-kennung [--mit-quellen]                                                # what each stage's results hang on
+```
+
+A bake in one run (`--zellen OUT [--anhaengen]`, below) runs the script, makes its textures, bakes the cell and adds it to the
+world. The stages do the same one by one with files between them, so that a tool can keep each result and make again only what
+changed (apps/game2/tools/welt.py; the world's files are the same bytes either way, which the group `vorrat` checks):
+
+- **The script's run** (`--lauf`): what it built as one file (`.geo`: parts with their meshes, materials with the generator's key
+  of their texture, not its texels; LZ4). A run has no clock, no random numbers of the system and no other way to a file than
+  `import` and `model.read_data`; `--gelesen` writes down every file it read with its SHA-256 (line ends as LF). So a run
+  whose script, modules, data and parameters are the same, with a program of the same mark, would give the same file.
+- **Data between runs**: `model.write_data(name, value)` gives numbers, texts, lists and maps to another run as JSON,
+  `model.read_data(name)` takes them (`--daten NAME=FILE`). Game 2's town uses it to read its plan in one run for all cells
+  (`content/welt/planen.jfs`), so that a cell's run depends on its own order alone and not on the whole plan.
+- **A texture** (`--texturen`) by the generator's key, made once for the world: before, each cell's run generated its textures anew
+  (the town: 10 000 times a texture for 121 different ones, four fifths of the time its scripts took).
+- **A piece** (`--zellteil`): the cell's files, its materials and textures numbered as if it were alone.
+- **The world** (`--fuegen`): the pieces of the list in its order. Materials and textures get the numbers they would have got had
+  the cells been appended one run after the other (`game::cellfile::renumber_materials` writes them into the finished cell files).
+  Files are written beside and renamed, only where they differ; files no piece has are removed; `--stand` writes the world's state
+  for a running game last (`game::worldstate`).
+- **The mark of a stage** (`--stufen-kennung`, build.rs): a hash over every source file its code can reach, over the crates
+  these name with all their files, JFScript and the other foreign crates by their entry in Cargo.lock, and the compiler's version. A
+  change of the cells' baking code gives the stage of the cells another mark and leaves the scripts' alone. What is left out of a
+  mark is listed in build.rs with its reason; a name of main.rs that a stage uses and the list does not know stops the build.
+
+**Where a script's time goes** (`--profil`): in a dense cell of the town 22 of 46 s were 30 000 `mesh.bevel`, 7 s 5 200
+`geom.difference`, and most of them made the same body again (a window's frame, sill, moulding). A run now keeps them by what they
+were made of (`src/again.rs`; found by the whole input, not its hash alone), and a bevel itself takes less (lib/geom: a corner's
+coordinates in pairs of f64 where that decides the last bit, faces that are not cut moved instead of copied). The same bits.
+
+## Near and far (game 2, foundation round, S35)
+
+```sh
+modeltool --zellteil PIECE --geo F.geo --texturliste FILE --eine-zelle X,Z --stueck 32 --ohne-kollision --zusammen 16   # near: a block in pieces of 32 m
+modeltool --fernteil PIECE --geo F.geo --texturliste FILE --eine-zelle X,Z --stueck 32 [--fern-texel WALL,ROOF,GROUND] [--fern-bild FILE.png]
+modeltool --kollteil PIECE --geo F.geo [--geo-umgebung U.geo] --eine-zelle X,Z --grenzen-offen [--einzeln BOX ...]
+```
+
+A streamed world whose full detail is only near the player needs two more things of every block: what it looks like from afar, and
+what one walks on. All three come from the same `.geo` and are put together as three worlds (apps/game2/tools/welt.py; why, and what
+the game does with them: [docs/GAMECORE.md, "Nah und fern"](../../docs/GAMECORE.md#nah-und-fern-spiel-2-grundlagenrunde-s35)).
+
+- **The near pieces** (`--stueck S`): the cell's parts in pieces of S metres that are the world's cells; each part is whole in the
+  piece its middle lies in. `--ohne-kollision`: their collision is a world of its own. Two things are done to the parts first: what
+  nobody can see goes out (`src/verborgen.rs`: the backs of beams, the undersides of tiles, what lies inside a crown; a third of a
+  dense block's triangles), and where two materials' surfaces lie in one plane one goes 2 mm before the other (`src/umgebung.rs`;
+  until S35 only with levels of detail).
+- **The shell** (`src/huelle.rs`), what the other two are made of: the parts' connected bodies from the largest to the smallest;
+  one that lies on larger ones within some centimetres (a beam, a shutter, a sign, a window's frame) is left to the texture, one
+  smaller than the measure is left out; openings of a flat face (windows, doors) are closed; a part of many bodies in one layer
+  (the rows of tiles of a roof's side) is one plate, one that fills a box (a stack of logs) that box; triangles that no ray
+  reaches from outside, and those inside another body, go; the rest is simplified within a few centimetres.
+- **The far stand-in** (`--fernteil`, `src/fern.rs`): the shell and one atlas of its colours. Every flat part of the shell is a chart;
+  each texel is looked up by rays from a little before the shell inwards (`src/strahl.rs`), so what lies on a wall is in the picture where
+  it was. One picture from above holds the block's ground; a narrow strip has one colour. Trees keep their own materials at 128
+  texels, their crowns simplified, few and larger leaves. One instance per near piece and material, at the piece's corner: a game
+  takes a piece's stand-in away when the near one is there. `--fern-bild` writes the atlas' first page and lists which kinds of parts
+  take its texels and triangles.
+- **The collision** (`--kollteil`, `src/kollision.rs`): the shell with a foot's measures (6 cm; a door stays open, a window is
+  closed), no leaves, no branches above 2.3 m; the active edges as before, with the surroundings of `--geo-umgebung`. The parts
+  wholly in a box of `--einzeln` are not in it (game 2's shop door: the game turns its leaves itself).
+- **A model's textures** (`--glb-bilder DIR --glb FILE.glb`, `src/glbbilder.rs`): the pictures of a .glb as KTX2 files in BC7 with their
+  levels, for a game that puts them on the GPU as they are (`gltf::load_without_images`, `render3d::gltf::upload_with`).
+- `--ausschnitt`: the `.geo` holds several blocks (the market quarter's script); only the parts whose middle lies in this one count.
+
+Group `ferne` (`src/selftest_ferne.rs`, `tests/ferne.uis`) checks them on a small house.
+
 ## The whole town as one world (game 2 before wave 5, S22)
 
 ```sh
@@ -599,4 +716,5 @@ modeltool --zellen OUT --zeigen DIR --flug X,Y,Z:X,Y,Z --laden 260,380 --bilder 
 
 | File | What it is |
 |---|---|
-| `apps/game2/content/welt/zelle.jfs`, `umgebung.jfs` | (game 2 before wave 5) a cell of the town to bake, its neighbours' ground for the edges |
+| `apps/game2/content/welt/zelle.jfs`, `umgebung.jfs` | (game 2 before wave 5) a cell of the town to bake, its neighbours' ground for the edges; (S33) from their orders, or read from the plan when run by hand |
+| `apps/game2/content/welt/planen.jfs` | (game 2 before wave 5, S33) the orders of all cells, the only one that reads the plan |

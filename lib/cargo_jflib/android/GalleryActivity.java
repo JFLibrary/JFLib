@@ -56,6 +56,10 @@ public final class GalleryActivity extends Activity {
     static native void nativeEditorReplace(int id, byte[] text, int anchor, int caret);
     static native void nativeEvent(int type, int button, int mods, int x, int y, int data);
     private static native void nativeText(byte[] text);
+    // (GalleryInputConnection, a field the app draws itself) the keyboard's composition as the
+    // field's preedit (UTF-8, the caret a byte offset; empty: none) and its committed text
+    static native void nativePreedit(byte[] text, int caret);
+    static void imeCommitText(String text) { nativeText(text.getBytes(StandardCharsets.UTF_8)); }
     private static native boolean nativeIme();
     // a raw finger, phase 0 down, 1 move, 2 up, 3 cancel: pan, fling, tap and long press are decided
     // in Rust (lib/ui/touch.rs)

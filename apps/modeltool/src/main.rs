@@ -48,9 +48,13 @@
 
 extern crate alloc;
 
+// (GAME2 before wave 5, S33) the same bevel or Boolean operation again: a copy
+mod again;
 mod bench;
 #[cfg(not(target_arch = "wasm32"))]
 mod beauty;
+#[cfg(not(target_arch = "wasm32"))]
+mod bild;
 // (GAME2 wave 3a) a scene cut into the cells of a streamed world (--zellen OUT), a baked world drawn and measured
 #[cfg(not(target_arch = "wasm32"))]
 mod cellbake;
@@ -62,6 +66,7 @@ mod export;
 #[cfg(not(target_arch = "wasm32"))]
 mod export_rich;
 // (GAME2 quality round) how the pieces of a model fit together (--pruefen, model.expect_fit)
+mod farbe;
 mod fit;
 mod fitgeom;
 mod fitrun;
@@ -70,8 +75,39 @@ mod fitsheet;
 // (GAME2 wave 4b) a scene's parts merged by material and place, with levels of detail (--szene)
 #[cfg(not(target_arch = "wasm32"))]
 mod gruppen;
+// (GAME2 before wave 5, S33) the stages of a bake and the files between them (README, "Der Vorrat"): a run of a script, its
+// textures, the bake of a cell, the world put together
+#[cfg(not(target_arch = "wasm32"))]
+mod geo;
+#[cfg(not(target_arch = "wasm32"))]
+mod geodatei;
+#[cfg(not(target_arch = "wasm32"))]
+mod geotex;
+#[cfg(not(target_arch = "wasm32"))]
+mod texkern;
+#[cfg(not(target_arch = "wasm32"))]
+mod texquelle;
+#[cfg(not(target_arch = "wasm32"))]
+mod weltbau;
+#[cfg(not(target_arch = "wasm32"))]
+mod zellstufe;
+// (GAME2 foundation round, S35) the far stand-in of a block of the town and its collision, both from its shell, with rays
+#[cfg(not(target_arch = "wasm32"))]
+mod fern;
+#[cfg(not(target_arch = "wasm32"))]
+mod glbbilder;
+#[cfg(not(target_arch = "wasm32"))]
+mod huelle;
+#[cfg(not(target_arch = "wasm32"))]
+mod kollision;
+#[cfg(not(target_arch = "wasm32"))]
+mod strahl;
+#[cfg(not(target_arch = "wasm32"))]
+mod verborgen;
 mod host;
 mod json;
+#[cfg(not(target_arch = "wasm32"))]
+mod kennung;
 // (GAME2 quality round 2) the motion check of skinned figures (--bewegung, model.expect_motion)
 mod motion;
 mod motiongeom;
@@ -108,12 +144,29 @@ mod selftest_pflanzen;
 mod selftest_stufen;
 // (GAME2 lettering) text from font outlines and the sign kinds (group schrift)
 mod selftest_schrift;
+mod selftest_pflaster;
+#[cfg(not(target_arch = "wasm32"))]
+mod selftest_ferne;
+#[cfg(not(target_arch = "wasm32"))]
+mod selftest_vorrat;
 mod selftest_subdiv;
 mod skinning;
 mod stilprobe;
+// (GAME2 before wave 5, S33) the levels of one mesh, without a renderer
+#[cfg(not(target_arch = "wasm32"))]
+mod stufenkern;
+// (GAME2 before wave 5, S32) the levels of a baked world measured both ways (--zellen WELT --stufen-messen)
+#[cfg(not(target_arch = "wasm32"))]
+mod stufenmass;
+// (GAME2 before wave 5, S32) what stands around a mesh of a cell: surfaces in one plane, levels that change who is in front
+#[cfg(not(target_arch = "wasm32"))]
+mod umgebung;
 mod texgen;
 // (GAME2 wave 4b) the plants' texture kinds: bark, leaves, foliage, grass
 mod texgen_pflanzen;
+/// (GAME2 wave 5) ground paved along its ways, and the stones for it
+mod pflaster;
+mod texgen_pflaster;
 // (game 2 after wave 4, S16) bare walls seen from public space (--waende)
 mod walls;
 // (GAME2 wave 4b) several ways to draw a scene measured in turns (--szene --bench --vergleich)
@@ -124,6 +177,9 @@ mod vergleich;
 mod watch;
 #[cfg(not(target_arch = "wasm32"))]
 mod watch_ui;
+// (GAME2 before wave 5, S33) the bake of a scene into cells, without scripts, renderer and encoder
+#[cfg(not(target_arch = "wasm32"))]
+mod zellkern;
 
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -424,7 +480,7 @@ fn extras(model: &host::Model, dir: &str, o: &Options, cache: &mut texgen::TexCa
                 let maps = texgen::maps(cache, t, o.tex);
                 let n = maps.size as u32;
                 for (k, px) in [("albedo", &maps.albedo), ("normal", &maps.normal), ("orm", &maps.orm)] {
-                    let _ = plat::write_file(&format!("{tdir}/{}_{}.png", m.name, k), &render::png(px, n, n));
+                    let _ = plat::write_file(&format!("{tdir}/{}_{}.png", m.name, k), &bild::png(px, n, n));
                 }
             }
         }
@@ -484,6 +540,11 @@ fn run_main() -> i32 {
         out(&format!("modeltool {} (JFLib {})\n", APP_VERSION, plat::VERSION));
         return 0;
     }
+    // (GAME2 before wave 5, S33) the marks of the stages of a bake, for its cache
+    #[cfg(not(target_arch = "wasm32"))]
+    if has("--stufen-kennung") {
+        return kennung::command(has("--mit-quellen"));
+    }
     if has("--api") {
         out(&host::api_text());
         return 0;
@@ -519,6 +580,33 @@ fn run_main() -> i32 {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(dir) = value("--zellen") {
         return cellbake::run(&dir, &args);
+    }
+    // (GAME2 before wave 5, S33) the stages of a bake: a script run on its own, the textures, the cells of what it built
+    #[cfg(not(target_arch = "wasm32"))]
+    if has("--lauf") {
+        return geo::command(&args);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if has("--texturen") {
+        return geotex::command(&args);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--zellteil") {
+        return zellstufe::command(&dir, &args);
+    }
+    // (GAME2 foundation round, S35) the same block far away, and what one bumps into
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--fernteil") {
+        return fern::command(&dir, &args);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--kollteil") {
+        return kollision::command(&dir, &args);
+    }
+    // (S35) a model's pictures as textures for the GPU
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--glb-bilder") {
+        return glbbilder::command(&dir, &args);
     }
     // (game 2 after wave 4, S16) a build with the check for bare walls (walls.rs)
     #[cfg(not(target_arch = "wasm32"))]
@@ -600,7 +688,7 @@ fn run_main() -> i32 {
             i += 2;
             continue;
         }
-        if a == "--out" || a == "--size" || a == "--script" || a == "--runs" || a == "--tex" || a == "--regeln" || a == "--posen" {
+        if a == "--out" || a == "--size" || a == "--script" || a == "--runs" || a == "--tex" || a == "--regeln" || a == "--posen" || a == "--gelesen" {
             i += 2;
             continue;
         }
@@ -654,7 +742,16 @@ fn run_main() -> i32 {
         return 2;
     };
     let dir = run::script_dir(&file);
-    let mut loader = |p: &str| run::file_loader(&dir, p);
+    // ((GAME2 before wave 5, S33) --gelesen DATEI: every file the run read, for the bake's cache)
+    let mut read: Vec<(String, String)> = Vec::new();
+    let keep = has("--gelesen");
+    let mut loader = |p: &str| {
+        let t = run::file_loader(&dir, p)?;
+        if keep {
+            read.push((String::from(p), t.clone()));
+        }
+        Ok(t)
+    };
     if has("--bench") {
         let runs = value("--runs").and_then(|v| v.parse::<usize>().ok()).unwrap_or(5).clamp(1, 1000);
         return bench::run(&file, &src, &params, runs, &mut loader);
@@ -705,7 +802,15 @@ fn run_main() -> i32 {
             return if ok { 0 } else { 3 };
         }
     }
-    build(&file, &src, &dir, &params, &o, &mut loader)
+    let code = build(&file, &src, &dir, &params, &o, &mut loader);
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(f) = value("--gelesen").filter(|_| code == 0) {
+        if let Err(e) = geodatei::write_whole(&f, geo::gelesen(&file, &src, &read, &[]).as_bytes()) {
+            err(&format!("modeltool: {e}\n"));
+            return 2;
+        }
+    }
+    code
 }
 
 // a window for --watch: ui's start (its languages, the app's identity) everywhere but in the browser

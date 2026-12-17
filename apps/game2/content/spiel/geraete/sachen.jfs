@@ -1,0 +1,72 @@
+// Was neben den Geräten auf der Werkbank liegt (Spiel 2, Welle 5), in Metern: die Unterlage mit Schale und Feldern, die
+// Werkzeuge, der Zettel.  bauen() gibt die Teile mit dem Platz x, an dem alle.jfs sie aufreiht (das Spiel zieht ihn ab:
+// "sache NAME ..." steht bei x = PLATZ[NAME]).
+
+let W = import("uhrwerk.jfs")
+
+/// wo jede Sache steht (das Spiel hat dieselben Zahlen: game2_core, geraete.rs, SACHEN)
+let PLATZ = {unterlage: 0.0, schraubenzieher: 0.6, pinzette: 0.7, zange: 0.8, pinsel: 0.9, zettel: 1.1, feld: 1.3}
+
+fn regeln() {
+  for s in ["unterlage", "schraubenzieher", "pinzette", "zange", "pinsel", "zettel", "feld"] { model.allow("sache ${s} *", "sache ${s} *") }
+}
+
+fn bauen() {
+  let t = []
+  let T = fn(sache, m, mt, name) { t.push({m: m, mat: mt, name: "sache ${sache} ${name}", x: PLATZ[sache]}) }
+
+  // ---- die Unterlage: Filz mit einer Kante aus Leder; rechts eine flache Schale aus Holz mit Fächern für die Teile
+  T("unterlage", W.platte([W.rund(W.eck(-0.27, -0.17, 0.27, 0.17), 0.02)], 0.003).uv(1), "filz", "filz")
+  T("unterlage", W.platte([W.rund(W.eck(-0.276, -0.176, 0.276, 0.176), 0.022), W.rund(W.eck(-0.268, -0.168, 0.268, 0.168), 0.019)], 0.0042, {bevel: 0.0006}), "leder", "kante")
+  let sx = [0.107, 0.227]
+  let sz = [-0.098, 0.106]
+  T("unterlage", W.platte([W.rund(W.eck(sx[0], sz[0], sx[1], sz[1]), 0.012)], 0.0022).move(0, 0.0028, 0).uv(0.4), "eiche_hell", "schale boden")
+  T("unterlage", W.platte([W.rund(W.eck(sx[0], sz[0], sx[1], sz[1]), 0.012), W.rund(W.eck(sx[0] + 0.004, sz[0] + 0.004, sx[1] - 0.004, sz[1] - 0.004), 0.009)], 0.009, {bevel: 0.0009}).move(0, 0.0028, 0).uv(0.4), "eiche_hell", "schale rand")
+  let st = [geom.box(0.0025, 0.0062, sz[1] - sz[0] - 0.006).move((sx[0] + sx[1]) / 2, 0.0044, (sz[0] + sz[1]) / 2)]
+  for i in 1..4 { st.push(geom.box(sx[1] - sx[0] - 0.006, 0.0062, 0.0025).move((sx[0] + sx[1]) / 2, 0.0044, sz[0] + i * (sz[1] - sz[0]) / 4)) }
+  T("unterlage", geom.merge(st), "holz_mittel", "schale stege")
+
+  // ---- ein Feld für ein Ersatzteil: ein Blatt Papier, ein Schildchen aus Karton davor
+  T("feld", W.platte([W.rund(W.eck(-0.024, -0.021, 0.024, 0.021), 0.003)], 0.0006).uv(0.2), "papier", "blatt")
+  T("feld", W.platte([W.rund(W.eck(-0.02, 0.0225, 0.02, 0.0325), 0.002)], 0.0009), "creme", "schild")
+
+  // ---- der Schraubenzieher: Klinge, Zwinge, gedrehter Griff
+  T("schraubenzieher", geom.merge(geom.box(0.0046, 0.006, 0.0011).move(0, 0, 0), geom.cone(0.0024, 0.003, 14, 0.0019).move(0, 0.0055, 0), W.zylinder(0.0019, 0.062, 0.008, 14)), "stahl", "klinge")
+  T("schraubenzieher", geom.lathe([[0.0, 0.068], [0.0042, 0.068], [0.0046, 0.072], [0.0046, 0.08], [0.0, 0.08]], 24, 40), "messing_hell", "zwinge")
+  T("schraubenzieher", geom.lathe([[0.0, 0.0795], [0.0044, 0.0795], [0.0068, 0.09], [0.0074, 0.105], [0.0066, 0.122], [0.0074, 0.132], [0.0072, 0.142], [0.0045, 0.147], [0.0, 0.148]], 28, 40), "holz_dunkel", "griff")
+
+  // ---- die Pinzette: zwei gebogene Schenkel, hinten verlötet
+  let schenkel = fn(s) {
+    let pf = [[s * 0.0007, 0.0, 0.0], [s * 0.0035, 0.03, 0.0], [s * 0.0062, 0.062, 0.0], [s * 0.0052, 0.095, 0.0], [s * 0.0012, 0.126, 0.0]]
+    return geom.sweep([[-0.0007, -0.0026], [0.0007, -0.0026], [0.0007, 0.0026], [-0.0007, 0.0026]], pf, false, 60)
+  }
+  T("pinzette", geom.merge(schenkel(1), schenkel(-1), geom.box(0.0042, 0.012, 0.0056).bevel(0.0008, 1).move(0, 0.122, 0)), "silber_dunkel", "schenkel")
+
+  // ---- die Zange: zwei Backen, ein Niet, zwei gebogene Griffe mit rotem Überzug
+  let za = []
+  let zg = []
+  for s in [-1, 1] {
+    za.push(geom.sweep([[-0.0021, -0.0022], [0.0021, -0.0022], [0.0021, 0.0022], [-0.0021, 0.0022]], [[s * 0.0022, 0.0, 0.0], [s * 0.0034, 0.014, 0.0], [s * 0.0046, 0.026, 0.0], [0.0, 0.037, s * 0.0011], [-s * 0.0058, 0.047, 0.0]], false, 60))
+    zg.push(geom.sweep(profile.circle(0.0034, 14), [[-s * 0.0056, 0.046, 0.0], [-s * 0.0135, 0.066, 0.0], [-s * 0.0165, 0.094, 0.0], [-s * 0.0135, 0.126, 0.0]], false, 60))
+  }
+  za.push(W.stehend(W.zylinder(0.0046, 0.0095, -0.00475, 20)).move(0, 0.037, 0))
+  T("zange", geom.merge(za), "stahl", "backen")
+  T("zange", geom.merge(zg), "rot", "griffe")
+
+  // ---- der Pinsel: Haare, Zwinge, Stiel
+  let ha = []
+  for i in 0..26 { let a = i * 137.5
+    let r = 0.0036 * math.sqrt(float(i) / 26)
+    let q = W.auf(r, a)
+    ha.push(geom.cone(0.0009, 0.021, 6, 0.0004).rotate_x(180).move(q[0] * 0.75, 0.021, q[1] * 0.75)) }
+  T("pinsel", geom.merge(ha), "holz_hell", "haare")
+  T("pinsel", geom.lathe([[0.0, 0.0195], [0.0042, 0.0195], [0.0045, 0.022], [0.0038, 0.038], [0.0, 0.038]], 24, 40), "messing_hell", "zwinge")
+  T("pinsel", geom.lathe([[0.0, 0.0375], [0.0036, 0.0375], [0.0048, 0.052], [0.0036, 0.085], [0.0026, 0.125], [0.0032, 0.133], [0.0, 0.137]], 24, 40), "rot", "stiel")
+
+  // ---- der Zettel eines Kunden: ein gefaltetes Blatt mit Schriftzeilen
+  T("zettel", geom.merge(geom.box(0.1, 0.0006, 0.066).move(0, 0.0, 0.0335).uv(0.2), geom.box(0.1, 0.0006, 0.066).move(0, 0, -0.033).uv(0.2).rotate_x(26)), "papier", "blatt")
+  let ze = []
+  for i in 0..5 { ze.push(geom.box(i == 4 ? 0.03 : 0.074 - 0.006 * (i % 3), 0.0003, 0.0011).move(i == 4 ? 0.02 : -0.003 * (i % 3), 0.0005, 0.011 + i * 0.0105)) }
+  T("zettel", geom.merge(ze), "schwarz", "schrift")
+  return t
+}

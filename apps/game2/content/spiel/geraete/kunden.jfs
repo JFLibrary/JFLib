@@ -1,0 +1,31 @@
+// Die Kunden der Werkstatt (Spiel 2, Welle 5): wer welches Gerät mit welchen Fehlern bringt, in dieser Reihenfolge, was er
+// zahlt und wie.  Nur Daten: das Spiel liest die Datei selbst (game2_core, geraete.rs); die Briefe stehen in
+// ../geschichte/theke.txt (Knoten "ID"), die Aufträge in ../geschichte/auftraege.txt (quest ID mit den Marken ID.heil und
+// ID.geholt).
+//
+//   fehler    aus geraete.jfs; leer: der Samen wählt einen oder zwei
+//   lohn      in Pfennig; zahlt: "gleich" beim Abholen, "spaeter" mit dem nächsten Kunden, "ware" dazu ein Ding (dinge.txt)
+//   holt      Sekunden vom Abstellen im Regal, bis es geholt wird; dann: bis der nächste Kunde kommt
+//   offen, genommen, heil   Wirkungen in der Geschichte: das Gerät ist offen, ein Ersatzteil genommen, es läuft wieder
+//   bote      jemand aus der Stadt hat es selbst gebracht (Kutscher Lindner), der Spieler bringt es zurück
+//
+// Der letzte Eintrag ist die Laufkundschaft: sie kommt, wenn alle anderen bedient sind, immer wieder, mit wechselndem Gerät.
+
+let kunden = [
+  {id: "taschenuhr", wer: "Kutscher Lindner", geraet: "taschenuhr", fehler: ["feder"], lohn: 0, zahlt: "gleich", holt: 0, dann: 35, bote: true,
+    offen: "set uhr.offen", genommen: "give zugfeder", heil: "take zugfeder; set uhr.repariert"},
+  {id: "kaminuhr", wer: "Frau Wendt", geraet: "kaminuhr", fehler: ["rad"], lohn: 480, zahlt: "gleich", holt: 45, dann: 50,
+    offen: "", genommen: "", heil: "set kaminuhr.heil"},
+  {id: "spieluhr", wer: "Lehrer Sommer", geraet: "spieluhr", fehler: ["schmutz", "schraube"], lohn: 420, zahlt: "spaeter", holt: 45, dann: 50,
+    offen: "", genommen: "", heil: "set spieluhr.heil"},
+  {id: "karussell", wer: "Liesel", geraet: "karussell", fehler: ["feder"], lohn: 215, zahlt: "ware", ware: "honig", holt: 40, dann: 50,
+    offen: "", genommen: "", heil: "set karussell.heil"},
+  {id: "kuckucksuhr", wer: "Der Hirschwirt", geraet: "kuckucksuhr", fehler: ["balg", "draht"], lohn: 650, zahlt: "gleich", holt: 50, dann: 60,
+    offen: "", genommen: "", heil: "set kuckucksuhr.heil"},
+  {id: "bahnuhr", wer: "Der Stationsvorsteher", geraet: "taschenuhr", fehler: ["rad"], lohn: 560, zahlt: "spaeter", holt: 45, dann: 60,
+    offen: "", genommen: "", heil: "set bahnuhr.heil"},
+  {id: "ratsuhr", wer: "Der Ratsdiener", geraet: "kaminuhr", fehler: ["schraube", "schmutz"], lohn: 780, zahlt: "gleich", holt: 55, dann: 70,
+    offen: "", genommen: "", heil: "set ratsuhr.heil"},
+  {id: "laufkundschaft", wer: "Laufkundschaft", geraet: "taschenuhr", fehler: [], lohn: 400, zahlt: "gleich", holt: 60, dann: 90,
+    offen: "", genommen: "", heil: ""},
+]

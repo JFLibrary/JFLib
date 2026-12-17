@@ -44,7 +44,8 @@ struct Hdr {
     // its rate towards a darker one, the low and the high shares left out
     expo2: vec4f,
     // AO: x how far beyond the radius at the pixel's depth the samples reach on the screen (occluders nearer the eye take
-    // more pixels), y the thin occluders' compensation (a sample's distance in depth counts 1 + y times)
+    // more pixels), y the thin occluders' compensation (a sample's distance in depth counts 1 + y times); (GAME2 wave 5) z, w:
+    // this frame's place of the noise's tile (0 without the anti-aliasing over time)
     ao3: vec4f,
     // the first slice's direction (cos, sin) on the screen by the pixel's place in a 4 x 4 tile, two to an entry
     rot: array<vec4f, 8>,
@@ -177,7 +178,7 @@ fn gtao(q: vec2i, half: bool) -> f32 {
         return 1.0;
     }
     rpx = min(rpx * hdr.ao3.x, 0.3 * size.y);
-    let ri = bayer(vec2u(q));
+    let ri = bayer(vec2u(q) + vec2u(hdr.ao3.zw));
     let re = hdr.rot[ri >> 1u];
     var dir = select(re.xy, re.zw, (ri & 1u) != 0u);
     let jitter = (f32((ri * 7u + 3u) & 15u) + 0.5) * (1.0 / 16.0);

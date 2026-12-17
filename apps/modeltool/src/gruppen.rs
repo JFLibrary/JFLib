@@ -5,6 +5,18 @@
 // both ways) and turned into the projected size below which it may show (render3d::Lod::below): an error of e metres on a
 // mesh of radius r is p pixels of an image H pixels high at the size 2 p r / (e H).
 //
+// (GAME2 before wave 5, S32) A level is made piece by piece (pieces_of, level_of), and its error is the largest of three: how
+// far its surface moved from the mesh's, how far the mesh's surface lies from the level's (what it lost), the largest piece
+// left out whole (it vanishes, and its own size is what shows of that, however far the next surface is).  Until then only the
+// first was measured, and the twigs of a pear tree ended up to 20 cm short where the level claimed 2.5 cm: what is left of a
+// twig lies in the old surface.  The simplification may not take a surface farther than the level's error from where it was
+// (simplify's max_distance), so a level keeps what can be seen instead of showing much later.
+//
+// And a level does not change which of two surfaces is in front (umgebung.rs): in a cell a piece that would go behind another
+// material's surface near it, or come before one, is simplified with more care.  The plinth of a house that vanished 26 m
+// away on the walk through the town had lost nothing: it lies in the plane of its wall, and the rounding of the level's
+// corners decided; two materials in one plane are a step apart before the levels are made (umgebung::trennen).
+//
 //   groups(doc, &opts)                  the merged meshes (skinned primitives left out: figures are not the world's)
 //   upload(&mut r, &mut s, doc, &imported, &groups)   into a renderer and scene: a mesh per group and level, set_lods, an
 //                                       instance per group at its centre; the meshes of gltf::upload removed
@@ -17,79 +29,13 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use geom::simplify::{Options, deviation, simplify};
 use geom::{Mesh, Vec3};
 use render3d::{Instance, Lod, MeshData, Renderer, Scene, Transform};
 
-/// how a scene is grouped
-#[derive(Clone, Copy, Debug)]
-pub struct Opts {
-    /// the side of a square of the town that is one group per material (metres)
-    pub cell: f64,
-    /// levels of detail
-    pub lod: bool,
-    /// the error a level may show, in pixels of an image `height` pixels high
-    pub pixel: f64,
-    pub height: f64,
-}
+pub use crate::stufenkern::{LEVEL_ERRORS, Level, Nearest, Opts, chain_ok, level_of, levels_above, levels_of, pieces_of, push_level};
 
-impl Default for Opts {
-    fn default() -> Opts {
-        Opts { cell: 16.0, lod: true, pixel: 1.0, height: 1080.0 }
-    }
-}
-
-/// the errors (metres) the levels are simplified to, in turn
-pub const LEVEL_ERRORS: [f64; 5] = [0.01, 0.025, 0.06, 0.15, 0.4];
-
-/// a level of a group: its mesh, the error measured against the group's mesh (metres), the size below which it shows
-pub struct Level {
-    pub mesh: Mesh,
-    pub error: f64,
-    pub below: f64,
-}
-
-/// (follow-up of wave 4b) a threshold at least this much below the one before: a level whose threshold is not 5 % lower
-/// than its predecessor's would show for a few metres at most, and two thresholds that differ only in their last bits are
-/// one in f32, which Renderer::set_lods refuses (town 2's cell -3,-1: two levels of a group with errors 0.18704352825254286
-/// and ...367, both 0.6746943 in f32)
-const STEP: f64 = 0.95;
-
-/// a level onto a chain: when its threshold is not STEP below the last one's it replaces the last if it has fewer
-/// triangles (with the lower threshold of the two), else it is left out -> whether it was taken
-pub fn push_level(levels: &mut Vec<Level>, l: Level) -> bool {
-    match levels.last_mut() {
-        Some(last) if l.below > last.below * STEP => {
-            if l.mesh.triangle_count() < last.mesh.triangle_count() {
-                let below = l.below.min(last.below);
-                *last = Level { below, error: l.error.max(last.error), mesh: l.mesh };
-                true
-            } else {
-                false
-            }
-        }
-        _ => {
-            levels.push(l);
-            true
-        }
-    }
-}
-
-/// whether Renderer::set_lods takes a chain: at most LODS_MAX levels, thresholds finite, above 0 and falling in f32
-pub fn chain_ok(levels: &[Level]) -> Result<(), String> {
-    if levels.len() > render3d::LODS_MAX {
-        return Err(format!("{} Stufen (höchstens {})", levels.len(), render3d::LODS_MAX));
-    }
-    let mut before = f32::INFINITY;
-    for (k, l) in levels.iter().enumerate() {
-        let b = l.below as f32;
-        if !(b.is_finite() && b > 0.0 && b < before) {
-            return Err(format!("Stufe {}: Schwelle {b:e} nach {before:e}", k + 1));
-        }
-        before = b;
-    }
-    Ok(())
-}
+// ((S33) stufenkern.rs has no renderer to ask)
+const _: () = assert!(crate::stufenkern::LODS_MAX == render3d::LODS_MAX);
 
 /// the parts of one material in one square
 pub struct Group {
@@ -182,28 +128,19 @@ pub fn groups(doc: &gltf::Document, o: &Opts) -> (Vec<Group>, Stats) {
         let mut levels: Vec<Level> = Vec::new();
         if o.lod {
             let radius = mesh.positions.iter().map(|p| p.length()).fold(0.0, f64::max);
-            let mut prev = mesh.clone();
+            let parts = pieces_of(&mesh);
+            let mut before = mesh.triangle_count();
             for &e in &LEVEL_ERRORS {
-                let mut opt = Options::new(0);
-                opt.max_error = e;
-                opt.drop_below = 2.5 * e;
-                opt.lock_border = true;
-                let Ok(s) = simplify(&prev, &opt) else { break };
-                // a level that keeps more than 85 % of the one before is not worth a list
-                if s.mesh.triangle_count() * 100 > prev.triangle_count() * 85 {
-                    continue;
-                }
-                // the error that shows: pieces dropped are at most drop_below across (they vanish, that is their error; how far
-                // they lay from what stays is not), the surface that stays measured against the group's; a level that
-                // dropped everything is off by the whole mesh, its diameter
-                let err = if s.mesh.triangle_count() == 0 { 2.0 * radius } else { deviation(&s.mesh, &mesh).max(s.error).max(opt.drop_below) };
+                let Some((level, err)) = level_of(&parts, e, before, None) else { continue };
+                // (a level that dropped everything is off by the whole mesh, its diameter)
+                let empty = level.triangle_count() == 0;
+                let err = if empty { 2.0 * radius } else { err };
                 let below = 2.0 * o.pixel * radius / (err * o.height);
-                let empty = s.mesh.triangle_count() == 0;
-                let m = s.mesh.clone();
-                if !push_level(&mut levels, Level { mesh: s.mesh, error: err, below }) {
+                let n = level.triangle_count();
+                if !push_level(&mut levels, Level { mesh: level, error: err, below }) {
                     continue;
                 }
-                prev = m;
+                before = n;
                 if empty {
                     break;
                 }
@@ -285,50 +222,6 @@ pub fn line(st: &Stats) -> String {
     s
 }
 
-/// (GAME2 wave 4b) the levels of one mesh in its own frame: geom::simplify to the errors of LEVEL_ERRORS (borders locked,
-/// pieces below 2.5 times the error dropped), each kept only when it saves 15 % of the one before, its error measured (the
-/// surface that stays against the mesh, at least the pieces dropped), and last no mesh at all below the size at which the
-/// whole mesh is `none_pixels` pixels high
-pub fn levels_of(mesh: &Mesh, radius: f64, o: &Opts, none_pixels: f64) -> Vec<Level> {
-    let mut levels = levels_above(mesh, radius, o, 0.0);
-    // the whole mesh gone below none_pixels: its diameter is that many pixels
-    let none = none_pixels / o.height;
-    push_level(&mut levels, Level { mesh: Mesh::new(), error: 2.0 * radius, below: none });
-    levels
-}
-
-/// (GAME2 wave 4b) the simplified levels of levels_of whose thresholds lie above `floor` (no level of nothing: the caller
-/// ends the chain, with an impostor or none)
-pub fn levels_above(mesh: &Mesh, radius: f64, o: &Opts, floor: f64) -> Vec<Level> {
-    let mut levels: Vec<Level> = Vec::new();
-    let mut prev = mesh.clone();
-    if mesh.triangle_count() >= 64 {
-        for &e in &LEVEL_ERRORS {
-            let mut opt = Options::new(0);
-            opt.max_error = e;
-            opt.drop_below = 2.5 * e;
-            opt.lock_border = true;
-            let Ok(s) = simplify(&prev, &opt) else { break };
-            if s.mesh.triangle_count() * 100 > prev.triangle_count() * 85 {
-                continue;
-            }
-            if s.mesh.triangle_count() == 0 {
-                break;
-            }
-            let err = deviation(&s.mesh, mesh).max(s.error).max(opt.drop_below);
-            let below = 2.0 * o.pixel * radius / (err * o.height);
-            if below <= floor {
-                break;
-            }
-            let m = s.mesh.clone();
-            if push_level(&mut levels, Level { mesh: s.mesh, error: err, below }) {
-                prev = m;
-            }
-        }
-    }
-    levels
-}
-
 /// (GAME2 wave 4b) levels of detail for every mesh of a document as render3d::gltf::upload put it up (each primitive in its own
 /// frame, so the instances that share a mesh share its levels): levels_of, uploaded and set on the mesh (copy: on a copy of
 /// it, in the returned table meshes[mesh][primitive], so that another scene of the renderer keeps the meshes without
@@ -365,7 +258,7 @@ pub fn part_levels(r: &mut Renderer, doc: &gltf::Document, imported: &render3d::
             };
             st.parts += 1;
             st.triangles += part.triangle_count();
-            let levels = levels_of(&part, info.radius, o, 1.5);
+            let levels = levels_of(&part, info.radius, o, 1.5, None);
             let mut lods = Vec::with_capacity(levels.len());
             for (k, l) in levels.iter().enumerate() {
                 if st.level_triangles.len() <= k {

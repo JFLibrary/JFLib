@@ -19,6 +19,14 @@
 //                      stays in reach (a file that was not readable for a moment); Streamer::cell_mut and
 //                      Cell::release_meshes: the CPU copy of a shown cell's meshes freed once a scene has them on the GPU
 //
+//   (GAME2 before wave 5, S33) a world baked anew while the game plays in it (worldstate.rs): Streamer::set_state (no file but the
+//                      ones of the pack is taken), Streamer::replace_world(&change): the cells whose content changed are read
+//                      again while the old ones stay; take_swapped() gives the ones whose new data has come, for the caller to
+//                      put in the place of the old (CellColliders::swap, CellScene::swap), take_swap_failures() the ones whose
+//                      new file could not be read: the old cell stays
+//   (GAME2 foundation round, S35) Streamer::set_distance_by_content(true): a cell is as far as what is in it (the pack's bounds), not
+//                      as its square: for cells whose content reaches beyond it, or small ones that hold a long street
+//
 // Nothing here moves physics: positions stay f64 in the world's frame, a collider sits at its cell's origin with its
 // f32 vertices relative to it (the same precision everywhere in the world), and a Rebase only tells what the GPU sees.
 // So a figure walks the same bits across cell borders and rebases as in one world that holds every cell at once
@@ -29,132 +37,16 @@ use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use physics::math::sqrt;
 use physics::{BodyId, Iso, Quat, Shape, TriMesh, Vec3};
 
 use crate::assets::{Asset, AssetId, Assets, Change, Handle, Loading, State};
+use crate::worldstate::{WorldChange, WorldState};
 use crate::cellfile::{CellData, CellMesh, ColliderShape, FormatError, Pack, PackCell, cell_path};
+// ((GAME2 before wave 5, S33) in a file of their own: the cells' files need no more of this module)
+pub use crate::cellgrid::{CELL_SIZE, CellId, Grid};
 
-/// a cell's side unless set (metres; docs/GAMECORE.md: why 128)
-pub const CELL_SIZE: f64 = 128.0;
 /// the drawing origin's step unless set (metres): the same as game_render3d's ORIGIN_STEP
 pub const ORIGIN_STEP: f64 = 512.0;
-
-/// a cell: its column (x) and row (z); ordered by x, then z
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
-pub struct CellId {
-    pub x: i32,
-    pub z: i32,
-}
-
-impl CellId {
-    pub const fn new(x: i32, z: i32) -> CellId {
-        CellId { x, z }
-    }
-
-    /// the cell as one number (physics::World's user value of its colliders): x in the high 32 bits, z in the low
-    pub const fn key(self) -> u64 {
-        (self.x as u32 as u64) << 32 | self.z as u32 as u64
-    }
-
-    /// the cell of a key
-    pub const fn from_key(k: u64) -> CellId {
-        CellId { x: (k >> 32) as u32 as i32, z: k as u32 as i32 }
-    }
-}
-
-/// x rounded down to a whole number, as i32 (beyond its range: its end)
-fn floor_i32(x: f64) -> i32 {
-    if x.is_nan() {
-        return 0;
-    }
-    if x >= i32::MAX as f64 {
-        return i32::MAX;
-    }
-    if x <= i32::MIN as f64 {
-        return i32::MIN;
-    }
-    let t = x as i64;
-    (if (t as f64) > x { t - 1 } else { t }) as i32
-}
-
-/// the square cells of a world (see the module header)
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Grid {
-    size: f64,
-}
-
-impl Default for Grid {
-    fn default() -> Grid {
-        Grid { size: CELL_SIZE }
-    }
-}
-
-impl Grid {
-    /// cells of `size` metres (None unless finite and positive; a power of two keeps origins exact)
-    pub fn new(size: f64) -> Option<Grid> {
-        (size.is_finite() && size > 0.0).then_some(Grid { size })
-    }
-
-    /// a cell's side
-    pub fn size(&self) -> f64 {
-        self.size
-    }
-
-    /// the cell a point lies in (its x and z)
-    pub fn cell_of(&self, p: Vec3) -> CellId {
-        CellId::new(floor_i32(p.x / self.size), floor_i32(p.z / self.size))
-    }
-
-    /// the corner the cell's positions are relative to: (x * size, 0, z * size)
-    pub fn origin(&self, id: CellId) -> Vec3 {
-        Vec3::new(id.x as f64 * self.size, 0.0, id.z as f64 * self.size)
-    }
-
-    /// the squared horizontal distance from p to the cell's square (0 inside it)
-    pub fn distance_sq(&self, id: CellId, p: Vec3) -> f64 {
-        let (x0, z0) = (id.x as f64 * self.size, id.z as f64 * self.size);
-        let (x1, z1) = (x0 + self.size, z0 + self.size);
-        let dx = if p.x < x0 { x0 - p.x } else if p.x > x1 { p.x - x1 } else { 0.0 };
-        let dz = if p.z < z0 { z0 - p.z } else if p.z > z1 { p.z - z1 } else { 0.0 };
-        dx * dx + dz * dz
-    }
-
-    /// the horizontal distance from p to the cell's square (0 inside it)
-    pub fn distance(&self, id: CellId, p: Vec3) -> f64 {
-        sqrt(self.distance_sq(id, p))
-    }
-
-    /// the cells whose square comes within r of p (horizontally), by id
-    pub fn cells_within(&self, p: Vec3, r: f64) -> Vec<CellId> {
-        let mut out = Vec::new();
-        if !(r >= 0.0) || !p.is_finite() {
-            return out;
-        }
-        let lo = self.cell_of(Vec3::new(p.x - r, 0.0, p.z - r));
-        let hi = self.cell_of(Vec3::new(p.x + r, 0.0, p.z + r));
-        let r2 = r * r;
-        let mut x = lo.x;
-        loop {
-            let mut z = lo.z;
-            loop {
-                let id = CellId::new(x, z);
-                if self.distance_sq(id, p) <= r2 {
-                    out.push(id);
-                }
-                if z == hi.z {
-                    break;
-                }
-                z += 1;
-            }
-            if x == hi.x {
-                break;
-            }
-            x += 1;
-        }
-        out
-    }
-}
 
 // ---------------------------------------------------------------- the drawing origin
 
@@ -357,6 +249,11 @@ impl Cell {
 }
 
 impl Asset for Cell {
+    /// the hash in its header (decode checks that it is the file's)
+    fn stamp(bytes: &[u8]) -> u64 {
+        crate::cellfile::CellHeader::read(bytes).map_or(0, |h| h.hash)
+    }
+
     fn decode(bytes: &[u8], _files: &mut dyn FnMut(&str) -> Option<Vec<u8>>) -> Result<Cell, String> {
         // (a version-2 file's colliders come with their trees: nothing to build)
         let (data, trees) = CellData::decode_with_trees(bytes).map_err(|e| alloc::format!("{e}"))?;
@@ -438,6 +335,18 @@ struct Slot {
     near: f64,
     /// (GAME2 before wave 5, S31) the update in which it failed last (set_retry_failed)
     failed_at: u64,
+    /// (GAME2 before wave 5, S33) live with a new file being read in its place (replace_world)
+    swap: Swap,
+}
+
+/// (S33) a live cell's new file
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Swap {
+    No,
+    /// being read
+    Reading,
+    /// could not be read: again when the updates have come to this (set_retry_failed)
+    Failed,
 }
 
 /// the cells of a world around focus points (see the module header)
@@ -456,6 +365,12 @@ pub struct Streamer {
     /// (GAME2 before wave 5, S31) updates so far; a failed cell in reach is read again after this many updates (0: never)
     updates: u64,
     retry_after: u32,
+    /// (S33) cells a new pack has no more: hidden with the next update; live cells whose new data came, whose new file failed
+    gone: Vec<CellId>,
+    swapped: Vec<CellId>,
+    swap_failures: Vec<(CellId, String)>,
+    /// (GAME2 foundation round, S35) a cell's distance is its content's (set_distance_by_content)
+    by_content: bool,
 }
 
 impl Streamer {
@@ -481,7 +396,133 @@ impl Streamer {
             pending: Vec::new(),
             updates: 0,
             retry_after: 0,
+            gone: Vec::new(),
+            swapped: Vec::new(),
+            swap_failures: Vec::new(),
+            by_content: false,
         }
+    }
+
+    /// (GAME2 foundation round, S35) how far a cell is: false, the default, the distance to its square; true, the distance to the box
+    /// around what is in it (PackCell::bounds, horizontally; an empty cell: its square).  A cell that owns whole parts by their
+    /// middles reaches beyond its square (a street of 100 m in a piece of 32): by its square it would come too late
+    pub fn set_distance_by_content(&mut self, on: bool) {
+        self.by_content = on;
+    }
+
+    /// the squared horizontal distance from a point to a cell the pack lists (set_distance_by_content)
+    pub fn distance_sq(&self, id: CellId, p: Vec3) -> f64 {
+        let Some((lo, hi)) = self.listed.get(&id).filter(|_| self.by_content).map(|c| c.bounds).filter(|(lo, hi)| lo[0] <= hi[0] && lo[2] <= hi[2]) else {
+            return self.grid.distance_sq(id, p);
+        };
+        let o = self.grid.origin(id);
+        let aussen = |v: f64, a: f64, b: f64| if v < a { a - v } else if v > b { v - b } else { 0.0 };
+        let (dx, dz) = (aussen(p.x, o.x + lo[0] as f64, o.x + hi[0] as f64), aussen(p.z, o.z + lo[2] as f64, o.z + hi[2] as f64));
+        dx * dx + dz * dz
+    }
+
+    /// the listed cells within r of p
+    fn around(&self, p: Vec3, r: f64) -> Vec<CellId> {
+        // (a radius over a whole world, where everything is to be there: the squares in it may be millions, the listed cells are few;
+        // both ways give the same cells in the same order)
+        let side = 2.0 * r / self.grid.size() + 1.0;
+        if self.by_content || (r >= 0.0 && p.is_finite() && side * side > self.listed.len() as f64) {
+            self.listed.keys().copied().filter(|&id| self.distance_sq(id, p) <= r * r).collect()
+        } else {
+            self.grid.cells_within(p, r).into_iter().filter(|id| self.listed.contains_key(id)).collect()
+        }
+    }
+
+    /// (GAME2 before wave 5, S33) the files this pack's cells have: a file that is another one (a bake is writing the world anew)
+    /// is refused as one that cannot be read, so no cell with the numbers of another pack comes in (with set_retry_failed it
+    /// is tried again)
+    pub fn set_state(&mut self, state: &WorldState) {
+        self.assets.expect_any();
+        for (id, c) in &state.cells {
+            self.assets.expect(&alloc::format!("{}{}", self.base, cell_path(*id)), Some(c.file));
+        }
+    }
+
+    /// (GAME2 before wave 5, S33) The world was baked anew (worldstate::WorldChange): its new pack from now on.
+    ///   * a cell whose content changed is read again: one that is live stays as it is until its new data has come
+    ///     (take_swapped), one that is not live yet comes in with the new data only
+    ///   * a cell the new pack has no more goes with the next update (Hide)
+    ///   * every other cell stays: its instances' materials take the new pack's numbers (CellData::instances; its file is
+    ///     read again only if it was being read just now)
+    /// The caller puts CellScene::replace_world beside it
+    pub fn replace_world(&mut self, change: &WorldChange) {
+        self.listed = change.pack.cells.iter().map(|c| (c.id, *c)).collect();
+        self.set_state(&change.state);
+        let ids: Vec<CellId> = self.slots.keys().copied().collect();
+        for id in ids {
+            let Some(s) = self.slots.get_mut(&id) else { continue };
+            // (one a change before this one took away goes with the next update, also when it is there again)
+            if self.gone.contains(&id) {
+                continue;
+            }
+            let path = alloc::format!("{}{}", self.base, cell_path(id));
+            if !self.listed.contains_key(&id) {
+                // (should it come back, its file is read; what is held of it here is the old one)
+                self.assets.forget(&path);
+                if s.state == CellState::Live {
+                    self.gone.push(id);
+                    self.swapped.retain(|&x| x != id);
+                } else {
+                    self.slots.remove(&id);
+                }
+                continue;
+            }
+            // (one that is read already has the old pack's numbers; one a swap was reading for has them too)
+            let held = matches!(s.state, CellState::Live | CellState::Ready);
+            if held && !change.changed.contains(&id) && s.swap == Swap::No {
+                let to = |m: u32| change.materials.get(m as usize).copied().flatten();
+                // (a material the new pack does not have: the state said less than the packs do; read again)
+                if let Some(c) = self.assets.get_mut(&s.handle).filter(|c| c.data.instances.iter().all(|i| to(i.material).is_some())) {
+                    for i in &mut c.data.instances {
+                        i.material = to(i.material).unwrap_or(i.material);
+                    }
+                    continue;
+                }
+            }
+            self.stats.requested += 1;
+            if s.state == CellState::Live {
+                self.assets.restart(&s.handle);
+                s.swap = Swap::Reading;
+                self.swapped.retain(|&x| x != id);
+            } else {
+                // (nothing shows it yet, so nothing needs the old data: read as one that comes into reach, so a file that cannot be
+                // read fails as there)
+                self.assets.forget(&path);
+                s.handle = self.assets.load(&path);
+                s.state = CellState::Loading;
+            }
+        }
+    }
+
+    /// (S33) the live cells whose new data has come since the last call (replace_world), nearest first and at most
+    /// shows_per_update of them: cell() gives the new data now; the caller takes the old one out of its physics and puts the new
+    /// one in at once (CellColliders::swap), so nothing stands over a hole, and tells its scene (CellScene::swap).  Call it
+    /// after every update
+    pub fn take_swapped(&mut self) -> Vec<CellId> {
+        let near = |s: &Streamer, id: CellId| s.slots.get(&id).map_or(f64::INFINITY, |x| x.near);
+        let mut v = core::mem::take(&mut self.swapped);
+        // (one that went out of reach meanwhile was hidden)
+        v.retain(|id| self.state(*id) == Some(CellState::Live));
+        v.sort_by(|a, b| near(self, *a).total_cmp(&near(self, *b)).then(a.cmp(b)));
+        self.swapped = v.split_off(v.len().min(self.params.shows_per_update.max(1) as usize));
+        v
+    }
+
+    /// (S33) the live cells whose new file could not be read or decoded since the last call, and why: the old cell stays
+    /// (with set_retry_failed the file is tried again)
+    pub fn take_swap_failures(&mut self) -> Vec<(CellId, String)> {
+        core::mem::take(&mut self.swap_failures)
+    }
+
+    /// (S33) a live cell waits for its new data (read, or given by a coming take_swapped): what cell() gives may be either, so
+    /// a scene that starts anew now leaves it out until it is swapped
+    pub fn is_swapping(&self, id: CellId) -> bool {
+        self.swapped.contains(&id) || self.slots.get(&id).is_some_and(|s| s.swap != Swap::No)
     }
 
     /// (GAME2 before wave 5, S31) a cell that failed (its file not readable now, its decode refused) is read again `updates`
@@ -524,7 +565,7 @@ impl Streamer {
 
     /// the squared distance from the nearest focus point (inf without any)
     fn nearest(&self, id: CellId, foci: &[Vec3]) -> f64 {
-        foci.iter().map(|&p| self.grid.distance_sq(id, p)).fold(f64::INFINITY, |a, b| if b < a { b } else { a })
+        foci.iter().map(|&p| self.distance_sq(id, p)).fold(f64::INFINITY, |a, b| if b < a { b } else { a })
     }
 
     /// once a frame (or a tick): drop what is beyond unload_radius of every focus point, start loads within load_radius,
@@ -548,6 +589,13 @@ impl Streamer {
                 s.near = near;
             }
         }
+        // ---- (S33) the cells a new pack has no more (replace_world)
+        for id in core::mem::take(&mut self.gone) {
+            if self.slots.remove(&id).is_some() {
+                out.push(CellEvent::Hide(id));
+                self.stats.hidden += 1;
+            }
+        }
         // ---- (S31) read a failed cell again, retry_after updates after its failure (set_retry_failed)
         if self.retry_after > 0 {
             let (n, after) = (self.updates, self.retry_after as u64);
@@ -558,14 +606,19 @@ impl Streamer {
                         s.state = CellState::Loading;
                         self.stats.requested += 1;
                     }
+                } else if s.swap == Swap::Failed && n.saturating_sub(s.failed_at) >= after {
+                    // ((S33) a live cell's new file)
+                    self.assets.reload(&s.handle);
+                    s.swap = Swap::Reading;
+                    self.stats.requested += 1;
                 }
             }
         }
         // ---- load: the listed cells within load_radius without a slot, nearest first
         let mut want: Vec<(f64, CellId)> = Vec::new();
         for &p in foci {
-            for id in self.grid.cells_within(p, self.params.load_radius) {
-                if self.listed.contains_key(&id) && !self.slots.contains_key(&id) && !want.iter().any(|w| w.1 == id) {
+            for id in self.around(p, self.params.load_radius) {
+                if !self.slots.contains_key(&id) && !want.iter().any(|w| w.1 == id) {
                     let near = self.nearest(id, foci);
                     if near <= load2 {
                         want.push((near, id));
@@ -582,7 +635,7 @@ impl Streamer {
                 State::Failed => CellState::Failed,
                 State::Loading => CellState::Loading,
             };
-            self.slots.insert(id, Slot { handle, state, near, failed_at: self.updates });
+            self.slots.insert(id, Slot { handle, state, near, failed_at: self.updates, swap: Swap::No });
             self.stats.requested += 1;
         }
         // ---- decodes that finished
@@ -595,6 +648,15 @@ impl Streamer {
                 Change::Unloaded(_) => continue,
             };
             let Some((&id, s)) = self.slots.iter_mut().find(|(_, s)| s.handle.id() == aid) else { continue };
+            // ((S33) a live cell's new data)
+            if s.swap == Swap::Reading && ok {
+                s.swap = Swap::No;
+                self.swapped.push(id);
+                if let Some(c) = self.assets.get(&s.handle) {
+                    self.stats.bytes_read += c.file_bytes as u64;
+                }
+                continue;
+            }
             if s.state != CellState::Loading {
                 continue;
             }
@@ -608,6 +670,15 @@ impl Streamer {
                 s.failed_at = self.updates;
                 self.stats.failures += 1;
                 out.push(CellEvent::Failed(id, String::from(self.assets.error(&s.handle).unwrap_or("failed"))));
+            }
+        }
+        // ---- (S33) live cells whose new file could not be read: a reload that fails keeps the old value and is no change
+        for (&id, s) in self.slots.iter_mut().filter(|(_, s)| s.swap == Swap::Reading) {
+            if let Some(e) = self.assets.reload_error(&s.handle) {
+                s.swap = Swap::Failed;
+                s.failed_at = self.updates;
+                self.stats.failures += 1;
+                self.swap_failures.push((id, String::from(e)));
             }
         }
         // ---- hand over: the ready ones, nearest first, within the budget (the first always)
@@ -669,7 +740,7 @@ impl Streamer {
     /// every cell the pack lists within r of p is live: the figure at p has its ground and walls (a game holds its
     /// simulation while this is false, a loading screen; a cell that failed keeps it false)
     pub fn ready_around(&self, p: Vec3, r: f64) -> bool {
-        self.grid.cells_within(p, r).iter().filter(|id| self.listed.contains_key(id)).all(|id| self.state(*id) == Some(CellState::Live))
+        self.around(p, r).iter().all(|id| self.state(*id) == Some(CellState::Live))
     }
 
     /// what it holds now and did so far
@@ -775,6 +846,18 @@ impl CellColliders {
     pub fn remove(&mut self, id: CellId, world: &mut dyn StaticBodies) -> usize {
         let Some(ids) = self.bodies.remove(&id) else { return 0 };
         ids.into_iter().filter(|b| world.remove_static(*b)).count()
+    }
+
+    /// (GAME2 before wave 5, S33) a cell whose data was read anew (Streamer::take_swapped): its old colliders out and its new ones in,
+    /// in one step, so nothing on them is without ground in between -> how many are in.  A cell that was not in stays out (0)
+    pub fn swap(&mut self, id: CellId, cell: &Cell, world: &mut dyn StaticBodies) -> usize {
+        let Some(old) = self.bodies.remove(&id) else { return 0 };
+        // (the new ones first: a body at rest on the old ones finds the new ones there)
+        let n = self.add(id, cell, world);
+        for b in old {
+            world.remove_static(b);
+        }
+        n
     }
 
     /// the bodies of a cell in the world

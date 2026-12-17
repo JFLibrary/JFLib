@@ -1,6 +1,6 @@
 [package]
 name = "jflib-netfs"
-description = "Files on servers: S3 (SigV4) and WebDAV clients on netio"
+description = "Files on servers: S3 (SigV4), WebDAV and SFTP clients on netio"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -27,6 +27,8 @@
 //                  letterbox bars, effects at ticks; sampled per tick, skippable (TimelinePlayer)
 //   save           (game 2 wave 3c) a saved game as bytes: header, sections, CRC-32, migration; SaveId and
 //                  Persist for the World's components the app chooses
+//   worldstate     (GAME2 before wave 5, S33) what the files of such a world are, what a new bake of it changed: a running game
+//                  takes it over without loading all again
 //   cells          (GAME2 wave 3a) a large world in square cells (Grid, CellId) loaded around focus points and dropped
 //                  behind them (Streamer: radii with hysteresis, nearest first, a budget per update, decoded on Assets),
 //                  their static colliders in a physics::World (CellColliders), the drawing origin that follows the
@@ -52,6 +54,7 @@ pub mod camera;
 /// (GAME2 wave 3a) the files of a streamed world: a cell's meshes, instances and colliders; the pack of materials,
 /// textures and cells
 pub mod cellfile;
+mod cellgrid;
 /// (GAME2 wave 3a) a large world in cells loaded around focus points, the drawing origin that follows the camera
 pub mod cells;
 /// (game 2) timelines for cutscenes: camera, figure paths, subtitles, letterbox bars, effects; skippable
@@ -70,6 +73,8 @@ mod sparse;
 pub mod story;
 mod tick;
 mod world;
+/// (GAME2 before wave 5, S33) what the files of a streamed world are and what a new bake of it changed
+pub mod worldstate;
 
 pub use assets::{Asset, AssetId, Assets, Handle, Loading};
 pub use audio::{Attenuation, Emitter, SpatialAudio};

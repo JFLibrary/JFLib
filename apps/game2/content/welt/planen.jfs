@@ -1,0 +1,37 @@
+// Die Aufträge aller Zellen der Stadt zum Backen der Welt (Spiel 2, vor Welle 5, S33): der eine Lauf, der den Plan liest
+// (../stadt/citymap.jfs durch ../stadt/stadt_planen.jfs).  Je Zelle zwei Aufträge als Daten:
+//
+//   zelle_I_K      was die Zelle besitzt, wie in stadt.jfs, aber ohne den Boden der Nachbarn (stadt.jfs baut ihn für die Prüfung der
+//                  Passung mit, boden_rand 8).  Ein Haus gehört zu der Zelle, in der die Mitte seiner Front liegt, ein Baum, ein
+//                  Möbel, eine Brücke zu der ihres Punkts, der Boden zu seiner Zelle: Jedes Ding baut genau ein Lauf
+//   umgebung_I_K   der Boden, die Brücken und die Gleise der acht Nachbarn, wie ihre eigenen Läufe sie bauen, in vier Blöcken um die
+//                  Zelle (ihr eigener Boden gehört nicht hinein: doppelt wären seine Kanten an drei Dreiecken)
+//
+// zelle.jfs und umgebung.jfs bauen sie, ohne den Plan zu lesen: eine Zelle, deren Auftrag gleich bleibt, muss nicht neu gebaut werden
+// (apps/game2/tools/welt.py).  Ein geändertes Haus ändert den Auftrag seiner Zelle und die der Häuser, deren Wände es deckt.
+//
+//   modeltool planen.jfs --lauf --daten-nach ORDNER        (ORDNER/zelle_-4_-1.json ...)
+
+let sp = import("../stadt/stadtplan.jfs")
+let st = import("../stadt/stadt_planen.jfs")
+
+let NUR_BODEN = {boden: true, boden_rand: 0.0, belag: false, bruecken: true, bahn: true, haeuser: false, stilprobe: false, moebel: false, baeume: false,
+                 sonderbauten: false, weiler: false, hoefe: false}
+
+// die Zellen der Stadt und der Weiler (citymap.jfs: town.cells, town.hamlets), wie stadt_zellen.py sie aufzählt
+let bloecke = [sp.plan.town.cells]
+for h in sp.plan.town.hamlets { bloecke.push(h) }
+let n = 0
+for q in bloecke {
+  for k in q.k0..(q.k1 + 1) {
+    for i in q.i0..(q.i1 + 1) {
+      model.write_data("zelle_${i}_${k}", st.auftrag(sp.zellen_bereich(i, k, i, k), {boden_rand: 0.0}))
+      // die Reihe darüber, links, rechts, die Reihe darunter
+      model.write_data("umgebung_${i}_${k}", [st.auftrag(b, NUR_BODEN) for b in [
+        sp.zellen_bereich(i - 1, k - 1, i + 1, k - 1), sp.zellen_bereich(i - 1, k, i - 1, k), sp.zellen_bereich(i + 1, k, i + 1, k),
+        sp.zellen_bereich(i - 1, k + 1, i + 1, k + 1)]])
+      n += 1
+    }
+  }
+}
+print("${n} Zellen geplant")

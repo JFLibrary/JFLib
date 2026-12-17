@@ -122,7 +122,6 @@ DOCS = [
     ("docs/GAME1.md", "Game 1", "Reference", "de", "The first game on the engine: a cartoon multiplayer shooter, its crates, map, rules, tests and measurements"),
     ("docs/SHADER.md", "Shaders (SPIR-V)", "Reference", "de", "Writing, reading and validating SPIR-V"),
     ("docs/WGSL.md", "WGSL compiler", "Reference", "de", "From WGSL text to a checked, typed module and on to SPIR-V"),
-    ("apps/Kritzel/README.md", "Kritzel", "Apps", "en", "A small drawing and image-editing app"),
     ("apps/jfWord/README.md", "jfWord", "Apps", "de", "Document editing and current feature coverage"),
     ("apps/buildManager/README.md", "Build Manager", "Apps", "en", "Profiles, queue, tests, launching, and releases"),
     ("apps/BackupCraft/README.md", "BackupCraft", "Apps", "en", "Server, agents, console and bcctl: setup, architecture, security model, tests"),

@@ -2,3 +2,4 @@
 item schluessel "Werkstattschlüssel" weight 40
 item taschenuhr "Taschenuhr des Kutschers" weight 90
 item zugfeder "Zugfeder" stack 10 weight 2
+item honig "Ein Glas Honig" stack 5 weight 500

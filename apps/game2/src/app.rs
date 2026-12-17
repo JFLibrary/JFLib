@@ -1,34 +1,47 @@
 // app -- game 2's window: a ui.gpu_view over the whole window (szene.rs) with the HUD, the dialog and the menus over it
 //
-//   start menu    a new game, the saved game, quit; the controls in a line
+//   start menu    a new game, the saved game, quit; the controls in a line.  ((2026-12-15) nothing of the town is loaded here)
+//   loading       after a click on either: the town around the figure is read and put on the GPU behind a screen with a bar;
+//                 the game begins when all of it is there
 //   playing       the game ticks at 60 Hz from the clock (game2_core); W A S D walk along the camera's ground direction, Shift
-//                 runs, the arrow keys or the right mouse button held turn the camera over the shoulder (game2_core's
-//                 kamera.rs; never a pointer lock: the pointer stays free in every run; S20: while the right button turns
-//                 the view, the window's own cursor over the game is hidden, never captured, clipped or locked: shown
-//                 again on release, when the window loses the focus and outside the window), the wheel zooms, E uses (the hint
+//                 runs, the mouse or the arrow keys turn the camera over the shoulder (game2_core's kamera.rs; S36: the
+//                 pointer is the game's while it plays (ui.pointer_lock) and free in every menu, in a dialog, at the bench;
+//                 Esc and the window losing the focus let it go and pause the game; a script's run only plays the lock, the
+//                 system's pointer is never touched; where the platform cannot lock it the right button held turns the
+//                 view), the wheel zooms, E uses (the hint
 //                 at the bottom says what), Esc pauses; in the car W throttle, S brake and reverse, A D steer, Space the
-//                 handbrake, E out.  A pad (ui.gamepads, the first one): the left stick walks or steers, the right stick
+//                 handbrake, H the bulb horn, E out.  A pad (ui.gamepads, the first one): the left stick walks or steers, the right stick
 //                 turns the camera, A uses or goes on in a dialog, B the handbrake, the right trigger throttle and the
-//                 left brake in the car, Start pauses
+//                 left brake in the car, Y the horn, Start pauses
 //   HUD           the money ("12,00 M"), what is in the pockets, the quest of the moment and its step, the hint, a message;
 //                 in the car the speed and the gear
+//   the bench     (wave 5) E at the workbench sits down at it when a device waits (game2_core's reparatur.rs): the pointer on
+//                 a part chooses it, a click acts; A D or the arrows choose the next thing, E acts, 1 to 5 the tools, Q the
+//                 drawers with the spare parts, F winds it up, W S and the right mouse button turn the device, Esc gets up; a pad: left and
+//                 right (the cross or the left stick) choose, A acts, the shoulder buttons the tools, X the drawers, Y winds, the
+//                 right stick turns, B gets up.  The tools and the drawers are buttons at the bottom too; a line at the chosen part
+//                 says what it is and what one does with it
 //   dialog        the line at the bottom with the speaker's name (E, Enter or Space goes on), the answers as buttons (the
 //                 keys 1 to 9 as well)
-//   pause         go on, save, load, the start menu, quit
+//   pause         go on, save, load, the volumes (wave 5: all, the town around, the noises; kept in config://klang.ini), the
+//                 start menu, quit
 //
 // The world: the baked one (welt.rs; python apps/game2/tools/welt.py) streamed around the figure or the car (the cells'
 // collision into the game's Simulation as they come, the door's cell without its leaves); without it the replica of
 // game2_core (boxes) with a note, so the window and its tests run anywhere.  Until the cells around the focus are in, the
 // game does not tick ("Die Stadt wird geladen").  Saved games: data://spielstand.sav, a script's run mem:// (the person's
-// own are never touched).  No sound (wave 5).
+// own are never touched).  (Wave 5) The town's life (traffic, tram, people) runs where the whole town is baked; the sound is
+// klang.rs's, silent in a script's run.
 //
 // Scripted commands (tests/*.uis: `cmd N`, only in a run with --script): 10 in front of the coachman, 11 in front of the
-// workshop's door, 12 beside the car, 13 in the workshop at the bench (the door open), 14 morning / evening.
+// workshop's door, 12 beside the car, 13 in the workshop at the bench (the door open), 14 morning / evening, 15
+// (wave 5) the coachman's job taken on: his watch in the pocket.
 
 use alloc::format;
 use alloc::rc::Rc;
 use alloc::string::String;
 use alloc::sync::Arc;
+use alloc::vec;
 use alloc::vec::Vec;
 use core::cell::RefCell;
 
@@ -36,13 +49,17 @@ use game::cells::CellEvent;
 use game2_core::gang::Gangwerk;
 use game2_core::inhalt::Inhalt;
 use game2_core::orte::Orte;
+use game2_core::reparatur::{Anweisung, Bankeingabe, Wahl};
+use game2_core::geraete::{self, Schaden, WERKZEUGE};
 use game2_core::spiel::{Anzeige, Eingabe, Modus, Spiel, DT};
 use game2_core::welt::{self, Zellkoerper};
 use game2_core::{speicher, NAME};
 use physics::Vec3;
 use ui::*;
 
-use crate::szene::{Bild, Moment, Szene, Tageszeit};
+use crate::klang::{Gehoert, Klang, Rahmen};
+use crate::szene::{Bild, LebenBild, Moment, Szene, Tageszeit};
+use crate::takt::Takt;
 use crate::texte::{geld, meldung, t};
 use crate::welt::Welt;
 
@@ -55,6 +72,12 @@ const ID_SPEICHERN: u32 = 114;
 const ID_LADEN2: u32 = 115;
 const ID_MENU: u32 = 116;
 const ID_ENDE2: u32 = 117;
+const ID_BALKEN: u32 = 118;
+// (wave 5, klang) the volumes' sliders
+const ID_LAUT: u32 = 120;
+const ID_MAUS: u32 = 124;
+// (wave 5, klang) the bench: the tools, the drawers, getting up
+const ID_BANK: u32 = 160;
 const ID_ANTWORT: u32 = 130;
 const ID_PANEL: u32 = 150;
 const ID_ROLL: u32 = 151;
@@ -65,6 +88,7 @@ pub const CMD_TUER: u32 = 11;
 pub const CMD_AUTO: u32 = 12;
 pub const CMD_WERKBANK: u32 = 13;
 pub const CMD_ZEIT: u32 = 14;
+pub const CMD_AUFTRAG: u32 = 15;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -73,6 +97,8 @@ const DESC: AppDesc = AppDesc { title: NAME, flags: AF_RESIZABLE | AF_GPU_3D | A
 /// the camera's turn with the arrow keys (rad/s) and the mouse (rad per pixel)
 const DREH_TASTEN: f64 = 1.8;
 const DREH_MAUS: f64 = 0.005;
+/// (S36) the caught mouse: rad per count of its own (800 counts an inch: 100 degrees), times the player's setting in percent
+const DREH_ZAEHLER: f64 = 0.0022;
 /// the pad: the right stick's turn at full deflection (rad/s; the deflection squared, so small moves aim finely), the
 /// sticks' dead zone
 const DREH_PAD: f64 = 2.8;
@@ -97,7 +123,15 @@ struct PadEingabe {
     bremse: f64,
     handbremse: bool,
     benutzen: bool,
+    springen: bool,
     pause: bool,
+    hupe: bool,
+    /// (the bench) the next thing or the one before, the next tool or the one before, the drawers, getting up
+    weiter: i8,
+    werkzeug: i8,
+    schublade: bool,
+    auf: bool,
+    aufziehen: bool,
 }
 
 fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
@@ -111,16 +145,34 @@ fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
         bremse: p.buttons[plat::PAD_LT] as f64,
         handbremse: held(plat::PAD_B),
         benutzen: down(plat::PAD_A),
+        springen: down(plat::PAD_B),
         pause: down(plat::PAD_START),
+        hupe: down(plat::PAD_Y),
+        weiter: down(plat::PAD_RIGHT) as i8 + down(plat::PAD_DOWN) as i8 - down(plat::PAD_LEFT) as i8 - down(plat::PAD_UP) as i8,
+        werkzeug: down(plat::PAD_RB) as i8 - down(plat::PAD_LB) as i8,
+        schublade: down(plat::PAD_X),
+        auf: down(plat::PAD_B),
+        aufziehen: down(plat::PAD_Y),
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Zustand {
     Start,
+    Laden,
     Spielen,
     Pause,
 }
+
+/// what the loading screen begins once it is on the screen
+enum Beginn {
+    Neu,
+    /// a saved game's bytes
+    Stand(Vec<u8>),
+}
+
+/// (S35) a new game's loading screen stays at least this long (microseconds)
+const LADEN_MINDESTENS: u64 = 400_000;
 
 /// the game's window
 pub struct App2 {
@@ -139,32 +191,74 @@ pub struct App2 {
     tasten: Vec<u32>,
     /// presses since the last tick
     benutzen: bool,
+    springen: bool,
     weiter: bool,
+    hupe: bool,
+    /// (wave 5, klang) the bench: what was pressed since the last tick; the pointer's last place; the stick was pushed
+    bank: Bankeingabe,
+    bank_zeiger: (i32, i32),
+    /// the bar of the bench's buttons in the last frame (px): a click there is the button's, not the picture's
+    bank_leiste: [i32; 4],
+    links: bool,
+    knueppel: bool,
     antwort: Option<u8>,
     blick: (f64, f64),
     zoom: f64,
     /// the right button's last pointer place while it is held
     maus: Option<(i32, i32)>,
+    /// (S36) the game holds the pointer (it asked for it and did not let it go); the platform has no such thing; the mouse's
+    /// speed in percent and where it is kept
+    gefangen: bool,
+    ohne_fang: bool,
+    /// what else turned the view in the last tick (yaw, pitch)
+    kam_rest: [f64; 2],
+    maus_tempo: i32,
+    mausdatei: &'static str,
     /// the pointer over the view (the last place the view reported; a script's line asks the cursor shown there)
     zeiger: (i32, i32),
     /// the first pad this frame
     pad: PadEingabe,
     akku: f64,
     last_us: u64,
+    /// (2026-12-16) which refresh of the display each picture is for (takt.rs), the moment the last one is seen at (us), when to ask
+    /// for the display's clock again
+    uhr: Takt,
+    gesehen: u64,
+    anzeige: u64,
     vorher: Option<Moment>,
     jetzt: Option<Moment>,
+    /// (wave 5) the town's life after the last two ticks; the sounds since the last frame and who plays them
+    leben: [LebenBild; 2],
+    gehoert: Gehoert,
+    klang: Klang,
     gang: Gangwerk,
     leute_gang: Vec<Gangwerk>,
     zeit: Tageszeit,
     scripted: bool,
     datei: &'static str,
+    /// (wave 5, klang) where the volumes are kept
+    klangdatei: &'static str,
     hinweis_menu: String,
     shown: Zustand,
+    /// (2026-12-15) the loading screen: what it begins, the frames it has been up, since when (us)
+    beginn: Option<Beginn>,
+    lade_bilder: u32,
+    lade_seit: u64,
+    /// (S35) it goes no earlier than this
+    lade_frei: u64,
     /// the frame in which a key Esc toggled the pause (the same Esc may come again as UIC_ESCAPE)
     esc: u32,
     /// the frames drawn a second (measured twice a second)
     rate: (u64, u64, f64),
+    /// (before wave 5, S33) `--beobachten`: when to look at the world on the disk next (us), the line about the last new bake
+    /// and until when it is shown
+    schau: Option<u64>,
+    zeile: (String, u64),
 }
+
+/// (S33) how often `--beobachten` looks at the disk, how long its line stays (us)
+const SCHAU_US: u64 = 500_000;
+const ZEILE_US: u64 = 10_000_000;
 
 impl App2 {
     pub fn new() -> App2 {
@@ -196,28 +290,71 @@ impl App2 {
             zustand: Zustand::Start,
             tasten: Vec::new(),
             benutzen: false,
+            springen: false,
             weiter: false,
+            hupe: false,
+            bank: Bankeingabe::default(),
+            bank_zeiger: (-1, -1),
+            bank_leiste: [0; 4],
+            links: false,
+            knueppel: false,
             antwort: None,
             blick: (0.0, 0.0),
             zoom: 0.0,
             maus: None,
+            gefangen: false,
+            ohne_fang: false,
+            kam_rest: [0.0; 2],
+            maus_tempo: 100,
+            mausdatei: if scripted { "mem://game2/maus.ini" } else { "config://maus.ini" },
             zeiger: (0, 0),
             pad: PadEingabe::default(),
             akku: 0.0,
             last_us: 0,
+            uhr: {
+                let mut t = Takt::default();
+                t.grenze(crate::arg("--rate").and_then(|v| v.parse().ok()).unwrap_or(crate::takt::GENUG));
+                t
+            },
+            gesehen: 0,
+            anzeige: 0,
             vorher: None,
             jetzt: None,
+            leben: [LebenBild::default(), LebenBild::default()],
+            gehoert: Gehoert::default(),
+            // (a script's run and --stumm: no device is ever opened)
+            klang: Klang::neu(scripted || crate::flag("--stumm")),
             gang: Gangwerk::default(),
             leute_gang: alloc::vec![Gangwerk::default(); n],
             zeit,
             scripted,
             datei: if scripted { "mem://game2/spielstand.sav" } else { "data://spielstand.sav" },
+            klangdatei: if scripted { "mem://game2/klang.ini" } else { "config://klang.ini" },
             hinweis_menu,
             shown: Zustand::Spielen,
+            beginn: None,
+            lade_bilder: 0,
+            lade_seit: 0,
+            lade_frei: 0,
             esc: u32::MAX,
             rate: (0, 0, 0.0),
+            schau: None,
+            zeile: (String::new(), 0),
         };
+        let mut a = a;
+        if crate::flag("--beobachten") {
+            match a.szene.borrow_mut().beobachten() {
+                Ok(()) => a.schau = Some(0),
+                Err(e) => a.zeile = (format!("--beobachten: {e}"), u64::MAX),
+            }
+        }
         a.szene.borrow_mut().bild.zeit = zeit;
+        if let Some(n) = plat::read_file(a.mausdatei).and_then(|b| String::from_utf8_lossy(&b).trim().strip_prefix("tempo=").and_then(|n| n.parse::<i32>().ok())) {
+            a.maus_tempo = n.clamp(10, 400);
+        }
+        if let Some(b) = plat::read_file(a.klangdatei) {
+            a.klang.einstellen(&String::from_utf8_lossy(&b));
+        }
         a
     }
 
@@ -259,20 +396,114 @@ impl App2 {
             s = Spiel::neu(self.orte.clone(), self.inhalt.clone(), &n);
             welt::nachbau(&mut s.sim, &self.orte);
         }
+        // (wave 5) the workshop's bench with its customers
+        match geraete::Daten::eingebaut() {
+            Ok(d) => s.einrichten(Arc::new(d)),
+            Err(e) => panic!("{e}"),
+        }
+        // (wave 5) the town's life where the whole town is, with its models (a world baked before them would have a tram nobody sees)
+        if self.welt.as_ref().is_some_and(|w| w.ganze_stadt(&self.orte) && w.hat_modell("bahn")) && !crate::flag("--ohne-leben") {
+            s.beleben();
+            // (what the people are about and how much drives: by the light of the window)
+            if let Some(l) = s.leben.as_mut() {
+                l.verkehr.tageszeit(self.zeit == Tageszeit::Abend);
+                l.passanten.phase = if self.zeit == Tageszeit::Abend { game2_core::passanten::Phase::Abend } else { game2_core::passanten::Phase::Morgen };
+            }
+        }
         // the cells already in (a second game): their collision again
         self.zk = Zellkoerper::neu();
-        if let Some(st) = self.szene.borrow().streamer.as_ref() {
-            for id in st.live() {
-                if let Some(c) = st.cell(id) {
-                    zeige_zelle(&mut self.zk, &self.welt, &self.orte, id, c, &mut s.sim);
+        beginnen(&self.szene.borrow(), &mut self.zk, &mut s.sim);
+        self.vorher = Some(Moment::von(&s));
+        self.jetzt = self.vorher;
+        self.leben = [LebenBild::von(&s), LebenBild::von(&s)];
+        self.spiel = Some(s);
+        self.akku = 0.0;
+    }
+
+    /// (2026-12-15) the loading screen goes up; what it begins starts with its second frame (the first shows it)
+    fn lade(&mut self, was: Beginn) {
+        self.beginn = Some(was);
+        self.lade_bilder = 0;
+        self.zustand = Zustand::Laden;
+        self.hinweis_menu.clear();
+    }
+
+    /// (2026-12-15) a frame of the loading screen: the game begun, then the town around it until all of it is there
+    fn laden_bild(&mut self, now: u64) {
+        self.lade_bilder += 1;
+        if self.lade_bilder < 2 {
+            return;
+        }
+        if let Some(was) = self.beginn.take() {
+            self.lade_seit = now;
+            // ((S35) a new game not before the screen could be read: one that only flashes up looks like a fault; a saved game goes on
+            // at once where all of it is there)
+            self.lade_frei = if matches!(was, Beginn::Neu) { now + LADEN_MINDESTENS } else { now };
+            match was {
+                Beginn::Neu => self.neues_spiel(),
+                Beginn::Stand(b) => {
+                    let gab = self.spiel.is_some();
+                    if !gab {
+                        self.neues_spiel();
+                    }
+                    if !self.stand_nehmen(&b) {
+                        // (a save that cannot be read: back to where the player was)
+                        if !gab {
+                            self.spiel = None;
+                        }
+                        self.zustand = if gab { Zustand::Pause } else { Zustand::Start };
+                        return;
+                    }
                 }
             }
         }
-        self.vorher = Some(Moment::von(&s));
-        self.jetzt = self.vorher;
-        self.spiel = Some(s);
-        self.akku = 0.0;
-        self.zustand = Zustand::Spielen;
+        self.szene.borrow_mut().schnell(true);
+        self.streamen();
+        let Some(fokus) = self.spiel.as_ref().map(|s| s.fokus()) else { return };
+        let fertig = {
+            let sz = self.szene.borrow();
+            // (a picture that does not come, no GPU or a fault of its own: the ground is enough after a while)
+            now >= self.lade_frei && sz.geladen(fokus) || sz.bereit() && (sz.fehler.is_some() || now > self.lade_seit + 60_000_000)
+        };
+        if fertig {
+            self.szene.borrow_mut().schnell(false);
+            // (what the pictures cost while everything came in says nothing about those to come)
+            self.uhr.neu_messen();
+            self.tasten.clear();
+            (self.benutzen, self.springen, self.weiter, self.blick, self.akku) = (false, false, false, (0.0, 0.0), 0.0);
+            self.hupe = false;
+            self.bank = Bankeingabe::default();
+            self.gehoert = Gehoert::default();
+            self.zustand = Zustand::Spielen;
+        }
+    }
+
+    /// (2026-12-15) the loading screen: the name, what is happening, how far it is
+    fn lade_schirm(&mut self, ui: &mut Ui, w: i32, h: i32) {
+        let fokus = self.spiel.as_ref().map_or(self.orte.start.ort, |s| s.fokus());
+        let p = if self.lade_bilder < 2 { 0.0 } else { self.szene.borrow().fortschritt(fokus) };
+        App2::hintergrund(ui, w, h);
+        App2::panel(ui, w, h, 440, 170);
+        ui.heading(1, TS_TITLE, &t(NAME));
+        ui.text(TS_BODY | TX_WRAP, &t("Gerbersheim wird geladen …"));
+        ui.spacer(10);
+        ui.next_size(-1, 0);
+        ui.progress(ID_BALKEN, (p * 100.0) as i32, 100);
+        App2::panel_end(ui);
+    }
+
+    /// (2026-12-15) behind the start menu and the loading screen: an evening sky down to a dark ground
+    fn hintergrund(ui: &mut Ui, w: i32, h: i32) {
+        const OBEN: [f64; 3] = [30.0, 38.0, 62.0];
+        const UNTEN: [f64; 3] = [196.0, 128.0, 84.0];
+        let n = 48;
+        for k in 0..n {
+            let u = k as f64 / (n - 1) as f64;
+            let c = [0, 1, 2].map(|i| (OBEN[i] + (UNTEN[i] - OBEN[i]) * u * u) as u32);
+            ui.draw_color(0xFF00_0000 | c[0] << 16 | c[1] << 8 | c[2]);
+            let (a, b) = (h * k / n, h * (k + 1) / n);
+            ui.draw_rect(0, a, w, b - a);
+        }
     }
 
     fn speichern(&mut self) {
@@ -283,22 +514,27 @@ impl App2 {
     }
 
     fn laden(&mut self) {
-        let Some(b) = plat::read_file(self.datei) else {
-            self.hinweis_menu = t("Kein Spielstand.");
-            return;
-        };
-        if self.spiel.is_none() {
-            self.neues_spiel();
+        match plat::read_file(self.datei) {
+            Some(b) => self.lade(Beginn::Stand(b)),
+            None => self.hinweis_menu = t("Kein Spielstand."),
         }
-        let Some(s) = self.spiel.as_mut() else { return };
-        match speicher::laden(s, &b) {
+    }
+
+    /// a saved game's bytes laid over the running game -> whether they could be read
+    fn stand_nehmen(&mut self, b: &[u8]) -> bool {
+        let Some(s) = self.spiel.as_mut() else { return false };
+        match speicher::laden(s, b) {
             Ok(()) => {
                 self.vorher = Some(Moment::von(s));
                 self.jetzt = self.vorher;
+                self.leben = [LebenBild::von(s), LebenBild::von(s)];
                 self.hinweis_menu = t("Geladen.");
-                self.zustand = Zustand::Spielen;
+                true
             }
-            Err(_) => self.hinweis_menu = t("Der Spielstand lässt sich nicht lesen."),
+            Err(_) => {
+                self.hinweis_menu = t("Der Spielstand lässt sich nicht lesen.");
+                false
+            }
         }
     }
 
@@ -306,7 +542,7 @@ impl App2 {
         self.zustand = match self.zustand {
             Zustand::Spielen => Zustand::Pause,
             Zustand::Pause => Zustand::Spielen,
-            z => z,
+            _ => return,
         };
         self.hinweis_menu.clear();
     }
@@ -317,6 +553,11 @@ impl App2 {
 
     /// the input of the next tick from the keys held and the presses since the last
     fn eingabe(&mut self, dt: f64) -> Eingabe {
+        // (wave 5) at the bench the same keys work with the hands
+        if self.spiel.as_ref().is_some_and(|s| s.am_werk()) {
+            return self.bankeingabe(dt);
+        }
+        self.bank = Bankeingabe::default();
         let ax = |a: bool, b: bool| (a as i32 - b as i32) as f64;
         let p = self.pad;
         let im_auto = self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ImAuto);
@@ -338,13 +579,105 @@ impl App2 {
         // the view held: the right mouse button, the arrows, the right stick (in the car the camera does not swing back)
         let umsehen = self.maus.is_some() || p.rechts != (0.0, 0.0) || [plat::KC_LEFT, plat::KC_RIGHT, plat::KC_UP, plat::KC_DOWN].iter().any(|&k| self.halt(k));
         let bremse = self.halt(plat::KC_SPACE) || p.handbremse;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse };
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, bank: Bankeingabe::default() };
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
+        self.springen = false;
         self.weiter = false;
+        self.hupe = false;
         self.antwort = None;
         e
+    }
+
+    /// (wave 5, klang) the input of the next tick at the bench
+    fn bankeingabe(&mut self, dt: f64) -> Eingabe {
+        let mut b = core::mem::take(&mut self.bank);
+        let ax = |a: bool, b: bool| (a as i32 - b as i32) as f64;
+        // W and S, the right stick, the right mouse button turn the device
+        let tempo = 1.3 * dt;
+        let x = ax(self.halt(plat::KC_RIGHT) && self.halt(plat::KC_SHIFT_LEFT), self.halt(plat::KC_LEFT) && self.halt(plat::KC_SHIFT_LEFT)) + self.pad.rechts.0;
+        let y = ax(self.halt(plat::KC_S), self.halt(plat::KC_W)) + self.pad.rechts.1;
+        b.drehen = [x * tempo + self.blick.0, y * tempo + self.blick.1];
+        self.blick = (0.0, 0.0);
+        self.zoom = 0.0;
+        (self.benutzen, self.weiter, self.hupe, self.antwort) = (false, false, false, None);
+        Eingabe { bank: b, ..Eingabe::default() }
+    }
+
+    /// (wave 5, klang) a key pressed at the bench -> it was one of the bench's
+    fn banktaste(&mut self, code: u32) -> bool {
+        match code {
+            plat::KC_E | plat::KC_ENTER | plat::KC_SPACE => self.bank.tun = true,
+            plat::KC_D | plat::KC_RIGHT | plat::KC_DOWN => self.bank.weiter = 1,
+            plat::KC_A | plat::KC_LEFT | plat::KC_UP => self.bank.weiter = -1,
+            plat::KC_Q => self.bank.schublade = true,
+            plat::KC_F => self.bank.aufziehen = true,
+            c if (plat::KC_1..plat::KC_1 + 5).contains(&c) => self.bank.werkzeug = Some((c - plat::KC_1) as u8),
+            _ => return false,
+        }
+        true
+    }
+
+    /// (wave 5, klang) the pointer and the pad at the bench, once a frame
+    fn bank_bild(&mut self, inp: &UiInput, h: i32, w: i32) {
+        let links = inp.btn & (1 << BTN_LEFT) != 0;
+        let neu = links && !self.links;
+        self.links = links;
+        let Some(s) = self.spiel.as_ref().filter(|s| s.am_werk()) else { return };
+        // the pointer over the picture: where it points as tangents (the vertical half is the view's)
+        let moved = (inp.x, inp.y) != self.bank_zeiger;
+        self.bank_zeiger = (inp.x, inp.y);
+        let l = self.bank_leiste;
+        let leiste = inp.x >= l[0] && inp.y >= l[1] && inp.x < l[0] + l[2] && inp.y < l[1] + l[3];
+        let drin = inp.x >= 0 && inp.y >= 0 && inp.x < w && inp.y < h && !leiste;
+        if drin && (neu || moved && self.maus.is_none() && !links) {
+            let t = physics::math::sin(0.5 * game2_core::reparatur::BLICKFELD) / physics::math::cos(0.5 * game2_core::reparatur::BLICKFELD);
+            let k = 2.0 * t / h.max(1) as f64;
+            self.bank.zeiger = Some([(inp.x as f64 - 0.5 * w as f64) * k, (0.5 * h as f64 - inp.y as f64) * k]);
+            self.bank.tun |= neu;
+        }
+        // the pad: the cross or the left stick pushed once
+        let p = self.pad;
+        let jetzt = s.werkbank.as_ref().map_or(0, |b| b.werkzeug);
+        if p.weiter != 0 {
+            self.bank.weiter = p.weiter.signum();
+        }
+        let gedrueckt = p.links.0.abs() > 0.5;
+        if gedrueckt && !self.knueppel {
+            self.bank.weiter = if p.links.0 > 0.0 { 1 } else { -1 };
+        }
+        self.knueppel = gedrueckt;
+        if p.werkzeug != 0 {
+            let n = WERKZEUGE.len() as i32;
+            self.bank.werkzeug = Some((jetzt as i32 + p.werkzeug as i32).rem_euclid(n) as u8);
+        }
+        self.bank.schublade |= p.schublade;
+        self.bank.verlassen |= p.auf;
+        self.bank.aufziehen |= p.aufziehen;
+        self.bank.tun |= p.benutzen;
+    }
+
+    /// (before wave 5, S33) a look at the world on the disk (`--beobachten`): a new bake is taken over, its line shown and
+    /// written to the console
+    fn schauen(&mut self, now: u64) {
+        if self.schau.is_none_or(|t| now < t) {
+            return;
+        }
+        self.schau = Some(now + SCHAU_US);
+        let mut sz = self.szene.borrow_mut();
+        if sz.nachsehen() {
+            let alt = self.welt.as_ref().map(|w| w.ausdehnung());
+            self.welt = sz.welt.clone();
+            if self.welt.as_ref().map(|w| w.ausdehnung()) != alt {
+                // (the walls around the world and the floor in its gaps are put up with the game)
+                crate::out("die Welt reicht jetzt anders weit: ihr Rand gilt ab dem nächsten neuen Spiel\n");
+            }
+        }
+        for z in sz.zeilen() {
+            crate::out(&format!("{z}\n"));
+            self.zeile = (z, now + ZEILE_US);
+        }
     }
 
     /// the cells' events into the game's collision
@@ -355,21 +688,7 @@ impl App2 {
         if ev.is_empty() {
             return;
         }
-        let sz = self.szene.borrow();
-        let Some(st) = sz.streamer.as_ref() else { return };
-        for e in &ev {
-            match e {
-                CellEvent::Show(id) => {
-                    if let Some(c) = st.cell(*id) {
-                        zeige_zelle(&mut self.zk, &self.welt, &self.orte, *id, c, &mut s.sim);
-                    }
-                }
-                CellEvent::Hide(id) => {
-                    self.zk.verbergen(*id, &mut s.sim);
-                }
-                CellEvent::Failed(..) => {}
-            }
-        }
+        ereignisse(&ev, &self.szene.borrow(), &mut self.zk, &mut s.sim);
     }
 
     /// the frame's picture from the last two ticks
@@ -380,6 +699,8 @@ impl App2 {
         {
             let sz = self.szene.borrow();
             self.gang.step(sz.gang_takt(), if s.modus == Modus::ZuFuss { s.tempo() } else { 0.0 }, dt);
+            // (not for the few ticks over a step's edge)
+            self.gang.fliegt(s.modus == Modus::ZuFuss && s.luft > 2, dt);
             for g in self.leute_gang.iter_mut() {
                 g.step(sz.gang_takt(), 0.0, dt);
             }
@@ -388,6 +709,64 @@ impl App2 {
         let bild: &mut Bild = &mut sz.bild;
         bild.setzen(s, &a, &b, k, self.gang, &self.leute_gang);
         bild.zeit = self.zeit;
+        bild.leben = LebenBild::zwischen(&self.leben[0], &self.leben[1], k);
+        // ((S36) the view turns with the mouse at once, not a tick later: what the next tick will take is in this frame's picture
+        // already; not at the bench and on the way there, its camera is its own)
+        if s.werkbank.as_ref().is_none_or(|w| !w.an && w.blende <= 0.0) && s.gespraech.is_none() {
+            let mut kam = s.kamera;
+            kam.yaw -= self.kam_rest[0] * (1.0 - k);
+            kam.pitch -= self.kam_rest[1] * (1.0 - k);
+            kam.look(self.blick.0, self.blick.1);
+            let (forward, _, up) = game::camera::basis(kam.yaw, kam.pitch);
+            bild.ansicht = game::View { eye: a.ziel.lerp(b.ziel, k) - forward * (a.arm + (b.arm - a.arm) * k), forward, up };
+        }
+    }
+
+    /// (S36) the pointer is the game's while it plays, so that the view follows the mouse: caught when the game runs in the
+    /// window in front, free in every menu, in a dialog, at the bench.  The platform lets it go by itself with Esc and with the
+    /// window losing the focus: then the game pauses.  A script's run plays the lock (lib/ui, headless) and never touches the
+    /// system's pointer; one with a real window catches nothing.  `neu`: the first pass of a frame, only there it is asked for (a
+    /// change of the lock lays the window out again); the mouse's way is taken in every pass, it is given once
+    fn fangen(&mut self, ui: &mut Ui, aktiv: bool, neu: bool) {
+        let frei = self.ohne_fang || self.scripted && !ui.headless();
+        let will = !frei && aktiv && self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.gespraech.is_none() && s.werkbank.as_ref().is_none_or(|w| !w.an));
+        if !will {
+            if self.gefangen {
+                self.gefangen = false;
+                ui.pointer_lock(false);
+                // (the window is no longer in front: the game waits)
+                if !aktiv && self.zustand == Zustand::Spielen {
+                    self.zustand = Zustand::Pause;
+                }
+            }
+            return;
+        }
+        if !self.gefangen {
+            if !neu {
+                return;
+            }
+            match ui.pointer_lock(true) {
+                PointerLock::Unsupported | PointerLock::Refused => self.ohne_fang = true,
+                _ => self.gefangen = true,
+            }
+            return;
+        }
+        match ui.pointer_lock_state() {
+            PointerLock::Locked => {
+                let (dx, dy) = ui.pointer_motion();
+                let k = DREH_ZAEHLER * self.maus_tempo as f64 / 100.0;
+                self.blick.0 += dx * k;
+                self.blick.1 += dy * k;
+            }
+            PointerLock::Pending => {}
+            // (Esc, or the window went away from the front)
+            _ => {
+                self.gefangen = false;
+                self.esc = self.ver;
+                self.zustand = Zustand::Pause;
+                self.hinweis_menu.clear();
+            }
+        }
     }
 
     /// (scripts) the figure at a place, the camera at a point
@@ -430,25 +809,64 @@ impl App2 {
         ui.button(id, label) & EV_ACT != 0
     }
 
+    /// (wave 5, klang) a button of a menu, heard when it is pressed
+    fn menueknopf(&mut self, ui: &mut Ui, id: u32, label: &str) -> bool {
+        let j = App2::knopf(ui, id, label);
+        if j {
+            self.klang.klick();
+        }
+        j
+    }
+
+    /// (S36) how fast the view follows the mouse, kept when it changes
+    fn maustempo(&mut self, ui: &mut Ui) {
+        ui.text(TS_CAPTION, &format!("{}: {} %", t("Maus"), self.maus_tempo));
+        ui.next_size(-1, 0);
+        let mut v = self.maus_tempo;
+        ui.slider(ID_MAUS, &mut v, &Range::new(10, 400, 10, 0));
+        if v != self.maus_tempo {
+            self.maus_tempo = v;
+            plat::write_file(self.mausdatei, format!("tempo={v}\n").as_bytes());
+        }
+    }
+
+    /// (wave 5, klang) the volumes: all, the town around, the noises; heard at once, kept when let go
+    fn lautstaerken(&mut self, ui: &mut Ui) {
+        let mut v = self.klang.vol;
+        let mut fest = false;
+        for (k, (name, x)) in [("Lautstärke", &mut v.gesamt), ("Umgebung", &mut v.umgebung), ("Geräusche", &mut v.geraeusche)].into_iter().enumerate() {
+            let wert = if *x == 0 { t("stumm") } else { format!("{} %", *x) };
+            ui.text(TS_CAPTION, &format!("{}: {}", t(name), wert));
+            ui.next_size(-1, 0);
+            fest |= ui.slider(ID_LAUT + k as u32, x, &Range::new(0, 100, 5, 0)) & EV_COMMIT != 0;
+        }
+        if v != self.klang.vol {
+            self.klang.vol = v;
+            fest = true;
+        }
+        if fest {
+            self.klang.klick();
+            plat::write_file(self.klangdatei, self.klang.einstellungen().as_bytes());
+        }
+    }
+
     fn menu_start(&mut self, ui: &mut Ui, w: i32, h: i32) {
         App2::panel(ui, w, h, 440, 370);
         ui.heading(1, TS_TITLE, &t(NAME));
         ui.text(TS_BODY | TX_WRAP, &t("Eine Kleinstadt im Sommer 1912"));
         ui.spacer(8);
-        if App2::knopf(ui, ID_NEU, &t("Neues Spiel")) {
-            self.neues_spiel();
-            ui.focus(ID_VIEW);
+        if self.menueknopf(ui, ID_NEU, &t("Neues Spiel")) {
+            self.lade(Beginn::Neu);
         }
-        if App2::knopf(ui, ID_LADEN, &t("Spiel laden")) {
+        if self.menueknopf(ui, ID_LADEN, &t("Spiel laden")) {
             self.laden();
-            ui.focus(ID_VIEW);
         }
-        if App2::knopf(ui, ID_ENDE, &t("Beenden")) {
+        if self.menueknopf(ui, ID_ENDE, &t("Beenden")) {
             ui.quit();
         }
         ui.spacer(6);
-        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("W A S D gehen, Umschalt laufen, Pfeile oder rechte Maustaste: Kamera, E benutzen, Esc Pause"));
-        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, E aussteigen"));
+        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("W A S D gehen, Umschalt laufen, Leertaste springen, Maus oder Pfeile: umsehen, E benutzen, Esc Pause"));
+        ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, &t("Im Wagen: W Gas, S Bremse und rückwärts, A D lenken, Leertaste Handbremse, H Hupe, E aussteigen"));
         if !self.hinweis_menu.is_empty() {
             ui.text(TS_CAPTION | TX_WRAP, &self.hinweis_menu.clone());
         }
@@ -456,27 +874,28 @@ impl App2 {
     }
 
     fn menu_pause(&mut self, ui: &mut Ui, w: i32, h: i32) {
-        App2::panel(ui, w, h, 360, 380);
+        App2::panel(ui, w, h, 360, 580);
         ui.heading(1, TS_TITLE, &t("Pause"));
         ui.spacer(6);
-        if App2::knopf(ui, ID_WEITER, &t("Weiterspielen")) {
+        if self.menueknopf(ui, ID_WEITER, &t("Weiterspielen")) {
             self.zustand = Zustand::Spielen;
             ui.focus(ID_VIEW);
         }
-        if App2::knopf(ui, ID_SPEICHERN, &t("Speichern")) {
+        if self.menueknopf(ui, ID_SPEICHERN, &t("Speichern")) {
             self.speichern();
         }
-        if App2::knopf(ui, ID_LADEN2, &t("Laden")) {
+        if self.menueknopf(ui, ID_LADEN2, &t("Laden")) {
             self.laden();
-            if self.zustand == Zustand::Spielen {
-                ui.focus(ID_VIEW);
-            }
         }
-        if App2::knopf(ui, ID_MENU, &t("Hauptmenü")) {
+        ui.spacer(4);
+        self.maustempo(ui);
+        self.lautstaerken(ui);
+        ui.spacer(4);
+        if self.menueknopf(ui, ID_MENU, &t("Hauptmenü")) {
             self.spiel = None;
             self.zustand = Zustand::Start;
         }
-        if App2::knopf(ui, ID_ENDE2, &t("Beenden")) {
+        if self.menueknopf(ui, ID_ENDE2, &t("Beenden")) {
             ui.quit();
         }
         if !self.hinweis_menu.is_empty() {
@@ -511,6 +930,10 @@ impl App2 {
     fn hud(&mut self, ui: &mut Ui, w: i32, h: i32) {
         let Some(s) = &self.spiel else { return };
         let m = ui.dp(16);
+        // (at the bench its own: bank_hud)
+        if s.am_werk() {
+            return;
+        }
         // the money and the pockets
         let mut links = alloc::vec![geld(s.geld())];
         for (name, n) in s.inventar() {
@@ -543,14 +966,125 @@ impl App2 {
                 App2::block(ui, w / 2, unten, 1, &[format!("[E]  {}", t(&hw.text))], true);
             }
         }
-        if !self.szene.borrow().bereit(s.fokus(), 40.0) {
+        if !self.szene.borrow().bereit() {
             App2::block(ui, w / 2, h / 2, 1, &[t("Die Stadt wird geladen …")], true);
         }
         // (a script's run only: where the camera looks and whether the pointer is hidden there, for tests/kamera.uis; not a
         // text of the game, not translated)
         if self.scripted {
-            let zeiger = if ui.cursor_at(self.zeiger.0, self.zeiger.1) == CUR_NONE { "Zeiger: verborgen" } else { "Zeiger: sichtbar" };
+            let zeiger = if ui.cursor_at(self.zeiger.0, self.zeiger.1) == CUR_NONE || self.gefangen { "Zeiger: verborgen" } else { "Zeiger: sichtbar" };
             App2::block(ui, w - m, unten, 2, &[String::from(kamera_lage(s)), String::from(zeiger)], false);
+        }
+    }
+
+    /// (wave 5, klang) the bench: the tools and the drawers at the bottom, what is wanted, a line at the chosen part, the spare
+    /// parts' notes at their fields
+    fn bank_hud(&mut self, ui: &mut Ui, w: i32, h: i32) {
+        let Some(s) = self.spiel.as_ref() else { return };
+        let Some(b) = s.werkbank.as_ref().filter(|b| b.an) else { return };
+        let (Some(a), Some(g)) = (&b.arbeit, b.geraet()) else { return };
+        let sicht = self.szene.borrow();
+        let bank = game2_core::reparatur::bank_iso(&s.orte);
+        // a point of the bench in the picture (px)
+        let (v, fov) = (sicht.bild.ansicht, sicht.bild.fov);
+        let punkt = |p: Vec3| -> Option<(i32, i32)> {
+            let d = bank.transform_point(p) - v.eye;
+            let z = d.dot(v.forward);
+            let (sn, cs) = physics::math::sincos(0.5 * fov);
+            let k = 0.5 * h as f64 * cs / sn / z;
+            (z > 0.05).then(|| ((0.5 * w as f64 + d.dot(v.right()) * k) as i32, (0.5 * h as f64 - d.dot(v.up) * k) as i32))
+        };
+        let m = ui.dp(16);
+        let komma = |x: f64| {
+            let n = (x * 10.0 + 0.5) as i64;
+            if n % 10 == 0 { format!("{}", n / 10) } else { format!("{}{}{}", n / 10, if ui::i18n::language_code() == "de" { "," } else { "." }, n % 10) }
+        };
+        // what is wanted
+        if let Some(f) = b.gesucht().map(|f| &g.fehler[f as usize]) {
+            let z = f.zettel[0];
+            let gesucht = crate::texte::fuell(&t("Gesucht: {}"), &[t(&f.ersatz)]);
+            App2::block(ui, m, m, 0, &[gesucht, crate::texte::fuell(&t(&f.form), &[komma(z[0]), komma(z[1])])], true);
+        } else {
+            let offen: Vec<String> = a.fehler.iter().enumerate().filter(|(k, f)| a.gefunden & (1 << k) != 0 && g.fehler[**f as usize].art == Schaden::Schmutz && a.teile[g.fehler[**f as usize].teil as usize].schmutz > 0).map(|(_, f)| t(&g.fehler[*f as usize].befund)).collect();
+            App2::block(ui, m, m, 0, &[&[t(&g.name)][..], &offen[..]].concat(), true);
+        }
+        // the notes at the fields of the spare parts
+        if let Some(f) = a.faecher {
+            let x = &g.fehler[f.fehler as usize];
+            for k in 0..geraete::FAECHER {
+                let z = x.zettel[f.lage[k] as usize];
+                // (right of the part that lies there)
+                let r = (g.teile[x.teil as usize].r * g.mass).max(0.026);
+                if let Some((px, py)) = punkt(game2_core::reparatur::fach(k as u8) + Vec3::new(r + 0.005, 0.0, 0.0)) {
+                    App2::block(ui, px, py - ui.dp(19), 0, &[format!("{} · {}", komma(z[0]), komma(z[1]))], b.wahl == Wahl::Fach(k as u8));
+                }
+            }
+        }
+        // the chosen thing: its name, what one does with it, the tool
+        let teil = |i: u8| t(&g.teile[i as usize].name);
+        let mit = |i: u8| format!("[E]  {}", t(["mit der Hand", "mit dem Schraubenzieher", "mit der Pinzette", "mit der Zange", "mit dem Pinsel"][g.teile[i as usize].werkzeug as usize % 5]));
+        let zeilen: Vec<String> = match b.anweisung() {
+            Anweisung::Nichts => Vec::new(),
+            Anweisung::Heraus(i) => vec![format!("{}: {}", teil(i), t("herausnehmen")), mit(i)],
+            Anweisung::Hinein(i) => vec![format!("{}: {}", teil(i), t("einsetzen")), mit(i)],
+            Anweisung::Buersten(i) => vec![format!("{}: {}", teil(i), t("abbürsten")), format!("[E]  {}", t("mit dem Pinsel"))],
+            Anweisung::Verdeckt(k) => vec![crate::texte::fuell(&t("Darüber liegt noch: {}"), &[teil(k)])],
+            Anweisung::Fehlt(k) => vec![crate::texte::fuell(&t("Erst gehört an seinen Platz: {}"), &[teil(k)])],
+            Anweisung::Ersatz(i) => vec![teil(i), format!("[Q]  {}", t("Neues Teil aus den Schubladen"))],
+            Anweisung::Nehmen(_) => vec![format!("[E]  {}", t("Dieses Teil nehmen"))],
+            Anweisung::Aufziehen => vec![format!("[E]  {}", t("Aufziehen"))],
+        };
+        if !zeilen.is_empty() && b.tut.is_none() {
+            let wo = match b.wahl {
+                Wahl::Teil(i) => b.teil_lage(i).map(|l| l.ort),
+                Wahl::Fach(k) => Some(game2_core::reparatur::fach(k) + Vec3::new(0.02, 0.0, 0.0)),
+                _ => None,
+            };
+            match wo.and_then(punkt) {
+                // (beside it, towards the middle of the picture's width, never outside)
+                Some((x, y)) => App2::block(ui, (x + ui.dp(34)).clamp(m, w - ui.dp(330)), (y - ui.dp(26)).clamp(ui.dp(90), h - ui.dp(190)), 0, &zeilen, true),
+                None => App2::block(ui, w / 2, h - ui.dp(150), 1, &zeilen, true),
+            }
+        }
+        // the message over the buttons
+        let unten = h - m - ui.dp(40);
+        if let Some(me) = &s.meldung {
+            App2::block(ui, w / 2, unten - ui.dp(56), 1, &[meldung(&me.text, &me.werte)], false);
+        }
+        let hand = b.werkzeug;
+        drop(sicht);
+        // the tools, the drawers, getting up
+        let namen: Vec<String> = WERKZEUGE.iter().enumerate().map(|(i, n)| format!("{} {}", i + 1, t(n))).chain([format!("Q {}", t("Schubladen")), format!("F {}", t("Aufziehen")), format!("Esc {}", t("Aufstehen"))]).collect();
+        let breit: Vec<i32> = namen.iter().map(|n| text_w(n, ui.dp(15)) + ui.dp(30)).collect();
+        let ganz = breit.iter().sum::<i32>() + ui.dp(6) * (breit.len() as i32 - 1);
+        let mut x = ((w - ganz) / 2).max(ui.dp(4));
+        ui.draw_color(0xC01A_1E28);
+        self.bank_leiste = [x - ui.dp(8), unten - ui.dp(6), ganz + ui.dp(16), ui.dp(44)];
+        ui.draw_rrect(x - ui.dp(8), unten - ui.dp(6), ganz + ui.dp(16), ui.dp(44), ui.dp(8));
+        for (i, n) in namen.iter().enumerate() {
+            ui.next_rect_px(x, unten, breit[i], ui.dp(32));
+            if i == hand as usize {
+                // (the one in the hand)
+                ui.draw_color(0xFF4C_C2FF);
+                ui.draw_rrect(x, unten + ui.dp(34), breit[i], ui.dp(3), ui.dp(1));
+            }
+            if ui.button(ID_BANK + i as u32, n) & EV_ACT != 0 {
+                match i {
+                    0..=4 => self.bank.werkzeug = Some(i as u8),
+                    5 => self.bank.schublade = true,
+                    6 => self.bank.aufziehen = true,
+                    _ => self.bank.verlassen = true,
+                }
+                ui.focus(ID_VIEW);
+            }
+            x += breit[i] + ui.dp(6);
+        }
+        // (a script's run only: the bench's state, for tests/werkbank.uis; not a text of the game, not translated)
+        if self.scripted {
+            if let Some(b) = self.spiel.as_ref().and_then(|s| s.werkbank.as_ref()) {
+                let drin = b.arbeit.as_ref().map_or(0, |a| a.teile.iter().filter(|t| t.wo == game2_core::reparatur::Wo::Drin).count());
+                App2::block(ui, w - m, m, 2, &[format!("Werkbank: {} Teile drin, {}", drin, if b.lauf.is_some() { "läuft" } else if b.tut.is_some() { "beschäftigt" } else { "bereit" })], false);
+            }
         }
     }
 
@@ -618,26 +1152,32 @@ fn kamera_lage(s: &Spiel) -> &'static str {
     }
 }
 
-/// a cell's collision into the game (the door's cell built again from its file without the leaves)
-fn zeige_zelle(zk: &mut Zellkoerper, welt: &Option<Arc<Welt>>, o: &Orte, id: game::cells::CellId, c: &game::cells::Cell, sim: &mut physics::Simulation) {
-    let ohne = [o.werkstatt.tuer_kasten()];
-    // ((S31) the pack's box of the cell: its meshes may have left the CPU, a second game takes the cells that are in)
-    let betroffen = match welt.as_ref().and_then(|w| w.pack.cell(id)) {
-        Some(pc) => welt::betroffen_kasten(c.data.origin(), pc.bounds.0, pc.bounds.1, &ohne),
-        None => welt::betroffen(c, &ohne),
-    };
-    if betroffen {
-        if let Some(w) = welt {
-            let p = format!("{}/{}", w.zellen(), game::cellfile::cell_path(id));
-            if let Some(d) = plat::read_file(&p).and_then(|b| game::cellfile::CellData::decode(&b).ok()) {
-                let (bodies, weg) = welt::bodies_ohne(&d, &ohne);
-                zk.weg += weg;
-                zk.zeigen(id, &bodies, sim);
-                return;
+/// the collision's events into the game, in their order (a swapped block is a Hide and a Show: between two ticks)
+pub fn ereignisse(ev: &[CellEvent], sz: &Szene, zk: &mut Zellkoerper, sim: &mut physics::Simulation) {
+    let Some(st) = sz.strom.as_ref() else { return };
+    for e in ev {
+        match e {
+            CellEvent::Show(id) => {
+                if let Some(c) = st.koll.cell(*id) {
+                    zk.zeigen(*id, &c.bodies, sim);
+                }
             }
+            CellEvent::Hide(id) => {
+                zk.verbergen(*id, sim);
+            }
+            CellEvent::Failed(..) => {}
         }
     }
-    zk.zeigen(id, &c.bodies, sim);
+}
+
+/// a game begins with the blocks that are in already (a game before it loaded them): their collision into it
+pub fn beginnen(sz: &Szene, zk: &mut Zellkoerper, sim: &mut physics::Simulation) {
+    let Some(st) = sz.strom.as_ref() else { return };
+    for id in st.koll.live() {
+        if let Some(c) = st.koll.cell(id) {
+            zk.zeigen(id, &c.bodies, sim);
+        }
+    }
 }
 
 /// a key's place (plat::KC_*): its code, or where the platform or a script gives none, from its virtual key (letters,
@@ -674,13 +1214,61 @@ fn text_w(s: &str, px: i32) -> i32 {
     (s.chars().count() as f64 * px as f64 * 0.55) as i32
 }
 
+/// (2026-12-16) how often the display's clock is asked for (us)
+const ANZEIGE_US: u64 = 500_000;
+
+impl App2 {
+    /// (2026-12-16) the seconds from the last picture to this one (0: no picture is due now, or another pass of the same frame): a
+    /// picture shows the moment its refresh of the display is seen at, and the game goes from one such moment to the next
+    /// (takt.rs).  A script's run has no display: its own clock, a picture a frame, as ever
+    fn takten(&mut self, ui: &Ui, now_us: u64) -> f64 {
+        let t = if ui.headless() {
+            now_us
+        } else {
+            if now_us >= self.anzeige {
+                self.anzeige = now_us + ANZEIGE_US;
+                plat::precise_wait(true);
+                let (periode, moment) = display();
+                self.uhr.anzeige(periode, moment);
+            }
+            for (cpu, gpu) in self.szene.borrow_mut().kosten.drain(..) {
+                self.uhr.gebraucht(cpu, gpu);
+            }
+            let Some(t) = self.uhr.faellig(now_us) else { return 0.0 };
+            self.szene.borrow_mut().begonnen = plat::time_us();
+            t
+        };
+        let dt = if self.gesehen == 0 { 0.0 } else { (t.saturating_sub(self.gesehen) as f64 * 1e-6).min(0.25) };
+        self.gesehen = t;
+        dt
+    }
+}
+
+/// (2026-12-16) the display the window is on: a refresh in us, the moment of one (0: not known).  The compositor's clock where it is
+/// this display's, else what the system says about the monitor
+pub fn display() -> (f64, f64) {
+    let r = plat::win_get_rect(0).unwrap_or([0; 4]);
+    let hz = plat::screen::monitor_at(r[0] + r[2] / 2, r[1] + r[3] / 2).map_or(0.0, |m| m.refresh_mhz as f64 / 1000.0);
+    let von_hz = if hz > 1.0 { 1e6 / hz } else { 1e6 / 60.0 };
+    match plat::refresh_clock() {
+        Some(c) if hz <= 1.0 || (c.period_us - von_hz).abs() < 0.02 * von_hz => (c.period_us, c.at_us as f64),
+        _ => (von_hz, 0.0),
+    }
+}
+
 impl App for App2 {
     fn frame(&mut self, ui: &mut Ui) {
         let (w, h) = (ui.fb().w, ui.fb().h);
         let now_us = plat::task::now_us();
-        let dt = if self.last_us == 0 { 0.0 } else { (now_us.saturating_sub(self.last_us) as f64 * 1e-6).min(0.25) };
+        // (the first pass of a frame, not the further ones of its layout)
+        let neu = now_us != self.last_us;
         self.last_us = now_us;
-        self.ver = self.ver.wrapping_add(1);
+        let dt = self.takten(ui, now_us);
+        // (what wakes the window between two pictures, the mouse for one, draws none)
+        let faellig = dt > 0.0 || ui.headless();
+        if faellig {
+            self.ver = self.ver.wrapping_add(1);
+        }
         let drawn = self.szene.borrow().stats.frames;
         if now_us >= self.rate.0 + 500_000 {
             self.rate = (now_us, drawn, drawn.saturating_sub(self.rate.1) as f64 * 1e6 / now_us.saturating_sub(self.rate.0).max(1) as f64);
@@ -693,10 +1281,14 @@ impl App for App2 {
         // while the game plays and the window is the active one; on release (and when the window loses the focus, which
         // releases the buttons) it shows again.  Never captured, clipped or locked
         let aktiv = ui.headless() || plat::window_state() & plat::WST_ACTIVE != 0;
-        if self.maus.is_some() && aktiv && self.zustand == Zustand::Spielen {
+        if (self.maus.is_some() || self.gefangen) && aktiv && self.zustand == Zustand::Spielen {
             ui.cursor_next(CUR_NONE);
         }
-        let inp = ui.gpu_view(ID_VIEW, &self.szene, self.ver).clone();
+        // ((2026-12-15) the start menu shows no town: nothing of it is loaded before a game begins)
+        let inp = if self.zustand == Zustand::Start { UiInput::default() } else { ui.gpu_view(ID_VIEW, &self.szene, self.ver).clone() };
+        if self.zustand == Zustand::Start {
+            App2::hintergrund(ui, w, h);
+        }
         self.zeiger = (inp.x, inp.y);
         // the keys while the view has the focus
         if inp.ev & EV_FOCUS != 0 {
@@ -705,6 +1297,16 @@ impl App for App2 {
                 if k.down {
                     if !self.tasten.contains(&code) {
                         self.tasten.push(code);
+                    }
+                    // (wave 5) at the bench: its keys, Esc gets up
+                    if self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.am_werk()) {
+                        if code == plat::KC_ESCAPE && !k.repeat {
+                            self.bank.verlassen = true;
+                            self.esc = self.ver;
+                        } else {
+                            self.banktaste(code);
+                        }
+                        continue;
                     }
                     if !k.repeat {
                         match code {
@@ -716,7 +1318,13 @@ impl App for App2 {
                                 let zeile = self.spiel.as_ref().and_then(|s| s.gespraech.as_ref()).is_some_and(|g| matches!(g.anzeige, Anzeige::Zeile { .. }));
                                 if zeile { self.weiter = true } else { self.benutzen = true }
                             }
-                            plat::KC_ENTER | plat::KC_SPACE => self.weiter = true,
+                            // (Space: on foot the jump, in the car the handbrake, a dialog's line read)
+                            plat::KC_SPACE => {
+                                self.weiter = true;
+                                self.springen = true;
+                            }
+                            plat::KC_ENTER => self.weiter = true,
+                            plat::KC_H => self.hupe = true,
                             c if (plat::KC_1..plat::KC_1 + 9).contains(&c) => self.antwort = Some((c - plat::KC_1) as u8),
                             _ => {}
                         }
@@ -728,8 +1336,10 @@ impl App for App2 {
         } else {
             self.tasten.clear();
         }
-        // the mouse: the right button held turns the camera (no pointer lock), the wheel zooms
-        if inp.btn & (1 << BTN_RIGHT) != 0 {
+        // the mouse: caught, it turns the view (S36); where the platform cannot catch it and at the bench the right button held
+        // turns it; the wheel zooms
+        self.fangen(ui, aktiv, neu);
+        if inp.btn & (1 << BTN_RIGHT) != 0 && !self.gefangen {
             if let Some((x0, y0)) = self.maus {
                 self.blick.0 += (inp.x - x0) as f64 * DREH_MAUS;
                 self.blick.1 += (inp.y - y0) as f64 * DREH_MAUS;
@@ -747,23 +1357,42 @@ impl App for App2 {
             let zeile = self.spiel.as_ref().and_then(|s| s.gespraech.as_ref()).is_some_and(|g| matches!(g.anzeige, Anzeige::Zeile { .. }));
             if zeile { self.weiter = true } else { self.benutzen = true }
         }
-        if self.pad.pause && self.zustand != Zustand::Start {
+        self.hupe |= self.pad.hupe && self.zustand == Zustand::Spielen;
+        if self.zustand == Zustand::Spielen {
+            self.bank_bild(&inp, h, w);
+        }
+        if self.pad.pause && matches!(self.zustand, Zustand::Spielen | Zustand::Pause) {
             self.pause_umschalten();
         }
+        self.springen |= self.zustand == Zustand::Spielen && self.pad.springen;
+        self.schauen(now_us);
+        if self.zustand == Zustand::Laden && dt > 0.0 {
+            self.laden_bild(now_us);
+        }
         // the game: cells around it, then its ticks from the clock (none while the cells around it are not in)
-        if self.spiel.is_some() {
+        if self.zustand == Zustand::Laden {
+            self.bild(0.0);
+        } else if self.spiel.is_some() && self.zustand != Zustand::Start && faellig {
             self.streamen();
-            let fokus = self.spiel.as_ref().map_or(Vec3::ZERO, |s| s.fokus());
-            let bereit = self.szene.borrow().bereit(fokus, 40.0);
+            let bereit = self.szene.borrow().bereit();
             if self.zustand == Zustand::Spielen && bereit {
                 self.akku += dt;
                 let mut n = 0;
                 while self.akku >= DT && n < 8 {
+                    let maus = self.blick;
                     let e = self.eingabe(DT);
                     if let Some(s) = self.spiel.as_mut() {
+                        // ((S36) what turns the view besides the mouse (the keys, the pad, the swing back behind the car, the tram in
+                        // a curve) comes with the tick: the picture takes it between two ticks like every movement)
+                        let mut soll = s.kamera;
                         s.tick(&e);
+                        soll.look(maus.0, maus.1);
+                        self.kam_rest = [game::camera::wrap_angle(s.kamera.yaw - soll.yaw), s.kamera.pitch - soll.pitch];
                         self.vorher = self.jetzt;
                         self.jetzt = Some(Moment::von(s));
+                        self.leben.swap(0, 1);
+                        self.leben[1] = LebenBild::von(s);
+                        self.gehoert.nimm(s);
                     }
                     self.akku -= DT;
                     n += 1;
@@ -773,27 +1402,22 @@ impl App for App2 {
                 }
             }
             self.bild(dt);
-        } else {
-            // the start menu over the market from above the start, the camera turning slowly
-            let mut sz = self.szene.borrow_mut();
-            let o = self.orte.start;
-            let a = now_us as f64 * 1e-6 * 0.05;
-            let a = a - anim::floor(a / core::f64::consts::TAU) * core::f64::consts::TAU;
-            let (sn, cs) = physics::math::sincos(a);
-            let eye = o.ort + Vec3::new(18.0 * sn, 9.0, 18.0 * cs);
-            let fwd = (o.ort + Vec3::new(0.0, 3.0, 6.0) - eye).normalize_or_zero();
-            // (up at right angles to the view, as render3d's camera wants it; the world's up drew the view down as level)
-            let up = fwd.cross(Vec3::Y).normalize_or_zero().cross(fwd);
-            sz.bild.ansicht = game::View { eye, forward: fwd, up };
-            sz.bild.zeit = self.zeit;
-            drop(sz);
-            self.szene.borrow_mut().streamen(o.ort);
         }
-        ui.timer(TIMER_FRAME, 1);
+        // (wave 5) what there is to hear, from where the picture is seen
+        let ohr = self.szene.borrow().bild.ansicht;
+        let r = Rahmen { laeuft: self.zustand == Zustand::Spielen && aktiv, abend: self.zeit == Tageszeit::Abend, ohr, gang: (self.gang.phase, self.gang.tempo) };
+        self.klang.bild(self.spiel.as_ref(), &r, dt, &mut self.gehoert);
+        ui.timer(TIMER_FRAME, if ui.headless() { 1 } else { self.uhr.warten(now_us) });
+        // ((S33) what --beobachten says; not a text of the game, not translated)
+        if !self.zeile.0.is_empty() && now_us < self.zeile.1 {
+            App2::block(ui, w / 2, ui.dp(16), 1, &[self.zeile.0.clone()], false);
+        }
         match self.zustand {
             Zustand::Start => self.menu_start(ui, w, h),
+            Zustand::Laden => self.lade_schirm(ui, w, h),
             Zustand::Spielen => {
                 self.hud(ui, w, h);
+                self.bank_hud(ui, w, h);
                 self.gespraech(ui, w, h);
             }
             Zustand::Pause => {
@@ -806,6 +1430,7 @@ impl App for App2 {
             self.shown = self.zustand;
             match self.zustand {
                 Zustand::Start => ui.focus_quiet(ID_NEU),
+                Zustand::Laden => {}
                 Zustand::Pause => ui.focus_quiet(ID_WEITER),
                 Zustand::Spielen => ui.focus_quiet(ID_VIEW),
             }
@@ -822,6 +1447,7 @@ impl App for App2 {
                 if self.spiel.is_none() {
                     self.neues_spiel();
                 }
+                self.beginn = None;
                 let o = self.orte.clone();
                 let w = &o.werkstatt;
                 match id {
@@ -848,13 +1474,24 @@ impl App for App2 {
                 self.zustand = Zustand::Spielen;
                 ui.focus(ID_VIEW);
             }
+            CMD_AUFTRAG if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    if let Ok(fx) = game::story::Effects::parse("start taschenuhr; give taschenuhr") {
+                        let _ = s.story.apply(&fx);
+                    }
+                }
+            }
             CMD_ZEIT if self.scripted => {
                 self.zeit = if self.zeit == Tageszeit::Morgen { Tageszeit::Abend } else { Tageszeit::Morgen };
             }
             UIC_ESCAPE => {
                 // (Esc: the pause, and back; not twice for one press)
                 if self.esc != self.ver {
-                    self.pause_umschalten();
+                    if self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.am_werk()) {
+                        self.bank.verlassen = true;
+                    } else {
+                        self.pause_umschalten();
+                    }
                     self.esc = self.ver;
                 }
             }

@@ -40,23 +40,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "Kritzel"
-version = "0.1.0"
-dependencies = [
- "jflib-agent-core",
- "jflib-build",
- "jflib-fx",
- "jflib-gfx",
- "jflib-img-core",
- "jflib-img-png",
- "jflib-plat",
- "jflib-rt",
- "jflib-style-winui",
- "jflib-text",
- "jflib-ui",
-]
-
-[[package]]
 name = "a11ytest"
 version = "0.1.0"
 dependencies = [
@@ -562,8 +545,10 @@ dependencies = [
  "jflib-anim",
  "jflib-base",
  "jflib-build",
+ "jflib-crypto",
  "jflib-game",
  "jflib-game-render3d",
+ "jflib-geom",
  "jflib-gltf",
  "jflib-gpu",
  "jflib-img-png",
@@ -1691,6 +1676,7 @@ dependencies = [
  "jflib-agent-core",
  "jflib-anim",
  "jflib-build",
+ "jflib-compress",
  "jflib-crypto",
  "jflib-game",
  "jflib-game-render3d",

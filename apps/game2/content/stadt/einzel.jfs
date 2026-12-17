@@ -3,17 +3,16 @@
 // (stilisiert-detailliert, S10) und aus ihren Bauteilen.  Jeder Sonderbau steht auf dem Umriss, den der Plan für ihn
 // reserviert, mit seiner Vorderseite (front) zum Weg oder Platz davor.
 //
-//   bauen(s)    ein Sonderbau des Plans (citymap.jfs: specials): {teile, mitte [x, z], anker} in der Stadt; nil: für
-//               diese Art gibt es noch kein Einzelstück (der Platz bleibt frei)
+//   bauen(s)    ein Sonderbau des Plans (citymap.jfs: specials, mit dem, was einzel_plan.mit_plan dazu fand): {teile, mitte
+//               [x, z], anker} in der Stadt; nil: für diese Art gibt es noch kein Einzelstück (der Platz bleibt frei)
 //   denkmal(n)  ein Denkmal auf einem Platz (Punkte des Plans: monument), im Bezug des Möbels (Fuß bei 0, vorn +z)
 
 let ht = import("../stilprobe/haus_teile.jfs")
-let sp = import("stadtplan.jfs")
+let bz = import("bezug.jfs")
 let rh = import("rathaus.jfs")
 let kirche = import("kirche.jfs")
 let bahnhof = import("bahnhof.jfs")
 let bruecke = import("bruecke.jfs")
-let boden = import("boden.jfs")
 let innen = import("innen.jfs")
 let muehle = import("muehle.jfs")
 
@@ -63,29 +62,12 @@ fn denkmal(name) {
   return t
 }
 
-/// der Sonderbau einer Art im Plan (die Brücken: "bridge" die erste von Hand, "footbridge" der erste abgeleitete Steg
-/// aus Holz), als Sonderbau {kind, ring, front}
-fn finden(art) {
-  for s in sp.plan.specials {
-    if s.kind == art { return s }
-  }
-  for b in sp.plan.bridges {
-    if (art == "bridge" && !b.derived) || (art == "footbridge" && b.derived && b.kind == "wood") { return brueckenbau(b) }
-  }
-  return nil
-}
-
-/// eine Brücke des Plans als Sonderbau: ihre Front entlang des Wegs von a nach b
-fn brueckenbau(b) {
-  return {id: b.id, kind: "bridge", name: b.name, bruecke: b, front: {a: b.a, b: b.b}, ring: [b.a, b.b]}
-}
-
 /// der Bezug eines Sonderbaus: x entlang seiner Front von a nach b, vorn z = 0 (+z zum Weg), hinten bis z = -D (der
 /// fernste Punkt seines Umrisses); {W, D, l (stadtplan.lage), welt (mesh -> mesh in die Stadt), ort (x, y, z -> [x, y, z]
 /// der Stadt), gier (der Blick aus der Front hinaus, Grad um y wie Spiel 2: 0 nach -z)}
 fn rahmen(s) {
   let f = s.front
-  let l = sp.lage({a: f.a, b: f.b})
+  let l = bz.lage({a: f.a, b: f.b})
   let D = 0.0
   for q in s.ring {
     D = math.max(D, -((q[0] - f.a[0]) * l.nx + (q[1] - f.a[1]) * l.nz))
@@ -136,15 +118,12 @@ fn bauen(s) {
   }
   if s.kind == "station" {
     // (vor Welle 5, S30) mit dem Namen der Stadt am Fries und auf den Tafeln am Bahnsteig
-    let b = bahnhof.bauen(r.W, r.D, 6.0, sp.NAME)
+    let b = bahnhof.bauen(r.W, r.D, 6.0, bz.NAME)
     let teile = ht.platz(b.teile, r.welt)
     // die Gleise entlang der Bahn des Plans, 110 m vor und hinter der Mitte des Bahnhofs: das nahe 1,7 m vor der Kante
     // des Bahnsteigs, das zweite 4,5 m weiter
-    for bahnl in sp.plan.railways {
-      let linie = []
-      for q in bahnl.points {
-        if math.abs(q[1] - m[2]) < 400 { linie.push(q) }
-      }
+    // (s.bahnen: die Linien in seiner Nähe, einzel_plan.mit_plan)
+    for linie in s.bahnen {
       let stueck = _schneide(linie, m[2] - 110, m[2] + 110)
       if len(stueck) >= 2 {
         // die Seite: links der Richtung der Linie liegt der Bahnhof, wenn das Kreuzprodukt negativ ist
@@ -214,27 +193,12 @@ fn _schneide(linie, z0, z1) {
   return out
 }
 
-/// ob (x, z) im Wasser liegt (die Flächen der Art water des Plans in der Zelle des Punkts)
-fn _nass(x, z) {
-  let c = sp.zelle(x, z)
-  for q in sp.plan.ground {
-    if q.kind == "water" && q.cell[0] == c[0] && q.cell[1] == c[1] {
-      let innen = false
-      for r in q.rings {
-        if boden.im_ring(r, x, z) { innen = !innen }
-      }
-      if innen { return true }
-    }
-  }
-  return false
-}
-
 /// Eine Brücke des Plans über ihr Wasser: aus Stein (die Fahrbahn so breit wie die Straße auf ihr, an Gassen und Wegen
 /// ein Steg) oder aus Holz.  {teile, mitte, anker}; nil: unter ihr kein Wasser
 /// Kameras für eine Brücke b (aus dem Plan): von der Seite über dem Wasser (die Bögen), schräg vom Ufer, auf der Fahrbahn
 /// über sie hin; Name -> [Auge, Ziel, Blickwinkel]
 fn bruecken_kameras(b) {
-  let l = sp.lage({a: b.a, b: b.b})
+  let l = bz.lage({a: b.a, b: b.b})
   let mx = (b.a[0] + b.b[0]) / 2
   let mz = (b.a[1] + b.b[1]) / 2
   let d = math.max(22.0, l.w * 0.75)
@@ -246,26 +210,16 @@ fn bruecken_kameras(b) {
   }
 }
 
+/// Eine Brücke über ihr Wasser: b aus dem Plan mit dem, was einzel_plan.bruecke() dazu fand (nass: [x0, x1] das Wasser entlang der
+/// Achse, nil: keins; fahrbahn und breite des Wegs auf ihr)
 fn bruecke_bauen(b) {
-  let l = sp.lage({a: b.a, b: b.b})
-  let L = l.w
-  let xw0 = nil
-  let xw1 = nil
-  let x = 0.0
-  while x <= L {
-    if _nass(b.a[0] + l.dx * x, b.a[1] + l.dz * x) {
-      if xw0 == nil { xw0 = x }
-      xw1 = x
-    }
-    x += 0.25
-  }
-  if xw0 == nil { return nil }
-  let w = sp.weg(b.way)
-  let fb = w != nil && w.class != nil ? w.width : 0.0
-  let breite = w != nil && w.full_width != nil ? w.full_width : b.width
+  let l = bz.lage({a: b.a, b: b.b})
+  if b.nass == nil { return nil }
+  let xw0 = b.nass[0]
+  let xw1 = b.nass[1]
   let x0 = xw0 - 0.85
   let x1 = xw1 + 0.85
-  let teile = b.kind == "wood" ? bruecke.holz(x0, x1, b.width) : bruecke.stein(x0, x1, breite + 0.9, xw0 - 0.25, xw1 + 0.25, fb)
+  let teile = b.kind == "wood" ? bruecke.holz(x0, x1, b.width) : bruecke.stein(x0, x1, b.breite + 0.9, xw0 - 0.25, xw1 + 0.25, b.fahrbahn)
   // der Bezug: x entlang von a nach b, z quer (die Normale der Lage), die Mitte bei z = 0
   let welt = fn(m) { return m.transform([["rotate_y", l.grad], ["move", b.a[0], 0, b.a[1]]]) }
   let mx = b.a[0] + l.dx * (x0 + x1) / 2

@@ -1,0 +1,143 @@
+// Das Blechkarussell auf der Werkbank (Spiel 2, Welle 5): ein Spielzeug aus bemaltem Blech.  Auf einem Sockel mit Uhrwerk
+// dreht sich eine Scheibe mit vier Pferdchen unter einem gestreiften Zeltdach.  Vorn am Sockel ein Seitenblech mit zwei
+// Schrauben; dahinter das Federhaus, das Zwischenrad und die Welle unter einer Brücke, hinten ein Kegelrad auf die senkrechte
+// Achse.  Maße und Zähne aus geraete.jfs; im Spiel dreht sich alles, was "karussell dreht ..." heißt.
+
+let W = import("uhrwerk.jfs")
+
+fn regeln(p = "karussell") {
+  for r in ["federhaus", "zwischenrad", "welle", "dreht"] { model.allow("${p} ${r} *", "${p} ${r} *") }
+  for r in ["federhaus", "zwischenrad", "welle"] { model.allow("${p} ${r} welle", ["${p} werkplatte", "${p} bruecke *"]) }
+  model.allow("${p} sockel *", "${p} sockel *")
+  model.allow("${p} bruecke *", ["${p} bruecke *", "${p} werkplatte"])
+  model.allow("${p} werkplatte", ["${p} sockel *", "${p} werkplatte"])
+  // die Schrauben im Seitenblech und im Sockel, die Achse in ihrer Buchse, das Kegelrad auf der Welle in seinem Gegenstück
+  model.allow("${p} schraube_* *", ["${p} blech *", "${p} sockel *"])
+  model.allow("${p} blech *", "${p} blech *")
+  model.allow("${p} dreht achse", "${p} sockel *")
+  model.allow("${p} welle *", "${p} dreht achse", 0.004)
+  // die Enden der Wellen stehen aus Platte und Brücke heraus
+  model.exempt(["${p} federhaus welle", "${p} zwischenrad welle", "${p} welle welle", "${p} dreht *"], "free_end")
+}
+
+fn bauen(G, kaputt = true, schritt = 0.0) {
+  let w = W.werk(G, fn(p) { return [p[0], p[1]] })
+  let dz = W.drehzahlen(G, w)
+  let t = []
+  let T = fn(m, mt, name) { t.push({m: m, mat: mt, name: "karussell ${name}"}) }
+  let platte = fn(u, h, z, opt = {}) { return W.stehend(W.platte(u, h, opt)).move(0, 0, z) }
+  let setze = fn(m, r) { return W.stehend(m).rotate_z(dz[r.id] * schritt).move(r.ort[0], r.ort[1], 0) }
+  let dreh = fn(m) { return m.rotate_y(dz.karussell * schritt) }
+  let E = 0.172                      // der halbe Sockel
+  let acht = fn(r, k) { return [[-r + k, -r], [r - k, -r], [r, -r + k], [r, r - k], [r - k, r], [-r + k, r], [-r, r - k], [-r, -r + k]] }
+
+  // ---- der Sockel: Boden und Deckel achteckig, die Wände aus Blech, vorn offen; bemalt mit Feldern
+  T(geom.merge(W.platte([acht(0.19, 0.05)], 0.012, {bevel: 0.003}), W.platte([acht(0.19, 0.05), W.kreis(0.0068, 20)], 0.012, {bevel: 0.003}).move(0, 0.124, 0)), "rot", "sockel platten")
+  // (die Wand: ein achteckiger Ring, vorn fehlt das Feld des Seitenblechs)
+  let k = 0.045
+  let wand = [[-0.127, -E], [-E + k, -E], [-E, -E + k], [-E, E - k], [-E + k, E], [E - k, E], [E, E - k], [E, -E + k], [E - k, -E], [0.127, -E],
+              [0.127, -E + 0.004], [E - k - 0.0017, -E + 0.004], [E - 0.004, -E + k + 0.0017], [E - 0.004, E - k - 0.0017], [E - k - 0.0017, E - 0.004], [-E + k + 0.0017, E - 0.004], [-E + 0.004, E - k - 0.0017], [-E + 0.004, -E + k + 0.0017], [-E + k + 0.0017, -E + 0.004], [-0.127, -E + 0.004]]
+  // (E - k = 0,127: das vordere Feld ist genau die Öffnung)
+  let ring = [[-E + k, -E], [-E, -E + k], [-E, E - k], [-E + k, E], [E - k, E], [E, E - k], [E, -E + k], [E - k, -E], [E - k - 0.0017, -E + 0.004], [E - 0.004, -E + k + 0.0017], [E - 0.004, E - k - 0.0017], [E - k - 0.0017, E - 0.004], [-E + k + 0.0017, E - 0.004], [-E + 0.004, E - k - 0.0017], [-E + 0.004, -E + k + 0.0017], [-E + k + 0.0017, -E + 0.004]]
+  T(W.platte([ring], 0.1125).move(0, 0.0118, 0), "gelb", "sockel wand")
+  // die Felder: auf jeder Seite eine blaue Raute im Rahmen, an den Ecken Sterne
+  let feld = fn(m, a) { return m.move(0, 0.068, E).rotate_y(a) }
+  let ra = []
+  let st = []
+  let raute = geom.region([W.rund([[-0.09, 0.0], [0.0, -0.036], [0.09, 0.0], [0.0, 0.036]], 0.01)], 0.0012).move(0, 0, -0.0002)
+  let stern = fn(r) { let p = []
+    for i in 0..10 { p.push(W.auf(i % 2 == 0 ? r : 0.42 * r, 90 + i * 36)) }
+    return geom.region([p], 0.0012).move(0, 0, -0.0002) }
+  for a in [90, 180, 270] { ra.push(feld(raute, a))
+    st.push(feld(stern(0.02).move(0, 0, 0.001), a)) }
+  let schr = (E - k / 2) * math.sqrt(2.0)
+  for a in [45, 135, 225, 315] { st.push(stern(0.017).move(0, 0.068, schr).rotate_y(a)) }
+  T(geom.merge(ra), "blau", "sockel rauten")
+  T(geom.merge(st), "creme", "sockel sterne")
+  // Laschen innen an der Öffnung für die Schrauben
+  T(geom.merge(geom.box(0.02, 0.024, 0.003).move(-0.117, 0.088, E - 0.0055), geom.box(0.02, 0.024, 0.003).move(0.117, 0.088, E - 0.0055)), "silber_dunkel", "sockel laschen")
+
+  // ---- die Werkplatte im Sockel, die Räder vor ihr, die Brücke davor
+  let o = fn(id) { let r = W.finde(G, id)
+    return [r.ort[0], r.ort[1]] }
+  let F = W.finde(G, "federhaus")
+  let Z = W.finde(G, "zwischenrad")
+  let V = W.finde(G, "welle")
+  T(geom.merge(platte([W.rund([[-0.112, 0.0118], [0.045, 0.0118], [0.045, 0.1245], [-0.112, 0.1245]], 0.004)], 0.004, 0.112), W.stehend(W.zylinder(0.0048, 0.037, 0.115, 14)).move(-0.098, 0.1, 0), W.stehend(W.zylinder(0.0048, 0.037, 0.115, 14)).move(0.034, 0.048, 0)), "silber_dunkel", "werkplatte")
+  T(setze(geom.merge(W.platte([W.zahnkranz(F.z, F.m, w.federhaus.rad), W.kreis(0.029, 40)], 0.006).move(0, F.ort[2], 0), W.platte([W.kreis(0.0315, 44), W.kreis(0.029, 40)], 0.0125).move(0, F.ort[2] - 0.0124, 0), W.platte([W.kreis(0.0312, 44), W.kreis(0.005, 16)], 0.0012).move(0, F.ort[2] - 0.0133, 0)), F), "messing", "federhaus trommel")
+  T(setze(geom.merge(W.platte([W.kreis(0.0288, 40), W.kreis(0.0085, 16)], 0.0012).move(0, F.ort[2] + 0.0035, 0), W.platte([W.kreis(0.025, 40), W.kreis(0.0235, 40)], 0.0012).move(0, F.ort[2] + 0.0044, 0)), F), "stahl_blau", "federhaus heil deckel")
+  T(setze(geom.merge(W.zylinder(0.009, 0.0165, F.ort[2] - 0.0125, 20), W.zylinder(0.005, 0.0435, 0.113, 14)), F), "stahl", "federhaus welle")
+  T(setze(geom.merge(W.spirale(0.0092, 0.0275, 2.6, 0.0011, 0.009, 30.0).move(0, F.ort[2] - 0.0055, 0), geom.box(0.018, 0.0011, 0.0026).rotate_z(24).rotate_y(-32).move(0.0185, F.ort[2] + 0.0035, 0.011)), F), "stahl_blau", "federhaus kaputt feder")
+  let m = fn(stumpf) { return setze(W.rad(Z.z, Z.m, 0.004, w.zwischenrad.rad, 4, 0.0, stumpf).move(0, Z.ort[2], 0), Z) }
+  T(m([]), "messing", "zwischenrad heil rad")
+  T(m([2, 3, 4, 5, 20, 21]), "messing", "zwischenrad kaputt rad")
+  T(setze(W.trieb(Z.trieb, F.m, 0.0085, w.zwischenrad.trieb).move(0, F.ort[2] - 0.001, 0), Z), "stahl", "zwischenrad trieb")
+  T(setze(W.zylinder(0.003, 0.0435, 0.113, 12), Z), "stahl", "zwischenrad welle")
+  T(setze(W.trieb(V.trieb, Z.m, 0.0075, w.welle.trieb).move(0, Z.ort[2] - 0.001, 0), V), "stahl", "welle trieb")
+  // die Welle geht durch die Platte nach hinten; dort ihr Kegelrad, das die senkrechte Achse treibt
+  T(setze(W.zylinder(0.0032, 0.1425, 0.014, 12), V), "stahl", "welle welle")
+  T(setze(geom.merge(geom.cone(0.0145, 0.0065, 24, 0.0095).rotate_x(180).move(0, 0.0215, 0), W.zylinder(0.007, 0.006, 0.0205, 16)), V), "messing", "welle kegelrad")
+  T(geom.merge(platte([W.rund([[-0.108, 0.094], [-0.07, 0.11], [0.012, 0.11], [0.046, 0.06], [0.046, 0.036], [0.022, 0.036], [-0.008, 0.052], [-0.052, 0.046], [-0.075, 0.046], [-0.108, 0.08]], 0.007), W.kreis(0.0095, 18, -0.04, 0.086)], 0.0035, 0.1515, {bevel: 0.0007})), "messing_hell", "bruecke platte")
+  T(geom.merge(W.stehend(W.schraube(0.0062, 0.004, 0.006, 0.003, 15.0)).move(-0.098, 0.0965, 0.155), W.stehend(W.schraube(0.0062, 0.004, 0.006, 0.003, 80.0)).move(0.034, 0.048, 0.155)), "stahl_blau", "bruecke stifte")
+
+  // ---- das Seitenblech mit Rahmen, einer Raute und dem Loch für den Schlüssel; seine Schrauben
+  T(platte([W.rund([[-0.126, 0.0125], [0.126, 0.0125], [0.126, 0.1235], [-0.126, 0.1235]], 0.005), W.kreis(0.0095, 20, F.ort[0], F.ort[1])], 0.0035, E - 0.0025), "gelb", "blech platte")
+  T(geom.region([W.rund([[-0.04, 0.0], [0.025, -0.034], [0.09, 0.0], [0.025, 0.034]], 0.01)], 0.0012).move(0, 0.068, E + 0.0008), "blau", "blech raute")
+  T(stern(0.017).move(0.025, 0.068, E + 0.0018), "creme", "blech stern")
+  for s in [["schraube_1", 35.0], ["schraube_2", -20.0]] {
+    for x in G.teile { if x.id == s[0] { T(W.stehend(W.schraube(0.0078, 0.0045, 0.009, 0.0035, s[1])).move(x.ort[0], x.ort[1], E + 0.0009), "stahl_blau", "${s[0]} kopf") } }
+  }
+
+  // ---- was sich dreht: die Achse mit ihrem Kegelrad, die Scheibe, vier Stangen mit Pferdchen, das Zeltdach mit Wimpel
+  T(dreh(geom.merge(W.zylinder(0.0065, 0.4195, 0.0115, 16), geom.cone(0.0145, 0.0065, 24, 0.0095).rotate_x(180).move(0, 0.1218, 0))), "stahl", "dreht achse")
+  T(dreh(geom.merge(W.platte([W.kreis(0.168, 72)], 0.008, {bevel: 0.002}).move(0, 0.142, 0), geom.lathe([[0.0, 0.0], [0.03, 0.0], [0.024, 0.01], [0.014, 0.03], [0.0115, 0.14], [0.018, 0.17], [0.03, 0.19], [0.0, 0.19]], 32, 40).move(0, 0.1495, 0))), "creme", "dreht scheibe")
+  let punkte = []
+  for i in 0..16 { punkte.push(geom.cylinder(0.0075, 0.0008, 14).move(0.152, 0.1498, 0).rotate_y(i * 22.5)) }
+  T(dreh(geom.merge(punkte)), "rot", "dreht punkte")
+  // das Dach: ein Kegel aus zwölf Bahnen, rot und creme, darunter eine Blende mit Zacken
+  for f in [["rot", 0], ["creme", 1]] {
+    let ba = []
+    for i in 0..6 {
+      let a0 = (2 * i + f[1]) * 30.0
+      let g = []
+      for j in 0..4 { g.push(a0 + j * 10.0) }
+      // (eine Bahn: ein Stück Kegelmantel mit Dicke, aus vier Ecken je Kante)
+      let aus = []
+      let inn = []
+      for a in g { let q = W.auf(0.186, a)
+        aus.push(vec(q[0], 0.352, -q[1]))
+        let s = W.auf(0.012, a)
+        inn.push(vec(s[0], 0.438, -s[1])) }
+      let n = len(g)
+      let oben = []
+      for p in aus { oben.push(p) }
+      for j in 0..n { oben.push(inn[n - 1 - j]) }
+      let unten = []
+      for p in oben { unten.push(p - vec(0, 0.005, 0)) }
+      ba.push(cage.loft([unten, oben], true, {grid: n - 1}, {grid: n - 1}).mesh(0))
+      // die Zacken der Blende
+      for j in 0..3 { let a = a0 + 5 + j * 10
+        ba.push(geom.extrude([[-0.016, 0.0], [0.0, -0.02], [0.016, 0.0], [0.016, 0.012], [-0.016, 0.012]], 0.0022).move(0, 0.342, 0.1815).rotate_y(a + 90)) }
+    }
+    T(dreh(geom.merge(ba)), f[0], "dreht dach ${f[0]}")
+  }
+  T(dreh(geom.merge(W.platte([W.kreis(0.1815, 72), W.kreis(0.1765, 72)], 0.006).move(0, 0.345, 0), geom.sphere(0.0125, 20).move(0, 0.4305, 0), W.zylinder(0.0016, 0.05, 0.45, 8))), "gold", "dreht reif")
+  T(dreh(geom.region([[[0.0, 0.0], [0.036, 0.0105], [0.0, 0.021]]], 0.0012).move(0.001, 0.477, -0.0006)), "blau", "dreht wimpel")
+  let speichen = []
+  for i in 0..4 { speichen.push(geom.box(0.17, 0.0055, 0.0055).move(0.093, 0.3395, 0).rotate_y(i * 90)) }
+  T(dreh(geom.merge(speichen)), "gold", "dreht speichen")
+  // die Pferdchen: aus Blech gestanzt und gewölbt, jedes auf seiner Stange, abwechselnd höher
+  let stangen = []
+  let leib = [[0.036, 0.004], [0.042, 0.018], [0.037, 0.0255], [0.026, 0.0235], [0.0225, 0.031], [0.031, 0.0475], [0.0445, 0.0505], [0.05, 0.0565], [0.047, 0.063], [0.034, 0.0665], [0.029, 0.074], [0.0235, 0.067], [0.0125, 0.0545], [0.004, 0.037], [-0.014, 0.0335], [-0.0285, 0.0355], [-0.038, 0.0255], [-0.0455, 0.0075], [-0.041, 0.0065], [-0.0335, 0.0175], [-0.037, 0.006], [-0.0485, -0.0105], [-0.043, -0.0135], [-0.0265, 0.003], [-0.02, 0.0115], [0.0045, 0.0095], [0.0155, 0.0025], [0.0275, -0.0115], [0.032, -0.008], [0.0225, 0.0075]]
+  let farbe = ["creme", "holz_dunkel", "creme", "holz_dunkel"]
+  for i in 0..4 {
+    let h = i % 2 == 0 ? 0.198 : 0.218
+    let hin = fn(m) { return dreh(m.rotate_y(90).move(0.122, h, 0).rotate_y(i * 90)) }
+    T(hin(geom.region([leib], 0.0085, {bevel: 0.0022}).move(0, 0, -0.00425)), farbe[i], "dreht pferd ${i}")
+    T(hin(geom.merge(geom.region([W.rund([[-0.0155, 0.0335], [0.0055, 0.0335], [0.0085, 0.041], [-0.0185, 0.041]], 0.003)], 0.0115).move(0, 0, -0.00575), geom.box(0.019, 0.0125, 0.0105).move(-0.0055, 0.0215, 0))), i % 2 == 0 ? "rot" : "blau", "dreht sattel ${i}")
+    T(hin(geom.merge(geom.sphere(0.0017, 8).move(0.0375, 0.0565, 0.0042), geom.sphere(0.0017, 8).move(0.0375, 0.0565, -0.0042))), "schwarz", "dreht auge ${i}")
+    stangen.push(W.zylinder(0.0028, 0.1925, 0.1495, 12).move(0.122, 0, 0).rotate_y(i * 90))
+  }
+  T(dreh(geom.merge(stangen)), "gold", "dreht stangen")
+  return t
+}

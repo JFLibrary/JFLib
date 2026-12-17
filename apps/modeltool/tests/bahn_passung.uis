@@ -1,0 +1,6 @@
+#!args apps/game2/content/fahrzeuge/bahn.jfs --out build/modeltool-bahn --pruefen --no-images --force
+#!timeout 900
+# (GAME2 wave 5) game 2's tram (apps/game2/content/fahrzeuge/bahn_bau.jfs: two axles, open platforms with steps, dashes and
+# gates, the wooden body with its benches and windows, the roof with the trolley pole, the destination boards), built from its
+# file and fit-checked with the inspection sheet (--pruefen): exit 3 on a finding, the sheet then in
+# build/modeltool-bahn/pruefbogen_N.png.

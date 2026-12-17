@@ -337,7 +337,8 @@ impl Ctx {
     /// The cell split by plane p: (the part inside p, the part outside: None unless `outside`), each None when
     /// empty.  The faces are cut, the new face on p is a polygon on p cut by the planes of the faces that meet p.
     fn split(&mut self, poly: Poly, p: PRef, outside: bool) -> Result<(Option<Poly>, Option<Poly>), Error> {
-        let mut signs: Vec<Vec<i32>> = Vec::with_capacity(poly.faces.len());
+        // (every face's corners one after the other)
+        let mut signs: Vec<i32> = Vec::with_capacity(6 * poly.faces.len());
         self.epoch = self.epoch.wrapping_add(1);
         if self.epoch == 0 {
             self.stamp.iter_mut().for_each(|x| *x = 0);
@@ -345,7 +346,6 @@ impl Ctx {
         }
         let (mut neg, mut pos) = (false, false);
         for f in &poly.faces {
-            let mut s = Vec::with_capacity(f.v.len());
             for &v in &f.v {
                 let x = if self.stamp[v as usize] == self.epoch {
                     self.memo[v as usize]
@@ -357,9 +357,8 @@ impl Ctx {
                 };
                 neg |= x < 0;
                 pos |= x > 0;
-                s.push(x);
+                signs.push(x);
             }
-            signs.push(s);
         }
         if !neg {
             return Ok((None, if outside { Some(poly) } else { None }));
@@ -368,18 +367,34 @@ impl Ctx {
             return Ok((Some(poly), None));
         }
         let (mut fin, mut fout, mut touch) = (Vec::new(), Vec::new(), Vec::new());
-        for (f, s) in poly.faces.iter().zip(&signs) {
+        let mut at = 0;
+        for f in poly.faces {
+            let s = &signs[at..at + f.v.len()];
+            at += f.v.len();
             let (lo, hi) = (s.iter().any(|&x| x < 0), s.iter().any(|&x| x > 0));
             if s.iter().any(|&x| x == 0) || (lo && hi) {
                 touch.push(f.s);
             }
-            if let Some(g) = self.clip_signs(f, p, s)? {
-                fin.push(g);
-            }
-            if outside {
-                let ns: Vec<i32> = s.iter().map(|&x| -x).collect();
-                if let Some(g) = self.clip_signs(f, flip(p), &ns)? {
-                    fout.push(g);
+            // ((GAME2 before wave 5, S33) a face on one side goes there as it is, without a copy: most of them, a rounded bevel
+            // cuts off one edge or corner at a time)
+            match (lo, hi) {
+                (true, false) => fin.push(f),
+                (false, true) => {
+                    if outside {
+                        fout.push(f);
+                    }
+                }
+                (false, false) => {}
+                (true, true) => {
+                    if let Some(g) = self.clip_signs(&f, p, s)? {
+                        fin.push(g);
+                    }
+                    if outside {
+                        let ns: Vec<i32> = s.iter().map(|&x| -x).collect();
+                        if let Some(g) = self.clip_signs(&f, flip(p), &ns)? {
+                            fout.push(g);
+                        }
+                    }
                 }
             }
         }

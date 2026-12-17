@@ -834,6 +834,24 @@ impl Simulation {
         true
     }
 
+    /// Put the body where a step left it, `to`, with the motion that step gave it, from `from`: with
+    /// [`Simulation::set_world_motion`] on, the World knows the body as moving until the next step, as after the step
+    /// itself, so a [`crate::CharacterController`] that stood on it is carried on.  For a game that saves between two
+    /// steps and goes on from there; without set_world_motion it is [`Simulation::set_iso`] with `to`.  -> false when
+    /// the id is dead
+    pub fn set_moved(&mut self, id: BodyId, from: Iso, to: Iso) -> bool {
+        if !from.pos.is_finite() || !from.rot.is_finite() || !self.set_iso(id, to) {
+            return false;
+        }
+        let now = self.iso(id).unwrap_or(to);
+        let from = Iso::new(from.pos, from.rot.normalize());
+        if self.world_motion && from != now && self.rb(id).is_some_and(|r| r.moves()) {
+            self.world.set_moving(id, from, now);
+            self.moved.push(id.index());
+        }
+        true
+    }
+
     /// set the velocities (m/s, rad/s) -> false when the id is dead; a static body has none
     pub fn set_velocity(&mut self, id: BodyId, linear: Vec3, angular: Vec3) -> bool {
         if !linear.is_finite() || !angular.is_finite() {

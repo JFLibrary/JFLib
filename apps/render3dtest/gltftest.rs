@@ -71,6 +71,11 @@ pub fn gltf(t: &mut T) {
     };
     t.ok(true, &format!(".gltf with {} files beside it ({} bytes, {ms:.1} ms), with data URIs ({} bytes), .glb ({} bytes): all three load", files.len(), ext.len(), data.len(), glb.len()));
     t.ok(a == b && a == c, "the three forms read alike, image names and all");
+    // (GAME2 foundation round, S35) the same without decoding its images: their sizes as the files say, no pixels
+    let bare = g::load_without_images(&glb, &mut |_| None, &lim);
+    let mut cleared = c.clone();
+    cleared.images.iter_mut().for_each(|i| i.rgba = Vec::new());
+    t.ok(bare.as_ref() == Ok(&cleared) && c.images.iter().any(|i| !i.rgba.is_empty()), &format!("load_without_images: the same document with {} images without their pixels", cleared.images.len()));
     contents(t, &sc, &a);
     decomposed(t, &sc, &a);
     broken(t, &sc, &glb, &ext, &files);
@@ -646,6 +651,26 @@ fn drawn(t: &mut T, dev: &Device, level: &str, sc: &GScene, doc: &g::Document) -
     // (bilinear and trilinear textures in the scene: within 6, as in the texture tests)
     let c = cpu::compare_tol(&rs, &ref_camera(&cam), w, h, CLEAR8, &img, None, 6);
     t.ok(c.fine() && c.objects_seen as usize == imp.instances.len(), &format!("{level}: the scene drawn ({} instances, {} textures, a mirrored node, MASK) against the ray caster: {}", imp.instances.len(), imp.textures, c.text()));
+    // (S35) the textures from elsewhere (upload_with): the document without its pixels, the levels given, the same picture
+    let mut bare = doc.clone();
+    bare.images.iter_mut().for_each(|i| i.rgba = Vec::new());
+    let mut r2 = t.res(Renderer::new(dev, &linear_desc(Format::Rgba8Unorm)), "Renderer::new")?;
+    let mut asked = 0;
+    let imp2 = t.res(render3d::gltf::upload_with(&mut r2, &bare, None, &mut |k, srgb| {
+        asked += 1;
+        let i = &doc.images[k];
+        let nearest = doc.textures.iter().any(|x| x.image == Some(k) && x.sampler.mag == g::Filter::Nearest);
+        let levels = render3d::mip_chain(&render3d::TextureData { width: i.width, height: i.height, rgba: &i.rgba, srgb, nearest });
+        Some(render3d::ktx2::Ktx2 { format: render3d::TexelFormat::Rgba8, srgb, size: 1 << (levels.len() - 1), levels })
+    }), "gltf::upload_with")?;
+    let mut s2 = t.res(Scene::new(&r2), "Scene::new")?;
+    s2.set_camera(&cam);
+    s2.set_sun(&sun);
+    for i in &imp2.instances {
+        t.res(s2.add(*i), "Scene::add")?;
+    }
+    let img2 = shot(t, dev, &mut off, &mut r2, &mut s2, "glTF, textures from elsewhere")?;
+    t.ok(img2 == img && asked == imp.textures && imp2.textures == imp.textures, &format!("{level}: upload_with: {asked} textures given by the caller, {} pixels differ from upload's", crate::common::diff(&img, &img2).0));
     let tangents = imp.notes.len() == 1 && imp.notes[0].contains("MikkTSpace");
     t.ok(tangents && imp.sheared == 0, &format!("{level}: upload's notes (the normal map's tangent frame only): {:?}", imp.notes));
     Some(())

@@ -161,7 +161,7 @@ fn pflanze(r: &mut Renderer, doc: &gltf::Document, imported: &render3d::gltf::Im
             // overlaps the impostor instead of leaving a gap)
             let floor = |sphere: f64| if crown { IMP_SIZE } else { 0.92 * IMP_SIZE * sphere / crown_sphere };
             let mut lods = Vec::new();
-            for l in crate::gruppen::levels_above(&g, radius, &o, floor(radius)) {
+            for l in crate::gruppen::levels_above(&g, radius, &o, floor(radius), None) {
                 st[1] += l.mesh.triangle_count();
                 lods.push(Lod { mesh: add(r, &l.mesh)?, below: l.below as f32 });
             }

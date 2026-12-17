@@ -905,7 +905,9 @@ let a = welt.vehicle(auto).unwrap();
 - **`Simulation`**: `add_vehicle(fahrgestell, VehicleParams) -> Result<VehicleId, VehicleError::{DeadBody, NotDynamic,
   Taken, Wheels, NotFinite, Range}>`, `remove_vehicle`, `vehicle(id) -> Option<&Vehicle>`, `vehicles()`,
   `set_vehicle_input(id, VehicleInput { throttle, brake, steer, gear, handbrake })` (außerhalb des Bereichs begrenzt, NaN
-  als 0; eine geänderte Eingabe weckt das Fahrgestell), `set_world_motion(bool)`, `world_motion()`. Wer das Fahrgestell
+  als 0; eine geänderte Eingabe weckt das Fahrgestell), `set_world_motion(bool)`, `world_motion()`, `set_moved(id, von,
+  nach)` (seit Spiel 2, Welle 5: setzt einen Körper dorthin, wo ihn ein Schritt ließ, samt dessen Bewegung; für Stände, die
+  zwischen zwei Schritten gespeichert werden, wenn eine Figur auf dem Körper mitfährt). Wer das Fahrgestell
   entfernt, entfernt sein Fahrzeug mit. Eine Kopie der `Simulation` enthält ihre Fahrzeuge und rechnet zu denselben Bits
   weiter.
 - **`VehicleParams`**: `wheels` (1 bis `MAX_WHEELS` = 16 `WheelParams`), `engine: Engine { torque: Vec<(U/min, N m)>,
