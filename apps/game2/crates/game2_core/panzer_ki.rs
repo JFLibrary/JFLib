@@ -577,7 +577,7 @@ impl Ki {
         };
         let z = &b.ziele[i];
         // ---- the place it attacks from: some hundred metres off, another side after every few shots, or when it was hit
-        let fern = if p.waffen.iter().zip(p.bau.w.waffen).any(|(s, w)| w.flug == Flug::Lenk && s.alle() > 0) { 320.0 } else { 190.0 };
+        let fern = if p.waffen.iter().zip(p.bau.w.waffen).any(|(s, w)| w.flug == Flug::Lenk && s.alle() > 0) { 560.0 } else { 260.0 };
         let (si, co) = sincos(self.winkel);
         let ort = Vec3::new(z.lage.pos.x + fern * si, 0.0, z.lage.pos.z + fern * co);
         let hin = Vec3::new(ort.x - l.pos.x, 0.0, ort.z - l.pos.z);

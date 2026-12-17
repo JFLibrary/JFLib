@@ -757,6 +757,9 @@ impl Gefecht {
                 Teil::Munition(ab) if jetzt < ZUENDET && vorher >= ZUENDET && p.waffen[0].alle() > 0 => {
                     if ab {
                         abblasen = Some(turm_oder_wanne(p, sim, m.gruppe == Gruppe::Wanne, 0.5 * (m.lo.x + m.hi.x), m.hi.y, 0.5 * (m.lo.z + m.hi.z)));
+                    } else if p.flug.is_some() && wuerfel.f64() > 0.35 {
+                        // (a helicopter's belts lie in thin boxes: most of it goes out through the skin)
+                        p.schaden.struktur = (p.schaden.struktur - 0.30).max(0.0);
                     } else {
                         knall = true;
                     }
