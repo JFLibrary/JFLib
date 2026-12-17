@@ -1,0 +1,185 @@
+// (Experiment) Stellt die Fahrzeuge mit Rädern, Gelenken und Rotoren zusammen (FAHRZEUG.md): was panzer_bau.jfs für den Kampfpanzer tut, hier
+// für Kette, Rad und Luft, mit beweglichen Teilen (Türen, Rampen, Kräne, Arme, Radar, Starter) an ihren Gelenken.
+//
+//   bauen(M, T, name, o)   M das Modul NAME_masse.jfs, T die Map der Gruppen, o: {antrieb: "kette" | "rad" | "luft"}
+//   kameras(M, l)          die Kameras von panzer_bau.jfs; luft_kameras(M, l) für Hubschrauber
+//
+// Parameter des Skripts: teile=1, zustand=beschaedigt|ausgebrannt, turm=GRAD, rohr=GRAD, daneben=1 wie bei panzer_bau.jfs; dazu
+//   gelenk_NAME=WERT   ein Gelenk gestellt (Grad oder Meter), sonst steht es auf seiner Ruhe; auf=1: alle Gelenke auf ihrem "bis"
+//   lenkung=GRAD       die Räder eingeschlagen (nach links); rotor=GRAD: die Rotoren gedreht
+
+let k = import("panzer_kette.jfs")
+let pb = import("panzer_bau.jfs")
+
+let GRUPPEN = ["wanne", "bugmg", "turm", "rohr", "lauf", "luke", "antenne", "laufrad a", "laufrad b", "treibrad", "leitrad", "stuetzrolle", "kette", "schwinge", "rumpf", "rotor 1", "rotor 2", "heckrotor", "rakete"]
+
+fn _passung(gelenke) {
+  pb.passung()
+  let alle = ["${g} *" for g in GRUPPEN]
+  for g in GRUPPEN { model.allow("${g} *", "${g} *") }
+  for g in gelenke {
+    let n = "gelenk ${g.name} *"
+    model.allow(n, n)
+    // (ein Gelenk sitzt in dem, woran es hängt)
+    model.allow(n, g.an == "wanne" || g.an == "rumpf" || g.an == "turm" || g.an == "rohr" ? "${g.an} *" : "gelenk ${g.an} *", 0.06)
+    alle.push(n)
+  }
+  model.allow("rohr *", "rumpf *")
+  model.allow("turm *", "rumpf *", 0.06)
+  model.allow("rotor *", "rumpf *", 0.10)
+  model.allow("rotor *", "rotor *")
+  model.allow("heckrotor *", "rumpf *", 0.10)
+  model.allow("laufrad *", ["schwinge *", "rumpf *"], 0.10)
+  model.allow("antenne *", "rumpf *", 0.02)
+  model.allow("rakete *", ["rumpf *", "turm *", "gelenk *"], 0.03)
+  model.exempt(alle, ["free_end", "hidden", "coincident", "open"])
+}
+
+/// was ein Gelenk bei einem Wert mit seinen Teilen tut, im Bezug dessen, woran es hängt
+fn _stellen(g, wert, m) {
+  let a = g.achse
+  let q = m
+  if g.art == "schub" {
+    q = m.move(a[0] * wert, a[1] * wert, a[2] * wert)
+  } else {
+    // (die Achse ist x, y oder z, oder ihre Gegenrichtung)
+    let w = wert * (a[0] + a[1] + a[2])
+    q = math.abs(a[0]) > 0.5 ? m.rotate_x(w) : math.abs(a[1]) > 0.5 ? m.rotate_y(w) : m.rotate_z(w)
+  }
+  return q.move(g.ort[0], g.ort[1], g.ort[2])
+}
+
+fn bauen(M, T, name, o = {}) {
+  model.name(name)
+  let antrieb = o.get("antrieb", "kette")
+  let gelenke = M.GELENKE
+  _passung(gelenke)
+  let teile = int(params.get("teile", 0)) == 1
+  let zustand = params.get("zustand", "heil")
+  let gier = float(params.get("turm", 0))
+  let hoch = float(params.get("rohr", 0))
+  let auf = int(params.get("auf", 0)) == 1
+  let setze = fn(liste, f) { for t in liste { model.add(f(t.m), t.mat, t.name) } }
+  let hier = fn(m) { return m }
+  let hol = fn(n) { let f = T.get(n, nil); assert(f != nil, "${name}: die Gruppe ${n} fehlt"); return f }
+  let im_turm = fn(m) { return m.rotate_y(gier).move(M.TURM_X, M.DACH, M.TURM_Z) }
+  let im_rohr = fn(m) { return im_turm(m.rotate_x(-hoch).move(0, M.ZAPFEN[0], M.ZAPFEN[1])) }
+  let koerper = antrieb == "luft" ? "rumpf" : "wanne"
+  if zustand != "heil" {
+    assert(zustand == "beschaedigt" || zustand == "ausgebrannt", "zustand: beschaedigt oder ausgebrannt")
+    let w = hol("wrack")(zustand)
+    for t in w.wanne { assert(t.name.starts_with("wrack wanne "), "${t.name}: heißt wrack wanne ...") }
+    for t in w.turm { assert(t.name.starts_with("wrack turm "), "${t.name}: heißt wrack turm ...") }
+    setze(w.wanne, hier)
+    if teile || antrieb == "luft" {
+      setze(w.turm, hier)
+    } else if int(params.get("daneben", 0)) == 1 {
+      let hin = fn(m) { return m.rotate_z(172).rotate_y(35) }
+      let b = geom.merge([t.m for t in w.turm])
+      setze(w.turm, fn(m) { return hin(m).move(4.2, -hin(b).bounds().min.y, -0.6) })
+    } else { setze(w.turm, fn(m) { return m.rotate_y(gier).move(M.TURM_X, M.DACH, M.TURM_Z) }) }
+    return nil
+  }
+  // ---- jede Gruppe einmal, wie das Spiel sie liest
+  if teile {
+    for n in [koerper, "turm", "rohr", "lauf", "luke", "antenne", "treibrad", "leitrad", "glied", "schwinge", "stuetzrolle", "bugmg", "rotor1", "rotor2", "heckrotor", "rakete"] {
+      let f = T.get(n, nil)
+      if f != nil { setze(f(), hier) }
+    }
+    let arten = []
+    for a in M.ROLLEN_ART { if !arten.contains(a) { arten.push(a) } }
+    for a in arten { setze(hol("laufrad")(a), hier) }
+    for g in gelenke { setze(hol("gelenk")(g.name), hier) }
+    return nil
+  }
+  // ---- zusammengesetzt
+  setze(hol(koerper)(), hier)
+  let wenn = fn(n, f) { let q = T.get(n, nil); if q != nil { setze(q(), f) } }
+  wenn("turm", im_turm)
+  wenn("rohr", im_rohr)
+  wenn("lauf", im_rohr)
+  if T.get("luke", nil) != nil { setze(T.luke(), fn(m) { return im_turm(m.rotate_y(M.LUKE[3]).move(M.LUKE[0], M.LUKE[1], M.LUKE[2])) }) }
+  if T.get("bugmg", nil) != nil { setze(T.bugmg(), fn(m) { return m.move(M.BUG_MG[0], M.BUG_MG[1], M.BUG_MG[2]) }) }
+  if T.get("antenne", nil) != nil {
+    for p in M.ANTENNEN { let hin = fn(m) { return m.move(p[0], p[1], p[2]) }; setze(T.antenne(), M.ANTENNEN_AM_TURM ? fn(m) { return im_turm(hin(m)) } : hin) }
+  }
+  // die Gelenke, jedes an dem, woran es hängt
+  let wert = fn(g) { return float(params.get("gelenk_${g.name.replace(" ", "_")}", auf ? g.bis : g.ruhe)) }
+  let finde = fn(n) { for g in gelenke { if g.name == n { return g } }; return nil }
+  let welt = fn(an, m) {
+    let a = an
+    let q = m
+    let n = 0
+    while n < 12 {
+      if a == "wanne" || a == "rumpf" { return q }
+      if a == "turm" { return im_turm(q) }
+      if a == "rohr" { return im_rohr(q) }
+      let g = finde(a)
+      assert(g != nil, "ein Gelenk hängt an ${a}, das es nicht gibt")
+      q = _stellen(g, wert(g), q)
+      a = g.an
+      n += 1
+    }
+    assert(false, "die Gelenke hängen im Kreis aneinander")
+  }
+  for g in gelenke { setze(hol("gelenk")(g.name), fn(m) { return welt(g.name, m) }) }
+  if T.get("rakete", nil) != nil { for p in M.RAKETEN { setze(T.rakete(), fn(m) { return welt(M.RAKETEN_AN, m.move(p[0], p[1], p[2])) }) } }
+  // ---- die Räder (und die Kette)
+  let rad = T.get("laufrad", nil)
+  let schwinge = T.get("schwinge", nil)
+  let lenk = float(params.get("lenkung", 0))
+  for s in [1, -1] {
+    let seite = fn(m) { return s > 0 ? m.move(M.SPUR, 0, 0) : m.move(M.SPUR, 0, 0).mirror("x") }
+    for i in 0..len(M.ACHSEN_Z) {
+      let z = M.ACHSEN_Z[i]
+      if antrieb == "kette" {
+        setze(rad(M.ROLLEN_ART[i]), fn(m) { return seite(m.rotate_x(i * 37).move(0, M.ROLLE_Y, z)) })
+        let ruhe = math.asin((M.ROLLE_Y - M.ARM_Y) / M.ARM) * 180 / math.pi
+        let nach = M.ARM_NACH[i]
+        if schwinge != nil { setze(schwinge(), fn(m) {
+          let q = nach > 0 ? m.rotate_x(ruhe) : m.rotate_x(ruhe).mirror("z")
+          return seite(q.move(M.ARM_X - M.SPUR, M.ARM_Y, z + nach * M.ARM * math.cos_deg(ruhe)))
+        }) }
+      } else {
+        // (rechts ist dasselbe Rad um 180 Grad gedreht, wie im Spiel; eingeschlagen um die senkrechte Achse)
+        let x = s * M.SPUR_JE[i]
+        let w = lenk * M.LENKEN[i]
+        setze(rad(M.ROLLEN_ART[i]), fn(m) { return (s > 0 ? m : m.rotate_y(180)).rotate_y(w).move(x, M.ROLLE_Y, z) })
+        if schwinge != nil { setze(schwinge(), fn(m) { let q = m.move(M.SPUR_JE[i], M.ROLLE_Y, z); return s > 0 ? q : q.mirror("x") }) }
+      }
+    }
+    if antrieb == "kette" {
+      setze(hol("treibrad")(), fn(m) { return seite(m.move(0, M.TRIEB[1], M.TRIEB[0])) })
+      setze(hol("leitrad")(), fn(m) { return seite(m.move(0, M.LEIT[1], M.LEIT[0])) })
+      let st = T.get("stuetzrolle", nil)
+      if st != nil { for r in M.STUETZROLLEN { setze(st(), fn(m) { return seite(m.move(0, r[1], r[0])) }) } }
+      setze(k.kette(M, hol("glied")()), seite)
+    }
+  }
+  // ---- die Rotoren
+  let dreh = float(params.get("rotor", 20))
+  if T.get("rotor1", nil) != nil { setze(T.rotor1(), fn(m) { return m.rotate_y(dreh * M.ROTOR_SINN).rotate_x(M.ROTOR_NEIGUNG).move(0, M.ROTOR[0], M.ROTOR[1]) }) }
+  if T.get("rotor2", nil) != nil { setze(T.rotor2(), fn(m) { return m.rotate_y(-dreh * M.ROTOR_SINN).rotate_x(M.ROTOR_NEIGUNG).move(0, M.ROTOR_2[0], M.ROTOR_2[1]) }) }
+  if T.get("heckrotor", nil) != nil { setze(T.heckrotor(), fn(m) { return m.rotate_x(dreh).move(M.HECKROTOR[0], M.HECKROTOR[1], M.HECKROTOR[2]) }) }
+  return nil
+}
+
+fn kameras(M, l = 6.3) { pb.kameras(M, l) }
+
+/// die Kameras für Hubschrauber, l: die Länge des Rumpfs
+fn luft_kameras(M, l = 13.0) {
+  let f = l / 13.0
+  let kam = fn(n, a, z, fov, w = 1600, h = 1000) { model.camera(n, [a[0] * f, a[1] * f, a[2] * f], [z[0] * f, z[1] * f, z[2] * f], fov, w, h) }
+  kam("schraeg", [9.5, 4.2, 12.5], [0.0, 1.8, 0.0], 42)
+  kam("held", [6.0, 1.5, 10.0], [0.2, 1.9, 1.2], 46)
+  kam("seite", [21.0, 2.4, -1.0], [0.0, 2.0, -1.0], 42, 1800, 900)
+  kam("vorn", [0.0, 2.2, 15.0], [0.0, 1.9, 0.0], 34)
+  kam("hinten", [-8.5, 4.2, -14.0], [0.0, 1.9, -2.0], 42)
+  kam("oben", [-4.0, 17.0, -8.0], [0.0, 1.6, -1.0], 50)
+  kam("bug", [2.6, 2.0, 7.4], [0.0, 1.5, 3.6], 48)
+  kam("cockpit", [3.2, 3.6, 5.2], [0.0, 2.1, 2.8], 44)
+  kam("kopf", [2.4, 5.0, 2.6], [0.0, 3.7, 0.0], 42)
+  kam("fluegel", [4.8, 1.6, 3.2], [1.8, 1.4, 0.2], 46)
+  kam("heck", [3.4, 3.4, -9.6], [0.0, 2.6, -7.0], 44)
+  kam("unten", [5.0, 0.4, 6.0], [0.0, 1.4, 0.4], 50)
+}

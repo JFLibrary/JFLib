@@ -1,0 +1,144 @@
+# Fahrzeuge mit Rädern, Gelenken und Rotoren (Experiment)
+
+Was `PANZER.md` für den Kampfpanzer sagt, gilt weiter: der Bezug (Meter, y nach oben, **vorn +z, +x links**, der Boden y = 0), die Dateien je
+Fahrzeug, die Gruppen und ihre Ursprünge, die Panzerung, die zwei Wracks, der Stil, das Prüfen. Hier steht nur, was dazukommt. Das
+Hauptskript ruft `fahrzeug_bau.jfs` statt `panzer_bau.jfs`:
+
+```js
+let bau = import("fahrzeug_bau.jfs")
+bau.bauen(M, T, "Puma", {antrieb: "kette"})   // oder "rad", "luft"
+bau.kameras(M, 7.4)                            // für Hubschrauber luft_kameras(M, Länge des Rumpfs)
+```
+
+Ein reiner Kampfpanzer (T-90M, T-64BV) darf bei `panzer_bau.jfs` bleiben, wenn er kein Gelenk hat; nimmt er `fahrzeug_bau.jfs`, braucht seine
+`NAME_masse.jfs` auch die Schlüssel unter „Immer“.
+
+## Immer: zusätzliche Schlüssel in `NAME_masse.jfs`
+
+```js
+let ANTRIEB = "kette"          // "kette", "rad", "luft"
+let TURM_X = 0.0               // x der Turmmitte (Waffenstationen sitzen oft neben der Mitte)
+let MUENDUNGEN = [[0.0, 0.0, 2.6]]   // jede Mündung im Bezug von rohr; zwei beim Gepard; beim BMP-3 zuerst die 30 mm, dann die 100 mm
+let GELENKE = []               // die beweglichen Teile, unten
+let RAKETEN = []               // wo Lenkflugkörper stecken oder hängen: die Mitte jedes einzelnen
+let RAKETEN_AN = "turm"        // woran: "rumpf", "turm" oder der Name eines Gelenks (des Starters)
+let NEBEL = [[0.9, 0.4, 0.8, 25, 45], ...]   // die Nebelwurfbecher im Bezug des Turms: x, y, z, Gier und Höhe in Grad; [] ohne
+let INSASSEN = [[0.55, 1.35, 0.6, 0], ...]    // wo man jemanden sitzen sieht (offene Fahrzeuge, Cockpits): Hüfte x, y, z, Gier; [] sonst
+```
+
+## Gelenke
+
+Was sich außer Turm, Rohr, Luke und Rädern bewegt: Türen, Rampe, Plane, Starter, Radar, Schild, Baggerarm, Kran, Stützen, Brücke, Cockpithauben,
+Fahrwerk. Jedes ist eine Gruppe `gelenk NAME`, gebaut von `T.gelenk(name)` **im Bezug seines Gelenks** (die Achse durch den Ursprung, so wie es bei
+Wert 0 steht), und eine Zeile:
+
+```js
+let GELENKE = [
+  {name: "rampe", an: "wanne", ort: [0.0, 0.95, -3.55], achse: [1, 0, 0], art: "dreh", von: 0, bis: 112, ruhe: 0, tempo: 45, nutzen: "rampe"},
+  {name: "arm 2", an: "arm 1", ort: [0.0, 0.0, 2.4], achse: [1, 0, 0], art: "dreh", von: -10, bis: 130, ruhe: 118, tempo: 25, nutzen: "arm"},
+]
+```
+
+- `an`: `wanne` (beim Hubschrauber `rumpf`), `turm`, `rohr` oder ein anderes Gelenk; `ort` steht in dessen Bezug. So entstehen Ketten: Ausleger, Stiel,
+  Löffel.
+- `achse`: `[1,0,0]`, `[0,1,0]`, `[0,0,1]` oder eine davon mit −1. `art`: `"dreh"` (Grad), `"schub"` (Meter, ein Ausleger oder Stempel fährt aus), `"dauer"`
+  (dreht ohne Ende, `tempo` Grad je Sekunde: ein Radar).
+- `von`, `bis`: die Anschläge; `ruhe`: so fährt das Fahrzeug; `tempo`: Grad oder Meter je Sekunde.
+- `nutzen`: wer es bewegt. `tuer`, `rampe`, `plane`, `bordwand`, `haube`, `luke`: auf und zu mit einer Taste; `arm`: der Arbeitsplatz, Gelenk für Gelenk in der
+  Reihenfolge der Liste (Schild, Bagger, Kran, Stütze, Winde, Brücke); `werfer`: klappt aus, wenn Lenkflugkörper gewählt sind; `radar`: von selbst;
+  `fahrwerk`: ein beim Fliegen; `rohrstuetze`: weg vor dem Richten.
+- Namen: klein, ohne Umlaute, mit Leerzeichen erlaubt. Kolben und Gestänge, die zwei Teile verbinden, gehören als kurze Stücke zu einem davon (das Spiel
+  streckt nichts); ihre Enden liegen so in Buchsen, dass es bei jeder Stellung gut aussieht.
+
+Bilder: `--param gelenk_rampe=112`, `--param gelenk_arm_2=60` (Leerzeichen werden `_`), `--param auf=1` stellt alle auf `bis`.
+
+## Räder (`antrieb: "rad"`)
+
+Keine Kette: `treibrad`, `leitrad`, `glied`, `stuetzrolle` und ihre Zahlen entfallen; **`BOLZEN_Y = 0`, `AUF_ROLLE = 0`** stehen trotzdem da. `laufrad a` ist ein ganzes
+Rad mit Reifen, Profil und Felge (die Achse entlang x, die Mitte des Reifens x = 0, außen +x; rechts steht dasselbe um 180 Grad gedreht), `laufrad b` nur, wenn
+es zwei Arten gibt (Zwillingsreifen). `schwinge` ist freiwillig: was mit dem Rad auf und ab geht (Achsschenkel, Lenker), im Bezug der Radmitte, innen −x.
+
+```js
+let ACHSEN_Z = [2.10, 0.70, -0.70, -2.10]     // zwei bis vier Achsen, von vorn
+let ROLLEN_ART = ["a", "a", "a", "a"]
+let ROLLE_R = 0.56                            // der Reifen; ROLLE_Y = ROLLE_R
+let ROLLE_Y = 0.56
+let AUS = 0.20
+let EIN = 0.22
+let SPUR = 1.20                               // x der Reifenmitte (der ersten Achse)
+let SPUR_JE = [1.20, 1.20, 1.20, 1.20]        // je Achse
+let REIFEN = 0.36                             // die Breite
+let LENKEN = [1.0, 0.62, 0.0, 0.0]            // je Achse: ihr Anteil am Einschlag (1 ganz, 0 starr, -0.5 gegenläufig)
+let EINSCHLAG = 32                            // ganz, in Grad
+let ANGETRIEBEN = [1, 1, 1, 1]
+let KETTENBREITE = 0.36                       // gleich REIFEN (die Panzerung liest es)
+```
+
+Von Platz zu Platz: der Radkasten lässt dem Rad Raum, bei vollem Einschlag und ganz eingefedert (`--param lenkung=32`). Offene Wagen haben Sitze, Lenkrad,
+Armaturen; Glas heißt `panzer_glas`. Ein Geländewagen und ein Lkw haben dünne Bleche (2 bis 6 mm) in `NAME_panzerung.jfs`: `KOERPER` für Motorhaube, Kabine,
+Pritsche; `MODULE` `motor`, `getriebe`, `tank`, dazu `geschuetz` und `optik` am MG, `turmkranz` am Ring, `munition` eine kleine Kiste.
+Der MG-Ring ist die Gruppe `turm` (Ursprung: die Mitte des Rings), Wiege und MG `rohr`, der Lauf `lauf`.
+
+## Hubschrauber (`antrieb: "luft"`)
+
+| Gruppe | Ursprung |
+| --- | --- |
+| `rumpf` | der Boden y = 0 unter dem Fahrwerk, z = 0 unter dem Hauptrotor; mit Stummelflügeln, Triebwerken, Raketenbehältern, Cockpit innen (Sitze, Instrumententräger, Steuerknüppel, Visier): der Pilot schaut aus dem Modell |
+| `turm`, `rohr`, `lauf` | die Bordkanone: ihr Drehkranz (Ursprung die Mitte; hängt sie unter dem Bug, baut sie sich nach −y), die Schildzapfen, das Rohr |
+| `rotor 1` | der Hauptrotor: Nabe, Gestänge, Blätter, der Kopf im Ursprung, die Drehachse y; ein Blatt nach +z. Die Blätter hängen in Ruhe leicht durch |
+| `rotor 2` | der untere Rotor eines Koaxialhubschraubers |
+| `heckrotor` | seine Nabe, die Achse entlang x; ohne, wo es keinen gibt; ein ummantelter (Fenestron) ebenso |
+| `laufrad a`, `laufrad b` | die Räder des Fahrwerks (a Haupt-, b Bug- oder Heckrad) |
+| `rakete` | **ein** Lenkflugkörper: die Mitte im Ursprung, die Nase nach +z |
+| `antenne` | wo es eine Stabantenne gibt |
+
+```js
+let ANTRIEB = "luft"
+let ROTOR = [3.84, 0.0]          // y, z der Nabe
+let ROTOR_R = 6.5                // bis zur Blattspitze
+let ROTOR_SINN = 1               // von oben gesehen gegen den Uhrzeigersinn: 1, mit ihm: -1
+let ROTOR_NEIGUNG = 3            // der Mast nach vorn geneigt (Grad)
+let ROTOR_2 = [3.1, 0.0]         // oder nil
+let HECKROTOR = [0.35, 2.9, -7.4]     // die Nabe, oder nil
+let HECKROTOR_R = 1.35
+let ACHSEN_Z = [0.9, -6.1]       // die Achsen des Fahrwerks; SPUR_JE: 0 für ein einzelnes Rad in der Mitte
+let SPUR_JE = [1.0, 0.0]
+let ROLLEN_ART = ["a", "b"]      // ein einzelnes Rad in der Mitte wird nur einmal gesetzt
+let ROLLE_R = 0.35               // das Rad a; ROLLE_R_B das andere
+let ROLLE_Y = 0.35
+let ROLLE_R_B = 0.25
+let PILOT = [0.0, 2.15, 1.7]     // sein Auge
+let SCHUETZE = [0.0, 1.75, 3.2]  // das des Schützen
+let OPTIK = [0.0, 1.35, 4.9]     // das Visier in der Nase (im Bezug des Rumpfs, nicht des Rohrs), knapp vor seinem Fenster
+let BEHAELTER = [[2.0, 1.35, 0.6, 19], ...]   // ungelenkte Raketen: die Vorderseite jedes Behälters x, y, z und wie viele darin sind
+let WANNE_MITTE / WANNE_HALB     // der Quader des Rumpfs bis zum Ende der Kabine (ohne Heckausleger)
+let HECK_MITTE / HECK_HALB       // der Quader des Auslegers mit Leitwerk
+let TRIEBWERK = [[0.9, 3.0, -1.6], [-0.9, 3.0, -1.6]]   // wo das Abgas austritt
+```
+
+Die Schlüssel des Laufwerks, die es hier nicht gibt (SPUR, ARM..., GLIEDER...), entfallen; `DACH`, `TURM_X`, `TURM_Z`, `ZAPFEN`, `MUENDUNG`, `RUECKLAUF`,
+`TURM_MITTE`, `TURM_HALB` beschreiben die Bordkanone. Wo im Rumpf ein Rad der ersten Art zweimal steht (`SPUR_JE` über 0), steht es links und rechts.
+
+Fürs Spiel sind die Scheiben **durchsichtig** (`panzer_glas` ist es nicht: nimm ein eigenes Material `NAME_scheibe` mit `alpha`, siehe `stilprobe/material.jfs` oder das
+Glas der Autos), damit man Piloten sieht und hinausschauen kann. Die Hauben sind Gelenke (`nutzen: "haube"`), das einziehbare Fahrwerk ebenso
+(`"fahrwerk"`; das Rad gehört dann zur Gruppe des Gelenks und nicht zu `laufrad`).
+
+`NAME_panzerung.jfs`: `KOERPER` mit den Gruppen `wanne` (der Rumpf) und `turm` (die Kanone); dünn: Haut 3 bis 5 mm, Cockpitwanne 10 bis 25 mm, Triebwerksverkleidung.
+`MODULE` (Gruppe `wanne`): `motor` (zwei Triebwerke), `getriebe` (unter dem Rotorkopf), `tank`, `munition`, `rotor` (der Kopf), `heckrotor` (mit seiner Welle im
+Ausleger), `cockpit` (zwei), `optik` (die Nase); `geschuetz` und `turmkranz` an der Kanone.
+
+Die Wracks (`{wanne: …, turm: …}`, beide im Bezug des Rumpfs): `wanne` der Rumpf mit allem, was an ihm bleibt, `turm` der **abgebrochene Heckausleger** mit
+Leitwerk und Heckrotor; das Spiel kann ihn getrennt legen. `beschaedigt`: hart gelandet, Fahrwerk eingeknickt, Blätter verbogen und abgebrochen, Einschüsse,
+Scheiben gesprungen, eine Haube weg. `ausgebrannt`: das Gerippe mit verbogenen Spanten, geschmolzene Haut (Aluminium fließt als Pfütze), Triebwerke und
+Rotorkopf als Klumpen darin, Blätter als verkohlte Streifen.
+
+| | Dreiecke |
+| --- | --- |
+| Hubschrauber heil mit `teile=1` | höchstens 110 000 (ein Rotor höchstens 9 000, eine Rakete höchstens 900) |
+| Radfahrzeug heil mit `teile=1` | höchstens 90 000 (ein Rad höchstens 6 000) |
+| ein Wrack | höchstens 170 000 |
+
+## Prüfen
+
+Wie in `PANZER.md`; dazu jedes Gelenk an beiden Anschlägen und in der Mitte, die Räder bei vollem Einschlag (`--param lenkung=1` mal `EINSCHLAG`), der Rotor über dem
+Heck (`--param rotor=…`): nichts stößt an. `--pruefen` ergibt immer **0 Befunde**.
