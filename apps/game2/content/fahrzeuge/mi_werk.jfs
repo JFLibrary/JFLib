@@ -34,6 +34,11 @@ fn huelle(ringe, glatt = 35, start = "ngon", ende = "ngon") {
   return (m.check().outward ? m : m.flip()).smooth(glatt)
 }
 fn zwei(m) { return geom.merge(m, m.mirror("x")) }
+/// die UV eines gefleckten Anstrichs: alles, was nicht fast waagerecht liegt, von der Seite her, so läuft er über die Kanten der Bleche hinweg
+/// (hoch: so viel höher im Muster, flach: von der Seite gilt, was steiler ist als das)
+fn tarn(m, hoch = 0.0, flach = 0.42) { return m.move(0, hoch, 0).scale(flach, 1, 1).uv(1).scale(1 / flach, 1, 1).move(0, -hoch, 0) }
+/// dasselbe für eine liegende Fläche (Flügel, Höhenflosse), von oben her
+fn tarn_flach(m, hoch = 0.0) { return m.rotate_x(90).move(0, hoch, 0).uv(1).move(0, -hoch, 0).rotate_x(-90) }
 
 /// die Werte aus fest zwischen a und b, dazwischen gleiche Schritte, keiner länger als schritt; a und b sind dabei
 fn teiler(a, b, fest, schritt) {
@@ -254,7 +259,7 @@ fn rotorhals(o, m) {
   let rund = fn(p, n = 12) { return um_z(p, n, 35) }
   if o.get("weich", false) {
     // eine breite, flache Hülse aus Titan um das Lager, vorn verjüngt zum Beschlag
-    t.push(teil(geom.prism([[-0.155, r + 0.02], [0.155, r + 0.02], [0.150, r + 0.26], [0.088, g - 0.12], [0.088, g + 0.10], [-0.088, g + 0.10], [-0.088, g - 0.12], [-0.150, r + 0.26]], 0.150).bevel(0.030, 1).move(0, -0.075, 0), m.kopf, "huelse"))
+    t.push(teil(geom.prism([[-0.155, r + 0.02], [0.155, r + 0.02], [0.150, r + 0.26], [0.080, g - 0.11], [-0.080, g - 0.11], [-0.150, r + 0.26]], 0.150).bevel(0.030, 1).move(0, -0.075, 0), m.kopf, "huelse"))
     t.push(teil(rund([[0, r - 0.10], [0.105, r - 0.10], [0.118, r - 0.06], [0.104, r - 0.02], [0.118, r + 0.03], [0, r + 0.03]], 12), m.gummi, "lager"))
   } else {
     // das Schlaggelenk: zwei Laschen der Nabe um einen Querbolzen, das Schwenkgelenk: ein stehender Bolzen, dahinter die Hülse der Blattverstellung

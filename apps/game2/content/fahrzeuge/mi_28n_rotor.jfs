@@ -1,0 +1,57 @@
+// (Experiment) Die Rotoren der Mi-28N: der Hauptrotor (rotor 1) mit fünf Blättern, die Spitzen gepfeilt, an einem Kopf mit Elastomerlagern in breiten Hülsen
+// (mi_werk.jfs), durch seinen hohlen Mast geht das feste Rohr des Radars; der Heckrotor: zwei Paare von Blättern hintereinander, die sich als flaches X kreuzen
+// (35 und 145 Grad).  Der Bezug: die Mitte der Nabe, die Drehachse y (beim Heckrotor x), ein Blatt nach +z (beim Heckrotor nach +y).
+
+let M = import("mi_28n_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let mi = import("mi_werk.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let KOPF = "mi_28n_kopf"
+let PLATTE = "mi_28n_lack"
+let BLANK = "mi_28n_blank"
+let BLATT = "mi_28n_blatt"
+let NASE = "mi_28n_nase"
+let MATS = {kopf: KOPF, blank: BLANK, gummi: "mi_28n_gummi", blatt: BLATT, nase: NASE, band: "mi_28n_gelb"}
+
+/// die Werte eines Blatts (luft_werkzeug.blatt)
+fn werte() { return {R: M.ROTOR_R, wurzel: 1.950, tiefe: 0.670, dicke: 0.105, sinn: M.ROTOR_SINN, anstell: 8, schraenkung: 8, durchhang: 0.280, pfeil_ab: 7.950, pfeil: 0.300} }
+let GRIFF = 1.050
+let KOPFMASS = {r: 0.300, h: 0.140, griff: 1.050, sinn: M.ROTOR_SINN, horn: -0.360, taumel: 0.310, mast: 0.130, unten: -0.700, loch: 0.078, weich: true}
+fn hals() { return mi.rotorhals(KOPFMASS, MATS) }
+fn kopf() { return mi.rotornabe(KOPFMASS, MATS) }
+fn rotor1() { return lw.teile(mi.fuenf(mi.rotorblatt(werte(), GRIFF, MATS) + hals()) + kopf(), "rotor 1") }
+
+// ---- der Heckrotor: die Finne liegt bei +x
+let PAARE = [[0, -0.052], [35, 0.052]]     // [Winkel, x] der zwei Paare
+/// ein Blatt nach +y -> [Blatt, Nase]; r1: da ist es abgebrochen
+fn heckblatt(r1 = 0.0) {
+  let R = r1 > 0 ? r1 : M.HECKROTOR_R
+  let s = fn(r, c, d, w) { let a = vec(math.sin_deg(w), 0, math.cos_deg(w)); return [vec(0, r, 0) + a * (c * 0.30), vec(0, r, 0) - a * (c * 0.70), d, [math.cos_deg(w), 0, -math.sin_deg(w)]] }
+  let l = [s(0.330, 0.110, 0.040, 8), s(0.420, 0.190, 0.032, 8), s(0.520, 0.240, 0.029, 8), s(math.min(1.200, R - 0.06), 0.240, 0.025, 5)]
+  if r1 == 0 { l += [s(R - 0.050, 0.240, 0.021, 3), s(R, 0.170, 0.009, 2)] } else { l.push(s(R, 0.238, 0.023, 4)) }
+  return [teil(lw.fluegel(l, 6), BLATT, "blatt"), teil(lw.nasenleiste([l[2], l[3], s(R - 0.06, 0.240, 0.0215, 3)], 0.10, 0.0025, 4), NASE, "blattnase")]
+}
+fn heckkopf() {
+  let t = []
+  t.push(teil(um_x([[0, -0.225], [0.046, -0.225], [0.046, -0.115], [0.074, -0.108], [0.074, -0.004], [0.048, 0.000], [0.074, 0.004], [0.074, 0.106], [0.052, 0.116], [0.036, 0.145], [0, 0.150]], 18, 35).mirror("x"), KOPF, "nabe"))
+  let a = []
+  let b = []
+  for p in PAARE { for s in [0, 180] {
+    let hin = fn(m) { return m.move(p[1], 0, 0).rotate_x(p[0] + s) }
+    a.push(hin(geom.merge(kiste(-0.028, 0.030, -0.054, 0.028, 0.180, 0.054).bevel(0.008, 1), kiste(-0.034, 0.160, -0.042, 0.034, 0.380, 0.042).bevel(0.010, 1))))
+    b.push(hin(geom.merge([um_x([[0, -0.044], [0.012, -0.044], [0.012, 0.044], [0, 0.044]], 7).move(0, y, 0) for y in [0.220, 0.335]])))
+    b.push(hin(wz.rohr_durch(0.009, [[0.0, 0.205, 0.030], [0.0, 0.205, 0.088], [p[1] > 0 ? 0.052 : -0.052, 0.090, 0.074]], 6)))
+  } }
+  t.push(teil(geom.merge(a), PLATTE, "wippen"))
+  t.push(teil(geom.merge(b), BLANK, "bolzen"))
+  t.push(teil(geom.merge(um_x([[0, 0.100], [0.096, 0.100], [0.102, 0.108], [0.096, 0.118], [0, 0.118]], 15, 35), um_x([[0, -0.118], [0.096, -0.118], [0.102, -0.108], [0.096, -0.100], [0, -0.100]], 15, 35)), KOPF, "spinne"))
+  return t
+}
+fn heckrotor() {
+  let l = heckkopf()
+  for t in heckblatt() { l.push(teil(geom.merge([t.m.move(p[1], 0, 0).rotate_x(p[0] + s) for p in PAARE for s in [0, 180]]), t.mat, t.name)) }
+  return lw.teile(l, "heckrotor")
+}

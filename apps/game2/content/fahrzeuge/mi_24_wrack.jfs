@@ -238,7 +238,7 @@ let VERKOHLT = {blatt: KOHLE, nase: STAHLB, band: KOHLE, faser: KOHLE}
 /// was bei dem Brand aus jedem Material wird ("": es ist fort)
 let FEUER = {"mi_24_hell_lack": LB, "mi_24_dunkel_lack": VL, "mi_24_bauch_lack": BB, "mi_24_teile_lack": VL, "mi_24_waffe_lack": RIPPE, "mi_24_flugkoerper": RIPPE, "mi_24_radom": KOHLE, "mi_24_blatt": KOHLE, "mi_24_nase": STAHLB, "mi_24_gelb": "", "mi_24_weiss": "",
   "mi_24_kopf": STAHLB, "mi_24_blank": STAHLB, "mi_24_rohr": STAHLB, "mi_24_scheibe": "", "mi_24_sprung": "", "mi_24_gummi": "", "mi_24_innen": RIPPE, "mi_24_kabine": RIPPE, "mi_24_tafel": RIPPE, "mi_24_schirm": RUSS, "mi_24_bild": "", "mi_24_polster": "", "mi_24_gurt": "",
-  "mi_24_hitze": STAHLB, "mi_24_gruen": "", "mi_24_orange": "", "panzer_dunkel": RUSS, "panzer_optik": RUSS, "panzer_rot": "", "panzer_glas": ""}
+  "mi_24_hitze": STAHLB, "mi_24_gruen": "", "panzer_dunkel": RUSS, "panzer_optik": RUSS, "panzer_rot": "", "panzer_glas": ""}
 fn _verbrannt(liste) { return wr.getauscht(liste, FEUER) }
 
 /// wie das Gerippe zusammengesunken ist: Hauben und Dach hängen durch, die linke Seite ist ausgebaucht
