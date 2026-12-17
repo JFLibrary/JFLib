@@ -206,15 +206,32 @@ fn cloud_mean(a: f32, b: f32) -> f32 {
     return (ib - ia) / (b - a);
 }
 
+// cloud_puffs through a window (cloud_heap)
+fn cloud_puffs_seen(q: vec2f, across: vec2f, along: vec2f) -> f32 {
+    let k = air.cloud_n.x;
+    return textureSampleGrad(air_noise, air_rep, q * k + air.cloud_n.yz, across * k, along * k).x;
+}
+
 // the field at the share f of the layer along the ray (z; x, y: the place).  The finer heaps come from two planes of the noise, either
 // leaning another way: they change with the height as they do across, and no edge stands straight up
-fn cloud_heap(d: vec3f, f: f32, lod: f32, heaps: f32) -> vec3f {
+//
+// The layer is seen at a slant: from one step to the next the place moves far along the view and hardly across it.  What is finer than that
+// on the way would show once for every step, one under the other, and fray the edges like a comb.  So the noise is read through a window as
+// long as a step along the view (`along`, metres) and as wide as a pixel across (`across`): the sampler's anisotropic filter; the heaps, which
+// cost twice as much, from a coarser level (`heaps`)
+//
+// least: below this the place cannot be in a cloud (the heaps add 0.22 at most): then without them
+fn cloud_heap(d: vec3f, f: f32, across: vec2f, along: vec2f, heaps: f32, least: f32) -> vec3f {
     let q = air.eye.xz + d.xz * cloud_way(air.sun_h.z + f * air.cloud.y, d.y);
+    let puffs = cloud_puffs_seen(q, across, along);
+    if puffs + 0.22 < least {
+        return vec3f(q, puffs - 0.22);
+    }
     let w = (q * air.cloud_n.x + air.cloud_n.yz) * 4.0;
     let h = f * air.cloud.y * air.cloud_n.x * 4.0;
     let fine = textureSampleLevel(air_noise, air_rep, vec2f(w.x, 0.75 * w.y + h), heaps).y
         + textureSampleLevel(air_noise, air_rep, vec2f(w.y + 0.37, h + 0.61 - 0.75 * w.x), heaps).y;
-    return vec3f(q, cloud_puffs(q, lod) + (fine - 1.0) * 0.22);
+    return vec3f(q, puffs + (fine - 1.0) * 0.22);
 }
 
 fn clouds_at(d: vec3f, nu: f32, noise: f32) -> Puffs {
@@ -227,15 +244,32 @@ fn clouds_at(d: vec3f, nu: f32, noise: f32) -> Puffs {
         return out;
     }
     let thick = air.cloud.y;
-    // a pixel's width on the layer (the geometric mean of across and along) in texels of the first tile
-    let wide = cloud_way(air.sun_h.z + 0.4 * thick, d.y) * air.fwd.w / sqrt(max(d.y, 0.02));
-    let lod = clamp(log2(max(wide * air.cloud_n.x * 512.0, 1.0)), 0.0, 8.0);
+    // a pixel's width on the layer, across the view and (longer: at a slant) along it
+    let wide = cloud_way(air.sun_h.z + 0.4 * thick, d.y) * air.fwd.w;
+    let low = max(d.y, 0.02);
     let steps = 1.0 / f32(n);
-    // (the heaps no finer than a step sees; the finest grain of the edge is the ray's own, one for all steps)
-    let heaps = max(lod + 2.0, log2(max(thick * air.cloud_n.x * 2048.0 * steps, 1.0)));
+    let ahead = d.xz / max(length(d.xz), 1e-3);
+    let across = vec2f(-ahead.y, ahead.x) * (1.5 * wide);
+    let high = thick * steps;
+    let shade = clamp(log2(max(0.5 * high / low * air.cloud_n.x * 512.0, 1.0)), 0.0, 4.0);
+    let along = ahead * min(max(1.2 * high / low, 2.0 * wide / low), 4000.0);
     // (and the large tile, which hardly changes over the layer's thickness)
     let mid = air.eye.xz + d.xz * cloud_way(air.sun_h.z + 0.3 * thick, d.y);
-    let own = (textureSampleLevel(air_noise, air_rep, (mid * air.cloud_n.x + air.cloud_n.yz) * 7.0, lod + 2.8).y - 0.5) * 0.055 + cloud_large(mid);
+    let heaps = clamp(log2(max(0.2 * length(along) * air.cloud_n.x * 2048.0, 1.0)), 0.0, 9.0);
+    // most of the sky is clear: three coarse looks along the way tell where no cloud can be
+    let large = cloud_large(mid);
+    let coarse = clamp(log2(max(0.35 * thick / low * air.cloud_n.x * 512.0, 1.0)), 0.0, 5.0);
+    var most = 0.0;
+    for (var i = 0u; i < 3u; i++) {
+        let f = 0.12 + 0.38 * f32(i);
+        most = max(most, cloud_puffs(air.eye.xz + d.xz * cloud_way(air.sun_h.z + f * thick, d.y), coarse) - cloud_edge(f));
+    }
+    if most + large + 0.30 < 0.0 {
+        return out;
+    }
+    // (the finest grain of the edge is the ray's own, one for all steps; as coarse as it is seen at a slant)
+    let own_lod = clamp(log2(max(wide / low * air.cloud_n.x * 3584.0, 1.0)) + 0.4, 0.0, 9.0);
+    let own = (textureSampleLevel(air_noise, air_rep, (mid * air.cloud_n.x + air.cloud_n.yz) * 7.0, own_lod).y - 0.5) * 0.085 + large;
     // towards the sun by a part of the thickness: how much cloud lies before a point
     let lean = air.sun.xz / max(air.sun.y, 0.18) * (0.22 * thick);
     let glow = min(air_phase(nu, 0.55) * 4.0 * AIR_PI, 4.0);
@@ -244,14 +278,14 @@ fn clouds_at(d: vec3f, nu: f32, noise: f32) -> Puffs {
     var way = 0.0;
     // between two places along the ray the field goes evenly: no steps show, and the noise only moves the places a little
     var f0 = 0.0;
-    var g0 = (cloud_heap(d, 0.0, lod, heaps).z + own - cloud_edge(0.0)) * air.cloud.w;
+    var g0 = (cloud_heap(d, 0.0, across, along, heaps, cloud_edge(0.0) - own).z + own - cloud_edge(0.0)) * air.cloud.w;
     for (var i = 0u; i < n; i++) {
         let f1 = min((f32(i) + 0.75 + 0.5 * noise) * steps, 1.0);
-        let h = cloud_heap(d, f1, lod, heaps);
+        let h = cloud_heap(d, f1, across, along, heaps, cloud_edge(f1) - own);
         let g1 = (h.z + own - cloud_edge(f1)) * air.cloud.w;
         let dense = cloud_mean(g0, g1);
         if dense > 0.0 {
-            let before = max(cloud_puffs(h.xy + lean, lod) + own - cloud_edge(f1 + 0.2), 0.0);
+            let before = max(cloud_puffs(h.xy + lean, shade) + own - cloud_edge(f1 + 0.2), 0.0);
             let sun = exp(-before * air.cloud_sky.w);
             let light = air.cloud_sun.xyz * (sun * mix(1.0, glow, 0.2)) + mix(air.cloud_land.xyz, air.cloud_sky.xyz, 0.4 + 0.6 * f1);
             let here = left * (1.0 - exp(-dense * air.cloud_sun.w * thick * (f1 - f0) / max(d.y, 0.12)));

@@ -16,7 +16,7 @@ use physics::math::sincos;
 use physics::{Iso, Quat, Vec3};
 
 use crate::bilder::{ansicht, aufloesung, speichern, Studio};
-use crate::szene::Tageszeit;
+use crate::szene::{Tageszeit, Wetter};
 use crate::out;
 
 const GRAD: f64 = core::f64::consts::PI / 180.0;
@@ -150,6 +150,11 @@ pub fn stellen(s: &mut Spiel, wie: usize) -> bool {
     true
 }
 
+/// the time of day of the pictures (`--zeit`)
+fn zeit() -> Tageszeit {
+    crate::arg("--zeit").and_then(|s| Tageszeit::aus(&s)).unwrap_or(Tageszeit::Morgen)
+}
+
 /// -> None: other pictures than the jet's are wanted as well; Some: how it ended
 pub fn bilder(dir: &str) -> Option<i32> {
     let nur: Option<Vec<String>> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect());
@@ -189,7 +194,7 @@ impl Foto<'_> {
         if !self.will(name) {
             return Ok(());
         }
-        st.bild(Tageszeit::Morgen);
+        st.bild(zeit());
         let alt = st.sz.bild.fov;
         st.sz.bild.im_panzer = false;
         st.sz.bild.ansicht = ansicht(auge, ziel);
@@ -206,7 +211,7 @@ impl Foto<'_> {
             return Ok(());
         }
         for k in 0..30 {
-            st.tick(&Eingabe { platz: (k == 0).then_some(platz as u8), ..Eingabe::default() }, Tageszeit::Morgen)?;
+            st.tick(&Eingabe { platz: (k == 0).then_some(platz as u8), ..Eingabe::default() }, zeit())?;
         }
         let img = st.bild_lesen(1)?;
         self.fehler += u32::from(!speichern(self.dir, name, &img, self.w, self.h));
@@ -218,6 +223,7 @@ fn lauf_bilder(dir: &str, nur: Option<&[String]>) -> Result<u32, String> {
     let (w, h) = aufloesung();
     let t0 = plat::time_us();
     let mut st = Studio::munster(w, h)?;
+    st.sz.bild.wetter = crate::arg("--wetter").and_then(|s| Wetter::aus(&s)).unwrap_or(Wetter::Klar);
     out(&format!("  bereit nach {:.1} s\n", (plat::time_us() - t0) as f64 / 1e6));
     let mut f = Foto { dir, nur, w, h, fehler: 0 };
     let i = nr(&st.s).ok_or("kein Jet auf dem Platz")?;
@@ -248,7 +254,7 @@ fn lauf_bilder(dir: &str, nur: Option<&[String]>) -> Result<u32, String> {
         let hin = richtung(0.0, 9.0);
         mit(&mut st.s, i, |j| j.ziel = hin);
         for _ in 0..24 {
-            st.tick(&Eingabe { vor: 1.0, platz: Some(2), ..Eingabe::default() }, Tageszeit::Morgen)?;
+            st.tick(&Eingabe { vor: 1.0, platz: Some(2), ..Eingabe::default() }, zeit())?;
         }
         let o = iso(&st.s, i);
         f.von(&mut st, "jet_start", o.pos + Vec3::new(13.0, -4.0, 21.0), o.pos + Vec3::new(0.0, 1.5, -2.0), 52.0)?;
@@ -258,7 +264,7 @@ fn lauf_bilder(dir: &str, nur: Option<&[String]>) -> Result<u32, String> {
         for (k, n) in ["jet_start_fahrwerk_1", "jet_start_fahrwerk_2"].into_iter().enumerate() {
             fliegt(&mut st.s, Vec3::new(BAHN_X, 160.0, -600.0), [0.0, 8.0, 0.0], 115.0, 1.2, true, [0.0, 12.0]);
             mit(&mut st.s, i, |j| (j.unten, j.fahrwerk) = (false, [0.62, 0.36][k]));
-            st.tick(&Eingabe::default(), Tageszeit::Morgen)?;
+            st.tick(&Eingabe::default(), zeit())?;
             let o = iso(&st.s, i);
             f.von(&mut st, n, a(&o, 5.5, -2.5, 9.0), a(&o, 0.0, 1.2, 0.0), 50.0)?;
         }
@@ -267,7 +273,7 @@ fn lauf_bilder(dir: &str, nur: Option<&[String]>) -> Result<u32, String> {
     if f.will("jet_kurve") {
         stellen(&mut st.s, 3);
         for _ in 0..30 {
-            st.tick(&Eingabe { platz: Some(2), ..Eingabe::default() }, Tageszeit::Morgen)?;
+            st.tick(&Eingabe { platz: Some(2), ..Eingabe::default() }, zeit())?;
         }
         let o = iso(&st.s, i);
         f.von(&mut st, "jet_kurve", a(&o, -9.0, 7.0, 17.0), a(&o, 0.0, 1.0, 0.0), 52.0)?;
@@ -283,7 +289,7 @@ fn lauf_bilder(dir: &str, nur: Option<&[String]>) -> Result<u32, String> {
         f.von(&mut st, "jet_landung_seite", o.pos + Vec3::new(17.0, 3.0, -12.0), o.pos + Vec3::new(0.0, 1.5, 0.0), 48.0)?;
         stellen(&mut st.s, 5);
         for _ in 0..40 {
-            st.tick(&Eingabe { bremse: true, ..Eingabe::default() }, Tageszeit::Morgen)?;
+            st.tick(&Eingabe { bremse: true, ..Eingabe::default() }, zeit())?;
         }
         let o = iso(&st.s, i);
         f.von(&mut st, "jet_landung_schirm", o.pos + Vec3::new(-19.0, 5.0, -6.0), o.pos + Vec3::new(0.0, 1.5, 9.0), 62.0)?;
@@ -293,19 +299,19 @@ fn lauf_bilder(dir: &str, nur: Option<&[String]>) -> Result<u32, String> {
     if f.will("jet_waffen") {
         stellen(&mut st.s, 3);
         for k in 0..70 {
-            st.tick(&Eingabe { nebel: k % 12 == 0, platz: Some(2), ..Eingabe::default() }, Tageszeit::Morgen)?;
+            st.tick(&Eingabe { nebel: k % 12 == 0, platz: Some(2), ..Eingabe::default() }, zeit())?;
         }
         let o = iso(&st.s, i);
         f.von(&mut st, "jet_waffen_fackeln", a(&o, 12.0, 9.0, 24.0), a(&o, 0.0, 0.0, -14.0), 58.0)?;
         stellen(&mut st.s, 7);
         for k in 0..42 {
-            st.tick(&Eingabe { feuer: k == 0, platz: Some(2), ..Eingabe::default() }, Tageszeit::Morgen)?;
+            st.tick(&Eingabe { feuer: k == 0, platz: Some(2), ..Eingabe::default() }, zeit())?;
         }
         let o = iso(&st.s, i);
         f.von(&mut st, "jet_waffen_flugkoerper", a(&o, -9.0, 3.5, -16.0), a(&o, 0.0, 0.0, 30.0), 55.0)?;
         stellen(&mut st.s, 8);
         for k in 0..36 {
-            st.tick(&Eingabe { feuer: k == 0, platz: Some(2), ..Eingabe::default() }, Tageszeit::Morgen)?;
+            st.tick(&Eingabe { feuer: k == 0, platz: Some(2), ..Eingabe::default() }, zeit())?;
         }
         let o = iso(&st.s, i);
         f.von(&mut st, "jet_waffen_bombe", a(&o, 11.0, 0.5, 9.0), a(&o, 0.0, -2.5, 0.0), 58.0)?;
@@ -323,7 +329,7 @@ fn lauf_bilder(dir: &str, nur: Option<&[String]>) -> Result<u32, String> {
             let mut zeiten: Vec<(u64, u64)> = Vec::new();
             for k in 0..150 {
                 st.s.tick(&Eingabe::default());
-                st.bild(Tageszeit::Morgen);
+                st.bild(zeit());
                 let weg = richtung(kurs, 0.0) * (if n == "Vorfeld" { 0.1 } else { 3.6 } * k as f64);
                 st.sz.bild.im_panzer = false;
                 st.sz.bild.ansicht = ansicht(a + weg, a + weg + richtung(kurs, neigt) * 100.0);
@@ -352,21 +358,21 @@ fn lauf_bilder(dir: &str, nur: Option<&[String]>) -> Result<u32, String> {
             p.schaden.brennt = 0.5;
         }
         for _ in 0..70 {
-            st.tick(&Eingabe { platz: Some(2), ..Eingabe::default() }, Tageszeit::Morgen)?;
+            st.tick(&Eingabe { platz: Some(2), ..Eingabe::default() }, zeit())?;
         }
         let o = iso(&st.s, i);
         f.von(&mut st, "jet_ende_brennt", a(&o, 13.0, 5.0, 16.0), a(&o, 0.0, 0.5, -8.0), 58.0)?;
-        st.tick(&Eingabe { benutzen: true, ..Eingabe::default() }, Tageszeit::Morgen)?;
-        st.tick(&Eingabe::default(), Tageszeit::Morgen)?;
-        st.tick(&Eingabe { benutzen: true, ..Eingabe::default() }, Tageszeit::Morgen)?;
+        st.tick(&Eingabe { benutzen: true, ..Eingabe::default() }, zeit())?;
+        st.tick(&Eingabe::default(), zeit())?;
+        st.tick(&Eingabe { benutzen: true, ..Eingabe::default() }, zeit())?;
         for _ in 0..26 {
-            st.tick(&Eingabe::default(), Tageszeit::Morgen)?;
+            st.tick(&Eingabe::default(), zeit())?;
         }
         if let Some(x) = st.s.schirm {
             f.von(&mut st, "jet_ende_sitz", x.ort + Vec3::new(8.0, 4.0, 12.0), x.ort + Vec3::new(0.0, 0.0, -4.0), 60.0)?;
         }
         for _ in 0..60 * 4 {
-            st.tick(&Eingabe::default(), Tageszeit::Morgen)?;
+            st.tick(&Eingabe::default(), zeit())?;
         }
         if let Some(x) = st.s.schirm {
             f.von(&mut st, "jet_ende_schirm", x.ort + Vec3::new(9.0, 3.0, 14.0), x.ort + Vec3::new(0.0, 4.0, 0.0), 60.0)?;
@@ -381,7 +387,7 @@ fn lauf_bilder(dir: &str, nur: Option<&[String]>) -> Result<u32, String> {
         }
         let o = iso(&st.s, i);
         for _ in 0..120 {
-            st.tick(&Eingabe::default(), Tageszeit::Morgen)?;
+            st.tick(&Eingabe::default(), zeit())?;
         }
         f.von(&mut st, "jet_ende_wrack", o.pos + Vec3::new(13.0, 7.0, 16.0), o.pos + Vec3::new(0.0, 0.5, 0.0), 55.0)?;
         f.von(&mut st, "jet_ende_wrack_weit", o.pos + Vec3::new(60.0, 40.0, 80.0), o.pos, 55.0)?;

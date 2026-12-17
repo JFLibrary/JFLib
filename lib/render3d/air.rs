@@ -75,14 +75,14 @@ impl Air {
     /// a summer's day's air under a sun of this illuminance above the atmosphere: no fog, no clouds, the costs of GpuClass::High
     pub const fn new(sun: [f32; 3]) -> Air {
         Air { sun, disc: 0.0093, disc_light: 120.0, ground: 0.0, land: [0.10, 0.12, 0.06], rayleigh: 1.0, haze: 4.0e-5, haze_height: 1200.0, haze_tint: [0.8, 1.0, 1.25], haze_albedo: 0.92,
-              haze_forward: 0.76, ozone: 1.0, multiple: 1.0, fog: None, clouds: None, cloud_steps: 10, fog_steps: 6, shafts: true }
+              haze_forward: 0.76, ozone: 1.0, multiple: 1.0, fog: None, clouds: None, cloud_steps: 8, fog_steps: 6, shafts: true }
     }
 
-    /// what a GPU of this class affords: High the clouds in 10 steps, the fog in 6 with the sun's shafts; Medium 6 and 4 without
+    /// what a GPU of this class affords: High the clouds in 8 steps, the fog in 6 with the sun's shafts; Medium 6 and 4 without
     /// them; Low 3, the fog in one step; Software neither clouds nor banks of fog
     pub const fn for_class(self, class: GpuClass) -> Air {
         let (cloud_steps, fog_steps, shafts) = match class {
-            GpuClass::High => (10, 6, true),
+            GpuClass::High => (8, 6, true),
             GpuClass::Medium => (6, 4, false),
             GpuClass::Low => (3, 0, false),
             GpuClass::Software => (0, 0, false),
@@ -869,7 +869,9 @@ impl Shared {
     pub(crate) fn new(dev: &Device) -> Result<Shared> {
         let ubo = dev.create_buffer(&BufferDesc { size: AIR_BYTES, usage: BufferUsage::UNIFORM, memory: MemoryKind::Device })?;
         let noise = texture(dev, &[vec![0; 4]], 1, 1, Format::Rgba8Unorm)?;
-        let rep = dev.create_sampler(&SamplerDesc { address: [AddressMode::Repeat; 3], ..SamplerDesc::LINEAR })?;
+        // (clouds low over the horizon: air.wgsl cloud_heap)
+        let anisotropy = if dev.features().anisotropy { (dev.limits().max_anisotropy as u16).clamp(1, 4) } else { 1 };
+        let rep = dev.create_sampler(&SamplerDesc { address: [AddressMode::Repeat; 3], anisotropy, ..SamplerDesc::LINEAR })?;
         Ok(Shared { ubo, noise, rep, made: false })
     }
 }

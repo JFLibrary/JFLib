@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 
 use game2_core::munster::Gelaende;
 use game2_core::spiel::DT;
-use physics::math::clamp;
+use physics::math::{clamp, sqrt};
 use render3d::effects::{Effect, Effects};
 use render3d::{Light, Scene};
 
@@ -51,6 +51,12 @@ impl Rauch {
     pub fn lichter(&mut self, s: &mut Scene, lang: f64, auge: [f64; 3]) -> gpu::Result<()> {
         let mut l = self.fx.frame(s, lang, auge, LICHTER)?;
         l.append(&mut self.eigene);
+        // (at dusk the picture is exposed many times as long: a fire that lights its surroundings by day would wash them out)
+        let k = 1.0 / s.exposure().max(1.0) as f64;
+        let k = (sqrt(k) * sqrt(sqrt(k))) as f32;
+        for x in &mut l {
+            x.intensity *= k;
+        }
         if !l.is_empty() || self.leuchtet {
             self.leuchtet = !l.is_empty();
             l.splice(0..0, self.lampen.iter().copied());

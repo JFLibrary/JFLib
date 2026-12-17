@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [dfg.rs](#render3ddfgrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -123,7 +123,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [dxf](#dxf) -- DXF import (ASCII): tables, blocks and entities of model space, without a GPU
   <br>[lib.rs](#dxf-crate-root) · [src/fonts.rs](#dxfsrcfontsrs) · [src/mtext.rs](#dxfsrcmtextrs) · [src/strings.rs](#dxfsrcstringsrs)
 - [physics](#physics) -- Collision, deterministic queries and rigid bodies with joints for games
-  <br>[src/bvh.rs](#physicssrcbvhrs) · [src/character.rs](#physicssrccharacterrs) · [src/gjk.rs](#physicssrcgjkrs) · [src/hull.rs](#physicssrchullrs) · [src/joint.rs](#physicssrcjointrs) · [src/mass.rs](#physicssrcmassrs) · [src/math.rs](#physicssrcmathrs) · [src/mesh.rs](#physicssrcmeshrs) · [src/query.rs](#physicssrcqueryrs) · [src/shape.rs](#physicssrcshapers) · [src/sim.rs](#physicssrcsimrs) · [src/tree.rs](#physicssrctreers) · [src/vehicle.rs](#physicssrcvehiclers) · [src/world.rs](#physicssrcworldrs)
+  <br>[src/bvh.rs](#physicssrcbvhrs) · [src/character.rs](#physicssrccharacterrs) · [src/gjk.rs](#physicssrcgjkrs) · [src/heights.rs](#physicssrcheightsrs) · [src/hull.rs](#physicssrchullrs) · [src/joint.rs](#physicssrcjointrs) · [src/mass.rs](#physicssrcmassrs) · [src/math.rs](#physicssrcmathrs) · [src/mesh.rs](#physicssrcmeshrs) · [src/query.rs](#physicssrcqueryrs) · [src/shape.rs](#physicssrcshapers) · [src/sim.rs](#physicssrcsimrs) · [src/tree.rs](#physicssrctreers) · [src/vehicle.rs](#physicssrcvehiclers) · [src/world.rs](#physicssrcworldrs)
 - [anim](#anim) -- Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK
   <br>[lib.rs](#anim-crate-root) · [src/blend.rs](#animsrcblendrs) · [src/clip.rs](#animsrccliprs) · [src/ik.rs](#animsrcikrs) · [src/import.rs](#animsrcimportrs) · [src/machine.rs](#animsrcmachiners) · [src/skeleton.rs](#animsrcskeletonrs) · [src/xform.rs](#animsrcxformrs)
 - [game](#game) -- The game core: a world of entities and components, a fixed tick, input actions, cameras
@@ -23002,6 +23002,8 @@ ahead (shaders_spv.rs) on Vulkan, handed to the browser as text on WebGPU.
        with its own lens in front of the world: the world's depth 0 ..= 0.5, its own 0.5 ..= 1); scene.set_outline (lines
        from the depth buffer) and set_antialias (FXAA): post.rs, post.wgsl; scene.set_particles, add_emitter, emit,
        set_time (billboards moved in a compute shader, sorted, one draw): particles.rs, particles.wgsl
+  (engine wave 1) Emitter::puff, scene.emit_as(id, &Emission), set_smoke: smoke, dust, steam and fire with pictures over their life that
+       the renderer makes itself, lit by the scene, in a layer of their own (smoke.rs, smoke.wgsl, smoke_sheet.rs, smoke_sheet.wgsl)
   (G7h) Quality::of(&device): the GPU's class (GpuClass: Software, Low, Medium, High from the adapter's kind, vendor
        and name) and the defaults that follow, shadows and the scene's size, for an app's automatic settings (quality.rs)
   (GAME2 wave 1c, G7j) scene.set_terrain(Some(&TerrainDesc)), update_terrain(&source), invalidate_terrain(min, max): a
@@ -23057,11 +23059,42 @@ PARTICLES_WGSL: &str = include_str!("particles.wgsl")
 TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
 /// (GAME2 wave 2b) the picture of style 1: draw.wgsl with look.wgsl appended (the main pass's look); the terrain's (draw.wgsl,
 /// terrain.wgsl, look.wgsl, look_terrain.wgsl); the passes after a scene in linear light
+/// ((engine wave 1) both with the air's block and the clouds' shadows: air_over.wgsl, air_cloud.wgsl)
 LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgs ...
 TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
 HDR_WGSL: &str = include_str!("hdr.wgsl")
+/// (GAME2 engine wave 1) the maps of the sun's shadows beyond the cascades
+FAR_SHADOW_WGSL: &str = include_str!("far_shadow.wgsl")
+/// (GAME2 engine wave 1) plants as fields: draw.wgsl, terrain.wgsl, look.wgsl, look_terrain.wgsl with the clouds' shadows and
+/// plants.wgsl appended
+PLANTS_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain. ...
+/// (engine wave 1) the air: the sky's table, the pass over the scene's image, the last pass with a pattern against bands (air.rs); the
+/// particles seen through it
+AIR_WGSL: &str = concat!(include_str!("hdr.wgsl"), include_str!("air_over. ...
+PARTICLES_AIR_WGSL: &str = concat!(include_str!("particles.wgsl"), include_str!("air ...
+FS_SKY_SPV: &[u32] = spv::FS_SKY
+FS_AIR_SPV: &[u32] = spv::FS_AIR
+FS_COMPOSE_AIR_SPV: &[u32] = spv::FS_COMPOSE_AIR
+FS_FINAL_AIR_SPV: &[u32] = spv::FS_FINAL_AIR
+FS_PARTICLE_AIR_SPV: &[u32] = spv::FS_PARTICLE_AIR
+FS_BLEND_LOOK_AIR_SPV: &[u32] = spv::FS_BLEND_LOOK_AIR
 /// (GAME2 wave 5) the anti-aliasing over time: what moved, the history, the sharpening (temporal.rs)
 TEMPORAL_WGSL: &str = include_str!("temporal.wgsl")
+/// far_shadow.wgsl's entry points, and draw.wgsl's impostors seen from above
+VS_FAR_SPV: &[u32] = spv::VS_FAR
+FS_FAR_FIRST_SPV: &[u32] = spv::FS_FAR_FIRST
+FS_FAR_STEP_SPV: &[u32] = spv::FS_FAR_STEP
+VS_IMPOSTOR_FAR_SPV: &[u32] = spv::VS_IMPOSTOR_FAR
+/// plants.wgsl's entry points
+CS_PLANTS_SPV: &[u32] = spv::CS_PLANTS
+CS_PLANTS_END_SPV: &[u32] = spv::CS_PLANTS_END
+VS_PLANT_SPV: &[u32] = spv::VS_PLANT
+FS_PLANT_SPV: &[u32] = spv::FS_PLANT
+FS_PLANT_MOVED_SPV: &[u32] = spv::FS_PLANT_MOVED
+FS_PLANT_SPLIT_SPV: &[u32] = spv::FS_PLANT_SPLIT
+FS_PLANT_SPLIT_MOVED_SPV: &[u32] = spv::FS_PLANT_SPLIT_MOVED
+VS_PLANT_SHADOW_SPV: &[u32] = spv::VS_PLANT_SHADOW
+FS_PLANT_SHADOW_SPV: &[u32] = spv::FS_PLANT_SHADOW
 VS_MOTION_SPV: &[u32] = spv::VS_MOTION
 FS_MOTION_SPV: &[u32] = spv::FS_MOTION
 FS_RESOLVE_SPV: &[u32] = spv::FS_RESOLVE
@@ -23093,6 +23126,24 @@ CS_EXPOSURE_SPV: &[u32] = spv::CS_EXPOSURE
 VS_TERRAIN_SPV: &[u32] = spv::VS_TERRAIN
 FS_TERRAIN_SPV: &[u32] = spv::FS_TERRAIN
 VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH
+/// (engine wave 1) smoke, dust and fire: the puffs (smoke.rs), the making of their pictures (smoke_sheet.rs)
+SMOKE_WGSL: &str = concat!(include_str!("smoke.wgsl"), include_str!("air_ove ...
+SMOKE_SHEET_WGSL: &str = include_str!("smoke_sheet.wgsl")
+CS_SMOKE_SPV: &[u32] = spv::CS_SMOKE
+VS_WHOLE_SPV: &[u32] = spv::VS_WHOLE
+FS_DISTANCE_SPV: &[u32] = spv::FS_DISTANCE
+VS_PUFF_SPV: &[u32] = spv::VS_PUFF
+FS_PUFF_SPV: &[u32] = spv::FS_PUFF
+FS_OVER_SPV: &[u32] = spv::FS_OVER
+FS_MOVED_SPV: &[u32] = spv::FS_MOVED
+VS_SPARK_SPV: &[u32] = spv::VS_SPARK
+FS_SPARK_SPV: &[u32] = spv::FS_SPARK
+CS_NOISE_SPV: &[u32] = spv::CS_NOISE
+CS_FLOW_SPV: &[u32] = spv::CS_FLOW
+CS_DENSITY_SPV: &[u32] = spv::CS_DENSITY
+CS_SUM_SPV: &[u32] = spv::CS_SUM
+CS_PROJECT_SPV: &[u32] = spv::CS_PROJECT
+CS_MIP_SPV: &[u32] = spv::CS_MIP
 /// (GAME2 wave 2a) the skinning pass (skin.wgsl): its WGSL, and its entry point compiled
 SKIN_WGSL: &str = include_str!("skin.wgsl")
 CS_SKIN_SPV: &[u32] = spv::CS_SKIN
@@ -23417,6 +23468,150 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   pass is two: phase 1 with the attachments' load and their `before`, phase 2 that keeps what phase 1 drew and
   ends in their `store` and `after`
 
+### `render3d/air.rs`
+
+Source: [`lib/render3d/air.rs`](../lib/render3d/air.rs)
+
+```text
+air -- (engine wave 1) the air over a scene: sky, light, haze, fog, clouds (air.wgsl, air_over.wgsl, air_cloud.wgsl; docs/RENDER3D.md
+"Luft").  One model on the CPU and the GPU: an atmosphere of molecules (Rayleigh), haze (Mie) and ozone over a round earth, lit by
+the sun, after Hillaire 2020 ("A Scalable and Production Ready Sky and Atmosphere Rendering Technique") with the tables of Bruneton
+and Neyret 2008 ("Precomputed Atmospheric Scattering").
+
+  Air            what a scene chooses (Scene::set_air): the sun above the atmosphere, the haze, Fog, Clouds, what it may cost
+  AirModel       the air's own tables on the CPU in f64: how much light comes through to the atmosphere's edge (by height and
+                 direction) and the light scattered more than once (by height and the sun's height).  They know neither the sun's
+                 place nor the camera's, so they are worked out once for an air (some 60 ms); the sky's radiance in any direction
+  AirLight       what follows for a place of the sun: the sun's light on the ground, the sky light (SkyLight), an exposure
+
+The GPU gets the two tables as textures and works out a third itself (fs_sky: the sky around the camera by height and azimuth, the
+part scattered by haze apart, so that its sharp phase function is applied per pixel), again when the sun, the light or the camera's
+height changed.  Everything per pixel is one pass over the scene's image after the ambient occlusion (air.wgsl): where nothing was
+drawn the sky, the sun's disc and the clouds; on what was drawn the air between it and the eye, in closed form (near the ground the
+densities are exponentials of the height), and the fog.  Blended instances and particles take the same with air_over (air_over.wgsl).
+```
+
+- **`struct Air`**
+  (engine wave 1) the air over a scene (Scene::set_air): the sky, the sun's disc, haze on everything far, with `fog` and
+  `clouds` more.  Light in the units of Sun::color, lengths in metres.  Made with `new` and changed field by field (it may grow)
+  - `sun: [f32; 3]` -- the sun's illuminance per channel above the atmosphere; what reaches the ground follows (Scene::air_light)
+  - `disc: f32` -- the sun's disc as it is drawn, its angle across in radians (the real one 0.0093; 0: none), and its radiance as a multiple of
+    what a white surface facing the sun shows (the real one some 46 000; a picture's bloom wants less)
+  - `disc_light: f32`
+  - `ground: f64` -- world y of the land the atmosphere stands on
+  - `land: [f32; 3]` -- what the land throws back (its mean colour, linear): it lights the sky from below and is the land beyond what is drawn
+  - `rayleigh: f32` -- the molecules' scattering against the earth's (1)
+  - `haze: f32` -- how fast the haze at the ground takes away what one sees, 1/m (3.9 / the distance one can see: 4e-6 the clearest air, 1e-4 a
+    summer's day, 8e-4 hazy), and the height over which it thins to 1/e.  (The haze throws most of the light on forward, where it is
+    as good as not scattered: its extinction proper, which the sun's disc suffers, is larger, see AirModel)
+  - `haze_height: f32`
+  - `haze_tint: [f32; 3]` -- its colour: how much of red, green and blue it takes and scatters against that (fine summer haze is bluish)
+  - `haze_albedo: f32` -- the share of the light it meets that the haze scatters (the rest it swallows), how much of that goes forward (0 ..= 0.95)
+  - `haze_forward: f32`
+  - `ozone: f32` -- the ozone against the earth's (1): the blue of the twilight's zenith
+  - `multiple: f32` -- the light scattered more than once (1; 0: single scattering alone, for comparisons)
+  - `fog: Option<Fog>`
+  - `clouds: Option<Clouds>`
+  - `cloud_steps: u32` -- what it may cost (Air::for_class): steps through the clouds (0: none are drawn) and through the fog (0: in one step, without
+    its banks), steps of the sun's shafts through it (the cascades' shadow map; 0: none)
+  - `fog_steps: u32`
+  - `shafts: bool`
+
+**`impl Air`**
+
+- **`const fn new(sun: [f32; 3]) -> Air`**
+  a summer's day's air under a sun of this illuminance above the atmosphere: no fog, no clouds, the costs of GpuClass::High
+- **`const fn for_class(self, class: GpuClass) -> Air`**
+  what a GPU of this class affords: High the clouds in 8 steps, the fog in 6 with the sun's shafts; Medium 6 and 4 without
+  them; Low 3, the fog in one step; Software neither clouds nor banks of fog
+
+- **`struct Fog`**
+  (engine wave 1) fog that lies on the land (Air::fog): thickest low down, thinning with the height, in banks that drift with the
+  wind (Scene::set_wind), lit by the sun and the sky.  Made with `new` and changed field by field
+  - `density: f32` -- its extinction at `base`, 1/m (3.9 / the distance one can see in it)
+  - `base: f64` -- the world y where it has that density, the height over which it thins to 1/e (below `base` it grows no further than twice)
+  - `height: f32`
+  - `banks: f32` -- 0 ..= 1: how much thicker and thinner its banks are than their mean, and how wide a bank is (m)
+  - `size: f32`
+  - `forward: f32` -- how much of the sun's light it throws forward (0 ..= 0.95): it shines towards the sun
+  - `light: f32` -- how bright it is against a fog in the same light
+  - `along: Option<FogBand>` -- where it lies: everywhere, or along a line only (a river, a hollow)
+
+- **`struct FogBand`**
+  (engine wave 1) the line a fog lies along (Fog::along): between two places (world x, z), as wide to either side (m; from half of that
+  on it thins out)
+  - `a: [f64; 2]`
+  - `b: [f64; 2]`
+  - `width: f32`
+
+**`impl Fog`**
+
+- **`fn new(sight: f32, base: f64, height: f32) -> Fog`**
+  fog one sees `sight` metres in at the height `base`, thinning over `height` metres
+
+- **`struct Clouds`**
+  (engine wave 1) a layer of fair-weather clouds (Air::clouds) with their shadows on the land, drifting with the wind.  Made with
+  `new` and changed field by field
+  - `cover: f32` -- 0 ..= 1: the share of the sky they cover
+  - `height: f32` -- their flat undersides above Air::ground, how far the largest rise above them (m)
+  - `thickness: f32`
+  - `size: f32` -- how wide a cloud is (m), how sharp its edge (0 ..= 1)
+  - `sharpness: f32`
+  - `shadow: f32` -- 0 ..= 1: how much of the sun their shadows take from the land
+  - `light: f32` -- how bright they are in the sun and the sky against a white surface in the same light
+  - `drift: f32` -- how much faster than the wind at the ground they drift
+
+**`impl Clouds`**
+
+- **`const fn new(cover: f32) -> Clouds`**
+  this share of the sky covered by clouds 700 m wide, 1100 m up
+
+- **`struct AirLight`**
+  (engine wave 1) what follows from the air for a place of the sun (AirModel::light, Scene::air_light)
+  - `sun: [f32; 3]` -- the sun's illuminance at the ground (Sun::color; 0 once it has set)
+  - `sky: SkyLight` -- the sky's light (Scene::set_sky_light): up, down and the walls towards and away from the sun get what the sky gives them
+  - `exposure: f32` -- an exposure (Scene::set_exposure) that shows a white wall in the sun as 1 by day and keeps the dusk darker than the day, but
+    not black
+
+- **`struct AirModel`**
+  (engine wave 1) the air's tables (see the head of this file) and what is read from them: made by Scene::set_air, or alone for tools,
+  tests and lights worked out ahead.  In f64 from this crate's own functions: the same numbers everywhere.  The haze's scattering is
+  taken in two parts: the share g^2 that goes almost straight on counts as not scattered for the light's way through the air (so
+  Air::haze is what takes away the view), while the sun's disc and the glow around it lose by all of it
+
+**`impl AirModel`**
+
+- **`fn new(air: &Air) -> Result<AirModel>`**
+  the tables of an air (some 60 ms); Invalid for values out of range
+- **`fn with(&self, air: &Air) -> Result<AirModel>`**
+  this model with other settings: the same tables when these do not depend on them (the sun, the fog, the clouds, the disc)
+- **`fn air(&self) -> &Air`**
+  the air it was made for
+- **`fn radiance(&self, height: f64, dir: [f64; 3], sun: [f64; 3], steps: u32) -> [f64; 3]`**
+  the radiance of the sky seen from `height` metres above Air::ground along `dir` (y up) for a sun towards `sun`, in the units
+  of Air::sun: what the GPU's table holds, without the disc, the fog and the clouds; `steps` along the ray (48 is plenty)
+- **`fn sunlight(&self, height: f64, sun: [f64; 3]) -> [f64; 3]`**
+  the sun's illuminance `height` metres above Air::ground for a sun towards `sun`: what the air has left of Air::sun, 0 behind the
+  horizon (its disc goes down over half a degree)
+- **`fn light(&self, sun: [f64; 3]) -> AirLight`**
+  what follows from this air for a sun towards `sun` (any length), at the ground: 0.2 ms, so for a sun that moves when it has
+  moved by a hundredth of a degree or so, not in every frame
+
+**`impl Scene`**
+
+- **`fn set_air(&mut self, air: Option<&Air>) -> Result<()>`**
+  (engine wave 1) the air over the scene (Air): the sky behind everything that is drawn (the clear colour is not seen), haze, fog
+  and clouds, for the sun towards Sun::direction; None (at first): none.  The first time, and when the molecules, the haze or the
+  ozone change, it works out its tables (some 60 ms); the sun, the fog and the clouds may change every frame.  It drifts with
+  Scene::wind over Scene::set_time.  The scene is then drawn in linear light (as with AO or bloom); its depth attachment must be
+  sampled.  The light on the land does not follow by itself: Scene::air_light says what it is.  Invalid for values out of range
+- **`fn air(&self) -> Option<Air>`**
+- **`fn air_light(&mut self, sun: [f64; 3]) -> Option<AirLight>`**
+  (engine wave 1) what follows from the scene's air for a sun towards `sun`: its light on the ground, the sky light, an exposure
+  (AirModel::light, kept while the sun stays where it is); None without air
+- **`fn air_model(&self) -> Option<&AirModel>`**
+  (engine wave 1) the tables and functions behind the scene's air
+
 ### `render3d/dfg.rs`
 
 Source: [`lib/render3d/dfg.rs`](../lib/render3d/dfg.rs)
@@ -23441,6 +23636,104 @@ DFG: [[f32; 2]; DFG_N * DFG_N] = { let mut out = [[0.0f32; 2]; DFG_N * DFG_N]; l
 
 - **`fn dfg_table() -> Vec<[f32; 2]>`**
   the table computed (what dfg_table.rs holds; slow: some 4 million samples)
+
+### `render3d/effects.rs`
+
+Source: [`lib/render3d/effects.rs`](../lib/render3d/effects.rs)
+
+```text
+effects -- (engine wave 1) ready-made smoke, dust, fire and water out of the puffs of smoke.rs (docs/RENDER3D.md "Fertige Effekte"): what
+a game says is what it is, where, how large and how strong; how many particles of which kind that takes is in here.
+
+  let mut fx = Effects::new(&mut scene, q.smoke.as_ref(), &[Effect::Chimney, Effect::Explosion])?;   after set_particles
+  let mut chimney = Source::new(Effect::Chimney);
+  each frame, after Scene::set_time:
+    fx.run(&mut scene, &mut chimney, &Dose::new(top), dt)?;              a lasting source
+    fx.once(&mut scene, Effect::Explosion, &Dose::new(at).sized(1.5))?;  something that happens
+    lights.extend(fx.frame(&mut scene, dt, eye, 8)?);                   pieces that fly on and trail smoke; the lights of what burns,
+                                                                        the nearest and brightest first
+
+Each Effect is a few Layers: an Emitter at its natural size, how many of its particles come (a second, at once, a metre of way) and where.
+A Dose of another size scales them: lengths by the size, speeds and times by its root (a large fire moves slower for its size).  The
+same calls give the same particles.  Without puffs (Quality::smoke None) the layers are plain discs and streaks.
+```
+
+- **`enum Effect`**
+  (engine wave 1) what there is.  In brackets what size 1 is.  `once`: for Effects::once, the others for Effects::run
+  - `Chimney` -- thin smoke of a house's chimney (0.3 m across)
+  - `Fire` -- flames with embers and black smoke above them, and their light (a metre across)
+  - `Smoke` -- black smoke alone (a metre across)
+  - `Steam` -- white steam (0.3 m across)
+  - `Dust` -- what wheels and tracks throw up (a wheel; Dose::tint: the ground's colour)
+  - `Exhaust` -- a motor's exhaust (a pipe of 0.1 m)
+  - `Spray` -- the spray of a jet of water (a jet of a metre)
+  - `Screen` -- a smoke screen's cloud (about 5 m across)
+  - `Trail` -- the smoke behind a missile, along Dose::to .. at (0.2 m across)
+  - `Jet` -- the flame of a rocket's motor, along its direction (0.2 m across), and its light
+  - `Wash` -- the dust under a rotor, from where it leaves the ground along its direction (a metre)
+  - `Flare` -- a jet of flame out of an opening, along its direction (0.5 m across), and its light
+  - `Explosion` -- once: a flash, a ball of fire that cools into dark smoke, a ring of dust, pieces that trail smoke, a light (3 m across)
+  - `Muzzle` -- once: a gun's flash and smoke along its direction (a calibre of 0.1 m), a light
+  - `Shot` -- once: a machine gun's flash (a rifle's calibre)
+  - `Earth` -- once: a shell in the ground: earth thrown up, clods, dust (half a metre across; Dose::tint: the earth's colour)
+  - `Steel` -- once: a blow on steel: sparks along its direction, a flash, a wisp of smoke
+  - `Blow` -- once: a ring of dust that a blow of air drives off over the ground (a metre; Dose::tint: the ground's colour)
+  - `Chip` -- once: a small blow on stone or wood: a puff of dust, splinters (a bullet's; Dose::tint: the colour)
+
+**`impl Effect`**
+
+- **`const ALL: [Effect; 19] = [Effect::Chimney, Effect::Fire, Effect::Smoke, Effect::St ...`**
+
+- **`struct Dose`**
+  (engine wave 1) where and how much of an effect.  Made with `new` and changed field by field (it may grow)
+  - `at: [f64; 3]`
+  - `dir: [f64; 3]` -- the way it goes (a muzzle's, a nozzle's, off the surface a shell met); up at first
+  - `from: Option<[f64; 3]>` -- Some: along the way from there to `at` (a trail; a source that moved since the last frame)
+  - `size: f64` -- against its natural size (Effect)
+  - `strength: f64` -- how much of it: more particles up to twice, beyond it denser
+  - `smoke: f64` -- how much of its smoke and dust (its fire and sparks stay: a gunner wants to see where he hits)
+  - `tint: [f32; 3]` -- its smoke's and dust's colour against the effect's own
+  - `carried: [f64; 3]` -- the speed of what it comes from
+  - `ground: Option<f64>` -- the ground's height (y) under it and its slopes along x and z: smoke and dust go along it
+  - `slope: [f32; 2]`
+
+**`impl Dose`**
+
+- **`const fn new(at: [f64; 3]) -> Dose`**
+- **`const fn towards(at: [f64; 3], dir: [f64; 3]) -> Dose`**
+  the same towards `dir`
+- **`const fn sized(self, size: f64) -> Dose`**
+- **`const fn strong(self, strength: f64) -> Dose`**
+- **`const fn smoky(self, smoke: f64) -> Dose`**
+- **`const fn tinted(self, tint: [f32; 3]) -> Dose`**
+- **`const fn along(self, from: [f64; 3]) -> Dose`**
+- **`const fn over_ground(self, y: f64) -> Dose`**
+
+- **`struct Source`**
+  (engine wave 1) a lasting source (Effects::run): its effect and what is left over of a particle from the frame before
+  - `effect: Effect`
+
+**`impl Source`**
+
+- **`const fn new(effect: Effect) -> Source`**
+
+- **`struct Effects`**
+  (engine wave 1) the ready-made effects of a scene
+
+**`impl Effects`**
+
+- **`fn new(s: &mut Scene, detail: Option<&SmokeDetail>, effects: &[Effect]) -> Result<Effects>`**
+  the emitters of these effects in a scene that has room for particles (Scene::set_particles: about 60 a chimney, 80 a fire, 300 an
+  explosion).  detail: Quality::smoke, set for the scene too (Scene::set_smoke); None: plain discs and streaks
+- **`fn run(&mut self, s: &mut Scene, src: &mut Source, d: &Dose, dt: f64) -> Result<()>`**
+  a lasting source for the next dt seconds (after Scene::set_time: its particles are spread over the time since)
+- **`fn once(&mut self, s: &mut Scene, x: Effect, d: &Dose) -> Result<()>`**
+  something that happens now
+- **`fn frame(&mut self, s: &mut Scene, dt: f64, eye: [f64; 3], most: usize) -> Result<Vec<Light>>`**
+  once a frame, after the runs: the pieces in the air go on and trail their smoke; the lights of what burns and flashed, at most `most`,
+  those that light most at the eye first (Scene::set_lights, with the app's own)
+- **`fn clear(&mut self)`**
+  nothing of the past goes on (another place, a new game)
 
 ### `render3d/env.rs`
 
@@ -24001,6 +24294,8 @@ vertices per particle draws it.  No read-back, no state on the GPU besides the b
   - `color: [[f32; 4]; 2]` -- linear colour (radiance, before the exposure) and opacity at birth and at death, linear in between
   - `gravity: f32` -- acceleration downwards (along -y; negative: rising), world units per second squared
   - `drag: f32` -- linear drag (1 / seconds): the velocity falls by e^(-drag t) towards gravity / drag
+  - `puff: Option<crate::smoke::Puff>` -- (engine wave 1) Some: smoke, dust, steam or fire with pictures over its life, lit by the scene (smoke.rs); the colour is then what it
+    throws back of the light (a streak's: its light, or a lit splinter's colour).  Not in the viewmodel's space.  None: as ever
 
 **`impl Emitter`**
 
@@ -24024,6 +24319,199 @@ vertices per particle draws it.  No read-back, no state on the GPU besides the b
 /// in 32-bit microseconds wraps at 4295 s)
 LIFE_MAX: f32 = 4000.0
 ```
+
+### `render3d/plants.rs`
+
+Source: [`lib/render3d/plants.rs`](../lib/render3d/plants.rs)
+
+```text
+plants -- (GAME2 engine wave 1) heather, grass and flowers as fields on the terrain (plants.wgsl; docs/RENDER3D.md "Pflanzen"):
+Scene::set_plants says what grows where, the GPU places it, frame by frame, out of a hash of each place.  The CPU only says
+which squares of the land the camera sees (a quadtree per kind, coarse squares far away: some hundred of them).
+
+  copies       the frame's block, its squares, the lists' numbers at zero
+  shadows      the squares around the camera in the view of the last cascade that takes plants, their lists, drawn into that
+               cascade and those before it (the coarsest level of each kind that has one)
+  place        after the first phase of the occlusion test: every place of the squares in view (cs_plants), what grows there,
+               against the view and this frame's pyramid, into a list per kind and level; the lists into their draws
+  draw         a pass of its own over the scene's images: an indirect draw per part of a level; with the anti-aliasing over
+               time it writes the motion too
+
+Where they are does not depend on the frame before.  The lists never overflow: a square has 64 places, and the CPU gives a
+list room for every place of the squares that can be at its distance.
+```
+
+```rust
+/// the most kinds of a scene's plants, levels of a kind, meshes of a level
+PLANT_KINDS_MAX: usize = 8
+PLANT_LEVELS_MAX: usize = 4
+PLANT_PARTS_MAX: usize = 2
+```
+
+- **`struct PlantLevel`**
+  the meshes of a level of a kind (at most [`PLANT_PARTS_MAX`]), each with its material, and where it ends
+  - `parts: Vec<(MeshId, MaterialId)>`
+  - `until: f32` -- metres from the eye up to which the level is drawn (the last level's is not used: the kind's reach ends it)
+
+**`impl PlantLevel`**
+
+- **`fn new(parts: &[(MeshId, MaterialId)], until: f32) -> PlantLevel`**
+
+- **`struct PlantKind`**
+  A kind of plant (Scene::set_plants).  Made with `new` and changed field by field (it may grow).  Its meshes stand on
+  y = 0 and grow along +y; their material's base colour and texture count (an alpha cutoff too), its colour times `tints`
+  - `levels: Vec<PlantLevel>` -- 1 ..= PLANT_LEVELS_MAX, the finest first
+  - `height: f32` -- the model's height (m): the wind bends it the more the higher up
+  - `spacing: f32` -- metres between two places, and the share of the places that grow one where the land suits it (0 ..= 1)
+  - `density: f32`
+  - `full: f32` -- all of them stand up to `full` metres from the eye; from there on they thin out, a quarter is left at twice the
+    distance, and beyond `reach` there are none
+  - `reach: f32`
+  - `grow: f32` -- how much larger the last ones are at the reach (1: as they are)
+  - `layers: [f32; 4]` -- how much each of the terrain's layers counts (its weight 0 ..= 1 times this); none grow where the sum is below
+    `from`, all from `to` on
+  - `from: f32`
+  - `to: f32`
+  - `steepest: f32` -- the steepest land they grow on (m a metre), and how far they stand upright there (0: square to it, 1: plumb)
+  - `upright: f32`
+  - `size: [f32; 2]` -- the least and the greatest size (times the model's)
+  - `tints: [[f32; 3]; 2]` -- two colours each plant lies between (times its material's)
+  - `sway: f32` -- how far a plant's tip goes in a wind of 10 m/s (m)
+  - `through: f32` -- the share of the sun's light its leaves let through (0 ..= 1)
+  - `foot: f32` -- how much darker its foot is (0 ..= 1); how far its normals point up as the ground's do (0 ..= 1: a calm meadow)
+  - `soft: f32`
+  - `patch: f32` -- patches: their size (m; 0: everywhere) and the share of the land they take
+  - `patches: f32`
+  - `ground: f32` -- the share of the ground's colour and light it has at its reach (0 ..= 1): a field without an end one can see
+  - `lies: f32` -- how far it lies down where the mask's second channel says so (0 ..= 1)
+  - `shadow: Option<u32>` -- it casts into the first two cascades of the sun, with this level: with its parts without holes alone when it has such
+    (None: no shadow)
+  - `seed: u32` -- the hash's own number: another one, other places
+
+**`impl PlantKind`**
+
+- **`fn new(levels: Vec<PlantLevel>, height: f32) -> PlantKind`**
+  a kind of these levels, its models `height` metres high: a place each half metre, on every layer, all of them up to
+  25 m, none beyond 120 m
+
+- **`struct PlantMask<'a>`**
+  where plants grow and where they lie flat (Scene::set_plant_mask): `width` x `height` samples `spacing` metres apart, the first
+  at `min` (world x, z), row by row; a sample's first byte: how many grow there (255: all), its second: how flat they are
+  trodden.  Beyond it everything grows
+  - `min: [f64; 2]`
+  - `spacing: f64`
+  - `width: u32`
+  - `height: u32`
+  - `samples: &'a [[u8; 2]]`
+
+**`impl<'a> PlantMask<'a>`**
+
+- **`fn new(min: [f64; 2], spacing: f64, width: u32, height: u32, samples: &'a [[u8; 2]]) -> PlantMask<'a>`**
+
+- **`struct PlantStats`**
+  what the last prepare asked the GPU to place (Scene::plant_stats)
+  - `cells: u32` -- squares of 64 places: the camera's, the shadows'
+  - `shadow_cells: u32`
+  - `room: u32` -- plants there is room for
+  - `draws: u32` -- indirect draws: the camera's, the shadows' (in each cascade)
+  - `shadow_draws: u32`
+
+**`impl Scene`**
+
+- **`fn set_plants(&mut self, kinds: &[PlantKind]) -> Result<()>`**
+  (GAME2 engine wave 1) Heather, grass, flowers as fields on the scene's terrain (set_terrain): what grows (at most
+  PLANT_KINDS_MAX kinds), placed by the GPU around the camera, the same plants at the same places always, thinning out with
+  the distance and bent by the wind (set_wind, by the scene's time: set_time).  None grow where the terrain is not.  Empty:
+  no plants.  Invalid for a field out of its range (PlantKind) and a mesh or material the renderer does not have
+- **`fn plants(&self) -> &[PlantKind]`**
+- **`fn set_plant_share(&mut self, share: f32) -> Result<()>`**
+  (GAME2 engine wave 1) how many of them a GPU affords (0 ..= 1; 1 at first; Quality::plants): the distances up to which all of them
+  stand and up to which there are any, times this
+- **`fn set_plant_mask(&mut self, mask: Option<&PlantMask>) -> Result<()>`**
+  (GAME2 engine wave 1) Where they grow and where they lie flat (PlantMask: concrete, houses, dug earth, the tracks of
+  vehicles); None: everywhere.  Invalid for more than 8192 samples a side or a number of them that does not fit
+- **`fn update_plant_mask(&mut self, at: [u32; 2], size: [u32; 2], samples: &[[u8; 2]]) -> Result<()>`**
+  (GAME2 engine wave 1) new samples for a rectangle of the mask (`at`: its first sample, row by row): earth dug, a track
+  driven.  The next frame shows it.  Invalid without a mask and for a rectangle that does not lie in it
+- **`fn plant_stats(&self) -> PlantStats`**
+  (GAME2 engine wave 1) what the last prepare asked the GPU to place
+- **`fn plant_buffers(&self) -> Option<(&Buffer, &Buffer, Vec<(u32, u32, u32)>)>`**
+  (tests) the GPU's plants (48 bytes each: f32 x, y, z relative to the origin, scale; u32: cos and sin of its turn (snorm16),
+  the slope's normal (snorm16 x, z), the wind's bend now and in the last frame (f16 x, z), its colour with the cross-fade's
+  byte, the ground's colour, state, 0), the draws (DrawIndexedIndirect), and per draw its first plant, kind, level (the last
+  one: the shadows')
+
+### `render3d/far_shadow.rs`
+
+Source: [`lib/render3d/far_shadow.rs`](../lib/render3d/far_shadow.rs)
+
+```text
+far_shadow -- (GAME2 engine wave 1) the sun's shadows beyond the cascades: hills, woods and houses as far as one sees
+(docs/RENDER3D.md "Ferne Schatten"; far_shadow.wgsl makes the maps, look.wgsl far_shadow reads them).
+
+Two square windows of the land around the camera, a fine one and one four times as wide, each a map of how high the sun's
+shadow stands over every place (and how far away what throws it stands).  A map is made in steps: what casts is drawn from
+straight above into a depth buffer (the terrain, and the meshes Renderer::set_far_caster names), then about ten small passes
+carry its heights along the sun's way over the land.  The steps are spread over frames into the layer nobody reads, then the
+layers change places: the map is only made anew when the camera has gone an eighth of it, when the sun has moved, or when
+something that casts came or went, never from frame to frame.  Its texels lie fast on the world, so a new one says the same of
+the same place, and nothing flickers while the camera moves or turns.
+
+The maps belong to the Renderer (group 2 binds them), the Scene whose frames it draws fills them; two scenes drawn in turn by
+one renderer make them anew each time.
+```
+
+- **`struct FarShadows`**
+  the sun's shadows beyond the cascades (Scene::set_far_shadows)
+  - `size: u32` -- texels a side of each of the two maps (256 ..= 4096, a power of two)
+  - `spacing: [f64; 2]` -- metres a texel of the near map and of the far one, which is at least twice as wide
+  - `heights: [f64; 2]` -- the lowest ground and the highest top of all that casts (world coordinates; what lies outside is cut off there)
+  - `sun_angle: f32` -- the sun's disc (radians across): how fast a shadow's edge softens with the distance from what throws it
+  - `bias: f32` -- how far a point may lie under the shadow's height and still be lit (metres), and how much farther per metre from the eye:
+    the land is drawn coarser far away than it was when the map was made
+  - `bias_far: f32`
+
+**`impl FarShadows`**
+
+- **`const fn new(lowest: f64, highest: f64) -> FarShadows`**
+  1024 texels of 1 m and of 4 m (2 km to each side) for a land between `lowest` and `highest`
+- **`fn with_size(self, size: u32) -> FarShadows`**
+  the same land with maps of another size, their texels as much larger or smaller
+- **`fn with_spacing(self, spacing: [f64; 2]) -> FarShadows`**
+  the same maps with texels of other sizes (metres: the near one's, the far one's)
+- **`fn for_quality(self, q: &crate::Quality) -> Option<FarShadows>`**
+  the same land as a GPU of this quality affords it (Quality::far_shadows; None: none)
+
+- **`struct FarShadowStats`**
+  (tests, tools) what the far maps are doing
+  - `made: [u32; 2]` -- per map: how often it was made, whether it is read
+  - `ready: [bool; 2]`
+  - `busy: bool` -- a map is being made
+  - `passes: u32` -- passes of the last prepared frame (the view from above counts as one)
+
+**`impl Renderer`**
+
+- **`fn set_far_caster(&mut self, mesh: MeshId, on: bool) -> Result<()>`**
+  (GAME2 engine wave 1) a mesh's instances cast into the far maps (Scene::set_far_shadows), or not (a new mesh does not): for what
+  stands fast, houses, trees, stand-ins of streamed land.  What moves would have them made anew all the time.  It does not
+  matter which views draw the mesh (set_mesh_views): a stand-in that no camera sees can throw the far shadow of what it
+  stands for.  Invalid for a mesh the renderer does not have
+- **`fn is_far_caster(&self, mesh: MeshId) -> bool`**
+  (GAME2 engine wave 1) whether a mesh casts into the far maps
+
+**`impl Scene`**
+
+- **`fn set_far_shadows(&mut self, d: Option<&FarShadows>) -> Result<()>`**
+  (GAME2 engine wave 1) The sun's shadows beyond the last cascade (or without any cascade, everywhere): the terrain and the
+  meshes Renderer::set_far_caster names throw them, as far as the far map reaches.  They are drawn by look.wgsl's pictures
+  (the scene gets its Plain one at least).  None: none, the picture as before.  Invalid for a description out of range
+- **`fn far_shadows(&self) -> Option<FarShadows>`**
+- **`fn invalidate_far_shadows(&mut self, min: [f64; 2], max: [f64; 2])`**
+  (GAME2 engine wave 1) something that casts changed over the world's rectangle min ..= max (x, z): the maps over it are made
+  anew in the next frames.  Instances of far casters that come, go or move, and invalidate_terrain for a piece of land larger
+  than 16 texels, say it themselves
+- **`fn far_shadow_stats(&self) -> FarShadowStats`**
+  (tests, tools) what the far maps are doing
 
 ### `render3d/post.rs`
 
@@ -24111,6 +24599,11 @@ time; discrete GPUs (an NVIDIA T500 at the low end) stay far above.
   - `antialias: Antialias` -- (GAME2 wave 5) the anti-aliasing (Scene::set_antialias): over time on High and Medium, FXAA on Low, Software and in a
     browser (the level Basis without Vulkan)
   - `anisotropy: u16` -- (GAME2 wave 5) the samples along a slanted texture (Renderer::set_anisotropy): High 8, Medium 4, Low 2, Software 1
+  - `plants: f32` -- (GAME2 engine wave 1) how many plants (Scene::set_plant_share): High 1, Medium 0.6, Low 0.4, Software 0 (none)
+  - `far_shadows: u32` -- (GAME2 engine wave 1) texels a side of the maps of the sun's shadows beyond the cascades (FarShadows::with_size): High 1024,
+    Medium 512, Low and Software 0 (none)
+  - `smoke: Option<SmokeDetail>` -- (engine wave 1) smoke, dust and fire (Scene::set_smoke): High 128 texels a picture, Medium and Low 64 with fewer puffs, Software none
+    (ready-made effects then emit plain discs: effects.rs)
 
 **`impl Quality`**
 
@@ -24275,6 +24768,12 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   - `first: u32` -- its first place in the visible list
   - `record: u32` -- its draw record (draws_buffer, late_buffers, cascade_buffers: 5 u32 each); the records lie by width of indices,
     class and side
+
+- **`struct PassTimes`**
+  (GAME2 engine wave 1) the passes of a finished frame that FrameStats does not tell apart (Scene::take_pass_times; ms)
+  - `frame: u64` -- as FrameStats::frame
+  - `plants: [f64; 2]` -- the plants: placing them, drawing them (both are part of what FrameStats counts after phase 2)
+  - `far: f64` -- the far shadows' maps, in a frame that makes a part of them (part of FrameStats' main pass)
 
 - **`struct FrameStats`**
   what a finished frame measured (Scene::set_stats)
@@ -24441,6 +24940,21 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   (G7f) `count` particles of an emitter, born now (Scene::set_time) at a point in a cone around a direction (the world's,
   or for a viewmodel emitter the camera's space).  They take the next places of the ring, the oldest are overwritten.
   Invalid without room for particles (set_particles) or for values not finite
+- **`fn emit_as(&mut self, id: EmitterId, m: &Emission) -> Result<()>`**
+  (engine wave 1) `emit` with more to it: born along a way and over a span of time, carried along, larger or thinner than their emitter
+  says, the ground under them (Emission; emitters without a Puff take all but the ground).  Invalid as emit
+- **`fn set_smoke(&mut self, d: Option<&SmokeDetail>) -> Result<()>`**
+  (engine wave 1) how fine smoke, dust and fire are drawn (Quality::smoke; SmokeDetail::new at first); None: not at all (their
+  particles go on living).  Invalid for values out of range
+- **`fn smoke(&self) -> Option<SmokeDetail>`**
+- **`fn smoke_buffers(&self) -> Option<(&Buffer, &Buffer, &Buffer)>`**
+  (engine wave 1; tests, tools) the list of the last frame's puffs and streaks (a VkDrawIndirectCommand, then per puff 4 u32: its key,
+  its place in the ring, 1 for a streak, 0; sorted), the ring of their records (32 u32 each; smoke::place reads one) and what was made
+  ready to draw of each (40 f32: smoke.wgsl's Ready, first its place and its radius)
+- **`fn smoke_origin(&self) -> [f64; 3]`**
+  (engine wave 1; tests, tools) what the puffs' places are relative to (it stays while something lives, wherever the scene's goes)
+- **`fn smoke_epoch(&self) -> f64`**
+  (engine wave 1; tests, tools) the epoch of the puffs' clock: a record's birth counts microseconds from it
 - **`fn clear_particles(&mut self)`**
   (G7f) every particle dies now
 - **`fn particle_buffer(&self) -> Option<&Buffer>`**
@@ -24483,6 +24997,11 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   (x, z) modulo the size, in Layout::Sampled (they can be copied from: TextureUsage::COPY_SRC)
 - **`fn submitted(&mut self, id: SubmitId)`**
   the frame went to the GPU: Queue::submit's or Swapchain::present's answer
+
+**`impl Scene`**
+
+- **`fn take_pass_times(&mut self) -> Vec<PassTimes>`**
+  (GAME2 engine wave 1) what the finished frames' own passes took since the last call (with set_stats, as take_stats)
 
 ### `render3d/skin.rs`
 
@@ -24651,6 +25170,124 @@ CASCADES_MAX: usize = 4
   - `axes: [[f64; 3]; 3]` -- the light's basis: x and y of the map, z towards the sun
   - `z_far: f64` -- the depth range along z (world, absolute): far side, near side
   - `z_near: f64`
+
+### `render3d/smoke.rs`
+
+Source: [`lib/render3d/smoke.rs`](../lib/render3d/smoke.rs)
+
+```text
+smoke -- (engine wave 1) smoke, dust, steam and fire: the particles of an emitter with a Puff (smoke.wgsl; docs/RENDER3D.md "Rauch, Staub,
+Feuer").  An emitter without one draws as it always did (particles.rs), by its own pipelines; a scene without a puff has none of this.
+
+  Emitter::puff = Some(Puff)      what its particles show: pictures over their life (smoke_sheet.rs), lit by the scene, heat that glows
+                                  and cools, wind, a swirl, growth, coming and going; a ParticleShape::Streak with one is a spark or a
+                                  splinter behind the smoke before it
+  Scene::emit_as(id, &Emission)   `emit` with more to it: born along a way and over a span of time, carried along, larger, thinner, the
+                                  ground under them
+  Scene::set_smoke(&SmokeDetail)  how fine (Quality::smoke)
+
+A frame: a compute shader moves every record and finds what can be seen and the light on it, sort.wgsl orders it; the puffs go into a
+layer of their own at half the picture's size (SmokeDetail::half), without a depth attachment: their shader reads the distances and fades
+them at surfaces; the layer goes over the scene's image, texels of a pixel's own distance first; streaks after it.  With the anti-aliasing
+over time the layer comes before it and brings the puffs' motion along, so moving smoke is neither smeared nor does its edge with what
+stands before it flicker.
+
+The scene keeps (SceneSmoke) the ring of its records (ring.rs), the frame's list, the block; the renderer (Post) the pipelines, the
+sheets, and per depth attachment (Node) the layer's images.
+```
+
+- **`struct Puff`**
+  (engine wave 1) what a smoke, dust, steam or fire emitter's particles show (Emitter::puff).  The emitter's colour is then how much light
+  they throw back (0 ..= 1 per channel: the scene's sun, its shadows, its sky and its lights light them) and their opacity; its size is the
+  picture's width (a puff fills about two thirds of it).  Made with `new` and changed field by field (it may grow)
+  - `sheet: Sheet`
+  - `glow: [[f32; 3]; 2]` -- the light of its hottest places at birth and at death (radiance, before the exposure; Sheet::Fire and Sheet::Blast have heat);
+    cooler places are redder and darker
+  - `cool: [f32; 2]` -- how much of the heat is gone at birth and at death (0: every warm place glows, 1: none): a ball of fire cools into smoke
+  - `grow: f32` -- how the size goes from birth to death: its share of the life to this power (1: evenly, 0.5: fast at first)
+  - `fade: [f32; 2]` -- the share of its life over which it comes (0: it is there at once, in the frame it is born in), and from which on it goes
+  - `thin: f32` -- how far it has worn away from its thin places at its death (0 ..= 0.9)
+  - `turn: [f32; 2]` -- how fast it turns, either way round (radians a second, [a, b])
+  - `upright: bool` -- it stays upright and leans the way it goes (flames); else it is turned and mirrored at random
+  - `wind: f32` -- how much of the scene's wind it goes with (0 ..= 1; its drag says how soon)
+  - `swirl: [f32; 2]` -- the swirl: how far it carries a puff off its way (world units), how fast it turns (radians a second).  Those born one after the
+    other go much the same way, so the cloud curls
+  - `shade: f32` -- how much its cloud shades it (0 ..= 1): those on the side away from the sun, seen from where it was born, are darker
+  - `through: f32` -- how much brighter it is before the sun, as light comes through it (0: as from every side)
+
+**`impl Puff`**
+
+- **`const fn new(sheet: Sheet) -> Puff`**
+  evenly growing, coming over the first tenth of its life and going from half of it on, at random turns, with the whole wind
+
+- **`struct Emission`**
+  (engine wave 1) one birth of particles (Scene::emit_as).  Made with `new` and changed field by field (it may grow)
+  - `at: [f64; 3]` -- where, in a cone around which direction, how many: as Scene::emit
+  - `dir: [f64; 3]`
+  - `count: u32`
+  - `to: Option<[f64; 3]>` -- Some: born along the way from `at` to here (a missile's trail, what a fast thing leaves behind)
+  - `over: f64` -- born over the last so many seconds (a lasting source gives the time since its last emission: its particles come evenly)
+  - `carried: [f64; 3]` -- the speed of what they come from: added to theirs
+  - `size: f32` -- their size, the ball they are born in and their swirl times this; their speed times this; their life times this
+  - `speed: f32`
+  - `life: f32`
+  - `strength: f32` -- their opacity (and their glow) times this, their colour times this
+  - `tint: [f32; 3]`
+  - `ground: Option<f64>` -- the ground's height (y) at `at`, its slopes along x and z: they do not sink into it but go along it
+  - `slope: [f32; 2]`
+
+**`impl Emission`**
+
+- **`const fn new(at: [f64; 3], dir: [f64; 3], count: u32) -> Emission`**
+
+- **`struct SmokeDetail`**
+  (engine wave 1) how fine the puffs are (Scene::set_smoke, Quality::smoke).  Made with `new` and changed field by field (it may grow)
+  - `tile: u32` -- texels a side of a puff's picture (64, 128 or 256), pictures over its life (4 ..= 64)
+  - `frames: u32`
+  - `half: bool` -- the layer at half the picture's size (else at its own)
+  - `cover: f32` -- how often large puffs may cover the picture: beyond it they go by turns and those that stay grow denser (1 ..= 1000)
+  - `share: f32` -- what share of their particles ready-made effects take (effects.rs; 0.1 ..= 1)
+
+**`impl SmokeDetail`**
+
+- **`const fn new() -> SmokeDetail`**
+  128 texels, 16 pictures, the layer at half the size, large puffs up to 16 times over the picture
+
+- **`fn place(rec: &[u32], age: f64) -> V3`**
+  (tests and tools) where a record is at this age (s), relative to what it was made with (Scene::smoke_origin), as smoke.wgsl's `place` computes it, in f64: gravity along
+  -y and a linear drag towards the wind, v' = -k (v - w) + g, in closed form; the swirl, four waves of its phases each across its own
+  direction, that grows in with 1 - e^(-rate t); lifted off the ground by a smooth maximum
+
+**`impl Renderer`**
+
+- **`fn smoke_sheets(&self) -> Option<[&Texture; 3]>`**
+  (tests, tools) the sheets: the light from the right, above and behind with the opacity, from the left, below and before with the heat,
+  the motion; VARIANTS x frames layers per kind
+
+### `render3d/smoke_sheet.rs`
+
+Source: [`lib/render3d/smoke_sheet.rs`](../lib/render3d/smoke_sheet.rs)
+
+```text
+smoke_sheet -- (engine wave 1) the pictures of the puffs (smoke.rs), made on the GPU when the first scene wants them (smoke_sheet.wgsl;
+docs/RENDER3D.md "Rauch, Staub, Feuer"): per kind of Sheet two that differ, each a series of pictures over a puff's life, in three array
+textures (the light from six sides, the opacity, the heat; the motion between two pictures at half the size), a layer per picture,
+with their mip levels.  Nothing of it is a file: a cube of noise, a flow, a small volume per picture, light through it.  The same
+calls give the same bytes on the same GPU; another may round a last bit its own way.
+```
+
+- **`enum Sheet`**
+  (engine wave 1) what a puff's pictures show (Puff::sheet)
+  - `Smoke` -- dense, in round lumps that roll over each other: the smoke of a fire, of powder, a smoke screen
+  - `Wisp` -- thin, in threads and folds: a chimney's smoke, steam, what is left of a cloud
+  - `Dust` -- soft and low in contrast: dust, earth
+  - `Fire` -- tongues of flame, upright
+  - `Blast` -- a ball of fire in lumps of soot: hot inside and in the folds
+  - `Spray` -- drops of water
+
+**`impl Sheet`**
+
+- **`const ALL: [Sheet; 6] = [Sheet::Smoke, Sheet::Wisp, Sheet::Dust, Sheet::Fire, She ...`**
 
 ### `render3d/temporal.rs`
 
@@ -82383,7 +83020,8 @@ physics -- collision and rigid bodies for games: shapes, broad phase, queries, a
 bodies with contacts and joints; deterministic, the same bits on every target
 
   Shape          sphere, capsule, box, convex hull (ConvexHull::new: quickhull), static triangle mesh
-                 (TriMesh: f32 vertices, a binned-SAH tree, active edges against ghost collisions)
+                 (TriMesh: f32 vertices, a binned-SAH tree, active edges against ghost collisions; or a ground as a
+                 grid of heights, TriMesh::from_heights: no tree, its heights can be changed)
   World          bodies (shape, Iso, layers) in dynamic AABB trees; ray_cast, ray_cast_all, cast (a
                  swept convex shape: time of impact, normal, contact point), overlap, contacts
                  (penetration depth and normal per body and triangle), closest_point
@@ -82632,6 +83270,47 @@ CAST_SKIN: f64 = 1e-6
 - **`fn cast_fallbacks() -> u32`**
   how many casts so far fell back from GJK ray casting to Newton's method on the distance (GJK at one time
   stalled by rounding, or its iterations ran out); the result is right either way, only slower
+
+### `physics/src/heights.rs`
+
+Source: [`lib/physics/src/heights.rs`](../lib/physics/src/heights.rs)
+
+```text
+heights -- a ground as a grid of heights: the second form of a TriMesh (GAME2, engine wave 1)
+
+Two triangles a cell along the diagonal from (i, j) to (i + 1, j + 1), as render3d's terrain and geom's Heightfield.
+Only the heights are stored; a triangle's corners, its index and its active edges follow from its cell, so a query walks
+over the cells under it instead of through a tree.  Every triangle goes through the same code as a mesh's (mesh.rs,
+Surface), and no result depends on the order of a walk: the field gives the bits the mesh of its triangles gives.
+
+What lets a walk skip land is the lowest and the highest sample of each block of 16 x 16 cells (8 bytes to 256 cells):
+a ray over 1 km of open land looks at some 60 blocks and at the cells of those it comes close to.  A change of heights
+works out the blocks it touches anew.
+
+A walk asks for cells with a little room (`pad`): the corners are rounded to f32, a ray's place at a time is rounded to
+f64.  Too many cells cost a little, one too few would lose a hit.
+```
+
+```rust
+/// the most samples a side of a height field
+MAX_GRID: usize = 32_769
+```
+
+- **`struct HeightGrid`**
+  The grid of heights inside a [`crate::TriMesh`] ([`crate::TriMesh::from_heights`]): what it was made from, to read.
+
+**`impl HeightGrid`**
+
+- **`fn nx(&self) -> usize`**
+  samples along x
+- **`fn nz(&self) -> usize`**
+  samples along z
+- **`fn spacing(&self) -> f64`**
+  metres between samples
+- **`fn heights(&self) -> &[f32]`**
+  the heights, row by row (z outer, x inner)
+- **`fn height_at(&self, x: f64, z: f64) -> Option<f64>`**
+  the surface's height at (x, z) of the mesh's frame (on the triangle there), None outside the field
 
 ### `physics/src/hull.rs`
 
@@ -83074,7 +83753,7 @@ Source: [`lib/physics/src/mesh.rs`](../lib/physics/src/mesh.rs)
 
 ```text
 mesh -- a static triangle mesh: vertices in f32 (as render3d's meshes), a fixed BVH, the active edges,
-and the queries against it in its own frame
+and the queries against it in its own frame; or a grid of heights (heights.rs) behind the same queries (Surface)
 
 Seams: every triangle is tested as the closed triangle it is, so a shape sweeping across a shared edge
 meets the edge of one triangle or the other, there is no gap.  The opposite trouble -- a shape sliding over
@@ -83095,7 +83774,8 @@ ACTIVE_EDGE_COS: f64 = 0.996_194_698_091_745_5
 
 - **`enum MeshError`**
   why [`TriMesh::new`] refused the data
-  - `IndexCount` -- the index count is not a multiple of 3, or there are more than [`MAX_TRIANGLES`] triangles
+  - `IndexCount` -- the index count is not a multiple of 3, or there are more than [`MAX_TRIANGLES`] triangles (a height field: its
+    sides, its spacing or the number of its heights do not fit)
   - `IndexRange` -- an index is not below the vertex count
   - `NotFinite` -- a coordinate is NaN or infinite
 
@@ -83108,6 +83788,9 @@ ACTIVE_EDGE_COS: f64 = 0.996_194_698_091_745_5
 - **`struct TriMesh`**
   A static triangle mesh with its tree.  Triangles have two sides.  Triangles without area (all three
   corners on a line) are left out: they cannot be hit and their edges belong to their neighbours.
+
+  A ground on a regular grid of heights has a form of its own ([`TriMesh::from_heights`]): no tree and no stored
+  triangles, the cells under a query are taken directly, and its heights can be changed in place.
 
 - **`fn active_edge_flags(positions: &[[f32; 3]], indices: &[u32], active_edge_cos: f64) -> Result<Vec<u8>, MeshError>`**
   (GAME2 wave 3a) the active-edge bits [`TriMesh::new`] would give each triangle of the caller's list, with the threshold
@@ -83141,25 +83824,46 @@ ACTIVE_EDGE_COS: f64 = 0.996_194_698_091_745_5
   numbers: the sign of a zero is the caller's, as the build left it).  Then the mesh is the built one, bit for bit, in
   linear time.  IndexCount for counts that do not fit, IndexRange for an order or a tree that is not one, NotFinite.
   `opt.max_leaf` is not used
+- **`fn from_heights(nx: usize, nz: usize, spacing: f64, heights: Vec<f32>) -> Result<TriMesh, MeshError>`**
+  (GAME2 engine wave 1) A ground as a grid of heights: `nx` samples along x and `nz` along z (2 to [`MAX_GRID`] a
+  side), `spacing` metres apart, the heights row by row (z outer, x inner) and finite; sample (i, j) lies at
+  (i `spacing`, height, j `spacing`) of the mesh's frame (rounded to f32 as a mesh's corners are).
+
+  Every cell is two triangles along the diagonal from (i, j) to (i + 1, j + 1), as render3d's terrain and
+  geom's Heightfield draw it: triangle 2 c of cell c = j (nx - 1) + i is (i, j), (i + 1, j + 1), (i + 1, j),
+  triangle 2 c + 1 is (i, j), (i, j + 1), (i + 1, j + 1).  Every query gives the bits the [`TriMesh`] of these
+  triangles gives, its active edges included, with 4 bytes a sample instead of some 110: the cells under a query are
+  taken directly, there is no tree.  [`TriMesh::set_heights`] changes it in place.
+- **`fn from_heights_with(nx: usize, nz: usize, spacing: f64, heights: Vec<f32>, opt: &MeshOptions) -> Result<TriMesh, MeshError>`**
+  [`TriMesh::from_heights`] with the threshold of the active edges of `opt` (`max_leaf` is not used).  IndexCount
+  for sides, a spacing or a number of heights that do not fit, NotFinite
+- **`fn heights(&self) -> Option<&HeightGrid>`**
+  the grid of a mesh made by [`TriMesh::from_heights`], None for one of triangles
+- **`fn set_heights(&mut self, at: [usize; 2], size: [usize; 2], heights: &[f32]) -> bool`**
+  New heights for the samples `at` .. `at` + `size` ([x, z], row by row) of a height field -> false, and nothing
+  changed, when the mesh is not one, the rectangle does not lie in it or a height is not finite.  The work is the
+  rectangle's (and that of the blocks of 16 cells it touches).  On a body: [`crate::World::set_heights`],
+  [`crate::Simulation::set_heights`]
 - **`fn triangle_count(&self) -> usize`**
   the number of triangles in the caller's list (with the ones left out for having no area)
 - **`fn stored_triangle_count(&self) -> usize`**
-  the number of triangles in the tree
+  the number of triangles in the tree (a height field: two a cell)
 - **`fn vertices(&self) -> &[[f32; 3]]`**
-  the positions as given, in the mesh's frame
+  the positions as given, in the mesh's frame (none for a height field: [`TriMesh::heights`], [`TriMesh::triangles`])
 - **`fn aabb(&self) -> Aabb`**
   the box around the mesh in its own frame
 - **`fn nodes(&self) -> &[BvhNode]`**
-  the tree's nodes (the root first)
+  the tree's nodes (the root first; none for a height field)
 - **`fn depth(&self) -> u32`**
   the depth of the tree
 - **`fn triangles(&self) -> impl Iterator<Item = (u32, [Vec3; 3])> + '_`**
-  the stored triangles in tree order: their caller's index and corners (for brute-force references)
+  the stored triangles in tree order (a height field's cell by cell): their caller's index and corners (for
+  brute-force references)
 - **`fn edge_flags(&self, id: u32) -> Option<u8>`**
   the active-edge bits of the triangle with the caller's index `id` (bit e: edge e from the front,
   bit 3 + e: from the back), None when it was left out
 - **`fn memory_bytes(&self) -> usize`**
-  the bytes the mesh holds (vertices, triangles, ids, flags, nodes)
+  the bytes the mesh holds (vertices, triangles, ids, flags, nodes; a height field's heights and blocks)
 
 ### `physics/src/query.rs`
 
@@ -83559,6 +84263,13 @@ target as the queries (checked by physicstest's checksums).
   velocities are set so it gets there (what it touches on the way is pushed), and it ends exactly there
   (one with `fixed_rotation` keeps its rotation).  After that step it keeps
   those velocities until they are set again.
+- **`fn set_heights(&mut self, id: BodyId, at: [usize; 2], size: [usize; 2], heights: &[f32]) -> bool`**
+  (GAME2 engine wave 1) New heights for the samples `at` .. `at` + `size` ([x, z], row by row) of a body that is a
+  height field ([`crate::TriMesh::from_heights`]), while the simulation runs -> false, and nothing changed, when the id
+  is dead, the body is none, the rectangle does not lie in it or a height is not finite.  What lies, stands or drives
+  on the land that changed wakes with its island, the contacts there are forgotten: the next step finds the new ones (a
+  body in the new ground is pushed out as from any overlap, up while its middle is above it: heap up in steps).  The work is the rectangle's, unless a clone of the
+  Simulation holds the same field, which then keeps the old one: the heights are copied once
 - **`fn wake(&mut self, id: BodyId) -> bool`**
   wake a body and its island
 - **`fn set_material(&mut self, id: BodyId, friction: f64, restitution: f64, rolling_resistance: f64) -> bool`**
@@ -83956,6 +84667,12 @@ shape and no place, so a shape that grows into another body overlaps it (docs/PH
   room, ask [`World::overlap`] with the new shape first (a figure's capsule: the controller stands up only
   with room).  A body that never moved keeps an exact box, in the tree of its kind (mesh or convex); a moving
   body's box grows when the shape needs more.
+- **`fn set_heights(&mut self, id: BodyId, at: [usize; 2], size: [usize; 2], heights: &[f32]) -> bool`**
+  (GAME2 engine wave 1) New heights for the samples `at` .. `at` + `size` ([x, z], row by row) of a body that is a
+  height field ([`crate::TriMesh::from_heights`]) -> false, and nothing changed, when the id is dead, the body is none,
+  the rectangle does not lie in it or a height is not finite.  In place: the work is the rectangle's, unless something
+  else holds the same mesh (a clone of the World, a shared Shape), which then keeps the old one: the heights are
+  copied once.  A body of a [`crate::Simulation`]: [`crate::Simulation::set_heights`]
 - **`fn set_layers(&mut self, id: BodyId, layers: u32) -> bool`**
   a body's layers -> false when the id is dead
 - **`fn set_user(&mut self, id: BodyId, user: u64) -> bool`**
@@ -89729,6 +90446,11 @@ TEXTURES_PER_UPDATE: u32 = 4
   (S35) instance `k` of a shown cell moved by `by` metres from its place (0: back to it), and in which views its mesh is drawn (the
   mesh's: every instance of it, Renderer::set_mesh_views): a stand-in that casts the shadow of what it stands for stands a little
   away from the sun and is in no camera's picture.  Nothing for one that is out (set_out)
+- **`fn set_far_casters(&mut self, on: bool)`**
+  (engine wave 1) the meshes of the cells that go up from now on cast into the maps of the sun's far shadows
+  (render3d's Renderer::set_far_caster, Scene::set_far_shadows): for a world of stand-ins that is all in the scene at once
+  (horizon.rs), not for cells that come and go
+- **`fn far_casters(&self) -> bool`**
 - **`fn set_views(&self, id: CellId, views: MeshViews, r: &mut Renderer) -> Result<()>`**
   (S35) in which views the meshes of a shown cell are drawn (Renderer::set_mesh_views)
 - **`fn placing(&self, id: CellId) -> Option<u64>`**
@@ -89845,6 +90567,10 @@ else as stand-ins that are all in memory at once, so nothing is ever missing at 
                    the camera's picture and casts the shadows of the near cell into the last, coarsest cascade, a few thousand
                    triangles instead of a million, moved a little away from the sun (what lies behind its closed windows and
                    under its smooth roofs must not stand in its shadow); the near cell casts into the others
+
+  far shadows      (engine wave 1) with CellScene::set_far_casters on the far cells the stand-ins throw the sun's shadows beyond the
+                   cascades (render3d's far_shadow.rs), whether a near cell stands in their place or not: the maps of those shadows
+                   are not made anew when cells come and go
 
 There is no cross-fade and no pattern of dots: the stand-ins are made so that from `at_once` metres on what they change is about
 a pixel, and the change is one frame's, a cell at a time.

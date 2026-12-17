@@ -3442,8 +3442,7 @@ python apps/game2/tools/munster.py --skripte jet          # einsteigen, starten,
 | ein Takt im Gefecht | 3,4 ms | 3,6 ms |
 | Bild vom Jet aus: Vorfeld, 150 m, 600 m, 3000 m | | 4,9 / 4,6 / 3,0 / 2,9 ms |
 
-**Offen**: der Dunst über dem fernen Land ist in die Farben gerechnet (von der Mitte des Platzes aus, nicht vom Auge), bis die Luft aus Engine-Welle 1 da ist; die
-Rauchfahnen der Flugkörper sind bei hohem Tempo noch Punkte; der Überschallknall fehlt; Wasser und Dörfer draußen tragen niemanden, der dort landet: er findet sich am Flugplatz wieder.
+**Offen**: der Überschallknall fehlt; Wasser und Dörfer draußen tragen niemanden, der dort landet: er findet sich am Flugplatz wieder.
 
 ## Engine-Welle 1: Luft, Land, Rauch (Zuschnitt 17.12.2026)
 
@@ -3576,3 +3575,30 @@ Das Bild ist beim Gehen so ruhig wie vorher (`--ruhe`, fünf Orte: im Mittel 0,4
 **Geprüft**: `game2 --sums` unverändert (`welt=c403816dac1bf0a1`, `nachbau`, `leute`, `werkbank`); die Skripte von `game2` (10) und `render3dtest` (63) unter Windows, `render3dtest --test air,look,shaders` unter Linux (lavapipe, dieselben Zahlen), 0 Fehler der Validierung; das Bild `air` der Galerie in Chrome; `tests/munster/wetter.uis` (das Pausenmenü). Die 16 Orte der Stadt und der Übungsplatz zu allen Tageszeiten und Wettern angesehen.
 
 **Offen**: Das Wasser des Flusses ist grau wie vorher und spiegelt den Himmel nicht; von weit oben endet die Stadt an einem Streifen blasser Fläche (der Boden der gebackenen Welt), dahinter zeigt der Himmel dunstiges Land. Eine Nacht gibt es nicht.
+
+## Engine-Welle 1: zusammengeführt (Stand 17.12.2026)
+
+Zweig `claude/eng-welle1`: Land und Pflanzen, Rauch, Licht und Luft, dazu aus zwei eigenen Aufträgen die Feldhaubitze hinter dem Lkw und der Flugplatz mit dem
+Eurofighter. Was beim Zusammenführen dazukam:
+
+- **Ein Licht für alles.** Die Sonne einer Fläche ist an einer Stelle von `look.wgsl` das, was Kaskaden, ferne Schatten und Wolken übrig lassen; Pflanzen rechnen
+  dasselbe einmal je Pflanze. Rauch, Funken und Leuchtspuren sieht man durch Dunst und Nebel.
+- **Die Wolken** waren an den Rändern ausgefranst wie ein Kamm und sind jetzt weich ([RENDER3D.md](RENDER3D.md#luft-engine-welle-1)); ihre Schatten ziehen auch über die Heide.
+- **Das ferne Ende der Heide** stand als helle Striche auf dem Boden: die letzten Polster nahmen seine Farbe, aber nicht, wie dunkel ihn seine Unebenheit macht.
+- **Der Eurofighter** zieht Wirbel, Fackeln, Feuer und Qualm aus den fertigen Effekten; der gemalte Dunst auf seinem fernen Land ist durch den echten ersetzt. Fahrzeuge,
+  Geschütz und Flugzeug teilen Boden, Gras, Spuren und Staub.
+- **Feuer in der Dämmerung**: Ihr Bild ist viel länger belichtet als eins am Tag. Das Licht von Flammen auf ihre Umgebung nimmt deshalb mit der Belichtung ab (`bild_rauch.rs`).
+- **Ein Wind je Ort** (`luft.rs`): 3,6 m/s über der Heide, 0,8 zwischen den Häusern, wo die Wolken trotzdem weiterziehen.
+
+| RTX 2070 SUPER, offscreen, Release, andere Programme bei 12 bis 18 % der Karte | vor der Welle | jetzt | Ziel |
+| --- | --- | --- | --- |
+| Stadt, Stehen, 1080p, GPU Median / 95. Perzentil | 4,6 / 5,4 ms | 5,4 / 6,2 ms | |
+| Stadt, Gehen, 1080p | 5,5 / 5,8 ms | 6,2 / 6,7 ms | 6,7 ms |
+| Heide am Boden, 1600 × 900, GPU Median | 8,1 ms | 6,6 ms | 6,5 ms ohne die Luft |
+| Hof, 1600 × 900 | 3,2 ms | 3,7 ms | |
+| aus der Luft, 1600 × 900 | 2,8 ms | 2,9 ms | |
+| Arbeitsspeicher in der Stadt, höchstens | 0,97 GB | 0,93 GB | 1,5 GB |
+
+Die Stadt steht damit genau an ihrer Grenze: Was als Nächstes dazukommt, muss anderswo gespart werden.
+
+**Prüfsummen** der Stadt unverändert (`welt=c403816dac1bf0a1`, `nachbau`, `leute`, `werkbank`).
