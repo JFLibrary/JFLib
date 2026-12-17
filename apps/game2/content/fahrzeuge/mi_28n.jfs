@@ -1,0 +1,42 @@
+// (Experiment) Der Kampfhubschrauber Mi-28N als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr, rotor,
+// gelenk_...).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let am = import("mi_28n_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("mi_28n_masse.jfs")
+let lw = import("luft_werkzeug.jfs")
+let mi = import("mi_werk.jfs")
+let ze = import("mi_28n_zelle.jfs")
+let an = import("mi_28n_anbau.jfs")
+let ro = import("mi_28n_rotor.jfs")
+let wa = import("mi_28n_waffen.jfs")
+let wr = import("mi_28n_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+am.all()
+
+// (Flügel und Höhenflosse sind oben und unten verschieden gestrichen: je zwei Teile sind zusammen eine Fläche)
+fn rumpf() { return mi.flaechen(lw.teile(ze.zellenteile() + an.anbauteile() + wa.lafettenring() + wa.aussenlasten(), "rumpf")) }
+let T = {rumpf: rumpf, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, rotor1: ro.rotor1, heckrotor: ro.heckrotor, rakete: wa.rakete, gelenk: ze.tuer, laufrad: an.laufrad, wrack: wr.wrack}
+bau.bauen(M, T, "Mi-28N", {antrieb: "luft"})
+bau.luft_kameras(M, 17.0)
+// (dazu, was nur er hat: die Augen beider Plätze, das Visier, die Kanone, das Radar, die Krümmer, die Finne)
+model.camera("pilot", M.PILOT, [M.PILOT[0], M.PILOT[1] - 1.6, M.PILOT[2] + 6], 66)
+model.camera("schuetze", M.SCHUETZE, [M.SCHUETZE[0], M.SCHUETZE[1] - 1.6, M.SCHUETZE[2] + 6], 66)
+model.camera("sitze", [1.9, 3.7, 5.6], [0.0, 1.9, 3.3], 46)
+model.camera("visier", [1.7, 1.6, 7.6], [0.0, 1.25, 5.3], 34)
+model.camera("kanone", [2.6, 0.8, 6.6], [0.0, 0.75, 4.6], 44)
+model.camera("radar", [2.6, 5.3, 2.8], [0.0, 4.05, 0.0], 40)
+model.camera("triebwerk", [4.4, 3.5, 3.0], [0.9, 2.4, 0.0], 40)
+model.camera("kruemmer", [4.2, 2.6, -4.6], [1.0, 2.2, -1.4], 40)
+model.camera("starter", [5.0, 1.8, 3.0], [1.9, 1.35, 0.0], 44)
+model.camera("fahrwerk", [3.4, 0.9, 4.2], [0.7, 0.85, 1.4], 40)
+model.camera("finne", [-5.0, 3.4, -13.2], [0.0, 2.7, -9.9], 46)
+model.camera("silhouette", [60.0, 2.6, -2.2], [0.0, 2.6, -2.2], 10.5, 1800, 700)
+// (eine freie Kamera: --param ax=.. ay=.. az=.. zx=.. zy=.. zz=.. [fov=..])
+if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
+model.budget(400000)

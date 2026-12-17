@@ -5,7 +5,6 @@
 let M = import("mi_24_masse.jfs")
 let wz = import("panzer_werkzeug.jfs")
 let lw = import("luft_werkzeug.jfs")
-let mi = import("mi_werk.jfs")
 let ze = import("mi_24_zelle.jfs")
 let teil = lw.teil
 let kiste = lw.kiste

@@ -27,7 +27,6 @@ let _defs = [
   ["mi_24_gurt", {texture: "linen", color: "#8a8468", tile: 0.2, wear: 0.3, count: 40, seed: 419}],
   ["mi_24_hitze", {texture: "cast_iron", color: "#48413b", tile: 0.6, wear: 0.45, seed: 420}],              // der Auspuff
   ["mi_24_gruen", {color: "#2f8a4a", roughness: 0.2}],
-  ["mi_24_orange", {color: "#c4612a", roughness: 0.4}],
   // ---- nach dem Absturz
   ["mi_24_blech", {texture: "zinc", color: "#74766f", tile: 0.6, wear: 0.9, roughness: 0.5, seed: 421}],    // gerissenes, blankes Aluminium
   ["mi_24_angebrannt_lack", {texture: "burnt", color: "#7f7b66", color2: "#4b5642", tile: 2.6, wear: 0.24, seed: 422}],
