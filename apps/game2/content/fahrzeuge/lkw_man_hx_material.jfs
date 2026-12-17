@@ -1,0 +1,35 @@
+// (Experiment) Die Materialien des Lkw der HX-Reihe: der Dreifarb-Fleckentarn, seine Farben allein, Planen, Sitze, Gummi, Glas; für die Wracks
+// angebrannt, verkohlt, verrostet.  Das Übrige: panzer_material.jfs.
+let _defs = [
+  ["lkw_man_hx_tarn", {texture: "camo_nato", color: "#4c553b", color2: "#584636", tile: 3.1, wear: 0.46, seed: 42}],
+  ["lkw_man_hx_gruen_lack", {texture: "armor_paint", color: "#4c553b", tile: 2.0, wear: 0.32, seed: 220}],
+  ["lkw_man_hx_schwarz_lack", {texture: "armor_paint", color: "#1e1e1c", tile: 1.6, wear: 0.28, seed: 221}],
+  ["lkw_man_hx_innen_lack", {texture: "paint", color: "#62665b", tile: 1.2, wear: 0.18, seed: 222}],      // die Verkleidung der Kabine
+  ["lkw_man_hx_waffe", {texture: "armor_paint", color: "#2b2c27", tile: 0.8, wear: 0.20, seed: 223}],           // das MG
+  ["lkw_man_hx_sitz", {texture: "linen", color: "#33372c", tile: 0.4, wear: 0.35, count: 64, seed: 224}],
+  ["lkw_man_hx_plane", {texture: "linen", color: "#4d5439", tile: 0.5, wear: 0.40, count: 80, seed: 225}],
+  ["lkw_man_hx_gurt", {texture: "linen", color: "#6a684a", tile: 0.2, wear: 0.3, count: 40, seed: 226}],
+  ["lkw_man_hx_boden", {texture: "rubber", color: "#34332e", tile: 0.5, wear: 0.65, seed: 227}],                // Matten, der Belag der Pritsche
+  ["lkw_man_hx_reifen", {texture: "plaster", color: "#2b2a27", tile: 0.6, wear: 0.35, seed: 228}],
+  ["lkw_man_hx_gummi", {color: "#1c1c1a", roughness: 0.92}],
+  ["lkw_man_hx_brett", {texture: "paint", color: "#26282a", tile: 0.6, wear: 0.25, seed: 229}],                 // das Armaturenbrett
+  ["lkw_man_hx_holz", {texture: "oak", color: "#7a6a4c", tile: 0.7, wear: 0.5, seed: 239}],                   // die Latten der Bänke
+  ["lkw_man_hx_auspuff", {texture: "cast_iron", color: "#4f423b", tile: 0.5, wear: 0.75, seed: 240}],
+  ["lkw_man_hx_motor", {texture: "cast_iron", color: "#6a6d6c", tile: 0.4, wear: 0.45, seed: 230}],
+  ["lkw_man_hx_alu", {texture: "zinc", color: "#8d908c", tile: 0.6, wear: 0.5, seed: 231}],
+  ["lkw_man_hx_scheibe", {color: "#a9bcba", roughness: 0.05, alpha: 0.20}],
+  ["lkw_man_hx_sprung", {color: "#dfe8e8", roughness: 0.5, alpha: 0.60}],
+  ["lkw_man_hx_licht", {color: "#dfe6e6", roughness: 0.10}],
+  ["lkw_man_hx_spiegel", {color: "#b4c2c8", roughness: 0.04}],
+  ["lkw_man_hx_orange", {color: "#c96a1e", roughness: 0.3}],
+  ["lkw_man_hx_messing", {texture: "brass", color: "#c79a4a", tile: 0.2, wear: 0.3, seed: 232}],
+  ["lkw_man_hx_rot", {texture: "paint", color: "#a32a20", tile: 0.5, wear: 0.3, seed: 233}],                    // der Feuerlöscher
+  // ---- die Wracks
+
+  ["lkw_man_hx_verkohlt_tarn", {texture: "burnt", color: "#4a4a38", color2: "#54402e", tile: 2.5, wear: 0.86, seed: 235}],
+  ["lkw_man_hx_rost_brand", {texture: "burnt", color: "#7d5a40", color2: "#6b4a34", tile: 2.1, wear: 1.0, seed: 236}],
+  ["lkw_man_hx_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 237}],
+  ["lkw_man_hx_asche", {texture: "burnt", color: "#4b4844", color2: "#35322f", tile: 0.7, wear: 0.0, seed: 238}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
