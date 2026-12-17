@@ -315,6 +315,15 @@ impl Schaden {
     }
 }
 
+/// a bridge layer at work: nothing; the bridge goes out and down; the arm goes out to one that lies; it comes up and home
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Legen {
+    Nichts,
+    Ab,
+    Holen,
+    Auf,
+}
+
 #[derive(Clone, Debug)]
 pub struct Panzer {
     pub platz: Platz,
@@ -382,6 +391,7 @@ pub struct Panzer {
     pub geschleppt: bool,
     pub kuppelt: bool,
     pub bruecke_weg: bool,
+    pub legen: Legen,
     pub erde: f64,
     /// where the bucket dug last
     pub grub: Vec3,
@@ -480,6 +490,7 @@ impl Panzer {
             geschleppt: false,
             kuppelt: false,
             bruecke_weg: false,
+            legen: Legen::Nichts,
             erde: 0.0,
             grub: Vec3::ZERO,
             turm: 0.0,
@@ -758,7 +769,7 @@ impl Panzer {
             // (a helicopter keeps its height and stands in the air; up and down the gunner may ask for)
             Hand::Spieler(b) if self.platz == Platz::Richtschuetze => Some(Befehl { bremse: b.bremse && self.flug.is_some(), sinken: b.sinken, ..Befehl::default() }),
             // (who works with the arm does not drive)
-            Hand::Spieler(_) if self.arbeitet => Some(Befehl { bremse: true, ..Befehl::default() }),
+            Hand::Spieler(_) if self.arbeitet || self.legen != Legen::Nichts => Some(Befehl { bremse: true, ..Befehl::default() }),
             Hand::Spieler(b) => Some(*b),
             Hand::Besatzung(a) => Some(Befehl { vor: a.vor, seite: a.seite, bremse: if self.flug.is_some() { a.hoch > 0 } else { a.bremse }, sinken: a.hoch < 0, ..Befehl::default() }),
         };
@@ -1358,10 +1369,44 @@ impl Panzer {
             };
             *w = hin(*w, soll, g.tempo * DT);
         }
+        self.legen_tick();
         // a torn track falls, a mended one comes up again
         for (l, k) in self.schaden.liegt.iter_mut().zip(self.schaden.kette) {
             *l = hin(*l, if k > 0.0 { 1.0 } else { 0.0 }, DT / KETTE_FAELLT);
         }
+    }
+
+    /// the bridge's joints: out one after the other, back in the other order; what carried it goes home alone once it lies
+    fn legen_tick(&mut self) {
+        let b = self.bau.clone();
+        let reihe = b.legen_reihe();
+        match self.legen {
+            Legen::Ab | Legen::Holen => {
+                for k in reihe {
+                    let g = &b.gelenke[k];
+                    if self.legen == Legen::Holen && b.teil_der_bruecke(k) {
+                        self.gelenke[k] = g.bis;
+                    } else if self.gelenke[k] != g.bis {
+                        self.gelenke[k] = hin(self.gelenke[k], g.bis, g.tempo * DT);
+                        break;
+                    }
+                }
+            }
+            Legen::Auf => match reihe.into_iter().rev().find(|&k| self.gelenke[k] != b.gelenke[k].ruhe) {
+                Some(k) => self.gelenke[k] = hin(self.gelenke[k], b.gelenke[k].ruhe, b.gelenke[k].tempo * DT),
+                None => self.legen = Legen::Nichts,
+            },
+            Legen::Nichts => {
+                for k in reihe.into_iter().filter(|&k| !b.teil_der_bruecke(k)) {
+                    self.gelenke[k] = hin(self.gelenke[k], b.gelenke[k].ruhe, b.gelenke[k].tempo * DT);
+                }
+            }
+        }
+    }
+
+    /// whether the bridge (Holen: the empty arm) is all the way out
+    pub fn bruecke_aussen(&self) -> bool {
+        self.bau.gelenke.iter().zip(&self.gelenke).all(|(g, w)| g.nutzen != Nutzen::Legen || *w == g.bis)
     }
 
     /// what a picture needs

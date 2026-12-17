@@ -23,12 +23,12 @@ use alloc::vec::Vec;
 
 use game::World;
 use physics::math::{sincos, sqrt};
-use physics::{Filter, Iso, MassProps, Mat3, RigidBody, Shape, Simulation, Vec3};
+use physics::{Filter, Iso, MassProps, Mat3, Quat, RigidBody, Shape, Simulation, Vec3};
 use base::rng::Pcg32;
 
-use crate::bauart::{Antrieb, Art, Bauart, Gruppe, Teil};
+use crate::bauart::{Antrieb, Art, Bauart, Gruppe, Nutzen, Teil};
 use crate::beschuss::{abstand, beschuss, Anflug, Ausgang, Ergebnis, Ziel};
-use crate::panzer::{gelenk_iso, turm_iso, Befehl, Ende, Flick, Hand, Panzer, Untergang, WEIT};
+use crate::panzer::{gelenk_iso, turm_iso, Befehl, Ende, Flick, Hand, Legen, Panzer, Untergang, WEIT};
 use crate::panzer_ki::{Ki, Lagebild, Strassen};
 use crate::spiel::DT;
 use crate::umfeld::{Hindernis, Laut, LautArt};
@@ -121,12 +121,13 @@ pub struct Treffermeldung {
 }
 
 /// a bridge that lies
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Bruecke {
     pub von: usize,
     pub art: usize,
-    /// the frame of its joint when it was laid
+    /// the frame its roadway is told in, its pieces (the joint whose group it is, where)
     pub lage: Iso,
+    pub teile: Vec<(usize, Iso)>,
     koerper: physics::BodyId,
 }
 
@@ -274,6 +275,12 @@ impl Gefecht {
         for b in self.bruecken.drain(..) {
             sim.remove(b.koerper);
         }
+        for p in self.panzer.iter_mut().filter(|p| p.bruecke_weg || p.legen != Legen::Nichts) {
+            (p.bruecke_weg, p.legen) = (false, Legen::Nichts);
+            for (w, g) in p.gelenke.iter_mut().zip(&p.bau.gelenke).filter(|(_, g)| g.nutzen == Nutzen::Legen) {
+                *w = g.ruhe;
+            }
+        }
         self.meldung = None;
         self.sieger = None;
     }
@@ -359,6 +366,7 @@ impl Gefecht {
             self.zustand(sim, i, ich.is_some() || auftrag.is_some(), laute);
         }
         self.kuppeln(sim);
+        self.legen(sim);
         self.ziehen(sim);
         self.fliegen(sim, laute);
         // ---- who is left
@@ -391,39 +399,96 @@ impl Gefecht {
                 }
                 None => self.ansage = Some("Zum Anhängen näher heranfahren."),
             }
-        } else if let (Some((halb, profil)), Some(g)) = (&p.bau.bruecke, p.bau.gelenke.iter().position(|g| g.name == "bruecke")) {
-            let hier = gelenk_iso(&p.bau, &l, p.turm, p.rohr, &p.gelenke, g);
-            if let Some(k) = self.bruecken.iter().position(|b| b.von == i) {
-                // (taken up where the arm reaches it)
-                if (self.bruecken[k].lage.pos - hier.pos).length() < 5.0 {
-                    let b = self.bruecken.remove(k);
-                    sim.remove(b.koerper);
-                    self.panzer[i].bruecke_weg = false;
-                    self.ansage = Some("Brücke aufgenommen.");
-                } else {
-                    self.ansage = Some("Zum Aufnehmen mit ausgefahrenem Arm an die Brücke fahren.");
+        } else if p.bau.bruecke.is_some() {
+            let (neu, ansage) = match (p.legen, self.bruecken.iter().position(|b| b.von == i)) {
+                (Legen::Ab | Legen::Holen, _) => (Legen::Auf, "Abgebrochen."),
+                (Legen::Auf, _) => (Legen::Ab, "Die Brücke fährt aus …"),
+                (Legen::Nichts, None) => {
+                    if p.fahrt.abs() > 0.5 {
+                        (Legen::Nichts, "Zum Ablegen erst anhalten.")
+                    } else {
+                        (Legen::Ab, "Die Brücke fährt aus …")
+                    }
                 }
-                return;
-            }
-            // (both ends near the ground)
-            let tief = |z: f64, y: f64| {
-                let q = hier.transform_point(Vec3::new(0.0, y, z));
-                sim.world().ray_cast(q + Vec3::new(0.0, 1.0, 0.0), -Vec3::Y, 12.0, &Filter::mask(EBENE_WELT)).map_or(9.0, |(_, h)| h.t - 1.0)
+                (Legen::Nichts, Some(k)) => {
+                    // (taken up at either end, where the arm reaches it)
+                    let (hier, dort) = (self.bruecke_aussen(i, &l), self.bruecken[k].lage);
+                    // (the middle of the bridge on the middle: it looks the same from both ends)
+                    let m = p.bau.bruecke.as_ref().map_or(0.0, |b| 0.5 * (b.1[0][0] + b.1[b.1.len() - 1][0]));
+                    let d = dort.transform_point(Vec3::new(0.0, 0.0, m)) - hier.transform_point(Vec3::new(0.0, 0.0, m));
+                    let gerade = hier.rot.rotate(Vec3::new(0.0, 0.0, 1.0)).dot(dort.rot.rotate(Vec3::new(0.0, 0.0, 1.0))).abs();
+                    if sqrt(d.x * d.x + d.z * d.z) < 4.0 && d.y.abs() < 4.0 && gerade > 0.97 { (Legen::Holen, "Der Arm fährt zur Brücke …") } else { (Legen::Nichts, "Zum Aufnehmen gerade und dicht vor ein Ende der Brücke fahren.") }
+                }
             };
-            let (a, b) = (profil[0], profil[profil.len() - 1]);
-            if tief(a[0], a[1]).max(tief(b[0], b[1])) > 1.1 {
-                self.ansage = Some("Erst den Arm ganz ablegen: beide Enden der Brücke müssen aufliegen.");
-                return;
-            }
-            let Some(m) = fahrbahn(*halb, profil) else { return };
-            if let Ok(koerper) = sim.add(RigidBody::fixed(Shape::mesh(m), hier).with_layers(EBENE_WELT, u32::MAX)) {
-                let art = p.bau.art.nr();
-                self.bruecken.push(Bruecke { von: i, art, lage: hier, koerper });
-                self.panzer[i].bruecke_weg = true;
-                self.ansage = Some("Die Brücke liegt.");
-            }
+            self.panzer[i].legen = neu;
+            self.ansage = Some(ansage);
         } else {
             self.ansage = None;
+        }
+    }
+
+    /// the frame of a bridge layer's bridge when it is all the way out
+    fn bruecke_aussen(&self, i: usize, l: &Iso) -> Iso {
+        let p = &self.panzer[i];
+        let Some((_, _, an)) = &p.bau.bruecke else { return *l };
+        let aus: Vec<f64> = p.bau.gelenke.iter().zip(&p.gelenke).map(|(g, w)| if g.nutzen == Nutzen::Legen { g.bis } else { *w }).collect();
+        gelenk_iso(&p.bau, l, p.turm, p.rohr, &aus, *an)
+    }
+
+    /// the bridges on their way down and up
+    fn legen(&mut self, sim: &mut Simulation) {
+        for i in 0..self.panzer.len() {
+            let p = &self.panzer[i];
+            let Some((halb, profil, an)) = p.bau.bruecke.as_ref().filter(|_| p.legen != Legen::Nichts && !p.zerstoert()) else { continue };
+            let l = p.lage(sim);
+            let hier = gelenk_iso(&p.bau, &l, p.turm, p.rohr, &p.gelenke, *an);
+            match p.legen {
+                Legen::Ab => {
+                    // (the last joint lets it down until it touches, or to its stop)
+                    let reihe = p.bau.legen_reihe();
+                    if reihe.iter().take(reihe.len().saturating_sub(1)).any(|&k| p.gelenke[k] != p.bau.gelenke[k].bis) {
+                        continue;
+                    }
+                    let boden = |q: Vec3| sim.world().ray_cast(q + Vec3::new(0.0, 1.5, 0.0), -Vec3::Y, 14.0, &Filter::mask(EBENE_WELT)).map(|(_, h)| q + Vec3::new(0.0, 1.5 - h.t, 0.0));
+                    let (a, b) = (profil[0], profil[profil.len() - 1]);
+                    let (qa, qb) = (hier.transform_point(Vec3::new(0.0, a[1], a[0])), hier.transform_point(Vec3::new(0.0, b[1], b[0])));
+                    let (Some(ga), Some(gb)) = (boden(qa), boden(qb)) else {
+                        self.panzer[i].legen = Legen::Auf;
+                        self.ansage = Some("Dort trägt nichts die Brücke.");
+                        continue;
+                    };
+                    let (ta, tb) = (qa.y - ga.y, qb.y - gb.y);
+                    if ta.min(tb) > 0.04 && !p.bruecke_aussen() {
+                        continue;
+                    }
+                    if ta.max(tb) > 1.8 {
+                        self.panzer[i].legen = Legen::Auf;
+                        self.ansage = Some("Die Brücke liegt nicht auf: beide Enden brauchen festen Boden.");
+                        continue;
+                    }
+                    // (both ends on the ground)
+                    let dreh = Quat::from_rotation_arc((qa - qb).normalize_or_zero(), (ga - gb).normalize_or_zero());
+                    let rot = dreh.mul(hier.rot);
+                    let lage = Iso::new(ga - rot.rotate(Vec3::new(0.0, a[1], a[0])), rot);
+                    let teile = (0..p.bau.gelenke.len()).filter(|&k| p.bau.teil_der_bruecke(k)).map(|k| (k, lage.mul(&hier.inv_mul(&gelenk_iso(&p.bau, &l, p.turm, p.rohr, &p.gelenke, k))))).collect();
+                    let Some(m) = fahrbahn(*halb, profil) else { continue };
+                    let art = p.bau.art.nr();
+                    if let Ok(koerper) = sim.add(RigidBody::fixed(Shape::mesh(m), lage).with_layers(EBENE_WELT, u32::MAX)) {
+                        self.bruecken.push(Bruecke { von: i, art, lage, teile, koerper });
+                        (self.panzer[i].bruecke_weg, self.panzer[i].legen) = (true, Legen::Nichts);
+                        self.ansage = Some("Die Brücke liegt.");
+                    }
+                }
+                Legen::Holen if p.bruecke_aussen() => {
+                    if let Some(k) = self.bruecken.iter().position(|b| b.von == i) {
+                        let b = self.bruecken.remove(k);
+                        sim.remove(b.koerper);
+                    }
+                    (self.panzer[i].bruecke_weg, self.panzer[i].legen) = (false, Legen::Auf);
+                    self.ansage = Some("Brücke aufgenommen.");
+                }
+                _ => {}
+            }
         }
     }
 

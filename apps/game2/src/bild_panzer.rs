@@ -83,8 +83,8 @@ pub struct Gefechtsbild {
     pub vorfaelle: Vec<Vorfall>,
     /// the clouds of smoke: where, since when
     pub nebel: Vec<(Vec3, f64)>,
-    /// the bridges that lie: which kind's, where; a rope: its two ends
-    pub bruecken: Vec<(usize, Iso)>,
+    /// the bridges that lie, piece by piece: which kind's, which joint's group, where; a rope: its two ends
+    pub bruecken: Vec<(usize, usize, Iso)>,
     pub seil: Option<(Vec3, Vec3)>,
     /// the tank the player sits in
     pub mein: Option<usize>,
@@ -98,7 +98,7 @@ impl Gefechtsbild {
             geschosse: g.geschosse.iter().map(|x| Flieger { nr: x.nr, ort: x.ort, v: x.v, kaliber: x.waffe.kaliber, flug: x.waffe.flug, art: g.panzer.get(x.von).map_or(0, |p| p.bau.art.nr()) }).collect(),
             vorfaelle: g.vorfaelle.clone(),
             nebel: g.nebel.clone(),
-            bruecken: g.bruecken.iter().map(|b| (b.art, b.lage)).collect(),
+            bruecken: g.bruecken.iter().flat_map(|b| b.teile.iter().map(|t| (b.art, t.0, t.1))).collect(),
             seil: g.seil_enden(&s.sim),
             mein: (s.modus == Modus::ImPanzer).then_some(g.mein),
         }
@@ -268,7 +268,7 @@ pub struct Teile {
     nebelrest: f64,
     /// the bridges that lie, the rope and its mesh (one metre along z)
     tau: Netz,
-    bruecken: Vec<(usize, Stueck)>,
+    bruecken: Vec<(usize, usize, Stueck)>,
     seil: Stueck,
 }
 
@@ -828,20 +828,21 @@ impl Teile {
             self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze)?;
         }
         // ---- the bridges that lie
-        while self.bruecken.len() > g.bruecken.len() || self.bruecken.iter().zip(&g.bruecken).any(|(a, b)| a.0 != b.0) {
-            for id in self.bruecken.pop().map(|x| x.1).unwrap_or_default() {
+        while self.bruecken.len() > g.bruecken.len() || self.bruecken.iter().zip(&g.bruecken).any(|(a, b)| (a.0, a.1) != (b.0, b.1)) {
+            for id in self.bruecken.pop().map(|x| x.2).unwrap_or_default() {
                 s.remove(id)?;
             }
         }
-        for (k, (art, i)) in g.bruecken.iter().enumerate() {
+        for (k, (art, gelenk, i)) in g.bruecken.iter().enumerate() {
             if k >= self.bruecken.len() {
                 let mut neu = Vec::new();
-                for &(mesh, material) in self.arten[*art].as_ref().map_or(&[][..], |a| a.gruppe("gelenk bruecke")) {
+                let name = alloc::format!("gelenk {}", self.bau[*art].gelenke[*gelenk].name);
+                for &(mesh, material) in self.arten[*art].as_ref().map_or(&[][..], |a| a.gruppe(&name)) {
                     neu.push(s.add(Instance { mesh, material, transform: UNTEN })?);
                 }
-                self.bruecken.push((*art, neu));
+                self.bruecken.push((*art, *gelenk, neu));
             }
-            leg(s, &self.bruecken[k].1, i)?;
+            leg(s, &self.bruecken[k].2, i)?;
         }
         // ---- the rope: a thin black bar from hook to hook
         if g.seil.is_some() && self.seil.is_empty() {
@@ -1245,7 +1246,7 @@ impl Eins {
         }
         // ---- what moves on joints, the missiles that still hang there
         for (k, t) in self.gelenke.iter().enumerate() {
-            let fort = st.bruecke_weg && b.gelenke[k].name == "bruecke";
+            let fort = st.bruecke_weg && b.teil_der_bruecke(k);
             leg(s, t, &if fort { Iso::at(Vec3::new(0.0, -60.0, 0.0)) } else { gelenk_iso(b, &l, st.turm, st.rohr, &st.gelenke, k) })?;
         }
         if !self.raketen.is_empty() {

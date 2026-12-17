@@ -40,7 +40,8 @@ pub fn run(c: &mut Ctx) {
         bahn(c, &g)?;
         erde(c, &g)?;
         seil(c, &g)?;
-        bruecke(c, &g)
+        bruecke(c, &g)?;
+        bruecke_zwei(c, &g)
     };
     if let Err(e) = alle() {
         c.check(false, || e);
@@ -296,7 +297,7 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut s = zwei(g, (x, gz + 13.0, 0.0), (x + 40.0, gz + 22.0, 0.0))?;
     umbauen(&mut s, 0, |b| {
         b.gelenke.push(Gelenk { name: String::from("bruecke"), an: An::Wanne, ort: Vec3::new(0.0, 0.0, 12.6), achse: Vec3::X, art: Bewegung::Dreh, von: 0.0, bis: 0.0, ruhe: 0.0, tempo: 0.1, nutzen: Nutzen::Arm });
-        b.bruecke = Some((2.0, alloc::vec![[7.0, 0.05], [5.0, 0.55], [-5.0, 0.55], [-7.0, 0.05]]));
+        b.bruecke = Some((2.0, alloc::vec![[7.0, 0.05], [5.0, 0.55], [-5.0, 0.55], [-7.0, 0.05]], b.gelenke.len() - 1));
     });
     s.benutzen("panzer:0");
     lauf(&mut s, 20, &Eingabe::default());
@@ -308,6 +309,67 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         tief = tief.min(ort(&s, 0).y - game2_core::munster::Gelaende::hoehe(g, x, gz + 13.0));
     }
     c.check(ort(&s, 0).z < gz - 9.0 && tief > -0.6, || format!("über die Brücke: {:.1} m hinter dem Graben, {tief:.1} m tief", gz - ort(&s, 0).z));
+    Ok(())
+}
+
+/// the same in two halves: the front one slides ahead, the back one drops into line, both go out and down; over it and up again from there
+fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    use game2_core::bauart::{An, Bewegung, Gelenk, Nutzen};
+    use game2_core::panzer::Legen;
+    let [gx0, gx1, gz, _, _] = GRABEN;
+    let x = 0.5 * (gx0 + gx1);
+    let mut s = zwei(g, (x, gz + 13.0, 0.0), (x + 40.0, gz + 22.0, 0.0))?;
+    umbauen(&mut s, 0, |b| {
+        let mut dazu = |name: &str, an: An, ort: [f64; 3], achse: Vec3, bis: f64, tempo: f64| {
+            b.gelenke.push(Gelenk { name: String::from(name), an, ort: Vec3::new(ort[0], ort[1], ort[2]), achse, art: Bewegung::Schub, von: 0.0, bis, ruhe: 0.0, tempo, nutzen: Nutzen::Legen });
+            b.gelenke.len() - 1
+        };
+        let z = Vec3::new(0.0, 0.0, 1.0);
+        let schlitten = dazu("schlitten", An::Wanne, [0.0, 2.2, 0.0], z, 9.0, 1.5);
+        let senken = dazu("senken", An::Gelenk(schlitten), [0.0; 3], -Vec3::Y, 2.8, 0.6);
+        dazu("haelfte vorn", An::Gelenk(senken), [0.0; 3], z, 7.0, 2.5);
+        dazu("haelfte hinten", An::Gelenk(senken), [0.0, 0.6, 0.0], -Vec3::Y, 0.6, 0.6);
+        b.bruecke = Some((2.0, alloc::vec![[10.5, 0.05], [8.5, 0.55], [-1.5, 0.55], [-3.5, 0.05]], senken));
+    });
+    s.benutzen("panzer:0");
+    lauf(&mut s, 20, &Eingabe::default());
+    let legt = |s: &Spiel| s.gefecht.as_ref().map_or(Legen::Nichts, |g| g.panzer[0].legen);
+    let liegt = |s: &Spiel| s.gefecht.as_ref().map_or(0, |g| g.bruecken.len());
+    s.tick(&Eingabe { kuppeln: true, ..Eingabe::default() });
+    let mut t = 0;
+    while legt(&s) != Legen::Nichts && t < 60 * 40 {
+        // (it does not drive meanwhile)
+        s.tick(&Eingabe { vor: 1.0, ..Eingabe::default() });
+        t += 1;
+    }
+    let teile = s.gefecht.as_ref().and_then(|g| g.bruecken.first()).map_or(0, |b| b.teile.len());
+    c.check(liegt(&s) == 1 && teile == 2 && t > 60 * 6, || format!("zwei Hälften: {} Brücken, {teile} Teile nach {:.1} s: {:?}", liegt(&s), t as f64 * DT, s.meldung.as_ref().map(|m| m.text.clone())));
+    let mut tief = 0.0f64;
+    for _ in 0..60 * 14 {
+        s.tick(&Eingabe { vor: 0.3, ..Eingabe::default() });
+        tief = tief.min(ort(&s, 0).y - game2_core::munster::Gelaende::hoehe(g, x, gz + 13.0));
+    }
+    c.check(ort(&s, 0).z < gz - 9.0 && tief > -0.9, || format!("über die zwei Hälften: {:.1} m hinter dem Graben, {tief:.1} m tief", gz - ort(&s, 0).z));
+    // ---- too far away from it nothing is taken up; from its place (turned round: from the other end) it comes home
+    s.tick(&Eingabe { kuppeln: true, ..Eingabe::default() });
+    c.check(legt(&s) == Legen::Nichts && liegt(&s) == 1, || String::from("die Brücke kommt von selbst"));
+    let lage = s.gefecht.as_ref().and_then(|g| g.bruecken.first()).map(|b| b.lage).ok_or("keine Brücke")?;
+    // (when all is out the bridge's middle lies 12.5 m ahead of the hull's, and 3.5 m from its frame)
+    let o = lage.transform_point(Vec3::new(0.0, 0.0, 3.5 + 12.5));
+    let ort_da = Vec3::new(o.x, game2_core::munster::Gelaende::hoehe(g, o.x, o.z) + 0.02, o.z);
+    let koerper = s.gefecht.as_ref().map(|g| (g.panzer[0].koerper, g.panzer[0].bau.mitte)).ok_or("gefecht")?;
+    let rot = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI).mul(lage.rot);
+    s.sim.set_iso(koerper.0, Iso::new(ort_da + rot.rotate(koerper.1), rot));
+    s.sim.set_velocity(koerper.0, Vec3::ZERO, Vec3::ZERO);
+    lauf(&mut s, 60, &Eingabe { bremse: true, ..Eingabe::default() });
+    s.tick(&Eingabe { kuppeln: true, ..Eingabe::default() });
+    let mut t = 0;
+    while legt(&s) != Legen::Nichts && t < 60 * 60 {
+        s.tick(&Eingabe::default());
+        t += 1;
+    }
+    let heim = s.gefecht.as_ref().is_some_and(|g| !g.panzer[0].bruecke_weg && g.panzer[0].gelenke.iter().zip(&g.panzer[0].bau.gelenke).all(|(w, g)| *w == g.ruhe));
+    c.check(liegt(&s) == 0 && heim && t > 60 * 6, || format!("aufnehmen vom anderen Ende: {} liegen, {:.1} s: {:?}", liegt(&s), t as f64 * DT, s.meldung.as_ref().map(|m| m.text.clone())));
     Ok(())
 }
 

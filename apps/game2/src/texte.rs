@@ -59,6 +59,13 @@ pub fn geld(p: i64) -> String {
 /// the window's own texts and the hints of game2_core
 pub const FENSTER: &[&str] = &[
     // (experiment) the tanks
+    "Die Brücke liegt nicht auf: beide Enden brauchen festen Boden.",
+    "Dort trägt nichts die Brücke.",
+    "Zum Aufnehmen gerade und dicht vor ein Ende der Brücke fahren.",
+    "Der Arm fährt zur Brücke …",
+    "Zum Ablegen erst anhalten.",
+    "Abgebrochen.",
+    "Die Brücke fährt aus …",
     "In den Apache steigen",
     "AH-64E Apache",
     "In den HMMWV steigen",

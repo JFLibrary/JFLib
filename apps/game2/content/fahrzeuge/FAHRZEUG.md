@@ -46,7 +46,7 @@ let GELENKE = [
 - `von`, `bis`: die Anschläge; `ruhe`: so fährt das Fahrzeug; `tempo`: Grad oder Meter je Sekunde.
 - `nutzen`: wer es bewegt. `tuer`, `rampe`, `plane`, `bordwand`, `haube`, `luke`: auf und zu mit einer Taste; `arm`: der Arbeitsplatz, Gelenk für Gelenk in der
   Reihenfolge der Liste (Schild, Bagger, Kran, Stütze, Winde, Brücke); `werfer`: klappt aus, wenn Lenkflugkörper gewählt sind; `radar`: von selbst;
-  `fahrwerk`: ein beim Fliegen; `rohrstuetze`: weg vor dem Richten.
+  `fahrwerk`: ein beim Fliegen; `rohrstuetze`: weg vor dem Richten; `legen`: eine Brücke fährt von selbst aus und ein (unten, `BRUECKE`).
 - Namen: klein, ohne Umlaute, mit Leerzeichen erlaubt. Kolben und Gestänge, die zwei Teile verbinden, gehören als kurze Stücke zu einem davon (das Spiel
   streckt nichts); ihre Enden liegen so in Buchsen, dass es bei jeder Stellung gut aussieht.
 
@@ -150,8 +150,8 @@ let LUKE_AN = "wanne"            // die Luke des Kommandanten sitzt im Dach und 
 let KANONE_GIER = [-9, 2]        // wie weit eine Bordkanone schwenkt und sich hebt (Grad); die Werte im Spiel stehen in arten.rs
 let KANONE_HOEHE = [-37, 3]
 let SEIL = [0.0, 0.9, -4.1]      // ein Bergepanzer: wo das Seil der Winde austritt (Bezug der Wanne); V hängt an und ab
-let BRUECKE = {breite: 4.0, profil: [[13.0, 0.05], [10.0, 0.9], [-10.0, 0.9], [-13.0, 0.05]]}
-                                 // ein Brückenleger: die Fahrbahn der Brücke im Bezug ihres Gelenks, das `bruecke` heißt: [z, y] von vorn nach hinten
+let BRUECKE = {breite: 4.0, gelenk: "senken", profil: [[19.5, 0.05], [16.5, 0.9], [-3.5, 0.9], [-6.5, 0.05]]}
+                                 // ein Brückenleger: die Fahrbahn der ganzen, ausgefahrenen Brücke im Bezug des genannten Gelenks: [z, y] von vorn nach hinten
 let WERKZEUGE = [                // was Erde bewegt: das Gelenk, die Mitte der Schneide in seinem Bezug (bei Wert 0), ihre Breite entlang x
   {gelenk: "schild", kante: [0.0, 0.02, 0.3], breite: 3.7, art: "schild"},     // schiebt beim Vorwärtsfahren
   {gelenk: "loeffel", kante: [0.0, -0.9, 0.5], breite: 1.2, art: "loeffel"},   // gräbt, fasst gut einen Kubikmeter, schüttet woanders aus
@@ -160,3 +160,8 @@ let WERKZEUGE = [                // was Erde bewegt: das Gelenk, die Mitte der S
 
 Die Gelenke mit `nutzen: "arm"` bewegt der Spieler in der Reihenfolge der Liste (Tasten 1 bis 9, W S); das erste, dessen Achse senkrecht steht, dreht
 er mit A D.
+
+Eine Brücke (`nutzen: "legen"`) besteht aus ihren Stücken, die am Gelenk `BRUECKE.gelenk` hängen (zwei Hälften), und aus dem, was sie trägt. Die Taste V fährt ein
+Gelenk nach dem anderen von `ruhe` nach `bis`: zuerst die Stücke (die vordere Hälfte schiebt sich vor, die hintere senkt sich in ihre Linie), dann die übrigen in der
+Reihenfolge der Liste (der Schlitten fährt hinaus, **als letztes** senkt ein Gelenk die Brücke, bis ein Ende aufliegt). Dann liegt sie: das Spiel legt beide Enden auf
+den Boden, die Stücke bleiben dort, der Träger fährt allein heim. Aufgenommen wird sie von jedem der beiden Enden aus; darum sieht sie von beiden gleich aus.

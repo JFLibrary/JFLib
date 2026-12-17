@@ -173,6 +173,8 @@ pub enum Nutzen {
     Radar,
     Fahrwerk,
     Rohrstuetze,
+    /// a bridge going out (Bauart::legen_reihe)
+    Legen,
 }
 
 /// a part that moves on a joint (FAHRZEUG.md)
@@ -284,12 +286,12 @@ pub struct Bauart {
     pub raketen_an: An,
     pub nebel: Vec<(Vec3, f64, f64)>,
     pub insassen: Vec<(Vec3, f64)>,
-    /// where a recovery vehicle's rope comes out; a bridge layer's bridge in the frame of its joint "bruecke": half its width, the line of its
-    /// roadway from the front to the back [z, y]
+    /// where a recovery vehicle's rope comes out
     pub seil: Option<Vec3>,
     /// what moves earth: the joint, the middle of its edge in that joint's frame, how wide it is, a blade (else a bucket)
     pub werkzeuge: Vec<(usize, Vec3, f64, bool)>,
-    pub bruecke: Option<(f64, Vec<[f64; 2]>)>,
+    /// a bridge layer's bridge: half its width, the line of its roadway from the front to the back [z, y] in the frame of a joint, that joint
+    pub bruecke: Option<(f64, Vec<[f64; 2]>, usize)>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
     pub koerper: Vec<Koerper>,
@@ -349,6 +351,30 @@ fn prisma(gruppe: Gruppe, zy: bool, p: &[[f64; 2]], von: f64, bis: f64, platten:
 }
 
 impl Bauart {
+    /// the joints of a bridge in the order they go out (back in the other one): first what puts its pieces together, then what carries
+    /// it, each in the list's order; the last one lets it down
+    pub fn legen_reihe(&self) -> Vec<usize> {
+        let mut v: Vec<usize> = (0..self.gelenke.len()).filter(|&k| self.gelenke[k].nutzen == Nutzen::Legen).collect();
+        v.sort_by_key(|&k| !self.teil_der_bruecke(k));
+        v
+    }
+
+    /// whether a joint's group is a piece of the bridge it lays: what hangs on the bridge's frame (its frame itself where that is the bridge)
+    pub fn teil_der_bruecke(&self, k: usize) -> bool {
+        let Some((_, _, an)) = &self.bruecke else { return false };
+        if k == *an {
+            return self.gelenke[k].name == "bruecke";
+        }
+        let mut g = k;
+        while let An::Gelenk(n) = self.gelenke[g].an {
+            if n == *an {
+                return true;
+            }
+            g = n;
+        }
+        false
+    }
+
     /// the kind a file of the content describes
     pub fn lesen(art: Art) -> Result<Bauart, String> {
         let [masse, panzerung] = art.texte();
@@ -539,6 +565,7 @@ impl Bauart {
                 "radar" => Nutzen::Radar,
                 "fahrwerk" => Nutzen::Fahrwerk,
                 "rohrstuetze" => Nutzen::Rohrstuetze,
+                "legen" => Nutzen::Legen,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
@@ -552,6 +579,10 @@ impl Bauart {
             let breite = w.get("breite").and_then(|v| v.zahl()).ok_or("WERKZEUGE: breite fehlt")?;
             werkzeuge.push((k, ort, breite, w.get("art").and_then(|v| v.text()) == Some("schild")));
         }
+        let bruecke_an = {
+            let n = d.get("BRUECKE").and_then(|b| b.get("gelenk")).and_then(|v| v.text()).unwrap_or("bruecke");
+            gelenke.iter().position(|g| g.name == n).ok_or_else(|| format!("BRUECKE: das Gelenk {n} gibt es nicht"))
+        };
         let raketen_an = match d.get("RAKETEN_AN").and_then(|v| v.text()) {
             None | Some("wanne") | Some("rumpf") => An::Wanne,
             Some("turm") => An::Turm,
@@ -673,10 +704,10 @@ impl Bauart {
             insassen,
             werkzeuge,
             seil: d.get("SEIL").and_then(|v| v.zahlen::<3>()).map(v3),
-            bruecke: d.get("BRUECKE").map(|b| -> Result<(f64, Vec<[f64; 2]>), String> {
+            bruecke: d.get("BRUECKE").map(|b| -> Result<(f64, Vec<[f64; 2]>, usize), String> {
                 let p: Vec<[f64; 2]> = b.get("profil").and_then(|v| v.liste()).ok_or("BRUECKE: profil fehlt")?.iter().filter_map(|v| v.zahlen::<2>()).collect();
                 let breite = b.get("breite").and_then(|v| v.zahl()).ok_or("BRUECKE: breite fehlt")?;
-                if p.len() < 2 || p.windows(2).any(|w| w[1][0] >= w[0][0]) { Err(String::from("BRUECKE: das Profil von vorn nach hinten")) } else { Ok((0.5 * breite, p)) }
+                if p.len() < 2 || p.windows(2).any(|w| w[1][0] >= w[0][0]) { Err(String::from("BRUECKE: das Profil von vorn nach hinten")) } else { Ok((0.5 * breite, p, bruecke_an?)) }
             }).transpose()?,
             luft,
             haut: {
