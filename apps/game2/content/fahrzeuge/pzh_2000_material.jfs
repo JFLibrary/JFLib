@@ -1,0 +1,23 @@
+// (Experiment) Die Materialien nur der Panzerhaubitze 2000: der Dreifarb-Fleckentarn der NATO, heil und angebrannt, seine drei Farben allein (das
+// Rohr, Räder, Kleinteile), der helle Anstrich innen, Geschosse und Treibladungen; das Übrige: panzer_material.jfs
+let _defs = [
+  ["pzh_2000_tarn", {texture: "camo_nato", color: "#4c553b", color2: "#594737", tile: 4.2, wear: 0.46, seed: 71}],
+  ["pzh_2000_gruen_lack", {texture: "armor_paint", color: "#4c553b", tile: 2.0, wear: 0.28, seed: 72}],
+  ["pzh_2000_braun_lack", {texture: "armor_paint", color: "#594737", tile: 2.0, wear: 0.28, seed: 73}],
+  ["pzh_2000_schwarz_lack", {texture: "armor_paint", color: "#181816", tile: 2.0, wear: 0.28, seed: 74}],
+  ["pzh_2000_kette", {texture: "cast_iron", color: "#403c38", tile: 0.4, wear: 0.6, seed: 75}],
+  ["pzh_2000_gummi", {color: "#1c1c1a", roughness: 0.92}],                                        // Lappen, Streifen, Kappen
+  ["pzh_2000_matte", {color: "#23241f", roughness: 0.95}],                                        // die Noppenmatten gegen Bomblets
+  ["pzh_2000_innen_lack", {texture: "armor_paint", color: "#a7aa9b", tile: 1.6, wear: 0.16, seed: 76}],   // Kampfraum und Geschosslager
+  ["pzh_2000_sitz", {texture: "linen", color: "#24261f", tile: 0.4, wear: 0.4, count: 48, seed: 77}],
+  ["pzh_2000_geschoss", {texture: "armor_paint", color: "#5a6142", tile: 0.8, wear: 0.15, seed: 78}],
+  ["pzh_2000_ladung", {color: "#8f7c5a", roughness: 0.8}],                                        // die Module der Treibladung: gepresste Pappe
+  ["pzh_2000_orange", {color: "#c96a1e", roughness: 0.3}],                                        // Blinker
+  // ---- nach dem Treffer, nach dem Brand
+  ["pzh_2000_angebrannt_tarn", {texture: "burnt", color: "#4c553b", color2: "#594737", tile: 3.2, wear: 0.42, seed: 79}],
+  ["pzh_2000_ausgebrannt_tarn", {texture: "burnt", color: "#3d4430", color2: "#4a3b2e", tile: 2.6, wear: 0.74, seed: 80}],
+  ["pzh_2000_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 81}],
+  ["pzh_2000_asche", {texture: "plaster", color: "#3e3b37", tile: 0.4, wear: 0.9, seed: 82}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
