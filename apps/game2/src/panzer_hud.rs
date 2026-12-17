@@ -198,7 +198,8 @@ impl Stift<'_> {
 pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &Stand, sicht: &game::View, fov: f64) {
     let (Some(p), Some(platz)) = (s.panzer(), s.platz()) else { return };
     let b = &p.bau;
-    if !p.zerstoert() && p.flug.is_none() {
+    let karte = p.feuerleit.filter(|_| platz == Platz::Richtschuetze && !p.zerstoert());
+    if !p.zerstoert() && p.flug.is_none() && karte.is_none() {
         optik.rahmen(ui, w, h, p, platz);
     }
     let e = ui.dp(100) as f64 / 100.0;
@@ -216,6 +217,12 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
             crate::flug_hud::zeichnen(ui, w, h, s, p, st, platz, sicht, k, e);
             tafel(ui, w, h, s, p, platz);
         }
+        zustand(ui, w, h, s, p, st);
+        return;
+    }
+    if let Some(o) = karte {
+        feuerleitkarte(ui, w, h, e, s, p, o, &punkt);
+        tafel(ui, w, h, s, p, platz);
         zustand(ui, w, h, s, p, st);
         return;
     }
@@ -336,6 +343,48 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
     zustand(ui, w, h, s, p, st);
 }
 
+/// the howitzer's map: a cross where the shell goes, the circle of its blast, whom the others report, the shells on their way
+#[allow(clippy::too_many_arguments)]
+fn feuerleitkarte(ui: &mut Ui, w: i32, h: i32, e: f64, s: &Spiel, p: &Panzer, ziel: Vec3, punkt: &dyn Fn(Vec3) -> Option<[f64; 2]>) {
+    let (cx, cy) = (0.5 * w as f64, 0.5 * h as f64);
+    let l = p.lage(&s.sim);
+    let (soll, _, zeit) = p.bogen(&l, ziel);
+    let gerichtet = game::camera::wrap_angle(soll[0] - p.turm).abs() < 0.006 && (soll[1] - p.rohr).abs() < 0.006;
+    let farbe = if gerichtet { 0xF0FF_B347 } else { 0xE0C8_C8C8 };
+    let mut z = Stift { ui, e };
+    let je = punkt(ziel + Vec3::new(p.waffe().spreng, 0.0, 0.0)).map_or(20.0, |q| (q[0] - cx).abs());
+    for (breit, f) in [(4.0, 0x9000_0000u32), (1.8, farbe)] {
+        for (x, y) in [(-1.0, 0.0), (1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
+            z.linie([cx + x * 8.0 * e, cy + y * 8.0 * e], [cx + x * 46.0 * e, cy + y * 46.0 * e], breit, f);
+        }
+        z.kreis([cx, cy], je, breit, f);
+    }
+    if let Some(g) = &s.gefecht {
+        // whom one knows about: red the others, blue one's own, a triangle oneself
+        for q in &g.panzer {
+            let Some(o) = punkt(q.lage(&s.sim).pos).filter(|o| o[0] > 0.0 && o[1] > 0.0 && o[0] < w as f64 && o[1] < h as f64) else { continue };
+            let f = if q.zerstoert() { 0xB060_6060 } else if q.nr == p.nr { 0xFFFF_FFFF } else if q.seite == p.seite { 0xF060_A0FF } else { 0xF0FF_5A3C };
+            for (breit, f) in [(4.4, 0x9000_0000u32), (2.2, f)] {
+                let r = 8.0 * e;
+                z.linie([o[0] - r, o[1] - r], [o[0] + r, o[1] - r], breit, f);
+                z.linie([o[0] + r, o[1] - r], [o[0], o[1] + r], breit, f);
+                z.linie([o[0], o[1] + r], [o[0] - r, o[1] - r], breit, f);
+            }
+        }
+        for x in g.geschosse.iter().filter(|x| x.von == p.nr) {
+            if let Some(o) = punkt(Vec3::new(x.ort.x, ziel.y, x.ort.z)) {
+                z.kreis(o, 4.0 * e, 0.0, 0xF0FF_D060);
+            }
+        }
+    }
+    let weit = game2_core::gefecht::weite(ziel, l.pos);
+    let zeile = fuell(&t("{} m  ·  Flugzeit {} s"), &[format!("{}", (weit / 10.0 + 0.5) as i64 * 10), format!("{}", (zeit + 0.5) as i64)]);
+    let px = (16.0 * e) as i32;
+    text(z.ui, cx as i32 - text_w(&zeile, px) / 2, (cy + 78.0 * e) as i32, &zeile, px, true, farbe);
+    let was = t(if gerichtet { "gerichtet" } else { "richtet ..." });
+    text(z.ui, cx as i32 - text_w(&was, px) / 2, (cy - 62.0 * e) as i32, &was, px, true, farbe);
+}
+
 /// the compass at the bottom: the direction of the view (0 north, -Z in the town)
 pub fn kompass(ui: &mut Ui, w: i32, h: i32, e: f64, sicht: &game::View) {
     let grad = 180.0 / core::f64::consts::PI;
@@ -451,6 +500,12 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     let mut hilfe = t(tasten);
     if p.waffen.len() > 1 && (fliegt || platz == Platz::Richtschuetze) {
         hilfe = format!("{hilfe}  ·  {}", fuell(&t("1 bis {}: Waffe"), &[format!("{}", p.waffen.len())]));
+    }
+    if !p.bau.nebel.is_empty() && p.nebel > 0 {
+        hilfe = format!("{hilfe}  ·  {}", fuell(&t("X: Nebel ({})"), &[format!("{}", p.nebel)]));
+    }
+    if p.bau.w.haubitze {
+        hilfe = format!("{hilfe}  ·  {}", t("B: Feuerleitkarte"));
     }
     if auf && platz != Platz::Richtschuetze {
         hilfe = format!("{hilfe}  ·  {}", t("T: Türen und Luken"));

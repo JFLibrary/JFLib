@@ -63,6 +63,8 @@ pub struct Gefechtsbild {
     pub panzer: Vec<Stand>,
     pub geschosse: Vec<Flieger>,
     pub vorfaelle: Vec<Vorfall>,
+    /// the clouds of smoke: where, since when
+    pub nebel: Vec<(Vec3, f64)>,
     /// the tank the player sits in
     pub mein: Option<usize>,
 }
@@ -74,6 +76,7 @@ impl Gefechtsbild {
             panzer: g.panzer.iter().map(|p| p.stand(&s.sim)).collect(),
             geschosse: g.geschosse.iter().map(|x| Flieger { nr: x.nr, ort: x.ort, v: x.v, kaliber: x.waffe.kaliber, flug: x.waffe.flug, art: g.panzer.get(x.von).map_or(0, |p| p.bau.art.nr()) }).collect(),
             vorfaelle: g.vorfaelle.clone(),
+            nebel: g.nebel.clone(),
             mein: (s.modus == Modus::ImPanzer).then_some(g.mein),
         }
     }
@@ -83,6 +86,7 @@ impl Gefechtsbild {
             panzer: b.panzer.iter().enumerate().map(|(i, y)| a.panzer.get(i).filter(|x| x.art == y.art).map_or(*y, |x| Stand::zwischen(x, y, k))).collect(),
             geschosse: b.geschosse.iter().map(|g| Flieger { ort: g.ort - g.v * (DT * (1.0 - k)), ..*g }).collect(),
             vorfaelle: b.vorfaelle.clone(),
+            nebel: b.nebel.clone(),
             mein: b.mein,
         }
     }
@@ -121,6 +125,7 @@ struct Wolken {
     duese: EmitterId,
     schweif: EmitterId,
     wirbel: EmitterId,
+    nebel: EmitterId,
     /// steel on steel; flames, the jet out of a hatch, black smoke, a hurt motor's smoke
     stahl: EmitterId,
     feuer: EmitterId,
@@ -231,6 +236,8 @@ pub struct Teile {
     schweife: Vec<(u32, Vec3)>,
     /// a rotor at speed: a disc one sees through
     scheibe: Netz,
+    /// what is left over of a puff of smoke
+    nebelrest: f64,
 }
 
 const UNTEN: Transform = Transform { pos: [0.0, -60.0, 0.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.01; 3] };
@@ -400,6 +407,12 @@ fn wolken(s: &mut Scene) -> gpu::Result<Wolken> {
         (e.size, e.gravity, e.drag) = ([0.6, 2.6], -0.35, 1.1);
         e.color = [[0.46, 0.41, 0.32, 0.12], [0.46, 0.42, 0.35, 0.0]];
     });
+    let nebel = e(47, &|e| {
+        e.blend = ParticleBlend::Alpha;
+        (e.life, e.speed, e.spread, e.radius) = ([2.2, 4.0], [0.4, 2.2], 1.4, 2.6);
+        (e.size, e.gravity, e.drag) = ([2.2, 6.2], -0.06, 0.6);
+        e.color = [[0.60, 0.60, 0.58, 0.52], [0.66, 0.66, 0.65, 0.0]];
+    });
     let mut spur = |seed: u32, leben: f32, v: f64, breit: f32, lang: f32, farbe: [f32; 3]| {
         let mut e = Emitter::new(seed);
         (e.shape, e.stretch) = (ParticleShape::Streak, lang);
@@ -433,6 +446,7 @@ fn wolken(s: &mut Scene) -> gpu::Result<Wolken> {
         duese: s.add_emitter(&duese)?,
         schweif: s.add_emitter(&schweif)?,
         wirbel: s.add_emitter(&wirbel)?,
+        nebel: s.add_emitter(&nebel)?,
         stahl: s.add_emitter(&stahl)?,
         feuer: s.add_emitter(&feuer)?,
         strahl: s.add_emitter(&strahl)?,
@@ -599,6 +613,7 @@ impl Teile {
             flieger: Vec::new(),
             schweife: Vec::new(),
             scheibe: scheibe(r).map_err(e)?,
+            nebelrest: 0.0,
             marken: Vec::new(),
             naechste: 0,
             lampen: s.lights().to_vec(),
@@ -962,6 +977,20 @@ impl Teile {
             }
         }
         self.schweife.retain(|x| g.geschosse.iter().any(|f| f.nr == x.0));
+        // ---- the smoke
+        self.nebelrest += 7.0 * dt;
+        let n = self.nebelrest as u32;
+        self.nebelrest -= n as f64;
+        for (o, t) in &g.nebel {
+            // (a burst at first, then it stands and thins out)
+            if *t < dt + DT {
+                s.emit(self.wolken.funken, (*o + Vec3::new(0.0, 5.0, 0.0)).to_array(), [0.0, -1.0, 0.0], 30)?;
+                s.emit(self.wolken.nebel, (*o + Vec3::new(0.0, 1.8, 0.0)).to_array(), hoch, 8)?;
+            }
+            if *t < game2_core::gefecht::NEBEL_DAUER - 4.0 {
+                s.emit(self.wolken.nebel, (*o + Vec3::new(0.0, 1.8, 0.0)).to_array(), hoch, n)?;
+            }
+        }
         // ---- the missiles' models
         let lenk: Vec<&Flieger> = g.geschosse.iter().filter(|f| f.flug == Flug::Lenk).collect();
         for (i, f) in lenk.iter().enumerate() {

@@ -24,7 +24,7 @@ use crate::bauart::Gruppe;
 use crate::beschuss::{beschuss, strahl, Anflug, Ausgang, Ziel};
 use crate::gefecht::weite;
 use crate::netz::Netz;
-use crate::panzer::{im_rumpf, turm_iso, Auftrag, Panzer, FANG};
+use crate::panzer::{im_rumpf, turm_iso, verdeckt, Auftrag, Panzer, FANG};
 use crate::spiel::{gier_von_iso, DT};
 use crate::umfeld::{Art as Hinderart, Hindernis};
 use crate::waffen::{Flug, Munition};
@@ -185,7 +185,16 @@ pub struct Lagebild<'a> {
     pub panzer: &'a [Panzer],
     pub hindernisse: &'a [Hindernis],
     pub strassen: &'a Strassen,
+    /// the clouds of smoke: their middles, their radii
+    pub wolken: &'a [(Vec3, f64)],
     pub uhr: u64,
+}
+
+impl Lagebild<'_> {
+    /// one place can be seen from another
+    fn frei(&self, a: Vec3, b: Vec3, luft: f64) -> bool {
+        !verdeckt(self.wolken, a, b) && Ki::frei(self.sim, a, b, luft)
+    }
 }
 
 /// how far a crew sees a tank, how near it goes to one it sees
@@ -266,6 +275,9 @@ pub struct Ki {
     wurf: u32,
     /// the weapon it thinks best now; a helicopter: from which side of its target it attacks (radians), how long it has been there
     wahl: usize,
+    radar: bool,
+    /// how much of it was left a moment ago: a heavy blow calls for smoke
+    heil: f64,
     winkel: f64,
     dort: f64,
 }
@@ -295,6 +307,8 @@ impl Ki {
             schuesse: 0,
             wurf: 0,
             wahl: 0,
+            radar: false,
+            heil: 1.0,
             winkel: nr as f64 * 2.4,
             dort: 0.0,
         }
@@ -330,10 +344,13 @@ impl Ki {
                 continue;
             }
             let d = weite(z.lage.pos, auge);
-            if d > SICHT || best.is_some_and(|x| d * if Some(i) == self.ziel { 0.6 } else { 1.0 } >= x.0) {
+            // (what flies is seen from farther, with a radar from farther still)
+            let sicht = if z.luft { if self.radar { 2200.0 } else { 900.0 } } else { SICHT };
+            let d = if z.luft && self.radar { 0.3 * d } else { d };
+            if d > sicht || best.is_some_and(|x| d * if Some(i) == self.ziel { 0.6 } else { 1.0 } >= x.0) {
                 continue;
             }
-            if Ki::frei(b.sim, auge, z.turm_mitte(), 1.2) || Ki::frei(b.sim, auge, z.wanne_mitte() + Vec3::new(0.0, 0.3, 0.0), 1.8) {
+            if b.frei(auge, z.turm_mitte(), 1.2) || b.frei(auge, z.wanne_mitte() + Vec3::new(0.0, 0.3, 0.0), 1.8) {
                 best = Some((d * if Some(i) == self.ziel { 0.6 } else { 1.0 }, i));
             }
         }
@@ -360,7 +377,7 @@ impl Ki {
             let o = z.iso(g).transform_point(q);
             let d = (o - m).normalize_or_zero();
             let weit = (o - m).length();
-            if !Ki::frei(b.sim, m, o, 1.5) {
+            if !b.frei(m, o, 1.5) {
                 continue;
             }
             let a = Anflug { von: m, richtung: d, kaliber: w.kaliber, pfeil: w.pfeil(), durchschlag: w.durchschlag - w.abfall * weit * 0.001, splitter: w.splitter, wirkung: w.wirkung, nr: 1000 + k as u32 };
@@ -384,8 +401,15 @@ impl Ki {
         let auge = turm.transform_point(Vec3::new(0.0, p.bau.turm_mitte.y + p.bau.turm_halb.y + 0.25, 0.0));
         let seite = p.seite;
         let mut a = Auftrag::default();
+        self.radar = p.bau.w.radar;
+        // (smoke after a heavy blow)
+        let nebel = p.schaden.struktur < self.heil - 0.12 && p.nebel > 0;
+        self.heil = p.schaden.struktur;
         if p.flug.is_some() && p.traegt() {
             return self.luft(b, p, &l);
+        }
+        if p.bau.w.haubitze {
+            return self.haubitze(b, p, &l, nebel);
         }
         // ---- look (a fifth of a second between two looks, each crew in its own tick)
         if (b.uhr + 3 * self.nr as u64).is_multiple_of(12) {
@@ -429,6 +453,7 @@ impl Ki {
                 _ => Some([0.0, 0.02]),
             };
         }
+        a.nebel = nebel;
         // ---- the way
         if p.faehrt() {
             self.fahren(b, p, &l, &mut a);
@@ -486,6 +511,30 @@ impl Ki {
         a
     }
 
+    /// a howitzer's crew: it stays where it is and fires over everything at whom the others report, a shell a few metres off each time
+    fn haubitze(&mut self, b: &Lagebild, p: &Panzer, l: &physics::Iso, nebel: bool) -> Auftrag {
+        let mut a = Auftrag { bremse: true, nebel, ..Auftrag::default() };
+        self.tun = Tun::Steht;
+        let neu = b.ziele.iter().enumerate().filter(|(_, z)| !z.wrack && !z.luft && z.seite != p.seite && weite(z.lage.pos, l.pos) > 120.0).min_by(|x, y| weite(x.1.lage.pos, l.pos).total_cmp(&weite(y.1.lage.pos, l.pos))).map(|x| x.0);
+        if neu != self.ziel || self.schuesse as u64 != p.schuss.map_or(0, |s| s.nr as u64) {
+            // (another place for every shell)
+            self.ziel = neu;
+            self.schuesse = p.schuss.map_or(0, |s| s.nr);
+            let mut w = self.wuerfel(b.uhr);
+            self.fehler = [w.f64() * 2.0 - 1.0, w.f64() * 2.0 - 1.0];
+        }
+        let Some(i) = self.ziel else { return a };
+        self.tun = Tun::Kaempft;
+        let z = &b.ziele[i];
+        let (_, _, t) = p.bogen(l, z.lage.pos);
+        // (where he will be, if he drives on as he does)
+        let ort = z.lage.pos + z.tempo * (0.7 * t) + Vec3::new(self.fehler[0] * 17.0, 0.0, self.fehler[1] * 17.0);
+        a.bogen = Some(ort);
+        let (q, _, _) = p.bogen(l, ort);
+        a.feuer = p.geladen() >= 1.0 && game::camera::wrap_angle(q[0] - p.turm).abs() < 0.006 && (q[1] - p.rohr).abs() < 0.006;
+        a
+    }
+
     /// a helicopter's crew: above the town to its place beside the target, the nose on him, then the weapons
     fn luft(&mut self, b: &Lagebild, p: &Panzer, l: &physics::Iso) -> Auftrag {
         let mut a = Auftrag::default();
@@ -527,7 +576,7 @@ impl Ki {
         a.hoch = if !f.luft || !frei || l.pos.y < soll - 4.0 { 1 } else if l.pos.y > soll + 14.0 && weit < 200.0 { -1 } else { 0 };
         // ---- there, then the nose on the target
         let zu = z.wanne_mitte() - l.pos;
-        let sieht = Ki::frei(b.sim, l.transform_point(p.bau.optik), z.wanne_mitte(), 3.0);
+        let sieht = b.frei(l.transform_point(p.bau.optik), z.wanne_mitte(), 3.0);
         let reist = weit > 90.0;
         let kurs = im_rumpf(l, if reist { hin } else { zu })[0];
         a.seite = -clamp(1.6 * kurs, -1.0, 1.0);

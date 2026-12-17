@@ -163,6 +163,9 @@ pub struct Eingabe {
     pub auf: bool,
     /// a helicopter: down (up is `bremse`)
     pub sinken: bool,
+    /// smoke; the other way of working (a howitzer's map, a crane, a winch)
+    pub nebel: bool,
+    pub arbeit: bool,
 }
 
 /// on foot or in the car
@@ -659,6 +662,8 @@ impl Spiel {
             waffe: e.waffe,
             sinken: e.sinken,
             auge,
+            nebel: e.nebel,
+            arbeit: e.arbeit,
         };
         if let Some(p) = g.panzer.get_mut(g.mein).filter(|_| drin && e.auf) {
             p.offen = !p.offen;

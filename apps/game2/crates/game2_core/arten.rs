@@ -47,6 +47,9 @@ pub struct Werte {
     pub zoom_tempo: [f64; 3],
     /// it measures the distance and lifts the gun by itself
     pub rechner: bool,
+    /// a radar leads its gun against what flies; a howitzer fires over the hills at a place on the map
+    pub radar: bool,
+    pub haubitze: bool,
     /// what it fires, the main gun first (waffen.rs)
     pub waffen: &'static [Waffe],
     /// how often its crew can put out a fire
@@ -77,6 +80,8 @@ const TIGER: Werte = Werte {
     zoom: [1.5, 2.5, 5.0],
     zoom_tempo: [1.0, 0.62, 0.30],
     rechner: false,
+    radar: false,
+    haubitze: false,
     waffen: &[KWK_88],
     loescher: 1,
     mg_tempo: 14.0,
@@ -125,6 +130,8 @@ const LEOPARD: Werte = Werte {
     zoom: [2.0, 4.0, 12.0],
     zoom_tempo: [0.50, 0.20, 0.06],
     rechner: true,
+    radar: false,
+    haubitze: false,
     waffen: &[L55_120, SPRENG_120],
     loescher: 2,
     mg_tempo: 20.0,
@@ -217,6 +224,8 @@ pub const KA_52: Werte = Werte {
     zoom: [1.5, 4.0, 12.0],
     zoom_tempo: [0.75, 0.28, 0.09],
     rechner: true,
+    radar: false,
+    haubitze: false,
     waffen: &[A42_30, RAKETE_80, WICHR],
     loescher: 1,
     mg_tempo: 10.0,

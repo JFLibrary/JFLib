@@ -82,6 +82,9 @@ const MG_WUCHT: f64 = 9.0;
 
 /// the hatch opens or shuts in this time (s)
 const LUKE_ZEIT: f64 = 0.7;
+/// loads of smoke aboard, seconds between two
+pub const NEBEL_LADUNGEN: u8 = 3;
+pub const NEBEL_PAUSE: f64 = 9.0;
 /// so long a target has to be held before a missile follows it (s)
 pub const FANG: f64 = 1.2;
 /// a torn track lies on the ground after this time
@@ -126,6 +129,9 @@ pub struct Befehl {
     /// a helicopter: down (`bremse` is up); where the camera behind it looks from and to
     pub sinken: bool,
     pub auge: Option<View>,
+    /// the smoke launchers; the other way of working: the howitzer's map (b)
+    pub nebel: bool,
+    pub arbeit: bool,
 }
 
 /// who the player is
@@ -233,6 +239,9 @@ pub struct Auftrag {
     /// another weapon; a helicopter: up (1), down (-1)
     pub waffe: Option<u8>,
     pub hoch: i8,
+    /// smoke; a howitzer's place to fire at
+    pub nebel: bool,
+    pub bogen: Option<Vec3>,
 }
 
 /// whose hands are on it
@@ -336,6 +345,17 @@ pub struct Panzer {
     pub abschuss: Option<(Vec3, Vec3, Option<usize>)>,
     /// the target a guided missile has before it: which one, how long it has been held (s)
     pub fang: Option<(usize, f64)>,
+    /// the point its sight shows: a missile without a target of its own flies there
+    pub leitpunkt: Option<Vec3>,
+    /// the howitzer's map: the place it fires at; the speed the next shell leaves with (0: the weapon's own)
+    pub feuerleit: Option<Vec3>,
+    pub abschuss_v: f64,
+    /// the smoke launchers: loads left, seconds until the next one is in; thrown in this tick
+    pub nebel: u8,
+    pub nebel_laedt: f64,
+    pub wirft: bool,
+    /// the clouds there are (their middles, their radii): nobody locks on to what is behind them
+    pub wolken: Vec<(Vec3, f64)>,
     /// what is heard of this tick
     pub laute: Vec<Laut>,
     pub koerper: BodyId,
@@ -425,6 +445,13 @@ impl Panzer {
             halten: None,
             abschuss: None,
             fang: None,
+            leitpunkt: None,
+            feuerleit: None,
+            abschuss_v: 0.0,
+            nebel: NEBEL_LADUNGEN,
+            nebel_laedt: 0.0,
+            wirft: false,
+            wolken: Vec::new(),
             laute: Vec::new(),
             koerper,
             ding,
@@ -587,6 +614,11 @@ impl Panzer {
         let l = self.lage(sim);
         let (auge, rot) = match self.platz {
             Platz::Kommandant => return None,
+            // (the howitzer's map: from high above the place, north up)
+            Platz::Richtschuetze if self.feuerleit.is_some() => {
+                let p = self.feuerleit.unwrap_or(Vec3::ZERO);
+                return Some(View { eye: p + Vec3::new(0.0, self.karte_hoch(), 0.0), forward: Vec3::new(0.0, -1.0, 0.0), up: Vec3::new(0.0, 0.0, -1.0) });
+            }
             // (the sight in a helicopter's nose: steady, its horizon level; the pilot's head)
             Platz::Richtschuetze if self.flug.is_some() => {
                 let f = self.visier_richtung(&l);
@@ -613,12 +645,32 @@ impl Panzer {
         match self.platz {
             Platz::Kommandant => feld,
             Platz::Fahrer if self.flug.is_some() => feld,
+            Platz::Richtschuetze if self.feuerleit.is_some() => 45.0 * GRAD,
             Platz::Fahrer => if self.kzf { KZF_FELD } else { SCHLITZ_FELD },
             Platz::Richtschuetze => {
                 let (s, c) = sincos(0.5 * feld);
                 2.0 * atan2(s, c * self.zoom)
             }
         }
+    }
+
+    /// how high the map's eye is at the wheel's step
+    pub fn karte_hoch(&self) -> f64 {
+        [620.0, 330.0, 150.0][self.stufe.min(2)]
+    }
+
+    /// a howitzer's shot to a place: the gun's direction in the hull, the speed the charge gives it, how long it flies
+    pub fn bogen(&self, l: &Iso, p: Vec3) -> ([f64; 2], f64, f64) {
+        let m = turm_iso(&self.bau, l, self.turm).transform_point(Vec3::new(0.0, self.bau.zapfen[0], self.bau.zapfen[1]));
+        let d = p - m;
+        let weit = sqrt(d.x * d.x + d.z * d.z).max(60.0);
+        // (steep: it comes down behind the hills, and one can see it fly)
+        let hoch = (54.0 * GRAD).min(self.bau.w.rohr[1] - 0.02);
+        let (s, c) = sincos(hoch);
+        let v2 = 9.81 * weit * weit / (2.0 * c * c * (weit * s / c - d.y).max(5.0));
+        let v = sqrt(v2);
+        let r = Vec3::new(d.x / weit * c, s, d.z / weit * c);
+        (im_rumpf(l, r), v, weit / (v * c))
     }
 
     /// the share of their speed the turret and the gun have at the sight's magnification now
@@ -647,6 +699,7 @@ impl Panzer {
     /// somebody climbs in: the racks are full
     pub fn auffuellen(&mut self) {
         (self.waffen, self.mg) = (self.bau.w.waffen.iter().map(WaffenStand::voll).collect(), [Mg::voll(&self.bau); 2]);
+        self.nebel = NEBEL_LADUNGEN;
     }
 
     /// before the physics' step.  `ziele`: the tanks as this tick began
@@ -664,6 +717,7 @@ impl Panzer {
         let v_vor = v.dot(ahead);
         self.laute.clear();
         self.setzen(b);
+        self.leiten(hand, &l);
         // (nobody drives while the player is the gunner: it rolls out)
         let faehrt = match hand {
             Hand::Niemand => None,
@@ -677,10 +731,23 @@ impl Panzer {
         if self.flug.is_some() {
             self.zielen_luft(sim, ziele, &hand, &l);
         } else {
-            self.zielen(&hand, &l);
+            // (the radar's lead, the howitzer's arc: the gun goes there by itself)
+            let von_selbst = self.feuerleit.map(|p| self.bogen(&l, p).0).or_else(|| self.radar_richtung(ziele, &hand, &l));
+            let a = Auftrag { richten: von_selbst, ..Auftrag::default() };
+            self.zielen(&if von_selbst.is_some() { Hand::Besatzung(&a) } else { hand }, &l);
         }
         self.seit += DT;
-        self.abschuss = None;
+        (self.abschuss, self.abschuss_v, self.wirft) = (None, 0.0, false);
+        self.nebel_laedt = (self.nebel_laedt - DT).max(0.0);
+        let nebelt = match hand {
+            Hand::Spieler(b) => b.nebel,
+            Hand::Besatzung(a) => a.nebel,
+            Hand::Niemand => false,
+        };
+        if nebelt && self.nebel > 0 && self.nebel_laedt == 0.0 && !self.bau.nebel.is_empty() {
+            (self.nebel, self.nebel_laedt, self.wirft) = (self.nebel - 1, NEBEL_PAUSE, true);
+            self.laute.push(Laut { art: LautArt::Raketenstart, ort: l.transform_point(Vec3::new(0.0, self.bau.dach, 0.0)) });
+        }
         // (the hatch is open while the commander stands in it)
         self.luke = hin(self.luke, if b.is_some() && self.platz == Platz::Kommandant { 1.0 } else { 0.0 }, DT / LUKE_ZEIT);
         let wahl = match hand {
@@ -703,8 +770,11 @@ impl Panzer {
             s.tick(w, DT, mal);
         }
         self.fangen(sim, ziele, hand);
+        self.leitpunkt = self.zielblick(sim).filter(|_| b.is_some() && self.waffe().flug == Flugart::Lenk).map(|v| self.blickpunkt(sim, ziele, &v, WEIT));
         let w = self.waffe();
-        if (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen[self.wahl].schuss(w, druck, halten) {
+        // (a howitzer fires at its place only once it is laid)
+        let gerichtet = self.feuerleit.is_none_or(|p| { let (q, _, _) = self.bogen(&l, p); game::camera::wrap_angle(q[0] - self.turm).abs() < 0.006 && (q[1] - self.rohr).abs() < 0.006 });
+        if gerichtet && (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen[self.wahl].schuss(w, druck, halten) {
             self.feuern(sim, ziele, b.is_some());
         }
         self.maschinengewehre(sim, ziele, &l, &hand);
@@ -939,7 +1009,8 @@ impl Panzer {
 
     /// a guided missile needs its target before it leaves: the tank nearest to the middle of the sight, in sight, for a moment
     fn fangen(&mut self, sim: &Simulation, ziele: &[Ziel], hand: Hand) {
-        if self.waffe().flug != Flugart::Lenk || matches!(hand, Hand::Niemand) {
+        let radar = self.bau.w.radar && self.waffe().flug == Flugart::Geschoss;
+        if self.waffe().flug != Flugart::Lenk && !radar || matches!(hand, Hand::Niemand) {
             self.fang = None;
             return;
         }
@@ -952,12 +1023,16 @@ impl Panzer {
             }
         };
         let mut best: Option<(f64, usize)> = None;
-        for (i, z) in ziele.iter().enumerate().filter(|(i, z)| *i != self.nr && !z.wrack) {
+        for (i, z) in ziele.iter().enumerate().filter(|(i, z)| *i != self.nr && !z.wrack && (!radar || z.luft && z.seite != self.seite)) {
             let w = z.wanne_mitte() - o;
             let weit = w.length();
             let c = w.dot(d) / weit.max(1.0);
             // (12 degrees about the middle, 2.5 km, nothing of the town before it)
-            if weit < 2500.0 && c > 0.978 && best.is_none_or(|b| c > b.0) && sim.world().ray_cast(o, w * (1.0 / weit), weit - 2.5, &Filter::mask(EBENE_WELT | EBENE_TUER)).is_none() {
+            if verdeckt(&self.wolken, o, z.wanne_mitte()) {
+                continue;
+            }
+            // (the radar looks wider)
+            if weit < 2500.0 && c > if radar { 0.92 } else { 0.978 } && best.is_none_or(|b| c > b.0) && sim.world().ray_cast(o, w * (1.0 / weit), weit - 2.5, &Filter::mask(EBENE_WELT | EBENE_TUER)).is_none() {
                 best = Some((c, i));
             }
         }
@@ -965,6 +1040,56 @@ impl Panzer {
             Some((j, t)) if j == i => (t + DT).min(FANG),
             _ => 0.0,
         }));
+    }
+
+    /// the howitzer's map: one key opens and shuts it, the gunner's keys move the place; a crew names its place
+    fn leiten(&mut self, hand: Hand, l: &Iso) {
+        if !self.bau.w.haubitze {
+            return;
+        }
+        match hand {
+            Hand::Niemand => self.feuerleit = None,
+            Hand::Besatzung(a) => self.feuerleit = a.bogen,
+            Hand::Spieler(b) => {
+                if b.arbeit {
+                    self.feuerleit = match self.feuerleit {
+                        Some(_) => None,
+                        None => Some(l.pos + l.rot.rotate(VORN) * 400.0),
+                    };
+                    self.platz = Platz::Richtschuetze;
+                }
+                if self.platz != Platz::Richtschuetze {
+                    self.feuerleit = None;
+                }
+                // (as fast over the ground as the picture is large)
+                let v = 0.55 * self.karte_hoch() * DT;
+                if let Some(p) = self.feuerleit.as_mut() {
+                    (p.x, p.z) = (p.x + clamp(b.seite, -1.0, 1.0) * v, p.z - clamp(b.vor, -1.0, 1.0) * v);
+                }
+            }
+        }
+    }
+
+    /// where the gun has to point for a target the radar holds: ahead of it, above it
+    pub fn radar_richtung(&self, ziele: &[Ziel], hand: &Hand, l: &Iso) -> Option<[f64; 2]> {
+        let frei = match hand {
+            Hand::Spieler(b) => self.platz == Platz::Richtschuetze && b.seite == 0.0 && b.vor == 0.0,
+            _ => false,
+        };
+        let z = ziele.get(self.fang.filter(|f| f.1 >= 0.4 * FANG && frei && self.bau.w.radar)?.0)?;
+        Some(im_rumpf(l, self.vorhalt(z, l)))
+    }
+
+    /// the direction from the gun to where a target will be when the shell is there
+    pub fn vorhalt(&self, z: &Ziel, l: &Iso) -> Vec3 {
+        let m = turm_iso(&self.bau, l, self.turm).transform_point(Vec3::new(0.0, self.bau.zapfen[0], self.bau.zapfen[1]));
+        let o = z.wanne_mitte();
+        let mut p = o;
+        for _ in 0..4 {
+            let t = (p - m).length() / self.waffe().v0;
+            p = o + z.tempo * t + Vec3::new(0.0, 0.5 * 9.81 * t * t, 0.0);
+        }
+        einheit(p - m, VORN)
     }
 
     /// which way the rockets leave when somebody looks there: the pods give a little
@@ -1030,8 +1155,12 @@ impl Panzer {
             }
             None => r,
         };
-        // (a gun that cannot follow the sight fires where it points)
-        let d = if d.dot(r) > 0.995 || self.flug.is_none() { d } else { r };
+        // (a gun that cannot follow the sight fires where it points; so does one the radar or the map has laid)
+        let gefuehrt = self.feuerleit.is_some() || self.bau.w.radar && self.fang.is_some();
+        let d = if d.dot(r) > 0.995 || self.flug.is_none() && !gefuehrt { d } else { r };
+        if let Some(p) = self.feuerleit {
+            self.abschuss_v = self.bogen(&self.lage(sim), p).1;
+        }
         // (a gun with a blow in it does not hold its line)
         let g = self.teil(|t| t == Teil::Geschuetz);
         let d = if w.streut > 0.0 { streuen(d, self.schuss.map_or(0, |s| s.nr) + 977, w.streut) } else { d };
@@ -1148,6 +1277,8 @@ impl Panzer {
                 // (the launcher is up while its missiles are chosen)
                 (_, Nutzen::Werfer) => if lenkt { g.bis } else { g.ruhe },
                 (_, Nutzen::Fahrwerk) => if hoch { g.bis } else { g.ruhe },
+                // (the barrel's rest lies down as soon as somebody is in it)
+                (_, Nutzen::Rohrstuetze) => if bemannt { g.bis } else { g.ruhe },
                 _ => continue,
             };
             *w = hin(*w, soll, g.tempo * DT);
@@ -1221,6 +1352,16 @@ pub fn streuen(r: Vec3, nr: u32, um: f64) -> Vec3 {
     let quer = r.any_perpendicular();
     let hoch = r.cross(quer);
     (r + quer * (z(0) * um) + hoch * (z(1) * um)).normalize_or_zero()
+}
+
+/// a cloud of smoke lies between two places
+pub fn verdeckt(wolken: &[(Vec3, f64)], a: Vec3, b: Vec3) -> bool {
+    let w = b - a;
+    let l2 = w.dot(w).max(1e-9);
+    wolken.iter().any(|&(m, r)| {
+        let t = clamp((m - a).dot(w) / l2, 0.0, 1.0);
+        (a + w * t - m).length() < r
+    })
 }
 
 /// the bow machine gun's muzzle and where it points
