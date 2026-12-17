@@ -371,6 +371,7 @@ pub fn capture_available() -> bool {
 }
 
 /// the platform side where there is none
+#[cfg(not(windows))]
 pub(crate) mod none {
     use super::{AudioError, Sink};
     pub(crate) struct Dev;
