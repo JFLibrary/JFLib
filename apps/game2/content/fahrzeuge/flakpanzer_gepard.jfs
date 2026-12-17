@@ -1,0 +1,61 @@
+// (Experiment) Der Flakpanzer Gepard als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// gelenk_..., auf, daneben).  Das Fahrgestell (leopard1_*.jfs) ist das des Leopard 1, auch der Pionierpanzer Dachs fährt darauf; was dieses
+// Fahrzeug ausmacht, steht in flakpanzer_gepard_*.jfs.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let lm = import("leopard1_material.jfs")
+let gm = import("flakpanzer_gepard_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("flakpanzer_gepard_masse.jfs")
+let f = import("leopard1_fahrwerk.jfs")
+let wa = import("leopard1_wanne.jfs")
+let gw = import("flakpanzer_gepard_wanne.jfs")
+let tu = import("flakpanzer_gepard_turm.jfs")
+let wf = import("flakpanzer_gepard_waffe.jfs")
+let wr = import("flakpanzer_gepard_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+lm.all()
+gm.all()
+
+// das Fahrgestell rechnet mit denselben Zahlen wie das Spiel
+f.gleich({ACHSEN_Z: M.ACHSEN_Z, ROLLE_R: M.ROLLE_R, ROLLE_Y: M.ROLLE_Y, AUS: M.AUS, EIN: M.EIN, SPUR: M.SPUR, ARM: M.ARM, ARM_X: M.ARM_X, ARM_Y: M.ARM_Y, ARM_NACH: M.ARM_NACH, GLIEDER: M.GLIEDER, TEILUNG: M.TEILUNG,
+  KETTENBREITE: M.KETTENBREITE, BOLZEN_Y: M.BOLZEN_Y, AUF_ROLLE: M.AUF_ROLLE, DURCHHANG: M.DURCHHANG, ZAEHNE: M.ZAEHNE, TRIEB: M.TRIEB, LEIT: M.LEIT, LEIT_R: M.LEIT_R, STUETZROLLEN: M.STUETZROLLEN})
+assert(M.DACH == wa.YD, "flakpanzer_gepard_masse.jfs: DACH ist nicht das Dach des Fahrgestells")
+
+fn gelenk(n) {
+  if n == "fahrerluke" { return wa.fahrerluke() }
+  if n == "radar" { return tu.radar() }
+  return tu.munitionsklappe(n)
+}
+
+let T = {wanne: gw.wanne, turm: tu.turm, rohr: wf.rohr, lauf: wf.lauf, luke: tu.luke, antenne: tu.antenne, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle,
+  glied: f.glied, schwinge: f.schwinge, gelenk: gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Flakpanzer Gepard", {antrieb: "kette"})
+
+bau.kameras(M, 7.4)
+let kam = fn(n, a, z, fov, w = 1600, h = 1000) { model.camera(n, a, z, fov, w, h) }
+kam("folgeradar", [1.7, 3.1, 4.2], [0.0, 2.45, 1.2], 38)
+kam("dach", [1.9, 4.9, 2.4], [0.0, 2.9, 0.05], 40)
+kam("heck", [1.9, 3.1, -4.4], [0.0, 2.45, -1.3], 42)
+kam("heck_r", [-2.2, 4.4, -3.9], [0.0, 3.0, -1.3], 40)
+kam("flanke", [5.6, 2.3, 1.4], [1.5, 1.35, 0.9], 36)
+kam("flanke_r", [-5.4, 2.5, -1.4], [-1.5, 1.5, -0.4], 40)
+kam("kanone", [4.4, 3.0, 2.2], [1.5, 2.35, 0.5], 42)
+kam("fahrer", [-1.5, 2.7, 3.9], [-0.35, 1.5, 1.9], 38)
+kam("wannenheck", [-2.0, 1.7, -6.2], [0.0, 1.10, -3.3], 40)
+kam("flach", [26.0, 1.7, 0.2], [0.0, 1.70, 0.2], 18, 1800, 900)
+kam("daneben", [6.8, 2.1, 1.8], [4.2, 0.60, -0.6], 42)
+// die Augen des Spiels, zum Prüfen: die Zieloptik und der Blick aus der Luke (mit turm und rohr), der Fahrer
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let im_turm = fn(q) { return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z] }
+let auge = fn(p) { return im_turm([p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]) }
+kam("auge_optik", auge(M.OPTIK), auge([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 30)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.5, M.SEHSCHLITZ[2] + 12.0], 60)
+kam("auge_kommandant", im_turm([M.KUPPEL[0], M.KUPPEL_Y + 0.45, M.KUPPEL[1]]), im_turm([M.KUPPEL[0], 0.3, 12.0]), 60)
+kam("muendung_nah", auge([2.10, 0.30, M.MUENDUNG + 0.7]), auge([1.47, 0, M.MUENDUNG - 0.25]), 34)
+model.budget(700000)

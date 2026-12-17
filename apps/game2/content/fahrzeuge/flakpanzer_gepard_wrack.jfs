@@ -1,0 +1,274 @@
+// (Experiment) Die zwei Wracks des Flakpanzers Gepard (PANZER.md, "Die Wracks"): das Fahrgestell aus leopard1_wrack.jfs, der Turm mit beiden Kanonen und
+// den Radaren hier.  Beschädigt: das Suchradar zerschossen und verdreht, die Haube des Folgeradars eingedrückt, Luke und eine Munitionsklappe offen, das
+// rechte Rohr verbogen.  Ausgebrannt: die Patronen hinter der linken Klappe sind hochgegangen, der Arm des Suchradars ist nach hinten gefallen, die
+// Radarhauben sind verbrannt, die linke Kanone liegt in ihrem aufgesprengten Gehäuse frei.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let f = import("leopard1_fahrwerk.jfs")
+let wa = import("leopard1_wanne.jfs")
+let lw = import("leopard1_wrack.jfs")
+let M = import("flakpanzer_gepard_masse.jfs")
+let gw = import("flakpanzer_gepard_wanne.jfs")
+let tu = import("flakpanzer_gepard_turm.jfs")
+let wf = import("flakpanzer_gepard_waffe.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let ohne = lw.ohne
+let nur = lw.nur
+let bewegt = lw.bewegt
+let gefaerbt = lw.gefaerbt
+let hart = lw.hart
+let zufall = lw.zufall
+let auf_boden = lw.auf_boden
+let RUSS = lw.RUSS
+let BRAND = lw.BRAND
+let STAHLB = lw.STAHLB
+let VERKOHLT = lw.VERKOHLT
+let ANGEBRANNT = lw.ANGEBRANNT
+let DUNKEL = f.DUNKEL
+let RADOMB = "flakpanzer_gepard_radom_brand"
+
+/// was der Gepard nach einem Brand an eigenen Materialien hinterlässt
+let EIGEN = {flakpanzer_gepard_radom: RADOMB, flakpanzer_gepard_huelse: STAHLB}
+fn verbrannt(liste) { return lw.verbrannt(liste, EIGEN) }
+let TO = tu.TO
+let TH = tu.TH
+let TX = tu.TX
+
+/// Teile der Kanonen um grad gehoben, in den Turm gesetzt
+fn _rohr(teile, grad, zurueck = 0.0) { return bewegt(teile, fn(m) { return m.move(0, 0, -zurueck).rotate_x(-grad).move(0, M.ZAPFEN[0], M.ZAPFEN[1]) }) }
+/// das Suchradar auf seinem Arm: erst im eigenen Bezug (g), dann an seinen Platz
+fn _radar(teile, g) { let o = M.GELENKE[3].ort; return bewegt(teile, fn(m) { return g(m).move(o[0], o[1], o[2]) }) }
+fn _klappe(name, grad) { let o = name.ends_with(" l") ? M.GELENKE[1].ort : M.GELENKE[2].ort; return bewegt(tu.munitionsklappe(name), fn(m) { return m.rotate_x(-grad).move(o[0], o[1], o[2]) }) }
+fn _dach_fleck(rx, rz, saat, x, z, name, y = 0.0012) { return lw.fleck_oben(rx, rz, saat, TO + y, x, z, name) }
+
+/// der Balken des Suchradars als Blech, das sich biegen lässt
+fn _balken() { return cage.box(2 * tu.RB, 0.415, 0.095, 14, 3, 1).mesh(0).move(0, 0.075, -0.020) }
+
+/// die Schüssel des Folgeradars ohne ihre Haube, innen hohl; um die Mitte
+fn schuessel_offen() { return um_z([[0, -0.012], [0.180, -0.010], [0.440, 0.050], [0.478, 0.066], [0.488, 0.078], [0.488, 0.108], [0.474, 0.116], [0.430, 0.076], [0.300, 0.038], [0.150, 0.016], [0, 0.010]], 52, 30) }
+
+// ---- beschädigt
+
+fn _beschaedigt_wanne() {
+  let t = lw.beschaedigt(gw.FAHRGESTELL) + gw.hilfstriebwerk()
+  // der Hitzeschutz ist eingedrückt, das Ende des Auspuffs weggebogen; eine Wischerstange fehlt
+  let a = gw.auspuff()
+  t += bewegt(ohne(a, ["wanne auspuff schlitze"]), fn(m) { return m.soft_move([1.70, 1.24, 0.75], 0.55, [-0.030, -0.035, 0]).soft_move([1.63, 1.30, -0.06], 0.45, [0.12, -0.10, -0.02]).smooth(32) })
+  t += nur(gw.wischer(), ["wanne wischer halter"])
+  t.push(teil(wa.an_flanke(1, geom.cylinder(0.016, 1.10, 10).rotate_z(-90).uv(0.5).move(0, 0, 0.030), 1.560, 1.430), f.HOLZ, "wanne wischer stange"))
+  t += auf_boden([teil(geom.cylinder(0.016, 1.45, 10).rotate_x(90).uv(0.5).rotate_y(24).move(2.05, 0, 0.55), f.HOLZ, "wischerstange am boden")])
+  return t
+}
+
+fn _beschaedigt_turm() {
+  let w = tu.turm()
+  let t = ohne(w, ["turm periskop l", "turm periskop r glas", "turm folgeradar haube", "turm folgeradar schuessel", "turm folgeradar naht", "turm folgeradar schrauben", "turm luke winkelspiegel glas", "turm nebelbecher r", "turm nebelkappen r", "turm staukasten r", "turm beschlag r", "turm verteiler kabel"])
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  t += lw.drehkorb(0.985, tu.TU)
+  // die Luke offen, dazu links die Munitionsklappe; die rechte ist zu
+  t += bewegt(tu.luke(), fn(m) { return m.rotate_x(-M.LUKE[4]).move(M.LUKE[0], M.LUKE[1], M.LUKE[2]) })
+  t += _klappe("munitionsklappe l", 94) + _klappe("munitionsklappe r", 0)
+  // beide Kanonen gesenkt; das rechte Rohr ist getroffen und verbogen
+  t += _rohr(wf.kanone(1) + wf.kanone(-1) + wf.einlauf(1), -6.5)
+  t += _rohr(bewegt(wf.einlauf(-1), fn(m) { return m.soft_move([-1.47, 0, 3.94], 1.75, [-0.34, 0.16, -0.05]) }), -6.5)
+  // die Haube des Folgeradars eingedrückt und durchlöchert, ihr Rand oben zurückgebogen
+  let beule = fn(m) { return m.soft_move([0.20, 1.14, 1.26], 0.34, [0.0, 0.0, -0.120]).soft_move([-0.34, 1.34, 1.12], 0.34, [0.02, -0.02, -0.080]) }
+  t += bewegt(nur(w, ["turm folgeradar haube", "turm folgeradar schrauben"]) + [teil(schuessel_offen().move(tu.RADAR[0], tu.RADAR[1], tu.RADAR[2]), f.TARN, "folgeradar schuessel")], beule)
+  t += bewegt(lw.durchschuss(0.036, 31, "flakpanzer_gepard_radom", "loch folgeradar"), fn(m) { return m.rotate_x(7.5).rotate_y(-7).move(-0.150, 0.800, 1.2785) })
+  t += bewegt(lw.durchschuss(0.026, 33, "flakpanzer_gepard_radom", "loch folgeradar klein"), fn(m) { return m.rotate_x(-4.5).rotate_y(-9).move(-0.200, 1.060, 1.2775) })
+  // das linke Periskop schief mit blindem Fenster, im rechten nur noch Scherben
+  let P = tu.PERISKOP
+  let pe = fn(m) { return m.move(P[0], TO, P[1]) }
+  for p in tu.periskop() {
+    if p.name == "fuss" || p.name == "schrauben" { t.push(teil(pe(p.m), p.mat, "periskop l ${p.name}")) } else {
+      t.push(teil(pe(p.m.move(0, -0.110, 0).rotate_y(-38).rotate_z(-15).move(0, 0.104, 0)), p.name == "glas" ? DUNKEL : p.mat, "periskop l ${p.name}"))
+    }
+  }
+  t += gefaerbt(nur(w, ["turm periskop r glas"]), DUNKEL)
+  let sch = [[[-0.098, 0.150], [-0.020, 0.150], [-0.050, 0.180], [-0.080, 0.240], [-0.098, 0.262]], [[0.098, 0.318], [0.030, 0.318], [0.060, 0.290], [0.098, 0.235]], [[0.020, 0.150], [0.090, 0.150], [0.075, 0.205]]]
+  add(geom.merge([geom.extrude(u, 0.005).move(0, 0, 0.103) for u in sch]).move(-P[0], TO, P[1]), tu.OPTIK, "periskop r scherben")
+  t += gefaerbt(nur(w, ["turm luke winkelspiegel glas"]), DUNKEL)
+  // das Suchradar: der Balken hängt schief auf dem Kopf, sein linkes Ende ist nach hinten geschlagen, die Haube dort fort
+  let g = fn(m) { return m.rotate_y(24).rotate_z(-9).move(0.02, -0.004, 0) }
+  let r = tu.radar()
+  let krumm = fn(m) { return m.soft_move([0.84, 0.30, 0.0], 0.95, [-0.10, 0.06, -0.34]).soft_move([0.70, 0.49, 0.02], 0.40, [0, -0.07, -0.03]) }
+  t += _radar(ohne(r, ["gelenk radar kasten", "gelenk radar haube", "gelenk radar naehte", "gelenk radar rippen", "gelenk radar abfrage"]), g)
+  t += _radar([teil(hart(krumm(_balken())), f.TARN, "gelenk radar kasten")], g)
+  let q = [[0.010, -0.192], [0.050, -0.188], [0.086, -0.142], [0.104, -0.072], [0.108, 0.0], [0.104, 0.072], [0.086, 0.142], [0.050, 0.188], [0.010, 0.192]]
+  let ring = fn(x, e, v = 0.0) { return [[x + v * math.sin_deg(80 * i), 0.2825 + q[i][1] * e, q[i][0]] for i in 0..len(q)] }
+  t += _radar([teil(wa.zwischen([ring(-tu.RB + 0.022, 0.66), ring(-tu.RB + 0.092, 1.0), ring(-0.05, 1.0), ring(0.06, 1.0, 0.060)]).smooth(24), "flakpanzer_gepard_radom", "gelenk radar haube rest"),
+    teil(geom.merge([kiste(-0.180, 0.110, -0.170, 0.180, 0.420, -0.062).bevel(0.014, 1)] + [kiste(-x - 0.008, 0.100, -0.086, -x + 0.008, 0.465, -0.060) for x in [0.36, 0.50, 0.64, 0.77]]), f.GRUEN, "gelenk radar rippen"),
+    teil(krumm(geom.merge([kiste(0.10 + 0.12 * i, 0.110, 0.026, 0.112 + 0.12 * i, 0.455, 0.040) for i in 0..6] + [kiste(0.08, y, 0.026, 0.80, y + 0.010, 0.036) for y in [0.16, 0.28, 0.40]])), f.STAHL, "gelenk radar antenne innen"),
+    teil(kiste(-0.520, 0.486, -0.040, 0.100, 0.532, 0.010).bevel(0.008, 1), f.SCHWARZ, "gelenk radar abfrage")], g)
+  t += _radar(bewegt(lw.durchschuss(0.030, 37, "flakpanzer_gepard_radom", "loch suchradar"), fn(m) { return m.move(-0.420, 0.300, 0.108) }), g)
+  // rechts sind Nebelwurfbecher und Staukasten aufgerissen, die Kabel am Verteiler hängen heraus
+  t += bewegt(gefaerbt(nur(w, ["turm nebelbecher r"]), f.GRUEN), fn(m) { return m.soft_move([-0.80, 0.36, 1.26], 0.36, [0.06, -0.09, -0.06]) })
+  t += [teil(hart(cage.box(0.110, 0.88, 0.34, 2, 8, 4).mesh(0).move(-TX - 0.050, 0.300, -0.910).soft_move([-TX - 0.10, 0.62, -0.80], 0.36, [0.070, 0, 0]).soft_move([-TX - 0.10, 1.18, -1.08], 0.40, [0.030, -0.080, 0.02])), f.TARN, "staukasten r verbeult")]
+  add(geom.merge([wz.rohr_durch(0.010, [[x, 0.945, 0.775], [x + 0.02, 0.880, 0.830 + 0.02 * i], [x + 0.06 - 0.05 * i, 0.740, 0.900], [x + 0.05 - 0.04 * i, 0.620, 0.870 + 0.03 * i]], 7) for q in [[0.585, 0], [0.625, 1], [0.665, 2]] for x in [q[0]] for i in [q[1]]]), f.LAPPEN, "verteiler kabel lose")
+  // Einschläge und Abpraller, Ruß um die Luke und über der offenen Klappe
+  t += lw.einschlag(1, TX + 0.0005, 1.060, -0.520, 0.046, 21, f.STAHL, "loch wand")
+  t += lw.einschlag(-1, TX + 0.0005, 0.660, -0.560, 0.040, 22, f.STAHL, "loch wand rechts")
+  t += _rohr(lw.einschlag(1, wf.X1 + 0.0145, 0.020, 0.720, 0.040, 24, f.STAHL, "loch gehaeuse"), -6.5)
+  for q in [[-0.40, 0.350, 25], [0.30, 0.290, 26], [0.46, 0.370, 27]] { t += bewegt(lw.durchschuss(0.020, q[2], f.STAHL, "splitter"), fn(m) { return m.move(q[0], q[1], 1.3405) }) }
+  t += bewegt(lw.schramme(0.34, 0.040, 28), fn(m) { return m.rotate_z(20).move(0.05, 0.320, 1.3405) })
+  t += _dach_fleck(0.80, 0.56, 41, 0.02, -0.30, "russ luke")
+  t += bewegt(lw.russfleck(0.34, 0.22, 43, "russ klappe", 0.9), fn(m) { return m.rotate_y(180).move(0.60, 1.030, TH - 0.0005) })
+  // eine Antenne steht, die andere ist geknickt
+  let a = M.ANTENNEN[0]
+  let b = M.ANTENNEN[1]
+  t += bewegt(tu.antenne(), fn(m) { return m.move(a[0], a[1], a[2]) })
+  t += bewegt(nur(tu.antenne(), ["antenne fuss"]), fn(m) { return m.move(b[0], b[1], b[2]) })
+  add(wz.rohr_durch(0.0052, [[b[0], b[1] + 0.20, b[2]], [b[0] - 0.02, b[1] + 0.50, b[2] - 0.02], [b[0] - 0.34, b[1] + 0.40, b[2] - 0.12], [b[0] - 0.62, b[1] + 0.12, b[2] - 0.26]], 6), f.STAHL, "antenne geknickt")
+  return t
+}
+
+// ---- ausgebrannt
+
+/// ein Kragen um ein Loch im Dach der Wanne, wo eine Klappe lag
+fn platte_rand(x0, z0, x1, z1) { return [wz.platte([wz.runde(x0, z0, x1, z1, 0.04), wz.runde(x0 + 0.030, z0 + 0.030, x1 - 0.030, z1 - 0.030, 0.02)], wa.YD - 0.004, 0.012)] }
+
+fn _ausgebrannt_wanne() {
+  let hl = [0.500, 1.200, 1.430, 1.140, 1.900, 1.830]
+  let o = {ring: gw.FAHRGESTELL.ring, ohne: gw.FAHRGESTELL.ohne, brand: EIGEN, loecher: [kiste(hl[0], hl[1], hl[2], hl[3], hl[4], hl[5])]}
+  let t = lw.ausgebrannt(o)
+  // das Hilfstriebwerk: die Klappe ist fort, sein Gitter hängt durch; der Auspuff ohne Hitzeschutz, von seinen Böcken gerutscht
+  let h = verbrannt(ohne(gw.hilfstriebwerk(), ["wanne hilfstriebwerk klappe", "wanne hilfstriebwerk beschlag", "wanne hilfstriebwerk gitter"])) + bewegt(verbrannt(nur(gw.hilfstriebwerk(), ["wanne hilfstriebwerk gitter"])), fn(m) { return m.soft_move([0.80, wa.YD, 2.10], 0.34, [0, -0.012, 0]) })
+  h.push(teil(geom.difference(kiste(hl[0] - 0.0005, hl[1] - 0.0005, hl[2] - 0.0005, hl[3] + 0.0005, wa.YD - 0.002, hl[5] + 0.0005), kiste(hl[0] + 0.008, hl[1] + 0.008, hl[2] + 0.008, hl[3] - 0.008, 1.9, hl[5] - 0.008)), RUSS, "hilfstriebwerk schacht"))
+  h.push(teil(geom.merge([kiste(0.600, 1.205, 1.500, 0.940, 1.420, 1.790).bevel(0.020, 1), kiste(0.640, 1.410, 1.520, 0.800, 1.470, 1.770).bevel(0.015, 1), um_x([[0, 0.930], [0.085, 0.930], [0.085, 1.080], [0, 1.080]], 18).move(0, 1.310, 1.640)] + [geom.cylinder(0.022, 0.07, 10).move(0.870, 1.415, 1.550 + 0.070 * i) for i in 0..4]), STAHLB, "hilfstriebwerk motor"))
+  h.push(teil(geom.merge(platte_rand(0.470, 1.400, 1.170, 1.860)), STAHLB, "hilfstriebwerk kragen"))
+  h += verbrannt(bewegt(nur(gw.auspuff(), ["wanne auspuff rohr", "wanne auspuff flansch"]), fn(m) { return m.soft_move([1.61, 1.23, 0.0], 1.00, [0.030, -0.070, 0]) })) + verbrannt(nur(gw.auspuff(), ["wanne auspuff halter"])) + verbrannt(nur(gw.wischer(), ["wanne wischer halter"]))
+  t += bewegt(h, lw.gesackt)
+  // am Boden: der Deckel der Luke, die linke Munitionsklappe, ein Stück der Haube des Folgeradars, Hülsen hinter dem Heck
+  t += auf_boden(bewegt(verbrannt(ohne(tu.luke(), ["luke polster"])), fn(m) { return m.rotate_x(176).rotate_y(60).move(-2.95, 0, 1.75) }))
+  t += auf_boden(bewegt(verbrannt(tu.munitionsklappe("munitionsklappe l")), fn(m) { return m.soft_move([0.2, 0.4, 0], 0.4, [0, 0, -0.10]).rotate_x(-86).rotate_y(38).move(0.95, 0, -4.35) }))
+  let ha = cage.sheet(0.56, 0.42, 7, 5).solidify(0.010).mesh(0).soft_move([0, 0, 0], 0.5, [0, 0.085, 0]).soft_move([0.28, 0, 0.21], 0.3, [-0.05, 0.05, -0.04]).soft_move([-0.28, 0, 0.10], 0.22, [0.10, 0.0, 0])
+  t += auf_boden([teil(hart(ha).rotate_y(20).move(0.55, 0, 4.55), RADOMB, "haube am boden")])
+  let hu = []
+  for i in 0..12 { hu.push(geom.cylinder(0.027, zufall(i + 5, 0.16, 0.26), 9).rotate_x(90).rotate_y(zufall(i + 30, 0, 180)).move(zufall(i + 60, -0.1, 1.3), 0.0, zufall(i + 80, -4.9, -3.9))) }
+  t += auf_boden([teil(geom.merge(hu), STAHLB, "huelsen am boden")])
+  return t
+}
+
+/// das linke Gehäuse oben aufgesprengt: die Wände, darin die Kanone; im Bezug der Zapfen -> Teile
+fn _offenes_gehaeuse() {
+  let X0 = wf.X0
+  let X1 = wf.X1
+  let X = wf.X
+  let innen = kiste(X0 + 0.026, -0.160, -0.560, X1 - 0.026, 0.6, 0.930)
+  let t = [teil(geom.difference(wz.zy(wf.UMRISS, X0, X1), innen), VERKOHLT, "rohr gehaeuse l"),
+    teil(geom.difference(kiste(X0 + 0.0255, -0.1605, -0.5605, X1 - 0.0255, 0.170, 0.9305), kiste(X0 + 0.031, -0.155, -0.555, X1 - 0.031, 0.6, 0.925)), RUSS, "rohr gehaeuse innen")]
+  // der Verschluss, der Gurtzuführer, das Rohr, zwei Federn
+  t.push(teil(geom.merge(um_z([[0, -0.500], [0.070, -0.500], [0.090, -0.470], [0.090, -0.050], [0.105, -0.030], [0.105, 0.330], [0.078, 0.360], [0.070, 0.930], [0, 0.930]], 20, 30).move(X, 0, 0), kiste(X0 + 0.050, -0.100, -0.140, X1 - 0.070, 0.095, 0.190).bevel(0.014, 1),
+    um_z([[0, 0.320], [0.022, 0.320], [0.022, 0.938], [0, 0.938]], 10).move(X - 0.120, 0.060, 0), um_z([[0, 0.320], [0.022, 0.320], [0.022, 0.938], [0, 0.938]], 10).move(X + 0.120, 0.060, 0)), STAHLB, "rohr kanone innen"))
+  // der aufgerissene Deckel, nach außen umgeschlagen
+  let d = cage.box(0.36, 0.012, 0.95, 5, 1, 9).mesh(0).soft_move([0.18, 0, 0.30], 0.60, [-0.02, 0.12, 0]).soft_move([0.18, 0, -0.45], 0.40, [0.03, -0.05, 0.02])
+  t.push(teil(hart(d.move(0.18, 0, 0).rotate_z(48).move(X1 - 0.010, 0.195, 0.180)), BRAND, "rohr deckel aufgerissen"))
+  return t
+}
+
+fn _ausgebrannt_turm() {
+  let w = tu.turm()
+  let t = verbrannt(ohne(w, ["turm koerper", "turm folgeradar haube", "turm folgeradar schuessel", "turm folgeradar naht", "turm folgeradar schrauben", "turm folgeradar rippen", "turm folgeradar kabel", "turm periskop", "turm luke", "turm deckel", "turm luefterpilz", "turm anschluesse",
+    "turm nebelbecher l", "turm arm", "turm munition l", "turm munition rahmen l", "turm munition faecher l", "turm munition schacht l", "turm verteiler", "turm stirngitter lamellen", "turm heckgitter lamellen", "turm ecktafeln", "turm staukasten l", "turm beschlag l", "turm antennenfuesse"]))
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  t += lw.drehkorb(0.985, tu.TU)
+  // ---- der Körper: links hinten hat die Munition ihn aufgerissen, das Dach darüber fehlt
+  let R = [0.300, 0.440, TH - 0.3, 0.900, 0.985, TH + 0.330]
+  let D = [0.290, 1.000, -1.220, 0.800, 1.6, -0.780]
+  add(tu.koerper([kiste(R[0], R[1], R[2], R[3], R[4], R[5]), kiste(D[0], D[1], D[2], D[3], D[4], D[5])]), VERKOHLT, "koerper")
+  add(geom.difference(kiste(R[0] - 0.0005, R[1] - 0.0005, TH + 0.004, R[3] + 0.0005, R[4] + 0.0005, R[5] + 0.0005), kiste(R[0] + 0.008, R[1] + 0.008, TH - 0.1, R[3] - 0.008, R[4] - 0.008, R[5] - 0.008)), RUSS, "munition schacht")
+  add(geom.difference(kiste(D[0] - 0.0005, D[1] - 0.0005, D[2] - 0.0005, D[3] + 0.0005, TO - 0.004, D[5] + 0.0005), kiste(D[0] + 0.008, D[1] + 0.008, D[2] + 0.008, D[3] - 0.008, 1.6, D[5] - 0.008)), RUSS, "dach schacht")
+  // aufgeworfene Ränder und Zacken, Reste der Hülsen
+  let ra = []
+  for e in [[[R[0], R[1]], [R[3], R[1]]], [[R[3], R[1]], [R[3], R[4]]], [[R[3], R[4]], [R[0], R[4]]], [[R[0], R[4]], [R[0], R[1]]]] {
+    let p = []
+    for i in 0..6 { let u = i / 5.0; let j = len(ra) * 7 + i; p.push([e[0][0] + (e[1][0] - e[0][0]) * u + zufall(j, -0.015, 0.015), e[0][1] + (e[1][1] - e[0][1]) * u + zufall(j + 40, -0.015, 0.015), TH - zufall(j + 90, 0.0, 0.030)]) }
+    ra.push(wz.rohr_durch(0.013, p, 6))
+  }
+  for i in 0..11 {
+    // (eine Zacke: ihr Fuß am Rand, die Spitze nach hinten gebogen)
+    let u = zufall(i + 7)
+    let oben = i % 2 == 0
+    let z = geom.extrude([[-0.060, 0], [0.060, 0], [0.014, zufall(i + 11, 0.10, 0.20)], [-0.020, zufall(i + 13, 0.08, 0.16)]], 0.012).rotate_x(-zufall(i + 17, 50, 100))
+    ra.push(oben ? z.move(R[0] + 0.06 + (R[3] - R[0] - 0.12) * u, R[4] - 0.004, TH) : z.rotate_z(180).move(R[0] + 0.06 + (R[3] - R[0] - 0.12) * u, R[1] + 0.004, TH))
+  }
+  add(geom.merge(ra), STAHLB, "munition raender")
+  let hu = []
+  for i in 0..9 { hu.push(um_z([[0.018, 0], [0.027, 0], [0.027, 1], [0.018, 1], [0.018, 0]], 9, 30).scale(1, 1, zufall(i + 3, 0.12, 0.24)).rotate_x(zufall(i + 20, -16, 16)).rotate_y(zufall(i + 31, -50, 50)).move(0.38 + 0.055 * i, 0.474, TH + 0.13)) }
+  add(geom.merge(hu), STAHLB, "huelsen")
+  add(hart(cage.box(0.55, 0.014, 0.48, 6, 1, 6).mesh(0).soft_move([0.2, 0, -0.2], 0.6, [0, 0.20, 0.06]).soft_move([-0.27, 0, 0.20], 0.4, [0, 0.05, 0]).rotate_z(-24).rotate_y(14).move(0.700, TO + 0.074, -0.960)), BRAND, "dach deckel l")
+  t += verbrannt(bewegt(nur(w, ["turm luefterpilz"]), fn(m) { return m.move(-0.545, -TO, 0.960).rotate_z(-28).rotate_y(14).move(0.760, TO + 0.144, -0.960) }))
+  add(wz.platte([wz.runde(-0.820, -1.240, -0.270, -0.760, 0.04)], TO - 0.004, 0.020), STAHLB, "dach deckel r")
+  add(hart(cage.box(0.104, 0.88, 0.34, 2, 8, 4).mesh(0).move(TX + 0.048, 0.300, -0.910).soft_move([TX + 0.10, 0.80, -0.95], 0.60, [0.060, 0.02, -0.02]).soft_move([TX + 0.10, 0.36, -0.76], 0.30, [-0.030, 0.03, 0])), BRAND, "staukasten l verbeult")
+  // ---- das Dach: die Luke ein offenes Loch, von einem Periskop der Fuß, vom anderen der schiefe Kopf
+  t += nur(verbrannt(nur(w, ["turm luke kragen", "turm luke platte", "turm luke schacht", "turm luke lager", "turm luke pult"])), ["turm luke"])
+  add(geom.merge([wz.rohr_durch(0.010, [[s * 0.06, 0.64, M.KUPPEL[1] - 0.20], [s * 0.06, 1.00, M.KUPPEL[1] - 0.23], [s * 0.35, 1.00, M.KUPPEL[1] - 0.23], [s * 0.35, 0.64, M.KUPPEL[1] - 0.20]], 7) for s in [1, -1]] + [wz.rohr_durch(0.008, [[s * 0.06, y, M.KUPPEL[1] - 0.215], [s * 0.35, y, M.KUPPEL[1] - 0.215]], 6) for s in [1, -1] for y in [0.74, 0.84, 0.94]]), STAHLB, "luke sitzgerippe")
+  t += verbrannt(bewegt(nur(w, ["turm luke winkelspiegel"]), fn(m) { return m.move(0, -0.004, 0) }))
+  let P = tu.PERISKOP
+  for p in tu.periskop() {
+    if ["fuss", "schrauben"].contains(p.name) { for s in [1, -1] { t += verbrannt([teil(p.m.move(s * P[0], TO, P[1]), p.mat, "periskop ${s > 0 ? "l" : "r"} ${p.name}")]) } }
+    if ["kopf", "glas"].contains(p.name) { t += verbrannt([teil(p.m.move(0, -0.110, 0).rotate_y(25).rotate_z(-19).move(P[0] + 0.02, TO + 0.098, P[1]), p.mat, "periskop l ${p.name}")]) }
+  }
+  add(geom.cylinder(0.120, 0.004, 24).move(-P[0], TO + 0.111, P[1]), RUSS, "periskop r loch")
+  t += _dach_fleck(0.80, 0.56, 61, 0.02, -0.30, "russ dach")
+  for q in [[0.55, 0.40, 62, -0.45, -0.90], [0.60, 0.30, 63, 0.10, 0.42]] { t += bewegt(lw.sengfleck(q[0], q[1], q[2], "russ dach"), fn(m) { return m.rotate_x(-90).move(q[3], TO + 0.0016, q[4]) }) }
+  for q in [[0.20, 0.020, -0.80, -0.35, 64], [0.18, 0.020, 0.05, 0.36, 65]] { t.push(lw.asche(q[0], q[1], q[4], q[2], TO, q[3], "asche dach")) }
+  // ---- das Folgeradar: die Haube ist verbrannt, in der offenen, verzogenen Schüssel steht der Strahler auf seinen Streben
+  let ra2 = tu.RADAR
+  let o = fn(m) { return m.soft_move([0.36, 0.30, 0.10], 0.45, [-0.03, -0.05, -0.12]).rotate_x(13).move(ra2[0], ra2[1] - 0.015, ra2[2] + 0.02) }
+  add(o(schuessel_offen()), BRAND, "folgeradar schuessel")
+  let st = [um_z([[0, 0.175], [0.040, 0.175], [0.052, 0.200], [0.052, 0.270], [0, 0.270]], 16, 30), um_z([[0, 0.005], [0.028, 0.005], [0.028, 0.180], [0, 0.180]], 12)]
+  for a in [90, 210, 330] { st.push(wz.rohr_durch(0.010, [[0.400 * math.cos_deg(a), 0.400 * math.sin_deg(a), 0.060], [0.046 * math.cos_deg(a), 0.046 * math.sin_deg(a), 0.225]], 6)) }
+  add(o(geom.merge(st)), STAHLB, "folgeradar strahler")
+  // ---- das Suchradar: der Arm ist nach hinten gefallen, am Ende hängt das Gerippe des Balkens
+  let B = [0, 1.100, TH - 0.066]
+  let faellt = fn(m) { return lw.um(m, B, -97, 0, 0) }
+  let arm = tu.arm()
+  t += verbrannt(nur(arm, ["arm lager", "arm bolzen"]))
+  t += bewegt(verbrannt(nur(arm, ["arm holme", "arm drehkopf", "arm schrauben"])), faellt)
+  // (die Strebe ist aus ihrem Auge gerissen und liegt auf der Dachkante)
+  t += verbrannt(nur(arm, ["arm strebe"]))
+  add(um_x([[0, -0.072], [0.018, -0.072], [0.018, 0.072], [0, 0.072]], 10).move(0, TO + 0.055, -1.180), STAHLB, "arm bolzen strebe")
+  let ge = fn(m) { return m.rotate_y(-12).rotate_z(7) }
+  let rr = []
+  for x in [-0.78, -0.62, -0.46, -0.30, -0.14, 0.14, 0.30, 0.46, 0.62, 0.78] { rr.push(kiste(x - 0.007, 0.085, -0.066, x + 0.007, 0.480, 0.050)) }
+  for y in [0.085, 0.275, 0.470] { rr.push(kiste(-0.800, y, -0.070, 0.800, y + 0.014, -0.050)); rr.push(kiste(-0.800, y, 0.030, 0.800, y + 0.014, 0.050)) }
+  let krumm = fn(m) { return m.soft_move([0.80, 0.28, 0.0], 0.80, [-0.06, 0.04, -0.20]).soft_move([-0.80, 0.28, 0.0], 0.70, [0.04, -0.06, 0.16]) }
+  let blech = cage.box(1.66, 0.40, 0.008, 14, 4, 1).mesh(0).move(0, 0.080, -0.064).soft_move([0.80, 0.28, -0.06], 0.80, [-0.06, 0.04, -0.20]).soft_move([-0.80, 0.28, -0.06], 0.70, [0.04, -0.06, 0.16]).soft_move([-0.35, 0.48, -0.06], 0.35, [0, -0.06, 0.07])
+  let an = _radar([teil(krumm(cage_stab(rr)), STAHLB, "gelenk radar gerippe"), teil(hart(blech), BRAND, "gelenk radar blech")] + verbrannt(nur(tu.radar(), ["gelenk radar teller"])) + [teil(kiste(-0.180, 0.110, -0.170, 0.180, 0.420, -0.062).bevel(0.014, 1), STAHLB, "gelenk radar kasten hinten")], ge)
+  t += bewegt(an, faellt)
+  // ---- die Kanonen hängen: links das Gehäuse aufgesprengt, das Rohr ganz zurückgelaufen; rechts das Rohr vom Feuer verzogen
+  let l = wf.kanone(1)
+  t += _rohr(_offenes_gehaeuse() + verbrannt(nur(l, ["rohr trommel", "rohr nabe", "rohr auswurf", "rohr rippe", "rohr wiege", "rohr puffer"])), -9.0)
+  t += _rohr(verbrannt(ohne(wf.einlauf(1), ["lauf leitung"])), -9.0, M.RUECKLAUF)
+  t += _rohr(verbrannt(ohne(wf.kanone(-1), ["rohr kabel"])) + verbrannt(bewegt(ohne(wf.einlauf(-1), ["lauf leitung"]), fn(m) { return m.soft_move([-1.47, 0, 3.94], 2.30, [0.05, -0.26, -0.02]) })), -9.0, 0.0)
+  // ---- Einschläge, Ruß aus den Öffnungen
+  t += lw.einschlag(1, TX + 0.0005, 1.080, -0.480, 0.060, 71, STAHLB, "loch wand")
+  t += lw.einschlag(-1, TX + 0.0005, 0.520, -0.300, 0.054, 72, STAHLB, "loch wand rechts")
+  t += bewegt(lw.sengfleck(0.42, 0.24, 74, "russ seite", 0.5), fn(m) { return m.rotate_y(90).move(TX + 0.0010, 0.360, -0.300) })
+  t += bewegt(lw.sengfleck(0.48, 0.20, 75, "russ heck", 0.6), fn(m) { return m.rotate_y(180).move(-0.10, 0.900, TH - 0.0008) })
+  let a = M.ANTENNEN[1]
+  t += verbrannt(nur(w, ["turm antennenfuesse"]))
+  add(wz.rohr_durch(0.0052, [[a[0], a[1] - 0.004, a[2]], [a[0] + 0.02, a[1] + 0.22, a[2] - 0.02], [a[0] + 0.12, a[1] + 0.34, a[2] - 0.10], [a[0] + 0.40, a[1] + 0.30, a[2] - 0.22]], 6), STAHLB, "antenne rest")
+  // (er sinkt mit der Wanne)
+  return bewegt(t, fn(m) { return lw.turm_gesackt(m, gw.FAHRGESTELL.ring) })
+}
+/// Stäbe, in kurze Stücke geteilt, damit sie sich biegen lassen
+fn cage_stab(l) {
+  let r = []
+  for m in l {
+    let b = m.bounds()
+    let n = fn(x) { return math.max(int(x / 0.10), 1) }
+    r.push(cage.box(b.size.x, b.size.y, b.size.z, n(b.size.x), n(b.size.y), 1).mesh(0).move(b.center.x, b.min.y, b.center.z))
+  }
+  return geom.merge(r)
+}
+
+fn wrack(zustand) {
+  return zustand == "beschaedigt" ? {wanne: lw.umbenannt(_beschaedigt_wanne(), "wanne"), turm: lw.umbenannt(_beschaedigt_turm(), "turm")} : {wanne: lw.umbenannt(_ausgebrannt_wanne(), "wanne"), turm: lw.umbenannt(_ausgebrannt_turm(), "turm")}
+}

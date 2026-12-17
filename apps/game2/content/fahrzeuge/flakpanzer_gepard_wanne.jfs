@@ -1,0 +1,80 @@
+// (Experiment) Was der Flakpanzer Gepard an der Wanne des Leopard 1 (leopard1_wanne.jfs) ändert: vorn links im Bug das Hilfstriebwerk, das den Strom
+// für Turm und Radare macht, mit Klappe und Einlass auf dem Dach; sein Auspuff läuft mit Schalldämpfer und Hitzeschutz an der linken Flanke
+// nach hinten, wo sonst zwei Staukästen sitzen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let f = import("leopard1_fahrwerk.jfs")
+let wa = import("leopard1_wanne.jfs")
+let M = import("flakpanzer_gepard_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let griff = wz.griff
+let runde = wz.runde
+let platte = wz.platte
+let YD = wa.YD
+
+/// was das Fahrgestell bekommt: der Turmkranz, ohne die zwei Kästen links, an deren Stelle der Auspuff läuft
+let FAHRGESTELL = {ring: [M.TURM_Z, 0.990], ohne: ["kasten l0", "kasten l1"]}
+
+// die Mitte des Auspuffs: x, y
+let AP = [1.612, 1.232]
+
+/// Klappe und Einlass des Hilfstriebwerks auf dem Dach vorn links -> Teile
+fn hilfstriebwerk() {
+  let t = []
+  t.push(teil(platte([runde(0.470, 1.400, 1.170, 1.860, 0.04)], YD - 0.004, 0.022), f.TARN, "wanne hilfstriebwerk klappe"))
+  let b = [schraube(0.012, 0.010).move(x, YD + 0.016, z) for x in [0.505, 0.820, 1.135] for z in [1.435, 1.825]]
+  b += [griff(0.13, 0.034).move(0.820, YD + 0.016, 1.540)]
+  t.push(teil(geom.merge(b), f.STAHL, "wanne hilfstriebwerk beschlag"))
+  let g = wa.gitter(0.470, 1.910, 1.170, 2.340, 7)
+  t.push(teil(g[0], f.TARN, "wanne hilfstriebwerk rahmen"))
+  t.push(teil(g[1], f.DUNKEL, "wanne hilfstriebwerk grund"))
+  t.push(teil(g[2], f.STAHL, "wanne hilfstriebwerk gitter"))
+  return t
+}
+
+/// der Auspuff an der linken Flanke: der Krümmer aus dem Bug, der Schalldämpfer, das Rohr unter seinem gelochten Hitzeschutz, das Ende mit Klappe -> Teile
+fn auspuff() {
+  let t = []
+  let x = AP[0]
+  let y = AP[1]
+  t.push(teil(geom.merge(
+    rohr_durch(0.042, [[1.440, 1.270, 2.330], [1.560, 1.262, 2.330], [1.604, 1.245, 2.290], [x, y, 2.220], [x, y, 2.100]], 14),
+    wz.um_z([[0, 1.080], [0.050, 1.080], [0.078, 1.110], [0.078, 2.080], [0.050, 2.110], [0, 2.110]], 24, 30).move(x, y, 0),
+    rohr_durch(0.038, [[x, y, 1.100], [x, y, 0.060], [x + 0.010, y + 0.020, -0.010], [x + 0.026, y + 0.085, -0.060]], 14)), "panzer_auspuff", "wanne auspuff rohr"))
+  t.push(teil(wz.um_x([[0, 1.395], [0.085, 1.395], [0.085, 1.470], [0.070, 1.482], [0.046, 1.482], [0, 1.482]], 22, 30).move(0, 1.272, 2.330), f.GRUEN, "wanne auspuff flansch"))
+  // der Hitzeschutz: ein gebogenes Blech über dem Dämpfer und eins über dem Rohr, mit Schlitzen
+  let schale = fn(r, z0, z1) {
+    let a = profile.arc(r, -62, 118, 10)
+    let i = profile.arc(r - 0.006, 118, -62, 10)
+    return geom.extrude(a + i, z1 - z0).move(x, y, (z0 + z1) / 2).smooth(35)
+  }
+  t.push(teil(geom.merge(schale(0.092, 1.130, 2.060), schale(0.060, 0.120, 1.060)), f.GRUEN, "wanne auspuff schutz"))
+  let sch = []
+  for q in [[0.092, 1.130, 2.060, 9], [0.060, 0.120, 1.060, 9]] { for k in 0..q[3] { for a in [-10, 30, 70] {
+    sch.push(kiste(q[0] - 0.003, -0.008, -0.030, q[0] + 0.0015, 0.008, 0.030).rotate_z(a).move(x, y, q[1] + (q[2] - q[1]) * (k + 0.5) / q[3]))
+  } } }
+  t.push(teil(geom.merge(sch), f.DUNKEL, "wanne auspuff schlitze"))
+  // die Böcke auf dem Kotflügel, Schellen
+  let h = []
+  for z in [1.240, 1.950] { h.push(kiste(x - 0.060, 1.106, z - 0.022, x + 0.045, 1.165, z + 0.022).bevel(0.005, 1)); h.push(wz.um_z([[0.076, z - 0.014], [0.095, z - 0.014], [0.095, z + 0.014], [0.076, z + 0.014], [0.076, z - 0.014]], 22, 30).move(x, y, 0)) }
+  for z in [0.250, 0.900] { h.push(kiste(x - 0.030, 1.106, z - 0.018, x + 0.030, 1.200, z + 0.018).bevel(0.005, 1)); h.push(wz.um_z([[0.036, z - 0.012], [0.063, z - 0.012], [0.063, z + 0.012], [0.036, z + 0.012], [0.036, z - 0.012]], 18, 30).move(x, y, 0)) }
+  t.push(teil(geom.merge(h), f.STAHL, "wanne auspuff halter"))
+  t.push(teil(geom.merge(geom.cylinder(0.032, 0.004, 14).rotate_x(-30).move(x + 0.028, y + 0.092, -0.064)), f.DUNKEL, "wanne auspuff oeffnung"))
+  return t
+}
+
+/// über dem Auspuff an der Flanke die zerlegten Wischerstangen der Rohre in ihren Haltern -> Teile
+fn wischer() {
+  let st = fn(l, r, z, y) { return wa.an_flanke(1, geom.cylinder(r, l, 10).rotate_z(-90).uv(0.5).move(0, 0, 0.030), z, y) }
+  let t = [teil(geom.merge(st(1.500, 0.016, 1.560, 1.480), st(1.500, 0.016, 1.560, 1.430)), f.HOLZ, "wanne wischer stangen")]
+  t.push(teil(geom.merge([st(0.070, 0.020, z, y) for z in [1.585, 0.105] for y in [1.480, 1.430]]), f.STAHL, "wanne wischer enden"))
+  t.push(teil(geom.merge([wa.an_flanke(1, kiste(-0.018, -0.062, -0.003, 0.018, 0.062, 0.054).bevel(0.006, 1), z, 1.455) for z in [1.420, 0.820, 0.220]]), f.GRUEN, "wanne wischer halter"))
+  return t
+}
+
+fn wanne() { return wa.teile(FAHRGESTELL) + hilfstriebwerk() + auspuff() + wischer() }
