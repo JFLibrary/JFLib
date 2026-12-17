@@ -1,0 +1,31 @@
+#!args --editor --navigation
+# Spaces at the end of a right-aligned table cell: the caret stops at the cell's border instead of
+# running into the next cell, and a click there lands behind all of them.
+size 1240 840
+theme light
+click tab:"Einfügen"
+click #1514
+key ctrl+a
+type "2"
+key tab
+click #3902
+key ctrl+a
+type "2"
+key tab
+click "Übernehmen"
+click tab:"Start"
+click "Rechtsbündig"
+type "neu"
+expect pixel 746 452 #20272B
+type " "
+expect pixel 749 452 #20272B
+type "         "
+expect pixel 749 452 #20272B
+key home
+wait 600
+click 748,452
+expect textbox:"neu          " value 13
+type "x"
+expect textbox:"neu          x" exists
+expect pixel 746 452 #20272B
+expect_nowarn

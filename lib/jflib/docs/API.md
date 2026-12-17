@@ -9290,6 +9290,14 @@ The caller paints content; the existing textbox engine handles Unicode, clipboar
   - `rect: [i32; 4]` -- Hit/selection rectangle [x, y, width, height]. It may cover a different page per line.
   - `carets: Vec<(usize, i32)>` -- UTF-8 byte caret stops and their absolute x coordinates, in logical order.
 
+**`impl TextSurfaceLine`**
+
+- **`fn hit(&self, x: i32, wrapped: bool) -> usize`**
+  The caret stop nearest to `x` (absolute px). Of several stops at one place it is the
+  first, at the line's end the last: a click behind the text lands behind everything on the
+  line. `wrapped`: the next line starts at this one's `end` and shows the caret there, so
+  that stop is not preferred.
+
 **`impl Ui`**
 
 - **`fn textbox_surface( &mut self, id: u32, text: &mut String, cap_flags: u32, lines: &[TextSurfaceLine], ) -> u32`**
@@ -65592,6 +65600,11 @@ Font measurement is supplied by the caller, so pagination is independent of zoom
   - `top: i32`
   - `height: i32`
   - `fragments: Vec<Fragment>`
+  - `trailing: Vec<(usize, i32)>` -- Spaces at the line's end hang past its aligned text: no fragment, no part in the
+    alignment. The caret's place behind each of them: UTF-8 offset and page x in twips, which
+    may lie past the paragraph's right edge.
+  - `wrapped: bool` -- The paragraph goes on in the next line without a line break: the caret at `end` stands at
+    that line's start.
 
 - **`struct Page`**
   One page; an empty document still produces one page.

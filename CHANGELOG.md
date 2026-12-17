@@ -302,6 +302,9 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **Tests:** coretest: the test's SFTP server reads what the client still sends before it closes; on Windows the client lost the last answer to a reset (`a failed WRITE as the pipeline drains`)
 - **game2:** the western half of the market had no floor in the whole town (the window kept one build of a cell whose door opens, and two cells reach the shop's door)
 - **game2:** people, traffic and the tram no longer block each other at busy crossings: vehicles show where they are about to go, people keep that strip free, crossings and rails stay clear
+- **doc_layout:** The caret has its place behind every space at the end of a line: `Line::trailing` (the UTF-8 offset and page x behind each) and `Line::wrapped` (the paragraph goes on in the next line without a line break). The spaces are still no fragments and have no part in the alignment, so painted and printed pages are the same; an editor could not tell where the caret goes behind them. A `\r\n` is one line break: `Line::end` stands before its `\r`, not between the two
+- **ui:** `textbox_surface`: a click behind a line's text lands at the line's end when the last caret stops stand at one place (it landed before the first of them). `TextSurfaceLine::hit` is public for callers with a canvas of their own under the text
+- **jfWord:** Spaces at the end of a line or paragraph, as in Word: the caret goes along with a typed space at once (it moved with the next letter) and a click behind the line lands behind the spaces ("neu " and "x" gave "neux"); left, centred, right, justified and right-to-left text, notes, table cells and the structure view
 
 ### Security
 

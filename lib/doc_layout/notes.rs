@@ -99,9 +99,7 @@ fn flow_planned(
         let start = output.len();
         let mut total = 0i64;
         for (index, pending) in lines.iter_mut().enumerate() {
-            while pending.atoms.last().is_some_and(|a| a.space) {
-                pending.width -= pending.atoms.pop().unwrap().width;
-            }
+            let spaces_after = hanging(pending);
             let (height, ascent) = line_height(pending, default, pf.line);
             if height > area.content_height() as i32 {
                 return Err(Error::Limit);
@@ -134,6 +132,8 @@ fn flow_planned(
                 top: 0,
                 height,
                 fragments: Vec::new(),
+                trailing: Vec::new(),
+                wrapped: index + 1 < count && !pending.hard,
             };
             for atom in &pending.atoms {
                 let mut advance = atom.width;
@@ -163,6 +163,7 @@ fn flow_planned(
                 }
                 x += advance;
             }
+            line.trailing = caret_stops(&spaces_after, x);
             output.push(Flow {
                 floating_notes:false,after_floats:false,
                 keeps:Vec::new(),
@@ -327,7 +328,7 @@ fn table_flow(d: &Document, table: &doc_core::Table, bibliography: &str, measure
             }
             chunk.sort_by_key(|l|l.top);
             let inherited=regions.iter().filter(|v|v.top<bottom&&v.bottom>top).map(|v|RepeatRegion{top:v.top-top,bottom:v.bottom-top,header:v.header.clone()}).collect();
-            output.push(Flow {floating_notes:false,after_floats:false,keeps:keeps.iter().filter(|r|r.top<bottom&&r.bottom>top).map(|r|Keep{top:r.top-top+prefix,bottom:r.bottom-top+prefix}).collect(),deferred:None,resume:None,regions:inherited,repeat:if row>=header_count {header.clone()} else {None},children:chunk,cells:boxes,line:Line {cell:None,bar_tabs:Vec::new(),start:0,end:0,paragraph:0,x:d.page.left as i32,top:0,height:bottom-top+prefix,fragments:Vec::new()},before:0,at_top:0,page_break:top>band_top,keep_height:0,anchors:anchors.iter().filter(|a|a.top>=top&&a.top<bottom).map(|a|Anchor{id:a.id,top:a.top-top+prefix}).collect(),note_start:false});
+            output.push(Flow {floating_notes:false,after_floats:false,keeps:keeps.iter().filter(|r|r.top<bottom&&r.bottom>top).map(|r|Keep{top:r.top-top+prefix,bottom:r.bottom-top+prefix}).collect(),deferred:None,resume:None,regions:inherited,repeat:if row>=header_count {header.clone()} else {None},children:chunk,cells:boxes,line:Line {cell:None,bar_tabs:Vec::new(),start:0,end:0,paragraph:0,x:d.page.left as i32,top:0,height:bottom-top+prefix,fragments:Vec::new(),trailing:Vec::new(),wrapped:false},before:0,at_top:0,page_break:top>band_top,keep_height:0,anchors:anchors.iter().filter(|a|a.top>=top&&a.top<bottom).map(|a|Anchor{id:a.id,top:a.top-top+prefix}).collect(),note_start:false});
             top=bottom;
         }
         row=end;

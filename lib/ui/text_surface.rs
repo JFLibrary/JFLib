@@ -21,11 +21,22 @@ impl TextSurfaceLine {
             .find(|(offset, _)| *offset <= at)
             .map_or(self.rect[0], |(_, x)| *x)
     }
-    fn hit(&self, x: i32) -> usize {
-        self.carets
+    /// The caret stop nearest to `x` (absolute px). Of several stops at one place it is the
+    /// first, at the line's end the last: a click behind the text lands behind everything on the
+    /// line. `wrapped`: the next line starts at this one's `end` and shows the caret there, so
+    /// that stop is not preferred.
+    pub fn hit(&self, x: i32, wrapped: bool) -> usize {
+        let Some(near) = self
+            .carets
             .iter()
             .min_by_key(|(_, px)| (i64::from(*px) - i64::from(x)).abs())
-            .map_or(self.start, |(offset, _)| *offset)
+        else {
+            return self.start;
+        };
+        match self.carets.last() {
+            Some(last) if !wrapped && last.1 == near.1 => last.0,
+            _ => near.0,
+        }
     }
 }
 impl Ui {
@@ -192,9 +203,10 @@ impl Ui {
     }
     fn surface_hit(&self, x: i32, y: i32) -> usize {
         let lines = self.m.edit.surface.as_ref().unwrap();
-        let line = lines
+        let (index, line) = lines
             .iter()
-            .min_by_key(|line| {
+            .enumerate()
+            .min_by_key(|(_, line)| {
                 let top = i64::from(line.rect[1]);
                 let end = top + i64::from(line.rect[3]);
                 if i64::from(y) < top {
@@ -204,7 +216,11 @@ impl Ui {
                 }
             })
             .unwrap();
-        Self::tb_fix_index(&self.m.edit.buf, line.hit(x))
+        Self::tb_fix_index(&self.m.edit.buf, line.hit(x, Self::surface_wrapped(lines, index)))
+    }
+    // the line's end is the start of the next one (a soft wrap)
+    fn surface_wrapped(lines: &[TextSurfaceLine], index: usize) -> bool {
+        lines.get(index + 1).is_some_and(|next| next.start == lines[index].end)
     }
     pub(super) fn surface_vmove(&mut self, delta: i32, shift: bool) {
         let lines = self.m.edit.surface.as_ref().unwrap();
@@ -220,7 +236,8 @@ impl Ui {
         } else if next >= lines.len() as i64 {
             self.m.edit.buf.len()
         } else {
-            Self::tb_fix_index(&self.m.edit.buf, lines[next as usize].hit(x))
+            let next = next as usize;
+            Self::tb_fix_index(&self.m.edit.buf, lines[next].hit(x, Self::surface_wrapped(lines, next)))
         };
         self.tb_move(at, shift);
         self.m.edit.ed_prefx = x;
