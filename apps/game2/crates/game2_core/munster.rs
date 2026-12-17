@@ -242,7 +242,9 @@ pub struct Baum {
 }
 
 /// the plants' models after `munster_`, how thick the trunk is at the ground (its radius; 0: a bush), how high they are (m)
-pub const PFLANZEN: [(&str, f64, f64); 3] = [("kiefer", 0.17, 16.0), ("birke", 0.12, 12.0), ("wacholder", 0.0, 3.2)];
+/// (the last one is no plant: a length of the fence round the barracks falls over like one)
+pub const PFLANZEN: [(&str, f64, f64); 4] = [("kiefer", 0.17, 16.0), ("birke", 0.12, 12.0), ("wacholder", 0.0, 3.2), ("zaun", 0.04, 2.2)];
+pub const ZAUN: u8 = 3;
 
 /// the ground and what stands on it
 pub struct Gelaende {
@@ -315,6 +317,7 @@ impl Gelaende {
         }
         m.bauen();
         m.pflanzen(&strasse, &weg);
+        m.zaun();
         m
     }
 
@@ -474,7 +477,7 @@ impl Gelaende {
         for k in 0..4 {
             self.hin("kaserne", -138.0 + 92.0 * k as f64, 940.0, 180.0);
         }
-        self.hin("wache", 24.0, 700.0, 90.0);
+        self.hin("wache", 24.0, 700.0, -90.0);
         self.hin("tanklager", -246.0, 792.0, 90.0);
         for k in 0..9 {
             self.hin("lampe", -200.0 + 50.0 * k as f64, 727.0, 0.0);
@@ -548,6 +551,23 @@ impl Gelaende {
                     && !self.bauten.iter().any(|b| (b.ort.x - x).abs() < 14.0 && (b.ort.z - z).abs() < 14.0);
                 if frei {
                     self.baeume.push(Baum { art, ort: self.ort(x, z), gier, gross: if art == 2 { 0.7 + 0.6 * gr } else { 0.72 + 0.46 * gr } });
+                }
+            }
+        }
+    }
+
+    /// the fence round the barracks, piece by piece, open where a road goes through
+    fn zaun(&mut self) {
+        const L: f64 = 2.5;
+        let (x, z) = (LAGER[2] - 8.0, LAGER[3] - 8.0);
+        for (a, b, gier) in [([-x, -z], [x, -z], 0.0), ([-x, z], [x, z], 0.0), ([-x, -z], [-x, z], core::f64::consts::FRAC_PI_2), ([x, -z], [x, z], core::f64::consts::FRAC_PI_2)] {
+            let lang = (b[0] - a[0]) + (b[1] - a[1]);
+            for k in 0..(lang / L) as usize {
+                let t = (k as f64 + 0.5) * L / lang;
+                let (px, pz) = (LAGER[0] + a[0] + (b[0] - a[0]) * t, LAGER[1] + a[1] + (b[1] - a[1]) * t);
+                let offen = [(0.0, 0.0), (4.0, 0.0), (-4.0, 0.0), (0.0, 4.0), (0.0, -4.0)].iter().any(|d| self.beton_da(px + d.0, pz + d.1));
+                if !offen {
+                    self.baeume.push(Baum { art: ZAUN, ort: self.ort(px, pz), gier, gross: 1.0 });
                 }
             }
         }
@@ -782,7 +802,7 @@ impl Karte {
         for (i, b) in gelaende.baeume.iter().enumerate() {
             gitter[feld(b.ort.x, b.ort.z)].push(i as u32);
             let r = PFLANZEN[b.art as usize].1 * b.gross;
-            stamm.push(if r > 0.0 { sim.add(RigidBody::fixed(Shape::capsule(1.9, r), Iso::at(b.ort + Vec3::new(0.0, 1.7, 0.0))).with_layers(EBENE_WELT, u32::MAX)).ok() } else { None });
+            stamm.push(if r > 0.0 { sim.add(RigidBody::fixed(Shape::capsule(if b.art == ZAUN { 1.0 } else { 1.9 }, r), Iso::at(b.ort + Vec3::new(0.0, if b.art == ZAUN { 1.0 } else { 1.7 }, 0.0))).with_layers(EBENE_WELT, u32::MAX)).ok() } else { None });
         }
         let scheiben = scheiben(&gelaende).into_iter().map(|(art, ort, fahrt)| Scheibe { art, ort, klappt: 0.0, steht: true, uhr: 0.0, fahrt, hin: 1.0 }).collect();
         let liegt = alloc::vec![false; stamm.len()];

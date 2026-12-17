@@ -286,6 +286,19 @@ const UH_TIGER: Werte = Werte {
     ..KA_52
 };
 
+/// the same with a cannon under its nose that looks to both sides
+const TIGRE_HAD: Werte = Werte {
+    masse: 6_600.0,
+    vor: 76.0,
+    kraft: 12.0,
+    turm_tempo: 100.0 * GRAD,
+    rohr_tempo: 70.0 * GRAD,
+    schwenk: 90.0 * GRAD,
+    rohr: [-30.0 * GRAD, 28.0 * GRAD],
+    waffen: &[GIAT_30, RAKETE_70, HELLFIRE],
+    ..UH_TIGER
+};
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -331,6 +344,7 @@ arten! {
     Ka52 "ka_52" "Ka-52" "In die Ka-52 steigen" 1 KA_52;
     T90M "t_90m" "T-90M" "In den T-90M steigen" 1 T_90M;
     UhTiger "uh_tiger" "UH Tiger" "In den UH Tiger steigen" 0 UH_TIGER;
+    TigreHad "tigre_had" "Tigre HAD" "In den Tigre HAD steigen" 0 TIGRE_HAD;
 }
 
 impl Art {

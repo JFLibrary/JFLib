@@ -73,6 +73,9 @@ t_90m_wrack2 fahrzeuge/t_90m.jfs teile=1 zustand=ausgebrannt
 uh_tiger fahrzeuge/uh_tiger.jfs teile=1
 uh_tiger_wrack1 fahrzeuge/uh_tiger.jfs teile=1 zustand=beschaedigt
 uh_tiger_wrack2 fahrzeuge/uh_tiger.jfs teile=1 zustand=ausgebrannt
+tigre_had fahrzeuge/tigre_had.jfs teile=1
+tigre_had_wrack1 fahrzeuge/tigre_had.jfs teile=1 zustand=beschaedigt
+tigre_had_wrack2 fahrzeuge/tigre_had.jfs teile=1 zustand=ausgebrannt
 # die Leute der Stadt, je in drei Stufen (src/bild_leute.rs)
 leute_arbeiter leute/leute.jfs art=arbeiter
 leute_buerger leute/leute.jfs art=buerger

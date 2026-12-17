@@ -154,6 +154,8 @@ fn ersatz(r: &mut Renderer, name: &str) -> gpu::Result<Netz> {
         "birke" => vec![(dreh(&[[0.14, -0.3], [0.08, 9.0], [0.0, 11.0]], 7)?, grau), (dreh(&[[0.0, 3.0], [1.8, 5.0], [1.9, 8.0], [0.0, 12.0]], 9)?, gruen)],
         "wacholder" => vec![(dreh(&[[0.5, -0.1], [0.6, 1.0], [0.4, 2.2], [0.0, 3.2]], 8)?, gruen)],
         "heide" => vec![(dreh(&[[0.9, -0.05], [0.8, 0.22], [0.0, 0.38]], 7)?, lila)],
+        // (nothing where the fence is not baked)
+        "zaun" => Vec::new(),
         "gras" => vec![(dreh(&[[0.5, -0.05], [0.35, 0.25], [0.0, 0.42]], 6)?, stroh)],
         _ => vec![(dreh(&[[2.0, 0.0], [2.0, 2.0], [0.0, 2.4]], 4)?, grau)],
     })
@@ -227,7 +229,7 @@ impl Holer<'_> {
             }
             let netz = self.ganz(n.trim_start_matches("munster_"))?;
             let ordner = self.welt.modell_ordner(&n);
-            if let Some(imp) = fern_lesen(&ordner).or_else(|| fern_rechnen(&ordner, name)) {
+            if let Some(imp) = fern_lesen(&ordner).or_else(|| fern_rechnen(&ordner, name)).filter(|_| name != "zaun") {
                 let imp = self.r.add_impostor(&imp).map_err(fehler)?;
                 self.fern(&netz, imp)?;
             }
