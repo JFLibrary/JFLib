@@ -1,0 +1,59 @@
+// (Experiment) Der Tiger als Modell.  Ohne Parameter zusammengesetzt, in Ruhe, mit Kameras und Prüfung; teile=1: so, wie das Spiel ihn
+// liest, jede bewegliche Gruppe einmal in ihrem eigenen Bezug (tiger_fahrwerk.jfs sagt, welche; src/bild_panzer.rs setzt sie).
+let mat = import("../stilprobe/material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let tm = import("tiger_material.jfs")
+let M = import("tiger_masse.jfs")
+let f = import("tiger_fahrwerk.jfs")
+let wa = import("tiger_wanne.jfs")
+let tu = import("tiger_turm.jfs")
+let ke = import("tiger_kette.jfs")
+
+model.name("Tiger")
+mat.all()
+fm.all()
+tm.all()
+
+let add = fn(teile, setze) { for t in teile { model.add(setze(t.m), t.mat, t.name) } }
+let hier = fn(m) { return m }
+
+if int(params.get("teile", 0)) == 1 {
+  for g in [wa.wanne(), wa.antenne(), tu.turm(), tu.rohr(), tu.lauf(), tu.luke(), f.laufrad("a"), f.laufrad("b"), f.treibrad(), f.leitrad(), f.glied(), f.schwinge()] { add(g, hier) }
+} else {
+  add(wa.wanne(), hier)
+  add(wa.antenne(), fn(m) { return m.move(-1.30, M.DACH, -1.00) })
+  let im_turm = fn(m) { return m.move(0, M.DACH, M.TURM_Z) }
+  add(tu.turm(), im_turm)
+  let im_rohr = fn(m) { return im_turm(m.move(0, M.ZAPFEN[0], M.ZAPFEN[1])) }
+  add(tu.rohr(), im_rohr)
+  add(tu.lauf(), im_rohr)
+  add(tu.luke(), fn(m) { return im_turm(m.move(0, 0, -0.385).rotate_y(-90).move(M.KUPPEL[0], M.KUPPEL_Y + 0.004, M.KUPPEL[1])) })
+  let vorn = (M.ACHSEN - 1) / 2.0 * M.ABSTAND
+  for s in [1, -1] {
+    // (die rechte Seite ist die linke, gespiegelt)
+    let seite = fn(m) { return s > 0 ? m.move(M.SPUR, 0, 0) : m.move(M.SPUR, 0, 0).mirror("x") }
+    for k in 0..M.ACHSEN {
+      let z = vorn - k * M.ABSTAND
+      add(f.laufrad(k % 2 == 0 ? "a" : "b"), fn(m) { return seite(m.rotate_x(k * 37).move(0, M.ROLLE_Y, z)) })
+      let a = -math.asin((M.ROLLE_Y - M.ARM_Y) / M.ARM) * 180 / math.pi
+      add(f.schwinge(), fn(m) { return seite(m.rotate_x(-a).move(1.020 - M.SPUR, M.ARM_Y, z + M.ARM * math.cos_deg(a))) })
+    }
+    add(f.treibrad(), fn(m) { return seite(m.move(0, M.TRIEB[1], M.TRIEB[0])) })
+    add(f.leitrad(), fn(m) { return seite(m.move(0, M.LEIT[1], M.LEIT[0])) })
+    add(ke.kette(), seite)
+  }
+  model.budget(700000)
+  model.camera("schraeg", [5.6, 2.6, 7.4], [0.0, 1.25, 0.6], 40)
+  model.camera("held", [4.2, 1.1, 6.6], [0.2, 1.45, 0.9], 46)
+  model.camera("seite", [12.5, 1.9, 0.9], [0.0, 1.35, 0.9], 40, 1800, 900)
+  model.camera("vorn", [0.0, 1.8, 9.5], [0.0, 1.35, 0.0], 34)
+  model.camera("hinten", [-5.2, 2.9, -7.2], [0.0, 1.25, -0.6], 40)
+  model.camera("oben", [-3.2, 7.2, -4.6], [0.0, 1.6, -0.2], 44)
+  model.camera("laufwerk", [4.6, 0.95, 2.6], [1.4, 0.65, 0.6], 44)
+  model.camera("trieb", [3.6, 1.1, 4.4], [1.4, 0.75, 2.2], 42)
+  model.camera("turm_links", [3.6, 3.2, 0.4], [0.4, 2.2, 0.1], 48)
+  model.camera("turm_rechts", [-3.4, 3.4, -1.2], [-0.2, 2.2, 0.0], 48)
+  model.camera("bug", [-1.7, 1.9, 4.7], [-0.1, 1.5, 1.9], 48)
+  model.camera("deck", [1.2, 4.2, -4.2], [0.0, 1.75, -1.7], 48)
+  model.camera("muendung", [1.5, 2.6, 6.6], [0.0, 2.2, 4.9], 34)
+}

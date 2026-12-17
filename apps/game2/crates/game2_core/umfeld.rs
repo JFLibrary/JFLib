@@ -221,6 +221,9 @@ pub enum LautArt {
     Wiehern,
     /// a person says good day (no words: a murmur)
     Gruss,
+    /// (experiment) the Tiger's gun; its shell meets something
+    Kanone,
+    Einschlag,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -236,6 +239,8 @@ pub enum DauerArt {
     Motor { drehzahl: f64, gas: f64 },
     /// the tram on its rails: its speed (m/s), its motors' load 0 .. 1
     Bahn { tempo: f64, last: f64 },
+    /// (experiment) the Tiger: its motor, its tracks
+    Panzer { drehzahl: f64, gas: f64, tempo: f64 },
     /// hooves and iron tyres on cobbles: the speed (m/s)
     Gespann { tempo: f64 },
     /// people standing and talking: how many

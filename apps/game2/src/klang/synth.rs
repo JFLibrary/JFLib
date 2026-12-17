@@ -106,10 +106,13 @@ pub enum Ton {
     Absprung,
     /// lands on both feet
     Landung(Grund),
+    // ---- (experiment) the Tiger's gun, its shell in a wall
+    Kanone,
+    Einschlag,
 }
 
 impl Ton {
-    pub const ALLE: [Ton; 61] = [
+    pub const ALLE: [Ton; 63] = [
         Ton::Schritt(Grund::Pflaster),
         Ton::Schritt(Grund::Platten),
         Ton::Schritt(Grund::Kies),
@@ -172,6 +175,8 @@ impl Ton {
         Ton::Landung(Grund::Kies),
         Ton::Landung(Grund::Gras),
         Ton::Landung(Grund::Holz),
+        Ton::Kanone,
+        Ton::Einschlag,
     ];
 
     /// its place in ALLE
@@ -238,6 +243,8 @@ impl Ton {
             Ton::Pinsel => ("pinsel", "ein Pinsel wischt den Schmutz ab", 420, 3),
             Ton::Deckel => ("deckel", "der Deckel eines Gehäuses springt auf oder schnappt zu", 240, 3),
             Ton::Absprung => ("absprung", "die Figur stößt sich zum Sprung ab: die Sohlen scharren, die Weste fliegt auf", 260, 4),
+            Ton::Kanone => ("kanone", "die Kanone des Tigers: der Knall, der Druck, das Grollen zwischen den Häusern", 3200, 2),
+            Ton::Einschlag => ("einschlag", "das Geschoss schlägt ein: der Schlag, Steine fallen", 2300, 2),
             Ton::Landung(Grund::Pflaster) => ("landung_pflaster", "beide Füße landen auf Pflaster: zwei Absätze kurz nacheinander, das Gewicht dumpf darunter", 420, 4),
             Ton::Landung(Grund::Platten) => ("landung_platten", "beide Füße landen auf Gehwegplatten", 420, 4),
             Ton::Landung(Grund::Kies) => ("landung_kies", "beide Füße landen im Kies: er spritzt weg", 480, 4),
@@ -815,6 +822,26 @@ fn bau(t: Ton, variante: u32) -> Vec<f32> {
             let z = 400.0 + 30.0 * v;
             b.rausch(Rausch { at: z, len: 170.0, was: Was::Band, f0: 900.0, f1: 1500.0, q: 0.7, an: 40.0, ab: 1.0, g: 0.16 });
             b.gleit(Gleit { at: z, len: 120.0, f0: f * 1.42, f1: f * 1.5, ober: 0.6, an: 25.0, ab: 1.0, g: 0.06 });
+        }
+        Ton::Kanone => {
+            // (the crack, the blast that falls in pitch, the rumble off the houses, the case thrown out)
+            b.rausch(Rausch { at: 0.0, len: 90.0, was: Was::Hoch, f0: 2600.0, f1: 900.0, q: 0.8, an: 0.3, ab: 6.0, g: 1.1 });
+            b.gleit(Gleit { at: 0.0, len: 520.0, f0: 96.0 + 6.0 * v, f1: 31.0, ober: 0.5, an: 1.0, ab: 4.2, g: 1.9 });
+            b.rausch(Rausch { at: 2.0, len: 900.0, was: Was::Tief, f0: 900.0, f1: 110.0, q: 0.7, an: 1.0, ab: 5.0, g: 2.6 });
+            for (at, g) in [(190.0, 0.55), (410.0, 0.40), (760.0, 0.26)] {
+                b.rausch(Rausch { at: at + 25.0 * v, len: 1700.0, was: Was::Tief, f0: 380.0, f1: 70.0, q: 0.7, an: 45.0, ab: 4.0, g });
+            }
+            b.moden(980.0 + 40.0 * v, 0.10, 1.0, &[(1180.0, 260.0, 1.0), (2650.0, 170.0, 0.7), (4100.0, 90.0, 0.4)]);
+        }
+        Ton::Einschlag => {
+            b.rausch(Rausch { at: 0.0, len: 500.0, was: Was::Tief, f0: 1500.0, f1: 160.0, q: 0.7, an: 1.0, ab: 5.0, g: 2.0 });
+            b.gleit(Gleit { at: 0.0, len: 260.0, f0: 120.0, f1: 45.0, ober: 0.4, an: 1.0, ab: 4.0, g: 1.2 });
+            let mut t = 130.0;
+            for _ in 0..16 {
+                let (f, g) = (b.zw(500.0, 2300.0), b.zw(0.05, 0.28));
+                b.moden(t, g, 1.0, &[(f, 14.0, 1.0), (f * 2.3, 7.0, 0.5)]);
+                t += b.zw(35.0, 150.0);
+            }
         }
         Ton::Wagentuer => {
             b.moden(0.0, 1.0, 1.0 + 0.05 * v, &[(105.0, 40.0, 1.3), (230.0, 24.0, 0.8), (610.0, 11.0, 0.4)]);

@@ -27,7 +27,7 @@ use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, Me
 /// the textures' edge: materials that cover much of a vehicle, and the rest
 const TEXEL: u32 = 512;
 const TEXEL_KLEIN: u32 = 256;
-const GROSS: [&str; 8] = ["bahn_rot", "bahn_hell", "eiche_hell", "lack_farbe", "fell", "wagenholz", "wagenbrett", "eiche"];
+const GROSS: [&str; 9] = ["tiger_tarn", "bahn_rot", "bahn_hell", "eiche_hell", "lack_farbe", "fell", "wagenholz", "wagenbrett", "eiche"];
 
 /// the levels of detail: the share of a group's triangles, the largest error (m), shown below this share of the view's height
 const STUFEN: [(f64, f64, f32); 2] = [(0.30, 0.006, 0.28), (0.07, 0.03, 0.085)];
@@ -97,6 +97,8 @@ impl Vorrat {
                 continue;
             }
             let n = if GROSS.contains(&m.name.as_str()) { TEXEL } else { TEXEL_KLEIN };
+            // (experiment: the Tiger's paint covers 3.2 m, its track and steel are seen from close by)
+            let n = if m.name.starts_with("tiger_") { 2 * n } else { n };
             let t = [
                 self.textur(r, doc, ordner, &m.base_color_texture, n, true)?,
                 self.textur(r, doc, ordner, &m.normal_texture, n, false)?,
@@ -346,17 +348,22 @@ impl Modell {
         let e = |x: gpu::GpuError| format!("{x}");
         v.texturen(r, &f.doc, &f.ordner).map_err(e)?;
         let mut gruppen = Vec::new();
+        // (experiment: the Tiger's groups are from a link of 73 cm to a hull of 6 m; the shares of STUFEN and WEG are those of a car of 4 m)
+        let klein = f.ordner.ends_with("/tiger");
         for (name, liste) in &f.gruppen {
             let mut teile = Vec::new();
+            let ecken = || liste.iter().flat_map(|t| t.voll.p.iter());
+            let lang = (0..3).map(|k| ecken().map(|p| p[k]).fold(f32::MIN, f32::max) - ecken().map(|p| p[k]).fold(f32::MAX, f32::min)).fold(0.0, f32::max);
+            let massstab = if klein { (lang / 4.0).min(1.0) } else { 1.0 };
             for t in liste {
                 v.dreiecke += t.voll.ix.len() as u64 / 3;
                 let mut netz = |z: &Roh| r.add_mesh(&MeshData { positions: &z.p, normals: &z.n, uvs: &z.uv, indices: &z.ix }).map_err(e);
                 let voll = netz(&t.voll)?;
                 let mut lods: Vec<Lod> = Vec::new();
                 for (z, unter) in &t.stufen {
-                    lods.push(Lod { mesh: Some(netz(z)?), below: *unter });
+                    lods.push(Lod { mesh: Some(netz(z)?), below: *unter * massstab });
                 }
-                lods.push(Lod { mesh: None, below: WEG });
+                lods.push(Lod { mesh: None, below: WEG * massstab });
                 r.set_lods(voll, &lods).map_err(e)?;
                 teile.push((voll, t.voll.stoff));
             }

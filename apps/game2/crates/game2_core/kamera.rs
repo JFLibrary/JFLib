@@ -49,6 +49,10 @@ pub const AUTO_DREHPUNKT: f64 = 0.9;
 pub const ABSTAND_AUTO: f64 = 7.0;
 pub const NICK_AUTO: f64 = -0.2;
 pub const FREI_AUTO: u32 = TAKTE;
+/// (experiment) the Tiger: the pivot over its ground point (above the hatch, so that the middle of the picture is free), the eye behind it
+pub const PANZER_DREHPUNKT: f64 = 3.9;
+pub const ABSTAND_PANZER: f64 = 11.0;
+pub const NICK_PANZER: f64 = -0.14;
 /// the spring arm: the probe's radius, ticks before easing out, how fast it eases out (m/s)
 pub const PROBE: f64 = 0.18;
 pub const HALTEN: u32 = 12;
@@ -111,6 +115,7 @@ impl Spiel {
         match self.modus {
             Modus::ZuFuss => Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO),
             Modus::ImAuto => Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE).excluding(self.wagen.koerper),
+            Modus::ImPanzer => Filter::mask(EBENE_WELT | EBENE_TUER),
         }
     }
 
@@ -130,6 +135,7 @@ impl Spiel {
                 self.kamera_seite = feder(self.kamera_seite, seite, &mut self.kamera_halten_seite);
                 self.kamera.target = self.drehpunkt(self.kamera.yaw, self.kamera_seite);
             }
+            Modus::ImPanzer => self.kamera.target = self.panzer_drehpunkt(),
             Modus::ImAuto => {
                 let l = self.auto_lage();
                 self.kamera.target = l.pos + Vec3::new(0.0, AUTO_DREHPUNKT, 0.0);
@@ -170,6 +176,7 @@ impl Spiel {
         match self.modus {
             Modus::ZuFuss => self.kamera.target = self.drehpunkt(self.kamera.yaw, SEITE),
             Modus::ImAuto => self.kamera.target = self.auto_lage().pos + Vec3::new(0.0, AUTO_DREHPUNKT, 0.0),
+            Modus::ImPanzer => self.kamera.target = self.panzer_drehpunkt(),
         }
         self.kamera_abstand = self.kamera.distance;
         self.kamera_nah = false;

@@ -67,7 +67,7 @@ pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, S
 /// how cells and textures load: on threads in the window; in a script's run (headless: its clock is virtual, `wait` does
 /// not wait for threads) and offscreen in each update, up to 40 ms of work a frame, so they come in a fixed number of frames
 pub fn laden() -> Loading {
-    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--ansichten") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
+    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--panzer-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--ansichten") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
         Loading::Frames { budget_us: 40_000 }
     } else {
         Loading::default_for_target()
@@ -263,6 +263,8 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     let mut a = AutoExposure::new(l.schluessel);
     a.min = 0.7;
     a.max = 2.2;
+    // (experiment: the Tiger's particles need the scene's clock, which nobody set before; the exposure stays at the first picture's as then)
+    (a.speed_up, a.speed_down) = (0.0, 0.0);
     s.set_auto_exposure(Some(&a))?;
     let mut g = Grade::NEUTRAL;
     g.lift = [0.005, 0.004, 0.0];
@@ -311,11 +313,13 @@ pub struct LebenBild {
     pub leute: crate::bild_leute::Stand,
     /// the workshop's bench
     pub bank: crate::bild_bank::Stand,
+    /// (experiment) the Tiger
+    pub panzer: Option<game2_core::panzer::Stand>,
 }
 
 impl LebenBild {
     pub fn von(s: &game2_core::spiel::Spiel) -> LebenBild {
-        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s) }
+        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), panzer: s.panzer.as_ref().map(|p| p.stand(&s.sim)) }
     }
 
     /// between two ticks (k: 0 the first, 1 the second)
@@ -325,6 +329,10 @@ impl LebenBild {
             verkehr: crate::bild_verkehr::Stand::zwischen(&a.verkehr, &b.verkehr, k),
             leute: crate::bild_leute::Stand::zwischen(&a.leute, &b.leute, k),
             bank: crate::bild_bank::Stand::zwischen(&a.bank, &b.bank, k),
+            panzer: match (&a.panzer, &b.panzer) {
+                (Some(x), Some(y)) => Some(game2_core::panzer::Stand::zwischen(x, y, k)),
+                (_, y) => *y,
+            },
         }
     }
 }
@@ -486,6 +494,8 @@ struct Gpu {
     stadtleute: Option<crate::bild_leute::Teile>,
     /// (None in the replica, and in a world baked without the devices)
     bank: Option<crate::bild_bank::Teile>,
+    /// (experiment; None: a world baked without its model)
+    panzer: Option<crate::bild_panzer::Teile>,
     /// (2026-12-16) the GPU's time of the window's pictures: two stamps for each of MESSPLAETZE pictures that take turns (None: the
     /// GPU has none), per place the CPU's time of its picture while its stamps are not read
     uhr: Option<gpu::Timestamps>,
@@ -945,7 +955,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
+            return Ok(Gpu { r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1076,8 +1086,9 @@ impl Szene {
         let verkehr = if welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
         let stadtleute = if welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
         let bank = crate::bild_bank::Teile::neu(&mut r, &mut s, &welt)?;
+        let panzer = crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt)?;
         let origin = Origin::default();
-        let mut g = Gpu { r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
+        let mut g = Gpu { r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1210,6 +1221,7 @@ impl Szene {
                 let place = game::Transform::new(place.pos, place.rot.mul(base.rot));
                 f.fig.update(s, &place, &f.model)
             };
+            let luke = self.bild.leben.panzer.as_ref().and_then(crate::bild_panzer::kommandant);
             match &self.bild.figur {
                 Some(fb) => setze(&mut fg.spieler, fb, &mut g.s, &fg.gang)?,
                 None if self.bild.faehrt => {
@@ -1220,6 +1232,12 @@ impl Szene {
                     let place = self.bild.auto.mul(&auto_koerper()).mul(&Iso::at(self.fd.wurzel));
                     let place = game::Transform::new(place.pos, place.rot.mul(base.rot));
                     f.fig.update(&mut g.s, &place, &f.model)?;
+                }
+                // (experiment) it stands in the Tiger's hatch
+                None if luke.is_some() => {
+                    let (ort, gier) = luke.unwrap_or((Vec3::ZERO, 0.0));
+                    let fb = Figurbild { ort, gier, gang: Gangwerk::default() };
+                    setze(&mut fg.spieler, &fb, &mut g.s, &fg.gang)?;
                 }
                 None => {
                     // (the camera's eye too near: the figure is put away under the ground)
@@ -1260,6 +1278,9 @@ impl Szene {
         }
         if let Some(l) = g.stadtleute.as_mut() {
             l.setzen(&mut g.r, &mut g.s, &leben.leute, leben.takt)?;
+        }
+        if let Some(p) = g.panzer.as_mut() {
+            p.setzen(&mut g.s, leben.panzer.as_ref(), leben.takt)?;
         }
         if let Some(b) = g.bank.as_mut() {
             b.setzen(&mut g.r, &mut g.s, &leben.bank)?;

@@ -16,6 +16,7 @@
 //   game2 --leute-bilder DIR       (wave 5) the town's people offscreen: every kind, their walks, the market, a street, a lane
 //                                  (--nur NAME, --messen: what they cost) (src/leute_bilder.rs)
 //   game2 --wegebau OUT ..         (wave 5) the people's ways from the plan and the baked town (tools/wege.py calls it)
+//   game2 --panzer-bilder DIR [--nur NAME,..]   (experiment) the Tiger in the baked town offscreen (src/t_panzer.rs)
 //   game2 --abend                  the evening light instead of the morning's
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
@@ -55,6 +56,7 @@ mod ansichten;
 mod app;
 mod bild_bank;
 mod bild_leute;
+mod bild_panzer;
 mod bild_verkehr;
 mod bilder;
 mod bilder_verkehr;
@@ -76,6 +78,7 @@ mod t_kamera;
 mod t_klang;
 mod t_leben;
 mod t_menu;
+mod t_panzer;
 mod t_passanten;
 mod t_reparatur;
 mod t_spiel;
@@ -154,7 +157,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -187,6 +190,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             // (2026-12-16) even motion on displays of 60 to 165 Hz
             "takt" => t_takt::run(&mut c),
             "leben" => t_leben::run(&mut c),
+            // (experiment)
+            "panzer" => t_panzer::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -213,6 +218,10 @@ fn run() -> i32 {
     // (wave 5) the tram and the traffic
     if let Some(dir) = arg("--verkehr-bilder") {
         return bilder_verkehr::run(&dir);
+    }
+    // (experiment) the Tiger in the town
+    if let Some(dir) = arg("--panzer-bilder") {
+        return t_panzer::bilder(&dir);
     }
     // (wave 5) pictures of the town's people, their measurement
     if let Some(dir) = arg("--leute-bilder") {

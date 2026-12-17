@@ -1,0 +1,14 @@
+// (Experiment) Die Materialien des Tigers: gespritzter Dreifarbanstrich (modeltool: camo), Stahl, Kette, Auspuff.
+let _defs = [
+  ["tiger_tarn", {texture: "camo", color: "#b39a62", color2: "#56603a", tile: 3.2, wear: 0.55, seed: 5}],
+  ["tiger_stahl", {texture: "cast_iron", color: "#5a5650", tile: 0.5, wear: 0.5, seed: 51}],
+  ["tiger_kette", {texture: "cast_iron", color: "#5a4c40", tile: 0.4, wear: 0.9, seed: 52}],
+  ["tiger_holz", {texture: "oak", color: "#8a6038", tile: 0.6, wear: 0.4, seed: 53}],
+  ["tiger_auspuff", {texture: "cast_iron", color: "#6b4534", tile: 0.5, wear: 1.0, seed: 54}],
+  ["tiger_weiss", {texture: "paint", color: "#e9e4d4", tile: 0.5, wear: 0.6, seed: 55}],
+  ["tiger_dunkel", {color: "#12110f", roughness: 0.6}],
+  ["tiger_glas", {color: "#c9d4d4", roughness: 0.08}],
+  ["tiger_gruen", {color: "#3f6b45", roughness: 0.25}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

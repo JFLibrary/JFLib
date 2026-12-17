@@ -1,0 +1,34 @@
+// (Experiment) Die Maße des Tigers, die das Modell (tiger_*.jfs) und das Spiel (game2_core/panzer.rs) teilen.  Nur Zahlen und Listen.
+// Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+
+// das Laufwerk: acht Achsen je Seite im Abstand von 515 mm, die Rollen 80 cm im Durchmesser
+let ACHSEN = 8
+let ABSTAND = 0.515
+let ROLLE_R = 0.40
+let ROLLE_Y = 0.487          // ihre Mitte, in Ruhe
+let SPUR = 1.415             // die Mitte der Kette
+// die drei Rollen einer Achse, von der Mitte der Kette nach außen gerechnet: ungerade Achsen (A), gerade (B)
+let ROLLEN_A = [0.300, -0.043, -0.195]
+let ROLLEN_B = [0.210, 0.043, -0.300]
+let ARM = 0.430              // der Schwingarm: Drehpunkt bis Achse
+let ARM_Y = 0.700            // sein Drehpunkt
+
+// die Kette: die Linie durch ihre Bolzen; so weit liegt sie über dem Boden und über der Lauffläche der Rollen
+let GLIEDER = 96
+let TEILUNG = 0.130
+let BOLZEN_Y = 0.052
+let AUF_ROLLE = 0.035
+let ZAEHNE = 20              // des Triebrads: sein Teilkreis ist ZAEHNE * TEILUNG / (2 pi)
+let KRANZ = 0.249            // seine Zahnkränze neben der Mitte der Kette: zwischen den Rollen der ersten Achse
+let TRIEB = [2.550, 0.760]   // z, y des Triebrads
+let LEIT = [-2.450, 0.660]   // des Leitrads
+let LEIT_R = 0.300
+
+// die Wanne und der Turm
+let DACH = 1.780             // das Wannendach
+let TURM_Z = 0.150           // die Mitte des Turmkranzes
+let ZAPFEN = [0.425, 0.860]  // y, z der Schildzapfen im Turm
+let MUENDUNG = 4.300         // die Mündung vor den Schildzapfen
+let RUECKLAUF = 0.580        // so weit läuft das Rohr zurück
+let KUPPEL = [0.460, -0.300] // x, z der Kommandantenkuppel im Turm
+let KUPPEL_Y = 1.100         // ihr Rand über dem Wannendach

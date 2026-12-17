@@ -58,6 +58,12 @@ pub fn geld(p: i64) -> String {
 
 /// the window's own texts and the hints of game2_core
 pub const FENSTER: &[&str] = &[
+    // (experiment) the Tiger
+    "In den Tiger steigen",
+    "geladen",
+    "lädt, {} s",
+    "F oder linke Maustaste: feuern  ·  E: aussteigen",
+    "Im Tiger: W A S D fahren, Maus zielen, F oder linke Maustaste feuern, Leertaste bremsen, E aussteigen",
     "Spiel 2",
     "Eine Kleinstadt im Sommer 1912",
     "Neues Spiel",

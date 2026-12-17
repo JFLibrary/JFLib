@@ -65,6 +65,8 @@ pub mod spiel;
 pub mod umfeld;
 /// the traffic on the roads
 pub mod verkehr;
+/// (experiment) the Tiger
+pub mod panzer;
 /// lines on the ground by their length
 pub mod weg;
 /// the people's ways

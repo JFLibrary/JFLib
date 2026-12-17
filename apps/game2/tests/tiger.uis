@@ -1,0 +1,34 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (experiment) game2's window headless in the whole town: the Tiger on the market.  `cmd 16` puts the figure beside it: "[E] In den Tiger
+# steigen"; E climbs in (the speed, the gun and the controls in the HUD, the sight in the middle), W drives, F fires (the HUD counts until
+# the next round is loaded), the handbrake stops it, E gets out.
+click "Neues Spiel"
+wait 6000
+cmd 16
+wait 600
+shot build/tiger_daneben.png
+expect text:"[E]  In den Tiger steigen" exists
+key e
+wait 1500
+expect text:"0 km/h  ·  geladen" exists
+expect text:"F oder linke Maustaste: feuern  ·  E: aussteigen" exists
+shot build/tiger_hud.png
+keydown w
+wait 3000
+shot build/tiger_fahrt.png
+keyup w
+keydown space
+wait 3000
+keyup space
+key f
+wait 100
+shot build/tiger_schuss.png
+wait 500
+expect text:"0 km/h  ·  lädt, 4 s" exists
+wait 4500
+expect text:"0 km/h  ·  geladen" exists
+key e
+wait 600
+expect text:"F oder linke Maustaste: feuern  ·  E: aussteigen" missing
+expect_nowarn

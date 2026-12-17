@@ -142,6 +142,9 @@ pub fn angaben(t: Ton) -> Angaben {
         Ton::Absprung => (0.13, inv(2.5, 30.0), K::Eigen, G),
         Ton::Landung(Grund::Gras) => (0.24, inv(2.5, 30.0), K::Eigen, G),
         Ton::Landung(_) => (0.3, inv(2.5, 30.0), K::Eigen, G),
+        // (experiment)
+        Ton::Kanone => (0.95, inv(22.0, 2500.0), K::Eigen, G),
+        Ton::Einschlag => (0.8, inv(14.0, 1200.0), K::Eigen, G),
     };
     Angaben { pegel, weit, klasse, schiene }
 }
@@ -753,6 +756,9 @@ impl Regie {
                 LautArt::Peitsche => Ton::Peitsche,
                 LautArt::Wiehern => Ton::Wiehern,
                 LautArt::Gruss => Ton::Gruss,
+                // (experiment)
+                LautArt::Kanone => Ton::Kanone,
+                LautArt::Einschlag => Ton::Einschlag,
             };
             self.spiel(h, post, Wurf::neu(t, l.ort + Vec3::new(0.0, 1.2, 0.0)));
         }
@@ -1015,6 +1021,13 @@ impl Regie {
                     }
                 }
                 DauerArt::Bahn { tempo, last } => dazu(id, Art::Bahn { tempo, last }, ort, 0.32, inv(7.0, 220.0), false, U, OFFEN),
+                // (experiment) the Tiger: a big motor, and 57 t on steel tracks: the tram's rumble and wheels on stone
+                DauerArt::Panzer { drehzahl, gas, tempo } => {
+                    dazu(id, Art::Motor { drehzahl: 0.62 * drehzahl, gas: gas.max(0.15) }, ort, 0.42 + 0.22 * gas, inv(9.0, 220.0), false, G, OFFEN);
+                    if tempo > 0.2 {
+                        dazu(id | RAEDER, Art::Bahn { tempo: 1.3 * tempo, last: 0.0 }, ort, 0.5, inv(8.0, 180.0), false, G, OFFEN);
+                    }
+                }
                 DauerArt::Gespann { tempo } => dazu(id, Art::Gespann { tempo }, ort, 0.4, inv(5.0, 120.0), false, U, OFFEN),
                 DauerArt::Gemurmel { leute } => {
                     menge = true;
