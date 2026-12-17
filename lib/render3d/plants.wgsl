@@ -564,7 +564,7 @@ fn plant_light(f: PlantOut, front: bool) -> LookLight {
     let shade = mix(foot, 1.0, share);
     let nl = dot(n, lights.sun_dir.xyz);
     let through = kind.tint1.w * (1.0 - share);
-    let lit = max(nl, 0.0) * (1.0 - 0.5 * through) + through * max(0.25 - nl, 0.0) * 0.6;
+    let lit = max(nl, 0.0) * (1.0 - 0.3 * through) + through * max(0.25 - nl, 0.0) * 0.6;
     var ambient = lights.ambient.xyz;
     if look.sky.w != 0.0 {
         ambient = sky_irradiance(n);

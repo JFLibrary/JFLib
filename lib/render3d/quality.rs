@@ -98,6 +98,8 @@ pub struct Quality {
     pub antialias: Antialias,
     /// (GAME2 wave 5) the samples along a slanted texture (Renderer::set_anisotropy): High 8, Medium 4, Low 2, Software 1
     pub anisotropy: u16,
+    /// (GAME2 engine wave 1) how many plants (Scene::set_plant_share): High 1, Medium 0.6, Low 0.4, Software 0 (none)
+    pub plants: f32,
 }
 
 impl Quality {
@@ -123,7 +125,13 @@ impl Quality {
             GpuClass::Low => (Antialias::Fxaa, 2),
             GpuClass::Software => (Antialias::Fxaa, 1),
         };
-        Quality { class, shadows: Some(shadows), scale, ao, soft_shadows: soft, bloom, antialias, anisotropy }
+        let plants = match class {
+            GpuClass::High => 1.0,
+            GpuClass::Medium => 0.6,
+            GpuClass::Low => 0.4,
+            GpuClass::Software => 0.0,
+        };
+        Quality { class, shadows: Some(shadows), scale, ao, soft_shadows: soft, bloom, antialias, anisotropy, plants }
     }
 
     /// the defaults of an adapter on a device of this level

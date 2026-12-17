@@ -738,6 +738,9 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
                 sc.set_stats(false);
                 f
             });
+            let eigene = st.sz.scene_mut().map_or(Vec::new(), |sc| sc.take_pass_times());
+            let pflanzen = |k: usize| mitte(eigene.iter().skip(30).map(|p| p.plants[k]).collect());
+            let kraut = st.sz.scene_mut().map(|sc| sc.plant_stats()).unwrap_or_default();
             let gut: Vec<_> = bilder.iter().skip(30).filter_map(|f| f.stamps.map(|s| (s, f))).collect();
             let von = |w: &dyn Fn(&([f64; 4], &render3d::FrameStats)) -> f64| mitte(gut.iter().map(w).collect());
             out(&format!("  {n}: Vorbereiten {:.2} ms, Bild {:.2} ms; GPU {:.2} ms (Median)\n", mitte(zeiten.iter().map(|t| t.0 as f64 / 1000.0).collect()), mitte(zeiten.iter().map(|t| t.1 as f64 / 1000.0).collect()), von(&|x| x.0[3] - x.0[0])));
@@ -752,6 +755,7 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
                 von(&|x| x.1.occlusion[2]),
                 von(&|x| x.1.visible as f64)
             ));
+            out(&format!("    Pflanzen: setzen {:.2}, zeichnen {:.2}; {kraut:?}\n", pflanzen(0), pflanzen(1)));
         }
     }
     Ok(fehler + sitze)

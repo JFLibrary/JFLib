@@ -2,7 +2,7 @@
 //
 //   Stand     what a picture needs of it: the trees that fall, the targets
 //   Teile     the ground (render3d's terrain: heather, grass, sand, earth by their weights), the slabs of concrete, the pool, the sky, the trees with
-//             their levels and far pictures, the buildings, the targets; around the camera patches of heather and dry grass
+//             their levels and far pictures, the buildings, the targets; heather, grass and flowers as fields (kraut.rs)
 //
 // The models are baked apart from the town's (content/modelle_munster.txt, tools/munster.py); what is not there yet is drawn as a plain shape.
 
@@ -17,9 +17,10 @@ use game2_core::spiel::Spiel;
 use physics::math::{clamp, sincos, sqrt};
 use physics::{Iso, Quat, Vec3};
 use render3d::impostor::{bake, ImpostorPart};
-use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, Quality, Renderer, Scene, TerrainDesc, TerrainLayer, TerrainSource, TextureData, TextureRef, Transform};
+use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, PlantKind, PlantLevel, Quality, Renderer, Scene, TerrainDesc, TerrainLayer, TerrainSource, TextureData, TextureRef, Transform};
 
 use crate::fuhrpark::{transform, Gruppierung, Lader, Modell, Vorrat};
+use crate::kraut::{self, Maske};
 use crate::welt::Welt;
 
 #[derive(Clone, Debug, Default)]
@@ -75,21 +76,9 @@ impl TerrainSource for Quelle {
 
 type Netz = Vec<(MeshId, MaterialId)>;
 
-/// heather and grass grow in squares of this size, so many of them to each side of the camera
-const FLECK: f64 = 2.5;
-const WEITE: i64 = 46;
-/// (a patch is drawn down to this share of the view's height; a tree's far picture takes its place below that)
-const FLECK_WEG: f32 = 0.026;
-const FLECK_GROB: f32 = 0.20;
 /// the dry grass a little warmer and greener than it was made
 const STROH: [f32; 3] = [0.94, 0.93, 0.80];
 const BAUM_FERN: f32 = 0.16;
-
-struct Fleck {
-    /// its instances of each kind (heather, grass): only those of one are up
-    inst: Vec<InstanceId>,
-    ort: Option<(i64, i64)>,
-}
 
 struct Baumbild {
     inst: Vec<InstanceId>,
@@ -105,10 +94,8 @@ pub struct Teile {
     gefallen: usize,
     scheiben: Vec<[Vec<InstanceId>; 3]>,
     himmel: Vec<InstanceId>,
-    /// the kinds of patches: heather, grass
-    arten: [Vec<Netz>; 2],
-    flecken: Vec<Fleck>,
-    mitte: Option<(i64, i64)>,
+    /// where heather and grass grow (render3d's plants)
+    maske: Maske,
 }
 
 const UNTEN: Transform = Transform { pos: [0.0, -900.0, 0.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.01; 3] };
@@ -555,7 +542,7 @@ impl Teile {
         // ---- the ground
         // (lighter than they are: from afar the ground alone stands for what grows on it)
         let ton = |n: &str| match n {
-            "boden_heide" => [2.5, 2.3, 2.5],
+            "boden_heide" => [2.0, 1.75, 1.95],
             "boden_gras" => [1.75, 2.05, 2.5],
             "boden_sand" => [1.45; 3],
             "boden_erde" => [0.85, 1.05, 0.95],
@@ -676,27 +663,18 @@ impl Teile {
             scheiben.push(x);
         }
         zeit("Bauten");
-        // ---- the heather and the grass near by
-        let arten = [h.varianten("heide", [1.0; 3])?, h.varianten("gras", STROH)?];
-        let fern = [h.varianten("heide_fern", [1.0; 3])?, h.varianten("gras_fern", STROH)?];
-        for (arten, fern) in arten.iter().zip(&fern) {
-            for (k, n) in arten.iter().enumerate() {
-                for (i, &(mesh, stoff)) in n.iter().enumerate() {
-                    // (the coarse patch of the same material takes the fine one's place; of the farthest only the cushions are left)
-                    let mut l: Vec<Lod> = Vec::new();
-                    if let Some(f) = fern.get(k).and_then(|f| f.iter().find(|f| f.1 == stoff)) {
-                        l.push(Lod { mesh: Some(f.0), below: FLECK_GROB });
-                    }
-                    l.push(Lod { mesh: None, below: if i == 0 { FLECK_WEG } else { 2.2 * FLECK_WEG } });
-                    h.r.set_lods(mesh, &l).map_err(fehler)?;
-                }
-            }
+        // ---- heather, grass and flowers as fields, as dense as the GPU can
+        let maske = Maske::neu(g);
+        if q.plants > 0.0 {
+            let arten = kraut_arten(&mut h)?;
+            s.set_plants(&arten).map_err(fehler)?;
+            s.set_plant_share(q.plants).map_err(fehler)?;
+            maske.anfangs(s).map_err(fehler)?;
+            s.set_wind([3.2, 1.6]);
         }
-        let zahl = ((2 * WEITE + 1) * (2 * WEITE + 1)) as usize;
-        let flecken = (0..zahl).map(|_| Fleck { inst: Vec::new(), ort: None }).collect();
         zeit("Kraut");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
-        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, himmel, arten, flecken, mitte: None })
+        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, himmel, maske })
     }
 
     /// after the camera is set, before the scene is prepared
@@ -719,19 +697,9 @@ impl Teile {
                 s.invalidate_terrain([ort(x0) - 2.0 * RASTER, ort(z0) - 2.0 * RASTER], [ort(x1) + 2.0 * RASTER, ort(z1) + 2.0 * RASTER]);
             }
             for (_, i, k) in spur {
-                let (x, z) = ((ort(i) / FLECK) as i64, (ort(k) / FLECK) as i64);
-                for a in -1..=1 {
-                    for b in -1..=1 {
-                        let seite = 2 * WEITE + 1;
-                        let n = ((z + b).rem_euclid(seite) * seite + (x + a).rem_euclid(seite)) as usize;
-                        if self.flecken[n].ort == Some((x + a, z + b)) {
-                            for id in core::mem::take(&mut self.flecken[n].inst) {
-                                s.remove(id)?;
-                            }
-                        }
-                    }
-                }
+                self.maske.setzen(ort(i), ort(k), 1.3, |q| q[0] = 0);
             }
+            self.maske.nachsenden(s)?;
         }
         // ---- the trees that fall: over their foot, faster and faster, a little rebound
         let alt = self.gefallen.min(st.gefallen.len());
@@ -768,56 +736,78 @@ impl Teile {
                 }
             }
         }
-        // ---- the patches around the camera: each square of the ground has its place in the ring
-        let ganz = |v: f64| { let i = (v / FLECK) as i64; if (i as f64) * FLECK > v { i - 1 } else { i } };
-        let m = (ganz(auge.x), ganz(auge.z));
-        if self.mitte == Some(m) {
-            return Ok(());
-        }
-        self.mitte = Some(m);
-        let seite = 2 * WEITE + 1;
-        for k in -WEITE..=WEITE {
-            for i in -WEITE..=WEITE {
-                let (x, z) = (m.0 + i, m.1 + k);
-                let n = (z.rem_euclid(seite) * seite + x.rem_euclid(seite)) as usize;
-                if self.flecken[n].ort == Some((x, z)) {
-                    continue;
-                }
-                self.flecken[n].ort = Some((x, z));
-                for id in core::mem::take(&mut self.flecken[n].inst) {
-                    s.remove(id)?;
-                }
-                if i * i + k * k <= WEITE * WEITE {
-                    self.flecken[n].inst = self.pflanzen(s, x, z)?;
-                }
-            }
-        }
         Ok(())
     }
+}
 
-    /// what grows on a square: heather where it is purple, dry grass elsewhere, nothing on sand, concrete and under the dense wood
-    fn pflanzen(&self, s: &mut Scene, x: i64, z: i64) -> gpu::Result<Vec<InstanceId>> {
-        let g = &self.quelle.0;
-        let w = |n: u64| munster::wurf(x, z, 900 + n);
-        let (px, pz) = ((x as f64 + 0.2 + 0.6 * w(1)) * FLECK, (z as f64 + 0.2 + 0.6 * w(2)) * FLECK);
-        let [hd, gr, sa, er] = g.boden(px, pz).map(|v| v as f64 / 255.0);
-        if g.beton_da(px, pz) || sa > 0.55 || munster::wald(px, pz) > 0.8 && w(3) > 0.25 {
-            return Ok(Vec::new());
+/// what grows on the heath: the heather in cushions as it was modelled (near with its spikes, far the cushions alone), dry grass the same way,
+/// small tufts and flowers between them
+fn kraut_arten(h: &mut Holer) -> Result<Vec<PlantKind>, String> {
+    let (heide, heide_fern) = (h.varianten("heide", [1.0; 3])?, h.varianten("heide_fern", [1.0; 3])?);
+    let (gras, gras_fern) = (h.varianten("gras", STROH)?, h.varianten("gras_fern", STROH)?);
+    let stufe = |n: &Netz, bis: f32| PlantLevel::new(&n[..n.len().min(2)], bis);
+    // (a mesh's coarser levels: Modell::neu made them)
+    let grob = |r: &Renderer, (mesh, stoff): (MeshId, MaterialId), k: usize| (r.lods(mesh).iter().filter_map(|l| l.mesh).nth(k).unwrap_or(mesh), stoff);
+    let mut out = Vec::new();
+    for (k, n) in heide.iter().enumerate().take(2) {
+        let mut l = vec![stufe(n, 11.0)];
+        // (far away the cushions alone, coarser and coarser)
+        if let Some(f) = heide_fern.get(k) {
+            l.push(stufe(f, 62.0));
+            l.push(PlantLevel::new(&[grob(h.r, f[0], 0)], 120.0));
+            l.push(PlantLevel::new(&[grob(h.r, f[0], 1)], 0.0));
         }
-        let (art, dicht) = if hd > 0.34 { (0, 0.35 + 1.1 * hd) } else { (1, 0.62 * gr + 0.25 * er) };
-        // (mown where men look after it)
-        let platz = (px.abs() < 345.0 && (pz - 830.0).abs() < 165.0) || ((px - 520.0).abs() < 140.0 && (pz - 800.0).abs() < 130.0);
-        if w(4) > dicht || platz && art == 1 {
-            return Ok(Vec::new());
-        }
-        let n = &self.arten[art][(w(5) * 97.0) as usize % self.arten[art].len()];
-        let d = 1.2;
-        // (laid on the slope)
-        let (dx, dz) = ((g.hoehe(px + d, pz) - g.hoehe(px - d, pz)) / (2.0 * d), (g.hoehe(px, pz + d) - g.hoehe(px, pz - d)) / (2.0 * d));
-        let up = Vec3::new(-dx, 1.0, -dz).normalize_or_zero();
-        let rot = Quat::from_rotation_arc(Vec3::Y, up).mul(Quat::from_axis_angle(Vec3::Y, if art == 0 { (w(6) * 4.0) as i64 as f64 * core::f64::consts::FRAC_PI_2 } else { w(6) * core::f64::consts::TAU }));
-        let gross = (0.85 + 0.35 * w(7)) as f32;
-        let t = transform(&Iso::new(g.ort(px, pz), rot), [gross, gross * (0.8 + 0.4 * w(8)) as f32, gross]);
-        n.iter().map(|&(mesh, material)| s.add(Instance { mesh, material, transform: t })).collect()
+        let mut a = PlantKind::new(l, 0.48);
+        (a.spacing, a.density, a.full, a.reach, a.grow) = (2.2, 1.0, 65.0, 320.0, 2.0);
+        (a.layers, a.from, a.to) = ([1.0, 0.0, 0.0, 0.0], 0.22, 0.48);
+        (a.size, a.sway, a.foot, a.soft, a.upright) = ([0.85, 1.2], 0.10, 0.25, 0.45, 0.1);
+        (a.tints, a.through, a.ground, a.shadow, a.seed) = ([[1.22, 1.36, 1.30], [1.42, 1.50, 1.28]], 0.25, 0.9, Some(1), 11 + k as u32);
+        out.push(a);
     }
+    if let Some(n) = gras.first() {
+        let mut l = vec![stufe(n, 10.0)];
+        if let Some(f) = gras_fern.first() {
+            l.push(stufe(f, 70.0));
+            l.push(PlantLevel::new(&[grob(h.r, f[0], 0)], 0.0));
+        }
+        let mut a = PlantKind::new(l, 0.5);
+        (a.spacing, a.density, a.full, a.reach, a.grow) = (1.9, 0.95, 55.0, 260.0, 1.9);
+        (a.layers, a.from, a.to) = ([0.0, 1.0, 0.0, 0.35], 0.15, 0.6);
+        (a.size, a.sway, a.foot, a.soft, a.upright) = ([0.75, 1.2], 0.22, 0.35, 0.45, 0.3);
+        a.tints = [[1.05, 1.22, 1.35], [1.40, 1.46, 1.75]];
+        (a.patch, a.patches, a.ground, a.shadow, a.seed) = (13.0, 0.8, 0.9, Some(1), 31);
+        out.push(a);
+    }
+    // ---- made here: tufts, flowers
+    let mut stoff = |c: [f32; 3]| -> Result<MaterialId, String> {
+        let mut d = MaterialDesc::new(Material { roughness: 0.95, ..Material::color(c[0], c[1], c[2]) });
+        d.double_sided = true;
+        h.r.add_material_desc(&d).map_err(fehler)
+    };
+    let (gruen, gelb, weiss) = (stoff([1.0; 3])?, stoff([0.90, 0.62, 0.04])?, stoff([0.80, 0.78, 0.70])?);
+    let nah = kraut::halme(h.r, 11, 0.16, 0.34, 0.016, 3, 1).map_err(fehler)?;
+    let weit = kraut::halme(h.r, 6, 0.17, 0.34, 0.034, 1, 2).map_err(fehler)?;
+    let mut a = PlantKind::new(vec![PlantLevel::new(&[(nah, gruen)], 9.0), PlantLevel::new(&[(weit, gruen)], 0.0)], 0.34);
+    (a.spacing, a.density, a.full, a.reach, a.grow) = (0.34, 0.9, 14.0, 110.0, 2.4);
+    (a.layers, a.from, a.to) = ([0.10, 1.0, 0.25, 0.30], 0.12, 0.8);
+    (a.size, a.sway, a.foot, a.soft) = ([0.6, 1.25], 0.16, 0.55, 0.6);
+    (a.tints, a.through, a.ground, a.seed) = ([[0.135, 0.165, 0.045], [0.30, 0.25, 0.085]], 0.5, 0.9, 51);
+    out.push(a);
+    // (young heather: single spikes in the gaps)
+    let mut a = PlantKind::new(vec![PlantLevel::new(&[(nah, gruen)], 9.0), PlantLevel::new(&[(weit, gruen)], 0.0)], 0.34);
+    (a.spacing, a.density, a.full, a.reach, a.grow) = (0.42, 0.9, 14.0, 100.0, 2.4);
+    (a.layers, a.from, a.to) = ([1.0, 0.0, 0.0, 0.0], 0.10, 0.45);
+    (a.size, a.sway, a.foot, a.soft) = ([0.55, 1.1], 0.12, 0.6, 0.5);
+    (a.tints, a.through, a.ground, a.seed) = ([[0.36, 0.14, 0.24], [0.52, 0.24, 0.36]], 0.35, 0.9, 61);
+    out.push(a);
+    for (k, farbe) in [(0u32, gelb), (1, weiss)] {
+        let (kopf, stiel) = kraut::blueten(h.r, 5, 0.14, 0.36, 0.05, 5, 7 + k as u64).map_err(fehler)?;
+        let mut a = PlantKind::new(vec![PlantLevel::new(&[(kopf, farbe), (stiel, gruen)], 0.0)], 0.36);
+        (a.spacing, a.density, a.full, a.reach, a.grow) = (0.8, 0.7, 18.0, 60.0, 1.8);
+        (a.layers, a.from, a.to) = ([0.4, 1.0, 0.1, 0.1], 0.15, 0.8);
+        (a.size, a.sway, a.foot, a.soft, a.patch, a.patches, a.seed) = ([0.7, 1.15], 0.18, 0.3, 0.7, 7.0, 0.28, 71 + k);
+        (a.tints, a.through, a.ground) = ([[0.95, 0.95, 0.95], [1.0, 1.0, 1.0]], 0.4, 0.8);
+        out.push(a);
+    }
+    Ok(out)
 }

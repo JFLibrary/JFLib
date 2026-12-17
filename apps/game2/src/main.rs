@@ -66,6 +66,7 @@ mod frisch;
 mod flug_hud;
 mod fuhrpark;
 mod klang;
+mod kraut;
 mod ledger;
 mod leute_bilder;
 mod messung;

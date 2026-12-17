@@ -111,7 +111,8 @@ pub struct PlantKind {
     pub ground: f32,
     /// how far it lies down where the mask's second channel says so (0 ..= 1)
     pub lies: f32,
-    /// it casts into the first two cascades of the sun, with this level (its meshes' parts; None: no shadow)
+    /// it casts into the first two cascades of the sun, with this level: with its parts without holes alone when it has such
+    /// (None: no shadow)
     pub shadow: Option<u32>,
     /// the hash's own number: another one, other places
     pub seed: u32,
@@ -529,6 +530,7 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
     let room = first;
     let start = |l: usize| words[HEAD_WORDS + PLANT_KINDS_MAX * KIND_WORDS + 4 * l];
     let mut made: Vec<([u32; 4], [u32; 4])> = Vec::new();
+    let has_holes = |m: MaterialId| r.kind_of(m.0).class == AlphaClass::Mask;
     let mut add = |list: &mut Vec<Draw>, k: usize, l: usize, level: usize, fading: bool, holes_wanted: bool| {
         if need[l] == 0 {
             return;
@@ -559,6 +561,9 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
     for holes in [false, true] {
         for (k, d) in p.kinds.iter().enumerate() {
             if let Some(level) = d.shadow {
+                if holes && d.levels[level as usize].parts.iter().any(|p| !has_holes(p.1)) {
+                    continue;
+                }
                 add(&mut list, k, k * LISTS_A_KIND + 2 * d.levels.len(), level as usize, false, holes);
             }
         }
