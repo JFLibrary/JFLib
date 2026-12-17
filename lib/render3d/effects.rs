@@ -550,7 +550,8 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
                 (e.life, e.speed, e.spread, e.radius) = ([0.8, 2.0], [2.0, 7.5], 1.57, 0.4);
                 (e.size, e.gravity, e.drag) = ([0.8, 3.2], 0.8, 2.6);
                 e.color = [[0.46, 0.40, 0.31, 0.50], [0.50, 0.45, 0.36, 0.0]];
-                (p.grow, p.fade, p.thin, p.swirl, p.shade) = (0.5, [0.08, 0.2], 0.35, [0.3, 1.2], 0.35);
+                // (it rises after the flash that drives it up)
+                (p.grow, p.fade, p.thin, p.swirl, p.shade) = (0.5, [0.18, 0.3], 0.35, [0.3, 1.2], 0.35);
             }));
         }
         Effect::Chip => {

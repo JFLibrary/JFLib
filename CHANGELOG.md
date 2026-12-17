@@ -296,6 +296,9 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** the training area Munster, a part of its own beside the story and apart from the town (docs/GAME2.md "Der Übungsplatz Munster"): a heath of 2.5 km with a vehicle park, a heliport, firing ranges, a ditch and a village to train in; 25 tanks, vehicles and helicopters to drive and fly, each with two wrecks; armour by plates and inner parts, guns, rockets and guided missiles, a howitzer's fire control map, anti-aircraft radar, a digger that moves earth, a recovery vehicle that tows and mends, a bridge in two halves; crews for both sides; `tools/munster.py` bakes its models into `build/game2-munster` (`--munster DIR`), without them the start menu has no training area; `--munster-bilder`, `--munster-schlacht`
 - **modeltool:** texture kinds for painted and burnt armour (`camo`, `camo_nato`, `armor_paint`, `burnt`) and for the heath's ground and plants (`texgen_munster.rs`)
 - **Tests:** game2's groups `panzer`, `flug` and `munster`; `tests/munster` (window scripts that need the bake: `tools/munster.py --skripte`)
+- **render3d:** (engine wave 1) smoke, dust, steam and fire: `Emitter::puff` (pictures made on the GPU, lit by the scene, wind, soft at surfaces), `Scene::emit_as`, `Scene::set_smoke`, `Quality::smoke`, and nineteen ready-made effects in `effects`; emitters without a puff draw as before, byte for byte
+- **Tests:** (engine wave 1) render3dtest group `smoke` (the puffs' motion, light, fade, order and history against references of its own, every effect), `--smoke-shots`, `--smoke-sheets`
+- **game2:** (engine wave 1) the training area's fire, smoke and dust out of render3d's effects; thin smoke over Gerbersheim, dust on its unpaved roads, splashes at the market's fountain; `--rauch-bilder`, `--schornsteine`
 
 ### Changed
 

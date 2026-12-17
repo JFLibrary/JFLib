@@ -466,16 +466,17 @@ fn nothing_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
 // ---------------------------------------------------------------- the limit of what large puffs cover
 
 fn limit_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
-    // (where, how many: in the view; left of the eye and a little behind it)
+    // (where, how many: in the view; left of the eye and a little behind it; left before it, their balls just within reach of the view's side but
+    // not their squares)
     let many: [(V3, u32); 1] = [([0.0; 3], 60)];
-    let beside: [(V3, u32); 2] = [([0.0; 3], 3), ([-2.9, 0.0, 6.0], 200)];
+    let beside: [(V3, u32); 3] = [([0.0; 3], 3), ([-2.9, 0.0, 6.0], 100), ([-3.9, 0.0, 3.5], 100)];
     let draw = |t: &mut T, cover: f32, groups: &[(V3, u32)]| {
         let mut x = set(t, dev)?;
         let mut d = whole();
         d.cover = cover;
         t.res(x.s.set_smoke(Some(&d)), "set_smoke")?;
         let mut e = Emitter::new(21);
-        (e.life, e.speed, e.radius, e.size, e.color) = ([4.0, 4.0], [0.0, 0.0], 0.5, [3.5, 3.5], [[0.8, 0.8, 0.8, 0.10]; 2]);
+        (e.life, e.speed, e.radius, e.size, e.color) = ([4.0, 4.0], [0.0, 0.0], 0.1, [3.5, 3.5], [[0.8, 0.8, 0.8, 0.10]; 2]);
         let mut p = Puff::new(Sheet::Smoke);
         p.fade = [0.0, 1.0];
         e.puff = Some(p);

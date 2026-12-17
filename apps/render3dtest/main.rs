@@ -122,6 +122,9 @@
 //        lists       (GAME2 before wave 5, S32) a scene's lists kept from one prepare to the next: cells, levels, the
 //                    cross-fade's band, materials, sides and meshes change in a random sequence, every state against a
 //                    scene built anew: picture, lists, entries (liststest.rs)
+//        smoke       (engine wave 1) smoke, dust and fire: the puffs' motion against the equation stepped on the CPU, one puff's light and
+//                    its fade at a surface pixel by pixel, the order, what must leave a picture as it was, the limit of what large ones
+//                    cover, the anti-aliasing over time, every ready-made effect, refusals (pufftest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -148,6 +151,8 @@
 //                                            terrain alone and with a scene of N boxes like game 1's (terraintest.rs)
 //   render3dtest --look-shots DIR [--res WxH] [--views 0,1]   (GAME2 wave 2b) the test street in the morning and the evening, without the
 //                                            picture's parts, with each alone, with all: DIR/{morning,evening}_{view}_{name}.png
+//   render3dtest --smoke-shots DIR [--nur NAME,..] [--eye X,Y,Z] [--plain] [--single]   (engine wave 1) every ready-made effect over time, a
+//                                            sheet of twelve moments each; --smoke-sheets DIR: the puffs' own pictures (smoketest.rs)
 //   render3dtest --bench-look [--res 1080p] [--frames F] [--warmup W] [--basis]   (GAME2 wave 2b) the GPU time per frame of the test
 //                                            street with each part of the picture (lookscene.rs)
 //   render3dtest --shadow-shots DIR [--res WxH]   (G5e3) the shadow gallery on Basis, 4 x 2048 and the Basis default
