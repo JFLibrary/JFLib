@@ -10,8 +10,8 @@
 // The right side's wheels are the left ones turned by 180 degrees; an arm that points the other way is its mirror image.  What happens
 // (gefecht.rs: Vorfall) is seen once: a spark for every blow, a mark in the armour where it came (Marke), flames and smoke for as long as
 // something burns.  The wreck takes the tank's place in the flash that hides the change.
-// The particles run by the scene's clock (Scene::set_time), which only goes on while there is a tank; szene.rs keeps the automatic
-// exposure where its first picture put it, as it is without that clock.
+// Smoke, dust and fire are render3d's ready-made effects (engine wave 1; bild_rauch.rs), by the scene's clock, which only goes on while there
+// is a tank; szene.rs keeps the automatic exposure where its first picture put it, as it is without that clock.
 
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -20,13 +20,16 @@ use alloc::vec::Vec;
 use game2_core::bauart::{Antrieb, Art, Bauart, Gruppe, Teil};
 use game2_core::flug::{heckrotor_iso, rotor_iso};
 use game2_core::gefecht::{Vorfall, Was};
+use game2_core::munster::Gelaende;
 use game2_core::panzer::{self, an_iso, bug_iso, gelenk_iso, kettenweg, rohr_iso, turm_iso, Ende, Stand};
 use game2_core::spiel::{Modus, Spiel, DT};
 use game2_core::waffen::Flug;
 use physics::math::{clamp, sin, sqrt};
 use physics::{Iso, Quat, Vec3};
-use render3d::{Emitter, EmitterId, Instance, InstanceId, Light, Material, MaterialId, MeshData, MeshId, ParticleBlend, ParticleShape, Renderer, Scene, Transform};
+use render3d::effects::{Dose, Effect, Effects, Source};
+use render3d::{Emitter, EmitterId, Instance, InstanceId, Material, MaterialId, MeshData, MeshId, ParticleShape, Puff, Renderer, Scene, Sheet, Transform};
 
+use crate::bild_rauch::{boden_staub, Rauch, WIND_HEIDE};
 use crate::fuhrpark::{transform, Lader, Modell, Vorrat};
 use crate::welt::Welt;
 
@@ -123,46 +126,21 @@ impl Gefechtsbild {
 }
 
 /// room for the particles that live at once
-const TEILCHEN: u32 = 12_288;
+const TEILCHEN: u32 = 16_384;
 
 /// the instances of one copy of a group (one per material)
 type Stueck = Vec<InstanceId>;
 
-struct Wolken {
-    blitz: EmitterId,
-    funken: EmitterId,
-    pulver: EmitterId,
-    boden: EmitterId,
-    /// where a shell comes in
-    wolke: EmitterId,
-    brocken: EmitterId,
-    auspuff: EmitterId,
-    ketten: EmitterId,
-    /// a machine gun's flash, its tracers by how long they fly (LEUCHTSPUR), the dust and the sparks of a bullet, a shell in the air
-    mg: EmitterId,
+/// what flies and shines by itself: tracers by how long they fly (LEUCHTSPUR), a shell, an automatic cannon's
+struct Streifen {
     spuren: [EmitterId; 5],
-    staub: EmitterId,
-    splitter: EmitterId,
     granate: EmitterId,
-    /// the same for an automatic cannon: its flash, its shell; a rocket's flame and the smoke behind it, the dust under a rotor
-    bk: EmitterId,
     kleine: EmitterId,
-    duese: EmitterId,
-    schweif: EmitterId,
-    wirbel: EmitterId,
-    nebel: EmitterId,
-    /// steel on steel; flames, the jet out of a hatch, black smoke, a hurt motor's smoke
-    stahl: EmitterId,
-    feuer: EmitterId,
-    strahl: EmitterId,
-    rauch: EmitterId,
-    dampf: EmitterId,
-    /// an explosion: its ball of fire, the black round it, the pieces, the embers
-    ball: EmitterId,
-    qualm: EmitterId,
-    truemmer: EmitterId,
-    glut: EmitterId,
 }
+
+/// the effects of the training area
+const EFFEKTE: [Effect; 17] = [Effect::Fire, Effect::Smoke, Effect::Steam, Effect::Dust, Effect::Exhaust, Effect::Screen, Effect::Trail, Effect::Jet, Effect::Wash, Effect::Flare,
+                               Effect::Explosion, Effect::Muzzle, Effect::Shot, Effect::Earth, Effect::Steel, Effect::Blow, Effect::Chip];
 
 /// the lives of tracers (s): the next shorter one of what a bullet flies (it must not come out behind the wall it meets)
 const LEUCHTSPUR: [f32; 5] = [0.03, 0.08, 0.2, 0.5, 1.2];
@@ -215,14 +193,48 @@ struct Eins {
     /// what of it is under the ground now: the whole tank, its wrecks
     fort: bool,
     wrack_fort: [bool; 2],
-    /// the shot it last saw, the last bullet, what is left over of a puff (the exhaust, the dust, the smoke, the fire, the wreck's two)
+    /// the shot it last saw, the last bullet
     schuss: u32,
     kugel: u32,
-    rest: [f64; 6],
+    quellen: Quellen,
     /// the ammunition burns away: the seconds since, where in the turret's frame
     abblasen: Option<(f64, Vec3)>,
-    /// smoke out of a hole: the seconds left, the place in its group's frame
-    loecher: Vec<(f64, Gruppe, Vec3, Vec3)>,
+    kurz: Vec<Kurz>,
+}
+
+/// what keeps coming out of a tank: the two pipes' exhaust, the dust of the two tracks, fires and smoke in two places, jets out of two hatches
+/// (or of the ammunition), the dust under a rotor
+#[derive(Clone, Copy)]
+struct Quellen {
+    auspuff: [Source; 2],
+    staub: [Source; 2],
+    feuer: [Source; 2],
+    rauch: [Source; 2],
+    strahl: [Source; 2],
+    wirbel: [Source; 6],
+}
+
+impl Quellen {
+    const NEU: Quellen = Quellen {
+        auspuff: [Source::new(Effect::Exhaust); 2],
+        staub: [Source::new(Effect::Dust); 2],
+        feuer: [Source::new(Effect::Fire); 2],
+        rauch: [Source::new(Effect::Smoke); 2],
+        strahl: [Source::new(Effect::Flare); 2],
+        wirbel: [Source::new(Effect::Wash); 6],
+    };
+}
+
+/// what comes out of a tank for a while: smoke out of a hole, steam where a fire was put out
+struct Kurz {
+    quelle: Source,
+    /// the seconds left
+    noch: f64,
+    /// where and which way, in its group's frame
+    gruppe: Gruppe,
+    ort: Vec3,
+    weg: Vec3,
+    gross: f64,
 }
 
 /// what a hit leaves in the armour
@@ -242,27 +254,22 @@ pub struct Teile {
     arten: Vec<Option<Artteile>>,
     eins: Vec<Eins>,
     plaetze: Vec<[f64; 3]>,
-    wolken: Wolken,
-    /// the scene's clock and the game's tick it last saw, the last thing that happened it has seen
-    uhr: f64,
-    takt: f64,
+    rauch: Rauch,
+    streifen: Streifen,
+    gelaende: Arc<Gelaende>,
+    /// the last thing that happened it has seen
     vorfall: u32,
     /// a hole, a dent, a scratch
     flecken: [Netz; 3],
     marken: Vec<Marke>,
     naechste: usize,
-    /// the scene's own lights (the workshop's lamps): flashes and fires join them
-    lampen: Vec<Light>,
-    leuchtet: bool,
-    /// explosions: the seconds since, where
-    blitze: Vec<(f64, Vec3)>,
-    /// the guided missiles in the air: which kind's, its instances; where each shell's trail of smoke has got to
+    /// the guided missiles in the air: which kind's, its instances; where each one's trail has got to, its flame and its smoke
     flieger: Vec<(usize, Stueck)>,
-    schweife: Vec<(u32, Vec3)>,
+    schweife: Vec<(u32, Vec3, [Source; 2])>,
     /// a rotor at speed: a disc one sees through
     scheibe: Netz,
-    /// what is left over of a puff of smoke
-    nebelrest: f64,
+    /// the clouds of the smoke launchers
+    schirme: Vec<(Vec3, Source)>,
     /// the bridges that lie, the rope and its mesh (one metre along z)
     tau: Netz,
     bruecken: Vec<(usize, usize, Stueck)>,
@@ -275,216 +282,28 @@ fn um_x(w: f64) -> Iso {
     Iso::new(Vec3::ZERO, Quat::from_axis_angle(Vec3::X, w))
 }
 
-fn wolken(s: &mut Scene) -> gpu::Result<Wolken> {
-    let e = |seed: u32, f: &dyn Fn(&mut Emitter)| {
-        let mut e = Emitter::new(seed);
-        f(&mut e);
-        e
-    };
-    let blitz = e(1, &|e| {
-        (e.life, e.speed, e.spread, e.radius) = ([0.04, 0.09], [4.0, 42.0], 0.16, 0.10);
-        (e.size, e.drag) = ([0.62, 1.35], 5.0);
-        e.color = [[26.0, 13.0, 4.0, 1.0], [9.0, 2.6, 0.4, 0.0]];
-    });
-    let funken = e(2, &|e| {
-        (e.shape, e.stretch) = (ParticleShape::Streak, 0.014);
-        (e.life, e.speed, e.spread, e.radius) = ([0.12, 0.55], [14.0, 58.0], 0.24, 0.05);
-        (e.size, e.gravity, e.drag) = ([0.035, 0.02], 8.0, 2.4);
-        e.color = [[24.0, 11.0, 3.0, 1.0], [5.0, 1.2, 0.1, 0.0]];
-    });
-    let pulver = e(3, &|e| {
-        e.blend = ParticleBlend::Alpha;
-        // (2026-12-17, the user: after a shot one sees next to nothing, true to life and no fun: thin, small and soon gone)
-        (e.life, e.speed, e.spread, e.radius) = ([0.35, 0.95], [2.0, 17.0], 0.42, 0.12);
-        (e.size, e.gravity, e.drag) = ([0.30, 1.35], -0.6, 2.6);
-        e.color = [[0.62, 0.58, 0.50, 0.26], [0.52, 0.50, 0.47, 0.0]];
-    });
-    let boden = e(4, &|e| {
-        e.blend = ParticleBlend::Alpha;
-        // (low over the ground, away to the sides)
-        (e.life, e.speed, e.spread, e.radius) = ([0.4, 1.0], [1.5, 7.0], 1.45, 0.8);
-        (e.size, e.gravity, e.drag) = ([0.35, 1.3], 1.2, 2.6);
-        e.color = [[0.46, 0.39, 0.28, 0.16], [0.46, 0.40, 0.31, 0.0]];
-    });
-    let wolke = e(11, &|e| {
-        e.blend = ParticleBlend::Alpha;
-        (e.life, e.speed, e.spread, e.radius) = ([0.4, 1.1], [1.0, 8.0], 1.0, 0.35);
-        (e.size, e.gravity, e.drag) = ([0.45, 1.7], 0.2, 2.8);
-        e.color = [[0.47, 0.42, 0.33, 0.30], [0.48, 0.44, 0.37, 0.0]];
-    });
-    let brocken = e(5, &|e| {
-        e.blend = ParticleBlend::Alpha;
-        (e.shape, e.stretch) = (ParticleShape::Streak, 0.010);
-        (e.life, e.speed, e.spread, e.radius) = ([0.5, 1.4], [5.0, 19.0], 0.85, 0.15);
-        (e.size, e.gravity, e.drag) = ([0.10, 0.07], 9.8, 0.5);
-        e.color = [[0.24, 0.19, 0.14, 1.0], [0.24, 0.19, 0.14, 0.9]];
-    });
-    let auspuff = e(6, &|e| {
-        e.blend = ParticleBlend::Alpha;
-        (e.life, e.speed, e.spread, e.radius) = ([0.7, 1.9], [0.7, 1.9], 0.28, 0.03);
-        (e.size, e.gravity, e.drag) = ([0.12, 0.80], -0.55, 0.9);
-        e.color = [[0.13, 0.125, 0.12, 0.34], [0.25, 0.24, 0.23, 0.0]];
-    });
-    let ketten = e(7, &|e| {
-        e.blend = ParticleBlend::Alpha;
-        (e.life, e.speed, e.spread, e.radius) = ([0.7, 2.0], [0.2, 1.5], 0.8, 0.22);
-        (e.size, e.gravity, e.drag) = ([0.30, 1.3], -0.28, 1.2);
-        e.color = [[0.40, 0.35, 0.27, 0.11], [0.40, 0.36, 0.29, 0.0]];
-    });
-    let mg = e(8, &|e| {
-        (e.life, e.speed, e.spread, e.radius) = ([0.018, 0.035], [2.0, 9.0], 0.35, 0.02);
-        (e.size, e.drag) = ([0.10, 0.26], 2.0);
-        e.color = [[15.0, 8.0, 2.6, 1.0], [6.0, 2.0, 0.3, 0.0]];
-    });
-    let staub = e(9, &|e| {
-        e.blend = ParticleBlend::Alpha;
-        (e.life, e.speed, e.spread, e.radius) = ([0.35, 0.95], [0.6, 3.6], 0.7, 0.05);
-        (e.size, e.gravity, e.drag) = ([0.12, 0.75], 0.3, 2.6);
-        e.color = [[0.50, 0.45, 0.36, 0.42], [0.50, 0.46, 0.39, 0.0]];
-    });
-    let splitter = e(10, &|e| {
-        (e.shape, e.stretch) = (ParticleShape::Streak, 0.010);
-        (e.life, e.speed, e.spread, e.radius) = ([0.08, 0.30], [4.0, 16.0], 0.9, 0.02);
-        (e.size, e.gravity, e.drag) = ([0.022, 0.012], 9.8, 1.0);
-        e.color = [[14.0, 7.0, 2.2, 1.0], [4.0, 1.0, 0.1, 0.0]];
-    });
-    let stahl = e(12, &|e| {
-        (e.shape, e.stretch) = (ParticleShape::Streak, 0.011);
-        (e.life, e.speed, e.spread, e.radius) = ([0.10, 0.50], [7.0, 40.0], 0.62, 0.03);
-        (e.size, e.gravity, e.drag) = ([0.034, 0.018], 9.8, 1.6);
-        e.color = [[24.0, 14.0, 5.0, 1.0], [6.0, 1.6, 0.2, 0.0]];
-    });
-    let feuer = e(13, &|e| {
-        // (many small ones that lie over each other: single large ones look like balls)
-        (e.life, e.speed, e.spread, e.radius) = ([0.25, 0.75], [0.8, 3.0], 0.34, 0.36);
-        (e.size, e.gravity, e.drag) = ([0.46, 0.05], -3.6, 0.7);
-        e.color = [[3.6, 1.25, 0.20, 0.42], [1.1, 0.10, 0.01, 0.0]];
-    });
-    let strahl = e(14, &|e| {
-        (e.life, e.speed, e.spread, e.radius) = ([0.14, 0.50], [7.0, 17.0], 0.12, 0.15);
-        (e.size, e.gravity, e.drag) = ([0.32, 0.80], -1.0, 1.5);
-        e.color = [[9.0, 3.8, 0.75, 0.46], [1.3, 0.16, 0.01, 0.0]];
-    });
-    let rauch = e(15, &|e| {
-        e.blend = ParticleBlend::Alpha;
-        (e.life, e.speed, e.spread, e.radius) = ([2.8, 6.0], [1.0, 2.6], 0.26, 0.32);
-        (e.size, e.gravity, e.drag) = ([0.70, 4.0], -0.38, 0.28);
-        e.color = [[0.045, 0.043, 0.041, 0.58], [0.17, 0.165, 0.16, 0.0]];
-    });
-    let dampf = e(16, &|e| {
-        e.blend = ParticleBlend::Alpha;
-        (e.life, e.speed, e.spread, e.radius) = ([0.9, 2.3], [0.8, 2.0], 0.35, 0.22);
-        (e.size, e.gravity, e.drag) = ([0.28, 1.6], -0.5, 0.6);
-        e.color = [[0.20, 0.195, 0.19, 0.36], [0.34, 0.33, 0.32, 0.0]];
-    });
-    let ball = e(17, &|e| {
-        (e.life, e.speed, e.spread, e.radius) = ([0.22, 0.85], [2.0, 17.0], 1.9, 0.8);
-        (e.size, e.gravity, e.drag) = ([1.3, 2.7], -2.5, 3.0);
-        e.color = [[11.0, 4.4, 0.9, 0.55], [1.4, 0.18, 0.01, 0.0]];
-    });
-    let qualm = e(18, &|e| {
-        e.blend = ParticleBlend::Alpha;
-        (e.life, e.speed, e.spread, e.radius) = ([1.1, 3.2], [1.5, 9.0], 1.7, 0.9);
-        (e.size, e.gravity, e.drag) = ([1.1, 4.4], -0.7, 1.9);
-        e.color = [[0.040, 0.037, 0.034, 0.80], [0.17, 0.16, 0.15, 0.0]];
-    });
-    let truemmer = e(19, &|e| {
-        e.blend = ParticleBlend::Alpha;
-        (e.shape, e.stretch) = (ParticleShape::Streak, 0.007);
-        (e.life, e.speed, e.spread, e.radius) = ([0.9, 2.4], [6.0, 23.0], 1.15, 0.5);
-        (e.size, e.gravity, e.drag) = ([0.13, 0.09], 9.8, 0.25);
-        e.color = [[0.07, 0.065, 0.06, 1.0], [0.07, 0.065, 0.06, 0.9]];
-    });
-    let glut = e(40, &|e| {
-        (e.shape, e.stretch) = (ParticleShape::Streak, 0.012);
-        (e.life, e.speed, e.spread, e.radius) = ([0.8, 2.4], [2.5, 16.0], 1.25, 0.4);
-        (e.size, e.gravity, e.drag) = ([0.034, 0.016], 4.5, 0.8);
-        e.color = [[15.0, 6.0, 1.2, 1.0], [5.0, 0.9, 0.05, 0.0]];
-    });
-    // (one streak a frame where the shell is: it lives for two)
-    let granate = e(41, &|e| {
-        (e.shape, e.stretch) = (ParticleShape::Streak, 0.020);
-        (e.life, e.speed) = ([0.030, 0.030], [320.0, 320.0]);
-        e.size = [0.16, 0.10];
-        e.color = [[16.0, 7.5, 2.0, 1.0], [12.0, 5.0, 1.2, 0.6]];
-    });
-    let bk = e(42, &|e| {
-        (e.life, e.speed, e.spread, e.radius) = ([0.02, 0.05], [3.0, 16.0], 0.22, 0.04);
-        (e.size, e.drag) = ([0.24, 0.50], 3.0);
-        e.color = [[20.0, 10.5, 3.4, 1.0], [7.0, 2.2, 0.3, 0.0]];
-    });
-    let kleine = e(43, &|e| {
-        (e.shape, e.stretch) = (ParticleShape::Streak, 0.014);
-        (e.life, e.speed) = ([0.030, 0.030], [320.0, 320.0]);
-        e.size = [0.075, 0.05];
-        e.color = [[15.0, 6.0, 1.4, 1.0], [10.0, 3.4, 0.6, 0.6]];
-    });
-    let duese = e(44, &|e| {
-        (e.life, e.speed, e.spread, e.radius) = ([0.02, 0.05], [8.0, 26.0], 0.10, 0.03);
-        (e.size, e.drag) = ([0.20, 0.06], 1.0);
-        e.color = [[18.0, 10.0, 4.0, 1.0], [8.0, 2.5, 0.4, 0.0]];
-    });
-    let schweif = e(45, &|e| {
-        e.blend = ParticleBlend::Alpha;
-        (e.life, e.speed, e.spread, e.radius) = ([0.9, 2.6], [0.1, 0.8], 1.2, 0.05);
-        (e.size, e.gravity, e.drag) = ([0.16, 1.15], -0.05, 0.9);
-        e.color = [[0.62, 0.61, 0.59, 0.34], [0.66, 0.65, 0.64, 0.0]];
-    });
-    let wirbel = e(46, &|e| {
-        e.blend = ParticleBlend::Alpha;
-        (e.life, e.speed, e.spread, e.radius) = ([0.8, 1.9], [4.0, 11.0], 0.35, 0.5);
-        (e.size, e.gravity, e.drag) = ([0.6, 2.6], -0.35, 1.1);
-        e.color = [[0.46, 0.41, 0.32, 0.12], [0.46, 0.42, 0.35, 0.0]];
-    });
-    let nebel = e(47, &|e| {
-        e.blend = ParticleBlend::Alpha;
-        (e.life, e.speed, e.spread, e.radius) = ([2.2, 4.0], [0.4, 2.2], 1.4, 2.6);
-        (e.size, e.gravity, e.drag) = ([2.2, 6.2], -0.06, 0.6);
-        e.color = [[0.60, 0.60, 0.58, 0.52], [0.66, 0.66, 0.65, 0.0]];
-    });
-    let mut spur = |seed: u32, leben: f32, v: f64, breit: f32, lang: f32, farbe: [f32; 3]| {
+/// the streaks of what flies: they shine, behind the smoke that lies before them
+fn streifen(s: &mut Scene) -> gpu::Result<Streifen> {
+    let mut neu = |seed: u32, leben: f32, v: f64, breit: [f32; 2], lang: f32, fall: f32, farbe: [[f32; 4]; 2]| {
         let mut e = Emitter::new(seed);
         (e.shape, e.stretch) = (ParticleShape::Streak, lang);
         (e.life, e.speed) = ([leben, leben], [v as f32, v as f32]);
-        (e.size, e.gravity) = ([breit, breit], 2.0);
-        e.color = [[farbe[0], farbe[1], farbe[2], 1.0]; 2];
+        (e.size, e.gravity, e.color) = (breit, fall, farbe);
+        let mut p = Puff::new(Sheet::Dust);
+        (p.fade, p.wind) = ([0.0, 1.0], 0.0);
+        e.puff = Some(p);
         s.add_emitter(&e)
     };
     let mut spuren = Vec::new();
     for (i, l) in LEUCHTSPUR.into_iter().enumerate() {
-        spuren.push(spur(20 + i as u32, l, KUGEL_V, 0.045, 0.011, [9.0, 5.6, 1.6])?);
+        spuren.push(neu(20 + i as u32, l, KUGEL_V, [0.045, 0.045], 0.011, 2.0, [[9.0, 5.6, 1.6, 1.0]; 2])?);
     }
     let spuren: [EmitterId; 5] = spuren.try_into().map_err(|_| gpu::GpuError::Invalid("bild_panzer: fünf Leuchtspuren"))?;
-    s.set_particles(TEILCHEN)?;
-    Ok(Wolken {
-        blitz: s.add_emitter(&blitz)?,
-        funken: s.add_emitter(&funken)?,
-        pulver: s.add_emitter(&pulver)?,
-        boden: s.add_emitter(&boden)?,
-        wolke: s.add_emitter(&wolke)?,
-        brocken: s.add_emitter(&brocken)?,
-        auspuff: s.add_emitter(&auspuff)?,
-        ketten: s.add_emitter(&ketten)?,
-        mg: s.add_emitter(&mg)?,
+    // (one streak a frame where the shell is: it lives for two)
+    Ok(Streifen {
         spuren,
-        staub: s.add_emitter(&staub)?,
-        splitter: s.add_emitter(&splitter)?,
-        granate: s.add_emitter(&granate)?,
-        bk: s.add_emitter(&bk)?,
-        kleine: s.add_emitter(&kleine)?,
-        duese: s.add_emitter(&duese)?,
-        schweif: s.add_emitter(&schweif)?,
-        wirbel: s.add_emitter(&wirbel)?,
-        nebel: s.add_emitter(&nebel)?,
-        stahl: s.add_emitter(&stahl)?,
-        feuer: s.add_emitter(&feuer)?,
-        strahl: s.add_emitter(&strahl)?,
-        rauch: s.add_emitter(&rauch)?,
-        dampf: s.add_emitter(&dampf)?,
-        ball: s.add_emitter(&ball)?,
-        qualm: s.add_emitter(&qualm)?,
-        truemmer: s.add_emitter(&truemmer)?,
-        glut: s.add_emitter(&glut)?,
+        granate: neu(41, 0.030, 320.0, [0.16, 0.10], 0.020, 0.0, [[16.0, 7.5, 2.0, 1.0], [12.0, 5.0, 1.2, 0.6]])?,
+        kleine: neu(43, 0.030, 320.0, [0.075, 0.05], 0.014, 0.0, [[15.0, 6.0, 1.4, 1.0], [10.0, 3.4, 0.6, 0.6]])?,
     })
 }
 
@@ -603,7 +422,7 @@ fn auspuff(b: &Bauart) -> [f64; 3] {
 
 impl Teile {
     /// only for the training area: the town has none of them
-    pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt) -> Result<Teile, String> {
+    pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt, gelaende: &Arc<Gelaende>, fein: Option<&render3d::SmokeDetail>) -> Result<Teile, String> {
         let t0 = plat::time_us();
         let e = |x: gpu::GpuError| alloc::format!("Panzer: {x}");
         let bau = Bauart::alle()?;
@@ -642,7 +461,8 @@ impl Teile {
                 a.wrack[k - 1] = Some([hol("wrack wanne"), hol("wrack turm")]);
             }
         }
-        let wolken = wolken(s).map_err(e)?;
+        let rauch = Rauch::neu(s, TEILCHEN, fein, &EFFEKTE, WIND_HEIDE).map_err(e)?;
+        let streifen = streifen(s).map_err(e)?;
         {
             crate::out(&alloc::format!("  die Panzer: {} Modelle, {} Dreiecke in den Gruppen, {:.1} MB Texturen, {:.1} s\n", namen.len(), v.dreiecke, v.texel as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6));
         }
@@ -651,23 +471,20 @@ impl Teile {
             arten,
             eins: Vec::new(),
             plaetze: Vec::new(),
-            wolken,
-            uhr: 0.0,
-            takt: f64::NAN,
+            rauch,
+            streifen,
+            gelaende: gelaende.clone(),
             vorfall: 0,
             flecken: flecken(r).map_err(e)?,
             flieger: Vec::new(),
             schweife: Vec::new(),
             scheibe: scheibe(r).map_err(e)?,
-            nebelrest: 0.0,
+            schirme: Vec::new(),
             tau: tau(r).map_err(e)?,
             bruecken: Vec::new(),
             seile: Vec::new(),
             marken: Vec::new(),
             naechste: 0,
-            lampen: s.lights().to_vec(),
-            leuchtet: false,
-            blitze: Vec::new(),
         })
     }
 
@@ -767,14 +584,14 @@ impl Teile {
             wrack_fort: [true; 2],
             schuss: 0,
             kugel: 0,
-            rest: [0.0; 6],
+            quellen: Quellen::NEU,
             abblasen: None,
-            loecher: Vec::new(),
+            kurz: Vec::new(),
         }))
     }
 
-    /// `takt`: the game's time in ticks; `innen`: the picture is seen from the player's seat
-    pub fn setzen(&mut self, s: &mut Scene, g: &Gefechtsbild, takt: f64, innen: bool) -> gpu::Result<()> {
+    /// `takt`: the game's time in ticks; `innen`: the picture is seen from the player's seat; `auge`: from where
+    pub fn setzen(&mut self, s: &mut Scene, g: &Gefechtsbild, takt: f64, innen: bool, auge: Vec3) -> gpu::Result<()> {
         // ---- as many as there are, each of its kind
         while self.eins.len() > g.panzer.len() {
             if let Some(mut e) = self.eins.pop() {
@@ -789,7 +606,8 @@ impl Teile {
                 if e.geburt != st.geburt {
                     // (another one in its place: nothing has happened to it yet)
                     (e.geburt, e.schuss, e.kugel, e.abblasen) = (st.geburt, 0, 0, None);
-                    e.loecher.clear();
+                    e.kurz.clear();
+                    e.quellen = Quellen::NEU;
                     for m in self.marken.iter_mut().filter(|m| m.panzer == i) {
                         m.gross = [0.0; 3];
                     }
@@ -867,7 +685,7 @@ impl Teile {
             }
         }
         self.marken_setzen(s, g)?;
-        self.wolken_setzen(s, g, takt, innen)
+        self.wolken_setzen(s, g, takt, innen, auge)
     }
 
     /// the marks go with what they are in; those of a tank that has become its wreck (it has holes of its own) or is new are gone
@@ -921,112 +739,22 @@ impl Teile {
         Ok(())
     }
 
-    fn wolken_setzen(&mut self, s: &mut Scene, g: &Gefechtsbild, takt: f64, innen: bool) -> gpu::Result<()> {
-        // (a script's run draws seldom: what was in the air then has gone meanwhile)
-        let lang = if self.takt.is_finite() { clamp((takt - self.takt) * DT, 0.0, 60.0) } else { 0.0 };
-        let dt = lang.min(0.25);
-        if !self.takt.is_finite() {
+    fn wolken_setzen(&mut self, s: &mut Scene, g: &Gefechtsbild, takt: f64, innen: bool, auge: Vec3) -> gpu::Result<()> {
+        if self.rauch.erstes() {
             self.vorfall = g.vorfaelle.last().map_or(0, |v| v.nr);
         }
-        self.takt = takt;
-        self.uhr += lang;
-        s.set_time(self.uhr);
-        let uhr = self.uhr;
-        let hoch = [0.0, 1.0, 0.0];
+        let (lang, dt) = self.rauch.weiter(s, takt);
+        let gel = self.gelaende.clone();
         // ---- what happened
         for v in g.vorfaelle.iter().filter(|v| v.nr > self.vorfall).copied().collect::<Vec<_>>() {
             self.vorfall = v.nr;
-            let i = v.panzer.map(|p| p as usize);
-            let st = i.and_then(|i| g.panzer.get(i)).copied();
-            let o = (v.ort + v.normal * 0.06).to_array();
-            let (n, r) = (v.normal.to_array(), v.richtung.to_array());
-            {
-                let w = &self.wolken;
-                match v.was {
-                    Was::Einschlag => {
-                        let m = v.mass.clamp(0.12, 1.6);
-                        s.emit(w.blitz, o, n, (10.0 * m) as u32 + 1)?;
-                        s.emit(w.funken, o, n, (30.0 * m) as u32 + 2)?;
-                        s.emit(w.brocken, o, n, (60.0 * m) as u32 + 2)?;
-                        // (fewer puffs where it comes in close by: they are as large in the picture as the house)
-                        let weit = g.meiner().map_or(60.0, |m| (v.ort - m.lage.pos).length());
-                        s.emit(w.wolke, o, n, (clamp(0.6 * weit, 5.0, 26.0) * m) as u32 + 1)?;
-                    }
-                    Was::Sprengung => {
-                        // (a blast of 7 m is a tank's high explosive shell)
-                        let m = (v.mass / 7.0).clamp(0.15, 2.6);
-                        let zahl = |n: f64| (n * m) as u32 + 1;
-                        s.emit(w.ball, o, hoch, zahl(16.0))?;
-                        s.emit(w.blitz, o, hoch, zahl(12.0))?;
-                        s.emit(w.qualm, o, hoch, zahl(14.0))?;
-                        s.emit(w.brocken, o, hoch, zahl(50.0))?;
-                        s.emit(w.truemmer, o, hoch, zahl(14.0))?;
-                        s.emit(w.boden, o, hoch, zahl(18.0))?;
-                        if v.mass > 5.0 {
-                            self.blitze.push((0.12, v.ort + Vec3::new(0.0, 1.0, 0.0)));
-                        }
-                    }
-                    Was::Abpraller => {
-                        s.emit(w.stahl, o, r, (90.0 * v.mass.clamp(0.1, 1.5)) as u32)?;
-                        s.emit(w.blitz, o, r, 5)?;
-                        s.emit(w.wolke, o, n, 3)?;
-                    }
-                    Was::Gestoppt => {
-                        s.emit(w.blitz, o, n, 9)?;
-                        s.emit(w.stahl, o, n, (110.0 * v.mass.clamp(0.1, 1.5)) as u32)?;
-                        s.emit(w.wolke, o, n, 5)?;
-                    }
-                    Was::Durchschlag => {
-                        s.emit(w.blitz, o, n, 14)?;
-                        s.emit(w.stahl, o, n, (130.0 * v.mass.clamp(0.1, 1.5)) as u32)?;
-                        s.emit(w.glut, o, n, 26)?;
-                        s.emit(w.qualm, o, n, 5)?;
-                    }
-                    Was::Austritt => {
-                        s.emit(w.stahl, o, r, 80)?;
-                        s.emit(w.glut, o, r, 20)?;
-                    }
-                    Was::KetteRiss(_) => {
-                        s.emit(w.stahl, o, hoch, 60)?;
-                        s.emit(w.brocken, o, hoch, 26)?;
-                        s.emit(w.ketten, o, hoch, 14)?;
-                    }
-                    Was::KetteGanz(_) | Was::Geflickt | Was::Brand => {}
-                    Was::Geloescht => s.emit(w.dampf, (v.ort + Vec3::new(0.0, 1.9, 0.0)).to_array(), hoch, 30)?,
-                    Was::Abblasen => {
-                        s.emit(w.truemmer, o, hoch, 16)?;
-                        s.emit(w.strahl, o, hoch, 30)?;
-                    }
-                    Was::Stichflamme => s.emit(w.glut, o, hoch, 60)?,
-                    Was::Explosion => {
-                        s.emit(w.ball, o, hoch, 110)?;
-                        s.emit(w.qualm, o, hoch, 90)?;
-                        s.emit(w.truemmer, o, hoch, 110)?;
-                        s.emit(w.glut, o, hoch, 150)?;
-                        s.emit(w.strahl, o, hoch, 90)?;
-                        s.emit(w.boden, (v.ort - Vec3::new(0.0, 1.5, 0.0)).to_array(), hoch, 60)?;
-                        self.blitze.push((0.0, v.ort + Vec3::new(0.0, 1.5, 0.0)));
-                    }
-                    Was::Verpuffung => {
-                        s.emit(w.ball, o, hoch, 56)?;
-                        s.emit(w.qualm, o, hoch, 56)?;
-                        s.emit(w.truemmer, o, hoch, 24)?;
-                        s.emit(w.glut, o, hoch, 70)?;
-                        self.blitze.push((0.02, v.ort + Vec3::new(0.0, 1.0, 0.0)));
-                    }
-                    Was::Aus => {
-                        s.emit(w.qualm, o, hoch, 26)?;
-                        s.emit(w.stahl, o, hoch, 60)?;
-                        s.emit(w.boden, (v.ort - Vec3::new(0.0, 1.9, 0.0)).to_array(), hoch, 34)?;
-                    }
-                    Was::Aufschlag => {
-                        s.emit(w.boden, o, hoch, 40)?;
-                        s.emit(w.stahl, o, hoch, 30)?;
-                        s.emit(w.brocken, o, hoch, 30)?;
-                    }
-                }
+            self.passiert(s, &gel, &v, auge)?;
+            let Some((i, st)) = v.panzer.map(|p| p as usize).and_then(|i| g.panzer.get(i).map(|st| (i, *st))) else { continue };
+            if v.was == Was::Geloescht {
+                let b = &self.bau[st.art];
+                let ort = Vec3::new(0.0, b.dach, b.mitte.z - 0.5 * b.halb.z);
+                self.eins[i].kurz.push(Kurz { quelle: Source::new(Effect::Steam), noch: 2.5, gruppe: Gruppe::Wanne, ort, weg: Vec3::Y, gross: 2.2 });
             }
-            let (Some(i), Some(st)) = (i, st) else { continue };
             if let Some(gr) = v.gruppe.filter(|_| !st.ende.is_some_and(|e| e.wrack)) {
                 let art = match v.was {
                     Was::Durchschlag => 0,
@@ -1036,7 +764,8 @@ impl Teile {
                 self.markieren(s, &st, i, &v, gr, art)?;
                 if art == 0 {
                     let f = rahmen(&self.bau[st.art], &st, gr);
-                    self.eins[i].loecher.push((2.6, gr, f.inverse_transform_point(v.ort), f.rot.inverse_rotate(v.normal)));
+                    let (ort, weg) = (f.inverse_transform_point(v.ort), f.rot.inverse_rotate(v.normal));
+                    self.eins[i].kurz.push(Kurz { quelle: Source::new(Effect::Exhaust), noch: 3.4, gruppe: gr, ort, weg, gross: 1.3 });
                 }
             }
             if v.was == Was::Abblasen {
@@ -1048,42 +777,44 @@ impl Teile {
         for f in &g.geschosse {
             let r = f.v.normalize_or_zero();
             if f.flug == Flug::Geschoss {
-                s.emit(if f.kaliber < 60.0 { self.wolken.kleine } else { self.wolken.granate }, (f.ort - r * 4.0).to_array(), r.to_array(), 1)?;
+                s.emit(if f.kaliber < 60.0 { self.streifen.kleine } else { self.streifen.granate }, (f.ort - r * 4.0).to_array(), r.to_array(), 1)?;
                 continue;
             }
-            s.emit(self.wolken.duese, (f.ort - r * 0.5).to_array(), (-r).to_array(), 5)?;
             // (its smoke all along the way it made since the last picture)
             let k = match self.schweife.iter().position(|x| x.0 == f.nr) {
                 Some(k) => k,
                 None => {
-                    self.schweife.push((f.nr, f.ort - f.v * DT));
+                    self.schweife.push((f.nr, f.ort - f.v * DT, [Source::new(Effect::Jet), Source::new(Effect::Trail)]));
                     self.schweife.len() - 1
                 }
             };
-            let von = self.schweife[k].1;
-            let weg = f.ort - von;
-            let n = ((weg.length() / 1.6) as usize).min(14);
-            for i in 0..n {
-                let p = von + weg * ((i as f64 + 0.5) / n as f64);
-                s.emit(self.wolken.schweif, (p - r * 0.8).to_array(), hoch, 1)?;
-            }
-            if n > 0 {
-                self.schweife[k].1 = f.ort;
+            let (_, von, q) = &mut self.schweife[k];
+            let gross = clamp(f.kaliber / 150.0, 0.4, 1.1);
+            let mut flamme = Dose::towards((f.ort - r * 0.5).to_array(), (-r).to_array()).sized(gross);
+            flamme.carried = f.v.to_array();
+            self.rauch.fx.run(s, &mut q[0], &flamme, dt)?;
+            if (f.ort - *von).length() > 1.0 {
+                self.rauch.fx.run(s, &mut q[1], &Dose::new((f.ort - r * 0.8).to_array()).along((*von - r * 0.8).to_array()).sized(gross), dt)?;
+                *von = f.ort;
             }
         }
         self.schweife.retain(|x| g.geschosse.iter().any(|f| f.nr == x.0));
         // ---- the smoke
-        self.nebelrest += 7.0 * dt;
-        let n = self.nebelrest as u32;
-        self.nebelrest -= n as f64;
+        self.schirme.retain(|x| g.nebel.iter().any(|n| n.0 == x.0));
         for (o, t) in &g.nebel {
+            let k = match self.schirme.iter().position(|x| x.0 == *o) {
+                Some(k) => k,
+                None => {
+                    // (it bursts some metres up)
+                    self.rauch.fx.once(s, Effect::Steel, &Dose::towards((*o + Vec3::new(0.0, 5.0, 0.0)).to_array(), [0.0, -1.0, 0.0]).strong(0.5))?;
+                    self.schirme.push((*o, Source::new(Effect::Screen)));
+                    self.schirme.len() - 1
+                }
+            };
             // (a burst at first, then it stands and thins out)
-            if *t < dt + DT {
-                s.emit(self.wolken.funken, (*o + Vec3::new(0.0, 5.0, 0.0)).to_array(), [0.0, -1.0, 0.0], 30)?;
-                s.emit(self.wolken.nebel, (*o + Vec3::new(0.0, 1.8, 0.0)).to_array(), hoch, 8)?;
-            }
             if *t < game2_core::gefecht::NEBEL_DAUER - 4.0 {
-                s.emit(self.wolken.nebel, (*o + Vec3::new(0.0, 1.8, 0.0)).to_array(), hoch, n)?;
+                let d = Dose::new((*o + Vec3::new(0.0, 1.8, 0.0)).to_array()).over_ground(o.y).sized(if *t < 1.0 { 0.75 } else { 1.0 }).strong(if *t < 0.8 { 2.0 } else { 1.0 });
+                self.rauch.fx.run(s, &mut self.schirme[k].1, &d, if *t < 0.8 { 2.5 * dt } else { dt })?;
             }
         }
         // ---- the missiles' models
@@ -1111,27 +842,73 @@ impl Teile {
             }
         }
         // ---- each tank's own
-        let mut lichter: Vec<Light> = Vec::new();
         for (i, st) in g.panzer.iter().enumerate() {
             let b = self.bau[st.art].clone();
             let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze;
-            self.eins[i].wolken(s, &self.wolken, &b, st, dt, uhr, optik, &mut lichter)?;
+            let weit = (st.lage.pos - auge).length();
+            self.eins[i].wolken(s, &mut self.rauch, &self.streifen, &gel, &b, st, Blick { dt, optik, weit })?;
         }
-        for (t, o) in self.blitze.iter_mut() {
-            let k = (1.0 - *t / 0.45) as f32;
-            lichter.push(Light::point(o.to_array(), [1.0, 0.62, 0.28], 900.0 * k * k, Some(60.0)));
-            *t += lang;
+        self.rauch.lichter(s, lang, auge.to_array())
+    }
+
+    /// something that happened is seen: its flash, its smoke, what it throws up
+    fn passiert(&mut self, s: &mut Scene, gel: &Gelaende, v: &Vorfall, auge: Vec3) -> gpu::Result<()> {
+        let o = (v.ort + v.normal * 0.06).to_array();
+        let (n, r) = (v.normal.to_array(), v.richtung.to_array());
+        let (ton, _) = boden_staub(gel, v.ort.x, v.ort.z);
+        let unten = gel.hoehe(v.ort.x, v.ort.z);
+        // (what happens high over the ground does not whirl up its dust)
+        let nah = |d: Dose| if v.ort.y - unten < 2.5 { d.over_ground(unten).tinted(ton) } else { d };
+        let mass = v.mass.clamp(0.1, 1.5);
+        let fx = &mut self.rauch.fx;
+        match v.was {
+            Was::Einschlag => {
+                // (less of it where it comes in close by: its dust would be as large in the picture as the house)
+                let weit = (v.ort - auge).length();
+                fx.once(s, Effect::Earth, &nah(Dose::towards(o, n)).sized(0.55 + 0.75 * mass).smoky(clamp(weit / 30.0, 0.3, 1.0)))
+            }
+            Was::Sprengung => {
+                // (a blast of 7 m is a tank's high explosive shell)
+                let gross = clamp(0.95 * sqrt(sqrt(v.mass / 7.0)) * sqrt(v.mass / 7.0), 0.25, 2.0);
+                fx.once(s, Effect::Explosion, &nah(Dose::new(o)).sized(gross))
+            }
+            Was::Abpraller => fx.once(s, Effect::Steel, &Dose::towards(o, r).sized(0.9).strong(0.7 + 0.5 * mass)),
+            Was::Gestoppt => fx.once(s, Effect::Steel, &Dose::towards(o, n).strong(0.9 + 0.6 * mass)),
+            Was::Durchschlag => fx.once(s, Effect::Steel, &Dose::towards(o, n).sized(1.25).strong(1.0 + 0.6 * mass)),
+            Was::Austritt => fx.once(s, Effect::Steel, &Dose::towards(o, r).strong(1.2)),
+            Was::KetteRiss(_) => {
+                fx.once(s, Effect::Steel, &Dose::new(o))?;
+                fx.once(s, Effect::Earth, &nah(Dose::new(o)).sized(0.6))
+            }
+            Was::KetteGanz(_) | Was::Geflickt | Was::Brand | Was::Geloescht => Ok(()),
+            Was::Abblasen => fx.once(s, Effect::Explosion, &Dose::new(o).sized(0.5).smoky(0.5)),
+            Was::Stichflamme => fx.once(s, Effect::Steel, &Dose::new(o).strong(1.5)),
+            Was::Explosion => fx.once(s, Effect::Explosion, &Dose::new(o).sized(1.9).over_ground(unten).tinted(ton)),
+            Was::Verpuffung => fx.once(s, Effect::Explosion, &Dose::new(o).sized(1.25).over_ground(unten).tinted(ton)),
+            Was::Aus => {
+                fx.once(s, Effect::Explosion, &Dose::new(o).sized(0.7).strong(0.8).over_ground(unten).tinted(ton))?;
+                fx.once(s, Effect::Steel, &Dose::new(o))
+            }
+            Was::Aufschlag => {
+                fx.once(s, Effect::Earth, &nah(Dose::new(o)).sized(1.3))?;
+                fx.once(s, Effect::Blow, &nah(Dose::new(o)).sized(2.2))?;
+                fx.once(s, Effect::Steel, &Dose::new(o).strong(0.6))
+            }
         }
-        self.blitze.retain(|b| b.0 < 0.45);
-        // ---- what shines lights what is around
-        if !lichter.is_empty() || self.leuchtet {
-            self.leuchtet = !lichter.is_empty();
-            lichter.splice(0..0, self.lampen.iter().copied());
-            s.set_lights(&lichter)?;
-        }
-        Ok(())
     }
 }
+
+/// how a tank is seen: the seconds since the last picture, through its sight, how far it is from the eye
+#[derive(Clone, Copy)]
+struct Blick {
+    dt: f64,
+    optik: bool,
+    weit: f64,
+}
+
+/// from how far on a thin smoke is not made: a motor's exhaust, the dust behind a vehicle (m)
+const AUSPUFF_WEIT: f64 = 260.0;
+const STAUB_WEIT: f64 = 900.0;
 
 /// a group's frame in the world (the turret where it flew to)
 fn rahmen(b: &Bauart, st: &Stand, g: Gruppe) -> Iso {
@@ -1334,49 +1111,56 @@ impl Eins {
 
     /// what comes out of it in this frame: the guns' fire, the exhaust, the dust, smoke and flames of what is hurt
     #[allow(clippy::too_many_arguments)]
-    fn wolken(&mut self, s: &mut Scene, w: &Wolken, b: &Bauart, st: &Stand, dt: f64, uhr: f64, optik: bool, lichter: &mut Vec<Light>) -> gpu::Result<()> {
-        let l = st.lage;
-        let hoch = [0.0, 1.0, 0.0];
-        let rohr = rahmen(b, st, Gruppe::Rohr);
-        // ---- a shot
+    fn wolken(&mut self, s: &mut Scene, rauch: &mut Rauch, streifen: &Streifen, gel: &Gelaende, b: &Bauart, st: &Stand, blick: Blick) -> gpu::Result<()> {
+        self.feuern(s, &mut rauch.fx, streifen, gel, b, st, blick.optik)?;
+        if blick.dt <= 0.0 {
+            return Ok(());
+        }
+        if st.ende.is_some() {
+            return self.untergang(s, &mut rauch.fx, b, st, blick.dt);
+        }
+        self.schaden(s, &mut rauch.fx, b, st, blick)?;
+        if b.luft.is_some() {
+            self.schwebt(s, rauch, gel, b, st, blick)
+        } else {
+            self.faehrt(s, &mut rauch.fx, gel, b, st, blick)
+        }
+    }
+
+    /// the guns
+    #[allow(clippy::too_many_arguments)]
+    fn feuern(&mut self, s: &mut Scene, fx: &mut Effects, streifen: &Streifen, gel: &Gelaende, b: &Bauart, st: &Stand, optik: bool) -> gpu::Result<()> {
+        // (through the sight, four metres behind the muzzle, none of the smoke: one puff there covers all of the picture, and the gunner wants
+        // to see where he hit)
+        let sicht = if optik { 0.0 } else { 1.0 };
         if let Some(x) = st.schuss.filter(|x| x.nr != self.schuss) {
             let neu = x.nr > self.schuss;
             self.schuss = x.nr;
             if neu {
                 let (m, r) = (x.muendung.to_array(), x.richtung);
-                let quer = rohr.rot.rotate(Vec3::X);
-                // ---- a rocket leaves its pod, a missile its rail: fire and smoke behind it
                 if x.flug != Flug::Geschoss {
-                    s.emit(w.duese, m, (-r).to_array(), 14)?;
-                    s.emit(w.schweif, m, (-r).to_array(), if optik { 3 } else { 12 })?;
+                    // a rocket leaves its pod, a missile its rail: fire and smoke behind it
+                    fx.once(s, Effect::Muzzle, &Dose::towards(m, (-r).to_array()).sized(0.45).smoky(0.4 + 0.6 * sicht))?;
                 } else if x.kaliber < 60.0 {
-                    s.emit(w.bk, m, r.to_array(), if x.kaliber < 20.0 { 4 } else { 8 })?;
-                    s.emit(w.funken, m, r.to_array(), if x.kaliber < 20.0 { 2 } else { 5 })?;
-                    s.emit(w.auspuff, m, r.to_array(), if optik { 0 } else { 2 })?;
+                    fx.once(s, Effect::Muzzle, &Dose::towards(m, r.to_array()).sized(clamp(x.kaliber / 100.0, 0.13, 0.5)).strong(0.5).smoky(0.35 * sicht))?;
                 } else {
-                    s.emit(w.blitz, m, r.to_array(), 26)?;
-                    s.emit(w.funken, m, r.to_array(), 44)?;
-                    // (through the sight, four metres behind the muzzle, none of it: one puff there covers all of the picture, and the gunner
-                    // wants to see where he hit)
-                    s.emit(w.pulver, m, r.to_array(), if optik { 0 } else { 16 })?;
+                    let gross = clamp(x.kaliber / 100.0, 0.7, 1.6);
+                    fx.once(s, Effect::Muzzle, &Dose::towards(m, r.to_array()).sized(gross).smoky(sicht))?;
                     // (a muzzle brake throws a good part of it to the sides)
                     if !b.w.waffen[0].pfeil() && b.luft.is_none() {
+                        let quer = rahmen(b, st, Gruppe::Rohr).rot.rotate(Vec3::X);
                         for q in [quer, -quer] {
                             let o = (x.muendung - r * 0.25 + q * 0.15).to_array();
-                            let d = (q - r * 0.35).to_array();
-                            s.emit(w.blitz, o, d, 8)?;
-                            s.emit(w.pulver, o, d, if optik { 0 } else { 7 })?;
+                            fx.once(s, Effect::Muzzle, &Dose::towards(o, (q - r * 0.35).to_array()).sized(0.6 * gross).strong(0.7).smoky(0.7 * sicht))?;
                         }
                     }
-                    let unten = Vec3::new(x.muendung.x, l.pos.y + 0.5, x.muendung.z);
-                    s.emit(w.boden, unten.to_array(), hoch, if optik { 0 } else { 16 })?;
+                    let unten = gel.hoehe(x.muendung.x, x.muendung.z);
+                    let (ton, viel) = boden_staub(gel, x.muendung.x, x.muendung.z);
+                    let nah = clamp(1.0 - (x.muendung.y - unten - 1.2) / 2.5, 0.0, 1.0);
+                    let o = Vec3::new(x.muendung.x, unten + 0.15, x.muendung.z) + r * 0.6;
+                    fx.once(s, Effect::Blow, &Dose::new(o.to_array()).sized(1.5 * gross).strong(0.4 + 0.8 * viel).smoky(nah * sicht).over_ground(unten).tinted(ton))?;
                 }
             }
-        }
-        if st.schuss.is_some() && st.seit < 0.10 {
-            let k = (1.0 - st.seit / 0.10) as f32 * st.schuss.map_or(1.0, |x| (x.kaliber / 88.0).clamp(0.08, 1.3)) as f32;
-            let p = rohr.transform_point(Vec3::new(0.0, 0.0, b.muendung + 0.7));
-            lichter.push(Light::point(p.to_array(), [1.0, 0.66, 0.32], 420.0 * k, Some(45.0)));
         }
         // ---- the machine guns
         let mut neu: Vec<panzer::Kugel> = st.kugeln.iter().flatten().filter(|k| k.nr > self.kugel).copied().collect();
@@ -1384,147 +1168,158 @@ impl Eins {
         for k in neu {
             self.kugel = k.nr;
             let (o, r) = (k.von.to_array(), k.richtung.to_array());
-            s.emit(w.mg, o, r, 5)?;
+            fx.once(s, Effect::Shot, &Dose::towards(o, r).smoky(sicht))?;
             if k.leucht {
                 if let Some(i) = LEUCHTSPUR.iter().rposition(|l| (*l as f64) < k.weit / KUGEL_V) {
-                    s.emit(w.spuren[i], (k.von + k.richtung * 1.2).to_array(), r, 1)?;
+                    s.emit(streifen.spuren[i], (k.von + k.richtung * 1.2).to_array(), r, 1)?;
                 }
             }
             if let Some((p, n)) = k.treffer {
                 let o = (p + n * 0.04).to_array();
-                if !k.stahl {
-                    s.emit(w.staub, o, n.to_array(), 5)?;
+                if k.stahl {
+                    fx.once(s, Effect::Steel, &Dose::towards(o, n.to_array()).sized(0.30).strong(0.16).smoky(0.3))?;
+                } else {
+                    let (ton, _) = boden_staub(gel, p.x, p.z);
+                    fx.once(s, Effect::Chip, &Dose::towards(o, n.to_array()).tinted(ton).strong(if k.leucht { 1.5 } else { 1.0 }))?;
                 }
-                s.emit(w.splitter, o, n.to_array(), if k.stahl { 10 } else if k.leucht { 7 } else { 3 })?;
             }
         }
         // (a tank new in this place counts from one again)
         if st.kugeln.iter().all(|k| k.is_none()) {
             self.kugel = 0;
         }
-        if dt <= 0.0 {
-            return Ok(());
+        Ok(())
+    }
+
+    /// the end: the jets out of the hatches, then the burning wreck, its smoke for a while
+    fn untergang(&mut self, s: &mut Scene, fx: &mut Effects, b: &Bauart, st: &Stand, dt: f64) -> gpu::Result<()> {
+        let Some(e) = st.ende else { return Ok(()) };
+        self.abblasen = None;
+        self.kurz.clear();
+        let q = &mut self.quellen;
+        let turm = rahmen(b, st, Gruppe::Turm);
+        let auf_deck = st.lage.transform_point(deck(b));
+        if b.luft.is_some() && !e.wrack {
+            return fx.run(s, &mut q.feuer[0], &Dose::new(auf_deck.to_array()).sized(1.5).strong(1.4), dt);
         }
-        let mut rest = self.rest;
-        let mut n = |k: usize, rate: f64| {
-            rest[k] += rate * dt;
-            let n = rest[k] as u32;
-            rest[k] -= n as f64;
-            n
-        };
-        let deck = b.module.iter().find(|m| m.teil == Teil::Motor).map_or(Vec3::new(0.0, b.dach, b.mitte.z - 0.6 * b.halb.z), |m| Vec3::new(0.0, b.dach.min(m.hi.y + 0.15), 0.5 * (m.lo.z + m.hi.z)));
-        let auf_deck = l.transform_point(deck);
-        // ---- the end: the jets out of the hatches, then the burning wreck, its smoke for a while
-        if let Some(e) = st.ende {
-            let turm = rahmen(b, st, Gruppe::Turm);
-            let loch = l.transform_point(Vec3::new(0.0, b.dach, b.turm_z));
-            if b.luft.is_some() && !e.wrack {
-                s.emit(w.feuer, auf_deck.to_array(), hoch, n(5, 260.0))?;
-                s.emit(w.rauch, auf_deck.to_array(), hoch, n(3, 55.0))?;
-                s.emit(w.glut, auf_deck.to_array(), hoch, n(4, 30.0))?;
-                lichter.push(Light::point(auf_deck.to_array(), [1.0, 0.55, 0.22], 120.0, Some(26.0)));
-            } else if e.ende == Ende::Ausgebrannt && !e.wrack {
-                let kraft = if e.knall { 420.0 } else { 170.0 };
-                let d = turm.rot.rotate(Vec3::Y).to_array();
-                for x in [b.kuppel[0], -b.kuppel[0]] {
-                    s.emit(w.strahl, turm.transform_point(Vec3::new(x, b.kuppel_y, b.kuppel[1])).to_array(), d, n(4, 0.5 * kraft))?;
-                }
-                s.emit(w.feuer, auf_deck.to_array(), hoch, n(5, 170.0))?;
-                let k = (0.75 + 0.25 * sin(uhr * 47.0)) as f32;
-                lichter.push(Light::point((loch + Vec3::new(0.0, 2.2, 0.0)).to_array(), [1.0, 0.55, 0.22], 130.0 * k, Some(26.0)));
-            } else if e.ende == Ende::Ausgebrannt {
-                // (it burns out within a minute and a half, its smoke stands longer)
-                let f = clamp(1.0 - (e.seit - 12.0) / 80.0, 0.0, 1.0);
-                let r = clamp(1.0 - (e.seit - 60.0) / 170.0, 0.0, 1.0);
-                let mitte = if st.turm_ab.is_some() { loch - Vec3::new(0.0, 0.3, 0.0) } else { turm.transform_point(Vec3::new(b.kuppel[0], b.kuppel_y - 0.2, b.kuppel[1])) };
-                s.emit(w.feuer, mitte.to_array(), hoch, n(4, 190.0 * f))?;
-                s.emit(w.feuer, auf_deck.to_array(), hoch, n(5, 160.0 * f))?;
-                s.emit(w.rauch, (mitte + Vec3::new(0.0, 0.6, 0.0)).to_array(), hoch, n(2, 11.0 * r))?;
-                s.emit(w.rauch, (auf_deck + Vec3::new(0.0, 0.5, 0.0)).to_array(), hoch, n(3, 7.0 * r))?;
-                if f > 0.02 {
-                    let k = (0.72 + 0.16 * sin(uhr * 11.0 + l.pos.x) + 0.12 * sin(uhr * 23.0)) * f;
-                    lichter.push(Light::point((mitte + Vec3::new(0.0, 1.1, 0.0)).to_array(), [1.0, 0.50, 0.18], (70.0 * k) as f32, Some(20.0)));
-                }
-            } else {
-                let r = clamp(1.0 - (e.seit - 20.0) / 70.0, 0.0, 1.0);
-                s.emit(w.rauch, turm.transform_point(Vec3::new(b.kuppel[0], b.kuppel_y, b.kuppel[1])).to_array(), hoch, n(2, 4.0 * r))?;
-                s.emit(w.dampf, auf_deck.to_array(), hoch, n(3, 12.0 * r))?;
+        if e.ende != Ende::Ausgebrannt {
+            let r = clamp(1.0 - (e.seit - 20.0) / 70.0, 0.0, 1.0);
+            let o = turm.transform_point(Vec3::new(b.kuppel[0], b.kuppel_y, b.kuppel[1]));
+            fx.run(s, &mut q.rauch[0], &Dose::new(o.to_array()).sized(0.9).strong(0.7 * r), dt)?;
+            return fx.run(s, &mut q.rauch[1], &Dose::new(auf_deck.to_array()).sized(0.8).strong(0.5 * r).tinted([3.5; 3]), dt);
+        }
+        if !e.wrack {
+            let d = turm.rot.rotate(Vec3::Y).to_array();
+            for (k, x) in [b.kuppel[0], -b.kuppel[0]].into_iter().enumerate() {
+                let o = turm.transform_point(Vec3::new(x, b.kuppel_y, b.kuppel[1]));
+                fx.run(s, &mut q.strahl[k], &Dose::towards(o.to_array(), d).sized(if e.knall { 1.15 } else { 0.7 }).smoky(0.6), dt)?;
             }
-            self.rest = rest;
-            (self.abblasen, self.loecher) = (None, Vec::new());
-            return Ok(());
+            return fx.run(s, &mut q.feuer[0], &Dose::new(auf_deck.to_array()).sized(1.1).smoky(0.5), dt);
         }
-        // ---- a fire on the deck, a hurt motor
+        // (it burns out within a minute and a half, its smoke stands longer)
+        let f = clamp(1.0 - (e.seit - 12.0) / 80.0, 0.0, 1.0);
+        let r = clamp(1.0 - (e.seit - 60.0) / 170.0, 0.0, 1.0);
+        let mitte = if st.turm_ab.is_some() { st.lage.transform_point(Vec3::new(0.0, b.dach - 0.3, b.turm_z)) } else { turm.transform_point(Vec3::new(b.kuppel[0], b.kuppel_y - 0.2, b.kuppel[1])) };
+        for (k, (o, gross)) in [(mitte, 1.35), (auf_deck, 1.1)].into_iter().enumerate() {
+            // (the flames sink with the fire; what they no longer send up smoulders on)
+            fx.run(s, &mut q.feuer[k], &Dose::new(o.to_array()).sized(gross * (0.35 + 0.65 * f)).strong(if f > 0.02 { 0.5 + 0.5 * f } else { 0.0 }), dt)?;
+            fx.run(s, &mut q.rauch[k], &Dose::new((o + Vec3::new(0.0, 0.3, 0.0)).to_array()).sized(1.1 * gross).strong(r * (1.0 - 0.8 * f)), dt)?;
+        }
+        Ok(())
+    }
+
+    /// a fire on the deck, a hurt motor, ammunition that burns away, smoke out of fresh holes
+    fn schaden(&mut self, s: &mut Scene, fx: &mut Effects, b: &Bauart, st: &Stand, blick: Blick) -> gpu::Result<()> {
+        let dt = blick.dt;
+        let q = &mut self.quellen;
+        let d = Dose::new(st.lage.transform_point(deck(b)).to_array());
         if st.brennt {
-            s.emit(w.feuer, auf_deck.to_array(), hoch, n(5, 190.0))?;
-            s.emit(w.rauch, (auf_deck + Vec3::new(0.0, 0.5, 0.0)).to_array(), hoch, n(3, 10.0))?;
-            let k = (0.75 + 0.15 * sin(uhr * 13.0) + 0.10 * sin(uhr * 29.0)) as f32;
-            lichter.push(Light::point((auf_deck + Vec3::new(0.0, 1.0, 0.0)).to_array(), [1.0, 0.50, 0.18], 55.0 * k, Some(18.0)));
+            fx.run(s, &mut q.feuer[0], &d, dt)?;
+        } else if st.motor <= 0.0 {
+            fx.run(s, &mut q.rauch[0], &d.sized(0.9).strong(0.9), dt)?;
         } else if st.motor < 0.65 {
-            let schwarz = st.motor <= 0.0;
-            s.emit(if schwarz { w.rauch } else { w.dampf }, auf_deck.to_array(), hoch, n(3, if schwarz { 5.0 } else { 22.0 * (1.0 - st.motor) }))?;
+            fx.run(s, &mut q.rauch[0], &d.sized(0.6).strong(0.9 * (1.0 - st.motor)).tinted([4.5; 3]), dt)?;
         }
-        // ---- the ammunition burns away through the roof
         if let Some((t, p)) = self.abblasen.as_mut() {
             let o = rahmen(b, st, Gruppe::Turm).transform_point(*p);
             let k = clamp(1.0 - *t / 4.2, 0.0, 1.0);
-            s.emit(w.strahl, o.to_array(), hoch, n(4, 430.0 * k))?;
-            s.emit(w.rauch, (o + Vec3::new(0.0, 2.5, 0.0)).to_array(), hoch, n(2, 10.0 * k))?;
-            lichter.push(Light::point((o + Vec3::new(0.0, 2.0, 0.0)).to_array(), [1.0, 0.58, 0.25], (220.0 * k) as f32, Some(32.0)));
+            fx.run(s, &mut q.strahl[0], &Dose::new(o.to_array()).sized(0.5 + 0.8 * k).strong(0.3 + 0.7 * k), dt)?;
             *t += dt;
             if *t > 4.2 {
                 self.abblasen = None;
             }
         }
-        // ---- smoke out of the fresh holes
-        for (t, gr, p, d) in self.loecher.iter_mut() {
-            let f = rahmen(b, st, *gr);
-            *t -= dt;
-            if !optik && (*t * 9.0) as i64 != ((*t + dt) * 9.0) as i64 {
-                s.emit(w.dampf, f.transform_point(*p).to_array(), (f.rot.rotate(*d) + Vec3::new(0.0, 0.7, 0.0)).to_array(), 1)?;
+        for k in self.kurz.iter_mut() {
+            k.noch -= dt;
+            if !blick.optik {
+                let f = rahmen(b, st, k.gruppe);
+                let weg = f.rot.rotate(k.weg) + Vec3::new(0.0, 0.7, 0.0);
+                fx.run(s, &mut k.quelle, &Dose::towards(f.transform_point(k.ort).to_array(), weg.to_array()).sized(k.gross).strong(clamp(0.4 + k.noch, 0.0, 1.0)), dt)?;
             }
         }
-        self.loecher.retain(|x| x.0 > 0.0);
-        // ---- a helicopter: the air under its rotor drives the dust off in a ring; its hot exhaust
-        if let Some(f) = &b.luft {
-            let k = clamp(1.0 - st.ueber / 16.0, 0.0, 1.0) * clamp((st.rotor[1] - 0.55) / 0.4, 0.0, 1.0) * if st.luft { 1.0 } else { 0.35 };
-            let unten = l.pos.y - st.ueber + 0.2;
-            for i in 0..n(1, 95.0 * k) {
-                let (si, co) = physics::math::sincos(uhr * 61.0 + i as f64 * 2.4);
-                let r = (0.55 + 0.45 * sin(uhr * 17.0 + i as f64).abs()) * f.rotor_r;
-                s.emit(w.wirbel, [l.pos.x + co * r, unten, l.pos.z + si * r], [co, 0.12, si], 1)?;
-            }
-            if st.laeuft {
-                let z = n(0, 14.0);
-                let hinten = l.rot.rotate(Vec3::new(0.0, 0.25, -1.0)).to_array();
-                for p in &f.triebwerk {
-                    s.emit(w.auspuff, l.transform_point(*p).to_array(), hinten, z)?;
-                }
-            }
-            self.rest = rest;
-            return Ok(());
-        }
-        // ---- the exhaust and the dust behind the tracks
-        if st.laeuft {
-            let (a, c) = (n(0, 9.0 + 24.0 * st.gas), n(1, 11.0 * (st.tempo[0].abs().max(st.tempo[1].abs()) - 0.6).clamp(0.0, 8.0)));
-            let hinten = l.rot.rotate(Vec3::new(0.0, 0.75, -1.0)).to_array();
-            let [x, y, z] = auspuff(b);
-            for x in [-x, x] {
-                s.emit(w.auspuff, l.transform_point(Vec3::new(x, y, z)).to_array(), hinten, a)?;
-            }
-            let ende = b.achsen[0] + 0.5;
-            for k in 0..2 {
-                if st.tempo[k].abs() > 0.6 {
-                    let hier = b.spur_je[b.n() - 1];
-                    let (x, z) = (if k == 0 { hier } else { -hier }, if st.tempo[k] > 0.0 { -ende } else { ende });
-                    let d = l.rot.rotate(Vec3::new(0.0, 0.8, if st.tempo[k] > 0.0 { -1.0 } else { 1.0 }));
-                    s.emit(w.ketten, l.transform_point(Vec3::new(x, 0.34, z)).to_array(), d.to_array(), c)?;
-                }
-            }
-        }
-        self.rest = rest;
+        self.kurz.retain(|k| k.noch > 0.0);
         Ok(())
     }
+
+    /// a helicopter: the air under its rotor drives the dust off in a ring; its hot exhaust
+    fn schwebt(&mut self, s: &mut Scene, rauch: &mut Rauch, gel: &Gelaende, b: &Bauart, st: &Stand, blick: Blick) -> gpu::Result<()> {
+        let Some(f) = &b.luft else { return Ok(()) };
+        let (l, q, uhr) = (st.lage, &mut self.quellen, rauch.uhr);
+        let k = clamp(1.0 - st.ueber / 16.0, 0.0, 1.0) * clamp((st.rotor[1] - 0.55) / 0.4, 0.0, 1.0) * if st.luft { 1.0 } else { 0.35 };
+        let (ton, viel) = boden_staub(gel, l.pos.x, l.pos.z);
+        let n = q.wirbel.len();
+        for (i, quelle) in q.wirbel.iter_mut().enumerate() {
+            // (six places round it that wander, each blows outwards)
+            let (si, co) = physics::math::sincos(i as f64 / n as f64 * core::f64::consts::TAU + 0.7 * uhr + 0.9 * sin(uhr * 1.3 + 2.0 * i as f64));
+            let r = (0.72 + 0.16 * sin(uhr * 2.1 + 1.7 * i as f64)) * f.rotor_r;
+            let (x, z) = (l.pos.x + co * r, l.pos.z + si * r);
+            let y = gel.hoehe(x, z);
+            let d = Dose::towards([x, y + 0.3, z], [co, 0.10, si]).strong(k * (0.05 + 0.40 * viel)).over_ground(y).tinted(ton);
+            rauch.fx.run(s, quelle, &d, blick.dt)?;
+        }
+        if st.laeuft && blick.weit < AUSPUFF_WEIT {
+            let hinten = l.rot.rotate(Vec3::new(0.0, 0.25, -1.0)).to_array();
+            for (quelle, p) in q.auspuff.iter_mut().zip(&f.triebwerk) {
+                rauch.fx.run(s, quelle, &Dose::towards(l.transform_point(*p).to_array(), hinten).sized(1.5).strong(0.5), blick.dt)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// the exhaust, the dust behind the tracks and wheels
+    fn faehrt(&mut self, s: &mut Scene, fx: &mut Effects, gel: &Gelaende, b: &Bauart, st: &Stand, blick: Blick) -> gpu::Result<()> {
+        if !st.laeuft {
+            return Ok(());
+        }
+        let (l, q, dt) = (st.lage, &mut self.quellen, blick.dt);
+        if blick.weit < AUSPUFF_WEIT {
+            let hinten = l.rot.rotate(Vec3::new(0.0, 0.75, -1.0)).to_array();
+            let [x, y, z] = auspuff(b);
+            for (quelle, x) in q.auspuff.iter_mut().zip([-x, x]) {
+                fx.run(s, quelle, &Dose::towards(l.transform_point(Vec3::new(x, y, z)).to_array(), hinten).sized(1.1).strong(0.45 + 1.1 * st.gas), dt)?;
+            }
+        }
+        let ende = b.achsen[0] + 0.5;
+        for (k, quelle) in q.staub.iter_mut().enumerate() {
+            let v = st.tempo[k].abs();
+            if v > 0.6 && blick.weit < STAUB_WEIT {
+                let hier = b.spur_je[b.n() - 1];
+                let (x, z) = (if k == 0 { hier } else { -hier }, if st.tempo[k] > 0.0 { -ende } else { ende });
+                let d = l.rot.rotate(Vec3::new(0.0, 0.8, if st.tempo[k] > 0.0 { -1.0 } else { 1.0 }));
+                let o = l.transform_point(Vec3::new(x, 0.34, z));
+                let (ton, viel) = boden_staub(gel, o.x, o.z);
+                let schnell = clamp((v - 0.6) / 8.0, 0.0, 1.0);
+                let dose = Dose::towards(o.to_array(), d.to_array()).sized(0.8 + 0.5 * schnell).strong(1.9 * viel * (0.25 + 0.75 * schnell)).over_ground(gel.hoehe(o.x, o.z)).tinted(ton);
+                fx.run(s, quelle, &dose, dt)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// where a tank's motor is under its deck, in the hull's frame
+fn deck(b: &Bauart) -> Vec3 {
+    b.module.iter().find(|m| m.teil == Teil::Motor).map_or(Vec3::new(0.0, b.dach, b.mitte.z - 0.6 * b.halb.z), |m| Vec3::new(0.0, b.dach.min(m.hi.y + 0.15), 0.5 * (m.lo.z + m.hi.z)))
 }
 
 impl Teile {

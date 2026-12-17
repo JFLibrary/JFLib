@@ -1541,8 +1541,10 @@ impl Scene {
             self.origin = origin;
             self.full_dirty = true;
             self.punctual_dirty = true;
-            // (G7f) the particles die: their places are relative to it
-            self.clear_particles();
+            // (G7f) the particles die: their places are relative to it ((engine wave 1) the puffs live on: they keep the old one)
+            if let Some(p) = &mut self.particles {
+                p.ring.clear(self.time);
+            }
         }
     }
 
@@ -1859,8 +1861,6 @@ impl Scene {
         let x = &mut self.emitters[k];
         let (e, serial) = (x.e, x.serial);
         x.serial = x.serial.wrapping_add(m.count);
-        let rel = |p: [f64; 3]| if e.viewmodel { p } else { math::sub(p, origin) };
-        let (at, to) = (rel(m.at), rel(m.to.unwrap_or(m.at)));
         let until = time + (e.life[1] * m.life.max(1.0)) as f64;
         let Some(puff) = &e.puff else {
             // a plain disc or streak: its emitter scaled, each from its own place and time
@@ -1876,6 +1876,8 @@ impl Scene {
                 c[3] = (c[3] * m.strength).min(1.0);
             }
             let aim = particles::Aim::new(&f, m.dir);
+            let rel = |p: [f64; 3]| if e.viewmodel { p } else { math::sub(p, origin) };
+            let (at, to) = (rel(m.at), rel(m.to.unwrap_or(m.at)));
             let Some(p) = &mut self.particles else { return Ok(()) };
             p.ring.births(m.count, time, until, &mut |j, birth| {
                 let u = (j as f64 + 0.5) / m.count as f64;
@@ -1892,7 +1894,12 @@ impl Scene {
             self.smoke = Some(alloc::boxed::Box::new(crate::smoke::SceneSmoke::new(&self.dev, cap, time, self.frames.len())?));
         }
         let Some(p) = &mut self.smoke else { return Ok(()) };
-        let b = crate::smoke::Birth { emitter: &e, puff, aim: particles::Aim::new(&e, m.dir), emission: m, at, to, ground: m.ground.map(|g| g - origin[1]), wind: self.wind, time };
+        if !p.ring.alive(time) {
+            p.origin = origin;
+        }
+        let o = p.origin;
+        let b = crate::smoke::Birth { emitter: &e, puff, aim: particles::Aim::new(&e, m.dir), emission: m, at: math::sub(m.at, o), to: math::sub(m.to.unwrap_or(m.at), o),
+                                      ground: m.ground.map(|g| g - o[1]), wind: self.wind, time };
         p.ring.births(m.count, time, until, &mut |j, birth| crate::smoke::spawn(&b, serial.wrapping_add(j), j, birth));
         Ok(())
     }
@@ -1915,6 +1922,11 @@ impl Scene {
     /// its place in the ring, 1 for a streak, 0; sorted) and the ring of their records (32 u32 each; smoke::place reads one)
     pub fn smoke_buffers(&self) -> Option<(&Buffer, &Buffer)> {
         self.smoke.as_ref().map(|p| (p.list(), &p.ring.buf))
+    }
+
+    /// (engine wave 1; tests, tools) what the puffs' places are relative to (it stays while something lives, wherever the scene's goes)
+    pub fn smoke_origin(&self) -> [f64; 3] {
+        self.smoke.as_ref().map_or([0.0; 3], |p| p.origin)
     }
 
     /// (engine wave 1; tests, tools) the epoch of the puffs' clock: a record's birth counts microseconds from it

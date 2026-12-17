@@ -177,7 +177,7 @@ pub fn smoke_shots(dir: &str) -> i32 {
     let dt = 1.0 / 60.0;
     // name, effect, where, which way, size, the first and the last moment (s), how long it ran before
     let up = [0.0, 1.0, 0.0];
-    let list: [(&str, Effect, [f64; 3], [f64; 3], f64, [f64; 2], f64); 18] = [
+    let list: [(&str, Effect, [f64; 3], [f64; 3], f64, [f64; 2], f64); 19] = [
         ("chimney", Effect::Chimney, CHIMNEY, up, 1.0, [0.0, 8.0], 10.0), ("fire", Effect::Fire, [0.0, 0.1, 0.0], up, 1.2, [0.0, 2.0], 7.0),
         ("smoke", Effect::Smoke, [0.0, 0.2, 0.0], up, 1.0, [0.0, 6.0], 6.0), ("steam", Effect::Steam, [0.0, 1.0, 5.0], up, 1.0, [0.0, 1.5], 2.0),
         ("dust", Effect::Dust, [0.0, 0.3, 3.0], [-1.0, 0.6, 0.0], 1.0, [0.0, 2.0], 3.0), ("exhaust", Effect::Exhaust, [0.0, 1.4, 5.0], [-1.0, 0.5, 0.0], 1.0, [0.0, 1.5], 2.0),
@@ -186,7 +186,7 @@ pub fn smoke_shots(dir: &str) -> i32 {
         ("wash", Effect::Wash, [0.0, 0.2, 0.0], [-1.0, 0.1, 0.0], 1.0, [0.0, 2.0], 3.0), ("flare", Effect::Flare, [0.0, 1.0, 0.0], up, 1.0, [0.0, 1.0], 2.0),
         ("explosion", Effect::Explosion, [0.0, 0.1, 0.0], up, 1.0, [0.017, 5.0], 0.0), ("muzzle", Effect::Muzzle, [-3.0, 1.8, 4.0], [1.0, 0.0, 0.0], 1.2, [0.017, 1.6], 0.0),
         ("shot", Effect::Shot, [-1.0, 1.5, 9.5], [1.0, 0.0, 0.0], 1.0, [0.017, 0.5], 0.0), ("earth", Effect::Earth, [0.0, 0.0, 4.0], [0.2, 1.0, 0.1], 1.0, [0.017, 3.0], 0.0),
-        ("steel", Effect::Steel, [0.0, 1.5, 5.0], [0.4, 0.5, 0.8], 1.0, [0.017, 1.5], 0.0), ("chip", Effect::Chip, [0.0, 1.5, 9.5], [0.0, 0.4, 1.0], 1.0, [0.017, 0.8], 0.0)];
+        ("steel", Effect::Steel, [0.0, 1.5, 5.0], [0.4, 0.5, 0.8], 1.0, [0.017, 1.5], 0.0), ("blow", Effect::Blow, [0.0, 0.1, 3.0], up, 1.5, [0.017, 1.8], 0.0), ("chip", Effect::Chip, [0.0, 1.5, 9.5], [0.0, 0.4, 1.0], 1.0, [0.017, 0.8], 0.0)];
     for (name, x, at, dir_of, size, [from, to], before) in list {
         if only.as_ref().is_some_and(|n| !n.split(',').any(|n| n == name)) {
             continue;

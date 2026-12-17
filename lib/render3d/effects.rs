@@ -61,13 +61,15 @@ pub enum Effect {
     Earth,
     /// once: a blow on steel: sparks along its direction, a flash, a wisp of smoke
     Steel,
+    /// once: a ring of dust that a blow of air drives off over the ground (a metre; Dose::tint: the ground's colour)
+    Blow,
     /// once: a small blow on stone or wood: a puff of dust, splinters (a bullet's; Dose::tint: the colour)
     Chip,
 }
 
 impl Effect {
-    pub const ALL: [Effect; 18] = [Effect::Chimney, Effect::Fire, Effect::Smoke, Effect::Steam, Effect::Dust, Effect::Exhaust, Effect::Spray, Effect::Screen, Effect::Trail, Effect::Jet, Effect::Wash,
-                                   Effect::Flare, Effect::Explosion, Effect::Muzzle, Effect::Shot, Effect::Earth, Effect::Steel, Effect::Chip];
+    pub const ALL: [Effect; 19] = [Effect::Chimney, Effect::Fire, Effect::Smoke, Effect::Steam, Effect::Dust, Effect::Exhaust, Effect::Spray, Effect::Screen, Effect::Trail, Effect::Jet, Effect::Wash,
+                                   Effect::Flare, Effect::Explosion, Effect::Muzzle, Effect::Shot, Effect::Earth, Effect::Steel, Effect::Blow, Effect::Chip];
 }
 
 /// (engine wave 1) where and how much of an effect.  Made with `new` and changed field by field (it may grow)
@@ -83,6 +85,8 @@ pub struct Dose {
     pub size: f64,
     /// how much of it: more particles up to twice, beyond it denser
     pub strength: f64,
+    /// how much of its smoke and dust (its fire and sparks stay: a gunner wants to see where he hits)
+    pub smoke: f64,
     /// its smoke's and dust's colour against the effect's own
     pub tint: [f32; 3],
     /// the speed of what it comes from
@@ -94,7 +98,7 @@ pub struct Dose {
 
 impl Dose {
     pub const fn new(at: [f64; 3]) -> Dose {
-        Dose { at, dir: [0.0, 1.0, 0.0], from: None, size: 1.0, strength: 1.0, tint: [1.0; 3], carried: [0.0; 3], ground: None, slope: [0.0; 2] }
+        Dose { at, dir: [0.0, 1.0, 0.0], from: None, size: 1.0, strength: 1.0, smoke: 1.0, tint: [1.0; 3], carried: [0.0; 3], ground: None, slope: [0.0; 2] }
     }
 
     /// the same towards `dir`
@@ -108,6 +112,10 @@ impl Dose {
 
     pub const fn strong(self, strength: f64) -> Dose {
         Dose { strength, ..self }
+    }
+
+    pub const fn smoky(self, smoke: f64) -> Dose {
+        Dose { smoke, ..self }
     }
 
     pub const fn tinted(self, tint: [f32; 3]) -> Dose {
@@ -168,6 +176,14 @@ struct Layer {
     long: f64,
     /// it takes the dose's tint
     tinted: bool,
+}
+
+impl Layer {
+    /// how much of it comes: less of what is smoke when the dose wants less
+    fn share(&self, d: &Dose) -> f64 {
+        let shines = self.e.blend == ParticleBlend::Additive || self.e.puff.is_some_and(|p| p.glow[0][0] > 0.0);
+        if shines { 1.0 } else { d.smoke.clamp(0.0, 1.0) }
+    }
 }
 
 /// the light of an effect: colour, candela, where off the source along its way, how far it reaches (m), how long it lasts when it happens once
@@ -260,10 +276,10 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
     let s = 1000 + 16 * x as u32;
     match x {
         Effect::Chimney => {
-            add(Many::Second(6.0), Way::Up, 0.15, true, puff(s, Sheet::Wisp, |e, p| {
+            add(Many::Second(8.0), Way::Up, 0.15, true, puff(s, Sheet::Wisp, |e, p| {
                 (e.life, e.speed, e.spread, e.radius) = ([6.0, 11.0], [0.9, 1.5], 0.16, 0.10);
                 (e.size, e.gravity, e.drag) = ([0.55, 4.6], -0.26, 0.55);
-                e.color = [[0.44, 0.45, 0.48, 0.80], [0.56, 0.58, 0.61, 0.0]];
+                e.color = [[0.68, 0.69, 0.72, 0.93], [0.76, 0.77, 0.80, 0.0]];
                 (p.grow, p.fade, p.thin, p.swirl, p.shade, p.through) = (0.85, [0.04, 0.25], 0.35, [0.55, 0.8], 0.45, 1.5);
                 p.turn = [0.05, 0.35];
             }));
@@ -350,7 +366,7 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
                 (e.life, e.speed, e.spread, e.radius) = ([1.4, 4.2], [0.1, 0.7], 3.1, 0.16);
                 (e.size, e.gravity, e.drag) = ([0.80, 4.0], -0.06, 0.9);
                 e.color = [[0.78, 0.78, 0.77, 0.50], [0.82, 0.82, 0.82, 0.0]];
-                (p.grow, p.fade, p.thin, p.swirl, p.shade, p.through) = (0.55, [0.02, 0.2], 0.6, [0.35, 1.0], 0.3, 1.5);
+                (p.grow, p.fade, p.thin, p.swirl, p.shade, p.through) = (0.55, [0.02, 0.2], 0.4, [0.22, 1.0], 0.3, 1.5);
                 p.turn = [0.1, 0.6];
             }));
         }
@@ -374,11 +390,11 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
             }));
         }
         Effect::Flare => {
-            add(Many::Second(64.0), Way::Along, 0.1, false, puff(s, Sheet::Fire, |e, p| {
+            add(Many::Second(84.0), Way::Along, 0.1, false, puff(s, Sheet::Fire, |e, p| {
                 (e.life, e.speed, e.spread, e.radius) = ([0.22, 0.60], [8.0, 17.0], 0.11, 0.12);
-                (e.size, e.gravity, e.drag) = ([0.75, 2.3], -2.0, 2.0);
+                (e.size, e.gravity, e.drag) = ([0.9, 2.9], -2.0, 2.0);
                 e.color = [[0.04, 0.035, 0.03, 0.22], [0.03, 0.03, 0.03, 0.35]];
-                p.glow = [[9.0, 5.8, 1.9], [4.4, 2.1, 0.4]];
+                p.glow = [[6.0, 3.6, 1.0], [2.8, 1.25, 0.2]];
                 (p.cool, p.grow, p.fade, p.thin, p.upright, p.swirl, p.shade) = ([0.0, 0.5], 0.7, [0.05, 0.45], 0.3, true, [0.2, 9.0], 0.0);
             }));
             add(Many::Second(14.0), Way::Along, 0.5, false, streak(s + 1, true, |e| {
@@ -386,7 +402,7 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
                 (e.size, e.gravity, e.drag) = ([0.034, 0.016], 4.5, 0.8);
                 e.color = [[18.0, 7.5, 1.5, 1.0], [5.0, 0.9, 0.05, 0.0]];
             }));
-            add(Many::Second(5.5), Way::Along, 3.2, true, puff(s + 2, Sheet::Smoke, |e, p| {
+            add(Many::Second(9.0), Way::Along, 2.2, true, puff(s + 2, Sheet::Smoke, |e, p| {
                 (e.life, e.speed, e.spread, e.radius) = ([2.5, 5.5], [3.0, 6.0], 0.22, 0.35);
                 (e.size, e.gravity, e.drag) = ([1.3, 5.5], -0.9, 0.8);
                 e.color = [rgba(SMOKE_BLACK[0], 0.85), rgba(SMOKE_BLACK[1], 0.0)];
@@ -529,6 +545,14 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
             }));
             glow = Some(Glow { color: [1.0, 0.72, 0.42], candela: 60.0, ahead: 0.3, range: 14.0, lasts: 0.08 });
         }
+        Effect::Blow => {
+            add(Many::Once(12.0), Way::Up, 0.0, true, puff(s, Sheet::Dust, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([0.8, 2.0], [2.0, 7.5], 1.57, 0.4);
+                (e.size, e.gravity, e.drag) = ([0.8, 3.2], 0.8, 2.6);
+                e.color = [[0.46, 0.40, 0.31, 0.50], [0.50, 0.45, 0.36, 0.0]];
+                (p.grow, p.fade, p.thin, p.swirl, p.shade) = (0.5, [0.08, 0.2], 0.35, [0.3, 1.2], 0.35);
+            }));
+        }
         Effect::Chip => {
             add(Many::Once(2.0), Way::Along, 0.03, true, puff(s, Sheet::Dust, |e, p| {
                 (e.life, e.speed, e.spread, e.radius) = ([0.4, 1.0], [0.6, 3.4], 0.5, 0.03);
@@ -622,7 +646,8 @@ impl Effects {
         if !(dt > 0.0 && d.strength > 0.0 && d.size > 0.0) {
             return Ok(());
         }
-        let dt = dt.min(1.0);
+        // (a source found running, its smoke there already: as much as half a minute at once)
+        let dt = dt.min(30.0);
         src.age += dt;
         let m = self.of(src.effect)?;
         let more = d.strength.min(2.0) * self.share;
@@ -636,7 +661,7 @@ impl Effects {
                 Many::Metre(n) => n * way / d.size,
                 Many::Once(_) => continue,
             };
-            src.rest[k] += rate * more;
+            src.rest[k] += rate * more * l.share(d);
             let n = math::floor(src.rest[k]);
             src.rest[k] -= n;
             emit(s, *id, l, d, n as u32, dt, dense)?;
@@ -664,7 +689,7 @@ impl Effects {
         for (k, (id, l)) in m.layers.iter().enumerate() {
             let Many::Once(n) = l.many else { continue };
             // (what is left of a particle comes as often)
-            let n = n * more;
+            let n = n * more * l.share(d);
             let left = (hash(self.count.wrapping_mul(31).wrapping_add(k as u32)) >> 8) as f64 / (1u32 << 24) as f64;
             let n = math::floor(n) + if left < n - math::floor(n) { 1.0 } else { 0.0 };
             emit(s, *id, l, d, n as u32, 0.0, dense)?;

@@ -1165,7 +1165,7 @@ impl Szene {
         let bank = crate::bild_bank::Teile::neu(&mut r, &mut s, &welt)?;
         // (the training area's vehicles, then its ground: nothing of them is in the town)
         let (panzer, munster) = match &self.gelaende {
-            Some(g) => (Some(crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt)?), Some(crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?)),
+            Some(g) => (Some(crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt, g, q.smoke.as_ref())?), Some(crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?)),
             None => (None, None),
         };
         let origin = Origin::default();
@@ -1384,7 +1384,7 @@ impl Szene {
             l.setzen(&mut g.r, &mut g.s, &leben.leute, leben.takt)?;
         }
         if let Some(p) = g.panzer.as_mut() {
-            p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer)?;
+            p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer, self.bild.ansicht.eye)?;
         }
         if let Some(m) = g.munster.as_mut() {
             m.setzen(&mut g.s, &leben.munster, self.bild.ansicht.eye)?;

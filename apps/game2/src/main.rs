@@ -60,6 +60,7 @@ mod bild_bank;
 mod bild_leute;
 mod bild_munster;
 mod bild_panzer;
+mod bild_rauch;
 mod bild_verkehr;
 mod bilder;
 mod bilder_verkehr;

@@ -43,6 +43,8 @@ struct Smoke {
     limits: vec4f,
     // per Sheet (smoke_sheet.rs) the layer of its first picture in x
     first: array<vec4u, 8>,
+    // from the scene's origin to the one the records were made with (the origin follows the camera, what lives stays where it is)
+    moved: vec4f,
 }
 
 // draw.wgsl's
@@ -234,7 +236,7 @@ fn place(p: Puff, age: f32) -> vec3f {
         let soft = 0.25 * half;
         at.y = low + 0.5 * (d + sqrt(d * d + soft * soft));
     }
-    return at;
+    return at + smoke.moved.xyz;
 }
 
 // ---------------------------------------------------------------- what can be seen of them

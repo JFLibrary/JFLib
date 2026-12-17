@@ -1,0 +1,75 @@
+// bild_rauch -- (engine wave 1) the game's smoke, dust and fire out of render3d's ready-made effects (effects.rs): what both parts share
+//
+//   Rauch      the effects of a scene, its clock (the game's time, going on only), the lights of what burns together with the scene's own
+//   WIND_*     the wind that takes the smoke along
+//   boden_staub  (Munster) the colour of the ground's dust and how much of it there is, by what grows there
+
+use alloc::vec::Vec;
+
+use game2_core::munster::Gelaende;
+use game2_core::spiel::DT;
+use physics::math::clamp;
+use render3d::effects::{Effect, Effects};
+use render3d::{Light, Scene};
+
+/// the wind (m/s along x and z): a light one over the heath, hardly any in the town
+pub const WIND_HEIDE: [f32; 2] = [1.9, -0.8];
+
+/// the most lights of smoke and fire at once
+const LICHTER: usize = 10;
+
+pub struct Rauch {
+    pub fx: Effects,
+    /// the scene's clock and the game's tick it last saw
+    pub uhr: f64,
+    takt: f64,
+    /// the scene's own lights (lamps): those of the fires join them
+    lampen: Vec<Light>,
+    leuchtet: bool,
+}
+
+impl Rauch {
+    pub fn neu(s: &mut Scene, teilchen: u32, fein: Option<&render3d::SmokeDetail>, effekte: &[Effect], wind: [f32; 2]) -> gpu::Result<Rauch> {
+        s.set_particles(teilchen)?;
+        s.set_wind(wind);
+        Ok(Rauch { fx: Effects::new(s, fein, effekte)?, uhr: 0.0, takt: f64::NAN, lampen: s.lights().to_vec(), leuchtet: false })
+    }
+
+    /// the first picture of it is still to come
+    pub fn erstes(&self) -> bool {
+        !self.takt.is_finite()
+    }
+
+    /// the clock goes on to a tick of the game -> the seconds since the last picture (a script's run draws seldom: what was in the air
+    /// then has gone meanwhile), at most a quarter of one to make smoke for
+    pub fn weiter(&mut self, s: &mut Scene, takt: f64) -> (f64, f64) {
+        let lang = if self.takt.is_finite() { clamp((takt - self.takt) * DT, 0.0, 60.0) } else { 0.0 };
+        self.takt = takt;
+        self.uhr += lang;
+        s.set_time(self.uhr);
+        (lang, lang.min(0.25))
+    }
+
+    /// the end of a frame's smoke: what flies on, the lights of what burns into the scene
+    pub fn lichter(&mut self, s: &mut Scene, lang: f64, auge: [f64; 3]) -> gpu::Result<()> {
+        let mut l = self.fx.frame(s, lang, auge, LICHTER)?;
+        if !l.is_empty() || self.leuchtet {
+            self.leuchtet = !l.is_empty();
+            l.splice(0..0, self.lampen.iter().copied());
+            s.set_lights(&l)?;
+        }
+        Ok(())
+    }
+}
+
+/// (Munster) the dust of the ground at a place: its colour against the effects' own (dry sand), how much of it there is (0 .. 1)
+pub fn boden_staub(g: &Gelaende, x: f64, z: f64) -> ([f32; 3], f64) {
+    if g.beton_da(x, z) {
+        return ([0.95, 1.0, 1.15], 0.12);
+    }
+    let [heide, gras, sand, erde] = g.boden(x, z).map(|v| v as f64 / 255.0);
+    let wie_viel = 0.30 * heide + 0.36 * gras + 1.0 * sand + 0.72 * erde;
+    let k = (heide + gras + sand + erde).max(1e-3);
+    let misch = |c: [f64; 4]| ((c[0] * heide + c[1] * gras + c[2] * sand + c[3] * erde) / k) as f32;
+    ([misch([0.80, 0.88, 1.12, 0.62]), misch([0.76, 0.86, 1.08, 0.56]), misch([0.80, 0.78, 1.00, 0.50])], clamp(wie_viel, 0.0, 1.0))
+}

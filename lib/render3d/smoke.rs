@@ -181,7 +181,7 @@ pub(crate) struct Birth<'a> {
     pub puff: &'a Puff,
     pub aim: Aim,
     pub emission: &'a Emission,
-    /// `at` and `to` relative to the scene's origin, the ground there
+    /// `at` and `to` relative to the records' origin, the ground there
     pub at: V3,
     pub to: V3,
     pub ground: Option<f64>,
@@ -254,7 +254,7 @@ pub(crate) fn spawn(b: &Birth, serial: u32, j: u32, birth: u32) -> [u32; WORDS] 
      halves(p.shade, 0.0), halves(p.through, 0.0), halves(q[0], q[1]), halves(q[2], 0.0)]
 }
 
-/// (tests and tools) where a record is at this age (s), relative to the origin, as smoke.wgsl's `place` computes it, in f64: gravity along
+/// (tests and tools) where a record is at this age (s), relative to what it was made with (Scene::smoke_origin), as smoke.wgsl's `place` computes it, in f64: gravity along
 /// -y and a linear drag towards the wind, v' = -k (v - w) + g, in closed form; the swirl, four waves of its phases each across its own
 /// direction, that grows in with 1 - e^(-rate t); lifted off the ground by a smooth maximum
 pub fn place(rec: &[u32], age: f64) -> V3 {
@@ -498,7 +498,7 @@ pub(crate) struct RendererSmoke {
 // ---------------------------------------------------------------- the scene's part
 
 /// bytes of smoke.wgsl's Smoke, of a Ready
-const BLOCK_BYTES: u64 = 512;
+const BLOCK_BYTES: u64 = 528;
 const READY_BYTES: u64 = 160;
 /// the list's head (a VkDrawIndirectCommand)
 const HEAD_BYTES: u64 = 16;
@@ -524,6 +524,8 @@ pub(crate) struct SceneSmoke {
     /// the time of the last frame that went out, of the one prepared
     seen: Option<f64>,
     now: f64,
+    /// what the records' places are relative to: the scene's origin when something was born and nothing lived
+    pub origin: V3,
 }
 
 /// a scene's settings for its smoke
@@ -594,6 +596,7 @@ impl SceneSmoke {
             streaks: false,
             seen: None,
             now,
+            origin: [0.0; 3],
         })
     }
 
@@ -676,6 +679,7 @@ impl SceneSmoke {
         for (k, f) in sheets.first.iter().enumerate() {
             w[96 + 4 * k] = f32::from_bits(*f);
         }
+        w[128..132].copy_from_slice(&v4(math::sub(self.origin, fr.origin), 0.0));
         let st = match &self.stage[slot] {
             Some(b) => b,
             None => self.stage[slot].insert(dev.create_buffer(&BufferDesc { size: BLOCK_BYTES + HEAD_BYTES, usage: BufferUsage::NONE, memory: MemoryKind::Upload })?),

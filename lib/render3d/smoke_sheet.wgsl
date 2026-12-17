@@ -241,7 +241,7 @@ fn puff(p: vec3f, q: vec3f, t: f32) -> vec2f {
             let c = cloud(q, 0.17);
             let body = 1.0 - length(q) / 0.66;
             let d = body * 0.9 + c * 1.5 - 0.10 - 0.25 * t;
-            return vec2f(smoothstep(0.0, 1.0, d) * 3.6 * rim, 0.0);
+            return vec2f(smoothstep(0.0, 0.9, d) * 5.0 * rim, 0.0);
         }
         case DUST: {
             let c = cloud(q, 0.2) * 0.8 + (lumps(p, q, 0.24, t) - 0.52) * 1.0;
@@ -276,8 +276,8 @@ fn puff(p: vec3f, q: vec3f, t: f32) -> vec2f {
             let a = textureSampleLevel(noise, wrap, s * 0.85 + o, 0.0).y;
             let b = textureSampleLevel(noise, wrap, s * 1.6 + o.zxy, 0.0).y;
             let body = 1.0 - length(p) / 0.85;
-            let d = smoothstep(0.74, 0.86, a + 0.10 * body) + 0.7 * smoothstep(0.80, 0.90, b + 0.08 * body);
-            return vec2f((d * 9.0 + 0.35 * max(body, 0.0)) * smoothstep(0.0, 0.5, body) * rim, 0.0);
+            let d = smoothstep(0.80, 0.90, a + 0.12 * body) + 0.7 * smoothstep(0.84, 0.93, b + 0.10 * body);
+            return vec2f((d * 11.0 + 0.6 * max(body, 0.0)) * smoothstep(0.0, 0.5, body) * rim, 0.0);
         }
     }
 }
