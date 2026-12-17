@@ -1,0 +1,55 @@
+// (Experiment) Panzerung und innere Teile des BMP-3 (PANZER.md): die Dicken in Millimetern, das Aluminium als Stahl gerechnet.  Von vorn wirkt die Wanne
+// wie 50 bis 60 mm (35 mm mit einer vorgesetzten Platte von 12 mm): der flache Bug hat dafür 25 mm bei 66 Grad, der Unterbug 35 mm bei 56 Grad; das
+// Schwallbrett ist eingerechnet.  Flanke und Turm laufen schräg zu: in Schichten geteilt, die Schräge steckt in der Dicke.  Die Schürzen sind Gummi.
+let KOERPER = [
+  // ---- die Wanne: das Prisma zwischen den Ketten mit dem Bug; darauf das erhöhte Motordeck
+  {gruppe: "wanne", art: "zy", von: -1.100, bis: 1.100, punkte: [[-3.240, 0.660], [-3.060, 0.450], [2.400, 0.450], [3.420, 1.140], [2.250, 1.660], [-3.240, 1.660]],
+   platten: ["Heck unten", "Wannenboden", "Unterbug", "Bugplatte", "Wannendach", "Heck"], dicke: [12, 10, 35, 25, 10, 12], seite: 15, seitenname: "Wannenseite unten"},
+  {gruppe: "wanne", art: "xz", von: 1.660, bis: 1.760, punkte: [[-1.225, -3.240], [1.225, -3.240], [1.225, -0.840], [-1.225, -0.840]],
+   platten: ["Heck", "Motordeck", "Motordeck", "Motordeck"], dicke: [12, 18, 10, 18], seite: 10, seitenname: "Motordeck"},
+  // ---- über den Ketten links und rechts: unten senkrecht, die Schultern vorn mit den MGs
+  {gruppe: "wanne", art: "zy", von: 1.100, bis: 1.550, punkte: [[-3.240, 1.080], [2.920, 1.080], [2.818, 1.330], [-3.240, 1.330]],
+   platten: ["Wannenboden", "Schulterplatte", "Wannendach", "Heck"], dicke: [10, 45, 10, 12], seite: 18, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.550, bis: -1.100, punkte: [[-3.240, 1.080], [2.920, 1.080], [2.818, 1.330], [-3.240, 1.330]],
+   platten: ["Wannenboden", "Schulterplatte", "Wannendach", "Heck"], dicke: [10, 45, 10, 12], seite: 18, seitenname: "Wannenseite"},
+  // die geneigte Flanke in drei Schichten
+  {gruppe: "wanne", art: "xz", von: 1.330, bis: 1.440, punkte: [[-1.503, -3.240], [1.503, -3.240], [1.503, 2.780], [-1.503, 2.780]],
+   platten: ["Heck", "Wannenseite", "Bugplatte", "Wannenseite"], dicke: [12, 20, 50, 20], seite: 10, seitenname: "Wannendach"},
+  {gruppe: "wanne", art: "xz", von: 1.440, bis: 1.550, punkte: [[-1.410, -3.240], [1.410, -3.240], [1.410, 2.620], [-1.410, 2.620]],
+   platten: ["Heck", "Wannenseite", "Bugplatte", "Wannenseite"], dicke: [12, 20, 50, 20], seite: 10, seitenname: "Wannendach"},
+  {gruppe: "wanne", art: "xz", von: 1.550, bis: 1.660, punkte: [[-1.317, -3.240], [1.317, -3.240], [1.317, 2.375], [-1.317, 2.375]],
+   platten: ["Heck", "Wannenseite", "Bugplatte", "Wannenseite"], dicke: [12, 20, 50, 20], seite: 10, seitenname: "Wannendach"},
+  // ---- der Turm, ein Kegelstumpf in fünf Schichten; vor der Front in den unteren drei die Schottplatte
+  {gruppe: "turm", art: "xz", von: 0.030, bis: 0.160, punkte: [[-0.459, -1.107], [0.459, -1.107], [1.107, -0.459], [1.107, 0.459], [0.459, 1.107], [-0.459, 1.107], [-1.107, 0.459], [-1.107, -0.459]],
+   platten: ["Turmheck", "Turmseite", "Turmseite", "Turmfront", "Turmfront", "Turmfront", "Turmseite", "Turmseite"], dicke: [20, 25, 25, 55, 55, 55, 25, 25], seite: 12, seitenname: "Turmboden"},
+  {gruppe: "turm", art: "xz", von: 0.160, bis: 0.290, punkte: [[-0.444, -1.072], [0.444, -1.072], [1.072, -0.444], [1.072, 0.444], [0.444, 1.072], [-0.444, 1.072], [-1.072, 0.444], [-1.072, -0.444]],
+   platten: ["Turmheck", "Turmseite", "Turmseite", "Turmfront", "Turmfront", "Turmfront", "Turmseite", "Turmseite"], dicke: [20, 25, 25, 55, 55, 55, 25, 25], seite: 12, seitenname: "Turmdach"},
+  {gruppe: "turm", art: "xz", von: 0.290, bis: 0.420, punkte: [[-0.412, -0.995], [0.412, -0.995], [0.995, -0.412], [0.995, 0.412], [0.412, 0.995], [-0.412, 0.995], [-0.995, 0.412], [-0.995, -0.412]],
+   platten: ["Turmheck", "Turmseite", "Turmseite", "Turmfront", "Turmfront", "Turmfront", "Turmseite", "Turmseite"], dicke: [20, 25, 25, 50, 55, 50, 25, 25], seite: 12, seitenname: "Turmdach"},
+  {gruppe: "turm", art: "xz", von: 0.420, bis: 0.550, punkte: [[-0.380, -0.917], [0.380, -0.917], [0.917, -0.380], [0.917, 0.380], [0.380, 0.917], [-0.380, 0.917], [-0.917, 0.380], [-0.917, -0.380]],
+   platten: ["Turmheck", "Turmseite", "Turmseite", "Turmfront", "Turmfront", "Turmfront", "Turmseite", "Turmseite"], dicke: [20, 25, 25, 45, 45, 45, 25, 25], seite: 12, seitenname: "Turmdach"},
+  {gruppe: "turm", art: "xz", von: 0.550, bis: 0.625, punkte: [[-0.331, -0.800], [0.331, -0.800], [0.800, -0.331], [0.800, 0.331], [0.331, 0.800], [-0.331, 0.800], [-0.800, 0.331], [-0.800, -0.331]],
+   platten: ["Turmdach", "Turmdach", "Turmdach", "Turmdach", "Turmdach", "Turmdach", "Turmdach", "Turmdach"], dicke: [20, 20, 20, 30, 30, 30, 20, 20], seite: 12, seitenname: "Turmdach"},
+  // ---- auf dem Dach: die Optik des Richtschützen, die Kuppel mit dem Sehrohr
+  {gruppe: "turm", art: "zy", von: 0.255, bis: 0.605, punkte: [[0.110, 0.600], [0.500, 0.600], [0.500, 0.892], [0.210, 0.892], [0.110, 0.830]],
+   platten: ["Turmdach", "Optikfenster", "Optikkasten", "Optikkasten", "Optikkasten"], dicke: [12, 8, 12, 12, 12], seite: 12, seitenname: "Optikkasten"},
+  {gruppe: "turm", art: "xz", von: 0.610, bis: 0.790, punkte: [[-0.538, -0.510], [-0.282, -0.510], [-0.100, -0.328], [-0.100, -0.072], [-0.282, 0.110], [-0.538, 0.110], [-0.720, -0.072], [-0.720, -0.328]],
+   platten: ["Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel"], dicke: [20, 20, 20, 20, 20, 20, 20, 20], seite: 12, seitenname: "Kuppel"},
+  {gruppe: "turm", art: "zy", von: -0.515, bis: -0.305, punkte: [[0.055, 0.630], [0.255, 0.630], [0.255, 0.990], [0.055, 0.990]],
+   platten: ["Turmdach", "Sehrohr", "Sehrohr", "Sehrohr"], dicke: [12, 8, 8, 8], seite: 8, seitenname: "Sehrohr"},
+  // ---- die Wiege im Schlitz
+  {gruppe: "rohr", art: "zy", von: -0.262, bis: 0.262, punkte: [[0.000, -0.160], [0.300, -0.156], [0.420, -0.108], [0.420, 0.110], [0.300, 0.165], [0.000, 0.185]],
+   platten: ["Blende unten", "Blende unten", "Blende", "Blende oben", "Blende oben", "Blende"], dicke: [25, 40, 50, 40, 25, 30], seite: 30, seitenname: "Blende"},
+]
+let MODULE = [
+  // hinten unter dem Gang liegt der flache Motor, dahinter quer das Getriebe
+  {name: "motor", gruppe: "wanne", lo: [-0.780, 0.500, -2.480], hi: [0.780, 1.000, -1.400]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.960, 0.520, -3.020], hi: [0.960, 1.000, -2.580]},
+  // der Kraftstoff im Bug vor dem Fahrer
+  {name: "tank", gruppe: "wanne", lo: [-0.880, 0.820, 2.300], hi: [0.880, 1.320, 2.860]},
+  // die Granaten im Karussell unter dem Turm, daneben der Vorrat der 30 mm: alles offen im Kampfraum
+  {name: "munition", gruppe: "wanne", lo: [-0.740, 0.470, -0.280], hi: [0.740, 0.860, 1.180], abblasen: false},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.770, 0.034, -0.770], hi: [0.770, 0.110, 0.770]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.220, -0.115, -0.740], hi: [0.200, 0.115, 0.390]},
+  {name: "optik", gruppe: "turm", lo: [0.280, 0.630, 0.140], hi: [0.580, 0.845, 0.470]},
+]

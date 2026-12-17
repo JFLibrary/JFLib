@@ -1,0 +1,69 @@
+// (Experiment) Die Maße des Schützenpanzers BMP-3: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
+// Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// Das Vorbild: 7,10 m lang mit den Rohren (die Wanne 6,70 m), 3,30 m breit, das Dach des Turms auf 2,30 m, der Scheinwerfer des Kommandanten auf
+// 2,65 m, Auflage der Kette 4,06 m, Spur 2,76 m, Bodenfreiheit 0,45 m.
+let NAME = "BMP-3"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk: sechs Doppelrollen je Seite an Drehstäben, das Triebrad hinten, das Leitrad vorn, drei Stützrollen
+let ACHSEN_Z = [2.030, 1.218, 0.406, -0.406, -1.218, -2.030]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.310
+let ROLLE_Y = 0.380
+let AUS = 0.12
+let EIN = 0.17
+let SPUR = 1.380
+let ARM = 0.300
+let ARM_X = 1.160
+let ARM_Y = 0.560
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 380 mm breit, mit einem Bolzen je Glied
+let GLIEDER = 87
+let TEILUNG = 0.150
+let KETTENBREITE = 0.380
+let BOLZEN_Y = 0.040
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.012
+let ZAEHNE = 12
+let TRIEB = [-2.760, 0.720]
+let LEIT = [2.766, 0.700]
+let LEIT_R = 0.260
+let STUETZROLLEN = [[1.520, 0.862, 0.090], [-0.060, 0.862, 0.090], [-1.620, 0.862, 0.090]]
+
+// ---- Wanne, Turm, Rohr.  In der Wiege liegen drei Waffen nebeneinander: in der Mitte die 100 mm, rechts daneben die 30 mm (die Hauptwaffe des
+// Spiels: ihre Mündung steht zuerst), links das MG
+let DACH = 1.660
+let TURM_X = 0.0
+let TURM_Z = 0.450
+let ZAPFEN = [0.345, 0.720]
+let MUENDUNG = 2.650
+let MUENDUNGEN = [[-0.158, 0.012, 2.650], [0.0, 0.0, 2.540]]
+let RUECKLAUF = 0.180
+let KUPPEL = [-0.410, -0.200]
+let KUPPEL_Y = 0.750
+let LUKE = [-0.410, 0.756, -0.500, 0, 110]
+let ANTENNEN = [[0.480, 0.612, -0.600]]
+let ANTENNEN_AM_TURM = true
+let SEHSCHLITZ = [0.0, 1.712, 2.130]
+let OPTIK = [0.430, 0.405, -0.205]
+let TURM_MG = [0.150, 0.020, 0.640]
+let BUG_MG = [1.300, 1.270, 2.800]
+let WANNE_MITTE = [0.0, 1.130, 0.060]
+let WANNE_HALB = [1.640, 0.630, 3.300]
+let TURM_MITTE = [0.0, 0.350, 0.0]
+let TURM_HALB = [1.120, 0.300, 1.120]
+
+// ---- die Gelenke: die zwei Türen im Heck und über dem Gang auf dem Motor die zwei Dachluken, durch die der Trupp hinausklettert
+let GELENKE = [
+  {name: "tuer links", an: "wanne", ort: [0.478, 1.030, -3.268], achse: [0, -1, 0], art: "dreh", von: 0, bis: 112, ruhe: 0, tempo: 90, nutzen: "tuer"},
+  {name: "tuer rechts", an: "wanne", ort: [-0.478, 1.030, -3.268], achse: [0, 1, 0], art: "dreh", von: 0, bis: 112, ruhe: 0, tempo: 90, nutzen: "tuer"},
+  {name: "luke links", an: "wanne", ort: [0.482, 1.782, -2.225], achse: [0, 0, -1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 75, nutzen: "luke"},
+  {name: "luke rechts", an: "wanne", ort: [-0.482, 1.782, -2.225], achse: [0, 0, 1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 75, nutzen: "luke"},
+]
+// (die Lenkflugkörper kommen aus dem Rohr der 100 mm)
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let NEBEL = [[0.812, 0.560, 0.812, 45, 45], [0.944, 0.560, 0.654, 56, 45], [1.044, 0.560, 0.474, 67, 45], [-0.812, 0.560, 0.812, -45, 45], [-0.944, 0.560, 0.654, -56, 45], [-1.044, 0.560, 0.474, -67, 45]]
+let INSASSEN = []
