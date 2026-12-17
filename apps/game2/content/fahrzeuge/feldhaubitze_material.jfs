@@ -1,0 +1,28 @@
+// (Munster) Die Materialien nur der Feldhaubitze 155: der Dreifarb-Fleckentarn, seine drei Farben allein (Rohr, Holme, Räder, Kleinteile), die
+// Geschosse und Ladungen neben ihr, die Fluchtstäbe; für die Wracks angesengt, ausgebrannt, Asche.  Das Übrige: panzer_material.jfs
+let _defs = [
+  ["feldhaubitze_tarn", {texture: "camo_nato", color: "#4c553b", color2: "#594737", tile: 3.0, wear: 0.46, seed: 301}],
+  ["feldhaubitze_gruen_lack", {texture: "armor_paint", color: "#4c553b", tile: 2.0, wear: 0.30, seed: 302}],
+  ["feldhaubitze_braun_lack", {texture: "armor_paint", color: "#594737", tile: 2.0, wear: 0.30, seed: 303}],
+  ["feldhaubitze_schwarz_lack", {texture: "armor_paint", color: "#1b1b19", tile: 2.0, wear: 0.28, seed: 304}],
+  ["feldhaubitze_reifen", {texture: "plaster", color: "#2b2a27", tile: 0.6, wear: 0.35, seed: 305}],
+  ["feldhaubitze_gummi", {color: "#1c1c1a", roughness: 0.92}],
+  ["feldhaubitze_sitz", {texture: "linen", color: "#33372c", tile: 0.4, wear: 0.35, count: 64, seed: 306}],
+  ["feldhaubitze_motor", {texture: "cast_iron", color: "#63665f", tile: 0.4, wear: 0.45, seed: 307}],
+  ["feldhaubitze_blank", {texture: "cast_iron", color: "#8f8d86", tile: 0.4, wear: 0.15, seed: 308}],        // Kolben, Gleitbahnen, der Verschluss
+  ["feldhaubitze_geschoss", {texture: "armor_paint", color: "#56603c", tile: 0.8, wear: 0.15, seed: 309}],
+  ["feldhaubitze_gelb", {texture: "paint", color: "#b59a3a", tile: 0.5, wear: 0.25, seed: 310}],              // der Ring am Geschoss, die Zünder
+  ["feldhaubitze_kupfer", {texture: "brass", color: "#a86a3c", tile: 0.2, wear: 0.3, seed: 311}],             // das Führungsband
+  ["feldhaubitze_ladung", {color: "#8f7c5a", roughness: 0.8}],
+  ["feldhaubitze_huelse", {texture: "armor_paint", color: "#5c5f45", tile: 0.7, wear: 0.25, seed: 312}],      // die Behälter der Ladungen
+  ["feldhaubitze_kiste_holz", {texture: "oak", color: "#77704a", tile: 0.8, wear: 0.55, seed: 313}],
+  ["feldhaubitze_rot", {texture: "paint", color: "#a3352a", tile: 0.4, wear: 0.4, seed: 314}],                // Fluchtstäbe
+  ["feldhaubitze_orange", {color: "#c96a1e", roughness: 0.3}],
+  // ---- die Wracks
+  ["feldhaubitze_angebrannt_tarn", {texture: "burnt", color: "#4c553b", color2: "#594737", tile: 2.6, wear: 0.44, seed: 315}],
+  ["feldhaubitze_ausgebrannt_tarn", {texture: "burnt", color: "#4a4635", color2: "#57402e", tile: 2.2, wear: 0.86, seed: 316}],
+  ["feldhaubitze_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 317}],
+  ["feldhaubitze_asche", {texture: "plaster", color: "#45413c", tile: 0.4, wear: 0.9, seed: 318}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

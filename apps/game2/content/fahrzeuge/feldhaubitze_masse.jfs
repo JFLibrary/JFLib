@@ -1,0 +1,87 @@
+// (Munster) Die Maße der gezogenen Feldhaubitze 155 mm nach dem Vorbild der FH155-1: was PANZER.md und FAHRZEUG.md verlangen („Gezogen“), dazu ein
+// paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, z = 0 die Achse der
+// großen Räder, vorn +z ist, wohin sie SCHIESST; gezogen wird sie nach hinten, an der Öse am Ende der Holme (−z), das Rohr über die Holme gedreht.
+// Feuerbereit 12,3 m lang (Rohr vorn, Holme gespreizt), auf dem Marsch 9,3 m, 2,17 m breit.
+let NAME = "Feldhaubitze 155"
+let ANTRIEB = "gezogen"
+
+// ---- eine Achse mit zwei großen Rädern an Schwingarmen
+let ACHSEN_Z = [0.0]
+let ROLLEN_ART = ["a"]
+let ROLLE_R = 0.585
+let ROLLE_Y = 0.585
+let AUS = 0.12
+let EIN = 0.14
+let SPUR = 0.915
+let SPUR_JE = [0.915]
+let REIFEN = 0.340
+let KETTENBREITE = 0.340
+let LENKEN = [0.0]
+let EINSCHLAG = 0
+let ANGETRIEBEN = [1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- Unterlafette, Oberlafette (turm: was sich auf dem Drehkranz dreht), Wiege und Rohr
+let DACH = 0.950
+let TURM_X = 0.0
+let TURM_Z = 0.120
+let ZAPFEN = [0.670, -0.550]
+let MUENDUNG = 6.250
+let MUENDUNGEN = [[0.0, 0.0, 6.250]]
+let RUECKLAUF = 0.780
+let TURM_MG = nil
+let BUG_MG = nil
+// das Zielfernrohr für den direkten Schuss rechts an der Wiege, knapp vor seiner Linse
+let OPTIK = [-0.365, 0.150, 0.640]
+let NEBEL = []
+let KUPPEL = [0.620, -1.100]
+let KUPPEL_Y = 0.600
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let SEHSCHLITZ = [0.400, 1.900, -1.600]
+let INSASSEN = []
+
+// ---- gezogen: die Öse (Bezug der wanne, so wie sie fährt), wie weit sich das Gespann knickt (Grad), die Last an der Öse als Anteil des Gewichts
+let OESE = [0.0, 0.960, -6.900]
+let KNICK = 74
+let STUETZLAST = 0.06
+// der Marsch: das Rohr steht über den Holmen (Grad), so hoch liegt es dabei; so hoch wird es, während es herumschwenkt
+let MARSCH_TURM = 180
+let MARSCH_ROHR = 0.0
+let SCHWENK_ROHR = 4.0
+
+// ---- die Mannschaft neben dem feuerbereiten Geschütz: wo sie steht (x, z, wohin sie schaut in Grad); der erste ist der Geschützführer
+let STEHEN = [[2.150, 0.700, 25], [1.420, -0.820, -20], [1.720, -1.900, -55], [-1.420, -0.820, 20], [2.750, -3.150, -20], [-2.050, -2.300, 60]]
+
+// ---- was sich bewegt.  gabel: der Holm schwenkt um das senkrechte Lager (-KLAPP geschlossen, außen gespreizt); holm: er senkt sich zum Boden;
+// rad: das Stützrad am Holm klappt nach oben weg; sporn: die Schaufel klappt vom Holm nach hinten hinunter in die Erde; rohrhalter: der Bock, der
+// das Rohr auf dem Marsch hält; bodenplatte: der Teller unter der Mitte; ladeschale: sie schwenkt das Geschoss hinter den Verschluss; stapel: was
+// neben dem Geschütz steht (Munition, Ladungen), auf dem Marsch unter der Erde: nicht da
+let KLAPP = 5.6
+let GELENKE = [
+  {name: "gabel links", an: "wanne", ort: [0.680, 0.700, -0.660], achse: [0, -1, 0], art: "dreh", von: -5.6, bis: 29, ruhe: -5.6, tempo: 8.5, nutzen: "lafette"},
+  {name: "gabel rechts", an: "wanne", ort: [-0.680, 0.700, -0.660], achse: [0, 1, 0], art: "dreh", von: -5.6, bis: 29, ruhe: -5.6, tempo: 8.5, nutzen: "lafette"},
+  {name: "holm links", an: "gabel links", ort: [0.0, 0.0, -0.130], achse: [-1, 0, 0], art: "dreh", von: -5, bis: 12, ruhe: -1.5, tempo: 3.4, nutzen: "lafette"},
+  {name: "holm rechts", an: "gabel rechts", ort: [0.0, 0.0, -0.130], achse: [-1, 0, 0], art: "dreh", von: -5, bis: 12, ruhe: -1.5, tempo: 3.4, nutzen: "lafette"},
+  {name: "rad links", an: "holm links", ort: [0.125, -0.010, -4.700], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 165, ruhe: 165, tempo: 70, nutzen: "lafette"},
+  {name: "rad rechts", an: "holm rechts", ort: [-0.125, -0.010, -4.700], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 165, ruhe: 165, tempo: 70, nutzen: "lafette"},
+  {name: "sporn links", an: "holm links", ort: [0.0, 0.125, -5.830], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 258, ruhe: 0, tempo: 125, nutzen: "lafette"},
+  {name: "sporn rechts", an: "holm rechts", ort: [0.0, 0.125, -5.830], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 258, ruhe: 0, tempo: 125, nutzen: "lafette"},
+  {name: "rohrhalter", an: "holm links", ort: [0.0, 0.135, -3.300], achse: [1, 0, 0], art: "dreh", von: 0, bis: 92, ruhe: 0, tempo: 60, nutzen: "lafette"},
+  {name: "bodenplatte", an: "wanne", ort: [0.0, 0.430, 0.120], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.560, ruhe: 0, tempo: 0.22, nutzen: "lafette"},
+  {name: "ladeschale", an: "rohr", ort: [0.300, 0.060, -0.860], achse: [0, 0, -1], art: "dreh", von: 0, bis: 118, ruhe: 118, tempo: 150, nutzen: "lafette"},
+  {name: "geschoss", an: "ladeschale", ort: [-0.300, -0.060, -0.860], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.500, ruhe: 1.500, tempo: 2.2, nutzen: "lafette"},
+  {name: "stapel", an: "wanne", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "schub", von: -3.0, bis: 0.6, ruhe: -3.0, tempo: 9.0, nutzen: "lafette"},
+]
+// die Geschosse, die neben dem Geschütz auf ihren Böden stehen: so viele, wie noch da sind
+let RAKETEN = [[2.240, 0.150, -1.330], [2.420, 0.150, -1.330], [2.600, 0.150, -1.330], [2.780, 0.150, -1.330], [2.240, 0.150, -1.520], [2.420, 0.150, -1.520],
+  [2.600, 0.150, -1.520], [2.780, 0.150, -1.520], [2.240, 0.150, -1.710], [2.420, 0.150, -1.710], [2.600, 0.150, -1.710], [2.780, 0.150, -1.710]]
+let RAKETEN_AN = "stapel"
+
+// ---- womit es zusammenstößt: die Lafette zwischen und mit den Rädern; Wiege und Verschluss
+let WANNE_MITTE = [0.0, 0.900, 0.380]
+let WANNE_HALB = [1.080, 0.420, 1.420]
+let TURM_MITTE = [0.0, 0.600, 0.200]
+let TURM_HALB = [0.360, 0.420, 1.500]
