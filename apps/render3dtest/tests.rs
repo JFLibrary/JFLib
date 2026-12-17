@@ -778,7 +778,7 @@ pub fn gallery_image_in(t: &mut T, dev: &Device, desc: RendererDesc) -> Option<V
     let e = shot(t, dev, &mut off, &mut rg, &mut sg, "gallery, glTF")?;
     let mut all = vec![a, b, c, d, e];
     // (G7f: then G7F's)
-    for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()).chain(crate::skinlimb::SKIN.iter()).chain(crate::lookgallery::LOOK.iter()) {
+    for &name in LATER.iter().chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()).chain(crate::skinlimb::SKIN.iter()).chain(crate::lookgallery::LOOK.iter()).chain(crate::lookgallery::SMOKE.iter()) {
         let mut r = t.res(Renderer::new(dev, &desc), "Renderer::new")?;
         let mut s = t.res(crate::terraintest::gallery_in(name, &mut r, format), name)?;
         all.push(shot(t, dev, &mut off, &mut r, &mut s, name)?);
@@ -803,6 +803,7 @@ fn levels(t: &mut T) {
     names.extend_from_slice(&TERRAIN);
     names.extend_from_slice(&crate::skinlimb::SKIN);
     names.extend_from_slice(&crate::lookgallery::LOOK);
+    names.extend_from_slice(&crate::lookgallery::SMOKE);
     for (i, name) in names.iter().enumerate() {
         let (n, m) = diff(&a[i], &b[i]);
         // (Apple's GPUs: the textured gallery picks levels and texels from derivatives that vary from run to run,
@@ -1128,7 +1129,12 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
                         // (GAME2 engine wave 1) plants as fields
                         (render3d::PLANTS_WGSL, &PLANT_ENTRIES[..]),
                         // (GAME2 wave 5) the anti-aliasing over time
-                        (render3d::TEMPORAL_WGSL, &[("VS_MOTION", "vs_motion"), ("FS_MOTION", "fs_motion"), ("FS_RESOLVE", "fs_resolve"), ("FS_SHARPEN", "fs_sharpen")][..])] {
+                        (render3d::TEMPORAL_WGSL, &[("VS_MOTION", "vs_motion"), ("FS_MOTION", "fs_motion"), ("FS_RESOLVE", "fs_resolve"), ("FS_SHARPEN", "fs_sharpen")][..]),
+                        // (engine wave 1) smoke, dust and fire, the making of their pictures
+                        (render3d::SMOKE_WGSL, &[("CS_SMOKE", "cs_smoke"), ("VS_WHOLE", "vs_whole"), ("FS_DISTANCE", "fs_distance"), ("VS_PUFF", "vs_puff"), ("FS_PUFF", "fs_puff"),
+                                                 ("FS_OVER", "fs_over"), ("FS_MOVED", "fs_moved"), ("VS_SPARK", "vs_spark"), ("FS_SPARK", "fs_spark")][..]),
+                        (render3d::SMOKE_SHEET_WGSL, &[("CS_NOISE", "cs_noise"), ("CS_FLOW", "cs_flow"), ("CS_DENSITY", "cs_density"), ("CS_SUM", "cs_sum"), ("CS_PROJECT", "cs_project"),
+                                                       ("CS_MIP", "cs_mip")][..])] {
         match wgsl::compile(src, &opt) {
             Ok(o) => {
                 for (name, entry) in list {
@@ -1151,7 +1157,7 @@ const PLANT_ENTRIES: [(&str, &str); 9] = [("CS_PLANTS", "cs_plants"), ("CS_PLANT
 
 fn gen_shaders(path: &str) -> i32 {
     let Some(v) = compile_shaders() else { return 1 };
-    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl, draw.wgsl + terrain.wgsl, skin.wgsl, draw.wgsl + look.wgsl, draw.wgsl + terrain.wgsl + look.wgsl + look_terrain.wgsl, hdr.wgsl, temporal.wgsl, the same + plants.wgsl (shader::BASIS, no robustness); do not edit\n");
+    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl, draw.wgsl + terrain.wgsl, skin.wgsl, draw.wgsl + look.wgsl, draw.wgsl + terrain.wgsl + look.wgsl + look_terrain.wgsl, hdr.wgsl, temporal.wgsl, smoke.wgsl, smoke_sheet.wgsl, draw.wgsl + terrain.wgsl + look.wgsl + look_terrain.wgsl + plants.wgsl (shader::BASIS, no robustness); do not edit\n");
     for (name, w) in &v {
         s.push_str(&format!("pub const {name}: &[u32] = &[\n"));
         for row in w.chunks(10) {
@@ -1206,7 +1212,12 @@ fn shaders(t: &mut T) {
     // (GAME2 engine wave 1) the far shadows, the plants
     let far: [(&str, &[u32]); 4] = [("VS_FAR", render3d::VS_FAR_SPV), ("FS_FAR_FIRST", render3d::FS_FAR_FIRST_SPV), ("FS_FAR_STEP", render3d::FS_FAR_STEP_SPV), ("VS_IMPOSTOR_FAR", render3d::VS_IMPOSTOR_FAR_SPV)];
     let plants: [(&str, &[u32]); 9] = [("CS_PLANTS", render3d::CS_PLANTS_SPV), ("CS_PLANTS_END", render3d::CS_PLANTS_END_SPV), ("VS_PLANT", render3d::VS_PLANT_SPV), ("FS_PLANT", render3d::FS_PLANT_SPV), ("FS_PLANT_MOVED", render3d::FS_PLANT_MOVED_SPV), ("FS_PLANT_SPLIT", render3d::FS_PLANT_SPLIT_SPV), ("FS_PLANT_SPLIT_MOVED", render3d::FS_PLANT_SPLIT_MOVED_SPV), ("VS_PLANT_SHADOW", render3d::VS_PLANT_SHADOW_SPV), ("FS_PLANT_SHADOW", render3d::FS_PLANT_SHADOW_SPV)];
-    let table: Vec<(&str, &[u32])> = table.iter().chain(look.iter()).chain(far.iter()).chain(plants.iter()).copied().collect();
+    // (engine wave 1) smoke, dust and fire
+    let smoke: [(&str, &[u32]); 15] = [("CS_SMOKE", render3d::CS_SMOKE_SPV), ("VS_WHOLE", render3d::VS_WHOLE_SPV), ("FS_DISTANCE", render3d::FS_DISTANCE_SPV), ("VS_PUFF", render3d::VS_PUFF_SPV),
+                                       ("FS_PUFF", render3d::FS_PUFF_SPV), ("FS_OVER", render3d::FS_OVER_SPV), ("FS_MOVED", render3d::FS_MOVED_SPV), ("VS_SPARK", render3d::VS_SPARK_SPV),
+                                       ("FS_SPARK", render3d::FS_SPARK_SPV), ("CS_NOISE", render3d::CS_NOISE_SPV), ("CS_FLOW", render3d::CS_FLOW_SPV), ("CS_DENSITY", render3d::CS_DENSITY_SPV),
+                                       ("CS_SUM", render3d::CS_SUM_SPV), ("CS_PROJECT", render3d::CS_PROJECT_SPV), ("CS_MIP", render3d::CS_MIP_SPV)];
+    let table: Vec<(&str, &[u32])> = table.iter().chain(look.iter()).chain(far.iter()).chain(plants.iter()).chain(smoke.iter()).copied().collect();
     for (name, embedded) in table {
         let made = v.iter().find(|x| x.0 == name).map_or(&[][..], |x| &x.1[..]);
         t.ok(made == embedded, &format!("{name}: {} words embedded, as wgsl::compile makes them (if not: render3dtest --gen-shaders lib/render3d/shaders_spv.rs)", embedded.len()));
@@ -1383,7 +1394,7 @@ fn dump(dir: &str) -> i32 {
     for (level, dev) in [("voll", voll), ("basis", basis)] {
         let Some(dev) = dev else { continue };
         let Some(imgs) = gallery_image_in(&mut t, &dev, desc) else { continue };
-        for (i, name) in GALLERY_NAMES.iter().chain(LATER.iter()).chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()).chain(crate::skinlimb::SKIN.iter()).chain(crate::lookgallery::LOOK.iter()).enumerate() {
+        for (i, name) in GALLERY_NAMES.iter().chain(LATER.iter()).chain(G7F.iter()).chain(G7F2.iter()).chain(TERRAIN.iter()).chain(crate::skinlimb::SKIN.iter()).chain(crate::lookgallery::LOOK.iter()).chain(crate::lookgallery::SMOKE.iter()).enumerate() {
             let file = format!("{dir}/{level}_{name}.{ext}");
             t.ok(plat::write_file(&file, &imgs[i]), &format!("write {file}"));
             names.push(file);
@@ -1452,6 +1463,12 @@ pub fn run() -> i32 {
     if let Some(d) = plat::arg_value("--look-shots") {
         return crate::lookscene::look_shots(&d);
     }
+    if let Some(d) = plat::arg_value("--smoke-sheets") {
+        return crate::smoketest::smoke_sheets(&d);
+    }
+    if let Some(d) = plat::arg_value("--smoke-shots") {
+        return crate::smoketest::smoke_shots(&d);
+    }
     if args.iter().any(|a| a == "--bench-look") {
         return crate::lookscene::bench_look();
     }
@@ -1478,7 +1495,7 @@ pub fn run() -> i32 {
         return 2;
     };
     let mut t = T { fails: 0, validate, inst: None };
-    let list: [(&str, fn(&mut T)); 58] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
+    let list: [(&str, fn(&mut T)); 59] = [("shaders", shaders), ("pixels", pixels), ("visibility", visibility), ("changes", changes), ("many", many),
                                           ("levels", levels), ("coords", coords), ("frames", frames), ("errors", errors), ("textures", crate::tex::textures),
                                           ("mirror", crate::tex::mirror), ("gltf", crate::gltftest::gltf), ("pbr", crate::pbr::pbr),
                                           ("shadows", crate::shadowtest::shadows), ("lights", crate::lighttest::lights), ("env", crate::envtest::env),
@@ -1513,7 +1530,9 @@ pub fn run() -> i32 {
                                           // (GAME2 wave 5) the anti-aliasing over time, the textures' filter (temporaltest.rs)
                                           ("temporal", crate::temporaltest::temporal), ("filter", crate::temporaltest::filter),
                                           // (GAME2 engine wave 1) plants as fields (planttest.rs), the shadows beyond the cascades (farshadowtest.rs)
-                                          ("plants", crate::planttest::plants), ("farshadow", crate::farshadowtest::farshadow)];
+                                          ("plants", crate::planttest::plants), ("farshadow", crate::farshadowtest::farshadow),
+                                          // (engine wave 1) smoke, dust and fire (pufftest.rs)
+                                          ("smoke", crate::pufftest::smoke)];
     // --test A,B,...: those tests in the list's order; --except A,B,...: not those (for `all`: the suite runs the
     // validation in parts side by side, the rest of `all` in one, so a new test is in it by itself)
     let names: Vec<&str> = test.split(',').collect();

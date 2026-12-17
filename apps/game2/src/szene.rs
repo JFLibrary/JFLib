@@ -67,7 +67,7 @@ pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, S
 /// how cells and textures load: on threads in the window; in a script's run (headless: its clock is virtual, `wait` does
 /// not wait for threads) and offscreen in each update, up to 40 ms of work a frame, so they come in a fixed number of frames
 pub fn laden() -> Loading {
-    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--munster-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--ansichten") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
+    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--munster-bilder") || crate::flag("--rauch-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--ansichten") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
         Loading::Frames { budget_us: 40_000 }
     } else {
         Loading::default_for_target()
@@ -537,6 +537,8 @@ struct Gpu {
     bank: Option<crate::bild_bank::Teile>,
     /// the training area's vehicles (None: in the town)
     panzer: Option<crate::bild_panzer::Teile>,
+    /// (engine wave 1) the town's smoke and dust (None: on the training area, in the replica)
+    stadtrauch: Option<crate::stadtrauch::Stadtrauch>,
     /// (2026-12-16) the GPU's time of the window's pictures: two stamps for each of MESSPLAETZE pictures that take turns (None: the
     /// GPU has none), per place the CPU's time of its picture while its stamps are not read
     uhr: Option<gpu::Timestamps>,
@@ -1023,7 +1025,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { munster: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
+            return Ok(Gpu { munster: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, stadtrauch: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1187,11 +1189,13 @@ impl Szene {
         let bank = crate::bild_bank::Teile::neu(&mut r, &mut s, &welt)?;
         // (the training area's vehicles, then its ground: nothing of them is in the town)
         let (panzer, munster) = match &self.gelaende {
-            Some(g) => (Some(crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt)?), Some(crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?)),
+            Some(g) => (Some(crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt, g, q.smoke.as_ref())?), Some(crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?)),
             None => (None, None),
         };
+        // (engine wave 1) smoke and dust where the town's life is
+        let stadtrauch = if !heide && verkehr.is_some() && !self.fuhrpark { Some(crate::stadtrauch::Stadtrauch::neu(&mut s, q.smoke.as_ref()).map_err(|x| e("Rauch", x))?) } else { None };
         let origin = Origin::default();
-        let mut g = Gpu { munster, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
+        let mut g = Gpu { munster, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1406,7 +1410,10 @@ impl Szene {
             l.setzen(&mut g.r, &mut g.s, &leben.leute, leben.takt)?;
         }
         if let Some(p) = g.panzer.as_mut() {
-            p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer)?;
+            p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer, self.bild.ansicht.eye)?;
+        }
+        if let Some(r) = g.stadtrauch.as_mut() {
+            r.setzen(&mut g.s, leben.takt, self.bild.ansicht.eye, &leben.verkehr.wagen, &self.bild.auto)?;
         }
         if let Some(m) = g.munster.as_mut() {
             m.setzen(&mut g.s, &leben.munster, self.bild.ansicht.eye)?;
@@ -1434,6 +1441,13 @@ impl Szene {
         g.s.prepare(&mut g.r)?;
         self.stats.frames += 1;
         Ok(())
+    }
+
+    /// (engine wave 1; t_rauch.rs) the smoke of the next pictures finer or coarser, None: not drawn -> what the quality level gives it
+    pub fn rauch_fein(&mut self, d: Option<render3d::SmokeDetail>) -> gpu::Result<Option<render3d::SmokeDetail>> {
+        let Some(g) = self.gpu.as_mut() else { return Ok(None) };
+        g.s.set_smoke(d.as_ref())?;
+        Ok(g.q.smoke)
     }
 
     pub fn record<'a>(&'a self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>) -> gpu::Result<()> {

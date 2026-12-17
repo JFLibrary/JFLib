@@ -688,7 +688,7 @@ impl Teile {
             s.set_plants(&arten).map_err(fehler)?;
             s.set_plant_share(q.plants).map_err(fehler)?;
             maske.anfangs(s).map_err(fehler)?;
-            s.set_wind([3.2, 1.6]);
+            s.set_wind(crate::bild_rauch::WIND_HEIDE);
         }
         zeit("Kraut");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));

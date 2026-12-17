@@ -410,7 +410,7 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     let h3 = plant_hash(at, seed + 4u);
     let tint = mix(kind.tint0.xyz, kind.tint1.xyz, clamp(0.5 * plant_low(h3) + drift - 0.25, 0.0, 1.0));
     // (colours above 1 fit too: an eighth of them, their roots in 8 bits)
-    out.ground = pack4x8unorm(vec4f(sqrt(clamp(plant_ground_color(ground.weights), vec3f(0.0), vec3f(1.0))), kind.ends.w * smoothstep(0.1, 1.0, out_there)));
+    out.ground = pack4x8unorm(vec4f(sqrt(clamp(plant_ground_color(ground.weights), vec3f(0.0), vec3f(1.0))), kind.ends.w * smoothstep(0.0, 0.55, out_there)));
     // ((far_shadow.rs) how much of the sun the hills and woods beyond the cascades leave it, once for all of it)
     out.state = pack2x16unorm(vec2f(about, 1.0 - clamp(far_dark(pos, normalize(vec3f(-ground.slope.x, 1.0, -ground.slope.y))), 0.0, 1.0)));
     out.reserved = 0u;
@@ -597,7 +597,9 @@ fn plant_light(f: PlantOut, front: bool) -> LookLight {
     }
     var out: LookLight;
     out.direct = c * lights.sun_color.xyz * (lit * f.uv.w * mix(0.6 + 0.4 * foot, 1.0, share) * 0.96 * (1.0 / PI)) + m.emissive;
-    out.ambient = c * ambient * shade * 0.96;
+    // (the farther away, the less of the sky: between its bumps and what grows on it the land sees two thirds of it, and what is left of a
+    // plant there must not stand out from it.  Measured beside the bare ground of the heath)
+    out.ambient = c * ambient * (shade * mix(1.0, 0.67, share) * 0.96);
     out.normal = n;
     return out;
 }

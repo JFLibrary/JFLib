@@ -348,6 +348,8 @@ pub(crate) struct Ctx<'a> {
     pub image: Option<&'a crate::post::Image>,
     pub vm: Option<&'a ViewLists>,
     pub parts: Option<&'a Particles>,
+    /// (engine wave 1) the frame's smoke
+    pub smoke: Option<crate::smoke::Now<'a>>,
     pub ts: Option<&'a Timestamps>,
     pub base: u32,
     pub now: u64,
@@ -417,10 +419,11 @@ impl Renderer {
         };
         // the passes with the depth buffer: phase 1, phase 2, with the outline or the light apart one for the blended instances
         // and particles; between them the depth buffer stays Layout::Sampled
-        // (GAME2 wave 5: with the anti-aliasing over time one more at the end, empty: the depth buffer as the caller wants it)
-        // (GAME2 engine wave 1: after the instances' passes one for the plants)
+        // (GAME2 wave 5: with the anti-aliasing over time one more at the end, empty: the depth buffer as the caller wants it; engine wave 1:
+        // with smoke too; after the instances' passes one for the plants)
         let plants = s.plants_on();
-        let n_depth = 1 + pyramid.is_some() as usize + plants as usize + (outline || split || plants) as usize + temporal.is_some() as usize;
+        let after = temporal.is_some() || c.smoke.is_some();
+        let n_depth = 1 + pyramid.is_some() as usize + plants as usize + (outline || split || plants) as usize + after as usize;
         let dat = |k: usize| {
             let (first, last) = (k == 0, k + 1 == n_depth);
             DepthAttachment { load: if first { depth.load } else { Load::Keep }, before: if first { depth.before } else { Layout::Sampled },
@@ -551,9 +554,26 @@ impl Renderer {
             self.draw_particles(e, s, c.parts);
             e.end_render();
         }
+        // (engine wave 1) the smoke over the finished image, before the anti-aliasing over time: where something stands before it the edge
+        // settles like every other; its motion goes along
+        let over = || ColorAttachment { view: comp.view(), load: Load::Keep, clear: [0.0; 4], store: true, before: Layout::Sampled, after: Layout::Sampled };
+        if let Some(n) = &c.smoke {
+            self.smoke_layer(e, n);
+            e.begin_render(&RenderPassDesc { color: &[over()], depth: None });
+            self.smoke_over(e, n, true);
+            e.end_render();
+        }
         // (GAME2 wave 5) the anti-aliasing over time: the scene's image replaced by its mean with the frames before
         if let Some(set) = temporal {
-            self.temporal_passes(e, s, set, comp, fg, plants)?;
+            self.temporal_passes(e, s, set, comp, fg, c.smoke.as_ref(), plants)?;
+        }
+        // (engine wave 1) sparks after it: they cross the picture in a few frames, the mean over time would swallow them
+        if let Some(n) = c.smoke.as_ref().filter(|n| n.streaks()) {
+            e.begin_render(&RenderPassDesc { color: &[over()], depth: None });
+            self.smoke_sparks(e, n, true);
+            e.end_render();
+        }
+        if after {
             e.begin_render(&RenderPassDesc { color: &[], depth: Some(dat(n_depth - 1)) });
             e.end_render();
         }

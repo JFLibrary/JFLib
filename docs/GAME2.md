@@ -3403,3 +3403,38 @@ ferne Schatten: dasselbe Flimmern.
 
 **Offen**: Kronen der Bäume im Wind; Gras auf den Wiesen der Stadt; die Besatzungen sehen durch hohes Gras wie vorher; Schatten von Fahrzeugen enden weiter mit der letzten Kaskade (114 m auf
 dem Platz, 60 m in der Stadt).
+
+## Engine-Welle 1: Rauch, Staub, Feuer
+
+Der Teil c der Welle: was brennt, raucht, staubt und spritzt, aus `render3d`s fertigen Effekten ([RENDER3D.md](RENDER3D.md#rauch-staub-feuer-engine-welle-1)); beide Teile des Spiels
+nehmen sie über [`bild_rauch.rs`](../apps/game2/src/bild_rauch.rs) (die Uhr des Rauchs, der Wind, die Lichter dessen, was brennt, neben denen der Szene).
+
+**Auf dem Übungsplatz** ([`bild_panzer.rs`](../apps/game2/src/bild_panzer.rs)) ersetzen 17 Effekte die 23 Emitter aus Scheiben: Mündungsfeuer von Kanonen, Haubitzen und Maschinengewehren (die Mündungsbremse
+wirft einen Teil zur Seite, der Boden davor staubt), Einschläge in Boden und Panzerung, Brände, das Abbrennen der Munition, Explosionen mit Stücken, die Rauch ziehen, Triebwerk und Fahne der Flugkörper,
+Auspuff, Staub nach dem Boden (Beton kaum, Heide und Gras etwas, Sand viel, in seiner Farbe), der Abwind der Rotoren als Ring, Nebelwände. Die Regeln in `game2_core` sind unberührt, auch wann eine Nebelwolke
+ein Fahrzeug verbirgt (7 m um ihre Mitte, 22 s); das Bild ist so breit und so dicht wie sie: von außen eine geschlossene Wand, mitten darin sieht man nichts. **Durch die Optik** bleibt es beim Wunsch des
+Nutzers: Feuer und Funken des Schusses, kein Rauch, das Feuer ein Fünftel kleiner als von außen; 0,18 s nach dem Schuss ist die Sicht frei, wie vorher. Alle Fahrzeuge, die brennen, sind leer.
+
+**In der Stadt** ([`stadtrauch.rs`](../apps/game2/src/stadtrauch.rs)): aus jedem vierten Schornstein steigt dünner Rauch (ein Hash seines Orts sagt, aus welchem; morgens das Frühstück, abends das Essen: Spiel 2 kennt
+nur diese beiden Tageszeiten), höchstens 16 zugleich, die nächsten, bis 290 m; hinter Autos und Fuhrwerken staubt es ein wenig, wo die Straße aus Kies oder Erde ist (zehn Wege, die Landstraßen und Feldwege), und wo
+die vier Strahlen des Marktbrunnens ins Wasser fallen, spritzt es. Eine Esse hat die Werkstatt nicht. Der Wind geht leicht, 0,8 m/s.
+
+- `content/stadt/schornsteine.txt` (496 Köpfe, 10 kB): `game2 --schornsteine DATEI --welt build/game2-stadt` findet sie in der gebackenen Stadt (jedes einzelne Stück eines Netzes, das so groß ist wie der Kopf eines
+  Schornsteins, über 4 m). Nach einem neuen Backen einmal laufen lassen; eine alte Datei lässt es nur rauchen, wo kein Schornstein mehr ist. Das Gebackene selbst bleibt, wie es war.
+- `content/stadt/ungepflastert.txt` (1,2 kB): `python apps/game2/tools/ungepflastert.py` nimmt die Wege ohne Pflaster aus `citymap.jfs`.
+
+**Ansehen**: `game2 --rauch-bilder DIR` zeichnet Reihen von zwölf Augenblicken (auf dem Platz `knall`, `brand`, `schuss`, `schuss_optik`, `mg`, `einschlag`, `sprengung`, `platte`, `fahrt`, `rotor`, `nebel`, `nebel_innen`; in der Stadt
+`kamin`, `daecher`, `strasse`, `brunnen`).
+
+**Kosten** (`--rauch-bilder DIR --kosten`: dieselben Orte reihum ohne Rauch, mit ihm und mit seiner Schicht in voller Größe; RTX 2070 SUPER, 1080p, Median der GPU-Zeit, höchste Stufe):
+
+| | ohne | Rauch | erlaubt | Schicht in voller Größe |
+| --- | --- | --- | --- | --- |
+| Markt, Kirche, Stadt von oben | 4,0 bis 4,5 ms | +0,23 bis 0,27 | 0,4 | +0,23 bis 0,26 |
+| Gefecht, fünf Augenblicke von 72 bis 144 s | 6,8 bis 10,0 ms | +0,14 bis 0,47 | 1,5 | +0,14 bis 1,04 |
+| vor acht Nebelwolken | 9,2 ms | +0,46 | | +0,91 |
+| mitten darin | 9,2 ms | +0,48 | 4 | +1,50 |
+
+In der Stadt ist das fast nur der feste Anteil (Rechnen und Sortieren über 4 096 Plätze, die Entfernungen, das Zusammensetzen), der Rauch selbst deckt dort wenig.
+
+**Nicht gebaut**: Rauch, der Schatten auf den Boden wirft; Rauch in Spiegelungen; Rauch, der an Häusern entlang zieht (er kennt nur den Boden unter seiner Quelle); Schlote der Fabrik und der Eisenbahn.

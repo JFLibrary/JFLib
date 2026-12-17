@@ -33,6 +33,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Changed
 
 - `Scene::set_transform` with the transform an instance has already sends nothing to the GPU (a game that sets what stands still with what moves: the training area's upload per frame from 1.0 to 0.2 ms on the CPU)
+- (engine wave 1) Smoke, dust, steam and fire (docs/RENDER3D.md "Rauch, Staub, Feuer"): `Emitter::puff` (`Puff`, `Sheet`) shows pictures over a particle's life that the GPU makes at the first use, blended along their motion, lit from six sides by the sun with its shadows, the sky and the scene's lights, with heat that glows and cools, wind, a swirl, the ground, soft where it meets a surface; `Scene::emit_as` (`Emission`), `Scene::set_smoke` (`SmokeDetail`), `Quality::smoke`, for tests `smoke_buffers`, `smoke_origin`, `smoke_epoch`, `Renderer::smoke_sheets`, `smoke::place`; drawn at half the picture's size with a limit for what large ones cover, right with FXAA and with the anti-aliasing over time. An emitter without a puff draws as before, byte for byte
+- (engine wave 1) `effects`: nineteen ready-made effects (`Effect`: chimney, fire, smoke, steam, dust, exhaust, spray, smoke screen, trail, jet, rotor wash, flare, explosion, muzzle, shot, hits on earth, steel and stone, dust blown up) from a few values (`Dose`), lasting (`Source`, `Effects::run`) or once (`Effects::once`), with the lights of what burns (`Effects::frame`)
 
 ### Fixed
 

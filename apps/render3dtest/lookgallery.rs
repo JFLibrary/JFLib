@@ -3,12 +3,55 @@
 // occlusion at half resolution, soft shadows with blended cascades, the sky light, bloom, an automatic exposure, a
 // grading table
 
-use render3d::{Ao, AutoExposure, Bloom, Camera, Grade, Instance, Material, Renderer, Scene, Shadows, SkyLight, SoftShadows, Sun, Transform};
+use render3d::effects::{Dose, Effect, Effects, Source};
+use render3d::{Antialias, Ao, AutoExposure, Bloom, Camera, Grade, Instance, Light, Material, Renderer, Scene, Shadows, SkyLight, SmokeDetail, SoftShadows, Sun, Transform};
 
-use crate::common::{GALLERY_H, GALLERY_W, cube, prism};
+use crate::common::{GALLERY_H, GALLERY_W, arena_camera, arena_in, arena_scene, cube, prism};
 
 /// its name in the gallery
 pub const LOOK: [&str; 1] = ["look"];
+
+/// (engine wave 1) the galleries of smoke, dust and fire: `smoke` in the scene above (in linear light before the tone mapper, the layer at half
+/// the size), `puffs` in the arena of common.rs (straight into the target before FXAA, the layer as large as the picture)
+pub const SMOKE: [&str; 2] = ["smoke", "puffs"];
+
+pub fn smoke_gallery(name: &str, r: &mut Renderer, format: gpu::Format) -> gpu::Result<Scene> {
+    r.set_size(GALLERY_W, GALLERY_H)?;
+    let mut d = SmokeDetail::new();
+    (d.tile, d.frames) = (64, 8);
+    let mut s = if name == "smoke" {
+        look_gallery(r)?
+    } else {
+        d.half = false;
+        let (mut s, _) = arena_in(r, &arena_scene(None), &arena_camera(GALLERY_W as f64 / GALLERY_H as f64), &Sun::DEFAULT, false)?;
+        // (FXAA takes no 32-bit float target)
+        if format != gpu::Format::Rgba32Float {
+            s.set_antialias(Antialias::Fxaa);
+        }
+        s
+    };
+    let eye = s.camera().eye;
+    s.set_wind([0.6, 0.2]);
+    s.set_particles(1024)?;
+    let mut fx = Effects::new(&mut s, Some(&d), &[Effect::Chimney, Effect::Fire, Effect::Dust, Effect::Explosion])?;
+    // (in the arena in its free corner, away from the figures)
+    let at = |x: f64, y: f64, z: f64| if name == "smoke" { [x, y, z] } else { [x + 4.6, y, z + 4.2] };
+    let what = [(Effect::Chimney, at(-1.8, 0.1, 0.9), 0.5), (Effect::Fire, at(0.2, 0.05, 1.0), 0.5), (Effect::Dust, at(2.2, 0.1, 1.6), 0.5)];
+    let mut from = what.map(|w| Source::new(w.0));
+    let mut lights: alloc::vec::Vec<Light> = alloc::vec::Vec::new();
+    for k in 0..40 {
+        s.set_time(1.0 + 0.05 * k as f64);
+        for (w, q) in what.iter().zip(from.iter_mut()) {
+            fx.run(&mut s, q, &Dose::towards(w.1, [0.1, 1.0, 0.0]).sized(w.2).over_ground(0.0), 0.05)?;
+        }
+        if k == 32 {
+            fx.once(&mut s, Effect::Explosion, &Dose::new(at(-0.6, 0.1, -0.9)).sized(0.35).over_ground(0.0))?;
+        }
+        lights = fx.frame(&mut s, 0.05, eye, 4)?;
+    }
+    s.set_lights(&lights)?;
+    Ok(s)
+}
 
 pub fn look_gallery(r: &mut Renderer) -> gpu::Result<Scene> {
     let cube = r.add_mesh(&cube().data())?;

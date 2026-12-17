@@ -649,7 +649,10 @@ pub(crate) fn prepare(p: &mut Plants, r: &mut Renderer, terrain: Option<&mut Ter
     let layers = terrain.desc.layers;
     for k in 0..4 {
         let Some(l) = layers[k].or(layers[0]) else { continue };
-        let c = r.mean_color(l.material);
+        // (a rough ground is darker than its colour: its faces lean away from the light, the less the farther they are seen.  Its normal map's
+        // last level says how much: the mean of its normals is as much shorter than 1)
+        let k1 = if terrain.desc.normals { 0.35 + 0.65 * r.mean_normal(l.material) } else { 1.0 };
+        let c = r.mean_color(l.material).map(|v| v * k1);
         words[40 + 4 * k..44 + 4 * k].copy_from_slice(&[b(c[0]), b(c[1]), b(c[2]), 0]);
     }
     // ---- the buffers
@@ -957,6 +960,15 @@ impl Renderer {
         let Some(c) = self.material_ids.get(id.0).map(|i| self.materials[i]) else { return [0.5; 3] };
         let t = self.material_ids.get(id.0).and_then(|i| self.textures.mean_of(crate::TextureId(self.material_tex[i][0]))).unwrap_or([1.0; 4]);
         [0, 1, 2].map(|k| f32::from_bits(c[k]) * t[k])
+    }
+
+    /// (GAME2 engine wave 1) how long the mean of a material's normals is (its normal map's last level; 1 without one)
+    pub(crate) fn mean_normal(&self, id: MaterialId) -> f32 {
+        let t = self.material_ids.get(id.0).map(|i| self.material_tex[i][2]).and_then(|t| self.textures.mean_of(crate::TextureId(t)));
+        t.map_or(1.0, |t| {
+            let n = [0, 1, 2].map(|k| (2.0 * t[k] - 1.0) as f64);
+            math::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).clamp(0.3, 1.0) as f32
+        })
     }
 
     /// the plants' draws into the running pass: the camera's
