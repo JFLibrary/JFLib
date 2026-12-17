@@ -389,7 +389,8 @@ impl Gelaende {
         let s = hd + gr + sa + er;
         let b8 = |v: f64| (v / s * 255.0 + 0.5) as u8;
         self.h.push(y as f32);
-        self.g.push([b8(hd), b8(gr), b8(sa), b8(er)]);
+        // (nothing grows in the airfield's hangars)
+        self.g.push(if flugplatz::halle(x, z) { [0, 0, 255, 0] } else { [b8(hd), b8(gr), b8(sa), b8(er)] });
         self.platte.push(u8::from(ds < STRASSE_B || hof || pad || flugplatz::beton(x, z)));
     }
 
@@ -680,6 +681,10 @@ pub(crate) fn fern(x: f64, z: f64) -> f64 {
 }
 
 fn boden_fern(x: f64, z: f64) -> [u8; 4] {
+    // (in line with the runway no wood: grass)
+    if flugplatz::frei(x, z) {
+        return [0, 205, 50, 0];
+    }
     let g = (40.0 * rausch(x, z, 60.0, 36)) as u8;
     [g, 70, 0, 185 - g]
 }

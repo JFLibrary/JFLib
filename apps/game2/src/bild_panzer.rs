@@ -1492,7 +1492,9 @@ impl Eins {
             return Ok(());
         }
         // ---- a fire on the deck, a hurt motor
-        if st.brennt {
+        if st.brennt && st.jet.as_ref().is_some_and(|j| !j.boden) {
+            // (in the air it trails behind it: bild_jet)
+        } else if st.brennt {
             s.emit(w.feuer, auf_deck.to_array(), hoch, n(5, 190.0))?;
             s.emit(w.rauch, (auf_deck + Vec3::new(0.0, 0.5, 0.0)).to_array(), hoch, n(3, 10.0))?;
             let k = (0.75 + 0.15 * sin(uhr * 13.0) + 0.10 * sin(uhr * 29.0)) as f32;

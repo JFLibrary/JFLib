@@ -265,11 +265,18 @@ impl Jet {
         }
     }
 
+    /// slow, the gear down: the surfaces droop and the wings bear as much at a smaller angle; the pilot sees the runway over the nose
+    fn woelbung(&self) -> f64 {
+        6.0 * GRAD * self.fahrwerk * stufe(135.0, 95.0, self.tempo)
+    }
+
     /// the lift's factor at an angle to the air, and back
     pub fn ca(&self, a: f64) -> f64 {
         let w = &self.w;
+        let mehr = self.woelbung();
+        let a = a + mehr;
         let b = a.abs();
-        let grenze = w.alpha + 4.0 * GRAD;
+        let grenze = w.alpha + mehr + 4.0 * GRAD;
         let an = |x: f64| w.auftrieb[0] * x + w.auftrieb[1] * x * x;
         // (beyond it breaks off: what a plate at that angle still gives)
         let platte = 1.05 * physics::math::sin(2.0 * b);
@@ -280,9 +287,9 @@ impl Jet {
     fn winkel(&self, ca: f64) -> f64 {
         let [a, b] = self.w.auftrieb;
         if ca < 0.0 {
-            return ca / (0.8 * a);
+            return ca / (0.8 * a) - self.woelbung();
         }
-        (-a + sqrt(a * a + 4.0 * b * ca)) / (2.0 * b)
+        (-a + sqrt(a * a + 4.0 * b * ca)) / (2.0 * b) - self.woelbung()
     }
 }
 
@@ -780,6 +787,8 @@ impl Panzer {
             // (in the cockpit's own frame: his head goes as far as a head goes)
             let w = crate::panzer::im_rumpf(&l, ziel);
             let (gier, hoch) = (clamp(w[0] + j.umsehen[0], -2.3, 2.3), clamp(w[1] + j.umsehen[1], -0.75, 1.25));
+            // (a little down: the glass in the middle, the panel below)
+            let hoch = hoch - 0.06;
             let q = l.rot.mul(crate::panzer::dreh([gier, hoch]));
             return Some(game::View { eye, forward: q.rotate(VORN), up: q.rotate(Vec3::Y) });
         }

@@ -5,7 +5,7 @@ let _defs = [
   ["eurofighter_unten_lack", {texture: "paint", color: "#9fa7aa", tile: 2.8, wear: 0.20, seed: 902}],
   ["eurofighter_radom", {texture: "paint", color: "#7f878b", tile: 1.4, wear: 0.18, seed: 903}],
   ["eurofighter_feld", {texture: "paint", color: "#868d88", tile: 1.2, wear: 0.22, seed: 904}],               // Antennenfelder, Vorderkanten
-  ["eurofighter_fuge", {color: "#4b5154", roughness: 0.75}],
+  ["eurofighter_fuge", {color: "#666d70", roughness: 0.75}],
   ["eurofighter_zeichen", {texture: "paint", color: "#6b7377", tile: 0.8, wear: 0.35, seed: 905}],             // eine neutrale Nummer, Trittmarken
   ["eurofighter_weiss", {texture: "paint", color: "#e4e4de", tile: 0.7, wear: 0.25, seed: 906}],               // Fahrwerk, Schächte
   ["eurofighter_schacht", {texture: "paint", color: "#b9bbae", tile: 0.8, wear: 0.35, seed: 907}],
@@ -14,8 +14,8 @@ let _defs = [
   ["eurofighter_duese", {texture: "cast_iron", color: "#57504a", tile: 0.5, wear: 0.45, seed: 910}],           // die Lamellen: heißer Stahl
   ["eurofighter_hitze", {texture: "cast_iron", color: "#3c3733", tile: 0.6, wear: 0.5, seed: 911}],
   ["eurofighter_gummi", {color: "#1c1c1c", roughness: 0.92}],
-  ["eurofighter_scheibe", {color: "#a9b4b0", roughness: 0.04, alpha: 0.18}],
-  ["eurofighter_glas", {color: "#86c79a", roughness: 0.04, alpha: 0.16}],                                     // die Scheibe des Blickfelddarstellers
+  ["eurofighter_scheibe", {color: "#a9b4b0", roughness: 0.04, alpha: 0.10}],
+  ["eurofighter_glas", {color: "#b9d4c2", roughness: 0.04, alpha: 0.05}],                                     // die Scheibe des Blickfelddarstellers
   ["eurofighter_sprung", {color: "#e4ecec", roughness: 0.5, alpha: 0.55}],
   ["eurofighter_innen", {texture: "paint", color: "#565c5f", tile: 0.7, wear: 0.25, seed: 912}],
   ["eurofighter_tafel", {texture: "paint", color: "#25292b", tile: 0.6, wear: 0.2, seed: 913}],

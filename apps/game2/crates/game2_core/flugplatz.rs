@@ -53,6 +53,11 @@ pub fn beton(x: f64, z: f64) -> bool {
     x < VORFELD[2] && x > BAHN_X - BAHN_B && flaechen().iter().any(|f| x > f[0] && x < f[2] && z > f[1] && z < f[3])
 }
 
+/// inside one of the hangars
+pub fn halle(x: f64, z: f64) -> bool {
+    HANGARS.iter().any(|h| (x - h[0]).abs() < 14.0 && (z - h[1]).abs() < 18.0)
+}
+
 /// how far beyond an end of the runway a place is (m), how far beside its line
 fn achse(x: f64, z: f64) -> (f64, f64) {
     ((BAHN_Z[0] - z).max(z - BAHN_Z[1]), (x - BAHN_X).abs())
@@ -171,7 +176,9 @@ pub fn uebergang(x: f64, z: f64, nah: f64) -> f64 {
 
 /// so much deeper the picture's own ground lies where the parcels cover it
 pub fn versenkt(x: f64, z: f64) -> f64 {
-    9.0 * stufe(1740.0, 1900.0, x.abs().max(z.abs()))
+    // (far out its squares are large: deeper, or their corners come through)
+    let r = x.abs().max(z.abs());
+    9.0 * stufe(1740.0, 1900.0, r) + 30.0 * stufe(6000.0, 14_000.0, r)
 }
 
 /// a place in the parcels' turned raster and back
@@ -324,5 +331,5 @@ pub fn lampen() -> alloc::vec::Vec<(Vec3, u8)> {
 
 /// the share of the far land's haze at a distance from the middle
 pub fn dunst(x: f64, z: f64) -> f64 {
-    clamp((sqrt(x * x + z * z) - 15_000.0) / 17_000.0, 0.0, 1.0)
+    clamp((sqrt(x * x + z * z) - 8_000.0) / 26_000.0, 0.0, 1.0)
 }

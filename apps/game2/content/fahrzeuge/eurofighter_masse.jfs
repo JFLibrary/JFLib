@@ -34,7 +34,7 @@ let AUS = 0.14
 let EIN = 0.16
 
 // ---- die Augen: es gibt nur einen Platz; das Wärmebild links vor der Frontscheibe
-let PILOT = [0.0, 3.330, 4.960]
+let PILOT = [0.0, 3.385, 4.960]
 let SCHUETZE = [0.0, 3.330, 4.960]
 let OPTIK = [0.300, 2.930, 6.720]
 let INSASSEN = [[0.0, 2.560, 4.560, 0]]

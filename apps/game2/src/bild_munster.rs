@@ -106,6 +106,7 @@ pub struct Teile {
     scheiben: Vec<[Vec<InstanceId>; 3]>,
     himmel: Vec<InstanceId>,
     flugplatz: crate::bild_flugplatz::Teile,
+    weite: crate::bild_weite::Weite,
     /// the kinds of patches: heather, grass
     arten: [Vec<Netz>; 2],
     flecken: Vec<Fleck>,
@@ -534,6 +535,8 @@ impl Teile {
             d.layers[k] = Some(TerrainLayer::new(stoffe[k], [0.0, 4.0, 4.0, 4.0][k]));
         }
         (d.sharpness, d.normals, d.triplanar) = (0.16, true, false);
+        // (from a jet far outside the map it is still there)
+        d.levels += 1;
         s.set_terrain(Some(&d.for_class(q.class))).map_err(fehler)?;
         // ---- the concrete, the pads
         let pad = h.gruppen("hpad", &[])?;
@@ -563,7 +566,7 @@ impl Teile {
         let himmel = himmel(h.r, s).map_err(fehler)?;
         zeit("Boden");
         // ---- the land as far as a jet sees it, the airfield
-        crate::bild_weite::neu(h.r, s).map_err(fehler)?;
+        let weite = crate::bild_weite::neu(h.r, s, g).map_err(fehler)?;
         let flugplatz = crate::bild_flugplatz::neu(h.r, s, stoffe[4]).map_err(fehler)?;
         zeit("weites Land");
         // ---- the trees
@@ -652,7 +655,7 @@ impl Teile {
         let flecken = (0..zahl).map(|_| Fleck { inst: Vec::new(), ort: None }).collect();
         zeit("Kraut");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
-        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, himmel, flugplatz, arten, flecken, mitte: None })
+        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, himmel, flugplatz, weite, arten, flecken, mitte: None })
     }
 
     /// after the camera is set, before the scene is prepared
@@ -665,6 +668,7 @@ impl Teile {
             s.set_transform(id, &Transform { pos: [auge.x, auge.y, auge.z], rot: [0.0, 0.0, 0.0, 1.0], scale: [60_000.0; 3] })?;
         }
         self.flugplatz.setzen(s, auge)?;
+        self.weite.setzen(s, auge)?;
         // ---- the earth that was moved: the ground there anew, nothing grows on it
         if st.erde.stand != self.quelle.1.stand {
             let alt = if st.erde.stand < self.quelle.1.stand { 0 } else { self.quelle.1.stand };

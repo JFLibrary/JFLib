@@ -556,13 +556,13 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     if p.bau.bruecke.is_some() && aussen_sitz {
         hilfe = format!("{hilfe}  ·  {}", t("V: Brücke ablegen, aufnehmen"));
     }
-    if !p.bau.nebel.is_empty() && p.nebel > 0 {
+    if !p.bau.nebel.is_empty() && p.nebel > 0 && !jet {
         hilfe = format!("{hilfe}  ·  {}", fuell(&t("X: Nebel ({})"), &[format!("{}", p.nebel)]));
     }
     if p.bau.w.haubitze && p.feuerleit.is_none() {
         hilfe = format!("{hilfe}  ·  {}", t("B: Feuerleitkarte"));
     }
-    if auf && platz != Platz::Richtschuetze {
+    if auf && platz != Platz::Richtschuetze && !jet {
         hilfe = format!("{hilfe}  ·  {}", t("T: Türen und Luken"));
     }
     let zeilen = [fuell(&t("{} km/h"), &[format!("{kmh}")]), hilfe];

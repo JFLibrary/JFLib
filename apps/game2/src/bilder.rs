@@ -176,7 +176,7 @@ impl Studio {
     }
 
     /// a tick of the game and the picture of it (not read back)
-    fn tick(&mut self, e: &game2_core::spiel::Eingabe, zeit: Tageszeit) -> Result<(), String> {
+    pub fn tick(&mut self, e: &game2_core::spiel::Eingabe, zeit: Tageszeit) -> Result<(), String> {
         self.s.tick(e);
         self.bild(zeit);
         self.off.frame(&self.dev, &mut self.sz, false).map_err(|e| format!("{e}"))?;

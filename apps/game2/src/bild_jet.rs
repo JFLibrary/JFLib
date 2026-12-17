@@ -52,6 +52,9 @@ pub struct Teile {
     /// a parachute: its canopy with the cords, the middle of its rim at the height 1 over the point the cords meet in
     schirm: Netz,
     faden: EmitterId,
+    /// a fire in flight: its flames, its smoke
+    brand: EmitterId,
+    qualm: EmitterId,
     fackel: EmitterId,
     fackelrauch: EmitterId,
     /// the pilot's: the parachute, the seat, the canopy that flew off (whose: the kind)
@@ -69,6 +72,7 @@ pub struct Eins {
     schirm: Stueck,
     /// the tips' places in the last picture
     spitzen: Option<[Vec3; 2]>,
+    heck: Option<Vec3>,
 }
 
 /// rings of [radius, z] about z as a mesh, seen from both sides
@@ -179,14 +183,29 @@ impl Teile {
         // (the knots: where the push meets itself again)
         let innen = drehkoerper(r, &[[0.60, 0.0], [0.66, -0.05], [0.44, -0.12], [0.30, -0.17], [0.46, -0.23], [0.36, -0.30], [0.22, -0.35], [0.34, -0.41], [0.24, -0.48], [0.13, -0.53], [0.20, -0.59], [0.10, -0.68], [0.0, -0.78]], 20)?;
         let glut = drehkoerper(r, &[[0.0, 0.30], [0.92, 0.30], [0.90, 0.02], [0.0, 0.0]], 20)?;
-        let (a, b, c) = (licht(r, [9.0, 3.4, 1.15], 0.16)?, licht(r, [26.0, 17.0, 10.5], 0.30)?, licht(r, [16.0, 6.5, 1.8], 0.55)?);
+        let (a, b, c) = (licht(r, [3.4, 1.25, 0.50], 0.05)?, licht(r, [8.0, 4.6, 2.6], 0.10)?, licht(r, [16.0, 6.5, 1.8], 0.55)?);
         // ---- the vapour, the flares
         let faden = {
             let mut e = Emitter::new(71);
             e.blend = ParticleBlend::Alpha;
-            (e.life, e.speed, e.spread, e.radius) = ([0.5, 1.1], [0.0, 0.4], 3.0, 0.04);
-            (e.size, e.gravity, e.drag) = ([0.10, 0.55], 0.0, 0.5);
-            e.color = [[0.86, 0.88, 0.90, 0.30], [0.90, 0.92, 0.94, 0.0]];
+            (e.life, e.speed, e.spread, e.radius) = ([0.5, 0.9], [0.0, 0.3], 3.0, 0.05);
+            (e.size, e.gravity, e.drag) = ([0.42, 0.95], 0.0, 0.5);
+            e.color = [[0.86, 0.88, 0.90, 0.17], [0.90, 0.92, 0.94, 0.0]];
+            s.add_emitter(&e)?
+        };
+        let brand = {
+            let mut e = Emitter::new(74);
+            (e.life, e.speed, e.spread, e.radius) = ([0.06, 0.20], [0.5, 4.0], 1.0, 0.22);
+            (e.size, e.gravity, e.drag) = ([0.95, 0.35], 0.0, 1.0);
+            e.color = [[16.0, 7.0, 1.6, 1.0], [6.0, 1.6, 0.25, 0.0]];
+            s.add_emitter(&e)?
+        };
+        let qualm = {
+            let mut e = Emitter::new(75);
+            (e.shape, e.blend) = (ParticleShape::Disc, ParticleBlend::Alpha);
+            (e.life, e.speed, e.spread, e.radius) = ([2.2, 4.2], [0.1, 1.4], 2.4, 0.25);
+            (e.size, e.gravity, e.drag) = ([1.1, 5.2], -0.08, 0.6);
+            e.color = [[0.055, 0.052, 0.050, 0.60], [0.11, 0.11, 0.11, 0.0]];
             s.add_emitter(&e)?
         };
         let fackel = {
@@ -204,7 +223,7 @@ impl Teile {
             e.color = [[0.74, 0.73, 0.71, 0.42], [0.70, 0.70, 0.70, 0.0]];
             s.add_emitter(&e)?
         };
-        Ok(Teile { flamme: [vec![(aussen, a)], vec![(innen, b)], vec![(glut, c)]], schirm: fallschirm(r)?, faden, fackel, fackelrauch, pilot: None, rest: 0.0 })
+        Ok(Teile { flamme: [vec![(aussen, a)], vec![(innen, b)], vec![(glut, c)]], schirm: fallschirm(r)?, faden, brand, qualm, fackel, fackelrauch, pilot: None, rest: 0.0 })
     }
 
     /// a jet's instances under the ground
@@ -303,7 +322,7 @@ impl Eins {
             let zittert = 1.0 + 0.05 * sin(u * 71.0 + d as f64) + 0.04 * sin(u * 113.0 + 2.0 * d as f64);
             let r = t.duese_r * (0.60 + 0.30 * nb);
             let ende = l.mul(&Iso::at(*o - Vec3::new(0.0, 0.0, 0.66)));
-            let lang = (1.2 + 4.6 * nb) * zittert;
+            let lang = (1.2 + 5.6 * nb) * zittert;
             let an = if nb > 0.03 { transform(&ende, [r as f32, r as f32, lang as f32]) } else { UNTEN };
             leg(s, &self.flammen[d][0], &an)?;
             leg(s, &self.flammen[d][1], &if nb > 0.12 { transform(&ende, [(0.92 * r) as f32, (0.92 * r) as f32, (0.94 * lang) as f32]) } else { UNTEN })?;
@@ -341,7 +360,7 @@ impl Eins {
         if let Some(alt) = self.spitzen.filter(|_| dicht > 0.0 && dt > 0.0 && st.ende.is_none()) {
             for (a, p) in alt.iter().zip(&sp) {
                 let weg = *p - *a;
-                let n = ((weg.length() / 0.9) as usize).min(16);
+                let n = ((weg.length() / 0.55) as usize).min(24);
                 for i in 0..n {
                     if (i as f64 + 0.5) / n as f64 <= 0.25 + 0.75 * dicht {
                         s.emit(t.faden, (*a + weg * ((i as f64 + 0.5) / n as f64)).to_array(), [0.0, 1.0, 0.0], 1)?;
@@ -349,6 +368,26 @@ impl Eins {
                 }
             }
         }
+        // ---- hurt engines, a fire: what trails behind it, as dense as it is fast
+        let wund = st.motor < 0.65;
+        if let Some(alt) = self.heck.filter(|_| (st.brennt || wund) && dt > 0.0 && st.ende.is_none() && !j.boden) {
+            let hier = l.transform_point(x.duesen[0] + Vec3::new(-x.duesen[0].x * 0.4, 0.3, if st.brennt { 2.6 } else { 0.0 }));
+            let weg = hier - alt;
+            let n = ((weg.length() / 1.1) as usize).clamp(1, 14);
+            for i in 0..n {
+                let p = alt + weg * ((i as f64 + 0.5) / n as f64);
+                if st.brennt || i % 2 == 0 {
+                    s.emit(t.qualm, p.to_array(), [0.0, 1.0, 0.0], 1)?;
+                }
+                if st.brennt && i + 6 > n {
+                    s.emit(t.brand, p.to_array(), (-weg).normalize_or_zero().to_array(), 4)?;
+                }
+            }
+            if st.brennt {
+                lichter.push(Light::point(hier.to_array(), [1.0, 0.50, 0.18], 160.0, Some(26.0)));
+            }
+        }
+        self.heck = Some(l.transform_point(x.duesen[0] + Vec3::new(-x.duesen[0].x * 0.4, 0.3, if st.brennt { 2.6 } else { 0.0 })));
         self.spitzen = Some(sp);
         Ok(())
     }

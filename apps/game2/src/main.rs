@@ -88,6 +88,7 @@ mod t_leben;
 mod t_menu;
 mod t_flug;
 mod t_jet;
+mod t_jet_bilder;
 mod t_gefecht;
 mod t_munster;
 mod t_panzer;

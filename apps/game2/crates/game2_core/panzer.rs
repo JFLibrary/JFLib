@@ -702,7 +702,9 @@ impl Panzer {
     pub fn blickfeld(&self, feld: f64) -> f64 {
         match self.platz {
             Platz::Kommandant => feld,
-            Platz::Fahrer | Platz::Richtschuetze if self.flug.is_some() && (self.platz == Platz::Fahrer || self.jet().is_some()) => feld,
+            // (a jet's cockpit a little wider: its panel is in the picture)
+            _ if self.jet().is_some() => feld + 0.14,
+            Platz::Fahrer if self.flug.is_some() => feld,
             Platz::Richtschuetze if self.feuerleit.is_some() => 45.0 * GRAD,
             Platz::Fahrer => if self.kzf { KZF_FELD } else { SCHLITZ_FELD },
             Platz::Richtschuetze => {

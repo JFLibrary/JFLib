@@ -318,7 +318,7 @@ fn anflug(z: &mut Stift, b: &Blick, ort: Vec3, vorn: Vec3, j: &Jet, innen: bool)
     // ---- beside the line, over the path: two needles under the middle
     let (mx, my, r) = (b.mitte[0], b.mitte[1] + if innen { 0.21 } else { 0.25 } * b.gross[1], 34.0 * e);
     z.kreis([mx, my], r, 1.2, MATT);
-    let n = [clamp(-rechts / (0.10 * weit.max(400.0)), -1.0, 1.0), clamp(-hoch / (0.045 * weit.max(400.0)), -1.0, 1.0)];
+    let n = [clamp(-rechts / (0.065 * weit.max(500.0)), -1.0, 1.0), clamp(-hoch / (0.030 * weit.max(500.0)), -1.0, 1.0)];
     let gut = n[0].abs() < 0.3 && n[1].abs() < 0.4;
     let farbe = if gut { GRUEN } else { WARM };
     z.linie([mx + n[0] * r * 0.9, my - r * 0.75], [mx + n[0] * r * 0.9, my + r * 0.75], 2.0, farbe);

@@ -93,6 +93,8 @@ pub const CMD_ZEIT: u32 = 14;
 pub const CMD_AUFTRAG: u32 = 15;
 /// (Munster) beside the vehicle of that number (its place in arten.rs)
 pub const CMD_PANZER: u32 = 16;
+/// (Munster) the jet, the player in it, as t_jet_bilder::stellen puts it
+pub const CMD_JET: u32 = 20;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -1732,6 +1734,14 @@ impl App for App2 {
                     }
                 }
                 self.zustand = Zustand::Spielen;
+                ui.focus(ID_VIEW);
+            }
+            CMD_JET if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    crate::t_jet_bilder::stellen(s, arg as usize);
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
                 ui.focus(ID_VIEW);
             }
             CMD_AUFTRAG if self.scripted => {
