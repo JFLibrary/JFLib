@@ -3389,7 +3389,13 @@ python apps/game2/tools/munster.py eurofighter            # nur dieses Modell ba
 python apps/game2/tools/munster.py --skripte jet          # einsteigen, starten, Kurve, Anflug, Waffen mit dem Blickfeld, ohne Fenster
 ```
 
-@@MESSUNG@@
+| RTX 2070 SUPER, 1920 × 1080, offscreen, Median | vorher | jetzt |
+| --- | --- | --- |
+| Bild: Heide am Boden, Hof, aus der Luft | 10,3 / 4,1 / 3,6 ms | 10,4 / 4,2 / 3,6 ms |
+| CPU je Bild | 2,8 ms | 2,9 ms |
+| Laden | 6,3 bis 7,1 s | 6,6 bis 7,5 s |
+| ein Takt im Gefecht | 3,4 ms | 3,6 ms |
+| Bild vom Jet aus: Vorfeld, 150 m, 600 m, 3000 m | | 4,9 / 4,6 / 3,0 / 2,9 ms |
 
 **Offen**: der Dunst über dem fernen Land ist in die Farben gerechnet (von der Mitte des Platzes aus, nicht vom Auge), bis die Luft aus Engine-Welle 1 da ist; die
 Rauchfahnen der Flugkörper sind bei hohem Tempo noch Punkte; der Überschallknall fehlt; Wasser und Dörfer draußen tragen niemanden, der dort landet: er findet sich am Flugplatz wieder.
