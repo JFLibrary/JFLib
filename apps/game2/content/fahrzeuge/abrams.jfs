@@ -1,0 +1,21 @@
+// (Experiment) Der M1A2 Abrams als Modell: PANZER.md und panzer_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let am = import("abrams_material.jfs")
+let bau = import("panzer_bau.jfs")
+let M = import("abrams_masse.jfs")
+let f = import("abrams_fahrwerk.jfs")
+let wa = import("abrams_wanne.jfs")
+let tu = import("abrams_turm.jfs")
+let wr = import("abrams_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+am.all()
+
+let T = {wanne: wa.wanne, antenne: wa.antenne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "M1A2 Abrams")
+bau.kameras(M, 7.6)
+model.budget(700000)

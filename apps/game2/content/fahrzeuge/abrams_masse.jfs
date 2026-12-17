@@ -1,0 +1,52 @@
+// (Experiment) Die Maße des M1A2 (SEP): was PANZER.md für jeden Panzer verlangt, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte
+// und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// Das Vorbild: Wanne 7,92 m lang, 3,66 m breit (mit Schürzen), Dach des Turms 2,38 m hoch, Seelenachse 1,89 m, Auflage der Kette 4,57 m,
+// Spur 2,845 m, mit dem Rohr nach vorn 9,83 m.
+let NAME = "M1A2 Abrams"
+
+// ---- das Laufwerk: sieben Doppelrollen je Seite, 63,5 cm im Durchmesser; das Triebrad hinten, das Leitrad vorn
+let ACHSEN_Z = [2.2875, 1.525, 0.7625, 0.0, -0.7625, -1.525, -2.2875]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.3175
+let ROLLE_Y = 0.4125
+let AUS = 0.12
+let EIN = 0.22
+let SPUR = 1.4225
+let ARM = 0.460
+let ARM_X = 1.155
+let ARM_Y = 0.600
+let ARM_NACH = [1, 1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 78 Glieder zu 194 mm mit zwei Bolzen und Gummipolstern
+let GLIEDER = 78
+let TEILUNG = 0.194
+let KETTENBREITE = 0.635
+let BOLZEN_Y = 0.065
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.012
+let ZAEHNE = 11
+let TRIEB = [-3.240, 0.740]
+let LEIT = [3.180, 0.750]
+let LEIT_R = 0.3175
+let STUETZROLLEN = [[1.150, 0.930, 0.100], [-1.150, 0.930, 0.100]]
+
+// ---- Wanne, Turm, Rohr
+let DACH = 1.490
+let TURM_Z = 0.300
+let ZAPFEN = [0.402, 1.100]
+let MUENDUNG = 4.370
+let RUECKLAUF = 0.305
+let KUPPEL = [-0.520, -0.420]
+let KUPPEL_Y = 1.060
+let LUKE = [-0.520, 1.066, -0.790, 0, 162]
+let ANTENNEN = [[1.020, 0.900, -2.580], [-1.020, 0.900, -2.580]]
+let ANTENNEN_AM_TURM = true
+let SEHSCHLITZ = [0.0, 1.430, 2.360]
+let OPTIK = [-0.553, 0.640, -0.190]
+let TURM_MG = [-0.300, -0.020, 0.740]
+let BUG_MG = nil
+let WANNE_MITTE = [0.0, 1.080, -0.060]
+let WANNE_HALB = [1.830, 0.540, 3.860]
+let TURM_MITTE = [0.0, 0.480, -0.700]
+let TURM_HALB = [1.620, 0.420, 2.400]
