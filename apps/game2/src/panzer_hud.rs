@@ -438,9 +438,15 @@ fn zeile(ui: &mut Ui, r: [i32; 4], name: &str, wert: &str, hell: bool) {
     }
 }
 
+/// a joint's name as one reads it: the first letter large
+fn gross(n: &str) -> String {
+    let mut c = n.chars();
+    c.next().map_or(String::new(), |a| a.to_uppercase().chain(c).collect())
+}
+
 /// how high the plate with the keys is
 fn tafel_hoch(p: &Panzer) -> i32 {
-    let viele = p.flug.is_some() || p.bau.w.waffen.len() > 1;
+    let viele = p.flug.is_some() || p.bau.w.waffen.len() > 1 || !p.bau.nebel.is_empty() || p.bau.gelenke.len() > 2;
     match (p.platz == Platz::Kommandant, viele) {
         (true, false) => 52,
         (true, true) => 68,
@@ -479,6 +485,17 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
         let stand = if m.laedt > 0.0 { fuell(&t("neuer Gurt, {} s"), &[sek(m.laedt)]) } else if m.gurt == 0 { t("leer") } else { t("bereit") };
         waffen.push((format!("{}  ·  {stand}", t(name)), format!("{} / {}", m.gurt, m.vorrat), if m.laedt > 0.0 { 1.0 - m.laedt / panzer::GURTZEIT } else { 1.0 }, false));
     }
+    // (at the arm: its joints with where they stand)
+    if p.arbeitet {
+        waffen.clear();
+        for (n, k) in p.arme().into_iter().enumerate() {
+            let x = &p.bau.gelenke[k];
+            let v = p.gelenke[k];
+            let wert = if x.art == game2_core::bauart::Bewegung::Schub { format!("{:.1} m", v).replace('.', if ui::i18n::language_code() == "de" { "," } else { "." }) } else { format!("{}°", (v * 180.0 / core::f64::consts::PI + if v < 0.0 { -0.5 } else { 0.5 }) as i64) };
+            let spanne = (x.bis - x.von).abs().max(1e-6);
+            waffen.push((format!("{}  {}", n + 1, gross(&x.name)), wert, ((v - x.von.min(x.bis)) / spanne).clamp(0.0, 1.0), n == p.griff));
+        }
+    }
     y -= ui.dp(12);
     for (name, wert, g, hell) in waffen.iter().rev() {
         y -= hoch + ui.dp(5);
@@ -500,8 +517,18 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
         Platz::Kommandant => "Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen",
     };
     let mut hilfe = t(tasten);
+    let aussen_sitz = platz == Platz::Kommandant;
     if p.waffen.len() > 1 && (fliegt || platz == Platz::Richtschuetze) {
         hilfe = format!("{hilfe}  ·  {}", fuell(&t("1 bis {}: Waffe"), &[format!("{}", p.waffen.len())]));
+    }
+    if !p.arme().is_empty() && aussen_sitz {
+        hilfe = if p.arbeitet { t("W S: das gewählte Gelenk  ·  A D: drehen  ·  1 bis 9: Gelenk wählen  ·  B: wieder fahren") } else { format!("{hilfe}  ·  {}", t("B: am Arm arbeiten")) };
+    }
+    if p.bau.seil.is_some() && aussen_sitz {
+        hilfe = format!("{hilfe}  ·  {}", t("V: anhängen, abhängen"));
+    }
+    if p.bau.bruecke.is_some() && aussen_sitz {
+        hilfe = format!("{hilfe}  ·  {}", t("V: Brücke ablegen, aufnehmen"));
     }
     if !p.bau.nebel.is_empty() && p.nebel > 0 {
         hilfe = format!("{hilfe}  ·  {}", fuell(&t("X: Nebel ({})"), &[format!("{}", p.nebel)]));

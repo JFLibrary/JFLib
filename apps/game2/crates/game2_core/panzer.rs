@@ -373,6 +373,11 @@ pub struct Panzer {
     /// where every joint stands (Bauart::gelenke), whether doors, ramp and hatches are open
     pub gelenke: Vec<f64>,
     pub offen: bool,
+    /// somebody works with its arm (a crane, a blade, a digger): which of those joints the keys move, how fast the two they move go
+    pub arbeitet: bool,
+    pub griff: usize,
+    /// it is towed: its wheels run free
+    pub geschleppt: bool,
     /// the turret's turn in the hull (0 ahead, + to the left) and the gun's height, how fast the turret turns
     pub turm: f64,
     turm_tempo: f64,
@@ -461,6 +466,9 @@ impl Panzer {
             lenk: 0.0,
             gelenke: bau.gelenke.iter().map(|g| g.ruhe).collect(),
             offen: false,
+            arbeitet: false,
+            griff: 0,
+            geschleppt: false,
             turm: 0.0,
             turm_tempo: 0.0,
             rohr: 0.03,
@@ -729,11 +737,14 @@ impl Panzer {
         self.laute.clear();
         self.setzen(b);
         self.leiten(hand, &l);
+        self.arbeiten(b);
         // (nobody drives while the player is the gunner: it rolls out)
         let faehrt = match hand {
             Hand::Niemand => None,
             // (a helicopter keeps its height and stands in the air; up and down the gunner may ask for)
             Hand::Spieler(b) if self.platz == Platz::Richtschuetze => Some(Befehl { bremse: b.bremse && self.flug.is_some(), sinken: b.sinken, ..Befehl::default() }),
+            // (who works with the arm does not drive)
+            Hand::Spieler(_) if self.arbeitet => Some(Befehl { bremse: true, ..Befehl::default() }),
             Hand::Spieler(b) => Some(*b),
             Hand::Besatzung(a) => Some(Befehl { vor: a.vor, seite: a.seite, bremse: if self.flug.is_some() { a.hoch > 0 } else { a.bremse }, sinken: a.hoch < 0, ..Befehl::default() }),
         };
@@ -766,7 +777,7 @@ impl Panzer {
             Hand::Besatzung(a) => a.waffe,
             Hand::Niemand => None,
         };
-        if let Some(k) = wahl {
+        if let Some(k) = wahl.filter(|_| !self.arbeitet) {
             self.waehlen(k as usize);
         }
         // (the press, the trigger held)
@@ -790,7 +801,7 @@ impl Panzer {
         }
         self.maschinengewehre(sim, ziele, &l, &hand);
         // (a parked tank that has come to rest is held there: its springs and tracks would creep on a slope)
-        if self.ruhig > 60 {
+        if self.ruhig > 60 && !self.geschleppt {
             if !bemannt {
                 sim.set_gravity_scale(self.koerper, 0.0);
                 sim.set_velocity(self.koerper, Vec3::ZERO, Vec3::ZERO);
@@ -810,7 +821,7 @@ impl Panzer {
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER);
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * ACHSEN);
         let rad = bau.antrieb == Antrieb::Rad;
-        let bremst = faehrt.is_none_or(|b| b.bremse) || !bemannt || bau.antrieb == Antrieb::Luft;
+        let bremst = (faehrt.is_none_or(|b| b.bremse) || !bemannt || bau.antrieb == Antrieb::Luft) && !self.geschleppt;
         let rad = rad || bau.antrieb == Antrieb::Luft;
         // (the six places under a wheel: along its rim, on two lines across the track)
         let (dz, dx) = (0.675 * rr, 0.234 * bau.breite);
@@ -858,7 +869,7 @@ impl Panzer {
                 let grenze = kraft * DT;
                 let (griff, quer) = if rad { (0.85, 0.80) } else { (GRIFF, GRIFF_QUER) };
                 // (a wheel the motor does not turn rolls along; the brake is on all of them)
-                let tempo = if rad && !bau.getrieben[i] && !bremst { vp.dot(f) } else { kette.tempo };
+                let tempo = if rad && !bau.getrieben[i] && !bremst || self.geschleppt { vp.dot(f) } else { kette.tempo };
                 let jl = clamp((tempo - vp.dot(f)) * teil * 0.8, -griff * grenze, griff * grenze);
                 let jq = clamp(-vp.dot(q) * teil * 0.8, -quer * grenze, quer * grenze);
                 kraefte.push((up * grenze + f * jl + q * jq, p));
@@ -1051,6 +1062,44 @@ impl Panzer {
             Some((j, t)) if j == i => (t + DT).min(FANG),
             _ => 0.0,
         }));
+    }
+
+    /// the joints one works with, in their order (their numbers in Bauart::gelenke)
+    pub fn arme(&self) -> Vec<usize> {
+        self.bau.gelenke.iter().enumerate().filter(|(_, g)| g.nutzen == Nutzen::Arm).map(|(k, _)| k).collect()
+    }
+
+    /// the working place: one key takes and leaves it, the numbers choose a joint, ahead and back move it, left and right the one that turns
+    fn arbeiten(&mut self, b: Option<&Befehl>) {
+        let Some(b) = b else {
+            self.arbeitet = false;
+            return;
+        };
+        let arme = self.arme();
+        if arme.is_empty() || self.platz != Platz::Kommandant {
+            self.arbeitet = false;
+            return;
+        }
+        if b.arbeit {
+            self.arbeitet = !self.arbeitet;
+        }
+        if !self.arbeitet {
+            return;
+        }
+        if let Some(k) = b.waffe.filter(|k| (*k as usize) < arme.len()) {
+            self.griff = k as usize;
+        }
+        let g = self.bau.clone();
+        // (what turns about the upright goes with left and right, whichever is chosen)
+        let dreht = arme.iter().copied().find(|&k| g.gelenke[k].art != Bewegung::Schub && g.gelenke[k].achse.y.abs() > 0.5);
+        for (k, will) in [(Some(arme[self.griff.min(arme.len() - 1)]), b.vor), (dreht, -b.seite)] {
+            let Some(k) = k.filter(|_| will != 0.0) else { continue };
+            let x = &g.gelenke[k];
+            let (lo, hi) = (x.von.min(x.bis), x.von.max(x.bis));
+            // (an axis may look either way: left is left)
+            let sinn = if Some(k) == dreht && x.achse.y < 0.0 { -1.0 } else { 1.0 };
+            self.gelenke[k] = clamp(self.gelenke[k] + sinn * clamp(will, -1.0, 1.0) * x.tempo * DT, lo, hi);
+        }
     }
 
     /// the howitzer's map: one key opens and shuts it, the gunner's keys move the place; a crew names its place

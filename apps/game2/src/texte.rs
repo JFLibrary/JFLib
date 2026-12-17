@@ -59,6 +59,10 @@ pub fn geld(p: i64) -> String {
 /// the window's own texts and the hints of game2_core
 pub const FENSTER: &[&str] = &[
     // (experiment) the tanks
+    "V: Brücke ablegen, aufnehmen",
+    "V: anhängen, abhängen",
+    "B: am Arm arbeiten",
+    "W S: das gewählte Gelenk  ·  A D: drehen  ·  1 bis 9: Gelenk wählen  ·  B: wieder fahren",
     "B: Feuerleitkarte",
     "X: Nebel ({})",
     "richtet ...",

@@ -284,6 +284,10 @@ pub struct Bauart {
     pub raketen_an: An,
     pub nebel: Vec<(Vec3, f64, f64)>,
     pub insassen: Vec<(Vec3, f64)>,
+    /// where a recovery vehicle's rope comes out; a bridge layer's bridge in the frame of its joint "bruecke": half its width, the line of its
+    /// roadway from the front to the back [z, y]
+    pub seil: Option<Vec3>,
+    pub bruecke: Option<(f64, Vec<[f64; 2]>)>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
     pub koerper: Vec<Koerper>,
@@ -646,6 +650,12 @@ impl Bauart {
             raketen_an,
             nebel,
             insassen,
+            seil: d.get("SEIL").and_then(|v| v.zahlen::<3>()).map(v3),
+            bruecke: d.get("BRUECKE").map(|b| -> Result<(f64, Vec<[f64; 2]>), String> {
+                let p: Vec<[f64; 2]> = b.get("profil").and_then(|v| v.liste()).ok_or("BRUECKE: profil fehlt")?.iter().filter_map(|v| v.zahlen::<2>()).collect();
+                let breite = b.get("breite").and_then(|v| v.zahl()).ok_or("BRUECKE: breite fehlt")?;
+                if p.len() < 2 || p.windows(2).any(|w| w[1][0] >= w[0][0]) { Err(String::from("BRUECKE: das Profil von vorn nach hinten")) } else { Ok((0.5 * breite, p)) }
+            }).transpose()?,
             luft,
             haut: {
                 let mut v: Vec<f64> = koerper.iter().filter(|k| k.gruppe == Gruppe::Wanne).flat_map(|k| k.platten.iter().map(|p| p.1)).collect();
