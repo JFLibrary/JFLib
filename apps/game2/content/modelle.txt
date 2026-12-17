@@ -76,6 +76,24 @@ uh_tiger_wrack2 fahrzeuge/uh_tiger.jfs teile=1 zustand=ausgebrannt
 tigre_had fahrzeuge/tigre_had.jfs teile=1
 tigre_had_wrack1 fahrzeuge/tigre_had.jfs teile=1 zustand=beschaedigt
 tigre_had_wrack2 fahrzeuge/tigre_had.jfs teile=1 zustand=ausgebrannt
+munster_kaserne munster/kaserne.jfs
+munster_wache munster/wache.jfs
+munster_tanklager munster/tanklager.jfs
+munster_flugleitung munster/flugleitung.jfs
+munster_leitstand munster/leitstand.jfs
+munster_lampe munster/lampe.jfs
+munster_windsack munster/windsack.jfs
+munster_igel munster/igel.jfs
+munster_zaun munster/zaun.jfs
+munster_uebungshaus_a munster/uebungshaus_a.jfs
+munster_uebungshaus_b munster/uebungshaus_b.jfs
+munster_uebungshaus_c munster/uebungshaus_c.jfs
+munster_bahnschild1 munster/bahnschild.jfs nummer=1
+munster_bahnschild2 munster/bahnschild.jfs nummer=2
+munster_bahnschild3 munster/bahnschild.jfs nummer=3
+munster_bahnschild4 munster/bahnschild.jfs nummer=4
+munster_bahnschild5 munster/bahnschild.jfs nummer=5
+munster_bahnschild6 munster/bahnschild.jfs nummer=6
 # die Leute der Stadt, je in drei Stufen (src/bild_leute.rs)
 leute_arbeiter leute/leute.jfs art=arbeiter
 leute_buerger leute/leute.jfs art=buerger
