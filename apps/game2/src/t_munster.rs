@@ -43,7 +43,8 @@ pub fn run(c: &mut Ctx) {
         seil(c, &g)?;
         bruecke(c, &g)?;
         bruecke_zwei(c, &g)?;
-        versorgen(c, &g)
+        versorgen(c, &g)?;
+        wechseln(c, &g)
     };
     if let Err(e) = alle() {
         c.check(false, || e);
@@ -279,6 +280,35 @@ fn versorgen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         let nah = weit < 10.0;
         c.check(voll == (nah && helfer.bringt_munition()) && (heil || !(nah && helfer.repariert())), || format!("neben {} ({weit} m): {:?}, {:.0} %, Kette {:.0}, {:.1} m", helfer.name(), p.waffen, 100.0 * p.schaden.struktur, p.schaden.kette[0], (ort(&s, 0) - ort(&s, 1)).length()));
     }
+    Ok(())
+}
+
+/// from vehicle to vehicle with one key: all of them, round; in a fight only one's own; not out of the air
+fn wechseln(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let mut s = spiel(g)?;
+    lauf(&mut s, 60, &Eingabe::default());
+    let n = s.gefecht.as_ref().map_or(0, |g| g.panzer.len());
+    let mein = |s: &Spiel| s.gefecht.as_ref().map_or(0, |g| g.mein);
+    let mut da = Vec::new();
+    for _ in 0..n {
+        s.tick(&Eingabe { wechsel: 1, ..Eingabe::default() });
+        da.push(mein(&s));
+        s.tick(&Eingabe::default());
+    }
+    let mut alle = da.clone();
+    alle.sort_unstable();
+    alle.dedup();
+    c.check(s.modus == Modus::ImPanzer && alle.len() == n, || format!("Wechseln: {} von {n} Fahrzeugen in einer Runde: {da:?}", alle.len()));
+    s.tick(&Eingabe { wechsel: -1, ..Eingabe::default() });
+    c.check(da.len() > 1 && mein(&s) == da[da.len() - 2], || String::from("Wechseln: nicht zurück in das vorige"));
+    s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });
+    let seite = |s: &Spiel| s.gefecht.as_ref().map_or(9, |g| g.panzer[g.mein].seite);
+    let (meine, mut fremd) = (seite(&s), 0);
+    for _ in 0..n {
+        s.tick(&Eingabe { wechsel: 1, ..Eingabe::default() });
+        fremd += u32::from(seite(&s) != meine);
+    }
+    c.check(fremd == 0, || format!("Wechseln im Gefecht: {fremd}-mal auf der anderen Seite"));
     Ok(())
 }
 

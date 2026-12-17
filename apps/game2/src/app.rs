@@ -328,6 +328,7 @@ pub struct App2 {
     platz: Option<u8>,
     /// a fight wanted; all tanks on the market again
     gefecht: bool,
+    wechsel: i8,
     neu_aufstellen: bool,
     /// doors, ramp, hatches; another weapon
     auf: bool,
@@ -442,6 +443,7 @@ impl App2 {
             mg: false,
             platz: None,
             gefecht: false,
+            wechsel: 0,
             neu_aufstellen: false,
             auf: false,
             waffe: None,
@@ -772,7 +774,7 @@ impl App2 {
         // the view held: the right mouse button, the arrows, the right stick (in the car the camera does not swing back)
         let umsehen = self.maus.is_some() || p.rechts != (0.0, 0.0) || [plat::KC_LEFT, plat::KC_RIGHT, plat::KC_UP, plat::KC_DOWN].iter().any(|&k| self.halt(k));
         let bremse = self.halt(plat::KC_SPACE) || p.handbremse;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg: self.mg, platz: self.platz, gefecht: self.gefecht, zuruecksetzen: self.neu_aufstellen, halten: self.abzug && self.zustand == Zustand::Spielen, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, bank: Bankeingabe::default() };
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg: self.mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten: self.abzug && self.zustand == Zustand::Spielen, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, bank: Bankeingabe::default() };
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
@@ -781,7 +783,7 @@ impl App2 {
         self.hupe = false;
         self.feuer = false;
         self.platz = None;
-        (self.gefecht, self.neu_aufstellen, self.auf, self.waffe) = (false, false, false, None);
+        (self.gefecht, self.neu_aufstellen, self.auf, self.waffe, self.wechsel) = (false, false, false, None, 0);
         (self.nebel, self.arbeit, self.kuppeln) = (false, false, false);
         self.antwort = None;
         e
@@ -1208,6 +1210,9 @@ impl App2 {
         if s.gespraech.is_none() {
             if let Some(hw) = &s.hinweis {
                 App2::block(ui, w / 2, unten, 1, &[format!("[E]  {}", t(&hw.text))], true);
+            } else if s.karte.is_some() && s.modus == Modus::ZuFuss {
+                // (experiment) the training area is wide, its vehicles many
+                App2::block(ui, w / 2, unten, 1, &[t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.")], false);
             }
         }
         if !self.szene.borrow().bereit() {
@@ -1442,6 +1447,8 @@ fn taste(k: &KeyEvent) -> u32 {
         VK_UP => plat::KC_UP,
         VK_DOWN => plat::KC_DOWN,
         VK_SHIFT => plat::KC_SHIFT_LEFT,
+        VK_PRIOR => plat::KC_PAGE_UP,
+        VK_NEXT => plat::KC_PAGE_DOWN,
         v if (VK_F1..VK_F1 + 3).contains(&v) => plat::KC_F1 + (v - VK_F1),
         _ => 0,
     }
@@ -1576,6 +1583,8 @@ impl App for App2 {
                             plat::KC_F2 => self.platz = Some(1),
                             plat::KC_F3 => self.platz = Some(2),
                             plat::KC_G => self.gefecht = true,
+                            plat::KC_PAGE_DOWN => self.wechsel = 1,
+                            plat::KC_PAGE_UP => self.wechsel = -1,
                             plat::KC_R => self.neu_aufstellen = true,
                             plat::KC_T => self.auf = true,
                             c if c == plat::KC_A + 23 => self.nebel = true,

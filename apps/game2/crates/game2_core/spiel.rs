@@ -157,6 +157,8 @@ pub struct Eingabe {
     /// a fight begins; all tanks whole on the market again
     pub gefecht: bool,
     pub zuruecksetzen: bool,
+    /// into the next vehicle (1) or the one before (-1), wherever it stands
+    pub wechsel: i8,
     /// the trigger held, another weapon (0 the first), doors, ramp and hatches open or shut
     pub halten: bool,
     pub waffe: Option<u8>,
@@ -667,6 +669,9 @@ impl Spiel {
 
     /// (4c) their tick before the physics: what the player does in his seat, the crews, the shells
     fn panzer_tick(&mut self, e: &Eingabe) {
+        if e.wechsel != 0 {
+            self.panzer_wechseln(e.wechsel.signum());
+        }
         let auge = (self.modus == Modus::ImPanzer).then(|| self.ansicht_raum());
         if let Some(k) = self.karte.as_mut() {
             k.tick(&mut self.sim, DT);
@@ -783,6 +788,37 @@ impl Spiel {
         self.kamera_setzen();
         self.figur.velocity = Vec3::ZERO;
         self.ereignisse.push(Ereignis::Eingestiegen);
+    }
+
+    /// straight into the next vehicle that is whole, in a fight the next one of one's own side (its crew takes the other one over)
+    pub fn panzer_wechseln(&mut self, vor: i8) {
+        let drin = self.modus == Modus::ImPanzer;
+        if !drin && self.modus != Modus::ZuFuss {
+            return;
+        }
+        let Some(g) = self.gefecht.as_ref().filter(|g| !g.panzer.is_empty()) else { return };
+        let (n, hier) = (g.panzer.len() as i64, g.mein as i64);
+        if drin && !g.an && g.mein().is_some_and(|p| p.flug.as_ref().is_some_and(|f| f.luft) && !p.zerstoert()) {
+            self.melde("Erst landen.", Vec::new());
+            return;
+        }
+        let seite = g.mein().map_or(0, |p| p.seite);
+        // (from the ground: the one he was in last, or the first)
+        let von = if drin { i64::from(vor) } else { 0 };
+        let neu = (0..n).map(|k| ((hier + von + k * i64::from(vor)) % n + n) % n).find(|&k| {
+            let p = &g.panzer[k as usize];
+            !p.zerstoert() && (!g.an || p.seite == seite)
+        });
+        let Some(k) = neu.filter(|&k| !drin || k != hier) else { return };
+        if let Some(g) = self.gefecht.as_mut() {
+            if let Some(p) = g.panzer.get_mut(hier as usize) {
+                (p.arbeitet, p.platz) = (false, Platz::Kommandant);
+            }
+            g.mein = k as usize;
+        }
+        self.panzer_einsteigen();
+        let name = self.panzer().map_or("", |p| p.bau.art.name());
+        self.melde(name, Vec::new());
     }
 
     /// down from the tank on the side where there is room; not while it moves
