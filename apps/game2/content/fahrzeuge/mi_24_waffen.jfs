@@ -1,0 +1,99 @@
+// (Experiment) Die Waffen der Mi-24: das vierläufige 12,7-mm-Maschinengewehr in seinem runden Turm unter dem Bug (turm, rohr, lauf), unter den Flügeln innen und in
+// der Mitte Behälter mit je 20 ungelenkten Raketen, an den Spitzen eine Platte mit zwei Startrohren, darin die Lenkflugkörper (rakete).
+
+let M = import("mi_24_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let mi = import("mi_werk.jfs")
+let ze = import("mi_24_zelle.jfs")
+let an = import("mi_24_anbau.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let STAHL = ze.STAHL
+let BLANK = ze.BLANK
+let W = ze.W
+let K = ze.K
+let DUNKEL = ze.DUNKEL
+let ROHR = "mi_24_rohr"
+
+// ---- unter den Flügeln (links gebaut)
+let BR = 0.260         // der Halbmesser eines Behälters
+/// eine Aufhängung bei x von der schrägen Unterseite des Flügels hinab bis y, zwischen z0 (hinten) und z1; r: das runde Teil, das daran hängt
+fn pylon(x, y, z0, z1, r, name) {
+  let d = 0.052
+  let o = fn(z) { return an.fluegel_bei(x, z) + 0.030 }
+  let t = [teil(wz.zy([[z0 + 0.10, y], [z1 - 0.05, y], [z1, y + 0.10], [z1 - 0.02, o(z1 - 0.02)], [z0, o(z0)]], x - d, x + d).bevel(0.014, 1), K, "${name} pylon")]
+  let s = [kiste(x - 0.046, y - 0.032, z0 + 0.14, x + 0.046, y + 0.004, z1 - 0.08).bevel(0.006, 1)]
+  for z in [z0 + 0.24, z1 - 0.20] { for e in [1, -1] {
+    let a = 34
+    s.push(rohr_durch(0.015, [[x + e * d * 0.5, y - 0.010, z], [x + e * r * math.sin_deg(a) * 1.04, y - 0.032 - r + r * math.cos_deg(a) * 1.05, z]], 6))
+    s.push(lw.richten(geom.cylinder(0.030, 0.014, 8), [e * math.sin_deg(a), math.cos_deg(a), 0]).move(x + e * r * math.sin_deg(a), y - 0.032 - r + r * math.cos_deg(a), z))
+  } }
+  t.push(teil(geom.merge(s), STAHL, "${name} schloss"))
+  return t
+}
+fn behaelter(nr, leer = 0) {
+  let b = M.BEHAELTER[nr]
+  let wort = nr == 0 ? "innen" : "mitte"
+  return pylon(b[0], b[1] + BR + 0.032, b[2] - 1.48, b[2] - 0.56, BR, "aufhaengung ${wort}") + lw.teile(mi.raketentopf(BR, 1.700, W, DUNKEL, ROHR, leer), "behaelter ${wort}", fn(m) { return m.move(b[0], b[1], b[2]) })
+}
+let RR = 0.088         // ein Startrohr außen
+/// die Platte an der Flügelspitze mit den zwei Startrohren, vorn und hinten offen
+fn starter() {
+  let a = M.RAKETEN[0]
+  let x = (a[0] + M.RAKETEN[1][0]) / 2
+  let y = a[1]
+  let o = fn(z) { return an.fluegel_bei(x, z) + 0.030 }
+  let t = [teil(wz.zy([[-0.700, y + 0.095], [0.020, y + 0.095], [0.120, y + 0.200], [0.120, o(0.120)], [-0.860, o(-0.860)], [-0.860, y + 0.180]], x - 0.030, x + 0.030).bevel(0.010, 1), K, "starter platte")]
+  t += lw.teile(lw.startrohre(2, 1, M.RAKETEN[1][0] - a[0], RR, 1.830, W, STAHL, DUNKEL), "starter", fn(m) { return m.move(x, y, a[2]) })
+  return t
+}
+/// alles unter dem linken Flügel, die Namen ohne "rumpf"
+fn lasten(leer = 0) { return behaelter(0, leer) + behaelter(1, leer) + starter() }
+fn aussenlasten() {
+  let l = lasten()
+  return [teil(t.m, t.mat, "${t.name} links") for t in l] + [teil(t.m.mirror("x"), t.mat, "${t.name} rechts") for t in l]
+}
+fn rakete() { return lw.teile(lw.lenkflugkoerper(0.0725, 1.700, "mi_24_flugkoerper", "panzer_optik", STAHL, DUNKEL, "mi_24_gelb"), "rakete") }
+
+// ---- das Maschinengewehr: der Drehkranz (Ursprung) am Bauch des Bugs, darunter der runde Turm mit dem Schlitz für die Läufe
+let ZY = M.ZAPFEN[0]
+let ZZ = M.ZAPFEN[1]
+/// der Ring am Rumpf, unter dem sich der Turm dreht (im Bezug des Rumpfs)
+fn lafettenring() {
+  return [teil(geom.lathe([[0.270, -0.010], [0.322, -0.010], [0.334, 0.006], [0.334, 0.060], [0.318, 0.130], [0.270, 0.130]], 32, 35).move(0, M.DACH, M.TURM_Z), K, "lafette ring"),
+    teil(wz.kranz_y(14, 0.300, 0.0, 0.008, 0.012).mirror("y").move(0, M.DACH - 0.009, M.TURM_Z), STAHL, "lafette schrauben")]
+}
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  add(geom.lathe([[0, 0.030], [0.262, 0.030], [0.262, -0.004], [0, -0.004]], 28), STAHL, "kranz")
+  let k = geom.lathe([[0, 0.0], [0.278, 0.0], [0.284, -0.040], [0.280, -0.150], [0.252, -0.270], [0.190, -0.355], [0.100, -0.395], [0, -0.402]], 30, 35)
+  add(geom.difference(k, kiste(-0.100, -0.60, 0.030, 0.100, -0.034, 0.60)), K, "kuppel")
+  // links und rechts die Lagerdeckel der Wiege, hinten ein Deckel mit Schrauben
+  let l = um_x([[0, 0.252], [0.072, 0.252], [0.066, 0.286], [0.050, 0.294], [0, 0.294]], 16, 35).move(0, ZY, ZZ)
+  add(geom.merge(l, l.mirror("x"), lw.richten(geom.cylinder(0.085, 0.030, 16), [0, 0.16, -1]).move(0, -0.170, -0.256)), STAHL, "deckel")
+  add(geom.merge(wz.kranz_x(5, 0.052, 0.287, 0.007, 0.007).move(0, ZY, ZZ), wz.kranz_x(5, 0.052, 0.287, 0.007, 0.007).mirror("x").move(0, ZY, ZZ)), BLANK, "schrauben")
+  // der Auswurf der Hülsen unten rechts
+  add(kiste(-0.075, -0.418, -0.130, 0.005, -0.380, -0.030).bevel(0.008, 1), DUNKEL, "auswurf")
+  return t
+}
+/// die Wiege: eine Trommel um die Zapfen, davor das Gehäuse des Laufbündels
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  add(um_x([[0, -0.094], [0.118, -0.094], [0.124, -0.086], [0.124, 0.086], [0.118, 0.094], [0, 0.094]], 26, 35), K, "wiege")
+  add(um_z([[0, 0.060], [0.066, 0.060], [0.066, 0.185], [0.056, 0.200], [0.056, 0.335], [0.050, 0.345], [0, 0.345]], 18, 35), STAHL, "gehaeuse")
+  add(geom.merge(kiste(-0.020, 0.050, 0.120, 0.020, 0.072, 0.300).bevel(0.005, 1), kiste(0.050, -0.018, 0.120, 0.070, 0.018, 0.260).bevel(0.005, 1)), STAHL, "antrieb")
+  return t
+}
+/// die vier Läufe in ihren Schellen
+fn lauf() {
+  let e = M.MUENDUNG
+  let l = []
+  for k in 0..4 { let x = 0.0245 * math.cos_deg(45 + 90.0 * k); let y = 0.0245 * math.sin_deg(45 + 90.0 * k); l.push(um_z([[0, 0.330], [0.0145, 0.330], [0.0145, 0.560], [0.0125, 0.570], [0.0125, e], [0.0065, e], [0.0065, e - 0.10], [0, e - 0.10]], 10, 35).move(x, y, 0)) }
+  return [teil(geom.merge(l), ROHR, "lauf laeufe"), teil(geom.merge([um_z([[0, z], [0.043, z], [0.046, z + 0.004], [0.046, z + 0.018], [0.043, z + 0.022], [0, z + 0.022]], 14, 35) for z in [0.345, 0.520, e - 0.075]]), STAHL, "lauf schellen")]
+}
