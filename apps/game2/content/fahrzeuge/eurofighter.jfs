@@ -21,6 +21,7 @@ em.all()
 fn rumpf() { return lw.teile(ze.zellenteile() + fl.fluegelteile() + fl.finnenteile() + wa.waffenteile(), "rumpf") }
 fn gelenk(name) {
   if name == "haube" { return ze.haube() }
+  if name == "sitz" { return ze.sitz() }
   return name.starts_with("bein") || name.starts_with("rad") || name.starts_with("klappe") ? fw.gelenk(name) : fl.gelenk(name)
 }
 let EINZELN = int(params.get("teile", 0)) == 1

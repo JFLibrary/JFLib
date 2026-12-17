@@ -147,7 +147,7 @@ fn schaechte() {
 
 // ---- das Cockpit
 let HUEFTE = [M.INSASSEN[0][0], M.INSASSEN[0][1], M.INSASSEN[0][2]]
-fn cockpit(mit_sitz = true) {
+fn cockpit() {
   let t = []
   let add = fn(m, mat, name) { t.push(teil(m, mat, "cockpit ${name}")) }
   // die Wanne: Boden, Wände bis unter die Kante, hinten die Wand mit den Schienen des Sitzes
@@ -191,12 +191,11 @@ fn cockpit(mit_sitz = true) {
   let sch = fn(y0, y1, z0, z1) { return cage.loft([[[0.106, y0, z0], [-0.106, y0, z0], [-0.106, y0 + 0.001, z0 + 0.004], [0.106, y0 + 0.001, z0 + 0.004]], [[0.106, y1, z1], [-0.106, y1, z1], [-0.106, y1 + 0.001, z1 + 0.004], [0.106, y1 + 0.001, z1 + 0.004]]], true, "ngon", "ngon").mesh(0) }
   let sc = sch(3.120, 3.340, 5.575, 5.705)
   t.push(teil(sc.check().outward ? sc : sc.flip(), "eurofighter_glas", "cockpit darsteller scheibe"))
-  if mit_sitz {
-    for q in lw.schleudersitz({gestell: INNEN, polster: "eurofighter_polster", gurt: "eurofighter_gurt", stahl: STAHL, warn: "eurofighter_gelb"}, 0.16) { t.push(teil(q.m.move(HUEFTE[0], HUEFTE[1], HUEFTE[2]), q.mat, "cockpit ${q.name}")) }
-    add(geom.merge(kiste(-0.215, 2.083, 4.260, 0.215, 2.330, 4.900).bevel(0.014, 1)), INNEN, "sitz sockel")
-  }
+  add(kiste(-0.215, 2.083, 4.260, 0.215, 2.330, 4.900).bevel(0.014, 1), INNEN, "sitz sockel")
   return t
 }
+/// der Schleudersitz, die Hüfte im Ursprung: eine Gruppe für sich, denn er fliegt mit dem Piloten hinaus
+fn sitz() { return lw.teile(lw.schleudersitz({gestell: INNEN, polster: "eurofighter_polster", gurt: "eurofighter_gurt", stahl: STAHL, warn: "eurofighter_gelb"}, 0.16), "gelenk sitz") }
 
 // ---- Frontscheibe und Haube: Rahmen aus dem Lack des Rumpfs, dazwischen das Glas
 fn _bogen(z0, z1, t0, t1, d, tief = 0.0) { return haut(KZ, z0, z1, t0, t1, d, tief, 0.10, 1.0, 45) }

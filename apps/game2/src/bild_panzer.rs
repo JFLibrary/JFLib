@@ -38,6 +38,7 @@ fn gruppierung(b: &Bauart) -> crate::fuhrpark::Gruppierung {
     let mut namen: Vec<String> = b.gelenke.iter().map(|g| alloc::format!("gelenk {}", g.name)).collect();
     // (the longer names first: "bein links" before "bein")
     namen.sort_by_key(|n| core::cmp::Reverse(n.len()));
+    namen.extend(crate::bild_jet::gruppen(b));
     namen.extend(GRUPPEN.iter().map(|g| String::from(*g)));
     Arc::new(move |name: &str| namen.iter().find(|g| name.starts_with(g.as_str()) && name[g.len()..].starts_with(' ')).cloned())
 }
@@ -68,8 +69,10 @@ pub struct Flieger {
     pub v: Vec3,
     pub kaliber: f64,
     pub flug: Flug,
-    /// whose it is (the model of the missile)
+    /// whose it is (the model of the missile); off a jet: the number of its weapon; it has no motor
     pub art: usize,
+    pub last: Option<usize>,
+    pub gleitet: bool,
 }
 
 /// what a picture needs of the tanks
@@ -85,6 +88,9 @@ pub struct Gefechtsbild {
     pub seil: Option<(Vec3, Vec3)>,
     /// the tank the player sits in
     pub mein: Option<usize>,
+    /// the jets' flares; a jet's pilot under his parachute, the kind he left
+    pub fackeln: Vec<game2_core::gefecht::Fackel>,
+    pub schirm: Option<(game2_core::schleudersitz::Schirm, usize)>,
 }
 
 impl Gefechtsbild {
@@ -92,12 +98,14 @@ impl Gefechtsbild {
         let Some(g) = &s.gefecht else { return Gefechtsbild::default() };
         Gefechtsbild {
             panzer: g.panzer.iter().map(|p| p.stand(&s.sim)).collect(),
-            geschosse: g.geschosse.iter().map(|x| Flieger { nr: x.nr, ort: x.ort, v: x.v, kaliber: x.waffe.kaliber, flug: x.waffe.flug, art: g.panzer.get(x.von).map_or(0, |p| p.bau.art.nr()) }).collect(),
+            geschosse: g.geschosse.iter().map(|x| Flieger { nr: x.nr, ort: x.ort, v: x.v, kaliber: x.waffe.kaliber, flug: x.waffe.flug, art: g.panzer.get(x.von).map_or(0, |p| p.bau.art.nr()), last: g.panzer.get(x.von).filter(|p| p.jet().is_some()).and_then(|p| p.bau.w.waffen.iter().position(|w| w.name == x.waffe.name)), gleitet: x.waffe.gleitet }).collect(),
             vorfaelle: g.vorfaelle.clone(),
             nebel: g.nebel.clone(),
             bruecken: g.bruecken.iter().flat_map(|b| b.teile.iter().map(|t| (b.art, t.0, t.1))).collect(),
             seil: g.seil_enden(&s.sim),
             mein: (s.modus == Modus::ImPanzer).then_some(g.mein),
+            fackeln: g.fackeln.clone(),
+            schirm: s.schirm.map(|p| (p, g.panzer.get(p.jet).map_or(0, |x| x.bau.art.nr()))),
         }
     }
 
@@ -113,6 +121,15 @@ impl Gefechtsbild {
                 (_, y) => y,
             },
             mein: b.mein,
+            fackeln: b.fackeln.iter().map(|f| game2_core::gefecht::Fackel { ort: f.ort - f.v * (DT * (1.0 - k)), ..*f }).collect(),
+            schirm: b.schirm.map(|(y, art)| {
+                let zurueck = |p: Vec3, q: Vec3| if (p - q).length() < 8.0 { q.lerp(p, k) } else { p };
+                let x = a.schirm.map_or(y, |x| x.0);
+                let mut z = y;
+                (z.ort, z.sitz, z.haube) = (zurueck(y.ort, x.ort), zurueck(y.sitz, x.sitz), zurueck(y.haube, x.haube));
+                z.seit = x.seit + (y.seit - x.seit) * k;
+                (z, art)
+            }),
         }
     }
 
@@ -211,6 +228,8 @@ struct Eins {
     scheiben: [Stueck; 3],
     heck: Stueck,
     raketen: Vec<Stueck>,
+    /// what only a jet has
+    jet: Option<crate::bild_jet::Eins>,
     wrack: [[Stueck; 2]; 2],
     /// what of it is under the ground now: the whole tank, its wrecks
     fort: bool,
@@ -256,8 +275,10 @@ pub struct Teile {
     leuchtet: bool,
     /// explosions: the seconds since, where
     blitze: Vec<(f64, Vec3)>,
-    /// the guided missiles in the air: which kind's, its instances; where each shell's trail of smoke has got to
-    flieger: Vec<(usize, Stueck)>,
+    /// the guided missiles in the air: which kind's (and which weapon's of a jet), its instances; where each shell's trail of smoke has got to
+    flieger: Vec<((usize, Option<usize>), Stueck)>,
+    /// what the jets share
+    jet: crate::bild_jet::Teile,
     schweife: Vec<(u32, Vec3)>,
     /// a rotor at speed: a disc one sees through
     scheibe: Netz,
@@ -660,6 +681,7 @@ impl Teile {
             schweife: Vec::new(),
             scheibe: scheibe(r).map_err(e)?,
             nebelrest: 0.0,
+            jet: crate::bild_jet::Teile::neu(r, s).map_err(e)?,
             tau: tau(r).map_err(e)?,
             bruecken: Vec::new(),
             seile: Vec::new(),
@@ -726,7 +748,7 @@ impl Teile {
         wanne.extend(rumpf);
         let (trieb, leit) = ([eins("treibrad")?, eins("treibrad")?], [eins("leitrad")?, eins("leitrad")?]);
         let mut scheiben = [Vec::new(), Vec::new(), Vec::new()];
-        if let Some(f) = &b.luft {
+        if let Some(f) = b.luft.as_ref().filter(|f| f.jet.is_none()) {
             scheiben[0] = netz(&self.scheibe)?;
             if f.rotor_2.is_some() {
                 scheiben[1] = netz(&self.scheibe)?;
@@ -741,9 +763,11 @@ impl Teile {
                 *w = [netz(&n[0])?, netz(&n[1])?];
             }
         }
+        let jet = self.jet.dazu(s, b, &|n| a.gruppe(n).to_vec())?;
         Ok(Some(Eins {
             art,
             geburt: 0,
+            jet,
             wanne,
             bugmg,
             turm,
@@ -818,7 +842,7 @@ impl Teile {
             // (through the sight the barrel beside it would stand as a dark wedge in the picture: it is left out there)
             let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze;
             let b = self.bau[st.art].clone();
-            self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze)?;
+            self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze, takt)?;
         }
         // ---- the bridges that lie
         while self.bruecken.len() > g.bruecken.len() || self.bruecken.iter().zip(&g.bruecken).any(|(a, b)| (a.0, a.1) != (b.0, b.1)) {
@@ -1051,7 +1075,11 @@ impl Teile {
                 s.emit(if f.kaliber < 60.0 { self.wolken.kleine } else { self.wolken.granate }, (f.ort - r * 4.0).to_array(), r.to_array(), 1)?;
                 continue;
             }
-            s.emit(self.wolken.duese, (f.ort - r * 0.5).to_array(), (-r).to_array(), 5)?;
+            // (a bomb falls without a motor)
+            if f.gleitet {
+                continue;
+            }
+            s.emit(self.wolken.duese, (f.ort - r * if f.last.is_some() { 1.6 } else { 0.5 }).to_array(), (-r).to_array(), 5)?;
             // (its smoke all along the way it made since the last picture)
             let k = match self.schweife.iter().position(|x| x.0 == f.nr) {
                 Some(k) => k,
@@ -1089,17 +1117,17 @@ impl Teile {
         // ---- the missiles' models
         let lenk: Vec<&Flieger> = g.geschosse.iter().filter(|f| f.flug == Flug::Lenk).collect();
         for (i, f) in lenk.iter().enumerate() {
-            if self.flieger.get(i).is_none_or(|x| x.0 != f.art) {
+            if self.flieger.get(i).is_none_or(|x| x.0 != (f.art, f.last)) {
                 let mut neu = Vec::new();
-                for &(mesh, material) in self.arten[f.art].as_ref().map_or(&[][..], |a| a.gruppe("rakete")) {
+                for &(mesh, material) in self.arten[f.art].as_ref().map_or(&[][..], |a| a.gruppe(f.last.and_then(|k| crate::bild_jet::last_gruppe(&self.bau[f.art], k)).unwrap_or("rakete"))) {
                     neu.push(s.add(Instance { mesh, material, transform: UNTEN })?);
                 }
                 if i < self.flieger.len() {
-                    for id in core::mem::replace(&mut self.flieger[i], (f.art, neu)).1 {
+                    for id in core::mem::replace(&mut self.flieger[i], ((f.art, f.last), neu)).1 {
                         s.remove(id)?;
                     }
                 } else {
-                    self.flieger.push((f.art, neu));
+                    self.flieger.push(((f.art, f.last), neu));
                 }
             }
             let rot = Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), f.v.normalize_or_zero());
@@ -1116,7 +1144,12 @@ impl Teile {
             let b = self.bau[st.art].clone();
             let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze;
             self.eins[i].wolken(s, &self.wolken, &b, st, dt, uhr, optik, &mut lichter)?;
+            if let Some(j) = self.eins[i].jet.as_mut() {
+                j.wolken(s, &self.jet, &b, st, dt, &mut lichter)?;
+            }
         }
+        let arten = &self.arten;
+        self.jet.frei(s, &g.fackeln, g.schirm, dt, uhr, &|k, n| arten.get(k).and_then(|a| a.as_ref()).map_or(Vec::new(), |a| a.gruppe(n).to_vec()), &mut lichter)?;
         for (t, o) in self.blitze.iter_mut() {
             let k = (1.0 - *t / 0.45) as f32;
             lichter.push(Light::point(o.to_array(), [1.0, 0.62, 0.28], 900.0 * k * k, Some(60.0)));
@@ -1183,7 +1216,7 @@ impl Eins {
     fn ganze(&self) -> Vec<InstanceId> {
         let einzeln = [&self.wanne, &self.bugmg, &self.turm, &self.rohr, &self.lauf, &self.luke].into_iter();
         let viele = self.antennen.iter().chain(self.trieb.iter()).chain(self.leit.iter()).chain(self.rollen.iter().flatten()).chain(self.arme.iter().flatten()).chain(self.stuetzen.iter().flatten()).chain(self.glieder.iter().flatten()).chain(self.gelenke.iter()).chain(self.rotoren.iter()).chain(self.scheiben.iter()).chain(self.raketen.iter()).chain(core::iter::once(&self.heck));
-        einzeln.chain(viele).flatten().copied().collect()
+        einzeln.chain(viele).flatten().copied().chain(self.jet.iter().flat_map(|j| j.alle())).collect()
     }
 
     fn alle(&self) -> Vec<InstanceId> {
@@ -1216,7 +1249,7 @@ impl Eins {
     }
 
     /// every instance where the Stand says
-    fn setzen(&mut self, s: &mut Scene, b: &Bauart, st: &Stand, optik: bool, plaetze: &mut Vec<[f64; 3]>) -> gpu::Result<()> {
+    fn setzen(&mut self, s: &mut Scene, b: &Bauart, st: &Stand, optik: bool, plaetze: &mut Vec<[f64; 3]>, takt: f64) -> gpu::Result<()> {
         let l = st.lage;
         // ---- its wreck, where the kind has one (a tank baked without stays as it is)
         if let Some(e) = st.ende.filter(|e| e.wrack) {
@@ -1255,7 +1288,8 @@ impl Eins {
         }
         // ---- what moves on joints, the missiles that still hang there
         for (k, t) in self.gelenke.iter().enumerate() {
-            let fort = st.bruecke_weg && b.teil_der_bruecke(k);
+            // (the pilot of a jet has gone with its canopy and his seat)
+            let fort = st.bruecke_weg && b.teil_der_bruecke(k) || st.jet.is_some_and(|j| j.leer) && matches!(b.gelenke[k].name.as_str(), "haube" | "sitz");
             leg(s, t, &if fort { Iso::at(Vec3::new(0.0, -60.0, 0.0)) } else { gelenk_iso(b, &l, st.turm, st.rohr, &st.gelenke, k) })?;
         }
         if !self.raketen.is_empty() {
@@ -1265,8 +1299,11 @@ impl Eins {
                 leg(s, t, &if (n - k) as u32 <= st.raketen { i.mul(&Iso::at(*p)) } else { Iso::at(Vec3::new(0.0, -60.0, 0.0)) })?;
             }
         }
+        if let Some(j) = self.jet.as_mut() {
+            j.setzen(s, b, st, takt)?;
+        }
         // ---- the rotors: at speed a disc over the blades
-        if let Some(f) = &b.luft {
+        if let Some(f) = b.luft.as_ref().filter(|f| f.jet.is_none()) {
             let [w, schnell] = st.rotor;
             let schleier = clamp((schnell - 0.45) / 0.35, 0.0, 1.0);
             let platte = |s: &mut Scene, t: &Stueck, i: &Iso, r: f64| -> gpu::Result<()> {
@@ -1485,6 +1522,11 @@ impl Eins {
             }
         }
         self.loecher.retain(|x| x.0 > 0.0);
+        // (a jet's: bild_jet.rs)
+        if st.jet.is_some() {
+            self.rest = rest;
+            return Ok(());
+        }
         // ---- a helicopter: the air under its rotor drives the dust off in a ring; its hot exhaust
         if let Some(f) = &b.luft {
             let k = clamp(1.0 - st.ueber / 16.0, 0.0, 1.0) * clamp((st.rotor[1] - 0.55) / 0.4, 0.0, 1.0) * if st.luft { 1.0 } else { 0.35 };
@@ -1541,7 +1583,7 @@ impl Teile {
         let mut v: Vec<(f64, Iso)> = Vec::new();
         for (i, st) in g.panzer.iter().enumerate() {
             let weit = (st.lage.pos - auge).length();
-            if weit > 80.0 || st.ende.is_some() || !st.laeuft && g.mein != Some(i) {
+            if weit > 80.0 || st.ende.is_some() || !st.laeuft && g.mein != Some(i) || st.jet.is_some_and(|j| j.leer) {
                 continue;
             }
             for (k, &(o, gier)) in self.bau[st.art].insassen.iter().enumerate() {

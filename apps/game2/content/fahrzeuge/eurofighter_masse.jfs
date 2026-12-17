@@ -65,6 +65,8 @@ let TRIEBWERK = [[0.505, 2.170, -6.900], [-0.505, 2.170, -6.900]]
 // ---- was sich bewegt.  nutzen "jet": das Spiel stellt es nach dem Flug (Fahrwerk: 0 ausgefahren, bis: eingefahren; Ruder: -1 bis 1 mal bis)
 let GELENKE = [
   {name: "haube", an: "rumpf", ort: [0.0, 3.190, 3.560], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 34, ruhe: 0, tempo: 11, nutzen: "haube"},
+  // (steht still: er gehört zu den Gelenken, weil er mit dem Piloten geht)
+  {name: "sitz", an: "rumpf", ort: [0.0, 2.560, 4.560], achse: [1, 0, 0], art: "dreh", von: 0, bis: 0, ruhe: 0, tempo: 0, nutzen: "jet"},
   {name: "canard links", an: "rumpf", ort: [0.600, 2.640, 5.420], achse: [-1, 0, 0], art: "dreh", von: -40, bis: 24, ruhe: 0, tempo: 60, nutzen: "jet"},
   {name: "canard rechts", an: "rumpf", ort: [-0.600, 2.640, 5.420], achse: [-1, 0, 0], art: "dreh", von: -40, bis: 24, ruhe: 0, tempo: 60, nutzen: "jet"},
   {name: "flaperon innen links", an: "rumpf", ort: [1.180, 2.092, -3.620], achse: [-1, 0, 0], art: "dreh", von: -26, bis: 26, ruhe: 0, tempo: 60, nutzen: "jet"},

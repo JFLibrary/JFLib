@@ -882,7 +882,8 @@ impl App2 {
         bild.leben = LebenBild::zwischen(&self.leben[0], &self.leben[1], k);
         // ((S36) the view turns with the mouse at once, not a tick later: what the next tick will take is in this frame's picture
         // already; not at the bench and on the way there, its camera is its own)
-        let innen = s.platz().is_some_and(|p| p != game2_core::panzer::Platz::Kommandant);
+        let jet = s.modus == Modus::ImPanzer && s.panzer().is_some_and(|p| p.jet().is_some());
+        let innen = s.platz().is_some_and(|p| p != game2_core::panzer::Platz::Kommandant) || jet;
         if s.werkbank.as_ref().is_none_or(|w| !w.an && w.blende <= 0.0) && s.gespraech.is_none() && !innen {
             let mut kam = s.kamera;
             kam.yaw -= self.kam_rest[0] * (1.0 - k);

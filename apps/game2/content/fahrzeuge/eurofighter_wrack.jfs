@@ -70,7 +70,7 @@ fn _rumpf_beschaedigt() {
   for z in [2.25, -0.36, -1.28, -4.40] { sp.push(zwei(lw.haut(B, z + 0.030, z - 0.030, z > 0 ? 0.7 : 3.2, 6.4, 0.040, 0.004, 99.0, 0.5))) }
   t.push(teil(geom.merge(sp), GRUND, "ruecken spanten"))
   t += ohne(ze.einlauf(), ["einlauf lippe"]) + [teil(t2.m.soft_move([0.25, 1.22, 4.35], 0.55, [0, 0.150, -0.05]).smooth(50), t2.mat, t2.name) for t2 in nur(ze.einlauf(), ["einlauf lippe"])]
-  t += [x for x in ze.cockpit(false) if x.name != "cockpit darsteller scheibe"]
+  t += [x for x in ze.cockpit() if x.name != "cockpit darsteller scheibe"]
   t += ze.frontscheibe(false)
   t += nur(ze.schaechte(), ["schacht waende"])
   t += ohne(ze.kleinteile(), ["nummer", "antennen", "fuehler"])

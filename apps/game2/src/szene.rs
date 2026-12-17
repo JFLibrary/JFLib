@@ -309,6 +309,8 @@ pub struct Bild {
     /// his eye and its outer face is not drawn)
     pub im_panzer: bool,
     pub ab: f64,
+    /// (a jet) so far its eye goes in a tick: that is no other place (the anti-aliasing over time goes on)
+    pub schnell: f64,
     /// the steering wheel's turn: -1 full right .. 1 full left (game2_core spiel.rs: Wagen::lenkrad)
     pub lenkrad: f64,
     pub tuer: f64,
@@ -363,6 +365,7 @@ impl Bild {
             faehrt: false,
             im_panzer: false,
             ab: AB,
+            schnell: 0.0,
             lenkrad: 0.0,
             tuer: 0.0,
             zeit: Tageszeit::Morgen,
@@ -422,7 +425,11 @@ impl Bild {
     pub fn setzen(&mut self, s: &game2_core::spiel::Spiel, a: &Moment, b: &Moment, k: f64, gang: Gangwerk, leute: &[Gangwerk]) {
         let eye = a.auge.lerp(b.auge, k);
         let fwd = a.blick.lerp(b.blick, k).normalize_or_zero();
-        self.ansicht = View { eye, forward: if fwd == Vec3::ZERO { b.blick } else { fwd }, up: b.hoch };
+        // (in a jet that rolls what is up turns too)
+        let jet = s.modus == game2_core::spiel::Modus::ImPanzer && s.panzer().is_some_and(|p| p.jet().is_some());
+        let up = if jet { a.hoch.lerp(b.hoch, k).normalize_or_zero() } else { b.hoch };
+        self.ansicht = View { eye, forward: if fwd == Vec3::ZERO { b.blick } else { fwd }, up: if up == Vec3::ZERO { b.hoch } else { up } };
+        self.schnell = if jet { (b.auge - a.auge).length() } else { 0.0 };
         let gier = a.gier + game::camera::wrap_angle(b.gier - a.gier) * k;
         self.fov = a.feld + (b.feld - a.feld) * k;
         self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss && !s.kamera_nah && !b.am_werk).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
@@ -1168,7 +1175,9 @@ impl Szene {
             Some(g) => (Some(crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt)?), Some(crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?)),
             None => (None, None),
         };
-        let origin = Origin::default();
+        // (a jet goes a long way between two pictures: the origin of the land around it moves in larger steps, for with each of them every
+        // instance goes up anew and the smoke in the air is gone)
+        let origin = if heide { Origin::new(2048.0) } else { Origin::default() };
         let mut g = Gpu { munster, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
@@ -1395,7 +1404,7 @@ impl Szene {
         // the camera and the origin of the picture ((2026-12-16) a view 2 m or 50 degrees from the last picture's is another place:
         // nothing of the old one is blended in)
         let v = &self.bild.ansicht;
-        if self.auge.is_none_or(|(e, f)| (v.eye - e).length() > 2.0 || v.forward.dot(f) < 0.64) {
+        if self.auge.is_none_or(|(e, f)| (v.eye - e).length() > 2.0f64.max(4.0 * self.bild.schnell) || v.forward.dot(f) < 0.64) {
             g.s.set_temporal_cut();
         }
         self.auge = Some((v.eye, v.forward));

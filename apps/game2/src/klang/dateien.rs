@@ -373,7 +373,6 @@ pub const DAUER: [Verlauf; 17] = [
     ("dauer_gemurmel_3", "drei Leute reden", |_| Art::Gemurmel { leute: 3 }),
     ("dauer_gemurmel_viele", "eine Menge auf dem Markt", |_| Art::Gemurmel { leute: 14 }),
     ("dauer_rotor", "Hubschrauber im Schwebeflug", |_| Art::Rotor { schlaege: 18.5, last: 0.5 }),
-    ("dauer_strahl", "ein Jet: Leerlauf, voller Schub, der Nachbrenner, zurück", |t| Art::Strahl { dreht: 1.0, schub: if t < 2.0 { 0.0 } else if t < 8.0 { (0.4 * (t - 2.0)).min(1.0) } else { 0.2 }, nb: if t > 5.0 && t < 8.0 { 1.0 } else { 0.0 } }),
     ("dauer_wind", "Wind auf dem Schlossberg", |_| Art::Wind { staerke: 0.9 }),
     ("dauer_fluss", "der Fluss", |_| Art::Wasser(Wasser::Fluss)),
     ("dauer_brunnen", "der Marktbrunnen", |_| Art::Wasser(Wasser::Brunnen)),
@@ -382,6 +381,8 @@ pub const DAUER: [Verlauf; 17] = [
     ("dauer_lok", "eine Dampflok fährt an", |t| Art::Lok { tempo: 1.1 * t, dampf: 0.9 }),
     ("dauer_spieluhr", "die Spieluhr: O du lieber Augustin", |_| Art::Spieluhr { tempo: 1.0 }),
     ("dauer_spielwerk", "das Uhrwerk eines Spielzeugs läuft ab", |t| Art::Spielwerk { tempo: 1.0 - 0.08 * t }),
+    // (the jet's stays the last: the sounds before it keep their seed)
+    ("dauer_strahl", "ein Jet: Leerlauf, voller Schub, der Nachbrenner, zurück", |t| Art::Strahl { dreht: 1.0, schub: if t < 2.0 { 0.0 } else if t < 8.0 { (0.4 * (t - 2.0)).min(1.0) } else { 0.2 }, nb: if t > 5.0 && t < 8.0 { 1.0 } else { 0.0 } }),
 ];
 
 /// a lasting source alone for some seconds

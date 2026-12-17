@@ -669,6 +669,11 @@ fn dreiecke() -> Vec<u32> {
     idx
 }
 
+/// the ground beyond the map's edge (flugplatz.rs: the land far out)
+pub fn hoehe_fern(x: f64, z: f64) -> f64 {
+    fern(x, z)
+}
+
 /// beyond the edge: the same land without what men did to it
 pub(crate) fn fern(x: f64, z: f64) -> f64 {
     flugplatz::uebergang(x, z, gross(x, z) + 1.3 * (rausch(x, z, 44.0, 15) - 0.5) + 0.62 * (rausch(x, z, 15.0, 16) - 0.5))
