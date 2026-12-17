@@ -1,0 +1,57 @@
+// (Experiment) Die Maße des Sherman M4A3(76)W HVSS („Easy Eight“, 1944/45): was PANZER.md für jeden Panzer verlangt, dazu ein paar Zahlen
+// nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0
+// die Mitte der aufliegenden Kette.  Vorbild: aufliegende Länge 151 Zoll, Spur 89 Zoll, Höhe des Rohrs 90 Zoll, über der Kuppel 117 Zoll,
+// Länge mit Schmutzfängern 247 Zoll, das Rohr steht 50 Zoll über, Breite 118 Zoll, Drehkranz 69 Zoll.
+let NAME = "Sherman"
+
+// ---- das Laufwerk: drei Rollenwagen je Seite mit je zwei Achsen, Doppelrollen von 20,5 Zoll (52 cm)
+let ACHSEN_Z = [1.920, 1.152, 0.384, -0.384, -1.152, -1.920]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.260
+let ROLLE_Y = 0.343
+let AUS = 0.08
+let EIN = 0.10
+let SPUR = 1.130
+let ARM = 0.3245
+let ARM_X = 1.130
+let ARM_Y = 0.500
+let ARM_NACH = [-1, 1, -1, 1, -1, 1]   // die zwei Arme eines Wagens drehen in seiner Mitte
+let ARM_GEGEN = false
+
+// ---- die Kette: 23 Zoll breit, 79 Glieder zu 6 Zoll
+let GLIEDER = 79
+let TEILUNG = 0.1524
+let KETTENBREITE = 0.584
+let BOLZEN_Y = 0.055
+let AUF_ROLLE = 0.028
+let DURCHHANG = 0.012
+let ZAEHNE = 13
+let TRIEB = [2.500, 0.785]
+let LEIT = [-2.450, 0.630]
+let LEIT_R = 0.280
+let STUETZROLLEN = [[1.536, 0.905, 0.075], [0.768, 0.900, 0.075], [0.0, 0.895, 0.075], [-0.768, 0.885, 0.075], [-1.536, 0.870, 0.075]]
+
+// ---- Wanne, Turm, Rohr
+let DACH = 1.920
+let TURM_Z = 0.170
+let ZAPFEN = [0.366, 0.800]
+let MUENDUNG = 3.380
+let RUECKLAUF = 0.300
+let KUPPEL = [-0.440, -0.260]
+let KUPPEL_Y = 0.985
+let LUKE = [-0.775, 0.990, -0.260, 90, 115]
+let ANTENNEN = [[0.480, 0.772, -1.360]]
+let ANTENNEN_AM_TURM = true
+let SEHSCHLITZ = [0.575, 2.015, 1.617]
+let OPTIK = [-0.300, 0.030, 0.400]
+let TURM_MG = [0.270, 0.020, 0.480]
+let BUG_MG = [-0.620, 1.520, 2.300]
+let WANNE_MITTE = [0.0, 1.200, -0.030]
+let WANNE_HALB = [1.500, 0.720, 3.110]
+let TURM_MITTE = [0.0, 0.420, -0.350]
+let TURM_HALB = [1.000, 0.390, 1.350]
+
+// ---- nur für das Modell: die Rollen und Leiträder sind doppelt (der Führungszahn läuft zwischen ihnen), x ihrer Mitten; die Zahnkränze
+// greifen außen zwischen die Verbinder der Glieder
+let DOPPEL = 0.140
+let KRANZ = 0.272
