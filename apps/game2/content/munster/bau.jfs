@@ -37,7 +37,7 @@ fn fertig(s, um = nil) {
 
 /// was ineinander sitzt, weil es so gebaut ist
 fn regeln() {
-  model.allow("* glas", "* rahmen")
+  model.allow("* glas", ["* rahmen", "* tuerblatt"])
   model.allow("* rahmen", "* tuerblatt", 0.03)
   model.allow("* beschlag", ["* tuerblatt", "* rahmen", "* beschlag"])
   model.allow("fallrohr", ["rinne", "boden", "fallrohr", "sockel*"])
@@ -76,7 +76,7 @@ fn fenster(s, um, name, o, dick) {
   dazu(s, "${name} rahmen", o.get("rahmen", "fensterrahmen"), um(geom.region(c, 0.06).move(0, 0, -tief - 0.06)))
   dazu(s, "${name} glas", "fensterglas", um(geom.box(o.b - 0.05, o.h - 0.05, 0.016).move(o.x, o.y + 0.025, -tief - 0.03)))
   if o.get("sims", true) {
-    dazu(s, "${name} sims", "zink", um(geom.extrude([[-0.0, 0.0], [0.05 + tief, -0.02], [0.05 + tief, -0.045], [0.0, -0.025]], o.b + 0.06).rotate_y(-90).move(o.x, o.y, -tief)))
+    dazu(s, "${name} sims", "zink", um(geom.extrude([[0.0, 0.0], [tief + 0.001, 0.0], [tief + 0.001, -0.014], [tief + 0.05, -0.014], [tief + 0.05, 0.010], [0.0, 0.028]], o.b - 0.002).rotate_y(-90).move(o.x, o.y, -tief)))
   }
 }
 

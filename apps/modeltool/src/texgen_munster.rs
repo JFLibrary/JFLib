@@ -35,6 +35,8 @@ pub const KINDS: &[(&str, &str)] = &[
     ("boulder", "Granit eines Findlings mit Flechten (color2) und Moos; wear: wie viel"),
     ("shuttered", "Sichtbeton aus Schaltafeln mit Ankerlöchern, Läufern und Flecken (wear); count: Tafeln quer je Kachel (2)"),
     ("ribbed", "Trapezblech, die Rippen entlang v; count: Rippen je Kachel (5), wear: Staub und Rostläufer"),
+    ("soot", "eine Rußfahne an einer Wand, ausgeschnitten: unten dicht, nach oben zerfranst"),
+    ("shotmarks", "Einschläge im Beton, ausgeschnitten: dunkle Löcher in abgeplatzten Rändern; count: so dicht (6)"),
     ("wiremesh", "Maschendraht, ausgeschnitten; count: Maschen je Kachel (12)"),
 ];
 
@@ -392,13 +394,6 @@ pub fn forestfloor(s: &TexSpec, u: f64, v: f64) -> Px {
         }
     }
     Px { c, h, r: 0.94, m: 0.0, a: 1.0 }
-}
-
-/// a crack: thin where a warped noise passes its middle, broken off by another; 0 ..= 1
-fn riss(u: f64, v: f64, n: i64, breit: f64, seed: u64) -> f64 {
-    let q = fbm(u, v, n, n, 5, seed) - 0.5;
-    let da = smoothstep(0.50, 0.58, fbm(u, v, 3, 3, 2, seed ^ 77));
-    smoothstep(breit, breit * 0.3, abs(q)) * da
 }
 
 pub fn roadslab(s: &TexSpec, u: f64, v: f64) -> Px {
@@ -951,7 +946,6 @@ pub fn shuttered(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
     let beton = s.color.unwrap_or([0.640, 0.625, 0.590]);
     let nx = (if s.count == 0 { 2 } else { s.count as i64 }).max(1);
-    let up = 1.0 - v;
     let (x, y) = (u * nx as f64, v * 2.0);
     let (i, k) = (floor(x) as i64, floor(y) as i64);
     let id = h2(wrap(i, nx), wrap(k, 2), seed);
@@ -971,7 +965,7 @@ pub fn shuttered(s: &TexSpec, u: f64, v: f64) -> Px {
     for (ax, ay) in [(0.16, 0.2), (0.84, 0.2), (0.16, 0.8), (0.84, 0.8)] {
         let (a, b) = ((fx - ax) * bx, (fy - ay) * by);
         let d = sqrt(a * a + b * b);
-        let loch = smoothstep(0.018, 0.013, d);
+        let loch = smoothstep(0.0135, 0.0095, d);
         c = mix(c, [0.200, 0.190, 0.175], 0.85 * loch);
         h -= 0.5 * loch;
         // (what ran out of it)
@@ -991,10 +985,6 @@ pub fn shuttered(s: &TexSpec, u: f64, v: f64) -> Px {
     c = mix(c, [0.330, 0.320, 0.290], 0.42 * s.wear * lauf);
     let algen = smoothstep(0.55, 0.78, fbm(u, v, 4, 4, 4, seed ^ 7));
     c = mix(c, [0.440, 0.450, 0.360], 0.34 * s.wear * algen);
-    let r = riss(u, v, 2, 0.0045, seed ^ 8) * s.wear;
-    c = mix(c, [0.225, 0.210, 0.190], 0.8 * r);
-    h -= 0.2 * r;
-    let _ = up;
     Px { c, h, r: 0.9, m: 0.0, a: 1.0 }
 }
 
@@ -1025,6 +1015,54 @@ pub fn ribbed(s: &TexSpec, u: f64, v: f64) -> Px {
     let kopf = smoothstep(0.009, 0.007, d);
     c = mix(c, [0.44, 0.45, 0.45], 0.8 * kopf);
     Px { c, h: 0.12 + 0.70 * rippe + 0.18 * kopf, r: 0.52 + 0.3 * staub + 0.08 * korn, m: 0.0, a: 1.0 }
+}
+
+/// what a fire behind a window leaves on the wall over it
+pub fn soot(s: &TexSpec, u: f64, v: f64) -> Px {
+    let seed = s.seed;
+    let up = 1.0 - v;
+    let x = abs(u - 0.5) * 2.0;
+    let breit = (0.62 + 0.30 * up) * (1.0 - up * up * up * 0.6);
+    let grob = fbm(u, v, 5, 3, 4, seed) - 0.5;
+    let fein = fbm(u, v, 40, 9, 4, seed ^ 1) - 0.5;
+    let q = x / breit.max(0.05);
+    let voll = 1.02 - 0.95 * q * q - 0.80 * up * up + 0.95 * grob + 1.0 * fein;
+    let rand = smoothstep(0.0, 0.05, 1.0 - x) * smoothstep(1.0, 0.95, up);
+    let a = smoothstep(0.42, 0.58, voll * rand);
+    let c = mix([0.530, 0.515, 0.480], [0.130, 0.124, 0.117], smoothstep(0.42, 1.05, voll));
+    Px { c: scale(c, 0.9 + 0.3 * fein), h: 0.5, r: 0.96, m: 0.0, a }
+}
+
+/// hits of small arms and splinters in concrete, thicker in the middle of the tile
+pub fn shotmarks(s: &TexSpec, u: f64, v: f64) -> Px {
+    let seed = s.seed;
+    let beton = s.color.unwrap_or([0.720, 0.700, 0.655]);
+    let n = (if s.count == 0 { 6 } else { s.count as i64 }).max(2);
+    let zack = fbm(u, v, 48, 48, 2, seed ^ 2) - 0.5;
+    let (x, y) = (u * n as f64, v * n as f64);
+    let (cx, cy) = (floor(x) as i64, floor(y) as i64);
+    for dy in -1..=1i64 {
+        for dx in -1..=1i64 {
+            let (i, k) = (cx + dx, cy + dy);
+            if i < 0 || k < 0 || i >= n || k >= n {
+                continue;
+            }
+            let id = h2(i, k, seed);
+            let (px, py) = (i as f64 + 0.25 + 0.5 * rnd_id(id, 1), k as f64 + 0.25 + 0.5 * rnd_id(id, 2));
+            let (mx, my) = (px / n as f64 - 0.5, py / n as f64 - 0.5);
+            if rnd_id(id, 3) > 1.05 - 3.4 * (mx * mx + my * my) {
+                continue;
+            }
+            let r = 0.10 + 0.17 * rnd_id(id, 4) * rnd_id(id, 5);
+            let d = sqrt((x - px) * (x - px) + (y - py) * (y - py)) / r + 0.55 * zack;
+            if d < 1.0 {
+                let loch = smoothstep(0.42, 0.28, d);
+                let c = mix(scale(beton, 0.78 + 0.28 * d), [0.150, 0.140, 0.130], loch);
+                return Px { c, h: 0.15 + 0.85 * d * d, r: 0.95, m: 0.0, a: 1.0 };
+            }
+        }
+    }
+    leer(scale(beton, 0.85))
 }
 
 pub fn wiremesh(s: &TexSpec, u: f64, v: f64) -> Px {
@@ -1067,6 +1105,8 @@ pub fn texel(s: &TexSpec, u: f64, v: f64) -> Option<Px> {
         "boulder" => boulder(s, u, v),
         "shuttered" => shuttered(s, u, v),
         "ribbed" => ribbed(s, u, v),
+        "soot" => soot(s, u, v),
+        "shotmarks" => shotmarks(s, u, v),
         "wiremesh" => wiremesh(s, u, v),
         _ => return None,
     })
@@ -1087,6 +1127,8 @@ pub fn look(kind: &str) -> Option<[f64; 4]> {
         "boulder" => [0.016, 1.2, 0.40, 0.03],
         "shuttered" => [0.008, 0.9, 0.30, 0.03],
         "ribbed" => [0.032, 0.9, 0.35, 0.03],
+        "soot" => [0.001, 0.3, 0.10, 0.02],
+        "shotmarks" => [0.012, 0.9, 0.35, 0.01],
         "wiremesh" => [0.003, 0.3, 0.10, 0.01],
         _ => return None,
     })

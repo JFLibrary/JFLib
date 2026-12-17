@@ -1,0 +1,30 @@
+// (Experiment) Das Schild einer Schießbahn: eine weiße Tafel 2,0 x 1,5 m mit ihrer Nummer auf zwei Pfosten, zu beiden Seiten lesbar (+z und -z).
+//   modeltool bahnschild.jfs --param nummer=3 --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+let nummer = int(params.get("nummer", 1))
+assert(nummer >= 1 && nummer <= 99, "bahnschild.jfs: nummer=1..99")
+model.name("Bahnschild ${nummer}")
+mat.nimm(["farbe_weiss", "farbe_schwarz", "holz", "stahl_dunkel"])
+let s = b.neu()
+for q in [-1, 1] {
+  b.dazu(s, "pfosten", "holz", kasten(q * 0.75 - 0.05, -0.6, -0.05, q * 0.75 + 0.05, 2.95, 0.05))
+  b.dazu(s, "pfosten kappe", "stahl_dunkel", kasten(q * 0.75 - 0.06, 2.95, -0.06, q * 0.75 + 0.06, 2.97, 0.06))
+}
+for q in [-1, 1] {
+  let um = fn(m) { return q > 0 ? m : m.rotate_y(180) }
+  b.dazu(s, "tafel", "farbe_weiss", um(kasten(-1.0, 1.35, 0.05, 1.0, 2.85, 0.07)))
+  // ein schwarzer Rand, die Nummer
+  b.dazu(s, "tafel rand", "farbe_schwarz", um(geom.region([[[-0.96, 1.39], [0.96, 1.39], [0.96, 2.81], [-0.96, 2.81]], [[-0.91, 1.44], [0.91, 1.44], [0.91, 2.76], [-0.91, 2.76]]], 0.004).move(0, 0, 0.07)))
+  b.dazu(s, "nummer", "farbe_schwarz", um(b.ziffer("${nummer}", 1.0, 0.006).move(0, 1.60, 0.07)))
+  for x in [-0.75, 0.75] {
+    for y in [1.6, 2.6] { b.dazu(s, "schraube", "stahl_dunkel", um(geom.cylinder(0.02, 0.01, 8).rotate_x(90).move(x, y, 0.07))) }
+  }
+}
+b.fertig(s)
+model.exempt(["pfosten"], ["free_end"])
+model.budget(1500)
+model.expect_fit()
+model.camera("vorn", [1.4, 1.7, 5.2], [0, 1.6, 0], 48, 1100, 1000)

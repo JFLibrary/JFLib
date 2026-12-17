@@ -1,0 +1,111 @@
+// (Experiment) Unterkunft, 40 x 12 m, zwei Geschosse, 8,4 m bis zum First: ein Bau der 1960er Jahre, verputzt, Fenster in Reihen, zwei Eingänge
+// mit Vordach und Treppenhausfenster, ein flaches Satteldach aus Blech.  nummer=1..99: die Nummer des Blocks am Giebel und an den Eingängen
+// (0: keine).  Der Kasten in masse.jfs.
+//   modeltool kaserne.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+let nummer = int(params.get("nummer", 0))
+model.name("Unterkunft")
+mat.nimm(["putz", "putz_sockel", "putz_grau", "blech_dach", "zink", "fensterrahmen", "fensterglas", "tuer", "stahl_dunkel", "leuchte", "sichtbeton", "stahl", "farbe_weiss", "farbe_schwarz", "stahl_weiss"])
+let s = b.neu()
+let TR = 6.75      // die Traufe
+b.dazu(s, "sockel", "putz_sockel", kasten(-20, -0.5, -6, 20, 0.55, 6))
+// ---- die langen Seiten: zwölf Achsen; vorn in zweien die Eingänge
+let reihe = fn(mit) {
+  let o = []
+  for i in 0..12 {
+    let x = -18.15 + 3.3 * i
+    let ein = mit && (i == 3 || i == 8)
+    if ein {
+      o.push({x: x, y: 0.0, b: 1.9, h: 2.45, art: "tuer", fl: 2, glas: true})
+      o.push({x: x, y: 3.25, b: 1.7, h: 2.35, art: "fenster", fl: 2, spr: 3, name: "treppenhaus"})
+    } else {
+      for y in [0.45, 3.55] { o.push({x: x, y: y, b: 1.85, h: 1.55, art: "fenster", fl: 2}) }
+    }
+  }
+  return o
+}
+b.fassade(s, fn(m) { return b.vorn(6)(m).move(0, 0.55, 0) }, 40.0, TR - 0.55, 0.3, "putz", reihe(true))
+b.fassade(s, fn(m) { return b.hinten(-6)(m).move(0, 0.55, 0) }, 40.0, TR - 0.55, 0.3, "putz", reihe(false))
+// ---- die Giebel: bis unter das Dach, je Geschoss ein Fenster im Flur
+let first = 8.22
+let dachh = fn(z) { return first - (first - TR - 0.02) * math.abs(z) / 6.0 }
+for q in [-1, 1] {
+  let um = q > 0 ? b.links(20) : b.rechts(-20)
+  let l = [{x: 0.0, y: 1.0, b: 1.2, h: 1.55, art: "fenster", fl: 2}, {x: 0.0, y: 4.1, b: 1.2, h: 1.55, art: "fenster", fl: 2}]
+  let c = [[[-5.7, 0.55], [5.7, 0.55], [5.7, dachh(5.7)], [0, first], [-5.7, dachh(5.7)]]]
+  for o in l { c.push([[-o.b / 2, o.y], [o.b / 2, o.y], [o.b / 2, o.y + o.h], [-o.b / 2, o.y + o.h]]) }
+  b.dazu(s, "wand", "putz", um(geom.region(c, 0.3).move(0, 0, -0.3)))
+  for o in l { b.fenster(s, um, "fenster", o, 0.3) }
+  // Lüftungsgitter unter dem First
+  b.dazu(s, "gitter", "stahl_dunkel", um(kasten(-0.3, 7.05, 0.0, 0.3, 7.45, 0.02)))
+  if nummer > 0 {
+    b.dazu(s, "nummer tafel", "farbe_weiss", um(kasten(2.6, 4.6, 0.0, 3.9, 5.6, 0.02)))
+    b.dazu(s, "nummer", "farbe_schwarz", um(b.ziffer("${nummer}", 0.7, 0.008).move(3.25, 4.75, 0.02)))
+  }
+}
+// ein Band aus grauem Putz zwischen den Geschossen
+for q in [-1, 1] { b.dazu(s, "band", "putz_grau", kasten(-20.0, 3.02, math.min(q * 6.0, q * 6.03), 20.0, 3.34, math.max(q * 6.0, q * 6.03))) }
+// ---- das Dach: zwei flache Seiten aus Blech, Traufbrett, Ortgang, First, Rinnen, Entlüfter, Schornstein
+for q in [-1, 1] {
+  let p = [[0.0, first + 0.005], [q * 6.55, dachh(6.55) + 0.005], [q * 6.55, dachh(6.55) + 0.075], [0.0, first + 0.075]]
+  b.dazu(s, "dach", "blech_dach", geom.extrude(q > 0 ? [p[0], p[1], p[2], p[3]] : [p[3], p[2], p[1], p[0]], 41.0).rotate_y(-90))
+  b.rinne(s, -20.5, 20.5, dachh(6.55) + 0.03, q * 6.55, q)
+  for x in [-19.6, 0.0, 19.6] {
+    b.fallrohr(s, x, q * 6.054, 0.02, TR - 0.62)
+    b.dazu(s, "fallrohr", "zink", geom.sweep(profile.circle(0.05, 10), [[x, dachh(6.55) - 0.03, q * 6.626], [x, dachh(6.55) - 0.14, q * 6.60], [x, TR - 0.50, q * 6.09], [x, TR - 0.68, q * 6.054]]))
+  }
+  b.dazu(s, "traufe", "stahl_weiss", kasten(-20.4, dachh(6.0) - 0.17, math.min(q * 6.0, q * 6.46), 20.4, dachh(6.0) - 0.145, math.max(q * 6.0, q * 6.46)))
+}
+b.dazu(s, "first", "zink", geom.extrude([[-0.28, first + 0.02], [0.0, first + 0.076], [0.28, first + 0.02], [0.28, first + 0.06], [0.0, first + 0.115], [-0.28, first + 0.06]], 41.04).rotate_y(-90))
+for x in [-14.5, -5.0, 6.5, 15.0] {
+  let z = x > 0 ? 1.9 : -1.9
+  b.dazu(s, "luefter", "zink", geom.merge(geom.cylinder(0.09, 0.55, 12).move(x, dachh(1.9) - 0.05, z), geom.cone(0.16, 0.09, 12, 0.03).move(x, dachh(1.9) + 0.50, z)))
+}
+b.dazu(s, "schornstein", "putz_grau", kasten(0.6, 7.5, -1.3, 1.5, 8.95, -0.7))
+b.dazu(s, "schornstein kopf", "sichtbeton", kasten(0.5, 8.95, -1.4, 1.6, 9.05, -0.6))
+// ---- die Eingänge: Stufen, Vordach auf zwei Stützen, Lampe, Nummer, Abstreifer
+for x in [-8.25, 8.25] {
+  b.dazu(s, "stufen", "sichtbeton", geom.merge(kasten(x - 1.7, -0.4, 6.0, x + 1.7, 0.54, 7.5), kasten(x - 2.0, -0.4, 7.5, x + 2.0, 0.36, 7.85), kasten(x - 2.0, -0.4, 7.85, x + 2.0, 0.18, 8.2)))
+  b.dazu(s, "vordach", "sichtbeton", kasten(x - 1.9, 3.36, 6.03, x + 1.9, 3.52, 7.6))
+  b.dazu(s, "vordach blech", "zink", kasten(x - 1.93, 3.52, 6.03, x + 1.93, 3.55, 7.63))
+  for q in [-1, 1] { b.dazu(s, "vordach stuetze", "stahl", geom.cylinder(0.045, 2.82, 12).move(x + q * 1.5, 0.54, 7.35)) }
+  let g = []
+  for q in [-1, 1] {
+    g.push(geom.sweep(profile.circle(0.022, 8), [[x + q * 1.62, 0.53, 6.3], [x + q * 1.62, 1.44, 6.3], [x + q * 1.62, 1.44, 7.42], [x + q * 1.62, 0.53, 7.42]]))
+  }
+  b.dazu(s, "gelaender", "stahl", geom.merge(g))
+  b.dazu(s, "lampe", "leuchte", kasten(x - 0.5, 3.31, 6.7, x + 0.5, 3.36, 6.9))
+  b.dazu(s, "rost", "stahl_dunkel", kasten(x - 0.6, 0.54, 6.25, x + 0.6, 0.55, 6.75))
+  // Klingel und Briefkästen
+  b.dazu(s, "kaesten", "stahl_weiss", geom.merge(kasten(x + 1.15, 1.5, 6.0, x + 1.65, 2.05, 6.012), kasten(x + 1.17, 1.78, 6.012, x + 1.63, 2.03, 6.11), kasten(x + 1.17, 1.52, 6.012, x + 1.63, 1.76, 6.11)))
+  if nummer > 0 {
+    b.dazu(s, "nummer tafel", "farbe_weiss", kasten(x - 1.75, 2.0, 6.0, x - 1.2, 2.45, 6.015))
+    b.dazu(s, "nummer", "farbe_schwarz", b.ziffer("${nummer}", 0.30, 0.006).move(x - 1.475, 2.075, 6.015))
+  }
+}
+// Kellerschächte mit Gitter vor dem Sockel
+for i in [0, 1, 5, 6, 10, 11] {
+  let x = -18.15 + 3.3 * i
+  for q in [-1, 1] { b.dazu(s, "lichtschacht", "stahl_dunkel", kasten(x - 0.55, -0.3, math.min(q * 6.0, q * 6.55), x + 0.55, 0.03, math.max(q * 6.0, q * 6.55))) }
+}
+b.fertig(s)
+b.regeln()
+model.allow("dach", ["wand", "dach", "luefter", "schornstein", "first", "traufe"], 0.4)
+model.allow("wand", ["wand", "schornstein", "fallrohr"], 0.02)
+model.allow("luefter", "luefter", 0.06)
+model.allow("first", ["dach", "schornstein"], 0.08)
+model.allow("fallrohr", ["band", "traufe", "wand", "sockel"], 0.06)
+model.allow("gelaender", ["stufen"], 0.02)
+model.allow("rinne", ["dach", "traufe"], 0.08)
+model.allow("vordach*", ["band", "wand", "vordach*"], 0.04)
+model.allow("treppenhaus*", "band", 0.04)
+model.exempt(["first", "rinne", "traufe", "dach", "fallrohr"], ["free_end"])
+model.budget(16000)
+model.expect_fit()
+model.camera("vorn", [6, 2.2, 32], [0, 3.6, 0], 62, 1800, 900)
+model.camera("schraeg", [32, 8, 24], [4, 3.4, 0], 48, 1600, 900)
+model.camera("eingang", [-3.4, 1.8, 14], [-8.4, 2.6, 6], 55, 1500, 1000)
+model.camera("hinten", [-26, 5, -24], [-4, 3.6, 0], 52, 1600, 900)
