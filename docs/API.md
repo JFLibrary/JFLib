@@ -24321,6 +24321,10 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
 - **`fn set_exposure(&mut self, e: f32)`**
   what the light is multiplied by before the tone mapper (1 at first; not finite: 1)
 - **`fn exposure(&self) -> f32`**
+- **`fn set_wind(&mut self, w: [f32; 2])`**
+  (engine wave 1) the wind along x and z in metres a second (none at first; not finite: none, at most 100 m/s): what
+  moves with the air -- clouds, plants, smoke -- takes it from here.  Nothing else changes by it
+- **`fn wind(&self) -> [f32; 2]`**
 - **`fn set_tonemap(&mut self, t: Tonemap)`**
   Tonemap::Neutral at first
 - **`fn set_shadows(&mut self, s: Option<&Shadows>) -> Result<()>`**

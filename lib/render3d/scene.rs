@@ -633,6 +633,8 @@ pub struct Scene {
     /// lights this frame copies from its slot's buffer
     pub(crate) punctual_up: u32,
     exposure: f32,
+    /// (engine wave 1) the wind, along x and z (m/s)
+    wind: [f32; 2],
     tonemap: Tonemap,
     origin: V3,
     pub(crate) culling: bool,
@@ -953,6 +955,7 @@ impl Scene {
             punctual_dirty: false,
             punctual_up: 0,
             exposure: 1.0,
+            wind: [0.0; 2],
             tonemap: Tonemap::Neutral,
             origin: [0.0; 3],
             culling: true,
@@ -1519,6 +1522,16 @@ impl Scene {
 
     pub fn exposure(&self) -> f32 {
         self.exposure
+    }
+
+    /// (engine wave 1) the wind along x and z in metres a second (none at first; not finite: none, at most 100 m/s): what
+    /// moves with the air -- clouds, plants, smoke -- takes it from here.  Nothing else changes by it
+    pub fn set_wind(&mut self, w: [f32; 2]) {
+        self.wind = if w.iter().all(|v| v.is_finite()) { w.map(|v| v.clamp(-100.0, 100.0)) } else { [0.0; 2] };
+    }
+
+    pub fn wind(&self) -> [f32; 2] {
+        self.wind
     }
 
     /// Tonemap::Neutral at first
