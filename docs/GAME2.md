@@ -3602,3 +3602,11 @@ Eurofighter. Was beim Zusammenführen dazukam:
 Die Stadt steht damit genau an ihrer Grenze: Was als Nächstes dazukommt, muss anderswo gespart werden.
 
 **Prüfsummen** der Stadt unverändert (`welt=c403816dac1bf0a1`, `nachbau`, `leute`, `werkbank`).
+
+**Volle Testreihe** über diesem Stand (17.12.2026, Windows und Linux): 1761 von 1769 Skripten, 749 Unit-Tests. Offen wie schon auf `main` sind die vier von
+jfWord (`rich_fields`, `rich_field_remove`). Zwei Skripte von render3dtest und eins von audiotest (alle Linux) kamen unter der Last der anderen ins Zeitlimit und
+bestehen allein; `audiotest/play` (Windows) hört den eigenen Ton über das Ausgabegerät ab und ist nicht wiederholt. Dazu die acht Fensterskripte des Platzes
+(`tools/munster.py --skripte`).
+
+Ein Testfenster ohne Bildschirm zeichnet nur, wenn ein Skript ein Bild verlangt. Der Glättung über die Zeit fehlen dann die Bilder davor, und an Wolkenrändern steht
+ein feines Karo. Wer so ein Bild beurteilen will, lässt vorher acht und mehr `shot` im Abstand von `wait 16` laufen.
