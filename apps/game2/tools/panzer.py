@@ -112,6 +112,9 @@ def main():
         if fahrzeug and "meshes" in glb(ziel / "model.glb"):
             subprocess.run([spiel, "--modell-fertig", name, "--welt", welt], check=True, stdout=subprocess.DEVNULL)
             kleiner(ziel)
+        # (the pictures lie in the glTF and as textures besides)
+        if (ziel / "tex").exists():
+            shutil.rmtree(ziel / "tex")
         print(f"{name}: {sum(p.stat().st_size for p in ziel.rglob('*') if p.is_file()) / 1e6:.1f} MB", flush=True)
 
 

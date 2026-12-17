@@ -156,6 +156,28 @@ const ABRAMS: Werte = Werte {
     ..LEOPARD
 };
 
+const T_90M: Werte = Werte {
+    masse: 48_000.0,
+    vor: 16.7,
+    zurueck: 2.2,
+    anzug: 2.9,
+    kraft: 17.3,
+    wenden: 0.66,
+    drehzahl: [800.0, 2000.0],
+    turm_tempo: 32.0 * GRAD,
+    turm_auf: 1.6,
+    rohr_tempo: 9.0 * GRAD,
+    rohr_auf: 1.0,
+    rohr: [-5.0 * GRAD, 14.0 * GRAD],
+    zoom: [2.7, 5.0, 12.0],
+    zoom_tempo: [0.36, 0.17, 0.06],
+    waffen: &[A46_125, SPRENG_120],
+    mg_tempo: 12.0,
+    gurt: 250,
+    mg_vorrat: 2000,
+    ..LEOPARD
+};
+
 // ---- infantry fighting vehicles and the like
 
 const PUMA: Werte = Werte {
@@ -293,6 +315,7 @@ arten! {
     Puma "puma" "Puma" "In den Puma steigen" 0 PUMA;
     Boxer "gtk_boxer" "Boxer" "In den Boxer steigen" 0 BOXER;
     Ka52 "ka_52" "Ka-52" "In die Ka-52 steigen" 1 KA_52;
+    T90M "t_90m" "T-90M" "In den T-90M steigen" 1 T_90M;
 }
 
 impl Art {

@@ -142,3 +142,21 @@ Rotorkopf als Klumpen darin, Blätter als verkohlte Streifen.
 
 Wie in `PANZER.md`; dazu jedes Gelenk an beiden Anschlägen und in der Mitte, die Räder bei vollem Einschlag (`--param lenkung=1` mal `EINSCHLAG`), der Rotor über dem
 Heck (`--param rotor=…`): nichts stößt an. `--pruefen` ergibt immer **0 Befunde**.
+
+## Besondere Schlüssel in `NAME_masse.jfs` (alle freiwillig)
+
+```js
+let LUKE_AN = "wanne"            // die Luke des Kommandanten sitzt im Dach und dreht sich nicht mit der Waffenstation (bauen(..., {luke_an: "wanne"}))
+let KANONE_GIER = [-9, 2]        // wie weit eine Bordkanone schwenkt und sich hebt (Grad); die Werte im Spiel stehen in arten.rs
+let KANONE_HOEHE = [-37, 3]
+let SEIL = [0.0, 0.9, -4.1]      // ein Bergepanzer: wo das Seil der Winde austritt (Bezug der Wanne); V hängt an und ab
+let BRUECKE = {breite: 4.0, profil: [[13.0, 0.05], [10.0, 0.9], [-10.0, 0.9], [-13.0, 0.05]]}
+                                 // ein Brückenleger: die Fahrbahn der Brücke im Bezug ihres Gelenks, das `bruecke` heißt: [z, y] von vorn nach hinten
+let WERKZEUGE = [                // was Erde bewegt: das Gelenk, die Mitte der Schneide in seinem Bezug (bei Wert 0), ihre Breite entlang x
+  {gelenk: "schild", kante: [0.0, 0.02, 0.3], breite: 3.7, art: "schild"},     // schiebt beim Vorwärtsfahren
+  {gelenk: "loeffel", kante: [0.0, -0.9, 0.5], breite: 1.2, art: "loeffel"},   // gräbt, fasst gut einen Kubikmeter, schüttet woanders aus
+]
+```
+
+Die Gelenke mit `nutzen: "arm"` bewegt der Spieler in der Reihenfolge der Liste (Tasten 1 bis 9, W S); das erste, dessen Achse senkrecht steht, dreht
+er mit A D.

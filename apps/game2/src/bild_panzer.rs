@@ -601,7 +601,7 @@ fn auspuff(b: &Bauart) -> [f64; 3] {
 
 impl Teile {
     /// None: a world baked without the models
-    pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt) -> Result<Option<Teile>, String> {
+    pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt, heide: bool) -> Result<Option<Teile>, String> {
         if !welt.hat_modell(NAME) {
             return Ok(None);
         }
@@ -609,7 +609,8 @@ impl Teile {
         let bau = Bauart::alle()?;
         let mut v = Vorrat::default();
         // every kind that is there, its two wrecks after it
-        let da: Vec<Art> = Art::ALLE.into_iter().filter(|a| welt.hat_modell(a.datei())).collect();
+        // (in the town only those that stand there)
+        let da: Vec<Art> = Art::ALLE.into_iter().filter(|a| (heide || crate::app::PANZER.iter().any(|p| p.0 == *a)) && welt.hat_modell(a.datei())).collect();
         let mut namen: Vec<(usize, usize, String)> = Vec::new();
         for a in &da {
             for (k, n) in ["", "_wrack1", "_wrack2"].into_iter().enumerate() {

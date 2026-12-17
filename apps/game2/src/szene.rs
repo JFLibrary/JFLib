@@ -1157,7 +1157,7 @@ impl Szene {
         let verkehr = if !heide && welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
         let stadtleute = if !heide && welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
         let bank = crate::bild_bank::Teile::neu(&mut r, &mut s, &welt)?;
-        let panzer = crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt)?;
+        let panzer = crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt, heide)?;
         let munster = match &self.gelaende {
             Some(g) => Some(crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?),
             None => None,
