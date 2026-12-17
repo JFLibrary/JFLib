@@ -91,8 +91,9 @@ fn haut(F, z0, z1, t0, t1, d = 0.008, tief = 0.0, sz = 99.0, st = 1.0, glatt = 3
   zs.reverse()
   return _nach_aussen(cage.loft([[unter(F, z, t, tief) for t in ts] for z in zs], false), d, glatt)
 }
-/// der Umriss eines Fensters in (z, t): ein Rechteck mit runden Ecken (rz, rt), dazu derselbe Punkt auf dem Rechteck darum -> [innen, außen]
-fn _fenster(F, a, i, rz, rt, m = 4) {
+/// der Umriss eines Fensters in (z, t): ein Rechteck mit runden Ecken (rz, rt), dazu derselbe Punkt auf dem Rechteck darum -> [innen, außen]; zk: Querschnitte,
+/// an denen die Form knickt: dort bekommen auch die waagerechten Kanten einen Punkt (ein Fenster über den Knick eines Dachs)
+fn _fenster(F, a, i, rz, rt, m = 4, zk = []) {
   let n = len(F[0][1]) - 1
   let innen = []
   let aussen = []
@@ -120,21 +121,24 @@ fn _fenster(F, a, i, rz, rt, m = 4) {
       let g = ecken[(k + 1) % 4]
       let bis = i[g[1]] + (g[1] == 2 ? 1.0 : -1.0) * rt
       for x in _zwischen(v, bis, [q * 1.0 for q in 0..2 * n + 1]) { innen.push([z, x]); aussen.push([a[e[0]], x]) }
+    } else if len(zk) > 0 {
+      let g = ecken[(k + 1) % 4]
+      for x in _zwischen(innen[len(innen) - 1][0], i[g[0]] + (g[0] == 1 ? 1.0 : -1.0) * rz, zk) { innen.push([x, t]); aussen.push([x, a[e[1]]]) }
     }
   }
   return [innen, aussen]
 }
 /// der Umriss der Öffnung allein: [[z, t], ...]
-fn umriss_fenster(F, a, i, rz, rt) { return _fenster(F, a, i, rz, rt)[0] }
+fn umriss_fenster(F, a, i, rz, rt, zk = []) { return _fenster(F, a, i, rz, rt, 4, zk)[0] }
 /// ein Blech a = [z0, z1, t0, t1] mit einem Fenster i = [z0, z1, t0, t1] darin, dessen Ecken rund sind (rz in Metern, rt in t)
-fn rahmen(F, a, i, rz = 0.06, rt = 0.12, d = 0.012, tief = 0.0, glatt = 32) {
-  let u = _fenster(F, a, i, rz, rt)
+fn rahmen(F, a, i, rz = 0.06, rt = 0.12, d = 0.012, tief = 0.0, glatt = 32, zk = []) {
+  let u = _fenster(F, a, i, rz, rt, 4, zk)
   let ring = fn(l) { return [unter(F, p[0], p[1], tief) for p in l] }
   return _nach_aussen(cage.loft([ring(u[1]), ring(u[0])], true), d, glatt)
 }
 /// die Dichtung (oder Leiste) um dieses Fenster
-fn dichtung(F, a, i, rz = 0.06, rt = 0.12, r = 0.008, tief = -0.002) {
-  return geom.sweep(profile.circle(r, 6), [unter(F, p[0], p[1], tief) for p in _fenster(F, a, i, rz, rt)[0]], true, 60)
+fn dichtung(F, a, i, rz = 0.06, rt = 0.12, r = 0.008, tief = -0.002, zk = []) {
+  return geom.sweep(profile.circle(r, 6), [unter(F, p[0], p[1], tief) for p in _fenster(F, a, i, rz, rt, 4, zk)[0]], true, 60)
 }
 /// eine Linie auf der Form durch Punkte [[z, t], ...] (eine Naht, eine Leiste)
 fn linie(F, p, r = 0.005, tief = 0.0, n = 6) { return geom.sweep(profile.circle(r, n), [unter(F, q[0], q[1], tief) for q in p], false, 60) }
@@ -310,14 +314,15 @@ fn taumelscheibe(y, r0, r1, n, mat, stahl) {
 
 // ---- Bewaffnung
 
-/// ein Behälter für 20 ungelenkte Raketen (1 + 6 + 13) entlang z, die Vorderseite bei z = 0; r der Halbmesser, l die Länge; leer: so viele sind verschossen
-fn raketenbehaelter(r, l, mat, dunkel, spitze, leer = 0) {
+/// ein Behälter für 20 ungelenkte Raketen (1 + 6 + 13) entlang z, die Vorderseite bei z = 0; r der Halbmesser, l die Länge; leer: so viele sind verschossen;
+/// ringe: so viele Rohre im inneren und im äußeren Ring um das in der Mitte ([6, 12]: 19 Rohre, [7, 14]: 22)
+fn raketenbehaelter(r, l, mat, dunkel, spitze, leer = 0, ringe = [6, 13]) {
   let k = r / 0.26
   let t = []
   t.push(teil(um_z([[r * 0.93, -0.050], [r * 0.945, 0.0], [r, -0.030], [r, -0.42], [r * 1.02, -0.425], [r * 1.02, -0.455], [r, -0.46], [r, -1.05], [r * 1.02, -1.055], [r * 1.02, -1.085], [r, -1.09], [r, -l + 0.30], [r * 0.80, -l + 0.03], [r * 0.72, -l], [r * 0.66, -l], [r * 0.66, -l + 0.06], [0, -l + 0.06], [0, -l + 0.10], [r * 0.60, -l + 0.12], [r * 0.93, -l + 0.34]], 32, 25), mat, "huelle"))
   let orte = [[0.0, 0.0]]
-  for i in 0..6 { orte.push([0.098 * k * math.cos_deg(60.0 * i), 0.098 * k * math.sin_deg(60.0 * i)]) }
-  for i in 0..13 { orte.push([0.196 * k * math.cos_deg(90 + 360.0 * i / 13), 0.196 * k * math.sin_deg(90 + 360.0 * i / 13)]) }
+  for i in 0..ringe[0] { orte.push([0.098 * k * math.cos_deg(360.0 * i / ringe[0]), 0.098 * k * math.sin_deg(360.0 * i / ringe[0])]) }
+  for i in 0..ringe[1] { orte.push([0.196 * k * math.cos_deg(90 + 360.0 * i / ringe[1]), 0.196 * k * math.sin_deg(90 + 360.0 * i / ringe[1])]) }
   let u = [wz.kreis(0, 0, r * 0.938, 32)] + [wz.kreis(o[0], o[1], 0.0415 * k, 10) for o in orte]
   t.push(teil(geom.region(u, 0.020, {}).move(0, 0, -0.030), mat, "stirn"))
   t.push(teil(geom.merge([um_z([[0.0415 * k, -0.32], [0.0415 * k, -0.028], [0.0455 * k, -0.028], [0.0455 * k, -0.33], [0, -0.33], [0, -0.32]], 10).move(o[0], o[1], 0) for o in orte]), dunkel, "rohre"))
@@ -331,15 +336,15 @@ fn raketenbehaelter(r, l, mat, dunkel, spitze, leer = 0) {
   return t
 }
 
-/// ein Bündel Startrohre, spalten x zeilen, entlang z, die Mitte im Ursprung; ab: der Abstand der Achsen, r der Halbmesser außen -> Teile; ihre Orte: rohr_orte
+/// ein Bündel Startrohre, spalten x zeilen, entlang z, die Mitte im Ursprung; ab: der Abstand der Achsen, r der Halbmesser außen, n: so rund -> Teile; ihre Orte: rohr_orte
 fn rohr_orte(spalten, zeilen, ab) {
   let l = []
   for j in 0..zeilen { for i in 0..spalten { l.push([(i - (spalten - 1) / 2.0) * ab, ((zeilen - 1) / 2.0 - j) * ab, 0.0]) } }
   return l
 }
-fn startrohre(spalten, zeilen, ab, r, l, mat, rahmen_mat, dunkel) {
+fn startrohre(spalten, zeilen, ab, r, l, mat, rahmen_mat, dunkel, n = 14) {
   let h = l / 2
-  let rohr = um_z([[r, -h + 0.105], [r, h - 0.10], [r * 1.10, h - 0.095], [r * 1.10, h - 0.010], [r * 0.90, h], [r * 0.90, -h], [r * 1.10, -h + 0.010], [r * 1.10, -h + 0.10]], 14, 35)
+  let rohr = um_z([[r, -h + 0.105], [r, h - 0.10], [r * 1.10, h - 0.095], [r * 1.10, h - 0.010], [r * 0.90, h], [r * 0.90, -h], [r * 1.10, -h + 0.010], [r * 1.10, -h + 0.10]], n, 35)
   let orte = rohr_orte(spalten, zeilen, ab)
   let t = [teil(geom.merge([rohr.move(o[0], o[1], o[2]) for o in orte]), mat, "rohre")]
   let bx = (spalten - 1) / 2.0 * ab + r
@@ -399,7 +404,8 @@ fn aufhaengung(h, l, d, r, mat, stahl) {
   return t
 }
 
-/// eine Visierkugel, hängend: der Fuß oben bei y = 0, die Kugel (Halbmesser r) darunter; fenster: [[Grad zur Seite, Grad hoch, Halbmesser], ...]
+/// eine Visierkugel, hängend: der Fuß oben bei y = 0, die Kugel (Halbmesser r) darunter; fenster: [[Grad zur Seite, Grad hoch, Halbmesser, vor], ...]; vor (darf
+/// fehlen): so viel weiter steht das Fenster heraus (ein großes in einer kleinen Kugel, deren Wölbung sonst durch die Scheibe kommt)
 fn visierkugel(r, mat, mat_fuss, glas, fenster, n = 32) {
   let t = []
   let m = int(n * 0.62)
@@ -414,7 +420,7 @@ fn visierkugel(r, mat, mat_fuss, glas, fenster, n = 32) {
   for f in fenster {
     let hin = fn(m) { return m.rotate_x(-f[1]).rotate_y(f[0]).move(0, c, 0) }
     // (die Scheibe sitzt, wo die Kugel so breit ist wie sie)
-    let z = math.sqrt(math.max(0.0, r * r - f[2] * f[2]))
+    let z = math.sqrt(math.max(0.0, r * r - f[2] * f[2])) + (len(f) > 3 ? f[3] : 0.0)
     ra.push(hin(um_z([[f[2] * 0.96, z - 0.02], [f[2] * 1.22, z - 0.03], [f[2] * 1.18, z + 0.010], [f[2], z + 0.014]], m, 35)))
     gl.push(hin(um_z([[0, z - 0.02], [f[2], z - 0.02], [f[2], z + 0.006], [f[2] * 0.6, z + 0.010], [0, z + 0.012]], m, 35)))
   }
@@ -452,6 +458,35 @@ fn schleudersitz(m, hoch = 0.22) {
   t.push(teil(geom.cylinder(0.036, 0.034, 14).rotate_x(90).move(0, 0.040, 0.034), m.stahl, "sitz schloss"))
   // der Griff zwischen den Knien
   t.push(teil(wz.rohr_durch(0.011, [[-0.055, -0.10, 0.325], [-0.060, 0.000, 0.335], [0.060, 0.000, 0.335], [0.055, -0.10, 0.325]], 8), m.warn, "sitz griff"))
+  return t
+}
+
+/// ein gepanzerter Sitz ohne Schleuder (Kampfhubschrauber mit festem Fahrwerk), die Hüfte im Ursprung, nach +z; flach genug für ein enges Cockpit;
+/// m: {panzer, polster, gurt, stahl}; neigung: so weit lehnt die Lehne zurück; die Stützen darunter baut, wer ihn stellt (seine Unterkante liegt bei -0.175)
+fn panzersitz(m, neigung = 8) {
+  let t = []
+  let neig = fn(q) { return q.rotate_x(-neigung) }
+  // die Schale: Rücken, Wangen neben Rumpf und Hüfte, die Wanne, der Kasten der Kopfstütze
+  let wange = geom.extrude([[-0.180, -0.170], [0.130, -0.170], [0.170, -0.060], [0.020, 0.110], [0.000, 0.440], [-0.060, 0.560], [-0.190, 0.560]], 0.016).rotate_y(-90)
+  t.push(teil(geom.merge(
+    neig(kiste(-0.236, -0.150, -0.196, 0.236, 0.620, -0.176).bevel(0.006, 1)),
+    neig(kiste(-0.150, 0.610, -0.190, 0.150, 0.850, -0.150).bevel(0.012, 1)),
+    neig(wange.move(0.232, 0, 0)), neig(wange.move(-0.232, 0, 0)),
+    kiste(-0.236, -0.175, -0.170, 0.236, -0.140, 0.290).bevel(0.010, 1)), m.panzer, "sitz schale"))
+  t.push(teil(geom.merge(
+    cage.box(0.42, 0.100, 0.44, 2, 1, 2).mesh(1).move(0, -0.142, 0.060),
+    neig(cage.box(0.41, 0.62, 0.085, 2, 3, 1).mesh(1).move(0, -0.070, -0.138)),
+    neig(cage.box(0.27, 0.21, 0.080, 2, 2, 1).mesh(1).move(0, 0.632, -0.122))), m.polster, "sitz polster"))
+  let g = []
+  for s in [1, -1] {
+    g.push(neig(geom.sweep(profile.rect(0.046, 0.006), [[s * 0.085, 0.600, -0.180], [s * 0.085, 0.590, -0.092], [s * 0.092, 0.38, -0.080], [s * 0.062, 0.13, -0.064]], false, 50)))
+    g.push(geom.sweep(profile.rect(0.044, 0.006), [[s * 0.215, -0.08, -0.05], [s * 0.150, -0.005, 0.020], [s * 0.030, 0.018, 0.050]], false, 50))
+  }
+  t.push(teil(geom.merge(g), m.gurt, "sitz gurte"))
+  t.push(teil(geom.cylinder(0.034, 0.032, 14).rotate_x(90).move(0, 0.020, 0.024), m.stahl, "sitz schloss"))
+  // die zwei Schienen hinter der Schale, an denen er bei einem harten Aufschlag hinabgleitet
+  let schiene = kiste(0.120, -0.175, -0.222, 0.155, 0.560, -0.196).bevel(0.005, 1)
+  t.push(teil(neig(geom.merge(schiene, schiene.mirror("x"))), m.stahl, "sitz schienen"))
   return t
 }
 

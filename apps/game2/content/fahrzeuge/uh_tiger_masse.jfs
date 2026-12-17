@@ -1,0 +1,70 @@
+// (Experiment) Die Maße des Kampfhubschraubers Tiger in der deutschen Ausführung (UHT): was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar
+// Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter
+// dem Hauptrotor.  Das Vorbild: Rumpf 14,08 m, Höhe 3,83 m über dem Rotorkopf und 5,20 m über dem Mastvisier, Rotor 13,00 m, Heckrotor 2,70 m,
+// Stummelflügel 4,52 m, Spur 2,38 m.  Die Zelle teilt er mit dem französischen (tigre_had): uh_tiger_zelle.jfs, uh_tiger_anbau.jfs, uh_tiger_rotor.jfs.
+let NAME = "Tiger UHT"
+let ANTRIEB = "luft"
+
+// ---- die Rotoren: von oben gesehen mit dem Uhrzeiger; der Heckrotor sitzt rechts an der Finne
+let ROTOR = [3.660, 0.0]
+let ROTOR_R = 6.50
+let ROTOR_SINN = -1
+let ROTOR_NEIGUNG = 3
+let ROTOR_2 = nil
+let HECKROTOR = [-0.350, 2.970, -7.970]
+let HECKROTOR_R = 1.35
+
+// ---- das feste Fahrwerk: zwei Haupträder an Streben neben dem vorderen Rumpf, ein Spornrad unter der unteren Finne
+let ACHSEN_Z = [1.420, -6.280]
+let ROLLEN_ART = ["a", "b"]
+let SPUR_JE = [1.190, 0.0]
+let LENKEN = [0.0, 0.0]
+let ROLLE_R = 0.300
+let ROLLE_Y = 0.300
+let ROLLE_R_B = 0.190
+let AUS = 0.03
+let EIN = 0.05
+
+// ---- die Augen: der Pilot vorn und tief, der Kommandant hinten und höher (er bedient die Waffen); das Visier in der Kugel über dem Rotor
+let PILOT = [0.0, 2.080, 3.480]
+let SCHUETZE = [0.0, 2.540, 1.960]
+let OPTIK = [0.0, 4.966, 0.340]
+let INSASSEN = [[0.0, 1.300, 3.450, 0], [0.0, 1.745, 1.930, 0]]
+
+// ---- der MG-Behälter (12,7 mm) innen unter dem linken Flügel: er schwenkt und hebt sich nur wenige Grad (gezielt wird mit dem Hubschrauber)
+let TURM_X = 0.920
+let DACH = 1.800
+let TURM_Z = -0.020
+let ZAPFEN = [-0.250, 0.0]
+let MUENDUNG = 1.330
+let MUENDUNGEN = [[0.0, -0.030, 1.330]]
+let RUECKLAUF = 0.020
+let KANONE_GIER = [-5, 5]
+let KANONE_HOEHE = [-10, 5]
+let TURM_MITTE = [0.0, -0.240, 0.200]
+let TURM_HALB = [0.145, 0.165, 1.130]
+
+// ---- unter den Flügeln: in der Mitte je ein Behälter mit 19 ungelenkten Raketen von 70 mm, außen je ein Starter mit vier Lenkflugkörpern
+let BEHAELTER = [[1.440, 1.450, 0.820, 19], [-1.440, 1.450, 0.820, 19]]
+let RAKETEN = [[1.9275, 1.4825, -0.050], [2.1325, 1.4825, -0.050], [1.9275, 1.2775, -0.050], [2.1325, 1.2775, -0.050],
+  [-1.9275, 1.4825, -0.050], [-2.1325, 1.4825, -0.050], [-1.9275, 1.2775, -0.050], [-2.1325, 1.2775, -0.050]]
+let RAKETEN_AN = "rumpf"
+let NEBEL = []
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let LUKE = nil
+
+// ---- wo das Abgas austritt: nach oben und außen
+let TRIEBWERK = [[0.960, 2.960, -2.230], [-0.960, 2.960, -2.230]]
+
+// ---- was sich bewegt: die Tür des Piloten links, die des Kommandanten rechts, beide schwingen um die Dachkante nach oben
+let GELENKE = [
+  {name: "haube vorn", an: "rumpf", ort: [0.355, 2.270, 3.390], achse: [0, 0, 1], art: "dreh", von: 0, bis: 80, ruhe: 0, tempo: 50, nutzen: "haube"},
+  {name: "haube hinten", an: "rumpf", ort: [-0.370, 2.790, 1.710], achse: [0, 0, -1], art: "dreh", von: 0, bis: 80, ruhe: 0, tempo: 50, nutzen: "haube"},
+]
+
+// ---- womit er zusammenstößt: der Rumpf mit den Triebwerken, der Heckausleger mit dem Leitwerk
+let WANNE_MITTE = [0.0, 1.900, 1.450]
+let WANNE_HALB = [0.900, 1.200, 4.000]
+let HECK_MITTE = [0.0, 2.150, -5.500]
+let HECK_HALB = [0.450, 1.000, 2.900]

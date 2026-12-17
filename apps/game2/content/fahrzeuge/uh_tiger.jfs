@@ -1,0 +1,38 @@
+// (Experiment) Der Kampfhubschrauber Tiger in der deutschen Ausführung (UHT) als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt
+// (teile, zustand, turm, rohr, rotor, gelenk_...).  Der französische: tigre_had.jfs.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let um = import("uh_tiger_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("uh_tiger_masse.jfs")
+let lw = import("luft_werkzeug.jfs")
+let ze = import("uh_tiger_zelle.jfs")
+let an = import("uh_tiger_anbau.jfs")
+let ro = import("uh_tiger_rotor.jfs")
+let wa = import("uh_tiger_waffen.jfs")
+let wr = import("uh_tiger_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+um.all()
+
+fn rumpf() { return lw.teile(ze.zellenteile(wa.NASE_BIS) + an.anbauteile(wa.WRACK.nummer) + wa.nasenkugel() + wa.mastvisier() + wa.aussenlasten(), "rumpf") }
+let T = {rumpf: rumpf, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, rotor1: fn() { return ro.rotor1(true) }, heckrotor: ro.heckrotor, rakete: wa.rakete, gelenk: ze.tuer, laufrad: an.laufrad,
+  wrack: fn(zustand) { return wr.wrack(zustand, wa.WRACK) }}
+bau.bauen(M, T, "Tiger UHT", {antrieb: "luft"})
+bau.luft_kameras(M, 13.0)
+// (dazu, was nur er hat: die Augen beider Plätze, das Mastvisier, der MG-Behälter, die Auspuffrohre, das Fahrwerk)
+model.camera("pilot", M.PILOT, [M.PILOT[0], M.PILOT[1] - 1.6, M.PILOT[2] + 6], 66)
+model.camera("kommandant", M.SCHUETZE, [M.SCHUETZE[0], M.SCHUETZE[1] - 1.6, M.SCHUETZE[2] + 6], 66)
+model.camera("sitze", [1.7, 3.4, 4.9], [0.0, 1.75, 2.9], 44)
+model.camera("visier", [1.5, 5.5, 2.6], [0.0, 4.55, 0.1], 40)
+model.camera("kanone", [2.6, 1.9, 3.4], [1.1, 1.50, 0.2], 44)
+model.camera("triebwerk", [3.2, 3.9, -3.6], [0.6, 2.6, -1.4], 44)
+model.camera("fahrwerk", [3.0, 0.9, 3.6], [0.7, 0.75, 1.4], 40)
+model.camera("sporn", [2.6, 1.1, -8.4], [0.0, 1.1, -6.4], 44)
+model.camera("bauch", [2.6, 0.35, 5.8], [0.0, 1.2, 1.0], 56)
+// (eine freie Kamera: --param ax=.. ay=.. az=.. zx=.. zy=.. zz=.. [fov=..])
+if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
+model.budget(400000)
