@@ -121,7 +121,8 @@ fn aufstellung(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
         let l = p.lage(&s.sim);
         let n = p.bau.art.name();
         let soll = g.aufstellung[i].1 .0;
-        let ab = (l.pos - Vec3::new(soll.x, if soll.z > 0.0 { LAGER_Y } else { l.pos.y }, soll.z)).length();
+        let hof = soll.x >= HOF[0] && soll.z >= HOF[1];
+        let ab = (l.pos - Vec3::new(soll.x, if hof { LAGER_Y } else { l.pos.y }, soll.z)).length();
         c.check(ab < 0.25, || format!("{n} steht {ab:.2} m neben seinem Platz"));
         for q in &g.panzer[..i] {
             let d = (q.lage(&s.sim).pos - l.pos).length();

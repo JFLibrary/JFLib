@@ -36,6 +36,7 @@ use game::{Entity, Pose, Transform, View, World};
 use physics::math::{atan2, clamp, sincos, sqrt};
 use physics::{BodyId, Filter, Iso, MassProps, Mat3, Quat, RigidBody, Shape, Simulation, Vec3};
 
+use crate::anhaenger::Anhaenger;
 pub use crate::bauart::ACHSEN;
 use crate::bauart::{An, Antrieb, Bauart, Bewegung, Nutzen, Stabil, Teil};
 use crate::beschuss::{strahl, Treff, Ziel};
@@ -396,11 +397,14 @@ pub struct Panzer {
     pub erde: f64,
     /// where the bucket dug last
     pub grub: Vec3,
+    /// a trailer's state (anhaenger.rs); what hangs on its hook (kg)
+    pub zug: Option<Anhaenger>,
+    pub last: f64,
     /// the turret's turn in the hull (0 ahead, + to the left) and the gun's height, how fast the turret turns
     pub turm: f64,
-    turm_tempo: f64,
+    pub(crate) turm_tempo: f64,
     pub rohr: f64,
-    rohr_tempo: f64,
+    pub(crate) rohr_tempo: f64,
     /// seconds since the last shot (large: never), that shot
     pub seit: f64,
     pub schuss: Option<Schuss>,
@@ -414,7 +418,7 @@ pub struct Panzer {
     pub drehzahl: f64,
     pub gas: f64,
     /// ticks it has stood still without a driver (it is held where it stands then), where it was a tick ago
-    ruhig: u32,
+    pub(crate) ruhig: u32,
     ort: Vec3,
 }
 
@@ -426,13 +430,22 @@ pub fn lage_von(ort: Vec3, gier: f64) -> Iso {
 fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     let mut o = *iso;
     o.pos = iso.transform_point(b.mitte);
-    let (h, l, m) = (2.0 * b.halb.y + 0.96, 2.0 * b.halb.z, 2.0 * b.halb.x - 0.2);
+    // (a trailer is as long as from its eye to its axle)
+    let (h, l, m) = (2.0 * b.halb.y + 0.96, b.gezogen.as_ref().map_or(2.0 * b.halb.z, |g| 1.1 * g.oese.z.abs()), 2.0 * b.halb.x - 0.2);
     let k = b.w.masse / 12.0;
     // (a helicopter's weight hangs under its rotor, between its wheels)
     // (and what stands on wheels has its weight so low that its tyres slide before it falls over)
     let tief = if b.antrieb == Antrieb::Rad { (b.spur_je[0] / 1.05 - b.mitte.y).min(-0.12) } else { -0.12 };
-    let schwer = Vec3::new(0.0, tief, b.luft.as_ref().map_or(0.0, |f| f.rotor.z - b.mitte.z));
-    RigidBody::dynamic(Shape::cuboid(b.halb), o)
+    let mut schwer = Vec3::new(0.0, tief, b.luft.as_ref().map_or(0.0, |f| f.rotor.z - b.mitte.z));
+    let mut form = Shape::cuboid(b.halb);
+    if let Some(g) = &b.gezogen {
+        // (a little of it rests on the hook; its legs are in the way of others, up to the eye)
+        schwer.z = g.last * g.oese.z - b.mitte.z;
+        let ecken = (0..8).map(|k| Vec3::new(if k & 1 == 0 { b.halb.x } else { -b.halb.x }, if k & 2 == 0 { b.halb.y } else { -b.halb.y }, if k & 4 == 0 { b.halb.z } else { -b.halb.z }));
+        let spitze = [(0.25, -0.12), (-0.25, -0.12), (0.25, 0.10), (-0.25, 0.10)].map(|(x, y)| g.oese + Vec3::new(x, y, -0.75 * g.oese.z.signum()) - b.mitte);
+        form = Shape::hull_from_points(&ecken.chain(spitze).collect::<Vec<_>>()).unwrap_or(form);
+    }
+    RigidBody::dynamic(form, o)
         .with_mass(MassProps::new(b.w.masse, schwer, Mat3::diagonal(Vec3::new(k * (h * h + l * l), k * (m * m + l * l), k * (m * m + h * h)))))
         .with_friction(0.35)
         .with_layers(EBENE_PANZER, EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER)
@@ -454,8 +467,10 @@ impl Panzer {
         let l = lage_von(ort, gier);
         let koerper = sim.add(drehkoerper(bau, &l)).expect("der Panzer");
         let kasten = Vec3::new(bau.halb.x + 0.15, bau.halb.y + 0.63, bau.halb.z + 0.1);
-        let ding = dinge.spawn_with((Pose::new(Transform::new(l.transform_point(bau.mitte), l.rot)), Usable::boxed(Vec3::new(0.0, 0.25, 0.0), kasten, bau.art.hinweis(), &format!("panzer:{nr}")).with_reach(REICHWEITE).with_body(koerper)));
-        Panzer {
+        let mut neu = Panzer {
+            zug: Panzer::zug_neu(bau),
+            last: 0.0,
+            ding: dinge.spawn_with((Pose::new(Transform::new(l.transform_point(bau.mitte), l.rot)), Usable::boxed(Vec3::new(0.0, 0.25, 0.0), kasten, bau.art.hinweis(), &format!("panzer:{nr}")).with_reach(REICHWEITE).with_body(koerper))),
             platz: Platz::default(),
             stufe: 0,
             zoom: bau.w.zoom[0],
@@ -482,7 +497,6 @@ impl Panzer {
             wolken: Vec::new(),
             laute: Vec::new(),
             koerper,
-            ding,
             ketten: [Kette::default(); 2],
             fahrt: 0.0,
             wende: 0.0,
@@ -517,7 +531,9 @@ impl Panzer {
             nr,
             seite: bau.art.seite(),
             geburt: 0,
-        }
+        };
+        neu.hinstellen(false);
+        neu
     }
 
     /// out of the world again (its turret too)
@@ -766,6 +782,7 @@ impl Panzer {
         self.laute.clear();
         self.setzen(b);
         self.leiten(hand, &l);
+        self.stellung_tick(sim, &hand, &l);
         self.arbeiten(b);
         self.kuppelt = b.is_some_and(|b| b.kuppeln);
         // (nobody drives while the player is the gunner: it rolls out)
@@ -782,7 +799,7 @@ impl Panzer {
         self.auge = b.and_then(|b| b.auge).filter(|_| self.flug.is_some() && self.platz == Platz::Kommandant);
         if self.flug.is_some() {
             self.zielen_luft(sim, ziele, &hand, &l);
-        } else {
+        } else if self.bereit() {
             // (the radar's lead, the howitzer's arc: the gun goes there by itself)
             let von_selbst = self.feuerleit.map(|p| self.bogen(&l, p).0).or_else(|| self.radar_richtung(ziele, &hand, &l));
             let a = Auftrag { richten: von_selbst, ..Auftrag::default() };
@@ -826,10 +843,14 @@ impl Panzer {
         let w = self.waffe();
         // (a howitzer fires at its place only once it is laid)
         let gerichtet = self.feuerleit.is_none_or(|p| { let (q, _, _) = self.bogen(&l, p); game::camera::wrap_angle(q[0] - self.turm).abs() < 0.006 && (q[1] - self.rohr).abs() < 0.006 });
-        if gerichtet && (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen[self.wahl].schuss(w, druck, halten) {
+        if gerichtet && self.steht_fest() && (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen[self.wahl].schuss(w, druck, halten) {
             self.feuern(sim, ziele, b.is_some());
         }
         self.maschinengewehre(sim, ziele, &l, &hand);
+        if self.bau.gezogen.is_some() {
+            self.rollen(sim, &l);
+            return;
+        }
         // (a parked tank that has come to rest is held there: its springs and tracks would creep on a slope)
         if self.ruhig > 60 && !self.geschleppt {
             if !bemannt {
@@ -930,7 +951,10 @@ impl Panzer {
         let matt = 0.40 + 0.60 * motor.min(self.teil(|t| t == Teil::Getriebe));
         // (every flat tyre costs)
         let matt = matt / (1.0 + 0.35 * self.schaden.reifen.count_ones() as f64);
-        let soll = if b.bremse { 0.0 } else if b.vor > 0.0 { w.vor * matt * b.vor.min(1.0) } else { w.zurueck * b.vor.max(-1.0) };
+        // (what it pulls costs it most of all as it starts)
+        let zieht = w.masse / (w.masse + self.last);
+        let (schnell, matt) = (matt * (0.55 + 0.45 * zieht), matt * zieht);
+        let soll = if b.bremse { 0.0 } else if b.vor > 0.0 { w.vor * schnell * b.vor.min(1.0) } else { w.zurueck * b.vor.max(-1.0) };
         // (the motor's pull falls with the speed; against the way it rolls it brakes)
         let gegen = soll * self.fahrt < -1e-9 || b.bremse;
         let rate = if gegen {
@@ -1053,6 +1077,9 @@ impl Panzer {
             }
         }
         self.turm = game::camera::wrap_angle(self.turm + self.turm_tempo * DT);
+        if w.schwenk < core::f64::consts::PI {
+            self.turm = clamp(self.turm, -w.schwenk, w.schwenk);
+        }
         // (a gun knocked off its trunnions sinks)
         let r = if self.kanone_ganz() { self.rohr + self.rohr_tempo * DT } else { hin(self.rohr, 0.7 * w.rohr[0], 0.12 * DT) };
         self.rohr = clamp(r, self.rohr_tief(), w.rohr[1]);
@@ -1154,6 +1181,10 @@ impl Panzer {
     /// the howitzer's map: one key opens and shuts it, the gunner's keys move the place; a crew names its place
     fn leiten(&mut self, hand: Hand, l: &Iso) {
         if !self.bau.w.haubitze {
+            return;
+        }
+        if !self.bereit() {
+            self.feuerleit = None;
             return;
         }
         match hand {
@@ -1357,7 +1388,7 @@ impl Panzer {
             f.angekommen(v, &l, &mut self.schaden, &self.bau);
         }
         // (by the way it made, not by its velocity: that has the gravity of the step in it which the springs take back in the next)
-        let still = (l.pos - self.ort).length() < 0.04 * DT && !bemannt;
+        let still = (l.pos - self.ort).length() < 0.04 * DT && (!bemannt || self.zug.is_some());
         self.ort = l.pos;
         self.ruhig = if still { (self.ruhig + 1).min(1000) } else { 0 };
         // the aerial: a rod that swings against its foot's acceleration

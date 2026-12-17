@@ -212,7 +212,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let frei = |s: &Spiel, x: f64, z: f64| s.karte.as_ref().map_or([x, z], |m| m.gelaende.freier_platz(x, z));
     let mut mehr: Vec<(Art, usize)> = Vec::new();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a)) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && *a != Art::Feldhaubitze) {
         let fliegt = art.fliegt();
         let steht = if fliegt {
             let p = PADS[luft % PADS.len()];
@@ -251,6 +251,19 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             s.panzer_dazu(art, (Vec3::new(x, h, z), gier), (Vec3::new(x, 40.0, z), gier));
             if let Some(g) = s.gefecht.as_mut() {
                 g.partei(1);
+            }
+        }
+    }
+    // ---- the guns a lorry pulls: one on the park, its eye three and a half metres behind the lorry's hook (back to it, V), one ready in the
+    // heath south of the driving ground
+    if hat(Art::Feldhaubitze) {
+        let [x, z] = frei(s, -150.0, 430.0);
+        let h = s.karte.as_ref().map_or(y, |m| m.gelaende.hoehe(x, z) + 0.05);
+        let lkw = s.gefecht.as_ref().and_then(|g| g.aufstellung.iter().find(|a| g.bau[a.0.nr()].haken.is_some())).map_or(Vec3::new(HOF[0] + 14.0, y, 816.0), |a| a.1 .0);
+        for (o, gier, bereit) in [(lkw + Vec3::new(0.0, 0.0, 4.23 + 3.5 + 6.9), core::f64::consts::PI, false), (Vec3::new(x, h, z), 0.0, true)] {
+            s.panzer_dazu(Art::Feldhaubitze, (o, gier), (o, gier));
+            if let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.last_mut()) {
+                p.hinstellen(bereit);
             }
         }
     }

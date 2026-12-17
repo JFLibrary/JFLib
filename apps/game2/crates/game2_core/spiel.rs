@@ -705,7 +705,11 @@ impl Spiel {
             kuppeln: e.kuppeln,
         };
         if let Some(p) = g.panzer.get_mut(g.mein).filter(|_| drin && e.auf) {
-            p.offen = !p.offen;
+            // (a gun on a trailer goes into its place or out of it)
+            if p.zug.is_some() { g.ansage = p.stellung_wechseln() } else { p.offen = !p.offen }
+        }
+        if !drin && e.kuppeln && self.modus == Modus::ZuFuss {
+            g.kuppeln_anhaenger(&mut self.sim, None, Some(self.figur.position));
         }
         let vorfall = g.vorfaelle.last().map_or(0, |v| v.nr);
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);

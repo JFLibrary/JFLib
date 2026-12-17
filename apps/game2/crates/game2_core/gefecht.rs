@@ -245,8 +245,10 @@ impl Gefecht {
     }
 
     fn stellen(&mut self, sim: &mut Simulation, dinge: &mut World, kampf: bool, ausser: Option<usize>) {
+        // (what hangs on the player's hook stays there)
+        let mit = ausser.and_then(|i| self.gespann(i));
         for i in 0..self.panzer.len() {
-            if Some(i) == ausser {
+            if Some(i) == ausser || Some(i) == mit {
                 continue;
             }
             self.panzer[i].weg(sim, dinge);
@@ -261,9 +263,10 @@ impl Gefecht {
             if luft {
                 ort.y += 38.0;
             }
-            let seite = self.panzer[i].seite;
+            let (seite, bereit) = (self.panzer[i].seite, self.panzer[i].zug.as_ref().is_some_and(|z| z.von_anfang));
             self.panzer[i] = Panzer::neu(sim, dinge, &self.bau[art.nr()], i, ort, gier);
             self.panzer[i].seite = seite;
+            self.panzer[i].hinstellen(bereit);
             if let Some(f) = self.panzer[i].flug.as_mut().filter(|_| luft) {
                 f.in_der_luft();
             }
@@ -320,6 +323,10 @@ impl Gefecht {
     /// before the physics' step.  `spieler`: his hands, where he sits in a tank
     pub fn vor_schritt(&mut self, sim: &mut Simulation, spieler: Option<&Befehl>, hindernisse: &[Hindernis], laute: &mut Vec<Laut>) {
         self.uhr += 1;
+        self.gespanne(sim);
+        if let Some(b) = spieler {
+            self.noch_nicht(b);
+        }
         let ziele = self.ziele(sim);
         for w in self.nebel.iter_mut() {
             w.1 += DT;
@@ -389,6 +396,12 @@ impl Gefecht {
     /// the key at a recovery vehicle: the rope to the next one or off again; at a bridge layer: the bridge down or up
     fn kuppeln(&mut self, sim: &mut Simulation) {
         let Some(i) = self.panzer.iter().position(|p| p.kuppelt && !p.zerstoert()) else { return };
+        if self.panzer[i].bau.haken.is_some() || self.panzer[i].zug.is_some() {
+            if !self.kuppeln_anhaenger(sim, Some(i), None) {
+                self.ansage = Some("Hier ist nichts zum Anhängen.");
+            }
+            return;
+        }
         let p = &self.panzer[i];
         let l = p.lage(sim);
         if let Some(o) = p.bau.seil {
@@ -932,7 +945,7 @@ impl Gefecht {
             if u.ende == Ende::Ausgebrannt {
                 if u.knall && hier(STICHFLAMME) {
                     u.wrack = true;
-                    u.turm_ab = if p.flug.is_some() { heck_werfen(sim, p, &l, uhr) } else { turm_werfen(sim, p, &l, uhr) };
+                    u.turm_ab = if p.flug.is_some() { heck_werfen(sim, p, &l, uhr) } else if p.zug.is_some() { None } else { turm_werfen(sim, p, &l, uhr) };
                     if let Some(f) = p.flug.as_mut() {
                         (f.luft, f.dreht) = (false, 0.0);
                     }
@@ -1032,6 +1045,7 @@ impl Gefecht {
             let ich = drin && i == self.mein;
             p.nach_schritt(sim, dinge, ich, ich || self.an);
         }
+        self.mannschaften(sim);
     }
 }
 

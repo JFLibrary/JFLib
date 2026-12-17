@@ -158,6 +158,8 @@ pub const A46_125_ALT: Waffe = Waffe { name: "125-mm-Kanone", durchschlag: 520.0
 /// what modern tanks carry against houses, men and thin steel
 pub const SPRENG_120: Waffe = Waffe { name: "Sprenggranate", munition: Munition::Spreng, kaliber: 120.0, durchschlag: 45.0, abfall: 0.0, v0: 1000.0, nachladen: 6.0, vorrat: 14, rueckstoss: 22_000.0, splitter: 1.0, wirkung: 1.0, spreng: 7.0, ..LEER };
 pub const PZH_155: Waffe = Waffe { name: "155-mm-Haubitze", munition: Munition::Spreng, kaliber: 155.0, durchschlag: 70.0, abfall: 0.0, v0: 945.0, nachladen: 7.5, vorrat: 60, rueckstoss: 46_000.0, splitter: 1.4, wirkung: 1.3, spreng: 16.0, ..LEER };
+/// the same on a trailer: loaded by hand, few rounds beside it, its legs take the kick
+pub const FELD_155: Waffe = Waffe { nachladen: 12.0, vorrat: 24, rueckstoss: 3_000.0, ..PZH_155 };
 
 // ---- the automatic cannons
 
