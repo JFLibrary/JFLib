@@ -1,0 +1,142 @@
+// (Munster) Die zwei Wracks der Feldhaubitze (PANZER.md, „Die Wracks“): aus den Teilen der heilen, mit Weglassen, Drehen und anderem Material.  Zwei
+// Gruppen: wanne (Lafette, Holme, Räder, was am Boden liegt) und turm (was sich auf dem Drehkranz dreht, mit dem Rohr, in seinem Bezug).  Das Rohr
+// bleibt so hoch, dass es über den gespreizten Holmen in jeder Richtung frei steht.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let pw = import("panzer_wrack.jfs")
+let M = import("feldhaubitze_masse.jfs")
+let L = import("feldhaubitze_lafette.jfs")
+let R = import("feldhaubitze_rohr.jfs")
+let G = import("feldhaubitze_gelenke.jfs")
+
+let teil = ht.teil
+let bewegt = W.bewegt
+let ohne = W.ohne
+let nur = W.nur
+let auf_boden = W.auf_boden
+let SENG = "feldhaubitze_angesengt"
+let ASCHE = "feldhaubitze_asche"
+let ANGEBRANNT = "feldhaubitze_angebrannt_tarn"
+let VERBRANNT = "feldhaubitze_ausgebrannt_tarn"
+let STAHLB = "panzer_stahl_brand"
+let BRAND = "panzer_brand"
+let RUSS = "panzer_russ"
+
+/// ein Gelenk der Liste bei einem Wert, in der Reihe seiner Träger bis zur wanne; werte: {name: wert}
+fn _gelenk(name, teile, werte) {
+  let an = name
+  let t = teile
+  while an != "wanne" {
+    let g = [q for q in M.GELENKE if q.name == an][0]
+    let w = werte.get(an, g.ruhe) * (g.achse[0] + g.achse[1] + g.achse[2])
+    let x = math.abs(g.achse[0]) > 0.5
+    t = bewegt(t, fn(m) { return (x ? m.rotate_x(w) : m.rotate_y(w)).move(g.ort[0], g.ort[1], g.ort[2]) })
+    an = g.an
+  }
+  return t
+}
+/// ein Holm mit allem, was an ihm hängt
+fn _holm(seite, werte, farbe = fn(l) { return l }) {
+  let t = _gelenk("gabel ${seite}", farbe(G.gelenk("gabel ${seite}")), werte)
+  t += _gelenk("holm ${seite}", farbe(G.gelenk("holm ${seite}")), werte)
+  return t + _gelenk("rad ${seite}", farbe(G.gelenk("rad ${seite}")), werte)
+}
+fn _rad(teile, s, y, dreh) { return bewegt(teile, fn(m) { let q = m.rotate_x(dreh); return (s > 0 ? q : q.rotate_y(180)).move(s * M.SPUR, y, 0) }) }
+fn _arm(s) { return bewegt(L.schwinge(), fn(m) { let q = m.move(M.SPUR, M.ROLLE_Y, 0); return s > 0 ? q : q.mirror("x") }) }
+/// Rohr und Wiege im Bezug des Turms, so hoch gehoben
+fn _rohr(teile, hoch, zurueck = 0.0) { return bewegt(teile, fn(m) { return m.move(0, 0, -zurueck).rotate_x(-hoch).move(0, M.ZAPFEN[0], M.ZAPFEN[1]) }) }
+/// der Bezug des Turms, wenn die Lafette so steht (steht: was die Lafette verschiebt)
+fn _im_turm(teile, steht) { return bewegt(teile, fn(m) { return steht(m.move(M.TURM_X, M.DACH, M.TURM_Z)).move(-M.TURM_X, -M.DACH, -M.TURM_Z) }) }
+
+// ---- beschädigt: links die Luft aus dem Reifen, sie hängt; die Haube verbeult und offen, die Kisten umgeworfen, Einschläge
+
+let PLATT = 0.420
+fn _haengt(m) { return m.rotate_z(-5.2).move(0.0, -0.083, 0) }
+
+fn _beschaedigt_wanne() {
+  let k = L.wanne()
+  let t = ohne(k, ["wanne motorhaube", "wanne lampe glas", "wanne anzeigen glas", "wanne lenkrad"])
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // die Haube: eingedrückt, angesengt; das Lenkrad verbogen
+  for q in nur(k, ["wanne motorhaube"]) { add(q.m.soft_move([-0.30, 1.05, 1.10], 0.42, [0.03, -0.075, 0.02]), q.mat == L.TARN ? ANGEBRANNT : q.mat, q.name) }
+  for q in nur(k, ["wanne lenkrad"]) { add(q.m.soft_move([0.40, 1.06, 1.20], 0.16, [0.0, -0.045, 0.03]), q.mat, q.name) }
+  add(nur(k, ["wanne lampe glas"])[0].m, "panzer_dunkel", "lampe glas")
+  add(nur(k, ["wanne anzeigen glas"])[0].m, "panzer_dunkel", "anzeigen glas")
+  t += W.an_seite(W.durchschuss(0.016, 11, "loch koerper", SENG), 1, 0.3795, 0.690, 0.260) + W.an_seite(W.durchschuss(0.014, 12, "loch koerper", SENG), 1, 0.3705, 0.760, 0.420)
+  t = bewegt(t, _haengt)
+  // die Räder: links platt, beide stehen auf dem Boden
+  t += auf_boden(bewegt(_rad(L.laufrad("a", true, PLATT), 1, 0.0, 0.0), fn(m) { return m.rotate_z(-1.5) }))
+  t += auf_boden(_rad(L.laufrad("a"), -1, 0.0, 31.0))
+  for s in [1, -1] { t += bewegt(_arm(s), _haengt) }
+  // die Holme liegen gespreizt am Boden, der rechte weiter außen
+  t += bewegt(_holm("links", {"gabel links": 24.0, "holm links": 1.49}), _haengt)
+  t += bewegt(_holm("rechts", {"gabel rechts": 33.0, "holm rechts": 7.63}), _haengt)
+  // was daneben stand, ist umgefallen
+  for q in G.stapel() { if q.name.ends_with("roehren") || q.name.ends_with("plane") { t.push(teil(q.m.move(0, 0.004, 0), q.mat, q.name)) } }
+  let kiste = [teil(G.holzkiste(0.420, 0.310, 0.780), G.HOLZ, "kiste")]
+  t += auf_boden(bewegt(kiste, fn(m) { return m.rotate_y(14).move(2.560, 0.0, -1.120) }))
+  t += auf_boden(bewegt(kiste, fn(m) { return m.rotate_z(90).rotate_y(-38).move(3.480, 0.0, -0.420) }))
+  t += auf_boden(bewegt(kiste, fn(m) { return m.rotate_z(180).rotate_y(61).move(2.700, 0.0, 0.350) }))
+  add(pw.fleck(0.36, 3, 0.0020).rotate_x(-90).move(-0.300, 0.001, 1.050), "panzer_dunkel", "oellache")
+  add(W.truemmer(16, 0.60, 1.40, 1.10, 5), L.STAHL, "splitter")
+  return t
+}
+
+fn _beschaedigt_turm() {
+  let t = ohne(R.turm(), ["turm rundblickfernrohr glas", "turm richtanzeige schirm"])
+  t += W.gefaerbt(nur(R.turm(), ["turm rundblickfernrohr glas", "turm richtanzeige schirm"]), "panzer_dunkel")
+  // das Rohr ist zurückgelaufen und bleibt hinten stehen
+  t += _rohr(W.gefaerbt(nur(R.rohr(), ["rohr zielfernrohr glas"]), "panzer_dunkel") + ohne(R.rohr(), ["rohr zielfernrohr glas"]), 3.0)
+  t += _rohr(R.lauf([R.GRUEN, R.SCHWARZ, ANGEBRANNT]), 3.0, 0.42)
+  t += _rohr(W.an_seite(W.durchschuss(0.015, 41, "rohr loch wiege", SENG), 1, 0.2155, -0.140, 0.500) + W.an_seite(W.durchschuss(0.015, 43, "rohr loch wiege", SENG), 1, 0.2155, -0.200, 1.300), 3.0)
+  return _im_turm(t, _haengt)
+}
+
+// ---- ausgebrannt: Rost und Ruß, sie steht auf den Felgen
+
+/// was bei dem Brand aus jedem Material wird; was fehlt, ist verbrannt (Gummi, Sitz, Glas, Holz)
+let _BRAND = {feldhaubitze_tarn: VERBRANNT, feldhaubitze_gruen_lack: BRAND, feldhaubitze_braun_lack: BRAND, feldhaubitze_schwarz_lack: STAHLB, feldhaubitze_motor: STAHLB, feldhaubitze_blank: STAHLB, feldhaubitze_huelse: STAHLB,
+  panzer_stahl: STAHLB, panzer_dunkel: RUSS, panzer_auspuff: STAHLB, panzer_optik: RUSS}
+fn verbrannt(liste) {
+  let l = []
+  for t in liste { let m = _BRAND.get(t.mat, ""); if m != "" { l.push(teil(t.m, m, t.name)) } }
+  return l
+}
+let TIEF = 0.280
+fn _gesackt(m) { return m.rotate_x(1.2).rotate_z(1.0).move(0, -TIEF, 0) }
+
+fn _ausgebrannt_wanne() {
+  let k = L.wanne()
+  let t = verbrannt(ohne(k, ["wanne motorhaube", "wanne lenkrad", "wanne batterie", "wanne lampe glas"]))
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // die Haube ist aufgeplatzt
+  for q in nur(k, ["wanne motorhaube"]) { if q.name == "wanne motorhaube" { add(q.m.soft_move([-0.30, 1.05, 1.10], 0.50, [0.04, -0.140, 0.03]).soft_move([-0.60, 0.85, 0.85], 0.30, [-0.050, 0.0, 0.0]), VERBRANNT, q.name) } }
+  add(nur(k, ["wanne lenkrad saeule"])[0].m, STAHLB, "lenkrad saeule")
+  t = bewegt(t, _gesackt)
+  for s in [1, -1] {
+    t += auf_boden(bewegt(_rad(verbrannt(L.laufrad("a", false)), s, 0.0, 17.0), fn(m) { return m.rotate_z(s * 4.0) }))
+    t += bewegt(W.reifen_verbrannt(M.ROLLE_R, s > 0 ? 3 : 16, ASCHE), fn(m) { return m.move(s * (M.SPUR + 0.04), 0, 0) })
+    t += bewegt(verbrannt(_arm(s)), fn(m) { return _gesackt(m).move(0, 0.020, 0) })
+  }
+  t += bewegt(_holm("links", {"gabel links": 27.0, "holm links": 4.25}, verbrannt), _gesackt)
+  t += bewegt(_holm("rechts", {"gabel rechts": 21.0, "holm rechts": 3.25}, verbrannt), _gesackt)
+  // von den Kisten bleiben Beschläge und Asche
+  t += auf_boden(verbrannt([q for q in G.stapel() if q.name.ends_with("roehren")]))
+  t.push(W.asche(0.50, 0.060, 91, 2.500, 0.0, -1.120, ASCHE))
+  t.push(W.asche(0.34, 0.045, 92, 3.050, 0.0, -0.850, ASCHE))
+  t.push(W.asche(0.40, 0.040, 93, -0.300, 0.0, 1.050, ASCHE))
+  add(W.truemmer(24, 1.0, 1.60, 0.90, 113), STAHLB, "splitter")
+  return t
+}
+
+fn _ausgebrannt_turm() {
+  let t = verbrannt(R.turm())
+  t += _rohr(verbrannt(R.rohr()), 0.5)
+  t += _rohr(verbrannt(R.lauf()), 0.5, 0.30)
+  return _im_turm(t, _gesackt)
+}
+
+fn wrack(zustand) {
+  return zustand == "beschaedigt" ? {wanne: W.umbenannt(_beschaedigt_wanne(), "wanne"), turm: W.umbenannt(_beschaedigt_turm(), "turm")} : {wanne: W.umbenannt(_ausgebrannt_wanne(), "wanne"), turm: W.umbenannt(_ausgebrannt_turm(), "turm")}
+}

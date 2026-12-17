@@ -66,8 +66,8 @@ let GELENKE = [
   {name: "gabel rechts", an: "wanne", ort: [-0.680, 0.700, -0.660], achse: [0, 1, 0], art: "dreh", von: -5.6, bis: 29, ruhe: -5.6, tempo: 11, nutzen: "spreizen"},
   {name: "holm links", an: "gabel links", ort: [0.0, 0.0, -0.130], achse: [-1, 0, 0], art: "dreh", von: -5, bis: 12, ruhe: -1.5, tempo: 6, nutzen: "senken"},
   {name: "holm rechts", an: "gabel rechts", ort: [0.0, 0.0, -0.130], achse: [-1, 0, 0], art: "dreh", von: -5, bis: 12, ruhe: -1.5, tempo: 6, nutzen: "senken"},
-  {name: "rad links", an: "holm links", ort: [0.125, -0.010, -4.700], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 165, ruhe: 165, tempo: 120, nutzen: "stuetzrad"},
-  {name: "rad rechts", an: "holm rechts", ort: [-0.125, -0.010, -4.700], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 165, ruhe: 165, tempo: 120, nutzen: "stuetzrad"},
+  {name: "rad links", an: "holm links", ort: [0.125, -0.010, -4.700], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 96, ruhe: 96, tempo: 80, nutzen: "stuetzrad"},
+  {name: "rad rechts", an: "holm rechts", ort: [-0.125, -0.010, -4.700], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 96, ruhe: 96, tempo: 80, nutzen: "stuetzrad"},
   {name: "stapel", an: "wanne", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "schub", von: -3.0, bis: 0.0, ruhe: -3.0, tempo: 2.4, nutzen: "spreizen"},
 ]
 let RAKETEN = []

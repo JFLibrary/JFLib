@@ -1,0 +1,32 @@
+// (Munster) Die Feldhaubitze, ein Geschütz auf Rädern hinter dem Lkw: PANZER.md, FAHRZEUG.md („Anhänger“) und fahrzeug_bau.jfs sagen, welche Parameter
+// es gibt (teile, zustand, turm, rohr, gelenk_NAME).  So wie sie gezogen wird: turm=180.  In Stellung: auf=1 mit gelenk_holm_links=5.26 und
+// gelenk_holm_rechts=5.26, dann liegen die Füße auf dem Boden.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("feldhaubitze_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("feldhaubitze_masse.jfs")
+let la = import("feldhaubitze_lafette.jfs")
+let ro = import("feldhaubitze_rohr.jfs")
+let ge = import("feldhaubitze_gelenke.jfs")
+let wr = import("feldhaubitze_wrack.jfs")
+
+mat.all()
+pm.all()
+fm.all()
+
+// (auf dem Marsch sind die Kisten unter der Erde: dann fehlen sie hier)
+let da = int(params.get("teile", 0)) == 1 || int(params.get("auf", 0)) == 1
+let T = {wanne: la.wanne, turm: ro.turm, rohr: ro.rohr, lauf: fn() { return ro.lauf() }, laufrad: fn(a) { return la.laufrad(a) }, schwinge: la.schwinge, gelenk: fn(n) { return n == "stapel" && !da ? [] : ge.gelenk(n) }, wrack: wr.wrack}
+bau.bauen(M, T, "Feldhaubitze", {antrieb: "rad"})
+bau.kameras(M, 8.0)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("fahrt", [-8.5, 3.6, -9.5], [0.0, 1.0, -2.4], 44)
+kam("stellung", [9.0, 4.2, 9.0], [0.2, 1.1, 0.2], 46)
+kam("profil", [34.0, 1.6, -2.2], [0.0, 1.2, -2.2], 22)
+kam("holme", [4.6, 3.4, -8.6], [0.0, 0.6, -3.6], 44)
+kam("oese", [1.7, 1.7, -8.2], [0.0, 0.9, -6.3], 36)
+kam("nah", [3.4, 2.3, 2.9], [0.0, 0.9, 0.2], 44)
+kam("rechts", [-4.0, 2.6, -2.4], [0.0, 1.1, -0.2], 44)
+kam("draufsicht", [0.01, 15.0, -2.0], [0.0, 0.0, -2.0], 46)
+model.budget(700000)

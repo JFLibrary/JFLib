@@ -1190,6 +1190,10 @@ impl App2 {
                 // (Munster) the training area is wide, its vehicles many
                 App2::block(ui, w / 2, unten, 1, &[t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.")], false);
             }
+            // (Munster) the hook of a lorry, the eye of what it pulls
+            if let Some(z) = s.karte.as_ref().and_then(|_| crate::geschuetz_hud::kuppeln(s)) {
+                App2::block(ui, w / 2, unten - if s.modus == Modus::ZuFuss { ui.dp(44) } else { 0 }, 1, &[z], true);
+            }
         }
         if !self.szene.borrow().bereit() {
             App2::block(ui, w / 2, h / 2, 1, &[t("Die Stadt wird geladen …")], true);
