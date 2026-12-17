@@ -645,8 +645,8 @@ impl SceneSmoke {
         let c = fr.camera;
         w[48..52].copy_from_slice(&v4(math::sub(c.eye, fr.origin), 0.0));
         w[52..56].copy_from_slice(&v4(c.forward, c.near));
-        w[56..60].copy_from_slice(&v4(math::cross(c.forward, c.up), 0.0));
-        w[60..64].copy_from_slice(&v4(c.up, 0.0));
+        w[56..60].copy_from_slice(&v4(math::cross(c.forward, c.up), fr.shift[0]));
+        w[60..64].copy_from_slice(&v4(c.up, fr.shift[1]));
         w[64..68].copy_from_slice(&[fr.block[46], fr.block[47], c.ortho.is_some() as u32 as f32, fr.viewmodel as u32 as f32]);
         let (lw, lh) = layer_size(fr.size, d.half);
         w[68..72].copy_from_slice(&[fr.size.0 as f32, fr.size.1 as f32, lw as f32, lh as f32]);

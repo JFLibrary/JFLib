@@ -1451,6 +1451,9 @@ pub fn run() -> i32 {
     if let Some(d) = plat::arg_value("--smoke-sheets") {
         return crate::smoketest::smoke_sheets(&d);
     }
+    if let Some(d) = plat::arg_value("--smoke-shots") {
+        return crate::smoketest::smoke_shots(&d);
+    }
     if args.iter().any(|a| a == "--bench-look") {
         return crate::lookscene::bench_look();
     }

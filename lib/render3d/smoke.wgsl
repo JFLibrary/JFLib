@@ -22,7 +22,7 @@ struct Smoke {
     drawn_with: mat4x4f,
     plain: mat4x4f,
     before: mat4x4f,
-    // the eye, forward (w: the near plane), right, up, relative to the origin
+    // the eye, forward (w: the near plane), right, up, relative to the origin; right.w, up.w: the shift (NDC)
     eye: vec4f,
     fwd: vec4f,
     right: vec4f,
@@ -521,7 +521,7 @@ struct PuffOut {
     @location(2) @interpolate(flat) sun: vec4f,
     @location(3) @interpolate(flat) to_sun: vec4f,
     @location(4) @interpolate(flat) glow: vec4f,
-    // opacity, what is worn away, the radius, the picture
+    // how dense, what is worn away, the radius, the picture
     @location(5) @interpolate(flat) body: vec4f,
     @location(6) @interpolate(flat) move_by: vec4f,
     @location(7) @interpolate(flat) from_a: vec4u,
@@ -574,7 +574,8 @@ fn vs_puff(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> 
     out.sun = vec4f(r.sun.xyz, 0.0);
     out.to_sun = r.to_sun;
     out.glow = r.glow;
-    out.body = vec4f(r.ax.w * much, r.ay.w, half, r.move_by.z);
+    // (its densest place is as opaque as it says; thinner ones by the law of Beer and Lambert, as smoke is)
+    out.body = vec4f(log(1.0 - min(r.ax.w * much, 0.995)) / log(0.005), r.ay.w, half, r.move_by.z);
     out.move_by = r.move_by;
     out.from_a = r.from_a;
     out.from_b = r.from_b;
@@ -632,10 +633,10 @@ fn fs_puff(f: PuffOut) -> LayerOut {
     light += vec3f(unpack2x16float(f.from_c.x), unpack2x16float(f.from_c.y).x) * neg.y;
     light += vec3f(unpack2x16float(f.from_c.z), unpack2x16float(f.from_c.w).x) * neg.z;
     // ---- worn away from its thin places; heat: less of it glows as it cools, redder
-    let there = clamp((a.w - f.body.y) / (1.0 - f.body.y), 0.0, 1.0) * seen;
+    let there = clamp((a.w - f.body.y) / (1.0 - f.body.y), 0.0, 1.0);
     let hot = clamp((b.w - f.glow.w) / (1.001 - f.glow.w), 0.0, 1.0);
-    let fire = f.glow.xyz * vec3f(hot, hot * hot, hot * hot * hot) * there;
-    let alpha = clamp(there * f.body.x, 0.0, 1.0);
+    let fire = f.glow.xyz * vec3f(hot, hot * sqrt(hot), hot * hot * sqrt(hot)) * (there * seen);
+    let alpha = 1.0 - pow(1.0 - min(there, 0.995), f.body.x * seen);
     let e = lights.sun_dir.w;
     var color = vec4f((light * alpha + fire) * e, alpha);
     // (engine wave 1) the air between the eye and the puff goes here: color = air_over(color, f.world);
@@ -724,19 +725,40 @@ fn fs_over(@builtin(position) at: vec4f) -> @location(0) vec4f {
     return for_target(c);
 }
 
-// the motion of the puffs where they are more than a veil, as temporal.wgsl's fs_motion gives a mover's
+// the motion of the puffs where they are more than a veil, as temporal.wgsl's fs_motion gives a mover's.  What stands before them at their
+// edge says its own motion too, the camera's: the pixels beside it take theirs from the nearest one around them, and what has none of its
+// own there is drawn into its history only slowly
 @fragment
 fn fs_moved(@builtin(position) at: vec4f) -> @location(0) vec4f {
-    let v = textureLoad(with_it, vec2i(at.xy * (smoke.size.z / smoke.size.x)), 0);
-    if v.w < 0.06 {
+    let k = smoke.size.z / smoke.size.x;
+    let q = vec2i(floor(at.xy * k - 0.5));
+    let top = vec2i(smoke.size.zw) - 1;
+    var v = vec4f(0.0);
+    for (var i = 0; i < 4; i++) {
+        v += textureLoad(with_it, clamp(q + vec2i(i & 1, i >> 1u), vec2i(0), top), 0);
+    }
+    if v.w < 0.16 {
         discard;
     }
-    // (a thing before the smoke keeps its own)
     let z = along_of(textureLoad(depth, vec2i(at.xy), 0));
-    if z < 0.9 * v.z / v.w {
+    if z >= 0.9 * v.z / v.w {
+        return vec4f(v.xy / v.w, 0.0, 1.0);
+    }
+    if z <= 0.0 {
+        // the viewmodel goes with the camera
+        return vec4f(0.0, 0.0, 0.0, 1.0);
+    }
+    let ndc = vec2f(at.x / smoke.size.x * 2.0 - 1.0, 1.0 - at.y / smoke.size.y * 2.0) - vec2f(smoke.right.w, smoke.up.w);
+    let fx = length(vec3f(smoke.plain[0].x, smoke.plain[1].x, smoke.plain[2].x));
+    var side = ndc / vec2f(fx, smoke.limits.z);
+    if smoke.lens.z == 0.0 {
+        side = side * z;
+    }
+    let b = smoke.before * vec4f(smoke.eye.xyz + smoke.fwd.xyz * z + smoke.right.xyz * side.x + smoke.up.xyz * side.y, 1.0);
+    if !(b.w > 0.0) {
         discard;
     }
-    return vec4f(v.xy / v.w, 0.0, 1.0);
+    return vec4f((b.xy / b.w - ndc) * vec2f(0.5, -0.5), 0.0, 1.0);
 }
 
 // ---------------------------------------------------------------- streaks

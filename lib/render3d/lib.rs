@@ -71,6 +71,8 @@ use core::cell::Cell;
 use gpu::*;
 
 mod dfg;
+/// (engine wave 1) ready-made smoke, dust, fire and water
+pub mod effects;
 mod env;
 pub mod gltf;
 mod hdr;
