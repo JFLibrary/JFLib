@@ -3375,7 +3375,7 @@ nehmen sie über [`bild_rauch.rs`](../apps/game2/src/bild_rauch.rs) (die Uhr des
 wirft einen Teil zur Seite, der Boden davor staubt), Einschläge in Boden und Panzerung, Brände, das Abbrennen der Munition, Explosionen mit Stücken, die Rauch ziehen, Triebwerk und Fahne der Flugkörper,
 Auspuff, Staub nach dem Boden (Beton kaum, Heide und Gras etwas, Sand viel, in seiner Farbe), der Abwind der Rotoren als Ring, Nebelwände. Die Regeln in `game2_core` sind unberührt, auch wann eine Nebelwolke
 ein Fahrzeug verbirgt (7 m um ihre Mitte, 22 s); das Bild ist so breit und so dicht wie sie: von außen eine geschlossene Wand, mitten darin sieht man nichts. **Durch die Optik** bleibt es beim Wunsch des
-Nutzers: Feuer und Funken des Schusses, kein Rauch, das Feuer ein Fünftel kleiner als von außen; nach 0,07 s ist die Sicht frei wie vorher. Alle Fahrzeuge, die brennen, sind leer.
+Nutzers: Feuer und Funken des Schusses, kein Rauch, das Feuer ein Fünftel kleiner als von außen; 0,18 s nach dem Schuss ist die Sicht frei, wie vorher. Alle Fahrzeuge, die brennen, sind leer.
 
 **In der Stadt** ([`stadtrauch.rs`](../apps/game2/src/stadtrauch.rs)): aus jedem vierten Schornstein steigt dünner Rauch (ein Hash seines Orts sagt, aus welchem; morgens das Frühstück, abends das Essen: Spiel 2 kennt
 nur diese beiden Tageszeiten), höchstens 16 zugleich, die nächsten, bis 290 m; hinter Autos und Fuhrwerken staubt es ein wenig, wo die Straße aus Kies oder Erde ist (zehn Wege, die Landstraßen und Feldwege), und wo
