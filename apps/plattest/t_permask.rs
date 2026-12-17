@@ -75,7 +75,7 @@ fn installed(t: &mut T) {
          ask fs.read {base}/ask/**  \"Briefe lesen\"\n\
          ask fs.write {base}/bg/**\n\
          ask fs.read {base}/both/**\nfs.read {base}/both/**   # the plain line wins\n\
-         ask url mailto \"Mails schreiben\"\nask print\nask audio.output \"Klänge\"\n\
+         ask url mailto \"Mails schreiben\"\nask print\nask audio.output \"Klänge\"\nask audio.input \"Sprechen\"\n\
          ask net.connect *.ask.test:443\n\
          ask net.mdns query \"Geräte finden\"\nask net.mdns announce \"Geräte anbieten\"\n\
          agent.confirm doc.* ui.type\nagent.deny *.wipe\n"
@@ -100,7 +100,7 @@ fn installed(t: &mut T) {
     t.check(plat::read_file(&p("both/x.txt")).is_some(), "permask: a plain line wins over an ask line");
     t.check(plat::write_file(&p("plain/y.txt"), b"y"), "permask: plain lines are not asked");
     let d = policy::decisions();
-    t.check(d.len() == 9 && d.iter().all(|x| x.answer.is_none()), "permask: decisions() lists every ask line");
+    t.check(d.len() == 10 && d.iter().all(|x| x.answer.is_none()), "permask: decisions() lists every ask line");
     t.check(d.iter().any(|x| x.rule == "url mailto" && x.kind == "url" && x.reason == "Mails schreiben"), "permask: ... with its kind and reason");
 
     // fixed answers (jfgui_PERM_ANSWER, the scripts' perm answer)
@@ -148,6 +148,14 @@ fn installed(t: &mut T) {
         key.answer(q.id, Answer::Once);
     }
     t.check(policy::audio_granted() && policy::audio_allowed() && policy::questions().is_empty(), "permask: sound allowed after the answer, also quietly");
+
+    // the microphone is a question of its own
+    t.check(!policy::audio_input_granted() && !policy::audio_input_allowed(), "permask: audio_input_allowed asks, sound's answer does not count");
+    if let Some(q) = policy::questions().first() {
+        t.check(q.kind == "audio.input" && q.rule == "audio.input" && q.target.is_empty() && q.reason == "Sprechen", "permask: the microphone's question");
+        key.answer(q.id, Answer::Once);
+    }
+    t.check(policy::audio_input_granted() && policy::audio_input_allowed() && policy::questions().is_empty(), "permask: the microphone allowed after the answer");
 
     // another thread waits for the answer
     let result = Arc::new(AtomicU32::new(0));

@@ -2,7 +2,7 @@
 
 An app can declare which files, programs, URL schemes, plugins, printers and network
 addresses it uses, whether it keeps secrets in the system's store, whether it may start
-itself at login, whether it plays sound, whether it may register global shortcuts, whether it
+itself at login, whether it plays sound, whether it listens to the microphone, whether it may register global shortcuts, whether it
 may take pictures of the screen and whether it reads game pads. The
 platform layer then refuses everything else that goes through it, in every part of the process:
 the app's own code, the library, codecs, plugins that go through the host API, scripts and agent
@@ -63,6 +63,7 @@ print                                 # plat::print
 secrets                               # plat::secret (Credential Manager, Secret Service, Keystore)
 autostart                             # plat::autostart_set (start at login)
 audio.output                          # plat::audio, ui.beep (sound)
+audio.input                           # plat::audio::Capture (the microphone)
 input.global                          # plat::hotkey_register (global shortcuts)
 screen.capture                        # plat::screen::capture_start (pictures of the screen)
 location                              # plat::sensors::location_watch (where the device is)
@@ -91,6 +92,7 @@ sandbox                               # let the OS enforce the manifest too (OS 
 | `secrets` | – | `plat::secret`: the app's own entries in the system's secret store ([SECRETS.md](SECRETS.md)) |
 | `autostart` | – | `plat::autostart_set`: the app's own entry that starts it at login (Run key, XDG autostart, Background portal); `autostart_get` / `autostart_entry` need nothing |
 | `audio.output` | – | `plat::audio`: streams (`Stream::open`, `open_fill`), `play`, `play_file` and the system's sounds (`sound`), so also `ui.beep` and `ui.dialog_sound`; without it they are refused and `available()` is `false`. Only apps that play sound list it: a Flatpak gets the sound server's socket for it, which also allows recording ([Packages](#limits)) |
+| `audio.input` | – | `plat::audio::Capture`: the microphone, on every system; without it `open` gives `AudioError::Denied` and `capture_available()` is `false`. `audio.output` does not include it. The system's own permission comes on top: Android asks for `RECORD_AUDIO` (the app's `android/AndroidManifest.xml` must list it: `build_rs.py` refuses to build otherwise), the browser, macOS and iOS ask by themselves (Apple's bundles carry the text of the question, `NSMicrophoneUsageDescription`), Windows has a switch in its settings. The microphone is open only while a `Capture` records |
 | `input.global` | – | `plat::hotkey_register` / `ui.hotkey_register`: global shortcuts, chords the app hears while another program has the keyboard (RegisterHotKey, XGrabKey, the GlobalShortcuts portal); the app learns only that its own chord was pressed, never other keys |
 | `screen.capture` | – | `plat::screen::capture_start` / `ui.screenshot`: pictures of the whole screen or a part of it (BitBlt, GetImage, the screenshot portal). Picking one pixel's colour (`ui.pick_color`, the colour picker's pipette) needs no right: the user chooses the pixel, as a file in the file dialog |
 | `location` | – | `plat::sensors::location_watch`: where the device is, however it knows (Android's `LocationManager`, the browser's geolocation). The system's own permission comes on top: Android asks `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` (the app's `android/AndroidManifest.xml` must list them: `build_rs.py` refuses to build otherwise), the browser asks by itself. Windows and Linux have no location yet: `LocationState::Unavailable` |
@@ -301,6 +303,7 @@ Every key but `fs.user` can be asked for (`fs.user` already is the user's choice
 `ask audio.output` asks when the app plays a sound itself (`ui.beep`, a stream, `play`); the
 sound of a dialog that opens (`ui.dialog_sound`) never asks: it stays silent until the line
 is allowed (`policy::audio_granted`, no question, no `PERMDENY`).
+`ask audio.input` asks when the app opens a `Capture`, before the system's own question.
 
 - **One decision per line.** The answer decides the whole line: allowing
   `ask fs.read $DOCUMENTS/**` once allows every file below `$DOCUMENTS` for the rest of the
@@ -576,7 +579,8 @@ A refused call fails the way a missing or unreadable target fails: `None`, `fals
 `NetError` of kind `NetErrorKind::Denied` (network), `SecretError::Denied` (secrets;
 `secret_available()` is `false`), `AutostartError::Denied` (autostart),
 `AudioError::Denied` (sound: `sound()` and `ui.beep` give `false`, `audio::available()` is
-`false`; a headless script sees `expect sound none`), `HotkeyError::Denied` (input.global),
+`false`; a headless script sees `expect sound none`; the microphone: `Capture::open` gives it),
+`HotkeyError::Denied` (input.global),
 `ScreenError::Denied` (screen.capture), `LocationState::Denied` (location; the guard runs nothing),
 `SensorState::Denied` (sensors; the guard runs nothing) or `false` from `pad_watch` (gamepad:
 nothing is opened, `ui.gamepads` stays empty and `ui.gamepads_watching()` is `false`).
@@ -585,7 +589,7 @@ In addition:
 - stderr shows `PERMDENY <kind> <target>` once per target, for example
   `PERMDENY fs.write C:/Users/me/Desktop/out.png`, `PERMDENY net.connect evil.example` or
   `PERMDENY secrets imap.example.org` (the service of the refused secret), `PERMDENY autostart`,
-  `PERMDENY audio.output` (once per run, however many sounds), `PERMDENY input.global`,
+  `PERMDENY audio.output` (once per run, however many sounds), `PERMDENY audio.input`, `PERMDENY input.global`,
   `PERMDENY screen.capture`, `PERMDENY location`, `PERMDENY sensors`, `PERMDENY gamepad` (once per run: `ui.gamepads` asks
   once), `PERMDENY agent document.delete`; a call on behalf of a plugin ends with ` (plugin NAME)`;
   a question put to the user shows as `PERMASK <kind> <target> (<rule>)`;
@@ -650,7 +654,8 @@ In addition:
   native plugins on Android, so `process`, `net.*` and `plugins` have nothing to allow;
   `secrets` allows the store of the Android Keystore (checked in `plat` before the Java side
   is asked), `audio.output` the AAudio streams and the system's sounds (Android itself asks
-  no permission for playing sound), `location` and `sensors` what `plat::sensors` starts (for
+  no permission for playing sound), `audio.input` the microphone (Android's own permission
+  `RECORD_AUDIO` follows at the first capture), `location` and `sensors` what `plat::sensors` starts (for
   the location Android's own permission follows). The rules do not reach Android's own storage (the app's private folders,
   `content://` documents): the Java side of the bridge (`android/*.java`) does not go through
   `plat`. The Android build is checked by building it;
@@ -659,8 +664,9 @@ In addition:
   capabilities and StartupTask from the manifest ([PACKAGING.md](PACKAGING.md) "Flatpak",
   "MSIX"); in Flatpak the kernel then enforces the file and network holes as well. Sound in a
   Flatpak needs the sound server's socket (`--socket=pulseaudio`), which also allows
-  recording: only an app with `audio.output` (or without a manifest) gets it; `plat` itself
-  records nothing. MSIX needs no capability for playing sound. Game pads in a Flatpak need
+  recording: only an app with `audio.output` or `audio.input` (or without a manifest) gets it, and
+  `plat` records only with `audio.input`. MSIX needs no capability for playing sound, the device
+  capability `microphone` for `audio.input`. Game pads in a Flatpak need
   `--device=input` (`gamepad`), which shows the nodes of every input device ([Flatpak](#flatpak)).
 - **Agent mode.** An agent that drives the library's file dialog (`--agent-json`,
   `--agent-mcp`) can choose files like a user. It cannot answer a permission question: while
