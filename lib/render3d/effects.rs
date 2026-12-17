@@ -299,8 +299,8 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
                 e.color = [[14.0, 5.5, 1.0, 1.0], [5.0, 0.9, 0.05, 0.0]];
             }));
             add(Many::Second(8.0), Way::Up, 0.8, true, puff(s + 2, Sheet::Smoke, |e, p| {
-                (e.life, e.speed, e.spread, e.radius) = ([4.0, 7.5], [1.5, 2.6], 0.20, 0.26);
-                (e.size, e.gravity, e.drag) = ([1.0, 6.4], -0.80, 0.42);
+                (e.life, e.speed, e.spread, e.radius) = ([5.5, 10.0], [1.5, 2.6], 0.20, 0.26);
+                (e.size, e.gravity, e.drag) = ([1.0, 8.0], -0.85, 0.42);
                 e.color = [rgba(SMOKE_BLACK[0], 0.90), rgba(SMOKE_BLACK[1], 0.0)];
                 (p.grow, p.fade, p.thin, p.swirl, p.shade) = (0.75, [0.10, 0.30], 0.25, [0.5, 0.7], 0.6);
                 p.turn = [0.1, 0.5];
@@ -309,8 +309,8 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
         }
         Effect::Smoke => {
             add(Many::Second(7.0), Way::Up, 0.15, true, puff(s, Sheet::Smoke, |e, p| {
-                (e.life, e.speed, e.spread, e.radius) = ([4.0, 8.0], [1.0, 2.2], 0.22, 0.24);
-                (e.size, e.gravity, e.drag) = ([0.75, 5.4], -0.65, 0.45);
+                (e.life, e.speed, e.spread, e.radius) = ([5.0, 10.0], [1.0, 2.2], 0.22, 0.24);
+                (e.size, e.gravity, e.drag) = ([0.75, 7.0], -0.75, 0.45);
                 e.color = [rgba(SMOKE_BLACK[0], 0.85), rgba(SMOKE_BLACK[1], 0.0)];
                 (p.grow, p.fade, p.thin, p.swirl, p.shade) = (0.75, [0.10, 0.30], 0.25, [0.5, 0.7], 0.6);
                 p.turn = [0.1, 0.5];
@@ -329,7 +329,7 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
             add(Many::Second(9.0), Way::Along, 0.0, true, puff(s, Sheet::Dust, |e, p| {
                 (e.life, e.speed, e.spread, e.radius) = ([1.2, 3.2], [0.4, 2.2], 0.75, 0.22);
                 (e.size, e.gravity, e.drag) = ([0.65, 3.4], -0.10, 1.4);
-                e.color = [[0.50, 0.44, 0.34, 0.34], [0.52, 0.47, 0.38, 0.0]];
+                e.color = [[0.56, 0.49, 0.38, 0.66], [0.58, 0.52, 0.42, 0.0]];
                 (p.grow, p.fade, p.thin, p.swirl, p.shade, p.through) = (0.5, [0.10, 0.22], 0.35, [0.3, 1.1], 0.35, 1.2);
                 p.turn = [0.1, 0.6];
             }));
@@ -353,9 +353,9 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
             }));
         }
         Effect::Screen => {
-            add(Many::Second(3.6), Way::Up, 0.0, true, puff(s, Sheet::Smoke, |e, p| {
-                (e.life, e.speed, e.spread, e.radius) = ([5.0, 8.5], [0.5, 1.8], 1.4, 2.3);
-                (e.size, e.gravity, e.drag) = ([3.6, 10.5], -0.05, 0.6);
+            add(Many::Second(5.4), Way::Up, 0.0, true, puff(s, Sheet::Smoke, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([5.0, 8.5], [0.3, 3.2], 1.5, 2.6);
+                (e.size, e.gravity, e.drag) = ([3.8, 10.5], 0.03, 0.6);
                 e.color = [[0.80, 0.80, 0.79, 0.92], [0.84, 0.84, 0.84, 0.0]];
                 (p.grow, p.fade, p.thin, p.swirl, p.shade, p.wind) = (0.6, [0.10, 0.45], 0.4, [0.8, 0.6], 0.45, 0.25);
                 p.turn = [0.02, 0.2];
@@ -384,7 +384,7 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
             add(Many::Second(60.0), Way::Along, 0.0, true, puff(s, Sheet::Dust, |e, p| {
                 (e.life, e.speed, e.spread, e.radius) = ([1.0, 2.4], [4.5, 11.0], 0.30, 0.5);
                 (e.size, e.gravity, e.drag) = ([1.1, 4.6], -0.25, 1.0);
-                e.color = [[0.50, 0.44, 0.34, 0.20], [0.52, 0.47, 0.38, 0.0]];
+                e.color = [[0.56, 0.49, 0.38, 0.55], [0.58, 0.52, 0.42, 0.0]];
                 (p.grow, p.fade, p.thin, p.swirl, p.shade, p.through) = (0.6, [0.12, 0.35], 0.4, [0.6, 1.4], 0.3, 1.2);
                 p.turn = [0.2, 1.0];
             }));
@@ -497,18 +497,18 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
         }
         Effect::Earth => {
             add(Many::Once(2.0), Way::Along, 0.1, false, puff(s, Sheet::Blast, |e, p| {
-                (e.life, e.speed, e.spread, e.radius) = ([0.05, 0.10], [1.0, 4.0], 0.6, 0.05);
-                e.size = [0.8, 1.5];
+                (e.life, e.speed, e.spread, e.radius) = ([0.04, 0.07], [1.0, 4.0], 0.6, 0.05);
+                e.size = [0.5, 1.0];
                 e.color = [[0.1, 0.1, 0.1, 0.0]; 2];
                 p.glow = [[18.0, 11.5, 3.6], [6.0, 2.8, 0.4]];
                 (p.fade, p.cool, p.shade) = ([0.0, 0.4], [0.0, 0.5], 0.0);
             }));
             // earth that goes up in a sheaf and falls back
-            add(Many::Once(20.0), Way::Along, 0.1, true, puff(s + 1, Sheet::Dust, |e, p| {
-                (e.life, e.speed, e.spread, e.radius) = ([0.8, 1.5], [2.0, 11.0], 0.36, 0.22);
-                (e.size, e.gravity, e.drag) = ([0.8, 2.6], 6.5, 1.1);
+            add(Many::Once(26.0), Way::Along, 0.1, true, puff(s + 1, Sheet::Dust, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([0.8, 1.6], [0.8, 6.8], 0.30, 0.30);
+                (e.size, e.gravity, e.drag) = ([1.1, 3.2], 4.6, 0.9);
                 e.color = [[0.19, 0.145, 0.10, 0.97], [0.26, 0.21, 0.16, 0.0]];
-                (p.grow, p.fade, p.thin, p.shade) = (0.6, [0.03, 0.55], 0.3, 0.4);
+                (p.grow, p.fade, p.thin, p.shade) = (0.6, [0.03, 0.62], 0.15, 0.4);
                 p.turn = [0.2, 1.4];
             }));
             add(Many::Once(34.0), Way::Along, 0.1, true, streak(s + 2, false, |e| {
@@ -517,10 +517,10 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
                 e.color = [[0.16, 0.12, 0.085, 1.0]; 2];
             }));
             // the dust that hangs on
-            add(Many::Once(8.0), Way::Along, 0.1, true, puff(s + 3, Sheet::Dust, |e, p| {
-                (e.life, e.speed, e.spread, e.radius) = ([1.4, 3.4], [1.0, 5.0], 1.0, 0.3);
-                (e.size, e.gravity, e.drag) = ([0.8, 3.4], -0.08, 2.4);
-                e.color = [[0.40, 0.34, 0.26, 0.70], [0.44, 0.39, 0.31, 0.0]];
+            add(Many::Once(12.0), Way::Along, 0.1, true, puff(s + 3, Sheet::Dust, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([1.6, 3.8], [1.0, 5.0], 1.1, 0.4);
+                (e.size, e.gravity, e.drag) = ([1.1, 4.4], -0.08, 2.4);
+                e.color = [[0.40, 0.34, 0.26, 0.86], [0.46, 0.41, 0.33, 0.0]];
                 (p.grow, p.fade, p.thin, p.swirl, p.shade) = (0.5, [0.08, 0.2], 0.4, [0.3, 1.2], 0.35);
             }));
         }

@@ -811,9 +811,9 @@ impl Teile {
                     self.schirme.len() - 1
                 }
             };
-            // (a burst at first, then it stands and thins out)
+            // (a burst at first, then it stands and thins out; as wide as what it hides by the rules: nebel_radius, 7 m)
             if *t < game2_core::gefecht::NEBEL_DAUER - 4.0 {
-                let d = Dose::new((*o + Vec3::new(0.0, 1.8, 0.0)).to_array()).over_ground(o.y).sized(if *t < 1.0 { 0.75 } else { 1.0 }).strong(if *t < 0.8 { 2.0 } else { 1.0 });
+                let d = Dose::new((*o + Vec3::new(0.0, 1.8, 0.0)).to_array()).over_ground(o.y).sized(if *t < 1.0 { 0.85 } else { 1.2 }).strong(if *t < 0.8 { 2.0 } else { 1.0 });
                 self.rauch.fx.run(s, &mut self.schirme[k].1, &d, if *t < 0.8 { 2.5 * dt } else { dt })?;
             }
         }
@@ -1144,7 +1144,7 @@ impl Eins {
                 } else if x.kaliber < 60.0 {
                     fx.once(s, Effect::Muzzle, &Dose::towards(m, r.to_array()).sized(clamp(x.kaliber / 100.0, 0.13, 0.5)).strong(0.5).smoky(0.35 * sicht))?;
                 } else {
-                    let gross = clamp(x.kaliber / 100.0, 0.7, 1.6);
+                    let gross = clamp(x.kaliber / 100.0, 0.7, 1.6) * if optik { 0.8 } else { 1.0 };
                     fx.once(s, Effect::Muzzle, &Dose::towards(m, r.to_array()).sized(gross).smoky(sicht))?;
                     // (a muzzle brake throws a good part of it to the sides)
                     if !b.w.waffen[0].pfeil() && b.luft.is_none() {
@@ -1274,7 +1274,7 @@ impl Eins {
             let r = (0.72 + 0.16 * sin(uhr * 2.1 + 1.7 * i as f64)) * f.rotor_r;
             let (x, z) = (l.pos.x + co * r, l.pos.z + si * r);
             let y = gel.hoehe(x, z);
-            let d = Dose::towards([x, y + 0.3, z], [co, 0.10, si]).strong(k * (0.05 + 0.40 * viel)).over_ground(y).tinted(ton);
+            let d = Dose::towards([x, y + 0.3, z], [co, 0.10, si]).strong(k * (0.10 + 0.55 * viel)).over_ground(y).tinted(ton);
             rauch.fx.run(s, quelle, &d, blick.dt)?;
         }
         if st.laeuft && blick.weit < AUSPUFF_WEIT {

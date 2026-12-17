@@ -108,7 +108,7 @@ pub fn smoke_sheets(dir: &str) -> i32 {
 // ---------------------------------------------------------------- the effects over time
 
 use render3d::effects::{Dose, Effect, Effects, Source};
-use render3d::{Antialias, Camera, Instance, Light, Material, Quality, Renderer, RendererDesc, Scene, Shadows, SkyLight, Sun, Tonemap, Transform};
+use render3d::{Camera, Instance, Light, Material, Quality, Renderer, RendererDesc, Scene, Shadows, SkyLight, Sun, Tonemap, Transform};
 
 /// open ground, a house of 8 x 5 x 6 m with a chimney (its top at CHIMNEY), a wall, a post, a crate, in the morning
 pub const CHIMNEY: [f64; 3] = [-5.0, 7.6, -7.0];
@@ -194,6 +194,11 @@ pub fn smoke_shots(dir: &str) -> i32 {
         let Some(mut r) = t.res(Renderer::new(&dev, &RendererDesc::new(Format::Rgba8Unorm)), "Renderer::new") else { return 1 };
         let Some(mut s) = t.res(yard(&mut r, &q, w as f64 / h as f64), "the yard") else { return 1 };
         s.set_wind(wind);
+        // (--eye X,Y,Z: from there, level, along -z: from within a cloud)
+        let eye = plat::arg_value("--eye").map(|e| e.split(',').filter_map(|x| x.parse::<f64>().ok()).collect::<Vec<_>>()).filter(|e| e.len() == 3).map_or([0.0, 2.4, 13.0], |e| [e[0], e[1], e[2]]);
+        if eye != [0.0, 2.4, 13.0] {
+            s.set_camera(&Camera::look_at(eye, [eye[0], eye[1], eye[2] - 10.0], [0.0, 1.0, 0.0], 0.96, w as f64 / h as f64, 0.1, f64::INFINITY));
+        }
         let _ = r.set_size(w, h);
         let _ = s.set_particles(4096);
         let Some(mut fx) = t.res(Effects::new(&mut s, detail.as_ref(), &[x]), "Effects::new") else { return 1 };
@@ -228,7 +233,7 @@ pub fn smoke_shots(dir: &str) -> i32 {
                 } else {
                     t.res(fx.run(&mut s, &mut src, &d, dt), "run");
                 }
-                let lights: Vec<Light> = t.res(fx.frame(&mut s, dt, [0.0, 2.4, 13.0], 8), "frame").unwrap_or_default();
+                let lights: Vec<Light> = t.res(fx.frame(&mut s, dt, eye, 8), "frame").unwrap_or_default();
                 t.res(s.set_lights(&lights), "lights");
                 let last = k >= want;
                 if last {
@@ -250,6 +255,5 @@ pub fn smoke_shots(dir: &str) -> i32 {
         }
         t.ok(sheet_of(dir, name, &shots, w as usize, h as usize), &format!("{dir}/{name}.png"));
     }
-    let _ = Antialias::None;
     (t.fails > 0) as i32
 }

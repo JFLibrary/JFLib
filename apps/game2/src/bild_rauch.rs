@@ -68,7 +68,7 @@ pub fn boden_staub(g: &Gelaende, x: f64, z: f64) -> ([f32; 3], f64) {
         return ([0.95, 1.0, 1.15], 0.12);
     }
     let [heide, gras, sand, erde] = g.boden(x, z).map(|v| v as f64 / 255.0);
-    let wie_viel = 0.30 * heide + 0.36 * gras + 1.0 * sand + 0.72 * erde;
+    let wie_viel = 0.42 * heide + 0.48 * gras + 1.0 * sand + 0.80 * erde;
     let k = (heide + gras + sand + erde).max(1e-3);
     let misch = |c: [f64; 4]| ((c[0] * heide + c[1] * gras + c[2] * sand + c[3] * erde) / k) as f32;
     ([misch([0.80, 0.88, 1.12, 0.62]), misch([0.76, 0.86, 1.08, 0.56]), misch([0.80, 0.78, 1.00, 0.50])], clamp(wie_viel, 0.0, 1.0))

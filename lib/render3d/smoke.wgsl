@@ -139,7 +139,8 @@ struct Ready {
     // its motion on the screen since the last frame (uv, where it was minus where it is), its picture (layer and share of the next), what
     // it is worth when there are too many
     move_by: vec4f,
-    // the light of the sky and the lights near by from its right, above and behind, from its left, below and before: rgb and 0 in halves
+    // the light of the sky and the lights near by from its right, above and behind, from its left, below and before: rgb in halves (the
+    // first one's fourth: how much of the light it throws back; the third one's: how far the eye is inside it)
     from_a: vec4u,
     from_b: vec4u,
     from_c: vec4u,
@@ -274,6 +275,11 @@ fn sun_at(p: vec3f) -> f32 {
     return 1.0;
 }
 
+// half the picture's width over tan(half the angle of view across), as limits.z is for its height
+fn wide_of() -> f32 {
+    return length(vec3f(smoke.plain[0].x, smoke.plain[1].x, smoke.plain[2].x));
+}
+
 fn rgb_half(c: vec3f) -> vec2u {
     return vec2u(pack2x16float(min(c.xy, vec2f(6.0e4))), pack2x16float(vec2f(min(c.z, 6.0e4), 0.0)));
 }
@@ -317,7 +323,7 @@ fn cs_smoke(@builtin(global_invocation_id) gid: vec3u) {
     if streak {
         reach += 0.5 * length(dir) * stretch;
     }
-    if along + reach < smoke.fwd.w {
+    if along + reach < smoke.fwd.w && (streak || dot(d, d) > half * half) {
         return;
     }
     let clip = smoke.plain * vec4f(now, 1.0);
@@ -325,18 +331,24 @@ fn cs_smoke(@builtin(global_invocation_id) gid: vec3u) {
         if any(abs(clip.xy) > vec2f(1.0) + reach * abs(vec2f(length(smoke.plain[0].xyz), 1.0)) * 2.0) {
             return;
         }
-    } else if along > reach {
-        // (how much the ball adds to x / z at most: its radius over the distance, wider towards the picture's edge)
-        let wide = reach / (along - reach) * smoke.limits.z;
-        let ndc = abs(clip.xy / along);
-        if ndc.x > 1.0 + wide * (1.0 + ndc.x) || ndc.y > 1.0 + wide * (1.0 + ndc.y) {
+    } else {
+        // (how far its middle lies outside the view's side planes)
+        let f = vec2f(wide_of(), smoke.limits.z);
+        if any((abs(clip.xy) - along) / sqrt(f * f + 1.0) > vec2f(reach)) {
             return;
         }
+    }
+    // ---- the eye inside its ball: no picture of it from outside any more but a veil all over the view, its lumps blurred
+    var inside = 0.0;
+    var shown = now;
+    if !ortho && !streak {
+        inside = 1.0 - smoothstep(0.35, 1.0, length(d) / half);
+        shown = mix(now, smoke.eye.xyz + smoke.fwd.xyz * (0.6 * half), inside);
     }
     // ---- its frame: facing the eye, turned (a tongue of fire: upright, leaning the way it goes)
     var to_eye = -smoke.fwd.xyz;
     if !ortho {
-        to_eye = -normalize(d + smoke.fwd.xyz * 1e-5);
+        to_eye = -normalize(shown - smoke.eye.xyz + smoke.fwd.xyz * 1e-5);
     }
     var ax = normalize(cross(smoke.up.xyz, to_eye));
     var ay = cross(to_eye, ax);
@@ -377,7 +389,7 @@ fn cs_smoke(@builtin(global_invocation_id) gid: vec3u) {
     let sunlight = lights.sun_color.xyz * (phase * (1.0 - 0.85 * shade.x * away) / PI);
     let sky_share = 1.0 - 0.5 * shade.x * clamp(0.5 - 0.5 * side.y, 0.0, 1.0);
     var r: Ready;
-    r.pos = vec4f(now, half);
+    r.pos = vec4f(shown, half);
     if streak {
         // a streak glows or is a lit splinter: one colour
         var light = c.xyz;
@@ -411,6 +423,8 @@ fn cs_smoke(@builtin(global_invocation_id) gid: vec3u) {
                 let r2 = d2 / (range * range);
                 att = att * (1.0 - r2 * r2);
             }
+            // (the cloud between them takes its part)
+            att = att * exp(-1.2 * shade.x * sqrt(d2) / (1.0 + half));
             let l = v * inverseSqrt(max(d2, 1e-6));
             if q.color_kind.w != 0.0 {
                 let s = clamp(dot(q.dir.xyz, -l) * q.cone.x + q.cone.y, 0.0, 1.0);
@@ -424,8 +438,11 @@ fn cs_smoke(@builtin(global_invocation_id) gid: vec3u) {
             if m.z > 0.0 { zp += e * w.z; } else { zn += e * w.z; }
         }
         // sheet_a: from the right, above, behind; sheet_b: from the left, below, before
-        r.from_a = vec4u(rgb_half(xp * c.xyz), rgb_half(yp * c.xyz));
-        r.from_b = vec4u(rgb_half(zn * c.xyz), rgb_half(xn * c.xyz));
+        let back = clamp(max(c.x, max(c.y, c.z)), 0.0, 1.0);
+        let first_light = rgb_half(xp * c.xyz);
+        r.from_a = vec4u(first_light.x, first_light.y | (pack2x16float(vec2f(back, 0.0)) << 16u), rgb_half(yp * c.xyz));
+        let behind = rgb_half(zn * c.xyz);
+        r.from_b = vec4u(behind.x, behind.y | (pack2x16float(vec2f(inside, 0.0)) << 16u), rgb_half(xn * c.xyz));
         r.from_c = vec4u(rgb_half(yn * c.xyz), rgb_half(zp * c.xyz));
         // the shadow at its corners, each from two places along the view
         let x = ax * (0.55 * half);
@@ -442,13 +459,18 @@ fn cs_smoke(@builtin(global_invocation_id) gid: vec3u) {
         r.ay = vec4f(ay, thin * t);
         // (a level where a texel is about a pixel of the layer)
         let pixels = 2.0 * half * smoke.limits.w / select(max(along, half), 1.0, ortho);
-        r.to_sun = vec4f(dot(sun, ax), dot(sun, ay), dot(sun, to_eye), clamp(log2(smoke.limits.y / max(pixels, 1.0)), 0.0, 5.0));
+        r.to_sun = vec4f(dot(sun, ax), dot(sun, ay), dot(sun, to_eye), clamp(log2(smoke.limits.y / max(pixels, 1.0)), 0.0, 5.0) + 3.0 * inside);
         r.glow = vec4f(hot, clamp(g.w, 0.0, 1.0));
         let frames = f32(smoke.time.w);
         let f = clamp(t, 0.0, 0.9999) * (frames - 1.0);
         // ---- how much of the picture it covers: the large ones are counted
-        let tall = half * smoke.limits.z / max(along, 0.6 * half);
-        let covers = min(tall, 1.0) * min(tall * smoke.size.y / smoke.size.x, 1.0);
+        // (the part of its square that lies in the picture: what is close beside the eye is large, but not seen)
+        let there = smoke.plain * vec4f(shown, 1.0);
+        let off = select(max(there.w, 0.6 * half), 1.0, ortho);
+        let mid = there.xy / off;
+        let ext = vec2f(wide_of(), smoke.limits.z) * (half / off);
+        let part = max(min(mid + ext, vec2f(1.0)) - max(mid - ext, vec2f(-1.0)), vec2f(0.0)) * 0.5;
+        let covers = part.x * part.y;
         let large = smoothstep(0.02, 0.15, covers);
         atomicAdd(&meter[0], u32(covers * large * 1024.0 + 0.5));
         let first = smoke.first[(p.sheet >> 8u) & 7u].x + (p.sheet & 0xffu) * smoke.time.w;
@@ -520,6 +542,7 @@ struct PuffOut {
     @location(0) uv: vec4f,
     // where, relative to the origin
     @location(1) world: vec3f,
+    // the sun's light on it; how much of the light it throws back
     @location(2) @interpolate(flat) sun: vec4f,
     @location(3) @interpolate(flat) to_sun: vec4f,
     @location(4) @interpolate(flat) glow: vec4f,
@@ -573,11 +596,13 @@ fn vs_puff(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> 
     let lit = select(select(seen.x, seen.y, cx > 0.0), select(seen.w, seen.z, cx > 0.0), cy > 0.0);
     out.uv = vec4f(cx, cy, lit, dot(w - smoke.eye.xyz, smoke.fwd.xyz));
     out.world = w;
-    out.sun = vec4f(r.sun.xyz, 0.0);
+    out.sun = vec4f(r.sun.xyz, unpack2x16float(r.from_a.y).y);
     out.to_sun = r.to_sun;
     out.glow = r.glow;
     // (its densest place is as opaque as it says; thinner ones by the law of Beer and Lambert, as smoke is)
-    out.body = vec4f(log(1.0 - min(r.ax.w * much, 0.995)) / log(0.005), r.ay.w, half, r.move_by.z);
+    // (with the eye inside it is a veil of one density, not a picture with a thin rim: as dense as its middle)
+    let thick = 1.0 + 1.5 * unpack2x16float(r.from_b.y).y;
+    out.body = vec4f(thick * log(1.0 - min(r.ax.w * much, 0.995)) / log(0.005), r.ay.w, half, r.move_by.z);
     out.move_by = r.move_by;
     out.from_a = r.from_a;
     out.from_b = r.from_b;
@@ -623,8 +648,10 @@ fn fs_puff(f: PuffOut) -> LayerOut {
     }
     let b = mix(textureSampleLevel(sheet_b, smp, u0, i0, lod), textureSampleLevel(sheet_b, smp, u1, i1, lod), k);
     // ---- the light through it from six sides (the sheets hold square roots)
-    let pos = a.xyz * a.xyz;
-    let neg = b.xyz * b.xyz;
+    // (what throws much of it back scatters it many times: its shaded side is not dark)
+    let many = 0.55 * f.sun.w * f.sun.w;
+    let pos = a.xyz * mix(a.xyz, vec3f(1.0), many);
+    let neg = b.xyz * mix(b.xyz, vec3f(1.0), many);
     let s = f.to_sun.xyz;
     let from_sun = select(neg.x, pos.x, s.x > 0.0) * s.x * s.x + select(neg.y, pos.y, s.y > 0.0) * s.y * s.y + select(pos.z, neg.z, s.z > 0.0) * s.z * s.z;
     var light = f.sun.xyz * (from_sun * f.uv.z);
@@ -751,8 +778,7 @@ fn fs_moved(@builtin(position) at: vec4f) -> @location(0) vec4f {
         return vec4f(0.0, 0.0, 0.0, 1.0);
     }
     let ndc = vec2f(at.x / smoke.size.x * 2.0 - 1.0, 1.0 - at.y / smoke.size.y * 2.0) - vec2f(smoke.right.w, smoke.up.w);
-    let fx = length(vec3f(smoke.plain[0].x, smoke.plain[1].x, smoke.plain[2].x));
-    var side = ndc / vec2f(fx, smoke.limits.z);
+    var side = ndc / vec2f(wide_of(), smoke.limits.z);
     if smoke.lens.z == 0.0 {
         side = side * z;
     }

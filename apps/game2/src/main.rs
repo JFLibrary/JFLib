@@ -19,6 +19,7 @@
 //   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py)
 //   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (Munster) the training area (src/t_munster.rs)
 //   game2 --rauch-bilder DIR [--nur NAME,..]   (engine wave 1) smoke, dust and fire over time, twelve moments a sheet (src/t_rauch.rs)
+//   game2 --schornsteine FILE       (engine wave 1) where the chimneys' tops are in the baked town (src/stadtrauch.rs)
 //   game2 --abend                  the evening light instead of the morning's
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
@@ -73,6 +74,7 @@ mod leute_bilder;
 mod messung;
 mod panzer_hud;
 mod ruhe;
+mod stadtrauch;
 mod szene;
 mod takt;
 mod taktfenster;
@@ -242,6 +244,9 @@ fn run() -> i32 {
     }
     if let Some(dir) = arg("--munster-bilder") {
         return t_munster::bilder(&dir);
+    }
+    if let Some(datei) = arg("--schornsteine") {
+        return stadtrauch::suchen(&datei);
     }
     if let Some(dir) = arg("--rauch-bilder") {
         return t_rauch::run(&dir);

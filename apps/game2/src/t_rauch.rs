@@ -4,7 +4,9 @@
 //
 //   the training area: knall (a tank's ammunition goes up), brand (a wreck burns), schuss and schuss_optik (the gun from outside and through
 //   the sight), mg, einschlag (a shell in the earth), sprengung (a bursting shell), platte (a shell on armour), fahrt (dust behind the
-//   tracks), rotor (a helicopter's wash), nebel and nebel_innen (a smoke screen from outside and from within), rakete (a missile's trail)
+//   tracks), rotor (a helicopter's wash), nebel and nebel_innen (a smoke screen from outside and from within)
+//   the town (--welt must be all of it): kamin (a smoking chimney), daecher (the roofs from the market), strasse (a car on a road of gravel),
+//   brunnen (the fountain's splashes)
 
 use alloc::format;
 use alloc::string::String;
@@ -33,6 +35,8 @@ struct Lauf {
     h: u32,
     nur: Option<Vec<String>>,
     zeit: Tageszeit,
+    /// the town's car on its way: where it began, which way, how far it has come (m), at which speed
+    faehrt: Option<(Vec3, Vec3, f64, f64)>,
     fehler: u32,
 }
 
@@ -45,6 +49,10 @@ impl Lauf {
     fn tick(&mut self, e: &Eingabe, k: Kamera, lesen: bool) -> Result<Option<Vec<u8>>, String> {
         self.st.s.tick(e);
         self.st.bild(self.zeit);
+        if let Some((von, weg, weit, v)) = self.faehrt.as_mut() {
+            *weit += *v * DT;
+            self.st.sz.bild.auto = Iso::new(*von + *weg * *weit, Quat::from_axis_angle(Vec3::Y, physics::math::atan2(-weg.x, -weg.z)));
+        }
         if let Some((auge, ziel, fov)) = k {
             self.st.sz.bild.im_panzer = false;
             self.st.sz.bild.ansicht = ansicht(auge, ziel);
@@ -163,6 +171,7 @@ fn munster(l: &mut Lauf) -> Result<(), String> {
         l.ruhe(90, k)?;
         l.tick(&Eingabe { platz: Some(1), ..Eingabe::default() }, k, false)?;
         if l.will("schuss") {
+            let k = Some((hier(-11.0, 2.8, 13.0), hier(1.5, 2.0, 8.5), 58.0));
             l.ruhe(40, k)?;
             l.reihe("schuss", k, &dicht(0.034, 2.6), &|t| Eingabe { feuer: t == 0, ..Eingabe::default() })?;
             l.ruhe(60 * 7, k)?;
@@ -236,10 +245,42 @@ fn munster(l: &mut Lauf) -> Result<(), String> {
                 g.nebel.clear();
                 g.nebel.extend(wolken.iter().map(|o| (*o, 0.0)));
             }
-            let k = Some((hier(-28.5, 1.8, -41.0), hier(-20.0, 2.2, -62.0), 60.0));
+            let k = Some((wolken[4] + Vec3::new(1.5, 1.8, 1.5), hier(-20.0, 2.2, -62.0), 60.0));
             l.ruhe(60 * 5, k)?;
             l.reihe("nebel_innen", k, &gleich(0.0, 5.5), &nichts)?;
         }
+    }
+    Ok(())
+}
+
+/// the series of the town
+const STADT: [&str; 4] = ["kamin", "daecher", "strasse", "brunnen"];
+
+fn stadt(l: &mut Lauf) -> Result<(), String> {
+    let nichts = |_: u32| Eingabe::default();
+    let markt = Vec3::new(-262.0, 0.0, -30.0);
+    let flach = |p: Vec3| (Vec3::new(p.x, 0.0, p.z) - markt).length();
+    let kamin = crate::stadtrauch::rauchende().into_iter().min_by(|a, b| flach(*a).total_cmp(&flach(*b))).ok_or("kein Schornstein raucht")?;
+    for (name, auge, ziel, fov, lang) in [
+        ("kamin", kamin + Vec3::new(9.0, 1.5, 9.0), kamin + Vec3::new(0.5, 2.2, 0.0), 50.0, 9.0),
+        ("daecher", Vec3::new(-330.0, 30.0, 40.0), Vec3::new(-255.0, 12.0, -50.0), 60.0, 16.0),
+        ("brunnen", Vec3::new(-256.5, 1.7, -26.5), Vec3::new(-262.0, 0.9, -30.0), 45.0, 2.0),
+        ("strasse", Vec3::new(123.0, 1.9, 62.0), Vec3::new(129.0, 1.0, 90.0), 60.0, 5.5),
+    ] {
+        if !l.will(name) {
+            continue;
+        }
+        let k = Some((auge, ziel, fov));
+        crate::ansichten::hinstellen(&mut l.st.sz, &l.st.dev, &mut l.st.off, auge, ziel)?;
+        if name == "strasse" {
+            // (the road to Erlenried, gravel: past the camera)
+            let (a, b) = (Vec3::new(100.0, 0.0, -45.0), Vec3::new(140.0, 0.0, 150.0));
+            let weg = (b - a).normalize_or_zero();
+            l.faehrt = Some((a + weg * 85.0 + Vec3::new(0.0, game2_core::spiel::AUTO_HOCH + 2.0 * game2_core::verkehr::FAHRBAHN, 0.0), weg, 0.0, 9.0));
+        }
+        l.ruhe(60, k)?;
+        l.reihe(name, k, &gleich(0.0, lang), &nichts)?;
+        l.faehrt = None;
     }
     Ok(())
 }
@@ -249,7 +290,19 @@ fn laufen(dir: &str) -> Result<u32, String> {
     let nur: Option<Vec<String>> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect());
     let zeit = if crate::flag("--abend") { Tageszeit::Abend } else { Tageszeit::Morgen };
     let st = Studio::munster(w, h)?;
-    let mut l = Lauf { st, dir: String::from(dir), w, h, nur, zeit, fehler: 0 };
+    let mut l = Lauf { st, dir: String::from(dir), w, h, nur, zeit, faehrt: None, fehler: 0 };
+    if STADT.iter().any(|n| l.will(n)) {
+        if l.nur.as_ref().is_some_and(|n| n.iter().all(|x| STADT.contains(&x.as_str()))) {
+            // (nothing of the training area is wanted)
+            l.st = Studio::neu(w, h)?;
+            stadt(&mut l)?;
+            return Ok(l.fehler);
+        }
+        munster(&mut l)?;
+        l.st = Studio::neu(w, h)?;
+        stadt(&mut l)?;
+        return Ok(l.fehler);
+    }
     munster(&mut l)?;
     Ok(l.fehler)
 }
