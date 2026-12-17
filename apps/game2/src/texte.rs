@@ -59,6 +59,23 @@ pub fn geld(p: i64) -> String {
 /// the window's own texts and the hints of game2_core
 pub const FENSTER: &[&str] = &[
     // (experiment) the tanks
+    "{} Reifen platt",
+    "T: Türen und Luken",
+    "1 bis {}: Waffe",
+    "W S: vor, zurück  ·  A D: drehen  ·  Leertaste: steigen  ·  Umschalt: sinken  ·  Maus: zielen  ·  linke Maustaste: Feuer  ·  E: aussteigen",
+    "W A S D: Visier  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  Leertaste, Umschalt: steigen, sinken",
+    "erfasst ...",
+    "Ziel erfasst",
+    "Leertaste: abheben",
+    "Der Rotor läuft hoch.",
+    "Höher geht es nicht.",
+    "Sinkt zu schnell!",
+    "Heckrotor ausgefallen! Schnell fliegen oder landen.",
+    "Kein Antrieb! Kurz über dem Boden hochziehen.",
+    "Rotor berührt etwas!",
+    "Von außen",
+    "Waffenoffizier",
+    "Pilot",
     "Erst landen.",
     "In die Ka-52 steigen",
     "Ka-52",

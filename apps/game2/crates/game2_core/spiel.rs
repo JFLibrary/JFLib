@@ -516,8 +516,8 @@ impl Spiel {
 
     /// what the camera turns about while it drives
     pub fn panzer_drehpunkt(&self) -> Vec3 {
-        let p = self.panzer().map_or(self.figur.position, |p| p.lage(&self.sim).pos);
-        p + Vec3::new(0.0, kamera::PANZER_DREHPUNKT, 0.0)
+        let (p, h) = self.panzer().map_or((self.figur.position, kamera::PANZER_DREHPUNKT), |p| (p.lage(&self.sim).pos, if p.flug.is_some() { kamera::LUFT_DREHPUNKT } else { kamera::PANZER_DREHPUNKT }));
+        p + Vec3::new(0.0, h, 0.0)
     }
 
     /// the player's seat in it (None: not in it)
@@ -621,6 +621,10 @@ impl Spiel {
         self.kamera.pitch = kamera::NICK_PANZER;
         self.kamera.pitch_min = -0.9;
         self.kamera.pitch_max = 0.45;
+        if self.panzer().is_some_and(|p| p.flug.is_some()) {
+            (self.kamera.min_distance, self.kamera.max_distance, self.kamera.distance) = (11.0, 48.0, kamera::ABSTAND_LUFT);
+            (self.kamera.pitch_min, self.kamera.pitch_max) = (-1.35, 0.75);
+        }
         if let Some(g) = self.gefecht.as_mut() {
             let voll = !g.an;
             let n = g.mein;
@@ -727,6 +731,12 @@ impl Spiel {
         }
         // (experiment)
         for p in self.gefecht.iter().flat_map(|g| &g.panzer).filter(|p| p.drehzahl > 100.0) {
+            if let (Some(f), Some(b)) = (&p.flug, &p.bau.luft) {
+                let v = self.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
+                let ort = p.lage(&self.sim).transform_point(b.rotor);
+                out.push(Dauerlaut { id: 9 << 32 | p.nr as u64, art: crate::umfeld::DauerArt::Rotor { dreht: f.dreht, last: p.gas, doppelt: b.rotor_2.is_some() }, ort, tempo: v });
+                continue;
+            }
             let tempo = p.ketten[0].tempo.abs().max(p.ketten[1].tempo.abs());
             let v = self.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
             out.push(Dauerlaut { id: 9 << 32 | p.nr as u64, art: crate::umfeld::DauerArt::Panzer { drehzahl: p.drehzahl, gas: p.gas, tempo }, ort: p.lage(&self.sim).transform_point(Vec3::new(0.0, 1.2, -2.0)), tempo: v });

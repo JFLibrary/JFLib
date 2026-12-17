@@ -15,7 +15,7 @@ use alloc::rc::Rc;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use game2_core::bauart::{Art, Bauart, Gruppe, Teil};
+use game2_core::bauart::{Antrieb, Art, Bauart, Gruppe, Teil};
 use game2_core::beschuss::{strahl, Ausgang};
 use game2_core::panzer::{self, Ende, Flick, Panzer, Platz, Stand};
 use game2_core::spiel::{Spiel, DT};
@@ -161,10 +161,10 @@ fn fx(v: f64) -> i32 {
     (v * 256.0) as i32
 }
 
-struct Stift<'a> {
-    ui: &'a mut Ui,
+pub struct Stift<'a> {
+    pub ui: &'a mut Ui,
     /// a pixel of a window of 96 dpi
-    e: f64,
+    pub e: f64,
 }
 
 impl Stift<'_> {
@@ -175,12 +175,12 @@ impl Stift<'_> {
         }
     }
 
-    fn linie(&mut self, a: [f64; 2], b: [f64; 2], breit: f64, farbe: u32) {
+    pub fn linie(&mut self, a: [f64; 2], b: [f64; 2], breit: f64, farbe: u32) {
         self.ui.draw_color(farbe);
         self.ui.draw_line(fx(a[0]), fx(a[1]), fx(b[0]), fx(b[1]), fx(breit * self.e));
     }
 
-    fn kreis(&mut self, m: [f64; 2], r: f64, dick: f64, farbe: u32) {
+    pub fn kreis(&mut self, m: [f64; 2], r: f64, dick: f64, farbe: u32) {
         self.ui.draw_color(farbe);
         self.ui.draw_circle(fx(m[0]), fx(m[1]), fx(r), fx(dick * self.e));
     }
@@ -198,7 +198,7 @@ impl Stift<'_> {
 pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &Stand, sicht: &game::View, fov: f64) {
     let (Some(p), Some(platz)) = (s.panzer(), s.platz()) else { return };
     let b = &p.bau;
-    if !p.zerstoert() {
+    if !p.zerstoert() && p.flug.is_none() {
         optik.rahmen(ui, w, h, p, platz);
     }
     let e = ui.dp(100) as f64 / 100.0;
@@ -211,6 +211,14 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
         let z = d.dot(sicht.forward);
         (z > 0.5).then(|| [cx + d.dot(sicht.right()) * k / z, cy - d.dot(sicht.up) * k / z])
     };
+    if p.flug.is_some() {
+        if !p.zerstoert() {
+            crate::flug_hud::zeichnen(ui, w, h, s, p, st, platz, sicht, k, e);
+            tafel(ui, w, h, s, p, platz);
+        }
+        zustand(ui, w, h, s, p, st);
+        return;
+    }
     match platz {
         Platz::Richtschuetze => {
             let r = RADIUS * h as f64;
@@ -283,6 +291,9 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
             z.linie(vorn(0.40, -0.16), vorn(0.40, 0.16), 2.0, 0xE020_2020);
             z.kreis([zx, zy], 0.17 * zr, 0.0, 0xFFF4_F4F0);
             z.linie([zx, zy], [zx, zy - 0.74 * zr], 2.6, 0xFFF4_F4F0);
+            // ---- what a guided missile has before it
+            let ziele = s.gefecht.as_ref().map_or(Vec::new(), |g| g.ziele(&s.sim));
+            crate::flug_hud::ziel_kasten(&mut z, p, &ziele, &punkt, &|q| q[0] > 0.0 && q[0] < w as f64 && q[1] > 0.0 && q[1] < h as f64);
             let zoom = format!("{}×", p.bau.w.zoom[p.stufe]).replace('.', if ui::i18n::language_code() == "de" { "," } else { "." });
             let px = ui.dp(15);
             text(ui, (cx + 0.70 * r) as i32, (cy + 0.70 * r) as i32, &zoom, px, true, 0xE0F0_ECE0);
@@ -326,7 +337,7 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
 }
 
 /// the compass at the bottom: the direction of the view (0 north, -Z in the town)
-fn kompass(ui: &mut Ui, w: i32, h: i32, e: f64, sicht: &game::View) {
+pub fn kompass(ui: &mut Ui, w: i32, h: i32, e: f64, sicht: &game::View) {
     let grad = 180.0 / core::f64::consts::PI;
     let kurs = atan2(sicht.forward.x, -sicht.forward.z) * grad;
     let (cx, y) = (0.5 * w as f64, h as f64 - 22.0 * e);
@@ -378,50 +389,76 @@ fn zeile(ui: &mut Ui, r: [i32; 4], name: &str, wert: &str, hell: bool) {
     }
 }
 
+/// how high the plate with the keys is
+fn tafel_hoch(p: &Panzer) -> i32 {
+    let viele = p.flug.is_some() || p.bau.w.waffen.len() > 1;
+    match (p.platz == Platz::Kommandant, viele) {
+        (true, false) => 52,
+        (true, true) => 68,
+        (false, false) => 84,
+        (false, true) => 116,
+    }
+}
+
 /// the crew, the weapons, the speed, the keys of the seat
 fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     let rand = ui.dp(16);
     let (b, hoch) = (ui.dp(250), ui.dp(28));
     let x = w - rand - b;
     let mut y = h - rand - 3 * (hoch + ui.dp(3));
-    for (i, (q, name)) in Platz::ALLE.into_iter().zip(["Fahrer", "Richtschütze", "Kommandant"]).enumerate() {
+    for (i, (q, name)) in Platz::ALLE.into_iter().zip(if p.flug.is_some() { ["Pilot", "Waffenoffizier", "Von außen"] } else { ["Fahrer", "Richtschütze", "Kommandant"] }).enumerate() {
         zeile(ui, [x, y + i as i32 * (hoch + ui.dp(3)), b, hoch], &format!("F{}  {}", i + 1, t(name)), "", q == platz);
     }
     // the weapons of the seat
-    let mut waffen: Vec<(String, String, f64)> = Vec::new();
+    let mut waffen: Vec<(String, String, f64, bool)> = Vec::new();
+    let fliegt = p.flug.is_some();
     let sek = |x: f64| format!("{}", (x + 0.99) as i64);
-    if platz == Platz::Richtschuetze {
+    if platz == Platz::Richtschuetze || fliegt {
         let g = p.geladen();
-        let stand = if !p.kanone_ganz() { t("zerstört") } else if p.granaten() == 0 { t("leer") } else if g >= 1.0 { t("bereit") } else { fuell(&t("lädt, {} s"), &[sek((1.0 - g) * p.ladezeit())]) };
-        // (a belt: what is in it, what is left)
-        let s = p.waffen[p.wahl];
-        let zahl = if p.waffe().magazin > 1 { format!("{} / {}", s.drin, s.vorrat) } else { format!("{}", s.alle()) };
-        waffen.push((format!("{}  ·  {stand}", t(p.waffe().name)), zahl, g));
+        let stand = if !p.kanone_ganz() && p.waffe().rohrwaffe() { t("zerstört") } else if p.granaten() == 0 { t("leer") } else if g >= 1.0 { t("bereit") } else { fuell(&t("lädt, {} s"), &[sek((1.0 - g) * p.ladezeit())]) };
+        // (a belt: what is in it, what is left; the one chosen is lit, the others wait with their key)
+        for (k, (s, w)) in p.waffen.iter().zip(p.bau.w.waffen).enumerate() {
+            let zahl = if w.magazin > 1 { format!("{} / {}", s.drin, s.vorrat) } else { format!("{}", s.alle()) };
+            let taste = if p.waffen.len() > 1 { format!("{}  ", k + 1) } else { String::new() };
+            let mein = k == p.wahl;
+            waffen.push((if mein { format!("{taste}{}  ·  {stand}", t(w.name)) } else { format!("{taste}{}", t(w.name)) }, zahl, if mein { g } else { s.geladen(w, 1.0) }, mein && p.waffen.len() > 1));
+        }
     }
-    if platz == Platz::Richtschuetze || platz == Platz::Fahrer && p.bau.bug_mg.is_some() {
+    if (platz == Platz::Richtschuetze || platz == Platz::Fahrer && p.bau.bug_mg.is_some()) && p.bau.w.mg_vorrat > 0 {
         let (m, name) = if platz == Platz::Fahrer { (&p.mg[1], "Bug-MG") } else { (&p.mg[0], "Turm-MG") };
         let stand = if m.laedt > 0.0 { fuell(&t("neuer Gurt, {} s"), &[sek(m.laedt)]) } else if m.gurt == 0 { t("leer") } else { t("bereit") };
-        waffen.push((format!("{}  ·  {stand}", t(name)), format!("{} / {}", m.gurt, m.vorrat), if m.laedt > 0.0 { 1.0 - m.laedt / panzer::GURTZEIT } else { 1.0 }));
+        waffen.push((format!("{}  ·  {stand}", t(name)), format!("{} / {}", m.gurt, m.vorrat), if m.laedt > 0.0 { 1.0 - m.laedt / panzer::GURTZEIT } else { 1.0 }, false));
     }
     y -= ui.dp(12);
-    for (name, wert, g) in waffen.iter().rev() {
+    for (name, wert, g, hell) in waffen.iter().rev() {
         y -= hoch + ui.dp(5);
-        zeile(ui, [x, y, b, hoch], name, wert, false);
+        zeile(ui, [x, y, b, hoch], name, wert, *hell);
         // (how far the loading is)
         ui.draw_color(if *g >= 1.0 { 0xFF8F_A860 } else { 0xFFE0_7A3C });
         ui.draw_rect(x, y + hoch, (b as f64 * g) as i32, ui.dp(2));
     }
     // the speed, what the keys do
     let kmh = (p.tempo(&s.sim).abs() * 3.6 + 0.5) as i64;
+    let auf = p.bau.gelenke.iter().any(|g| g.nutzen == game2_core::bauart::Nutzen::Auf);
     let tasten = match platz {
+        Platz::Richtschuetze if fliegt => "W A S D: Visier  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  Leertaste, Umschalt: steigen, sinken",
+        _ if fliegt => "W S: vor, zurück  ·  A D: drehen  ·  Leertaste: steigen  ·  Umschalt: sinken  ·  Maus: zielen  ·  linke Maustaste: Feuer  ·  E: aussteigen",
         Platz::Fahrer if p.bau.bug_mg.is_none() => "W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen",
         Platz::Fahrer => "Maus: umsehen und zielen  ·  rechte Maustaste: Bug-MG  ·  Mausrad: durch das Zielfernrohr des MGs  ·  E: aussteigen",
         Platz::Richtschuetze => "W A S D: Kanone richten  ·  linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom",
         Platz::Kommandant => "Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen",
     };
-    let zeilen = [fuell(&t("{} km/h"), &[format!("{kmh}")]), t(tasten)];
-    let breit = ui.dp(if platz == Platz::Kommandant { 560 } else { 300 }).min(w - 3 * rand - b);
-    let hb = ui.dp(if platz == Platz::Kommandant { 52 } else { 84 });
+    let mut hilfe = t(tasten);
+    if p.waffen.len() > 1 && (fliegt || platz == Platz::Richtschuetze) {
+        hilfe = format!("{hilfe}  ·  {}", fuell(&t("1 bis {}: Waffe"), &[format!("{}", p.waffen.len())]));
+    }
+    if auf && platz != Platz::Richtschuetze {
+        hilfe = format!("{hilfe}  ·  {}", t("T: Türen und Luken"));
+    }
+    let zeilen = [fuell(&t("{} km/h"), &[format!("{kmh}")]), hilfe];
+    let aussen = platz == Platz::Kommandant;
+    let breit = ui.dp(if aussen { 560 } else { 300 }).min(w - 3 * rand - b);
+    let hb = ui.dp(tafel_hoch(p));
     ui.draw_color(0x9014_161C);
     ui.draw_rrect(rand, h - rand - hb, breit, hb, ui.dp(6));
     ui.next_rect_px(rand + ui.dp(10), h - rand - hb + ui.dp(6), breit - ui.dp(20), ui.dp(20));
@@ -450,7 +487,13 @@ fn umriss(ui: &mut Ui, x0: i32, y0: i32, b: i32, h: i32, p: &Panzer, st: &Stand)
     let e = ui.dp(100) as f64 / 100.0;
     let (lang, breit) = (2.0 * bau.halb.z, 2.0 * bau.halb.x);
     let m = ((h as f64 - 62.0 * e) / lang).min((b as f64 - 34.0 * e) / breit);
-    let (cx, cy) = (x0 as f64 + 0.5 * b as f64, y0 as f64 + 0.5 * h as f64 + 2.0 * e);
+    // (a helicopter with its tail)
+    let (m, weg) = bau.luft.as_ref().map_or((m, 0.0), |l| {
+        let ganz = bau.mitte.z + bau.halb.z - (l.heck_mitte.z - l.heck_halb.z);
+        let m = (h as f64 - 40.0 * e) / ganz;
+        (m, (0.5 * ganz - bau.halb.z) * m)
+    });
+    let (cx, cy) = (x0 as f64 + 0.5 * b as f64, y0 as f64 + 0.5 * h as f64 - weg + if weg > 0.0 { -8.0 } else { 2.0 } * e);
     // (front up; the tank's left is the picture's left)
     let ort = |x: f64, z: f64| [cx - x * m, cy - (z - bau.mitte.z) * m];
     let kasten = |ui: &mut Ui, lo: [f64; 2], hi: [f64; 2], f: u32, r: i32| {
@@ -462,12 +505,24 @@ fn umriss(ui: &mut Ui, x0: i32, y0: i32, b: i32, h: i32, p: &Panzer, st: &Stand)
     ui.draw_rrect(x0, y0, b, h, ui.dp(6));
     let (hb, l) = (bau.halb.x, bau.halb.z);
     let blinkt = st.seit as i64 % 2 == 0;
-    for k in 0..2 {
+    if bau.antrieb == Antrieb::Rad {
+        for k in 0..2 * bau.n() {
+            let (a, s) = (k / 2, if k % 2 == 0 { 1.0 } else { -1.0 });
+            let x = s * bau.spur_je[a];
+            let f = if z.reifen & 1 << k != 0 { 0xFFD8_3A2C } else { 0xFF5A_5F56 };
+            kasten(ui, [x - 0.5 * bau.breite, bau.achsen[a] - 0.9 * bau.rolle_r], [x + 0.5 * bau.breite, bau.achsen[a] + 0.9 * bau.rolle_r], f, ui.dp(2));
+        }
+    }
+    if let Some(l) = &bau.luft {
+        let (m, h) = (l.heck_mitte, l.heck_halb);
+        kasten(ui, [m.x - h.x.min(0.45), m.z - h.z], [m.x + h.x.min(0.45), m.z + h.z], 0xFF30_352E, ui.dp(3));
+    }
+    for k in 0..if bau.antrieb == Antrieb::Kette { 2 } else { 0 } {
         let x = if k == 0 { bau.spur } else { -bau.spur };
         let f = if z.kette[k] > 0.0 { if blinkt { 0xFFD8_3A2C } else { 0xFFE0_7A3C } } else { 0xFF5A_5F56 };
         kasten(ui, [x - 0.5 * bau.breite, bau.mitte.z - l], [x + 0.5 * bau.breite, bau.mitte.z + l], f, ui.dp(3));
     }
-    let innen = (hb - bau.breite).max(0.5 * hb);
+    let innen = if bau.antrieb == Antrieb::Luft { hb } else { (hb - bau.breite).max(0.5 * hb) };
     kasten(ui, [-innen, bau.mitte.z - l], [innen, bau.mitte.z + l], 0xFF30_352E, ui.dp(3));
     let teil = |k: usize| (bau.module[k], z.teile[k]);
     for k in 0..bau.module.len() {
@@ -478,11 +533,11 @@ fn umriss(ui: &mut Ui, x0: i32, y0: i32, b: i32, h: i32, p: &Panzer, st: &Stand)
     }
     // the turret turned as it is: a disc, the gun
     let (sn, cs) = sincos(st.turm);
-    let dreh = |x: f64, z: f64| ort(x * cs + z * sn, bau.turm_z - x * sn + z * cs);
+    let dreh = |x: f64, z: f64| ort(bau.turm_x + x * cs + z * sn, bau.turm_z - x * sn + z * cs);
     let r = 0.72 * bau.turm_halb.x * m;
     let kranz = p.teil(|t| t == Teil::Turmkranz);
     let mut stift = Stift { ui, e };
-    let o = ort(0.0, bau.turm_z);
+    let o = ort(bau.turm_x, bau.turm_z);
     stift.kreis(o, r, 0.0, 0xF042_483E);
     stift.kreis(o, r, 2.4, farbe(kranz));
     let g = p.teil(|t| t == Teil::Geschuetz);
@@ -491,7 +546,15 @@ fn umriss(ui: &mut Ui, x0: i32, y0: i32, b: i32, h: i32, p: &Panzer, st: &Stand)
     let lang_rohr = (bau.zapfen[1] + bau.muendung).min(bau.halb.z + 0.9).min(quer / sn.abs().max(0.05));
     stift.linie(dreh(0.0, 0.5 * bau.turm_halb.z), dreh(0.0, lang_rohr), 4.2, farbe(g));
     let seh = p.teil(|t| t == Teil::Optik);
-    stift.kreis(dreh(bau.optik.x, bau.zapfen[1]), 2.6 * e, 0.0, farbe(seh));
+    let auge = if bau.luft.is_some() { ort(bau.optik.x, bau.optik.z) } else { dreh(bau.optik.x, bau.zapfen[1]) };
+    stift.kreis(auge, 2.6 * e, 0.0, farbe(seh));
+    if let Some(l) = &bau.luft {
+        // (the rotors: rings in their health)
+        stift.kreis(ort(0.0, l.rotor.z), (l.rotor_r * m).min(0.5 * b as f64 - 5.0 * e), 1.6, farbe(p.teil(|t| t == Teil::Rotor)));
+        if let Some(r) = l.heckrotor {
+            stift.kreis(ort(r.x, r.z), (l.heckrotor_r * m).max(4.0 * e), 1.8, farbe(p.teil(|t| t == Teil::Heckrotor)));
+        }
+    }
     for k in 0..bau.module.len() {
         let (t, hp) = teil(k);
         if t.gruppe == Gruppe::Turm && matches!(t.teil, Teil::Munition(_)) {
@@ -526,7 +589,7 @@ fn zustand(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, st: &Stand) {
     }
     // ---- the tank from above, over the plate with the speed
     let (b, hb) = (ui.dp(118), ui.dp(178));
-    let unten = h - rand - ui.dp(if p.platz == Platz::Kommandant { 52 } else { 84 }) - ui.dp(8);
+    let unten = h - rand - ui.dp(tafel_hoch(p)) - ui.dp(8);
     umriss(ui, rand, unten - hb, b, hb, p, st);
     // ---- what is the matter, beside it
     let mut zeilen: Vec<(String, u32)> = Vec::new();
@@ -545,6 +608,9 @@ fn zustand(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, st: &Stand) {
             let name = fuell(&t("{} ausgefallen"), &[t(m.teil.name())]);
             zeilen.push((sek(Flick::Modul(k)).map_or(name.clone(), |x| format!("{name}  ·  {}", fuell(&t("wird geflickt, {} s"), &[x]))), 0xFFFF_A060));
         }
+    }
+    if z.reifen != 0 {
+        zeilen.push((fuell(&t("{} Reifen platt"), &[format!("{}", z.reifen.count_ones())]), 0xFFE2_C04A));
     }
     if z.abgeblasen {
         zeilen.push((t("Bereitschaftsmunition abgebrannt, Nachladen dauert länger"), 0xFFE2_C04A));

@@ -360,7 +360,7 @@ fn werkbank(bank: &Arc<Bank>) -> Szene {
 /// the lasting sources as files: name, what, the numbers over time (seconds)
 type Verlauf = (&'static str, &'static str, fn(f64) -> Art);
 
-pub const DAUER: [Verlauf; 15] = [
+pub const DAUER: [Verlauf; 16] = [
     ("dauer_motor", "der Motor des Wagens: im Leerlauf, dann Gas bis 1700 Umdrehungen, schalten, wieder hinauf, Leerlauf", |t| {
         let (n, g) = if t < 2.5 { (560.0, 0.05) } else if t < 5.0 { (700.0 + 400.0 * (t - 2.5), 0.9) } else if t < 7.5 { (1050.0 + 220.0 * (t - 5.0), 0.8) } else { (600.0, 0.05) };
         Art::Motor { drehzahl: n, gas: g }
@@ -371,6 +371,7 @@ pub const DAUER: [Verlauf; 15] = [
     ("dauer_gespann_trab", "eine Kutsche im Trab", |_| Art::Gespann { tempo: 3.3 }),
     ("dauer_gemurmel_3", "drei Leute reden", |_| Art::Gemurmel { leute: 3 }),
     ("dauer_gemurmel_viele", "eine Menge auf dem Markt", |_| Art::Gemurmel { leute: 14 }),
+    ("dauer_rotor", "Hubschrauber im Schwebeflug", |_| Art::Rotor { schlaege: 18.5, last: 0.5 }),
     ("dauer_wind", "Wind auf dem Schlossberg", |_| Art::Wind { staerke: 0.9 }),
     ("dauer_fluss", "der Fluss", |_| Art::Wasser(Wasser::Fluss)),
     ("dauer_brunnen", "der Marktbrunnen", |_| Art::Wasser(Wasser::Brunnen)),

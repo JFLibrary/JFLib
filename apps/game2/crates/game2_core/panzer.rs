@@ -45,7 +45,7 @@ use crate::umfeld::{Laut, LautArt};
 use crate::waffen::{Flug as Flugart, Waffe, WaffenStand};
 use crate::welt::{EBENE_AUTO, EBENE_LEUTE, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
 
-const GRAD: f64 = core::f64::consts::PI / 180.0;
+pub const GRAD: f64 = core::f64::consts::PI / 180.0;
 
 /// the grip along the track and across it
 const GRIFF: f64 = 0.95;
@@ -215,6 +215,9 @@ pub struct Schuss {
     pub nr: u32,
     pub muendung: Vec3,
     pub richtung: Vec3,
+    /// its calibre (mm), how it flies
+    pub kaliber: f64,
+    pub flug: Flugart,
 }
 
 /// what its crew wants of it in a tick (panzer_ki.rs)
@@ -952,6 +955,12 @@ impl Panzer {
         }));
     }
 
+    /// which way the rockets leave when somebody looks there: the pods give a little
+    pub fn raketen_richtung(&self, l: &Iso, d: Vec3) -> Vec3 {
+        let q = im_rumpf(l, d);
+        l.rot.rotate(dreh([clamp(q[0], -5.0 * GRAD, 5.0 * GRAD), clamp(q[1], -16.0 * GRAD, 16.0 * GRAD)]).rotate(VORN))
+    }
+
     /// a rocket or a missile leaves its pod or its rail
     fn starten(&mut self, sim: &Simulation, ziele: &[Ziel], spieler: bool) {
         let w = self.waffe();
@@ -979,16 +988,13 @@ impl Panzer {
         // (a pod's rockets leave it nearly straight, a missile has to see its target)
         let d = match (w.flug, self.flug.is_some()) {
             (Flugart::Lenk, _) => if d.dot(r) > 0.80 { d } else { r },
-            _ => {
-                let q = im_rumpf(&l, d);
-                l.rot.rotate(dreh([clamp(q[0], -5.0 * GRAD, 5.0 * GRAD), clamp(q[1], -16.0 * GRAD, 16.0 * GRAD)]).rotate(VORN))
-            }
+            _ => self.raketen_richtung(&l, d),
         };
         let d = streuen(d, self.schuss.map_or(0, |s| s.nr) + 977, w.streut);
         self.ruhig = 0;
         self.seit = 1.0e6;
         self.abschuss = Some((o + d * 1.2, d, ziel));
-        self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: o, richtung: d });
+        self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: o, richtung: d, kaliber: w.kaliber, flug: w.flug });
         self.laute.push(Laut { art: LautArt::Raketenstart, ort: o });
     }
 
@@ -1026,7 +1032,7 @@ impl Panzer {
         let o = m - r * (self.bau.muendung - 0.8);
         let davor = ziele.iter().enumerate().filter(|(i, _)| *i != self.nr).filter_map(|(_, z)| z.strahl(o, r)).map(|x| x.0).fold(f64::INFINITY, f64::min);
         self.abschuss = Some(if davor < self.bau.muendung - 0.8 { (o + r * (davor - 0.1), r, None) } else { (m - r * 1.5, d, None) });
-        self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: m, richtung: d });
+        self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: m, richtung: d, kaliber: w.kaliber, flug: w.flug });
         self.laute.push(Laut { art: if w.kaliber >= 60.0 && w.rohrwaffe() { LautArt::Kanone } else if w.rohrwaffe() { LautArt::Maschinenkanone } else { LautArt::Raketenstart }, ort: m });
     }
 
@@ -1172,6 +1178,8 @@ impl Panzer {
             lenk: self.lenk,
             gelenke: core::array::from_fn(|k| self.gelenke.get(k).copied().unwrap_or(0.0)),
             rotor: self.flug.as_ref().map_or([0.0; 2], |f| [f.winkel, f.dreht]),
+            luft: self.flug.as_ref().is_some_and(|f| f.luft),
+            ueber: self.flug.as_ref().map_or(0.0, |f| f.ueber),
             raketen: self.bau.w.waffen.iter().zip(&self.waffen).find(|(w, _)| w.flug == Flugart::Lenk).map_or(0, |(_, s)| s.drin),
             reifen: self.schaden.reifen,
         }
@@ -1279,6 +1287,9 @@ pub struct Stand {
     pub lenk: f64,
     pub gelenke: [f64; GELENKE],
     pub rotor: [f64; 2],
+    /// a helicopter: in the air, how high above what is below
+    pub luft: bool,
+    pub ueber: f64,
     pub raketen: u32,
     pub reifen: u16,
 }

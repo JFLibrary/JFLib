@@ -53,6 +53,9 @@ pub const FREI_AUTO: u32 = TAKTE;
 pub const PANZER_DREHPUNKT: f64 = 3.9;
 pub const ABSTAND_PANZER: f64 = 11.0;
 pub const NICK_PANZER: f64 = -0.14;
+/// behind a helicopter: higher over its ground point, farther away
+pub const LUFT_DREHPUNKT: f64 = 5.6;
+pub const ABSTAND_LUFT: f64 = 19.0;
 /// the spring arm: the probe's radius, ticks before easing out, how fast it eases out (m/s)
 pub const PROBE: f64 = 0.18;
 pub const HALTEN: u32 = 12;

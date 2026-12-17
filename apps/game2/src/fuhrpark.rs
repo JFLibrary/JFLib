@@ -195,7 +195,7 @@ fn punkte(p: &[[f32; 3]]) -> Vec<u32> {
 }
 
 /// which group a part belongs to, by its name (None: the part is left out)
-pub type Gruppierung = fn(&str) -> Option<&'static str>;
+pub type Gruppierung = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
 /// a group's triangles of one material with their levels of detail (shown below which share of the view)
 struct FertigTeil {
@@ -208,7 +208,7 @@ pub struct Fertig {
     pub doc: gltf::Document,
     /// where it was read (its textures lie there)
     pub ordner: String,
-    gruppen: Vec<(&'static str, Vec<FertigTeil>)>,
+    gruppen: Vec<(String, Vec<FertigTeil>)>,
 }
 
 impl Fertig {
@@ -219,7 +219,7 @@ impl Fertig {
     }
 
     /// (experiment) another group: one's mirror image, front to back
-    pub fn spiegeln(&mut self, von: &str, name: &'static str) {
+    pub fn spiegeln(&mut self, von: &str, name: &str) {
         let Some(g) = self.gruppen.iter().find(|g| g.0 == von) else { return };
         let um = |r: &Roh| Roh {
             stoff: r.stoff,
@@ -229,7 +229,7 @@ impl Fertig {
             ix: r.ix.chunks_exact(3).flat_map(|i| [i[0], i[2], i[1]]).collect(),
         };
         let teile = g.1.iter().map(|t| FertigTeil { voll: um(&t.voll), stufen: t.stufen.iter().map(|(r, u)| (um(r), *u)).collect() }).collect();
-        self.gruppen.push((name, teile));
+        self.gruppen.push((String::from(name), teile));
     }
 }
 
@@ -260,7 +260,7 @@ impl Lader {
             let fach: Fach = Arc::new(SpinLock::new(None));
             let f = fach.clone();
             let arbeit = move || {
-                let d = crate::welt::glb_wenn_da(&pfad).map(|d| d.map(|doc| Fertig { gruppen: gruppe.map_or(Vec::new(), |g| Modell::rechnen(&doc, g)), doc, ordner: pfad.clone() }));
+                let d = crate::welt::glb_wenn_da(&pfad).map(|d| d.map(|doc| Fertig { gruppen: gruppe.as_ref().map_or(Vec::new(), |g| Modell::rechnen(&doc, g)), doc, ordner: pfad.clone() }));
                 *f.lock() = Some(d);
             };
             // (without threads it is done here)
@@ -289,8 +289,8 @@ impl Lader {
 
 impl Modell {
     /// a document's parts grouped by `gruppe`, with their levels of detail
-    fn rechnen(doc: &gltf::Document, gruppe: Gruppierung) -> Vec<(&'static str, Vec<FertigTeil>)> {
-        let mut roh: Vec<(&'static str, Vec<Roh>)> = Vec::new();
+    fn rechnen(doc: &gltf::Document, gruppe: &Gruppierung) -> Vec<(String, Vec<FertigTeil>)> {
+        let mut roh: Vec<(String, Vec<Roh>)> = Vec::new();
         for i in doc.instances(None) {
             let Some(g) = gruppe(&doc.nodes[i.node].name) else { continue };
             let Some(pr) = doc.meshes.get(i.mesh).and_then(|m| m.primitives.get(i.primitive)) else { continue };
@@ -400,7 +400,7 @@ impl Modell {
                 r.set_lods(voll, &lods).map_err(e)?;
                 teile.push((voll, t.voll.stoff));
             }
-            gruppen.push(Gruppe { name: String::from(*name), teile });
+            gruppen.push(Gruppe { name: name.clone(), teile });
         }
         Ok(Modell { gruppen })
     }

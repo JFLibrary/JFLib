@@ -1049,6 +1049,7 @@ impl Regie {
                         dazu(id | RAEDER, Art::Bahn { tempo: 1.3 * tempo, last: 0.0 }, ort, 0.5, inv(8.0, 180.0), false, G, OFFEN);
                     }
                 }
+                DauerArt::Rotor { dreht, last, doppelt } => dazu(id, Art::Rotor { schlaege: dreht * if doppelt { 25.0 } else { 18.5 }, last }, ort, (0.34 + 0.26 * last) * dreht, inv(16.0, 1400.0), false, G, OFFEN),
                 DauerArt::Gespann { tempo } => dazu(id, Art::Gespann { tempo }, ort, 0.4, inv(5.0, 120.0), false, U, OFFEN),
                 DauerArt::Gemurmel { leute } => {
                     menge = true;

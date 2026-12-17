@@ -32,6 +32,8 @@ pub enum Art {
     Rollen { tempo: f64, grund: Grund },
     /// the tram: the speed, its motors' load 0 .. 1
     Bahn { tempo: f64, last: f64 },
+    /// (experiment) a helicopter: how many blades go by a second, how hard they pull 0 .. 1
+    Rotor { schlaege: f64, last: f64 },
     /// hooves and iron tyres: the speed
     Gespann { tempo: f64 },
     /// people talking: how many
@@ -188,6 +190,7 @@ fn zahlen(a: &Art) -> (f64, f64) {
         Art::Rollen { tempo, .. } | Art::Gespann { tempo } => (tempo.abs().min(40.0), 0.0),
         Art::Bahn { tempo, last } => (tempo.abs().min(30.0), last.abs().min(1.0)),
         Art::Gemurmel { leute } => (leute as f64, 0.0),
+        Art::Rotor { schlaege, last } => (schlaege.clamp(0.0, 40.0), last.clamp(0.0, 1.0)),
         Art::Wind { staerke } => (staerke.clamp(0.0, 1.0), 0.0),
         Art::Wasser(_) | Art::Muehlrad => (1.0, 0.0),
         Art::Uhr { periode, .. } => (periode.max(0.05), 0.0),
@@ -245,6 +248,7 @@ impl Quelle {
             Art::Rollen { grund, .. } => self.rollen(out, grund),
             Art::Bahn { .. } => self.bahn(out),
             Art::Gespann { .. } => self.gespann(bank, out),
+            Art::Rotor { .. } => self.rotor(out),
             Art::Gemurmel { leute } => self.gemurmel(out, leute),
             Art::Wind { .. } => self.wind(out),
             Art::Wasser(w) => self.wasser(out, w),
@@ -255,6 +259,33 @@ impl Quelle {
             Art::Spielwerk { .. } => self.spielwerk(out),
         }
         self.neu = false;
+    }
+
+    /// the blades: a soft blow each time one goes by, no two alike, the air they tear; the turbine's whine over it
+    fn rotor(&mut self, out: &mut [f32; BLOCK]) {
+        let (f, last) = (self.a.max(0.5), self.b);
+        let schnell = (f / 18.0).min(1.3);
+        let ab = 1.0 - 34.0 / SR;
+        for o in out.iter_mut() {
+            self.ph[0] += f / SR;
+            if self.ph[0] >= 1.0 {
+                self.ph[0] -= 1.0;
+                self.e[0] = self.z.z(0.82, 1.08) * (0.55 + 0.45 * last);
+            }
+            let x = self.z.r();
+            self.e[0] *= ab;
+            let schlag = self.e[0] * self.e[0];
+            // (the turbine: two tones that beat against each other, and its hiss)
+            for (p, f) in self.ph[1..].iter_mut().zip([1650.0 * schnell + 40.0 * last, 1672.0 * schnell + 43.0 * last]) {
+                *p += f / SR;
+                *p -= (*p >= 1.0) as u8 as f64;
+            }
+            let ton = physics::math::sin(self.ph[1] * core::f64::consts::TAU) + 0.8 * physics::math::sin(self.ph[2] * core::f64::consts::TAU);
+            let dumpf = 2.4 * self.r[0].band(schlag * (0.6 + 0.6 * x), 46.0, 0.6) + 1.3 * self.r[1].band(schlag * x, 118.0, 0.5);
+            let luft = self.r[2].band(x, 520.0 + 260.0 * last, 0.45) * (0.10 + 0.34 * schlag);
+            let zischen = self.r[3].band(x, 4300.0, 0.6) * 0.035 * schnell;
+            *o = (dumpf + luft + zischen + 0.010 * ton * schnell) as f32;
+        }
     }
 
     /// four cylinders, two firings a turn, none quite like the other; the exhaust's pipe, the valves, the gears

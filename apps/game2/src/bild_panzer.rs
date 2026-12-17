@@ -17,10 +17,12 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use game2_core::bauart::{Art, Bauart, Gruppe, Teil};
+use game2_core::bauart::{Antrieb, Art, Bauart, Gruppe, Teil};
+use game2_core::flug::{heckrotor_iso, rotor_iso};
 use game2_core::gefecht::{Vorfall, Was};
-use game2_core::panzer::{self, bug_iso, kettenweg, rohr_iso, turm_iso, Ende, Stand};
+use game2_core::panzer::{self, an_iso, bug_iso, gelenk_iso, kettenweg, rohr_iso, turm_iso, Ende, Stand};
 use game2_core::spiel::{Modus, Spiel, DT};
+use game2_core::waffen::Flug;
 use physics::math::{clamp, sin, sqrt};
 use physics::{Iso, Quat, Vec3};
 use render3d::{Emitter, EmitterId, Instance, InstanceId, Light, Material, MaterialId, MeshData, MeshId, ParticleBlend, ParticleShape, Renderer, Scene, Transform};
@@ -32,18 +34,34 @@ use crate::welt::Welt;
 pub const NAME: &str = "tiger";
 
 /// the groups by the beginning of their parts' names (the longer names first)
-const GRUPPEN: [&str; 16] = ["wrack wanne", "wrack turm", "wanne", "bugmg", "turm", "rohr", "laufrad a", "laufrad b", "lauf", "luke", "antenne", "treibrad", "leitrad", "stuetzrolle", "kette", "schwinge"];
+const GRUPPEN: [&str; 21] = ["rumpf", "rotor 1", "rotor 2", "heckrotor", "rakete", "wrack wanne", "wrack turm", "wanne", "bugmg", "turm", "rohr", "laufrad a", "laufrad b", "lauf", "luke", "antenne", "treibrad", "leitrad", "stuetzrolle", "kette", "schwinge"];
 
-fn gruppe(name: &str) -> Option<&'static str> {
-    GRUPPEN.iter().find(|g| name.starts_with(**g) && name[g.len()..].starts_with(' ')).copied()
+/// a kind's own: its joints besides ("gelenk NAME")
+fn gruppierung(b: &Bauart) -> crate::fuhrpark::Gruppierung {
+    let mut namen: Vec<String> = b.gelenke.iter().map(|g| alloc::format!("gelenk {}", g.name)).collect();
+    // (the longer names first: "bein links" before "bein")
+    namen.sort_by_key(|n| core::cmp::Reverse(n.len()));
+    namen.extend(GRUPPEN.iter().map(|g| String::from(*g)));
+    Arc::new(move |name: &str| namen.iter().find(|g| name.starts_with(g.as_str()) && name[g.len()..].starts_with(' ')).cloned())
+}
+
+/// a shell, a rocket or a missile in the air
+#[derive(Clone, Copy, Debug)]
+pub struct Flieger {
+    pub nr: u32,
+    pub ort: Vec3,
+    pub v: Vec3,
+    pub kaliber: f64,
+    pub flug: Flug,
+    /// whose it is (the model of the missile)
+    pub art: usize,
 }
 
 /// what a picture needs of the tanks
 #[derive(Clone, Debug, Default)]
 pub struct Gefechtsbild {
     pub panzer: Vec<Stand>,
-    /// the shells in the air: where, which way and how fast
-    pub geschosse: Vec<(Vec3, Vec3)>,
+    pub geschosse: Vec<Flieger>,
     pub vorfaelle: Vec<Vorfall>,
     /// the tank the player sits in
     pub mein: Option<usize>,
@@ -54,7 +72,7 @@ impl Gefechtsbild {
         let Some(g) = &s.gefecht else { return Gefechtsbild::default() };
         Gefechtsbild {
             panzer: g.panzer.iter().map(|p| p.stand(&s.sim)).collect(),
-            geschosse: g.geschosse.iter().map(|x| (x.ort, x.v)).collect(),
+            geschosse: g.geschosse.iter().map(|x| Flieger { nr: x.nr, ort: x.ort, v: x.v, kaliber: x.waffe.kaliber, flug: x.waffe.flug, art: g.panzer.get(x.von).map_or(0, |p| p.bau.art.nr()) }).collect(),
             vorfaelle: g.vorfaelle.clone(),
             mein: (s.modus == Modus::ImPanzer).then_some(g.mein),
         }
@@ -63,7 +81,7 @@ impl Gefechtsbild {
     pub fn zwischen(a: &Gefechtsbild, b: &Gefechtsbild, k: f64) -> Gefechtsbild {
         Gefechtsbild {
             panzer: b.panzer.iter().enumerate().map(|(i, y)| a.panzer.get(i).filter(|x| x.art == y.art).map_or(*y, |x| Stand::zwischen(x, y, k))).collect(),
-            geschosse: b.geschosse.iter().map(|&(o, v)| (o - v * (DT * (1.0 - k)), v)).collect(),
+            geschosse: b.geschosse.iter().map(|g| Flieger { ort: g.ort - g.v * (DT * (1.0 - k)), ..*g }).collect(),
             vorfaelle: b.vorfaelle.clone(),
             mein: b.mein,
         }
@@ -97,6 +115,12 @@ struct Wolken {
     staub: EmitterId,
     splitter: EmitterId,
     granate: EmitterId,
+    /// the same for an automatic cannon: its flash, its shell; a rocket's flame and the smoke behind it, the dust under a rotor
+    bk: EmitterId,
+    kleine: EmitterId,
+    duese: EmitterId,
+    schweif: EmitterId,
+    wirbel: EmitterId,
     /// steel on steel; flames, the jet out of a hatch, black smoke, a hurt motor's smoke
     stahl: EmitterId,
     feuer: EmitterId,
@@ -151,6 +175,12 @@ struct Eins {
     trieb: [Stueck; 2],
     leit: [Stueck; 2],
     glieder: [Vec<Stueck>; 2],
+    /// the joints (Bauart::gelenke), the rotors, their blurred discs, the tail rotor and its disc, the missiles on their rails
+    gelenke: Vec<Stueck>,
+    rotoren: [Stueck; 2],
+    scheiben: [Stueck; 3],
+    heck: Stueck,
+    raketen: Vec<Stueck>,
     wrack: [[Stueck; 2]; 2],
     /// what of it is under the ground now: the whole tank, its wrecks
     fort: bool,
@@ -196,6 +226,11 @@ pub struct Teile {
     leuchtet: bool,
     /// explosions: the seconds since, where
     blitze: Vec<(f64, Vec3)>,
+    /// the guided missiles in the air: which kind's, its instances; where each shell's trail of smoke has got to
+    flieger: Vec<(usize, Stueck)>,
+    schweife: Vec<(u32, Vec3)>,
+    /// a rotor at speed: a disc one sees through
+    scheibe: Netz,
 }
 
 const UNTEN: Transform = Transform { pos: [0.0, -60.0, 0.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.01; 3] };
@@ -337,6 +372,34 @@ fn wolken(s: &mut Scene) -> gpu::Result<Wolken> {
         e.size = [0.16, 0.10];
         e.color = [[16.0, 7.5, 2.0, 1.0], [12.0, 5.0, 1.2, 0.6]];
     });
+    let bk = e(42, &|e| {
+        (e.life, e.speed, e.spread, e.radius) = ([0.02, 0.05], [3.0, 16.0], 0.22, 0.04);
+        (e.size, e.drag) = ([0.24, 0.50], 3.0);
+        e.color = [[20.0, 10.5, 3.4, 1.0], [7.0, 2.2, 0.3, 0.0]];
+    });
+    let kleine = e(43, &|e| {
+        (e.shape, e.stretch) = (ParticleShape::Streak, 0.014);
+        (e.life, e.speed) = ([0.030, 0.030], [320.0, 320.0]);
+        e.size = [0.075, 0.05];
+        e.color = [[15.0, 6.0, 1.4, 1.0], [10.0, 3.4, 0.6, 0.6]];
+    });
+    let duese = e(44, &|e| {
+        (e.life, e.speed, e.spread, e.radius) = ([0.02, 0.05], [8.0, 26.0], 0.10, 0.03);
+        (e.size, e.drag) = ([0.20, 0.06], 1.0);
+        e.color = [[18.0, 10.0, 4.0, 1.0], [8.0, 2.5, 0.4, 0.0]];
+    });
+    let schweif = e(45, &|e| {
+        e.blend = ParticleBlend::Alpha;
+        (e.life, e.speed, e.spread, e.radius) = ([0.9, 2.6], [0.1, 0.8], 1.2, 0.05);
+        (e.size, e.gravity, e.drag) = ([0.16, 1.15], -0.05, 0.9);
+        e.color = [[0.62, 0.61, 0.59, 0.34], [0.66, 0.65, 0.64, 0.0]];
+    });
+    let wirbel = e(46, &|e| {
+        e.blend = ParticleBlend::Alpha;
+        (e.life, e.speed, e.spread, e.radius) = ([0.8, 1.9], [4.0, 11.0], 0.35, 0.5);
+        (e.size, e.gravity, e.drag) = ([0.6, 2.6], -0.35, 1.1);
+        e.color = [[0.46, 0.41, 0.32, 0.12], [0.46, 0.42, 0.35, 0.0]];
+    });
     let mut spur = |seed: u32, leben: f32, v: f64, breit: f32, lang: f32, farbe: [f32; 3]| {
         let mut e = Emitter::new(seed);
         (e.shape, e.stretch) = (ParticleShape::Streak, lang);
@@ -365,6 +428,11 @@ fn wolken(s: &mut Scene) -> gpu::Result<Wolken> {
         staub: s.add_emitter(&staub)?,
         splitter: s.add_emitter(&splitter)?,
         granate: s.add_emitter(&granate)?,
+        bk: s.add_emitter(&bk)?,
+        kleine: s.add_emitter(&kleine)?,
+        duese: s.add_emitter(&duese)?,
+        schweif: s.add_emitter(&schweif)?,
+        wirbel: s.add_emitter(&wirbel)?,
         stahl: s.add_emitter(&stahl)?,
         feuer: s.add_emitter(&feuer)?,
         strahl: s.add_emitter(&strahl)?,
@@ -412,6 +480,32 @@ fn ring(profil: &[[f32; 2]], zackig: f32) -> (Vec<[f32; 3]>, Vec<[f32; 3]>, Vec<
     }
     let n = n.into_iter().map(|v| { let v = v.normalize_or_zero(); [v.x as f32, v.y as f32, v.z as f32] }).collect();
     (p, n, ix)
+}
+
+/// a disc one sees through, from both sides: a rotor at speed (a ring of the radius 1, faint towards the middle)
+fn scheibe(r: &mut Renderer) -> gpu::Result<Netz> {
+    const N: usize = 48;
+    let mut stoff = |a: f32| {
+        let mut m = Material::color(0.035, 0.036, 0.038);
+        (m.base_color[3], m.roughness) = (a, 0.9);
+        let mut d = render3d::MaterialDesc::new(m);
+        (d.blend, d.double_sided) = (true, true);
+        r.add_material_desc(&d)
+    };
+    let (innen, aussen) = (stoff(0.13)?, stoff(0.08)?);
+    let mut netz = |a: f32, b: f32| {
+        let (mut p, mut ix) = (Vec::new(), Vec::new());
+        for i in 0..N {
+            let (s, c) = physics::math::sincos(i as f64 * core::f64::consts::TAU / N as f64);
+            p.push([a * c as f32, 0.0, a * s as f32]);
+            p.push([b * c as f32, 0.0, b * s as f32]);
+            let (k, n) = (2 * i as u32, 2 * ((i + 1) % N) as u32);
+            ix.extend([k, n, k + 1, n, n + 1, k + 1]);
+        }
+        r.add_mesh(&MeshData { positions: &p, normals: &alloc::vec![[0.0, 1.0, 0.0]; 2 * N], uvs: &alloc::vec![[0.0; 2]; 2 * N], indices: &ix })
+    };
+    let (a, b) = (netz(0.10, 0.45)?, netz(0.45, 0.99)?);
+    Ok(alloc::vec![(a, innen), (b, aussen)])
 }
 
 /// the marks: a hole with its lip of pushed up steel, a dent, a scratch, each in a burst of soot
@@ -465,7 +559,7 @@ impl Teile {
                 }
             }
         }
-        let mut l = Lader::neu(namen.iter().map(|n| (welt.modell_ordner(&n.2), Some(gruppe as crate::fuhrpark::Gruppierung))).collect());
+        let mut l = Lader::neu(namen.iter().map(|n| (welt.modell_ordner(&n.2), Some(gruppierung(&bau[n.0])))).collect());
         let mut arten: Vec<Option<Artteile>> = (0..Art::ALLE.len()).map(|_| None).collect();
         for (art, k, name) in &namen {
             let Some(mut f) = l.naechstes()? else { return Err(alloc::format!("{name}: das Modell fehlt")) };
@@ -482,7 +576,7 @@ impl Teile {
             if *k == 0 {
                 let mut rohr = f.dreiecke("rohr");
                 rohr.extend(f.dreiecke("lauf"));
-                arten[*art] = Some(Artteile { gruppen, wrack: [None, None], flaechen: [f.dreiecke("wanne"), f.dreiecke("turm"), rohr] });
+                arten[*art] = Some(Artteile { gruppen, wrack: [None, None], flaechen: [if f.dreiecke("wanne").is_empty() { f.dreiecke("rumpf") } else { f.dreiecke("wanne") }, f.dreiecke("turm"), rohr] });
             } else if let Some(a) = arten[*art].as_mut() {
                 let mut hol = |n: &str| gruppen.iter().position(|g| g.0 == n).map(|i| gruppen.swap_remove(i).1).unwrap_or_default();
                 a.wrack[k - 1] = Some([hol("wrack wanne"), hol("wrack turm")]);
@@ -502,6 +596,9 @@ impl Teile {
             takt: f64::NAN,
             vorfall: 0,
             flecken: flecken(r).map_err(e)?,
+            flieger: Vec::new(),
+            schweife: Vec::new(),
+            scheibe: scheibe(r).map_err(e)?,
             marken: Vec::new(),
             naechste: 0,
             lampen: s.lights().to_vec(),
@@ -525,7 +622,18 @@ impl Teile {
         let (mut rollen, mut arme, mut stuetzen, mut glieder) = ([Vec::new(), Vec::new()], [Vec::new(), Vec::new()], [Vec::new(), Vec::new()], [Vec::new(), Vec::new()]);
         for k in 0..2 {
             for i in 0..b.n() {
+                // (a helicopter's single wheel in the middle is there once; what folds away is made of joints)
+                if i >= b.raeder || k == 1 && b.antrieb == Antrieb::Luft && b.spur_je[i] == 0.0 {
+                    rollen[k].push(Vec::new());
+                    arme[k].push(Vec::new());
+                    continue;
+                }
                 rollen[k].push(eins(if b.rad[i] == 0 { "laufrad a" } else { "laufrad b" })?);
+                if b.antrieb != Antrieb::Kette {
+                    // (turned round, the mirror image front to back is the one left to right)
+                    arme[k].push(eins(if k == 0 { "schwinge" } else { "schwinge vor" })?);
+                    continue;
+                }
                 // (an arm that points ahead is the mirror image of one that trails; the right side's are turned round)
                 let nach = b.arm_nach[i] > 0.0 && !(k == 1 && b.arm_gegen) || b.arm_nach[i] < 0.0 && k == 1 && b.arm_gegen;
                 arme[k].push(eins(if nach == (k == 0) { "schwinge" } else { "schwinge vor" })?);
@@ -541,8 +649,28 @@ impl Teile {
         for _ in &b.antennen {
             antennen.push(eins("antenne")?);
         }
-        let (wanne, bugmg, turm, rohr, lauf, luke) = (eins("wanne")?, eins("bugmg")?, eins("turm")?, eins("rohr")?, eins("lauf")?, eins("luke")?);
+        let mut gelenke = Vec::new();
+        for g in &b.gelenke {
+            gelenke.push(eins(&alloc::format!("gelenk {}", g.name))?);
+        }
+        let mut raketen = Vec::new();
+        for _ in &b.raketen {
+            raketen.push(eins("rakete")?);
+        }
+        let (rotoren, heck, rumpf) = ([eins("rotor 1")?, eins("rotor 2")?], eins("heckrotor")?, eins("rumpf")?);
+        let (mut wanne, bugmg, turm, rohr, lauf, luke) = (eins("wanne")?, eins("bugmg")?, eins("turm")?, eins("rohr")?, eins("lauf")?, eins("luke")?);
+        wanne.extend(rumpf);
         let (trieb, leit) = ([eins("treibrad")?, eins("treibrad")?], [eins("leitrad")?, eins("leitrad")?]);
+        let mut scheiben = [Vec::new(), Vec::new(), Vec::new()];
+        if let Some(f) = &b.luft {
+            scheiben[0] = netz(&self.scheibe)?;
+            if f.rotor_2.is_some() {
+                scheiben[1] = netz(&self.scheibe)?;
+            }
+            if f.heckrotor.is_some() {
+                scheiben[2] = netz(&self.scheibe)?;
+            }
+        }
         let mut wrack = [[Vec::new(), Vec::new()], [Vec::new(), Vec::new()]];
         for (w, n) in wrack.iter_mut().zip(&a.wrack) {
             if let Some(n) = n {
@@ -565,6 +693,11 @@ impl Teile {
             trieb,
             leit,
             glieder,
+            gelenke,
+            rotoren,
+            scheiben,
+            heck,
+            raketen,
             wrack,
             fort: true,
             wrack_fort: [true; 2],
@@ -802,9 +935,56 @@ impl Teile {
             }
         }
         // ---- the shells
-        for &(o, v) in &g.geschosse {
-            let r = v.normalize_or_zero();
-            s.emit(self.wolken.granate, (o - r * 4.0).to_array(), r.to_array(), 1)?;
+        for f in &g.geschosse {
+            let r = f.v.normalize_or_zero();
+            if f.flug == Flug::Geschoss {
+                s.emit(if f.kaliber < 60.0 { self.wolken.kleine } else { self.wolken.granate }, (f.ort - r * 4.0).to_array(), r.to_array(), 1)?;
+                continue;
+            }
+            s.emit(self.wolken.duese, (f.ort - r * 0.5).to_array(), (-r).to_array(), 5)?;
+            // (its smoke all along the way it made since the last picture)
+            let k = match self.schweife.iter().position(|x| x.0 == f.nr) {
+                Some(k) => k,
+                None => {
+                    self.schweife.push((f.nr, f.ort - f.v * DT));
+                    self.schweife.len() - 1
+                }
+            };
+            let von = self.schweife[k].1;
+            let weg = f.ort - von;
+            let n = ((weg.length() / 1.6) as usize).min(14);
+            for i in 0..n {
+                let p = von + weg * ((i as f64 + 0.5) / n as f64);
+                s.emit(self.wolken.schweif, (p - r * 0.8).to_array(), hoch, 1)?;
+            }
+            if n > 0 {
+                self.schweife[k].1 = f.ort;
+            }
+        }
+        self.schweife.retain(|x| g.geschosse.iter().any(|f| f.nr == x.0));
+        // ---- the missiles' models
+        let lenk: Vec<&Flieger> = g.geschosse.iter().filter(|f| f.flug == Flug::Lenk).collect();
+        for (i, f) in lenk.iter().enumerate() {
+            if self.flieger.get(i).is_none_or(|x| x.0 != f.art) {
+                let mut neu = Vec::new();
+                for &(mesh, material) in self.arten[f.art].as_ref().map_or(&[][..], |a| a.gruppe("rakete")) {
+                    neu.push(s.add(Instance { mesh, material, transform: UNTEN })?);
+                }
+                if i < self.flieger.len() {
+                    for id in core::mem::replace(&mut self.flieger[i], (f.art, neu)).1 {
+                        s.remove(id)?;
+                    }
+                } else {
+                    self.flieger.push((f.art, neu));
+                }
+            }
+            let rot = Quat::from_rotation_arc(Vec3::new(0.0, 0.0, 1.0), f.v.normalize_or_zero());
+            leg(s, &self.flieger[i].1, &Iso::new(f.ort, rot))?;
+        }
+        while self.flieger.len() > lenk.len() {
+            for id in self.flieger.pop().map(|x| x.1).unwrap_or_default() {
+                s.remove(id)?;
+            }
         }
         // ---- each tank's own
         let mut lichter: Vec<Light> = Vec::new();
@@ -878,7 +1058,7 @@ fn leg(s: &mut Scene, t: &Stueck, i: &Iso) -> gpu::Result<()> {
 impl Eins {
     fn ganze(&self) -> Vec<InstanceId> {
         let einzeln = [&self.wanne, &self.bugmg, &self.turm, &self.rohr, &self.lauf, &self.luke].into_iter();
-        let viele = self.antennen.iter().chain(self.trieb.iter()).chain(self.leit.iter()).chain(self.rollen.iter().flatten()).chain(self.arme.iter().flatten()).chain(self.stuetzen.iter().flatten()).chain(self.glieder.iter().flatten());
+        let viele = self.antennen.iter().chain(self.trieb.iter()).chain(self.leit.iter()).chain(self.rollen.iter().flatten()).chain(self.arme.iter().flatten()).chain(self.stuetzen.iter().flatten()).chain(self.glieder.iter().flatten()).chain(self.gelenke.iter()).chain(self.rotoren.iter()).chain(self.scheiben.iter()).chain(self.raketen.iter()).chain(core::iter::once(&self.heck));
         einzeln.chain(viele).flatten().copied().collect()
     }
 
@@ -924,7 +1104,9 @@ impl Eins {
                 self.wrack_weg(s, 1 - k)?;
                 self.wrack_fort[k] = false;
                 leg(s, &self.wrack[k][0], &l)?;
-                return leg(s, &self.wrack[k][1], &rahmen(b, st, Gruppe::Turm));
+                // (a helicopter's second piece is its tail, in the fuselage's frame)
+                let zweites = if b.luft.is_some() { st.turm_ab.unwrap_or(l) } else { rahmen(b, st, Gruppe::Turm) };
+                return leg(s, &self.wrack[k][1], &zweites);
             }
         }
         for k in 0..2 {
@@ -946,8 +1128,55 @@ impl Eins {
         for (t, p) in self.antennen.iter().zip(&b.antennen) {
             leg(s, t, &if b.antennen_am_turm { turm } else { l }.mul(&Iso::new(*p, biegt)))?;
         }
+        // ---- what moves on joints, the missiles that still hang there
+        for (k, t) in self.gelenke.iter().enumerate() {
+            leg(s, t, &gelenk_iso(b, &l, st.turm, st.rohr, &st.gelenke, k))?;
+        }
+        if !self.raketen.is_empty() {
+            let i = an_iso(b, &l, st.turm, st.rohr, &st.gelenke, b.raketen_an);
+            let n = self.raketen.len();
+            for (k, (t, p)) in self.raketen.iter().zip(&b.raketen).enumerate() {
+                leg(s, t, &if (n - k) as u32 <= st.raketen { i.mul(&Iso::at(*p)) } else { Iso::at(Vec3::new(0.0, -60.0, 0.0)) })?;
+            }
+        }
+        // ---- the rotors: at speed a disc over the blades
+        if let Some(f) = &b.luft {
+            let [w, schnell] = st.rotor;
+            let schleier = clamp((schnell - 0.45) / 0.35, 0.0, 1.0);
+            let platte = |s: &mut Scene, t: &Stueck, i: &Iso, r: f64| -> gpu::Result<()> {
+                let x = if schleier > 0.01 { transform(i, [r as f32, 1.0, r as f32]) } else { UNTEN };
+                for &id in t {
+                    s.set_transform(id, &x)?;
+                }
+                Ok(())
+            };
+            for k in 0..2 {
+                let i = l.mul(&rotor_iso(b, k, w));
+                leg(s, &self.rotoren[k], &i)?;
+                platte(s, &self.scheiben[k], &i, f.rotor_r)?;
+            }
+            if let Some(h) = heckrotor_iso(b, w) {
+                let i = l.mul(&h);
+                leg(s, &self.heck, &i)?;
+                platte(s, &self.scheiben[2], &i.mul(&Iso::new(Vec3::ZERO, Quat::from_axis_angle(Vec3::new(0.0, 0.0, 1.0), core::f64::consts::FRAC_PI_2))), f.heckrotor_r)?;
+            }
+        }
         // ---- the running gear
         let wende = Iso::new(Vec3::ZERO, Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI));
+        if b.antrieb != Antrieb::Kette {
+            for k in 0..2 {
+                let seite = if k == 0 { 1.0 } else { -1.0 };
+                for i in 0..b.raeder {
+                    let r = if b.rad[i] == 1 { b.luft.as_ref().map_or(b.rolle_r, |f| f.rolle_r_b) } else { b.rolle_r };
+                    let ort = l.mul(&Iso::new(Vec3::new(seite * b.spur_je[i], b.rolle_y - b.rolle_r + r + st.hub[k][i], b.achsen[i]), Quat::from_axis_angle(Vec3::Y, st.lenk * b.lenken[i])));
+                    let rollt = um_x(st.weg[k] / r);
+                    leg(s, &self.rollen[k][i], &ort.mul(&if k == 0 { rollt } else { rollt.mul(&wende) }))?;
+                    let halter = l.mul(&Iso::at(Vec3::new(seite * b.spur_je[i], b.rolle_y + st.hub[k][i], b.achsen[i])));
+                    leg(s, &self.arme[k][i], &if k == 0 { halter } else { halter.mul(&wende) })?;
+                }
+            }
+            return Ok(());
+        }
         let ruhe = (b.rolle_y - b.arm_y) / b.arm;
         let tief = b.arm * sqrt(1.0 - ruhe * ruhe);
         for k in 0..2 {
@@ -990,26 +1219,36 @@ impl Eins {
             if neu {
                 let (m, r) = (x.muendung.to_array(), x.richtung);
                 let quer = rohr.rot.rotate(Vec3::X);
-                s.emit(w.blitz, m, r.to_array(), 26)?;
-                s.emit(w.funken, m, r.to_array(), 44)?;
-                // (through the sight, four metres behind the muzzle, none of it: one puff there covers all of the picture, and the gunner
-                // wants to see where he hit)
-                s.emit(w.pulver, m, r.to_array(), if optik { 0 } else { 16 })?;
-                // (a muzzle brake throws a good part of it to the sides)
-                if !b.w.waffen[0].pfeil() {
-                    for q in [quer, -quer] {
-                        let o = (x.muendung - r * 0.25 + q * 0.15).to_array();
-                        let d = (q - r * 0.35).to_array();
-                        s.emit(w.blitz, o, d, 8)?;
-                        s.emit(w.pulver, o, d, if optik { 0 } else { 7 })?;
+                // ---- a rocket leaves its pod, a missile its rail: fire and smoke behind it
+                if x.flug != Flug::Geschoss {
+                    s.emit(w.duese, m, (-r).to_array(), 14)?;
+                    s.emit(w.schweif, m, (-r).to_array(), if optik { 3 } else { 12 })?;
+                } else if x.kaliber < 60.0 {
+                    s.emit(w.bk, m, r.to_array(), if x.kaliber < 20.0 { 4 } else { 8 })?;
+                    s.emit(w.funken, m, r.to_array(), if x.kaliber < 20.0 { 2 } else { 5 })?;
+                    s.emit(w.auspuff, m, r.to_array(), if optik { 0 } else { 2 })?;
+                } else {
+                    s.emit(w.blitz, m, r.to_array(), 26)?;
+                    s.emit(w.funken, m, r.to_array(), 44)?;
+                    // (through the sight, four metres behind the muzzle, none of it: one puff there covers all of the picture, and the gunner
+                    // wants to see where he hit)
+                    s.emit(w.pulver, m, r.to_array(), if optik { 0 } else { 16 })?;
+                    // (a muzzle brake throws a good part of it to the sides)
+                    if !b.w.waffen[0].pfeil() && b.luft.is_none() {
+                        for q in [quer, -quer] {
+                            let o = (x.muendung - r * 0.25 + q * 0.15).to_array();
+                            let d = (q - r * 0.35).to_array();
+                            s.emit(w.blitz, o, d, 8)?;
+                            s.emit(w.pulver, o, d, if optik { 0 } else { 7 })?;
+                        }
                     }
+                    let unten = Vec3::new(x.muendung.x, l.pos.y + 0.5, x.muendung.z);
+                    s.emit(w.boden, unten.to_array(), hoch, if optik { 0 } else { 16 })?;
                 }
-                let unten = Vec3::new(x.muendung.x, l.pos.y + 0.5, x.muendung.z);
-                s.emit(w.boden, unten.to_array(), hoch, if optik { 0 } else { 16 })?;
             }
         }
         if st.schuss.is_some() && st.seit < 0.10 {
-            let k = (1.0 - st.seit / 0.10) as f32;
+            let k = (1.0 - st.seit / 0.10) as f32 * st.schuss.map_or(1.0, |x| (x.kaliber / 88.0).clamp(0.08, 1.3)) as f32;
             let p = rohr.transform_point(Vec3::new(0.0, 0.0, b.muendung + 0.7));
             lichter.push(Light::point(p.to_array(), [1.0, 0.66, 0.32], 420.0 * k, Some(45.0)));
         }
@@ -1053,7 +1292,12 @@ impl Eins {
         if let Some(e) = st.ende {
             let turm = rahmen(b, st, Gruppe::Turm);
             let loch = l.transform_point(Vec3::new(0.0, b.dach, b.turm_z));
-            if e.ende == Ende::Ausgebrannt && !e.wrack {
+            if b.luft.is_some() && !e.wrack {
+                s.emit(w.feuer, auf_deck.to_array(), hoch, n(5, 260.0))?;
+                s.emit(w.rauch, auf_deck.to_array(), hoch, n(3, 55.0))?;
+                s.emit(w.glut, auf_deck.to_array(), hoch, n(4, 30.0))?;
+                lichter.push(Light::point(auf_deck.to_array(), [1.0, 0.55, 0.22], 120.0, Some(26.0)));
+            } else if e.ende == Ende::Ausgebrannt && !e.wrack {
                 let kraft = if e.knall { 420.0 } else { 170.0 };
                 let d = turm.rot.rotate(Vec3::Y).to_array();
                 for x in [b.kuppel[0], -b.kuppel[0]] {
@@ -1115,6 +1359,25 @@ impl Eins {
             }
         }
         self.loecher.retain(|x| x.0 > 0.0);
+        // ---- a helicopter: the air under its rotor drives the dust off in a ring; its hot exhaust
+        if let Some(f) = &b.luft {
+            let k = clamp(1.0 - st.ueber / 16.0, 0.0, 1.0) * clamp((st.rotor[1] - 0.55) / 0.4, 0.0, 1.0) * if st.luft { 1.0 } else { 0.35 };
+            let unten = l.pos.y - st.ueber + 0.2;
+            for i in 0..n(1, 95.0 * k) {
+                let (si, co) = physics::math::sincos(uhr * 61.0 + i as f64 * 2.4);
+                let r = (0.55 + 0.45 * sin(uhr * 17.0 + i as f64).abs()) * f.rotor_r;
+                s.emit(w.wirbel, [l.pos.x + co * r, unten, l.pos.z + si * r], [co, 0.12, si], 1)?;
+            }
+            if st.laeuft {
+                let z = n(0, 14.0);
+                let hinten = l.rot.rotate(Vec3::new(0.0, 0.25, -1.0)).to_array();
+                for p in &f.triebwerk {
+                    s.emit(w.auspuff, l.transform_point(*p).to_array(), hinten, z)?;
+                }
+            }
+            self.rest = rest;
+            return Ok(());
+        }
         // ---- the exhaust and the dust behind the tracks
         if st.laeuft {
             let (a, c) = (n(0, 9.0 + 24.0 * st.gas), n(1, 11.0 * (st.tempo[0].abs().max(st.tempo[1].abs()) - 0.6).clamp(0.0, 8.0)));
@@ -1126,7 +1389,8 @@ impl Eins {
             let ende = b.achsen[0] + 0.5;
             for k in 0..2 {
                 if st.tempo[k].abs() > 0.6 {
-                    let (x, z) = (if k == 0 { b.spur } else { -b.spur }, if st.tempo[k] > 0.0 { -ende } else { ende });
+                    let hier = b.spur_je[b.n() - 1];
+                    let (x, z) = (if k == 0 { hier } else { -hier }, if st.tempo[k] > 0.0 { -ende } else { ende });
                     let d = l.rot.rotate(Vec3::new(0.0, 0.8, if st.tempo[k] > 0.0 { -1.0 } else { 1.0 }));
                     s.emit(w.ketten, l.transform_point(Vec3::new(x, 0.34, z)).to_array(), d.to_array(), c)?;
                 }
@@ -1146,7 +1410,7 @@ impl Teile {
 
 /// where the figure stands in the hatch (its feet, its yaw); None while the lid is shut
 fn kommandant(b: &Bauart, st: &Stand) -> Option<(Vec3, f64)> {
-    if st.luke < 0.35 || st.ende.is_some() {
+    if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() {
         return None;
     }
     let t = turm_iso(b, &st.lage, st.turm);

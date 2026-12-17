@@ -61,6 +61,7 @@ mod bild_verkehr;
 mod bilder;
 mod bilder_verkehr;
 mod frisch;
+mod flug_hud;
 mod fuhrpark;
 mod klang;
 mod ledger;
