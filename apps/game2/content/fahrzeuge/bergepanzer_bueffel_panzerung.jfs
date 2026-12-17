@@ -1,0 +1,51 @@
+// (Experiment) Panzerung und innere Teile des Bergepanzers Büffel (PANZER.md), in Millimetern: die Wanne ein leichter Leopard 2 ohne
+// Verbundpanzerung, der Aufbau aus gewalztem Stahl gegen Maschinenkanonen von vorn und Splitter von überall.  Schürzen und Staukästen sind
+// eingerechnet; Ausleger und Räumschild bewegen sich und zählen nicht.
+let KOERPER = [
+  // ---- das Fahrgestell (dieselben drei Körper für jedes Fahrzeug auf leopard2_fahrwerk.jfs): die Wanne zwischen den Ketten
+  {gruppe: "wanne", art: "zy", von: -0.985, bis: 0.985, punkte: [[-3.460, 0.500], [2.800, 0.500], [3.560, 0.980], [3.700, 1.200], [1.720, 1.680], [-1.200, 1.682], [-3.780, 1.680], [-3.920, 1.160], [-3.800, 0.860]],
+   platten: ["Wannenboden", "Unterbug", "Bugnase", "Bugdach", "Wannendach", "Motordeck", "Heck", "Heck", "Heck unten"], dicke: [25, 70, 90, 45, 20, 18, 25, 25, 20], seite: 45, seitenname: "untere Wannenseite"},
+  // die Kästen über den Ketten mit den leichten Schürzen davor: vorn bis zum Kotflügel, hinten bis zum Triebrad
+  {gruppe: "wanne", art: "zy", von: -1.780, bis: 1.780, punkte: [[0.380, 0.860], [3.120, 0.860], [3.420, 1.020], [3.420, 1.264], [1.720, 1.675], [0.380, 1.676]],
+   platten: ["Kettenraum", "Kettenraum", "Schürze vorn", "Bugdach", "Wannendach", "Kettenraum"], dicke: [12, 12, 15, 35, 20, 15], seite: 38, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.780, bis: 1.780, punkte: [[-2.960, 0.860], [0.380, 0.860], [0.380, 1.676], [-3.780, 1.675], [-3.890, 1.270], [-3.600, 1.120]],
+   platten: ["Kettenraum", "Kettenraum", "Motordeck", "Heck", "Kettenraum", "Kettenraum"], dicke: [12, 15, 18, 20, 12, 12], seite: 35, seitenname: "Wannenseite"},
+  // ---- der Aufbau: in Scheiben, vorn links läuft seine Ecke zurück, außen wird er nach oben schmaler
+  {gruppe: "wanne", art: "zy", von: -0.600, bis: 1.100, punkte: [[-1.100, 1.325], [3.190, 1.325], [2.300, 2.420], [-1.030, 2.420], [-1.100, 2.350]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaudach", "Aufbauheck", "Aufbauheck"], dicke: [20, 65, 18, 25, 25], seite: 35, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 1.100, bis: 1.340, punkte: [[-1.100, 1.400], [2.840, 1.400], [2.840, 1.762], [2.300, 2.420], [-1.030, 2.420], [-1.100, 2.350]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaufront", "Aufbaudach", "Aufbauheck", "Aufbauheck"], dicke: [20, 60, 65, 18, 25, 25], seite: 35, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 1.340, bis: 1.560, punkte: [[-1.100, 1.450], [2.524, 1.450], [2.524, 2.147], [2.300, 2.420], [-1.030, 2.420], [-1.100, 2.350]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaufront", "Aufbaudach", "Aufbauheck", "Aufbauheck"], dicke: [20, 60, 65, 18, 25, 25], seite: 35, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 1.560, bis: 1.700, punkte: [[-1.100, 1.600], [2.277, 1.600], [2.277, 2.200], [-1.100, 2.200]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbauseite", "Aufbauheck"], dicke: [20, 60, 35, 25], seite: 35, seitenname: "Aufbauseite"},
+  // ---- rechts: der Sockel des Krans, dahinter die Staukästen vor der Wand des Aufbaus, die Säule
+  {gruppe: "wanne", art: "zy", von: -1.710, bis: -0.600, punkte: [[1.380, 1.450], [2.865, 1.400], [2.640, 1.970], [1.440, 1.970], [1.380, 1.910]],
+   platten: ["Wannendach", "Kransockel", "Kransockel", "Kransockel", "Kransockel"], dicke: [20, 60, 18, 30, 30], seite: 35, seitenname: "Kransockel"},
+  {gruppe: "wanne", art: "zy", von: -1.690, bis: -0.600, punkte: [[0.360, 1.600], [1.335, 1.600], [1.335, 2.300], [0.360, 2.300]],
+   platten: ["Wannendach", "Staukasten", "Staukasten", "Staukasten"], dicke: [20, 35, 25, 35], seite: 38, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: -1.690, bis: -0.600, punkte: [[-1.065, 1.600], [0.360, 1.600], [0.360, 2.060], [-1.065, 2.060]],
+   platten: ["Wannendach", "Staukasten", "Staukasten", "Staukasten"], dicke: [20, 35, 25, 35], seite: 38, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "xz", von: 1.970, bis: 2.900, punkte: [[-1.400, 1.650], [-1.000, 1.650], [-0.800, 1.850], [-0.800, 2.250], [-1.000, 2.450], [-1.400, 2.450], [-1.600, 2.250], [-1.600, 1.850]],
+   platten: ["Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule"], dicke: [30, 30, 30, 30, 30, 30, 30, 30], seite: 20, seitenname: "Kransäule"},
+  // das Seilfenster der Hauptwinde auf dem Bug
+  {gruppe: "wanne", art: "zy", von: -0.270, bis: 0.270, punkte: [[3.280, 1.270], [3.750, 1.180], [3.750, 1.505], [3.500, 1.505], [3.320, 1.350]],
+   platten: ["Bugdach", "Seilfenster", "Seilfenster", "Seilfenster", "Seilfenster"], dicke: [40, 70, 25, 30, 30], seite: 40, seitenname: "Seilfenster"},
+  // ---- der Ring des Kommandanten mit seinem Deckel, das MG auf dem Bock
+  {gruppe: "turm", art: "xz", von: -0.020, bis: 0.105, punkte: [[-0.180, -0.435], [0.180, -0.435], [0.435, -0.180], [0.435, 0.180], [0.180, 0.435], [-0.180, 0.435], [-0.435, 0.180], [-0.435, -0.180]],
+   platten: ["Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel"], dicke: [25, 25, 25, 25, 25, 25, 25, 25], seite: 18, seitenname: "Kuppel"},
+  {gruppe: "rohr", art: "zy", von: -0.105, bis: 0.240, punkte: [[-0.200, -0.140], [0.330, -0.140], [0.330, 0.070], [-0.200, 0.070]],
+   platten: ["Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Maschinengewehr"},
+]
+let MODULE = [
+  // ---- im Fahrgestell
+  {name: "motor", gruppe: "wanne", lo: [-0.800, 0.600, -2.750], hi: [0.800, 1.580, -1.350]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.850, 0.650, -3.450], hi: [0.850, 1.350, -2.800]},
+  {name: "tank", gruppe: "wanne", lo: [1.060, 1.300, -3.000], hi: [1.680, 1.640, -0.600]},
+  {name: "tank", gruppe: "wanne", lo: [-1.680, 1.300, -3.000], hi: [-1.060, 1.640, -0.600]},
+  // ---- im Aufbau: die Kisten mit den Gurten des MGs und den Nebelwurfkörpern, der Ring, das MG, die Winkelspiegel des Fahrers
+  {name: "munition", gruppe: "wanne", lo: [1.020, 1.720, 0.620], hi: [1.440, 2.020, 1.040], abblasen: true},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.300, -0.015, -0.300], hi: [0.300, 0.050, 0.300]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.040, -0.080, -0.180], hi: [0.040, 0.060, 0.310]},
+  {name: "optik", gruppe: "wanne", lo: [-0.320, 2.280, 2.050], hi: [0.220, 2.400, 2.290]},
+]

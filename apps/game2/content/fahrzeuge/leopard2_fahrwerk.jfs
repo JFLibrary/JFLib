@@ -1,0 +1,156 @@
+// (Experiment) Das Fahrgestell des Leopard 2 ohne Turm, für die Fahrzeuge, die darauf gebaut sind (Bergepanzer Büffel, Brückenleger Leguan).  Es
+// nimmt alles aus leopard_wanne.jfs und leopard_fahrwerk.jfs und ändert dort nichts; dazu kommen nur die leichten Schürzen vorn (statt der
+// schweren Module des Kampfpanzers) mit den Klappen darüber.  Sein Wrack: leopard2_fahrwerk_wrack.jfs.
+//
+// Was ein Fahrzeug daraus nimmt (der Bezug ist der der Wanne: Boden y = 0, vorn +z, +x links):
+//   teile(ohne, loecher)   alles, was fest an der Wanne sitzt: Teile {m, mat, name}, Namen "wanne ...".  ohne: eine Liste von Anfängen der Namen, was
+//                          wegbleibt; loecher: Körper, die aus dem Wannenkörper geschnitten werden (eine Luke, ein Schacht)
+//   laufrad(art, gummi), treibrad(), leitrad(gummi), stuetzrolle(), glied(gummi), schwinge(), antenne()
+//                          die Gruppen des Laufwerks, wie PANZER.md sie nennt: geradewegs in die Map T des Hauptskripts (T.glied = glied)
+//   pruefe(M)              ruft das Hauptskript mit seiner NAME_masse.jfs: sie muss die Zahlen des Laufwerks genau so haben wie leopard_masse.jfs
+//                          (der Abschnitt "Laufwerk" und "Kette" wird abgeschrieben, von ACHSEN_Z bis STUETZROLLEN, dazu KRANZ)
+//   dach(z), auf_bug(m, x, z), am_heck(m, x, y)   die Höhe des Daches bei z; ein Teil von y = 0 auf das schräge Bugdach; eins aus der xy-Ebene
+//                          an die Heckplatte
+//   Maße: YD = 1.680 das Dach (eben von z = KNICK = 1.720 bis -3.780), davor das Bugdach bis BUG = [3.700, 1.200] (z, y); WU = 0.985 die halbe Breite
+//   zwischen den Ketten, WO = 1.720 die der Kästen darüber, YU = 0.500 der Boden, YS = 1.270 die Unterseite der Kästen, bis SCH = 1.788 stehen
+//   die Schürzen; die Ketten reichen von x = 1.075 bis 1.710, vorn bis z = 3.49, hinten bis -3.61; Abluft durch das Heck (y 1.25 bis 1.63)
+// Die Materialien: leopard_material.jfs (leopard_...: all() rufen) und panzer_material.jfs.
+//
+// Die Namen, nach denen ein Fahrzeug weglässt ("wanne" davor, " l" links, " r" rechts; ein Anfang nimmt alles mit, was so beginnt: "wanne schaekel"
+// auch "wanne schaekel hinten"):
+//   vorn    scheinwerfer (bei x = +-1.25, z = 3.17), naehte (des Bugs), zughaken, schaekel, hebeoesen (z = 2.86 und 2.40), kotfluegel, lappen vorn
+//   Seiten  schuerze, halter (l0 bis l4 von der Mitte nach hinten, vorn0 l bis vorn3 l von vorn), klappen, klappen beschlag, klappen vorn, lappen hinten, kanten
+//   Deck    motorklappe, schottklappe (z = -1.44 bis -1.21), gitter (z = -2.52 bis -1.52, |x| = 0.76 bis 1.40), luefter (um |x| = 0.66, z = -3.13), tankdeckel,
+//           deck naehte, seil (an den Kanten des Daches, z = 0.23 bis -3.47), brechstange, stiele, koepfe, klammern (Werkzeug neben den Gittern)
+//   hinten  abluft, schlusslicht, kupplung, haken, schaekel hinten, sprechstelle, leitlicht, heck naehte
+//   sonst   koerper, lager, anschlaege
+// Nicht dabei, weil es zum Kampfpanzer gehört: Fahrerhaube, Schneegreifer, Nasenmodul, Kamera, Seitenmodule, ABC- und Staudeckel, Schutzring.
+//
+// Die Panzerung des Fahrgestells: die ersten drei Körper in bergepanzer_bueffel_panzerung.jfs und dort motor, getriebe, die zwei tanks (abschreiben:
+// das Spiel liest die Datei jedes Fahrzeugs für sich).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let ML = import("leopard_masse.jfs")
+let f = import("leopard_fahrwerk.jfs")
+let wa = import("leopard_wanne.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let schraube = wz.schraube
+
+// ---- Maße und Farben
+let YD = wa.YD
+let YU = wa.YU
+let YS = wa.YS
+let WU = wa.WU
+let WO = wa.WO
+let KNICK = wa.KNICK
+let BUG = wa.BUG
+let NEIGUNG = wa.NEIGUNG
+let LUEFTER = wa.LUEFTER
+let SCH = 1.788
+let TARN = f.TARN
+let GRUEN = f.GRUEN
+let STAHL = f.STAHL
+let DUNKEL = f.DUNKEL
+let GUMMI = f.GUMMI
+let LAPPEN = f.LAPPEN
+let HOLZ = f.HOLZ
+let WEISS = f.WEISS
+
+let dach = wa.dach
+let auf_bug = wa.auf_bug
+let am_heck = wa.am_heck
+let koerper = wa.koerper
+let schaekel = wa.schaekel
+let gitter = wa.gitter
+let luefter_gitter = wa.luefter_gitter
+let winkelspiegel = wa.winkelspiegel
+
+// ---- das Laufwerk
+let laufrad = f.laufrad
+let treibrad = f.treibrad
+let leitrad = f.leitrad
+let stuetzrolle = f.stuetzrolle
+let glied = f.glied
+let schwinge = f.schwinge
+let antenne = wa.antenne
+
+/// die Zahlen des Laufwerks in der NAME_masse.jfs eines Fahrzeugs: dieselben wie beim Leopard
+fn pruefe(M) {
+  let gleich = fn(a, b, n) { assert(a == b, "${M.NAME}: ${n} muss wie in leopard_masse.jfs sein") }
+  assert(len(M.ACHSEN_Z) == 7 && len(M.STUETZROLLEN) == 4, "${M.NAME}: sieben Laufrollen, vier Stützrollen")
+  for i in 0..7 { gleich(M.ACHSEN_Z[i], ML.ACHSEN_Z[i], "ACHSEN_Z") }
+  for i in 0..4 { for k in 0..3 { gleich(M.STUETZROLLEN[i][k], ML.STUETZROLLEN[i][k], "STUETZROLLEN") } }
+  for k in 0..2 { gleich(M.TRIEB[k], ML.TRIEB[k], "TRIEB"); gleich(M.LEIT[k], ML.LEIT[k], "LEIT") }
+  for q in [[M.ROLLE_R, ML.ROLLE_R, "ROLLE_R"], [M.ROLLE_Y, ML.ROLLE_Y, "ROLLE_Y"], [M.SPUR, ML.SPUR, "SPUR"], [M.ARM, ML.ARM, "ARM"], [M.ARM_X, ML.ARM_X, "ARM_X"], [M.ARM_Y, ML.ARM_Y, "ARM_Y"], [M.GLIEDER, ML.GLIEDER, "GLIEDER"],
+    [M.TEILUNG, ML.TEILUNG, "TEILUNG"], [M.KETTENBREITE, ML.KETTENBREITE, "KETTENBREITE"], [M.BOLZEN_Y, ML.BOLZEN_Y, "BOLZEN_Y"], [M.AUF_ROLLE, ML.AUF_ROLLE, "AUF_ROLLE"], [M.DURCHHANG, ML.DURCHHANG, "DURCHHANG"], [M.ZAEHNE, ML.ZAEHNE, "ZAEHNE"], [M.LEIT_R, ML.LEIT_R, "LEIT_R"]] { gleich(q[0], q[1], q[2]) }
+}
+
+// ---- die leichten Schürzen vorn: dasselbe Blech wie hinten, bis zum Kotflügel
+
+/// die Stöße der vorderen Schürzen von vorn nach hinten; hinten schließt die Schürze l0 an
+let VORN_Z = [3.420, 2.745, 1.955, 1.165, 0.375]
+
+/// eine vordere Schürze (0 bis 3 von vorn), links -> [Blech mit Sicken, Gummi, Schrauben, Halter] wie schuerze in leopard_wanne.jfs
+fn schuerze_vorn(k) {
+  if k > 0 { return [m.move(0, 0, VORN_Z[k] - wa.SCH_Z[1]) for m in wa.schuerze(1)] }
+  let z0 = VORN_Z[1] + 0.005
+  let z1 = VORN_Z[0]
+  let o = fn(z) { return math.min(1.400, dach(z) - 0.014) }
+  let b = [zy([[z0, 0.860], [3.120, 0.860], [z1, 1.020], [z1, o(z1)], [2.880, 1.400], [z0, 1.400]], 1.756, 1.776).bevel(0.004, 1),
+    zy([[z0 + 0.020, 1.355], [2.870, 1.355], [z1 - 0.020, o(z1 - 0.02) - 0.042], [z1 - 0.020, o(z1 - 0.02) - 0.014], [2.878, 1.385], [z0 + 0.020, 1.385]], 1.770, 1.786)]
+  for z in [z0 + 0.130, (z0 + z1) / 2 - 0.020] { b.push(kiste(1.770, 0.900, z - 0.020, 1.788, o(z) - 0.050, z + 0.020).bevel(0.005, 1)) }
+  let g = zy([[z0 + 0.006, 0.775], [3.125, 0.775], [z1 - 0.004, 0.935], [z1 - 0.004, 1.035], [3.112, 0.875], [z0 + 0.006, 0.875]], 1.758, 1.772)
+  let s = [schraube(0.013, 0.012).rotate_z(-90).move(1.784, o(z) - 0.030, z) for z in [z0 + 0.060, z0 + 0.340, z1 - 0.070]]
+  let h = [kiste(1.700, o(z) - 0.065, z - 0.035, 1.760, o(z) - 0.015, z + 0.035).bevel(0.006, 1) for z in [z0 + 0.120, z1 - 0.140]]
+  return [geom.merge(b), g, geom.merge(s), geom.merge(h)]
+}
+
+/// die Klappen der Kästen über den vorderen Schürzen, links -> [Deckel, Beschlag]
+fn klappen_vorn() {
+  let d = []
+  let v = []
+  for q in [[0.340, 1.000], [1.060, 1.700]] {
+    d.push(kiste(WO - 0.004, 1.425, q[0], WO + 0.012, 1.640, q[1]).bevel(0.005, 1))
+    for z in [q[0] + 0.130, q[1] - 0.130] {
+      v.push(geom.cylinder(0.010, 0.09, 8).rotate_x(90).move(WO + 0.014, 1.632, z - 0.045))
+      v.push(kiste(WO + 0.008, 1.440, z - 0.020, WO + 0.022, 1.490, z + 0.020).bevel(0.004, 1))
+    }
+  }
+  return [geom.merge(d), geom.merge(v)]
+}
+
+// ---- alles Feste
+
+/// was nur der Kampfpanzer hat
+let _PANZER = ["wanne koerper", "wanne fahrer", "wanne greifer", "wanne nasenmodul", "wanne kamera", "wanne modul", "wanne band", "wanne abc", "wanne staudeckel", "wanne schutzring"]
+
+fn _beginnt(name, mit) {
+  for n in mit { if name.starts_with(n) { return true } }
+  return false
+}
+
+fn teile(ohne = [], loecher = []) {
+  let t = []
+  let add = fn(m, mat, name) { if !_beginnt("wanne ${name}", ohne) { t.push(teil(m, mat, "wanne ${name}")) } }
+  add(koerper(loecher), TARN, "koerper")
+  for p in wa.wanne() { if !_beginnt(p.name, _PANZER) && !_beginnt(p.name, ohne) { t.push(p) } }
+  for s in [1, -1] {
+    let n = s > 0 ? "l" : "r"
+    let sp = fn(m) { return s > 0 ? m : m.mirror("x") }
+    for k in 0..4 {
+      let m = schuerze_vorn(k)
+      add(sp(m[0]), TARN, "schuerze vorn${k} ${n}")
+      add(sp(m[1]), LAPPEN, "schuerze vorn${k} ${n} gummi")
+      add(sp(m[2]), GRUEN, "schuerze vorn${k} ${n} schrauben")
+      add(sp(m[3]), GRUEN, "halter vorn${k} ${n}")
+    }
+    let d = klappen_vorn()
+    add(sp(d[0]), TARN, "klappen vorn ${n}")
+    add(sp(d[1]), STAHL, "klappen vorn beschlag ${n}")
+  }
+  return t
+}
