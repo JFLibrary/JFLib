@@ -245,6 +245,27 @@ const GEPARD: Werte = Werte {
     ..LEOPARD
 };
 
+/// a gun that throws over the hills: on the map one shows it a place; thin steel, it keeps away from the others
+const PZH_2000: Werte = Werte {
+    masse: 55_800.0,
+    vor: 16.7,
+    zurueck: 3.3,
+    anzug: 2.2,
+    kraft: 12.6,
+    wenden: 0.58,
+    drehzahl: [650.0, 2700.0],
+    turm_tempo: 14.0 * GRAD,
+    turm_auf: 0.7,
+    rohr_tempo: 9.0 * GRAD,
+    rohr_auf: 0.7,
+    rohr: [-2.5 * GRAD, 65.0 * GRAD],
+    zoom: [2.0, 4.0, 8.0],
+    zoom_tempo: [0.5, 0.25, 0.12],
+    haubitze: true,
+    waffen: &[PZH_155],
+    ..LEOPARD
+};
+
 // ---- on wheels (wenden has no meaning: they steer)
 
 const BOXER: Werte = Werte {
@@ -509,6 +530,7 @@ arten! {
     Mi24 "mi_24" "Mi-24" "In die Mi-24 steigen" 0 MI_24;
     Mi28N "mi_28n" "Mi-28N" "In die Mi-28N steigen" 1 MI_28N;
     Gepard "flakpanzer_gepard" "Gepard" "In den Gepard steigen" 0 GEPARD;
+    Pzh2000 "pzh_2000" "PzH 2000" "In die PzH 2000 steigen" 0 PZH_2000;
 }
 
 impl Art {

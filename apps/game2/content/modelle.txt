@@ -121,6 +121,9 @@ mi_28n_wrack2 fahrzeuge/mi_28n.jfs teile=1 zustand=ausgebrannt
 flakpanzer_gepard fahrzeuge/flakpanzer_gepard.jfs teile=1
 flakpanzer_gepard_wrack1 fahrzeuge/flakpanzer_gepard.jfs teile=1 zustand=beschaedigt
 flakpanzer_gepard_wrack2 fahrzeuge/flakpanzer_gepard.jfs teile=1 zustand=ausgebrannt
+pzh_2000 fahrzeuge/pzh_2000.jfs teile=1
+pzh_2000_wrack1 fahrzeuge/pzh_2000.jfs teile=1 zustand=beschaedigt
+pzh_2000_wrack2 fahrzeuge/pzh_2000.jfs teile=1 zustand=ausgebrannt
 # die Leute der Stadt, je in drei Stufen (src/bild_leute.rs)
 leute_arbeiter leute/leute.jfs art=arbeiter
 leute_buerger leute/leute.jfs art=buerger
