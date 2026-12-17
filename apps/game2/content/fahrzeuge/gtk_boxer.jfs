@@ -1,0 +1,43 @@
+// (Experiment) Der GTK Boxer A2 als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// gelenk_..., auf, lenkung).  Das Fahrmodul (boxer_fahrmodul*.jfs) trägt auch andere Module; was dieses Fahrzeug ausmacht, steht in gtk_boxer_*.jfs.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let bm = import("boxer_fahrmodul_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("gtk_boxer_masse.jfs")
+let f = import("boxer_fahrmodul.jfs")
+let mo = import("gtk_boxer_modul.jfs")
+let st = import("gtk_boxer_station.jfs")
+let wr = import("gtk_boxer_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+bm.all()
+
+// das Fahrmodul rechnet mit denselben Achsen wie das Spiel
+for i in 0..4 { assert(f.AZ[i] == M.ACHSEN_Z[i] && f.R == M.ROLLE_R && f.SPUR == M.SPUR_JE[i], "gtk_boxer_masse.jfs und boxer_fahrmodul.jfs: verschiedene Achsen") }
+
+fn gelenk(n) {
+  if n == "rampe" { return mo.rampe() }
+  if n == "fahrerluke" { return f.fahrerluke() }
+  return mo.dachluke(n == "dachluke l" ? 1 : -1)
+}
+
+// der Deckel des Kommandanten liegt auf seinem Ring im Dach, das Blatt der Tür in der Rampe, die Haube des Fahrers trägt seinen Deckel
+model.allow("luke *", "wanne *", 0.03)
+
+let T = {wanne: fn() { return f.teile() + mo.teile() }, turm: st.turm, rohr: st.rohr, lauf: st.lauf, luke: mo.luke, antenne: mo.antenne, laufrad: f.laufrad, schwinge: f.schwinge, gelenk: gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "GTK Boxer A2", {antrieb: "rad", luke_an: "wanne"})
+bau.kameras(M, 7.4)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("heck_offen", [-2.2, 2.4, -8.4], [0.0, 1.35, -3.0], 42)
+kam("innen", [0.10, 2.05, -3.60], [-0.10, 1.65, 0.0], 70)
+kam("station", [2.3, 3.7, 2.4], [0.40, 2.75, 0.30], 34)
+kam("station_r", [-1.6, 3.6, 2.2], [0.30, 2.75, 0.30], 34)
+kam("flanke_r", [-7.2, 2.2, 0.4], [0.0, 1.45, -0.3], 44)
+kam("unten", [2.8, 0.35, 5.6], [0.0, 0.95, 1.6], 50)
+kam("daneben", [6.6, 1.9, 1.6], [4.2, 0.35, -0.6], 34)
+kam("fahrer", [-2.6, 3.5, 3.9], [-0.45, 2.15, 1.75], 34)
+model.budget(700000)

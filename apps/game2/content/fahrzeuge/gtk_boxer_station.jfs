@@ -1,0 +1,97 @@
+// (Experiment) Die ferngesteuerte Waffenstation des GTK Boxer (im Stil der FLW 200) mit dem 12,7-mm-MG: turm der Drehkranz mit Gabel und
+// Nebelwerfern, rohr die Wiege mit Waffe, Munitionskasten und Visier, lauf das Rohr (PANZER.md sagt, in welchem Bezug).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let f = import("boxer_fahrmodul.jfs")
+let M = import("gtk_boxer_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let GRUEN = f.GRUEN
+let SCHWARZ = f.SCHWARZ
+let STAHL = f.STAHL
+let ZY = M.ZAPFEN[0]
+
+/// ein Nebelwurfbecher, die Achse nach +z, der Boden bei z = -0,075 -> [Becher, Kappe]
+fn becher() {
+  return [um_z([[0, -0.080], [0.036, -0.080], [0.041, -0.070], [0.041, 0.000], [0.045, 0.005], [0.045, 0.105], [0.037, 0.105], [0.037, 0.092], [0, 0.092]], 16, 35),
+    um_z([[0, 0.090], [0.038, 0.090], [0.034, 0.102], [0, 0.105]], 14, 35)]
+}
+
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  // der Kranz mit seinen Schrauben, der Drehteller, die Platte der Gabel
+  add(geom.lathe([[0, -0.004], [0.300, -0.004], [0.300, 0.024], [0.284, 0.034], [0.262, 0.036], [0.254, 0.066], [0.225, 0.076], [0, 0.076]], 44, 32), GRUEN, "kranz")
+  add(wz.kranz_y(16, 0.283, 0.030, 0.009, 0.012), STAHL, "kranz schrauben")
+  add(geom.prism([[-0.195, -0.150], [0.195, -0.150], [0.195, 0.080], [0.120, 0.160], [-0.120, 0.160], [-0.195, 0.080]], 0.052).bevel(0.010, 1).move(0, 0.070, 0), GRUEN, "platte")
+  // zwei Arme, oben die Lager
+  for s in [1, -1] {
+    let n = s > 0 ? "l" : "r"
+    let arm = f.zwischen([[s * 0.128, 0.110, -0.115], [s * 0.168, 0.110, -0.115], [s * 0.168, 0.110, 0.105], [s * 0.128, 0.110, 0.105]], [[s * 0.128, ZY + 0.030, -0.048], [s * 0.168, ZY + 0.030, -0.048], [s * 0.168, ZY + 0.030, 0.048], [s * 0.128, ZY + 0.030, 0.048]])
+    let l = um_x([[0, 0.122], [0.058, 0.122], [0.058, 0.172], [0.046, 0.180], [0, 0.180]], 22, 35).move(0, ZY, 0)
+    add(geom.merge(arm, s > 0 ? l : l.mirror("x")), GRUEN, "arm ${n}")
+    let k = wz.kranz_x(6, 0.036, 0.178, 0.006, 0.007).move(0, ZY, 0)
+    add(s > 0 ? k : k.mirror("x"), STAHL, "arm schrauben ${n}")
+  }
+  // links am Arm der Höhenantrieb, hinten die Kabel in den Kranz
+  add(geom.merge(kiste(0.166, 0.160, -0.075, 0.250, 0.275, 0.060).bevel(0.012, 1), um_x([[0, 0.0], [0.034, 0.0], [0.034, 0.060], [0, 0.060]], 16, 30).move(0.245, 0.215, -0.010)), GRUEN, "antrieb")
+  add(geom.merge([rohr_durch(0.010, [[x, 0.110, -0.120], [x * 1.1, 0.150, -0.185], [x * 1.2, 0.090, -0.225], [x * 1.1, 0.050, -0.205]], 8) for x in [-0.070, -0.030, 0.050]]), "boxer_gummi", "kabel")
+  // zweimal vier Nebelwurfbecher auf ihren Konsolen
+  let b = []
+  let d = []
+  let w = becher()
+  for q in M.NEBEL {
+    let hin = fn(m) { return m.rotate_x(-q[4]).rotate_y(q[3]).move(q[0], q[1], q[2]) }
+    b.push(hin(w[0]))
+    d.push(hin(w[1]))
+  }
+  add(geom.merge(b), GRUEN, "nebelbecher")
+  add(geom.merge(d), "boxer_gummi", "nebelkappen")
+  for s in [1, -1] {
+    let m = geom.prism([[0.100, 0.130], [0.180, 0.060], [0.262, 0.060], [0.290, 0.150], [0.215, 0.255], [0.130, 0.300]], 0.020).bevel(0.005, 1).move(0, 0.070, 0)
+    add(s > 0 ? m : m.mirror("x"), GRUEN, "nebelkonsole ${s > 0 ? "l" : "r"}")
+  }
+  return t
+}
+
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  // die Wiege: die Wanne unter der Waffe, die Zapfen, vorn die Schelle
+  add(geom.merge(kiste(-0.090, -0.098, -0.235, 0.090, -0.062, 0.400).bevel(0.008, 1), kiste(-0.090, -0.098, -0.180, -0.074, 0.040, 0.300).bevel(0.006, 1), kiste(0.074, -0.098, -0.180, 0.090, 0.040, 0.300).bevel(0.006, 1),
+    um_x([[0, -0.132], [0.040, -0.132], [0.040, -0.085], [0, -0.085]], 18, 30), um_x([[0, 0.085], [0.040, 0.085], [0.040, 0.132], [0, 0.132]], 18, 30), kiste(-0.050, -0.070, 0.350, 0.050, -0.026, 0.396).bevel(0.008, 1)), GRUEN, "wiege")
+  // das MG: Gehäuse, Deckel, Bodenstück, Spannhebel, der durchbrochene Mantel vor dem Gehäuse
+  add(geom.merge(kiste(-0.052, -0.066, -0.270, 0.052, 0.062, 0.290).bevel(0.008, 1), kiste(-0.046, 0.056, -0.120, 0.046, 0.084, 0.230).bevel(0.010, 1), kiste(-0.042, -0.050, -0.306, 0.042, 0.048, -0.262).bevel(0.008, 1),
+    kiste(-0.074, -0.020, -0.060, -0.050, 0.010, 0.120).bevel(0.004, 1), um_x([[0, -0.072], [0.012, -0.072], [0.012, -0.050], [0, -0.050]], 10).move(0, -0.005, -0.030),
+    um_z([[0, 0.28], [0.040, 0.28], [0.040, 0.305], [0.034, 0.312], [0.034, 0.560], [0.029, 0.568], [0, 0.568]], 18, 35)), SCHWARZ, "mg")
+  let lo = []
+  for k in 0..5 { for a in [0, 60, 120, 180, 240, 300] { lo.push(geom.cylinder(0.0095, 0.003, 8).move(0, 0.0325, 0.350 + k * 0.045).rotate_z(a + (k % 2) * 30)) } }
+  add(geom.merge(lo), "panzer_dunkel", "mg loecher")
+  // rechts der Munitionskasten am Träger, der Gurt läuft in seiner Führung über den Arm
+  add(geom.merge(kiste(-0.395, -0.165, -0.175, -0.195, 0.095, 0.185).bevel(0.012, 1), kiste(-0.403, 0.090, -0.183, -0.187, 0.106, 0.193).bevel(0.004, 1), kiste(-0.399, -0.060, -0.120, -0.393, 0.040, 0.130).bevel(0.002, 1), kiste(-0.200, -0.090, 0.235, -0.080, -0.060, 0.290).bevel(0.005, 1), kiste(-0.215, -0.120, 0.180, -0.185, -0.040, 0.290).bevel(0.006, 1)), GRUEN, "kasten")
+  let g = [[-0.290, 0.100, 0.045], [-0.275, 0.128, 0.045], [-0.180, 0.136, 0.045], [-0.085, 0.100, 0.045], [-0.050, 0.060, 0.045]]
+  add(geom.sweep(profile.rect(0.016, 0.095), g, false, 60), GRUEN, "gurtfuehrung")
+  add(geom.merge([kiste(-0.260, 0.112, 0.000, -0.244, 0.140, 0.090), kiste(-0.150, 0.120, 0.000, -0.134, 0.144, 0.090)]), STAHL, "gurtfuehrung schellen")
+  add(geom.merge([schraube(0.009, 0.008).rotate_z(90).move(-0.394, y, z) for y in [-0.125, 0.065] for z in [-0.140, 0.150]]), STAHL, "kasten schrauben")
+  // links das Visier: Tagkamera, Wärmebild, Entfernungsmesser hinter ihren Fenstern, darüber die Blende
+  add(geom.merge(kiste(0.188, -0.072, -0.150, 0.336, 0.130, 0.205).bevel(0.014, 1), kiste(0.180, 0.124, -0.150, 0.344, 0.138, 0.262).bevel(0.004, 1), kiste(0.180, -0.040, 0.196, 0.188, 0.130, 0.250).bevel(0.003, 1), kiste(0.336, -0.040, 0.196, 0.344, 0.130, 0.250).bevel(0.003, 1),
+    kiste(0.086, -0.045, -0.080, 0.196, -0.015, 0.110).bevel(0.006, 1)), GRUEN, "visier")
+  add(geom.merge(um_z([[0.036, 0.200], [0.047, 0.200], [0.047, 0.216], [0.036, 0.216]], 22, 30).move(0.262, 0.030, 0), um_z([[0.020, 0.200], [0.028, 0.200], [0.028, 0.214], [0.020, 0.214]], 18, 30).move(0.216, 0.098, 0), um_z([[0.017, 0.200], [0.024, 0.200], [0.024, 0.212], [0.017, 0.212]], 16, 30).move(0.306, 0.098, 0)), SCHWARZ, "visier ringe")
+  add(geom.merge(um_z([[0, 0.198], [0.037, 0.198], [0.034, 0.209], [0, 0.212]], 20, 40).move(0.262, 0.030, 0), um_z([[0, 0.198], [0.021, 0.198], [0.019, 0.208], [0, 0.210]], 16, 40).move(0.216, 0.098, 0), um_z([[0, 0.198], [0.018, 0.198], [0.016, 0.206], [0, 0.208]], 14, 40).move(0.306, 0.098, 0)), f.OPTIK, "visier glas")
+  add(geom.merge(rohr_durch(0.007, [[0.240, 0.060, -0.146], [0.240, 0.060, -0.185], [0.150, 0.000, -0.215], [0.100, -0.070, -0.190]], 8), rohr_durch(0.006, [[0.290, 0.020, -0.146], [0.290, 0.020, -0.175], [0.180, -0.030, -0.205], [0.100, -0.080, -0.180]], 8)), "boxer_gummi", "kabel")
+  return t
+}
+
+/// das Rohr: die schwere Ausführung, vorn der Mündungsfeuerdämpfer
+fn lauf() {
+  let L = M.MUENDUNG
+  return [teil(um_z([[0, 0.40], [0.0240, 0.40], [0.0235, 0.620], [0.0190, L - 0.150], [0.0190, L - 0.130], [0.0250, L - 0.120], [0.0250, L - 0.095], [0.0200, L - 0.088], [0.0240, L], [0.0150, L], [0.0110, L - 0.012], [0, L - 0.012]], 18, 35), SCHWARZ, "lauf rohr"),
+    teil(um_z([[0, L - 0.013], [0.0115, L - 0.013], [0.0115, L - 0.009], [0, L - 0.009]], 12, 30), "panzer_dunkel", "lauf seele"),
+    teil(geom.merge(um_z([[0.018, 0.600], [0.0290, 0.600], [0.0290, 0.625], [0.018, 0.625]], 16, 30), rohr_durch(0.006, [[-0.020, 0.015, 0.615], [-0.062, 0.032, 0.600], [-0.062, 0.032, 0.700], [-0.018, 0.014, 0.715]], 6)), STAHL, "lauf griff")]
+}
