@@ -237,7 +237,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     if s.gefecht.is_some() {
         return;
     }
-    const ROT: [(&str, usize); 6] = [("t_90m", 3), ("t_64bv", 3), ("bmp_3", 3), ("ka_52", 1), ("mi_28n", 1), ("mi_24", 1)];
+    const ROT: [(&str, usize); 4] = [("t_90m", 5), ("bmp_3", 4), ("ka_52", 2), ("mi_28n", 2)];
     let y = LAGER_Y + 0.02;
     let (mut am_boden, mut luft, mut blau, mut rot) = (0usize, 0usize, 0usize, 0usize);
     let frei = |s: &Spiel, x: f64, z: f64| s.karte.as_ref().map_or([x, z], |m| m.gelaende.freier_platz(x, z));

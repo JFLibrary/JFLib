@@ -112,6 +112,9 @@ lkw_man_hx_wrack2 fahrzeuge/lkw_man_hx.jfs teile=1 zustand=ausgebrannt
 bmp_3 fahrzeuge/bmp_3.jfs teile=1
 bmp_3_wrack1 fahrzeuge/bmp_3.jfs teile=1 zustand=beschaedigt
 bmp_3_wrack2 fahrzeuge/bmp_3.jfs teile=1 zustand=ausgebrannt
+mi_24 fahrzeuge/mi_24.jfs teile=1
+mi_24_wrack1 fahrzeuge/mi_24.jfs teile=1 zustand=beschaedigt
+mi_24_wrack2 fahrzeuge/mi_24.jfs teile=1 zustand=ausgebrannt
 # die Leute der Stadt, je in drei Stufen (src/bild_leute.rs)
 leute_arbeiter leute/leute.jfs art=arbeiter
 leute_buerger leute/leute.jfs art=buerger

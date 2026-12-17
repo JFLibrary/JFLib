@@ -399,6 +399,22 @@ const AH_64E: Werte = Werte {
     ..KA_52
 };
 
+/// the oldest and the fastest straight ahead, heavy in a bend: a gun of four barrels, room for eight soldiers
+const MI_24: Werte = Werte {
+    masse: 11_200.0,
+    vor: 86.0,
+    zurueck: 18.0,
+    anzug: 6.1,
+    kraft: 10.5,
+    wenden: 1.0,
+    turm_tempo: 60.0 * GRAD,
+    rohr_tempo: 50.0 * GRAD,
+    schwenk: 60.0 * GRAD,
+    rohr: [-60.0 * GRAD, 20.0 * GRAD],
+    waffen: &[YAKB_127, RAKETE_80, STURM],
+    ..KA_52
+};
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -451,6 +467,7 @@ arten! {
     Ah64E "ah_64e_apache" "AH-64E Apache" "In den Apache steigen" 0 AH_64E;
     LkwHx "lkw_man_hx" "LKW HX" "In den LKW steigen" 0 LKW_HX;
     Bmp3 "bmp_3" "BMP-3" "In den BMP-3 steigen" 1 BMP_3;
+    Mi24 "mi_24" "Mi-24" "In die Mi-24 steigen" 0 MI_24;
 }
 
 impl Art {

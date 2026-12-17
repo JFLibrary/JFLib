@@ -280,7 +280,13 @@ pub struct Ki {
     heil: f64,
     winkel: f64,
     dort: f64,
+    /// how long it has been in this fight (a helicopter waits behind the others at first)
+    dabei: f64,
 }
+
+/// a fight of so many is the tanks' for this long (s)
+const WARTEN: f64 = 85.0;
+const VIELE: usize = 8;
 
 impl Ki {
     pub fn neu(nr: usize) -> Ki {
@@ -310,6 +316,7 @@ impl Ki {
             radar: false,
             heil: 1.0,
             winkel: nr as f64 * 2.4,
+            dabei: 0.0,
             dort: 0.0,
         }
     }
@@ -345,7 +352,7 @@ impl Ki {
             }
             let d = weite(z.lage.pos, auge);
             // (what flies is seen from farther, with a radar from farther still)
-            let sicht = if z.luft { if self.radar { 2200.0 } else { 900.0 } } else { SICHT };
+            let sicht = if z.luft { if self.radar { 1400.0 } else { 900.0 } } else { SICHT };
             let d = if z.luft && self.radar { 0.3 * d } else { d };
             if d > sicht || best.is_some_and(|x| d * if Some(i) == self.ziel { 0.6 } else { 1.0 } >= x.0) {
                 continue;
@@ -489,7 +496,7 @@ impl Ki {
         // (a missile flies there by itself once it has seen its target for a moment)
         if w.flug == Flug::Lenk {
             a.richten = Some(im_rumpf(l, punkt - zapfen));
-            a.feuer = p.fang.is_some_and(|f| f.0 == nr && f.1 >= FANG) && p.geladen() >= 1.0 && self.gesehen > 3.0 && (b.uhr + 47 * self.nr as u64).is_multiple_of(280);
+            a.feuer = p.fang.is_some_and(|f| f.0 == nr && f.1 >= FANG) && p.geladen() >= 1.0 && self.gesehen > 3.0 && (b.uhr + 47 * self.nr as u64).is_multiple_of(if p.flug.is_some() { 600 } else { 280 });
             return a;
         }
         let dt = game::camera::wrap_angle(soll[0] - p.turm).abs();
@@ -557,6 +564,12 @@ impl Ki {
             }
         }
         let boden = l.pos.y - f.ueber;
+        // ---- among many the tanks begin: it hangs low where it is, until its time has come or somebody has hit it
+        self.dabei += DT;
+        if b.ziele.len() >= VIELE && self.dabei < WARTEN + 9.0 * (self.nr % 4) as f64 && self.blick.is_none() && p.schaden.struktur >= 1.0 {
+            a.hoch = if f.ueber < 9.0 { 1 } else if f.ueber > 14.0 { -1 } else { 0 };
+            return a;
+        }
         let Some(i) = self.ziel else {
             // (nobody left: it stays up there)
             a.hoch = i8::from(f.ueber < 40.0);
