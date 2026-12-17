@@ -1121,6 +1121,8 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
                         (render3d::HDR_WGSL, &[("VS_HDR", "vs_hdr"), ("FS_AO", "fs_ao"), ("FS_AO_BLUR", "fs_ao_blur"), ("FS_COMPOSE", "fs_compose"), ("FS_DOWN0", "fs_down0"),
                                                ("FS_DOWN", "fs_down"), ("FS_UP", "fs_up"), ("FS_FINAL", "fs_final"), ("CS_HISTOGRAM", "cs_histogram"),
                                                ("CS_EXPOSURE", "cs_exposure")][..]),
+                        // (GAME2 engine wave 1) plants as fields
+                        (render3d::PLANTS_WGSL, &PLANT_ENTRIES[..]),
                         // (GAME2 wave 5) the anti-aliasing over time
                         (render3d::TEMPORAL_WGSL, &[("VS_MOTION", "vs_motion"), ("FS_MOTION", "fs_motion"), ("FS_RESOLVE", "fs_resolve"), ("FS_SHARPEN", "fs_sharpen")][..])] {
         match wgsl::compile(src, &opt) {
@@ -1138,9 +1140,14 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
     Some(outv)
 }
 
+/// (GAME2 engine wave 1) plants.wgsl's
+const PLANT_ENTRIES: [(&str, &str); 9] = [("CS_PLANTS", "cs_plants"), ("CS_PLANTS_END", "cs_plants_end"), ("VS_PLANT", "vs_plant"), ("FS_PLANT", "fs_plant"), ("FS_PLANT_MOVED", "fs_plant_moved"),
+                                          ("FS_PLANT_SPLIT", "fs_plant_split"), ("FS_PLANT_SPLIT_MOVED", "fs_plant_split_moved"), ("VS_PLANT_SHADOW", "vs_plant_shadow"),
+                                          ("FS_PLANT_SHADOW", "fs_plant_shadow")];
+
 fn gen_shaders(path: &str) -> i32 {
     let Some(v) = compile_shaders() else { return 1 };
-    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl, draw.wgsl + terrain.wgsl, skin.wgsl, draw.wgsl + look.wgsl, draw.wgsl + terrain.wgsl + look.wgsl + look_terrain.wgsl, hdr.wgsl, temporal.wgsl (shader::BASIS, no robustness); do not edit\n");
+    let mut s = String::from("// written by render3dtest --gen-shaders from cull.wgsl, scatter.wgsl, draw.wgsl, hiz.wgsl, sort.wgsl, blocks.wgsl, post.wgsl, particles.wgsl, draw.wgsl + terrain.wgsl, skin.wgsl, draw.wgsl + look.wgsl, draw.wgsl + terrain.wgsl + look.wgsl + look_terrain.wgsl, hdr.wgsl, temporal.wgsl, the same + plants.wgsl (shader::BASIS, no robustness); do not edit\n");
     for (name, w) in &v {
         s.push_str(&format!("pub const {name}: &[u32] = &[\n"));
         for row in w.chunks(10) {
@@ -1192,7 +1199,9 @@ fn shaders(t: &mut T) {
                                       ("VS_IMPOSTOR", render3d::VS_IMPOSTOR_SPV), ("FS_IMPOSTOR", render3d::FS_IMPOSTOR_SPV),
                                       ("VS_IMPOSTOR_SHADOW", render3d::VS_IMPOSTOR_SHADOW_SPV), ("FS_IMPOSTOR_SHADOW", render3d::FS_IMPOSTOR_SHADOW_SPV),
                                       ("FS_LOOK_IMPOSTOR", render3d::FS_LOOK_IMPOSTOR_SPV), ("FS_LOOK_SPLIT_IMPOSTOR", render3d::FS_LOOK_SPLIT_IMPOSTOR_SPV)];
-    let table: Vec<(&str, &[u32])> = table.iter().chain(look.iter()).copied().collect();
+    // (GAME2 engine wave 1) the plants
+    let plants: [(&str, &[u32]); 9] = [("CS_PLANTS", render3d::CS_PLANTS_SPV), ("CS_PLANTS_END", render3d::CS_PLANTS_END_SPV), ("VS_PLANT", render3d::VS_PLANT_SPV), ("FS_PLANT", render3d::FS_PLANT_SPV), ("FS_PLANT_MOVED", render3d::FS_PLANT_MOVED_SPV), ("FS_PLANT_SPLIT", render3d::FS_PLANT_SPLIT_SPV), ("FS_PLANT_SPLIT_MOVED", render3d::FS_PLANT_SPLIT_MOVED_SPV), ("VS_PLANT_SHADOW", render3d::VS_PLANT_SHADOW_SPV), ("FS_PLANT_SHADOW", render3d::FS_PLANT_SHADOW_SPV)];
+    let table: Vec<(&str, &[u32])> = table.iter().chain(look.iter()).chain(plants.iter()).copied().collect();
     for (name, embedded) in table {
         let made = v.iter().find(|x| x.0 == name).map_or(&[][..], |x| &x.1[..]);
         t.ok(made == embedded, &format!("{name}: {} words embedded, as wgsl::compile makes them (if not: render3dtest --gen-shaders lib/render3d/shaders_spv.rs)", embedded.len()));

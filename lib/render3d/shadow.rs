@@ -231,6 +231,11 @@ impl ShadowMap {
         Ok(ShadowMap { tex, layers, array, size: 1, sampler, env, env_view, env_sampler, details: details.clone(), layout, group })
     }
 
+    /// (GAME2 engine wave 1) the cascades' layers as an array, for the plants' vertex shader
+    pub fn array_view(&self) -> &TextureView {
+        &self.array
+    }
+
     /// (G5c) a new environment cube (the old one goes when the GPU is done with it)
     pub fn set_env(&mut self, dev: &Device, env: Texture) -> Result<()> {
         let view = env.create_view(&ViewDesc { dim: ViewDim::Cube, base_mip: 0, mips: 0, base_layer: 0, layers: 0 })?;

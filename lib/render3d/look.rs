@@ -446,6 +446,8 @@ pub(crate) struct Frame<'a> {
     pub temporal: bool,
     pub turn: u32,
     pub mip_bias: f32,
+    /// (GAME2 engine wave 1) the scene has plants: they are drawn with look.wgsl's light
+    pub plants: bool,
 }
 
 /// which of a variant's pipelines a scene draws with: the main pass's [double-sided][alpha class (opaque, MASK)][mirrored],
@@ -476,7 +478,7 @@ fn golden(turn: u32) -> f64 {
 /// Lights of the frame (its tone mapper goes off for the HDR passes, which tone map at their end)
 pub(crate) fn prepare(l: &mut SceneLook, r: &mut Renderer, fr: &Frame, lights: &mut [f32]) -> Result<()> {
     let terrain_look = fr.terrain.is_some_and(|(t, _)| t[0] || t[1]);
-    let any = l.soft.is_some() || l.sky.is_some() || l.hdr_wanted() || r.look.details > 0 || terrain_look || fr.temporal || l.bias != 0.0 || l.variance;
+    let any = l.soft.is_some() || l.sky.is_some() || l.hdr_wanted() || r.look.details > 0 || terrain_look || fr.temporal || l.bias != 0.0 || l.variance || fr.plants;
     l.variant = if !any {
         None
     } else if l.ao.is_some() {

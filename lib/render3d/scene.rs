@@ -380,6 +380,16 @@ pub struct ListInfo {
     pub record: u32,
 }
 
+/// (GAME2 engine wave 1) the passes of a finished frame that FrameStats does not tell apart (Scene::take_pass_times; ms)
+#[derive(Clone, Copy, Debug, Default)]
+#[non_exhaustive]
+pub struct PassTimes {
+    /// as FrameStats::frame
+    pub frame: u64,
+    /// the plants: placing them, drawing them (both are part of what FrameStats counts after phase 2)
+    pub plants: [f64; 2],
+}
+
 /// what a finished frame measured (Scene::set_stats)
 #[derive(Clone, Copy, Debug)]
 pub struct FrameStats {
@@ -635,6 +645,11 @@ pub struct Scene {
     exposure: f32,
     /// (engine wave 1) the wind, along x and z (m/s)
     wind: [f32; 2],
+    /// (GAME2 engine wave 1) heather, grass, flowers as fields (plants.rs); counts the terrains (their textures are others)
+    pub(crate) plants: Option<alloc::boxed::Box<crate::plants::Plants>>,
+    terrain_gen: u64,
+    /// (GAME2 engine wave 1) what the finished frames' own passes took (take_pass_times)
+    passes: Vec<PassTimes>,
     tonemap: Tonemap,
     origin: V3,
     pub(crate) culling: bool,
@@ -956,6 +971,9 @@ impl Scene {
             punctual_up: 0,
             exposure: 1.0,
             wind: [0.0; 2],
+            plants: None,
+            terrain_gen: 0,
+            passes: Vec::new(),
             tonemap: Tonemap::Neutral,
             origin: [0.0; 3],
             culling: true,
@@ -2014,6 +2032,10 @@ impl Scene {
         let (Some(early), Some(late), true) = (sum(0), sum(half), read(words, &mut head)) else { return };
         let late = late + head[1] as u64;
         let v = self.ts.as_ref().and_then(|ts| ts.read_ms(slot as u32 * STAMPS, STAMPS).ok());
+        if let Some(v) = &v {
+            let p = crate::STAMP_PLANTS as usize;
+            self.passes.push(PassTimes { frame, plants: [v[p + 1] - v[p], v[p + 2] - v[p + 1]] });
+        }
         let mut cascades = [[0.0; 2]; CASCADES_MAX];
         let (mut draw, mut occlusion) = (0.0, [0.0; 3]);
         if let Some(v) = &v {
@@ -2542,7 +2564,8 @@ impl Scene {
         }
         let fr = crate::look::Frame { camera: &self.camera, sun: &self.sun, origin: self.origin, time: self.time, viewmodel: self.viewmodel.is_some(),
                                       tonemap: self.tonemap == Tonemap::Neutral, terrain, stage: &self.frames[slot].stage, need,
-                                      temporal: self.temporal.on, turn: self.temporal.turn(), mip_bias: if self.temporal.on { self.temporal.settings.mip_bias } else { 0.0 } };
+                                      temporal: self.temporal.on, turn: self.temporal.turn(), mip_bias: if self.temporal.on { self.temporal.settings.mip_bias } else { 0.0 },
+                                      plants: self.terrain.is_some() && self.plants.as_ref().is_some_and(|p| p.wanted()) };
         crate::look::prepare(&mut self.look, r, &fr, &mut lights)?;
         if let Some(t) = &mut self.terrain {
             t.look = self.look.variant;
@@ -2652,6 +2675,30 @@ impl Scene {
                 t.prepare(r, slot, self.camera.eye, self.origin, &planes)?;
             }
         }
+        // (GAME2 engine wave 1) the plants: the squares of land the camera and the first cascades see, their block
+        if let Some(mut p) = self.plants.take() {
+            let planes_of = |b: &[f32; 60]| core::array::from_fn(|k| [b[16 + 4 * k], b[17 + 4 * k], b[18 + 4 * k], b[19 + 4 * k]]);
+            let fr = crate::plants::Frame {
+                slot,
+                origin: self.origin,
+                eye: self.camera.eye,
+                time: self.time,
+                wind: self.wind,
+                planes: planes_of(&view),
+                cascades: self.cascade_info.iter().map(|c| (planes_of(&c.view_block(self.origin, lod, view[56])), c.far)).collect(),
+                size,
+                shift,
+                before: self.temporal.on.then_some(self.temporal.clip_before),
+                view: &self.view.ubo,
+                cascade_ubos: self.cascades[..self.cascade_info.len()].iter().map(|v| &v.ubo).collect(),
+                lights: &self.lights,
+                terrain_gen: self.terrain_gen,
+            };
+            let made = crate::plants::prepare(&mut p, r, self.terrain.as_deref_mut(), &fr);
+            let drawn = made.and_then(|()| r.plant_variant(&p, self.look.variant.unwrap_or(crate::look::Variant::Plain), self.temporal.on));
+            self.plants = Some(p);
+            drawn?;
+        }
         self.upload.bytes += crate::VIEW_BYTES * (1 + self.cascade_info.len() as u64) + crate::LIGHTS_BYTES;
         if self.casters_on() {
             self.upload.bytes += (crate::CASCADE_VIEW_BYTES - crate::VIEW_BYTES) * self.cascade_info.len() as u64;
@@ -2672,6 +2719,7 @@ impl Scene {
             Some(d) => Some(alloc::boxed::Box::new(Terrain::new(&self.dev, d, self.frames.len())?)),
             None => None,
         };
+        self.terrain_gen += 1;
         Ok(())
     }
 
@@ -2751,6 +2799,9 @@ impl Scene {
         // (GAME2 wave 2b) the frame zeroed a new exposure state
         self.look.submitted();
         self.temporal.submitted();
+        if let Some(p) = &mut self.plants {
+            p.submitted();
+        }
         // (G7f) the frame cleared a new ring and took the particles born for it
         if let Some(p) = &mut self.particles {
             p.fresh = false;
@@ -2768,6 +2819,38 @@ impl InstanceId {
 }
 
 impl Scene {
+    pub(crate) fn device(&self) -> &Device {
+        &self.dev
+    }
+
+    /// (plants.rs) the scene's plants, made when `make`
+    pub(crate) fn plants_mut(&mut self, make: bool) -> Result<Option<&mut crate::plants::Plants>> {
+        if self.plants.is_none() && make {
+            self.plants = Some(alloc::boxed::Box::new(crate::plants::Plants::new(&self.dev, self.frames.len())?));
+        }
+        Ok(self.plants.as_deref_mut())
+    }
+
+    /// (plants.rs) a kind of plants uses a mesh and a material, as an instance does
+    pub(crate) fn use_for_plants(&mut self, mesh: MeshId, material: MaterialId) -> Result<()> {
+        take(&self.counts, &mut self.mesh_use, Kind::Mesh, mesh.0)?;
+        if let Err(e) = take(&self.counts, &mut self.material_use, Kind::Material, material.0) {
+            give(&self.counts, &mut self.mesh_use, Kind::Mesh, mesh.0);
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn unuse_for_plants(&mut self, mesh: MeshId, material: MaterialId) {
+        give(&self.counts, &mut self.mesh_use, Kind::Mesh, mesh.0);
+        give(&self.counts, &mut self.material_use, Kind::Material, material.0);
+    }
+
+    /// (GAME2 engine wave 1) what the finished frames' own passes took since the last call (with set_stats, as take_stats)
+    pub fn take_pass_times(&mut self) -> Vec<PassTimes> {
+        core::mem::take(&mut self.passes)
+    }
+
     /// the frames that went out
     pub(crate) fn frame_number(&self) -> u64 {
         self.frame

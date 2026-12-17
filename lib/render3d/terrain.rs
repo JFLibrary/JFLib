@@ -594,6 +594,42 @@ impl Terrain {
         out
     }
 
+    /// (GAME2 engine wave 1) the textures' views and the uniform block, for the plants
+    pub(crate) fn parts(&self) -> (&TextureView, &TextureView, &Buffer) {
+        (&self.gpu.heights_view, &self.gpu.weights_view, &self.gpu.ubo)
+    }
+
+    /// (GAME2 engine wave 1) the least and the greatest height about the rectangle min ..= max (x, z from the terrain's origin),
+    /// by a level that has some ten samples along it and the next coarser one (the morph lies between the two); None beyond the
+    /// windows
+    pub(crate) fn heights_over(&mut self, min: [f64; 2], max: [f64; 2]) -> Option<(f32, f32)> {
+        let s = self.desc.window() as i64;
+        let long = (max[0] - min[0]).max(max[1] - min[1]);
+        let n = self.levels.len();
+        let mut out: Option<(f32, f32)> = None;
+        for k in 0..n {
+            let sk = self.desc.spacing * (1u64 << k) as f64;
+            if long > 16.0 * sk && k + 1 < n {
+                continue;
+            }
+            let Some(e) = self.levels[k].start else { continue };
+            let f = |v: f64| math::floor(v / sk) as i64;
+            let (x0, z0, x1, z1) = (f(min[0]), f(min[1]), f(max[0]) + 1, f(max[1]) + 1);
+            if x1 < e[0] || z1 < e[1] || x0 > e[0] + s || z0 > e[1] + s {
+                continue;
+            }
+            let inside = x0 >= e[0] && z0 >= e[1] && x1 <= e[0] + s && z1 <= e[1] + s;
+            if let Some((a, b)) = self.range(k, x0.max(e[0]), z0.max(e[1]), x1.min(e[0] + s), z1.min(e[1] + s)) {
+                out = Some(out.map_or((a, b), |(p, q)| (p.min(a), q.max(b))));
+            }
+            // (a level that holds all of it, and the one after it)
+            if inside && k > 0 && out.is_some() || inside && k + 1 == n {
+                break;
+            }
+        }
+        out
+    }
+
     /// group 0 of the terrain's pipelines per view (the camera's uniform block, then each cascade's), made again when the
     /// renderer's materials, the scene's point lights or its cascades are in other buffers
     pub(crate) fn groups(&mut self, r: &Renderer, ubos: &[&Buffer], lights: &Buffer, punctual: &Buffer, punctual_cap: u32) -> Result<()> {
@@ -754,7 +790,7 @@ fn e(binding: u32, buffer: &Buffer) -> BindEntry<'_> {
 }
 
 /// a box (min xyz, max xyz) is not wholly outside one of the planes
-fn in_planes(planes: &[[f32; 4]; 6], b: &[f64; 6]) -> bool {
+pub(crate) fn in_planes(planes: &[[f32; 4]; 6], b: &[f64; 6]) -> bool {
     // (a little larger: what the planes' and the heights' rounding to f32 cost)
     let pad = 0.05 + 1e-6 * b.iter().fold(0.0f64, |a, v| a.max(v.abs()));
     for p in planes {

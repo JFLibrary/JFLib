@@ -80,6 +80,7 @@ pub mod ktx2;
 mod look;
 pub mod math;
 pub mod particles;
+mod plants;
 mod post;
 mod quality;
 mod scene;
@@ -94,13 +95,14 @@ pub(crate) use store::{Counts, Ids, Kind, Pool, slot};
 pub use dfg::{DFG, DFG_N, dfg_table};
 pub use env::{Environment, EnvironmentData, SKY_SIZE, Sky, env_dir, env_face, from_half, to_half};
 pub use shadow::{CASCADES_MAX, Cascade, Shadows};
+pub use plants::{PLANT_KINDS_MAX, PLANT_LEVELS_MAX, PLANT_PARTS_MAX, PlantKind, PlantLevel, PlantMask, PlantStats};
 pub use particles::{Emitter, EmitterId, ParticleBlend, ParticleShape};
 pub use look::{Ao, AutoExposure, Bloom, Detail, Grade, Lut, SkyLight, SoftShadows};
 pub use post::{Antialias, Outline};
 pub use quality::{GpuClass, Quality};
 pub use temporal::{Temporal, TemporalStats};
 pub use terrain::{TERRAIN_BLOCK_MAX, TERRAIN_BLOCK_MIN, TERRAIN_LAYERS, TERRAIN_LEVELS_MAX, TerrainDesc, TerrainInfo, TerrainLayer, TerrainSource, TerrainUpdate};
-pub use scene::{Camera, FrameStats, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
+pub use scene::{Camera, FrameStats, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, PassTimes, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
 pub use scene::skin::{SKIN_JOINTS_MAX, SkinData, SkinInfo, SkinStats};
 pub use texture::{CLASSES, CLASS_MAX, CLASS_MIN, Mip, Sampling, TextureData, TextureId, TextureInfo, TextureRef, Wrap, class_of, mip_chain};
 pub use texture::{TexelFormat, TextureLevels, bc7_to_rgba, rgba_to_bc7};
@@ -149,8 +151,10 @@ pub(crate) const BLOCK_TILE: u32 = 256;
 /// (G7f) a tile of sort.wgsl's local sort: the list holds a multiple of it, a power of two
 pub(crate) const SORT_TILE: u32 = 512;
 /// timestamps per frame: start, uploads, the camera's culling (phase 1), 4 cascades' culling, 4 depth passes, the
-/// main pass (phase 1), (G5d) the pyramid, phase 2's culling, phase 2's pass
-pub(crate) const STAMPS: u32 = 15;
+/// main pass (phase 1), (G5d) the pyramid, phase 2's culling, phase 2's pass; (GAME2 engine wave 1) around the plants: before
+/// them, after placing, after drawing them
+pub(crate) const STAMPS: u32 = 18;
+pub(crate) const STAMP_PLANTS: u32 = 15;
 pub(crate) const INSTANCE_WORDS: usize = 16;
 pub(crate) const CHANGE_WORDS: usize = 24;
 const MATERIAL_WORDS: usize = 20;
@@ -186,8 +190,29 @@ pub const TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("
 pub const LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgsl"));
 pub const TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"));
 pub const HDR_WGSL: &str = include_str!("hdr.wgsl");
+/// (GAME2 engine wave 1) plants as fields: draw.wgsl, terrain.wgsl, look.wgsl, look_terrain.wgsl with plants.wgsl appended
+pub const PLANTS_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"), include_str!("plants.wgsl"));
 /// (GAME2 wave 5) the anti-aliasing over time: what moved, the history, the sharpening (temporal.rs)
 pub const TEMPORAL_WGSL: &str = include_str!("temporal.wgsl");
+/// plants.wgsl's entry points
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_PLANTS_SPV: &[u32] = spv::CS_PLANTS;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_PLANTS_END_SPV: &[u32] = spv::CS_PLANTS_END;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_PLANT_SPV: &[u32] = spv::VS_PLANT;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_PLANT_SPV: &[u32] = spv::FS_PLANT;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_PLANT_MOVED_SPV: &[u32] = spv::FS_PLANT_MOVED;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_PLANT_SPLIT_SPV: &[u32] = spv::FS_PLANT_SPLIT;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_PLANT_SPLIT_MOVED_SPV: &[u32] = spv::FS_PLANT_SPLIT_MOVED;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_PLANT_SHADOW_SPV: &[u32] = spv::VS_PLANT_SHADOW;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_PLANT_SHADOW_SPV: &[u32] = spv::FS_PLANT_SHADOW;
 #[cfg(not(target_arch = "wasm32"))]
 pub const VS_MOTION_SPV: &[u32] = spv::VS_MOTION;
 #[cfg(not(target_arch = "wasm32"))]
@@ -766,6 +791,8 @@ pub struct Renderer {
     pub(crate) skins: scene::skin::Skins,
     /// (GAME2 wave 2b) the detail table, the pipelines of look.wgsl and hdr.wgsl, the images of scenes in linear light
     pub(crate) look: look::RendererLook,
+    /// (GAME2 engine wave 1) the plants' pipelines, made with the first ones
+    pub(crate) plants: Option<alloc::boxed::Box<plants::Pipelines>>,
 }
 
 struct Modules {
@@ -987,6 +1014,7 @@ impl Renderer {
             mesh_ids: Ids::new(),
             index_room: Vec::new(),
             lod_users: Vec::new(),
+            plants: None,
             fenced: Vec::new(),
             stamp: None,
             records: Cell::new(0),
@@ -1885,6 +1913,8 @@ impl Renderer {
         self.skin_copies(e, s);
         // (GAME2 wave 5) what moved since the last frame (the posed vertices of then, before the skinning pass writes the new ones)
         self.temporal_copies(e, s);
+        // (GAME2 engine wave 1) the plants' block and squares
+        self.plant_copies(e, s);
         // ((GAME2 wave 4b) with the casters' test the planes behind the view)
         let cascade_bytes = if s.casters_on() { CASCADE_VIEW_BYTES } else { VIEW_BYTES };
         for k in 0..cascades {
@@ -2024,6 +2054,9 @@ impl Renderer {
             e.dispatch(p.cap.div_ceil(64), 1, 1);
             self.sort_list(e, sg, p.list.cap);
         }
+        // (GAME2 engine wave 1) the plants around the camera that cast into the first cascades (their own lists: nothing of the
+        // culls' is read)
+        self.plant_place(e, s, true, None);
         // every view's counts and lists before the indirect draws and the vertex shaders read them; (G7f) the sorted
         // blended instances before their draw, the particles' list
         e.barrier(Access::COMPUTE_WRITE, Access::INDIRECT | Access::GRAPHICS_READ | Access::COPY_READ);
@@ -2051,6 +2084,8 @@ impl Renderer {
                 self.draw_shadow(e, s, &s.cascades[k]);
                 // (GAME2 wave 4b) impostors toward the sun
                 self.draw_impostors(e, s, &s.cascades[k], &self.imp_shadow, false);
+                // (GAME2 engine wave 1) the plants cast into the near ones
+                self.draw_plant_shadows(e, s, k);
                 // (GAME2 wave 1c) the terrain casts
                 if let Some(t) = &s.terrain {
                     t.draw(e, self, 1 + k, true);
@@ -2077,8 +2112,10 @@ impl Renderer {
             Some(im) => ColorAttachment { view: im.tex.view(), load: Load::Clear, clear: color.clear, store: true, before: Layout::Undefined, after: Layout::Sampled },
             None => color,
         };
-        let n_color = 1 + pyramid.is_some() as usize + 2 * outline as usize;
-        let n_depth = 1 + pyramid.is_some() as usize + outline as usize;
+        // ((GAME2 engine wave 1) the plants: a pass of their own after the instances')
+        let plants = s.plants_on();
+        let n_color = 1 + pyramid.is_some() as usize + plants as usize + 2 * outline as usize;
+        let n_depth = 1 + pyramid.is_some() as usize + plants as usize + outline as usize;
         let cat = |k: usize| {
             let (first, last) = (k == 0, k + 1 == n_color);
             ColorAttachment { load: if first { scene_color.load } else { Load::Keep }, before: if first { scene_color.before } else { Layout::ColorTarget },
@@ -2103,7 +2140,7 @@ impl Renderer {
             self.draw_lists(e, s, v, true);
         }
         // (G7f) the blended instances last, over everything (with the occlusion test in phase 2, with an outline after it)
-        if pyramid.is_none() && !outline {
+        if pyramid.is_none() && !outline && !plants {
             self.draw_blend(e, s);
             self.draw_particles(e, s, parts);
         }
@@ -2137,7 +2174,7 @@ impl Renderer {
             e.begin_render(&RenderPassDesc { color: &[cat(1)], depth: Some(dat(1)) });
             self.draw_lists(e, s, &s.late, false);
             self.draw_impostors(e, s, &s.late, &self.imp_draw, true);
-            if !outline {
+            if !outline && !plants {
                 self.draw_blend(e, s);
                 self.draw_particles(e, s, parts);
             }
@@ -2146,10 +2183,27 @@ impl Renderer {
             e.timestamp(ts, base + 12);
             e.timestamp(ts, base + 13);
         }
+        // (GAME2 engine wave 1) the plants, placed against this frame's pyramid
+        self.plant_stamp(e, ts, base, 0);
+        if plants {
+            self.plant_place_now(e, s, pyramid);
+            self.plant_stamp(e, ts, base, 1);
+            let k = 1 + pyramid.is_some() as usize;
+            e.begin_render(&RenderPassDesc { color: &[cat(k)], depth: Some(dat(k)) });
+            self.draw_plants(e, s, look::Variant::Plain, false);
+            if !outline {
+                self.draw_blend(e, s);
+                self.draw_particles(e, s, parts);
+            }
+            e.end_render();
+        } else {
+            self.plant_stamp(e, ts, base, 1);
+        }
+        self.plant_stamp(e, ts, base, 2);
         // (G7f) the outline over the opaque image (the depth buffer read in Layout::Sampled), then the blended instances and the
         // particles in a pass of their own (it takes the depth buffer back for their depth test and ends as the caller said)
         if let Some(g) = outline_group {
-            let k = 1 + pyramid.is_some() as usize;
+            let k = 1 + pyramid.is_some() as usize + plants as usize;
             e.begin_render(&RenderPassDesc { color: &[cat(k)], depth: None });
             e.set_render_pipeline(&self.post.outline);
             e.set_bind_group(0, g);

@@ -418,16 +418,18 @@ impl Renderer {
         // the passes with the depth buffer: phase 1, phase 2, with the outline or the light apart one for the blended instances
         // and particles; between them the depth buffer stays Layout::Sampled
         // (GAME2 wave 5: with the anti-aliasing over time one more at the end, empty: the depth buffer as the caller wants it)
-        let n_depth = 1 + pyramid.is_some() as usize + (outline || split) as usize + temporal.is_some() as usize;
+        // (GAME2 engine wave 1: after the instances' passes one for the plants)
+        let plants = s.plants_on();
+        let n_depth = 1 + pyramid.is_some() as usize + plants as usize + (outline || split || plants) as usize + temporal.is_some() as usize;
         let dat = |k: usize| {
             let (first, last) = (k == 0, k + 1 == n_depth);
             DepthAttachment { load: if first { depth.load } else { Load::Keep }, before: if first { depth.before } else { Layout::Sampled },
                               store: if last { depth.store } else { true }, after: if last { depth.after } else { Layout::Sampled }, ..depth }
         };
-        let n_ops = 1 + pyramid.is_some() as usize;
+        let n_ops = 1 + pyramid.is_some() as usize + plants as usize;
         // the scene's colour passes: split: the two images in phase 1 and 2; else the scene's image in phase 1, 2, the outline
         // and the blended instances' pass after it
-        let n_comp = if split { 0 } else { n_ops + 2 * outline as usize };
+        let n_comp = if split { 0 } else { n_ops + if outline { 2 } else { plants as usize } };
         let pair = split.then(|| node.split.get()).flatten();
         let ops = |k: usize| -> ([ColorAttachment<'a>; 2], usize) {
             let (first, last) = (k == 0, k + 1 == n_ops);
@@ -439,7 +441,7 @@ impl Renderer {
                 }
             }
         };
-        let blend_here = !split && !outline;
+        let blend_here = !split && !outline && !plants;
         let (att, n) = ops(0);
         e.begin_render(&RenderPassDesc { color: &att[..n], depth: Some(dat(0)) });
         self.draw_lists(e, s, &s.view, false);
@@ -499,6 +501,23 @@ impl Renderer {
             e.timestamp(ts, base + 12);
             e.timestamp(ts, base + 13);
         }
+        // (GAME2 engine wave 1) the plants: placed against this frame's pyramid, drawn into the same images, their motion into the
+        // anti-aliasing's
+        self.plant_stamp(e, ts, base, 0);
+        if plants {
+            self.plant_place_now(e, s, pyramid);
+            self.plant_stamp(e, ts, base, 1);
+            let (att, n) = ops(n_ops - 1);
+            let moved = temporal.map(|t| t.motion_target());
+            let m = moved.unwrap_or(att[0]);
+            let all = if n == 2 { [att[0], att[1], m] } else { [att[0], m, m] };
+            e.begin_render(&RenderPassDesc { color: &all[..n + moved.is_some() as usize], depth: Some(dat(n_ops - 1)) });
+            self.draw_plants(e, s, v, moved.is_some());
+            e.end_render();
+        } else {
+            self.plant_stamp(e, ts, base, 1);
+        }
+        self.plant_stamp(e, ts, base, 2);
         // (Split) the occlusion, its blur, the composition into the scene's image
         if let Some(a) = ao {
             let mut pass = |t: &'a Texture, pipe: &'a RenderPipeline, g: &'a BindGroup, after: Layout| {
@@ -525,7 +544,7 @@ impl Renderer {
             e.draw(3, 1, 0, 0);
             e.end_render();
         }
-        if split || outline {
+        if split || outline || plants {
             let at = ColorAttachment { view: comp.view(), load: Load::Keep, clear: [0.0; 4], store: true, before: Layout::ColorTarget, after: Layout::Sampled };
             e.begin_render(&RenderPassDesc { color: &[at], depth: Some(dat(k_after)) });
             self.draw_blend(e, s);
@@ -534,7 +553,7 @@ impl Renderer {
         }
         // (GAME2 wave 5) the anti-aliasing over time: the scene's image replaced by its mean with the frames before
         if let Some(set) = temporal {
-            self.temporal_passes(e, s, set, comp, fg)?;
+            self.temporal_passes(e, s, set, comp, fg, plants)?;
             e.begin_render(&RenderPassDesc { color: &[], depth: Some(dat(n_depth - 1)) });
             e.end_render();
         }
