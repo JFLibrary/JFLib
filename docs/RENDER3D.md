@@ -71,6 +71,12 @@ for i in &imported.instances { scene.add(*i)?; }
   `Scene::set_temporal(&Temporal)`, `temporal()`, `set_temporal_cut()`, `temporal_stats() -> TemporalStats`, `set_subpixel`,
   `set_texture_bias`, `set_normal_spread`; `Renderer::set_anisotropy(n)`, `anisotropy()`; `Quality::antialias`, `Quality::anisotropy`;
   `TEMPORAL_WGSL`, `VS_MOTION_SPV`, `FS_MOTION_SPV`, `FS_RESOLVE_SPV`, `FS_SHARPEN_SPV`.
+- **(GAME2 Engine-Welle 1) Pflanzen und ferne Schatten** ([Pflanzen](#pflanzen-game2-engine-welle-1), [Ferne Schatten](#ferne-schatten-game2-engine-welle-1)):
+  `Scene::set_plants(&[PlantKind])`, `plants()`, `set_plant_share(anteil)`, `set_plant_mask(Option<&PlantMask>)`, `update_plant_mask(at, size, proben)`,
+  `plant_stats() -> PlantStats`, `set_wind([x, z])`, `wind()`; `PlantKind::new(stufen, hoehe)`, `PlantLevel::new(teile, bis)`, `PlantMask::new(min, spacing, width, height,
+  samples)`; `Scene::set_far_shadows(Option<&FarShadows>)`, `far_shadows()`, `invalidate_far_shadows(min, max)`, `far_shadow_stats()`,
+  `Renderer::set_far_caster(mesh, bool)`, `is_far_caster`, `FarShadows::{new, with_size, with_spacing, for_quality}`; `Quality::plants`, `Quality::far_shadows`;
+  `Scene::take_pass_times() -> Vec<PassTimes>` (was Pflanzen und ferne Schatten je Bild auf der GPU brauchen); `PLANTS_WGSL`, `FAR_SHADOW_WGSL` und ihre SPIR-V-Wörter.
 - **Die Tabelle der Split-Sum-Näherung**: `DFG`, `DFG_N`, `dfg_table()` ([PBR](#pbr-g5c)).
 - **Umgebungslicht** ([Umgebung](#umgebungslicht-g5c)): `Renderer::set_environment(&EnvironmentData::{Sky(Sky), Faces { size, rgba }})`, `Sky { zenith, horizon, ground, sun, glow }` (`Sky::DEFAULT`, `radiance(richtung)`), `Scene::set_environment(Option<f32>)` (Some(k): die Umgebung mal k statt `Sun::ambient`), zum Testen `Renderer::environment() -> Option<&Environment { size, levels, sh }>`, `env_dir`, `env_face`, `to_half`, `from_half`, `SKY_SIZE`.
 - **Punkt- und Spotlichter** ([Lichter](#punkt--und-spotlichter-g5c)): `Scene::set_lights(&[Light])`, `Scene::lights()`, `Light { kind, pos, direction, color, intensity, range }`, `Light::point(pos, color, intensity, range)`, `LightKind::{Point, Spot { inner, outer }}`; aus glTF `Imported::lights` und `Imported::suns`.
@@ -403,7 +409,7 @@ scene.prepare(&mut r)?;
 - **Genau, auch weit vom Ursprung**: Eine Ecke rechnet ihren Ort aus ganzen Zahlen, (x · 2^k − Anker) in `i32`, exakt in `f32`, mal `spacing` (eine Zweierpotenz), plus den Ort des Ankers relativ zum Ursprung der Szene (in `f64` auf der CPU, einmal gerundet). Dieselbe Ecke hat so in jeder Stufe, die sie hat, dieselben Bits: die gröbere Stufe, die feinere und die Naht treffen sich ohne Riss. Mit dem Ursprung bei der Kamera ist das Bild 10 km und 1e7 vom Ursprung der Welt dasselbe (Test). Grenze: die Zellen einer Stufe in `i32` (`update_terrain` sagt sonst `Unsupported`).
 - **Normalen** im Vertex-Shader aus zentralen Differenzen der Höhen (jedes Fenster hat dafür einen Rand von einer Abtastung), als (−∂h/∂x, 1, −∂h/∂z) ungenormt interpoliert: Der Morph mischt Steigungen, die gröbere Stufe gibt mit a = 1 dieselbe Normale. Keine Normalentextur (kein Rechenschritt beim Nachladen, eine Textur weniger); die Normale hat die Auflösung der Ecken.
 - **Materialien**: vier Schichten, je ein Material des Renderers (Grundfarbe mit Textur; UV = Welt-(x, z) / `scale`, der Rest des Ursprungs im Raster der Textur auf der CPU in `f64`), gemischt nach den Gewichten der Abtastungen (je Ecke, gemorpht, interpoliert). `sharpness` zieht von jedem Gewicht `sharpness` mal das stärkste ab, bevor normiert wird: 0 weich wie geliefert, gegen 1 harte Kanten (der Cartoon-Stil; die Bilder nehmen 0,35). Geschattet wird mit `shade()` aus `draw.wgsl` nach dem Material der ersten Schicht (PBR oder das Cartoon-Material), mit den gemischten Werten von Rauheit, Metall und Emission; Normalen-, Verdeckungs- und Metallic-Roughness-Texturen der Schichten nicht. Eine fehlende Schicht ist die erste. Acht Schichten (`geom::height` hält sie) kosteten eine zweite Gewichtstextur und doppelt so viele Abtastungen je Pixel; Spiel 2 braucht vier (Wiese, Weg, Acker, Fels).
-- **Schatten**: Das Gelände wirft in jede Kaskade (ein Tiefen-Durchgang mit denselben Ecken, also dem Morph der Kamera, wie Detailstufen die Wahl der Kamera nehmen: Schatten und Fläche passen zusammen) und empfängt wie jede Fläche. Nur bis `Shadows::distance`: Der Schatten eines Hügels über einen Kilometer im Abendlicht bräuchte eine eigene Technik (nicht gebaut).
+- **Schatten**: Das Gelände wirft in jede Kaskade (ein Tiefen-Durchgang mit denselben Ecken, also dem Morph der Kamera, wie Detailstufen die Wahl der Kamera nehmen: Schatten und Fläche passen zusammen) und empfängt wie jede Fläche. Nur bis `Shadows::distance`; weiter reichen die [fernen Schatten](#ferne-schatten-game2-engine-welle-1).
 - **Sichtbarkeit und Hi-Z**: Je Ansicht (Kamera, jede Kaskade) prüft die CPU die Box jedes Stücks (seine Zellen; kleinste und größte Höhe seiner Stufe und der gröberen aus Zellen von 8 × 8 Abtastungen der Kopie) gegen die Ebenen der Ansicht: 26 + 19 · (Stufen − 1) Stücke, Mikrosekunden. Das Gelände wird im ersten Durchgang der Kamera gezeichnet, nach ihren Listen (was die verdecken, verwirft der frühe Tiefentest), und steht so in der Pyramide der Verdeckung: Instanzen hinter einem Hügel fallen in Phase 2 weg. Gegen die Pyramide prüft das Gelände sich selbst nicht (es bräuchte die Stücklisten auf der GPU; die Stücke sind groß und meist sichtbar).
 - **Nachladen**: `update_terrain(&quelle)` nach `set_camera`, vor `prepare`: je Stufe das neue Fenster mit Rand, was davon fehlt (bis zu vier Rechtecke) und was `invalidate_terrain` meldete; die Quelle füllt Höhen und Gewichte, in die Kopie auf der CPU (für die Boxen) und mit `Queue::write_texture` in die Texturen (vor der nächsten Übergabe, mit der Barriere aus `Sampled`: Bilder in Flug lesen die alten Texel zu Ende). Gröbere Stufen darf die Quelle gefiltert liefern (der Morph nimmt die eigenen Abtastungen der gröberen Stufe); `Heightfield::downsampled` filtert mit einem Zelt.
 - **Bindungen**: eine eigene Gruppe 0 (Ansicht, Licht, Materialien, Punktlichter, Höhen `R32Float`, Gewichte `Rgba8Unorm`, der Uniform-Block des Geländes, die Stücke), Gruppen 1 und 2 wie der Hauptdurchgang; im Browser die Push-Werte als Gruppe 3. Die Shader sind `draw.wgsl` mit `terrain.wgsl` dahinter (`TERRAIN_WGSL`), vorübersetzt als drei neue Einstiegspunkte; die Wörter der alten sind dieselben. Die Pipelines macht der Renderer mit dem ersten Gelände einer Szene.
@@ -863,6 +869,103 @@ let inp = ui.gpu_view(ID, &self.ansicht, self.ver).clone();
 - **Stufe**: Mit `AF_GPU_3D` legt die UI ihr Gerät auf Stufe Voll an (ein Multi-Draw je Seite und Klasse); ohne den Wunsch läuft dieselbe Ansicht auf dem Basis-Gerät der UI (ein indirekter Aufruf je Liste), geprüft im Test `viewbasis`. Welche Stufe ein Inhalt bekam, sagt `dev.level()` in `attach`; Schatten danach wählt `Shadows::for_level` (G5e3: auf Basis 2 Kaskaden zu 1024, [Entscheidung](#g5e2-schatten-auf-basis-schwache-gpus)).
 - **Eine Szene je Ansicht.** Zwei Ansichten mit zwei Inhalten teilen das Gerät (Test `views2`); zwei Ansichten mit *einem* Inhalt hieße `attach` zweimal auf demselben Inhalt: nicht vorgesehen.
 
+## Pflanzen (GAME2 Engine-Welle 1)
+
+**`Scene::set_plants(&[PlantKind])`**: Heide, Gras und Blumen als Felder auf dem [Gelände](#gelände-g7j) der Szene. Die GPU setzt sie in jedem Bild um die
+Kamera, immer dieselben an denselben Orten; nah stehen alle, weiter weg immer weniger, die letzten in der Farbe des Bodens. Sie biegen sich im Wind.
+
+```rust
+let mut heide = render3d::PlantKind::new(vec![render3d::PlantLevel::new(&[(polster, stoff), (rispen, stoff)], 11.0),   // bis 11 m
+                                              render3d::PlantLevel::new(&[(polster_grob, stoff)], 0.0)], 0.48);          // danach; 0,48 m hoch
+(heide.spacing, heide.full, heide.reach) = (2.2, 65.0, 320.0);      // Meter zwischen zwei Orten; bis hier alle, bis hier überhaupt welche
+(heide.layers, heide.from, heide.to) = ([1.0, 0.0, 0.0, 0.0], 0.22, 0.48);   // auf der ersten Schicht des Geländes
+scene.set_plants(&[heide])?;
+scene.set_plant_mask(Some(&render3d::PlantMask::new(min, 1.0, breite, hoehe, &proben)))?;   // [wie dicht, wie flach] je Meter
+scene.set_wind([3.2, 1.6]);                                          // m/s; die Uhr der Szene (set_time) bewegt sie
+scene.update_plant_mask([x, z], [w, h], &neue)?;                     // gegraben, überfahren
+```
+
+- **Ein Gitter, kein Streuen.** Eine Art hat ein Gitter über die ganze Welt, ein Ort je `spacing` Meter. Alles an einer Pflanze folgt aus einem Hash
+  ihres Orts (ganze Zahlen): ob sie wächst, wo in ihrem Feld sie steht, Drehung, Größe, Farbe. Es gibt keine Liste und keinen Zustand; nach einer
+  Reise stehen dieselben Pflanzen Bit für Bit wieder da.
+- **Ausdünnen nach Rang.** Von je 2 × 2 Orten gehört einer (der Hash sagt, welcher) auch zum nächstgröberen Gitter, von je vieren davon wieder einer.
+  Wie oft ein Ort gewählt wurde, ist sein Rang c; seine Pflanze verschwindet zwischen D · 2^c und D · 2^(c + 1) (D: `full`), jede in einer eigenen
+  Entfernung, und schrumpft davor in den Boden. Was bleibt, wird bis `grow`-mal so groß. Weit weg sieht der Shader nur das grobe Gitter an: die Arbeit
+  für jede Verdoppelung der Entfernung ist dieselbe, und es hängt nichts an der Blickrichtung oder am Bild davor: nichts springt. Dieselbe Idee
+  trägt das Ausdünnen in „Procedural Grass in Ghost of Tsushima" (Wohllaib, GDC 2021) und die Kacheln von Jahrmann und Wimmer („Responsive Real-Time Grass
+  Rendering for General 3D Scenes", I3D 2017); das Gitter mit Rang ist von hier.
+- **Wer was rechnet.** Die CPU teilt das Land um die Kamera in Quadrate von 8 × 8 Orten (ein Viererbaum: fern große Quadrate auf dem groben Gitter),
+  läßt weg, was außerhalb der Ansicht oder über der Reichweite liegt, und gibt der GPU rund tausend davon. `cs_plants` geht für jeden Ort die Regeln durch
+  (Reichweite, Maske, Flecken aus Rauschen, Schicht und Steigung des Bodens, Ansicht, Tiefenpyramide) und schreibt 48 Byte je Pflanze in die Liste ihrer
+  Detailstufe; `cs_plants_end` macht daraus indirekte Zeichenbefehle. Die Höhe kommt aus den Texturen des Geländes mit seinem Morph: Pflanzen stehen auf
+  der Fläche, die gezeichnet wird.
+- **Detailstufen** (bis vier, je bis zwei Teile) gehen in einem Band von 12 % vor ihrem Ende ineinander über (das Muster der
+  [Überblendung](#detailstufen-überblenden-game2-welle-4b)), jede Pflanze in einer eigenen Entfernung.
+- **Wind**: Böen ziehen als Rauschen mit dem Wind über das Land; `cs_plants` rechnet die Biegung am Ort für dieses und das letzte Bild, der Vertex-Shader
+  biegt (oben mehr als unten, dazu ein Flattern je Halm) und gibt beide Orte weiter: die Bewegung für die [zeitliche Kantenglättung](#zeitliche-kantenglättung-game2-welle-5).
+  Was sich auf dem Schirm um weniger als 0,12 Pixel bewegt, gilt als still: die Ferne kommt so zur Ruhe wie das Land.
+- **Niedergefahren**: Der zweite Wert der Maske legt sie hin. Nah fragt jede Ecke die Maske selbst: eine Spur von einem halben Meter geht durch ein
+  Polster von zwei Metern, dunkler und flach.
+- **Licht**: weiche Blätter (Licht kommt auch von hinten durch, `through`), unten dunkler (`foot`), die Normalen zum Boden hin gedreht (`soft`), und mit der
+  Entfernung immer mehr die mittlere Farbe des Bodens unter ihnen (`ground`; die Mittel kommen aus der letzten Stufe der Texturen). Die Sonne kommt aus
+  einer Abfrage der Kaskade je Ecke, jenseits davon aus den [fernen Schatten](#ferne-schatten-game2-engine-welle-1) (einmal je Pflanze).
+- **Ihre Schatten** fallen nur in die ersten zwei Kaskaden und nur von Teilen ohne Löcher (`shadow`: welche Stufe wirft): auf der Heide 1,4 ms mit allen,
+  0,25 ms so.
+- **Der Durchgang**: nach dem Gelände und allen Instanzen, ein eigener, hinter der zweiten Phase der Verdeckung: so prüft jede Pflanze gegen die fertige
+  Pyramide. Durchsichtiges kommt danach. Die Pipelines macht der Renderer mit den ersten Pflanzen; eine Szene ohne läuft durch die alten Befehle, Byte für
+  Byte dasselbe Bild.
+- **Qualität**: `Quality::plants` (High 1, Medium 0,6, Low 0,4, Software 0) mal `full` und `reach` (`Scene::set_plant_share`).
+
+**Geprüft** (`render3dtest --test plants`, auf Voll und Basis): alle Pflanzen von drei Arten gegen eine Referenz auf der CPU (das Gitter, die Regeln, der Boden über Strahlen
+in das Referenznetz des Geländes, die Ansicht): fünf Kameras, mit Maske, nach einem geänderten Rechteck, mit halber Reichweite, bis zum Ende des Geländes: keine fehlt,
+keine zuviel, Höhe auf 0,01 mm; nach einer Reise dieselben 1467 Bit für Bit; in einem Flug von 5 cm je Bild ändert sich keine Größe um mehr als 0,06; die Biegung des
+letzten Bildes ist die, die es hatte; mit und ohne Verdeckung dasselbe Bild; ohne Pflanzen wie vorher Byte für Byte; was verweigert wird.
+Bruchtests: fehlt die Barriere zwischen `cs_plants_end` und dem Zeichnen, meldet die Validierung fünf Fehler.
+
+**Nicht gebaut**: Kronen der Bäume im Wind (es ginge an alle Wörter von `draw.wgsl` und bräuchte ihre Bewegung im Bewegungsbild), Pflanzen ohne Gelände
+(auf Meshes, also in der Stadt), einzelne Halme als Kurven, Schatten der Pflanzen in fernen Kaskaden, Pflanzen mit einer orthografischen Kamera gemessen.
+
+## Ferne Schatten (GAME2 Engine-Welle 1)
+
+**`Scene::set_far_shadows(Some(&FarShadows::new(tiefste, hoechste)))`** und **`Renderer::set_far_caster(mesh, true)`**: Hügel, Wälder und Häuser werfen den
+Schatten der Sonne, so weit man sieht (Vorgabe: 2 km nach jeder Seite), jenseits der letzten Kaskade. Das Gelände wirft von selbst, Meshes nur, wenn sie es
+sollen: was feststeht.
+
+- **Gewählt: Karten der Schattenhöhe.** Das Land mit allem, was darauf steht, von oben gesehen, ist ein Bild aus Höhen. Ein Strahl zur Sonne steigt über
+  dem Boden um tan(Sonnenhöhe) je Meter, also liegt ein Ort p im Schatten bis zur Höhe H(p) = max über t von oben(p + t L) − t · tan(Sonnenhöhe). Diese
+  eine Zahl je Texel (dazu, wie weit weg der Werfer steht: der Halbschatten) genügt für jeden Punkt über p: Boden, Wand, Dach, Baum. Gerechnet wird H
+  durch Verdoppeln: aus dem Besten der ersten 2^k Schritte zur Sonne das der ersten 2^(k + 1); nach zehn kleinen Durchgängen sind 1024 Schritte gesehen. Verwandt:
+  Schattenhöhen entlang von Linien zur Sonne (Timonen und Westerholm, „Scalable Height Field Self-Shadowing", Eurographics 2010), Höhenfelder in Stufen (Snyder und
+  Nowrouzezahrai, „Fast Soft Self-Shadowing on Dynamic Height Fields", EGSR 2008); das Verdoppeln ist von hier.
+- **Warum nicht eine fünfte Kaskade**: Sie ginge durch dieselbe Ansicht wie die anderen, müsste also mit der Kamera mit und bei jedem Tausch einer nahen Zelle
+  neu, mit Texeln von 4 m und der Tiefe eines ganzen Kilometers (bei 12° Sonne streifend: Streifen). **Warum nicht nur Horizontkarten** (Max 1988; Sloan und Cohen 2000):
+  Sie gelten für jede Sonne, aber nur für Punkte auf dem Boden, und brauchen ein Bild je Himmelsrichtung. Hier steht die Sonne fast immer still, und Wände und
+  Kronen sollen den Schatten auch bekommen.
+- **Zwei Karten** zu 1024² Texeln: eine nahe mit 1 m, eine weite mit 4 m je Texel, beide in Ringen von je zwei Ebenen eines Arrays (`Rg16Float`): eine wird gelesen,
+  die andere gemacht, dann tauschen sie. Über den Rand der nahen geht die Rechnung in der weiten weiter (der Hügel draußen wirft herein).
+- **Selten neu, in Teilen.** Eine Karte entsteht neu, wenn die Kamera ein Achtel der Karte gegangen ist (nah 128 m), die Sonne sich um 0,15° bewegt hat oder ein Werfer
+  kam, ging oder sich um mehr als 0,4 Texel bewegte (die Szene merkt es selbst; `invalidate_far_shadows(min, max)` für alles andere). Die Sicht von oben in einem
+  Bild, dann zwei Durchgänge je Bild: rund sieben Bilder für eine Karte. Nur beim ersten Mal jede in einem Bild. Die Texel liegen fest auf der Welt: eine neue Karte
+  sagt über denselben Ort dasselbe, darum flimmert nichts, wenn die Kamera geht oder sich dreht.
+- **Im Bild**: eine Funktion, `far_shadow(ort, normale, nah)` in `look.wgsl`, an einer Stelle (`look_shade`, für Gelände, Meshes und Impostoren): Was die letzte Kaskade an ihrem
+  Rand ausblendet, übernimmt sie, ohne Naht. 3 × 3 Texel unter einem glatten Fenster, jeder gegen die Höhe des Punkts in seiner eigenen Ebene; die Breite des Übergangs wächst
+  mit der Entfernung des Werfers (`sun_angle`). Ein Punkt an einer Wand schaut anderthalb Texel vor ihr nach, ein Impostor (dessen Punkte in der Mitte der
+  Krone liegen) um seinen Radius zur Sonne hin. `bias` und `bias_far`: um wie viel ein Punkt darunter liegen darf (fern ist das Land gröber gezeichnet als beim Machen).
+- **Der Boden unter einer Krone**: Von oben sieht man nicht darunter. Ein Baum wirft in der Ferne, was eine volle Säule würfe. Ab 60 m fällt es nicht auf.
+- **Gestreamte Welten**: Werfen sollen die Platzhalter, die immer da sind (`CellScene::set_far_casters`); ob an ihrer Stelle gerade das echte Stück steht, ändert die Karten
+  nicht. `Horizon` lässt sie dafür in der Szene, auch wo keine Ansicht sie zeichnet.
+- **Bindungen**: Gruppe 2, Bindung 8 (die Karten) und 10 (`FarMap`, 64 Byte). Ohne ferne Schatten steht dort eine Größe von 0, und das Bild ist Byte für Byte das alte.
+  Speicher mit ihnen 28 MB auf der GPU (1024: vier Ebenen, ein Tiefenbild, zwei Zwischenbilder). Zwei Szenen eines Renderers teilen sich die Karten und machen sie
+  bei jedem Wechsel neu.
+- **Qualität**: `Quality::far_shadows` (High 1024, Medium 512 mit doppelten Texeln, Low und Software keine): `FarShadows::for_quality`.
+
+**Geprüft** (`render3dtest --test farshadow`, Voll und Basis): Hügel und Kästen gegen einen Strahl zur Sonne von jedem Punkt, von oben und entlang des Lands, beide Karten,
+Sonne 12° bis 26° hoch, und mit Kaskaden davor: 4000 Punkte je Bild, 0 falsch (was näher als ein paar Texel an einer Schattenkante liegt, zählt nicht); die Karten bleiben, wenn die
+Kamera 20 m geht und sich dreht, anderes sich bewegt, ein Werfer um 20 cm; um einen anderen Ort neu gemacht sagen sie dasselbe; ein Werfer geht und kommt, die Sonne bewegt
+sich; zwei Szenen eines Renderers; ohne sie wie vorher Byte für Byte. Bruchtest: 15 % zu viel Höhe je Schritt macht 30 von 3588 Punkten falsch.
+
+**Nicht gebaut**: Schatten bewegter Dinge jenseits der Kaskaden, Licht unter Kronen hindurch, ein Überblenden zwischen alter und neuer Karte (bei einer Sonne, die sichtbar wandert).
+
 ## Tests
 
 `python -u build_rs.py test render3dtest --target win` führt `apps/render3dtest/tests/*.uis` aus, alles offscreen außer `window.uis`, die meisten auf Voll und auf einem auf Basis begrenzten Gerät. Ohne GPU `SKIP`. Die Referenz ist unabhängig von der Engine: ein Strahlenwerfer in `f64` (eigene Wurzel, eigene Drehung über Quaternionen-Produkte, die Ebenen als Abstände im Kameraraum). Seit G5c schattiert er mit derselben BRDF, aus der Spezifikation neu geschrieben (Neutral-Tonemapper, Tangentenrahmen des Dreiecks aus seinen Kanten und UV); die Tabelle der Split-Sum ist für ihn Daten wie die Texel einer Textur, ihr Inhalt wird gegen sein eigenes Integral geprüft. Alle Bilder der G5a- und G5b-Tests haben ihre neue Referenz aus ihm, keine aus der GPU. An Kanten darf ein einfarbiges Objekt jede Farbe zwischen denen zeigen, die sein Dreieck mit den Normalen seiner Ecken und am Treffer hätte (vorher: jede Helligkeit zwischen Grundlicht und voller Sonne; mit Glanz und Fresnel ist die Farbe kein Vielfaches der Grundfarbe mehr). **Jenseits eines Rands:** Die GPU rastet Ecken auf 1/256 Pixel ein, deckt also auch ein Pixel, dessen Mitte ein Haar außerhalb des Dreiecks liegt, und liest die Attribute an genau dieser Stelle. Am Rand eines Würfels ist u dann etwa −0,00002, und `Repeat` liest die andere Seite der Textur, bei MASK womöglich ein deckendes Texel statt eines Lochs. Das folgt aus den Regeln von Vulkan und ist kein Fehler der Engine. Der Vergleich rechnet diese Stelle nach (`RefScene::beyond_rim`: die Mitte höchstens 1/128 Pixel außerhalb einer Vorderseite eines texturierten Objekts, nichts davor, die Farbe dort ±Toleranz), zählt solche Pixel und lässt nur wenige zu. Gefunden auf llvmpipe (Mesa 25.2.8): 14 Prüfungen in `alpha`, `mirror` und `textures` scheiterten an 1 bis 2 solchen Pixeln, jedes 0,0001 bis 0,0005 Pixel außerhalb und in der Farbe dieser Stelle (±1); auf dem Stand von G5e1 sind es dieselben Pixel, die Tests liefen dort nur nie unter Linux. Auf der RTX 2070 SUPER kommt in diesen drei Tests keins vor.
@@ -919,6 +1022,9 @@ let inp = ui.gpu_view(ID, &self.ansicht, self.ver).clone();
 | `temporal` (GAME2 Welle 5) | [Zeitliche Kantenglättung](#zeitliche-kantenglättung-game2-welle-5) gegen das Mittel vieler um Teile eines Pixels verschobener Bilder: Stangen von einem Drittel Pixel und ein gemusterter Boden, stehend (näher am Mittel als FXAA, und es schimmert nicht) und im Gehen (das Flimmern neben dem von FXAA); eine Kiste, ein Draht und ein Glied mit Gelenken bewegen sich und lassen nichts zurück (die Kiste ohne ihre Bewegung: der Test merkt es); der Himmel, den ein naher Pfosten im Vorbeigehen freigibt; Schnitt, fremde Szene dazwischen, verlorenes Bild, andere Größe; Verweigerungen | 0,66 Stufen vom Mittel (FXAA 1,10, ohne 1,36); Flimmern im Gehen 0,08 (FXAA 0,16); der Draht behält 98 % und lässt 1 % zurück |
 | `filter` (GAME2 Welle 5) | [Texturen unter flachem Winkel](#texturen-unter-flachem-winkel-glanz-in-der-ferne-game2-welle-5): der Kontrast von Streifen in der Ferne gegen 64 Proben je Pixel, der Glanz einer Normalenkarte gegen 144; mit 1 und ausgeschaltet wieder das Bild davor | 30,9 Stufen Kontrast (Referenz 35,8, trilinear 2,6); der Glanz 3,2 statt 4,4 Stufen daneben |
 | `validate_temporal` (GAME2 Welle 5) | `temporal` und `filter` unter der Validierungsschicht mit Synchronisationsprüfung | 0 Fehler, 0 Warnungen |
+| `plants` (GAME2 Engine-Welle 1) | [Pflanzen](#pflanzen-game2-engine-welle-1): jede, die die GPU setzt, gegen eine Referenz auf der CPU; dieselben nach einer Reise; nichts springt; die Biegung im Wind und ihre Bewegung; Verdeckung, Schatten, Spuren; ohne sie das alte Bild | 0 falsch |
+| `farshadow` (GAME2 Engine-Welle 1) | [Ferne Schatten](#ferne-schatten-game2-engine-welle-1): ein Strahl zur Sonne von jedem Punkt, beide Karten, die Naht zur letzten Kaskade; wann die Karten neu entstehen; ohne sie das alte Bild | 0 falsch |
+| `validate_plants` (GAME2 Engine-Welle 1) | `plants` und `farshadow` unter der Validierungsschicht mit Synchronisationsprüfung | 0 Fehler |
 | `lods` (G5d) | Kugeln mit 16 × 24 Segmenten nehmen unter 0,08 und 0,03 der Bildhöhe Kugeln mit 8 × 12 und 4 × 6 Segmenten und fallen unter 0,008 weg, 1500 Instanzen in 3 bis 160 Abstand (ein Drittel gespiegelt, ein Achtel Würfel ohne Stufen; keine Größe innerhalb von 2 % einer Schwelle); die Wahl je Instanz ohne Verdeckung gegen die CPU (Liste, Mesh und Seite); das zweite Bild mit Verdeckung gegen den Strahlenwerfer, der jede Instanz mit dem Mesh zeichnet, das die CPU wählt; ohne Stufen und wieder mit; die Listen der vier Kaskaden gegen die Wahl der Kamera; eine Stufe 2 neben ihrem Mesh vergrößert die Kugel der Sichtbarkeit; was `set_lods` verweigert; Voll und Basis | 1500 richtig, 0 falsch (im Kegel 81 / 298 / 779 Kugeln je Stufe, 158 Würfel, 184 ausgelassen); 0 falsche Pixel; ohne Stufen 3127 Pixel anders, wieder mit 0; Kaskaden 2397 Einträge, 0 mit anderer Wahl; Kugel 3,0000 statt 1,7321; 6 von 6 verweigert |
 
 **Gelände im Browser** (GAME2 Welle 1c): Das Bild `terrain` der Galerie (die kleine Testlandschaft von oben, Block 16, fünf Stufen, vier Bänder, zwei Kaskaden) weicht in allen drei Bündeln (Chrome 158 kopflos, Stufe Basis) in 6 von 57 600 Pixeln um 1 von Vulkan ab, gegen Voll wie gegen Basis; alle anderen Bilder wie vorher. Die Prüfsummen der Testlandschaft rechnet `tests/landscape_node.mjs` in Node in allen drei Bündeln: dieselben wie nativ.
@@ -1338,7 +1444,7 @@ Aus GAME2 Welle 2a (Skinning): Detailstufen posierter Meshes, mehr als vier Gele
 
 Aus GAME2 Welle 5: Bewegung von Durchsichtigem, von Spiegelungen und Schatten, Hochrechnen aus kleineren Bildern (die Szene klein gezeichnet, zeitlich auf die volle Größe gebracht). Aus GAME2 Welle 2b: Mehrfachstreuung in der Verdeckung (GTAOs Näherung nach der Albedo), Verdeckung der Spiegelung eigens (sie wirkt wie auf das diffuse Umgebungslicht), Schatten für Punkt- und Spotlichter, ein Cluster-Shading für die Laternen (Welle 6), Luftperspektive und Nebel, Reflexionen im Bildschirmraum, eine Tiefenpyramide für die Abtastungen der Verdeckung (XeGTAO liest ferne Abtastungen aus gröberen Stufen), ein Karis-Mittel gegen Glühwürmchen im Bloom (es bräche die Erhaltung des Lichts), Detailtexturen auf den Schichten des Geländes. (Skinning braucht keine Variante der Pipelines von `look.wgsl`: Der Pass der Welle 2a schreibt die Ecken vor dem Zeichnen, ein posiertes Mesh ist danach ein Mesh wie jedes andere und geht durch die Wege 1 bis 3.)
 
-Aus G7j (Gelände): ferne Schatten des Geländes über `Shadows::distance` hinaus (Horizontkarten oder eine ferne Kaskade nur fürs Gelände), das Abschalten feiner Stufen, wenn die Kamera hoch steht, Verdeckung des Geländes selbst gegen die Pyramide (Stücklisten auf der GPU), Normalenkarten aus dem Höhenfeld (die Normale hat die Auflösung der Ecken), Normalen- und Rauheitstexturen der Schichten, acht Schichten, eine Höhenblende zwischen Schichten (die Gewichte entscheiden allein), Löcher im Gelände (Tunnel, Keller), Wasser (die Bilder legen Platten in den Fluss), eine eigene Form für Höhenfelder in `lib/physics` (die Kollision nimmt `Heightfield::mesh` je Zelle, Welle 2).
+Aus G7j (Gelände): das Abschalten feiner Stufen, wenn die Kamera hoch steht, Verdeckung des Geländes selbst gegen die Pyramide (Stücklisten auf der GPU), Normalenkarten aus dem Höhenfeld (die Normale hat die Auflösung der Ecken), Normalen- und Rauheitstexturen der Schichten, acht Schichten, eine Höhenblende zwischen Schichten (die Gewichte entscheiden allein), Löcher im Gelände (Tunnel, Keller), Wasser (die Bilder legen Platten in den Fluss), eine eigene Form für Höhenfelder in `lib/physics` (die Kollision nimmt `Heightfield::mesh` je Zelle, Welle 2).
 
 Aus G7f Teil 2: SMAA (FXAA genügt bis TAA mit G7k), weiche Partikel (sie bräuchten die Tiefe als Textur im selben Durchgang; WebGPU erlaubt das nur mit einem Tiefenanhang ohne Schreiben), Partikel mit Texturen, Drehung, Licht und Schatten, Kollisionen von Partikeln, ein Überspringen der Sortierung bei nur additiven Partikeln, Partikel zwischen durchsichtige Instanzen sortiert (zwei Listen), Umrisse je Material (die Linien gelten für die ganze Szene; Kanten zwischen Objekten gleicher Tiefe zeigt der Tiefenpuffer nicht, eine Kennung je Pixel fehlt), Linien auf der fernen Seite einer Silhouette, durchsichtige Teile der Waffe, Schatten der Waffe, ein Glanzlicht im Cartoon-Material.
 

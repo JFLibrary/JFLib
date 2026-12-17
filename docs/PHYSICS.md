@@ -66,6 +66,7 @@ welt.set_iso(figur, Iso::at(Vec3::new(0.1, 0.95, 0.0)));
   Mesh(Arc<TriMesh>)}` mit `sphere`, `capsule`, `cuboid`, `hull`, `hull_from_points`, `mesh`, `is_convex`, `margin`,
   `aabb(&Iso)`. Die Kapsel steht auf der Y-Achse. `ConvexHull::new(&[Vec3]) -> Result<_, HullError::{Count, NotFinite,
   Flat}>` (4 bis `MAX_HULL_POINTS` = 65 536 Punkte), `points`, `faces`, `planes`, `support`, `volume`, `tolerance`, `aabb`.
+  `TriMesh::from_heights(nx, nz, spacing, hoehen)` (ein [Höhenfeld](#höhenfelder-game2-engine-welle-1); `set_heights`, `heights() -> Option<&HeightGrid>`),
   `TriMesh::new(&[[f32; 3]], &[u32])`, `with_options(.., &MeshOptions { active_edge_cos, max_leaf })`, `MeshError::{IndexCount,
   IndexRange, NotFinite}`, `triangle_count`, `stored_triangle_count`, `vertices`, `aabb`, `nodes` (`BvhNode`), `depth`,
   `triangles()`, `edge_flags(id)`, `memory_bytes`; `ACTIVE_EDGE_COS` (cos 5°), `MAX_TRIANGLES` (2^28).
@@ -245,6 +246,7 @@ Kontakt einer Bewegung kommt aus einer Dreiteilungssuche nach dem Minimum der ko
 | `charfuzz` | 86 400 Schritte zufälliger Figuren auf 24 zufälligen, dichten Karten, Würfe bis 1000 m/s ([Tests des Controllers](#tests-des-controllers)) | 0 in etwas, 0 durch eine Wand |
 | `mass` bis `dynfuzz` | die Starrkörper ([Tests der Starrkörper](#tests-der-starrkörper)) | 1796 Prüfungen, 0 falsch |
 | `vehicle`, `vehiclefuzz` | die Fahrzeuge und Figuren zwischen den Körpern einer `Simulation` ([Tests der Fahrzeuge](#tests-der-fahrzeuge)) | 146 Prüfungen (125 und 21), 0 falsch |
+| `heights` | ein Boden als Gitter aus Höhen gegen dasselbe Land als Netz, Bit für Bit ([Höhenfelder](#höhenfelder-game2-engine-welle-1)) | 114 769 Prüfungen, 0 falsch |
 | `edge` | Netze, die verweigert werden, leere und flache Netze, ein Netz als Abfrageform, Casts ohne Bewegung, Berühren und Weggehen/Entlanggleiten/Hineinfahren, Strahl ohne Richtung, 3000 Casts bei 10⁶ m gegen dieselben am Ursprung, eine Bewegung von 1000 km, sortierte Kontakte an einer Ecke | 0 falsch |
 
 ## Prüfsummen
@@ -258,7 +260,7 @@ zwölf Figuren aus vier Parametersätzen (Vorgabe, schnell, klein, groß) als K�
 40 Körpern, zufällige Eingaben (alle 20 Takte neu) und Würfe bis 30 m/s, 600 Takte; je Takt und Figur Lage, Geschwindigkeit,
 Bodennormale, die Ereignisse und die berührten Wände, zusammen 113 214 Werte. Die vierte steht unter
 [Tests der Plattformen](#tests-der-plattformen), die fünfte (`physicstest vehicles checksum=`) unter
-[Prüfsumme der Fahrzeuge](#prüfsumme-der-fahrzeuge).
+[Prüfsumme der Fahrzeuge](#prüfsumme-der-fahrzeuge), die sechste (`physicstest heights checksum=`) unter [Höhenfelder](#höhenfelder-game2-engine-welle-1).
 
 | Ziel | Build | Prüfsumme | Controller (Teil 2) | `--check` (Teil 2) |
 | --- | --- | --- | --- | --- |
@@ -1157,3 +1159,44 @@ neben der Außenseite der Reifen, 18 m entlang (Radschritte, die ihn berühren).
 - Nicht getestet: Fahrzeuge auf bewegten Körpern (ein Auto auf der Straßenbahn), Räder auf anderen Autos (die
   Gegenkräfte sind gebaut), Fahrzeuge fern vom Ursprung, mehr als sechs Räder, `dt` anders als 1/60 s, das Gefühl beim Fahren
   (prüft der Nutzer von Hand).
+
+## Höhenfelder (GAME2 Engine-Welle 1)
+
+**`TriMesh::from_heights(nx, nz, spacing, hoehen)`**: ein Boden als Gitter aus Höhen statt als Dreiecke. Es ist dieselbe Form (`Shape::Mesh`), mit einem zweiten
+Inneren: kein Baum, keine gespeicherten Dreiecke, Ecken oder Kantenbits; jede Abfrage geht die Zellen selbst durch.
+
+```rust
+let boden = TriMesh::from_heights(2561, 2561, 1.0, hoehen)?;        // x läuft am schnellsten; Zelle (i, k) in zwei Dreiecken an der Diagonalen
+let id = sim.add_body(Body::fixed(Shape::mesh(boden), Iso::from(Vec3::new(-1280.0, 0.0, -1280.0))));
+sim.set_heights(id, [x0, z0], [5, 5], &neue);                        // gegraben: im Lauf, was darauf liegt, wacht auf
+```
+
+- **Dieselben Antworten wie das gleiche Dreiecksnetz, Bit für Bit**: Strahlen, Casts, Kontakte, nächste Punkte, Überlappungen, aktive Kanten, dieselben Nummern der
+  Dreiecke (Zeile für Zeile, je Zelle zwei). Dafür entscheidet ein Strahl, der zwei Dreiecke im selben Punkt trifft, jetzt auch im Netz nach der
+  Nummer und nicht nach der Reihenfolge im Baum (`ray.rs`); die Prüfsummen der fünf alten Reihen sind dieselben geblieben.
+- **Blöcke statt Baum**: Je 16 × 16 Zellen stehen die kleinste und die größte Höhe. Ein Strahl geht Block für Block über das Gitter und in denen, die er der Höhe nach
+  treffen kann, Zelle für Zelle; eine Box sieht die Blöcke an, über denen sie liegt. Aktive Kanten rechnet die Abfrage aus den Nachbarzellen,
+  nach derselben Regel wie beim Bau eines Netzes.
+- **Im Lauf zu ändern**: `World::set_heights` und `Simulation::set_heights` (ein Rechteck von Höhen). Teilen sich mehrere Körper das Feld, bekommt dieser seine eigene
+  Kopie. Die `Simulation` weckt, was über dem geänderten Land liegt, und vergisst dort die Kontakte. Aufschütten in Schritten: Wessen Mitte danach
+  unter dem Boden liegt, der fällt hindurch, wie durch jedes Netz.
+- **Grenzen**: 2 bis 32 769 Punkte je Seite (`MAX_GRID`), ein gleichmäßiger Abstand, keine Löcher und keine Überhänge (dafür bleibt das Netz).
+  `vertices()`, `nodes()` und `tree_order()` sind bei einem Feld leer; `heights()` gibt das `HeightGrid`.
+
+**Gemessen** (Ryzen 5 3600, Release, ein Hügelland von 1281 × 1281 Punkten zu 2 m, also 2,5 km; andere Builds liefen mit, beide Formen abwechselnd):
+
+| | 64 Kacheln als Dreiecksnetze | ein Höhenfeld |
+| --- | ---: | ---: |
+| bauen | 3993 ms | 2,5 ms |
+| Speicher | 181,9 MB (109,5 Byte je Punkt) | 6,6 MB (4,03 Byte) |
+| Strahl eines Rads (kurz, nach unten) | 2464 ns | 402 ns |
+| Strahl aus 40 m nach unten | 2465 ns | 505 ns |
+| Strahl über 1200 m | 4623 ns | 1694 ns |
+| Cast einer Kapsel | 4221 ns | 2246 ns |
+| 5 × 5 neue Höhen | die Kachel neu bauen | 1,3 µs |
+
+**Geprüft** (`physicstest --test heights`, 114 769 Prüfungen): jede Abfrage gegen dasselbe Land als `TriMesh` Bit für Bit (zufällige, flache und steile Felder, Rand und Ecken,
+gedreht und verschoben, mit aktiven Kanten und ohne), geänderte Höhen gegen ein neu gebautes Feld, geteilte Felder, ein Auto und Kisten auf Land, das sich
+unter ihnen ändert, was verweigert wird. Prüfsumme `physicstest heights checksum=a9d5d36fcfd75576` (@@LINUX@@).
+
+**Nicht gebaut**: Reibung je Zelle, Löcher, mehrere Auflösungen in einem Feld.
