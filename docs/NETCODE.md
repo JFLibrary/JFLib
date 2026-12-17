@@ -118,7 +118,10 @@ link.leave();                                               // LEAVE: der Server
 - **Simulierte Leitung** (`net::sim`): `Weather` (`CLEAR`, `TYPICAL`, `ROUGH`, `STORM`), `SimNet` (`add_udp`, `add_ws`,
   `open_fetch`, `step`, `server_events`, `link_events`, `server_send`, `link_send`, `link_close`, `set_weather`), `PeerStats`.
 - **Echte Sockets** (`net::link`): `serve(&mut netchan::Server, &mut NetServer, now_ns)` (Windows, Linux, Apple), `NetLink`
-  (`connect`, `pump`, `flush`, `leave`, `channel`, `fetching`).
+  (`connect`, `pump`, `flush`, `leave`, `channel`, `fetching`). Für eigene Nachrichten der App auf derselben Verbindung, etwa den
+  Sprachchat ([VOICECHAT.md](VOICECHAT.md#mit-gamenet-auf-einer-verbindung)): `serve_with(.., own)` und `NetLink::pump_with(map, now_ns, own)`
+  zeigen `own` jedes Ereignis zuerst, und eine Nachricht, für die es `true` antwortet, sieht der Netcode nicht; `NetLink::send`,
+  `send_reliable`. Byte 0 trennt sie: Der Netcode hat 1 bis 8, auch mit Bit 7.
 - **Bezugsspiel**: `walker::Walker` (`WalkState`, `BTN_JUMP`, `BTN_RUN`, `BTN_FIRE`), `arena::{Arena, ArenaConfig, schema,
   map, baseline, spawn_point}`, `bot::{Bot, BotConfig, remote_feet}`.
 

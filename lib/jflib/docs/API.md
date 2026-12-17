@@ -142,6 +142,8 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
   <br>[lib.rs](#img_jbig2-crate-root)
 - [cidmap](#cidmap) -- a JFLib library crate
   <br>[lib.rs](#cidmap-crate-root)
+- [voice](#voice) -- Voice chat: the speech codec, the jitter buffer, voice activation, a client and a server's relay
+  <br>[lib.rs](#voice-crate-root) · [src/chat.rs](#voicesrcchatrs) · [src/codec.rs](#voicesrccodecrs) · [src/front.rs](#voicesrcfrontrs) · [src/jitter.rs](#voicesrcjitterrs) · [src/mix.rs](#voicesrcmixrs) · [src/relay.rs](#voicesrcrelayrs) · [src/wire.rs](#voicesrcwirers)
 
 ## ui
 
@@ -86154,6 +86156,10 @@ link -- the netcode on real sockets: netchan's Server and Client under NetServer
                                 both, flush() sends what the game queued, leave() ends it cleanly (LEAVE,
                                 then netchan's DISCONNECT: the server removes the figure at once)
 
+An app with messages of its own on the same connections (lib/voice's, a lobby's) calls serve_with and pump_with:
+its closure sees netchan's events first and keeps its messages; NetLink::send and send_reliable send them.  Byte 0
+tells them apart: the netcode's are 1 ..= 8, with bit 7 or without (proto.rs), and any other is the app's.
+
 A server's loop: serve(..) then server.wait(ms to the next tick) (never plat::sleep_ms(1) on Windows:
 docs/TRANSPORT.md).  A client's frame: link.pump(map, now), n = link.game.advance(now), n times
 link.game.step(map, input), link.flush().
@@ -86161,6 +86167,11 @@ link.game.step(map, input), link.flush().
 
 - **`fn serve<S: super::server::RoomSim>(server: &mut netchan::Server, game: &mut super::server::NetServer<S>, now_ns: u64) -> u32`**
   one round of a server's loop (see the module header) -> the ticks run
+
+- **`fn serve_with<S: super::server::RoomSim>( server: &mut netchan::Server, game: &mut super::server::NetServer<S>, now_ns: u64, mut own: impl FnMut(&netchan::ServerEvent) -> bool, ) -> u32`**
+  serve for an app that has messages of its own on these connections: `own` sees every event first, and a message
+  (Message, Reliable) it returns true for is the app's, the game does not get it.  The app sends its own with
+  netchan's Server::send and send_reliable
 
 - **`struct NetLink<M: Movement>`**
   a client's channels (see the module header)
@@ -86173,8 +86184,16 @@ link.game.step(map, input), link.flush().
   connect to `ep`; `path` is the server's WebSocket path (for a fetch of a UDP client)
 - **`fn pump(&mut self, map: &physics::World, now_ns: u64)`**
   read the channels, feed the game, open the fetch when asked
+- **`fn pump_with(&mut self, map: &physics::World, now_ns: u64, mut own: impl FnMut(&netchan::ClientEvent) -> bool)`**
+  pump for an app that has messages of its own on the main channel: `own` sees its every event first, and a
+  message (Message, Reliable) it returns true for is the app's, the game does not get it
 - **`fn flush(&mut self)`**
   send what the game queued
+- **`fn send(&mut self, payload: &[u8]) -> Result<u16, netchan::Error>`**
+  send a message of the app's own over the main channel (netchan's Client::send); byte 0 must not be one of the
+  netcode's (see the module header)
+- **`fn send_reliable(&mut self, payload: &[u8]) -> Result<(), netchan::Error>`**
+  the same over the channel's reliable one (netchan's Client::send_reliable), which the netcode does not use
 - **`fn leave(&mut self)`**
   leave the room: LEAVE (the server removes the figure at once), then netchan's DISCONNECT (over UDP three
   times) and the end of a fetch's WebSocket.  Dropping a NetLink only does the last two
@@ -86320,6 +86339,9 @@ rest a bit stream of bits.rs)
 The event part (event.rs): bit 7 of byte 0 (EXT) says that an INPUT or SNAPSHOT carries an acknowledgement of
 the other side's events and / or a run of its own events: after a SNAPSHOT's header (before the entities, so the
 budget counts it), after an INPUT's inputs.  Without events the bytes are those of version 1.
+
+Types above 8 are nobody's here and stay free for what else an app sends over the same connection (link.rs:
+serve_with, pump_with): lib/voice's messages begin with `V`.
 
 Every reader returns None for anything malformed or too large (bytes from the network never panic).
 ```
@@ -93821,3 +93843,483 @@ their CID is the two-byte code, with no collection.
 
 - **`fn to_unicode(c: Collection) -> ToUnicode`**
   a collection's CID -> Unicode table (empty if the data is damaged, which the tests rule out)
+
+## voice
+
+*Voice chat: the speech codec, the jitter buffer, voice activation, a client and a server's relay* -- crate root [`lib/voice/src/lib.rs`](../../../lib/voice/src/lib.rs)
+
+```text
+voice -- voice chat for several people (docs/VOICECHAT.md)
+
+  Chat      a client: its microphone's samples in, messages out; messages in, stereo samples out;
+            push to talk, voice activation or an open microphone, channels, mute, volume and place
+            of each speaker, who speaks
+  Relay     the server: takes the clients' messages and passes them on to those who may hear them
+            (the trait Hearing is the app's say), within limits, without decoding or keeping them
+  codec     speech in packets of a constant size: 16 kHz, 20 ms, 8 ..= 32 kbit/s; covers lost ones
+  front     level control and "is somebody speaking?" for a microphone
+  jitter    packets that arrive when they like, played every 20 ms
+  mix       voices into stereo
+
+No I/O and no clock, like lib/netchan's cores and game::net: samples and messages go in and out
+of plain functions, the time comes with them.  The microphone and the loudspeakers are
+plat::audio's (Capture and Stream, both at RATE), the connection any that carries messages;
+netchan's carries them beside the app's own and beside game::net's (game::net::link::serve_with,
+NetLink::pump_with).  apps/voicechat shows all of it together.
+```
+
+### `voice` crate root
+
+```rust
+/// samples a second of everything here: the microphone's (mono) and the loudspeakers' (stereo)
+RATE: u32 = 16_000
+/// samples of a frame: 20 ms
+FRAME: usize = 320
+/// a frame in milliseconds
+FRAME_MS: u32 = 20
+```
+
+- **`struct Message`**
+  a message to send over the app's connection
+  - `conn: u32` -- Relay: the connection it goes to (as given to Relay::join); Chat: 0, the server
+  - `reliable: bool` -- over the reliable channel (netchan's send_reliable), otherwise send: speech that is late is worth nothing
+  - `data: Vec<u8>`
+
+### `voice/src/chat.rs`
+
+Source: [`lib/voice/src/chat.rs`](../../../lib/voice/src/chat.rs)
+
+```text
+chat -- a client's side of the voice chat: from its microphone to messages, from messages to the loudspeakers.
+Without I/O: the app hands in samples and messages and takes both out again
+
+  Chat::new(ChatConfig)
+  connect(encrypted), disconnect()       the connection to the server stands / is gone
+  message(&data, now_ns) -> bool         a message of the server (false: the app's own)
+  take_out() -> Option<Message>          what to send (until None)
+  record(&samples)                       the microphone: 16 kHz mono, any number of samples
+  play(&mut samples)                     the loudspeakers: 16 kHz stereo, any number of frames
+  talk(on), set_mode(Talk), set_channel(u8), mute_self(on), wants_microphone(), talking(), heard()
+  listen(channels)                       the channels heard, a bit each
+  set_volume(peer, v), mute(peer, on), place(peer, left, right), set_filter(peer, f)
+  poll(now_ns) -> Option<Event>          who speaks, how the server sees this client; speakers()
+
+Talk says when the microphone's sound goes out: while a key is held (Push), while somebody speaks (Voice), always
+(Open).  wants_microphone() is false while nothing would: the app closes its capture then, so the microphone is
+open only when it has to be.
+
+place() is the voice's place in stereo: the gains of game::audio::gains for a speaker in the game's world, or any
+other; 1, 1 (everybody in the middle) until the app says more.  set_filter() lets the app change a speaker's sound
+before it is mixed (a wall between, a telephone).
+
+What it holds for others is bounded: 32 voices, 64 packets each, 64 messages to send, 256 events.
+```
+
+- **`enum Talk`**
+  when the microphone's sound goes out
+  - `Push` -- while the app holds talk(true): push to talk
+  - `Voice` -- while somebody speaks (front.rs decides)
+  - `Open` -- always
+
+- **`struct ChatConfig`**
+  the settings of a Chat
+  - `talk: Talk`
+  - `speech_bytes: usize` -- bytes a packet of 20 ms (codec::MIN_BYTES ..= MAX_BYTES; 60 are 24 kbit/s)
+  - `front: FrontConfig` -- the microphone's level and what counts as speech
+  - `min_delay: usize` -- packets a voice waits before it plays, at least and at most: the delay adapts to the network between them
+  - `max_delay: usize`
+  - `allow_plain: bool` -- speak over a connection that is not encrypted (a local network, a test); the server has to allow it too
+
+**`impl ChatConfig`**
+
+- **`const DEFAULT: ChatConfig = ChatConfig { talk: Talk::Push, speech_bytes: 60, front: F ...`**
+  push to talk, 24 kbit/s, 40 to 300 ms, encrypted connections only
+
+- **`enum Event`**
+  what Chat::poll reports
+  - `Speaking { peer: u16, channel: u8, on: bool }` -- somebody begins or ends to speak
+  - `Status(Status)` -- how this client stands with the server's voice chat
+
+- **`struct Speaker`**
+  a voice that was heard lately
+  - `peer: u16`
+  - `channel: u8`
+  - `speaking: bool`
+  - `level: f32` -- the loudest sample of the last moments (0 ..= 1, falling), before any volume
+  - `server_volume: f32` -- how loud the server lets it through (0 ..= 1)
+  - `delay_ms: u32` -- what it waits for the network (ms), and the packets that had to be covered so far
+  - `lost: u64`
+
+- **`type Filter = Box<dyn FnMut(&mut [f32; FRAME], u8) + Send>`**
+  changes a speaker's 20 ms before they are mixed (and the channel they came through)
+
+- **`struct Chat`**
+  a client's voice chat (see the module header)
+
+**`impl Chat`**
+
+- **`fn new(cfg: ChatConfig) -> Chat`**
+- **`fn connect(&mut self, encrypted: bool)`**
+  the app is connected to its server; `encrypted`: the connection is sealed (netchan's UDP is, a WebSocket
+  only as wss://).  Nothing goes out before the server says that it has a voice chat (Event::Status)
+- **`fn disconnect(&mut self)`**
+  the connection is gone: every voice ends
+- **`fn status(&self) -> Option<Status>`**
+  how the server sees this client (None: it said nothing, it may have no voice chat)
+- **`fn message(&mut self, data: &[u8], now_ns: u64) -> bool`**
+  a message from the server -> false: not one of the voice chat's, the app's own
+- **`fn take_out(&mut self) -> Option<Message>`**
+  the next message to send to the server; until None
+- **`fn talk(&mut self, on: bool)`**
+  push to talk: the key went down or up
+- **`fn set_mode(&mut self, talk: Talk)`**
+- **`fn mode(&self) -> Talk`**
+- **`fn set_channel(&mut self, channel: u8)`**
+  the channel spoken into (0 ..= 63)
+- **`fn mute_self(&mut self, on: bool)`**
+  say nothing, whatever the mode
+- **`fn front(&mut self) -> &mut FrontConfig`**
+  the microphone's level control and what counts as speech (may be changed at any time)
+- **`fn wants_microphone(&self) -> bool`**
+  whether the microphone's sound is needed now: the app opens or starts its capture when this becomes true and
+  pauses or drops it when it becomes false
+- **`fn talking(&self) -> Option<u8>`**
+  the channel this client's speech goes into right now
+- **`fn heard(&self) -> Option<Heard>`**
+  what the last 20 ms of the microphone were like (a meter; None: nothing recorded yet)
+- **`fn record(&mut self, samples: &[f32])`**
+  the microphone's samples, as they come: 16 kHz, mono
+- **`fn listen(&mut self, channels: u64)`**
+  the channels heard: a bit each (u64::MAX, all of them, until the app says otherwise)
+- **`fn set_volume(&mut self, peer: u16, volume: f32)`**
+  how loud this user wants the peer (0 ..= 4, 1 is as it came)
+- **`fn volume(&self, peer: u16) -> f32`**
+- **`fn mute(&mut self, peer: u16, on: bool)`**
+  do not hear the peer (the server is told and sends nothing of it)
+- **`fn muted(&self, peer: u16) -> bool`**
+- **`fn place(&mut self, peer: u16, left: f32, right: f32)`**
+  the peer's place in stereo: the gains left and right (game::audio::gains; they glide from one to the next)
+- **`fn set_filter(&mut self, peer: u16, filter: Option<Filter>)`**
+  what is done to the peer's sound before it is mixed (None: nothing)
+- **`fn forget(&mut self, peer: u16)`**
+  forget what was said about a peer: it left
+- **`fn speakers(&self) -> impl Iterator<Item = Speaker> + '_`**
+  the voices heard lately, in the order they were first heard
+- **`fn poll(&mut self, now_ns: u64) -> Option<Event>`**
+  what happened since the last call; until None
+- **`fn play(&mut self, out: &mut [f32])`**
+  the loudspeakers' next samples: 16 kHz, left and right in turns.  The voices move on by what is taken here, so
+  an app without a loudspeaker calls it too (or hears no more of them than who speaks)
+
+### `voice/src/codec.rs`
+
+Source: [`lib/voice/src/codec.rs`](../../../lib/voice/src/codec.rs)
+
+```text
+codec -- speech at 16 kHz in frames of 20 ms, every packet of the same size: 20 ..= 80 bytes, which is
+8 ..= 32 kbit/s.  The bit stream is documented in docs/VOICECHAT.md; its first bit is its version.
+
+  Codec::new()                  the tables both directions work with (shared: an Arc)
+  codec.encoder(bytes) -> Encoder      encode(&[f32; FRAME]) -> Packet, reset()
+  codec.decoder() -> Decoder           decode(&packet, &mut [f32; FRAME]) -> bool, conceal(&mut ..), end(&mut ..), reset()
+
+How a frame becomes a packet:
+
+  1. the lapped cosine transform (transform.rs): 300 coefficients of 25 Hz count, up to 7.5 kHz
+  2. a prediction along the frequency when the frame holds an onset: the quantiser's noise then follows
+     the loudness within the frame instead of spreading over it
+  3. the level of 22 bands in steps of 3 dB
+  4. step sizes that follow half of these levels (noise hides under the loud bands), and one gain, searched so
+     that the frame fills its packet exactly
+  5. arithmetic coding (entropy.rs) with distributions picked by the band's level and the two coefficients
+     before, so the packet carries no tables
+  6. at the decoder, noise of the missing level where coefficients became zero
+
+A packet stands alone, nothing refers to an earlier one: a lost packet costs its own 20 ms, and a listener who
+joins in the middle of a word hears from the next packet on.  The size is constant on purpose: the sizes of
+sealed packets of a varying rate tell an eavesdropper something about what is said.
+
+A lost packet is covered: the last pitch period goes on, what has no pitch goes on as noise of the same colour,
+and both fade out within 110 ms.  The decoder never trusts a packet: any bytes give 320 finite samples within
+-1.5 ..= 1.5, in bounded time.
+```
+
+```rust
+/// the smallest packet: 8 kbit/s
+MIN_BYTES: usize = 20
+/// the largest packet: 32 kbit/s
+MAX_BYTES: usize = 80
+/// the decoded sound comes this many samples after the one encoded
+DELAY: usize = FRAME
+```
+
+- **`struct Codec(Arc<Tables>)`**
+  the tables of the codec; cloning shares them
+
+**`impl Codec`**
+
+- **`fn new() -> Codec`**
+  compute the tables (once for an app: a fraction of a millisecond)
+- **`fn encoder(&self, bytes: usize) -> Encoder`**
+  an encoder with this many bytes a packet (MIN_BYTES ..= MAX_BYTES; 60 are 24 kbit/s)
+- **`fn decoder(&self) -> Decoder`**
+- **`fn fingerprint(&self) -> u32`**
+  a checksum of the distributions: every build has to have the same (docs/VOICECHAT.md names it)
+
+- **`struct Encoder`**
+  frames to packets
+
+**`impl Encoder`**
+
+- **`fn bytes(&self) -> usize`**
+  bytes a packet
+- **`fn reset(&mut self)`**
+  forget the sound so far (somebody begins to speak)
+- **`fn encode(&mut self, pcm: &[f32; FRAME]) -> Vec<u8>`**
+  the next 20 ms (full scale is 1.0) as a packet of bytes() bytes
+
+- **`struct Decoder`**
+  packets to frames
+
+**`impl Decoder`**
+
+- **`fn reset(&mut self)`**
+  forget the sound so far
+- **`fn decode(&mut self, packet: &[u8], out: &mut [f32; FRAME]) -> bool`**
+  20 ms of sound from a packet -> false: no packet of this codec, out holds cover for it instead
+- **`fn conceal(&mut self, out: &mut [f32; FRAME])`**
+  20 ms of sound where a packet is missing
+- **`fn end(&mut self, out: &mut [f32; FRAME])`**
+  the last 20 ms after a speaker stopped: what the last packet left over, fading out; then as after reset()
+
+### `voice/src/front.rs`
+
+Source: [`lib/voice/src/front.rs`](../../../lib/voice/src/front.rs)
+
+```text
+front -- what happens between the microphone and the encoder: rumble out, an even level, is somebody speaking?
+
+  Front::new(FrontConfig)
+  front.run(&mut [f32; FRAME]) -> Heard { speech, input_db, output_db, gain_db }
+
+The background is learnt by itself (the quietest of the last moments), speech is what stands out of it by
+threshold_db and has its energy where speech has it, and stays on for 240 ms after the last sound, so that the
+end of a word is not cut off.  The level control listens to speech only, so it does not pull up the
+background in a pause.  No echo canceller and no noise suppression: the system has those
+(plat::audio::CaptureConfig::voice).
+```
+
+- **`struct FrontConfig`**
+  how the microphone's sound is treated
+  - `gain_db: f32` -- a fixed gain first (dB)
+  - `auto_gain: bool` -- bring speech to target_db by itself
+  - `target_db: f32` -- the level speech is brought to (dB below full scale, rms)
+  - `max_gain_db: f32` -- auto_gain raises and lowers by this much at most (dB)
+  - `threshold_db: f32` -- speech is this much louder than the background (dB)
+
+**`impl FrontConfig`**
+
+- **`const DEFAULT: FrontConfig = FrontConfig { gain_db: 0.0, auto_gain: true, target_db: - ...`**
+
+- **`struct Heard`**
+  what Front::run found in a frame (levels: dB below full scale, rms; -100 is silence)
+  - `speech: bool`
+  - `input_db: f32` -- before the level control
+  - `output_db: f32` -- after it
+  - `gain_db: f32`
+
+- **`struct Front`**
+  the microphone's side of a speaker
+  - `config: FrontConfig` -- may be changed at any time
+
+**`impl Front`**
+
+- **`fn new(config: FrontConfig) -> Front`**
+- **`fn run(&mut self, x: &mut [f32; FRAME]) -> Heard`**
+  treat 20 ms in place
+
+### `voice/src/jitter.rs`
+
+Source: [`lib/voice/src/jitter.rs`](../../../lib/voice/src/jitter.rs)
+
+```text
+jitter -- packets that arrive early, late, twice, out of order or not at all, played one every 20 ms
+
+  Jitter::new(min, max)                 the delay stays within min ..= max packets
+  j.push(Packet { seq, first, last, data }, now_ns)      as they arrive
+  j.pull() -> Slot                      once every 20 ms of played sound: Packet(bytes), Lost (cover it) or Idle
+  j.delay(), j.queued(), j.talking(), j.stats
+
+Speech comes in spurts (first and last mark their ends); seq counts packets, not time, so it does not jump over
+a pause.  A spurt starts to play once as many packets wait as the network needs: the lateness that 95 of the last
+100 packets kept to, plus one.  A spurt that runs dry is covered for up to six packets and then over; a
+packet that comes after its turn is counted and dropped.  What waits longer than it needs to is cut short again.
+
+Bytes from strangers: seq may jump, first and last may lie.  At most 64 packets wait, nothing else grows.
+```
+
+- **`struct Packet`**
+  a packet of a speaker
+  - `seq: u16` -- the speaker counts his packets (wraps around)
+  - `first: bool` -- he begins to speak
+  - `last: bool` -- he stops
+  - `data: Vec<u8>`
+
+- **`enum Slot`**
+  what to play next
+  - `Packet(Vec<u8>)`
+  - `Lost` -- missing or late: cover it
+  - `Idle` -- nobody speaks (or the spurt still waits for its first packets)
+
+- **`struct JitterStats`**
+  counted since the beginning
+  - `received: u64`
+  - `played: u64`
+  - `lost: u64` -- covered (missing, or not there in time)
+  - `late: u64` -- came after their turn
+  - `duplicates: u64`
+  - `skipped: u64` -- dropped to catch up
+
+- **`struct Jitter`**
+  - `stats: JitterStats`
+
+**`impl Jitter`**
+
+- **`fn new(min: usize, max: usize) -> Jitter`**
+  a delay of min ..= max packets of 20 ms (at least 1)
+- **`fn delay(&self) -> usize`**
+  the packets a spurt waits for before it plays
+- **`fn queued(&self) -> usize`**
+  packets waiting
+- **`fn talking(&self) -> bool`**
+  a spurt is being played
+- **`fn push(&mut self, p: Packet, now_ns: u64)`**
+  a packet arrived at now_ns (any clock that runs on)
+- **`fn pull(&mut self) -> Slot`**
+  20 ms are due
+
+### `voice/src/mix.rs`
+
+Source: [`lib/voice/src/mix.rs`](../../../lib/voice/src/mix.rs)
+
+```text
+mix -- voices summed into stereo: gains that move without a click, peaks bent instead of cut
+```
+
+- **`struct Ramp`**
+  a voice's place in the mix: its gains left and right, moved from the last block's to this one's
+
+**`impl Ramp`**
+
+- **`fn add(&mut self, mono: &[f32], left: f32, right: f32, out: &mut [f32])`**
+  add a mono voice to left / right pairs (the first block starts with its gains, no ramp)
+
+- **`fn finish(out: &mut [f32])`**
+  the finished sum: -1 ..= 1 whatever was added, untouched up to 0.7
+
+### `voice/src/relay.rs`
+
+Source: [`lib/voice/src/relay.rs`](../../../lib/voice/src/relay.rs)
+
+```text
+relay -- the server's side of the voice chat: who hears whom, and no more.  Without I/O: the app hands in what
+its clients sent and sends what comes out
+
+  Relay::new(RelayConfig)
+  relay.join(conn, peer, room, encrypted)    a client takes part, or changes the room; leave(conn), mute(conn, on)
+  relay.message(conn, &data, now_ns, &mut hearing) -> bool      a client's message (false: not one of the voice chat's)
+  relay.take_out() -> Option<Message>        what to send, after a round of messages: until None
+  relay.speaking(conn, now_ns), relay.stats
+
+  Hearing      who hears whom and how loud: the app's rules.  Everyone is the rule without any
+
+The relay never decodes speech, never stores it and never writes it down: a packet goes out in the round it came
+in.  It trusts no client: who speaks is the connection's peer, not a number in the message; a speaker has an
+allowance (50 packets a second, 15 at once after a stall) and a largest packet; a listener gets the loudest
+`voices` at a time, whatever the others send.  All voices for one listener in a round share one message.
+```
+
+- **`struct RelayConfig`**
+  the limits of a Relay
+  - `voices: usize` -- voices a listener gets at a time: the loudest, among equals who spoke first
+  - `speech_bytes: usize` -- the largest packet of speech passed on (codec::MIN_BYTES ..= MAX_BYTES; 60 are 24 kbit/s)
+  - `message_bytes: usize` -- the largest message to a client (netchan's payload over UDP is 1200)
+  - `allow_plain: bool` -- let speech over connections that are not encrypted (a local network, a test)
+
+**`impl RelayConfig`**
+
+- **`const DEFAULT: RelayConfig = RelayConfig { voices: 8, speech_bytes: MAX_BYTES, message ...`**
+  8 voices, any packet, messages of 1100 bytes, encrypted connections only
+
+- **`trait Hearing`**
+  who hears whom: the app's rules.  Asked for every packet; peers are the numbers given to Relay::join
+  - `fn may_speak(&mut self, speaker: u16, channel: u8) -> bool`
+    may `speaker` talk into `channel`?
+  - `fn volume(&mut self, speaker: u16, listener: u16, channel: u8) -> f32`
+    how loud `listener` hears `speaker` in `channel`: 0 (not at all, nothing is sent) ..= 1.  Both are in one
+    room, and the listener wants to hear the channel and the speaker
+
+- **`struct Everyone`**
+  everybody in a room hears everybody
+
+- **`struct RelayStats`**
+  counted since the beginning
+  - `received: u64` -- packets of speech that came in
+  - `refused: u64` -- those dropped: over the allowance, too large, malformed, from somebody who may not speak
+  - `sent: u64` -- packets that went out (one for each listener), and their bytes with what the relay adds
+  - `sent_bytes: u64`
+
+- **`struct Relay`**
+  the voice chat of a server (see the module header)
+  - `stats: RelayStats`
+
+**`impl Relay`**
+
+- **`fn new(cfg: RelayConfig) -> Relay`**
+- **`fn join(&mut self, conn: u32, peer: u16, room: u64, encrypted: bool)`**
+  the client of connection `conn` takes part as `peer` in `room`: it hears the others of the room and they hear
+  it.  `peer` is the number the others see (a room has each only once); `encrypted`: the connection is sealed
+  (netchan's UDP is, a WebSocket only as wss://).  Called again: another room or peer, or nothing new
+- **`fn leave(&mut self, conn: u32)`**
+  the client is gone, or takes no part any more
+- **`fn mute(&mut self, conn: u32, on: bool)`**
+  nobody hears the client until it is unmuted (it is told)
+- **`fn speaking(&self, conn: u32, now_ns: u64) -> bool`**
+  whether a packet of the client's speech was passed on lately
+- **`fn message(&mut self, conn: u32, data: &[u8], now_ns: u64, hearing: &mut dyn Hearing) -> bool`**
+  a message of a client -> false: not one of the voice chat's, the app's own
+- **`fn take_out(&mut self) -> Option<Message>`**
+  the next message to send.  Call it until None once the messages of a round are in: each listener's voices of
+  the round are one message
+
+### `voice/src/wire.rs`
+
+Source: [`lib/voice/src/wire.rs`](../../../lib/voice/src/wire.rs)
+
+```text
+wire -- the messages between a Chat and a Relay (docs/VOICECHAT.md "Das Format auf der Leitung")
+
+  byte 0  TAG, so that they share a connection with an app's own messages; byte 1  the kind; numbers little-endian
+
+  to the server     SAY      a Head without peer and volume (channel 1, seq 2), the codec's packet
+                    HEAR     the channels listened to (8, a bit each), the peers not heard (2 each)
+  to the client     VOICES   for each voice: the packet's length (1), peer (2), volume (1), channel (1), seq (2),
+                             the codec's packet
+                    STATE    the status (1; bit 7: another room, the voices so far are gone)
+
+The channel's byte holds the channel (bits 0 ..= 5) and where the packet stands in its spurt (bit 6 the first, bit
+7 the last).  Every reader gives None for what is malformed: bytes from the network never panic.
+```
+
+```rust
+/// byte 0 of every voice message: `V`.  game::net's messages begin with 1 ..= 8 (and bit 7)
+TAG: u8 = b'V'
+/// channels of a room: 0 ..= 63
+CHANNELS: u8 = 64
+```
+
+- **`enum Status`**
+  how a client stands with the server's voice chat
+  - `Open` -- speak and hear
+  - `Muted` -- the server muted this client: it hears, its speech is dropped
+  - `Unencrypted` -- the connection is not encrypted: no voice either way (RelayConfig::allow_plain)
