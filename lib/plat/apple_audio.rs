@@ -17,6 +17,7 @@
 //   default device (macOS)     one listener for the process on kAudioHardwarePropertyDefaultOutputDevice: every open
 //                              stream reopens its unit on the new device (device_changes(), device() its name); no
 //                              device at all: State::Lost, tried again every second
+//   input                      the microphone (apple_capture.rs)
 //   system_sound / dialog_sounds   none yet (the system's alert sounds are AIFF files): false
 //
 // Why the output unit and not an AudioQueue: it pulls on Core Audio's own real-time thread, as AAudio's data callback
@@ -31,8 +32,10 @@ use core::ffi::c_void;
 use core::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, AtomicUsize, Ordering};
 
 use super::{AudioError, Core, D_LOST, D_RUNNING, Feed, W_PLAY};
-pub(crate) use super::capture::none as input;
 use crate::{Sem, Thread, thread_spawn};
+
+#[path = "apple_capture.rs"]
+pub(crate) mod input;
 
 /// a four-character code as Core Audio writes it ('auou')
 const fn fcc(s: &[u8; 4]) -> u32 {
@@ -135,7 +138,7 @@ mod hal {
     pub const SYSTEM_OBJECT: u32 = 1;
     pub const SCOPE_GLOBAL: u32 = fcc(b"glob");
     pub const SCOPE_OUTPUT: u32 = fcc(b"outp");
-    pub const DEFAULT_OUTPUT: u32 = fcc(b"dOut");
+    const DEFAULT_OUTPUT: u32 = fcc(b"dOut");
     pub const NAME: u32 = fcc(b"lnam");
     pub const LATENCY: u32 = fcc(b"ltnc");
     pub const SAFETY_OFFSET: u32 = fcc(b"saft");
@@ -192,7 +195,7 @@ mod hal {
 
     /// the default output device (None: there is none)
     pub fn default_output() -> Option<u32> {
-        get::<u32>(SYSTEM_OBJECT, DEFAULT_OUTPUT, SCOPE_GLOBAL).filter(|&d| d != 0)
+        OUTPUT.device()
     }
 
     /// a device's name ("" unknown)
@@ -209,32 +212,55 @@ mod hal {
         if ok { String::from_utf8_lossy(&buf[..n]).into_owned() } else { String::new() }
     }
 
-    /// how often the default output device changed (the listener counts)
-    pub static EPOCH: AtomicU32 = AtomicU32::new(0);
-    static LISTENING: AtomicBool = AtomicBool::new(false);
-    /// the open streams' controls: the listener wakes their threads
-    static STREAMS: SpinLock<Vec<Arc<Ctl>>> = SpinLock::new(Vec::new());
+    /// one of the system's default devices, watched
+    pub struct Watched {
+        selector: u32,
+        /// how often it changed (the listener counts)
+        epoch: AtomicU32,
+        listening: AtomicBool,
+        /// the open streams' controls: the listener wakes their threads
+        streams: SpinLock<Vec<Arc<Ctl>>>,
+    }
 
-    extern "C" fn on_default(_obj: u32, _n: u32, _addrs: *const Address, _data: *mut c_void) -> i32 {
-        EPOCH.fetch_add(1, Ordering::AcqRel);
-        for c in STREAMS.lock().iter() {
+    pub static OUTPUT: Watched = Watched::new(DEFAULT_OUTPUT);
+
+    extern "C" fn on_default(_obj: u32, _n: u32, _addrs: *const Address, data: *mut c_void) -> i32 {
+        // SAFETY: the static Watched that register handed over.
+        let d = unsafe { &*(data as *const Watched) };
+        d.epoch.fetch_add(1, Ordering::AcqRel);
+        for c in d.streams.lock().iter() {
             c.sem.post(1);
         }
         0
     }
 
-    /// the stream's thread hears of a new default device (the listener is registered once a process and stays)
-    pub fn register(ctl: &Arc<Ctl>) {
-        STREAMS.lock().push(ctl.clone());
-        if !LISTENING.swap(true, Ordering::AcqRel) {
-            let a = Address { selector: DEFAULT_OUTPUT, scope: SCOPE_GLOBAL, element: 0 };
-            // SAFETY: a function of 'static lifetime without client data; the address lives during the call.
-            unsafe { AudioObjectAddPropertyListener(SYSTEM_OBJECT, &a, on_default, core::ptr::null_mut()) };
+    impl Watched {
+        pub const fn new(selector: u32) -> Watched {
+            Watched { selector, epoch: AtomicU32::new(0), listening: AtomicBool::new(false), streams: SpinLock::new(Vec::new()) }
         }
-    }
 
-    pub fn unregister(ctl: &Arc<Ctl>) {
-        STREAMS.lock().retain(|c| !Arc::ptr_eq(c, ctl));
+        /// the device now (None: there is none)
+        pub fn device(&self) -> Option<u32> {
+            get::<u32>(SYSTEM_OBJECT, self.selector, SCOPE_GLOBAL).filter(|&d| d != 0)
+        }
+
+        pub fn epoch(&self) -> u32 {
+            self.epoch.load(Ordering::Acquire)
+        }
+
+        /// the stream's thread hears of a new one (the listener is registered once a process and stays)
+        pub fn register(&'static self, ctl: &Arc<Ctl>) {
+            self.streams.lock().push(ctl.clone());
+            if !self.listening.swap(true, Ordering::AcqRel) {
+                let a = Address { selector: self.selector, scope: SCOPE_GLOBAL, element: 0 };
+                // SAFETY: a function and client data of 'static lifetime; the address lives during the call.
+                unsafe { AudioObjectAddPropertyListener(SYSTEM_OBJECT, &a, on_default, self as *const Watched as *mut c_void) };
+            }
+        }
+
+        pub fn unregister(&self, ctl: &Arc<Ctl>) {
+            self.streams.lock().retain(|c| !Arc::ptr_eq(c, ctl));
+        }
     }
 }
 
@@ -243,6 +269,7 @@ mod hal {
 #[cfg(not(target_os = "macos"))]
 mod session {
     use alloc::string::String;
+    use rt::sync::SpinLock;
 
     use crate::apple::objc::{Id, NIL, class, msg, objc_autoreleasePoolPop, objc_autoreleasePoolPush, string_of};
 
@@ -250,6 +277,9 @@ mod session {
     unsafe extern "C" {
         static AVAudioSessionCategoryAmbient: Id;
     }
+
+    /// while the app records: sets the category that allows it (apple_capture.rs) in place of Ambient
+    pub static RECORDING: SpinLock<Option<fn(Id)>> = SpinLock::new(None);
 
     /// the app's session: category Ambient (it mixes with other apps' sound and follows the silent switch, as a
     /// game's and an app's sounds should), an IO buffer of ms, active -> the output's name ("" none)
@@ -262,7 +292,13 @@ mod session {
             let mut name = None;
             if !s.is_null() {
                 let mut err: Id = NIL;
-                let _: bool = msg!(s, c"setCategory:error:", AVAudioSessionCategoryAmbient => Id, &mut err => *mut Id; bool);
+                let recording = *RECORDING.lock();
+                match recording {
+                    Some(set) => set(s),
+                    None => {
+                        let _: bool = msg!(s, c"setCategory:error:", AVAudioSessionCategoryAmbient => Id, &mut err => *mut Id; bool);
+                    }
+                }
                 let _: bool = msg!(s, c"setPreferredIOBufferDuration:error:", ms as f64 / 1000.0 => f64, &mut err => *mut Id; bool);
                 if msg!(s, c"setActive:error:", true => bool, &mut err => *mut Id; bool) {
                     let route: Id = msg!(s, c"currentRoute"; Id);
@@ -364,8 +400,32 @@ struct Unit {
 }
 
 fn set_prop<T>(au: *mut c_void, id: u32, scope: u32, v: &T) -> i32 {
+    set_prop_of(au, id, scope, 0, v)
+}
+
+// the same for an element (bus): 0 the output, 1 the microphone
+fn set_prop_of<T>(au: *mut c_void, id: u32, scope: u32, element: u32, v: &T) -> i32 {
     // SAFETY: au is a live unit, v a T of size_of::<T>() bytes.
-    unsafe { AudioUnitSetProperty(au, id, scope, 0, v as *const T as *const c_void, core::mem::size_of::<T>() as u32) }
+    unsafe { AudioUnitSetProperty(au, id, scope, element, v as *const T as *const c_void, core::mem::size_of::<T>() as u32) }
+}
+
+// f32, ch interleaved channels
+fn float_format(rate: f64, ch: u32) -> Asbd {
+    Asbd { rate, format: FORMAT_LPCM, flags: FLAG_FLOAT | FLAG_PACKED, bytes_per_packet: 4 * ch, frames_per_packet: 1, bytes_per_frame: 4 * ch, channels: ch, bits: 32, reserved: 0 }
+}
+
+// a new instance of one of Apple's output units (disposed by the caller)
+fn new_unit(sub: u32) -> Result<*mut c_void, i32> {
+    let desc = ComponentDesc { kind: TYPE_OUTPUT, sub, maker: MAKER_APPLE, flags: 0, mask: 0 };
+    // SAFETY: a valid description.
+    let comp = unsafe { AudioComponentFindNext(core::ptr::null_mut(), &desc) };
+    if comp.is_null() {
+        return Err(NO_DEVICE);
+    }
+    let mut au = core::ptr::null_mut();
+    // SAFETY: as above.
+    check(unsafe { AudioComponentInstanceNew(comp, &mut au) })?;
+    if au.is_null() { Err(NO_DEVICE) } else { Ok(au) }
 }
 
 fn check(r: i32) -> Result<(), i32> {
@@ -379,24 +439,11 @@ impl Unit {
         let device = hal::default_output().ok_or(NO_DEVICE)?;
         #[cfg(not(target_os = "macos"))]
         let name = session::start(core.dev_ms).ok_or(NO_DEVICE)?;
-        let desc = ComponentDesc { kind: TYPE_OUTPUT, sub: SUBTYPE, maker: MAKER_APPLE, flags: 0, mask: 0 };
-        // SAFETY: a valid description; the instance is ours (disposed by Drop).
-        let comp = unsafe { AudioComponentFindNext(core::ptr::null_mut(), &desc) };
-        if comp.is_null() {
-            return Err(NO_DEVICE);
-        }
-        let mut au = core::ptr::null_mut();
-        // SAFETY: as above.
-        check(unsafe { AudioComponentInstanceNew(comp, &mut au) })?;
-        if au.is_null() {
-            return Err(NO_DEVICE);
-        }
+        let au = new_unit(SUBTYPE)?; // (disposed by Drop)
         let mut u = Unit { au, initialized: false, running: false };
         #[cfg(target_os = "macos")]
         check(set_prop(au, hal::UNIT_DEVICE, SCOPE_GLOBAL, &device))?;
-        let ch = core.channels as u32;
-        let fmt = Asbd { rate: core.rate as f64, format: FORMAT_LPCM, flags: FLAG_FLOAT | FLAG_PACKED, bytes_per_packet: 4 * ch, frames_per_packet: 1, bytes_per_frame: 4 * ch, channels: ch, bits: 32, reserved: 0 };
-        check(set_prop(au, PROP_STREAM_FORMAT, SCOPE_INPUT, &fmt))?;
+        check(set_prop(au, PROP_STREAM_FORMAT, SCOPE_INPUT, &float_format(core.rate as f64, core.channels as u32)))?;
         // (more frames than a device buffer may come at once when the unit converts the rate)
         set_prop(au, PROP_MAX_FRAMES, SCOPE_GLOBAL, &8192u32);
         let cb = RenderCallback { proc_: render_cb, refcon: render as *mut c_void };
@@ -477,10 +524,15 @@ fn map_err(r: i32) -> AudioError {
 }
 
 pub(crate) fn open(feed: Feed, _name: &str) -> Result<Dev, AudioError> {
-    let (Some(sem), Some(ready)) = (Sem::new(0), Sem::new(0)) else { return Err(AudioError::Failed(-1)) };
+    start(move |c| run(feed, c)).map_err(map_err)
+}
+
+// a thread doing work, once it answered through Ctl::result -> Err: its OSStatus (-1: no thread, no answer)
+fn start(work: impl FnOnce(Arc<Ctl>) + Send + 'static) -> Result<Dev, i32> {
+    let (Some(sem), Some(ready)) = (Sem::new(0), Sem::new(0)) else { return Err(-1) };
     let ctl = Arc::new(Ctl { sem, ready, closing: AtomicBool::new(false), result: AtomicI32::new(1), buffer: AtomicUsize::new(0), calls: AtomicU64::new(0), end: AtomicBool::new(false) });
     let c = ctl.clone();
-    let thread = thread_spawn(256 * 1024, Box::new(move || run(feed, c))).ok_or(AudioError::Failed(-1))?;
+    let thread = thread_spawn(256 * 1024, Box::new(move || work(c))).ok_or(-1)?;
     ctl.ready.wait(10_000);
     match ctl.result.load(Ordering::Acquire) {
         0 => Ok(Dev { ctl, thread: Some(thread) }),
@@ -488,7 +540,7 @@ pub(crate) fn open(feed: Feed, _name: &str) -> Result<Dev, AudioError> {
             ctl.closing.store(true, Ordering::Release);
             ctl.sem.post(1);
             thread.join();
-            Err(if r == 1 { AudioError::Failed(-1) } else { map_err(r) })
+            Err(if r == 1 { -1 } else { r })
         }
     }
 }
@@ -510,9 +562,9 @@ fn run(feed: Feed, ctl: Arc<Ctl>) {
     let core = feed.core.clone();
     let render = Box::into_raw(Box::new(Render { feed, silence: 0, ctl: ctl.clone() }));
     #[cfg(target_os = "macos")]
-    hal::register(&ctl);
+    hal::OUTPUT.register(&ctl);
     #[cfg(target_os = "macos")]
-    let seen = hal::EPOCH.load(Ordering::Acquire);
+    let seen = hal::OUTPUT.epoch();
     #[cfg(not(target_os = "macos"))]
     let seen = 0;
     match Unit::open(render, &core, &ctl) {
@@ -528,7 +580,7 @@ fn run(feed: Feed, ctl: Arc<Ctl>) {
         }
     }
     #[cfg(target_os = "macos")]
-    hal::unregister(&ctl);
+    hal::OUTPUT.unregister(&ctl);
     // SAFETY: every unit is gone (stream_loop drops its own): no callback uses the box any more.
     drop(unsafe { Box::from_raw(render) });
 }
@@ -542,7 +594,7 @@ fn stream_loop(ctl: &Ctl, core: &Core, render: *mut Render, first: Unit, mut see
         }
         // a new default device, a test's change, or no unit: open one (anew; the ring stays)
         #[cfg(target_os = "macos")]
-        let epoch = hal::EPOCH.load(Ordering::Acquire);
+        let epoch = hal::OUTPUT.epoch();
         #[cfg(not(target_os = "macos"))]
         let epoch = seen;
         let changed = epoch != seen;
