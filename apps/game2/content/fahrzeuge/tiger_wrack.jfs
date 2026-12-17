@@ -101,16 +101,16 @@ fn _beschaedigt() {
   _laufwerk(wanne, -1, o)
   pw.nimm(wanne, "wanne", k.kette(M, f.glied(true)), fn(m) { return m.move(M.SPUR, 0, 0).mirror("x") }, HEIL)
   let b = M.ROLLE_R + 0.001
-  o.hoehe = [b, b, b, b, b, M.ROLLE_Y - 0.02, M.ROLLE_Y, M.ROLLE_Y]
+  o.hoehe = [b, b + 0.031, b, b, b, M.ROLLE_Y - 0.02, M.ROLLE_Y, M.ROLLE_Y]
   o.ohne = [4]
   o.schief = {"1": 6.0}
   _laufwerk(wanne, 1, o)
   let gl = f.glied(true)
   let kette = fn(p, verkehrt = false) { pw.nimm(wanne, "wanne", pw.liegend(M, gl, p, verkehrt), hier, HEIL) }
-  let u = M.BOLZEN_Y
+  let u = M.BOLZEN_Y + 0.0035
   // (unter den hinteren Rollen und dahinter; neben dem Panzer auf die Zähne gefallen; über dem Triebrad hängt der Rest)
   kette([[1.430, u, -5.600], [1.470, u, -4.600], [1.440, u, -3.600], [M.SPUR, u, -2.500], [M.SPUR, u, -0.900]])
-  kette([[2.540, 0.100, 2.400], [2.620, 0.100, 1.400], [2.480, 0.100, 0.300], [2.440, 0.100, -0.800], [2.600, 0.100, -1.900], [2.780, 0.100, -2.700]], true)
+  kette([[2.540, 0.0985, 2.400], [2.620, 0.0985, 1.400], [2.480, 0.0985, 0.300], [2.440, 0.0985, -0.800], [2.600, 0.0985, -1.900], [2.780, 0.0985, -2.700]], true)
   let r = k.teilkreis(M)
   let vorn = [[2.985, 0.180], [2.975, 0.520]]
   for i in 0..9 { let a = -14 + 112.0 * i / 8; vorn.push([M.TRIEB[0] + r * math.cos_deg(a), M.TRIEB[1] + r * math.sin_deg(a)]) }
@@ -173,7 +173,7 @@ fn _ausgebrannt() {
     as.push(pw.haufen(q[2], 0.014, len(as) + 1).move(q[0], YD - 0.002, q[1]))
   }
   wanne.push(teil(hin(geom.merge(as)), ASCHE, "wrack wanne asche"))
-  let boden = 0.043
+  let boden = 0.0555
   let h = boden + M.AUF_ROLLE + 0.336
   let o = {hoehe: [h, h, h + 0.030, h, h, h, h, h], gummi: false, tief: tief, ohne: [], schief: {"2": -9.0}, feuer: FEUER, hin: hin}
   _laufwerk(wanne, 1, o)
@@ -184,8 +184,8 @@ fn _ausgebrannt() {
   let kette = fn(p, verkehrt = false) { pw.nimm(wanne, "wanne", pw.liegend(M, gl, p, verkehrt), fn(m) { return m }, FEUER) }
   // links liegt sie ganz am Boden, der obere Lauf ist nach außen gefallen und zerbrochen
   kette([[M.SPUR, boden, -3.300], [M.SPUR, boden, 2.500], [1.440, boden, 3.300]])
-  kette([[2.360, 0.100, 2.500], [2.300, 0.100, 1.300], [2.380, 0.100, 0.400]], true)
-  kette([[2.420, 0.100, -0.500], [2.340, 0.100, -1.400], [2.520, 0.100, -2.600]], true)
+  kette([[2.360, 0.0985, 2.500], [2.300, 0.0985, 1.300], [2.380, 0.0985, 0.400]], true)
+  kette([[2.420, 0.0985, -0.500], [2.340, 0.0985, -1.400], [2.520, 0.0985, -2.600]], true)
   // rechts hängt der obere Lauf durch auf den Rollen, vorn über dem Triebrad; hinten ist sie gerissen
   let r = k.teilkreis(M)
   let dy = -tief + 0.02
@@ -210,7 +210,7 @@ fn _ausgebrannt() {
   let teile = []
   for p in tu.turm() {
     // (der Kasten ist aufgeplatzt, sein Deckel fehlt; die Ladeluke ist aufgesprungen)
-    if p.name == "turm kasten" { teile.push(teil(p.m.soft_move([0.35, 0.60, -1.35], 0.55, [0.06, -0.16, 0.08]), p.mat, p.name)) }
+    if p.name == "turm kasten" || p.name == "turm kasten sicken" { teile.push(teil(p.m.soft_move([0.35, 0.60, -1.35], 0.55, [0.06, -0.16, 0.08]), p.mat, p.name)) }
     else if p.name == "turm ladeluke" || p.name == "turm ladeluke beschlag" { teile.push(teil(p.m.move(0.46, -0.865, -0.105).rotate_x(-112).move(-0.46, 0.865, 0.105), p.mat, p.name)) }
     else { teile.push(p) }
   }

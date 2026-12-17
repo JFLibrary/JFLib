@@ -112,7 +112,7 @@ fn liegend(M, glied, p, verkehrt = false) {
 }
 
 /// Teile, so weit gehoben oder gesenkt, dass sie auf dem Boden liegen; hin: ihre Lage ohne die Höhe -> die Funktion mit der Höhe
-fn am_boden(liste, hin) {
+fn am_boden(liste, hin, ab = 0.0) {
   let unten = geom.merge([hin(p.m) for p in liste]).bounds().min.y
-  return fn(m) { return hin(m).move(0, 0.001 - unten, 0) }
+  return fn(m) { return hin(m).move(0, 0.001 - unten + ab, 0) }
 }

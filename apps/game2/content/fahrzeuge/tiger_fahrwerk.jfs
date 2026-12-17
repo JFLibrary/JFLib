@@ -109,7 +109,7 @@ fn glied(einfach = false) {
     let x1 = -B + (k + 1) * s - 0.002
     let vorn = k % 2 == 1
     let z = vorn ? T : 0.0
-    if einfach { au.push(kiste(x0, -0.017, z - 0.017, x1, 0.017, z + 0.017)); continue }
+    if einfach { au.push(vorn ? kiste(x0, -0.017, T - 0.026, x1, 0.017, T + 0.017) : kiste(x0, -0.017, -0.017, x1, 0.017, 0.026)); continue }
     au.push(geom.cylinder(0.019, x1 - x0, 10).rotate_z(-90).move(x0, 0, z))
     au.push(vorn ? kiste(x0, -0.013, T - 0.024, x1, 0.013, T) : kiste(x0, -0.013, 0.0, x1, 0.013, 0.024))
   }
