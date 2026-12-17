@@ -1,0 +1,32 @@
+// (Experiment) Die Materialien des leichten Geländewagens: der Dreifarb-Fleckentarn, seine Farben allein, Sitze, Plane, Gummi, die Scheibe; für die
+// Wracks angebrannt, verkohlt, verrostet.  Das Übrige: panzer_material.jfs.
+let _defs = [
+  ["jeep_tarn", {texture: "camo_nato", color: "#4c553b", color2: "#584636", tile: 2.5, wear: 0.50, seed: 19}],
+  ["jeep_gruen_lack", {texture: "armor_paint", color: "#4c553b", tile: 2.0, wear: 0.32, seed: 120}],
+  ["jeep_schwarz_lack", {texture: "armor_paint", color: "#1c1c1a", tile: 1.6, wear: 0.25, seed: 121}],
+  ["jeep_waffe", {texture: "armor_paint", color: "#2b2c27", tile: 0.8, wear: 0.20, seed: 122}],             // das MG
+  ["jeep_sitz", {texture: "linen", color: "#33372c", tile: 0.4, wear: 0.35, count: 64, seed: 123}],
+  ["jeep_plane", {texture: "linen", color: "#545a41", tile: 0.45, wear: 0.45, count: 56, seed: 124}],       // das Verdeck
+  ["jeep_gurt", {texture: "linen", color: "#8a8566", tile: 0.2, wear: 0.3, count: 40, seed: 125}],
+  ["jeep_boden", {texture: "rubber", color: "#2e2e2a", tile: 0.4, wear: 0.6, seed: 126}],                   // die Gummimatten
+  ["jeep_reifen", {texture: "plaster", color: "#2b2a27", tile: 0.5, wear: 0.35, seed: 127}],
+  ["jeep_gummi", {color: "#1c1c1a", roughness: 0.92}],
+  ["jeep_brett", {texture: "paint", color: "#26282a", tile: 0.6, wear: 0.25, seed: 128}],                   // das Armaturenbrett
+  ["jeep_motor", {texture: "cast_iron", color: "#6a6d6c", tile: 0.4, wear: 0.45, seed: 129}],
+  ["jeep_alu", {texture: "zinc", color: "#9a9d9b", tile: 0.4, wear: 0.4, seed: 130}],
+  ["jeep_scheibe", {color: "#a9bcba", roughness: 0.05, alpha: 0.20}],
+  ["jeep_sprung", {color: "#dfe8e8", roughness: 0.5, alpha: 0.60}],
+  ["jeep_licht", {color: "#dfe6e6", roughness: 0.10}],
+  ["jeep_spiegel", {color: "#b4c2c8", roughness: 0.04}],
+  ["jeep_orange", {color: "#c96a1e", roughness: 0.3}],
+  ["jeep_messing", {texture: "brass", color: "#c79a4a", tile: 0.2, wear: 0.3, seed: 131}],
+  ["jeep_rot", {texture: "paint", color: "#a32a20", tile: 0.5, wear: 0.3, seed: 132}],                      // der Feuerlöscher
+  // ---- die Wracks
+  ["jeep_angebrannt_tarn", {texture: "burnt", color: "#4c553b", color2: "#584636", tile: 2.5, wear: 0.36, seed: 133}],
+  ["jeep_verkohlt_tarn", {texture: "burnt", color: "#4a4a38", color2: "#54402e", tile: 2.2, wear: 0.86, seed: 134}],
+  ["jeep_rost_brand", {texture: "burnt", color: "#7d5a40", color2: "#6b4a34", tile: 1.8, wear: 1.0, seed: 135}],
+  ["jeep_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 136}],
+  ["jeep_asche", {texture: "burnt", color: "#4b4844", color2: "#35322f", tile: 0.7, wear: 0.0, seed: 137}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
