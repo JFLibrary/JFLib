@@ -305,9 +305,6 @@ fn _vorn(add, kacheln) {
 
 // ---- die Seiten
 
-/// das Erkennungskreuz aus zwei weißen Strichen auf der hinteren Bahn links
-fn kreuz() { return geom.region([[[-0.028, -0.120], [0.028, -0.120], [0.028, -0.028], [0.120, -0.028], [0.120, 0.028], [0.028, 0.028], [0.028, 0.120], [-0.028, 0.120], [-0.028, 0.028], [-0.120, 0.028], [-0.120, -0.028], [-0.028, -0.028]]], 0.003, {}).rotate_y(90).move(PX + 0.0138, 0.915, -2.700) }
-
 /// alle Teile der Schürze einer Seite; rechts heißen sie "schuerze rechts ..."
 fn schuerzenname(n, s) { return s > 0 ? n : "schuerze rechts" + n.slice(8, len(n)) }
 
@@ -355,7 +352,6 @@ fn _seiten(add) {
     for k in 0..2 { l += bahn(k, s) }
     l += lappen(s)
     for p in l { add(p.m, p.mat, schuerzenname(p.name, s)) }
-    add(seite(s)(kreuz()), "panzer_weiss", "schuerze kreuz")
   }
 }
 

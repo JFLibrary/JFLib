@@ -347,9 +347,8 @@ fn _dach(add, kaesten) {
   add(geom.merge(naht([fo.haut(62 + 8 * i, 0.668, 0.002) for i in 0..30], 0.006)), GRUEN, "naehte")
   add(rohr_durch(0.008, [[0.300, 0.690, 0.560], [0.335, 0.640, 0.800], [0.352, 0.640, 1.000], [0.360, 0.470, 1.330], [0.420, 0.360, 1.520], [0.480, 0.370, 1.500]], 6), GUMMI, "kabel")
 }
-/// die Nummer und das Kreuz aus zwei Strichen, weiß, flach auf z = 0
+/// die Nummer, weiß, flach auf z = 0
 fn nummer(n, h = 0.170) { let g = geom.text(n, "Inter SemiBold", h, 0.003, {tracking: 20}); return g.m.move(-(g.ink.x0 + g.ink.x1) / 2, 0, 0) }
-fn kreuz(r, b = 0.045) { return geom.region([[[-b, -r], [b, -r], [b, -b], [r, -b], [r, b], [b, b], [b, r], [-b, r], [-b, b], [-r, b], [-r, -b], [-b, -b]]], 0.003, {}) }
 
 /// der Turm -> Teile; ohne: so anfangende Namen bleiben weg; fehlt: welche Kästen links und rechts im Keil fehlen; dachkaesten: welche da sind
 fn turm(ohne = [], fehlt = [[], []], dachkaesten = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], zahl = "342") {
@@ -389,7 +388,7 @@ fn turm(ohne = [], fehlt = [[], []], dachkaesten = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9
   add(gu[1], STAHL, "gurtkasten beschlag")
   alle(schnorchel())
   _dach(add, dachkaesten)
-  // ---- Nummer rechts auf dem Staukasten, das Kreuz auf dem hinteren
+  // ---- Nummer rechts auf dem Staukasten
   add(kastenplatz(2)(nummer(zahl, 0.160).move(0, 0.185, KAESTEN[2][4] - 0.0005)), "panzer_weiss", "nummer")
   return fo.sammeln(t)
 }

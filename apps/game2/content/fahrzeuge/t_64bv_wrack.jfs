@@ -441,7 +441,6 @@ fn _beschaedigt() {
   for k in 0..4 { w += _tafel(-1, k, k == 1 ? [1, 2, 4] : (k == 2 ? [0] : [])) }
   for k in 0..2 { w += _bahn(-1, k, k == 1 ? fn(m) { return m.soft_move([1.71, 0.78, -2.95], 0.340, [0.16, 0.06, 0.0]) } : nil) }
   w += wa.lappen(-1)
-  for s in [1, -1] { if s > 0 { w.push(teil(wa.kreuz(), "panzer_weiss", "schuerze kreuz")) } }
   w += _liegt(1, 3.35, -0.95, 31, true, [2])
   // ---- das Laufwerk: rechts heil auf seiner Kette; links steht es auf dem Boden, die zweite Rolle fehlt, die vierte ist schief
   w += _laufwerk(-1, fn(i) { return {y: M.ROLLE_Y, kippen: [0, 0], teile: f.laufrad("a")} }, 0)
