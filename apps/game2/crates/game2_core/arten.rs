@@ -323,6 +323,20 @@ const BRADLEY: Werte = Werte {
     ..PUMA
 };
 
+/// the Ukrainian one: light and low under its bricks, an older gun of the same bore
+const T_64BV: Werte = Werte {
+    masse: 42_400.0,
+    vor: 16.8,
+    zurueck: 1.6,
+    anzug: 2.5,
+    kraft: 12.3,
+    wenden: 0.66,
+    turm_tempo: 18.0 * GRAD,
+    rohr: [-6.0 * GRAD, 14.0 * GRAD],
+    waffen: &[A46_125_ALT, SPRENG_120],
+    ..T_90M
+};
+
 // ---- on wheels (wenden has no meaning: they steer)
 
 const BOXER: Werte = Werte {
@@ -591,6 +605,7 @@ arten! {
     Dachs "pionierpanzer_dachs" "Dachs" "In den Dachs steigen" 0 DACHS;
     Bueffel "bergepanzer_bueffel" "Büffel" "In den Büffel steigen" 0 BUEFFEL;
     Bradley "m2a3_bradley" "Bradley" "In den Bradley steigen" 0 BRADLEY;
+    T64Bv "t_64bv" "T-64BV" "In den T-64BV steigen" 0 T_64BV;
 }
 
 impl Art {

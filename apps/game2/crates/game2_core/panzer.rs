@@ -1021,7 +1021,7 @@ impl Panzer {
                 self.turm = game::camera::wrap_angle(self.turm + dt);
             }
             if (q[1] - self.rohr).abs() < 0.05 {
-                self.rohr = clamp(q[1], w.rohr[0], w.rohr[1]);
+                self.rohr = clamp(q[1], self.rohr_tief(), w.rohr[1]);
             }
         }
         let k = self.kranz();
@@ -1031,7 +1031,7 @@ impl Panzer {
                 // (as fast as it may still stop in time)
                 let hin_zu = |d: f64, tempo: f64, auf: f64| clamp(d.signum() * (sqrt(1.6 * auf * d.abs()) - 0.5 * auf * DT).max(0.0), -tempo, tempo);
                 let dt = game::camera::wrap_angle(soll[0] - self.turm);
-                let dr = clamp(soll[1], w.rohr[0], w.rohr[1]) - self.rohr;
+                let dr = clamp(soll[1], self.rohr_tief(), w.rohr[1]) - self.rohr;
                 self.turm_tempo = hin(self.turm_tempo, hin_zu(dt, w.turm_tempo * k, w.turm_auf), 2.0 * w.turm_auf * DT);
                 self.rohr_tempo = hin(self.rohr_tempo, hin_zu(dr, w.rohr_tempo * k.min(1.0), w.rohr_auf), 2.0 * w.rohr_auf * DT);
                 // (the last bit in one go)
@@ -1055,11 +1055,21 @@ impl Panzer {
         self.turm = game::camera::wrap_angle(self.turm + self.turm_tempo * DT);
         // (a gun knocked off its trunnions sinks)
         let r = if self.kanone_ganz() { self.rohr + self.rohr_tempo * DT } else { hin(self.rohr, 0.7 * w.rohr[0], 0.12 * DT) };
-        self.rohr = clamp(r, w.rohr[0], w.rohr[1]);
+        self.rohr = clamp(r, self.rohr_tief(), w.rohr[1]);
         if self.rohr != r {
             self.rohr_tempo = 0.0;
         }
         self.halten = richtet.then(|| self.rohr_lage(l).rot.rotate(VORN));
+    }
+
+    /// how low the gun goes where it points now: over its own engine deck a tank's barrel stays up
+    pub fn rohr_tief(&self) -> f64 {
+        let w = &self.bau.w;
+        if self.bau.antrieb != Antrieb::Kette || self.bau.art.dienst() {
+            return w.rohr[0];
+        }
+        let hinten = clamp((self.turm.abs() - 105.0 * GRAD) / (25.0 * GRAD), 0.0, 1.0);
+        w.rohr[0] * (1.0 - 0.65 * hinten)
     }
 
     /// a guided missile needs its target before it leaves: the tank nearest to the middle of the sight, in sight, for a moment

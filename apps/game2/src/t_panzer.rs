@@ -471,6 +471,16 @@ fn turm(c: &mut Ctx) -> Result<(), String> {
     c.check((p(&s).rohr - p(&s).bau.w.rohr[1]).abs() < 1e-9 && p(&s).turm < -35.0 * GRAD, || format!("turm: oben {:.2} Grad, rechts {:.2}", p(&s).rohr / GRAD, p(&s).turm / GRAD));
     lauf(&mut s, 400, &Eingabe { vor: -1.0, ..Eingabe::default() });
     c.check((p(&s).rohr - p(&s).bau.w.rohr[0]).abs() < 1e-9, || format!("turm: unten {:.2} Grad", p(&s).rohr / GRAD));
+    // (over the engine deck it stays up)
+    if let Some(q) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(0)) {
+        q.turm = 175.0 * GRAD;
+    }
+    lauf(&mut s, 60, &Eingabe { vor: -1.0, ..Eingabe::default() });
+    c.check(p(&s).rohr > 0.4 * p(&s).bau.w.rohr[0] && p(&s).rohr < 0.0, || format!("turm: nach hinten gesenkt {:.2} Grad", p(&s).rohr / GRAD));
+    if let Some(q) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(0)) {
+        q.turm = 0.0;
+    }
+    lauf(&mut s, 120, &Eingabe { vor: -1.0, ..Eingabe::default() });
     Ok(())
 }
 

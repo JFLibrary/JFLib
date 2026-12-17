@@ -133,6 +133,9 @@ bergepanzer_bueffel_wrack2 fahrzeuge/bergepanzer_bueffel.jfs teile=1 zustand=aus
 m2a3_bradley fahrzeuge/m2a3_bradley.jfs teile=1
 m2a3_bradley_wrack1 fahrzeuge/m2a3_bradley.jfs teile=1 zustand=beschaedigt
 m2a3_bradley_wrack2 fahrzeuge/m2a3_bradley.jfs teile=1 zustand=ausgebrannt
+t_64bv fahrzeuge/t_64bv.jfs teile=1
+t_64bv_wrack1 fahrzeuge/t_64bv.jfs teile=1 zustand=beschaedigt
+t_64bv_wrack2 fahrzeuge/t_64bv.jfs teile=1 zustand=ausgebrannt
 # die Leute der Stadt, je in drei Stufen (src/bild_leute.rs)
 leute_arbeiter leute/leute.jfs art=arbeiter
 leute_buerger leute/leute.jfs art=buerger
