@@ -15,7 +15,7 @@ pub const LOOK: [&str; 1] = ["look"];
 /// the size), `puffs` in the arena of common.rs (straight into the target before FXAA, the layer as large as the picture)
 pub const SMOKE: [&str; 2] = ["smoke", "puffs"];
 
-pub fn smoke_gallery(name: &str, r: &mut Renderer) -> gpu::Result<Scene> {
+pub fn smoke_gallery(name: &str, r: &mut Renderer, format: gpu::Format) -> gpu::Result<Scene> {
     r.set_size(GALLERY_W, GALLERY_H)?;
     let mut d = SmokeDetail::new();
     (d.tile, d.frames) = (64, 8);
@@ -24,7 +24,10 @@ pub fn smoke_gallery(name: &str, r: &mut Renderer) -> gpu::Result<Scene> {
     } else {
         d.half = false;
         let (mut s, _) = arena_in(r, &arena_scene(None), &arena_camera(GALLERY_W as f64 / GALLERY_H as f64), &Sun::DEFAULT, false)?;
-        s.set_antialias(Antialias::Fxaa);
+        // (FXAA takes no 32-bit float target)
+        if format != gpu::Format::Rgba32Float {
+            s.set_antialias(Antialias::Fxaa);
+        }
         s
     };
     let eye = s.camera().eye;
