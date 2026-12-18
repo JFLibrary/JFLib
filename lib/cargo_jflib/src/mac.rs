@@ -355,15 +355,21 @@ const LOCAL_NETWORK_TEXT: &str = "Die App findet Geräte und Dienste im lokalen 
 /// (tools/apple.py MICROPHONE_TEXT)
 const MICROPHONE_TEXT: &str = "Die App hört das Mikrofon, solange in ihr gesprochen oder aufgenommen wird.";
 
+/// whether the app may record: no PERMISSIONS (it may do everything) or `audio.input` (the rule itself or after `ask`).
+/// Its bundle then needs the text of the system's question, or macOS ends the app when it asks (tools/apple.py microphone)
+fn microphone(perms: Option<&[(String, Vec<String>)]>) -> bool {
+    perms.is_none_or(|p| p.iter().any(|(x, _)| x == "audio.input"))
+}
+
 /// the texts of macOS's own questions that PERMISSIONS call for (the rule itself or after `ask`): the local
-/// network for net.mdns, the microphone for audio.input
+/// network for net.mdns, the microphone when the app may record
 fn usage_texts(perms: Option<&[(String, Vec<String>)]>) -> Vec<(&'static str, &'static str)> {
     let has = |k: &str| perms.is_some_and(|p| p.iter().any(|(x, _)| x == k));
     let mut t = Vec::new();
     if has("net.mdns") {
         t.push(("NSLocalNetworkUsageDescription", LOCAL_NETWORK_TEXT));
     }
-    if has("audio.input") {
+    if microphone(perms) {
         t.push(("NSMicrophoneUsageDescription", MICROPHONE_TEXT));
     }
     t
@@ -451,15 +457,17 @@ fn info_plist(meta: &Meta, name: &str, version: &str, icon: bool, langs: &[Strin
 }
 
 /// the App Sandbox's entitlements of PERMISSIONS -- only with `sandbox` (tools/apple.py
-/// mac_entitlements has the same rules); audio.input has its own also without, for the hardened runtime
+/// mac_entitlements has the same rules); the microphone has its own also without, for the hardened runtime, and for an
+/// app without PERMISSIONS (which may record, but gets no sandbox)
 fn entitlements(perms: Option<&[(String, Vec<String>)]>) -> Option<String> {
-    let perms = perms?;
+    let mic = microphone(perms);
+    let perms = perms.unwrap_or(&[]);
     let has = |k: &str| perms.iter().any(|(x, _)| x == k);
-    if !has("sandbox") && !has("audio.input") {
+    if !has("sandbox") && !mic {
         return None;
     }
     let mut keys: Vec<String> = Vec::new();
-    if has("audio.input") {
+    if mic {
         keys.push("com.apple.security.device.audio-input".into());
     }
     if has("sandbox") {
@@ -557,12 +565,16 @@ mod tests {
         let e = entitlements(Some(&perms)).unwrap();
         assert!(e.contains("com.apple.security.app-sandbox") && e.contains("network.client") && e.contains("files.downloads.read-write"));
         assert!(e.contains("home-relative-path.read-only</key>\n\t<array><string>/Projekte/</string></array>") && !e.contains("$TEMP"));
-        assert!(entitlements(Some(&[("net.connect".into(), vec![])])).is_none() && entitlements(None).is_none());
+        assert!(entitlements(Some(&[("net.connect".into(), vec![])])).is_none());
         // net.mdns: both network entitlements once, the local network text
         let mdns = vec![("sandbox".to_string(), vec![]), ("net.connect".into(), vec!["*".into()]), ("net.mdns".into(), vec!["query".into()])];
         let e = entitlements(Some(&mdns)).unwrap();
         assert!(e.matches("network.client").count() == 1 && e.contains("network.server"));
-        assert!(usage_texts(Some(&perms)).is_empty() && usage_texts(None).is_empty());
+        assert!(usage_texts(Some(&perms)).is_empty());
+        // no PERMISSIONS: the app may record, so the question's text and the entitlement, no sandbox
+        assert_eq!(usage_texts(None), [("NSMicrophoneUsageDescription", MICROPHONE_TEXT)]);
+        let e = entitlements(None).unwrap();
+        assert!(e.contains("device.audio-input") && !e.contains("app-sandbox"));
         assert!(info_plist(&m, "hallo", "1.2.3", false, &langs, &usage_texts(Some(&mdns))).unwrap().contains("<key>NSLocalNetworkUsageDescription</key>"));
         assert!(!p.contains("UsageDescription"));
         // audio.input: its entitlement without the sandbox's, beside them with it, the text of the question

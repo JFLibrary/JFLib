@@ -611,7 +611,7 @@ has nothing for it, `humaninterfacedevice` is the HID API's; noted).  An APK's `
 with `location` in PERMISSIONS the build refuses a manifest without `ACCESS_FINE_LOCATION` or
 `ACCESS_COARSE_LOCATION`, with `audio.input` one without `RECORD_AUDIO`, with `net.connect` or `net.listen` one without `android.permission.INTERNET`
 (`tools/android.py`, `cargo jflib android`).  The manifest `cargo jflib android` writes for an app without
-one has `RECORD_AUDIO` when PERMISSIONS name `audio.input` and `INTERNET` when the app has no PERMISSIONS
+one has `RECORD_AUDIO` when PERMISSIONS name `audio.input` or the app has none, and `INTERNET` when the app has no PERMISSIONS
 or names `net.connect` or `net.listen` there; without
 it Android refuses the app every socket (`NetError::no_internet`, docs/ANDROID.md AN2).  The
 package folder holds `<App>.exe` (signed like the setup's, when a certificate is set), modules,

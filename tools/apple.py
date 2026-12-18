@@ -126,9 +126,10 @@ def local_network(name):
 
 
 def microphone(name):
-    """the app may record: its PERMISSIONS name `audio.input` (or ask for it)"""
+    """the app may record: its PERMISSIONS name `audio.input` (or ask for it), or it has none (then it may do
+    everything, plat::audio::Capture too: without the text the system ends the app when it asks)"""
     keys = permission_keys(name)
-    return keys is not None and "audio.input" in keys
+    return (ROOT / "apps" / name).is_dir() if keys is None else "audio.input" in keys
 
 
 MICROPHONE_TEXT = "Die App hört das Mikrofon, solange in ihr gesprochen oder aufgenommen wird."
@@ -224,11 +225,11 @@ def mac_icns(app):
 def mac_entitlements(perms):
     """the App Sandbox's entitlements of a PERMISSIONS manifest -- only with `sandbox` (the opt-in of
     the OS sandbox, docs/PERMISSIONS.md); None: no sandbox.  audio.input needs its entitlement under the
-    hardened runtime as well, so also without `sandbox`.  Inside the sandbox the app's own folders
+    hardened runtime as well, so also without `sandbox` and without PERMISSIONS (the app may record then; no sandbox).  Inside the sandbox the app's own folders
     ($CONFIG, $APPDATA, $APPCACHE, $TEMP) are its container; other fs rules become the folders macOS
     names (Downloads, Pictures, Music, Movies) or temporary exceptions (home-relative, absolute)"""
     if perms is None:
-        return None
+        return {"com.apple.security.device.audio-input": True}
     mic = {"com.apple.security.device.audio-input": True} if any(k == "audio.input" for k, _ in perms) else {}
     if not any(k == "sandbox" for k, _ in perms):
         return mic or None

@@ -328,7 +328,7 @@ Android (`web_sensors.rs`) aus Core Motion und Core Location
 Nord (mit Magnetometer, sonst beliebig), der Standort „beim Verwenden“ (`NSLocationWhenInUseUsageDescription` setzt
 `tools/apple.py` für Apps, deren PERMISSIONS `location` nennen oder die keine haben). Das Mikrofon
 ([`apple_capture.rs`](../lib/plat/apple_capture.rs)) fragt auf macOS und iOS mit `NSMicrophoneUsageDescription`, das
-`tools/apple.py` und `cargo jflib` für Apps mit `audio.input` setzen, auf dem Mac samt dem Entitlement
+`tools/apple.py` und `cargo jflib` für Apps mit `audio.input` oder ohne PERMISSIONS setzen, auf dem Mac samt dem Entitlement
 `com.apple.security.device.audio-input`; ein Bundle ohne den Text beendet das System beim Fragen, deshalb verweigert
 `plat` dort vorher.
 
