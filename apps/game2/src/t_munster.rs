@@ -824,7 +824,19 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
             ("Hof unten", auf(-60.0, 735.0, 1.7), auf(40.0, 800.0, 1.5)),
             ("aus der Luft", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0)),
         ];
-        for (n, a, z) in orte {
+        // ((L1 prototype) --bench-kaskaden-wechsel A,B,C,D: the cascades' rhythm against every frame, by turns, walking 1.5 m/s through each place)
+        if let Some(t) = crate::arg("--bench-kaskaden-wechsel").map(|_| crate::szene::kaskaden_takt_aus("--bench-kaskaden-wechsel")) {
+            for (n, a, z) in orte.iter().copied() {
+                crate::im_bild::wechsel(&mut st, n, t, 600, &mut |st, k| {
+                    st.s.tick(&Eingabe::default());
+                    st.bild(m);
+                    let hin = (z - a).normalize_or_zero() * (0.025 * (k % 240) as f64);
+                    st.sz.bild.im_panzer = false;
+                    st.sz.bild.ansicht = ansicht(a + hin, z + hin);
+                })?;
+            }
+        }
+        for (n, a, z) in orte.into_iter().filter(|_| crate::arg("--bench-kaskaden-wechsel").is_none()) {
             // (a slow walk sideways, 5 cm a frame, back every 60 frames: the pictures differ a little, the place stays)
             let (b, o) = crate::im_bild::messen(&mut st, 30, 180, 24, &mut |st, k| {
                 st.s.tick(&Eingabe::default());
@@ -856,6 +868,15 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
             let quer = Vec3::new(hin.z, 0.0, -hin.x);
             let (auge, blick) = (o - hin * (9.0 + da[i].3.z) + quer * 4.5 + Vec3::new(0.0, 4.6, 0.0), o + hin * 30.0 + Vec3::new(0.0, 1.4, 0.0));
             // (the fight goes on, a tick a frame: its smoke and fire move)
+            if let Some(t) = crate::arg("--bench-kaskaden-wechsel").map(|_| crate::szene::kaskaden_takt_aus("--bench-kaskaden-wechsel")) {
+                crate::im_bild::wechsel(&mut st, &format!("Gefecht nach {} s", 72 + 36 * k + 1), t, 600, &mut |st, _| {
+                    st.s.tick(&Eingabe::default());
+                    st.bild(m);
+                    st.sz.bild.im_panzer = false;
+                    st.sz.bild.ansicht = ansicht(auge, blick);
+                })?;
+                continue;
+            }
             let (b, of) = crate::im_bild::messen(&mut st, 30, 180, 24, &mut |st, _| {
                 st.s.tick(&Eingabe::default());
                 st.bild(m);

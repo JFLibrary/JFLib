@@ -508,6 +508,7 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
         out(&format!("  stadt {name}: geladen in {dauer:.1} s ({:.1} s CPU), {} Stücke nah, {} Blöcke fern\n", (plat::win_test_usage().0 - cpu0) as f64 / 1e6, sz.stats.cells, sz.stats.fern));
         // ((L1) --bench-detail: render3d's pass detail too, and the CPU's record apart: im_bild.rs)
         let detail = crate::flag("--bench-detail");
+        let wechsel = crate::arg("--bench-kaskaden-wechsel").map(|_| crate::szene::kaskaden_takt_aus("--bench-kaskaden-wechsel"));
         let mut teile: Vec<crate::im_bild::Bildteile> = Vec::new();
         if let Some(sc) = sz.scene_mut() {
             sc.set_stats(true);
@@ -524,6 +525,13 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
         // (at most: the process's working set and private bytes, the GPU's textures, meshes, the meshes' pools, what the device holds)
         let mut most = [0u64; 6];
         for k in 0..n {
+            // ((L1 prototype) --bench-kaskaden-wechsel A,B,C,D: the cascades' rhythm of set_cascade_every and every cascade every frame by turns,
+            // in blocks of 30 frames: the machine's other load hits both alike)
+            if let (Some(t), true) = (&wechsel, k % 30 == 0) {
+                if let Some(sc) = sz.scene_mut() {
+                    sc.set_cascade_every(if (k / 30) % 2 == 1 { *t } else { [1; 4] });
+                }
+            }
             let (p, v) = blick(&weg, &teil, k as f64 / 60.0);
             sz.bild.ansicht = v;
             let t0 = plat::time_us();
@@ -573,6 +581,18 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
             }
         }
         gpu_zuordnen(&mut sz, &mut bilder);
+        if let Some(t) = wechsel {
+            // (the first 6 frames of a block let the rhythm settle)
+            for (an, was) in [(false, String::from("jede Kaskade jedes Bild")), (true, format!("Kaskaden im Takt {t:?}"))] {
+                let g: Vec<Gpu> = bilder.iter().enumerate().filter(|(k, _)| ((k / 30) % 2 == 1) == an && k % 30 >= 6).filter_map(|(_, b)| b.gpu).collect();
+                let m = |f: &dyn Fn(&Gpu) -> f64| { let v: Vec<f64> = g.iter().map(f).collect(); (anteil(&v, 0.1), anteil(&v, 0.5), anteil(&v, 0.95)) };
+                let (a, b) = (m(&|x| x.gesamt), m(&|x| x.schatten));
+                out(&format!("  stadt {name}, {was}: {} Bilder; GPU {:.2} / {:.2} / {:.2} ms (ruhigstes Zehntel, Median, 95.), Schatten {:.2} / {:.2} / {:.2} ms\n", g.len(), a.0, a.1, a.2, b.0, b.1, b.2));
+            }
+            if let Some(sc) = sz.scene_mut() {
+                sc.set_cascade_every([1; 4]);
+            }
+        }
         if detail {
             crate::im_bild::bericht(&format!("stadt {name}, ganze Strecke"), &teile, &[]);
             crate::im_bild::hier(&format!("stadt {name}, am Ende still"), &dev, &mut off, &mut sz, 60)?;

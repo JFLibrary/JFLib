@@ -223,3 +223,41 @@ pub fn hier(name: &str, dev: &gpu::Device, off: &mut Off, sz: &mut Szene, n: usi
     bericht(&titel(name, sz), &mit, &ohne);
     Ok(())
 }
+
+/// (the prototype of the cascades' rhythm) every cascade every frame and render3d's set_cascade_every(`takt`) by turns in blocks of 30
+/// frames over `n` frames (the machine's other load hits both alike; the first 6 of a block let the rhythm settle): the GPU's frame and
+/// the cascades' time per variant (the quietest tenth, the median, the 95th percentile)
+pub fn wechsel(st: &mut Studio, name: &str, takt: [u32; 4], n: usize, vor: &mut dyn FnMut(&mut Studio, usize)) -> Result<(), String> {
+    for k in 0..30 {
+        vor(st, k);
+        st.off.frame(&st.dev, &mut st.sz, false).map_err(|e| format!("{e}"))?;
+    }
+    if let Some(sc) = st.sz.scene_mut() {
+        sc.set_stats(true);
+        let _ = sc.take_stats();
+    }
+    for k in 0..n {
+        if k % 30 == 0 {
+            if let Some(sc) = st.sz.scene_mut() {
+                sc.set_cascade_every(if (k / 30) % 2 == 1 { takt } else { [1; 4] });
+            }
+        }
+        vor(st, 30 + k);
+        st.off.frame(&st.dev, &mut st.sz, false).map_err(|e| format!("{e}"))?;
+    }
+    let Some(sc) = st.sz.scene_mut() else { return Ok(()) };
+    sc.collect_stats();
+    let mut f = sc.take_stats();
+    sc.set_stats(false);
+    sc.set_cascade_every([1; 4]);
+    f.sort_by_key(|x| x.frame);
+    let f0 = f.first().map_or(0, |x| x.frame);
+    for (an, was) in [(false, String::from("jede Kaskade jedes Bild")), (true, format!("Kaskaden im Takt {takt:?}"))] {
+        let sel: Vec<&render3d::FrameStats> = f.iter().filter(|x| { let k = (x.frame - f0) as usize; ((k / 30) % 2 == 1) == an && k % 30 >= 6 }).collect();
+        let ges: Vec<f64> = sel.iter().filter_map(|x| x.stamps.map(|s| s[3] - s[0])).collect();
+        let sch: Vec<f64> = sel.iter().map(|x| x.cascades.iter().map(|c| c[0] + c[1]).sum::<f64>()).collect();
+        out(&format!("  {name}, {was}: {} Bilder; GPU {:.2} / {:.2} / {:.2} ms (ruhigstes Zehntel, Median, 95.), Schatten {:.2} / {:.2} / {:.2} ms\n",
+            ges.len(), anteil(&ges, 0.1), anteil(&ges, 0.5), anteil(&ges, 0.95), anteil(&sch, 0.1), anteil(&sch, 0.5), anteil(&sch, 0.95)));
+    }
+    Ok(())
+}

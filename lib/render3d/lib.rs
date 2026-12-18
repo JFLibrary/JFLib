@@ -769,6 +769,8 @@ pub struct Renderer {
     cull_late: ComputePipeline,
     /// (G7f) the viewmodel's view (main_vm)
     cull_vm: ComputePipeline,
+    /// (L1, set_mesh_stress) meshes added from now on have every triangle cut into 4^stress
+    stress: u32,
     /// (G7f) outlines, FXAA, particles (post.rs), and per depth attachment the outline's group and FXAA's image
     pub(crate) post: post::Post,
     post_nodes: core::cell::OnceCell<alloc::boxed::Box<post::Node>>,
@@ -1097,6 +1099,7 @@ impl Renderer {
         // (G7f) the indices are read as storage too (vs_blend)
         let index = BufferUsage::INDEX | BufferUsage::STORAGE;
         Ok(Renderer {
+            stress: 0,
             vertices: Pool::new(dev, vertex, 32, 1 << 12)?,
             indices16: Pool::new(dev, index, 2, 1 << 14)?,
             indices32: Pool::new(dev, index, 4, 1 << 8)?,
@@ -1264,9 +1267,24 @@ impl Renderer {
         &self.shadow.tex
     }
 
+    /// (engine performance research L1: a stress test) the meshes added from now on have each triangle cut into four at its
+    /// edges' midpoints, `times` times over (4^times as many triangles, the same shape, normals and uvs between): what the
+    /// passes cost with denser meshes.  0 (the default): meshes as given
+    pub fn set_mesh_stress(&mut self, times: u32) {
+        self.stress = times.min(4);
+    }
+
     /// a mesh into the pools (they grow; nothing waits).  The vertices must be there in equal numbers, the
     /// indices in threes and in range, positions finite.
     pub fn add_mesh(&mut self, m: &MeshData) -> Result<MeshId> {
+        // (L1) the stress test's denser mesh in its place
+        if self.stress > 0 && m.positions.len() == m.normals.len() && m.positions.len() == m.uvs.len() && m.indices.iter().all(|&i| (i as usize) < m.positions.len()) {
+            let (p, nn, uv, ix) = detail::split_mesh(m.positions, m.normals, m.uvs, m.indices, self.stress);
+            let times = core::mem::replace(&mut self.stress, 0);
+            let r = self.add_mesh(&MeshData { positions: &p, normals: &nn, uvs: &uv, indices: &ix });
+            self.stress = times;
+            return r;
+        }
         let n = m.positions.len();
         if n == 0 || m.normals.len() != n || m.uvs.len() != n {
             return Err(GpuError::Invalid("add_mesh: as many normals and uvs as positions, at least one"));
@@ -2130,7 +2148,7 @@ impl Renderer {
         mk.at(e, detail::M_CULL);
         // (G5c) each cascade's own visibility: its planes, its counts and lists, nothing shared written
         for k in 0..CASCADES_MAX {
-            if k < cascades {
+            if k < cascades && !s.cascade_skip[k] {
                 self.cull(e, s, &s.cascades[k], &self.cull, &[n, all, 1 << (16 + k)], None);
             }
             if let Some(ts) = ts {
@@ -2183,7 +2201,7 @@ impl Renderer {
         // the shaders that read the map before (the last frame's main pass), DepthTarget -> Sampled makes the
         // depth writes visible to the shaders after (this frame's main pass)
         for k in 0..CASCADES_MAX {
-            if k < cascades {
+            if k < cascades && !s.cascade_skip[k] {
                 let layer = DepthAttachment { view: &self.shadow.layers[k], load: Load::Clear, clear: DEPTH_CLEAR, store: true, before: Layout::Sampled, after: Layout::Sampled };
                 e.begin_render(&RenderPassDesc { color: &[], depth: Some(layer) });
                 self.draw_shadow(e, s, &s.cascades[k]);
