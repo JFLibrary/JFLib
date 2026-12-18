@@ -1,0 +1,66 @@
+// (Munster) Der Granatwerfer HK69A1 als Modell: ein kurzer Rahmen mit Stoßboden, Griff und Bügel, der dicke Lauf auf seinem Scharnier unten vorn
+// (er kippt zum Laden ab), auf ihm das Klappvisier und vorn das Korn, die Schulterstütze auf zwei Stangen.  WAFFE.md und waffe_bau.jfs sagen,
+// welche Parameter es gibt (teile, gelenk_NAME, auf, halb).
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let wz = import("../fahrzeuge/panzer_werkzeug.jfs")
+let ar = import("ar_teile.jfs")
+let M = import("hk69a1_masse.jfs")
+
+pm.all()
+wm.all()
+
+let teil = ww.teil
+let kiste = ww.kiste
+let SCHWARZ = "waffe_schwarz"
+let o = {k: 1.0, mat: SCHWARZ, ambi: false, breite: 0.034}
+let SEELE = 0.036                 // die Achse des Laufs über seinem Scharnier
+let R = 0.0265                    // sein Halbmesser
+
+fn waffe() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  // der Rahmen mit dem Stoßboden und dem Lager des Laufs vorn unten, der Riegel links
+  add(ww.profil([[-0.075, 0.006], [-0.075, 0.034], [0.050, 0.034], [0.052, 0.086], [0.074, 0.086], [0.074, 0.034], [0.100, 0.032], [0.100, 0.012], [0.090, 0.004], [0.062, -0.004], [-0.040, -0.004], [-0.060, 0.004]], 0.034, 0.0030), SCHWARZ, "rahmen")
+  add(geom.merge(ww.bolzen(0.0030, 0.034, 0.022, 0.090), ww.bolzen(0.0026, 0.034, 0.020, -0.050), ww.bolzen(0.0026, 0.034, 0.060, 0.062)), "waffe_stahl", "bolzen")
+  add(kiste(0.0168, 0.018, 0.028, 0.0210, 0.030, 0.062).bevel(0.0012, 1), "waffe_stahl", "riegel")
+  add(ww.griff([[0.013, 0.0], [0.020, -0.012], [0.010, -0.036], [0.013, -0.046], [0.005, -0.054], [-0.012, -0.088], [-0.022, -0.104], [-0.056, -0.100], [-0.058, -0.089], [-0.040, -0.040], [-0.032, -0.010], [-0.038, 0.0]], 0.030), "waffe_griff", "griff")
+  add(ww.buegel([[0.010, -0.002], [0.014, -0.022], [0.026, -0.030], [0.056, -0.030], [0.064, -0.022], [0.066, -0.004]], 0.012, 0.0045), SCHWARZ, "buegel")
+  // die Schulterstütze: zwei Stangen im Rahmen, die Kappe mit Polster
+  add(geom.merge(ww.walze(0.0055, -0.226, -0.060, 0.020, 10, 0.012), ww.walze(0.0055, -0.226, -0.060, 0.020, 10, -0.012)), "waffe_stahl", "stangen")
+  add(ww.profil([[-0.218, 0.040], [-0.218, -0.048], [-0.229, -0.052], [-0.230, 0.000], [-0.229, 0.044]], 0.040, 0.0025), SCHWARZ, "kappe")
+  add(ww.profil([[-0.2285, 0.043], [-0.2285, -0.051], [-0.239, -0.052], [-0.239, 0.044]], 0.036, 0.0012), "panzer_gummi", "polster")
+  return t
+}
+
+/// der Lauf: der Ursprung im Scharnier unter seinem hinteren Ende, darunter die Lasche; vorn die Seele mit 40 mm, oben der Fuß des Visiers
+/// und das Korn
+fn lauf() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "lauf ${name}")) }
+  add(ww.dreh([[0, -0.015], [R - 0.002, -0.015], [R, -0.013], [R, 0.330], [R - 0.0015, 0.341], [0.0205, 0.341], [0.0205, 0.300], [0, 0.300]], SEELE, 20), SCHWARZ, "rohr")
+  add(geom.merge(ww.dreh([[R - 0.001, 0.090], [R + 0.0020, 0.090], [R + 0.0020, 0.100], [R - 0.001, 0.100]], SEELE, 20), ww.dreh([[R - 0.001, 0.250], [R + 0.0020, 0.250], [R + 0.0020, 0.260], [R - 0.001, 0.260]], SEELE, 20)), SCHWARZ, "ringe")
+  add(ww.dreh([[0, 0.3000], [0.0205, 0.3000], [0.0205, 0.3008], [0, 0.3008]], SEELE, 16), "panzer_dunkel", "seele")
+  add(geom.merge(kiste(-0.0090, -0.0060, -0.010, 0.0090, 0.0120, 0.012).bevel(0.0015, 1), kiste(-0.0080, SEELE + R - 0.0020, 0.020, 0.0080, SEELE + R + 0.0040, 0.040).bevel(0.0010, 1), kiste(-0.0050, SEELE + R - 0.0020, 0.306, 0.0050, SEELE + R + 0.0035, 0.328).bevel(0.0010, 1), kiste(-0.0015, SEELE + R, 0.312, 0.0015, SEELE + R + 0.0150, 0.322)), SCHWARZ, "lasche und korn")
+  return t
+}
+
+/// das Klappvisier: das Scharnier im Ursprung, das Blatt nach vorn flach auf den Lauf gelegt (aufgeklappt steht es senkrecht), darin der Schieber
+/// mit dem Loch
+fn visier() {
+  return [teil(geom.merge(wz.platte([[[-0.011, 0.0], [0.011, 0.0], [0.011, 0.050], [-0.011, 0.050]], [[-0.004, 0.010], [0.004, 0.010], [0.004, 0.034], [-0.004, 0.034]]], 0.0, 0.0030, 0.0008), ww.walze_x(0.0025, -0.0110, 0.0110, 0.0015, 0.0, 8)), SCHWARZ, "visier blatt"),
+    teil(kiste(-0.0080, -0.0010, 0.036, 0.0080, 0.0045, 0.044).bevel(0.0008, 1), "waffe_stahl", "visier schieber")]
+}
+
+let G = {lauf: lauf, visier: visier}
+fn gelenk(n) {
+  if n == "abzug" { return ar.abzug(o) }
+  if n == "sicherung" { return ar.sicherung(o) }
+  return G[n]()
+}
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.kameras(M)
+model.budget(8000)
