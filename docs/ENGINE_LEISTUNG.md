@@ -493,7 +493,8 @@ L1 „Im Speicher" an doppelt Gehaltenem fand, sind Wracks und reservierter Plat
   wie beim neuen, an fast allen Pixeln um einige Stufen (Ursache nicht untersucht; vermutlich der Shader-Cache des Treibers).
 - `game2 --sums` mit der Stadt: `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `welt=c403816dac1bf0a1`, `werkbank=7ebf31e3e8d20e67`,
   gleich mit altem und neuem Bake und Programm. Das Viertel ist in diesem Arbeitsordner nicht gebacken. `game2 --test munster,panzer,jet`:
-  12 814 Prüfungen bestanden, auf dem neuen und dem alten Munster. `zellen checksum` in `welt.txt` ändert sich mit den gepackten Dateien
+  12 814 Prüfungen bestanden, auf dem neuen und dem alten Munster, unter Windows und Linux (WSL; dort auch `--sums` gleich).
+  render3dtest `compressed` (mit den neuen Fällen für Zstandard) grün; die Bibliothek für alle vier Ziele mit und ohne `std` geprüft. `zellen checksum` in `welt.txt` ändert sich mit den gepackten Dateien
   (sie ist eine Summe über die Bytes der Dateien).
 
 **Nicht gemacht, offen.**
@@ -503,7 +504,6 @@ L1 „Im Speicher" an doppelt Gehaltenem fand, sind Wracks und reservierter Plat
   (Größe nach Dichte) sollte die Größe im Backen festlegen und das Spiel sie aus der Datei nehmen lassen.
 - Munster ist nicht neu gebacken worden: Der umgestellte Stand ist der alte Bake, durch `teilen.py` geführt (dieselben Schritte, die
   `munster.py` am Ende tut). Ein voller Bake (eine Stunde) und ein voller Bake der Stadt (`--ktx2-zstd` im Zusammenfügen) stehen aus.
-- Linux ist nicht geprüft (kein Lauf der Tests unter WSL in diesem Teil).
 - Was P2 bräuchte (nicht begonnen): das Netzformat v3 in `lib/game` neben `QMSH` v2, die Gruppen eines Modells und die Detailstufen als
   Indizes über den Ecken der vollen Stufe (alle 4 277 Stufen teilen ihre Ecken, L1); `fertig_schreiben`/`fertig_lesen` in `fuhrpark.rs`
   ersetzt durch den Kodierer in `modeltool` und den Dekodierer in `lib/game`; das Dekodieren auf den Threads des `Lader`s, wie jetzt die
