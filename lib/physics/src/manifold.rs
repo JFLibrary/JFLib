@@ -12,6 +12,15 @@
 // A convex body against a mesh: a manifold per triangle near it, with the triangle's own normal on an
 // inactive edge (mesh.rs), then the manifolds of triangles with the same normal (within 2.6 degrees) are one
 // (a box across the seam of two floor triangles has one manifold of four points, not two of three).
+// Before that the contacts on edges and corners that lie inside the touched surface are dropped, as Jolt's
+// InternalEdgeRemovingCollector does: a box corner that rests on one triangle and grazes the corner of the
+// next one, which is also its own, got from that triangle alone a normal along the ground (GJK finds the
+// way out of one closed triangle, and beside it that is sideways), and a vehicle dragging its hull over a
+// gently rolling field of heights stopped there as at a wall.  The active edges catch this on an edge, not
+// at a corner where one of the triangle's two edges bends: a field of heights at 1 m bends by more than the
+// threshold almost everywhere.  So: the contacts with the triangle's own normal first, their three corners
+// "voided"; then the others, deepest first: one whose edge or corner has only voided corners is dropped (a
+// face around it holds the shape already), the others stay and void the corners of their feature.
 // Everything runs in the frame of the second body, by triangle index and in a fixed order: the same
 // points on every target.
 
@@ -124,6 +133,10 @@ pub(crate) struct Scratch {
     local: [Vec3; MAXF],
     raw: Vec<Raw>,
     near: Vec<(u32, [Vec3; 3], Vec3, Sep)>,
+    /// per triangle of `near`: not an internal edge; the corners of the features already held
+    keep: Vec<bool>,
+    voided: Vec<Vec3>,
+    order: Vec<usize>,
     /// (normal, lowest triangle, points) per normal of a mesh pair; the first `groups_used` are this pair's
     groups: Vec<(Vec3, u32, Vec<Raw>)>,
 }
@@ -137,6 +150,9 @@ impl Scratch {
             local: [Vec3::ZERO; MAXF],
             raw: Vec::new(),
             near: Vec::new(),
+            keep: Vec::new(),
+            voided: Vec::new(),
+            order: Vec::new(),
             groups: Vec::new(),
         })
     }
@@ -519,6 +535,51 @@ pub(crate) fn convex_pair(sa: &Shape, ia: &Iso, sb: &Shape, ib: &Iso, spec: f64,
     Some(g)
 }
 
+/// a barycentric weight up to this counts as 0: the point is on the edge or corner (as mesh.rs)
+const BARY_EPS: f64 = 1e-9;
+
+/// which contacts of `near` (sorted by triangle) are not on an internal edge or corner (see the head of the file)
+fn internal_edges(near: &[(u32, [Vec3; 3], Vec3, Sep)], keep: &mut Vec<bool>, voided: &mut Vec<Vec3>, order: &mut Vec<usize>) {
+    keep.clear();
+    keep.resize(near.len(), true);
+    voided.clear();
+    order.clear();
+    // the triangle's own normal (mesh.rs's fix_normal gives it on a face and on an inactive edge)
+    let own = |tri: &[Vec3; 3], n: Vec3| {
+        (tri[1] - tri[0]).cross(tri[2] - tri[0]).try_normalize().is_none_or(|f| abs(f.dot(n)) >= 1.0 - 1e-9)
+    };
+    for (k, (_, tri, n, _)) in near.iter().enumerate() {
+        if own(tri, *n) {
+            for c in tri {
+                if !voided.contains(c) {
+                    voided.push(*c);
+                }
+            }
+        } else {
+            order.push(k);
+        }
+    }
+    if order.is_empty() || voided.is_empty() {
+        return;
+    }
+    // (deepest first, then by triangle: the same on every target)
+    order.sort_by(|&x, &y| near[x].3.dist.total_cmp(&near[y].3.dist).then(near[x].0.cmp(&near[y].0)));
+    for &k in order.iter() {
+        let (_, tri, _, sep) = &near[k];
+        let w = gjk::tri_bary(tri[0], tri[1], tri[2], sep.pb);
+        let feature = (0..3).filter(|&i| w[i] > BARY_EPS);
+        if feature.clone().all(|i| voided.contains(&tri[i])) {
+            keep[k] = false;
+        } else {
+            for i in feature {
+                if !voided.contains(&tri[i]) {
+                    voided.push(tri[i]);
+                }
+            }
+        }
+    }
+}
+
 /// the manifolds of convex `sa` against a mesh: per normal (triangles merged), sorted by their lowest
 /// triangle index
 pub(crate) fn mesh_pair(sa: &Shape, ia: &Iso, mesh: &TriMesh, ib: &Iso, spec: f64, sc: &mut Scratch, out: &mut Vec<Geom>) {
@@ -529,10 +590,15 @@ pub(crate) fn mesh_pair(sa: &Shape, ia: &Iso, mesh: &TriMesh, ib: &Iso, spec: f6
     near.clear();
     mesh.near_triangles(&a, spec, |id, tri, n, s| near.push((id, tri, n, s)));
     near.sort_unstable_by_key(|t| t.0);
+    let mut keep = core::mem::take(&mut sc.keep);
+    internal_edges(&near, &mut keep, &mut sc.voided, &mut sc.order);
     let mut groups = core::mem::take(&mut sc.groups);
     let mut used = 0usize;
     let mut raw = core::mem::take(&mut sc.raw);
-    for (id, tri, n_tri, sep) in &near {
+    for (k, (id, tri, n_tri, sep)) in near.iter().enumerate() {
+        if !keep[k] {
+            continue;
+        }
         let n_ab = -*n_tri;
         let b = Placed::new(Core::Triangle(*tri), 0.0, None, Vec3::ZERO);
         raw.clear();
@@ -581,6 +647,7 @@ pub(crate) fn mesh_pair(sa: &Shape, ia: &Iso, mesh: &TriMesh, ib: &Iso, spec: f6
         out.push(geom(&g.2, g.0, ib, g.1));
     }
     sc.near = near;
+    sc.keep = keep;
     sc.groups = groups;
     sc.raw = raw;
 }
