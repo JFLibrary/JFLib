@@ -506,9 +506,14 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
             leben = Some(s);
         }
         out(&format!("  stadt {name}: geladen in {dauer:.1} s ({:.1} s CPU), {} Stücke nah, {} Blöcke fern\n", (plat::win_test_usage().0 - cpu0) as f64 / 1e6, sz.stats.cells, sz.stats.fern));
+        // ((L1) --bench-detail: render3d's pass detail too, and the CPU's record apart: im_bild.rs)
+        let detail = crate::flag("--bench-detail");
+        let mut teile: Vec<crate::im_bild::Bildteile> = Vec::new();
         if let Some(sc) = sz.scene_mut() {
             sc.set_stats(true);
             let _ = sc.take_stats();
+            sc.set_pass_detail(detail);
+            let _ = sc.take_pass_detail();
         }
         let n = bilder_von(&teil);
         let mut bilder = Vec::with_capacity(n);
@@ -534,7 +539,14 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
             let nach = sz.strom.as_ref().map_or((0, 0, 0), |s| { let x = s.nah.stats(); (x.shown, x.hidden, x.failures) });
             let (kam, ging) = ((nach.0 - vor.0.0) as u32, (nach.1 - vor.0.1) as u32);
             (gezeigt, versteckt, fehl) = (gezeigt + kam, versteckt + ging, fehl + (nach.2 - vor.0.2) as u32);
-            let (_, vorb, rest) = off.frame_zeiten(&dev, &mut sz, false).map_err(|e| format!("{e}"))?;
+            let (vorb, rest) = if detail {
+                let [a, b, c] = off.frame_teile(&dev, &mut sz).map_err(|e| format!("{e}"))?;
+                teile.push(crate::im_bild::Bildteile { gpu: None, vorb: a, r3d: sz.stats.r3d_us, aufz: b, warten: c });
+                (a, b + c)
+            } else {
+                let (_, vorb, rest) = off.frame_zeiten(&dev, &mut sz, false).map_err(|e| format!("{e}"))?;
+                (vorb, rest)
+            };
             // (the window's game stands still while the collision around the figure is not there)
             warten += !sz.bereit() as u32;
             let weit = sz.naechster_ersatz(p);
@@ -552,7 +564,19 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
                 }
             }
         }
+        if detail {
+            if let Some(sc) = sz.scene_mut() {
+                sc.collect_stats();
+                let d = sc.take_pass_detail();
+                sc.set_pass_detail(false);
+                crate::im_bild::zuordnen(&mut teile, d);
+            }
+        }
         gpu_zuordnen(&mut sz, &mut bilder);
+        if detail {
+            crate::im_bild::bericht(&format!("stadt {name}, ganze Strecke"), &teile, &[]);
+            crate::im_bild::hier(&format!("stadt {name}, am Ende still"), &dev, &mut off, &mut sz, 60)?;
+        }
         let mb = most.map(|x| x as f64 / 1e6);
         out(&format!("  stadt {name}: {:.0} s: {gezeigt} Stücke kamen, {versteckt} gingen, {fehl} fehlgeschlagen; höchstens {live_max} geladen; mit ihrem Stellvertreter getauscht {ungesehen} ungesehen, {gesehen} im Blick; Bilder, in denen das Spiel gewartet hätte: {warten}; das nächste Stück, das noch sein Stellvertreter zeigte, in {ersatz:.0} m, näher als 55 m in {spaet} Bildern\n", n as f64 / 60.0));
         out(&format!("  stadt {name}: höchstens der Prozess {:.0} MB im Arbeitsspeicher, {:.0} MB privat; die GPU {:.0} MB im Ganzen, darin {:.0} MB Texturen, {:.0} MB Meshes ({:.0} MB Platz)\n", mb[0], mb[1], mb[5], mb[2], mb[3], mb[4]));

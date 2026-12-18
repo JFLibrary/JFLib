@@ -62,6 +62,25 @@ impl Off {
         Ok(self.frame_zeiten(dev, v, read)?.0)
     }
 
+    /// (L1, im_bild.rs) a frame, not read back -> µs of the scene's prepare, of record and finish, of submit and the wait for the GPU
+    pub fn frame_teile(&mut self, dev: &Device, v: &mut Szene) -> gpu::Result<[u64; 3]> {
+        let t0 = plat::time_us();
+        v.prepare(self.w, self.h)?;
+        let t1 = plat::time_us();
+        let mut e = dev.encoder()?;
+        let color = ColorAttachment { view: self.color.view(), load: Load::Clear, clear: [0.0; 4], store: true, before: if self.used { Layout::CopySrc } else { Layout::Undefined }, after: Layout::CopySrc };
+        v.record(&mut e, color)?;
+        let cmd = e.finish()?;
+        let t2 = plat::time_us();
+        let id = dev.queue().submit([cmd])?;
+        v.submitted_as(id);
+        self.used = true;
+        if !dev.wait(id, 20_000_000_000)? {
+            return Err(GpuError::Invalid("the GPU did not finish within 20 s"));
+        }
+        Ok([t1 - t0, t2 - t1, plat::time_us() - t2])
+    }
+
     /// (engine wave 1; t_rauch.rs) a frame between two stamps -> the GPU's time of it (ms)
     pub fn frame_gpu(&mut self, dev: &Device, v: &mut Szene, ts: &gpu::Timestamps) -> gpu::Result<f64> {
         v.prepare(self.w, self.h)?;

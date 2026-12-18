@@ -734,6 +734,8 @@ pub struct Scene {
     pub(crate) look: crate::look::SceneLook,
     /// (GAME2 wave 5) the anti-aliasing over time: the last frame's camera, what moved since (temporal.rs)
     pub(crate) temporal: crate::temporal::SceneTemporal,
+    /// (L1) the finer marks of the passes and the views' draw records (set_pass_detail; detail.rs)
+    pub(crate) detail: crate::detail::SceneDetail,
 }
 
 /// (G7f) an emitter of a scene: its description, its particles' next serial number, how often its place was left, alive
@@ -959,6 +961,7 @@ impl Scene {
             cascades: Vec::new(),
             frames,
             ts: None,
+            detail: Default::default(),
             seen_materials: r.bindings_gen,
             frame: 0,
             slot: 0,
@@ -1670,6 +1673,20 @@ impl Scene {
         self.stats_on = on;
     }
 
+    /// (engine performance research L1) with set_stats(true) also a PassDetail of each frame: a GPU timestamp after every pass and,
+    /// on Vulkan, after each kind of thing in the main passes (instances, impostors, plants, terrain), and the triangles of the
+    /// camera's and the cascades' draw records (a copy of the cascades' records per frame).  Off (the default): the frame records
+    /// what it recorded before.  The timestamps inside render passes may cost a little GPU time themselves
+    pub fn set_pass_detail(&mut self, on: bool) {
+        self.detail.on = on;
+    }
+
+    /// (L1) the finished frames' PassDetail since the last call (with set_stats and set_pass_detail on; as take_stats, the
+    /// frames still in flight after collect_stats)
+    pub fn take_pass_detail(&mut self) -> Vec<crate::detail::PassDetail> {
+        self.detail.take()
+    }
+
     /// what the last prepare sent
     pub fn upload_info(&self) -> UploadInfo {
         self.upload
@@ -2082,6 +2099,10 @@ impl Scene {
         }
         let stamps = v.map(|v| [v[0], v[1], v[2], v[14]]);
         self.finished.push(FrameStats { frame, visible: early + late, late, stamps, cascades, draw, occlusion });
+        // (L1) the pass detail of the same frame
+        if self.detail.on {
+            self.detail.collect(slot, frame, rb, half);
+        }
     }
 
     /// the finished frames' stats since the last call
@@ -2558,6 +2579,12 @@ impl Scene {
             let f = &mut self.frames[slot];
             if f.readback.as_ref().is_none_or(|b| b.size() < size) {
                 f.readback = Some(self.dev.create_buffer(&BufferDesc { size, usage: BufferUsage::NONE, memory: MemoryKind::Readback })?);
+            }
+            // (L1) the pass detail's timestamps and the cascades' read-back
+            if self.detail.on {
+                let imp: Vec<(u32, u32)> = self.runs.iter().filter(|r| r.imp).map(|r| (r.first, r.count)).collect();
+                let c = self.cascades().len();
+                self.detail.prepare(&self.dev, slot, self.frames.len(), self.list_cap, self.lists.len(), imp, c)?;
             }
         }
         // (GAME2 wave 2a) the spheres of posed instances, the skinning pass's jobs and palettes (skin.rs)

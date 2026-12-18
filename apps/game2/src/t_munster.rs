@@ -815,6 +815,56 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
             }
         }
     }
+    // ---- (engine performance research L1) what a frame spends, pass by pass (im_bild.rs): standing places, then a fight with its smoke
+    if will("zeichnen") {
+        let orte: [(&str, Vec3, Vec3); 5] = [
+            ("Heide am Boden", auf(hx, hz + 26.0, 1.7), auf(hx + 8.0, hz - 30.0, 0.8)),
+            ("Heide weit", auf(hx - 40.0, hz + 90.0, 14.0), auf(hx + 60.0, hz - 120.0, 0.0)),
+            ("Hof", auf(-30.0, 700.0, 9.0), auf(30.0, 850.0, 0.0)),
+            ("Hof unten", auf(-60.0, 735.0, 1.7), auf(40.0, 800.0, 1.5)),
+            ("aus der Luft", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0)),
+        ];
+        for (n, a, z) in orte {
+            // (a slow walk sideways, 5 cm a frame, back every 60 frames: the pictures differ a little, the place stays)
+            let (b, o) = crate::im_bild::messen(&mut st, 30, 180, 24, &mut |st, k| {
+                st.s.tick(&Eingabe::default());
+                st.bild(m);
+                let weg = Vec3::new(0.05 * (k % 60) as f64, 0.0, 0.0);
+                st.sz.bild.im_panzer = false;
+                st.sz.bild.ansicht = ansicht(a + weg, z + weg);
+            })?;
+            crate::im_bild::bericht(&crate::im_bild::titel(n, &st.sz), &b, &o);
+        }
+        // the fight: as schlacht_0, over the shoulder of one who has somebody before him, at 72 s and 108 s
+        st.s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });
+        for k in 0..2 {
+            lauf(&mut st.s, if k == 0 { 60 * 72 } else { 60 * 36 }, &Eingabe::default());
+            let Some(q) = st.s.gefecht.as_ref() else { break };
+            let da: Vec<(Iso, u8, bool, Vec3)> = q.panzer.iter().filter(|p| !p.zerstoert()).map(|p| (p.lage(&st.s.sim), p.seite, p.flug.is_some(), p.bau.halb)).collect();
+            let mut best: Option<(f64, usize, usize)> = None;
+            for (i, x) in da.iter().enumerate().filter(|(_, x)| !x.2 && x.1 == 0) {
+                for (j, y) in da.iter().enumerate().filter(|(_, y)| !y.2 && y.1 != x.1) {
+                    let d = (x.0.pos - y.0.pos).length();
+                    if d > 40.0 && best.is_none_or(|b| d < b.0) {
+                        best = Some((d, i, j));
+                    }
+                }
+            }
+            let Some((_, i, j)) = best else { continue };
+            let (o, ziel) = (da[i].0.pos, da[j].0.pos);
+            let hin = (ziel - o).normalize_or_zero();
+            let quer = Vec3::new(hin.z, 0.0, -hin.x);
+            let (auge, blick) = (o - hin * (9.0 + da[i].3.z) + quer * 4.5 + Vec3::new(0.0, 4.6, 0.0), o + hin * 30.0 + Vec3::new(0.0, 1.4, 0.0));
+            // (the fight goes on, a tick a frame: its smoke and fire move)
+            let (b, of) = crate::im_bild::messen(&mut st, 30, 180, 24, &mut |st, _| {
+                st.s.tick(&Eingabe::default());
+                st.bild(m);
+                st.sz.bild.im_panzer = false;
+                st.sz.bild.ansicht = ansicht(auge, blick);
+            })?;
+            crate::im_bild::bericht(&crate::im_bild::titel(&format!("Gefecht nach {} s", 72 + 36 * k + 1), &st.sz), &b, &of);
+        }
+    }
     if will("kosten") {
         // what a frame costs: the heath from the ground, the park, from the air; (engine wave 1) the air and its parts by turns in blocks of
         // 30 frames

@@ -73,6 +73,7 @@ mod bild_verkehr;
 mod bilder;
 mod bilder_verkehr;
 mod frisch;
+mod im_bild;
 mod flug_hud;
 mod fuhrpark;
 mod geschuetz_hud;

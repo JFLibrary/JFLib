@@ -462,6 +462,8 @@ pub struct Stats {
     pub triangles_up: u64,
     /// (before wave 5, S31) the bytes of meshes the CPU let go so far (CellScene::release_meshes)
     pub freigegeben: u64,
+    /// (L1, im_bild.rs) the last frame's render3d prepare (µs)
+    pub r3d_us: u64,
 }
 
 /// one skinned figure on the GPU with its pose
@@ -1454,7 +1456,9 @@ impl Szene {
         if let Some(m) = g.munster.as_mut() {
             m.boden(&mut g.s)?;
         }
+        let t = plat::time_us();
         g.s.prepare(&mut g.r)?;
+        self.stats.r3d_us = plat::time_us() - t;
         self.stats.frames += 1;
         Ok(())
     }
