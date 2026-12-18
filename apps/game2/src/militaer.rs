@@ -559,18 +559,20 @@ impl Heim {
         let rand = ui.dp(28).min(w / 30).max(ui.dp(10));
         let breit = (w - 2 * rand).min(ui.dp(1360));
         let x0 = (w - breit) / 2;
-        // ---- the head
-        schrift(ui, x0, rand + ui.dp(30), &t("Militär").to_uppercase(), ui.dp(30), true, SCHRIFT);
-        ui.next_rect_px(x0, rand + ui.dp(40), breit, ui.dp(22));
-        ui.text(TS_BODY | TX_SECONDARY, &t("Ausrüstung, Karte und Standort wählen, dann Starten."));
-        // ---- three cards
-        let oben = rand + ui.dp(76);
-        let fuss = ui.dp(52);
-        let unten = h - rand - fuss - ui.dp(14);
         let spalt = ui.dp(18);
         let kb = (breit - 2 * spalt) / 3;
-        let kh = (unten - oben).max(ui.dp(200));
         let pad_x = ui.dp(16);
+        // (the cards as high as the highest content, the map's picture as wide as its card; all of it in the middle of the window's height)
+        let (kopf, fuss) = (ui.dp(76), ui.dp(52));
+        let noetig = ui.dp(520).max(ui.dp(148) + kb - 2 * pad_x).max(ui.dp(464));
+        let kh = noetig.min(h - 2 * rand - kopf - ui.dp(14) - fuss).max(ui.dp(200));
+        let anfang = ((h - kopf - kh - ui.dp(14) - fuss) / 2).max(rand);
+        // ---- the head
+        schrift(ui, x0, anfang + ui.dp(30), &t("Militär").to_uppercase(), ui.dp(30), true, SCHRIFT);
+        ui.next_rect_px(x0, anfang + ui.dp(40), breit, ui.dp(22));
+        ui.text(TS_BODY | TX_SECONDARY, &t("Ausrüstung, Karte und Standort wählen, dann Starten."));
+        // ---- three cards
+        let oben = anfang + kopf;
         // AUSRÜSTUNG
         let k = [x0, oben, kb, kh];
         let mut y = karte(ui, k, &t("Ausrüstung"));
@@ -638,9 +640,10 @@ impl Heim {
         if let Some(orte) = self.orte {
             let k = bild_w as f64 / (2.0 * (HALB + 240.0));
             let p = |o: [f64; 2]| [bx as f64 + (o[0] + HALB + 240.0) * k, y as f64 + (o[1] + HALB + 240.0) * k];
-            for (i, o) in orte.iter().enumerate() {
+            let gewaehlt = self.wahl.standort as usize;
+            for (i, o) in orte.iter().enumerate().filter(|(i, _)| *i != gewaehlt && Standort::ALLE[*i] != Standort::Fahrzeug).chain(core::iter::once((gewaehlt, &orte[gewaehlt]))) {
                 let q = p(*o);
-                let an = Standort::ALLE[i] == self.wahl.standort;
+                let an = i == gewaehlt;
                 let r = if an { 6.5 } else { 4.5 } * e;
                 ui.draw_color(0xFF10_1410);
                 ui.draw_circle((q[0] * 256.0) as i32, (q[1] * 256.0) as i32, ((r + 2.0 * e) * 256.0) as i32, 0);
@@ -650,10 +653,10 @@ impl Heim {
                     let name = t(Standort::ALLE[i].name());
                     let px = ui.dp(12);
                     let tw = crate::app::text_w(&name, px);
-                    let tx = (q[0] as i32 + ui.dp(10)).min(bx + bild_w - tw - ui.dp(8));
-                    let ty = (q[1] as i32 - ui.dp(10)).max(y + ui.dp(4));
-                    ui.draw_color(0xD010_1410);
-                    ui.draw_rrect(tx - ui.dp(4), ty - ui.dp(2), tw + ui.dp(10), ui.dp(18), ui.dp(3));
+                    let tx = (q[0] as i32 - tw / 2).clamp(bx + ui.dp(6), bx + bild_w - tw - ui.dp(10));
+                    let ty = if q[1] as i32 - ui.dp(32) > y { q[1] as i32 - ui.dp(30) } else { q[1] as i32 + ui.dp(12) };
+                    ui.draw_color(0xD810_1410);
+                    ui.draw_rrect(tx - ui.dp(5), ty - ui.dp(2), tw + ui.dp(12), ui.dp(18), ui.dp(3));
                     schrift(ui, tx, ty + ui.dp(12), &name, px, true, AMBER);
                 }
             }
@@ -696,7 +699,7 @@ impl Heim {
         ui.next_rect_px(sx + pad_x + ui.dp(18), y - ui.dp(2), iw - ui.dp(18), ui.dp(40));
         ui.text(TS_CAPTION | TX_WRAP, &t(if rot { "Sie spielen Rot: Die Karte zeigt nur Rot, Bild auf und ab bleiben bei Rot." } else { "Sie spielen Blau: Die Karte zeigt nur Blau." }));
         // ---- the foot: back, what is chosen, start
-        let fy = h - rand - fuss;
+        let fy = oben + kh + ui.dp(14);
         if knopf(ui, ID_ZURUECK, &t("Zurück"), [x0, fy + ui.dp(4), ui.dp(150), ui.dp(44)], false, None, true) & EV_ACT != 0 {
             aktion = Aktion::Zurueck;
         }

@@ -4,7 +4,9 @@
 # commander; W drives, the handbrake stops.  F2 the gunner: the sight, the wheel zooms, F fires (the plate counts until the next round is
 # loaded), the right button the machine gun; F1 the driver at his visor with the bow machine gun, the wheel puts his eye to that gun's
 # telescope; F3 the commander again; G begins the fight, the crews find each other; R puts all of them back; E gets out.
-click "Truppenübungsplatz Munster"
+click "Militär"
+wait 300
+click "Starten"
 wait 9000
 shot build/tiger_start.png
 cmd 16 0

@@ -2,7 +2,9 @@
 #!timeout 600
 # (Munster) game2's window headless on the training area: the menu's second map, the Ka-52 (`cmd 16 6`: its number in arten.rs): the rotor runs
 # up, it rises, flies ahead, its three seats, a rocket, down again
-click "Truppenübungsplatz Munster"
+click "Militär"
+wait 300
+click "Starten"
 wait 9000
 shot build/munster_start.png
 cmd 16 6

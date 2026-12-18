@@ -1,0 +1,192 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (military wave 1) the player's map on the training area: M opens it over the middle of the window, the game runs on behind it; a click
+# sets a marker of the kind chosen (1 to 4), a right click takes the nearest away, they stay when it closes; the wheel zooms about the
+# pointer, dragging moves it; Esc closes it without the pause; only one's own side is on it, also when a fight has begun
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+size 1600 900
+wait 100
+key m
+wait 300
+expect text:"Karte  ·  Truppenübungsplatz Munster" exists
+shot build/karte_hof_1600.png
+wait 16
+shot build/karte_hof_1600.png
+wait 16
+shot build/karte_hof_1600.png
+wait 16
+shot build/karte_hof_1600.png
+wait 16
+shot build/karte_hof_1600.png
+wait 16
+shot build/karte_hof_1600.png
+wait 16
+shot build/karte_hof_1600.png
+wait 16
+shot build/karte_hof_1600.png
+wait 16
+size 1280 720
+wait 300
+expect text:"Planquadrat E8" exists
+expect text:"Karte: fremde 0" exists
+expect text:"Karte: Marken 0" exists
+expect text:"Karte: Zoom 7" exists
+shot build/karte_hof.png
+wait 16
+shot build/karte_hof.png
+wait 16
+shot build/karte_hof.png
+wait 16
+shot build/karte_hof.png
+wait 16
+shot build/karte_hof.png
+wait 16
+shot build/karte_hof.png
+wait 16
+shot build/karte_hof.png
+wait 16
+shot build/karte_hof.png
+wait 16
+click 520,300
+wait 50
+key 3
+wait 50
+click 760,420
+wait 50
+key 2
+wait 50
+click 600,250
+wait 50
+expect text:"Karte: Marken 3" exists
+rclick 602,252
+wait 50
+expect text:"Karte: Marken 2" exists
+key 4
+wait 50
+click 420,380
+wait 50
+expect text:"Karte: Marken 3" exists
+shot build/karte_marken.png
+wait 16
+shot build/karte_marken.png
+wait 16
+shot build/karte_marken.png
+wait 16
+shot build/karte_marken.png
+wait 16
+shot build/karte_marken.png
+wait 16
+shot build/karte_marken.png
+wait 16
+shot build/karte_marken.png
+wait 16
+shot build/karte_marken.png
+wait 16
+wheel 640,355 120
+wait 50
+expect text:"Karte: Zoom 8" exists
+key plus
+wait 50
+key plus
+wait 50
+key plus
+wait 50
+key plus
+wait 50
+expect text:"Karte: Zoom 12" exists
+drag 640,355 560,300
+wait 50
+shot build/karte_nah.png
+wait 16
+shot build/karte_nah.png
+wait 16
+shot build/karte_nah.png
+wait 16
+shot build/karte_nah.png
+wait 16
+shot build/karte_nah.png
+wait 16
+shot build/karte_nah.png
+wait 16
+shot build/karte_nah.png
+wait 16
+shot build/karte_nah.png
+wait 16
+key -
+wait 50
+key -
+wait 50
+key -
+wait 50
+key -
+wait 50
+key -
+wait 50
+key -
+wait 50
+key -
+wait 50
+key -
+wait 50
+key -
+wait 50
+key -
+wait 50
+key -
+wait 50
+key -
+wait 50
+expect text:"Karte: Zoom 0" exists
+shot build/karte_weit.png
+wait 16
+shot build/karte_weit.png
+wait 16
+shot build/karte_weit.png
+wait 16
+shot build/karte_weit.png
+wait 16
+shot build/karte_weit.png
+wait 16
+shot build/karte_weit.png
+wait 16
+shot build/karte_weit.png
+wait 16
+shot build/karte_weit.png
+wait 16
+key m
+wait 100
+expect text:"Karte  ·  Truppenübungsplatz Munster" missing
+key m
+wait 100
+expect text:"Karte: Marken 3" exists
+key esc
+wait 100
+expect text:"Karte  ·  Truppenübungsplatz Munster" missing
+expect "Weiterspielen" missing
+key g
+wait 25000
+key m
+wait 200
+expect text:"Karte: fremde 0" exists
+shot build/karte_gefecht.png
+wait 16
+shot build/karte_gefecht.png
+wait 16
+shot build/karte_gefecht.png
+wait 16
+shot build/karte_gefecht.png
+wait 16
+shot build/karte_gefecht.png
+wait 16
+shot build/karte_gefecht.png
+wait 16
+shot build/karte_gefecht.png
+wait 16
+shot build/karte_gefecht.png
+wait 16
+key esc
+wait 50
+expect_nowarn

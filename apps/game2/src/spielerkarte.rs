@@ -596,9 +596,25 @@ impl Spielerkarte {
         false
     }
 
-    /// a zoom nearer (1) or farther (-1), about a point of the map (px; None: its middle)
+    /// the view kept on the map: where the map is larger than the view it shows nothing beyond the map's margin, where it is smaller it
+    /// stands in the middle
+    fn begrenzen(&mut self) {
+        let f = self.flaeche;
+        let m = mpp(self.stufe);
+        let e = HALB + RAND;
+        for (i, n) in [(0, f[2]), (1, f[3])] {
+            let halb = 0.5 * n.max(0) as f64 * m;
+            self.mitte[i] = if n <= 0 { self.mitte[i].clamp(-HALB, HALB) } else if halb >= e { 0.0 } else { self.mitte[i].clamp(halb - e, e - halb) };
+        }
+    }
+
+    /// a zoom nearer (1) or farther (-1), about a point of the map (px; None: its middle); not farther than the whole map about the view's
+    /// height
     pub fn zoomen(&mut self, um: i32, bei: Option<(i32, i32)>) {
-        let neu = (self.stufe as i32 + um).clamp(0, STUFEN as i32 - 1) as usize;
+        let mut neu = (self.stufe as i32 + um).clamp(0, STUFEN as i32 - 1) as usize;
+        if um < 0 && self.flaeche[3] > 0 && 2.0 * (HALB + RAND) / mpp(neu) < 0.9 * self.flaeche[3] as f64 {
+            neu = self.stufe;
+        }
         if let Some((x, y)) = bei {
             let f = self.flaeche;
             let (dx, dy) = ((x - f[0] - f[2] / 2) as f64, (y - f[1] - f[3] / 2) as f64);
@@ -606,7 +622,7 @@ impl Spielerkarte {
             self.mitte = [self.mitte[0] + dx * (a - b), self.mitte[1] + dy * (a - b)];
         }
         self.stufe = neu;
-        self.mitte = self.mitte.map(|v| v.clamp(-HALB, HALB));
+        self.begrenzen();
     }
 
     /// a point of the window (px) on the ground
@@ -657,17 +673,18 @@ impl Spielerkarte {
         if inp.pressed & links != 0 && drin(inp.x, inp.y) && !auf_leiste {
             self.zug = Some(Zug { von: (inp.x, inp.y), mitte: self.mitte, bewegt: false });
         }
-        if let Some(z) = self.zug.as_mut() {
+        if let Some(mut z) = self.zug {
             let (dx, dy) = (inp.x - z.von.0, inp.y - z.von.1);
             if dx * dx + dy * dy > (4.0 * e * 4.0 * e) as i32 {
                 z.bewegt = true;
             }
+            self.zug = Some(z);
             if z.bewegt {
                 let m = mpp(self.stufe);
-                self.mitte = [(z.mitte[0] - dx as f64 * m).clamp(-HALB, HALB), (z.mitte[1] - dy as f64 * m).clamp(-HALB, HALB)];
+                self.mitte = [z.mitte[0] - dx as f64 * m, z.mitte[1] - dy as f64 * m];
+                self.begrenzen();
             }
             if inp.released & links != 0 || inp.btn & links == 0 {
-                let z = *z;
                 self.zug = None;
                 if !z.bewegt {
                     let o = self.welt(z.von.0, z.von.1);
@@ -681,7 +698,8 @@ impl Spielerkarte {
         // the pad: the right stick moves it (the left one still drives), up and down zoom, A sets a marker in the middle, X the next kind
         if pad != (0.0, 0.0) {
             let m = mpp(self.stufe) * 700.0 * e * dt;
-            self.mitte = [(self.mitte[0] + pad.0 * m).clamp(-HALB, HALB), (self.mitte[1] + pad.1 * m).clamp(-HALB, HALB)];
+            self.mitte = [self.mitte[0] + pad.0 * m, self.mitte[1] + pad.1 * m];
+            self.begrenzen();
         }
         if pad_zoom != 0 {
             self.zoomen(i32::from(pad_zoom), None);
@@ -735,6 +753,7 @@ impl Spielerkarte {
         ui.draw_color(0x6A8C_9670);
         ui.draw_frame(px, py, pw, ph, ui.dp(8), ui.dp(1).max(1));
         self.flaeche = [px + rand, py + kopf, pw - 2 * rand, ph - kopf - fuss];
+        self.begrenzen();
         let f = self.flaeche;
         // the head: the name, the player's grid square
         let ich = einheiten(s).into_iter().find(|u| u.meiner);
@@ -806,7 +825,7 @@ impl Spielerkarte {
         let namen: [(&str, f64, f64); 9] = [
             ("Kaserne", 0.0, 990.0),
             ("Heliport", 545.0, 905.0),
-            ("Flugplatz", -1000.0, 640.0),
+            ("Flugplatz", -985.0, 700.0),
             ("Schießbahn 7", BAHN_X, -200.0),
             ("Panzergelände", 440.0, 300.0),
             ("Furt", FURT[0], FURT[1] + 30.0),
@@ -818,28 +837,32 @@ impl Spielerkarte {
             let p = self.punkt([x, z]);
             hell_schrift(ui, p[0], p[1], &t(name), (13.0 * e) as i32, true, 0xFF26_2A22, 1);
         }
-        // ---- the markers
-        for mk in &self.marken {
-            let p = self.punkt(mk.ort);
-            marke(ui, p, mk.art, e);
-            hell_schrift(ui, p[0] + 13.0 * e, p[1] + 4.0 * e, &format!("{} {}", t(MARKEN[mk.art as usize].0), mk.nr), (12.0 * e) as i32, false, 0xFF20_2420, 0);
-        }
-        // ---- one's own side, the player last (on top)
+        // ---- one's own side (wrecks under the others), the markers over them, the player over everything
         self.gezeichnet.clear();
         let mut alle = einheiten(s);
-        alle.sort_by_key(|u| (u.meiner, !u.wrack));
-        for u in &alle {
-            let p = self.punkt(u.ort);
-            if p[0] < (f[0] - 40) as f64 || p[1] < (f[1] - 40) as f64 || p[0] > (f[0] + f[2] + 40) as f64 || p[1] > (f[1] + f[3] + 40) as f64 {
-                continue;
-            }
-            einheit(ui, p, u, e);
-            if m <= 1.0 && !u.meiner {
-                if let Some(a) = u.art {
-                    hell_schrift(ui, p[0], p[1] + 21.0 * e, a.name(), (11.0 * e) as i32, false, 0xFF20_2420, 1);
+        alle.sort_by_key(|u| !u.wrack);
+        let (selbst, andere): (Vec<Einheit>, Vec<Einheit>) = alle.into_iter().partition(|u| u.meiner);
+        for (schicht, liste) in [andere, selbst].iter().enumerate() {
+            if schicht == 1 {
+                for mk in &self.marken {
+                    let p = self.punkt(mk.ort);
+                    marke(ui, p, mk.art, e);
+                    hell_schrift(ui, p[0] + 13.0 * e, p[1] + 4.0 * e, &format!("{} {}", t(MARKEN[mk.art as usize].0), mk.nr), (12.0 * e) as i32, false, 0xFF20_2420, 0);
                 }
             }
-            self.gezeichnet.push(Gezeichnet { nr: u.nr, seite: u.seite, meiner: u.meiner });
+            for u in liste {
+                let p = self.punkt(u.ort);
+                if p[0] < (f[0] - 40) as f64 || p[1] < (f[1] - 40) as f64 || p[0] > (f[0] + f[2] + 40) as f64 || p[1] > (f[1] + f[3] + 40) as f64 {
+                    continue;
+                }
+                einheit(ui, p, u, e);
+                if m <= 1.0 && !u.meiner {
+                    if let Some(a) = u.art {
+                        hell_schrift(ui, p[0], p[1] + 21.0 * e, a.name(), (11.0 * e) as i32, false, 0xFF20_2420, 1);
+                    }
+                }
+                self.gezeichnet.push(Gezeichnet { nr: u.nr, seite: u.seite, meiner: u.meiner });
+            }
         }
         // ---- the grid's letters and numbers at the edges
         for j in 0..10 {
@@ -889,7 +912,7 @@ impl Spielerkarte {
         if scripted {
             let fremd = self.gezeichnet.iter().filter(|z| z.seite != meine_seite(s) && !z.meiner).count();
             let eigen = self.gezeichnet.len() - fremd;
-            crate::app::App2::block(ui, px + pw - ui.dp(10), py + kopf + ui.dp(6), 2, &[format!("Karte: {eigen} eigene, {fremd} fremde, {} Marken", self.marken.len()), format!("Zoom {}", self.stufe)], false);
+            crate::app::App2::block(ui, f[0] + f[2] - ui.dp(8), f[1] + f[3] - ui.dp(112), 2, &[format!("Karte: fremde {fremd}"), format!("Karte: eigene {eigen}"), format!("Karte: Marken {}", self.marken.len()), format!("Karte: Zoom {}", self.stufe)], false);
         }
         zu
     }
