@@ -27,7 +27,7 @@ let HALTEN = [-0.105, -0.165, 0.290]
 let GELENKE = [
   {name: "verschluss", an: "waffe", ort: [0.0, 0.058, 0.112], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.080, tempo: 0.6, tief: 0.10},
   {name: "ladehebel", an: "waffe", ort: [0.0, 0.082, -0.056], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.070, tempo: 0.6, tief: 0.02},
-  {name: "fang", an: "waffe", ort: [0.0138, 0.026, 0.082], achse: [1, 0, 0], art: "dreh", von: 0, bis: 10, tempo: 120},
+  {name: "fang", an: "waffe", ort: [0.0138, 0.026, 0.082], achse: [1, 0, 0], art: "dreh", von: 0, bis: 10, tempo: 120, tief: 0.016},
   {name: "abzug", an: "waffe", ort: [0.0, 0.016, 0.032], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
   {name: "sicherung", an: "waffe", ort: [0.0, 0.022, -0.008], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, tempo: 600, tief: 0.012},
   {name: "magazin", an: "waffe", ort: [0.0, -0.034, 0.131], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.07},

@@ -1,7 +1,9 @@
 // (Munster) Die Teile der Gewehre nach dem Muster des AR-15, das G95, M4A1 und G28 teilen: unteres und oberes Gehäuse, Griff, Puffer-
 // rohr, Abzug, Sicherung, Fang, Ladehebel, Verschluss, Magazin.  Gemessen am 5,56-mm-Gehäuse; k vergrößert es (das G28 mit 7,62 mm).
 //
-//   o  {k, mat (Gehäuse), kunst (Griff), ambi (Hebel auf beiden Seiten), helfer (Schließhilfe rechts hinten), zahl (Patronen: 30 oder 20)}
+//   o  {k, mat (Gehäuse), kunst (Griff), ambi (Hebel auf beiden Seiten), helfer (Schließhilfe rechts hinten), zahl (Patronen: 30 oder 20);
+//      andere Waffen leihen Abzug, Sicherung und Fang: breite (wie breit das Gehäuse an der Welle der Sicherung ist), fang_x (wie weit
+//      links der Fang sitzt)}
 //
 // Die Lage (k = 1, Meter): die Unterkante des Gehäuses am Griff y = 0, die Trennfuge der Gehäuse y = 0,036, die Seelenachse y = 0,058, die
 // Oberkante des oberen Gehäuses (der Fuß der Schiene) y = 0,080; das obere Gehäuse von z = -0,056 bis 0,116, der Schacht von 0,094 bis 0,168.
@@ -84,7 +86,7 @@ fn abzug(o) {
 /// die Sicherung: die Welle quer bei (0, 0,022, -0,008), der Hebel links (zeigt bei 0 nach vorn), mit ambi ein kurzer Hebel rechts
 fn sicherung(o) {
   let k = _k(o)
-  let b = 0.0110 * k
+  let b = o.get("breite", 0.022 * k) / 2
   let hebel = fn(l) { return geom.merge(ww.walze_x(0.0060 * k, 0.0, 0.0028, 0, 0, 12), flanke([[[0.0, -0.0035 * k], [l, -0.0026 * k], [l + 0.002, 0.0], [l, 0.0026 * k], [0.0, 0.0035 * k]]], 0.0, 0.0028, 0.0008)) }
   let l = [ww.walze_x(0.0030 * k, -b - 0.0006, b + 0.0006, 0, 0, 8), hebel(0.020 * k).move(b, 0, 0)]
   if o.get("ambi", false) { l.push(hebel(0.012 * k).mirror("x").move(-b, 0, 0)) }
@@ -95,8 +97,9 @@ fn sicherung(o) {
 fn fang(o) {
   let k = _k(o)
   let l = [flanke([_s(o, [[-0.004, 0.003], [0.004, 0.003], [0.016, -0.010], [0.018, -0.018], [0.010, -0.020], [-0.004, -0.004]])], 0.0, 0.0024, 0.0008)]
-  if o.get("ambi", false) { l.push(flanke([_s(o, [[-0.003, 0.002], [0.003, 0.002], [0.010, -0.010], [0.004, -0.012], [-0.003, -0.003]])], 0.0, 0.0020, 0.0006).mirror("x").move(-0.0276 * k, 0, 0)) }
-  l.push(ww.walze_x(0.0022 * k, -0.0040, 0.0028, 0, 0, 8))
+  if o.get("ambi", false) { l.push(flanke([_s(o, [[-0.003, 0.002], [0.003, 0.002], [0.010, -0.010], [0.004, -0.012], [-0.003, -0.003]])], 0.0, 0.0020, 0.0006).mirror("x").move(-2 * o.get("fang_x", 0.0138 * k), 0, 0)) }
+  // (die Welle reicht bis zum Hebel der anderen Seite)
+  l.push(ww.walze_x(0.0022 * k, o.get("ambi", false) ? -2 * o.get("fang_x", 0.0138 * k) - 0.0010 : -0.0040, 0.0028, 0, 0, 8))
   return [teil(geom.merge(l), "waffe_stahl", "fang blatt")]
 }
 

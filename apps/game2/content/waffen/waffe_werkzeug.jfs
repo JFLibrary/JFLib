@@ -14,10 +14,10 @@ let um_z = wz.um_z
 fn flanke(umrisse, x, d, fase = 0.002) { return geom.region([[[-p[0], p[1]] for p in u] for u in umrisse], d, {bevel: fase}).rotate_y(90).move(x, 0, 0) }
 
 /// eine Seitenansicht b breit um x = 0, beide Seiten gefast (zwei Hälften); loch: Umrisse, die nur die rechte Hälfte durchbrechen (ein
-/// Auswurffenster, hinter dem man den Verschluss sieht)
-fn profil(u, b, fase = 0.002, loch = []) {
-  let l = flanke([u], 0, b / 2, fase)
-  let r = flanke([u] + loch, 0, b / 2, fase)
+/// Auswurffenster, hinter dem man den Verschluss sieht), durch: Löcher durch beide (ein Schaft aus Rahmen)
+fn profil(u, b, fase = 0.002, loch = [], durch = []) {
+  let l = flanke([u] + durch, 0, b / 2, fase)
+  let r = flanke([u] + durch + loch, 0, b / 2, fase)
   return geom.merge(l, r.mirror("x"))
 }
 
@@ -79,10 +79,10 @@ fn feuerdaempfer(r, z0, z1, y, schlitze = 4, mit_seele = true) {
 }
 
 /// ein Rotpunktvisier mit Fenster (in der Art der holografischen): der Fuß auf der Schiene (y ihre Oberkante) von z0 an, das Fenster um die
-/// Höhe a über ihr; Teile {m, mat, name} mit den Namen "waffe rotpunkt ..."
-fn rotpunkt_kasten(z0, y, a, gehaeuse, mat_fenster) {
+/// Höhe a über ihr; Teile {m, mat, name} mit den Namen "GRUPPE rotpunkt ..."
+fn rotpunkt_kasten(z0, y, a, gehaeuse, mat_fenster, gruppe = "waffe") {
   let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe rotpunkt ${name}")) }
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "${gruppe} rotpunkt ${name}")) }
   let c = y + a
   // der Fuß mit dem Klemmhebel, der Körper mit Batterie und Tasten, die Haube um das Fenster
   add(geom.merge(kiste(-0.0150, y - 0.0040, z0, 0.0150, y + 0.0080, z0 + 0.088).bevel(0.0025, 1), kiste(-0.0175, y - 0.0050, z0 + 0.020, -0.0150, y + 0.0060, z0 + 0.034).bevel(0.0012, 1)), gehaeuse, "fuss")
@@ -95,10 +95,10 @@ fn rotpunkt_kasten(z0, y, a, gehaeuse, mat_fenster) {
 }
 
 /// ein Rotpunktvisier als Rohr (in der Art der Aimpoint): der Fuß auf der Schiene (y ihre Oberkante) von z0 an, die Achse um a über ihr, r der
-/// Halbmesser des Rohrs, l seine Länge; Teile mit den Namen "waffe rotpunkt ..."
-fn rotpunkt_rohr(z0, y, a, r, l, gehaeuse, mat_fenster) {
+/// Halbmesser des Rohrs, l seine Länge; Teile mit den Namen "GRUPPE rotpunkt ..."
+fn rotpunkt_rohr(z0, y, a, r, l, gehaeuse, mat_fenster, gruppe = "waffe") {
   let t = []
-  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe rotpunkt ${name}")) }
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "${gruppe} rotpunkt ${name}")) }
   let c = y + a
   add(geom.merge(kiste(-0.0110, y - 0.0040, z0 + l * 0.22, 0.0110, c - r * 0.92, z0 + l * 0.78).bevel(0.0020, 1), kiste(-0.0135, y - 0.0050, z0 + l * 0.40, -0.0110, y + 0.0055, z0 + l * 0.60).bevel(0.0010, 1)), gehaeuse, "fuss")
   add(dreh([[r * 0.86, z0], [r * 1.06, z0], [r * 1.10, z0 + 0.004], [r, z0 + 0.008], [r, z0 + l - 0.008], [r * 1.10, z0 + l - 0.004], [r * 1.06, z0 + l], [r * 0.86, z0 + l]], c, 20), gehaeuse, "rohr")
