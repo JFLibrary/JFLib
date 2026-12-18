@@ -3610,3 +3610,113 @@ bestehen allein; `audiotest/play` (Windows) hört den eigenen Ton über das Ausg
 
 Ein Testfenster ohne Bildschirm zeichnet nur, wenn ein Skript ein Bild verlangt. Der Glättung über die Zeit fehlen dann die Bilder davor, und an Wolkenrändern steht
 ein feines Karo. Wer so ein Bild beurteilen will, lässt vorher acht und mehr `shot` im Abstand von `wait 16` laufen.
+
+## Fehlerrunde nach Engine-Welle 1: Leute und Verkehr (Stand 18.12.2026)
+
+Zweig `claude/g2fix-leben` (Basis 97caa6049). Der Nutzer nach dem Spielen: Die Leute werden langsamer, je weiter weg sie sind, „das ist nicht sauber
+umgesetzt“; es sind zu viele Leute und zu wenige Autos, „die Runde davor gab es mehr Autos“. Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2fix-leben`.
+
+### Langsamer in der Ferne
+
+**Was falsch war.** Im Mittel gingen die fernen Leute so schnell wie die nahen: Wer weiter als gut 100 m vom Fokus war, rückte alle acht Takte um acht Takte
+Weg vor. Gezeichnet stand er aber sieben Takte still und sprang dann 17 cm, 7,5-mal in der Sekunde; vom Weg zu seinem Ziel, aus einer Tür auf seinen Weg kam er
+in einem Takt (bis 9 m). Näher machte das Fenster die Pose der Figuren ab 9 m nur in jedem zweiten Bild, ab 28 m in jedem vierten. Je weiter weg, desto weniger
+Bilder hatte ein Gang: Das sieht aus wie langsamer. Fahrzeuge, Kutschen und die Bahn waren nicht betroffen: Sie fahren in jedem Takt, alle.
+
+**Was jetzt gilt** (`passanten.rs`, `fern`): Wer fern ist, geht in jedem Takt mit seinem eigenen Tempo auf einen Punkt ein paar Schritte voraus auf seinem Weg zu,
+wie ein naher, vom Ziel zum Weg und vom Weg zum Ziel, durch seine Tür im Tempo der Tür, aber ohne auf andere und auf den Verkehr zu sehen; nur wohin er als
+Nächstes will, wählt er weiter alle acht Takte. Die Seite, an die er sich hält, nimmt er von der engsten Stelle seines Wegs (sonst ginge er mit dem Platz
+neben dem Weg hin und her: 2 % mehr Weg). Wer zwischen nah und fern wechselt, behält sein Tempo; wer zu Beginn eines Spiels auf seinem Weg ist, steht bis
+160 m um den Anfang gleich dort. Im Bild (`bild_leute.rs`) entsteht die Pose bis 20 m vom Auge in jedem Bild, bis 40 m in jedem zweiten, bis 60 m in jedem
+dritten, danach in jedem vierten.
+
+| Tempo der Gehenden gegen ihr eigenes (Gruppe `passanten`, 3 Minuten am Markt, Warten am Rand der Fahrbahn nicht gezählt) | 0–30 m | 30–80 m | 80–150 m | weiter |
+| --- | --- | --- | --- | --- |
+| über Grund, vorher | 0,997 | 0,993 | 1,025 | 1,029 |
+| Takte ohne Fortkommen, vorher | 0,2 % | 0,6 % | 60,6 % | 87,5 % |
+| längster Takt, vorher (in Takten des eigenen Tempos) | 3,6 | 6,9 | 446 | 578 |
+| über Grund, jetzt | 0,997 | 0,986 | 0,997 | 1,000 |
+| Takte ohne Fortkommen, jetzt | 0,1 % | 1,3 % | 0,3 % | 0,0 % |
+| längster Takt, jetzt | 1,3 | 4,4 | 5,6 | 1,0 |
+
+(Die Zahlen „jetzt“ mit 450 Leuten; mit 900 waren es 0,984, 0,993, 0,999 und 1,000.) Die Gruppe prüft das jetzt: jedes Band höchstens 2 % neben dem nahen, jenseits
+von 150 m niemand still und kein Schritt länger als sein Tempo. Die Gruppe `leben` prüft die Leute so, wie das Fenster sie zeichnet, an den vier Plätzen
+morgens und abends: Niemand kommt von einem Takt zum nächsten weiter als 0,3 m (jetzt höchstens 0,26 m, die Stufen einer Haustür).
+
+### Warum weniger Autos
+
+Am Code lag es nicht: Zahl und Regeln des Verkehrs sind seit dem 15.12.2026 dieselben (18 Fahrzeuge am Tag, 8 am Abend), die Munster-Änderungen in `fuhrpark.rs`
+und `bild_verkehr.rs` betreffen nur Panzer, alle acht Modelle des Verkehrs stehen in der gebackenen Welt und in der Liste, die das Fenster lädt (wie auf
+dddb3ec67). Gezählt (`game2 --test leben --zaehlen`, die Figur steht 5 Minuten, Stand vorher):
+
+| vorher, 18 / 8 Fahrzeuge, 900 Leute | bis 30 / 60 / 100 m im Mittel | verschiedene bis 60 m | Leute nah |
+| --- | --- | --- | --- |
+| Markt morgens | 0,18 / 0,41 / 0,73 | 3 | 145 |
+| Markt abends | 0 / 0 / 0 | 0 | 126 |
+| Bahnhofstraße morgens | 0,83 / 1,60 / 4,15 | 11 | 53 |
+| Bahnhofstraße abends | 0,71 / 1,34 / 2,82 | 6 | 49 |
+| Hohe Straße morgens | 0,53 / 1,88 / 3,24 | 10 | 60 |
+| Hohe Straße abends | 0,13 / 0,42 / 0,82 | 3 | 61 |
+| Brückenstraße am Tor morgens | 0 / 0,03 / 0,25 | 1 | 72 |
+| Brückenstraße am Tor abends | 0 / 0 / 0,08 | 1 | 80 |
+
+96 bis 98 % der Fahrzeuge fahren; wer länger als eine Sekunde steht, steht an einer Kreuzung (59 bis 83 %), hinter einem anderen (bis 16 %), vor Leuten höchstens
+9 %. **Die Leute halten den Verkehr nicht auf.** Der Grund in einfachen Worten: 18 Fahrzeuge sind für 11 km Fahrspuren zu wenige, und sie kommen und gehen nur am
+Rand der Stadt; am Markt, wo das Spiel beginnt, sah man im Mittel 0,4 Fahrzeuge in 60 m, am Abend keines, dafür 145 Leute. Dass es in der Runde davor mehr waren,
+ist mit dem Code nicht zu erklären; von Ort zu Ort und von Minute zu Minute schwankt es so stark (Bahnhofstraße 4,2 in 100 m, Markt 0,7), dass es am Spielen liegen
+kann.
+
+### Weniger Leute, mehr Fahrzeuge
+
+**450 Leute statt 900, 30 Fahrzeuge am Tag statt 18, 14 am Abend statt 8**; der Markt zieht im selben Verhältnis wie vorher (seine Ziele gelten für 900 und
+werden mit der Zahl geteilt). Die Mischung der Fahrzeuge bleibt (von zehn zwei Tourer, ein Lieferwagen, drei Droschken, vier Karren). Beide Zahlen gehen ohne neu
+zu bauen: `game2 --leute N --autos N` (am Abend im selben Verhältnis) oder `--autos N,M` im Fenster, in `--bench`, `--leute-bilder` und in der Gruppe `leben`. Ein
+Spielstand behält seine Leute.
+
+| jetzt, 30 / 14 Fahrzeuge, 450 Leute | bis 30 / 60 / 100 m | verschiedene bis 60 m | Leute nah |
+| --- | --- | --- | --- |
+| Markt morgens | 0,69 / 1,49 / 2,60 | 8 | 64 |
+| Markt abends | 0,07 / 0,21 / 0,45 | 3 | 55 |
+| Bahnhofstraße morgens | 1,14 / 2,29 / 5,75 | 13 | 28 |
+| Bahnhofstraße abends | 0,73 / 1,37 / 3,45 | 6 | 28 |
+| Hohe Straße morgens | 1,00 / 2,29 / 3,87 | 11 | 36 |
+| Hohe Straße abends | 0,37 / 1,22 / 2,33 | 7 | 35 |
+| Brückenstraße am Tor morgens | 0,31 / 0,64 / 1,17 | 4 | 40 |
+| Brückenstraße am Tor abends | 0 / 0,03 / 0,18 | 1 | 46 |
+
+Auf den Bildern (`vorher` mit `--leute 900 --autos 18,8`, `nachher`; Markt aus Augenhöhe und von oben, Bahnhofstraße an der Kreuzung, Hohe Straße, eine Kreuzung,
+morgens und abends) wirkt die Straße aus Augenhöhe noch belebt, der Markt von oben aber dünner, als ein Markt am Morgen sein sollte (rund 25 statt 60 Leute auf
+dem Platz). 600 Leute (`--leute 600`) wären die Mitte; das entscheidet der Nutzer beim Spielen. Am Abend bleibt der Markt mit 14 Fahrzeugen fast leer
+(`--autos 30,20` zum Probieren).
+
+### Zahlen
+
+Ein Takt des ganzen Lebens (Gruppe `leben --zaehlen`, Mittel über 5 Minuten, ein Kern, ohne andere Last): am Markt morgens vorher 0,221 ms, mit dem neuen
+Gehen und den alten Zahlen 0,244 ms, jetzt (450 Leute, 30 Fahrzeuge) 0,264 ms; an den anderen Plätzen 0,08 bis 0,24 ms. Die Leute allein (Gruppe `passanten`, 900,
+Median je Takt) 96 µs vorher, 104 µs danach: Das Gehen der fernen in jedem Takt kostet rund 10 µs.
+
+`game2 --bench --bench-teil stadt --nur gehen` (RTX 2070 SUPER, 1920 × 1080, abwechselnd vorher, jetzt, vorher, jetzt; daneben lief auf derselben Karte das Spiel
+einer anderen Sitzung mit rund 40 % der GPU, darum sind die GPU-Zahlen nicht zu gebrauchen):
+
+| Median / 95. Perzentil in ms | vorher, 1. Lauf | jetzt, 1. Lauf | vorher, 2. Lauf | jetzt, 2. Lauf |
+| --- | --- | --- | --- | --- |
+| CPU je Bild | 2,40 / 4,11 | 2,77 / 5,20 | 2,44 / 3,84 | 2,36 / 3,44 |
+| davon Takt des Spiels | 0,32 / 0,55 | 0,46 / 0,76 | 0,33 / 0,51 | 0,37 / 0,55 |
+| davon Szene vorbereiten | 1,99 / 3,52 | 2,23 / 4,31 | 2,03 / 3,26 | 1,92 / 2,87 |
+| GPU je Bild (gestört) | 10,88 / 18,41 | 7,62 / 13,38 | 11,93 / 16,51 | 12,68 / 15,70 |
+
+Die CPU bleibt im Rauschen (die Posen öfter, dafür halb so viele Leute); ob die GPU die Grenze von 6,7 ms hält, ist auf einer freien Karte nachzumessen. Auf der
+GPU liegen 7 MB mehr Netze (564 statt 557 MB).
+
+**Prüfsummen** (Windows): `game2 --sums` in der Stadt `nachbau=f20f4499a36535d3`, `welt=c403816dac1bf0a1`, `werkbank=7ebf31e3e8d20e67` wie vorher; `leute=`
+ist die eigene Zeile der Leute und ändert sich mit ihnen: `e09b31bf9af18002 values=86424` (vorher `f672fea1a8f1db27 values=172824`). Gruppe `passanten`: morgens `7a56d2f5d8d27060`,
+abends `190a011652731857` (vorher `ab21c151f27be104`, `a2ab59a9265e37ee`). Gruppe `verkehr`: `bahn=3a087bc459007ac9 mitfahren=484ccb272b647b55 verkehr=6b023159df0f4fdc values=2729864` (vorher `bahn=3a087bc459007ac9 mitfahren=a01d8d8b0de95372
+verkehr=1975dea4e0093d7f values=4854336`; die Bahn allein bleibt, das Mitfahren und der Verkehr hängen an den Zahlen). Ein Spielstand von vorher lädt (Abschnitte
+`PASS` und `VERK` unverändert) und behält seine 900 Leute.
+
+### Offen
+
+- 450 oder 600 Leute, 14 oder mehr Fahrzeuge am Abend: beim Spielen zu entscheiden.
+- Ferne Leute weichen weiter niemandem aus und Fahrzeuge bremsen nicht für sie (wie vorher): zu sehen zwischen 100 und 130 m, wo sie gezeichnet werden.
+- Der Markt bekommt wenig Verkehr, weil die Fahrzeuge die Hauptstraßen vorziehen und nur am Rand der Stadt kommen und gehen; mehr Wagen über den Markt hieße,
+  ihre Wege anders zu wählen.
