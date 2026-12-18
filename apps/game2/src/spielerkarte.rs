@@ -495,10 +495,9 @@ pub struct Marke {
     pub nr: u32,
 }
 
-/// what the map drew of the game in its last frame
+/// what the map drew of the game in its last frame: a unit's side, whether it is the player
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Gezeichnet {
-    pub nr: Option<usize>,
     pub seite: u8,
     pub meiner: bool,
 }
@@ -861,7 +860,7 @@ impl Spielerkarte {
                         hell_schrift(ui, p[0], p[1] + 21.0 * e, a.name(), (11.0 * e) as i32, false, 0xFF20_2420, 1);
                     }
                 }
-                self.gezeichnet.push(Gezeichnet { nr: u.nr, seite: u.seite, meiner: u.meiner });
+                self.gezeichnet.push(Gezeichnet { seite: u.seite, meiner: u.meiner });
             }
         }
         // ---- the grid's letters and numbers at the edges
