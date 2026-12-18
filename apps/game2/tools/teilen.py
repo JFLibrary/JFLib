@@ -8,6 +8,7 @@ and the pictures the glTF files carry besides out of them (the game reads the te
 """
 import json
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -68,7 +69,8 @@ def ohne_bilder(p):
 
 
 def bilder_weg(welt):
-    """every model.glb of a world with textures beside it without its pictures -> (files, bytes saved)"""
+    """every model.glb of a world with textures beside it without its pictures, and the PNGs a bake left in its tex/ (the game
+    reads neither) -> (files, bytes saved)"""
     n, gespart = 0, 0
     for liste in sorted(welt.glob("*/bilder/liste.txt")) + sorted(welt.glob("*/*/bilder/liste.txt")):
         g = liste.parent.parent / "model.glb"
@@ -76,6 +78,10 @@ def bilder_weg(welt):
             s = ohne_bilder(g)
             n += bool(s)
             gespart += s
+        t = liste.parent.parent / "tex"
+        if t.is_dir() and all(x.suffix == ".png" for x in t.iterdir()):
+            gespart += sum(x.stat().st_size for x in t.iterdir())
+            shutil.rmtree(t)
     return n, gespart
 
 
@@ -130,8 +136,8 @@ def kappen_munster(aus, datei):
 def teilen(welt, exe, munster=False, zstd=ZSTD):
     """the textures of a world's models into WELT/texturen once each (modeltool --bilder-teilen), the pictures out of the glTF files"""
     n, gespart = bilder_weg(welt)
-    if n:
-        print(f"  {n} model.glb ohne ihre Bilder: {gespart / 1e6:.1f} MB weniger", flush=True)
+    if gespart:
+        print(f"  {n} model.glb ohne ihre Bilder (und PNG-Reste weg): {gespart / 1e6:.1f} MB weniger", flush=True)
     with tempfile.TemporaryDirectory() as t:
         extra = []
         if munster:

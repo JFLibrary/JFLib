@@ -10,8 +10,9 @@
 //        --kappen: lines "NAME/bilder/N_farbe.ktx2<TAB>TEXEL" (the path from WELT): the levels larger than TEXEL a side leave the
 //        texture before it is hashed (the game takes no more of it: apps/game2/tools/munster.py works the sizes out as
 //        fuhrpark.rs does); a texture without a line keeps all its levels.  The same content cut to two sizes is two files.
-//        --zstd N: the files packed with Zstandard at level N (KTX2 supercompression scheme 2, render3d::ktx2); without it as they
-//        are.  The files of WELT/texturen no list names any more are deleted at the end.  Lossless but for the levels --kappen
+//        --zstd N: the files packed with Zstandard at level N (KTX2 supercompression scheme 2, render3d::ktx2), and the cells'
+//        textures of a town bake from before (WELT/welt/*/tex/*.ktx2, in place; welt.py writes them packed since: modeltool --fuegen
+//        --ktx2-zstd); without it as they are.  The files of WELT/texturen no list names any more are deleted at the end.  Lossless but for the levels --kappen
 //        cuts: what the game puts on the GPU is the same, byte for byte.
 
 use alloc::collections::BTreeMap;
@@ -178,6 +179,38 @@ fn machen(welt: &str, args: &[String]) -> Result<(), String> {
     });
     for n in &uebrig {
         plat::delete(&format!("{welt}/{ORDNER}/{n}"));
+    }
+    // ---- (a town from before) the cells' textures packed where they lie
+    let mut zellen: Vec<String> = Vec::new();
+    if stufe.is_some() {
+        for w in ["nah", "fern", "koll"] {
+            let d = format!("{welt}/welt/{w}/tex");
+            plat::dir_list(&d, &mut |n, is_dir, _| {
+                if !is_dir && n.ends_with(".ktx2") {
+                    zellen.push(format!("{d}/{n}"));
+                }
+            });
+        }
+    }
+    let z = Arc::new(zellen.clone());
+    let gepackt = auf_allen_kernen(zellen.len(), move |k| -> Result<Option<(u64, Vec<u8>)>, String> {
+        let p = &z[k];
+        let b = plat::read_file(p).ok_or_else(|| format!("kann {p} nicht lesen"))?;
+        if b.get(44..48) != Some(&[0, 0, 0, 0][..]) {
+            return Ok(None);
+        }
+        let t = Ktx2::read(&b).map_err(|e| format!("{p}: {e}"))?;
+        Ok(Some((b.len() as u64, t.write_zstd(stufe.unwrap_or(19)).ok_or_else(|| format!("{p}: lässt sich nicht packen"))?)))
+    });
+    let (mut z_vor, mut z_nach, mut z_n) = (0u64, 0u64, 0usize);
+    for (p, g) in zellen.iter().zip(gepackt) {
+        if let Some((vor, b)) = g? {
+            write_whole(p, &b)?;
+            (z_vor, z_nach, z_n) = (z_vor + vor, z_nach + b.len() as u64, z_n + 1);
+        }
+    }
+    if z_n > 0 {
+        out(&format!("{welt}: {z_n} Texturen der Zellen gepackt, {:.1} -> {:.1} MB\n", z_vor as f64 / 1e6, z_nach as f64 / 1e6));
     }
     let mut zahl = 0usize;
     let mut bytes = 0u64;

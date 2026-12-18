@@ -26,7 +26,8 @@ content's JFScript; generated, not checked in (decided in wave 3a: the baked mar
 What it makes (the game finds game2-welt in its own folder, apps/game2/src/welt.rs: the tool links build/win/game2-welt,
 or build/linux/game2-welt under Linux, to the bake in build/game2-welt; a junction on Windows, a symbolic link elsewhere):
 
-  welt/          (foundation round, S35) three worlds of the same parts, each world.pack, cells/X_Z.cell, tex/NAME.ktx2, quellen.txt:
+  welt/          (foundation round, S35) three worlds of the same parts, each world.pack, cells/X_Z.cell, tex/NAME.ktx2 ((L2) packed with
+                 Zstandard), quellen.txt:
                    nah/    everything in full detail, in pieces of 32 m: what the game draws around the player
                    fern/   each block of 128 m as its far stand-in (modeltool --fernteil): what it draws everywhere else
                    koll/   each block's collision (modeltool --kollteil)
@@ -79,7 +80,7 @@ import threading
 import time
 from pathlib import Path
 
-from teilen import teilen
+from teilen import ZSTD, teilen
 
 ROOT = Path(__file__).resolve().parents[3]
 CONTENT = ROOT / "apps" / "game2" / "content"
@@ -378,7 +379,8 @@ def fuegen(b, teile, welt, stand, summe=False):
         (d / f"{n}.txt").write_text("".join("\t".join(w[:6] + [str(teil / w[6]) if w[6].startswith("tex/") else wo[w[2]]]) + "\n" for w in z), encoding="utf-8", newline="\n")
         liste.append(f"{teil}\t{d / f'{n}.txt'}\n")
     (d / "liste").write_text("".join(liste), encoding="utf-8", newline="\n")
-    out = b.l.lauf([b.exe, "--zellen", welt, "--fuegen", d / "liste", "--stand", stand] + (["--summe"] if summe else []), rang=1e9, art="welt")[0]
+    # ((L2) the textures packed with Zstandard, as teilen.py packs the models')
+    out = b.l.lauf([b.exe, "--zellen", welt, "--fuegen", d / "liste", "--stand", stand, "--ktx2-zstd", ZSTD] + (["--summe"] if summe else []), rang=1e9, art="welt")[0]
     shutil.rmtree(d, ignore_errors=True)
     return out
 
