@@ -189,8 +189,8 @@ pub fn bilder_in(ordner: &str, welche: &[(usize, bool)]) -> Vec<Option<render3d:
     }
     let n = pfade.len();
     let a = Arc::new(Arbeit { pfade, weiter: AtomicUsize::new(0), fertig: rt::sync::SpinLock::new((0..n).map(|_| None).collect()) });
-    // (the caller's thread works too; at most seven more)
-    let faeden = (plat::cpu_count() as usize).saturating_sub(1).clamp(1, 7).min(n.saturating_sub(1));
+    // (the caller's thread works too; at most fifteen more: the workshop's 57 pictures unpack in a tenth of a second on 16)
+    let faeden = (plat::cpu_count() as usize).saturating_sub(1).clamp(1, 15).min(n.saturating_sub(1));
     let mut laufend = Vec::new();
     for _ in 0..faeden {
         let b = a.clone();
