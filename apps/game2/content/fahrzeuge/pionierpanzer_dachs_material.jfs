@@ -1,0 +1,15 @@
+// (Munster) Was der Pionierpanzer Dachs über die Materialien des Leopard-1-Fahrgestells (leopard1_material.jfs) hinaus braucht: das MG, die blank
+// gescheuerten Flächen von Schild und Löffel, die Kolbenstangen; nach dem Brand das verrostete Grabgerät.
+let _defs = [
+  ["pionierpanzer_dachs_waffe", {texture: "armor_paint", color: "#2b2c27", tile: 0.8, wear: 0.20, seed: 301}],
+  ["pionierpanzer_dachs_messing", {texture: "brass", color: "#c79a4a", tile: 0.2, wear: 0.3, seed: 302}],
+  ["pionierpanzer_dachs_alu", {texture: "zinc", color: "#8d908c", tile: 0.6, wear: 0.5, seed: 303}],
+  ["pionierpanzer_dachs_blank", {texture: "cast_iron", color: "#767067", tile: 0.7, wear: 0.55, seed: 304}],                       // Schneiden, Zähne, was die Erde scheuert
+  ["pionierpanzer_dachs_abgewetzt_lack", {texture: "armor_paint", color: "#5d5a4b", tile: 1.1, wear: 0.95, seed: 305}],      // Stirn des Schilds, Wangen des Löffels
+  ["pionierpanzer_dachs_innen_lack", {texture: "paint", color: "#7f8672", tile: 1.2, wear: 0.25, seed: 308}],                  // der Kampfraum
+  ["pionierpanzer_dachs_kolben", {color: "#9a9ea0", roughness: 0.18, metallic: 0.7}],
+  ["pionierpanzer_dachs_seil", {texture: "cast_iron", color: "#4c4944", tile: 0.2, wear: 0.4, seed: 306}],
+  ["pionierpanzer_dachs_grab_brand", {texture: "burnt", color: "#6e5640", color2: "#54402f", tile: 1.4, wear: 0.9, seed: 307}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

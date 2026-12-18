@@ -1,0 +1,31 @@
+// (Munster) Die Materialien nur des M2A3: der staubige Sandton, seine Kleinteile, das Innere des Kampfraums, das Gepäck; für die Wracks
+// angebrannt, verkohlt, geschmolzenes Aluminium.  Das Übrige: panzer_material.jfs
+let _defs = [
+  ["bradley_tarn", {texture: "armor_paint", color: "#b9a27c", tile: 3.0, wear: 0.75, seed: 171}],
+  ["bradley_platte_tarn", {texture: "armor_paint", color: "#b39b74", tile: 2.4, wear: 0.85, seed: 172}],     // die angeschraubten Platten: etwas dunkler
+  ["bradley_sand_lack", {texture: "armor_paint", color: "#a8926c", tile: 1.8, wear: 0.60, seed: 173}],       // Räder, Kleinteile
+  ["bradley_waffe", {texture: "armor_paint", color: "#2d2d2b", tile: 0.8, wear: 0.30, seed: 174}],
+  ["bradley_kette", {texture: "cast_iron", color: "#4c4238", tile: 0.4, wear: 0.8, seed: 175}],
+  ["bradley_gummi", {color: "#201f1d", roughness: 0.92}],
+  ["bradley_innen_lack", {texture: "armor_paint", color: "#a9ab98", tile: 1.6, wear: 0.35, seed: 176}],      // innen hell gestrichen
+  ["bradley_boden", {texture: "rubber", color: "#34342f", tile: 0.4, wear: 0.7, seed: 177}],
+  ["bradley_sitz", {texture: "linen", color: "#3d4234", tile: 0.4, wear: 0.4, count: 56, seed: 178}],
+  ["bradley_gruen_lack", {texture: "armor_paint", color: "#4f5740", tile: 1.4, wear: 0.40, seed: 179}],      // Munitionskästen, Starterrohre
+  ["bradley_plane", {texture: "linen", color: "#8f8463", tile: 0.45, wear: 0.5, count: 56, seed: 180}],      // Rucksäcke, gerollte Plane
+  ["bradley_tasche", {texture: "linen", color: "#6b6a4c", tile: 0.4, wear: 0.4, count: 48, seed: 181}],
+  ["bradley_gurt", {texture: "linen", color: "#4a4737", tile: 0.2, wear: 0.3, count: 40, seed: 182}],
+  ["bradley_nummer", {texture: "paint", color: "#2b2823", tile: 0.5, wear: 0.5, seed: 183}],
+  ["bradley_orange", {color: "#c96a1e", roughness: 0.3}],
+  // ---- nach dem Treffer, nach dem Brand
+  ["bradley_angebrannt_tarn", {texture: "burnt", color: "#b9a27c", color2: "#a08a66", tile: 3.0, wear: 0.54, seed: 184}],
+  ["bradley_verkohlt_tarn", {texture: "burnt", color: "#8b7a5e", color2: "#6c5a43", tile: 2.4, wear: 0.84, seed: 185}],
+  ["bradley_alu_brand_tarn", {texture: "burnt", color: "#8e877a", color2: "#6b655b", tile: 2.6, wear: 0.60, seed: 191}],      // Aluminium: es rostet nicht
+  // Schmauch auf dem Anstrich, von außen nach innen dunkler
+  ["bradley_schmauch1", {texture: "armor_paint", color: "#98845f", tile: 1.0, wear: 0.4, seed: 189}],
+  ["bradley_schmauch2", {texture: "armor_paint", color: "#665741", tile: 1.0, wear: 0.3, seed: 190}],
+  ["bradley_angesengt", {texture: "burnt", color: "#4a3d2d", color2: "#382d22", tile: 0.9, wear: 0.0, seed: 186}],
+  ["bradley_asche", {texture: "plaster", color: "#4a4641", tile: 0.4, wear: 0.9, seed: 187}],
+  ["bradley_schmelze", {texture: "plaster", color: "#57544e", tile: 0.4, wear: 0.7, seed: 188}],             // geflossenes Aluminium
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

@@ -1,0 +1,34 @@
+// (Munster) Panzersperre: ein Igel aus drei Stahlträgern, die sich in der Mitte kreuzen, 1,1 m hoch, rostig.  Der Kasten in masse.jfs.
+//   modeltool igel.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+model.name("Igel")
+mat.nimm(["rost", "stahl_dunkel"])
+let s = b.neu()
+// drei Träger entlang dreier Achsen, die senkrecht aufeinander stehen, der Würfel auf seine Ecke gestellt
+let p = b.traeger(0.14, 0.16, 0.012, 0.016)
+let L = 1.62
+let t = []
+for k in 0..3 {
+  let m = geom.extrude(p, L)
+  // (jeder ein Stück neben der Mitte: sie liegen aneinander)
+  t.push((k == 0 ? m.move(0.076, 0.0, 0) : k == 1 ? m.rotate_y(90).rotate_x(90).move(0, 0.076, 0.0) : m.rotate_x(90).rotate_y(90).move(0, 0, 0.0).move(-0.076, 0, 0.0)))
+}
+let alle = geom.merge(t)
+// Knotenbleche in der Mitte
+let kn = geom.merge(geom.box(0.34, 0.34, 0.02).move(0, -0.17, 0.085), geom.box(0.34, 0.02, 0.34).move(0, -0.10, 0), geom.box(0.02, 0.34, 0.34).move(-0.005, -0.17, 0))
+let dreh = [["rotate_y", 45], ["rotate_x", 54.7356], ["rotate_y", 17]]
+alle = alle.transform(dreh)
+kn = kn.transform(dreh)
+let y = alle.bounds()
+let hoch = (1.1 + 0.06) / y.size.y
+let um = fn(m) { return m.scale(hoch).move(0, -0.06 - y.min.y * hoch, 0) }
+b.dazu(s, "traeger", "rost", um(alle))
+b.dazu(s, "knoten", "stahl_dunkel", um(kn))
+b.fertig(s)
+model.allow("*", "*")
+model.exempt(["traeger"], ["free_end"])
+model.budget(600)
+model.expect_fit()
+model.camera("nah", [1.3, 1.5, 2.3], [0, 0.5, 0], 45, 1100, 1000)

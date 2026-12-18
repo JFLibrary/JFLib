@@ -1,0 +1,110 @@
+// (Munster) Die Rotoren der beiden Tiger: der Hauptrotor (rotor 1) mit vier Blättern an einem gelenklosen Kopf, dessen Stern aus zwei Platten in Form
+// eines X besteht, dazwischen die Hälse der Blätter in Elastomerlagern; der Heckrotor mit drei Blättern.  Der Bezug: die Mitte der Nabe, die Drehachse y
+// (beim Heckrotor x), ein Blatt nach +z (beim Heckrotor nach +y).
+
+let M = import("uh_tiger_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let KOPF = "uh_tiger_kopf"
+let STERN = "uh_tiger_stern"
+let BLANK = "uh_tiger_blank"
+let GUMMI = "uh_tiger_gummi"
+
+/// die Werte eines Blatts (luft_werkzeug.blatt)
+fn werte() { return {R: M.ROTOR_R, wurzel: 1.700, tiefe: 0.500, dicke: 0.115, sinn: M.ROTOR_SINN, anstell: 8, schraenkung: 8, durchhang: 0.140, pfeil_ab: 5.950, pfeil: 0.230} }
+let GRIFF = 0.930      // so weit außen ist der Hals mit dem Blatt verschraubt
+
+/// ein Blatt mit seinem Hals (nach +z) -> Teile
+fn blatt() {
+  let o = werte()
+  let t = lw.blatt(o, "uh_tiger_blatt", "uh_tiger_nase", "uh_tiger_gelb")
+  t.push(lw.blattwurzel(o, GRIFF + 0.075, 0.086, 0.042, "uh_tiger_blatt"))
+  return t + hals()
+}
+/// der Hals: innen das Lager zwischen den Platten des Sterns, außen die Gabel um das Blatt mit zwei Bolzen
+fn hals() {
+  let t = []
+  let g = GRIFF
+  t.push(teil(geom.merge(um_z([[0, 0.200], [0.050, 0.200], [0.052, 0.440], [0.064, 0.480], [0.066, 0.700], [0, 0.700]], 12, 35),
+    kiste(-0.098, -0.064, 0.690, 0.098, -0.040, g + 0.130).bevel(0.008, 1, "y"), kiste(-0.098, 0.040, 0.690, 0.098, 0.064, g + 0.130).bevel(0.008, 1, "y"), kiste(-0.070, -0.042, 0.680, 0.070, 0.042, 0.830)), KOPF, "hals"))
+  // (das Elastomerlager: ein schwarzer Doppelkegel zwischen den Platten)
+  t.push(teil(geom.lathe([[0, -0.074], [0.092, -0.074], [0.074, -0.036], [0.074, 0.036], [0.092, 0.074], [0, 0.074]], 12, 35).move(0, 0, 0.545), GUMMI, "lager"))
+  let b = []
+  for x in [-0.054, 0.054] { b.push(geom.lathe([[0, -0.084], [0.020, -0.084], [0.020, 0.061], [0.028, 0.062], [0.028, 0.076], [0.016, 0.086], [0, 0.086]], 7, 35).move(x, 0, g + 0.030)) }
+  t.push(teil(geom.merge(b), BLANK, "blattbolzen"))
+  return t
+}
+/// die Platte des Sterns von oben: vier Arme im Kreuz um das Loch für den Mast
+fn _stern() {
+  let u = []
+  for k in 0..4 { for p in [[0.175, 0.235], [0.128, 0.330], [0.118, 0.600], [0.088, 0.650], [-0.088, 0.650], [-0.118, 0.600], [-0.128, 0.330], [-0.175, 0.235]] {
+    let c = math.cos_deg(90.0 * k)
+    let s = math.sin_deg(90.0 * k)
+    u.push([p[0] * c - p[1] * s, p[0] * s + p[1] * c])
+  } }
+  return u
+}
+/// der Kopf ohne Blätter; offen: in der Mitte geht ein fester Mast hindurch (das Visier des deutschen)
+fn kopf(offen) {
+  let t = []
+  let rund = fn(m) { return m.radial(4) }
+  let s = M.ROTOR_SINN
+  let loch = wz.kreis(0, 0, 0.088, 16)
+  // der hohle Mast, zwischen den Platten der Ring aus Titan
+  t.push(teil(geom.lathe([[0.084, -0.620], [0.108, -0.620], [0.108, -0.215], [0.150, -0.170], [0.165, -0.117], [0.084, -0.117]], 20, 35), BLANK, "mast"))
+  t.push(teil(geom.lathe([[0.084, -0.076], [0.205, -0.076], [0.190, -0.050], [0.190, 0.050], [0.205, 0.076], [0.084, 0.076]], 20, 35), KOPF, "nabe"))
+  t.push(teil(geom.merge(wz.platte([_stern(), loch], 0.075, 0.046, 0.010), wz.platte([_stern(), loch], 0.075, 0.046, 0.010).mirror("y")), STERN, "stern"))
+  // obenauf der Deckring mit den großen Schrauben
+  t.push(teil(geom.lathe(offen ? [[0.084, 0.118], [0.190, 0.118], [0.190, 0.134], [0.160, 0.150], [0.120, 0.158], [0.112, 0.170], [0.084, 0.170]] : [[0, 0.118], [0.190, 0.118], [0.190, 0.134], [0.160, 0.150], [0.100, 0.162], [0.040, 0.169], [0, 0.170]], 20, 35), KOPF, "deckring"))
+  t.push(teil(geom.merge(wz.kranz_y(8, 0.174, 0.133, 0.012, 0.012), rund(geom.merge([wz.schraube(0.014, 0.014).move(x, 0.119, z) for x in [-0.070, 0.070] for z in [0.470, 0.615]] ))), BLANK, "schrauben"))
+  t.push(teil(rund(geom.merge([wz.schraube(0.014, 0.014).mirror("y").move(x, -0.119, 0.615) for x in [-0.070, 0.070]])), BLANK, "schrauben unten"))
+  // die Blatthebel vorn an den Hälsen, ihre Stangen hinab zur Taumelscheibe
+  let hz = 0.760
+  let hx = s * 0.185
+  let hi = 0.430       // (der Hebel reicht in den Zwickel zwischen zwei Armen herein, dort geht die Stange hinab)
+  let fuss = [s * 0.160, -0.350, 0.200]
+  t.push(teil(rund(kiste(math.min(s * 0.050, hx + s * 0.020), -0.022, hz - 0.026, math.max(s * 0.050, hx + s * 0.020), 0.022, hz + 0.026)), KOPF, "blatthebel"))
+  t.push(teil(rund(kiste(hx - 0.013, -0.019, hi - 0.020, hx + 0.013, 0.019, hz + 0.010)), KOPF, "blatthebel arme"))
+  t.push(teil(rund(geom.merge(wz.rohr_durch(0.012, [[hx, -0.010, hi], fuss], 6), geom.sphere(0.021, 8, 5).move(hx, -0.044, hi), geom.sphere(0.024, 8, 5).move(fuss[0], fuss[1] - 0.024, fuss[2]))), BLANK, "steuerstangen"))
+  // die Dämpfer zwischen Stern und Hals, auf der anderen Seite
+  t.push(teil(rund(geom.merge(wz.rohr_durch(0.024, [[-s * 0.152, 0.0, 0.400], [-s * 0.140, 0.0, 0.600]], 8), wz.rohr_durch(0.012, [[-s * 0.140, 0.0, 0.590], [-s * 0.118, 0.0, 0.740]], 6), kiste(-s * 0.105 - 0.035, -0.020, 0.715, -s * 0.105 + 0.035, 0.020, 0.750), kiste(-s * 0.152 - 0.018, -0.076, 0.392, -s * 0.152 + 0.018, 0.076, 0.424))), BLANK, "daempfer"))
+  t += lw.taumelscheibe(-0.365, 0.112, 0.270, 2, KOPF, BLANK)
+  // der Mitnehmer der Taumelscheibe
+  t.push(teil(geom.merge(wz.rohr_durch(0.012, [[-0.100, -0.235, -0.040], [-0.205, -0.280, -0.085], [-0.215, -0.345, -0.088]], 8), kiste(-0.140, -0.262, -0.065, -0.092, -0.208, -0.018).bevel(0.008, 1)), KOPF, "mitnehmer"))
+  return t
+}
+fn blaetter() { return [teil(t.m.radial(4), t.mat, t.name) for t in blatt()] }
+fn rotor1(offen) { return lw.teile(blaetter() + kopf(offen), "rotor 1") }
+
+// ---- der Heckrotor: die Achse x, die Finne liegt bei +x
+/// ein Blatt nach +y -> [Blatt, Nase]
+fn heckblatt(r1 = 0.0) {
+  let R = r1 > 0 ? r1 : M.HECKROTOR_R
+  let s = fn(r, c, d, w) {
+    let a = [math.sin_deg(w), 0, math.cos_deg(w)]
+    let p = vec(0, r, 0)
+    return [p + vec(a) * (c * 0.30), p - vec(a) * (c * 0.70), d, [math.cos_deg(w), 0, -math.sin_deg(w)]]
+  }
+  let l = [s(0.235, 0.120, 0.040, 14), s(0.330, 0.200, 0.030, 13), s(0.420, 0.232, 0.028, 12), s(0.900, 0.232, 0.024, 8)]
+  if r1 == 0 { l += [s(R - 0.080, 0.232, 0.020, 5), s(R - 0.015, 0.180, 0.014, 4), s(R, 0.130, 0.008, 4)] } else { l.push(s(R, 0.230, 0.021, 6)) }
+  return [teil(lw.fluegel(l, 6), "uh_tiger_blatt", "blatt"), teil(lw.nasenleiste([l[2], l[3], s(R - 0.10, 0.232, 0.020, 5)], 0.10, 0.0025, 4), "uh_tiger_nase", "blattnase")]
+}
+fn heckkopf() {
+  let t = []
+  let rund = fn(m) { return geom.merge([m.rotate_x(120.0 * k) for k in 0..3]) }
+  t.push(teil(um_x([[0, -0.070], [0.060, -0.070], [0.074, -0.056], [0.074, 0.056], [0.060, 0.070], [0.038, 0.076], [0.038, 0.185], [0, 0.185]], 20, 35), KOPF, "nabe"))
+  // je Blatt ein Arm aus zwei Platten mit Lager und Bolzen, der Hebel und seine Stange zur Steuerspinne davor
+  t.push(teil(rund(geom.merge(kiste(-0.036, 0.050, -0.044, -0.022, 0.300, 0.044).bevel(0.004, 1), kiste(0.022, 0.050, -0.044, 0.036, 0.300, 0.044).bevel(0.004, 1), um_x([[0, -0.030], [0.030, -0.030], [0.030, 0.030], [0, 0.030]], 12).move(0, 0.130, 0))), KOPF, "arme"))
+  t.push(teil(rund(geom.merge(um_x([[0, -0.046], [0.012, -0.046], [0.012, 0.046], [0, 0.046]], 8).move(0, 0.262, 0.018), um_x([[0, -0.046], [0.012, -0.046], [0.012, 0.046], [0, 0.046]], 8).move(0, 0.262, -0.018), wz.rohr_durch(0.008, [[-0.026, 0.205, 0.040], [-0.060, 0.205, 0.080], [-0.128, 0.110, 0.060]], 6))), BLANK, "bolzen"))
+  t.push(teil(geom.merge(um_x([[0, -0.165], [0.020, -0.165], [0.032, -0.150], [0.032, -0.118], [0.022, -0.100], [0.022, -0.060], [0, -0.060]], 16, 35), rund(kiste(-0.142, 0.0, 0.030, -0.122, 0.125, 0.074).bevel(0.005, 1))), KOPF, "spinne"))
+  return t
+}
+fn heckrotor() {
+  let l = heckkopf()
+  for t in heckblatt() { l.push(teil(geom.merge([t.m.rotate_x(120.0 * k) for k in 0..3]), t.mat, t.name)) }
+  return lw.teile(l, "heckrotor")
+}

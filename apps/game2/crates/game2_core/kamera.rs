@@ -29,7 +29,7 @@ use physics::math::{clamp, sqrt};
 use physics::{Filter, Iso, Shape, Vec3};
 
 use crate::spiel::{Modus, Spiel, DT, KOPF, TAKTE};
-use crate::welt::{EBENE_AUTO, EBENE_LEUTE, EBENE_TUER, EBENE_WELT};
+use crate::welt::{EBENE_AUTO, EBENE_LEUTE, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
 
 /// the pivot right of the head's middle (m): the figure stands a little left of the picture's middle
 pub const SEITE: f64 = 0.45;
@@ -49,6 +49,17 @@ pub const AUTO_DREHPUNKT: f64 = 0.9;
 pub const ABSTAND_AUTO: f64 = 7.0;
 pub const NICK_AUTO: f64 = -0.2;
 pub const FREI_AUTO: u32 = TAKTE;
+/// (Munster) the Tiger: the pivot over its ground point (above the hatch, so that the middle of the picture is free), the eye behind it
+pub const PANZER_DREHPUNKT: f64 = 3.9;
+pub const ABSTAND_PANZER: f64 = 11.0;
+pub const NICK_PANZER: f64 = -0.14;
+/// behind a lorry with something on its hook: both in the picture
+pub const ABSTAND_GESPANN: f64 = 23.0;
+/// behind a helicopter: higher over its ground point, farther away
+pub const LUFT_DREHPUNKT: f64 = 5.6;
+pub const ABSTAND_LUFT: f64 = 19.0;
+/// behind a jet (jet.rs: its own camera; the wheel sets this)
+pub const ABSTAND_JET: f64 = 21.0;
 /// the spring arm: the probe's radius, ticks before easing out, how fast it eases out (m/s)
 pub const PROBE: f64 = 0.18;
 pub const HALTEN: u32 = 12;
@@ -109,8 +120,9 @@ impl Spiel {
     /// the filter of the spring arm's casts: on foot everything but the figure (it has no body), in the car not its chassis
     fn kamera_filter(&self) -> Filter {
         match self.modus {
-            Modus::ZuFuss => Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO),
+            Modus::ZuFuss => Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO | EBENE_PANZER),
             Modus::ImAuto => Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE).excluding(self.wagen.koerper),
+            Modus::ImPanzer => Filter::mask(EBENE_WELT | EBENE_TUER),
         }
     }
 
@@ -130,6 +142,8 @@ impl Spiel {
                 self.kamera_seite = feder(self.kamera_seite, seite, &mut self.kamera_halten_seite);
                 self.kamera.target = self.drehpunkt(self.kamera.yaw, self.kamera_seite);
             }
+            // (in the two seats inside the eye is the seat's: Spiel::ansicht_raum)
+            Modus::ImPanzer => self.kamera.target = self.panzer_drehpunkt(),
             Modus::ImAuto => {
                 let l = self.auto_lage();
                 self.kamera.target = l.pos + Vec3::new(0.0, AUTO_DREHPUNKT, 0.0);
@@ -170,6 +184,7 @@ impl Spiel {
         match self.modus {
             Modus::ZuFuss => self.kamera.target = self.drehpunkt(self.kamera.yaw, SEITE),
             Modus::ImAuto => self.kamera.target = self.auto_lage().pos + Vec3::new(0.0, AUTO_DREHPUNKT, 0.0),
+            Modus::ImPanzer => self.kamera.target = self.panzer_drehpunkt(),
         }
         self.kamera_abstand = self.kamera.distance;
         self.kamera_nah = false;

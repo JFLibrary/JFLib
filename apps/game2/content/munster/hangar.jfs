@@ -1,0 +1,186 @@
+// (Munster) Hubschrauberhalle, 34 x 26 m, 9,4 m hoch: ein flaches Tonnendach aus Blech auf Bogenbindern, die Giebel verkleidet, vorn (+z) ein
+// Tor von 25 x 5,9 m, dessen sechs Schiebeflügel ganz offen stehen.  Innen heller Boden, Strahler, Hebebühne, Wagen.  Die Kästen in masse.jfs.
+//   modeltool hangar.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Hubschrauberhalle")
+mat.nimm(["hallenboden", "platten", "sichtbeton", "blech_grau", "blech_dach", "blech_tor", "stahl", "stahl_gelb", "stahl_rot", "stahl_weiss", "stahl_dunkel", "zink", "fensterrahmen", "fensterglas",
+  "leuchte", "farbe_weiss", "farbe_gelb", "farbe_schwarz", "farbe_rot", "tuer", "gummi"])
+let s = b.neu()
+// ---- das Dach: ein Kreisbogen von der Traufe (6,5 m) über den First (9,4 m, außen)
+let R = 52.0
+let MY = 9.38 - R
+let hoch = fn(x) { return MY + math.sqrt(R * R - x * x) }
+let bogen = fn(r, x0, x1, n) {
+  let p = []
+  for k in 0..(n + 1) {
+    let x = x0 + (x1 - x0) * k / n
+    p.push([x, MY + math.sqrt(r * r - x * x)])
+  }
+  return p
+}
+let schale = fn(aussen, innen, halb, n) {
+  let p = bogen(aussen, -halb, halb, n)
+  for q in bogen(innen, halb, -halb, n) { p.push(q) }
+  return p
+}
+b.dazu(s, "dach", "blech_dach", geom.extrude(schale(R, R - 0.08, 17.3, 28), 26.5).move(0, 0, 0))
+// sechs Binder aus Stahl, der Bogen und sein Pfosten; Pfetten dazwischen
+for i in 0..6 {
+  let z = -12.3 + 4.84 * i
+  b.dazu(s, "binder", "stahl", geom.extrude(schale(R - 0.22, R - 0.62, 16.36, 20), 0.14).move(0, 0, z))
+  b.dazu(s, "binder", "stahl", geom.merge(geom.extrude(schale(R - 0.195, R - 0.22, 16.4, 20), 0.28).move(0, 0, z), geom.extrude(schale(R - 0.62, R - 0.645, 16.36, 20), 0.28).move(0, 0, z)))
+  for q in [-1, 1] {
+    b.dazu(s, "pfosten", "stahl", geom.prism(b.traeger(0.28, 0.34, 0.012, 0.02), hoch(16.4) - 0.16).rotate_y(90).move(q * 16.4, 0.0, z))
+  }
+}
+for k in 0..9 {
+  let x = -15.2 + 3.8 * k
+  b.dazu(s, "pfette", "stahl", geom.box(0.08, 0.115, 25.3).move(0, -0.0575, 0).rotate_z(-math.atan2(x, R) * 180.0 / math.pi).move(x, hoch(x) - 0.138, 0))
+}
+// ---- Boden
+b.dazu(s, "boden", "hallenboden", kasten(-17, -0.5, -13, 17, 0.02, 13.0))
+b.dazu(s, "vorplatz", "platten", kasten(-17, -0.5, 13.0, 17, 0.015, 15.0))
+b.dazu(s, "strich", "farbe_gelb", kasten(-0.1, 0.02, -10.6, 0.1, 0.028, 12.0))
+b.dazu(s, "strich", "farbe_gelb", kasten(-3.0, 0.02, -10.8, 3.0, 0.028, -10.6))
+for q in [-1, 1] { b.dazu(s, "strich", "farbe_weiss", kasten(q * 11.6 - 0.06, 0.02, -11.0, q * 11.6 + 0.06, 0.028, 12.0)) }
+
+// ---- die Seiten: Sockel, Blech, ein Band aus Fenstern
+for q in [-1, 1] {
+  b.dazu(s, "sockel", "sichtbeton", kasten(math.min(q * 17, q * 16.7), 0.02, -13, math.max(q * 17, q * 16.7), 1.1, 12.5))
+  let l = []
+  for i in 0..5 { l.push({x: -10.0 + 5.0 * i, y: 3.0, b: 3.9, h: 1.0, art: "fenster", fl: 4, sims: false}) }
+  let um = q > 0 ? b.links(17) : b.rechts(-17)
+  b.fassade(s, fn(m) { return um(m).move(0, 1.1, -0.25) }, 25.5, hoch(17.0) - 0.085 - 1.1, 0.10, "blech_grau", l, "blech")
+}
+// ---- die Giebel: hinten zu, mit zwei Türen, vorn um das Tor
+let giebel = fn(innen, y0) {
+  // (der Umriss unter der Dachhaut, dazu die Löcher)
+  let p = [[16.9, y0]]
+  for q in bogen(R - 0.085, 16.9, -16.9, 24) { p.push(q) }
+  p.push([-16.9, y0])
+  let c = [p]
+  for q in innen { c.push(q) }
+  return c
+}
+b.dazu(s, "sockel", "sichtbeton", geom.region([[[-16.7, 0.02], [16.7, 0.02], [16.7, 1.1], [-16.7, 1.1]], [[-9.55, 0.02], [-8.45, 0.02], [-8.45, 1.1], [-9.55, 1.1]], [[8.45, 0.02], [9.55, 0.02], [9.55, 1.1], [8.45, 1.1]]], 0.3).move(0, 0, -13))
+b.dazu(s, "blech", "blech_grau", geom.region(giebel([[[-9.55, 1.1], [-8.45, 1.1], [-8.45, 2.15], [-9.55, 2.15]], [[8.45, 1.1], [9.55, 1.1], [9.55, 2.15], [8.45, 2.15]]], 1.1), 0.10).move(0, 0, -13))
+for q in [-1, 1] {
+  b.tuer(s, b.hinten(-13), "tuer", {x: q * 9.0, y: 0.02, b: 1.1, h: 2.13}, 0.20)
+  b.wandlampe(s, b.hinten(-13), q * 9.0, 2.4)
+}
+let TOR = 12.5
+let TH = 5.9
+// vorn: was links und rechts vom Tor bleibt, und der Giebel darüber (das Loch des Tors geht bis zum Boden)
+for q in [-1, 1] { b.dazu(s, "sockel", "sichtbeton", kasten(math.min(q * 16.7, q * TOR), 0.02, 12.2, math.max(q * 16.7, q * TOR), 1.1, 12.5)) }
+b.dazu(s, "blech", "blech_grau", geom.region(giebel([[[-TOR, 1.1], [TOR, 1.1], [TOR, TH], [-TOR, TH]]], 1.1), 0.10).move(0, 0, 12.4))
+// der Rahmen des Tors, oben die Schienen der Flügel mit ihrem Blech, unten ihre Rinnen im Boden
+for q in [-1, 1] { b.dazu(s, "torrahmen", "stahl_gelb", kasten(q * TOR - 0.10, 0.02, 12.10, q * TOR + 0.10, TH, 12.20)) }
+b.dazu(s, "torrahmen", "stahl", kasten(-TOR - 0.10, TH, 12.06, TOR + 0.10, TH + 0.34, 12.30))
+b.dazu(s, "torschiene", "stahl_dunkel", kasten(-16.95, TH + 0.02, 12.5, 16.95, TH + 0.22, 13.16))
+b.dazu(s, "torschiene blech", "zink", geom.extrude([[12.5, TH + 0.46], [13.26, TH + 0.26], [13.26, TH + 0.10], [13.23, TH + 0.10], [13.23, TH + 0.24], [12.5, TH + 0.43]], 33.96).rotate_y(-90))
+for k in 0..3 { b.dazu(s, "bodenschiene", "stahl_dunkel", kasten(-16.95, 0.02, 12.60 + 0.20 * k, 16.95, 0.034, 12.64 + 0.20 * k)) }
+// die Flügel: je Seite drei voreinander, ganz auf; jeder 4,2 m breit, mit Rahmen, Fensterband, Griff, Warnstreifen am Rand
+for q in [-1, 1] {
+  for k in 0..3 {
+    let x = q * (14.82 - 0.16 * k)
+    let z = 12.62 + 0.20 * k
+    let um = fn(m) { return m.move(x, 0.034, z + 0.06) }
+    b.dazu(s, "fluegel", "blech_tor", um(geom.region([[[-2.1, 0.0], [2.1, 0.0], [2.1, TH - 0.06], [-2.1, TH - 0.06]], [[-1.7, 3.2], [1.7, 3.2], [1.7, 4.0], [-1.7, 4.0]]], 0.10).move(0, 0, -0.10)))
+    b.fenster(s, um, "torfenster", {x: 0.0, y: 3.2, b: 3.4, h: 0.8, fl: 4, sims: false}, 0.10)
+    if k == 2 {
+      let v = []
+      for j in 0..9 { v.push(geom.region([[[-q * 2.1, 0.1 + 0.5 * j], [-q * 1.85, 0.35 + 0.5 * j], [-q * 1.85, 0.60 + 0.5 * j], [-q * 2.1, 0.35 + 0.5 * j]]], 0.008)) }
+      b.dazu(s, "warnstreifen", "farbe_schwarz", um(geom.merge(v)))
+      b.dazu(s, "warnstreifen grund", "farbe_gelb", um(geom.merge(kasten(-q * 1.975 - 0.125, 0.02, 0.0, -q * 1.975 + 0.125, 4.9, 0.004))))
+      b.dazu(s, "griff", "stahl_dunkel", um(geom.merge(kasten(-q * 1.6 - 0.02, 1.0, 0.05, -q * 1.6 + 0.02, 1.5, 0.08), kasten(-q * 1.6 - 0.02, 1.0, 0.0, -q * 1.6 + 0.02, 1.04, 0.05), kasten(-q * 1.6 - 0.02, 1.46, 0.0, -q * 1.6 + 0.02, 1.5, 0.05))))
+    }
+  }
+}
+// ---- Rinnen, Fallrohre (an den Seiten), Strahler über dem Tor
+for q in [-1, 1] {
+  let p = []
+  for k in 0..7 { p.push([0.09 * math.cos_deg(180.0 + 30.0 * k), 0.09 * math.sin_deg(180.0 + 30.0 * k)]) }
+  for k in 0..7 { p.push([0.076 * math.cos_deg(360.0 - 30.0 * k), 0.076 * math.sin_deg(360.0 - 30.0 * k)]) }
+  b.dazu(s, "rinne", "zink", geom.extrude(p, 26.5).move(q * 17.39, hoch(17.3) - 0.02, 0))
+  for z in [-12.6, 12.0] {
+    b.fallrohr(s, q * 17.052, z, 0.02, hoch(17.3) - 0.55)
+    b.dazu(s, "fallrohr", "zink", geom.sweep(profile.circle(0.05, 10), [[q * 17.39, hoch(17.3) - 0.07, z], [q * 17.37, hoch(17.3) - 0.22, z], [q * 17.08, hoch(17.3) - 0.46, z], [q * 17.052, hoch(17.3) - 0.62, z]]))
+  }
+}
+for x in [-8.0, 0.0, 8.0] {
+  b.dazu(s, "strahler", "stahl_dunkel", geom.merge(kasten(x - 0.03, TH + 1.0, 12.5, x + 0.03, TH + 1.06, 12.95), kasten(x - 0.18, TH + 0.93, 12.9, x + 0.18, TH + 1.10, 13.12)))
+  b.dazu(s, "strahler glas", "leuchte", kasten(x - 0.15, TH + 0.915, 12.92, x + 0.15, TH + 0.93, 13.10))
+}
+// ---- innen: Strahler unter den Bindern, Hebebühne, Leiterwagen, Stromwagen, Schränke, Löscher
+for i in 0..5 {
+  let z = -9.88 + 4.84 * i
+  for x in [-7.6, 0.0, 7.6] {
+    let y = hoch(x) - 0.19
+    b.dazu(s, "haengelampe", "stahl_dunkel", geom.merge(geom.cylinder(0.012, 0.6, 6).move(x, y - 0.6, z), geom.cone(0.10, 0.16, 12, 0.05).move(x, y - 0.74, z)))
+    b.dazu(s, "haengelampe schirm", "stahl_weiss", geom.cone(0.30, 0.16, 16, 0.11).move(x, y - 0.90, z))
+    b.dazu(s, "haengelampe glas", "leuchte", geom.cylinder(0.26, 0.02, 16).move(x, y - 0.92, z))
+  }
+}
+fn buehne(x, z) {
+  let t = []
+  for a in [-1, 1] {
+    for c in [-1, 1] { t.push(kasten(x + a * 0.9 - 0.03, 0.16, z + c * 0.6 - 0.03, x + a * 0.9 + 0.03, 2.9, z + c * 0.6 + 0.03)) }
+    t.push(kasten(x + a * 0.9 - 0.02, 2.86, z - 0.57, x + a * 0.9 + 0.02, 2.9, z + 0.57))
+    t.push(kasten(x + a * 0.9 - 0.02, 2.36, z - 0.57, x + a * 0.9 + 0.02, 2.4, z + 0.57))
+  }
+  for y in [2.36, 2.86] { t.push(kasten(x - 0.87, y, z - 0.62, x + 0.87, y + 0.04, z - 0.58)) }
+  for a in [-1, 1] { t.push(kasten(x - 0.87, 0.5, z + a * 0.6 - 0.02, x + 0.87, 0.54, z + a * 0.6 + 0.02)) }
+  b.dazu(s, "buehne", "stahl_gelb", geom.merge(t))
+  b.dazu(s, "buehne boden", "zink", kasten(x - 0.95, 1.8, z - 0.65, x + 0.95, 1.86, z + 0.65))
+  let l = [kasten(x - 0.3, 0.1, z + 0.65, x - 0.26, 2.86, z + 0.71), kasten(x + 0.26, 0.1, z + 0.65, x + 0.3, 2.86, z + 0.71)]
+  for k in 0..6 { l.push(kasten(x - 0.26, 0.35 + 0.28 * k, z + 0.665, x + 0.26, 0.38 + 0.28 * k, z + 0.705)) }
+  b.dazu(s, "buehne leiter", "stahl_gelb", geom.merge(l))
+  for a in [-1, 1] {
+    for c in [-1, 1] { b.dazu(s, "buehne rolle", "gummi", geom.cylinder(0.085, 0.05, 14).rotate_z(90).move(x + a * 0.9 + 0.025, 0.105, z + c * 0.6)) }
+  }
+}
+buehne(-13.8, -9.4)
+buehne(13.9, 4.0)
+fn wagen(x, z, farbe) {
+  b.dazu(s, "wagen ${farbe}", farbe, geom.merge(kasten(x - 0.75, 0.34, z - 0.45, x + 0.75, 1.15, z + 0.45, 0.03), kasten(x - 0.35, 1.15, z - 0.3, x + 0.3, 1.33, z + 0.3, 0.02)))
+  let t = [kasten(x - 0.6, 0.22, z - 0.4, x + 0.6, 0.34, z + 0.4), kasten(x - 0.7, 0.5, z + 0.45, x - 0.1, 1.05, z + 0.462), kasten(x + 0.05, 0.6, z + 0.45, x + 0.6, 1.0, z + 0.462), kasten(x + 0.6, 0.26, z - 0.02, x + 1.3, 0.30, z + 0.02)]
+  b.dazu(s, "wagen teile", "stahl_dunkel", geom.merge(t))
+  for a in [-0.45, 0.45] {
+    for c in [-1, 1] { b.dazu(s, "wagen rad", "gummi", geom.lathe([[0, -0.05], [0.17, -0.05], [0.2, -0.03], [0.2, 0.03], [0.17, 0.05], [0, 0.05]], 14).rotate_x(90).move(x + a, 0.215, z + c * 0.45)) }
+  }
+}
+wagen(-14.4, 1.2, "stahl_gelb")
+wagen(14.2, -6.0, "stahl_rot")
+for x in [-5.6, -4.4, 4.4, 5.6] {
+  b.dazu(s, "schrank", "stahl", kasten(x - 0.5, 0.02, -12.7, x + 0.5, 1.95, -12.2, 0.012))
+  b.dazu(s, "schrank griff", "stahl_dunkel", geom.merge(kasten(x - 0.06, 0.95, -12.2, x - 0.035, 1.13, -12.175), kasten(x + 0.035, 0.95, -12.2, x + 0.06, 1.13, -12.175), kasten(x - 0.006, 0.06, -12.2, x + 0.006, 1.91, -12.197)))
+}
+for x in [-11.2, 11.2] { b.loescher(s, fn(m) { return m.move(0, 0, -12.7) }, x, 0.2) }
+
+b.fertig(s)
+b.regeln()
+model.allow("binder", ["binder", "pfosten", "pfette", "blech"])
+model.allow("pfosten", ["blech", "sockel", "boden"], 0.03)
+model.allow("pfette", ["dach", "blech"], 0.12)
+model.allow("dach", ["blech", "rinne"], 0.06)
+model.allow("rinne", ["blech"], 0.06)
+model.allow("fallrohr", ["blech", "sockel"], 0.02)
+model.allow("torrahmen", ["torrahmen", "blech", "sockel"], 0.12)
+model.allow("torschiene*", ["torschiene*", "blech", "fluegel"], 0.05)
+model.allow("torfenster rahmen", "fluegel", 0.002)
+model.allow("warnstreifen*", "warnstreifen*")
+model.allow("buehne*", "buehne*", 0.12)
+model.allow("wagen*", "wagen*", 0.12)
+model.allow("loescher*", "loescher*", 0.1)
+model.allow("haengelampe*", ["haengelampe*", "pfette", "dach"], 0.12)
+model.allow("strahler", "strahler", 0.06)
+model.exempt(["torschiene*", "torrahmen", "rinne", "binder", "dach", "pfette", "buehne*"], ["free_end"])
+model.expect_fit()
+model.budget(24000)
+model.camera("vorn", [3, 2.6, 36], [0, 3.8, 0], 60, 1700, 900)
+model.camera("schraeg", [30, 8, 30], [2, 3.4, 0], 50, 1600, 900)
+model.camera("innen", [4, 1.7, 11.0], [-5, 2.8, -12], 72, 1600, 900)
+model.camera("hinten", [-26, 5, -28], [-3, 3.4, -4], 50, 1600, 900)

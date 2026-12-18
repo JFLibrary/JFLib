@@ -1,0 +1,47 @@
+// (Munster) Der Kampfhubschrauber Mi-24 als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr, rotor,
+// gelenk_...).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let am = import("mi_24_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("mi_24_masse.jfs")
+let lw = import("luft_werkzeug.jfs")
+let mi = import("mi_werk.jfs")
+let ze = import("mi_24_zelle.jfs")
+let an = import("mi_24_anbau.jfs")
+let ro = import("mi_24_rotor.jfs")
+let wa = import("mi_24_waffen.jfs")
+let fw = import("mi_24_fahrwerk.jfs")
+let wr = import("mi_24_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+am.all()
+
+// (der Anstrich aus Kästchen: je zwei oder drei Teile sind zusammen eine Fläche)
+fn rumpf() { return mi.flaechen(lw.teile(ze.zellenteile() + an.anbauteile() + wa.lafettenring() + wa.aussenlasten(), "rumpf")) }
+fn gelenk(name) {
+  if name == "haube vorn" { return mi.flaechen(ze.haube_vorn()) }
+  if name == "tuer pilot" { return mi.flaechen(ze.tuer_pilot()) }
+  return name.starts_with("tuer") ? mi.flaechen(ze.tuer(name)) : fw.gelenk(name)
+}
+let T = {rumpf: rumpf, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, rotor1: ro.rotor1, heckrotor: ro.heckrotor, rakete: wa.rakete, gelenk: gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Mi-24", {antrieb: "luft"})
+bau.luft_kameras(M, 17.5)
+// (dazu, was nur er hat: die Augen beider Plätze, das Visier, der Turm, die Türen, die Schächte, der Einlass)
+model.camera("pilot", M.PILOT, [M.PILOT[0], M.PILOT[1] - 1.6, M.PILOT[2] + 6], 66)
+model.camera("schuetze", M.SCHUETZE, [M.SCHUETZE[0], M.SCHUETZE[1] - 1.6, M.SCHUETZE[2] + 6], 66)
+model.camera("sitze", [1.9, 3.5, 6.0], [0.0, 1.9, 4.3], 48)
+model.camera("kinn", [1.9, 0.9, 7.2], [0.0, 0.85, 5.1], 42)
+model.camera("kabine", [4.2, 1.9, 2.6], [0.4, 1.5, 1.1], 46)
+model.camera("triebwerk", [3.0, 3.7, 4.2], [0.3, 2.75, 1.3], 40)
+model.camera("auspuff", [3.8, 3.2, -2.8], [0.7, 2.6, -0.8], 40)
+model.camera("starter", [5.0, 1.8, 2.8], [2.4, 1.25, 0.0], 44)
+model.camera("schacht", [4.2, 0.9, -3.6], [0.9, 1.0, -0.8], 44)
+model.camera("finne", [5.0, 3.6, -13.4], [0.0, 3.3, -9.9], 46)
+model.camera("silhouette", [60.0, 2.8, -2.2], [0.0, 2.8, -2.2], 10.5, 1800, 700)
+// (eine freie Kamera: --param ax=.. ay=.. az=.. zx=.. zy=.. zz=.. [fov=..])
+if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
+model.budget(400000)

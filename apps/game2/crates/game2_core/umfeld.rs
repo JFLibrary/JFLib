@@ -221,6 +221,22 @@ pub enum LautArt {
     Wiehern,
     /// a person says good day (no words: a murmur)
     Gruss,
+    /// (Munster) the Tiger's gun; its shell meets something; a shot of a machine gun, a new belt
+    Kanone,
+    Einschlag,
+    Mg,
+    Gurt,
+    /// a shell on armour: it glances off, it bites; a track tears; the ammunition burns, goes up; the turret comes down
+    Abpraller,
+    Treffer,
+    KetteRiss,
+    Stichflamme,
+    Explosion,
+    Aufschlag,
+    /// a shot of an automatic cannon, a rocket or a missile leaves, a blast of a shell
+    Maschinenkanone,
+    Raketenstart,
+    Sprengung,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -236,6 +252,12 @@ pub enum DauerArt {
     Motor { drehzahl: f64, gas: f64 },
     /// the tram on its rails: its speed (m/s), its motors' load 0 .. 1
     Bahn { tempo: f64, last: f64 },
+    /// (Munster) the Tiger: its motor, its tracks
+    Panzer { drehzahl: f64, gas: f64, tempo: f64 },
+    /// a helicopter: its rotor's speed 0 .. 1, how hard it pulls, two rotors above each other
+    Rotor { dreht: f64, last: f64, doppelt: bool },
+    /// a jet's engines: how fast they turn 0 .. 1, their push 0 .. 1, the afterburner 0 .. 1
+    Strahl { dreht: f64, schub: f64, nb: f64 },
     /// hooves and iron tyres on cobbles: the speed (m/s)
     Gespann { tempo: f64 },
     /// people standing and talking: how many

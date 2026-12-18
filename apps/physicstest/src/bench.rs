@@ -13,7 +13,7 @@ fn median(v: &mut [f64]) -> f64 {
     v[v.len() / 2]
 }
 
-/// PART: sqrt, map, controller, dynamics or all
+/// PART: sqrt, map, controller, dynamics, vehicles, casts, heights or all
 pub fn run(runs: usize, part: &str) {
     if part == "all" || part == "sqrt" {
         sqrt_bench(runs);
@@ -29,6 +29,9 @@ pub fn run(runs: usize, part: &str) {
     }
     if part == "all" || part == "vehicles" {
         crate::vehicle::bench(runs);
+    }
+    if part == "all" || part == "heights" {
+        crate::heights::bench(runs);
     }
     if part == "all" || part == "vehicles" || part == "casts" {
         crate::vehicle::bench_casts();

@@ -1,0 +1,68 @@
+// (Munster) Der Skyranger 35 als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// gelenk_..., auf, lenkung).  Das Fahrmodul (boxer_fahrmodul*.jfs) ist das des GTK Boxer; was dieses Fahrzeug ausmacht, steht in skyranger_35_*.jfs.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let bm = import("boxer_fahrmodul_material.jfs")
+let sm = import("skyranger_35_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("skyranger_35_masse.jfs")
+let f = import("boxer_fahrmodul.jfs")
+let mo = import("skyranger_35_modul.jfs")
+let tu = import("skyranger_35_turm.jfs")
+let wr = import("skyranger_35_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+bm.all()
+sm.all()
+
+// das Fahrmodul rechnet mit denselben Achsen wie das Spiel
+for i in 0..4 { assert(f.AZ[i] == M.ACHSEN_Z[i] && f.R == M.ROLLE_R && f.SPUR == M.SPUR_JE[i], "skyranger_35_masse.jfs und boxer_fahrmodul.jfs: verschiedene Achsen") }
+
+/// das Fahrmodul ohne die Drahtabweiser: über sie schwenkt das Rohr, bis 10 Grad gesenkt
+fn wanne() { return [t for t in f.teile() if t.name != "wanne drahtabweiser"] + mo.teile() }
+
+fn gelenk(n) {
+  if n == "hecktuer" { return mo.hecktuer() }
+  if n == "fahrerluke" { return f.fahrerluke() }
+  if n == "schuetzenluke" { return mo.schuetzenluke() }
+  if n == "aggregatklappe" { return mo.aggregatklappe() }
+  if n == "wartungsklappe" { return mo.wartungsklappe() }
+  if n == "ladeklappe" { return tu.ladeklappe() }
+  return tu.radar()
+}
+
+// der Deckel des Kommandanten liegt auf seinem Ring im Dach, die Haube des Fahrers trägt seinen Deckel
+model.allow("luke *", "wanne *", 0.03)
+
+let T = {wanne: wanne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: mo.luke, antenne: tu.antenne, laufrad: f.laufrad, schwinge: f.schwinge, gelenk: gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Skyranger 35", {antrieb: "rad", luke_an: "wanne"})
+bau.kameras(M, 7.4)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("heck_offen", [-2.2, 2.4, -7.4], [0.0, 1.55, -3.0], 42)
+kam("innen", [0.10, 1.75, -3.60], [-0.05, 1.50, 0.0], 70)
+kam("kanone_l", [3.1, 4.2, 1.6], [0.30, 2.95, -0.90], 36)
+kam("kanone_r", [-3.1, 4.2, 1.6], [-0.30, 2.95, -0.90], 36)
+kam("turm_vorn", [0.9, 3.5, 3.0], [0.0, 2.75, -0.90], 40)
+kam("turm_heck", [-1.9, 4.2, -4.8], [0.0, 2.75, -1.30], 36)
+kam("turm_heck_l", [2.6, 3.7, -4.6], [0.2, 2.75, -1.40], 36)
+kam("flanke", [7.2, 2.4, -1.6], [0.0, 1.75, -1.2], 40)
+kam("flanke_r", [-7.2, 2.4, -1.4], [0.0, 1.75, -1.2], 40)
+kam("messgeraet", [1.2, 3.4, 3.6], [0.0, 3.00, 2.30], 34)
+kam("dach_vorn", [-0.9, 4.6, 2.6], [0.0, 2.2, 0.60], 40)
+kam("daneben", [6.6, 1.9, 1.6], [4.2, 0.45, -0.6], 40)
+kam("flach", [26.0, 1.7, 0.0], [0.0, 1.70, 0.0], 18)
+// die Augen des Spiels, zum Prüfen: die Zieloptik und der Blick aus der Luke (mit turm und rohr), der Fahrer
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let auge = fn(p) {
+  let q = [p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]
+  return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z]
+}
+kam("auge_optik", auge(M.OPTIK), auge([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 30)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.5, M.SEHSCHLITZ[2] + 12.0], 60)
+kam("auge_kommandant", [M.KUPPEL[0], M.DACH + M.KUPPEL_Y + 0.45, M.TURM_Z + M.KUPPEL[1]], [M.KUPPEL[0], M.DACH + 0.3, 12.0], 60)
+kam("muendung_nah", auge([0.35, 0.25, M.MUENDUNG + 0.9]), auge([0, 0, M.MUENDUNG - 0.3]), 34)
+model.budget(700000)

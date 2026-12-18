@@ -1,0 +1,93 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (Munster) the gun behind the lorry (`cmd 16 14`: the lorry's number in arten.rs): the way to the eye is told, back to it, the key hooks it on,
+# off it goes and is let go again; then the other gun, which stands ready in the heath (page down, page up): its map, a shot, the crew turns
+# it, it is made fit to travel
+click "Truppenübungsplatz Munster"
+wait 9000
+cmd 16 14
+wait 800
+expect text:"[E]  In den LKW steigen" exists
+key e
+wait 800
+expect text:"Zugöse noch 3,5 m hinter dem Haken" exists
+shot build/anhaenger_fern.png
+keydown s
+wait 2300
+keyup s
+keydown space
+wait 900
+keyup space
+wait 300
+expect text:"[V]  Geschütz anhängen" exists
+key v
+wait 1800
+shot build/anhaenger_haengt.png
+keydown w
+wait 5000
+shot build/anhaenger_faehrt.png
+keyup w
+keydown space
+wait 2500
+keyup space
+key v
+wait 700
+expect text:"Abgehängt." exists
+# (the lorry is the fifteenth: fifteen back is the last of all, the gun that stands ready)
+key pgup
+wait 150
+key pgup
+wait 150
+key pgup
+wait 150
+key pgup
+wait 150
+key pgup
+wait 150
+key pgup
+wait 150
+key pgup
+wait 150
+key pgup
+wait 150
+key pgup
+wait 150
+key pgup
+wait 150
+key pgup
+wait 150
+key pgup
+wait 150
+key pgup
+wait 150
+key pgup
+wait 150
+key pgup
+wait 150
+wait 1200
+expect text:"in Stellung" exists
+shot build/anhaenger_stellung.png
+key b
+wait 600
+keydown d
+wait 2600
+keyup d
+wait 300
+shot build/anhaenger_karte.png
+wait 14000
+key f
+wait 300
+# (one of its 24 shells is gone)
+expect text:"23" exists
+shot build/anhaenger_schuss.png
+key b
+wait 300
+key f3
+wait 600
+key t
+wait 2500
+shot build/anhaenger_wechselt.png
+wait 8000
+expect text:"fahrbereit" exists
+shot build/anhaenger_fahrbereit.png
+expect_nowarn

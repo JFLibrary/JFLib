@@ -1,0 +1,24 @@
+// (Munster) Die Materialien nur des Puma: der Dreifarb-Fleckentarn der NATO, heil und angebrannt, seine Farben allein, die Kette, das Innere
+// des Kampfraums; das Übrige: panzer_material.jfs
+let _defs = [
+  ["puma_tarn", {texture: "camo_nato", color: "#4d563b", color2: "#5a4737", tile: 3.6, wear: 0.42, seed: 17}],
+  ["puma_gruen_lack", {texture: "armor_paint", color: "#4d563b", tile: 2.0, wear: 0.28, seed: 34}],
+  ["puma_braun_lack", {texture: "armor_paint", color: "#5a4737", tile: 2.0, wear: 0.28, seed: 37}],
+  ["puma_schwarz_lack", {texture: "armor_paint", color: "#191917", tile: 2.0, wear: 0.28, seed: 38}],
+  ["puma_kette", {texture: "cast_iron", color: "#403c38", tile: 0.4, wear: 0.6, seed: 39}],
+  ["puma_gummi", {color: "#1c1c1a", roughness: 0.92}],                                           // Lappen, Streifen, Kappen
+  ["puma_innen_lack", {texture: "armor_paint", color: "#3a3d38", tile: 1.6, wear: 0.15, seed: 40}],   // die Wände des Kampfraums
+  ["puma_sitz", {texture: "linen", color: "#23251f", tile: 0.4, wear: 0.4, count: 48, seed: 41}],
+  ["puma_rucksack", {texture: "linen", color: "#454a35", tile: 0.3, wear: 0.5, count: 40, seed: 45}],
+  ["puma_netz", {color: "#15160f", roughness: 0.9}],
+  ["puma_orange", {color: "#c96a1e", roughness: 0.3}],                                           // Blinker
+  // ---- nach dem Treffer, nach dem Brand
+  ["puma_angebrannt_tarn", {texture: "burnt", color: "#4d563b", color2: "#5a4737", tile: 3.0, wear: 0.42, seed: 35}],
+  ["puma_ausgebrannt_tarn", {texture: "burnt", color: "#3e4431", color2: "#4b3c2f", tile: 2.5, wear: 0.74, seed: 42}],
+  ["puma_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 43}],
+  ["puma_verbund", {texture: "plaster", color: "#3f382d", tile: 0.4, wear: 1.0, seed: 44}],      // das Innere aufgerissener Module
+  ["puma_asche", {texture: "plaster", color: "#3b3834", tile: 0.4, wear: 0.9, seed: 47}],
+  ["puma_schmelze", {texture: "plaster", color: "#5b5954", tile: 0.5, wear: 0.4, seed: 46}],                         // geflossenes Aluminium
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

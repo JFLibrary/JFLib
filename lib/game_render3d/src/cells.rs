@@ -348,6 +348,8 @@ pub struct CellScene {
     copies: Option<Assets<CellMeshCopy>>,
     /// (S31) a texture's file goes once it is up (set_free_uploaded)
     free_uploaded: bool,
+    /// (engine wave 1) its meshes cast into the far shadows' maps (set_far_casters)
+    far_casters: bool,
     /// (GAME2 foundation round, S35) cells wait for let_in once they are complete; those that may come
     hold: bool,
     allowed: BTreeSet<CellId>,
@@ -389,6 +391,7 @@ impl CellScene {
             lods: None,
             copies: None,
             free_uploaded: false,
+            far_casters: false,
             hold: false,
             allowed: BTreeSet::new(),
             placings: 0,
@@ -451,6 +454,17 @@ impl CellScene {
         let t = p.transform;
         s.set_transform(*i, &Transform { pos: [t.pos[0] + by[0], t.pos[1] + by[1], t.pos[2] + by[2]], ..t })?;
         r.set_mesh_views(p.mesh, views)
+    }
+
+    /// (engine wave 1) the meshes of the cells that go up from now on cast into the maps of the sun's far shadows
+    /// (render3d's Renderer::set_far_caster, Scene::set_far_shadows): for a world of stand-ins that is all in the scene at once
+    /// (horizon.rs), not for cells that come and go
+    pub fn set_far_casters(&mut self, on: bool) {
+        self.far_casters = on;
+    }
+
+    pub fn far_casters(&self) -> bool {
+        self.far_casters
     }
 
     /// (S35) in which views the meshes of a shown cell are drawn (Renderer::set_mesh_views)
@@ -1080,6 +1094,7 @@ impl CellScene {
                 return Ok(false);
             }
             let mid = r.add_mesh(&MeshData { positions: &m.positions, normals: &m.normals, uvs: &m.uvs, indices: &m.indices })?;
+            r.set_far_caster(mid, self.far_casters)?;
             self.slot_mut(at)?.meshes.push(mid);
             *left = left.saturating_sub(b);
             *first = false;
@@ -1119,6 +1134,7 @@ impl CellScene {
             let src = mesh_source(&self.copies, self.slot(at.0, at.1), cell);
             let m = &src[k];
             let mid = r.add_mesh(&MeshData { positions: &m.positions, normals: &m.normals, uvs: &m.uvs, indices: &m.indices })?;
+            r.set_far_caster(mid, self.far_casters)?;
             st.mesh_bytes_up += mesh_bytes(m);
             self.slot_mut(at)?.meshes.push(mid);
             st.meshes_up += 1;

@@ -167,6 +167,8 @@ mod texgen_pflanzen;
 /// (GAME2 wave 5) ground paved along its ways, and the stones for it
 mod pflaster;
 mod texgen_pflaster;
+// (Munster) the heath of the second map: its ground, its plants, its concrete
+mod texgen_munster;
 // (game 2 after wave 4, S16) bare walls seen from public space (--waende)
 mod walls;
 // (GAME2 wave 4b) several ways to draw a scene measured in turns (--szene --bench --vergleich)

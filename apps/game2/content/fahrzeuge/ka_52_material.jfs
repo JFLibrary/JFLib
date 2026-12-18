@@ -1,0 +1,36 @@
+// (Munster) Die Materialien nur der Ka-52: oben ein dunkles Graugrün, unten ein helles Graublau; Radom, Blätter, Scheiben, Cockpit; angebrannt und
+// geschmolzen für die Wracks.  Das Übrige: panzer_material.jfs.
+let _defs = [
+  ["ka_52_lack", {texture: "armor_paint", color: "#50574c", tile: 2.6, wear: 0.30, seed: 71}],
+  ["ka_52_bauch_lack", {texture: "armor_paint", color: "#8a9aa2", tile: 2.6, wear: 0.30, seed: 72}],
+  ["ka_52_radom_lack", {texture: "armor_paint", color: "#5a6057", tile: 2.2, wear: 0.15, seed: 73}],
+  ["ka_52_waffe_lack", {texture: "armor_paint", color: "#565d50", tile: 1.6, wear: 0.35, seed: 74}],     // Behälter, Starter, Aufhängungen
+  ["ka_52_blatt", {texture: "armor_paint", color: "#33373a", tile: 1.8, wear: 0.35, seed: 75}],
+  ["ka_52_nase", {texture: "zinc", color: "#75787a", tile: 0.5, wear: 0.6, seed: 76}],                    // der Erosionsschutz der Blätter
+  ["ka_52_gelb", {texture: "paint", color: "#d8b13c", tile: 0.6, wear: 0.4, seed: 77}],
+  ["ka_52_weiss", {texture: "paint", color: "#e6e4da", tile: 0.6, wear: 0.4, seed: 78}],
+  ["ka_52_kopf", {texture: "cast_iron", color: "#4c4f4d", tile: 0.4, wear: 0.35, seed: 79}],              // Rotorkopf, Fahrwerk
+  ["ka_52_blank", {texture: "zinc", color: "#a3a7a8", tile: 0.4, wear: 0.3, roughness: 0.32, seed: 80}],  // Kolbenstangen, Bolzen
+  ["ka_52_rohr", {texture: "cast_iron", color: "#3a3a39", tile: 0.4, wear: 0.4, seed: 81}],
+  ["ka_52_scheibe", {color: "#9fb4b2", roughness: 0.05, alpha: 0.26}],
+  ["ka_52_sprung", {color: "#e4ecec", roughness: 0.5, alpha: 0.55}],                                      // die gesprungene Scheibe
+  ["ka_52_gummi", {color: "#1d1d1c", roughness: 0.9}],
+  ["ka_52_innen", {texture: "paint", color: "#3b4044", tile: 0.7, wear: 0.3, seed: 82}],
+  ["ka_52_tafel", {texture: "paint", color: "#202325", tile: 0.6, wear: 0.2, seed: 83}],
+  ["ka_52_schirm", {color: "#10201f", roughness: 0.12}],
+  ["ka_52_bild", {color: "#7fd6a0", roughness: 0.5}],
+  ["ka_52_polster", {texture: "linen", color: "#4a4f3c", tile: 0.3, wear: 0.4, count: 48, seed: 84}],
+  ["ka_52_gurt", {texture: "linen", color: "#8c876c", tile: 0.2, wear: 0.3, count: 40, seed: 85}],
+  ["ka_52_hitze", {texture: "cast_iron", color: "#4c4641", tile: 0.6, wear: 0.35, seed: 86}],              // der Auspuff
+  ["ka_52_gruen", {color: "#2f8a4a", roughness: 0.2}],
+  ["ka_52_orange", {color: "#c8601c", roughness: 0.4}],
+  // ---- nach dem Absturz
+  ["ka_52_angebrannt_lack", {texture: "burnt", color: "#474f42", color2: "#3d4439", tile: 2.6, wear: 0.20, seed: 87}],
+  ["ka_52_bauch_angebrannt_lack", {texture: "burnt", color: "#8a9aa2", color2: "#77858c", tile: 2.6, wear: 0.24, seed: 88}],
+  ["ka_52_gerippe_brand", {texture: "burnt", color: "#858077", color2: "#767168", tile: 1.0, wear: 0.06, seed: 89}],   // Aluminium: Asche und Ruß, kein Rost
+  ["ka_52_verkohlt_lack", {texture: "burnt", color: "#3d4139", color2: "#34372f", tile: 1.9, wear: 0.28, seed: 92}],
+  ["ka_52_alu", {texture: "zinc", color: "#77756f", tile: 0.6, wear: 1.0, roughness: 0.6, seed: 90}],   // geschmolzen und erstarrt
+  ["ka_52_kohle", {texture: "burnt", color: "#1c1a18", color2: "#100f0e", tile: 0.8, wear: 0.0, seed: 91}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

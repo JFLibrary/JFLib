@@ -21,7 +21,7 @@ use crate::manifold::{self, Geom, MAX_POINTS};
 use crate::mass::MassProps;
 use crate::math::{Iso, Mat3, Quat, Vec3, max, min, sqrt};
 use crate::query;
-use crate::shape::Shape;
+use crate::shape::{Shape, placed_box};
 use crate::solver::{self, CPoint, Constraint, NONE, SBody, Soft};
 use crate::vehicle::{VSlot, Vehicle, VehicleError, VehicleId, VehicleInput, VehicleParams, VehicleRt};
 use crate::world::{Body, BodyId, World};
@@ -953,6 +953,63 @@ impl Simulation {
         r.w = t.rot.mul(r.rot.conjugate()).to_scaled_axis() / dt;
         r.target = Some(t);
         r.awake = true;
+        true
+    }
+
+    /// (GAME2 engine wave 1) New heights for the samples `at` .. `at` + `size` ([x, z], row by row) of a body that is a
+    /// height field ([`crate::TriMesh::from_heights`]), while the simulation runs -> false, and nothing changed, when the id
+    /// is dead, the body is none, the rectangle does not lie in it or a height is not finite.  What lies, stands or drives
+    /// on the land that changed wakes with its island, the contacts there are forgotten: the next step finds the new ones (a
+    /// body in the new ground is pushed out as from any overlap, up while its middle is above it: heap up in steps).  The work is the rectangle's, unless a clone of the
+    /// Simulation holds the same field, which then keeps the old one: the heights are copied once
+    pub fn set_heights(&mut self, id: BodyId, at: [usize; 2], size: [usize; 2], heights: &[f32]) -> bool {
+        // the land there, as it was and as it is now
+        let land = |w: &World| match w.body(id) {
+            Some(b) => match &b.shape {
+                Shape::Mesh(m) => m.heights().and_then(|g| g.around(at, size)).map(|l| placed_box(&l, &b.iso)),
+                _ => None,
+            },
+            None => None,
+        };
+        let Some(old) = land(&self.world) else {
+            return false;
+        };
+        if !self.world.set_heights(id, at, size, heights) {
+            return false;
+        }
+        let bx = land(&self.world).map_or(old, |n| n.union(&old)).expanded(max(self.params.speculative_distance, 0.0) + 2.0 * max(self.params.linear_slop, 0.0));
+        let slot = id.index();
+        if let (Some(Some(r)), Some(b)) = (self.rbs.get_mut(slot as usize), self.world.body(id)) {
+            (r.extent_max, r.extent_min) = extents(&b.shape, r.mass.center);
+        }
+        let mut near: Vec<u32> = Vec::new();
+        self.world.query_box(&bx, |j| near.push(j));
+        // a vehicle stands on its wheels, below its chassis' box
+        for v in self.vehicles.iter().filter_map(|s| s.v.as_ref()) {
+            if self.world.body(v.chassis()).is_some_and(|b| v.wheels_box(&b.iso).intersects(&bx)) {
+                near.push(v.chassis().index());
+            }
+        }
+        // the contacts there
+        let gone = |c: &Constraint| (c.a == slot || c.b == slot) && c.points[..c.count].iter().any(|p| bx.contains_point(p.point));
+        let before = self.constraints.len();
+        self.constraints.retain(|c| {
+            let g = gone(c);
+            if g {
+                near.push(if c.a == slot { c.b } else { c.a });
+            }
+            !g
+        });
+        if self.constraints.len() != before {
+            self.order = sort_order(&self.constraints);
+        }
+        near.sort_unstable();
+        near.dedup();
+        for j in near {
+            if j != slot {
+                self.wake_slot(j);
+            }
+        }
         true
     }
 

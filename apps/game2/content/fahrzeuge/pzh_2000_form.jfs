@@ -1,0 +1,105 @@
+// (Munster) Die Form der Panzerhaubitze 2000: die Umrisse von Wanne und Turm und was Wanne, Turm, Gelenke und Wracks teilen.  Das kleine Werkzeug
+// (Tafeln, Winkelspiegel, Gitter, Schäkel) ist das des Puma (puma_form.jfs), unverändert; Bolzen und Ösen sind hier einfacher: es sind viele.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("pzh_2000_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let P = import("puma_form.jfs")
+let kiste = ht.kiste
+let zy = wz.zy
+
+let zwischen = P.zwischen
+let normale = P.normale
+let enger = P.enger
+let tafel = P.tafel
+let auf_flaeche = P.auf_flaeche
+let punkt = P.punkt
+/// ein versenkter Bolzen mit Scheibe auf y = 0
+fn bolzen(r = 0.024) { return geom.lathe([[0, -0.004], [r, -0.004], [r, 0.006], [r * 0.58, 0.008], [r * 0.50, 0.016], [0, 0.016]], 8, 30) }
+let klammer = P.klammer
+let winkelspiegel = P.winkelspiegel
+let kamera = P.kamera
+let schaekel = P.schaekel
+/// eine Hebeöse auf y = 0, quer zu z
+fn hebeoese() { return geom.region([[[-0.060, -0.01], [0.060, -0.01], [0.040, 0.056], [-0.040, 0.056]], wz.kreis(0, 0.026, 0.016, 8)], 0.024).move(0, 0, -0.012) }
+let gitter = P.gitter
+
+// ---- die Wanne: halbe Breite zwischen den Ketten, der Kästen darüber; Boden, Unterseite der Kästen, Dach; die Heckwand
+let WU = 1.080
+let WO = 1.660
+let YU = 0.480
+let YS = 1.270
+let YD = M.DACH
+let HZ = -3.700
+// wo der lange Bug beginnt, wo er endet
+let KNICK = 2.300
+let NASE = [4.140, 1.270]
+let NEIGUNG = math.atan2(YD - NASE[1], NASE[0] - KNICK) * 180 / math.pi
+
+/// die Höhe des Daches bei z
+fn dach(z) { return z <= KNICK ? YD : YD - (z - KNICK) * (YD - NASE[1]) / (NASE[0] - KNICK) }
+/// auf den Bug: m steht auf y = 0, vorn +z
+fn auf_bug(m, x, z) { return m.rotate_x(NEIGUNG).move(x, dach(z), z) }
+
+// das Geschosslager hinter der Hecktür: halbe Breite, Boden, Decke, von z bis z; die Öffnung im Heck: halbe Breite, Schwelle, Sturz
+let LAGER = [0.640, 0.680, 1.800, -3.650, -2.260]
+let TOR = [0.560, 0.720, 1.760]
+// die Grube unter dem Turm: oben weit, unten zwischen den Seitenwänden; ihr Boden
+let GRUBE = [1.100, 1.000, 1.300, 0.580]
+// der Schacht des Fahrers: Mitte x, z, Breite, Tiefe
+let FAHRER = [M.SEHSCHLITZ[0], 1.930, 0.560, 0.500]
+
+// ---- der Turm: Unterkante, der Knick (die breiteste Stelle), das Dach; der Umriss am Knick [x, z], vorn links beginnend, im Uhrzeigersinn
+let TU = 0.075
+let TK = 0.220
+let TO = 1.080
+let GURT = [[1.000, 2.100], [1.640, 1.200], [1.640, -2.420], [-1.640, -2.420], [-1.640, 1.200], [-1.000, 2.100]]
+// die Kanten: 0 Wange links, 1 Seite links, 2 Heck, 3 Seite rechts, 4 Wange rechts, 5 Stirn; so weit liegt das Dach hinter dem Knick, so
+// weit die Unterkante
+let OBEN = [0.500, 0.180, 0.0, 0.180, 0.500, 0.860]
+let UNTEN = [0.080, 0.060, 0.0, 0.060, 0.080, 0.100]
+
+/// der Umriss, jede Kante um s[i] nach innen gerückt: so bleiben alle Flächen zwischen den Höhen eben
+fn rueck(s) {
+  let n = len(GURT)
+  let g = []
+  for i in 0..n {
+    let a = GURT[i]
+    let b = GURT[(i + 1) % n]
+    let l = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+    let d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    g.push([a[0] + d[1] * s[i], a[1] - d[0] * s[i], d[0], d[1]])
+  }
+  let r = []
+  for i in 0..n {
+    let p = g[(i + n - 1) % n]
+    let q = g[i]
+    let k = p[2] * q[3] - p[3] * q[2]
+    let t = ((q[0] - p[0]) * q[3] - (q[1] - p[1]) * q[2]) / k
+    r.push([p[0] + p[2] * t, p[1] + p[3] * t])
+  }
+  return r
+}
+let DACHRING = rueck(OBEN)
+let FUSSRING = rueck(UNTEN)
+fn hoch(r, y) { return [[p[0], y, p[1]] for p in r] }
+/// die Hülle des Turms, um d kleiner (d = 0: die Außenhaut; sonst der Hohlraum mit Boden und Decke)
+fn huelle(d = 0.0) {
+  if d == 0.0 { return zwischen([hoch(FUSSRING, TU), hoch(GURT, TK), hoch(DACHRING, TO)]) }
+  let y0 = TU + d
+  let y1 = TO - d
+  let u = (y1 - TK) / (TO - TK)
+  return zwischen([hoch(rueck([UNTEN[i] * 0.4 + d for i in 0..6]), y0), hoch(rueck([d for i in 0..6]), TK), hoch(rueck([OBEN[i] * u + d for i in 0..6]), y1)])
+}
+/// die obere und die untere Fläche an der Kante i, von außen gesehen gegen den Uhrzeigersinn
+fn flaeche(i) { let j = (i + 1) % 6; return [[GURT[i][0], TK, GURT[i][1]], [GURT[j][0], TK, GURT[j][1]], [DACHRING[j][0], TO, DACHRING[j][1]], [DACHRING[i][0], TO, DACHRING[i][1]]] }
+fn unten(i) { let j = (i + 1) % 6; return [[FUSSRING[i][0], TU, FUSSRING[i][1]], [FUSSRING[j][0], TU, FUSSRING[j][1]], [GURT[j][0], TK, GURT[j][1]], [GURT[i][0], TK, GURT[i][1]]] }
+/// ein Stück eines Vierecks: von u0 bis u1 entlang, v0 bis v1 hinauf
+fn stueck(p, u0, u1, v0 = 0.0, v1 = 1.0) { return [punkt(p, u0, v0), punkt(p, u1, v0), punkt(p, u1, v1), punkt(p, u0, v1)] }
+/// die halbe Breite des Turms bei y, so weit die Seitenwand neben der geneigten Ebene steht
+fn seite_x(y) { return y < TK ? 1.640 - 0.060 * (TK - y) / (TK - TU) : 1.640 - 0.180 * (y - TK) / (TO - TK) }
+let SEITE_W = math.atan2(0.180, TO - TK) * 180 / math.pi
+
+// der Schlitz der Haubitze: halbe Breite, seine Unterkante und sein hinteres Ende (im Bezug des Turms); die Tür im Heck: halbe Breite, unten, oben
+let SCHLITZ = [0.415, 0.225, 0.920]
+let TUER = [0.600, 0.200, 0.980]

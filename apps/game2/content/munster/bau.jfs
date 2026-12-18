@@ -1,0 +1,174 @@
+// (Munster) Der Übungsplatz: woraus seine Bauten gemacht sind.  Nüchterne Zweckbauten der 1960er bis 2010er: Putz, Blech, Beton.
+//
+//   let s = neu()                        ein Sammler: gleiche Namen werden ein Teil
+//   dazu(s, "wand", "putz", m)           ein Körper
+//   fertig(s, um = nil)                  alles ins Modell
+//   wand(l, h, oeff, dick)               eine Wand: x von -l/2 bis l/2, y von 0 bis h, außen z = 0, innen z = -dick; oeff: [[x, y, b, h], ...]
+//   fassade(s, um, l, h, dick, mat, oeff, name, h2)   dieselbe Wand mit dem, was in ihren Öffnungen sitzt, durch um an ihren Ort gebracht;
+//                                        oeff: {x, y, b, h, art: "fenster" | "tuer" | "tor" | "leer", fl: Flügel, spr: Reihen Scheiben}
+//   vorn(z), hinten(z), links(x), rechts(x)   Funktionen um: die Wand an diese Seite, außen liegt nach außen
+//   fenster, tuer ...                    einzeln (im Bezug der Wand)
+//   rinne(s, x0, x1, y, z, aus), fallrohr(s, x, z, y0, y1)   aus: wohin sie vom Dach weg hängt (+1 oder -1 entlang z)
+//   traeger(b, h, steg, flansch)         das Profil eines Stahlträgers (I), mittig
+//   leuchte(s, x, y, z, l, quer)         eine Leuchtstoffröhre in ihrer Wanne, entlang z oder quer (x)
+//   ziffer(t, hoch, dick)                Text, mittig um x, auf y = 0, die Rückseite auf z = 0
+//   regeln()                             was davon ineinander sitzen darf
+
+let w = import("werkzeug.jfs")
+let kasten = w.kasten
+
+fn neu() { return {teile: {}, folge: []} }
+
+fn dazu(s, name, mat, m) {
+  if s.teile[name] == nil {
+    s.teile[name] = {mat: mat, l: []}
+    s.folge.push(name)
+  }
+  s.teile[name].l.push(m)
+}
+
+fn fertig(s, um = nil) {
+  for n in s.folge {
+    let t = s.teile[n]
+    let m = len(t.l) == 1 ? t.l[0] : geom.merge(t.l)
+    model.add(um == nil ? m : um(m), t.mat, n)
+  }
+}
+
+/// was ineinander sitzt, weil es so gebaut ist
+fn regeln() {
+  model.allow("* glas", ["* rahmen", "* tuerblatt"])
+  model.allow("* rahmen", "* tuerblatt", 0.03)
+  model.allow("* beschlag", ["* tuerblatt", "* rahmen", "* beschlag"])
+  model.allow("fallrohr", ["rinne", "boden", "fallrohr", "sockel*"])
+  model.allow("rinne", ["rinne", "fallrohr"])
+  model.exempt("* glas", ["hidden"])
+}
+
+fn _rechteck(x, y, b, h) { return [[x - b / 2, y], [x + b / 2, y], [x + b / 2, y + h], [x - b / 2, y + h]] }
+
+fn wand(l, h, oeff, dick, h2 = nil) {
+  // (h2: so hoch am Ende +x; sonst überall h)
+  let c = [[[-l / 2, 0], [l / 2, 0], [l / 2, h2 == nil ? h : h2], [-l / 2, h]]]
+  for o in oeff { c.push(_rechteck(o[0], o[1], o[2], o[3])) }
+  return geom.region(c, dick).move(0, 0, -dick)
+}
+
+fn vorn(z) { return fn(m) { return m.move(0, 0, z) } }
+fn hinten(z) { return fn(m) { return m.rotate_y(180).move(0, 0, z) } }
+fn links(x) { return fn(m) { return m.rotate_y(90).move(x, 0, 0) } }
+fn rechts(x) { return fn(m) { return m.rotate_y(-90).move(x, 0, 0) } }
+
+/// ein Fenster in seiner Öffnung: Rahmen mit fl Flügeln und spr Reihen Scheiben, dunkles Glas, außen ein Blechsims
+fn fenster(s, um, name, o, dick) {
+  let fl = o.get("fl", 2)
+  let spr = o.get("spr", 1)
+  let r = 0.06
+  let c = [_rechteck(o.x, o.y, o.b, o.h)]
+  let bb = (o.b - r * (fl + 1)) / fl
+  let hh = (o.h - r * (spr + 1)) / spr
+  for i in 0..fl {
+    for k in 0..spr {
+      c.push(_rechteck(o.x - o.b / 2 + r + bb / 2 + i * (bb + r), o.y + r + k * (hh + r), bb, hh))
+    }
+  }
+  let tief = math.min(0.12, dick * 0.45)
+  dazu(s, "${name} rahmen", o.get("rahmen", "fensterrahmen"), um(geom.region(c, 0.06).move(0, 0, -tief - 0.06)))
+  dazu(s, "${name} glas", "fensterglas", um(geom.box(o.b - 0.05, o.h - 0.05, 0.016).move(o.x, o.y + 0.025, -tief - 0.03)))
+  if o.get("sims", true) {
+    dazu(s, "${name} sims", "zink", um(geom.extrude([[0.0, 0.0], [tief + 0.001, 0.0], [tief + 0.001, -0.014], [tief + 0.05, -0.014], [tief + 0.05, 0.010], [0.0, 0.028]], o.b - 0.002).rotate_y(-90).move(o.x, o.y, -tief)))
+  }
+}
+
+/// eine Tür (oder zwei Flügel): Zarge, Blatt mit Feldern, Drücker; glas: ein Fenster darin
+fn tuer(s, um, name, o, dick) {
+  let fl = o.get("fl", o.b > 1.5 ? 2 : 1)
+  let r = 0.07
+  let tief = math.min(0.10, dick * 0.4)
+  let c = [_rechteck(o.x, o.y, o.b, o.h), _rechteck(o.x, o.y, o.b - 2 * r, o.h - r)]
+  dazu(s, "${name} rahmen", "stahl_dunkel", um(geom.region(c, 0.08).move(0, 0, -tief - 0.08)))
+  let bb = (o.b - 2 * r) / fl
+  for i in 0..fl {
+    let x = o.x - o.b / 2 + r + bb * (i + 0.5)
+    let h = o.h - r
+    let glas = o.get("glas", false)
+    let cc = [_rechteck(x, o.y + 0.01, bb - 0.004, h - 0.012)]
+    if glas { cc.push(_rechteck(x, o.y + h * 0.48, bb * 0.62, h * 0.40)) }
+    dazu(s, "${name} tuerblatt", o.get("mat", "tuer"), um(geom.region(cc, 0.05, {bevel: 0.004}).move(0, 0, -tief - 0.07)))
+    if glas { dazu(s, "${name} glas", "fensterglas", um(geom.box(bb * 0.66, h * 0.43, 0.014).move(x, o.y + h * 0.465, -tief - 0.045))) }
+    // (die Drücker an der Seite zur Mitte)
+    let d = fl == 1 ? 1.0 : i == 0 ? 1.0 : -1.0
+    let gx = x + d * (bb / 2 - 0.09)
+    dazu(s, "${name} beschlag", "zink", um(geom.merge(kasten(gx - 0.02, o.y + 0.96, -tief - 0.022, gx + 0.02, o.y + 1.16, -tief - 0.010),
+      kasten(math.min(gx, gx - d * 0.12), o.y + 1.04, -tief - 0.014, math.max(gx, gx - d * 0.12), o.y + 1.065, -tief + 0.02))))
+    // ein Tritt aus Blech unten
+    dazu(s, "${name} beschlag", "zink", um(kasten(x - bb * 0.42, o.y + 0.06, -tief - 0.022, x + bb * 0.42, o.y + 0.28, -tief - 0.014)))
+  }
+}
+
+fn fassade(s, um, l, h, dick, mat, oeff, name = "wand", h2 = nil) {
+  dazu(s, name, mat, um(wand(l, h, [[o.x, o.y, o.b, o.h] for o in oeff], dick, h2)))
+  for o in oeff {
+    if o.art == "fenster" { fenster(s, um, o.get("name", "fenster"), o, dick) }
+    if o.art == "tuer" { tuer(s, um, o.get("name", "eingang"), o, dick) }
+  }
+}
+
+/// eine halbrunde Dachrinne entlang x
+fn rinne(s, x0, x1, y, z, aus) {
+  let p = []
+  for k in 0..7 { p.push([0.075 * math.cos_deg(180.0 + 30.0 * k), 0.075 * math.sin_deg(180.0 + 30.0 * k)]) }
+  for k in 0..7 { p.push([0.062 * math.cos_deg(360.0 - 30.0 * k), 0.062 * math.sin_deg(360.0 - 30.0 * k)]) }
+  dazu(s, "rinne", "zink", geom.extrude(p, x1 - x0).rotate_y(90).move((x0 + x1) / 2, y, z + aus * 0.076))
+}
+
+/// ein Fallrohr von y1 hinab bis y0, an der Wand mit Schellen
+fn fallrohr(s, x, z, y0, y1) {
+  dazu(s, "fallrohr", "zink", geom.cylinder(0.05, y1 - y0, 10).move(x, y0, z))
+  let y = y0 + 0.6
+  while y < y1 - 0.3 {
+    dazu(s, "fallrohr", "zink", geom.cylinder(0.06, 0.03, 10).move(x, y, z))
+    y += 1.9
+  }
+}
+
+fn traeger(b, h, steg, flansch) {
+  let x = b / 2
+  let y = h / 2
+  let t = steg / 2
+  return [[-x, -y], [x, -y], [x, -y + flansch], [t, -y + flansch], [t, y - flansch], [x, y - flansch], [x, y], [-x, y], [-x, y - flansch], [-t, y - flansch], [-t, -y + flansch], [-x, -y + flansch]]
+}
+
+/// ein Stück Träger von a nach b (Punkte), profil wie traeger, die Höhe des Profils nach oben
+fn balken(profil, a, b) { return geom.sweep(profil, [a, b]) }
+
+fn leuchte(s, x, y, z, l, quer = false) {
+  let g = geom.merge(geom.box(0.14, 0.05, l).move(0, -0.05, 0), geom.box(0.16, 0.04, 0.05).move(0, -0.09, l / 2 + 0.025), geom.box(0.16, 0.04, 0.05).move(0, -0.09, -l / 2 - 0.025))
+  let r = geom.box(0.09, 0.036, l).move(0, -0.086, 0)
+  if quer {
+    g = g.rotate_y(90)
+    r = r.rotate_y(90)
+  }
+  dazu(s, "leuchte wanne", "stahl_weiss", g.move(x, y, z))
+  dazu(s, "leuchte roehre", "leuchte", r.move(x, y, z))
+}
+
+/// eine Lampe an der Wand, über einer Tür: ein Kasten mit hellem Glas (im Bezug der Wand, außen z = 0)
+fn wandlampe(s, um, x, y) {
+  dazu(s, "wandlampe", "stahl_dunkel", um(kasten(x - 0.16, y, 0.0, x + 0.16, y + 0.14, 0.10)))
+  dazu(s, "wandlampe glas", "leuchte", um(kasten(x - 0.13, y - 0.03, 0.02, x + 0.13, y, 0.09)))
+}
+
+fn ziffer(t, hoch, dick) {
+  let m = geom.text(t, "Inter SemiBold", hoch, dick).m
+  let b = m.bounds()
+  return m.move(-b.center.x, 0, 0)
+}
+
+/// ein Feuerlöscher mit seinem Schild darüber (im Bezug der Wand, außen z = 0: der Raum liegt bei +z)
+/// tief: so weit hinter z = 0 liegt die Wand, an der das Schild hängt
+fn loescher(s, um, x, tief = 0.0) {
+  dazu(s, "loescher", "stahl_rot", um(geom.merge(geom.cylinder(0.085, 0.50, 12).move(x, 0.75, 0.10), geom.cone(0.085, 0.07, 12, 0.03).move(x, 1.25, 0.10))))
+  dazu(s, "loescher kopf", "stahl_dunkel", um(geom.merge(geom.cylinder(0.028, 0.06, 8).move(x, 1.32, 0.10), kasten(x - 0.02, 1.34, 0.09, x + 0.12, 1.365, 0.11), kasten(x - 0.03, 1.1, 0.0, x + 0.03, 1.14, 0.016))))
+  dazu(s, "loescher schild", "farbe_rot", um(kasten(x - 0.11, 1.75, -tief, x + 0.11, 1.97, 0.008)))
+}

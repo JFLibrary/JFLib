@@ -1,0 +1,126 @@
+// (Munster) Der T-90M, das Laufwerk: Laufrolle, Leitrad, Triebrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem eigenen Bezug
+// (PANZER.md).  Wanne: t_90m_wanne.jfs, Turm und Rohr: t_90m_turm.jfs, die Wracks: t_90m_wrack.jfs.
+
+let w = import("panzer_werkzeug.jfs")
+let M = import("t_90m_masse.jfs")
+
+let teil = w.teil
+let kiste = w.kiste
+let zy = w.zy
+let um_x = w.um_x
+let kranz_x = w.kranz_x
+let kreis = w.kreis
+
+let TARN = "t_90m_tarn"
+let GRUEN = "t_90m_gruen_lack"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let KETTE = "t_90m_kette"
+let GUMMI = "t_90m_gummi"
+let REIFEN = "panzer_gummi"
+
+/// eine Hälfte einer Doppelrolle, außen bei x = 0,045 bis 0,205 (die innere ist ihr Spiegelbild): der Reifen auf der gepressten Scheibe
+fn _haelfte(n, gummi, rippen) {
+  let t = []
+  let r = M.ROLLE_R
+  if gummi { t.push(teil(um_x([[0.318, 0.050], [r - 0.010, 0.050], [r, 0.060], [r, 0.196], [r - 0.010, 0.206], [0.318, 0.206]], n, 40), REIFEN, "reifen")) }
+  t.push(teil(um_x([[0.0, 0.056], [0.150, 0.056], [0.262, 0.074], [0.288, 0.052], [0.320, 0.052], [0.320, 0.204], [0.304, 0.204], [0.290, 0.194], [0.272, 0.130], [0.214, 0.112], [0.158, 0.126], [0.0, 0.126]], n, 28), GRUEN, "scheibe"))
+  if rippen {
+    // (acht gepresste Rippen von der Nabe zum Rand, dazwischen die Mulden)
+    let ri = []
+    for k in 0..8 { ri.push(geom.extrude([[0.120, 0.100], [0.272, 0.112], [0.296, 0.150], [0.296, 0.190], [0.262, 0.172], [0.150, 0.146]], 0.040).rotate_y(-90).rotate_z(-90).rotate_x(45 * k)) }
+    t.push(teil(geom.merge(ri), GRUEN, "rippen"))
+  }
+  return t
+}
+
+/// eine Laufrolle: zwei Hälften, außen die Nabe mit der gewölbten Kappe und ihren Schrauben
+fn laufrad(art = "a", gummi = true) {
+  let t = _haelfte(40, gummi, true)
+  for p in _haelfte(24, gummi, false) { t.push(teil(p.m.mirror("x"), p.mat, p.name)) }
+  t.push(teil(um_x([[0, 0.110], [0.128, 0.110], [0.128, 0.152], [0.118, 0.164], [0.092, 0.170], [0.086, 0.200], [0.066, 0.216], [0, 0.222]], 24, 35), GRUEN, "nabe"))
+  t.push(teil(kranz_x(10, 0.106, 0.164, 0.010, 0.012), STAHL, "muttern"))
+  t.push(teil(um_x([[0, 0.218], [0.020, 0.218], [0.020, 0.230], [0, 0.231]], 6), STAHL, "kappe"))
+  t.push(teil(um_x([[0, -0.262], [0.050, -0.262], [0.050, 0.11], [0, 0.11]], 14, 30), STAHL, "achse"))
+  return [teil(p.m, p.mat, "laufrad ${art} ${p.name}") for p in t]
+}
+
+/// das Leitrad vorn: zwei gegossene Scheiben mit acht Fenstern, ohne Gummi
+fn leitrad(gummi = true) {
+  let t = []
+  let r = M.LEIT_R
+  let fenster = []
+  for k in 0..8 { fenster.push(kreis(0.152 * math.cos_deg(45 * k + 22.5), 0.152 * math.sin_deg(45 * k + 22.5), 0.036, 10)) }
+  let s = geom.region([kreis(0, 0, r - 0.030, 32)] + fenster, 0.036, {bevel: 0.006}).rotate_y(90)
+  let kranz = um_x([[r - 0.036, 0.052], [r, 0.052], [r, 0.170], [r - 0.008, 0.180], [r - 0.036, 0.180]], 32, 40)
+  t.push(teil(geom.merge(s.move(0.112, 0, 0), kranz, s.mirror("x").move(-0.112, 0, 0), kranz.mirror("x")), GRUEN, "scheiben"))
+  t.push(teil(um_x([[0, -0.145], [0.098, -0.145], [0.098, 0.150], [0.088, 0.172], [0.060, 0.180], [0.050, 0.196], [0, 0.200]], 24, 35), GRUEN, "nabe"))
+  t.push(teil(kranz_x(8, 0.074, 0.174, 0.009, 0.010), STAHL, "nabenschrauben"))
+  t.push(teil(um_x([[0, -0.34], [0.064, -0.34], [0.064, 0.10], [0, 0.10]], 16, 30), STAHL, "achse"))
+  return [teil(p.m, p.mat, "leitrad ${p.name}") for p in t]
+}
+
+/// das Triebrad hinten: zwei Kränze mit zwölf Zähnen (sie greifen neben den Gliedern zwischen die Verbinder), die Trommel, außen die Nabe
+fn treibrad() {
+  let t = []
+  let z = M.ZAEHNE
+  let um = []
+  for k in 0..z {
+    let a = 360.0 * k / z
+    for q in [[0.262, -15.0], [0.264, -9.6], [0.300, -6.2], [0.334, -3.8], [0.340, -1.8], [0.340, 1.8], [0.334, 3.8], [0.300, 6.2], [0.264, 9.6]] {
+      um.push([q[0] * math.cos_deg(a + q[1]), q[0] * math.sin_deg(a + q[1])])
+    }
+  }
+  let loch = []
+  for k in 0..6 { loch.push(kreis(0.208 * math.cos_deg(60 * k + 30), 0.208 * math.sin_deg(60 * k + 30), 0.026, 10)) }
+  let kranz = geom.region([um, kreis(0, 0, 0.140, 28)] + loch, 0.028, {bevel: 0.004}).rotate_y(90)
+  t.push(teil(geom.merge(kranz.move(0.232, 0, 0), kranz.mirror("x").move(-0.232, 0, 0)), STAHL, "kranz"))
+  t.push(teil(um_x([[0, -0.34], [0.140, -0.34], [0.140, -0.26], [0.176, -0.256], [0.176, 0.240], [0, 0.240]], 30, 30), GRUEN, "trommel"))
+  t.push(teil(kranz_x(12, 0.160, 0.258, 0.011, 0.014), STAHL, "kranzmuttern"))
+  t.push(teil(um_x([[0, 0.230], [0.182, 0.230], [0.182, 0.260], [0.134, 0.262], [0.126, 0.286], [0.100, 0.300], [0, 0.306]], 30, 35), GRUEN, "nabe"))
+  t.push(teil(kranz_x(8, 0.066, 0.302, 0.009, 0.010), STAHL, "nabenschrauben"))
+  return [teil(p.m, p.mat, "treibrad ${p.name}") for p in t]
+}
+
+/// die Stützrolle: eine einzelne Scheibe unter der inneren Hälfte der Kette, auf einem Arm an der Wanne
+fn stuetzrolle(gummi = true) {
+  let t = []
+  let r = 0.100
+  if gummi { t.push(teil(um_x([[0.072, -0.205], [r - 0.006, -0.205], [r, -0.199], [r, -0.061], [r - 0.006, -0.055], [0.072, -0.055]], 20, 40), REIFEN, "reifen")) }
+  t.push(teil(um_x([[0, -0.200], [0.076, -0.200], [0.076, -0.058], [0.054, -0.060], [0.046, -0.044], [0, -0.042]], 18, 30), GRUEN, "scheibe"))
+  t.push(teil(um_x([[0, -0.36], [0.050, -0.36], [0.050, -0.250], [0.026, -0.240], [0.026, -0.10], [0, -0.10]], 12, 30), STAHL, "achse"))
+  return [teil(p.m, p.mat, "stuetzrolle ${p.name}") for p in t]
+}
+
+/// ein Kettenglied: der gegossene Körper mit Stollen in Pfeilform außen und dem Führungszahn innen, zwei Bolzen, außen die Verbinder über der
+/// Fuge zum Glied davor
+fn glied(gummi = true) {
+  let T = M.TEILUNG
+  let B = 0.290
+  let t = []
+  let k = []
+  // (innen ein wenig hohl: ein Glied liegt als Sehne um Laufrollen und Leitrad)
+  k.push(zy([[0.022, -0.024], [T - 0.022, -0.024], [T - 0.013, -0.014], [T - 0.013, 0.018], [T - 0.024, 0.026], [T * 0.5, 0.013], [0.024, 0.026], [0.013, 0.018], [0.013, -0.014]], -0.222, 0.222))
+  // (die Stollen: quer an beiden Kanten, dazwischen schräg, in der Mitte offen)
+  for s in [1, -1] {
+    let st = geom.prism([[0.030, 0.050], [0.216, 0.018], [0.216, 0.042], [0.030, 0.076]], 0.024)
+    let st2 = geom.prism([[0.030, 0.106], [0.216, 0.120], [0.216, 0.146], [0.030, 0.130]], 0.024)
+    for q in [st, st2] { let m = q.move(0, -0.045, 0); k.push(s > 0 ? m : m.mirror("x")) }
+  }
+  k.push(geom.intersection(zy([[0.034, 0.02], [T - 0.034, 0.02], [T - 0.050, 0.094], [T - 0.066, 0.104], [0.066, 0.104], [0.050, 0.094]], -0.1, 0.1), geom.extrude([[-0.032, 0.0], [0.032, 0.0], [0.016, 0.104], [-0.016, 0.104]], 0.6)))
+  t.push(teil(geom.merge(k), KETTE, "koerper"))
+  t.push(teil(geom.merge([geom.cylinder(0.0150, 2 * B - 0.008, 8).rotate_z(-90).move(-B + 0.004, 0.0, z) for z in [0.028, T - 0.028]]), STAHL, "bolzen"))
+  let v = []
+  for s in [1, -1] { v.push(zy([[-0.050, -0.012], [-0.038, -0.026], [0.038, -0.026], [0.050, -0.012], [0.050, 0.012], [0.038, 0.026], [-0.038, 0.026], [-0.050, 0.012]], s > 0 ? 0.228 : -B, s > 0 ? B : -0.228)) }
+  t.push(teil(geom.merge(v), KETTE, "verbinder"))
+  return [teil(p.m, p.mat, "kette ${p.name}") for p in t]
+}
+
+/// der Schwingarm: vom Drehpunkt (einem Drehstab) schräg nach hinten unten zur Achse der Rolle
+fn schwinge() {
+  let arm = geom.merge(
+    um_x([[0, -0.090], [0.090, -0.090], [0.090, 0.030], [0.076, 0.040], [0, 0.040]], 20),
+    um_x([[0, -0.034], [0.066, -0.034], [0.066, 0.038], [0, 0.038]], 18).move(0, 0, -M.ARM),
+    zy([[-M.ARM, -0.056], [0, -0.078], [0, 0.078], [-M.ARM, 0.056]], -0.030, 0.028))
+  return [teil(arm, GRUEN, "schwinge arm")]
+}

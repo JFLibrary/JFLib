@@ -1,0 +1,180 @@
+// kraut -- (engine wave 1) what grows on the ground as fields (render3d's plants): the small plants' meshes, made here blade by blade, and the
+// mask that says where nothing grows and what vehicles have trodden flat
+//
+//   halme, blume, busch   a tuft of grass, a flower on its stalks, a small bush of heather: the foot at y = 0, +y up
+//   Maske                 a sample a metre over the training area: the share that grows, how flat it lies; its changed rectangles
+
+use alloc::vec::Vec;
+
+use base::rng::Pcg32;
+use game2_core::munster::{self, Gelaende, HALB};
+use physics::math::{sincos, sqrt};
+use render3d::{MeshData, MeshId, PlantMask, Renderer, Scene};
+
+#[derive(Default)]
+struct Netz {
+    p: Vec<[f32; 3]>,
+    n: Vec<[f32; 3]>,
+    uv: Vec<[f32; 2]>,
+    i: Vec<u32>,
+}
+
+impl Netz {
+    fn hoch(self, r: &mut Renderer) -> gpu::Result<MeshId> {
+        r.add_mesh(&MeshData { positions: &self.p, normals: &self.n, uvs: &self.uv, indices: &self.i })
+    }
+
+    /// a blade: from its foot leaning to `hin` (how far its tip goes), `hoch` high, `breit` at its foot, in so many pieces; its tip a point
+    fn halm(&mut self, fuss: [f64; 2], hin: [f64; 2], hoch: f64, breit: f64, stuecke: usize) {
+        let l = sqrt(hin[0] * hin[0] + hin[1] * hin[1]).max(1e-6);
+        let (vor, quer) = ([hin[0] / l, hin[1] / l], [-hin[1] / l, hin[0] / l]);
+        let o = self.p.len() as u32;
+        // (a number of its own for its flutter: plants.wgsl)
+        let u = (o * 37 % 64) as f32 / 64.0;
+        for s in 0..=stuecke {
+            let t = s as f64 / stuecke as f64;
+            // (it leaves the ground steeply and bends over)
+            let (weg, y) = (l * t * t, hoch * (t - 0.18 * t * t * (l / hoch).min(1.5)));
+            let (x, z) = (fuss[0] + vor[0] * weg, fuss[1] + vor[1] * weg);
+            let steig = 2.0 * l * t / hoch;
+            let m = sqrt(1.0 + steig * steig);
+            // (its upper face: up where it lies, outwards where it stands)
+            let n = [-(vor[0] / m) as f32 * 0.35, 0.8, -(vor[1] / m) as f32 * 0.35];
+            let b = breit * (1.0 - 0.75 * t);
+            let seiten: &[f64] = if s == stuecke { &[0.0] } else { &[-0.5, 0.5] };
+            for q in seiten {
+                self.p.push([(x + quer[0] * b * q) as f32, y as f32, (z + quer[1] * b * q) as f32]);
+                self.n.push(n);
+                self.uv.push([u, t as f32]);
+            }
+        }
+        for s in 0..stuecke as u32 {
+            let a = o + 2 * s;
+            if s + 1 == stuecke as u32 {
+                self.i.extend([a, a + 1, a + 2]);
+            } else {
+                self.i.extend([a, a + 1, a + 2, a + 1, a + 3, a + 2]);
+            }
+        }
+    }
+}
+
+/// a tuft of `zahl` blades within `weit` metres, `hoch` high
+pub fn halme(r: &mut Renderer, zahl: usize, weit: f64, hoch: f64, breit: f64, stuecke: usize, samen: u64) -> gpu::Result<MeshId> {
+    let mut w = Pcg32::derive(samen, 41);
+    let mut m = Netz::default();
+    for k in 0..zahl {
+        let (s, c) = sincos((k as f64 + 0.8 * w.f64()) * 2.399_963);
+        let d = weit * sqrt((k as f64 + 0.5) / zahl as f64);
+        let neig = 0.18 + 0.5 * d / weit + 0.35 * w.f64();
+        let (s2, c2) = sincos((w.f64() - 0.5) * 1.6);
+        let hin = [(c * c2 - s * s2) * neig * hoch, (s * c2 + c * s2) * neig * hoch];
+        m.halm([c * d, s * d], hin, hoch * (0.6 + 0.4 * w.f64()), breit * (0.75 + 0.5 * w.f64()), stuecke);
+    }
+    m.hoch(r)
+}
+
+/// the heads of `zahl` flowers on their stalks: a rosette of petals each, `gross` across (the stalks are blades of grass: halme)
+pub fn blueten(r: &mut Renderer, zahl: usize, weit: f64, hoch: f64, gross: f64, blaetter: usize, samen: u64) -> gpu::Result<(MeshId, MeshId)> {
+    let mut w = Pcg32::derive(samen, 42);
+    let (mut kopf, mut stiel) = (Netz::default(), Netz::default());
+    for k in 0..zahl {
+        let (s, c) = sincos(k as f64 * 2.399_963 + w.f64());
+        let d = weit * sqrt((k as f64 + 0.3) / zahl as f64);
+        let y = hoch * (0.65 + 0.35 * w.f64());
+        let hin = [0.2 * c * y, 0.2 * s * y];
+        stiel.halm([c * d, s * d], hin, y, 0.008, 2);
+        let mitte = [c * d + hin[0], y * 0.97, s * d + hin[1]];
+        let o = kopf.p.len() as u32;
+        // (a shallow cup, leaning outwards a little)
+        kopf.p.push([mitte[0] as f32, (mitte[1] - 0.10 * gross) as f32, mitte[2] as f32]);
+        kopf.n.push([0.0, 1.0, 0.0]);
+        kopf.uv.push([0.0, 1.0]);
+        for b in 0..2 * blaetter {
+            let (sn, cs) = sincos(b as f64 * core::f64::consts::PI / blaetter as f64);
+            let rad = 0.5 * gross * if b % 2 == 0 { 1.0 } else { 0.62 };
+            let p = [mitte[0] + cs * rad, mitte[1] + 0.12 * gross + 0.25 * rad * (cs * c + sn * s), mitte[2] + sn * rad];
+            kopf.p.push(p.map(|v| v as f32));
+            kopf.n.push([cs as f32 * 0.3, 0.95, sn as f32 * 0.3]);
+            kopf.uv.push([1.0, 1.0]);
+        }
+        for b in 0..2 * blaetter as u32 {
+            kopf.i.extend([o, o + 1 + (b + 1) % (2 * blaetter as u32), o + 1 + b]);
+        }
+    }
+    Ok((kopf.hoch(r)?, stiel.hoch(r)?))
+}
+
+/// the mask of the training area: a sample a metre (its row: z), the share that grows and how flat it lies
+pub struct Maske {
+    n: usize,
+    d: Vec<[u8; 2]>,
+    /// the samples that changed: [x, z, x, z) of one rectangle
+    neu: Option<[usize; 4]>,
+}
+
+impl Maske {
+    pub fn neu(g: &Gelaende) -> Maske {
+        let n = munster::N;
+        let mut d = Vec::with_capacity(n * n);
+        for k in 0..n {
+            for i in 0..n {
+                let (x, z) = (i as f64 - HALB, k as f64 - HALB);
+                // (a little beyond the slabs' edge too: nothing grows through a joint)
+                let beton = [(0.0, 0.0), (0.9, 0.0), (-0.9, 0.0), (0.0, 0.9), (0.0, -0.9)].iter().any(|(a, b)| g.beton_da(x + a, z + b));
+                let wald = munster::wald(x, z);
+                let v = if beton { 0.0 } else { 1.0 - 0.8 * munster::stufe(0.55, 0.9, wald) };
+                // (mown where men look after it)
+                let platz = (x.abs() < 345.0 && (z - 830.0).abs() < 165.0) || ((x - 520.0).abs() < 140.0 && (z - 800.0).abs() < 130.0);
+                d.push([(255.0 * v * if platz { 0.35 } else { 1.0 }) as u8, if platz { 150 } else { 0 }]);
+            }
+        }
+        let mut m = Maske { n, d, neu: None };
+        // the buildings: nothing under them
+        for b in &g.bauten {
+            let r = match b.art {
+                "halle" | "hangar" => 16.0,
+                "kaserne" => 12.0,
+                "findling" | "igel" => 1.2,
+                "lampe" | "bahnschild" | "windsack" => 0.6,
+                _ => 8.0,
+            };
+            m.setzen(b.ort.x, b.ort.z, r, |q| q[0] = 0);
+        }
+        m.neu = None;
+        m
+    }
+
+    /// `f` on every sample within r of a place
+    pub fn setzen(&mut self, x: f64, z: f64, r: f64, f: impl Fn(&mut [u8; 2])) {
+        let i = |v: f64| (v + HALB).clamp(0.0, (self.n - 1) as f64);
+        let (x0, x1, z0, z1) = ((i(x - r) + 0.999) as usize, i(x + r) as usize, (i(z - r) + 0.999) as usize, i(z + r) as usize);
+        for k in z0..=z1 {
+            for j in x0..=x1 {
+                let (a, b) = (j as f64 - HALB - x, k as f64 - HALB - z);
+                if a * a + b * b <= r * r {
+                    let q = &mut self.d[k * self.n + j];
+                    let alt = *q;
+                    f(q);
+                    if *q != alt {
+                        self.neu = Some(self.neu.map_or([j, k, j + 1, k + 1], |n| [n[0].min(j), n[1].min(k), n[2].max(j + 1), n[3].max(k + 1)]));
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn anfangs(&self, s: &mut Scene) -> gpu::Result<()> {
+        s.set_plant_mask(Some(&PlantMask::new([-HALB, -HALB], 1.0, self.n as u32, self.n as u32, &self.d)))
+    }
+
+    /// what changed since the last time, into the scene
+    pub fn nachsenden(&mut self, s: &mut Scene) -> gpu::Result<()> {
+        let Some([x0, z0, x1, z1]) = self.neu.take() else { return Ok(()) };
+        let mut v = Vec::with_capacity((x1 - x0) * (z1 - z0));
+        for k in z0..z1 {
+            v.extend_from_slice(&self.d[k * self.n + x0..k * self.n + x1]);
+        }
+        s.update_plant_mask([x0 as u32, z0 as u32], [(x1 - x0) as u32, (z1 - z0) as u32], &v)
+    }
+}

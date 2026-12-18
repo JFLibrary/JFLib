@@ -1,0 +1,53 @@
+// (Munster) Die Maße des Leopard 2 A7V: was PANZER.md für jeden Panzer verlangt, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
+// Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+let NAME = "Leopard"
+
+// ---- das Laufwerk: sieben Doppelrollen je Seite, 70 cm im Durchmesser, auf 4,945 m; vier Stützrollen, das Triebrad hinten
+let ACHSEN_Z = [2.4725, 1.6483, 0.8242, 0.0, -0.8242, -1.6483, -2.4725]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.350
+let ROLLE_Y = 0.440
+let AUS = 0.17
+let EIN = 0.22
+let SPUR = 1.3925
+let ARM = 0.420
+let ARM_X = 1.055
+let ARM_Y = 0.620
+let ARM_NACH = [1, 1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 82 Glieder zu 183 mm, 635 mm breit, mit Gummipolstern
+let GLIEDER = 82
+let TEILUNG = 0.183
+let KETTENBREITE = 0.635
+let BOLZEN_Y = 0.055
+let AUF_ROLLE = 0.035
+let DURCHHANG = 0.010
+let ZAEHNE = 12
+let TRIEB = [-3.200, 0.800]
+let LEIT = [3.100, 0.830]
+let LEIT_R = 0.300
+let STUETZROLLEN = [[2.060, 1.000, 0.100], [0.412, 1.000, 0.100], [-0.412, 1.000, 0.100], [-2.060, 1.000, 0.100]]
+
+// ---- Wanne, Turm, Rohr
+let DACH = 1.680
+let TURM_Z = 0.050
+let ZAPFEN = [0.380, 0.900]
+let MUENDUNG = 6.050
+let RUECKLAUF = 0.340
+let KUPPEL = [-0.620, -0.450]
+let KUPPEL_Y = 0.965
+let LUKE = [-0.990, 0.970, -0.450, 90, 105]
+let ANTENNEN = [[1.020, 0.905, -2.130], [-1.020, 0.905, -2.130]]
+let ANTENNEN_AM_TURM = true
+let SEHSCHLITZ = [-0.600, 1.675, 2.326]
+let OPTIK = [-0.760, 0.610, 0.150]
+let TURM_MG = [0.235, 0.060, 0.690]
+let BUG_MG = nil
+let WANNE_MITTE = [0.0, 1.115, -0.110]
+let WANNE_HALB = [1.900, 0.565, 3.780]
+let TURM_MITTE = [0.0, 0.480, -0.420]
+let TURM_HALB = [1.500, 0.400, 2.350]
+
+// ---- nur für das Modell: die Mitte der beiden Zahnkränze neben der Mitte der Kette
+let KRANZ = 0.284

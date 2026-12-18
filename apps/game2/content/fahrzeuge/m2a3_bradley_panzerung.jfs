@@ -1,0 +1,71 @@
+// (Munster) Panzerung und innere Teile des M2A3 Bradley (PANZER.md), in Millimetern: Aluminium (5083, 7039) auf Stahl umgerechnet, dazu die
+// angeschraubten Stahlplatten; senkrecht zur Fläche.  Öffentlich ist: rundum gegen 14,5 mm, mit der Zusatzpanzerung gegen 30-mm-Geschosse von vorn,
+// Titan auf dem Turmdach.  Die reaktiven Kacheln hat dieser nicht.
+let KOERPER = [
+  // die Wanne zwischen den Ketten
+  {gruppe: "wanne", art: "zy", von: -0.915, bis: 0.915, punkte: [[-2.900, 0.420], [2.300, 0.420], [3.060, 0.820], [3.300, 1.040], [3.300, 1.130], [1.500, 1.950], [-3.060, 1.950], [-3.060, 0.520]],
+   platten: ["Wannenboden", "Unterbug", "Bugnase", "Bugnase", "Bugplatte", "Wannendach", "Heck", "Heck unten"], dicke: [20, 45, 50, 50, 45, 15, 18, 18], seite: 30, seitenname: "untere Wannenseite"},
+  // die Nase über die ganze Breite
+  {gruppe: "wanne", art: "zy", von: -1.500, bis: 1.500, punkte: [[2.960, 1.110], [3.040, 1.010], [3.270, 0.975], [3.300, 1.040], [3.300, 1.130], [2.960, 1.285]],
+   platten: ["Kettenraum", "Kettenraum", "Bugnase", "Bugnase", "Bugplatte", "Kettenraum"], dicke: [10, 10, 50, 50, 45, 10], seite: 35, seitenname: "Bugnase"},
+  // die Flanken: unten die Schürzen (mit der Wannenseite dahinter), darüber der Panzerkasten mit seinen Platten, oben geneigt in zwei Stufen
+  {gruppe: "wanne", art: "zy", von: -1.758, bis: 1.758, punkte: [[-3.034, 1.020], [-2.760, 0.900], [-2.420, 0.760], [2.130, 0.760], [2.974, 1.140], [2.974, 1.205], [-3.034, 1.205]],
+   platten: ["Kettenraum", "Kettenraum", "Kettenraum", "Kettenraum", "Kettenraum", "Kettenkasten", "Kettenraum"], dicke: [5, 5, 5, 5, 5, 10, 5], seite: 38, seitenname: "Schürze und Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.776, bis: 1.776, punkte: [[-3.040, 1.205], [2.980, 1.205], [2.980, 1.260], [2.321, 1.560], [-3.040, 1.560]],
+   platten: ["Kettenkasten", "Seitenpanzer vorn", "Bugplatte", "Kettenkasten", "Seitenpanzer hinten"], dicke: [10, 45, 45, 10, 25], seite: 42, seitenname: "Seitenpanzer"},
+  {gruppe: "wanne", art: "zy", von: -1.715, bis: 1.715, punkte: [[-3.040, 1.560], [2.321, 1.560], [1.926, 1.740], [-3.040, 1.740]],
+   platten: ["Kettenkasten", "Bugplatte", "Kettenkasten", "Seitenpanzer hinten"], dicke: [10, 45, 12, 25], seite: 44, seitenname: "oberer Seitenpanzer"},
+  {gruppe: "wanne", art: "zy", von: -1.635, bis: 1.635, punkte: [[-3.040, 1.740], [1.926, 1.740], [1.500, 1.934], [-3.040, 1.934]],
+   platten: ["Kettenkasten", "Bugplatte", "Wannendach", "Seitenpanzer hinten"], dicke: [10, 45, 15, 25], seite: 44, seitenname: "oberer Seitenpanzer"},
+  // hinten die Rampe und die Staukästen
+  {gruppe: "wanne", art: "zy", von: -0.815, bis: 0.815, punkte: [[-3.190, 0.660], [-3.072, 0.620], [-3.072, 1.880], [-3.190, 1.845]],
+   platten: ["Heckrampe", "Heckrampe", "Heckrampe", "Heckrampe"], dicke: [8, 6, 8, 14], seite: 10, seitenname: "Heckrampe"},
+  {gruppe: "wanne", art: "zy", von: 0.910, bis: 1.560, punkte: [[-3.190, 1.245], [-3.060, 1.245], [-3.060, 1.905], [-3.120, 1.905], [-3.190, 1.805]],
+   platten: ["Staukasten", "Staukasten", "Staukasten", "Staukasten", "Staukasten"], dicke: [4, 4, 4, 5, 6], seite: 4, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: -1.560, bis: -0.910, punkte: [[-3.190, 1.245], [-3.060, 1.245], [-3.060, 1.905], [-3.120, 1.905], [-3.190, 1.805]],
+   platten: ["Staukasten", "Staukasten", "Staukasten", "Staukasten", "Staukasten"], dicke: [4, 4, 4, 5, 6], seite: 4, seitenname: "Staukasten"},
+  // der Turm: der Kranz, der Körper hinten, die Mitte hinter der Blende, die geneigten Wangen in Scheiben
+  {gruppe: "turm", art: "xz", von: -0.020, bis: 0.085, punkte: [[-0.640, -0.800], [0.640, -0.800], [0.800, -0.640], [0.800, 0.640], [0.640, 0.800], [-0.640, 0.800], [-0.800, 0.640], [-0.800, -0.640]],
+   platten: ["Turmkranz", "Turmkranz", "Turmkranz", "Turmkranz", "Turmkranz", "Turmkranz", "Turmkranz", "Turmkranz"], dicke: [25, 25, 25, 30, 30, 30, 25, 25], seite: 10, seitenname: "Turmkranz"},
+  {gruppe: "turm", art: "xz", von: 0.085, bis: 0.640, punkte: [[-0.720, -0.935], [0.720, -0.935], [0.970, -0.630], [0.965, 0.160], [-0.965, 0.160], [-0.985, -0.630]],
+   platten: ["Turmheck", "Turmheck", "Turmseite", "Turmfront", "Turmseite", "Turmheck"], dicke: [25, 28, 35, 30, 40, 28], seite: 15, seitenname: "Turmdach"},
+  {gruppe: "turm", art: "zy", von: -0.275, bis: 0.275, punkte: [[0.100, 0.085], [0.550, 0.085], [0.550, 0.640], [0.100, 0.640]],
+   platten: ["Turmboden", "Turmfront", "Turmdach", "Turmfront"], dicke: [10, 35, 15, 20], seite: 20, seitenname: "Turmwange"},
+  {gruppe: "turm", art: "zy", von: 0.275, bis: 0.450, punkte: [[0.100, 0.085], [1.068, 0.085], [0.528, 0.640], [0.100, 0.640]],
+   platten: ["Turmboden", "Turmwange", "Turmdach", "Turmfront"], dicke: [10, 42, 15, 20], seite: 40, seitenname: "Turmwange"},
+  {gruppe: "turm", art: "zy", von: -0.450, bis: -0.275, punkte: [[0.100, 0.085], [1.068, 0.085], [0.528, 0.640], [0.100, 0.640]],
+   platten: ["Turmboden", "Turmwange", "Turmdach", "Turmfront"], dicke: [10, 42, 15, 20], seite: 40, seitenname: "Turmwange"},
+  {gruppe: "turm", art: "zy", von: 0.450, bis: 0.680, punkte: [[0.100, 0.085], [0.933, 0.085], [0.393, 0.640], [0.100, 0.640]],
+   platten: ["Turmboden", "Turmwange", "Turmdach", "Turmfront"], dicke: [10, 42, 15, 20], seite: 40, seitenname: "Turmwange"},
+  {gruppe: "turm", art: "zy", von: -0.680, bis: -0.450, punkte: [[0.100, 0.085], [0.933, 0.085], [0.393, 0.640], [0.100, 0.640]],
+   platten: ["Turmboden", "Turmwange", "Turmdach", "Turmfront"], dicke: [10, 42, 15, 20], seite: 40, seitenname: "Turmwange"},
+  {gruppe: "turm", art: "zy", von: 0.680, bis: 0.920, punkte: [[0.100, 0.085], [0.755, 0.085], [0.215, 0.640], [0.100, 0.640]],
+   platten: ["Turmboden", "Turmwange", "Turmdach", "Turmfront"], dicke: [10, 42, 15, 20], seite: 40, seitenname: "Turmwange"},
+  {gruppe: "turm", art: "zy", von: -0.920, bis: -0.680, punkte: [[0.100, 0.085], [0.755, 0.085], [0.215, 0.640], [0.100, 0.640]],
+   platten: ["Turmboden", "Turmwange", "Turmdach", "Turmfront"], dicke: [10, 42, 15, 20], seite: 40, seitenname: "Turmwange"},
+  // auf ihm das Visier des Richtschützen und der Kopf des Kommandanten, hinten der Schild um das Gepäck
+  {gruppe: "turm", art: "zy", von: 0.195, bis: 0.700, punkte: [[0.080, 0.640], [0.620, 0.640], [0.620, 0.985], [0.580, 1.020], [0.210, 1.020], [0.080, 0.900]],
+   platten: ["Visier", "Visierfenster", "Visier", "Visier", "Visier", "Visier"], dicke: [15, 6, 10, 10, 12, 12], seite: 12, seitenname: "Visier"},
+  {gruppe: "turm", art: "xz", von: 0.640, bis: 1.230, punkte: [[-0.530, -0.915], [-0.410, -0.915], [-0.320, -0.825], [-0.320, -0.705], [-0.410, -0.615], [-0.530, -0.615], [-0.620, -0.705], [-0.620, -0.825]],
+   platten: ["Rundblickvisier", "Rundblickvisier", "Rundblickvisier", "Rundblickvisier", "Rundblickvisier", "Rundblickvisier", "Rundblickvisier", "Rundblickvisier"], dicke: [8, 8, 8, 8, 6, 8, 8, 8], seite: 8, seitenname: "Rundblickvisier"},
+  {gruppe: "turm", art: "xz", von: 0.130, bis: 0.500, punkte: [[-1.110, -0.852], [-0.990, -0.990], [-0.540, -1.292], [0.000, -1.400], [0.540, -1.292], [0.990, -0.990], [1.110, -0.852]],
+   platten: ["Turmschild", "Turmschild", "Turmschild", "Turmschild", "Turmschild", "Turmschild", "Turmschild"], dicke: [6, 6, 6, 6, 6, 6, 2], seite: 2, seitenname: "Turmschild"},
+  // die Walze, die den Schlitz schließt, davor die Blende
+  {gruppe: "rohr", art: "zy", von: -0.268, bis: 0.268, punkte: [[-0.200, -0.180], [0.200, -0.180], [0.262, -0.070], [0.262, 0.070], [0.200, 0.180], [-0.200, 0.180]],
+   platten: ["Blende", "Blende", "Blende", "Blende", "Blende", "Blende"], dicke: [20, 40, 45, 40, 20, 15], seite: 25, seitenname: "Blende"},
+  {gruppe: "rohr", art: "zy", von: -0.262, bis: 0.150, punkte: [[0.220, -0.155], [0.360, -0.155], [0.412, -0.100], [0.412, 0.092], [0.350, 0.150], [0.220, 0.150]],
+   platten: ["Blende", "Blende", "Blende", "Blende", "Blende", "Blende"], dicke: [20, 35, 40, 35, 20, 15], seite: 25, seitenname: "Blende"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.880, 0.500, 1.250], hi: [0.020, 1.500, 2.340]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.800, 0.780, 2.400], hi: [0.800, 1.240, 2.920]},
+  {name: "tank", gruppe: "wanne", lo: [0.950, 1.240, -0.700], hi: [1.420, 1.540, 0.700]},
+  {name: "tank", gruppe: "wanne", lo: [-0.860, 0.450, -0.300], hi: [0.400, 0.640, 0.850]},
+  {name: "munition", gruppe: "wanne", lo: [0.520, 0.580, -2.700], hi: [0.860, 0.860, -1.120]},
+  {name: "munition", gruppe: "wanne", lo: [-0.860, 0.580, -2.320], hi: [-0.520, 0.860, -1.120]},
+  {name: "munition", gruppe: "wanne", lo: [0.690, 1.510, -2.660], hi: [0.860, 1.860, -1.460]},
+  {name: "munition", gruppe: "turm", lo: [-0.450, 0.110, -0.200], hi: [0.400, 0.400, 0.420]},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.710, -0.018, -0.710], hi: [0.710, 0.083, 0.710]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.110, -0.130, -0.180], hi: [0.110, 0.130, 0.350]},
+  {name: "optik", gruppe: "turm", lo: [0.230, 0.700, 0.220], hi: [0.660, 0.960, 0.580]},
+]

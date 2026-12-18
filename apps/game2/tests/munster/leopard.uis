@@ -1,0 +1,37 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (Munster) game2's window headless on the training area: the Leopard 2 (`cmd 16 2`): its seats, the sight that measures the distance, its
+# gun; a shell into its neighbour wakes the crews where they stand, the hit is told
+click "Truppenübungsplatz Munster"
+wait 9000
+cmd 16 2
+wait 600
+expect text:"[E]  In den Leopard 2 steigen" exists
+key e
+wait 1500
+expect text:"F3  Kommandant" exists
+key f1
+wait 1200
+expect text:"W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen" exists
+shot build/leopard_fahrer.png
+key f2
+wait 1200
+expect text:"1  120-mm-Kanone" exists
+shot build/leopard_optik_1.png
+keydown a
+wait 5900
+keyup a
+keydown s
+wait 700
+keyup s
+wait 800
+shot build/leopard_optik_2.png
+key f
+wait 500
+shot build/leopard_treffer.png
+key f3
+wait 2500
+shot build/leopard_danach.png
+wait 9000
+shot build/leopard_gefecht.png
+expect_nowarn

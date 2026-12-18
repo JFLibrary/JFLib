@@ -30,6 +30,8 @@ pub const EBENE_TUER: u32 = 2;
 pub const EBENE_LEUTE: u32 = 4;
 /// the car's chassis
 pub const EBENE_AUTO: u32 = 8;
+/// (Munster) the tanks' hulls, their turrets on the ground
+pub const EBENE_PANZER: u32 = 16;
 
 /// does a box [min, max] of the town touch the box around one of the exception boxes
 fn beruehrt(lo: Vec3, hi: Vec3, ohne: &[Kasten]) -> bool {

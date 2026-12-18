@@ -1,0 +1,177 @@
+// (Munster) Der Übungsplatz: die Häuser des Übungsdorfs, rohe Betonschalen mit leeren Öffnungen, in die man hineingehen kann.
+//
+//   bauen(def)        das Modell eines Hauses aus seiner Beschreibung; gibt seine Kästen [x0, y0, z0, x1, y1, z1] (womit man anstößt), die
+//                     Öffnungen frei.  Gedruckt ("KASTEN NAME [...]") mit --param kaesten=1: so stehen sie in masse.jfs
+//   def.waende        [{a: "x" | "z", c: die Mitte der Wand quer, d: ihre Dicke, von, bis: längs, y0, y1, oeff: [[Mitte, y, b, h], ...],
+//                       bruch: [[Mitte längs, y, r], ...]}]        bruch: ein ausgezacktes Loch (nicht in den Kästen)
+//   def.decken        [{x0, z0, x1, z1, y0, y1, loch: [x0, z0, x1, z1] oder nil}]
+//   def.treppen       [{x, z: die Mitte des Laufs, dreh: wohin sie steigt (0: nach -z, 90: nach -x, 180: nach +z, 270: nach +x), b, l, y0, y1, n}]
+//   def.russ          [[a, c, seite, längs, y, b, h], ...]   Rußfahnen: an der Wand a, c auf ihrer Seite (+1, -1)
+//   def.schuss        ebenso: Einschläge
+//   def.schutt        [[x, z, r, n], ...]   Haufen aus Brocken
+
+let w = import("werkzeug.jfs")
+let mat = import("material.jfs")
+let b = import("bau.jfs")
+let kasten = w.kasten
+
+fn _rund(v) { return math.round(v * 1000.0) / 1000.0 }
+
+/// nach der ersten Zahl geordnet
+fn _sortiert(l) {
+  let out = []
+  for e in l {
+    let k = len(out)
+    out.push(e)
+    while k > 0 && out[k - 1][0] > e[0] {
+      out[k] = out[k - 1]
+      k -= 1
+    }
+    out[k] = e
+  }
+  return out
+}
+
+/// die Kästen einer Wand: Pfeiler zwischen den Öffnungen, Brüstungen darunter, Stürze darüber
+fn _wandkaesten(q) {
+  let out = []
+  let dazu = fn(u0, v0, u1, v1) {
+    if u1 - u0 < 0.02 || v1 - v0 < 0.02 { return nil }
+    let a = q.c - q.d / 2
+    let e = q.c + q.d / 2
+    out.push(q.a == "x" ? [u0, v0, a, u1, v1, e] : [a, v0, u0, e, v1, u1])
+  }
+  let o = _sortiert(q.get("oeff", []))
+  let u = q.von
+  for f in o {
+    dazu(u, q.y0, f[0] - f[2] / 2, q.y1)
+    dazu(f[0] - f[2] / 2, q.y0, f[0] + f[2] / 2, f[1])
+    dazu(f[0] - f[2] / 2, f[1] + f[3], f[0] + f[2] / 2, q.y1)
+    u = f[0] + f[2] / 2
+  }
+  dazu(u, q.y0, q.bis, q.y1)
+  return out
+}
+
+fn _um(q) {
+  // die Ebene der Wand (längs, hoch) an ihren Ort; die Seite +1 ist +z bei "x", +x bei "z"
+  if q.a == "x" { return fn(m) { return m.move(0, 0, q.c) } }
+  return fn(m) { return m.mirror("x").rotate_y(90).move(q.c, 0, 0) }
+}
+
+fn _rechteck(x, y, l, h) { return [[x - l / 2, y], [x + l / 2, y], [x + l / 2, y + h], [x - l / 2, y + h]] }
+
+fn bauen(def) {
+  let s = b.neu()
+  let z = w.samen(def.name)
+  let kaesten = []
+  mat.nimm(["sichtbeton", "sichtbeton_innen", "rost", "schutt"])
+  // ---- Wände
+  for q in def.waende {
+    let c = [_rechteck((q.von + q.bis) / 2, q.y0, q.bis - q.von, q.y1 - q.y0)]
+    for o in q.get("oeff", []) { c.push(_rechteck(o[0], o[1], o[2], o[3])) }
+    for l in q.get("bruch", []) {
+      let p = []
+      let n = 13
+      for k in 0..n {
+        let r = l[2] * (k % 2 == 0 ? w.zw(z, 0.95, 1.25) : w.zw(z, 0.62, 0.85))
+        p.push([l[0] + r * math.cos_deg(360.0 * k / n), l[1] + r * 0.9 * math.sin_deg(360.0 * k / n)])
+      }
+      c.push(p)
+      // Bewehrung, die aus dem Bruch ragt, verbogen
+      for k in 0..5 {
+        let a = 360.0 * k / 5 + w.zw(z, -20, 20)
+        let o = vec(l[0] + l[2] * 1.22 * math.cos_deg(a), l[1] + l[2] * 1.1 * math.sin_deg(a), w.zw(z, -0.05, 0.05))
+        let e = vec(l[0] + l[2] * 0.55 * math.cos_deg(a + 8), l[1] + l[2] * 0.5 * math.sin_deg(a + 8), o.z + w.zw(z, -0.10, 0.22))
+        b.dazu(s, "bewehrung", "rost", _um(q)(geom.sweep(profile.circle(0.011, 5), [o, vec.lerp(o, e, 0.55) + vec(0, 0, 0.02), e])))
+      }
+    }
+    let m = geom.region(c, q.d, {rule: "evenodd"}).move(0, 0, -q.d / 2)
+    b.dazu(s, q.get("innen", false) ? "wand innen" : "wand", q.get("innen", false) ? "sichtbeton_innen" : "sichtbeton", _um(q)(m))
+    for k in _wandkaesten(q) { kaesten.push(k) }
+  }
+  // ---- Decken
+  for q in def.decken {
+    let c = [[[q.x0, -q.z1], [q.x1, -q.z1], [q.x1, -q.z0], [q.x0, -q.z0]]]
+    let l = q.get("loch", nil)
+    if l != nil {
+      c.push([[l[0], -l[3]], [l[2], -l[3]], [l[2], -l[1]], [l[0], -l[1]]])
+      for k in [[q.x0, q.z0, q.x1, l[1]], [q.x0, l[3], q.x1, q.z1], [q.x0, l[1], l[0], l[3]], [l[2], l[1], q.x1, l[3]]] {
+        if k[2] - k[0] > 0.02 && k[3] - k[1] > 0.02 { kaesten.push([k[0], q.y0, k[1], k[2], q.y1, k[3]]) }
+      }
+    } else { kaesten.push([q.x0, q.y0, q.z0, q.x1, q.y1, q.z1]) }
+    b.dazu(s, "decke", "sichtbeton_innen", geom.region(c, q.y1 - q.y0).rotate_x(-90).move(0, q.y0, 0))
+  }
+  // ---- Treppen: ein Block aus Stufen; ein Geländer aus Rohr
+  for q in def.get("treppen", []) {
+    let um = fn(m) { return m.rotate_y(q.dreh).move(q.x, q.y0, q.z) }
+    let h = q.y1 - q.y0
+    // (ein Lauf, unten hohl: Stufen auf einer schrägen Platte)
+    let p = []
+    let st = h / q.n
+    let tr = q.l / q.n
+    p.push([q.l / 2, 0.0])
+    for k in 0..q.n {
+      p.push([q.l / 2 - tr * k, st * (k + 1)])
+      p.push([q.l / 2 - tr * (k + 1), st * (k + 1)])
+    }
+    p.push([-q.l / 2, h - 0.24])
+    p.push([q.l / 2 - tr * 1.4, 0.0])
+    b.dazu(s, "treppe", "sichtbeton_innen", um(geom.extrude(p, q.b).rotate_y(-90)))
+    for k in 0..q.n {
+      let u = um(kasten(-q.b / 2, k < 3 ? 0.0 : st * (k - 2), q.l / 2 - tr * (k + 1), q.b / 2, st * (k + 1), q.l / 2 - tr * k)).bounds()
+      kaesten.push([u.min.x, u.min.y, u.min.z, u.max.x, u.max.y, u.max.z])
+    }
+    let g = q.get("gel", 1) * (q.b / 2 - 0.05)
+    let o = fn(t) { return vec(g, h * t, q.l / 2 - q.l * t) }
+    let r = []
+    for t in [0.10, 0.5, 0.92] {
+      let a = o(t)
+      r.push(geom.cylinder(0.02, 1.05, 8).move(a.x, a.y - 0.04, a.z))
+    }
+    r.push(geom.sweep(profile.circle(0.022, 8), [o(0.04) + vec(0, 1.0, 0), o(0.98) + vec(0, 1.0, 0)]))
+    r.push(geom.sweep(profile.circle(0.016, 6), [o(0.07) + vec(0, 0.55, 0), o(0.95) + vec(0, 0.55, 0)]))
+    b.dazu(s, "gelaender", "rost", um(geom.merge(r)))
+  }
+  // ---- Spuren: Ruß, Einschläge (dünne Karten, 6 mm vor der Wand)
+  let spuren = fn(name, stoff, liste) {
+    if len(liste) == 0 { return nil }
+    mat.nimm([stoff])
+    let k = w.karte(0.0015)
+    for q in liste {
+      let wand = {a: q[0], c: q[1] + q[2] * 0.0035}
+      let m = k.scale(q[5] * (w.ja(z, 0.5) ? 1.0 : -1.0), q[6], 1.0)
+      m = m.check().outward ? m : m.flip()
+      // (auf der Seite -1 liegt sie ebenso: die Karte hat zwei Seiten)
+      b.dazu(s, name, stoff, _um(wand)(m.move(q[3], q[4], 0)))
+    }
+  }
+  spuren("spur russ", "russfahne", def.get("russ", []))
+  spuren("spur schuss", "einschuesse", def.get("schuss", []))
+  // ---- Schutt: Brocken übereinander, unten die großen
+  for q in def.get("schutt", []) {
+    for k in 0..q[3] {
+      let t = float(k) / q[3]
+      let r = q[2] * math.sqrt(w.zw(z, 0, 1)) * (1.0 - 0.5 * t)
+      let a = w.zw(z, 0, 360)
+      let g = w.zw(z, 0.12, 0.34) * (1.1 - 0.5 * t)
+      let m = geom.box(g * w.zw(z, 0.8, 1.5), g * w.zw(z, 0.5, 0.9), g).jitter(g * 0.13, w.ganz(z, 1, 9999)).flat()
+      m = m.rotate(w.zw(z, -28, 28), vec(w.zw(z, -1, 1), 0.0, w.zw(z, -1, 1.1)).normalized()).rotate_y(w.zw(z, 0, 360))
+      b.dazu(s, "schutt", "schutt", m.move(q[0] + r * math.sin_deg(a), 0.02 - 0.05 + 0.34 * q[2] * t * (1.0 - r / (q[2] * 1.2)), q[1] + r * math.cos_deg(a)))
+    }
+  }
+  b.fertig(s)
+  model.allow("wand*", ["wand*", "bewehrung"], 0.30)
+  model.allow("bewehrung", ["bewehrung", "wand*"])
+  model.allow("treppe", ["decke", "wand*"], 0.03)
+  model.allow("gelaender", ["gelaender", "treppe", "decke", "wand*"], 0.08)
+  model.allow("schutt", ["schutt", "decke", "wand*"])
+  model.allow("spur*", ["spur*", "wand*", "bewehrung"], 0.01)
+  model.exempt(["wand*", "decke"], ["open"])
+  model.exempt(["bewehrung", "gelaender"], ["free_end"])
+  model.exempt(["spur*", "schutt"], ["hidden", "coincident", "floats"])
+  if params.get("kaesten", 0) != 0 {
+    for k in kaesten { print("KASTEN ${def.name} ${[_rund(v) for v in k]}") }
+  }
+  return kaesten
+}

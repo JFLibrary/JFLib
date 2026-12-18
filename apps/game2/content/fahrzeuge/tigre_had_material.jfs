@@ -1,0 +1,12 @@
+// (Munster) Die Materialien nur des französischen Tiger (HAD): sein Anstrich in Graugrün und Sand mit Schwarz, heil und angebrannt; die goldenen Fenster
+// des Dachvisiers.  Alles andere teilt er mit dem deutschen (uh_tiger_material.jfs, gemeinsame()).
+let _defs = [
+  ["tigre_had_tarn", {texture: "camo_nato", color: "#5a6044", color2: "#93825a", tile: 5.8, wear: 0.35, seed: 63}],
+  ["tigre_had_lack", {texture: "armor_paint", color: "#5f6248", tile: 2.0, wear: 0.25, seed: 232}],           // Kleinteile, Pylone, Spritzflächen
+  ["tigre_had_waffe_lack", {texture: "armor_paint", color: "#5f6152", tile: 1.6, wear: 0.35, seed: 233}],     // Behälter und Schienen
+  ["tigre_had_flugkoerper", {texture: "paint", color: "#3f4238", tile: 0.6, wear: 0.3, seed: 234}],
+  ["tigre_had_gold", {color: "#a8782c", roughness: 0.10, metallic: 0.55}],                                    // bedampfte Fenster
+  ["tigre_had_angebrannt_tarn", {texture: "burnt", color: "#5a6044", color2: "#93825a", tile: 2.8, wear: 0.26, seed: 235}],
+  ["tigre_had_verkohlt_lack", {texture: "burnt", color: "#454a37", color2: "#665b41", tile: 1.9, wear: 0.34, seed: 236}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

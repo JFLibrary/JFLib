@@ -1,0 +1,65 @@
+// (Munster) Die Maße des T-90M: was PANZER.md und FAHRZEUG.md (unter „Immer“) verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
+// Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// Das Vorbild: Wanne 6,86 m lang, mit den Schürzen 3,80 m breit, das Dach des Turms auf 2,24 m, die Seelenachse auf 1,68 m, Auflage der Kette
+// 4,27 m, Spur 2,79 m, mit dem Rohr nach vorn 9,50 m (die Fässer am Heck stehen darüber hinaus).
+let NAME = "T-90M"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk: sechs Doppelrollen je Seite, 75 cm im Durchmesser, zwischen der ersten und der zweiten der größte Abstand; das Triebrad
+// hinten, das Leitrad vorn, drei Stützrollen
+let ACHSEN_Z = [2.135, 1.170, 0.365, -0.440, -1.290, -2.135]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.375
+let ROLLE_Y = 0.450
+let AUS = 0.09
+let EIN = 0.20
+let SPUR = 1.395
+let ARM = 0.250
+let ARM_X = 1.120
+let ARM_Y = 0.580
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 82 Glieder zu 164 mm mit zwei Bolzen, 580 mm breit
+let GLIEDER = 82
+let TEILUNG = 0.164
+let KETTENBREITE = 0.580
+let BOLZEN_Y = 0.045
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.010
+let ZAEHNE = 12
+let TRIEB = [-2.845, 0.720]
+let LEIT = [2.850, 0.770]
+let LEIT_R = 0.250
+let STUETZROLLEN = [[1.650, 0.900, 0.100], [-0.040, 0.900, 0.100], [-1.715, 0.900, 0.100]]
+
+// ---- Wanne, Turm, Rohr
+let DACH = 1.400
+let TURM_X = 0.0
+let TURM_Z = 0.100
+let ZAPFEN = [0.280, 0.850]
+let MUENDUNG = 5.130
+let MUENDUNGEN = [[0.0, 0.0, 5.130]]
+let RUECKLAUF = 0.310
+let KUPPEL = [-0.540, -0.360]
+let KUPPEL_Y = 0.960
+let LUKE = [-0.540, 0.966, -0.660, 0, 112]
+let ANTENNEN = [[0.560, 0.790, -1.900], [-0.560, 0.790, -1.900]]
+let ANTENNEN_AM_TURM = true
+let SEHSCHLITZ = [0.0, 1.445, 1.880]
+let OPTIK = [0.440, 0.735, -0.300]
+let TURM_MG = [-0.235, 0.030, 0.755]
+let BUG_MG = nil
+let WANNE_MITTE = [0.0, 0.970, 0.0]
+let WANNE_HALB = [1.880, 0.430, 3.420]
+let TURM_MITTE = [0.0, 0.450, -0.300]
+let TURM_HALB = [1.530, 0.390, 1.900]
+
+// ---- keine Gelenke, keine Lenkflugkörper außerhalb des Rohrs (sie kommen aus der Kanone); die zwölf Nebelwurfbecher
+let GELENKE = []
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let NEBEL = [[1.425, 0.863, 0.157, 20, 40], [1.441, 0.863, 0.029, 32, 40], [1.456, 0.863, -0.102, 44, 40], [1.467, 0.863, -0.236, 56, 40],
+  [1.476, 0.863, -0.372, 68, 40], [1.481, 0.863, -0.510, 80, 40], [-1.425, 0.863, 0.157, -20, 40], [-1.441, 0.863, 0.029, -32, 40],
+  [-1.456, 0.863, -0.102, -44, 40], [-1.467, 0.863, -0.236, -56, 40], [-1.476, 0.863, -0.372, -68, 40], [-1.481, 0.863, -0.510, -80, 40]]
+let INSASSEN = []

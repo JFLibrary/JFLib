@@ -1,0 +1,68 @@
+// (Munster) Die Maße des HMMWV (festes Dach, Drehring mit dem 12,7-mm-MG): was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für
+// das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte
+// zwischen den Achsen.
+let NAME = "HMMWV"
+let ANTRIEB = "rad"
+
+// ---- zwei angetriebene Achsen, die vordere lenkt; Radstand 3,30 m, Spur 1,82 m, Reifen 37 x 12,5 R 16,5
+let ACHSEN_Z = [1.650, -1.650]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.470
+let ROLLE_Y = 0.470
+let AUS = 0.16
+let EIN = 0.13
+let SPUR = 0.910
+let SPUR_JE = [0.910, 0.910]
+let REIFEN = 0.320
+let KETTENBREITE = 0.320
+let LENKEN = [1.0, 0.0]
+let EINSCHLAG = 35
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Drehring auf dem Dach: turm der Ring mit Schild und Lafette, rohr die Wiege mit MG und Kasten, lauf das Rohr
+let DACH = 1.900
+let TURM_X = 0.0
+let TURM_Z = -0.500
+let ZAPFEN = [0.430, 0.600]
+let MUENDUNG = 1.120
+let MUENDUNGEN = [[0.0, 0.0, 1.120]]
+let RUECKLAUF = 0.025
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.0, 0.122, -0.370]
+let NEBEL = []
+
+// ---- die Luke sitzt im Ring und dreht sich mit; der Schütze steht auf dem Tritt über dem Getriebe
+let KUPPEL = [0.0, -0.120]
+let KUPPEL_Y = 0.050
+let LUKE = [0.0, 0.052, -0.395, 0, 102]
+
+let ANTENNEN = [[1.100, 1.312, -2.250], [-1.100, 1.312, -2.250]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt: vier Türen, die Haube (sie klappt nach vorn), die Heckklappe und die Ladeklappe
+let GELENKE = [
+  {name: "tuer vl", an: "wanne", ort: [1.056, 0.500, 0.522], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 90, nutzen: "tuer"},
+  {name: "tuer vr", an: "wanne", ort: [-1.056, 0.500, 0.522], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 90, nutzen: "tuer"},
+  {name: "tuer hl", an: "wanne", ort: [1.056, 0.500, -0.402], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 90, nutzen: "tuer"},
+  {name: "tuer hr", an: "wanne", ort: [-1.056, 0.500, -0.402], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 90, nutzen: "tuer"},
+  {name: "motorhaube", an: "wanne", ort: [0.0, 0.800, 2.200], achse: [1, 0, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 40, nutzen: "haube"},
+  {name: "heckklappe", an: "wanne", ort: [0.0, 1.890, -1.318], achse: [1, 0, 0], art: "dreh", von: 0, bis: 62, ruhe: 0, tempo: 50, nutzen: "tuer"},
+  {name: "ladeklappe", an: "wanne", ort: [0.0, 0.850, -2.412], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 92, ruhe: 0, tempo: 60, nutzen: "bordwand"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- die Hüften: der Fahrer, der Beifahrer, zwei hinten; vor jedem sind 0,45 m frei für die Knie, 0,46 m darunter der Boden
+let INSASSEN = [[0.660, 0.930, -0.080, 0], [-0.660, 0.930, -0.080, 0], [0.660, 0.940, -0.960, 0], [-0.660, 0.940, -0.960, 0]]
+
+// das Auge des Fahrers, 0,75 m über seiner Hüfte, hinter der Frontscheibe
+let SEHSCHLITZ = [0.660, 1.680, -0.130]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.170, -0.050]
+let WANNE_HALB = [1.075, 0.730, 2.450]
+let TURM_MITTE = [0.0, 0.370, 0.150]
+let TURM_HALB = [0.520, 0.360, 0.600]

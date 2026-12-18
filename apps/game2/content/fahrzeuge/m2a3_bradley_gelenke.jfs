@@ -1,0 +1,137 @@
+// (Munster) Was sich am M2A3 Bradley an Gelenken bewegt (FAHRZEUG.md): die Heckrampe mit ihrer Tür, der Starter der Lenkflugkörper, die große
+// Dachluke, die Luken von Fahrer und Richtschütze; dazu ein Lenkflugkörper in seinem Startrohr.  Jedes Teil im Bezug seines Gelenks, so wie es bei
+// 0 steht.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("m2a3_bradley_masse.jfs")
+let f = import("m2a3_bradley_fahrwerk.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let F = import("m2a3_bradley_form.jfs")
+let tu = import("m2a3_bradley_turm.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let griff = wz.griff
+let runde = wz.runde
+let platte = wz.platte
+let TARN = f.TARN
+let PLATTE = f.PLATTE
+let SAND = f.SAND
+let STAHL = f.STAHL
+let DUNKEL = f.DUNKEL
+let LAPPEN = f.LAPPEN
+let OPTIK = f.OPTIK
+let INNEN = "bradley_innen_lack"
+
+/// die Rampe, geschlossen: das Scharnier im Ursprung (entlang x), sie steht nach oben, außen ist -z
+fn rampe() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(kiste(-0.856, 0.014, -0.066, 0.856, 1.326, -0.004).bevel(0.012, 1), TARN, "blatt")
+  // außen die dicken Tafeln: rechts die eine, links die Tür, jede mit Schießscharte, Sehblock und Bolzen; aussen(m): von z nach -z gedreht
+  let aussen = fn(m, x, y, z) { return m.rotate_y(180).move(x, y, z) }
+  let feld = fn(x0, x1, y0, y1, d, fase) { return F.tafel([[x1, y0, -0.066], [x0, y0, -0.066], [x0, y1, -0.066], [x1, y1, -0.066]], d, fase, 0.0) }
+  add(feld(-0.815, 0.030, 0.095, 1.285, 0.056, 0.016), PLATTE, "tafel")
+  add(feld(0.085, 0.795, 0.130, 1.255, 0.050, 0.012), PLATTE, "tuer")
+  add(geom.region([runde(-0.815, 0.095, -0.050, 1.285, 0.03), runde(-0.800, 0.125, -0.080, 1.260, 0.025)], 0.016, {bevel: 0.004}).rotate_y(180).move(0, 0, -0.062), TARN, "tuerrahmen")
+  let b = []
+  for x in [-0.755, -0.390, -0.030] { for y in [0.160, 0.690, 1.225] { b.push(aussen(F.bolzen_z(0.022), x, y, -0.121)) } }
+  for x in [0.140, 0.740] { for y in [0.190, 1.195] { b.push(aussen(F.bolzen_z(0.020), x, y, -0.115)) } }
+  add(geom.merge(b), PLATTE, "bolzen")
+  // die Schießscharten: eine Kugel in ihrem Ring, darüber der Sehblock
+  let sc = um_z([[0, -0.004], [0.082, -0.004], [0.082, 0.012], [0.068, 0.020], [0.052, 0.020], [0.040, 0.026], [0.030, 0.036], [0, 0.038]], 22, 35)
+  add(geom.merge(aussen(sc, -0.390, 0.890, -0.121), aussen(sc, 0.440, 0.890, -0.115)), SAND, "scharten")
+  add(geom.merge([geom.merge(kiste(x - 0.120, 1.030, z - 0.030, x + 0.120, 1.130, -0.10).bevel(0.010, 1), kiste(x - 0.130, 1.124, z - 0.040, x + 0.130, 1.137, -0.10).bevel(0.004, 1)) for q in [[-0.390, -0.122], [0.440, -0.116]] for x in [q[0]] for z in [q[1]]]), SAND, "sehblock")
+  add(geom.merge([kiste(q[0] - 0.098, 1.046, q[1] - 0.036, q[0] + 0.098, 1.106, q[1] - 0.026) for q in [[-0.390, -0.122], [0.440, -0.116]]]), OPTIK, "sehblock glas")
+  // der Griff der Tür, ihre Scharniere, Trittbügel
+  add(geom.merge([geom.cylinder(0.014, 0.16, 10).move(0.806, y, -0.080) for y in [0.240, 0.980]] + [kiste(0.700, y + 0.030, -0.124, 0.806, y + 0.120, -0.092).bevel(0.005, 1) for y in [0.240, 0.980]]
+    + [aussen(um_z([[0, -0.004], [0.036, -0.004], [0.036, 0.010], [0.020, 0.014], [0.020, 0.028], [0, 0.028]], 14, 30), 0.180, 0.640, -0.115), kiste(0.166, 0.630, -0.150, 0.300, 0.650, -0.138).bevel(0.005, 1),
+    griff(0.24, 0.040, 0.010).rotate_x(-90).move(0.440, 0.420, -0.114), griff(0.24, 0.040, 0.010).rotate_x(-90).move(-0.390, 0.420, -0.120)]), STAHL, "beschlag")
+  // innen: das Blatt füllt die Öffnung, der Umriss der Tür mit ihrem Hebel, Riffelstege zum Gehen
+  add(kiste(-0.786, 0.032, -0.006, 0.786, 1.258, 0.044).bevel(0.008, 1), INNEN, "innen")
+  add(geom.region([runde(0.060, 0.110, 0.760, 1.220, 0.04), runde(0.072, 0.122, 0.748, 1.208, 0.035)], 0.004).move(0, 0, 0.043), LAPPEN, "tuerfuge")
+  add(geom.merge([kiste(-0.730, 0.110 + 0.125 * k, 0.042, -0.010, 0.132 + 0.125 * k, 0.054) for k in 0..9] + [kiste(0.110, 0.160 + 0.125 * k, 0.042, 0.710, 0.182 + 0.125 * k, 0.054) for k in 0..8]), STAHL, "stege")
+  add(geom.merge(griff(0.14, 0.036, 0.009).rotate_z(90).rotate_y(90).rotate_y(-90).rotate_x(0).move(0.100, 0.640, 0.046)), STAHL, "hebel")
+  add(geom.region([runde(-0.830, 0.006, 0.830, 1.300, 0.03), runde(-0.790, 0.028, 0.790, 1.262, 0.02)], 0.010).move(0, 0, -0.005), LAPPEN, "dichtung")
+  // die Hälfte der Scharniere, die sie trägt
+  add(geom.merge([um_x([[0, x - 0.120], [0.032, x - 0.120], [0.032, x + 0.120], [0, x + 0.120]], 14, 30).move(0, 0, -0.032) for x in [-0.45, 0.0, 0.45]] + [kiste(x - 0.110, 0.0, -0.062, x + 0.110, 0.060, -0.010).bevel(0.006, 1) for x in [-0.45, 0.0, 0.45]]), STAHL, "scharnier")
+  return t
+}
+
+// der Starter in Ruhe: er hängt an seinem Scharnier oben innen; x0, x1 (nach außen), y unten, z hinten und vorn
+let KASTEN = [0.012, 0.332, -0.562, -0.700, 0.690]
+
+/// der Kasten mit den zwei Röhren übereinander (loecher: für das Wrack)
+fn starterkasten(loecher = []) {
+  let k = KASTEN
+  let m = geom.intersection(geom.extrude([[k[0], k[2] + 0.045], [k[0] + 0.045, k[2]], [k[1] - 0.055, k[2]], [k[1], k[2] + 0.055], [k[1], -0.045], [k[1] - 0.045, 0.0], [k[0] + 0.030, 0.0], [k[0], -0.030]], 4),
+    zy([[k[3], k[2] - 0.1], [k[4], k[2] - 0.1], [k[4], 0.1], [k[3], 0.1]], -1, 1))
+  return geom.difference([m] + [geom.cylinder(0.0885, 4, 28).rotate_x(90).move(r[0], r[1], -2) for r in M.RAKETEN] + loecher).flat()
+}
+fn starter() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let k = KASTEN
+  add(starterkasten(), TARN, "kasten")
+  // vorn und hinten die Rahmen um die Öffnungen; außen die Platte mit Sicken und Bolzen, die Riegel
+  let rahmen = fn(z0, z1) { return geom.merge([um_z([[0.0895, z0], [0.112, z0], [0.112, z1], [0.0895, z1]], 24, 30).move(r[0], r[1], 0) for r in M.RAKETEN]) }
+  add(geom.merge(rahmen(k[4] - 0.006, k[4] + 0.016), rahmen(k[3] - 0.016, k[3] + 0.006)), SAND, "ringe")
+  add(F.tafel([[k[1], -0.470, 0.560], [k[1], -0.470, -0.570], [k[1], -0.090, -0.570], [k[1], -0.090, 0.560]], 0.018, 0.008, 0.0), PLATTE, "tafel")
+  add(geom.merge([kiste(k[1] + 0.010, y - 0.014, -0.500, k[1] + 0.030, y + 0.014, 0.490).bevel(0.006, 1) for y in [-0.200, -0.360]]), PLATTE, "sicken")
+  add(geom.merge([F.an_seite(F.bolzen_z(0.015, 7), y, z, k[1] + 0.017) for y in [-0.125, -0.435] for z in [-0.520, -0.170, 0.170, 0.510]]), PLATTE, "bolzen")
+  add(geom.merge([kiste(0.090, k[2] - 0.016, z - 0.040, 0.250, k[2] + 0.010, z + 0.040).bevel(0.005, 1) for z in [-0.450, 0.440]] + [griff(0.16, 0.034, 0.008).rotate_y(90).rotate_z(-90).move(k[1] + 0.016, -0.280, 0.0)]), STAHL, "beschlag")
+  // oben die Scharnierohren zwischen denen des Turms, hinten unten der Kasten der Elektronik
+  add(geom.merge([geom.merge(um_z([[0, z - 0.046], [0.024, z - 0.046], [0.024, z + 0.046], [0, z + 0.046]], 14, 30), kiste(-0.004, -0.060, z - 0.044, 0.060, 0.012, z + 0.044).bevel(0.005, 1)) for z in [-0.520, -0.320, 0.160, 0.360]]), STAHL, "scharnier")
+  return t
+}
+
+/// ein Lenkflugkörper in seinem Startrohr: die Mitte im Ursprung, vorn +z
+fn rakete() {
+  let h = 0.640
+  return [teil(um_z([[0, -h], [0.080, -h], [0.089, -h + 0.010], [0.089, -h + 0.040], [0.083, -h + 0.050], [0.083, h - 0.050], [0.089, h - 0.040], [0.089, h - 0.010], [0.082, h], [0.074, h], [0.070, h - 0.014], [0, h - 0.014]], 22, 25), f.GRUEN, "rakete rohr"),
+    teil(geom.merge(um_z([[0, h - 0.015], [0.071, h - 0.015], [0.052, h - 0.004], [0, h - 0.001]], 18, 40), um_z([[0, -h - 0.004], [0.062, -h - 0.004], [0.062, -h + 0.004], [0, -h + 0.004]], 18, 30)), LAPPEN, "rakete kappen")]
+}
+
+/// die große Dachluke: ihr Scharnier hinten im Ursprung (entlang x), der Deckel nach +z
+fn dachluke() {
+  let l = F.DACHLUKE
+  let o = M.GELENKE[2].ort
+  let b = (l[2] - l[0]) / 2 + 0.034
+  let z0 = l[1] - 0.034 - o[2]
+  let z1 = l[3] + 0.034 - o[2]
+  let t = []
+  t.push(teil(platte([runde(-b, z0, b, z1, 0.06, 3)], -0.010, 0.028, 0.008), TARN, "deckel"))
+  t.push(teil(platte([runde(-b + 0.10, z0 + 0.10, 0.0 - 0.03, z1 - 0.10, 0.04, 3), runde(0.03, z0 + 0.10, b - 0.10, z1 - 0.10, 0.04, 3)], 0.016, 0.012, 0.005), PLATTE, "tafeln"))
+  t.push(teil(platte([runde(-b + 0.060, z0 + 0.060, b - 0.060, z1 - 0.060, 0.04, 3)], -0.040, 0.032), INNEN, "innen"))
+  t.push(teil(geom.merge([geom.merge(um_x([[0, x - 0.050], [0.020, x - 0.050], [0.020, x + 0.050], [0, x + 0.050]], 12, 30), kiste(x - 0.046, -0.006, 0.0, x + 0.046, 0.020, 0.130).bevel(0.005, 1)) for x in [-0.36, 0.14]] + [griff(0.14, 0.026, 0.007).move(x, 0.016, z1 - 0.055) for x in [-0.30, 0.30]]
+    + [schraube(0.010, 0.008).move(x, 0.026, z) for x in [-b + 0.15, -0.08, 0.08, b - 0.15] for z in [z0 + 0.15, z1 - 0.15]] + [kiste(-0.050, -0.062, z1 - 0.200, 0.050, -0.034, z1 - 0.120).bevel(0.005, 1)]), STAHL, "beschlag"))
+  return t
+}
+
+/// der Deckel des Fahrers: das Scharnier entlang z im Ursprung, er liegt nach -x auf dem Rahmen
+fn _fahrerluke() {
+  let x = F.FAHRER[0] - M.GELENKE[3].ort[0]
+  let a = F.FAHRER[2] + 0.070
+  let b = F.FAHRER[3] + 0.070
+  let u = fn(e) { return runde(x - a / 2 + e, -b / 2 + e, x + a / 2 - e, b / 2 - e, 0.12 - e * 0.5, 5) }
+  let q = geom.merge(griff(0.13, 0.028, 0.007).rotate_y(90).move(x - 0.17, 0.024, 0), geom.cylinder(0.014, 0.26, 12).rotate_x(90).move(0, 0.008, -0.13),
+    kiste(-0.10, 0.000, -0.095, 0.0, 0.028, -0.050).bevel(0.005, 1), kiste(-0.10, 0.000, 0.050, 0.0, 0.028, 0.095).bevel(0.005, 1), geom.merge([schraube(0.010, 0.008).move(x + p[0], 0.026, p[1]) for p in [[-0.19, -0.20], [0.17, -0.20], [-0.19, 0.20], [0.17, 0.20]]]))
+  return [teil(platte([u(0.0)], -0.004, 0.032, 0.010), TARN, "deckel"), teil(platte([u(0.060)], -0.026, 0.024), "leder_schwarz", "polster"), teil(q, STAHL, "beschlag")]
+}
+
+/// die Teile eines Gelenks
+fn gelenk(name) {
+  let t = []
+  if name == "rampe" { t = rampe() }
+  if name == "werfer" { t = starter() }
+  if name == "luke dach" { t = dachluke() }
+  if name == "luke fahrer" { t = _fahrerluke() }
+  if name == "luke richtschuetze" { t = tu.deckel(0.250) }
+  assert(len(t) > 0, "kein Gelenk ${name}")
+  return [teil(p.m, p.mat, "gelenk ${name} ${p.name}") for p in t]
+}

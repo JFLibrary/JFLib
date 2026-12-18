@@ -1,0 +1,9 @@
+// (Munster) Was der Skyranger 35 über die Materialien der Boxer-Familie (boxer_fahrmodul_material.jfs) hinaus braucht: die Verkleidung der
+// Radarantennen, heil und verschmort, die Hülsen der 35-mm-Munition.
+let _defs = [
+  ["skyranger_35_radom", {texture: "paint", color: "#454b3f", tile: 0.8, wear: 0.20, seed: 71}],
+  ["skyranger_35_radom_brand", {texture: "burnt", color: "#6b6558", color2: "#3a352d", tile: 0.7, wear: 0.55, seed: 72}],
+  ["skyranger_35_huelse", {texture: "brass", color: "#5f4d28", tile: 0.4, wear: 0.6, seed: 73}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

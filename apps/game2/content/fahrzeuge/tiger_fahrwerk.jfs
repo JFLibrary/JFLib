@@ -1,0 +1,141 @@
+// (Munster) Der Tiger (Ausf. E mit Gummilaufrollen, 1943), das Laufwerk: geschachtelte Laufrollen, Triebrad, Leitrad, Kettenglied,
+// Schwingarm, jedes in seinem eigenen Bezug (PANZER.md).  Wanne: tiger_wanne.jfs, Turm und Rohr: tiger_turm.jfs, Wracks: tiger_wrack.jfs.
+// Ein schwerer Panzer in der Machart der Fahrzeuge von Spiel 2, feiner gebaut als sie; ohne Hoheitszeichen, mit einer Turmnummer.
+
+let w = import("panzer_werkzeug.jfs")
+let M = import("tiger_masse.jfs")
+
+let teil = w.teil
+let kiste = w.kiste
+let zy = w.zy
+let um_x = w.um_x
+let kranz_x = w.kranz_x
+let kreis = w.kreis
+
+let TARN = "tiger_tarn"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let KETTE = "panzer_kette"
+let GUMMI = "panzer_gummi"
+let HOLZ = "panzer_holz"
+let ROST = "panzer_auspuff"
+let WEISS = "panzer_weiss"
+
+// ---- das Laufwerk
+
+/// eine Laufrolle mit Gummireifen bei x; aussen: ihr Teller ist zu sehen (Wölbung, Schrauben)
+fn _rolle(x, aussen, gummi = true) {
+  let t = []
+  let n = aussen ? 48 : 32
+  let b = 0.034
+  if gummi { t.push(teil(um_x([[0.336, -b], [0.391, -b], [0.400, -b + 0.009], [0.400, b - 0.009], [0.391, b], [0.336, b]], n, 40).move(x, 0, 0), GUMMI, "reifen")) }
+  t.push(teil(um_x([[0.300, -b + 0.002], [0.337, -b + 0.002], [0.337, b - 0.002], [0.300, b - 0.002]], n, 30).move(x, 0, 0), TARN, "felge"))
+  // der Teller: von der Nabe zur Felge nach innen gewölbt
+  let teller = [[0.0, -0.016], [0.10, -0.016], [0.20, -0.030], [0.304, -0.026], [0.304, -0.010], [0.215, -0.012], [0.165, 0.006], [0.11, 0.016], [0.0, 0.016]]
+  t.push(teil(um_x(teller, n, 35).move(x, 0, 0), TARN, "teller"))
+  if aussen {
+    t.push(teil(geom.merge(kranz_x(24, 0.318, x + b - 0.004, 0.009, 0.010), kranz_x(12, 0.252, x - 0.014, 0.011, 0.012, 15)), TARN, "schrauben"))
+  }
+  return t
+}
+
+/// die drei Rollen einer Achse: A (die erste, dritte, ...: die äußerste Reihe) und B dazwischen
+fn laufrad(art, gummi = true) {
+  let xs = art == "a" ? M.ROLLEN_A : M.ROLLEN_B
+  let t = []
+  for k in 0..3 { t += _rolle(xs[k], k == 0, gummi) }
+  let x = xs[0]
+  // die Nabe außen: Ring mit sechs Schrauben, die gewölbte Kappe
+  t.push(teil(um_x([[0, x], [0.104, x], [0.104, x + 0.034], [0.094, x + 0.044], [0.066, x + 0.044], [0.062, x + 0.066], [0.046, x + 0.080], [0, x + 0.084]], 24, 35), TARN, "nabe"))
+  t.push(teil(kranz_x(6, 0.082, x + 0.042, 0.011, 0.012), STAHL, "nabenschrauben"))
+  t.push(teil(um_x([[0, -0.40], [0.055, -0.40], [0.055, x], [0, x]], 16, 30), STAHL, "achse"))
+  return [teil(p.m, p.mat, "laufrad ${art} ${p.name}") for p in t]
+}
+
+/// das Triebrad: zwei Zahnkränze, die Trommel, die Haube außen
+fn treibrad() {
+  let t = []
+  let z = M.ZAEHNE
+  let um = []
+  for k in 0..z {
+    let a = 360 * k / z
+    let s = 360 / z
+    for q in [[0.386, -0.36], [0.392, -0.27], [0.446, -0.10], [0.446, 0.10], [0.392, 0.27], [0.386, 0.36]] { um.push([q[0] * math.cos_deg(a + s * q[1]), q[0] * math.sin_deg(a + s * q[1])]) }
+  }
+  let kranz = geom.region([um, kreis(0, 0, 0.255, 40)], 0.030, {bevel: 0.004}).rotate_y(90)
+  for s in [1, -1] {
+    t.push(teil(s > 0 ? kranz.move(M.KRANZ - 0.015, 0, 0) : kranz.mirror("x").move(-M.KRANZ + 0.015, 0, 0), STAHL, "kranz"))
+  }
+  t.push(teil(um_x([[0, -0.30], [0.262, -0.30], [0.262, 0.30], [0, 0.30]], 40, 30), TARN, "trommel"))
+  // außen: der Ring mit seinen Schrauben, der Teller mit zehn Rippen, die Nabe
+  t.push(teil(um_x([[0.262, 0.270], [0.352, 0.270], [0.352, 0.292], [0.330, 0.300], [0.262, 0.300]], 48, 30), TARN, "ring"))
+  t.push(teil(kranz_x(20, 0.335, 0.290, 0.011, 0.014), STAHL, "ringschrauben"))
+  t.push(teil(um_x([[0, 0.280], [0.275, 0.295], [0.275, 0.310], [0.205, 0.318], [0.170, 0.345], [0.120, 0.352], [0.112, 0.372], [0.07, 0.385], [0, 0.388]], 40, 35), TARN, "haube"))
+  t.push(teil(kranz_x(10, 0.228, 0.312, 0.013, 0.014, 18), STAHL, "haubenschrauben"))
+  t.push(teil(kranz_x(8, 0.145, 0.346, 0.010, 0.012), STAHL, "nabenschrauben"))
+  return [teil(p.m, p.mat, "treibrad ${p.name}") for p in t]
+}
+
+/// das Leitrad hinten: drei Felgen (zwischen den Rollen der letzten Achse), außen ein Teller mit acht Rippen
+fn leitrad() {
+  let t = []
+  let r = M.LEIT_R
+  for x in [0.297, -0.045, -0.205] {
+    let b = 0.040
+    t.push(teil(um_x([[r - 0.042, x - b], [r - 0.004, x - b], [r, x - b + 0.006], [r, x + b - 0.006], [r - 0.004, x + b], [r - 0.042, x + b]], 44, 35), TARN, "felge"))
+    t.push(teil(um_x([[0, x - 0.012], [r - 0.036, x - 0.012], [r - 0.036, x + 0.006], [0, x + 0.012]], 40, 30), TARN, "teller"))
+  }
+  let ri = []
+  for k in 0..8 { ri.push(geom.box(0.024, r - 0.125, 0.018).bevel(0.005, 1).move(0.314, 0.085, 0).rotate_x(45 * k)) }
+  t.push(teil(geom.merge(ri), TARN, "rippen"))
+  t.push(teil(um_x([[0, -0.34], [0.07, -0.34], [0.07, 0.297], [0.095, 0.302], [0.095, 0.344], [0.072, 0.358], [0.05, 0.370], [0, 0.374]], 24, 35), TARN, "nabe"))
+  t.push(teil(kranz_x(8, 0.083, 0.342, 0.009, 0.012), STAHL, "nabenschrauben"))
+  return [teil(p.m, p.mat, "leitrad ${p.name}") for p in t]
+}
+
+/// ein Kettenglied: die Platte mit den Fenstern für die Zähne, die Augen der Bolzen (fünf hier, vier dort), zwei Führungszähne, der
+/// Greifer und die Stollen außen.  einfach: für die Wracks, deren Kette nicht läuft: Kästen statt Augen, ohne Fasen
+fn glied(einfach = false) {
+  let T = M.TEILUNG
+  let B = 0.350
+  let t = []
+  let loch = []
+  for s in [1, -1] { loch.push(kiste(s * M.KRANZ - 0.036, -0.1, 0.040, s * M.KRANZ + 0.036, 0.1, 0.090)) }
+  t.push(teil(geom.difference([kiste(-B, -0.013, 0.020, B, 0.013, T - 0.020)] + loch), KETTE, "platte"))
+  let au = []
+  let s = 2 * B / 9
+  for k in 0..9 {
+    let x0 = -B + k * s + 0.002
+    let x1 = -B + (k + 1) * s - 0.002
+    let vorn = k % 2 == 1
+    let z = vorn ? T : 0.0
+    if einfach { au.push(vorn ? kiste(x0, -0.017, T - 0.026, x1, 0.017, T + 0.017) : kiste(x0, -0.017, -0.017, x1, 0.017, 0.026)); continue }
+    au.push(geom.cylinder(0.019, x1 - x0, 10).rotate_z(-90).move(x0, 0, z))
+    au.push(vorn ? kiste(x0, -0.013, T - 0.024, x1, 0.013, T) : kiste(x0, -0.013, 0.0, x1, 0.013, 0.024))
+  }
+  t.push(teil(geom.merge(au), KETTE, "augen"))
+  if !einfach { t.push(teil(geom.cylinder(0.011, 2 * B + 0.024, 8).rotate_z(-90).move(-B - 0.012, 0, 0), KETTE, "bolzen")) }
+  // innen: zwei Führungszähne, sie laufen zwischen den Rollen
+  let zahn = _zahn()
+  t.push(teil(geom.merge(zahn.move(0.125, 0.008, T / 2), zahn.move(-0.125, 0.008, T / 2)), KETTE, "zaehne"))
+  // außen: der Greifer quer, vier Stollen längs
+  let st = [kiste(-B + 0.004, -0.050, 0.054, B - 0.004, -0.008, 0.079)]
+  for x in [-0.315, -0.135, 0.135, 0.315] { st.push(kiste(x - 0.020, -0.040, 0.018, x + 0.020, -0.008, T - 0.018)) }
+  if !einfach { st = [m.bevel(0.005, 1) for m in st] }
+  t.push(teil(geom.merge(st), KETTE, "stollen"))
+  return [teil(p.m, p.mat, "kette ${p.name}") for p in t]
+}
+
+/// ein Führungszahn: unten breit, oben schmal, auf y = 0
+fn _zahn() {
+  return geom.intersection(zy([[-0.040, 0], [0.040, 0], [0.018, 0.088], [-0.018, 0.088]], -0.1, 0.1), geom.extrude([[-0.024, 0], [0.024, 0], [0.015, 0.088], [-0.015, 0.088]], 0.2))
+}
+
+/// der Schwingarm: vom Drehpunkt zur Achse der Rolle, flach an der Wanne
+fn schwinge() {
+  let arm = geom.merge(
+    um_x([[0, -0.075], [0.085, -0.075], [0.085, 0.030], [0, 0.030]], 20),
+    um_x([[0, -0.030], [0.070, -0.030], [0.070, 0.030], [0, 0.030]], 20).move(0, 0, -M.ARM),
+    zy([[-M.ARM, -0.066], [0, -0.080], [0, 0.080], [-M.ARM, 0.066]], -0.022, 0.022))
+  return [teil(arm, TARN, "schwinge arm")]
+}

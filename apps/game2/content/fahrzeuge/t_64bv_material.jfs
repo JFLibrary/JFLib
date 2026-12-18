@@ -1,0 +1,21 @@
+// (Munster) Die Materialien nur des T-64BV: der Anstrich aus Kästchen in drei Farben (Grün, staubiger Sand, Schwarz; jede ein Material, das
+// Muster baut t_64bv_form.jfs), heil und angebrannt; Räder und Kleinteile, die Kette, der Gummi der Schürzen; das Übrige: panzer_material.jfs
+let _defs = [
+  ["t_64bv_gruen_lack", {texture: "armor_paint", color: "#5f6549", tile: 2.4, wear: 0.46, seed: 601}],
+  ["t_64bv_sand_lack", {texture: "armor_paint", color: "#9d9270", tile: 2.4, wear: 0.44, seed: 602}],
+  ["t_64bv_schwarz_lack", {texture: "armor_paint", color: "#34352f", tile: 2.4, wear: 0.50, seed: 603}],
+  ["t_64bv_teile_lack", {texture: "armor_paint", color: "#525a3f", tile: 1.5, wear: 0.52, seed: 604}],      // Räder, Kleinteile
+  ["t_64bv_kette", {texture: "cast_iron", color: "#463f37", tile: 0.4, wear: 0.7, seed: 605}],
+  ["t_64bv_gummi", {texture: "armor_paint", color: "#2c2b28", tile: 1.6, wear: 0.6, roughness: 0.95, seed: 606}],     // Lappen, Kappen
+  ["t_64bv_plane", {texture: "linen", color: "#5d5f45", tile: 0.4, wear: 0.5, count: 48, seed: 607}],
+  ["t_64bv_holz", {texture: "oak", color: "#6f5d44", tile: 0.7, wear: 0.7, seed: 608}],                     // der Balken
+  ["t_64bv_hitze", {texture: "cast_iron", color: "#4b4037", tile: 0.6, wear: 0.8, seed: 609}],              // der Auswurf des Abgases
+  ["t_64bv_ir", {color: "#2c2129", roughness: 0.08}],                                                       // das dunkle Glas des Scheinwerfers
+  // ---- nach dem Treffer, nach dem Brand
+  ["t_64bv_angebrannt_lack", {texture: "burnt", color: "#5b5f4a", color2: "#979075", tile: 2.8, wear: 0.46, seed: 611}],
+  ["t_64bv_verkohlt_lack", {texture: "burnt", color: "#4f5340", color2: "#827a60", tile: 2.4, wear: 0.76, seed: 612}],
+  ["t_64bv_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 613}],
+  ["t_64bv_asche", {texture: "plaster", color: "#3b352e", tile: 0.4, wear: 0.9, seed: 615}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

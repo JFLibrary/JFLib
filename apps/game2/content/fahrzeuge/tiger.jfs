@@ -1,0 +1,21 @@
+// (Munster) Der Tiger als Modell: PANZER.md und panzer_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let tm = import("tiger_material.jfs")
+let bau = import("panzer_bau.jfs")
+let M = import("tiger_masse.jfs")
+let f = import("tiger_fahrwerk.jfs")
+let wa = import("tiger_wanne.jfs")
+let tu = import("tiger_turm.jfs")
+let wr = import("tiger_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+tm.all()
+
+let T = {wanne: wa.wanne, bugmg: wa.bugmg, antenne: wa.antenne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, glied: f.glied, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "Tiger")
+bau.kameras(M)
+model.budget(700000)

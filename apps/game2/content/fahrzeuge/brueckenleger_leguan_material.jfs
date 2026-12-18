@@ -1,0 +1,18 @@
+// (Munster) Die Materialien nur des Brückenlegers Leguan; sein Anstrich ist der des Leopard 2 (leopard_material.jfs), das Übrige: panzer_material.jfs.
+let _defs = [
+  ["leguan_alu", {texture: "armor_paint", color: "#85857e", tile: 1.6, wear: 0.70, seed: 401}],                        // die Fahrbahnen: stranggepresstes Aluminium, matt und staubig
+  ["leguan_rippen", {texture: "cast_iron", color: "#6d6d68", tile: 0.4, wear: 0.60, seed: 402}],                     // ihre Querrippen, von Ketten abgefahren
+  ["leguan_schild_lack", {texture: "armor_paint", color: "#4b543a", tile: 1.2, wear: 0.85, seed: 403}],         // das Stützschild: verschrammt
+  ["leguan_blank", {texture: "cast_iron", color: "#8b8882", tile: 0.5, wear: 0.35, seed: 404}],                 // Rollen, Zahnstangen, Sohlen: blank gelaufen
+  ["leguan_kolben", {texture: "zinc", color: "#b2b4b2", tile: 0.4, wear: 0.12, seed: 405}],                     // verchromte Kolbenstangen
+  ["leguan_gelb_lack", {texture: "armor_paint", color: "#a8842c", tile: 0.7, wear: 0.55, seed: 406}],           // Bolzen und Sicherungen
+  ["leguan_waffe", {texture: "armor_paint", color: "#2b2c27", tile: 0.8, wear: 0.20, seed: 407}],               // das MG
+  ["leguan_messing", {texture: "brass", color: "#c79a4a", tile: 0.2, wear: 0.3, seed: 408}],
+  ["leguan_geschoss", {texture: "zinc", color: "#9a9d9b", tile: 0.4, wear: 0.4, seed: 409}],
+  ["leguan_schlauch", {texture: "rubber", color: "#1d1d1b", tile: 0.3, wear: 0.3, seed: 410}],
+  ["leguan_rot_lack", {texture: "paint", color: "#8d2a20", tile: 0.5, wear: 0.4, seed: 411}],                   // der Feuerlöscher
+  ["leguan_alu_brand", {texture: "burnt", color: "#8a8780", color2: "#4b4640", tile: 1.8, wear: 0.60, seed: 412}],   // verbranntes Aluminium: grauweiß, fleckig
+  ["leguan_schmelze", {texture: "plaster", color: "#807f7a", tile: 0.7, wear: 0.8, seed: 413}],                    // geschmolzen und wieder erstarrt
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

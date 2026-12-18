@@ -1,0 +1,65 @@
+// (Munster) Die Maße des leichten Geländewagens "Wolf" (offen, mit MG auf dem Drehzapfen): was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar
+// Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0
+// die Mitte zwischen den Achsen.
+let NAME = "Wolf"
+let ANTRIEB = "rad"
+
+// ---- zwei angetriebene Achsen, die vordere lenkt; Radstand 2,40 m, Reifen 7.50 R 16
+let ACHSEN_Z = [1.200, -1.200]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.400
+let ROLLE_Y = 0.400
+let AUS = 0.14
+let EIN = 0.14
+let SPUR = 0.710
+let SPUR_JE = [0.710, 0.710]
+let REIFEN = 0.215
+let KETTENBREITE = 0.215
+let LENKEN = [1.0, 0.0]
+let EINSCHLAG = 35
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Drehzapfen hinter den Vordersitzen: turm der Kopf mit der Gabel, rohr die Wiege mit MG, Kasten und Schild, lauf das Rohr
+let DACH = 1.600
+let TURM_X = 0.0
+let TURM_Z = -0.660
+let ZAPFEN = [0.350, 0.160]
+let MUENDUNG = 0.800
+let MUENDUNGEN = [[0.0, 0.0, 0.800]]
+let RUECKLAUF = 0.012
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.0, 0.124, -0.235]
+let NEBEL = []
+
+// ---- der Schütze steht hinter dem MG auf dem Boden; keine Luke
+let KUPPEL = [0.0, -0.440]
+let KUPPEL_Y = 0.105
+let LUKE = nil
+
+let ANTENNEN = [[-0.740, 1.215, -1.450]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [0.812, 0.560, 0.585], achse: [0, -1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-0.812, 0.560, 0.585], achse: [0, 1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 110, nutzen: "tuer"},
+  {name: "motorhaube", an: "wanne", ort: [0.0, 1.195, 0.725], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 58, ruhe: 0, tempo: 50, nutzen: "haube"},
+  {name: "hecktuer", an: "wanne", ort: [-0.655, 0.660, -2.030], achse: [0, 1, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 70, nutzen: "bordwand"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- die Hüften: der Fahrer, der Beifahrer, zwei auf der Bank hinten; vor jedem sind 0,45 m frei für die Knie, 0,46 m darunter der Boden
+let INSASSEN = [[0.360, 0.930, -0.120, 0], [-0.360, 0.930, -0.120, 0], [0.290, 1.035, -1.560, 0], [-0.290, 1.035, -1.560, 0]]
+
+// das Auge des Fahrers, 0,75 m über seiner Hüfte: über das Lenkrad durch die Windschutzscheibe
+let SEHSCHLITZ = [0.360, 1.680, -0.170]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 0.820, -0.180]
+let WANNE_HALB = [0.860, 0.400, 2.190]
+let TURM_MITTE = [0.0, 0.380, 0.180]
+let TURM_HALB = [0.320, 0.280, 0.420]

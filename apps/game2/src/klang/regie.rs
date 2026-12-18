@@ -142,6 +142,19 @@ pub fn angaben(t: Ton) -> Angaben {
         Ton::Absprung => (0.13, inv(2.5, 30.0), K::Eigen, G),
         Ton::Landung(Grund::Gras) => (0.24, inv(2.5, 30.0), K::Eigen, G),
         Ton::Landung(_) => (0.3, inv(2.5, 30.0), K::Eigen, G),
+        // (Munster)
+        Ton::Kanone => (0.95, inv(22.0, 2500.0), K::Eigen, G),
+        Ton::Einschlag => (0.8, inv(14.0, 1200.0), K::Eigen, G),
+        Ton::Mg => (0.42, inv(14.0, 1500.0), K::Eigen, G),
+        Ton::Gurt => (0.3, inv(4.0, 60.0), K::Eigen, G),
+        Ton::Abpraller => (0.75, inv(16.0, 1400.0), K::Eigen, G),
+        Ton::Panzertreffer => (0.85, inv(18.0, 1500.0), K::Eigen, G),
+        Ton::KetteRiss => (0.6, inv(12.0, 600.0), K::Eigen, G),
+        Ton::Stichflamme => (0.8, inv(14.0, 900.0), K::Eigen, G),
+        Ton::Explosion => (1.0, inv(32.0, 4000.0), K::Eigen, G),
+        Ton::Aufschlag => (0.85, inv(14.0, 900.0), K::Eigen, G),
+        Ton::Maschinenkanone => (0.62, inv(18.0, 2000.0), K::Eigen, G),
+        Ton::Raketenstart => (0.75, inv(18.0, 1500.0), K::Eigen, G),
     };
     Angaben { pegel, weit, klasse, schiene }
 }
@@ -182,6 +195,8 @@ pub struct Hoerbild<'a> {
     pub bank: Option<Art>,
     /// where the device lies (the bench's sounds come from there)
     pub bankort: Vec3,
+    /// (Munster) the training area in the heath: no town around
+    pub heide: bool,
 }
 
 /// the volumes of the settings, percent
@@ -688,6 +703,9 @@ impl Regie {
 
     /// what is under the feet at a place
     fn grund(&self, h: &Hoerbild<'_>, ort: Vec3) -> Grund {
+        if h.heide {
+            return Grund::Gras;
+        }
         let w = h.werkstatt;
         let hp = w.haus(ort);
         let f = &w.flur;
@@ -753,6 +771,20 @@ impl Regie {
                 LautArt::Peitsche => Ton::Peitsche,
                 LautArt::Wiehern => Ton::Wiehern,
                 LautArt::Gruss => Ton::Gruss,
+                // (Munster)
+                LautArt::Kanone => Ton::Kanone,
+                LautArt::Einschlag => Ton::Einschlag,
+                LautArt::Mg => Ton::Mg,
+                LautArt::Gurt => Ton::Gurt,
+                LautArt::Abpraller => Ton::Abpraller,
+                LautArt::Treffer => Ton::Panzertreffer,
+                LautArt::KetteRiss => Ton::KetteRiss,
+                LautArt::Stichflamme => Ton::Stichflamme,
+                LautArt::Explosion => Ton::Explosion,
+                LautArt::Aufschlag => Ton::Aufschlag,
+                LautArt::Maschinenkanone => Ton::Maschinenkanone,
+                LautArt::Raketenstart => Ton::Raketenstart,
+                LautArt::Sprengung => Ton::Einschlag,
             };
             self.spiel(h, post, Wurf::neu(t, l.ort + Vec3::new(0.0, 1.2, 0.0)));
         }
@@ -766,6 +798,26 @@ impl Regie {
         }
         for v in self.vogel.iter_mut() {
             *v += dt;
+        }
+        if h.heide {
+            // (a bird now and then out of a pine or a birch, crickets in the grass)
+            if self.frist[F_VOGEL] <= 0.0 {
+                self.frist[F_VOGEL] = self.zw(3.5, 9.0);
+                let wurf = self.rng.f64();
+                let (t, k) = if wurf < 0.30 { (Ton::Buchfink, 1) } else if wurf < 0.75 { (Ton::Meise, 3) } else { (Ton::Amsel, 0) };
+                if self.vogel[k] > if k == 3 { 0.0 } else { 18.0 } {
+                    self.vogel[k] = 0.0;
+                    let p = self.ringsum(ohr, 14.0, 45.0, ohr.y + 4.0);
+                    let w = Wurf::neu(t, p).g(self.zw(0.5, 0.9)).hoehe(self.zw(0.95, 1.06));
+                    self.wirf(h, post, w);
+                }
+            }
+            if self.frist[F_GRILLE] <= 0.0 {
+                self.frist[F_GRILLE] = self.zw(1.0, 2.6);
+                let p = self.ringsum(ohr, 4.0, 18.0, ohr.y - 1.4);
+                self.spiel(h, post, Wurf::neu(Ton::Grille, p).g(0.7));
+            }
+            return;
         }
         // the trees within 75 m, gathered anew twice a second
         self.baum_frist -= dt;
@@ -1015,12 +1067,36 @@ impl Regie {
                     }
                 }
                 DauerArt::Bahn { tempo, last } => dazu(id, Art::Bahn { tempo, last }, ort, 0.32, inv(7.0, 220.0), false, U, OFFEN),
+                // (Munster) the Tiger: a big motor, and 57 t on steel tracks: the tram's rumble and wheels on stone
+                DauerArt::Panzer { drehzahl, gas, tempo } => {
+                    dazu(id, Art::Motor { drehzahl: 0.62 * drehzahl, gas: gas.max(0.15) }, ort, 0.42 + 0.22 * gas, inv(9.0, 220.0), false, G, OFFEN);
+                    if tempo > 0.2 {
+                        dazu(id | RAEDER, Art::Bahn { tempo: 1.3 * tempo, last: 0.0 }, ort, 0.5, inv(8.0, 180.0), false, G, OFFEN);
+                    }
+                }
+                DauerArt::Rotor { dreht, last, doppelt } => dazu(id, Art::Rotor { schlaege: dreht * if doppelt { 25.0 } else { 18.5 }, last }, ort, (0.34 + 0.26 * last) * dreht, inv(16.0, 1400.0), false, G, OFFEN),
+                // (a jet is heard from very far)
+                DauerArt::Strahl { dreht, schub, nb } => dazu(id, Art::Strahl { dreht, schub, nb }, ort, (0.16 + 0.52 * schub + 0.34 * nb) * dreht.max(0.1), inv(26.0, 5200.0), false, G, OFFEN),
                 DauerArt::Gespann { tempo } => dazu(id, Art::Gespann { tempo }, ort, 0.4, inv(5.0, 120.0), false, U, OFFEN),
                 DauerArt::Gemurmel { leute } => {
                     menge = true;
                     dazu(id, Art::Gemurmel { leute }, ort + Vec3::new(0.0, 0.7, 0.0), 0.2 + 0.02 * leute.min(10) as f64, inv(4.0, 60.0), false, U, OFFEN);
                 }
             }
+        }
+        if h.heide {
+            // (the wind over the open land: more of it the higher one is)
+            let hoehe = ((ohr.y - 14.0) / 160.0).clamp(0.0, 1.0);
+            let mut z = Ziel::mitte((PEGEL * (0.07 + 0.12 * hoehe)) as f32);
+            z.grenz = 9000.0;
+            v.push(QuellStand { id: AB + 80, art: Art::Wind { staerke: 0.45 + 0.45 * hoehe }, schiene: U, ziel: z });
+            v.retain(|q| q.ziel.laut() > 0.0006);
+            v.sort_by(|a, b| b.ziel.laut().total_cmp(&a.ziel.laut()));
+            v.truncate(QUELLEN_MAX);
+            v.sort_by_key(|q| q.id);
+            self.zahl.quellen = v.len();
+            out.append(&mut v);
+            return;
         }
         // the market: by day a murmur over the square (less when the town's people are heard themselves), in the evening the
         // inns behind their windows

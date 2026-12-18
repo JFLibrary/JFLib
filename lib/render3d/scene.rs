@@ -25,7 +25,6 @@
 // the visible lists: the camera's culling puts them into one list for all of them (`blend`), sort.wgsl sorts it, blocks.wgsl
 // cuts it into blocks of one number of vertices (blend_k, block_vertices below), one draw draws them (lib.rs draw_blend).
 
-use alloc::collections::VecDeque;
 use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -34,7 +33,9 @@ use alloc::vec::Vec;
 use gpu::*;
 
 use crate::math::{self, V3};
-use crate::particles::{self, Emitter, EmitterId, PARTICLE_BYTES};
+use crate::particles::{self, Emitter, EmitterId, PARTICLE_BYTES, PARTICLE_WORDS};
+use crate::ring::Ring;
+use crate::smoke::{Emission, SmokeDetail};
 use crate::post::{Antialias, OUTLINE_BYTES, Outline};
 use crate::shadow::{self, CASCADES_MAX, Cascade, Shadows};
 use crate::store::{Use, give, give_all, take};
@@ -380,6 +381,18 @@ pub struct ListInfo {
     pub record: u32,
 }
 
+/// (GAME2 engine wave 1) the passes of a finished frame that FrameStats does not tell apart (Scene::take_pass_times; ms)
+#[derive(Clone, Copy, Debug, Default)]
+#[non_exhaustive]
+pub struct PassTimes {
+    /// as FrameStats::frame
+    pub frame: u64,
+    /// the plants: placing them, drawing them (both are part of what FrameStats counts after phase 2)
+    pub plants: [f64; 2],
+    /// the far shadows' maps, in a frame that makes a part of them (part of FrameStats' main pass)
+    pub far: f64,
+}
+
 /// what a finished frame measured (Scene::set_stats)
 #[derive(Clone, Copy, Debug)]
 pub struct FrameStats {
@@ -633,6 +646,15 @@ pub struct Scene {
     /// lights this frame copies from its slot's buffer
     pub(crate) punctual_up: u32,
     exposure: f32,
+    /// (engine wave 1) the wind, along x and z (m/s)
+    wind: [f32; 2],
+    /// (GAME2 engine wave 1) heather, grass, flowers as fields (plants.rs); counts the terrains (their textures are others)
+    pub(crate) plants: Option<alloc::boxed::Box<crate::plants::Plants>>,
+    terrain_gen: u64,
+    /// (GAME2 engine wave 1) the sun's shadows beyond the cascades (far_shadow.rs)
+    pub(crate) far: Option<alloc::boxed::Box<crate::far_shadow::Far>>,
+    /// (GAME2 engine wave 1) what the finished frames' own passes took (take_pass_times)
+    passes: Vec<PassTimes>,
     tonemap: Tonemap,
     origin: V3,
     pub(crate) culling: bool,
@@ -701,6 +723,9 @@ pub struct Scene {
     emitters: Vec<EmitterSlot>,
     time: f64,
     pub(crate) particles: Option<Particles>,
+    /// (engine wave 1) smoke, dust and fire (smoke.rs): the room for it is made with the first emitter of a Puff that emits
+    pub(crate) smoke: Option<alloc::boxed::Box<crate::smoke::SceneSmoke>>,
+    smoke_set: crate::smoke::Settings,
     /// (GAME2 wave 1c) the terrain around the camera
     pub(crate) terrain: Option<alloc::boxed::Box<Terrain>>,
     /// (GAME2 wave 2a) the joints and bounds of its instances, the skinning pass's jobs (skin.rs)
@@ -720,70 +745,14 @@ struct EmitterSlot {
     live: bool,
 }
 
-/// (G7f) a scene's particles: the ring of records (cap of them) and the frame's list (room for cap, a power of two of the
-/// sort's tiles), their groups; the next place of the ring, the records born since the last prepare (from place `first`),
-/// those the last prepare sent (sent again when its frame never went out), the clock's epoch and the last death
+/// (G7f) a scene's particles: the ring of records (ring.rs) and the frame's list (room for cap, a power of two of the sort's tiles),
+/// their groups
 pub(crate) struct Particles {
-    pub cap: u32,
-    pub buf: Buffer,
+    pub ring: Ring<PARTICLE_WORDS>,
     pub list: BlendList,
     pub cs_group: Option<BindGroup>,
     pub render: Option<BindGroup>,
-    /// the ring is new: cleared by the next frame
-    pub fresh: bool,
-    head: u32,
-    pending: Vec<[u32; 16]>,
-    first: u32,
-    last: Vec<[u32; 16]>,
-    last_first: u32,
-    /// this frame's copies into the ring: (first place, records, where in the frame's upload buffer)
-    pub copies: [(u32, u32, u64); 2],
-    epoch: f64,
-    alive_until: f64,
     pub frame_ubo: Buffer,
-    /// the records written so far (global numbers: a record's place is its number modulo cap), and the writes of the
-    /// last LIFE_MAX seconds: (first number, records, time)
-    total: u64,
-    writes: VecDeque<(u64, u32, f64)>,
-    /// places whose records died LIFE_MAX ago and are still there: zeroed by the next frame (a zero record has life 0)
-    zeros: Vec<(u32, u32)>,
-    /// those the frame in preparation zeroes (until it went to the GPU)
-    pub zero_frame: Vec<(u32, u32)>,
-}
-
-impl Particles {
-    // (G7f, third review) the records last written more than the longest life ago are dead: zero their places before
-    // their age in 32-bit microseconds wraps (4295 s) and wakes them; a lasting emitter keeps the epoch, so records the
-    // ring never overwrites would come back 71.6 min after their birth
-    fn bury(&mut self, now: f64) {
-        while let Some(&(g0, n, at)) = self.writes.front() {
-            let g1 = g0 + n as u64;
-            let held = self.total.saturating_sub(self.cap as u64);
-            if g1 <= held {
-                // overwritten since
-                self.writes.pop_front();
-                continue;
-            }
-            if now - at <= particles::LIFE_MAX as f64 {
-                break;
-            }
-            self.writes.pop_front();
-            let (a, b) = (g0.max(held), g1);
-            let cap = self.cap as u64;
-            let first = (a % cap) as u32;
-            let run = (b - a).min(cap - a % cap) as u32;
-            self.zeros.push((first, run));
-            if ((b - a) as u32) > run {
-                self.zeros.push((0, (b - a) as u32 - run));
-            }
-        }
-    }
-
-    // a new ring (cleared by the next frame): nothing written, nothing to zero
-    fn reset_log(&mut self) {
-        self.writes.clear();
-        self.zeros.clear();
-    }
 }
 
 fn storage(dev: &Device, size: u64, more: BufferUsage) -> Result<Buffer> {
@@ -836,6 +805,11 @@ fn view_lists(dev: &Device, r: &Renderer, list_cap: u32, visible_cap: u32, spher
     let group = cull_group(dev, r, &ubo, spheres, list_of, list_first, &draws, &visible, hidden, blend)?;
     let render = render_group(dev, r, &ubo, instances, lights, &visible, punctual)?;
     Ok(ViewLists { ubo, draws, visible, group, render })
+}
+
+/// the same transform bit for bit
+fn same_bits(a: &Transform, b: &Transform) -> bool {
+    (0..3).all(|k| a.pos[k].to_bits() == b.pos[k].to_bits() && a.scale[k].to_bits() == b.scale[k].to_bits()) && (0..4).all(|k| a.rot[k].to_bits() == b.rot[k].to_bits())
 }
 
 /// the record of a slot: its bounding sphere relative to origin, safe against what f32 rounds (nothing
@@ -953,6 +927,11 @@ impl Scene {
             punctual_dirty: false,
             punctual_up: 0,
             exposure: 1.0,
+            wind: [0.0; 2],
+            plants: None,
+            terrain_gen: 0,
+            far: None,
+            passes: Vec::new(),
             tonemap: Tonemap::Neutral,
             origin: [0.0; 3],
             culling: true,
@@ -1004,6 +983,8 @@ impl Scene {
             emitters: Vec::new(),
             time: 0.0,
             particles: None,
+            smoke: None,
+            smoke_set: crate::smoke::Settings::new(),
             terrain: None,
             skin: skin::SceneSkin::default(),
             look: crate::look::SceneLook::new(),
@@ -1454,6 +1435,10 @@ impl Scene {
     pub fn set_transform(&mut self, id: InstanceId, t: &Transform) -> Result<()> {
         Scene::check_transform(t)?;
         let i = self.get(id)?;
+        // ((GAME2 engine wave 1) where it is already: nothing to send.  Games set what stands still with what moves)
+        if same_bits(&self.slots[i].t, t) {
+            return Ok(());
+        }
         let mirrored = t.mirrored();
         if mirrored != self.slots[i].mirrored {
             self.stale = true;
@@ -1521,6 +1506,16 @@ impl Scene {
         self.exposure
     }
 
+    /// (engine wave 1) the wind along x and z in metres a second (none at first; not finite: none, at most 100 m/s): what
+    /// moves with the air -- clouds, plants, smoke -- takes it from here.  Nothing else changes by it
+    pub fn set_wind(&mut self, w: [f32; 2]) {
+        self.wind = if w.iter().all(|v| v.is_finite()) { w.map(|v| v.clamp(-100.0, 100.0)) } else { [0.0; 2] };
+    }
+
+    pub fn wind(&self) -> [f32; 2] {
+        self.wind
+    }
+
     /// Tonemap::Neutral at first
     pub fn set_tonemap(&mut self, t: Tonemap) {
         self.tonemap = t;
@@ -1578,8 +1573,10 @@ impl Scene {
             self.origin = origin;
             self.full_dirty = true;
             self.punctual_dirty = true;
-            // (G7f) the particles die: their places are relative to it
-            self.clear_particles();
+            // (G7f) the particles die: their places are relative to it ((engine wave 1) the puffs live on: they keep the old one)
+            if let Some(p) = &mut self.particles {
+                p.ring.clear(self.time);
+            }
         }
     }
 
@@ -1777,9 +1774,10 @@ impl Scene {
     /// (G7f) room for this many particles (0, at first: none); a new capacity starts with none alive.  Unsupported beyond what
     /// a binding reaches
     pub fn set_particles(&mut self, capacity: u32) -> Result<()> {
-        if self.particles.as_ref().map_or(0, |p| p.cap) == capacity {
+        if self.particles.as_ref().map_or(0, |p| p.ring.cap) == capacity {
             return Ok(());
         }
+        self.smoke = None;
         if capacity == 0 {
             self.particles = None;
             return Ok(());
@@ -1787,20 +1785,16 @@ impl Scene {
         if capacity as u64 * PARTICLE_BYTES > self.dev.limits().max_storage_binding as u64 || capacity > 1 << 22 {
             return Err(GpuError::Unsupported("Scene::set_particles: more than a binding reaches or one dispatch (at most 2^22)"));
         }
-        let none = BufferUsage::NONE;
         let room = capacity.checked_next_power_of_two().unwrap_or(1 << 24).max(SORT_TILE);
-        let buf = storage(&self.dev, capacity as u64 * PARTICLE_BYTES, none)?;
         let list = BlendList { buf: blend_buf(&self.dev, room)?, cap: room, render: None, sort: None };
         let frame_ubo = self.dev.create_buffer(&BufferDesc { size: PFRAME_BYTES, usage: BufferUsage::UNIFORM, memory: MemoryKind::Device })?;
-        self.particles = Some(Particles { cap: capacity, buf, list, cs_group: None, render: None, fresh: true, head: 0, pending: Vec::new(), first: 0, last: Vec::new(),
-                                          last_first: 0, copies: [(0, 0, 0); 2], epoch: self.time, alive_until: self.time, frame_ubo,
-                                          total: 0, writes: VecDeque::new(), zeros: Vec::new(), zero_frame: Vec::new() });
+        self.particles = Some(Particles { ring: Ring::new(&self.dev, capacity, self.time)?, list, cs_group: None, render: None, frame_ubo });
         Ok(())
     }
 
     /// (G7f) the particles' room (0: none)
     pub fn particle_capacity(&self) -> u32 {
-        self.particles.as_ref().map_or(0, |p| p.cap)
+        self.particles.as_ref().map_or(0, |p| p.ring.cap)
     }
 
     /// (G7f) the particles' clock in seconds (the game's time; 0 at first): births and ages are read from it, so the same
@@ -1810,17 +1804,12 @@ impl Scene {
             return;
         }
         self.time = t;
-        // (the clock counts microseconds in 32 bits on the GPU: a new epoch when nothing lives; while something lives, the
-        // places of records older than the longest life are zeroed before their age wraps)
+        // (the clock counts microseconds in 32 bits on the GPU: ring.rs)
         if let Some(p) = &mut self.particles {
-            if t >= p.alive_until && t - p.epoch > 1800.0 {
-                p.epoch = t;
-                p.fresh = true;
-                p.pending.clear();
-                p.reset_log();
-            } else {
-                p.bury(t);
-            }
+            p.ring.set_time(t);
+        }
+        if let Some(p) = &mut self.smoke {
+            p.ring.set_time(t);
         }
     }
 
@@ -1831,6 +1820,7 @@ impl Scene {
     /// (G7f) an emitter: what its particles look like and how they move; Invalid for values out of range
     pub fn add_emitter(&mut self, e: &Emitter) -> Result<EmitterId> {
         e.check()?;
+        self.smoke_set.add(e);
         if let Some(k) = self.emitters.iter().position(|x| !x.live) {
             let x = &mut self.emitters[k];
             *x = EmitterSlot { e: *e, serial: 0, era: x.era, live: true };
@@ -1851,6 +1841,7 @@ impl Scene {
     pub fn set_emitter(&mut self, id: EmitterId, e: &Emitter) -> Result<()> {
         e.check()?;
         let k = self.emitter(id)?;
+        self.smoke_set.add(e);
         self.emitters[k].e = *e;
         Ok(())
     }
@@ -1869,6 +1860,9 @@ impl Scene {
     /// Invalid without room for particles (set_particles) or for values not finite
     pub fn emit(&mut self, id: EmitterId, at: [f64; 3], dir: [f64; 3], count: u32) -> Result<()> {
         let k = self.emitter(id)?;
+        if self.emitters[k].e.puff.is_some() {
+            return self.emit_as(id, &Emission::new(at, dir, count));
+        }
         if !(at.iter().chain(dir.iter()).all(|v| v.is_finite())) {
             return Err(GpuError::Invalid("Scene::emit: finite values"));
         }
@@ -1879,41 +1873,107 @@ impl Scene {
         let e = x.e;
         let aim = particles::Aim::new(&e, dir);
         let place = if e.viewmodel { at } else { math::sub(at, origin) };
-        let birth = particles::micros(time - p.epoch);
-        // (more than the ring holds: only the last ones would stay)
-        let skip = count.saturating_sub(p.cap);
-        if skip > 0 {
-            p.pending.clear();
-        }
-        if p.pending.is_empty() {
-            p.first = (p.head + skip) % p.cap;
-        }
-        for j in skip..count {
-            p.pending.push(particles::spawn(&e, &aim, x.serial.wrapping_add(j), place, birth));
-        }
+        let serial = x.serial;
+        p.ring.births(count, time, time + e.life[1] as f64, &mut |j, birth| particles::spawn(&e, &aim, serial.wrapping_add(j), place, birth));
         x.serial = x.serial.wrapping_add(count);
-        if count > skip {
-            p.writes.push_back((p.total + skip as u64, count - skip, time));
-        }
-        p.total += count as u64;
-        p.head = ((p.head as u64 + count as u64) % p.cap as u64) as u32;
-        if p.pending.len() > p.cap as usize {
-            let drop = p.pending.len() - p.cap as usize;
-            p.pending.drain(..drop);
-            p.first = ((p.first as u64 + drop as u64) % p.cap as u64) as u32;
-        }
-        p.alive_until = p.alive_until.max(time + e.life[1] as f64);
         Ok(())
+    }
+
+    /// (engine wave 1) `emit` with more to it: born along a way and over a span of time, carried along, larger or thinner than their emitter
+    /// says, the ground under them (Emission; emitters without a Puff take all but the ground).  Invalid as emit
+    pub fn emit_as(&mut self, id: EmitterId, m: &Emission) -> Result<()> {
+        let k = self.emitter(id)?;
+        m.check()?;
+        let (origin, time) = (self.origin, self.time);
+        let cap = match &self.particles {
+            Some(p) if m.count > 0 => p.ring.cap,
+            Some(_) => return Ok(()),
+            None => return Err(GpuError::Invalid("Scene::emit: no room for particles (Scene::set_particles)")),
+        };
+        let x = &mut self.emitters[k];
+        let (e, serial) = (x.e, x.serial);
+        x.serial = x.serial.wrapping_add(m.count);
+        let until = time + (e.life[1] * m.life.max(1.0)) as f64;
+        let Some(puff) = &e.puff else {
+            // a plain disc or streak: its emitter scaled, each from its own place and time
+            let mut f = e;
+            f.size = e.size.map(|v| (v * m.size).min(60000.0));
+            f.radius = e.radius * m.size;
+            f.speed = e.speed.map(|v| v * m.speed);
+            f.life = e.life.map(|v| (v * m.life).min(particles::LIFE_MAX));
+            for c in &mut f.color {
+                for (v, t) in c.iter_mut().zip(m.tint) {
+                    *v = (*v * t).min(60000.0);
+                }
+                c[3] = (c[3] * m.strength).min(1.0);
+            }
+            let aim = particles::Aim::new(&f, m.dir);
+            let rel = |p: [f64; 3]| if e.viewmodel { p } else { math::sub(p, origin) };
+            let (at, to) = (rel(m.at), rel(m.to.unwrap_or(m.at)));
+            let Some(p) = &mut self.particles else { return Ok(()) };
+            p.ring.births(m.count, time, until, &mut |j, birth| {
+                let u = (j as f64 + 0.5) / m.count as f64;
+                let place = math::add(at, math::mul(math::sub(to, at), 1.0 - u));
+                let mut w = particles::spawn(&f, &aim, serial.wrapping_add(j), place, birth.wrapping_sub((u * m.over * 1e6) as u32));
+                for (a, v) in w[4..7].iter_mut().zip(m.carried) {
+                    *a = (f32::from_bits(*a) + v as f32).to_bits();
+                }
+                w
+            });
+            return Ok(());
+        };
+        if self.smoke.is_none() {
+            self.smoke = Some(alloc::boxed::Box::new(crate::smoke::SceneSmoke::new(&self.dev, cap, time, self.frames.len())?));
+        }
+        let Some(p) = &mut self.smoke else { return Ok(()) };
+        if !p.ring.alive(time) {
+            p.origin = origin;
+        }
+        let o = p.origin;
+        let b = crate::smoke::Birth { emitter: &e, puff, aim: particles::Aim::new(&e, m.dir), emission: m, at: math::sub(m.at, o), to: math::sub(m.to.unwrap_or(m.at), o),
+                                      ground: m.ground.map(|g| g - o[1]), wind: self.wind, time };
+        p.ring.births(m.count, time, until, &mut |j, birth| crate::smoke::spawn(&b, serial.wrapping_add(j), j, birth));
+        Ok(())
+    }
+
+    /// (engine wave 1) how fine smoke, dust and fire are drawn (Quality::smoke; SmokeDetail::new at first); None: not at all (their
+    /// particles go on living).  Invalid for values out of range
+    pub fn set_smoke(&mut self, d: Option<&SmokeDetail>) -> Result<()> {
+        if let Some(d) = d {
+            d.check()?;
+        }
+        self.smoke_set.detail = d.copied();
+        Ok(())
+    }
+
+    pub fn smoke(&self) -> Option<SmokeDetail> {
+        self.smoke_set.detail
+    }
+
+    /// (engine wave 1; tests, tools) the list of the last frame's puffs and streaks (a VkDrawIndirectCommand, then per puff 4 u32: its key,
+    /// its place in the ring, 1 for a streak, 0; sorted), the ring of their records (32 u32 each; smoke::place reads one) and what was made
+    /// ready to draw of each (40 f32: smoke.wgsl's Ready, first its place and its radius)
+    pub fn smoke_buffers(&self) -> Option<(&Buffer, &Buffer, &Buffer)> {
+        self.smoke.as_ref().map(|p| (p.list(), &p.ring.buf, p.ready()))
+    }
+
+    /// (engine wave 1; tests, tools) what the puffs' places are relative to (it stays while something lives, wherever the scene's goes)
+    pub fn smoke_origin(&self) -> [f64; 3] {
+        self.smoke.as_ref().map_or([0.0; 3], |p| p.origin)
+    }
+
+    /// (engine wave 1; tests, tools) the epoch of the puffs' clock: a record's birth counts microseconds from it
+    pub fn smoke_epoch(&self) -> f64 {
+        self.smoke.as_ref().map_or(0.0, |p| p.ring.epoch)
     }
 
     /// (G7f) every particle dies now
     pub fn clear_particles(&mut self) {
         if let Some(p) = &mut self.particles {
-            p.fresh = true;
-            p.pending.clear();
-            p.last.clear();
-            p.alive_until = self.time;
-            p.reset_log();
+            p.ring.clear(self.time);
+        }
+        if let Some(p) = &mut self.smoke {
+            p.ring.clear(self.time);
         }
     }
 
@@ -1925,12 +1985,12 @@ impl Scene {
 
     /// (G7f; tests, tools) the ring of records (particles.rs: 16 u32 each; particles::motion reads one)
     pub fn particle_records(&self) -> Option<&Buffer> {
-        self.particles.as_ref().map(|p| &p.buf)
+        self.particles.as_ref().map(|p| &p.ring.buf)
     }
 
     /// (G7f; tests, tools) the epoch of the particles' clock: a record's birth counts microseconds from it
     pub fn particle_epoch(&self) -> f64 {
-        self.particles.as_ref().map_or(0.0, |p| p.epoch)
+        self.particles.as_ref().map_or(0.0, |p| p.ring.epoch)
     }
 
     // ------------------------------------------------------------ a frame
@@ -2001,6 +2061,14 @@ impl Scene {
         let (Some(early), Some(late), true) = (sum(0), sum(half), read(words, &mut head)) else { return };
         let late = late + head[1] as u64;
         let v = self.ts.as_ref().and_then(|ts| ts.read_ms(slot as u32 * STAMPS, STAMPS).ok());
+        if let Some(v) = &v {
+            let p = crate::STAMP_PLANTS as usize;
+            // (nobody asks: the last few hundred stay)
+            if self.passes.len() >= 512 {
+                self.passes.remove(0);
+            }
+            self.passes.push(PassTimes { frame, plants: [v[p + 1] - v[p], v[p + 2] - v[p + 1]], far: v[p + 4] - v[p + 3] });
+        }
         let mut cascades = [[0.0; 2]; CASCADES_MAX];
         let (mut draw, mut occlusion) = (0.0, [0.0; 3]);
         if let Some(v) = &v {
@@ -2159,8 +2227,14 @@ impl Scene {
                                       &self.punctual_buf, &self.hidden, &self.blend.buf, None)?);
             vm_new = true;
         }
+        // (GAME2 engine wave 1) the far shadows' view from above
+        if let Some(f) = self.far.as_mut().filter(|f| f.view.is_none()) {
+            f.view = Some(view_lists(&dev, r, self.list_cap, self.visible_cap, &self.spheres, &self.list_of, &self.list_first, &self.instances, &self.lights, &self.punctual_buf,
+                                     &self.hidden, &self.blend.buf, None)?);
+        }
         let (list_cap, visible_cap) = (self.list_cap, self.visible_cap);
-        for v in [&mut self.view, &mut self.late].into_iter().chain(self.cascades.iter_mut()).chain(self.vm.iter_mut()) {
+        let far = self.far.iter_mut().filter_map(|f| f.view.as_mut());
+        for v in [&mut self.view, &mut self.late].into_iter().chain(self.cascades.iter_mut()).chain(self.vm.iter_mut()).chain(far) {
             if draws_new {
                 v.draws = storage(&dev, list_cap as u64 * DRAW_BYTES, BufferUsage::INDIRECT)?;
             }
@@ -2194,7 +2268,7 @@ impl Scene {
         // the viewmodel's uniform blocks, the lights)
         if let Some(p) = &mut self.particles {
             if p.cs_group.is_none() {
-                p.cs_group = Some(dev.create_bind_group(&BindGroupDesc { layout: &r.post.particles_cs_layout, entries: &[entry(0, &p.frame_ubo), entry(1, &p.buf), entry(2, &p.list.buf)] })?);
+                p.cs_group = Some(dev.create_bind_group(&BindGroupDesc { layout: &r.post.particles_cs_layout, entries: &[entry(0, &p.frame_ubo), entry(1, &p.ring.buf), entry(2, &p.list.buf)] })?);
                 p.list.sort = Some(dev.create_bind_group(&BindGroupDesc { layout: &r.sort_layout, entries: &[entry(0, &p.list.buf)] })?);
                 p.render = None;
             }
@@ -2202,7 +2276,7 @@ impl Scene {
                 let vm_ubo = self.vm.as_ref().map_or(&self.view.ubo, |v| &v.ubo);
                 p.render = Some(dev.create_bind_group(&BindGroupDesc {
                     layout: &r.post.particles_layout,
-                    entries: &[entry(0, &p.frame_ubo), entry(1, &p.buf), entry(3, &self.view.ubo), entry(4, vm_ubo), entry(5, &self.lights), entry(6, &p.list.buf)],
+                    entries: &[entry(0, &p.frame_ubo), entry(1, &p.ring.buf), entry(3, &self.view.ubo), entry(4, vm_ubo), entry(5, &self.lights), entry(6, &p.list.buf)],
                 })?);
             }
         }
@@ -2256,7 +2330,9 @@ impl Scene {
             // (G7f) the number of levels and the list's flags (cull.wgsl: 32-bit indices, double-sided, mirrored, blended)
             let flags = (l.vm as u32) << 27 | (l.wide as u32) << 28 | (l.double as u32) << 29 | (l.mirrored as u32) << 30 | ((l.class == AlphaClass::Blend) as u32) << 31;
             // ((GAME2 foundation round, S35) bits 16 to 20: the views the mesh is left out of)
-            let views = (r.views.get(l.mesh as usize).copied().unwrap_or(0) as u32) << 16;
+            let v = r.views.get(l.mesh as usize).copied().unwrap_or(0);
+            // ((GAME2 engine wave 1) bit 21: no caster of the far shadows)
+            let views = ((v & !crate::VIEWS_FAR) as u32) << 16 | if v & crate::VIEWS_FAR == 0 { crate::far_shadow::FAR_BIT } else { 0 };
             places.push([first, n as u32 + l.levels_at, l.levels_n | views | flags, l.record]);
             // (Basis: no first instance is sure to work: the list's start is an offset of the vertex buffer)
             let [indices, first_index, base_vertex] = self.shapes[i];
@@ -2386,6 +2462,38 @@ impl Scene {
         Ok(())
     }
 
+    /// (GAME2 engine wave 1; prepare, before the changed slots go up) the casters that came, went or moved
+    pub(crate) fn far_changes(&mut self, r: &Renderer) {
+        let Some(mut f) = self.far.take() else { return };
+        let all = self.full_dirty || f.seen_gen != r.far_gen;
+        f.seen_gen = r.far_gen;
+        let place = |s: &Scene, i: usize| -> Option<[f32; 4]> {
+            let q = &s.slots[i];
+            if !q.live || !r.casts_far(slot(q.mesh)) {
+                return None;
+            }
+            let (c, rad) = r.bounds[slot(q.mesh)];
+            let k = q.t.scale.iter().fold(0.0f64, |a, v| a.max(v.abs() as f64));
+            let m = math::rotation(q.t.rot);
+            let v = [c[0] * q.t.scale[0] as f64, c[1] * q.t.scale[1] as f64, c[2] * q.t.scale[2] as f64];
+            let p = [0, 1, 2].map(|a| q.t.pos[a] + m[0][a] * v[0] + m[1][a] * v[1] + m[2][a] * v[2]);
+            Some([p[0] as f32, p[1] as f32, p[2] as f32, (rad * k) as f32])
+        };
+        if all {
+            for i in 0..self.slots.len() {
+                let now = place(self, i);
+                f.look(i, now);
+            }
+        } else {
+            for k in 0..self.dirty.len() {
+                let i = self.dirty[k] as usize;
+                let now = place(self, i);
+                f.look(i, now);
+            }
+        }
+        self.far = Some(f);
+    }
+
     /// the frame's data for Renderer::record: waits for this slot's last frame, sends what changed
     pub fn prepare(&mut self, r: &mut Renderer) -> Result<()> {
         if !Arc::ptr_eq(&self.counts, &r.counts) {
@@ -2406,18 +2514,10 @@ impl Scene {
             r.resend_materials();
             // (G7f) the particles it sent are born again
             if let Some(p) = &mut self.particles {
-                if !p.last.is_empty() {
-                    let mut again = core::mem::take(&mut p.last);
-                    p.first = p.last_first;
-                    again.append(&mut p.pending);
-                    let cap = p.cap as usize;
-                    if again.len() > cap {
-                        let drop = again.len() - cap;
-                        again.drain(..drop);
-                        p.first = ((p.first as u64 + drop as u64) % p.cap as u64) as u32;
-                    }
-                    p.pending = again;
-                }
+                p.ring.again();
+            }
+            if let Some(p) = &mut self.smoke {
+                p.ring.again();
             }
         }
         // (G7f) the viewmodel's instances follow the camera: their records again when it moved
@@ -2462,6 +2562,8 @@ impl Scene {
         }
         // (GAME2 wave 2a) the spheres of posed instances, the skinning pass's jobs and palettes (skin.rs)
         self.prepare_skin(r, slot)?;
+        // (GAME2 engine wave 1) what casts far shadows and came, went or moved
+        self.far_changes(r);
         let k = self.dirty.len();
         if self.full_dirty || (k > 4096 && k * 8 > self.slots.len()) {
             self.upload_all(r)?;
@@ -2510,7 +2612,9 @@ impl Scene {
         }
         self.punctual_dirty = false;
         // (G7f) the particles born since the last prepare, into this frame's upload buffer
-        self.prepare_particles(slot)?;
+        if let Some(p) = &mut self.particles {
+            self.upload.bytes += p.ring.upload(&self.dev, &mut self.frames[slot].spawn)?;
+        }
         // (GAME2 wave 2b) the picture of style 1: how the scene is drawn this frame, its pipelines, its blocks in the stage
         let terrain = self.terrain.as_ref().map(|t| {
             let d = &t.desc;
@@ -2529,7 +2633,8 @@ impl Scene {
         }
         let fr = crate::look::Frame { camera: &self.camera, sun: &self.sun, origin: self.origin, time: self.time, viewmodel: self.viewmodel.is_some(),
                                       tonemap: self.tonemap == Tonemap::Neutral, terrain, stage: &self.frames[slot].stage, need,
-                                      temporal: self.temporal.on, turn: self.temporal.turn(), mip_bias: if self.temporal.on { self.temporal.settings.mip_bias } else { 0.0 } };
+                                      temporal: self.temporal.on, turn: self.temporal.turn(), mip_bias: if self.temporal.on { self.temporal.settings.mip_bias } else { 0.0 },
+                                      plants: self.terrain.is_some() && self.plants.as_ref().is_some_and(|p| p.wanted()), far: self.far.is_some() };
         crate::look::prepare(&mut self.look, r, &fr, &mut lights)?;
         if let Some(t) = &mut self.terrain {
             t.look = self.look.variant;
@@ -2543,6 +2648,16 @@ impl Scene {
             block[51] *= self.lod_bias;
             let fr = crate::temporal::Frame { block, size, viewmodel: self.viewmodel.is_some(), exposure: self.exposure };
             self.prepare_temporal(r, slot, &fr)?;
+            // (engine wave 1) smoke, dust and fire: the renderer's part with the first emitter that wants it, then this frame's
+            let hdr = self.look.variant.is_some_and(|v| v != crate::look::Variant::Plain);
+            r.smoke_ready(&self.smoke_set, hdr)?;
+            if let Some(p) = &mut self.smoke {
+                let s = &self.sun;
+                let fr = crate::smoke::Frame { settings: self.smoke_set, time: self.time, camera: &self.camera, origin: self.origin, sun: math::norm(s.direction), ambient: s.ambient, sky: self.look.sky,
+                                               block: &block, shift, before: self.temporal.before_now, size, viewmodel: self.viewmodel.is_some(), air: self.look.air.is_some(), lights: &self.lights,
+                                               punctual: (&self.punctual_buf, self.punctual_cap) };
+                self.upload.bytes += p.prepare(r, slot, &fr)?;
+            }
         }
         let f = &self.frames[slot];
         // (G5d) the cascades take the camera's detail levels; (G7f) with a viewmodel the world's depth takes 0 ..= 0.5
@@ -2575,6 +2690,13 @@ impl Scene {
         }
         f.stage.write(0, &view)?;
         f.stage.write(LIGHTS_AT, &lights)?;
+        // (engine wave 1) the air: its tables, its block (the clouds' and the fog's drift with the wind)
+        if let Some(a) = &mut self.look.air {
+            let turn = self.temporal.averaged().then(|| self.temporal.turn());
+            let fr = crate::air::Frame { camera: &self.camera, sun: self.sun.direction, origin: self.origin, exposure: self.exposure, time: self.time, wind: self.wind, size, shift, turn,
+                                         viewmodel: self.viewmodel.is_some(), cascades: &self.cascade_info, map: self.shadows.map_or(1, |s| s.size), stage: &f.stage };
+            a.prepare(r, &fr)?;
+        }
         // (G7f) the blended instances' list: a block's vertices, none counted yet; (third review) their blocks' arguments: the
         // dispatch that makes them (0, 1, 1), their draw
         if self.blend_on {
@@ -2607,16 +2729,33 @@ impl Scene {
             let e = math::sub(self.camera.eye, self.origin);
             let (fw, u) = (self.camera.forward, self.camera.up);
             let rr = math::cross(fw, u);
-            let now = particles::micros(self.time - p.epoch);
+            let now = particles::micros(self.time - p.ring.epoch);
             let v = |a: V3, w: f64| [(a[0] as f32).to_bits(), (a[1] as f32).to_bits(), (a[2] as f32).to_bits(), (w as f32).to_bits()];
             let mut words = [0u32; PFRAME_BYTES as usize / 4];
-            words[..4].copy_from_slice(&[now, p.cap, self.camera.ortho.is_some() as u32, 0]);
+            words[..4].copy_from_slice(&[now, p.ring.cap, self.camera.ortho.is_some() as u32, 0]);
             words[4..8].copy_from_slice(&v(e, 0.0));
             words[8..12].copy_from_slice(&v(fw, self.camera.near));
             words[12..16].copy_from_slice(&v(rr, 0.0));
             words[16..20].copy_from_slice(&v(u, 0.0));
             f.stage.write(PFRAME_AT, &words)?;
             f.stage.write(PHEAD_AT, &[6u32, 0, 0, 0])?;
+        }
+        // (GAME2 engine wave 1) the far shadows: what this frame makes of their maps, the block look.wgsl reads
+        let mut above = None;
+        let mut block = [0.0f32; crate::far_shadow::FAR_BYTES as usize / 4];
+        if let Some(mut fs) = self.far.take() {
+            let made = crate::far_shadow::prepare(&mut fs, r, self.camera.eye, self.sun.direction, self.origin);
+            let tops = fs.tops;
+            self.far = Some(fs);
+            let (view, b) = made?;
+            block = b;
+            if tops {
+                self.frames[slot].stage.write(crate::far_shadow::FAR_AT, &view)?;
+                above = Some(view);
+            }
+        }
+        if self.look.variant.is_some() {
+            self.frames[slot].stage.write(crate::far_shadow::FAR_AT + crate::CASCADE_VIEW_BYTES, &block)?;
         }
         // (GAME2 wave 1c) the terrain: its pipelines, its groups, its uniform block and every view's patches (the frustum of
         // the camera and of each cascade, relative to the origin)
@@ -2634,10 +2773,35 @@ impl Scene {
                 planes.push(planes_of(&c.view_block(self.origin, lod, view[56])));
             }
             let ubos: Vec<&Buffer> = core::iter::once(&self.view.ubo).chain(self.cascades.iter().map(|v| &v.ubo)).collect();
+            let far = self.far.as_ref().and_then(|f| f.view.as_ref()).map(|v| &v.ubo);
             if let Some(t) = &mut self.terrain {
-                t.groups(r, &ubos, &self.lights, &self.punctual_buf, self.punctual_cap)?;
-                t.prepare(r, slot, self.camera.eye, self.origin, &planes)?;
+                t.groups(r, &ubos, far, &self.lights, &self.punctual_buf, self.punctual_cap)?;
+                t.prepare(r, slot, self.camera.eye, self.origin, &planes, above.as_ref().map(planes_of).as_ref())?;
             }
+        }
+        // (GAME2 engine wave 1) the plants: the squares of land the camera and the first cascades see, their block
+        if let Some(mut p) = self.plants.take() {
+            let planes_of = |b: &[f32; 60]| core::array::from_fn(|k| [b[16 + 4 * k], b[17 + 4 * k], b[18 + 4 * k], b[19 + 4 * k]]);
+            let fr = crate::plants::Frame {
+                slot,
+                origin: self.origin,
+                eye: self.camera.eye,
+                time: self.time,
+                wind: self.wind,
+                planes: planes_of(&view),
+                cascades: self.cascade_info.iter().map(|c| (planes_of(&c.view_block(self.origin, lod, view[56])), c.far)).collect(),
+                size,
+                shift,
+                before: self.temporal.before_now,
+                view: &self.view.ubo,
+                cascade_ubos: self.cascades[..self.cascade_info.len()].iter().map(|v| &v.ubo).collect(),
+                lights: &self.lights,
+                terrain_gen: self.terrain_gen,
+            };
+            let made = crate::plants::prepare(&mut p, r, self.terrain.as_deref_mut(), &fr);
+            let drawn = made.and_then(|()| r.plant_variant(&p, self.look.variant.unwrap_or(crate::look::Variant::Plain), self.temporal.on));
+            self.plants = Some(p);
+            drawn?;
         }
         self.upload.bytes += crate::VIEW_BYTES * (1 + self.cascade_info.len() as u64) + crate::LIGHTS_BYTES;
         if self.casters_on() {
@@ -2659,6 +2823,8 @@ impl Scene {
             Some(d) => Some(alloc::boxed::Box::new(Terrain::new(&self.dev, d, self.frames.len())?)),
             None => None,
         };
+        self.terrain_gen += 1;
+        self.invalidate_far_shadows([f64::NEG_INFINITY; 2], [f64::INFINITY; 2]);
         Ok(())
     }
 
@@ -2682,6 +2848,7 @@ impl Scene {
         if let Some(t) = &mut self.terrain {
             t.invalidate(min, max);
         }
+        self.far_land(min, max);
     }
 
     /// (GAME2 wave 1c; tests, tools) the windows, the morph and what the last prepare drew
@@ -2695,38 +2862,6 @@ impl Scene {
         self.terrain.as_ref().map(|t| t.textures())
     }
 
-    /// (G7f) the particles born since the last prepare into this frame's upload buffer, and where they go in the ring (two
-    /// runs at most: its end, then its start)
-    fn prepare_particles(&mut self, slot: usize) -> Result<()> {
-        let Some(p) = &mut self.particles else { return Ok(()) };
-        p.copies = [(0, 0, 0); 2];
-        p.last.clear();
-        let z = core::mem::take(&mut p.zeros);
-        p.zero_frame.extend(z);
-        if p.pending.is_empty() {
-            return Ok(());
-        }
-        let n = p.pending.len() as u64;
-        let bytes = n * PARTICLE_BYTES;
-        let f = &mut self.frames[slot];
-        if f.spawn.as_ref().is_none_or(|b| b.size() < bytes) {
-            f.spawn = Some(self.dev.create_buffer(&BufferDesc { size: bytes.next_power_of_two().max(4096), usage: BufferUsage::NONE, memory: MemoryKind::Upload })?);
-        }
-        if let Some(b) = &f.spawn {
-            b.write(0, &p.pending)?;
-        }
-        let first = p.first;
-        let run = (p.cap - first).min(n as u32);
-        p.copies[0] = (first, run, 0);
-        if (run as u64) < n {
-            p.copies[1] = (0, n as u32 - run, run as u64 * PARTICLE_BYTES);
-        }
-        p.last_first = first;
-        p.last = core::mem::take(&mut p.pending);
-        self.upload.bytes += bytes;
-        Ok(())
-    }
-
     /// the frame went to the GPU: Queue::submit's or Swapchain::present's answer
     pub fn submitted(&mut self, id: SubmitId) {
         let slot = self.slot;
@@ -2738,11 +2873,18 @@ impl Scene {
         // (GAME2 wave 2b) the frame zeroed a new exposure state
         self.look.submitted();
         self.temporal.submitted();
+        if let Some(p) = &mut self.plants {
+            p.submitted();
+        }
+        if let Some(f) = &mut self.far {
+            f.submitted();
+        }
         // (G7f) the frame cleared a new ring and took the particles born for it
         if let Some(p) = &mut self.particles {
-            p.fresh = false;
-            p.last.clear();
-            p.zero_frame.clear();
+            p.ring.submitted();
+        }
+        if let Some(p) = &mut self.smoke {
+            p.submitted();
         }
     }
 }
@@ -2755,6 +2897,38 @@ impl InstanceId {
 }
 
 impl Scene {
+    pub(crate) fn device(&self) -> &Device {
+        &self.dev
+    }
+
+    /// (plants.rs) the scene's plants, made when `make`
+    pub(crate) fn plants_mut(&mut self, make: bool) -> Result<Option<&mut crate::plants::Plants>> {
+        if self.plants.is_none() && make {
+            self.plants = Some(alloc::boxed::Box::new(crate::plants::Plants::new(&self.dev, self.frames.len())?));
+        }
+        Ok(self.plants.as_deref_mut())
+    }
+
+    /// (plants.rs) a kind of plants uses a mesh and a material, as an instance does
+    pub(crate) fn use_for_plants(&mut self, mesh: MeshId, material: MaterialId) -> Result<()> {
+        take(&self.counts, &mut self.mesh_use, Kind::Mesh, mesh.0)?;
+        if let Err(e) = take(&self.counts, &mut self.material_use, Kind::Material, material.0) {
+            give(&self.counts, &mut self.mesh_use, Kind::Mesh, mesh.0);
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn unuse_for_plants(&mut self, mesh: MeshId, material: MaterialId) {
+        give(&self.counts, &mut self.mesh_use, Kind::Mesh, mesh.0);
+        give(&self.counts, &mut self.material_use, Kind::Material, material.0);
+    }
+
+    /// (GAME2 engine wave 1) what the finished frames' own passes took since the last call (with set_stats, as take_stats)
+    pub fn take_pass_times(&mut self) -> Vec<PassTimes> {
+        core::mem::take(&mut self.passes)
+    }
+
     /// the frames that went out
     pub(crate) fn frame_number(&self) -> u64 {
         self.frame

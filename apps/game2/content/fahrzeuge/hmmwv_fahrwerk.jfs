@@ -1,0 +1,70 @@
+// (Munster) Das Fahrwerk des HMMWV: die großen Räder mit ihren Naben, die Einzelradaufhängung mit Untersetzung am Rad, Rahmen, Getriebe, Wellen,
+// Auspuff und Tank.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("hmmwv_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let STAHL = W.STAHL
+let DUNKEL = W.DUNKEL
+let SAND = "hmmwv_sand_lack"
+let SCHWARZ = "hmmwv_schwarz_lack"
+let REIFEN = {r: M.ROLLE_R, wulst: 0.222, b: 0.158, tief: 0.020, n: 22, lang: 0.074, schraeg: 13}
+
+/// die zweiteilige Felge: der Ring, außen die verschraubte Hälfte, die Scheibe tief darin
+fn felge() {
+  return um_x([[0, 0.000], [0.150, 0.000], [0.190, -0.030], [0.196, -0.110], [0.212, -0.130], [0.236, -0.132], [0.236, -0.116], [0.223, -0.108], [0.223, 0.108], [0.236, 0.116], [0.236, 0.132], [0.214, 0.134], [0.206, 0.122], [0.202, 0.072], [0.186, 0.064], [0.164, 0.066], [0.152, 0.040], [0.140, 0.034], [0, 0.034]], 36, 32)
+}
+
+/// das ganze Rad: die Achse im Ursprung entlang x, außen +x; gummi = false: nur die Felge; platt: so hoch steht die Achse ohne Luft
+fn laufrad(art = "a", gummi = true, platt = 0.0) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "laufrad ${art} ${name}")) }
+  if gummi { add(platt > 0.0 ? W.reifen_platt(REIFEN, platt) : W.reifen(REIFEN), "hmmwv_reifen", "reifen") }
+  add(felge(), SAND, "felge")
+  // der Kranz der zwölf Schrauben, mit denen die Hälften verbunden sind, acht Radmuttern, das Ventil
+  add(geom.merge(wz.kranz_x(12, 0.176, 0.063, 0.0105, 0.014), wz.kranz_x(8, 0.108, 0.033, 0.0125, 0.018, 22.5), um_x([[0, 0.060], [0.007, 0.060], [0.006, 0.090], [0, 0.092]], 8).move(0, 0.192, 0).rotate_x(15)), STAHL, "muttern")
+  // die Nabe mit dem Ende der Untersetzung: ein großer Dom, seine Schrauben, die Kappe
+  add(um_x([[0, 0.028], [0.088, 0.028], [0.088, 0.058], [0.080, 0.070], [0.056, 0.076], [0.052, 0.104], [0.040, 0.116], [0, 0.118]], 26, 35), SAND, "nabe")
+  add(geom.merge(wz.kranz_x(8, 0.068, 0.071, 0.0065, 0.007), wz.kranz_x(3, 0.024, 0.117, 0.005, 0.005)), STAHL, "nabenschrauben")
+  return t
+}
+
+/// was mit dem Rad auf und ab geht, links, im Bezug der Radmitte (innen -x)
+fn schwinge() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "schwinge ${name}")) }
+  // das Gehäuse der Untersetzung: die Welle kommt 10 cm über der Achse an
+  add(geom.merge(um_x([[0, -0.150], [0.105, -0.150], [0.125, -0.120], [0.125, -0.030], [0.090, -0.004], [0, -0.004]], 24, 35), um_x([[0, -0.165], [0.078, -0.165], [0.090, -0.140], [0.090, -0.040], [0, -0.040]], 20, 35).move(0, 0.112, 0), kiste(-0.150, -0.160, -0.050, -0.080, 0.262, 0.050).bevel(0.016, 1)), SCHWARZ, "untersetzung")
+  let arm = fn(a, y1, b, x1) { return geom.merge(wz.rohr_durch(0.021, [[a[0], a[1], 0.012], [x1, y1, b]], 9), wz.rohr_durch(0.021, [[a[0], a[1], -0.012], [x1, y1, -b]], 9), W.walze_z(0.027, -b - 0.035, -b + 0.035, x1, y1, 12), W.walze_z(0.027, b - 0.035, b + 0.035, x1, y1, 12)) }
+  add(geom.merge(arm([-0.115, -0.140], -0.020, 0.210, -0.530), arm([-0.115, 0.245], 0.215, 0.150, -0.500), geom.sphere(0.030, 12, 8).move(-0.115, -0.170, 0), geom.sphere(0.026, 12, 8).move(-0.115, 0.219, 0)), SCHWARZ, "lenker")
+  add(geom.merge(um_x([[0, -0.600], [0.026, -0.600], [0.026, -0.160], [0, -0.160]], 12), um_x([[0, -0.250], [0.042, -0.250], [0.052, -0.160], [0, -0.160]], 14, 40), um_x([[0, -0.535], [0.052, -0.535], [0.042, -0.450], [0, -0.450]], 14, 40), um_x([[0, -0.556], [0.130, -0.556], [0.130, -0.538], [0, -0.538]], 28, 30)).move(0, 0.112, 0), STAHL, "welle")
+  // die Feder mit dem Dämpfer auf dem unteren Lenker
+  let wi = []
+  for k in 0..57 { wi.push([0.058 * math.cos_deg(k * 45.0), 0.030 + 0.330 * k / 56.0, 0.058 * math.sin_deg(k * 45.0)]) }
+  add(geom.merge(geom.sweep(profile.circle(0.0095, 5), wi, false, 80), geom.cylinder(0.072, 0.016, 18).move(0, 0.012, 0), geom.cylinder(0.072, 0.016, 18).move(0, 0.362, 0), geom.cylinder(0.026, 0.40, 12).move(0, -0.060, 0)).rotate_z(7).move(-0.345, -0.030, -0.100), STAHL, "feder")
+  add(wz.rohr_durch(0.013, [[-0.095, 0.020, 0.115], [-0.160, 0.024, 0.155], [-0.520, 0.040, 0.165]], 8), STAHL, "spurstange")
+  return t
+}
+
+/// Rahmen, Getriebe, Wellen, Tank, Auspuff
+fn unten(add) {
+  let laengs = zy([[2.340, 0.590], [2.340, 0.720], [0.980, 0.720], [0.780, 0.585], [-1.120, 0.585], [-1.300, 0.740], [-2.420, 0.740], [-2.420, 0.625], [-1.260, 0.625], [-1.080, 0.440], [0.800, 0.440], [1.000, 0.590]], 0.285, 0.350)
+  let quer = [kiste(-0.290, 0.600, 2.060, 0.290, 0.700, 2.130), kiste(-0.290, 0.600, 1.180, 0.290, 0.660, 1.260), kiste(-0.290, 0.450, 0.200, 0.290, 0.520, 0.270), kiste(-0.290, 0.450, -0.800, 0.290, 0.520, -0.730), kiste(-0.290, 0.640, -1.560, 0.290, 0.720, -1.480), kiste(-0.780, 0.630, -2.430, 0.780, 0.735, -2.370).bevel(0.008, 1)]
+  add(geom.merge([W.seiten(laengs)] + quer), SCHWARZ, "rahmen")
+  // die Achsgetriebe hoch im Rahmen, Getriebe und Verteiler unter dem Tunnel
+  let dif = um_x([[0, -0.200], [0.060, -0.200], [0.070, -0.130], [0.125, -0.085], [0.130, 0.060], [0.070, 0.120], [0.060, 0.200], [0, 0.200]], 20, 35)
+  add(geom.merge(dif.move(0, 0.582, 1.650), dif.move(0, 0.582, -1.650), kiste(-0.150, 0.430, -0.150, 0.150, 0.700, 0.700).bevel(0.040, 1), kiste(-0.160, 0.420, -0.560, 0.210, 0.640, -0.130).bevel(0.040, 1)), "hmmwv_motor", "getriebe")
+  let welle = fn(z0, z1) { return um_z([[0, z0], [0.038, z0], [0.038, z0 + 0.05], [0.028, z0 + 0.06], [0.028, z1 - 0.06], [0.038, z1 - 0.05], [0.038, z1], [0, z1]], 12, 30).move(0.0, 0.540, 0) }
+  add(geom.merge(welle(-1.560, -0.540), welle(0.680, 1.560)), STAHL, "wellen")
+  add(geom.merge(W.rohr(0.030, [[-0.330, 0.780, 1.300], [-0.400, 0.560, 1.050], [-0.420, 0.395, 0.820], [-0.430, 0.385, -0.300]], 0.14, 10), um_z([[0, -1.000], [0.036, -1.000], [0.085, -0.960], [0.085, -0.320], [0.036, -0.280], [0, -0.280]], 18, 35).scale(1.3, 0.72, 1).move(-0.470, 0.385, 0), W.rohr(0.028, [[-0.470, 0.385, -0.960], [-0.480, 0.420, -1.080], [-0.700, 0.580, -1.130], [-0.700, 0.800, -1.500]], 0.10, 10)), "panzer_auspuff", "auspuff")
+  add(geom.merge(kiste(-0.270, 0.500, -2.340, 0.270, 0.760, -1.880).bevel(0.030, 1), kiste(-0.300, 0.495, -2.260, 0.300, 0.680, -2.220), kiste(-0.300, 0.495, -2.000, 0.300, 0.680, -1.960)), SCHWARZ, "tank")
+  // die Schleifplatte unter dem Bug, Querstreben der Lenkung
+  add(geom.merge(zy([[1.300, 0.560], [2.060, 0.560], [2.300, 0.640], [2.300, 0.650], [2.060, 0.572], [1.300, 0.572]], -0.300, 0.300), W.walze(0.016, -0.400, 0.400, 0.510, 1.815, 8), W.seiten(kiste(0.290, 0.500, 1.800, 0.330, 0.600, 1.830))), STAHL, "bugschutz")
+}

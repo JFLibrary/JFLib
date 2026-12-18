@@ -1,0 +1,113 @@
+// (Munster) Die Panzerhaubitze 2000, das Laufwerk: Doppelrollen, Triebrad vorn, Leitrad, Stützrolle, Kettenglied, Schwingarm, jedes in seinem
+// eigenen Bezug (PANZER.md).  Die Rollen sind die des Leopard 2, die Kette ist schmaler.
+
+let w = import("panzer_werkzeug.jfs")
+let M = import("pzh_2000_masse.jfs")
+
+let teil = w.teil
+let kiste = w.kiste
+let zy = w.zy
+let um_x = w.um_x
+let kranz_x = w.kranz_x
+let kreis = w.kreis
+
+let TARN = "pzh_2000_tarn"
+let GRUEN = "pzh_2000_gruen_lack"
+let BRAUN = "pzh_2000_braun_lack"
+let SCHWARZ = "pzh_2000_schwarz_lack"
+let INNEN = "pzh_2000_innen_lack"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let KETTE = "pzh_2000_kette"
+let GUMMI = "panzer_gummi"
+let LAPPEN = "pzh_2000_gummi"
+let MATTE = "pzh_2000_matte"
+let HOLZ = "panzer_holz"
+let WEISS = "panzer_weiss"
+let OPTIK = "panzer_optik"
+
+/// eine Doppelrolle vom Halbmesser r: zwei Scheiben mit Gummireifen, dazwischen laufen die Führungszähne; außen die tiefe Schüssel mit
+/// Schrauben und Nabe.  gummi: mit Reifen (sonst verbrannt)
+fn _doppel(r, gummi, name) {
+  let t = []
+  let f = r - 0.044
+  for s in [1, -1] {
+    let n = s > 0 ? (r > 0.32 ? 36 : 30) : 18
+    let m = fn(x) { return s > 0 ? x : x.mirror("x") }
+    if gummi { t.push(teil(m(um_x([[f, 0.050], [r - 0.007, 0.050], [r, 0.058], [r, 0.192], [r - 0.007, 0.200], [f, 0.200]], n, 40)), GUMMI, "reifen")) }
+    t.push(teil(m(um_x([[0, 0.072], [0.150, 0.072], [f - 0.020, 0.056], [f + 0.001, 0.056], [f + 0.001, 0.194], [f - 0.016, 0.194], [f - 0.026, 0.176],
+      [f - 0.094, 0.108], [0.140, 0.098], [0, 0.098]], n, 32)), GRUEN, "schuessel"))
+  }
+  t.push(teil(kranz_x(10, 0.158, 0.096, 0.012, 0.014), STAHL, "schrauben"))
+  t.push(teil(um_x([[0, 0.086], [0.118, 0.086], [0.118, 0.126], [0.104, 0.138], [0.084, 0.138], [0.080, 0.178], [0.066, 0.192], [0, 0.194]], 24, 35), GRUEN, "nabe"))
+  t.push(teil(kranz_x(6, 0.056, 0.190, 0.008, 0.009), STAHL, "nabenschrauben"))
+  t.push(teil(um_x([[0, -0.270], [0.058, -0.270], [0.058, 0.090], [0, 0.090]], 14, 30), STAHL, "achse"))
+  return [teil(p.m, p.mat, "${name} ${p.name}") for p in t]
+}
+
+fn laufrad(art, gummi = true) { return _doppel(M.ROLLE_R, gummi, "laufrad ${art}") }
+
+/// das Leitrad hinten: gebaut wie eine Laufrolle, kleiner
+fn leitrad(gummi = true) { return _doppel(M.LEIT_R, gummi, "leitrad") }
+
+/// das Triebrad: zwei Zahnkränze neben den Laufrollen, sie greifen zwischen die Endverbinder; dazwischen die Trommel, außen die Haube des
+/// Seitenvorgeleges
+fn treibrad() {
+  let t = []
+  let z = M.ZAEHNE
+  let um = []
+  for k in 0..z {
+    let a = 360.0 * k / z
+    for q in [[0.312, -13.5], [0.322, -9.0], [0.352, -6.8], [0.386, -3.6], [0.386, 3.6], [0.352, 6.8], [0.322, 9.0], [0.312, 13.5]] {
+      um.push([q[0] * math.cos_deg(a + q[1]), q[0] * math.sin_deg(a + q[1])])
+    }
+  }
+  let kranz = geom.region([um, kreis(0, 0, 0.205, 20)], 0.030, {bevel: 0.004}).rotate_y(90)
+  t.push(teil(kranz.move(M.KRANZ - 0.015, 0, 0), STAHL, "kranz"))
+  t.push(teil(kranz.mirror("x").move(-M.KRANZ + 0.015, 0, 0), STAHL, "kranz"))
+  t.push(teil(um_x([[0, -0.260], [0.215, -0.260], [0.215, -0.222], [0.290, -0.212], [0.290, -0.062], [0.200, -0.046], [0.200, 0.046], [0.290, 0.062], [0.290, 0.212], [0.215, 0.222], [0.215, 0.260], [0, 0.260]], 36, 30), GRUEN, "trommel"))
+  t.push(teil(kranz_x(12, 0.252, 0.256, 0.013, 0.014, 15), STAHL, "ringschrauben"))
+  t.push(teil(um_x([[0, 0.24], [0.205, 0.24], [0.205, 0.264], [0.180, 0.272], [0.150, 0.272], [0.138, 0.286], [0.090, 0.296], [0, 0.298]], 32, 35), GRUEN, "haube"))
+  t.push(teil(kranz_x(10, 0.166, 0.270, 0.009, 0.010), STAHL, "haubenschrauben"))
+  return [teil(p.m, p.mat, "treibrad ${p.name}") for p in t]
+}
+
+/// eine Stützrolle: zwei schmale Räder auf einem Bock an der Wanne
+fn stuetzrolle(gummi = true) {
+  let t = []
+  for s in [1, -1] {
+    let m = fn(x) { return s > 0 ? x : x.mirror("x") }
+    if gummi { t.push(teil(m(um_x([[0.070, 0.054], [0.096, 0.054], [0.100, 0.060], [0.100, 0.122], [0.096, 0.128], [0.070, 0.128]], 20, 40)), GUMMI, "reifen")) }
+    t.push(teil(m(um_x([[0, 0.062], [0.071, 0.062], [0.071, 0.120], [0.045, 0.114], [0.036, 0.134], [0, 0.136]], 16, 30)), GRUEN, "scheibe"))
+  }
+  t.push(teil(um_x([[0, -0.332], [0.060, -0.332], [0.060, -0.305], [0.030, -0.22], [0.030, 0.07], [0, 0.07]], 12, 30), GRUEN, "bock"))
+  return [teil(p.m, p.mat, "stuetzrolle ${p.name}") for p in t]
+}
+
+/// ein Kettenglied: zwei Körper mit Gummipolstern, der Führungszahn in der Mitte, der Bolzen und außen die zwei Endverbinder, zwischen denen
+/// die Zähne des Triebrads greifen.  fein: Körper und Polster gefast (nicht in den Wracks: dort liegen Hunderte davon)
+fn glied(gummi = true, fein = true) {
+  let T = M.TEILUNG
+  let t = []
+  let g = kiste(0.028, -0.026, 0.014, 0.206, 0.023, T - 0.014)
+  let k = fein ? g.bevel(0.012, 1) : g.bevel(0.012, 1, "x")
+  t.push(teil(geom.merge(k, k.mirror("x")), KETTE, "koerper"))
+  let q = kiste(0.046, -0.055, 0.030, 0.190, -0.020, T - 0.030)
+  let p = gummi ? (fein ? q.bevel(0.010, 1) : q) : kiste(0.058, -0.040, 0.052, 0.178, -0.020, T - 0.052)
+  t.push(teil(geom.merge(p, p.mirror("x")), gummi ? GUMMI : KETTE, "polster"))
+  let zahn = geom.intersection(zy([[-0.052, 0.0], [0.052, 0.0], [0.022, 0.100], [-0.022, 0.100]], -0.1, 0.1), geom.extrude([[-0.028, 0], [0.028, 0], [0.015, 0.100], [-0.015, 0.100]], 0.2))
+  t.push(teil(zahn.move(0, 0.004, T / 2), KETTE, "zahn"))
+  t.push(teil(geom.cylinder(0.016, 0.540, fein ? 8 : 6).rotate_z(-90).move(-0.270, 0, 0), KETTE, "bolzen"))
+  let v = !fein ? kiste(0.212, -0.026, -0.036, 0.275, 0.026, 0.036) : zy([[-0.040, -0.016], [-0.026, -0.029], [0.026, -0.029], [0.040, -0.016], [0.040, 0.016], [0.026, 0.029], [-0.026, 0.029], [-0.040, 0.016]], 0.212, 0.275)
+  t.push(teil(geom.merge(v, v.mirror("x")), KETTE, "verbinder"))
+  return [teil(p.m, p.mat, "kette ${p.name}") for p in t]
+}
+
+/// der Schwingarm: vom Drehpunkt zur Achse der Rolle, flach an der Wanne
+fn schwinge() {
+  let arm = geom.merge(
+    um_x([[0, -0.078], [0.088, -0.078], [0.088, 0.026], [0, 0.026]], 20),
+    um_x([[0, -0.030], [0.070, -0.030], [0.070, 0.034], [0, 0.034]], 18).move(0, 0, -M.ARM),
+    zy([[-M.ARM, -0.062], [0, -0.080], [0, 0.080], [-M.ARM, 0.062]], -0.024, 0.024))
+  return [teil(arm, GRUEN, "schwinge arm")]
+}

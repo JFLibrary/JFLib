@@ -1,0 +1,96 @@
+// (Munster) Der Übungsplatz: was seine Modelle teilen.
+//
+//   karte(dick = 0.03)           eine Zweigkarte, 1 x 1 m: der Fuß auf y = 0, mittig, ihre Fläche nach +z und -z, die Textur füllt sie
+//                                einmal.  Ein flaches Tetraeder: geschlossen, von beiden Seiten eine (über ihre Diagonale eben gefaltete)
+//                                Karte, und das mit vier Dreiecken statt der zwölf einer Platte
+//   haenge(dick)                 dieselbe Karte hängend: der Ansatz bei y = 0, sie reicht bis y = -1
+//   stelle(k, ort, b, h, roll, neig, az)   eine Karte b breit, h hoch an ihren Ort: um ihre Achse gedreht (roll), um neig Grad aus der
+//                                Senkrechten gekippt, in die Richtung az (0: nach +z, 90: nach +x)
+//   klumpen(rx, ry, rz, n, m, beule, samen)   ein verbeulter Ballen um den Ursprung aus n x m Feldern
+//   glatt(m, von, wie)           weich schattiert, die Normalen um wie (0 bis 1) vom Punkt von weg
+//   roehre(pfad, radien, n)      ein Stamm, ein Ast: offene Enden geschlossen; die UV per Box an ihrem Ort (die Höhe bleibt die der Rinde)
+//   teil(m, mat, name), hinein(teile), streue
+//   z = samen("kiefer 1"); zw(z, a, b); ganz(z, a, b); ja(z, p)        Zufall (../pflanzen/zufall.jfs)
+//   laengs(m)                    ein liegendes Brett: die Maserung entlang x
+//   kasten(x0, y0, z0, x1, y1, z1, fase = 0)     ein Quader zwischen zwei Ecken
+
+let zufall = import("../pflanzen/zufall.jfs")
+
+fn samen(t) { return zufall.neu(zufall.samen(t)) }
+fn zw(z, a, b) { return zufall.zw(z, a, b) }
+fn ganz(z, a, b) { return zufall.ganz(z, a, b) }
+fn ja(z, p) { return zufall.ja(z, p) }
+
+fn teil(m, mat, name) { return {m: m, mat: mat, name: name} }
+
+/// die Teile ins Modell
+fn hinein(teile, um = nil) {
+  for t in teile {
+    model.add(um == nil ? t.m : um(t.m), t.mat, t.name)
+  }
+}
+
+/// ein Quader zwischen zwei Ecken, mit einer Fase
+fn kasten(x0, y0, z0, x1, y1, z1, fase = 0.0) {
+  let k = geom.box(x1 - x0, y1 - y0, z1 - z0)
+  if fase > 0.0 { k = k.bevel(fase) }
+  return k.move(0.5 * (x0 + x1), y0, 0.5 * (z0 + z1))
+}
+
+/// die Maserung entlang x statt entlang y (Bohlen, die liegen: boards läuft entlang v)
+fn laengs(m) { return m.rotate_z(90).uv(1.0).rotate_z(-90) }
+
+fn karte(dick = 0.03) {
+  // drei Ecken und eine vierte: die Ecken eines Quadrats, abwechselnd vorn und hinten
+  let k = cage.loft([[vec(-0.49, 0.49, -dick), vec(0.49, 0.49, dick), vec(-0.49, -0.49, dick)]], true, "ngon", {point: vec(0.49, -0.49, -dick)}).mesh(0).flat()
+  // die Textur genau einmal darüber (ein Hauch vom Rand weg: sie wiederholt sich)
+  return k.move(0.5, 0.5, 0).uv(1.0).move(-0.5, -0.01, 0).scale(1.0 / 0.98, 1.0 / 0.98, 1.0)
+}
+
+fn haenge(dick = 0.03) {
+  return karte(dick).move(0, -1, 0)
+}
+
+fn stelle(k, ort, b, h, roll, neig, az) {
+  return k.transform([["scale", b, h, math.max(b, h)], ["rotate_y", roll], ["rotate_x", neig], ["rotate_y", az], ["move", ort]])
+}
+
+fn klumpen(rx, ry, rz, n, m, beule, samen) {
+  return geom.sphere(1.0, n, m).move(0, -1, 0).jitter(beule, samen).scale(rx, ry, rz)
+}
+
+/// so weich schattiert, wie es geht, ohne dass eine Normale gegen ihre Fläche zeigt, und zu einem Punkt gedreht (m.normals_from): grobe Körper
+/// vertragen nicht jeden Winkel
+fn glatt(m, von = nil, wie = 0.0) {
+  for g in [85, 70, 55, 40, 25] {
+    let q = m.smooth(g)
+    if !q.check().ok { continue }
+    if von == nil { return q }
+    for a in [1.0, 0.75, 0.5, 0.25] {
+      let l = q.normals_from(von, wie * a)
+      if l.check().ok { return l }
+    }
+  }
+  return m.flat()
+}
+
+fn roehre(pfad, radien, n, uv_weg = nil) {
+  let ringe = []
+  for k in 0..len(pfad) {
+    let a = vec(pfad[k > 0 ? k - 1 : 0])
+    let b = vec(pfad[k < len(pfad) - 1 ? k + 1 : k])
+    ringe.push(cage.ring(pfad[k], radien[k], radien[k], n, (b - a).normalized()))
+  }
+  let m = cage.loft(ringe, true, "ngon", "ngon").mesh(0)
+  m = glatt(m)
+  if uv_weg != nil { return m.move(uv_weg).uv(1.0).move(vec(0, 0, 0) - vec(uv_weg)) }
+  return m.uv(1.0)
+}
+
+/// ein Punkt auf einem Pfad, t von 0 bis 1 (nach der Nummer der Punkte)
+fn auf(pfad, t) {
+  let n = len(pfad) - 1
+  let x = math.clamp(t, 0.0, 1.0) * n
+  let i = math.min(int(x), n - 1)
+  return vec.lerp(pfad[i], pfad[i + 1], x - i)
+}

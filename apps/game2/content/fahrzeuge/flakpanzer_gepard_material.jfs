@@ -1,0 +1,9 @@
+// (Munster) Was der Flakpanzer Gepard über die Materialien des Leopard-1-Fahrgestells (leopard1_material.jfs) hinaus braucht: die Hauben der zwei
+// Radare, heil und verschmort, die Hülsen der 35-mm-Munition.
+let _defs = [
+  ["flakpanzer_gepard_radom", {texture: "paint", color: "#565d47", tile: 0.9, wear: 0.22, seed: 95}],
+  ["flakpanzer_gepard_radom_brand", {texture: "burnt", color: "#6b6558", color2: "#3a352d", tile: 0.7, wear: 0.55, seed: 96}],
+  ["flakpanzer_gepard_huelse", {texture: "brass", color: "#5f4d28", tile: 0.4, wear: 0.6, seed: 97}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

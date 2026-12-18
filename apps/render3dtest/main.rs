@@ -122,6 +122,12 @@
 //        lists       (GAME2 before wave 5, S32) a scene's lists kept from one prepare to the next: cells, levels, the
 //                    cross-fade's band, materials, sides and meshes change in a random sequence, every state against a
 //                    scene built anew: picture, lists, entries (liststest.rs)
+//        smoke       (engine wave 1) smoke, dust and fire: the puffs' motion against the equation stepped on the CPU, one puff's light and
+//                    its fade at a surface pixel by pixel, the order, what must leave a picture as it was, the limit of what large ones
+//                    cover, the anti-aliasing over time, every ready-made effect, refusals (pufftest.rs)
+//        air         (engine wave 1) the air over a scene: the sky, the light of the air before things, fog and clouds against an integration
+//                    in f64, all orders of scattering against light paths at random, any height of sun and eye, far out, off again =
+//                    the old picture (airtest.rs)
 //        all         all of the above
 //        window      a real window (one, briefly; not in `all`): the presented image = the offscreen image, and (G5e2)
 //                    the float image encoded on the CPU: the shader encodes sRGB for the swapchain's 8-bit format
@@ -134,7 +140,8 @@
 //   render3dtest --bench-blend               the blended draw with and without one large blended mesh (bench.rs)
 //   render3dtest --bench-lists               (GAME2 before wave 5, S32) the CPU's time of Scene::prepare with a town's lists
 //   render3dtest --bench-gltf [--nodes N | --vertices V]   a generated glTF: load time, memory (bench.rs)
-//   render3dtest --gen-shaders FILE          lib/render3d/shaders_spv.rs from lib/render3d/*.wgsl
+//   render3dtest --gen-shaders FILE [--wgsl DIR]   lib/render3d/shaders_spv.rs from lib/render3d/*.wgsl; with --wgsl from the files of DIR
+//                                            (lib/render3d) as they are now, not as they were when this program was built
 //   render3dtest --gen-dfg FILE              lib/render3d/dfg_table.rs: the split-sum's table (render3d::dfg_table)
 //   render3dtest --dump DIR [--format rgba8|bgra8|rgba8srgb|rgba16f|rgba32f [--linear]]   the gallery's images per level,
 //                                            for tests/engine_web.mjs (linear Rgba8Unorm; --format: renderers and targets
@@ -148,6 +155,8 @@
 //                                            terrain alone and with a scene of N boxes like game 1's (terraintest.rs)
 //   render3dtest --look-shots DIR [--res WxH] [--views 0,1]   (GAME2 wave 2b) the test street in the morning and the evening, without the
 //                                            picture's parts, with each alone, with all: DIR/{morning,evening}_{view}_{name}.png
+//   render3dtest --smoke-shots DIR [--nur NAME,..] [--eye X,Y,Z] [--plain] [--single]   (engine wave 1) every ready-made effect over time, a
+//                                            sheet of twelve moments each; --smoke-sheets DIR: the puffs' own pictures (smoketest.rs)
 //   render3dtest --bench-look [--res 1080p] [--frames F] [--warmup W] [--basis]   (GAME2 wave 2b) the GPU time per frame of the test
 //                                            street with each part of the picture (lookscene.rs)
 //   render3dtest --shadow-shots DIR [--res WxH]   (G5e3) the shadow gallery on Basis, 4 x 2048 and the Basis default
@@ -170,6 +179,8 @@ mod cpu;
 mod gltfgen;
 
 #[cfg(not(target_arch = "wasm32"))]
+mod airtest;
+#[cfg(not(target_arch = "wasm32"))]
 mod alphatest;
 #[cfg(not(target_arch = "wasm32"))]
 mod bench;
@@ -184,6 +195,7 @@ mod fadetest;
 // (GAME2 wave 4b) impostors
 #[cfg(not(target_arch = "wasm32"))]
 mod horizontest;
+#[cfg(not(target_arch = "wasm32"))]
 mod imptest;
 // (GAME2 wave 4b) a streamed world's levels of detail and texture uploads
 #[cfg(not(target_arch = "wasm32"))]
@@ -191,6 +203,7 @@ mod celllodtest;
 // (GAME2 before wave 5) a streamed world's meshes within a byte budget per update
 #[cfg(not(target_arch = "wasm32"))]
 mod cellmeshtest;
+#[cfg(not(target_arch = "wasm32"))]
 mod cellswaptest;
 // (GAME2 before wave 5, S31) a streamed world's CPU copies freed once on the GPU
 #[cfg(not(target_arch = "wasm32"))]
@@ -221,7 +234,15 @@ mod lodtest;
 // (GAME2 wave 2b) the picture of style 1; its gallery image is the browser's too
 #[cfg(not(target_arch = "wasm32"))]
 mod looktest;
+#[cfg(not(target_arch = "wasm32"))]
+mod planttest;
+#[cfg(not(target_arch = "wasm32"))]
+mod farshadowtest;
 mod temporaltest;
+#[cfg(not(target_arch = "wasm32"))]
+mod smoketest;
+#[cfg(not(target_arch = "wasm32"))]
+mod pufftest;
 mod lookgallery;
 #[cfg(not(target_arch = "wasm32"))]
 mod lookscene;

@@ -1,0 +1,18 @@
+// (Munster) Die Materialien nur des Leopard 2: der Dreifarb-Fleckentarn der NATO (modeltool: camo_nato: Bronzegrün, Lederbraun, Teerschwarz),
+// heil und angebrannt; seine drei Farben allein (Räder, Kleinteile, das Rohr); die Kette, dunkler als die der alten; das Übrige: panzer_material.jfs
+let _defs = [
+  ["leopard_tarn", {texture: "camo_nato", color: "#4b543a", color2: "#574536", tile: 3.8, wear: 0.45, seed: 9}],
+  ["leopard_gruen_lack", {texture: "armor_paint", color: "#4b543a", tile: 2.0, wear: 0.25, seed: 24}],
+  ["leopard_braun_lack", {texture: "armor_paint", color: "#574536", tile: 2.0, wear: 0.25, seed: 27}],
+  ["leopard_schwarz_lack", {texture: "armor_paint", color: "#161614", tile: 2.0, wear: 0.25, seed: 28}],
+  ["leopard_angebrannt_tarn", {texture: "burnt", color: "#4b543a", color2: "#574536", tile: 3.2, wear: 0.42, seed: 25}],
+  ["leopard_kette", {texture: "cast_iron", color: "#403c38", tile: 0.4, wear: 0.6, seed: 29}],
+  ["leopard_gummi", {color: "#1c1c1a", roughness: 0.92}],                                        // Lappen und Schürzenstreifen
+  ["leopard_ausgebrannt_tarn", {texture: "burnt", color: "#3d4430", color2: "#4a3b2e", tile: 2.6, wear: 0.74, seed: 31}],   // fast ganz verbrannt
+  ["leopard_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 32}],           // der Rand eines Rußflecks
+  ["leopard_asche", {texture: "plaster", color: "#57534d", tile: 0.4, wear: 0.9, seed: 33}],
+  ["leopard_keramik", {texture: "plaster", color: "#7d7565", tile: 0.4, wear: 1.0, seed: 26}],   // das Innere aufgerissener Verbundmodule
+  ["leopard_orange", {color: "#c96a1e", roughness: 0.3}],                                        // Blinker
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

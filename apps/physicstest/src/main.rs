@@ -4,15 +4,16 @@
 //   physicstest --test NAME         one group: math hull ray distance cast tunnel seams bvh world fuzz edge
 //                                   character charfuzz, moving platforms and set_shape: platform platfuzz shape,
 //                                   the rigid bodies: mass motion contact stack joint ccd events dynfuzz, the
-//                                   vehicles: vehicle vehiclefuzz
+//                                   vehicles: vehicle vehiclefuzz, the height field: heights
 //   physicstest --checksum          the determinism harness: "physicstest checksum=HEX" over the bits of every
 //                                   result of a fixed set of scenarios, "physicstest controller checksum=HEX"
 //                                   over figures moved by the character controller, "physicstest dynamics
 //                                   checksum=HEX" over rigid bodies and joints, "physicstest platforms
 //                                   checksum=HEX" over figures among moving platforms and shapes changed in
 //                                   place, "physicstest vehicles checksum=HEX" over cars and the figures among
-//                                   them; the same on every target
-//   physicstest --bench [PART] [--runs N]  PART sqrt, map, controller, dynamics or vehicles (default all): the
+//                                   them, "physicstest heights checksum=HEX" over a height field; the same on every
+//                                   target
+//   physicstest --bench [PART] [--runs N]  PART sqrt, map, controller, dynamics, vehicles or heights (default all): the
 //                                   square roots, the BVH build of a 50 000-triangle map, rays and capsule casts
 //                                   per second, bytes per triangle, controllers stepped per ms, the time of a
 //                                   step of rigid bodies and of vehicles (medians of N runs, default 3)
@@ -32,6 +33,7 @@ mod bench;
 mod character;
 mod checksum;
 mod dynamics;
+mod heights;
 mod platform;
 mod refs;
 mod scene;
@@ -140,7 +142,7 @@ impl Ctx {
 }
 
 fn usage() -> i32 {
-    out("Aufruf: physicstest --check [--quick] | --test NAME | --checksum | --bench [sqrt|map|controller|dynamics|vehicles] [--runs N] | --version | --help\n");
+    out("Aufruf: physicstest --check [--quick] | --test NAME | --checksum | --bench [sqrt|map|controller|dynamics|vehicles|heights] [--runs N] | --version | --help\n");
     0
 }
 
@@ -166,6 +168,8 @@ fn run() -> i32 {
         out(&format!("physicstest platforms checksum={:016x} results={}\n", sum, n));
         let (sum, n) = checksum::vehicles();
         out(&format!("physicstest vehicles checksum={:016x} results={}\n", sum, n));
+        let (sum, n) = checksum::heights();
+        out(&format!("physicstest heights checksum={:016x} results={}\n", sum, n));
         return 0;
     }
     if args.iter().any(|a| a == "--bench") {

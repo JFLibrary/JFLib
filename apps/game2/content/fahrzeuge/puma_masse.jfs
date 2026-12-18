@@ -1,0 +1,74 @@
+// (Munster) Die Maße des Schützenpanzers Puma (S1, Schutzstufe C): was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das
+// Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der
+// aufliegenden Kette.  Die Wanne misst 7,40 x 3,70 m, das Turmdach liegt auf 2,92 m, der Kopf des Rundblickperiskops auf 3,40 m.
+let NAME = "Puma"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk: fünf Doppelrollen je Seite an entkoppelten Trägern, das Triebrad vorn, das Leitrad hinten, vier Stützrollen
+let ACHSEN_Z = [2.04, 1.02, 0.0, -1.02, -2.04]
+let ROLLEN_ART = ["a", "a", "a", "a", "a"]
+let ROLLE_R = 0.350
+let ROLLE_Y = 0.435
+let AUS = 0.16
+let EIN = 0.21
+let SPUR = 1.350
+let ARM = 0.400
+let ARM_X = 1.070
+let ARM_Y = 0.615
+let ARM_NACH = [1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 500 mm breit, mit Gummipolstern
+let GLIEDER = 86
+let TEILUNG = 0.160
+let KETTENBREITE = 0.500
+let BOLZEN_Y = 0.052
+let AUF_ROLLE = 0.033
+let DURCHHANG = 0.010
+let ZAEHNE = 12
+let TRIEB = [2.930, 0.820]
+let LEIT = [-2.900, 0.740]
+let LEIT_R = 0.280
+let STUETZROLLEN = [[1.530, 0.955, 0.090], [0.510, 0.955, 0.090], [-0.510, 0.955, 0.090], [-1.530, 0.955, 0.090]]
+
+// ---- Wanne, Turm, Rohr
+let DACH = 2.120
+let TURM_X = 0.300
+let TURM_Z = 0.050
+let ZAPFEN = [0.460, 0.500]
+let MUENDUNG = 2.950
+let MUENDUNGEN = [[0.0, 0.0, 2.950]]
+let RUECKLAUF = 0.060
+let KUPPEL = [0.430, -0.560]
+let KUPPEL_Y = 0.880
+let LUKE = [0.745, 0.884, -0.560, -90, 108]
+let ANTENNEN = [[0.600, 0.820, -0.990], [-0.600, 0.820, -0.990]]
+let ANTENNEN_AM_TURM = true
+let SEHSCHLITZ = [0.880, 2.160, 2.045]
+let OPTIK = [-0.600, 0.020, 0.200]
+let TURM_MG = [0.215, 0.010, 0.880]
+let BUG_MG = nil
+let WANNE_MITTE = [0.0, 1.290, -0.020]
+let WANNE_HALB = [1.850, 0.780, 3.680]
+let TURM_MITTE = [0.0, 0.480, -0.200]
+let TURM_HALB = [1.030, 0.370, 1.220]
+
+// ---- die Gelenke.  Die Luken der Besatzung sitzen in der Wanne rechts neben dem Turm und beim Fahrer; luke (LUKE, KUPPEL) ist die Wartungsluke
+// im Turmdach, aus der der Kommandant des Spiels schaut: sie dreht sich mit dem Turm
+let GELENKE = [
+  {name: "rampe", an: "wanne", ort: [0.0, 0.660, -3.612], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 115, ruhe: 0, tempo: 40, nutzen: "rampe"},
+  {name: "starter", an: "turm", ort: [1.060, 0.430, -0.300], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 20, ruhe: 0, tempo: 25, nutzen: "werfer"},
+  {name: "luke kommandant", an: "wanne", ort: [-1.375, 2.150, -0.100], achse: [0, 0, 1], art: "dreh", von: 0, bis: 102, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "luke richtschuetze", an: "wanne", ort: [-1.375, 2.150, 0.660], achse: [0, 0, 1], art: "dreh", von: 0, bis: 102, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "luke fahrer", an: "wanne", ort: [1.190, 2.150, 1.540], achse: [0, 0, -1], art: "dreh", von: 0, bis: 102, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "luke heck", an: "wanne", ort: [-1.000, 2.168, -2.440], achse: [0, 1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "luke"},
+]
+let RAKETEN = [[0.150, 0.0, 0.180], [0.350, 0.0, 0.180]]
+let RAKETEN_AN = "starter"
+let NEBEL = [[0.975, 0.640, -0.960, 30, 35], [0.955, 0.640, -1.070, 55, 35], [0.975, 0.755, -0.960, 80, 35], [0.955, 0.755, -1.070, 105, 35],
+  [-0.975, 0.640, -0.960, -30, 35], [-0.955, 0.640, -1.070, -55, 35], [-0.975, 0.755, -0.960, -80, 35], [-0.955, 0.755, -1.070, -105, 35]]
+let INSASSEN = []
+
+// ---- nur für das Modell: die Mitte der beiden Zahnkränze neben der Mitte der Kette; die Sitze des Schützentrupps (Hüfte x, y, z, Gier)
+let KRANZ = 0.221
+let SITZE = [[-0.640, 1.110, -1.400, 90], [-0.640, 1.110, -1.920, 90], [-0.640, 1.110, -2.440, 90], [-0.640, 1.110, -2.960, 90], [0.640, 1.110, -2.440, -90], [0.640, 1.110, -2.960, -90]]

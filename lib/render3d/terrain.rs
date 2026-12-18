@@ -47,6 +47,9 @@ pub const TERRAIN_BLOCK_MIN: u32 = 4;
 
 /// views a terrain is drawn in: the camera and the sun's cascades
 const VIEWS: usize = 1 + CASCADES_MAX;
+/// (GAME2 engine wave 1) the far shadows' view from above (far_shadow.rs), after them; all views
+pub(crate) const FAR_VIEW: usize = VIEWS;
+const VIEWS_ALL: usize = VIEWS + 1;
 /// kinds of pieces: block, vertical and horizontal fix-up, vertical and horizontal trim, centre, seam
 const KINDS: usize = 7;
 const BLOCK: usize = 0;
@@ -235,7 +238,8 @@ struct Gpu {
     stage: Vec<Buffer>,
     /// per view: group 0 of the terrain's pipelines (the view's uniform block), and what it was made with
     groups: Vec<BindGroup>,
-    seen: Option<(u32, u32, usize)>,
+    far: Option<BindGroup>,
+    seen: Option<(u32, u32, usize, bool)>,
 }
 
 /// a scene's terrain
@@ -246,7 +250,7 @@ pub(crate) struct Terrain {
     /// per kind of piece: first index and indices in the index buffer
     meshes: [(u32, u32); KINDS],
     /// per view and kind: first patch and patches of the last prepare; whether it draws
-    pub draws: [[(u32, u32); KINDS]; VIEWS],
+    pub draws: [[(u32, u32); KINDS]; VIEWS_ALL],
     pub drawn: bool,
     patches_info: [u32; VIEWS],
     triangles: [u64; VIEWS],
@@ -415,9 +419,9 @@ impl Terrain {
         Ok(Terrain {
             desc: *desc,
             levels,
-            gpu: Gpu { heights, weights, heights_view, weights_view, indices, ubo, patches, stage, groups: Vec::new(), seen: None },
+            gpu: Gpu { heights, weights, heights_view, weights_view, indices, ubo, patches, stage, groups: Vec::new(), far: None, seen: None },
             meshes,
-            draws: [[(0, 0); KINDS]; VIEWS],
+            draws: [[(0, 0); KINDS]; VIEWS_ALL],
             drawn: false,
             patches_info: [0; VIEWS],
             triangles: [0; VIEWS],
@@ -427,7 +431,7 @@ impl Terrain {
 
     /// the most patches of all views together
     fn patch_cap(d: &TerrainDesc) -> u64 {
-        (26 + 19 * (d.levels as u64 - 1)) * VIEWS as u64
+        (26 + 19 * (d.levels as u64 - 1)) * VIEWS_ALL as u64
     }
 
     pub(crate) fn textures(&self) -> (&Texture, &Texture) {
@@ -594,34 +598,76 @@ impl Terrain {
         out
     }
 
+    /// (GAME2 engine wave 1) the textures' views and the uniform block, for the plants
+    pub(crate) fn parts(&self) -> (&TextureView, &TextureView, &Buffer) {
+        (&self.gpu.heights_view, &self.gpu.weights_view, &self.gpu.ubo)
+    }
+
+    /// (GAME2 engine wave 1) the least and the greatest height about the rectangle min ..= max (x, z from the terrain's origin),
+    /// by a level that has some ten samples along it and the next coarser one (the morph lies between the two); None beyond the
+    /// windows
+    pub(crate) fn heights_over(&mut self, min: [f64; 2], max: [f64; 2]) -> Option<(f32, f32)> {
+        let s = self.desc.window() as i64;
+        let long = (max[0] - min[0]).max(max[1] - min[1]);
+        let n = self.levels.len();
+        let mut out: Option<(f32, f32)> = None;
+        for k in 0..n {
+            let sk = self.desc.spacing * (1u64 << k) as f64;
+            if long > 16.0 * sk && k + 1 < n {
+                continue;
+            }
+            let Some(e) = self.levels[k].start else { continue };
+            let f = |v: f64| math::floor(v / sk) as i64;
+            let (x0, z0, x1, z1) = (f(min[0]), f(min[1]), f(max[0]) + 1, f(max[1]) + 1);
+            if x1 < e[0] || z1 < e[1] || x0 > e[0] + s || z0 > e[1] + s {
+                continue;
+            }
+            let inside = x0 >= e[0] && z0 >= e[1] && x1 <= e[0] + s && z1 <= e[1] + s;
+            if let Some((a, b)) = self.range(k, x0.max(e[0]), z0.max(e[1]), x1.min(e[0] + s), z1.min(e[1] + s)) {
+                out = Some(out.map_or((a, b), |(p, q)| (p.min(a), q.max(b))));
+            }
+            // (a level that holds all of it, and the one after it)
+            if inside && k > 0 && out.is_some() || inside && k + 1 == n {
+                break;
+            }
+        }
+        out
+    }
+
     /// group 0 of the terrain's pipelines per view (the camera's uniform block, then each cascade's), made again when the
     /// renderer's materials, the scene's point lights or its cascades are in other buffers
-    pub(crate) fn groups(&mut self, r: &Renderer, ubos: &[&Buffer], lights: &Buffer, punctual: &Buffer, punctual_cap: u32) -> Result<()> {
-        let seen = (r.bindings_gen, punctual_cap, ubos.len());
+    pub(crate) fn groups(&mut self, r: &Renderer, ubos: &[&Buffer], far: Option<&Buffer>, lights: &Buffer, punctual: &Buffer, punctual_cap: u32) -> Result<()> {
+        let seen = (r.bindings_gen, punctual_cap, ubos.len(), far.is_some());
         if self.gpu.seen == Some(seen) {
             return Ok(());
         }
         let Some(p) = &r.terrain else { return Err(GpuError::Invalid("terrain: no pipelines")) };
-        let mut groups = Vec::with_capacity(ubos.len());
-        for u in ubos {
-            groups.push(r.dev.create_bind_group(&BindGroupDesc {
+        let make = |u: &Buffer| {
+            r.dev.create_bind_group(&BindGroupDesc {
                 layout: &p.layout,
                 entries: &[e(0, u), e(2, lights), e(3, &r.material_buf), e(6, punctual), BindEntry { binding: 11, resource: Resource::Texture(&self.gpu.heights_view) },
                            BindEntry { binding: 12, resource: Resource::Texture(&self.gpu.weights_view) }, e(13, &self.gpu.ubo), e(14, &self.gpu.patches),
                            crate::scene::look_entry(lights)],
-            })?);
+            })
+        };
+        let mut groups = Vec::with_capacity(ubos.len());
+        for u in ubos {
+            groups.push(make(u)?);
         }
+        let far = far.map(make).transpose()?;
         self.gpu.groups = groups;
+        self.gpu.far = far;
         self.gpu.seen = Some(seen);
         Ok(())
     }
 
     /// this frame's uniform block and every view's patches (frustum against each patch's box) into the slot's upload
-    /// buffer.  planes: per view (the camera, the cascades) its inside half-spaces n.p + d >= 0 relative to origin
-    pub(crate) fn prepare(&mut self, r: &Renderer, frame: usize, cam: V3, origin: V3, planes: &[[[f32; 4]; 6]]) -> Result<()> {
+    /// buffer.  planes: per view (the camera, the cascades) its inside half-spaces n.p + d >= 0 relative to origin; far: the
+    /// far shadows' view from above, in a frame that draws it
+    pub(crate) fn prepare(&mut self, r: &Renderer, frame: usize, cam: V3, origin: V3, planes: &[[[f32; 4]; 6]], far: Option<&[[f32; 4]; 6]>) -> Result<()> {
         let d = self.desc;
         self.drawn = false;
-        self.draws = [[(0, 0); KINDS]; VIEWS];
+        self.draws = [[(0, 0); KINDS]; VIEWS_ALL];
         self.patches_info = [0; VIEWS];
         self.triangles = [0; VIEWS];
         let Some(e0) = self.levels[0].start else { return Ok(()) };
@@ -685,7 +731,7 @@ impl Terrain {
         }
         // per view and kind the patches in its frustum, in the order of the levels (near first)
         let mut out: Vec<[i32; 4]> = Vec::new();
-        for (v, pl) in planes.iter().enumerate().take(VIEWS) {
+        for (v, pl) in planes.iter().enumerate().take(VIEWS).chain(far.map(|p| (FAR_VIEW, p))) {
             for kind in 0..KINDS {
                 let first = out.len() as u32;
                 for (kd, p, bx) in &all {
@@ -695,8 +741,10 @@ impl Terrain {
                 }
                 let count = out.len() as u32 - first;
                 self.draws[v][kind] = (first, count);
-                self.patches_info[v] += count;
-                self.triangles[v] += count as u64 * (self.meshes[kind].1 / 3) as u64;
+                if v < VIEWS {
+                    self.patches_info[v] += count;
+                    self.triangles[v] += count as u64 * (self.meshes[kind].1 / 3) as u64;
+                }
             }
         }
         let stage = &self.gpu.stage[frame];
@@ -720,9 +768,10 @@ impl Terrain {
         }
     }
 
-    /// one view's patches into the running pass (view 0: the camera, 1 + k: cascade k), one instanced draw per kind
+    /// one view's patches into the running pass (view 0: the camera, 1 + k: cascade k, FAR_VIEW), one instanced draw per kind
     pub(crate) fn draw<'a>(&'a self, e: &mut CommandEncoder<'a>, r: &'a Renderer, view: usize, depth: bool) {
-        let (true, Some(p), Some(g)) = (self.drawn, &r.terrain, self.gpu.groups.get(view)) else { return };
+        let group = if view == FAR_VIEW { self.gpu.far.as_ref() } else { self.gpu.groups.get(view) };
+        let (true, Some(p), Some(g)) = (self.drawn, &r.terrain, group) else { return };
         if self.draws[view].iter().all(|k| k.1 == 0) {
             return;
         }

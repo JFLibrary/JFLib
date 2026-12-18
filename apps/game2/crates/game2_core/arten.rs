@@ -1,0 +1,718 @@
+// arten -- (Munster) which vehicles and helicopters there are, and what each can do (by hand, after the real ones)
+//
+//   Art      the kinds, in the order of everything that counts them; a new one is a line of the table `arten!` at the end and its Werte
+//   Werte    what it can do
+//
+// Its model is content/fahrzeuge/NAME.jfs, its dimensions and its armour NAME_masse.jfs and NAME_panzerung.jfs (bauart.rs reads them).
+
+use core::f64::consts::PI;
+
+use crate::waffen::*;
+
+const GRAD: f64 = PI / 180.0;
+
+/// what of a gun stays on its target while the hull moves
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stabil {
+    Nichts,
+    /// only its height
+    Hoehe,
+    Ganz,
+}
+
+/// what it can do
+#[derive(Clone, Copy, Debug)]
+pub struct Werte {
+    pub masse: f64,
+    /// forwards and backwards at most (m/s), the push (m/s²) and where its power ends it (m²/s³; a helicopter: how fast it climbs, m/s),
+    /// turning on the spot (rad/s)
+    pub vor: f64,
+    pub zurueck: f64,
+    pub anzug: f64,
+    pub kraft: f64,
+    pub wenden: f64,
+    /// the motor's revolutions a minute: idling, at most
+    pub drehzahl: [f64; 2],
+    /// the turret's and the gun's speed (rad/s) and how fast they gather it (rad/s²), how far the turret turns to each side, the gun's
+    /// limits
+    pub turm_tempo: f64,
+    pub turm_auf: f64,
+    pub rohr_tempo: f64,
+    pub rohr_auf: f64,
+    pub schwenk: f64,
+    pub rohr: [f64; 2],
+    pub stabil: Stabil,
+    /// the sight's magnifications and the share of their speed turret and gun have at each
+    pub zoom: [f64; 3],
+    pub zoom_tempo: [f64; 3],
+    /// it measures the distance and lifts the gun by itself
+    pub rechner: bool,
+    /// a radar leads its gun against what flies; a howitzer fires over the hills at a place on the map
+    pub radar: bool,
+    pub haubitze: bool,
+    /// what it fires, the main gun first (waffen.rs)
+    pub waffen: &'static [Waffe],
+    /// how often its crew can put out a fire
+    pub loescher: u8,
+    /// the machine guns: shots a second, rounds in a belt, aboard for each
+    pub mg_tempo: f64,
+    pub gurt: u32,
+    pub mg_vorrat: u32,
+}
+
+// ---- the tanks
+
+const TIGER: Werte = Werte {
+    masse: 57_000.0,
+    vor: 10.5,
+    zurueck: 3.2,
+    anzug: 1.9,
+    kraft: 12.0,
+    wenden: 0.44,
+    drehzahl: [620.0, 1940.0],
+    turm_tempo: 8.51 * GRAD,
+    turm_auf: 0.6,
+    rohr_tempo: 5.0 * GRAD,
+    rohr_auf: 0.45,
+    schwenk: PI,
+    rohr: [-8.0 * GRAD, 17.0 * GRAD],
+    stabil: Stabil::Nichts,
+    zoom: [1.5, 2.5, 5.0],
+    zoom_tempo: [1.0, 0.62, 0.30],
+    rechner: false,
+    radar: false,
+    haubitze: false,
+    waffen: &[KWK_88],
+    loescher: 1,
+    mg_tempo: 14.0,
+    gurt: 150,
+    mg_vorrat: 2250,
+};
+
+const SHERMAN: Werte = Werte {
+    masse: 33_600.0,
+    vor: 11.6,
+    zurueck: 1.9,
+    anzug: 2.2,
+    kraft: 13.5,
+    wenden: 0.42,
+    drehzahl: [650.0, 2600.0],
+    turm_tempo: 24.0 * GRAD,
+    turm_auf: 0.9,
+    rohr_tempo: 7.0 * GRAD,
+    rohr_auf: 0.6,
+    rohr: [-10.0 * GRAD, 25.0 * GRAD],
+    stabil: Stabil::Hoehe,
+    zoom: [1.5, 3.0, 5.0],
+    zoom_tempo: [0.75, 0.36, 0.17],
+    waffen: &[M1_76],
+    mg_tempo: 9.0,
+    gurt: 250,
+    mg_vorrat: 3000,
+    ..TIGER
+};
+
+const LEOPARD: Werte = Werte {
+    masse: 66_500.0,
+    vor: 18.5,
+    zurueck: 8.5,
+    anzug: 3.1,
+    kraft: 20.0,
+    wenden: 0.78,
+    drehzahl: [700.0, 2600.0],
+    turm_tempo: 40.0 * GRAD,
+    turm_auf: 2.0,
+    rohr_tempo: 14.0 * GRAD,
+    rohr_auf: 1.4,
+    schwenk: PI,
+    rohr: [-9.0 * GRAD, 20.0 * GRAD],
+    stabil: Stabil::Ganz,
+    zoom: [2.0, 4.0, 12.0],
+    zoom_tempo: [0.50, 0.20, 0.06],
+    rechner: true,
+    radar: false,
+    haubitze: false,
+    waffen: &[L55_120, SPRENG_120],
+    loescher: 2,
+    mg_tempo: 20.0,
+    gurt: 250,
+    mg_vorrat: 4500,
+};
+
+const ABRAMS: Werte = Werte {
+    masse: 63_000.0,
+    vor: 18.0,
+    zurueck: 9.5,
+    anzug: 3.2,
+    kraft: 20.5,
+    drehzahl: [900.0, 3000.0],
+    rohr: [-10.0 * GRAD, 20.0 * GRAD],
+    zoom: [3.0, 6.0, 13.0],
+    zoom_tempo: [0.32, 0.14, 0.055],
+    waffen: &[M256_120, SPRENG_120],
+    mg_tempo: 12.5,
+    gurt: 200,
+    mg_vorrat: 5000,
+    ..LEOPARD
+};
+
+const T_90M: Werte = Werte {
+    masse: 48_000.0,
+    vor: 16.7,
+    zurueck: 2.2,
+    anzug: 2.9,
+    kraft: 17.3,
+    wenden: 0.66,
+    drehzahl: [800.0, 2000.0],
+    turm_tempo: 32.0 * GRAD,
+    turm_auf: 1.6,
+    rohr_tempo: 9.0 * GRAD,
+    rohr_auf: 1.0,
+    rohr: [-5.0 * GRAD, 14.0 * GRAD],
+    zoom: [2.7, 5.0, 12.0],
+    zoom_tempo: [0.36, 0.17, 0.06],
+    waffen: &[A46_125, SPRENG_120],
+    mg_tempo: 12.0,
+    gurt: 250,
+    mg_vorrat: 2000,
+    ..LEOPARD
+};
+
+// ---- infantry fighting vehicles and the like
+
+const PUMA: Werte = Werte {
+    masse: 43_000.0,
+    vor: 19.4,
+    zurueck: 8.3,
+    anzug: 3.5,
+    kraft: 18.5,
+    wenden: 0.95,
+    drehzahl: [800.0, 3600.0],
+    turm_tempo: 60.0 * GRAD,
+    turm_auf: 3.0,
+    rohr_tempo: 45.0 * GRAD,
+    rohr_auf: 2.4,
+    rohr: [-10.0 * GRAD, 45.0 * GRAD],
+    zoom: [2.0, 5.0, 12.0],
+    zoom_tempo: [0.45, 0.18, 0.065],
+    waffen: &[MK30, SPIKE],
+    mg_tempo: 14.8,
+    gurt: 200,
+    mg_vorrat: 2000,
+    ..LEOPARD
+};
+
+/// light, with three weapons in one cradle: the thin barrel for what is thin, the thick one's shells for the rest
+const BMP_3: Werte = Werte {
+    masse: 18_700.0,
+    vor: 19.4,
+    zurueck: 5.6,
+    anzug: 3.2,
+    kraft: 19.5,
+    wenden: 0.95,
+    drehzahl: [700.0, 2000.0],
+    turm_tempo: 35.0 * GRAD,
+    turm_auf: 1.8,
+    rohr_tempo: 30.0 * GRAD,
+    rohr_auf: 1.8,
+    rohr: [-6.0 * GRAD, 60.0 * GRAD],
+    waffen: &[A72_30, A70_100],
+    loescher: 1,
+    mg_vorrat: 2000,
+    ..PUMA
+};
+
+/// two barrels and two radars on the hull of a Leopard 1: nothing flies near it for long
+const GEPARD: Werte = Werte {
+    masse: 47_500.0,
+    vor: 18.0,
+    zurueck: 6.7,
+    anzug: 2.4,
+    kraft: 12.9,
+    wenden: 0.72,
+    drehzahl: [750.0, 2200.0],
+    turm_tempo: 90.0 * GRAD,
+    turm_auf: 5.0,
+    rohr_tempo: 45.0 * GRAD,
+    rohr_auf: 4.0,
+    rohr: [-10.0 * GRAD, 85.0 * GRAD],
+    zoom: [1.5, 4.0, 10.0],
+    zoom_tempo: [0.55, 0.22, 0.08],
+    radar: true,
+    waffen: &[KDA_35],
+    gurt: 0,
+    mg_vorrat: 0,
+    ..LEOPARD
+};
+
+/// a gun that throws over the hills: on the map one shows it a place; thin steel, it keeps away from the others
+const PZH_2000: Werte = Werte {
+    masse: 55_800.0,
+    vor: 16.7,
+    zurueck: 3.3,
+    anzug: 2.2,
+    kraft: 12.6,
+    wenden: 0.58,
+    drehzahl: [650.0, 2700.0],
+    turm_tempo: 14.0 * GRAD,
+    turm_auf: 0.7,
+    rohr_tempo: 9.0 * GRAD,
+    rohr_auf: 0.7,
+    rohr: [-2.5 * GRAD, 65.0 * GRAD],
+    zoom: [2.0, 4.0, 8.0],
+    zoom_tempo: [0.5, 0.25, 0.12],
+    haubitze: true,
+    waffen: &[PZH_155],
+    ..LEOPARD
+};
+
+/// a gun on wheels that a lorry pulls (anhaenger.rs; wenden: how fast its crew turns the whole of it): it swings a little to each side
+const FELDHAUBITZE: Werte = Werte {
+    masse: 9_000.0,
+    vor: 0.0,
+    zurueck: 0.0,
+    wenden: 9.0 * GRAD,
+    drehzahl: [0.0; 2],
+    turm_tempo: 10.0 * GRAD,
+    schwenk: 20.0 * GRAD,
+    rohr: [-2.0 * GRAD, 52.0 * GRAD],
+    stabil: Stabil::Nichts,
+    waffen: &[FELD_155],
+    loescher: 0,
+    gurt: 0,
+    mg_vorrat: 0,
+    ..PZH_2000
+};
+
+/// what the engineers' vehicles have in common: a machine gun on a ring, turned by hand, no sight worth the name
+const DIENST: Werte = Werte {
+    turm_tempo: 120.0 * GRAD,
+    turm_auf: 9.0,
+    rohr_tempo: 80.0 * GRAD,
+    rohr_auf: 8.0,
+    rohr: [-10.0 * GRAD, 45.0 * GRAD],
+    stabil: Stabil::Nichts,
+    zoom: [1.0, 2.0, 4.0],
+    zoom_tempo: [0.8, 0.45, 0.22],
+    rechner: false,
+    gurt: 0,
+    mg_vorrat: 0,
+    ..LEOPARD
+};
+
+/// a shovel in front, an arm that digs: no gun but the one at the hatch
+const DACHS: Werte = Werte {
+    masse: 43_000.0,
+    vor: 17.2,
+    zurueck: 6.9,
+    anzug: 2.3,
+    kraft: 14.0,
+    wenden: 0.72,
+    waffen: &[MG5],
+    ..DIENST
+};
+
+/// the Leopard 2's hull with a crane, a winch and a shovel: whoever stops beside it is mended
+const BUEFFEL: Werte = Werte {
+    masse: 54_300.0,
+    vor: 18.9,
+    zurueck: 8.3,
+    anzug: 2.6,
+    kraft: 20.0,
+    wenden: 0.85,
+    waffen: &[MG5],
+    ..DIENST
+};
+
+/// the American one: a thin fast barrel, two missiles in a box at its side that swings up for them
+const BRADLEY: Werte = Werte {
+    masse: 30_400.0,
+    vor: 17.0,
+    zurueck: 5.0,
+    anzug: 2.9,
+    kraft: 14.8,
+    wenden: 0.92,
+    drehzahl: [700.0, 2600.0],
+    turm_tempo: 60.0 * GRAD,
+    rohr_tempo: 45.0 * GRAD,
+    rohr: [-10.0 * GRAD, 59.0 * GRAD],
+    waffen: &[M242, TOW],
+    mg_vorrat: 2200,
+    ..PUMA
+};
+
+/// the Ukrainian one: light and low under its bricks, an older gun of the same bore
+const T_64BV: Werte = Werte {
+    masse: 42_400.0,
+    vor: 16.8,
+    zurueck: 1.6,
+    anzug: 2.5,
+    kraft: 12.3,
+    wenden: 0.66,
+    turm_tempo: 18.0 * GRAD,
+    rohr: [-6.0 * GRAD, 14.0 * GRAD],
+    waffen: &[A46_125_ALT, SPRENG_120],
+    ..T_90M
+};
+
+/// it carries its bridge on its back
+const LEGUAN: Werte = Werte {
+    masse: 63_000.0,
+    vor: 17.5,
+    zurueck: 7.0,
+    anzug: 2.2,
+    kraft: 17.0,
+    wenden: 0.62,
+    waffen: &[MG5],
+    ..DIENST
+};
+
+// ---- on wheels (wenden has no meaning: they steer)
+
+const BOXER: Werte = Werte {
+    masse: 36_500.0,
+    vor: 28.6,
+    zurueck: 7.0,
+    anzug: 3.2,
+    kraft: 22.0,
+    wenden: 0.5,
+    drehzahl: [650.0, 2300.0],
+    turm_tempo: 70.0 * GRAD,
+    turm_auf: 4.0,
+    rohr_tempo: 45.0 * GRAD,
+    rohr_auf: 3.0,
+    rohr: [-12.0 * GRAD, 70.0 * GRAD],
+    zoom: [1.5, 4.0, 10.0],
+    zoom_tempo: [0.55, 0.22, 0.08],
+    waffen: &[M2_127],
+    gurt: 0,
+    mg_vorrat: 0,
+    ..LEOPARD
+};
+
+/// the Boxer with a gun against what flies: its radar leads the barrel
+const SKYRANGER_35: Werte = Werte {
+    masse: 38_500.0,
+    turm_tempo: 110.0 * GRAD,
+    turm_auf: 7.0,
+    rohr_tempo: 80.0 * GRAD,
+    rohr_auf: 6.0,
+    rohr: [-10.0 * GRAD, 85.0 * GRAD],
+    radar: true,
+    waffen: &[KDG_35],
+    gurt: 200,
+    mg_vorrat: 1200,
+    ..BOXER
+};
+
+/// a light open car with a machine gun on a post: fast, small, and nothing on it stops a bullet
+const JEEP: Werte = Werte {
+    masse: 2_350.0,
+    vor: 31.0,
+    zurueck: 8.0,
+    anzug: 4.2,
+    kraft: 27.0,
+    drehzahl: [750.0, 4200.0],
+    turm_tempo: 120.0 * GRAD,
+    turm_auf: 9.0,
+    rohr_tempo: 80.0 * GRAD,
+    rohr_auf: 8.0,
+    rohr: [-10.0 * GRAD, 40.0 * GRAD],
+    stabil: Stabil::Nichts,
+    zoom: [1.0, 2.0, 4.0],
+    zoom_tempo: [0.8, 0.45, 0.22],
+    rechner: false,
+    waffen: &[MG5],
+    loescher: 0,
+    ..BOXER
+};
+
+/// the American one: twice the weight, a heavy machine gun in a ring on its roof
+const HMMWV: Werte = Werte {
+    masse: 4_700.0,
+    vor: 30.0,
+    anzug: 3.8,
+    kraft: 25.0,
+    drehzahl: [700.0, 3600.0],
+    turm_tempo: 90.0 * GRAD,
+    rohr_tempo: 70.0 * GRAD,
+    rohr: [-10.0 * GRAD, 45.0 * GRAD],
+    waffen: &[M2_127],
+    ..JEEP
+};
+
+/// a lorry: slow to start, a crowd on its bed, a machine gun over the cab
+const LKW_HX: Werte = Werte {
+    masse: 19_500.0,
+    vor: 25.0,
+    zurueck: 6.0,
+    anzug: 2.5,
+    kraft: 14.0,
+    drehzahl: [600.0, 2100.0],
+    rohr: [-10.0 * GRAD, 45.0 * GRAD],
+    waffen: &[MG5],
+    ..JEEP
+};
+
+// ---- the helicopters (wenden: how fast they turn about themselves in the hover)
+
+/// a heavy one with two rotors, its cannon at the right side: it aims with the whole helicopter
+const KA_52: Werte = Werte {
+    masse: 10_400.0,
+    vor: 74.0,
+    zurueck: 22.0,
+    anzug: 6.0,
+    kraft: 12.5,
+    wenden: 1.25,
+    drehzahl: [600.0, 1500.0],
+    turm_tempo: 70.0 * GRAD,
+    turm_auf: 6.0,
+    rohr_tempo: 60.0 * GRAD,
+    rohr_auf: 6.0,
+    schwenk: 9.0 * GRAD,
+    rohr: [-37.0 * GRAD, 3.0 * GRAD],
+    stabil: Stabil::Ganz,
+    zoom: [1.5, 4.0, 12.0],
+    zoom_tempo: [0.75, 0.28, 0.09],
+    rechner: true,
+    radar: false,
+    haubitze: false,
+    waffen: &[A42_30, RAKETE_80, WICHR],
+    loescher: 1,
+    mg_tempo: 10.0,
+    gurt: 0,
+    mg_vorrat: 0,
+};
+
+/// whether a masse file is a helicopter's (a const look for its key)
+const fn luft(t: &str) -> bool {
+    let (t, k) = (t.as_bytes(), b"let ANTRIEB = \"luft\"");
+    let mut i = 0;
+    while i + k.len() <= t.len() {
+        let mut j = 0;
+        while j < k.len() && t[i + j] == k[j] {
+            j += 1;
+        }
+        if j == k.len() {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// light and nimble, its sight over the rotor: it looks over a wood without showing itself
+const UH_TIGER: Werte = Werte {
+    masse: 6_000.0,
+    vor: 78.0,
+    zurueck: 24.0,
+    anzug: 6.8,
+    kraft: 11.5,
+    wenden: 1.45,
+    schwenk: 5.0 * GRAD,
+    rohr: [-10.0 * GRAD, 5.0 * GRAD],
+    waffen: &[M2_127, RAKETE_70, HOT],
+    ..KA_52
+};
+
+/// the same with a cannon under its nose that looks to both sides
+const TIGRE_HAD: Werte = Werte {
+    masse: 6_600.0,
+    vor: 76.0,
+    kraft: 12.0,
+    turm_tempo: 100.0 * GRAD,
+    rohr_tempo: 70.0 * GRAD,
+    schwenk: 90.0 * GRAD,
+    rohr: [-30.0 * GRAD, 28.0 * GRAD],
+    waffen: &[GIAT_30, RAKETE_70, HELLFIRE],
+    ..UH_TIGER
+};
+
+/// the heaviest of the western ones, its cannon under the belly looks almost everywhere
+const AH_64E: Werte = Werte {
+    masse: 9_200.0,
+    vor: 79.0,
+    zurueck: 24.0,
+    anzug: 6.4,
+    kraft: 12.0,
+    wenden: 1.3,
+    turm_tempo: 100.0 * GRAD,
+    rohr_tempo: 80.0 * GRAD,
+    schwenk: 86.0 * GRAD,
+    rohr: [-60.0 * GRAD, 11.0 * GRAD],
+    waffen: &[M230, RAKETE_70, HELLFIRE],
+    ..KA_52
+};
+
+/// the oldest and the fastest straight ahead, heavy in a bend: a gun of four barrels, room for eight soldiers
+const MI_24: Werte = Werte {
+    masse: 11_200.0,
+    vor: 86.0,
+    zurueck: 18.0,
+    anzug: 6.1,
+    kraft: 10.5,
+    wenden: 1.0,
+    turm_tempo: 60.0 * GRAD,
+    rohr_tempo: 50.0 * GRAD,
+    schwenk: 60.0 * GRAD,
+    rohr: [-60.0 * GRAD, 20.0 * GRAD],
+    waffen: &[YAKB_127, RAKETE_80, STURM],
+    ..KA_52
+};
+
+/// narrow and armoured, its cannon looks far to both sides, sixteen missiles at its wings
+const MI_28N: Werte = Werte {
+    masse: 10_900.0,
+    vor: 82.0,
+    zurueck: 22.0,
+    anzug: 6.2,
+    kraft: 13.0,
+    wenden: 1.2,
+    turm_tempo: 90.0 * GRAD,
+    rohr_tempo: 70.0 * GRAD,
+    schwenk: 110.0 * GRAD,
+    rohr: [-40.0 * GRAD, 13.0 * GRAD],
+    waffen: &[A42_30, RAKETE_80, ATAKA],
+    ..KA_52
+};
+
+/// an aircraft with fixed wings (how it flies: jet.rs): two engines, a gun in the wing's root, missiles and bombs under it
+const EUROFIGHTER: Werte = Werte {
+    masse: 15_800.0,
+    vor: 410.0,
+    zurueck: 0.0,
+    anzug: 11.0,
+    kraft: 150.0,
+    wenden: 0.6,
+    drehzahl: [4000.0, 10_000.0],
+    turm_tempo: 1.0,
+    rohr_tempo: 1.0,
+    schwenk: 0.0,
+    rohr: [0.0, 0.0],
+    stabil: Stabil::Nichts,
+    zoom: [1.0, 1.0, 1.0],
+    zoom_tempo: [1.0, 1.0, 1.0],
+    waffen: &[BK_27, IRIS_T, METEOR, BRIMSTONE, LENKBOMBE],
+    ..KA_52
+};
+
+struct Eintrag {
+    datei: &'static str,
+    name: &'static str,
+    hinweis: &'static str,
+    seite: u8,
+    werte: Werte,
+    texte: [&'static str; 2],
+    fliegt: bool,
+}
+
+macro_rules! arten {
+    ($($art:ident $datei:literal $name:literal $hinweis:literal $seite:literal $werte:ident;)*) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum Art {
+            $($art,)*
+        }
+        impl Art {
+            pub const ZAHL: usize = [$($datei,)*].len();
+            pub const ALLE: [Art; Art::ZAHL] = [$(Art::$art,)*];
+        }
+        const TAFEL: [Eintrag; Art::ZAHL] = [$(
+            Eintrag {
+                datei: $datei,
+                name: $name,
+                hinweis: $hinweis,
+                seite: $seite,
+                werte: $werte,
+                texte: [include_str!(concat!("../../content/fahrzeuge/", $datei, "_masse.jfs")), include_str!(concat!("../../content/fahrzeuge/", $datei, "_panzerung.jfs"))],
+                fliegt: luft(include_str!(concat!("../../content/fahrzeuge/", $datei, "_masse.jfs"))),
+            },
+        )*];
+    };
+}
+
+// the kind, its model's name (content/modelle.txt), its name and what "use" says beside it (German keys), on whose side its crew fights
+arten! {
+    Tiger "tiger" "Tiger" "In den Tiger steigen" 0 TIGER;
+    Sherman "sherman" "Sherman" "In den Sherman steigen" 1 SHERMAN;
+    Leopard "leopard" "Leopard 2" "In den Leopard 2 steigen" 0 LEOPARD;
+    Abrams "abrams" "Abrams" "In den Abrams steigen" 1 ABRAMS;
+    Puma "puma" "Puma" "In den Puma steigen" 0 PUMA;
+    Boxer "gtk_boxer" "Boxer" "In den Boxer steigen" 0 BOXER;
+    Ka52 "ka_52" "Ka-52" "In die Ka-52 steigen" 1 KA_52;
+    T90M "t_90m" "T-90M" "In den T-90M steigen" 1 T_90M;
+    UhTiger "uh_tiger" "UH Tiger" "In den UH Tiger steigen" 0 UH_TIGER;
+    TigreHad "tigre_had" "Tigre HAD" "In den Tigre HAD steigen" 0 TIGRE_HAD;
+    Jeep "jeep" "Wolf" "In den Wolf steigen" 0 JEEP;
+    Skyranger35 "skyranger_35" "Skyranger 35" "In den Skyranger steigen" 0 SKYRANGER_35;
+    Hmmwv "hmmwv" "HMMWV" "In den HMMWV steigen" 0 HMMWV;
+    Ah64E "ah_64e_apache" "AH-64E Apache" "In den Apache steigen" 0 AH_64E;
+    LkwHx "lkw_man_hx" "LKW HX" "In den LKW steigen" 0 LKW_HX;
+    Bmp3 "bmp_3" "BMP-3" "In den BMP-3 steigen" 1 BMP_3;
+    Mi24 "mi_24" "Mi-24" "In die Mi-24 steigen" 0 MI_24;
+    Mi28N "mi_28n" "Mi-28N" "In die Mi-28N steigen" 1 MI_28N;
+    Gepard "flakpanzer_gepard" "Gepard" "In den Gepard steigen" 0 GEPARD;
+    Pzh2000 "pzh_2000" "PzH 2000" "In die PzH 2000 steigen" 0 PZH_2000;
+    Dachs "pionierpanzer_dachs" "Dachs" "In den Dachs steigen" 0 DACHS;
+    Bueffel "bergepanzer_bueffel" "Büffel" "In den Büffel steigen" 0 BUEFFEL;
+    Bradley "m2a3_bradley" "Bradley" "In den Bradley steigen" 0 BRADLEY;
+    T64Bv "t_64bv" "T-64BV" "In den T-64BV steigen" 0 T_64BV;
+    Leguan "brueckenleger_leguan" "Leguan" "In den Leguan steigen" 0 LEGUAN;
+    Feldhaubitze "feldhaubitze" "Feldhaubitze" "An die Feldhaubitze treten" 0 FELDHAUBITZE;
+    Eurofighter "eurofighter" "Eurofighter" "In den Eurofighter steigen" 0 EUROFIGHTER;
+}
+
+impl Art {
+    pub fn nr(self) -> usize {
+        self as usize
+    }
+
+    pub fn datei(self) -> &'static str {
+        TAFEL[self.nr()].datei
+    }
+
+    pub fn name(self) -> &'static str {
+        TAFEL[self.nr()].name
+    }
+
+    pub fn hinweis(self) -> &'static str {
+        TAFEL[self.nr()].hinweis
+    }
+
+    /// on whose side its crew fights where nobody says otherwise
+    pub fn seite(self) -> u8 {
+        TAFEL[self.nr()].seite
+    }
+
+    /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
+    pub fn dienst(self) -> bool {
+        matches!(self.datei(), "lkw_man_hx" | "pionierpanzer_dachs" | "bergepanzer_bueffel" | "brueckenleger_leguan")
+    }
+
+    /// who stops beside it gets ammunition; is mended
+    pub fn bringt_munition(self) -> bool {
+        self.datei() == "lkw_man_hx"
+    }
+
+    pub fn repariert(self) -> bool {
+        self.datei() == "bergepanzer_bueffel"
+    }
+
+    /// a helicopter, a jet
+    pub fn fliegt(self) -> bool {
+        TAFEL[self.nr()].fliegt
+    }
+
+    /// an aircraft with fixed wings: what it can do in the air
+    pub fn jet(self) -> Option<crate::jet::Jetwerte> {
+        (self.datei() == "eurofighter").then_some(crate::jet::EUROFIGHTER)
+    }
+
+    pub fn werte(self) -> Werte {
+        TAFEL[self.nr()].werte
+    }
+
+    /// its files: the dimensions, the armour
+    pub fn texte(self) -> [&'static str; 2] {
+        TAFEL[self.nr()].texte
+    }
+}

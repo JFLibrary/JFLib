@@ -51,7 +51,7 @@ fn eine(s: &Spiel) -> Option<String> {
     let f = Filter::mask(welt::EBENE_WELT | welt::EBENE_TUER);
     let von = match s.modus {
         Modus::ZuFuss => kopf(s),
-        Modus::ImAuto => s.kamera.target,
+        Modus::ImAuto | Modus::ImPanzer => s.kamera.target,
     };
     let d = v.eye - von;
     let l = d.length();

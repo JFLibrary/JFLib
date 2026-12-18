@@ -16,7 +16,14 @@
 //   game2 --leute-bilder DIR       (wave 5) the town's people offscreen: every kind, their walks, the market, a street, a lane
 //                                  (--nur NAME, --messen: what they cost) (src/leute_bilder.rs)
 //   game2 --wegebau OUT ..         (wave 5) the people's ways from the plan and the baked town (tools/wege.py calls it)
+//   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py)
+//   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (Munster) the training area (src/t_munster.rs)
+//   game2 --rauch-bilder DIR [--nur NAME,..]   (engine wave 1) smoke, dust and fire over time, twelve moments a sheet (src/t_rauch.rs)
+//   game2 --schornsteine FILE       (engine wave 1) where the chimneys' tops are in the baked town (src/stadtrauch.rs)
 //   game2 --abend                  the evening light instead of the morning's
+//   game2 --klasse hoch|mittel|niedrig|software   (engine wave 1) drawn as on a GPU of that class
+//   game2 --zeit morgen|mittag|abend|daemmerung, --wetter klar|dunstig|nebel   (engine wave 1) the training area's time of day and weather
+//                                  (its pause menu changes them; also with --munster-bilder) (src/luft.rs)
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
 //                                  (wave 5) verkehr passanten reparatur klang leben (--ganz: longer), boden auto takt
@@ -55,17 +62,31 @@ mod ansichten;
 mod app;
 mod bild_bank;
 mod bild_leute;
+mod bild_munster;
+mod bild_flugplatz;
+mod bild_jet;
+mod bild_weite;
+mod jet_hud;
+mod bild_panzer;
+mod bild_rauch;
 mod bild_verkehr;
 mod bilder;
 mod bilder_verkehr;
 mod frisch;
+mod flug_hud;
 mod fuhrpark;
+mod geschuetz_hud;
 mod klang;
+mod kraut;
 mod ledger;
 mod leute_bilder;
+mod luft;
 mod messung;
+mod panzer_hud;
 mod ruhe;
+mod stadtrauch;
 mod szene;
+mod t_anhaenger;
 mod takt;
 mod taktfenster;
 mod t_auto;
@@ -76,7 +97,14 @@ mod t_kamera;
 mod t_klang;
 mod t_leben;
 mod t_menu;
+mod t_flug;
+mod t_jet;
+mod t_jet_bilder;
+mod t_gefecht;
+mod t_munster;
+mod t_panzer;
 mod t_passanten;
+mod t_rauch;
 mod t_reparatur;
 mod t_spiel;
 mod t_takt;
@@ -149,12 +177,12 @@ impl Ctx {
 }
 
 /// the options of a run with the window (the others are handled before it)
-const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--stumm", "--ao-voll", "--behalten", "--nah", "--rate", "--zeiten", "--kanten", "--anisotropie",
+const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--stumm", "--ao-voll", "--behalten", "--nah", "--zeit", "--wetter", "--klasse", "--rate", "--zeiten", "--kanten", "--anisotropie",
     // the UI library's own (lib/ui)
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -187,6 +215,12 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             // (2026-12-16) even motion on displays of 60 to 165 Hz
             "takt" => t_takt::run(&mut c),
             "leben" => t_leben::run(&mut c),
+            // (Munster)
+            "panzer" => t_panzer::run(&mut c),
+            "flug" => t_flug::run(&mut c),
+            "jet" => t_jet::run(&mut c),
+            "munster" => t_munster::run(&mut c),
+            "anhaenger" => t_anhaenger::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -213,6 +247,27 @@ fn run() -> i32 {
     // (wave 5) the tram and the traffic
     if let Some(dir) = arg("--verkehr-bilder") {
         return bilder_verkehr::run(&dir);
+    }
+    if let Some(n) = arg("--modell-fertig") {
+        return match bild_panzer::fertig_machen(&n) {
+            Ok(()) => 0,
+            Err(e) => {
+                out(&format!("game2 --modell-fertig: {e}\n"));
+                1
+            }
+        };
+    }
+    if let Some(dir) = arg("--munster-bilder") {
+        return t_munster::bilder(&dir);
+    }
+    if let Some(datei) = arg("--schornsteine") {
+        return stadtrauch::suchen(&datei);
+    }
+    if let Some(dir) = arg("--rauch-bilder") {
+        return t_rauch::run(&dir);
+    }
+    if flag("--munster-schlacht") {
+        return t_munster::schlacht();
     }
     // (wave 5) pictures of the town's people, their measurement
     if let Some(dir) = arg("--leute-bilder") {

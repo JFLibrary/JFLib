@@ -1,0 +1,25 @@
+// (Munster) Die Materialien aller Panzer.  Was nur einer hat (sein Anstrich), steht in NAME_material.jfs und heißt NAME_...: Namen, die auf
+// _tarn, _lack oder _brand enden, bekommen im Spiel große Texturen.
+
+let _defs = [
+  ["panzer_stahl", {texture: "cast_iron", color: "#5a5650", tile: 0.5, wear: 0.5, seed: 51}],
+  ["panzer_kette", {texture: "cast_iron", color: "#5a4c40", tile: 0.4, wear: 0.9, seed: 52}],
+  ["panzer_gummi", {texture: "rubber", color: "#232220", tile: 0.5, wear: 0.4, seed: 2}],
+  ["panzer_holz", {texture: "oak", color: "#8a6038", tile: 0.6, wear: 0.4, seed: 53}],
+  ["panzer_auspuff", {texture: "cast_iron", color: "#6b4534", tile: 0.5, wear: 1.0, seed: 54}],
+  ["panzer_weiss", {texture: "paint", color: "#e9e4d4", tile: 0.5, wear: 0.6, seed: 55}],
+  ["panzer_plane", {texture: "linen", color: "#6d6a4e", tile: 0.4, wear: 0.5, count: 48, seed: 56}],
+  ["panzer_dunkel", {color: "#12110f", roughness: 0.6}],
+  ["panzer_glas", {color: "#c9d4d4", roughness: 0.08}],
+  ["panzer_optik", {color: "#27343c", roughness: 0.06}],       // Prismen und Linsen: dunkel, spiegelnd
+  ["panzer_gruen", {color: "#3f6b45", roughness: 0.25}],
+  ["panzer_rot", {color: "#8a2a1e", roughness: 0.3}],          // Schlusslichter
+  // ---- verbrannt: Rost, Asche, Ruß
+  ["panzer_brand", {texture: "burnt", color: "#7d6a4c", tile: 2.4, wear: 1.0, seed: 61}],
+  ["panzer_kette_brand", {texture: "burnt", color: "#4a3a2e", tile: 0.8, wear: 0.9, seed: 62}],
+  ["panzer_stahl_brand", {texture: "burnt", color: "#54483e", tile: 0.8, wear: 0.95, seed: 63}],
+  ["panzer_russ", {texture: "burnt", color: "#191614", color2: "#0d0c0b", tile: 1.2, wear: 0.0, seed: 64}],
+  ["panzer_asche", {texture: "plaster", color: "#5c5750", tile: 0.6, wear: 0.9, seed: 65}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

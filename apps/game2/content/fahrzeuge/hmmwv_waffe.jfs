@@ -1,0 +1,119 @@
+// (Munster) Der Drehring auf dem Dach des HMMWV: turm der Ring mit dem Schild des Schützen, der Lafette und der Rückenlehne, rohr die Wiege mit dem
+// M2HB (12,7 mm) und seinem Kasten, lauf das Rohr, luke der Deckel am Ring (PANZER.md sagt, in welchem Bezug).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("hmmwv_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let TARN = "hmmwv_tarn"
+let SAND = "hmmwv_sand_lack"
+let SCHWARZ = "hmmwv_schwarz_lack"
+let WAFFE = "hmmwv_waffe"
+let GUMMI = "hmmwv_gummi"
+let GLAS = "hmmwv_scheibe"
+let STAHL = W.STAHL
+let DUNKEL = W.DUNKEL
+let ZY = M.ZAPFEN[0]
+let ZZ = M.ZAPFEN[1]
+let SCHILD_Z = 0.430           // die Ebene des Schilds; es lehnt sich nach hinten
+let SCHILD_W = 8
+
+/// der Ring: das feste Lager, darauf der drehende Teil mit seinen Rollen
+fn ring() { return geom.lathe([[0.364, -0.030], [0.398, -0.030], [0.398, 0.000], [0.470, 0.000], [0.470, 0.018], [0.456, 0.022], [0.456, 0.042], [0.446, 0.050], [0.372, 0.050], [0.364, 0.042]], 52, 32) }
+
+// ---- das Schild: eine Tafel mit dem Schlitz für die Waffe und zwei Fenstern, zwei Flügel nach hinten; gebaut in der xy-Ebene, y ab dem Ring
+fn an_schild(m) { return m.rotate_x(-SCHILD_W).move(0, 0.056, SCHILD_Z) }
+fn fenster(s, e) { return [[s * p[0], p[1]] for p in wz.runde(0.130 + e, 0.355 + e, 0.355 - e, 0.575 - e, 0.024 - e * 0.5, 3)] }
+fn tafel(d = 0.010) {
+  return stirn([[[-0.420, 0.060], [-0.380, 0.0], [0.380, 0.0], [0.420, 0.060], [0.420, 0.610], [0.370, 0.660], [0.092, 0.660], [0.092, 0.210], [-0.092, 0.210], [-0.092, 0.660], [-0.370, 0.660], [-0.420, 0.610]], fenster(1, 0.0), fenster(-1, 0.0)], 0.0, d, 0.003)
+}
+let stirn = W.stirn
+/// ein Flügel, links: schräg nach hinten
+fn fluegel(d = 0.010) { return W.flanke([[[0.0, 0.060], [0.0, 0.610], [-0.330, 0.560], [-0.360, 0.500], [-0.360, 0.120], [-0.300, 0.060]]], 0.0, d, 0.003).rotate_y(22).move(0.412, 0, 0.004) }
+
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  add(ring(), TARN, "ring")
+  add(geom.merge(wz.kranz_y(20, 0.463, 0.017, 0.008, 0.010), wz.kranz_y(12, 0.409, 0.049, 0.007, 0.006, 15)), STAHL, "ring schrauben")
+  // ---- die Lafette: der Schuh vorn auf dem Ring, der Arm nach vorn oben, die Gabel
+  add(geom.merge(kiste(-0.120, 0.044, 0.365, 0.120, 0.070, 0.480).bevel(0.008, 1), zy([[0.380, 0.064], [0.478, 0.064], [ZZ + 0.030, ZY - 0.150], [ZZ + 0.030, ZY - 0.120], [ZZ - 0.050, ZY - 0.120], [ZZ - 0.050, ZY - 0.150]], -0.030, 0.030), geom.cylinder(0.044, 0.030, 18).move(0, ZY - 0.136, ZZ - 0.004), kiste(-0.094, ZY - 0.112, ZZ - 0.050, 0.094, ZY - 0.096, ZZ + 0.044).bevel(0.004, 1)), SAND, "lafette")
+  for s in [1, -1] {
+    let arm = geom.merge(zy([[ZZ - 0.046, ZY - 0.104], [ZZ + 0.040, ZY - 0.104], [ZZ + 0.030, ZY + 0.018], [ZZ + 0.014, ZY + 0.034], [ZZ - 0.014, ZY + 0.034], [ZZ - 0.030, ZY + 0.018]], 0.078, 0.092).bevel(0.004, 1), um_x([[0, 0.074], [0.026, 0.074], [0.026, 0.100], [0.018, 0.106], [0, 0.106]], 16, 35).move(0, ZY, ZZ))
+    add(s > 0 ? arm : arm.mirror("x"), SAND, "gabel ${s > 0 ? "l" : "r"}")
+  }
+  // ---- das Schild auf seinen Streben
+  add(an_schild(tafel()), TARN, "schild")
+  add(an_schild(W.seiten(fluegel())), TARN, "schild fluegel")
+  add(an_schild(geom.merge([stirn([fenster(s, 0.001)], -0.008, 0.028, 0.0) for s in [1, -1]])), GLAS, "schild scheiben")
+  add(an_schild(geom.merge([stirn([fenster(s, -0.012), fenster(s, 0.008)], z, 0.008, 0.002) for s in [1, -1] for z in [-0.010, 0.0085]])), SCHWARZ, "schild rahmen")
+  let b = []
+  for x in [0.130, 0.260, 0.390] { for y in [0.030, 0.635] { if x < 0.3 || y > 0.1 { b.push(um_z([[0, 0.0085], [0.009, 0.0085], [0.007, 0.0175], [0, 0.018]], 8, 40).move(x == 0.390 ? 0.355 : x, y, 0)) } } }
+  add(an_schild(W.seiten(geom.merge(b))), STAHL, "schild bolzen")
+  add(W.seiten(geom.merge(rohr_durch(0.012, [[0.330, 0.046, 0.260], [0.345, 0.300, 0.378]], 8), rohr_durch(0.012, [[0.250, 0.046, 0.330], [0.240, 0.110, 0.418]], 8), kiste(0.300, 0.044, 0.225, 0.365, 0.058, 0.290).bevel(0.003, 1), kiste(0.180, 0.044, 0.335, 0.360, 0.060, 0.424).bevel(0.004, 1))), SAND, "schild streben")
+  // ---- hinten die Rückenlehne des Schützen: ein Gurt zwischen zwei Pfosten; der Hebel der Ringbremse
+  add(geom.merge(rohr_durch(0.010, [[0.385, 0.046, -0.130], [0.380, 0.230, -0.170]], 8), rohr_durch(0.010, [[-0.385, 0.046, -0.130], [-0.380, 0.230, -0.170]], 8), rohr_durch(0.008, [[-0.370, 0.050, 0.180], [-0.330, 0.085, 0.200], [-0.270, 0.080, 0.190]], 8)), SCHWARZ, "lehne pfosten")
+  let g = []
+  for k in 0..13 { let a = -70.0 + 140.0 * k / 12; g.push([0.385 * math.sin_deg(a) * 1.02, 0.200, -0.030 - 0.335 * math.cos_deg(a)]) }
+  add(geom.sweep(profile.rect(0.005, 0.070), [[-0.380, 0.200, -0.165]] + [[p[0] * 0.98, p[1], p[2]] for p in g.slice(2, 11)] + [[0.380, 0.200, -0.165]], false, 40), "hmmwv_gurt", "lehne gurt")
+  return t
+}
+
+/// der Deckel der Luke, geschlossen: das Scharnier (entlang x) im Ursprung, hinten auf dem Ring; der Deckel reicht nach +z
+fn luke() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "luke ${name}")) }
+  let z = 0.395
+  add(geom.lathe([[0, -0.004], [0.374, -0.004], [0.380, 0.002], [0.380, 0.014], [0.356, 0.028], [0, 0.036]], 48, 35).move(0, 0, z), TARN, "deckel")
+  add(geom.lathe([[0, -0.034], [0.300, -0.034], [0.330, -0.020], [0.350, 0.000], [0, 0.000]], 36, 35).move(0, 0, z), "hmmwv_sitz", "polster")
+  add(geom.merge(W.walze(0.0120, -0.110, 0.110, 0.0, 0.0, 12), kiste(-0.100, 0.002, 0.0, -0.050, 0.038, 0.150).bevel(0.005, 1), kiste(0.050, 0.002, 0.0, 0.100, 0.038, 0.150).bevel(0.005, 1), wz.griff(0.150, 0.045, 0.008).move(0, 0.034, z + 0.160), wz.griff(0.120, 0.040, 0.007).rotate_x(180).move(0, -0.030, z + 0.180), geom.merge([kiste(x - 0.007, -0.034, z + 0.173, x + 0.007, 0.000, z + 0.187) for x in [-0.060, 0.060]])), STAHL, "beschlag")
+  add(geom.merge([kiste(x - 0.016, 0.030, z - 0.250, x + 0.016, 0.044, z + 0.230).bevel(0.004, 1) for x in [-0.150, 0.150]]), TARN, "rippen")
+  return t
+}
+
+fn mg() {
+  // das lange kantige Gehäuse, der Deckel mit der Zuführung, die Bodenplatte mit den zwei Handgriffen, der durchbrochene Mantel, die Stütze des Rohrs
+  let g = [kiste(-0.038, -0.066, -0.340, 0.038, 0.058, 0.210).bevel(0.005, 1), kiste(-0.040, 0.054, -0.130, 0.040, 0.092, 0.150).bevel(0.010, 1), zy([[-0.130, 0.056], [-0.130, 0.084], [-0.300, 0.070], [-0.335, 0.056]], -0.034, 0.034),
+    kiste(-0.042, -0.072, -0.362, 0.042, 0.062, -0.334).bevel(0.006, 1), kiste(-0.064, -0.018, -0.110, 0.064, 0.050, 0.030).bevel(0.004, 1),
+    um_z([[0, 0.205], [0.036, 0.205], [0.036, 0.232], [0.031, 0.240], [0.031, 0.455], [0.034, 0.462], [0.034, 0.480], [0.026, 0.488], [0, 0.488]], 20, 35), kiste(-0.052, -0.050, -0.320, -0.036, -0.020, -0.020).bevel(0.003, 1), um_x([[0, -0.085], [0.010, -0.085], [0.010, -0.048], [0, -0.048]], 10).move(0, -0.034, -0.060)]
+  for s in [1, -1] { g.push(rohr_durch(0.009, [[s * 0.030, 0.050, -0.355], [s * 0.085, 0.050, -0.395], [s * 0.085, -0.060, -0.395], [s * 0.030, -0.060, -0.355]], 8)) }
+  return geom.merge(g)
+}
+
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  // die Wiege mit den Zapfen, vorn und hinten Laschen an der Waffe
+  add(geom.merge(kiste(-0.060, -0.096, -0.160, 0.060, -0.070, 0.210).bevel(0.005, 1), kiste(-0.060, -0.096, -0.060, -0.044, 0.018, 0.060).bevel(0.004, 1), kiste(0.044, -0.096, -0.060, 0.060, 0.018, 0.060).bevel(0.004, 1), um_x([[0, 0.044], [0.018, 0.044], [0.018, 0.080], [0, 0.080]], 14, 30), um_x([[0, 0.044], [0.018, 0.044], [0.018, 0.080], [0, 0.080]], 14, 30).mirror("x")), SAND, "wiege")
+  add(mg(), WAFFE, "mg")
+  let lo = []
+  for k in 0..5 { for a in [0, 60, 120, 180, 240, 300] { lo.push(geom.cylinder(0.0090, 0.0025, 8).move(0, 0.0298, 0.262 + k * 0.042).rotate_z(a + (k % 2) * 30)) } }
+  add(geom.merge(lo), DUNKEL, "mg loecher")
+  // die Handgriffe aus Holz, dazwischen der Abzug; die Kimme
+  add(geom.merge([geom.cylinder(0.0155, 0.085, 12).move(s * 0.085, -0.047, -0.395) for s in [1, -1]]), "panzer_holz", "griffe")
+  add(geom.merge(kiste(-0.012, -0.010, -0.378, 0.012, 0.030, -0.360).bevel(0.003, 1), kiste(-0.018, 0.086, -0.120, 0.018, 0.100, -0.080).bevel(0.003, 1), geom.region([[[-0.013, 0.096], [0.013, 0.096], [0.013, 0.1180], [0.0090, 0.1180], [0.0070, 0.1080], [-0.0070, 0.1080], [-0.0090, 0.1180], [-0.013, 0.1180]]], 0.004, {}).move(0, 0, -0.104)), WAFFE, "kimme")
+  // links der Kasten mit 100 Schuss in seinem Korb, der Gurt; rechts der Auswurf der Glieder
+  add(geom.merge(kiste(0.112, -0.170, -0.160, 0.272, 0.010, 0.160).bevel(0.008, 1), kiste(0.270, -0.130, -0.100, 0.275, -0.020, 0.100).bevel(0.002, 1)), "hmmwv_gruen_lack", "kasten")
+  add(geom.merge(kiste(0.054, -0.094, -0.050, 0.118, -0.078, 0.050).bevel(0.003, 1), kiste(0.104, -0.182, -0.168, 0.280, -0.168, 0.168).bevel(0.004, 1), kiste(0.104, -0.176, -0.168, 0.112, -0.080, 0.168), kiste(0.272, -0.176, -0.168, 0.280, -0.100, 0.168)), SAND, "kasten halter")
+  let g = W.gurt([[0.192, -0.010], [0.190, 0.040], [0.168, 0.074], [0.130, 0.078], [0.092, 0.054], [0.056, 0.026]], 10, 0.0102, 0.099, -0.085)
+  add(g[0], "hmmwv_messing", "gurt huelsen")
+  add(g[1], "hmmwv_alu", "gurt geschosse")
+  add(g[2], STAHL, "gurt glieder")
+  return t
+}
+
+/// das schwere Rohr mit Tragegriff und Korn
+fn lauf() {
+  let L = M.MUENDUNG
+  return [teil(geom.merge(um_z([[0, 0.470], [0.0250, 0.470], [0.0245, 0.560], [0.0205, 0.700], [0.0190, L - 0.040], [0.0225, L - 0.034], [0.0225, L], [0.0110, L], [0.0090, L - 0.014], [0, L - 0.014]], 18, 35), kiste(-0.010, 0.018, 0.448, 0.010, 0.060, 0.476).bevel(0.003, 1), kiste(-0.0022, 0.050, 0.455, 0.0022, 0.1175, 0.469)), WAFFE, "lauf rohr"),
+    teil(um_z([[0, L - 0.015], [0.0092, L - 0.015], [0.0092, L - 0.011], [0, L - 0.011]], 12, 30), DUNKEL, "lauf seele"),
+    teil(geom.merge(um_z([[0.018, 0.530], [0.0300, 0.530], [0.0300, 0.552], [0.018, 0.552]], 16, 30), rohr_durch(0.006, [[-0.022, 0.012, 0.541], [-0.070, 0.034, 0.541], [-0.070, 0.034, 0.640], [-0.022, 0.012, 0.655]], 6)), WAFFE, "lauf griff")]
+}

@@ -375,10 +375,14 @@ impl<'a> RefClip<'a> {
         best
     }
 
-    /// the surface's height straight under (x, z) (world): the ray from high above
-    pub fn height(&self, x: f64, z: f64) -> Option<f64> {
+    /// the surface straight under (x, z) (world): the ray from high above
+    pub fn under(&self, x: f64, z: f64) -> Option<RefHit> {
         let top = self.src.top() + self.o[1] + 10.0;
-        self.trace([x, top, z], [0.0, -1.0, 0.0], 0.0, 1e7).map(|h| h.p[1])
+        self.trace([x, top, z], [0.0, -1.0, 0.0], 0.0, 1e7)
+    }
+
+    pub fn height(&self, x: f64, z: f64) -> Option<f64> {
+        self.under(x, z).map(|h| h.p[1])
     }
 }
 
@@ -1245,6 +1249,10 @@ pub fn gallery_in(name: &str, r: &mut Renderer, format: Format) -> gpu::Result<S
         "skin" => crate::skinlimb::skin_gallery(r),
         // (GAME2 wave 2b) the picture of style 1
         "look" => crate::lookgallery::look_gallery(r),
+        // (engine wave 1) smoke, dust and fire
+        "smoke" | "puffs" => crate::lookgallery::smoke_gallery(name, r, format),
+        // (engine wave 1) the air
+        "air" => crate::lookgallery::air_gallery(r),
         _ => later_gallery_in(name, r, format),
     }
 }

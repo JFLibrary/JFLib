@@ -363,7 +363,9 @@ pub(crate) const HDR_BYTES: u64 = 304;
 /// where both lie in a frame's stage (lib.rs STAGE_BYTES holds them)
 pub(crate) const LOOK_AT: u64 = crate::POST_AT + crate::post::OUTLINE_BYTES;
 pub(crate) const HDR_AT: u64 = LOOK_AT + LOOK_BYTES;
-pub(crate) const STAGE_END: u64 = HDR_AT + HDR_BYTES;
+/// (engine wave 1) then the air's (air.rs)
+pub(crate) const AIR_AT: u64 = HDR_AT + HDR_BYTES;
+pub(crate) const STAGE_END: u64 = AIR_AT + crate::air::AIR_BYTES;
 /// how far beyond the radius at the pixel's depth GTAO's samples reach on the screen (hdr.wgsl Hdr::ao3.x)
 pub(crate) const AO_REACH: f32 = 1.0;
 /// the exposure's state: e, goal, mean, frames, 128 bins
@@ -408,12 +410,14 @@ pub(crate) struct SceneLook {
     /// (set_normal_spread)
     bias: f32,
     variance: bool,
+    /// (engine wave 1) the air over the scene (set_air)
+    pub air: Option<Box<crate::air::SceneAir>>,
 }
 
 impl SceneLook {
     pub(crate) fn new() -> SceneLook {
         SceneLook { ao: None, soft: None, bloom: None, auto: None, lut: None, sky: None, variant: None, expo: None, expo_fresh: false, lut_buf: None, lut_sent: false,
-                    frag_group: None, cs_group: None, last_time: None, bias: 0.0, variance: false }
+                    frag_group: None, cs_group: None, last_time: None, bias: 0.0, variance: false, air: None }
     }
 
     /// the frame went to the GPU: its exposure buffer is zeroed
@@ -421,10 +425,13 @@ impl SceneLook {
         if self.variant.is_some_and(|v| v != Variant::Plain) {
             self.expo_fresh = false;
         }
+        if let Some(a) = &mut self.air {
+            a.submitted();
+        }
     }
 
     fn hdr_wanted(&self) -> bool {
-        self.ao.is_some() || self.bloom.is_some() || self.auto.is_some() || self.lut.is_some()
+        self.ao.is_some() || self.bloom.is_some() || self.auto.is_some() || self.lut.is_some() || self.air.is_some()
     }
 }
 
@@ -446,6 +453,10 @@ pub(crate) struct Frame<'a> {
     pub temporal: bool,
     pub turn: u32,
     pub mip_bias: f32,
+    /// (GAME2 engine wave 1) the scene has plants: they are drawn with look.wgsl's light
+    pub plants: bool,
+    /// (GAME2 engine wave 1) the scene has shadows beyond its cascades (far_shadow.rs): look.wgsl's pictures show them
+    pub far: bool,
 }
 
 /// which of a variant's pipelines a scene draws with: the main pass's [double-sided][alpha class (opaque, MASK)][mirrored],
@@ -455,6 +466,8 @@ pub(crate) struct Frame<'a> {
 pub(crate) struct Need {
     pub main: [[[bool; 2]; 2]; 2],
     pub blend: bool,
+    /// (engine wave 1) the blended instances seen through the air
+    pub blend_air: bool,
     pub terrain: bool,
     /// (GAME2 wave 4b) impostors
     pub impostor: bool,
@@ -476,7 +489,7 @@ fn golden(turn: u32) -> f64 {
 /// Lights of the frame (its tone mapper goes off for the HDR passes, which tone map at their end)
 pub(crate) fn prepare(l: &mut SceneLook, r: &mut Renderer, fr: &Frame, lights: &mut [f32]) -> Result<()> {
     let terrain_look = fr.terrain.is_some_and(|(t, _)| t[0] || t[1]);
-    let any = l.soft.is_some() || l.sky.is_some() || l.hdr_wanted() || r.look.details > 0 || terrain_look || fr.temporal || l.bias != 0.0 || l.variance;
+    let any = l.soft.is_some() || l.sky.is_some() || l.hdr_wanted() || r.look.details > 0 || terrain_look || fr.temporal || l.bias != 0.0 || l.variance || fr.plants || fr.far;
     l.variant = if !any {
         None
     } else if l.ao.is_some() {
@@ -487,7 +500,14 @@ pub(crate) fn prepare(l: &mut SceneLook, r: &mut Renderer, fr: &Frame, lights: &
         Some(Variant::Plain)
     };
     let Some(variant) = l.variant else { return Ok(()) };
-    r.look_pipelines(variant, &fr.need)?;
+    let need = Need { blend_air: fr.need.blend && l.air.is_some(), blend: fr.need.blend && l.air.is_none(), ..fr.need };
+    r.look_pipelines(variant, &need)?;
+    if l.air.is_some() {
+        r.air_pipelines()?;
+    } else {
+        // (look.wgsl's pipelines read the block: no air)
+        fr.stage.write(AIR_AT, &[0.0f32; crate::air::AIR_WORDS])?;
+    }
     if fr.temporal {
         r.temporal_pipelines()?;
     }
@@ -656,6 +676,8 @@ pub(crate) fn lut_changed(l: &mut SceneLook) {
 pub(crate) struct Pipes {
     pub main: [[[Option<RenderPipeline>; 2]; 2]; 2],
     pub blend: Option<RenderPipeline>,
+    /// (engine wave 1) seen through the air (fs_blend_look_air)
+    pub blend_air: Option<RenderPipeline>,
     pub terrain: Option<RenderPipeline>,
     /// (GAME2 wave 4b) impostors (fs_look_impostor, fs_look_split_impostor)
     pub impostor: Option<RenderPipeline>,
@@ -678,6 +700,8 @@ pub(crate) struct RendererLook {
     pub post: Option<Box<crate::hdr::Post>>,
     /// (GAME2 wave 5) the passes of the anti-aliasing over time
     pub temporal: Option<Box<crate::temporal::Post>>,
+    /// (engine wave 1) the passes of the air
+    pub air: Option<Box<crate::air::Post>>,
     modules: Option<Box<Modules>>,
     /// per depth attachment its images in linear light (hdr.rs)
     pub nodes: core::cell::OnceCell<Box<crate::hdr::Node>>,
@@ -691,6 +715,7 @@ pub(crate) struct Modules {
     pub fs_look_split: ShaderModule,
     pub fs_look_split_mask: ShaderModule,
     pub fs_blend_look: ShaderModule,
+    pub fs_blend_look_air: ShaderModule,
     pub vs_terrain: ShaderModule,
     pub fs_terrain_look: ShaderModule,
     pub fs_terrain_look_split: ShaderModule,
@@ -711,6 +736,7 @@ fn modules(dev: &Device) -> Result<Modules> {
         fs_look_split: m(crate::FS_LOOK_SPLIT_SPV)?,
         fs_look_split_mask: m(crate::FS_LOOK_SPLIT_MASK_SPV)?,
         fs_blend_look: m(crate::FS_BLEND_LOOK_SPV)?,
+        fs_blend_look_air: m(crate::FS_BLEND_LOOK_AIR_SPV)?,
         vs_terrain: m(crate::VS_TERRAIN_SPV)?,
         fs_terrain_look: m(crate::FS_TERRAIN_LOOK_SPV)?,
         fs_terrain_look_split: m(crate::FS_TERRAIN_LOOK_SPLIT_SPV)?,
@@ -731,6 +757,7 @@ fn modules(dev: &Device) -> Result<Modules> {
         fs_look_split: l.clone(),
         fs_look_split_mask: l.clone(),
         fs_blend_look: l.clone(),
+        fs_blend_look_air: l.clone(),
         imp: [l.clone(), l],
         vs_terrain: t.clone(),
         fs_terrain_look: t.clone(),
@@ -742,7 +769,7 @@ fn modules(dev: &Device) -> Result<Modules> {
 impl RendererLook {
     pub(crate) fn new(dev: &Device) -> Result<RendererLook> {
         Ok(RendererLook { details: 0, rows: Vec::new(), tex: Vec::new(), descs: Vec::new(), buf: details_buffer(dev, 64)?, cap: 64, dirty: None, up: None,
-                          up_done: core::cell::Cell::new(true), plain: None, hdr: None, split: None, post: None, temporal: None, modules: None, nodes: core::cell::OnceCell::new() })
+                          up_done: core::cell::Cell::new(true), plain: None, hdr: None, split: None, post: None, temporal: None, air: None, modules: None, nodes: core::cell::OnceCell::new() })
     }
 
     pub(crate) fn pipes(&self, v: Variant) -> Option<&Pipes> {
@@ -754,9 +781,10 @@ impl RendererLook {
     }
 
     /// the blended instances' pipeline of a variant (Split draws them after the composition, into the HDR image: Hdr's)
-    pub(crate) fn blend(&self, v: Variant) -> Option<&RenderPipeline> {
+    pub(crate) fn blend(&self, v: Variant, air: bool) -> Option<&RenderPipeline> {
         match v {
             Variant::Plain => self.plain.as_ref().and_then(|p| p.blend.as_ref()),
+            _ if air => self.hdr.as_ref().and_then(|p| p.blend_air.as_ref()),
             _ => self.hdr.as_ref().and_then(|p| p.blend.as_ref()),
         }
     }
@@ -844,9 +872,9 @@ impl Renderer {
         }
         // (Split draws its blended instances with Hdr's pipeline)
         if v == Variant::Split {
-            self.make_pipes(Variant::Split, &Need { blend: false, ..*need })?;
-            if need.blend {
-                self.make_pipes(Variant::Hdr, &Need { blend: true, ..Need::default() })?;
+            self.make_pipes(Variant::Split, &Need { blend: false, blend_air: false, ..*need })?;
+            if need.blend || need.blend_air {
+                self.make_pipes(Variant::Hdr, &Need { blend: need.blend, blend_air: need.blend_air, ..Need::default() })?;
             }
             return Ok(());
         }
@@ -858,6 +886,15 @@ impl Renderer {
         if self.look.temporal.is_none() {
             let (Some(m), Some(p)) = (self.look.modules.as_deref(), self.look.post.as_deref()) else { return Err(GpuError::Invalid("look: no HDR pipelines")) };
             self.look.temporal = Some(Box::new(crate::temporal::Post::new(self, &m.hdr[0], &p.frag1)?));
+        }
+        Ok(())
+    }
+
+    /// (engine wave 1) the passes of the air (the HDR passes are there: look_pipelines)
+    fn air_pipelines(&mut self) -> Result<()> {
+        if self.look.air.is_none() {
+            let (Some(m), Some(p)) = (self.look.modules.as_deref(), self.look.post.as_deref()) else { return Err(GpuError::Invalid("look: no HDR pipelines")) };
+            self.look.air = Some(Box::new(crate::air::Post::new(self, p, &m.hdr[0])?));
         }
         Ok(())
     }
@@ -874,10 +911,11 @@ impl Renderer {
                 }
             }
             todo.blend = todo.blend && p.blend.is_none();
+            todo.blend_air = todo.blend_air && p.blend_air.is_none();
             todo.terrain = todo.terrain && p.terrain.is_none();
             todo.impostor = todo.impostor && p.impostor.is_none();
         }
-        if !todo.blend && !todo.terrain && !todo.impostor && todo.main.iter().flatten().flatten().all(|w| !*w) {
+        if !todo.blend && !todo.blend_air && !todo.terrain && !todo.impostor && todo.main.iter().flatten().flatten().all(|w| !*w) {
             return Ok(());
         }
         if todo.terrain {
@@ -922,21 +960,24 @@ impl Renderer {
         }
         // the blended instances (premultiplied, the depth tested and not written); Split's are never drawn (Hdr's draw them)
         let benc: &[Constant] = if enc { &[Constant { id: 0, value: 1.0 }] } else { &[] };
-        let blend = if !todo.blend {
-            None
-        } else {
-            Some(dev.create_render_pipeline(&RenderPipelineDesc {
-            layout: &self.blend_pl,
-            vertex: ShaderStage::new(&self.md.vs_blend, "vs_blend"),
-            fragment: Some(ShaderStage { module: &m.fs_blend_look, entry: "fs_blend_look", constants: benc }),
-            buffers: &[],
-            topology: Topology::Triangles,
-            cull: Cull::None,
-            front_cw: false,
-            targets: &[ColorTarget { format: color, blend: Some(Blend::PREMULTIPLIED), write_mask: 0xF }],
-            depth: Some(DepthState { format: Format::Depth32Float, write: false, compare: Compare::Greater }),
-        })?)
+        let blended = |want: bool, module: &ShaderModule, entry: &'static str| -> Result<Option<RenderPipeline>> {
+            if !want {
+                return Ok(None);
+            }
+            Ok(Some(dev.create_render_pipeline(&RenderPipelineDesc {
+                layout: &self.blend_pl,
+                vertex: ShaderStage::new(&self.md.vs_blend, "vs_blend"),
+                fragment: Some(ShaderStage { module, entry, constants: benc }),
+                buffers: &[],
+                topology: Topology::Triangles,
+                cull: Cull::None,
+                front_cw: false,
+                targets: &[ColorTarget { format: color, blend: Some(Blend::PREMULTIPLIED), write_mask: 0xF }],
+                depth: Some(DepthState { format: Format::Depth32Float, write: false, compare: Compare::Greater }),
+            })?))
         };
+        let blend = blended(todo.blend, &m.fs_blend_look, "fs_blend_look")?;
+        let blend_air = blended(todo.blend_air, &m.fs_blend_look_air, "fs_blend_look_air")?;
         let terrain = match (&self.terrain, todo.terrain) {
             (Some(t), true) => {
                 let tl = dev.create_pipeline_layout(&PipelineLayoutDesc { groups: &[&t.layout, &self.textures.layout, &self.shadow.layout], push_constants: 4 })?;
@@ -984,6 +1025,9 @@ impl Renderer {
         }
         if blend.is_some() {
             p.blend = blend;
+        }
+        if blend_air.is_some() {
+            p.blend_air = blend_air;
         }
         if terrain.is_some() {
             p.terrain = terrain;

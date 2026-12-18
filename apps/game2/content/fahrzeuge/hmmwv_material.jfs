@@ -1,0 +1,34 @@
+// (Munster) Die Materialien des HMMWV: der Sandton, innen Oliv, Sitze, Planen, Gummi, das dicke Glas; für die Wracks angebrannt, verkohlt,
+// verrostet.  Das Übrige: panzer_material.jfs.
+let _defs = [
+  ["hmmwv_tarn", {texture: "armor_paint", color: "#b8a27c", tile: 2.8, wear: 0.65, seed: 141}],
+  ["hmmwv_sand_lack", {texture: "armor_paint", color: "#ad9772", tile: 1.8, wear: 0.45, seed: 142}],     // Räder, Kleinteile
+  ["hmmwv_innen_lack", {texture: "armor_paint", color: "#5a5f4b", tile: 1.8, wear: 0.30, seed: 143}],
+  ["hmmwv_schwarz_lack", {texture: "armor_paint", color: "#22221f", tile: 1.6, wear: 0.30, seed: 144}],
+  ["hmmwv_waffe", {texture: "armor_paint", color: "#2c2c2a", tile: 0.8, wear: 0.25, seed: 145}],
+  ["hmmwv_gruen_lack", {texture: "armor_paint", color: "#4f5740", tile: 1.6, wear: 0.35, seed: 146}],    // Munitionskästen, Kanister
+  ["hmmwv_sitz", {texture: "linen", color: "#4a4b3c", tile: 0.4, wear: 0.4, count: 64, seed: 147}],
+  ["hmmwv_plane", {texture: "linen", color: "#8f8463", tile: 0.45, wear: 0.5, count: 56, seed: 148}],     // Rucksäcke, Plane
+  ["hmmwv_tasche", {texture: "linen", color: "#6b6a4c", tile: 0.4, wear: 0.4, count: 48, seed: 149}],
+  ["hmmwv_gurt", {texture: "linen", color: "#b3a67f", tile: 0.2, wear: 0.3, count: 40, seed: 150}],
+  ["hmmwv_karton", {texture: "plaster", color: "#a5855a", tile: 0.6, wear: 0.4, seed: 151}],
+  ["hmmwv_boden", {texture: "rubber", color: "#33332d", tile: 0.4, wear: 0.7, seed: 152}],
+  ["hmmwv_reifen", {texture: "plaster", color: "#34302a", tile: 0.5, wear: 0.45, seed: 153}],
+  ["hmmwv_gummi", {color: "#1d1d1b", roughness: 0.92}],
+  ["hmmwv_motor", {texture: "cast_iron", color: "#5f6a62", tile: 0.4, wear: 0.5, seed: 154}],
+  ["hmmwv_alu", {texture: "zinc", color: "#9b9e9b", tile: 0.4, wear: 0.4, seed: 155}],
+  ["hmmwv_scheibe", {color: "#93aaa2", roughness: 0.05, alpha: 0.26}],
+  ["hmmwv_sprung", {color: "#dce8e4", roughness: 0.5, alpha: 0.60}],
+  ["hmmwv_licht", {color: "#dfe6e6", roughness: 0.10}],
+  ["hmmwv_spiegel", {color: "#b4c2c8", roughness: 0.04}],
+  ["hmmwv_orange", {color: "#c96a1e", roughness: 0.3}],
+  ["hmmwv_messing", {texture: "brass", color: "#c79a4a", tile: 0.2, wear: 0.3, seed: 156}],
+  ["hmmwv_rot", {texture: "paint", color: "#a32a20", tile: 0.5, wear: 0.3, seed: 157}],
+  // ---- die Wracks
+  ["hmmwv_verkohlt_tarn", {texture: "burnt", color: "#8d7b60", color2: "#6f5c44", tile: 2.3, wear: 0.86, seed: 159}],
+  ["hmmwv_rost_brand", {texture: "burnt", color: "#7a5a42", color2: "#664835", tile: 1.9, wear: 1.0, seed: 160}],
+  ["hmmwv_angesengt", {texture: "burnt", color: "#453a2c", color2: "#332a21", tile: 0.9, wear: 0.0, seed: 161}],
+  ["hmmwv_asche", {texture: "burnt", color: "#4b4844", color2: "#35322f", tile: 0.7, wear: 0.0, seed: 162}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

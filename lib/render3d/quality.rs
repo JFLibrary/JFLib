@@ -22,6 +22,7 @@ use gpu::{AdapterInfo, AdapterKind, Device, Level};
 use crate::look::{Ao, Bloom, SoftShadows};
 use crate::post::Antialias;
 use crate::shadow::Shadows;
+use crate::smoke::SmokeDetail;
 
 /// how much a GPU can draw, as far as it says (GpuClass::of)
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -98,6 +99,14 @@ pub struct Quality {
     pub antialias: Antialias,
     /// (GAME2 wave 5) the samples along a slanted texture (Renderer::set_anisotropy): High 8, Medium 4, Low 2, Software 1
     pub anisotropy: u16,
+    /// (GAME2 engine wave 1) how many plants (Scene::set_plant_share): High 1, Medium 0.6, Low 0.4, Software 0 (none)
+    pub plants: f32,
+    /// (GAME2 engine wave 1) texels a side of the maps of the sun's shadows beyond the cascades (FarShadows::with_size): High 1024,
+    /// Medium 512, Low and Software 0 (none)
+    pub far_shadows: u32,
+    /// (engine wave 1) smoke, dust and fire (Scene::set_smoke): High 128 texels a picture, Medium and Low 64 with fewer puffs, Software none
+    /// (ready-made effects then emit plain discs: effects.rs)
+    pub smoke: Option<SmokeDetail>,
 }
 
 impl Quality {
@@ -123,7 +132,24 @@ impl Quality {
             GpuClass::Low => (Antialias::Fxaa, 2),
             GpuClass::Software => (Antialias::Fxaa, 1),
         };
-        Quality { class, shadows: Some(shadows), scale, ao, soft_shadows: soft, bloom, antialias, anisotropy }
+        let plants = match class {
+            GpuClass::High => 1.0,
+            GpuClass::Medium => 0.6,
+            GpuClass::Low => 0.4,
+            GpuClass::Software => 0.0,
+        };
+        let far_shadows = match class {
+            GpuClass::High => 1024,
+            GpuClass::Medium => 512,
+            GpuClass::Low | GpuClass::Software => 0,
+        };
+        let smoke = match class {
+            GpuClass::High => Some(SmokeDetail::new()),
+            GpuClass::Medium => Some(SmokeDetail { tile: 64, cover: 8.0, share: 0.7, ..SmokeDetail::new() }),
+            GpuClass::Low => Some(SmokeDetail { tile: 64, frames: 12, cover: 4.0, share: 0.45, ..SmokeDetail::new() }),
+            GpuClass::Software => None,
+        };
+        Quality { class, shadows: Some(shadows), scale, ao, soft_shadows: soft, bloom, antialias, anisotropy, plants, far_shadows, smoke }
     }
 
     /// the defaults of an adapter on a device of this level

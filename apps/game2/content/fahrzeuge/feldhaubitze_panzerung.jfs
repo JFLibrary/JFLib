@@ -1,0 +1,30 @@
+// (Munster) Bleche und innere Teile der Feldhaubitze (PANZER.md), in Millimetern, als einfache Kästen.  Sie trägt keine Panzerung: was sie trifft,
+// geht meist hindurch.  Die Holme zählen nicht: sie stehen auf dem Marsch und in Stellung an verschiedenen Orten.
+let KOERPER = [
+  // ---- der Kasten unter dem Drehkranz, davor rechts die Haube des Hilfsmotors, links der Sitz, vorn quer der Tank
+  {gruppe: "wanne", art: "zy", von: -0.370, bis: 0.370, punkte: [[-0.420, 0.585], [-0.330, 0.530], [0.480, 0.530], [0.640, 0.600], [0.640, 0.800], [0.500, 0.905], [-0.300, 0.905], [-0.420, 0.820]],
+   platten: ["Lafette", "Lafette", "Lafette", "Lafette", "Lafette", "Lafette", "Lafette", "Lafette"], dicke: [12, 12, 12, 12, 12, 12, 12, 12], seite: 12, seitenname: "Lafette"},
+  {gruppe: "wanne", art: "zy", von: -0.600, bis: 0.080, punkte: [[0.700, 0.640], [1.480, 0.640], [1.480, 1.060], [0.700, 1.060]],
+   platten: ["Motorhaube", "Motorhaube", "Motorhaube", "Motorhaube"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Motorhaube"},
+  {gruppe: "wanne", art: "zy", von: 0.170, bis: 0.590, punkte: [[1.500, 0.656], [1.690, 0.656], [1.690, 0.860], [1.500, 0.860]],
+   platten: ["Tank", "Tank", "Tank", "Tank"], dicke: [2, 2, 2, 2], seite: 2, seitenname: "Tank"},
+  {gruppe: "wanne", art: "zy", von: -0.600, bis: 0.600, punkte: [[0.560, 0.540], [1.770, 0.540], [1.770, 0.640], [0.560, 0.640]],
+   platten: ["Träger", "Träger", "Träger", "Träger"], dicke: [6, 8, 6, 8], seite: 6, seitenname: "Träger"},
+  // ---- was sich auf dem Drehkranz dreht: zwei Wangen
+  {gruppe: "turm", art: "zy", von: 0.268, bis: 0.318, punkte: [[0.300, 0.050], [0.300, 0.190], [-0.400, 0.760], [-0.640, 0.800], [-0.720, 0.590], [-0.330, 0.050]],
+   platten: ["Wange", "Wange", "Wange", "Wange", "Wange", "Wange"], dicke: [10, 10, 10, 10, 10, 10], seite: 10, seitenname: "Wange"},
+  {gruppe: "turm", art: "zy", von: -0.318, bis: -0.268, punkte: [[0.300, 0.050], [0.300, 0.190], [-0.400, 0.760], [-0.640, 0.800], [-0.720, 0.590], [-0.330, 0.050]],
+   platten: ["Wange", "Wange", "Wange", "Wange", "Wange", "Wange"], dicke: [10, 10, 10, 10, 10, 10], seite: 10, seitenname: "Wange"},
+  // ---- die Wiege mit allem daran, davor das Rohr
+  {gruppe: "rohr", art: "zy", von: -0.215, bis: 0.215, punkte: [[-0.845, -0.215], [-0.400, -0.320], [1.850, -0.320], [1.850, 0.300], [-0.400, 0.360], [-0.845, 0.205]],
+   platten: ["Wiege", "Wiege", "Wiege", "Wiege", "Wiege", "Wiege"], dicke: [20, 14, 14, 12, 12, 20], seite: 14, seitenname: "Wiege"},
+  {gruppe: "rohr", art: "zy", von: -0.140, bis: 0.140, punkte: [[1.850, -0.140], [5.500, -0.120], [5.500, 0.120], [1.850, 0.140]],
+   platten: ["Rohr", "Rohr", "Rohr", "Rohr"], dicke: [30, 30, 30, 30], seite: 30, seitenname: "Rohr"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.540, 0.680, 0.760], hi: [0.020, 1.000, 1.420]},
+  {name: "tank", gruppe: "wanne", lo: [0.200, 0.680, 1.515], hi: [0.560, 0.840, 1.675]},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.400, 0.000, -0.400], hi: [0.400, 0.060, 0.400]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.160, -0.200, -0.800], hi: [0.160, 0.200, 1.700]},
+  {name: "optik", gruppe: "rohr", lo: [-0.420, 0.085, 0.180], hi: [-0.310, 0.215, 0.625]},
+]

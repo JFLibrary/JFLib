@@ -1,0 +1,45 @@
+// (Munster) Der Kampfhubschrauber Tiger in der französischen Ausführung (Tigre HAD) als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es
+// gibt (teile, zustand, turm, rohr, rotor, gelenk_...).  Zelle, Rotoren, Fahrwerk und Wracks teilt er mit dem deutschen (uh_tiger_*.jfs).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let um = import("uh_tiger_material.jfs")
+let tm = import("tigre_had_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("tigre_had_masse.jfs")
+let lw = import("luft_werkzeug.jfs")
+let lt = import("luft_wrack.jfs")
+let ze = import("uh_tiger_zelle.jfs")
+let an = import("uh_tiger_anbau.jfs")
+let ro = import("uh_tiger_rotor.jfs")
+let wa = import("tigre_had_waffen.jfs")
+let wr = import("uh_tiger_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+um.gemeinsame()
+tm.all()
+
+/// die gemeinsamen Teile tragen den Anstrich des deutschen: hier bekommen sie den eigenen
+let ANSTRICH = {"uh_tiger_tarn": "tigre_had_tarn", "uh_tiger_lack": "tigre_had_lack", "uh_tiger_waffe_lack": "tigre_had_waffe_lack", "uh_tiger_angebrannt_tarn": "tigre_had_angebrannt_tarn", "uh_tiger_verkohlt_lack": "tigre_had_verkohlt_lack"}
+fn fr(liste) { return lt.getauscht(liste, ANSTRICH) }
+
+fn rumpf() { return fr(lw.teile([t for t in ze.zellenteile(1.0, true) + an.anbauteile(wa.WRACK.nummer) if t.name != "drahtschneider unten"] + wa.lafettenring() + wa.dachvisier() + wa.aussenlasten(), "rumpf")) }
+let T = {rumpf: rumpf, turm: fn() { return fr(wa.turm()) }, rohr: fn() { return fr(wa.rohr()) }, lauf: wa.lauf, rotor1: fn() { return fr(ro.rotor1(false)) }, heckrotor: ro.heckrotor, rakete: wa.rakete,
+  gelenk: fn(name) { return fr(ze.tuer(name)) }, laufrad: fn(art) { return fr(an.laufrad(art)) },
+  wrack: fn(zustand) { let w = wr.wrack(zustand, wa.WRACK); return {wanne: fr(w.wanne), turm: fr(w.turm)} }}
+bau.bauen(M, T, "Tigre HAD", {antrieb: "luft"})
+bau.luft_kameras(M, 13.0)
+// (dazu, was nur er hat: die Augen beider Plätze, das Dachvisier, die Kanone, die Flugkörper)
+model.camera("pilot", M.PILOT, [M.PILOT[0], M.PILOT[1] - 1.6, M.PILOT[2] + 6], 66)
+model.camera("schuetze", M.SCHUETZE, [M.SCHUETZE[0], M.SCHUETZE[1] - 1.6, M.SCHUETZE[2] + 6], 66)
+model.camera("sitze", [1.7, 3.4, 4.9], [0.0, 1.75, 2.9], 44)
+model.camera("visier", [1.5, 3.9, 3.2], [0.0, 3.05, 1.2], 40)
+model.camera("kanone", [2.0, 0.7, 6.2], [0.0, 0.62, 4.6], 44)
+model.camera("flugkoerper", [4.2, 1.7, 2.6], [1.8, 1.35, 0.0], 40)
+model.camera("triebwerk", [3.2, 3.9, -3.6], [0.6, 2.6, -1.4], 44)
+model.camera("bauch", [2.6, 0.35, 5.8], [0.0, 1.2, 1.0], 56)
+// (eine freie Kamera: --param ax=.. ay=.. az=.. zx=.. zy=.. zz=.. [fov=..])
+if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
+model.budget(400000)

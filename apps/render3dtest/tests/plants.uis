@@ -1,0 +1,5 @@
+#!args --test plants
+#!timeout 900
+# (GAME2 engine wave 1) heather, grass and flowers as fields: every plant the GPU places against a reference of its own on the
+# CPU (the lattice's places, the land under them, the mask, the view), the same plants after the camera came back, nothing that
+# pops in a flight, the wind's bend and its motion, the occlusion test, shadows, the old picture without them; Voll and Basis

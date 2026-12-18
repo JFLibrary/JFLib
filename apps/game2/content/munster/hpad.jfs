@@ -1,0 +1,55 @@
+// (Munster) Ein Landeplatz für Hubschrauber: eine Betonplatte 26 x 26 m, 6 cm hoch über dem Boden (sie reicht 0,5 m hinein), ein weißes H in
+// einem Kreis, gelbe Striche am Rand, versenkte Lampen.
+//   modeltool hpad.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Landeplatz")
+mat.nimm(["platten", "hallenboden", "farbe_weiss", "farbe_gelb", "stahl_dunkel", "leuchte", "leuchte_gruen"])
+let s = b.neu()
+let O = 0.06
+b.dazu(s, "platte", "platten", kasten(-13, -0.5, -13, 13, O - 0.01, 13))
+// darauf 13 x 13 Platten von 2 m, jede eine andere der vier aus der Textur, anders gedreht (so wiederholt sich nichts)
+let z = w.samen("hpad")
+for i in 0..13 {
+  for j in 0..13 {
+    let a = [w.ganz(z, 0, 1) * 2.0, w.ganz(z, 0, 1) * 2.0]
+    let k = geom.box(2.0, 0.01, 2.0).move(a[0] + 1.0, 0, a[1] + 1.0).uv(1.0).move(-a[0] - 1.0, 0, -a[1] - 1.0)
+    b.dazu(s, "platten oben", "hallenboden", k.rotate_y(90 * w.ganz(z, 0, 3)).move(2.0 * i - 12.0, O - 0.01, 2.0 * j - 12.0))
+  }
+}
+// die Farbe liegt 5 mm auf
+let farbe = fn(umrisse) { return geom.region(umrisse, 0.005).rotate_x(-90).move(0, O, 0) }
+let kreis = fn(r) { return [[r * math.cos_deg(360.0 * k / 64), r * math.sin_deg(360.0 * k / 64)] for k in 0..64] }
+b.dazu(s, "marke kreis", "farbe_weiss", farbe([kreis(8.0), kreis(7.55)]))
+// das H: 6 m hoch, 4,2 m breit, die Balken 0,9 m
+let H = [[-2.1, -3.0], [-1.2, -3.0], [-1.2, -0.45], [1.2, -0.45], [1.2, -3.0], [2.1, -3.0], [2.1, 3.0], [1.2, 3.0], [1.2, 0.45], [-1.2, 0.45], [-1.2, 3.0], [-2.1, 3.0]]
+b.dazu(s, "marke h", "farbe_weiss", farbe([H]))
+// am Rand: unterbrochene gelbe Striche, in den Ecken Winkel
+for k in 0..4 {
+  let um = fn(m) { return m.rotate_y(90 * k) }
+  for i in 0..5 { b.dazu(s, "marke rand", "farbe_gelb", um(kasten(-9.1 + 4.0 * i, O, 12.1, -6.9 + 4.0 * i, O + 0.005, 12.4))) }
+  b.dazu(s, "marke ecke", "farbe_gelb", um(farbe([[[12.4, -12.4], [12.4, -10.2], [12.1, -10.2], [12.1, -12.1], [10.2, -12.1], [10.2, -12.4]]])))
+  // Lampen: Ringe aus Guss, das Glas eben darüber; grün am Rand, weiß am Kreis
+  for q in [[12.7, 12.7], [4.25, 12.7], [-4.25, 12.7]] {
+    b.dazu(s, "lampe ring", "stahl_dunkel", um(geom.lathe([[0.085, 0.0], [0.15, 0.0], [0.14, 0.018], [0.085, 0.022], [0.085, 0.0]], 16).move(q[0], O, q[1])))
+    b.dazu(s, "lampe glas rand", "leuchte_gruen", um(geom.lathe([[0.0, 0.0], [0.085, 0.0], [0.085, 0.02], [0.05, 0.034], [0.0, 0.038]], 16).move(q[0], O, q[1])))
+  }
+  for a in [45.0, 0.0] {
+    let x = 8.5 * math.sin_deg(a)
+    let z = 8.5 * math.cos_deg(a)
+    b.dazu(s, "lampe ring", "stahl_dunkel", um(geom.lathe([[0.085, 0.0], [0.15, 0.0], [0.14, 0.018], [0.085, 0.022], [0.085, 0.0]], 16).move(x, O, z)))
+    b.dazu(s, "lampe glas", "leuchte", um(geom.lathe([[0.0, 0.0], [0.085, 0.0], [0.085, 0.02], [0.05, 0.034], [0.0, 0.038]], 16).move(x, O, z)))
+  }
+}
+// Zurrösen: versenkte Töpfe mit Bügel
+for k in 0..4 {
+  b.dazu(s, "oese", "stahl_dunkel", geom.merge(geom.cylinder(0.11, 0.004, 14), geom.box(0.14, 0.02, 0.025).move(0, 0.004, 0)).rotate_y(45).move(4.6, O, 3.6).rotate_y(90 * k))
+}
+b.fertig(s)
+model.allow("lampe*", "lampe*", 0.004)
+model.budget(8000)
+model.expect_fit()
+model.camera("ueber", [0, 24, 22], [0, 0, 0], 55, 1500, 1000)
+model.camera("stehend", [2, 1.75, 15], [0, 0, 0], 62, 1600, 900)

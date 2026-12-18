@@ -1,0 +1,83 @@
+// (Munster) Der Kampfraum des M2A3 Bradley, wie man ihn durch die offene Rampe sieht: hell gestrichene Wände, der Gummiboden, zwei Bänke
+// gegenüber, darüber die Halter der Lenkflugkörper, Munitionskästen, vorn der Schirm um den Turmkorb.  Im Bezug der Wanne.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("m2a3_bradley_masse.jfs")
+let f = import("m2a3_bradley_fahrwerk.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let F = import("m2a3_bradley_form.jfs")
+
+let kiste = ht.kiste
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let beide = wz.beide
+let INNEN = "bradley_innen_lack"
+let SITZ = "bradley_sitz"
+let GURT = "bradley_gurt"
+let GRUEN = f.GRUEN
+
+/// seine Auskleidung: hinten offen, oben das Loch der Dachluke
+fn auskleidung(loecher = []) {
+  let r = F.RAUM
+  let l = F.DACHLUKE
+  return geom.difference([kiste(-r[0], r[1], r[3], r[0], r[2], r[4]), kiste(-r[0] + 0.012, r[1] + 0.014, r[3] - 0.5, r[0] - 0.012, r[2] - 0.012, r[4] - 0.012), kiste(l[0], 1.80, l[1], l[2], 2.2, l[3])] + loecher)
+}
+
+/// die Mitten der drei Plätze einer Bank; die linke Bank -> [Polster, Gestell, Gurte]
+let PLAETZE = [-1.290, -1.870, -2.450]
+fn bank() {
+  let B = F.RAUM[1] + 0.014
+  let p = []
+  let g = [kiste(0.500, B + 0.340, -2.740, 0.868, B + 0.372, -1.000).bevel(0.006, 1), kiste(0.846, B + 0.360, -2.740, 0.868, B + 0.960, -1.000)]
+  let b = []
+  for z in PLAETZE {
+    p.push(kiste(0.480, B + 0.366, z - 0.265, 0.850, B + 0.436, z + 0.265).bevel(0.022, 2))
+    p.push(kiste(0.772, B + 0.430, z - 0.255, 0.850, B + 0.900, z + 0.255).bevel(0.024, 2))
+    for s in [-0.10, 0.10] { b.push(kiste(0.762, B + 0.436, z + s - 0.022, 0.774, B + 0.890, z + s + 0.022)) }
+    b.push(kiste(0.640, B + 0.434, z - 0.262, 0.770, B + 0.448, z + 0.262))
+    b.push(kiste(0.750, B + 0.560, z - 0.045, 0.776, B + 0.620, z + 0.045))
+  }
+  for z in [-2.720, -2.160, -1.580, -1.020] { g.push(rohr_durch(0.016, [[0.530, B, z], [0.530, B + 0.345, z]], 8)) }
+  return [geom.merge(p), geom.merge(g), geom.merge(b)]
+}
+
+/// ein Munitionskasten auf y = 0
+fn kasten(b, h, t) { return geom.merge(kiste(-b / 2, 0, -t / 2, b / 2, h * 0.84, t / 2).bevel(0.006, 1), kiste(-b / 2 - 0.004, h * 0.82, -t / 2 - 0.004, b / 2 + 0.004, h, t / 2 + 0.004).bevel(0.006, 1), wz.griff(b * 0.5, 0.026, 0.006).move(0, h, 0)) }
+
+/// ein Rucksack auf y = 0: der Sack, zwei Taschen, der Deckel
+fn rucksack(b, h, t) { return geom.merge(kiste(-b / 2, 0, -t / 2, b / 2, h, t / 2).bevel(0.050, 2), kiste(-b / 2 - 0.045, h * 0.10, -t * 0.34, -b / 2 + 0.02, h * 0.52, t * 0.34).bevel(0.022, 2), kiste(b / 2 - 0.02, h * 0.10, -t * 0.34, b / 2 + 0.045, h * 0.52, t * 0.34).bevel(0.022, 2), kiste(-b / 2 - 0.010, h * 0.80, -t / 2 - 0.010, b / 2 + 0.010, h + 0.030, t / 2 + 0.010).bevel(0.030, 2)) }
+
+/// das Rohr eines Lenkflugkörpers im Vorrat, entlang z um den Ursprung
+fn _vorrat() { let h = 0.60; return um_z([[0, -h], [0.076, -h], [0.084, -h + 0.010], [0.084, -h + 0.060], [0.076, -h + 0.070], [0.076, h - 0.070], [0.084, h - 0.060], [0.084, h - 0.010], [0.076, h], [0, h]], 16, 25) }
+
+fn raum(add) {
+  let r = F.RAUM
+  let B = r[1] + 0.014
+  add(auskleidung(), INNEN, "raum waende")
+  // der Boden: Gummimatte mit Stegen
+  add(geom.merge([kiste(-0.480, B - 0.004, r[3] + 0.02, 0.480, B + 0.006, -0.92)] + [kiste(-0.460, B + 0.004, -2.94 + 0.10 * k, 0.460, B + 0.012, -2.90 + 0.10 * k) for k in 0..20]), "bradley_boden", "raum boden")
+  let b = bank()
+  add(beide(b[0]), SITZ, "raum sitze")
+  add(beide(b[1]), GRUEN, "raum gestelle")
+  add(beide(b[2]), GURT, "raum gurte")
+  // unter den Bänken die Kästen der 25 mm
+  let k = [kasten(0.30, 0.27, 0.36).move(0.690, B, z) for z in [-1.30, -1.72, -2.14, -2.52]]
+  add(geom.merge(geom.merge(k), geom.merge(k[0], k[1], k[2]).mirror("x")), GRUEN, "raum kaesten")
+  // links über der Lehne zwei Lenkflugkörper in ihren Haltern, rechts auf der Ablage Rucksäcke hinter Riemen
+  add(geom.merge(_vorrat().move(0.772, 1.600, -2.060), _vorrat().move(0.772, 1.778, -2.060)), GRUEN, "raum flugkoerper")
+  add(geom.merge([kiste(0.690, 1.490, z - 0.016, 0.868, 1.880, z + 0.016).bevel(0.004, 1) for z in [-2.50, -1.62]]), INNEN, "raum halter")
+  add(geom.merge(rucksack(0.26, 0.30, 0.18).rotate_y(90).move(-0.765, 1.500, -1.40), rucksack(0.28, 0.30, 0.19).rotate_y(90).move(-0.765, 1.500, -1.86), rucksack(0.26, 0.28, 0.17).rotate_y(90).move(-0.770, 1.500, -2.36)), "bradley_plane", "raum rucksaecke")
+  add(kiste(-0.868, 1.474, -2.66, -0.650, 1.498, -1.14).bevel(0.005, 1), INNEN, "raum ablage")
+  add(geom.merge([kiste(-0.664, 1.500, z - 0.014, -0.652, 1.800, z + 0.014) for z in [-1.18, -1.63, -2.11, -2.62]] + [kiste(-0.666, y, -2.64, -0.654, y + 0.022, -1.16) for y in [1.600, 1.740]]), GURT, "raum riemen")
+  // vorn der gewölbte Schirm um den Turmkorb mit seiner Schiebetür, daneben ein Bildschirm und Schalter
+  let zyl = geom.intersection(geom.cylinder(1.040, 1.20, 64).move(M.TURM_X, B + 0.02, M.TURM_Z), kiste(-0.860, B, -0.990, 0.500, 1.85, -0.840))
+  add(zyl, INNEN, "raum turmschirm")
+  let spalt = fn(x, b) { let z = M.TURM_Z - math.sqrt(1.043 * 1.043 - (x - M.TURM_X) * (x - M.TURM_X)); return kiste(x - b, B + 0.06, z - 0.002, x + b, B + 1.16, z + 0.03) }
+  add(geom.merge(spalt(-0.440, 0.006), spalt(-0.060, 0.006)), f.LAPPEN, "raum turmtuer")
+  add(geom.merge(kiste(-0.130, B + 0.56, -0.990, -0.090, B + 0.70, -0.900).bevel(0.008, 1), kiste(0.560, 1.300, -0.960, 0.860, 1.560, -0.888).bevel(0.010, 1)), f.STAHL, "raum griffe")
+  add(kiste(0.590, 1.330, -0.968, 0.830, 1.530, -0.956), f.OPTIK, "raum schirme")
+  add(geom.merge([kiste(0.600 + i * 0.050, 1.240, -0.930, 0.624 + i * 0.050, 1.264, -0.890) for i in 0..5]), f.LAPPEN, "raum schalter")
+  // unter der Decke: Lampen, Leitungen
+  add(geom.merge([kiste(-0.740, 1.846, z - 0.11, -0.640, 1.880, z + 0.11).bevel(0.008, 1) for z in [-1.20, -2.50]]), "panzer_glas", "raum lampen")
+  add(geom.merge([rohr_durch(0.012, [[x, 1.867, -2.97], [x, 1.867, -0.90]], 6) for x in [-0.60, 0.69]]), GRUEN, "raum leitungen")
+}

@@ -1,0 +1,100 @@
+// (Munster) Die Form des M2A3 Bradley: die Umrisse von Wanne und Turm und was Wanne, Turm, Gelenke und Wracks teilen.  Das kleine Werkzeug
+// (Tafeln, Winkelspiegel, Gitter, Schäkel) ist das des Puma (puma_form.jfs), unverändert.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("m2a3_bradley_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let P = import("puma_form.jfs")
+let kiste = ht.kiste
+let zy = wz.zy
+
+let zwischen = P.zwischen
+let normale = P.normale
+let enger = P.enger
+let tafel = P.tafel
+let auf_flaeche = P.auf_flaeche
+let punkt = P.punkt
+let klammer = P.klammer
+let winkelspiegel = P.winkelspiegel
+let schaekel = P.schaekel
+let hebeoese = P.hebeoese
+let gitter = P.gitter
+
+/// der Bolzen einer aufgesetzten Platte: ein flacher Teller, darauf der runde Kopf; auf y = 0, n: die Teilung
+fn bolzen(r = 0.024, n = 9) { return geom.lathe([[0, -0.004], [r, -0.004], [r, 0.005], [r * 0.62, 0.007], [r * 0.54, 0.018], [0, 0.018]], n, 30) }
+/// ein einfacherer in der xy-Ebene, nach +z: für die vielen an den Flanken
+fn bolzen_z(r = 0.024, n = 8) { return geom.lathe([[0, -0.004], [r, -0.004], [r * 0.96, 0.006], [r * 0.56, 0.018], [0, 0.018]], n, 30).rotate_x(90) }
+
+// ---- die Wanne: halbe Breite zwischen den Ketten, der Kästen darüber unten und am Dach; Boden, Unterseite der Kästen, wo sie sich neigen, Dach
+let WU = 0.915
+let WO = 1.500
+let WD = 1.330
+let YU = 0.420
+let YS = 1.110
+let YK = 1.540
+let YD = M.DACH
+let HZ = -3.060        // die Heckwand
+let KNICK = 1.500      // dort beginnt der lange Bug
+let NASE = [3.300, 1.130]
+let NEIGUNG = math.atan2(YD - NASE[1], NASE[0] - KNICK) * 180 / math.pi
+// der Kampfraum: halbe Breite, Boden, Decke, von z bis z; die Öffnung im Heck: halbe Breite, Schwelle, Sturz
+let RAUM = [0.880, 0.560, 1.890, -2.990, -0.880]
+let TOR = [0.800, 0.580, 1.830]
+// die große Dachluke: ihre Öffnung x0, z0, x1, z1
+let DACHLUKE = [-0.560, -2.270, 0.660, -1.440]
+// die Luke des Fahrers: Mitte x, z, Breite, Tiefe
+let FAHRER = [0.760, 1.110, 0.540, 0.520]
+
+/// die Höhe des Daches bei z
+fn dach(z) { return z <= KNICK ? YD : YD - (z - KNICK) * (YD - NASE[1]) / (NASE[0] - KNICK) }
+/// auf den Bug: m steht auf y = 0, vorn +z
+fn auf_bug(m, x, z) { return m.rotate_x(NEIGUNG).move(x, dach(z), z) }
+
+// ---- die Flanken.  Über der Schürze sitzt die Zusatzpanzerung: unten senkrecht, oben zum Dach hin geneigt; ihre Außenfläche bei x:
+let FX = 1.730         // die nackte Fläche der Panzerkästen, unten
+let FK = 1.560         // dort knickt sie
+let FD = 1.560         // x oben am Dach (bei FT)
+let FT = 1.925
+let FW = math.atan2(FX - FD, FT - FK) * 180 / math.pi
+/// auf die geneigte Fläche der linken Seite: m steht in der xy-Ebene, die Rückseite auf z = 0; y: seine Höhe, ab: so weit
+/// davor; auf die senkrechte (x: wo)
+fn an_schraeg(m, y, z, ab = 0.0) { return m.rotate_x(-FW).rotate_y(90).move(FX - (y - FK) * (FX - FD) / (FT - FK) + ab / math.cos_deg(FW), y, z) }
+fn an_seite(m, y, z, x = 1.730) { return m.rotate_y(90).move(x, y, z) }
+
+// ---- der Turm: Unterkante und Dach, der Umriss unten [x, z], vorn links beginnend, im Uhrzeigersinn
+let TU = 0.085
+let TO = 0.640
+let FUSS = [[0.290, 1.060], [0.860, 0.680], [1.000, 0.240], [1.000, -0.640], [0.740, -0.960], [-0.740, -0.960], [-1.000, -0.640], [-1.000, 0.240], [-0.860, 0.680], [-0.290, 1.060]]
+// die Kanten: 0 Wange, 1 Ecke, 2 Seite, 3 hintere Ecke, 4 Heck, 5 bis 8 dasselbe rechts, 9 vorn über der Kanone; so weit liegt das Dach zurück
+let OBEN = [0.440, 0.260, 0.070, 0.060, 0.050, 0.060, 0.070, 0.260, 0.440, 0.470]
+
+/// der Umriss g, jede Kante um s[i] nach innen gerückt: so bleiben alle Flächen dazwischen eben
+fn _rueck(g, s) {
+  let n = len(g)
+  let k = []
+  for i in 0..n {
+    let a = g[i]
+    let b = g[(i + 1) % n]
+    let l = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+    let d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    k.push([a[0] + d[1] * s[i], a[1] - d[0] * s[i], d[0], d[1]])
+  }
+  let r = []
+  for i in 0..n {
+    let p = k[(i + n - 1) % n]
+    let q = k[i]
+    let w = p[2] * q[3] - p[3] * q[2]
+    let t = ((q[0] - p[0]) * q[3] - (q[1] - p[1]) * q[2]) / w
+    r.push([p[0] + p[2] * t, p[1] + p[3] * t])
+  }
+  return r
+}
+let KOPF = _rueck(FUSS, OBEN)
+fn _hoch(r, y) { return [[p[0], y, p[1]] for p in r] }
+/// der ganze Körper des Turms und seine Fläche an der Kante i, von außen gesehen gegen den Uhrzeigersinn
+fn turmkoerper() { return zwischen([_hoch(FUSS, TU), _hoch(KOPF, TO)]) }
+fn flaeche(i) { let j = (i + 1) % 10; return [[FUSS[i][0], TU, FUSS[i][1]], [FUSS[j][0], TU, FUSS[j][1]], [KOPF[j][0], TO, KOPF[j][1]], [KOPF[i][0], TO, KOPF[i][1]]] }
+
+// der Korb hinten am Turm: sein Schild ist ein Halbkreis vom Halbmesser KORB um die Mitte des Kranzes, von Höhe bis Höhe
+let KORB = 1.400
+let KORB_Y = [0.130, 0.500]

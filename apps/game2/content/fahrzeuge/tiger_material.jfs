@@ -1,0 +1,7 @@
+// (Munster) Die Materialien nur des Tigers: sein gespritzter Dreifarbanstrich (modeltool: camo), heil und angebrannt; das Übrige: panzer_material.jfs
+let _defs = [
+  ["tiger_tarn", {texture: "camo", color: "#b39a62", color2: "#56603a", tile: 3.2, wear: 0.55, seed: 5}],
+  ["tiger_angebrannt_tarn", {texture: "burnt", color: "#b39a62", color2: "#56603a", tile: 3.2, wear: 0.62, seed: 7}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

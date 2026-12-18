@@ -34,6 +34,11 @@ const STUFEN: [(f64, f64, f32); 2] = [(0.30, 0.006, 0.28), (0.07, 0.03, 0.085)];
 /// a group is not drawn below this share of the view's height (at 1080 lines about 5 pixels)
 const WEG: f32 = 0.005;
 
+/// (Munster) a model or a material of a tank, by its name
+fn ist_panzer(name: &str) -> bool {
+    game2_core::bauart::Art::ALLE.iter().any(|a| name.strip_prefix(a.datei()).is_some_and(|r| r.is_empty() || r.starts_with('_')))
+}
+
 /// a material by its name and its tint
 struct Stoff {
     name: String,
@@ -46,6 +51,10 @@ pub struct Vorrat {
     stoffe: Vec<Stoff>,
     /// a material's textures by its name: base colour, normals, roughness and occlusion
     texturen: Vec<(String, [Option<TextureRef>; 4])>,
+    /// no texture smaller than this (the ground of Munster)
+    pub mindestens: u32,
+    /// the textures lose their pattern with the distance: what repeats every few metres shows as a weave from the air
+    pub verblassen: bool,
     /// bytes of the textures put up, triangles of the meshes at full detail (the measurement)
     pub texel: u64,
     pub dreiecke: u64,
@@ -70,6 +79,35 @@ fn kleiner(img: &gltf::Image, n: u32) -> (u32, u32, Vec<u8>) {
     (w, h, p)
 }
 
+/// the coarser levels of a texture drawn towards its mean colour, the smallest almost all the way
+fn verblassen(b: &mut render3d::ktx2::Ktx2) {
+    if b.format != render3d::TexelFormat::Bc7 {
+        return;
+    }
+    let Some(mitte) = b.levels.last().and_then(|l| render3d::bc7_to_rgba(l, 1)) else { return };
+    for (k, l) in b.levels.iter_mut().enumerate() {
+        let n = b.size >> k;
+        // (texels a side: what is left of the pattern)
+        let rest = match n {
+            512.. => continue,
+            256 => 0.80,
+            128 => 0.55,
+            64 => 0.32,
+            32 => 0.18,
+            _ => 0.10,
+        };
+        let Some(mut p) = render3d::bc7_to_rgba(l, n) else { return };
+        for t in p.chunks_exact_mut(4) {
+            for (a, m) in t.iter_mut().zip(&mitte) {
+                *a = (*m as f32 + (*a as f32 - *m as f32) * rest + 0.5) as u8;
+            }
+        }
+        if let Some(neu) = render3d::rgba_to_bc7(&p, n, 0) {
+            *l = neu;
+        }
+    }
+}
+
 impl Vorrat {
     fn textur(&mut self, r: &mut Renderer, doc: &gltf::Document, ordner: &str, t: &Option<gltf::TextureRef>, n: u32, srgb: bool) -> gpu::Result<Option<TextureRef>> {
         let Some((nr, img)) = t.and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).and_then(|i| doc.images.get(i).map(|b| (i, b))) else { return Ok(None) };
@@ -77,6 +115,9 @@ impl Vorrat {
             let ab = (0..b.levels.len()).find(|&l| b.size >> l <= n).unwrap_or(0);
             b.levels.drain(..ab);
             b.size >>= ab;
+            if self.verblassen {
+                verblassen(&mut b);
+            }
             self.texel += b.levels.iter().map(|l| l.len() as u64).sum::<u64>();
             let id = b.with_levels(|l| r.add_texture_levels(l))?;
             return Ok(Some(TextureRef { texture: id, sampling: render3d::Sampling::LINEAR }));
@@ -97,6 +138,15 @@ impl Vorrat {
                 continue;
             }
             let n = if GROSS.contains(&m.name.as_str()) { TEXEL } else { TEXEL_KLEIN };
+            // (Munster: a tank's paint covers some metres, its track and steel are seen from close by)
+            let n = if m.name.starts_with("panzer_") {
+                TEXEL
+            } else if ist_panzer(&m.name) {
+                if m.name.ends_with("_tarn") || m.name.ends_with("_lack") { 2 * TEXEL } else { TEXEL }
+            } else {
+                n
+            };
+            let n = n.max(self.mindestens);
             let t = [
                 self.textur(r, doc, ordner, &m.base_color_texture, n, true)?,
                 self.textur(r, doc, ordner, &m.normal_texture, n, false)?,
@@ -127,6 +177,8 @@ impl Vorrat {
         mat.normal_texture = tex[1];
         mat.metallic_roughness_texture = tex[2];
         mat.occlusion_texture = tex[3];
+        // (Munster: leaves and blossom cut out of cards)
+        mat.alpha_cutoff = (m.alpha_mode == gltf::AlphaMode::Mask).then_some(m.alpha_cutoff);
         let mut d = MaterialDesc::new(mat);
         d.double_sided = m.double_sided;
         d.blend = m.alpha_mode == gltf::AlphaMode::Blend;
@@ -182,7 +234,7 @@ fn punkte(p: &[[f32; 3]]) -> Vec<u32> {
 }
 
 /// which group a part belongs to, by its name (None: the part is left out)
-pub type Gruppierung = fn(&str) -> Option<&'static str>;
+pub type Gruppierung = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
 /// a group's triangles of one material with their levels of detail (shown below which share of the view)
 struct FertigTeil {
@@ -195,7 +247,119 @@ pub struct Fertig {
     pub doc: gltf::Document,
     /// where it was read (its textures lie there)
     pub ordner: String,
-    gruppen: Vec<(&'static str, Vec<FertigTeil>)>,
+    gruppen: Vec<(String, Vec<FertigTeil>)>,
+}
+
+impl Fertig {
+    /// (Munster) a group's triangles at full detail
+    pub fn dreiecke(&self, name: &str) -> Vec<[[f32; 3]; 3]> {
+        let teile = self.gruppen.iter().filter(|g| g.0 == name).flat_map(|g| &g.1);
+        teile.flat_map(|t| t.voll.ix.chunks_exact(3).map(|i| [t.voll.p[i[0] as usize], t.voll.p[i[1] as usize], t.voll.p[i[2] as usize]])).collect()
+    }
+
+    /// (Munster) another group: one's mirror image, front to back
+    pub fn spiegeln(&mut self, von: &str, name: &str) {
+        let Some(g) = self.gruppen.iter().find(|g| g.0 == von) else { return };
+        let um = |r: &Roh| Roh {
+            stoff: r.stoff,
+            p: r.p.iter().map(|p| [p[0], p[1], -p[2]]).collect(),
+            n: r.n.iter().map(|p| [p[0], p[1], -p[2]]).collect(),
+            uv: r.uv.clone(),
+            ix: r.ix.chunks_exact(3).flat_map(|i| [i[0], i[2], i[1]]).collect(),
+        };
+        let teile = g.1.iter().map(|t| FertigTeil { voll: um(&t.voll), stufen: t.stufen.iter().map(|(r, u)| (um(r), *u)).collect() }).collect();
+        self.gruppen.push((String::from(name), teile));
+    }
+}
+
+/// (Munster) a model's groups with their levels as they were worked out once, beside the model (tools/munster.py has them written)
+const FERTIG: &str = "fertig.bin";
+const KOPF: &[u8; 8] = b"JFFERT01";
+
+fn roh_schreiben(r: &Roh, o: &mut Vec<u8>) {
+    for n in [r.stoff, r.p.len(), r.ix.len()] {
+        o.extend((n as u32).to_le_bytes());
+    }
+    for v in r.p.iter().chain(&r.n).flatten().chain(r.uv.iter().flatten()) {
+        o.extend(v.to_le_bytes());
+    }
+    for i in &r.ix {
+        o.extend(i.to_le_bytes());
+    }
+}
+
+struct Leser<'a>(&'a [u8]);
+
+impl Leser<'_> {
+    fn nimm(&mut self, n: usize) -> Option<&[u8]> {
+        let (a, b) = self.0.split_at_checked(n)?;
+        self.0 = b;
+        Some(a)
+    }
+
+    fn u(&mut self) -> Option<u32> {
+        self.nimm(4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    }
+
+    fn f<const N: usize>(&mut self, n: usize) -> Option<Vec<[f32; N]>> {
+        let b = self.nimm(n.checked_mul(4 * N)?)?;
+        Some(b.chunks_exact(4 * N).map(|c| core::array::from_fn(|i| f32::from_le_bytes([c[4 * i], c[4 * i + 1], c[4 * i + 2], c[4 * i + 3]]))).collect())
+    }
+
+    fn roh(&mut self) -> Option<Roh> {
+        let (stoff, n, m) = (self.u()? as usize, self.u()? as usize, self.u()? as usize);
+        let (p, q, uv) = (self.f::<3>(n)?, self.f::<3>(n)?, self.f::<2>(n)?);
+        let ix: Vec<u32> = self.nimm(m.checked_mul(4)?)?.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+        ix.iter().all(|&i| (i as usize) < n).then_some(Roh { stoff, p, n: q, uv, ix })
+    }
+}
+
+/// the groups written by `fertig_schreiben` (None: not there or not whole)
+fn fertig_lesen(ordner: &str) -> Option<Vec<(String, Vec<FertigTeil>)>> {
+    let b = plat::read_file(&format!("{ordner}/{FERTIG}"))?;
+    let mut l = Leser(&b);
+    if l.nimm(8)? != KOPF {
+        return None;
+    }
+    let mut gruppen = Vec::new();
+    for _ in 0..l.u()? {
+        let n = l.u()? as usize;
+        let name = String::from(core::str::from_utf8(l.nimm(n)?).ok()?);
+        let mut teile = Vec::new();
+        for _ in 0..l.u()? {
+            let voll = l.roh()?;
+            let mut stufen = Vec::new();
+            for _ in 0..l.u()? {
+                let unter = f32::from_bits(l.u()?);
+                stufen.push((l.roh()?, unter));
+            }
+            teile.push(FertigTeil { voll, stufen });
+        }
+        gruppen.push((name, teile));
+    }
+    Some(gruppen)
+}
+
+/// game2 --modell-fertig: the groups of one model with their levels worked out and written beside it -> bytes
+pub fn fertig_schreiben(ordner: &str, gruppe: &Gruppierung) -> Result<usize, String> {
+    let doc = crate::welt::glb_wenn_da(ordner)?.ok_or_else(|| format!("{ordner}: kein Modell"))?;
+    let gruppen = Modell::rechnen(&doc, gruppe);
+    let mut o: Vec<u8> = KOPF.to_vec();
+    o.extend((gruppen.len() as u32).to_le_bytes());
+    for (name, teile) in &gruppen {
+        o.extend((name.len() as u32).to_le_bytes());
+        o.extend(name.as_bytes());
+        o.extend((teile.len() as u32).to_le_bytes());
+        for t in teile {
+            roh_schreiben(&t.voll, &mut o);
+            o.extend((t.stufen.len() as u32).to_le_bytes());
+            for (r, unter) in &t.stufen {
+                o.extend(unter.to_bits().to_le_bytes());
+                roh_schreiben(r, &mut o);
+            }
+        }
+    }
+    if plat::write_file(&format!("{ordner}/{FERTIG}"), &o) { Ok(o.len()) } else { Err(format!("{ordner}: lässt sich nicht schreiben")) }
 }
 
 type Fach = Arc<SpinLock<Option<Result<Option<Fertig>, String>>>>;
@@ -225,7 +389,7 @@ impl Lader {
             let fach: Fach = Arc::new(SpinLock::new(None));
             let f = fach.clone();
             let arbeit = move || {
-                let d = crate::welt::glb_wenn_da(&pfad).map(|d| d.map(|doc| Fertig { gruppen: gruppe.map_or(Vec::new(), |g| Modell::rechnen(&doc, g)), doc, ordner: pfad.clone() }));
+                let d = crate::welt::glb_wenn_da(&pfad).map(|d| d.map(|doc| Fertig { gruppen: gruppe.as_ref().map_or(Vec::new(), |g| fertig_lesen(&pfad).unwrap_or_else(|| Modell::rechnen(&doc, g))), doc, ordner: pfad.clone() }));
                 *f.lock() = Some(d);
             };
             // (without threads it is done here)
@@ -254,8 +418,8 @@ impl Lader {
 
 impl Modell {
     /// a document's parts grouped by `gruppe`, with their levels of detail
-    fn rechnen(doc: &gltf::Document, gruppe: Gruppierung) -> Vec<(&'static str, Vec<FertigTeil>)> {
-        let mut roh: Vec<(&'static str, Vec<Roh>)> = Vec::new();
+    fn rechnen(doc: &gltf::Document, gruppe: &Gruppierung) -> Vec<(String, Vec<FertigTeil>)> {
+        let mut roh: Vec<(String, Vec<Roh>)> = Vec::new();
         for i in doc.instances(None) {
             let Some(g) = gruppe(&doc.nodes[i.node].name) else { continue };
             let Some(pr) = doc.meshes.get(i.mesh).and_then(|m| m.primitives.get(i.primitive)) else { continue };
@@ -319,8 +483,10 @@ impl Modell {
                     indices: z.ix.clone(),
                 };
                 let mut vor = dreiecke;
+                // (Munster: cards of leaves are not joined into fewer: their far picture comes early)
+                let karten = doc.materials.get(z.stoff).is_some_and(|m| ["kiefer_", "birke_", "wacholder_", "heide_", "gras_"].iter().any(|p| m.name.starts_with(p)));
                 for (anteil, fehler, unter) in STUFEN {
-                    if dreiecke < 150 {
+                    if dreiecke < 150 || karten {
                         break;
                     }
                     let mut o = geom::simplify::Options::new((dreiecke as f64 * anteil) as usize);
@@ -346,21 +512,26 @@ impl Modell {
         let e = |x: gpu::GpuError| format!("{x}");
         v.texturen(r, &f.doc, &f.ordner).map_err(e)?;
         let mut gruppen = Vec::new();
+        // (Munster: a tank's groups are from a link of 73 cm to a hull of 7 m; the shares of STUFEN and WEG are those of a car of 4 m)
+        let klein = f.ordner.rsplit('/').next().is_some_and(ist_panzer);
         for (name, liste) in &f.gruppen {
             let mut teile = Vec::new();
+            let ecken = || liste.iter().flat_map(|t| t.voll.p.iter());
+            let lang = (0..3).map(|k| ecken().map(|p| p[k]).fold(f32::MIN, f32::max) - ecken().map(|p| p[k]).fold(f32::MAX, f32::min)).fold(0.0, f32::max);
+            let massstab = if klein { (lang / 4.0).min(1.0) } else { 1.0 };
             for t in liste {
                 v.dreiecke += t.voll.ix.len() as u64 / 3;
                 let mut netz = |z: &Roh| r.add_mesh(&MeshData { positions: &z.p, normals: &z.n, uvs: &z.uv, indices: &z.ix }).map_err(e);
                 let voll = netz(&t.voll)?;
                 let mut lods: Vec<Lod> = Vec::new();
                 for (z, unter) in &t.stufen {
-                    lods.push(Lod { mesh: Some(netz(z)?), below: *unter });
+                    lods.push(Lod { mesh: Some(netz(z)?), below: *unter * massstab });
                 }
-                lods.push(Lod { mesh: None, below: WEG });
+                lods.push(Lod { mesh: None, below: WEG * massstab });
                 r.set_lods(voll, &lods).map_err(e)?;
                 teile.push((voll, t.voll.stoff));
             }
-            gruppen.push(Gruppe { name: String::from(*name), teile });
+            gruppen.push(Gruppe { name: name.clone(), teile });
         }
         Ok(Modell { gruppen })
     }

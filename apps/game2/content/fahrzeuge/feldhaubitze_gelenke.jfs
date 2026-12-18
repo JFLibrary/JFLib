@@ -1,0 +1,97 @@
+// (Munster) Was sich an der Feldhaubitze außer dem Geschütz bewegt, jedes im Bezug seines Gelenks (GELENKE in feldhaubitze_masse.jfs): die zwei Holme
+// mit ihren Füßen, der Zugöse und der Gabel für das Rohr, die Stützräder, die Kisten daneben.  Einfache äußere Formen, rechts wie links gespiegelt.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let P = import("puma_form.jfs")
+let M = import("feldhaubitze_masse.jfs")
+let L = import("feldhaubitze_lafette.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let rohr_durch = wz.rohr_durch
+let TARN = L.TARN
+let GRUEN = L.GRUEN
+let BRAUN = L.BRAUN
+let SCHWARZ = L.SCHWARZ
+let STAHL = L.STAHL
+let GUMMI = L.GUMMI
+let HOLZ = "feldhaubitze_kiste_holz"
+let HUELSE = "feldhaubitze_huelse"
+
+/// die Höhe und die Breite des Holms bei z (von seinem Lager nach hinten)
+fn _quer(z, b, h, y = 0.0) { return [[-b, y - h, z], [b, y - h, z], [b, y + h, z], [-b, y + h, z]] }
+
+/// was beim geschlossenen Holm links im Bezug der wanne steht, in seinem eigenen
+fn _im_holm(m) { return m.move(-0.680, -0.700, 0.660).rotate_y(-M.KLAPP).move(0, 0, 0.130).rotate_x(-1.5) }
+
+// ---- die Gabel: der Klotz um den senkrechten Bolzen
+fn _gabel(n) {
+  return [teil(geom.merge(geom.cylinder(0.066, 0.270, 20).move(0, -0.135, 0), kiste(-0.052, -0.110, -0.178, 0.052, 0.110, -0.030).bevel(0.010, 1), um_x([[0, -0.098], [0.034, -0.098], [0.034, 0.098], [0, 0.098]], 14, 35).move(0, 0, -0.130)), GRUEN, "gelenk ${n} klotz")]
+}
+
+// ---- der Holm: ein Kasten, der nach hinten schmaler wird; am Ende der Fuß, links dazu die Öse
+fn _holm(n, links) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk ${n} ${name}")) }
+  add(geom.merge(P.zwischen([_quer(-5.700, 0.072, 0.075), _quer(-2.600, 0.090, 0.100), _quer(-0.230, 0.092, 0.112)]), kiste(-0.092, -0.085, -0.260, -0.058, 0.085, 0.055).bevel(0.010, 1), kiste(0.058, -0.085, -0.260, 0.092, 0.085, 0.055).bevel(0.010, 1)), TARN, "balken")
+  add(geom.merge([P.zwischen([_quer(q[0] - 0.030, q[1] + 0.008, q[2] + 0.008), _quer(q[0] + 0.030, q[1] + 0.008, q[2] + 0.008)]) for q in [[-0.420, 0.092, 0.111], [-2.600, 0.090, 0.100], [-4.350, 0.080, 0.086]]]), GRUEN, "baender")
+  // der Fuß: eine Platte, die sich flach auf den Boden legt, dahinter ein kurzes Blech nach unten
+  add(geom.merge(kiste(-0.076, -0.160, -5.860, 0.190, -0.125, -5.480).bevel(0.008, 1), kiste(-0.060, -0.130, -5.740, 0.060, -0.060, -5.540), kiste(-0.076, -0.150, -5.885, 0.190, 0.060, -5.855).bevel(0.008, 1)), GRUEN, "fuss")
+  add(geom.merge(wz.griff(0.30, 0.060, 0.011).rotate_y(90).move(0, 0.086, -5.150), wz.griff(0.30, 0.060, 0.011).rotate_y(90).move(0, 0.092, -3.900)), STAHL, "griffe")
+  add(um_x([[0, 0.0], [0.028, 0.0], [0.028, 0.014], [0, 0.016]], 12).move(0.068, 0.020, -5.300), L.ORANGE, "rueckstrahler")
+  if links {
+    // die Öse an ihrem Arm: in der Mitte, wenn die Holme zusammen sind
+    let o = M.OESE
+    add(_im_holm(geom.merge(P.zwischen([[[-0.045, o[1] - 0.030, o[2] + 0.085], [0.045, o[1] - 0.030, o[2] + 0.085], [0.045, o[1] + 0.030, o[2] + 0.085], [-0.045, o[1] + 0.030, o[2] + 0.085]], [[0.052, 0.800, -6.380], [0.150, 0.800, -6.380], [0.150, 0.920, -6.380], [0.052, 0.920, -6.380]]]))), GRUEN, "oesenarm")
+    add(_im_holm(geom.torus(0.066, 0.026, 26, 12).move(o[0], o[1], o[2])), STAHL, "oese")
+    // die Gabel, in der das Rohr auf dem Marsch liegt
+    let y = M.DACH + M.ZAPFEN[0]
+    add(_im_holm(geom.merge(P.zwischen([[[0.380, 0.846, -3.270], [0.480, 0.846, -3.270], [0.480, 0.846, -3.170], [0.380, 0.846, -3.170]], [[0.120, y - 0.230, -3.260], [0.200, y - 0.230, -3.260], [0.200, y - 0.230, -3.180], [0.120, y - 0.230, -3.180]]]), kiste(-0.195, y - 0.245, -3.265, 0.205, y - 0.170, -3.175).bevel(0.010, 1), W.seiten(kiste(0.160, y - 0.180, -3.260, 0.195, y + 0.020, -3.180).bevel(0.010, 1)))), BRAUN, "rohrgabel")
+  }
+  return t
+}
+
+// ---- das Stützrad an seinem Arm
+fn _rad(n) {
+  return [
+    teil(geom.merge(um_x([[0, -0.052], [0.042, -0.052], [0.042, 0.030], [0, 0.030]], 18, 35), kiste(0.006, -0.655, -0.032, 0.026, 0.0, 0.032).bevel(0.005, 1), um_x([[0, 0.006], [0.020, 0.006], [0.020, 0.136], [0, 0.138]], 12).move(0, -0.653, 0)), GRUEN, "gelenk ${n} arm"),
+    teil(um_x([[0.105, 0.036], [0.146, 0.038], [0.160, 0.052], [0.160, 0.108], [0.146, 0.122], [0.105, 0.124], [0.105, 0.036]], 26, 35).move(0, -0.653, 0), GUMMI, "gelenk ${n} reifen"),
+    teil(um_x([[0, 0.060], [0.106, 0.052], [0.106, 0.108], [0.050, 0.100], [0, 0.100]], 22, 35).move(0, -0.653, 0), GRUEN, "gelenk ${n} felge"),
+  ]
+}
+
+// ---- was in Stellung daneben steht: drei Kisten, vier Röhren, eine Plane darunter
+fn holzkiste(b, h, l) {
+  let g = [kiste(-b / 2, 0.0, -l / 2, b / 2, h, l / 2).bevel(0.008, 1)]
+  for z in [-l * 0.32, l * 0.32] { g.push(kiste(-b / 2 - 0.010, 0.012, z - 0.028, b / 2 + 0.010, h + 0.010, z + 0.028).bevel(0.004, 1)) }
+  return geom.merge(g)
+}
+fn _griffe(b, h, l) { return geom.merge(wz.griff(0.12, 0.030, 0.007).rotate_x(90).move(0, h * 0.62, l / 2 - 0.002), wz.griff(0.12, 0.030, 0.007).rotate_x(90).rotate_y(180).move(0, h * 0.62, -l / 2 + 0.002)) }
+fn stapel() {
+  let n = "gelenk stapel"
+  let orte = [[2.480, 0.006, -1.160, 4.0], [2.500, 0.324, -1.180, -7.0], [3.060, 0.006, -1.050, 12.0]]
+  let t = [
+    teil(kiste(2.130, -0.004, -1.760, 3.420, 0.006, -0.600), "feldhaubitze_sitz", "${n} plane"),
+    teil(geom.merge([holzkiste(0.420, 0.310, 0.780).rotate_y(o[3]).move(o[0], o[1], o[2]) for o in orte]), HOLZ, "${n} kisten"),
+    teil(geom.merge([_griffe(0.420, 0.310, 0.780).rotate_y(o[3]).move(o[0], o[1], o[2]) for o in orte]), STAHL, "${n} griffe"),
+  ]
+  let r = 0.085
+  let roehre = um_x([[0, -0.420], [r, -0.420], [r, -0.380], [r - 0.006, -0.374], [r - 0.006, 0.374], [r, 0.380], [r, 0.420], [0, 0.420]], 18, 35)
+  t.push(teil(geom.merge(roehre.rotate_y(3.0).move(2.690, 0.006 + r, -1.672), roehre.rotate_y(90).move(3.330, 0.006 + r, -1.200)), HUELSE, "${n} roehren"))
+  return t
+}
+
+fn gelenk(name) {
+  let spiegel = fn(l) { return W.bewegt(l, fn(m) { return m.mirror("x") }) }
+  if name == "gabel links" { return _gabel(name) }
+  if name == "gabel rechts" { return spiegel(_gabel(name)) }
+  if name == "holm links" { return _holm(name, true) }
+  if name == "holm rechts" { return spiegel(_holm(name, false)) }
+  if name == "rad links" { return _rad(name) }
+  if name == "rad rechts" { return spiegel(_rad(name)) }
+  if name == "stapel" { return stapel() }
+  assert(false, "ein Gelenk ${name} gibt es nicht")
+}

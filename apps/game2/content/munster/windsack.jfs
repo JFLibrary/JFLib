@@ -1,0 +1,55 @@
+// (Munster) Windsack am Hubschrauberplatz: ein Mast von 6 m, rot und weiß, oben ein drehbarer Ring mit dem Sack, orange und weiß, vom Wind aus
+// Westen nach +x getragen, die Spitze hängt; eine Lampe darüber.  Der Kasten in masse.jfs.
+//   modeltool windsack.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Windsack")
+mat.nimm(["stahl_weiss", "stahl_rot", "stahl_dunkel", "stoff_orange", "stoff_weiss", "leuchte", "sichtbeton"])
+let s = b.neu()
+b.dazu(s, "fundament", "sichtbeton", geom.cylinder(0.35, 0.56, 20).move(0, -0.5, 0))
+for k in 0..6 { b.dazu(s, k % 2 == 0 ? "mast rot" : "mast weiss", k % 2 == 0 ? "stahl_rot" : "stahl_weiss", geom.cylinder(0.055 - 0.004 * k, k == 5 ? 0.86 : 1.0, 14).move(0, 0.06 + k, 0)) }
+b.dazu(s, "fuss", "stahl_dunkel", geom.merge(geom.cylinder(0.16, 0.02, 16).move(0, 0.06, 0), geom.box(0.02, 0.22, 0.20).move(0, 0.08, 0).radial(4, 45)))
+// der Kopf: eine Hülse, zwei Stege, der Ring (seine Achse entlang x)
+let X = 0.34
+let Y = 5.72
+b.dazu(s, "huelse", "stahl_dunkel", geom.merge(geom.cylinder(0.062, 0.42, 14).move(0, 5.50, 0), geom.cylinder(0.03, 0.14, 10).move(0, 5.90, 0)))
+b.dazu(s, "ring", "stahl_dunkel", geom.merge(geom.torus(0.36, 0.018, 24, 8).move(0, -0.018, 0).rotate_z(90).move(X, Y, 0), geom.sweep(profile.circle(0.016, 8), [[0.03, 5.86, 0], [X, Y + 0.36, 0]]), geom.sweep(profile.circle(0.016, 8), [[0.03, 5.56, 0], [X, Y - 0.36, 0]]),
+  geom.sweep(profile.circle(0.012, 6), [[0.03, Y, 0], [X, Y, 0.36]]), geom.sweep(profile.circle(0.012, 6), [[0.03, Y, 0], [X, Y, -0.36]])))
+b.dazu(s, "lampe", "leuchte", geom.lathe([[0.0, 0.0], [0.05, 0.0], [0.05, 0.08], [0.03, 0.12], [0.0, 0.13]], 12).move(0, 6.03, 0))
+// der Sack: fünf Bahnen, jede ein offener Ring aus Stoff mit einer Stärke von 8 mm; er sinkt zur Spitze hin
+let L = 2.4
+let mitte = fn(t) { return vec(X + L * t * (1.0 - 0.10 * t), Y - 0.62 * t * t, 0.10 * math.sin(3.0 * t)) }
+let rad = fn(t) { return 0.36 - 0.20 * t }
+// (ein Ring quer zu d, sein erster Punkt immer seitlich: so verdreht sich nichts)
+let ring = fn(c, r, hoch, d) {
+  let seit = (vec(0, 0, 1) - d * d.z).normalized()
+  let auf = d.cross(seit)
+  return [c + seit * (r * math.cos_deg(360.0 * i / 14)) + auf * (hoch * math.sin_deg(360.0 * i / 14)) for i in 0..14]
+}
+for k in 0..5 {
+  let ringe = []
+  let innen = []
+  for j in 0..4 {
+    let t = (k + j / 3.0) / 5.0
+    let d = (mitte(t + 0.02) - mitte(t - 0.02)).normalized()
+    // (zwischen den Nähten fällt der Stoff ein wenig ein)
+    let r = rad(t) * (1.0 - 0.03 * math.sin_deg(180.0 * j / 3.0))
+    ringe.push(ring(mitte(t), r, r * (1.0 - 0.12 * t), d))
+    innen.push(ring(mitte(t), r - 0.008, (r - 0.008) * (1.0 - 0.12 * t), d))
+  }
+  for j in 0..4 { ringe.push(innen[3 - j]) }
+  ringe.push(ringe[0])
+  let m = cage.loft(ringe, true).weld(0.0001).mesh(0).smooth(50)
+  b.dazu(s, k % 2 == 0 ? "sack orange" : "sack weiss", k % 2 == 0 ? "stoff_orange" : "stoff_weiss", m)
+}
+b.fertig(s)
+model.allow(["mast*", "fuss", "huelse", "ring", "lampe"], ["mast*", "fuss", "huelse", "ring", "lampe"])
+model.allow("sack*", ["sack*", "ring"], 0.03)
+model.exempt(["mast*", "ring"], ["free_end"])
+model.exempt("sack*", ["open"])
+model.budget(4500)
+model.expect_fit()
+model.camera("ganz", [3.2, 1.7, 8.0], [0.9, 3.6, 0], 52, 1000, 1200)
+model.camera("sack", [1.6, 4.6, 3.4], [1.2, 5.4, 0], 48, 1200, 1000)

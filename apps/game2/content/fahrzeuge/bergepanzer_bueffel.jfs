@@ -1,0 +1,67 @@
+// (Munster) Der Bergepanzer 3 Büffel als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// gelenk_..., auf); dazu lot=1: der Haken hängt senkrecht unter dem geneigten Ausleger, wie ihn das Spiel zeigen soll (bergepanzer_bueffel_masse.jfs,
+// lot).  Das Fahrgestell ist das des Leopard 2 (leopard2_fahrwerk.jfs).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let lm = import("leopard_material.jfs")
+let bm = import("bergepanzer_bueffel_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("bergepanzer_bueffel_masse.jfs")
+let F = import("leopard2_fahrwerk.jfs")
+let au = import("bergepanzer_bueffel_aufbau.jfs")
+let sc = import("bergepanzer_bueffel_schild.jfs")
+let kr = import("bergepanzer_bueffel_kran.jfs")
+let wa = import("bergepanzer_bueffel_waffe.jfs")
+let wr = import("bergepanzer_bueffel_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+lm.all()
+bm.all()
+F.pruefe(M)
+
+let teile = int(params.get("teile", 0)) == 1
+let wert = fn(n) { for g in M.GELENKE { if g.name == n { return float(params.get("gelenk_${n}", int(params.get("auf", 0)) == 1 ? g.bis : g.ruhe)) } }; return 0.0 }
+
+fn gelenk(n) {
+  if n == "schild" { return sc.gelenk() }
+  if n == "fahrerluke" || n == "dachluke" { return au.gelenk(n) }
+  if n != "haken" || teile { return kr.gelenk(n) }
+  // (für die Bilder: die Stränge so lang, wie der Haken unten ist; das Spiel zeichnet sie selbst)
+  let w = wert("haken")
+  let l = kr.haken(w > 0 ? w : 0.130)
+  if int(params.get("lot", 0)) == 0 { return l }
+  let r = wert("ausleger")
+  return [{m: t.m.move(0, -w, 0).rotate_z(r).move(0, w, 0), mat: t.mat, name: t.name} for t in l]
+}
+
+// was mit Absicht ineinander steckt: die Faltenbälge des Schilds in ihren Zylindern im Bug, das innere Stück im Ausleger, Seile in Rollen
+model.allow("gelenk schild faltenbaelge", "wanne *")
+model.allow("gelenk teleskop *", "gelenk ausleger *")
+model.allow("gelenk haken *", "gelenk teleskop *")
+
+let T = {wanne: au.wanne, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, luke: wa.luke, antenne: F.antenne, laufrad: F.laufrad, treibrad: F.treibrad, leitrad: F.leitrad, stuetzrolle: F.stuetzrolle, glied: F.glied, schwinge: F.schwinge,
+  gelenk: gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Bergepanzer 3 Büffel", {antrieb: "kette"})
+bau.kameras(M, 8.3)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("flanke", [17.0, 1.9, 0.1], [0.0, 1.4, 0.1], 32)
+kam("flanke_r", [-17.0, 1.9, 0.1], [0.0, 1.4, 0.1], 32)
+kam("schraeg_r", [-6.6, 3.3, 8.4], [-0.2, 1.4, 0.6], 40)
+kam("schild", [2.6, 1.9, 7.4], [0.2, 0.9, 3.9], 40)
+kam("schild_seite", [4.6, 0.9, 4.4], [0.3, 0.8, 3.7], 38)
+kam("aufbau", [5.2, 4.0, 4.6], [0.6, 2.0, 1.0], 38)
+kam("kran", [-4.6, 3.9, 4.8], [-1.1, 2.3, 1.2], 38)
+kam("kopf", [-3.4, 3.0, -5.6], [-1.1, 2.3, -3.0], 38)
+kam("waffe", [2.5, 3.6, 3.3], [0.9, 2.7, 1.7], 34)
+kam("dach", [0.4, 6.4, 3.6], [0.4, 2.4, 0.9], 42)
+kam("weit", [-17.0, 6.0, 17.0], [0.0, 3.0, 1.0], 44)
+kam("weit_s", [-25.0, 4.0, 2.0], [0.0, 4.0, 2.0], 36)
+kam("fahrer", [-0.050, 2.470, 2.305], [-0.050, 2.200, 6.0], 60)
+kam("visier", [0.900, 2.974, 1.845], [0.900, 2.960, 6.0], 40)
+kam("kommandant", [0.900, 3.060, 1.240], [0.900, 2.700, 5.0], 64)
+kam("unten", [3.6, 0.22, 6.8], [0.0, 0.9, 1.8], 52)
+kam("daneben", [7.2, 1.9, 1.6], [4.2, 0.3, -0.6], 30)
+model.budget(700000)

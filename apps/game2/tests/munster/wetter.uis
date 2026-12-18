@@ -1,0 +1,29 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (engine wave 1) the training area's time of day and weather from its pause menu: each press the next one, the picture behind it at once
+click "Truppenübungsplatz Munster"
+wait 8000
+key esc
+wait 600
+expect "Tageszeit: Morgen" exists
+expect "Wetter: Klar" exists
+shot build/wetter_morgen.png
+click "Tageszeit: Morgen"
+wait 600
+expect "Tageszeit: Mittag" exists
+click "Tageszeit: Mittag"
+wait 600
+click "Wetter: Klar"
+wait 600
+shot build/wetter_abend_dunstig.png
+click "Wetter: Dunstig"
+wait 600
+expect "Wetter: Nebel" exists
+shot build/wetter_abend_nebel.png
+click "Tageszeit: Abend"
+wait 600
+click "Wetter: Nebel"
+wait 600
+expect "Tageszeit: Dämmerung" exists
+expect "Wetter: Klar" exists
+shot build/wetter_daemmerung.png

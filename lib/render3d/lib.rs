@@ -30,6 +30,8 @@
 //        with its own lens in front of the world: the world's depth 0 ..= 0.5, its own 0.5 ..= 1); scene.set_outline (lines
 //        from the depth buffer) and set_antialias (FXAA): post.rs, post.wgsl; scene.set_particles, add_emitter, emit,
 //        set_time (billboards moved in a compute shader, sorted, one draw): particles.rs, particles.wgsl
+//   (engine wave 1) Emitter::puff, scene.emit_as(id, &Emission), set_smoke: smoke, dust, steam and fire with pictures over their life that
+//        the renderer makes itself, lit by the scene, in a layer of their own (smoke.rs, smoke.wgsl, smoke_sheet.rs, smoke_sheet.wgsl)
 //   (G7h) Quality::of(&device): the GPU's class (GpuClass: Software, Low, Medium, High from the adapter's kind, vendor
 //        and name) and the defaults that follow, shadows and the scene's size, for an app's automatic settings (quality.rs)
 //   (GAME2 wave 1c, G7j) scene.set_terrain(Some(&TerrainDesc)), update_terrain(&source), invalidate_terrain(min, max): a
@@ -68,7 +70,10 @@ use core::cell::Cell;
 
 use gpu::*;
 
+mod air;
 mod dfg;
+/// (engine wave 1) ready-made smoke, dust, fire and water
+pub mod effects;
 mod env;
 pub mod gltf;
 mod hdr;
@@ -80,10 +85,15 @@ pub mod ktx2;
 mod look;
 pub mod math;
 pub mod particles;
+mod plants;
+mod far_shadow;
 mod post;
 mod quality;
+mod ring;
 mod scene;
 mod shadow;
+pub mod smoke;
+mod smoke_sheet;
 mod store;
 mod temporal;
 mod terrain;
@@ -91,16 +101,21 @@ mod texture;
 
 pub(crate) use store::{Counts, Ids, Kind, Pool, slot};
 
+pub use air::{Air, AirLight, AirModel, Clouds, Fog, FogBand};
 pub use dfg::{DFG, DFG_N, dfg_table};
 pub use env::{Environment, EnvironmentData, SKY_SIZE, Sky, env_dir, env_face, from_half, to_half};
 pub use shadow::{CASCADES_MAX, Cascade, Shadows};
+pub use far_shadow::{FarShadowStats, FarShadows};
+pub use plants::{PLANT_KINDS_MAX, PLANT_LEVELS_MAX, PLANT_PARTS_MAX, PlantKind, PlantLevel, PlantMask, PlantStats};
 pub use particles::{Emitter, EmitterId, ParticleBlend, ParticleShape};
 pub use look::{Ao, AutoExposure, Bloom, Detail, Grade, Lut, SkyLight, SoftShadows};
 pub use post::{Antialias, Outline};
 pub use quality::{GpuClass, Quality};
+pub use smoke::{Emission, Puff, SmokeDetail};
+pub use smoke_sheet::Sheet;
 pub use temporal::{Temporal, TemporalStats};
 pub use terrain::{TERRAIN_BLOCK_MAX, TERRAIN_BLOCK_MIN, TERRAIN_LAYERS, TERRAIN_LEVELS_MAX, TerrainDesc, TerrainInfo, TerrainLayer, TerrainSource, TerrainUpdate};
-pub use scene::{Camera, FrameStats, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
+pub use scene::{Camera, FrameStats, Instance, InstanceId, Light, LightKind, ListInfo, ListKind, PassTimes, Scene, Sun, Tonemap, Transform, UploadInfo, Viewmodel};
 pub use scene::skin::{SKIN_JOINTS_MAX, SkinData, SkinInfo, SkinStats};
 pub use texture::{CLASSES, CLASS_MAX, CLASS_MIN, Mip, Sampling, TextureData, TextureId, TextureInfo, TextureRef, Wrap, class_of, mip_chain};
 pub use texture::{TexelFormat, TextureLevels, bc7_to_rgba, rgba_to_bc7};
@@ -138,7 +153,7 @@ pub(crate) const PFRAME_BYTES: u64 = 80;
 pub(crate) const PHEAD_AT: u64 = PFRAME_AT + PFRAME_BYTES;
 pub(crate) const POST_AT: u64 = PHEAD_AT + 16;
 /// (GAME2 wave 2b) then look.rs's blocks (the Look of look.wgsl, the Hdr of hdr.wgsl)
-pub(crate) const STAGE_BYTES: u64 = look::STAGE_END;
+pub(crate) const STAGE_BYTES: u64 = far_shadow::FAR_AT + far_shadow::FAR_STAGE;
 /// (G7f) the blended instances' list: that head, then 16 bytes per instance (key, slot, draw record, flags)
 pub(crate) const BLEND_HEAD: u64 = 16;
 pub(crate) const BLEND_ITEM: u64 = 16;
@@ -149,8 +164,13 @@ pub(crate) const BLOCK_TILE: u32 = 256;
 /// (G7f) a tile of sort.wgsl's local sort: the list holds a multiple of it, a power of two
 pub(crate) const SORT_TILE: u32 = 512;
 /// timestamps per frame: start, uploads, the camera's culling (phase 1), 4 cascades' culling, 4 depth passes, the
-/// main pass (phase 1), (G5d) the pyramid, phase 2's culling, phase 2's pass
-pub(crate) const STAMPS: u32 = 15;
+/// main pass (phase 1), (G5d) the pyramid, phase 2's culling, phase 2's pass; (GAME2 engine wave 1) around the plants: before
+/// them, after placing, after drawing them; before and after the far shadows' maps
+pub(crate) const STAMPS: u32 = 20;
+pub(crate) const STAMP_PLANTS: u32 = 15;
+pub(crate) const STAMP_FAR: u32 = 18;
+/// (GAME2 engine wave 1) Renderer::views: the mesh casts into the far shadows' maps (set_far_caster)
+pub(crate) const VIEWS_FAR: u8 = 32;
 pub(crate) const INSTANCE_WORDS: usize = 16;
 pub(crate) const CHANGE_WORDS: usize = 24;
 const MATERIAL_WORDS: usize = 20;
@@ -183,11 +203,63 @@ pub const PARTICLES_WGSL: &str = include_str!("particles.wgsl");
 pub const TERRAIN_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"));
 /// (GAME2 wave 2b) the picture of style 1: draw.wgsl with look.wgsl appended (the main pass's look); the terrain's (draw.wgsl,
 /// terrain.wgsl, look.wgsl, look_terrain.wgsl); the passes after a scene in linear light
-pub const LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgsl"));
-pub const TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"));
+/// ((engine wave 1) both with the air's block and the clouds' shadows: air_over.wgsl, air_cloud.wgsl)
+pub const LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("look.wgsl"), include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"));
+pub const TERRAIN_LOOK_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"),
+                                            include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"));
 pub const HDR_WGSL: &str = include_str!("hdr.wgsl");
+/// (GAME2 engine wave 1) the maps of the sun's shadows beyond the cascades
+pub const FAR_SHADOW_WGSL: &str = include_str!("far_shadow.wgsl");
+/// (GAME2 engine wave 1) plants as fields: draw.wgsl, terrain.wgsl, look.wgsl, look_terrain.wgsl with the clouds' shadows and
+/// plants.wgsl appended
+pub const PLANTS_WGSL: &str = concat!(include_str!("draw.wgsl"), include_str!("terrain.wgsl"), include_str!("look.wgsl"), include_str!("look_terrain.wgsl"),
+                                     include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"), include_str!("plants.wgsl"));
+/// (engine wave 1) the air: the sky's table, the pass over the scene's image, the last pass with a pattern against bands (air.rs); the
+/// particles seen through it
+pub const AIR_WGSL: &str = concat!(include_str!("hdr.wgsl"), include_str!("air_over.wgsl"), include_str!("air_cloud.wgsl"), include_str!("air.wgsl"));
+pub const PARTICLES_AIR_WGSL: &str = concat!(include_str!("particles.wgsl"), include_str!("air_over.wgsl"), include_str!("particles_air.wgsl"));
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_SKY_SPV: &[u32] = spv::FS_SKY;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_AIR_SPV: &[u32] = spv::FS_AIR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_COMPOSE_AIR_SPV: &[u32] = spv::FS_COMPOSE_AIR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_FINAL_AIR_SPV: &[u32] = spv::FS_FINAL_AIR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_PARTICLE_AIR_SPV: &[u32] = spv::FS_PARTICLE_AIR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_BLEND_LOOK_AIR_SPV: &[u32] = spv::FS_BLEND_LOOK_AIR;
 /// (GAME2 wave 5) the anti-aliasing over time: what moved, the history, the sharpening (temporal.rs)
 pub const TEMPORAL_WGSL: &str = include_str!("temporal.wgsl");
+/// far_shadow.wgsl's entry points, and draw.wgsl's impostors seen from above
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_FAR_SPV: &[u32] = spv::VS_FAR;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_FAR_FIRST_SPV: &[u32] = spv::FS_FAR_FIRST;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_FAR_STEP_SPV: &[u32] = spv::FS_FAR_STEP;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_IMPOSTOR_FAR_SPV: &[u32] = spv::VS_IMPOSTOR_FAR;
+/// plants.wgsl's entry points
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_PLANTS_SPV: &[u32] = spv::CS_PLANTS;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_PLANTS_END_SPV: &[u32] = spv::CS_PLANTS_END;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_PLANT_SPV: &[u32] = spv::VS_PLANT;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_PLANT_SPV: &[u32] = spv::FS_PLANT;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_PLANT_MOVED_SPV: &[u32] = spv::FS_PLANT_MOVED;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_PLANT_SPLIT_SPV: &[u32] = spv::FS_PLANT_SPLIT;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_PLANT_SPLIT_MOVED_SPV: &[u32] = spv::FS_PLANT_SPLIT_MOVED;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_PLANT_SHADOW_SPV: &[u32] = spv::VS_PLANT_SHADOW;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_PLANT_SHADOW_SPV: &[u32] = spv::FS_PLANT_SHADOW;
 #[cfg(not(target_arch = "wasm32"))]
 pub const VS_MOTION_SPV: &[u32] = spv::VS_MOTION;
 #[cfg(not(target_arch = "wasm32"))]
@@ -249,6 +321,39 @@ pub const VS_TERRAIN_SPV: &[u32] = spv::VS_TERRAIN;
 pub const FS_TERRAIN_SPV: &[u32] = spv::FS_TERRAIN;
 #[cfg(not(target_arch = "wasm32"))]
 pub const VS_TERRAIN_DEPTH_SPV: &[u32] = spv::VS_TERRAIN_DEPTH;
+/// (engine wave 1) smoke, dust and fire: the puffs (smoke.rs), the making of their pictures (smoke_sheet.rs)
+pub const SMOKE_WGSL: &str = concat!(include_str!("smoke.wgsl"), include_str!("air_over.wgsl"));
+pub const SMOKE_SHEET_WGSL: &str = include_str!("smoke_sheet.wgsl");
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_SMOKE_SPV: &[u32] = spv::CS_SMOKE;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_WHOLE_SPV: &[u32] = spv::VS_WHOLE;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_DISTANCE_SPV: &[u32] = spv::FS_DISTANCE;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_PUFF_SPV: &[u32] = spv::VS_PUFF;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_PUFF_SPV: &[u32] = spv::FS_PUFF;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_OVER_SPV: &[u32] = spv::FS_OVER;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_MOVED_SPV: &[u32] = spv::FS_MOVED;
+#[cfg(not(target_arch = "wasm32"))]
+pub const VS_SPARK_SPV: &[u32] = spv::VS_SPARK;
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_SPARK_SPV: &[u32] = spv::FS_SPARK;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_NOISE_SPV: &[u32] = spv::CS_NOISE;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_FLOW_SPV: &[u32] = spv::CS_FLOW;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_DENSITY_SPV: &[u32] = spv::CS_DENSITY;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_SUM_SPV: &[u32] = spv::CS_SUM;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_PROJECT_SPV: &[u32] = spv::CS_PROJECT;
+#[cfg(not(target_arch = "wasm32"))]
+pub const CS_MIP_SPV: &[u32] = spv::CS_MIP;
 /// (GAME2 wave 2a) the skinning pass (skin.wgsl): its WGSL, and its entry point compiled
 pub const SKIN_WGSL: &str = include_str!("skin.wgsl");
 #[cfg(not(target_arch = "wasm32"))]
@@ -698,9 +803,13 @@ pub struct Renderer {
     /// cascades'; per mesh slot whether it is an impostor, and its two textures
     imp_draw: RenderPipeline,
     imp_shadow: RenderPipeline,
+    /// (GAME2 engine wave 1) the depth passes' layout, for the far shadows' pipeline of impostors
+    shadow_pl: PipelineLayout,
     pub(crate) imp: Vec<bool>,
     imp_tex: Vec<Option<(TextureId, TextureId)>>,
     pub(crate) shadow: shadow::ShadowMap,
+    /// (engine wave 1) smoke, dust and fire (smoke.rs), made with the first scene that has some
+    pub(crate) smoke: smoke::RendererSmoke,
     /// (G5c) the environment as the GPU holds it, None before set_environment
     pub(crate) env: Option<Environment>,
     pub(crate) textures: texture::Textures,
@@ -743,6 +852,9 @@ pub struct Renderer {
     /// set_mesh_views); counts the changes
     pub(crate) views: Vec<u8>,
     pub(crate) views_gen: u64,
+    /// (GAME2 engine wave 1) counts the changes of VIEWS_FAR alone; the numbers given to scenes with far shadows
+    pub(crate) far_gen: u64,
+    pub(crate) far_ids: u64,
     /// per slot of a material: its row, (G7f) its id, the textures it names
     materials: Vec<[u32; MATERIAL_WORDS]>,
     material_ids: Ids,
@@ -766,6 +878,8 @@ pub struct Renderer {
     pub(crate) skins: scene::skin::Skins,
     /// (GAME2 wave 2b) the detail table, the pipelines of look.wgsl and hdr.wgsl, the images of scenes in linear light
     pub(crate) look: look::RendererLook,
+    /// (GAME2 engine wave 1) the plants' pipelines, made with the first ones
+    pub(crate) plants: Option<alloc::boxed::Box<plants::Pipelines>>,
 }
 
 struct Modules {
@@ -987,6 +1101,7 @@ impl Renderer {
             mesh_ids: Ids::new(),
             index_room: Vec::new(),
             lod_users: Vec::new(),
+            plants: None,
             fenced: Vec::new(),
             stamp: None,
             records: Cell::new(0),
@@ -998,6 +1113,8 @@ impl Renderer {
             mesh_log_at: 0,
             views: Vec::new(),
             views_gen: 0,
+            far_gen: 0,
+            far_ids: 0,
             materials: Vec::new(),
             material_ids: Ids::new(),
             material_tex: Vec::new(),
@@ -1046,8 +1163,10 @@ impl Renderer {
             shadow_depth,
             shadow_mask,
             mask_in_shadow: true,
+            smoke: smoke::RendererSmoke::default(),
             imp_draw,
             imp_shadow,
+            shadow_pl,
             imp: Vec::new(),
             imp_tex: Vec::new(),
             shadow,
@@ -1197,6 +1316,7 @@ impl Renderer {
         if let Some(v) = self.views.get_mut(slot).filter(|v| **v != 0) {
             *v = 0;
             self.views_gen += 1;
+            self.far_gen += 1;
         }
         // (G7f) the vertex and index pools are bound (scenes make their groups again when one grew)
         if caps != (self.vertices.cap, self.indices16.cap, self.indices32.cap) {
@@ -1501,6 +1621,7 @@ impl Renderer {
         if self.views.len() <= m {
             self.views.resize(m + 1, 0);
         }
+        let out = out | self.views[m] & VIEWS_FAR;
         if self.views[m] != out {
             self.views[m] = out;
             self.views_gen += 1;
@@ -1863,6 +1984,8 @@ impl Renderer {
         // (G7f) the viewmodel's view, the particles
         let vm = s.vm.as_ref().filter(|_| s.viewmodel().is_some());
         let parts = s.particles.as_ref().filter(|p| p.cs_group.is_some() && p.render.is_some() && p.list.sort.is_some());
+        // (engine wave 1) smoke, dust and fire
+        let smoke = self.smoke_now(s, depth.view, now)?;
         // the frame before read and wrote everything this one writes (the shadow map: its passes' own layout
         // transitions, Sampled -> DepthTarget -> Sampled)
         e.barrier(Access::COPY_READ | Access::COPY_WRITE | Access::COMPUTE_READ | Access::COMPUTE_WRITE | Access::INDIRECT | Access::INDEX_VERTEX | Access::GRAPHICS_READ,
@@ -1885,6 +2008,9 @@ impl Renderer {
         self.skin_copies(e, s);
         // (GAME2 wave 5) what moved since the last frame (the posed vertices of then, before the skinning pass writes the new ones)
         self.temporal_copies(e, s);
+        // (GAME2 engine wave 1) the plants' block and squares
+        self.plant_copies(e, s);
+        self.far_copies(e, s);
         // ((GAME2 wave 4b) with the casters' test the planes behind the view)
         let cascade_bytes = if s.casters_on() { CASCADE_VIEW_BYTES } else { VIEW_BYTES };
         for k in 0..cascades {
@@ -1913,6 +2039,8 @@ impl Renderer {
             if let (true, Some(p)) = (v != look::Variant::Plain, &self.look.post) {
                 e.copy_buffer(&f.stage, look::HDR_AT, &p.ubo, 0, look::HDR_BYTES);
             }
+            // (engine wave 1) the air's block (zeros without it: look.wgsl's pipelines read it)
+            e.copy_buffer(&f.stage, look::AIR_AT, &self.shadow.air.ubo, 0, air::AIR_BYTES);
         }
         // (G7f) the blended instances' list: no instances yet; their blocks' arguments: none yet
         if let (true, Some(b)) = (s.blend_on, &s.blocks) {
@@ -1928,30 +2056,11 @@ impl Renderer {
             e.copy_buffer(&f.stage, POST_AT, &self.post.ubo, 0, post::OUTLINE_BYTES);
         }
         if let Some(p) = parts {
-            if p.fresh {
-                e.fill_buffer(&p.buf, 0, p.buf.size(), 0);
-                if p.copies[0].1 > 0 {
-                    e.barrier(Access::COPY_WRITE, Access::COPY_WRITE);
-                }
-            } else if !p.zero_frame.is_empty() {
-                // (third review) dead records about to wake: their places zeroed (the new records lie elsewhere)
-                for &(first, count) in &p.zero_frame {
-                    e.fill_buffer(&p.buf, first as u64 * particles::PARTICLE_BYTES, count as u64 * particles::PARTICLE_BYTES, 0);
-                }
-                if p.copies[0].1 > 0 {
-                    e.barrier(Access::COPY_WRITE, Access::COPY_WRITE);
-                }
-            }
-            if let Some(up) = &f.spawn {
-                for &(first, count, at) in &p.copies {
-                    if count > 0 {
-                        e.copy_buffer(up, at, &p.buf, first as u64 * particles::PARTICLE_BYTES, count as u64 * particles::PARTICLE_BYTES);
-                    }
-                }
-            }
+            p.ring.record(e, f.spawn.as_ref());
             e.copy_buffer(&f.stage, PFRAME_AT, &p.frame_ubo, 0, PFRAME_BYTES);
             e.copy_buffer(&f.stage, PHEAD_AT, &p.list.buf, 0, BLEND_HEAD);
         }
+        self.smoke_copies(e, s);
         if let Some(up) = &s.full_up {
             let n = s.slots.len() as u64;
             e.copy_buffer(up, 0, &s.spheres, 0, n * 16);
@@ -1979,6 +2088,10 @@ impl Renderer {
                 e.copy_buffer(&s.template, 0, &v.draws, 0, lists * DRAW_BYTES);
             }
             if let Some(v) = vm {
+                e.copy_buffer(&s.template, 0, &v.draws, 0, lists * DRAW_BYTES);
+            }
+            // (GAME2 engine wave 1) the far shadows' view from above
+            if let Some(v) = s.far.as_ref().filter(|f| f.tops).and_then(|f| f.view.as_ref()) {
                 e.copy_buffer(&s.template, 0, &v.draws, 0, lists * DRAW_BYTES);
             }
         }
@@ -2014,6 +2127,10 @@ impl Renderer {
                 e.timestamp(ts, base + 3 + k as u32);
             }
         }
+        // (GAME2 engine wave 1) the far shadows' view from above, when this frame draws it
+        if let Some(v) = s.far.as_ref().filter(|f| f.tops).and_then(|f| f.view.as_ref()) {
+            self.cull(e, s, v, &self.cull, &[n, all, far_shadow::FAR_BIT], None);
+        }
         // (G7f) the viewmodel's view; the particles' motion into their list, sorted
         if let Some(v) = vm {
             self.cull(e, s, v, &self.cull_vm, &[n, all, 0], None);
@@ -2021,9 +2138,12 @@ impl Renderer {
         if let (Some(p), Some(g), Some(sg)) = (parts, parts.and_then(|p| p.cs_group.as_ref()), parts.and_then(|p| p.list.sort.as_ref())) {
             e.set_compute_pipeline(&self.post.particles_cs);
             e.set_bind_group(0, g);
-            e.dispatch(p.cap.div_ceil(64), 1, 1);
+            e.dispatch(p.ring.cap.div_ceil(64), 1, 1);
             self.sort_list(e, sg, p.list.cap);
         }
+        // (GAME2 engine wave 1) the plants around the camera that cast into the first cascades (their own lists: nothing of the
+        // culls' is read)
+        self.plant_place(e, s, true, None);
         // every view's counts and lists before the indirect draws and the vertex shaders read them; (G7f) the sorted
         // blended instances before their draw, the particles' list
         e.barrier(Access::COMPUTE_WRITE, Access::INDIRECT | Access::GRAPHICS_READ | Access::COPY_READ);
@@ -2051,6 +2171,8 @@ impl Renderer {
                 self.draw_shadow(e, s, &s.cascades[k]);
                 // (GAME2 wave 4b) impostors toward the sun
                 self.draw_impostors(e, s, &s.cascades[k], &self.imp_shadow, false);
+                // (GAME2 engine wave 1) the plants cast into the near ones
+                self.draw_plant_shadows(e, s, k);
                 // (GAME2 wave 1c) the terrain casts
                 if let Some(t) = &s.terrain {
                     t.draw(e, self, 1 + k, true);
@@ -2061,9 +2183,17 @@ impl Renderer {
                 e.timestamp(ts, base + 7 + k as u32);
             }
         }
+        // (GAME2 engine wave 1) the far shadows' maps, the part of them this frame makes
+        if let Some(ts) = ts {
+            e.timestamp(ts, base + STAMP_FAR);
+        }
+        self.far_passes(e, s);
+        if let Some(ts) = ts {
+            e.timestamp(ts, base + STAMP_FAR + 1);
+        }
         // (GAME2 wave 2b) a scene in linear light: its passes into images of the renderer's and the passes after them (hdr.rs)
         if let Some(v) = s.look.variant.filter(|v| *v != look::Variant::Plain) {
-            let ctx = hdr::Ctx { color, clear: clear_linear, depth, pyramid, outline: outline_group, image, vm, parts, ts, base, now };
+            let ctx = hdr::Ctx { color, clear: clear_linear, depth, pyramid, outline: outline_group, image, vm, parts, smoke, ts, base, now };
             return self.record_hdr(e, s, v, ctx);
         }
         // (G5d) phase 1 keeps colour and depth for phase 2 and leaves the depth buffer to the pyramid's compute shader:
@@ -2077,8 +2207,11 @@ impl Renderer {
             Some(im) => ColorAttachment { view: im.tex.view(), load: Load::Clear, clear: color.clear, store: true, before: Layout::Undefined, after: Layout::Sampled },
             None => color,
         };
-        let n_color = 1 + pyramid.is_some() as usize + 2 * outline as usize;
-        let n_depth = 1 + pyramid.is_some() as usize + outline as usize;
+        // ((GAME2 engine wave 1) the plants: a pass of their own after the instances'; the smoke over all of it in one of its own, and an empty
+        // one at the end that leaves the depth buffer as the caller wants it)
+        let plants = s.plants_on();
+        let n_color = 1 + pyramid.is_some() as usize + plants as usize + 2 * outline as usize + smoke.is_some() as usize;
+        let n_depth = 1 + pyramid.is_some() as usize + plants as usize + outline as usize + smoke.is_some() as usize;
         let cat = |k: usize| {
             let (first, last) = (k == 0, k + 1 == n_color);
             ColorAttachment { load: if first { scene_color.load } else { Load::Keep }, before: if first { scene_color.before } else { Layout::ColorTarget },
@@ -2103,7 +2236,7 @@ impl Renderer {
             self.draw_lists(e, s, v, true);
         }
         // (G7f) the blended instances last, over everything (with the occlusion test in phase 2, with an outline after it)
-        if pyramid.is_none() && !outline {
+        if pyramid.is_none() && !outline && !plants {
             self.draw_blend(e, s);
             self.draw_particles(e, s, parts);
         }
@@ -2137,7 +2270,7 @@ impl Renderer {
             e.begin_render(&RenderPassDesc { color: &[cat(1)], depth: Some(dat(1)) });
             self.draw_lists(e, s, &s.late, false);
             self.draw_impostors(e, s, &s.late, &self.imp_draw, true);
-            if !outline {
+            if !outline && !plants {
                 self.draw_blend(e, s);
                 self.draw_particles(e, s, parts);
             }
@@ -2146,10 +2279,27 @@ impl Renderer {
             e.timestamp(ts, base + 12);
             e.timestamp(ts, base + 13);
         }
+        // (GAME2 engine wave 1) the plants, placed against this frame's pyramid
+        self.plant_stamp(e, ts, base, 0);
+        if plants {
+            self.plant_place_now(e, s, pyramid);
+            self.plant_stamp(e, ts, base, 1);
+            let k = 1 + pyramid.is_some() as usize;
+            e.begin_render(&RenderPassDesc { color: &[cat(k)], depth: Some(dat(k)) });
+            self.draw_plants(e, s, look::Variant::Plain, false);
+            if !outline {
+                self.draw_blend(e, s);
+                self.draw_particles(e, s, parts);
+            }
+            e.end_render();
+        } else {
+            self.plant_stamp(e, ts, base, 1);
+        }
+        self.plant_stamp(e, ts, base, 2);
         // (G7f) the outline over the opaque image (the depth buffer read in Layout::Sampled), then the blended instances and the
         // particles in a pass of their own (it takes the depth buffer back for their depth test and ends as the caller said)
         if let Some(g) = outline_group {
-            let k = 1 + pyramid.is_some() as usize;
+            let k = 1 + pyramid.is_some() as usize + plants as usize;
             e.begin_render(&RenderPassDesc { color: &[cat(k)], depth: None });
             e.set_render_pipeline(&self.post.outline);
             e.set_bind_group(0, g);
@@ -2158,6 +2308,16 @@ impl Renderer {
             e.begin_render(&RenderPassDesc { color: &[cat(k + 1)], depth: Some(dat(k)) });
             self.draw_blend(e, s);
             self.draw_particles(e, s, parts);
+            e.end_render();
+        }
+        // (engine wave 1) the smoke: its layer, then over the picture, its streaks with it
+        if let Some(n) = &smoke {
+            self.smoke_layer(e, n);
+            e.begin_render(&RenderPassDesc { color: &[cat(n_color - 1)], depth: None });
+            self.smoke_over(e, n, false);
+            self.smoke_sparks(e, n, false);
+            e.end_render();
+            e.begin_render(&RenderPassDesc { color: &[], depth: Some(dat(n_depth - 1)) });
             e.end_render();
         }
         // (G7f) FXAA from the scene's image into the target (it covers every pixel)
@@ -2360,6 +2520,13 @@ impl Renderer {
         let Some(g) = &p.render else { return };
         // (GAME2 wave 2b) into the scene's image in linear light: hdr.rs's pipeline
         match (_s.look.variant, &self.look.post) {
+            // (engine wave 1) through the air
+            (Some(look::Variant::Hdr | look::Variant::Split), Some(_)) if _s.look.air.is_some() && self.look.air.is_some() => {
+                if let Some(a) = self.look.air.as_deref() {
+                    e.set_render_pipeline(&a.particles);
+                    e.set_bind_group(1, &a.over);
+                }
+            }
             (Some(look::Variant::Hdr | look::Variant::Split), Some(h)) => e.set_render_pipeline(&h.particles),
             _ => e.set_render_pipeline(&self.post.particles),
         }
@@ -2373,7 +2540,7 @@ impl Renderer {
     fn draw_blend<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene) {
         let (true, Some(pipe), Some(group), Some(b)) = (s.blend_on, &self.blend, &s.blend.render, &s.blocks) else { return };
         // (GAME2 wave 2b) look.wgsl's
-        let pipe = s.look.variant.and_then(|v| self.look.blend(v)).unwrap_or(pipe);
+        let pipe = s.look.variant.and_then(|v| self.look.blend(v, s.look.air.is_some())).unwrap_or(pipe);
         e.set_render_pipeline(pipe);
         e.set_bind_group(0, group);
         e.set_bind_group(1, &self.textures.group);

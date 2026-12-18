@@ -50,6 +50,7 @@ pub mod leben;
 /// the places in the town
 pub mod orte;
 /// the roads the traffic drives on
+pub mod munster;
 pub mod netz;
 /// the people of the town
 pub mod passanten;
@@ -65,6 +66,19 @@ pub mod spiel;
 pub mod umfeld;
 /// the traffic on the roads
 pub mod verkehr;
+/// (Munster) the tanks: their kinds, one of them, what a shell does to it, all of them against each other, their crews
+pub mod anhaenger;
+pub mod arten;
+pub mod bauart;
+pub mod beschuss;
+pub mod flug;
+pub mod flugplatz;
+pub mod jet;
+pub mod gefecht;
+pub mod panzer;
+pub mod panzer_ki;
+pub mod schleudersitz;
+pub mod waffen;
 /// lines on the ground by their length
 pub mod weg;
 /// the people's ways

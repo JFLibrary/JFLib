@@ -1,0 +1,29 @@
+// (Munster) Ein Feld Maschendrahtzaun, 2,5 m lang (entlang x), 2,2 m hoch: der Pfosten bei x = -1,25, das nächste Feld bringt den nächsten; oben
+// ein Ausleger nach +z mit drei Drähten.  ende=1: auch bei x = +1,25 ein Pfosten (das letzte Feld).
+//   modeltool zaun.jfs [--param ende=1] --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Zaun")
+mat.nimm(["draht", "zink", "sichtbeton"])
+let s = b.neu()
+let pfosten = fn(x) {
+  b.dazu(s, "fundament", "sichtbeton", geom.cylinder(0.13, 0.52, 10).move(x, -0.5, 0))
+  b.dazu(s, "pfosten", "zink", geom.cylinder(0.03, 1.93, 10).move(x, 0.02, 0))
+  b.dazu(s, "ausleger", "zink", geom.sweep(profile.rect(0.035, 0.035), [[x, 1.90, 0], [x, 1.97, 0.02], [x, 2.185, 0.235]]))
+}
+pfosten(-1.25)
+if params.get("ende", 0) != 0 { pfosten(1.25) }
+// das Geflecht: eine Karte 4 mm dick, 1,85 m hoch, und die Spanndrähte
+b.dazu(s, "geflecht", "draht", geom.box(2.5, 1.84, 0.004).move(0, 0.04, 0.032))
+let d = []
+for y in [0.05, 0.95, 1.87] { d.push(geom.cylinder(0.006, 2.5, 5).rotate_z(90).move(1.25, y, 0.035)) }
+for k in 0..3 { d.push(geom.cylinder(0.006, 2.5, 5).rotate_z(90).move(1.25, 2.00 + 0.085 * k, 0.055 + 0.083 * k)) }
+b.dazu(s, "spanndraht", "zink", geom.merge(d))
+b.fertig(s)
+model.allow("*", "*", 0.06)
+model.exempt(["spanndraht", "pfosten", "ausleger"], ["free_end", "floats"])
+model.budget(400)
+model.expect_fit()
+model.camera("vorn", [0.8, 1.6, 3.6], [0, 1.0, 0], 50, 1100, 1000)

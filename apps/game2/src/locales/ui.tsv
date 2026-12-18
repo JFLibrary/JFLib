@@ -260,3 +260,253 @@ Grüßen	Greet
 „Habe die Ehre.“	“Your servant, sir.”
 „Grüß Gott!“	“God bless you!”
 „Haben Sie eine Uhr, die Kuckuck ruft?“	“Have you got a clock that calls cuckoo?”
+In den Tiger steigen	Climb into the Tiger
+Fahrer	Driver
+Richtschütze	Gunner
+Kommandant	Commander
+8,8-cm-Kanone	8.8 cm gun
+Turm-MG	Turret MG
+Bug-MG	Bow MG
+bereit	ready
+leer	empty
+lädt, {} s	loading, {} s
+neuer Gurt, {} s	new belt, {} s
+Maus: umsehen und zielen  ·  rechte Maustaste: Bug-MG  ·  Mausrad: durch das Zielfernrohr des MGs  ·  E: aussteigen	Mouse: look and aim  ·  right mouse button: bow MG  ·  wheel: through the MG's own sight  ·  E: get out
+W A S D: Kanone richten  ·  linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom	W A S D: lay the gun  ·  left mouse button: gun  ·  right mouse button: turret MG  ·  wheel: zoom
+Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen	Mouse: look  ·  wheel: distance  ·  W A S D: drive  ·  E: get out
+In den Sherman steigen	Climb into the Sherman
+In den Leopard 2 steigen	Climb into the Leopard 2
+In den Abrams steigen	Climb into the Abrams
+76-mm-Kanone	76 mm gun
+120-mm-Kanone	120 mm gun
+zerstört	destroyed
+W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen	W A S D: drive  ·  mouse: look around  ·  E: get out
+Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu.	The fight begins. Climb into a tank, or watch.
+{}: ausgebrannt	{}: burnt out
+{}: außer Gefecht	{}: knocked out
+E: aussteigen  ·  R: alle Panzer neu aufstellen	E: get out  ·  R: put all tanks back
+Feuer! Die Besatzung löscht.	Fire! The crew is putting it out.
+Feuer! Nichts mehr zum Löschen da.	Fire! Nothing left to put it out with.
+Linke Kette gerissen	Left track broken
+Rechte Kette gerissen	Right track broken
+wird geflickt, {} s	being repaired, {} s
+{} ausgefallen	{} out of action
+Bereitschaftsmunition abgebrannt, Nachladen dauert länger	Ready ammunition burnt, loading takes longer
+Zum Flicken anhalten.	Stop to repair.
+G: Gefecht beginnen	G: begin the fight
+Gefecht: {} gegen {}  ·  R: alle neu aufstellen	Fight: {} against {}  ·  R: put all back
+Abgeprallt	Ricochet
+Nicht durchschlagen	Not penetrated
+Kette getroffen	Track hit
+Durchschlag	Penetration
+Wir sind getroffen	We are hit
+brennt aus	burns out
+außer Gefecht	knocked out
+Kette gerissen	track broken
+Motor	Engine
+Getriebe	Gearbox
+Kraftstofftank	Fuel tank
+Munition	Ammunition
+Turmdrehkranz	Turret ring
+Kanone	Gun
+Zieloptik	Gun sight
+Splitter	Blast
+Sprenggranate	HE shell
+125-mm-Kanone	125 mm gun
+155-mm-Haubitze	155 mm howitzer
+30-mm-Maschinenkanone	30 mm autocannon
+25-mm-Maschinenkanone	25 mm autocannon
+100-mm-Kanone	100 mm gun
+2 x 35-mm-Flak	2 x 35 mm AA guns
+35-mm-Flak	35 mm AA gun
+30-mm-Bordkanone	30 mm chin gun
+12,7-mm-Bordkanone	12.7 mm chin gun
+12,7-mm-MG	12.7 mm MG
+MG5	MG5
+Raketen	Rockets
+Spike	Spike
+TOW	TOW
+HOT 3	HOT 3
+Hellfire	Hellfire
+Ataka	Ataka
+Wichr	Vikhr
+Schturm	Shturm
+Rotorkopf	Rotor head
+Heckrotor	Tail rotor
+Cockpit	Cockpit
+Ka-52	Ka-52
+In die Ka-52 steigen	Get into the Ka-52
+Erst landen.	Land first.
+Pilot	Pilot
+Waffenoffizier	Weapons officer
+Von außen	From outside
+Rotor berührt etwas!	Rotor strike!
+Kein Antrieb! Kurz über dem Boden hochziehen.	No power! Pull up just above the ground.
+Heckrotor ausgefallen! Schnell fliegen oder landen.	Tail rotor lost! Fly fast or land.
+Sinkt zu schnell!	Sinking too fast!
+Höher geht es nicht.	No higher than this.
+Der Rotor läuft hoch.	The rotor runs up.
+Leertaste: abheben	Space: take off
+Ziel erfasst	Target locked
+erfasst ...	locking ...
+W A S D: Visier  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  Leertaste, Umschalt: steigen, sinken	W A S D: sight  ·  left mouse button: fire  ·  wheel: zoom  ·  Space, Shift: climb, sink
+W S: vor, zurück  ·  A D: drehen  ·  Leertaste: steigen  ·  Umschalt: sinken  ·  Maus: zielen  ·  linke Maustaste: Feuer  ·  E: aussteigen	W S: forward, back  ·  A D: turn  ·  Space: climb  ·  Shift: sink  ·  mouse: aim  ·  left mouse button: fire  ·  E: get out
+1 bis {}: Waffe	1 to {}: weapon
+T: Türen und Luken	T: doors and hatches
+{} Reifen platt	{} flat tyres
+Puma	Puma
+In den Puma steigen	Get into the Puma
+Truppenübungsplatz Munster	Munster training area
+Tageszeit	Time of day
+Morgen	Morning
+Mittag	Noon
+Abend	Evening
+Dämmerung	Dusk
+Wetter	Weather
+Klar	Clear
+Dunstig	Hazy
+Nebel	Fog
+Der Übungsplatz wird geladen …	Loading the training area …
+Das Gefecht ist vorbei: Blau hat gewonnen. R stellt alle wieder auf.	The fight is over: Blue has won. R sets everything up again.
+Das Gefecht ist vorbei: Rot hat gewonnen. R stellt alle wieder auf.	The fight is over: Red has won. R sets everything up again.
+Das Gefecht beginnt: Die anderen kommen von Norden.	The fight begins: the others come from the north.
+Alle Fahrzeuge stehen wieder auf dem Platz.	All vehicles are back on the park.
+Schießbahn 7	Range 7
+{} Treffer  ·  {} Punkte	{} hits  ·  {} points
+weitester Treffer: {} m	farthest hit: {} m
+Treffer auf {} m: +{}	Hit at {} m: +{}
+Boxer	Boxer
+In den Boxer steigen	Get into the Boxer
+{} m  ·  Flugzeit {} s	{} m  ·  time of flight {} s
+gerichtet	laid
+richtet ...	laying ...
+X: Nebel ({})	X: smoke ({})
+B: Feuerleitkarte	B: fire control map
+W S: das gewählte Gelenk  ·  A D: drehen  ·  1 bis 9: Gelenk wählen  ·  B: wieder fahren	W S: the joint chosen  ·  A D: turn  ·  1 to 9: choose a joint  ·  B: drive again
+B: am Arm arbeiten	B: work with the arm
+V: anhängen, abhängen	V: hook on, let go
+V: Brücke ablegen, aufnehmen	V: lay the bridge, take it up
+Abgehängt.	Let go.
+Angehängt. Langsam anfahren.	Hooked on. Pull away slowly.
+Zum Anhängen näher heranfahren.	Drive nearer to hook on.
+Das Seil ist gerissen.	The rope has snapped.
+Brücke aufgenommen.	The bridge is up again.
+Die Brücke liegt.	The bridge is down.
+T-90M	T-90M
+In den T-90M steigen	Get into the T-90M
+UH Tiger	UH Tiger
+In den UH Tiger steigen	Get into the UH Tiger
+Tigre HAD	Tigre HAD
+In den Tigre HAD steigen	Get into the Tigre HAD
+Wolf	Wolf
+In den Wolf steigen	Get into the Wolf
+Skyranger 35	Skyranger 35
+In den Skyranger steigen	Get into the Skyranger
+HMMWV	HMMWV
+In den HMMWV steigen	Get into the HMMWV
+AH-64E Apache	AH-64E Apache
+In den Apache steigen	Get into the Apache
+Die Brücke fährt aus …	The bridge is going out …
+Abgebrochen.	Cancelled.
+Zum Ablegen erst anhalten.	Stop before laying it.
+Der Arm fährt zur Brücke …	The arm is going out to the bridge …
+Zum Aufnehmen gerade und dicht vor ein Ende der Brücke fahren.	To take it up, drive straight and close up to one end of the bridge.
+Dort trägt nichts die Brücke.	Nothing there carries the bridge.
+Die Brücke liegt nicht auf: beide Enden brauchen festen Boden.	The bridge does not rest: both ends need firm ground.
+LKW HX	HX lorry
+In den LKW steigen	Get into the lorry
+Fertig: weiter geht es.	Done: on you go.
+Munition wird aufgefüllt …	Taking on ammunition …
+Die Besatzung des Bergepanzers repariert …	The recovery vehicle's crew is mending it …
+BMP-3	BMP-3
+In den BMP-3 steigen	Get into the BMP-3
+Mi-24	Mi-24
+In die Mi-24 steigen	Get into the Mi-24
+Mi-28N	Mi-28N
+In die Mi-28N steigen	Get into the Mi-28N
+Gepard	Gepard
+In den Gepard steigen	Get into the Gepard
+PzH 2000	PzH 2000
+In die PzH 2000 steigen	Get into the PzH 2000
+W A S D: Ziel verschieben  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  B: Karte schließen	W A S D: move the target  ·  left button: fire  ·  wheel: zoom  ·  B: close the map
+unter 20 m: erst aus der Nähe zu entdecken	below 20 m: hard to find from afar
+Dachs	Dachs
+In den Dachs steigen	Get into the Dachs
+Büffel	Büffel
+In den Büffel steigen	Get into the Büffel
+Bradley	Bradley
+In den Bradley steigen	Get into the Bradley
+Bild auf, Bild ab: anderes Fahrzeug	Page Up, Page Down: another vehicle
+Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.	Page Down: straight into a vehicle, again: into the next one.  Or walk there and get in with E.
+T-64BV	T-64BV
+In den T-64BV steigen	Get into the T-64BV
+Leguan	Leguan
+In den Leguan steigen	Get into the Leguan
+Schild	Blade
+Drehkranz	Slewing ring
+Ausleger	Boom
+Teleskop	Telescope
+Löffel	Bucket
+Haken	Hook
+Feldhaubitze	Field howitzer
+An die Feldhaubitze treten	Step up to the field howitzer
+Angehängt.	Hitched.
+Zum Anhängen rückwärts an die Zugöse fahren.	Back up to the towing eye to hitch it.
+Zum Anhängen das Geschütz erst fahrbereit machen.	Make the gun ready to travel first, then hitch it.
+Zum Abhängen erst anhalten.	Stop before unhitching.
+Hier ist nichts zum Anhängen.	There is nothing to hitch here.
+Der Anhänger hat sich gelöst.	The trailer has come loose.
+Zum Feuern erst abhängen.	Unhitch it before firing.
+Erst in Stellung gehen: T.	Set the gun up first: T.
+Noch nicht in Stellung.	Not set up yet.
+In Stellung: Holme auseinander, Rohr nach vorn.	Setting up: legs apart, barrel to the front.
+Fahrbereit machen: Rohr nach hinten, Holme zusammen.	Packing up: barrel to the back, legs together.
+Geschütz anhängen	Hitch the gun
+Geschütz abhängen	Unhitch the gun
+Zugöse noch {} m hinter dem Haken	Towing eye {} m behind the hook
+Geschützführer	Gun leader
+am Haken	on the hook
+fahrbereit	ready to travel
+in Stellung	set up
+die Mannschaft arbeitet …	the crew is at work …
+Die Mannschaft dreht das Geschütz …	The crew turns the gun …
+V: abhängen  ·  Maus: umsehen  ·  E: weggehen  ·  Bild auf, Bild ab: anderes Fahrzeug	V: unhitch  ·  mouse: look around  ·  E: step away  ·  Page Up, Page Down: another vehicle
+W A S D: Rohr richten  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  B: Feuerleitkarte	W A S D: lay the barrel  ·  left mouse button: fire  ·  wheel: zoom  ·  B: fire control map
+B: Feuerleitkarte  ·  A D: das Geschütz drehen  ·  T: fahrbereit machen  ·  Maus: umsehen  ·  E: weggehen	B: fire control map  ·  A D: turn the gun  ·  T: make ready to travel  ·  mouse: look around  ·  E: step away
+T: in Stellung gehen  ·  A D: das Geschütz drehen  ·  Maus: umsehen  ·  E: weggehen  ·  der Lkw hängt es mit V an	T: set up  ·  A D: turn the gun  ·  mouse: look around  ·  E: step away  ·  the lorry hitches it with V
+Maus: umsehen  ·  E: weggehen	mouse: look around  ·  E: step away
+nicht in Stellung	not set up
+In den Eurofighter steigen	Get into the Eurofighter
+Eurofighter	Eurofighter
+Noch einmal E: Schleudersitz.	E once more: ejection seat.
+Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.
+Gut gelandet.	Landed safely.
+Gut gelandet. Ein Hubschrauber hat Sie zum Flugplatz zurückgebracht.	Landed safely. A helicopter has brought you back to the airfield.
+27-mm-Bordkanone	27 mm cannon
+IRIS-T	IRIS-T
+Meteor	Meteor
+Brimstone	Brimstone
+Lenkbombe 227 kg	Guided bomb 227 kg
+Tragfläche	Wing
+Ruder	Control surfaces
+Täuschkörper	Flares
+Anflughilfe	Landing aid
+Bahn {}  ·  {} km	Runway {}  ·  {} km
+Boden {} m	Ground {} m
+Bremsschirm	Braking parachute
+Fahrwerk	Landing gear
+Flugplatz {} km	Airfield {} km
+Luftbremse	Airbrake
+Nachbrenner	Afterburner
+Hochziehen!	Pull up!
+Beide Triebwerke aus! Gleiten und landen, oder zweimal E.	Both engines out! Glide and land, or press E twice.
+Flügel verloren! Zweimal E: Schleudersitz.	Wing lost! Press E twice: ejection seat.
+Rand des Luftraums: Das Flugzeug dreht um.	Edge of the airspace: the aircraft turns back.
+Zu langsam! Schub geben, Nase senken.	Too slow! Add thrust, lower the nose.
+Fahrwerk! Taste T.	Landing gear! Press T.
+Ein Triebwerk ausgefallen.	One engine out.
+Die Triebwerke laufen hoch.	The engines spool up.
+Maus hoch: abheben	Mouse up: take off
+V: Bremsschirm  ·  Leertaste: bremsen	V: braking parachute  ·  Space: brake
+W: Schub  ·  A D oder Maus: lenken  ·  die Startbahn liegt im Westen	W: thrust  ·  A D or mouse: steer  ·  the runway lies to the west
+Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  linke Maustaste: Feuer  ·  rechte: umsehen  ·  T: Fahrwerk, Haube  ·  B: Anflughilfe  ·  V: Bremsschirm  ·  E: aussteigen	Mouse: where it flies  ·  W S: thrust  ·  A D: roll  ·  Space: brake  ·  left mouse button: fire  ·  right: look round  ·  T: gear, canopy  ·  B: landing aid  ·  V: braking parachute  ·  E: get out

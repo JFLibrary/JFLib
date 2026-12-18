@@ -1,0 +1,41 @@
+// (Munster) Die Materialien nur der Mi-28N: oben Graugrün mit braunen Flecken, unten ein helles Graublau wie bei der Ka-52; Scheiben, Cockpit, Rotor, Waffen,
+// Reifen; und was nach dem Absturz davon bleibt.  Das Übrige: panzer_material.jfs.
+let _defs = [
+  ["mi_28n_tarn", {texture: "camo_nato", color: "#56604f", color2: "#5c5342", tile: 7.5, wear: 0.34, seed: 144}],
+  ["mi_28n_lack", {texture: "armor_paint", color: "#55604f", tile: 2.0, wear: 0.32, seed: 501}],            // Kleinteile, Pylone, Beschläge
+  ["mi_28n_bauch_lack", {texture: "armor_paint", color: "#8597a0", tile: 2.6, wear: 0.34, seed: 502}],
+  ["mi_28n_waffe_lack", {texture: "armor_paint", color: "#5f6655", tile: 1.6, wear: 0.36, seed: 503}],      // Behälter und Startrohre
+  ["mi_28n_flugkoerper", {texture: "paint", color: "#565c4f", tile: 0.6, wear: 0.3, seed: 504}],
+  ["mi_28n_radom", {texture: "paint", color: "#767b76", tile: 1.2, wear: 0.28, seed: 505}],                 // das Radom der Nase, die Kugel des Radars
+  ["mi_28n_blatt", {texture: "armor_paint", color: "#35393b", tile: 1.9, wear: 0.34, seed: 506}],
+  ["mi_28n_nase", {texture: "zinc", color: "#71747a", tile: 0.5, wear: 0.6, seed: 507}],                    // der Erosionsschutz der Blätter
+  ["mi_28n_gelb", {texture: "paint", color: "#d0a83c", tile: 0.6, wear: 0.4, seed: 508}],
+  ["mi_28n_weiss", {texture: "paint", color: "#dedcd2", tile: 0.6, wear: 0.4, seed: 509}],
+  ["mi_28n_kopf", {texture: "cast_iron", color: "#4a4d4c", tile: 0.4, wear: 0.35, seed: 510}],              // Rotorkopf, Fahrwerk, Beschläge
+  ["mi_28n_blank", {texture: "zinc", color: "#a1a5a6", tile: 0.4, wear: 0.3, roughness: 0.32, seed: 511}],
+  ["mi_28n_rohr", {texture: "cast_iron", color: "#373736", tile: 0.4, wear: 0.4, seed: 512}],
+  ["mi_28n_scheibe", {color: "#9db0ad", roughness: 0.05, alpha: 0.26}],
+  ["mi_28n_sprung", {color: "#e4ecec", roughness: 0.5, alpha: 0.55}],
+  ["mi_28n_gummi", {color: "#1d1d1c", roughness: 0.9}],
+  ["mi_28n_innen", {texture: "paint", color: "#40464a", tile: 0.7, wear: 0.3, seed: 513}],
+  ["mi_28n_grundierung", {texture: "paint", color: "#5c634c", tile: 0.9, wear: 0.4, seed: 514}],            // Spanten und das Innere der Bleche
+  ["mi_28n_tafel", {texture: "paint", color: "#1f2224", tile: 0.6, wear: 0.2, seed: 515}],
+  ["mi_28n_schirm", {color: "#0f1d1e", roughness: 0.12}],
+  ["mi_28n_bild", {color: "#86d8a4", roughness: 0.5}],
+  ["mi_28n_polster", {texture: "linen", color: "#4a4e3d", tile: 0.3, wear: 0.4, count: 48, seed: 516}],
+  ["mi_28n_gurt", {texture: "linen", color: "#837f64", tile: 0.2, wear: 0.3, count: 40, seed: 517}],
+  ["mi_28n_hitze", {texture: "cast_iron", color: "#433d38", tile: 0.6, wear: 0.42, seed: 518}],             // der Auspuff
+  ["mi_28n_gruen", {color: "#2f8a4a", roughness: 0.2}],
+  ["mi_28n_orange", {color: "#c8601c", roughness: 0.4}],
+  ["mi_28n_fenster", {color: "#4a382c", roughness: 0.07, metallic: 0.45}],                                  // das bedampfte Fenster des Wärmebilds
+  // ---- nach dem Absturz
+  ["mi_28n_blech", {texture: "zinc", color: "#72746d", tile: 0.6, wear: 0.9, roughness: 0.5, seed: 519}],   // gerissenes, blankes Aluminium
+  ["mi_28n_angebrannt_tarn", {texture: "burnt", color: "#4f5a49", color2: "#63533e", tile: 2.8, wear: 0.24, seed: 520}],
+  ["mi_28n_bauch_angebrannt_lack", {texture: "burnt", color: "#8294a0", color2: "#6f7f88", tile: 2.6, wear: 0.26, seed: 521}],
+  ["mi_28n_verkohlt_lack", {texture: "burnt", color: "#3f463a", color2: "#443a2e", tile: 1.9, wear: 0.32, seed: 522}],
+  ["mi_28n_gerippe_brand", {texture: "burnt", color: "#7c776d", color2: "#6b665d", tile: 1.0, wear: 0.06, seed: 523}],
+  ["mi_28n_alu", {texture: "zinc", color: "#797771", tile: 0.6, wear: 1.0, roughness: 0.6, seed: 524}],     // geschmolzen und erstarrt
+  ["mi_28n_kohle", {texture: "burnt", color: "#1c1a18", color2: "#100f0e", tile: 0.8, wear: 0.0, seed: 525}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

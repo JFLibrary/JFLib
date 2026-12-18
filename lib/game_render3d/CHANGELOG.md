@@ -18,6 +18,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (game 2 before wave 5, S31) `CellScene::set_free_uploaded(on)` and `CellScene::release_meshes(&mut Streamer)`: a texture's file goes once it is up, the meshes of the cells in the scene leave the CPU (a cell shown again reads its file anew); off by default
 - (game 2 before wave 5, S33) `CellScene::set_state`, `replace_world` and `swap`: a world baked anew while it is drawn -- textures and materials the new pack still has stay on the GPU under their new numbers, a changed cell takes the old one's place in one update once its textures, levels and meshes are up; `swapping()`, `held()`
 - (game 2 wave 5) `horizon::Horizon`: a streamed world near and far -- full detail in small cells around the eye, stand-ins for everything, all of them always there; a near cell and its stand-in change places within one frame, out of the camera's view or once it is near (`Eye`, `before`, `after`, `set_proxies`: stand-ins that cast into the last cascade). `CellScene::set_hold`, `complete`, `let_in` (cells wait for their moment), `set_out`, `set_role`, `set_views`, `placing`
+- (game 2 engine wave 1) `CellScene::set_far_casters(on)`: the meshes of a world of stand-ins cast render3d's far shadows; `Horizon` keeps such stand-ins in the scene where a near cell stands in their place
 
 ## [0.2.2] - 2026-12-02
 

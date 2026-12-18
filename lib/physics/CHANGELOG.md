@@ -17,6 +17,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (game 2 wave 3a) `active_edge_flags` and `TriMesh::with_edge_flags`: a mesh cut into pieces keeps the active edges of the whole surface, so a character meets a cell border like an edge inside one mesh
 - (game 2 after wave 4) `TriMesh::with_tree` and `TriMesh::tree_order`: a mesh from the tree a build made, checked in linear time instead of built (the same mesh bit for bit); `TriMesh` derives `PartialEq`
 - (game 2 wave 5) `Simulation::set_moved(id, from, to)`: a kinematic body set to a place together with the motion of its last tick (a loaded save: what stands on it is carried on as before)
+- (game 2 engine wave 1) `TriMesh::from_heights(nx, nz, spacing, heights)` and `from_heights_with`: a ground as a grid of heights, a second inner form of the mesh without a tree or stored triangles (`HeightGrid`, `TriMesh::heights`, `MAX_GRID`) that answers every query bit for bit as the equal mesh does; `World::set_heights` and `Simulation::set_heights` change a rectangle of it while the simulation runs. A 2.5 km land of 2 m is ready in 2.5 ms and 6.6 MB (as meshes 4 s and 182 MB)
+
+### Changed
+
+- A ray that meets two triangles of a `TriMesh` at the very same distance reports the one with the lower index, whatever the order of the tree
 
 ## [0.2.2] - 2026-12-02
 

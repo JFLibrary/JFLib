@@ -1,0 +1,234 @@
+// (Munster) Was den T-64BV ausmacht, einmal für Wanne, Turm und Wracks: der Anstrich aus Kästchen (drei Farben), der Reaktivkasten und wie er
+// auf seinem Platz sitzt, die Form des gegossenen Turms (ein flachgedrücktes Ei) als Funktionen: wo seine Haut ist.
+
+let M = import("t_64bv_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let teil = wz.teil
+let kiste = wz.kiste
+
+let GRUEN = "t_64bv_gruen_lack"
+let SAND = "t_64bv_sand_lack"
+let SCHWARZ = "t_64bv_schwarz_lack"
+let TEILE = "t_64bv_teile_lack"
+let FARBEN = [GRUEN, SAND, SCHWARZ]
+let NAMEN = [" gruen", " sand", " schwarz"]       // ganze Stücke, nach ihrer Farbe gesammelt
+let FELDER = [" feld a", " feld b", " feld c"]     // eine Fläche, in Felder geteilt: die drei zusammen sind geschlossen (flaechen)
+
+// ---- der Anstrich
+
+fn _wurf(a, b) { let h = math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return h - math.floor(h) - 0.5 }
+/// die Farbe an einem Punkt: 0 grün, 1 Sand, 2 schwarz; große Flecken mit Rändern aus Kästchen
+fn farbe(p) {
+  let u = p.z
+  let v = p.y + 0.62 * p.x
+  let a = math.floor(u / 0.14)
+  let b = math.floor(v / 0.14)
+  let sand = math.sin(u * 2.7 + v * 1.9 + 0.9) + math.sin(v * 4.4 - u * 2.0 + 2.2) + 0.6 * math.sin(u * 6.1 + 1.0) + 1.25 * _wurf(a, b)
+  if sand > 0.66 { return 1 }
+  let schwarz = math.sin(u * 3.9 - v * 3.3 + 4.3) + 0.8 * math.sin(v * 5.0 + u * 2.1 + 0.5) + 1.3 * _wurf(a + 31, b + 17)
+  return schwarz > 0.98 ? 2 : 0
+}
+/// die Farbe eines ganzen Stücks: die an seiner Mitte
+fn farbe_von(m) { return farbe(m.bounds().center) }
+
+/// eine Liste von Stücken, nach ihrer Farbe gesammelt -> ein Teil je Farbe
+fn bunt(liste, name) {
+  let l = [[], [], []]
+  for m in liste { l[farbe_von(m)].push(m) }
+  return [teil(geom.merge(l[k]), FARBEN[k], name + NAMEN[k]) for k in 0..3 if len(l[k]) > 0]
+}
+/// ein Käfig in drei Farben, jede Fläche nach ihrer Mitte -> bis zu drei Teile; glatt: so viel Grad gelten als Rundung (0: die Normalen des Käfigs);
+/// wahl, farben: ein anderes Muster (die Nummer der Farbe an einem Punkt) und andere Materialien (die Wracks)
+fn felder(c, name, glatt = 25, wahl = farbe, farben = FARBEN) {
+  let l = [[], [], []]
+  for i in 0..c.faces { l[wahl(c.face_center(i))].push(i) }
+  let da = [k for k in 0..3 if len(l[k]) > 0]
+  let fertig = fn(m) { return glatt > 0 ? m.smooth(glatt).uv(1) : m.uv(1) }
+  if len(da) == 1 { return [teil(fertig(c.mesh(0)), farben[da[0]], name)] }
+  let q = c
+  for k in da { q = q.tag(l[k], FELDER[k]) }
+  return [teil(fertig(q.mesh(0, FELDER[k])), farben[k], name + FELDER[k]) for k in da]
+}
+/// der Name ohne das Feld am Ende, oder ""
+fn _stamm(n) { for e in FELDER { if n.ends_with(e) { return n.replace(e, "") } }; return "" }
+/// sagt dem Werkzeug, welche Teile zusammen eine geschlossene Fläche sind, und gibt die Liste zurück
+fn flaechen(liste) {
+  let da = {}
+  for t in liste { let n = _stamm(t.name); if n != "" { if !da.has(n) { da[n] = [] }; da[n].push(t.name) } }
+  for n in da.keys() { if len(da[n]) > 1 { model.surface(da[n]) } }
+  return liste
+}
+/// gleichnamige Teile desselben Materials zu einem
+fn sammeln(liste) {
+  let l = {}
+  for p in liste {
+    let k = p.name + "|" + p.mat
+    if !l.has(k) { l[k] = {n: p.name, mat: p.mat, m: []} }
+    l[k].m.push(p.m)
+  }
+  return [teil(len(q.m) == 1 ? q.m[0] : geom.merge(q.m), q.mat, q.n) for q in l.values()]
+}
+
+fn aussen(c) { return c.mesh(0).check().outward ? c : c.flip() }
+let FELD = 0.130
+fn _n(l, feld = FELD) { return math.max(1, int(math.round(math.abs(l) / feld))) }
+/// ein Quader als Käfig in Feldern, die obere Kante um f gefast
+fn kasten(x0, y0, z0, x1, y1, z1, f = 0.012, feld = FELD) {
+  let nx = _n(x1 - x0, feld)
+  let nz = _n(z1 - z0, feld)
+  let ny = _n(y1 - y0, feld)
+  let ring = fn(y, e) {
+    let l = []
+    for i in 0..nx { l.push([x0 + e + (x1 - x0 - 2 * e) * i / nx, y, z0 + e]) }
+    for i in 0..nz { l.push([x1 - e, y, z0 + e + (z1 - z0 - 2 * e) * i / nz]) }
+    for i in 0..nx { l.push([x1 - e - (x1 - x0 - 2 * e) * i / nx, y, z1 - e]) }
+    for i in 0..nz { l.push([x0 + e, y, z1 - e - (z1 - z0 - 2 * e) * i / nz]) }
+    return l
+  }
+  let r = [ring(y0, 0.0)]
+  for k in 1..ny + 1 { r.push(ring(y0 + (y1 - f - y0) * k / ny, 0.0)) }
+  r.push(ring(y1, f))
+  return aussen(cage.loft(r, true, "pole", {grid: nx}))
+}
+/// ein Blech der Dicke d entlang eines Wegs [[z, y], ...] von x0 bis x1, in Feldern; der Weg läuft auf der Oberseite
+fn blechkaefig(weg, d, x0, x1, feld = FELD) {
+  let w = [weg[0]]
+  for i in 1..len(weg) {
+    let n = _n(vec.dist(weg[i], weg[i - 1]), feld)
+    for k in 1..n + 1 { w.push(vec.lerp(weg[i - 1], weg[i], 1.0 * k / n)) }
+  }
+  let nx = _n(x1 - x0, feld)
+  return aussen(cage.loft([[[x0 + (x1 - x0) * i / nx, p[1], p[0]] for i in 0..nx + 1] for p in w], false).solidify(d, 10))
+}
+
+/// Farbe auf einer grünen Fläche: die Felder eines Blatts (cage.sheet an seinem Platz), die Sand oder schwarz sind, als hauchdünne Platten -> Teile
+fn auftrag(c, name) {
+  let l = [[], [], []]
+  for i in 0..c.faces { l[farbe(c.face_center(i))].push(i) }
+  return [teil(aussen(c.keep(l[k]).offset(0.0026).solidify(0.0034)).mesh(0).flat().uv(1), FARBEN[k], name + NAMEN[k]) for k in [1, 2] if len(l[k]) > 0]
+}
+
+// ---- der Reaktivkasten (Kontakt-1): 31 x 15 x 7 cm, auf y = 0, die lange Seite entlang x; oben zwei Muttern, an einer Schmalseite die Schweißlippe
+let ZL = 0.306
+let ZB = 0.148
+let ZH = 0.068
+fn ziegel() {
+  return geom.merge(kiste(-ZL / 2, 0.0, -ZB / 2, ZL / 2, ZH, ZB / 2).bevel(0.009, 1),
+    wz.schraube(0.013, 0.013).move(-0.083, ZH - 0.002, 0), wz.schraube(0.013, 0.013).move(0.083, ZH - 0.002, 0),
+    kiste(-0.048, ZH - 0.002, -0.030, 0.048, ZH + 0.004, 0.030))
+}
+/// wo einer fehlt: seine zwei Bolzen
+fn bolzen() { return geom.merge([geom.cylinder(0.008, 0.032, 6).move(x, -0.003, 0) for x in [-0.083, 0.083]]) }
+
+// ---- der Turm: waagerechte Schnitte [Höhe, halbe Breite, vorn, hinten]; jeder ein rundliches Viereck, hinten schmaler.  Vorn in der Mitte ist der
+// Schlitz der Kanone: bis zur Höhe SO ist die Haut dort bis SZ zurückgesetzt
+let RINGE = [[0.020, 1.100, 1.090, 1.110], [0.070, 1.190, 1.210, 1.220], [0.180, 1.235, 1.300, 1.300], [0.310, 1.225, 1.300, 1.310], [0.430, 1.155, 1.220, 1.250],
+  [0.528, 1.045, 1.085, 1.145], [0.529, 1.045, 1.085, 1.145], [0.610, 0.915, 0.900, 1.010], [0.672, 0.770, 0.680, 0.860], [0.712, 0.610, 0.450, 0.690]]
+let ROND = 2.25
+let SX = 0.335
+let SZ = 0.790
+let SO = 0.5285
+let KAPPE = 0.028
+
+fn _pot(c, e) { return c < 0 ? -math.pow(-c, e) : math.pow(c, e) }
+/// der Punkt [x, z] eines Schnitts beim Winkel a (Grad; 0 vorn, 90 links, 180 hinten)
+fn schnitt(W, F, R, a, e = ROND) {
+  let c = math.cos_deg(a)
+  let z = (c > 0 ? F : R) * _pot(c, 2 / e)
+  let x = W * _pot(math.sin_deg(a), 2 / e)
+  return [z < 0 ? x * (1 - 0.13 * (z / R) * (z / R)) : x, z]
+}
+/// der Schnitt auf der Höhe y (zwischen den Ringen)
+fn ring_bei(y) {
+  let i = 1
+  while i < len(RINGE) - 1 && y > RINGE[i][0] { i += 1 }
+  let a = RINGE[i - 1]
+  let b = RINGE[i]
+  let u = math.clamp((y - a[0]) / (b[0] - a[0]), 0, 1)
+  return [a[k] + (b[k] - a[k]) * u for k in 0..4]
+}
+/// der Punkt der Haut beim Winkel a auf der Höhe y, so weit davor (hoch)
+fn haut(a, y, hoch = 0.0) {
+  let p = fn(aa, yy) { let r = ring_bei(yy); let q = schnitt(r[1], r[2], r[3], aa); return vec(q[0], yy, q[1]) }
+  let o = p(a, y)
+  if hoch == 0.0 { return o }
+  let n = (p(a + 0.5, y) - p(a - 0.5, y)).cross(p(a, y + 0.01) - p(a, y - 0.01)).normalized()
+  if n.x * o.x + n.z * o.z < 0 { n = -n }
+  return o + n * hoch
+}
+/// wohin die Haut beim Winkel a auf der Höhe y zeigt: Gier (Grad), und wie steil sie steht (Grad zur Waagerechten, 90 senkrecht)
+fn richtung(a, y) {
+  let d = haut(a, y, 1.0) - haut(a, y)
+  return [math.atan2(d.x, d.z) * 180 / math.pi, 90 - math.asin(math.clamp(d.y, -1, 1)) * 180 / math.pi]
+}
+/// so hoch ist der Turm über (x, z); außerhalb seines Grundrisses 0
+fn dach(x, z) {
+  let drin = fn(y) {
+    let r = ring_bei(y)
+    let e = ROND
+    let q = z < 0 ? 1 - 0.13 * (z / r[3]) * (z / r[3]) : 1.0
+    return math.pow(math.abs(x) / (r[1] * q), e) + math.pow(math.abs(z) / (z > 0 ? r[2] : r[3]), e) < 1.0
+  }
+  let n = len(RINGE)
+  if drin(RINGE[n - 1][0]) {
+    // (über dem letzten Schnitt die flache Kappe)
+    let r = RINGE[n - 1]
+    let d = math.pow(math.abs(x) / r[1], 2) + math.pow(math.abs(z) / (z > 0 ? r[2] : r[3]), 2)
+    return r[0] + KAPPE * math.max(0.0, 1 - d)
+  }
+  let lo = 0.31
+  let hi = RINGE[n - 1][0]
+  for k in 0..22 { let m = (lo + hi) / 2; if drin(m) { lo = m } else { hi = m } }
+  return lo
+}
+/// der Körper des Turms als Käfig in Feldern; offen: ohne Boden
+fn turmkaefig(offen = false) {
+  let ringe = []
+  let start = 0
+  for r in RINGE {
+    let tief = r[0] < SO
+    let sx = math.min(SX, r[1] * 0.30)
+    let zf = fn(x) { return r[2] * math.pow(1 - math.pow(x / r[1], ROND), 1 / ROND) }
+    let l = []
+    l.push([0.0, r[0], tief ? SZ : zf(0.0)])
+    l.push([sx * 0.5, r[0], tief ? SZ : zf(sx * 0.5)])
+    l.push([sx - 0.010, r[0], tief ? SZ : zf(sx - 0.010)])
+    l.push([sx, r[0], zf(sx)])
+    for k in 0..20 { let p = schnitt(r[1], r[2], r[3], 25.0 + 7.75 * k); l.push([p[0], r[0], p[1]]) }
+    let p = schnitt(r[1], r[2], r[3], 180.0)
+    let h = l + [[0.0, r[0], p[1]]]
+    for k in 1..24 { let q = l[24 - k]; h.push([-q[0], q[1], q[2]]) }
+    // (der erste Punkt ist eine Ecke des Gitters im Dach)
+    ringe.push([h[(i + 6) % 48] for i in 0..48])
+  }
+  let c = cage.loft(ringe, true, offen ? "none" : "pole", {grid: 12, bulge: KAPPE / 0.65})
+  return offen ? c : aussen(c)
+}
+
+// ---- die Bahnen der Reaktivkästen am Turm: ein Grundriss [x, z] um ihn herum, der Länge nach abgeschritten
+let BAHN_E = 2.15
+/// ein Platz auf der Bahn (F vorn, W seitlich), s Meter vom Rand des Schlitzes (x = x0) -> {x, z, gier}
+fn bahn(F, W, x0, s) {
+  let a = [x0, F * math.pow(1 - math.pow(x0 / W, BAHN_E), 1 / BAHN_E)]
+  let g = math.asin(math.pow(x0 / W, BAHN_E / 2)) * 180 / math.pi
+  let weit = 0.0
+  while g < 150 {
+    g += 1.0
+    let b = schnitt(W, F, F, g, BAHN_E)
+    if g > 90 { b = [W * math.sin_deg(90 + (g - 90) * 0.55), -F * math.sin_deg(g - 90)] }
+    let d = vec.dist(a, b)
+    if weit + d >= s {
+      let u = (s - weit) / d
+      let p = vec.lerp(a, b, u)
+      return {x: p[0], z: p[1], gier: math.atan2(a[1] - b[1], b[0] - a[0]) * 180 / math.pi}
+    }
+    weit += d
+    a = b
+  }
+  return {x: a[0], z: a[1], gier: 150}
+}
+// die Reihen am Turm von unten nach oben: so weit von der Spitze des Keils zurück (ihre Mitte), die Höhe, wie steil (Grad; über 90: nach unten)
+let KEIL_F = 1.530
+let KEIL_W = 1.440
+let KEIL_Y = 0.300
+let REIHEN = [[0.052, 0.244, 133], [0.047, 0.357, 52], [0.158, 0.468, 38], [0.291, 0.545, 22], [0.436, 0.590, 13]]

@@ -1,0 +1,55 @@
+// (Munster) Der leichte Geländewagen "Wolf", offen, mit dem MG auf dem Drehzapfen: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es
+// gibt (teile, zustand, turm, rohr, gelenk_..., auf, lenkung); dazu besatzung=N: die Figur des Spiels auf Platz N.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let jm = import("jeep_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("jeep_masse.jfs")
+let ka = import("jeep_karosse.jfs")
+let inn = import("jeep_innen.jfs")
+let fw = import("jeep_fahrwerk.jfs")
+let ge = import("jeep_gelenke.jfs")
+let wa = import("jeep_waffe.jfs")
+let wr = import("jeep_wrack.jfs")
+
+mat.all()
+pm.all()
+jm.all()
+
+fn wanne() {
+  let t = []
+  fw.unten(fn(m, mat, name) { t.push({m: m, mat: mat, name: "wanne ${name}"}) })
+  return ka.teile() + inn.teile() + t
+}
+
+let T = {wanne: wanne, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, antenne: ka.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: ge.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Geländewagen Wolf", {antrieb: "rad"})
+bau.kameras(M, 4.4)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("innen", [1.5, 2.5, -0.9], [0.1, 1.0, 0.2], 50)
+kam("fahrer", [0.36, 1.68, -0.17], [0.30, 1.40, 1.0], 70)
+kam("motor", [1.35, 2.05, 2.5], [0.0, 0.9, 1.2], 40)
+kam("heck", [-1.3, 1.9, -4.1], [0.0, 1.0, -1.8], 42)
+kam("waffe", [1.25, 2.45, 0.75], [0.0, 1.85, -0.45], 38)
+kam("waffe_r", [-1.1, 2.35, -1.5], [0.0, 1.9, -0.45], 38)
+kam("visier", [0.0, 2.074, -0.735], [0.0, 2.06, 2.0], 50)
+kam("unten", [1.9, 0.25, 3.6], [0.0, 0.5, 0.6], 46)
+kam("flanke_r", [-5.4, 1.5, 0.2], [0.0, 0.95, -0.1], 40)
+kam("daneben", [6.0, 1.9, 1.6], [4.2, 0.3, -0.6], 30)
+model.budget(700000)
+
+// ---- die Figur des Spiels auf einem Platz (besatzung=1 bis 4), wie das Spiel sie setzt (szene.rs, sitzen): die Hüfte auf INSASSEN, die Pose aus
+// ../spiel/fahrer.jfs.  Nur für die Bilder
+let nr = int(params.get("besatzung", 0))
+if nr > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[nr - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m, t.mat, t.name) }
+  fig.skin(f.skelett, "figur")
+  // (in dieser Pose liegt die Hüfte 0,9195 m über der Wurzel und 0,1954 m hinter ihr)
+  model.pose(f.skelett, D.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+  model.camera("platz", [p[0] + 2.2, p[1] + 0.35, p[2] + 0.35], [p[0], p[1] + 0.05, p[2] + 0.25], 40, 1600, 1000)
+  model.camera("platz_oben", [p[0] + 0.8, p[1] + 1.6, p[2] - 0.9], [p[0], p[1] + 0.1, p[2] + 0.3], 40, 1600, 1000)
+}

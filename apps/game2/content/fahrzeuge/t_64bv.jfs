@@ -1,0 +1,33 @@
+// (Munster) Der Kampfpanzer T-64BV als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand,
+// turm, rohr, daneben).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let tm = import("t_64bv_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("t_64bv_masse.jfs")
+let fo = import("t_64bv_form.jfs")
+let f = import("t_64bv_fahrwerk.jfs")
+let wa = import("t_64bv_wanne.jfs")
+let tu = import("t_64bv_turm.jfs")
+let wr = import("t_64bv_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+tm.all()
+
+// (der Anstrich aus Kästchen: bis zu drei Teile sind zusammen eine Fläche)
+let T = {wanne: fn() { return fo.flaechen(wa.wanne()) }, antenne: wa.antenne, turm: fn() { return fo.flaechen(tu.turm()) }, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke,
+  laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "T-64BV", {antrieb: "kette"})
+bau.kameras(M, 6.6)
+// dazu: der Keil am Turm, die Kuppel mit dem MG, das Heck; beim ausgebrannten der Kranz mit dem Karussell und der Turm, der daneben auf dem Dach liegt
+model.camera("keil", [2.4, 2.4, 3.6], [0.7, 1.8, 1.0], 40)
+model.camera("kuppel", [-2.0, 3.2, 2.4], [-0.4, 2.2, 0.0], 40)
+model.camera("heck", [3.2, 2.6, -4.4], [0.9, 1.3, -2.2], 40)
+model.camera("schacht", [0.6, 4.2, -1.6], [0.0, 1.0, 0.1], 40)
+model.camera("turm_liegt", [8.6, 3.2, -5.2], [3.4, 0.7, 0.2], 46)
+// (eine freie Kamera: --param ax=.. ay=.. az=.. zx=.. zy=.. zz=.. [fov=..])
+if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
+model.budget(700000)

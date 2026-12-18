@@ -1,0 +1,94 @@
+// (Munster) Leitstand der Schießbahn, 6 x 6 m, 11 m hoch: ein Schaft aus Sichtbeton mit Tür und Fensterschlitzen, oben ein Raum aus Glas mit
+// einem Balkon, der zur Bahn schaut (+z), Scheinwerfer, Lautsprecher, die rote Flagge, die sagt, dass geschossen wird.  Kasten in masse.jfs.
+//   modeltool leitstand.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Leitstand")
+mat.nimm(["sichtbeton", "stahl", "stahl_dunkel", "stahl_weiss", "stahl_rot", "zink", "blech_grau", "fensterrahmen", "fensterglas", "tuer", "leuchte", "farbe_rot", "platten", "holz"])
+let s = b.neu()
+b.dazu(s, "platte", "platten", kasten(-3, -0.5, -3, 3, 0.05, 3))
+// ---- der Schaft, 3,6 x 3,6 m
+let H = 8.15
+let z0 = -0.6       // (er steht hinten, der Raum kragt nach vorn aus)
+let sch = fn(um) { return fn(m) { return um(m).move(0, 0.05, z0) } }
+b.fassade(s, sch(b.vorn(1.8)), 3.6, H, 0.25, "sichtbeton", [{x: 0.0, y: 3.2, b: 0.5, h: 1.6, art: "fenster", fl: 1}, {x: 0.0, y: 0.0, b: 1.1, h: 2.2, art: "tuer"}])
+b.fassade(s, sch(b.hinten(-1.8)), 3.6, H, 0.25, "sichtbeton", [{x: 0.0, y: 2.0, b: 0.5, h: 1.6, art: "fenster", fl: 1}, {x: 0.0, y: 4.6, b: 0.5, h: 1.6, art: "fenster", fl: 1}])
+for q in [-1, 1] { b.fassade(s, sch(q > 0 ? b.links(1.8) : b.rechts(-1.8)), 3.1, H, 0.25, "sichtbeton", [{x: 0.0, y: 3.2, b: 0.5, h: 1.6, art: "fenster", fl: 1}]) }
+b.wandlampe(s, sch(b.vorn(1.8)), 0.0, 2.5)
+// ---- die Bodenplatte oben mit dem Balkon (vorn 1,2 m), vier Konsolen
+let Y = 0.05 + H
+b.dazu(s, "boden oben", "sichtbeton", kasten(-2.9, Y, -2.9, 2.9, Y + 0.25, 3.0))
+for q in [-1, 1] {
+  b.dazu(s, "konsole", "sichtbeton", geom.extrude([[1.2, Y], [1.2, Y - 1.2], [1.35, Y - 1.2], [2.7, Y - 0.25], [2.7, Y]], 0.3).rotate_y(-90).move(q * 1.45, 0, 0))
+}
+// ---- der Raum: Brüstung aus Blech, ringsum Scheiben, Pfosten
+let R0 = [-2.6, -2.6]
+let R1 = [2.6, 1.7]
+let F = Y + 0.25
+b.dazu(s, "bruestung", "blech_grau", geom.region([[[R0[0], -R1[1]], [R1[0], -R1[1]], [R1[0], -R0[1]], [R0[0], -R0[1]]], [[R0[0] + 0.12, -R1[1] + 0.12], [R1[0] - 0.12, -R1[1] + 0.12], [R1[0] - 0.12, -R0[1] - 0.12], [R0[0] + 0.12, -R0[1] - 0.12]]], 0.85).rotate_x(-90).move(0, F, 0))
+b.dazu(s, "bruestung bank", "zink", geom.region([[[R0[0] - 0.04, -R1[1] - 0.04], [R1[0] + 0.04, -R1[1] - 0.04], [R1[0] + 0.04, -R0[1] + 0.04], [R0[0] - 0.04, -R0[1] + 0.04]], [[R0[0] + 0.12, -R1[1] + 0.12], [R1[0] - 0.12, -R1[1] + 0.12], [R1[0] - 0.12, -R0[1] - 0.12], [R0[0] + 0.12, -R0[1] - 0.12]]], 0.03).rotate_x(-90).move(0, F + 0.85, 0))
+let G0 = F + 0.88
+let GH = 1.45
+let cz = (R0[1] + R1[1]) / 2
+for k in 0..4 {
+  let vorn = k % 2 == 0
+  let l = vorn ? 5.2 : 4.3
+  let t = vorn ? 2.15 : 2.6
+  let um = fn(m) { return m.rotate_y(90 * k).move(0, G0, cz) }
+  let fl = vorn ? 4 : 3
+  let c = [[[-l / 2 + (vorn ? 0.0 : 0.1), 0], [l / 2 - (vorn ? 0.0 : 0.1), 0], [l / 2 - (vorn ? 0.0 : 0.1), GH], [-l / 2 + (vorn ? 0.0 : 0.1), GH]]]
+  let bb = ((vorn ? l : l - 0.2) - 0.08 * (fl + 1)) / fl
+  for i in 0..fl {
+    let x = -(vorn ? l : l - 0.2) / 2 + 0.08 + bb / 2 + i * (bb + 0.08)
+    c.push([[x - bb / 2, 0.06], [x + bb / 2, 0.06], [x + bb / 2, GH - 0.06], [x - bb / 2, GH - 0.06]])
+  }
+  b.dazu(s, "raum rahmen", "stahl_weiss", um(geom.region(c, 0.10).move(0, 0, t - 0.10)))
+  b.dazu(s, "raum glas", "fensterglas", um(geom.box((vorn ? l : l - 0.2) - 0.1, GH - 0.08, 0.02).move(0, 0.04, t - 0.05)))
+}
+// ---- das Dach: weit vor, darunter Leuchten, darauf Antenne, Scheinwerfer, Sirene
+let D = G0 + GH
+b.dazu(s, "dach", "sichtbeton", kasten(-3.0, D, -3.0, 3.0, D + 0.16, 3.0))
+b.dazu(s, "dach blech", "zink", kasten(-3.04, D + 0.16, -3.04, 3.04, D + 0.21, 3.04))
+b.dazu(s, "lampe", "leuchte", geom.merge(kasten(-1.7, D - 0.05, 2.2, -0.5, D, 2.32), kasten(0.5, D - 0.05, 2.2, 1.7, D, 2.32)))
+b.dazu(s, "antenne", "stahl", geom.merge(geom.cylinder(0.025, 2.4, 8).move(-2.2, D + 0.21, -2.2), geom.cylinder(0.08, 0.03, 12).move(-2.2, D + 0.21, -2.2), geom.cylinder(0.018, 1.5, 8).move(-1.2, D + 0.21, -2.3), geom.cylinder(0.07, 0.03, 12).move(-1.2, D + 0.21, -2.3)))
+for x in [-2.5, 2.5] {
+  b.dazu(s, "scheinwerfer", "stahl_dunkel", geom.merge(kasten(x - 0.03, D + 0.21, 2.6, x + 0.03, D + 0.46, 2.66), kasten(x - 0.22, D + 0.40, 2.56, x + 0.22, D + 0.68, 2.76).rotate_x(0)))
+  b.dazu(s, "scheinwerfer glas", "leuchte", kasten(x - 0.19, D + 0.43, 2.76, x + 0.19, D + 0.65, 2.77))
+}
+// Lautsprecher: Trichter unter der Dachkante
+for x in [-2.75, 2.75] {
+  b.dazu(s, "lautsprecher", "stahl_weiss", geom.merge(geom.lathe([[0.0, 0.0], [0.07, 0.0], [0.07, 0.16], [0.11, 0.24], [0.21, 0.40], [0.19, 0.40], [0.09, 0.25], [0.0, 0.20]], 16).rotate_x(90).move(x * 0.92, D - 0.24, 2.45), kasten(x * 0.92 - 0.02, D - 0.22, 2.50, x * 0.92 + 0.02, D, 2.54)))
+}
+// ---- das Geländer des Balkons, Fernglas auf einem Stativ
+let g = []
+let P = [[-2.82, 1.78], [-2.82, 2.92], [-1.41, 2.92], [0.0, 2.92], [1.41, 2.92], [2.82, 2.92], [2.82, 1.78]]
+for p in P { g.push(geom.cylinder(0.022, 1.0, 8).move(p[0], F, p[1])) }
+for y in [0.35, 0.68, 1.0] { g.push(geom.sweep(profile.circle(y > 0.9 ? 0.024 : 0.016, 8), [[-2.82, F + y - 0.01, 1.70], [-2.82, F + y - 0.01, 2.92], [2.82, F + y - 0.01, 2.92], [2.82, F + y - 0.01, 1.70]])) }
+b.dazu(s, "gelaender", "stahl", geom.merge(g))
+b.dazu(s, "fernglas", "stahl_dunkel", geom.merge(geom.cylinder(0.035, 1.15, 10).move(1.0, F, 2.4), geom.cylinder(0.14, 0.02, 14).move(1.0, F, 2.4), kasten(0.93, F + 1.13, 2.36, 1.07, F + 1.21, 2.44), geom.cone(0.045, 0.34, 12, 0.032).rotate_x(-90).move(0.94, F + 1.24, 2.58), geom.cone(0.045, 0.34, 12, 0.032).rotate_x(-90).move(1.06, F + 1.24, 2.58)))
+// ---- die Flaggenstange an der Ecke, die rote Flagge im Wind (nach +x)
+b.dazu(s, "flaggenstange", "stahl_weiss", geom.merge(geom.cylinder(0.03, 3.2, 10).move(2.75, D + 0.21, -2.6), geom.sphere(0.05, 10, 6).move(2.75, D + 3.39, -2.6)))
+let fl = cage.box(1.5, 1.0, 0.02, 8, 3, 1).move(2.78 + 0.75, D + 2.28, -2.6)
+for k in 0..4 { fl = fl.soft_move([2.78 + 0.35 + 0.36 * k, D + 2.75 - 0.05 * k, -2.6], 0.5, [0, -0.03 * k, (k % 2 == 0 ? 0.20 : -0.22) * (0.6 + 0.2 * k)]) }
+b.dazu(s, "flagge", "farbe_rot", fl.mesh(0).smooth(50))
+// außen am Schaft: ein Kabelkanal, ein Schaltkasten, Steigeisen hinten
+b.dazu(s, "kabel", "stahl_weiss", geom.merge(kasten(-1.2, 0.05, 1.2, -1.08, Y, 1.26), kasten(-1.45, 0.9, 1.2, -0.85, 1.7, 1.42, 0.01)))
+let e = []
+for k in 0..21 { e.push(geom.sweep(profile.circle(0.014, 6), [[0.9, 0.6 + 0.36 * k, -2.4], [0.9, 0.6 + 0.36 * k, -2.55], [1.3, 0.6 + 0.36 * k, -2.55], [1.3, 0.6 + 0.36 * k, -2.4]])) }
+b.dazu(s, "steigeisen", "stahl", geom.merge(e))
+b.fertig(s)
+b.regeln()
+model.allow("raum*", "raum*", 0.06)
+model.allow("konsole", ["wand", "boden oben"], 0.16)
+model.allow("gelaender", ["gelaender", "bruestung*"], 0.12)
+model.allow(["antenne", "scheinwerfer", "lautsprecher", "fernglas", "flaggenstange", "kabel"], ["antenne", "scheinwerfer", "lautsprecher", "fernglas", "flaggenstange", "kabel"])
+model.allow("flagge", "flaggenstange", 0.03)
+model.exempt(["gelaender", "antenne", "flaggenstange", "steigeisen", "kabel"], ["free_end"])
+model.exempt(["bruestung*"], ["open"])
+model.budget(16000)
+model.expect_fit()
+model.camera("vorn", [7.5, 1.8, 17], [0, 6.0, 0], 55, 1300, 1300)
+model.camera("oben", [5.0, 12.0, 8.5], [0, 9.6, 0.4], 55, 1500, 1000)
+model.camera("hinten", [-9, 5.0, -12], [0, 5.4, 0], 52, 1300, 1300)

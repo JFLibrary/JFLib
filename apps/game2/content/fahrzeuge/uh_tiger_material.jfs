@@ -1,0 +1,41 @@
+// (Munster) Die Materialien des Tiger (UHT): der Dreifarb-Fleckentarn der NATO; dazu, was er mit dem französischen teilt (Scheiben, Cockpit, Rotor, Waffen,
+// Reifen), und was nach dem Absturz davon bleibt.  Der eigene Anstrich des französischen steht in tigre_had_material.jfs.  Das Übrige: panzer_material.jfs.
+let _eigene = [
+  ["uh_tiger_tarn", {texture: "camo_nato", color: "#4b543a", color2: "#574536", tile: 5.2, wear: 0.35, seed: 14}],
+  ["uh_tiger_lack", {texture: "armor_paint", color: "#4b543a", tile: 2.0, wear: 0.25, seed: 201}],           // Kleinteile, Pylone, Spritzflächen
+  ["uh_tiger_angebrannt_tarn", {texture: "burnt", color: "#4b543a", color2: "#574536", tile: 2.8, wear: 0.26, seed: 202}],
+  ["uh_tiger_verkohlt_lack", {texture: "burnt", color: "#3d4430", color2: "#3f3429", tile: 1.9, wear: 0.34, seed: 203}],
+]
+let _gemeinsame = [
+  ["uh_tiger_waffe_lack", {texture: "armor_paint", color: "#545a45", tile: 1.6, wear: 0.35, seed: 204}],     // Behälter und Starter
+  ["uh_tiger_flugkoerper", {texture: "paint", color: "#5d6150", tile: 0.6, wear: 0.3, seed: 205}],
+  ["uh_tiger_radom", {texture: "paint", color: "#34372f", tile: 0.9, wear: 0.25, seed: 206}],               // Antennen, Kappen
+  ["uh_tiger_blatt", {texture: "armor_paint", color: "#383b39", tile: 1.8, wear: 0.30, seed: 207}],
+  ["uh_tiger_nase", {texture: "zinc", color: "#74777a", tile: 0.5, wear: 0.6, seed: 208}],                  // der Erosionsschutz der Blätter
+  ["uh_tiger_gelb", {texture: "paint", color: "#cfae45", tile: 0.6, wear: 0.4, seed: 209}],
+  ["uh_tiger_weiss", {texture: "paint", color: "#e2e0d6", tile: 0.6, wear: 0.4, seed: 210}],
+  ["uh_tiger_kopf", {texture: "cast_iron", color: "#4a4d4c", tile: 0.4, wear: 0.35, seed: 211}],            // Rotorkopf, Fahrwerk, Beschläge
+  ["uh_tiger_stern", {texture: "armor_paint", color: "#3a3c38", tile: 0.7, wear: 0.15, seed: 212}],         // der Nabenstern aus Faserverbund
+  ["uh_tiger_blank", {texture: "zinc", color: "#a3a7a8", tile: 0.4, wear: 0.3, roughness: 0.32, seed: 213}],
+  ["uh_tiger_rohr", {texture: "cast_iron", color: "#3a3a39", tile: 0.4, wear: 0.4, seed: 214}],
+  ["uh_tiger_scheibe", {color: "#9fb2ac", roughness: 0.05, alpha: 0.26}],
+  ["uh_tiger_sprung", {color: "#e4ecec", roughness: 0.5, alpha: 0.55}],
+  ["uh_tiger_gummi", {color: "#1d1d1c", roughness: 0.9}],
+  ["uh_tiger_innen", {texture: "paint", color: "#3a3d3c", tile: 0.7, wear: 0.3, seed: 215}],
+  ["uh_tiger_tafel", {texture: "paint", color: "#202324", tile: 0.6, wear: 0.2, seed: 216}],
+  ["uh_tiger_schirm", {color: "#10201f", roughness: 0.12}],
+  ["uh_tiger_bild", {color: "#86d8a8", roughness: 0.5}],
+  ["uh_tiger_polster", {texture: "linen", color: "#4c4f42", tile: 0.3, wear: 0.4, count: 48, seed: 217}],
+  ["uh_tiger_gurt", {texture: "linen", color: "#8c876c", tile: 0.2, wear: 0.3, count: 40, seed: 218}],
+  ["uh_tiger_hitze", {texture: "cast_iron", color: "#46413c", tile: 0.6, wear: 0.35, seed: 219}],            // der Auspuff
+  ["uh_tiger_gruen", {color: "#2f8a4a", roughness: 0.2}],
+  ["uh_tiger_leuchtstreifen", {color: "#8d9272", roughness: 0.45}],
+  // ---- nach dem Absturz: die Zelle ist aus Kohlefaser, sie verbrennt zu schwarzem, zerfaserndem Gewebe; aus Aluminium sind nur Spanten und Getriebe
+  ["uh_tiger_faser", {texture: "linen", color: "#2c2c2b", tile: 0.25, wear: 0.8, count: 36, seed: 220}],      // das bloße Gewebe an einem Bruch
+  ["uh_tiger_gerippe_brand", {texture: "burnt", color: "#6f6a61", color2: "#5f5a52", tile: 1.0, wear: 0.06, seed: 221}],
+  ["uh_tiger_alu", {texture: "zinc", color: "#77756f", tile: 0.6, wear: 1.0, roughness: 0.6, seed: 222}],     // geschmolzen und erstarrt
+  ["uh_tiger_kohle", {texture: "burnt", color: "#1c1a18", color2: "#100f0e", tile: 0.8, wear: 0.0, seed: 223}],
+]
+
+fn gemeinsame() { for d in _gemeinsame { model.material(d[0], d[1]) } }
+fn all() { for d in _eigene { model.material(d[0], d[1]) }; gemeinsame() }

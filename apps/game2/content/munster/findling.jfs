@@ -1,0 +1,11 @@
+// (Munster) Ein Findling der Eiszeit, 2,2 x 1,6 x 1,3 m: Granit, vom Eis rund geschliffen, eine Seite abgeplatzt, Flechten; er steckt 0,3 m
+// im Boden
+//   modeltool findling.jfs --out DIR --cameras --tex 1024
+let k = import("kraut.jfs")
+model.name("Findling")
+k.materialien("findling")
+k.hinein(k.findling())
+model.budget(1200)
+model.expect_fit()
+model.camera("nah", [1.9, 1.5, 2.6], [0, 0.5, 0], 45, 1400, 1000)
+model.camera("hinten", [-2.4, 1.2, -2.4], [0, 0.5, 0], 45, 1400, 1000)

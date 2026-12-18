@@ -1,0 +1,42 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (Munster) game2's window headless on the training area: the menu's second map, the Ka-52 (`cmd 16 6`: its number in arten.rs): the rotor runs
+# up, it rises, flies ahead, its three seats, a rocket, down again
+click "Truppenübungsplatz Munster"
+wait 9000
+shot build/munster_start.png
+cmd 16 6
+wait 800
+expect text:"[E]  In die Ka-52 steigen" exists
+key e
+wait 800
+expect text:"F3  Von außen" exists
+keydown space
+wait 9500
+shot build/munster_steigt.png
+wait 3000
+keyup space
+keydown w
+wait 5000
+shot build/munster_flug.png
+key f1
+wait 1500
+shot build/munster_pilot.png
+keyup w
+key f2
+wait 3000
+keydown s
+wait 500
+keyup s
+wait 600
+shot build/munster_visier.png
+key 2
+wait 200
+key f
+wait 250
+shot build/munster_rakete.png
+wait 2500
+key f3
+wait 600
+shot build/munster_aussen.png
+expect_nowarn

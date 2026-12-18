@@ -1,0 +1,2 @@
+# die Ordner daneben, aus denen die Skripte hier laden duerfen (run.rs, SHARED_FILE): der Zufall der Pflanzen
+../pflanzen

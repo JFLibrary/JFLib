@@ -1,0 +1,59 @@
+// (Munster) Was sich am BMP-3 an Gelenken bewegt (FAHRZEUG.md): die zwei Türen im Heck und die zwei Dachluken über dem Gang.  Jedes Teil im Bezug
+// seines Gelenks, so wie es bei 0 steht (geschlossen).
+
+let f = import("bmp_3_fahrwerk.jfs")
+let wz = import("panzer_werkzeug.jfs")
+
+let teil = wz.teil
+let kiste = wz.kiste
+let um_z = wz.um_z
+let griff = wz.griff
+let runde = wz.runde
+let TARN = f.TARN
+let STAHL = f.STAHL
+
+/// die linke Tür: das Lager im Ursprung (die Achse senkrecht), das Blatt nach -x bis zur Mitte, außen ist -z; scharte: mit Schießscharte
+fn tuer(scharte) {
+  let t = []
+  let h = 0.632
+  // (die Platte in der xy-Ebene, nach -z gefast)
+  let p = fn(x0, y0, x1, y1, r, d, fase) { return geom.region([runde(-x1, y0, -x0, y1, r, 3)], d, {bevel: fase}).rotate_y(180) }
+  t.push(teil(geom.merge(p(-0.4755, 0.004, -0.004, h, 0.020, 0.030, 0.008).move(0, 0, 0.012), p(-0.420, 0.060, -0.070, h - 0.060, 0.030, 0.012, 0.005).move(0, 0, -0.016)), TARN, "blatt"))
+  t.push(teil(p(-0.444, 0.034, -0.054, h - 0.030, 0.020, 0.036, 0.004).move(0, 0, 0.048), f.INNEN, "innen"))
+  t.push(teil(kiste(-0.4765, 0.020, 0.013, -0.446, h - 0.016, 0.040), f.GUMMI, "dichtung"))
+  let b = []
+  for y in [0.110, 0.510] { b.push(geom.merge(geom.cylinder(0.015, 0.044, 10).move(0, y - 0.022, 0), kiste(-0.110, y - 0.020, -0.028, 0.004, y + 0.020, -0.004).bevel(0.005, 1))) }
+  b.push(griff(0.12, 0.040, 0.008).rotate_z(90).rotate_y(180).move(-0.395, 0.330, -0.026))
+  b.push(kiste(-0.440, 0.440, -0.044, -0.350, 0.464, -0.024).bevel(0.005, 1))
+  b.push(griff(0.10, 0.036, 0.007).rotate_z(90).move(-0.395, 0.330, 0.046))
+  t.push(teil(geom.merge(b), STAHL, "beschlag"))
+  if scharte {
+    t.push(teil(um_z([[0, 0.0], [0.072, 0.0], [0.072, 0.018], [0.058, 0.028], [0.032, 0.032], [0.028, 0.048], [0, 0.050]], 20, 35).rotate_y(180).move(-0.220, 0.400, -0.024), TARN, "scharte"))
+  } else {
+    t.push(teil(geom.merge(kiste(-0.310, 0.410, -0.068, -0.150, 0.490, -0.022).bevel(0.010, 1), kiste(-0.318, 0.484, -0.080, -0.142, 0.496, -0.022).bevel(0.003, 1)), TARN, "sehblock"))
+    t.push(teil(kiste(-0.294, 0.424, -0.072, -0.166, 0.470, -0.060), f.OPTIK, "sehblock glas"))
+  }
+  return t
+}
+
+/// die linke Dachluke: das Scharnier im Ursprung (entlang z), der Deckel nach -x bis zur Mitte, oben ist +y
+fn luke() {
+  let t = []
+  let l = 0.915
+  t.push(teil(geom.merge(wz.platte([runde(-0.480, -l, -0.010, l, 0.025)], -0.002, 0.026, 0.007), wz.platte([runde(-0.440, -l + 0.060, -0.060, -0.050, 0.03)], 0.022, 0.010, 0.004), wz.platte([runde(-0.440, 0.050, -0.060, l - 0.060, 0.03)], 0.022, 0.010, 0.004)), TARN, "deckel"))
+  t.push(teil(wz.platte([runde(-0.452, -l + 0.040, -0.062, l - 0.040, 0.02)], -0.030, 0.029), f.INNEN, "innen"))
+  t.push(teil(kiste(-0.481, -0.030, -l + 0.030, -0.454, -0.001, l - 0.030), f.GUMMI, "dichtung"))
+  let b = []
+  for z in [-0.720, 0.0, 0.720] { b.push(geom.merge(geom.cylinder(0.018, 0.048, 10).rotate_x(90).move(0, 0, z - 0.024), kiste(-0.120, 0.020, z - 0.020, 0.008, 0.038, z + 0.020).bevel(0.005, 1))) }
+  for z in [-0.520, 0.520] { b.push(griff(0.12, 0.034, 0.007).rotate_y(90).move(-0.380, 0.030, z)) }
+  b.push(griff(0.14, 0.036, 0.007).rotate_z(180).rotate_y(90).move(-0.340, -0.028, -0.30))
+  t.push(teil(geom.merge(b), STAHL, "beschlag"))
+  return t
+}
+
+/// die Teile eines Gelenks; rechts stehen dieselben gespiegelt
+fn gelenk(name) {
+  let links = name.ends_with("links")
+  let t = name.starts_with("tuer") ? tuer(links) : luke()
+  return [teil(links ? p.m : p.m.mirror("x"), p.mat, "gelenk ${name} ${p.name}") for p in t]
+}

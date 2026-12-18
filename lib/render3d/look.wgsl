@@ -58,6 +58,10 @@ struct Detail {
 
 @group(0) @binding(8) var<uniform> look: Look;
 @group(2) @binding(4) var<storage, read> details: array<Detail>;
+// (engine wave 1) the air (air_over.wgsl's block, zeros without it), the noise of its clouds (air_cloud.wgsl)
+@group(2) @binding(5) var<uniform> air: AirBlock;
+@group(2) @binding(6) var air_noise: texture_2d<f32>;
+@group(2) @binding(7) var air_rep: sampler;
 
 // Material::flags: detail textures
 const DETAIL: u32 = 8u;
@@ -212,6 +216,94 @@ fn look_shadow(p: vec3f, ng: vec3f, px: vec3f, py: vec3f, pix: vec2f) -> f32 {
     return sun_shadow(p, ng);
 }
 
+// ---------------------------------------------------------------- the sun's shadows beyond the cascades (GAME2 engine wave 1; far_shadow.rs)
+
+struct FarMap {
+    // per map (the near, the far): where the origin lies on it (texels), texels per metre, its layer (below 0: none yet)
+    at: array<vec4f, 2>,
+    // x: the heights' floor (relative to the origin), y: a map's side in texels (0: no far shadows), z: the penumbra's height per
+    // metre from what throws the shadow, w: how far below the shadow's height a point is still lit (m)
+    sun: vec4f,
+    // x: and how much farther per metre from the eye
+    more: vec4f,
+}
+// a texel: up to which height over the floor the shadow stands there, how far away what throws it stands (far_shadow.wgsl)
+@group(2) @binding(8) var far_map: texture_2d_array<f32>;
+@group(2) @binding(10) var<uniform> far: FarMap;
+
+// (an impostor is seen at its middle, the light falls on its outside: its points are looked up this much farther out)
+var<private> far_out: vec3f = vec3f(0.0);
+
+// the sun's light at p (relative to the origin) with geometric normal ng, `near` of it after the cascades: beyond the last of them,
+// and along its edge, the far maps' shadow instead of none
+fn far_shadow(p: vec3f, ng: vec3f, near: f32) -> f32 {
+    if far.sun.y == 0.0 {
+        return near;
+    }
+    // how much of it the cascades leave (the band sun_soft fades out over)
+    var w = 1.0;
+    let n = u32(lights.shadow.x);
+    if n > 0u {
+        let s = look_coords(n - 1u, p, ng);
+        let soft = look.soft.x != 0.0;
+        let lo = select(2.0, look.soft.z + 2.0, soft) / lights.shadow.y;
+        if look_inside(s, lo) {
+            let e = max(abs(s.x - 0.5), abs(s.y - 0.5)) / (0.5 - lo);
+            w = select(0.0, smoothstep(1.0 - look.soft.w, 1.0, e), soft && look.soft.w > 0.0);
+        }
+    }
+    if w <= 0.0 {
+        return near;
+    }
+    return near - min(w * far_dark(p, ng), near);
+}
+
+// how much of the sun the far maps take from p: 3 x 3 texels under a smooth window, each one's height against the point's on its own
+// plane
+fn far_dark(p: vec3f, ng: vec3f) -> f32 {
+    let size = far.sun.y;
+    if size == 0.0 {
+        return 0.0;
+    }
+    let y = p.y + far_out.y - far.sun.x + far.sun.w + far.more.x * length(view.eye.xyz - p);
+    var slope = vec2f(0.0);
+    if ng.y > 0.3 {
+        slope = -ng.xz / ng.y;
+    }
+    var dark = 0.0;
+    var rest = 1.0;
+    for (var k = 0u; k < 2u; k++) {
+        let a = far.at[k];
+        if a.w < 0.0 || rest <= 0.0 {
+            continue;
+        }
+        // (a texel and a half off a wall: out of its own column)
+        let here = (p.xz + far_out.xz) * a.z + a.xy;
+        let c = here + ng.xz * 1.5;
+        let e = max(abs(c.x / size - 0.5), abs(c.y / size - 0.5)) * 2.0;
+        let part = rest * (1.0 - smoothstep(0.86, 0.98, e));
+        if part <= 0.0 {
+            continue;
+        }
+        let i = floor(c);
+        let f = c - i;
+        var lit = 0.0;
+        for (var q = 0; q < 9; q++) {
+            let o = vec2i(q % 3, q / 3) - 1;
+            let h = textureLoad(far_map, vec2i(i) + o, i32(a.w), 0).xy;
+            let at = y + dot(slope, (i + vec2f(o) + 0.5 - here) / a.z);
+            let wide = max(h.y * far.sun.z, 0.15);
+            // (a quadratic B-spline about the point)
+            let d = abs(vec2f(o) + 0.5 - f);
+            let b = select(0.5 * (1.5 - d) * (1.5 - d), 0.75 - d * d, d < vec2f(0.5));
+            lit += b.x * b.y * clamp((at - h.x) / wide + 0.5, 0.0, 1.0);
+        }
+        dark += part * (1.0 - lit);
+        rest -= part;
+    }
+    return dark;
+}
+
 // (GAME2 wave 5) draw.wgsl's faded with the pattern turned from frame to frame (look.ground.w: its threshold's bits flipped, so
 // that a pixel sees thresholds spread evenly over the frames and their mean is the cross-fade); 0: the same pattern as there
 fn look_faded(fade: u32, p: vec2f) -> bool {
@@ -332,6 +424,8 @@ fn look_shade(mi: u32, m: Material, c0: vec4f, normal: vec3f, uv: vec2f, world: 
     if lights.shadow.x > 0.0 && dot(n, lights.sun_dir.xyz) > 0.0 {
         sun = look_shadow(world, ng, px, py, pix);
     }
+    // (engine wave 1) what stands farther away in the sun's way than the cascades reach: hills, woods, houses; the clouds
+    sun = far_shadow(world, ng, sun) * cloud_shadow(world);
     var out: LookLight;
     out.normal = ng;
     if (m.flags & TOON) != 0u {
@@ -526,6 +620,24 @@ fn fs_blend_look(f: BlendOut, @builtin(front_facing) ccw: bool) -> @location(0) 
     return vec4f(s.xyz * a, a);
 }
 
+// (engine wave 1) the same in a scene with air: seen through it (linear light alone: the passes after it tone map)
+@fragment
+fn fs_blend_look_air(f: BlendOut, @builtin(front_facing) ccw: bool) -> @location(0) vec4f {
+    let dx = dpdxFine(f.uv);
+    let dy = dpdyFine(f.uv);
+    let px = dpdxFine(f.world);
+    let py = dpdyFine(f.world);
+    let front = ccw != ((f.flags & 4u) != 0u);
+    if !front && (f.flags & 2u) == 0u {
+        discard;
+    }
+    let m = materials[f.material];
+    let c = base_color(m, f.uv, dx * look.sun_h.w, dy * look.sun_h.w);
+    let a = clamp(c.w, 0.0, 1.0);
+    let s = look_out(look_shade(f.material, m, c, f.normal, f.uv, f.world, dx, dy, px, py, !front, f.position.xy));
+    return air_over(vec4f(s.xyz * a, a), f.world);
+}
+
 // (GAME2 wave 4b) impostors in the picture of style 1 (draw.wgsl's impostor_sample)
 @fragment
 fn fs_look_impostor(f: ImpOut) -> @location(0) vec4f {
@@ -539,6 +651,7 @@ fn fs_look_impostor(f: ImpOut) -> @location(0) vec4f {
         discard;
     }
     let m = impostor_material(f.material);
+    far_out = lights.sun_dir.xyz * f.radius_frames.x;
     return look_out(look_shade(f.material, m, vec4f(i.albedo.xyz, 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
 }
 
@@ -554,5 +667,6 @@ fn fs_look_split_impostor(f: ImpOut) -> LookSplit {
         discard;
     }
     let m = impostor_material(f.material);
+    far_out = lights.sun_dir.xyz * f.radius_frames.x;
     return look_split(look_shade(f.material, m, vec4f(i.albedo.xyz, 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
 }

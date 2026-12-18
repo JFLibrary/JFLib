@@ -473,6 +473,8 @@ boxes along strokes:
   to be closed; the rest (no flipped, no degenerate triangles, normals with their faces) holds for them too.
 - **Texture kinds** (`src/texgen_pflaster.rs`): `rows` (setts in rows along u), `arcs` (small setts in segment arcs side by side along u),
   `curb` (kerb stones with joints), `flags` (slabs in courses along u).
+- (Munster) `src/texgen_munster.rs`: the kinds of a heath with a training area (ground, pine, birch, juniper, heather and grass as
+  masses and as sprays cut out, a boulder, shuttered concrete, ribbed sheet, wire mesh), for `apps/game2/content/munster`; in no checksum.
 - **Seen and walked on** (`src/zellkern.rs`): a part of the material `nur_stoss` goes into a cell's collision only, a part whose name
   begins with `belag ` into its picture only. Game 2's plates stay triangle for triangle what they were under their paving.
 

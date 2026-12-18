@@ -1,0 +1,40 @@
+// (Munster) Die Materialien nur des AH-64E: ein einziges dunkles Olivgrün, abgewetzt, mit helleren (neueren) Blechen dazwischen; Scheiben, Cockpit, Rotor,
+// Waffen, Reifen; und was nach dem Absturz davon bleibt (die Zelle ist aus Aluminium: sie verbeult, reißt und schmilzt).  Das Übrige: panzer_material.jfs.
+let _defs = [
+  ["ah_64e_apache_lack", {texture: "armor_paint", color: "#454738", tile: 2.6, wear: 0.42, seed: 301}],
+  ["ah_64e_apache_hell_lack", {texture: "armor_paint", color: "#545341", tile: 2.2, wear: 0.36, seed: 302}],       // hellere Bleche und Deckel
+  ["ah_64e_apache_teile_lack", {texture: "armor_paint", color: "#3e3f32", tile: 1.4, wear: 0.46, seed: 303}],      // Kleinteile, Pylone, Beschläge
+  ["ah_64e_apache_waffe_lack", {texture: "armor_paint", color: "#525140", tile: 1.5, wear: 0.40, seed: 304}],      // Behälter und Starter
+  ["ah_64e_apache_flugkoerper", {texture: "paint", color: "#33352c", tile: 0.6, wear: 0.3, seed: 305}],
+  ["ah_64e_apache_radom", {texture: "paint", color: "#3a3b31", tile: 1.6, wear: 0.22, seed: 306}],                 // die Haube des Radars, Antennen
+  ["ah_64e_apache_blatt", {texture: "armor_paint", color: "#2f302c", tile: 1.9, wear: 0.34, seed: 307}],
+  ["ah_64e_apache_nase", {texture: "zinc", color: "#6d7072", tile: 0.5, wear: 0.6, seed: 308}],                    // der Erosionsschutz der Blätter
+  ["ah_64e_apache_gelb", {texture: "paint", color: "#c9a540", tile: 0.6, wear: 0.4, seed: 309}],
+  ["ah_64e_apache_weiss", {texture: "paint", color: "#d6d4c9", tile: 0.6, wear: 0.4, seed: 310}],
+  ["ah_64e_apache_kopf", {texture: "cast_iron", color: "#474a46", tile: 0.4, wear: 0.35, seed: 311}],              // Rotorkopf, Fahrwerk, Beschläge
+  ["ah_64e_apache_blank", {texture: "zinc", color: "#a0a4a5", tile: 0.4, wear: 0.3, roughness: 0.32, seed: 313}],
+  ["ah_64e_apache_rohr", {texture: "cast_iron", color: "#363635", tile: 0.4, wear: 0.4, seed: 314}],
+  ["ah_64e_apache_scheibe", {color: "#a3b3aa", roughness: 0.05, alpha: 0.24}],
+  ["ah_64e_apache_sprung", {color: "#e4ecec", roughness: 0.5, alpha: 0.55}],
+  ["ah_64e_apache_gummi", {color: "#1c1c1b", roughness: 0.9}],
+  ["ah_64e_apache_innen", {texture: "paint", color: "#34373a", tile: 0.7, wear: 0.3, seed: 315}],
+  ["ah_64e_apache_grundierung", {texture: "paint", color: "#6f7a4c", tile: 0.9, wear: 0.4, seed: 324}],            // gelbgrün: Spanten und das Innere der Bleche
+  ["ah_64e_apache_tafel", {texture: "paint", color: "#1e2022", tile: 0.6, wear: 0.2, seed: 316}],
+  ["ah_64e_apache_schirm", {color: "#0f1d1e", roughness: 0.12}],
+  ["ah_64e_apache_bild", {color: "#8adba0", roughness: 0.5}],
+  ["ah_64e_apache_polster", {texture: "linen", color: "#46493c", tile: 0.3, wear: 0.4, count: 48, seed: 317}],
+  ["ah_64e_apache_gurt", {texture: "linen", color: "#7d7a5e", tile: 0.2, wear: 0.3, count: 40, seed: 318}],
+  ["ah_64e_apache_hitze", {texture: "cast_iron", color: "#3b3935", tile: 0.6, wear: 0.40, seed: 319}],             // die Kästen der Abgaskühler innen
+  ["ah_64e_apache_gruen", {color: "#2f8a4a", roughness: 0.2}],
+  ["ah_64e_apache_leuchtstreifen", {color: "#868b6a", roughness: 0.45}],
+  ["ah_64e_apache_fenster", {color: "#4c382b", roughness: 0.07, metallic: 0.45}],                                  // das bedampfte Fenster des Wärmebilds
+  // ---- nach dem Absturz
+  ["ah_64e_apache_blech", {texture: "zinc", color: "#70726b", tile: 0.6, wear: 0.9, roughness: 0.5, seed: 320}],  // gerissenes, blankes Aluminium
+  ["ah_64e_apache_angebrannt_lack", {texture: "burnt", color: "#47463a", color2: "#5a574c", tile: 2.6, wear: 0.26, seed: 321}],
+  ["ah_64e_apache_verkohlt_lack", {texture: "burnt", color: "#37362f", color2: "#48443c", tile: 1.9, wear: 0.34, seed: 322}],
+  ["ah_64e_apache_gerippe_brand", {texture: "burnt", color: "#6f6a61", color2: "#5f5a52", tile: 1.0, wear: 0.06, seed: 323}],
+  ["ah_64e_apache_alu", {texture: "zinc", color: "#7b7973", tile: 0.6, wear: 1.0, roughness: 0.6, seed: 325}],     // geschmolzen und erstarrt
+  ["ah_64e_apache_kohle", {texture: "burnt", color: "#1c1a18", color2: "#100f0e", tile: 0.8, wear: 0.0, seed: 326}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

@@ -1,0 +1,52 @@
+// (Munster) Bleche und innere Teile des leichten Geländewagens "Wolf" (PANZER.md), in Millimetern.  Nichts davon ist Panzerung: 1 bis 3 mm Blech,
+// der Motor hält das eine oder andere auf, das Schild am MG 8 mm.  Nach oben ist der Wagen offen (0.1: Luft).
+let KOERPER = [
+  // ---- der Vorbau: der Motorraum zwischen den Rädern, die Kotflügel darüber, die Ecken am Bug
+  {gruppe: "wanne", art: "zy", von: -0.385, bis: 0.385, punkte: [[0.725, 0.560], [1.700, 0.560], [1.858, 0.640], [1.858, 1.060], [1.840, 1.140], [0.725, 1.205]],
+   platten: ["Unterseite", "Bug", "Kühlergrill", "Bug", "Motorhaube", "Stirnwand"], dicke: [1, 1.5, 1, 1.5, 1, 1.5], seite: 1.5, seitenname: "Radkasten"},
+  {gruppe: "wanne", art: "zy", von: 0.385, bis: 0.802, punkte: [[0.600, 0.972], [1.840, 0.972], [1.840, 1.040], [1.790, 1.085], [0.600, 1.160]],
+   platten: ["Radkasten", "Bug", "Bug", "Kotflügel", "Stirnwand"], dicke: [1.5, 1.5, 1.5, 1, 1.5], seite: 1.2, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: -0.802, bis: -0.385, punkte: [[0.600, 0.972], [1.840, 0.972], [1.840, 1.040], [1.790, 1.085], [0.600, 1.160]],
+   platten: ["Radkasten", "Bug", "Bug", "Kotflügel", "Stirnwand"], dicke: [1.5, 1.5, 1.5, 1, 1.5], seite: 1.2, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: 0.385, bis: 0.802, punkte: [[1.660, 0.625], [1.858, 0.625], [1.858, 0.972], [1.600, 0.972]],
+   platten: ["Unterseite", "Bug", "Kotflügel", "Radkasten"], dicke: [1, 1.5, 1, 1.5], seite: 1.2, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: -0.802, bis: -0.385, punkte: [[1.660, 0.625], [1.858, 0.625], [1.858, 0.972], [1.600, 0.972]],
+   platten: ["Unterseite", "Bug", "Kotflügel", "Radkasten"], dicke: [1, 1.5, 1, 1.5], seite: 1.2, seitenname: "Kotflügel"},
+  {gruppe: "wanne", art: "zy", von: -0.835, bis: 0.835, punkte: [[1.920, 0.528], [2.012, 0.528], [2.012, 0.666], [1.920, 0.666]],
+   platten: ["Stoßstange", "Stoßstange", "Stoßstange", "Stoßstange"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Stoßstange"},
+  // ---- der Innenraum: die Wanne zwischen Stirnwand und Pfosten mit den Türen, oben offen
+  {gruppe: "wanne", art: "zy", von: -0.802, bis: 0.802, punkte: [[-0.420, 0.447], [0.725, 0.447], [0.725, 1.205], [-0.420, 1.205]],
+   platten: ["Boden", "Stirnwand", "offen", "offen"], dicke: [1.5, 1.5, 0.1, 0.1], seite: 1.5, seitenname: "Tür"},
+  // ---- der hintere Teil: zwischen den Radkästen, darüber, dahinter
+  {gruppe: "wanne", art: "zy", von: -0.555, bis: 0.555, punkte: [[-2.030, 0.460], [-0.420, 0.460], [-0.420, 1.205], [-2.030, 1.205]],
+   platten: ["Boden", "offen", "offen", "Hecktür"], dicke: [2, 0.1, 0.1, 2], seite: 1.5, seitenname: "Radkasten"},
+  {gruppe: "wanne", art: "zy", von: 0.555, bis: 0.802, punkte: [[-2.030, 0.972], [-0.345, 0.972], [-0.345, 1.205], [-2.030, 1.205]],
+   platten: ["Radkasten", "Pfosten", "offen", "Heck"], dicke: [1.5, 1.5, 0.1, 1.5], seite: 1.5, seitenname: "Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -0.802, bis: -0.555, punkte: [[-2.030, 0.972], [-0.345, 0.972], [-0.345, 1.205], [-2.030, 1.205]],
+   platten: ["Radkasten", "Pfosten", "offen", "Heck"], dicke: [1.5, 1.5, 0.1, 1.5], seite: 1.5, seitenname: "Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: 0.555, bis: 0.802, punkte: [[-2.030, 0.600], [-1.655, 0.600], [-1.600, 0.972], [-2.030, 0.972]],
+   platten: ["Boden", "Radkasten", "offen", "Heck"], dicke: [1.5, 1.5, 0.1, 1.5], seite: 1.5, seitenname: "Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -0.802, bis: -0.555, punkte: [[-2.030, 0.600], [-1.655, 0.600], [-1.600, 0.972], [-2.030, 0.972]],
+   platten: ["Boden", "Radkasten", "offen", "Heck"], dicke: [1.5, 1.5, 0.1, 1.5], seite: 1.5, seitenname: "Seitenwand"},
+  // ---- die Frontscheibe: 5 mm Glas, so viel wert wie ein halber Millimeter Stahl
+  {gruppe: "wanne", art: "zy", von: -0.760, bis: 0.760, punkte: [[0.638, 1.212], [0.672, 1.212], [0.428, 1.797], [0.394, 1.797]],
+   platten: ["Scheibenrahmen", "Frontscheibe", "Scheibenrahmen", "Frontscheibe"], dicke: [1.5, 0.5, 1.5, 0.5], seite: 1.5, seitenname: "Scheibenrahmen"},
+  // ---- das MG: der Kopf auf dem Zapfen, die Waffe mit ihrem Kasten, das Schild
+  {gruppe: "turm", art: "xz", von: 0.000, bis: 0.200, punkte: [[-0.104, -0.060], [0.104, -0.060], [0.104, 0.090], [-0.104, 0.090]],
+   platten: ["Drehzapfen", "Drehzapfen", "Drehzapfen", "Drehzapfen"], dicke: [8, 8, 8, 8], seite: 8, seitenname: "Drehzapfen"},
+  {gruppe: "rohr", art: "zy", von: -0.060, bis: 0.060, punkte: [[-0.470, -0.090], [0.230, -0.090], [0.230, 0.075], [-0.100, 0.122], [-0.150, 0.122], [-0.470, 0.040]],
+   platten: ["MG", "MG", "MG", "MG", "MG", "MG"], dicke: [3, 3, 2, 2, 2, 3], seite: 3, seitenname: "MG"},
+  {gruppe: "rohr", art: "zy", von: 0.113, bis: 0.237, punkte: [[-0.091, -0.150], [0.091, -0.150], [0.091, 0.060], [-0.091, 0.060]],
+   platten: ["Munitionskasten", "Munitionskasten", "Munitionskasten", "Munitionskasten"], dicke: [1, 1, 1, 1], seite: 1, seitenname: "Munitionskasten"},
+  {gruppe: "rohr", art: "zy", von: -0.270, bis: 0.270, punkte: [[0.262, -0.092], [0.270, -0.092], [0.270, 0.344], [0.262, 0.344]],
+   platten: ["Schild", "Schild", "Schild", "Schild"], dicke: [8, 8, 8, 0.1], seite: 8, seitenname: "Schild"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.200, 0.565, 0.900], hi: [0.245, 1.045, 1.560]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.115, 0.450, 0.080], hi: [0.115, 0.650, 0.690]},
+  {name: "tank", gruppe: "wanne", lo: [-0.215, 0.470, -1.955], hi: [0.215, 0.670, -1.400]},
+  {name: "munition", gruppe: "rohr", lo: [0.120, -0.145, -0.085], hi: [0.230, 0.050, 0.085]},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.060, 0.005, -0.058], hi: [0.060, 0.090, 0.060]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.030, -0.058, -0.290], hi: [0.030, 0.066, 0.175]},
+  {name: "optik", gruppe: "rohr", lo: [-0.012, 0.070, -0.140], hi: [0.012, 0.118, -0.112]},
+]

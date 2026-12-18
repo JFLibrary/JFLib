@@ -1,0 +1,129 @@
+// (Munster) Stellt einen Panzer aus seinen Gruppen zusammen: das Hauptskript NAME.jfs ruft bauen(M, T, name) und setzt seine Kameras.
+//
+//   M   das Modul NAME_masse.jfs
+//   T   eine Map der Funktionen, die die Gruppen bauen (je eine Liste von Teilen {m, mat, name} in ihrem eigenen Bezug, PANZER.md):
+//       wanne, turm, rohr, lauf, luke, antenne, laufrad(art), treibrad, leitrad, glied, schwinge; wo es sie gibt: stuetzrolle, bugmg;
+//       wrack(zustand) -> {wanne: Teile, turm: Teile}
+//
+// Parameter des Skripts:
+//   teile=1                         so, wie das Spiel es liest: jede Gruppe einmal in ihrem eigenen Bezug
+//   zustand=beschaedigt|ausgebrannt das Wrack statt des heilen Panzers (mit teile=1: seine zwei Gruppen "wrack wanne" und "wrack turm")
+//   turm=GRAD, rohr=GRAD            für die Bilder: der Turm gedreht (nach links), das Rohr gehoben
+//   daneben=1                       für die Bilder des ausgebrannten: der Turm liegt neben der Wanne auf dem Dach
+
+let k = import("panzer_kette.jfs")
+
+let GRUPPEN = ["wanne", "bugmg", "turm", "rohr", "lauf", "luke", "antenne", "laufrad a", "laufrad b", "treibrad", "leitrad", "stuetzrolle", "kette", "schwinge"]
+
+/// die Passung, die für jeden Panzer gilt (modeltool --pruefen): was eine Gruppe in sich tut, ist gewollt; die Gruppen berühren sich, wo
+/// sie gesteckt sind
+fn passung() {
+  for g in GRUPPEN { model.allow("${g} *", "${g} *") }
+  model.allow("kette *", ["treibrad *"])                       // die Zähne greifen durch die Fenster der Glieder
+  model.allow("lauf *", ["rohr *", "turm *"])                  // das Rohr in Hülse und Blende
+  model.allow("rohr *", "turm *")
+  model.allow("turm *", "wanne *", 0.05)                       // der Kranz im Wannendach
+  model.allow("luke *", "turm *", 0.03)
+  model.allow("antenne *", ["wanne *", "turm *"], 0.02)
+  model.allow("schwinge *", ["laufrad *", "wanne *"])
+  model.allow(["treibrad *", "leitrad *", "stuetzrolle *"], "wanne *", 0.12)
+  model.allow("bugmg *", "wanne *")
+  model.allow("wrack *", "wrack *")
+  let alle = ["${g} *" for g in GRUPPEN]
+  alle.push("wrack *")
+  model.exempt(alle, ["free_end", "hidden", "coincident", "open"])
+}
+
+fn bauen(M, T, name) {
+  model.name(name)
+  passung()
+  let teile = int(params.get("teile", 0)) == 1
+  let zustand = params.get("zustand", "heil")
+  let gier = float(params.get("turm", 0))
+  let hoch = float(params.get("rohr", 0))
+  let setze = fn(liste, f) { for t in liste { model.add(f(t.m), t.mat, t.name) } }
+  let hier = fn(m) { return m }
+  let hol = fn(n) { let f = T.get(n, nil); assert(f != nil, "${name}: die Gruppe ${n} fehlt"); return f }
+  let im_turm = fn(m) { return m.rotate_y(gier).move(0, M.DACH, M.TURM_Z) }
+  if zustand != "heil" {
+    assert(zustand == "beschaedigt" || zustand == "ausgebrannt", "zustand: beschaedigt oder ausgebrannt")
+    let f = hol("wrack")
+    let w = f(zustand)
+    for t in w.wanne { assert(t.name.starts_with("wrack wanne "), "${t.name}: im Wrack heißt jedes Teil der Wanne wrack wanne ...") }
+    for t in w.turm { assert(t.name.starts_with("wrack turm "), "${t.name}: im Wrack heißt jedes Teil des Turms wrack turm ...") }
+    setze(w.wanne, hier)
+    if teile {
+      setze(w.turm, hier)
+    } else if int(params.get("daneben", 0)) == 1 {
+      // (auf dem Dach neben der Wanne)
+      let unten = 0.0
+      let hin = fn(m) { return m.rotate_z(172).rotate_y(35) }
+      let b = geom.merge([t.m for t in w.turm])
+      setze(w.turm, fn(m) { return hin(m).move(4.2, -hin(b).bounds().min.y, -0.6) })
+    } else {
+      setze(w.turm, im_turm)
+    }
+    return nil
+  }
+  let arten = []
+  for a in M.ROLLEN_ART { if !arten.contains(a) { arten.push(a) } }
+  let rad = hol("laufrad")
+  let stuetz = T.get("stuetzrolle", nil)
+  let bug = T.get("bugmg", nil)
+  let schwinge = hol("schwinge")
+  let w = hol("wanne"); let tu = hol("turm"); let ro = hol("rohr"); let la = hol("lauf"); let lu = hol("luke"); let an = hol("antenne")
+  let tr = hol("treibrad"); let le = hol("leitrad"); let gl = hol("glied")
+  if teile {
+    for g in [w(), tu(), ro(), la(), lu(), an(), tr(), le(), gl(), schwinge()] { setze(g, hier) }
+    for a in arten { setze(rad(a), hier) }
+    if stuetz != nil { setze(stuetz(), hier) }
+    if bug != nil { setze(bug(), hier) }
+    return nil
+  }
+  setze(w(), hier)
+  if bug != nil { setze(bug(), fn(m) { return m.move(M.BUG_MG[0], M.BUG_MG[1], M.BUG_MG[2]) }) }
+  for p in M.ANTENNEN { let hin = fn(m) { return m.move(p[0], p[1], p[2]) }; setze(an(), M.ANTENNEN_AM_TURM ? fn(m) { return im_turm(hin(m)) } : hin) }
+  setze(tu(), im_turm)
+  let im_rohr = fn(m) { return im_turm(m.rotate_x(-hoch).move(0, M.ZAPFEN[0], M.ZAPFEN[1])) }
+  setze(ro(), im_rohr)
+  setze(la(), im_rohr)
+  setze(lu(), fn(m) { return im_turm(m.rotate_y(M.LUKE[3]).move(M.LUKE[0], M.LUKE[1], M.LUKE[2])) })
+  let ruhe = math.asin((M.ROLLE_Y - M.ARM_Y) / M.ARM) * 180 / math.pi
+  for s in [1, -1] {
+    // (die rechte Seite ist die linke, gespiegelt)
+    let seite = fn(m) { return s > 0 ? m.move(M.SPUR, 0, 0) : m.move(M.SPUR, 0, 0).mirror("x") }
+    for i in 0..len(M.ACHSEN_Z) {
+      let z = M.ACHSEN_Z[i]
+      setze(rad(M.ROLLEN_ART[i]), fn(m) { return seite(m.rotate_x(i * 37).move(0, M.ROLLE_Y, z)) })
+      // (der Arm zeigt von seinem Drehpunkt nach hinten; NACH -1: er zeigt nach vorn)
+      let nach = M.ARM_NACH[i]
+      setze(schwinge(), fn(m) {
+        let q = nach > 0 ? m.rotate_x(ruhe) : m.rotate_x(ruhe).mirror("z")
+        return seite(q.move(M.ARM_X - M.SPUR, M.ARM_Y, z + nach * M.ARM * math.cos_deg(ruhe)))
+      })
+    }
+    setze(tr(), fn(m) { return seite(m.move(0, M.TRIEB[1], M.TRIEB[0])) })
+    setze(le(), fn(m) { return seite(m.move(0, M.LEIT[1], M.LEIT[0])) })
+    if stuetz != nil { for r in M.STUETZROLLEN { setze(stuetz(), fn(m) { return seite(m.move(0, r[1], r[0])) }) } }
+    setze(k.kette(M, gl()), seite)
+  }
+  return nil
+}
+
+/// die Kameras, die jedes Modell zeigt (größer oder kleiner mit l, der Länge der Wanne)
+fn kameras(M, l = 6.3) {
+  let f = l / 6.3
+  let kam = fn(n, a, z, fov, w = 1600, h = 1000) { model.camera(n, [a[0] * f, a[1] * f, a[2] * f], [z[0] * f, z[1] * f, z[2] * f], fov, w, h) }
+  kam("schraeg", [5.6, 2.6, 7.4], [0.0, 1.25, 0.6], 40)
+  kam("held", [4.2, 1.1, 6.6], [0.2, 1.45, 0.9], 46)
+  kam("seite", [12.5, 1.9, 0.9], [0.0, 1.35, 0.9], 40, 1800, 900)
+  kam("vorn", [0.0, 1.8, 9.5], [0.0, 1.35, 0.0], 34)
+  kam("hinten", [-5.2, 2.9, -7.2], [0.0, 1.25, -0.6], 40)
+  kam("oben", [-3.2, 7.2, -4.6], [0.0, 1.6, -0.2], 44)
+  kam("laufwerk", [4.6, 0.95, 2.6], [1.4, 0.65, 0.6], 44)
+  kam("bug", [-1.7, 1.9, 4.7], [-0.1, 1.5, 1.9], 48)
+  kam("turm_links", [3.6, 3.2, 0.4], [0.4, 2.2, 0.1], 48)
+  kam("turm_rechts", [-3.4, 3.4, -1.2], [-0.2, 2.2, 0.0], 48)
+  kam("deck", [1.2, 4.2, -4.2], [0.0, 1.75, -1.7], 48)
+  kam("muendung", [1.5, 2.6, 6.6], [0.0, 2.2, 4.9], 34)
+}

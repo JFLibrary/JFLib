@@ -159,6 +159,8 @@ pub(crate) struct SceneTemporal {
     copies: Vec<(u32, u32, u32)>,
     mover_bytes: u64,
     pub stats: TemporalStats,
+    /// (engine wave 1) the last frame's view_proj without its shift, relative to this frame's origin (smoke.rs)
+    pub before_now: Option<[f32; 16]>,
 }
 
 impl SceneTemporal {
@@ -166,7 +168,7 @@ impl SceneTemporal {
         static NEXT: AtomicU64 = AtomicU64::new(1);
         SceneTemporal { settings: Temporal::new(), on: false, size: (0, 0), subpixel: None, shifts: 0, uid: NEXT.fetch_add(1, Ordering::Relaxed), index: 0, cut: true, last: None, now: None, moved: Vec::new(),
                         place: Vec::new(), posed: Vec::new(), posed_now: Vec::new(), up: Vec::new(), movers: None, before: None, group: None, group_of: 0, draws: Vec::new(),
-                        copies: Vec::new(), mover_bytes: 0, stats: TemporalStats::default() }
+                        copies: Vec::new(), mover_bytes: 0, stats: TemporalStats::default(), before_now: None }
     }
 
     /// (Scene::set_antialias) on or off: from nothing
@@ -240,6 +242,11 @@ impl SceneTemporal {
     /// this frame's history is the last frame's
     pub(crate) fn continues(&self) -> bool {
         !self.cut && self.last.is_some()
+    }
+
+    /// many frames are averaged: by the anti-aliasing over time, or by who shifts them by parts of a pixel (set_subpixel)
+    pub(crate) fn averaged(&self) -> bool {
+        self.on || self.subpixel.is_some()
     }
 
     /// the frame's number since the last cut (the noise of shadows, occlusion and cross-fades takes another turn with it)
@@ -420,6 +427,14 @@ impl Set {
     }
 }
 
+impl Set {
+    /// (GAME2 engine wave 1) the motion image as a target of a pass of the scene that writes what it draws' motion itself (the
+    /// plants): cleared to nothing that moves, left in Layout::Sampled
+    pub(crate) fn motion_target(&self) -> ColorAttachment<'_> {
+        ColorAttachment { view: self.motion.view(), load: Load::Clear, clear: [STILL, STILL, 0.0, 0.0], store: true, before: Layout::Undefined, after: Layout::Sampled }
+    }
+}
+
 impl Renderer {
     /// (record, with the frame's copies) the block, the movers, the posed meshes' vertices before the skinning pass writes them
     pub(crate) fn temporal_copies<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene) {
@@ -437,12 +452,13 @@ impl Renderer {
     }
 
     /// (record_hdr) the passes over the finished scene's image `comp` (Layout::Sampled before and after); the depth buffer is in
-    /// Layout::Sampled
-    pub(crate) fn temporal_passes<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene, set: &'a Set, comp: &'a Texture, frag: &'a BindGroup) -> Result<()> {
+    /// Layout::Sampled.  moved: something of the scene wrote its motion already (Set::motion_target)
+    pub(crate) fn temporal_passes<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene, set: &'a Set, comp: &'a Texture, frag: &'a BindGroup, smoke: Option<&crate::smoke::Now<'a>>, moved: bool) -> Result<()> {
         let k = &s.temporal;
         let Some(p) = self.look.temporal.as_deref() else { return Err(GpuError::Invalid("record: no temporal pipelines (Scene::prepare comes first)")) };
         let at = |t: &'a Texture, load: Load, before: Layout| ColorAttachment { view: t.view(), load, clear: [STILL, STILL, 0.0, 0.0], store: true, before, after: Layout::Sampled };
-        e.begin_render(&RenderPassDesc { color: &[at(&set.motion, Load::Clear, Layout::Undefined)], depth: None });
+        let (load, before) = if moved { (Load::Keep, Layout::Sampled) } else { (Load::Clear, Layout::Undefined) };
+        e.begin_render(&RenderPassDesc { color: &[at(&set.motion, load, before)], depth: None });
         if let (false, Some(g)) = (k.draws.is_empty(), &k.group) {
             e.set_render_pipeline(&p.motion);
             e.set_bind_group(0, g);
@@ -456,6 +472,10 @@ impl Renderer {
                 e.push_constants(0, &[i as u32]);
                 e.draw_indexed(d.indices, 1, d.first_index, d.base_vertex as i32, 0);
             }
+        }
+        // (engine wave 1) the puffs move by themselves too
+        if let Some(n) = smoke {
+            self.smoke_moved(e, n);
         }
         e.end_render();
         // the history of this scene's frame before, else a first frame
@@ -524,6 +544,7 @@ impl Scene {
         let shift = self.shift(fr.size);
         self.temporal.stats = TemporalStats { shift: [(shift[0] * 0.5 * fr.size.0 as f64) as f32, (-shift[1] * 0.5 * fr.size.1 as f64) as f32], ..TemporalStats::default() };
         self.temporal.size = fr.size;
+        self.temporal.before_now = None;
         if !self.temporal.on {
             return Ok(());
         }
@@ -544,6 +565,7 @@ impl Scene {
         w[..16].copy_from_slice(&columns(&again));
         w[16..32].copy_from_slice(&now[..16]);
         w[32..48].copy_from_slice(&columns(&before));
+        self.temporal.before_now = Some(columns(&before));
         let (pw, ph) = (fr.size.0 as f32, fr.size.1 as f32);
         w[48..52].copy_from_slice(&[pw, ph, 1.0 / pw, 1.0 / ph]);
         w[52..56].copy_from_slice(&[shift[0] as f32, shift[1] as f32, fr.viewmodel as u32 as f32, camera.ortho.is_some() as u32 as f32]);

@@ -442,6 +442,8 @@ pub(crate) struct Textures {
     pub group: BindGroup,
     /// per slot (store.rs): where its texture lies, (G7f) the material rows that name it
     info: Vec<TextureInfo>,
+    /// (GAME2 engine wave 1) its last level's one texel: the mean colour
+    mean: Vec<[u8; 4]>,
     users: Vec<u32>,
     ids: Ids,
     pub srgb: Srgb,
@@ -496,7 +498,7 @@ impl Textures {
         let dfg = dev.create_buffer(&BufferDesc { size: (crate::DFG.len() * 8) as u64, usage: BufferUsage::STORAGE, memory: MemoryKind::Device })?;
         dev.queue().write_buffer(&dfg, 0, &crate::DFG)?;
         let group = Textures::make_group(dev, &layout, &arrays, &sampler, &dfg)?;
-        Ok(Textures { arrays, layout, sampler, dfg, group, info: Vec::new(), users: Vec::new(), ids: Ids::new(), srgb: Srgb::new(),
+        Ok(Textures { arrays, layout, sampler, dfg, group, info: Vec::new(), mean: Vec::new(), users: Vec::new(), ids: Ids::new(), srgb: Srgb::new(),
                       max_layers: dev.limits().max_texture_layers.clamp(1, 1 << 16), compressed, anisotropy: 1 })
     }
 
@@ -553,7 +555,8 @@ impl Textures {
         }
         let layer = reuse.unwrap_or(self.arrays[s][c].used);
         let Some(tex) = self.arrays[s][c].tex.clone() else { return Err(GpuError::Invalid("add_texture: no array")) };
-        for (mip, level) in levels(d, &self.srgb).iter().enumerate() {
+        let levels = levels(d, &self.srgb);
+        for (mip, level) in levels.iter().enumerate() {
             let n = (size >> mip).max(1);
             let region = TextureRegion { texture: &tex, mip: mip as u32, origin: [0; 3], size: [n, n, 1], base_layer: layer, layers: 1 };
             if self.compressed {
@@ -571,13 +574,7 @@ impl Textures {
             self.arrays[s][c].used += 1;
         }
         let info = TextureInfo { class, size, layer, srgb: d.srgb, width: d.width, height: d.height, resampled: (d.width, d.height) != (size, size) };
-        if t == self.info.len() {
-            self.info.push(info);
-            self.users.push(0);
-        } else {
-            self.info[t] = info;
-            self.users[t] = 0;
-        }
+        self.note(t, info, levels.last().map(|l| &l[..]));
         Ok(TextureId(id))
     }
 
@@ -636,14 +633,35 @@ impl Textures {
             self.arrays[s][c].used += 1;
         }
         let info = TextureInfo { class, size, layer, srgb: d.srgb, width: size, height: size, resampled: false };
+        let last = d.levels[mips as usize - 1];
+        let texel = if d.format == TexelFormat::Bc7 { bc7_to_rgba(last, 1) } else { None };
+        self.note(t, info, Some(texel.as_deref().unwrap_or(last)));
+        Ok(TextureId(id))
+    }
+
+    /// a new texture's row: where it lies, its mean colour (the texel of its last level)
+    fn note(&mut self, t: usize, info: TextureInfo, last: Option<&[u8]>) {
+        let mean = last.and_then(|l| l.get(..4)).map_or([128, 128, 128, 255], |l| [l[0], l[1], l[2], l[3]]);
         if t == self.info.len() {
             self.info.push(info);
+            self.mean.push(mean);
             self.users.push(0);
         } else {
             self.info[t] = info;
+            self.mean[t] = mean;
             self.users[t] = 0;
         }
-        Ok(TextureId(id))
+    }
+
+    /// (GAME2 engine wave 1) a live texture's mean colour in linear light
+    pub fn mean_of(&self, id: TextureId) -> Option<[f32; 4]> {
+        let t = self.ids.get(id.0)?;
+        let (m, srgb) = (self.mean[t], self.info[t].srgb);
+        let l = |v: u8| {
+            let c = v as f64 / 255.0;
+            (if !srgb { c } else if c <= 0.04045 { c / 12.92 } else { crate::math::pow((c + 0.055) / 1.055, 2.4) }) as f32
+        };
+        Some([l(m[0]), l(m[1]), l(m[2]), m[3] as f32 / 255.0])
     }
 
     /// (G7f) a texture goes: Invalid when it is not there or a material names it; its layer comes free

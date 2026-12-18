@@ -1,0 +1,100 @@
+// (Munster) Ein Stück Heide zum Ansehen: rund 40 x 40 m mit Boden, Heide und Gras dicht an dicht, Kiefern, Birken, Wacholder, Findling und
+// einem Sandweg hindurch, dahinter nur noch der Boden.  Danach wird alles beurteilt, was hier wächst.
+//   modeltool --szene probe.jfs --out DIR [--views knie,auge,turm,weg,weit] [--light morgen,abend]     (im Bild des Spiels)
+let w = import("werkzeug.jfs")
+let mat = import("material.jfs")
+let b = import("baeume.jfs")
+let k = import("kraut.jfs")
+model.name("Heide, Probe")
+mat.nimm(["boden_heide", "boden_gras", "boden_sand", "boden_erde"])
+for a in ["kiefer", "birke", "wacholder"] { b.materialien(a) }
+for a in ["heide", "gras", "findling"] { k.materialien(a) }
+
+let WEG = [[-60, 9], [-34, 6.5], [-18, 1.5], [-6, 0.5], [6, 4.5], [17, 4.0], [34, -5], [60, -14]]
+fn abstand(x, z) {
+  let best = 1e9
+  for i in 0..(len(WEG) - 1) {
+    let a = vec(WEG[i][0], 0, WEG[i][1])
+    let d = vec(WEG[i + 1][0], 0, WEG[i + 1][1]) - a
+    let t = math.clamp((vec(x, 0, z) - a).dot(d) / d.dot(d), 0.0, 1.0)
+    best = math.min(best, (vec(x, 0, z) - a - d * t).length())
+  }
+  return best
+}
+// der Boden: eben genug; der Weg eine Bahn aus Sand darüber
+let weit = 220.0
+model.add(geom.box(weit, 0.1, weit).move(0, -0.1, 0).uv(3.0), "boden_heide", "boden")
+let bahn = []
+let rand = []
+for i in 0..(len(WEG) - 1) {
+  for s in 0..8 {
+    let t = s / 8.0
+    bahn.push([WEG[i][0] + (WEG[i + 1][0] - WEG[i][0]) * t, WEG[i][1] + (WEG[i + 1][1] - WEG[i][1]) * t])
+  }
+}
+let z0 = w.samen("rand")
+let links = []
+let rechts = []
+for p in bahn {
+  links.push([p[0], p[1] - 2.0 - w.zw(z0, -0.45, 0.45)])
+  rechts.push([p[0], p[1] + 2.0 + w.zw(z0, -0.45, 0.45)])
+}
+let um = [p for p in links]
+for i in 0..len(rechts) { um.push(rechts[len(rechts) - 1 - i]) }
+model.add(geom.region([[[p[0], -p[1]] for p in um]], 0.02).rotate_x(-90).uv(2.0), "boden_sand", "weg")
+
+// ---- Heide und Gras, dicht an dicht
+let heide = [[k.heide(1, 0), k.heide(2, 0), k.heide(3, 0)], [k.heide(1, 1), k.heide(2, 1), k.heide(3, 1)]]
+let gras = [[k.gras(1, 0), k.gras(2, 0)], [k.gras(1, 1), k.gras(2, 1)]]
+let sammel = {}
+fn dazu(teile, schritte) {
+  for t in teile {
+    if sammel[t.mat] == nil { sammel[t.mat] = {name: t.name, l: []} }
+    sammel[t.mat].l.push(t.m.transform(schritte))
+  }
+}
+let z = w.samen("probe")
+let je = 2.25
+for i in -12..13 {
+  for j in -12..9 {
+    let x = i * je + w.zw(z, -0.3, 0.3)
+    let y = j * je + w.zw(z, -0.3, 0.3)
+    let gr = w.zw(z, 0.85, 1.15)
+    let dreh = w.zw(z, 0, 360)
+    let v = w.ganz(z, 0, 2)
+    let q = w.zw(z, 0, 1)
+    let r = w.zw(z, 0, 1)
+    let d = abstand(x, y)
+    if d < 2.6 { continue }
+    // die Grasflecken liegen beieinander, am Weg mehr davon
+    let fleck = math.sin(x * 0.21 + 1.0) * math.cos(y * 0.27 - 0.6) + (d < 4.0 ? 0.55 : 0.0)
+    let stufe = (vec(x, 0, y) - vec(0, 0, 14)).length() < 24.0 ? 0 : 1
+    let s = [["scale", gr], ["rotate_y", dreh], ["move", x, 0, y]]
+    if fleck + 0.5 * q > 0.95 {
+      if r < 0.9 { dazu(gras[stufe][v % 2], s) }
+    } else if r < 0.96 {
+      dazu(heide[stufe][v], s)
+    }
+  }
+}
+for n in sammel.keys() { model.add(geom.merge(sammel[n].l), n, sammel[n].name) }
+sammel = {}
+// ---- was darüber steht
+let BAEUME = [["kiefer", 1, -11, -9, 1.0], ["kiefer", 2, -15, -13, 1.1], ["kiefer", 3, -8, -15, 0.92], ["kiefer", 1, 16, -16, 1.12], ["kiefer", 3, 21, -12, 0.95], ["kiefer", 2, 24, -18, 1.05],
+  ["birke", 1, 9, -6, 1.0], ["birke", 2, 11.5, -9, 0.9], ["birke", 1, -19, 10, 1.05], ["birke", 2, -3, -19, 1.1], ["wacholder", 1, 3.4, -3.2, 1.0], ["wacholder", 2, 5.2, -4.6, 0.8],
+  ["wacholder", 1, -7, 8.5, 1.1], ["wacholder", 2, -4.2, -7, 1.15], ["wacholder", 1, 13.5, 9, 0.9], ["wacholder", 2, -12.5, -4, 0.75], ["kiefer", 2, -32, -34, 1.0], ["kiefer", 1, -25, -38, 1.1], ["birke", 2, -20, -36, 1.0],
+  ["kiefer", 3, 6, -42, 1.1], ["kiefer", 1, 14, -46, 1.0], ["wacholder", 1, -2, -32, 1.1], ["wacholder", 2, 9, -29, 1.0], ["birke", 1, 33, -33, 1.0]]
+let vorrat = {}
+for q in BAEUME {
+  let n = "${q[0]}${q[1]}"
+  if vorrat[n] == nil { vorrat[n] = q[0] == "kiefer" ? b.kiefer(q[1]) : q[0] == "birke" ? b.birke(q[1]) : b.wacholder(q[1]) }
+  dazu(vorrat[n], [["scale", q[4]], ["rotate_y", w.zw(z, 0, 360)], ["move", q[2], 0, q[3]]])
+}
+dazu(k.findling(), [["rotate_y", 25], ["move", -1.6, 0, 6.6]])
+for n in sammel.keys() { model.add(geom.merge(sammel[n].l), n, sammel[n].name) }
+model.camera("auge", [1.0, 1.75, 15.5], [-0.5, 1.2, 0], 55, 1920, 1080)
+model.camera("knie", [2.4, 0.9, 11.5], [1.0, 0.35, 5.5], 55, 1920, 1080)
+model.camera("weg", [-16, 1.7, 2.2], [8, 1.3, 1.5], 60, 1920, 1080)
+model.camera("turm", [2, 9.0, 26], [0, 0, -8], 55, 1920, 1080)
+model.camera("weit", [10, 4.0, 60], [0, 2.0, -20], 30, 1920, 1080)
+model.camera("boden", [60, 2.6, 78], [40, 0, 40], 55, 1920, 1080)

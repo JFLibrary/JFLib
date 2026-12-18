@@ -62,6 +62,26 @@ impl Off {
         Ok(self.frame_zeiten(dev, v, read)?.0)
     }
 
+    /// (engine wave 1; t_rauch.rs) a frame between two stamps -> the GPU's time of it (ms)
+    pub fn frame_gpu(&mut self, dev: &Device, v: &mut Szene, ts: &gpu::Timestamps) -> gpu::Result<f64> {
+        v.prepare(self.w, self.h)?;
+        let mut e = dev.encoder()?;
+        e.reset_timestamps(ts, 0, 2);
+        e.timestamp(ts, 0);
+        let color = ColorAttachment { view: self.color.view(), load: Load::Clear, clear: [0.0; 4], store: true, before: if self.used { Layout::CopySrc } else { Layout::Undefined }, after: Layout::CopySrc };
+        v.record(&mut e, color)?;
+        e.timestamp(ts, 1);
+        let cmd = e.finish()?;
+        let id = dev.queue().submit([cmd])?;
+        v.submitted_as(id);
+        self.used = true;
+        if !dev.wait(id, 20_000_000_000)? {
+            return Err(GpuError::Invalid("the GPU did not finish within 20 s"));
+        }
+        let t = ts.read_ms(0, 2)?;
+        Ok(t[1] - t[0])
+    }
+
     /// the same -> the picture, the microseconds of the scene's prepare (cells, figures, render3d's prepare) and of the rest
     /// (record, submit, the wait for the GPU, the read back)
     pub fn frame_zeiten(&mut self, dev: &Device, v: &mut Szene, read: bool) -> gpu::Result<(Option<Vec<u8>>, u64, u64)> {
@@ -143,6 +163,22 @@ impl Studio {
         Ok(Studio { dev, s, sz, off, vorher, gang: Gangwerk::default(), leute, werte: None })
     }
 
+    /// (Munster) the same on the training area
+    pub fn munster(w: u32, h: u32) -> Result<Studio, String> {
+        let dir = crate::welt::ordner().ok_or("keine gebackene Welt (python apps/game2/tools/welt.py)")?;
+        let welt = Arc::new(Welt::laden(&dir)?);
+        let g = crate::app::munster_gelaende();
+        let orte = game2_core::orte::Orte::eingebaut()?;
+        let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
+        crate::app::munster_hinstellen(&mut s, |a| welt.hat_munster(a.datei()));
+        let mut sz = Szene::munster(welt, s.orte.clone(), g)?;
+        let dev = device()?;
+        sz.attach_to(&dev).map_err(|e| format!("{e}: {}", sz.fehler.clone().unwrap_or_default()))?;
+        let off = Off::new(&dev, w, h).map_err(|e| format!("{e}"))?;
+        let vorher = Moment::von(&s);
+        Ok(Studio { dev, s, sz, off, vorher, gang: Gangwerk::default(), leute: Vec::new(), werte: None })
+    }
+
     /// the picture now from the game's state (the gaits stepped by a tick)
     pub fn bild(&mut self, zeit: Tageszeit) {
         let jetzt = Moment::von(&self.s);
@@ -160,7 +196,7 @@ impl Studio {
     }
 
     /// a tick of the game and the picture of it (not read back)
-    fn tick(&mut self, e: &game2_core::spiel::Eingabe, zeit: Tageszeit) -> Result<(), String> {
+    pub fn tick(&mut self, e: &game2_core::spiel::Eingabe, zeit: Tageszeit) -> Result<(), String> {
         self.s.tick(e);
         self.bild(zeit);
         self.off.frame(&self.dev, &mut self.sz, false).map_err(|e| format!("{e}"))?;

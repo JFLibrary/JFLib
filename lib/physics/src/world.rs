@@ -20,6 +20,7 @@ use crate::math::{Aabb, Iso, Vec3, max};
 use crate::query::{self, CastHit, Contact, PointHit, RayHit};
 use crate::shape::Shape;
 use crate::tree::DynamicTree;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::cmp::Ordering;
 
@@ -315,6 +316,39 @@ impl World {
             if let Some(b) = self.slot_mut(id) {
                 b.leaf = nl;
                 b.tree = kind;
+            }
+        }
+        true
+    }
+
+    /// (GAME2 engine wave 1) New heights for the samples `at` .. `at` + `size` ([x, z], row by row) of a body that is a
+    /// height field ([`crate::TriMesh::from_heights`]) -> false, and nothing changed, when the id is dead, the body is none,
+    /// the rectangle does not lie in it or a height is not finite.  In place: the work is the rectangle's, unless something
+    /// else holds the same mesh (a clone of the World, a shared Shape), which then keeps the old one: the heights are
+    /// copied once.  A body of a [`crate::Simulation`]: [`crate::Simulation::set_heights`]
+    pub fn set_heights(&mut self, id: BodyId, at: [usize; 2], size: [usize; 2], heights: &[f32]) -> bool {
+        let margin = self.margin;
+        let Some(b) = self.slot_mut(id) else {
+            return false;
+        };
+        let Shape::Mesh(m) = &mut b.shape else {
+            return false;
+        };
+        // (refused before a shared one is copied)
+        if m.heights().is_none_or(|g| !g.takes(at, size, heights)) {
+            return false;
+        }
+        let old = m.aabb();
+        if !Arc::make_mut(m).set_heights(at, size, heights) {
+            return false;
+        }
+        if m.aabb() != old {
+            let aabb = b.shape.aabb(&b.iso);
+            let (leaf, tree) = (b.leaf, b.tree);
+            if tree != MOVING {
+                self.trees[tree as usize].update(leaf, aabb);
+            } else if !self.trees[MOVING as usize].aabb(leaf).contains(&aabb) {
+                self.trees[MOVING as usize].update(leaf, aabb.expanded(margin));
             }
         }
         true

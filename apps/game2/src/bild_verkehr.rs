@@ -254,9 +254,11 @@ impl Teile {
         let t0 = plat::time_us();
         let mut v = Vorrat::default();
         // (the files beside each other on threads, taken in this order)
-        let mann: crate::fuhrpark::Gruppierung = |_| Some("mann");
+        type G = crate::fuhrpark::Gruppierung;
+        let gr = |f: fn(&str) -> Option<&'static str>| -> G { alloc::sync::Arc::new(move |n: &str| f(n).map(alloc::string::String::from)) };
+        let (mann, bahn_g, wagen_g) = (gr(|_| Some("mann")), gr(bahn_gruppe), gr(wagen_gruppe));
         let mut l = Lader::neu(
-            [("bahn", Some(bahn_gruppe as crate::fuhrpark::Gruppierung)), ("wagenfuehrer", Some(mann))].into_iter().chain(VERKEHR.iter().map(|n| (*n, if *n == "pferd" { None } else if matches!(*n, "autofahrer" | "kutscher") { Some(mann) } else { Some(wagen_gruppe as crate::fuhrpark::Gruppierung) }))).map(|(n, g)| (welt.modell_ordner(n), g)).collect(),
+            [("bahn", Some(bahn_g)), ("wagenfuehrer", Some(mann.clone()))].into_iter().chain(VERKEHR.iter().map(|n| (*n, if *n == "pferd" { None } else if matches!(*n, "autofahrer" | "kutscher") { Some(mann.clone()) } else { Some(wagen_g.clone()) }))).map(|(n, g)| (welt.modell_ordner(n), g)).collect(),
         );
         let (b, w) = (l.naechstes()?, l.naechstes()?);
         let mut bahn = None;

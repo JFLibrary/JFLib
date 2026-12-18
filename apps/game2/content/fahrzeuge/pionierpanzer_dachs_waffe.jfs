@@ -1,0 +1,78 @@
+// (Munster) Die einzige Waffe des Pionierpanzers Dachs: auf dem Kranz der Kommandantenluke der drehende Ring mit einer hohen Fliegerabwehrlafette (turm),
+// in ihr die Wiege mit dem MG5 aus jeep_waffe.jfs (rohr, lauf), im Ring der Lukendeckel (luke).  Die Bezüge: PANZER.md.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let f = import("leopard1_fahrwerk.jfs")
+let J = import("jeep_waffe.jfs")
+let M = import("pionierpanzer_dachs_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let rohr_durch = wz.rohr_durch
+let griff = wz.griff
+let TARN = f.TARN
+let GRUEN = f.GRUEN
+let STAHL = f.STAHL
+let LAPPEN = f.LAPPEN
+let WAFFE = "pionierpanzer_dachs_waffe"
+let ZY = M.ZAPFEN[0]
+let ZZ = M.ZAPFEN[1]
+
+/// was aus den Materialien des Geländewagens am MG wird
+let _MAT = {jeep_gruen_lack: GRUEN, jeep_waffe: WAFFE, jeep_schwarz_lack: f.SCHWARZ, jeep_messing: "pionierpanzer_dachs_messing", jeep_alu: "pionierpanzer_dachs_alu", jeep_plane: "panzer_plane"}
+fn _um(liste) { return [teil(p.m, _MAT.get(p.mat, p.mat), p.name) for p in liste] }
+
+/// der drehende Ring auf y = 0 (auf dem festen Kranz des Dachs)
+fn ring() { return geom.lathe([[0.404, 0.001], [0.404, 0.040], [0.412, 0.050], [0.452, 0.050], [0.462, 0.040], [0.462, 0.022], [0.478, 0.014], [0.478, 0.001], [0.404, 0.001]], 48, 30) }
+
+/// die Lafette: der Schlitten vorn auf dem Ring, die Säule, oben die Gabel -> [Lack, Stahl]
+fn lafette() {
+  let g = [kiste(-0.120, 0.044, 0.370, 0.120, 0.076, 0.500).bevel(0.008, 1), kiste(-0.100, 0.002, 0.474, 0.100, 0.056, 0.506).bevel(0.006, 1),
+    geom.lathe([[0, 0.070], [0.062, 0.070], [0.062, 0.092], [0.044, 0.104], [0.038, 0.270], [0.050, 0.290], [0.050, 0.318], [0, 0.318]], 22, 35).move(0, 0, ZZ + 0.015),
+    kiste(-0.112, 0.304, ZZ - 0.045, 0.112, 0.326, ZZ + 0.050).bevel(0.006, 1)]
+  for s in [1, -1] {
+    let a = geom.merge(zy([[ZZ - 0.042, 0.318], [ZZ + 0.046, 0.318], [ZZ + 0.036, ZY - 0.026], [ZZ + 0.036, ZY + 0.018], [ZZ + 0.018, ZY + 0.036], [ZZ - 0.018, ZY + 0.036], [ZZ - 0.036, ZY + 0.018], [ZZ - 0.036, ZY - 0.026]], 0.090, 0.104),
+      um_x([[0, 0.088], [0.030, 0.088], [0.030, 0.112], [0.022, 0.118], [0, 0.118]], 18, 35).move(0, ZY, ZZ))
+    g.push(s > 0 ? a : a.mirror("x"))
+    // die zwei Streben der Säule zum Ring
+    g.push(rohr_durch(0.013, [[s * 0.030, 0.255, ZZ + 0.015], [s * 0.160, 0.060, 0.400]], 8))
+  }
+  let st = [wz.kranz_x(6, 0.018, 0.115, 0.005, 0.006).move(0, ZY, ZZ), um_x([[0, -0.094], [0.009, -0.094], [0.009, 0.094], [0, 0.094]], 10).move(0, 0.356, ZZ + 0.005),
+    // die Klemme der Höhe rechts, unten der Hebel der Bremse
+    um_x([[0, -0.134], [0.016, -0.134], [0.016, -0.104], [0, -0.104]], 10).move(0, ZY, ZZ), rohr_durch(0.007, [[-0.128, ZY, ZZ], [-0.146, ZY - 0.010, ZZ - 0.020], [-0.150, ZY - 0.030, ZZ - 0.090]], 6),
+    rohr_durch(0.008, [[0.100, 0.070, 0.440], [0.150, 0.100, 0.430], [0.190, 0.100, 0.390]], 7), geom.sphere(0.014, 12, 8).move(0.196, 0.086, 0.384)]
+  return [geom.merge(g), geom.merge(st)]
+}
+
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  add(ring(), GRUEN, "ring")
+  // innen die Handgriffe, außen Schrauben, hinten die Lager des Deckels
+  let g = [wz.kranz_y(20, 0.432, 0.049, 0.007, 0.007, 9)]
+  for a in [90, -90] { g.push(griff(0.180, 0.042, 0.009).move(0, 0.049, 0.428).rotate_y(a)) }
+  add(geom.merge(g), STAHL, "ring beschlag")
+  let l = lafette()
+  add(l[0], GRUEN, "lafette")
+  add(l[1], STAHL, "lafette beschlag")
+  let o = M.LUKE
+  add(geom.merge([kiste(x - 0.016, 0.040, o[2] - 0.046, x + 0.016, o[1] + 0.016, o[2] - 0.004).bevel(0.005, 1) for x in [-0.130, 0.130]]), GRUEN, "lukenlager")
+  return t
+}
+
+/// Wiege und MG mit Kasten, Gurt und Hülsensack, ohne das kleine Schild des Geländewagens
+fn rohr() { return _um(J.rohr(false)) }
+fn lauf() { return _um(J.lauf()) }
+
+/// der runde Deckel im Ring, im Bezug seines Scharniers (PANZER.md)
+fn luke() {
+  let o = M.LUKE
+  let hin = fn(m) { return m.move(-o[0], -o[1], -o[2]) }
+  let t = [teil(hin(geom.lathe([[0, 0.034], [0.340, 0.034], [0.396, 0.054], [0.396, 0.066], [0.384, 0.076], [0.300, 0.090], [0.180, 0.098], [0, 0.100]], 40, 32)), TARN, "luke deckel")]
+  t.push(teil(hin(geom.lathe([[0, 0.010], [0.300, 0.010], [0.326, 0.020], [0.326, 0.036], [0, 0.036]], 28, 32)), LAPPEN, "luke polster"))
+  t.push(teil(geom.merge([kiste(x - 0.020, -0.008, -0.010, x + 0.020, 0.020, 0.130).bevel(0.005, 1) for x in [-0.085, 0.085]] + [um_x([[0, -0.165], [0.011, -0.165], [0.011, 0.165], [0, 0.165]], 10).move(0, 0, -0.018), hin(griff(0.16, 0.040, 0.009).move(0, 0.088, 0.210))]), STAHL, "luke beschlag"))
+  return t
+}

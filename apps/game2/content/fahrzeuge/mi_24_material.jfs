@@ -1,0 +1,40 @@
+// (Munster) Die Materialien nur der Mi-24: der Anstrich aus Kästchen in Sandgrau und Grün (jede Farbe ein Material, das Muster baut mi_werk.jfs), unten
+// ein staubiges Graublau; Scheiben, Cockpit, Kabine, Rotor, Waffen, Reifen; und was nach dem Absturz davon bleibt.  Das Übrige: panzer_material.jfs.
+let _defs = [
+  ["mi_24_hell_lack", {texture: "armor_paint", color: "#8b8770", tile: 2.6, wear: 0.34, seed: 401}],
+  ["mi_24_dunkel_lack", {texture: "armor_paint", color: "#4f5b45", tile: 2.6, wear: 0.34, seed: 402}],
+  ["mi_24_bauch_lack", {texture: "armor_paint", color: "#87939a", tile: 2.6, wear: 0.40, seed: 403}],
+  ["mi_24_teile_lack", {texture: "armor_paint", color: "#5c6150", tile: 1.5, wear: 0.42, seed: 404}],       // Kleinteile, Pylone, Beschläge
+  ["mi_24_waffe_lack", {texture: "armor_paint", color: "#6b6f5c", tile: 1.6, wear: 0.38, seed: 405}],       // Behälter und Startrohre
+  ["mi_24_flugkoerper", {texture: "paint", color: "#5a5f52", tile: 0.6, wear: 0.3, seed: 406}],
+  ["mi_24_radom", {texture: "paint", color: "#a5a496", tile: 1.2, wear: 0.35, seed: 407}],                  // der Behälter der Lenkantenne, Kappen
+  ["mi_24_blatt", {texture: "armor_paint", color: "#3b3f41", tile: 1.9, wear: 0.34, seed: 408}],
+  ["mi_24_nase", {texture: "zinc", color: "#73767a", tile: 0.5, wear: 0.6, seed: 409}],                     // der Erosionsschutz der Blätter
+  ["mi_24_gelb", {texture: "paint", color: "#cfaa3f", tile: 0.6, wear: 0.4, seed: 410}],
+  ["mi_24_weiss", {texture: "paint", color: "#dddbd0", tile: 0.6, wear: 0.4, seed: 411}],
+  ["mi_24_kopf", {texture: "cast_iron", color: "#4b4e4c", tile: 0.4, wear: 0.35, seed: 412}],               // Rotorkopf, Fahrwerk, Beschläge
+  ["mi_24_blank", {texture: "zinc", color: "#a1a5a6", tile: 0.4, wear: 0.3, roughness: 0.32, seed: 413}],
+  ["mi_24_rohr", {texture: "cast_iron", color: "#383837", tile: 0.4, wear: 0.4, seed: 414}],
+  ["mi_24_scheibe", {color: "#a0b3ab", roughness: 0.05, alpha: 0.25}],
+  ["mi_24_sprung", {color: "#e4ecec", roughness: 0.5, alpha: 0.55}],
+  ["mi_24_gummi", {color: "#1d1d1c", roughness: 0.9}],
+  ["mi_24_innen", {texture: "paint", color: "#4f7f7c", tile: 0.7, wear: 0.35, seed: 415}],                  // das Türkis russischer Cockpits
+  ["mi_24_kabine", {texture: "paint", color: "#7c8472", tile: 0.9, wear: 0.4, seed: 416}],                  // die Kabine, Spanten
+  ["mi_24_tafel", {texture: "paint", color: "#22272a", tile: 0.6, wear: 0.2, seed: 417}],
+  ["mi_24_schirm", {color: "#11201f", roughness: 0.12}],
+  ["mi_24_bild", {color: "#d9dccb", roughness: 0.5}],
+  ["mi_24_polster", {texture: "linen", color: "#5a5236", tile: 0.3, wear: 0.4, count: 48, seed: 418}],
+  ["mi_24_gurt", {texture: "linen", color: "#8a8468", tile: 0.2, wear: 0.3, count: 40, seed: 419}],
+  ["mi_24_hitze", {texture: "cast_iron", color: "#48413b", tile: 0.6, wear: 0.45, seed: 420}],              // der Auspuff
+  ["mi_24_gruen", {color: "#2f8a4a", roughness: 0.2}],
+  // ---- nach dem Absturz
+  ["mi_24_blech", {texture: "zinc", color: "#74766f", tile: 0.6, wear: 0.9, roughness: 0.5, seed: 421}],    // gerissenes, blankes Aluminium
+  ["mi_24_angebrannt_lack", {texture: "burnt", color: "#7f7b66", color2: "#4b5642", tile: 2.6, wear: 0.24, seed: 422}],
+  ["mi_24_bauch_angebrannt_lack", {texture: "burnt", color: "#828d93", color2: "#6f7a80", tile: 2.6, wear: 0.26, seed: 423}],
+  ["mi_24_verkohlt_lack", {texture: "burnt", color: "#4d4c40", color2: "#3a4034", tile: 1.9, wear: 0.32, seed: 424}],
+  ["mi_24_gerippe_brand", {texture: "burnt", color: "#7d786e", color2: "#6b665d", tile: 1.0, wear: 0.06, seed: 425}],
+  ["mi_24_alu", {texture: "zinc", color: "#7a7872", tile: 0.6, wear: 1.0, roughness: 0.6, seed: 426}],      // geschmolzen und erstarrt
+  ["mi_24_kohle", {texture: "burnt", color: "#1c1a18", color2: "#100f0e", tile: 0.8, wear: 0.0, seed: 427}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

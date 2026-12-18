@@ -92,22 +92,7 @@ impl Shape {
         match self {
             Shape::Mesh(m) => {
                 let b = m.aabb();
-                if !b.is_valid() {
-                    return Aabb::new(iso.pos, iso.pos);
-                }
-                if iso.rot.is_identity() {
-                    return Aabb::new(b.min + iso.pos, b.max + iso.pos);
-                }
-                let mut out = Aabb::EMPTY;
-                for k in 0..8 {
-                    let p = Vec3::new(
-                        if k & 1 != 0 { b.max.x } else { b.min.x },
-                        if k & 2 != 0 { b.max.y } else { b.min.y },
-                        if k & 4 != 0 { b.max.z } else { b.min.z },
-                    );
-                    out = out.add_point(iso.transform_point(p));
-                }
-                out
+                if b.is_valid() { placed_box(&b, iso) } else { Aabb::new(iso.pos, iso.pos) }
             }
             _ => match self.placed(iso) {
                 Some(p) => p.aabb(),
@@ -132,4 +117,21 @@ impl Shape {
         };
         Some(Placed::new(core, margin, rot, pos))
     }
+}
+
+/// the box around a box placed by `iso`
+pub(crate) fn placed_box(b: &Aabb, iso: &Iso) -> Aabb {
+    if iso.rot.is_identity() {
+        return Aabb::new(b.min + iso.pos, b.max + iso.pos);
+    }
+    let mut out = Aabb::EMPTY;
+    for k in 0..8 {
+        let p = Vec3::new(
+            if k & 1 != 0 { b.max.x } else { b.min.x },
+            if k & 2 != 0 { b.max.y } else { b.min.y },
+            if k & 4 != 0 { b.max.z } else { b.min.z },
+        );
+        out = out.add_point(iso.transform_point(p));
+    }
+    out
 }

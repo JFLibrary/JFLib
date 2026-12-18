@@ -1,0 +1,132 @@
+// (Munster) Was der Pionierpanzer Dachs an der Wanne des Leopard 1 (leopard1_wanne.jfs) ändert: vorn links der Aufbau (pionierpanzer_dachs_aufbau.jfs),
+// rechts der Sockel des Baggers und hinter ihm, unter dem abgelegten Arm, Hilfswinde, Zahnkiste, Hydraulik und die Stütze des Arms; auf dem Motordeck die
+// Auflage des Löffels; im Bug das Rollenfenster der Hauptwinde, die Lager des Schilds, versetzte Scheinwerfer.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let f = import("leopard1_fahrwerk.jfs")
+let wa = import("leopard1_wanne.jfs")
+let M = import("pionierpanzer_dachs_masse.jfs")
+let au = import("pionierpanzer_dachs_aufbau.jfs")
+let ar = import("pionierpanzer_dachs_arm.jfs")
+let sc = import("pionierpanzer_dachs_schild.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let beide = wz.beide
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let griff = wz.griff
+let runde = wz.runde
+let platte = wz.platte
+let TARN = f.TARN
+let GRUEN = f.GRUEN
+let SCHWARZ = f.SCHWARZ
+let STAHL = f.STAHL
+let DUNKEL = f.DUNKEL
+let LAPPEN = f.LAPPEN
+let SEIL = "pionierpanzer_dachs_seil"
+let BLANK = "pionierpanzer_dachs_blank"
+let YD = wa.YD
+
+/// was das Fahrgestell bekommt: kein Fahrerplatz in der Wanne, das Loch unter dem Kampfraum; die Scheinwerfer sitzen weiter außen, rechts ist kein
+/// Spiegel (dort schwenkt der Arm), die Abschleppseile liegen woanders
+fn fahrgestell() { return {fahrer: false, loecher: [au.wannenloch()], ohne: ["scheinwerfer", "seil", "spiegel r", "spiegel glas r"]} }
+
+// ---- der Bug
+
+/// das Rollenfenster der Hauptwinde auf dem Bugdach: vier Rollen um das Seil, sein Haken liegt davor in einer Halterung; der Ort
+let WINDE = [0.640, 1.180, 3.190]
+fn winde() {
+  let t = []
+  let x = WINDE[0]
+  let z = 3.150
+  let an = fn(m) { return wa.auf_bug(m, x, z) }
+  t.push(teil(an(geom.difference(kiste(-0.150, -0.010, -0.110, 0.150, 0.165, 0.075).bevel(0.014, 1), kiste(-0.100, 0.030, -0.080, 0.100, 0.130, 0.2))), TARN, "wanne winde gehaeuse"))
+  t.push(teil(an(kiste(-0.101, 0.029, -0.081, 0.101, 0.131, -0.074)), DUNKEL, "wanne winde loch"))
+  t.push(teil(an(geom.merge(um_x([[0, -0.104], [0.021, -0.104], [0.021, 0.104], [0, 0.104]], 14).move(0, 0.048, 0.042), um_x([[0, -0.104], [0.021, -0.104], [0.021, 0.104], [0, 0.104]], 14).move(0, 0.112, 0.042),
+    geom.cylinder(0.020, 0.112, 14).move(0.076, 0.024, 0.004), geom.cylinder(0.020, 0.112, 14).move(-0.076, 0.024, 0.004))), BLANK, "wanne winde rollen"))
+  // das Seil kommt heraus und liegt über die Bugkante zum Haken an der linken Zugöse
+  let p = fn(q, u, h) { let a = wa.dach(z + u * 0.866); return [x + q, a + h, z + u * 0.866] }
+  t.push(teil(rohr_durch(0.0165, [p(0, -0.060, 0.092), p(0, 0.060, 0.092), p(0.010, 0.130, 0.060), p(0.024, 0.200, 0.028), p(0.050, 0.290, 0.022)], 8), SEIL, "wanne winde seil"))
+  t.push(teil(geom.merge(rohr_durch(0.024, [p(0.050, 0.285, 0.022), p(0.062, 0.335, 0.026)], 10), geom.extrude(wz.kreis(0, 0, 0.040, 16), 0.030).rotate_x(-60).move(x + 0.068, wa.dach(z + 0.312) + 0.026, z + 0.312)), STAHL, "wanne winde kausche"))
+  t.push(teil(an(geom.merge([schraube(0.010, 0.009).move(a, 0.164, b) for a in [-0.120, 0.120] for b in [-0.080, 0.030]])), STAHL, "wanne winde schrauben"))
+  return t
+}
+fn lampen() {
+  let t = []
+  for s in [1, -1] { for p in wa.scheinwerfer(s) { t.push(teil(wa.auf_bug(p.m, s * 1.215, 2.900), p.mat, "wanne lampe ${p.name} ${s > 0 ? "l" : "r"}")) } }
+  return t
+}
+
+// ---- rechts auf dem Dach, hinter dem Sockel des Baggers
+
+/// die Hilfswinde: zwei Böcke, die Trommel mit ihrem Seil, der Motor -> Teile
+fn hilfswinde() {
+  let t = []
+  let z = 1.060
+  let y = 1.715
+  let hin = fn(m) { return m.move(0, y, z) }
+  t.push(teil(geom.merge(kiste(-1.280, YD - 0.004, z - 0.200, -0.440, YD + 0.018, z + 0.200).bevel(0.005, 1),
+    geom.merge([zy([[z - 0.170, YD + 0.010], [z + 0.170, YD + 0.010], [z + 0.070, y + 0.062], [z - 0.070, y + 0.062]], x - 0.014, x + 0.014) for x in [-1.190, -0.640]])), TARN, "wanne hilfswinde gestell"))
+  t.push(teil(hin(geom.merge(um_x([[0, -1.160], [0.142, -1.160], [0.142, -1.142], [0.084, -1.142], [0.084, -0.688], [0.142, -0.688], [0.142, -0.670], [0, -0.670]], 28, 30), um_x([[0, -1.225], [0.040, -1.225], [0.040, -1.150], [0, -1.150]], 14))), GRUEN, "wanne hilfswinde trommel"))
+  t.push(teil(hin(geom.merge(um_x([[0, -0.640], [0.062, -0.640], [0.072, -0.625], [0.072, -0.480], [0.056, -0.462], [0, -0.462]], 22, 32), kiste(-0.600, -0.004, -0.030, -0.520, 0.098, 0.030).bevel(0.006, 1))), GRUEN, "wanne hilfswinde motor"))
+  // die Lagen des Seils, ihr Ende an einer Öse
+  let w = [[0.080, -1.141]]
+  let n = 13
+  for i in 0..n { let a = -1.139 + 0.448 * i / n; let b = 0.448 / n; w.push([0.100, a + b * 0.10]); w.push([0.112, a + b * 0.5]); w.push([0.100, a + b * 0.90]) }
+  w.push([0.080, -0.689])
+  t.push(teil(hin(um_x(w, 24, 50)), SEIL, "wanne hilfswinde seil"))
+  t.push(teil(geom.merge(rohr_durch(0.0105, [[-0.850, y - 0.108, z - 0.010], [-0.850, y - 0.112, z + 0.080], [-0.850, YD + 0.040, z + 0.168]], 7), kiste(-0.872, YD + 0.014, z + 0.150, -0.828, YD + 0.062, z + 0.186).bevel(0.008, 1)), SEIL, "wanne hilfswinde ende"))
+  t.push(teil(geom.merge([schraube(0.012, 0.011).move(x, YD + 0.017, z + q) for x in [-1.255, -1.130, -0.580, -0.470] for q in [-0.175, 0.175]] + [wz.kranz_x(6, 0.050, -0.464, 0.007, 0.007).move(0, y, z)]), STAHL, "wanne hilfswinde schrauben"))
+  return t
+}
+/// die Kiste mit dem Werkzeug des Löffels, auf ihrem Deckel vier Ersatzzähne unter einem Bügel -> Teile
+fn zahnkiste() {
+  let t = []
+  let q = [-1.270, 0.330, -0.450, 0.760]
+  let o = 1.725
+  t.push(teil(geom.merge(kiste(q[0], YD - 0.004, q[1], q[2], o, q[3]).bevel(0.010, 1), kiste(q[0] - 0.012, o - 0.004, q[1] - 0.012, q[2] + 0.012, o + 0.020, q[3] + 0.012).bevel(0.006, 1)), TARN, "wanne zahnkiste"))
+  t.push(teil(geom.merge([kiste(x - 0.018, o - 0.070, q[3] - 0.002, x + 0.018, o + 0.012, q[3] + 0.020).bevel(0.004, 1) for x in [-1.120, -0.600]] + [griff(0.12, 0.030, 0.008).rotate_x(90).move(-0.860, 1.640, q[3])]), STAHL, "wanne zahnkiste verschluss"))
+  let z = []
+  for i in 0..4 { z.push(geom.merge([p for p in ar.zahn(0.0)]).move(0, 1.2, 0.12).rotate_x(16.4).center().rotate_y(i % 2 == 0 ? 0 : 180).move(-1.110 + i * 0.165, o + 0.0625, 0.545)) }
+  t.push(teil(geom.merge(z), BLANK, "wanne ersatzzaehne"))
+  t.push(teil(geom.merge(kiste(-1.200, o + 0.108, 0.525, -0.530, o + 0.118, 0.565).bevel(0.003, 1), kiste(-1.206, o + 0.014, 0.525, -1.194, o + 0.118, 0.565), kiste(-0.536, o + 0.014, 0.525, -0.524, o + 0.118, 0.565)), GRUEN, "wanne ersatzzaehne buegel"))
+  return t
+}
+/// der Behälter der Hydraulik mit Stutzen, Schauglas und zwei Filtern -> Teile
+fn hydraulik() {
+  let t = []
+  let q = [-1.270, -0.520, -0.450, 0.160]
+  let o = 1.700
+  t.push(teil(kiste(q[0], YD - 0.004, q[1], q[2], o, q[3]).bevel(0.030, 2), TARN, "wanne hydraulik tank"))
+  t.push(teil(geom.merge([kiste(x - 0.016, YD, q[1] - 0.008, x + 0.016, o + 0.008, q[3] + 0.008).bevel(0.005, 1) for x in [-1.080, -0.640]] + [geom.lathe([[0, o - 0.004], [0.062, o - 0.004], [0.062, o + 0.016], [0.050, o + 0.022], [0.050, o + 0.046], [0.042, o + 0.054], [0, o + 0.054]], 22, 32).move(-0.860, 0, -0.030)]), GRUEN, "wanne hydraulik beschlag"))
+  t.push(teil(geom.merge([geom.lathe([[0, o - 0.004], [0.050, o - 0.004], [0.050, o + 0.016], [0.040, o + 0.022], [0.040, o + 0.100], [0.030, o + 0.112], [0, o + 0.112]], 18, 32).move(x, 0, -0.340) for x in [-0.980, -0.760]]), SCHWARZ, "wanne hydraulik filter"))
+  t.push(teil(geom.merge([rohr_durch(0.013, p, 8) for p in [[[-0.760, o + 0.060, -0.300], [-0.700, o + 0.060, -0.240], [-0.560, o + 0.040, -0.180], [-0.420, o - 0.040, -0.100], [-0.385, 1.640, 0.100], [-0.385, 1.640, 0.960]], [[-0.980, o + 0.060, -0.300], [-0.960, o + 0.070, -0.200], [-0.700, o + 0.060, -0.150], [-0.430, o + 0.000, -0.040], [-0.385, 1.690, 0.140], [-0.385, 1.690, 0.960]]]]), LAPPEN, "wanne hydraulik leitungen"))
+  return t
+}
+/// die Stütze des Auslegers in Fahrstellung: ein Bock mit Gummi; links ein Horn, rechts ist sie offen, dort schwenkt der Arm heraus -> Teile
+fn armstuetze() {
+  let t = []
+  let z = -0.790
+  let x = M.GELENKE[1].ort[0]
+  t.push(teil(geom.merge(kiste(x - 0.200, YD - 0.004, z - 0.120, x + 0.270, YD + 0.016, z + 0.120).bevel(0.005, 1), geom.extrude([[x - 0.150, YD + 0.010], [x + 0.190, YD + 0.010], [x + 0.215, 1.840], [x - 0.165, 1.840]], 0.090).move(0, 0, z),
+    zy([[z - 0.060, 1.700], [z + 0.060, 1.700], [z + 0.035, 2.045], [z - 0.035, 2.045]], x + 0.222, x + 0.246), kiste(x - 0.190, 1.834, z - 0.070, x + 0.246, 1.858, z + 0.070).bevel(0.005, 1)), TARN, "wanne armstuetze"))
+  t.push(teil(kiste(x - 0.180, 1.854, z - 0.058, x + 0.205, 1.886, z + 0.058).bevel(0.008, 1), LAPPEN, "wanne armstuetze gummi"))
+  t.push(teil(geom.merge([schraube(0.011, 0.010).move(x + a, YD + 0.015, z + b) for a in [-0.175, 0.245] for b in [-0.095, 0.095]]), STAHL, "wanne armstuetze schrauben"))
+  return t
+}
+/// zwei niedrige Balken, auf denen der Löffel liegt: vor und hinter dem rechten Kühlergitter -> Teile
+fn auflage() {
+  let t = []
+  let x0 = -1.330
+  let x1 = -0.060
+  t.push(teil(geom.merge(kiste(x0 + 0.030, 1.652, -2.440, x1, 1.696, -2.370).bevel(0.008, 1), kiste(x0 + 0.030, YD - 0.004, -2.445, x0 + 0.074, 1.664, -2.365), kiste(x1 - 0.044, YD - 0.004, -2.445, x1, 1.664, -2.365),
+    kiste(x0 + 0.030, 1.652, -3.352, x1 - 0.140, 1.694, -3.288).bevel(0.008, 1), kiste(x0 + 0.030, YD - 0.004, -3.350, x0 + 0.074, 1.662, -3.290), kiste(x1 - 0.200, YD - 0.004, -3.350, x1 - 0.156, 1.662, -3.290)), TARN, "wanne loeffelauflage"))
+  t.push(teil(geom.merge(kiste(x0 + 0.045, 1.692, -2.434, x1 - 0.015, 1.714, -2.376).bevel(0.004, 1), kiste(x0 + 0.045, 1.690, -3.346, x1 - 0.155, 1.714, -3.294).bevel(0.004, 1)), LAPPEN, "wanne loeffelauflage gummi"))
+  return t
+}
+fn teile() { return wa.teile(fahrgestell()) + au.teile() + ar.sockel() + sc.lager() + lampen() + winde() + hilfswinde() + zahnkiste() + hydraulik() + armstuetze() + auflage() }

@@ -1,0 +1,257 @@
+// (Munster) Werkzeug für die Wracks des M2A3 Bradley, nach dem des Puma (puma_wrack.jfs): Teile auswählen, umfärben und hinlegen, Ruß, Durchschüsse,
+// Schrammen, Asche, aufgerissene Bleche; dazu die Öffnung unter dem Turm und seine Unterseite.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("m2a3_bradley_masse.jfs")
+let f = import("m2a3_bradley_fahrwerk.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let F = import("m2a3_bradley_form.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+
+let RUSS = "panzer_russ"
+let SENG = "bradley_angesengt"
+let ASCHE = "bradley_asche"
+let BRAND = "panzer_brand"
+let STAHLB = "panzer_stahl_brand"
+let SCHMELZE = "bradley_schmelze"
+let VERKOHLT = "bradley_verkohlt_tarn"
+let ALU = "bradley_alu_brand_tarn"
+let ANGEBRANNT = "bradley_angebrannt_tarn"
+let DUNKEL = f.DUNKEL
+let YD = F.YD
+
+/// eine Zahl zwischen a und b, aus n gewürfelt (immer dieselbe)
+fn zufall(n, a = 0.0, b = 1.0) {
+  let s = math.sin(n * 12.9898 + 4.1414) * 43758.5453
+  return a + (b - a) * (s - math.floor(s))
+}
+fn _beginnt(name, mit) {
+  for n in mit { if name.starts_with(n) { return true } }
+  return false
+}
+fn ohne(liste, weg) { return [t for t in liste if !_beginnt(t.name, weg)] }
+fn nur(liste, her) { return [t for t in liste if _beginnt(t.name, her)] }
+fn bewegt(liste, g) { return [teil(g(t.m), t.mat, t.name) for t in liste] }
+fn gefaerbt(liste, mat) { return [teil(t.m, mat, t.name) for t in liste] }
+/// mit dem tiefsten Punkt auf den Boden
+fn auf_boden(liste, ab = 0.0) {
+  let y = geom.merge([t.m for t in liste]).bounds().min.y
+  return bewegt(liste, fn(m) { return m.move(0, ab - y, 0) })
+}
+
+/// was bei einem Brand aus jedem Material wird; "": es ist verbrannt
+let NACH_BRAND = {bradley_tarn: BRAND, bradley_platte_tarn: BRAND, bradley_sand_lack: STAHLB, bradley_waffe: STAHLB, panzer_stahl: STAHLB, bradley_kette: "panzer_kette_brand", bradley_innen_lack: RUSS, bradley_gruen_lack: STAHLB,
+  panzer_auspuff: STAHLB, panzer_dunkel: RUSS, panzer_optik: RUSS, panzer_gummi: "", bradley_gummi: "", bradley_boden: "", panzer_holz: "", bradley_sitz: "", bradley_plane: "", bradley_tasche: "", bradley_gurt: "", bradley_nummer: "", leder_schwarz: "",
+  panzer_glas: "", panzer_rot: "", bradley_orange: ""}
+fn verbrannt(liste, farbe = "") {
+  let l = []
+  for t in liste {
+    let m = (t.mat == f.TARN || t.mat == f.PLATTE) && farbe != "" ? farbe : NACH_BRAND.get(t.mat, t.mat)
+    if m != "" { l.push(teil(t.m, m, t.name)) }
+  }
+  return l
+}
+
+/// ein unregelmäßiger, weicher Umriss um den Ursprung: Halbmesser rx, ry; wild: wie weit er sich einbuchtet; fahne: so viel länger ist er oben
+fn umriss(rx, ry, n, saat, wild = 0.4, fahne = 0.0) {
+  let l = []
+  let w = [zufall(saat, 0, 360), zufall(saat + 1, 0, 360), zufall(saat + 2, 0, 360), zufall(saat + 3, 0, 360)]
+  for i in 0..n {
+    let a = 360.0 * i / n
+    let r = 1.0 - wild * (0.5 + 0.26 * math.cos_deg(2 * a + w[0]) + 0.14 * math.cos_deg(3 * a + w[1]) + 0.06 * math.cos_deg(5 * a + w[2]) + 0.04 * math.cos_deg(9 * a + w[3]))
+    let y = ry * r * math.sin_deg(a)
+    // (nach oben wird die Fahne schmaler)
+    l.push([rx * r * math.cos_deg(a) * (y > 0 ? 1.0 - 0.35 * fahne / (1 + fahne) * y / ry : 1.0), y > 0 ? y * (1 + fahne) : y])
+  }
+  return l
+}
+/// ein Rußfleck in der xy-Ebene auf z = 0: auf dem Anstrich außen Schmauch in zwei Stufen, innen angesengt und schwarz; nach dem Brand nur die beiden
+/// dunklen; hin bringt ihn an seinen Platz -> Teile
+fn russ(rx, ry, saat, hin, name = "russ", fahne = 0.0, brand = false) {
+  let u = fn(q, s) { return [umriss(rx * q, ry * q, 40, s, 0.42, fahne)] }
+  let lagen = brand ? [[1.0, SENG, 0.0024, " rand", 0], [0.68, RUSS, 0.0040, "", 5]]
+    : [[1.12, "bradley_schmauch1", 0.0014, " schmauch", 2], [0.92, "bradley_schmauch2", 0.0022, " schmauch dunkel", 4], [0.70, SENG, 0.0031, " rand", 6], [0.46, RUSS, 0.0042, "", 8]]
+  return [teil(hin(geom.region(u(l[0], saat + l[4]), l[2])), l[1], name + l[3]) for l in lagen]
+}
+/// Ruß rings um ein Loch (eine offene Luke), dem Umriss nach, höchstens weit breit, ungleichmäßig; das Loch liegt um den Ursprung -> Teile
+fn russ_rand(loch, weit, saat, hin, name = "russ", brand = false) {
+  let n = len(loch)
+  // wie weit das Loch in die Richtung (c, s) reicht
+  let strahl = fn(c, s) {
+    let r = 0.0
+    for i in 0..n {
+      let a = loch[i]
+      let b = loch[(i + 1) % n]
+      let ex = b[0] - a[0]
+      let ey = b[1] - a[1]
+      let d = c * ey - s * ex
+      if math.abs(d) < 1e-9 { continue }
+      let t = (a[0] * ey - a[1] * ex) / d
+      let u = (a[0] * s - a[1] * c) / d
+      if t > 0 && u >= -1e-6 && u <= 1 + 1e-6 { r = math.max(r, t) }
+    }
+    return r
+  }
+  let lagen = brand ? [[1.0, SENG, 0.0024, " rand"], [0.55, RUSS, 0.0040, ""]] : [[1.0, "bradley_schmauch1", 0.0014, " schmauch"], [0.72, "bradley_schmauch2", 0.0022, " schmauch dunkel"], [0.46, SENG, 0.0031, " rand"], [0.22, RUSS, 0.0042, ""]]
+  let t = []
+  for l in lagen {
+    let p = []
+    for i in 0..48 {
+      let w = 7.5 * i
+      let c = math.cos_deg(w)
+      let s = math.sin_deg(w)
+      let q = 0.56 + 0.22 * math.sin_deg(2 * w + saat * 71) + 0.14 * math.sin_deg(5 * w + saat * 37 + l[0] * 90) + 0.08 * math.sin_deg(11 * w + saat * 113 + l[0] * 200)
+      let r = strahl(c, s) + 0.012 + weit * l[0] * q
+      p.push([r * c, r * s])
+    }
+    t.push(teil(hin(geom.region([p, loch], l[2])), l[1], name + l[3]))
+  }
+  return t
+}
+/// ein Durchschuss mit Ruß und Rissen auf z = 0 (nach +z) -> Teile
+fn durchschuss(r, saat, rand, name) {
+  let ri = []
+  for i in 0..5 {
+    let a = zufall(saat + i, 0, 72) + 72 * i
+    let l = r * zufall(saat + i + 9, 1.8, 3.0)
+    ri.push(geom.extrude([[r * 0.8, -0.005], [l, -0.0008], [l, 0.0008], [r * 0.8, 0.005]], 0.012).rotate_z(a))
+  }
+  return russ(r * 3.1, r * 2.7, saat, fn(m) { return m }, name + " russ", 0.7, rand == STAHLB) + [
+    teil(um_z([[r * 0.90, -0.01], [r * 0.96, 0.006], [r * 1.12, 0.014], [r * 1.34, 0.005], [r * 1.38, -0.01]], 16, 50).jitter(r * 0.07, saat).smooth(40), rand, name + " rand"),
+    teil(geom.merge([um_z([[0, -0.01], [r * 0.98, -0.01], [r * 0.98, 0.0046], [0, 0.0046]], 16)] + ri), DUNKEL, name)]
+}
+/// die Schramme eines Abprallers: blanker Stahl in einer dunklen Furche, auf z = 0 (nach +z), um w gedreht
+fn schramme(l, b, w, saat, name) {
+  return [teil(geom.region([umriss(l * 0.62, b * 1.1, 30, saat, 0.35)], 0.0025).rotate_z(w), SENG, name + " russ"),
+    teil(geom.merge(geom.region([umriss(l * 0.50, b * 0.28, 24, saat + 1, 0.3)], 0.0045), geom.region([umriss(l * 0.26, b * 0.15, 20, saat + 2, 0.3)], 0.0045).move(l * 0.12, b * 0.62, 0)).rotate_z(w), f.STAHL, name)]
+}
+/// ein flacher Haufen auf y = 0: jede Höhe hat ihren eigenen Umriss
+fn haufen(r, h, saat) {
+  let ring = fn(q, y, n) { return [[p[0] * q, y, -p[1] * q] for p in umriss(r, r * 0.75, 22, saat + n, 0.60)] }
+  let m = cage.loft([ring(1.0, -0.004, 0), ring(0.97, h * 0.20, 0), ring(0.76, h * 0.48, 4), ring(0.52, h * 0.75, 8), ring(0.26, h * 0.95, 12), ring(0.10, h, 16)], true, "ngon", "ngon").mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(60)
+}
+fn auf(x, y, z) { return fn(m) { return m.rotate_x(-90).move(x, y, z) } }
+fn kreisloch(r) { return wz.kreis(0, 0, r, 30) }
+/// ein Blech aus vielen Vierecken (es lässt sich verbiegen): d dick, die Außenseite bei x, von y0 bis y1, von z0 bis z1
+fn blechtafel(x, d, y0, y1, z0, z1, ny = 6, nz = 8) { return cage.box(d, y1 - y0, z1 - z0, 1, ny, nz).mesh(0).move(x - d / 2, y0, (z0 + z1) / 2) }
+/// nach dem Biegen: die Kanten wieder hart
+fn hart(m) { return m.smooth(24) }
+/// aufgerissene Ränder: Zungen aus Blech rings um ein Vieleck [[x, z], ...] auf der Höhe y, nach oben und außen gebogen
+fn zungen(p, y, hoch, s) {
+  let l = []
+  let n = len(p)
+  let mx = 0.0
+  let mz = 0.0
+  for q in p { mx += q[0] / n; mz += q[1] / n }
+  for i in 0..n {
+    let a = p[i]
+    let b = p[(i + 1) % n]
+    let lang = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+    let x = (a[0] + b[0]) / 2
+    let z = (a[1] + b[1]) / 2
+    let h = hoch * zufall(s + i * 7, 0.45, 1.15)
+    let o = zufall(s + i * 5, -0.3, 0.3)
+    let m = geom.extrude([[-lang * 0.50, -0.030], [lang * 0.50, -0.030], [lang * 0.44, h * 0.42], [lang * (o + 0.12), h], [lang * (o - 0.10), h * 0.92], [-lang * 0.46, h * 0.34]], 0.014)
+    // (seine Ebene steht quer zur Richtung nach außen)
+    let g = math.atan2(x - mx, z - mz) * 180 / math.pi
+    l.push(m.rotate_x(zufall(s + i * 3, 12, 62)).rotate_y(g).move(x, y, z))
+  }
+  return geom.merge(l)
+}
+/// so viele Glieder passen auf einen Weg [[z, y], ...]
+fn glieder(weg) {
+  let l = 0.0
+  for i in 1..len(weg) { l += vec.dist(weg[i - 1], weg[i]) }
+  return int(math.round(l / M.TEILUNG))
+}
+
+
+// ---- was geschmolzen ist (die Wanne ist aus Aluminium)
+
+/// ein erstarrter Tropfen, der an einer Wand herunterhängt: oben dünn, unten dick; das obere Ende im Ursprung, l lang
+fn tropfen(l, r, n = 9) { return geom.lathe([[0, 0.0], [r * 0.34, -l * 0.06], [r * 0.40, -l * 0.55], [r * 0.82, -l * 0.80], [r, -l * 0.91], [r * 0.70, -l * 0.98], [0, -l]], n, 60) }
+/// der Rand eines geschmolzenen Blechs: ein weicher, ungleich dicker Wulst durch die Punkte
+fn wulst(p, r, saat) {
+  let q = weich(p, 5)
+  let l = []
+  for i in 0..len(q) {
+    let d = (q[math.min(i + 1, len(q) - 1)] - q[math.max(i - 1, 0)]).normalized()
+    let a = r * (0.95 + 0.42 * math.sin_deg(i * 71 + saat * 40) + 0.22 * math.sin_deg(i * 167 + saat * 91))
+    l.push(cage.ring([q[i].x + zufall(saat + i, -0.3, 0.3) * r, q[i].y - 0.25 * a + zufall(saat + i + 50, -0.2, 0.2) * r, q[i].z], a, a * 0.85, 6, [d.x, d.y, d.z]))
+  }
+  let m = cage.loft(l, true, "pole", "pole").mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(70)
+}
+
+// ---- das Loch unter dem Turm und die Unterseite des Turms
+
+let SCHACHT = 0.640
+fn schachtloch() { return geom.cylinder(SCHACHT, 1.700, 44).move(M.TURM_X, 0.500, M.TURM_Z) }
+/// der dunkle Schacht in der Wanne mit seinem Rand, Trümmer und Gurte darin
+fn schacht(rand, wand) {
+  let o = fn(m) { return m.move(M.TURM_X, 0, M.TURM_Z) }
+  let r = SCHACHT
+  let l = [teil(o(geom.lathe([[0, 0.485], [r + 0.0005, 0.485], [r + 0.0005, YD - 0.010], [r - 0.014, YD - 0.010], [r - 0.014, 0.502], [0, 0.502]], 44, 40)), wand, "schacht"),
+    teil(o(geom.lathe([[r - 0.024, YD - 0.050], [0.800, YD - 0.050], [0.800, YD + 0.008], [0.784, YD + 0.020], [r - 0.024, YD + 0.020]], 48, 35)), rand, "schacht rand"),
+    teil(o(wz.kranz_y(24, 0.725, YD + 0.018, 0.011, 0.010)), STAHLB, "schacht schrauben")]
+  // (die Zähne des Kranzes nach innen)
+  l.push(teil(o(geom.merge([kiste(r - 0.046, YD - 0.040, -0.014, r - 0.020, YD + 0.004, 0.014).rotate_y(8.0 * i) for i in 0..45])), rand, "schacht zaehne"))
+  let b = []
+  for i in 0..8 {
+    let a = zufall(i + 3, 0, 360)
+    let q = zufall(i + 50, 0.10, 0.34)
+    b.push(geom.box(zufall(i, 0.08, 0.28), zufall(i + 9, 0.05, 0.18), zufall(i + 20, 0.10, 0.32)).rotate_y(a).rotate_x(zufall(i + 30, -12, 12)).move(q * math.cos_deg(a), 0.494, q * math.sin_deg(a)))
+  }
+  // der Gurt der 25 mm, aus dem Kasten gerissen: Patronen nebeneinander
+  for i in 0..14 { b.push(geom.cylinder(0.018, 0.21, 8).rotate_x(90).rotate_y(i * 7).move(-0.34 + 0.048 * i, 0.520, -0.14 + 0.012 * i)) }
+  l.push(teil(o(geom.merge(b)), STAHLB, "schacht truemmer"))
+  return l
+}
+
+/// unten am Turm: der Boden des Kranzes, der abgerissene Korb in Streifen, Streben, Leitungen, die Zuführung der Munition
+fn drehkorb(wand, stahl) {
+  let l = [teil(geom.lathe([[0, -0.004], [0.540, -0.004], [0.540, -0.060], [0.620, -0.060], [0.620, 0.050], [0, 0.050]], 44, 35), stahl, "kranz unten")]
+  let b = []
+  for i in 0..12 {
+    if [1, 6, 9].contains(i) { continue }
+    let h = zufall(i + 21, 0.14, 0.50)
+    let t = cage.box(0.30, h, 0.009, 2, 3, 1).mesh(0).move(0, -h, 0).soft_move([0.16, -h, 0], 0.4, [0, 0, zufall(i + 15, -0.14, 0.02)]).soft_move([-0.16, -h, 0], 0.25, [0, zufall(i + 18, 0, 0.10), 0])
+    b.push(t.move(0, -0.010, 0.580).rotate_y(i * 30.0))
+  }
+  l.push(teil(geom.merge(b), wand, "drehkorb"))
+  let s = []
+  for a in [30, 150, 265] { s.push(rohr_durch(0.019, [[0.50 * math.cos_deg(a), 0.0, 0.50 * math.sin_deg(a)], [0.48 * math.cos_deg(a), -0.30, 0.48 * math.sin_deg(a)], [0.36 * math.cos_deg(a + 8), -0.50, 0.38 * math.sin_deg(a + 8)]], 8)) }
+  for i in 0..6 {
+    let a = 20 + i * 61
+    let r = zufall(i + 44, 0.12, 0.40)
+    s.push(rohr_durch(0.010, [[r * math.cos_deg(a), 0.0, r * math.sin_deg(a)], [r * 1.1 * math.cos_deg(a), -0.14, r * math.sin_deg(a)], [r * 1.2 * math.cos_deg(a + 14), -0.28, r * 1.1 * math.sin_deg(a + 9)]], 6))
+  }
+  l.push(teil(geom.merge(s), stahl, "streben"))
+  // zwei Sitzschalen, die am Korb hingen, und der Kasten der Zuführung, abgeknickt
+  l.push(teil(geom.merge(kiste(-0.20, -0.32, 0.05, 0.10, 0.0, 0.26).bevel(0.010, 1), kiste(-0.17, -0.28, 0.08, 0.07, 0.0, 0.23).bevel(0.010, 1).rotate_x(-20).move(0, -0.25, 0.02), kiste(-0.36, -0.20, -0.30, -0.10, -0.16, -0.04).bevel(0.010, 1).rotate_z(14), kiste(-0.24, -0.24, -0.19, -0.20, 0.0, -0.15), kiste(0.16, -0.26, -0.32, 0.42, -0.22, -0.06).bevel(0.010, 1).rotate_z(-22), kiste(0.16, -0.32, -0.21, 0.20, 0.0, -0.17)), stahl, "zufuehrung"))
+  return l
+}
+
+/// ein weicher Weg durch die Punkte (Catmull-Rom), n Stücke je Abschnitt: ein Seil
+fn weich(p, n = 4) {
+  let l = []
+  for i in 0..len(p) - 1 {
+    let a = vec(p[math.max(i - 1, 0)][0], p[math.max(i - 1, 0)][1], p[math.max(i - 1, 0)][2])
+    let b = vec(p[i][0], p[i][1], p[i][2])
+    let c = vec(p[i + 1][0], p[i + 1][1], p[i + 1][2])
+    let e = p[math.min(i + 2, len(p) - 1)]
+    let d = vec(e[0], e[1], e[2])
+    for k in 0..n {
+      let u = 1.0 * k / n
+      l.push((b * 2.0 + (c - a) * u + (a * 2.0 - b * 5.0 + c * 4.0 - d) * (u * u) + (b * 3.0 - a - c * 3.0 + d) * (u * u * u)) * 0.5)
+    }
+  }
+  let z = p[len(p) - 1]
+  l.push(vec(z[0], z[1], z[2]))
+  return l
+}

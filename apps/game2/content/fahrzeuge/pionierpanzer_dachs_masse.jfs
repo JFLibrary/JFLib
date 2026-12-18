@@ -1,0 +1,84 @@
+// (Munster) Die Maße des Pionierpanzers Dachs: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
+// Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+let NAME = "Dachs"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk des Leopard 1 (wörtlich wie MASSE in leopard1_fahrwerk.jfs): sieben Doppelrollen, 66 cm im Durchmesser, auf 4,32 m
+let ACHSEN_Z = [2.160, 1.455, 0.750, -0.035, -0.740, -1.445, -2.160]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.330
+let ROLLE_Y = 0.414
+let AUS = 0.13
+let EIN = 0.20
+let SPUR = 1.350
+let ARM = 0.400
+let ARM_X = 1.040
+let ARM_Y = 0.575
+let ARM_NACH = [1, 1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 85 Glieder zu 160 mm, 550 mm breit, mit Gummipolstern
+let GLIEDER = 85
+let TEILUNG = 0.160
+let KETTENBREITE = 0.550
+let BOLZEN_Y = 0.052
+let AUF_ROLLE = 0.032
+let DURCHHANG = 0.010
+let ZAEHNE = 11
+let TRIEB = [-2.930, 0.730]
+let LEIT = [2.838, 0.700]
+let LEIT_R = 0.290
+let STUETZROLLEN = [[1.810, 0.890, 0.085], [0.360, 0.890, 0.085], [-0.390, 0.890, 0.085], [-1.800, 0.890, 0.085]]
+
+// ---- der Drehring des Kommandanten auf dem Dach des festen Aufbaus: turm der Ring mit der Fliegerabwehrlafette, rohr die Wiege mit dem MG, lauf sein Rohr
+let DACH = 2.520
+let TURM_X = 0.520
+let TURM_Z = 0.400
+let ZAPFEN = [0.500, 0.420]
+let MUENDUNG = 0.800
+let MUENDUNGEN = [[0.000, 0.000, 0.800]]
+let RUECKLAUF = 0.012
+let TURM_MG = nil
+let BUG_MG = nil
+// hinter der Kimme, über dem Korn
+let OPTIK = [0.000, 0.124, -0.235]
+// sechs Becher in zwei Reihen vorn an der linken Wand des Aufbaus (sie stehen fest; die Zahlen im Bezug des Rings in Ruhe)
+let NEBEL = [[0.889, -0.315, 1.315, 25, 45], [0.889, -0.315, 1.145, 45, 45], [0.889, -0.315, 0.975, 65, 45], [0.889, -0.485, 1.315, 25, 45], [0.889, -0.485, 1.145, 45, 45], [0.889, -0.485, 0.975, 65, 45]]
+
+// ---- die Luke des Kommandanten im Ring; ihr Deckel klappt nach hinten
+let KUPPEL = [0.000, -0.080]
+let KUPPEL_Y = 0.060
+let LUKE = [0.000, 0.078, -0.400, 0, 105]
+let ANTENNEN = [[1.020, 2.450, -0.760], [-0.180, 2.450, -0.800]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt.  Der Bagger: bei Drehkranz 0 zeigt sein Arm nach vorn, bei -90 nach rechts, bei -180 liegt er in Fahrstellung über dem Heck
+// (der Aufbau links steht ihm im Weg, darum schwenkt er nur über die rechte Seite).  Vor dem Fahrzeug über das gesenkte Schild hinweg gräbt er
+// (die Zähne 1,37 m unter dem Boden) mit drehkranz 0, ausleger -24, teleskop 1.8, loeffel 0; neben ihm mit drehkranz -70, ausleger -33, teleskop 0.8, loeffel 10
+let GELENKE = [
+  {name: "schild", an: "wanne", ort: [0.000, 0.570, 2.950], achse: [1, 0, 0], art: "dreh", von: 0, bis: 31, ruhe: 0, tempo: 14, nutzen: "arm"},
+  {name: "drehkranz", an: "wanne", ort: [-0.860, 1.660, 1.900], achse: [0, 1, 0], art: "dreh", von: -180, bis: 15, ruhe: -180, tempo: 26, nutzen: "arm"},
+  {name: "ausleger", an: "drehkranz", ort: [0.000, 0.660, 0.000], achse: [-1, 0, 0], art: "dreh", von: -35, bis: 60, ruhe: -4.5, tempo: 16, nutzen: "arm"},
+  {name: "teleskop", an: "ausleger", ort: [0.000, 0.000, 3.350], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.800, ruhe: 0, tempo: 0.50, nutzen: "arm"},
+  {name: "loeffel", an: "teleskop", ort: [0.000, -0.260, 0.700], achse: [1, 0, 0], art: "dreh", von: -108, bis: 75, ruhe: -104.5, tempo: 40, nutzen: "arm"},
+  {name: "fahrerluke", an: "wanne", ort: [0.080, 2.478, 1.045], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "luke hinten", an: "wanne", ort: [0.310, 2.478, -0.775], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "seitenluke", an: "wanne", ort: [1.325, 1.760, 0.095], achse: [0, -1, 0], art: "dreh", von: 0, bis: 110, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+// was Erde bewegt: die Schneide des Schilds, die Zahnspitzen des Löffels (beide im Bezug ihres Gelenks bei Wert 0)
+let WERKZEUGE = [
+  {gelenk: "schild", kante: [0.000, -0.092, 1.245], breite: 3.700, art: "schild"},
+  {gelenk: "loeffel", kante: [0.000, -1.217, -0.225], breite: 1.200, art: "loeffel"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let INSASSEN = []
+
+// das Auge des Fahrers vor seinem mittleren Winkelspiegel, vorn rechts auf dem Dach des Aufbaus
+let SEHSCHLITZ = [0.080, 2.498, 1.880]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.470, 0.150]
+let WANNE_HALB = [1.690, 0.980, 3.650]
+let TURM_MITTE = [0.0, 0.330, 0.420]
+let TURM_HALB = [0.460, 0.300, 0.560]

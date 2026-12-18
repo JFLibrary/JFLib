@@ -1,0 +1,33 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (Munster) the howitzer on the training area (`cmd 16 19`: its number in arten.rs): the map of the fire control opens (B), the place moves
+# (W A S D), the barrel rises by itself, a shell flies over the hills; the map closes again
+click "Truppenübungsplatz Munster"
+wait 9000
+cmd 16 19
+wait 800
+expect text:"[E]  In die PzH 2000 steigen" exists
+key e
+wait 800
+key b
+wait 600
+shot build/haubitze_karte.png
+keydown w
+wait 2500
+keyup w
+keydown d
+wait 900
+keyup d
+wait 7000
+shot build/haubitze_liegt.png
+key f
+wait 350
+shot build/haubitze_schuss.png
+wait 19600
+shot build/haubitze_einschlag.png
+key b
+wait 500
+key f3
+wait 1200
+shot build/haubitze_aussen.png
+expect_nowarn

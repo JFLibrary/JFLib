@@ -3294,3 +3294,319 @@ origin/main 318dc7681: die Umgebung in WSL; render2d ist in diesem Zweig nicht a
 - Wo jemand dicht vor der Kamera vorbeigeht, kostet der Hauptdurchgang für einige Bilder 8 bis 9 statt 2,4 ms (17 von 5 400 Bildern über
   12 ms); nicht untersucht.
 - Zwei Straßenbahnen, die sich begegnen, gibt es nicht: eine Ausweiche fehlt.
+
+## Der Übungsplatz Munster (Stand 17.12.2026)
+
+Ein eigener Teil des Programms, **getrennt von Gerbersheim und seiner Geschichte**: ein Truppenübungsplatz der Gegenwart in der Lüneburger Heide, im
+Startmenü unter „Neues Spiel". Entstanden ist er als Experiment; der Nutzer wollte ihn im Spiel behalten, aber nichts davon in der Stadt. Darum
+gilt: in Gerbersheim gibt es keine Panzer, keine Waffen und keine Tasten dafür, sein Bild und seine Prüfsummen sind dieselben wie ohne den
+Übungsplatz (32 Ansichten Pixel für Pixel verglichen, `welt=c403816dac1bf0a1`). Modelle, Modellliste, gebackener Ordner, Werkzeug und Skripte sind
+eigene; ohne sie fehlt nur der Eintrag im Menü.
+
+- **Die Karte** (`game2_core/munster.rs`, `src/bild_munster.rs`): 2,5 × 2,5 km aus Rauschen und gesetzten Orten, kein Plan von GameCAD. Blühende Heide,
+  Kiefern, Birken, Wacholder; ein Hof mit Hallen und Kaserne, ein Heliport, ein Panzergelände mit Hügeln, Furt und Panzergraben, sechs Schießbahnen
+  mit festen und fahrenden Scheiben, ein Übungsdorf. 21 600 Bäume, die umfallen können; die Erde lässt sich graben und aufschütten.
+- **25 Fahrzeuge und Hubschrauber** (`content/fahrzeuge`, Bauplan in `PANZER.md` und `FAHRZEUG.md`; ihre Werte in `game2_core/arten.rs`), jedes mit zwei
+  Wracks: Kampf- und Schützenpanzer, Rad- und Flugabwehrfahrzeuge, eine Panzerhaubitze, vier Dienstfahrzeuge, sieben Hubschrauber. Ohne
+  Hoheitszeichen und ohne Markennamen.
+- **Ein Geschütz hinter dem Lkw** (`game2_core/anhaenger.rs`, unten): die Feldhaubitze, zweimal auf dem Platz.
+- **Was sie können**: Panzerung aus Platten und inneren Teilen (`beschuss.rs`), Geschosse, Raketen und Lenkflugkörper (`waffen.rs`, `gefecht.rs`), ein
+  Flugmodell (`flug.rs`), Feuerleitkarte der Haubitze, Radar der Flak, Bagger, Kran mit Winde, eine Brücke in zwei Hälften, Nachschub und
+  Instandsetzung, Besatzungen für beide Seiten (`panzer_ki.rs`). Menschen kommen nicht zu Schaden, Getroffenes brennt leer aus.
+
+```sh
+python build_rs.py app modeltool --target win --release && python build_rs.py app game2 --target win --release
+python apps/game2/tools/munster.py                    # alle Modelle nach build/game2-munster (etwa eine Stunde), neben das Programm verlinkt
+python apps/game2/tools/munster.py --skripte          # die Fensterskripte (tests/munster): sie brauchen das Gebackene, die Testreihe kennt sie nicht
+build/release/win/game2.exe --munster-bilder DIR --welt build/game2-stadt [--nur fahr_,heli_,bruecke,arbeit,schlacht,kosten]
+build/release/win/game2.exe --munster-schlacht        # ein Gefecht ohne Bild
+```
+
+| RTX 2070 SUPER, 1600 × 900, offscreen | Heide am Boden | Hof | aus der Luft |
+| --- | --- | --- | --- |
+| GPU je Bild, Median | 8,1 ms | 3,2 ms | 2,8 ms |
+| CPU je Bild, Median | 2,7 ms | 2,5 ms | 2,6 ms |
+
+Ein Takt mit 35 Fahrzeugen im Gefecht: 3,3 ms. Laden: 6 s.
+
+**Geprüft**: die Gruppen `panzer` (1968), `flug` (289) und `munster` (712) in `game2 --check`; die Passung jedes Modells, heil und als Wrack, ohne Befund.
+
+**Volle Testreihe** auf d2c147dfd (Windows und Linux, 17.12.2026): 1748 von 1755 Skripten, 749 Unit-Tests. Bekannte Fehler: jfWord `rich_fields` und
+`rich_field_remove` (beide Systeme), `render2dtest/window.uis` unter Linux. Dazu unter Windows `plattest/screen.uis` und `touch.uis`: sie fotografieren den
+Bildschirm und lesen den Zeiger, und am Rechner wurde gearbeitet; `plat` und `plattest` sind in diesem Zweig nicht angefasst.
+
+### Das Geschütz hinter dem Lkw (17.12.2026)
+
+Der Lkw zieht die Feldhaubitze wie einen Anhänger, sie wird abgehängt, in Stellung gebracht und dann gespielt wie die Panzerhaubitze: dieselbe Karte,
+dieselbe Granate. Sie ist ein Fahrzeug wie die anderen (`Art::Feldhaubitze` in `arten.rs`, mit den Bild-Tasten erreichbar); was nur ein Anhänger hat, steht in
+`anhaenger.rs` und kennt kein bestimmtes Fahrzeug. Wessen Datei einen `HAKEN` nennt, zieht; wessen `ANTRIEB` `"gezogen"` ist, wird gezogen
+(`FAHRZEUG.md`, „Anhänger“).
+
+| Taste | im Lkw | am Geschütz | zu Fuß |
+| --- | --- | --- | --- |
+| V | anhängen, abhängen (steht die Öse hinter dem Haken, sagt ein Hinweis, wie weit es noch ist) | abhängen | an der Öse: anhängen, abhängen |
+| T | | in Stellung gehen, fahrbereit machen (je 5 bis 7 s) | |
+| B | | die Feuerleitkarte | |
+| A D | | die Mannschaft dreht das ganze Geschütz (9° je Sekunde) | |
+| Bild auf, Bild ab | das nächste Fahrzeug, auch die Geschütze | ebenso | in das letzte |
+
+- **Wo sie stehen**: eine auf dem Hof, ihre Öse 3,5 m hinter dem Haken des Lkw (zurücksetzen, V); eine in Stellung in der Heide südlich des Panzergeländes.
+- **Das Gespann**: ein Kugelgelenk von `lib/physics` am Haken, das sich 74° weit knickt; eigene Räder, 9 t, die Bremse des Lkw wirkt auch dort. Beim Anhängen
+  hebt die Mannschaft die Öse hinüber: das Gelenk hält sie an einem Ort, der von ihr zum Haken gleitet. Geht eins von beiden verloren, löst es sich. An der
+  Physik war nichts zu ergänzen.
+- **In Stellung**: Die Holme gehen auseinander und senken sich, bis sie auf dem Boden liegen, wo der auch ist; das Rohr schwenkt nach vorn. Es schwenkt 20° zu
+  jeder Seite (auf der Karte zwei gestrichelte Linien); liegt das Ziel daneben, dreht die Mannschaft die Lafette von selbst. 24 Schuss, 12 s zum Laden, der
+  Lkw bringt neue. Nur in Stellung feuert sie, nur fahrbereit hängt sie am Haken.
+- **Die Mannschaft**: sechs Mann, nur im Bild. Sie steht daneben, schiebt an den Holmen, steigt auf den Lkw, geht allem aus dem Weg, was dort fährt, und läuft vor
+  Einschlägen davon. Im Gefecht bringt sie ihr Geschütz selbst in Stellung und feuert wie die der Panzerhaubitze.
+- Der Wurfbogen beider Haubitzen wird flacher, wo das Geschütz schief steht und sein Rohr nicht weiter hochgeht (`Panzer::bogen`); vorher kam es dort nie zum Schuss.
+
+| gemessen (`--test anhaenger`) | |
+| --- | --- |
+| Höchsttempo, auf 54 km/h | 77 km/h in 11,4 s (der Lkw allein: 90 km/h, 9,2 s) |
+| Schlangenlinien und Vollbremsung bei 77 km/h | Knick höchstens 2,3°, 35 m Bremsweg |
+| engster Kreis | der Lkw 18,0 m, der Anhänger 16,7 m |
+| über Schwellen von 12 cm, über die Heide, durch die Furt (1,05 m Wasser) | die Öse nie mehr als 1 mm vom Haken |
+| ein Takt mit Lkw und Anhänger | 40 µs statt 26 µs |
+
+```sh
+python apps/game2/tools/munster.py feldhaubitze                 # das Modell und seine zwei Wracks
+build/release/win/game2.exe --munster-bilder DIR --welt build/game2-stadt --nur anhaenger,fahr_feldhaubitze
+python apps/game2/tools/munster.py --skripte anhaenger          # im Fenster: an den Haken, fahren, abhängen, Karte, Schuss, fahrbereit
+```
+
+**Geprüft**: die Gruppe `anhaenger` (93), dazu `panzer` (1987), `flug` (289) und `munster` (787); die Passung des Modells auf dem Marsch, beim Herumschwenken,
+in Stellung an allen Anschlägen und für beide Wracks ohne Befund. **Offen**: Die Holme stoßen gespreizt an nichts (nur der geschlossene Anhänger ist ein Körper bis zur Öse);
+rollende Räder hört man nicht.
+
+**Offen** auf dem Platz: der Baggerarm stößt nirgends an; der Kran hebt nichts; Bäume verdecken höher als 3,6 m nicht die Sicht der Besatzungen. (Das Raster des Bodens ist seit
+der [Engine-Welle 1](#engine-welle-1-land-und-pflanzen-stand-17122026) 1 m.)
+
+### Der Flugplatz und der Eurofighter (17.12.2026)
+
+Der Wunsch: eine Startbahn auf den Platz, dann ein Eurofighter, mit dem man rollt, startet, kämpft und wieder landet. Einen Gegner in der Luft gibt es
+nicht, und die Besatzungen des Spiels fliegen ihn nicht.
+
+- **Der Flugplatz** (`game2_core/flugplatz.rs`, `src/bild_flugplatz.rs`) liegt im Westen: die Bahn 18/36 mit 1800 × 45 m und allem, was darauf gemalt ist, ein Rollweg
+  mit drei Querwegen, Vorfeld, zwei Hallen, Flugleitung, Windsäcke, Lampen an den Kanten und je Anflug vier Lampen, die rot und weiß den Gleitweg zeigen. Vor und
+  hinter der Bahn ist der Wald gefällt und das Land flach; die Straße zum Hof führt hin.
+- **Das Land darum** (`src/bild_weite.rs`): wo früher ein Waldring aufhörte, liegen jetzt 36 km Land im Umkreis, aus Flurstücken gerechnet: Kiefern- und Laubwald,
+  Äcker in Streifen mit Wegen und Baumreihen, Wiesen, Heide, drei Seen, neun Dörfer, Straßen. Das Spiel fragt dieselben Flurstücke, wenn etwas hineinfliegt. Über den
+  Bäumen des Platzes hebt sich ab 70 m Augenhöhe ein Dach aus Kronen: von oben sah man sonst den braunen Boden zwischen ihnen.
+- **Der Luftraum**: 13,5 km um die Mitte, 6500 m hoch. Ab 10,5 km steht ein Hinweis im Bild, und das Flugzeug dreht sanft um; gegen den Rand fliegt niemand.
+- **Das Modell** (`content/fahrzeuge/eurofighter*.jfs`, `FAHRZEUG.md`): Delta mit Entenflügeln, Einlauf unter dem Bauch, Schubdüsen aus Lamellen, die sich mit dem Schub
+  stellen, Fahrwerk mit Klappen, Luftbremse, Ruder, eine Haube zum Öffnen, Cockpit mit Sitz und Pilot, 16 Lasten, die beim Schuss verschwinden. 15,96 × 10,95 × 5,28 m
+  nach veröffentlichten Maßen; Spur und Radstand nach Zeichnungen geschätzt. Keine Hoheitszeichen, nur eine neutrale 27.
+- **Der Flug** (`game2_core/jet.rs`): Auftrieb, Widerstand, Schub mit Höhe und Mach als echte Kräfte; die Lage führt ein Regler, der die Nase dahin bringt, wohin die Maus
+  zeigt. Darum überzieht es nur, wenn der Schub fehlt, und richtet sich von selbst auf. Zwei Triebwerke, Nachbrenner, 9 g, Strömungsabriss bei 27 Grad.
+- **Landen ohne Pilotenschein**: B schaltet die Anflughilfe ein: Tore den Gleitweg hinab, zwei Nadeln für Seite und Höhe, der Schub hält 274 km/h, das
+  Fahrwerk fährt aus. Kurz über dem Boden fängt es von selbst ab. V wirft den Bremsschirm aus.
+- **Waffen** durch das vorhandene System: 27-mm-Kanone, IRIS-T, Meteor, Brimstone, Lenkbombe, Täuschkörper. Der Versorger lädt alles nach. Die Flugabwehr auf dem Platz
+  schießt auf den Jet, wie auf die Hubschrauber; ihre Regeln sind dieselben.
+- **Schaden**: jedes Triebwerk, jede Tragfläche, die Ruder und der Tank für sich; ein Triebwerk trägt es heim, mit einem Flügel nicht. Zweimal E wirft den Sitz aus; vor einem
+  Aufschlag tut er es selbst. Der Pilot landet am Fallschirm und steht danach unversehrt am Boden, notfalls wieder am Flugplatz.
+
+| Steuerung | |
+| --- | --- |
+| Maus | wohin es fliegt (der Ring); rechte Taste gehalten: umsehen; Rad: Abstand der Kamera |
+| W, S | Schub; bei 100 % rastet er ein, noch einmal W: Nachbrenner |
+| A, D | rollen; am Boden lenken |
+| Leertaste | Luftbremse, am Boden die Radbremsen |
+| linke Maustaste, 1 bis 5, X | Feuer, Waffe, Täuschkörper |
+| T | Fahrwerk (geht auch von selbst), am Boden die Haube |
+| B, V | Anflughilfe, Bremsschirm |
+| E | aussteigen, wenn es steht; in der Luft zweimal: Schleudersitz |
+| F1, F3 | Cockpit, von außen |
+
+| Gemessen (Gruppe `jet`) | |
+| --- | --- |
+| Startstrecke | 229 m mit Nachbrenner, 319 m ohne |
+| am Boden | 1249 km/h, mit Nachbrenner 1367 km/h |
+| von 200 auf 4000 m | 23 s |
+| Kurve | 90 Grad in 4,5 s mit 8,3 g, 179 Grad in 8,1 s; eine Rolle in 1,8 s |
+| Landung | 77 m/s, 572 m mit Schirm, 721 m ohne |
+| ohne Triebwerk | gleitet 8,5 : 1 |
+
+```sh
+build/release/win/game2.exe --test jet                    # 9927 Prüfungen: Startlauf, Steigen, Kurve, Abriss, Landung, Waffen, Schaden, Sitz, Platzrunde, Rand
+build/release/win/game2.exe --munster-bilder DIR --nur jet --welt build/game2-stadt
+python apps/game2/tools/munster.py eurofighter            # nur dieses Modell backen (etwa eine Minute)
+python apps/game2/tools/munster.py --skripte jet          # einsteigen, starten, Kurve, Anflug, Waffen mit dem Blickfeld, ohne Fenster
+```
+
+| RTX 2070 SUPER, 1920 × 1080, offscreen, Median | vorher | jetzt |
+| --- | --- | --- |
+| Bild: Heide am Boden, Hof, aus der Luft | 10,3 / 4,1 / 3,6 ms | 10,4 / 4,2 / 3,6 ms |
+| CPU je Bild | 2,8 ms | 2,9 ms |
+| Laden | 6,3 bis 7,1 s | 6,6 bis 7,5 s |
+| ein Takt im Gefecht | 3,4 ms | 3,6 ms |
+| Bild vom Jet aus: Vorfeld, 150 m, 600 m, 3000 m | | 4,9 / 4,6 / 3,0 / 2,9 ms |
+
+**Offen**: der Überschallknall fehlt; Wasser und Dörfer draußen tragen niemanden, der dort landet: er findet sich am Flugplatz wieder.
+
+## Engine-Welle 1: Luft, Land, Rauch (Zuschnitt 17.12.2026)
+
+Der Nutzer (17.12.2026): Die Engine wird erst einmal weiterentwickelt, bevor neuer Inhalt kommt; diese drei Teile zusammen. Alles entsteht in `lib/` als
+Ergänzung, gleich gut für die Stadt und für den Übungsplatz; beide Teile des Spiels bleiben getrennt. Je Teil ein Agent (Opus 5.5 auf xhigh) in einem eigenen
+Worktree, zusammengeführt auf `claude/eng-welle1`.
+
+| | a Licht und Luft (`claude/eng-luft`) | b Land und Pflanzen (`claude/eng-land`) | c Rauch, Staub, Feuer (`claude/eng-rauch`) |
+| --- | --- | --- | --- |
+| heute | der Himmel der Stadt ist eine Farbe, der der Heide ein gerechnetes Bild auf einer Kuppel; Sonne, Himmelslicht und Farben je Tageszeit von Hand; ferne Wälder stehen hart am Horizont | der Boden liegt als viele Dreiecksnetze in der Physik; Heide und Gras sind einzelne Instanzen, die die CPU setzt (bis 115 m); Schatten enden bei 60 m | Partikel sind weiche Scheiben ohne Textur, Drehung, Licht und Schatten; Feuerbälle leuchten als Kugeln; sie schneiden Wände und Boden hart |
+| danach | eine physikalische Atmosphäre: Himmel, Sonnenfarbe und Himmelslicht folgen aus dem Stand der Sonne, vom Morgen bis in die Dämmerung; Dunst in der Ferne; Bodennebel; eine Wolkenschicht, deren Schatten über das Land ziehen | Höhenfelder in `lib/physics`, änderbar im Lauf; Pflanzen als Felder, die die GPU setzt, aussortiert und im Wind bewegt, viel dichter und weiter; Schatten von Hügeln, Bäumen und Häusern auch jenseits von 60 m | Partikel mit erzeugten Bildfolgen, Drehung, Licht und Schatten der Sonne, weichen Übergängen an Flächen, Wind; Rauch, Staub, Feuer, Dampf und Explosionen daraus; in der Stadt Schornsteinrauch und Staub hinter Wagen |
+| neue Dateien | `lib/render3d/air.rs`, `air.wgsl` | `lib/render3d/plants.rs`, `plants.wgsl`, `far_shadow.*`; `lib/physics/src/heights.rs` | `lib/render3d/particles.*`, `effects.rs` |
+| Zeit auf der RTX 2070 SUPER in 1080p | höchstens 0,6 ms | die Heide am Boden von 8,1 auf höchstens 6,5 ms bei mehr Pflanzen | höchstens 0,4 ms in der Stadt, 1,5 ms im Gefecht |
+
+**Was für alle gilt**
+
+- Wer nichts davon einschaltet, bekommt dieselben Bilder Byte für Byte und dieselben Prüfsummen wie vorher. Keine Änderung, die Programme bricht.
+- Die Regeln des Spiels ändern sich nicht: `game2 --sums` in der Stadt bleibt (`welt=c403816dac1bf0a1`, `nachbau`, `leute`, `werkbank`). Auf dem Übungsplatz
+  dürfen sich Zahlen ändern, wo sein Boden es tut.
+- Die Grenze der Stadt bleibt: höchstens 6,7 ms GPU je Bild im 95. Perzentil in 1080p, mit allem zusammen. Schwächere Klassen (`Quality`) bekommen weniger
+  oder nichts davon, der Browser übersetzt die Shader (nicht dauerhaft länger als heute).
+- **Die Nahtstelle zwischen a, b und c**: Die Luft kommt auf alles Deckende in einem Durchgang über das Bild (nach der Verdeckung, vor dem Durchsichtigen);
+  Pflanzen und Gelände brauchen dafür nichts. Durchsichtiges und Partikel rufen am Ende ihres Fragment-Shaders genau eine Funktion,
+  `air_over(farbe_vormultipliziert, ort)`; a baut sie, c lässt an genau einer Stelle Platz dafür. Den Wind (Richtung und Stärke, waagerecht) gibt die Szene
+  vor: `Scene::set_wind([x, z])` in m/s; b baut ihn, a (Wolken) und c (Rauch) bekommen ihn bis zum Zusammenführen als eigenen Wert.
+- `shaders_spv.rs` ist erzeugt: beim Zusammenführen wird es neu geschrieben, nicht von Hand verglichen.
+
+**Nicht in dieser Welle**: Laternen mit Schatten bei Nacht (Cluster-Shading), Ketten- und Gelenkfahrzeuge in `lib/physics`, kleinere private Bytes, globale
+Beleuchtung. Das kommt danach, mit einem eigenen Ja.
+
+### Engine-Welle 1: Land und Pflanzen (Stand 17.12.2026)
+
+Der Teil b der Welle. In `lib/`: Höhenfelder ([PHYSICS.md](PHYSICS.md#höhenfelder-game2-engine-welle-1)), Pflanzen als Felder
+([RENDER3D.md](RENDER3D.md#pflanzen-game2-engine-welle-1)) und Schatten jenseits der Kaskaden ([RENDER3D.md](RENDER3D.md#ferne-schatten-game2-engine-welle-1)).
+Was das Spiel daraus macht:
+
+- **Der Boden des Übungsplatzes ist ein Feld** (`game2_core/munster.rs`, `Karte::boden`) statt 1600 Netzen, und sein Raster ist jetzt **1 m statt 2 m**: ein Löffel gräbt
+  feiner, die Form der Karte ist geblieben (die Wände des Panzergrabens fallen weiter über 2 m ab). Die Höhen rechnen alle Kerne (`Vorarbeit::reihe`, 0,6 s); gegraben wird in dasselbe Feld hinein
+  (`Simulation::set_heights`), kein Stück wird neu gebaut. Das Bild nimmt dieselben Punkte (sieben Stufen des Geländes statt sechs). Die Kollision der Stadt ist unverändert.
+- **Heide, Gras, Blumen** (`bild_munster.rs` `kraut_arten`, `src/kraut.rs`): sieben Arten auf der GPU statt der Quadrate der CPU. Die Polster der Heide bis 320 m statt 115 m, ohne
+  Ring; nah mit Rispen, dazwischen junge Heide; trockenes Gras, Halme, gelbe und weiße Blüten. Der Boden hat den Farbton dessen, was auf ihm wächst. Die Maske (ein Wert je
+  Meter) hält Beton, Häuser, Gegrabenes und dichten Wald frei; im Hof ist gemäht. **Wo ein Fahrzeug fährt, bleibt seine Spur** (`Teile::spuren`).
+- **Ferne Schatten** auf dem Platz (Gelände, Bäume, Häuser, das Waldmeer) und in der Stadt (`szene.rs` `ferne_schatten`): dort werfen die Platzhalter aller
+  Blöcke, ob nah die echten Stücke stehen oder nicht. Abends liegen Straßen und Höfe auch hinter 60 m im Schatten, vorher standen sie dort im Licht.
+- **In der Stadt wächst nichts Neues**: Ihre Wiesen sind gebackene Meshes, kein Gelände von `render3d`; dafür bräuchten die Pflanzen eine andere Quelle für die Höhe.
+- Für Vergleiche: `--fern-schatten aus`, `--pflanzen aus`, `--belichtung X` (sonst hängt die Belichtung am ersten Bild, also daran, wie viel der Stadt da schon
+  geladen war), `--munster-bilder DIR --zeit abend`; neue Bilder `16_wind*` und `17_spuren`; `--nur kosten` sagt jetzt, welcher Durchgang wie lange braucht.
+
+| RTX 2070 SUPER, 1600 × 900, offscreen, Release, abwechselnd | Heide am Boden | Hof | aus der Luft |
+| --- | --- | --- | --- |
+| GPU je Bild vorher, Median | 8,1 ms | 3,2 ms | 2,8 ms |
+| GPU je Bild jetzt, mit allem | **5,8 ms** | 3,2 ms | 2,6 ms |
+| davon die fernen Schatten | 0,2 ms | 0,2 ms | 0,2 ms |
+| CPU (Szene vorbereiten) vorher / jetzt, im selben Lauf unter Last | 4,0 / 3,4 ms | 3,7 / 3,2 ms | 3,6 / 2,9 ms |
+
+Die Zeit der Heide kam von den Instanzen: Die Pflanzen der CPU gingen durch die Sicht, die Kaskaden und den ersten Durchgang. Jetzt liegen sie hinter der Verdeckung, werfen
+nur aus Teilen ohne Löcher und haben in der Ferne gröbere Polster. Auf der CPU spart am meisten, dass ein Teil eines Fahrzeugs, das steht, nicht mehr hochgeht
+(`Scene::set_transform` mit demselben Ort). In der Stadt (`--bench --bench-teil stadt --nur gehen`, 1080p, zweite Runde): Median 5,77 vorher, 5,79 ms jetzt, 95. Perzentil 6,56 und
+6,55 ms; der Hauptdurchgang 0,07 ms länger; die CPU gleich. Ein Takt im Gefecht (`--munster-schlacht`, 60 s, zwei Runden unter Last): 5,8 und 3,9 ms vorher, 5,1 und 3,1 ms jetzt.
+Der Boden in der Physik: 182 MB und 4 s beim Laden als Netze, jetzt 26 MB in 1 m (6,6 MB in 2 m) und wenige Millisekunden, dazu 0,6 s für die Höhen selbst.
+
+**Geprüft**: `game2 --check`, darin `munster` (712), `panzer` (1968), `flug` (289); `--sums --welt build/game2-stadt`: alle vier wie vorher; die 32 Ansichten der Stadt mit
+`--fern-schatten aus` gegen den Stand davor: gleich bis auf das Rauschen zweier Läufe (höchstens 0,7 % der Pixel um mehr als 8 Stufen); `--ruhe` an vier Orten mit und ohne
+ferne Schatten: dasselbe Flimmern.
+
+**Offen**: Kronen der Bäume im Wind; Gras auf den Wiesen der Stadt; die Besatzungen sehen durch hohes Gras wie vorher; Schatten von Fahrzeugen enden weiter mit der letzten Kaskade (114 m auf
+dem Platz, 60 m in der Stadt).
+
+## Engine-Welle 1: Rauch, Staub, Feuer
+
+Der Teil c der Welle: was brennt, raucht, staubt und spritzt, aus `render3d`s fertigen Effekten ([RENDER3D.md](RENDER3D.md#rauch-staub-feuer-engine-welle-1)); beide Teile des Spiels
+nehmen sie über [`bild_rauch.rs`](../apps/game2/src/bild_rauch.rs) (die Uhr des Rauchs, der Wind, die Lichter dessen, was brennt, neben denen der Szene).
+
+**Auf dem Übungsplatz** ([`bild_panzer.rs`](../apps/game2/src/bild_panzer.rs)) ersetzen 17 Effekte die 23 Emitter aus Scheiben: Mündungsfeuer von Kanonen, Haubitzen und Maschinengewehren (die Mündungsbremse
+wirft einen Teil zur Seite, der Boden davor staubt), Einschläge in Boden und Panzerung, Brände, das Abbrennen der Munition, Explosionen mit Stücken, die Rauch ziehen, Triebwerk und Fahne der Flugkörper,
+Auspuff, Staub nach dem Boden (Beton kaum, Heide und Gras etwas, Sand viel, in seiner Farbe), der Abwind der Rotoren als Ring, Nebelwände. Die Regeln in `game2_core` sind unberührt, auch wann eine Nebelwolke
+ein Fahrzeug verbirgt (7 m um ihre Mitte, 22 s); das Bild ist so breit und so dicht wie sie: von außen eine geschlossene Wand, mitten darin sieht man nichts. **Durch die Optik** bleibt es beim Wunsch des
+Nutzers: Feuer und Funken des Schusses, kein Rauch, das Feuer ein Fünftel kleiner als von außen; 0,18 s nach dem Schuss ist die Sicht frei, wie vorher. Alle Fahrzeuge, die brennen, sind leer.
+
+**In der Stadt** ([`stadtrauch.rs`](../apps/game2/src/stadtrauch.rs)): aus jedem vierten Schornstein steigt dünner Rauch (ein Hash seines Orts sagt, aus welchem; morgens das Frühstück, abends das Essen: Spiel 2 kennt
+nur diese beiden Tageszeiten), höchstens 16 zugleich, die nächsten, bis 290 m; hinter Autos und Fuhrwerken staubt es ein wenig, wo die Straße aus Kies oder Erde ist (zehn Wege, die Landstraßen und Feldwege), und wo
+die vier Strahlen des Marktbrunnens ins Wasser fallen, spritzt es. Eine Esse hat die Werkstatt nicht. Der Wind geht leicht, 0,8 m/s.
+
+- `content/stadt/schornsteine.txt` (496 Köpfe, 10 kB): `game2 --schornsteine DATEI --welt build/game2-stadt` findet sie in der gebackenen Stadt (jedes einzelne Stück eines Netzes, das so groß ist wie der Kopf eines
+  Schornsteins, über 4 m). Nach einem neuen Backen einmal laufen lassen; eine alte Datei lässt es nur rauchen, wo kein Schornstein mehr ist. Das Gebackene selbst bleibt, wie es war.
+- `content/stadt/ungepflastert.txt` (1,2 kB): `python apps/game2/tools/ungepflastert.py` nimmt die Wege ohne Pflaster aus `citymap.jfs`.
+
+**Ansehen**: `game2 --rauch-bilder DIR` zeichnet Reihen von zwölf Augenblicken (auf dem Platz `knall`, `brand`, `schuss`, `schuss_optik`, `mg`, `einschlag`, `sprengung`, `platte`, `fahrt`, `rotor`, `nebel`, `nebel_innen`; in der Stadt
+`kamin`, `daecher`, `strasse`, `brunnen`).
+
+**Kosten** (`--rauch-bilder DIR --kosten`: dieselben Orte reihum ohne Rauch, mit ihm und mit seiner Schicht in voller Größe; RTX 2070 SUPER, 1080p, Median der GPU-Zeit, höchste Stufe):
+
+| | ohne | Rauch | erlaubt | Schicht in voller Größe |
+| --- | --- | --- | --- | --- |
+| Markt, Kirche, Stadt von oben | 4,0 bis 4,5 ms | +0,23 bis 0,27 | 0,4 | +0,23 bis 0,26 |
+| Gefecht, fünf Augenblicke von 72 bis 144 s | 6,8 bis 10,0 ms | +0,14 bis 0,47 | 1,5 | +0,14 bis 1,04 |
+| vor acht Nebelwolken | 9,2 ms | +0,46 | | +0,91 |
+| mitten darin | 9,2 ms | +0,48 | 4 | +1,50 |
+
+In der Stadt ist das fast nur der feste Anteil (Rechnen und Sortieren über 4 096 Plätze, die Entfernungen, das Zusammensetzen), der Rauch selbst deckt dort wenig.
+
+**Nicht gebaut**: Rauch, der Schatten auf den Boden wirft; Rauch in Spiegelungen; Rauch, der an Häusern entlang zieht (er kennt nur den Boden unter seiner Quelle); Schlote der Fabrik und der Eisenbahn.
+
+## Engine-Welle 1: Licht und Luft (Stand 17.12.2026)
+
+Teil a der Welle (`claude/eng-luft`): die Luft der Engine ([RENDER3D.md](RENDER3D.md#luft-engine-welle-1)) in beiden Teilen des Spiels. Was der Nutzer sieht: ein Himmel mit ziehenden Schönwetterwolken statt einer Farbe, ihre Schatten auf Dächern und Heide, Dunst vor allem, was fern ist, Dunstschwaden am Fluss am Morgen; auf dem Übungsplatz vier Tageszeiten und drei Wetter.
+
+- **`src/luft.rs`**: `licht(Ort, Tageszeit, Wetter)` beschreibt Sonnenstand, Dunst, Nebel, Wolken und die Maße des Bildes; `einstellen` (`szene.rs`) gibt die Luft der Szene und nimmt Sonnenfarbe und Himmelslicht aus dem Modell (`Scene::air_light`). Von Hand steht dort nur noch, wie viel davon auf das Land fällt.
+- **Die Stadt** behält ihre zwei Tageszeiten (Sonne 33° und 12° hoch) und deren Licht: Der Nutzer hatte beide abgenommen. Die Sonne über der Luft ist so gewählt, dass eine weiße Wand in der Morgensonne so hell und so warm ist wie vorher; ebenso das Licht im Schatten (die Gruppe `munster` hält beide Zeiten auf 12 % an den abgenommenen Werten). An den 16 Orten von `--ansichten` liegt das Mittel der unteren Bildhälfte am Morgen und am Abend im Mittel 4 Stufen von 255 neben vorher, höchstens 14. Der Himmel und der Dunst sind doppelt so hell gemalt, wie es das Licht auf dem Land verlangt (`HELL`): physikalisch wäre er neben besonnten Häusern dunkel, die Stadt hatte immer einen freundlichen.
+- **Am Fluss** liegt am Morgen Dunst (`Fog::along`: entlang einer Linie; die Stadt ist eben, nach der Höhe allein läge er auch auf dem Markt).
+- **Der Übungsplatz**: Die gemalte Kuppel (`himmel`) ist fort. Im Pausenmenü stehen **Tageszeit** (Morgen, Mittag, Abend, Dämmerung) und **Wetter** (Klar, Dunstig, Nebel), jeder Druck das nächste, sofort hinter dem Menü zu sehen; als Argumente `--zeit` und `--wetter` (Fenster und `--munster-bilder`). Nach einem Wechsel belichtet die Szene neu und mischt nichts vom alten Bild hinein. In der Stadt bleibt die Belichtung stehen wie bisher.
+- **Die Regeln ändern sich nicht**: Die Besatzungen der anderen sehen im Nebel so weit wie bei klarem Wetter (`panzer_ki.rs` kennt kein Wetter); der Nebel nimmt also nur dem Spieler die Sicht. Wärmebild- und Nachtsichtgeräte gibt es nicht.
+- **Wind** (3,2 m/s am Boden, für Wolken und Nebel) setzt `einstellen`; die Uhr der Szene läuft in der Stadt mit dem Takt des Spiels (`szene.rs`), auf dem Übungsplatz setzt sie `bild_panzer.rs` wie bisher.
+
+```sh
+build/release/win/game2.exe --ansichten DIR --himmel                    # in die Sonne, vom Dach, am Fluss (dazu die 16 Orte ohne --himmel)
+build/release/win/game2.exe --munster-bilder DIR --nur luft --zeit abend --wetter dunstig
+build/release/win/game2.exe --bench --bench-teil luft                   # die Kosten der Luft und ihrer Teile, abwechselnd
+build/release/win/game2.exe --klasse niedrig                            # gezeichnet wie auf einer schwächeren GPU
+```
+
+| RTX 2070 SUPER, 1920 × 1080, GPU je Bild (Median) | ohne Luft | mit |
+| --- | --- | --- |
+| Stadt, das gespielte Skript am Morgen | 5,43 ms | 5,60 ms |
+| Übungsplatz, Hof, klar | 3,99 ms | 4,40 ms |
+| Übungsplatz, Hof, Nebel | 4,00 ms | 4,54 ms |
+
+Das Bild ist beim Gehen so ruhig wie vorher (`--ruhe`, fünf Orte: im Mittel 0,497 statt 0,492 Stufen Flimmern).
+
+**Geprüft**: `game2 --sums` unverändert (`welt=c403816dac1bf0a1`, `nachbau`, `leute`, `werkbank`); die Skripte von `game2` (10) und `render3dtest` (63) unter Windows, `render3dtest --test air,look,shaders` unter Linux (lavapipe, dieselben Zahlen), 0 Fehler der Validierung; das Bild `air` der Galerie in Chrome; `tests/munster/wetter.uis` (das Pausenmenü). Die 16 Orte der Stadt und der Übungsplatz zu allen Tageszeiten und Wettern angesehen.
+
+**Offen**: Das Wasser des Flusses ist grau wie vorher und spiegelt den Himmel nicht; von weit oben endet die Stadt an einem Streifen blasser Fläche (der Boden der gebackenen Welt), dahinter zeigt der Himmel dunstiges Land. Eine Nacht gibt es nicht.
+
+## Engine-Welle 1: zusammengeführt (Stand 17.12.2026)
+
+Zweig `claude/eng-welle1`: Land und Pflanzen, Rauch, Licht und Luft, dazu aus zwei eigenen Aufträgen die Feldhaubitze hinter dem Lkw und der Flugplatz mit dem
+Eurofighter. Was beim Zusammenführen dazukam:
+
+- **Ein Licht für alles.** Die Sonne einer Fläche ist an einer Stelle von `look.wgsl` das, was Kaskaden, ferne Schatten und Wolken übrig lassen; Pflanzen rechnen
+  dasselbe einmal je Pflanze. Rauch, Funken und Leuchtspuren sieht man durch Dunst und Nebel.
+- **Die Wolken** waren an den Rändern ausgefranst wie ein Kamm und sind jetzt weich ([RENDER3D.md](RENDER3D.md#luft-engine-welle-1)); ihre Schatten ziehen auch über die Heide.
+- **Das ferne Ende der Heide** stand als helle Striche auf dem Boden: die letzten Polster nahmen seine Farbe, aber nicht, wie dunkel ihn seine Unebenheit macht.
+- **Der Eurofighter** zieht Wirbel, Fackeln, Feuer und Qualm aus den fertigen Effekten; der gemalte Dunst auf seinem fernen Land ist durch den echten ersetzt. Fahrzeuge,
+  Geschütz und Flugzeug teilen Boden, Gras, Spuren und Staub.
+- **Feuer in der Dämmerung**: Ihr Bild ist viel länger belichtet als eins am Tag. Das Licht von Flammen auf ihre Umgebung nimmt deshalb mit der Belichtung ab (`bild_rauch.rs`).
+- **Ein Wind je Ort** (`luft.rs`): 3,6 m/s über der Heide, 0,8 zwischen den Häusern, wo die Wolken trotzdem weiterziehen.
+
+| RTX 2070 SUPER, offscreen, Release, andere Programme bei 12 bis 18 % der Karte | vor der Welle | jetzt | Ziel |
+| --- | --- | --- | --- |
+| Stadt, Stehen, 1080p, GPU Median / 95. Perzentil | 4,6 / 5,4 ms | 5,4 / 6,2 ms | |
+| Stadt, Gehen, 1080p | 5,5 / 5,8 ms | 6,2 / 6,7 ms | 6,7 ms |
+| Heide am Boden, 1600 × 900, GPU Median | 8,1 ms | 6,6 ms | 6,5 ms ohne die Luft |
+| Hof, 1600 × 900 | 3,2 ms | 3,7 ms | |
+| aus der Luft, 1600 × 900 | 2,8 ms | 2,9 ms | |
+| Arbeitsspeicher in der Stadt, höchstens | 0,97 GB | 0,93 GB | 1,5 GB |
+
+Die Stadt steht damit genau an ihrer Grenze: Was als Nächstes dazukommt, muss anderswo gespart werden.
+
+**Prüfsummen** der Stadt unverändert (`welt=c403816dac1bf0a1`, `nachbau`, `leute`, `werkbank`).
+
+**Volle Testreihe** über diesem Stand (17.12.2026, Windows und Linux): 1761 von 1769 Skripten, 749 Unit-Tests. Offen wie schon auf `main` sind die vier von
+jfWord (`rich_fields`, `rich_field_remove`). Zwei Skripte von render3dtest und eins von audiotest (alle Linux) kamen unter der Last der anderen ins Zeitlimit und
+bestehen allein; `audiotest/play` (Windows) hört den eigenen Ton über das Ausgabegerät ab und ist nicht wiederholt. Dazu die acht Fensterskripte des Platzes
+(`tools/munster.py --skripte`).
+
+Ein Testfenster ohne Bildschirm zeichnet nur, wenn ein Skript ein Bild verlangt. Der Glättung über die Zeit fehlen dann die Bilder davor, und an Wolkenrändern steht
+ein feines Karo. Wer so ein Bild beurteilen will, lässt vorher acht und mehr `shot` im Abstand von `wait 16` laufen.

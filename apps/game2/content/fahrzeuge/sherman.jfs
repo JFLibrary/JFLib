@@ -1,0 +1,22 @@
+// (Munster) Der Sherman M4A3(76)W HVSS als Modell: PANZER.md und panzer_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm,
+// rohr, daneben).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let sm = import("sherman_material.jfs")
+let bau = import("panzer_bau.jfs")
+let M = import("sherman_masse.jfs")
+let f = import("sherman_fahrwerk.jfs")
+let wa = import("sherman_wanne.jfs")
+let tu = import("sherman_turm.jfs")
+let wr = import("sherman_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+sm.all()
+
+let T = {wanne: wa.wanne, bugmg: wa.bugmg, antenne: wa.antenne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "Sherman M4A3(76)W HVSS")
+bau.kameras(M, 6.0)
+model.budget(700000)

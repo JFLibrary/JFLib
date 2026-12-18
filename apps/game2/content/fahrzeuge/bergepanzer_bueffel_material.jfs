@@ -1,0 +1,16 @@
+// (Munster) Die Materialien nur des Bergepanzers Büffel; sein Anstrich ist der des Leopard 2 (leopard_material.jfs), das Übrige: panzer_material.jfs.
+let _defs = [
+  ["bueffel_schild_lack", {texture: "armor_paint", color: "#4f5640", tile: 1.1, wear: 0.95, seed: 301}],       // die Schar des Räumschilds: bis auf den Stahl zerkratzt
+  ["bueffel_schneide", {texture: "cast_iron", color: "#8b8882", tile: 0.5, wear: 0.35, seed: 302}],            // die Schneide: blank geschliffen
+  ["bueffel_gelb_lack", {texture: "armor_paint", color: "#a8842c", tile: 0.7, wear: 0.60, seed: 303}],         // die Hakenflasche
+  ["bueffel_rohr", {texture: "zinc", color: "#9da09d", tile: 0.4, wear: 0.15, seed: 304}],                      // verchromte Kolbenstangen
+  ["bueffel_seil", {texture: "cast_iron", color: "#6b6862", tile: 0.2, wear: 0.5, seed: 305}],
+  ["bueffel_waffe", {texture: "armor_paint", color: "#2b2c27", tile: 0.8, wear: 0.20, seed: 306}],              // das MG
+  ["bueffel_messing", {texture: "brass", color: "#c79a4a", tile: 0.2, wear: 0.3, seed: 307}],
+  ["bueffel_alu", {texture: "zinc", color: "#9a9d9b", tile: 0.4, wear: 0.4, seed: 308}],
+  ["bueffel_holz", {texture: "oak", color: "#594b3a", tile: 0.7, wear: 0.7, seed: 311}],                       // die Unterleghölzer, grau von Wetter und Öl
+  ["bueffel_rot_lack", {texture: "paint", color: "#8d2a20", tile: 0.5, wear: 0.4, seed: 309}],                  // der Feuerlöscher
+  ["bueffel_schild_brand", {texture: "burnt", color: "#6f5c48", color2: "#57493c", tile: 1.6, wear: 0.95, seed: 310}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

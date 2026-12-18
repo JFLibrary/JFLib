@@ -1,0 +1,70 @@
+// (Munster) Die Maße des Kampfhubschraubers Mi-28N: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
+// Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem Hauptrotor.
+// Das Vorbild: Rumpf 17,0 m, Höhe 3,82 m über dem Rotorkopf und 4,7 m über der Kugel des Radars, Rotor 17,2 m, Heckrotor 3,84 m, Stummelflügel 5,9 m,
+// Spur 2,29 m, Radstand 11,0 m, über beide drehenden Rotoren 21,16 m.
+let NAME = "Mi-28N"
+let ANTRIEB = "luft"
+
+// ---- die Rotoren: der Hauptrotor dreht von oben gesehen mit dem Uhrzeiger; der Heckrotor sitzt rechts an der Finne, seine vier Blätter stehen als flaches X
+let ROTOR = [3.820, 0.0]
+let ROTOR_R = 8.600
+let ROTOR_SINN = -1
+let ROTOR_NEIGUNG = 5
+let ROTOR_2 = nil
+let HECKROTOR = [-0.450, 3.480, -10.620]
+let HECKROTOR_R = 1.920
+
+// ---- das feste Fahrwerk: zwei Haupträder an geschobenen Schwingen, ein Spornrad unter dem Ende des Auslegers
+let ACHSEN_Z = [1.150, -9.850]
+let ROLLEN_ART = ["a", "b"]
+let SPUR_JE = [1.145, 0.0]
+let LENKEN = [0.0, 0.0]
+let ROLLE_R = 0.360
+let ROLLE_Y = 0.360
+let ROLLE_R_B = 0.240
+let AUS = 0.03
+let EIN = 0.05
+
+// ---- die Augen: der Schütze vorn und tief, der Pilot hinter ihm und höher, jeder in seinem eigenen Cockpit; das Visier hängt unter dem Radom der Nase
+let PILOT = [0.0, 2.700, 2.740]
+let SCHUETZE = [0.0, 2.060, 4.090]
+let OPTIK = [0.075, 1.165, 5.810]
+let INSASSEN = [[0.0, 1.910, 2.620, 0], [0.0, 1.275, 4.010, 0]]
+
+// ---- die Bordkanone (30 mm) in ihrem Turm unter dem Bug, links und rechts vom Rohr die Munitionskästen, die sich mitdrehen
+let TURM_X = 0.0
+let DACH = 0.930
+let TURM_Z = 4.300
+let ZAPFEN = [-0.330, 0.0]
+let MUENDUNG = 1.850
+let MUENDUNGEN = [[0.0, 0.0, 1.850]]
+let RUECKLAUF = 0.050
+let KANONE_GIER = [-110, 110]
+let KANONE_HOEHE = [-16, 13]
+let TURM_MITTE = [0.0, -0.270, 0.600]
+let TURM_HALB = [0.370, 0.200, 1.220]
+
+// ---- unter den Flügeln: innen je ein Behälter mit 20 Raketen von 80 mm, außen je ein Gestell mit acht Startrohren (vier nebeneinander, zwei übereinander)
+let BEHAELTER = [[1.400, 1.240, 0.700, 20], [-1.400, 1.240, 0.700, 20]]
+let RAKETEN = [[1.915, 1.345, -0.080], [2.105, 1.345, -0.080], [2.295, 1.345, -0.080], [2.485, 1.345, -0.080], [1.915, 1.155, -0.080], [2.105, 1.155, -0.080], [2.295, 1.155, -0.080], [2.485, 1.155, -0.080],
+  [-1.915, 1.345, -0.080], [-2.105, 1.345, -0.080], [-2.295, 1.345, -0.080], [-2.485, 1.345, -0.080], [-1.915, 1.155, -0.080], [-2.105, 1.155, -0.080], [-2.295, 1.155, -0.080], [-2.485, 1.155, -0.080]]
+let RAKETEN_AN = "rumpf"
+let NEBEL = []
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let LUKE = nil
+
+// ---- wo das Abgas austritt: nach unten gebogen hinter den Gondeln
+let TRIEBWERK = [[1.170, 2.050, -1.990], [-1.170, 2.050, -1.990]]
+
+// ---- was sich bewegt: die Tür des Schützen links, die des Piloten rechts, beide schwingen um die Dachkante nach oben
+let GELENKE = [
+  {name: "haube vorn", an: "rumpf", ort: [0.360, 2.310, 4.100], achse: [0, 0, 1], art: "dreh", von: 0, bis: 78, ruhe: 0, tempo: 50, nutzen: "haube"},
+  {name: "haube hinten", an: "rumpf", ort: [-0.383, 2.970, 2.600], achse: [0, 0, -1], art: "dreh", von: 0, bis: 78, ruhe: 0, tempo: 50, nutzen: "haube"},
+]
+
+// ---- womit er zusammenstößt: der Rumpf mit den Triebwerken, der Heckausleger mit dem Leitwerk
+let WANNE_MITTE = [0.0, 2.000, 1.600]
+let WANNE_HALB = [1.150, 1.150, 4.300]
+let HECK_MITTE = [0.0, 2.350, -6.800]
+let HECK_HALB = [0.450, 1.350, 4.100]

@@ -1,0 +1,86 @@
+// (Munster) Flugleitung des Hubschrauberplatzes, 10 x 8 m, 9 m hoch: zwei Geschosse Putz mit flachem Dach, darauf die Kanzel, ein Raum aus schrägen
+// Scheiben mit dunklem Dach, Antennen, Windmesser, ein Drehlicht.  Der Kasten in masse.jfs.
+//   modeltool flugleitung.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Flugleitung")
+mat.nimm(["putz_grau", "putz", "putz_sockel", "zink", "fensterrahmen", "fensterglas", "tuer", "stahl_dunkel", "stahl", "stahl_gelb", "stahl_weiss", "stahl_rot", "leuchte", "sichtbeton", "farbe_rot", "farbe_weiss"])
+let s = b.neu()
+b.dazu(s, "sockel", "putz_sockel", kasten(-5, -0.5, -4, 5, 0.30, 4))
+let H = 5.75
+let f = fn(x, y, l, h, fl) { return {x: x, y: y, b: l, h: h, art: "fenster", fl: fl} }
+b.fassade(s, fn(m) { return b.vorn(4)(m).move(0, 0.30, 0) }, 10.0, H, 0.3, "putz_grau", [f(-3.2, 0.9, 2.2, 1.5, 3), {x: 0.2, y: 0.0, b: 1.1, h: 2.2, art: "tuer", glas: true}, f(3.0, 0.9, 2.2, 1.5, 3), f(-3.2, 3.6, 2.2, 1.4, 3), f(0.2, 3.6, 1.6, 1.4, 2), f(3.0, 3.6, 2.2, 1.4, 3)])
+b.fassade(s, fn(m) { return b.hinten(-4)(m).move(0, 0.30, 0) }, 10.0, H, 0.3, "putz_grau", [f(-3.0, 0.9, 1.6, 1.4, 2), f(2.8, 0.9, 1.6, 1.4, 2), f(-3.0, 3.6, 1.6, 1.4, 2), f(0.0, 2.2, 0.9, 2.4, 1), f(2.8, 3.6, 1.6, 1.4, 2)])
+for q in [-1, 1] {
+  b.fassade(s, fn(m) { return (q > 0 ? b.links(5) : b.rechts(-5))(m).move(0, 0.30, 0) }, 7.4, H, 0.3, "putz_grau", [f(-1.8, 0.9, 1.6, 1.4, 2), f(1.8, 0.9, 1.6, 1.4, 2), f(-1.8, 3.6, 1.6, 1.4, 2), f(1.8, 3.6, 1.6, 1.4, 2)])
+}
+// ---- das flache Dach mit Attika aus Blech, Kies, Geländer
+b.dazu(s, "dach", "sichtbeton", kasten(-4.7, 5.85, -3.7, 4.7, 6.05, 3.7))
+b.dazu(s, "attika", "zink", geom.region([[[-5.06, -4.06], [5.06, -4.06], [5.06, 4.06], [-5.06, 4.06]], [[-4.7, -3.7], [4.7, -3.7], [4.7, 3.7], [-4.7, 3.7]]], 0.14).rotate_x(-90).move(0, 6.05, 0))
+let g = []
+for k in 0..8 { for z in [-3.85, 3.85] { g.push(geom.cylinder(0.02, 0.95, 8).move(-4.85 + 1.3857 * k, 6.19, z)) } }
+for k in 1..6 { for x in [-4.85, 4.85] { g.push(geom.cylinder(0.02, 0.95, 8).move(x, 6.19, -3.85 + 1.2833 * k)) } }
+for y in [6.64, 7.12] { g.push(geom.sweep(profile.circle(0.02, 8), [[-4.85, y, -3.85], [4.85, y, -3.85], [4.85, y, 3.85], [-4.85, y, 3.85]], true)) }
+b.dazu(s, "gelaender", "stahl", geom.merge(g))
+// ---- die Kanzel: ein achteckiger Raum, unten eine Brüstung, die Scheiben nach außen geneigt
+fn achteck(hx, hz, e) { return [[-hx + e, -hz], [hx - e, -hz], [hx, -hz + e], [hx, hz - e], [hx - e, hz], [-hx + e, hz], [-hx, hz - e], [-hx, -hz + e]] }
+let AX = 2.8
+let AZ = 2.4
+let platte = fn(hx, hz, e, y0, y1) { return geom.region([[[p[0], -p[1]] for p in achteck(hx, hz, e)]], y1 - y0).rotate_x(-90).move(0, y0, 0) }
+b.dazu(s, "kanzel bruestung", "putz", platte(AX, AZ, 0.9, 6.05, 7.0))
+b.dazu(s, "kanzel bank", "zink", platte(AX + 0.07, AZ + 0.07, 0.93, 7.0, 7.05))
+let O = 0.22
+let unten = [vec(p[0], 7.05, p[1]) for p in achteck(AX - 0.08, AZ - 0.08, 0.87)]
+let oben = [vec(p[0], 8.45, p[1]) for p in achteck(AX - 0.08 + O, AZ - 0.08 + O, 0.95)]
+b.dazu(s, "kanzel glas", "fensterglas", cage.loft([unten, oben], true, "ngon", "ngon").mesh(0).flat())
+// die Pfosten an den Ecken und zwischen den Scheiben
+let pf = []
+for i in 0..8 {
+  let j = (i + 1) % 8
+  let n = i % 2 == 0 ? 3 : 1
+  for k in 0..n {
+    let t = float(k) / n
+    let a = vec.lerp(unten[i], unten[j], t)
+    let c = vec.lerp(oben[i], oben[j], t)
+    pf.push(geom.sweep(profile.rect(0.07, 0.07), [a - vec(0, 0.01, 0), c + vec(0, 0.01, 0)]))
+  }
+}
+b.dazu(s, "kanzel pfosten", "stahl_weiss", geom.merge(pf))
+b.dazu(s, "kanzel dach", "stahl_dunkel", platte(AX + 0.55, AZ + 0.55, 1.15, 8.45, 8.62))
+b.dazu(s, "kanzel dach kante", "zink", platte(AX + 0.58, AZ + 0.58, 1.16, 8.62, 8.66))
+// ---- auf dem Dach der Kanzel: Antennen, Windmesser, Drehlicht
+let a1 = [geom.cylinder(0.025, 2.6, 8).move(-1.6, 8.66, -1.3), geom.cylinder(0.02, 1.8, 8).move(1.7, 8.66, -1.4), geom.cylinder(0.03, 1.2, 8).move(0.6, 8.66, -1.5), geom.cylinder(0.012, 0.9, 6).rotate_z(90).move(1.05, 9.82, -1.5)]
+for x in [-1.6, 1.7, 0.6] { a1.push(geom.cylinder(0.07, 0.03, 12).move(x, 8.66, x == 0.6 ? -1.5 : x == 1.7 ? -1.4 : -1.3)) }
+b.dazu(s, "antenne", "stahl", geom.merge(a1))
+let sch = []
+for k in 0..3 {
+  let an = 120.0 * k
+  sch.push(geom.box(0.14, 0.015, 0.015).move(0.07, 9.84, 0).rotate_y(an).move(0.17, 0, -1.5))
+  sch.push(geom.sphere(0.045, 10, 6).move(0.15, 9.80, 0).rotate_y(an).move(0.17, 0, -1.5))
+}
+b.dazu(s, "windmesser", "stahl_dunkel", geom.merge(sch))
+b.dazu(s, "drehlicht", "stahl_rot", geom.merge(geom.cylinder(0.13, 0.06, 14).move(0, 8.66, 0.6), geom.lathe([[0, 0], [0.10, 0], [0.10, 0.12], [0.06, 0.19], [0, 0.21]], 14).move(0, 8.72, 0.6)))
+// ---- unten: Vordach, Stufe, Lampe, Fallrohre, ein Kasten für Klima am Dach, ein Schild mit einem H
+b.dazu(s, "vordach", "sichtbeton", kasten(-0.9, 2.75, 4.0, 1.3, 2.87, 5.1))
+b.dazu(s, "stufe", "sichtbeton", geom.merge(kasten(-0.9, -0.5, 4.0, 1.3, 0.28, 5.0), kasten(-0.9, -0.5, 5.0, 1.3, 0.14, 5.35)))
+b.dazu(s, "lampe", "leuchte", kasten(0.0, 2.70, 4.5, 0.4, 2.75, 4.65))
+for x in [-4.8, 4.8] { b.fallrohr(s, x, -4.054, 0.02, 5.98) }
+b.dazu(s, "klima", "stahl_weiss", geom.merge(kasten(3.35, 6.05, -2.9, 4.4, 6.85, -2.2, 0.015), kasten(-4.3, 6.05, 1.6, -3.6, 6.7, 2.6, 0.015)))
+b.dazu(s, "klima gitter", "stahl_dunkel", geom.merge(geom.cylinder(0.30, 0.015, 20).rotate_x(90).move(3.875, 6.45, -2.2), kasten(-4.2, 6.15, 2.6, -3.7, 6.6, 2.612)))
+b.dazu(s, "schild", "farbe_weiss", kasten(-1.55, 2.05, 4.0, -0.75, 2.85, 4.02))
+b.dazu(s, "schild zeichen", "farbe_rot", geom.region([[[-0.22, -0.28], [-0.10, -0.28], [-0.10, -0.06], [0.10, -0.06], [0.10, -0.28], [0.22, -0.28], [0.22, 0.28], [0.10, 0.28], [0.10, 0.06], [-0.10, 0.06], [-0.10, 0.28], [-0.22, 0.28]]], 0.006).move(-1.15, 2.45, 4.02))
+b.fertig(s)
+b.regeln()
+model.allow("kanzel*", "kanzel*", 0.15)
+model.allow("gelaender", ["gelaender", "attika"], 0.05)
+model.allow(["antenne", "windmesser"], ["antenne", "windmesser"])
+model.allow("drehlicht", "drehlicht", 0.01)
+model.allow("fallrohr", ["wand", "attika", "sockel"], 0.06)
+model.allow("vordach", "schild", 0.2)
+model.exempt(["gelaender", "antenne", "kanzel pfosten", "attika", "fallrohr"], ["free_end", "open"])
+model.budget(16000)
+model.expect_fit()
+model.camera("vorn", [9.0, 2.0, 17], [0, 4.4, 0], 52, 1500, 1100)
+model.camera("hinten", [-13, 7.0, -12], [0, 4.2, 0], 52, 1500, 1100)

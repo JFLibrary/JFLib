@@ -1,0 +1,11 @@
+// (Munster) Die Materialien nur des Sherman: Olive drab mit Staub, heil und angebrannt; das Übrige: panzer_material.jfs
+let _defs = [
+  ["sherman_lack", {texture: "armor_paint", color: "#545139", tile: 3.0, wear: 0.75, seed: 21}],
+  ["sherman_russ_hell", {texture: "armor_paint", color: "#3f3c2c", tile: 1.0, wear: 0.2, seed: 24}],      // Ruß auf Farbe, am Rand und innen
+  ["sherman_russ_dunkel", {texture: "armor_paint", color: "#28261f", tile: 1.0, wear: 0.1, seed: 25}],
+  ["sherman_asche", {texture: "plaster", color: "#57524b", tile: 0.6, wear: 0.9, seed: 26}],
+  ["sherman_holz", {texture: "oak", color: "#6e5638", tile: 0.6, wear: 0.5, seed: 23}],
+  ["sherman_angebrannt_lack", {texture: "burnt", color: "#55503a", color2: "#494532", tile: 3.0, wear: 0.60, seed: 22}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

@@ -1,0 +1,40 @@
+// (Munster) Die Ka-52 als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr, rotor, gelenk_...).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let km = import("ka_52_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("ka_52_masse.jfs")
+let lw = import("luft_werkzeug.jfs")
+let ru = import("ka_52_rumpf.jfs")
+let ro = import("ka_52_rotor.jfs")
+let wa = import("ka_52_waffen.jfs")
+let fw = import("ka_52_fahrwerk.jfs")
+let wr = import("ka_52_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+km.all()
+
+fn rumpf() { return lw.teile(ru.rumpfteile() + wa.aussenlasten() + wa.lafettenhalter(), "rumpf") }
+fn gelenk(name) {
+  if name == "haube links" { return ru.tuer(true) }
+  if name == "haube rechts" { return ru.tuer(false) }
+  return fw.gelenk(name)
+}
+let T = {rumpf: rumpf, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, rotor1: ro.rotor1, rotor2: ro.rotor2, rakete: wa.rakete, gelenk: gelenk, wrack: wr.wrack}
+// (eingefahren liegen Bein und Rad im Schacht der Seite, dicht an seinem Rand)
+model.allow("gelenk bein *", "rumpf *", 0.03)
+bau.bauen(M, T, "Ka-52", {antrieb: "luft"})
+bau.luft_kameras(M, 13.5)
+// (dazu, was nur sie hat: der Blick des Piloten, die Kanone, die Schächte)
+model.camera("pilot", M.PILOT, [M.PILOT[0], M.PILOT[1] - 1.6, M.PILOT[2] + 6], 66)
+model.camera("sitze", [0.0, 2.75, 3.55], [0.0, 1.95, 2.2], 70)
+model.camera("kanone", [-4.4, 1.9, 3.9], [-1.1, 1.35, 0.9], 44)
+model.camera("schacht", [4.6, 1.5, -4.6], [0.7, 1.45, -1.9], 44)
+model.camera("triebwerk", [4.6, 3.2, 0.6], [1.0, 2.5, -0.6], 46)
+model.camera("bauch", [2.6, 0.35, 5.8], [0.0, 1.2, 1.0], 56)
+// (eine freie Kamera: --param ax=.. ay=.. az=.. zx=.. zy=.. zz=.. [fov=..])
+if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
+model.budget(400000)

@@ -1,0 +1,72 @@
+// (Munster) Die Maße der Ka-52: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte
+// und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter den Rotoren.
+// Das Vorbild: Rumpf 13,5 m, Höhe 4,95 m, zwei gegenläufige Rotoren von 14,5 m, Stummelflügel 7,3 m, Spur 2,67 m, Radstand 4,91 m.
+let NAME = "Ka-52"
+let ANTRIEB = "luft"
+
+// ---- die Rotoren: der obere (rotor 1) dreht von oben gesehen mit dem Uhrzeiger, der untere gegen ihn; kein Heckrotor
+let ROTOR = [4.800, 0.042]
+let ROTOR_R = 7.25
+let ROTOR_SINN = -1
+let ROTOR_NEIGUNG = 4
+let ROTOR_2 = [3.620, -0.041]
+let HECKROTOR = nil
+let HECKROTOR_R = 0.0
+
+// ---- das Fahrwerk: alle Räder gehören zu Gelenken
+let ACHSEN_Z = []
+let ROLLEN_ART = []
+let SPUR_JE = []
+let LENKEN = []
+let ROLLE_R = 0.350
+let ROLLE_Y = 0.350
+let ROLLE_R_B = 0.200
+
+// ---- die Augen: der Pilot links, der Waffenoffizier rechts; das Visier in der Kugel unter dem Bug
+let PILOT = [0.430, 2.460, 2.300]
+let SCHUETZE = [-0.430, 2.460, 2.300]
+let OPTIK = [0.0, 0.765, 4.030]
+let INSASSEN = [[0.430, 1.660, 2.360, 0], [-0.430, 1.660, 2.360, 0]]
+
+// ---- die Bordkanone rechts am Rumpf: sie schwenkt und hebt sich nur wenige Grad (gezielt wird mit dem Hubschrauber)
+let TURM_X = -1.110
+let DACH = 1.680
+let TURM_Z = 0.200
+let ZAPFEN = [-0.360, 0.0]
+let MUENDUNG = 2.520
+let MUENDUNGEN = [[0.0, 0.0, 2.520]]
+let RUECKLAUF = 0.040
+let KANONE_GIER = [-9, 2]
+let KANONE_HOEHE = [-37, 3]
+let TURM_MITTE = [0.0, -0.360, 1.100]
+let TURM_HALB = [0.130, 0.150, 1.440]
+
+// ---- unter den Flügeln: innen zwei Behälter B-8W20A zu 20 Raketen S-8, außen zwei Starter zu sechs Rohren
+let BEHAELTER = [[1.860, 1.190, 0.780, 20], [-1.860, 1.190, 0.780, 20]]
+let RAKETEN = [[2.625, 1.315, -0.160], [2.790, 1.315, -0.160], [2.955, 1.315, -0.160], [2.625, 1.150, -0.160], [2.790, 1.150, -0.160], [2.955, 1.150, -0.160],
+  [-2.625, 1.315, -0.160], [-2.790, 1.315, -0.160], [-2.955, 1.315, -0.160], [-2.625, 1.150, -0.160], [-2.790, 1.150, -0.160], [-2.955, 1.150, -0.160]]
+let RAKETEN_AN = "rumpf"
+let NEBEL = []
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let LUKE = nil
+
+// ---- wo das Abgas austritt
+let TRIEBWERK = [[1.360, 2.560, -2.440], [-1.360, 2.560, -2.440]]
+
+// ---- was sich bewegt: die Türen öffnen nach oben, das Fahrwerk klappt nach hinten (das Bein dreht sich dabei nach innen)
+let GELENKE = [
+  {name: "haube links", an: "rumpf", ort: [0.700, 2.960, 2.350], achse: [0, 0, 1], art: "dreh", von: 0, bis: 82, ruhe: 0, tempo: 50, nutzen: "haube"},
+  {name: "haube rechts", an: "rumpf", ort: [-0.700, 2.960, 2.350], achse: [0, 0, -1], art: "dreh", von: 0, bis: 82, ruhe: 0, tempo: 50, nutzen: "haube"},
+  {name: "bugbein", an: "rumpf", ort: [0.0, 1.200, 3.120], achse: [1, 0, 0], art: "dreh", von: 0, bis: 82, ruhe: 0, tempo: 30, nutzen: "fahrwerk"},
+  {name: "fahrwerk links", an: "rumpf", ort: [0.780, 1.400, -1.120], achse: [1, 0, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 25, nutzen: "fahrwerk"},
+  {name: "bein links", an: "fahrwerk links", ort: [0.0, 0.0, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 30, ruhe: 0, tempo: 11, nutzen: "fahrwerk"},
+  {name: "fahrwerk rechts", an: "rumpf", ort: [-0.780, 1.400, -1.120], achse: [1, 0, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 25, nutzen: "fahrwerk"},
+  {name: "bein rechts", an: "fahrwerk rechts", ort: [0.0, 0.0, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 30, ruhe: 0, tempo: 11, nutzen: "fahrwerk"},
+]
+
+// ---- womit sie zusammenstößt: der Rumpf mit Flügelwurzeln und Triebwerken, der Heckausleger mit dem Leitwerk
+let WANNE_MITTE = [0.0, 2.000, 1.150]
+let WANNE_HALB = [1.350, 1.200, 3.800]
+let HECK_MITTE = [0.0, 2.450, -5.600]
+let HECK_HALB = [0.600, 1.050, 2.950]

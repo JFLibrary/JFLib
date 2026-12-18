@@ -1,0 +1,22 @@
+// (Munster) Die Panzerung der Wanne des Leopard 1 (leopard1_wanne.jfs) und was in ihr sitzt, in Millimetern (PANZER.md): zum Abschreiben in
+// NAME_panzerung.jfs jedes Fahrzeugs darauf, denn das Spiel liest nur diese Datei und nur Literale.  Walzstahl: die Bugplatte 70 mm, unter ihr 50,
+// die Seiten 35 bis 45, das Heck 25, Dach und Boden 10 bis 15.  Die schräge Flanke steht hier in drei Stufen (ein Prisma hat senkrechte Stirnflächen):
+// ihre Schräge von 32 Grad steckt in der Dicke, die dünnen Schürzen und Staukästen auch.
+let KOERPER = [
+  // die Wanne zwischen den Ketten
+  {gruppe: "wanne", art: "zy", von: -0.985, bis: 0.985, punkte: [[-3.020, 0.440], [2.740, 0.440], [3.480, 1.000], [2.545, 1.540], [-1.100, 1.542], [-3.360, 1.540], [-3.420, 1.060], [-3.340, 0.780]],
+   platten: ["Wannenboden", "Unterbug", "Bugplatte", "Wannendach", "Motordeck", "Heck", "Heck", "Heck unten"], dicke: [15, 50, 70, 15, 10, 25, 25, 20], seite: 38, seitenname: "untere Wannenseite"},
+  // die Kästen über den Ketten: unten breit, nach oben schmaler
+  {gruppe: "wanne", art: "zy", von: -1.555, bis: 1.555, punkte: [[-3.415, 1.100], [3.307, 1.100], [3.047, 1.250], [-3.396, 1.250]],
+   platten: ["Kettenraum", "Bugplatte", "Wannenseite", "Heck"], dicke: [15, 70, 40, 25], seite: 45, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.465, bis: 1.465, punkte: [[-3.396, 1.250], [3.047, 1.250], [2.787, 1.400], [-3.377, 1.400]],
+   platten: ["Wannenseite", "Bugplatte", "Wannenseite", "Heck"], dicke: [5, 70, 40, 25], seite: 42, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.375, bis: 1.375, punkte: [[-3.377, 1.400], [2.787, 1.400], [2.545, 1.540], [-1.100, 1.542], [-3.360, 1.540]],
+   platten: ["Wannenseite", "Bugplatte", "Wannendach", "Motordeck", "Heck"], dicke: [5, 70, 15, 10, 25], seite: 41, seitenname: "Wannenseite"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.550, 0.580, -2.350], hi: [0.550, 1.420, -1.050]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.800, 0.580, -3.100], hi: [0.800, 1.250, -2.420]},
+  {name: "tank", gruppe: "wanne", lo: [0.620, 1.120, -2.350], hi: [1.340, 1.440, -1.150]},
+  {name: "tank", gruppe: "wanne", lo: [-1.340, 1.120, -2.350], hi: [-0.620, 1.440, -1.150]},
+]

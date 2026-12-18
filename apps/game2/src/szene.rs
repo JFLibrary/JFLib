@@ -67,7 +67,7 @@ pub fn zellen_laden(w: &Welt, sim: &mut Simulation, o: &Orte) -> Result<usize, S
 /// how cells and textures load: on threads in the window; in a script's run (headless: its clock is virtual, `wait` does
 /// not wait for threads) and offscreen in each update, up to 40 ms of work a frame, so they come in a fixed number of frames
 pub fn laden() -> Loading {
-    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--ansichten") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
+    if crate::flag("--script") || crate::flag("--bilder") || crate::flag("--bankbilder") || crate::flag("--verkehr-bilder") || crate::flag("--munster-bilder") || crate::flag("--rauch-bilder") || crate::flag("--leute-bilder") || crate::flag("--ruhe") || crate::flag("--ansichten") || crate::flag("--bench") || crate::flag("--test") || crate::flag("--check") {
         Loading::Frames { budget_us: 40_000 }
     } else {
         Loading::default_for_target()
@@ -128,56 +128,33 @@ const LAMPE_SCHIRM: f32 = 1.5;
 const LAMPE_TIEFER: f64 = 0.9;
 const LAMPE_BODEN: f32 = 0.28;
 
-/// the time of day
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Tageszeit {
-    Morgen,
-    Abend,
-}
+// ((engine wave 1) the times of day, the weather and the light that follows from them: luft.rs)
+pub use crate::luft::{licht, Licht, Ort, Tageszeit, Wetter};
 
-/// the light of a time of day (modeltool's sample_look.rs: the style sample's, accepted by the user)
-#[derive(Clone, Copy, Debug)]
-pub struct Licht {
-    pub sonne: [f64; 3],
-    pub farbe: [f32; 3],
-    pub himmel: [f32; 3],
-    pub boden: [f32; 3],
-    pub glanz: [f32; 3],
-    pub klar: [f32; 4],
-    pub schluessel: f32,
-    pub waerme: f32,
-}
-
-pub fn licht(t: Tageszeit) -> Licht {
-    match t {
-        // a summer morning: the sun from the south-east, 33 degrees up (the market's north side in the sun)
-        Tageszeit::Morgen => Licht {
-            sonne: [0.5, 0.55, 0.67],
-            farbe: [3.3, 3.1, 2.8],
-            himmel: [0.22, 0.27, 0.37],
-            boden: [0.14, 0.12, 0.10],
-            glanz: [0.07, 0.05, 0.035],
-            klar: [0.45, 0.62, 0.86, 1.0],
-            schluessel: 0.3,
-            waerme: 0.06,
-        },
-        // low evening light from the west, 12 degrees up, orange
-        Tageszeit::Abend => Licht {
-            sonne: [-0.75, 0.21, 0.62],
-            farbe: [3.2, 1.95, 1.0],
-            himmel: [0.13, 0.14, 0.21],
-            boden: [0.10, 0.08, 0.06],
-            glanz: [0.10, 0.06, 0.03],
-            klar: [0.42, 0.38, 0.46, 1.0],
-            schluessel: 0.26,
-            waerme: 0.12,
-        },
+/// (engine wave 1) the sun's shadows beyond the cascades over a land between two heights, as the GPU affords them (`--fern-schatten aus`:
+/// none, for comparisons)
+pub fn ferne_schatten(tief: f64, hoch: f64, q: &Quality) -> Option<render3d::FarShadows> {
+    if crate::arg("--fern-schatten").as_deref() == Some("aus") {
+        return None;
     }
+    render3d::FarShadows::new(tief, hoch).for_quality(q)
 }
 
 fn norm(v: [f64; 3]) -> [f64; 3] {
     let l = physics::math::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     [v[0] / l, v[1] / l, v[2] / l]
+}
+
+/// the GPU's defaults; (engine wave 1) `--klasse hoch|mittel|niedrig|software`: those of another class, to see what a weaker GPU shows
+fn klasse(dev: &Device) -> Quality {
+    let k = match crate::arg("--klasse").as_deref() {
+        Some("hoch") => render3d::GpuClass::High,
+        Some("mittel") => render3d::GpuClass::Medium,
+        Some("niedrig") => render3d::GpuClass::Low,
+        Some("software") => render3d::GpuClass::Software,
+        _ => return Quality::of(dev),
+    };
+    Quality::for_class(k, dev.level())
 }
 
 /// (2026-12-16, the calm picture) the anti-aliasing: the GPU's (over time on those that can afford it, FXAA on the weak ones),
@@ -221,22 +198,33 @@ pub fn anisotropie(q: Option<&Quality>) -> u16 {
     crate::arg("--anisotropie").and_then(|n| n.parse::<u16>().ok()).filter(|n| (1..=16).contains(n)).unwrap_or_else(|| q.map_or(1, |q| q.anisotropy))
 }
 
+/// the sun's shadows reach this far (m)
+const SCHATTEN: f64 = 60.0;
+
 /// the picture of style 1 at the GPU's Quality: sun with soft shadows over the cascades, sky light, ambient occlusion,
 /// HDR with automatic exposure, bloom, a gentle grade, FXAA.  (After wave 4, the frame times) the cascades test their casters
 /// against the view swept toward the sun (wave 4b, Scene::set_shadow_casters: exact, the same picture; game2 --bench
 /// --bench-teil vergleich measures it on the scripted play).  (S19, before wave 5) the ambient occlusion at half resolution
 /// (AoSettings::half: the scripted play's GPU 5.24 -> 4.36 ms in the median, 6.71 -> 5.78 in the 95th percentile on the RTX
 /// 2070 SUPER; in the pictures a little softer only along thin bars, window sashes); (S35) three cascades
+///
+/// (Engine wave 1) the air of the place, the time and the weather at the GPU's costs (luft.rs, render3d's Air: sky, haze, fog, clouds); the
+/// sun's colour and the sky light follow from it
 pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
-    s.set_sun(&Sun { direction: norm(l.sonne), color: l.farbe, ambient: [0.0; 3] });
+    s.set_air(Some(&l.luft.for_class(q.class)))?;
+    s.set_wind(l.wind);
+    let mal = |a: [f32; 3], b: [f32; 3]| [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
+    let f = s.air_light(l.sonne).ok_or(GpuError::Invalid("game2: die Szene hat keine Luft"))?;
+    s.set_sun(&Sun { direction: norm(l.sonne), color: mal(f.sun, l.kraft), ambient: [0.0; 3] });
     let base = q.shadows.unwrap_or(Shadows::for_level(Level::Voll));
     // ((S35) three cascades instead of four, 0 to 8, 19 and 60 m: where the first two of four ended at 4 and 9 m one does, the others
     // are as they were; each costs half a millisecond in the old town whatever it covers)
     let (cascades, split) = if base.cascades > 3 { (3, 0.63) } else { (base.cascades, 0.75) };
-    s.set_shadows(Some(&Shadows { distance: 60.0, split, reach: 120.0, cascades, ..base }))?;
+    // (no sun, no shadows)
+    s.set_shadows((l.sonne[1] > 0.0).then_some(&Shadows { distance: SCHATTEN, split, reach: 120.0, cascades, ..base }))?;
     s.set_shadow_casters(true);
-    let mut sl = SkyLight::new(l.himmel, l.boden);
-    sl.glow = l.glanz;
+    let mut sl = SkyLight::new(mal(f.sky.sky, l.himmel), mal(f.sky.ground, l.boden));
+    sl.glow = mal(f.sky.glow, l.glanz);
     s.set_sky_light(Some(&sl))?;
     s.set_soft_shadows(q.soft_shadows.as_ref())?;
     let ao = q.ao.map(|mut a| {
@@ -247,7 +235,7 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     });
     s.set_ao(ao.as_ref())?;
     s.set_tonemap(Tonemap::Neutral);
-    s.set_exposure(1.0);
+    s.set_exposure(l.belichtung.unwrap_or(f.exposure / l.kraft[1]));
     // (2026-12-16) over time where the GPU can (render3d's Temporal: the cross-fades' dots, the noise of shadows and occlusion
     // settle with the edges), the normal maps' far levels with the roughness of what they leave out
     s.set_antialias(kantenglaettung(Some(q)));
@@ -261,12 +249,23 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     });
     s.set_bloom(bloom.as_ref())?;
     let mut a = AutoExposure::new(l.schluessel);
-    a.min = 0.7;
-    a.max = 2.2;
+    [a.min, a.max] = l.spanne;
+    // ((engine wave 1) `--belichtung X`: this one, for comparing pictures: the first picture's depends on how much of the world was there)
+    if let Some(x) = crate::arg("--belichtung").and_then(|x| x.parse::<f32>().ok()).filter(|x| *x > 0.0) {
+        (a.min, a.max) = (x, x);
+    }
+    // (Munster: the Tiger's particles need the scene's clock, which nobody set before; the exposure stays at the first picture's as then)
+    (a.speed_up, a.speed_down) = (0.0, 0.0);
+    // ((engine wave 1) where the time of day can change, the picture after the change is exposed anew and nothing of the old one is
+    // blended into it)
+    if l.belichtung.is_none() {
+        s.set_auto_exposure(None)?;
+        s.set_temporal_cut();
+    }
     s.set_auto_exposure(Some(&a))?;
     let mut g = Grade::NEUTRAL;
     g.lift = [0.005, 0.004, 0.0];
-    g.saturation = 1.1;
+    g.saturation = l.farbe;
     g.contrast = 1.1;
     g.warmth = l.waerme;
     s.set_grading(Some(&g.lut(Lut::SIZE)?))?;
@@ -294,10 +293,17 @@ pub struct Bild {
     pub raeder: [Iso; 4],
     /// (S18) the figure sits at the wheel (it drives)
     pub faehrt: bool,
+    /// (Munster) the player is in a tank; from how far on the picture begins (the driver sits behind his armour: what is between
+    /// his eye and its outer face is not drawn)
+    pub im_panzer: bool,
+    pub ab: f64,
+    /// (a jet) so far its eye goes in a tick: that is no other place (the anti-aliasing over time goes on)
+    pub schnell: f64,
     /// the steering wheel's turn: -1 full right .. 1 full left (game2_core spiel.rs: Wagen::lenkrad)
     pub lenkrad: f64,
     pub tuer: f64,
     pub zeit: Tageszeit,
+    pub wetter: Wetter,
     /// (wave 5) the traffic, the tram, the people
     pub leben: LebenBild,
 }
@@ -311,11 +317,14 @@ pub struct LebenBild {
     pub leute: crate::bild_leute::Stand,
     /// the workshop's bench
     pub bank: crate::bild_bank::Stand,
+    /// (Munster) the tanks
+    pub gefecht: crate::bild_panzer::Gefechtsbild,
+    pub munster: crate::bild_munster::Stand,
 }
 
 impl LebenBild {
     pub fn von(s: &game2_core::spiel::Spiel) -> LebenBild {
-        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s) }
+        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), gefecht: crate::bild_panzer::Gefechtsbild::von(s), munster: crate::bild_munster::Stand::von(s) }
     }
 
     /// between two ticks (k: 0 the first, 1 the second)
@@ -325,6 +334,8 @@ impl LebenBild {
             verkehr: crate::bild_verkehr::Stand::zwischen(&a.verkehr, &b.verkehr, k),
             leute: crate::bild_leute::Stand::zwischen(&a.leute, &b.leute, k),
             bank: crate::bild_bank::Stand::zwischen(&a.bank, &b.bank, k),
+            gefecht: crate::bild_panzer::Gefechtsbild::zwischen(&a.gefecht, &b.gefecht, k),
+            munster: crate::bild_munster::Stand::zwischen(&a.munster, &b.munster, k),
         }
     }
 }
@@ -341,9 +352,13 @@ impl Bild {
             auto: a,
             raeder: [a; 4],
             faehrt: false,
+            im_panzer: false,
+            ab: AB,
+            schnell: 0.0,
             lenkrad: 0.0,
             tuer: 0.0,
             zeit: Tageszeit::Morgen,
+            wetter: Wetter::Klar,
             leben: LebenBild::default(),
         }
     }
@@ -370,6 +385,8 @@ pub struct Moment {
     pub am_werk: bool,
 }
 
+/// from how far on the picture begins (m)
+const AB: f64 = 0.05;
 /// the vertical field of view of the game (radians)
 pub const FELD: f64 = 55.0 * core::f64::consts::PI / 180.0;
 
@@ -398,11 +415,23 @@ impl Bild {
     pub fn setzen(&mut self, s: &game2_core::spiel::Spiel, a: &Moment, b: &Moment, k: f64, gang: Gangwerk, leute: &[Gangwerk]) {
         let eye = a.auge.lerp(b.auge, k);
         let fwd = a.blick.lerp(b.blick, k).normalize_or_zero();
-        self.ansicht = View { eye, forward: if fwd == Vec3::ZERO { b.blick } else { fwd }, up: b.hoch };
+        // (in a jet that rolls what is up turns too)
+        let jet = s.modus == game2_core::spiel::Modus::ImPanzer && s.panzer().is_some_and(|p| p.jet().is_some());
+        let up = if jet { a.hoch.lerp(b.hoch, k).normalize_or_zero() } else { b.hoch };
+        self.ansicht = View { eye, forward: if fwd == Vec3::ZERO { b.blick } else { fwd }, up: if up == Vec3::ZERO { b.hoch } else { up } };
+        self.schnell = if jet { (b.auge - a.auge).length() } else { 0.0 };
         let gier = a.gier + game::camera::wrap_angle(b.gier - a.gier) * k;
         self.fov = a.feld + (b.feld - a.feld) * k;
         self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss && !s.kamera_nah && !b.am_werk).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
         self.faehrt = s.modus == game2_core::spiel::Modus::ImAuto;
+        self.im_panzer = s.modus == game2_core::spiel::Modus::ImPanzer;
+        self.ab = match s.panzer().filter(|_| s.platz() == Some(game2_core::panzer::Platz::Fahrer)) {
+            Some(p) if p.kzf => 0.25,
+            Some(p) if p.flug.is_some() => 0.10,
+            Some(p) if p.bau.art == game2_core::bauart::Art::Tiger => 0.40,
+            Some(_) => 0.16,
+            None => AB,
+        };
         self.lenkrad = a.lenkrad + (b.lenkrad - a.lenkrad) * k;
         for (i, p) in s.leute.iter().enumerate() {
             if let (Some(g), Some(fb)) = (leute.get(i), self.leute.get_mut(i)) {
@@ -463,9 +492,13 @@ struct Figuren {
     fahrer: Fahrer,
     spieler: Figur3,
     leute: Vec<Figur3>,
+    /// (Munster) the men one sees sitting in the vehicles
+    besatzung: Vec<Figur3>,
 }
 
 struct Gpu {
+    /// (Munster) the training area
+    munster: Option<crate::bild_munster::Teile>,
     r: Renderer,
     s: Scene,
     q: Quality,
@@ -480,12 +513,16 @@ struct Gpu {
     /// the replica: boxes for the figure and the people
     platzhalter: Option<(InstanceId, Vec<InstanceId>)>,
     auto: Vec<AutoTeil>,
-    zeit: Option<Tageszeit>,
+    zeit: Option<(Tageszeit, Wetter)>,
     /// (wave 5; None in the replica)
     verkehr: Option<crate::bild_verkehr::Teile>,
     stadtleute: Option<crate::bild_leute::Teile>,
     /// (None in the replica, and in a world baked without the devices)
     bank: Option<crate::bild_bank::Teile>,
+    /// the training area's vehicles (None: in the town)
+    panzer: Option<crate::bild_panzer::Teile>,
+    /// (engine wave 1) the town's smoke and dust (None: on the training area, in the replica)
+    stadtrauch: Option<crate::stadtrauch::Stadtrauch>,
     /// (2026-12-16) the GPU's time of the window's pictures: two stamps for each of MESSPLAETZE pictures that take turns (None: the
     /// GPU has none), per place the CPU's time of its picture while its stamps are not read
     uhr: Option<gpu::Timestamps>,
@@ -583,6 +620,8 @@ pub struct Szene {
     pub budget: bool,
     /// (wave 5) the tram and the vehicles loaded in any baked world, not only where the town's life is (their pictures and their test)
     pub fuhrpark: bool,
+    /// (Munster) the training area's ground instead of the town
+    gelaende: Option<Arc<game2_core::munster::Gelaende>>,
     gpu: Option<Gpu>,
     /// the last error of the GPU's side (the window shows it)
     pub fehler: Option<String>,
@@ -592,6 +631,8 @@ pub struct Szene {
     pub kosten: Vec<(f64, f64)>,
     /// (2026-12-16) the last picture's eye and where it looked: a view that jumps starts the anti-aliasing over time anew
     auge: Option<(Vec3, Vec3)>,
+    /// (engine wave 1) the scene's clock in the town: the last picture's tick, the seconds since the first
+    uhr: (f64, f64),
 }
 
 /// the car model's frame in the chassis' (front +z, the origin on the ground between the axles; the chassis looks along -z
@@ -661,6 +702,20 @@ fn libm_pow(x: f32, y: f32) -> f32 {
     e as f32
 }
 
+/// so many of the crews' men are seen at once
+const BESATZUNG: usize = 6;
+
+/// a figure sits: its hips at a place, turned as that is, its hands where a steering wheel's turn puts them
+fn sitzen(f: &mut Figur3, fahrer: &Fahrer, sk: &anim::Skeleton, basis: Quat, s: &mut Scene, platz: &Iso, lenkung: f64) -> gpu::Result<()> {
+    fahrer.pose(sk, lenkung, &mut f.pose);
+    sk.model(&f.pose, &mut f.model);
+    // (the hips: the second bone, the pelvis under the root)
+    let h = f.model.get(1).map_or(Vec3::ZERO, |m| m.pos);
+    let rot = platz.rot.mul(basis);
+    let place = game::Transform::new(platz.pos - rot.rotate(h), rot);
+    f.fig.update(s, &place, &f.model)
+}
+
 /// a material of a glTF document as render3d::gltf::upload makes it (textures uploaded again), its base colour times `tint`
 fn material_getoent(r: &mut Renderer, doc: &gltf::Document, mi: usize, tint: [f32; 3], bild: &dyn Fn(usize, bool) -> Option<render3d::ktx2::Ktx2>) -> gpu::Result<MaterialId> {
     let m = &doc.materials[mi];
@@ -719,7 +774,15 @@ impl Szene {
         let bild = Bild::neu(&orte);
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
-        Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, fuhrpark: false, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None })
+        Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0) })
+    }
+
+    /// (Munster) the training area: the town's models, none of its cells
+    pub fn munster(welt: Arc<Welt>, orte: Arc<Orte>, gelaende: Arc<game2_core::munster::Gelaende>) -> Result<Szene, String> {
+        let mut s = Szene::mit_laden(Some(welt), orte, None, laden())?;
+        s.strom = None;
+        s.gelaende = Some(gelaende);
+        Ok(s)
     }
 
     /// a run that draws only now and then (a script's, the pictures): cells and their textures come in at once
@@ -911,7 +974,7 @@ impl Szene {
         desc.compressed_textures = true;
         let mut r = Renderer::new(dev, &desc).map_err(|x| e("Renderer", x))?;
         let mut s = Scene::new(&r).map_err(|x| e("Scene", x))?;
-        let q = Quality::of(dev);
+        let q = klasse(dev);
         r.set_anisotropy(anisotropie(Some(&q))).map_err(|x| e("Filterung", x))?;
         let w = &self.orte.werkstatt;
         // the ground beyond the quarter: a plate 30 cm under the pavement, 1.2 km around the quarter's middle ((before wave 5,
@@ -926,7 +989,10 @@ impl Szene {
         let boden = [[-hx, -0.3, -hz], [hx, -0.3, -hz], [hx, -0.3, hz], [-hx, -0.3, hz]];
         let gm = r.add_material(&Material::color(0.42, 0.40, 0.35)).map_err(|x| e("Boden", x))?;
         let gmesh = r.add_mesh(&MeshData { positions: &boden, normals: &[[0.0, 1.0, 0.0]; 4], uvs: &[[0.0, 0.0]; 4], indices: &[0, 2, 1, 0, 3, 2] }).map_err(|x| e("Boden", x))?;
-        s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.5 * (gr[0] + gr[2]), 0.0, 0.5 * (gr[1] + gr[3])]) }).map_err(|x| e("Boden", x))?;
+        let heide = self.gelaende.is_some();
+        if !heide {
+            s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.5 * (gr[0] + gr[2]), 0.0, 0.5 * (gr[1] + gr[3])]) }).map_err(|x| e("Boden", x))?;
+        }
         let Some(welt) = self.welt.clone() else {
             // the replica: its boxes, the figure, the people and the car as boxes
             let wuerfel = geom_wuerfel();
@@ -945,7 +1011,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
+            return Ok(Gpu { munster: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, stadtrauch: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -962,11 +1028,20 @@ impl Szene {
         }
         // (a near piece waits until it may take its stand-in's place)
         nah.set_hold(true);
+        // ((engine wave 1) the stand-ins throw the far shadows, whoever stands in their place near by)
+        if !heide {
+            let hoehen = welt.fern.cells.iter().fold([f64::MAX, f64::MIN], |h, c| [h[0].min(c.bounds.0[1] as f64), h[1].max(c.bounds.1[1] as f64)]);
+            if hoehen[0] < hoehen[1] {
+                let d = ferne_schatten(hoehen[0] - 1.0, hoehen[1] + 1.0, &q);
+                s.set_far_shadows(d.as_ref()).map_err(|x| format!("{x}"))?;
+                fern.set_far_casters(d.is_some());
+            }
+        }
         // (room in the mesh pools first: a doubling copies all of a pool; a device that refuses that much grows them as before)
         let _ = r.reserve_meshes(ECKEN, INDIZES, 0);
         // ((S35) the textures' arrays exactly as large as what they may come to hold: growing, they double, and copy all they have.  In
         // the old town a place needs nearly every texture of the near world; a few more for tinted vests and what others bring)
-        for (groesse, farbe, zahl) in welt.texturen() {
+        for (groesse, farbe, zahl) in welt.texturen().into_iter().filter(|_| !heide) {
             let _ = r.reserve_textures(groesse, farbe, zahl + if groesse == 1024 { 6 } else { 0 });
         }
         if let Some(st) = &self.strom {
@@ -979,7 +1054,7 @@ impl Szene {
                 }
             }
         }
-        let stadt = Some(Bildstadt { nah, fern, horizont: Horizon::new(NAH_TAUSCH * nah_faktor()) });
+        let stadt = (!heide).then(|| Bildstadt { nah, fern, horizont: Horizon::new(NAH_TAUSCH * nah_faktor()) });
         // the workshop's furniture where orte.jfs puts the house
         let imp = render3d::gltf::upload_with(&mut r, &welt.werkstatt, None, &mut |k, farbe| welt.bild("werkstatt", k, farbe)).map_err(|x| e("Werkstatt", x))?;
         let wi = w.iso();
@@ -1013,7 +1088,29 @@ impl Szene {
             let fig = SkinnedFigure::add(r, s, parts, bones.clone(), ib.clone(), &place, &model).map_err(|x| format!("Figur: {x}"))?;
             Ok(Figur3 { fig, pose: rig.skeleton.rest_pose(), tmp: [rig.skeleton.rest_pose(), rig.skeleton.rest_pose()], model })
         };
-        let spieler = neu_figur(&mut r, &mut s, parts.iter().map(|p| p.1).collect())?;
+        let mut spieler_teile: Vec<SkinnedPart> = parts.iter().map(|p| p.1).collect();
+        // (Munster: on the training area he and the crews wear olive)
+        if heide {
+            for (k, m) in fdoc.materials.iter().enumerate() {
+                let ton = match m.name.as_str() {
+                    "weste" => [0.62, 0.92, 0.42],
+                    "hose" => [0.55, 0.78, 0.38],
+                    "hemd" => [0.20, 0.27, 0.12],
+                    "muetze" => [0.50, 0.75, 0.36],
+                    _ => continue,
+                };
+                let neu = material_getoent(&mut r, fdoc, k, ton, &|k, farbe| welt.bild("figur", k, farbe)).map_err(|x| e("Uniform", x))?;
+                let alt = fimp.materials.get(k).copied();
+                for x in spieler_teile.iter_mut().filter(|x| Some(x.material) == alt) {
+                    x.material = neu;
+                }
+            }
+        }
+        let mut besatzung = Vec::new();
+        for _ in 0..if heide { BESATZUNG } else { 0 } {
+            besatzung.push(neu_figur(&mut r, &mut s, spieler_teile.clone())?);
+        }
+        let spieler = neu_figur(&mut r, &mut s, spieler_teile)?;
         let mut leute = Vec::new();
         for p in &self.orte.leute {
             // the vest in the person's colour (the wool's texture tinted: the colour over the style sample's)
@@ -1031,7 +1128,7 @@ impl Szene {
             }
             leute.push(neu_figur(&mut r, &mut s, ps)?);
         }
-        let figuren = Figuren { rig, gang, fahrer, spieler, leute };
+        let figuren = Figuren { rig, gang, fahrer, spieler, leute, besatzung };
         // the car: its body with the chassis, the wheels by their names' end (vl, vr, hl, hr: the vehicle's wheels 0 to 3)
         let adoc = &welt.auto;
         let aimp = render3d::gltf::upload_with(&mut r, adoc, None, &mut |k, farbe| welt.bild("auto", k, farbe)).map_err(|x| e("Auto", x))?;
@@ -1057,7 +1154,7 @@ impl Szene {
         // the lamps of the workshop.  ((2026-12-15, the user: the light goes through their shades) down out of the shade, a cone
         // from the bulb to its rim (20 cm wide, 9 cm under the bulb: 65 degrees), the part the enamel throws back added;
         // render3d's lights know no shadow)
-        if let Some(innen) = &self.innen {
+        if let Some(innen) = self.innen.as_ref().filter(|_| !heide) {
             let unten = [0.0, -1.0, 0.0];
             let lights: Vec<Light> = innen
                 .lampen
@@ -1073,11 +1170,20 @@ impl Szene {
         }
         // (wave 5) the town's life
         // (only where the town's life is: the quarter of the tests starts without loading them)
-        let verkehr = if welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
-        let stadtleute = if welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
+        let verkehr = if !heide && welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
+        let stadtleute = if !heide && welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
         let bank = crate::bild_bank::Teile::neu(&mut r, &mut s, &welt)?;
-        let origin = Origin::default();
-        let mut g = Gpu { r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
+        // (the training area's vehicles, then its ground: nothing of them is in the town)
+        let (panzer, munster) = match &self.gelaende {
+            Some(g) => (Some(crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt, g, q.smoke.as_ref())?), Some(crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?)),
+            None => (None, None),
+        };
+        // (engine wave 1) smoke and dust where the town's life is
+        let stadtrauch = if !heide && verkehr.is_some() && !self.fuhrpark { Some(crate::stadtrauch::Stadtrauch::neu(&mut s, q.smoke.as_ref()).map_err(|x| e("Rauch", x))?) } else { None };
+        // (a jet goes a long way between two pictures: the origin of the land around it moves in larger steps, for with each of them every
+        // instance goes up anew and the smoke in the air is gone)
+        let origin = if heide { Origin::new(2048.0) } else { Origin::default() };
+        let mut g = Gpu { munster, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1085,7 +1191,14 @@ impl Szene {
     /// everything into the scene for a frame of w x h
     pub fn prepare(&mut self, w: u32, h: u32) -> gpu::Result<()> {
         let sofort = self.sofort() && !self.geduldig;
+        // (Munster) the magnification of the Tiger's sight: the pieces in full detail and the sun's shadows reach as much farther
+        let nah = self.bild.leben.gefecht.meiner().filter(|p| self.bild.im_panzer && p.platz == game2_core::panzer::Platz::Richtschuetze).map_or(1.0, |p| p.zoom.clamp(1.0, 2.6));
         let Some(g) = self.gpu.as_mut() else { return Ok(()) };
+        // (over open land one looks farther)
+        let weit = if self.gelaende.is_some() { 1.9 * SCHATTEN } else { SCHATTEN };
+        if let Some(sh) = g.s.shadows().filter(|sh| (sh.distance - weit * nah).abs() > 0.5) {
+            g.s.set_shadows(Some(&Shadows { distance: weit * nah, ..sh }))?;
+        }
         // ((S35) the town: the stand-ins, then the near pieces, each in the place of its stand-in)
         if let (Some(c), Some(st), false) = (g.stadt.as_mut(), self.strom.as_mut(), self.halt) {
             // ((S33) a new pack first: the streamers' cells have its numbers already.  A cell whose new data is on its way waits
@@ -1116,6 +1229,8 @@ impl Szene {
             // (a script's headless run draws only for its shots, offscreen pictures want everything: there the cells that wait
             // for textures come in at once)
             for n in 0..400 {
+                // (Munster: through the Tiger's sight what is far is seen as near: full detail up to there)
+                c.horizont.set_at_once(NAH_TAUSCH * nah_faktor() * nah);
                 let f = c.fern.update(&st.fern, &mut g.r, &mut g.s)?;
                 c.horizont.before(&mut c.nah, &st.nah, &c.fern, &st.fern, &auge, sofort || self.eilig);
                 let k = c.nah.update(&st.nah, &mut g.r, &mut g.s)?;
@@ -1130,10 +1245,20 @@ impl Szene {
             }
             (self.stats.textures_up, self.stats.cells_up, self.stats.triangles_up) = summe;
         }
-        // the light of the time of day
-        if g.zeit != Some(self.bild.zeit) {
-            einstellen(&mut g.s, &g.q, &licht(self.bild.zeit))?;
-            g.zeit = Some(self.bild.zeit);
+        // the light of the time of day and the weather
+        if g.zeit != Some((self.bild.zeit, self.bild.wetter)) {
+            let ort = if self.gelaende.is_some() { Ort::Heide } else { Ort::Stadt };
+            einstellen(&mut g.s, &g.q, &licht(ort, self.bild.zeit, self.bild.wetter))?;
+            g.zeit = Some((self.bild.zeit, self.bild.wetter));
+        }
+        // (the clouds and the mist drift by the scene's clock; on the training area bild_panzer.rs sets it)
+        if g.panzer.is_none() {
+            let (vorher, jetzt) = (self.uhr.0, self.bild.leben.takt);
+            if vorher.is_finite() {
+                self.uhr.1 += ((jetzt - vorher) * game2_core::spiel::DT).clamp(0.0, 1.0);
+            }
+            self.uhr.0 = jetzt;
+            g.s.set_time(self.uhr.1);
         }
         // the door's leaves: found once their piece is in the scene (it goes when the figure is far away, and its instances with it: then
         // they are found again when it comes back; far away the stand-in has a shut door)
@@ -1210,6 +1335,16 @@ impl Szene {
                 let place = game::Transform::new(place.pos, place.rot.mul(base.rot));
                 f.fig.update(s, &place, &f.model)
             };
+            let luke = g.panzer.as_ref().and_then(|p| p.in_der_luke(&self.bild.leben.gefecht));
+            // (Munster) the crews beside the guns walk
+            let mann = |m: &game2_core::anhaenger::Mann, gang: &Gang| {
+                let rund = m.weg / gang.schritt[usize::from(m.tempo > 0.5 * (gang.tempo[1] + gang.tempo[2]))].max(0.1);
+                let zeit = 10.0 + self.bild.leben.takt * game2_core::spiel::DT + 1.7 * m.gier;
+                let dauer = gang.clips[0].duration();
+                let gang = Gangwerk { phase: rund - rund as i64 as f64, zeit: zeit - (zeit / dauer) as i64 as f64 * dauer, tempo: m.tempo, luft: 0.0 };
+                Figurbild { ort: m.ort, gier: m.gier, gang }
+            };
+            let fuehrer = g.panzer.as_ref().and_then(|p| p.geschuetzfuehrer(&self.bild.leben.gefecht));
             match &self.bild.figur {
                 Some(fb) => setze(&mut fg.spieler, fb, &mut g.s, &fg.gang)?,
                 None if self.bild.faehrt => {
@@ -1221,10 +1356,39 @@ impl Szene {
                     let place = game::Transform::new(place.pos, place.rot.mul(base.rot));
                     f.fig.update(&mut g.s, &place, &f.model)?;
                 }
+                // (Munster) it stands in the Tiger's hatch
+                None if luke.is_some() => {
+                    let (ort, gier) = luke.unwrap_or((Vec3::ZERO, 0.0));
+                    let fb = Figurbild { ort, gier, gang: Gangwerk::default() };
+                    setze(&mut fg.spieler, &fb, &mut g.s, &fg.gang)?;
+                }
+                None if fuehrer.is_some() => {
+                    let fb = mann(&fuehrer.unwrap_or_default(), &fg.gang);
+                    setze(&mut fg.spieler, &fb, &mut g.s, &fg.gang)?;
+                }
+                None if g.panzer.as_ref().is_some_and(|p| p.sitz(&self.bild.leben.gefecht).is_some()) => {
+                    // (Munster) in an open vehicle, in a cockpit: it sits in its place
+                    if let Some((i, lenk)) = g.panzer.as_ref().and_then(|p| p.sitz(&self.bild.leben.gefecht)) {
+                        sitzen(&mut fg.spieler, &fg.fahrer, sk, base.rot, &mut g.s, &i, lenk * self.fd.bereich().1)?;
+                    }
+                }
                 None => {
                     // (the camera's eye too near: the figure is put away under the ground)
                     let fb = Figurbild { ort: Vec3::new(0.0, -50.0, 0.0), gier: 0.0, gang: Gangwerk::default() };
                     setze(&mut fg.spieler, &fb, &mut g.s, &fg.gang)?;
+                }
+            }
+            // (Munster) the crews one sees sitting
+            if !fg.besatzung.is_empty() {
+                let plaetze = g.panzer.as_ref().map_or(Vec::new(), |p| p.sitze(&self.bild.leben.gefecht, self.bild.ansicht.eye));
+                let stehen = g.panzer.as_ref().map_or(Vec::new(), |p| p.mannschaft(&self.bild.leben.gefecht, self.bild.ansicht.eye));
+                let unten = Iso::at(Vec3::new(0.0, -300.0, 0.0));
+                for (k, f) in fg.besatzung.iter_mut().enumerate() {
+                    if let Some(m) = k.checked_sub(plaetze.len()).and_then(|k| stehen.get(k)) {
+                        setze(f, &mann(m, &fg.gang), &mut g.s, &fg.gang)?;
+                        continue;
+                    }
+                    sitzen(f, &fg.fahrer, sk, base.rot, &mut g.s, plaetze.get(k).unwrap_or(&unten), 0.0)?;
                 }
             }
             for (f, fb) in fg.leute.iter_mut().zip(&self.bild.leute) {
@@ -1261,25 +1425,45 @@ impl Szene {
         if let Some(l) = g.stadtleute.as_mut() {
             l.setzen(&mut g.r, &mut g.s, &leben.leute, leben.takt)?;
         }
+        if let Some(p) = g.panzer.as_mut() {
+            p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer, self.bild.ansicht.eye)?;
+        }
+        if let Some(r) = g.stadtrauch.as_mut() {
+            r.setzen(&mut g.s, leben.takt, self.bild.ansicht.eye, &leben.verkehr.wagen, &self.bild.auto)?;
+        }
+        if let Some(m) = g.munster.as_mut() {
+            m.setzen(&mut g.s, &leben.munster, self.bild.ansicht.eye)?;
+            m.spuren(&mut g.s, &leben.gefecht)?;
+        }
         if let Some(b) = g.bank.as_mut() {
             b.setzen(&mut g.r, &mut g.s, &leben.bank)?;
         }
         // the camera and the origin of the picture ((2026-12-16) a view 2 m or 50 degrees from the last picture's is another place:
         // nothing of the old one is blended in)
         let v = &self.bild.ansicht;
-        if self.auge.is_none_or(|(e, f)| (v.eye - e).length() > 2.0 || v.forward.dot(f) < 0.64) {
+        if self.auge.is_none_or(|(e, f)| (v.eye - e).length() > 2.0f64.max(4.0 * self.bild.schnell) || v.forward.dot(f) < 0.64) {
             g.s.set_temporal_cut();
         }
         self.auge = Some((v.eye, v.forward));
         let aspect = w as f64 / h.max(1) as f64;
-        let cam = game_render3d::camera(&self.bild.ansicht, self.bild.fov, aspect, 0.05, f64::INFINITY);
+        let cam = game_render3d::camera(&self.bild.ansicht, self.bild.fov, aspect, self.bild.ab, f64::INFINITY);
         g.origin.update(self.bild.ansicht.eye);
         game_render3d::cells::follow(&g.origin, &mut g.s);
         g.r.set_size(w, h)?;
         g.s.set_camera(&cam);
+        if let Some(m) = g.munster.as_mut() {
+            m.boden(&mut g.s)?;
+        }
         g.s.prepare(&mut g.r)?;
         self.stats.frames += 1;
         Ok(())
+    }
+
+    /// (engine wave 1; t_rauch.rs) the smoke of the next pictures finer or coarser, None: not drawn -> what the quality level gives it
+    pub fn rauch_fein(&mut self, d: Option<render3d::SmokeDetail>) -> gpu::Result<Option<render3d::SmokeDetail>> {
+        let Some(g) = self.gpu.as_mut() else { return Ok(None) };
+        g.s.set_smoke(d.as_ref())?;
+        Ok(g.q.smoke)
     }
 
     pub fn record<'a>(&'a self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>) -> gpu::Result<()> {
@@ -1289,8 +1473,8 @@ impl Szene {
     /// (tiefe.rs) record with a depth buffer of the caller's
     pub fn record_mit<'a>(&'a self, e: &mut CommandEncoder<'a>, target: ColorAttachment<'a>, tiefe: Option<DepthAttachment<'a>>) -> gpu::Result<()> {
         let Some(g) = &self.gpu else { return Err(GpuError::Invalid("game2: die Szene ist nicht an der GPU")) };
-        let c = licht(self.bild.zeit).klar;
-        g.r.record(e, &g.s, ColorAttachment { clear: c, ..target }, tiefe)
+        // (the sky covers what nothing else does)
+        g.r.record(e, &g.s, ColorAttachment { clear: [0.0, 0.0, 0.0, 1.0], ..target }, tiefe)
     }
 
     /// (offscreen) attach to a device

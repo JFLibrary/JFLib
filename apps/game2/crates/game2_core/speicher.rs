@@ -58,6 +58,8 @@ fn schreiben(s: &Spiel, w: &mut Writer) {
     w.u8(match s.modus {
         Modus::ZuFuss => 0,
         Modus::ImAuto => 1,
+        // (Munster: the Tiger is not in a save; whoever sits in it stands beside it afterwards)
+        Modus::ImPanzer => 0,
     });
     w.vec3(s.figur.position);
     w.vec3(s.figur.velocity);
@@ -294,7 +296,7 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     s.kamera.pitch_min = if auto { -1.1 } else { crate::kamera::NICK_MIN };
     s.kamera.pitch_max = if auto { 0.4 } else { crate::kamera::NICK_MAX };
     s.kamera.target = match s.modus {
-        Modus::ZuFuss => s.drehpunkt(s.kamera.yaw, s.kamera_seite),
+        Modus::ZuFuss | Modus::ImPanzer => s.drehpunkt(s.kamera.yaw, s.kamera_seite),
         Modus::ImAuto => iso.pos + Vec3::new(0.0, crate::kamera::AUTO_DREHPUNKT, 0.0),
     };
     Ok(())
