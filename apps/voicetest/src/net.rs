@@ -8,12 +8,13 @@ use alloc::vec::Vec;
 use game::net::arena::{self, Arena, ArenaConfig};
 use game::net::client::{ClientOptions, NetClient, Phase};
 use game::net::link::{NetLink, serve_with};
+use game::net::proto;
 use game::net::server::{NetServer, ServerOptions};
 use game::net::walker::Walker;
 use game::net::{NetInput, RoomCode};
 use netchan::{ClientConfig, ClientEvent, Endpoint, Server, ServerConfig, ServerEvent, Transport};
 use plat::net::{IpAddr, SocketAddr};
-use voice::{Chat, ChatConfig, Everyone, Relay, RelayConfig, Status, Talk};
+use voice::{Chat, ChatConfig, Everyone, Relay, RelayConfig, Status, TAG, Talk};
 
 use crate::chat::found;
 use crate::{T, say};
@@ -44,22 +45,28 @@ fn send(link: &mut NetLink<Walker>, chat: &mut Chat) {
 }
 
 pub fn run(t: &mut T) {
-    for (allow_plain, ms) in [(true, 6500), (false, 1500)] {
-        if let Err(e) = play(t, allow_plain, ms) {
+    // byte 0: the netcode's are 1 ..= 8 with proto::EXT or without, the voice chat's is none of them
+    let netcode = |b: u8| (proto::MSG_HELLO..=proto::MSG_LEAVE).contains(&(b & !proto::EXT));
+    let theirs: alloc::vec::Vec<u8> = (0..=255u8).filter(|&b| netcode(b)).collect();
+    t.check(theirs.len() == 16 && theirs.contains(&0x85) && !netcode(TAG) && !netcode(0x89), "net: byte 0 of the netcode is 1 ..= 8 and 0x81 ..= 0x88, the voice chat's is another");
+    // (the relay's and the clients' allow_plain)
+    for (relay_plain, chat_plain, ms) in [(true, true, 6500), (false, false, 1500), (true, false, 1500)] {
+        if let Err(e) = play(t, relay_plain, chat_plain, ms) {
             t.check(false, &format!("net: sockets on localhost: {e}"));
         }
     }
 }
 
 /// a server and two players, one over UDP, one over a WebSocket, for `ms`
-fn play(t: &mut T, allow_plain: bool, ms: u64) -> Result<(), netchan::Error> {
+fn play(t: &mut T, relay_plain: bool, chat_plain: bool, ms: u64) -> Result<(), netchan::Error> {
+    let allow_plain = relay_plain && chat_plain;
     let mut server = Server::new(ServerConfig { protocol: PROTOCOL, ..ServerConfig::default() });
     let any = SocketAddr::new(IpAddr::LOCALHOST_V4, 0);
     let udp = server.bind_udp(&any)?;
     let ws = server.listen_ws(&any, "/game")?;
     let world = ArenaConfig { props: 40, moving: 10, ..ArenaConfig::default() };
     let mut game = NetServer::new(ServerOptions::default(), 7, Box::new(move |_| Arena::new(world)));
-    let mut relay = Relay::new(RelayConfig { allow_plain, ..RelayConfig::DEFAULT });
+    let mut relay = Relay::new(RelayConfig { allow_plain: relay_plain, ..RelayConfig::DEFAULT });
     let map = arena::map(&world);
     let mut players: Vec<Player> = Vec::new();
     let speech = say::say(&say::WOMAN, say::HELLO);
@@ -78,7 +85,7 @@ fn play(t: &mut T, allow_plain: bool, ms: u64) -> Result<(), netchan::Error> {
             let opts = ClientOptions { name: format!("Player {}", players.len() + 1), room, ..ClientOptions::default() };
             let client = NetClient::new(opts, Walker::default(), arena::schema(), arena::baseline(&world));
             let link = NetLink::connect(to, ClientConfig { protocol: PROTOCOL, ..ClientConfig::default() }, client, "/game")?;
-            let mut chat = Chat::new(ChatConfig { talk: Talk::Open, allow_plain, ..ChatConfig::DEFAULT });
+            let mut chat = Chat::new(ChatConfig { talk: Talk::Open, allow_plain: chat_plain, ..ChatConfig::DEFAULT });
             chat.connect(sealed);
             players.push(Player { link, chat, mic: Vec::new(), heard: Vec::new(), at: now_us * 16 / 1000, echoes: 0 });
         }
@@ -87,6 +94,12 @@ fn play(t: &mut T, allow_plain: bool, ms: u64) -> Result<(), netchan::Error> {
         let mut echo = Vec::new();
         serve_with(&mut server, &mut game, now, |e| match e {
             ServerEvent::Message { id, data, .. } | ServerEvent::Reliable { id, data } => {
+                // (the game removes the player at once: nothing more of it goes to the others, whatever else of it
+                // still waits in this round)
+                if proto::is_leave(data) {
+                    relay.leave(*id);
+                    return false;
+                }
                 if data.first() == Some(&b'A') {
                     echo.push((*id, data.clone()));
                     return true;
@@ -144,8 +157,8 @@ fn play(t: &mut T, allow_plain: bool, ms: u64) -> Result<(), netchan::Error> {
             while p.chat.poll(now).is_some() {}
             send(&mut p.link, &mut p.chat);
         }
-        // each speaks once both are there
-        if players.len() == 2 && relay.stats.sent + relay.stats.refused == 0 && players.iter().all(|p| p.chat.status() == Some(Status::Open)) {
+        // each speaks once both are there (and knows how the server sees it)
+        if players.len() == 2 && relay.stats.sent + relay.stats.refused == 0 && players.iter().all(|p| p.chat.status().is_some()) && players[0].mic.is_empty() {
             players.iter_mut().for_each(|p| p.mic = speech.clone());
         }
         server.wait(1);
@@ -164,7 +177,9 @@ fn play(t: &mut T, allow_plain: bool, ms: u64) -> Result<(), netchan::Error> {
     if !allow_plain {
         let is = |i: usize, s| players.get(i).is_some_and(|p| p.chat.status() == Some(s));
         let silent = players.iter().all(|p| p.heard.iter().all(|s| *s == 0.0));
-        t.check(is(0, Status::Open) && is(1, Status::Unencrypted) && silent && relay.stats.sent == 0, "net: no speech to or from a ws:// connection unless the app allows it");
+        let spoke = relay.stats.received > 0;
+        let what = if relay_plain { "the server allows it, the client does not" } else { "neither allows it" };
+        t.check(is(0, Status::Open) && is(1, Status::Unencrypted) && spoke && silent && relay.stats.sent == 0, &format!("net: {what}: no speech to or from a ws:// connection ({} packets said over UDP)", relay.stats.received));
     }
     Ok(())
 }

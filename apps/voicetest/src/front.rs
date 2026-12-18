@@ -54,4 +54,18 @@ pub fn run(t: &mut T) {
     odd[1] = 1.0e30;
     front.run(&mut odd);
     t.check(odd.iter().all(|v| v.is_finite() && v.abs() <= 1.0), "front: NaN and overload come out as sound");
+    // settings that are no number (the app may change them at any time): no panic, and nothing stays NaN after them
+    let mut front = Front::new(FrontConfig::DEFAULT);
+    let talk = say::say(&say::MAN, say::HELLO);
+    front.config = FrontConfig { gain_db: f32::NAN, target_db: f32::NAN, max_gain_db: f32::NAN, ..FrontConfig::DEFAULT };
+    let during = each(&mut front, &talk);
+    front.config = FrontConfig::DEFAULT;
+    let after = each(&mut front, &talk);
+    let sane = |v: &[(Heard, [f32; FRAME])]| v.iter().all(|h| h.0.gain_db.is_finite() && h.1.iter().all(|s| s.is_finite()));
+    t.check(sane(&during) && sane(&after) && rms(&after.last().map_or([0.0; FRAME], |h| h.1)) > 0.0, "front: settings that are no number count as the defaults");
+    let mut huge = [0.0f32; 2];
+    huge[0] = f32::MAX;
+    huge[1] = -1.0e38;
+    voice::mix::finish(&mut huge);
+    t.check(huge[0] > 0.99 && huge[0] <= 1.0 && huge[1] < -0.99 && huge[1] >= -1.0, &format!("front: the limit of the mix bends huge numbers too ({:?})", huge));
 }

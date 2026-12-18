@@ -294,6 +294,72 @@ fn states(t: &mut T) {
     c.message(&[TAG, 4, 0x80], 0); // a server that thinks it is
     c.record(&[0.1; 4 * FRAME]);
     t.check(c.status() == Some(Status::Unencrypted) && c.take_out().is_none(), "chat: ... whatever the server says");
+    // and none to it: a server that allows it sends speech over such a connection only to a client that does too
+    let (sent, heard) = plain(true, false, false);
+    t.check(sent == 0 && heard == 0.0, &format!("chat: the server allows a connection without encryption, the client does not: no speech goes to it ({sent} packets)"));
+    let (sent, heard) = plain(true, true, false);
+    t.check(sent > 0 && heard == 0.0, &format!("chat: ... and what comes all the same is not heard ({sent} packets, {heard:.3})"));
+    let (sent, heard) = plain(true, false, true);
+    t.check(sent > 0 && heard > 0.02, &format!("chat: ... both allow it: heard ({sent} packets, {heard:.3})"));
+    moved(t);
+}
+
+/// a speaker on a sealed connection and a listener whose connection the relay takes for sealed or not, whose app knows
+/// it is not; both sides allow speech without encryption or not -> what the relay sent the listener, the loudest it heard
+fn plain(relay_plain: bool, sealed_for_relay: bool, listener_plain: bool) -> (u64, f32) {
+    let mut relay = Relay::new(RelayConfig { allow_plain: relay_plain, ..RelayConfig::DEFAULT });
+    relay.join(0, 0, 0, true);
+    relay.join(1, 1, 0, sealed_for_relay);
+    let mut chats = [Chat::new(OPEN), Chat::new(ChatConfig { allow_plain: listener_plain, ..ChatConfig::DEFAULT })];
+    chats[0].connect(true);
+    chats[1].connect(false);
+    let (mut hiss, mut heard) = (Noise::new(5), 0.0f32);
+    for k in 0..100u64 {
+        let now = k * 20 * MS;
+        while let Some(m) = relay.take_out() {
+            chats[m.conn as usize].message(&m.data, now);
+        }
+        let mic: Vec<f32> = (0..FRAME).map(|_| 0.2 * hiss.even()).collect();
+        chats[0].record(&mic);
+        let mut out = [0.0f32; 2 * FRAME];
+        chats[1].play(&mut out);
+        heard = heard.max(rms(&out));
+        for (i, c) in chats.iter_mut().enumerate() {
+            while let Some(m) = c.take_out() {
+                relay.message(i as u32, &m.data, now, &mut Everyone);
+            }
+        }
+    }
+    (relay.stats.sent, heard)
+}
+
+/// another room on the same connection: speech of the room before stays behind on both sides
+fn moved(t: &mut T) {
+    let mut c = Chat::new(OPEN);
+    c.connect(true);
+    c.message(&[TAG, 4, 0x80], 0);
+    c.record(&[0.1; 4 * FRAME]);
+    c.message(&[TAG, 4, 0x80], 0); // the server put it into another room
+    let left: Vec<_> = core::iter::from_fn(|| c.take_out()).collect();
+    t.check(left.iter().all(|m| m.reliable) && c.talking().is_none(), &format!("chat: another room: what the microphone said for the room before is not sent ({} messages left)", left.len()));
+    // the relay: voices already queued for a listener who moves stay behind
+    let mut relay = Relay::new(RelayConfig { message_bytes: 0, ..RelayConfig::DEFAULT }); // (one voice a message)
+    let mut speakers = [Chat::new(OPEN), Chat::new(OPEN)];
+    for i in 0..3u32 {
+        relay.join(i, i as u16, 0, true);
+    }
+    while relay.take_out().is_some() {}
+    for (i, c) in speakers.iter_mut().enumerate() {
+        c.connect(true);
+        c.message(&[TAG, 4, 0x80], 0);
+        c.record(&[0.1; FRAME]);
+        while let Some(m) = c.take_out() {
+            relay.message(i as u32, &m.data, 0, &mut Everyone);
+        }
+    }
+    relay.join(2, 2, 7, true);
+    let out: Vec<_> = core::iter::from_fn(|| relay.take_out()).filter(|m| m.conn == 2).collect();
+    t.check(out.len() == 1 && out[0].reliable, &format!("chat: ... nor what the relay had queued for it ({} messages)", out.len()));
 }
 
 /// a server's bytes: random, damaged, hundreds of speakers

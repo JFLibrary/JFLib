@@ -35,6 +35,24 @@ fn count(slots: &[Slot], what: &Slot) -> usize {
 }
 
 pub fn run(t: &mut T) {
+    // a packet far ahead in the same counting (a voice the relay let through again): six covered, then it plays
+    let mut j = Jitter::new(1, 1);
+    j.push(Packet { seq: 0, first: true, last: false, data: alloc::vec![0] }, 0);
+    let first = j.pull();
+    j.push(Packet { seq: 249, first: false, last: false, data: alloc::vec![249] }, 40 * MS);
+    let after: Vec<Slot> = (0..10).map(|_| j.pull()).collect();
+    let covered = after.iter().take_while(|s| **s == Slot::Lost).count();
+    t.check(first == Slot::Packet(alloc::vec![0]) && covered <= 6 && heard(&after) == [249], &format!("jitter: a packet far ahead waits behind {covered} covered ones, not seconds of them"));
+    // a spurt's last packet is never dropped to catch up: the next spurt begins anew
+    let mut j = Jitter::new(1, 1);
+    j.push(Packet { seq: 0, first: true, last: false, data: alloc::vec![0] }, 0);
+    j.pull();
+    j.push(Packet { seq: 1, first: false, last: true, data: alloc::vec![1] }, 0);
+    for s in 3..10u16 {
+        j.push(Packet { seq: s, first: false, last: false, data: alloc::vec![s as u8] }, 0);
+    }
+    let out: Vec<Slot> = (0..12).map(|_| j.pull()).collect();
+    t.check(heard(&out).first() == Some(&1), &format!("jitter: the packet that ends a spurt is played, not dropped to catch up ({:?})", heard(&out)));
     let order = |v: &[u8]| v.iter().enumerate().all(|(i, &d)| d == i as u8);
     // (seq wraps on the way)
     let mut j = Jitter::new(1, 15);

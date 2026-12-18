@@ -97,7 +97,7 @@ impl Front {
     /// treat 20 ms in place
     pub fn run(&mut self, x: &mut [f32; FRAME]) -> Heard {
         let cfg = self.config;
-        let manual = math::from_db(cfg.gain_db.clamp(-40.0, 40.0));
+        let manual = math::from_db(finite(cfg.gain_db, 0.0).clamp(-40.0, 40.0));
         let (mut mid, mut high) = (0.0f32, 0.0f32);
         for v in x.iter_mut() {
             let s = if v.is_finite() { v.clamp(-1.0, 1.0) * manual } else { 0.0 };
@@ -154,8 +154,10 @@ impl Front {
             let k = if level > self.speech_db { 0.25 } else { 0.03 };
             self.speech_db += k * (level - self.speech_db);
         }
-        let most = self.config.max_gain_db.clamp(0.0, 40.0);
-        let want = if self.config.auto_gain { (self.config.target_db - self.speech_db).clamp(-most, most) } else { 0.0 };
+        // (settings the app may change at any time: one that is no number counts as its default, nothing stays NaN)
+        let most = finite(self.config.max_gain_db, FrontConfig::DEFAULT.max_gain_db).clamp(0.0, 40.0);
+        let target = finite(self.config.target_db, FrontConfig::DEFAULT.target_db);
+        let want = if self.config.auto_gain { (target - self.speech_db).clamp(-most, most) } else { 0.0 };
         let k = if want < self.gain_db { 0.3 } else { 0.06 };
         self.gain_db += k * (want - self.gain_db);
         self.gain_db
@@ -166,14 +168,19 @@ fn square(x: f32) -> f32 {
     x * x
 }
 
+fn finite(v: f32, instead: f32) -> f32 {
+    if v.is_finite() { v } else { instead }
+}
+
 /// as it is up to 0.7, then bent towards 1
 pub(crate) fn limit(x: f32) -> f32 {
     let a = x.abs();
     if a <= 0.7 {
         return x;
     }
-    let over = (a - 0.7) / 0.3;
-    (0.7 + 0.3 * over / (1.0 + over)).copysign(x)
+    // (0.3 * over / (1 + over) with over = (a - 0.7) / 0.3, without the quotient that overflows for huge a)
+    let excess = a - 0.7;
+    (0.7 + 0.3 * excess / (0.3 + excess)).copysign(x)
 }
 
 /// a filter of second order (transposed direct form II) at RATE

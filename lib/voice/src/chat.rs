@@ -209,10 +209,12 @@ impl Chat {
         self.link = Some(encrypted);
     }
 
-    /// the connection is gone: every voice ends
+    /// the connection is gone: every voice ends, and nothing the microphone heard so far goes over the next one
     pub fn disconnect(&mut self) {
         (self.link, self.status, self.spurt) = (None, None, None);
         self.out.clear();
+        self.samples.clear();
+        self.before.clear();
         self.drop_voices();
     }
 
@@ -244,6 +246,14 @@ impl Chat {
                     self.spurt = None;
                 }
                 if fresh {
+                    // another room or peer: what the microphone said for the one before does not go to this one
+                    self.spurt = None;
+                    self.out.retain(|m| m.reliable);
+                    self.before.clear();
+                    if self.link == Some(false) && self.cfg.allow_plain {
+                        // (the server sends speech over a connection that is not encrypted only to a client that says so)
+                        self.send(true, wire::plain());
+                    }
                     self.drop_voices();
                     if self.channels != u64::MAX || self.people.iter().any(|p| p.muted) {
                         self.tell();
@@ -295,9 +305,12 @@ impl Chat {
         self.channel = channel & (CHANNELS - 1);
     }
 
-    /// say nothing, whatever the mode
+    /// say nothing, whatever the mode (at once: a spurt ends without another frame of the microphone)
     pub fn mute_self(&mut self, on: bool) {
         self.muted = on;
+        if on {
+            self.end_spurt();
+        }
     }
 
     /// the microphone's level control and what counts as speech (may be changed at any time)
@@ -345,14 +358,15 @@ impl Chat {
                 Talk::Voice => speech,
                 Talk::Open => true,
             };
-        match self.spurt {
-            Some(channel) => {
-                let goes_on = want && channel == self.channel;
-                self.say(&frame, channel, false, !goes_on);
-                if !goes_on {
-                    self.spurt = None;
-                }
+        if self.spurt.is_some_and(|channel| !want || channel != self.channel) {
+            // (this frame came after the key, the mute or the move: it does not go where the spurt went)
+            if want {
+                self.before.clear();
             }
+            self.end_spurt();
+        }
+        match self.spurt {
+            Some(channel) => self.say(&frame, channel, false, false),
             None if want => {
                 self.encoder.reset();
                 let mut first = true;
@@ -370,6 +384,15 @@ impl Chat {
             self.before.pop_front();
         }
         self.before.push_back(frame);
+    }
+
+    /// the spurt that goes out ends here, with silence: nothing more of the microphone goes with it
+    fn end_spurt(&mut self) {
+        if let Some(channel) = self.spurt.take()
+            && self.status == Some(Status::Open)
+        {
+            self.say(&[0.0; FRAME], channel, false, true);
+        }
     }
 
     fn say(&mut self, frame: &[f32; FRAME], channel: u8, first: bool, last: bool) {
@@ -406,7 +429,8 @@ impl Chat {
         self.people.iter().find(|p| p.peer == peer).map_or(1.0, |p| p.volume)
     }
 
-    /// do not hear the peer (the server is told and sends nothing of it)
+    /// do not hear the peer (the server is told and sends nothing of it; of more than 255 muted peers it is told the
+    /// first 255, the others it still sends, and they count among the voices it sends at most)
     pub fn mute(&mut self, peer: u16, on: bool) {
         if self.muted(peer) != on {
             self.person(peer).muted = on;
@@ -428,9 +452,13 @@ impl Chat {
         self.person(peer).filter = filter;
     }
 
-    /// forget what was said about a peer: it left
+    /// forget what was said about a peer: it left (a mute too: the server is told, a newcomer with its number is heard)
     pub fn forget(&mut self, peer: u16) {
+        let muted = self.muted(peer);
         self.people.retain(|p| p.peer != peer);
+        if muted {
+            self.tell();
+        }
     }
 
     /// the voices heard lately, in the order they were first heard
@@ -456,6 +484,7 @@ impl Chat {
     }
 
     fn drop_voices(&mut self) {
+        self.at = self.mixed.len(); // (nor the rest of their last 20 ms)
         for v in self.voices.drain(..).filter(|v| v.speaking) {
             put(&mut self.events, Event::Speaking { peer: v.peer, channel: v.channel, on: false });
         }
@@ -463,7 +492,8 @@ impl Chat {
 
     /// a packet of a peer's speech
     fn arrived(&mut self, h: &Head, speech: &[u8], now_ns: u64) {
-        if self.status.is_none() || self.channels >> h.channel & 1 == 0 || self.muted(h.peer) {
+        // (Unencrypted: whatever a server sends over a connection that is not encrypted, it is not heard here)
+        if !matches!(self.status, Some(Status::Open | Status::Muted)) || self.channels >> h.channel & 1 == 0 || self.muted(h.peer) {
             return;
         }
         let i = match self.voices.iter().position(|v| v.peer == h.peer) {

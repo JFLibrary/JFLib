@@ -23,7 +23,10 @@ python build_rs.py test voicechat                       # the window in a script
 ```
 
 The address `127.0.0.1:7337` opens the room for this computer only, `0.0.0.0:7337` for the whole network: the
-others then join at this computer's address, and its firewall has to let UDP on that port through. Wear
+others then join at this computer's address, and its firewall has to let UDP on that port through. The connection is
+encrypted, but whoever answers at the address is taken for the room's host: in a network you do not trust, somebody on the
+way could be. An app that knows its host's key binds the connection to it (netchan's `ClientConfig::server_key`,
+docs/VOICECHAT.md "Nur verschlüsselt"); this example does not. Wear
 headphones, or the others hear themselves wherever the system has no echo canceller.
 
 In scripts and with `jfgui_AUDIO_DRYRUN=1` the microphone hears silence (`jfgui_AUDIO_INPUT` names something

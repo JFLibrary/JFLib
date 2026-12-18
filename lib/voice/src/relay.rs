@@ -28,9 +28,11 @@ pub struct RelayConfig {
     pub voices: usize,
     /// the largest packet of speech passed on (codec::MIN_BYTES ..= MAX_BYTES; 60 are 24 kbit/s)
     pub speech_bytes: usize,
-    /// the largest message to a client (netchan's payload over UDP is 1200)
+    /// the largest message to a client (netchan's payload over UDP is 1200); at least one voice of speech_bytes fits
+    /// (Relay::new raises a smaller one)
     pub message_bytes: usize,
-    /// let speech over connections that are not encrypted (a local network, a test)
+    /// let speech over connections that are not encrypted (a local network, a test): to and from a client that allows
+    /// it too (ChatConfig::allow_plain)
     pub allow_plain: bool,
 }
 
@@ -89,6 +91,8 @@ struct Member {
     peer: u16,
     room: u64,
     encrypted: bool,
+    /// the client allows speech over its connection, which is not encrypted (PLAIN)
+    plain: bool,
     muted: bool,
     /// the channels and peers it wants to hear (a bit for each channel)
     channels: u64,
@@ -118,6 +122,11 @@ impl Member {
         } else {
             Status::Open
         }
+    }
+
+    /// speech may go to and come from this client: the connection is encrypted, or both sides allow it plain
+    fn voice(&self, cfg: &RelayConfig) -> bool {
+        self.encrypted || cfg.allow_plain && self.plain
     }
 
     /// take a packet out of the allowance
@@ -157,7 +166,8 @@ pub struct Relay {
 }
 
 impl Relay {
-    pub fn new(cfg: RelayConfig) -> Relay {
+    pub fn new(mut cfg: RelayConfig) -> Relay {
+        cfg.message_bytes = cfg.message_bytes.max(wire::VOICES_HEAD.len() + wire::ENTRY + cfg.speech_bytes.min(MAX_BYTES));
         Relay { cfg, members: BTreeMap::new(), out: VecDeque::new(), stats: RelayStats::default() }
     }
 
@@ -169,11 +179,12 @@ impl Relay {
         if before.is_some_and(|m| (m.peer, m.room, m.encrypted) == (peer, room, encrypted)) {
             return;
         }
-        let (muted, tokens, refilled_ns) = before.map_or((false, BURST, 0), |m| (m.muted, m.tokens, m.refilled_ns));
+        let (muted, plain, tokens, refilled_ns) = before.map_or((false, false, BURST, 0), |m| (m.muted, m.plain, m.tokens, m.refilled_ns));
         let m = Member {
             peer,
             room,
             encrypted,
+            plain,
             muted,
             channels: u64::MAX,
             unheard: Vec::new(),
@@ -183,6 +194,8 @@ impl Relay {
             hears: Vec::new(),
             bundle: Vec::new(),
         };
+        // (speech still waiting for the connection belongs to the room or peer it was before)
+        self.out.retain(|o| o.conn != conn || o.reliable);
         self.out.push_back(Message { conn, reliable: true, data: wire::state(m.status(&self.cfg), true) });
         self.members.insert(conn, m);
     }
@@ -214,10 +227,12 @@ impl Relay {
         match wire::to_server(data) {
             // (outside the allowance: the client says it once, and it costs no more than its arrival)
             Some(ToServer::Hear { channels, muted }) => (m.channels, m.unheard) = (channels, muted),
+            Some(ToServer::Plain) => m.plain = true,
             Some(ToServer::Say(head, speech)) => {
                 let ok = m.allow(now_ns)
                     && speech.len() <= self.cfg.speech_bytes
                     && m.status(&self.cfg) == Status::Open
+                    && m.voice(&self.cfg)
                     && hearing.may_speak(m.peer, head.channel);
                 self.stats.received += 1;
                 if ok {
@@ -239,7 +254,7 @@ impl Relay {
     fn pass_on(&mut self, from: u32, room: u64, head: Head, speech: &[u8], now_ns: u64, hearing: &mut dyn Hearing) {
         let cfg = &self.cfg;
         for (&conn, m) in self.members.iter_mut().filter(|(conn, m)| **conn != from && m.room == room) {
-            if m.channels >> head.channel & 1 == 0 || m.unheard.contains(&head.peer) || m.status(cfg) == Status::Unencrypted {
+            if m.channels >> head.channel & 1 == 0 || m.unheard.contains(&head.peer) || !m.voice(cfg) {
                 continue;
             }
             let volume = hearing.volume(head.peer, m.peer, head.channel);

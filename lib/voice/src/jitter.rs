@@ -217,6 +217,11 @@ impl Jitter {
             // the packet itself, or what was covered already stood for the missing ones
             return self.play();
         }
+        if self.covered >= PATIENCE {
+            // (a packet far ahead waits: the spurt is over all the same, and the waiting one begins the next)
+            self.end();
+            return self.start();
+        }
         self.covered += 1;
         self.stats.lost += 1;
         if self.queue.len() < self.delay && self.held < self.delay as u32 {
@@ -254,8 +259,8 @@ impl Jitter {
             (self.pulls, self.fewest) = (0, usize::MAX);
         }
         for _ in 0..drop {
-            // (never over the end of the spurt)
-            if self.queue.get(1).is_none_or(|q| q.first) {
+            // (never over the end of the spurt, nor the packet that marks it)
+            if self.queue.front().is_some_and(|q| q.last) || self.queue.get(1).is_none_or(|q| q.first) {
                 return;
             }
             self.queue.pop_front();

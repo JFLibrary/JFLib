@@ -133,6 +133,8 @@ andere gehört der App. Der Server kennt Raum und Nummer aus `NetServer::players
 
 ```rust
 link::serve_with(&mut server, &mut spiel, jetzt_ns, |e| match e {
+    // LEAVE: der Netcode nimmt die Figur sofort heraus, der Sprachchat auch (vor allem, was in dieser Runde noch kommt)
+    ServerEvent::Reliable { id, data } if proto::is_leave(data) => { relay.leave(*id); false }
     ServerEvent::Message { id, data, .. } | ServerEvent::Reliable { id, data } => relay.message(*id, data, jetzt_ns, &mut regeln),
     ServerEvent::Disconnected { id, .. } => { relay.leave(*id); false }
     _ => false,
@@ -200,7 +202,12 @@ Nachrichten in der Schlange; jede Folge von Bytes ergibt endliche Werte.
 
 Über UDP versiegelt netchan jedes Paket; über einen WebSocket tut es `wss://`. Die App sagt beiden Seiten, ob die Verbindung
 verschlüsselt ist; ist sie es nicht, geht keine Sprache hinaus und keine hinein (`Status::Unencrypted`), außer **beide** Seiten
-setzen `allow_plain` (ein Test, ein lokales Netz).
+setzen `allow_plain` (ein Test, ein lokales Netz). Der Server erfährt das vom Client (PLAIN) und schickt ihm vorher über eine
+solche Verbindung keine Sprache; was trotzdem kommt, verwirft der Client bei `Unencrypted`.
+
+Verschlüsselt heißt nicht, dass der Server der ist, den die App meint: Ein Client, der nur eine Adresse kennt (wie
+`apps/voicechat`), spricht mit dem, der dort antwortet, auch mit jemandem auf dem Weg dorthin. Kennt die App den Schlüssel ihres
+Servers (`Server::set_static_key`, `public_key`), bindet `ClientConfig::server_key` von netchan die Verbindung an ihn.
 
 ### Das Mikrofon
 
@@ -224,10 +231,12 @@ Zahlen mit dem niedrigsten Byte zuerst. Byte 0 ist `V` (0x56), Byte 1 die Art:
 | 2 HEAR | Client → Server | zuverlässig | die gehörten Kanäle u64 (ein Bit je Kanal), dann die nicht gehörten Nummern, je u16, höchstens 255 |
 | 3 VOICES | Server → Client | unzuverlässig | je Stimme: Länge des Pakets u8, Nummer u16, Lautstärke u8 (255 ist ganz), Kanal u8, seq u16, das Paket |
 | 4 STATE | Server → Client | zuverlässig | Stand u8: 0 offen, 1 stumm, 2 nicht verschlüsselt; Bit 7: ein neuer Raum, die Stimmen bisher sind vorbei |
+| 5 PLAIN | Client → Server | zuverlässig | nichts: Sprache darf über diese unverschlüsselte Verbindung gehen (`ChatConfig::allow_plain`), nach jedem STATE mit Bit 7 |
 
 Das Kanal-Byte: Bits 0 bis 5 der Kanal, Bit 6 das erste, Bit 7 das letzte Paket eines Schubs. `seq` zählt Pakete, nicht Zeit, und
 läuft um. Ein Client sendet nichts, bevor STATE kam: Ein Server ohne Sprachchat bekommt also nie etwas davon. HEAR schickt er
-nach jedem STATE mit Bit 7, wenn er nicht alles hören will. VOICES fasst alle Stimmen zusammen, die in einer Runde des Servers (bis
+nach jedem STATE mit Bit 7, wenn er nicht alles hören will; was er bis dahin für den Raum davor sagen wollte, schickt er nicht
+mehr, und der Server wirft weg, was für die Verbindung noch wartete. VOICES fasst alle Stimmen zusammen, die in einer Runde des Servers (bis
 `take_out` `None` sagt) für einen Hörer kamen, bis `message_bytes` (1100).
 
 **Das Paket des Codecs** ist ein Strom der arithmetischen Kodierung (32 Bit breites Intervall, höchstes Bit zuerst, hinten mit

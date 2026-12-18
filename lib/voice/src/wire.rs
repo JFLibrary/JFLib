@@ -4,6 +4,8 @@
 //
 //   to the server     SAY      a Head without peer and volume (channel 1, seq 2), the codec's packet
 //                     HEAR     the channels listened to (8, a bit each), the peers not heard (2 each)
+//                     PLAIN    nothing more: speech may go over this connection, which is not encrypted
+//                              (ChatConfig::allow_plain; without it the relay sends it no voice)
 //   to the client     VOICES   for each voice: the packet's length (1), peer (2), volume (1), channel (1), seq (2),
 //                              the codec's packet
 //                     STATE    the status (1; bit 7: another room, the voices so far are gone)
@@ -22,6 +24,7 @@ const SAY: u8 = 1;
 const HEAR: u8 = 2;
 const VOICES: u8 = 3;
 const STATE: u8 = 4;
+const PLAIN: u8 = 5;
 
 /// channels of a room: 0 ..= 63
 pub const CHANNELS: u8 = 64;
@@ -41,7 +44,8 @@ pub enum Status {
     Open,
     /// the server muted this client: it hears, its speech is dropped
     Muted,
-    /// the connection is not encrypted: no voice either way (RelayConfig::allow_plain)
+    /// the connection is not encrypted: no voice either way, unless both sides allow it (RelayConfig::allow_plain
+    /// and ChatConfig::allow_plain: the relay sends a client speech over it only after that client said it may)
     Unencrypted,
 }
 
@@ -70,6 +74,7 @@ impl Head {
 pub(crate) enum ToServer<'a> {
     Say(Head, &'a [u8]),
     Hear { channels: u64, muted: Vec<u16> },
+    Plain,
 }
 
 pub(crate) enum ToClient<'a> {
@@ -86,6 +91,10 @@ pub(crate) fn hear(channels: u64, muted: &[u16]) -> Vec<u8> {
     let mut v = [&[TAG, HEAR][..], &channels.to_le_bytes()].concat();
     v.extend(muted.iter().take(MUTES).flat_map(|p| p.to_le_bytes()));
     v
+}
+
+pub(crate) fn plain() -> Vec<u8> {
+    alloc::vec![TAG, PLAIN]
 }
 
 pub(crate) fn state(status: Status, fresh: bool) -> Vec<u8> {
@@ -122,6 +131,7 @@ pub(crate) fn to_server(data: &[u8]) -> Option<ToServer<'_>> {
             let muted = muted.chunks_exact(2).map(|p| u16::from_le_bytes([p[0], p[1]])).collect();
             Some(ToServer::Hear { channels: u64::from_le_bytes(*channels), muted })
         }
+        [TAG, PLAIN] => Some(ToServer::Plain),
         _ => None,
     }
 }
