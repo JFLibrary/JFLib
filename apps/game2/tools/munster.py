@@ -99,6 +99,8 @@ def main():
         return link(aus)
     zeilen = (ROOT / "apps/game2/content/modelle_munster.txt").read_text(encoding="utf-8").splitlines()
     namen = {z.split()[0] for z in zeilen if len(z.split()) > 1}
+    # (the ground first: game2 --modell-fertig finds the training area by it, and a bake into an empty folder stopped at the first vehicle)
+    zeilen.sort(key=lambda z: not z.startswith("munster_boden "))
     for zeile in zeilen:
         w = zeile.split()
         if len(w) < 2 or w[0].startswith("#") or nur and not w[0].startswith(tuple(nur)):
