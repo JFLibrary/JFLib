@@ -27,6 +27,8 @@
 //     streifen   60 frames of a walk side by side, the part around the middle (a ring of a cross-fade would be seen)
 //     bewegt     a figure and a car crossing the picture, close and in full size (what moves must not leave ghosts)
 //     zeit       the frame's GPU time with and without each part (medians)
+//     fenster    (2026-12-18) the picture as the window draws it: the game's camera, ticks shown at 72 and 80 pictures a second, the clock,
+//                clouds, smoke, people, traffic and tram (ruhe_fenster.rs); fenster-ursachen: the same with one part off at a time
 //   --blick "x,y,z,x,y,z"     a view of your own in place of the places (several: "NAME=x,..;NAME=x,..")
 //   --proben N                samples of the reference a side (6: 36 a pixel)
 //   --ruhe-lager DIR          the references kept there and taken from there (170 MB each: trials of the same world)
@@ -70,12 +72,12 @@ const VORLAUF: usize = 24;
 const SCHRITT: f64 = 0.025;
 
 /// the blur the errors are compared with (pixels)
-const WEICH: f32 = 1.0;
+pub(crate) const WEICH: f32 = 1.0;
 
 /// a way to draw the picture
 #[derive(Clone, Copy, Debug)]
-struct Weise {
-    aa: Antialias,
+pub(crate) struct Weise {
+    pub aa: Antialias,
     anisotropie: u16,
     /// the mip levels' shift, the normals' spread in the roughness
     stufe: f32,
@@ -88,17 +90,17 @@ struct Weise {
 /// as the game drew before this round
 const VORHER: Weise = Weise { aa: Antialias::Fxaa, anisotropie: 1, stufe: 0.0, streuung: false, schatten: true, ao: true, glanz: true };
 
-fn jetzt(st: &Studio) -> Weise {
+pub(crate) fn jetzt(st: &Studio) -> Weise {
     let q = st.sz.quality();
     Weise { aa: crate::szene::kantenglaettung(q.as_ref()), anisotropie: crate::szene::anisotropie(q.as_ref()), stufe: 0.0, streuung: true, ..VORHER }
 }
 
 /// the reference of a way: the same light, many samples
-fn referenz(w: &Weise) -> Weise {
+pub(crate) fn referenz(w: &Weise) -> Weise {
     Weise { aa: Antialias::None, anisotropie: 16, stufe: if w.stufe > 4.0 { w.stufe } else { -2.0 }, streuung: false, ..*w }
 }
 
-fn stellen(st: &mut Studio, w: &Weise) -> Result<(), String> {
+pub(crate) fn stellen(st: &mut Studio, w: &Weise) -> Result<(), String> {
     let g = |e: gpu::GpuError| format!("{e}");
     let zeit = st.sz.bild.zeit;
     let q = st.sz.quality().ok_or("keine Szene")?;
@@ -131,12 +133,12 @@ fn stellen(st: &mut Studio, w: &Weise) -> Result<(), String> {
 }
 
 /// sRGB's codes as linear light, and back (the code whose value is nearest)
-struct Tafel {
-    lin: [f32; 256],
+pub(crate) struct Tafel {
+    pub lin: [f32; 256],
 }
 
 impl Tafel {
-    fn neu() -> Tafel {
+    pub fn neu() -> Tafel {
         let mut lin = [0.0; 256];
         for (k, v) in lin.iter_mut().enumerate() {
             let c = k as f32 / 255.0;
@@ -146,18 +148,18 @@ impl Tafel {
     }
 
     /// the code of a linear value with its fraction (steps of 255)
-    fn code(&self, v: f32) -> f32 {
+    pub fn code(&self, v: f32) -> f32 {
         let k = self.lin.partition_point(|&x| x <= v).clamp(1, 255);
         let (a, b) = (self.lin[k - 1], self.lin[k]);
         (k - 1) as f32 + ((v - a) / (b - a)).clamp(0.0, 1.0)
     }
 }
 
-fn grau(r: f32, g: f32, b: f32) -> f32 {
+pub(crate) fn grau(r: f32, g: f32, b: f32) -> f32 {
     0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-fn grau_bild(img: &[u8]) -> Vec<f32> {
+pub(crate) fn grau_bild(img: &[u8]) -> Vec<f32> {
     img.chunks_exact(4).map(|p| grau(p[0] as f32, p[1] as f32, p[2] as f32)).collect()
 }
 
@@ -237,10 +239,10 @@ fn proben(st: &mut Studio, t: &Tafel, b: &Blick, w: &Weise, n: u32) -> Result<Re
 }
 
 /// the places between two pixels the kernel is kept for
-const KERN: usize = 1024;
+pub(crate) const KERN: usize = 1024;
 
 /// the weights of six pixels around a place f (0 ..< 1) behind the third of them: Lanczos' kernel of three, summing to 1
-fn lanczos(f: f32) -> [f32; 6] {
+pub(crate) fn lanczos(f: f32) -> [f32; 6] {
     let pi = core::f64::consts::PI;
     let mut g = [0.0f32; 6];
     for (i, v) in g.iter_mut().enumerate() {
@@ -253,7 +255,7 @@ fn lanczos(f: f32) -> [f32; 6] {
 
 /// a picture of values at (x, y) between its pixels (Lanczos over 6 x 6; None: outside).  (Catmull-Rom's four pixels lost a tenth of
 /// what repeats every four pixels: softness read as flicker)
-fn zwischen(kern: &[[f32; 6]], e: &[f32], w: usize, h: usize, x: f32, y: f32) -> Option<f32> {
+pub(crate) fn zwischen(kern: &[[f32; 6]], e: &[f32], w: usize, h: usize, x: f32, y: f32) -> Option<f32> {
     if !(x >= 2.0 && y >= 2.0 && x < (w - 3) as f32 && y < (h - 3) as f32) {
         return None;
     }
@@ -269,7 +271,7 @@ fn zwischen(kern: &[[f32; 6]], e: &[f32], w: usize, h: usize, x: f32, y: f32) ->
 }
 
 /// a picture of values blurred by a gaussian of `sigma` pixels (its edges repeat)
-fn weich(e: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
+pub(crate) fn weich(e: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
     if sigma <= 0.0 {
         return e.to_vec();
     }
@@ -512,6 +514,9 @@ pub fn run(dir: &str) -> i32 {
             "bewegt" => bewegt(&mut st, &dir, w, h),
             "zeit" => zeit(&mut st),
             "ansehen" => ansehen(&mut st, &dir, w, h),
+            "fenster" => crate::ruhe_fenster::fenster(&mut st, &dir),
+            "fenster-ursachen" => crate::ruhe_fenster::ursachen(&mut st, &dir),
+            "fenster-verlauf" => crate::ruhe_fenster::verlauf(&mut st),
             x => Err(format!("unbekannter Teil {x}")),
         };
         if let Err(e) = r {
