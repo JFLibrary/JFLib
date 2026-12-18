@@ -1,0 +1,75 @@
+// (Munster) Der Karabiner M4A1 als Modell: Gehäuse nach dem Muster des AR-15 mit Schließhilfe und Schiene oben, der runde gerippte Handschutz
+// zwischen Deltaring und Kappe, das dreieckige Korn, ein Rotpunktvisier als Rohr, der Schaft mit sechs Rasten.  WAFFE.md und waffe_bau.jfs
+// sagen, welche Parameter es gibt (teile, gelenk_NAME, auf, halb).
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let ar = import("ar_teile.jfs")
+let M = import("m4a1_masse.jfs")
+
+pm.all()
+wm.all()
+
+let teil = ww.teil
+let kiste = ww.kiste
+let SCHWARZ = "waffe_schwarz"
+let KUNST = "waffe_kunststoff"
+let o = {k: 1.0, mat: SCHWARZ, kunst: "waffe_griff", ambi: false, helfer: true, zahl: 30}
+let S = ar.SEELE
+let SCHIENE = ar.OBEN + 0.0095
+
+/// der Handschutz: zwei gerippte Schalen um den Lauf, hinten der Deltaring, vorn die Kappe
+fn handschutz() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe handschutz ${name}")) }
+  add(ww.dreh([[0, 0.132], [0.0228, 0.132], [0.0240, 0.136], [0.0240, 0.296], [0.0228, 0.300], [0, 0.300]], S, 16), KUNST, "schalen")
+  add(geom.merge([kiste(-0.0016, 0.0236, 0.142, 0.0016, 0.0252, 0.290).rotate_z(11.25 + 22.5 * i).move(0, S, 0) for i in 0..16]), KUNST, "rippen")
+  add(ww.dreh([[0, 0.120], [0.0205, 0.120], [0.0300, 0.126], [0.0300, 0.132], [0.0262, 0.135], [0, 0.135]], S, 20), SCHWARZ, "deltaring")
+  add(ww.dreh([[0, 0.299], [0.0258, 0.299], [0.0258, 0.306], [0.0150, 0.308], [0, 0.308]], S, 20), SCHWARZ, "kappe")
+  return t
+}
+
+/// das Korn: der Block um den Lauf mit dem Bajonetthalter, das Dreieck mit zwei Ohren um den Pfosten
+fn korn() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe korn ${name}")) }
+  add(geom.merge(kiste(-0.0110, 0.045, 0.310, 0.0110, 0.069, 0.342).bevel(0.0030, 1), kiste(-0.0040, 0.033, 0.322, 0.0040, 0.047, 0.348).bevel(0.0012, 1)), SCHWARZ, "block")
+  add(ww.profil([[0.315, 0.066], [0.337, 0.066], [0.332, 0.099], [0.320, 0.099]], 0.0100, 0.0015), SCHWARZ, "dreieck")
+  add(ww.seiten(ww.flanke([[[0.313, 0.066], [0.339, 0.066], [0.331, 0.112], [0.327, 0.1185], [0.321, 0.1185], [0.317, 0.112]]], 0.0035, 0.0038, 0.0012)), SCHWARZ, "ohren")
+  add(geom.merge(kiste(-0.0013, 0.098, 0.3243, 0.0013, 0.1210, 0.3267), ww.walze_x(0.0030, -0.0050, 0.0050, 0.1020, 0.3255, 10)), "waffe_stahl", "pfosten")
+  return t
+}
+
+fn waffe() {
+  let t = ar.gehaeuse(o) + ar.puffer(o, -0.272) + ar.pistolengriff(o, "a2") + handschutz() + korn()
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  add(ww.schiene(-0.054, 0.114, ar.OBEN), SCHWARZ, "schiene")
+  add(ww.dreh([[0, 0.134], [0.0090, 0.134], [0.0090, 0.330], [0.0076, 0.334], [0.0076, 0.508], [0, 0.508]], S, 16), "waffe_stahl", "lauf")
+  let fd = ww.feuerdaempfer(0.0110, 0.506, 0.550, S, 5)
+  add(fd[0], "waffe_stahl", "feuerdaempfer")
+  add(fd[1], "panzer_dunkel", "feuerdaempfer schlitze")
+  add(ww.klappvisier(-0.052, 0.026, SCHIENE), SCHWARZ, "kimme")
+  return t + ww.rotpunkt_rohr(0.000, SCHIENE, 0.0345, 0.0190, 0.125, SCHWARZ, "waffe_scheibe")
+}
+
+/// der Schaft mit sechs Rasten auf dem Pufferrohr: der Ursprung vorn an ihm auf der Achse des Rohrs; die Kappe hinten, unten der Hebel
+/// der Raste und die Öse für den Riemen
+fn schaft() {
+  let z = -0.175
+  let r = fn(pts) { return [[p[0] - z, p[1] - S] for p in pts] }
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "schaft ${name}")) }
+  add(ww.profil(r([[-0.175, 0.0765], [-0.175, 0.0395], [-0.200, 0.031], [-0.262, -0.034], [-0.279, -0.040], [-0.279, 0.084], [-0.262, 0.081], [-0.250, 0.0775]]), 0.035, 0.0045), KUNST, "koerper")
+  add(ww.profil(r([[-0.278, 0.085], [-0.278, -0.042], [-0.2865, -0.044], [-0.2875, 0.000], [-0.2865, 0.087]]), 0.040, 0.0025), KUNST, "kappe")
+  add(geom.merge(kiste(-0.0050, 0.031 - S, -0.214 - z, 0.0050, 0.036 - S, -0.183 - z).bevel(0.0012, 1), kiste(-0.0060, 0.027 - S, -0.218 - z, 0.0060, 0.033 - S, -0.208 - z).bevel(0.0015, 1)), SCHWARZ, "hebel")
+  add(ww.profil(r([[-0.268, -0.026], [-0.250, -0.012], [-0.244, -0.018], [-0.262, -0.033]]), 0.012, 0.0010), SCHWARZ, "oese")
+  return t
+}
+
+let G = {verschluss: ar.verschluss, ladehebel: ar.ladehebel, fang: ar.fang, abzug: ar.abzug, sicherung: ar.sicherung, magazin: ar.magazin}
+fn gelenk(n) { return n == "schaft" ? schaft() : G[n](o) }
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.kameras(M)
+model.budget(12000)

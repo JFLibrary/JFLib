@@ -100,7 +100,7 @@ fn rotpunkt_rohr(z0, y, a, r, l, gehaeuse, mat_fenster) {
   let t = []
   let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe rotpunkt ${name}")) }
   let c = y + a
-  add(geom.merge(kiste(-0.0110, y - 0.0040, z0 + l * 0.22, 0.0110, c - r * 0.60, z0 + l * 0.78).bevel(0.0020, 1), kiste(-0.0135, y - 0.0050, z0 + l * 0.40, -0.0110, y + 0.0055, z0 + l * 0.60).bevel(0.0010, 1)), gehaeuse, "fuss")
+  add(geom.merge(kiste(-0.0110, y - 0.0040, z0 + l * 0.22, 0.0110, c - r * 0.92, z0 + l * 0.78).bevel(0.0020, 1), kiste(-0.0135, y - 0.0050, z0 + l * 0.40, -0.0110, y + 0.0055, z0 + l * 0.60).bevel(0.0010, 1)), gehaeuse, "fuss")
   add(dreh([[r * 0.86, z0], [r * 1.06, z0], [r * 1.10, z0 + 0.004], [r, z0 + 0.008], [r, z0 + l - 0.008], [r * 1.10, z0 + l - 0.004], [r * 1.06, z0 + l], [r * 0.86, z0 + l]], c, 20), gehaeuse, "rohr")
   // die zwei Türme für Höhe und Seite, ihre Kappen
   add(geom.merge(walze(r * 0.42, 0, r * 0.62, 0, 10).rotate_x(-90).move(0, c + r * 0.82, z0 + l * 0.52), walze(r * 0.42, 0, r * 0.62, 0, 10).rotate_y(-90).move(-r * 0.82, c, z0 + l * 0.52)), gehaeuse, "tuerme")
