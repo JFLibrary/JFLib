@@ -818,6 +818,10 @@ impl Device {
     pub fn memory_reserved(&self) -> u64 {
         self.sh.reserved.load(Ordering::Relaxed)
     }
+    /// (L1) the host-visible part of memory_reserved: not told apart on Metal (shared memory is the GPU's too): 0
+    pub fn memory_reserved_host(&self) -> u64 {
+        0
+    }
 }
 
 /// the MTLCommandBuffers of finished CommandBuffers
