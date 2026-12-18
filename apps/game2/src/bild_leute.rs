@@ -12,7 +12,10 @@
 // (linen, wool, leather, hair, skin), made grey and small, tinted by the material: no texture per person.
 //
 // How a person moves follows from its state alone (game2_core's gesten.rs).  Far away its pose is made anew less often: every
-// second frame beyond NAH, every fourth beyond MITTE (its place every frame).  In a door it fades (three steps of alpha).
+// frame up to POSE_WEIT from the eye, every second frame up to twice that, every third, then every fourth (its place every frame).
+// Its limbs then move by about as many pixels from one pose to the next at every distance: before 18 Dec it was every second
+// frame beyond NAH and every fourth beyond MITTE, and at 30 m a walk looked like a film with too few pictures.  In a door it fades
+// (three steps of alpha).
 
 use alloc::format;
 use alloc::string::String;
@@ -33,6 +36,8 @@ use crate::welt::Welt;
 
 /// people within this distance of the focus are drawn (m)
 const SICHT: f64 = 130.0;
+/// a pose every frame up to this distance from the eye, every second up to twice as far ... (m)
+const POSE_WEIT: f64 = 20.0;
 /// the levels' distances from the eye
 const NAH: f64 = 9.0;
 const MITTE: f64 = 28.0;
@@ -253,8 +258,6 @@ fn eins(p: &game2_core::passanten::Passanten, nr: usize, m: &Passant, takt: f64,
                 redet = glatt(t / 0.08).min(glatt((1.0 - t) / 0.08));
             }
         }
-        // (far from the focus it has a place on its way, no velocity)
-        Tun::Geht | Tun::Ab if !m.nah => tempo = m.wer.tempo,
         _ => {}
     }
     // a glance at the player who comes by: some look, whoever greets does
@@ -572,7 +575,7 @@ impl Teile {
             let neu = p.warten == 0 && !(hinten && p.hoch != 0.0);
             if neu {
                 p.hoch = m.gesten.pose(&e.geste, &m.rig.skeleton, &mut self.pose, &mut self.tmp, &mut self.modell);
-                p.warten = [0, 1, 3][stufe];
+                p.warten = ((d / POSE_WEIT) as u32).min(3);
                 self.posen += 1;
             } else {
                 p.warten = p.warten.saturating_sub(1);
