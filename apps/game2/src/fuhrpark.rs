@@ -11,6 +11,10 @@
 //              world baked without them has them as PNGs in the file, a figure's a good hundred MB once they are decoded)
 //   Haut       a skinned document that moves (the horse): its parts merged by material, its skeleton; tier() makes one of it
 //   Gefaehrt   a model's instances in the scene; setzen puts each group where it is, weg() takes them out of sight
+//   MipStrom   (L1, game2 --mip-strom, docs/ENGINE_LEISTUNG.md "Im Speicher") the textures of a Vorrat only as large as the screen
+//              needs them: each goes up at BASIS texels, larger once a model that uses it is so near that its texels would be seen
+//              (the texels per metre of its meshes' UVs against the pixels per metre at the model's distance), smaller again when it has
+//              been far for a while; the larger levels are read from the file on a thread, put up within a budget a frame
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -22,7 +26,7 @@ use alloc::vec::Vec;
 use game_render3d::{skin_bones, SkinnedFigure, SkinnedPart};
 use physics::{Iso, Quat, Vec3};
 use rt::sync::SpinLock;
-use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, Renderer, Scene, SkinData, TextureData, TextureRef, Transform};
+use render3d::{Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, Renderer, Scene, SkinData, TextureData, TextureId, TextureRef, Transform};
 
 /// the textures' edge: materials that cover much of a vehicle, and the rest
 const TEXEL: u32 = 512;
@@ -44,6 +48,8 @@ struct Stoff {
     name: String,
     tint: [f32; 3],
     id: MaterialId,
+    /// (L1) what it was made of (the streamed textures are put in again with another size)
+    desc: MaterialDesc,
 }
 
 #[derive(Default)]
@@ -58,6 +64,99 @@ pub struct Vorrat {
     /// bytes of the textures put up, triangles of the meshes at full detail (the measurement)
     pub texel: u64,
     pub dreiecke: u64,
+    /// (L1) the textures streamed by their size (None: each at its size, as before)
+    pub strom: Option<MipStrom>,
+    /// (L1) per material of `texturen` the streamed entry of each of its four textures
+    strom_nr: Vec<[Option<usize>; 4]>,
+    /// (L1) the entry the last texture made (textur)
+    strom_neu: Option<usize>,
+}
+
+/// (L1) the smallest size a streamed texture has on the GPU (render3d's smallest class)
+const BASIS: u32 = 128;
+/// (L1) texture bytes put up a frame at most, and files read at once
+const STROM_BYTES: u64 = 6 << 20;
+const STROM_FAEDEN: usize = 4;
+/// (L1) frames a texture waits, wanted at half its size or less, before it goes smaller
+const STROM_KLEINER: u32 = 120;
+
+/// (L1) a streamed texture
+pub struct MipEintrag {
+    ordner: String,
+    nr: usize,
+    srgb: bool,
+    verblassen: bool,
+    /// the size it may come to (the Vorrat's choice for its material), the size it has on the GPU now
+    pub voll: u32,
+    pub jetzt: u32,
+    id: TextureId,
+    /// the UV's units per metre of the meshes that use it (the largest; 0: not known, it stays at BASIS until one says)
+    pub dichte: f32,
+    /// this frame's wish (0: nobody near), the frames it has wanted half of `jetzt` or less
+    gewollt: u32,
+    klein: u32,
+    /// a file being read for it (the size)
+    unterwegs: Option<u32>,
+}
+
+type Strahl = Arc<SpinLock<Option<Option<render3d::ktx2::Ktx2>>>>;
+
+/// (L1) the streamed textures of a Vorrat and what is on its way
+#[derive(Default)]
+pub struct MipStrom {
+    pub eintraege: Vec<MipEintrag>,
+    laufend: Vec<(usize, u32, Strahl)>,
+    /// (the measurement) textures put up larger and smaller, their bytes, the frames that had to leave one for the next
+    pub groesser: u64,
+    pub kleiner: u64,
+    pub hoch_bytes: u64,
+    pub vertagt: u64,
+}
+
+impl MipStrom {
+    /// bytes the streamed textures take on the GPU now (their levels; the arrays they lie in are larger)
+    pub fn bytes(&self) -> u64 {
+        self.eintraege.iter().map(|e| ktx_bytes(e.jetzt)).sum()
+    }
+
+    /// what they would take, each at its full size
+    pub fn voll_bytes(&self) -> u64 {
+        self.eintraege.iter().map(|e| ktx_bytes(e.voll)).sum()
+    }
+
+    /// how many are at less than their full size
+    pub fn kleiner_als_voll(&self) -> usize {
+        self.eintraege.iter().filter(|e| e.jetzt < e.voll).count()
+    }
+
+    /// a wish for entry k: `size` texels a side (rounded up to a power of two, BASIS ..= its full size)
+    pub fn wunsch(&mut self, k: usize, size: f64) {
+        let Some(e) = self.eintraege.get_mut(k) else { return };
+        let n = if size <= BASIS as f64 { BASIS } else { (size.min(4096.0) as u32).next_power_of_two() };
+        e.gewollt = e.gewollt.max(n.min(e.voll));
+    }
+}
+
+/// the bytes of a BC7 texture of n texels a side with all its levels
+fn ktx_bytes(n: u32) -> u64 {
+    let mut b = 0u64;
+    let mut k = n.max(1);
+    loop {
+        let blocks = k.div_ceil(4) as u64;
+        b += blocks * blocks * 16;
+        if k == 1 {
+            return b;
+        }
+        k /= 2;
+    }
+}
+
+/// a KTX2's levels from `size` texels down (all of them when it is smaller)
+fn ab(mut b: render3d::ktx2::Ktx2, size: u32) -> render3d::ktx2::Ktx2 {
+    let ab = (0..b.levels.len()).find(|&l| b.size >> l <= size).unwrap_or(0);
+    b.levels.drain(..ab);
+    b.size >>= ab;
+    b
 }
 
 /// an image at half the size until its edge is at most n (the mean of four texels)
@@ -111,15 +210,20 @@ fn verblassen(b: &mut render3d::ktx2::Ktx2) {
 impl Vorrat {
     fn textur(&mut self, r: &mut Renderer, doc: &gltf::Document, ordner: &str, t: &Option<gltf::TextureRef>, n: u32, srgb: bool) -> gpu::Result<Option<TextureRef>> {
         let Some((nr, img)) = t.and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).and_then(|i| doc.images.get(i).map(|b| (i, b))) else { return Ok(None) };
-        if let Some(mut b) = crate::welt::bild_in(ordner, nr, srgb) {
-            let ab = (0..b.levels.len()).find(|&l| b.size >> l <= n).unwrap_or(0);
-            b.levels.drain(..ab);
-            b.size >>= ab;
+        if let Some(b) = crate::welt::bild_in(ordner, nr, srgb) {
+            let voll = b.size.min(n.next_power_of_two());
+            // ((L1) streamed: at BASIS first, the entry says where it comes from; a texture of BASIS or less as it is)
+            let strom = self.strom.is_some() && voll > BASIS && b.format == render3d::TexelFormat::Bc7;
+            let mut b = ab(b, if strom { BASIS } else { n });
             if self.verblassen {
                 verblassen(&mut b);
             }
             self.texel += b.levels.iter().map(|l| l.len() as u64).sum::<u64>();
             let id = b.with_levels(|l| r.add_texture_levels(l))?;
+            if let (true, Some(st)) = (strom, self.strom.as_mut()) {
+                st.eintraege.push(MipEintrag { ordner: String::from(ordner), nr, srgb, verblassen: self.verblassen, voll, jetzt: b.size, id, dichte: 0.0, gewollt: 0, klein: 0, unterwegs: None });
+                self.strom_neu = Some(st.eintraege.len() - 1);
+            }
             return Ok(Some(TextureRef { texture: id, sampling: render3d::Sampling::LINEAR }));
         }
         if img.width == 0 || img.rgba.is_empty() {
@@ -147,15 +251,21 @@ impl Vorrat {
                 n
             };
             let n = n.max(self.mindestens);
-            let t = [
-                self.textur(r, doc, ordner, &m.base_color_texture, n, true)?,
-                self.textur(r, doc, ordner, &m.normal_texture, n, false)?,
-                self.textur(r, doc, ordner, &m.metallic_roughness_texture, n / 2, false)?,
-                None,
-            ];
+            let mut nr = [None; 4];
+            let mut eine = |v: &mut Vorrat, t: &Option<gltf::TextureRef>, n: u32, srgb: bool, k: usize| {
+                v.strom_neu = None;
+                let x = v.textur(r, doc, ordner, t, n, srgb);
+                nr[k] = v.strom_neu.take();
+                x
+            };
+            let t = [eine(self, &m.base_color_texture, n, true, 0)?, eine(self, &m.normal_texture, n, false, 1)?, eine(self, &m.metallic_roughness_texture, n / 2, false, 2)?, None];
             // (modeltool packs occlusion, roughness and metal into one picture)
             let t = [t[0], t[1], t[2], if m.occlusion_texture.is_some() { t[2] } else { None }];
+            if m.occlusion_texture.is_some() {
+                nr[3] = nr[2];
+            }
             self.texturen.push((m.name.clone(), t));
+            self.strom_nr.push(nr);
         }
         Ok(())
     }
@@ -183,8 +293,126 @@ impl Vorrat {
         d.double_sided = m.double_sided;
         d.blend = m.alpha_mode == gltf::AlphaMode::Blend;
         let id = r.add_material_desc(&d)?;
-        self.stoffe.push(Stoff { name: m.name.clone(), tint, id });
+        self.stoffe.push(Stoff { name: m.name.clone(), tint, id, desc: d });
         Ok(id)
+    }
+
+    /// (L1) the streamed entries of a material of the renderer's (empty: none, or not this Vorrat's)
+    pub fn eintraege_von(&self, id: MaterialId) -> Vec<usize> {
+        let Some(st) = self.stoffe.iter().find(|s| s.id == id) else { return Vec::new() };
+        let Some(k) = self.texturen.iter().position(|t| t.0 == st.name) else { return Vec::new() };
+        let mut v: Vec<usize> = self.strom_nr.get(k).map_or(Vec::new(), |n| n.iter().flatten().copied().collect());
+        v.sort_unstable();
+        v.dedup();
+        v
+    }
+
+    /// (L1) the UV's density of a material's meshes (units per metre) for its streamed entries: the largest one counts
+    fn dichte(&mut self, name: &str, d: f32) {
+        let Some(k) = self.texturen.iter().position(|t| t.0 == name) else { return };
+        let (Some(nr), Some(st)) = (self.strom_nr.get(k).copied(), self.strom.as_mut()) else { return };
+        for e in nr.into_iter().flatten() {
+            if let Some(e) = st.eintraege.get_mut(e) {
+                e.dichte = e.dichte.max(d);
+            }
+        }
+    }
+
+    /// (L1) once a frame, after the wishes (MipStrom::wunsch): what came from the files goes up (within STROM_BYTES), the materials
+    /// that name it take the new texture, the old one goes; what is wanted larger or (for a while) smaller is asked for
+    pub fn stroemen(&mut self, r: &mut Renderer) -> gpu::Result<()> {
+        let Some(st) = self.strom.as_mut() else { return Ok(()) };
+        // ---- what has come
+        let mut bytes = 0u64;
+        let mut k = 0;
+        while k < st.laufend.len() {
+            let fertig = st.laufend[k].2.lock().take();
+            let Some(b) = fertig else {
+                k += 1;
+                continue;
+            };
+            let (e, size, _) = st.laufend.remove(k);
+            st.eintraege[e].unterwegs = None;
+            let Some(mut b) = b else { continue };
+            if bytes > 0 && bytes + ktx_bytes(size) > STROM_BYTES {
+                // (the next frame: put back as if it had just come)
+                let fach: Strahl = Arc::new(SpinLock::new(Some(Some(b))));
+                st.eintraege[e].unterwegs = Some(size);
+                st.laufend.insert(k, (e, size, fach));
+                st.vertagt += 1;
+                break;
+            }
+            if st.eintraege[e].verblassen {
+                verblassen(&mut b);
+            }
+            let id = b.with_levels(|l| r.add_texture_levels(l))?;
+            bytes += ktx_bytes(b.size);
+            let alt = st.eintraege[e].id;
+            // every material that names the old texture takes the new one
+            for s in self.stoffe.iter_mut() {
+                let mut d = s.desc;
+                let mut anders = false;
+                for t in [&mut d.material.base_color_texture, &mut d.material.normal_texture, &mut d.material.metallic_roughness_texture, &mut d.material.occlusion_texture] {
+                    if let Some(t) = t.as_mut().filter(|t| t.texture == alt) {
+                        t.texture = id;
+                        anders = true;
+                    }
+                }
+                if anders {
+                    r.set_material_desc(s.id, &d)?;
+                    s.desc = d;
+                }
+            }
+            for t in self.texturen.iter_mut() {
+                for x in t.1.iter_mut().flatten().filter(|x| x.texture == alt) {
+                    x.texture = id;
+                }
+            }
+            r.remove_texture(alt)?;
+            let e = &mut st.eintraege[e];
+            if b.size > e.jetzt {
+                st.groesser += 1;
+            } else {
+                st.kleiner += 1;
+            }
+            st.hoch_bytes += ktx_bytes(b.size);
+            (e.id, e.jetzt, e.klein) = (id, b.size, 0);
+        }
+        // ---- what is wanted: larger at once, smaller after a while
+        let mut neu: Vec<(usize, u32)> = Vec::new();
+        for (k, e) in st.eintraege.iter_mut().enumerate() {
+            let w = e.gewollt.max(BASIS);
+            e.gewollt = 0;
+            e.klein = if w * 2 <= e.jetzt { e.klein + 1 } else { 0 };
+            if e.unterwegs.is_none() && (w > e.jetzt || e.klein >= STROM_KLEINER) {
+                neu.push((k, w));
+            }
+        }
+        // ((L1) --mip-grundstufe: nothing larger, ever (what the base level alone looks like))
+        if crate::flag("--mip-grundstufe") {
+            neu.clear();
+        }
+        // (the largest wish first: what is nearest)
+        neu.sort_unstable_by(|a, b| (b.1 as i64 - st.eintraege[b.0].jetzt as i64).cmp(&(a.1 as i64 - st.eintraege[a.0].jetzt as i64)));
+        for (k, w) in neu {
+            if st.laufend.len() >= STROM_FAEDEN {
+                break;
+            }
+            let e = &mut st.eintraege[k];
+            e.unterwegs = Some(w);
+            let (ordner, nr, srgb) = (e.ordner.clone(), e.nr, e.srgb);
+            let fach: Strahl = Arc::new(SpinLock::new(None));
+            let f = fach.clone();
+            let arbeit = move || {
+                let b = crate::welt::bild_in(&ordner, nr, srgb).map(|b| ab(b, w)).filter(|b| b.size == w);
+                *f.lock() = Some(b);
+            };
+            if plat::thread_spawn(1 << 20, Box::new(arbeit.clone())).is_none() {
+                arbeit();
+            }
+            st.laufend.push((k, w, fach));
+        }
+        Ok(())
     }
 }
 
@@ -520,6 +748,12 @@ impl Modell {
             let lang = (0..3).map(|k| ecken().map(|p| p[k]).fold(f32::MIN, f32::max) - ecken().map(|p| p[k]).fold(f32::MAX, f32::min)).fold(0.0, f32::max);
             let massstab = if klein { (lang / 4.0).min(1.0) } else { 1.0 };
             for t in liste {
+                // ((L1) the streamed textures: how many units of the UV a metre of this mesh has)
+                if v.strom.is_some() {
+                    if let Some(m) = f.doc.materials.get(t.voll.stoff) {
+                        v.dichte(&m.name, uv_dichte(&t.voll));
+                    }
+                }
                 v.dreiecke += t.voll.ix.len() as u64 / 3;
                 let mut netz = |z: &Roh| r.add_mesh(&MeshData { positions: &z.p, normals: &z.n, uvs: &z.uv, indices: &z.ix }).map_err(e);
                 let voll = netz(&t.voll)?;
@@ -535,6 +769,22 @@ impl Modell {
         }
         Ok(Modell { gruppen })
     }
+}
+
+/// (L1) the units of the UV per metre of a mesh: the root of its triangles' area in the UV over their area in space (0: none)
+fn uv_dichte(z: &Roh) -> f32 {
+    let (mut a_uv, mut a_w) = (0.0f64, 0.0f64);
+    for i in z.ix.chunks_exact(3) {
+        let (p, q) = (|k: usize| z.p[i[k] as usize], |k: usize| z.uv[i[k] as usize]);
+        let (a, b, c) = (p(0), p(1), p(2));
+        let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]].map(|x| x as f64);
+        let v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]].map(|x| x as f64);
+        let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        a_w += 0.5 * physics::math::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+        let (s, t, w) = (q(0), q(1), q(2));
+        a_uv += 0.5 * (((t[0] - s[0]) * (w[1] - s[1]) - (w[0] - s[0]) * (t[1] - s[1])) as f64).abs();
+    }
+    if a_w > 1e-9 { physics::math::sqrt(a_uv / a_w) as f32 } else { 0.0 }
 }
 
 /// a skinned model that moves: its meshes per material of the document, its skeleton
