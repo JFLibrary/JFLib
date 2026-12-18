@@ -3610,3 +3610,13 @@ bestehen allein; `audiotest/play` (Windows) hört den eigenen Ton über das Ausg
 
 Ein Testfenster ohne Bildschirm zeichnet nur, wenn ein Skript ein Bild verlangt. Der Glättung über die Zeit fehlen dann die Bilder davor, und an Wolkenrändern steht
 ein feines Karo. Wer so ein Bild beurteilen will, lässt vorher acht und mehr `shot` im Abstand von `wait 16` laufen.
+
+## Militär-Welle 1: Hängenbleiben auf Wegen und an Hängen
+
+Der Nutzer (18.12.2026): „Bei diesen grauen Wegen und bei manchen Steigungen bleibt man mit den Fahrzeugen noch hängen.“ Auf seinem Bild fuhr ein Boxer mit
+platten Reifen. Ein neuer Test (`game2 --test munster`, Gruppe `fahrt`) lässt jedes Bodenfahrzeug die Sandwege, die Betonstraßen und quer über den Platz fahren.
+Sein Fahrer lenkt auf einen Punkt 14 m voraus und bremst vor Kurven. Heile Fahrzeuge blieben nirgends hängen, auch nicht an den 24 steilsten befahrbaren Hängen
+(Steigung 0,28 bis 0,42, `--haenge 1`). Mit vier platten Vorderreifen liegt die Wanne des Boxers vorn auf, und auf einem Sandweg hielt ihn bei 7 % ein
+Geisterkontakt fest: eine Ecke der Wanne bekam von der Ecke eines Nachbardreiecks einen Stoß fast waagerecht nach hinten. Behoben in der Physik
+([PHYSICS.md](PHYSICS.md#innere-kanten-an-ecken-militär-welle-1)); der Test fährt den Boxer mit platten Reifen jetzt jeden Sandweg. Die Prüfsummen der Stadt sind
+unverändert. Längere Läufe: `--fahrt NAME,..` (diese Fahrzeuge auf allen Strecken), `--platt N`.

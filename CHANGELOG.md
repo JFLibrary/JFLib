@@ -365,6 +365,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ### Fixed
 
+- **physics:** (military wave 1) Contacts on internal edges and corners of a mesh or a field of heights are dropped from the simulation's manifolds (as Jolt's InternalEdgeRemovingCollector): a vehicle whose hull touched the ground (flat tyres) stopped on game 2's training area at 7 % as at a wall
+- **game2:** (military wave 1) `--test munster` drives every vehicle on the ground along a sandy way and across the land, and the Boxer with four flat tyres along every sandy way (`--fahrt NAME,..`, `--haenge 1`, `--platt N` for longer runs)
 - **JFDiagrammer:** (JD46) Shape-Daten shows a length or an angle in its unit after the field's format picture (600 mm, not the inches of the file), and a number typed into such a field without a unit is in the field's unit; a number with a unit (450 mm, 1,5 m) is taken as a length
 - **render3d:** Blended instances (glTF BLEND) no longer each run through the vertices of the largest blended mesh: the sorted list is cut into blocks of one number of vertices on the GPU (`blocks.wgsl`), still one draw in the same order. 2000 plates beside one blended grid of 298 374 indices: 44 -> 0.96 ms a frame on an RTX 2070 SUPER, 222.6 -> 2.1 ms on an Apple M2, 2120 -> 10.7 ms on an Intel HD 610. `Scene::blend_buffer()`'s first word is now the vertices of a block
 - **Tests:** tools/setup_check.py: the stand-in programs are valid PE files; Windows 11 saves no shortcut to an .exe that begins with MZ and has no PE header, so five checks failed there (the setup itself was right)

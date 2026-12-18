@@ -10,6 +10,7 @@
 //   seil        one tank tows another along; the rope goes off again
 //   bruecke     a bridge over the ditch carries a tank, without it the tank is stuck; it comes up again
 //   bahn        a shell through a target folds it and counts, beside it does not; it comes up again; the moving ones move
+//   fahrt       every vehicle on the ground drives the sandy ways and across the open land without being held up
 
 use alloc::format;
 use alloc::string::String;
@@ -46,6 +47,7 @@ pub fn run(c: &mut Ctx) {
         bruecke_zwei(c, &g)?;
         leguan(c, &g)?;
         versorgen(c, &g)?;
+        fahrt(c, &g)?;
         wechseln(c, &g)
     };
     if let Err(e) = alle() {
@@ -405,6 +407,118 @@ fn wechseln(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         fremd += u32::from(seite(&s) != meine);
     }
     c.check(fremd == 0, || format!("Wechseln im Gefecht: {fremd}-mal auf der anderen Seite"));
+    Ok(())
+}
+
+/// (2026-12-18) the user: "with the vehicles one still gets stuck on these ways and on some slopes".  Every vehicle on the ground drives along the
+/// sandy ways, the driver steering towards a point 14 m ahead on it; held up means: under 2 m in 4 s at full throttle
+fn fahrt(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    use physics::math::{atan2, sqrt};
+    let abstand = |a: [f64; 2], b: [f64; 2]| sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));
+    let orte = game2_core::orte::Orte::eingebaut()?;
+    let inhalt = Arc::new(game2_core::inhalt::Inhalt::eingebaut()?);
+    let nur = crate::arg("--fahrt");
+    // (`--platt N`: with the first N tyres flat)
+    let platt = crate::arg("--platt").and_then(|n| n.parse::<u32>().ok()).map_or(0, |n| ((1u32 << n.min(15)) - 1) as u16);
+    // the ways, and two lines across the open land from the yard to the south and to the east
+    let mut strecken: Vec<(String, Vec<[f64; 2]>)> = g.sand.iter().enumerate().map(|(i, w)| (format!("Sandweg {i}"), w.clone())).collect();
+    strecken.extend(g.beton.iter().enumerate().map(|(i, w)| (format!("Betonstraße {i}"), w.clone())));
+    let quer = |a: [f64; 2], b: [f64; 2]| (0..=60).map(|k| [a[0] + (b[0] - a[0]) * k as f64 / 60.0, a[1] + (b[1] - a[1]) * k as f64 / 60.0]).collect::<Vec<_>>();
+    strecken.push((String::from("quer nach Süden"), quer([150.0, 560.0], [260.0, -700.0])));
+    strecken.push((String::from("quer nach Osten"), quer([-300.0, 120.0], [820.0, -60.0])));
+    // (the slopes: the steepest places of the open land a vehicle may take (wege: under 0.42), up them from 25 m below)
+    if crate::arg("--haenge").is_some() {
+        strecken.clear();
+        let mut k = 0u32;
+        let mut z = -1300.0;
+        while z < 900.0 {
+            let mut x = -1300.0;
+            while x < 1300.0 {
+                let st = g.steil(x, z);
+                let frei = g.baeume.iter().all(|b| (b.ort.x - x).abs() > 30.0 || (b.ort.z - z).abs() > 30.0);
+                if (0.28..0.42).contains(&st) && frei && !g.beton_da(x, z) && k < 24 {
+                    let (gx, gz) = ((g.hoehe(x + 2.0, z) - g.hoehe(x - 2.0, z)) / st, (g.hoehe(x, z + 2.0) - g.hoehe(x, z - 2.0)) / st);
+                    let l = sqrt(gx * gx + gz * gz).max(1e-6);
+                    let (gx, gz) = (gx / l, gz / l);
+                    strecken.push((format!("Hang {st:.2} bei ({x:.0}, {z:.0})"), quer([x - 25.0 * gx, z - 25.0 * gz], [x + 30.0 * gx, z + 30.0 * gz])));
+                    k += 1;
+                }
+                x += 37.0;
+            }
+            z += 41.0;
+        }
+        out(&format!("  fahrt: {} Hänge\n", strecken.len()));
+    }
+    let arten: Vec<Art> = Art::ALLE.into_iter().filter(|a| !a.fliegt() && a.jet().is_none() && *a != Art::Feldhaubitze).filter(|a| nur.as_deref().is_none_or(|n| n.split(',').any(|n| n == a.datei()))).collect();
+    // (in the suite every vehicle on a sandy way and across the land, and the Boxer with its four front tyres flat, its hull low,
+    // on every way: there it stopped before the internal edges went (physics' manifold.rs); `--fahrt NAME,..` drives those on all)
+    let mut laeufe: Vec<(Art, usize, u16)> = Vec::new();
+    for (i, art) in arten.iter().enumerate() {
+        if nur.is_some() || crate::arg("--haenge").is_some() {
+            laeufe.extend((0..strecken.len()).map(|k| (*art, k, platt)));
+        } else {
+            laeufe.push((*art, i % g.sand.len(), 0));
+            laeufe.push((*art, strecken.len() - 1 - i % 2, 0));
+        }
+    }
+    if nur.is_none() && crate::arg("--haenge").is_none() {
+        laeufe.extend((0..g.sand.len()).map(|k| (Art::Boxer, k, 0b1111)));
+    }
+    let mut fest = 0;
+    for (art, k, reifen) in laeufe {
+        let (name, weg) = (&strecken[k].0, &strecken[k].1);
+        let mut s = Spiel::munster(&orte, inhalt.clone(), g.clone())?;
+        let (a, b) = (weg[0], weg[1]);
+        let gier = atan2(b[0] - a[0], b[1] - a[1]);
+        let o = (g.ort(a[0], a[1]) + Vec3::new(0.0, 0.3, 0.0), gier);
+        s.panzer_dazu(art, o, o);
+        if let Some(g) = s.gefecht.as_mut() {
+            g.panzer[0].schaden.reifen = reifen;
+        }
+        lauf(&mut s, 60, &Eingabe::default());
+        s.benutzen("panzer:0");
+        let (mut i, mut uhr, mut stand, mut gefahren, mut haengt) = (0usize, 0u32, a, 0.0, None);
+        while i + 1 < weg.len() && uhr < 60 * 150 {
+            let l = s.panzer().map_or(Iso::IDENTITY, |p| p.lage(&s.sim));
+            let p = [l.pos.x, l.pos.z];
+            // (the nearest point ahead on the way, then the first one 14 m beyond it)
+            let mut nah = i;
+            for k in i..weg.len().min(i + 40) {
+                if abstand(weg[k], p) < abstand(weg[nah], p) {
+                    nah = k;
+                }
+            }
+            i = nah;
+            while i + 1 < weg.len() && abstand(weg[i], p) < 14.0 {
+                i += 1;
+            }
+            let (f, links) = (l.rot.rotate(Vec3::Z), l.rot.rotate(Vec3::X));
+            let d = Vec3::new(weg[i][0] - p[0], 0.0, weg[i][1] - p[1]);
+            let w = atan2(d.dot(links), d.dot(f));
+            // (as a driver would: slower into a bend, not above 50 km/h)
+            let v = s.panzer().map_or(0.0, |p| p.fahrt.abs());
+            let vor = if v > 14.0 || (w.abs() > 0.6 && v > 6.0) { 0.0 } else { 1.0 };
+            lauf(&mut s, 1, &Eingabe { vor, seite: (-2.5 * w).clamp(-1.0, 1.0), ..Eingabe::default() });
+            uhr += 1;
+            if uhr % 240 == 0 {
+                let weit = abstand(p, stand);
+                gefahren += weit;
+                if weit < 2.0 {
+                    haengt = Some((p, g.steil(p[0], p[1]), g.boden(p[0], p[1]), l.pos.y - g.hoehe(p[0], p[1]), crate::t_panzer::neigung(&l)));
+                    break;
+                }
+                stand = p;
+            }
+        }
+        let n = if reifen != 0 { format!("{} mit {} platten Reifen", art.datei(), reifen.count_ones()) } else { String::from(art.datei()) };
+        if let Some((p, steil, boden, ueber, neigt)) = haengt {
+            fest += 1;
+            out(&format!("  fahrt: {n} hängt auf {name} bei ({:.0}, {:.0}) nach {gefahren:.0} m: {steil:.2} steil, Boden {boden:?}, {ueber:.2} m über dem Grund, {neigt:.0}° geneigt\n", p[0], p[1]));
+        } else if nur.is_some() || crate::arg("--haenge").is_some() {
+            out(&format!("  fahrt: {n}, {name}: {gefahren:.0} m in {:.0} s\n", uhr as f64 / 60.0));
+        }
+    }
+    c.check(fest == 0, || format!("{fest}-mal hängt ein Fahrzeug fest"));
     Ok(())
 }
 
