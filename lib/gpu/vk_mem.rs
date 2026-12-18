@@ -255,6 +255,11 @@ impl Allocator {
         }
     }
 
+    /// (L1) bytes of the blocks that are host-visible (mapped: staging, per-frame uploads, readback), of all blocks `reserved`
+    pub fn reserved_host(&self) -> u64 {
+        self.pools.iter().flat_map(|p| p.blocks.iter().flatten()).filter(|b| b.ptr != 0).map(|b| b.size).sum()
+    }
+
     pub fn destroy_all(&mut self, f: &vk::DeviceFns, dev: vk::Device) {
         for p in self.pools.drain(..) {
             for b in p.blocks.into_iter().flatten() {

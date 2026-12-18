@@ -71,6 +71,8 @@ use core::cell::Cell;
 use gpu::*;
 
 mod air;
+/// (engine performance research L1) a frame's passes in finer parts (Scene::set_pass_detail)
+mod detail;
 mod dfg;
 /// (engine wave 1) ready-made smoke, dust, fire and water
 pub mod effects;
@@ -102,6 +104,7 @@ mod texture;
 pub(crate) use store::{Counts, Ids, Kind, Pool, slot};
 
 pub use air::{Air, AirLight, AirModel, Clouds, Fog, FogBand};
+pub use detail::PassDetail;
 pub use dfg::{DFG, DFG_N, dfg_table};
 pub use env::{Environment, EnvironmentData, SKY_SIZE, Sky, env_dir, env_face, from_half, to_half};
 pub use shadow::{CASCADES_MAX, Cascade, Shadows};
@@ -766,6 +769,8 @@ pub struct Renderer {
     cull_late: ComputePipeline,
     /// (G7f) the viewmodel's view (main_vm)
     cull_vm: ComputePipeline,
+    /// (L1, set_mesh_stress) meshes added from now on have every triangle cut into 4^stress
+    stress: u32,
     /// (G7f) outlines, FXAA, particles (post.rs), and per depth attachment the outline's group and FXAA's image
     pub(crate) post: post::Post,
     post_nodes: core::cell::OnceCell<alloc::boxed::Box<post::Node>>,
@@ -1094,6 +1099,7 @@ impl Renderer {
         // (G7f) the indices are read as storage too (vs_blend)
         let index = BufferUsage::INDEX | BufferUsage::STORAGE;
         Ok(Renderer {
+            stress: 0,
             vertices: Pool::new(dev, vertex, 32, 1 << 12)?,
             indices16: Pool::new(dev, index, 2, 1 << 14)?,
             indices32: Pool::new(dev, index, 4, 1 << 8)?,
@@ -1261,9 +1267,24 @@ impl Renderer {
         &self.shadow.tex
     }
 
+    /// (engine performance research L1: a stress test) the meshes added from now on have each triangle cut into four at its
+    /// edges' midpoints, `times` times over (4^times as many triangles, the same shape, normals and uvs between): what the
+    /// passes cost with denser meshes.  0 (the default): meshes as given
+    pub fn set_mesh_stress(&mut self, times: u32) {
+        self.stress = times.min(4);
+    }
+
     /// a mesh into the pools (they grow; nothing waits).  The vertices must be there in equal numbers, the
     /// indices in threes and in range, positions finite.
     pub fn add_mesh(&mut self, m: &MeshData) -> Result<MeshId> {
+        // (L1) the stress test's denser mesh in its place
+        if self.stress > 0 && m.positions.len() == m.normals.len() && m.positions.len() == m.uvs.len() && m.indices.iter().all(|&i| (i as usize) < m.positions.len()) {
+            let (p, nn, uv, ix) = detail::split_mesh(m.positions, m.normals, m.uvs, m.indices, self.stress);
+            let times = core::mem::replace(&mut self.stress, 0);
+            let r = self.add_mesh(&MeshData { positions: &p, normals: &nn, uvs: &uv, indices: &ix });
+            self.stress = times;
+            return r;
+        }
         let n = m.positions.len();
         if n == 0 || m.normals.len() != n || m.uvs.len() != n {
             return Err(GpuError::Invalid("add_mesh: as many normals and uvs as positions, at least one"));
@@ -1950,6 +1971,11 @@ impl Renderer {
             e.reset_timestamps(ts, base, STAMPS);
             e.timestamp(ts, base);
         }
+        // (L1) the finer marks of Scene::set_pass_detail (none without it)
+        let mut mk = match s.detail.stamps(s.stats_on) {
+            Some(dts) => detail::Marks::begin(e, Some(dts), s.slot),
+            None => detail::Marks::none(),
+        };
         let cascades = s.cascades().len();
         let n = s.slots.len() as u32;
         let lists = s.lists.len() as u64;
@@ -2105,6 +2131,7 @@ impl Renderer {
         if let Some(ts) = ts {
             e.timestamp(ts, base + 1);
         }
+        mk.at(e, detail::M_UPLOADS);
         // (G5d) with the occlusion test phase 1: what phase 2 of the frame before saw; (G7f) without it the camera's
         // culling collects the blended instances (main_blend)
         let all = !s.culling as u32;
@@ -2118,14 +2145,16 @@ impl Renderer {
         if let Some(ts) = ts {
             e.timestamp(ts, base + 2);
         }
+        mk.at(e, detail::M_CULL);
         // (G5c) each cascade's own visibility: its planes, its counts and lists, nothing shared written
         for k in 0..CASCADES_MAX {
-            if k < cascades {
+            if k < cascades && !s.cascade_skip[k] {
                 self.cull(e, s, &s.cascades[k], &self.cull, &[n, all, 1 << (16 + k)], None);
             }
             if let Some(ts) = ts {
                 e.timestamp(ts, base + 3 + k as u32);
             }
+            mk.at(e, detail::M_CULL_CASCADE + k as u32);
         }
         // (GAME2 engine wave 1) the far shadows' view from above, when this frame draws it
         if let Some(v) = s.far.as_ref().filter(|f| f.tops).and_then(|f| f.view.as_ref()) {
@@ -2161,18 +2190,28 @@ impl Renderer {
                 }
             }
         }
+        // (L1) the cascades' draw records for Scene::set_pass_detail (the barrier at the end makes them readable)
+        if let Some((rb, stride)) = s.detail.readback(s.slot, s.stats_on) {
+            for k in 0..cascades.min(CASCADES_MAX) {
+                e.copy_buffer(&s.cascades[k].draws, 0, rb, k as u64 * stride, stride);
+            }
+        }
+        mk.at(e, detail::M_CULL_OTHER);
         // (G5c) a depth pass per cascade into its layer; the pass's barriers: Sampled -> DepthTarget waits for
         // the shaders that read the map before (the last frame's main pass), DepthTarget -> Sampled makes the
         // depth writes visible to the shaders after (this frame's main pass)
         for k in 0..CASCADES_MAX {
-            if k < cascades {
+            if k < cascades && !s.cascade_skip[k] {
                 let layer = DepthAttachment { view: &self.shadow.layers[k], load: Load::Clear, clear: DEPTH_CLEAR, store: true, before: Layout::Sampled, after: Layout::Sampled };
                 e.begin_render(&RenderPassDesc { color: &[], depth: Some(layer) });
                 self.draw_shadow(e, s, &s.cascades[k]);
+                mk.at(e, detail::M_CASCADE + 4 * k as u32);
                 // (GAME2 wave 4b) impostors toward the sun
                 self.draw_impostors(e, s, &s.cascades[k], &self.imp_shadow, false);
+                mk.at(e, detail::M_CASCADE + 4 * k as u32 + 1);
                 // (GAME2 engine wave 1) the plants cast into the near ones
                 self.draw_plant_shadows(e, s, k);
+                mk.at(e, detail::M_CASCADE + 4 * k as u32 + 2);
                 // (GAME2 wave 1c) the terrain casts
                 if let Some(t) = &s.terrain {
                     t.draw(e, self, 1 + k, true);
@@ -2182,6 +2221,7 @@ impl Renderer {
             if let Some(ts) = ts {
                 e.timestamp(ts, base + 7 + k as u32);
             }
+            mk.at(e, detail::M_CASCADE + 4 * k as u32 + 3);
         }
         // (GAME2 engine wave 1) the far shadows' maps, the part of them this frame makes
         if let Some(ts) = ts {
@@ -2191,9 +2231,10 @@ impl Renderer {
         if let Some(ts) = ts {
             e.timestamp(ts, base + STAMP_FAR + 1);
         }
+        mk.at(e, detail::M_FAR);
         // (GAME2 wave 2b) a scene in linear light: its passes into images of the renderer's and the passes after them (hdr.rs)
         if let Some(v) = s.look.variant.filter(|v| *v != look::Variant::Plain) {
-            let ctx = hdr::Ctx { color, clear: clear_linear, depth, pyramid, outline: outline_group, image, vm, parts, smoke, ts, base, now };
+            let ctx = hdr::Ctx { color, clear: clear_linear, depth, pyramid, outline: outline_group, image, vm, parts, smoke, ts, base, now, marks: mk };
             return self.record_hdr(e, s, v, ctx);
         }
         // (G5d) phase 1 keeps colour and depth for phase 2 and leaves the depth buffer to the pyramid's compute shader:
@@ -2224,12 +2265,15 @@ impl Renderer {
         };
         e.begin_render(&RenderPassDesc { color: &[cat(0)], depth: Some(dat(0)) });
         self.draw_lists(e, s, &s.view, false);
+        mk.at(e, detail::M_P1_LISTS);
         self.draw_impostors(e, s, &s.view, &self.imp_draw, true);
+        mk.at(e, detail::M_P1_IMPOSTORS);
         // (GAME2 wave 1c) the terrain after the camera's first lists (what they cover it skips at the depth test), in the
         // occlusion test's pyramid
         if let Some(t) = &s.terrain {
             t.draw(e, self, 0, false);
         }
+        mk.at(e, detail::M_P1_TERRAIN);
         // (G7f) the viewmodel, in front of the world (its depth 0.5 ..= 1); with phase 1 (it hides what lies behind it from
         // phase 2)
         if let Some(v) = vm {
@@ -2244,11 +2288,13 @@ impl Renderer {
         if let Some(ts) = ts {
             e.timestamp(ts, base + 11);
         }
+        mk.at(e, detail::M_P1_REST);
         if let Some(p) = pyramid {
             p.record(e, &self.hiz_maker);
             if let Some(ts) = ts {
                 e.timestamp(ts, base + 12);
             }
+            mk.at(e, detail::M_PYRAMID);
             // phase 2: every instance in the view against the pyramid (its mips Layout::Sampled since the pyramid's
             // barriers); it reads and writes the bits phase 1 read (the barriers since have waited for phase 1)
             self.cull(e, s, &s.late, &self.cull_late, &[n, 0, p.w, p.h, p.levels], Some(&p.read));
@@ -2259,6 +2305,7 @@ impl Renderer {
             if let Some(ts) = ts {
                 e.timestamp(ts, base + 13);
             }
+            mk.at(e, detail::M_CULL_LATE);
             // phase 2's counts and lists before its indirect draws and vertex shaders read them
             e.barrier(Access::COMPUTE_WRITE, Access::INDIRECT | Access::GRAPHICS_READ | Access::COPY_READ);
             if let (true, Some(rb)) = (s.stats_on, &f.readback) {
@@ -2269,6 +2316,7 @@ impl Renderer {
             }
             e.begin_render(&RenderPassDesc { color: &[cat(1)], depth: Some(dat(1)) });
             self.draw_lists(e, s, &s.late, false);
+            mk.at(e, detail::M_P2_LISTS);
             self.draw_impostors(e, s, &s.late, &self.imp_draw, true);
             if !outline && !plants {
                 self.draw_blend(e, s);
@@ -2279,11 +2327,13 @@ impl Renderer {
             e.timestamp(ts, base + 12);
             e.timestamp(ts, base + 13);
         }
+        mk.at(e, detail::M_P2_REST);
         // (GAME2 engine wave 1) the plants, placed against this frame's pyramid
         self.plant_stamp(e, ts, base, 0);
         if plants {
             self.plant_place_now(e, s, pyramid);
             self.plant_stamp(e, ts, base, 1);
+            mk.at(e, detail::M_PLANTS_PLACE);
             let k = 1 + pyramid.is_some() as usize;
             e.begin_render(&RenderPassDesc { color: &[cat(k)], depth: Some(dat(k)) });
             self.draw_plants(e, s, look::Variant::Plain, false);
@@ -2296,6 +2346,7 @@ impl Renderer {
             self.plant_stamp(e, ts, base, 1);
         }
         self.plant_stamp(e, ts, base, 2);
+        mk.at(e, detail::M_PLANTS_DRAW);
         // (G7f) the outline over the opaque image (the depth buffer read in Layout::Sampled), then the blended instances and the
         // particles in a pass of their own (it takes the depth buffer back for their depth test and ends as the caller said)
         if let Some(g) = outline_group {
@@ -2310,6 +2361,7 @@ impl Renderer {
             self.draw_particles(e, s, parts);
             e.end_render();
         }
+        mk.at(e, detail::M_BLEND);
         // (engine wave 1) the smoke: its layer, then over the picture, its streaks with it
         if let Some(n) = &smoke {
             self.smoke_layer(e, n);
@@ -2320,6 +2372,7 @@ impl Renderer {
             e.begin_render(&RenderPassDesc { color: &[], depth: Some(dat(n_depth - 1)) });
             e.end_render();
         }
+        mk.at(e, detail::M_SMOKE);
         // (G7f) FXAA from the scene's image into the target (it covers every pixel)
         if let Some(im) = image {
             e.begin_render(&RenderPassDesc { color: &[ColorAttachment { load: Load::Discard, ..color }], depth: None });
@@ -2331,6 +2384,8 @@ impl Renderer {
         if let Some(ts) = ts {
             e.timestamp(ts, base + 14);
         }
+        mk.at(e, detail::M_LAST);
+        mk.end(e);
         if s.stats_on {
             e.barrier(Access::COPY_WRITE, Access::HOST_READ);
         }
