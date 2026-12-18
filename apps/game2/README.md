@@ -81,6 +81,10 @@ build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt          # how m
 build/release/win/game2.exe --ruhe DIR --ruhe-teil ursachen,stehen,streifen,bewegt,zeit,ansehen   # its causes, standing, a strip of
                                                                          # frames, what moves, the GPU's time (the list: src/ruhe.rs)
 build/release/win/game2.exe --ruhe DIR --ruhe-teil ansehen --blick "NAME=x,y,z,x,y,z;.."          # pictures of views of your own (eye, target)
+build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil fenster [--nur NAME,..] [--ruhe-rate 72,80]   # (2026-12-18) as the
+                                                                         # window draws it: the game's camera, ticks shown at 72 and 80 pictures a
+                                                                         # second, clock, clouds, smoke, people, traffic, tram; fenster-ursachen: one
+                                                                         # part off at a time; fenster-verlauf: a long walk (src/ruhe_fenster.rs)
 build/win/game2.exe --test takt                                          # the pacing on 60, 120, 144, 165 Hz, played in numbers
 ```
 

@@ -786,6 +786,16 @@ impl Szene {
     }
 
     /// a run that draws only now and then (a script's, the pictures): cells and their textures come in at once
+    /// (2026-12-18, ruhe_fenster.rs) the scene's clock: the last picture's tick and the seconds since the first; set, the next picture shows
+    /// the moment it held (a picture drawn again)
+    pub fn uhr(&self) -> (f64, f64) {
+        self.uhr
+    }
+
+    pub fn uhr_stellen(&mut self, u: (f64, f64)) {
+        self.uhr = u;
+    }
+
     fn sofort(&self) -> bool {
         !matches!(self.laden, Loading::Background)
     }

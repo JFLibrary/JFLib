@@ -114,11 +114,12 @@ fn _seiten(t) {
     unten.push(wand(H - 0.05, 1.02, -K, H - 0.002, 1.06, K).bevel(0.006, 1))
     innen.push(wand(H - W, m.boden - 0.01, -K + 0.02, H - 0.04, YS - 0.01, K - 0.02))
     oben.push(wand(H - W, YS - 0.03, -K, H + 0.012, YS + 0.012, K).bevel(0.008, 1))
-    // die Pfosten und ihre Verlängerung als Leisten auf der Tafel
+    // die Pfosten und ihre Verlängerung als Leisten auf der Tafel (an den Enden nicht: dort steht der Eckpfosten der Stirnwand, und
+    // eine Leiste in seiner Außenfläche flimmerte rot durch ihn, g2fix 18.12.2026)
     for k in 0..(FELDER + 1) {
       let z = -K + k * fw
       oben.push(wand(H - W, YS, z, H - 0.004, YO + 0.01, z + PF).bevel(0.008, 1))
-      unten.push(wand(H - 0.03, 0.56, z + 0.012, H - 0.002, YS - 0.02, z + PF - 0.012).bevel(0.005, 1))
+      if k > 0 && k < FELDER { unten.push(wand(H - 0.03, 0.56, z + 0.012, H - 0.002, YS - 0.02, z + PF - 0.012).bevel(0.005, 1)) }
     }
     // der Riegel über den Fenstern, der Kämpfer, der Fries mit der Schrift
     oben.push(wand(H - W, YF, -K, H - 0.008, YF + 0.05, K))

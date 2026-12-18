@@ -15,8 +15,9 @@
 //     whole, then half, a third ...; below 0 when the pixel showed something that moves by itself: where that has gone on, what
 //     it uncovered starts anew (the colours of its edge would stay as faint lines)
 //   - a wire thinner than a pixel is missed by some frames' samples: the colours around the pixel then say that it is gone.  Where
-//     things hardly move on the screen the history is drawn in only when they say so several frames in a row: wires and glazing
-//     bars do not shimmer, and a shadow that has gone is gone after a tenth of a second.  What a near mast uncovers as one walks
+//     things hardly move on the screen (standing, or moving by themselves no faster than half a pixel a frame) the history is drawn
+//     in only when they say so several frames in a row: wires and glazing bars do not shimmer, and a shadow that has gone is gone
+//     after a tenth of a second.  What a near mast uncovers as one walks
 //     by is drawn in at once: alpha's fraction keeps both, in sixteenths: how often in a row (0 ..= 7), 8 for a place whose
 //     thing moved on the screen
 // fs_sharpen: what the resampling softens comes back: a sharpening that never leaves the range of the pixel's neighbours (AMD's
@@ -265,7 +266,10 @@ fn fs_resolve(@builtin(position) at: vec4f) -> @location(0) vec4f {
     let pixels = length(move_by * t.size.xy);
     let seen = floor(abs(h.w));
     let kept = floor((abs(h.w) - seen) * 16.0 + 0.5);
-    let fast = moves || pixels > 0.5;
+    // ((GAME2 fix round after engine wave 1) by its motion on the screen, whether it moves by itself or with the camera: a tram ridden on,
+    // one coming slowly into its stop, a figure standing, hardly move on the screen; drawn in at once, their thin parts flickered and
+    // the noise of their shadows and occlusion stood in them unaveraged)
+    let fast = pixels > 0.5;
     var outside = 0.0;
     var drawn = 0.0;
     if far > 1.0 {

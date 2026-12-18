@@ -84,6 +84,7 @@ mod luft;
 mod messung;
 mod panzer_hud;
 mod ruhe;
+mod ruhe_fenster;
 mod stadtrauch;
 mod szene;
 mod t_anhaenger;
