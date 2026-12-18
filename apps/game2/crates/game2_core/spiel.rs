@@ -700,7 +700,8 @@ impl Spiel {
         }
         if e.gefecht && (!g.an || g.sieger.is_some()) {
             g.beginnen(&mut self.sim, &mut self.dinge, self.modus == Modus::ImPanzer);
-            self.melde(if self.modus == Modus::ImPanzer { "Das Gefecht beginnt: Die anderen kommen von Norden." } else { "Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu." }, Vec::new());
+            let her = if g.seite == 0 { "Das Gefecht beginnt: Die anderen kommen von Norden." } else { "Das Gefecht beginnt: Die anderen kommen von Süden." };
+            self.melde(if self.modus == Modus::ImPanzer { her } else { "Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu." }, Vec::new());
         }
         let drin = self.modus == Modus::ImPanzer;
         let kurs = g.mein().filter(|p| drin && p.flug.is_some()).map(|p| p.kurs(&self.sim));
@@ -842,12 +843,13 @@ impl Spiel {
             self.melde("Erst landen.", Vec::new());
             return;
         }
-        let seite = g.mein().map_or(0, |p| p.seite);
+        // (who took the red side stays on it, before a fight too; on the blue side every vehicle is there until one begins)
+        let seite = if g.seite != 0 { g.seite } else { g.mein().map_or(0, |p| p.seite) };
         // (from the ground: the one he was in last, or the first)
         let von = if drin { i64::from(vor) } else { 0 };
         let neu = (0..n).map(|k| ((hier + von + k * i64::from(vor)) % n + n) % n).find(|&k| {
             let p = &g.panzer[k as usize];
-            !p.zerstoert() && (!g.an || p.seite == seite)
+            !p.zerstoert() && (!g.an && g.seite == 0 || p.seite == seite)
         });
         let Some(k) = neu.filter(|&k| !drin || k != hier) else { return };
         if let Some(g) = self.gefecht.as_mut() {

@@ -3298,7 +3298,7 @@ origin/main 318dc7681: die Umgebung in WSL; render2d ist in diesem Zweig nicht a
 ## Der Übungsplatz Munster (Stand 17.12.2026)
 
 Ein eigener Teil des Programms, **getrennt von Gerbersheim und seiner Geschichte**: ein Truppenübungsplatz der Gegenwart in der Lüneburger Heide, im
-Startmenü unter „Neues Spiel". Entstanden ist er als Experiment; der Nutzer wollte ihn im Spiel behalten, aber nichts davon in der Stadt. Darum
+Startmenü unter „Militär" (bis zur [Militär-Welle 1](#militär-welle-1-startseite-standort-und-spielerkarte-stand-18122026) „Truppenübungsplatz Munster"). Entstanden ist er als Experiment; der Nutzer wollte ihn im Spiel behalten, aber nichts davon in der Stadt. Darum
 gilt: in Gerbersheim gibt es keine Panzer, keine Waffen und keine Tasten dafür, sein Bild und seine Prüfsummen sind dieselben wie ohne den
 Übungsplatz (32 Ansichten Pixel für Pixel verglichen, `welt=c403816dac1bf0a1`). Modelle, Modellliste, gebackener Ordner, Werkzeug und Skripte sind
 eigene; ohne sie fehlt nur der Eintrag im Menü.
@@ -3610,6 +3610,78 @@ bestehen allein; `audiotest/play` (Windows) hört den eigenen Ton über das Ausg
 
 Ein Testfenster ohne Bildschirm zeichnet nur, wenn ein Skript ein Bild verlangt. Der Glättung über die Zeit fehlen dann die Bilder davor, und an Wolkenrändern steht
 ein feines Karo. Wer so ein Bild beurteilen will, lässt vorher acht und mehr `shot` im Abstand von `wait 16` laufen.
+
+## Militär-Welle 1: Startseite, Standort und Spielerkarte (Stand 18.12.2026)
+
+Der Wunsch des Nutzers (18.12.2026): Auf der Startseite steht „Militär" statt „Truppenübungsplatz Munster", dahinter eine eigene Startseite für das
+Militärische: die Waffen, später die Wahl der Karte, und wo man beginnt (Flugplatz, Hubschrauberlandeplatz, Wald, Gegner, Panzer). Dazu eine Karte für den
+Spieler, aber keine Vogelperspektive wie die Gefechtskarte; nicht Vollbild, etwa 60 % des Bildschirms; man sieht nur die eigenen Verbände sich bewegen, den
+Feind nicht; man kann Markierungen setzen; still, zum Hinein- und Herauszoomen; oben rechts ein Kompass. „Gegner" heißt: auf der roten Seite spielen. Dieser
+Teil der Welle entstand auf `claude/mil-start`, neben den Einschlägen und den Waffenmodellen.
+
+**Die Startseite** der Stadt ist dieselbe bis auf den Knopf „Militär" (`tests/start.uis` unverändert). Er öffnet die **Militär-Startseite** (`src/militaer.rs`) im Stil
+der Fahrzeuganzeigen: dunkles Oliv mit dem schwachen Raster eines Kartentischs, drei Tafeln mit bernsteinfarbenen Überschriften, unten Zurück und Starten.
+
+- **Ausrüstung**: eine Haupt- und eine Zweitwaffe (auch keine) aus `content/militaer/ausruestung.txt`: G95, G36, M4A1, MP7A2, MG5, G28, HK69A1,
+  Panzerfaust 3, FIM-92 Stinger, je mit Art, Munition und Länge, darunter die Waffenkammer mit den beiden gewählten. Ein Klick nimmt die nächste, auf das linke
+  Drittel die vorige. Die Wahl steht in `config://militaer.ini` (ein Skript: `mem://`) in Zeilen `haupt=`, `zweit=` (`keine`), `karte=`, `standort=`, `fahrzeug=`;
+  Tragen und Schießen kommen mit der zweiten Welle, die sie mit `militaer::Wahl::laden` liest. Die Modelle macht die Schwester in `content/waffen/ID.jfs`.
+- **Karte**: nur der Truppenübungsplatz Munster, als Liste für weitere gebaut; darunter die ganze Karte klein (`spielerkarte::uebersicht`) mit den Standorten
+  und dem gewählten in Bernstein.
+- **Standort**:
+
+| Standort | wo der Spieler beginnt | Seite |
+| --- | --- | --- |
+| Kasernenhof | wie bisher bei den Hallen (E8) | Blau |
+| Flugplatz | 14 m neben dem Eurofighter auf dem Vorfeld (B7) | Blau |
+| Hubschrauberlandeplatz | zwischen den Hubschraubern des Heliports | Blau |
+| Waldrand | zu Fuß vor einem Kiefernwald: von einem Ort westlich der Kaserne aus der erste freie Platz, vor dem 15 bis 45 m weit dichter Wald steht (`militaer::waldrand`, jedes Mal derselbe: (-718, 743)) | Blau |
+| Im Fahrzeug | gleich im darunter gewählten, an dessen Platz (alle gebackenen Arten, der Jet und die Feldhaubitze auch) | die des Fahrzeugs: T-90M, BMP-3, Ka-52 und Mi-28N sind Rot |
+| Gegenseite | zu Fuß 24 m südlich der Reihe roter Fahrzeuge im Norden (F2) | Rot |
+
+- Tastatur: Tab und die Pfeile auf und ab von Zeile zu Zeile, links und rechts auf einer Wahl, Enter oder Leertaste wählt, Esc zurück. Pad: das Kreuz ebenso,
+  A wählt, B zurück, Start startet.
+- Im Pausenmenü des Platzes führt „Militär-Menü" zurück auf diese Seite (statt „Hauptmenü"); der Ladebildschirm des Platzes hat ihr Aussehen.
+
+**Die rote Seite.** `Gefecht::seite` (game2_core, neu) sagt, welche Seite der Spieler spielt. Wer Rot spielt, bleibt mit Bild auf und ab bei Rot, auch vor
+dem Gefecht; auf der blauen Seite bleibt es wie bisher (vor dem Gefecht alle Fahrzeuge, in einem die eigene Seite). Beginnt das Gefecht im roten Fahrzeug,
+kommen die anderen „von Süden". Die Besatzungen und die Regeln des Gefechts kennen die Seite des Spielers nicht.
+
+**Die Spielerkarte** (`src/spielerkarte.rs`), nur auf dem Platz: M (Pad: Back) öffnet sie über der Mitte, 77,5 % je Seite, also 60 % der Fläche. Das Spiel
+läuft dahinter weiter, der Zeiger ist frei, W A S D fahren weiter; die Maus, das Rad und 1 bis 4 gehören der Karte. M oder Esc schließt sie (Esc ohne die Pause).
+
+- **Gezeichnet aus den Daten des Bodens**, nicht aus dem Bild: Relief (Licht von Nordwesten, 2,5-fach überhöht, die Heide ist flach), Höhenlinien alle 2,5 m
+  (alle 10 m kräftiger; wo sie zu dicht liegen, blassen sie aus), Heide, Gras, Sand und Waldboden nach ihren Anteilen, Wald nach der Dichte, aus der auch die
+  Bäume gesetzt werden, in der Nähe einzelne Bäume und Kronen, das Wasser der Furt mit Ufer, Beton, die Betonstraßen mit Rand, die Sandwege, die Gebäude aus
+  ihren Kollisionskästen, der Gefahrenbereich der Schießbahn rot gestrichelt, die Grenze des Platzes, jenseits davon blasser; ein Gitter aus 256-m-Quadraten
+  (A bis J von West nach Ost, 1 bis 10 von Nord nach Süd), Ortsnamen, Maßstab, oben der Name und das Planquadrat des Spielers.
+- **Scharf bei jedem Zoom**: 16 Stufen von 6 m bis 0,21 m je Pixel, jede ein Fünftel näher. Jede Stufe hat ihre eigenen Quadrate von 256 px, die nachgemalt
+  werden, wenn die Ansicht sie braucht (auf allen Kernen, die mittleren zuerst), und 1:1 auf ganze Pixel gesetzt werden; 160 bleiben (40 MB), die am längsten
+  nicht gebrauchten gehen. Bis die einer Stufe da sind, liegt das grobe Ganze darunter. Die Ansicht bleibt auf der Karte; weiter heraus als die ganze Karte in
+  der Höhe geht es nicht.
+- **Eigene Verbände**: jedes Fahrzeug der eigenen Seite in ihrer Farbe als Zeichen nach Art der militärischen Zeichen (Kampfpanzer die Kette, Schützenpanzer
+  dazu das Kreuz, Radpanzer, Aufklärung, Flugabwehr, Artillerie, Pioniere, Bergung, Versorgung, Hubschrauber, Flugzeug), Wracks grau und gekreuzt, wer fährt
+  mit seiner Richtung; nah ihre Namen. Der Spieler in Bernstein: im Fahrzeug ein Rahmen, zu Fuß ein Pfeil. **Die andere Seite wird nie gezeichnet**, auch
+  nicht, wenn sie gesehen wurde oder schießt; das Fahrzeug, in dem der Spieler sitzt, immer (`spielerkarte::einheiten`).
+- **Marken**: 1 Ziel, 2 Sammelpunkt, 3 Gefahr, 4 Wegpunkt (auch als Knöpfe unten); ein Klick setzt eine, ein Rechtsklick nimmt die nächste weg, Ziehen
+  verschiebt die Karte. Sie bleiben, bis ein neues Spiel beginnt. Pad: der rechte Stick verschiebt, das Kreuz zoomt, A setzt eine Marke in der Mitte, X die
+  nächste Art, B schließt.
+- **Kompass** oben rechts: Norden oben (die Karte dreht sich nicht), der Kurs des Spielers als bernsteinfarbener Zeiger mit Grad.
+
+Was ein Quadrat kostet (Debug-Bau, ein Kern): 63 ms bei 6 m je Pixel (dort wird jedes Pixel ganz gerechnet), 21 ms bei 1,26 m, 16 ms bei 0,21 m; eine neue
+Stufe braucht 12 bis 20 Quadrate, die nebeneinander entstehen. Im Release nicht gemessen.
+
+```sh
+build/win/game2.exe --test militaer                       # die Liste, die Datei, jeder Standort, Rot bleibt Rot, keine fremden Einheiten, Farben, Marken
+python apps/game2/tools/munster.py --skripte militaer karte --spiel build/win/game2.exe
+```
+
+**Geprüft**: die Gruppe `militaer` (106 Prüfungen; mit einer Karte, die alle Seiten zeigt, schlagen 8 fehl und beide Skripte), `menu`, `munster`; die zehn
+Fensterskripte des Platzes (die acht alten gehen jetzt über „Militär" und „Starten"), `tests/start.uis`; die Prüfsummen der Stadt unverändert
+(`welt=c403816dac1bf0a1`, `nachbau=f20f4499a36535d3`, `leute=f672fea1a8f1db27`, `werkbank=7ebf31e3e8d20e67`).
+
+**Nicht gebaut**: Tragen und Schießen zu Fuß (zweite Welle), weitere Karten. Die Karte ist still: gefällte Bäume, Gegrabenes und Krater sieht sie nicht; Marken
+gibt es nur auf ihr, nicht im Bild. Auf der fernsten Stufe liegen die Zeichen im Hof aufeinander.
 
 ## Militär-Welle 1: Hängenbleiben auf Wegen und an Hängen
 

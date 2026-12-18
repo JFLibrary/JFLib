@@ -3,7 +3,9 @@
 # (Munster) the gun behind the lorry (`cmd 16 14`: the lorry's number in arten.rs): the way to the eye is told, back to it, the key hooks it on,
 # off it goes and is let go again; then the other gun, which stands ready in the heath (page down, page up): its map, a shot, the crew turns
 # it, it is made fit to travel
-click "Truppenübungsplatz Munster"
+click "Militär"
+wait 300
+click "Starten"
 wait 9000
 cmd 16 14
 wait 800
