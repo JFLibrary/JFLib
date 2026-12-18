@@ -23986,6 +23986,8 @@ needs, written and read without a library
                                            texels, a power of two, down to 1 x 1)
   ktx2.write() -> bytes                    the file: header, level index, a Basic Data Format Descriptor, one key
                                            (KTXwriter), the levels from the smallest to the largest, each aligned
+  ktx2.write_zstd(level) -> bytes          (L2) the same with each level packed by Zstandard (supercompression scheme 2,
+                                           lib/compress): BC7 blocks of this game's textures shrink 2 to 3 times
   Ktx2::read(bytes) -> Result<Ktx2>        the file back; refuses everything outside the subset and every length, offset
                                            or count that does not fit (the levels must lie where the specification puts
                                            them: the smallest first, each aligned, after the descriptor and the
@@ -23993,8 +23995,10 @@ needs, written and read without a library
   ktx2.with_levels(|l| ...)                TextureLevels for Renderer::add_texture_levels
 
 The subset (docs/GAMECORE.md "Komprimierte Texturen"): vkFormat VK_FORMAT_BC7_UNORM_BLOCK (145) and BC7_SRGB_BLOCK (146),
-VK_FORMAT_R8G8B8A8_UNORM (37) and R8G8B8A8_SRGB (43); 2D (pixelDepth 0, one face, layerCount 0); no supercompression
-(the files are compressed by BC7 itself; Zstandard would cost a second decoder for a third of the bytes); every level.
+VK_FORMAT_R8G8B8A8_UNORM (37) and R8G8B8A8_SRGB (43); 2D (pixelDepth 0, one face, layerCount 0); no supercompression or
+(L2, docs/ENGINE_LEISTUNG.md "Umsetzung L2: Platte, Teil 1") Zstandard (scheme 2: each level a Zstandard stream of its own,
+the levels one after the other without padding, no global data, as the specification has it; read with lib/compress, whose
+decoder treats its input as untrusted); every level.
 BC5 for normal maps is not taken: render3d keeps one format per array and reads normals as rgb (a texture of BC5 would need
 arrays of its own, more bindings than WebGPU's 16 sampled textures a stage leave, and a reconstruction of z in the
 shaders); BC7 keeps the normal maps as they are.  The Data Format Descriptor is written as the specification has it for
@@ -24017,9 +24021,10 @@ VK_FORMAT_BC7_SRGB_BLOCK: u32 = 146
   - `Identifier` -- not a KTX2 file
   - `Truncated` -- shorter than its index says
   - `Format(u32)` -- a vkFormat outside the subset (BC7, RGBA8)
-  - `Shape` -- a size, a level count or a shape outside the subset (3D, arrays, cube maps, supercompression, not square, not a class's
-    size, levels missing)
-  - `Layout` -- an offset, a length or a descriptor that does not fit
+  - `Shape` -- a size, a level count or a shape outside the subset (3D, arrays, cube maps, a supercompression other than Zstandard, not
+    square, not a class's size, levels missing)
+  - `Layout` -- an offset, a length or a descriptor that does not fit (also a level packed with Zstandard that does not unpack to its
+    length)
 
 - **`struct Ktx2`**
   a texture of the subset (see the module header)
@@ -24034,6 +24039,9 @@ VK_FORMAT_BC7_SRGB_BLOCK: u32 = 146
   the levels as Renderer::add_texture_levels takes them
 - **`fn write(&self) -> Option<Vec<u8>>`**
   the file's bytes (None: the size or the levels are outside the subset)
+- **`fn write_zstd(&self, level: i32) -> Option<Vec<u8>>`**
+  (L2) the file's bytes with each level packed by Zstandard at `level` (1 ..= 22; KTX2 supercompression scheme 2).  Lossless:
+  read() gives the same texture back.  None: the size or the levels are outside the subset
 - **`fn read(b: &[u8]) -> Result<Ktx2, Ktx2Error>`**
   a file of the subset -> the texture (never panics; refuses what lies outside the subset or does not fit)
 
