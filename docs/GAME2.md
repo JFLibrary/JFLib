@@ -3742,3 +3742,63 @@ Seiten, der Blick aus der Hand und durch das Visier).
 
 **Nicht gebaut**: Tragen, Zielen, Schießen und die Inventarleiste (zweite Welle); Hände und Arme; das Bild durch das Zielfernrohr und der Punkt im
 Rotpunktvisier (das Spiel zeichnet sie); Hülsen und Glieder, die fallen; Munitionsarten und Granaten außer der einen im Rohr; ferne Stufen der Modelle.
+
+## Militär-Welle 1: Einschläge (Stand 18.12.2026)
+
+Der Wunsch des Nutzers: Die Artillerie hinterlässt echte Löcher, deren Erde nicht verschwindet, sondern hochgeschleudert wird, liegen bleibt und einen Krater mit Rand
+macht; Panzer können Bäume umschießen. Alles gilt auf dem Übungsplatz; die Stadt kennt keine Einschläge (`--sums` unverändert).
+
+- **Die Ladung** (`game2_core/waffen.rs`, `Waffe::ladung`): kg Sprengstoff als TNT gerechnet. Sprenggranate der Kampfpanzer 2,3; 155 mm (Panzerhaubitze und Feldhaubitze) 9;
+  100 mm des BMP-3 2; Raketen 1,5 und 1,6; Panzerabwehr-Lenkflugkörper 2, Brimstone 6, IRIS-T 5, Meteor 7; Lenkbombe 100; die Maschinenkanonen 0,03 bis 0,11. Unter 0,5 kg
+  (`LADUNG_MIN`) gräbt ein Einschlag nichts und fällt keinen Baum.
+- **Der Krater** (`munster.rs`, `Karte::einschlag`, `krater_mass`, `krater_profil`): Radius 1,07 · ∛Ladung, Tiefe 0,17 r + 0,075 r². Größer als echte, damit man sie sieht, und
+  je größer, desto tiefer für ihre Breite. Kleine sind Schüsseln (1 − q²), große haben oben steile Wände (bis 1 − q⁴, am Rand viermal so steil wie tief über den Radius). Wer
+  über dem Boden platzt, gräbt weniger, auf Höhe des Kraterradius nichts; wer an einem Fahrzeug platzt, gräbt keinen. **Auf Beton** bleibt nur ein schwarzer Fleck.
+
+  | | Ladung | Radius × Tiefe | Brocken | Bäume fallen bis |
+  | --- | --- | --- | --- | --- |
+  | Sprenggranate eines Panzers | 2,3 kg | 1,4 × 0,39 m | 15 | 3,4 m |
+  | 155 mm | 9 kg | 2,2 × 0,75 m | 24 | 5,4 m |
+  | Lenkbombe 227 kg | 100 kg | 5,0 × 2,7 m | 64 | 12 m |
+
+- **Die Erde bleibt.** Was die Schüssel aushebt, fliegt: drei Zehntel als Brocken (6 + 6 · √Ladung, höchstens 64 je Krater und 320 zugleich in der Luft), 43 bis 69 Grad
+  hoch, mehr nah als fern, 1,6 bis 5 Radien weit; jeder liegt, wo er herunterkommt, als kleiner Haufen. Der Rest steigt als Wolke und kommt nach 0,7 · √r Sekunden als Rand
+  herunter: am Kraterrand am dicksten, nach außen dünner wie 1/d³ bis 2,4 Radien. Was dort landet, wo keine Erde liegen kann (Beton, an Gebäuden, jenseits des Rands),
+  zählt `Karte::verloren`; was ins Becken fällt, liegt auf seinem Grund. Die Würfel kommen aus der Nummer der Meldung (`Pcg32::derive`): überall dieselben Krater. Die
+  Kollision folgt wie beim Graben (`Simulation::set_heights`): ein Leopard fährt durch einen Krater von 155 mm und neigt sich darin um 5 Grad zur Seite, ein Wolf kommt aus
+  einem Bombenkrater nicht mehr heraus.
+- **`Erde`** liegt jetzt in Blöcken von 32 × 32 Stellen, die sich Spiel und Bild teilen, bis einer sich ändert (vorher kopierte jede Änderung die ganze Karte, solange das
+  Bild die alte hielt); ihre Spur hält 8192 Änderungen, ein Bild, das mehr verpasst hat, nimmt alles neu (`Erde::seit`, `alle`, `menge`).
+- **Bäume.** Eine Granate ab 60 mm (`KALIBER_BAUM`), die einen Stamm trifft, fällt ihn in ihre Richtung (`Karte::stamm`); Maschinengewehre und Maschinenkanonen fällen keinen.
+  Eine Sprengung fällt die Bäume bis 2,6 · ∛Ladung von sich weg, je höher über dem Boden, desto weniger, ab 10 m keinen (vorher 0,35 mal ihr Sprengradius, mindestens 2,1 m,
+  auch bei den Maschinenkanonen). Gefallene Bäume zeichnen sich, werfen ferne Schatten und lassen Pflanzen wie die, die ein Panzer umfährt.
+- **Das Bild** (`src/bild_krater.rs`): die Brocken als Klumpen (ein Würfel mit einer flachen Pyramide auf jeder Seite, drei Formen in Humus und hellem Sand), instanziert, sie
+  drehen sich im Flug; am Boden steigt aus `render3d`s Effekt `Earth` eine Garbe Erde so breit wie der Krater, der Feuerball ist dort halb so groß (sonst verdeckte er sie). Der
+  schwarze Fleck ist ein Netz auf den Stellen des Rasters mit einem Bild aus Ruß, neu gelegt, wenn sich der Boden darunter ändert (höchstens 96). Der Boden wird Erde, wo Erde
+  bewegt wurde; die Pflanzen gehen, wo mehr als 15 cm ausgehoben oder aufgeworfen sind, und wachsen dünner durch eine dünne Schicht (3 bis 15 cm).
+
+```sh
+build/win/game2.exe --test munster                   # Gruppen krater und abschuss (dazu der Rest des Platzes)
+build/win/game2.exe --munster-bilder DIR --welt build/game2-stadt --nur krater
+                                                     # krater_eins_* (der Knall, die Brocken, der Staub, nah, aus der Luft), krater_bombe_*, krater_beton, krater_wald,
+                                                     # krater_baum_0..2, krater_feld, krater_feld_luft; dazu die Kosten eines Sperrfeuers
+build/win/game2.exe --munster-schlacht --sekunden 120  # zählt jetzt auch die Krater und die Brocken in der Luft
+```
+
+| Sperrfeuer: 30 Granaten in 6 s auf 80 × 80 m, Blick aus 70 m (RTX 2070 SUPER, 1920 × 1080, Median, beim Takt auch das 95. Perzentil; drei Läufe unter Last) | ohne | währenddessen |
+| --- | --- | --- |
+| ein Takt | 0,58 bis 0,90 / 0,97 bis 1,51 ms | 0,58 bis 0,83 / 0,81 bis 1,39 ms |
+| Szene vorbereiten (CPU) | 2,55 bis 3,63 ms | 2,80 bis 3,69 ms |
+| GPU je Bild | 5,9 bis 6,1 ms | 6,4 bis 7,7 ms |
+
+Höchstens 160 Brocken flogen zugleich. Ein Gefecht von 120 s (`--munster-schlacht`) macht 30 Krater mit höchstens 48 Brocken in der Luft; sein Takt lag in drei Läufen bei
+3,3 bis 4,2 ms (vorher 4,7 ms, beides unter der Last der anderen Sitzungen).
+
+**Geprüft**: `game2 --test munster` (865 Prüfungen, davon 13 neue: Tiefe, Rand und Haufen des Kraters, die Menge der Erde auf 0,01 m³, die Kollision, zweimal derselbe Krater, keiner jenseits des Rands,
+Leopard und Wolf, Beton, der Schuss durch den Stamm, daneben, die Maschinenkanone, die Sprengung im Wald); einmal gebrochen: ohne die Haufen der Brocken fehlen 1,72 m³ und
+draußen liegt nichts, ohne `Karte::stamm` bleibt der Baum stehen. Dazu `panzer`, `flug`, `jet`, `anhaenger`, `menu`, `spiel` und die acht Fensterskripte (`tools/munster.py --skripte`) ohne Befund; `--sums` der Stadt
+unverändert; unter Linux (WSL) `--test munster` mit denselben Zahlen bis zur sechsten Stelle (5,374881 m³ aus dem Krater von 155 mm).
+
+**Nicht gebaut**: Die Besatzungen kennen keine Krater und fahren auch in einen Bombenkrater; Brocken fliegen durch Fahrzeuge hindurch und bleiben nicht als Klumpen liegen,
+sie werden zu Boden; Krater bleiben nach R (wie Gegrabenes), verwittern nicht und stehen in keinem Spielstand; Häuser, Wracks und Fahrzeuge bekommen keine Rußflecken; die
+fahrenden Scheiben der Schießbahn folgen dem Boden ohne Krater.

@@ -915,7 +915,16 @@ impl Teile {
             Was::Sprengung => {
                 // (a blast of 7 m is a tank's high explosive shell)
                 let gross = clamp(0.95 * sqrt(sqrt(v.mass / 7.0)) * sqrt(v.mass / 7.0), 0.25, 2.0);
-                fx.once(s, Effect::Explosion, &nah(Dose::new(o)).sized(gross))
+                // (in the ground the earth it digs out goes up in a sheaf as wide as its crater and hides most of the fire: munster.rs,
+                // Karte::krater)
+                let (r, _) = game2_core::munster::krater_mass(v.ladung);
+                let erde = v.ladung >= game2_core::munster::LADUNG_MIN && v.panzer.is_none() && v.ort.y - unten < 0.6 * r && !gel.beton_da(v.ort.x, v.ort.z);
+                if erde {
+                    fx.once(s, Effect::Explosion, &nah(Dose::new(o)).sized(0.5 * gross).smoky(0.6))?;
+                    fx.once(s, Effect::Earth, &Dose::new(o).over_ground(unten).tinted(ton).sized(1.6 * r))
+                } else {
+                    fx.once(s, Effect::Explosion, &nah(Dose::new(o)).sized(gross))
+                }
             }
             Was::Abpraller => fx.once(s, Effect::Steel, &Dose::towards(o, r).sized(0.9).strong(0.7 + 0.5 * mass)),
             Was::Gestoppt => fx.once(s, Effect::Steel, &Dose::towards(o, n).strong(0.9 + 0.6 * mass)),

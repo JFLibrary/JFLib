@@ -526,7 +526,7 @@ impl Spiel {
         Ok(s)
     }
 
-    /// the map's own tick: trees under the vehicles and near a blast, the targets
+    /// the map's own tick: trees under the vehicles, near a blast and in a shell's way, the craters, the targets
     fn karte_tick(&mut self, g: &mut Gefecht, vorher: u32) {
         let Some(k) = self.karte.as_mut() else { return };
         // ---- blades and buckets in the earth
@@ -600,8 +600,19 @@ impl Spiel {
             }
         }
         for v in g.vorfaelle.iter().filter(|v| v.nr > vorher) {
-            if matches!(v.was, crate::gefecht::Was::Sprengung | crate::gefecht::Was::Explosion) {
-                k.umwerfen(&mut self.sim, v.ort.x, v.ort.z, 0.35 * v.mass.max(6.0));
+            match v.was {
+                // (a blast fells the trees round it by its charge and digs a crater where it meets the ground)
+                crate::gefecht::Was::Sprengung => {
+                    k.einschlag(&mut self.sim, v.ort, v.ladung, v.nr, v.panzer.is_none());
+                }
+                crate::gefecht::Was::Explosion => {
+                    k.umwerfen(&mut self.sim, v.ort.x, v.ort.z, 0.35 * v.mass.max(6.0));
+                }
+                // (a gun's shell through a trunk fells the tree: Vorfall::mass is its calibre over 88 mm)
+                crate::gefecht::Was::Einschlag if v.mass * 88.0 >= crate::munster::KALIBER_BAUM => {
+                    k.stamm(&mut self.sim, v.ort, v.richtung);
+                }
+                _ => {}
             }
         }
         // ---- the range
