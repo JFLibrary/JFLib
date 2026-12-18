@@ -3,14 +3,14 @@
 // pine shot down; a field after a barrage, and what the barrage costs a tick and a frame against the same view without it
 //
 // The shells are fired through the game's own way (Gefecht::einwurf from the self-propelled howitzer, straight down from 40 m); the bomb, which
-// no vehicle's first weapon is, as its report and Karte::einschlag.  A frame is drawn after every tick, so that the effects begin when the
+// is no vehicle's first weapon, is put into the air as the jet's.  A frame is drawn after every tick, so that the effects begin when the
 // blast does.
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use game2_core::gefecht::{Vorfall, Was};
+use game2_core::gefecht::Geschoss;
 use game2_core::munster::{self, Gelaende, FURT};
 use game2_core::spiel::Eingabe;
 use physics::Vec3;
@@ -60,13 +60,11 @@ fn granate(st: &mut Studio, ort: Vec3) -> Result<(), String> {
     Ok(())
 }
 
-/// a bomb of 227 kg bursts at a place: its report for the picture, its work on the map
+/// a bomb of 227 kg falls onto a place from 30 m, as if the jet had dropped it there
 fn bombe(st: &mut Studio, ort: Vec3) -> Result<(), String> {
     let g = st.s.gefecht.as_mut().ok_or("kein Gefecht")?;
-    let nr = g.vorfaelle.iter().map(|v| v.nr).max().unwrap_or(0) + 1;
-    g.vorfaelle.push(Vorfall { nr, was: Was::Sprengung, ort, normal: Vec3::Y, richtung: Vec3::Y, panzer: None, mass: 22.0, ladung: 100.0, gruppe: None });
-    let k = st.s.karte.as_mut().ok_or("kein Gelände")?;
-    k.einschlag(&mut st.s.sim, ort, 100.0, nr, true);
+    let (von, waffe) = g.panzer.iter().enumerate().find_map(|(i, p)| p.bau.w.waffen.iter().find(|w| w.ladung >= 100.0).map(|w| (i, *w))).ok_or("kein Flugzeug mit Bomben auf dem Platz")?;
+    g.geschosse.push(Geschoss { nr: u32::MAX - 1, waffe, von, ort: ort + Vec3::new(0.0, 30.0, 0.0), v: Vec3::new(0.0, -120.0, 0.0), weit: 0.0, durchschlag: waffe.durchschlag, prall: 0, ziel: None, koeder: None });
     Ok(())
 }
 
@@ -98,8 +96,8 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, will: &dyn Fn(&str) -> bool, m: 
     if teil(&["krater_bombe_knall", "krater_bombe_nah", "krater_bombe_luft"]) {
         let [bx, bz] = heide_platz(&g, x + 60.0, z, 25.0)?;
         let b = g.ort(bx, bz);
-        bombe(st, b + Vec3::new(0.0, 0.2, 0.0))?;
-        weiter(st, 30, m, Some((b + Vec3::new(-30.0, 8.0, 34.0), b + Vec3::new(0.0, 4.0, 0.0))))?;
+        bombe(st, b)?;
+        weiter(st, 50, m, Some((b + Vec3::new(-30.0, 8.0, 34.0), b + Vec3::new(0.0, 4.0, 0.0))))?;
         foto(st, "krater_bombe_knall", b + Vec3::new(-30.0, 8.0, 34.0), b + Vec3::new(0.0, 4.0, 0.0), 55.0)?;
         weiter(st, 60 * 10, m, None)?;
         foto(st, "krater_bombe_nah", b + Vec3::new(-9.0, 3.4, 11.0), b + Vec3::new(0.0, -1.0, 0.0), 60.0)?;
