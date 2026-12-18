@@ -3849,3 +3849,8 @@ fast dreimal so viel wie beim Geradeausgehen (0,8 % statt 0,3 % der Pixel über 
 **Geprüft**: `build_rs.py check` (Regeln, Clippy für win, linux, linux glibc), `tools/gendoc.py --check`; `game2 --check` 6 608 076 von 6 608 076; `game2 --sums`
 in der Stadt `welt=c403816dac1bf0a1`, `nachbau` und `werkbank` unverändert, `leute=e09b31bf9af18002 values=86424` (vorher `f672fea1a8f1db27`: die Leute
 selbst und ihre Zahl).
+
+**Volle Testreihe** (Windows und Linux): auf der Fehlerrunde allein 1761 von 1769 Skripten, mit der Forschungswelle L1 dazu (`docs/ENGINE_LEISTUNG.md`)
+1763 von 1769, 749 Unit-Tests; `cargo check -p jflib` für Windows, Linux, wasm32 und Android mit und ohne `std`, `modeltool --checksum` wie vorher. Die Fehler:
+jfWord `rich_fields` und `rich_field_remove` (beide Systeme, bekannt), `audiotest/silent` unter Linux (bekannt); unter der Last der Forschungsagenten
+`coretest`, `codectest`, `spelltest` und `render3dtest/srgb`, die allein bestehen. `api-diff`: 132 Brüche seit 0.2.2, keiner aus den Crates der Engine.
