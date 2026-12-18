@@ -25,12 +25,19 @@ pub enum Stabil {
 pub struct Werte {
     pub masse: f64,
     /// forwards and backwards at most (m/s), the push (m/s²) and where its power ends it (m²/s³; a helicopter: how fast it climbs, m/s),
-    /// turning on the spot (rad/s)
+    /// turning on the spot, or about the inner track where they cannot run against each other (rad/s)
     pub vor: f64,
     pub zurueck: f64,
     pub anzug: f64,
     pub kraft: f64,
     pub wenden: f64,
+    /// whether its tracks can run against each other, so that it turns on the spot about its middle (an overlaid steering gear: Leopard,
+    /// Abrams, Tiger); a planetary or clutch-and-brake box only stops the inner track (T-90M, T-64BV), a controlled differential does
+    /// neither (Sherman)
+    pub gegenlauf: bool,
+    /// the narrowest circle of its middle its tracks are geared for (radius, m; 0: as tight as `wenden` lets it); on the ground they slip,
+    /// and it is wider
+    pub kreis: f64,
     /// the motor's revolutions a minute: idling, at most
     pub drehzahl: [f64; 2],
     /// the turret's and the gun's speed (rad/s) and how fast they gather it (rad/s²), how far the turret turns to each side, the gun's
@@ -69,6 +76,8 @@ const TIGER: Werte = Werte {
     anzug: 1.9,
     kraft: 12.0,
     wenden: 0.44,
+    gegenlauf: true,
+    kreis: 0.0,
     drehzahl: [620.0, 1940.0],
     turm_tempo: 8.51 * GRAD,
     turm_auf: 0.6,
@@ -96,6 +105,9 @@ const SHERMAN: Werte = Werte {
     anzug: 2.2,
     kraft: 13.5,
     wenden: 0.42,
+    // (a controlled differential: it does not turn on the spot, and its narrowest circle is 62 feet across where the tracks slip: geared tighter)
+    gegenlauf: false,
+    kreis: 7.6,
     drehzahl: [650.0, 2600.0],
     turm_tempo: 24.0 * GRAD,
     turm_auf: 0.9,
@@ -118,7 +130,10 @@ const LEOPARD: Werte = Werte {
     zurueck: 8.5,
     anzug: 3.1,
     kraft: 20.0,
-    wenden: 0.78,
+    // (once round on the spot in ten seconds)
+    wenden: 0.63,
+    gegenlauf: true,
+    kreis: 0.0,
     drehzahl: [700.0, 2600.0],
     turm_tempo: 40.0 * GRAD,
     turm_auf: 2.0,
@@ -145,6 +160,7 @@ const ABRAMS: Werte = Werte {
     zurueck: 9.5,
     anzug: 3.2,
     kraft: 20.5,
+    wenden: 0.69,
     drehzahl: [900.0, 3000.0],
     rohr: [-10.0 * GRAD, 20.0 * GRAD],
     zoom: [3.0, 6.0, 13.0],
@@ -162,7 +178,9 @@ const T_90M: Werte = Werte {
     zurueck: 2.2,
     anzug: 2.9,
     kraft: 17.3,
-    wenden: 0.66,
+    // (two planetary side gearboxes: the inner track stops and it turns about it)
+    wenden: 0.6,
+    gegenlauf: false,
     drehzahl: [800.0, 2000.0],
     turm_tempo: 32.0 * GRAD,
     turm_auf: 1.6,
@@ -348,7 +366,7 @@ const T_64BV: Werte = Werte {
     zurueck: 1.6,
     anzug: 2.5,
     kraft: 12.3,
-    wenden: 0.66,
+    wenden: 0.6,
     turm_tempo: 18.0 * GRAD,
     rohr: [-6.0 * GRAD, 14.0 * GRAD],
     waffen: &[A46_125_ALT, SPRENG_120],
@@ -464,6 +482,8 @@ const KA_52: Werte = Werte {
     anzug: 6.0,
     kraft: 12.5,
     wenden: 1.25,
+    gegenlauf: true,
+    kreis: 0.0,
     drehzahl: [600.0, 1500.0],
     turm_tempo: 70.0 * GRAD,
     turm_auf: 6.0,

@@ -14,8 +14,10 @@ let SPUR = 1.270
 let SPUR_JE = [1.270, 1.270, 1.270, 1.270]
 let REIFEN = 0.420
 let KETTENBREITE = 0.420
-let LENKEN = [1.0, 0.6, 0.0, 0.0]
-let EINSCHLAG = 30
+// (Wendekreis 21 m von Bordstein zu Bordstein, KNDS; die beiden vorderen Achsen lenken, die zweite nach Ackermann.  Mit diesem Einschlag
+// misst das Spiel ihn so bei Schritttempo (t_panzer lenken); die Reifen rutschen, darum weiter eingeschlagen, als die Geometrie allein verlangt)
+let LENKEN = [1.0, 0.7, 0.0, 0.0]
+let EINSCHLAG = 37.5
 let ANGETRIEBEN = [1, 1, 1, 1]
 let BOLZEN_Y = 0
 let AUF_ROLLE = 0

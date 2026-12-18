@@ -787,6 +787,16 @@ impl Bauart {
         Ok(b)
     }
 
+    /// from the front axle to the middle of those that do not steer (m)
+    pub fn radstand(&self) -> f64 {
+        let (mut summe, mut fest) = (0.0, 0);
+        for (z, _) in self.achsen.iter().zip(&self.lenken).filter(|(_, l)| **l == 0.0) {
+            (summe, fest) = (summe + z, fest + 1);
+        }
+        let hinten = if fest == 0 { self.achsen[self.achsen.len() - 1] } else { summe / fest as f64 };
+        self.achsen[0] - hinten
+    }
+
     /// how many road wheels a side
     pub fn n(&self) -> usize {
         self.achsen.len()

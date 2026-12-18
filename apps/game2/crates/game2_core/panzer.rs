@@ -58,6 +58,8 @@ const KURVE: f64 = 3.6;
 const WENDEN_AUF: f64 = 1.6;
 /// the tracks go this much faster against each other than the hull turns: they scrub
 const SCHLUPF: f64 = 1.1;
+/// how far a tyre holds across (its share of the weight)
+const RAD_QUER: f64 = 0.80;
 
 /// the driver turns his head this far behind the visor; the bow machine gun's ball; its barrel in front of the ball's middle
 pub const KOPF_SEITE: f64 = 26.0 * GRAD;
@@ -913,6 +915,10 @@ impl Panzer {
         let filter = Filter::mask(EBENE_WELT | EBENE_TUER);
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * ACHSEN);
         let rad = bau.antrieb == Antrieb::Rad;
+        // (the differentials: round a bend each driven wheel rolls its own way, and the motor pushes them all alike, by how far the
+        // middle is from the speed it wants)
+        let mitte = sim.velocity_at(self.koerper, l.pos).map_or(0.0, |v| v.dot(ahead));
+        let verteilt = rad;
         let bremst = (faehrt.is_none_or(|b| b.bremse) || !bemannt || bau.antrieb == Antrieb::Luft) && !self.geschleppt && !rollt_frei;
         let rad = rad || bau.antrieb == Antrieb::Luft;
         // (the six places under a wheel: along its rim, on two lines across the track)
@@ -962,9 +968,15 @@ impl Panzer {
                 let f = (hin - normal * hin.dot(normal)).normalize_or_zero();
                 let q = normal.cross(f);
                 let grenze = kraft * DT;
-                let (griff, quer) = if rad { (0.85, 0.80) } else { (GRIFF, GRIFF_QUER) };
+                let (griff, quer) = if rad { (0.85, RAD_QUER) } else { (GRIFF, GRIFF_QUER) };
                 // (a wheel the motor does not turn rolls along; the brake is on all of them)
-                let tempo = if rad && (!bau.getrieben[i] || rollt_frei) && !bremst || self.geschleppt { vp.dot(f) } else { kette.tempo };
+                let tempo = if rad && (!bau.getrieben[i] || rollt_frei) && !bremst || self.geschleppt {
+                    vp.dot(f)
+                } else if verteilt && !bremst {
+                    kette.tempo + vp.dot(f) - mitte
+                } else {
+                    kette.tempo
+                };
                 let jl = clamp((tempo - vp.dot(f)) * teil * 0.8, -griff * grenze, griff * grenze);
                 let jq = clamp(-vp.dot(q) * teil * 0.8, -quer * grenze, quer * grenze);
                 kraefte.push((up * grenze + f * jl + q * jq, p));
@@ -1009,8 +1021,9 @@ impl Panzer {
         // (held up by a wall the tracks slip, but do not race)
         self.fahrt = clamp(self.fahrt, v - 1.4, v + 1.4);
         if self.bau.antrieb == Antrieb::Rad {
-            // the wheels follow the hand, no farther than the speed allows; the hull turns as they roll
-            let ganz = self.bau.einschlag / (1.0 + 0.008 * v * v);
+            // the wheels follow the hand, no farther than the speed allows, nor than the tyres hold round the bend; the hull turns as
+            // they roll
+            let ganz = (self.bau.einschlag / (1.0 + 0.008 * v * v)).min(atan2(self.bau.radstand() * RAD_QUER * 9.81, (v * v).max(1e-6)));
             self.lenk = hin(self.lenk, -clamp(b.seite, -1.0, 1.0) * ganz, 1.1 * DT);
             self.wende = 0.0;
         }
@@ -1018,11 +1031,24 @@ impl Panzer {
         let seite = if self.fahrt < -0.3 { -b.seite } else { b.seite };
         let seite = if self.bau.antrieb == Antrieb::Rad { 0.0 } else { seite };
         let grenze = w.wenden.min(KURVE / self.fahrt.abs().max(0.1));
+        // (no tighter than its narrowest circle: standing, it does not turn at all)
+        let grenze = if w.kreis > 0.0 { grenze.min(self.fahrt.abs() / w.kreis) } else { grenze };
         self.wende = hin(self.wende, -clamp(seite, -1.0, 1.0) * grenze, WENDEN_AUF * DT);
-        for (s, k) in self.ketten.iter_mut().enumerate() {
-            let x = if s == 0 { self.bau.spur } else { -self.bau.spur };
-            k.tempo = self.fahrt - self.wende * x * SCHLUPF;
-            k.weg += k.tempo * DT;
+        // (the left track, the right one)
+        let mut tempo = [1.0, -1.0].map(|x| self.fahrt - self.wende * x * self.bau.spur * SCHLUPF);
+        if !w.gegenlauf {
+            // (the inner track does not run backwards, it stops; the outer one runs the faster, and the hull turns as fast about it)
+            let vor = if self.fahrt < 0.0 { -1.0 } else { 1.0 };
+            let [l, r] = tempo;
+            if l * vor < 0.0 {
+                tempo = [0.0, r - l];
+            } else if r * vor < 0.0 {
+                tempo = [l - r, 0.0];
+            }
+        }
+        for (k, t) in self.ketten.iter_mut().zip(tempo) {
+            k.tempo = t;
+            k.weg += t * DT;
         }
         // the motor: four gears, idling when nobody asks
         let t = self.ketten[0].tempo.abs().max(self.ketten[1].tempo.abs());

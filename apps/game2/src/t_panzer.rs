@@ -4,7 +4,10 @@
 //   arten       every kind's files can be read, its track fits, its numbers are sound
 //   steht       it settles on its springs at the model's height, level, all its wheels on the ground, and stays where it is
 //   fahren      full throttle: near its top speed, straight; the tracks run as fast as the hull; the brake stops it
-//   wenden      on the spot: it turns and hardly moves away; in a bend it turns the way the key says
+//   wenden      standing: it turns about its middle where its tracks run against each other, about the inner track where that only
+//               stops, not at all where it has a narrowest circle (Werte::kreis), which it then drives at a walking pace; in a bend
+//               it turns the way the key says
+//   lenken      on wheels: D steers right, forwards and backwards; its circle kerb to kerb is the one its maker gives
 //   bordstein   over a kerb of 15 cm: its wheels climb it one after the other, the hull stays calm
 //   hang        parked on a slope of 8 degrees it does not creep
 //   mauer       a wall stops it
@@ -194,15 +197,15 @@ fn lenken(c: &mut Ctx, art: Art) -> Result<(), String> {
     lauf(&mut s, 150, &Eingabe { vor: 0.4, seite: 1.0, ..Eingabe::default() });
     let g = gier(&s);
     c.check(g < -0.25, || format!("{n}: D lenkt nicht nach rechts ({:.0} Grad)", g / GRAD));
-    // the circle it needs
-    let (mut lo, mut hi) = (Vec3::new(1e9, 0.0, 1e9), Vec3::new(-1e9, 0.0, -1e9));
-    for _ in 0..60 * 24 {
-        s.tick(&Eingabe { vor: 2.5 / p(&s).bau.w.vor, seite: 1.0, ..Eingabe::default() });
-        let q = lage(&s).pos;
-        (lo, hi) = (Vec3::new(lo.x.min(q.x), 0.0, lo.z.min(q.z)), Vec3::new(hi.x.max(q.x), 0.0, hi.z.max(q.z)));
-    }
-    let kreis = (hi.x - lo.x).max(hi.z - lo.z);
+    // the circle it needs at a walking pace: its middle's, and kerb to kerb the outer front wheel's outside (to the right: the left
+    // wheel, +x)
+    let b = &p(&s).bau;
+    let (rad, langsam) = (Vec3::new(b.spur_je[0] + 0.5 * b.breite, 0.0, b.achsen[0]), Eingabe { vor: 2.5 / b.w.vor, seite: 1.0, ..Eingabe::default() });
+    let [kreis, bordstein] = runde(&mut s, &langsam, [Vec3::ZERO, rad]);
     c.check(kreis > 5.0 && kreis < 32.0, || format!("{n}: der Wendekreis misst {kreis:.1} m"));
+    if let Some(soll) = wendekreis(art) {
+        c.check((bordstein / soll - 1.0).abs() < 0.06, || format!("{n}: von Bordstein zu Bordstein {bordstein:.1} m statt {soll:.1}"));
+    }
     lauf(&mut s, 240, &Eingabe { bremse: true, ..Eingabe::default() });
     let g0 = gier(&s);
     lauf(&mut s, 150, &Eingabe { vor: -1.0, seite: 1.0, ..Eingabe::default() });
@@ -217,8 +220,45 @@ fn lenken(c: &mut Ctx, art: Art) -> Result<(), String> {
         schief = schief.max(neigung(&lage(&s)));
     }
     c.check(schief < 16.0, || format!("{n}: in der schnellen Kurve neigt es sich {schief:.0} Grad"));
-    c.note(&format!("{n}: Wendekreis {kreis:.1} m, {schief:.1} Grad Neigung in der schnellen Kurve"));
+    c.note(&format!("{n}: Wendekreis {kreis:.1} m (von Bordstein zu Bordstein {bordstein:.1} m), {schief:.1} Grad Neigung in der schnellen Kurve"));
     Ok(())
+}
+
+/// once round with these keys after it has settled into the circle: how far across the ways of these points of it go
+fn runde<const N: usize>(s: &mut Spiel, e: &Eingabe, punkte: [Vec3; N]) -> [f64; N] {
+    lauf(s, 60 * 8, e);
+    let mut kasten = [(Vec3::new(1e9, 0.0, 1e9), Vec3::new(-1e9, 0.0, -1e9)); N];
+    let (mut g, mut summe) = (gier(s), 0.0f64);
+    for _ in 0..60 * 60 {
+        s.tick(e);
+        let l = lage(s);
+        for (k, q) in kasten.iter_mut().zip(punkte.map(|q| l.transform_point(q))) {
+            *k = (Vec3::new(k.0.x.min(q.x), 0.0, k.0.z.min(q.z)), Vec3::new(k.1.x.max(q.x), 0.0, k.1.z.max(q.z)));
+        }
+        summe += game::camera::wrap_angle(gier(s) - g);
+        g = gier(s);
+        if summe.abs() > 2.0 * core::f64::consts::PI {
+            break;
+        }
+    }
+    kasten.map(|(lo, hi)| (hi.x - lo.x).max(hi.z - lo.z))
+}
+
+/// the turning circle its maker gives, or one estimated from its kin (m): on wheels kerb to kerb, on tracks its middle's
+fn wendekreis(art: Art) -> Option<f64> {
+    match art {
+        // a controlled differential: 62 feet
+        Art::Sherman => Some(18.9),
+        // AM General: 25 feet radius
+        Art::Hmmwv => Some(15.24),
+        // (estimated from the G-Class)
+        Art::Jeep => Some(11.5),
+        // KNDS: the front two axles steer
+        Art::Boxer | Art::Skyranger35 => Some(21.0),
+        // (estimated from the HX 4x4 and the Zetros 6x6)
+        Art::LkwHx => Some(21.5),
+        _ => None,
+    }
 }
 
 fn kette(c: &mut Ctx, bau: &Bauart) {
@@ -323,7 +363,12 @@ fn wenden(c: &mut Ctx, art: Art) -> Result<(), String> {
     let n = art.name();
     for (seite, wort) in [(-1.0, "links"), (1.0, "rechts")] {
         let mut s = besetzt_mit(art)?;
+        let b = &p(&s).bau;
+        // (the middle of the inner track: left is +x)
+        let innen = Vec3::new(-seite * b.spur, 0.0, 0.5 * (b.achsen[0] + b.achsen[b.achsen.len() - 1]));
+        let w = b.w;
         let von = lage(&s).pos;
+        let kette = lage(&s).transform_point(innen);
         let mut g = gier(&s);
         let mut summe = 0.0;
         for _ in 0..360 {
@@ -333,9 +378,19 @@ fn wenden(c: &mut Ctx, art: Art) -> Result<(), String> {
             g = h;
         }
         let weg = (lage(&s).pos - von).length();
-        c.note(&format!("{n}: auf der Stelle nach {wort}: {:.0} Grad in 6 s, {:.2} m gewandert", summe / GRAD, weg));
+        let ab = (lage(&s).transform_point(innen) - kette).length();
+        c.note(&format!("{n}: im Stand nach {wort}: {:.0} Grad in 6 s, die Mitte {weg:.2} m gewandert, die innere Kette {ab:.2} m", summe / GRAD));
         // (left is a growing yaw)
-        c.check(-summe * seite > 90.0 * GRAD && weg < 1.6, || format!("{n} wenden: nach {wort} {:.0} Grad, {weg:.2} m", summe / GRAD));
+        if w.kreis > 0.0 {
+            // a controlled differential: standing, it does not turn at all
+            c.check(summe.abs() < 2.0 * GRAD && weg < 0.3, || format!("{n} wenden: dreht im Stand nach {wort} {:.0} Grad, {weg:.2} m", summe / GRAD));
+        } else if w.gegenlauf {
+            // the tracks run against each other: about its middle
+            c.check(-summe * seite > 90.0 * GRAD && weg < 1.6, || format!("{n} wenden: nach {wort} {:.0} Grad, {weg:.2} m", summe / GRAD));
+        } else {
+            // the inner track stops: about that
+            c.check(-summe * seite > 90.0 * GRAD && ab < 1.0, || format!("{n} wenden: nach {wort} {:.0} Grad, die innere Kette {ab:.2} m", summe / GRAD));
+        }
         // in a bend
         let mut s = besetzt_mit(art)?;
         lauf(&mut s, 300, &Eingabe { vor: 1.0, ..Eingabe::default() });
@@ -343,6 +398,14 @@ fn wenden(c: &mut Ctx, art: Art) -> Result<(), String> {
         lauf(&mut s, 180, &Eingabe { vor: 1.0, seite, ..Eingabe::default() });
         let d = game::camera::wrap_angle(gier(&s) - g);
         c.check(-d * seite > 25.0 * GRAD && neigung(&lage(&s)) < 6.0, || format!("{n} wenden: in Fahrt nach {wort} {:.0} Grad, {:.1} Grad schief", d / GRAD, neigung(&lage(&s))));
+    }
+    // the narrowest circle (Werte::kreis): at a walking pace and the steering held, its middle's is the one it is known for
+    let w = art.werte();
+    if let Some(soll) = wendekreis(art).filter(|_| w.kreis > 0.0) {
+        let mut s = besetzt_mit(art)?;
+        let [kreis] = runde(&mut s, &Eingabe { vor: 2.5 / w.vor, seite: 1.0, ..Eingabe::default() }, [Vec3::ZERO]);
+        c.note(&format!("{n}: der engste Kreis der Mitte misst {kreis:.1} m (soll {soll:.1})"));
+        c.check((kreis / soll - 1.0).abs() < 0.06, || format!("{n} wenden: der engste Kreis misst {kreis:.1} m statt {soll:.1}"));
     }
     Ok(())
 }

@@ -183,6 +183,8 @@ const NAH: f64 = 170.0;
 const REAKTION: f64 = 1.9;
 /// how far beside its place it aims at first (rad: 6.5 mils)
 const FEHLER: f64 = 0.0065;
+/// what cannot turn standing (Werte::kreis) drives round at this speed where another turns on the spot (m/s)
+const KRIECHEN: f64 = 2.0;
 
 /// what a crew is doing
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -641,10 +643,15 @@ impl Ki {
                 let w = im_rumpf(l, z.lage.pos - l.pos)[0];
                 a.bremse = v.abs() > 0.3;
                 self.tun = Tun::Kaempft;
-                // (turning it would only take its gun off the target while that is laid)
-                if w.abs() > 0.35 && (p.geladen() < 0.6 || w.abs() > 1.4) {
+                // (turning it would only take its gun off the target while that is laid; what cannot turn standing keeps still and
+                // leaves it to its turret)
+                let dreht = p.bau.w.kreis == 0.0 || p.bau.w.schwenk < core::f64::consts::PI;
+                if dreht && w.abs() > 0.35 && (p.geladen() < 0.6 || w.abs() > 1.4) {
                     a.bremse = false;
                     a.seite = -clamp(1.5 * w, -0.7, 0.7);
+                    if p.bau.w.kreis > 0.0 {
+                        a.vor = KRIECHEN / p.bau.w.vor;
+                    }
                 }
                 (self.klemmt, self.neu) = (0.0, 0.0);
                 return;
@@ -701,7 +708,10 @@ impl Ki {
         }
         let reise = (0.62 * p.bau.w.vor).min(9.5);
         let tempo = (reise / (1.0 + 2.6 * biegt)).max(2.4) * clamp(1.25 - 1.3 * w.abs(), 0.0, 1.0);
-        let mut vor = if w.abs() > 0.95 { 0.0 } else { tempo / p.bau.w.vor };
+        // (what cannot turn standing drives round instead)
+        let steht = p.bau.w.kreis == 0.0;
+        let tempo = if steht { tempo } else { tempo.max(KRIECHEN) };
+        let mut vor = if w.abs() > 0.95 && steht { 0.0 } else { tempo / p.bau.w.vor };
         if v > tempo + 1.5 {
             vor = 0.0;
         }
