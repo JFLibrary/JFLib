@@ -70,6 +70,8 @@ pub struct Vorrat {
     strom_nr: Vec<[Option<usize>; 4]>,
     /// (L1) the entry the last texture made (textur)
     strom_neu: Option<usize>,
+    /// (L2) the pictures a document's new materials take, read and unpacked beside each other before they go up (texturen)
+    vorab: Vec<((usize, bool), Option<render3d::ktx2::Ktx2>)>,
 }
 
 /// (L1) the smallest size a streamed texture has on the GPU (render3d's smallest class)
@@ -210,7 +212,12 @@ fn verblassen(b: &mut render3d::ktx2::Ktx2) {
 impl Vorrat {
     fn textur(&mut self, r: &mut Renderer, doc: &gltf::Document, ordner: &str, t: &Option<gltf::TextureRef>, n: u32, srgb: bool) -> gpu::Result<Option<TextureRef>> {
         let Some((nr, img)) = t.and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).and_then(|i| doc.images.get(i).map(|b| (i, b))) else { return Ok(None) };
-        if let Some(b) = crate::welt::bild_in(ordner, nr, srgb) {
+        // ((L2) read already beside the others, texturen; a second material with the same picture reads it again)
+        let b = match self.vorab.iter().position(|x| x.0 == (nr, srgb)) {
+            Some(k) => self.vorab.swap_remove(k).1,
+            None => crate::welt::bild_in(ordner, nr, srgb),
+        };
+        if let Some(b) = b {
             let voll = b.size.min(n.next_power_of_two());
             // ((L1) streamed: at BASIS first, the entry says where it comes from; a texture of BASIS or less as it is)
             let strom = self.strom.is_some() && voll > BASIS && b.format == render3d::TexelFormat::Bc7;
@@ -236,7 +243,33 @@ impl Vorrat {
     }
 
     /// the textures of a document's materials, those that are not there yet
-    pub fn texturen(&mut self, r: &mut Renderer, doc: &gltf::Document, ordner: &str) -> gpu::Result<()> {
+    /// (L2) `schon`: pictures a Lader read already on its thread (Fertig::bilder)
+    fn texturen_mit(&mut self, r: &mut Renderer, doc: &gltf::Document, ordner: &str, schon: Vec<((usize, bool), Option<render3d::ktx2::Ktx2>)>) -> gpu::Result<()> {
+        // ((L2) the pictures of the materials that are new, read and unpacked on threads first: textur takes them from there)
+        let bild = |t: &Option<gltf::TextureRef>| t.and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image);
+        let mut welche: Vec<(usize, bool)> = Vec::new();
+        let mut neue: Vec<&str> = Vec::new();
+        for m in &doc.materials {
+            if self.texturen.iter().any(|t| t.0 == m.name) || neue.contains(&m.name.as_str()) {
+                continue;
+            }
+            neue.push(&m.name);
+            for (t, srgb) in [(&m.base_color_texture, true), (&m.normal_texture, false), (&m.metallic_roughness_texture, false)] {
+                if let Some(i) = bild(t).filter(|i| !welche.contains(&(*i, srgb))) {
+                    welche.push((i, srgb));
+                }
+            }
+        }
+        let fehlt: Vec<(usize, bool)> = welche.into_iter().filter(|w| !schon.iter().any(|x| x.0 == *w)).collect();
+        let gelesen = crate::welt::bilder_in(ordner, &fehlt);
+        self.vorab = schon;
+        self.vorab.extend(fehlt.into_iter().zip(gelesen));
+        let r = self.texturen_vorab(r, doc, ordner);
+        self.vorab.clear();
+        r
+    }
+
+    fn texturen_vorab(&mut self, r: &mut Renderer, doc: &gltf::Document, ordner: &str) -> gpu::Result<()> {
         for m in &doc.materials {
             if self.texturen.iter().any(|t| t.0 == m.name) {
                 continue;
@@ -478,6 +511,9 @@ pub struct Fertig {
     /// where it was read (its textures lie there)
     pub ordner: String,
     gruppen: Vec<(String, Vec<FertigTeil>)>,
+    /// (L2) the pictures of its materials whose names no model before it in its Lader had, read and unpacked on the Lader's
+    /// thread (Vorrat::texturen takes them)
+    bilder: SpinLock<Vec<((usize, bool), Option<render3d::ktx2::Ktx2>)>>,
 }
 
 impl Fertig {
@@ -602,12 +638,15 @@ pub struct Lader {
     auftraege: Vec<(String, Option<Gruppierung>)>,
     laufend: Vec<Fach>,
     weiter: usize,
+    /// (L2) the names of the materials whose pictures a thread reads already (a Lader of one model reads none: its Vorrat knows
+    /// which it has)
+    namen: Arc<SpinLock<Vec<String>>>,
 }
 
 impl Lader {
     /// the models' folders and how their parts are grouped (None: the document alone)
     pub fn neu(auftraege: Vec<(String, Option<Gruppierung>)>) -> Lader {
-        let mut l = Lader { auftraege, laufend: Vec::new(), weiter: 0 };
+        let mut l = Lader { auftraege, laufend: Vec::new(), weiter: 0, namen: Arc::new(SpinLock::new(Vec::new())) };
         l.anstossen();
         l
     }
@@ -618,8 +657,31 @@ impl Lader {
             self.weiter += 1;
             let fach: Fach = Arc::new(SpinLock::new(None));
             let f = fach.clone();
+            let namen = (self.auftraege.len() > 1).then(|| self.namen.clone());
             let arbeit = move || {
-                let d = crate::welt::glb_wenn_da(&pfad).map(|d| d.map(|doc| Fertig { gruppen: gruppe.as_ref().map_or(Vec::new(), |g| fertig_lesen(&pfad).unwrap_or_else(|| Modell::rechnen(&doc, g))), doc, ordner: pfad.clone() }));
+                let d = crate::welt::glb_wenn_da(&pfad).map(|d| {
+                    d.map(|doc| {
+                        // ((L2) the pictures of the materials no model before had, read and unpacked here, beside the main thread)
+                        let mut welche: Vec<(usize, bool)> = Vec::new();
+                        if let Some(namen) = &namen {
+                            let mut n = namen.lock();
+                            for m in &doc.materials {
+                                if n.contains(&m.name) {
+                                    continue;
+                                }
+                                n.push(m.name.clone());
+                                for (t, srgb) in [(&m.base_color_texture, true), (&m.normal_texture, false), (&m.metallic_roughness_texture, false)] {
+                                    if let Some(i) = t.and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).filter(|i| !welche.contains(&(*i, srgb))) {
+                                        welche.push((i, srgb));
+                                    }
+                                }
+                            }
+                        }
+                        let gelesen = crate::welt::bilder_in(&pfad, &welche);
+                        let bilder = SpinLock::new(welche.into_iter().zip(gelesen).collect());
+                        Fertig { gruppen: gruppe.as_ref().map_or(Vec::new(), |g| fertig_lesen(&pfad).unwrap_or_else(|| Modell::rechnen(&doc, g))), doc, ordner: pfad.clone(), bilder }
+                    })
+                });
                 *f.lock() = Some(d);
             };
             // (without threads it is done here)
@@ -740,7 +802,8 @@ impl Modell {
     /// what a Lader read, its textures and meshes onto the GPU -> the model and its materials
     pub fn neu(r: &mut Renderer, v: &mut Vorrat, f: &Fertig) -> Result<Modell, String> {
         let e = |x: gpu::GpuError| format!("{x}");
-        v.texturen(r, &f.doc, &f.ordner).map_err(e)?;
+        let schon = core::mem::take(&mut *f.bilder.lock());
+        v.texturen_mit(r, &f.doc, &f.ordner, schon).map_err(e)?;
         let mut gruppen = Vec::new();
         // (Munster: a tank's groups are from a link of 73 cm to a hull of 7 m; the shares of STUFEN and WEG are those of a car of 4 m)
         let klein = f.ordner.rsplit('/').next().is_some_and(ist_panzer);
@@ -800,7 +863,8 @@ pub struct Haut {
 impl Haut {
     pub fn neu(r: &mut Renderer, v: &mut Vorrat, f: &Fertig) -> Result<Haut, String> {
         let doc = &f.doc;
-        v.texturen(r, doc, &f.ordner).map_err(|e| format!("{e}"))?;
+        let schon = core::mem::take(&mut *f.bilder.lock());
+        v.texturen_mit(r, doc, &f.ordner, schon).map_err(|e| format!("{e}"))?;
         let rig = anim::Rig::from_skin(doc, 0).map_err(|e| format!("{e:?}"))?;
         // per material: the triangles, the joints and weights
         let mut roh: Vec<(Roh, Vec<[u16; 4]>, Vec<[f32; 4]>)> = Vec::new();

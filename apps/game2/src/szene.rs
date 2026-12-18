@@ -1097,7 +1097,13 @@ impl Szene {
         }
         let stadt = (!heide).then(|| Bildstadt { nah, fern, horizont: Horizon::new(NAH_TAUSCH * nah_faktor()) });
         // the workshop's furniture where orte.jfs puts the house
-        let imp = if schlank { render3d::gltf::Imported::default() } else { render3d::gltf::upload_with(&mut r, &welt.werkstatt, None, &mut |k, farbe| welt.bild("werkstatt", k, farbe)).map_err(|x| e("Werkstatt", x))? };
+        // ((L2) its pictures read and unpacked beside each other first: Welt::bilder_vorab)
+        let imp = if schlank {
+            render3d::gltf::Imported::default()
+        } else {
+            let mut v = welt.bilder_vorab("werkstatt", &welt.werkstatt);
+            render3d::gltf::upload_with(&mut r, &welt.werkstatt, None, &mut |k, farbe| v.nimm(k, farbe)).map_err(|x| e("Werkstatt", x))?
+        };
         crate::ledger::posten(&r, "Werkstatt");
         let wi = w.iso();
         for inst in &imp.instances {
@@ -1108,7 +1114,8 @@ impl Szene {
         }
         // the figure: its skin, the gait on its rig
         let fdoc = &welt.figur;
-        let fimp = render3d::gltf::upload_with(&mut r, fdoc, None, &mut |k, farbe| welt.bild("figur", k, farbe)).map_err(|x| e("Figur", x))?;
+        let mut v = welt.bilder_vorab("figur", fdoc);
+        let fimp = render3d::gltf::upload_with(&mut r, fdoc, None, &mut |k, farbe| v.nimm(k, farbe)).map_err(|x| e("Figur", x))?;
         let skins = render3d::gltf::upload_skins(&mut r, fdoc, &fimp, None).map_err(|x| e("Figur", x))?;
         let rig = Rig::from_skin(fdoc, 0).map_err(|x| format!("Figur: {x:?}"))?;
         let gang = Gang::neu(&self.gd, &rig.skeleton)?;

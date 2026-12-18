@@ -96,6 +96,7 @@ Nothing of it is in Gerbersheim: its models, their list (`content/modelle_munste
 
 ```sh
 python apps/game2/tools/munster.py                        # its models into build/game2-munster, linked beside the program (--munster DIR: another folder)
+python apps/game2/tools/teilen.py build/game2-munster --munster   # (L2) a bake from before: its textures once in texturen/, cut and packed (munster.py does it itself)
 python apps/game2/tools/munster.py --skripte              # its window scripts (tests/munster; they need the bake, the suite leaves them out)
 build/release/win/game2.exe --munster-bilder DIR --welt build/game2-stadt   # pictures of the map and of every vehicle from outside and from its seats
 build/release/win/game2.exe --munster-bilder DIR --nur jet --welt build/game2-stadt   # the jet, its airfield, the land from above (jet_kosten: what a frame takes)
@@ -188,6 +189,7 @@ the pause, without the window's focus, in every script and test, and where there
 | `tools/netz.py` | (wave 5) the tram's line and the lanes of the streets from the plan, into `content/fahrzeuge/linie.jfs` and `netz.jfs` (`--pruefen`: are they the plan's; `--bild F.svg`: a drawing) |
 | `tools/pferdegang.py` | (wave 5) the horse's gaits from where its hoofs stand, into `content/fahrzeuge/pferd_gang.jfs` (`--pruefen`) |
 | `tools/vorrat.py` | (before wave 5, S33) what `welt.py` bakes with: the cache, the runs side by side |
+| `tools/teilen.py` | (L2) the last step of `munster.py` and `welt.py`: every texture of the models once in `texturen/` (cut to what the game takes, packed with Zstandard; `modeltool --bilder-teilen`), the glTF files without their pictures |
 | `tools/klangkarte.py` | (wave 5) the ground's map for the steps and the town's places for the sound from the plan (`--check`: are they up to date) |
 | `tools/welt.py` | bakes the world: first `lage.jfs` (orte.jfs against the plan), then the market's cells (`content/stadt/markt.jfs`), the workshop's furniture, the figure in its rest pose, the car; the town's anchors as the bake printed them into `welt.txt` |
 | `content/fahrzeuge/` | (wave 5) the vehicles: the tram (`bahn_bau.jfs`, its measures for the model and the collision in `bahn_masse.jfs`), the open tourer, the delivery van, the cab and the cart (`gespann_bau.jfs`), the horse in its harness (`pferd_bau.jfs`) and its gaits (`pferd_gang.jfs`, computed; `pferd_gang_probe.jfs`: their fit and motion check), the drivers (`fahrer_bau.jfs`); `linie.jfs` and `netz.jfs` from `tools/netz.py` |
