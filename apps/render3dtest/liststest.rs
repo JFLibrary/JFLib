@@ -16,6 +16,7 @@
 //     send them again, and one that changes levels sends only the instances of those meshes, not every slot.
 // A second scene of the renderer is prepared only now and then (it falls many removals and levels behind) and is compared
 // the same way; at the end everything goes and one cell comes again.
+// Then the levels made anew when more than 1024 of them are unused, and lists without levels taking instances again.
 // Voll and Basis.
 
 use alloc::format;
@@ -32,6 +33,7 @@ use crate::tests::{T, on_levels, shot, sun_of};
 pub fn lists(t: &mut T) {
     on_levels(t, &mut |t, dev, level| {
         let _ = run(t, dev, level);
+        let _ = anew(t, dev, level);
     });
 }
 
@@ -445,3 +447,53 @@ fn run(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     Some(())
 }
 
+/// More levels than a scene keeps unused (1024): 600 meshes with two detail levels each and an instance each, the instances
+/// go, and the scene makes its levels anew.  Then two of those lists take instances again: one's mesh has no levels now,
+/// the other's slot went to a new mesh without any.  A list without levels kept the place of its old ones beyond the new
+/// end, and that prepare panicked; now both draw as in a new scene
+fn anew(t: &mut T, dev: &Device, level: &str) -> Option<()> {
+    const N: usize = 600;
+    let mut off = t.res(Off::new(dev, W, H, Format::Rgba8Unorm), "target")?;
+    let mut r = t.res(Renderer::new(dev, &linear_desc(Format::Rgba8Unorm)), "Renderer::new")?;
+    let material = t.res(r.add_material_desc(&MaterialDesc::new(Material::color(0.8, 0.55, 0.3))), "add_material")?;
+    let levels = [t.res(r.add_mesh(&ball(4, 8).data()), "add_mesh")?, t.res(r.add_mesh(&ball(3, 6).data()), "add_mesh")?];
+    let set = Set { band: 0.0, bias: 1.0, shadows: false, far: 14.0 };
+    let mut s = t.res(Scene::new(&r), "Scene::new")?;
+    t.res(apply(&mut s, &set), "settings")?;
+    let (mut bases, mut ids) = (Vec::new(), Vec::new());
+    for k in 0..N {
+        let m = t.res(r.add_mesh(&ball(6, 12).data()), "add_mesh")?;
+        t.res(r.set_lods(m, &lods_of(&levels, false)), "set_lods")?;
+        ids.push(t.res(s.add(Instance { mesh: m, material, transform: place(k % PLACES, 0.0, false, 0.4) }), "add")?);
+        bases.push(m);
+    }
+    shot(t, dev, &mut off, &mut r, &mut s, "meshes with levels")?;
+    for id in ids {
+        t.res(s.remove(id), "remove")?;
+    }
+    shot(t, dev, &mut off, &mut r, &mut s, "their instances gone")?;
+    let a = bases[N - 1];
+    t.res(r.set_lods(a, &[]), "set_lods")?;
+    t.res(r.remove_mesh(bases[N - 2]), "remove_mesh")?;
+    let b = t.res(r.add_mesh(&ball(5, 10).data()), "add_mesh")?;
+    let same_slot = b.0 & 0xff_ffff == bases[N - 2].0 & 0xff_ffff;
+    let now = [(a, place(3, 0.0, false, 0.9)), (b, place(12, 0.0, false, 0.9))];
+    for (mesh, transform) in now {
+        t.res(s.add(Instance { mesh, material, transform }), "add")?;
+    }
+    shot(t, dev, &mut off, &mut r, &mut s, "two lists again, without levels")?;
+    let img = shot(t, dev, &mut off, &mut r, &mut s, "two lists again, without levels")?;
+    let mut f = t.res(Scene::new(&r), "Scene::new")?;
+    t.res(apply(&mut f, &set), "settings")?;
+    for (mesh, transform) in now {
+        t.res(f.add(Instance { mesh, material, transform }), "add")?;
+    }
+    shot(t, dev, &mut off, &mut r, &mut f, "a new scene")?;
+    let want = shot(t, dev, &mut off, &mut r, &mut f, "a new scene")?;
+    let (n, m) = diff(&img, &want);
+    let drawn = img.chunks_exact(4).filter(|p| p[..3] != CLEAR8).count();
+    t.ok(n == 0 && drawn > 100 && same_slot && rows(&s) == rows(&f) && sound(&r, &s),
+         &format!("{level}: the levels of {N} meshes made anew, then two of their lists without levels (one in a slot used again: {same_slot}): {n} pixels differ (largest {m}), {drawn} drawn, lists {}",
+                  if rows(&s) == rows(&f) { "as a new scene's" } else { "differ" }));
+    Some(())
+}
