@@ -10,7 +10,38 @@ forscht nur: Sie misst, probiert Entwürfe als Prototypen aus und schlägt die U
 | [Im Speicher](#im-speicher) | was wann im Speicher und auf der Grafikkarte ist: Nachladen, Budgets |
 | [Im Bild](#im-bild) | was GPU und CPU je Bild ausgeben: Verdecken, Zeichnen von der GPU aus, Durchgänge |
 
-<!-- ZUSAMMENFASSUNG -->
+## Zusammenfassung und Vorschlag für die Umsetzung
+
+**Was die drei gefunden haben.**
+
+- **Auf der Platte.** Munster wiegt 4,26 GB, aber nur ein Viertel davon ist Inhalt: Zwei Drittel der Texturbytes sind Kopien (jedes Wrack trägt die
+  Bilder seines Fahrzeugs), 2,0 GB liest das Spiel nie, die Fahrzeugnetze liegen als rohe `f32` mit einer vollen Kopie je Detailstufe da. Mit den hier
+  gemessenen Formaten wöge Munster rund 0,4 GB und die Stadt rund 0,7 GB statt 2,0 GB, ohne langsamer zu laden (das Entpacken verteilt sich auf vier
+  Kerne). Nebenbei gefunden und behoben: Boxer, Skyranger, Gepard, Dachs und Bradley luden ihre Tarnfarbe in einem Viertel der Größe.
+- **Im Speicher.** Die „privaten Bytes" sind fast ganz die Grafikkarte: Windows legt für jeden Speicher der Karte einen gleich großen Bereich im Prozess an.
+  Das Spiel selbst hält in der Stadt 0,25 GB, beim Gehen wachsen sie aber auf 0,8 GB und kommen nicht zurück (ein Fehler, Ursache offen). Munster hält
+  2,8 GB auf der Karte, 1,5 GB davon zeichnet es nie (Wracks, Dinge der Stadt, doppelt reservierter Platz). Ohne sie und mit Texturen nur in der
+  Auflösung, die man gerade sieht: 1,0 GB auf der Karte, 1,45 GB privat, im Bild kein Unterschied.
+- **Im Bild.** Die Stadt beim Gehen 6,3 ms je Bild (die Häuser 40 %, die drei Schattenstufen 21 %, die festen Durchgänge über das ganze Bild 1,6 bis
+  1,9 ms), die Heide am Boden 8,6 ms (Pflanzen 3,4 ms mit Schatten, Baum-Stellvertreter 0,85 ms). Die Schattenstufen im Takt 1, 2, 4 gezeichnet sparen
+  0,25 bis 0,5 ms bei gleichem Bild. Bei zehnfachem Detail wären es etwa 11 bis 12 ms: zuerst brechen die Schatten ein.
+
+**Vorschlag: Welle L2, Umsetzen (drei Agenten, je ein Bereich wie in L1).** Erst das, was viel bringt und wenig wagt:
+
+| | a Platte | b Speicher | c Bild |
+| --- | --- | --- | --- |
+| Stücke | P1 jedes Bild einmal nach Inhalt, nur die Stufen, die das Spiel nimmt, keine PNG-Reste; P2 Netzformat v3 (v2 mit Detailstufen über den Ecken der vollen Stufe); P3 die Lader darauf, Munster neu gebacken; P4 Zstandard in KTX2; P5 schnellere Entpacker | R1 schlankes Munster (Wracks bei Bedarf); R9 der wachsende Speicher der Stadt; R3 Budget der Karte, fester Ring zum Hochladen; R2 Texturen der Modelle in der Auflösung, die man sieht; R4 Texturen über Griffe in festen Pools; R6 dasselbe für die Stadt | Z1 das Messwerkzeug bleibt; Z2 Schattenstufen im Takt; Z4 Pflanzen nah gröber, ihre Schatten nur in der ersten Stufe; Z3 Baum-Stellvertreter mit Vorab-Tiefe; Z7 feste Durchgänge nur, wo sie etwas tun; Z8 die Vorbereitung auf der CPU |
+| geschätzt | 26 h | 20 h | 30 h |
+| danach | Munster unter 0,4 GB, Stadt um 0,7 GB auf der Platte | beide Welten unter 1,5 GB privat | Stadt beim Gehen um 5 ms, Heide um 5,5 ms (geschätzt) |
+
+**Danach, eigene Welle L3 mit eigenem Ja**: ein Ladesystem für Zellen, Modelle, Texturen und Netze mit einer Liste nach Wichtigkeit (R5, R7, R8), ein
+Paket je Welt (P6), Schatten mit Gedächtnis (Z5), Cluster, die die Grafikkarte selbst aussortiert (Z6, die Grundlage für Spiel 3), ASTC als ein Format
+für alle Ziele (P7), glTF-Austausch (P9), Stufengrößen nach Dichte (P8).
+
+**Was ich ohne Rückfrage so entscheiden würde**: Texturen in einem gemeinsamen Ordner nach Inhalt; als Ziel der eigene Speicher höchstens 0,5 GB und die
+Karte nach Klasse (Hoch 2,0 GB, Mittel 0,9 GB, Handy und Browser 0,45 GB); ASTC oder Basis Universal erst in L3. **Was der Nutzer entscheidet**: ob ferne
+Schatten bewegter Dinge ein bis drei Bilder nachhinken dürfen (Z2), ob die Heide aus der Nähe etwas gröber werden darf (Z4), ob Wracks ein paar Bilder
+später erscheinen dürfen, hinter Feuer und Rauch (R1).
 
 ## Auf der Platte
 
