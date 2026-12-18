@@ -9,8 +9,8 @@ let _defs = [
   ["waffe_sand_kunststoff", {texture: "paint", color: "#85724c", tile: 0.30, wear: 0.08, seed: 505}],    // ihre Schäfte
   ["waffe_griff", {texture: "rubber", color: "#262724", tile: 0.25, wear: 0.05, seed: 506}],             // Griffe: geriffelt
   ["waffe_sand_griff", {texture: "rubber", color: "#7c6a47", tile: 0.25, wear: 0.05, seed: 507}],
-  ["waffe_oliv", {texture: "armor_paint", color: "#4f5636", tile: 1.2, wear: 0.10, seed: 508}],          // Rohre: Panzerfaust, Stinger
-  ["waffe_gruen", {texture: "armor_paint", color: "#3b4130", tile: 1.0, wear: 0.08, seed: 509}],         // Gefechtskopf, Griffstücke, Lenkflugkörper
+  ["waffe_oliv", {texture: "armor_paint", color: "#4f5636", tile: 1.2, wear: 0.04, seed: 508}],          // Rohre: Panzerfaust, Stinger
+  ["waffe_gruen", {texture: "armor_paint", color: "#3b4130", tile: 1.0, wear: 0.04, seed: 509}],         // Gefechtskopf, Griffstücke, Lenkflugkörper
   ["waffe_rauch", {texture: "paint", color: "#3e3a31", tile: 0.30, wear: 0.05, seed: 510}],              // die rauchbraunen Magazine des G36
   ["waffe_messing", {texture: "brass", color: "#c79a4a", tile: 0.10, wear: 0.20, seed: 511}],
   ["waffe_kupfer", {texture: "brass", color: "#9b6141", tile: 0.10, wear: 0.20, seed: 512}],
