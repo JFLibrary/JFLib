@@ -11,6 +11,8 @@
 //        --stand: at the end a file that says what the world is made of now (lib/game's WorldState), for a running game that
 //        watches it.
 //        --summe: "zellen checksum=" as --zellen prints it (every byte of the world read again)
+//        --ktx2-zstd N: (L2, docs/ENGINE_LEISTUNG.md "Umsetzung L2: Platte, Teil 1") the textures written packed with Zstandard at level
+//        N (KTX2 scheme 2); a texture there is right when its texels are the piece's, packed or not
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -165,19 +167,41 @@ fn build(dir: &str, args: &[String]) -> Result<(), String> {
     // ---- the files: the textures, the cells, the sources, the pack
     let mut fs = Files::default();
     let mut stand = WorldState::default();
-    for t in &files {
-        let p = format!("{dir}/{}", texture_path(&t.name));
+    let zstd: Option<i32> = match arg(args, "--ktx2-zstd") {
+        Some(z) => Some(z.parse().map_err(|_| "--ktx2-zstd N: eine Stufe 1 bis 22")?),
+        None => None,
+    };
+    // ((L2) a packed texture is compared by its texels: unpacked and written plain it is the piece's file; it is right only when it is
+    // packed as asked.  Checked, and packed where it is not right, on all cores)
+    fn right(f: Vec<u8>, t: &Tex, zstd: bool) -> bool {
+        let packed = f.get(44..48) == Some(&[2, 0, 0, 0][..]);
+        let b = if packed { render3d::ktx2::Ktx2::read(&f).ok().and_then(|k| k.write()).unwrap_or_default() } else { f };
+        packed == zstd && b.len() as u64 == t.len && fnv(&b) == t.fnv && crate::geodatei::hex(&crypto::sha2::sha256(&b)) == t.sha
+    }
+    let (alle, wo) = (alloc::sync::Arc::new(files.clone()), alloc::sync::Arc::new(String::from(dir)));
+    let neu = crate::umgebung::auf_allen_kernen(files.len(), move |k| -> Result<Option<Vec<u8>>, String> {
+        let t = &alle[k];
+        let p = format!("{wo}/{}", texture_path(&t.name));
         // (its hash as quellen.txt beside the world says it is compared with the file, not believed)
-        let there = plat::fs::stat(&p).is_some_and(|m| m.size == t.len) && plat::read_file(&p).is_some_and(|b| fnv(&b) == t.fnv && crate::geodatei::hex(&crypto::sha2::sha256(&b)) == t.sha);
-        if there {
-            fs.gleich += 1;
-        } else {
-            let b = read(&t.file)?;
-            if b.len() as u64 != t.len || fnv(&b) != t.fnv {
-                return Err(format!("{} ist nicht die Textur, mit der die Zelle gebacken wurde", t.file));
+        if (zstd.is_some() || plat::fs::stat(&p).is_some_and(|m| m.size == t.len)) && plat::read_file(&p).is_some_and(|f| right(f, t, zstd.is_some())) {
+            return Ok(None);
+        }
+        let b = read(&t.file)?;
+        if b.len() as u64 != t.len || fnv(&b) != t.fnv {
+            return Err(format!("{} ist nicht die Textur, mit der die Zelle gebacken wurde", t.file));
+        }
+        Ok(Some(match zstd {
+            Some(z) => render3d::ktx2::Ktx2::read(&b).ok().and_then(|k| k.write_zstd(z)).ok_or_else(|| format!("{}: lässt sich nicht packen", t.file))?,
+            None => b,
+        }))
+    });
+    for (t, b) in files.iter().zip(neu) {
+        match b? {
+            None => fs.gleich += 1,
+            Some(b) => {
+                write_whole(&format!("{dir}/{}", texture_path(&t.name)), &b)?;
+                fs.neu += 1;
             }
-            write_whole(&p, &b)?;
-            fs.neu += 1;
         }
         stand.textures.insert(t.name.clone(), t.fnv);
     }

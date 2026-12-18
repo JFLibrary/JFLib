@@ -389,6 +389,92 @@ fn zstd_run(t: &mut T) {
         }
     }
     t.check("zstd mutated frames", sound);
+    zstd_wide_run(t);
+}
+
+/// whether a frame has a compressed block whose literals take a 5-byte header (Size_Format 3)
+/// with a compressed size of 1024 or more: the header's 40 bits are then all in use
+fn wide_literals(f: &[u8]) -> bool {
+    let Some(&fhd) = f.get(4) else { return false };
+    let fcs = [usize::from(fhd & 0x20 != 0), 2, 4, 8][(fhd >> 6) as usize];
+    let mut p = 5 + usize::from(fhd & 0x20 == 0) + [0, 1, 2, 4][(fhd & 3) as usize] + fcs;
+    while let Some(b) = f.get(p..p + 3) {
+        let h = u32::from_le_bytes([b[0], b[1], b[2], 0]);
+        let (ty, size) = ((h >> 1) & 3, (h >> 3) as usize);
+        if let Some(l) = f.get(p + 3..p + 8).filter(|_| ty == 2) {
+            let v = l.iter().rev().fold(0u64, |a, &x| a << 8 | x as u64);
+            if v & 3 >= 2 && (v >> 2) & 3 == 3 && v >> 22 >= 1024 {
+                return true;
+            }
+        }
+        if h & 1 != 0 {
+            break;
+        }
+        p += 3 + if ty == 1 { 1 } else { size };
+    }
+    false
+}
+
+/// a frame of one compressed block of literals only: `lits` (0 and 1, a multiple of 4 from 256
+/// to 65 791) in four Huffman streams of one bit per literal (symbol 0 of weight 1, symbol 1's
+/// implied), behind a literals header of 5 bytes (Size_Format 3)
+fn wide_frame(lits: &[u8]) -> Vec<u8> {
+    let n = lits.len();
+    let mut body = alloc::vec![128u8, 0x10]; // the tree: one weight given directly
+    let streams: Vec<Vec<u8>> = lits
+        .chunks(n / 4)
+        .map(|s| {
+            // read backwards from the end marker: the first literal is the bit just below it
+            let mut b = alloc::vec![0u8; s.len() / 8 + 1];
+            for (k, &x) in s.iter().enumerate() {
+                let bit = s.len() - 1 - k;
+                b[bit / 8] |= (x & 1) << (bit % 8);
+            }
+            b[s.len() / 8] |= 1 << (s.len() % 8);
+            b
+        })
+        .collect();
+    for s in &streams[..3] {
+        body.extend_from_slice(&(s.len() as u16).to_le_bytes());
+    }
+    for s in &streams {
+        body.extend_from_slice(s);
+    }
+    let h = 2 | 3 << 2 | (n as u64) << 4 | (body.len() as u64) << 22;
+    let mut block = h.to_le_bytes()[..5].to_vec();
+    block.extend_from_slice(&body);
+    block.push(0); // no sequences
+    let mut f = alloc::vec![0x28, 0xB5, 0x2F, 0xFD, 0x60]; // single segment, content size in 2 bytes
+    f.extend_from_slice(&((n - 256) as u16).to_le_bytes());
+    let bh = 1 | 2 << 1 | (block.len() as u32) << 3; // the last block, compressed
+    f.extend_from_slice(&bh.to_le_bytes()[..3]);
+    f.extend_from_slice(&block);
+    f
+}
+
+/// literals behind a 5-byte header (more than 16 KiB of them in a block): its 40 bits were read
+/// into a usize, on 32-bit targets (wasm32) the compressed size lost its upper bits and such
+/// frames did not decode
+fn zstd_wide_run(t: &mut T) {
+    use compress::stream::{Decode, Status};
+    let mut r = Rng(0x0DDB_A11C_AFE5_EED5);
+    let lits: Vec<u8> = (0..40_000).map(|_| (r.next() >> 33) as u8 & 1).collect();
+    let f = wide_frame(&lits);
+    t.check("zstd literals with a 5-byte header: the frame made by hand has one", wide_literals(&f));
+    t.check("zstd literals with a 5-byte header: decompress", zstd::decompress(&f, lits.len()).as_deref() == Some(&lits[..]));
+    let mut o = alloc::vec![0u8; lits.len()];
+    let s = zstd::Decoder::new().decode(&f, &mut o);
+    t.check("zstd literals with a 5-byte header: Decoder", s.is_ok_and(|s| s.status == Status::End && o[..s.written] == lits[..]));
+    // the same from compress(): few matches, many literals of 16 values (Huffman, 4 bits each)
+    let data: Vec<u8> = (0..300_000).map(|_| b'a' + (r.next() >> 40) as u8 % 16).collect();
+    for level in [1, 3, 9] {
+        let c = zstd::compress(&data, level);
+        t.check(&alloc::format!("zstd level {level}: compress writes literals with a 5-byte header"), wide_literals(&c));
+        let mut o = alloc::vec![0u8; data.len()];
+        let s = zstd::Decoder::new().decode(&c, &mut o);
+        let back = zstd::decompress(&c, data.len()).as_deref() == Some(&data[..]) && s.is_ok_and(|s| s.status == Status::End && o[..s.written] == data[..]);
+        t.check(&alloc::format!("zstd level {level}: literals with a 5-byte header back (decompress, Decoder)"), back);
+    }
 }
 
 /// --zstd c IN OUT [LEVEL [DICT]] | d IN OUT [DICT] | train DICT MAXSIZE FILE...: compress or

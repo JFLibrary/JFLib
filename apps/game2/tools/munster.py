@@ -9,7 +9,9 @@ Each model: its glTF (modeltool) and its pictures as textures that go onto the G
 names in modelle_munster.txt (none: all of them; --neu: those that are not baked yet).  A vehicle is then made small and quick to read: the
 game works its groups and their levels out once (game2 --modell-fertig -> fertig.bin), of the glTF only the materials stay, and the textures
 lose the sizes the game does not take (--nur-kleiner: only this, for models that are there).  A tree of the heath gets its far pictures worked
-out (fern.bin).  All of it takes about an hour; --link: only the link.
+out (fern.bin).  (L2) Last, every texture goes once by its content into AUS/texturen, cut to the size the game takes and packed with
+Zstandard, the glTF files lose the pictures they carried besides (tools/teilen.py, modeltool --bilder-teilen).  All of it takes about an
+hour; --link: only the link.
 
 --skripte: the window scripts of tests/munster against what is baked (they need it and a baked town or quarter, so the suite does not run them).
 """
@@ -21,9 +23,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+from teilen import LEER, teilen
+
 ROOT = Path(__file__).resolve().parents[3]
-# a picture of one texel: the glTF's pictures lie beside it as textures
-LEER = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63606060000000040001f61738550000000049454e44ae426082")
 
 
 def arg(name, default):
@@ -36,41 +38,12 @@ def glb(p):
     return json.loads(b[20:20 + n])
 
 
-def halbieren(p):
-    """a KTX2 file without its largest level (the levels lie from the smallest to the largest)"""
-    b = bytearray(p.read_bytes())
-    w, h, _, _, _, n = struct.unpack("<6I", b[20:44])
-    if n < 2:
-        return
-    stufen = [struct.unpack("<3Q", b[80 + 24 * i:104 + 24 * i]) for i in range(n)]
-    ende = stufen[0][0]
-    assert ende == max(s[0] for s in stufen), p
-    struct.pack_into("<2I", b, 20, w // 2, max(h // 2, 1))
-    struct.pack_into("<I", b, 40, n - 1)
-    for i, s in enumerate(stufen[1:]):
-        struct.pack_into("<3Q", b, 80 + 24 * i, *s)
-    b[80 + 24 * (n - 1):80 + 24 * n] = bytes(24)
-    p.write_bytes(b[:ende])
-
-
 def kleiner(ziel):
     """of a vehicle's model what the game reads"""
     j = glb(ziel / "model.glb")
     if "meshes" not in j or not (ziel / "fertig.bin").exists():
         return
-    # (the game takes 1024 texels for a camouflage or a coat of paint, 512 for the rest: fuhrpark.rs)
-    gross = set()
-    for m in j["materials"]:
-        if m["name"].endswith(("_tarn", "_lack")):
-            q = m.get("pbrMetallicRoughness", {})
-            for t in (q.get("baseColorTexture"), q.get("metallicRoughnessTexture"), m.get("normalTexture")):
-                if t:
-                    gross.add(j["textures"][t["index"]]["source"])
-    for p in (ziel / "bilder").glob("*.ktx2"):
-        w = struct.unpack("<I", p.read_bytes()[20:24])[0]
-        while w > (1024 if int(p.name.split("_")[0]) in gross else 512):
-            halbieren(p)
-            w //= 2
+    # ((L2) the textures lose the sizes the game does not take with all the others' at the end: teilen.py)
     neu = {k: j[k] for k in ("asset", "materials", "textures", "samplers", "extensionsUsed") if k in j}
     neu["images"] = [{"bufferView": 0, "mimeType": "image/png", "name": i.get("name", "")} for i in j["images"]]
     neu["bufferViews"] = [{"buffer": 0, "byteOffset": 0, "byteLength": len(LEER)}]
@@ -126,6 +99,8 @@ def main():
         return link(aus)
     zeilen = (ROOT / "apps/game2/content/modelle_munster.txt").read_text(encoding="utf-8").splitlines()
     namen = {z.split()[0] for z in zeilen if len(z.split()) > 1}
+    # (the ground first: game2 --modell-fertig finds the training area by it, and a bake into an empty folder stopped at the first vehicle)
+    zeilen.sort(key=lambda z: not z.startswith("munster_boden "))
     for zeile in zeilen:
         w = zeile.split()
         if len(w) < 2 or w[0].startswith("#") or nur and not w[0].startswith(tuple(nur)):
@@ -148,12 +123,15 @@ def main():
         if fahrzeug and "meshes" in glb(ziel / "model.glb"):
             subprocess.run([spiel, "--modell-fertig", name, "--munster", aus], check=True, stdout=subprocess.DEVNULL)
             kleiner(ziel)
-        if name.startswith(("munster_kiefer", "munster_birke", "munster_wacholder")):
+        # (its far pictures from the glTF's own pictures: not once these are gone, teilen.py)
+        if name.startswith(("munster_kiefer", "munster_birke", "munster_wacholder")) and not ((ziel / "fern.bin").exists() and "--nur-kleiner" in sys.argv):
             subprocess.run([spiel, "--modell-fertig", name, "--munster", aus], check=True, stdout=subprocess.DEVNULL)
         # (the pictures lie in the glTF and as textures besides)
         if (ziel / "tex").exists():
             shutil.rmtree(ziel / "tex")
         print(f"{name}: {sum(p.stat().st_size for p in ziel.rglob('*') if p.is_file()) / 1e6:.1f} MB", flush=True)
+    teilen(aus, exe, munster=True)
+    print(f"{aus}: {sum(p.stat().st_size for p in aus.rglob('*') if p.is_file()) / 1e9:.2f} GB", flush=True)
     link(aus)
 
 

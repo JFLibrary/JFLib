@@ -416,6 +416,112 @@ Speicher" und „Im Bild" entscheiden; P9 unabhängig, wenn Austausch gebraucht 
   `Documents\JFLib-wip-archiv\l1-platte` (`inventar.py`, `listen.py`, `kalt.py`, `dichte.py`, `netz_alle.tsv`, `tex_alle.tsv`,
   `uni.tsv`, `platte_leopard.png`, `uni_*.png`).
 
+### Umsetzung L2: Platte, Teil 1
+
+Agent „platte" der Welle L2, Zweig `claude/l2-platte` (Basis `cdb3fefaa`), die Stücke P1 und P4. Die Vorgabe des Nutzers: Nichts davon darf
+das Bild sichtbar ändern. Alles hier ist verlustfrei; was wegfällt, sind Kopien, Stufen, die das Spiel nie liest, und Bilder, die es
+überspringt.
+
+**Was sich geändert hat.**
+
+- **Jede Textur einmal (P1).** Der letzte Schritt von `munster.py` und `welt.py` (`apps/game2/tools/teilen.py`, darin `modeltool
+  --bilder-teilen`) legt jede Textur, die die `bilder/liste.txt` der Modelle nennen, einmal nach ihrem Inhalt in `WELT/texturen/HASH.ktx2`
+  (zwei xxHash64 über die ungepackte Datei); die Zeile der Liste wird zu `0_farbe.ktx2 ../../texturen/HASH.ktx2`. Wracks teilen die
+  Texturen ihres Fahrzeugs dadurch von selbst. Das Spiel liest die Listen so (`welt.rs` `bild_datei`); eine Zeile ohne Ziel ist ein Bake
+  von vorher und liest sich wie bisher: **alte Bakes laden weiter** (geprüft: `game2 --test munster,panzer,jet` auf dem alten Munster grün).
+- **Nur die Stufen, die das Spiel nimmt.** Für Munster rechnet `teilen.py` aus den Werkstoffen der glTF-Dateien die Größe, die
+  `fuhrpark.rs` (`Vorrat::texturen`) und `bild_munster.rs` nehmen (der Boden 1024, der Rest der Karte 512, Tarnung und Lack der Fahrzeuge
+  1024, alles andere an ihnen 512, ORM je die Hälfte), und schneidet die Stufen darüber ab. Die Regeln stehen damit an zwei Stellen; der
+  Kommentar in `teilen.py` sagt, mit welchen sie Schritt halten müssen. Die Modelle der Stadt behalten alle Stufen (die Werkstatt und
+  die Figur gehen ganz auf die Karte; die Regeln des Verkehrs zu spiegeln lohnte die paar MB nicht). `munster.py` halbiert die
+  Texturen nicht mehr selbst (seine Größen waren nicht die des Spiels).
+- **Keine Bilder in den `model.glb`, keine PNG-Reste.** Die eingebetteten PNG werden durch ein Texel ersetzt, Netze und Werkstoffe
+  bleiben (Munster: 230 MB weniger, die Stadt mit den PNG in `tex/`: 287 MB). Das Spiel lädt diese Dateien ohnehin ohne ihre Bilder,
+  wo es Texturen daneben gibt.
+- **Zstandard in KTX2 (P4).** `render3d::ktx2`: `Ktx2::write_zstd(stufe)` packt jede Stufe als eigenen Zstandard-Strom
+  (Superkompression Schema 2, die Stufen ohne Füllbytes hintereinander, keine globalen Daten, der Deskriptor wie vorher), `Ktx2::read`
+  liest beides; ungepackte Dateien lesen sich wie bisher. Gepackt wird mit Stufe 19 (Munster 714 → 305 MB Texturen, 20 s auf 24 Kernen).
+  Die Zellen der Stadt bekommen ihre Texturen gepackt aus `modeltool --fuegen --ktx2-zstd 19` (eine Textur dort gilt als richtig, wenn
+  ihre Texel die des Stücks sind und sie gepackt ist, wie verlangt).
+- **Entpacken auf Threads.** Der Zstandard-Decoder von `lib/compress` schafft rund 230 MB/s auf einem Kern; auf dem Hauptthread
+  hätte das Munster um 2,5 s verlangsamt. Ein `Lader` liest darum die Texturen der Werkstoffe, die kein Modell vor ihm hatte, auf seinem
+  Thread mit (`Fertig::bilder`), `Vorrat::texturen` den Rest eines Dokuments auf einmal (`welt::bilder_in`, bis zu 16 Threads), Werkstatt
+  und Figur der Stadt vor dem Hochladen (`Welt::bilder_vorab`). Die Reihenfolge des Hochladens bleibt dieselbe; die Zellen der Stadt
+  entpacken wie bisher auf den Threads des Streamers.
+
+**Auf der Platte** (`du`, Dateien gezählt):
+
+| | heute | P1 (einmal, gestutzt, ohne PNG) | P1 + P4 (Zstandard) |
+| --- | ---: | ---: | ---: |
+| Munster | 4,26 GB, 4 675 Dateien | 1,67 GB, 1 921 Dateien | **1,26 GB** (−70 %), 1 921 Dateien |
+| davon Texturen | 3,08 GB in 4 194 Dateien | 0,71 GB in 1 440 | 0,31 GB |
+| was das Spiel von Munster liest | 2,23 GB in 1 610 Dateien | 1,61 GB in 1 600 | 1,22 GB in 1 600 (davon 0,88 GB `fertig.bin`) |
+| Stadt | 1,99 GB, 2 031 Dateien | 1,36 GB, 1 377 Dateien | **0,68 GB** (−66 %), 1 377 Dateien |
+| davon Texturen der Zellen | 0,77 GB | 0,77 GB | 0,25 GB |
+
+Was in Munster jetzt noch wiegt, sind die `fertig.bin` (0,88 GB, rohe `f32`, Detailstufen als volle Kopien): das ist P2/P3.
+
+**Laden, warm** (Release, je drei Läufe abwechselnd, Median; Munster: `game2 --munster-bilder --nur 01_heide`, „bereit nach"; die Stadt:
+`game2 --speicher`, „geladen am Markt"):
+
+| | heute | P1 | P1 + P4 |
+| --- | ---: | ---: | ---: |
+| Munster bereit | 3,9 s (CPU 12,3 s) | 3,3 s (CPU 12,9 s) | **3,4 s** (CPU 16,4 s) |
+| davon die Fahrzeuge und Wracks | 1,25 s | 0,9 s | 0,95 s |
+| Stadt geladen am Markt | 1,8 s (CPU 6,5 s) | | **1,96 s** (CPU 8,8 s) |
+| davon Gerät, Modelle, ihre Texturen | 1,07 s | | 1,2 s |
+
+Munster lädt schneller als heute (weniger Dateien, die Texturen entpackt neben dem Hauptthread). **Die Stadt lädt warm um 0,1 bis
+0,15 s langsamer**: Sie wartet auf die 57 Texturen der Werkstatt (35 davon 2048²), und mehr Threads (16 statt 8) brachten nichts Messbares.
+Das behebt der schnellere Decoder (P5, Ziel ≥ 800 MB/s), nicht mehr Threads. Die CPU-Zeit wächst um 2 bis 4 s, alle auf Nebenthreads.
+
+**Laden, kalt** (die Dateien, die das Spiel liest, am Datei-Cache vorbei gelesen, `kalt.py` aus L1, vier Threads / einer):
+
+| | heute | P1 + P4 |
+| --- | ---: | ---: |
+| Munster | 0,67 / 1,27 s (2,23 GB) | 0,45 / 0,91 s (1,22 GB) |
+| Stadt | 0,56 / 1,10 s (1,84 GB) | 0,26 / 0,58 s (0,68 GB) |
+
+Auf dieser NVMe hebt das kalte Lesen in der Stadt die 0,15 s des Entpackens etwa auf; auf einer SATA-SSD, einer Festplatte, einem Handy
+oder über das Netz gewinnt das neue Format klar.
+
+**Auf der Grafikkarte**: gleich. Munster lädt 635,5 + 53,5 MB Texturen wie vorher, die Stadt 973 MB. Kopien wurden nicht doppelt
+hochgeladen: der `Vorrat` teilt Werkstoffe schon nach ihrem Namen, und nur 10 Dateien (1 MB) nehmen Werkstoffe verschiedenen Namens. Was
+L1 „Im Speicher" an doppelt Gehaltenem fand, sind Wracks und reservierter Platz (R1, R3), nicht Texturen.
+
+**Der Beweis, dass sich das Bild nicht ändert.**
+
+- Munster, `game2 --munster-bilder` (alle 270 Bilder: Heide, Hof, Heliport, Bahn, Dorf, Wald, Luftbilder, jedes Fahrzeug außen und von
+  jedem Sitz, Anhänger, Wracks, Krater, Gefecht, Jet): **243 Byte für Byte gleich**, 27 mit 1 bis 22 von 2 073 600 Pixeln anders (größte
+  Abweichung 1 bis 15 von 255). Das ist das eigene Rauschen des Renderers: Zwei Läufe des alten Programms auf dem alten Bake
+  unterscheiden sich in denselben Bildern ebenso (11_dorf, Krater, Jet: 2 bis 25 Pixel, bis 7), und dieselbe Auswahl mit beiden
+  Programmen hintereinander gibt zum Beispiel 01_heide, 03_hof und alle Leopard- und Boxer-Bilder Byte für Byte gleich.
+- Die Stadt, `game2 --ansichten` (16 Orte, morgens und abends): **alle 32 Bilder Byte für Byte gleich** (altes Programm, alter Bake gegen
+  neues Programm, neuer Bake; ebenso zwei Läufe des alten). Nur der jeweils erste Lauf eines Programms auf einem Bake weicht ab, beim alten
+  wie beim neuen, an fast allen Pixeln um einige Stufen (Ursache nicht untersucht; vermutlich der Shader-Cache des Treibers).
+- `game2 --sums` mit der Stadt: `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `welt=c403816dac1bf0a1`, `werkbank=7ebf31e3e8d20e67`,
+  gleich mit altem und neuem Bake und Programm. Das Viertel ist in diesem Arbeitsordner nicht gebacken. `game2 --test munster,panzer,jet`:
+  12 814 Prüfungen bestanden, auf dem neuen und dem alten Munster, unter Windows und Linux (WSL; dort auch `--sums` gleich).
+  render3dtest `compressed` (mit den neuen Fällen für Zstandard) grün; die Bibliothek für alle vier Ziele mit und ohne `std` geprüft. `zellen checksum` in `welt.txt` ändert sich mit den gepackten Dateien
+  (sie ist eine Summe über die Bytes der Dateien).
+
+**Nicht gemacht, offen.**
+
+- Die Größe der Werkstoffe steht jetzt in `fuhrpark.rs` und in `teilen.py`. Ändert jemand die Regeln im Spiel, ohne `teilen.py`
+  nachzuziehen, und backt nicht neu, nimmt das Spiel höchstens, was die Datei hat (das Bild wird dann unschärfer, nicht falsch). P8
+  (Größe nach Dichte) sollte die Größe im Backen festlegen und das Spiel sie aus der Datei nehmen lassen.
+- Munster ist nicht neu gebacken worden: Der umgestellte Stand ist der alte Bake, durch `teilen.py` geführt (dieselben Schritte, die
+  `munster.py` am Ende tut). Ein voller Bake (eine Stunde) und ein voller Bake der Stadt (`--ktx2-zstd` im Zusammenfügen) stehen aus.
+- Was P2 bräuchte (nicht begonnen): das Netzformat v3 in `lib/game` neben `QMSH` v2, die Gruppen eines Modells und die Detailstufen als
+  Indizes über den Ecken der vollen Stufe (alle 4 277 Stufen teilen ihre Ecken, L1); `fertig_schreiben`/`fertig_lesen` in `fuhrpark.rs`
+  ersetzt durch den Kodierer in `modeltool` und den Dekodierer in `lib/game`; das Dekodieren auf den Threads des `Lader`s, wie jetzt die
+  Texturen. Danach wöge Munster rund 0,45 GB.
+
+**Werkzeuge**: `python apps/game2/tools/teilen.py WELT [--munster] [--zstd 19|0]` stellt einen Bake von vorher um; `modeltool
+--bilder-teilen`, `modeltool --fuegen --ktx2-zstd N`. Messdaten und Bilder: `Documents\JFLib-wip-archiv\l2-platte` (`munster_vorher`,
+`munster_nachher`, `munster_vergleich.txt`, `stadt_vorher`, `stadt_nachher`: die ersten Läufe; `stadt_alt_lauf2`, `stadt_neu_lauf2`: die
+Byte für Byte gleichen; `laden_*.txt`).
+
 ## Im Speicher
 
 Agent „laden“, Zweig `claude/l1-laden` (Basis 97caa6049). Gemessen auf dem Hauptrechner (Ryzen 5 3600, RTX 2070 SUPER mit 8 GB,

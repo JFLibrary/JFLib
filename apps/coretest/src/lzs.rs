@@ -395,6 +395,16 @@ fn zstd_run(t: &mut T, r: &mut R, shapes: &[(&'static str, Vec<u8>)]) {
     tiny.splice(4..6, [0x84u8, 0xF0, 3, 0, 0, 0]);
     let got = dec(&mut zstd::Decoder::new(), &tiny, r, 0, 64);
     t.check("zstd decoder: a huge window over a small content is no limit", got.is_ok_and(|(o, _)| o == b"abc") && zstd::decompress(&tiny, 10).as_deref() == Some(&b"abc"[..]));
+    // a window of 2 GiB under a limit raised to the largest: twice the window wrapped around on
+    // 32-bit targets (wasm32), and dropping the output that was taken panicked at the third block
+    let mut wide = vec![0x28, 0xB5, 0x2F, 0xFD, 0x00, 0xA8]; // no content size, Window_Descriptor 2^31
+    for k in 0..4u32 {
+        wide.extend_from_slice(&(u32::from(k == 3) | 1 << 1 | 128 << 10 << 3).to_le_bytes()[..3]); // RLE, 128 KiB
+        wide.push(b'0' + k as u8);
+    }
+    let got = dec(&mut zstd::Decoder::new().with_window_max(usize::MAX), &wide, r, 0, 64 << 10);
+    let want: Vec<u8> = (0..4u8).flat_map(|k| core::iter::repeat_n(b'0' + k, 128 << 10)).collect();
+    t.check("zstd decoder: a window of 2 GiB under a raised limit", got.is_ok_and(|(o, _)| o == want));
     // frames, skippable frames, single()
     let mut two = zstd::compress(b"erster Teil, ", 3);
     let first = two.len();

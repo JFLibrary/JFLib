@@ -1447,6 +1447,7 @@ dependencies = [
 name = "jflib-render3d"
 version = "0.2.2"
 dependencies = [
+ "jflib-compress",
  "jflib-gfx",
  "jflib-gltf",
  "jflib-gpu",
