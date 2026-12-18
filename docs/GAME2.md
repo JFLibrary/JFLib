@@ -3662,9 +3662,10 @@ build/win/game2.exe --munster-schlacht --sekunden 120  # zählt jetzt auch die K
 Höchstens 160 Brocken flogen zugleich. Ein Gefecht von 120 s (`--munster-schlacht`) macht 30 Krater mit höchstens 48 Brocken in der Luft; sein Takt lag in drei Läufen bei
 3,3 bis 4,2 ms (vorher 4,7 ms, beides unter der Last der anderen Sitzungen).
 
-**Geprüft**: `game2 --test munster` (864 Prüfungen, davon 12 neue: Tiefe, Rand und Haufen des Kraters, die Menge der Erde auf 0,01 m³, die Kollision, zweimal derselbe Krater,
+**Geprüft**: `game2 --test munster` (865 Prüfungen, davon 13 neue: Tiefe, Rand und Haufen des Kraters, die Menge der Erde auf 0,01 m³, die Kollision, zweimal derselbe Krater, keiner jenseits des Rands,
 Leopard und Wolf, Beton, der Schuss durch den Stamm, daneben, die Maschinenkanone, die Sprengung im Wald); einmal gebrochen: ohne die Haufen der Brocken fehlen 1,72 m³ und
-draußen liegt nichts, ohne `Karte::stamm` bleibt der Baum stehen. Dazu `panzer`, `flug`, `jet`, `anhaenger`, `menu`, `spiel` ohne Befund; `--sums` der Stadt unverändert.
+draußen liegt nichts, ohne `Karte::stamm` bleibt der Baum stehen. Dazu `panzer`, `flug`, `jet`, `anhaenger`, `menu`, `spiel` und die acht Fensterskripte (`tools/munster.py --skripte`) ohne Befund; `--sums` der Stadt
+unverändert; unter Linux (WSL) `--test munster` mit denselben Zahlen bis zur sechsten Stelle (5,374881 m³ aus dem Krater von 155 mm).
 
 **Nicht gebaut**: Die Besatzungen kennen keine Krater und fahren auch in einen Bombenkrater; Brocken fliegen durch Fahrzeuge hindurch und bleiben nicht als Klumpen liegen,
 sie werden zu Boden; Krater bleiben nach R (wie Gegrabenes), verwittern nicht und stehen in keinem Spielstand; Häuser, Wracks und Fahrzeuge bekommen keine Rußflecken; die

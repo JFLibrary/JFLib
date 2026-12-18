@@ -1246,7 +1246,8 @@ impl Karte {
     fn krater(&mut self, ort: Vec3, ladung: f64, hoch: f64, nr: u32) {
         let (r0, t0) = krater_mass(ladung);
         let k = clamp(1.0 - (hoch - 0.3) / r0, 0.0, 1.0);
-        if k <= 0.0 {
+        // (beyond the map's edge the land is no grid)
+        if k <= 0.0 || Gelaende::index(ort.x, ort.z).is_none() {
             return;
         }
         let (r, t) = (r0 * sqrt(k), t0 * k);

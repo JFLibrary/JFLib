@@ -147,7 +147,7 @@ impl Krater {
             if self.flecken.iter().any(|f| f.nr == b.nr) {
                 continue;
             }
-            let (mesh, rahmen) = russ_netz(r, g, erde, b)?;
+            let Some((mesh, rahmen)) = russ_netz(r, g, erde, b)? else { continue };
             let inst = s.add(Instance { mesh, material: self.russ, transform: transform(&Iso::at(b.ort), [1.0; 3]) })?;
             self.flecken.push(Fleck { nr: b.nr, mesh, inst, rahmen, neu: false });
         }
@@ -157,7 +157,7 @@ impl Krater {
 
 /// a black place as a mesh about its middle: the places of the grid under it as they lie now (on concrete over the slab), split as the
 /// terrain splits its cells; the picture of soot turned by the place's number
-fn russ_netz(r: &mut Renderer, g: &Gelaende, erde: &Erde, b: &Brand) -> gpu::Result<(MeshId, [usize; 4])> {
+fn russ_netz(r: &mut Renderer, g: &Gelaende, erde: &Erde, b: &Brand) -> gpu::Result<Option<(MeshId, [usize; 4])>> {
     let o = (N - 1) as f64;
     let i = |v: f64| ((v + HALB) / RASTER).clamp(0.0, o) as usize;
     let (x0, x1, z0, z1) = (i(b.ort.x - b.r), (i(b.ort.x + b.r) + 1).min(N - 1), i(b.ort.z - b.r), (i(b.ort.z + b.r) + 1).min(N - 1));
@@ -181,6 +181,9 @@ fn russ_netz(r: &mut Renderer, g: &Gelaende, erde: &Erde, b: &Brand) -> gpu::Res
             ix.extend([a, d, bb, a, c, d]);
         }
     }
+    if ix.is_empty() {
+        return Ok(None);
+    }
     let mut n = vec![Vec3::ZERO; p.len()];
     for t in ix.chunks_exact(3) {
         let [a, bb, c] = [t[0], t[1], t[2]].map(|i| Vec3::from(p[i as usize]));
@@ -190,5 +193,5 @@ fn russ_netz(r: &mut Renderer, g: &Gelaende, erde: &Erde, b: &Brand) -> gpu::Res
         }
     }
     let n: Vec<[f32; 3]> = n.into_iter().map(|v| { let v = v.normalize_or_zero(); [v.x as f32, v.y as f32, v.z as f32] }).collect();
-    Ok((r.add_mesh(&MeshData { positions: &p, normals: &n, uvs: &uv, indices: &ix })?, [x0, z0, x1, z1]))
+    Ok(Some((r.add_mesh(&MeshData { positions: &p, normals: &n, uvs: &uv, indices: &ix })?, [x0, z0, x1, z1])))
 }

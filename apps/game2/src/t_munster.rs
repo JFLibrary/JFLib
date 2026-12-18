@@ -565,7 +565,7 @@ fn krater(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let rest = k.erde.menge() + k.verloren;
     c.check(weg > 0.7 * soll && weg < 1.3 * soll && rest.abs() < 0.01 && k.verloren < 0.02 * weg, || format!("{weg:.2} m³ aus dem Krater (rund {soll:.2}), {dazu:.2} m³ liegen um ihn, {:.3} m³ verloren, {rest:.4} m³ fehlen", k.verloren));
     c.check(flog >= 8 && k.brocken.is_empty() && k.braende.last().is_some_and(|b| b.liegt && !b.beton), || format!("{flog} Brocken flogen, {} sind noch in der Luft", k.brocken.len()));
-    c.note(&format!("Krater von 155 mm: {:.2} m tief, {:.1} m breit, der Rand {rand:.2} m hoch, {flog} Brocken, {weg:.2} m³ ausgehoben, {:.3} m³ verloren", -tief, 2.0 * r, k.verloren));
+    c.note(&format!("Krater von 155 mm: {:.2} m tief, {:.1} m breit, der Rand {rand:.2} m hoch, {flog} Brocken, {weg:.6} m³ ausgehoben, {:.3} m³ verloren", -tief, 2.0 * r, k.verloren));
     // the collision is the new ground
     let mut ab = 0.0f64;
     for i in 0..60 {
@@ -617,6 +617,11 @@ fn krater(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let k = s.karte.as_ref().ok_or("krater")?;
     let nachher: Vec<f64> = (-6..=6).flat_map(|a| (-6..=6).map(move |b| (a, b))).map(|(a, b)| k.hoehe(a as f64, 800.0 + b as f64)).collect();
     c.check(vorher == nachher && k.braende.last().is_some_and(|b| b.nr == 11 && b.beton && b.liegt), || String::from("der Beton hat ein Loch oder keinen schwarzen Fleck"));
+    // beyond the map's edge: nothing
+    let k = s.karte.as_mut().ok_or("krater")?;
+    let x = munster::HALB + 40.0;
+    k.einschlag(&mut s.sim, Vec3::new(x, munster::hoehe_fern(x, 0.0) + 0.1, 0.0), 9.0, 12, true);
+    c.check(k.braende.last().is_some_and(|b| b.nr == 11) && k.brocken.is_empty(), || String::from("ein Krater jenseits des Rands"));
     Ok(())
 }
 
