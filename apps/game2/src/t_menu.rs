@@ -52,6 +52,8 @@ pub fn alle_texte() -> Vec<String> {
     // (wave 5) what the people of the town say
     v.push(String::from(game2_core::passanten::HINWEIS));
     v.extend(game2_core::passanten::SPRUECHE.iter().map(|s| String::from(s.2)));
+    // (military wave 1) the kinds and the ammunition of the weapons' list
+    v.extend(crate::militaer::texte());
     v.sort();
     v.dedup();
     v

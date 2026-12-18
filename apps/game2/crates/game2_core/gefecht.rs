@@ -154,6 +154,8 @@ pub struct Gefecht {
     pub panzer: Vec<Panzer>,
     /// the tank the player is in, or was in last
     pub mein: usize,
+    /// (military wave 1) the side the player took on the military home screen: 0 blue, 1 red
+    pub seite: u8,
     pub geschosse: Vec<Geschoss>,
     pub vorfaelle: Vec<Vorfall>,
     pub meldung: Option<Treffermeldung>,
@@ -226,6 +228,7 @@ impl Gefecht {
             bau,
             panzer: Vec::new(),
             mein: 0,
+            seite: 0,
             geschosse: Vec::new(),
             vorfaelle: Vec::new(),
             meldung: None,
