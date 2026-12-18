@@ -87,11 +87,14 @@ def publisher(meta):
     return pub
 
 
+DEVICE_CAPABILITIES = ("microphone",)        # <DeviceCapability>, after every other element
+
+
 def capabilities(perms):
     """the capabilities of a PERMISSIONS manifest (None: no manifest) -> (names, notes).  A
     full-trust desktop app is not confined by them (they are shown in the Store); runFullTrust
     is always declared, PERMISSIONS stays what plat enforces.  audio.output needs none: playing
-    sound is no capability in MSIX (only recording would be: microphone).  location: the device
+    sound is no capability in MSIX; audio.input is the device capability microphone.  location: the device
     capability, as a Store listing shows it; sensors need none (Windows.Devices.Sensors); gamepad
     needs none: the capability list has nothing for XInput (humaninterfacedevice is the HID API's,
     which plat does not use), and a full-trust app runs outside an AppContainer"""
@@ -108,6 +111,9 @@ def capabilities(perms):
         caps.append("privateNetworkClientServer")         # multicast on the home or work network
     if "audio.output" in keys:
         notes.append("audio.output: keine Fähigkeit nötig (Wiedergabe)")
+    if "audio.input" in keys:
+        caps.append("microphone")
+        notes.append("audio.input: DeviceCapability microphone")
     if "location" in keys:
         notes.append("location: DeviceCapability location (plat liefert unter Windows noch keinen Standort)")
     if "sensors" in keys:
@@ -205,9 +211,10 @@ def appx_manifest(job, style):
             + "    </Application>\n"
             "  </Applications>\n"
             "  <Capabilities>\n"
-            + "".join(f'    <Capability Name="{c}"/>\n' for c in caps)
+            + "".join(f'    <Capability Name="{c}"/>\n' for c in caps if c not in DEVICE_CAPABILITIES)
             + '    <rescap:Capability Name="runFullTrust"/>\n'
-            "  </Capabilities>\n"
+            + "".join(f'    <DeviceCapability Name="{c}"/>\n' for c in caps if c in DEVICE_CAPABILITIES)
+            + "  </Capabilities>\n"
             "</Package>\n")
 
 

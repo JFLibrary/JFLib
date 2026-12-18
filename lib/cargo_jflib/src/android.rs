@@ -147,9 +147,16 @@ fn wants_internet(keys: Option<&[String]>) -> bool {
     keys.is_none_or(|k| k.iter().any(|k| NET_KEYS.contains(&k.as_str())))
 }
 
+/// whether the manifest needs android.permission.RECORD_AUDIO: the app has no PERMISSIONS (it may do everything,
+/// plat::audio::Capture too) or names `audio.input` there.  Without it Android refuses the microphone without a question
+fn wants_microphone(keys: Option<&[String]>) -> bool {
+    keys.is_none_or(|k| k.iter().any(|k| k == "audio.input"))
+}
+
 /// the manifest of an app without android/AndroidManifest.xml: the shared host under the app's id
 /// (PACKAGE app_id=, else org.example.NAME), its display name, the location permission when
-/// PERMISSIONS names `location`, INTERNET when the app may use the network (wants_internet)
+/// PERMISSIONS names `location`, the microphone's when the app may record (wants_microphone), INTERNET when the app may
+/// use the network (wants_internet)
 fn default_manifest(dir: &Path, name: &str, version: &str, icon: bool) -> Result<String, String> {
     let meta = crate::pkgmeta::Meta::read(dir);
     let get = |k: &str| meta.get(k).map(String::from);
@@ -163,6 +170,10 @@ fn default_manifest(dir: &Path, name: &str, version: &str, icon: bool) -> Result
     }
     if keys.as_deref().is_some_and(|k| k.iter().any(|k| k == "location")) {
         perms.push_str("    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />\n    <uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />\n");
+    }
+    if wants_microphone(keys.as_deref()) {
+        // (the permission alone would hide the app from devices without a microphone)
+        perms.push_str("    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />\n    <uses-feature android:name=\"android.hardware.microphone\" android:required=\"false\" />\n");
     }
     Ok(format!(r#"<?xml version="1.0" encoding="utf-8"?>
 <!-- made by cargo jflib android: JFLib's Java host (package org.jflib.gallery) under the app's id.
@@ -207,6 +218,9 @@ fn gaps(manifest: &str, keys: Option<&[String]>) -> Result<(), String> {
     let has = |k: &str| keys.iter().any(|x| x == k);
     if has("location") && !manifest.contains("ACCESS_FINE_LOCATION") && !manifest.contains("ACCESS_COARSE_LOCATION") {
         return Err("PERMISSIONS has `location`: the manifest needs ACCESS_FINE_LOCATION and / or ACCESS_COARSE_LOCATION".to_string());
+    }
+    if has("audio.input") && !manifest.contains("android.permission.RECORD_AUDIO") {
+        return Err("PERMISSIONS has `audio.input`: the manifest needs <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />".to_string());
     }
     if NET_KEYS.iter().any(|k| has(k)) && !manifest.contains("android.permission.INTERNET") {
         return Err("PERMISSIONS has `net.connect`, `net.listen` or `net.mdns`: the manifest needs \
@@ -395,7 +409,7 @@ pub(crate) fn run_cmd(args: &[String]) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{debuggable, gaps, version_code, wants_internet};
+    use super::{debuggable, gaps, version_code, wants_internet, wants_microphone};
 
     // every version its own code, in the versions' order
     #[test]
@@ -433,5 +447,10 @@ mod tests {
         assert!(gaps(with, Some(&keys(&["net.connect"]))).is_ok());
         assert!(gaps("<manifest>", Some(&keys(&["print"]))).is_ok());
         assert!(gaps("<manifest>", None).is_ok());
+        assert!(gaps("<manifest>", Some(&keys(&["audio.input"]))).is_err());
+        assert!(gaps(r#"<uses-permission android:name="android.permission.RECORD_AUDIO" />"#, Some(&keys(&["audio.input"]))).is_ok());
+        // the microphone: an app without PERMISSIONS may record as well, one whose PERMISSIONS leave it out may not
+        assert!(wants_microphone(None) && wants_microphone(Some(&keys(&["fs.user", "audio.input"]))));
+        assert!(!wants_microphone(Some(&keys(&["net.connect"]))) && !wants_microphone(Some(&[])));
     }
 }

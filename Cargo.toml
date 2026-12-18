@@ -81,6 +81,7 @@ members = [
     "lib/img_jp2",
     "lib/img_jbig2",
     "lib/cidmap",
+    "lib/voice",
     "lib/jflib",
     "lib/jflib_build",
     "lib/cargo_jflib",
@@ -175,12 +176,14 @@ members = [
     "apps/gamedemo",
     "apps/modeltool",
     "apps/nettest",
+    "apps/voicetest",
     "apps/game1",
     "apps/game1/crates/game1_core",
     "apps/game1-server",
     "apps/gamecad",
     "apps/game2",
     "apps/game2/crates/game2_core",
+    "apps/voicechat",
 ]
 
 # The one version of the library (rt::VERSION; `build_rs.py release` writes it, docs/VERSIONING.md)
@@ -264,6 +267,7 @@ sheet_io = { package = "jflib-sheet-io", path = "lib/sheet_io", version = "=0.2.
 img_jp2 = { package = "jflib-img-jp2", path = "lib/img_jp2", version = "=0.2.2" }
 img_jbig2 = { package = "jflib-img-jbig2", path = "lib/img_jbig2", version = "=0.2.2" }
 cidmap = { package = "jflib-cidmap", path = "lib/cidmap", version = "=0.2.2" }
+voice = { package = "jflib-voice", path = "lib/voice", version = "=0.2.2" }
 style_winui = { package = "jflib-style-winui", path = "styles/winui", version = "=0.2.2" }
 style_classic = { package = "jflib-style-classic", path = "styles/classic", version = "=0.2.2" }
 style_kde = { package = "jflib-style-kde", path = "styles/kde", version = "=0.2.2" }

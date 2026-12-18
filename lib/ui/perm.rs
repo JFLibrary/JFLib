@@ -173,6 +173,7 @@ fn what(kind: &str) -> &'static str {
         "secrets" => tr("Gespeicherte Kennwörter verwenden"),
         "autostart" => tr("Beim Anmelden starten"),
         "audio.output" => tr("Klänge abspielen"),
+        "audio.input" => tr("Das Mikrofon benutzen"),
         "net.connect" => tr("Eine Netzwerkverbindung aufbauen"),
         "net.listen" => tr("Netzwerkverbindungen annehmen"),
         "net.mdns" => tr("Geräte und Dienste im lokalen Netz finden oder anbieten"),

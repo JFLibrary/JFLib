@@ -5541,12 +5541,13 @@ a page the app changes step by step: `dom_steps.uis`; with `--page css` a page w
 sheet: `css_shots.uis` (light, dark, high contrast, mirrored), `css_scale.uis` (150 %); all with
 `--verify-dirty`).
 
-## 33. Sound: streams, short sounds, the system's sounds
+## 33. Sound: streams, short sounds, the system's sounds, the microphone
 
 [`plat::audio`](../../../lib/plat/audio.rs) plays sound on Windows, Linux, macOS, iOS, Android and in
 the browser: **streams** the app fills
 (a synthesizer, a decoder, a tone generator), **short sounds** from memory or files mixed
-together (`play`, `play_file`), and **the system's own sounds** for events (`sound`). The UI
+together (`play`, `play_file`), and **the system's own sounds** for events (`sound`); and it
+records: **a capture** hears the microphone ([below](#the-microphone)). The UI
 side is `ui.beep(kind)` and `ui.dialog_sound(kind)` ([`ui/sound.rs`](../../../lib/ui/sound.rs)).
 
 ```rust
@@ -5643,7 +5644,7 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
   `dialog_sound` plays only where message dialogs play one (`audio::dialog_sounds()`: Windows,
   Linux desktops; not Android, not the browser). Overrides: `jfgui_SOUND_THEME`,
   `jfgui_EVENT_SOUNDS=0|1`; `jfgui_AUDIO_DRYRUN=1` (or `audio::set_dry_run`) prints
-  `sound: NAME` instead of playing.
+  `sound: NAME` instead of playing, and a capture hears silence instead of the microphone.
 * **Scripts**: headless runs play nothing; `expect sound KIND|none` checks what `ui.beep` /
   `ui.dialog_sound` asked for since the last check (section 12).
 * **Permissions**: an app with a `PERMISSIONS` manifest needs the line `audio.output` for any
@@ -5653,14 +5654,14 @@ if ui.dialog_begin(ID_ASK, "Datei überschreiben?", &open) {
   `ui.dialog_sound` stays silent without a question or a record, also under
   `ask audio.output` until that line is allowed. Only apps that play sound list the right: a
   Flatpak package (`tools/package.py`) reaches the sound server through
-  `--socket=pulseaudio`, which also allows recording, and gets it only with `audio.output`;
+  `--socket=pulseaudio`, one socket for playing and recording, and gets it only with
+  `audio.output` or `audio.input`;
   MSIX, the setup, .deb, .rpm, AppImage and Android need nothing for playing sound.
 * Not there yet: the system sounds on macOS and iOS (their alert sounds are AIFF files; `sound()`
   gives `false` there), the audio session's interruptions on iOS beyond starting a unit again
   that stopped calling back (after 1.5 s), output without a sound server on Linux (raw ALSA),
   choosing an output device,
-  the stream's name in Windows' volume mixer (it names the program), capture (microphone),
-  video.
+  the stream's name in Windows' volume mixer (it names the program), video.
 
 Tests: `apps/audiotest` -- the demo (tone generator, the chime as WAV and Ogg Vorbis, the
 system sounds, a dialog with its sound) and `--test play` (push and fill streams, pause / stop,
@@ -5675,6 +5676,111 @@ AnalyserNode hears the tone through the ring and through posted buffers, `Blocke
 click), `tests/android_audio.py` (an emulator: audioserver plays the app's AAudio track, the
 self-test passes). `plattest --test audio`: WAV formats and damaged files, the ring, the
 resampler, Ogg Vorbis files against their sines, the PulseAudio wire format, the sound theme.
+
+### The microphone
+
+`Capture` ([`audio_capture.rs`](../../../lib/plat/audio_capture.rs)) is the stream turned round: the
+platform's audio thread fills a ring, the app reads from it when it likes.
+
+```rust
+use plat::audio::{Capture, CaptureConfig, CaptureState};
+
+// the default microphone, 16 kHz mono, as speech for a call
+let mut mic = Capture::open(&CaptureConfig { voice: true, ..CaptureConfig::new(16_000, 1) })?;
+// each frame or timer:
+if mic.state() == CaptureState::Denied { /* the user said no: show how to allow it */ }
+let mut buf = [0.0f32; 1600];
+let n = mic.read(&mut buf);                       // whole frames, 0: nothing yet; never blocks
+show_level(mic.level());                          // a meter: 0 ..= 1
+mic.pause(); mic.start();                         // the device stands still meanwhile
+drop(mic);                                        // closes it
+```
+
+* **The microphone is open only while a `Capture` records.** `pause()` and drop stop the device,
+  and the system's own sign for a microphone in use goes out with it. Nothing opens it before the
+  app calls `open`.
+* **The ring** holds half a second at least. What comes while it is full is lost and counted
+  (`overruns()`): an app that was busy calls `clear()` rather than hear the past.
+* **`voice: true`** asks the system to treat the sound as speech for a call where it can: it takes
+  the echo of the loudspeakers out, quietens noise and evens the level (the table says what each
+  system does). Without it the sound comes as the device gives it. JFLib has no echo canceller of
+  its own.
+* **Two questions.** An app with a manifest needs the line `audio.input`
+  ([PERMISSIONS.md](../../../docs/PERMISSIONS.md)); without it `open` gives `AudioError::Denied` and stderr shows
+  `PERMDENY audio.input`. Then the system may ask: the browser, Android, macOS and iOS do, at the
+  first capture. `state()` is `Asking` until the user answers and `Denied` after a no; a new
+  `Capture` tries again (the system may remember the answer and not ask twice). Windows has no
+  question but a switch ("Microphone access" in its settings): off is `Denied` too.
+* **States**: `Starting`, `Asking`, `Running`, `Paused`, `Denied`, `Lost` (no microphone right now;
+  the capture goes on when one appears). No microphone or service when it opens:
+  `AudioError::Unavailable`; `capture_available()` asks beforehand, without opening anything and
+  without a question.
+
+| | How | `voice: true` | Another default microphone |
+|---|---|---|---|
+| Windows | WASAPI shared mode, event-driven | the communications category on the default communications device: what its driver offers (often an echo canceller, not always) | the capture moves to it |
+| Linux | a record stream of the PulseAudio server (pipewire-pulse too); a monitor of an output is never taken by itself, `$PULSE_SOURCE` names a source | the role `phone` and the wish for the server's echo canceller (`filter.want=echo-cancel`: PulseAudio has the module, PipeWire only when its own is set up) | the server moves the stream |
+| Browser | `getUserMedia` and an AudioWorklet (a secure page: https or localhost) | the browser's echo canceller, noise suppression and gain control | the capture moves to it |
+| Android | AAudio, the runtime permission `RECORD_AUDIO` | the preset `VoiceCommunication` | reopened on the new one |
+| macOS | Core Audio's input unit (AUHAL); the bundle needs `NSMicrophoneUsageDescription` (the packagers write it from `audio.input`) | Apple's voice-processing unit | the capture moves to it |
+| iOS | RemoteIO, the audio session in the category PlayAndRecord while a capture is open | Apple's voice-processing unit | the system routes it |
+
+* **Tests never open a microphone.** In a headless run, with `jfgui_AUDIO_DRYRUN=1` and in every
+  script that `build_rs.py test` starts, a capture hears silence. `jfgui_AUDIO_INPUT` names what it
+  hears instead of a device: `silence`, `tone` or `tone:HZ` (a quarter of full scale), the path of a
+  WAV file (also `app://...`; repeated), and the cases an app must handle: `none` (no microphone),
+  `asking`, `denied`.
+* Not there yet: choosing a microphone in the app (the system's default one is taken; Linux
+  `$PULSE_SOURCE`).
+* Several people talking to each other are the next subsection; its `Chat` says when the microphone
+  is needed at all.
+
+Tests: `audiotest --test capture` (fake inputs: the tone at three rates, the ring, pause, the meter,
+the states), `tests/audio_capture_web.mjs` (Chromium's fake device through the real host: the question
+granted and refused, the tone, the closed track; `--engines=firefox` is written but has not run yet), `plattest --test policy` /
+`permask` (refused, asked), `tests/pulse_capture.py` (Linux: the record stream against a PulseAudio
+server the script makes up: the tone, cork, a source that moves, a killed stream, the refusals).
+**No platform's capture has been heard with a real microphone yet; on Windows, Android, macOS and iOS
+it has only been built.**
+
+### Voice chat
+
+[`lib/voice`](../../../lib/voice/README.md) is what lies between the microphone, the connection and the
+loudspeakers when several people talk: `voice::Chat` in each client, `voice::Relay` in the server. Neither
+has I/O or a clock: samples and messages go in and out of plain functions, so any connection carries them.
+
+```rust
+use voice::{Chat, ChatConfig, Everyone, Relay, RelayConfig, Talk};
+
+let mut chat = Chat::new(ChatConfig { talk: Talk::Voice, ..ChatConfig::DEFAULT }); // or Push, Open
+chat.connect(true);                              // connected; true: the connection is encrypted
+// each step: the server's messages, the microphone, what to send, the loudspeakers
+let own = !chat.message(&data, now_ns);          // not the voice chat's: the app's own message
+chat.record(&microphone);                        // 16 kHz, mono (Capture at voice::RATE)
+while let Some(m) = chat.take_out() { /* m.reliable ? send_reliable(&m.data) : send(&m.data) */ }
+chat.play(&mut loudspeakers);                    // 16 kHz, left and right (Stream at voice::RATE)
+for s in chat.speakers() { /* s.peer, s.speaking, s.level: the list in the window */ }
+
+// the server: who is in which room; the rules who hears whom are a trait (Everyone: all of the room)
+let mut relay = Relay::new(RelayConfig::DEFAULT);
+relay.join(conn, peer, room, true);
+relay.message(conn, &data, now_ns, &mut Everyone);
+while let Some(m) = relay.take_out() { /* to m.conn */ }
+```
+
+* **One connection** carries the voices beside the app's own messages and beside the netcode of
+  `lib/game` (`game::net::link::serve_with`, `NetLink::pump_with`): a voice message begins with `V`.
+* **Per speaker**: `set_volume`, `mute`, `place(peer, left, right)` (the gains of `game::audio::gains` for a
+  figure in a game's world) and `set_filter`.
+* **Keep it going on a thread of its own** when people should hear each other while the window is
+  minimized; [`apps/voicechat`](../../../apps/voicechat/README.md) does that, with the whole room in one file
+  ([`room.rs`](../../../apps/voicechat/src/room.rs)).
+* **Only encrypted**: netchan seals what goes over UDP, a WebSocket needs `wss://`; without, neither side
+  sends speech unless both set `allow_plain`. The server passes speech on without decoding or keeping it, but
+  it is not encrypted end to end.
+
+The model, the codec, the wire format, the limits and the measurements are in
+[VOICECHAT.md](../../../docs/VOICECHAT.md) (German). Tests: `apps/voicetest`, with computed speech.
 
 ## 34. App themes and the style at run time
 

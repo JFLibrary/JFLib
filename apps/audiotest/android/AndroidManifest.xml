@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- audiotest on Android: the shared Java host (android/*.java, package org.jflib.gallery) with
-     the app's own package; sound output needs no permission (AAudio, ToneGenerator). -->
+     the app's own package; sound output needs no permission (AAudio, ToneGenerator), the
+     microphone asks the user at the first capture. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.jflib.audiotest" android:versionCode="1" android:versionName="0.1">
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application android:label="Audio-Test" android:icon="@drawable/ic_launcher"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:allowBackup="false" android:extractNativeLibs="false"

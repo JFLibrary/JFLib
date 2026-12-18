@@ -422,8 +422,8 @@ def app_targets(name):
 # do everything (as before).  "ask KEY ARGS [\"reason\"]" asks the user at the first access;
 # agent.confirm / agent.deny name agent actions (patterns) the user confirms / an agent may not run.
 PERM_KEYS_ARGS = ("fs.read", "fs.write", "process", "plugins", "url", "net.connect", "net.listen", "net.mdns")
-PERM_KEYS_FLAG = ("fs.user", "print", "secrets", "autostart", "audio.output", "input.global", "screen.capture",
-                  "location", "sensors", "gamepad")
+PERM_KEYS_FLAG = ("fs.user", "print", "secrets", "autostart", "audio.output", "audio.input", "input.global",
+                  "screen.capture", "location", "sensors", "gamepad")
 PERM_KEYS_AGENT = ("agent.confirm", "agent.deny")                  # agent actions: confirmed / refused
 PERM_KEYS_SANDBOX = ("sandbox",)                                   # OS sandbox: "sandbox [strict]"
 PERM_KEYS_PACKAGE = ("recent",)                                    # only the packages read it (Flatpak)
@@ -590,7 +590,9 @@ PERM_CASES = [
     ("fs.read $PLUGIN/x", "unknown variable $PLUGIN"),
     ('audio.output\nask audio.output "Klänge"', None),
     ("audio.output on", "audio.output takes no arguments"),
-    ("ask audio.input", "audio.input cannot be asked for"),
+    ('audio.input\nask audio.input "Mit den anderen sprechen"', None),
+    ("audio.input on", "audio.input takes no arguments"),
+    ("ask audio.volume", "audio.volume cannot be asked for"),
     ('gamepad\nask gamepad "Mit dem Pad spielen"', None),
     ("gamepad 0", "gamepad takes no arguments"),
     ('net.mdns query\nask net.mdns announce "Dienste im Netz anbieten"', None),
@@ -1675,7 +1677,8 @@ def user_env(name):
 
 def test_desktop_env(monitor=None):
     """section "test-jobs": the real windows of the scripts ("#!lock desktop") leave the user's keyboard alone
-    (jfgui_TEST_NOACTIVATE=1: shown without activation; the Linux programs in WSL get it through WSLENV) and on
+    (jfgui_TEST_NOACTIVATE=1: shown without activation; the Linux programs in WSL get it through WSLENV), no
+    script opens a microphone (jfgui_AUDIO_INPUT: a script's capture hears silence unless it names more), and on
     Windows open on another monitor than the primary one when one is named: --test-monitor N, else
     jfgui_SUITE_MONITOR (the environment, else the user's environment in the registry: a standing choice that
     only this tool reads -- jfgui_TEST_MONITOR itself in the user's environment would move every app's windows),
@@ -1683,13 +1686,16 @@ def test_desktop_env(monitor=None):
     (plat::screen::test_monitor).  WSLg places the Linux windows itself (on the primary monitor) and activates
     them: jfgui_TEST_MONITOR stays on Windows -> the monitor or None"""
     os.environ.setdefault("jfgui_TEST_NOACTIVATE", "1")
+    if not os.environ.get("jfgui_AUDIO_INPUT"):                # (plat::audio::Capture; an empty one would be the device)
+        os.environ["jfgui_AUDIO_INPUT"] = "silence"
     mon = (monitor or os.environ.get("jfgui_SUITE_MONITOR") or user_env("jfgui_SUITE_MONITOR")
            or os.environ.get("jfgui_TEST_MONITOR"))
     if mon:
         os.environ["jfgui_TEST_MONITOR"] = str(mon)
     wsl = [v for v in os.environ.get("WSLENV", "").split(":") if v]
-    if not any(v.split("/")[0] == "jfgui_TEST_NOACTIVATE" for v in wsl):
-        wsl.append("jfgui_TEST_NOACTIVATE")
+    for name in ("jfgui_TEST_NOACTIVATE", "jfgui_AUDIO_INPUT"):
+        if not any(v.split("/")[0] == name for v in wsl):
+            wsl.append(name)
     os.environ["WSLENV"] = ":".join(wsl)
     return mon
 

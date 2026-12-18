@@ -20,6 +20,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - Dock: a floating window dragged by its title bar follows the pointer and shows the drop markers (drawn over the dragged window too); released over a marker or a tab strip its panels dock there, elsewhere it stays where it was moved; a click docks nothing, Esc ends the move (Windows and headless runs; Linux and macOS move it as before). docktest title.uis
 - (JD43) `SEF_POINTS` (shape_edit): a shape whose connection points alone take glue (Visio's GlueType 8); a dynamic end dragged into it shows and takes its nearest connection point instead of the whole shape
 - (JD50) Stencil panel: `SD_DIRTY` (a "*" after the title), a pencil before the title of an `SD_EDITABLE` stencil (`StencilLabels::editing`, `changed` as the description), `StencilPanel::other_kinds` with `StencilEvent::DroppedData` (other drags onto an editable stencil), `StencilEvent::TileKey` (Del, F2, Ctrl+C/X/V/A, Ctrl+Left/Right on a tile); `drag_begin(id, data)` (an internal drag started by a widget with gestures of its own); `SeState::cancel_gesture`
+- The permission page names `audio.input`: "Das Mikrofon benutzen" / "Use the microphone", in all the library's languages
 
 ### Changed
 
