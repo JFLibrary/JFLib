@@ -190,6 +190,10 @@ export class AudioHost {
   endCapture(id) { const mic = this.mics.get(id); this.mics.delete(id); if (mic) this.release(mic); }
 }
 
+/** Samples of the microphone handed to WASM at a time: jfgui_audio_input's buffer holds 65536, and 65520 is a
+ *  multiple of every channel count from 1 to 8 (a chunk of 200 ms at 48 kHz with 8 channels has 76800). */
+const INPUT_PIECE = 65520;
+
 /** The worker's side: the pump between WASM and the worklets. */
 export class WorkerAudio {
   constructor(exports, memory) { this.exports = exports; this.memory = memory; this.streams = new Map(); this.timer = 0; }
@@ -201,10 +205,14 @@ export class WorkerAudio {
     const w = this.exports();
     if (m.type === "audio-in") {
       if (m.port) m.port.onmessage = ({data}) => {
-        const at = w.jfgui_audio_input(m.id, 0, data.length) >>> 0;
-        if (!at) { m.port.close(); return; } // (paused or closed meanwhile)
-        new Float32Array(this.memory().buffer, at, data.length).set(data);
-        w.jfgui_audio_input(m.id, 1, data.length);
+        // in pieces the host's buffer holds (65536 samples): 65520 are whole frames of 1 ..= 8 channels
+        for (let from = 0; from < data.length; from += INPUT_PIECE) {
+          const piece = data.subarray(from, Math.min(from + INPUT_PIECE, data.length));
+          const at = w.jfgui_audio_input(m.id, 0, piece.length) >>> 0;
+          if (!at) { m.port.close(); return; } // (paused or closed meanwhile)
+          new Float32Array(this.memory().buffer, at, piece.length).set(piece);
+          w.jfgui_audio_input(m.id, 1, piece.length);
+        }
       };
       w.jfgui_audio_input?.(m.id, 2, (m.state | (m.rate || 0) << 8) >>> 0);
       return;

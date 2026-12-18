@@ -7,7 +7,8 @@
 //                             suppression and gain control on, else off
 //   kick                      pause() ends the page's track, so that the browser's sign for a microphone in
 //                             use goes out; start() asks for a new one (the browser remembers the user's yes)
-//   jfgui_audio_input(id, what, v)   the host: 0 the buffer for v samples (0: no such capture), 1 they are in it,
+//   jfgui_audio_input(id, what, v)   the host: 0 the buffer for v samples, at most 65536 (0: no such capture), 1 they
+//                             are in it (dropped unless the capture starts or runs),
 //                             2 a state: v's low byte 1 asking, 2 granted (the context's rate above it),
 //                             3 refused, 4 no microphone (the page tries again when a device appears)
 //
@@ -100,6 +101,10 @@ fn host(id: u32, what: u32, v: u32) -> u32 {
             return m.buf.as_ptr() as u32;
         }
         1 => {
+            // (a chunk still under way from a track that ended, or from before the user was asked again, says nothing)
+            if !matches!(core.dev.load(Ordering::Acquire), D_STARTING | D_RUNNING) {
+                return 1;
+            }
             core.dev.store(D_RUNNING, Ordering::Release);
             let n = m.buf.len().min(v as usize);
             m.sink.push(&m.buf[..n], m.rate);
