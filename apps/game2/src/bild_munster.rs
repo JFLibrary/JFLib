@@ -655,8 +655,13 @@ impl Teile {
                 let (x0, z0) = (ort(bi * 32), ort(bk * 32));
                 s.invalidate_terrain([x0 - 2.0 * RASTER, z0 - 2.0 * RASTER], [x0 + 33.0 * RASTER, z0 + 33.0 * RASTER]);
             }
+            // (nothing grows where it is dug out or deep under earth; through a thin layer it does, thinner)
             for &(i, k) in &orte {
-                self.maske.setzen(ort(i), ort(k), 1.3, |q| q[0] = 0);
+                let d = st.erde.an(i as usize, k as usize).abs() as f64;
+                let bleibt = (255.0 * (1.0 - munster::stufe(0.03, 0.15, d))) as u8;
+                if bleibt < 250 {
+                    self.maske.setzen(ort(i), ort(k), if d > 0.15 { 1.3 } else { 0.71 }, |q| q[0] = q[0].min(bleibt));
+                }
             }
             self.maske.nachsenden(s)?;
             self.krater.geaendert(&orte);

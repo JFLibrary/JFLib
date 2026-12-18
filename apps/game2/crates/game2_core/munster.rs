@@ -1265,7 +1265,7 @@ impl Karte {
             weg -= self.heben(i, k, -t * krater_profil(r, d / r)) * zelle;
         }
         let mut w = Pcg32::derive(0x6B72_6174, nr as u64);
-        let n = ((4.0 + 3.0 * sqrt(ladung)) as usize).min(40);
+        let n = ((6.0 + 6.0 * sqrt(ladung)) as usize).min(64);
         let je = IN_BROCKEN * weg / n as f64;
         let mut rest = weg;
         for b in 0..n {
