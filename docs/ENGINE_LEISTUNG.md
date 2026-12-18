@@ -359,4 +359,6 @@ python -u apps/game2/tools/mipvergleich.py A B --png BILDER
 ```
 
 Prüfsummen: `game2 --sums` unverändert (`nachbau=f20f4499a36535d3`, `leute=f672fea1a8f1db27`, `werkbank=7ebf31e3e8d20e67`); alle
-Prototypen sind nur mit ihren Schaltern an.
+Prototypen sind nur mit ihren Schaltern an. Geprüft: `build_rs.py check`, `tools/gendoc.py --check`, `cargo check -p jflib` für
+Windows, Linux, wasm32 und Android mit und ohne `std`, `build_rs.py test game2` unter Windows und Linux (je 10 von 10 Skripten).
+Nicht gemessen: andere GPUs (Iris Xe, T500, UHD 615, Telefone, der Browser), andere Treiber unter Windows.
