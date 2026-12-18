@@ -1490,7 +1490,7 @@ impl Szene {
             r.setzen(&mut g.s, leben.takt, self.bild.ansicht.eye, &leben.verkehr.wagen, &self.bild.auto)?;
         }
         if let Some(m) = g.munster.as_mut() {
-            m.setzen(&mut g.s, &leben.munster, self.bild.ansicht.eye)?;
+            m.setzen(&mut g.r, &mut g.s, &leben.munster, self.bild.ansicht.eye)?;
             m.spuren(&mut g.s, &leben.gefecht)?;
         }
         if let Some(b) = g.bank.as_mut() {

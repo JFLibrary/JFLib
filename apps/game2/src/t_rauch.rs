@@ -109,7 +109,7 @@ impl Lauf {
     fn vorfall(&mut self, was: Was, ort: Vec3, normal: Vec3, richtung: Vec3, mass: f64) {
         if let Some(g) = self.st.s.gefecht.as_mut() {
             let nr = g.vorfaelle.iter().map(|v| v.nr).max().unwrap_or(0) + 1;
-            g.vorfaelle.push(Vorfall { nr, was, ort, normal, richtung, panzer: None, mass, gruppe: None });
+            g.vorfaelle.push(Vorfall { nr, was, ort, normal, richtung, panzer: None, mass, ladung: 0.0, gruppe: None });
         }
     }
 

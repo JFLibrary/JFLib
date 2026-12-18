@@ -1,6 +1,6 @@
 # content/modelle_munster.txt: the training area's models (tools/munster.py bakes them into build/game2-munster, apart from the town's:
 # modelle.txt).  A line a model: NAME SCRIPT [PARAM=VALUE ...]; a vehicle's two wrecks after it (NAME_wrack1, NAME_wrack2); a new vehicle also
-# needs its row in crates/game2_core/arten.rs (content/fahrzeuge/FAHRZEUG.md)
+# needs its row in crates/game2_core/arten.rs (content/fahrzeuge/FAHRZEUG.md); tex=N: the size of a model's textures (else munster.py --tex)
 tiger fahrzeuge/tiger.jfs teile=1
 tiger_wrack1 fahrzeuge/tiger.jfs teile=1 zustand=beschaedigt
 tiger_wrack2 fahrzeuge/tiger.jfs teile=1 zustand=ausgebrannt
@@ -128,3 +128,13 @@ feldhaubitze_wrack2 fahrzeuge/feldhaubitze.jfs teile=1 zustand=ausgebrannt
 eurofighter fahrzeuge/eurofighter.jfs teile=1
 eurofighter_wrack1 fahrzeuge/eurofighter.jfs teile=1 zustand=beschaedigt
 eurofighter_wrack2 fahrzeuge/eurofighter.jfs teile=1 zustand=ausgebrannt
+# the player's weapons (content/waffen/WAFFE.md): each group once in its own frame, small textures
+munster_waffe_g95 waffen/g95.jfs teile=1 tex=256
+munster_waffe_g36 waffen/g36.jfs teile=1 tex=256
+munster_waffe_m4a1 waffen/m4a1.jfs teile=1 tex=256
+munster_waffe_mp7a2 waffen/mp7a2.jfs teile=1 tex=256
+munster_waffe_mg5 waffen/mg5.jfs teile=1 tex=256
+munster_waffe_g28 waffen/g28.jfs teile=1 tex=256
+munster_waffe_hk69a1 waffen/hk69a1.jfs teile=1 tex=256
+munster_waffe_panzerfaust_3 waffen/panzerfaust_3.jfs teile=1 tex=256
+munster_waffe_fim_92_stinger waffen/fim_92_stinger.jfs teile=1 tex=256

@@ -10,6 +10,12 @@
 //   seil        one tank tows another along; the rope goes off again
 //   bruecke     a bridge over the ditch carries a tank, without it the tank is stuck; it comes up again
 //   bahn        a shell through a target folds it and counts, beside it does not; it comes up again; the moving ones move
+//   fahrt       every vehicle on the ground drives the sandy ways and across the open land without being held up
+//   krater      (military wave 1) a shell of 155 mm on the heath leaves a bowl, a rim and heaps, the earth is all there or counted, the
+//               collision follows, the same every time; a tank drives through it, a light car does not get out of a bomb's; concrete only
+//               turns black
+//   abschuss    a gun's shell through a trunk fells the tree its way, beside it or an automatic cannon's does not; a blast fells those round
+//               it away from it
 
 use alloc::format;
 use alloc::string::String;
@@ -22,7 +28,7 @@ use game2_core::panzer_ki::Strassen;
 use game2_core::spiel::{Eingabe, Modus, Spiel, DT};
 use physics::{Filter, Iso, Quat, Vec3};
 
-use crate::t_panzer::{lauf, GRAD};
+use crate::t_panzer::{lauf, neigung, GRAD};
 use crate::{out, Ctx};
 
 pub fn run(c: &mut Ctx) {
@@ -41,11 +47,14 @@ pub fn run(c: &mut Ctx) {
         bahn(c, &g)?;
         erde(c, &g)?;
         dachs(c, &g)?;
+        krater(c, &g)?;
+        abschuss(c, &g)?;
         seil(c, &g)?;
         bruecke(c, &g)?;
         bruecke_zwei(c, &g)?;
         leguan(c, &g)?;
         versorgen(c, &g)?;
+        fahrt(c, &g)?;
         wechseln(c, &g)
     };
     if let Err(e) = alle() {
@@ -408,6 +417,118 @@ fn wechseln(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     Ok(())
 }
 
+/// (2026-12-18) the user: "with the vehicles one still gets stuck on these ways and on some slopes".  Every vehicle on the ground drives along the
+/// sandy ways, the driver steering towards a point 14 m ahead on it; held up means: under 2 m in 4 s at full throttle
+fn fahrt(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    use physics::math::{atan2, sqrt};
+    let abstand = |a: [f64; 2], b: [f64; 2]| sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));
+    let orte = game2_core::orte::Orte::eingebaut()?;
+    let inhalt = Arc::new(game2_core::inhalt::Inhalt::eingebaut()?);
+    let nur = crate::arg("--fahrt");
+    // (`--platt N`: with the first N tyres flat)
+    let platt = crate::arg("--platt").and_then(|n| n.parse::<u32>().ok()).map_or(0, |n| ((1u32 << n.min(15)) - 1) as u16);
+    // the ways, and two lines across the open land from the yard to the south and to the east
+    let mut strecken: Vec<(String, Vec<[f64; 2]>)> = g.sand.iter().enumerate().map(|(i, w)| (format!("Sandweg {i}"), w.clone())).collect();
+    strecken.extend(g.beton.iter().enumerate().map(|(i, w)| (format!("Betonstraße {i}"), w.clone())));
+    let quer = |a: [f64; 2], b: [f64; 2]| (0..=60).map(|k| [a[0] + (b[0] - a[0]) * k as f64 / 60.0, a[1] + (b[1] - a[1]) * k as f64 / 60.0]).collect::<Vec<_>>();
+    strecken.push((String::from("quer nach Süden"), quer([150.0, 560.0], [260.0, -700.0])));
+    strecken.push((String::from("quer nach Osten"), quer([-300.0, 120.0], [820.0, -60.0])));
+    // (the slopes: the steepest places of the open land a vehicle may take (wege: under 0.42), up them from 25 m below)
+    if crate::arg("--haenge").is_some() {
+        strecken.clear();
+        let mut k = 0u32;
+        let mut z = -1300.0;
+        while z < 900.0 {
+            let mut x = -1300.0;
+            while x < 1300.0 {
+                let st = g.steil(x, z);
+                let frei = g.baeume.iter().all(|b| (b.ort.x - x).abs() > 30.0 || (b.ort.z - z).abs() > 30.0);
+                if (0.28..0.42).contains(&st) && frei && !g.beton_da(x, z) && k < 24 {
+                    let (gx, gz) = ((g.hoehe(x + 2.0, z) - g.hoehe(x - 2.0, z)) / st, (g.hoehe(x, z + 2.0) - g.hoehe(x, z - 2.0)) / st);
+                    let l = sqrt(gx * gx + gz * gz).max(1e-6);
+                    let (gx, gz) = (gx / l, gz / l);
+                    strecken.push((format!("Hang {st:.2} bei ({x:.0}, {z:.0})"), quer([x - 25.0 * gx, z - 25.0 * gz], [x + 30.0 * gx, z + 30.0 * gz])));
+                    k += 1;
+                }
+                x += 37.0;
+            }
+            z += 41.0;
+        }
+        out(&format!("  fahrt: {} Hänge\n", strecken.len()));
+    }
+    let arten: Vec<Art> = Art::ALLE.into_iter().filter(|a| !a.fliegt() && a.jet().is_none() && *a != Art::Feldhaubitze).filter(|a| nur.as_deref().is_none_or(|n| n.split(',').any(|n| n == a.datei()))).collect();
+    // (in the suite every vehicle on a sandy way and across the land, and the Boxer with its four front tyres flat, its hull low,
+    // on every way: there it stopped before the internal edges went (physics' manifold.rs); `--fahrt NAME,..` drives those on all)
+    let mut laeufe: Vec<(Art, usize, u16)> = Vec::new();
+    for (i, art) in arten.iter().enumerate() {
+        if nur.is_some() || crate::arg("--haenge").is_some() {
+            laeufe.extend((0..strecken.len()).map(|k| (*art, k, platt)));
+        } else {
+            laeufe.push((*art, i % g.sand.len(), 0));
+            laeufe.push((*art, strecken.len() - 1 - i % 2, 0));
+        }
+    }
+    if nur.is_none() && crate::arg("--haenge").is_none() {
+        laeufe.extend((0..g.sand.len()).map(|k| (Art::Boxer, k, 0b1111)));
+    }
+    let mut fest = 0;
+    for (art, k, reifen) in laeufe {
+        let (name, weg) = (&strecken[k].0, &strecken[k].1);
+        let mut s = Spiel::munster(&orte, inhalt.clone(), g.clone())?;
+        let (a, b) = (weg[0], weg[1]);
+        let gier = atan2(b[0] - a[0], b[1] - a[1]);
+        let o = (g.ort(a[0], a[1]) + Vec3::new(0.0, 0.3, 0.0), gier);
+        s.panzer_dazu(art, o, o);
+        if let Some(g) = s.gefecht.as_mut() {
+            g.panzer[0].schaden.reifen = reifen;
+        }
+        lauf(&mut s, 60, &Eingabe::default());
+        s.benutzen("panzer:0");
+        let (mut i, mut uhr, mut stand, mut gefahren, mut haengt) = (0usize, 0u32, a, 0.0, None);
+        while i + 1 < weg.len() && uhr < 60 * 150 {
+            let l = s.panzer().map_or(Iso::IDENTITY, |p| p.lage(&s.sim));
+            let p = [l.pos.x, l.pos.z];
+            // (the nearest point ahead on the way, then the first one 14 m beyond it)
+            let mut nah = i;
+            for k in i..weg.len().min(i + 40) {
+                if abstand(weg[k], p) < abstand(weg[nah], p) {
+                    nah = k;
+                }
+            }
+            i = nah;
+            while i + 1 < weg.len() && abstand(weg[i], p) < 14.0 {
+                i += 1;
+            }
+            let (f, links) = (l.rot.rotate(Vec3::Z), l.rot.rotate(Vec3::X));
+            let d = Vec3::new(weg[i][0] - p[0], 0.0, weg[i][1] - p[1]);
+            let w = atan2(d.dot(links), d.dot(f));
+            // (as a driver would: slower into a bend, not above 50 km/h)
+            let v = s.panzer().map_or(0.0, |p| p.fahrt.abs());
+            let vor = if v > 14.0 || (w.abs() > 0.6 && v > 6.0) { 0.0 } else { 1.0 };
+            lauf(&mut s, 1, &Eingabe { vor, seite: (-2.5 * w).clamp(-1.0, 1.0), ..Eingabe::default() });
+            uhr += 1;
+            if uhr % 240 == 0 {
+                let weit = abstand(p, stand);
+                gefahren += weit;
+                if weit < 2.0 {
+                    haengt = Some((p, g.steil(p[0], p[1]), g.boden(p[0], p[1]), l.pos.y - g.hoehe(p[0], p[1]), crate::t_panzer::neigung(&l)));
+                    break;
+                }
+                stand = p;
+            }
+        }
+        let n = if reifen != 0 { format!("{} mit {} platten Reifen", art.datei(), reifen.count_ones()) } else { String::from(art.datei()) };
+        if let Some((p, steil, boden, ueber, neigt)) = haengt {
+            fest += 1;
+            out(&format!("  fahrt: {n} hängt auf {name} bei ({:.0}, {:.0}) nach {gefahren:.0} m: {steil:.2} steil, Boden {boden:?}, {ueber:.2} m über dem Grund, {neigt:.0}° geneigt\n", p[0], p[1]));
+        } else if nur.is_some() || crate::arg("--haenge").is_some() {
+            out(&format!("  fahrt: {n}, {name}: {gefahren:.0} m in {:.0} s\n", uhr as f64 / 60.0));
+        }
+    }
+    c.check(fest == 0, || format!("{fest}-mal hängt ein Fahrzeug fest"));
+    Ok(())
+}
+
 fn umbauen(s: &mut Spiel, i: usize, f: impl Fn(&mut game2_core::bauart::Bauart)) {
     if let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(i)) {
         let mut b = (*p.bau).clone();
@@ -514,6 +635,154 @@ fn dachs(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let hoch = s.karte.as_ref().map_or(0.0, |k| (0..24).flat_map(|i| (0..24).map(move |j| (i, j))).map(|(i, j)| (x - 12.0 + i as f64, z - 12.0 + j as f64)).map(|(x, z)| k.hoehe(x, z) - g.hoehe(x, z)).fold(0.0, f64::max));
     c.check(voll > 0.4 && loch < -0.05 && erde(&s) < 0.05 && hoch > 0.05, || format!("Dachs: {voll:.2} m³ im Löffel, das Loch {loch:.2} m tief, danach {:.2} m³, der Haufen {hoch:.2} m hoch", erde(&s)));
     c.note(&format!("Dachs: {voll:.2} m³ im Löffel, das Loch {loch:.2} m tief, der Haufen {hoch:.2} m hoch"));
+    Ok(())
+}
+
+fn krater(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let orte = game2_core::orte::Orte::eingebaut()?;
+    let neu = || -> Result<Spiel, String> { Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone()) };
+    let (r, t) = munster::krater_mass(9.0);
+    let [x, z] = crate::t_krater::heide_platz(g, 150.0, -350.0, 7.0 * r)?;
+    // the same blast in two games: the same ground after it, to the last place
+    let mut zwei = Vec::new();
+    for _ in 0..2 {
+        let mut s = neu()?;
+        let k = s.karte.as_mut().ok_or("krater")?;
+        let y = k.hoehe(x, z);
+        k.einschlag(&mut s.sim, Vec3::new(x, y + 0.15, z), 9.0, 7, true);
+        let flog = k.brocken.len();
+        lauf(&mut s, 60 * 5, &Eingabe::default());
+        zwei.push((s, flog));
+    }
+    let (s, flog) = zwei.remove(0);
+    let k = s.karte.as_ref().ok_or("krater")?;
+    let k2 = zwei[0].0.karte.as_ref().ok_or("krater")?;
+    let gleich = k.erde.stand == k2.erde.stand && k.erde.alle().iter().all(|&(i, j)| k.erde.an(i as usize, j as usize).to_bits() == k2.erde.an(i as usize, j as usize).to_bits());
+    c.check(gleich, || format!("zweimal derselbe Einschlag gibt anderen Boden: Stand {} und {}", k.erde.stand, k2.erde.stand));
+    // the bowl, its rim, heaps farther out
+    let d = |a: f64, b: f64| k.hoehe(a, b) - g.hoehe(a, b);
+    let (mut rand, mut haufen, mut weg, mut dazu) = (0.0f64, 0, 0.0, 0.0);
+    for a in -40..=40 {
+        for b in -40..=40 {
+            let (px, pz) = (x + a as f64, z + b as f64);
+            let (q, h) = (physics::math::sqrt((a * a + b * b) as f64) / r, d(px, pz));
+            if q > 0.9 && q < 1.6 {
+                rand = rand.max(h);
+            }
+            haufen += usize::from(q > 2.6 && h > 0.03);
+            if h < 0.0 { weg -= h } else { dazu += h }
+        }
+    }
+    let tief = d(x, z);
+    c.check((tief + t).abs() < 0.05 && rand > 0.12 && haufen >= 4, || format!("der Krater: {:.2} m tief statt {t:.2}, der Rand {rand:.2} m hoch, {haufen} Stellen mit Haufen weiter draußen", -tief));
+    let soll = core::f64::consts::PI * r * r * t * (0.5 + munster::stufe(1.4, 5.0, r) / 6.0);
+    let rest = k.erde.menge() + k.verloren;
+    c.check(weg > 0.7 * soll && weg < 1.3 * soll && rest.abs() < 0.01 && k.verloren < 0.02 * weg, || format!("{weg:.2} m³ aus dem Krater (rund {soll:.2}), {dazu:.2} m³ liegen um ihn, {:.3} m³ verloren, {rest:.4} m³ fehlen", k.verloren));
+    c.check(flog >= 8 && k.brocken.is_empty() && k.braende.last().is_some_and(|b| b.liegt && !b.beton), || format!("{flog} Brocken flogen, {} sind noch in der Luft", k.brocken.len()));
+    c.note(&format!("Krater von 155 mm: {:.2} m tief, {:.1} m breit, der Rand {rand:.2} m hoch, {flog} Brocken, {weg:.6} m³ ausgehoben, {:.3} m³ verloren", -tief, 2.0 * r, k.verloren));
+    // the collision is the new ground
+    let mut ab = 0.0f64;
+    for i in 0..60 {
+        let q = x - 2.0 * r + 4.0 * r * i as f64 / 59.0 + 0.37;
+        if let Some((_, h)) = s.sim.world().ray_cast(Vec3::new(q, 60.0, z + 0.21), -Vec3::Y, 90.0, &Filter::mask(game2_core::welt::EBENE_WELT)) {
+            ab = ab.max((h.point.y - k.hoehe(q, z + 0.21)).abs());
+        }
+    }
+    c.check(ab < 0.01, || format!("die Kollision liegt {ab:.3} m neben dem Krater"));
+    // a tank drives through it, one track through its middle, and feels it
+    let mut s = s;
+    let o = (Vec3::new(x + 1.6, s.karte.as_ref().map_or(0.0, |k| k.hoehe(x + 1.6, z + 16.0)) + 0.05, z + 16.0), 0.0);
+    s.panzer_dazu(Art::Leopard, o, o);
+    lauf(&mut s, 60, &Eingabe::default());
+    s.benutzen("panzer:0");
+    // (how far it rolls to the side while it is over the crater, and elsewhere)
+    let (mut kipp, mut davor) = (0.0f64, 0.0f64);
+    for _ in 0..60 * 9 {
+        s.tick(&Eingabe { vor: 1.0, ..Eingabe::default() });
+        let l = s.panzer().map_or(Iso::IDENTITY, |p| p.lage(&s.sim));
+        let w = if (l.pos.z - z).abs() < r + 3.0 { &mut kipp } else { &mut davor };
+        *w = w.max(physics::math::atan2(l.rot.rotate(Vec3::X).y.abs(), 1.0) / GRAD);
+    }
+    let l = s.panzer().map_or(Iso::IDENTITY, |p| p.lage(&s.sim));
+    c.check(l.pos.z < z - 8.0 && kipp > 4.0 && kipp > 2.0 * davor && neigung(&l) < 20.0, || format!("der Leopard durch den Krater: {:.1} m dahinter, bis {kipp:.1} Grad zur Seite geneigt, sonst {davor:.1}", z - l.pos.z));
+    c.note(&format!("der Leopard durch den Krater: bis {kipp:.1} Grad zur Seite geneigt, sonst bis {davor:.1}"));
+    // a light car does not get out of a bomb's crater
+    let (rb, tb) = munster::krater_mass(100.0);
+    let [x, z] = crate::t_krater::heide_platz(g, -300.0, -200.0, 3.0 * rb)?;
+    let mut s = neu()?;
+    let k = s.karte.as_mut().ok_or("krater")?;
+    let y = k.hoehe(x, z);
+    k.einschlag(&mut s.sim, Vec3::new(x, y + 0.2, z), 100.0, 9, true);
+    lauf(&mut s, 60 * 5, &Eingabe::default());
+    let tief = s.karte.as_ref().map_or(0.0, |k| k.hoehe(x, z) - g.hoehe(x, z));
+    let o = (Vec3::new(x, s.karte.as_ref().map_or(0.0, |k| k.hoehe(x, z)) + 0.05, z), 0.0);
+    s.panzer_dazu(Art::Jeep, o, o);
+    lauf(&mut s, 60, &Eingabe::default());
+    s.benutzen("panzer:0");
+    lauf(&mut s, 60 * 12, &Eingabe { vor: 1.0, ..Eingabe::default() });
+    let l = s.panzer().map_or(Iso::IDENTITY, |p| p.lage(&s.sim));
+    let weit = physics::math::sqrt((l.pos.x - x) * (l.pos.x - x) + (l.pos.z - z) * (l.pos.z - z));
+    c.check((tief + tb).abs() < 0.1 && weit < rb, || format!("der Wolf im Bombenkrater ({tief:.2} m tief, {:.1} m breit): nach 12 s {weit:.1} m von der Mitte", 2.0 * rb));
+    // on concrete: no hole, a black place
+    let k = s.karte.as_mut().ok_or("krater")?;
+    let vorher: Vec<f64> = (-6..=6).flat_map(|a| (-6..=6).map(move |b| (a, b))).map(|(a, b)| k.hoehe(a as f64, 800.0 + b as f64)).collect();
+    k.einschlag(&mut s.sim, Vec3::new(0.0, k.hoehe(0.0, 800.0) + 0.15, 800.0), 9.0, 11, true);
+    lauf(&mut s, 60 * 3, &Eingabe::default());
+    let k = s.karte.as_ref().ok_or("krater")?;
+    let nachher: Vec<f64> = (-6..=6).flat_map(|a| (-6..=6).map(move |b| (a, b))).map(|(a, b)| k.hoehe(a as f64, 800.0 + b as f64)).collect();
+    c.check(vorher == nachher && k.braende.last().is_some_and(|b| b.nr == 11 && b.beton && b.liegt), || String::from("der Beton hat ein Loch oder keinen schwarzen Fleck"));
+    // beyond the map's edge: nothing
+    let k = s.karte.as_mut().ok_or("krater")?;
+    let x = munster::HALB + 40.0;
+    k.einschlag(&mut s.sim, Vec3::new(x, munster::hoehe_fern(x, 0.0) + 0.1, 0.0), 9.0, 12, true);
+    c.check(k.braende.last().is_some_and(|b| b.nr == 11) && k.brocken.is_empty(), || String::from("ein Krater jenseits des Rands"));
+    Ok(())
+}
+
+fn abschuss(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    // pines that stand alone on level heath, nothing in the way from the south
+    let einzeln: Vec<usize> = g.baeume.iter().enumerate().filter(|(_, b)| {
+        b.art == 0 && b.ort.x.abs().max(b.ort.z.abs()) < 1000.0 && (0..10).all(|k| g.steil(b.ort.x, b.ort.z + 8.0 * k as f64) < 0.15)
+            && !g.baeume.iter().any(|x| x.ort != b.ort && (x.ort.x - b.ort.x).abs() < 14.0 && (x.ort.z - b.ort.z).abs() < 90.0)
+            && !g.bauten.iter().any(|x| (x.ort.x - b.ort.x).abs() < 40.0 && (x.ort.z - b.ort.z).abs() < 100.0)
+    }).map(|(i, _)| i).take(2).collect();
+    let [a, b] = einzeln[..] else { return Err(format!("{} einzelne Kiefern statt zwei", einzeln.len())) };
+    let orte = game2_core::orte::Orte::eingebaut()?;
+    let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
+    let hinter = |i: usize| { let o = g.baeume[i].ort; (g.ort(o.x, o.z + 70.0), 0.0) };
+    s.panzer_dazu(Art::Leopard, hinter(a), hinter(a));
+    s.panzer_dazu(Art::Puma, hinter(b), hinter(b));
+    lauf(&mut s, 30, &Eingabe::default());
+    // (from 60 m, 2.2 m over the ground, at the trunk 1.6 m up, or so far beside it)
+    let schuss = |s: &mut Spiel, wer: usize, baum: usize, seit: f64| {
+        let o = g.baeume[baum].ort;
+        let von = g.ort(o.x, o.z + 60.0) + Vec3::new(0.0, 2.2, 0.0);
+        let d = o + Vec3::new(seit, 1.6, 0.0) - von;
+        let v0 = s.gefecht.as_ref().map_or(1.0, |q| q.panzer[wer].bau.w.waffen[0].v0);
+        let t = d.length() / v0;
+        if let Some(q) = s.gefecht.as_mut() {
+            q.einwurf(wer, von, (d + Vec3::new(0.0, 0.5 * 9.81 * t * t, 0.0)).normalize_or_zero(), 700.0);
+        }
+        lauf(s, 20, &Eingabe::default());
+    };
+    let liegt = |s: &Spiel, i: usize| s.karte.as_ref().and_then(|k| k.gefallen.iter().find(|f| f.baum == i).copied());
+    schuss(&mut s, 0, a, 1.3);
+    c.check(liegt(&s, a).is_none(), || String::from("ein Schuss neben den Stamm fällt den Baum"));
+    schuss(&mut s, 1, b, 0.0);
+    c.check(liegt(&s, b).is_none(), || String::from("die Maschinenkanone fällt einen Baum"));
+    schuss(&mut s, 0, a, 0.0);
+    let f = liegt(&s, a);
+    c.check(f.is_some_and(|f| f.hin[1] < -0.95), || format!("der Schuss durch den Stamm: {f:?}"));
+    // a blast in the wood: what stands within its reach falls away from it, what stands beyond stays
+    let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
+    let w = g.baeume.iter().find(|b| b.art == 0 && munster::wald(b.ort.x, b.ort.z) > 0.9 && b.ort.x.abs().max(b.ort.z.abs()) < 900.0).ok_or("kein Wald")?.ort;
+    let o = Vec3::new(w.x + 1.5, g.hoehe(w.x + 1.5, w.z) + 0.2, w.z);
+    let weit = munster::faellweite(9.0);
+    let k = s.karte.as_mut().ok_or("abschuss")?;
+    let n = k.einschlag(&mut s.sim, o, 9.0, 3, true);
+    let um: Vec<usize> = g.baeume.iter().enumerate().filter(|(_, b)| { let (dx, dz) = (b.ort.x - o.x, b.ort.z - o.z); dx * dx + dz * dz < weit * weit }).map(|(i, _)| i).collect();
+    let weg = k.gefallen.iter().all(|f| { let b = g.baeume[f.baum].ort; let l = physics::math::sqrt((b.x - o.x) * (b.x - o.x) + (b.z - o.z) * (b.z - o.z)).max(1e-6); (f.hin[0] * (b.x - o.x) + f.hin[1] * (b.z - o.z)) / l > 0.99 });
+    c.check(n as usize == um.len() && n > 0 && weg, || format!("die Sprengung im Wald: {n} gefallen, {} standen näher als {weit:.1} m", um.len()));
     Ok(())
 }
 
@@ -723,6 +992,10 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
     }
     if will("anhaenger") {
         crate::t_anhaenger::bilder(&mut st, &mut foto)?;
+    }
+    // (--nur krater, or one of its pictures)
+    if nur.as_ref().is_none_or(|l| l.iter().any(|x| x.starts_with("krater") || "krater".starts_with(x.as_str()))) {
+        crate::t_krater::bilder(&mut st, &mut foto, &will, m)?;
     }
     foto(&mut st, "15_strasse", auf(-150.0, 540.0, 2.4), auf(-330.0, 460.0, 0.5), 55.0)?;
     // ---- the heather in the wind: calm, a fresh wind, and as one walks through it (each picture after half a second of the game, a frame a tick)
@@ -988,9 +1261,16 @@ pub fn schlacht() -> i32 {
         let t0 = plat::time_us();
         let mut t = 0.0;
         let mut tot = alloc::vec![false; s.gefecht.as_ref().map_or(0, |g| g.panzer.len())];
+        // (the craters: how many, the last one's number, the most clods in the air at once)
+        let (mut krater, mut letzter, mut brocken) = (0, 0u32, 0);
         while t < dauer && s.gefecht.as_ref().is_some_and(|g| g.sieger.is_none()) {
             s.tick(&Eingabe::default());
             t += DT;
+            if let Some(k) = s.karte.as_ref() {
+                krater += k.braende.iter().filter(|b| b.nr > letzter).count();
+                letzter = k.braende.last().map_or(letzter, |b| b.nr.max(letzter));
+                brocken = brocken.max(k.brocken.len());
+            }
             let g = s.gefecht.as_ref().ok_or("gefecht")?;
             for (i, p) in g.panzer.iter().enumerate() {
                 if p.zerstoert() && !tot[i] {
@@ -1010,7 +1290,8 @@ pub fn schlacht() -> i32 {
             out(&format!("    {} {}: {:.0} %, {} Schüsse\n", if p.seite == 0 { "Blau" } else { "Rot " }, p.bau.art.name(), 100.0 * p.schaden.struktur, p.schuss.map_or(0, |s| s.nr)));
         }
         let fest = g.panzer.iter().filter(|p| p.bau.antrieb != Antrieb::Luft).count();
-        out(&format!("    {} am Boden, {} in der Luft, {} Bäume umgefahren\n", fest, g.panzer.len() - fest, s.karte.as_ref().map_or(0, |k| k.gefallen.len())));
+        out(&format!("    {} am Boden, {} in der Luft, {} Bäume gefallen\n", fest, g.panzer.len() - fest, s.karte.as_ref().map_or(0, |k| k.gefallen.len())));
+        out(&format!("    {krater} Krater, höchstens {brocken} Brocken zugleich in der Luft, {:.1} m³ Erde dort, wo keine liegen kann\n", s.karte.as_ref().map_or(0.0, |k| k.verloren)));
         let _ = Quat::IDENTITY;
         Ok(())
     };

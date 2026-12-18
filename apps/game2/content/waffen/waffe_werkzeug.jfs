@@ -1,0 +1,112 @@
+// (Munster) Werkzeug für die Waffen des Spielers: Seitenansichten, Querschnitte, Drehkörper, Schienen, Bolzen, Visiere.  Der Bezug überall wie
+// in WAFFE.md: Meter, y nach oben, vorn (zur Mündung) +z, +x links, der Ursprung am Griff der rechten Hand.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("../fahrzeuge/panzer_werkzeug.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+
+/// eine Seitenansicht aus Umrissen [[z, y], ...] (von links gesehen, vorn rechts im Blatt; weitere Umrisse sind Löcher) von x bis x + d,
+/// die Kante bei x + d gefast
+fn flanke(umrisse, x, d, fase = 0.002) { return geom.region([[[-p[0], p[1]] for p in u] for u in umrisse], d, {bevel: fase}).rotate_y(90).move(x, 0, 0) }
+
+/// eine Seitenansicht b breit um x = 0, beide Seiten gefast (zwei Hälften); loch: Umrisse, die nur die rechte Hälfte durchbrechen (ein
+/// Auswurffenster, hinter dem man den Verschluss sieht), durch: Löcher durch beide (ein Schaft aus Rahmen)
+fn profil(u, b, fase = 0.002, loch = [], durch = []) {
+  let l = flanke([u] + durch, 0, b / 2, fase)
+  let r = flanke([u] + durch + loch, 0, b / 2, fase)
+  return geom.merge(l, r.mirror("x"))
+}
+
+/// ein konvexer Querschnitt [[x, y], ...] entlang z von z0 bis z1, gefast
+fn laengs(q, z0, z1, fase = 0) {
+  let m = geom.extrude(q, z1 - z0).move(0, 0, (z0 + z1) / 2)
+  return fase > 0 ? m.bevel(fase, 1) : m
+}
+
+/// ein Drehkörper [[r, z], ...] um die Achse entlang z durch (x, y)
+fn dreh(p, y, n = 16, x = 0) { return um_z(p, n).move(x, y, 0) }
+
+/// eine Walze entlang z von z0 bis z1
+fn walze(r, z0, z1, y, n = 14, x = 0) { return um_z([[0, z0], [r, z0], [r, z1], [0, z1]], n).move(x, y, 0) }
+
+/// eine Walze entlang x von x0 bis x1 bei (y, z)
+fn walze_x(r, x0, x1, y, z, n = 10) { return um_x([[0, x0], [r, x0], [r, x1], [0, x1]], n).move(0, y, z) }
+
+/// ein Bolzen quer durch die Breite b bei (y, z): die Köpfe stehen k vor beiden Seiten
+fn bolzen(r, b, y, z, k = 0.0007) { return walze_x(r, -b / 2 - k, b / 2 + k, y, z, 8) }
+
+/// beide Seiten
+fn seiten(m) { return geom.merge(m, m.mirror("x")) }
+
+/// ein Streifen b breit (x) und d dick entlang eines Wegs [[z, y], ...] bei x
+fn buegel(weg, b, d, x = 0) { return geom.sweep(profile.rect(b, d), [[x, p[1], p[0]] for p in weg], false, 40) }
+
+/// ein Rechteck mit runden Ecken als Umriss [[z, y], ...]
+fn runde(z0, y0, z1, y1, r, n = 3) { return wz.runde(z0, y0, z1, y1, r, n) }
+
+/// ein Kreis als Umriss
+fn kreis(cz, cy, r, n = 16) { return wz.kreis(cz, cy, r, n) }
+
+/// eine Picatinny-Schiene von z0 bis z1, ihre Unterseite auf y (9,5 mm hoch, 21,2 mm breit), die Rippen alle 10 mm; quer: um die Achse z
+/// gedreht (an die Seiten eines Handschutzes)
+fn schiene(z0, z1, y = 0) {
+  let fuss = geom.extrude([[-0.0080, 0.0], [0.0080, 0.0], [0.0106, 0.0030], [0.0106, 0.0046], [0.0080, 0.0066], [-0.0080, 0.0066], [-0.0106, 0.0046], [-0.0106, 0.0030]], z1 - z0).move(0, y, (z0 + z1) / 2)
+  let n = int((z1 - z0 - 0.004) / 0.010)
+  let a = z0 + (z1 - z0 - (n - 1) * 0.010 - 0.0052) / 2
+  return geom.merge(fuss, geom.merge([kiste(-0.0080, y + 0.0064, a + k * 0.010, 0.0080, y + 0.0095, a + k * 0.010 + 0.0052) for k in 0..n]))
+}
+
+/// ein Langloch (M-LOK) als dunkles Feld auf einer Fläche bei x (nach +x), von z0 bis z1 um y
+fn langloch(x, y, z0, z1, h = 0.0075) { return flanke([runde(z0, y - h / 2, z1, y + h / 2, h * 0.45, 2)], x - 0.0004, 0.0008, 0.0) }
+
+/// eine Klappkimme oder ein Klappkorn, umgelegt: ein flacher Block auf der Schiene (y ihre Oberkante), von z0 nach vorn l lang
+fn klappvisier(z0, l, y) {
+  return geom.merge(kiste(-0.0108, y - 0.0030, z0, 0.0108, y + 0.0036, z0 + l).bevel(0.0016, 1), kiste(-0.0070, y + 0.0030, z0 + l * 0.18, 0.0070, y + 0.0078, z0 + l * 0.92).bevel(0.0018, 1), walze_x(0.0028, -0.0112, 0.0112, y + 0.0010, z0 + l * 0.12))
+}
+
+/// die Mündung: ein Feuerdämpfer mit vier Schlitzen nach vorn, von z0 bis z1 um (0, y); [Körper, Schlitze und Seele]
+fn feuerdaempfer(r, z0, z1, y, schlitze = 4, mit_seele = true) {
+  let l = z1 - z0
+  let k = dreh([[0, z0], [r * 0.92, z0], [r, z0 + l * 0.06], [r, z1 - l * 0.04], [r * 0.90, z1], [0, z1]], y, 16)
+  let s = []
+  for i in 0..schlitze { s.push(kiste(-r * 0.20, -0.0004, z1 - l * 0.55, r * 0.20, 0.0008, z1 + 0.0004).move(0, r - 0.0002, 0).rotate_z(45 + 360.0 * i / schlitze).move(0, y, 0)) }
+  if mit_seele { s.push(dreh([[0, z1 - 0.0004], [r * 0.48, z1 - 0.0004], [r * 0.48, z1 + 0.0006], [0, z1 + 0.0006]], y, 12)) }
+  return [k, geom.merge(s)]
+}
+
+/// ein Rotpunktvisier mit Fenster (in der Art der holografischen): der Fuß auf der Schiene (y ihre Oberkante) von z0 an, das Fenster um die
+/// Höhe a über ihr; Teile {m, mat, name} mit den Namen "GRUPPE rotpunkt ..."
+fn rotpunkt_kasten(z0, y, a, gehaeuse, mat_fenster, gruppe = "waffe") {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "${gruppe} rotpunkt ${name}")) }
+  let c = y + a
+  // der Fuß mit dem Klemmhebel, der Körper mit Batterie und Tasten, die Haube um das Fenster
+  add(geom.merge(kiste(-0.0150, y - 0.0040, z0, 0.0150, y + 0.0080, z0 + 0.088).bevel(0.0025, 1), kiste(-0.0175, y - 0.0050, z0 + 0.020, -0.0150, y + 0.0060, z0 + 0.034).bevel(0.0012, 1)), gehaeuse, "fuss")
+  add(geom.merge(kiste(-0.0170, y + 0.0080, z0 + 0.034, 0.0170, c - 0.0145, z0 + 0.092).bevel(0.0030, 1), kiste(-0.0145, y + 0.0080, z0 + 0.004, 0.0145, c - 0.0175, z0 + 0.036).bevel(0.0040, 1)), gehaeuse, "koerper")
+  add(geom.merge([kiste(-0.0180, c - 0.0215, z0 + 0.046 + k * 0.012, -0.0168, c - 0.0170, z0 + 0.054 + k * 0.012).bevel(0.0004, 1) for k in 0..2]), "panzer_gummi", "tasten")
+  let haube = geom.region([[[-0.0200, -0.0150], [0.0200, -0.0150], [0.0200, 0.0130], [0.0165, 0.0175], [-0.0165, 0.0175], [-0.0200, 0.0130]], [[-0.0150, -0.0105], [0.0150, -0.0105], [0.0150, 0.0105], [-0.0150, 0.0105]]], 0.058, {bevel: 0.0014})
+  add(haube.move(0, c, z0 + 0.036), gehaeuse, "haube")
+  add(geom.merge(kiste(-0.0152, c - 0.0107, z0 + 0.086, 0.0152, c + 0.0107, z0 + 0.0875), kiste(-0.0152, c - 0.0107, z0 + 0.054, 0.0152, c + 0.0107, z0 + 0.0555)), mat_fenster, "fenster")
+  return t
+}
+
+/// ein Rotpunktvisier als Rohr (in der Art der Aimpoint): der Fuß auf der Schiene (y ihre Oberkante) von z0 an, die Achse um a über ihr, r der
+/// Halbmesser des Rohrs, l seine Länge; Teile mit den Namen "GRUPPE rotpunkt ..."
+fn rotpunkt_rohr(z0, y, a, r, l, gehaeuse, mat_fenster, gruppe = "waffe") {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "${gruppe} rotpunkt ${name}")) }
+  let c = y + a
+  add(geom.merge(kiste(-0.0110, y - 0.0040, z0 + l * 0.22, 0.0110, c - r * 0.92, z0 + l * 0.78).bevel(0.0020, 1), kiste(-0.0135, y - 0.0050, z0 + l * 0.40, -0.0110, y + 0.0055, z0 + l * 0.60).bevel(0.0010, 1)), gehaeuse, "fuss")
+  add(dreh([[r * 0.86, z0], [r * 1.06, z0], [r * 1.10, z0 + 0.004], [r, z0 + 0.008], [r, z0 + l - 0.008], [r * 1.10, z0 + l - 0.004], [r * 1.06, z0 + l], [r * 0.86, z0 + l]], c, 20), gehaeuse, "rohr")
+  // die zwei Türme für Höhe und Seite, ihre Kappen
+  add(geom.merge(walze(r * 0.42, 0, r * 0.62, 0, 10).rotate_x(-90).move(0, c + r * 0.82, z0 + l * 0.52), walze(r * 0.42, 0, r * 0.62, 0, 10).rotate_y(-90).move(-r * 0.82, c, z0 + l * 0.52)), gehaeuse, "tuerme")
+  add(geom.merge(dreh([[0, z0 + 0.0030], [r * 0.88, z0 + 0.0030], [r * 0.88, z0 + 0.0045], [0, z0 + 0.0045]], c, 20), dreh([[0, z0 + l - 0.0045], [r * 0.88, z0 + l - 0.0045], [r * 0.88, z0 + l - 0.0030], [0, z0 + l - 0.0030]], c, 20)), mat_fenster, "fenster")
+  return t
+}
+
+/// ein Pistolengriff aus seiner Seitenansicht [[z, y], ...], b breit, kräftig gefast (die Riffelung gibt sein Material)
+fn griff(u, b, fase = 0.005) { return profil(u, b, fase) }

@@ -531,7 +531,7 @@ impl Spiel {
         Ok(s)
     }
 
-    /// the map's own tick: trees under the vehicles and near a blast, the targets
+    /// the map's own tick: trees under the vehicles, near a blast and in a shell's way, the craters, the targets
     fn karte_tick(&mut self, g: &mut Gefecht, vorher: u32) {
         let Some(k) = self.karte.as_mut() else { return };
         // ---- blades and buckets in the earth
@@ -605,8 +605,19 @@ impl Spiel {
             }
         }
         for v in g.vorfaelle.iter().filter(|v| v.nr > vorher) {
-            if matches!(v.was, crate::gefecht::Was::Sprengung | crate::gefecht::Was::Explosion) {
-                k.umwerfen(&mut self.sim, v.ort.x, v.ort.z, 0.35 * v.mass.max(6.0));
+            match v.was {
+                // (a blast fells the trees round it by its charge and digs a crater where it meets the ground)
+                crate::gefecht::Was::Sprengung => {
+                    k.einschlag(&mut self.sim, v.ort, v.ladung, v.nr, v.panzer.is_none());
+                }
+                crate::gefecht::Was::Explosion => {
+                    k.umwerfen(&mut self.sim, v.ort.x, v.ort.z, 0.35 * v.mass.max(6.0));
+                }
+                // (a gun's shell through a trunk fells the tree: Vorfall::mass is its calibre over 88 mm)
+                crate::gefecht::Was::Einschlag if v.mass * 88.0 >= crate::munster::KALIBER_BAUM => {
+                    k.stamm(&mut self.sim, v.ort, v.richtung);
+                }
+                _ => {}
             }
         }
         // ---- the range
@@ -705,7 +716,8 @@ impl Spiel {
         }
         if e.gefecht && (!g.an || g.sieger.is_some()) {
             g.beginnen(&mut self.sim, &mut self.dinge, self.modus == Modus::ImPanzer);
-            self.melde(if self.modus == Modus::ImPanzer { "Das Gefecht beginnt: Die anderen kommen von Norden." } else { "Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu." }, Vec::new());
+            let her = if g.seite == 0 { "Das Gefecht beginnt: Die anderen kommen von Norden." } else { "Das Gefecht beginnt: Die anderen kommen von Süden." };
+            self.melde(if self.modus == Modus::ImPanzer { her } else { "Das Gefecht beginnt. Steigen Sie in einen Panzer, oder sehen Sie zu." }, Vec::new());
         }
         let drin = self.modus == Modus::ImPanzer;
         let kurs = g.mein().filter(|p| drin && p.flug.is_some()).map(|p| p.kurs(&self.sim));
@@ -847,12 +859,13 @@ impl Spiel {
             self.melde("Erst landen.", Vec::new());
             return;
         }
-        let seite = g.mein().map_or(0, |p| p.seite);
+        // (who took the red side stays on it, before a fight too; on the blue side every vehicle is there until one begins)
+        let seite = if g.seite != 0 { g.seite } else { g.mein().map_or(0, |p| p.seite) };
         // (from the ground: the one he was in last, or the first)
         let von = if drin { i64::from(vor) } else { 0 };
         let neu = (0..n).map(|k| ((hier + von + k * i64::from(vor)) % n + n) % n).find(|&k| {
             let p = &g.panzer[k as usize];
-            !p.zerstoert() && (!g.an || p.seite == seite)
+            !p.zerstoert() && (!g.an && g.seite == 0 || p.seite == seite)
         });
         let Some(k) = neu.filter(|&k| !drin || k != hier) else { return };
         if let Some(g) = self.gefecht.as_mut() {

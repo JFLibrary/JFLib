@@ -35,6 +35,7 @@ First release on crates.io.
 
 ### Fixed
 
+- (military wave 1) A convex body against a mesh or a field of heights: contacts on an edge or a corner whose corners all belong to triangles the body touches with their own normal are dropped from the simulation's manifolds (as Jolt's InternalEdgeRemovingCollector). A hull corner resting on one triangle and grazing the corner of the next got a sideways normal from that one alone and stopped as at a wall; the active edges did not catch it at a corner where one of the triangle's edges bends. The queries are unchanged; physicstest's dynamics and heights checksums change (docs/PHYSICS.md "Innere Kanten an Ecken")
 - Simulation::add refuses a static or kinematic body whose sphere or capsule radius, capsule half height or box half size is not finite or not positive (BodyError::Shape, Shape::sizes_ok): one NaN size broke the tree of the bodies near it. A convex against a mesh makes at most 16 manifolds, the deepest (a box on 2 cm bumps of 5 cm made 34, each new point matched against all of them).
 
 [Unreleased]: https://github.com/JFLibrary/JFLib/compare/v0.2.2...HEAD

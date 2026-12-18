@@ -27,6 +27,7 @@
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
 //                                  (wave 5) verkehr passanten reparatur klang leben (--ganz: longer), boden auto takt
+//                                  (Munster) panzer flug jet munster anhaenger, (military wave 1) militaer
 //   game2 --sums                   the checksums of the scripted play: "game2 sums nachbau=.. values=.." (the replica
 //                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
 //   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
@@ -67,6 +68,7 @@ mod app;
 mod bild_bank;
 mod bild_leute;
 mod bild_munster;
+mod bild_krater;
 mod bild_flugplatz;
 mod bild_jet;
 mod bild_weite;
@@ -87,9 +89,11 @@ mod ledger;
 mod leute_bilder;
 mod luft;
 mod messung;
+mod militaer;
 mod panzer_hud;
 mod ruhe;
 mod ruhe_fenster;
+mod spielerkarte;
 mod stadtrauch;
 mod szene;
 mod t_anhaenger;
@@ -103,9 +107,11 @@ mod t_kamera;
 mod t_klang;
 mod t_leben;
 mod t_menu;
+mod t_militaer;
 mod t_flug;
 mod t_jet;
 mod t_jet_bilder;
+mod t_krater;
 mod t_gefecht;
 mod t_munster;
 mod t_panzer;
@@ -116,6 +122,7 @@ mod t_spiel;
 mod t_takt;
 mod t_tausch;
 mod t_verkehr;
+mod t_waffen;
 mod texte;
 mod tiefe;
 mod wegebau;
@@ -188,7 +195,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -227,6 +234,10 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "jet" => t_jet::run(&mut c),
             "munster" => t_munster::run(&mut c),
             "anhaenger" => t_anhaenger::run(&mut c),
+            // (military wave 1) the home screen's choice, the places, the player's map
+            "militaer" => t_militaer::run(&mut c),
+            // (military wave 1) the player's weapons
+            "waffen" => t_waffen::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

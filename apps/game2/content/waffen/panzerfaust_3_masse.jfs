@@ -1,0 +1,35 @@
+// (Munster) Die Panzerfaust 3: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die Datei selbst.  Der
+// Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Abzugsgriffs.  Die Gruppe waffe ist das Griffstück mit
+// Visier, das bleibt; das Rohr mit dem Geschoss wird nach dem Schuss abgenommen und weggeworfen.
+let NAME = "Panzerfaust 3"
+let ART = "Panzerabwehr"
+let KALIBER = "110 mm (Gefechtskopf)"
+let LAENGE = 1.20
+let MASSE = 13.3                  // kg, mit Rohr und Geschoss
+let MAGAZIN = 1
+let FEUER = ["sicher", "einzel"]
+let KADENZ = 0                    // ein Schuss, dann ein neues Rohr
+let V0 = 160
+let NACHLADEN = [8.0, 8.0]        // s: Rohr ab, das nächste an
+let REICHWEITE = 600
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 14
+let HAND_L = [0.0, -0.060, 0.172] // am Vordergriff, ausgeklappt
+let SCHULTER = [0.0, 0.028, -0.270] // die Stütze unter dem Rohr liegt auf der rechten Schulter
+let MUENDUNG = [0.0, 0.100, 0.360]  // vorn am Rohr auf seiner Achse: dort verlässt das Geschoss es
+let RUECKSTRAHL = [0.0, 0.100, -0.555] // hinten am Rohr: dort tritt die Gegenmasse aus
+let AUSWURF = [0.0, 0.100, -0.100]  // das leere Rohr fällt nach dem Abnehmen
+let AUSWURF_RICHTUNG = [0.0, -1.0, 0.0]
+let VISIERE = [{name: "Visier", auge: [0.080, 0.120, -0.135], ziel: [0.080, 0.120, 0.075], vergroesserung: 2.5}]
+let HALTEN = [-0.150, -0.190, 0.250]
+
+// ---- was sich bewegt (WAFFE.md); das Geschoss hängt am Rohr
+let GELENKE = [
+  {name: "rohr", an: "waffe", ort: [0.0, 0.100, 0.000], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.002, tempo: 0.2},
+  {name: "geschoss", an: "rohr", ort: [0.0, 0.0, 0.360], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.040, tempo: 0.2, tief: 0.045},
+  {name: "visier", an: "waffe", ort: [0.027, 0.052, 0.015], achse: [0, 0, -1], art: "dreh", von: 0, bis: 90, tempo: 180},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.010, 0.030], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
+  {name: "vordergriff", an: "waffe", ort: [0.0, -0.006, 0.172], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 180},
+]

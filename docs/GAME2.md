@@ -3299,7 +3299,7 @@ origin/main 318dc7681: die Umgebung in WSL; render2d ist in diesem Zweig nicht a
 ## Der Übungsplatz Munster (Stand 17.12.2026)
 
 Ein eigener Teil des Programms, **getrennt von Gerbersheim und seiner Geschichte**: ein Truppenübungsplatz der Gegenwart in der Lüneburger Heide, im
-Startmenü unter „Neues Spiel". Entstanden ist er als Experiment; der Nutzer wollte ihn im Spiel behalten, aber nichts davon in der Stadt. Darum
+Startmenü unter „Militär" (bis zur [Militär-Welle 1](#militär-welle-1-startseite-standort-und-spielerkarte-stand-18122026) „Truppenübungsplatz Munster"). Entstanden ist er als Experiment; der Nutzer wollte ihn im Spiel behalten, aber nichts davon in der Stadt. Darum
 gilt: in Gerbersheim gibt es keine Panzer, keine Waffen und keine Tasten dafür, sein Bild und seine Prüfsummen sind dieselben wie ohne den
 Übungsplatz (32 Ansichten Pixel für Pixel verglichen, `welt=c403816dac1bf0a1`). Modelle, Modellliste, gebackener Ordner, Werkzeug und Skripte sind
 eigene; ohne sie fehlt nur der Eintrag im Menü.
@@ -3854,3 +3854,199 @@ selbst und ihre Zahl).
 1763 von 1769, 749 Unit-Tests; `cargo check -p jflib` für Windows, Linux, wasm32 und Android mit und ohne `std`, `modeltool --checksum` wie vorher. Die Fehler:
 jfWord `rich_fields` und `rich_field_remove` (beide Systeme, bekannt), `audiotest/silent` unter Linux (bekannt); unter der Last der Forschungsagenten
 `coretest`, `codectest`, `spelltest` und `render3dtest/srgb`, die allein bestehen. `api-diff`: 132 Brüche seit 0.2.2, keiner aus den Crates der Engine.
+
+## Militär-Welle 1: Startseite, Standort und Spielerkarte (Stand 18.12.2026)
+
+Der Wunsch des Nutzers (18.12.2026): Auf der Startseite steht „Militär" statt „Truppenübungsplatz Munster", dahinter eine eigene Startseite für das
+Militärische: die Waffen, später die Wahl der Karte, und wo man beginnt (Flugplatz, Hubschrauberlandeplatz, Wald, Gegner, Panzer). Dazu eine Karte für den
+Spieler, aber keine Vogelperspektive wie die Gefechtskarte; nicht Vollbild, etwa 60 % des Bildschirms; man sieht nur die eigenen Verbände sich bewegen, den
+Feind nicht; man kann Markierungen setzen; still, zum Hinein- und Herauszoomen; oben rechts ein Kompass. „Gegner" heißt: auf der roten Seite spielen. Dieser
+Teil der Welle entstand auf `claude/mil-start`, neben den Einschlägen und den Waffenmodellen.
+
+**Die Startseite** der Stadt ist dieselbe bis auf den Knopf „Militär" (`tests/start.uis` unverändert). Er öffnet die **Militär-Startseite** (`src/militaer.rs`) im Stil
+der Fahrzeuganzeigen: dunkles Oliv mit dem schwachen Raster eines Kartentischs, drei Tafeln mit bernsteinfarbenen Überschriften, unten Zurück und Starten.
+
+- **Ausrüstung**: eine Haupt- und eine Zweitwaffe (auch keine) aus `content/militaer/ausruestung.txt`: G95, G36, M4A1, MP7A2, MG5, G28, HK69A1,
+  Panzerfaust 3, FIM-92 Stinger, je mit Art, Munition und Länge, darunter die Waffenkammer mit den beiden gewählten. Ein Klick nimmt die nächste, auf das linke
+  Drittel die vorige. Die Wahl steht in `config://militaer.ini` (ein Skript: `mem://`) in Zeilen `haupt=`, `zweit=` (`keine`), `karte=`, `standort=`, `fahrzeug=`;
+  Tragen und Schießen kommen mit der zweiten Welle, die sie mit `militaer::Wahl::laden` liest. Die Modelle macht die Schwester in `content/waffen/ID.jfs`.
+- **Karte**: nur der Truppenübungsplatz Munster, als Liste für weitere gebaut; darunter die ganze Karte klein (`spielerkarte::uebersicht`) mit den Standorten
+  und dem gewählten in Bernstein.
+- **Standort**:
+
+| Standort | wo der Spieler beginnt | Seite |
+| --- | --- | --- |
+| Kasernenhof | wie bisher bei den Hallen (E8) | Blau |
+| Flugplatz | 14 m neben dem Eurofighter auf dem Vorfeld (B7) | Blau |
+| Hubschrauberlandeplatz | zwischen den Hubschraubern des Heliports | Blau |
+| Waldrand | zu Fuß vor einem Kiefernwald: von einem Ort westlich der Kaserne aus der erste freie Platz, vor dem 15 bis 45 m weit dichter Wald steht (`militaer::waldrand`, jedes Mal derselbe: (-718, 743)) | Blau |
+| Im Fahrzeug | gleich im darunter gewählten, an dessen Platz (alle gebackenen Arten, der Jet und die Feldhaubitze auch) | die des Fahrzeugs: T-90M, BMP-3, Ka-52 und Mi-28N sind Rot |
+| Gegenseite | zu Fuß 24 m südlich der Reihe roter Fahrzeuge im Norden (F2) | Rot |
+
+- Tastatur: Tab und die Pfeile auf und ab von Zeile zu Zeile, links und rechts auf einer Wahl, Enter oder Leertaste wählt, Esc zurück. Pad: das Kreuz ebenso,
+  A wählt, B zurück, Start startet.
+- Im Pausenmenü des Platzes führt „Militär-Menü" zurück auf diese Seite (statt „Hauptmenü"); der Ladebildschirm des Platzes hat ihr Aussehen.
+
+**Die rote Seite.** `Gefecht::seite` (game2_core, neu) sagt, welche Seite der Spieler spielt. Wer Rot spielt, bleibt mit Bild auf und ab bei Rot, auch vor
+dem Gefecht; auf der blauen Seite bleibt es wie bisher (vor dem Gefecht alle Fahrzeuge, in einem die eigene Seite). Beginnt das Gefecht im roten Fahrzeug,
+kommen die anderen „von Süden". Die Besatzungen und die Regeln des Gefechts kennen die Seite des Spielers nicht.
+
+**Die Spielerkarte** (`src/spielerkarte.rs`), nur auf dem Platz: M (Pad: Back) öffnet sie über der Mitte, 77,5 % je Seite, also 60 % der Fläche. Das Spiel
+läuft dahinter weiter, der Zeiger ist frei, W A S D fahren weiter; die Maus, das Rad und 1 bis 4 gehören der Karte. M oder Esc schließt sie (Esc ohne die Pause).
+
+- **Gezeichnet aus den Daten des Bodens**, nicht aus dem Bild: Relief (Licht von Nordwesten, 2,5-fach überhöht, die Heide ist flach), Höhenlinien alle 2,5 m
+  (alle 10 m kräftiger; wo sie zu dicht liegen, blassen sie aus), Heide, Gras, Sand und Waldboden nach ihren Anteilen, Wald nach der Dichte, aus der auch die
+  Bäume gesetzt werden, in der Nähe einzelne Bäume und Kronen, das Wasser der Furt mit Ufer, Beton, die Betonstraßen mit Rand, die Sandwege, die Gebäude aus
+  ihren Kollisionskästen, der Gefahrenbereich der Schießbahn rot gestrichelt, die Grenze des Platzes, jenseits davon blasser; ein Gitter aus 256-m-Quadraten
+  (A bis J von West nach Ost, 1 bis 10 von Nord nach Süd), Ortsnamen, Maßstab, oben der Name und das Planquadrat des Spielers.
+- **Scharf bei jedem Zoom**: 16 Stufen von 6 m bis 0,21 m je Pixel, jede ein Fünftel näher. Jede Stufe hat ihre eigenen Quadrate von 256 px, die nachgemalt
+  werden, wenn die Ansicht sie braucht (auf allen Kernen, die mittleren zuerst), und 1:1 auf ganze Pixel gesetzt werden; 160 bleiben (40 MB), die am längsten
+  nicht gebrauchten gehen. Bis die einer Stufe da sind, liegt das grobe Ganze darunter. Die Ansicht bleibt auf der Karte; weiter heraus als die ganze Karte in
+  der Höhe geht es nicht.
+- **Eigene Verbände**: jedes Fahrzeug der eigenen Seite in ihrer Farbe als Zeichen nach Art der militärischen Zeichen (Kampfpanzer die Kette, Schützenpanzer
+  dazu das Kreuz, Radpanzer, Aufklärung, Flugabwehr, Artillerie, Pioniere, Bergung, Versorgung, Hubschrauber, Flugzeug), Wracks grau und gekreuzt, wer fährt
+  mit seiner Richtung; nah ihre Namen. Der Spieler in Bernstein: im Fahrzeug ein Rahmen, zu Fuß ein Pfeil. **Die andere Seite wird nie gezeichnet**, auch
+  nicht, wenn sie gesehen wurde oder schießt; das Fahrzeug, in dem der Spieler sitzt, immer (`spielerkarte::einheiten`).
+- **Marken**: 1 Ziel, 2 Sammelpunkt, 3 Gefahr, 4 Wegpunkt (auch als Knöpfe unten); ein Klick setzt eine, ein Rechtsklick nimmt die nächste weg, Ziehen
+  verschiebt die Karte. Sie bleiben, bis ein neues Spiel beginnt. Pad: der rechte Stick verschiebt, das Kreuz zoomt, A setzt eine Marke in der Mitte, X die
+  nächste Art, B schließt.
+- **Kompass** oben rechts: Norden oben (die Karte dreht sich nicht), der Kurs des Spielers als bernsteinfarbener Zeiger mit Grad.
+
+Was ein Quadrat kostet (Debug-Bau, ein Kern): 63 ms bei 6 m je Pixel (dort wird jedes Pixel ganz gerechnet), 21 ms bei 1,26 m, 16 ms bei 0,21 m; eine neue
+Stufe braucht 12 bis 20 Quadrate, die nebeneinander entstehen. Im Release nicht gemessen.
+
+```sh
+build/win/game2.exe --test militaer                       # die Liste, die Datei, jeder Standort, Rot bleibt Rot, keine fremden Einheiten, Farben, Marken
+python apps/game2/tools/munster.py --skripte militaer karte --spiel build/win/game2.exe
+```
+
+**Geprüft**: die Gruppe `militaer` (106 Prüfungen; mit einer Karte, die alle Seiten zeigt, schlagen 8 fehl und beide Skripte), `menu`, `munster`; die zehn
+Fensterskripte des Platzes (die acht alten gehen jetzt über „Militär" und „Starten"), `tests/start.uis`; die Prüfsummen der Stadt unverändert
+(`welt=c403816dac1bf0a1`, `nachbau=f20f4499a36535d3`, `leute=f672fea1a8f1db27`, `werkbank=7ebf31e3e8d20e67`).
+
+**Nicht gebaut**: Tragen und Schießen zu Fuß (zweite Welle), weitere Karten. Die Karte ist still: gefällte Bäume, Gegrabenes und Krater sieht sie nicht; Marken
+gibt es nur auf ihr, nicht im Bild. Auf der fernsten Stufe liegen die Zeichen im Hof aufeinander.
+
+## Militär-Welle 1: Hängenbleiben auf Wegen und an Hängen
+
+Der Nutzer (18.12.2026): „Bei diesen grauen Wegen und bei manchen Steigungen bleibt man mit den Fahrzeugen noch hängen.“ Auf seinem Bild fuhr ein Boxer mit
+platten Reifen. Ein neuer Test (`game2 --test munster`, Gruppe `fahrt`) lässt jedes Bodenfahrzeug die Sandwege, die Betonstraßen und quer über den Platz fahren.
+Sein Fahrer lenkt auf einen Punkt 14 m voraus und bremst vor Kurven. Heile Fahrzeuge blieben nirgends hängen, auch nicht an den 24 steilsten befahrbaren Hängen
+(Steigung 0,28 bis 0,42, `--haenge 1`). Mit vier platten Vorderreifen liegt die Wanne des Boxers vorn auf, und auf einem Sandweg hielt ihn bei 7 % ein
+Geisterkontakt fest: eine Ecke der Wanne bekam von der Ecke eines Nachbardreiecks einen Stoß fast waagerecht nach hinten. Behoben in der Physik
+([PHYSICS.md](PHYSICS.md#innere-kanten-an-ecken-militär-welle-1)); der Test fährt den Boxer mit platten Reifen jetzt jeden Sandweg. Die Prüfsummen der Stadt sind
+unverändert. Längere Läufe: `--fahrt NAME,..` (diese Fahrzeuge auf allen Strecken), `--platt N`.
+
+## Militär-Welle 1: die Waffen des Spielers (Stand 18.12.2026)
+
+Der Wunsch des Nutzers: Der Spieler bekommt zu Fuß eine Inventarleiste und neun Waffen, im Stil der Panzer und nicht in dem der Stadt. Dieser Teil
+baut die Modelle und ihre Zahlen; Tragen, Zielen und Schießen baut die zweite Welle. Alles liegt in `content/waffen` (Bauplan in
+[`WAFFE.md`](../apps/game2/content/waffen/WAFFE.md)), in der Stadt gibt es nichts davon.
+
+| | Name | Art | Länge | Dreiecke | was sich bewegt |
+| --- | --- | --- | --- | --- | --- |
+| W01 | G95 | Sturmgewehr, RAL 8000, Rotpunktvisier mit Fenster | 0,89 m | 5 374 | Verschluss, Ladehebel, Fang, Abzug, Sicherung, Magazin, Schaft |
+| W02 | G36 | Sturmgewehr, Zielfernrohr im Tragegriff, Rotpunkt darauf | 0,94 m | 4 046 | dieselben; der Schaft klappt nach rechts |
+| W03 | M4A1 | Sturmgewehr, Rotpunktvisier als Rohr | 0,84 m | 4 790 | dieselben |
+| W14 | MP7A2 | Kurzwaffe der Besatzungen, das Magazin im Griff | 0,64 m | 3 058 | dieselben |
+| W21 | MG5 | Maschinengewehr, Gurt links, Rotpunkt auf dem Deckel | 1,19 m | 5 776 | Verschluss, Spannhebel, Deckel, Gurt, Abzug, Sicherung, Wechsellauf, Zweibein |
+| W27 | G28 | Präzisionsgewehr, RAL 8000, Zielfernrohr 3-20 x 50 | 1,05 m | 6 494 | Verschluss, Ladehebel, Abzug, Sicherung, Magazin, Zweibein, Zielfernrohr |
+| W42 | HK69A1 | 40-mm-Granatwerfer | 0,67 m | 1 814 | Lauf (kippt ab), Abzug, Sicherung, Klappvisier |
+| W48 | Panzerfaust 3 | Panzerabwehr | 1,20 m | 3 008 | Rohr, Geschoss, Visier, Abzug, Vordergriff |
+| W59 | FIM-92 Stinger | Schulter-Flugabwehr | 1,50 m | 3 916 | Startrohr, Flugkörper, Visier, Batterie; das Griffstück ist die Waffe selbst |
+
+- **Requisiten, keine Nachbauten**: der Umriss in der richtigen Länge aus gefasten Seitenansichten (`waffe_werkzeug.jfs`, `profil`: zwei Hälften,
+  jede außen gefast, damit beide Seiten Kanten haben), Drehkörpern und Schienen, die Teile, die man kennt (Auswurffenster mit Verschluss, Bolzen,
+  Hebel, Visiere, Mündungen), kein Innenleben, keine Zeichen und keine Schrift. Matt, schwarz, RAL 8000 und oliv; die Texturen (`paint`, `rubber` an
+  den Griffen, `armor_paint` auf den großen Rohren) sind fein gekachelt und 256 Texel groß, denn man sieht sie aus einer Armlänge.
+- **Die Gruppen** liegen je in ihrem Gelenk, und die Zeile des Gelenks steht in `NAME_masse.jfs` (wie bei den Fahrzeugen in `FAHRZEUG.md`). Daraus
+  baut das Modell sie, und daraus liest das Spiel, wo sie sitzen. 0 ist bei jedem Gelenk die Ruhe, so wie man die Waffe trägt; was abgenommen wird
+  (Magazin, Rohr, Geschoss, Lauf), steckt bis `bis` noch, dann nimmt das Spiel es weg.
+- **Die Punkte** für Tragen und Zielen: rechte Hand (der Ursprung), linke Hand, Schulter, Mündung, Auswurf mit Richtung, je Visier Auge und Zielpunkt
+  mit der Vergrößerung, `HALTEN` (wo die Waffe nicht gezielt vor dem Auge liegt). Dazu die Zahlen für die einfache Ballistik und die Bedienung:
+  Magazin oder Gurt, Arten zu feuern mit den Stellungen der Sicherung, Kadenz, Mündungsgeschwindigkeit, Nachladen, bei den Rohren Reichweite,
+  Rückstrahl, Aufschalten und Batterie.
+- **Das Spiel liest die Dateien selbst** (`game2_core/handwaffen.rs`, `Handwaffe::alle()`) und prüft dabei, was es braucht: alle Schlüssel, `FEUER`
+  beginnt mit „sicher“, Achsen sind Einheitsvektoren, 0 liegt zwischen den Anschlägen, die Gelenke bilden einen Baum, das Visier sieht nach vorn,
+  Mündung und Schulter passen zur Länge. Eine falsche Datei fällt so in den Tests auf.
+- **Gebacken** werden sie mit dem Übungsplatz (`modelle_munster.txt`, `munster_waffe_NAME`, `teile=1`, je 1,4 bis 3,4 MB); `tools/munster.py` kennt
+  dafür `tex=N` auf der Zeile eines Modells. Bis die zweite Welle sie lädt, liegen sie nur im gebackenen Ordner.
+
+```sh
+MT=build/win/modeltool.exe;  D=apps/game2/content/waffen
+$MT $D/g95.jfs --out build/mil-waffen/g95 --cameras --tex 256              # links, rechts, schräg, hinten, nah, ich, zielen
+$MT $D/g95.jfs --out build/mil-waffen/p --no-images --pruefen --param auf=1   # die Passung (auch ohne Parameter und mit halb=1)
+python apps/game2/tools/munster.py munster_waffe_ --aus build/mil-waffen-bake --modeltool build/win/modeltool.exe
+build/win/game2.exe --test waffen
+```
+
+**Geprüft**: die Passung jeder Waffe in Ruhe, mit allen Gelenken auf `bis` und auf halbem Weg ohne Befund; `game2 --test waffen` (68 Prüfungen, darunter
+sieben kaputte Abschriften einer Datei, die alle abgewiesen werden), `menu` und `munster`; `--sums` der Stadt wie vorher; alle Bilder angesehen (die
+Seiten, der Blick aus der Hand und durch das Visier).
+
+**Nicht gebaut**: Tragen, Zielen, Schießen und die Inventarleiste (zweite Welle); Hände und Arme; das Bild durch das Zielfernrohr und der Punkt im
+Rotpunktvisier (das Spiel zeichnet sie); Hülsen und Glieder, die fallen; Munitionsarten und Granaten außer der einen im Rohr; ferne Stufen der Modelle.
+
+## Militär-Welle 1: Einschläge (Stand 18.12.2026)
+
+Der Wunsch des Nutzers: Die Artillerie hinterlässt echte Löcher, deren Erde nicht verschwindet, sondern hochgeschleudert wird, liegen bleibt und einen Krater mit Rand
+macht; Panzer können Bäume umschießen. Alles gilt auf dem Übungsplatz; die Stadt kennt keine Einschläge (`--sums` unverändert).
+
+- **Die Ladung** (`game2_core/waffen.rs`, `Waffe::ladung`): kg Sprengstoff als TNT gerechnet. Sprenggranate der Kampfpanzer 2,3; 155 mm (Panzerhaubitze und Feldhaubitze) 9;
+  100 mm des BMP-3 2; Raketen 1,5 und 1,6; Panzerabwehr-Lenkflugkörper 2, Brimstone 6, IRIS-T 5, Meteor 7; Lenkbombe 100; die Maschinenkanonen 0,03 bis 0,11. Unter 0,5 kg
+  (`LADUNG_MIN`) gräbt ein Einschlag nichts und fällt keinen Baum.
+- **Der Krater** (`munster.rs`, `Karte::einschlag`, `krater_mass`, `krater_profil`): Radius 1,07 · ∛Ladung, Tiefe 0,17 r + 0,075 r². Größer als echte, damit man sie sieht, und
+  je größer, desto tiefer für ihre Breite. Kleine sind Schüsseln (1 − q²), große haben oben steile Wände (bis 1 − q⁴, am Rand viermal so steil wie tief über den Radius). Wer
+  über dem Boden platzt, gräbt weniger, auf Höhe des Kraterradius nichts; wer an einem Fahrzeug platzt, gräbt keinen. **Auf Beton** bleibt nur ein schwarzer Fleck.
+
+  | | Ladung | Radius × Tiefe | Brocken | Bäume fallen bis |
+  | --- | --- | --- | --- | --- |
+  | Sprenggranate eines Panzers | 2,3 kg | 1,4 × 0,39 m | 15 | 3,4 m |
+  | 155 mm | 9 kg | 2,2 × 0,75 m | 24 | 5,4 m |
+  | Lenkbombe 227 kg | 100 kg | 5,0 × 2,7 m | 64 | 12 m |
+
+- **Die Erde bleibt.** Was die Schüssel aushebt, fliegt: drei Zehntel als Brocken (6 + 6 · √Ladung, höchstens 64 je Krater und 320 zugleich in der Luft), 43 bis 69 Grad
+  hoch, mehr nah als fern, 1,6 bis 5 Radien weit; jeder liegt, wo er herunterkommt, als kleiner Haufen. Der Rest steigt als Wolke und kommt nach 0,7 · √r Sekunden als Rand
+  herunter: am Kraterrand am dicksten, nach außen dünner wie 1/d³ bis 2,4 Radien. Was dort landet, wo keine Erde liegen kann (Beton, an Gebäuden, jenseits des Rands),
+  zählt `Karte::verloren`; was ins Becken fällt, liegt auf seinem Grund. Die Würfel kommen aus der Nummer der Meldung (`Pcg32::derive`): überall dieselben Krater. Die
+  Kollision folgt wie beim Graben (`Simulation::set_heights`): ein Leopard fährt durch einen Krater von 155 mm und neigt sich darin um 5 Grad zur Seite, ein Wolf kommt aus
+  einem Bombenkrater nicht mehr heraus.
+- **`Erde`** liegt jetzt in Blöcken von 32 × 32 Stellen, die sich Spiel und Bild teilen, bis einer sich ändert (vorher kopierte jede Änderung die ganze Karte, solange das
+  Bild die alte hielt); ihre Spur hält 8192 Änderungen, ein Bild, das mehr verpasst hat, nimmt alles neu (`Erde::seit`, `alle`, `menge`).
+- **Bäume.** Eine Granate ab 60 mm (`KALIBER_BAUM`), die einen Stamm trifft, fällt ihn in ihre Richtung (`Karte::stamm`); Maschinengewehre und Maschinenkanonen fällen keinen.
+  Eine Sprengung fällt die Bäume bis 2,6 · ∛Ladung von sich weg, je höher über dem Boden, desto weniger, ab 10 m keinen (vorher 0,35 mal ihr Sprengradius, mindestens 2,1 m,
+  auch bei den Maschinenkanonen). Gefallene Bäume zeichnen sich, werfen ferne Schatten und lassen Pflanzen wie die, die ein Panzer umfährt.
+- **Das Bild** (`src/bild_krater.rs`): die Brocken als Klumpen (ein Würfel mit einer flachen Pyramide auf jeder Seite, drei Formen in Humus und hellem Sand), instanziert, sie
+  drehen sich im Flug; am Boden steigt aus `render3d`s Effekt `Earth` eine Garbe Erde so breit wie der Krater, der Feuerball ist dort halb so groß (sonst verdeckte er sie). Der
+  schwarze Fleck ist ein Netz auf den Stellen des Rasters mit einem Bild aus Ruß, neu gelegt, wenn sich der Boden darunter ändert (höchstens 96). Der Boden wird Erde, wo Erde
+  bewegt wurde; die Pflanzen gehen, wo mehr als 15 cm ausgehoben oder aufgeworfen sind, und wachsen dünner durch eine dünne Schicht (3 bis 15 cm).
+
+```sh
+build/win/game2.exe --test munster                   # Gruppen krater und abschuss (dazu der Rest des Platzes)
+build/win/game2.exe --munster-bilder DIR --welt build/game2-stadt --nur krater
+                                                     # krater_eins_* (der Knall, die Brocken, der Staub, nah, aus der Luft), krater_bombe_*, krater_beton, krater_wald,
+                                                     # krater_baum_0..2, krater_feld, krater_feld_luft; dazu die Kosten eines Sperrfeuers
+build/win/game2.exe --munster-schlacht --sekunden 120  # zählt jetzt auch die Krater und die Brocken in der Luft
+```
+
+| Sperrfeuer: 30 Granaten in 6 s auf 80 × 80 m, Blick aus 70 m (RTX 2070 SUPER, 1920 × 1080, Median, beim Takt auch das 95. Perzentil; drei Läufe unter Last) | ohne | währenddessen |
+| --- | --- | --- |
+| ein Takt | 0,58 bis 0,90 / 0,97 bis 1,51 ms | 0,58 bis 0,83 / 0,81 bis 1,39 ms |
+| Szene vorbereiten (CPU) | 2,55 bis 3,63 ms | 2,80 bis 3,69 ms |
+| GPU je Bild | 5,9 bis 6,1 ms | 6,4 bis 7,7 ms |
+
+Höchstens 160 Brocken flogen zugleich. Ein Gefecht von 120 s (`--munster-schlacht`) macht 30 Krater mit höchstens 48 Brocken in der Luft; sein Takt lag in drei Läufen bei
+3,3 bis 4,2 ms (vorher 4,7 ms, beides unter der Last der anderen Sitzungen).
+
+**Geprüft**: `game2 --test munster` (865 Prüfungen, davon 13 neue: Tiefe, Rand und Haufen des Kraters, die Menge der Erde auf 0,01 m³, die Kollision, zweimal derselbe Krater, keiner jenseits des Rands,
+Leopard und Wolf, Beton, der Schuss durch den Stamm, daneben, die Maschinenkanone, die Sprengung im Wald); einmal gebrochen: ohne die Haufen der Brocken fehlen 1,72 m³ und
+draußen liegt nichts, ohne `Karte::stamm` bleibt der Baum stehen. Dazu `panzer`, `flug`, `jet`, `anhaenger`, `menu`, `spiel` und die acht Fensterskripte (`tools/munster.py --skripte`) ohne Befund; `--sums` der Stadt
+unverändert; unter Linux (WSL) `--test munster` mit denselben Zahlen bis zur sechsten Stelle (5,374881 m³ aus dem Krater von 155 mm).
+
+**Nicht gebaut**: Die Besatzungen kennen keine Krater und fahren auch in einen Bombenkrater; Brocken fliegen durch Fahrzeuge hindurch und bleiben nicht als Klumpen liegen,
+sie werden zu Boden; Krater bleiben nach R (wie Gegrabenes), verwittern nicht und stehen in keinem Spielstand; Häuser, Wracks und Fahrzeuge bekommen keine Rußflecken; die
+fahrenden Scheiben der Schießbahn folgen dem Boden ohne Krater.
+
+**Volle Testreihe** über der zusammengeführten Militär-Welle 1 (18.12.2026, Windows und Linux): 1761 von 1769 Skripten, 749 Unit-Tests, die Crates wie von
+crates.io. Offen wie schon auf `main` sind die vier von jfWord und `render2dtest/window.uis` (Linux). `spelltest/hostile` und `audiotest/silent` (Linux) und
+`updatetest/apply` (Windows) rissen unter der Last ihre Zeitgrenzen und bestehen allein. Die Prüfsummen der Stadt sind unverändert.
