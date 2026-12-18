@@ -242,10 +242,12 @@ impl Vorrat {
                 continue;
             }
             let n = if GROSS.contains(&m.name.as_str()) { TEXEL } else { TEXEL_KLEIN };
-            // (Munster: a tank's paint covers some metres, its track and steel are seen from close by)
+            // (Munster: a tank's paint covers some metres, its track and steel are seen from close by.  A vehicle by its folder too:
+            // the materials of some are named shorter than their kind's file, `boxer_tarn` in gtk_boxer, and were loaded at a quarter
+            // of their size, L1 18.12.2026)
             let n = if m.name.starts_with("panzer_") {
                 TEXEL
-            } else if ist_panzer(&m.name) {
+            } else if ist_panzer(&m.name) || ordner.rsplit('/').next().is_some_and(ist_panzer) {
                 if m.name.ends_with("_tarn") || m.name.ends_with("_lack") { 2 * TEXEL } else { TEXEL }
             } else {
                 n
