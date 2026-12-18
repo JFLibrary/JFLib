@@ -529,6 +529,58 @@ fn astc_decode_block(b: &[u8; 16]) -> Option<[[u8; 3]; 16]> {
     }))
 }
 
+/// an ASTC block of the subset -> BC7 mode 6 (one subset, endpoints of 7 bits and a p-bit, indices of 4 bits): the endpoints to the
+/// nearest odd value (p-bit 1: alpha 255), the eight weights onto the sixteen (0 9 18 27 37 46 55 64 -> 0 9 17 26 38 47 55 64)
+fn astc_to_bc7(b: &[u8; 16]) -> Option<[u8; 16]> {
+    let bits = u128::from_le_bytes(*b);
+    if (bits & 0x7ff) as u32 != ASTC_MODE_W3 || (bits >> 11) & 3 != 0 || (bits >> 13) & 15 != 8 {
+        return None;
+    }
+    let v: [u32; 6] = core::array::from_fn(|k| ((bits >> (17 + 8 * k)) & 255) as u32);
+    let (r0, r1, g0, g1, b0, b1) = (v[0], v[1], v[2], v[3], v[4], v[5]);
+    let (mut e0, mut e1) = if r1 + g1 + b1 >= r0 + g0 + b0 {
+        ([r0, g0, b0], [r1, g1, b1])
+    } else {
+        ([(r1 + b1) >> 1, (g1 + b1) >> 1, b1], [(r0 + b0) >> 1, (g0 + b0) >> 1, b0])
+    };
+    const MAP: [u32; 8] = [0, 2, 4, 6, 9, 11, 13, 15];
+    let mut idx: [u32; 16] = core::array::from_fn(|i| {
+        let mut x = 0usize;
+        for j in 0..3 {
+            if (bits >> (127 - (3 * i + j))) & 1 != 0 {
+                x |= 1 << j;
+            }
+        }
+        MAP[x]
+    });
+    if idx[0] >= 8 {
+        core::mem::swap(&mut e0, &mut e1);
+        for i in idx.iter_mut() {
+            *i = 15 - *i;
+        }
+    }
+    // (c << 1) | 1, the odd value nearest v
+    let seven = |v: u32| (v / 2).min(127);
+    let mut o: u128 = 1 << 6;
+    let mut at = 7;
+    for c in 0..3 {
+        o |= (seven(e0[c]) as u128) << at;
+        o |= (seven(e1[c]) as u128) << (at + 7);
+        at += 14;
+    }
+    o |= 127u128 << at;
+    o |= 127u128 << (at + 7);
+    at += 14;
+    o |= 1u128 << at;
+    o |= 1u128 << (at + 1);
+    at += 2;
+    for (i, &x) in idx.iter().enumerate() {
+        o |= (x as u128) << at;
+        at += if i == 0 { 3 } else { 4 };
+    }
+    Some(o.to_le_bytes())
+}
+
 fn astc_decode(blocks: &[[u8; 16]], n: usize) -> Option<Vec<u8>> {
     let bn = n / 4;
     let mut o = vec![255u8; n * n * 4];
@@ -543,8 +595,10 @@ fn astc_decode(blocks: &[[u8; 16]], n: usize) -> Option<Vec<u8>> {
     Some(o)
 }
 
-/// ASTC directly from texels: the block's main axis, endpoints at its ends, weights by projection, the endpoints fitted once more
-fn astc_encode_block(px: &[[u8; 4]; 16]) -> [u8; 16] {
+/// ASTC directly from texels: the block's main axis, endpoints at its ends, weights by projection, the endpoints fitted once more.
+/// `ungerade`: every endpoint value odd, so that BC7 mode 6 (7 bits and a p-bit of 1) holds it exactly (the transcoding then loses only
+/// the weights' 1/64)
+fn astc_encode_block(px: &[[u8; 4]; 16], ungerade: bool) -> [u8; 16] {
     let mean: [f32; 3] = core::array::from_fn(|c| px.iter().map(|p| p[c] as f32).sum::<f32>() / 16.0);
     let mut cov = [[0f32; 3]; 3];
     for p in px {
@@ -566,7 +620,10 @@ fn astc_encode_block(px: &[[u8; 4]; 16]) -> [u8; 16] {
     }
     let t: Vec<f32> = px.iter().map(|p| (0..3).map(|c| (p[c] as f32 - mean[c]) * ax[c]).sum()).collect();
     let (tmin, tmax) = (t.iter().copied().fold(f32::MAX, f32::min), t.iter().copied().fold(f32::MIN, f32::max));
-    let q = |v: f32| v.clamp(0.0, 255.0) as u8;
+    let q = |v: f32| {
+        let x = v.clamp(0.0, 255.0) as u8;
+        if ungerade { x | 1 } else { x }
+    };
     let mut lo: [u8; 3] = core::array::from_fn(|c| q(mean[c] + ax[c] * tmin + 0.5));
     let mut hi: [u8; 3] = core::array::from_fn(|c| q(mean[c] + ax[c] * tmax + 0.5));
     let mut w = [0u8; 16];
@@ -614,10 +671,10 @@ fn astc_encode_block(px: &[[u8; 4]; 16]) -> [u8; 16] {
     astc_block(lo, hi, w)
 }
 
-fn astc_encode(rgba: &[u8], n: usize) -> Vec<[u8; 16]> {
+fn astc_encode(rgba: &[u8], n: usize, ungerade: bool) -> Vec<[u8; 16]> {
     let bn = n / 4;
     let src: Arc<Vec<u8>> = Arc::new(rgba.to_vec());
-    auf_allen_kernen(bn, move |by| (0..bn).map(|bx| astc_encode_block(&block_px(&src, n, bx, by))).collect::<Vec<_>>()).into_iter().flatten().collect()
+    auf_allen_kernen(bn, move |by| (0..bn).map(|bx| astc_encode_block(&block_px(&src, n, bx, by), ungerade)).collect::<Vec<_>>()).into_iter().flatten().collect()
 }
 
 struct Transcoder {
@@ -715,7 +772,7 @@ pub fn uni(rest: &[&str], args: &[String]) -> Result<(), String> {
     let t0 = now();
     let tc = Transcoder::new();
     out(&format!("# Tabellen der Transcoder: {:.0} ms (einmal)\n", (now() - t0) as f64 / 1e3));
-    out("bild\tgroesse\tmass\tbc7\tbc1\tetc1s\tetc1s_bc7\tetc1s_bc1\tetc1s_astc\tastc\tbc7_astc\tbc5_mittel\tbc5_p99\tetc1s_zstd_bpp\tbc7_zstd_bpp\tms_bc7\tms_bc1\tms_etc1s\tms_tc_bc7\tms_tc_bc1\tms_tc_astc\tms_astc\tms_bc7dec_astc\n");
+    out("bild\tgroesse\tmass\tbc7\tbc1\tetc1s\tetc1s_bc7\tetc1s_bc1\tetc1s_astc\tastc\tbc7_astc\tbc5_mittel\tbc5_p99\tetc1s_zstd_bpp\tbc7_zstd_bpp\tms_bc7\tms_bc1\tms_etc1s\tms_tc_bc7\tms_tc_bc1\tms_tc_astc\tms_astc\tms_bc7dec_astc\tastc_bc7\tms_tc_astc_bc7\tastc_ungerade\tastc_ungerade_bc7\tms_tc_ungerade_bc7\tastc_ungerade_zstd_bpp\n");
     for pfad in rest {
         let (px, n) = png_rgba(pfad)?;
         let name = pfad.rsplit(['/', '\\']).next().unwrap_or(pfad);
@@ -742,11 +799,21 @@ pub fn uni(rest: &[&str], args: &[String]) -> Result<(), String> {
         let d_tc1 = bc_dec(&b1, nn, img_dds::BCF_BC1).ok_or("BC1 (transcodiert)?")?;
         let d_tca = astc_decode(&ba, n).ok_or("ASTC (transcodiert)?")?;
         let mut a = Vec::new();
-        let ms_astc = zeit(&mut || a = astc_encode(&px, n));
+        let ms_astc = zeit(&mut || a = astc_encode(&px, n, false));
         let d_astc = astc_decode(&a, n).ok_or("ASTC?")?;
+        let mut ab7: Option<Vec<u8>> = None;
+        let ms_a2b7 = zeit(&mut || ab7 = a.iter().map(astc_to_bc7).collect::<Option<Vec<[u8; 16]>>>().map(|v| v.concat()));
+        let d_a2b7 = bc_dec(&ab7.ok_or("ASTC -> BC7?")?, nn, img_dds::BCF_BC7).ok_or("BC7 (aus ASTC)?")?;
         let mut a2 = Vec::new();
-        let ms_b2a = zeit(&mut || a2 = astc_encode(&d_bc7, n));
+        let ms_b2a = zeit(&mut || a2 = astc_encode(&d_bc7, n, false));
         let d_b2a = astc_decode(&a2, n).ok_or("ASTC?")?;
+        // the variant for BC7: odd endpoints
+        let au = astc_encode(&px, n, true);
+        let d_au = astc_decode(&au, n).ok_or("ASTC?")?;
+        let mut aub: Option<Vec<u8>> = None;
+        let ms_aub = zeit(&mut || aub = au.iter().map(astc_to_bc7).collect::<Option<Vec<[u8; 16]>>>().map(|v| v.concat()));
+        let d_aub = bc_dec(&aub.ok_or("ASTC -> BC7?")?, nn, img_dds::BCF_BC7).ok_or("BC7 (aus ASTC)?")?;
+        let astc_z = compress::Codec::Zstd.pack(&au.concat(), 19).len() as f64 * 8.0 / (n * n) as f64;
         let bits = (n * n) as f64;
         let etc_z = compress::Codec::Zstd.pack(&etc1s_bytes(&e), 19).len() as f64 * 8.0 / bits;
         let bc7_z = compress::Codec::Zstd.pack(&bc7, 19).len() as f64 * 8.0 / bits;
@@ -760,7 +827,7 @@ pub fn uni(rest: &[&str], args: &[String]) -> Result<(), String> {
         };
         let mass = if normal { "psnr_xy" } else { "psnr_rgb" };
         out(&format!(
-            "{name}\t{n}\t{mass}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{b5m:.3}\t{b5p:.3}\t{etc_z:.2}\t{bc7_z:.2}\t{ms_bc7:.0}\t{ms_bc1:.0}\t{ms_etc:.0}\t{ms_tc7:.1}\t{ms_tc1:.1}\t{ms_tca:.1}\t{ms_astc:.0}\t{ms_b2a:.0}\n",
+            "{name}\t{n}\t{mass}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{b5m:.3}\t{b5p:.3}\t{etc_z:.2}\t{bc7_z:.2}\t{ms_bc7:.0}\t{ms_bc1:.0}\t{ms_etc:.0}\t{ms_tc7:.1}\t{ms_tc1:.1}\t{ms_tca:.1}\t{ms_astc:.0}\t{ms_b2a:.0}\t{:.2}\t{ms_a2b7:.1}\t{:.2}\t{:.2}\t{ms_aub:.1}\t{astc_z:.2}\n",
             q(&d_bc7),
             q(&d_bc1),
             q(&d_etc),
@@ -768,7 +835,10 @@ pub fn uni(rest: &[&str], args: &[String]) -> Result<(), String> {
             q(&d_tc1),
             q(&d_tca),
             q(&d_astc),
-            q(&d_b2a)
+            q(&d_b2a),
+            q(&d_a2b7),
+            q(&d_au),
+            q(&d_aub)
         ));
         if normal {
             let (m1, p1) = winkel(&px, &d_bc7, false);
@@ -777,10 +847,11 @@ pub fn uni(rest: &[&str], args: &[String]) -> Result<(), String> {
             out(&format!("# {name} Winkel (Mittel/p99 Grad): bc7 {m1:.2}/{p1:.2} etc1s {m2:.2}/{p2:.2} astc {m3:.2}/{p3:.2} bc5 {b5m:.2}/{b5p:.2}\n"));
         }
         if let Some(dir) = arg(args, "--bild") {
-            // a corner of 160 texels, each drawn 2 x 2, from left: original, BC7, BC1, ETC1S, ETC1S -> BC7, ETC1S -> ASTC, ASTC, BC7 -> ASTC
+            // a corner of 160 texels, each drawn 2 x 2, from left: original, BC7, BC1, ETC1S, ETC1S -> BC7, ETC1S -> ASTC, ASTC, BC7 -> ASTC,
+            // ASTC with odd endpoints -> BC7
             let (c, z) = (160usize, 2usize);
             let (x0, y0) = (n / 3, n / 3);
-            let tafeln: [&[u8]; 8] = [&px, &d_bc7, &d_bc1, &d_etc, &d_tc7, &d_tca, &d_astc, &d_b2a];
+            let tafeln: [&[u8]; 9] = [&px, &d_bc7, &d_bc1, &d_etc, &d_tc7, &d_tca, &d_astc, &d_b2a, &d_aub];
             let ww = c * z * tafeln.len() + 4 * (tafeln.len() - 1);
             let hh = c * z;
             let mut img = vec![255u8; ww * hh * 4];
