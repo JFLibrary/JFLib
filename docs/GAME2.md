@@ -3610,3 +3610,53 @@ bestehen allein; `audiotest/play` (Windows) hört den eigenen Ton über das Ausg
 
 Ein Testfenster ohne Bildschirm zeichnet nur, wenn ein Skript ein Bild verlangt. Der Glättung über die Zeit fehlen dann die Bilder davor, und an Wolkenrändern steht
 ein feines Karo. Wer so ein Bild beurteilen will, lässt vorher acht und mehr `shot` im Abstand von `wait 16` laufen.
+
+## Militär-Welle 1: die Waffen des Spielers (Stand 18.12.2026)
+
+Der Wunsch des Nutzers: Der Spieler bekommt zu Fuß eine Inventarleiste und neun Waffen, im Stil der Panzer und nicht in dem der Stadt. Dieser Teil
+baut die Modelle und ihre Zahlen; Tragen, Zielen und Schießen baut die zweite Welle. Alles liegt in `content/waffen` (Bauplan in
+[`WAFFE.md`](../apps/game2/content/waffen/WAFFE.md)), in der Stadt gibt es nichts davon.
+
+| | Name | Art | Länge | Dreiecke | was sich bewegt |
+| --- | --- | --- | --- | --- | --- |
+| W01 | G95 | Sturmgewehr, RAL 8000, Rotpunktvisier mit Fenster | 0,89 m | 5 374 | Verschluss, Ladehebel, Fang, Abzug, Sicherung, Magazin, Schaft |
+| W02 | G36 | Sturmgewehr, Zielfernrohr im Tragegriff, Rotpunkt darauf | 0,94 m | 4 046 | dieselben; der Schaft klappt nach rechts |
+| W03 | M4A1 | Sturmgewehr, Rotpunktvisier als Rohr | 0,84 m | 4 790 | dieselben |
+| W14 | MP7A2 | Kurzwaffe der Besatzungen, das Magazin im Griff | 0,64 m | 3 058 | dieselben |
+| W21 | MG5 | Maschinengewehr, Gurt links, Rotpunkt auf dem Deckel | 1,19 m | 5 776 | Verschluss, Spannhebel, Deckel, Gurt, Abzug, Sicherung, Wechsellauf, Zweibein |
+| W27 | G28 | Präzisionsgewehr, RAL 8000, Zielfernrohr 3-20 x 50 | 1,05 m | 6 494 | Verschluss, Ladehebel, Abzug, Sicherung, Magazin, Zweibein, Zielfernrohr |
+| W42 | HK69A1 | 40-mm-Granatwerfer | 0,67 m | 1 814 | Lauf (kippt ab), Abzug, Sicherung, Klappvisier |
+| W48 | Panzerfaust 3 | Panzerabwehr | 1,20 m | 3 008 | Rohr, Geschoss, Visier, Abzug, Vordergriff |
+| W59 | FIM-92 Stinger | Schulter-Flugabwehr | 1,50 m | 3 916 | Startrohr, Flugkörper, Visier, Batterie; das Griffstück ist die Waffe selbst |
+
+- **Requisiten, keine Nachbauten**: der Umriss in der richtigen Länge aus gefasten Seitenansichten (`waffe_werkzeug.jfs`, `profil`: zwei Hälften,
+  jede außen gefast, damit beide Seiten Kanten haben), Drehkörpern und Schienen, die Teile, die man kennt (Auswurffenster mit Verschluss, Bolzen,
+  Hebel, Visiere, Mündungen), kein Innenleben, keine Zeichen und keine Schrift. Matt, schwarz, RAL 8000 und oliv; die Texturen (`paint`, `rubber` an
+  den Griffen, `armor_paint` auf den großen Rohren) sind fein gekachelt und 256 Texel groß, denn man sieht sie aus einer Armlänge.
+- **Die Gruppen** liegen je in ihrem Gelenk, und die Zeile des Gelenks steht in `NAME_masse.jfs` (wie bei den Fahrzeugen in `FAHRZEUG.md`). Daraus
+  baut das Modell sie, und daraus liest das Spiel, wo sie sitzen. 0 ist bei jedem Gelenk die Ruhe, so wie man die Waffe trägt; was abgenommen wird
+  (Magazin, Rohr, Geschoss, Lauf), steckt bis `bis` noch, dann nimmt das Spiel es weg.
+- **Die Punkte** für Tragen und Zielen: rechte Hand (der Ursprung), linke Hand, Schulter, Mündung, Auswurf mit Richtung, je Visier Auge und Zielpunkt
+  mit der Vergrößerung, `HALTEN` (wo die Waffe nicht gezielt vor dem Auge liegt). Dazu die Zahlen für die einfache Ballistik und die Bedienung:
+  Magazin oder Gurt, Arten zu feuern mit den Stellungen der Sicherung, Kadenz, Mündungsgeschwindigkeit, Nachladen, bei den Rohren Reichweite,
+  Rückstrahl, Aufschalten und Batterie.
+- **Das Spiel liest die Dateien selbst** (`game2_core/handwaffen.rs`, `Handwaffe::alle()`) und prüft dabei, was es braucht: alle Schlüssel, `FEUER`
+  beginnt mit „sicher“, Achsen sind Einheitsvektoren, 0 liegt zwischen den Anschlägen, die Gelenke bilden einen Baum, das Visier sieht nach vorn,
+  Mündung und Schulter passen zur Länge. Eine falsche Datei fällt so in den Tests auf.
+- **Gebacken** werden sie mit dem Übungsplatz (`modelle_munster.txt`, `munster_waffe_NAME`, `teile=1`, je 1,4 bis 3,4 MB); `tools/munster.py` kennt
+  dafür `tex=N` auf der Zeile eines Modells. Bis die zweite Welle sie lädt, liegen sie nur im gebackenen Ordner.
+
+```sh
+MT=build/win/modeltool.exe;  D=apps/game2/content/waffen
+$MT $D/g95.jfs --out build/mil-waffen/g95 --cameras --tex 256              # links, rechts, schräg, hinten, nah, ich, zielen
+$MT $D/g95.jfs --out build/mil-waffen/p --no-images --pruefen --param auf=1   # die Passung (auch ohne Parameter und mit halb=1)
+python apps/game2/tools/munster.py munster_waffe_ --aus build/mil-waffen-bake --modeltool build/win/modeltool.exe
+build/win/game2.exe --test waffen
+```
+
+**Geprüft**: die Passung jeder Waffe in Ruhe, mit allen Gelenken auf `bis` und auf halbem Weg ohne Befund; `game2 --test waffen` (68 Prüfungen, darunter
+sieben kaputte Abschriften einer Datei, die alle abgewiesen werden), `menu` und `munster`; `--sums` der Stadt wie vorher; alle Bilder angesehen (die
+Seiten, der Blick aus der Hand und durch das Visier).
+
+**Nicht gebaut**: Tragen, Zielen, Schießen und die Inventarleiste (zweite Welle); Hände und Arme; das Bild durch das Zielfernrohr und der Punkt im
+Rotpunktvisier (das Spiel zeichnet sie); Hülsen und Glieder, die fallen; Munitionsarten und Granaten außer der einen im Rohr; ferne Stufen der Modelle.
