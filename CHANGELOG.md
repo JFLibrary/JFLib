@@ -373,6 +373,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 
 ### Fixed
 
+- **compress:** zstd on 32-bit targets (wasm32 in the browser): a literals section with a 5-byte header (more than 16 KiB of literals in a block, as `zstd::compress` and the zstd tool write them) was read into a usize, the compressed size lost its upper bits and `decompress` and `zstd::Decoder` refused the frame; one of lib/cidmap's four CMap frames did not unpack in the browser. `zstd::Decoder::with_window_max` raised to 2 GiB or more no longer panics on a frame with such a window there (twice the window wrapped around)
 - **physics:** (military wave 1) Contacts on internal edges and corners of a mesh or a field of heights are dropped from the simulation's manifolds (as Jolt's InternalEdgeRemovingCollector): a vehicle whose hull touched the ground (flat tyres) stopped on game 2's training area at 7 % as at a wall
 - **game2:** (military wave 1) `--test munster` drives every vehicle on the ground along a sandy way and across the land, and the Boxer with four flat tyres along every sandy way (`--fahrt NAME,..`, `--haenge 1`, `--platt N` for longer runs)
 - **JFDiagrammer:** (JD46) Shape-Daten shows a length or an angle in its unit after the field's format picture (600 mm, not the inches of the file), and a number typed into such a field without a unit is in the field's unit; a number with a unit (450 mm, 1,5 m) is taken as a length

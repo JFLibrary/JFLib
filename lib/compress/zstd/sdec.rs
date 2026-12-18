@@ -161,7 +161,8 @@ impl Decoder {
         let extra = dict.map_or(0, |d| d.content.len());
         // the content is not copied into out (a frame of nine bytes copied all of it)
         self.dict = if dict.is_some() { ix } else { None };
-        self.reach = self.window + extra;
+        // (saturating: a window of up to 3.75 GiB passes a raised limit on 32-bit targets)
+        self.reach = self.window.saturating_add(extra);
         Ok(())
     }
 
@@ -181,7 +182,9 @@ impl Decoder {
     // drop output the caller has taken and no match can reach any more
     fn trim(&mut self) {
         let keep = self.reach.max(1);
-        if self.from == self.out.len() && self.out.len() > 2 * keep + BLOCK_MAX {
+        // saturating: on 32-bit targets twice a window of 2 GiB or more (with_window_max raised)
+        // wraps around, and `drop` below would underflow (a panic)
+        if self.from == self.out.len() && self.out.len() > keep.saturating_mul(2).saturating_add(BLOCK_MAX) {
             let drop = self.out.len() - keep;
             self.out.drain(..drop);
             self.from -= drop;

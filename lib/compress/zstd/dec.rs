@@ -257,10 +257,12 @@ fn literals(st: &mut State, src: &[u8]) -> Option<usize> {
         2 => (4, 14, 4),
         _ => (5, 18, 4),
     };
-    let h = rd_le(src.get(..hs)?) as usize;
-    let m = (1usize << bits) - 1;
-    let regen = (h >> 4) & m;
-    let csize = (h >> (4 + bits)) & m;
+    // the header has up to 40 bits (5 bytes): taken apart in u64, as a usize of 32 bits (wasm32)
+    // would lose the compressed size's upper bits
+    let h = rd_le(src.get(..hs)?);
+    let m = (1u64 << bits) - 1;
+    let regen = ((h >> 4) & m) as usize;
+    let csize = ((h >> (4 + bits)) & m) as usize;
     if regen > BLOCK_MAX {
         return None;
     }

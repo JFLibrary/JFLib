@@ -18,6 +18,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 
 ### Fixed
 
+- zstd on 32-bit targets (wasm32 in the browser): a literals section with a 5-byte header (more than 16 KiB of literals in a block, as `zstd::compress` and the zstd tool write them) was read into a usize, the compressed size lost its upper bits and `decompress` and `zstd::Decoder` refused the frame; one of lib/cidmap's four CMap frames did not unpack in the browser. `zstd::Decoder::with_window_max` raised to 2 GiB or more no longer panics on a frame with such a window there (twice the window wrapped around)
 - `deflate::Encoder` (and zlib's and gzip's): after `reset()` at every short piece (a WebSocket without context takeover), past about 32 766 resets the positions are rebased and a match could reach before the input: a panic a peer could set off through an echo server. A match now reaches no farther back than the start of the input (the same bytes, the same speed)
 
 ## [0.2.2] - 2026-12-02
