@@ -4,7 +4,8 @@
 //
 //   Gelaende     the ground: its heights and what grows on it on a grid of 1 m (the picture's terrain and the collision are the same
 //                surface), what stands where
-//   Karte        the map in a game: its trees (a tank knocks them down), the range's targets, the score
+//   Karte        the map in a game: its trees (a tank knocks them down, a shell or a blast fells them), the range's targets, the score, the
+//                earth that is dug, heaped up and thrown about (a blast on the ground leaves a crater)
 //   wege         the ways a crew may take over the open land
 //
 // x to the east, z to the south, the middle of the area at (0, 0).  Everything comes out of the numbers here and a noise of their own:
@@ -18,6 +19,7 @@ use alloc::vec::Vec;
 
 use base::rng::Pcg32;
 use physics::math::{clamp, sin, sincos, sqrt};
+use core::f64::consts::TAU;
 use physics::{BodyId, Iso, Quat, RigidBody, Shape, Simulation, TriMesh, Vec3};
 
 use crate::daten::{Daten, Wert};
@@ -780,28 +782,149 @@ pub fn scheiben(g: &Gelaende) -> Vec<(u8, Vec3, Option<[f64; 3]>)> {
     out
 }
 
-/// what was dug away and heaped up: by the places of the grid, how much higher it is there now
+/// the side of Erde's blocks (places of the grid), how many changed places it keeps in mind
+const BLOCK: usize = 32;
+const SPUR: usize = 8192;
+
+/// what was dug away, heaped up and thrown about: by the places of the grid, how much higher it is there now
 #[derive(Clone, Debug, Default)]
 pub struct Erde {
-    felder: BTreeMap<(u16, u16), f32>,
-    /// it grows with every change; which places changed lately and when
+    /// by blocks of BLOCK x BLOCK places, each shared until it changes: a picture that holds an older Erde costs the game a copy of the
+    /// block it changes, not one of the whole map
+    bloecke: BTreeMap<(u16, u16), Arc<[f32; BLOCK * BLOCK]>>,
+    /// it grows with every change; which places changed lately and when (the last SPUR of them, one after the other); the box round every
+    /// place that ever changed [x0, z0, x1, z1]
     pub stand: u64,
     pub spur: Vec<(u64, u16, u16)>,
+    pub rahmen: Option<[u16; 4]>,
 }
 
 impl Erde {
     pub fn an(&self, i: usize, k: usize) -> f32 {
-        if self.felder.is_empty() { 0.0 } else { self.felder.get(&(i as u16, k as u16)).copied().unwrap_or(0.0) }
+        if self.bloecke.is_empty() {
+            return 0.0;
+        }
+        self.bloecke.get(&((i / BLOCK) as u16, (k / BLOCK) as u16)).map_or(0.0, |b| b[(k % BLOCK) * BLOCK + i % BLOCK])
     }
 
-    fn dazu(&mut self, i: usize, k: usize, h: f32) {
-        *self.felder.entry((i as u16, k as u16)).or_insert(0.0) += h;
+    /// nothing was changed
+    pub fn leer(&self) -> bool {
+        self.bloecke.is_empty()
+    }
+
+    /// the places that changed after `stand`; None: the spur does not go back so far (more changed since then than it keeps)
+    pub fn seit(&self, stand: u64) -> Option<Vec<(u16, u16)>> {
+        if stand < self.stand && self.spur.first().is_none_or(|x| x.0 > stand + 1) {
+            return None;
+        }
+        Some(self.spur.iter().filter(|x| x.0 > stand).map(|x| (x.1, x.2)).collect())
+    }
+
+    /// every place that is not as it was
+    pub fn alle(&self) -> Vec<(u16, u16)> {
+        let mut out = Vec::new();
+        for (&(bi, bk), b) in &self.bloecke {
+            out.extend(b.iter().enumerate().filter(|x| *x.1 != 0.0).map(|(n, _)| ((bi as usize * BLOCK + n % BLOCK) as u16, (bk as usize * BLOCK + n / BLOCK) as u16)));
+        }
+        out
+    }
+
+    /// how much more earth there is than there was (m³; what was dug away counts against it)
+    pub fn menge(&self) -> f64 {
+        self.bloecke.values().flat_map(|b| b.iter()).map(|&h| h as f64).sum::<f64>() * RASTER * RASTER
+    }
+
+    /// -> how much higher the place is now (the change as it was stored)
+    fn dazu(&mut self, i: usize, k: usize, h: f32) -> f64 {
+        let b = self.bloecke.entry(((i / BLOCK) as u16, (k / BLOCK) as u16)).or_insert_with(|| Arc::new([0.0; BLOCK * BLOCK]));
+        let q = &mut Arc::make_mut(b)[(k % BLOCK) * BLOCK + i % BLOCK];
+        let alt = *q;
+        *q += h;
+        let neu = *q;
         self.stand += 1;
-        if self.spur.len() >= 400 {
-            self.spur.drain(..200);
+        if self.spur.len() >= SPUR {
+            self.spur.drain(..SPUR / 2);
         }
         self.spur.push((self.stand, i as u16, k as u16));
+        let (i, k) = (i as u16, k as u16);
+        self.rahmen = Some(self.rahmen.map_or([i, k, i, k], |r| [r[0].min(i), r[1].min(k), r[2].max(i), r[3].max(k)]));
+        neu as f64 - alt as f64
     }
+}
+
+/// below this charge (kg) a blast digs nothing and fells no tree: the automatic cannons' shells; a shell without a charge fells the tree it
+/// meets from this calibre (mm) on, not a machine gun's nor an automatic cannon's
+pub const LADUNG_MIN: f64 = 0.5;
+pub const KALIBER_BAUM: f64 = 60.0;
+/// clods in the air at most, the black places kept
+const BROCKEN: usize = 320;
+const BRAENDE: usize = 96;
+/// of what a crater throws out, this share flies as clods; the rest goes up as a cloud and comes down round it as its rim
+const IN_BROCKEN: f64 = 0.3;
+
+/// the crater a charge of `ladung` kg (as TNT) digs where it bursts on the ground: its radius and its depth (m).  As the cube root of the
+/// charge, larger than real ones, so that one sees them: a tank's high explosive shell (2.3 kg) 1.4 x 0.39 m, a shell of 155 mm (9 kg)
+/// 2.2 x 0.75 m, a bomb of 227 kg (100 kg) 5.0 x 2.7 m; the larger the deeper for its width
+pub fn krater_mass(ladung: f64) -> (f64, f64) {
+    let r = 1.07 * kubikwurzel(ladung);
+    (r, 0.17 * r + 0.075 * r * r)
+}
+
+/// how deep a crater of radius r is at `q` radii from its middle, for a depth of 1: a bowl (1 - q²) for a small one, for a large one walls
+/// steep at the top as (1 - q⁴) that a car does not climb out of (at the edge twice and four times as steep as deep over the radius)
+pub fn krater_profil(r: f64, q: f64) -> f64 {
+    let a = stufe(1.4, 5.0, r);
+    let q2 = q * q;
+    (1.0 - a) * (1.0 - q2) + a * (1.0 - q2 * q2)
+}
+
+/// how far from a blast on the ground the trees fall: 3.4 m for a tank's shell, 5.4 m for 155 mm, 12 m for a bomb
+pub fn faellweite(ladung: f64) -> f64 {
+    2.6 * kubikwurzel(ladung)
+}
+
+/// the cube root (Newton's steps: the same number on every machine)
+pub fn kubikwurzel(x: f64) -> f64 {
+    if x <= 0.0 {
+        return 0.0;
+    }
+    let mut y = 1.0 + x / 3.0;
+    for _ in 0..40 {
+        y = (2.0 * y + x / (y * y)) / 3.0;
+    }
+    y
+}
+
+/// a clod of earth in the air: its number (the picture's dice), where, how fast, how much (m³), since when (s)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Brocken {
+    pub nr: u32,
+    pub ort: Vec3,
+    pub v: Vec3,
+    pub menge: f64,
+    pub seit: f64,
+}
+
+/// the cloud of earth over a crater: where (on the ground), the crater's radius, how much earth (m³), the seconds until it is down; whose
+/// black place it covers
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Wolke {
+    ort: Vec3,
+    r: f64,
+    menge: f64,
+    uhr: f64,
+    brand: u32,
+}
+
+/// what a blast blackened: its number, its middle on the ground, its radius, on concrete (no hole there); the ground under it lies as it
+/// stays (the cloud is down)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Brand {
+    pub nr: u32,
+    pub ort: Vec3,
+    pub r: f64,
+    pub beton: bool,
+    pub liegt: bool,
 }
 
 /// the map in a game
@@ -823,6 +946,12 @@ pub struct Karte {
     pub weitester: f64,
     pub letzter: Option<Bahntreffer>,
     wurf: Pcg32,
+    /// what blasts threw up and is not down yet: clods, the clouds that come down as the craters' rims; the black they left (the last
+    /// BRAENDE); earth that came down where none can lie (concrete, buildings, beyond the edge: m³)
+    pub brocken: Vec<Brocken>,
+    wolken: Vec<Wolke>,
+    pub braende: Vec<Brand>,
+    pub verloren: f64,
 }
 
 const FELD: f64 = 16.0;
@@ -845,7 +974,7 @@ impl Karte {
         }
         let scheiben = scheiben(&gelaende).into_iter().map(|(art, ort, fahrt)| Scheibe { art, ort, klappt: 0.0, steht: true, uhr: 0.0, fahrt, hin: 1.0 }).collect();
         let liegt = alloc::vec![false; stamm.len()];
-        Ok(Karte { gelaende, erde: Arc::default(), boden, neu: Vec::new(), stamm, liegt, gitter, gefallen: Vec::new(), scheiben, punkte: 0, treffer: 0, weitester: 0.0, letzter: None, wurf: Pcg32::derive(0x7363_6865, 7) })
+        Ok(Karte { gelaende, erde: Arc::default(), boden, neu: Vec::new(), stamm, liegt, gitter, gefallen: Vec::new(), scheiben, punkte: 0, treffer: 0, weitester: 0.0, letzter: None, wurf: Pcg32::derive(0x7363_6865, 7), brocken: Vec::new(), wolken: Vec::new(), braende: Vec::new(), verloren: 0.0 })
     }
 
     /// the trees for which `f` is true in the squares around a place
@@ -913,6 +1042,7 @@ impl Karte {
 
     /// a tick: what falls falls, the targets go up and down and to and fro
     pub fn tick(&mut self, sim: &mut Simulation, dt: f64) {
+        self.fliegen(dt);
         self.boden_neu(sim);
         for g in self.gefallen.iter_mut() {
             g.seit += dt;
@@ -980,7 +1110,7 @@ impl Karte {
     /// the ground as it is now
     pub fn hoehe(&self, x: f64, z: f64) -> f64 {
         let h = self.gelaende.hoehe(x, z);
-        if self.erde.felder.is_empty() {
+        if self.erde.leer() {
             return h;
         }
         let Some((i, k, a, b)) = Gelaende::index(x, z) else { return h };
@@ -989,30 +1119,30 @@ impl Karte {
         h + if a >= b { let r = q(i + 1, k); p + (r - p) * a + (d - r) * b } else { let r = q(i, k + 1); p + (r - p) * b + (d - r) * a }
     }
 
-    /// the earth at a place higher or lower by so much (concrete, buildings and the edge stay as they are)
-    fn heben(&mut self, i: usize, k: usize, h: f64) -> bool {
+    /// the earth at a place higher or lower by so much (concrete, buildings and the edge stay as they are) -> by how much it is
+    fn heben(&mut self, i: usize, k: usize, h: f64) -> f64 {
         const RAND: usize = (16.0 / RASTER) as usize;
         if i < RAND || k < RAND || i + RAND >= N || k + RAND >= N || h.abs() < 1e-5 {
-            return false;
+            return 0.0;
         }
         let g = &self.gelaende;
         let (x, z) = (stelle(i), stelle(k));
         if g.platte[k * N + i] != 0 || g.bauten.iter().any(|b| (b.ort.x - x).abs() < 14.0 && (b.ort.z - z).abs() < 12.0 && !matches!(b.art, "igel" | "findling")) {
-            return false;
+            return 0.0;
         }
         // (nobody digs to the middle of the earth nor builds a mountain)
         let jetzt = self.erde.an(i, k) as f64;
         let h = clamp(jetzt + h, -3.2, 3.0) - jetzt;
         if h.abs() < 1e-5 {
-            return false;
+            return 0.0;
         }
-        Arc::make_mut(&mut self.erde).dazu(i, k, h as f32);
+        let h = Arc::make_mut(&mut self.erde).dazu(i, k, h as f32);
         // (what one blade or one bucket moves lies together: a rectangle each)
         match self.neu.iter_mut().find(|q| i + 3 > q[0] && i < q[2] + 3 && k + 3 > q[1] && k < q[3] + 3) {
             Some(q) => *q = [q[0].min(i), q[1].min(k), q[2].max(i), q[3].max(k)],
             None => self.neu.push([i, k, i, k]),
         }
-        true
+        h
     }
 
     /// what was dug or heaped up since the last tick, into the ground's body: what stands there wakes
@@ -1043,9 +1173,7 @@ impl Karte {
                 if h > 0.02 {
                     // (a little of it at a time)
                     let ab = h.min(if voll.is_some() { 0.04 } else { 0.06 });
-                    if self.heben(i, k, -ab) {
-                        weg += ab * zelle;
-                    }
+                    weg -= self.heben(i, k, -ab) * zelle;
                 }
             }
         }
@@ -1058,24 +1186,150 @@ impl Karte {
 
     /// so much earth (m³) onto a place
     pub fn schuetten(&mut self, x: f64, z: f64, menge: f64) {
-        // (a cone: the samples within its radius by how near they are)
-        const R: f64 = 1.9;
-        let i0 = |v: f64| (((v + HALB) / RASTER + 0.5).max(0.0) as usize).min(N - 1);
-        let (i, k, r) = (i0(x), i0(z), (R / RASTER) as usize + 1);
-        let mut alle: Vec<(usize, usize, f64)> = Vec::new();
-        for b in k.saturating_sub(r)..=(k + r).min(N - 1) {
-            for a in i.saturating_sub(r)..=(i + r).min(N - 1) {
-                let (u, v) = (stelle(a) - x, stelle(b) - z);
-                let g = 1.0 - sqrt(u * u + v * v) / R;
-                if g > 0.0 {
-                    alle.push((a, b, g));
+        self.kegel(x, z, menge, 1.9);
+    }
+
+    /// the places of the grid nearer than r to a point, and how near
+    fn um(x: f64, z: f64, r: f64) -> Vec<(usize, usize, f64)> {
+        let i = |v: f64| ((v + HALB) / RASTER).clamp(0.0, (N - 1) as f64) as usize;
+        let mut out = Vec::new();
+        for k in i(z - r)..=(i(z + r) + 1).min(N - 1) {
+            for j in i(x - r)..=(i(x + r) + 1).min(N - 1) {
+                let (u, v) = (stelle(j) - x, stelle(k) - z);
+                let d = sqrt(u * u + v * v);
+                if d < r {
+                    out.push((j, k, d));
                 }
             }
         }
+        out
+    }
+
+    /// so much earth (m³) as a cone of radius r onto a place (the places within it by how near they are) -> what found no room (m³)
+    fn kegel(&mut self, x: f64, z: f64, menge: f64, r: f64) -> f64 {
+        let alle: Vec<(usize, usize, f64)> = Self::um(x, z, r).into_iter().map(|(i, k, d)| (i, k, 1.0 - d / r)).collect();
+        self.verteilen(&alle, menge)
+    }
+
+    /// so much earth (m³) over places, each by its weight -> what found no room
+    fn verteilen(&mut self, alle: &[(usize, usize, f64)], menge: f64) -> f64 {
         let summe: f64 = alle.iter().map(|q| q.2).sum();
-        for (a, b, g) in alle {
-            self.heben(a, b, menge * g / summe / (RASTER * RASTER));
+        if summe <= 0.0 {
+            return menge;
         }
+        let zelle = RASTER * RASTER;
+        let mut da = 0.0;
+        for &(i, k, g) in alle {
+            da += self.heben(i, k, menge * g / summe / zelle) * zelle;
+        }
+        menge - da
+    }
+
+    /// a blast of `ladung` kg (as TNT) at a place, `nr` its number (the dice's): the trees round it fall away from it, the fewer the higher
+    /// over the ground it is; on the ground (`frei`: not on a vehicle) it digs a crater, throws its earth up and leaves the ground black ->
+    /// how many trees fell
+    pub fn einschlag(&mut self, sim: &mut Simulation, ort: Vec3, ladung: f64, nr: u32, frei: bool) -> u32 {
+        if ladung < LADUNG_MIN {
+            return 0;
+        }
+        let hoch = (ort.y - self.hoehe(ort.x, ort.z)).max(0.0);
+        let r = faellweite(ladung) * clamp(1.0 - (hoch - 2.0) / 8.0, 0.0, 1.0);
+        let n = if r > 0.0 { self.umwerfen(sim, ort.x, ort.z, r) } else { 0 };
+        if frei {
+            self.krater(ort, ladung, hoch, nr);
+        }
+        n
+    }
+
+    /// the crater: a bowl out of the ground, its earth as clods to all sides (more near than far) and as a cloud that comes down round it.
+    /// A blast over the ground digs less, one as high as the crater is wide nothing; on concrete it leaves a black place alone
+    fn krater(&mut self, ort: Vec3, ladung: f64, hoch: f64, nr: u32) {
+        let (r0, t0) = krater_mass(ladung);
+        let k = clamp(1.0 - (hoch - 0.3) / r0, 0.0, 1.0);
+        if k <= 0.0 {
+            return;
+        }
+        let (r, t) = (r0 * sqrt(k), t0 * k);
+        let mitte = Vec3::new(ort.x, self.hoehe(ort.x, ort.z), ort.z);
+        let beton = self.gelaende.beton_da(ort.x, ort.z);
+        if self.braende.len() >= BRAENDE {
+            self.braende.remove(0);
+        }
+        self.braende.push(Brand { nr, ort: mitte, r: if beton { 0.9 * r } else { 1.35 * r }, beton, liegt: beton });
+        if beton {
+            return;
+        }
+        let zelle = RASTER * RASTER;
+        let mut weg = 0.0;
+        for (i, k, d) in Self::um(ort.x, ort.z, r) {
+            weg -= self.heben(i, k, -t * krater_profil(r, d / r)) * zelle;
+        }
+        let mut w = Pcg32::derive(0x6B72_6174, nr as u64);
+        let n = ((4.0 + 3.0 * sqrt(ladung)) as usize).min(40);
+        let je = IN_BROCKEN * weg / n as f64;
+        let mut rest = weg;
+        for b in 0..n {
+            if self.brocken.len() >= BROCKEN || je < 1e-3 {
+                break;
+            }
+            // (thrown 43 to 69 degrees up, to land 1.6 to 5 radii out on level ground)
+            let (s, c) = sincos(w.f64() * TAU);
+            let (se, ce) = sincos(0.75 + 0.45 * w.f64());
+            let weit = r * (1.6 + 3.4 * w.f64() * w.f64());
+            let v = sqrt(weit * 9.81 / (2.0 * se * ce));
+            let von = mitte + Vec3::new(c, 0.0, s) * (0.4 * r * w.f64()) + Vec3::new(0.0, 0.2, 0.0);
+            self.brocken.push(Brocken { nr: nr.wrapping_mul(64).wrapping_add(b as u32), ort: von, v: Vec3::new(c * ce * v, se * v, s * ce * v), menge: je, seit: 0.0 });
+            rest -= je;
+        }
+        self.wolken.push(Wolke { ort: mitte, r, menge: rest, uhr: 0.7 * sqrt(r), brand: nr });
+    }
+
+    /// a tick of what is in the air: the clods fly and lie where they come down (a little heap each), a cloud that is down is a crater's rim:
+    /// thickest at its edge, thinner outwards as the cube of the way, to 2.4 radii
+    fn fliegen(&mut self, dt: f64) {
+        for w in self.wolken.iter_mut() {
+            w.uhr -= dt;
+        }
+        while let Some(i) = self.wolken.iter().position(|w| w.uhr <= 0.0) {
+            let w = self.wolken.remove(i);
+            let alle: Vec<(usize, usize, f64)> = Self::um(w.ort.x, w.ort.z, 2.4 * w.r).into_iter().map(|(i, k, d)| { let q = d / w.r; (i, k, stufe(0.78, 1.02, q) * stufe(2.4, 2.0, q) / (q * q * q).max(1.0)) }).filter(|x| x.2 > 0.0).collect();
+            self.verloren += self.verteilen(&alle, w.menge);
+            if let Some(b) = self.braende.iter_mut().find(|b| b.nr == w.brand) {
+                b.liegt = true;
+            }
+        }
+        if self.brocken.is_empty() {
+            return;
+        }
+        let mut alle = core::mem::take(&mut self.brocken);
+        alle.retain_mut(|b| {
+            b.seit += dt;
+            b.ort = b.ort + b.v * dt - Vec3::new(0.0, 0.5 * 9.81 * dt * dt, 0.0);
+            b.v.y -= 9.81 * dt;
+            if Gelaende::index(b.ort.x, b.ort.z).is_none() {
+                self.verloren += b.menge;
+                return false;
+            }
+            if b.v.y > 0.0 || b.ort.y > self.hoehe(b.ort.x, b.ort.z) {
+                return true;
+            }
+            self.verloren += self.kegel(b.ort.x, b.ort.z, b.menge, (1.4 * kubikwurzel(b.menge)).clamp(0.8, 1.9));
+            false
+        });
+        self.brocken = alle;
+    }
+
+    /// a shell met something at a place, flying along `hin`: when that was a trunk, the tree falls the way the shell went -> whether one did
+    pub fn stamm(&mut self, sim: &mut Simulation, ort: Vec3, hin: Vec3) -> bool {
+        let alle = self.finden(ort.x, ort.z, 2.0, |b| {
+            let r = PFLANZEN[b.art as usize].1 * b.gross;
+            let (dx, dz) = (b.ort.x - ort.x, b.ort.z - ort.z);
+            r > 0.0 && dx * dx + dz * dz < (r + 0.15) * (r + 0.15) && ort.y > b.ort.y - 0.3 && ort.y < b.ort.y + 4.0
+        });
+        let Some(&i) = alle.first() else { return false };
+        let l = sqrt(hin.x * hin.x + hin.z * hin.z).max(1e-6);
+        self.faellen(sim, i, [hin.x / l, hin.z / l]);
+        true
     }
 
     /// how deep the water stands over a place (0: none)
