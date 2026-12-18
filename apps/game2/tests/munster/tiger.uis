@@ -15,7 +15,7 @@ expect text:"[E]  In den Tiger steigen" exists
 key e
 wait 1500
 expect text:"F3  Kommandant" exists
-expect text:"Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen  ·  Bild auf, Bild ab: anderes Fahrzeug" exists
+expect text:"Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen  ·  Bild auf, Bild ab: anderes Fahrzeug  ·  M: Karte" exists
 expect text:"G: Gefecht beginnen" exists
 shot build/tiger_kommandant.png
 keydown w

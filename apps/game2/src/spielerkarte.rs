@@ -18,7 +18,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use game2_core::bauart::Art;
-use game2_core::munster::{self, Gelaende, BAHN_B, BAHN_ENDE, BAHN_X, BAHN_Z, FURT, HALB, STRASSE_B, ZAUN};
+use game2_core::munster::{self, Gelaende, BAHN_B, BAHN_ENDE, BAHN_X, BAHN_Z, FURT, GRABEN, HALB, STRASSE_B, ZAUN};
 use game2_core::spiel::{Modus, Spiel};
 use gfx::{Surface, FMT_XRGB};
 use physics::math::{atan2, sincos, sqrt};
@@ -829,7 +829,7 @@ impl Spielerkarte {
             ("Schießbahn 7", BAHN_X, -200.0),
             ("Panzergelände", 440.0, 300.0),
             ("Furt", FURT[0], FURT[1] + 30.0),
-            ("Panzergraben", 620.0, 700.0),
+            ("Panzergraben", 0.5 * (GRABEN[0] + GRABEN[1]), GRABEN[2] + 26.0),
             ("Übungsdorf", 720.0, -680.0),
             ("Höhenzug", -300.0, -880.0),
         ];

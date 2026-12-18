@@ -97,7 +97,7 @@ fn steht_dort(s: &Spiel, w: &Wahl, g: &Gelaende, weit: f64) -> Result<(), String
 }
 
 fn orte(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    for (o, fz) in [(Standort::Hof, ""), (Standort::Flugplatz, ""), (Standort::Heliport, ""), (Standort::Waldrand, ""), (Standort::Fahrzeug, "leopard"), (Standort::Fahrzeug, "t_90m"), (Standort::Fahrzeug, "eurofighter"), (Standort::Fahrzeug, "ka_52"), (Standort::Gegenseite, "")] {
+    for (o, fz) in [(Standort::Hof, ""), (Standort::Flugplatz, ""), (Standort::Heliport, ""), (Standort::Waldrand, ""), (Standort::Fahrzeug, "leopard"), (Standort::Fahrzeug, "t_90m"), (Standort::Fahrzeug, "eurofighter"), (Standort::Fahrzeug, "ka_52"), (Standort::Fahrzeug, "feldhaubitze"), (Standort::Gegenseite, "")] {
         let (mut s, w) = spiel_bei(g, o, fz)?;
         let r = steht_dort(&s, &w, g, 1.0);
         c.check(r.is_ok(), || format!("gleich nach dem Beginn: {}", r.clone().err().unwrap_or_default()));
@@ -164,7 +164,8 @@ fn einheiten(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     }
     for (o, fz, seite) in [(Standort::Hof, "", 0u8), (Standort::Gegenseite, "", 1), (Standort::Fahrzeug, "bmp_3", 1), (Standort::Fahrzeug, "puma", 0)] {
         let (mut s, _) = spiel_bei(g, o, fz)?;
-        for takte in [0, if o == Standort::Hof { 60 * 20 } else { 0 }] {
+        let mal: &[u32] = if o == Standort::Hof { &[0, 60 * 20] } else { &[0] };
+        for &takte in mal {
             if takte > 0 {
                 // (a fight: the others come near and are seen; the map still does not show them)
                 s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });
