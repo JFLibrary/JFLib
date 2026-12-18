@@ -43,6 +43,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - A growing buffer pool waits for compute writes as well as for draws before it copies (skinning writes posed meshes from a compute pass)
 - (game 2 before wave 5) the mesh pools grow at most to `Limits::max_storage_binding` (the scenes bind each pool whole as a storage buffer): a pool past it failed the scene's bind group ("bind group: buffer range", game 2's market with the reservation on WSL's device); a need beyond it is "the mesh pool is full"
 - (game 2 before wave 5, S32) the scene's statistics read the GPU's draw records in small lots instead of a new buffer per frame (10 MB in game 2's town)
+- (GAME2 fix round) Temporal antialiasing settles what moves by itself but slowly on the screen (a tram ridden on, one coming into its stop, a figure standing) like what stands: screen motion alone decides whether the history is drawn in at once; thin parts no longer flicker and the noise of shadows and occlusion on them is averaged
 
 ## [0.2.2] - 2026-12-02
 

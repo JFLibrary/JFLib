@@ -47,6 +47,7 @@ Vom Nutzer am 05.12.2026:
 | S34 | (15.12.2026, vor Welle 5, Teil 2) **Der Umriss der Geschichte** in sechs Kapiteln, wie unter [Geschichte](#die-geschichte-in-kapiteln-s34) beschrieben; zwei bis drei Stunden Spielzeit; keine Musik, nur die Klänge der Stadt. |
 | S35 | (15.12.2026, nach dem ersten Spielen der ganzen Stadt) Die Stadt wird **erst beim Start eines Spiels geladen**, hinter einem Ladebildschirm; die Figur **springt**. Speicher und GPU-Last sind für dieses Bild viel zu hoch: **Das Laden und Zeichnen der Welt wird grundlegend neu gebaut**, nicht nachgebessert, zusammen mit einem ruhigen Bild (kein Flimmern) und Straßen, deren Pflaster der Richtung der Straße folgt. Diese Grundlagenrunde kommt vor Teil 2 von Welle 5. |
 | S36 | (15.12.2026, ändert S20) **Die Sicht folgt der Maus.** Das Spiel fängt den Zeiger, solange gespielt wird; in jedem Menü, im Gespräch und an der Werkbank ist er frei. Esc und ein Wechsel des Fensters geben ihn sofort frei, das Spiel macht dann Pause. Wie schnell die Sicht folgt, steht im Pausenmenü. Läufe der Tests fangen nie den echten Zeiger. |
+| S37 | (18.12.2026, nach dem zweiten Spielen) **450 Leute** statt 900 und **30 Fahrzeuge am Tag, 14 am Abend** statt 18 und 8 bleiben der Standard; die Mischung der Fahrzeuge bleibt (von zehn zwei Tourenwagen, ein Lieferwagen, drei Droschken, vier Karren). Zum Ausprobieren `--leute N`, `--autos N[,M]`. Vor jedem neuen Inhalt kommen erst die Fehler und dann die Leistung der Engine (Forschungswelle L1). |
 
 ## Inhalt
 
@@ -3838,3 +3839,13 @@ selbst bewegt; stehende Sprossen sehen aus wie vorher. Getrennt nach Teilen, Ent
 - Die Belichtung der Stadt hängt am ersten Bild (oben): Ein Spiel kann ein paar Stufen heller oder dunkler beginnen als das nächste.
 - Andere Flächen der Bahn in einer Ebene: Die Prüfung der Passung sieht gleich liegende Flächen verschiedener Teile nicht; gefunden ist dieser eine Strich
   in der Karte des Flimmerns.
+
+## Fehlerrunde nach Engine-Welle 1: zusammengeführt (Stand 18.12.2026)
+
+Zweig `claude/g2-fix` (Basis 97caa6049): die zwei Teile oben. Die Straßenbahn ist in `build/game2-stadt` neu gebacken (nur `modelle/bahn`; ein Bäcken der
+Stadt nimmt sie aus `bahn_bau.jfs`). Offen ist das Flimmern des Bodens, das der Nutzer sieht und die Messung nicht: beim Umsehen mit der Maus flimmert
+fast dreimal so viel wie beim Geradeausgehen (0,8 % statt 0,3 % der Pixel über 4 Stufen), seit S36 folgt die Sicht der Maus.
+
+**Geprüft**: `build_rs.py check` (Regeln, Clippy für win, linux, linux glibc), `tools/gendoc.py --check`; `game2 --check` 6 608 076 von 6 608 076; `game2 --sums`
+in der Stadt `welt=c403816dac1bf0a1`, `nachbau` und `werkbank` unverändert, `leute=e09b31bf9af18002 values=86424` (vorher `f672fea1a8f1db27`: die Leute
+selbst und ihre Zahl).
