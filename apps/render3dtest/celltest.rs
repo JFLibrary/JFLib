@@ -339,34 +339,41 @@ fn ktx2_files(t: &mut T) {
     for (format, srgb, size) in [(TexelFormat::Bc7, true, 128u32), (TexelFormat::Bc7, false, 256), (TexelFormat::Rgba8, true, 128), (TexelFormat::Rgba8, false, 128)] {
         let levels: Vec<Vec<u8>> = (0..TextureLevels::level_count(size)).map(|k| (0..TextureLevels::level_bytes(size, k, format)).map(|_| rng.next() as u8).collect()).collect();
         let k = Ktx2 { format, srgb, size, levels };
-        let b = k.write().unwrap();
-        ok &= Ktx2::read(&b).as_ref() == Ok(&k);
-        // the levels from the smallest, aligned; the identifier; the vkFormat
-        ok &= b[..12] == render3d::ktx2::IDENTIFIER;
-        let mut cut_taken = 0;
-        for n in 0..b.len() {
-            if Ktx2::read(&b[..n]).is_ok() {
-                cut_taken += 1;
+        // ((L2) and the same packed with Zstandard: each level a stream of its own, without padding)
+        for (zstd, b) in [(false, k.write().unwrap()), (true, k.write_zstd(3).unwrap())] {
+            let format = if zstd { alloc::format!("{format:?} Zstandard") } else { alloc::format!("{format:?}") };
+            ok &= Ktx2::read(&b).as_ref() == Ok(&k);
+            // the levels from the smallest, aligned; the identifier; the vkFormat
+            ok &= b[..12] == render3d::ktx2::IDENTIFIER;
+            let mut cut_taken = 0;
+            for n in 0..b.len() {
+                if Ktx2::read(&b[..n]).is_ok() {
+                    cut_taken += 1;
+                }
             }
-        }
-        t.ok(cut_taken == 0, &format!("KTX2 {format:?} sRGB {srgb}: {cut_taken} truncations read"));
-        // flipped bits: no panic; in the header and the index they are refused (in the texels they make another texture: the
-        // container has no checksum)
-        let index_end = 80 + 24 * k.levels.len();
-        let mut head_taken = 0;
-        for _ in 0..3000 {
-            let mut f = b.clone();
-            let at = rng.below(f.len() as u32) as usize;
-            f[at] ^= 1 << rng.below(8);
-            let r = Ktx2::read(&f);
-            if at < index_end && at >= 12 && r.is_ok() && r.as_ref() != Ok(&k) {
-                // (bytes of the header that are not checked: none but... the kvd's)
-                head_taken += 1;
+            t.ok(cut_taken == 0, &format!("KTX2 {format} sRGB {srgb}: {cut_taken} truncations read"));
+            // flipped bits: no panic; in the header and the index they are refused (in the texels they make another texture: the
+            // container has no checksum)
+            let index_end = 80 + 24 * k.levels.len();
+            let mut head_taken = 0;
+            for _ in 0..3000 {
+                let mut f = b.clone();
+                let at = rng.below(f.len() as u32) as usize;
+                f[at] ^= 1 << rng.below(8);
+                let r = Ktx2::read(&f);
+                if at < index_end && at >= 12 && r.is_ok() && r.as_ref() != Ok(&k) {
+                    // (bytes of the header that are not checked: none but... the kvd's)
+                    head_taken += 1;
+                }
             }
+            t.ok(head_taken == 0, &format!("KTX2 {format}: {head_taken} flipped header bits read as another texture"));
         }
-        t.ok(head_taken == 0, &format!("KTX2 {format:?}: {head_taken} flipped header bits read as another texture"));
     }
-    t.ok(ok, "KTX2: four textures written and read back");
+    t.ok(ok, "KTX2: four textures written and read back, plain and packed");
+    // ((L2) what repeats packs: much smaller, the same texture back)
+    let flach = Ktx2 { format: TexelFormat::Bc7, srgb: false, size: 256, levels: (0..9).map(|i| vec![3u8; TextureLevels::level_bytes(256, i, TexelFormat::Bc7)]).collect() };
+    let (roh, z) = (flach.write().unwrap(), flach.write_zstd(19).unwrap());
+    t.ok(z.len() * 20 < roh.len() && Ktx2::read(&z).as_ref() == Ok(&flach), &format!("KTX2 Zstandard: {} bytes for {}, read back", z.len(), roh.len()));
     // forged: a level's offset beyond the file, a length off by one, a 3D texture, another format, a cube
     let k = Ktx2 { format: TexelFormat::Bc7, srgb: true, size: 128, levels: (0..8).map(|i| vec![7u8; TextureLevels::level_bytes(128, i, TexelFormat::Bc7)]).collect() };
     let b = k.write().unwrap();
@@ -380,7 +387,8 @@ fn ktx2_files(t: &mut T) {
         ("a cube", { let mut f = b.clone(); put32(&mut f, 36, 6); f }, Ktx2Error::Shape),
         ("BC1", { let mut f = b.clone(); put32(&mut f, 12, 131); f }, Ktx2Error::Format(131)),
         ("100 texels", { let mut f = b.clone(); put32(&mut f, 20, 100); put32(&mut f, 24, 100); f }, Ktx2Error::Shape),
-        ("Zstandard", { let mut f = b.clone(); put32(&mut f, 44, 2); f }, Ktx2Error::Shape),
+        ("plain levels said to be Zstandard", { let mut f = b.clone(); put32(&mut f, 44, 2); f }, Ktx2Error::Layout),
+        ("BasisLZ", { let mut f = b.clone(); put32(&mut f, 44, 1); f }, Ktx2Error::Shape),
         ("the descriptor says linear", { let mut f = b.clone(); let d = u32::from_le_bytes([f[48], f[49], f[50], f[51]]) as usize; f[d + 14] = 1; f }, Ktx2Error::Layout),
         ("one level missing", { let mut f = b.clone(); put32(&mut f, 40, 7); f }, Ktx2Error::Shape),
     ];
