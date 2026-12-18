@@ -1,0 +1,83 @@
+// t_waffen -- (Munster) game2 --test waffen: the player's weapons as their files describe them (game2_core handwaffen.rs, content/waffen/WAFFE.md)
+//
+//   alle      the nine read, in the inventory's order, with the names and lengths of the user's list and the moving parts it names for each;
+//             what the game needs of them: a sight that looks forward along the barrel's side, the muzzle on the axis it fires along, the left
+//             hand ahead of the right, the hold below the eye, the magazine's joint where a magazine is
+//   kaputt    the checks of reading fail on broken copies of the G95's file (each break by itself), so they can find a wrong file
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use game2_core::handwaffen::{Bewegung, Handwaffe, DATEIEN};
+
+use crate::Ctx;
+
+/// the user's list: name shown, length (m), the outer parts that move in the game's animations (the grip stock of the Stinger is the group waffe)
+const LISTE: [(&str, f64, &[&str]); 9] = [
+    ("G95", 0.89, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
+    ("G36", 0.94, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
+    ("M4A1", 0.84, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
+    ("MP7A2", 0.64, &["verschluss", "ladehebel", "fang", "abzug", "sicherung", "magazin", "schaft"]),
+    ("MG5", 1.19, &["verschluss", "ladehebel", "deckel", "gurt", "abzug", "sicherung", "lauf", "zweibein"]),
+    ("G28", 1.05, &["verschluss", "ladehebel", "abzug", "sicherung", "magazin", "zweibein", "zielfernrohr"]),
+    ("HK69A1", 0.67, &["lauf", "abzug", "sicherung", "visier"]),
+    ("Panzerfaust 3", 1.20, &["rohr", "geschoss", "visier", "abzug", "vordergriff"]),
+    ("FIM-92 Stinger", 1.50, &["rohr", "rakete", "visier", "batterie"]),
+];
+
+pub fn run(c: &mut Ctx) {
+    alle(c);
+    kaputt(c);
+}
+
+fn alle(c: &mut Ctx) {
+    let w = match Handwaffe::alle() {
+        Ok(w) => w,
+        Err(e) => {
+            c.check(false, || format!("die Waffen lesen: {e}"));
+            return;
+        }
+    };
+    c.check(w.len() == LISTE.len(), || format!("{} Waffen statt {}", w.len(), LISTE.len()));
+    for (a, (name, laenge, teile)) in w.iter().zip(LISTE) {
+        c.check(a.name == name && (a.laenge - laenge).abs() < 1e-9, || format!("{}: {} {} statt {name} {laenge}", a.datei, a.name, a.laenge));
+        let namen: Vec<&str> = a.gelenke.iter().map(|g| g.name.as_str()).collect();
+        c.check(namen.len() == teile.len() && teile.iter().all(|t| namen.contains(t)), || format!("{name}: die Gelenke {namen:?} statt {teile:?}"));
+        // (the sight's line runs forward beside the barrel within a hand's breadth; through a scope or a red dot no more than 1 degree off the axis)
+        for v in &a.visiere {
+            let d = (v.ziel - v.auge).normalize_or_zero();
+            let schief = if v.name == "Klappvisier" { 0.10 } else { 0.02 };
+            c.check(d.z > 0.99 && physics::math::sqrt(d.x * d.x + d.y * d.y) <= schief && (v.auge.x - a.muendung.x).abs() < 0.10 && v.auge.y > a.muendung.y, || format!("{name}: das Visier {} sieht nicht nach vorn über den Lauf", v.name));
+        }
+        c.check(a.hand_l.z > 0.05 && a.halten.x < 0.0 && a.halten.y < 0.0 && a.halten.z > 0.15, || format!("{name}: die linke Hand liegt nicht vor der rechten, oder sie hält die Waffe nicht unten rechts vor dem Auge"));
+        if let Some(m) = a.gelenk("magazin") {
+            c.check(m.an == "waffe" && m.bewegung == Bewegung::Schub && m.achse.y < -0.9 && a.magazin > 1, || format!("{name}: das Magazin fällt nicht nach unten heraus"));
+        }
+        c.check(a.gurt == (name == "MG5"), || format!("{name}: gegurtet ist nur das MG5"));
+    }
+    let mut dateien: Vec<&str> = w.iter().map(|a| a.datei).collect();
+    dateien.sort_unstable();
+    dateien.dedup();
+    c.check(dateien.len() == DATEIEN.len(), || String::from("zwei Waffen mit derselben Datei"));
+    c.note(&format!("{} Waffen, {} Gelenke", w.len(), w.iter().map(|a| a.gelenke.len()).sum::<usize>()));
+}
+
+fn kaputt(c: &mut Ctx) {
+    let g95 = DATEIEN[0].1;
+    c.check(Handwaffe::aus("g95", g95).is_ok(), || String::from("G95: die heile Datei"));
+    let brueche: [(&str, &str, &str); 7] = [
+        ("FEUER ohne sicher", "let FEUER = [\"sicher\", \"einzel\", \"dauer\"]", "let FEUER = [\"einzel\", \"dauer\"]"),
+        ("ein Gelenk an einem, das es nicht gibt", "{name: \"fang\", an: \"waffe\"", "{name: \"fang\", an: \"klappe\""),
+        ("eine Achse, die kein Einheitsvektor ist", "achse: [0, -1, 0]", "achse: [0, -2, 0]"),
+        ("0 nicht zwischen von und bis", "achse: [0, 0, 1], art: \"schub\", von: 0, bis: 0.060", "achse: [0, 0, 1], art: \"schub\", von: 0.01, bis: 0.060"),
+        ("das Ziel hinter dem Auge", "ziel: [0.0, 0.1245, 0.087]", "ziel: [0.0, 0.1245, -0.200]"),
+        ("zu wenige Stellungen der Sicherung", "let SICHERUNG = [0, 90, 180]", "let SICHERUNG = [0, 90]"),
+        ("eine Länge, zu der Mündung und Schulter nicht passen", "let LAENGE = 0.89", "let LAENGE = 0.70"),
+    ];
+    for (was, alt, neu) in brueche {
+        c.check(g95.contains(alt), || format!("G95: \"{alt}\" steht nicht mehr in der Datei"));
+        let r = Handwaffe::aus("g95", &g95.replacen(alt, neu, 1));
+        c.check(r.is_err(), || format!("G95 mit {was}: nicht bemerkt"));
+    }
+}

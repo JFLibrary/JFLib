@@ -1,0 +1,207 @@
+// handwaffen -- (Munster) the player's weapons on foot: what their files say (content/waffen/NAME_masse.jfs; WAFFE.md explains them)
+//
+//   Handwaffe  its name, kind and numbers, the points in its frame (the right hand at the origin, +z to the muzzle, +x left, y up), its
+//              sights, how it sits before the eye when not aimed, what moves on it
+//   Gelenk     a part that moves (a bolt, a magazine, a cover, a bipod): on what it hangs, where, about or along which axis, how far
+//
+// The models (content/waffen/NAME.jfs) build each moving part in its joint's frame from the same file.  Reading checks what a file must
+// hold, so a wrong one fails the tests (game2 --test waffen) and not the game that carries, aims and fires them.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use physics::Vec3;
+
+use crate::daten::{Daten, Wert};
+
+/// the files, in the order of the inventory (W01, W02, W03, W14, W21, W27, W42, W48, W59)
+pub const DATEIEN: [(&str, &str); 9] = [
+    ("g95", include_str!("../../content/waffen/g95_masse.jfs")),
+    ("g36", include_str!("../../content/waffen/g36_masse.jfs")),
+    ("m4a1", include_str!("../../content/waffen/m4a1_masse.jfs")),
+    ("mp7a2", include_str!("../../content/waffen/mp7a2_masse.jfs")),
+    ("mg5", include_str!("../../content/waffen/mg5_masse.jfs")),
+    ("g28", include_str!("../../content/waffen/g28_masse.jfs")),
+    ("hk69a1", include_str!("../../content/waffen/hk69a1_masse.jfs")),
+    ("panzerfaust_3", include_str!("../../content/waffen/panzerfaust_3_masse.jfs")),
+    ("fim_92_stinger", include_str!("../../content/waffen/fim_92_stinger_masse.jfs")),
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Bewegung {
+    /// turns about its axis (degrees)
+    Dreh,
+    /// slides along it (metres)
+    Schub,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Gelenk {
+    /// also the name of its group in the model
+    pub name: String,
+    /// "waffe" or the joint it hangs on; ort is in that one's frame
+    pub an: String,
+    pub ort: Vec3,
+    /// a unit vector
+    pub achse: Vec3,
+    pub bewegung: Bewegung,
+    /// the stops; 0 lies between them and is how the model is built and the weapon carried
+    pub von: f64,
+    pub bis: f64,
+    /// by hand: degrees or metres a second
+    pub tempo: f64,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Visier {
+    pub name: String,
+    /// where the eye sits when aiming, a point ahead on the same line
+    pub auge: Vec3,
+    pub ziel: Vec3,
+    /// the game's field of view is divided by this
+    pub vergroesserung: f64,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Handwaffe {
+    /// the file's name (content/waffen/DATEI.jfs, the baked model munster_waffe_DATEI)
+    pub datei: &'static str,
+    pub name: String,
+    pub art: String,
+    pub kaliber: String,
+    /// m, kg
+    pub laenge: f64,
+    pub masse: f64,
+    /// rounds in the magazine, the belt (gurt) or the tube
+    pub magazin: u32,
+    pub gurt: bool,
+    /// the ways to fire, the first "sicher"; for each the angle of the joint sicherung where there is one
+    pub feuer: Vec<String>,
+    pub sicherung: Vec<f64>,
+    /// shots a minute (0: one, then reload), m/s, seconds to reload with a round still in and when empty
+    pub kadenz: f64,
+    pub v0: f64,
+    pub nachladen: [f64; 2],
+    pub griff_neigung: f64,
+    pub hand_l: Vec3,
+    pub schulter: Vec3,
+    pub muendung: Vec3,
+    pub auswurf: Vec3,
+    pub auswurf_richtung: Vec3,
+    pub visiere: Vec<Visier>,
+    /// the weapon's origin in the eye's frame when not aimed
+    pub halten: Vec3,
+    pub gelenke: Vec<Gelenk>,
+}
+
+fn v3(a: [f64; 3]) -> Vec3 {
+    Vec3::new(a[0], a[1], a[2])
+}
+
+fn punkt(w: &Wert, n: &str) -> Result<Vec3, String> {
+    w.zahlen::<3>().map(v3).ok_or_else(|| format!("{n}: [x, y, z] erwartet"))
+}
+
+impl Handwaffe {
+    /// one file, checked: every key there and of its kind, the joints form a tree with 0 between their stops, the sights look forward
+    pub fn aus(datei: &'static str, text: &str) -> Result<Handwaffe, String> {
+        let d = Daten::lesen(text)?;
+        let wert = |n: &str| d.get(n).ok_or_else(|| format!("{n} fehlt"));
+        let z = |n: &str| wert(n)?.zahl().ok_or_else(|| format!("{n}: eine Zahl erwartet"));
+        let t = |n: &str| wert(n)?.text().map(String::from).ok_or_else(|| format!("{n}: ein Text erwartet"));
+        let p = |n: &str| punkt(wert(n)?, n);
+        let zahlen = |n: &str| -> Result<Vec<f64>, String> { wert(n)?.liste().ok_or_else(|| format!("{n}: eine Liste erwartet"))?.iter().map(|v| v.zahl().ok_or_else(|| format!("{n}: nur Zahlen"))).collect() };
+        let feuer: Vec<String> = wert("FEUER")?.liste().ok_or("FEUER: eine Liste erwartet")?.iter().map(|v| v.text().map(String::from).ok_or_else(|| String::from("FEUER: nur Texte"))).collect::<Result<_, _>>()?;
+        if feuer.first().map(String::as_str) != Some("sicher") || feuer.iter().skip(1).any(|f| !matches!(f.as_str(), "einzel" | "dauer")) {
+            return Err(String::from("FEUER: zuerst \"sicher\", dann \"einzel\" oder \"dauer\""));
+        }
+        let mut gelenke: Vec<Gelenk> = Vec::new();
+        for g in wert("GELENKE")?.liste().ok_or("GELENKE: eine Liste erwartet")? {
+            let feld = |n: &str| g.get(n).ok_or_else(|| format!("GELENKE: {n} fehlt"));
+            let zahl = |n: &str| feld(n)?.zahl().ok_or_else(|| format!("GELENKE: {n} ist keine Zahl"));
+            let text = |n: &str| feld(n)?.text().map(String::from).ok_or_else(|| format!("GELENKE: {n} ist kein Text"));
+            let name = text("name")?;
+            let achse = punkt(feld("achse")?, "achse")?;
+            let bewegung = match text("art")?.as_str() {
+                "dreh" => Bewegung::Dreh,
+                "schub" => Bewegung::Schub,
+                a => return Err(format!("{name}: art {a}")),
+            };
+            let (von, bis, tempo) = (zahl("von")?, zahl("bis")?, zahl("tempo")?);
+            if (achse.length() - 1.0).abs() > 1e-3 || !(von <= 0.0 && 0.0 <= bis && von < bis) || tempo <= 0.0 {
+                return Err(format!("{name}: die Achse ist kein Einheitsvektor, 0 liegt nicht zwischen von und bis, oder tempo ist nicht positiv"));
+            }
+            let an = text("an")?;
+            // (a joint hangs on the weapon or on one named before it: no circles)
+            if gelenke.iter().any(|h| h.name == name) || (an != "waffe" && !gelenke.iter().any(|h| h.name == an)) || name == "waffe" {
+                return Err(format!("{name}: zweimal, oder es hängt an {an}, das es davor nicht gibt"));
+            }
+            gelenke.push(Gelenk { name, an, ort: punkt(feld("ort")?, "ort")?, achse, bewegung, von, bis, tempo });
+        }
+        let mut visiere = Vec::new();
+        for v in wert("VISIERE")?.liste().ok_or("VISIERE: eine Liste erwartet")? {
+            let feld = |n: &str| v.get(n).ok_or_else(|| format!("VISIERE: {n} fehlt"));
+            let s = Visier { name: feld("name")?.text().map(String::from).ok_or("VISIERE: name ist kein Text")?, auge: punkt(feld("auge")?, "auge")?, ziel: punkt(feld("ziel")?, "ziel")?, vergroesserung: feld("vergroesserung")?.zahl().ok_or("VISIERE: vergroesserung ist keine Zahl")? };
+            if s.ziel.z <= s.auge.z + 0.05 || s.vergroesserung < 1.0 {
+                return Err(format!("{}: das Ziel liegt nicht vor dem Auge, oder es verkleinert", s.name));
+            }
+            visiere.push(s);
+        }
+        // (without a joint sicherung the file names no angles; with one, one angle for each way to fire, between its stops)
+        let sicherung = if d.get("SICHERUNG").is_some() { zahlen("SICHERUNG")? } else { Vec::new() };
+        match gelenke.iter().find(|g| g.name == "sicherung") {
+            Some(g) if sicherung.len() == feuer.len() && sicherung.iter().all(|&w| g.von <= w && w <= g.bis) => {}
+            None if sicherung.is_empty() => {}
+            _ => return Err(String::from("SICHERUNG: so viele Stellungen wie FEUER, im Bereich des Gelenks sicherung")),
+        }
+        let nachladen = zahlen("NACHLADEN")?;
+        let w = Handwaffe {
+            datei,
+            name: t("NAME")?,
+            art: t("ART")?,
+            kaliber: t("KALIBER")?,
+            laenge: z("LAENGE")?,
+            masse: z("MASSE")?,
+            magazin: z("MAGAZIN")? as u32,
+            gurt: matches!(d.get("GURT"), Some(Wert::Bool(true))),
+            feuer,
+            sicherung,
+            kadenz: z("KADENZ")?,
+            v0: z("V0")?,
+            nachladen: [*nachladen.first().ok_or("NACHLADEN: zwei Zahlen")?, *nachladen.get(1).ok_or("NACHLADEN: zwei Zahlen")?],
+            griff_neigung: z("GRIFF_NEIGUNG")?,
+            hand_l: p("HAND_L")?,
+            schulter: p("SCHULTER")?,
+            muendung: p("MUENDUNG")?,
+            auswurf: p("AUSWURF")?,
+            auswurf_richtung: p("AUSWURF_RICHTUNG")?,
+            visiere,
+            halten: p("HALTEN")?,
+            gelenke,
+        };
+        if p("HAND_R")? != Vec3::ZERO {
+            return Err(String::from("HAND_R: die rechte Hand ist der Ursprung"));
+        }
+        // (the muzzle ahead of the hand, the shoulder behind it, both within the length; a tube on the shoulder reaches well behind it, its
+        // warhead ahead of the muzzle)
+        let spanne = w.muendung.z - w.schulter.z;
+        if !(0.3..=2.0).contains(&w.laenge) || w.muendung.z <= 0.0 || w.schulter.z >= 0.0 || spanne > w.laenge + 0.01 || spanne < w.laenge * 0.4 {
+            return Err(format!("LAENGE {}, MUENDUNG und SCHULTER passen nicht zueinander", w.laenge));
+        }
+        if w.masse <= 0.0 || w.magazin == 0 || w.v0 <= 0.0 || w.kadenz < 0.0 || w.nachladen.iter().any(|&s| s <= 0.0) || w.visiere.is_empty() || w.halten.z <= 0.0 || w.halten.y >= 0.0 {
+            return Err(String::from("MASSE, MAGAZIN, V0, KADENZ, NACHLADEN, VISIERE oder HALTEN unmöglich"));
+        }
+        Ok(w)
+    }
+
+    /// all nine
+    pub fn alle() -> Result<Vec<Handwaffe>, String> {
+        DATEIEN.iter().map(|&(datei, text)| Handwaffe::aus(datei, text).map_err(|e| format!("waffen/{datei}_masse.jfs: {e}"))).collect()
+    }
+
+    /// the joint of this name
+    pub fn gelenk(&self, name: &str) -> Option<&Gelenk> {
+        self.gelenke.iter().find(|g| g.name == name)
+    }
+}
