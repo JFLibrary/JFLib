@@ -20630,7 +20630,7 @@ lacks is said in mtl_dev.rs).
          create_device_with(&DeviceDesc, &DeviceOptions)   (G5d) options: compute_queue (asked for, off by default)
   instance.validating(), validation_messages() -> (errors, warnings)   jfgui_GPU_VALIDATE
   device.queue() -> &Queue; features(), limits(), info(), level(), is_lost(), poll(),
-         wait(id, timeout_ns), wait_idle(), memory_reserved()
+         wait(id, timeout_ns), wait_idle(), memory_reserved(), memory_reserved_host() (L1: the host-visible part, Vulkan)
   device.compute_queue() -> Option<&ComputeQueue>   (G5d) a queue of its own for compute and copies, when
          DeviceOptions asked for it (Vulkan: a family without graphics; None in the browser, without one
          and when not asked for): encoder(), submit, submit_after(&[id], ..); queue.submit_after(&[id], ..)
@@ -21497,6 +21497,8 @@ Pending uploads run on the device's queue: a compute submission flushes them fir
   the submission id (of either queue) is done on the GPU (asks the driver; never waits)
 - **`fn memory_reserved(&self) -> u64`**
   bytes of device and host memory the device holds in blocks
+- **`fn memory_reserved_host(&self) -> u64`**
+  (L1) the part of memory_reserved that is host-visible memory (staging, per-frame uploads, readback)
 
 **`impl Queue`**
 
@@ -22250,6 +22252,8 @@ them from the compute workers of the threads bundle (docs/GPU.md "Ausgabe im Bro
   the submission id is done on the GPU (the browser's answer comes with its event loop)
 - **`fn memory_reserved(&self) -> u64`**
   what the buffers and textures asked for (the browser says nothing about its own memory)
+- **`fn memory_reserved_host(&self) -> u64`**
+  (L1) the host-visible part of memory_reserved: the browser keeps its staging to itself: 0
 
 **`impl Queue`**
 
@@ -22697,6 +22701,8 @@ later call gives DeviceLost, as on Vulkan after a driver reset.
 - **`fn is_done(&self, id: SubmitId) -> bool`**
 - **`fn memory_reserved(&self) -> u64`**
   bytes of the buffers and textures the device holds
+- **`fn memory_reserved_host(&self) -> u64`**
+  (L1) the host-visible part of memory_reserved: not told apart on Metal (shared memory is the GPU's too): 0
 
 **`impl Queue`**
 

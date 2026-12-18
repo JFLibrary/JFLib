@@ -31,7 +31,7 @@ use render3d::effects::{Dose, Effect, Effects, Source};
 use render3d::{Emitter, EmitterId, Instance, InstanceId, Material, MaterialId, MeshData, MeshId, ParticleShape, Puff, Renderer, Scene, Sheet, Transform};
 
 use crate::bild_rauch::{boden_staub, Rauch};
-use crate::fuhrpark::{transform, Lader, Modell, Vorrat};
+use crate::fuhrpark::{transform, Lader, MipStrom, Modell, Vorrat};
 use crate::welt::Welt;
 
 /// the groups by the beginning of their parts' names (the longer names first)
@@ -305,6 +305,9 @@ pub struct Teile {
     tau: Netz,
     bruecken: Vec<(usize, usize, Stueck)>,
     seile: Vec<Stueck>,
+    /// (L1, --mip-strom) the textures they share, streamed by their size; per kind the streamed entries of the vehicle and its two wrecks
+    vorrat: Vorrat,
+    mip: Vec<[Vec<usize>; 3]>,
 }
 
 const UNTEN: Transform = Transform { pos: [0.0, -60.0, 0.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.01; 3] };
@@ -458,11 +461,19 @@ impl Teile {
         let e = |x: gpu::GpuError| alloc::format!("Panzer: {x}");
         let bau = Bauart::alle()?;
         let mut v = Vorrat::default();
+        if crate::flag("--mip-strom") {
+            v.strom = Some(MipStrom::default());
+        }
+        let mut mip: Vec<[Vec<usize>; 3]> = (0..Art::ALLE.len()).map(|_| Default::default()).collect();
         // every kind that is there, its two wrecks after it
         let da: Vec<Art> = Art::ALLE.into_iter().filter(|a| welt.hat_munster(a.datei())).collect();
         let mut namen: Vec<(usize, usize, String)> = Vec::new();
         for a in &da {
             for (k, n) in ["", "_wrack1", "_wrack2"].into_iter().enumerate() {
+                // ((L1) --schlank: no wreck up front; a game would read it when the vehicle is destroyed)
+                if k > 0 && crate::flag("--schlank") {
+                    continue;
+                }
                 let n = alloc::format!("{}{n}", a.datei());
                 if welt.hat_munster(&n) {
                     namen.push((a.nr(), k, n));
@@ -471,10 +482,17 @@ impl Teile {
         }
         let mut l = Lader::neu(namen.iter().map(|n| (welt.munster_ordner(&n.2), Some(gruppierung(&bau[n.0])))).collect());
         let mut arten: Vec<Option<Artteile>> = (0..Art::ALLE.len()).map(|_| None).collect();
+        // (game2 --speicher: what the wrecks bring of textures and meshes)
+        let mut wracks = (0u64, 0u64);
         for (art, k, name) in &namen {
             let Some(mut f) = l.naechstes()? else { return Err(alloc::format!("{name}: das Modell fehlt")) };
             f.spiegeln("schwinge", "schwinge vor");
+            let vorher = (v.texel, crate::ledger::netze(r));
             let m = Modell::neu(r, &mut v, &f)?;
+            if *k > 0 {
+                wracks.0 += v.texel - vorher.0;
+                wracks.1 += crate::ledger::netze(r) - vorher.1;
+            }
             let mut gruppen = Vec::new();
             for g in &m.gruppen {
                 let mut n: Netz = Vec::new();
@@ -482,6 +500,12 @@ impl Teile {
                     n.push((mesh, v.stoff(r, &f.doc.materials[k], [1.0; 3]).map_err(e)?));
                 }
                 gruppen.push((g.name.clone(), n));
+            }
+            if v.strom.is_some() {
+                let mut e: Vec<usize> = gruppen.iter().flat_map(|g| g.1.iter()).flat_map(|&(_, m)| v.eintraege_von(m)).collect();
+                e.sort_unstable();
+                e.dedup();
+                mip[*art][*k] = e;
             }
             if *k == 0 {
                 let mut rohr = f.dreiecke("rohr");
@@ -492,6 +516,7 @@ impl Teile {
                 a.wrack[k - 1] = Some([hol("wrack wanne"), hol("wrack turm")]);
             }
         }
+        crate::ledger::zeile(&alloc::format!("  # davon die Wracks: {:.1} MB Texturen, {:.1} MB Netze", wracks.0 as f64 / 1e6, wracks.1 as f64 / 1e6));
         let rauch = Rauch::neu(s, TEILCHEN, fein, &EFFEKTE).map_err(e)?;
         let streifen = streifen(s, fein.is_some()).map_err(e)?;
         {
@@ -517,6 +542,8 @@ impl Teile {
             seile: Vec::new(),
             marken: Vec::new(),
             naechste: 0,
+            vorrat: v,
+            mip,
         })
     }
 
@@ -625,6 +652,34 @@ impl Teile {
     }
 
     /// `takt`: the game's time in ticks; `innen`: the picture is seen from the player's seat; `auge`: from where
+    /// (L1, --mip-strom) the textures as large as the vehicles where they are now need them: `fy` the view's pixels per unit of
+    /// tan(angle) (half its height over the tangent of half its field)
+    pub fn mip_strom(&mut self, r: &mut Renderer, g: &Gefechtsbild, auge: Vec3, fy: f64) -> gpu::Result<()> {
+        let Some(st) = self.vorrat.strom.as_mut() else { return Ok(()) };
+        for p in &g.panzer {
+            let Some(b) = self.bau.get(p.art) else { continue };
+            // (the nearest point of its sphere: what is seen largest)
+            let d = ((p.lage.pos - auge).length() - b.halb.length()).max(0.25);
+            let pro_meter = fy / d;
+            let wrack = p.ende.is_some_and(|e| e.wrack);
+            for k in if wrack { 1..3 } else { 0..1 } {
+                for &e in &self.mip[p.art][k] {
+                    let dichte = st.eintraege[e].dichte as f64;
+                    // (no UV known: the full size near by)
+                    let n = if dichte > 0.0 { pro_meter / dichte } else if d < 30.0 { 4096.0 } else { 0.0 };
+                    st.wunsch(e, n);
+                }
+            }
+        }
+        self.vorrat.stroemen(r)
+    }
+
+    /// (L1) what the streamed textures hold: (bytes now, bytes at full size, how many, how many smaller than full, put up larger, smaller,
+    /// bytes put up, frames that left one for the next)
+    pub fn mip_stand(&self) -> Option<[u64; 8]> {
+        self.vorrat.strom.as_ref().map(|st| [st.bytes(), st.voll_bytes(), st.eintraege.len() as u64, st.kleiner_als_voll() as u64, st.groesser, st.kleiner, st.hoch_bytes, st.vertagt])
+    }
+
     pub fn setzen(&mut self, s: &mut Scene, g: &Gefechtsbild, takt: f64, innen: bool, auge: Vec3) -> gpu::Result<()> {
         // ---- as many as there are, each of its kind
         while self.eins.len() > g.panzer.len() {

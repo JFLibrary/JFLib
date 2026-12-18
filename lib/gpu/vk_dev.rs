@@ -1453,6 +1453,10 @@ impl Device {
     pub fn memory_reserved(&self) -> u64 {
         self.sh.st.lock().mem.reserved
     }
+    /// (L1) the part of memory_reserved that is host-visible memory (staging, per-frame uploads, readback)
+    pub fn memory_reserved_host(&self) -> u64 {
+        self.sh.st.lock().mem.reserved_host()
+    }
 }
 
 impl Queue {

@@ -543,6 +543,16 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
             (gesehen, ungesehen) = (gesehen + h.seen, ungesehen + h.unseen);
             bilder.push(Bild { takt, strom, vorb, rest, tex: sz.stats.textures_up, zellen: sz.stats.cells_up, ereignisse: ev, versteckt: ging, instanzen: sz.instanzen(),
                                was: format!("{:.0} s bei {:.0}, {:.0}, {} Stücke, {} warten, nach {name}", k as f64 / 60.0, p.x, p.z, sz.stats.cells, sz.stats.waiting), ..Bild::default() });
+            // ((L1) what the process holds while it goes: the cells the streamers keep, the posts waiting, the GPU's host memory)
+            if k % 600 == 0 && crate::flag("--speicher-zeilen") {
+                let (z, (on, of)) = sz.zellen_speicher();
+                let (ws, pr) = speicher();
+                let st = sz.strom.as_ref().map(|s| s.nah.stats()).unwrap_or_default();
+                let (t, m, _) = sz.gpu_speicher();
+                out(&format!("  # {name} {:.0} s: Zellen nah {} ({:.0} MB), fern {} ({:.0} MB), Kollision {} ({:.0} MB); nah lädt {}, bereit {}, live {}; offen {on}/{of}; GPU {:.0} MB, davon {:.0} MB für die CPU sichtbar, Texturen {:.0}, Netze {:.0}; der Prozess {:.0} MB im Arbeitsspeicher, {:.0} MB privat\n",
+                    k as f64 / 60.0, z[0].0, z[0].1 as f64 / 1e6, z[1].0, z[1].1 as f64 / 1e6, z[2].0, z[2].1 as f64 / 1e6, st.loading, st.ready, st.live,
+                    dev.memory_reserved() as f64 / 1e6, dev.memory_reserved_host() as f64 / 1e6, t as f64 / 1e6, m as f64 / 1e6, ws as f64 / 1e6, pr as f64 / 1e6));
+            }
             if k % 30 == 0 || kam + ging > 0 {
                 live_max = live_max.max(sz.zellen_geladen() as usize);
                 let (ws, pr) = speicher();
