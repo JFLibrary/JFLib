@@ -3610,3 +3610,121 @@ bestehen allein; `audiotest/play` (Windows) hört den eigenen Ton über das Ausg
 
 Ein Testfenster ohne Bildschirm zeichnet nur, wenn ein Skript ein Bild verlangt. Der Glättung über die Zeit fehlen dann die Bilder davor, und an Wolkenrändern steht
 ein feines Karo. Wer so ein Bild beurteilen will, lässt vorher acht und mehr `shot` im Abstand von `wait 16` laufen.
+
+## Fehlerrunde nach Engine-Welle 1: das Bild (Stand 18.12.2026)
+
+Zweig `claude/g2fix-bild` (Basis 97caa6049). Der Nutzer hat den Stand nach der Engine-Welle im Fenster gespielt: Das Dach der Straßenbahn flimmert
+und ein Seitenteil, die Fenstersprossen flimmern noch, und seit der Runde am Licht flimmert auch der Boden. Bilder und Messungen in
+`C:\Users\jakob\Documents\JFLib-wip-archiv\g2fix-bild\`.
+
+### Was `--ruhe` nicht sah
+
+Die acht Orte von `--ruhe` gehen in gleichen Schritten von 2,5 cm geradeaus, die Uhr der Szene steht (Wolken und ihre Schatten ziehen nicht), es gibt
+keine Leute, keinen Verkehr, keine Bahn und keinen Rauch. **`game2 --ruhe DIR --ruhe-teil fenster`** ([`ruhe_fenster.rs`](../apps/game2/src/ruhe_fenster.rs))
+fährt dagegen ein Spiel in der ganzen Stadt mit ihrem Leben genau so, wie es das Fenster tut (`App2::frame`, `App2::bild`): 60 Takte je Sekunde,
+gezeigt mit 72 oder 80 Bildern je Sekunde, jedes zwischen zwei Takten, die Kamera des Spiels hinter der Figur (Drehpunkt und Arm dazwischen gelegt),
+die Uhr der Szene läuft mit. Jedes Bild behält seinen Zustand (das `Bild` und die Uhr, `Szene::uhr_stellen`), so lassen sich dieselben Bilder noch
+einmal zeichnen: als Referenz mit 36 Proben je Pixel und mit je einem abgeschalteten Teil (`--ruhe-teil fenster-ursachen`). Den Rauch rechnet die GPU
+als Simulation, er lässt sich nicht zweimal zeichnen: Er ist im Lauf, wie ihn das Fenster zeigt, dabei, in den nachgezeichneten nicht; was er ändert,
+ist der Unterschied der beiden. Die Nachbarbilder eines Pixels werden dort genommen, wo seine Fläche in ihnen liegt (aus der Tiefe und den beiden
+Kameras, auf der Bahn mit ihrer eigenen Bewegung); wo die Fläche dort nicht ist (etwas ging davor vorbei), zählt das Pixel für dieses Bild nicht.
+Orte: die acht von `--ruhe` zu Fuß, der Boden am Markt, Fassaden in 10 bis 40 m, die Sicht von der Maus gedreht (gehend und stehend), der Brunnen,
+ein Schornstein, Staub hinter dem Wagen auf dem Kiesweg nach Erlenried, die Bahn an der Haltestelle „Markt" vom Gehweg am vorderen Perron wie im Bild
+des Nutzers (stehend, im Vorbeigehen), vorbeifahrend, langsam einfahrend und mitfahrend (die Kamera fährt mit, als stünde man auf dem Perron).
+`--ruhe-teil fenster-verlauf` geht lange mit laufendem Streamer und sagt je Bild, was sich selbst bewegt hat.
+
+### Die Straßenbahn
+
+- **Das Seitenteil**: die Leiste neben dem Perron, wo die Tafeln der Seite beginnen. Die erste und die letzte Leiste der unteren Tafeln lagen in der
+  Außenfläche des Eckpfostens der Stirnwand (beide bei x = H − 0,002, 5 cm entlang z gemeinsam): zwei Flächen in einer Ebene, Rot und Elfenbein wechselten
+  von Bild zu Bild, je nachdem wohin die Glättung das Bild verschob. Stehend gemessen ein Strich über 16 Stufen. Die beiden Leisten stecken ohnehin im
+  Pfosten und sind weggelassen (`bahn_bau.jfs`); die Prüfung der Passung: 0 Befunde. Das Modell ist in `build/game2-stadt/modelle/bahn` neu gebacken
+  (die Stadt selbst nicht).
+- **Das Dach**: Stehend war es schon ruhig. Fährt die Bahn und die Kamera mit, flimmerte die Unterseite des Perrondachs: Die zeitliche Kantenglättung
+  zog die Geschichte jedes Pixels, das sich selbst bewegt, sofort in den Bereich seiner Nachbarn, ganz gleich, wie wenig es sich auf dem Bildschirm
+  bewegte. So blieben das wandernde Rauschen von Schatten und Verdeckung (die Unterseite bekommt nur Himmelslicht) und die dünnen Kanten ungemittelt.
+  Jetzt entscheidet allein die Bewegung auf dem Bildschirm (mehr als ein halbes Pixel je Bild), für Bewegtes wie für alles andere
+  (`temporal.wgsl`, `fs_resolve`); was zu laufen beginnt oder stehen bleibt, beginnt wie bisher neu. Das gilt ebenso für eine Bahn, die langsam einfährt,
+  und für Leute, die stehen.
+
+| Bahn, 72 Bilder/s | neben der Referenz vorher → jetzt | Pixel über 4 Stufen | über 16 | auf der Fläche (Referenz selbst) |
+| --- | --- | --- | --- | --- |
+| steht, vom Gehweg (Bild des Nutzers) | 0,083 → 0,080 | 0,08 → 0,05 % | 0,00 → 0,00 % | 0,147 → 0,144 (0,136) |
+| steht, im Vorbeigehen | 0,381 → 0,380 | 0,21 → 0,20 % | 0 | 0,274 → 0,273 (0,351) |
+| fährt langsam ein | 0,211 → 0,207 | 0,10 → 0,08 % | 0 | 0,276 → 0,274 (0,254) |
+| mitfahrend | 0,208 → 0,163 | 0,22 → 0,10 % | 0,04 → 0,00 % | 0,190 → 0,138 (0,150) |
+| fährt vorbei | 0,146 → 0,143 | 0,04 → 0,04 % | 0 | 0,161 → 0,159 (0,138) |
+
+Die Zahlen über das ganze Bild sind klein, weil die Fehler schmal sind; an ihrer Stelle sind sie deutlich: der Strich am Eckpfosten (über 16 Stufen)
+ist fort, das Rauschen unter dem Dach auch (Bilder `bahn_ecke_vorher_nachher.png`: das Bild, dann die Karten des Flimmerns stehend vorher und jetzt,
+mitfahrend vorher und jetzt; `bahn_mit_dach_vorher_nachher.png`). Bewegtes zieht kein Nachbild: Der Fehler neben der Referenz bleibt bei der
+vorbeifahrenden Bahn (1,738 → 1,736) und bei den Leuten in der Hohen Straße (4,393 → 4,395) gleich.
+
+### Der Boden
+
+**Nicht gefunden.** Im Lauf, wie ihn das Fenster zeigt, ist der Boden an keinem der Orte unruhiger als der Rest des Bildes, und keiner der Teile der
+Engine-Welle ändert sein Flimmern messbar (`fenster-ursachen`, das Bild allein, alle Pixel / nur der Boden, Pixel über 4 Stufen):
+
+| abgeschaltet | Hohe Straße | Boden am Markt |
+| --- | --- | --- |
+| nichts (wie im Spiel, ohne Rauch) | 1,06 / 0,56 % | 0,68 / 0,35 % |
+| mit Rauch (das Fenster) | 1,07 / 0,55 % | 0,68 / 0,35 % |
+| Wolken | 1,05 / 0,54 % | 0,69 / 0,37 % |
+| Schatten der Wolken | 1,05 / 0,53 % | 0,68 / 0,36 % |
+| die Uhr steht (Wolken und Schatten stehen) | 1,05 / 0,52 % | 0,67 / 0,34 % |
+| Nebel | 1,07 / 0,57 % | 0,69 / 0,36 % |
+| die ganze Luft | 1,06 / 0,54 % | 0,69 / 0,36 % |
+| ferne Schatten | 1,06 / 0,52 % | 0,68 / 0,37 % |
+| Umgebungsverdeckung | 0,95 / 0,49 % | 0,57 / 0,31 % |
+| weiche Schatten | 1,07 / 0,63 % | 0,68 / 0,37 % |
+| Schatten der Sonne | 1,17 / 0,53 % | 0,83 / 0,40 % |
+| Leute, Wagen, Bahn | 0,90 / 0,48 % | 0,56 / 0,26 % |
+| zeitliche Glättung (FXAA statt ihrer) | 5,35 / 0,43 % | 3,37 / 0,72 % |
+
+Ebenso ohne Befund: der Brunnen mit seinen Spritzern, ein rauchender Schornstein (mit Rauch 0,92 statt 0,91 % des Bildes), der Staub hinter dem Wagen
+auf dem Kiesweg von hinten und von der Seite (0,268 statt 0,261 Stufen), 900 Bilder Gehen mit laufendem Streamer (kein Bild, das herausragt; jedes Bild
+bewegen sich 440 bis 530 Instanzen selbst, die Leute, rund 585 000 Dreiecke im Bild der Bewegung), 72 und 80 Bilder je Sekunde. Am unruhigsten ist das
+Bild, wenn die Maus die Sicht dreht (30 Grad je Sekunde am Markt: 0,80 % über 4 Stufen neben der Referenz, im Gehen geradeaus 0,29 %); das ist die
+Glättung in Bewegung (höchstens 8 Bilder gemittelt), nicht die Luft. Was dem Rauch auffiel und nicht geändert ist: `fs_moved` markiert auch eine
+Fläche vor dem Rauch als bewegt, sobald der Rauch hinter ihr 4 % deckt; in den gemessenen Bildern macht das nichts aus.
+
+Was der Nutzer im Fenster sieht, kann also an etwas liegen, das dieser Lauf noch nicht nachspielt (eine andere Auflösung, ein anderer Ort, die Fahrt,
+der Abend). **Frage an den Nutzer**: Wo genau, bei welcher Tageszeit, zu Fuß oder im Wagen, beim Drehen der Sicht oder auch im Stehen, und wie groß ist
+das Fenster (Monitor und Hz)? Ein kurzes Video oder zwei Bilder kurz nacheinander würden reichen.
+
+### Die Fenstersprossen
+
+Gemessen, nicht geändert: An den Fassaden in 10 bis 40 m (zu Fuß, die Kamera des Spiels) liegen 0,18 und 0,51 % der Pixel über 4 Stufen neben der
+Referenz, an den acht Orten 0,06 bis 0,67 %, über 16 Stufen keiner; die Referenz mit 36 Proben flimmert dort auf der Fläche selbst so stark wie das
+Bild (0,89 und 1,08 % der Pixel über 4 Stufen, das Bild 0,87 und 1,14 %). Sichtbar mehr ist es beim Drehen der Sicht. Die Änderung an der Glättung betrifft nur, was sich
+selbst bewegt; stehende Sprossen sehen aus wie vorher. Getrennt nach Teilen, Entfernungen, nahen Stücken und Stellvertretern ist es nicht ausgewertet.
+
+### Zahlen und Prüfungen
+
+- **Ruhe im Lauf des Fensters** (72 Bilder/s, neben der Referenz, Pixel über 4 Stufen): Hohe Straße 0,67 → 0,66 %, die Bahn wie oben; alle Orte vorher
+  in `fenster_vorher/log.txt`, `fenster_vorher2/log.txt`, nachher in `fenster_nachher/`. Die Zahlen sind mit denen von `--ruhe-teil orte` nicht
+  vergleichbar: Hier stehen die Figur des Spielers und die Leute im Bild, und die Kamera geht mit ihrem eigenen Takt.
+- **Die 16 Orte von `--ansichten`** morgens und abends mit fester Belichtung (`--belichtung 1.0`) vorher und jetzt: höchstens 0,01 % der Pixel um mehr als
+  8 Stufen anders; Licht, Dunst und Wolken sind dieselben (Bilder `ansichten_vorher`, `ansichten_nachher`). Ohne feste Belichtung lagen zwei Läufe
+  im Mittel 9 bis 23 Stufen auseinander: Die Belichtung der Stadt steht auf der des ersten Bildes, und die hängt davon ab, wie viel schon geladen war.
+- **Prüfsummen**: `game2 --sums` in der Stadt (`welt=c403816dac1bf0a1`, `nachbau=f20f4499a36535d3`, `leute=f672fea1a8f1db27`, `werkbank=7ebf31e3e8d20e67`) und
+  im Viertel (`welt=c183c47ae9e874bd`) wie vorher; `modeltool --checksum` liest die Bahn nicht.
+- **Kosten**: Die Änderung ist eine Bedingung weniger im Shader des Auflösens, kein Lesen mehr. Gemessen (`--bench --bench-teil stadt --nur gehen`, abwechselnd)
+  war die Grafikkarte von anderen Sitzungen belegt: GPU im Median vorher 6,83 und 10,97 ms, jetzt 7,43 und 6,78 ms, der Hauptdurchgang 2,72 und 3,37 gegen
+  2,80 und 2,74 ms. Ein Unterschied ist darin nicht zu erkennen; auf einer freien Karte nicht nachgemessen.
+
+- **Geprüft**: `build_rs.py check` in Ordnung. Windows: game2 10 von 10 Skripten (darin `--check`), render3dtest 68 von 68 (darin `temporal` mit dem
+  Kasten, der durchs Bild fährt, und `shaders`), modeltool 42 von 42 (darin `bahn_passung`). Linux: render3dtest 68 von 68, modeltool 42 von 42, game2
+  10 von 10 im Viertel; mit der ganzen Stadt neben dem Programm scheitert dort `boden` beim Laden (der Mesh-Pool braucht einen größeren Speicherpuffer, als
+  die Grafik in WSL bindet), das hängt nicht an dieser Runde und ist mit dem alten Programm nicht nachgeprüft. 80 Bilder je Sekunde laufen im Werkzeug,
+  die Zahlen oben sind die von 72.
+
+### Offen
+
+- Der Boden: im Lauf des Fensters nicht nachgestellt (oben, die Frage an den Nutzer).
+- Die Fenstersprossen: gemessen, nicht verbessert; beim Drehen der Sicht mittelt die Glättung nur 8 Bilder.
+- Leute, die stehen, flimmern an ihren Kanten noch etwas (das Maß sieht ihre kleinen Bewegungen als Flimmern, getrennt ist es nicht).
+- `fs_moved` (Rauch) markiert Flächen vor dem Rauch als bewegt; ohne messbare Folge, nicht geändert.
+- Die Belichtung der Stadt hängt am ersten Bild (oben): Ein Spiel kann ein paar Stufen heller oder dunkler beginnen als das nächste.
+- Andere Flächen der Bahn in einer Ebene: Die Prüfung der Passung sieht gleich liegende Flächen verschiedener Teile nicht; gefunden ist dieser eine Strich
+  in der Karte des Flimmerns.
