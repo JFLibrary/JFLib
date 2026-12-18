@@ -1,0 +1,34 @@
+// (Munster) Der 40-mm-Granatwerfer HK69A1: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die Datei
+// selbst.  Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Pistolengriffs.
+let NAME = "HK69A1"
+let ART = "40-mm-Granatwerfer"
+let KALIBER = "40 × 46 mm"
+let LAENGE = 0.67                 // m, die Schulterstütze ausgezogen
+let MASSE = 2.6                   // kg, leer
+let MAGAZIN = 1                   // eine Granate im Lauf
+let FEUER = ["sicher", "einzel"]
+let SICHERUNG = [0, 90]
+let KADENZ = 6                    // Schuss je Minute höchstens: jeder will von Hand geladen sein
+let V0 = 76
+let NACHLADEN = [3.5, 3.5]        // s: Lauf abkippen, Hülse heraus, Granate hinein, Lauf zu
+let REICHWEITE = 350              // m, so weit reicht das Klappvisier
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 22
+let HAND_L = [0.0, 0.0315, 0.200] // unter dem Lauf
+let SCHULTER = [0.0, 0.000, -0.239]
+let MUENDUNG = [0.0, 0.058, 0.431]
+let AUSWURF = [0.0, 0.058, 0.075] // die Hülse zieht man bei abgekipptem Lauf hinten heraus
+let AUSWURF_RICHTUNG = [0.0, 0.30, -1.0]
+// durch den Schlitz des aufgeklappten Visiers (Gelenk visier auf 90) unter dem Schieber über das Korn: der Lauf zeigt dabei für 100 m nach oben
+let VISIERE = [{name: "Klappvisier", auge: [0.0, 0.1237, -0.130], ziel: [0.0, 0.0995, 0.410], vergroesserung: 1.0}]
+let HALTEN = [-0.110, -0.160, 0.300]
+
+// ---- was sich bewegt (WAFFE.md): der Lauf kippt mit der Mündung nach unten ab, das Visier sitzt auf ihm
+let GELENKE = [
+  {name: "lauf", an: "waffe", ort: [0.0, 0.022, 0.090], achse: [1, 0, 0], art: "dreh", von: 0, bis: 35, tempo: 120, tief: 0.012},
+  {name: "visier", an: "lauf", ort: [0.0, 0.0625, 0.030], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 240, tief: 0.006},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.010, 0.032], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.016, -0.012], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 600, tief: 0.02},
+]

@@ -1,0 +1,96 @@
+// (Munster) Stellt eine Waffe des Spielers aus ihren Gruppen zusammen (WAFFE.md): das Hauptskript NAME.jfs ruft bauen(M, T) und kameras(M).
+//
+//   M   das Modul NAME_masse.jfs
+//   T   eine Map der Funktionen, die die Gruppen bauen (je eine Liste von Teilen {m, mat, name}): waffe() im Bezug der Waffe, gelenk(name) im
+//       Bezug seines Gelenks (die Achse durch den Ursprung, so wie es bei Wert 0 steht)
+//
+// Parameter des Skripts:
+//   teile=1          so, wie das Spiel es liest: jede Gruppe einmal in ihrem eigenen Bezug
+//   gelenk_NAME=WERT ein Gelenk gestellt (Grad oder Meter), sonst steht es auf 0; auf=1: alle auf ihrem "bis", halb=1: alle auf der Mitte
+
+/// die Passung, die für jede Waffe gilt (modeltool --pruefen): was eine Gruppe in sich tut, ist gewollt; ein Gelenk steckt in dem, woran
+/// es hängt, so tief, wie seine Zeile sagt (tief, sonst 1 cm): ein Verschluss im Gehäuse, ein Magazin im Schacht, ein Abzug in seinem Lager
+fn passung(gelenke) {
+  model.allow("waffe *", "waffe *")
+  let alle = ["waffe *"]
+  for g in gelenke {
+    let n = "${g.name} *"
+    model.allow(n, n)
+    model.allow(n, "${g.an} *", g.get("tief", 0.01))
+    alle.push(n)
+  }
+  model.exempt(alle, ["free_end", "hidden", "coincident", "open"])
+}
+
+/// was ein Gelenk bei einem Wert mit seinen Teilen tut, im Bezug dessen, woran es hängt
+fn stellen(g, wert, m) {
+  let a = g.achse
+  let q = g.art == "schub" ? m.move(a[0] * wert, a[1] * wert, a[2] * wert) : m.rotate(wert, a)
+  return q.move(g.ort[0], g.ort[1], g.ort[2])
+}
+
+/// der Wert eines Gelenks für dieses Bild
+fn wert(g) {
+  let auf = int(params.get("auf", 0)) == 1
+  let halb = int(params.get("halb", 0)) == 1
+  return float(params.get("gelenk_${g.name.replace(" ", "_")}", auf ? g.bis : halb ? (g.von + g.bis) / 2 : 0))
+}
+
+/// m aus dem Bezug des Gelenks name in den der Waffe, mit allen Gelenken auf ihrem Wert
+fn in_waffe(gelenke, name, m) {
+  let a = name
+  let q = m
+  let n = 0
+  while a != "waffe" {
+    let g = nil
+    for h in gelenke { if h.name == a { g = h } }
+    assert(g != nil, "ein Gelenk hängt an ${a}, das es nicht gibt")
+    q = stellen(g, wert(g), q)
+    a = g.an
+    n += 1
+    assert(n < 8, "die Gelenke hängen im Kreis aneinander")
+  }
+  return q
+}
+
+fn bauen(M, T) {
+  model.name(M.NAME)
+  passung(M.GELENKE)
+  let teile = int(params.get("teile", 0)) == 1
+  let setze = fn(liste, f) { for t in liste { model.add(f(t.m), t.mat, t.name) } }
+  let pruefe = fn(liste, g) { for t in liste { assert(t.name.starts_with("${g} "), "${t.name}: jedes Teil der Gruppe ${g} heißt ${g} ...") } }
+  let w = T.waffe()
+  pruefe(w, "waffe")
+  setze(w, fn(m) { return m })
+  let ruhe = true
+  for g in M.GELENKE {
+    assert(g.von <= 0 && 0 <= g.bis, "${g.name}: 0 liegt zwischen von und bis")
+    let l = T.gelenk(g.name)
+    pruefe(l, g.name)
+    setze(l, teile ? fn(m) { return m } : fn(m) { return in_waffe(M.GELENKE, g.name, m) })
+    ruhe = ruhe && wert(g) == 0
+  }
+  // (zusammengesetzt und in Ruhe ist sie so lang, wie ihre Datei sagt)
+  if !teile && ruhe { model.expect_size(nil, nil, M.LAENGE, 0.006) }
+  return nil
+}
+
+/// die Kameras jeder Waffe: von links und rechts (die Mitte auf halber Länge), schräg, aus der Hand (HALTEN) und beim Zielen (das erste der
+/// VISIERE, der Blick durch AUGE und ZIEL)
+fn kameras(M) {
+  let L = M.LAENGE
+  let z = M.MUENDUNG[2] - L / 2
+  let y = M.MUENDUNG[1] * 0.5
+  let kam = fn(n, a, b, fov) { model.camera(n, a, b, fov, 1600, 900) }
+  kam("links", [L * 3.2, y, z], [0.0, y, z], 18)
+  kam("rechts", [-L * 3.2, y, z], [0.0, y, z], 18)
+  kam("schraeg", [L * 1.05, L * 0.55, z + L * 0.95], [0.0, y, z], 34)
+  kam("hinten", [-L * 0.55, L * 0.40, z - L * 1.05], [0.0, y, z + L * 0.1], 34)
+  kam("nah", [-0.30, 0.16, 0.16], [0.0, 0.03, 0.02], 34)
+  let h = M.HALTEN
+  let auge = [-h[0], -h[1], -h[2]]
+  kam("ich", auge, [auge[0], auge[1], auge[2] + 10.0], 55)
+  let v = M.VISIERE[0]
+  let d = vec.sub(v.ziel, v.auge)
+  kam("zielen", v.auge, vec.add(v.auge, vec.mul(vec.norm(d), 10.0)), 30)
+}
