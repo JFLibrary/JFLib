@@ -72,6 +72,55 @@ pub fn run(t: &mut T) {
     let silence = through(&codec, &alloc::vec![0.0; 100 * FRAME], 60, |_| false);
     t.check(rms(&silence) < 1.0e-5, "codec: silence stays silent");
     hostile(t, &codec);
+    leaps(t, &codec);
+}
+
+/// where the codec's 22 bands begin (codec.rs EDGES)
+const EDGES: [usize; 23] = [0, 4, 8, 12, 16, 20, 24, 28, 32, 38, 44, 52, 60, 70, 82, 96, 112, 130, 152, 178, 208, 244, 300];
+
+/// sound whose spectrum leaps up and down from band to band: in each frame one coefficient of every second band (at a
+/// place and with a sign of chance, so that nothing predicts it along the frequency), none in the others, put together
+/// from the lapped cosine transform's basis (transform.rs).  At 20 bytes the levels alone need more than the packet
+/// (21 steps of 15: 268 bits of 160): the packets have to be whole all the same, with the bands' levels coarser.  Each
+/// decoded frame is taken apart with the same basis: every band of the second kind stays below its neighbour
+fn leaps(t: &mut T, codec: &Codec) {
+    use core::f64::consts::PI;
+    use rt::x87::{cos, sin};
+    const N: usize = FRAME;
+    let frames = 40;
+    let scale = rt::fx::sqrtd(2.0 / N as f64);
+    let basis: Vec<Vec<f32>> = (0..N)
+        .map(|k| (0..2 * N).map(|n| (sin(PI * (n as f64 + 0.5) / (2 * N) as f64) * scale * cos(PI / N as f64 * (n as f64 + 0.5 + N as f64 / 2.0) * (k as f64 + 0.5))) as f32).collect())
+        .collect();
+    let mut x = alloc::vec![0.0f32; (frames + 1) * N];
+    let mut r = Noise::new(31);
+    for f in 0..frames {
+        for b in (0..22).step_by(2) {
+            let width = EDGES[b + 1] - EDGES[b];
+            let k = EDGES[b] + r.below(width as u32) as usize;
+            let a = rt::fx::sqrt(width as f32) / 64.0 * if r.below(2) == 0 { 1.0 } else { -1.0 };
+            for (v, p) in x[f * N..(f + 2) * N].iter_mut().zip(&basis[k]) {
+                *v += a * p;
+            }
+        }
+    }
+    let x = &x[N..frames * N];
+    let (mut e, mut d, mut y) = (codec.encoder(MIN_BYTES), codec.decoder(), [0.0f32; FRAME]);
+    let mut out = Vec::new();
+    for f in x.as_chunks::<FRAME>().0 {
+        d.decode(&e.encode(f), &mut y);
+        out.extend_from_slice(&y);
+    }
+    out.drain(..DELAY);
+    // the bands of frame i, from what was decoded: (i - 1) N .. (i + 1) N
+    let (mut apart, mut frames_seen) = (true, 0);
+    for i in 2..out.len() / N - 1 {
+        let block = &out[(i - 1) * N..(i + 1) * N];
+        let energy = |b: usize| -> f32 { (EDGES[b]..EDGES[b + 1]).map(|k| block.iter().zip(&basis[k]).map(|(s, p)| s * p).sum::<f32>()).map(|c| c * c).sum::<f32>() / (EDGES[b + 1] - EDGES[b]) as f32 };
+        apart &= (0..22).step_by(2).all(|b| energy(b) > 4.0 * energy(b + 1));
+        frames_seen += 1;
+    }
+    t.check(apart && frames_seen > 30, &format!("codec: a spectrum that leaps from band to band, 8 kbit/s: the packets are whole, every band keeps its place ({frames_seen} frames)"));
 }
 
 fn sizes(t: &mut T, codec: &Codec, x: &[f32]) {

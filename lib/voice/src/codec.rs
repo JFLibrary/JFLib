@@ -190,7 +190,24 @@ impl Encoder {
         self.before = now;
 
         let shape = shape_spectrum(&mut x);
-        let env = envelope(&x);
+        let mut env = envelope(&x);
+        let mut packet = alloc::vec![0u8; self.bytes];
+        // bands whose levels leap up and down may not fit their levels alone into a small packet (21 steps of 15 are
+        // 248 bits): then the steps get smaller, the valleys coming up, until the packet is whole.  A flat envelope
+        // always fits (about 80 bits of the smallest packet's 160)
+        for most in (0..=DELTA_MAX).rev() {
+            if most < DELTA_MAX {
+                smooth(&mut env, most);
+            }
+            if self.fill(&mut packet, &x, shape.as_ref(), &env) {
+                break;
+            }
+        }
+        packet
+    }
+
+    /// the frame into the packet with these levels -> whether it is whole
+    fn fill(&mut self, packet: &mut [u8], x: &[f32; FRAME], shape: Option<&[u32; SHAPE_ORDER]>, env: &[i32; BANDS]) -> bool {
         let head = 2 + if shape.is_some() { 4 * SHAPE_ORDER } else { 0 } + 7 + 5 + 6;
         let delta = &self.t.model.delta;
         let env_cost: i32 = env.windows(2).map(|w| delta.cost[(w[1] - w[0] + DELTA_MAX) as usize] as i32).sum();
@@ -200,21 +217,20 @@ impl Encoder {
         let (mut lo, mut hi) = (0usize, GAINS * BANDS - 1);
         while lo < hi {
             let mid = (lo + hi) / 2;
-            if self.quantise(&x, &env, mid, budget) <= budget {
+            if self.quantise(x, env, mid, budget) <= budget {
                 hi = mid;
             } else {
                 lo = mid + 1;
             }
         }
         // (the costs are rounded: once in a while the packet is full a bit early)
-        let mut packet = alloc::vec![0u8; self.bytes];
         for t in hi..GAINS * BANDS {
-            self.quantise(&x, &env, t, i32::MAX);
-            if self.write(&mut packet, shape.as_ref(), &env, t) {
-                break;
+            self.quantise(x, env, t, i32::MAX);
+            if self.write(packet, shape, env, t) {
+                return true;
             }
         }
-        packet
+        false
     }
 
     /// quantise into self.q -> what the coefficients cost (1/256 bit); stops early above limit
@@ -303,13 +319,18 @@ fn envelope(x: &[f32; FRAME]) -> [i32; BANDS] {
         *e = math::round(math::log2(math::power(band) / band.len() as f32 + 1.0e-14)).clamp(ENV_MIN, ENV_MIN + 63);
     }
     // valleys beside steep edges come up until every difference has a symbol
+    smooth(&mut env, DELTA_MAX);
+    env
+}
+
+/// neighbouring levels at most `most` apart: the lower ones come up
+fn smooth(env: &mut [i32; BANDS], most: i32) {
     for b in 1..BANDS {
-        env[b] = env[b].max(env[b - 1] - DELTA_MAX);
+        env[b] = env[b].max(env[b - 1] - most);
     }
     for b in (0..BANDS - 1).rev() {
-        env[b] = env[b].max(env[b + 1] - DELTA_MAX);
+        env[b] = env[b].max(env[b + 1] - most);
     }
-    env
 }
 
 /// replace the coefficients by what the four below do not predict, when that pays: an onset within the frame makes
