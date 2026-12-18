@@ -315,6 +315,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **tests:** **Tests:** (military wave 1) game2 group waffen (the nine files read with the names, lengths and moving parts of the user's list, sights, hands and hold where the game needs them; seven broken copies of a file each refused)
 - **game2:** (military wave 1) blasts on the training area dig craters whose earth stays: a charge (`Waffe::ladung`, kg TNT) that bursts on the ground takes a bowl out of the heights (radius 1.07 · ∛charge; a bomb's with steep walls), its earth flies as clods and a cloud and lies where it comes down as a rim and heaps (counted where it cannot lie), the collision follows; on concrete a black place only; the ground turns to earth, plants go where it is deep; clods as lumps and black places of soot in the picture (`bild_krater.rs`), a sheaf of earth over a smaller fireball. A gun's shell through a trunk fells the tree its way; blasts fell trees by their charge, the automatic cannons' no longer; `--munster-bilder DIR --nur krater`, `--munster-schlacht` counts craters
 - **Tests:** (military wave 1) game2 group `munster`: `krater` (depth, rim, heaps, the earth's volume, the collision, determinism, a tank through a crater, a light car stuck in a bomb's, concrete) and `abschuss` (a shell through a trunk and beside it, an automatic cannon, a blast in the wood)
+- **render3d:** (engine wave L2) `Ktx2::write_zstd(level)`; `Ktx2::read` reads KTX2 files packed with Zstandard (supercompression scheme 2), files without as before. render3d depends on compress
+- **modeltool:** (engine wave L2) modeltool `--bilder-teilen WELT [--kappen F] [--zstd N]` (every texture of a bake once by its content) and `--fuegen .. --ktx2-zstd N`
 
 ### Changed
 
@@ -361,6 +363,7 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **physics:** A ray that meets two triangles of a `TriMesh` at the very same distance reports the one with the lower index, whatever the order of the tree
 - **render3d:** `Scene::set_transform` with the transform an instance has already sends nothing to the GPU (a game that sets what stands still with what moves: the training area's upload per frame from 1.0 to 0.2 ms on the CPU)
 - **game2:** (GAME2 fix round) game2: 450 people instead of 900, 30 vehicles by day instead of 18 and 14 in the evening instead of 8; `--leute N` and `--autos N[,M]` change them without rebuilding
+- **game2:** (engine wave L2) game2: baked textures lie once by their content in WELT/texturen, cut to what the game takes and packed with Zstandard, the glTF files without their embedded pictures: the training area 4.26 -> 1.24 GB, the town 1.99 -> 0.65 GB on disk, pictures unchanged; bakes from before still load. munster.py bakes the ground first (a bake into an empty folder stopped at the first vehicle)
 
 ### Deprecated
 

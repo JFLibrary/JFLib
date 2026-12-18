@@ -29,6 +29,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (engine wave 1) `Scene::set_wind([x, z])`, `wind()`: the wind in metres a second, for what moves with the air
 - (game 2 engine wave 1) Plants as fields: `Scene::set_plants(&[PlantKind])` (`PlantLevel`, `PlantMask`, `PlantStats`, `set_plant_share`, `set_plant_mask`, `update_plant_mask`): heather, grass and flowers on the scene's terrain, placed by the GPU from a hash of their place around the camera, culled against the view and the depth pyramid, thinning out with the distance into the ground's colour, bent by the wind (`Scene::set_wind`) with their own motion for the anti-aliasing over time, flattened where the mask says so; `Quality::plants`
 - (game 2 engine wave 1) The sun's shadows beyond the cascades: `Scene::set_far_shadows(Option<&FarShadows>)`, `Renderer::set_far_caster(mesh, on)`, `invalidate_far_shadows`, `far_shadow_stats`: hills, woods and houses throw their shadows as far as two maps of the shadows' height reach (2 km to each side), made anew only when the camera or the sun went far enough or a caster came or went, a part of them per frame; `Quality::far_shadows`. `Scene::take_pass_times` (`PassTimes`): the GPU time of plants and far shadows
+- (engine wave L2) `Ktx2::write_zstd(level)`; `Ktx2::read` reads KTX2 files packed with Zstandard (supercompression scheme 2), files without as before. render3d depends on compress
 
 ### Changed
 

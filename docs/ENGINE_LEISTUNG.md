@@ -510,8 +510,13 @@ L1 „Im Speicher" an doppelt Gehaltenem fand, sind Wracks und reservierter Plat
 - Die Größe der Werkstoffe steht jetzt in `fuhrpark.rs` und in `teilen.py`. Ändert jemand die Regeln im Spiel, ohne `teilen.py`
   nachzuziehen, und backt nicht neu, nimmt das Spiel höchstens, was die Datei hat (das Bild wird dann unschärfer, nicht falsch). P8
   (Größe nach Dichte) sollte die Größe im Backen festlegen und das Spiel sie aus der Datei nehmen lassen.
-- Munster ist nicht neu gebacken worden: Der umgestellte Stand ist der alte Bake, durch `teilen.py` geführt (dieselben Schritte, die
-  `munster.py` am Ende tut). Ein voller Bake (eine Stunde) und ein voller Bake der Stadt (`--ktx2-zstd` im Zusammenfügen) stehen aus.
+- Nachgeholt beim Zusammenführen (18.12.2026): **beide Welten von Grund auf gebacken.** Die Stadt mit `welt.py --stadt --release` ohne Vorrat in
+  7 min 50 s (vorher 10 bis 17 min), 0,65 GB, `game2 --sums` unverändert, alle 32 Ansichten Byte für Byte gleich mit dem umgestellten Bake
+  (`zellen checksum=706a3485927bb411`: sie summiert die Bytes der Dateien, und die Texturen der Zellen sind jetzt gepackt). Munster mit
+  `munster.py` in einen leeren Ordner in 30 min, 1,24 GB mit den neun Waffen der Militär-Welle; von 270 Bildern 244 Byte für Byte gleich mit
+  dem umgestellten Bake, 26 an 1 bis 23 Pixeln um höchstens 15 Stufen anders (so viel wie zwei Läufe des alten Programms). Dabei fiel ein
+  alter Fehler auf: In einen leeren Ordner ließ sich Munster nie backen, `game2 --modell-fertig` findet den Platz an `munster_boden`, der
+  an 25. Stelle der Liste stand; `munster.py` backt ihn jetzt zuerst.
 - Was P2 bräuchte (nicht begonnen): das Netzformat v3 in `lib/game` neben `QMSH` v2, die Gruppen eines Modells und die Detailstufen als
   Indizes über den Ecken der vollen Stufe (alle 4 277 Stufen teilen ihre Ecken, L1); `fertig_schreiben`/`fertig_lesen` in `fuhrpark.rs`
   ersetzt durch den Kodierer in `modeltool` und den Dekodierer in `lib/game`; das Dekodieren auf den Threads des `Lader`s, wie jetzt die
