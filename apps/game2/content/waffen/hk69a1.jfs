@@ -35,14 +35,15 @@ fn waffe() {
   return t
 }
 
-/// der Lauf: der Ursprung im Scharnier unter seinem hinteren Ende, darunter die Lasche; vorn die Seele mit 40 mm, oben der Fuß des Visiers
+/// der Lauf: der Ursprung im Scharnier unter seinem hinteren Ende, darunter die Lasche; vorn die Seele mit 40 mm (hinten das Patronenlager,
+/// das man bei abgekipptem Lauf sieht), oben der Fuß des Visiers
 /// und das Korn
 fn lauf() {
   let t = []
   let add = fn(m, mat, name) { t.push(teil(m, mat, "lauf ${name}")) }
   add(ww.dreh([[0, -0.015], [R - 0.002, -0.015], [R, -0.013], [R, 0.330], [R - 0.0015, 0.341], [0.0205, 0.341], [0.0205, 0.300], [0, 0.300]], SEELE, 20), SCHWARZ, "rohr")
   add(geom.merge(ww.dreh([[R - 0.001, 0.090], [R + 0.0020, 0.090], [R + 0.0020, 0.100], [R - 0.001, 0.100]], SEELE, 20), ww.dreh([[R - 0.001, 0.250], [R + 0.0020, 0.250], [R + 0.0020, 0.260], [R - 0.001, 0.260]], SEELE, 20)), SCHWARZ, "ringe")
-  add(ww.dreh([[0, 0.3000], [0.0205, 0.3000], [0.0205, 0.3008], [0, 0.3008]], SEELE, 16), "panzer_dunkel", "seele")
+  add(geom.merge(ww.dreh([[0, 0.3000], [0.0205, 0.3000], [0.0205, 0.3008], [0, 0.3008]], SEELE, 16), ww.dreh([[0, -0.0158], [0.0205, -0.0158], [0.0205, -0.0150], [0, -0.0150]], SEELE, 16)), "panzer_dunkel", "seele")
   add(geom.merge(kiste(-0.0090, -0.0060, -0.010, 0.0090, 0.0120, 0.012).bevel(0.0015, 1), kiste(-0.0080, SEELE + R - 0.0020, 0.020, 0.0080, SEELE + R + 0.0040, 0.040).bevel(0.0010, 1), kiste(-0.0050, SEELE + R - 0.0020, 0.306, 0.0050, SEELE + R + 0.0035, 0.328).bevel(0.0010, 1), kiste(-0.0015, SEELE + R, 0.312, 0.0015, SEELE + R + 0.0150, 0.322)), SCHWARZ, "lasche und korn")
   return t
 }
