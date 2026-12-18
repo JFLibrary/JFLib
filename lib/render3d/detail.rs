@@ -288,3 +288,35 @@ impl SceneDetail {
         core::mem::take(&mut self.done)
     }
 }
+
+/// (L1, Renderer::set_mesh_stress) a mesh with every triangle cut into four at its edges' midpoints, `times` times over: a
+/// midpoint is shared by the triangles of its edge (by the pair of its vertices), its normal the normalised mean, its uv the mean
+pub(crate) fn split_mesh(p: &[[f32; 3]], n: &[[f32; 3]], uv: &[[f32; 2]], ix: &[u32], times: u32) -> (Vec<[f32; 3]>, Vec<[f32; 3]>, Vec<[f32; 2]>, Vec<u32>) {
+    let (mut p, mut n, mut uv, mut ix) = (p.to_vec(), n.to_vec(), uv.to_vec(), ix.to_vec());
+    for _ in 0..times {
+        let mut mid: alloc::collections::BTreeMap<(u32, u32), u32> = alloc::collections::BTreeMap::new();
+        let mut out = Vec::with_capacity(ix.len() * 4);
+        let mut at = |a: u32, b: u32, p: &mut Vec<[f32; 3]>, n: &mut Vec<[f32; 3]>, uv: &mut Vec<[f32; 2]>| -> u32 {
+            *mid.entry((a.min(b), a.max(b))).or_insert_with(|| {
+                let (x, y) = (a as usize, b as usize);
+                let q = [0.5 * (p[x][0] + p[y][0]), 0.5 * (p[x][1] + p[y][1]), 0.5 * (p[x][2] + p[y][2])];
+                let m = [n[x][0] + n[y][0], n[x][1] + n[y][1], n[x][2] + n[y][2]];
+                let l = crate::math::len([m[0] as f64, m[1] as f64, m[2] as f64]) as f32;
+                let t = [0.5 * (uv[x][0] + uv[y][0]), 0.5 * (uv[x][1] + uv[y][1])];
+                p.push(q);
+                n.push(if l > 1e-6 { [m[0] / l, m[1] / l, m[2] / l] } else { n[x] });
+                uv.push(t);
+                (p.len() - 1) as u32
+            })
+        };
+        for t in ix.chunks_exact(3) {
+            let (a, b, c) = (t[0], t[1], t[2]);
+            let ab = at(a, b, &mut p, &mut n, &mut uv);
+            let bc = at(b, c, &mut p, &mut n, &mut uv);
+            let ca = at(c, a, &mut p, &mut n, &mut uv);
+            out.extend_from_slice(&[a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca]);
+        }
+        ix = out;
+    }
+    (p, n, uv, ix)
+}
