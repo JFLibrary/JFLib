@@ -30,7 +30,8 @@
 //
 // Permissions: an app with a manifest needs `audio.input` (policy.rs, docs/PERMISSIONS.md); open
 // gives AudioError::Denied without it ("PERMDENY audio.input").  The system asks the user itself
-// where it does that (the browser, Android, macOS, iOS); its no is CaptureState::Denied.
+// where it does that (the browser, Android, macOS, iOS); its no is CaptureState::Denied, or AudioError::Denied from
+// open when the system had refused before (Android: without asking again).
 //
 // Tests never open a microphone: with jfgui_AUDIO_DRYRUN=1 (or set_dry_run) a Capture hears
 // silence, and jfgui_AUDIO_INPUT names what it hears instead of the device, dry run or not:
@@ -57,7 +58,8 @@ pub enum CaptureState {
     Asking,
     Running,
     Paused,
-    /// the user or the system's settings refused the microphone (open a new Capture to try again)
+    /// the user or the system's settings refused the microphone (open a new Capture to try again; where the system
+    /// had refused it before, open itself gives AudioError::Denied)
     Denied,
     /// no microphone right now (it was unplugged); the capture goes on when one appears
     Lost,

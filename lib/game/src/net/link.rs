@@ -10,7 +10,7 @@
 //
 // An app with messages of its own on the same connections (lib/voice's, a lobby's) calls serve_with and pump_with:
 // its closure sees netchan's events first and keeps its messages; NetLink::send and send_reliable send them.  Byte 0
-// tells them apart: the netcode's are 1 ..= 8, with bit 7 or without (proto.rs), and any other is the app's.
+// tells them apart: the netcode's are 1 ..= 8 and 0x81 ..= 0x88 (bit 7 is proto::EXT), any other is the app's.
 //
 // A server's loop: serve(..) then server.wait(ms to the next tick) (never plat::sleep_ms(1) on Windows:
 // docs/TRANSPORT.md).  A client's frame: link.pump(map, now), n = link.game.advance(now), n times

@@ -20,8 +20,10 @@
 // the other side's events and / or a run of its own events: after a SNAPSHOT's header (before the entities, so the
 // budget counts it), after an INPUT's inputs.  Without events the bytes are those of version 1.
 //
-// Types above 8 are nobody's here and stay free for what else an app sends over the same connection (link.rs:
-// serve_with, pump_with): lib/voice's messages begin with `V`.
+// Byte 0 is the netcode's for 1 ..= 8 and, with EXT, 0x81 ..= 0x88; every other value (0, 9 ..= 0x80, 0x89 ..= 0xFF)
+// is nobody's here and stays free for what else an app sends over the same connection (link.rs: serve_with,
+// pump_with): lib/voice's messages begin with `V`.  An app that claimed 0x84 or 0x85 would take INPUT or SNAPSHOT
+// messages with an event part from the netcode.
 //
 // Every reader returns None for anything malformed or too large (bytes from the network never panic).
 

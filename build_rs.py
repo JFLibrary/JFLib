@@ -1686,7 +1686,8 @@ def test_desktop_env(monitor=None):
     (plat::screen::test_monitor).  WSLg places the Linux windows itself (on the primary monitor) and activates
     them: jfgui_TEST_MONITOR stays on Windows -> the monitor or None"""
     os.environ.setdefault("jfgui_TEST_NOACTIVATE", "1")
-    os.environ.setdefault("jfgui_AUDIO_INPUT", "silence")     # (plat::audio::Capture)
+    if not os.environ.get("jfgui_AUDIO_INPUT"):                # (plat::audio::Capture; an empty one would be the device)
+        os.environ["jfgui_AUDIO_INPUT"] = "silence"
     mon = (monitor or os.environ.get("jfgui_SUITE_MONITOR") or user_env("jfgui_SUITE_MONITOR")
            or os.environ.get("jfgui_TEST_MONITOR"))
     if mon:

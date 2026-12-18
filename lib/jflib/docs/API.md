@@ -34755,7 +34755,8 @@ unit.  No microphone or service: AudioError::Unavailable.
 
 Permissions: an app with a manifest needs `audio.input` (policy.rs, docs/PERMISSIONS.md); open
 gives AudioError::Denied without it ("PERMDENY audio.input").  The system asks the user itself
-where it does that (the browser, Android, macOS, iOS); its no is CaptureState::Denied.
+where it does that (the browser, Android, macOS, iOS); its no is CaptureState::Denied, or AudioError::Denied from
+open when the system had refused before (Android: without asking again).
 
 Tests never open a microphone: with jfgui_AUDIO_DRYRUN=1 (or set_dry_run) a Capture hears
 silence, and jfgui_AUDIO_INPUT names what it hears instead of the device, dry run or not:
@@ -34769,7 +34770,8 @@ denied.
   - `Asking` -- the system asks the user for the microphone; nothing is recorded yet
   - `Running`
   - `Paused`
-  - `Denied` -- the user or the system's settings refused the microphone (open a new Capture to try again)
+  - `Denied` -- the user or the system's settings refused the microphone (open a new Capture to try again; where the system
+    had refused it before, open itself gives AudioError::Denied)
   - `Lost` -- no microphone right now (it was unplugged); the capture goes on when one appears
 
 - **`struct CaptureConfig<'a>`**
@@ -88026,7 +88028,7 @@ link -- the netcode on real sockets: netchan's Server and Client under NetServer
 
 An app with messages of its own on the same connections (lib/voice's, a lobby's) calls serve_with and pump_with:
 its closure sees netchan's events first and keeps its messages; NetLink::send and send_reliable send them.  Byte 0
-tells them apart: the netcode's are 1 ..= 8, with bit 7 or without (proto.rs), and any other is the app's.
+tells them apart: the netcode's are 1 ..= 8 and 0x81 ..= 0x88 (bit 7 is proto::EXT), any other is the app's.
 
 A server's loop: serve(..) then server.wait(ms to the next tick) (never plat::sleep_ms(1) on Windows:
 docs/TRANSPORT.md).  A client's frame: link.pump(map, now), n = link.game.advance(now), n times
@@ -88208,8 +88210,10 @@ The event part (event.rs): bit 7 of byte 0 (EXT) says that an INPUT or SNAPSHOT 
 the other side's events and / or a run of its own events: after a SNAPSHOT's header (before the entities, so the
 budget counts it), after an INPUT's inputs.  Without events the bytes are those of version 1.
 
-Types above 8 are nobody's here and stay free for what else an app sends over the same connection (link.rs:
-serve_with, pump_with): lib/voice's messages begin with `V`.
+Byte 0 is the netcode's for 1 ..= 8 and, with EXT, 0x81 ..= 0x88; every other value (0, 9 ..= 0x80, 0x89 ..= 0xFF)
+is nobody's here and stays free for what else an app sends over the same connection (link.rs: serve_with,
+pump_with): lib/voice's messages begin with `V`.  An app that claimed 0x84 or 0x85 would take INPUT or SNAPSHOT
+messages with an event part from the netcode.
 
 Every reader returns None for anything malformed or too large (bytes from the network never panic).
 ```
@@ -95840,7 +95844,7 @@ What it holds for others is bounded: 32 voices, 64 packets each, 64 messages to 
   the app is connected to its server; `encrypted`: the connection is sealed (netchan's UDP is, a WebSocket
   only as wss://).  Nothing goes out before the server says that it has a voice chat (Event::Status)
 - **`fn disconnect(&mut self)`**
-  the connection is gone: every voice ends
+  the connection is gone: every voice ends, and nothing the microphone heard so far goes over the next one
 - **`fn status(&self) -> Option<Status>`**
   how the server sees this client (None: it said nothing, it may have no voice chat)
 - **`fn message(&mut self, data: &[u8], now_ns: u64) -> bool`**
@@ -95854,7 +95858,7 @@ What it holds for others is bounded: 32 voices, 64 packets each, 64 messages to 
 - **`fn set_channel(&mut self, channel: u8)`**
   the channel spoken into (0 ..= 63)
 - **`fn mute_self(&mut self, on: bool)`**
-  say nothing, whatever the mode
+  say nothing, whatever the mode (at once: a spurt ends without another frame of the microphone)
 - **`fn front(&mut self) -> &mut FrontConfig`**
   the microphone's level control and what counts as speech (may be changed at any time)
 - **`fn wants_microphone(&self) -> bool`**
@@ -95872,14 +95876,15 @@ What it holds for others is bounded: 32 voices, 64 packets each, 64 messages to 
   how loud this user wants the peer (0 ..= 4, 1 is as it came)
 - **`fn volume(&self, peer: u16) -> f32`**
 - **`fn mute(&mut self, peer: u16, on: bool)`**
-  do not hear the peer (the server is told and sends nothing of it)
+  do not hear the peer (the server is told and sends nothing of it; of more than 255 muted peers it is told the
+  first 255, the others it still sends, and they count among the voices it sends at most)
 - **`fn muted(&self, peer: u16) -> bool`**
 - **`fn place(&mut self, peer: u16, left: f32, right: f32)`**
   the peer's place in stereo: the gains left and right (game::audio::gains; they glide from one to the next)
 - **`fn set_filter(&mut self, peer: u16, filter: Option<Filter>)`**
   what is done to the peer's sound before it is mixed (None: nothing)
 - **`fn forget(&mut self, peer: u16)`**
-  forget what was said about a peer: it left
+  forget what was said about a peer: it left (a mute too: the server is told, a newcomer with its number is heard)
 - **`fn speakers(&self) -> impl Iterator<Item = Speaker> + '_`**
   the voices heard lately, in the order they were first heard
 - **`fn poll(&mut self, now_ns: u64) -> Option<Event>`**
@@ -96120,8 +96125,10 @@ allowance (50 packets a second, 15 at once after a stall) and a largest packet; 
   the limits of a Relay
   - `voices: usize` -- voices a listener gets at a time: the loudest, among equals who spoke first
   - `speech_bytes: usize` -- the largest packet of speech passed on (codec::MIN_BYTES ..= MAX_BYTES; 60 are 24 kbit/s)
-  - `message_bytes: usize` -- the largest message to a client (netchan's payload over UDP is 1200)
-  - `allow_plain: bool` -- let speech over connections that are not encrypted (a local network, a test)
+  - `message_bytes: usize` -- the largest message to a client (netchan's payload over UDP is 1200); at least one voice of speech_bytes fits
+    (Relay::new raises a smaller one)
+  - `allow_plain: bool` -- let speech over connections that are not encrypted (a local network, a test): to and from a client that allows
+    it too (ChatConfig::allow_plain)
 
 **`impl RelayConfig`**
 
@@ -96152,7 +96159,7 @@ allowance (50 packets a second, 15 at once after a stall) and a largest packet; 
 
 **`impl Relay`**
 
-- **`fn new(cfg: RelayConfig) -> Relay`**
+- **`fn new(mut cfg: RelayConfig) -> Relay`**
 - **`fn join(&mut self, conn: u32, peer: u16, room: u64, encrypted: bool)`**
   the client of connection `conn` takes part as `peer` in `room`: it hears the others of the room and they hear
   it.  `peer` is the number the others see (a room has each only once); `encrypted`: the connection is sealed
@@ -96180,6 +96187,8 @@ wire -- the messages between a Chat and a Relay (docs/VOICECHAT.md "Das Format a
 
   to the server     SAY      a Head without peer and volume (channel 1, seq 2), the codec's packet
                     HEAR     the channels listened to (8, a bit each), the peers not heard (2 each)
+                    PLAIN    nothing more: speech may go over this connection, which is not encrypted
+                             (ChatConfig::allow_plain; without it the relay sends it no voice)
   to the client     VOICES   for each voice: the packet's length (1), peer (2), volume (1), channel (1), seq (2),
                              the codec's packet
                     STATE    the status (1; bit 7: another room, the voices so far are gone)
@@ -96199,4 +96208,5 @@ CHANNELS: u8 = 64
   how a client stands with the server's voice chat
   - `Open` -- speak and hear
   - `Muted` -- the server muted this client: it hears, its speech is dropped
-  - `Unencrypted` -- the connection is not encrypted: no voice either way (RelayConfig::allow_plain)
+  - `Unencrypted` -- the connection is not encrypted: no voice either way, unless both sides allow it (RelayConfig::allow_plain
+    and ChatConfig::allow_plain: the relay sends a client speech over it only after that client said it may)
