@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [detail.rs](#render3ddetailrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -23346,6 +23346,10 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   (G5c; tests, tools) the environment as the GPU holds it
 - **`fn shadow_map(&self) -> &Texture`**
   (G5c; tests) the sun's shadow map: CASCADES_MAX layers of Depth32Float, in Layout::Sampled between frames
+- **`fn set_mesh_stress(&mut self, times: u32)`**
+  (engine performance research L1: a stress test) the meshes added from now on have each triangle cut into four at its
+  edges' midpoints, `times` times over (4^times as many triangles, the same shape, normals and uvs between): what the
+  passes cost with denser meshes.  0 (the default): meshes as given
 - **`fn add_mesh(&mut self, m: &MeshData) -> Result<MeshId>`**
   a mesh into the pools (they grow; nothing waits).  The vertices must be there in equal numbers, the
   indices in threes and in range, positions finite.
@@ -23611,6 +23615,42 @@ densities are exponentials of the height), and the fog.  Blended instances and p
   (AirModel::light, kept while the sun stays where it is); None without air
 - **`fn air_model(&self) -> Option<&AirModel>`**
   (engine wave 1) the tables and functions behind the scene's air
+
+### `render3d/detail.rs`
+
+Source: [`lib/render3d/detail.rs`](../../../lib/render3d/detail.rs)
+
+```text
+detail -- (engine performance research L1) a frame's passes in finer parts than FrameStats tells: a GPU timestamp after every
+pass and, inside the main ones, after each kind of thing they draw (Vulkan writes timestamps inside a render pass too; Metal and
+the browser have none here), and what the draw records of the camera's and the cascades' views drew (records with instances,
+triangles).  Off by default: Scene::set_pass_detail(true) together with Scene::set_stats(true); a scene without it records
+the same commands as before (no timestamp, no copy).
+
+A mark names the place in the frame by an index into PARTS.  The indices rise with the frame's order; a mark writes every
+index up to its own that is not written yet, so a part the frame leaves out (no air, no plants, no occlusion test) has the
+time of the mark before it and lasts 0.  A part's time is its stamp minus the one before (timestamps at the bottom of the
+pipe: what the commands before it took to finish); parts of one name are summed (the four cascades).
+```
+
+- **`struct PassDetail`**
+  (engine performance research L1) a finished frame's passes in finer parts (Scene::set_pass_detail) and what its views drew
+  - `frame: u64` -- as FrameStats::frame
+  - `parts: Vec<(&'static str, f64)>` -- the GPU's time (ms) of each part in the order of the frame, parts of one name summed (the cascades); a part the frame
+    left out is not there.  The names: hochladen, sicht_kamera, sicht_kaskaden, sicht_sonst (the far shadows' view, the
+    viewmodel's, the particles' motion, the plants that cast), schatten_instanzen / \_impostoren / \_pflanzen / \_gelaende (the
+    cascades' passes by what they draw), ferne_schatten, himmel, p1_instanzen / \_impostoren / \_gelaende / \_waffe_rest (the
+    camera's first pass), pyramide, sicht_phase2, p2_instanzen, p2_impostoren_rest, pflanzen_setzen, pflanzen_zeichnen, ao,
+    zusammensetzen_luft, umriss, durchsichtig_partikel, rauch, zeitlich, funken, belichtung, bloom, letzter_fxaa
+  - `camera: [u64; 2]` -- the camera's lists without impostors: draw records with instances, triangles; phase 1 (or the only pass), phase 2
+  - `late: [u64; 2]`
+  - `impostors: [u64; 2]` -- the camera's impostors, both phases
+  - `cascades: [[u64; 2]; CASCADES_MAX]` -- each cascade's lists, impostors included (0 for cascades not drawn)
+
+**`impl PassDetail`**
+
+- **`fn ms(&self, prefix: &str) -> f64`**
+  the time of the parts whose name starts with `prefix` (ms)
 
 ### `render3d/dfg.rs`
 
@@ -24875,11 +24915,25 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   caster in a cascade's box, as before
 - **`fn shadow_casters(&self) -> bool`**
   (GAME2 wave 4b) whether the cascades test their casters against the swept view
+- **`fn set_cascade_every(&mut self, every: [u32; CASCADES_MAX])`**
+  (engine performance research L1, a prototype) cascade k of the sun is culled and drawn only every `every[k]`-th frame (the
+  cascades in turn, k frames apart); in the frames between, its layer of the map keeps what it was drawn with and the
+  receivers look it up with the cascade of then.  What stands still keeps its shadow exactly (the map is the same world);
+  what moves casts where it was up to every[k] - 1 frames ago.  A new sun, another size or a cascade that moved more
+  than a quarter of its radius draws at once.  All 1 (the default): every cascade every frame, as before
 - **`fn late_buffers(&self) -> (&Buffer, &Buffer)`**
   (G5d; tests, tools) phase 2's draw records and visible list after a frame (laid out as draws_buffer and
   visible_buffer, which hold phase 1's with the occlusion test)
 - **`fn set_stats(&mut self, on: bool)`**
   FrameStats of each frame: the instances found visible (a small copy per frame), the GPU's times
+- **`fn set_pass_detail(&mut self, on: bool)`**
+  (engine performance research L1) with set_stats(true) also a PassDetail of each frame: a GPU timestamp after every pass and,
+  on Vulkan, after each kind of thing in the main passes (instances, impostors, plants, terrain), and the triangles of the
+  camera's and the cascades' draw records (a copy of the cascades' records per frame).  Off (the default): the frame records
+  what it recorded before.  The timestamps inside render passes may cost a little GPU time themselves
+- **`fn take_pass_detail(&mut self) -> Vec<crate::detail::PassDetail>`**
+  (L1) the finished frames' PassDetail since the last call (with set_stats and set_pass_detail on; as take_stats, the
+  frames still in flight after collect_stats)
 - **`fn upload_info(&self) -> UploadInfo`**
   what the last prepare sent
 - **`fn lists(&self) -> Vec<ListInfo>`**
