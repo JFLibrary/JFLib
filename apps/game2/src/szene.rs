@@ -223,6 +223,7 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     // (no sun, no shadows)
     s.set_shadows((l.sonne[1] > 0.0).then_some(&Shadows { distance: SCHATTEN, split, reach: 120.0, cascades, ..base }))?;
     s.set_shadow_casters(true);
+    s.set_cascade_every(kaskaden_takt());
     let mut sl = SkyLight::new(mal(f.sky.sky, l.himmel), mal(f.sky.ground, l.boden));
     sl.glow = mal(f.sky.glow, l.glanz);
     s.set_sky_light(Some(&sl))?;
@@ -462,6 +463,30 @@ pub struct Stats {
     pub triangles_up: u64,
     /// (before wave 5, S31) the bytes of meshes the CPU let go so far (CellScene::release_meshes)
     pub freigegeben: u64,
+    /// (L1, im_bild.rs) the last frame's render3d prepare (µs)
+    pub r3d_us: u64,
+}
+
+/// (L1, a prototype) game2 --kaskaden-takt A,B,C,D: cascade k drawn every k-th number's frame, between it keeps its map (render3d's
+/// set_cascade_every); without it every cascade every frame
+pub fn kaskaden_takt() -> [u32; 4] {
+    kaskaden_takt_aus("--kaskaden-takt")
+}
+
+/// the cascades' rhythm from an argument A,B,C,D (missing or wrong: 1)
+pub fn kaskaden_takt_aus(name: &str) -> [u32; 4] {
+    let mut t = [1u32; 4];
+    if let Some(v) = crate::arg(name) {
+        for (k, x) in v.split(',').take(4).enumerate() {
+            t[k] = x.trim().parse().unwrap_or(1).max(1);
+        }
+    }
+    t
+}
+
+/// (L1) game2 --dreiecke-mal N: the near pieces' meshes with every triangle cut into 4^N (render3d's stress test; 0: as baked)
+fn dreiecke_mal() -> u32 {
+    crate::arg("--dreiecke-mal").and_then(|v| v.parse().ok()).unwrap_or(0)
 }
 
 /// one skinned figure on the GPU with its pose
@@ -1249,7 +1274,11 @@ impl Szene {
                 c.horizont.set_at_once(NAH_TAUSCH * nah_faktor() * nah);
                 let f = c.fern.update(&st.fern, &mut g.r, &mut g.s)?;
                 c.horizont.before(&mut c.nah, &st.nah, &c.fern, &st.fern, &auge, sofort || self.eilig);
-                let k = c.nah.update(&st.nah, &mut g.r, &mut g.s)?;
+                // ((L1) the stress test: the near pieces' meshes denser, game2 --dreiecke-mal N: 4^N times their triangles)
+                g.r.set_mesh_stress(dreiecke_mal());
+                let k = c.nah.update(&st.nah, &mut g.r, &mut g.s);
+                g.r.set_mesh_stress(0);
+                let k = k?;
                 c.horizont.after(&c.nah, &mut c.fern, &mut g.r, &mut g.s)?;
                 for x in [f, k] {
                     summe = (summe.0 + x.textures_up, summe.1 + x.cells_up, summe.2 + x.triangles_up);
@@ -1473,7 +1502,9 @@ impl Szene {
         if let Some(m) = g.munster.as_mut() {
             m.boden(&mut g.s)?;
         }
+        let t = plat::time_us();
         g.s.prepare(&mut g.r)?;
+        self.stats.r3d_us = plat::time_us() - t;
         self.stats.frames += 1;
         Ok(())
     }

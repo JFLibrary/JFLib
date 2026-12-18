@@ -48,6 +48,10 @@
 //   game2 --nah R                  (S35) full detail up to R metres instead of 80
 //   game2 --rate N                 (S35) N pictures a second in the window at most instead of 80 (takt.rs; 0: as many as the display shows)
 //   game2 --speicher [--ohne-gpu]  (S35) what the game holds in memory and on the GPU, loaded at the market (src/ledger.rs)
+//   game2 --munster-bilder DIR --nur zeichnen, --bench --bench-teil stadt --bench-detail   (L1) what a frame spends pass by pass
+//                                  (src/im_bild.rs); with --bench-kaskaden-wechsel A,B,C,D the cascades' rhythm against every frame
+//   game2 --kaskaden-takt A,B,C,D   (L1, a prototype) cascade k drawn every k-th number's frame (render3d's set_cascade_every)
+//   game2 --dreiecke-mal N         (L1, a stress test) the near pieces' meshes with 4^N times their triangles
 //
 // The parts: game2_core (crates/game2_core: places, gait, story, the state and its tick, saves, the scripted play), the
 // baked world on disk (welt.rs), the scene (szene.rs: render3d in a ui.gpu_view or offscreen), the window (app.rs), the
@@ -73,6 +77,7 @@ mod bild_verkehr;
 mod bilder;
 mod bilder_verkehr;
 mod frisch;
+mod im_bild;
 mod flug_hud;
 mod fuhrpark;
 mod geschuetz_hud;
