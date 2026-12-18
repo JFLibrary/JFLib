@@ -155,7 +155,7 @@ Vereinfachung zieht Punkte auf vorhandene Nachbarn zusammen und erfindet keine n
 | 28 Fahrzeuge, MB | 226,6 | 45,5 / 34,4 | 24,3 | **15,2** | 18,2 | 16,4 | 19,7 | 32,0 |
 | 56 Wracks, MB | 672,8 | 181,7 / 140,1 | 81,7 | **51,5** | 57,1 | 52,3 | 62,0 | 98,8 |
 | zusammen, MB | **899,4** | 227 / 175 | 106 | **66,6** | 75,2 | 68,7 | 81,7 | 130,8 |
-| dekodieren, alle 84, ein Thread | 0,21 s (nur Lesen) | 3,9 s | 2,6 s | – | 1,68 s | 1,64 s | | |
+| dekodieren, alle 84, ein Thread | 0,21 s (nur Umkopieren) | 3,9 s | 2,6 s | – | 1,68 s | 1,64 s | | |
 | 6 nahe Zellen der Stadt, MB | 12,0 (v2) | | 12,0 | | 14,0 | 13,0 | 15,4 | |
 | 2 ferne Zellen, MB | 7,6 (v2) | | 7,6 | | 6,2 | 6,2 | 7,0 | |
 
@@ -318,18 +318,33 @@ Voraussetzung.
 6. **Größe nach Dichte**: die Stufen je Werkstoff nach dem Abstand, aus dem man ihn sieht (Tabelle oben), statt nach Namensregeln; die
    größte Stufe auch weglassen, wo sie nichts beiträgt. Wann welche Stufe geladen ist, entscheidet „Im Speicher".
 
-Was ich von den anderen annehme: „Im Speicher" lädt Einträge einzeln und die kleinen Stufen zuerst; „Im Bild" entscheidet, ob render3d
-quantisierte Ecken direkt nimmt (16 statt 32 Byte je Ecke, GAMECORE.md „Kompakte Zellen"): Das Format oben enthält sie schon so, das
-Dekodieren nach `f32` fiele dann weg (in mo8 ein Viertel der Zeit). Weitere Formate je Art der Textur (BC5, BC4) brauchten in render3d mehr
-Arrays, als WebGPUs 16 abgetastete Texturen je Stufe zulassen (heute 10 Arrays und die Schattenkarte): Das hängt am Bindungsmodell, das
-„Im Bild" untersucht.
+**Mit den anderen Teilen** (gelesen in ihren Zweigen, Stand am Ende dieser Arbeit):
+
+- „Im Speicher" will je Textur die Stufen einzeln lesbar, die kleinste zuerst, jede für sich gepackt: KTX2 mit Zstandard (Schema 2) tut
+  genau das, und im Paket wird jede Stufe ein eigener Eintrag. Es will die Detailstufen eines Modells einzeln adressiert (im Format oben
+  sind sie ohnehin eigene Index-Listen über den Ecken der vollen Stufe; die grobe Stufe braucht dann aber die Ecken der vollen: Wer zuerst
+  nur die grobe laden will, braucht die Ecken in der Reihenfolge „grob zuerst", wie meshoptimizer es für geteilte Stufen empfiehlt: die
+  Ecken der gröbsten Stufe vorn, die der feineren dahinter, so dass jede Stufe einen Anfang der Ecken liest). Die UV-Dichte je Werkstoff
+  rechnet das Backen (wie `dichte.py` hier), die Summen je Welt stehen im Index des Pakets, die Grundstufen aller Modelle liegen vorn im
+  Paket, Wracks sind eigene Einträge. Die Messung von „Im Speicher", dass Munster 2,75 GB auf der GPU hält und die Fahrzeuge mit Mip-Strom
+  26 statt 530 MB brauchen, passt zu meiner Dichte: Die meisten großen Stufen werden nur aus der Nähe gebraucht.
+- „Im Bild" will Netze als Cluster von 64 Dreiecken in der Reihenfolge, in der die GPU sie liest (quantisierte Positionen, oktaedrische
+  Normalen, 8-Bit-Indizes je Cluster, Kugel und Kegel), damit beim Laden nichts umgerechnet wird. Das passt zum Netzformat oben: Die Ecken
+  bleiben die quantisierten Ströme, die Dreiecke werden je Cluster lokal (8 Bit) und die Ecken nach Clustern geordnet; was das an Größe
+  kostet, ist nicht gemessen (8-Bit-Indizes sind 3 Byte je Dreieck vor Zstandard, der Codec hier 1 bis 1,3). Das Format sollte von Anfang an
+  beides können: v3 schreibt Cluster, wenn das Backen es verlangt. Quantisierte Ecken direkt auf der GPU (16 statt 32 Byte je Ecke)
+  ließen das Dekodieren nach `f32` wegfallen (in mo8 ein Viertel der Zeit). Impostoren als Atlanten im Format der Klasse: mit Empfehlung 4
+  ASTC als Grundlage, auf dem Desktop BC7.
+- Weitere Formate je Art der Textur (BC5, BC4, BC1) brauchten in render3d mehr Arrays, als WebGPUs 16 abgetastete Texturen je Stufe
+  zulassen (heute 10 Arrays und die Schattenkarte); das hängt am Bindungsmodell. Darum hier BC7 (bzw. ASTC) für alles und die Größe als
+  Hebel.
 
 ### Schnitt der Umsetzungswelle
 
 | Stück | Was | Aufwand (Agentenstunden) | Risiko | Was der Nutzer merkt |
 | --- | --- | ---: | --- | --- |
 | P1 | Einmal und gestutzt: `munster.py` und `welt.py` schreiben jede Textur nach Inhalt einmal (ein Verzeichnis `bilder/` der Welt, Modelle nennen den Hash), ohne die ungenommenen Stufen; PNG-Reste und eingebettete PNG weg; die Regel der Tarnung am Werkstoff statt am Dateinamen | 3 | gering | Munster 1,5 statt 4,3 GB, die Stadt 1,3 statt 2,0 GB; Boxer, Gepard, Dachs, Bradley aus der Nähe schärfer |
-| P2 | Netzformat v3 in `lib/game` (Zusatz, v2 bleibt lesbar): Stufen als Indizes, Gruppen eines Modells; Dekodieren in `f32` und in einem Durchgang; Kodierer in modeltool; Prüfungen wie `cells2` (gekürzt, gekippt, gefälscht) | 8 | mittel (neues Format, alle Prüfsummen der Zellen müssen bleiben) | nichts sichtbar |
+| P2 | Netzformat v3 in `lib/game` (Zusatz, v2 bleibt lesbar): Stufen als Indizes (Ecken grob zuerst), Gruppen eines Modells, Platz für Cluster („Im Bild" Z6); Dekodieren in `f32` und in einem Durchgang; Kodierer in modeltool; Prüfungen wie `cells2` (gekürzt, gekippt, gefälscht) | 8 | mittel (neues Format, alle Prüfsummen der Zellen müssen bleiben) | nichts sichtbar |
 | P3 | Die Lader des Spiels auf v3: Fahrzeuge (`fuhrpark.rs` statt `fertig.bin`), Gelände und Modelle der Stadt (statt glTF-Netzen); Munster neu backen | 6 | mittel | Munster 0,7 GB |
 | P4 | Zstandard in KTX2 (Schema 2) lesen und schreiben (`render3d/ktx2.rs`, Zusatz), im Backen an | 3 | gering | Munster 0,37 GB, die Stadt 0,66 GB |
 | P5 | Schnellerer Zstandard-Decoder in `lib/compress` (Ziel ≥ 800 MB/s auf einem Kern dieses Rechners; Huffman mit vier Strömen, FSE ohne Verzweigung, große Kopien) | 6 | mittel (Prüfsummen und alle Nutzer von `lib/compress`) | kürzeres Laden überall, auf Handys spürbar |

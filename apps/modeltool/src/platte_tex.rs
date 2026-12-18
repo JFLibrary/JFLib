@@ -1,11 +1,12 @@
 // platte_tex -- (L1 performance research, 2026-12-18) modeltool --platte tex / uni: the textures of the baked worlds measured, and the
 // prototypes of other formats (docs/ENGINE_LEISTUNG.md "Auf der Platte")
 //
-//   modeltool --platte tex LISTE [--z19]
+//   modeltool --platte tex LISTE [--z19] [--einzeln]
 //        LISTE: lines "ROLLE<TAB>PFAD" (farbe, normal, orm; KTX2 files of BC7): per file a line: its bytes, Zstandard over its levels (KTX2
-//        supercompression scheme 2) at level 3 (and 19), the time to unpack, how flat it is per channel, how much its largest level adds
-//        to the next (PSNR of the largest against the next drawn up bilinearly), and by its role: a colour in BC1 (PSNR against the BC7),
-//        a normal map in BC5 (the angle against the BC7's), the channels of roughness, metal and occlusion that vary
+//        supercompression scheme 2) at level 3 (and 19) and LZ4, the times to unpack (--einzeln: one file at a time, else four), how flat
+//        it is per channel, how much its largest level adds to the next (PSNR of the largest against the next drawn up bilinearly), and by
+//        its role: a colour in BC1 (PSNR against the BC7), a normal map in BC5 (the angle against the BC7's), the channels of roughness,
+//        metal and occlusion that vary
 //   modeltool --platte uni PNG.. [--bild DIR]
 //        original pictures (PNG, a square of a multiple of 4) through the formats a phone or a browser could take: BC7 and BC1 as today's
 //        desktop, ETC1S blocks (one base colour of 5:5:5 and one intensity table per 4 x 4 block, the block format of Basis Universal's
@@ -136,6 +137,14 @@ fn tex_eine(rolle: &str, pfad: &str, z19: bool) -> Result<String, String> {
         return Err(format!("{pfad}: Zstandard kommt nicht zurück"));
     }
     let z19n = if z19 { compress::Codec::Zstd.pack(&alle, 19).len() } else { 0 };
+    // (LZ4 for comparison: larger, how much faster to unpack)
+    let l4 = compress::Codec::Lz4.pack(&alle, 0);
+    let t0 = now();
+    let back = compress::Codec::Lz4.unpack(&l4, alle.len());
+    let t_unl4 = now() - t0;
+    if back.as_deref() != Some(&alle[..]) {
+        return Err(format!("{pfad}: LZ4 kommt nicht zurück"));
+    }
     let n = k.size;
     let t0 = now();
     let top = render3d::bc7_to_rgba(&k.levels[0], n).ok_or("BC7?")?;
@@ -184,10 +193,12 @@ fn tex_eine(rolle: &str, pfad: &str, z19: bool) -> Result<String, String> {
         _ => (bc1_psnr()?, 0.0, 0.0),
     };
     Ok(format!(
-        "{rolle}\t{pfad}\t{n}\t{}\t{}\t{z19n}\t{:.2}\t{:.2}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{alpha}\t{detail:.2}\t{q_bc1:.2}\t{q_bc5m:.3}\t{q_bc5p:.3}\n",
+        "{rolle}\t{pfad}\t{n}\t{}\t{}\t{z19n}\t{}\t{:.2}\t{:.2}\t{:.2}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{alpha}\t{detail:.2}\t{q_bc1:.2}\t{q_bc5m:.3}\t{q_bc5p:.3}\n",
         b.len(),
         z3.len(),
+        l4.len(),
         t_unz as f64 / 1e3,
+        t_unl4 as f64 / 1e3,
         t_bc7dec as f64 / 1e3,
         lo[0],
         hi[0],
@@ -210,14 +221,16 @@ pub fn tex(rest: &[&str], args: &[String]) -> Result<(), String> {
     let text = String::from_utf8_lossy(&text).into_owned();
     let dateien: Vec<(String, String)> = text.lines().filter_map(|z| z.split_once('\t')).map(|(a, b)| (String::from(a), String::from(b))).collect();
     let z19 = args.iter().any(|a| a == "--z19");
-    out("rolle\tpfad\tgroesse\tbytes\tzstd3\tzstd19\tunzstd_ms\tbc7dec_ms\tr_lo\tr_hi\tg_lo\tg_hi\tb_lo\tb_hi\ta_lo\ta_hi\tr_sd\tg_sd\tb_sd\ta_sd\talpha\tdetail_db\tbc1\tbc5_mittel\tbc5_p99\n");
+    // --einzeln: one file after the other (clean times for unpacking; else four at once)
+    let zugleich = if args.iter().any(|a| a == "--einzeln") { 1 } else { 4 };
+    out("rolle\tpfad\tgroesse\tbytes\tzstd3\tzstd19\tlz4\tunzstd_ms\tunlz4_ms\tbc7dec_ms\tr_lo\tr_hi\tg_lo\tg_hi\tb_lo\tb_hi\ta_lo\ta_hi\tr_sd\tg_sd\tb_sd\ta_sd\talpha\tdetail_db\tbc1\tbc5_mittel\tbc5_p99\n");
     let d = Arc::new(dateien);
     let n = d.len();
     let d2 = d.clone();
     // (img_dds encodes on all cores itself: four files at once is enough)
     let mut k = 0;
     while k < n {
-        let m = (n - k).min(4);
+        let m = (n - k).min(zugleich);
         let base = k;
         let dd = d2.clone();
         let zeilen = auf_allen_kernen(m, move |i| tex_eine(&dd[base + i].0, &dd[base + i].1, z19));
