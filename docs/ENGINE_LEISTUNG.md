@@ -35,7 +35,7 @@ forscht nur: Sie misst, probiert Entwürfe als Prototypen aus und schlägt die U
 | danach | Munster unter 0,4 GB, Stadt um 0,7 GB auf der Platte | beide Welten unter 1,5 GB privat | Stadt beim Gehen um 5 ms, Heide um 5,5 ms (geschätzt) |
 
 **Danach, eigene Welle L3 mit eigenem Ja**: ein Ladesystem für Zellen, Modelle, Texturen und Netze mit einer Liste nach Wichtigkeit (R5, R7, R8), ein
-Paket je Welt (P6), Schatten mit Gedächtnis (Z5), Cluster, die die Grafikkarte selbst aussortiert (Z6, die Grundlage für Spiel 3), ASTC als ein Format
+Paket je Welt (P6), Cluster, die die Grafikkarte selbst aussortiert (Z6, die Grundlage für Spiel 3), ASTC als ein Format
 für alle Ziele (P7), glTF-Austausch (P9), Stufengrößen nach Dichte (P8).
 
 **Die Entscheidung des Nutzers (18.12.2026)**: nichts, was das Bild sichtbar verändert. Die Schattenstufen werden nicht im Takt gezeichnet (Z2), die Heide
