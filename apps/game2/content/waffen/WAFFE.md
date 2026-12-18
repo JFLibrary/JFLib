@@ -1,0 +1,135 @@
+# Eine Waffe des Spielers (Munster)
+
+Der Bauplan der neun Waffen, die der Spieler zu Fuß trägt: welche Dateien jede hat, in welchen Gruppen das Modell entsteht, welche Punkte und
+Zahlen das Spiel aus ihr liest und wie man sie prüft. Es sind Requisiten im Stil der Fahrzeuge (`../fahrzeuge/PANZER.md`), keine Nachbauten: der
+erkennbare Umriss in der richtigen Länge aus klaren, gefasten Formen, kein Innenleben, keine Beschriftung, keine Zeichen.
+
+Der Bezug ist überall derselbe: Meter, y nach oben, **vorn (zur Mündung) +z, +x links**, der **Ursprung oben in der Mitte des Griffs der
+rechten Hand** (beim Pistolengriff dort, wo die Hand zwischen Daumen und Zeigefinger anliegt; bei Panzerfaust und Stinger am Abzugsgriff des
+Griffstücks).
+
+## Dateien
+
+| Datei | Inhalt |
+| --- | --- |
+| `NAME.jfs` | das Modell: Materialien, die Gruppen, `bau.bauen(M, {waffe, gelenk})`, `bau.kameras(M)`, `model.budget` |
+| `NAME_masse.jfs` | Name, Art, Zahlen, Punkte, Gelenke (unten); nur Literale: Zahlen, Texte, Listen, Maps. Das Spiel liest die Datei selbst |
+| `waffe_bau.jfs` | stellt die Gruppen zusammen, die Passung, die Kameras (für alle) |
+| `waffe_werkzeug.jfs` | Seitenansichten mit Fasen auf beiden Seiten, Querschnitte, Drehkörper, Picatinny-Schiene, Langlöcher, Klappvisiere, Feuerdämpfer, Rotpunktvisiere |
+| `waffe_material.jfs` | die Materialien aller Waffen (`waffe_…`); dazu `panzer_dunkel`, `panzer_optik`, `panzer_gummi` aus `../fahrzeuge/panzer_material.jfs` |
+| `ar_teile.jfs` | was G95, M4A1 und G28 teilen (Gehäuse nach dem Muster des AR-15, Griff, Pufferrohr, Magazin); Abzug, Sicherung und Fang leihen auch andere |
+
+| | Name | Datei | Art | Länge |
+| --- | --- | --- | --- | --- |
+| W01 | G95 | `g95` | Sturmgewehr, RAL 8000 | 0,89 m |
+| W02 | G36 | `g36` | Sturmgewehr | 0,94 m |
+| W03 | M4A1 | `m4a1` | Sturmgewehr | 0,84 m |
+| W14 | MP7A2 | `mp7a2` | Kurzwaffe der Besatzungen | 0,64 m |
+| W21 | MG5 | `mg5` | Maschinengewehr | 1,19 m |
+| W27 | G28 | `g28` | Präzisionsgewehr, RAL 8000 | 1,05 m |
+| W42 | HK69A1 | `hk69a1` | 40-mm-Granatwerfer | 0,67 m |
+| W48 | Panzerfaust 3 | `panzerfaust_3` | Panzerabwehr | 1,20 m |
+| W59 | FIM-92 Stinger | `fim_92_stinger` | Schulter-Flugabwehr | 1,50 m |
+
+## Die Gruppen
+
+Jede Gruppe ist eine Liste von Teilen `{m, mat, name}`; jeder Name beginnt mit dem Namen der Gruppe und einem Leerzeichen
+(`"magazin koerper"`). Kein Gruppenname ist der Anfang eines anderen. `waffe` ist alles, was fest ist, im Bezug der Waffe. Jede andere Gruppe
+gehört zu einem Gelenk und entsteht **im Bezug dieses Gelenks** (die Achse durch den Ursprung, so wie es bei Wert 0 steht).
+
+| Gruppe | was es ist | wie es sich bewegt |
+| --- | --- | --- |
+| `verschluss` | der Verschlussträger im Auswurffenster (beim MG5 im Trog unter dem Deckel) | `schub` nach hinten |
+| `ladehebel` | Spannhebel, Ladehebel | `schub` nach hinten |
+| `fang` | der Fang des Verschlusses | `dreh` um eine Achse quer |
+| `abzug` | das Blatt, das Lager darüber | `dreh` um x, zieht nach hinten |
+| `sicherung` | der Hebel (links, bei 0 nach vorn), die Welle, rechts der zweite | `dreh` um −x; `SICHERUNG` sagt die Stellungen |
+| `magazin` | das Magazin mit der obersten Patrone | `schub` aus dem Schacht |
+| `schaft` | Schaft, Schulterstütze | `schub` (einschieben) oder `dreh` (G36: klappt nach rechts) |
+| `deckel` | der Deckel über der Zuführung (MG5), mit Schiene und Rotpunktvisier | `dreh`, öffnet hinten nach oben |
+| `gurt` | 14 Patronen mit Gliedern (MG5), die erste auf der Zuführung | `schub` um eine Teilung nach rechts |
+| `lauf` | der Wechsellauf (MG5) mit Tragegriff; der Lauf des HK69A1 | `schub` nach vorn; `dreh`, die Mündung kippt nach unten |
+| `zweibein` | Joch und Beine, angelegt | `dreh`, auf `bis` stehen die Beine senkrecht |
+| `zielfernrohr` | Zielfernrohr mit Montage (G28) | `schub` nach oben |
+| `visier` | das Klappvisier (HK69A1, auf dem Lauf), das Visier links am Rohr (Panzerfaust 3, Stinger) | `dreh`; beim HK69A1 klappt es auf, bei den Rohren klappt es weg |
+| `vordergriff` | der Vordergriff der Panzerfaust 3 | `dreh`, klappt nach vorn an |
+| `rohr` | das Rohr (Panzerfaust 3), das Startrohr (Stinger), mit Kappen | `schub` nach vorn: abnehmen |
+| `geschoss` | der Gefechtskopf der Panzerfaust 3, hängt am Rohr | `schub` nach vorn |
+| `rakete` | der Flugkörper im Startrohr, hängt am Rohr | `schub` nach vorn |
+| `batterie` | die Batterie der Stinger vorn im Griffstück | `schub` nach vorn heraus |
+
+Was abgenommen wird (Magazin, Rohr, Geschoss, Flugkörper, Batterie, Lauf, Zielfernrohr), steckt bis `bis` noch in dem, woran es hängt; darüber
+hinaus nimmt das Spiel das Teil ganz weg und lässt es fallen, fliegen oder legt es ab. Die Kappen des Startrohrs (`rohr kappe vorn`, `rohr kappe
+hinten`) sind eigene Teile: beim Start blendet das Spiel sie aus. Der Gurt rückt je Schuss um `bis` (eine Teilung) vor, dann setzt ihn das Spiel
+zurück. Das Griffstück von Panzerfaust und Stinger ist die Gruppe `waffe`; es bleibt in der Hand, das Rohr wechselt.
+
+## `NAME_masse.jfs`
+
+```js
+let NAME = "G95"                  // so heißt sie im Spiel
+let ART = "Sturmgewehr"
+let KALIBER = "5,56 × 45 mm"
+let LAENGE = 0.89                 // m, so wie das Modell in Ruhe gebaut ist (modeltool prüft es auf 6 mm)
+let MASSE = 3.9                   // kg
+let MAGAZIN = 30                  // Schuss im Magazin, im Gurt (GURT = true) oder im Rohr
+let FEUER = ["sicher", "einzel", "dauer"]
+let SICHERUNG = [0, 90, 180]      // für jede Art zu feuern die Stellung des Gelenks sicherung (Grad); fehlt, wo es keins gibt
+let KADENZ = 850                  // Schuss je Minute: im Dauerfeuer, bei Einzelfeuer allein höchstens so viele; 0: einmal, dann nachladen
+let V0 = 870                      // m/s an der Mündung (für die einfache Ballistik des Spiels)
+let NACHLADEN = [2.4, 3.1]        // s: mit einer Patrone im Lauf, leergeschossen
+
+let HAND_R = [0.0, 0.0, 0.0]      // die rechte Hand: der Ursprung
+let GRIFF_NEIGUNG = 22            // der Griff fällt nach hinten ab (Grad gegen die Senkrechte)
+let HAND_L = [0.0, 0.029, 0.270]  // die Mitte der linken Handfläche (unten am Handschutz, am Vordergriff)
+let SCHULTER = [0.0, 0.021, -0.288]   // was an der Schulter liegt: die Mitte des Polsters, bei Rohren die Stütze
+let MUENDUNG = [0.0, 0.058, 0.600]    // die Mitte der Mündung; geschossen wird entlang +z
+let AUSWURF = [-0.0125, 0.058, 0.069] // wo die Hülse austritt (bei Rohren: wo das leere Rohr fällt)
+let AUSWURF_RICHTUNG = [-0.80, 0.45, -0.20]
+let VISIERE = [{name: "Rotpunkt", auge: [...], ziel: [...], vergroesserung: 1.0}]   // das erste ist das gewöhnliche
+let HALTEN = [-0.105, -0.165, 0.290]  // der Ursprung der Waffe im Bezug des Auges, wenn nicht gezielt wird (unten)
+let GELENKE = [
+  {name: "magazin", an: "waffe", ort: [0.0, -0.034, 0.131], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.07},
+]
+```
+
+- **Gelenke** wie in `../fahrzeuge/FAHRZEUG.md`: `an` ist `waffe` oder ein anderes Gelenk (`ort` steht in dessen Bezug), `achse` ein Einheitsvektor,
+  `art` `"dreh"` (Grad, rechtshändig um die Achse) oder `"schub"` (Meter entlang der Achse). **0 ist die Ruhe**: so ist das Modell gebaut, so
+  trägt man die Waffe; `von` ≤ 0 ≤ `bis`. `tempo` ist die Geschwindigkeit von Hand (Grad oder Meter je Sekunde); im Feuer laufen Verschluss
+  und Abzug mit der `KADENZ`. `tief`: so tief darf die Gruppe in dem stecken, woran sie hängt (die Passung; ohne: 1 cm).
+- **Der Ort des Magazins** ist der `ort` des Gelenks `magazin`: die Mitte der Öffnung des Schachts unten (bei der MP7A2 unten im Griff, die Achse
+  entlang seiner Neigung).
+- **Visiere**: `auge` ist, wo das Auge beim Zielen sitzt (hinter Kimme, Fenster oder Okular, im Abstand des Augenabstands), `ziel` ein Punkt auf
+  derselben Linie vorn (Korn, Mitte des Fensters, Objektiv). Die Kamera beim Zielen steht in `auge` und schaut durch `ziel`; ihr Blickfeld ist
+  das des Spiels geteilt durch `vergroesserung`. Das Rotpunktvisier zeichnet das Spiel selbst in die Mitte (das Fenster `waffe_scheibe` ist
+  durchsichtig), das Bild eines Zielfernrohrs legt es über das ganze Bild. Beim HK69A1 gilt die Linie mit aufgeklapptem `visier`.
+- Weitere Schlüssel, wo es sie gibt: `GURT` (MG5), `LAUFWECHSEL` (s), `REICHWEITE` (m), `RUECKSTRAHL` (hinten am Rohr: dort tritt der Strahl aus),
+  `AUFSCHALTEN` (s, bis der Suchkopf der Stinger hält), `BATTERIE` (s, so lange kühlt eine).
+
+## Die Kamera in der Hand
+
+Das Spiel zeichnet die Waffe in der Hand im Bezug des Auges (der Kamera zu Fuß): x links, y oben, z in Blickrichtung, das senkrechte Blickfeld
+55 Grad wie zu Fuß (`szene.rs`, `FELD`), die nahe Ebene 2 cm vor dem Auge. **Nicht gezielt** liegt der Ursprung der Waffe bei `HALTEN`, ihre
++z-Achse entlang des Blicks (die Mündung zeigt so von selbst auf die Mitte des Bildes); Gewehre unten rechts, die Rohre über der rechten Schulter.
+**Gezielt** fällt das Auge auf `auge` des gewählten Visiers und der Blick auf `ziel`; dazwischen gleitet das Spiel. Die Kameras `ich` und `zielen`
+des Modells zeigen beides.
+
+## Prüfen
+
+```sh
+MT=build/win/modeltool.exe;  D=apps/game2/content/waffen
+$MT $D/NAME.jfs --out build/mil-waffen/NAME --cameras --tex 256          # links, rechts, schräg, hinten, nah, ich, zielen
+$MT $D/NAME.jfs --out build/mil-waffen/p --no-images --pruefen           # die Passung in Ruhe: 0 Befunde
+$MT $D/NAME.jfs --out build/mil-waffen/p --no-images --pruefen --param auf=1    # alle Gelenke auf bis: 0 Befunde
+$MT $D/NAME.jfs --out build/mil-waffen/p --no-images --pruefen --param halb=1   # alle auf halbem Weg: 0 Befunde
+$MT $D/NAME.jfs --out build/mil-waffen/t --no-images --param teile=1     # so liest es das Spiel (die Zahl der Dreiecke)
+$MT $D/NAME.jfs --out build/mil-waffen/v --cameras --param gelenk_visier=90     # ein Gelenk für sich
+```
+
+Gebacken werden sie mit dem Übungsplatz (`../modelle_munster.txt`, `munster_waffe_NAME`, Texturen 256 Texel):
+`python apps/game2/tools/munster.py munster_waffe_ --aus build/mil-waffen-bake --modeltool build/win/modeltool.exe`.
+
+## Der Stil
+
+Wie die Fahrzeuge: klar gebaute Formen mit Fasen, matt, klare Farben (schwarz, RAL 8000, oliv), etwas feiner, denn man sieht sie aus einer
+Armlänge; erkennbar am Umriss und an den richtigen Einzelheiten (Schienen, Bolzen, Auswurffenster, Hebel, Visiere, Mündungen). Höchstens
+14 000 Dreiecke mit `teile=1`, Texturen 256 Texel; eine ferne Stufe gibt es nicht.
