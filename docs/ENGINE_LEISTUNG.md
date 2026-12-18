@@ -38,10 +38,18 @@ forscht nur: Sie misst, probiert Entwürfe als Prototypen aus und schlägt die U
 Paket je Welt (P6), Schatten mit Gedächtnis (Z5), Cluster, die die Grafikkarte selbst aussortiert (Z6, die Grundlage für Spiel 3), ASTC als ein Format
 für alle Ziele (P7), glTF-Austausch (P9), Stufengrößen nach Dichte (P8).
 
-**Was ich ohne Rückfrage so entscheiden würde**: Texturen in einem gemeinsamen Ordner nach Inhalt; als Ziel der eigene Speicher höchstens 0,5 GB und die
-Karte nach Klasse (Hoch 2,0 GB, Mittel 0,9 GB, Handy und Browser 0,45 GB); ASTC oder Basis Universal erst in L3. **Was der Nutzer entscheidet**: ob ferne
-Schatten bewegter Dinge ein bis drei Bilder nachhinken dürfen (Z2), ob die Heide aus der Nähe etwas gröber werden darf (Z4), ob Wracks ein paar Bilder
-später erscheinen dürfen, hinter Feuer und Rauch (R1).
+**Die Entscheidung des Nutzers (18.12.2026)**: nichts, was das Bild sichtbar verändert. Die Schattenstufen werden nicht im Takt gezeichnet (Z2), die Heide
+wird aus der Nähe nicht gröber (Z4), Wracks werden nicht erst bei Bedarf geladen, und auf schwachen GPUs wird nicht kleiner gezeichnet und hochgerechnet (Teil
+von Z7). Was bleibt, ändert das Bild nicht oder nur unmessbar; der Rest kommt in L3.
+
+| | a Platte | b Speicher | c Bild |
+| --- | --- | --- | --- |
+| Stücke | P1 bis P5 wie oben (ohne Verlust; Netze auf Bruchteile eines Millimeters genau) | R1 schlankes Munster ohne die Dinge der Stadt, ohne doppelt reservierten Platz und leere Schichten; die Wracks bleiben geladen und teilen ihre Texturen mit dem Fahrzeug (P1); R9, R3, R2, R4, R6 (Texturen in der Auflösung, die man sieht, eine Stufe feiner als nötig und vorausgeladen) | Z1; Z3 Baum-Stellvertreter mit Vorab-Tiefe; Z7 feste Durchgänge nur, wo sie etwas tun (ohne kleineres Zeichnen); Z8 die Vorbereitung auf der CPU; Z5 Schatten mit Gedächtnis: Ruhendes einmal, Bewegtes in jedem Bild darüber, genau so wie heute |
+| geschätzt | 26 h | 20 h | 35 h |
+| danach | Munster unter 0,4 GB, Stadt um 0,7 GB auf der Platte | Stadt unter 1,5 GB privat, Munster um 1,6 GB (die Wracks bleiben) | Stadt beim Gehen um 5,3 ms; die Heide um 7,5 ms, über der Grenze von 6,7 ms, solange die Pflanzen bleiben, wie sie sind |
+
+Ohne Rückfrage so entschieden: Texturen in einem gemeinsamen Ordner nach Inhalt; als Ziel der eigene Speicher höchstens 0,5 GB und die Karte nach Klasse
+(Hoch 2,0 GB, Mittel 0,9 GB, Handy und Browser 0,45 GB); ASTC oder Basis Universal erst in L3.
 
 ## Auf der Platte
 
