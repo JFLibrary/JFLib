@@ -5,7 +5,7 @@ it the start menu has no training area.  The town's world (tools/welt.py) knows 
     python apps/game2/tools/munster.py [NAME ..] [--aus build/game2-munster] [--tex 1024] [--modeltool build/release/win/modeltool.exe]
     [--spiel build/release/win/game2.exe] [--neu] [--nur-kleiner] [--link] [--skripte [NAME ..] [--welt build/game2-stadt]]
 
-Each model: its glTF (modeltool) and its pictures as textures that go onto the GPU as they are, in AUS/NAME.  NAME: the beginning of the
+Each model: its glTF (modeltool) and its pictures as textures that go onto the GPU as they are, in AUS/NAME (tex=N on a model's line: its own size).  NAME: the beginning of the
 names in modelle_munster.txt (none: all of them; --neu: those that are not baked yet).  A vehicle is then made small and quick to read: the
 game works its groups and their levels out once (game2 --modell-fertig -> fertig.bin), of the glTF only the materials stay, and the textures
 lose the sizes the game does not take (--nur-kleiner: only this, for models that are there).  A tree of the heath gets its far pictures worked
@@ -131,14 +131,16 @@ def main():
         if len(w) < 2 or w[0].startswith("#") or nur and not w[0].startswith(tuple(nur)):
             continue
         fahrzeug = f"{w[0].removesuffix('_wrack1').removesuffix('_wrack2')}_wrack1" in namen
-        name, script, parameter = w[0], ROOT / "apps/game2/content" / w[1], [x for p in w[2:] for x in ("--param", p)]
+        # (tex=N on its line: the size of this model's textures instead of --tex; the player's weapons take small ones)
+        eigen = [p.removeprefix("tex=") for p in w[2:] if p.startswith("tex=")]
+        name, script, parameter = w[0], ROOT / "apps/game2/content" / w[1], [x for p in w[2:] if not p.startswith("tex=") for x in ("--param", p)]
         ziel = aus / name
         if "--neu" in sys.argv and (ziel / "model.glb").exists():
             continue
         if "--nur-kleiner" not in sys.argv:
             with tempfile.TemporaryDirectory(dir=ROOT / "build") as t:
                 d = Path(t) / name
-                subprocess.run([exe, script, "--out", d, "--no-images", "--force", "--tex", tex, *parameter], check=True, stdout=subprocess.DEVNULL)
+                subprocess.run([exe, script, "--out", d, "--no-images", "--force", "--tex", eigen[0] if eigen else tex, *parameter], check=True, stdout=subprocess.DEVNULL)
                 subprocess.run([exe, "--glb-bilder", d / "bilder", "--glb", d / "model.glb", "--bc7", "normal"], check=True, stdout=subprocess.DEVNULL)
                 if ziel.exists():
                     shutil.rmtree(ziel)

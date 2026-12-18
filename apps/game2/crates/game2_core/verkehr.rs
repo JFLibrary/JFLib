@@ -148,9 +148,10 @@ impl Zufall {
     }
 }
 
-/// the vehicles at once in the morning and in the evening
-pub const MORGENS: usize = 18;
-pub const ABENDS: usize = 8;
+/// the vehicles at once in the morning and in the evening (unless the window says otherwise: Verkehr::mit_zahl).  (g2fix, 18 Dec) 30
+/// and 14 instead of 18 and 8: the player saw 0.4 of them within 60 m of the market by day, none in the evening
+pub const MORGENS: usize = 30;
+pub const ABENDS: usize = 14;
 /// nobody comes or goes nearer to the focus than this (m)
 pub const SICHT: f64 = 130.0;
 /// so long does one wait at a junction for those with the right of way (ticks)
@@ -343,6 +344,9 @@ pub struct Verkehr {
     kommt: u32,
     /// fewer in the evening (the window's time of day)
     pub abend: bool,
+    /// how many at once by day and in the evening
+    pub morgens: usize,
+    pub abends: usize,
     /// the kinds on the roads (the window's models)
     pub sorten: [bool; 4],
     /// (the tests) how many came and went, the longest one has stood (ticks)
@@ -556,7 +560,7 @@ impl Verkehr {
     }
 
     fn soll(&self) -> usize {
-        let n = if self.abend { ABENDS } else { MORGENS };
+        let n = if self.abend { self.abends } else { self.morgens };
         // (without horses only as many cars as there would be: a town of 1912 has few)
         if self.sorten[2] || self.sorten[3] { n } else { n / 3 }
     }
@@ -1438,13 +1442,9 @@ fn lies_iso(r: &mut Reader<'_>) -> Result<Iso, SaveError> {
     Ok(Iso::new(p, q))
 }
 
-impl Teil for Verkehr {
-    const PREFIX: &'static str = "verkehr:";
-    const TAG: [u8; 4] = *b"VERK";
-    const VERSION: u16 = 2;
-    type Stand = Option<Stand>;
-
-    fn neu(_orte: &Orte, _h: &mut Hand<'_>) -> Verkehr {
+impl Verkehr {
+    /// (g2fix) the traffic with so many vehicles at once by day and in the evening (Teil::neu: MORGENS, ABENDS)
+    pub fn mit_zahl(morgens: usize, abends: usize) -> Verkehr {
         let netz = Arc::new(Netz::eingebaut().unwrap_or_else(|e| panic!("{e}")));
         let linie = Arc::new(Linie::eingebaut().unwrap_or_else(|e| panic!("{e}")));
         let mut v = Verkehr {
@@ -1457,6 +1457,8 @@ impl Teil for Verkehr {
             darf_nr: 0,
             kommt: 10 * TAKTE,
             abend: false,
+            morgens,
+            abends,
             sorten: SORTEN,
             gekommen: 0,
             gegangen: 0,
@@ -1464,6 +1466,17 @@ impl Teil for Verkehr {
         };
         v.anfang();
         v
+    }
+}
+
+impl Teil for Verkehr {
+    const PREFIX: &'static str = "verkehr:";
+    const TAG: [u8; 4] = *b"VERK";
+    const VERSION: u16 = 2;
+    type Stand = Option<Stand>;
+
+    fn neu(_orte: &Orte, _h: &mut Hand<'_>) -> Verkehr {
+        Verkehr::mit_zahl(MORGENS, ABENDS)
     }
 
     fn tick(&mut self, u: &Umfeld<'_>, h: &mut Hand<'_>) {

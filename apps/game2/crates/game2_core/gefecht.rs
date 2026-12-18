@@ -77,6 +77,8 @@ pub struct Vorfall {
     pub panzer: Option<u8>,
     /// how big it is: 1 the Tiger's shell; a blast: its radius (m)
     pub mass: f64,
+    /// a blast: what burst, kg of explosive as TNT (Waffe::ladung; 0: anything else)
+    pub ladung: f64,
     /// a hit on armour: which part of the tank
     pub gruppe: Option<Gruppe>,
 }
@@ -154,6 +156,8 @@ pub struct Gefecht {
     pub panzer: Vec<Panzer>,
     /// the tank the player is in, or was in last
     pub mein: usize,
+    /// (military wave 1) the side the player took on the military home screen: 0 blue, 1 red
+    pub seite: u8,
     pub geschosse: Vec<Geschoss>,
     pub vorfaelle: Vec<Vorfall>,
     pub meldung: Option<Treffermeldung>,
@@ -226,6 +230,7 @@ impl Gefecht {
             bau,
             panzer: Vec::new(),
             mein: 0,
+            seite: 0,
             geschosse: Vec::new(),
             vorfaelle: Vec::new(),
             meldung: None,
@@ -341,7 +346,7 @@ impl Gefecht {
         if self.vorfaelle.len() >= VORFAELLE {
             self.vorfaelle.remove(0);
         }
-        self.vorfaelle.push(Vorfall { nr: self.vorfall, was, ort, normal, richtung, panzer: panzer.map(|p| p as u8), mass: 1.0, gruppe: None });
+        self.vorfaelle.push(Vorfall { nr: self.vorfall, was, ort, normal, richtung, panzer: panzer.map(|p| p as u8), mass: 1.0, ladung: 0.0, gruppe: None });
     }
 
     /// before the physics' step.  `spieler`: his hands, where he sits in a tank
@@ -916,6 +921,9 @@ impl Gefecht {
     fn sprengen(&mut self, sim: &mut Simulation, ort: Vec3, w: &Waffe, von: usize, an: Option<usize>, nr: u32, laute: &mut Vec<Laut>) {
         self.melden(Was::Sprengung, ort, Vec3::Y, Vec3::Y, an);
         self.gross(w.spreng);
+        if let Some(v) = self.vorfaelle.last_mut() {
+            v.ladung = w.ladung;
+        }
         laute.push(Laut { art: LautArt::Sprengung, ort });
         for i in 0..self.panzer.len() {
             let p = &mut self.panzer[i];

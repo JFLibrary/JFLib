@@ -20,7 +20,7 @@
 //          create_device_with(&DeviceDesc, &DeviceOptions)   (G5d) options: compute_queue (asked for, off by default)
 //   instance.validating(), validation_messages() -> (errors, warnings)   jfgui_GPU_VALIDATE
 //   device.queue() -> &Queue; features(), limits(), info(), level(), is_lost(), poll(),
-//          wait(id, timeout_ns), wait_idle(), memory_reserved()
+//          wait(id, timeout_ns), wait_idle(), memory_reserved(), memory_reserved_host() (L1: the host-visible part, Vulkan)
 //   device.compute_queue() -> Option<&ComputeQueue>   (G5d) a queue of its own for compute and copies, when
 //          DeviceOptions asked for it (Vulkan: a family without graphics; None in the browser, without one
 //          and when not asked for): encoder(), submit, submit_after(&[id], ..); queue.submit_after(&[id], ..)

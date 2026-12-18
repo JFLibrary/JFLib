@@ -1,8 +1,9 @@
 // bild_munster -- (Munster) the training area in the heath in the scene (game2_core munster.rs says where everything is)
 //
-//   Stand     what a picture needs of it: the trees that fall, the targets
+//   Stand     what a picture needs of it: the trees that fall, the targets, the earth that was moved, what blasts threw up and blackened
 //   Teile     the ground (render3d's terrain: heather, grass, sand, earth by their weights), the slabs of concrete, the pool, the trees with
-//             their levels and far pictures, the buildings, the targets; heather, grass and flowers as fields (kraut.rs)
+//             their levels and far pictures, the buildings, the targets; heather, grass and flowers as fields (kraut.rs); the clods and the
+//             black places of the craters (bild_krater.rs)
 //
 // The models are baked apart from the town's (content/modelle_munster.txt, tools/munster.py); what is not there yet is drawn as a plain shape.
 
@@ -12,8 +13,8 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use game2_core::munster::{self, Fall, Gelaende, FURT, HOF, PAD, PADS, PFLANZEN, RASTER, STRASSE_B};
-use game2_core::spiel::Spiel;
+use game2_core::munster::{self, Brand, Brocken, Fall, Gelaende, FURT, HOF, PAD, PADS, PFLANZEN, RASTER, STRASSE_B};
+use game2_core::spiel::{Spiel, DT};
 use physics::math::{clamp, sincos, sqrt};
 use physics::{Iso, Quat, Vec3};
 use render3d::impostor::{bake, ImpostorPart};
@@ -29,18 +30,27 @@ pub struct Stand {
     /// where each target stands, how far it has folded
     pub scheiben: Vec<(Vec3, f64)>,
     pub erde: Arc<munster::Erde>,
+    /// the clods in the air, the black places of the craters
+    pub brocken: Vec<Brocken>,
+    pub braende: Vec<Brand>,
 }
 
 impl Stand {
     pub fn von(s: &Spiel) -> Stand {
         let Some(k) = &s.karte else { return Stand::default() };
-        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone() }
+        Stand { gefallen: k.gefallen.clone(), scheiben: k.scheiben.iter().map(|s| (s.ort, s.klappt)).collect(), erde: k.erde.clone(), brocken: k.brocken.clone(), braende: k.braende.clone() }
     }
 
     pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
         let mut out = b.clone();
         for (x, y) in out.scheiben.iter_mut().zip(&a.scheiben) {
             *x = (y.0.lerp(x.0, k), y.1 + (x.1 - y.1) * k);
+        }
+        // (a clod a part of a tick back on its way)
+        let t = DT * (1.0 - k);
+        for x in out.brocken.iter_mut() {
+            x.ort = x.ort - x.v * t - Vec3::new(0.0, 4.905 * t * t, 0.0);
+            x.seit -= t;
         }
         out
     }
@@ -101,6 +111,7 @@ pub struct Teile {
     gewesen: Vec<Option<Vec3>>,
     flugplatz: crate::bild_flugplatz::Teile,
     weite: crate::bild_weite::Weite,
+    krater: crate::bild_krater::Krater,
 }
 
 fn fehler(x: gpu::GpuError) -> String {
@@ -568,6 +579,7 @@ impl Teile {
         zeit("Bauten");
         // ---- heather, grass and flowers as fields, as dense as the GPU can
         let maske = Maske::neu(g);
+        let krater = crate::bild_krater::Krater::neu(h.r).map_err(fehler)?;
         let spur = game2_core::bauart::Bauart::alle()?.iter().map(|b| [b.spur, 0.5 * b.breite]).collect();
         // (`--pflanzen aus`: none, for comparisons)
         if q.plants > 0.0 && crate::arg("--pflanzen").as_deref() != Some("aus") {
@@ -578,7 +590,7 @@ impl Teile {
         }
         zeit("Kraut");
         crate::out(&format!("  Munster: {} Bäume, {} dahinter, {} Dreiecke in den Modellen, {:.1} MB Texturen; s: {}\n", g.baeume.len(), g.ferne.len(), h.v.dreiecke, h.v.texel as f64 / 1e6, uhr.join(", ")));
-        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new() })
+        Ok(Teile { quelle: Quelle(g.clone(), Arc::default()), baeume, gefallen: 0, scheiben, flugplatz, weite, maske, spur, gewesen: Vec::new(), krater })
     }
 
     /// after the camera is set, before the scene is prepared
@@ -620,24 +632,41 @@ impl Teile {
         Ok(())
     }
 
-    pub fn setzen(&mut self, s: &mut Scene, st: &Stand, auge: Vec3) -> gpu::Result<()> {
+    pub fn setzen(&mut self, r: &mut Renderer, s: &mut Scene, st: &Stand, auge: Vec3) -> gpu::Result<()> {
         self.flugplatz.setzen(s, auge)?;
         self.weite.setzen(s, auge)?;
-        // ---- the earth that was moved: the ground there anew, nothing grows on it
+        // ---- the earth that was moved: the ground there anew, nothing grows on it, a black place on it is laid again
         if st.erde.stand != self.quelle.1.stand {
             let alt = if st.erde.stand < self.quelle.1.stand { 0 } else { self.quelle.1.stand };
             let vorher = core::mem::replace(&mut self.quelle.1, st.erde.clone());
             let m = (munster::N as f64 - 1.0) / 2.0;
             let ort = |i: u16| (i as f64 - m) * RASTER;
-            let spur = if alt == 0 { vorher.spur.iter().chain(&st.erde.spur).copied().collect::<Vec<_>>() } else { st.erde.spur.iter().filter(|x| x.0 > alt).copied().collect() };
-            if let (Some(x0), Some(x1), Some(z0), Some(z1)) = (spur.iter().map(|s| s.1).min(), spur.iter().map(|s| s.1).max(), spur.iter().map(|s| s.2).min(), spur.iter().map(|s| s.2).max()) {
-                s.invalidate_terrain([ort(x0) - 2.0 * RASTER, ort(z0) - 2.0 * RASTER], [ort(x1) + 2.0 * RASTER, ort(z1) + 2.0 * RASTER]);
+            // (what changed since the last picture; after a new game, or when more changed than the spur keeps: all that is not as it was)
+            let orte = (alt > 0).then(|| st.erde.seit(alt)).flatten().unwrap_or_else(|| {
+                let mut o = vorher.alle();
+                o.extend(st.erde.alle());
+                o
+            });
+            // (the ground anew block by block: two craters far apart are not one large rectangle)
+            let mut bloecke: Vec<(u16, u16)> = orte.iter().map(|&(i, k)| (i / 32, k / 32)).collect();
+            bloecke.sort_unstable();
+            bloecke.dedup();
+            for (bi, bk) in bloecke {
+                let (x0, z0) = (ort(bi * 32), ort(bk * 32));
+                s.invalidate_terrain([x0 - 2.0 * RASTER, z0 - 2.0 * RASTER], [x0 + 33.0 * RASTER, z0 + 33.0 * RASTER]);
             }
-            for (_, i, k) in spur {
-                self.maske.setzen(ort(i), ort(k), 1.3, |q| q[0] = 0);
+            // (nothing grows where it is dug out or deep under earth; through a thin layer it does, thinner)
+            for &(i, k) in &orte {
+                let d = st.erde.an(i as usize, k as usize).abs() as f64;
+                let bleibt = (255.0 * (1.0 - munster::stufe(0.03, 0.15, d))) as u8;
+                if bleibt < 250 {
+                    self.maske.setzen(ort(i), ort(k), if d > 0.15 { 1.3 } else { 0.71 }, |q| q[0] = q[0].min(bleibt));
+                }
             }
             self.maske.nachsenden(s)?;
+            self.krater.geaendert(&orte);
         }
+        self.krater.setzen(r, s, &self.quelle.0, &self.quelle.1, &st.brocken, &st.braende)?;
         // ---- the trees that fall: over their foot, faster and faster, a little rebound
         let alt = self.gefallen.min(st.gefallen.len());
         for (k, f) in st.gefallen.iter().enumerate() {

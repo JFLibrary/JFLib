@@ -1,0 +1,85 @@
+// (Munster) Die MP7A2 als Modell: ein langes, schmales Gehäuse mit Schiene oben und kleinem Rotpunktvisier, der steile Griff, in dem das Magazin
+// steckt, der ausgeklappte Vordergriff, die Schulterstütze auf zwei Stangen, der kurze Lauf.  WAFFE.md und waffe_bau.jfs sagen, welche Parameter
+// es gibt (teile, gelenk_NAME, auf, halb).
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let ar = import("ar_teile.jfs")
+let M = import("mp7a2_masse.jfs")
+
+pm.all()
+wm.all()
+
+let teil = ww.teil
+let kiste = ww.kiste
+let KUNST = "waffe_kunststoff"
+let SCHWARZ = "waffe_schwarz"
+let S = M.MUENDUNG[1]
+let OBEN = 0.055                  // die Oberkante des Gehäuses, der Fuß der Schiene
+let SCHIENE = OBEN + 0.0095
+// (Abzug, Sicherung und Fang wie beim AR-15, an diesem Gehäuse)
+let o = {k: 1.0, mat: KUNST, ambi: true, breite: 0.040, fang_x: M.GELENKE[2].ort[0]}
+
+fn waffe() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  add(ww.profil([[-0.200, 0.008], [-0.200, OBEN], [0.140, OBEN], [0.140, 0.024], [0.122, -0.010], [0.098, -0.020], [0.062, -0.020], [0.058, -0.010], [0.058, 0.000], [-0.040, 0.000], [-0.064, 0.008]], 0.040, 0.0040, [[[0.000, 0.026], [0.048, 0.026], [0.048, 0.044], [0.000, 0.044]]]), KUNST, "gehaeuse")
+  add(ww.schiene(-0.196, 0.136, OBEN), SCHWARZ, "schiene")
+  add(geom.merge(ww.klappvisier(-0.190, 0.024, SCHIENE), ww.klappvisier(0.108, 0.026, SCHIENE)), SCHWARZ, "klappvisiere")
+  add(geom.merge(ww.bolzen(0.0026, 0.040, 0.040, -0.150), ww.bolzen(0.0026, 0.040, 0.012, 0.110), ww.bolzen(0.0026, 0.040, 0.044, 0.090)), "waffe_stahl", "bolzen")
+  // Griff, Bügel, der Vordergriff an seinem Lager
+  add(ww.griff([[0.012, 0.0], [0.016, -0.010], [0.008, -0.045], [-0.002, -0.085], [-0.006, -0.104], [-0.052, -0.104], [-0.048, -0.080], [-0.038, -0.040], [-0.032, -0.010], [-0.036, 0.0]], 0.034), "waffe_griff", "griff")
+  add(ww.buegel([[0.012, -0.006], [0.016, -0.024], [0.026, -0.0315], [0.052, -0.0315], [0.060, -0.023], [0.060, -0.014]], 0.014, 0.0050), KUNST, "buegel")
+  add(geom.merge(kiste(-0.0140, -0.026, 0.094, 0.0140, -0.0135, 0.128).bevel(0.0025, 1), ww.bolzen(0.0030, 0.028, -0.021, 0.111)), KUNST, "vordergriff lager")
+  add(ww.griff([[0.098, -0.024], [0.124, -0.024], [0.121, -0.082], [0.115, -0.089], [0.103, -0.089], [0.098, -0.082]], 0.026, 0.0045), "waffe_griff", "vordergriff")
+  // Lauf und Mündung
+  add(ww.dreh([[0, 0.138], [0.0082, 0.138], [0.0082, 0.185], [0, 0.185]], S, 14), "waffe_stahl", "lauf")
+  let fd = ww.feuerdaempfer(0.0100, 0.184, 0.200, S, 4)
+  add(fd[0], "waffe_stahl", "muendung")
+  add(fd[1], "panzer_dunkel", "muendung schlitze")
+  return t + ww.rotpunkt_rohr(-0.095, SCHIENE, 0.030, 0.0125, 0.062, SCHWARZ, "waffe_scheibe")
+}
+
+/// der Ladehebel: das T hinter dem Gehäuse unter der Schiene; zieht nach hinten
+fn ladehebel() {
+  return [teil(geom.merge(kiste(-0.0040, -0.0030, -0.001, 0.0040, 0.0030, 0.060), kiste(-0.0050, -0.0035, -0.0110, 0.0050, 0.0040, 0.0000).bevel(0.0010, 1), ww.profil([[-0.0120, -0.0040], [-0.0040, -0.0040], [-0.0040, 0.0050], [-0.0120, 0.0050]], 0.036, 0.0015)), SCHWARZ, "ladehebel griff")]
+}
+
+/// der Verschluss im Auswurffenster rechts
+fn verschluss() {
+  return [teil(kiste(-0.0175, -0.0085, -0.058, -0.0020, 0.0085, -0.002).bevel(0.0010, 1), "waffe_stahl", "verschluss traeger"),
+    teil(kiste(-0.0182, -0.0025, -0.040, -0.0168, 0.0025, -0.018), "panzer_dunkel", "verschluss nut")]
+}
+
+/// das Magazin: der Ursprung unten in der Mitte des Griffs, es steckt entlang seiner Neigung in ihm (a: die Richtung hinaus, p: quer nach vorn)
+fn magazin() {
+  let a = [M.GELENKE[5].achse[2], M.GELENKE[5].achse[1]]
+  let p = [-a[1], a[0]]
+  let q = fn(s, t) { return [a[0] * s + p[0] * t, a[1] * s + p[1] * t] }
+  return [teil(ww.profil([q(-0.060, -0.0135), q(0.090, -0.0135), q(0.090, 0.0135), q(-0.060, 0.0135)], 0.018, 0.0015), KUNST, "magazin koerper"),
+    teil(ww.profil([q(0.088, -0.0165), q(0.097, -0.0165), q(0.097, 0.0165), q(0.088, 0.0165)], 0.021, 0.0014), KUNST, "magazin boden"),
+    teil(ww.seiten(geom.merge([ww.flanke([[q(0.012 + i * 0.026, -0.0085), q(0.030 + i * 0.026, -0.0085), q(0.030 + i * 0.026, 0.0085), q(0.012 + i * 0.026, 0.0085)]], 0.0088, 0.0007, 0.0002) for i in 0..3])), "panzer_dunkel", "magazin fenster")]
+}
+
+/// die Schulterstütze: zwei Stangen, die hinten im Gehäuse stecken (der Ursprung an dessen Rückseite), die Kappe mit Polster
+fn schaft() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "schaft ${name}")) }
+  add(geom.merge(ww.walze(0.0050, -0.228, 0.012, 0, 10, 0.013), ww.walze(0.0050, -0.228, 0.012, 0, 10, -0.013)), "waffe_stahl", "stangen")
+  add(ww.profil([[-0.226, 0.020], [-0.226, -0.034], [-0.235, -0.038], [-0.237, -0.008], [-0.235, 0.022]], 0.044, 0.0025), KUNST, "kappe")
+  add(ww.profil([[-0.2345, 0.021], [-0.2345, -0.037], [-0.2395, -0.038], [-0.2395, 0.022]], 0.040, 0.0012), "panzer_gummi", "polster")
+  return t
+}
+
+let G = {ladehebel: ladehebel, verschluss: verschluss, magazin: magazin, schaft: schaft}
+fn gelenk(n) {
+  if n == "abzug" { return ar.abzug(o) }
+  if n == "sicherung" { return ar.sicherung(o) }
+  if n == "fang" { return ar.fang(o) }
+  return G[n]()
+}
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.kameras(M)
+model.budget(12000)

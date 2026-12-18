@@ -566,6 +566,10 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     if p.bau.w.haubitze && p.feuerleit.is_none() {
         hilfe = format!("{hilfe}  ·  {}", t("B: Feuerleitkarte"));
     }
+    // ((military wave 1) the player's map on the training area)
+    if s.karte.is_some() && aussen_sitz {
+        hilfe = format!("{hilfe}  ·  {}", t("M: Karte"));
+    }
     if auf && platz != Platz::Richtschuetze && !jet {
         hilfe = format!("{hilfe}  ·  {}", t("T: Türen und Luken"));
     }

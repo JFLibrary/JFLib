@@ -27,6 +27,7 @@
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
 //                                  (wave 5) verkehr passanten reparatur klang leben (--ganz: longer), boden auto takt
+//                                  (Munster) panzer flug jet munster anhaenger, (military wave 1) militaer
 //   game2 --sums                   the checksums of the scripted play: "game2 sums nachbau=.. values=.." (the replica
 //                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
 //   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
@@ -48,6 +49,10 @@
 //   game2 --nah R                  (S35) full detail up to R metres instead of 80
 //   game2 --rate N                 (S35) N pictures a second in the window at most instead of 80 (takt.rs; 0: as many as the display shows)
 //   game2 --speicher [--ohne-gpu]  (S35) what the game holds in memory and on the GPU, loaded at the market (src/ledger.rs)
+//   game2 --munster-bilder DIR --nur zeichnen, --bench --bench-teil stadt --bench-detail   (L1) what a frame spends pass by pass
+//                                  (src/im_bild.rs); with --bench-kaskaden-wechsel A,B,C,D the cascades' rhythm against every frame
+//   game2 --kaskaden-takt A,B,C,D   (L1, a prototype) cascade k drawn every k-th number's frame (render3d's set_cascade_every)
+//   game2 --dreiecke-mal N         (L1, a stress test) the near pieces' meshes with 4^N times their triangles
 //
 // The parts: game2_core (crates/game2_core: places, gait, story, the state and its tick, saves, the scripted play), the
 // baked world on disk (welt.rs), the scene (szene.rs: render3d in a ui.gpu_view or offscreen), the window (app.rs), the
@@ -63,6 +68,7 @@ mod app;
 mod bild_bank;
 mod bild_leute;
 mod bild_munster;
+mod bild_krater;
 mod bild_flugplatz;
 mod bild_jet;
 mod bild_weite;
@@ -73,6 +79,7 @@ mod bild_verkehr;
 mod bilder;
 mod bilder_verkehr;
 mod frisch;
+mod im_bild;
 mod flug_hud;
 mod fuhrpark;
 mod geschuetz_hud;
@@ -82,8 +89,11 @@ mod ledger;
 mod leute_bilder;
 mod luft;
 mod messung;
+mod militaer;
 mod panzer_hud;
 mod ruhe;
+mod ruhe_fenster;
+mod spielerkarte;
 mod stadtrauch;
 mod szene;
 mod t_anhaenger;
@@ -97,9 +107,11 @@ mod t_kamera;
 mod t_klang;
 mod t_leben;
 mod t_menu;
+mod t_militaer;
 mod t_flug;
 mod t_jet;
 mod t_jet_bilder;
+mod t_krater;
 mod t_gefecht;
 mod t_munster;
 mod t_panzer;
@@ -110,6 +122,7 @@ mod t_spiel;
 mod t_takt;
 mod t_tausch;
 mod t_verkehr;
+mod t_waffen;
 mod texte;
 mod tiefe;
 mod wegebau;
@@ -177,12 +190,12 @@ impl Ctx {
 }
 
 /// the options of a run with the window (the others are handled before it)
-const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--stumm", "--ao-voll", "--behalten", "--nah", "--zeit", "--wetter", "--klasse", "--rate", "--zeiten", "--kanten", "--anisotropie",
+const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--stumm", "--ao-voll", "--behalten", "--nah", "--zeit", "--wetter", "--klasse", "--rate", "--zeiten", "--kanten", "--anisotropie", "--leute", "--autos",
     // the UI library's own (lib/ui)
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -221,6 +234,10 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "jet" => t_jet::run(&mut c),
             "munster" => t_munster::run(&mut c),
             "anhaenger" => t_anhaenger::run(&mut c),
+            // (military wave 1) the home screen's choice, the places, the player's map
+            "militaer" => t_militaer::run(&mut c),
+            // (military wave 1) the player's weapons
+            "waffen" => t_waffen::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

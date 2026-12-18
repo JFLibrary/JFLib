@@ -1,0 +1,4 @@
+# die Ordner daneben, aus denen die Skripte hier laden duerfen (modeltool, run.rs: SHARED_FILE): die Bauteile der Stilprobe, Werkzeug und
+# Materialien der Fahrzeuge
+../stilprobe
+../fahrzeuge

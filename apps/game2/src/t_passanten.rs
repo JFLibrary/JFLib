@@ -92,6 +92,7 @@ pub fn run(c: &mut Ctx) {
     wege(c, &netz);
     kollision(c, &netz);
     lauf(c, &netz);
+    tempo(c, &netz);
     spieler(c, &netz);
     eingekreist(c, &netz);
     wagen(c, &netz);
@@ -498,7 +499,7 @@ fn lauf(c: &mut Ctx, netz: &Arc<Netz>) {
             // (some have the farthest ways, or sit at home all that time)
             c.check(ohne <= 9, || format!("{name}: {ohne} Leute kamen in 20 Minuten nirgends an"));
         }
-        c.check(markt >= if phase == Phase::Morgen { 45 } else { 15 }, || format!("{name}: nur {markt} Leute auf dem Markt"));
+        c.check(markt >= (if phase == Phase::Morgen { 45 } else { 15 }) * ZAHL / 900, || format!("{name}: nur {markt} Leute auf dem Markt"));
         c.check(markt <= 130, || format!("{name}: {markt} Leute auf dem Markt"));
         c.check(murmelt * 2 >= gehoert, || format!("{name}: nur {murmelt} von {gehoert} Mal murmelt jemand"));
         let summe = b.summe();
@@ -527,6 +528,65 @@ fn lauf(c: &mut Ctx, netz: &Arc<Netz>) {
             c.check(d.summe() == summe, || format!("{name}: aus dem Stand der Mitte weiter: {:016x} statt {summe:016x}, {:?}", d.summe(), anders()));
         }
     }
+}
+
+/// (g2fix) how fast the people get along their ways at every distance from the focus: per band (0-30, 30-80, 80-150 m, beyond)
+/// the way gone along their routes and over the ground per tick, against what their own pace gives; ticks in which one waits
+/// for the traffic or turns to another way do not count.  `still`: the share of ticks in which a walker does not get on (less
+/// than a quarter of its pace), `sprung`: the longest tick against its pace
+fn tempo(c: &mut Ctx, netz: &Arc<Netz>) {
+    const BAENDER: [f64; 4] = [30.0, 80.0, 150.0, f64::INFINITY];
+    let takte = if c.quick { 1800 } else { 3 * 3600 };
+    let mut b = Bude::neu(netz, ZAHL, MARKT, Phase::Morgen);
+    // per band: along the route, over the ground, the pace's, samples, still, the longest step against the pace
+    let mut summe = [[0.0f64; 4]; 4];
+    let (mut still, mut sprung) = ([0u64; 4], [0.0f64; 4]);
+    let stelle = |m: &game2_core::passanten::Passant| -> f64 {
+        let mut r = 0.0;
+        for (j, st) in m.route.iter().enumerate().take(m.k as usize + 1) {
+            let l = netz.kanten[st.kante as usize].laenge;
+            r += if j < m.k as usize { l } else if st.vor { m.s } else { l - m.s };
+        }
+        r
+    };
+    let mut vorher: Vec<Option<(f64, Vec3, u16, usize)>> = vec![None; b.p.leute.len()];
+    for t in 0..takte {
+        b.tick(&[]);
+        for (i, m) in b.p.leute.iter().enumerate() {
+            let jetzt = (m.tun == Tun::Geht).then(|| (stelle(m), m.ort, m.ziel, m.route.len()));
+            if let (Some(a), Some(z)) = (vorher[i], jetzt) {
+                if t > 600 && a.2 == z.2 && a.3 == z.3 && m.wartet == 0 {
+                    let (dx, dz) = (m.ort.x - MARKT.x, m.ort.z - MARKT.z);
+                    let d = sqrt(dx * dx + dz * dz);
+                    let k = BAENDER.iter().position(|r| d < *r).unwrap_or(3);
+                    let schritt = m.wer.tempo * DT;
+                    let (gx, gz) = (z.1.x - a.1.x, z.1.z - a.1.z);
+                    let grund = sqrt(gx * gx + gz * gz);
+                    for (s, v) in summe[k].iter_mut().zip([z.0 - a.0, grund, schritt, 1.0]) {
+                        *s += v;
+                    }
+                    still[k] += (grund < 0.25 * schritt) as u64;
+                    sprung[k] = sprung[k].max(grund / schritt);
+                }
+            }
+            vorher[i] = jetzt;
+        }
+    }
+    let namen = ["0-30 m", "30-80 m", "80-150 m", "150 m und weiter"];
+    let zeilen: Vec<String> = (0..4)
+        .map(|k| {
+            let s = &summe[k];
+            format!("{}: entlang {:.3}, über Grund {:.3}, still {:.1} %, längster Schritt {:.1} ({:.0} Proben)", namen[k], s[0] / s[2].max(1e-9), s[1] / s[2].max(1e-9), 100.0 * still[k] as f64 / s[3].max(1.0), sprung[k], s[3])
+        })
+        .collect();
+    c.note(&format!("Tempo der Gehenden gegen ihr eigenes, {} s am Markt: {}", takte / 60, zeilen.join("; ")));
+    // (as fast over the ground at every distance as near the focus; far away nobody stands still between its steps, nobody leaps)
+    let grund = |k: usize| summe[k][1] / summe[k][2].max(1e-9);
+    for k in 1..4 {
+        c.check((grund(k) - grund(0)).abs() <= 0.02 * grund(0), || format!("Tempo {}: über Grund {:.3} gegen {:.3} nah", namen[k], grund(k), grund(0)));
+    }
+    c.check((still[3] as f64) < 0.002 * summe[3][3], || format!("Tempo {}: {:.1} % der Takte still", namen[3], 100.0 * still[3] as f64 / summe[3][3].max(1.0)));
+    c.check(sprung[3] <= 1.001, || format!("Tempo {}: ein Schritt {:.2} mal so weit wie sein Tempo", namen[3], sprung[3]));
 }
 
 /// the player's capsule in the people's world, walked by lib/physics' controller as the game does
@@ -765,7 +825,9 @@ fn bahn(c: &mut Ctx, netz: &Arc<Netz>) {
         c.check(false, || String::from("die Haltestellen Markt und Bahnhof"));
         return;
     };
-    let mut s = Bude::neu(netz, ZAHL, a, Phase::Morgen);
+    // ((g2fix) the town of before, 900: with the 450 of now one or two wait at the market's stop in those two minutes, too few to see
+    // the getting in and out)
+    let mut s = Bude::neu(netz, 900, a, Phase::Morgen);
     let (mut ein, mut aus) = (0u32, 0u32);
     let mut war: Vec<Tun> = s.p.leute.iter().map(|m| m.tun).collect();
     for t in 0..if c.quick { 7200u32 } else { 14400 } {

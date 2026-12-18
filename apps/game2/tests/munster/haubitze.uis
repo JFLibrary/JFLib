@@ -2,7 +2,9 @@
 #!timeout 600
 # (Munster) the howitzer on the training area (`cmd 16 19`: its number in arten.rs): the map of the fire control opens (B), the place moves
 # (W A S D), the barrel rises by itself, a shell flies over the hills; the map closes again
-click "Truppenübungsplatz Munster"
+click "Militär"
+wait 300
+click "Starten"
 wait 9000
 cmd 16 19
 wait 800

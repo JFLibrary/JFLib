@@ -1,0 +1,38 @@
+// (Munster) Das Maschinengewehr MG5: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest die Datei selbst.
+// Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Pistolengriffs.
+let NAME = "MG5"
+let ART = "Maschinengewehr"
+let KALIBER = "7,62 × 51 mm"
+let LAENGE = 1.19
+let MASSE = 11.6                  // kg, mit Zweibein, ohne Gurt
+let MAGAZIN = 120                 // Schuss im Gurt
+let GURT = true                   // gegurtet: der Gurt läuft links hinein, Hülsen und Glieder fallen unten heraus
+let FEUER = ["sicher", "dauer"]
+let SICHERUNG = [0, 90]
+let KADENZ = 800
+let V0 = 820
+let NACHLADEN = [7.0, 7.0]        // s: Deckel auf, Gurt einlegen, Deckel zu
+let LAUFWECHSEL = 6.0             // s, ein heißer Lauf gegen den zweiten
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 20
+let HAND_L = [0.0, -0.012, 0.330] // unten am Handschutz
+let SCHULTER = [0.0, 0.020, -0.418]
+let MUENDUNG = [0.0, 0.055, 0.770]
+let AUSWURF = [0.0, 0.002, 0.075]
+let AUSWURF_RICHTUNG = [0.0, -1.0, 0.10]
+let VISIERE = [{name: "Rotpunkt", auge: [0.0, 0.1525, -0.120], ziel: [0.0, 0.1525, 0.155], vergroesserung: 1.0}]
+let HALTEN = [-0.120, -0.200, 0.320]
+
+// ---- was sich bewegt (WAFFE.md); der Gurt rückt je Schuss um bis vor, dann setzt ihn das Spiel zurück
+let GELENKE = [
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.055, 0.150], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.100, tempo: 0.5, tief: 0.04},
+  {name: "ladehebel", an: "waffe", ort: [-0.028, 0.062, 0.200], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.120, tempo: 0.5, tief: 0.012},
+  {name: "deckel", an: "waffe", ort: [0.0, 0.090, 0.188], achse: [1, 0, 0], art: "dreh", von: 0, bis: 75, tempo: 150},
+  {name: "gurt", an: "waffe", ort: [0.012, 0.080, 0.040], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.0126, tempo: 0.2, tief: 0.03},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.010, 0.036], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.018, -0.016], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 600, tief: 0.03},
+  {name: "lauf", an: "waffe", ort: [0.0, 0.055, 0.240], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.030, tempo: 0.3, tief: 0.03},
+  {name: "zweibein", an: "waffe", ort: [0.0, -0.020, 0.495], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 180, tief: 0.012},
+]

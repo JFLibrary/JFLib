@@ -223,6 +223,7 @@ pub fn einstellen(s: &mut Scene, q: &Quality, l: &Licht) -> gpu::Result<()> {
     // (no sun, no shadows)
     s.set_shadows((l.sonne[1] > 0.0).then_some(&Shadows { distance: SCHATTEN, split, reach: 120.0, cascades, ..base }))?;
     s.set_shadow_casters(true);
+    s.set_cascade_every(kaskaden_takt());
     let mut sl = SkyLight::new(mal(f.sky.sky, l.himmel), mal(f.sky.ground, l.boden));
     sl.glow = mal(f.sky.glow, l.glanz);
     s.set_sky_light(Some(&sl))?;
@@ -462,6 +463,30 @@ pub struct Stats {
     pub triangles_up: u64,
     /// (before wave 5, S31) the bytes of meshes the CPU let go so far (CellScene::release_meshes)
     pub freigegeben: u64,
+    /// (L1, im_bild.rs) the last frame's render3d prepare (µs)
+    pub r3d_us: u64,
+}
+
+/// (L1, a prototype) game2 --kaskaden-takt A,B,C,D: cascade k drawn every k-th number's frame, between it keeps its map (render3d's
+/// set_cascade_every); without it every cascade every frame
+pub fn kaskaden_takt() -> [u32; 4] {
+    kaskaden_takt_aus("--kaskaden-takt")
+}
+
+/// the cascades' rhythm from an argument A,B,C,D (missing or wrong: 1)
+pub fn kaskaden_takt_aus(name: &str) -> [u32; 4] {
+    let mut t = [1u32; 4];
+    if let Some(v) = crate::arg(name) {
+        for (k, x) in v.split(',').take(4).enumerate() {
+            t[k] = x.trim().parse().unwrap_or(1).max(1);
+        }
+    }
+    t
+}
+
+/// (L1) game2 --dreiecke-mal N: the near pieces' meshes with every triangle cut into 4^N (render3d's stress test; 0: as baked)
+fn dreiecke_mal() -> u32 {
+    crate::arg("--dreiecke-mal").and_then(|v| v.parse().ok()).unwrap_or(0)
 }
 
 /// one skinned figure on the GPU with its pose
@@ -786,6 +811,16 @@ impl Szene {
     }
 
     /// a run that draws only now and then (a script's, the pictures): cells and their textures come in at once
+    /// (2026-12-18, ruhe_fenster.rs) the scene's clock: the last picture's tick and the seconds since the first; set, the next picture shows
+    /// the moment it held (a picture drawn again)
+    pub fn uhr(&self) -> (f64, f64) {
+        self.uhr
+    }
+
+    pub fn uhr_stellen(&mut self, u: (f64, f64)) {
+        self.uhr = u;
+    }
+
     fn sofort(&self) -> bool {
         !matches!(self.laden, Loading::Background)
     }
@@ -974,6 +1009,7 @@ impl Szene {
         desc.compressed_textures = true;
         let mut r = Renderer::new(dev, &desc).map_err(|x| e("Renderer", x))?;
         let mut s = Scene::new(&r).map_err(|x| e("Scene", x))?;
+        crate::ledger::posten(&r, "Renderer");
         let q = klasse(dev);
         r.set_anisotropy(anisotropie(Some(&q))).map_err(|x| e("Filterung", x))?;
         let w = &self.orte.werkstatt;
@@ -990,6 +1026,9 @@ impl Szene {
         let gm = r.add_material(&Material::color(0.42, 0.40, 0.35)).map_err(|x| e("Boden", x))?;
         let gmesh = r.add_mesh(&MeshData { positions: &boden, normals: &[[0.0, 1.0, 0.0]; 4], uvs: &[[0.0, 0.0]; 4], indices: &[0, 2, 1, 0, 3, 2] }).map_err(|x| e("Boden", x))?;
         let heide = self.gelaende.is_some();
+        // ((L1) --schlank: the training area without what it never draws -- the town's workshop, car and bench, the room of the town's
+        // meshes; bild_panzer leaves the wrecks out.  A prototype: docs/ENGINE_LEISTUNG.md, "Im Speicher")
+        let schlank = heide && crate::flag("--schlank");
         if !heide {
             s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.5 * (gr[0] + gr[2]), 0.0, 0.5 * (gr[1] + gr[3])]) }).map_err(|x| e("Boden", x))?;
         }
@@ -1038,7 +1077,9 @@ impl Szene {
             }
         }
         // (room in the mesh pools first: a doubling copies all of a pool; a device that refuses that much grows them as before)
-        let _ = r.reserve_meshes(ECKEN, INDIZES, 0);
+        if !schlank {
+            let _ = r.reserve_meshes(ECKEN, INDIZES, 0);
+        }
         // ((S35) the textures' arrays exactly as large as what they may come to hold: growing, they double, and copy all they have.  In
         // the old town a place needs nearly every texture of the near world; a few more for tinted vests and what others bring)
         for (groesse, farbe, zahl) in welt.texturen().into_iter().filter(|_| !heide) {
@@ -1056,7 +1097,8 @@ impl Szene {
         }
         let stadt = (!heide).then(|| Bildstadt { nah, fern, horizont: Horizon::new(NAH_TAUSCH * nah_faktor()) });
         // the workshop's furniture where orte.jfs puts the house
-        let imp = render3d::gltf::upload_with(&mut r, &welt.werkstatt, None, &mut |k, farbe| welt.bild("werkstatt", k, farbe)).map_err(|x| e("Werkstatt", x))?;
+        let imp = if schlank { render3d::gltf::Imported::default() } else { render3d::gltf::upload_with(&mut r, &welt.werkstatt, None, &mut |k, farbe| welt.bild("werkstatt", k, farbe)).map_err(|x| e("Werkstatt", x))? };
+        crate::ledger::posten(&r, "Werkstatt");
         let wi = w.iso();
         for inst in &imp.instances {
             let t = inst.transform;
@@ -1131,7 +1173,8 @@ impl Szene {
         let figuren = Figuren { rig, gang, fahrer, spieler, leute, besatzung };
         // the car: its body with the chassis, the wheels by their names' end (vl, vr, hl, hr: the vehicle's wheels 0 to 3)
         let adoc = &welt.auto;
-        let aimp = render3d::gltf::upload_with(&mut r, adoc, None, &mut |k, farbe| welt.bild("auto", k, farbe)).map_err(|x| e("Auto", x))?;
+        let aimp = if schlank { render3d::gltf::Imported::default() } else { render3d::gltf::upload_with(&mut r, adoc, None, &mut |k, farbe| welt.bild("auto", k, farbe)).map_err(|x| e("Auto", x))? };
+        crate::ledger::posten(&r, "Figuren, Wagen");
         let dreh = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
         let koerper = auto_koerper();
         let mut auto = Vec::new();
@@ -1172,10 +1215,18 @@ impl Szene {
         // (only where the town's life is: the quarter of the tests starts without loading them)
         let verkehr = if !heide && welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
         let stadtleute = if !heide && welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_leute::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
-        let bank = crate::bild_bank::Teile::neu(&mut r, &mut s, &welt)?;
+        crate::ledger::posten(&r, "Verkehr, Leute");
+        let bank = if schlank { None } else { crate::bild_bank::Teile::neu(&mut r, &mut s, &welt)? };
+        crate::ledger::posten(&r, "Werkbank");
         // (the training area's vehicles, then its ground: nothing of them is in the town)
         let (panzer, munster) = match &self.gelaende {
-            Some(g) => (Some(crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt, g, q.smoke.as_ref())?), Some(crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?)),
+            Some(g) => {
+                let panzer = crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt, g, q.smoke.as_ref())?;
+                crate::ledger::posten(&r, "Fahrzeuge");
+                let munster = crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?;
+                crate::ledger::posten(&r, "Übungsplatz");
+                (Some(panzer), Some(munster))
+            }
             None => (None, None),
         };
         // (engine wave 1) smoke and dust where the town's life is
@@ -1233,7 +1284,11 @@ impl Szene {
                 c.horizont.set_at_once(NAH_TAUSCH * nah_faktor() * nah);
                 let f = c.fern.update(&st.fern, &mut g.r, &mut g.s)?;
                 c.horizont.before(&mut c.nah, &st.nah, &c.fern, &st.fern, &auge, sofort || self.eilig);
-                let k = c.nah.update(&st.nah, &mut g.r, &mut g.s)?;
+                // ((L1) the stress test: the near pieces' meshes denser, game2 --dreiecke-mal N: 4^N times their triangles)
+                g.r.set_mesh_stress(dreiecke_mal());
+                let k = c.nah.update(&st.nah, &mut g.r, &mut g.s);
+                g.r.set_mesh_stress(0);
+                let k = k?;
                 c.horizont.after(&c.nah, &mut c.fern, &mut g.r, &mut g.s)?;
                 for x in [f, k] {
                     summe = (summe.0 + x.textures_up, summe.1 + x.cells_up, summe.2 + x.triangles_up);
@@ -1427,12 +1482,15 @@ impl Szene {
         }
         if let Some(p) = g.panzer.as_mut() {
             p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer, self.bild.ansicht.eye)?;
+            // ((L1) --mip-strom: the vehicles' textures as large as they are seen)
+            let (sn, cs) = physics::math::sincos(0.5 * self.bild.fov);
+            p.mip_strom(&mut g.r, &leben.gefecht, self.bild.ansicht.eye, 0.5 * h as f64 * cs / sn.max(1e-6))?;
         }
         if let Some(r) = g.stadtrauch.as_mut() {
             r.setzen(&mut g.s, leben.takt, self.bild.ansicht.eye, &leben.verkehr.wagen, &self.bild.auto)?;
         }
         if let Some(m) = g.munster.as_mut() {
-            m.setzen(&mut g.s, &leben.munster, self.bild.ansicht.eye)?;
+            m.setzen(&mut g.r, &mut g.s, &leben.munster, self.bild.ansicht.eye)?;
             m.spuren(&mut g.s, &leben.gefecht)?;
         }
         if let Some(b) = g.bank.as_mut() {
@@ -1454,7 +1512,9 @@ impl Szene {
         if let Some(m) = g.munster.as_mut() {
             m.boden(&mut g.s)?;
         }
+        let t = plat::time_us();
         g.s.prepare(&mut g.r)?;
+        self.stats.r3d_us = plat::time_us() - t;
         self.stats.frames += 1;
         Ok(())
     }
@@ -1525,6 +1585,26 @@ impl Szene {
         let (Some(st), Some(b)) = (self.strom.as_ref(), self.gpu.as_ref().and_then(|g| g.stadt.as_ref())) else { return f64::INFINITY };
         let weit = b.nah.pack().cells.iter().filter(|c| b.nah.instances(c.id).is_empty()).map(|c| st.nah.distance_sq(c.id, fokus)).fold(f64::INFINITY, f64::min);
         physics::math::sqrt(weit)
+    }
+
+    /// (L1, game2 --bench --speicher-zeilen) per world (near, far, collision) the decoded cells the streamer holds (ready or live) and
+    /// the bytes they keep in memory; the posts the next frames still have to do near and far
+    pub fn zellen_speicher(&self) -> ([(u32, u64); 3], (usize, usize)) {
+        let mut out = [(0u32, 0u64); 3];
+        if let (Some(st), Some(w)) = (self.strom.as_ref(), self.welt.as_ref()) {
+            for (k, (s, p)) in [(&st.nah, &w.nah), (&st.fern, &w.fern), (&st.koll, &w.koll)].into_iter().enumerate() {
+                for c in p.cells.iter().filter_map(|c| s.cell(c.id)) {
+                    out[k].0 += 1;
+                    out[k].1 += c.memory_bytes() as u64;
+                }
+            }
+        }
+        (out, (self.offen_nah.len(), self.offen_fern.len()))
+    }
+
+    /// (L1) the vehicles' streamed textures (bild_panzer::Teile::mip_stand); None without --mip-strom
+    pub fn mip_stand(&self) -> Option<[u64; 8]> {
+        self.gpu.as_ref().and_then(|g| g.panzer.as_ref()).and_then(|p| p.mip_stand())
     }
 
     /// (S35) the texture arrays: texels a side, sRGB, in use, layers, bytes

@@ -437,7 +437,7 @@ In den Büffel steigen	Get into the Büffel
 Bradley	Bradley
 In den Bradley steigen	Get into the Bradley
 Bild auf, Bild ab: anderes Fahrzeug	Page Up, Page Down: another vehicle
-Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.	Page Down: straight into a vehicle, again: into the next one.  Or walk there and get in with E.
+Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte.	Page Down: straight into a vehicle, again: into the next one.  Or walk there and get in with E.  M: map.
 T-64BV	T-64BV
 In den T-64BV steigen	Get into the T-64BV
 Leguan	Leguan
@@ -510,3 +510,64 @@ Maus hoch: abheben	Mouse up: take off
 V: Bremsschirm  ·  Leertaste: bremsen	V: braking parachute  ·  Space: brake
 W: Schub  ·  A D oder Maus: lenken  ·  die Startbahn liegt im Westen	W: thrust  ·  A D or mouse: steer  ·  the runway lies to the west
 Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  linke Maustaste: Feuer  ·  rechte: umsehen  ·  T: Fahrwerk, Haube  ·  B: Anflughilfe  ·  V: Bremsschirm  ·  E: aussteigen	Mouse: where it flies  ·  W S: thrust  ·  A D: roll  ·  Space: brake  ·  left mouse button: fire  ·  right: look round  ·  T: gear, canopy  ·  B: landing aid  ·  V: braking parachute  ·  E: get out
+Militär	Military
+Militär-Menü	Military menu
+Ausrüstung, Karte und Standort wählen, dann Starten.	Choose equipment, map and place, then start.
+Ausrüstung	Equipment
+Hauptwaffe	Main weapon
+Zweitwaffe	Second weapon
+keine	none
+Tragen und Schießen zu Fuß kommen mit der nächsten Welle. Die Wahl wird gespeichert.	Carrying and firing on foot come with the next wave. The choice is kept.
+Waffenkammer	Armoury
+Karte	Map
+Lüneburger Heide  ·  2,5 × 2,5 km	Lüneburg Heath  ·  2.5 × 2.5 km
+Die Karte wird gezeichnet …	Drawing the map …
+Weitere Karten folgen.	More maps will follow.
+Standort	Place
+Kasernenhof	Barracks yard
+Flugplatz	Airfield
+Hubschrauberlandeplatz	Helipad
+Waldrand	Forest edge
+Im Fahrzeug	In a vehicle
+Gegenseite	Opposing side
+Bei den Hallen, alle Fahrzeuge in der Nähe	By the halls, every vehicle close by
+Neben dem Eurofighter auf dem Vorfeld	Beside the Eurofighter on the apron
+Zwischen den Hubschraubern	Between the helicopters
+Zu Fuß am Rand eines Kiefernwalds	On foot at the edge of a pine wood
+Gleich in dem Fahrzeug, das unten gewählt ist	Straight in the vehicle chosen below
+Bei den roten Fahrzeugen im Norden: Sie spielen Rot	With the red vehicles in the north: you play red
+Fahrzeug	Vehicle
+Rote Seite	Red side
+Blaue Seite	Blue side
+Sie spielen Rot: Die Karte zeigt nur Rot, Bild auf und ab bleiben bei Rot.	You play red: the map shows only red, Page Up and Down stay with red.
+Sie spielen Blau: Die Karte zeigt nur Blau.	You play blue: the map shows only blue.
+Zurück	Back
+Starten	Start
+{} und {}  ·  Munster  ·  {}	{} and {}  ·  Munster  ·  {}
+Tab, Pfeile, Enter  ·  Pad: Kreuz, A, B  ·  Esc: zurück	Tab, arrows, Enter  ·  Pad: cross, A, B  ·  Esc: back
+Das Gefecht beginnt: Die anderen kommen von Süden.	The fight begins: the others come from the south.
+Planquadrat {}	Grid square {}
+Kaserne	Barracks
+Heliport	Heliport
+Panzergelände	Driving ground
+Furt	Ford
+Panzergraben	Anti-tank ditch
+Übungsdorf	Training village
+Höhenzug	Ridge
+Ziel	Target
+Sammelpunkt	Rally point
+Gefahr	Danger
+Wegpunkt	Waypoint
+Marke:	Marker:
+M  Schließen	M  Close
+Klick: Marke setzen  ·  Rechtsklick: entfernen  ·  Ziehen: verschieben  ·  Rad oder + und -: Zoom	Click: set a marker  ·  right click: remove  ·  drag: move  ·  wheel or + and -: zoom
+M: Karte	M: map
+Sturmgewehr	Assault rifle
+Kurzwaffe der Besatzungen	Crews' personal weapon
+Maschinengewehr	Machine gun
+Präzisionsgewehr	Marksman rifle
+40-mm-Granatwerfer	40 mm grenade launcher
+Panzerabwehr	Anti-tank
+Schulter-Flugabwehr	Shoulder-fired air defence
+Geschoss	projectile
+Flugkörper	missile

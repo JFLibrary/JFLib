@@ -1,7 +1,9 @@
 #!args --welt build/game2-stadt
 #!timeout 600
 # (Munster) from vehicle to vehicle with one key on the training area
-click "Truppenübungsplatz Munster"
+click "Militär"
+wait 300
+click "Starten"
 wait 8000
 shot build/w_start.png
 key pgdn

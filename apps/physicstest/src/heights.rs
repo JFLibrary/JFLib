@@ -141,6 +141,7 @@ pub fn tests(c: &mut Ctx) {
     against_refs(c);
     changed(c);
     moving(c);
+    dragged(c);
     live(c);
     border(c);
     weight(c);
@@ -380,6 +381,54 @@ impl Scene {
 
 /// bodies, cars and figures step to the same bits on the field and on the mesh of its triangles; as the land changes under
 /// them, a copy of the simulation steps on to the same bits
+/// (2026-12-18, game2: "with the vehicles one gets stuck") a hull dragged nose down over land at 1 m that is level but for low
+/// humps (every third sample of every third row raised a little, so its edges bend more than the threshold), the field and the
+/// mesh of its triangles.  Its sides slope at 45 degrees, as a vehicle's do, so a real contact's normal is at most 45 degrees
+/// off up; one along the ground is a ghost (a corner resting on one triangle and grazing the corner of the next got a sideways
+/// normal from that one alone, and the hull stopped as at a wall).  The ghosts that are left lean back less than that and
+/// brake: before the internal edges went the hull got 10 to 16 m in 6 s, after them 12 to 25, so the mean of all rounds must
+/// be over 18 m
+fn dragged(c: &mut Ctx) {
+    let mut rng = Rng::new(2026);
+    let mut wege: Vec<f64> = Vec::new();
+    for round in 0..c.n(8).max(4) {
+        let n = 64;
+        let hoch = rng.range(0.08, 0.16);
+        let h: Vec<f32> = (0..n * n).map(|k| if (k % n) % 3 == 1 && (k / n) % 3 == 1 { hoch as f32 } else { 0.0 }).collect();
+        let land = Land { nx: n, nz: n, s: 1.0, h };
+        for (form, ground) in [("field", land.field()), ("mesh", land.mesh())] {
+            let mut sim = Simulation::new();
+            let Ok(_) = sim.add(RigidBody::fixed(Shape::mesh(ground), Iso::IDENTITY)) else { continue };
+            let (x0, z0) = (20.0 + (round % 3) as f64 * 9.0, 8.0);
+            let gier = rng.range(-0.4, 0.4);
+            let rot = Quat::from_axis_angle(Vec3::Y, gier).mul(Quat::from_axis_angle(Vec3::X, rng.range(0.02, 0.08)));
+            let start = Vec3::new(x0, 0.6 + hoch, z0);
+            let m = 20_000.0;
+            let ecken: Vec<Vec3> = (0..8).map(|k| { let (x, z) = if k & 4 == 0 { (1.5, 3.0) } else { (0.7, 2.2) }; Vec3::new(if k & 1 == 0 { x } else { -x }, if k & 4 == 0 { 0.4 } else { -0.4 }, if k & 2 == 0 { z } else { -z }) }).collect();
+            let Ok(form_rumpf) = Shape::hull_from_points(&ecken) else { continue };
+            let Ok(hull) = sim.add(RigidBody::dynamic(form_rumpf, Iso::new(start, rot)).with_mass(physics::MassProps::new(m, Vec3::ZERO, physics::Mat3::diagonal(Vec3::new(m * 3.1, m * 3.6, m * 0.9)))).with_friction(0.35)) else { continue };
+            let (mut sideways, mut at) = (0usize, 0usize);
+            for t in 0..360 {
+                let p = sim.iso(hull).map_or(start, |i| i.pos);
+                sim.apply_force(hull, Quat::from_axis_angle(Vec3::Y, gier).rotate(Vec3::Z) * (0.6 * m * 9.81), p);
+                sim.step(DT);
+                for mf in sim.manifolds().filter(|mf| (mf.a == hull || mf.b == hull) && mf.count > 0) {
+                    if mf.normal.y.abs() < 0.5 {
+                        sideways += 1;
+                        at = t;
+                    }
+                }
+            }
+            let weit = sim.iso(hull).map_or(0.0, |i| (i.pos - start).length());
+            c.check(sideways == 0, || format!("round {round} ({form}, humps of {hoch:.2} m): {sideways} manifolds along the ground, the last at step {at}"));
+            wege.push(weit);
+        }
+    }
+    let mittel = wege.iter().sum::<f64>() / wege.len().max(1) as f64;
+    out(&format!("  heights: a hull dragged over humps: {mittel:.1} m in 6 s in the mean of {} runs\n", wege.len()));
+    c.check(mittel > 18.0, || format!("the hull dragged over humps got {mittel:.1} m in 6 s in the mean"));
+}
+
 fn moving(c: &mut Ctx) {
     let mut rng = Rng::new(1715);
     for round in 0..c.n(12).max(3) {

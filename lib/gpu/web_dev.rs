@@ -463,6 +463,10 @@ impl Device {
     pub fn memory_reserved(&self) -> u64 {
         self.d.reserved.get()
     }
+    /// (L1) the host-visible part of memory_reserved: the browser keeps its staging to itself: 0
+    pub fn memory_reserved_host(&self) -> u64 {
+        0
+    }
 }
 
 fn split(v: u64) -> (u32, u32) {

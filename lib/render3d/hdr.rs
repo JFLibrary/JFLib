@@ -22,6 +22,8 @@ use core::cell::{Cell, OnceCell};
 
 use gpu::*;
 
+use crate::detail::{M_AO, M_BLEND, M_BLOOM, M_COMPOSE, M_CULL_LATE, M_EXPOSURE, M_LAST, M_OUTLINE, M_P1_IMPOSTORS, M_P1_LISTS, M_P1_REST, M_P1_TERRAIN, M_P2_LISTS, M_P2_REST,
+                    M_PLANTS_DRAW, M_PLANTS_PLACE, M_PYRAMID, M_SKY, M_SMOKE, M_SPARKS, M_TEMPORAL};
 use crate::look::{self, EXPO_BYTES, HDR_BYTES, Modules, Variant};
 use crate::scene::{Particles, ViewLists};
 use crate::{BLEND_HEAD, DRAW_BYTES, Renderer, Scene};
@@ -355,6 +357,8 @@ pub(crate) struct Ctx<'a> {
     pub ts: Option<&'a Timestamps>,
     pub base: u32,
     pub now: u64,
+    /// (L1) the finer marks of Scene::set_pass_detail
+    pub marks: crate::detail::Marks<'a>,
 }
 
 impl Renderer {
@@ -426,6 +430,7 @@ impl Renderer {
         let ts = c.ts;
         let base = c.base;
         let depth = c.depth;
+        let mut mk = c.marks;
         let pyramid = c.pyramid;
         let outline = c.outline.is_some();
         // (passes over the opaque image before the blended instances: those then have a pass of their own)
@@ -433,6 +438,7 @@ impl Renderer {
         if let Some((_, d, _)) = air {
             self.air_sky(e, s, d);
         }
+        mk.at(e, M_SKY);
         let full = |view: &'a TextureView, clear: [f32; 4], first: bool, last: bool, after_last: Layout| ColorAttachment {
             view,
             load: if first { Load::Clear } else { Load::Keep },
@@ -472,13 +478,16 @@ impl Renderer {
         let (att, n) = ops(0);
         e.begin_render(&RenderPassDesc { color: &att[..n], depth: Some(dat(0)) });
         self.draw_lists(e, s, &s.view, false);
+        mk.at(e, M_P1_LISTS);
         // (GAME2 wave 4b) impostors with look.wgsl's pipeline of this variant
         if let Some(ip) = self.look.pipes(v).and_then(|p| p.impostor.as_ref()) {
             self.draw_impostors(e, s, &s.view, ip, true);
         }
+        mk.at(e, M_P1_IMPOSTORS);
         if let Some(t) = &s.terrain {
             t.draw(e, self, 0, false);
         }
+        mk.at(e, M_P1_TERRAIN);
         if let Some(vm) = c.vm {
             self.draw_lists(e, s, vm, true);
         }
@@ -490,6 +499,7 @@ impl Renderer {
         if let Some(ts) = ts {
             e.timestamp(ts, base + 11);
         }
+        mk.at(e, M_P1_REST);
         let f = &s.frames[s.slot];
         let lists = s.lists.len() as u64;
         if let Some(py) = pyramid {
@@ -497,6 +507,7 @@ impl Renderer {
             if let Some(ts) = ts {
                 e.timestamp(ts, base + 12);
             }
+            mk.at(e, M_PYRAMID);
             // phase 2 (as record): every instance in the view against the pyramid, the blended instances sorted
             let n_slots = s.slots.len() as u32;
             self.cull(e, s, &s.late, &self.cull_late, &[n_slots, 0, py.w, py.h, py.levels], Some(&py.read));
@@ -506,6 +517,7 @@ impl Renderer {
             if let Some(ts) = ts {
                 e.timestamp(ts, base + 13);
             }
+            mk.at(e, M_CULL_LATE);
             e.barrier(Access::COMPUTE_WRITE, Access::INDIRECT | Access::GRAPHICS_READ | Access::COPY_READ);
             if let (true, Some(rb)) = (s.stats_on, &f.readback) {
                 e.copy_buffer(&s.late.draws, 0, rb, (rb.size() - BLEND_HEAD) / 2, lists * DRAW_BYTES);
@@ -516,6 +528,7 @@ impl Renderer {
             let (att, n) = ops(1);
             e.begin_render(&RenderPassDesc { color: &att[..n], depth: Some(dat(1)) });
             self.draw_lists(e, s, &s.late, false);
+            mk.at(e, M_P2_LISTS);
             if let Some(ip) = self.look.pipes(v).and_then(|p| p.impostor.as_ref()) {
                 self.draw_impostors(e, s, &s.late, ip, true);
             }
@@ -528,12 +541,14 @@ impl Renderer {
             e.timestamp(ts, base + 12);
             e.timestamp(ts, base + 13);
         }
+        mk.at(e, M_P2_REST);
         // (GAME2 engine wave 1) the plants: placed against this frame's pyramid, drawn into the same images, their motion into the
         // anti-aliasing's
         self.plant_stamp(e, ts, base, 0);
         if plants {
             self.plant_place_now(e, s, pyramid);
             self.plant_stamp(e, ts, base, 1);
+            mk.at(e, M_PLANTS_PLACE);
             let (att, n) = ops(n_ops - 1);
             let moved = temporal.map(|t| t.motion_target());
             let m = moved.unwrap_or(att[0]);
@@ -545,9 +560,10 @@ impl Renderer {
             self.plant_stamp(e, ts, base, 1);
         }
         self.plant_stamp(e, ts, base, 2);
+        mk.at(e, M_PLANTS_DRAW);
         // (Split) the occlusion, its blur, the composition into the scene's image
         if let Some(a) = ao {
-            let mut pass = |t: &'a Texture, pipe: &'a RenderPipeline, g: &'a BindGroup, more: Option<&'a BindGroup>, after: Layout| {
+            let pass = |e: &mut CommandEncoder<'a>, t: &'a Texture, pipe: &'a RenderPipeline, g: &'a BindGroup, more: Option<&'a BindGroup>, after: Layout| {
                 e.begin_render(&RenderPassDesc { color: &[ColorAttachment { view: t.view(), load: Load::Discard, clear: [0.0; 4], store: true, before: Layout::Undefined, after }],
                                                  depth: None });
                 e.set_render_pipeline(pipe);
@@ -558,12 +574,13 @@ impl Renderer {
                 e.draw(3, 1, 0, 0);
                 e.end_render();
             };
-            pass(&a.raw, &p.ao, &a.g_ao, None, Layout::Sampled);
-            pass(&a.blur, &p.ao_blur, &a.g_blur, None, Layout::Sampled);
+            pass(e, &a.raw, &p.ao, &a.g_ao, None, Layout::Sampled);
+            pass(e, &a.blur, &p.ao_blur, &a.g_blur, None, Layout::Sampled);
+            mk.at(e, M_AO);
             // (engine wave 1: the composition and the air in one)
             match air {
-                Some((ap, _, g)) => pass(comp, &ap.compose, &a.g_compose, Some(g), Layout::ColorTarget),
-                None => pass(comp, &p.compose, &a.g_compose, None, Layout::ColorTarget),
+                Some((ap, _, g)) => pass(e, comp, &ap.compose, &a.g_compose, Some(g), Layout::ColorTarget),
+                None => pass(e, comp, &p.compose, &a.g_compose, None, Layout::ColorTarget),
             }
         }
         // (engine wave 1) without the occlusion the air over the scene's image, blended
@@ -575,6 +592,7 @@ impl Renderer {
             e.draw(3, 1, 0, 0);
             e.end_render();
         }
+        mk.at(e, M_COMPOSE);
         // the outline over the opaque image, then the blended instances and the particles (the depth buffer back for their test)
         let k_after = n_ops;
         if let Some(g) = c.outline {
@@ -587,6 +605,7 @@ impl Renderer {
             e.draw(3, 1, 0, 0);
             e.end_render();
         }
+        mk.at(e, M_OUTLINE);
         if split || over || plants {
             let at = ColorAttachment { view: comp.view(), load: Load::Keep, clear: [0.0; 4], store: true, before: Layout::ColorTarget, after: Layout::Sampled };
             e.begin_render(&RenderPassDesc { color: &[at], depth: Some(dat(k_after)) });
@@ -594,6 +613,7 @@ impl Renderer {
             self.draw_particles(e, s, c.parts);
             e.end_render();
         }
+        mk.at(e, M_BLEND);
         // (engine wave 1) the smoke over the finished image, before the anti-aliasing over time: where something stands before it the edge
         // settles like every other; its motion goes along
         let over = || ColorAttachment { view: comp.view(), load: Load::Keep, clear: [0.0; 4], store: true, before: Layout::Sampled, after: Layout::Sampled };
@@ -603,10 +623,12 @@ impl Renderer {
             self.smoke_over(e, n, true);
             e.end_render();
         }
+        mk.at(e, M_SMOKE);
         // (GAME2 wave 5) the anti-aliasing over time: the scene's image replaced by its mean with the frames before
         if let Some(set) = temporal {
             self.temporal_passes(e, s, set, comp, fg, c.smoke.as_ref(), plants)?;
         }
+        mk.at(e, M_TEMPORAL);
         // (engine wave 1) sparks after it: they cross the picture in a few frames, the mean over time would swallow them
         if let Some(n) = c.smoke.as_ref().filter(|n| n.streaks()) {
             e.begin_render(&RenderPassDesc { color: &[over()], depth: None });
@@ -617,6 +639,7 @@ impl Renderer {
             e.begin_render(&RenderPassDesc { color: &[], depth: Some(dat(n_depth - 1)) });
             e.end_render();
         }
+        mk.at(e, M_SPARKS);
         // the automatic exposure: the histogram of the scene's image, then the exposure (before the passes that read it)
         if s.look.auto.is_some() {
             let (w, h) = node.size();
@@ -631,6 +654,7 @@ impl Renderer {
             e.dispatch(1, 1, 1);
             e.barrier(Access::COMPUTE_WRITE, Access::GRAPHICS_READ);
         }
+        mk.at(e, M_EXPOSURE);
         // the bloom: down from the scene's image, back up
         if let (Some((b, n)), Some(ups)) = (bloom, up_groups) {
             let mut pass = |t: &'a Texture, pipe: &'a RenderPipeline, g: &'a BindGroup, with_frag: bool| {
@@ -652,6 +676,7 @@ impl Renderer {
                 pass(&b.u[k - 1], &p.up, &ups[i], false);
             }
         }
+        mk.at(e, M_BLOOM);
         // the last pass: exposure, bloom, tone mapper, grading, sRGB; into FXAA's image or the target (every pixel)
         let out = match c.image {
             Some(im) => ColorAttachment { view: im.tex.view(), load: Load::Discard, clear: c.clear, store: true, before: Layout::Undefined, after: Layout::Sampled },
@@ -674,6 +699,8 @@ impl Renderer {
         if let Some(ts) = ts {
             e.timestamp(ts, base + 14);
         }
+        mk.at(e, M_LAST);
+        mk.end(e);
         if s.stats_on {
             e.barrier(Access::COPY_WRITE, Access::HOST_READ);
         }

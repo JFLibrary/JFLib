@@ -4,7 +4,8 @@
 //              colours and parts of), its speed, the side it keeps to, its home.  All of it follows from its number
 //   Passant    what it does now (Tun), where it is, its way (wege.rs: the ways one after the other) and how far along
 //   Passanten  everybody.  A tick: the traffic and the player are looked at, everybody near the focus decides (every fourth
-//              tick, in turns), moves, makes room; everybody else goes along its way (every eighth tick).  Who arrives does
+//              tick, in turns), moves, makes room; everybody else goes along its way at its own pace without looking at anybody
+//              (every tick: nobody is slower far away; it chooses where to go next every eighth tick).  Who arrives does
 //              what one does there (goes in, looks into a window, talks, sits, waits), then chooses where to go next: by the
 //              phase of the day (phase, set from outside: the window's morning or evening, later the story), what it is, and
 //              how near it is; the market draws most
@@ -44,13 +45,15 @@ use crate::umfeld::{self, Absicht, Dauerlaut, DauerArt, Hindernis, Laut, LautArt
 use crate::wege::{ENG, Netz, Schritt, Suche, Zielart, AUF_FAHRBAHN, AUF_FAHRWEG, LEIB};
 use crate::welt::EBENE_LEUTE;
 
-/// how many live in the town
-pub const ZAHL: usize = 900;
+/// how many live in the town (unless the window says otherwise: Passanten::mit_zahl).  (g2fix, 18 Dec) 450 instead of 900: the user
+/// found the town too full
+pub const ZAHL: usize = 450;
 /// two people's middles are at least this far apart (closer only for a moment in a crush: GEDRAENGE)
 pub const ABSTAND: f64 = 0.52;
 pub const GEDRAENGE: f64 = 0.42;
 pub const QUETSCHE: f64 = 0.34;
-/// a person near the focus decides every so many ticks, one far away moves every so many
+/// a person near the focus decides every so many ticks; one far away goes on every tick, but chooses where to go next only every so
+/// many (fern)
 const DENKEN: u64 = 4;
 const FERN: u64 = 8;
 /// the way out of a door and into it (ticks)
@@ -270,6 +273,10 @@ pub struct Passanten {
     dinge: Vec<(u32, Entity)>,
     /// the near ones by x (made anew each tick)
     reihe: Vec<(f64, u32)>,
+    /// per way the least room beside its middle (a far one keeps to its side by it: am_weg)
+    enge: Vec<f64>,
+    /// how many live in the town (the market draws by it)
+    zahl: usize,
     laute: Vec<Laut>,
     /// the tick (what benutzen needs)
     takt: u64,
@@ -468,7 +475,8 @@ impl Passanten {
             .fold(None, |m: Option<Vec3>, p| if m.is_none_or(|q| (p - start).length_sq() < (q - start).length_sq()) { Some(p) } else { m })
             .map_or(start, |p| Vec3::new(0.5 * (p.x + start.x), 0.0, 0.5 * (p.z + start.z)));
         let belegt = alloc::vec![0; netz.ziele.len()];
-        let mut p = Passanten { nach_art, belegt, netz, phase, markt, ..Passanten::default() };
+        let enge = netz.kanten.iter().map(|k| netz.punkte[k.von as usize..k.bis as usize].iter().fold(f64::INFINITY, |a, q| a.min(q.frei))).collect();
+        let mut p = Passanten { nach_art, belegt, netz, phase, markt, enge, zahl, ..Passanten::default() };
         if p.netz.ziele.is_empty() {
             return p;
         }
@@ -521,8 +529,9 @@ impl Passanten {
                     // (on its way from there to somewhere else, anywhere along it: the way is found in the first ticks, geht_los)
                     m.tun = Tun::Los;
                     m.fest = 1 + (wuerfel(&mut z) % 1000) as u16;
-                    // (who begins in sight: at once, or many would stand at one door for a moment)
-                    if (m.ort - start).length_sq() < (VOLL + 30.0) * (VOLL + 30.0) {
+                    // (who begins where the window draws people: at once, or many would stand at one door for a moment and then be
+                    // somewhere along their way)
+                    if (m.ort - start).length_sq() < (VOLL + 70.0) * (VOLL + 70.0) {
                         m.zufall = z;
                         p.geht_los(&mut m);
                         z = m.zufall;
@@ -534,6 +543,13 @@ impl Passanten {
             p.leute.push(m);
         }
         p
+    }
+
+    /// (g2fix) so many people of the town over its ways, beginning around the start (Teil::neu: ZAHL)
+    pub fn mit_zahl(orte: &Orte, zahl: usize) -> Passanten {
+        // (the file is built in and checked by the group passanten: ways that could not be read would be a town without people)
+        let netz = Netz::eingebaut().unwrap_or_default();
+        Passanten::mit_netz(Arc::new(netz), zahl, orte.start.ort, Phase::Morgen)
     }
 
     /// the places people stand at that lie where something drives: nobody goes there any more (Leben::neu)
@@ -579,7 +595,8 @@ impl Passanten {
     fn aufsuchen(&mut self, m: &mut Passant, von: Option<Vec3>) {
         let g = lust(m.wer.art, self.phase);
         // (the market fills to what the phase asks for: the fuller, the less it draws)
-        let soll = match self.phase { Phase::Morgen => 105.0, Phase::Mittag => 70.0, Phase::Nachmittag => 90.0, Phase::Abend => 60.0 };
+        // (for 900 people: the market's share stays when there are more or fewer)
+        let soll = match self.phase { Phase::Morgen => 105.0, Phase::Mittag => 70.0, Phase::Nachmittag => 90.0, Phase::Abend => 60.0 } * (self.zahl.max(1) as f64 / 900.0);
         let voll = (1.5 - self.am_markt as f64 / soll).clamp(0.06, 1.0);
         let summe: f64 = g.iter().zip(&self.nach_art).filter(|(_, v)| !v.is_empty()).map(|(g, _)| g).sum();
         let mut best: Option<(f64, u16, u8)> = None;
@@ -1517,60 +1534,141 @@ impl Passanten {
         m.ort = q;
     }
 
-    /// one far from the focus goes `dt` seconds along its way
-    fn fern(&mut self, m: &mut Passant, takt: u64, dt: f64) {
-        if m.tun == Tun::Ab {
-            m.tun = Tun::Geht;
+    /// m goes `weit` metres along its ways (m.k, m.s); true: it is at the end of the last, its place's own spot of the way
+    fn entlang(&self, m: &mut Passant, weit: f64) -> bool {
+        let mut rest = weit;
+        loop {
+            let Some(st) = m.route.get(m.k as usize).copied() else { return true };
+            let letzter = m.k as usize + 1 == m.route.len();
+            let l = self.netz.kanten[st.kante as usize].laenge;
+            let ende = if letzter { self.netz.ziele[m.ziel as usize].s } else if st.vor { l } else { 0.0 };
+            let bis = if st.vor { ende - m.s } else { m.s - ende };
+            if rest < bis {
+                m.s += if st.vor { rest } else { -rest };
+                return false;
+            }
+            if letzter {
+                m.s = ende;
+                return true;
+            }
+            rest -= bis.max(0.0);
+            m.k += 1;
+            let n = m.route[m.k as usize];
+            let e = &self.netz.kanten[n.kante as usize];
+            (m.s, m.punkt) = if n.vor { (0.0, e.von) } else { (e.laenge, e.bis - 2) };
         }
+    }
+
+    /// how far from the middle of a way a far one keeps: on its side as a near one does on a pavement (voraus_auf), but as far
+    /// along the whole way as its narrowest place allows (the room beside a way changes from point to point, and one who looks at
+    /// nobody would go to and fro with it)
+    fn seite_fern(&self, m: &Passant, kante: u16) -> f64 {
+        (0.15 + m.wer.seite * 0.9).min(self.enge.get(kante as usize).copied().unwrap_or(0.0).max(0.0) * 0.85)
+    }
+
+    /// where m walks at m.s on its way (seite_fern), the way's direction there
+    fn am_weg(&self, m: &mut Passant) -> (Vec3, f64, f64) {
+        let Some(st) = m.route.get(m.k as usize).copied() else { return (m.ort, 0.0, 0.0) };
+        let l = self.netz.lage(st.kante, m.s);
+        m.punkt = l.punkt;
+        let vz = if st.vor { 1.0 } else { -1.0 };
+        let quer = self.seite_fern(m, st.kante);
+        (l.ort + Vec3::new(-l.dz * vz * quer, 0.0, l.dx * vz * quer), l.dx * vz, l.dz * vz)
+    }
+
+    /// the point `weit` metres ahead of m.s on its ways where a far one walks (at the end of the last: the place's own spot of the
+    /// way).  It goes toward it at its pace, as a near one goes toward voraus: round a corner in a curve, never back
+    fn voraus_fern(&self, m: &Passant, weit: f64) -> (Vec3, bool) {
+        let n = &self.netz;
+        let (mut k, mut s, mut rest) = (m.k as usize, m.s, weit);
+        loop {
+            let Some(st) = m.route.get(k).copied() else { return (m.ort, true) };
+            let letzter = k + 1 == m.route.len();
+            let l = n.kanten[st.kante as usize].laenge;
+            let ende = if letzter { n.ziele[m.ziel as usize].s } else if st.vor { l } else { 0.0 };
+            let bis = if st.vor { ende - s } else { s - ende };
+            if rest < bis || letzter {
+                let am_ende = rest >= bis;
+                s = if am_ende { ende } else if st.vor { s + rest } else { s - rest };
+                let p = n.lage(st.kante, s);
+                let vz = if st.vor { 1.0 } else { -1.0 };
+                let quer = if am_ende { 0.0 } else { self.seite_fern(m, st.kante) };
+                return (p.ort + Vec3::new(-p.dz * vz * quer, 0.0, p.dx * vz * quer), am_ende);
+            }
+            rest -= bis.max(0.0);
+            k += 1;
+            s = if m.route[k].vor { 0.0 } else { n.kanten[m.route[k].kante as usize].laenge };
+        }
+    }
+
+    /// a far one goes a step toward a point, at most `max` metres; its velocity, its way gone (the window's gait) and where it
+    /// looks follow from the step -> how far it still is from the point
+    fn schritt_zu(m: &mut Passant, ziel: Vec3, max: f64) -> f64 {
+        let (dx, dz) = (ziel.x - m.ort.x, ziel.z - m.ort.z);
+        let d = sqrt(dx * dx + dz * dz);
+        let w = d.min(max);
+        let f = if d > 1e-9 { w / d } else { 0.0 };
+        let (sx, sz) = (dx * f, dz * f);
+        m.ort.x += sx;
+        m.ort.z += sz;
+        m.ort.y += (ziel.y - m.ort.y).clamp(-1.5 * DT, 1.5 * DT);
+        m.v = [sx / DT, sz / DT];
+        m.weg += w;
+        if w > 0.2 * DT {
+            let q = wickeln(atan2(-sx, -sz) - m.gier);
+            m.gier = wickeln(m.gier + q.clamp(-6.0 * DT, 6.0 * DT));
+        }
+        d - w
+    }
+
+    /// one far from the focus, every tick: it goes along its way at its own pace, to its place and back to the way, as a near one
+    /// does, but without looking at anybody (the others, the traffic); what it does next is chosen only every FERN ticks (`jetzt`).
+    /// So nobody is slower or jumps far away: the saving is in the looking and choosing, not in the walking
+    fn fern(&mut self, m: &mut Passant, takt: u64, jetzt: bool) {
+        let tempo = m.wer.tempo;
         match m.tun {
-            Tun::Geht | Tun::Ab => {
-                let mut rest = m.wer.tempo * dt;
-                m.weg += rest;
-                m.v = [0.0; 2];
-                loop {
-                    let Some(st) = m.route.get(m.k as usize).copied() else { break };
-                    let letzter = m.k as usize + 1 == m.route.len();
-                    let l = self.netz.kanten[st.kante as usize].laenge;
-                    let ende = if letzter { self.netz.ziele[m.ziel as usize].s } else if st.vor { l } else { 0.0 };
-                    let bis = if st.vor { ende - m.s } else { m.s - ende };
-                    if rest < bis {
-                        m.s += if st.vor { rest } else { -rest };
-                        break;
-                    }
-                    if letzter {
-                        m.s = ende;
-                        m.tun = Tun::An;
-                        break;
-                    }
-                    rest -= bis.max(0.0);
-                    m.k += 1;
-                    let n = m.route[m.k as usize];
-                    m.s = if n.vor { 0.0 } else { self.netz.kanten[n.kante as usize].laenge };
-                }
-                if let Some(st) = m.route.get(m.k as usize) {
-                    let l = self.netz.lage(st.kante, m.s);
-                    let vz = if st.vor { 1.0 } else { -1.0 };
-                    let quer = if l.frei < 0.1 { 0.0 } else { (0.15 + m.wer.seite * 0.9).min(l.frei * 0.8) };
-                    m.punkt = l.punkt;
-                    m.ort = l.ort + Vec3::new(-l.dz * vz * quer, 0.0, l.dx * vz * quer);
-                    m.gier = atan2(-l.dx * vz, -l.dz * vz);
+            Tun::Geht => {
+                // (m.s goes on at its pace; m goes at its pace toward a point a few steps ahead of it, as a near one does)
+                let mut an = self.entlang(m, tempo * DT);
+                let (ziel, ende) = self.voraus_fern(m, 1.2 + 0.9 * tempo);
+                // (at the end of its way before m.s is: on to its place at once)
+                an |= Passanten::schritt_zu(m, ziel, tempo * DT) < tempo * DT && ende;
+                if an {
+                    m.tun = Tun::An;
                 }
             }
-            Tun::An => {
-                (m.ort, m.gier) = self.am_platz(m);
-                self.angekommen(m, takt);
+            // (from the place it leaves to the way)
+            Tun::Ab => {
+                let z = &self.netz.ziele[m.her as usize];
+                let p = self.netz.lage(z.kante, z.s).ort;
+                if Passanten::schritt_zu(m, p, tempo * DT) < 0.05 {
+                    m.tun = Tun::Geht;
+                }
             }
-            Tun::Los => {
-                self.geht_los(m);
+            Tun::An | Tun::Aus => {
+                let (p, _) = self.am_platz(m);
+                let (dx, dz) = (p.x - m.ort.x, p.z - m.ort.z);
+                let d = sqrt(dx * dx + dz * dz);
+                if Passanten::schritt_zu(m, p, tempo.min(0.35 + 1.6 * d) * DT) < 0.02 {
+                    if m.tun == Tun::Aus {
+                        m.tun = Tun::Los;
+                    } else {
+                        self.angekommen(m, takt);
+                    }
+                }
             }
+            // (it was about to get into a tram: back to its place at the stop)
+            Tun::Ein => m.tun = Tun::An,
             Tun::Steht { .. } => {
-                (m.ort, m.gier) = self.am_platz(m);
-                m.v = [0.0; 2];
+                // (at its place, turned as it stands there: a near one pushed aside when it went far comes back at a walk)
+                let (p, g) = self.am_platz(m);
+                Passanten::schritt_zu(m, p, 0.6 * DT);
+                let q = wickeln(g - m.gier);
+                m.gier = wickeln(m.gier + q.clamp(-3.0 * DT, 3.0 * DT));
             }
-            Tun::Heraus { .. } | Tun::Aus => m.tun = Tun::Los,
-            Tun::Ein => m.tun = Tun::Los,
-            Tun::Hinein { .. } => self.drin(m, takt),
-            Tun::Drin { .. } => {}
+            Tun::Los if jetzt => self.geht_los(m),
+            // (in a house, in its door: the tick's own clock; a way is searched for a few each tick)
+            Tun::Los | Tun::Heraus { .. } | Tun::Hinein { .. } | Tun::Drin { .. } => {}
         }
     }
 
@@ -1666,13 +1764,19 @@ impl Passanten {
                 return;
             }
         }
-        m.tun = if m.nah && m.fest == 0 { Tun::Ab } else { Tun::Geht };
+        m.tun = if m.fest == 0 { Tun::Ab } else { Tun::Geht };
         if m.fest > 0 {
             let l: f64 = m.route.iter().map(|s| self.netz.kanten[s.kante as usize].laenge).sum();
             let f = m.fest as f64 / 1000.0;
-            m.fest = 0;
-            let t = l * f / m.wer.tempo;
-            self.fern(m, 0, t);
+            if self.entlang(m, l * f) {
+                m.tun = Tun::An;
+            }
+            let (p, dx, dz) = self.am_weg(m);
+            m.ort = p;
+            if dx * dx + dz * dz > 0.25 {
+                m.gier = atan2(-dx, -dz);
+            }
+            m.v = [dx * m.wer.tempo, dz * m.wer.tempo];
         }
         m.fest = 0;
     }
@@ -1882,9 +1986,7 @@ impl Teil for Passanten {
     type Stand = Stand;
 
     fn neu(orte: &Orte, _h: &mut Hand<'_>) -> Passanten {
-        // (the file is built in and checked by the group passanten: ways that could not be read would be a town without people)
-        let netz = Netz::eingebaut().unwrap_or_default();
-        Passanten::mit_netz(Arc::new(netz), ZAHL, orte.start.ort, Phase::Morgen)
+        Passanten::mit_zahl(orte, ZAHL)
     }
 
     fn tick(&mut self, u: &Umfeld<'_>, h: &mut Hand<'_>) {
@@ -1923,7 +2025,12 @@ impl Teil for Passanten {
                 nah = !u.absichten.iter().any(im) && !g.iter().any(|x| x.zeigt && x.nahe(m.ort, 0.3) && x.abstand(m.ort) < 0.3);
             }
             if m.nah != nah {
-                (m.nah, m.v, m.soll, m.durch, m.bedraengt, m.wartet) = (nah, [0.0; 2], [0.0; 2], false, 0, 0);
+                // (on at the pace it had: who comes near decides within DENKEN ticks, until then it goes on; its way's nearest point
+                // is searched from where it is along it)
+                (m.nah, m.soll, m.durch, m.bedraengt, m.wartet) = (nah, m.v, false, 0, 0);
+                if let Some(st) = m.route.get(m.k as usize).filter(|_| nah) {
+                    m.punkt = self.netz.lage(st.kante, m.s).punkt;
+                }
             }
             match m.tun {
                 Tun::Drin { bis } if u.takt >= bis && m.faehrt => {
@@ -1968,8 +2075,8 @@ impl Teil for Passanten {
             if nah && !matches!(m.tun, Tun::Drin { .. } | Tun::Heraus { .. } | Tun::Hinein { .. }) {
                 self.reihe.push((m.ort.x, i as u32));
             }
-            if !nah && (u.takt + i as u64) % FERN == 0 {
-                self.fern(m, u.takt, DT * FERN as f64);
+            if !nah {
+                self.fern(m, u.takt, (u.takt + i as u64) % FERN == 0);
             }
         }
         self.reihe.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
@@ -2363,6 +2470,8 @@ impl Teil for Passanten {
             leute.push(m);
         }
         self.reihe.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        // (a save keeps its people, as many as there were)
+        self.zahl = leute.len();
         self.leute = leute;
         for i in st.koerper {
             self.koerper_dazu(i as u32, h);

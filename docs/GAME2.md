@@ -47,6 +47,7 @@ Vom Nutzer am 05.12.2026:
 | S34 | (15.12.2026, vor Welle 5, Teil 2) **Der Umriss der Geschichte** in sechs Kapiteln, wie unter [Geschichte](#die-geschichte-in-kapiteln-s34) beschrieben; zwei bis drei Stunden Spielzeit; keine Musik, nur die Klänge der Stadt. |
 | S35 | (15.12.2026, nach dem ersten Spielen der ganzen Stadt) Die Stadt wird **erst beim Start eines Spiels geladen**, hinter einem Ladebildschirm; die Figur **springt**. Speicher und GPU-Last sind für dieses Bild viel zu hoch: **Das Laden und Zeichnen der Welt wird grundlegend neu gebaut**, nicht nachgebessert, zusammen mit einem ruhigen Bild (kein Flimmern) und Straßen, deren Pflaster der Richtung der Straße folgt. Diese Grundlagenrunde kommt vor Teil 2 von Welle 5. |
 | S36 | (15.12.2026, ändert S20) **Die Sicht folgt der Maus.** Das Spiel fängt den Zeiger, solange gespielt wird; in jedem Menü, im Gespräch und an der Werkbank ist er frei. Esc und ein Wechsel des Fensters geben ihn sofort frei, das Spiel macht dann Pause. Wie schnell die Sicht folgt, steht im Pausenmenü. Läufe der Tests fangen nie den echten Zeiger. |
+| S37 | (18.12.2026, nach dem zweiten Spielen) **450 Leute** statt 900 und **30 Fahrzeuge am Tag, 14 am Abend** statt 18 und 8 bleiben der Standard; die Mischung der Fahrzeuge bleibt (von zehn zwei Tourenwagen, ein Lieferwagen, drei Droschken, vier Karren). Zum Ausprobieren `--leute N`, `--autos N[,M]`. Vor jedem neuen Inhalt kommen erst die Fehler und dann die Leistung der Engine (Forschungswelle L1). |
 
 ## Inhalt
 
@@ -3298,7 +3299,7 @@ origin/main 318dc7681: die Umgebung in WSL; render2d ist in diesem Zweig nicht a
 ## Der Übungsplatz Munster (Stand 17.12.2026)
 
 Ein eigener Teil des Programms, **getrennt von Gerbersheim und seiner Geschichte**: ein Truppenübungsplatz der Gegenwart in der Lüneburger Heide, im
-Startmenü unter „Neues Spiel". Entstanden ist er als Experiment; der Nutzer wollte ihn im Spiel behalten, aber nichts davon in der Stadt. Darum
+Startmenü unter „Militär" (bis zur [Militär-Welle 1](#militär-welle-1-startseite-standort-und-spielerkarte-stand-18122026) „Truppenübungsplatz Munster"). Entstanden ist er als Experiment; der Nutzer wollte ihn im Spiel behalten, aber nichts davon in der Stadt. Darum
 gilt: in Gerbersheim gibt es keine Panzer, keine Waffen und keine Tasten dafür, sein Bild und seine Prüfsummen sind dieselben wie ohne den
 Übungsplatz (32 Ansichten Pixel für Pixel verglichen, `welt=c403816dac1bf0a1`). Modelle, Modellliste, gebackener Ordner, Werkzeug und Skripte sind
 eigene; ohne sie fehlt nur der Eintrag im Menü.
@@ -3610,3 +3611,442 @@ bestehen allein; `audiotest/play` (Windows) hört den eigenen Ton über das Ausg
 
 Ein Testfenster ohne Bildschirm zeichnet nur, wenn ein Skript ein Bild verlangt. Der Glättung über die Zeit fehlen dann die Bilder davor, und an Wolkenrändern steht
 ein feines Karo. Wer so ein Bild beurteilen will, lässt vorher acht und mehr `shot` im Abstand von `wait 16` laufen.
+
+## Fehlerrunde nach Engine-Welle 1: Leute und Verkehr (Stand 18.12.2026)
+
+Zweig `claude/g2fix-leben` (Basis 97caa6049). Der Nutzer nach dem Spielen: Die Leute werden langsamer, je weiter weg sie sind, „das ist nicht sauber
+umgesetzt“; es sind zu viele Leute und zu wenige Autos, „die Runde davor gab es mehr Autos“. Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\g2fix-leben`.
+
+### Langsamer in der Ferne
+
+**Was falsch war.** Im Mittel gingen die fernen Leute so schnell wie die nahen: Wer weiter als gut 100 m vom Fokus war, rückte alle acht Takte um acht Takte
+Weg vor. Gezeichnet stand er aber sieben Takte still und sprang dann 17 cm, 7,5-mal in der Sekunde; vom Weg zu seinem Ziel, aus einer Tür auf seinen Weg kam er
+in einem Takt (bis 9 m). Näher machte das Fenster die Pose der Figuren ab 9 m nur in jedem zweiten Bild, ab 28 m in jedem vierten. Je weiter weg, desto weniger
+Bilder hatte ein Gang: Das sieht aus wie langsamer. Fahrzeuge, Kutschen und die Bahn waren nicht betroffen: Sie fahren in jedem Takt, alle.
+
+**Was jetzt gilt** (`passanten.rs`, `fern`): Wer fern ist, geht in jedem Takt mit seinem eigenen Tempo auf einen Punkt ein paar Schritte voraus auf seinem Weg zu,
+wie ein naher, vom Ziel zum Weg und vom Weg zum Ziel, durch seine Tür im Tempo der Tür, aber ohne auf andere und auf den Verkehr zu sehen; nur wohin er als
+Nächstes will, wählt er weiter alle acht Takte. Die Seite, an die er sich hält, nimmt er von der engsten Stelle seines Wegs (sonst ginge er mit dem Platz
+neben dem Weg hin und her: 2 % mehr Weg). Wer zwischen nah und fern wechselt, behält sein Tempo; wer zu Beginn eines Spiels auf seinem Weg ist, steht bis
+160 m um den Anfang gleich dort. Im Bild (`bild_leute.rs`) entsteht die Pose bis 20 m vom Auge in jedem Bild, bis 40 m in jedem zweiten, bis 60 m in jedem
+dritten, danach in jedem vierten.
+
+| Tempo der Gehenden gegen ihr eigenes (Gruppe `passanten`, 3 Minuten am Markt, Warten am Rand der Fahrbahn nicht gezählt) | 0–30 m | 30–80 m | 80–150 m | weiter |
+| --- | --- | --- | --- | --- |
+| über Grund, vorher | 0,997 | 0,993 | 1,025 | 1,029 |
+| Takte ohne Fortkommen, vorher | 0,2 % | 0,6 % | 60,6 % | 87,5 % |
+| längster Takt, vorher (in Takten des eigenen Tempos) | 3,6 | 6,9 | 446 | 578 |
+| über Grund, jetzt | 0,997 | 0,986 | 0,997 | 1,000 |
+| Takte ohne Fortkommen, jetzt | 0,1 % | 1,3 % | 0,3 % | 0,0 % |
+| längster Takt, jetzt | 1,3 | 4,4 | 5,6 | 1,0 |
+
+(Die Zahlen „jetzt“ mit 450 Leuten; mit 900 waren es 0,984, 0,993, 0,999 und 1,000.) Die Gruppe prüft das jetzt: jedes Band höchstens 2 % neben dem nahen, jenseits
+von 150 m niemand still und kein Schritt länger als sein Tempo. Die Gruppe `leben` prüft die Leute so, wie das Fenster sie zeichnet, an den vier Plätzen
+morgens und abends: Niemand kommt von einem Takt zum nächsten weiter als 0,3 m (jetzt höchstens 0,26 m, die Stufen einer Haustür).
+
+### Warum weniger Autos
+
+Am Code lag es nicht: Zahl und Regeln des Verkehrs sind seit dem 15.12.2026 dieselben (18 Fahrzeuge am Tag, 8 am Abend), die Munster-Änderungen in `fuhrpark.rs`
+und `bild_verkehr.rs` betreffen nur Panzer, alle acht Modelle des Verkehrs stehen in der gebackenen Welt und in der Liste, die das Fenster lädt (wie auf
+dddb3ec67). Gezählt (`game2 --test leben --zaehlen`, die Figur steht 5 Minuten, Stand vorher):
+
+| vorher, 18 / 8 Fahrzeuge, 900 Leute | bis 30 / 60 / 100 m im Mittel | verschiedene bis 60 m | Leute nah |
+| --- | --- | --- | --- |
+| Markt morgens | 0,18 / 0,41 / 0,73 | 3 | 145 |
+| Markt abends | 0 / 0 / 0 | 0 | 126 |
+| Bahnhofstraße morgens | 0,83 / 1,60 / 4,15 | 11 | 53 |
+| Bahnhofstraße abends | 0,71 / 1,34 / 2,82 | 6 | 49 |
+| Hohe Straße morgens | 0,53 / 1,88 / 3,24 | 10 | 60 |
+| Hohe Straße abends | 0,13 / 0,42 / 0,82 | 3 | 61 |
+| Brückenstraße am Tor morgens | 0 / 0,03 / 0,25 | 1 | 72 |
+| Brückenstraße am Tor abends | 0 / 0 / 0,08 | 1 | 80 |
+
+96 bis 98 % der Fahrzeuge fahren; wer länger als eine Sekunde steht, steht an einer Kreuzung (59 bis 83 %), hinter einem anderen (bis 16 %), vor Leuten höchstens
+9 %. **Die Leute halten den Verkehr nicht auf.** Der Grund in einfachen Worten: 18 Fahrzeuge sind für 11 km Fahrspuren zu wenige, und sie kommen und gehen nur am
+Rand der Stadt; am Markt, wo das Spiel beginnt, sah man im Mittel 0,4 Fahrzeuge in 60 m, am Abend keines, dafür 145 Leute. Dass es in der Runde davor mehr waren,
+ist mit dem Code nicht zu erklären; von Ort zu Ort und von Minute zu Minute schwankt es so stark (Bahnhofstraße 4,2 in 100 m, Markt 0,7), dass es am Spielen liegen
+kann.
+
+### Weniger Leute, mehr Fahrzeuge
+
+**450 Leute statt 900, 30 Fahrzeuge am Tag statt 18, 14 am Abend statt 8**; der Markt zieht im selben Verhältnis wie vorher (seine Ziele gelten für 900 und
+werden mit der Zahl geteilt). Die Mischung der Fahrzeuge bleibt (von zehn zwei Tourer, ein Lieferwagen, drei Droschken, vier Karren). Beide Zahlen gehen ohne neu
+zu bauen: `game2 --leute N --autos N` (am Abend im selben Verhältnis) oder `--autos N,M` im Fenster, in `--bench`, `--leute-bilder` und in der Gruppe `leben`. Ein
+Spielstand behält seine Leute.
+
+| jetzt, 30 / 14 Fahrzeuge, 450 Leute | bis 30 / 60 / 100 m | verschiedene bis 60 m | Leute nah |
+| --- | --- | --- | --- |
+| Markt morgens | 0,69 / 1,49 / 2,60 | 8 | 64 |
+| Markt abends | 0,07 / 0,21 / 0,45 | 3 | 55 |
+| Bahnhofstraße morgens | 1,14 / 2,29 / 5,75 | 13 | 28 |
+| Bahnhofstraße abends | 0,73 / 1,37 / 3,45 | 6 | 28 |
+| Hohe Straße morgens | 1,00 / 2,29 / 3,87 | 11 | 36 |
+| Hohe Straße abends | 0,37 / 1,22 / 2,33 | 7 | 35 |
+| Brückenstraße am Tor morgens | 0,31 / 0,64 / 1,17 | 4 | 40 |
+| Brückenstraße am Tor abends | 0 / 0,03 / 0,18 | 1 | 46 |
+
+Auf den Bildern (`vorher` mit `--leute 900 --autos 18,8`, `nachher`; Markt aus Augenhöhe und von oben, Bahnhofstraße an der Kreuzung, Hohe Straße, eine Kreuzung,
+morgens und abends) wirkt die Straße aus Augenhöhe noch belebt, der Markt von oben aber dünner, als ein Markt am Morgen sein sollte (rund 25 statt 60 Leute auf
+dem Platz). 600 Leute (`--leute 600`) wären die Mitte; das entscheidet der Nutzer beim Spielen. Am Abend bleibt der Markt mit 14 Fahrzeugen fast leer
+(`--autos 30,20` zum Probieren).
+
+### Zahlen
+
+Ein Takt des ganzen Lebens (Gruppe `leben --zaehlen`, Mittel über 5 Minuten, ein Kern, ohne andere Last): am Markt morgens vorher 0,221 ms, mit dem neuen
+Gehen und den alten Zahlen 0,244 ms, jetzt (450 Leute, 30 Fahrzeuge) 0,264 ms; an den anderen Plätzen 0,08 bis 0,24 ms. Die Leute allein (Gruppe `passanten`, 900,
+Median je Takt) 96 µs vorher, 104 µs danach: Das Gehen der fernen in jedem Takt kostet rund 10 µs.
+
+`game2 --bench --bench-teil stadt --nur gehen` (RTX 2070 SUPER, 1920 × 1080, abwechselnd vorher, jetzt, vorher, jetzt; daneben lief auf derselben Karte das Spiel
+einer anderen Sitzung mit rund 40 % der GPU, darum sind die GPU-Zahlen nicht zu gebrauchen):
+
+| Median / 95. Perzentil in ms | vorher, 1. Lauf | jetzt, 1. Lauf | vorher, 2. Lauf | jetzt, 2. Lauf |
+| --- | --- | --- | --- | --- |
+| CPU je Bild | 2,40 / 4,11 | 2,77 / 5,20 | 2,44 / 3,84 | 2,36 / 3,44 |
+| davon Takt des Spiels | 0,32 / 0,55 | 0,46 / 0,76 | 0,33 / 0,51 | 0,37 / 0,55 |
+| davon Szene vorbereiten | 1,99 / 3,52 | 2,23 / 4,31 | 2,03 / 3,26 | 1,92 / 2,87 |
+| GPU je Bild (gestört) | 10,88 / 18,41 | 7,62 / 13,38 | 11,93 / 16,51 | 12,68 / 15,70 |
+
+Die CPU bleibt im Rauschen (die Posen öfter, dafür halb so viele Leute); ob die GPU die Grenze von 6,7 ms hält, ist auf einer freien Karte nachzumessen. Auf der
+GPU liegen 7 MB mehr Netze (564 statt 557 MB).
+
+**Prüfsummen** (Windows): `game2 --sums` in der Stadt `nachbau=f20f4499a36535d3`, `welt=c403816dac1bf0a1`, `werkbank=7ebf31e3e8d20e67` wie vorher; `leute=`
+ist die eigene Zeile der Leute und ändert sich mit ihnen: `e09b31bf9af18002 values=86424` (vorher `f672fea1a8f1db27 values=172824`). Gruppe `passanten`: morgens `7a56d2f5d8d27060`,
+abends `190a011652731857` (vorher `ab21c151f27be104`, `a2ab59a9265e37ee`). Gruppe `verkehr`: `bahn=3a087bc459007ac9 mitfahren=484ccb272b647b55 verkehr=6b023159df0f4fdc values=2729864` (vorher `bahn=3a087bc459007ac9 mitfahren=a01d8d8b0de95372
+verkehr=1975dea4e0093d7f values=4854336`; die Bahn allein bleibt, das Mitfahren und der Verkehr hängen an den Zahlen). Ein Spielstand von vorher lädt (Abschnitte
+`PASS` und `VERK` unverändert) und behält seine 900 Leute.
+
+### Offen
+
+- 450 oder 600 Leute, 14 oder mehr Fahrzeuge am Abend: beim Spielen zu entscheiden.
+- Ferne Leute weichen weiter niemandem aus und Fahrzeuge bremsen nicht für sie (wie vorher): zu sehen zwischen 100 und 130 m, wo sie gezeichnet werden.
+- Der Markt bekommt wenig Verkehr, weil die Fahrzeuge die Hauptstraßen vorziehen und nur am Rand der Stadt kommen und gehen; mehr Wagen über den Markt hieße,
+  ihre Wege anders zu wählen.
+
+## Fehlerrunde nach Engine-Welle 1: das Bild (Stand 18.12.2026)
+
+Zweig `claude/g2fix-bild` (Basis 97caa6049). Der Nutzer hat den Stand nach der Engine-Welle im Fenster gespielt: Das Dach der Straßenbahn flimmert
+und ein Seitenteil, die Fenstersprossen flimmern noch, und seit der Runde am Licht flimmert auch der Boden. Bilder und Messungen in
+`C:\Users\jakob\Documents\JFLib-wip-archiv\g2fix-bild\`.
+
+### Was `--ruhe` nicht sah
+
+Die acht Orte von `--ruhe` gehen in gleichen Schritten von 2,5 cm geradeaus, die Uhr der Szene steht (Wolken und ihre Schatten ziehen nicht), es gibt
+keine Leute, keinen Verkehr, keine Bahn und keinen Rauch. **`game2 --ruhe DIR --ruhe-teil fenster`** ([`ruhe_fenster.rs`](../apps/game2/src/ruhe_fenster.rs))
+fährt dagegen ein Spiel in der ganzen Stadt mit ihrem Leben genau so, wie es das Fenster tut (`App2::frame`, `App2::bild`): 60 Takte je Sekunde,
+gezeigt mit 72 oder 80 Bildern je Sekunde, jedes zwischen zwei Takten, die Kamera des Spiels hinter der Figur (Drehpunkt und Arm dazwischen gelegt),
+die Uhr der Szene läuft mit. Jedes Bild behält seinen Zustand (das `Bild` und die Uhr, `Szene::uhr_stellen`), so lassen sich dieselben Bilder noch
+einmal zeichnen: als Referenz mit 36 Proben je Pixel und mit je einem abgeschalteten Teil (`--ruhe-teil fenster-ursachen`). Den Rauch rechnet die GPU
+als Simulation, er lässt sich nicht zweimal zeichnen: Er ist im Lauf, wie ihn das Fenster zeigt, dabei, in den nachgezeichneten nicht; was er ändert,
+ist der Unterschied der beiden. Die Nachbarbilder eines Pixels werden dort genommen, wo seine Fläche in ihnen liegt (aus der Tiefe und den beiden
+Kameras, auf der Bahn mit ihrer eigenen Bewegung); wo die Fläche dort nicht ist (etwas ging davor vorbei), zählt das Pixel für dieses Bild nicht.
+Orte: die acht von `--ruhe` zu Fuß, der Boden am Markt, Fassaden in 10 bis 40 m, die Sicht von der Maus gedreht (gehend und stehend), der Brunnen,
+ein Schornstein, Staub hinter dem Wagen auf dem Kiesweg nach Erlenried, die Bahn an der Haltestelle „Markt" vom Gehweg am vorderen Perron wie im Bild
+des Nutzers (stehend, im Vorbeigehen), vorbeifahrend, langsam einfahrend und mitfahrend (die Kamera fährt mit, als stünde man auf dem Perron).
+`--ruhe-teil fenster-verlauf` geht lange mit laufendem Streamer und sagt je Bild, was sich selbst bewegt hat.
+
+### Die Straßenbahn
+
+- **Das Seitenteil**: die Leiste neben dem Perron, wo die Tafeln der Seite beginnen. Die erste und die letzte Leiste der unteren Tafeln lagen in der
+  Außenfläche des Eckpfostens der Stirnwand (beide bei x = H − 0,002, 5 cm entlang z gemeinsam): zwei Flächen in einer Ebene, Rot und Elfenbein wechselten
+  von Bild zu Bild, je nachdem wohin die Glättung das Bild verschob. Stehend gemessen ein Strich über 16 Stufen. Die beiden Leisten stecken ohnehin im
+  Pfosten und sind weggelassen (`bahn_bau.jfs`); die Prüfung der Passung: 0 Befunde. Das Modell ist in `build/game2-stadt/modelle/bahn` neu gebacken
+  (die Stadt selbst nicht).
+- **Das Dach**: Stehend war es schon ruhig. Fährt die Bahn und die Kamera mit, flimmerte die Unterseite des Perrondachs: Die zeitliche Kantenglättung
+  zog die Geschichte jedes Pixels, das sich selbst bewegt, sofort in den Bereich seiner Nachbarn, ganz gleich, wie wenig es sich auf dem Bildschirm
+  bewegte. So blieben das wandernde Rauschen von Schatten und Verdeckung (die Unterseite bekommt nur Himmelslicht) und die dünnen Kanten ungemittelt.
+  Jetzt entscheidet allein die Bewegung auf dem Bildschirm (mehr als ein halbes Pixel je Bild), für Bewegtes wie für alles andere
+  (`temporal.wgsl`, `fs_resolve`); was zu laufen beginnt oder stehen bleibt, beginnt wie bisher neu. Das gilt ebenso für eine Bahn, die langsam einfährt,
+  und für Leute, die stehen.
+
+| Bahn, 72 Bilder/s | neben der Referenz vorher → jetzt | Pixel über 4 Stufen | über 16 | auf der Fläche (Referenz selbst) |
+| --- | --- | --- | --- | --- |
+| steht, vom Gehweg (Bild des Nutzers) | 0,083 → 0,080 | 0,08 → 0,05 % | 0,00 → 0,00 % | 0,147 → 0,144 (0,136) |
+| steht, im Vorbeigehen | 0,381 → 0,380 | 0,21 → 0,20 % | 0 | 0,274 → 0,273 (0,351) |
+| fährt langsam ein | 0,211 → 0,207 | 0,10 → 0,08 % | 0 | 0,276 → 0,274 (0,254) |
+| mitfahrend | 0,208 → 0,163 | 0,22 → 0,10 % | 0,04 → 0,00 % | 0,190 → 0,138 (0,150) |
+| fährt vorbei | 0,146 → 0,143 | 0,04 → 0,04 % | 0 | 0,161 → 0,159 (0,138) |
+
+Die Zahlen über das ganze Bild sind klein, weil die Fehler schmal sind; an ihrer Stelle sind sie deutlich: der Strich am Eckpfosten (über 16 Stufen)
+ist fort, das Rauschen unter dem Dach auch (Bilder `bahn_ecke_vorher_nachher.png`: das Bild, dann die Karten des Flimmerns stehend vorher und jetzt,
+mitfahrend vorher und jetzt; `bahn_mit_dach_vorher_nachher.png`). Bewegtes zieht kein Nachbild: Der Fehler neben der Referenz bleibt bei der
+vorbeifahrenden Bahn (1,738 → 1,736) und bei den Leuten in der Hohen Straße (4,393 → 4,395) gleich.
+
+### Der Boden
+
+**Nicht gefunden.** Im Lauf, wie ihn das Fenster zeigt, ist der Boden an keinem der Orte unruhiger als der Rest des Bildes, und keiner der Teile der
+Engine-Welle ändert sein Flimmern messbar (`fenster-ursachen`, das Bild allein, alle Pixel / nur der Boden, Pixel über 4 Stufen):
+
+| abgeschaltet | Hohe Straße | Boden am Markt |
+| --- | --- | --- |
+| nichts (wie im Spiel, ohne Rauch) | 1,06 / 0,56 % | 0,68 / 0,35 % |
+| mit Rauch (das Fenster) | 1,07 / 0,55 % | 0,68 / 0,35 % |
+| Wolken | 1,05 / 0,54 % | 0,69 / 0,37 % |
+| Schatten der Wolken | 1,05 / 0,53 % | 0,68 / 0,36 % |
+| die Uhr steht (Wolken und Schatten stehen) | 1,05 / 0,52 % | 0,67 / 0,34 % |
+| Nebel | 1,07 / 0,57 % | 0,69 / 0,36 % |
+| die ganze Luft | 1,06 / 0,54 % | 0,69 / 0,36 % |
+| ferne Schatten | 1,06 / 0,52 % | 0,68 / 0,37 % |
+| Umgebungsverdeckung | 0,95 / 0,49 % | 0,57 / 0,31 % |
+| weiche Schatten | 1,07 / 0,63 % | 0,68 / 0,37 % |
+| Schatten der Sonne | 1,17 / 0,53 % | 0,83 / 0,40 % |
+| Leute, Wagen, Bahn | 0,90 / 0,48 % | 0,56 / 0,26 % |
+| zeitliche Glättung (FXAA statt ihrer) | 5,35 / 0,43 % | 3,37 / 0,72 % |
+
+Ebenso ohne Befund: der Brunnen mit seinen Spritzern, ein rauchender Schornstein (mit Rauch 0,92 statt 0,91 % des Bildes), der Staub hinter dem Wagen
+auf dem Kiesweg von hinten und von der Seite (0,268 statt 0,261 Stufen), 900 Bilder Gehen mit laufendem Streamer (kein Bild, das herausragt; jedes Bild
+bewegen sich 440 bis 530 Instanzen selbst, die Leute, rund 585 000 Dreiecke im Bild der Bewegung), 72 und 80 Bilder je Sekunde. Am unruhigsten ist das
+Bild, wenn die Maus die Sicht dreht (30 Grad je Sekunde am Markt: 0,80 % über 4 Stufen neben der Referenz, im Gehen geradeaus 0,29 %); das ist die
+Glättung in Bewegung (höchstens 8 Bilder gemittelt), nicht die Luft. Was dem Rauch auffiel und nicht geändert ist: `fs_moved` markiert auch eine
+Fläche vor dem Rauch als bewegt, sobald der Rauch hinter ihr 4 % deckt; in den gemessenen Bildern macht das nichts aus.
+
+Was der Nutzer im Fenster sieht, kann also an etwas liegen, das dieser Lauf noch nicht nachspielt (eine andere Auflösung, ein anderer Ort, die Fahrt,
+der Abend). **Frage an den Nutzer**: Wo genau, bei welcher Tageszeit, zu Fuß oder im Wagen, beim Drehen der Sicht oder auch im Stehen, und wie groß ist
+das Fenster (Monitor und Hz)? Ein kurzes Video oder zwei Bilder kurz nacheinander würden reichen.
+
+### Die Fenstersprossen
+
+Gemessen, nicht geändert: An den Fassaden in 10 bis 40 m (zu Fuß, die Kamera des Spiels) liegen 0,18 und 0,51 % der Pixel über 4 Stufen neben der
+Referenz, an den acht Orten 0,06 bis 0,67 %, über 16 Stufen keiner; die Referenz mit 36 Proben flimmert dort auf der Fläche selbst so stark wie das
+Bild (0,89 und 1,08 % der Pixel über 4 Stufen, das Bild 0,87 und 1,14 %). Sichtbar mehr ist es beim Drehen der Sicht. Die Änderung an der Glättung betrifft nur, was sich
+selbst bewegt; stehende Sprossen sehen aus wie vorher. Getrennt nach Teilen, Entfernungen, nahen Stücken und Stellvertretern ist es nicht ausgewertet.
+
+### Zahlen und Prüfungen
+
+- **Ruhe im Lauf des Fensters** (72 Bilder/s, neben der Referenz, Pixel über 4 Stufen): Hohe Straße 0,67 → 0,66 %, die Bahn wie oben; alle Orte vorher
+  in `fenster_vorher/log.txt`, `fenster_vorher2/log.txt`, nachher in `fenster_nachher/`. Die Zahlen sind mit denen von `--ruhe-teil orte` nicht
+  vergleichbar: Hier stehen die Figur des Spielers und die Leute im Bild, und die Kamera geht mit ihrem eigenen Takt.
+- **Die 16 Orte von `--ansichten`** morgens und abends mit fester Belichtung (`--belichtung 1.0`) vorher und jetzt: höchstens 0,01 % der Pixel um mehr als
+  8 Stufen anders; Licht, Dunst und Wolken sind dieselben (Bilder `ansichten_vorher`, `ansichten_nachher`). Ohne feste Belichtung lagen zwei Läufe
+  im Mittel 9 bis 23 Stufen auseinander: Die Belichtung der Stadt steht auf der des ersten Bildes, und die hängt davon ab, wie viel schon geladen war.
+- **Prüfsummen**: `game2 --sums` in der Stadt (`welt=c403816dac1bf0a1`, `nachbau=f20f4499a36535d3`, `leute=f672fea1a8f1db27`, `werkbank=7ebf31e3e8d20e67`) und
+  im Viertel (`welt=c183c47ae9e874bd`) wie vorher; `modeltool --checksum` liest die Bahn nicht.
+- **Kosten**: Die Änderung ist eine Bedingung weniger im Shader des Auflösens, kein Lesen mehr. Gemessen (`--bench --bench-teil stadt --nur gehen`, abwechselnd)
+  war die Grafikkarte von anderen Sitzungen belegt: GPU im Median vorher 6,83 und 10,97 ms, jetzt 7,43 und 6,78 ms, der Hauptdurchgang 2,72 und 3,37 gegen
+  2,80 und 2,74 ms. Ein Unterschied ist darin nicht zu erkennen; auf einer freien Karte nicht nachgemessen.
+
+- **Geprüft**: `build_rs.py check` in Ordnung. Windows: game2 10 von 10 Skripten (darin `--check`), render3dtest 68 von 68 (darin `temporal` mit dem
+  Kasten, der durchs Bild fährt, und `shaders`), modeltool 42 von 42 (darin `bahn_passung`). Linux: render3dtest 68 von 68, modeltool 42 von 42, game2
+  10 von 10 im Viertel; mit der ganzen Stadt neben dem Programm scheitert dort `boden` beim Laden (der Mesh-Pool braucht einen größeren Speicherpuffer, als
+  die Grafik in WSL bindet), das hängt nicht an dieser Runde und ist mit dem alten Programm nicht nachgeprüft. 80 Bilder je Sekunde laufen im Werkzeug,
+  die Zahlen oben sind die von 72.
+
+### Offen
+
+- Der Boden: im Lauf des Fensters nicht nachgestellt (oben, die Frage an den Nutzer).
+- Die Fenstersprossen: gemessen, nicht verbessert; beim Drehen der Sicht mittelt die Glättung nur 8 Bilder.
+- Leute, die stehen, flimmern an ihren Kanten noch etwas (das Maß sieht ihre kleinen Bewegungen als Flimmern, getrennt ist es nicht).
+- `fs_moved` (Rauch) markiert Flächen vor dem Rauch als bewegt; ohne messbare Folge, nicht geändert.
+- Die Belichtung der Stadt hängt am ersten Bild (oben): Ein Spiel kann ein paar Stufen heller oder dunkler beginnen als das nächste.
+- Andere Flächen der Bahn in einer Ebene: Die Prüfung der Passung sieht gleich liegende Flächen verschiedener Teile nicht; gefunden ist dieser eine Strich
+  in der Karte des Flimmerns.
+
+## Fehlerrunde nach Engine-Welle 1: zusammengeführt (Stand 18.12.2026)
+
+Zweig `claude/g2-fix` (Basis 97caa6049): die zwei Teile oben. Die Straßenbahn ist in `build/game2-stadt` neu gebacken (nur `modelle/bahn`; ein Bäcken der
+Stadt nimmt sie aus `bahn_bau.jfs`). Offen ist das Flimmern des Bodens, das der Nutzer sieht und die Messung nicht: beim Umsehen mit der Maus flimmert
+fast dreimal so viel wie beim Geradeausgehen (0,8 % statt 0,3 % der Pixel über 4 Stufen), seit S36 folgt die Sicht der Maus.
+
+**Geprüft**: `build_rs.py check` (Regeln, Clippy für win, linux, linux glibc), `tools/gendoc.py --check`; `game2 --check` 6 608 076 von 6 608 076; `game2 --sums`
+in der Stadt `welt=c403816dac1bf0a1`, `nachbau` und `werkbank` unverändert, `leute=e09b31bf9af18002 values=86424` (vorher `f672fea1a8f1db27`: die Leute
+selbst und ihre Zahl).
+
+**Volle Testreihe** (Windows und Linux): auf der Fehlerrunde allein 1761 von 1769 Skripten, mit der Forschungswelle L1 dazu (`docs/ENGINE_LEISTUNG.md`)
+1763 von 1769, 749 Unit-Tests; `cargo check -p jflib` für Windows, Linux, wasm32 und Android mit und ohne `std`, `modeltool --checksum` wie vorher. Die Fehler:
+jfWord `rich_fields` und `rich_field_remove` (beide Systeme, bekannt), `audiotest/silent` unter Linux (bekannt); unter der Last der Forschungsagenten
+`coretest`, `codectest`, `spelltest` und `render3dtest/srgb`, die allein bestehen. `api-diff`: 132 Brüche seit 0.2.2, keiner aus den Crates der Engine.
+
+## Militär-Welle 1: Startseite, Standort und Spielerkarte (Stand 18.12.2026)
+
+Der Wunsch des Nutzers (18.12.2026): Auf der Startseite steht „Militär" statt „Truppenübungsplatz Munster", dahinter eine eigene Startseite für das
+Militärische: die Waffen, später die Wahl der Karte, und wo man beginnt (Flugplatz, Hubschrauberlandeplatz, Wald, Gegner, Panzer). Dazu eine Karte für den
+Spieler, aber keine Vogelperspektive wie die Gefechtskarte; nicht Vollbild, etwa 60 % des Bildschirms; man sieht nur die eigenen Verbände sich bewegen, den
+Feind nicht; man kann Markierungen setzen; still, zum Hinein- und Herauszoomen; oben rechts ein Kompass. „Gegner" heißt: auf der roten Seite spielen. Dieser
+Teil der Welle entstand auf `claude/mil-start`, neben den Einschlägen und den Waffenmodellen.
+
+**Die Startseite** der Stadt ist dieselbe bis auf den Knopf „Militär" (`tests/start.uis` unverändert). Er öffnet die **Militär-Startseite** (`src/militaer.rs`) im Stil
+der Fahrzeuganzeigen: dunkles Oliv mit dem schwachen Raster eines Kartentischs, drei Tafeln mit bernsteinfarbenen Überschriften, unten Zurück und Starten.
+
+- **Ausrüstung**: eine Haupt- und eine Zweitwaffe (auch keine) aus `content/militaer/ausruestung.txt`: G95, G36, M4A1, MP7A2, MG5, G28, HK69A1,
+  Panzerfaust 3, FIM-92 Stinger, je mit Art, Munition und Länge, darunter die Waffenkammer mit den beiden gewählten. Ein Klick nimmt die nächste, auf das linke
+  Drittel die vorige. Die Wahl steht in `config://militaer.ini` (ein Skript: `mem://`) in Zeilen `haupt=`, `zweit=` (`keine`), `karte=`, `standort=`, `fahrzeug=`;
+  Tragen und Schießen kommen mit der zweiten Welle, die sie mit `militaer::Wahl::laden` liest. Die Modelle macht die Schwester in `content/waffen/ID.jfs`.
+- **Karte**: nur der Truppenübungsplatz Munster, als Liste für weitere gebaut; darunter die ganze Karte klein (`spielerkarte::uebersicht`) mit den Standorten
+  und dem gewählten in Bernstein.
+- **Standort**:
+
+| Standort | wo der Spieler beginnt | Seite |
+| --- | --- | --- |
+| Kasernenhof | wie bisher bei den Hallen (E8) | Blau |
+| Flugplatz | 14 m neben dem Eurofighter auf dem Vorfeld (B7) | Blau |
+| Hubschrauberlandeplatz | zwischen den Hubschraubern des Heliports | Blau |
+| Waldrand | zu Fuß vor einem Kiefernwald: von einem Ort westlich der Kaserne aus der erste freie Platz, vor dem 15 bis 45 m weit dichter Wald steht (`militaer::waldrand`, jedes Mal derselbe: (-718, 743)) | Blau |
+| Im Fahrzeug | gleich im darunter gewählten, an dessen Platz (alle gebackenen Arten, der Jet und die Feldhaubitze auch) | die des Fahrzeugs: T-90M, BMP-3, Ka-52 und Mi-28N sind Rot |
+| Gegenseite | zu Fuß 24 m südlich der Reihe roter Fahrzeuge im Norden (F2) | Rot |
+
+- Tastatur: Tab und die Pfeile auf und ab von Zeile zu Zeile, links und rechts auf einer Wahl, Enter oder Leertaste wählt, Esc zurück. Pad: das Kreuz ebenso,
+  A wählt, B zurück, Start startet.
+- Im Pausenmenü des Platzes führt „Militär-Menü" zurück auf diese Seite (statt „Hauptmenü"); der Ladebildschirm des Platzes hat ihr Aussehen.
+
+**Die rote Seite.** `Gefecht::seite` (game2_core, neu) sagt, welche Seite der Spieler spielt. Wer Rot spielt, bleibt mit Bild auf und ab bei Rot, auch vor
+dem Gefecht; auf der blauen Seite bleibt es wie bisher (vor dem Gefecht alle Fahrzeuge, in einem die eigene Seite). Beginnt das Gefecht im roten Fahrzeug,
+kommen die anderen „von Süden". Die Besatzungen und die Regeln des Gefechts kennen die Seite des Spielers nicht.
+
+**Die Spielerkarte** (`src/spielerkarte.rs`), nur auf dem Platz: M (Pad: Back) öffnet sie über der Mitte, 77,5 % je Seite, also 60 % der Fläche. Das Spiel
+läuft dahinter weiter, der Zeiger ist frei, W A S D fahren weiter; die Maus, das Rad und 1 bis 4 gehören der Karte. M oder Esc schließt sie (Esc ohne die Pause).
+
+- **Gezeichnet aus den Daten des Bodens**, nicht aus dem Bild: Relief (Licht von Nordwesten, 2,5-fach überhöht, die Heide ist flach), Höhenlinien alle 2,5 m
+  (alle 10 m kräftiger; wo sie zu dicht liegen, blassen sie aus), Heide, Gras, Sand und Waldboden nach ihren Anteilen, Wald nach der Dichte, aus der auch die
+  Bäume gesetzt werden, in der Nähe einzelne Bäume und Kronen, das Wasser der Furt mit Ufer, Beton, die Betonstraßen mit Rand, die Sandwege, die Gebäude aus
+  ihren Kollisionskästen, der Gefahrenbereich der Schießbahn rot gestrichelt, die Grenze des Platzes, jenseits davon blasser; ein Gitter aus 256-m-Quadraten
+  (A bis J von West nach Ost, 1 bis 10 von Nord nach Süd), Ortsnamen, Maßstab, oben der Name und das Planquadrat des Spielers.
+- **Scharf bei jedem Zoom**: 16 Stufen von 6 m bis 0,21 m je Pixel, jede ein Fünftel näher. Jede Stufe hat ihre eigenen Quadrate von 256 px, die nachgemalt
+  werden, wenn die Ansicht sie braucht (auf allen Kernen, die mittleren zuerst), und 1:1 auf ganze Pixel gesetzt werden; 160 bleiben (40 MB), die am längsten
+  nicht gebrauchten gehen. Bis die einer Stufe da sind, liegt das grobe Ganze darunter. Die Ansicht bleibt auf der Karte; weiter heraus als die ganze Karte in
+  der Höhe geht es nicht.
+- **Eigene Verbände**: jedes Fahrzeug der eigenen Seite in ihrer Farbe als Zeichen nach Art der militärischen Zeichen (Kampfpanzer die Kette, Schützenpanzer
+  dazu das Kreuz, Radpanzer, Aufklärung, Flugabwehr, Artillerie, Pioniere, Bergung, Versorgung, Hubschrauber, Flugzeug), Wracks grau und gekreuzt, wer fährt
+  mit seiner Richtung; nah ihre Namen. Der Spieler in Bernstein: im Fahrzeug ein Rahmen, zu Fuß ein Pfeil. **Die andere Seite wird nie gezeichnet**, auch
+  nicht, wenn sie gesehen wurde oder schießt; das Fahrzeug, in dem der Spieler sitzt, immer (`spielerkarte::einheiten`).
+- **Marken**: 1 Ziel, 2 Sammelpunkt, 3 Gefahr, 4 Wegpunkt (auch als Knöpfe unten); ein Klick setzt eine, ein Rechtsklick nimmt die nächste weg, Ziehen
+  verschiebt die Karte. Sie bleiben, bis ein neues Spiel beginnt. Pad: der rechte Stick verschiebt, das Kreuz zoomt, A setzt eine Marke in der Mitte, X die
+  nächste Art, B schließt.
+- **Kompass** oben rechts: Norden oben (die Karte dreht sich nicht), der Kurs des Spielers als bernsteinfarbener Zeiger mit Grad.
+
+Was ein Quadrat kostet (Debug-Bau, ein Kern): 63 ms bei 6 m je Pixel (dort wird jedes Pixel ganz gerechnet), 21 ms bei 1,26 m, 16 ms bei 0,21 m; eine neue
+Stufe braucht 12 bis 20 Quadrate, die nebeneinander entstehen. Im Release nicht gemessen.
+
+```sh
+build/win/game2.exe --test militaer                       # die Liste, die Datei, jeder Standort, Rot bleibt Rot, keine fremden Einheiten, Farben, Marken
+python apps/game2/tools/munster.py --skripte militaer karte --spiel build/win/game2.exe
+```
+
+**Geprüft**: die Gruppe `militaer` (106 Prüfungen; mit einer Karte, die alle Seiten zeigt, schlagen 8 fehl und beide Skripte), `menu`, `munster`; die zehn
+Fensterskripte des Platzes (die acht alten gehen jetzt über „Militär" und „Starten"), `tests/start.uis`; die Prüfsummen der Stadt unverändert
+(`welt=c403816dac1bf0a1`, `nachbau=f20f4499a36535d3`, `leute=f672fea1a8f1db27`, `werkbank=7ebf31e3e8d20e67`).
+
+**Nicht gebaut**: Tragen und Schießen zu Fuß (zweite Welle), weitere Karten. Die Karte ist still: gefällte Bäume, Gegrabenes und Krater sieht sie nicht; Marken
+gibt es nur auf ihr, nicht im Bild. Auf der fernsten Stufe liegen die Zeichen im Hof aufeinander.
+
+## Militär-Welle 1: Hängenbleiben auf Wegen und an Hängen
+
+Der Nutzer (18.12.2026): „Bei diesen grauen Wegen und bei manchen Steigungen bleibt man mit den Fahrzeugen noch hängen.“ Auf seinem Bild fuhr ein Boxer mit
+platten Reifen. Ein neuer Test (`game2 --test munster`, Gruppe `fahrt`) lässt jedes Bodenfahrzeug die Sandwege, die Betonstraßen und quer über den Platz fahren.
+Sein Fahrer lenkt auf einen Punkt 14 m voraus und bremst vor Kurven. Heile Fahrzeuge blieben nirgends hängen, auch nicht an den 24 steilsten befahrbaren Hängen
+(Steigung 0,28 bis 0,42, `--haenge 1`). Mit vier platten Vorderreifen liegt die Wanne des Boxers vorn auf, und auf einem Sandweg hielt ihn bei 7 % ein
+Geisterkontakt fest: eine Ecke der Wanne bekam von der Ecke eines Nachbardreiecks einen Stoß fast waagerecht nach hinten. Behoben in der Physik
+([PHYSICS.md](PHYSICS.md#innere-kanten-an-ecken-militär-welle-1)); der Test fährt den Boxer mit platten Reifen jetzt jeden Sandweg. Die Prüfsummen der Stadt sind
+unverändert. Längere Läufe: `--fahrt NAME,..` (diese Fahrzeuge auf allen Strecken), `--platt N`.
+
+## Militär-Welle 1: die Waffen des Spielers (Stand 18.12.2026)
+
+Der Wunsch des Nutzers: Der Spieler bekommt zu Fuß eine Inventarleiste und neun Waffen, im Stil der Panzer und nicht in dem der Stadt. Dieser Teil
+baut die Modelle und ihre Zahlen; Tragen, Zielen und Schießen baut die zweite Welle. Alles liegt in `content/waffen` (Bauplan in
+[`WAFFE.md`](../apps/game2/content/waffen/WAFFE.md)), in der Stadt gibt es nichts davon.
+
+| | Name | Art | Länge | Dreiecke | was sich bewegt |
+| --- | --- | --- | --- | --- | --- |
+| W01 | G95 | Sturmgewehr, RAL 8000, Rotpunktvisier mit Fenster | 0,89 m | 5 374 | Verschluss, Ladehebel, Fang, Abzug, Sicherung, Magazin, Schaft |
+| W02 | G36 | Sturmgewehr, Zielfernrohr im Tragegriff, Rotpunkt darauf | 0,94 m | 4 046 | dieselben; der Schaft klappt nach rechts |
+| W03 | M4A1 | Sturmgewehr, Rotpunktvisier als Rohr | 0,84 m | 4 790 | dieselben |
+| W14 | MP7A2 | Kurzwaffe der Besatzungen, das Magazin im Griff | 0,64 m | 3 058 | dieselben |
+| W21 | MG5 | Maschinengewehr, Gurt links, Rotpunkt auf dem Deckel | 1,19 m | 5 776 | Verschluss, Spannhebel, Deckel, Gurt, Abzug, Sicherung, Wechsellauf, Zweibein |
+| W27 | G28 | Präzisionsgewehr, RAL 8000, Zielfernrohr 3-20 x 50 | 1,05 m | 6 494 | Verschluss, Ladehebel, Abzug, Sicherung, Magazin, Zweibein, Zielfernrohr |
+| W42 | HK69A1 | 40-mm-Granatwerfer | 0,67 m | 1 814 | Lauf (kippt ab), Abzug, Sicherung, Klappvisier |
+| W48 | Panzerfaust 3 | Panzerabwehr | 1,20 m | 3 008 | Rohr, Geschoss, Visier, Abzug, Vordergriff |
+| W59 | FIM-92 Stinger | Schulter-Flugabwehr | 1,50 m | 3 916 | Startrohr, Flugkörper, Visier, Batterie; das Griffstück ist die Waffe selbst |
+
+- **Requisiten, keine Nachbauten**: der Umriss in der richtigen Länge aus gefasten Seitenansichten (`waffe_werkzeug.jfs`, `profil`: zwei Hälften,
+  jede außen gefast, damit beide Seiten Kanten haben), Drehkörpern und Schienen, die Teile, die man kennt (Auswurffenster mit Verschluss, Bolzen,
+  Hebel, Visiere, Mündungen), kein Innenleben, keine Zeichen und keine Schrift. Matt, schwarz, RAL 8000 und oliv; die Texturen (`paint`, `rubber` an
+  den Griffen, `armor_paint` auf den großen Rohren) sind fein gekachelt und 256 Texel groß, denn man sieht sie aus einer Armlänge.
+- **Die Gruppen** liegen je in ihrem Gelenk, und die Zeile des Gelenks steht in `NAME_masse.jfs` (wie bei den Fahrzeugen in `FAHRZEUG.md`). Daraus
+  baut das Modell sie, und daraus liest das Spiel, wo sie sitzen. 0 ist bei jedem Gelenk die Ruhe, so wie man die Waffe trägt; was abgenommen wird
+  (Magazin, Rohr, Geschoss, Lauf), steckt bis `bis` noch, dann nimmt das Spiel es weg.
+- **Die Punkte** für Tragen und Zielen: rechte Hand (der Ursprung), linke Hand, Schulter, Mündung, Auswurf mit Richtung, je Visier Auge und Zielpunkt
+  mit der Vergrößerung, `HALTEN` (wo die Waffe nicht gezielt vor dem Auge liegt). Dazu die Zahlen für die einfache Ballistik und die Bedienung:
+  Magazin oder Gurt, Arten zu feuern mit den Stellungen der Sicherung, Kadenz, Mündungsgeschwindigkeit, Nachladen, bei den Rohren Reichweite,
+  Rückstrahl, Aufschalten und Batterie.
+- **Das Spiel liest die Dateien selbst** (`game2_core/handwaffen.rs`, `Handwaffe::alle()`) und prüft dabei, was es braucht: alle Schlüssel, `FEUER`
+  beginnt mit „sicher“, Achsen sind Einheitsvektoren, 0 liegt zwischen den Anschlägen, die Gelenke bilden einen Baum, das Visier sieht nach vorn,
+  Mündung und Schulter passen zur Länge. Eine falsche Datei fällt so in den Tests auf.
+- **Gebacken** werden sie mit dem Übungsplatz (`modelle_munster.txt`, `munster_waffe_NAME`, `teile=1`, je 1,4 bis 3,4 MB); `tools/munster.py` kennt
+  dafür `tex=N` auf der Zeile eines Modells. Bis die zweite Welle sie lädt, liegen sie nur im gebackenen Ordner.
+
+```sh
+MT=build/win/modeltool.exe;  D=apps/game2/content/waffen
+$MT $D/g95.jfs --out build/mil-waffen/g95 --cameras --tex 256              # links, rechts, schräg, hinten, nah, ich, zielen
+$MT $D/g95.jfs --out build/mil-waffen/p --no-images --pruefen --param auf=1   # die Passung (auch ohne Parameter und mit halb=1)
+python apps/game2/tools/munster.py munster_waffe_ --aus build/mil-waffen-bake --modeltool build/win/modeltool.exe
+build/win/game2.exe --test waffen
+```
+
+**Geprüft**: die Passung jeder Waffe in Ruhe, mit allen Gelenken auf `bis` und auf halbem Weg ohne Befund; `game2 --test waffen` (68 Prüfungen, darunter
+sieben kaputte Abschriften einer Datei, die alle abgewiesen werden), `menu` und `munster`; `--sums` der Stadt wie vorher; alle Bilder angesehen (die
+Seiten, der Blick aus der Hand und durch das Visier).
+
+**Nicht gebaut**: Tragen, Zielen, Schießen und die Inventarleiste (zweite Welle); Hände und Arme; das Bild durch das Zielfernrohr und der Punkt im
+Rotpunktvisier (das Spiel zeichnet sie); Hülsen und Glieder, die fallen; Munitionsarten und Granaten außer der einen im Rohr; ferne Stufen der Modelle.
+
+## Militär-Welle 1: Einschläge (Stand 18.12.2026)
+
+Der Wunsch des Nutzers: Die Artillerie hinterlässt echte Löcher, deren Erde nicht verschwindet, sondern hochgeschleudert wird, liegen bleibt und einen Krater mit Rand
+macht; Panzer können Bäume umschießen. Alles gilt auf dem Übungsplatz; die Stadt kennt keine Einschläge (`--sums` unverändert).
+
+- **Die Ladung** (`game2_core/waffen.rs`, `Waffe::ladung`): kg Sprengstoff als TNT gerechnet. Sprenggranate der Kampfpanzer 2,3; 155 mm (Panzerhaubitze und Feldhaubitze) 9;
+  100 mm des BMP-3 2; Raketen 1,5 und 1,6; Panzerabwehr-Lenkflugkörper 2, Brimstone 6, IRIS-T 5, Meteor 7; Lenkbombe 100; die Maschinenkanonen 0,03 bis 0,11. Unter 0,5 kg
+  (`LADUNG_MIN`) gräbt ein Einschlag nichts und fällt keinen Baum.
+- **Der Krater** (`munster.rs`, `Karte::einschlag`, `krater_mass`, `krater_profil`): Radius 1,07 · ∛Ladung, Tiefe 0,17 r + 0,075 r². Größer als echte, damit man sie sieht, und
+  je größer, desto tiefer für ihre Breite. Kleine sind Schüsseln (1 − q²), große haben oben steile Wände (bis 1 − q⁴, am Rand viermal so steil wie tief über den Radius). Wer
+  über dem Boden platzt, gräbt weniger, auf Höhe des Kraterradius nichts; wer an einem Fahrzeug platzt, gräbt keinen. **Auf Beton** bleibt nur ein schwarzer Fleck.
+
+  | | Ladung | Radius × Tiefe | Brocken | Bäume fallen bis |
+  | --- | --- | --- | --- | --- |
+  | Sprenggranate eines Panzers | 2,3 kg | 1,4 × 0,39 m | 15 | 3,4 m |
+  | 155 mm | 9 kg | 2,2 × 0,75 m | 24 | 5,4 m |
+  | Lenkbombe 227 kg | 100 kg | 5,0 × 2,7 m | 64 | 12 m |
+
+- **Die Erde bleibt.** Was die Schüssel aushebt, fliegt: drei Zehntel als Brocken (6 + 6 · √Ladung, höchstens 64 je Krater und 320 zugleich in der Luft), 43 bis 69 Grad
+  hoch, mehr nah als fern, 1,6 bis 5 Radien weit; jeder liegt, wo er herunterkommt, als kleiner Haufen. Der Rest steigt als Wolke und kommt nach 0,7 · √r Sekunden als Rand
+  herunter: am Kraterrand am dicksten, nach außen dünner wie 1/d³ bis 2,4 Radien. Was dort landet, wo keine Erde liegen kann (Beton, an Gebäuden, jenseits des Rands),
+  zählt `Karte::verloren`; was ins Becken fällt, liegt auf seinem Grund. Die Würfel kommen aus der Nummer der Meldung (`Pcg32::derive`): überall dieselben Krater. Die
+  Kollision folgt wie beim Graben (`Simulation::set_heights`): ein Leopard fährt durch einen Krater von 155 mm und neigt sich darin um 5 Grad zur Seite, ein Wolf kommt aus
+  einem Bombenkrater nicht mehr heraus.
+- **`Erde`** liegt jetzt in Blöcken von 32 × 32 Stellen, die sich Spiel und Bild teilen, bis einer sich ändert (vorher kopierte jede Änderung die ganze Karte, solange das
+  Bild die alte hielt); ihre Spur hält 8192 Änderungen, ein Bild, das mehr verpasst hat, nimmt alles neu (`Erde::seit`, `alle`, `menge`).
+- **Bäume.** Eine Granate ab 60 mm (`KALIBER_BAUM`), die einen Stamm trifft, fällt ihn in ihre Richtung (`Karte::stamm`); Maschinengewehre und Maschinenkanonen fällen keinen.
+  Eine Sprengung fällt die Bäume bis 2,6 · ∛Ladung von sich weg, je höher über dem Boden, desto weniger, ab 10 m keinen (vorher 0,35 mal ihr Sprengradius, mindestens 2,1 m,
+  auch bei den Maschinenkanonen). Gefallene Bäume zeichnen sich, werfen ferne Schatten und lassen Pflanzen wie die, die ein Panzer umfährt.
+- **Das Bild** (`src/bild_krater.rs`): die Brocken als Klumpen (ein Würfel mit einer flachen Pyramide auf jeder Seite, drei Formen in Humus und hellem Sand), instanziert, sie
+  drehen sich im Flug; am Boden steigt aus `render3d`s Effekt `Earth` eine Garbe Erde so breit wie der Krater, der Feuerball ist dort halb so groß (sonst verdeckte er sie). Der
+  schwarze Fleck ist ein Netz auf den Stellen des Rasters mit einem Bild aus Ruß, neu gelegt, wenn sich der Boden darunter ändert (höchstens 96). Der Boden wird Erde, wo Erde
+  bewegt wurde; die Pflanzen gehen, wo mehr als 15 cm ausgehoben oder aufgeworfen sind, und wachsen dünner durch eine dünne Schicht (3 bis 15 cm).
+
+```sh
+build/win/game2.exe --test munster                   # Gruppen krater und abschuss (dazu der Rest des Platzes)
+build/win/game2.exe --munster-bilder DIR --welt build/game2-stadt --nur krater
+                                                     # krater_eins_* (der Knall, die Brocken, der Staub, nah, aus der Luft), krater_bombe_*, krater_beton, krater_wald,
+                                                     # krater_baum_0..2, krater_feld, krater_feld_luft; dazu die Kosten eines Sperrfeuers
+build/win/game2.exe --munster-schlacht --sekunden 120  # zählt jetzt auch die Krater und die Brocken in der Luft
+```
+
+| Sperrfeuer: 30 Granaten in 6 s auf 80 × 80 m, Blick aus 70 m (RTX 2070 SUPER, 1920 × 1080, Median, beim Takt auch das 95. Perzentil; drei Läufe unter Last) | ohne | währenddessen |
+| --- | --- | --- |
+| ein Takt | 0,58 bis 0,90 / 0,97 bis 1,51 ms | 0,58 bis 0,83 / 0,81 bis 1,39 ms |
+| Szene vorbereiten (CPU) | 2,55 bis 3,63 ms | 2,80 bis 3,69 ms |
+| GPU je Bild | 5,9 bis 6,1 ms | 6,4 bis 7,7 ms |
+
+Höchstens 160 Brocken flogen zugleich. Ein Gefecht von 120 s (`--munster-schlacht`) macht 30 Krater mit höchstens 48 Brocken in der Luft; sein Takt lag in drei Läufen bei
+3,3 bis 4,2 ms (vorher 4,7 ms, beides unter der Last der anderen Sitzungen).
+
+**Geprüft**: `game2 --test munster` (865 Prüfungen, davon 13 neue: Tiefe, Rand und Haufen des Kraters, die Menge der Erde auf 0,01 m³, die Kollision, zweimal derselbe Krater, keiner jenseits des Rands,
+Leopard und Wolf, Beton, der Schuss durch den Stamm, daneben, die Maschinenkanone, die Sprengung im Wald); einmal gebrochen: ohne die Haufen der Brocken fehlen 1,72 m³ und
+draußen liegt nichts, ohne `Karte::stamm` bleibt der Baum stehen. Dazu `panzer`, `flug`, `jet`, `anhaenger`, `menu`, `spiel` und die acht Fensterskripte (`tools/munster.py --skripte`) ohne Befund; `--sums` der Stadt
+unverändert; unter Linux (WSL) `--test munster` mit denselben Zahlen bis zur sechsten Stelle (5,374881 m³ aus dem Krater von 155 mm).
+
+**Nicht gebaut**: Die Besatzungen kennen keine Krater und fahren auch in einen Bombenkrater; Brocken fliegen durch Fahrzeuge hindurch und bleiben nicht als Klumpen liegen,
+sie werden zu Boden; Krater bleiben nach R (wie Gegrabenes), verwittern nicht und stehen in keinem Spielstand; Häuser, Wracks und Fahrzeuge bekommen keine Rußflecken; die
+fahrenden Scheiben der Schießbahn folgen dem Boden ohne Krater.
+
+**Volle Testreihe** über der zusammengeführten Militär-Welle 1 (18.12.2026, Windows und Linux): 1761 von 1769 Skripten, 749 Unit-Tests, die Crates wie von
+crates.io. Offen wie schon auf `main` sind die vier von jfWord und `render2dtest/window.uis` (Linux). `spelltest/hostile` und `audiotest/silent` (Linux) und
+`updatetest/apply` (Windows) rissen unter der Last ihre Zeitgrenzen und bestehen allein. Die Prüfsummen der Stadt sind unverändert.

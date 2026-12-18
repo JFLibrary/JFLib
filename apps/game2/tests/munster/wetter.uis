@@ -1,7 +1,9 @@
 #!args --welt build/game2-stadt
 #!timeout 600
 # (engine wave 1) the training area's time of day and weather from its pause menu: each press the next one, the picture behind it at once
-click "Truppenübungsplatz Munster"
+click "Militär"
+wait 300
+click "Starten"
 wait 8000
 key esc
 wait 600

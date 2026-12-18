@@ -2,7 +2,9 @@
 #!timeout 600
 # (Munster) game2's window headless on the training area: the Leopard 2 (`cmd 16 2`): its seats, the sight that measures the distance, its
 # gun; a shell into its neighbour wakes the crews where they stand, the hit is told
-click "Truppenübungsplatz Munster"
+click "Militär"
+wait 300
+click "Starten"
 wait 9000
 cmd 16 2
 wait 600

@@ -1,0 +1,175 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (military wave 1) the start page's "Militär" and its home screen: the weapons (a click the next one, the arrows on it), the places (the
+# arrows up and down, Tab, Enter, the pad's cross and A), Esc back to the start page; the choice stays; Starten puts the player where it says
+# (the map's grid square: the airfield B7, the red side F2); the pause menu goes back to the home screen; on the red side Bild ab stays red
+expect text:"Eine Kleinstadt im Sommer 1912" exists
+expect "Neues Spiel" exists
+expect "Militär" exists
+expect "Truppenübungsplatz Munster" missing
+click "Militär"
+wait 600
+expect text:"Eine Kleinstadt im Sommer 1912" missing
+expect "Hauptwaffe: G95" exists
+expect "Zweitwaffe: Panzerfaust 3" exists
+expect "Fahrzeug: Leopard 2" exists
+expect text:"G95 und Panzerfaust 3  ·  Munster  ·  Kasernenhof" exists
+size 1600 900
+wait 100
+shot build/militaer_1600.png
+wait 16
+shot build/militaer_1600.png
+wait 16
+shot build/militaer_1600.png
+wait 16
+shot build/militaer_1600.png
+wait 16
+shot build/militaer_1600.png
+wait 16
+shot build/militaer_1600.png
+wait 16
+shot build/militaer_1600.png
+wait 16
+shot build/militaer_1600.png
+wait 16
+size 1280 720
+wait 100
+shot build/militaer_1280.png
+wait 16
+shot build/militaer_1280.png
+wait 16
+shot build/militaer_1280.png
+wait 16
+shot build/militaer_1280.png
+wait 16
+shot build/militaer_1280.png
+wait 16
+shot build/militaer_1280.png
+wait 16
+shot build/militaer_1280.png
+wait 16
+shot build/militaer_1280.png
+wait 16
+click "Hauptwaffe: G95"
+wait 50
+expect "Hauptwaffe: G36" exists
+key tab
+wait 50
+key shift+tab
+wait 50
+key right
+wait 50
+expect "Hauptwaffe: M4A1" exists
+key left
+wait 50
+expect "Hauptwaffe: G36" exists
+click "Zweitwaffe: Panzerfaust 3"
+wait 50
+expect "Zweitwaffe: FIM-92 Stinger" exists
+click "Kasernenhof"
+wait 50
+key tab
+wait 50
+key enter
+wait 50
+expect text:"G36 und FIM-92 Stinger  ·  Munster  ·  Flugplatz" exists
+key down
+wait 50
+key enter
+wait 50
+expect text:"G36 und FIM-92 Stinger  ·  Munster  ·  Hubschrauberlandeplatz" exists
+key up
+wait 50
+key enter
+wait 50
+expect text:"G36 und FIM-92 Stinger  ·  Munster  ·  Flugplatz" exists
+pad connect 0 xbox Testpad
+wait 50
+pad press 0 down
+wait 50
+pad release 0 down
+wait 50
+pad press 0 a
+wait 50
+pad release 0 a
+wait 50
+expect text:"G36 und FIM-92 Stinger  ·  Munster  ·  Hubschrauberlandeplatz" exists
+pad press 0 up
+wait 50
+pad release 0 up
+wait 50
+pad press 0 a
+wait 50
+pad release 0 a
+wait 50
+expect text:"G36 und FIM-92 Stinger  ·  Munster  ·  Flugplatz" exists
+key esc
+wait 100
+expect text:"Eine Kleinstadt im Sommer 1912" exists
+click "Militär"
+wait 300
+expect "Hauptwaffe: G36" exists
+expect text:"G36 und FIM-92 Stinger  ·  Munster  ·  Flugplatz" exists
+click "Starten"
+wait 9000
+key m
+wait 200
+expect text:"Planquadrat B7" exists
+expect text:"Karte: fremde 0" exists
+key m
+wait 50
+key esc
+wait 300
+click "Militär-Menü"
+wait 300
+expect "Hauptwaffe: G36" exists
+click "Gegenseite"
+wait 50
+expect text:"G36 und FIM-92 Stinger  ·  Munster  ·  Gegenseite" exists
+shot build/militaer_rot.png
+wait 16
+shot build/militaer_rot.png
+wait 16
+shot build/militaer_rot.png
+wait 16
+shot build/militaer_rot.png
+wait 16
+shot build/militaer_rot.png
+wait 16
+shot build/militaer_rot.png
+wait 16
+shot build/militaer_rot.png
+wait 16
+shot build/militaer_rot.png
+wait 16
+click "Starten"
+wait 9000
+key m
+wait 200
+expect text:"Planquadrat F2" exists
+expect text:"Karte: fremde 0" exists
+shot build/militaer_rot_karte.png
+wait 16
+shot build/militaer_rot_karte.png
+wait 16
+shot build/militaer_rot_karte.png
+wait 16
+shot build/militaer_rot_karte.png
+wait 16
+shot build/militaer_rot_karte.png
+wait 16
+shot build/militaer_rot_karte.png
+wait 16
+shot build/militaer_rot_karte.png
+wait 16
+shot build/militaer_rot_karte.png
+wait 16
+key m
+wait 50
+key pgdn
+wait 900
+expect text:"Ka-52" exists
+key pgdn
+wait 900
+expect text:"T-90M" exists
+expect_nowarn

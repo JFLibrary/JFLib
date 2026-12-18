@@ -734,6 +734,13 @@ pub struct Scene {
     pub(crate) look: crate::look::SceneLook,
     /// (GAME2 wave 5) the anti-aliasing over time: the last frame's camera, what moved since (temporal.rs)
     pub(crate) temporal: crate::temporal::SceneTemporal,
+    /// (L1) the finer marks of the passes and the views' draw records (set_pass_detail; detail.rs)
+    pub(crate) detail: crate::detail::SceneDetail,
+    /// (L1 prototype) cascade k is drawn every cascade_every[k]-th frame; between, it keeps its map and the cascade it was drawn
+    /// for (cascade_held, with the sun of then); the cascades this frame does not draw
+    cascade_every: [u32; CASCADES_MAX],
+    cascade_held: [Option<(Cascade, [f64; 3])>; CASCADES_MAX],
+    pub(crate) cascade_skip: [bool; CASCADES_MAX],
 }
 
 /// (G7f) an emitter of a scene: its description, its particles' next serial number, how often its place was left, alive
@@ -959,6 +966,10 @@ impl Scene {
             cascades: Vec::new(),
             frames,
             ts: None,
+            detail: Default::default(),
+            cascade_every: [1; CASCADES_MAX],
+            cascade_held: [None; CASCADES_MAX],
+            cascade_skip: [false; CASCADES_MAX],
             seen_materials: r.bindings_gen,
             frame: 0,
             slot: 0,
@@ -1649,6 +1660,18 @@ impl Scene {
         self.casters
     }
 
+    /// (engine performance research L1, a prototype) cascade k of the sun is culled and drawn only every `every[k]`-th frame (the
+    /// cascades in turn, k frames apart); in the frames between, its layer of the map keeps what it was drawn with and the
+    /// receivers look it up with the cascade of then.  What stands still keeps its shadow exactly (the map is the same world);
+    /// what moves casts where it was up to every[k] - 1 frames ago.  A new sun, another size or a cascade that moved more
+    /// than a quarter of its radius draws at once.  All 1 (the default): every cascade every frame, as before
+    pub fn set_cascade_every(&mut self, every: [u32; CASCADES_MAX]) {
+        self.cascade_every = every.map(|n| n.max(1));
+        if self.cascade_every == [1; CASCADES_MAX] {
+            self.cascade_held = [None; CASCADES_MAX];
+        }
+    }
+
     /// (GAME2 wave 4b) the casters' test runs this frame (it is on and the sun casts)
     pub(crate) fn casters_on(&self) -> bool {
         self.casters && !self.cascade_info.is_empty()
@@ -1668,6 +1691,20 @@ impl Scene {
     /// FrameStats of each frame: the instances found visible (a small copy per frame), the GPU's times
     pub fn set_stats(&mut self, on: bool) {
         self.stats_on = on;
+    }
+
+    /// (engine performance research L1) with set_stats(true) also a PassDetail of each frame: a GPU timestamp after every pass and,
+    /// on Vulkan, after each kind of thing in the main passes (instances, impostors, plants, terrain), and the triangles of the
+    /// camera's and the cascades' draw records (a copy of the cascades' records per frame).  Off (the default): the frame records
+    /// what it recorded before.  The timestamps inside render passes may cost a little GPU time themselves
+    pub fn set_pass_detail(&mut self, on: bool) {
+        self.detail.on = on;
+    }
+
+    /// (L1) the finished frames' PassDetail since the last call (with set_stats and set_pass_detail on; as take_stats, the
+    /// frames still in flight after collect_stats)
+    pub fn take_pass_detail(&mut self) -> Vec<crate::detail::PassDetail> {
+        self.detail.take()
     }
 
     /// what the last prepare sent
@@ -2082,6 +2119,10 @@ impl Scene {
         }
         let stamps = v.map(|v| [v[0], v[1], v[2], v[14]]);
         self.finished.push(FrameStats { frame, visible: early + late, late, stamps, cascades, draw, occlusion });
+        // (L1) the pass detail of the same frame
+        if self.detail.on {
+            self.detail.collect(slot, frame, rb, half);
+        }
     }
 
     /// the finished frames' stats since the last call
@@ -2559,6 +2600,12 @@ impl Scene {
             if f.readback.as_ref().is_none_or(|b| b.size() < size) {
                 f.readback = Some(self.dev.create_buffer(&BufferDesc { size, usage: BufferUsage::NONE, memory: MemoryKind::Readback })?);
             }
+            // (L1) the pass detail's timestamps and the cascades' read-back
+            if self.detail.on {
+                let imp: Vec<(u32, u32)> = self.runs.iter().filter(|r| r.imp).map(|r| (r.first, r.count)).collect();
+                let c = self.cascades().len();
+                self.detail.prepare(&self.dev, slot, self.frames.len(), self.list_cap, self.lists.len(), imp, c)?;
+            }
         }
         // (GAME2 wave 2a) the spheres of posed instances, the skinning pass's jobs and palettes (skin.rs)
         self.prepare_skin(r, slot)?;
@@ -2583,6 +2630,27 @@ impl Scene {
             }
             None => Vec::new(),
         };
+        // (L1 prototype) the cascades not drawn this frame keep the cascade of their map (set_cascade_every)
+        self.cascade_skip = [false; CASCADES_MAX];
+        if self.cascade_every != [1; CASCADES_MAX] {
+            let sun = self.sun.direction;
+            for (k, c) in self.cascade_info.iter_mut().enumerate().take(CASCADES_MAX) {
+                let n = self.cascade_every[k] as u64;
+                let keep = match self.cascade_held[k] {
+                    Some((h, d)) => {
+                        let moved = math::len(math::sub(h.center, c.center));
+                        n > 1 && (self.frame + k as u64) % n != 0 && d == sun && h.radius == c.radius && h.texel == c.texel && moved < 0.25 * c.radius
+                    }
+                    None => false,
+                };
+                if keep {
+                    *c = self.cascade_held[k].map_or(*c, |h| h.0);
+                    self.cascade_skip[k] = true;
+                } else {
+                    self.cascade_held[k] = Some((*c, sun));
+                }
+            }
+        }
         lights[12] = self.cascade_info.len() as f32;
         lights[13] = self.shadows.map_or(1.0, |sh| sh.size as f32);
         // (G5c) the environment: on (its strength), its cube's top level, the harmonics
@@ -2681,7 +2749,8 @@ impl Scene {
         for (k, c) in self.cascade_info.iter().enumerate() {
             lights[16 + k * 16..32 + k * 16].copy_from_slice(&c.receiver(self.origin));
             let mut block = c.view_block(self.origin, lod, view[56]);
-            if self.casters_on() {
+            // ((L1 prototype) a cascade kept over frames casts everything in its box: the camera may turn before it is drawn again)
+            if self.casters_on() && self.cascade_every[k] == 1 {
                 block[58] = swept.len() as f32;
                 block[59] = (reach * c.texel) as f32;
                 f.stage.write(CASCADE_AT + k as u64 * CASCADE_STRIDE + crate::VIEW_BYTES, &shadow::caster_block(&swept, self.origin))?;

@@ -60,6 +60,21 @@ pub trait Teil: Sized {
     fn summe(&self, s: &mut Summe);
 }
 
+/// (g2fix) how many people live in the town and how many vehicles drive on its roads at once by day and in the evening: the
+/// window's `--leute N`, `--autos N` and the benches take them; a save keeps its own people
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Zahlen {
+    pub leute: usize,
+    pub morgens: usize,
+    pub abends: usize,
+}
+
+impl Default for Zahlen {
+    fn default() -> Zahlen {
+        Zahlen { leute: crate::passanten::ZAHL, morgens: crate::verkehr::MORGENS, abends: crate::verkehr::ABENDS }
+    }
+}
+
 /// the sections of a save as read
 pub struct Gelesen {
     verkehr: Option<<Verkehr as Teil>::Stand>,
@@ -78,7 +93,14 @@ pub struct Leben {
 
 impl Leben {
     pub fn neu(orte: &Orte, h: &mut Hand<'_>) -> Leben {
-        let mut l = Leben { verkehr: Verkehr::neu(orte, h), bahn: Bahn::neu(orte, h), passanten: Passanten::neu(orte, h), sammlung: Sammlung::default() };
+        Leben::mit(orte, h, Zahlen::default())
+    }
+
+    /// (g2fix) with so many people and vehicles
+    pub fn mit(orte: &Orte, h: &mut Hand<'_>, z: Zahlen) -> Leben {
+        let verkehr = Verkehr::mit_zahl(z.morgens, z.abends);
+        let bahn = Bahn::neu(orte, h);
+        let mut l = Leben { verkehr, bahn, passanten: Passanten::mit_zahl(orte, z.leute), sammlung: Sammlung::default() };
         // (what one part must know of another's ground once and for all: where the people cross the lanes, where the lanes lie)
         l.verkehr.uebergaenge_setzen(&l.passanten.netz);
         let (v, b) = (&l.verkehr, &l.bahn);
