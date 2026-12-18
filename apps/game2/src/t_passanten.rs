@@ -499,7 +499,7 @@ fn lauf(c: &mut Ctx, netz: &Arc<Netz>) {
             // (some have the farthest ways, or sit at home all that time)
             c.check(ohne <= 9, || format!("{name}: {ohne} Leute kamen in 20 Minuten nirgends an"));
         }
-        c.check(markt >= if phase == Phase::Morgen { 45 } else { 15 }, || format!("{name}: nur {markt} Leute auf dem Markt"));
+        c.check(markt >= (if phase == Phase::Morgen { 45 } else { 15 }) * ZAHL / 900, || format!("{name}: nur {markt} Leute auf dem Markt"));
         c.check(markt <= 130, || format!("{name}: {markt} Leute auf dem Markt"));
         c.check(murmelt * 2 >= gehoert, || format!("{name}: nur {murmelt} von {gehoert} Mal murmelt jemand"));
         let summe = b.summe();
@@ -825,7 +825,9 @@ fn bahn(c: &mut Ctx, netz: &Arc<Netz>) {
         c.check(false, || String::from("die Haltestellen Markt und Bahnhof"));
         return;
     };
-    let mut s = Bude::neu(netz, ZAHL, a, Phase::Morgen);
+    // ((g2fix) the town of before, 900: with the 450 of now one or two wait at the market's stop in those two minutes, too few to see
+    // the getting in and out)
+    let mut s = Bude::neu(netz, 900, a, Phase::Morgen);
     let (mut ein, mut aus) = (0u32, 0u32);
     let mut war: Vec<Tun> = s.p.leute.iter().map(|m| m.tun).collect();
     for t in 0..if c.quick { 7200u32 } else { 14400 } {

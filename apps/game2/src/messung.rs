@@ -499,7 +499,7 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
         let mut leben = None;
         if welt.ganze_stadt(&orte) && !crate::flag("--ohne-leben") {
             let mut s = crate::t_spiel::nachbau_spiel()?;
-            s.beleben();
+            s.beleben_mit(crate::bild_leute::zahlen());
             for _ in 0..1800 {
                 lebt(&mut s, p0);
             }

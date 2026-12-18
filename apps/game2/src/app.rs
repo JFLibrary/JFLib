@@ -594,7 +594,7 @@ impl App2 {
         }
         // (wave 5) the town's life where the whole town is, with its models (a world baked before them would have a tram nobody sees)
         if self.welt.as_ref().is_some_and(|w| w.ganze_stadt(&self.orte) && w.hat_modell("bahn")) && !crate::flag("--ohne-leben") {
-            s.beleben();
+            s.beleben_mit(crate::bild_leute::zahlen());
             // (what the people are about and how much drives: by the light of the window)
             if let Some(l) = s.leben.as_mut() {
                 l.verkehr.tageszeit(self.zeit == Tageszeit::Abend);

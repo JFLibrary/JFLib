@@ -45,8 +45,9 @@ use crate::umfeld::{self, Absicht, Dauerlaut, DauerArt, Hindernis, Laut, LautArt
 use crate::wege::{ENG, Netz, Schritt, Suche, Zielart, AUF_FAHRBAHN, AUF_FAHRWEG, LEIB};
 use crate::welt::EBENE_LEUTE;
 
-/// how many live in the town
-pub const ZAHL: usize = 900;
+/// how many live in the town (unless the window says otherwise: Passanten::mit_zahl).  (g2fix, 18 Dec) 450 instead of 900: the user
+/// found the town too full
+pub const ZAHL: usize = 450;
 /// two people's middles are at least this far apart (closer only for a moment in a crush: GEDRAENGE)
 pub const ABSTAND: f64 = 0.52;
 pub const GEDRAENGE: f64 = 0.42;
@@ -274,6 +275,8 @@ pub struct Passanten {
     reihe: Vec<(f64, u32)>,
     /// per way the least room beside its middle (a far one keeps to its side by it: am_weg)
     enge: Vec<f64>,
+    /// how many live in the town (the market draws by it)
+    zahl: usize,
     laute: Vec<Laut>,
     /// the tick (what benutzen needs)
     takt: u64,
@@ -473,7 +476,7 @@ impl Passanten {
             .map_or(start, |p| Vec3::new(0.5 * (p.x + start.x), 0.0, 0.5 * (p.z + start.z)));
         let belegt = alloc::vec![0; netz.ziele.len()];
         let enge = netz.kanten.iter().map(|k| netz.punkte[k.von as usize..k.bis as usize].iter().fold(f64::INFINITY, |a, q| a.min(q.frei))).collect();
-        let mut p = Passanten { nach_art, belegt, netz, phase, markt, enge, ..Passanten::default() };
+        let mut p = Passanten { nach_art, belegt, netz, phase, markt, enge, zahl, ..Passanten::default() };
         if p.netz.ziele.is_empty() {
             return p;
         }
@@ -542,6 +545,13 @@ impl Passanten {
         p
     }
 
+    /// (g2fix) so many people of the town over its ways, beginning around the start (Teil::neu: ZAHL)
+    pub fn mit_zahl(orte: &Orte, zahl: usize) -> Passanten {
+        // (the file is built in and checked by the group passanten: ways that could not be read would be a town without people)
+        let netz = Netz::eingebaut().unwrap_or_default();
+        Passanten::mit_netz(Arc::new(netz), zahl, orte.start.ort, Phase::Morgen)
+    }
+
     /// the places people stand at that lie where something drives: nobody goes there any more (Leben::neu)
     pub fn meiden(&mut self, faehrt: impl Fn(Vec3) -> bool) {
         let netz = self.netz.clone();
@@ -585,7 +595,8 @@ impl Passanten {
     fn aufsuchen(&mut self, m: &mut Passant, von: Option<Vec3>) {
         let g = lust(m.wer.art, self.phase);
         // (the market fills to what the phase asks for: the fuller, the less it draws)
-        let soll = match self.phase { Phase::Morgen => 105.0, Phase::Mittag => 70.0, Phase::Nachmittag => 90.0, Phase::Abend => 60.0 };
+        // (for 900 people: the market's share stays when there are more or fewer)
+        let soll = match self.phase { Phase::Morgen => 105.0, Phase::Mittag => 70.0, Phase::Nachmittag => 90.0, Phase::Abend => 60.0 } * (self.zahl.max(1) as f64 / 900.0);
         let voll = (1.5 - self.am_markt as f64 / soll).clamp(0.06, 1.0);
         let summe: f64 = g.iter().zip(&self.nach_art).filter(|(_, v)| !v.is_empty()).map(|(g, _)| g).sum();
         let mut best: Option<(f64, u16, u8)> = None;
@@ -1975,9 +1986,7 @@ impl Teil for Passanten {
     type Stand = Stand;
 
     fn neu(orte: &Orte, _h: &mut Hand<'_>) -> Passanten {
-        // (the file is built in and checked by the group passanten: ways that could not be read would be a town without people)
-        let netz = Netz::eingebaut().unwrap_or_default();
-        Passanten::mit_netz(Arc::new(netz), ZAHL, orte.start.ort, Phase::Morgen)
+        Passanten::mit_zahl(orte, ZAHL)
     }
 
     fn tick(&mut self, u: &Umfeld<'_>, h: &mut Hand<'_>) {
@@ -2461,6 +2470,8 @@ impl Teil for Passanten {
             leute.push(m);
         }
         self.reihe.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        // (a save keeps its people, as many as there were)
+        self.zahl = leute.len();
         self.leute = leute;
         for i in st.koerper {
             self.koerper_dazu(i as u32, h);

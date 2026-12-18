@@ -29,7 +29,7 @@ fn neu(ort: Vec3, abend: bool) -> Result<Spiel, String> {
     // (a ground of its own where the replica of the market has none)
     game2_core::welt::kiste(&mut s.sim, ort + Vec3::new(-3.0, -1.0, -3.0), ort + Vec3::new(3.0, 0.0, 3.0));
     s.figur = CharacterState::new(ort + Vec3::new(0.0, 0.02, 0.0));
-    s.beleben();
+    s.beleben_mit(crate::bild_leute::zahlen());
     let l = s.leben.as_mut().ok_or("beleben tut nichts")?;
     l.verkehr.tageszeit(abend);
     l.passanten.phase = if abend { Phase::Abend } else { Phase::Morgen };

@@ -495,9 +495,14 @@ impl Spiel {
 
     /// (wave 5) the town's life from now on: the traffic, the tram, the people
     pub fn beleben(&mut self) {
+        self.beleben_mit(crate::leben::Zahlen::default());
+    }
+
+    /// (g2fix) ... with so many people and vehicles
+    pub fn beleben_mit(&mut self, z: crate::leben::Zahlen) {
         if self.leben.is_none() {
             let orte = self.orte.clone();
-            self.leben = Some(Leben::neu(&orte, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute }));
+            self.leben = Some(Leben::mit(&orte, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute }, z));
         }
     }
 

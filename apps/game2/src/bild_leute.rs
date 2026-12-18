@@ -106,6 +106,28 @@ const STOFFE: [(&str, f32); 5] = [("haut", 0.3), ("haar", 0.2), ("hose", 0.25), 
 /// the steps of a fade in a door
 const BLENDEN: [f32; 3] = [0.75, 0.5, 0.25];
 
+/// (g2fix) how many people live in the window's town and how many vehicles drive at once: `--leute N`, `--autos N` (by day; the
+/// evening in the share of the defaults) or `--autos N,M` (by day, in the evening); the window, the benches, the pictures and the
+/// group leben take them
+pub fn zahlen() -> game2_core::leben::Zahlen {
+    use game2_core::verkehr::{ABENDS, MORGENS};
+    let mut z = game2_core::leben::Zahlen::default();
+    if let Some(n) = crate::arg("--leute").and_then(|s| s.trim().parse::<usize>().ok()) {
+        z.leute = n.min(4000);
+    }
+    if let Some(a) = crate::arg("--autos") {
+        let mut t = a.split(',').map(|x| x.trim().parse::<usize>().ok());
+        if let Some(Some(m)) = t.next() {
+            z.morgens = m.min(200);
+            z.abends = match t.next() {
+                Some(Some(n)) => n.min(200),
+                _ => (z.morgens * ABENDS + MORGENS / 2) / MORGENS,
+            };
+        }
+    }
+    z
+}
+
 /// a person as a tick shows it
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Eins {
