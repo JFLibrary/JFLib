@@ -1,6 +1,6 @@
 // t_krater -- (Munster, military wave 1) the craters in pictures: game2 --munster-bilder DIR --nur krater (t_munster.rs calls it): one shell of
-// 155 mm as it bursts, its clods in the air, the crater near and from the air; a bomb's; a black place on concrete; a field after a barrage;
-// a pine shot down; what a barrage costs a tick and a frame against the same view without it
+// 155 mm as it bursts, its clods in the air, the crater near and from the air; a bomb's; a black place on concrete; a shell in the wood; a
+// pine shot down; a field after a barrage, and what the barrage costs a tick and a frame against the same view without it
 //
 // The shells are fired through the game's own way (Gefecht::einwurf from the self-propelled howitzer, straight down from 40 m); the bomb, which
 // no vehicle's first weapon is, as its report and Karte::einschlag.  A frame is drawn after every tick, so that the effects begin when the
@@ -111,6 +111,14 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, will: &dyn Fn(&str) -> bool, m: 
         granate(st, h)?;
         weiter(st, 60 * 6, m, None)?;
         foto(st, "krater_beton", h + Vec3::new(-5.0, 2.2, 6.0), h, 55.0)?;
+    }
+    // ---- a shell of 155 mm in the wood: the trees round it lie away from it
+    if teil(&["krater_wald"]) {
+        let w = g.baeume.iter().find(|b| b.art == 0 && munster::wald(b.ort.x, b.ort.z) > 0.9 && b.ort.x.abs().max(b.ort.z.abs()) < 900.0).ok_or("kein Wald")?.ort;
+        let o = g.ort(w.x + 1.5, w.z);
+        granate(st, o)?;
+        weiter(st, 60 * 6, m, None)?;
+        foto(st, "krater_wald", o + Vec3::new(-7.0, 17.0, 15.0), o, 60.0)?;
     }
     // ---- a pine that stands alone, shot down by the Leopard
     let einzeln = g.baeume.iter().position(|b| {
