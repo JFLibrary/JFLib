@@ -14,7 +14,8 @@
 //     old path without a wrong frame, then a new device and a new canvas
 //   - the default without ?gpu: on on the desktop; phones and tablets the old path, ?gpu=1 brings it
 //   - the watcher: a canvas that never gets a frame, or a black one, while everything computes right:
-//     the old path; a canvas that is fine stays; no animation frames, no verdict
+//     the old path; a canvas that is fine stays, also when the worker answers nothing for a while right
+//     after the switch; no animation frames, no verdict
 // In a browser without a working WebGPU (Playwright's Firefox here: its build blocks WebGPU) the part
 // that needs one says SKIP and the fallback test is what remains.
 //   python build_rs.py app gallery --target web --release
@@ -53,6 +54,10 @@ const STUBS={
     this.jf.device.queue.submit([e.finish()]);
     return away(this);
   };}}`,
+  // (the canvas is fine, the worker is not free: it stays 3 s in the task that presented the first frame and said so
+  // (REQUEST_GPU_SHOWN), so the frame reaches the canvas only after that, as with a GPU process that compiles for seconds)
+  busyworker:`{const post=self.postMessage.bind(self);let once=true;self.postMessage=function(m,t){post(m,t);
+    if(once&&m?.type==="service"&&m.kind===30){once=false;const end=performance.now()+3000;while(performance.now()<end);}};}`,
 };
 const server=createServer(async (request,response)=>{
   try {
@@ -245,6 +250,16 @@ async function watcher(browser,modes) {
       await page.waitForTimeout(2500);
       const c=await counters(page);
       say(c.on===1&&c.never===0&&c.leaves===0&&await hasCanvas(page)&&errors.length===0,`the watcher, ${mode}: a canvas that is fine stays (on=${c.on}, leaves=${c.leaves}, error=${c.error})`);
+    } finally {await context.close();}
+  }
+  // a canvas that is fine while the worker answers nothing for 3 s right after the switch: no verdict meanwhile, it stays
+  {
+    const {context,page,errors}=await open('busyworker',modes[0]);
+    try {
+      const on=await until(()=>counters(page),x=>x.on===1||x.never===1,'a busy worker: on the canvas');
+      await page.waitForTimeout(2500);
+      const c=await counters(page);
+      say(on.on===1&&c.on===1&&c.never===0&&await hasCanvas(page)&&errors.length===0,`the watcher, ${modes[0]}: the worker busy for 3 s right after the switch: the canvas stays (on=${c.on}, never=${c.never}, error=${c.error})`);
     } finally {await context.close();}
   }
   const cases=[...modes.map(mode=>['no frame ever arrives','blankcanvas',mode]),['its frames are black','blackcanvas',modes[0]]];
