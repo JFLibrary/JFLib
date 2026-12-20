@@ -1194,10 +1194,14 @@ impl Scene {
         // (the levels no list names: when they are more than half, all anew)
         if self.levels_unused > 1024 && self.levels_unused * 2 > self.levels.len() {
             let mut kept = Vec::with_capacity(self.levels.len() - self.levels_unused);
-            for l in self.lists.iter_mut().filter(|l| l.levels_n > 0) {
-                let at = l.levels_at as usize;
+            // (every list, one without levels too: a place beyond their end would fail the prepare that next gives it
+            // instances of a mesh without levels)
+            for l in self.lists.iter_mut() {
+                let (at, n) = (l.levels_at as usize, l.levels_n as usize);
                 l.levels_at = kept.len() as u32;
-                kept.extend_from_slice(&self.levels[at..at + l.levels_n as usize]);
+                if n > 0 {
+                    kept.extend_from_slice(&self.levels[at..at + n]);
+                }
             }
             self.levels = kept;
             self.levels_unused = 0;
