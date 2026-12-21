@@ -311,6 +311,18 @@ impl Pool {
         self.grow_to(dev, n)
     }
 
+    /// (GAME2 L2) a pool with more room than its end and an eighth more (at least `least` elements) made that small: a new
+    /// buffer, what is there copied across (Renderer::trim) -> bytes freed (0: it stayed)
+    pub(crate) fn trim(&mut self, dev: &Device, least: u32) -> Result<u64> {
+        let keep = self.used.saturating_add((self.used / 8).max(least)).min(self.max);
+        if self.cap <= keep {
+            return Ok(0);
+        }
+        let cap = self.cap;
+        self.grow_to(dev, keep)?;
+        Ok((cap - keep) as u64 * self.size)
+    }
+
     /// a new buffer of cap elements (cap above the end), what is there copied across
     fn grow_to(&mut self, dev: &Device, cap: u32) -> Result<()> {
         let buf = dev.create_buffer(&BufferDesc { size: self.size * cap as u64, usage: self.usage, memory: MemoryKind::Device })?;
