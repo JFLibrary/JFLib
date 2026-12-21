@@ -1199,7 +1199,7 @@ impl Eins {
                     let gross = clamp(x.kaliber / 100.0, 0.7, 1.6) * if optik { 0.8 } else { 1.0 };
                     fx.once(s, Effect::Muzzle, &Dose::towards(m, r.to_array()).sized(gross).smoky(sicht))?;
                     // (a muzzle brake throws a good part of it to the sides)
-                    if !b.w.waffen[0].pfeil() && b.luft.is_none() {
+                    if b.luft.is_none() && b.w.waffen.first().is_some_and(|w| !w.pfeil()) {
                         let quer = rahmen(b, st, Gruppe::Rohr).rot.rotate(Vec3::X);
                         for q in [quer, -quer] {
                             let o = (x.muendung - r * 0.25 + q * 0.15).to_array();

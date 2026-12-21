@@ -17,6 +17,7 @@
 use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
+use alloc::vec::Vec;
 
 use game2_core::bauart::{Art, Bauart, Teil};
 use game2_core::flugplatz::{self, BAHN_X, BAHN_Z, LUFTRAUM, PLATZ_Y, STAND};
@@ -41,6 +42,12 @@ pub fn run(c: &mut Ctx) {
             let b = Bauart::lesen(art)?;
             zahlen(c, &b);
             rollen(c, art)?;
+            if art == Art::A400M {
+                transporter(c, art)?;
+                verladen(c)?;
+                ladetest(c)?;
+                continue;
+            }
             start(c, art)?;
             steigen(c, art)?;
             kurve(c, art)?;
@@ -68,6 +75,7 @@ fn zahlen(c: &mut Ctx, b: &Bauart) {
         return;
     };
     for (was, zahl) in [(Teil::Motor, t.duesen.len()), (Teil::Fluegel, 2), (Teil::Ruder, 1), (Teil::Tank, 1), (Teil::Cockpit, 1), (Teil::Geschuetz, 1)] {
+        if was == Teil::Geschuetz && b.w.waffen.is_empty() { continue; }
         let da = b.module.iter().filter(|m| m.teil == was).count();
         c.check(da >= zahl, || format!("{n}: {da} mal {was:?}"));
     }
@@ -206,6 +214,157 @@ fn anlauf(s: &mut Spiel, nb: bool) -> (f64, f64, f64) {
         }
     }
     (weg, tempo, k as f64 * DT)
+}
+
+/// Same apron manoeuvre with wheels, tracks and a vehicle over the load limit.
+fn ladetest(c: &mut Ctx) -> Result<(), String> {
+    for art in [Art::Hmmwv, Art::LkwHx, Art::Boxer, Art::Bmp3, Art::Bradley, Art::Sherman, Art::Leopard] {
+        let mut s = ebene(Art::A400M)?;
+        let t = lage(&s);
+        let o = (Vec3::new(XJ, 0.05, 21.0), 0.0);
+        s.panzer_dazu(art, o, o);
+        s.tick(&Eingabe { auf: true, ..NICHTS });
+        lauf(&mut s, 340, &NICHTS);
+        s.tick(&Eingabe { wechsel: 1, ..NICHTS });
+        for _ in 0..800 {
+            if t.inverse_transform_point(lage(&s).pos).z > 0.0 { break; }
+            s.tick(&Eingabe { vor: 1.0, ..NICHTS });
+        }
+        lauf(&mut s, 90, &Eingabe { bremse: true, ..NICHTS });
+        let hier = t.inverse_transform_point(lage(&s).pos);
+        let ok = s.gefecht.as_ref().and_then(|g| g.ladewechsel(&s.sim)) == Some(0);
+        c.note(&format!("A400M: {} bei {:.2}/{:.2}/{:.2}, bereit {ok}", art.name(), hier.x, hier.y, hier.z));
+        if art == Art::Leopard {
+            c.check(!ok && hier.z < -13.5, || String::from("A400M: Leopard zu schwer"));
+            continue;
+        }
+        c.check(ok, || format!("A400M: {} bleibt bei {hier:?} hängen", art.name()));
+        if !ok { continue; }
+        s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+        c.check(p(&s).zuladung == art.werte().masse, || format!("A400M: {} fehlt", art.name()));
+        s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+        lauf(&mut s, 780, &Eingabe { vor: -1.0, ..NICHTS });
+        let ab = t.inverse_transform_point(lage(&s).pos);
+        c.check(ab.z < -18.0 && ab.y.abs() < 0.35, || format!("A400M: {} beim Ausladen {ab:?}", art.name()));
+    }
+    // Two vehicles share a deck. Unloading begins at the tail.
+    let mut s = ebene(Art::A400M)?;
+    let t = lage(&s);
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 340, &NICHTS);
+    for (i, art, z) in [(1, Art::Jeep, 4.0), (2, Art::Hmmwv, -3.2)] {
+        let o = (Vec3::new(XJ, 0.05, 21.0), 0.0);
+        s.panzer_dazu(art, o, o);
+        s.benutzen(&format!("panzer:{i}"));
+        for _ in 0..800 {
+            if t.inverse_transform_point(lage(&s).pos).z > z { break; }
+            s.tick(&Eingabe { vor: 1.0, ..NICHTS });
+        }
+        lauf(&mut s, 60, &Eingabe { bremse: true, ..NICHTS });
+        s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+    }
+    c.check(p(&s).zuladung == 7050.0 && s.gefecht.as_ref().and_then(|g| g.ladewechsel(&s.sim)) == Some(2), || format!("A400M: zwei Fahrzeuge, {} kg", p(&s).zuladung));
+    s.panzer_zuruecksetzen();
+    c.check(s.gefecht.as_ref().is_some_and(|g| g.panzer.iter().all(|p| p.zuladung == 0.0)), || String::from("A400M: Ladung nach R"));
+    Ok(())
+}
+
+/// Start behind the open tail. Walk to the bulkhead, then drive the same route.
+fn verladen(c: &mut Ctx) -> Result<(), String> {
+    let mut s = ebene(Art::A400M)?;
+    let t = lage(&s);
+    s.panzer_aussteigen();
+    s.figur = physics::CharacterState::new(t.transform_point(Vec3::new(0.0, 0.1, -16.0)));
+    s.kamera.yaw = 0.0;
+    s.kamera_setzen();
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 340, &NICHTS);
+    c.check(p(&s).ladebereit(&s.sim), || String::from("A400M: Rampe vom Heck aus öffnen"));
+    lauf(&mut s, 1140, &Eingabe { vor: 1.0, ..NICHTS });
+    let fuss = t.inverse_transform_point(s.figur.position);
+    c.check(fuss.z > 8.5 && fuss.z < 9.9 && (fuss.y - 1.5).abs() < 0.12, || format!("A400M: zu Fuß am Schott {fuss:?}"));
+    lauf(&mut s, 1140, &Eingabe { vor: -1.0, ..NICHTS });
+    let unten = t.inverse_transform_point(s.figur.position);
+    c.check(unten.z < -14.0 && unten.y.abs() < 0.15, || format!("A400M: von der Rampe herunter {unten:?}"));
+    let o = (Vec3::new(XJ, 0.05, 21.0), 0.0);
+    s.panzer_dazu(Art::Jeep, o, o);
+    s.benutzen("panzer:1");
+    lauf(&mut s, 60, &NICHTS);
+    // Leave the Wolf half way up and try to close the ramp from the cockpit.
+    lauf(&mut s, 210, &Eingabe { vor: 1.0, ..NICHTS });
+    lauf(&mut s, 45, &Eingabe { bremse: true, ..NICHTS });
+    s.tick(&Eingabe { wechsel: -1, ..NICHTS });
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 100, &Eingabe { vor: 1.0, ..NICHTS });
+    c.check(p(&s).ladebereit(&s.sim) && p(&s).zuladung == 0.0 && j(&s).hebel == 0.0, || String::from("A400M: Rampe belegt, trotzdem abgefahren"));
+    s.tick(&Eingabe { wechsel: 1, ..NICHTS });
+    for _ in 0..900 {
+        if t.inverse_transform_point(lage(&s).pos).z > -1.0 { break; }
+        let gas = if p(&s).tempo(&s.sim) < 3.2 { 1.0 } else { 0.0 };
+        s.tick(&Eingabe { vor: gas, ..NICHTS });
+    }
+    lauf(&mut s, 90, &Eingabe { bremse: true, ..NICHTS });
+    let hier = t.inverse_transform_point(lage(&s).pos);
+    c.note(&format!("A400M: zu Fuß {fuss:?}, Wolf {hier:?}"));
+    if s.gefecht.as_ref().and_then(|g| g.ladewechsel(&s.sim)) != Some(0) {
+        return Err(format!("Wolf kann nicht gesichert werden bei {hier:?}, v={:?}", v(&s)));
+    }
+    s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+    c.check(p(&s).bau.art == Art::A400M && p(&s).zuladung == Art::Jeep.werte().masse, || String::from("A400M: Wolf fehlt"));
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 350, &NICHTS);
+    s.tick(&Eingabe { wechsel: 1, ..NICHTS });
+    if p(&s).bau.art != Art::A400M { return Err(String::from("A400M: Wechsel bei geschlossener Rampe")); }
+    let fracht = |s: &Spiel| s.gefecht.as_ref().map_or(Iso::IDENTITY, |g| g.panzer[0].lage(&s.sim).inv_mul(&g.panzer[1].lage(&s.sim)));
+    let start = fracht(&s);
+    let (weg, _, _) = anlauf(&mut s, false);
+    lauf(&mut s, 450, &NICHTS);
+    c.check(weg > 0.0 && !j(&s).boden && (fracht(&s).pos - start.pos).length() < 0.001, || format!("A400M: Start mit Wolf {weg} m"));
+    s.tick(&Eingabe { arbeit: true, ..NICHTS });
+    for _ in 0..5400 {
+        if j(&s).boden { break; }
+        let winkel = (lage(&s).pos.y * 0.13).clamp(0.7, 3.0);
+        zeigen(&mut s, 0.0, -winkel);
+        s.tick(&NICHTS);
+    }
+    for _ in 0..2700 {
+        if v(&s).length() < 0.25 { break; }
+        zeigen(&mut s, 0.0, 0.0);
+        s.tick(&Eingabe { bremse: true, vor: -1.0, ..NICHTS });
+    }
+    let ziel = lage(&s);
+    c.note(&format!("A400M: nach Flug {:?}, v={:?}, Boden {}, Struktur {}", ziel.pos, v(&s), j(&s).boden, p(&s).schaden.struktur));
+    if p(&s).zerstoert() || !j(&s).boden { return Err(String::from("A400M: Landung mit Wolf")); }
+    c.check((fracht(&s).pos - start.pos).length() < 0.001 && (ziel.pos - t.pos).length() > 900.0, || String::from("A400M: Fahrzeug verrutscht"));
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 350, &NICHTS);
+    s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+    if p(&s).bau.art != Art::Jeep { return Err(String::from("A400M: V löst den Wolf nicht")); }
+    lauf(&mut s, 390, &Eingabe { vor: -1.0, ..NICHTS });
+    let entladen = ziel.inverse_transform_point(lage(&s).pos);
+    c.check(entladen.z < -16.0 && entladen.y.abs() < 0.3 && !p(&s).zerstoert(), || format!("A400M: Entladen {entladen:?}"));
+    Ok(())
+}
+
+fn transporter(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let mut s = ebene(art)?;
+    let bau = p(&s).bau.clone();
+    let prop: Vec<_> = bau.gelenke.iter().enumerate().filter(|(_, g)| g.name.starts_with("propeller ")).collect();
+    c.check(prop.len() == 4 && prop.chunks_exact(2).all(|paar| paar[0].1.achse.z == -paar[1].1.achse.z), || format!("A400M: {} Propeller", prop.len()));
+    c.check(p(&s).waffen.is_empty(), || String::from("A400M bewaffnet"));
+    let vorher = p(&s).gelenke.clone();
+    s.tick(&Eingabe { auf: true, feuer: true, ..NICHTS });
+    c.check(prop.iter().all(|(k, _)| vorher[*k] != p(&s).gelenke[*k]), || String::from("A400M: Propeller steht"));
+    lauf(&mut s, 360, &NICHTS);
+    for (k, g) in bau.gelenke.iter().enumerate().filter(|(_, g)| g.nutzen == game2_core::bauart::Nutzen::Auf) {
+        c.check(p(&s).gelenke[k] == g.bis, || format!("A400M: {} bleibt zu", g.name));
+    }
+    let (weg, tempo, zeit) = anlauf(&mut s, false);
+    c.note(&format!("A400M: Start nach {weg:.0} m in {zeit:.1} s mit {tempo:.1} m/s"));
+    c.check(weg > 0.0 && weg < 1800.0 && !p(&s).offen, || format!("A400M: Start nach {weg:.0} m, Türen offen: {}", p(&s).offen));
+    lauf(&mut s, 720, &Eingabe { vor: 1.0, ..NICHTS });
+    c.check(!j(&s).boden && j(&s).fahrwerk == 0.0 && j(&s).nb == [0.0; 2], || format!("A400M: Fahrwerk {}, Höhe {:.1} m", j(&s).fahrwerk, lage(&s).pos.y));
+    Ok(())
 }
 
 fn start(c: &mut Ctx, art: Art) -> Result<(), String> {

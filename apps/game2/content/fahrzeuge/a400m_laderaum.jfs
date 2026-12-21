@@ -1,0 +1,110 @@
+// (Munster) Durchgehende Rollbahnen vom vorderen Schott bis über die Rampenschwelle.
+let l = import("luft_werkzeug.jfs")
+let w = import("panzer_werkzeug.jfs")
+let z = import("a400m_zelle.jfs")
+let teil = l.teil
+let kiste = l.kiste
+let alu = "a400m_alu"
+let innen = "a400m_innen"
+let stahl = "a400m_stahl"
+let gelb = "a400m_gelb"
+
+fn bahnen(lang) {
+  let profile = []
+  let rollen = []
+  let striche = []
+  let n = int(lang / 0.45)
+  for s in [1, -1] {
+    striche.push(kiste(-0.027, -0.003, -lang, 0.027, 0.007, 0).move(1.86 * s, 0, 0))
+    for x in [s * 0.66, s * 1.49] {
+      profile.push(kiste(x - 0.124, -0.015, -lang, x + 0.124, 0.015, 0))
+      for q in [-0.108, 0.108] {
+        rollen.push(kiste(x + q - 0.012, 0, -lang, x + q + 0.012, 0.047, 0))
+      }
+      let r = w.um_x([[0, -0.095], [0.038, -0.095], [0.038, 0.095], [0, 0.095]], 8)
+      for i in 0..n { rollen.push(r.move(x, 0.016, -lang * (i + 0.5) / n)) }
+    }
+  }
+  return [teil(geom.merge(profile), stahl, "schienen"), teil(geom.merge(rollen), alu, "rollen"), teil(geom.merge(striche), gelb, "begrenzung")]
+}
+fn laderaum(brand) {
+  let t = []
+  t.push(teil(kiste(-2.20, 1.26, -7.69, 2.20, 1.50, 10.02), "a400m_boden", "frachtboden"))
+  let wand = [[-2.22, 1.45], [2.22, 1.45], [2.65, 2.7], [2.65, 4.07], [2.25, 5.32], [1.32, 6.12], [-1.32, 6.12], [-2.25, 5.32], [-2.65, 4.07], [-2.65, 2.7]]
+  t.push(teil(geom.extrude(wand, 0.11).move(0, 0, 10.04), innen, "schott"))
+  t.push(teil(kiste(-0.56, 1.5, 9.91, 0.56, 3.68, 10), stahl, "durchgang"))
+  t.push(teil(kiste(-0.48, 1.5, 9.88, 0.48, 3.60, 9.94).bevel(0.026, 1), innen, "schotttuer"))
+  let rippen = []
+  let leisten = []
+  let leuchten = []
+  let sitze = []
+  let netz = []
+  let ringe = []
+  for i in 0..17 {
+    let v = 9.70 - i * 0.95
+    let pfad = [[2.10, 1.42, v], [2.52, 2.29, v], [2.68, 3.07, v], [2.68, 3.75, v], [2.57, 4.49, v],
+      [2.31, 5.12, v], [1.99, 5.56, v], [1.44, 5.98, v], [0.77, 6.26, v], [0, 6.36, v]]
+    let weg = brand ? [[p[0] + 0.12 * math.sin(i + p[1] * 3), p[1], v + 0.19 * math.sin(p[1] * 2 + i)] for p in pfad] : pfad
+    rippen.push(geom.sweep(profile.rect(0.13, 0.12), weg, false, 36))
+    if brand { continue }
+    ringe.push(geom.lathe([[0.068, 0], [0.095, 0], [0.095, 0.021], [0.068, 0.021]], 10).move(1.16, 1.50, v))
+    if i % 2 == 0 { leuchten.push(kiste(0.88, 5.29, v - 0.69, 1.09, 5.39, v + 0.22)) }
+    if i == 16 { continue }
+    // Klappsitze an der Bordwand, mit Gurtband am oberen Holm
+    sitze.push(kiste(2.07, 1.92, v - 0.88, 2.38, 2.02, v - 0.07).bevel(0.03, 1))
+    sitze.push(kiste(2.32, 2.01, v - 0.88, 2.42, 2.68, v - 0.07).bevel(0.026, 1))
+    for d in [0.22, 0.68] {
+      netz.push(kiste(2.28, 2.02, v - d, 2.32, 3.27, v - d + 0.06))
+    }
+    for y in [2.75, 2.95, 3.15] { netz.push(kiste(2.29, y, v - 0.87, 2.35, y + 0.047, v - 0.08)) }
+  }
+  leisten.push(kiste(2.22, 1.88, -5.54, 2.37, 1.96, 9.95))
+  leisten.push(kiste(2.29, 3.22, -5.54, 2.65, 3.30, 9.95))
+  for y in [4.08, 4.31] { leisten.push(w.rohr_durch(0.052, [[2.55, y, -7.66], [2.55, y, 9.99]], 8)) }
+  let a = [teil(geom.merge(rippen), innen, "spanten"), teil(geom.merge(leisten), alu, "holme")]
+  if !brand {
+    a.push(teil(geom.merge(sitze), "a400m_sitz", "klappsitze"))
+    a.push(teil(geom.merge(netz), "a400m_rot", "sitznetze"))
+    a.push(teil(geom.merge(ringe), alu, "zurroesen"))
+    a.push(teil(geom.merge(leuchten), "a400m_band", "deckenlicht"))
+    a.push(teil(kiste(0.83, 5.36, -7.66, 1.14, 5.49, 9.99), stahl, "lichtleiste"))
+    a.push(teil(w.rohr_durch(0.04, [[2.18, 4.89, -7.65], [2.18, 4.89, 10]], 8), gelb, "haltestange"))
+    t.push(teil(kiste(-1.96, 5.48, -7.68, 1.96, 5.58, 10), innen, "himmel"))
+    t = t + l.teile(bahnen(17.64), "boden", fn(m) { return m.move(0, 1.50, 9.97) })
+    let stege = []
+    for i in 0..16 { stege.push(kiste(-1.83, 1.497, -7.14 + i * 1.07, 1.83, 1.507, -7.11 + i * 1.07)) }
+    t.push(teil(geom.merge(stege), stahl, "bodenplatten"))
+  }
+  return t + a + l.rechts(a)
+}
+fn rampe() {
+  // Sechs Meter, 22° über der Waagerechten bis 14° darunter. Die abgeflachte Lippe setzt am Boden auf.
+  let platte = w.zy([[-6.0, -0.043], [-5.47, -0.183], [-0.12, -0.183], [-0.02, -0.095], [-0.02, 0], [-6.0, 0]], -2.046, 2.046)
+  let t = [teil(platte, "a400m_bauch_lack", "rampe"), teil(kiste(-2.01, -0.017, -5.9, 2.01, 0.006, -0.03), "a400m_boden", "deck")]
+  t = t + bahnen(5.58)
+  let rippen = []
+  for i in 0..9 { rippen.push(kiste(-1.94, -0.221, -0.47 - i * 0.61, 1.94, -0.15, -0.39 - i * 0.61)) }
+  t.push(teil(geom.merge(rippen), "a400m_feld", "versteifung"))
+  let marken = []
+  for i in 0..12 { marken.push(kiste(-0.077, 0, -0.134, 0.077, 0.012, 0.134).rotate_y(28).move(-1.77 + 0.32 * i, 0, -5.77)) }
+  t.push(teil(geom.merge(marken), gelb, "warnstreifen"))
+  return wr_bewegt(t, fn(m) { return m.rotate_x(22) })
+}
+fn wr_bewegt(t, f) { return [teil(f(a.m), a.mat, a.name) for a in t] }
+fn tor() {
+  let ring = fn(h, y, v) { return [[-h, y, v], [h, y, v], [h, y + 0.08, v + 0.093], [-h, y + 0.08, v + 0.093]] }
+  let tor = z.ringe_zu([ring(1.77, -0.097, -0.012), ring(2.03, -1.705, 1.307)], 25)
+  return [teil(tor, "a400m_lack", "hecktor"), teil(w.um_x([[0, -1.72], [0.055, -1.72], [0.055, 1.72], [0, 1.72]], 12), stahl, "scharnier")]
+}
+fn tuer(g) {
+  let a = [-5.73, -7.09, 4.028, 6.965]
+  let i = [-6.13, -6.69, 6.11, 6.87]
+  let t = [
+    teil(l.rahmen(z.rumpf, a, i, 0.26, 0.35, 0.061), "a400m_feld", "tuer"),
+    teil(l.dichtung(z.rumpf, a, i, 0.26, 0.35, 0.029), stahl, "dichtung"),
+    teil(w.um_x([[0, -0.03], [0.30, -0.03], [0.30, -0.01], [0, -0.01]], 24).move(2.78, 3.39, -6.41), "a400m_scheibe", "fenster"),
+    teil(l.auflegen(z.rumpf, -6.80, 5.48, kiste(-0.19, -0.084, -0.152, 0.19, 0.084, 0.016).bevel(0.014, 1)), stahl, "griffmulde"),
+    teil(l.auflegen(z.rumpf, -6.80, 5.48, w.griff(0.25, 0.075, 0.026).rotate_x(90)), alu, "griff")]
+  for y in [2.99, 3.61] { t.push(teil(geom.cylinder(0.074, 0.16, 10).move(2.81, y - 0.08, -5.71), stahl, "band")) }
+  return wr_bewegt(g.ort[0] > 0 ? t : l.rechts(t), fn(m) { return m.move(-vec(g.ort)) })
+}

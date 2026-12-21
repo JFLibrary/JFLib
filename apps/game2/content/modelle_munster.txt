@@ -128,3 +128,6 @@ feldhaubitze_wrack2 fahrzeuge/feldhaubitze.jfs teile=1 zustand=ausgebrannt
 eurofighter fahrzeuge/eurofighter.jfs teile=1
 eurofighter_wrack1 fahrzeuge/eurofighter.jfs teile=1 zustand=beschaedigt
 eurofighter_wrack2 fahrzeuge/eurofighter.jfs teile=1 zustand=ausgebrannt
+a400m fahrzeuge/a400m.jfs teile=1
+a400m_wrack1 fahrzeuge/a400m.jfs teile=1 zustand=beschaedigt
+a400m_wrack2 fahrzeuge/a400m.jfs teile=1 zustand=ausgebrannt

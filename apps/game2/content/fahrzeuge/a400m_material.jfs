@@ -1,0 +1,23 @@
+// (Munster) Graublauer Mattlack, hellere Unterseite, abgesetztes Radom. Die Laufstege und die Rollbahnen sind blank gescheuert.
+fn all() {
+  let stoffe = [
+    ["lack", "paint", "#747f89", 4.8], ["bauch_lack", "paint", "#89939a", 4.0],
+    ["feld", "paint", "#68737b", 2.4], ["radom", "paint", "#535d65", 1.8],
+    ["innen", "paint", "#a9afaa", 1.2], ["boden", "paint", "#525b60", 1.6],
+    ["alu", "zinc", "#b1bac1", 0.6], ["stahl", "cast_iron", "#41464a", 0.7],
+    ["blatt", "paint", "#21252b", 0.6], ["band", "paint", "#ebeade", 0.5],
+    ["gelb", "paint", "#edb847", 0.6], ["gurt", "linen", "#756f59", 0.3],
+    ["sitz", "linen", "#455449", 0.35], ["rot", "paint", "#b54334", 0.3]]
+  let i = 0
+  for s in stoffe {
+    model.material("a400m_" + s[0], {texture: s[1], color: s[2], tile: s[3], wear: 0.23, seed: 941 + i})
+    i += 1
+  }
+  model.material("a400m_scheibe", {color: "#7895a5", roughness: 0.08, alpha: 0.23})
+  model.material("a400m_sprung", {color: "#e5efee", roughness: 0.4, alpha: 0.67})
+  model.material("a400m_gummi", {color: "#1d1e20", roughness: 0.92})
+  model.material("a400m_bild", {color: "#7adcaa", roughness: 0.35})
+  model.material("a400m_gruen", {color: "#2ea681", roughness: 0.24})
+  model.material("a400m_russ", {texture: "burnt", color: "#514b44", color2: "#241e1b", tile: 2.5, wear: 0.4, seed: 961})
+  model.material("a400m_brand_lack", {texture: "burnt", color: "#777876", color2: "#44382a", tile: 3.1, wear: 0.21, seed: 962})
+}

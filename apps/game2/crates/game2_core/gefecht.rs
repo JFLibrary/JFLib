@@ -270,7 +270,7 @@ impl Gefecht {
         // (what hangs on the player's hook stays there)
         let mit = ausser.and_then(|i| self.gespann(i));
         for i in 0..self.panzer.len() {
-            if Some(i) == ausser || Some(i) == mit {
+            if Some(i) == ausser || Some(i) == mit || self.panzer[i].fracht.is_some_and(|(k, _)| Some(k) == ausser) {
                 continue;
             }
             self.panzer[i].weg(sim, dinge);
@@ -348,6 +348,7 @@ impl Gefecht {
     pub fn vor_schritt(&mut self, sim: &mut Simulation, spieler: Option<&Befehl>, hindernisse: &[Hindernis], laute: &mut Vec<Laut>) {
         self.uhr += 1;
         self.gespanne(sim);
+        self.fracht_sichern(sim, spieler.is_some());
         if let Some(b) = spieler {
             self.noch_nicht(b);
         }
@@ -358,6 +359,7 @@ impl Gefecht {
         self.nebel.retain(|w| w.1 < NEBEL_DAUER);
         let wolken: Vec<(Vec3, f64)> = self.nebel.iter().map(|w| (w.0 + Vec3::new(0.0, 2.2, 0.0), nebel_radius(w.1))).collect();
         for i in 0..self.panzer.len() {
+            if self.panzer[i].fracht.is_some() { continue; }
             let ich = spieler.filter(|_| i == self.mein);
             let auftrag = match ich {
                 Some(_) => None,
@@ -635,8 +637,8 @@ impl Gefecht {
 
     /// a shell from nowhere, as if a tank had fired it (the tests, the pictures)
     pub fn einwurf(&mut self, von: usize, ort: Vec3, richtung: Vec3, durchschlag: f64) {
+        let Some(&waffe) = self.panzer[von].bau.w.waffen.first() else { return };
         self.geschoss += 1;
-        let waffe = self.panzer[von].bau.w.waffen[0];
         let v0 = waffe.v0;
         self.geschosse.push(Geschoss { nr: self.geschoss, waffe, von, ort, v: richtung * v0, weit: 0.0, durchschlag, prall: 0, ziel: None, koeder: None });
     }
@@ -1113,12 +1115,16 @@ impl Gefecht {
     }
 
     /// after the physics' step
-    pub fn nach_schritt(&mut self, sim: &Simulation, dinge: &mut World, drin: bool) {
+    pub fn nach_schritt(&mut self, sim: &mut Simulation, dinge: &mut World, drin: bool) {
+        self.fracht_folgen(sim);
         for (i, p) in self.panzer.iter_mut().enumerate() {
             let ich = drin && i == self.mein;
             p.nach_schritt(sim, dinge, ich, ich || self.an);
         }
         self.mannschaften(sim);
+        for p in &mut self.panzer {
+            if p.bau.art == Art::A400M { p.frachtboden(sim); }
+        }
     }
 }
 

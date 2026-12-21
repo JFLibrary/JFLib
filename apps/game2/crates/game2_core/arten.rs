@@ -596,6 +596,17 @@ const EUROFIGHTER: Werte = Werte {
     ..KA_52
 };
 
+/// A lightly loaded transport. No gun, stores or ammunition.
+const A400M: Werte = Werte {
+    masse: 98_000.0,
+    vor: 220.0,
+    anzug: 3.2,
+    kraft: 320.0,
+    drehzahl: [450.0, 850.0],
+    waffen: &[],
+    ..EUROFIGHTER
+};
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -659,6 +670,7 @@ arten! {
     Leguan "brueckenleger_leguan" "Leguan" "In den Leguan steigen" 0 LEGUAN;
     Feldhaubitze "feldhaubitze" "Feldhaubitze" "An die Feldhaubitze treten" 0 FELDHAUBITZE;
     Eurofighter "eurofighter" "Eurofighter" "In den Eurofighter steigen" 0 EUROFIGHTER;
+    A400M "a400m" "A400M" "In die A400M steigen" 0 A400M;
 }
 
 impl Art {
@@ -704,7 +716,11 @@ impl Art {
 
     /// an aircraft with fixed wings: what it can do in the air
     pub fn jet(self) -> Option<crate::jet::Jetwerte> {
-        (self.datei() == "eurofighter").then_some(crate::jet::EUROFIGHTER)
+        match self {
+            Self::Eurofighter => Some(crate::jet::EUROFIGHTER),
+            Self::A400M => Some(crate::jet::A400M),
+            _ => None,
+        }
     }
 
     pub fn werte(self) -> Werte {

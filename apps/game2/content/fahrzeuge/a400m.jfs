@@ -1,0 +1,75 @@
+// (Munster) L19 · A400M. auf=1 öffnet die Ladeluken, fahrwerk=0 zieht die Räder ein.
+// propeller=Grad, klappen=0..1, gelenk_NAME=Grad wie im Bauplan FAHRZEUG.md.
+let mat = import("../stilprobe/material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let pm = import("panzer_material.jfs")
+let am = import("a400m_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("a400m_masse.jfs")
+let l = import("luft_werkzeug.jfs")
+let z = import("a400m_zelle.jfs")
+let fl = import("a400m_fluegel.jfs")
+let tr = import("a400m_triebwerk.jfs")
+let fw = import("a400m_fahrwerk.jfs")
+let ra = import("a400m_laderaum.jfs")
+let wr = import("a400m_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+am.all()
+
+fn rumpf() {
+  let t = z.zelle(0) + ra.laderaum(false) + fl.fluegel() + fl.leitwerk() + fw.schaechte()
+  for g in M.GELENKE {
+    if g.name.starts_with("propeller ") {
+      t = t + l.teile(tr.gondel(), g.name, fn(m) { return m.move(vec(g.ort)) })
+    }
+  }
+  return l.teile(t, "rumpf")
+}
+fn gruppe(g) {
+  let n = g.name
+  if n == "rampe" { return ra.rampe() }
+  if n == "hecktor" { return ra.tor() }
+  if n.starts_with("tuer ") { return ra.tuer(g) }
+  if n.starts_with("propeller ") { return tr.propeller(g) }
+  if n.starts_with("bein ") || n.starts_with("rad ") || n.starts_with("klappe ") { return fw.gelenk(g) }
+  return fl.gelenk(g)
+}
+fn gelenk(name) {
+  for g in M.GELENKE { if g.name == name { return l.teile(gruppe(g), "gelenk " + name) } }
+  assert(false, "unbekanntes Gelenk " + name)
+}
+let f = float(params.get("fahrwerk", 1))
+fn stufe(a, b) { let u = math.clamp((f - a) / (b - a), 0, 1); return u * u * (3 - 2 * u) }
+fn stellung(g) {
+  if g.name.starts_with("bein ") { return g.bis * (1 - stufe(0.28, 1.0)) }
+  if g.name.starts_with("klappe ") { return g.ruhe * stufe(0, 0.30) }
+  if g.name.starts_with("propeller ") { return float(params.get("propeller", 0)) }
+  if g.name.starts_with("landeklappe ") { return g.bis * float(params.get("klappen", 0)) }
+  return g.nutzen == "jet" ? g.ruhe : nil
+}
+bau.bauen(M, {rumpf: rumpf, gelenk: gelenk, wrack: wr.wrack}, "A400M", {antrieb: "luft", stellung: stellung})
+// Die Kolben gleiten in den feststehenden Hülsen. Das Spiel legt das abgerissene Leitwerk gesondert hin.
+model.allow("gelenk bein *", ["rumpf federbeinhuelse", "rumpf bughuelse"])
+model.allow("gelenk bein * achse", "gelenk rad * felge", 0.15)
+model.exempt(["wrack turm *"], ["floats"])
+
+let bild = params.get("bild", nil)
+fn kam(n, von, nach, fov, b = 1600, h = 1000) {
+  if bild == nil || bild.split(",").contains(n) { model.camera(n, von, nach, fov, b, h) }
+}
+kam("ganz", [36, 16, 43], [0, 5.3, -1.6], 32, 1800, 1050)
+kam("seite", [86, 6, -3.85], [0, 6, -3.85], 17, 1800, 860)
+kam("vorne", [0, 6.1, 68], [0, 5.6, 0], 24, 1800, 960)
+kam("oben", [0.01, 78, -3.85], [0, 0, -3.85], 36, 1450, 1450)
+kam("hinten", [-36, 14, -48], [0, 5.3, -3.0], 32, 1800, 1080)
+kam("rampe", [3.45, 3.17, -21.15], [0, 2.83, -9.1], 44)
+kam("laderaum", [0.79, 2.95, -9.13], [0, 3.17, 4], 68)
+kam("pilot", M.PILOT, [0.69, 4.18, 19.3], 65)
+kam("tafel", [0.0, 4.97, 13.31], [0, 4.00, 15.05], 63)
+kam("bug", [10, 7.5, 23], [0, 3.4, 14.25], 36)
+kam("antrieb", [12.26, 4.29, 13.42], [9.18, 5.03, 1.52], 42)
+kam("fahrwerk", [10.33, 1.01, 1.43], [3.28, 1.23, -1.52], 34)
+model.budget(params.get("zustand", "heil") == "heil" ? 110000 : 170000)

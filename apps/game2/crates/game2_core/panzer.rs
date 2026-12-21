@@ -388,6 +388,10 @@ pub struct Panzer {
     /// where every joint stands (Bauart::gelenke), whether doors, ramp and hatches are open
     pub gelenke: Vec<f64>,
     pub offen: bool,
+    /// Carrier and pose of this tied-down vehicle's physics body in the hold.
+    pub(crate) fracht: Option<(usize, Iso)>,
+    pub zuladung: f64,
+    pub(crate) deck: Vec<physics::BodyId>,
     /// somebody works with its arm (a crane, a blade, a digger): which of those joints the keys move, how fast the two they move go
     pub arbeitet: bool,
     pub griff: usize,
@@ -450,7 +454,7 @@ fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     RigidBody::dynamic(form, o)
         .with_mass(MassProps::new(b.w.masse, schwer, Mat3::diagonal(Vec3::new(k * (h * h + l * l), k * (m * m + l * l), k * (m * m + h * h)))))
         .with_friction(0.35)
-        .with_layers(EBENE_PANZER, EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER)
+        .with_layers(EBENE_PANZER, crate::fracht::maske(b))
 }
 
 /// towards a value by at most a step
@@ -505,6 +509,9 @@ impl Panzer {
             lenk: 0.0,
             gelenke: bau.gelenke.iter().map(|g| g.ruhe).collect(),
             offen: false,
+            fracht: None,
+            zuladung: 0.0,
+            deck: Vec::new(),
             arbeitet: false,
             griff: 0,
             geschleppt: false,
@@ -544,6 +551,7 @@ impl Panzer {
 
     /// out of the world again (its turret too)
     pub fn weg(&self, sim: &mut Simulation, dinge: &mut World) {
+        for &id in &self.deck { sim.remove(id); }
         sim.remove(self.koerper);
         if let Some(k) = self.schaden.ende.and_then(|e| e.turm_ab) {
             sim.remove(k);
@@ -619,7 +627,7 @@ impl Panzer {
 
     /// the share of the next round that is loaded
     pub fn geladen(&self) -> f64 {
-        self.waffen[self.wahl].geladen(self.waffe(), self.laenger())
+        self.waffen.get(self.wahl).map_or(0.0, |s| s.geladen(self.waffe(), self.laenger()))
     }
 
     /// so much longer takes the loading once the rack beside the loader has gone
@@ -627,9 +635,9 @@ impl Panzer {
         if self.schaden.abgeblasen { 1.8 } else { 1.0 }
     }
 
-    /// the weapon chosen
+    /// The weapon chosen. An unarmed vehicle has no WaffenStand and cannot fire.
     pub fn waffe(&self) -> &'static Waffe {
-        &self.bau.w.waffen[self.wahl]
+        self.bau.w.waffen.get(self.wahl).unwrap_or(&crate::waffen::LEER)
     }
 
     /// seconds for a round, a belt, a load of missiles
@@ -639,7 +647,7 @@ impl Panzer {
 
     /// what is left for the weapon chosen
     pub fn granaten(&self) -> u32 {
-        self.waffen[self.wahl].alle()
+        self.waffen.get(self.wahl).map_or(0, |s| s.alle())
     }
 
     /// another weapon (the one loaded stays loaded)
@@ -653,7 +661,7 @@ impl Panzer {
     fn muendung_von(&self, sim: &Simulation, w: &Waffe) -> (Vec3, Vec3) {
         let l = self.lage(sim);
         let s = self.rohr_lage(&l);
-        let k = w.muendung + self.waffen[self.wahl].fiel as usize % w.rohre.max(1);
+        let k = w.muendung + self.waffen.get(self.wahl).map_or(0, |s| s.fiel as usize) % w.rohre.max(1);
         let m = self.bau.muendungen.get(k).or(self.bau.muendungen.first()).copied().unwrap_or(Vec3::new(0.0, 0.0, self.bau.muendung));
         (s.transform_point(m), s.rot.rotate(VORN))
     }
@@ -872,7 +880,7 @@ impl Panzer {
         let w = self.waffe();
         // (a howitzer fires at its place only once it is laid)
         let gerichtet = self.feuerleit.is_none_or(|p| { let (q, _, _) = self.bogen(&l, p); game::camera::wrap_angle(q[0] - self.turm).abs() < 0.006 && (q[1] - self.rohr).abs() < 0.006 });
-        if gerichtet && self.steht_fest() && (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen[self.wahl].schuss(w, druck, halten) {
+        if gerichtet && self.steht_fest() && (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen.get_mut(self.wahl).is_some_and(|s| s.schuss(w, druck, halten)) {
             self.feuern(sim, ziele, b.is_some());
         }
         self.maschinengewehre(sim, ziele, &l, &hand);
@@ -910,7 +918,8 @@ impl Panzer {
         let teil = bau.w.masse / (2.0 * n as f64);
         let auf = bau.bolzen_y + bau.auf_rolle;
         let (rr, ry) = (bau.rolle_r, bau.rolle_y);
-        let filter = Filter::mask(EBENE_WELT | EBENE_TUER);
+        let deck = if bau.luft.is_none() { crate::welt::EBENE_DECK } else { 0 };
+        let filter = Filter::mask(EBENE_WELT | EBENE_TUER | deck);
         let mut kraefte: Vec<(Vec3, Vec3)> = Vec::with_capacity(2 * ACHSEN);
         let rad = bau.antrieb == Antrieb::Rad;
         let bremst = (faehrt.is_none_or(|b| b.bremse) || !bemannt || bau.antrieb == Antrieb::Luft) && !self.geschleppt && !rollt_frei;
@@ -1442,6 +1451,8 @@ impl Panzer {
             p.prev = p.now;
         }
         if let Some(mut u) = dinge.get_mut::<Usable>(self.ding) {
+            // Inside a transport the aircraft's use box surrounds the vehicle.
+            u.priority = i32::from(self.fracht.is_some());
             u.enabled = !ich && !self.zerstoert() && self.fahrt.abs() < 1.5 && !self.flug.as_ref().is_some_and(|f| f.luft);
         }
         let (v, _) = sim.velocity(self.koerper).unwrap_or((Vec3::ZERO, Vec3::ZERO));
@@ -1468,6 +1479,7 @@ impl Panzer {
         let hoch = self.flug.as_ref().is_some_and(|f| f.luft && f.ueber > 12.0);
         for (g, w) in self.bau.gelenke.iter().zip(self.gelenke.iter_mut()) {
             let soll = match (g.art, g.nutzen) {
+                (Bewegung::Dauer, Nutzen::Jet) => continue, // propellers follow their own engines
                 (Bewegung::Dauer, _) => {
                     if motor {
                         *w = game::camera::wrap_angle(*w + g.tempo * DT);
@@ -1495,7 +1507,7 @@ impl Panzer {
     pub fn munition_nehmen(&mut self) -> bool {
         let mut fehlt = false;
         let (starr, voll_nebel) = (self.jet().is_some(), self.nebel_voll());
-        if let Some(j) = self.flug.as_mut().and_then(|f| f.jet.as_mut()).filter(|j| !j.schirm_da) {
+        if let Some(j) = self.flug.as_mut().and_then(|f| f.jet.as_mut()).filter(|j| j.w.schirm > 0.0 && !j.schirm_da) {
             j.schirm_da = true;
             fehlt = true;
         }
@@ -1773,7 +1785,7 @@ pub struct Stand {
 }
 
 /// the most joints a vehicle has
-pub const GELENKE: usize = 24;
+pub const GELENKE: usize = 32;
 
 impl Stand {
     /// between two ticks (k: 0 the first, 1 the second)
@@ -2031,4 +2043,4 @@ pub fn an_iso(b: &Bauart, lage: &Iso, turm: f64, rohr: f64, werte: &[f64], an: A
 }
 
 /// the layers of what stands in the way of somebody getting out
-pub const IM_WEG: u32 = EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_LEUTE | EBENE_PANZER;
+pub const IM_WEG: u32 = EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_LEUTE | EBENE_PANZER | crate::welt::EBENE_DECK;

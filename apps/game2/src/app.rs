@@ -219,11 +219,18 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let mut mehr: Vec<(Art, usize)> = Vec::new();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
     for art in Art::ALLE.into_iter().filter(|a| hat(*a) && *a != Art::Feldhaubitze) {
-        // (the jet waits on the airfield, also while the others fight)
+        // Each aircraft waits in front of its hangar, also while the others fight.
         if art.jet().is_some() {
             let [x, z, gier] = game2_core::flugplatz::STAND;
+            // Leave room behind the tail for the chase camera.
+            let z = if art == Art::A400M { game2_core::flugplatz::HANGARS[1][1] + 36.0 } else { z };
             let o = (Vec3::new(x, y, z), gier);
             s.panzer_dazu(art, o, o);
+            // A second Wolf on the apron, next in the vehicle list and facing the open ramp.
+            if art == Art::A400M && hat(Art::Jeep) {
+                let stand = (Vec3::new(x + 21.0, y, z), gier);
+                s.panzer_dazu(Art::Jeep, stand, stand);
+            }
             continue;
         }
         let fliegt = art.fliegt();
@@ -1226,7 +1233,7 @@ impl App2 {
                 App2::block(ui, w / 2, unten, 1, &[t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.")], false);
             }
             // (Munster) the hook of a lorry, the eye of what it pulls
-            if let Some(z) = s.karte.as_ref().and_then(|_| crate::geschuetz_hud::kuppeln(s)) {
+            if let Some(z) = s.karte.as_ref().and_then(|_| crate::panzer_hud::laden(s).or_else(|| crate::geschuetz_hud::kuppeln(s))) {
                 App2::block(ui, w / 2, unten - ui.dp(if s.modus == Modus::ZuFuss { 44 } else { 100 }), 1, &[z], true);
             }
         }
