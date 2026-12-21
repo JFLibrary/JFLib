@@ -34862,8 +34862,13 @@ unit.  No microphone or service: AudioError::Unavailable.
 
 Permissions: an app with a manifest needs `audio.input` (policy.rs, docs/PERMISSIONS.md); open
 gives AudioError::Denied without it ("PERMDENY audio.input").  The system asks the user itself
-where it does that (the browser, Android, macOS, iOS); its no is CaptureState::Denied, or AudioError::Denied from
-open when the system had refused before (Android: without asking again).
+where it does that (the browser, Android, macOS, iOS).  Where its no shows:
+  browser       open gives Ok, the no is CaptureState::Denied a moment later, also one remembered from before
+                (and a page without https, which has no microphone)
+  Android       while an activity is there open asks and gives Ok (Asking); the no is CaptureState::Denied, also
+                one Android remembers.  Without an activity (the app is in the background) AudioError::Denied
+  macOS, iOS    not decided yet: Ok (Asking), then CaptureState::Denied; refused before: AudioError::Denied
+  Windows, Linux  AudioError::Denied; Windows, switched off while it records: CaptureState::Denied
 
 Tests never open a microphone: with jfgui_AUDIO_DRYRUN=1 (or set_dry_run) a Capture hears
 silence, and jfgui_AUDIO_INPUT names what it hears instead of the device, dry run or not:
@@ -34877,8 +34882,8 @@ denied.
   - `Asking` -- the system asks the user for the microphone; nothing is recorded yet
   - `Running`
   - `Paused`
-  - `Denied` -- the user or the system's settings refused the microphone (open a new Capture to try again; where the system
-    had refused it before, open itself gives AudioError::Denied)
+  - `Denied` -- the user or the system's settings refused the microphone (open a new Capture to try again).  Some systems say
+    so already in open, with AudioError::Denied: an app looks at both (audio_capture.rs, "Permissions")
   - `Lost` -- no microphone right now (it was unplugged); the capture goes on when one appears
 
 - **`struct CaptureConfig<'a>`**
@@ -34900,7 +34905,8 @@ denied.
 **`impl Capture`**
 
 - **`fn open(cfg: &CaptureConfig) -> Result<Capture, AudioError>`**
-  record from the system's default microphone
+  record from the system's default microphone.  Ok does not mean that the user allowed it: where the system asks,
+  the answer comes later, in state() (CaptureState::Asking, Denied)
 - **`fn rate(&self) -> u32`**
   frames per second
 - **`fn channels(&self) -> u16`**
@@ -96036,7 +96042,8 @@ Without I/O: the app hands in samples and messages and takes both out again
 
 Talk says when the microphone's sound goes out: while a key is held (Push), while somebody speaks (Voice), always
 (Open).  wants_microphone() is false while nothing would: the app closes its capture then, so the microphone is
-open only when it has to be.
+open only when it has to be.  What record() gets all the same while nothing may go out (muted, the key up, no room)
+moves the meter (heard) and nothing else: not a sample of it is sent later, not even as the beginning of a word.
 
 place() is the voice's place in stereo: the gains of game::audio::gains for a speaker in the game's world, or any
 other; 1, 1 (everybody in the middle) until the app says more.  set_filter() lets the app change a speaker's sound
@@ -96195,7 +96202,8 @@ DELAY: usize = FRAME
   an encoder with this many bytes a packet (MIN_BYTES ..= MAX_BYTES; 60 are 24 kbit/s)
 - **`fn decoder(&self) -> Decoder`**
 - **`fn fingerprint(&self) -> u32`**
-  a checksum of the distributions: every build has to have the same (docs/VOICECHAT.md names it)
+  a checksum of the distributions and of the table that picks one: every build has to have the same
+  (docs/VOICECHAT.md names it)
 
 - **`struct Encoder`**
   frames to packets
@@ -96284,7 +96292,8 @@ jitter -- packets that arrive early, late, twice, out of order or not at all, pl
 Speech comes in spurts (first and last mark their ends); seq counts packets, not time, so it does not jump over
 a pause.  A spurt starts to play once as many packets wait as the network needs: the lateness that 95 of the last
 100 packets kept to, plus one.  A spurt that runs dry is covered for up to six packets and then over; a
-packet that comes after its turn is counted and dropped.  What waits longer than it needs to is cut short again.
+packet that comes after its turn is counted and dropped, also when its spurt is over by then.  What waits longer
+than it needs to is cut short again.
 
 Bytes from strangers: seq may jump, first and last may lie.  At most 64 packets wait, nothing else grows.
 ```
@@ -96343,7 +96352,7 @@ mix -- voices summed into stereo: gains that move without a click, peaks bent in
 **`impl Ramp`**
 
 - **`fn add(&mut self, mono: &[f32], left: f32, right: f32, out: &mut [f32])`**
-  add a mono voice to left / right pairs (the first block starts with its gains, no ramp)
+  add a mono voice to left / right pairs, as many as both hold (the first block starts with its gains, no ramp)
 
 - **`fn finish(out: &mut [f32])`**
   the finished sum: -1 ..= 1 whatever was added, untouched up to 0.7
@@ -96368,6 +96377,9 @@ The relay never decodes speech, never stores it and never writes it down: a pack
 in.  It trusts no client: who speaks is the connection's peer, not a number in the message; a speaker has an
 allowance (50 packets a second, 15 at once after a stall) and a largest packet; a listener gets the loudest
 `voices` at a time, whatever the others send.  All voices for one listener in a round share one message.
+
+Every join has a number, and every message names the one it belongs to (wire.rs): speech said for the room before,
+or still on its way from it, reaches nobody after a move on the same connection.
 ```
 
 - **`struct RelayConfig`**
@@ -96385,12 +96397,13 @@ allowance (50 packets a second, 15 at once after a stall) and a largest packet; 
   8 voices, any packet, messages of 1100 bytes, encrypted connections only
 
 - **`trait Hearing`**
-  who hears whom: the app's rules.  Asked for every packet; peers are the numbers given to Relay::join
-  - `fn may_speak(&mut self, speaker: u16, channel: u8) -> bool`
-    may `speaker` talk into `channel`?
-  - `fn volume(&mut self, speaker: u16, listener: u16, channel: u8) -> f32`
-    how loud `listener` hears `speaker` in `channel`: 0 (not at all, nothing is sent) ..= 1.  Both are in one
-    room, and the listener wants to hear the channel and the speaker
+  who hears whom: the app's rules.  Asked for every packet; room and peers are the numbers given to Relay::join (a
+  peer's number says who it is only together with its room)
+  - `fn may_speak(&mut self, room: u64, speaker: u16, channel: u8) -> bool`
+    may `speaker` of `room` talk into `channel`?
+  - `fn volume(&mut self, room: u64, speaker: u16, listener: u16, channel: u8) -> f32`
+    how loud `listener` hears `speaker` in `channel`: 0 (not at all, nothing is sent) ..= 1.  Both are in `room`,
+    and the listener wants to hear the channel and the speaker
 
 - **`struct Everyone`**
   everybody in a room hears everybody
@@ -96398,7 +96411,7 @@ allowance (50 packets a second, 15 at once after a stall) and a largest packet; 
 - **`struct RelayStats`**
   counted since the beginning
   - `received: u64` -- packets of speech that came in
-  - `refused: u64` -- those dropped: over the allowance, too large, malformed, from somebody who may not speak
+  - `refused: u64` -- those dropped: over the allowance, too large, malformed, from somebody who may not speak, said for the room before
   - `sent: u64` -- packets that went out (one for each listener), and their bytes with what the relay adds
   - `sent_bytes: u64`
 
@@ -96433,6 +96446,9 @@ Source: [`lib/voice/src/wire.rs`](../lib/voice/src/wire.rs)
 wire -- the messages between a Chat and a Relay (docs/VOICECHAT.md "Das Format auf der Leitung")
 
   byte 0  TAG, so that they share a connection with an app's own messages; byte 1  the kind; numbers little-endian
+  byte 2  the membership (2; STATE has it after the status): the relay counts every join, STATE tells the client
+          its number, and every message names the one it belongs to.  What was said, heard or allowed in the room
+          before and arrives after the move is dropped on both sides
 
   to the server     SAY      a Head without peer and volume (channel 1, seq 2), the codec's packet
                     HEAR     the channels listened to (8, a bit each), the peers not heard (2 each)
@@ -96440,7 +96456,8 @@ wire -- the messages between a Chat and a Relay (docs/VOICECHAT.md "Das Format a
                              (ChatConfig::allow_plain; without it the relay sends it no voice)
   to the client     VOICES   for each voice: the packet's length (1), peer (2), volume (1), channel (1), seq (2),
                              the codec's packet
-                    STATE    the status (1; bit 7: another room, the voices so far are gone)
+                    STATE    the status (1), the membership (2; another one: another room or peer, the voices so
+                             far are gone)
 
 The channel's byte holds the channel (bits 0 ..= 5) and where the packet stands in its spurt (bit 6 the first, bit
 7 the last).  Every reader gives None for what is malformed: bytes from the network never panic.
