@@ -47,7 +47,7 @@ let _defs = [
   // ---- nach dem Absturz
   ["a400m_blech", {texture: "zinc", color: "#777a7c", tile: 0.6, wear: 0.9, roughness: 0.5, seed: 971}],
   ["a400m_grundierung", {texture: "paint", color: "#7f886a", tile: 0.9, wear: 0.45, seed: 972}],
-  ["a400m_angebrannt_lack", {texture: "burnt", color: "#838b8d", color2: "#6c675e", tile: 2.8, wear: 0.24, seed: 973}],
+  ["a400m_angebrannt_lack", {texture: "burnt", color: "#6f7678", color2: "#5f5a52", tile: 4.2, wear: 0.24, seed: 973}],
   ["a400m_verkohlt_lack", {texture: "burnt", color: "#4b4d4c", color2: "#3b362f", tile: 2.1, wear: 0.30, seed: 974}],
   ["a400m_gerippe_brand", {texture: "burnt", color: "#7a766d", color2: "#67635a", tile: 1.0, wear: 0.06, seed: 975}],
   ["a400m_alu_brand", {texture: "zinc", color: "#7b7974", tile: 0.6, wear: 1.0, roughness: 0.6, seed: 976}],

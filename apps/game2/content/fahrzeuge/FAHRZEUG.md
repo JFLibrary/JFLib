@@ -230,6 +230,20 @@ Der Gehtest und der Transportflug laufen in `--test jet`, das Ein- und Ausladen 
 Im Modellwerkzeug zeigt `--param auf=1 --cameras` den offenen Frachtraum in den Ansichten `rampe` und `laderaum`.
 Mit `--param klappen=1` sind die Landeklappen voll ausgefahren. `--param propeller=20` dreht die Propeller um jeweils 20 Grad um ihre Achse.
 
+Seine Dateien: `a400m_form.jfs` hat alle Formen als Tabellen (Rumpf, Heck mit der Öffnung, Heckkonus, Sattel über dem Flügel, Fahrwerkswulst, Gondel,
+die drei Flächen) und die Helfer dazu; `a400m_zelle.jfs` schneidet daraus die Bleche mit ihren Fugen, Nieten, Klappen, Lichtern, Antennen und
+Aufschriften; `a400m_cockpit.jfs`, `a400m_fluegel.jfs` (auch das Leitwerk), `a400m_triebwerk.jfs`, `a400m_fahrwerk.jfs` und `a400m_laderaum.jfs`
+haben je ihren Teil; `a400m_wrack.jfs` baut beide Wracks aus denselben Blechen (`ohne`, `nur`, `getauscht` aus `luft_wrack.jfs`).
+Eine Form ändert man in ihrer Tabelle: Bleche, Fugen, Spanten und Verkleidung innen gehen mit.
+Fest sind nur die Maße, die `fracht.rs` hält: der Ladeboden 1,50 m hoch von z = −7,70 bis 9,88 m, die Rampe, die Wände innen bei x = ±2,06 m.
+
+Das Hecktor hängt an seiner Hinterkante (z = −18,20 m) und klappt 20 Grad nach oben in den Rumpf; seine Träger sind zugleich die Arme.
+`a400m_masse.jfs` und `a400m_panzerung.jfs` übersetzt das Spiel mit: Nach einer Änderung dort auch das Spiel neu bauen, nicht nur neu backen.
+
+Das Budget ist 220 000 Dreiecke heil und 230 000 als Wrack statt 110 000 und 170 000: Das Flugzeug ist 45 m lang, man geht hinein, und innen wie
+außen steht man davor. Gemessen: 213 960 heil, 174 016 beschädigt, 80 542 ausgebrannt. Was das im Bild kostet, steht in `docs/GAME2.md`.
+Weitere Ansichten: `auge`, `unten`, `nachhinten`, `antrieb`, `fahrwerk`, `bug`, `pilot`, `tafel` (`--cameras`, mit `--param bild=…` nur einige).
+
 ## Prüfen
 
 Wie in `PANZER.md`; dazu jedes Gelenk an beiden Anschlägen und in der Mitte, die Räder bei vollem Einschlag (`--param lenkung=1` mal `EINSCHLAG`), der Rotor über dem

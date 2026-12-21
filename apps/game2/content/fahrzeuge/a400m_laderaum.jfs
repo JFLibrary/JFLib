@@ -326,9 +326,10 @@ fn tor() {
   t.push(teil(geom.merge([um_x([[0, -0.120], [0.050, -0.120], [0.050, 0.120], [0, 0.120]], 12).move(x, o[1], o[2] + 0.055) for x in [-0.620, 0.620]]), STAHL, "tor scharniere"))
   // außen Fugen und Klappen
   let f = []
-  let aussen = fn(z, q) { let p = lw.punkt(H, z, 0); let b = p.x - 0.045; let g = (z - TOR_HINTEN) / (TOR_VORN - TOR_HINTEN); return vec(b * q, p.y - (0.090 - 0.045 * g) * (1 - q * q * q * q) + 0.003, z) }
-  for z in [-14.900, -16.500] { f.push(rohr_durch(0.0080, [aussen(z, -1.0 + 0.2 * k) for k in 0..11], 3)) }
+  let aussen = fn(z, q) { let p = lw.punkt(H, z, 0); let b = p.x - 0.045; let g = (z - TOR_HINTEN) / (TOR_VORN - TOR_HINTEN); return vec(b * q, p.y - (0.090 - 0.045 * g) * (1 - q * q * q * q) - 0.003, z) }
+  for z in [-13.700, -14.900, -16.500, -17.300] { f.push(rohr_durch(0.0080, [aussen(z, -1.0 + 0.2 * k) for k in 0..11], 3)) }
   for s in [1, -1] { f.push(rohr_durch(0.0070, [aussen(-15.200, s * 0.20), aussen(-15.200, s * 0.70), aussen(-16.200, s * 0.70), aussen(-16.200, s * 0.20), aussen(-15.200, s * 0.20)], 3)) }
+  for s in [1, -1] { f.push(rohr_durch(0.0070, [aussen(-13.450 - 0.42 * k, s * 0.86) for k in 0..10], 3)) }
   t.push(teil(geom.merge(f), ze.FUGE, "tor fugen"))
   return lw.teile(t, "zu", fn(m) { return m.move(-o[0], -o[1], -o[2]) })
 }

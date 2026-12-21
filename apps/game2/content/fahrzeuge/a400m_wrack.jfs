@@ -342,13 +342,14 @@ fn ausgebrannt() {
   // Pfützen aus Aluminium, Asche, verstreute Stücke, Räder ohne Reifen, die Beine
   let pf = []
   for q in [[6.2, 1.2, 1.7, 1.2, 3], [-6.6, 0.4, 1.4, 1.8, 5], [11.6, -0.8, 1.3, 0.9, 8], [-3.9, 8.6, 1.0, 1.5, 13], [3.9, 10.4, 0.8, 1.2, 17], [-9.4, -2.6, 1.2, 0.8, 19], [2.9, -9.6, 1.1, 0.9, 23], [15.2, -3.6, 0.8, 0.6, 29]] { pf.push(wr.pfuetze(q[2], q[3], q[4], 0.040).move(q[0], -0.012, q[1])) }
-  t.push(teil(geom.merge(pf), "a400m_alu", "pfuetzen"))
+  t.push(teil(geom.merge(pf).uv(1), "a400m_alu_brand", "pfuetzen"))
   let as = []
   for q in [[4.4, 3.8, 1.9, 0.30, 2], [-4.6, 3.2, 2.1, 0.32, 6], [-3.6, -6.2, 1.6, 0.26, 9], [3.6, -4.9, 1.7, 0.24, 11], [1.8, 13.8, 1.5, 0.22, 15], [-1.9, 15.6, 1.4, 0.20, 18], [8.9, -3.6, 1.8, 0.22, 22], [-11.9, 0.6, 1.8, 0.24, 25], [0.4, -15.8, 2.1, 0.26, 31]] { as.push(wr.asche(q[2], q[3], q[4]).move(q[0], -0.012, q[1])) }
   t.push(teil(geom.merge(as), "panzer_asche", "asche"))
   let k = 0
   for q in [[6.9, 6.9, 86, 20], [-7.4, 7.6, 84, 130], [5.2, 8.8, 40, 75]] { k += 1; t += wr.auf_boden([teil(x.m.rotate_z(q[2]).rotate_y(q[3]).move(q[0], 0, q[1]), x.mat, "felgen ${k} ${x.name}") for x in _kohle(ohne(fw.paar(false), ["reifen"]) + [_achse(0.33)])], -0.012) }
-  t.push(teil(geom.merge([kiste(-0.40 - 0.2 * zufall(k2), 0, -0.30, 0.45, 0.030, 0.36 + 0.4 * zufall(k2 + 7)).jitter(0.020, k2 + 2).smooth(28).rotate_y(61.0 * k2).place((6.5 + 2.6 * zufall(k2 + 13)) * math.cos_deg(27.0 * k2 + 12), -0.012, 2.0 + (12.0 + 3.0 * zufall(k2 + 17)) * math.sin_deg(27.0 * k2 + 12)) for k2 in 0..13]), KOHLE, "stuecke"))
+  t.push(teil(geom.merge([kiste(-0.40 - 0.2 * zufall(k2), 0, -0.30, 0.45, 0.030, 0.36 + 0.4 * zufall(k2 + 7)).jitter(0.020, k2 + 2).smooth(28).rotate_y(61.0 * k2).place((6.5 + 2.6 * zufall(k2 + 13)) * math.cos_deg(27.0 * k2 + 12), -0.012, 2.0 + (12.0 + 3.0 * zufall(k2 + 17)) * math.sin_deg(27.0 * k2 + 12)) for k2 in 0..13 if k2 % 2 == 0]), KOHLE, "stuecke"))
+  for k2 in 0..5 { t += wr.auf_boden([teil(wr.fetzen(R, 9.4 - 0.2 * k2, 8.2 - 0.3 * k2, fn(z) { return 6.0 }, fn(z) { return 8.2 + 0.3 * k2 }, 4, 5, 80 + k2, 0.20, 0.016).center().rotate_z(k2 % 2 == 0 ? 82 : 98).rotate_y(83.0 * k2).place((7.4 + 1.1 * k2) * math.cos_deg(71.0 * k2 + 38), 0.0, 1.0 + (9.0 + 1.6 * k2) * math.sin_deg(71.0 * k2 + 38)), k2 % 2 == 0 ? KOHLE : BRAND, "haut boden ${k2}")], -0.012) }
   // ---- das Leitwerk: abgeschmolzen und nach rechts auf den Boden gefallen, die untere Höhenflosse darunter abgebrochen
   let y = fo.stellen
   let teile = [teil(fl.senkrecht(fl.flosse()), "a400m_lack", "seitenflosse"), teil(fl.kopf(), "a400m_radom", "leitwerkskopf"), teil(fl.hoehenflosse(), "a400m_b_lack", "hoehenflosse links"), teil(fl.hoehenspitze(), "a400m_radom", "hoehenspitze"), teil(fl.hoehenflosse(2.60).mirror("x"), "a400m_c_lack", "hoehenflosse rechts")]

@@ -328,7 +328,7 @@ fn zeichen() {
   let t = [teil(zwei(haut(R, zp + 0.045, zp - 0.045, 7.0, 10.6, 0.010, -0.0065)), "a400m_rot", "propellerstrich")]
   t.push(schrift(H, "41", 0.95, -9.150, 7.50, ZEICHEN, "nummer heck"))
   t.push(schrift(R, "41", 0.30, 15.55, 8.7, ZEICHEN, "nummer bug"))
-  t.push(schrift(R, "ACHTUNG PROPELLER", 0.115, zp + 1.02, 8.25, "a400m_rot", "warnung propeller"))
+  t.push(schrift(R, "ACHTUNG PROPELLER", 0.115, zp + 1.02, 10.05, "a400m_rot", "warnung propeller"))
   t.push(schrift(R, "NOTAUSSTIEG", 0.075, 11.040, 9.35, ZEICHEN, "warnung einstieg"))
   t.push(schrift(R, "NOTAUSSTIEG", 0.075, -6.40, 9.25, ZEICHEN, "warnung tuer"))
   // gelbe Ecken um die Türen (hier ausschneiden)
