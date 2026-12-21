@@ -1,7 +1,9 @@
 #!args --welt build/game2-stadt
 #!timeout 600
 # Load the Wolf on the apron through the rear ramp and return to it from the cockpit.
-click "Truppenübungsplatz Munster"
+click "Militär"
+wait 300
+click "Starten"
 wait 9000
 cmd 16 27
 wait 800
