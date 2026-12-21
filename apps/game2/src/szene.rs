@@ -35,6 +35,7 @@ use game::worldstate::WorldChange;
 use game::Loading;
 use game2_core::fahrer::{Fahrer, FahrerDaten};
 use game2_core::gang::{Gang, GangDaten, Gangwerk};
+use game2_core::soldat::{Haltungen, Puffer, SoldatDaten, Soldatbild, Soldatwerk};
 use game2_core::orte::Orte;
 use game2_core::spiel::{AUTO_HOCH, RAD_ACHSE, RAD_RADIUS, RAD_SPUR};
 use game2_core::welt::Zellkoerper;
@@ -307,6 +308,8 @@ pub struct Bild {
     pub wetter: Wetter,
     /// (wave 5) the traffic, the tram, the people
     pub leben: LebenBild,
+    /// (military wave 2) the training area's soldier on foot: his stance, weapon and aim, his limbs' playback (None in the town)
+    pub soldat: Option<(Soldatbild, Soldatwerk)>,
 }
 
 /// (wave 5) the town's life as a tick shows it
@@ -364,8 +367,20 @@ impl Bild {
             zeit: Tageszeit::Morgen,
             wetter: Wetter::Klar,
             leben: LebenBild::default(),
+            soldat: None,
         }
     }
+
+    /// (military wave 2) the soldier of the training area as the game has him now (the window calls it after setzen, with the playback
+    /// it steps; the town never)
+    pub fn soldat_setzen(&mut self, s: &game2_core::spiel::Spiel, w: Soldatwerk) {
+        self.soldat = (s.karte.is_some() && s.modus == game2_core::spiel::Modus::ZuFuss).then(|| (soldatbild(s), w));
+    }
+}
+
+/// what a frame shows of the soldier from the game
+pub fn soldatbild(s: &game2_core::spiel::Spiel) -> Soldatbild {
+    Soldatbild { stand: s.haltung, waffe: s.soldat_waffe, zielt: s.soldat_zielt, nick: s.kamera.pitch, tempo: s.tempo(), drehen: s.haltung.dreht }
 }
 
 /// the state of a tick that the frames interpolate between
@@ -524,6 +539,58 @@ struct Figuren {
     leute: Vec<Figur3>,
     /// (Munster) the men one sees sitting in the vehicles
     besatzung: Vec<Figur3>,
+    /// (military wave 2) the player on the training area, where his model is baked (munster_soldat)
+    soldat: Option<Soldatfigur>,
+}
+
+/// (military wave 2) the soldier: his own model and rig (the skeleton of the town's people), the gait, the seats and the stances on it
+struct Soldatfigur {
+    rig: Rig,
+    gang: Gang,
+    fahrer: Fahrer,
+    haltungen: Haltungen,
+    fig: Figur3,
+    puffer: Puffer,
+}
+
+/// (military wave 2) where the player is, for the soldier
+enum Spielerlage {
+    /// on foot: where, the gait, the stance (None: standing as in the town)
+    Fuss(Figurbild, Option<(Soldatbild, Soldatwerk)>),
+    /// in a seat (its placement, the steering wheel's turn)
+    Sitz(Iso, f64),
+    /// nowhere to be seen
+    Weg,
+}
+
+impl Soldatfigur {
+    /// the soldier into his pose and place -> on foot his placement (soldat::waffe_iso's figure)
+    fn stellen(&mut self, lage: &Spielerlage, s: &mut Scene, fd: &FahrerDaten) -> gpu::Result<Option<Iso>> {
+        let sk = &self.rig.skeleton;
+        let f = &mut self.fig;
+        match lage {
+            Spielerlage::Fuss(fb, soldat) => {
+                let (schub, neig) = match soldat {
+                    Some((b, w)) => self.haltungen.pose(&self.gang, &fb.gang, sk, b, w, &mut f.pose, &mut self.puffer, &mut f.model),
+                    None => {
+                        let mut t = [f.tmp[0].clone(), f.tmp[1].clone()];
+                        let h = fb.gang.pose(&self.gang, sk, &mut f.pose, &mut t);
+                        sk.model(&f.pose, &mut f.model);
+                        (Vec3::new(0.0, h, 0.0), Quat::IDENTITY)
+                    }
+                };
+                let dreh = Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI).mul(neig);
+                let place = game::Transform::new(fb.ort + dreh.rotate(schub), dreh.mul(self.rig.base.rot));
+                f.fig.update(s, &place, &f.model)?;
+                Ok(Some(Iso::new(place.pos, place.rot)))
+            }
+            Spielerlage::Sitz(i, lenk) => sitzen(f, &self.fahrer, sk, self.rig.base.rot, s, i, lenk * fd.bereich().1).map(|_| None),
+            Spielerlage::Weg => {
+                sk.model(&sk.rest_pose(), &mut f.model);
+                f.fig.update(s, &game::Transform::at(Vec3::new(0.0, -50.0, 0.0)), &f.model).map(|_| None)
+            }
+        }
+    }
 }
 
 struct Gpu {
@@ -644,6 +711,8 @@ pub struct Szene {
     fd: FahrerDaten,
     /// the gait's clips without a skeleton: their lengths, speeds and strides (what a Gangwerk steps by)
     takt: Gang,
+    /// (military wave 2) the soldier's stances and weapon poses (game2_core soldat.rs)
+    soldat: SoldatDaten,
     /// how cells and textures load (laden(): threads in the window, in frames offscreen and in scripts)
     laden: Loading,
     /// the cells' textures go up within TEXTUR_BUDGET a frame ((before wave 5) their meshes within MESH_BUDGET) and the
@@ -806,7 +875,8 @@ impl Szene {
         let bild = Bild::neu(&orte);
         let leer = anim::Skeleton::new(vec![anim::Bone::new("root", None, anim::Transform::IDENTITY)]).map_err(|e| format!("{e:?}"))?;
         let takt = Gang::neu(&gd, &leer)?;
-        Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0) })
+        let soldat = SoldatDaten::eingebaut()?;
+        Ok(Szene { welt, orte, strom, kisten, offen_nah: Vec::new(), offen_fern: Vec::new(), beobachter: None, neu: Vec::new(), zeilen: Vec::new(), eilig: false, halt: false, geduldig: false, bild, stats: Stats::default(), innen, gd, fd, takt, soldat, laden, budget: true, fuhrpark: false, gelaende: None, gpu: None, fehler: None, begonnen: 0, kosten: Vec::new(), auge: None, uhr: (f64::INFINITY, 0.0) })
     }
 
     /// (Munster) the training area: the town's models, none of its cells
@@ -835,6 +905,11 @@ impl Szene {
     /// the gait for stepping a Gangwerk
     pub fn gang_takt(&self) -> &Gang {
         &self.takt
+    }
+
+    /// (military wave 2) metres a round of walking crouched and of crawling (what a Soldatwerk steps by)
+    pub fn soldat_schritt(&self) -> [f64; 2] {
+        self.soldat.schritt()
     }
 
     /// what the workshop gives the game (its triangles, things, lamps): taken once
@@ -1184,7 +1259,25 @@ impl Szene {
             }
             leute.push(neu_figur(&mut r, &mut s, ps)?);
         }
-        let figuren = Figuren { rig, gang, fahrer, spieler, leute, besatzung };
+        // ((military wave 2) the soldier: on the training area, where his model is baked; else the figure in olive as before)
+        let soldat = match welt.munster.as_ref().filter(|_| heide && welt.hat_munster("munster_soldat")) {
+            Some(_) => {
+                let ordner = welt.munster_ordner("munster_soldat");
+                let doc = crate::welt::glb_wenn_da(&ordner)?.ok_or_else(|| format!("{ordner}: kein Modell"))?;
+                let imp = render3d::gltf::upload_with(&mut r, &doc, None, &mut |k, farbe| crate::welt::bild_in(&ordner, k, farbe)).map_err(|x| e("Soldat", x))?;
+                let skins = render3d::gltf::upload_skins(&mut r, &doc, &imp, None).map_err(|x| e("Soldat", x))?;
+                let srig = Rig::from_skin(&doc, 0).map_err(|x| format!("Soldat: {x:?}"))?;
+                let teile: Vec<SkinnedPart> = skins.nodes.iter().flat_map(|n| n.parts.iter().map(|&(mesh, material)| SkinnedPart { mesh, material })).collect();
+                let pose = srig.skeleton.rest_pose();
+                let mut model = Vec::new();
+                srig.skeleton.model(&pose, &mut model);
+                let fig = SkinnedFigure::add(&mut r, &mut s, teile, skin_bones(&srig, &doc.skins[0]), doc.skins[0].inverse_bind.clone(), &game::Transform::at(Vec3::ZERO), &model).map_err(|x| format!("Soldat: {x}"))?;
+                let fig = Figur3 { fig, pose: pose.clone(), tmp: [pose.clone(), pose.clone()], model };
+                Some(Soldatfigur { gang: Gang::neu(&self.gd, &srig.skeleton)?, fahrer: Fahrer::neu(&self.fd, &srig.skeleton)?, haltungen: Haltungen::neu(&self.soldat, &srig.skeleton)?, puffer: Puffer::neu(&srig.skeleton), fig, rig: srig })
+            }
+            None => None,
+        };
+        let figuren = Figuren { rig, gang, fahrer, spieler, leute, besatzung, soldat };
         // the car: its body with the chassis, the wheels by their names' end (vl, vr, hl, hr: the vehicle's wheels 0 to 3)
         let adoc = &welt.auto;
         let aimp = if schlank { render3d::gltf::Imported::default() } else { render3d::gltf::upload_with(&mut r, adoc, None, &mut |k, farbe| welt.bild("auto", k, farbe)).map_err(|x| e("Auto", x))? };
@@ -1396,7 +1489,7 @@ impl Szene {
             g.s.set_transform(*id, &transform(&Iso::new(pos, q.mul(r0)), t0.scale))?;
         }
         // the figures ((military wave 2) where the player's right hand is: a weapon over the shoulder is put there)
-        let mut hand: Option<Iso> = None;
+        let mut hand: Option<(Iso, bool)> = None;
         if let Some(fg) = g.figuren.as_mut() {
             let sk = &fg.rig.skeleton;
             let base = fg.rig.base;
@@ -1419,12 +1512,33 @@ impl Szene {
                 Figurbild { ort: m.ort, gier: m.gier, gang }
             };
             let fuehrer = g.panzer.as_ref().and_then(|p| p.geschuetzfuehrer(&self.bild.leben.gefecht));
-            match &self.bild.figur {
+            // ((military wave 2) the soldier where he is baked: the player's figure goes under the ground, he takes its place in each case)
+            if let Some(x) = fg.soldat.as_mut() {
+                let sitz = g.panzer.as_ref().and_then(|p| p.sitz(&self.bild.leben.gefecht));
+                let lage = match (&self.bild.figur, luke, fuehrer, sitz) {
+                    (Some(fb), ..) => Spielerlage::Fuss(*fb, self.bild.soldat),
+                    (None, Some((ort, gier)), ..) => Spielerlage::Fuss(Figurbild { ort, gier, gang: Gangwerk::default() }, None),
+                    (None, None, Some(m), _) => Spielerlage::Fuss(mann(&m, &x.gang), None),
+                    (None, None, None, Some((i, lenk))) => Spielerlage::Sitz(i, lenk),
+                    _ => Spielerlage::Weg,
+                };
+                let ort = x.stellen(&lage, &mut g.s, &self.fd)?;
+                // (the weapon over the shoulder in his right hand, by its grip)
+                if let (Some(ort), Spielerlage::Fuss(_, Some((b, _)))) = (ort, &lage) {
+                    hand = b.waffe.and_then(|k| game2_core::soldat::waffe_iso(&ort, &x.fig.model, &x.haltungen, k)).map(|i| (i, true));
+                }
+            }
+            let weg = Figurbild { ort: Vec3::new(0.0, -50.0, 0.0), gier: 0.0, gang: Gangwerk::default() };
+            let spieler = if fg.soldat.is_some() { None } else { self.bild.figur };
+            match &spieler {
+                _ if fg.soldat.is_some() => {
+                    setze(&mut fg.spieler, &weg, &mut g.s, &fg.gang)?;
+                }
                 Some(fb) => {
                     let hoch = setze(&mut fg.spieler, fb, &mut g.s, &fg.gang)?;
                     if let Some(m) = sk.find("hand_r").and_then(|k| fg.spieler.model.get(k)) {
                         let ort = Iso::new(fb.ort + Vec3::new(0.0, hoch, 0.0), Quat::from_axis_angle(Vec3::Y, fb.gier + core::f64::consts::PI).mul(base.rot));
-                        hand = Some(ort.mul(&Iso::new(m.pos, m.rot)));
+                        hand = Some((ort.mul(&Iso::new(m.pos, m.rot)), false));
                     }
                 }
                 None if self.bild.faehrt => {

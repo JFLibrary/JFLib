@@ -78,9 +78,11 @@ pub mod gefecht;
 pub mod handwaffen;
 /// (military wave 2) the player's weapons on foot
 pub mod schuetze;
+pub mod haltung;
 pub mod panzer;
 pub mod panzer_ki;
 pub mod schleudersitz;
+pub mod soldat;
 pub mod waffen;
 /// lines on the ground by their length
 pub mod weg;

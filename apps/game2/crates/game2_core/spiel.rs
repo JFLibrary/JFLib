@@ -48,12 +48,12 @@ pub const TAKTE: u32 = 60;
 pub const DT: f64 = 1.0 / TAKTE as f64;
 
 /// the figure's capsule and speeds: a man of 1,80 m who walks 1,5 m/s and runs 4,5; steps up to 32 cm (the shop's steps
-/// are 12,5 cm, a kerb 15)
+/// are 12,5 cm, a kerb 15).  (military wave 2) Crouched (only the training area's soldier) he kneels: 1.35 m, 1 m/s
 pub fn figur_params() -> CharacterParams {
     CharacterParams {
         radius: 0.28,
         height: 1.8,
-        crouch_height: 1.2,
+        crouch_height: 1.35,
         walk_speed: 1.5,
         run_speed: 4.5,
         crouch_speed: 1.0,
@@ -172,6 +172,9 @@ pub struct Eingabe {
     pub kuppeln: bool,
     /// (military wave 2) reload, and nothing else (the pad's X on foot; R reloads too while a weapon is in the hands)
     pub nachladen: bool,
+    /// (military wave 2, on foot on the training area only: haltung.rs) crouch while held (Shift); lie down or get up (Z, a press)
+    pub ducken: bool,
+    pub hinlegen: bool,
 }
 
 /// on foot or in the car
@@ -276,6 +279,13 @@ pub struct Spiel {
     pub sim: Simulation,
     pub ctl: CharacterController,
     pub figur: CharacterState,
+    /// (military wave 2) the soldier's stance on the training area and the controller of lying (haltung.rs); in the town it stands
+    pub haltung: crate::haltung::Stand,
+    pub(crate) ctl_liegen: CharacterController,
+    /// (military wave 2) the weapon in the soldier's hands (an index of soldat::WAFFEN) and whether he aims: the picture's pose and
+    /// soldat::waffe_iso (the inventory and the trigger set them)
+    pub soldat_waffe: Option<usize>,
+    pub soldat_zielt: bool,
     /// ticks the figure has been in the air (0 on the ground; the picture's, the sound's)
     pub luft: u32,
     /// the figure's yaw (where its body faces)
@@ -461,6 +471,10 @@ impl Spiel {
             sim,
             ctl: CharacterController::new(figur_params()),
             figur: CharacterState::new(s.ort),
+            haltung: crate::haltung::Stand::default(),
+            soldat_waffe: None,
+            soldat_zielt: false,
+            ctl_liegen: CharacterController::new(crate::haltung::liege_params()),
             luft: 0,
             gier: s.gier,
             kamera,
@@ -830,6 +844,8 @@ impl Spiel {
     }
 
     fn panzer_einsteigen(&mut self) {
+        // (from any stance: in a seat one sits)
+        self.haltung_zuruecksetzen();
         self.modus = Modus::ImPanzer;
         self.zieht = false;
         self.kamera.min_distance = 5.5;
@@ -1184,7 +1200,7 @@ impl Spiel {
         if !reden {
             match self.modus {
                 Modus::ZuFuss => {
-                    let kopf = self.figur.position + Vec3::new(0.0, KOPF, 0.0);
+                    let kopf = self.figur.position + Vec3::new(0.0, self.kopf(), 0.0);
                     let gaze = Gaze::third_person(self.ansicht(), kopf);
                     let ziel = pick(&self.dinge, &gaze, Some((self.sim.world(), &Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO | EBENE_PANZER))))
                         .map(|t| (String::from(t.prompt()), t.anchor, t.usable.action.clone()));
@@ -1227,6 +1243,10 @@ impl Spiel {
     fn gehen(&mut self, e: &Eingabe) {
         if self.schirm.is_some() {
             return self.schirm_tick(e);
+        }
+        // (military wave 2) the training area's soldier crouches, lies and crawls (haltung.rs); the town walks as it did
+        if self.karte.is_some() {
+            return self.soldat_gehen(e);
         }
         let wish = game::camera::walk_dir(self.kamera.yaw, clamp(e.vor, -1.0, 1.0), clamp(e.seite, -1.0, 1.0));
         let input = CharacterInput { wish, run: e.laufen, jump: e.springen && self.luft == 0, crouch: false };

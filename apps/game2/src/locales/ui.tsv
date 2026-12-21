@@ -40,6 +40,9 @@ Abgeschlossen.	Locked.
 Die Tür lässt sich nicht schließen, solange jemand in ihr steht.	The door will not close while someone stands in it.
 Erst anhalten.	Stop first.
 Hier kann man nicht aussteigen.	You cannot get out here.
+Hier ist kein Platz zum Aufstehen.	There is no room to stand up here.
+Hier ist kein Platz zum Hinlegen.	There is no room to lie down here.
+Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.	Hold Shift: kneel.  Z: lie down, again: get up.  Ctrl: run.
 Das geht nicht.	That does not work.
 Neuer Auftrag: {}	New job: {}
 Auftrag erledigt: {}	Job done: {}

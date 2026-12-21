@@ -28,12 +28,12 @@
 use physics::math::{clamp, sqrt};
 use physics::{Filter, Iso, Shape, Vec3};
 
-use crate::spiel::{Modus, Spiel, DT, KOPF, TAKTE};
+use crate::spiel::{Modus, Spiel, DT, TAKTE};
 use crate::welt::{EBENE_AUTO, EBENE_LEUTE, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
 
 /// the pivot right of the head's middle (m): the figure stands a little left of the picture's middle
 pub const SEITE: f64 = 0.45;
-/// the pivot above the head (the head at KOPF over the feet)
+/// the pivot above the head (the head at spiel::KOPF over the feet standing; haltung.rs: lower crouched and lying)
 pub const HOEHE: f64 = 0.08;
 /// the eye behind the pivot (m): default, nearest and farthest the wheel sets
 pub const ARM: f64 = 2.1;
@@ -114,7 +114,7 @@ impl Spiel {
         let f = self.figur.position;
         // (the pivot rises over the head as the shoulder and the arm come in: so the eye stays off the figure)
         let enge = (1.0 - seite / SEITE).max(0.0) * (1.0 - (self.kamera_abstand / ARM_MIN).min(1.0)).max(0.0);
-        Vec3::new(f.x, self.kamera_hoehe + KOPF + HOEHE + UEBER * enge, f.z) + rechts * seite
+        Vec3::new(f.x, self.kamera_hoehe + self.kopf() + HOEHE + UEBER * enge, f.z) + rechts * seite
     }
 
     /// the filter of the spring arm's casts: on foot everything but the figure (it has no body), in the car not its chassis
@@ -145,7 +145,7 @@ impl Spiel {
                 // the shoulder: from the head's middle to the right
                 let (_, rechts, _) = game::camera::basis(self.kamera.yaw, 0.0);
                 let f = self.figur.position;
-                let kopf = Vec3::new(f.x, self.kamera_hoehe + KOPF + HOEHE, f.z);
+                let kopf = Vec3::new(f.x, self.kamera_hoehe + self.kopf() + HOEHE, f.z);
                 let seite = frei(self, kopf, rechts * SEITE, &filter);
                 self.kamera_seite = feder(self.kamera_seite, seite, &mut self.kamera_halten_seite);
                 self.kamera.target = self.drehpunkt(self.kamera.yaw, self.kamera_seite);
@@ -177,8 +177,17 @@ impl Spiel {
         self.kamera_nah = self.modus == Modus::ZuFuss && {
             let eye = self.kamera.target - forward * self.kamera_abstand;
             let f = self.figur.position;
-            let kopf = Vec3::new(f.x, f.y + KOPF, f.z);
-            (eye - kopf).length() < NAH_KOPF + mehr || zur_strecke(eye, Vec3::new(f.x, f.y + 0.3, f.z), Vec3::new(f.x, f.y + 1.45, f.z)) < NAH_KOERPER + mehr
+            // ((military wave 2) lying, the body is along the ground: from the boots to the head)
+            let (kopf, a, b) = if self.haltung() == crate::haltung::Haltung::Liegen {
+                let (s, c) = physics::math::sincos(self.gier);
+                let vorn = Vec3::new(-s, 0.0, -c);
+                let h = Vec3::new(f.x, f.y + crate::haltung::LEIB_HOCH, f.z);
+                let k = h + vorn * crate::haltung::LEIB_VORN;
+                (k, h - vorn * crate::haltung::LEIB_HINTEN, k)
+            } else {
+                (Vec3::new(f.x, f.y + self.kopf(), f.z), Vec3::new(f.x, f.y + 0.3, f.z), Vec3::new(f.x, f.y + self.haltung.rumpf(), f.z))
+            };
+            (eye - kopf).length() < NAH_KOPF + mehr || zur_strecke(eye, a, b) < NAH_KOERPER + mehr
         };
     }
 

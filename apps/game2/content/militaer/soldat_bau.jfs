@@ -1,0 +1,155 @@
+// (military wave 2) Der Soldat: der Spieler auf dem Übungsplatz, im Stil der Fahrzeuge (detailliert, etwas kantig, matt, klare
+// Farben).  Ein Mann aus den Bausteinen der Leute (../leute/mensch.jfs: dasselbe Skelett der Figur der Stilprobe mit 56 Knochen,
+// derselbe Kopf und dieselben Hände), nur in der nahen Stufe: Helm mit Bezug, Kinnriemen und Platte vorn; Feldbluse und Hose im
+// Fleckentarn; eine Weste mit Platten vorn und hinten, Kummerbund, Schulterriemen und Taschen; Koppel; Knieschoner; Handschuhe;
+// hohe Stiefel.  Keine Hoheitszeichen, keine Namen, keine Abzeichen.  bauen() gibt den Menschen {m, d, teile, ...} wie
+// mensch.jfs; binden(sk, g), passung() und beweglichkeit() wie dort.
+
+let M = import("../leute/mensch.jfs")
+
+/// die Maße: ein Mann wie die Figur der Stilprobe (1,77 m), das Skelett ist das der Leute
+let MASSE = M.MASSE.mann
+fn skelett() { return M.skelett(MASSE) }
+
+/// die Stoffe: der Tarn fein gekachelt (man sieht ihn aus wenigen Metern), Gurtband und Cordura als Gewebe, Helm und Platte matt
+/// lackiert; das Gesicht in den Farben der Leute
+let _defs = [
+  ["tarn", {texture: "camo_nato", color: "#59603f", color2: "#65553b", tile: 0.3, wear: 0.0, relief: 0.35, roughness: 0.92, seed: 701}],
+  ["weste", {texture: "linen", color: "#585b41", tile: 0.12, wear: 0.15, count: 40, seed: 702}],
+  ["tasche", {texture: "linen", color: "#50533b", tile: 0.10, wear: 0.2, count: 40, seed: 703}],
+  ["gurt", {texture: "linen", color: "#3c3e2f", tile: 0.06, wear: 0.2, count: 24, seed: 704}],
+  ["helm", {texture: "armor_paint", color: "#545a3c", tile: 0.4, wear: 0.15, relief: 0.4, seed: 705}],
+  ["polster", {texture: "rubber", color: "#2e302a", tile: 0.2, wear: 0.15, seed: 706}],
+  ["stiefel", {texture: "leather", color: "#2f2a24", tile: 0.2, wear: 0.25, seed: 707}],
+  ["handschuh", {texture: "leather", color: "#4d4a3a", tile: 0.12, wear: 0.1, seed: 708}],
+  ["schnalle", {color: "#262624", roughness: 0.55}],
+  ["sohle", {color: "#1c1a18", roughness: 0.85}],
+  ["haut", {color: "#dcab8c", roughness: 0.6}],
+  ["lippe", {color: "#b4705e", roughness: 0.5}],
+  ["haar", {color: "#4a3324", roughness: 0.75}],
+  ["auge", {color: "#f1ede4", roughness: 0.25}],
+  ["iris", {color: "#4b3a2a", roughness: 0.3}],
+]
+fn stoffe() { for d in _defs { model.material(d[0], d[1]) } }
+
+/// der Rumpf der Feldbluse: die Ringe des Mannes (../leute/leute.jfs, MANN) etwas weiter
+let BLUSE = [{y: 0.86, rx: 0.172, rz: 0.13}, {y: 0.94, rx: 0.18, rz: 0.133}, {y: 1.02, rx: 0.172, rz: 0.126}, {y: 1.1, rx: 0.165, rz: 0.121}, {y: 1.18, rx: 0.172, rz: 0.125, z: 0.003},
+             {y: 1.28, rx: 0.19, rz: 0.131, z: 0.004}, {y: 1.37, rx: 0.207, rz: 0.121}, {y: 1.43, rx: 0.2, rz: 0.1, z: -0.004}, {y: 1.468, rx: 0.13, rz: 0.088, z: -0.003}, {y: 1.495, rx: 0.074, rz: 0.07}]
+/// die Weste: vorn und hinten tiefer als die Bluse (dort liegen die Platten), an den Seiten unter den Achseln schmaler (die Bluse
+/// schaut heraus); unten der Kummerbund rundum
+let WESTE = [{y: 0.98, rx: 0.183, rz: 0.142, eck: 0.3}, {y: 1.04, rx: 0.18, rz: 0.15, eck: 0.42}, {y: 1.14, rx: 0.176, rz: 0.156, eck: 0.5}, {y: 1.24, rx: 0.172, rz: 0.162, z: 0.004, eck: 0.55},
+             {y: 1.32, rx: 0.165, rz: 0.16, z: 0.004, eck: 0.55}, {y: 1.39, rx: 0.15, rz: 0.145, eck: 0.5}, {y: 1.425, rx: 0.12, rz: 0.12, eck: 0.4}]
+
+/// ein kantiges Stück: ein Quader mit Fase (Breite x, Höhe y, Tiefe z), um seine Mitte
+fn _klotz(b, h, t, f = 0.006) { return geom.box(b, h, t).bevel(f, 1) }
+
+/// der Helm: eine Schale aus einem Drehkörper (in den Maßen des Kopfs der Stilprobe), der Rand als Wulst, der Bezug im Tarn, vorn die Platte
+/// für ein Nachtsichtgerät, an den Seiten Schienen, der Kinnriemen
+fn helm(g) {
+  // (hinten tiefer als vorn: um 12 Grad nach hinten geneigt, der Rand vorn über den Brauen)
+  let o = {neig: -12}
+  M.hut(g, "helm", "schale", [[0.112, 1.672], [0.118, 1.69], [0.12, 1.72], [0.114, 1.765], [0.099, 1.8], [0.072, 1.826], [0.035, 1.838], [0, 1.841]], o)
+  M.hut(g, "gurt", "rand", [[0.109, 1.666], [0.122, 1.668], [0.123, 1.684], [0.112, 1.684]], {neig: -12, ring: true})
+  let m = g.m
+  // (im Bezug des Kopfs der Stilprobe, mit dem Helm geneigt)
+  let an = fn(mesh) { return M.ans(m, mesh.move(0, -1.74, 0).rotate_x(-12).move(0, 1.74, 0.004)) }
+  M.dazu(g, "schnalle", "platte", an(_klotz(0.05, 0.034, 0.012, 0.003).rotate_x(-24).move(0, 1.785, 0.121)), "kopf")
+  for s in [1, -1] {
+    let sd = s > 0 ? "l" : "r"
+    M.dazu(g, "schnalle", "schiene_${sd}", an(_klotz(0.012, 0.02, 0.075, 0.002).move(s * 0.122, 1.72, 0.0)), "kopf")
+    // der Kinnriemen vom Rand an der Schläfe unter das Kinn: ein flaches Band
+    let pts = [[s * 0.112, 1.676, 0.0], [s * 0.1, 1.626, 0.024], [s * 0.08, 1.578, 0.045], [s * 0.054, 1.548, 0.062], [s * 0.022, 1.536, 0.071]]
+    M.dazu(g, "gurt", "riemen_${sd}", M.ans(m, geom.sweep(profile.rect(0.014, 0.004), pts)), "kopf")
+  }
+  M.dazu(g, "schnalle", "kinnschnalle", M.ans(m, _klotz(0.05, 0.01, 0.012, 0.002).move(0, 1.536, 0.071)), "kopf")
+}
+
+/// die Weste: der Körper (Platten und Kummerbund), Schulterriemen, die Taschen vorn (drei Magazine, darüber ein Fach), an der
+/// linken Seite das Funkgerät, hinten ein flacher Beutel; alles Kantige folgt der Weste unter ihm ("rumpfblatt")
+fn weste(g) {
+  let m = g.m
+  let c3 = M.rumpf(g, "weste", "koerper", WESTE, 1.0, 1.0)
+  let v = fn(x, y) { return M.vorn(c3, x, M.hoch(m, y)) }
+  for i in 0..3 {
+    let x = -0.075 + 0.075 * i
+    let y = M.hoch(m, 1.075)
+    let t = _klotz(0.066, 0.115, 0.042).move(x, y, v(x, 1.075) + 0.018)
+    M.dazu(g, "tasche", "magazin_${i}", t, "rumpfblatt")
+    M.dazu(g, "gurt", "lasche_${i}", _klotz(0.05, 0.034, 0.008, 0.002).move(x, y + 0.045, v(x, 1.075) + 0.042), "rumpfblatt")
+  }
+  M.dazu(g, "tasche", "fach", _klotz(0.17, 0.07, 0.03).move(0, M.hoch(m, 1.2), v(0, 1.2) + 0.012), "rumpfblatt")
+  M.dazu(g, "schnalle", "fach_zug", _klotz(0.15, 0.006, 0.004, 0.001).move(0, M.hoch(m, 1.228), v(0, 1.228) + 0.028), "rumpfblatt")
+  // (Funkgerät und Beutel an Seite und Rücken: ihre Lage aus den Ringen der Weste)
+  M.dazu(g, "tasche", "funk", _klotz(0.05, 0.13, 0.075).move(0.17, M.hoch(m, 1.08), -0.02), "rumpfblatt")
+  M.dazu(g, "polster", "antenne", geom.sweep(profile.circle(0.0045, 6), [[0.172, M.hoch(m, 1.14), -0.035], [0.174, M.hoch(m, 1.3), -0.045]]), "rumpfblatt")
+  M.dazu(g, "tasche", "beutel", _klotz(0.2, 0.17, 0.035).move(0, M.hoch(m, 1.2), -0.165), "rumpfblatt")
+  // die Schulterriemen: von der Platte vorn über die Schulter zur Platte hinten, flach
+  for s in [1, -1] {
+    let pts = [[s * 0.1, M.hoch(m, 1.37), 0.135], [s * 0.103, M.hoch(m, 1.44), 0.07], [s * 0.105, M.hoch(m, 1.47), -0.01], [s * 0.103, M.hoch(m, 1.44), -0.09], [s * 0.1, M.hoch(m, 1.37), -0.14]]
+    M.dazu(g, "weste", "riemen_" + (s > 0 ? "l" : "r"), M.schlauch(pts, [[0.034, 0.008], [0.036, 0.009], [0.036, 0.009], [0.036, 0.009], [0.034, 0.008]], 6).mesh(0), "brust")
+  }
+}
+
+/// die Taschen an den Hosenbeinen, die Knieschoner (am Bein: sie gehen mit dem Knie)
+fn beine(g) {
+  for s in [1, -1] {
+    let sd = s > 0 ? "l" : "r"
+    M.dazu(g, "tarn", "beintasche_${sd}", _klotz(0.03, 0.15, 0.13).move(s * 0.172, 0.68, 0.012), "bein_${sd}")
+    M.dazu(g, "gurt", "taschenklappe_${sd}", _klotz(0.034, 0.03, 0.134, 0.003).move(s * 0.174, 0.75, 0.012), "bein_${sd}")
+    M.dazu(g, "polster", "knie_${sd}", _klotz(0.1, 0.13, 0.03, 0.01).rotate_x(-4).move(s * 0.101, 0.515, 0.082), "bein_${sd}")
+    M.dazu(g, "gurt", "knieband_${sd}", M.schlauch([[s * 0.1, 0.565, 0.0], [s * 0.1, 0.565, 0.001]], [[0.072, 0.07], [0.072, 0.07]], 8, {pole: 0.0}, {pole: 0.0}).mesh(0), "bein_${sd}")
+  }
+}
+
+/// der Soldat in der nahen Stufe: {m, d, teile, rumpf}
+fn bauen() {
+  let g = M.neu(MASSE, 0)
+  let m = g.m
+  M.kopf(g, "mann")
+  M.haende(g)
+  // (Handschuhe: die Hände der Stilprobe im Leder)
+  for t in g.teile {
+    if t.name.contains(" haut hand_") {
+      t.mat = "handschuh"
+      t.name = t.name.replace(" haut ", " handschuh ")
+    }
+  }
+  M.hosenbeine(g, "tarn", 1.12, 0.2)
+  M.schuhe(g, 0.27, "stiefel")
+  M.rumpf(g, "tarn", "bund", [{y: 0.82, rx: 0.152, rz: 0.118}, {y: 0.88, rx: 0.18, rz: 0.13}, {y: 0.96, rx: 0.176, rz: 0.126}, {y: 1.04, rx: 0.165, rz: 0.12}, {y: 1.1, rx: 0.155, rz: 0.112}], 1, 1, "becken")
+  M.rumpf(g, "tarn", "bluse", BLUSE, 1.0, 1.02)
+  M.aermel(g, "tarn", 1.08, 0.93)
+  // der Kragen der Bluse, stehend
+  let y = M.hoch(m, 1.47)
+  let kr = cage.loft([cage.ring([0, y, 0.002], 0.082, 0.075, 12), cage.ring([0, y + 0.045, 0.006], 0.07, 0.068, 12)], true, "none", "none").solidify(0.008, 1)
+  M.dazu(g, "tarn", "kragen", kr.mesh(1), "hals")
+  // das Koppel mit Schnalle
+  let kp = M.huelle([{y: M.hoch(m, 0.945), rx: 0.183, rz: 0.134}, {y: M.hoch(m, 0.965), rx: 0.184, rz: 0.135}, {y: M.hoch(m, 0.985), rx: 0.182, rz: 0.133}], 16)
+  M.dazu(g, "gurt", "koppel", kp.mesh(1), "becken")
+  M.dazu(g, "schnalle", "koppelschloss", _klotz(0.05, 0.036, 0.012, 0.003).move(0, M.hoch(m, 0.965), 0.138), "becken")
+  weste(g)
+  beine(g)
+  M.haar(g, "mann", false, 0.0035)
+  helm(g)
+  return g
+}
+
+/// was am Soldaten ineinander steckt: Stoff in Stoff (Bluse, Hose, Weste, Taschen an Schultern, Hüften, Hals und Gürtel), der Kopf in
+/// Helm und Riemen, die Stiefel unter der Hose, die Handschuhe im Ärmel
+fn passung() {
+  let kopf = ["s0 haut kopf", "s0 haut nase", "s0 haut ohr_*", "s0 haut lid_*", "s0 haar *", "s0 auge *", "s0 iris *", "s0 lippe *", "s0 helm *", "s0 gurt rand", "s0 gurt riemen_*", "s0 schnalle platte", "s0 schnalle schiene_*", "s0 schnalle kinnschnalle", "s0 haut hals", "s0 tarn kragen"]
+  model.allow(kopf, kopf)
+  let kleid = ["s0 tarn *", "s0 weste *", "s0 tasche *", "s0 gurt *", "s0 schnalle *", "s0 polster *", "s0 haut hals", "s0 stiefel *", "s0 sohle *", "s0 handschuh hand_*"]
+  model.allow(kleid, kleid)
+  model.allow("s0 haar *", ["s0 tarn *", "s0 haut hals"])
+}
+
+/// was die Prüfung der Bewegung am Soldaten gelten lässt: die Regeln der Leute (mensch.jfs: die Hände der Stilprobe, die Hüllen), dazu
+/// je Regel warum
+fn beweglichkeit() {
+  M.beweglichkeit()
+  // die Hüllen sind einzeln gewichtet: der Ärmel dreht sich als Ganzes in der Schulter, nur der Ellbogen biegt ihn; die Hose ebenso im Knie
+  // (../leute/pruefung.jfs)
+  model.motion_allow(["calf_*", "thigh_*"], ["collapse", "stretch", "self"], 0.6)
+  model.motion_allow(["upperarm_*", "forearm_*"], "stretch", 0.7)
+}

@@ -9,6 +9,8 @@
 //              throws the view up and it settles
 //   bahn       a shot at a target of the range folds it and counts, one beside the next one does not; the bullet falls on its way
 //   panzer     a bullet stops at a tank's armour: sparks, no harm, no crew wakes; a bullet into a trunk fells no tree
+//   haltung    (merged with the soldier) kneeling and lying steady the weapon (spread and sway) and lower the eye, lying it is before
+//              the body; the soldier holds the weapon in the hands and aims as the player does
 //   werfer     the launchers are drawn and aimed, their trigger fires nothing yet
 //   stadt      in the town nothing of it: no weapons, the keys do what they did
 
@@ -36,6 +38,7 @@ pub fn run(c: &mut Ctx) {
         kadenz(c, &g)?;
         laden(c, &g)?;
         sicht(c, &g)?;
+        haltung(c, &g)?;
         bahn(c, &g)?;
         panzer(c, &g)?;
         werfer(c, &g)?;
@@ -337,6 +340,68 @@ fn sicht(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let bleibt = s.kamera.pitch - nick;
     c.check(hoch > 0.4 * kick && rest < 0.05 * kick && bleibt > 0.2 * kick && bleibt < 0.4 * kick, || format!("der Rückstoß: {hoch:.4} hoch, nach 0,5 s {rest:.5}, im Blick bleiben {bleibt:.4} (Stoß {kick:.4})"));
     c.note(&format!("Rückstoß je Schuss: G28 {:.2}°", kick.to_degrees()));
+    Ok(())
+}
+
+fn haltung(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    use game2_core::haltung::Haltung;
+    use game2_core::schuetze::{Ruhe, AUGE, AUGE_LIEGEND, AUGE_VOR, RUHE_SCHWANKEN, RUHE_STREUUNG};
+    let mut s = spiel(g, "mg5", "g28")?;
+    c.check(s.soldat_waffe.is_none() && s.ruhe() == Ruhe::STEHEN && s.augenhoehe() == AUGE, || String::from("stehend mit leeren Händen"));
+    in_der_hand(&mut s, 0);
+    let mg5 = game2_core::soldat::waffe_nr("mg5");
+    c.check(mg5.is_some() && s.soldat_waffe == mg5 && !s.soldat_zielt, || format!("der Soldat hält {:?} statt des MG5", s.soldat_waffe));
+    lauf(&mut s, 30, &Eingabe { mg: true, ..Eingabe::default() });
+    c.check(s.soldat_zielt, || String::from("der Soldat zielt nicht, wenn der Spieler zielt"));
+    lauf(&mut s, 30, &Eingabe::default());
+    let stehend = s.auge();
+    // (kneeling: Shift held)
+    lauf(&mut s, 60, &Eingabe { ducken: true, ..Eingabe::default() });
+    let r = s.ruhe();
+    let tiefer = stehend.y - s.auge().y;
+    c.check(s.haltung.haltung == Haltung::Hocken && r.streuung == RUHE_STREUUNG[1] && r.schwanken == RUHE_SCHWANKEN[1] && (tiefer - 0.42).abs() < 0.02, || {
+        format!("kniend: {:?}, Streuung {:.2}, Schwanken {:.2}, das Auge {tiefer:.2} m tiefer", s.haltung.haltung, r.streuung, r.schwanken)
+    });
+    lauf(&mut s, 60, &Eingabe::default());
+    // (lying: Z; the eye before the body along it)
+    s.tick(&Eingabe { hinlegen: true, ..Eingabe::default() });
+    lauf(&mut s, 120, &Eingabe::default());
+    let r = s.ruhe();
+    let a = s.auge() - s.figur.position;
+    let vor = Vec3::new(a.x, 0.0, a.z).length();
+    c.check(s.haltung.haltung == Haltung::Liegen && r.streuung == RUHE_STREUUNG[2] && r.schwanken == RUHE_SCHWANKEN[2], || format!("liegend: {:?}, Streuung {:.2}", s.haltung.haltung, r.streuung));
+    c.check(a.y < 0.5 && (vor - (AUGE_VOR + AUGE_LIEGEND)).abs() < 0.05 && s.soldat_waffe == mg5, || format!("liegend das Auge {:.2} m hoch, {vor:.2} m vor dem Ort", a.y));
+    // (what it is for: lying, the same single shots of the G28 spread less to the side than standing; the dice are the shots' numbers,
+    // so both see the same, and each shot is aimed anew after the recoil settled; a little up, 300 m down the range, for the ground before the
+    // firing line rises to the lying eye's height 25 m on)
+    let streuung = |c: &mut Ctx, s: &mut Spiel| -> f64 {
+        in_der_hand(s, 1);
+        let ziel = s.auge() + Vec3::new(0.0, 6.0, -300.0);
+        let mut weit: f64 = 0.0;
+        for _ in 0..12 {
+            // (a second between the shots: the recoil settles, the G28's rate lets the next one go)
+            let (gier, nick) = s.ziel_auf(ziel);
+            (s.kamera.yaw, s.kamera.pitch) = (gier, nick);
+            lauf(s, 60, &Eingabe::default());
+            let (gier, nick) = s.ziel_auf(ziel);
+            (s.kamera.yaw, s.kamera.pitch) = (gier, nick);
+            // (the new bullet by its number: older ones may land in the same tick)
+            let vor = s.gefecht.as_ref().and_then(|g| g.geschosse.iter().map(|b| b.nr).max()).unwrap_or(0);
+            s.tick(&Eingabe { feuer: true, halten: true, ..Eingabe::default() });
+            match s.gefecht.as_ref().and_then(|g| g.geschosse.iter().filter(|b| b.von == ZU_FUSS && b.nr > vor).max_by_key(|b| b.nr)) {
+                Some(b) => weit = weit.max((b.v.x / b.v.length()).abs()),
+                None => {
+                    c.check(false, || String::from("der G28 ging kein Schuss los"));
+                }
+            }
+            s.tick(&Eingabe::default());
+        }
+        weit
+    };
+    let liegend = streuung(c, &mut s);
+    let mut t = spiel(g, "mg5", "g28")?;
+    let steh = streuung(c, &mut t);
+    c.check(liegend > 0.0 && liegend < 0.8 * steh, || format!("die G28 streut liegend {:.2} mrad zur Seite, stehend {:.2}", liegend * 1e3, steh * 1e3));
     Ok(())
 }
 

@@ -339,7 +339,8 @@ impl Teile {
 
     /// once a frame: the weapon where the player holds it, the flash and the cases of new shots.  `hand`: the figure's right hand in the
     /// world when it is in the picture over the shoulder
-    pub fn setzen(&mut self, s: &mut Scene, fx: Option<&mut Effects>, gel: &Gelaende, st: &Stand, ansicht: &View, hand: Option<Iso>) -> gpu::Result<()> {
+    /// `hand`: over the shoulder where the weapon is (true: the soldier's grip, its own placement; false: only the figure's right hand)
+    pub fn setzen(&mut self, s: &mut Scene, fx: Option<&mut Effects>, gel: &Gelaende, st: &Stand, ansicht: &View, hand: Option<(Iso, bool)>) -> gpu::Result<()> {
         // (through a magnifying sight the HUD's picture of it is all one sees: the weapon goes)
         let fernrohr = st.zielen > OKULAR && st.waffe.and_then(|k| self.waffen[k].visiere.get(st.visier)).is_some_and(|v| v.vergroesserung > 1.0);
         let vorn = st.waffe.filter(|_| st.ich && !fernrohr);
@@ -361,10 +362,14 @@ impl Teile {
             self.legen(s, k, true, Some((&i, &st.gelenke)))?;
             lage = Some((i, true));
         }
-        if let (Some(k), Some(h)) = (hinten, hand) {
-            // (simply at the right hand, along where the figure looks: the figure that carries it is the soldier's work)
-            let (fwd, _, _) = game::camera::basis(st.blick[0], st.blick[1]);
-            let i = Iso::new(h.pos, Quat::from_rotation_arc(Vec3::Z, fwd));
+        if let (Some(k), Some((h, fest))) = (hinten, hand) {
+            // (the soldier holds it by its grip (soldat::waffe_iso); a figure without him: at the right hand, along where it looks)
+            let i = if fest {
+                h
+            } else {
+                let (fwd, _, _) = game::camera::basis(st.blick[0], st.blick[1]);
+                Iso::new(h.pos, Quat::from_rotation_arc(Vec3::Z, fwd))
+            };
             self.legen(s, k, false, Some((&i, &st.gelenke)))?;
             lage = Some((i, false));
         }

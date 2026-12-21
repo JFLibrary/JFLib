@@ -91,6 +91,13 @@ impl Ruhe {
     pub const STEHEN: Ruhe = Ruhe { streuung: 1.0, schwanken: 1.0 };
 }
 
+/// (military wave 2) the spread's and the sway's factors per stance (haltung.rs: standing, kneeling, lying): the knee and the elbows
+/// carry the weapon, lying the ground carries the body
+pub const RUHE_STREUUNG: [f64; 3] = [1.0, 0.7, 0.45];
+pub const RUHE_SCHWANKEN: [f64; 3] = [1.0, 0.6, 0.35];
+/// lying, the eyes are this far before the body's place along its yaw (m; the pelvis is over the place, haltung.rs LEIB_VORN)
+pub const AUGE_LIEGEND: f64 = 0.7;
+
 /// a weapon carried
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Fach {
@@ -411,12 +418,13 @@ impl Spiel {
     /// how steady the player holds his weapon.  THE PLACE FOR THE STANCE (claude/mil2-soldat: Shift crouches, Z goes prone): there it
     /// returns less for crouching and lying (the spread and the sway, say 0.75 and 0.6 crouching, 0.5 and 0.35 prone); standing is 1
     pub fn ruhe(&self) -> Ruhe {
-        Ruhe::STEHEN
+        // (eased through a change of stance as the head is)
+        Ruhe { streuung: self.haltung.zwischen(&RUHE_STREUUNG), schwanken: self.haltung.zwischen(&RUHE_SCHWANKEN) }
     }
 
     /// the eye over the feet (the stance lowers it: the same place as `ruhe`)
     pub fn augenhoehe(&self) -> f64 {
-        AUGE
+        AUGE + (self.haltung.kopf() - crate::spiel::KOPF)
     }
 
     /// a weapon is in the player's hands (or comes up, or goes away)
@@ -432,7 +440,14 @@ impl Spiel {
     /// the eye in first person
     pub fn auge(&self) -> Vec3 {
         let (s, c) = sincos(self.kamera.yaw);
-        self.figur.position + Vec3::new(-s * AUGE_VOR, self.augenhoehe(), -c * AUGE_VOR)
+        let auge = self.figur.position + Vec3::new(-s * AUGE_VOR, self.augenhoehe(), -c * AUGE_VOR);
+        // (lying, the head is before the place where the body lies, along the body)
+        let liegt = self.haltung.zwischen(&[0.0, 0.0, 1.0]);
+        if liegt > 0.0 {
+            let (s, c) = sincos(self.gier);
+            return auge + Vec3::new(-s, 0.0, -c) * (AUGE_LIEGEND * liegt);
+        }
+        auge
     }
 
     /// how far the weapon turns the view now [right, up] (rad)
@@ -458,8 +473,9 @@ impl Spiel {
         if sch.laden.is_some() && !lud {
             self.laute.push(crate::umfeld::Laut { art: crate::umfeld::LautArt::Gurt, ort: self.auge() });
         }
-        // (the body faces the view while it holds a weapon; the view's limits widen as the eye is its own)
-        if sch.hand.is_some() && zu_fuss {
+        // (the body faces the view while it holds a weapon (lying it turns to it as fast as haltung.rs lets it); the view's limits
+        // widen as the eye is its own)
+        if sch.hand.is_some() && zu_fuss && self.haltung.haltung != crate::haltung::Haltung::Liegen && !self.haltung.legt_sich() {
             self.gier = self.kamera.yaw;
         }
         if vorher != sch.hand.is_some() {
@@ -511,6 +527,9 @@ impl Spiel {
             }
             self.laute.push(crate::umfeld::Laut { art: crate::umfeld::LautArt::Mg, ort });
         }
+        // (the soldier's picture: the weapon in his hands (soldat::WAFFEN) and whether it is at the eye)
+        self.soldat_waffe = sch.hand.and(sch.waffe()).filter(|_| zu_fuss).and_then(|w| crate::soldat::waffe_nr(w.datei));
+        self.soldat_zielt = zu_fuss && sch.zielen > 0.5;
         self.schuetze = Some(sch);
     }
 
