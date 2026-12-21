@@ -152,6 +152,10 @@ pub const STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT: u32 = 1000128004
 pub const STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO: u32 = 1000161000;
 pub const STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES: u32 = 1000161002;
 pub const STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES: u32 = 1000196000;
+/// (GAME2 L2) VK_EXT_memory_budget: what the device may use of each heap now (Device::memory_budget)
+pub const STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2: u32 = 1000059006;
+pub const STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT: u32 = 1000237000;
+pub const MEMORY_HEAP_DEVICE_LOCAL_BIT: u32 = 1;
 pub const STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES: u32 = 1000207000;
 pub const STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO: u32 = 1000207002;
 pub const STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO: u32 = 1000207003;
@@ -646,6 +650,10 @@ vk_structs! {
     pub struct FormatProperties {
         pub linear_tiling_features: u32, pub optimal_tiling_features: u32, pub buffer_features: u32,
     }
+    pub struct PhysicalDeviceMemoryProperties2 { pub s_type: u32, pub p_next: *mut c_void, pub memory_properties: PhysicalDeviceMemoryProperties }
+    pub struct PhysicalDeviceMemoryBudgetPropertiesEXT {
+        pub s_type: u32, pub p_next: *mut c_void, pub heap_budget: [u64; 16], pub heap_usage: [u64; 16],
+    }
     pub struct ExternalMemoryImageCreateInfo { pub s_type: u32, pub p_next: *const c_void, pub handle_types: u32 }
     pub struct ExportMemoryAllocateInfo { pub s_type: u32, pub p_next: *const c_void, pub handle_types: u32 }
     pub struct MemoryDedicatedAllocateInfo { pub s_type: u32, pub p_next: *const c_void, pub image: Handle, pub buffer: Handle }
@@ -1032,6 +1040,8 @@ fn_table! {
             (PhysicalDevice, *mut PhysicalDeviceMemoryProperties);
         get_physical_device_format_properties req [b"vkGetPhysicalDeviceFormatProperties\0"]
             (PhysicalDevice, u32, *mut FormatProperties);
+        get_physical_device_memory_properties2 opt [b"vkGetPhysicalDeviceMemoryProperties2\0", b"vkGetPhysicalDeviceMemoryProperties2KHR\0"]
+            (PhysicalDevice, *mut PhysicalDeviceMemoryProperties2);
         get_physical_device_format_properties2 opt [b"vkGetPhysicalDeviceFormatProperties2\0", b"vkGetPhysicalDeviceFormatProperties2KHR\0"]
             (PhysicalDevice, u32, *mut FormatProperties2);
         get_physical_device_image_format_properties2 opt [b"vkGetPhysicalDeviceImageFormatProperties2\0", b"vkGetPhysicalDeviceImageFormatProperties2KHR\0"]
@@ -1203,6 +1213,8 @@ mod layout {
     check!(MemoryHeap, 16, size = 0, flags = 8);
     check!(PhysicalDeviceMemoryProperties, 520, memory_type_count = 0, memory_types = 4, memory_heap_count = 260, memory_heaps = 264);
     check!(FormatProperties, 12, linear_tiling_features = 0, optimal_tiling_features = 4, buffer_features = 8);
+    check!(PhysicalDeviceMemoryProperties2, 536, s_type = 0, p_next = 8, memory_properties = 16);
+    check!(PhysicalDeviceMemoryBudgetPropertiesEXT, 272, s_type = 0, p_next = 8, heap_budget = 16, heap_usage = 144);
     check!(DeviceQueueCreateInfo, 40, s_type = 0, p_next = 8, flags = 16, queue_family_index = 20, queue_count = 24, p_queue_priorities = 32);
     check!(DeviceCreateInfo, 72, s_type = 0, p_next = 8, flags = 16, queue_create_info_count = 20, p_queue_create_infos = 24, enabled_layer_count = 32, pp_enabled_layer_names = 40, enabled_extension_count = 48, pp_enabled_extension_names = 56, p_enabled_features = 64);
     check!(MemoryAllocateInfo, 32, s_type = 0, p_next = 8, allocation_size = 16, memory_type_index = 24);
