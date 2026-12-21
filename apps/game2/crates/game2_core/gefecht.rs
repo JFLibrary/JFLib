@@ -103,7 +103,17 @@ pub struct Geschoss {
     /// a guided one's target; the flare it follows instead
     pub ziel: Option<usize>,
     pub koeder: Option<u32>,
+    /// (military wave 2) a streak in the picture: every shell of a vehicle, of the player's bullets the tracers
+    pub leucht: bool,
 }
+
+/// (military wave 2) `Geschoss::von` of what the player fires on foot (schuetze.rs)
+pub const ZU_FUSS: usize = usize::MAX;
+/// (military wave 2) a calibre below this is a rifle's bullet (mm): it wakes no crew and tears no track, it pushes what it meets as a machine
+/// gun's bullet does, and it makes no sound where it meets something (no vehicle fires one: their machine guns' bullets are panzer.rs' Kugel)
+pub const GEWEHR: f64 = 12.0;
+/// what a rifle's bullet pushes (N s)
+const GEWEHR_WUCHT: f64 = 9.0;
 
 /// a burning flare behind a jet
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -417,7 +427,7 @@ impl Gefecht {
                 let (v0, weit) = if p.abschuss_v > 0.0 { (p.abschuss_v, -6000.0) } else { (w.v0, 0.0) };
                 // (what leaves a jet has its speed too)
                 let mit = if p.jet().is_some() { sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0) } else { Vec3::ZERO };
-                self.geschosse.push(Geschoss { nr: self.geschoss, waffe: w, von: i, ort: von, v: d * v0 + mit, weit, durchschlag: w.durchschlag, prall: 0, ziel, koeder: None });
+                self.geschosse.push(Geschoss { nr: self.geschoss, waffe: w, von: i, ort: von, v: d * v0 + mit, weit, durchschlag: w.durchschlag, prall: 0, ziel, koeder: None, leucht: true });
             }
             self.zustand(sim, i, ich.is_some() || auftrag.is_some(), laute);
         }
@@ -643,7 +653,14 @@ impl Gefecht {
         self.geschoss += 1;
         let waffe = self.panzer[von].bau.w.waffen[0];
         let v0 = waffe.v0;
-        self.geschosse.push(Geschoss { nr: self.geschoss, waffe, von, ort, v: richtung * v0, weit: 0.0, durchschlag, prall: 0, ziel: None, koeder: None });
+        self.geschosse.push(Geschoss { nr: self.geschoss, waffe, von, ort, v: richtung * v0, weit: 0.0, durchschlag, prall: 0, ziel: None, koeder: None, leucht: true });
+    }
+
+    /// (military wave 2) a bullet the player fires on foot: it flies from `ort` with `v` as the shells do -> its number
+    pub fn abfeuern(&mut self, waffe: Waffe, ort: Vec3, v: Vec3, leucht: bool) -> u32 {
+        self.geschoss += 1;
+        self.geschosse.push(Geschoss { nr: self.geschoss, waffe, von: ZU_FUSS, ort, v, weit: 0.0, durchschlag: waffe.durchschlag, prall: 0, ziel: None, koeder: None, leucht });
+        self.geschoss
     }
 
     /// the shells' way in this tick
@@ -769,10 +786,12 @@ impl Gefecht {
                 } else {
                     self.melden(Was::Einschlag, h.point, h.normal, d, None);
                     self.gross(w.kaliber / 88.0);
-                    laute.push(Laut { art: LautArt::Einschlag, ort: h.point });
+                    if w.kaliber >= GEWEHR {
+                        laute.push(Laut { art: LautArt::Einschlag, ort: h.point });
+                    }
                 }
                 // (a car it meets flies; the kinematic ones, the traffic and the tram, stay)
-                let j = 9_000.0 * (w.kaliber / 88.0).min(1.5) * if g.prall > 0 { 0.2 } else { 1.0 };
+                let j = if w.kaliber < GEWEHR { GEWEHR_WUCHT } else { 9_000.0 * (w.kaliber / 88.0).min(1.5) * if g.prall > 0 { 0.2 } else { 1.0 } };
                 sim.apply_impulse(k, d * j + Vec3::new(0.0, 0.25 * j, 0.0), h.point);
                 return false;
             }
@@ -810,12 +829,15 @@ impl Gefecht {
                 v.gruppe = Some(g);
             }
         }
-        laute.push(Laut { art: if was == Was::Abpraller { LautArt::Abpraller } else { LautArt::Treffer }, ort: e.ort });
+        let gewehr = g.waffe.kaliber < GEWEHR;
+        if !gewehr {
+            laute.push(Laut { art: if was == Was::Abpraller { LautArt::Abpraller } else { LautArt::Treffer }, ort: e.ort });
+        }
         // the blow
-        let j = 5_500.0 * (g.waffe.kaliber / 88.0).min(1.5) * if g.prall > 0 { 0.2 } else { 1.0 };
+        let j = if gewehr { GEWEHR_WUCHT } else { 5_500.0 * (g.waffe.kaliber / 88.0).min(1.5) * if g.prall > 0 { 0.2 } else { 1.0 } };
         sim.apply_impulse(self.panzer[i].koerper, d * j, e.ort);
-        // (the crews of a parked row wake with the first hit)
-        if !self.panzer[i].zerstoert() && g.prall == 0 {
+        // (the crews of a parked row wake with the first hit; not with a rifle's bullet)
+        if !self.panzer[i].zerstoert() && g.prall == 0 && !gewehr {
             self.an = true;
             self.ki[i].getroffen(-d);
         }
@@ -831,7 +853,7 @@ impl Gefecht {
             if let Some(k) = e.kette {
                 p.schaden.reifen |= 1 << k;
             }
-        } else if let Some(k) = e.kette.filter(|&k| p.schaden.kette.get(k) == Some(&0.0)) {
+        } else if let Some(k) = e.kette.filter(|&k| p.schaden.kette.get(k) == Some(&0.0) && !gewehr) {
             p.schaden.kette[k] = DT;
             riss = Some(k);
         }
@@ -899,7 +921,7 @@ impl Gefecht {
             self.enden(sim, i, ende, knall, laute);
         }
         // ---- the player reads of it
-        if i == self.mein || g.von == self.mein {
+        if (i == self.mein || g.von == self.mein) && !gewehr {
             self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein, art, ausgang: e.ausgang, platte, wirksam, winkel, teile, kette: riss.is_some(), ende: ende.map(|e| e.0) });
         }
     }

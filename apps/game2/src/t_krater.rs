@@ -64,7 +64,7 @@ fn granate(st: &mut Studio, ort: Vec3) -> Result<(), String> {
 fn bombe(st: &mut Studio, ort: Vec3) -> Result<(), String> {
     let g = st.s.gefecht.as_mut().ok_or("kein Gefecht")?;
     let (von, waffe) = g.panzer.iter().enumerate().find_map(|(i, p)| p.bau.w.waffen.iter().find(|w| w.ladung >= 100.0).map(|w| (i, *w))).ok_or("kein Flugzeug mit Bomben auf dem Platz")?;
-    g.geschosse.push(Geschoss { nr: u32::MAX - 1, waffe, von, ort: ort + Vec3::new(0.0, 30.0, 0.0), v: Vec3::new(0.0, -120.0, 0.0), weit: 0.0, durchschlag: waffe.durchschlag, prall: 0, ziel: None, koeder: None });
+    g.geschosse.push(Geschoss { nr: u32::MAX - 1, waffe, von, ort: ort + Vec3::new(0.0, 30.0, 0.0), v: Vec3::new(0.0, -120.0, 0.0), weit: 0.0, durchschlag: waffe.durchschlag, prall: 0, ziel: None, koeder: None, leucht: true });
     Ok(())
 }
 

@@ -11,6 +11,8 @@ let FEUER = ["sicher", "einzel"]
 let KADENZ = 0                    // ein Schuss, dann ein neues Rohr
 let V0 = 160
 let NACHLADEN = [8.0, 8.0]        // s: Rohr ab, das nächste an
+let VORRAT = 1                    // Rohre mit Geschoss am Mann außer dem in der Waffe
+let STREUUNG = 1.5                // mrad: so weit streut die Waffe selbst, eingespannt
 let REICHWEITE = 600
 
 // ---- die Punkte (im Bezug der Waffe)

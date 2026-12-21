@@ -11,6 +11,8 @@ let SICHERUNG = [0, 90]
 let KADENZ = 6                    // Schuss je Minute höchstens: jeder will von Hand geladen sein
 let V0 = 76
 let NACHLADEN = [3.5, 3.5]        // s: Lauf abkippen, Hülse heraus, Granate hinein, Lauf zu
+let VORRAT = 11                   // Granaten am Mann außer dem in der Waffe
+let STREUUNG = 2.5                // mrad: so weit streut die Waffe selbst, eingespannt
 let REICHWEITE = 350              // m, so weit reicht das Klappvisier
 
 // ---- die Punkte (im Bezug der Waffe)

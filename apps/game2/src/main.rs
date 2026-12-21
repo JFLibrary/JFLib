@@ -74,6 +74,8 @@ mod bild_jet;
 mod bild_weite;
 mod jet_hud;
 mod bild_panzer;
+mod bild_handwaffe;
+mod handwaffe_hud;
 mod bild_rauch;
 mod bild_verkehr;
 mod bilder;
@@ -113,6 +115,7 @@ mod t_jet;
 mod t_jet_bilder;
 mod t_krater;
 mod t_gefecht;
+mod t_handwaffen;
 mod t_munster;
 mod t_panzer;
 mod t_passanten;
@@ -195,7 +198,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen", "handwaffen"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -238,6 +241,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "militaer" => t_militaer::run(&mut c),
             // (military wave 1) the player's weapons
             "waffen" => t_waffen::run(&mut c),
+            // (military wave 2) carrying, aiming, firing and reloading them on foot
+            "handwaffen" => t_handwaffen::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

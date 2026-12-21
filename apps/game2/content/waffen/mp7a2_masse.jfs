@@ -11,6 +11,8 @@ let SICHERUNG = [0, 90, 180]
 let KADENZ = 950
 let V0 = 720
 let NACHLADEN = [2.0, 2.6]
+let VORRAT = 4                    // Magazine am Mann außer dem in der Waffe
+let STREUUNG = 1.0                // mrad: so weit streut die Waffe selbst, eingespannt
 
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]

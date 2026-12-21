@@ -42,7 +42,7 @@ const RADIUS: f64 = 0.44;
 /// one mil (a 6400th of a turn)
 const STRICH: f64 = core::f64::consts::TAU / 6400.0;
 
-fn stufe(a: f64, b: f64, x: f64) -> f64 {
+pub(crate) fn stufe(a: f64, b: f64, x: f64) -> f64 {
     let u = clamp((x - a) / (b - a), 0.0, 1.0);
     u * u * (3.0 - 2.0 * u)
 }
@@ -53,7 +53,7 @@ fn buckel(x: f64, m: f64, breit: f64) -> f64 {
 }
 
 /// a picture of w x h from a colour (0 .. 1) and an opacity per pixel
-fn malen(w: i32, h: i32, f: impl Fn(f64, f64) -> ([f64; 3], f64)) -> Rc<Surface> {
+pub(crate) fn malen(w: i32, h: i32, f: impl Fn(f64, f64) -> ([f64; 3], f64)) -> Rc<Surface> {
     let mut s = Surface::new(w, h, FMT_PARGB);
     let stride = s.stride as usize;
     let mut z = 0x9E37_79B9u32;
@@ -431,7 +431,7 @@ pub fn kompass(ui: &mut Ui, w: i32, h: i32, e: f64, sicht: &game::View) {
 }
 
 /// a row of the plate at the bottom right: its name and, at its right end, a value
-fn zeile(ui: &mut Ui, r: [i32; 4], name: &str, wert: &str, hell: bool) {
+pub(crate) fn zeile(ui: &mut Ui, r: [i32; 4], name: &str, wert: &str, hell: bool) {
     let [x, y, b, h] = r;
     ui.draw_color(if hell { 0xB0C8_C4B8 } else { 0x9014_161C });
     ui.draw_rrect(x, y, b, h, ui.dp(4));

@@ -77,6 +77,8 @@ let SICHERUNG = [0, 90, 180]      // für jede Art zu feuern die Stellung des Ge
 let KADENZ = 850                  // Schuss je Minute: im Dauerfeuer, bei Einzelfeuer allein höchstens so viele; 0: einmal, dann nachladen
 let V0 = 870                      // m/s an der Mündung (für die einfache Ballistik des Spiels)
 let NACHLADEN = [2.4, 3.1]        // s: mit einer Patrone im Lauf, leergeschossen
+let VORRAT = 6                    // Magazine (Gurte, Granaten, Rohre) am Mann außer dem in der Waffe
+let STREUUNG = 0.35               // mrad: so weit streut die Waffe selbst, eingespannt
 
 let HAND_R = [0.0, 0.0, 0.0]      // die rechte Hand: der Ursprung
 let GRIFF_NEIGUNG = 22            // der Griff fällt nach hinten ab (Grad gegen die Senkrechte)
@@ -92,6 +94,11 @@ let GELENKE = [
 ]
 ```
 
+- **Im Spiel** (Militär-Welle 2, `game2_core/schuetze.rs`): `MAGAZIN` und `VORRAT` sind, was der Spieler hat; `FEUER` die Arten, die B
+  durchschaltet, `KADENZ` das Tempo im Dauerfeuer und die Grenze bei Einzelfeuer; `V0` und das Kaliber (`schuetze::patrone`) die Kugel;
+  `NACHLADEN` die Zeiten mit einer Patrone im Lauf und leer (dann geht der Ladehebel); `STREUUNG` die Streuung der Waffe, zu der die des
+  Schützen kommt; `MASSE` der Rückstoß und das Schwanken. Das Bild nimmt `HALTEN`, die `VISIERE`, `MUENDUNG` (das Mündungsfeuer),
+  `AUSWURF` mit `AUSWURF_RICHTUNG` (die Hülsen) und bewegt die Gelenke, wie `Schuetze::gelenke` sagt.
 - **Gelenke** wie in `../fahrzeuge/FAHRZEUG.md`: `an` ist `waffe` oder ein anderes Gelenk (`ort` steht in dessen Bezug), `achse` ein Einheitsvektor,
   `art` `"dreh"` (Grad, rechtshändig um die Achse) oder `"schub"` (Meter entlang der Achse). **0 ist die Ruhe**: so ist das Modell gebaut, so
   trägt man die Waffe; `von` ≤ 0 ≤ `bis`. `tempo` ist die Geschwindigkeit von Hand (Grad oder Meter je Sekunde); im Feuer laufen Verschluss
@@ -102,6 +109,7 @@ let GELENKE = [
   derselben Linie vorn (Korn, Mitte des Fensters, Objektiv). Die Kamera beim Zielen steht in `auge` und schaut durch `ziel`; ihr Blickfeld ist
   das des Spiels geteilt durch `vergroesserung`. Das Rotpunktvisier zeichnet das Spiel selbst in die Mitte (das Fenster `waffe_scheibe` ist
   durchsichtig), das Bild eines Zielfernrohrs legt es über das ganze Bild. Beim HK69A1 gilt die Linie mit aufgeklapptem `visier`.
+- `VORRAT` und `STREUUNG` (Militär-Welle 2) hat jede Datei; die Streuung in mrad (0 bis 10), der Vorrat in ganzen Magazinen.
 - Weitere Schlüssel, wo es sie gibt: `GURT` (MG5), `LAUFWECHSEL` (s), `REICHWEITE` (m), `RUECKSTRAHL` (hinten am Rohr: dort tritt der Strahl aus),
   `AUFSCHALTEN` (s, bis der Suchkopf der Stinger hält), `BATTERIE` (s, so lange kühlt eine).
 

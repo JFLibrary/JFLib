@@ -101,6 +101,10 @@ pub const CMD_AUFTRAG: u32 = 15;
 pub const CMD_PANZER: u32 = 16;
 /// (Munster) the jet, the player in it, as t_jet_bilder::stellen puts it
 pub const CMD_JET: u32 = 20;
+/// (military wave 2) on foot on the range's firing line before its target of that number (munster.rs scheiben; 5 m beside it: the lane's sign
+/// stands before it), the eye on it; the main weapon is the one of that number (handwaffen.rs DATEIEN), full, in no hand yet
+pub const CMD_BAHN: u32 = 24;
+pub const CMD_WAFFE: u32 = 25;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -325,9 +329,15 @@ pub struct App2 {
     bank_leiste: [i32; 4],
     links: bool,
     knueppel: bool,
-    /// (Munster) the Tiger's gun: pressed since the last tick, the left button held
+    /// (Munster) the Tiger's gun: pressed since the last tick, the left button down already (a click that closed a menu fires nothing),
+    /// the left button held over the game
     feuer: bool,
     abzug: bool,
+    gedrueckt: bool,
+    /// (military wave 2) the pad's X on foot: reload
+    nachladen: bool,
+    /// (military wave 2) the picture of a scope
+    absehen: crate::handwaffe_hud::Absehen,
     /// its machine gun held, the seat asked for, the frames of its sight and its visor
     mg: bool,
     platz: Option<u8>,
@@ -452,6 +462,9 @@ impl App2 {
             knueppel: false,
             feuer: false,
             abzug: false,
+            gedrueckt: false,
+            nachladen: false,
+            absehen: crate::handwaffe_hud::Absehen::default(),
             mg: false,
             platz: None,
             gefecht: false,
@@ -588,6 +601,8 @@ impl App2 {
         munster_hinstellen(&mut s, |a| w.as_ref().is_some_and(|w| w.hat_munster(a.datei())));
         // ((military wave 1) the player where the home screen says, on the side it says)
         crate::militaer::aufstellen(&mut s, &self.heim.wahl);
+        // ((military wave 2) with the weapons chosen there)
+        s.bewaffnen(&self.heim.wahl.haupt, &self.heim.wahl.zweit).unwrap_or_else(|e| panic!("{e}"));
         self.spielerkarte.neues_spiel();
         self.zk = Zellkoerper::neu();
         self.vorher = Some(Moment::von(&s));
@@ -837,7 +852,10 @@ impl App2 {
         // the view held: the right mouse button, the arrows, the right stick (in the car the camera does not swing back)
         let umsehen = self.maus.is_some() || p.rechts != (0.0, 0.0) || [plat::KC_LEFT, plat::KC_RIGHT, plat::KC_UP, plat::KC_DOWN].iter().any(|&k| self.halt(k));
         let bremse = self.halt(plat::KC_SPACE) || p.handbremse;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg: self.mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten: self.abzug && self.zustand == Zustand::Spielen, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, bank: Bankeingabe::default() };
+        // ((military wave 2) on foot the pad's right trigger fires, its left one aims)
+        let halten = (self.gedrueckt || !im_auto && p.gas > 0.5) && self.zustand == Zustand::Spielen;
+        let mg = self.mg || !im_auto && p.bremse > 0.5 && self.zustand == Zustand::Spielen;
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, nachladen: self.nachladen, bank: Bankeingabe::default() };
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
@@ -847,7 +865,7 @@ impl App2 {
         self.feuer = false;
         self.platz = None;
         (self.gefecht, self.neu_aufstellen, self.auf, self.waffe, self.wechsel) = (false, false, false, None, 0);
-        (self.nebel, self.arbeit, self.kuppeln) = (false, false, false);
+        (self.nebel, self.arbeit, self.kuppeln, self.nachladen) = (false, false, false, false);
         self.antwort = None;
         e
     }
@@ -982,7 +1000,9 @@ impl App2 {
             kam.yaw -= self.kam_rest[0] * (1.0 - k);
             kam.pitch -= self.kam_rest[1] * (1.0 - k);
             kam.look(self.blick.0, self.blick.1);
-            let (forward, _, up) = game::camera::basis(kam.yaw, kam.pitch);
+            // ((military wave 2) the weapon in the hands: its recoil, through the sight its sway)
+            let v = [a.versatz[0] + (b.versatz[0] - a.versatz[0]) * k, a.versatz[1] + (b.versatz[1] - a.versatz[1]) * k];
+            let (forward, _, up) = game::camera::basis(kam.yaw - v[0], kam.pitch + v[1]);
             bild.ansicht = game::View { eye: a.ziel.lerp(b.ziel, k) - forward * (a.arm + (b.arm - a.arm) * k), forward, up };
         }
         // (Munster) a shot shakes the picture for a moment, a blow on the armour and an explosion near by too
@@ -1258,7 +1278,16 @@ impl App2 {
         }
         }
         // the car's speed and gear
-        let unten = h - m - ui.dp(44);
+        let mut unten = h - m - ui.dp(44);
+        // ((military wave 2) on foot on the training area: the weapons' bar, their marks and keys; the hints go above them)
+        if s.karte.is_some() && s.modus == Modus::ZuFuss && s.schuetze.is_some() {
+            let (st, fov) = {
+                let sz = self.szene.borrow();
+                (sz.bild.leben.waffe.clone(), sz.bild.fov)
+            };
+            let hoch = crate::handwaffe_hud::zeichnen(ui, &mut self.absehen, w, h, s, &st, fov);
+            unten = h - hoch - ui.dp(52);
+        }
         if s.modus == Modus::ImAuto {
             let kmh = (s.auto_tempo().abs() * 3.6 + 0.5) as i64;
             let gang = match s.wagen.gang {
@@ -1284,7 +1313,7 @@ impl App2 {
         if s.gespraech.is_none() {
             if let Some(hw) = &s.hinweis {
                 App2::block(ui, w / 2, unten, 1, &[format!("[E]  {}", t(&hw.text))], true);
-            } else if s.karte.is_some() && s.modus == Modus::ZuFuss {
+            } else if s.karte.is_some() && s.modus == Modus::ZuFuss && s.schuetze.is_none() {
                 // (Munster) the training area is wide, its vehicles many
                 App2::block(ui, w / 2, unten, 1, &[t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte.")], false);
             }
@@ -1739,10 +1768,19 @@ impl App for App2 {
             if zeile { self.weiter = true } else { self.benutzen = true }
         }
         self.hupe |= self.pad.hupe && self.zustand == Zustand::Spielen;
+        // ((military wave 2) on foot on the training area the pad's Y is the next weapon, as the wheel)
+        if self.pad.hupe && self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ZuFuss && s.schuetze.is_some()) {
+            self.zoom -= 1.0;
+        }
         // (Munster) the left button fires, a press a shot; not the one that closed a menu
         let gedrueckt = inp.btn & (1 << BTN_LEFT) != 0 && !karte_offen;
         self.feuer |= self.zustand == Zustand::Spielen && (self.pad.feuer || gedrueckt && !self.abzug);
+        // ((military wave 2) held only while it was pressed over the game, not the press that closed a menu)
+        self.gedrueckt = gedrueckt && (self.gedrueckt || !self.abzug);
         self.abzug = gedrueckt || self.zustand != Zustand::Spielen || karte_offen;
+        if self.zustand == Zustand::Spielen && !karte_offen && self.pad.schublade && self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ZuFuss) {
+            self.nachladen = true;
+        }
         // the right one is the machine gun, held; the pad: the left shoulder, X the next seat, up and down the sight
         self.mg = self.zustand == Zustand::Spielen && (inp.btn & (1 << BTN_RIGHT) != 0 && !karte_offen || self.pad.mg);
         if let Some(p) = self.spiel.as_ref().and_then(|s| s.platz()) {
@@ -1883,6 +1921,27 @@ impl App for App2 {
                 }
                 self.zustand = Zustand::Spielen;
                 ui.focus(ID_VIEW);
+            }
+            CMD_BAHN if self.scripted => {
+                let ziel = self.spiel.as_ref().and_then(|s| s.karte.as_ref()).and_then(|k| k.scheiben.get(arg as usize).map(|z| (z.ort, k.gelaende.ort(z.ort.x + 5.0, game2_core::munster::BAHN_Z))));
+                if let Some((z, von)) = ziel {
+                    let mitte = z + Vec3::new(0.0, 1.2, 0.0);
+                    self.stelle(von + Vec3::new(0.0, 0.05, 0.0), mitte);
+                    if let Some(s) = self.spiel.as_mut() {
+                        (s.kamera.yaw, s.kamera.pitch) = s.ziel_auf(mitte);
+                        s.gier = s.kamera.yaw;
+                        self.vorher = Some(Moment::von(s));
+                        self.jetzt = self.vorher;
+                    }
+                }
+                self.zustand = Zustand::Spielen;
+                ui.focus(ID_VIEW);
+            }
+            CMD_WAFFE if self.scripted => {
+                if let (Some(s), Some(&(name, _))) = (self.spiel.as_mut(), game2_core::handwaffen::DATEIEN.get(arg as usize)) {
+                    let zweit = s.schuetze.as_ref().and_then(|x| x.im_fach(1)).map_or("", |w| w.datei);
+                    s.bewaffnen(name, zweit).unwrap_or_else(|e| panic!("{e}"));
+                }
             }
             CMD_JET if self.scripted => {
                 if let Some(s) = self.spiel.as_mut() {

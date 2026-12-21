@@ -11,6 +11,8 @@ let SICHERUNG = [0, 90, 180]      // so steht das Gelenk sicherung für jede Art
 let KADENZ = 850                  // Schuss je Minute im Dauerfeuer
 let V0 = 870                      // m/s an der Mündung
 let NACHLADEN = [2.4, 3.1]        // s: mit einer Patrone im Lauf, leergeschossen
+let VORRAT = 6                    // Magazine am Mann außer dem in der Waffe
+let STREUUNG = 0.35               // mrad: so weit streut die Waffe selbst, eingespannt
 
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]

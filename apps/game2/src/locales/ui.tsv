@@ -517,7 +517,7 @@ Ausrüstung	Equipment
 Hauptwaffe	Main weapon
 Zweitwaffe	Second weapon
 keine	none
-Tragen und Schießen zu Fuß kommen mit der nächsten Welle. Die Wahl wird gespeichert.	Carrying and firing on foot come with the next wave. The choice is kept.
+Zu Fuß: 1 und 2 die Waffen, 3 die Hände, R nachladen. Die Wahl wird gespeichert.	On foot: 1 and 2 the weapons, 3 the hands, R reloads. The choice is kept.
 Waffenkammer	Armoury
 Karte	Map
 Lüneburger Heide  ·  2,5 × 2,5 km	Lüneburg Heath  ·  2.5 × 2.5 km
@@ -569,5 +569,15 @@ Präzisionsgewehr	Marksman rifle
 40-mm-Granatwerfer	40 mm grenade launcher
 Panzerabwehr	Anti-tank
 Schulter-Flugabwehr	Shoulder-fired air defence
-Geschoss	projectile
 Flugkörper	missile
+Gefechtskopf	warhead
+Hände	Hands
+Einzelfeuer	Single shot
+Dauerfeuer	Automatic
+gesichert	safe
+lädt nach …	reloading …
+Granatwerfer, Panzerfaust und Stinger feuern mit der nächsten Welle.	The grenade launcher, Panzerfaust and Stinger fire with the next wave.
+Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart	Left mouse button: fire  ·  right: aim  ·  R: reload  ·  B: fire mode
+Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.	Page Down: straight into a vehicle, again: into the next one.  Or walk there and get in with E.
+Mausrad: anderes Visier  ·  M: Karte	Mouse wheel: other sight  ·  M: map
+1 2 3, Mausrad: Waffe  ·  F1 F3: Sicht  ·  M: Karte	1 2 3, mouse wheel: weapon  ·  F1 F3: view  ·  M: map
