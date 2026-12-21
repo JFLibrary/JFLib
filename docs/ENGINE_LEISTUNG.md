@@ -1119,3 +1119,155 @@ Stadt beim Gehen bei rund 5 ms (geschätzt aus den Teilen oben, nicht gemessen).
   anderswo herkommen?
 - **Frage 3**: Cluster (Z6) jetzt als eigene Welle zusammen mit dem Format von „platte“, oder erst, wenn Spiel 3 beginnt? Für Spiel 2 bringen
   Z2 bis Z5 mehr.
+
+### Umsetzung L2: Bild
+
+Agent „bild" der Welle L2, Zweig `claude/l2-bild` (Basis `54eb38063`), die Stücke Z1, Z7, Z3 und Z8; Z5 ist nicht gebaut (unten, warum,
+und eine Frage). Die Vorgabe des Nutzers: Nichts davon darf das Bild sichtbar ändern. Z7 und Z8 ändern kein Pixel; Z3 lässt dort, wo sich
+zwei Impostoren in genau derselben Tiefe kreuzen, einzelne Pixel um wenige Stufen anders (unten, mit der genauen Variante und einer Frage).
+Messdaten und Bilder: `Documents\JFLib-wip-archiv\l2-bild`.
+
+**Gemessen wie.** RTX 2070 SUPER, 1920 × 1080, Release, offscreen; Munster mit `game2 --munster-bilder DIR --nur zeichnen` (je Ort 30
+Bilder zum Aufwärmen, 180 gemessen), die Stadt mit `game2 --bench --bench-teil stadt --bench-detail --nur stehen,gehen`. Altes und neues
+Programm abwechselnd, zwei Runden. **Die Karte war nicht frei**: Die Agenten „netz" und „speicher" ließen zur selben Zeit ihre Bilder und
+Messungen laufen (`nvidia-smi` vor und nach den Läufen 24 bis 99 %). Die Summen je Bild schwanken darum um bis zu das Doppelte; verlässlich
+sind die Teile, die sich ändern, gegen dieselben Teile im selben Lauf (die Last trifft beide gleich), und die ruhigere zweite Runde.
+
+**Z1, das Messwerkzeug.** `Scene::set_pass_detail` bleibt, wie es ist. Neu: `Scene::set_cpu_clock(Some(uhr))` und `cpu_parts()` teilen
+die Zeit der CPU in `prepare` nach Teilen auf (warten, listen, haut, fern, hoch, licht, zeit, sichten, gelaende, pflanzen; render3d hat
+keine Uhr, die App gibt ihre). Das Spiel misst das Warten auf die GPU vor `prepare` jetzt getrennt (`Scene::wait_slot` zuerst): In L1
+stand es mit in „render3d prepare" (3,8 / 12,2 ms im Median / 95. Perzentil unter der Last der Builds); ohne Last und ohne das Warten
+sind es in der Stadt 0,7 / 0,9 ms. **Überzeichnen zählen: nicht gebaut.** `lib/gpu` kennt nur Zeitstempel; ein Zähler der
+Fragment-Shader wäre eine neue Art Abfrage (Vulkans Pipeline-Statistik) in drei Backends, die Metal und der Browser so nicht haben, oder
+eine Variante jedes Fragment-Shaders mit einem Zähler je Pixel. Beides ist mehr als „ohne viel"; für Z3 reichten die Zeiten.
+
+Die Grundlage (altes Programm, zweite Runde, GPU in ms, Median; Stadt beim Gehen unter starker fremder Last):
+
+| Teil | Stadt stehen | Stadt gehen | Heide am Boden | Heide weit | Hof | Hof unten | aus der Luft | Gefecht 73 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GPU je Bild, Median | 5,29 | 9,30 | 7,87 | 6,15 | 4,66 | 4,27 | 3,87 | 7,33 |
+| Schatten: Instanzen | 0,80 | 1,61 | 0,15 | 0,19 | 0,33 | 0,34 | 0,14 | 0,17 |
+| Schatten: Pflanzen, Gelände, Impostoren | – | – | 1,00 | 0,61 | 0,30 | 0,37 | 0,06 | 0,82 |
+| Erster Durchgang: Instanzen | 2,14 | 3,55 | 0,25 | 0,39 | 0,58 | 0,71 | 0,20 | 0,32 |
+| Erster Durchgang: Impostoren | – | – | **0,86** | **0,82** | **0,92** | 0,55 | **0,84** | **0,91** |
+| Erster Durchgang: Gelände | – | – | 0,60 | 0,70 | 0,35 | 0,06 | 0,57 | 0,86 |
+| Pflanzen zeichnen | – | – | 2,71 | 1,25 | 0,07 | 0,04 | 0,04 | 1,62 |
+| Verdeckung, Zusammensetzen mit Luft | 0,80 | 0,89 | 0,87 | 0,78 | 0,78 | 0,82 | 0,69 | 0,79 |
+| Rauchschicht | **0,17** | **0,19** | **0,17** | **0,18** | **0,17** | **0,19** | **0,18** | **0,24** |
+| Zeitliche Glättung | 0,40 | 0,42 | 0,38 | 0,37 | 0,35 | 0,40 | 0,36 | 0,49 |
+| Belichtung, Bloom, letzter Durchgang | 0,29 | 0,28 | 0,36 | 0,34 | 0,29 | 0,28 | 0,27 | 0,34 |
+| Kaskaden 1 / 2 / 3: Dreiecke (Tausend) | 72 / 369 / 1 653 | 299 / 546 / 1 293 | 52 / 61 / 66 | 54 / 65 / 70 | 60 / 229 / 967 | 84 / 328 / 882 | 53 / 53 / 53 | 74 / 177 / 177 |
+
+**Z7, Rauch nur mit Rauch im Bild.** Die Rauchschicht lief, sobald irgendwo eine Wolke lebte (Fahrzeuge, Schornsteine), mit Sortieren,
+Abständen, Schicht über dem Bild und Bewegung, 0,17 bis 0,19 ms, auch wenn keine im Bild war. Jetzt schreibt `cs_smoke` selbst, ob es
+etwas in die Liste gelegt hat (`smoke.wgsl` `after`, von den Kopien des Bildes auf null gesetzt): Das Sortieren läuft als indirekter
+Dispatch, Abstände, Schicht und Bewegung als `draw_indirect`, ohne Wolke im Bild mit null Gruppen und null Ecken. Vorher taten sie in
+diesem Fall auch nichts Sichtbares (die Schicht bleibt leer, `fs_over` und `fs_moved` verwerfen jedes Pixel), also bleibt das Bild Byte
+für Byte gleich. **Heide, Hof, Luft: Rauch 0,17 → 0,03 ms, die zeitliche Glättung 0,04 ms weniger.** Wo Rauch im Bild ist (Hof unten,
+Gefecht, die Schornsteine der Stadt in jeder gemessenen Ansicht), ändert sich nichts. Das Zusammenlegen von Belichtung, Bloom und letztem
+Durchgang ist nicht gemacht: Zusammen kosten sie 0,3 ms, gleich wären nur Anteile des Lesens (Histogramm und erste Stufe des Bloom lesen
+dasselbe Bild), mit dem Risiko, das Histogramm anders zu runden; das lohnte die 0,03 bis 0,05 ms nicht.
+
+**Z3, Baum-Stellvertreter einmal je Pixel beleuchtet.** Im Bild von Stil 1 (`look.wgsl`) zeichnen die Impostoren jetzt zwei Durchgänge:
+erst nur ihre Deckung in die Tiefe (`fs_look_impostor_cover`: die vier Bilder des Atlas, ihr Alpha, das Muster der Überblendung; keine
+Normalen, kein Licht, keine Farbe), dann denselben Fragment-Shader wie vorher mit Tiefe *gleich* und ohne Tiefe zu schreiben. Der frühe
+Tiefentest lässt so nur das vorderste Pixel jedes Baums schattieren; vorher wurde jeder Baum, der beim Zeichnen gerade vorn lag, mit
+weichen Schatten und Himmelslicht schattiert und vom nächsten überdeckt. Die Deckung im ersten Durchgang ist dieselbe Rechnung wie das
+`discard` im zweiten (derselbe Code, dieselben Ableitungen), der zweite behält seinen Shader. **Impostoren 0,82 bis 0,92 → 0,31 bis 0,39
+ms an allen Orten mit Wald** (Hof unten 0,55 → 0,21). Die Pipelines entstehen mit dem Bild von Stil 1 (`look.rs` `Pipes::impostor_cover`,
+`impostor_lit`); der Weg ohne Stil 1 (`imp_draw`) bleibt, wie er war.
+
+**Eine Abweichung bleibt, an einzelnen Pixeln**: Wo sich zwei Impostoren genau in derselben Tiefe kreuzen (ihre Vierecke schneiden sich, an
+einer Handvoll Pixeln je Bild), behielt der eine Durchgang den ersten gezeichneten, der Test *gleich* lässt den letzten durch. Das macht in
+43 der 270 Bilder von Munster 1 bis 219 Pixel um höchstens 9 von 255 anders, wo die beiden Läufe des alten Programms gleich sind (Bilder
+mit Bäumen hinter Fahrzeugen, Hubschraubern, dem Jet). Sehen kann man das nicht, Byte für Byte ist es nicht. Ausprobiert, um es genau zu
+machen: die Deckung eine Stufe von `f32` weiter hinten schreiben (`frag_depth`) und den beleuchteten Durchgang mit *größer* und
+Tiefe-Schreiben zeichnen, dann kommt wie früher nur das erste Fragment durch. Das Bild war damit bis auf das Rauschen des alten
+Programms gleich (die 45 Bilder des Jets: 42 Byte für Byte gleich mit dem alten Programm statt 26, zwei Läufe des alten: 43), **aber der Gewinn war weg** (Impostoren 0,97 statt 0,35 ms): Ein Shader mit
+`discard`, der Tiefe schreibt, bekommt auf NVIDIA keinen frühen Tiefentest. Genau und schnell wäre eine Variante des beleuchteten Shaders
+ohne `discard` (eine Konstante der Pipeline; die Deckung entscheidet dann allein der erste Durchgang): nicht mehr gebaut, Frage unten.
+
+**Was es zusammen bringt** (GPU je Bild, Median, zweite Runde; das 95. Perzentil hing an der fremden Last und ist nicht zuzuordnen):
+
+| Ort | GPU vorher | nachher | Impostoren vorher → nachher | Rauch vorher → nachher |
+| --- | ---: | ---: | ---: | ---: |
+| Heide am Boden | 7,87 | **7,14** (−0,73) | 0,85 → 0,35 | 0,17 → 0,03 |
+| Heide weit | 6,15 | **5,48** (−0,67) | 0,82 → 0,33 | 0,18 → 0,03 |
+| Hof | 4,66 | **3,87** (−0,79) | 0,92 → 0,34 | 0,17 → 0,03 |
+| Hof unten | 4,27 | **3,93** (−0,34) | 0,55 → 0,21 | 0,18 → 0,19 (Rauch im Bild) |
+| aus der Luft | 3,87 | **3,19** (−0,68) | 0,84 → 0,39 | 0,18 → 0,03 |
+| Gefecht nach 73 s | 7,33 | **6,80** (−0,53) | 0,91 → 0,33 | 0,24 → 0,24 (Rauch im Bild) |
+| Gefecht nach 109 s | 6,51 | **5,87** (−0,64) | 0,92 → 0,31 | 0,24 → 0,24 (Rauch im Bild) |
+| Stadt stehen, gehen | | unverändert | – | 0,17, 0,19 (Rauch im Bild) |
+
+Die erste Runde, unter mehr fremder Last, zeigt dieselben Teile (Impostoren 0,85 → 0,35 auf der Heide, 2,4 bis 2,6 → 0,33 im Gefecht unter
+Last), die Summen aber um bis zu 5 ms verrauscht.
+
+Die Heide am Boden ist um 0,73 ms im Median schneller (verlangt: 0,5 ms). **Die Stadt ändert sich nicht**: Sie hat keine Impostoren, und ihr
+Rauch (Schornsteine, Staub der Wagen, Brunnen) ist in jeder gemessenen Ansicht im Bild. Die verlangten 0,7 ms beim Gehen bringen die
+Stücke hier nicht; sie lägen in den Kaskaden (Z5, unten).
+
+**Z8, die Vorbereitung auf der CPU.** In L1 standen für die Stadt mit Leben 3,8 / 12,2 ms; darin waren das Warten auf die GPU und die Last
+der Builds. Ohne beides kostet `prepare` selbst in der Stadt 0,7 / 0,9 ms (Stehen am Markt, die Kamera dreht sich; das Warten davor 0,1 /
+0,12 ms), auf der Heide 0,6 / 0,7 ms, im Gefecht 2,1 / 2,5 ms. In der Stadt teilt es sich so auf (Median / 95. Perzentil, unter etwas
+Last): haut 0,52 / 0,68, zeit 0,43 / 0,56, hoch 0,08 / 0,13, listen 0,03 / 0,05, der Rest je unter 0,02 ms. Fast alles ist „haut" (die Kugeln der Figuren aus ihren Gelenken, je Figur und Bild) und „zeit" (was sich für die
+zeitliche Glättung bewegt hat). Beide rechnen weiter genau dasselbe, nur ohne die Speicheranforderungen je Figur und Bild:
+`posed_sphere` hält bis zu 64 Kugeln auf dem Stapel statt in einem neuen `Vec`, `prepare_temporal` merkt sich die Figuren des letzten
+Bildes in einem wiederverwendeten Bitfeld statt in einem neuen `BTreeSet` und behält seine Puffer. Danach: **zeit 0,43 / 0,56 → 0,04 / 0,05
+ms** (am Markt still) bis 0,25 / 0,41 ms (beim Drehen, unter Last); haut bleibt bei 0,5 ms: Das ist die Rechnung in `f64` über die
+Kugeln jedes Gelenks jeder Figur in jedem Bild, und sie in `f32` oder seltener zu rechnen änderte die Kugeln der Sichtbarkeit und der
+Detailstufen. Das 95. Perzentil der Stadt ist damit nicht „deutlich" kürzer als heute gleich gemessen (0,9 ms); es war nie 12 ms.
+
+**Z5, Schatten mit Gedächtnis: nicht gebaut, weil es nicht genau ginge.** Die Idee war, je Kaskade die Tiefe des Ruhenden zu behalten
+und nur das Bewegte darüber zu zeichnen, mit derselben Tiefe wie heute. Für eine Kamera, die sich bewegt oder dreht, gibt es diese
+Tiefe aber nicht ohne neu zu zeichnen:
+
+- Der Mittelpunkt einer Kaskade liegt auf der Blickachse (die ferne der Stadt 60 m voraus, 147 m breit, 7 cm je Texel); dreht sich die
+  Kamera um 0,1°, wandert sie um ein Texel. Beim Gehen wandert sie fast jedes Bild, beim „Stehen" der Messung auch (die Kamera dreht sich
+  einmal in 10 s).
+- Ihre Tiefe läuft mit der Kamera entlang der Sonne mit (nicht auf Texel gerastert); jede Bewegung mit einem Anteil zur Sonne verschiebt
+  alle Tiefenwerte.
+- Die Detailstufe jedes Werfers wählt die Kamera nach ihrem Abstand (`cull.wgsl` `pick`, auch in den Kaskaden), ebenso der Test der
+  Werfer (`set_shadow_casters`).
+
+Eine gespeicherte Tiefe, um ganze Texel verschoben und um den Tiefenversatz korrigiert, ist darum nicht dieselbe wie eine neu gezeichnete:
+Die Ecken liegen nach der Rundung in `f32` um bis zu etwa 1e-4 Texel anders (eine Kante trifft dann gelegentlich eine Texelmitte anders),
+die Tiefen um eine Rundung, und Werfer mit Detailstufen behielten die Stufe von damals, bis ihr Stück neu gezeichnet wird. Sehen würde man
+das nicht, aber Byte für Byte gleich wäre es nicht, und das alte Programm ist in der Stadt Byte für Byte reproduzierbar (es gibt dort
+kein Rauschen, in dem es verschwände). Genau gleich wäre nur ein Speicher, der gilt, solange die Kamera völlig stillsteht; den gibt es in
+keiner Messung und im Spiel kaum, darum habe ich ihn nicht gebaut. Auch der zweite Gedanke, Werfer aus der fernen Kaskade wegzulassen,
+deren Schatten nur in den nahen Kaskaden liegen kann, ist nicht einfach genau: Empfänger hinter der Kugel einer nahen Kaskade (bei
+tiefer Sonne entlang ihres Strahls) nehmen die ferne Kaskade, und ob es dort sichtbare gibt, sagt nur der Sichtkegel.
+
+**Frage an den Nutzer**: Darf der Schatten des Ruhenden aus einem gespeicherten, verschobenen Bild kommen, wenn er sich vom neu
+gezeichneten nur um Rundungen unterscheidet (Kanten um Bruchteile eines Tausendstels Texel, einzelne Pixel um 1 bis 2 von 255, nie ein
+Schatten später als die Bewegung)? Dann ist Z5 als eigenes Stück machbar (geschätzt 12 bis 16 h, Stadt beim Gehen nach L1 0,5 bis 0,8 ms).
+Wenn nicht, bleiben für die Kaskaden der Stadt nur Cluster (Z6, L3).
+
+**Der Beweis, dass sich das Bild nicht ändert.**
+
+- **Munster**, `game2 --munster-bilder` (alle 270 Bilder; für die Vergleiche ohne die Messblöcke `zeichnen` und `kosten`, die nach den
+  Bildern kommen: `--nur 0,1,anhaenger,arbeit,bruecke,fahr,heli,jet,krater,luft,schlacht`). Zwei Läufe des alten Programms: 241 Byte für
+  Byte gleich, 29 an 1 bis 19 Pixeln um bis zu 17 Stufen anders (das Rauschen des Renderers, wie in „Platte, Teil 1"). Das neue gegen das
+  alte: **207 bzw. 209 Byte für Byte gleich**, die übrigen an 1 bis 219 von 2 073 600 Pixeln um höchstens 9 Stufen (ein einziges Pixel über
+  8); 43 davon sind die Kreuzungen gleich tiefer Impostoren (Z3, oben), der Rest das Rauschen. Mit der genauen Variante von Z3 (sonst
+  derselbe Code: Rauch und CPU wie hier) waren 246 Bilder mit jedem der beiden alten Läufe gleich, also mehr als zwei Läufe des alten
+  untereinander: Z7 und Z8 ändern kein Pixel. (`fahr_t_90m` gibt es zweimal, der zweite Panzer überschreibt das Bild des ersten; wer
+  während eines Laufs vergleicht, sieht kurz einen ganz anderen Panzer.)
+- **Die Stadt**, `game2 --ansichten` (16 Orte, morgens und abends): zieht keine Impostoren, ihr Rauch ist im Bild; von den Stücken hier
+  berührt sie nur Z8, das dieselben Werte rechnet. Ihre Bilder rauschten diesmal unter der Last der anderen Agenten: Lauf 2 und 3 des alten
+  Programms waren gleich, Lauf 4 und 5 wichen davon und voneinander in 26 der 32 Ansichten ab (die Helligkeit der Belichtung, einige
+  Stufen), jeder erste Lauf eines Programms überall. Der erste Lauf des neuen war mit Lauf 2 und 3 des alten in **30 von 32 Ansichten Byte
+  für Byte gleich** (die beiden übrigen: `hohe_strasse` an einzelnen Pixeln), spätere wichen ab wie die späteren des alten.
+- `game2 --sums` (Stadt): `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `welt=c403816dac1bf0a1`, `werkbank=7ebf31e3e8d20e67`
+  mit altem und neuem Programm. render3dtest unter Windows alle 68 Skripte grün (darin `shaders`: die eingebetteten SPIR-V sind, was `wgsl::compile` macht, und die
+  Referenzbilder), unter Linux (WSL) ebenso 68 von 68; `game2 --check` 6 608 578 Prüfungen, `--test munster,panzer,jet` 12 814 Prüfungen
+  bestanden (Windows), die zehn Testskripte von game2 grün unter Windows und Linux (darin `check.uis`; `--test munster,panzer,jet` lief
+  unter Linux nicht mehr); `cargo check -p jflib` für die vier Ziele mit und ohne `std`, `build_rs.py check` und `gendoc --check` grün.
+
+**Geänderte gemeinsame Dateien**: `render3d/lib.rs` (`sort_steps`, eine Konstante), `scene.rs` (`set_cpu_clock`, `cpu_parts`, die
+Marken in `prepare`, `posed_slots` entfernt), `szene.rs` (das Warten vor `prepare` getrennt, die Teile in `Stats`), docs/API.md.
+
+**Werkzeuge**: `game2 --bench ... --bench-detail` und `--munster-bilder DIR --nur zeichnen` drucken jetzt auch „render3d prepare nach
+Teilen" und das Warten auf die GPU. Im Archiv: `vergleich.py` (zwei Ordner von PNG Byte für Byte und Pixel für Pixel), `auswerten.py`
+(die Berichte der Messläufe als Tabelle), die Logs der Läufe.

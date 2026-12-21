@@ -23113,6 +23113,8 @@ VS_IMPOSTOR_SHADOW_SPV: &[u32] = spv::VS_IMPOSTOR_SHADOW
 FS_IMPOSTOR_SHADOW_SPV: &[u32] = spv::FS_IMPOSTOR_SHADOW
 FS_LOOK_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR
 FS_LOOK_SPLIT_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_SPLIT_IMPOSTOR
+/// (L2) look.wgsl's coverage of the impostors alone (their pass before the lit one)
+FS_LOOK_IMPOSTOR_COVER_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR_COVER
 FS_LOOK_MASK_SPV: &[u32] = spv::FS_LOOK_MASK
 FS_LOOK_SPLIT_SPV: &[u32] = spv::FS_LOOK_SPLIT
 FS_LOOK_SPLIT_MASK_SPV: &[u32] = spv::FS_LOOK_SPLIT_MASK
@@ -24948,6 +24950,14 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
 - **`fn take_pass_detail(&mut self) -> Vec<crate::detail::PassDetail>`**
   (L1) the finished frames' PassDetail since the last call (with set_stats and set_pass_detail on; as take_stats, the
   frames still in flight after collect_stats)
+- **`fn set_cpu_clock(&mut self, clock: Option<fn() -> u64>)`**
+  (L2) prepare's CPU time by part, measured with `clock` (microseconds; the crate has no clock of its own); None (the default):
+  not measured
+- **`fn cpu_parts(&self) -> &[(&'static str, u64)]`**
+  (L2) the last prepare's CPU time by part (set_cpu_clock), in its order: warten (the wait for this slot's frame before), listen
+  (detail levels, lists, their records), haut (the posed figures' joints and spheres), fern (the far shadows' casters), hoch (the
+  changed instances' rows or all of them), licht (lights, cascades, the look's blocks), zeit (the anti-aliasing over time, smoke),
+  sichten (the views' blocks, air, particles, the far shadows' maps), gelaende, pflanzen; microseconds
 - **`fn upload_info(&self) -> UploadInfo`**
   what the last prepare sent
 - **`fn lists(&self) -> Vec<ListInfo>`**
