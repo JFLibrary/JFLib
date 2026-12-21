@@ -45,9 +45,11 @@ pub struct Jetwerte {
     pub cw_fahrwerk: f64,
     pub cw_klappe: f64,
     pub schirm: f64,
-    /// the push of one engine at the ground: dry, with the afterburner (N)
+    /// thrust per wing at the ground, dry and with the afterburner (N)
     pub schub: f64,
     pub schub_nb: f64,
+    /// effective power per wing (W) for propeller aircraft
+    pub propeller: Option<f64>,
     /// the most g, how fast it rolls (rad/s), how fast its nose comes up
     pub g: f64,
     pub rollen: f64,
@@ -70,12 +72,34 @@ pub const EUROFIGHTER: Jetwerte = Jetwerte {
     schirm: 13.0,
     schub: 60_000.0,
     schub_nb: 90_000.0,
+    propeller: None,
     g: 9.0,
     rollen: 3.7,
     nicken: 0.85,
     abheben: 62.0,
     anflug: 76.0,
     fahrwerk: 150.0,
+};
+
+/// Four turboprops. Game tuning for a lightly loaded aircraft, no afterburner or braking chute.
+pub const A400M: Jetwerte = Jetwerte {
+    flaeche: 221.5,
+    auftrieb: [5.65, 1.8],
+    alpha: 16.0 * GRAD,
+    induziert: 0.051,
+    cw: 0.025,
+    cw_fahrwerk: 0.025,
+    cw_klappe: 0.065,
+    schirm: 0.0,
+    schub: 160_000.0,
+    schub_nb: 160_000.0,
+    propeller: Some(13_920_000.0),
+    g: 2.5,
+    rollen: 0.65,
+    nicken: 0.36,
+    abheben: 64.0,
+    anflug: 72.0,
+    fahrwerk: 126.0,
 };
 
 /// something that hangs under it: which weapon of Werte::waffen, where, the model's group
@@ -189,7 +213,7 @@ impl Jet {
             klappe: 0.0,
             bremst: false,
             schirm: 0.0,
-            schirm_da: true,
+            schirm_da: w.schirm > 0.0,
             schirm_will: false,
             anflug: false,
             boden: true,
@@ -255,7 +279,7 @@ impl Jet {
             } else if self.hebel == VOLL && self.rast < RAST {
                 self.rast += DT;
             } else {
-                self.hebel = neu.min(NACHBRENNER);
+                self.hebel = neu.min(if self.w.schub_nb > self.w.schub { NACHBRENNER } else { VOLL });
             }
         } else {
             self.rast = 0.0;
@@ -319,12 +343,14 @@ impl Panzer {
 
     /// how whole its engines are: left, right
     fn triebwerke(&self) -> [f64; 2] {
-        let mut h = [1.0f64; 2];
+        let mut h = [0.0; 2];
+        let mut anzahl = [0u32; 2];
         for (m, t) in self.bau.module.iter().zip(&self.schaden.teile).filter(|(m, _)| m.teil == Teil::Motor) {
             let k = usize::from(m.lo.x + m.hi.x < 0.0);
-            h[k] = h[k].min(*t);
+            anzahl[k] += 1;
+            h[k] += if *t > 0.0 { 0.35 + 0.65 * *t } else { 0.0 };
         }
-        h
+        core::array::from_fn(|k| h[k] / anzahl[k].max(1) as f64)
     }
 
     /// how whole its wings are: left, right
@@ -343,7 +369,7 @@ impl Panzer {
         let (motor, fluegel) = (self.triebwerke(), self.fluegel());
         let ruder = 0.22 + 0.78 * self.teil(|t| t == Teil::Ruder);
         let tot = self.zerstoert();
-        let masse = self.bau.w.masse;
+        let masse = self.bau.w.masse + self.zuladung;
         let hart = self.ketten.iter().any(|k| k.rollen.iter().take(self.bau.n()).enumerate().any(|(i, r)| r.traegt && self.bau.spur_je[i] > 0.0));
         let Some(mut f) = self.flug.take() else { return };
         let Some(mut j) = f.jet.take() else {
@@ -405,7 +431,7 @@ impl Panzer {
             let an = if motor[k] > 0.0 && da { f.dreht } else { 0.0 };
             let trocken = (j.hebel / VOLL).min(1.0) * stufe(0.55, 1.0, an);
             j.gas[k] = hin(j.gas[k], trocken, if trocken > j.gas[k] { 0.55 } else { 0.8 } * DT);
-            let nb = if j.gas[k] > 0.96 && motor[k] > 0.3 { ((j.hebel - VOLL) / (NACHBRENNER - VOLL)).clamp(0.0, 1.0) } else { 0.0 };
+            let nb = if j.gas[k] > 0.96 && motor[k] > 0.35 + 0.65 * 0.3 { ((j.hebel - VOLL) / (NACHBRENNER - VOLL)).clamp(0.0, 1.0) } else { 0.0 };
             j.nb[k] = hin(j.nb[k], nb, 1.9 * DT);
         }
         // ---- the gear, the airbrake, the parachute
@@ -414,9 +440,10 @@ impl Panzer {
             j.unten = true;
         } else if da {
             let faehrt_aus = j.anflug && tempo < w.fahrwerk - 8.0 || tempo < 1.35 * w.anflug && f.ueber < 260.0 && v.y < -0.5 && j.hebel < 0.75;
+            let einziehen = if w.propeller.is_some() { w.abheben } else { 1.15 * w.anflug };
             if c.auf {
                 (j.unten, j.von_hand) = (!j.unten && tempo < w.fahrwerk, 12.0);
-            } else if tempo > w.fahrwerk || j.von_hand == 0.0 && f.ueber > 18.0 && (tempo > 1.5 * w.anflug || v.y > 3.0 && tempo > 1.15 * w.anflug) && !j.anflug {
+            } else if tempo > w.fahrwerk || j.von_hand == 0.0 && f.ueber > 18.0 && (tempo > 1.5 * w.anflug || v.y > 3.0 && tempo > einziehen) && !j.anflug {
                 j.unten = false;
             } else if j.von_hand == 0.0 && faehrt_aus {
                 j.unten = true;
@@ -453,7 +480,11 @@ impl Panzer {
         let druck = sqrt(sqrt(dicht)) * sqrt(dicht) * (1.0 + 0.26 * j.mach * j.mach).min(1.75);
         let mut schub = 0.0;
         for k in 0..2 {
-            schub += if motor[k] > 0.0 { 0.35 + 0.65 * motor[k] } else { 0.0 } * (w.schub * (0.04 * f.dreht + 0.96 * j.gas[k]) + (w.schub_nb - w.schub) * j.nb[k]) * druck;
+            schub += motor[k] * (w.schub * (0.04 * f.dreht + 0.96 * j.gas[k]) + (w.schub_nb - w.schub) * j.nb[k]) * druck;
+        }
+        // A propeller's thrust is limited by shaft power at speed.
+        if let Some(leistung) = w.propeller {
+            schub *= (leistung / (w.schub * tempo.max(1.0))).min(1.0);
         }
         let a = vorn * (schub / masse) + up_p * (q * ca / masse) - kommt * (wind / masse) - links_p * (q * 1.1 * schiebt / masse);
         j.last = a.dot(up) / G;
@@ -496,7 +527,7 @@ impl Panzer {
         j.boden = j.auf_raedern() && (hart || j.boden && j.frei < if j.gelandet { 90 } else { 5 });
         f.luft = !j.boden && (f.ueber > 0.35 || j.frei > 5);
         j.haelt = !da && tempo < 25.0 || da && c.bremse && tempo < 1.0 || da && tempo < 0.4 && j.hebel < 0.02;
-        j.rad += v.dot(vorn) * DT * 2.4;
+        j.rad += v.dot(vorn) * DT / self.bau.rolle_r;
         let g_welt = Vec3::new(0.0, -G, 0.0);
         let mut v_neu = v + a * DT;
         let dreht;
@@ -690,7 +721,9 @@ impl Panzer {
         // (the wall at the map's edge does not hold it, nor does the ground it flies over; near it its body is there)
         let rand = j.raum.is_some() && l.pos.x.abs().max(l.pos.z.abs()) > crate::munster::HALB - 60.0;
         let fest = f.ueber < 12.0 && !aussen && !(rand && f.ueber > 1.2);
-        sim.set_layers(self.koerper, EBENE_PANZER, if fest { EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER } else { 0 });
+        if self.deck.is_empty() {
+            sim.set_layers(self.koerper, EBENE_PANZER, if fest { EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER } else { 0 });
+        }
         f.vorher = v_neu - Vec3::new(0.0, G * DT, 0.0);
         sim.set_velocity(self.koerper, v_neu, dreht);
         let (fw, offen) = (j.fahrwerk, j.boden && tempo < 8.0);
@@ -706,7 +739,7 @@ impl Panzer {
     /// the gun is fixed: the whole aircraft aims.  While it fires, or while somebody is before it near the mark, the nose goes there instead of
     /// its way
     pub(crate) fn jet_zielt(&mut self, sim: &Simulation, ziele: &[crate::beschuss::Ziel], feuert: bool) {
-        let starr = self.waffe().rohrwaffe();
+        let starr = !self.waffen.is_empty() && self.waffe().rohrwaffe();
         let (o, nr, seit) = (self.lage(sim).pos, self.nr, self.seit);
         let Some(j) = self.flug.as_mut().and_then(|f| f.jet.as_mut()) else { return };
         let davor = || ziele.iter().enumerate().any(|(i, z)| {
@@ -753,15 +786,32 @@ impl Panzer {
         let bau = self.bau.clone();
         // (slow in the air: they droop)
         let haengt = self.jet().map_or(0.0, |j| 0.40 * fahrwerk * stufe(135.0, 95.0, j.tempo) * stufe(20.0, 50.0, j.tempo));
+        let dreht = self.flug.as_ref().map_or(0.0, |f| f.dreht);
+        let gas = self.jet().map_or([0.0; 2], |j| j.gas);
+        let mut motoren = bau.module.iter().zip(&self.schaden.teile).filter(|(m, _)| m.teil == Teil::Motor);
         for (g, w) in bau.gelenke.iter().zip(self.gelenke.iter_mut()).filter(|(g, _)| g.nutzen == crate::bauart::Nutzen::Jet) {
             let links = if g.name.ends_with("links") { 1.0 } else { -1.0 };
             let n = g.name.as_str();
-            *w = if n.starts_with("rad ") {
-                game::camera::wrap_angle(rad)
+            *w = if n.starts_with("propeller ") {
+                if motoren.next().is_some_and(|(_, t)| *t > 0.0) {
+                    let leistung = gas[usize::from(g.ort.x < 0.0)];
+                    game::camera::wrap_angle(*w + g.tempo * dreht * (0.45 + 0.55 * leistung) * DT)
+                } else {
+                    *w
+                }
+            } else if n.starts_with("landeklappe ") {
+                g.bis * haengt * 2.5
+            } else if n.starts_with("querruder ") {
+                g.bis * links * roll
+            } else if n.starts_with("hoehenruder ") {
+                -g.bis * nick
+            } else if n.starts_with("rad ") {
+                let faktor = if n == "rad bug" { bau.luft.as_ref().map_or(1.0, |f| bau.rolle_r / f.rolle_r_b) } else { 1.0 };
+                game::camera::wrap_angle(rad * faktor)
             } else if n.starts_with("bein") {
                 g.bis * (1.0 - stufe(0.28, 1.0, fahrwerk))
             } else if n.starts_with("klappe") {
-                g.bis * (1.0 - stufe(0.0, 0.30, fahrwerk))
+                g.bis + (g.ruhe - g.bis) * stufe(0.0, 0.30, fahrwerk)
             } else if n.starts_with("canard") {
                 g.bis * nick
             } else if n.starts_with("flaperon") {

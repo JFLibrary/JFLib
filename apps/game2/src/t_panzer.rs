@@ -157,9 +157,10 @@ fn arten(c: &mut Ctx, b: &Bauart) {
     // (a trailer drives with nothing, its ammunition stands beside it)
     let gezogen = b.gezogen.is_some();
     for t in [Teil::Motor, Teil::Getriebe, Teil::Tank, Teil::Turmkranz, Teil::Geschuetz, Teil::Optik] {
+        if t == Teil::Geschuetz && b.w.waffen.is_empty() { continue; }
         c.check(b.module.iter().any(|m| m.teil == t) || gezogen && t == Teil::Getriebe || jet && matches!(t, Teil::Getriebe | Teil::Turmkranz), || format!("{n}: {t:?} fehlt"));
     }
-    c.check(b.module.iter().any(|m| matches!(m.teil, Teil::Munition(_))) || gezogen, || format!("{n}: keine Munition"));
+    c.check(b.module.iter().any(|m| matches!(m.teil, Teil::Munition(_))) || gezogen || b.w.waffen.is_empty(), || format!("{n}: keine Munition"));
     let dick = b.koerper.iter().flat_map(|k| &k.platten).map(|p| p.1).fold(0.0, f64::max);
     c.note(&format!("{n}: {} Körper, {} Teile darin, die dickste Platte {dick:.0} mm, {} Glieder", b.koerper.len(), b.module.len(), b.glieder));
     // (glass counts as half a millimetre of steel, the open top of a car as nothing)

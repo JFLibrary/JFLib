@@ -147,7 +147,7 @@ impl WaffenStand {
     }
 }
 
-const LEER: Waffe = Waffe {
+pub(crate) const LEER: Waffe = Waffe {
     name: "",
     munition: Munition::Voll,
     flug: Flug::Geschoss,

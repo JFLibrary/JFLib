@@ -84,7 +84,7 @@ impl Ziel {
         let t = m.dot(d).max(0.0);
         let q = m - d * t;
         // (an aircraft is longer)
-        let r = if self.bau.halb.z > 5.4 && self.bau.luft.as_ref().is_some_and(|f| f.jet.is_some()) { 9.6 } else { 5.6 };
+        let r = self.bau.luft.as_ref().and_then(|f| f.jet.as_ref()).map_or(5.6, |j| 9.6f64.max(1.5 * j.spitze.x));
         q.dot(q) < r * r
     }
 

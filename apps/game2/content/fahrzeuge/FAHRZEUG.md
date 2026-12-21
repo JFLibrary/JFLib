@@ -41,7 +41,8 @@ let GELENKE = [
 
 - `an`: `wanne` (beim Hubschrauber `rumpf`), `turm`, `rohr` oder ein anderes Gelenk; `ort` steht in dessen Bezug. So entstehen Ketten: Ausleger, Stiel,
   Löffel.
-- `achse`: `[1,0,0]`, `[0,1,0]`, `[0,0,1]` oder eine davon mit −1. `art`: `"dreh"` (Grad), `"schub"` (Meter, ein Ausleger oder Stempel fährt aus), `"dauer"`
+- `achse` ist ein Einheitsvektor wie `[1,0,0]` oder `[0,-1,0]`. Bei gepfeilten Flügeln folgt er dem schrägen Scharnier.
+  `art`: `"dreh"` (Grad), `"schub"` (Meter, ein Ausleger oder Stempel fährt aus), `"dauer"`
   (dreht ohne Ende, `tempo` Grad je Sekunde: ein Radar).
 - `von`, `bis`: die Anschläge; `ruhe`: so fährt das Fahrzeug; `tempo`: Grad oder Meter je Sekunde.
 - `nutzen`: wer es bewegt. `tuer`, `rampe`, `plane`, `bordwand`, `haube`, `luke`: auf und zu mit einer Taste; `arm`: der Arbeitsplatz, Gelenk für Gelenk in der
@@ -169,8 +170,8 @@ Rotorkopf als Klumpen darin, Blätter als verkohlte Streifen.
 
 ## Flugzeuge mit festen Flügeln (`antrieb: "luft"`, mit `JET`)
 
-Alles wie bei den Hubschraubern, nur ohne `ROTOR` und seine Verwandten; dafür steht in `NAME_masse.jfs` ein `JET`. Daran erkennt das Spiel, dass es ein Jet
-ist (`game2_core/jet.rs`). Das Vorbild im Ordner ist `eurofighter*.jfs`.
+Bei festen Flügeln steht in `NAME_masse.jfs` ein `JET`. Das Spiel verwendet dafür `game2_core/jet.rs`.
+Die Beispiele im Ordner sind der Eurofighter (`eurofighter*.jfs`) und die A400M (`a400m*.jfs`).
 
 ```js
 let JET = {
@@ -196,7 +197,7 @@ Was der Flug stellt, hat `nutzen: "jet"`; das Spiel kennt es am Anfang des Namen
 | `canard …`, `flaperon …`, `seitenruder` | -1 bis 1 mal `bis`: Nicken, Rollen, Gieren; im Langsamflug hängen die Flaperons |
 | `luftbremse` | 0 bis `bis` |
 | `bein …` | `ruhe` ausgefahren, `bis` eingefahren |
-| `klappe …` | die Klappen der Schächte: `ruhe` zu, `bis` offen; sie gehen vor den Beinen auf |
+| `klappe …` | `ruhe` bei ausgefahrenem Fahrwerk, `bis` bei eingefahrenem Fahrwerk. Beim Einziehen fahren erst die Beine und dann die Klappen |
 | `rad …` | dreht sich mit dem Weg |
 | `sitz` | steht still; er ist ein Gelenk, weil er mit dem Piloten hinausfliegt |
 
@@ -209,6 +210,25 @@ sonst). So zeigt `--param fahrwerk=0.4` Beine und Klappen so, wie das Spiel sie 
 Geprüft wird es ausgefahren, eingefahren und auf dem Weg dazwischen (`fahrwerk=1`, `0.9` … `0`: dort streifen Räder gern ihren Schacht), mit offener Haube (`auf=1`), mit den
 Rudern an beiden Anschlägen und als Wrack.
 Im Wrack ist `turm` das Leitwerk; das Spiel legt es für sich.
+
+### A400M (L19)
+
+Der Transporter hat vier feste Auslässe (`blaetter: 0`), leere Listen für Waffen und Lasten und vier Gelenke `propeller …` mit `art: "dauer"`.
+Die Reihenfolge der Propeller entspricht der Reihenfolge der Motoren in `a400m_panzerung.jfs`. Die Achsen geben die gegensinnige Drehrichtung vor.
+Fällt ein Motor aus, bleibt sein Propeller stehen. `landeklappe …` hängt von Fahrwerk und Geschwindigkeit ab, `querruder …` vom Rollen und `hoehenruder …` vom Nicken.
+
+Am Boden öffnet T die Rampe, das obere Hecktor und beide hinteren Seitentüren. In der Luft schaltet T das Fahrwerk.
+Zu Fuß öffnet T am Heck des stehenden Flugzeugs die Rampe. Der Ladeboden beginnt am Scharnier bei z = −7,70 m und liegt 1,50 m über dem Boden.
+Die Rampe wird 6 m lang und 4,092 m breit in `game2_core/fracht.rs` abgebildet. Bei Änderungen am Modell die Kontaktflächen dort mit anpassen.
+
+Mit Bild ab kommt man von der A400M zum Wolf auf dem Vorfeld. Gerade über die offene Rampe fahren und auf dem ebenen Boden anhalten.
+V sichert das Fahrzeug und wechselt ins Cockpit. Auch beim Aussteigen oder Fahrzeugwechsel werden vollständig eingeparkte Fahrzeuge gesichert.
+Die Nutzlast im Spiel beträgt insgesamt 37 t. Die Fahrzeuge müssen mit Wanne und Mündung zwischen Rampe und Schott passen. Gespanne vorher trennen.
+Nach dem Landen anhalten, mit T öffnen und mit V das hinterste Fahrzeug übernehmen. Mit S rückwärts ausladen.
+Der Gehtest und der Transportflug laufen in `--test jet`, das Ein- und Ausladen auf dem Vorfeld in `tests/munster/fracht.uis`.
+
+Im Modellwerkzeug zeigt `--param auf=1 --cameras` den offenen Frachtraum in den Ansichten `rampe` und `laderaum`.
+Mit `--param klappen=1` sind die Landeklappen voll ausgefahren. `--param propeller=20` dreht die Propeller um jeweils 20 Grad um ihre Achse.
 
 ## Prüfen
 

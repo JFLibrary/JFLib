@@ -91,15 +91,22 @@ build/win/game2.exe --test takt                                          # the p
 **The training area Munster** (17.12.2026, docs/GAME2.md "Der Übungsplatz Munster"): a part of its own beside the story, in the start menu once its
 models are baked -- a present-day training area on the Lüneburg Heath with 25 vehicles and helicopters, firing ranges and a fight against crews, and an airfield with a
 Eurofighter that one taxis, flies over 27 km of land, fights with and lands again (docs/GAME2.md "Der Flugplatz und der Eurofighter").
+The unarmed A400M transport stands by the second hangar. T opens its ramp, upper cargo door and two rear side doors on the ground and controls the landing gear in flight.
+On foot, press T behind the parked aircraft and walk up the ramp. From the cockpit, open the ramp and press Page Down to drive the Wolf parked in line with it.
+Drive fully onto the flat floor, brake and press V to secure the vehicle and take the pilot's seat. Close the ramp with T. Once landed and stopped, open it again,
+wait for it to lower and press V to take the rearmost vehicle. Reverse down the ramp with S. Cargo counts towards the flight mass and the 37,000 kg payload limit.
 The lorry pulls a field gun behind it (V hitches and unhitches it, T sets it up or packs it, B opens its map, A D turn it).
 Nothing of it is in Gerbersheim: its models, their list (`content/modelle_munster.txt`), its folder and its tool are apart from the town's.
 
 ```sh
 python apps/game2/tools/munster.py                        # its models into build/game2-munster, linked beside the program (--munster DIR: another folder)
 python apps/game2/tools/teilen.py build/game2-munster --munster   # (L2) a bake from before: its textures once in texturen/, cut and packed (munster.py does it itself)
+python apps/game2/tools/munster.py a400m                  # the transport and both of its wrecks
 python apps/game2/tools/munster.py --skripte              # its window scripts (tests/munster; they need the bake, the suite leaves them out)
+python apps/game2/tools/munster.py --skripte fracht       # drive the Wolf into the A400M, secure it and unload it
 build/release/win/game2.exe --munster-bilder DIR --welt build/game2-stadt   # pictures of the map and of every vehicle from outside and from its seats
 build/release/win/game2.exe --munster-bilder DIR --nur jet --welt build/game2-stadt   # the jet, its airfield, the land from above (jet_kosten: what a frame takes)
+build/release/win/game2.exe --munster-bilder DIR --nur fahr_a400m --welt build/game2-stadt   # transport, ramp, cargo hold and seats
 build/release/win/game2.exe --munster-schlacht            # a fight without a picture: who does what to whom
 build/release/win/game2.exe --test jet                    # the jet flown in numbers: run, climb, turn, stall, landing, weapons, damage, the edge of the air
 build/release/win/game2.exe --zeit abend --wetter nebel    # its time of day (morgen, mittag, abend, daemmerung) and weather (klar, dunstig, nebel): also in its

@@ -1,0 +1,85 @@
+// (Munster) Zwei harte Landungen. Die Nase sinkt auf den Bugschacht. Beim Brand fehlt die Beplankung zwischen den Spanten,
+// die Reifen und Stoffe sind weg. Die zweite Gruppe ist das abgebrochene T-Leitwerk im selben Bezug wie der Rumpf.
+let M = import("a400m_masse.jfs")
+let l = import("luft_werkzeug.jfs")
+let w = import("panzer_werkzeug.jfs")
+let wr = import("luft_wrack.jfs")
+let z = import("a400m_zelle.jfs")
+let fl = import("a400m_fluegel.jfs")
+let tr = import("a400m_triebwerk.jfs")
+let fw = import("a400m_fahrwerk.jfs")
+let ra = import("a400m_laderaum.jfs")
+let teil = l.teil
+
+fn verbrannt(t) {
+  let stoff = fn(a) {
+    if a.mat == "a400m_gummi" || a.mat == "a400m_blatt" { return "panzer_russ" }
+    if a.mat == "a400m_lack" || a.mat == "a400m_bauch_lack" { return "a400m_brand_lack" }
+    if a.mat == "a400m_alu" || a.mat == "a400m_stahl" { return "panzer_stahl_brand" }
+    return "a400m_russ"
+  }
+  return [teil(a.m, stoff(a), a.name) for a in t]
+}
+fn einschlaege() {
+  let t = []
+  for p in [[6.51, 7.72, 0.18], [6.25, 7.38, 0.08], [5.66, 7.16, 0.12], [-2.49, 8.53, 0.21], [-2.2, 8.2, 0.112], [-4.26, 6.42, 0.14]] {
+    let auf = fn(m) { return l.auflegen(z.rumpf, p[0], p[1], m.smooth(22), 0.016) }
+    t = t + wr.bewegt(w.loch(p[2], "panzer_stahl_brand", "durchschuss"), auf)
+    let fleck = geom.extrude(wr.umriss(p[2] * 2.45, p[2] * 1.91, 21, int(p[0] * 27)), 0.018)
+    t.push(teil(l.auflegen(z.rumpf, p[0], p[1], fleck), "panzer_russ", "russ"))
+  }
+  t.push(teil(wr.zacken(z.rumpf, 4.45, 5.41, 8.32, 13, -1.02, 0.53, 42), "panzer_stahl_brand", "aufgerissen"))
+  return t
+}
+fn wrack(zustand) {
+  let brand = zustand == "ausgebrannt"
+  let t = z.zelle(brand ? 2 : 1) + ra.laderaum(brand) + fw.schaechte()
+  if !brand { t = t + einschlaege() }
+  let leit = fl.leitwerk()
+  t = t + fl.flaeche(true) + l.rechts(fl.flaeche(brand))
+  // Am abgerissenen Außenflügel stehen Holme und Leitungen aus der Fläche.
+  for i in 0..6 {
+    let q = -3.76 + i * 0.58
+    t.push(teil(w.rohr_durch(0.055, [[13.84, 5.34, q], [14.46, 5.31, q - 0.11], [14.9 + 0.12 * i, 5.11 + 0.22 * math.sin(i), q - 0.36]], 7), "panzer_stahl_brand", "holmbruch"))
+  }
+  for g in M.GELENKE {
+    let n = g.name
+    let hin = fn(m) { return m.move(vec(g.ort)) }
+    if n.starts_with("propeller ") {
+      let offen = brand || n == "propeller innen links"
+      let motor = tr.gondel(offen) + tr.propeller(g, brand ? 2 : 1)
+      t = t + l.teile(motor, n, fn(m) { return hin(m.rotate_x(offen ? 6 : 0).move(0, offen ? -0.56 : 0, 0)) })
+    } else if n == "rampe" {
+      t = t + wr.bewegt(ra.rampe(), fn(m) { return hin(m.rotate_x(-27)) })
+    } else if n == "hecktor" {
+      t = t + wr.bewegt(ra.tor(), fn(m) { return hin(m.rotate_x(-34).rotate_z(4)) })
+    } else if n.starts_with("tuer ") {
+      if !brand && g.ort[0] < 0 { t = t + wr.bewegt(ra.tuer(g), fn(m) { return hin(m.rotate_y(52)) }) }
+    } else if n.starts_with("hoehen") || n == "seitenruder" {
+      if !brand || !n.ends_with("rechts") { leit = leit + wr.bewegt(fl.gelenk(g), fn(m) { return hin(m.rotate(16, vec(g.achse))) }) }
+    } else if n.starts_with("landeklappe") || n == "querruder rechts" && !brand {
+      t = t + wr.bewegt(fl.gelenk(g), fn(m) { return hin(m.rotate(g.ort[0] > 0 ? 23 : 9, vec(g.achse))) })
+    }
+  }
+  let reste = []
+  for s in [1, -1] {
+    for v in [-0.33, -1.65, -2.97] {
+      let rad = brand ? wr.ohne(fw.paar(false), ["reifen"]) : fw.paar(false)
+      reste = reste + wr.auf_boden(wr.bewegt(rad, fn(m) { return m.rotate_z(s * (v < -2 ? 68 : 31)).move(3.43 * s, 0, v) }))
+    }
+  }
+  t = wr.auf_boden(t)
+  if brand {
+    t = verbrannt(t)
+    reste = verbrannt(reste)
+    leit = verbrannt(leit)
+    for i in 0..9 {
+      let x = wr.zufall(63 + i, -3.8, 3.8)
+      let v = wr.zufall(77 + i, -7, 9)
+      reste.push(teil(wr.pfuetze(1.71, 2.13, 35 + i, 0.055).move(x, 0, v), "a400m_alu", "schmelze"))
+      reste.push(teil(wr.asche(1.53, 0.24, 55 + i).move(x * 1.34, 0, v - 1.1), "panzer_asche", "asche"))
+    }
+  }
+  leit = wr.auf_boden(wr.bewegt(leit, fn(m) { return m.move(0, -6.4, 18).rotate_x(brand ? -45 : -32).rotate_z(4).rotate_y(-29).move(-1.48, 0, -19.10) }))
+  return {wanne: l.teile(t + reste, "wrack wanne"), turm: l.teile(leit, "wrack turm")}
+}

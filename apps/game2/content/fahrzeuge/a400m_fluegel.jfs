@@ -1,0 +1,98 @@
+// (Munster) Schulterflügel mit negativer V-Stellung. In jedem Schnitt stehen x, y, Nasenkante, Scharnier, Hinterkante und Profildicke.
+// Beide Seiten entstehen aus demselben Profil. Die bewegliche Hinterkante erhält ihren eigenen, abgerundeten Nasenradius.
+let l = import("luft_werkzeug.jfs")
+let w = import("panzer_werkzeug.jfs")
+let zelle = import("a400m_zelle.jfs")
+let teil = l.teil
+let innen = [[2.92, 6.03, 3.78, -2.61, -4.13, 1.09], [6.25, 5.84, 2.64, -3.09, -4.48, 0.94],
+  [10.26, 5.62, 1.24, -3.81, -4.99, 0.76], [14.13, 5.40, -0.46, -4.58, -5.53, 0.56]]
+let aussen = [[14.15, 5.40, -0.47, -4.58, -5.53, 0.56], [18.50, 5.17, -2.49, -5.36, -6.03, 0.39], [20.85, 5.04, -3.59, -5.78, -6.30, 0.24]]
+let oben = [[0.34, 14.24, -18.18, -22.66, -23.76, 0.64], [4.1, 14.25, -20.1, -23.95, -24.91, 0.48], [9.18, 14.28, -23.46, -25.72, -26.4, 0.26]]
+
+fn fest(schnitte) {
+  let ringe = []
+  for s in schnitte {
+    let r = []
+    let f = (s[2] - s[3]) / (s[2] - s[4])
+    for q in [1.0, 0.84, 0.62, 0.43, 0.24, 0.12, 0.045, 0.009, 0, -0.009, -0.045, -0.12, -0.24, -0.43, -0.62, -0.84, -1.0] {
+      let c = math.abs(q) * f
+      r.push([s[0], s[1] + (q > 0 ? 1 : -1) * s[5] * l.profildicke(c), s[2] + c * (s[4] - s[2])])
+    }
+    ringe.push(r)
+  }
+  return zelle.ringe_zu(ringe, 42)
+}
+fn ruder(schnitte) {
+  let ringe = []
+  for s in schnitte {
+    let r = []
+    let d = s[5] * l.profildicke((s[2] - s[3]) / (s[2] - s[4]))
+    for p in [[0, 0], [0.20, 0.68], [0.83, 0.95], [1.4, 0.9], [1.4, -0.9], [0.83, -0.95], [0.20, -0.68]] {
+      if p[0] == 1.4 && p[1] < 0 {
+        r.push([s[0], s[1] + 0.018, s[4]])
+        r.push([s[0], s[1] - 0.018, s[4]])
+      }
+      r.push([s[0], s[1] + d * p[1], s[3] - 0.032 - d * p[0]])
+    }
+    ringe.push(r)
+  }
+  let m = zelle.ringe_zu(ringe, 52)
+  let s = schnitte[1]
+  let lager = w.um_x([[0, -0.047], [0.047, -0.047], [0.047, 0.047], [0, 0.047]], 10).move(s[0], s[1], s[3] - 0.016)
+  return geom.merge(m, lager)
+}
+fn nase(schnitte) { return l.nasenleiste([[[s[0], s[1], s[2]], [s[0], s[1], s[4]], s[5], [0, 1, 0]] for s in schnitte], 0.086, 0.009) }
+fn flaeche(kurz = false) {
+  let wurzel = [[0, 6.19, 4.12, -3.82, -4.17, 1.21], [2.4, 6.06, 3.91, -3.52, -4.13, 1.11]]
+  let reihe = wurzel + innen
+  if !kurz { reihe = reihe + aussen + [[21.18, 5.04, -3.97, -6.25, -6.31, 0.16]] }
+  let t = [teil(fest(reihe), "a400m_lack", "tragflaeche"), teil(nase(reihe), "a400m_feld", "enteisung")]
+  // Verkleidungen der Klappenschienen und ihre Spindeln unter der Fläche
+  for s in innen {
+    let x = s[0] + (s[0] < 3 ? 0.50 : -0.36)
+    let k = w.um_z([[0, -0.32], [0.064, -0.15], [0.144, 0.16], [0.16, 0.38], [0.095, 0.97], [0, 1.14]], 12, 45)
+    t.push(teil(k.move(x, s[1] - 0.34, s[3] + 0.23), "a400m_feld", "klappenschiene"))
+    t.push(teil(l.kiste(x - 0.07, s[1] - 0.40, s[3] + 0.25, x + 0.07, s[1], s[3] + 0.97), "a400m_stahl", "beschlag"))
+  }
+  let linien = []
+  for s in reihe {
+    if s[0] < 2.5 || s[0] > 21 { continue }
+    let p = []
+    for c in [0.12, 0.20, 0.32, 0.5, 0.62, 0.72] {
+      p.push([s[0], s[1] + s[5] * l.profildicke(c), s[2] + c * (s[4] - s[2])])
+    }
+    linien.push(w.rohr_durch(0.012, p, 5))
+  }
+  t.push(teil(geom.merge(linien), "a400m_radom", "blechstoesse"))
+  if !kurz {
+    t.push(teil(w.um_z([[0, -1.30], [0.075, -1.10], [0.10, 0.78], [0.05, 1.06], [0, 1.09]], 12).move(21.10, 5.04, -5.01), "a400m_radom", "randbogen"))
+  }
+  return t
+}
+fn fluegel() {
+  let links = flaeche()
+  let t = links + l.rechts(links)
+  for s in [1, -1] {
+    t.push(teil(geom.sphere(0.087, 12, 7).move(s * 21.10, 4.955, -3.98), s == 1 ? "a400m_rot" : "a400m_gruen", "positionslicht"))
+  }
+  return t
+}
+
+let finne = [[6.37, -11.12, -19.61, -21.08, 1.07], [7.15, -13.49, -19.85, -21.45, 0.95],
+  [10.4, -15.67, -20.87, -22.27, 0.67], [14.29, -18.18, -22.09, -23.28, 0.46]]
+fn senkrecht(m) { return m.rotate_z(90) }
+fn leitwerk() {
+  let reihe = [[s[0], 0, s[1], s[2], s[3], s[4]] for s in finne]
+  let t = [teil(senkrecht(fest(reihe)), "a400m_lack", "finne"), teil(senkrecht(nase(reihe)), "a400m_feld", "finnenkante")]
+  t.push(teil(w.um_z([[0, -3.13], [0.17, -2.68], [0.37, -1.95], [0.41, 1.5], [0.26, 2.32], [0, 2.72]], 20, 42).move(0, 14.29, -20.59), "a400m_feld", "leitwerkskopf"))
+  let h = [teil(fest(oben), "a400m_lack", "hoehenflosse"), teil(nase(oben), "a400m_feld", "nasenkante")]
+  return t + h + l.rechts(h)
+}
+fn gelenk(g) {
+  let n = g.name
+  let beweglich = [[6.78, -12.37, -19.742, -21.27, 1.0], finne[1], finne[2], [13.82, -17.88, -21.94, -23.15, 0.49]]
+  let m = n == "seitenruder" ? senkrecht(ruder([[s[0], 0, s[1], s[2], s[3], s[4]] for s in beweglich])) :
+    ruder(n.starts_with("hoehen") ? oben : n.starts_with("quer") ? aussen : innen)
+  let q = n.ends_with("rechts") ? m.mirror("x") : m
+  return [teil(q.move(-vec(g.ort)), "a400m_feld", "ruder")]
+}

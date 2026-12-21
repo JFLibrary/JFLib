@@ -481,6 +481,17 @@ T: in Stellung gehen  ·  A D: das Geschütz drehen  ·  Maus: umsehen  ·  E: w
 Maus: umsehen  ·  E: weggehen	mouse: look around  ·  E: step away
 nicht in Stellung	not set up
 In den Eurofighter steigen	Get into the Eurofighter
+In die A400M steigen	Get into the A400M
+A400M	A400M
+Fahrzeug in der A400M gesichert.	Vehicle secured in the A400M.
+Laderampe freihalten und Fahrzeuge vollständig einparken.	Clear the ramp and park vehicles fully inside.
+T: Laderampe öffnen	T: open cargo ramp
+V: {} zum Ausladen übernehmen	V: take control of {} to unload
+V: Fahrzeug sichern und ins Cockpit wechseln	V: secure vehicle and switch to cockpit
+Gerade auf den Ladeboden fahren und anhalten.	Drive straight into the hold and stop.
+Gesichert: {} kg  ·  T: Rampe	Secured: {} kg  ·  T: ramp
+Rampe offen  ·  Bild ab: nächstes Fahrzeug	Ramp open  ·  Page Down: next vehicle
+Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  rechte Maustaste: umsehen  ·  T: Fahrwerk, am Boden Rampe und Türen  ·  B: Anflughilfe  ·  E: aussteigen	Mouse: flight direction  ·  W S: throttle  ·  A D: roll  ·  Space: brake  ·  right mouse button: look around  ·  T: landing gear, ramp and doors on the ground  ·  B: approach assist  ·  E: get out
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.

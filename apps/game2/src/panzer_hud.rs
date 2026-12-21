@@ -531,6 +531,7 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     let kmh = (if jet { v.length() } else if fliegt { sqrt(v.x * v.x + v.z * v.z) } else { p.tempo(&s.sim).abs() } * 3.6 + 0.5) as i64;
     let auf = p.bau.gelenke.iter().any(|g| g.nutzen == game2_core::bauart::Nutzen::Auf);
     let tasten = match platz {
+        _ if jet && p.waffen.is_empty() => "Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  rechte Maustaste: umsehen  ·  T: Fahrwerk, am Boden Rampe und Türen  ·  B: Anflughilfe  ·  E: aussteigen",
         _ if jet => "Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  linke Maustaste: Feuer  ·  rechte: umsehen  ·  T: Fahrwerk, Haube  ·  B: Anflughilfe  ·  V: Bremsschirm  ·  E: aussteigen",
         Platz::Richtschuetze if fliegt => "W A S D: Visier  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  Leertaste, Umschalt: steigen, sinken",
         _ if fliegt => "W S: vor, zurück  ·  A D: drehen  ·  Leertaste: steigen  ·  Umschalt: sinken  ·  Maus: zielen  ·  linke Maustaste: Feuer  ·  E: aussteigen",
@@ -587,6 +588,30 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     ui.text(TS_BODY_STRONG, &zeilen[0]);
     ui.next_rect_px(rand + ui.dp(10), h - rand - hb + ui.dp(27), breit - ui.dp(20), hb - ui.dp(30));
     ui.text(TS_CAPTION | TX_WRAP, &zeilen[1]);
+}
+
+/// At the tail, in a vehicle on the ramp, or in the pilot's seat.
+pub fn laden(s: &Spiel) -> Option<String> {
+    let g = s.gefecht.as_ref()?;
+    if s.modus == game2_core::spiel::Modus::ZuFuss {
+        let k = g.am_heck(&s.sim, s.figur.position)?;
+        return (!g.panzer[k].offen).then(|| t("T: Laderampe öffnen"));
+    }
+    let p = g.mein()?;
+    if let Some(i) = g.ladewechsel(&s.sim) {
+        return Some(if p.jet().is_some() {
+            fuell(&t("V: {} zum Ausladen übernehmen"), &[t(g.panzer[i].bau.art.name())])
+        } else {
+            t("V: Fahrzeug sichern und ins Cockpit wechseln")
+        });
+    }
+    if g.im_laderaum(&s.sim) {
+        return Some(t("Gerade auf den Ladeboden fahren und anhalten."));
+    }
+    if p.zuladung > 0.0 && p.jet().is_some_and(|j| j.boden) {
+        return Some(fuell(&t("Gesichert: {} kg  ·  T: Rampe"), &[format!("{:.0}", p.zuladung)]));
+    }
+    p.ladebereit(&s.sim).then(|| t("Rampe offen  ·  Bild ab: nächstes Fahrzeug"))
 }
 
 /// a part's colour by its health

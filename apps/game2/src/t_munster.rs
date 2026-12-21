@@ -952,12 +952,20 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         if !will(&name) {
             continue;
         }
-        let d = 1.15 * lang + 2.2;
+        let gross = lang > 10.0;
+        let d = if gross { 2.3 * lang } else { 1.15 * lang + 2.2 };
         let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
-        foto(&mut st, &name, a(-0.95 * d, 2.3, 1.45 * d), a(0.0, 1.1, 0.0), 48.0)?;
-        foto(&mut st, &format!("{name}_heck"), a(1.1 * d, 2.9, -1.35 * d), a(0.0, 1.1, 0.0), 48.0)?;
+        let ziel = a(0.0, if gross { 5.2 } else { 1.1 }, 0.0);
+        foto(&mut st, &name, a(-0.95 * d, if gross { 12.0 } else { 2.3 }, 1.45 * d), ziel, 48.0)?;
+        foto(&mut st, &format!("{name}_heck"), a(1.1 * d, if gross { 8.0 } else { 2.9 }, -1.35 * d), ziel, 48.0)?;
         st.s.benutzen(&format!("panzer:{nr}"));
         lauf(&mut st.s, 60, &Eingabe::default());
+        if n == "a400m" {
+            st.s.tick(&Eingabe { auf: true, ..Eingabe::default() });
+            lauf(&mut st.s, 360, &Eingabe::default());
+            foto(&mut st, &format!("{name}_rampe"), a(3.2, 3.1, -21.2), a(0.0, 3.0, -9.0), 44.0)?;
+            foto(&mut st, &format!("{name}_laderaum"), a(0.5, 2.8, -9.1), a(0.0, 3.2, 3.3), 68.0)?;
+        }
         for platz in 0..3 {
             st.s.tick(&Eingabe { platz: Some(platz), ..Eingabe::default() });
             lauf(&mut st.s, 40, &Eingabe::default());

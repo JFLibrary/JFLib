@@ -29,7 +29,7 @@ use physics::math::{clamp, sqrt};
 use physics::{Filter, Iso, Shape, Vec3};
 
 use crate::spiel::{Modus, Spiel, DT, TAKTE};
-use crate::welt::{EBENE_AUTO, EBENE_LEUTE, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
+use crate::welt::{EBENE_LEUTE, EBENE_TUER, EBENE_WELT};
 
 /// the pivot right of the head's middle (m): the figure stands a little left of the picture's middle
 pub const SEITE: f64 = 0.45;
@@ -120,9 +120,9 @@ impl Spiel {
     /// the filter of the spring arm's casts: on foot everything but the figure (it has no body), in the car not its chassis
     fn kamera_filter(&self) -> Filter {
         match self.modus {
-            Modus::ZuFuss => Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO | EBENE_PANZER),
+            Modus::ZuFuss => Filter::mask(crate::panzer::IM_WEG),
             Modus::ImAuto => Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE).excluding(self.wagen.koerper),
-            Modus::ImPanzer => Filter::mask(EBENE_WELT | EBENE_TUER),
+            Modus::ImPanzer => Filter::mask(EBENE_WELT | EBENE_TUER | crate::welt::EBENE_DECK),
         }
     }
 

@@ -1,0 +1,72 @@
+// (Munster) Drei Federbeine je Hauptschacht mit je einem Zwillingsrad. Im Modell fährt der ganze Satz gemeinsam nach oben.
+// Die beiden Hälften eines Schachtdeckels klappen erst nach den Rädern zu.
+let l = import("luft_werkzeug.jfs")
+let w = import("panzer_werkzeug.jfs")
+let zelle = import("a400m_zelle.jfs")
+let teil = l.teil
+let kiste = l.kiste
+let hell = "a400m_innen"
+let alu = "a400m_alu"
+let stahl = "a400m_stahl"
+fn schaechte() {
+  let t = []
+  // Die Wülste seitlich am Bauch haben vorne und hinten eine geschlossene Spitze und dazwischen ein offenes Fach.
+  let p = [[2.10, 0.94], [2.41, 0.82], [3.47, 0.82], [3.92, 0.94], [4.08, 1.24], [4.11, 1.96], [3.97, 2.41], [3.50, 2.73], [2.65, 2.86], [2.36, 2.45]]
+  let ring = fn(z, x, y, f) { return [[x + (q[0] - 2.36) * f, y + (q[1] - 1.8) * f, z] for q in p] }
+  for s in [1, -1] {
+    let v = -1.65 + s * 2.08
+    let r = [ring(v, 2.36, 1.80, 1.0), ring(v + s * 0.84, 2.36, 1.8, 0.94), ring(v + s * (s == 1 ? 3.09 : 1.61), 2.28, 1.75, 0.52),
+      ring(v + s * (s == 1 ? 5.88 : 1.89), 2.39, 1.98, 0.10)]
+    t.push(teil(zelle.ringe_zu(r, 48), "a400m_bauch_lack", "verkleidung"))
+  }
+  let a = [[3.86, 0.94], [4.08, 1.23], [4.11, 1.96], [3.97, 2.41], [3.5, 2.73], [2.65, 2.86], [2.41, 2.43],
+    [3.78, 2.43], [3.87, 2.36], [3.89, 1.27], [3.80, 1.05]]
+  t.push(teil(geom.extrude(a, 4.16).move(0, 0, -1.65).smooth(38), "a400m_bauch_lack", "radkasten"))
+  t.push(teil(kiste(2.11, 0.89, -3.73, 2.64, 1.13, 0.43), "a400m_feld", "innenkante"))
+  for z in [-2.97, -1.65, -0.33] {
+    t.push(teil(geom.cylinder(0.095, 1.33, 14).move(3.25, 1.14, z), hell, "federbeinhuelse"))
+    t.push(teil(kiste(3.89, 1.31, z - 0.59, 4.115, 2.04, z + 0.59).bevel(0.09, 2), "a400m_feld", "wartungsdeckel"))
+    t.push(teil(kiste(4.09, 1.81, z - 0.15, 4.13, 1.88, z + 0.15), stahl, "riegel"))
+  }
+  t.push(teil(kiste(0.52, 0.94, 11.84, 0.58, 2.28, 13.32), hell, "bugschacht"))
+  t = t + l.rechts(t)
+  t.push(teil(kiste(-0.57, 2.20, 11.84, 0.57, 2.28, 13.32), hell, "bugschacht oben"))
+  t.push(teil(geom.cylinder(0.095, 1.25, 14).move(0, 1.01, 12.58), hell, "bughuelse"))
+  return t
+}
+fn bein(bug) {
+  let stangen = []
+  let bolzen = []
+  let h = 0.636
+  for z in (bug ? [0] : [1.32, 0, -1.32]) {
+    bolzen.push(w.um_x([[0, -0.32], [0.072, -0.32], [0.072, 0.32], [0, 0.32]], 12).move(0, 0, z))
+    bolzen.push(geom.cylinder(0.071, h, 12).move(0, 0.018, z))
+    stangen.push(geom.cylinder(0.087, h * 0.38, 12).move(0, -0.04, z))
+    stangen.push(w.rohr_durch(0.044, [[0, 0.04, z], [0, 0.29, z - 0.31], [0, h * 0.69, z]], 8))
+  }
+  return [teil(geom.merge(bolzen), alu, "achse"), teil(geom.merge(stangen), hell, "schere")]
+}
+fn paar(bug) {
+  let x = bug ? 0.258 : 0.296
+  let r = bug ? 0.41 : 0.56
+  let h = bug ? 0.15 : 0.196
+  let g = r * 0.52
+  let reifen = w.um_x([[g, -h * 0.87], [r * 0.83, -h], [r * 0.97, -h * 0.8], [r, -h * 0.47], [r, -0.018], [r - 0.018, 0], [r, 0.018], [r, h * 0.47], [r * 0.97, h * 0.80], [r * 0.83, h], [g, h * 0.87]], 24, 46)
+  let felge = w.um_x([[0, -h * 0.8], [g, -h * 0.86], [g, h * 0.9], [g * 0.84, h * 0.9], [g * 0.78, h * 0.52], [g * 0.41, h * 0.52], [g * 0.34, h], [0, h]], 20, 38)
+  let t = [teil(reifen.move(x, 0, 0), "a400m_gummi", "reifen"), teil(felge.move(x, 0, 0), hell, "felge"),
+    teil(w.kranz_x(8, g * 0.59, x + h * 0.49, 0.021, 0.035), stahl, "schrauben")]
+  return t + l.rechts(t)
+}
+fn gelenk(g) {
+  let n = g.name
+  let bug = n.ends_with("bug") || n.starts_with("klappe bug")
+  if n.starts_with("rad ") { return paar(bug) }
+  if n.starts_with("bein ") { return bein(bug) }
+  let b = bug ? 0.511 : 0.603
+  let h = bug ? 0.73 : 2.056
+  let m = kiste(-b, -0.036, -h, -0.006, 0.024, h).bevel(0.014, 1)
+  let a = kiste(-b + 0.06, 0.018, -h + 0.084, -0.069, 0.05, h - 0.084)
+  let lager = w.um_z([[0, -0.105], [0.032, -0.105], [0.032, 0.105], [0, 0.105]], 10)
+  let t = [teil(m, "a400m_bauch_lack", "deckel"), teil(a, hell, "futter"), teil(geom.merge(lager.move(0, 0, h * 0.7), lager.move(0, 0, -h * 0.7)), stahl, "band")]
+  return g.achse[2] == 1 ? t : l.rechts(t)
+}

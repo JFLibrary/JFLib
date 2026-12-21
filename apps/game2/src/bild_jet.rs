@@ -34,7 +34,7 @@ pub const BLATT: &str = "duesenblatt";
 /// the groups only a jet's model has
 pub fn gruppen(b: &Bauart) -> Vec<String> {
     let Some(j) = b.luft.as_ref().and_then(|f| f.jet.as_ref()) else { return Vec::new() };
-    let mut v = vec![String::from(BLATT)];
+    let mut v = if j.blaetter > 0 { vec![String::from(BLATT)] } else { Vec::new() };
     for l in &j.lasten {
         if !v.contains(&l.gruppe) {
             v.push(l.gruppe.clone());
@@ -210,7 +210,7 @@ impl Teile {
         for _ in 0..j.duesen.len() * j.blaetter {
             e.blaetter.push(hin(s, &blatt)?);
         }
-        for _ in &j.duesen {
+        for _ in j.duesen.iter().filter(|_| j.blaetter > 0) {
             e.flammen.push([hin(s, &self.flamme[0])?, hin(s, &self.flamme[1])?, hin(s, &self.flamme[2])?]);
         }
         let mut zahl = [0usize; 8];
@@ -289,7 +289,7 @@ impl Eins {
     pub fn setzen(&mut self, s: &mut Scene, b: &Bauart, st: &Stand, takt: f64) -> gpu::Result<()> {
         let (Some(t), Some(j)) = (b.luft.as_ref().and_then(|f| f.jet.as_ref()), &st.jet) else { return Ok(()) };
         let l = st.lage;
-        for (d, o) in t.duesen.iter().enumerate() {
+        for (d, o) in t.duesen.iter().enumerate().filter(|_| t.blaetter > 0) {
             let k = usize::from(o.x < 0.0);
             let (gas, nb) = (j.gas[k], j.nb[k]);
             // (idling half open, narrow at full push, wide with the flame)

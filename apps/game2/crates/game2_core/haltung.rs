@@ -23,7 +23,7 @@ use physics::math::{atan2, clamp, sincos};
 use physics::{CharacterInput, CharacterParams, CharacterState, Filter, Iso, Quat, Shape, Vec3};
 
 use crate::spiel::{figur_params, Eingabe, Spiel, DT, KOPF};
-use crate::welt::{EBENE_AUTO, EBENE_LEUTE, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
+use crate::welt::EBENE_WELT;
 
 /// how the figure holds itself
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -161,9 +161,9 @@ impl Stand {
     }
 }
 
-/// the layers a figure on foot collides with
+/// the layers a figure on foot collides with (a transport's hold and ramp too)
 fn masse() -> u32 {
-    EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO | EBENE_PANZER
+    crate::panzer::IM_WEG
 }
 
 impl Spiel {

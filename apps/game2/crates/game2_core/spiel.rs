@@ -712,7 +712,8 @@ impl Spiel {
     /// what the camera turns about while it drives
     pub fn panzer_drehpunkt(&self) -> Vec3 {
         let (p, h) = self.panzer().map_or((self.figur.position, kamera::PANZER_DREHPUNKT), |p| (p.lage(&self.sim).pos, if p.flug.is_some() { kamera::LUFT_DREHPUNKT } else { kamera::PANZER_DREHPUNKT }));
-        p + Vec3::new(0.0, h, 0.0)
+        let laden = self.gefecht.as_ref().is_some_and(|g| g.im_laderaum(&self.sim));
+        p + Vec3::new(0.0, if laden { 2.85 } else { h }, 0.0)
     }
 
     /// the player's seat in it (None: not in it)
@@ -735,6 +736,14 @@ impl Spiel {
 
     /// (4c) their tick before the physics: what the player does in his seat, the crews, the shells
     fn panzer_tick(&mut self, e: &Eingabe) {
+        let mut eingabe = *e;
+        if self.modus == Modus::ImPanzer && e.kuppeln {
+            if let Some(i) = self.gefecht.as_ref().and_then(|g| g.ladewechsel(&self.sim)) {
+                self.benutzen(&format!("panzer:{i}"));
+                eingabe = Eingabe { bremse: true, ..Eingabe::default() };
+            }
+        }
+        let e = &eingabe;
         if e.wechsel != 0 {
             self.panzer_wechseln(e.wechsel.signum());
         }
@@ -760,7 +769,7 @@ impl Spiel {
         let neu = e.platz.and_then(|n| Platz::ALLE.get(n as usize).copied());
         let jet = drin && g.mein().is_some_and(|p| p.jet().is_some());
         let innen = neu.unwrap_or(alt) != Platz::Kommandant && alt != Platz::Kommandant || jet;
-        let b = Befehl {
+        let mut b = Befehl {
             vor: clamp(e.vor, -1.0, 1.0),
             seite: clamp(e.seite, -1.0, 1.0),
             bremse: e.bremse,
@@ -781,9 +790,29 @@ impl Spiel {
         if let Some(j) = g.panzer.get_mut(g.mein).filter(|_| jet).and_then(|p| p.flug.as_mut()).and_then(|f| f.jet.as_mut()) {
             j.abstand = self.kamera.distance;
         }
-        if let Some(p) = g.panzer.get_mut(g.mein).filter(|_| drin && e.auf) {
+        let belegt = drin && g.mein().is_some() && g.rampe_belegt(&self.sim, g.mein);
+        if belegt {
+            if e.auf || e.vor > 0.0 { g.ansage = Some("Laderampe freihalten und Fahrzeuge vollständig einparken."); }
+            b.auf = false;
+            b.vor = -1.0;
+            b.bremse = true;
+        }
+        if drin && g.im_laderaum(&self.sim) {
+            b.feuer = false;
+            b.halten = false;
+            b.mg = false;
+            if let Some(p) = g.mein() {
+                b.vor = clamp(b.vor, -3.2 / p.bau.w.zurueck.max(3.2), 3.2 / p.bau.w.vor.max(3.2));
+            }
+        }
+        if let Some(p) = g.panzer.get_mut(g.mein).filter(|_| drin && e.auf && !belegt) {
             // (a gun on a trailer goes into its place or out of it)
             if p.zug.is_some() { g.ansage = p.stellung_wechseln() } else { p.offen = !p.offen }
+        }
+        if !drin && e.auf && self.modus == Modus::ZuFuss {
+            if let Some(k) = g.am_heck(&self.sim, self.figur.position) {
+                g.panzer[k].offen = true;
+            }
         }
         if !drin && e.kuppeln && self.modus == Modus::ZuFuss {
             g.kuppeln_anhaenger(&mut self.sim, None, Some(self.figur.position));
@@ -862,8 +891,9 @@ impl Spiel {
             (self.kamera.min_distance, self.kamera.max_distance, self.kamera.distance) = (11.0, 48.0, kamera::ABSTAND_LUFT);
             (self.kamera.pitch_min, self.kamera.pitch_max) = (-1.35, 0.75);
         }
-        if self.panzer().is_some_and(|p| p.jet().is_some()) {
-            (self.kamera.min_distance, self.kamera.max_distance, self.kamera.distance) = (14.0, 70.0, kamera::ABSTAND_JET);
+        if let Some(j) = self.panzer().and_then(|p| p.bau.luft.as_ref()?.jet.as_ref()) {
+            let span = j.spitze.x;
+            (self.kamera.min_distance, self.kamera.max_distance, self.kamera.distance) = (14.0f64.max(1.7 * span), 70.0f64.max(5.0 * span), kamera::ABSTAND_JET.max(2.6 * span));
         }
         if let Some(g) = self.gefecht.as_mut() {
             let voll = !g.an;
@@ -901,7 +931,7 @@ impl Spiel {
         let von = if drin { i64::from(vor) } else { 0 };
         let neu = (0..n).map(|k| ((hier + von + k * i64::from(vor)) % n + n) % n).find(|&k| {
             let p = &g.panzer[k as usize];
-            !p.zerstoert() && (!g.an && g.seite == 0 || p.seite == seite)
+            !p.zerstoert() && (!g.an && g.seite == 0 || p.seite == seite) && g.zugang(&self.sim, k as usize)
         });
         let Some(k) = neu.filter(|&k| !drin || k != hier) else { return };
         if let Some(g) = self.gefecht.as_mut() {
@@ -925,9 +955,16 @@ impl Spiel {
             self.melde(if self.panzer().is_some_and(|p| p.flug.is_some()) { "Erst landen." } else { "Erst anhalten." }, Vec::new());
             return false;
         }
-        for (x, z) in [(2.45, 0.6), (-2.45, 0.6), (2.45, -1.6), (-2.45, -1.6), (0.0, -3.9), (0.0, 4.0)] {
+        // A transport is wider than all the usual stepping-off points. Get out beside a side door, clear of the gear.
+        let tueren = self.panzer().filter(|p| p.jet().is_some()).and_then(|p| p.bau.gelenke.iter().find(|g| g.name.starts_with("tuer ")))
+            .map(|g| [g.ort.x.abs() + 0.92, -g.ort.x.abs() - 0.92].map(|x| (x, g.ort.z - 1.36)));
+        let plaetze = [(2.45, 0.6), (-2.45, 0.6), (2.45, -1.6), (-2.45, -1.6), (0.0, -3.9), (0.0, 4.0)];
+        let im_deck = self.gefecht.as_ref().is_some_and(|g| g.im_laderaum(&self.sim));
+        let ende = self.panzer().map_or(0.0, |p| p.bau.halb.z + 0.85);
+        let hinter = im_deck.then_some([(0.0, -ende), (0.0, ende)]);
+        for (x, z) in tueren.into_iter().flatten().chain(hinter.into_iter().flatten()).chain(plaetze) {
             let p = l.transform_point(Vec3::new(x, 1.0, z));
-            let Some((_, hit)) = self.sim.world().ray_cast(p + Vec3::new(0.0, 1.5, 0.0), Vec3::new(0.0, -1.0, 0.0), 5.0, &Filter::mask(EBENE_WELT)) else { continue };
+            let Some((_, hit)) = self.sim.world().ray_cast(p + Vec3::new(0.0, 1.5, 0.0), Vec3::new(0.0, -1.0, 0.0), 5.0, &Filter::mask(EBENE_WELT | crate::welt::EBENE_DECK)) else { continue };
             let st = CharacterState::new(hit.point + Vec3::new(0.0, 0.01, 0.0));
             let mut im = Vec::new();
             self.sim.world().overlap(&self.ctl.capsule(false), &self.ctl.capsule_iso(&st), &Filter::mask(panzer::IM_WEG), &mut im);
@@ -1175,7 +1212,7 @@ impl Spiel {
         self.wagen.lenkrad += clamp(lenkung - self.wagen.lenkrad, -dreh, dreh);
         if let Some(g) = self.gefecht.as_mut() {
             let an = self.modus == Modus::ImPanzer;
-            g.nach_schritt(&self.sim, &mut self.dinge, an);
+            g.nach_schritt(&mut self.sim, &mut self.dinge, an);
             if let Some(p) = g.mein().filter(|_| an) {
                 // (a save while it drives puts the figure beside it)
                 let l = p.lage(&self.sim);
@@ -1254,7 +1291,7 @@ impl Spiel {
         }
         let wish = game::camera::walk_dir(self.kamera.yaw, clamp(e.vor, -1.0, 1.0), clamp(e.seite, -1.0, 1.0));
         let input = CharacterInput { wish, run: e.laufen, jump: e.springen && self.luft == 0, crouch: false };
-        let filter = Filter::mask(EBENE_WELT | EBENE_TUER | EBENE_LEUTE | EBENE_AUTO | EBENE_PANZER);
+        let filter = Filter::mask(panzer::IM_WEG);
         let (st, ev) = self.ctl.step(&self.figur, self.sim.world(), &filter, &input, DT);
         self.figur = st;
         self.luft = if st.grounded { 0 } else { self.luft + 1 };
@@ -1316,7 +1353,7 @@ impl Spiel {
         } else if aktion == "auto" {
             self.einsteigen();
         } else if let Some(n) = aktion.strip_prefix("panzer:").and_then(|n| n.parse::<usize>().ok()) {
-            if let Some(g) = self.gefecht.as_mut().filter(|g| n < g.panzer.len()) {
+            if let Some(g) = self.gefecht.as_mut().filter(|g| n < g.panzer.len() && g.zugang(&self.sim, n)) {
                 g.mein = n;
                 self.panzer_einsteigen();
             }
