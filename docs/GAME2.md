@@ -4342,6 +4342,7 @@ Sprengung); die Batterie der Stinger, die nach `BATTERIE` Sekunden leer wäre; e
 Klappvisiers im Modell und am Pad (dort gibt es kein Mausrad am Auge); eine Pose für das Liegen mit Rohr; Freund oder Feind für den Suchkopf (er schaltet auf jedes Luftfahrzeug auf); Täuschkörper der
 Hubschrauber (nur der Jet wirft welche, wie im Gefecht); Granaten anderer Art (nur Sprenggranaten) und die Panzerfaust gegen Bauten. Auf der Karte des
 Spielers erscheinen die Krater nicht (wie die der Fahrzeuge).
+
 ## Militär-Welle 2: die Waffe in den Händen (Stand 21.12.2026)
 
 Der Auftrag dieses Teils (`claude/mil2-posen`): Der Soldat hält jede der neun Waffen so, dass es aussieht wie ein Soldat mit dieser Waffe, und die
