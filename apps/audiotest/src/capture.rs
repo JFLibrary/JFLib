@@ -100,6 +100,29 @@ fn ring(t: &mut T) {
     let Ok(mut c) = open("tone", 48_000, 2) else { return };
     plat::sleep_ms(30);
     t.check(c.read(&mut buf[..7]) == 3 && c.read(&mut []) == 0, "capture: read gives whole frames");
+    // ... and only those are recorded: a full ring's room is no multiple of three (every channel hears the same)
+    let Ok(mut c) = open("tone", 48_000, 3) else { return };
+    plat::sleep_ms(1300);
+    let mut v = hear(&mut c, 20);
+    let lost = c.overruns();
+    v.extend(hear(&mut c, 100));
+    let whole = v.as_chunks::<3>().0.iter().all(|f| f[0].to_bits() == f[1].to_bits() && f[1].to_bits() == f[2].to_bits());
+    t.check(lost > 0 && whole && v.len() > 48_000, &format!("capture: three channels stay apart after {lost} lost frames ({} heard)", v.len() / 3));
+    // a new take begins from nothing: 60 ms of loud sound, then silence for long; paused and started in the silence
+    let loud = (0..48_000 * 4).map(|i| if i < 2880 { 0.9 } else { 0.0 }).collect();
+    let wav = audio::Sound::new(48_000, 1, loud).map(|s| s.to_wav());
+    let file = "mem://take.wav";
+    let Some(mut c) = wav.ok().filter(|w| plat::write_file(file, w)).and_then(|_| open(file, 16_000, 1).ok()) else {
+        t.check(false, "capture: a WAV file of the test's own");
+        return;
+    };
+    plat::sleep_ms(100);
+    let before = c.level();
+    c.pause();
+    c.clear();
+    c.start();
+    let v = hear(&mut c, 60);
+    t.check(before > 0.4 && c.level() == 0.0 && v.iter().all(|x| *x == 0.0), &format!("capture: nothing of the take before a pause is left in the next one (the meter: {before:.2}, then {:.2})", c.level()));
 }
 
 /// a WAV file is heard again and again: the app's chime has one 880 Hz tone at 22,050 Hz
@@ -149,6 +172,22 @@ pub fn server(t: &mut T) {
     c.clear();
     let level = heard(&mut c);
     t.check((level - 0.25).abs() < 0.01, &format!("capture-server: the tone again ({level:.3})"));
+    // paused and started again: now the server moves the stream to what the speakers play, which is louder than the tone
+    c.pause();
+    plat::sleep_ms(100);
+    c.start();
+    let (mut most, mut buf) = (0.0f32, [0.0f32; 4096]);
+    let lost = (0..300).any(|_| {
+        let n = c.read(&mut buf);
+        most = buf[..n].iter().fold(most, |m, x| m.max(x.abs()));
+        plat::sleep_ms(10);
+        c.state() == CaptureState::Lost
+    });
+    let n = c.read(&mut buf);
+    most = buf[..n].iter().fold(most, |m, x| m.max(x.abs()));
+    t.check(lost && most > 0.2 && most < 0.3, &format!("capture-server: moved to a monitor: lost, and nothing of the speakers is heard ({most:.3} at most)"));
+    t.check(c.device_changes() == 2, &format!("capture-server: ... which is no new microphone ({} changes)", c.device_changes()));
+    t.check(until(&|| c.state() == CaptureState::Running) && c.device_changes() == 3 && c.device() == "fake-mic", "capture-server: a microphone again");
     drop(c);
     for (what, e) in [("no access", AudioError::Denied), ("no source", AudioError::Unavailable), ("only a monitor", AudioError::Unavailable)] {
         let r = Capture::open(&speech).err();

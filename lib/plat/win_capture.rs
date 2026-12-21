@@ -16,7 +16,8 @@
 //                              the Sink (GetNextPacketSize / GetBuffer / ReleaseBuffer); pause: Stop and
 //                              Reset, the stream stays initialised but the microphone stands still
 //   default device             another one, or the old one gone: opened anew as an output stream is; none
-//                              at all: CaptureState::Lost, tried again every second
+//                              at all, or one that opens but does not start: CaptureState::Lost, tried again
+//                              (Running, and counted as a device change, once it does)
 //
 // The name is not shown: the system names the program (Settings, Privacy; the microphone in the
 // notification area).
@@ -181,7 +182,7 @@ fn run(mut sink: Sink, ctl: Arc<Ctl>) {
     audio_thread(&ctl, E_CAPTURE, role(&sink.core), |en, notify, audio_event| {
         match en.and_then(|en| Mic::open(en, &sink.core, audio_event).map(|m| (en, m))) {
             Ok((en, mic)) => {
-                sink.core.dev.store(D_RUNNING, Ordering::Release);
+                // (Running once it started, capture_loop)
                 ctl.result.store(0, Ordering::Release);
                 ctl.ready.post(1);
                 capture_loop(&mut sink, &ctl, notify, en, audio_event, mic);
@@ -197,6 +198,8 @@ fn run(mut sink: Sink, ctl: Arc<Ctl>) {
 fn capture_loop(sink: &mut Sink, ctl: &Ctl, notify: &Notify, en: usize, audio_event: isize, first: Mic) {
     let core = sink.core.clone();
     let mut mic = Some(first);
+    // (the first one is no change of the device)
+    let mut another = false;
     while !ctl.closing.load(Ordering::Acquire) {
         // a new default device, or the old one went away: open it (the ring stays)
         if notify.changed.swap(false, Ordering::AcqRel) || core.test_change.swap(false, Ordering::AcqRel) {
@@ -206,8 +209,7 @@ fn capture_loop(sink: &mut Sink, ctl: &Ctl, notify: &Notify, en: usize, audio_ev
             match Mic::open(en, &core, audio_event) {
                 Ok(m) => {
                     mic = Some(m);
-                    core.changes.fetch_add(1, Ordering::Relaxed);
-                    core.dev.store(D_RUNNING, Ordering::Release);
+                    another = true;
                 }
                 Err(hr) => {
                     // (refused in the settings while it ran: looked at again as well)
@@ -233,10 +235,14 @@ fn capture_loop(sink: &mut Sink, ctl: &Ctl, notify: &Notify, en: usize, audio_ev
         if !ok {
             // invalidated: the default device again, in a moment (one that opens but does not start would spin)
             mic = None;
+            core.dev.store(D_LOST, Ordering::Release);
             // SAFETY: our event.
             unsafe { WaitForMultipleObjects(1, &ctl.event, 0, 100) };
             continue;
         }
+        // (it records, or stands still because the app wants it to)
+        core.changes.fetch_add(core::mem::take(&mut another) as u32, Ordering::Relaxed);
+        core.dev.store(D_RUNNING, Ordering::Release);
         let handles = [audio_event, ctl.event];
         let ms = if m.running { 200 } else { INFINITE };
         // SAFETY: two valid event handles.

@@ -3,7 +3,7 @@
 one and never a real microphone: the server speaks the native protocol on a socket in a temporary folder and
 "records" a 440 Hz tone.  audiotest --test capture-server does the app's side (it refuses any other server):
 the stream's properties, the tone, cork and uncork, a source that moves, a stream that is killed and made
-anew, the refusals (access, no source, only a monitor).
+anew, one that is moved to a monitor (what the speakers play), the refusals (access, no source, only a monitor).
   python build_rs.py app audiotest --target linux
   python3 apps/audiotest/tests/pulse_capture.py [build/linux/audiotest]
 """
@@ -130,7 +130,7 @@ class Client:
             self.recording = not args[1]
             self.command(REPLY, tag)
             if self.corks == [True, False]:
-                threading.Thread(target=self.trouble, daemon=True).start()
+                threading.Thread(target=self.trouble if self.number == 0 else self.monitor, daemon=True).start()
         elif cmd == DELETE:
             self.recording = False
             self.command(REPLY, tag)
@@ -143,11 +143,11 @@ class Client:
             check(spec == (5, 1, 16000) and name is None and not corked, f"server: float32, 16 kHz, mono from the default source ({spec})")
             check(frag == 1280, f"server: blocks of 20 ms ({frag} bytes)")
             check(props.get("media.role") == "phone" and props.get("filter.want") == "echo-cancel", "server: speech for a call: the echo canceller is asked for")
-        elif self.number == 2:
-            return self.command(ERROR, tag, u32(ACCESS))
         elif self.number == 3:
-            return self.command(ERROR, tag, u32(NOENTITY))
+            return self.command(ERROR, tag, u32(ACCESS))
         elif self.number == 4:
+            return self.command(ERROR, tag, u32(NOENTITY))
+        elif self.number == 5:
             source = "speakers.monitor"
         spec = b"a" + struct.pack(">BBI", 5, 1, 16000)
         self.command(REPLY, tag, u32(7) + u32(1) + u32(1 << 20) + u32(1280) + spec + b"m\x01\x00" + u32(0) + text(source) + b"0" + b"U" + struct.pack(">Q", 5000))
@@ -175,6 +175,15 @@ class Client:
         self.recording = False
         self.command(KILLED, CONTROL, u32(7))
 
+    def monitor(self):
+        """the stream moves to a monitor, and what the speakers play follows at once"""
+        time.sleep(0.3)
+        self.recording = False
+        moved = u32(MOVED) + u32(CONTROL) + u32(7) + u32(2) + text("speakers.monitor") + b"0" + u32(1 << 20) + u32(1280) + b"U" + struct.pack(">Q", 5000)
+        loud = struct.pack("<320f", *([0.9] * 320))
+        with self.lock:
+            self.conn.sendall(b"".join(struct.pack(">5I", len(p), c, 0, 0, 0) + p for c, p in [(CONTROL, moved)] + [(7, loud)] * 8))
+
 
 def main():
     program = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "build/linux/audiotest")
@@ -196,7 +205,7 @@ def main():
         code = subprocess.run([program, "--test", "capture-server"], env={**env, "PULSE_SERVER": "unix:" + path}, timeout=60).returncode
     check(code == 0, "the app's side")
     check(clients[0].corks == [True, False], f"server: pause corks the stream, start uncorks it ({clients[0].corks})")
-    check(len(clients) == 5, f"server: {len(clients)} connections, one for each stream")
+    check(len(clients) == 6, f"server: {len(clients)} connections, one for each stream")
     print(f"pulse_capture: {failures} failure(s)")
     return failures
 

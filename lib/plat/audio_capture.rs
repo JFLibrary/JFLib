@@ -30,8 +30,13 @@
 //
 // Permissions: an app with a manifest needs `audio.input` (policy.rs, docs/PERMISSIONS.md); open
 // gives AudioError::Denied without it ("PERMDENY audio.input").  The system asks the user itself
-// where it does that (the browser, Android, macOS, iOS); its no is CaptureState::Denied, or AudioError::Denied from
-// open when the system had refused before (Android: without asking again).
+// where it does that (the browser, Android, macOS, iOS).  Where its no shows:
+//   browser       open gives Ok, the no is CaptureState::Denied a moment later, also one remembered from before
+//                 (and a page without https, which has no microphone)
+//   Android       while an activity is there open asks and gives Ok (Asking); the no is CaptureState::Denied, also
+//                 one Android remembers.  Without an activity (the app is in the background) AudioError::Denied
+//   macOS, iOS    not decided yet: Ok (Asking), then CaptureState::Denied; refused before: AudioError::Denied
+//   Windows, Linux  AudioError::Denied; Windows, switched off while it records: CaptureState::Denied
 //
 // Tests never open a microphone: with jfgui_AUDIO_DRYRUN=1 (or set_dry_run) a Capture hears
 // silence, and jfgui_AUDIO_INPUT names what it hears instead of the device, dry run or not:
@@ -58,8 +63,8 @@ pub enum CaptureState {
     Asking,
     Running,
     Paused,
-    /// the user or the system's settings refused the microphone (open a new Capture to try again; where the system
-    /// had refused it before, open itself gives AudioError::Denied)
+    /// the user or the system's settings refused the microphone (open a new Capture to try again).  Some systems say
+    /// so already in open, with AudioError::Denied: an app looks at both (audio_capture.rs, "Permissions")
     Denied,
     /// no microphone right now (it was unplugged); the capture goes on when one appears
     Lost,
@@ -102,6 +107,8 @@ pub(crate) struct InCore {
     pub(crate) voice: bool,
     ring: Ring,
     want: AtomicBool,
+    /// how often recording began (open, start)
+    takes: AtomicU32,
     pub(crate) dev: AtomicU8,
     captured: AtomicU64,
     lost: AtomicU64,
@@ -134,19 +141,30 @@ impl InCore {
 /// the platform side of a capture: takes the frames the device hands over
 pub(crate) struct Sink {
     pub(crate) core: Arc<InCore>,
+    /// the converter from the device's rate; it holds the last few samples of this take
     rs: Option<Resampler>,
     rs_rate: u32,
+    take: u32,
     buf: Vec<f32>,
     peak: f32,
 }
 
 impl Sink {
     fn new(core: Arc<InCore>) -> Sink {
-        Sink { core, rs: None, rs_rate: 0, buf: Vec::new(), peak: 0.0 }
+        Sink { core, rs: None, rs_rate: 0, take: 0, buf: Vec::new(), peak: 0.0 }
     }
 
     /// whole frames of the capture's channels at the device's rate (0: the capture's)
     pub(crate) fn push(&mut self, samples: &[f32], dev_rate: u32) {
+        if !self.core.want() {
+            return;
+        }
+        let take = self.core.takes.load(Ordering::Acquire);
+        if self.take != take {
+            // (after a pause: nothing of what was heard before it goes on, neither in the converter nor in the meter)
+            self.take = take;
+            (self.rs, self.rs_rate, self.peak) = (None, 0, 0.0);
+        }
         if dev_rate == 0 || dev_rate == self.core.rate {
             self.store(samples);
             return;
@@ -172,7 +190,9 @@ impl Sink {
             return;
         }
         let clean = |x: f32| if x.is_finite() { x.clamp(-1.0, 1.0) } else { 0.0 };
-        let taken = core.ring.push_with(frames * ch, |i| clean(samples[i])) / ch;
+        // (whole frames: the ring's room is a power of two, no multiple of 3, 5, 6 or 7 channels)
+        let room = (core.ring.capacity() - core.ring.len()) / ch;
+        let taken = core.ring.push_with(frames.min(room) * ch, |i| clean(samples[i])) / ch;
         core.captured.fetch_add(taken as u64, Ordering::Relaxed);
         core.lost.fetch_add((frames - taken) as u64, Ordering::Relaxed);
         // the meter: up at once, down to nothing within 300 ms
@@ -195,7 +215,8 @@ enum Source {
 }
 
 impl Capture {
-    /// record from the system's default microphone
+    /// record from the system's default microphone.  Ok does not mean that the user allowed it: where the system asks,
+    /// the answer comes later, in state() (CaptureState::Asking, Denied)
     pub fn open(cfg: &CaptureConfig) -> Result<Capture, AudioError> {
         if !(8000..=192_000).contains(&cfg.rate) || !(1..=8).contains(&cfg.channels) {
             return Err(AudioError::Invalid);
@@ -210,6 +231,7 @@ impl Capture {
             voice: cfg.voice,
             ring: Ring::new((cfg.rate / 2) as usize * cfg.channels as usize),
             want: AtomicBool::new(true),
+            takes: AtomicU32::new(0),
             dev: AtomicU8::new(D_STARTING),
             captured: AtomicU64::new(0),
             lost: AtomicU64::new(0),
@@ -261,7 +283,9 @@ impl Capture {
 
     /// record again after pause() (from the time of the call on)
     pub fn start(&self) {
-        if !self.core.want.swap(true, Ordering::AcqRel) {
+        if !self.core.want() {
+            self.core.takes.fetch_add(1, Ordering::AcqRel);
+            self.core.want.store(true, Ordering::Release);
             if let Source::Fake(f) = &self.src {
                 f.lock().restart();
             }
@@ -336,12 +360,17 @@ impl Capture {
         }
     }
 
-    // the sides that have no thread of their own: the fake's clock, Android's question to the user
+    // the sides that have no thread of their own: the fake's clock; Android's question to the user, and its stream that
+    // could not be opened (android_capture.rs tries again, once a second)
     fn look(&self) {
         match &self.src {
             Source::Fake(f) => f.lock().run(),
-            Source::Device(Some(d)) if self.core.dev.load(Ordering::Acquire) == D_ASKING => input::kick(d),
-            Source::Device(_) => {}
+            Source::Device(Some(d)) => match self.core.dev.load(Ordering::Acquire) {
+                D_ASKING => input::kick(d),
+                D_LOST if cfg!(target_os = "android") => input::kick(d),
+                _ => {}
+            },
+            Source::Device(None) => {}
         }
     }
 }

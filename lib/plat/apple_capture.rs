@@ -16,7 +16,8 @@
 //   the thread                 as a stream's: kicks, a new default input device (macOS), a unit that stopped calling
 //                              back; pause stops the unit, and the system's sign for the microphone goes out
 //   iOS                        the app's audio session in the category PlayAndRecord while a capture is open
-//                              (session::RECORDING), Ambient again after it
+//                              (session::RECORDING: the open captures are counted and the category is set under
+//                              one lock), Ambient again after the last one
 
 use alloc::vec::Vec;
 use core::ffi::CStr;
@@ -172,10 +173,6 @@ unsafe extern "C" {
     static AVAudioSessionCategoryPlayAndRecord: Id;
 }
 
-/// the open captures
-#[cfg(not(target_os = "macos"))]
-static OPEN: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
-
 // the category for a capture: playing goes on, through the loudspeaker rather than the earpiece, mixed with
 // other apps' sound
 #[cfg(not(target_os = "macos"))]
@@ -283,8 +280,9 @@ fn run(sink: Sink, ctl: Arc<Ctl>) {
     #[cfg(target_os = "macos")]
     INPUT.register(&ctl);
     #[cfg(not(target_os = "macos"))]
-    if OPEN.fetch_add(1, Ordering::AcqRel) == 0 {
-        *session::RECORDING.lock() = Some(recording_category);
+    {
+        let mut r = session::RECORDING.lock();
+        *r = (r.0 + 1, Some(recording_category));
     }
     let answer = |r: i32| {
         ctl.result.store(r, Ordering::Release);
@@ -320,9 +318,18 @@ fn run(sink: Sink, ctl: Arc<Ctl>) {
     #[cfg(target_os = "macos")]
     INPUT.unregister(&ctl);
     #[cfg(not(target_os = "macos"))]
-    if OPEN.fetch_sub(1, Ordering::AcqRel) == 1 {
-        *session::RECORDING.lock() = None;
-        session::start(core.dev_ms); // (what plays goes on in Ambient)
+    {
+        let mut r = session::RECORDING.lock();
+        r.0 -= 1;
+        let last = r.0 == 0;
+        if last {
+            r.1 = None;
+        }
+        drop(r);
+        if last {
+            // (what plays goes on in Ambient; a capture that opened meanwhile has its category again)
+            session::start(core.dev_ms);
+        }
     }
     // SAFETY: every unit is gone (capture_loop drops its own): no callback uses the box any more.
     drop(unsafe { Box::from_raw(hear) });
@@ -332,7 +339,8 @@ fn capture_loop(ctl: &Ctl, core: &InCore, hear: *mut Hear, mut unit: Option<Unit
     #[cfg(target_os = "macos")]
     let mut seen = INPUT.epoch();
     let (mut calls, mut quiet_since) = (0u64, 0u64);
-    let mut had = unit.is_some();
+    // (a unit after the first one that ran is another device's)
+    let (mut had, mut another) = (unit.is_some(), false);
     while !ctl.closing.load(Ordering::Acquire) {
         #[cfg(target_os = "macos")]
         if core::mem::replace(&mut seen, INPUT.epoch()) != seen {
@@ -345,7 +353,7 @@ fn capture_loop(ctl: &Ctl, core: &InCore, hear: *mut Hear, mut unit: Option<Unit
             match open_unit(hear, core) {
                 Ok(u) => {
                     unit = Some(u);
-                    core.changes.fetch_add(core::mem::replace(&mut had, true) as u32, Ordering::Relaxed);
+                    another = core::mem::replace(&mut had, true);
                 }
                 Err(_) => {
                     core.dev.store(D_LOST, Ordering::Release);
@@ -354,7 +362,6 @@ fn capture_loop(ctl: &Ctl, core: &InCore, hear: *mut Hear, mut unit: Option<Unit
             }
             continue;
         };
-        core.dev.store(D_RUNNING, Ordering::Release);
         let now = crate::time_us();
         let mut failed = false;
         if core.want() && !u.running {
@@ -372,9 +379,13 @@ fn capture_loop(ctl: &Ctl, core: &InCore, hear: *mut Hear, mut unit: Option<Unit
         }
         if failed {
             unit = None;
+            core.dev.store(D_LOST, Ordering::Release);
             ctl.sem.wait(100); // (a unit that opens but does not start would spin)
             continue;
         }
+        // (it records, or stands still because the app wants it to)
+        core.changes.fetch_add(core::mem::take(&mut another) as u32, Ordering::Relaxed);
+        core.dev.store(D_RUNNING, Ordering::Release);
         ctl.sem.wait(if u.running { 500 } else { 1000 });
     }
 }

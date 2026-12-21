@@ -66,8 +66,13 @@ static aaudio_result_t audio_make(struct jf_audio *a) {
     int32_t burst = AAudioStream_getFramesPerBurst(s);
     int32_t want = a->buffer > 2 * burst ? a->buffer : 2 * burst;
     if (!a->recorded) AAudioStream_setBufferSizeInFrames(s, want);
+    if (a->playing) r = AAudioStream_requestStart(s);
+    if (r != AAUDIO_OK && a->recorded) {
+        /* (a microphone that opens but does not start hears nothing: none, so it is tried again) */
+        AAudioStream_close(s);
+        return r;
+    }
     a->stream = s;
-    if (a->playing) AAudioStream_requestStart(s);
     return AAUDIO_OK;
 }
 
@@ -116,9 +121,8 @@ static void audio_error(AAudioStream *s, void *user, aaudio_result_t error) {
     pthread_attr_destroy(&attr);
 }
 
-/* a, filled in and started -> its handle, or 0 */
+/* a, filled in -> its handle, or 0 */
 static uintptr_t audio_open(struct jf_audio *a) {
-    a->playing = 1;
     a->refs = 1;
     pthread_mutex_init(&a->lock, NULL);
     pthread_mutex_lock(&a->lock);
@@ -140,12 +144,14 @@ uintptr_t jfgui_host_audio_open(void *feed, int32_t rate, int32_t channels, int3
     a->rate = rate;
     a->channels = channels;
     a->buffer = buffer_frames;
+    a->playing = 1;
     return audio_open(a);
 }
 
-/* a started input (the app holds RECORD_AUDIO) handing its frames to recorded -> its handle, or 0 */
+/* an input (the app holds RECORD_AUDIO) handing its frames to recorded -> its handle, or 0; start 0: it stands still
+ * until OP_START, the microphone is not in use */
 uintptr_t jfgui_host_audio_capture(void *sink, void (*recorded)(void *, const float *, int32_t, int32_t), int32_t rate,
-                                   int32_t channels, int32_t voice) {
+                                   int32_t channels, int32_t voice, int32_t start) {
     struct jf_audio *a = calloc(1, sizeof *a);
     if (!a) return 0;
     a->feed = sink;
@@ -153,6 +159,7 @@ uintptr_t jfgui_host_audio_capture(void *sink, void (*recorded)(void *, const fl
     a->rate = rate;
     a->channels = channels;
     a->voice = voice;
+    a->playing = start != 0;
     return audio_open(a);
 }
 

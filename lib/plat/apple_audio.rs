@@ -269,7 +269,8 @@ mod hal {
 #[cfg(not(target_os = "macos"))]
 mod session {
     use alloc::string::String;
-    use rt::sync::SpinLock;
+
+    use crate::sync::Mutex;
 
     use crate::apple::objc::{Id, NIL, class, msg, objc_autoreleasePoolPop, objc_autoreleasePoolPush, string_of};
 
@@ -278,8 +279,9 @@ mod session {
         static AVAudioSessionCategoryAmbient: Id;
     }
 
-    /// while the app records: sets the category that allows it (apple_capture.rs) in place of Ambient
-    pub static RECORDING: SpinLock<Option<fn(Id)>> = SpinLock::new(None);
+    /// the open captures, and while there are any: what sets the category that allows them (apple_capture.rs) in place
+    /// of Ambient.  start holds the lock until the category is set: the session is never left with the one of before
+    pub static RECORDING: Mutex<(u32, Option<fn(Id)>)> = Mutex::new((0, None));
 
     /// the app's session: category Ambient (it mixes with other apps' sound and follows the silent switch, as a
     /// game's and an app's sounds should), an IO buffer of ms, active -> the output's name ("" none)
@@ -292,8 +294,8 @@ mod session {
             let mut name = None;
             if !s.is_null() {
                 let mut err: Id = NIL;
-                let recording = *RECORDING.lock();
-                match recording {
+                let recording = RECORDING.lock();
+                match recording.1 {
                     Some(set) => set(s),
                     None => {
                         let _: bool = msg!(s, c"setCategory:error:", AVAudioSessionCategoryAmbient => Id, &mut err => *mut Id; bool);
@@ -306,6 +308,7 @@ mod session {
                     let first: Id = if outs.is_null() { NIL } else { msg!(outs, c"firstObject"; Id) };
                     name = Some(if first.is_null() { String::new() } else { string_of(msg!(first, c"portName"; Id)) });
                 }
+                drop(recording);
             }
             objc_autoreleasePoolPop(pool);
             name

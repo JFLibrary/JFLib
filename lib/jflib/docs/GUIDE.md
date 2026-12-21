@@ -5688,7 +5688,7 @@ use plat::audio::{Capture, CaptureConfig, CaptureState};
 // the default microphone, 16 kHz mono, as speech for a call
 let mut mic = Capture::open(&CaptureConfig { voice: true, ..CaptureConfig::new(16_000, 1) })?;
 // each frame or timer:
-if mic.state() == CaptureState::Denied { /* the user said no: show how to allow it */ }
+if mic.state() == CaptureState::Denied { /* the user said no (open may say it too): show how to allow it */ }
 let mut buf = [0.0f32; 1600];
 let n = mic.read(&mut buf);                       // whole frames, 0: nothing yet; never blocks
 show_level(mic.level());                          // a meter: 0 ..= 1
@@ -5710,7 +5710,12 @@ drop(mic);                                        // closes it
   `PERMDENY audio.input`. Then the system may ask: the browser, Android, macOS and iOS do, at the
   first capture. `state()` is `Asking` until the user answers and `Denied` after a no; a new
   `Capture` tries again (the system may remember the answer and not ask twice). Windows has no
-  question but a switch ("Microphone access" in its settings): off is `Denied` too.
+  question but a switch ("Microphone access" in its settings).
+* **A no comes in two places**, and an app looks at both: `state()` is `Denied` some time after `open`
+  gave `Ok` in the browser (always, also for a remembered no and on a page without https), on
+  Android while the app has an activity, and on macOS and iOS after the question; `open` itself
+  gives `AudioError::Denied` on macOS and iOS when the user had refused before, on Android without an
+  activity, on Windows and Linux.
 * **States**: `Starting`, `Asking`, `Running`, `Paused`, `Denied`, `Lost` (no microphone right now;
   the capture goes on when one appears). No microphone or service when it opens:
   `AudioError::Unavailable`; `capture_available()` asks beforehand, without opening anything and
@@ -5737,9 +5742,11 @@ drop(mic);                                        // closes it
 
 Tests: `audiotest --test capture` (fake inputs: the tone at three rates, the ring, pause, the meter,
 the states), `tests/audio_capture_web.mjs` (Chromium's fake device through the real host: the question
-granted and refused, the tone, the closed track; `--engines=firefox` is written but has not run yet), `plattest --test policy` /
+granted and refused, the tone, the closed track; `--engines=firefox` is written but has not run yet),
+`tests/audio_input_pieces.mjs` (the page's side of the samples without a browser), `plattest --test policy` /
 `permask` (refused, asked), `tests/pulse_capture.py` (Linux: the record stream against a PulseAudio
-server the script makes up: the tone, cork, a source that moves, a killed stream, the refusals).
+server the script makes up: the tone, cork, a source that moves, also to a monitor, a killed stream, the
+refusals).
 **No platform's capture has been heard with a real microphone yet; on Windows, Android, macOS and iOS
 it has only been built.**
 
@@ -5759,6 +5766,7 @@ let own = !chat.message(&data, now_ns);          // not the voice chat's: the ap
 chat.record(&microphone);                        // 16 kHz, mono (Capture at voice::RATE)
 while let Some(m) = chat.take_out() { /* m.reliable ? send_reliable(&m.data) : send(&m.data) */ }
 chat.play(&mut loudspeakers);                    // 16 kHz, left and right (Stream at voice::RATE)
+while chat.poll(now_ns).is_some() {}             // who began or ended to speak, the server's word: events to use or drop
 for s in chat.speakers() { /* s.peer, s.speaking, s.level: the list in the window */ }
 
 // the server: who is in which room; the rules who hears whom are a trait (Everyone: all of the room)

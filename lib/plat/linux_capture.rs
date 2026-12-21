@@ -115,9 +115,10 @@ impl RStream {
         self.corked = on;
     }
 
-    /// what the server sent: sound into the sink, the stream's fate
+    /// what the server sent: sound into the sink, the stream's fate (gone: what follows is not from a microphone)
     fn take(&mut self, sink: &mut Sink, buf: &mut Vec<f32>) {
-        while let Some(pk) = if self.conn.pending.is_empty() { self.conn.read(0) } else { Some(self.conn.pending.remove(0)) } {
+        while !self.gone
+            && let Some(pk) = if self.conn.pending.is_empty() { self.conn.read(0) } else { Some(self.conn.pending.remove(0)) } {
             if pk.channel == self.channel {
                 buf.clear();
                 buf.extend(pk.data.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])));
@@ -137,7 +138,7 @@ impl RStream {
             let dev = r.str().flatten().unwrap_or_default();
             let _ = (r.bool(), r.u32(), r.u32());
             self.device(&sink.core, &dev, r.usec());
-            sink.core.changes.fetch_add(1, Ordering::Relaxed);
+            sink.core.changes.fetch_add(!self.gone as u32, Ordering::Relaxed);
         }
     }
 }

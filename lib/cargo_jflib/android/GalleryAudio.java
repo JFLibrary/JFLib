@@ -4,8 +4,9 @@
  * volume and mute) and answers one byte, 1 played / 0 not.
  *
  * The microphone's permission for plat::audio::Capture (android_capture.rs; its stream runs on AAudio
- * too): CALL_MICROPHONE, u32 1 ask / 0 look -> u32 ASKING, GRANTED or REFUSED.  Asking shows Android's
- * question for RECORD_AUDIO; the answer comes to GalleryActivity.onRequestPermissionsResult. */
+ * too): CALL_MICROPHONE, u32 1 ask / 0 look -> u32 ASKING, GRANTED or REFUSED, from any thread.  Asking
+ * shows Android's question for RECORD_AUDIO, on the UI thread; the answer comes to
+ * GalleryActivity.onRequestPermissionsResult. */
 package org.jflib.gallery;
 
 import android.Manifest;
@@ -43,7 +44,7 @@ final class GalleryAudio {
         return new byte[] {(byte) (ok ? 1 : 0)};
     }
 
-    static byte[] microphone(Activity activity, Context app, byte[] in) {
+    static synchronized byte[] microphone(Activity activity, Context app, byte[] in) {
         boolean ask = in != null && in.length >= 4 && in[0] == 1;
         int answer = REFUSED;
         if (app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) answer = GRANTED;
@@ -51,16 +52,28 @@ final class GalleryAudio {
         else if (ask && activity != null) {
             // no dialog for a permission that is not in the manifest: the answer comes at once, denied
             asking = true;
-            activity.requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, PERMISSION_CODE);
+            main.post(() -> question(activity));
             answer = ASKING;
         }
         return new byte[] {(byte) answer, 0, 0, 0};
     }
 
+    private static void question(Activity activity) {
+        try {
+            if (!activity.isDestroyed()) {
+                activity.requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, PERMISSION_CODE);
+                return;
+            }
+        } catch (RuntimeException e) {
+            Log.i("jfgui", "microphone: " + e);
+        }
+        permissions(PERMISSION_CODE); // nobody will answer
+    }
+
     /** GalleryActivity.onRequestPermissionsResult -> true when it was ours. */
     static boolean permissions(int code) {
         if (code != PERMISSION_CODE) return false;
-        asking = false;
+        synchronized (GalleryAudio.class) { asking = false; }
         GalleryActivity.nativeEvent(GallerySystem.E_WAKE, 0, 0, 0, 0, 0);
         return true;
     }
