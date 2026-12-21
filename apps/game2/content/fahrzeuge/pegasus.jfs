@@ -12,20 +12,21 @@ let fl = import("pegasus_fluegel.jfs")
 let tw = import("pegasus_triebwerk.jfs")
 let fw = import("pegasus_fahrwerk.jfs")
 let tu = import("pegasus_tuer.jfs")
+let ka = import("pegasus_kabine.jfs")
 
 mat.all()
 fm.all()
 pm.all()
 em.all()
 
-fn rumpf() { return lw.teile(ze.zellenteile() + fl.fluegelteile() + fl.leitwerkteile() + tw.teile(), "rumpf") }
+fn rumpf() { return lw.teile(ze.zellenteile() + fl.fluegelteile() + fl.leitwerkteile() + tw.teile() + ka.kabinenteile(), "rumpf") }
 fn gelenk(name) {
   if name == "tuer vorn" { return tu.tuer() }
   if name == "treppe" { return tu.treppe() }
   if name.starts_with("propeller") { return tw.gelenk(name) }
   return name.starts_with("bein") || name.starts_with("rad") || name.starts_with("klappe") ? fw.gelenk(name) : fl.gelenk(name)
 }
-let T = {rumpf: rumpf, gelenk: gelenk}
+let T = {rumpf: rumpf, gelenk: gelenk, wrack: import("pegasus_wrack.jfs").wrack}
 // (das Spiel stellt Beine und Klappen nacheinander: jet.rs)
 let f = float(params.get("fahrwerk", 1))
 let stufe = fn(a, b, x) { let u = math.clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u) }
@@ -53,6 +54,16 @@ kam("fahrwerk", [5.6, 0.9, 3.2], [1.5, 1.0, -0.9], 42)
 kam("bugfahrwerk", [2.6, 0.7, 15.4], [0.0, 0.9, 12.6], 46)
 kam("bauch", [3.4, 0.25, 6.6], [0.2, 1.2, 1.6], 60)
 kam("fluegel", [16.5, 5.5, 5.5], [7.0, 1.6, -2.6], 46)
+kam("pilot", M.PILOT, [M.PILOT[0], M.PILOT[1] - 1.0, M.PILOT[2] + 6], 72)
+kam("cockpit", [0.0, 3.45, 10.95], [0.0, 2.55, 13.2], 74)
+kam("eingang", [0.75, 3.35, 9.70], [-0.7, 2.55, 10.4], 78)
+kam("gang", [0.36, 3.42, 9.2], [0.15, 2.85, 3.0], 70)
+kam("gang2", [0.42, 3.40, 4.9], [-0.3, 2.8, 8.4], 74)
+kam("pult", [-0.38, 3.04, 7.3], [-1.4, 2.88, 7.3], 78)
+kam("leitung", [-0.35, 3.35, -0.75], [0.75, 2.75, 1.3], 74)
+kam("leiter", [0.58, 3.04, -0.22], [0.58, 2.80, 1.3], 74)
+kam("ruhe", [-0.15, 3.40, -0.70], [0.2, 2.5, -3.2], 80)
+kam("zurueck", [-0.2, 3.40, 1.4], [0.1, 2.75, 5.5], 78)
 // (eine freie Kamera: --param ax=.. ay=.. az=.. zx=.. zy=.. zz=.. [fov=..])
 if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
 model.budget(420000)

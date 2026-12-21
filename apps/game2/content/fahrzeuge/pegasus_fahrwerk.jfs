@@ -64,8 +64,8 @@ fn bein_haupt() {
   return t
 }
 fn _paar(l, x) { return [teil(geom.merge(t.m.move(x, 0, 0), t.m.rotate_y(180).move(-x, 0, 0)), t.mat, t.name) for t in l] }
-fn rad_bug() { return _paar(lw.rad(M.ROLLE_R_B, 0.150, 0.128, G, W, BL, 16), 0.118) }
-fn rad_haupt() { return _paar(lw.rad(M.ROLLE_R, M.REIFEN, 0.215, G, W, BL, 20), 0.172) }
+fn rad_bug() { return _paar(lw.rad(M.ROLLE_R_B, 0.150, 0.128, G, W, BL, 12), 0.118) }
+fn rad_haupt() { return _paar(lw.rad(M.ROLLE_R, M.REIFEN, 0.215, G, W, BL, 16), 0.172) }
 
 /// eine Klappe des Bugschachts (links): die Haut hat die Form des Rumpfs, innen ein Rahmen; gebaut geschlossen, dann aufgeklappt
 fn klappe_bug(name, za, ze_) {

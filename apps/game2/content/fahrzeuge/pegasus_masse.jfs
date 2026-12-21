@@ -23,11 +23,34 @@ let AUS = 0.15
 let EIN = 0.17
 
 // ---- die Augen: der Pilot links; der zweite Platz ist der am ersten Pult
-let PILOT = [0.500, 3.050, 12.180]
-let SCHUETZE = [-0.360, 2.930, 7.200]
+let PILOT = [0.500, 3.100, 12.180]
+let SCHUETZE = [-0.380, 3.030, 7.300]
 let OPTIK = [0.0, 1.700, 14.200]
 // die Hüften, wer dort sitzt: zwei Piloten, vier an den Pulten, die Leitung, einer in der Ruheecke
-let INSASSEN = [[0.500, 2.330, 11.960, 0], [-0.500, 2.330, 11.960, 0]]
+let INSASSEN = [[0.500, 2.380, 11.960, 0], [-0.500, 2.380, 11.960, 0], [-0.330, 2.320, 7.300, -90], [-0.330, 2.320, 5.900, -90], [0.330, 2.320, 4.200, 90], [0.330, 2.320, 2.800, 90], [0.580, 2.320, -0.250, 0], [0.660, 2.290, -3.020, 0]]
+
+// ---- die Pulte: wo die Hüfte ist und wohin sie schaut (Grad), das Auge über ihr, welche Schirme
+let PULTE = [
+  {sitz: [-0.330, 2.320, 7.300, -90], art: "pult"},
+  {sitz: [-0.330, 2.320, 5.900, -90], art: "pult"},
+  {sitz: [0.330, 2.320, 4.200, 90], art: "pult"},
+  {sitz: [0.330, 2.320, 2.800, 90], art: "pult"},
+  {sitz: [0.580, 2.320, -0.250, 0], art: "leitung"},
+]
+let PULT_AUGE = [0.0, 0.720, 0.030]
+// die Schirme im Bezug des Sitzes (vorn +z): die Mitte, Gier und Neigung in Grad, Breite und Höhe des Bilds; der erste ist der große mit der Karte
+let SCHIRME_PULT = [
+  [0.0, 0.565, 0.640, 0, 8, 0.560, 0.350],
+  [0.462, 0.555, 0.565, 25, 8, 0.320, 0.330],
+  [-0.462, 0.555, 0.565, -25, 8, 0.320, 0.330],
+  [0.216, 0.960, 0.485, 0, -20, 0.400, 0.225],
+  [-0.216, 0.960, 0.485, 0, -20, 0.400, 0.225],
+]
+let SCHIRME_LEITUNG = [
+  [-0.010, 0.680, 1.520, 0, 0, 0.800, 0.500],
+  [0.225, 0.370, 0.660, 12, 14, 0.360, 0.225],
+  [-0.225, 0.370, 0.660, -12, 14, 0.360, 0.225],
+]
 
 // ---- keine Waffe
 let TURM_X = 0

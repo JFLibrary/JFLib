@@ -97,11 +97,11 @@ let SCHEIBEN = [
   [[13.460, 12.520, 9.5, 13.2], [13.180, 12.600, 10.35, 12.85], 0.10, 0.45],
   [[12.520, 11.460, 9.5, 13.2], [12.440, 11.780, 10.45, 12.80], 0.09, 0.42],
 ]
-fn _verzogen(F, q, sz = 99.0, st = 1.0, d = 0.010) {
+fn verzogen(F, q, sz = 99.0, st = 1.0, d = 0.010) {
   let m = haut(F, q[1] - 0.002, q[2] + 0.002, q[3] + 0.006, q[4] - 0.006, d, 0.0, sz, st, 40)
   return teil(q[5] == "m" ? m : zwei(m), q[6], q[0])
 }
-fn bleche(ohne = []) { return [_verzogen(R, q) for q in BLECHE if !ohne.contains(q[0])] }
+fn bleche(ohne = []) { return [verzogen(R, q) for q in BLECHE if !ohne.contains(q[0])] }
 /// die Seiten des Bugs unter den Scheiben bis an die Klappen des Bugrads
 fn bugseiten() {
   let a = fn(z) { return t_bei_x(R, z, 0.254) }
@@ -168,18 +168,14 @@ fn fugen() {
   feld(13.92, 13.60, 6.6, 8.6)
   feld(13.30, 12.80, 4.2, 5.8)
   feld(11.95, 11.55, 6.4, 8.4)
-  feld(11.30, 10.85, 7.2, 9.4)
-  feld(7.90, 7.30, 3.0, 4.6)
   feld(-3.80, -4.60, 5.2, 7.6)
-  feld(-5.00, -5.90, 3.0, 5.4)
-  feld(-8.00, -8.90, 3.4, 6.6)
   feld(-9.30, -10.20, 5.0, 8.0)
   return teil(geom.merge(l), FUGE, "fugen")
 }
 fn nieten() {
   let l = []
-  for z in [11.46, 9.50, 7.10, 4.50, 2.00, -3.60, -4.80, -7.60] { for d in (z == 9.50 || z == -3.60 ? [-0.045] : z == 2.00 ? [0.045] : [0.045, -0.045]) { l.push(zwei(fo.nieten(R, [z + d, 6.4], [z + d, 17.6], 0.40))) } }
-  for q in [[11.40, 10.76, 13.3], [9.44, 7.16, 12.5], [7.04, 4.56, 12.5], [4.44, 2.06, 12.5], [1.94, -3.54, 11.7], [-3.66, -4.74, 9.1], [-4.86, -7.54, 9.1]] { l.push(zwei(fo.nieten(R, [q[0], q[2]], [q[1], q[2]], 0.44))) }
+  for z in [11.46, 9.50, 7.10, 4.50, 2.00, -3.60, -4.80, -7.60] { for d in (z == 9.50 || z == 11.46 || z == -3.60 ? [-0.045] : z == 2.00 ? [0.045] : [0.045, -0.045]) { l.push(zwei(fo.nieten(R, [z + d, 6.4], [z + d, 17.6], 0.90))) } }
+  for q in [[11.40, 10.76, 13.3], [9.44, 7.16, 12.5], [7.04, 4.56, 12.5], [4.44, 2.06, 12.5], [1.94, -3.54, 11.7], [-3.66, -4.74, 9.1], [-4.86, -7.54, 9.1]] { l.push(zwei(fo.nieten(R, [q[0], q[2]], [q[1], q[2]], 1.20))) }
   return teil(geom.merge(l), L, "nieten")
 }
 
@@ -199,11 +195,11 @@ fn bauch() {
   let r = RADORT[2]
   let w = RADORT[3]
   let ende = 0.5199
-  l.push(zwei(blech_frei(B, -0.362, c + r, null, kante, 0.012, 0.0, 9)))
-  l.push(zwei(blech_frei(B, c - r, -1.478, null, kante, 0.012, 0.0, 9)))
-  l.push(zwei(blech_frei(B, c + ende, c - ende, null, innen, 0.012, 0.0, 5, 0.058)))
-  l.push(zwei(blech_frei(B, c + ende, c + w, aussen, kante, 0.012, 0.0, 5, 0.030)))
-  l.push(zwei(blech_frei(B, c - w, c - ende, aussen, kante, 0.012, 0.0, 5, 0.030)))
+  l.push(zwei(blech_frei(B, -0.362, c + r, null, kante, 0.012, 0.0, 7)))
+  l.push(zwei(blech_frei(B, c - r, -1.478, null, kante, 0.012, 0.0, 7)))
+  l.push(zwei(blech_frei(B, c + ende, c - ende, null, innen, 0.012, 0.0, 4, 0.080)))
+  l.push(zwei(blech_frei(B, c + ende, c + w, aussen, kante, 0.012, 0.0, 3, 0.040)))
+  l.push(zwei(blech_frei(B, c - w, c - ende, aussen, kante, 0.012, 0.0, 3, 0.040)))
   l.push(zwei(haut(B, -0.362, c + w, 7.4, 12.8, 0.012, 0.0, 99.0, 1.0, 40)))
   l.push(zwei(haut(B, c + w, c - w, 9.2, 12.8, 0.012, 0.0, 99.0, 1.0, 40)))
   l.push(zwei(haut(B, c - w, -1.478, 7.4, 12.8, 0.012, 0.0, 99.0, 1.0, 40)))
@@ -255,7 +251,7 @@ fn empfaenger() {
   let l = []
   for q in [[9.300, 7.900], [7.900, 5.800], [5.800, 2.900], [2.900, 0.300]] { l.push(haut(W, q[0] - 0.002, q[1] + 0.002, -10.5, 10.5, 0.010, 0.0, 99.0, 1.0, 40)) }
   t.push(teil(geom.merge(l), RADOM, "wanne"))
-  let wu = fo.aufsatz(R, 9.350, 2.250, 5.60, 11.20, 0.190, 1.90, 2.20, 2.4, 18, 10)
+  let wu = fo.aufsatz(R, 9.350, 2.250, 5.60, 11.20, 0.190, 1.90, 2.20, 2.4, 14, 8)
   t.push(teil(zwei(wu), RADOM, "wuelste"))
   t.push(teil(fo.aufsatz(R, 2.500, -0.900, 15.40, 20.60, 0.250, 0.90, 1.40, 1.9, 14, 10), RADOM, "buckel"))
   // hinten am Rumpf zwei kleinere, unter den Triebwerken
@@ -267,18 +263,18 @@ fn empfaenger() {
   t.push(teil(geom.merge(f), FUGE, "wanne fugen"))
   // die Schrauben am Rand der Wülste
   let s = []
-  for q in [5.45, 11.35] { s.push(zwei(fo.nieten(R, [8.6, q], [3.0, q], 0.40, 0.010, 0.004))) }
+  for q in [5.45, 11.35] { s.push(zwei(fo.nieten(R, [8.6, q], [3.0, q], 0.75, 0.011, 0.004))) }
   t.push(teil(geom.merge(s), STAHL, "wulst schrauben"))
   return t
 }
-fn _blatt(h, l, d = 0.030, pfeil = 0.35) { return lw.fluegel([[[0, -0.020, l / 2], [0, -0.020, -l / 2], d, [1, 0, 0]], [[0, h, l / 2 - h * pfeil - l * 0.18], [0, h, -l / 2 - h * pfeil * 0.55], d * 0.6, [1, 0, 0]]], 5) }
+fn blatt(h, l, d = 0.030, pfeil = 0.35) { return lw.fluegel([[[0, -0.020, l / 2], [0, -0.020, -l / 2], d, [1, 0, 0]], [[0, h, l / 2 - h * pfeil - l * 0.18], [0, h, -l / 2 - h * pfeil * 0.55], d * 0.6, [1, 0, 0]]], 5) }
 fn antennen() {
   let l = []
-  let oben = fn(z, h, b, x = 0.0) { let q = lw.punkt(R, z, 18.0); l.push(_blatt(h, b).move(x, q.y, z)) }
-  let unten = fn(F, z, h, b) { l.push(_blatt(h, b).rotate_z(180).move(0, lw.punkt(F, z, 0.0).y, z)) }
+  let oben = fn(z, h, b, x = 0.0) { let q = lw.punkt(R, z, 18.0); l.push(blatt(h, b).move(x, q.y, z)) }
+  let unten = fn(F, z, h, b) { l.push(blatt(h, b).rotate_z(180).move(0, lw.punkt(F, z, 0.0).y, z)) }
   for q in [[10.95, 0.17, 0.26], [8.30, 0.34, 0.42], [6.55, 0.24, 0.30], [4.90, 0.34, 0.42], [3.30, 0.22, 0.28], [-2.10, 0.34, 0.42], [-4.10, 0.24, 0.30]] { oben(q[0], q[1], q[2]) }
   // unter der Wanne zwei Reihen kurzer Blätter, hinten am Bauch drei längere
-  for z in [7.55, 6.55, 5.35, 4.25, 3.15] { for s in [1, -1] { l.push(_blatt(0.130, 0.20, 0.020).rotate_z(180).move(s * 0.30, lw.punkt(W, z, 0.0).y + 0.006, z)) } }
+  for z in [7.55, 6.55, 5.35, 4.25, 3.15] { for s in [1, -1] { l.push(blatt(0.130, 0.20, 0.020).rotate_z(180).move(s * 0.30, lw.punkt(W, z, 0.0).y + 0.006, z)) } }
   unten(R, 11.05, 0.20, 0.28)
   unten(R, -6.55, 0.30, 0.38)
   unten(R, -7.55, 0.24, 0.30)
@@ -306,6 +302,7 @@ fn kleinteile() {
   t.push(teil(geom.merge(geom.lathe([[0, -0.01], [0.062, -0.01], [0.058, 0.050], [0.036, 0.086], [0, 0.096]], 16, 40).move(0, y, -1.45), geom.lathe([[0, -0.01], [0.062, -0.01], [0.058, 0.050], [0.036, 0.086], [0, 0.096]], 16, 40).rotate_z(180).move(0, lw.punkt(B, -2.60, 0.0).y, -2.60)), "pegasus_rot", "blitzlichter"))
   // der Auslass des kleinen Triebwerks im Heckkonus
   t.push(teil(um_z([[0.120, -13.06], [0.150, -13.04], [0.168, -12.88], [0.150, -12.80], [0.120, -12.84]], 20, 40).move(0, 3.300, 0), "pegasus_heiss", "heckauslass"))
+  t.push(teil(geom.extrude([[p.x, p.y] for p in [lw.punkt(R, -12.86, k) * 0.99 + vec(0, 3.300, -12.86) * 0.01 for k in 0..36]], 0.016).move(0, 0, -12.872), L, "heckdeckel"))
   t.push(teil(um_z([[0, -12.90], [0.150, -12.90], [0.150, -12.86], [0, -12.86]], 20).move(0, 3.300, 0), DUNKEL, "heckauslass innen"))
   // die Werfer der Täuschkörper: ein Kasten mit Kammern, unten hinten
   let ka = []

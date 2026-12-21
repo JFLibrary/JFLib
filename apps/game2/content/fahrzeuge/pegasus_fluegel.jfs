@@ -90,7 +90,7 @@ fn _schiene(x, hinten) {
   let l0 = 1.05 * (0.5 + 0.5 * k)
   let l1 = 1.20 * (0.5 + 0.5 * k)
   let p = hinten ? [[0, -l1], [r * 0.22, -l1 + 0.02], [r * 0.62, -l1 * 0.66], [r * 0.93, -l1 * 0.28], [r, -0.075], [r * 0.9, -0.060], [0, -0.060]] : [[0, 0.012], [r * 0.9, 0.012], [r, 0.030], [r * 0.98, l0 * 0.32], [r * 0.80, l0 * 0.62], [r * 0.45, l0 * 0.88], [0, l0]]
-  return um_z(p, 16, 40).scale(1, 1.25, 1).move(x, y - r * 0.70, s[3])
+  return um_z(p, 12, 40).scale(1, 1.25, 1).move(x, y - r * 0.70, s[3])
 }
 
 // ---- was sich am Flügel bewegt (links), im Bezug seines Scharniers

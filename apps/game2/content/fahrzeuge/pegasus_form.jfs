@@ -75,7 +75,7 @@ fn querschnitt(w) {
   return l
 }
 fn _form(T, zs) { return [[z, querschnitt(werte(T, z))] for z in zs] }
-let RUMPF = _form(_RUMPF, staffel(15.200, 11.200, [15.08, 14.82, 14.40, 14.04, 13.46, 12.52, 12.10, 11.46], 0.24) + staffel(10.700, -3.600, [10.55, 9.65, 5.8, -0.36, -1.48], 1.3) + staffel(-3.900, -12.900, [-4.8, -6.2, -7.6, -9.1, -10.6, -11.9], 0.60))
+let RUMPF = _form(_RUMPF, staffel(15.200, 11.200, [15.08, 14.82, 14.40, 14.04, 13.46, 13.0, 12.52, 12.10, 11.46], 0.34) + staffel(10.700, -3.600, [], 20.0) + staffel(-3.900, -12.900, [-4.8, -6.2, -7.6, -9.1, -10.6, -11.9], 0.60))
 let BAUCH = _form(_BAUCH, staffel(5.900, -5.700, [5.4, 4.2, 2.8, 1.0, -0.36, -1.48, -2.2, -3.4, -4.6, -5.3], 0.70))
 let WANNE = _form(_WANNE, staffel(9.300, 0.300, [9.05, 8.6, 7.9, 6.8, 5.8, 2.9, 1.9, 1.0], 0.90))
 // (innen: die Mitte der Röhre bei y = 2.550, von z = 10.7 bis -3.6)
@@ -98,7 +98,7 @@ fn fuge(F, p, r = 0.0032) {
   return lw.linie(F, l, r * 1.15, -0.0002, 3)
 }
 /// die Dichtung um ein Fenster (luft_werkzeug.jfs: dichtung), vierkantig
-fn dichtung(F, a, i, rz, rt, r = 0.008, tief = -0.002) { return geom.sweep(profile.circle(r * 1.12, 4), [lw.unter(F, p[0], p[1], tief) for p in lw.umriss_fenster(F, a, i, rz, rt)], true, 60) }
+fn dichtung(F, a, i, rz, rt, r = 0.008, tief = -0.002) { return geom.sweep(profile.circle(r * 1.22, 3), [lw.unter(F, p[0], p[1], tief) for p in lw.umriss_fenster(F, a, i, rz, rt)], true, 60) }
 /// Köpfe von Nieten zwischen zwei Punkten [z, t], alle ab Meter: kleine vierkantige Pyramidenstümpfe
 fn nieten(F, a, b, ab, r = 0.0075, h = 0.0030) {
   let l = []
