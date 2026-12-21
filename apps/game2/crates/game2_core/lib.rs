@@ -80,6 +80,7 @@ pub mod haltung;
 pub mod panzer;
 pub mod panzer_ki;
 pub mod schleudersitz;
+pub mod soldat;
 pub mod waffen;
 /// lines on the ground by their length
 pub mod weg;

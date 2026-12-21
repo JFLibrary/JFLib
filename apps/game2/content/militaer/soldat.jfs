@@ -1,7 +1,8 @@
 // (military wave 2) Der Soldat, wie das Spiel ihn bekommt (../modelle_munster.txt: munster_soldat): der Spieler zu Fuß auf dem
 // Übungsplatz, und wo er dort aus einem Fahrzeug steigt; nie in der Stadt.  Gebaut in soldat_bau.jfs, das Skelett das der Leute.
 // Geprüft werden die Passung in Ruhe und die Bewegung in jeder Schlüsselpose des Spiels: Stehen, Gehen, Laufen, Springen
-// (../spiel/gang.jfs), Hocken, Gehen in der Hocke, Liegen, Kriechen und die Übergänge (haltungen.jfs), dazu die Testposen der Leute.
+// (../spiel/gang.jfs), Hocken, Gehen in der Hocke, Liegen, Kriechen und die Übergänge (haltungen.jfs), jede Waffe in jeder Haltung gehalten und
+// gezielt (waffenhaltung.jfs), dazu die Testposen der Leute.
 //   modeltool soldat.jfs --pruefen --bewegung --no-images      Passung und Bewegung, 0 Befunde
 //   modeltool soldat.jfs --cameras                             vorn, Seite, hinten, schräg, Gesicht
 //   modeltool soldat.jfs --param pose=kriechen_1 --cameras     eine Pose ansehen (NAME_N, N ab 0)
@@ -9,6 +10,7 @@ let M = import("../leute/mensch.jfs")
 let S = import("soldat_bau.jfs")
 let G = import("../spiel/gang.jfs")
 let H = import("haltungen.jfs")
+let W = import("waffenhaltung.jfs")
 model.name("Der Soldat")
 S.stoffe()
 let g = S.bauen()
@@ -35,6 +37,23 @@ for c in clips {
     i += 1
   }
 }
+// ---- jede Waffe in jeder Haltung, gehalten und gezielt (waffenhaltung.jfs: der Oberkörper; Beine und Wurzel aus dem ersten Schlüssel der
+// Haltung): waffe_NAME_HALTUNG_ART
+let grund = {stehen: {pose: {}, wurzel: [0, 0, 0]}, hocken: H.clips["hocken"].keys[0], liegen: H.clips["liegen"].keys[0]}
+for w in W.posen.keys() {
+  for h in ["stehen", "hocken", "liegen"] {
+    for art in ["halten", "zielen"] {
+      let name = "waffe_${w}_${h}_${art}"
+      let pose = grund[h].pose.merge(W.posen[w][h][art])
+      model.motion_pose(name, sk, pose, grund[h].wurzel)
+      if name == POSE {
+        model.pose(sk, pose, grund[h].wurzel)
+        gezeigt = true
+      }
+    }
+  }
+}
+namen.push("waffe_*")
 assert(POSE == "" || gezeigt, "soldat.jfs: die Pose \"${POSE}\" gibt es nicht")
 S.beweglichkeit()
 model.expect_fit()
