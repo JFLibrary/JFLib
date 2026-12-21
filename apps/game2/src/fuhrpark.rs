@@ -11,7 +11,8 @@
 //              world baked without them has them as PNGs in the file, a figure's a good hundred MB once they are decoded)
 //   Haut       a skinned document that moves (the horse): its parts merged by material, its skeleton; tier() makes one of it
 //   Gefaehrt   a model's instances in the scene; setzen puts each group where it is, weg() takes them out of sight
-//   MipStrom   (L1, docs/ENGINE_LEISTUNG.md "Im Speicher"; (L2, R2) on by default, game2 --ohne-mip-strom: off) the textures of a
+//   MipStrom   (L1, docs/ENGINE_LEISTUNG.md "Im Speicher"; (L2, R2) game2 --mip-strom, off by default: 143 of Munster's 270 still
+//              pictures came out a few steps apart, docs/ENGINE_LEISTUNG.md "Umsetzung L2: Speicher") the textures of a
 //              Vorrat only as large as the screen needs them: each goes up at BASIS texels, larger once a model that uses it is so near
 //              that its texels would be seen (the texels per metre of its meshes' UVs against the pixels per metre at the model's
 //              distance), one level finer than that, and early for what comes nearer; smaller again when it has been far for a while.
@@ -82,6 +83,9 @@ pub struct Vorrat {
 
 /// (L1) the smallest size a streamed texture has on the GPU (render3d's smallest class)
 const BASIS: u32 = 128;
+/// (L2, R2) a wish asks for this many times the texels the screen needs (one level finer; two did not keep every still picture of
+/// Munster the same either: what differs is not only the level)
+const FEINER: u32 = 2;
 /// (L1) texture bytes put up a frame at most, and files read at once
 const STROM_BYTES: u64 = 6 << 20;
 const STROM_FAEDEN: usize = 4;
@@ -142,7 +146,7 @@ impl MipStrom {
     /// a wish for entry k: `size` texels a side (rounded up to a power of two and (L2) one level finer, BASIS ..= its full size)
     pub fn wunsch(&mut self, k: usize, size: f64) {
         let Some(e) = self.eintraege.get_mut(k) else { return };
-        let n = if size <= (BASIS / 2) as f64 { BASIS } else { 2 * (size.min(4096.0) as u32).next_power_of_two() };
+        let n = if size <= (BASIS / FEINER) as f64 { BASIS } else { FEINER * (size.min(4096.0) as u32).next_power_of_two() };
         e.gewollt = e.gewollt.max(n.min(e.voll));
     }
 }

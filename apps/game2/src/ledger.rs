@@ -7,6 +7,8 @@
 //                                           meshes after each part (posten: lines with '#'), then on the heath, at the yard, in the air and
 //                                           in a fight, what the process and the GPU hold there.  tools/proc_memory.py beside it splits the
 //                                           process's memory by kind (docs/ENGINE_LEISTUNG.md, "Im Speicher")
+//   game2 --speicher --uebungsplatz --fahrt DIR [--mip-strom]   (L1; L2: a fourth strip, flying) towards the vehicles on foot, by car,
+//                                           in a jump and flying, every few frames into DIR (apps/game2/tools/mipvergleich.py compares two)
 
 use alloc::format;
 use alloc::string::String;

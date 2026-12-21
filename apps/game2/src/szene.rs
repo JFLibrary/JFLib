@@ -1494,7 +1494,7 @@ impl Szene {
         }
         if let Some(p) = g.panzer.as_mut() {
             p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer, self.bild.ansicht.eye)?;
-            // ((L1, L2 R2) the vehicles' textures as large as they are seen)
+            // ((L1, L2 R2: --mip-strom) the vehicles' textures as large as they are seen)
             let (sn, cs) = physics::math::sincos(0.5 * self.bild.fov);
             p.mip_strom(&mut g.r, &leben.gefecht, self.bild.ansicht.eye, 0.5 * h as f64 * cs / sn.max(1e-6))?;
         }

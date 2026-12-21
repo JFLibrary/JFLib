@@ -305,7 +305,8 @@ pub struct Teile {
     tau: Netz,
     bruecken: Vec<(usize, usize, Stueck)>,
     seile: Vec<Stueck>,
-    /// (L1, --mip-strom) the textures they share, streamed by their size; per kind the streamed entries of the vehicle and its two wrecks
+    /// (L1; L2 R2, --mip-strom) the textures they share, streamed by their size; per kind the streamed entries of the vehicle and its two
+    /// wrecks
     vorrat: Vorrat,
     mip: Vec<[Vec<usize>; 3]>,
     /// ((L2, R2) what comes nearer) the eye and each vehicle (its birth, where) in the last frame
@@ -470,8 +471,9 @@ impl Teile {
         let e = |x: gpu::GpuError| alloc::format!("Panzer: {x}");
         let bau = Bauart::alle()?;
         let mut v = Vorrat::default();
-        // ((L2, R2) the vehicles' textures as large as they are seen, by default; --ohne-mip-strom: each at its size, as before)
-        if !crate::flag("--ohne-mip-strom") {
+        // ((L2, R2) --mip-strom: the vehicles' textures as large as they are seen.  Off by default: the strips did not differ, but 143 of the
+        // 270 still pictures of Munster came out a few steps apart (docs/ENGINE_LEISTUNG.md "Umsetzung L2: Speicher")
+        if crate::flag("--mip-strom") && !crate::flag("--ohne-mip-strom") {
             v.strom = Some(MipStrom::default());
             if let Some(m) = v.strom.as_mut() {
                 m.sofort = sofort;
@@ -668,7 +670,7 @@ impl Teile {
     }
 
     /// `takt`: the game's time in ticks; `innen`: the picture is seen from the player's seat; `auge`: from where
-    /// (L1, --mip-strom) the textures as large as the vehicles where they are now need them: `fy` the view's pixels per unit of
+    /// (L1; L2 R2) the textures as large as the vehicles where they are now and in a second need them: `fy` the view's pixels per unit of
     /// tan(angle) (half its height over the tangent of half its field)
     pub fn mip_strom(&mut self, r: &mut Renderer, g: &Gefechtsbild, auge: Vec3, fy: f64) -> gpu::Result<()> {
         let Some(st) = self.vorrat.strom.as_mut() else { return Ok(()) };
