@@ -16,7 +16,8 @@
 //   game2 --leute-bilder DIR       (wave 5) the town's people offscreen: every kind, their walks, the market, a street, a lane
 //                                  (--nur NAME, --messen: what they cost) (src/leute_bilder.rs)
 //   game2 --wegebau OUT ..         (wave 5) the people's ways from the plan and the baked town (tools/wege.py calls it)
-//   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py)
+//   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py; (L2) fertig.cell,
+//                                  a fertig.bin of a bake from before made into one; --fertig-bin: a fertig.bin as before)
 //   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (Munster) the training area (src/t_munster.rs)
 //   game2 --rauch-bilder DIR [--nur NAME,..]   (engine wave 1) smoke, dust and fire over time, twelve moments a sheet (src/t_rauch.rs)
 //   game2 --schornsteine FILE       (engine wave 1) where the chimneys' tops are in the baked town (src/stadtrauch.rs)

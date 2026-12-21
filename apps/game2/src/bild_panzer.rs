@@ -47,7 +47,7 @@ fn gruppierung(b: &Bauart) -> crate::fuhrpark::Gruppierung {
     Arc::new(move |name: &str| namen.iter().find(|g| name.starts_with(g.as_str()) && name[g.len()..].starts_with(' ')).cloned())
 }
 
-/// game2 --modell-fertig NAME,..: the vehicles' models made ready to be read fast (tools/munster.py)
+/// game2 --modell-fertig NAME,.. [--fertig-bin]: the vehicles' models made ready to be read fast (tools/munster.py)
 pub fn fertig_machen(namen: &str) -> Result<(), String> {
     let dir = crate::welt::munster().ok_or("kein gebackener Übungsplatz (python apps/game2/tools/munster.py)")?;
     let bau = Bauart::alle()?;
@@ -59,7 +59,9 @@ pub fn fertig_machen(namen: &str) -> Result<(), String> {
         }
         let stamm = n.trim_end_matches("_wrack1").trim_end_matches("_wrack2");
         let b = bau.iter().find(|b| b.art.datei() == stamm).ok_or_else(|| alloc::format!("{n}: kein Fahrzeug aus arten.rs"))?;
-        let bytes = crate::fuhrpark::fertig_schreiben(&alloc::format!("{dir}/{n}"), &gruppierung(b))?;
+        // ((L2) --fertig-bin: as before L2, a fertig.bin; else a fertig.cell)
+        let ordner = alloc::format!("{dir}/{n}");
+        let bytes = if crate::flag("--fertig-bin") { crate::fuhrpark::fertig_bin_schreiben(&ordner, &gruppierung(b))? } else { crate::fuhrpark::fertig_schreiben(&ordner, &gruppierung(b))? };
         crate::out(&alloc::format!("{n}: {:.1} MB\n", bytes as f64 / 1e6));
     }
     Ok(())

@@ -3,7 +3,7 @@
 //   read_table(b) -> (Table, used)   a tree description: weights stored directly (4 bits each)
 //                                    or FSE compressed (two interleaved states); the weight of
 //                                    the last symbol is implied (the code is complete)
-//   decode(table, stream, out, n)    one backward stream of n symbols
+//   decode_into(table, stream, out)  one backward stream of out.len() symbols; (L2) decode4_into: zstd's four side by side
 //   Code::build(hist)                length-limited (11 bits) optimal code by package-merge
 //   Code::build_max(hist, bits)      the same with fewer bits (a dictionary's table)
 //   Code::from_weights(w)            the code of a tree description (a dictionary's)
@@ -14,17 +14,19 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use super::bits::{BackReader, Writer};
+use super::bits::{BackReader, Rev, Writer};
 use super::fse::{self, highbit, CTable, DTable};
 
 pub const MAX_BITS: u32 = 11;
 
-/// a decoding table: entry = symbol | bits << 8
+/// a decoding table: entry = symbol | bits << 8.  ((L2, P5) always 2^MAX_BITS entries, those of a smaller table repeated: the
+/// next MAX_BITS bits of a stream pick the entry whatever the table's log, without a check of the index)
 #[derive(Clone)]
 pub struct Table {
-    pub log: u32,
     pub t: Vec<u16>,
 }
+
+const FULL: usize = 1 << MAX_BITS;
 
 /// a tree description -> the table and the bytes it took
 pub fn read_table(b: &[u8]) -> Option<(Table, usize)> {
@@ -127,19 +129,87 @@ pub(super) fn from_weights(w: Vec<u8>) -> Option<Table> {
         }
         start[x as usize] += len;
     }
-    Some(Table { log, t })
+    let t = (0..FULL).map(|i| t[i >> (MAX_BITS - log)]).collect();
+    Some(Table { t })
 }
 
-/// decode one stream of n symbols (the stream must be used up exactly)
-pub fn decode(t: &Table, src: &[u8], out: &mut Vec<u8>, n: usize) -> bool {
-    let Some(mut r) = BackReader::new(src) else { return false };
-    out.reserve(n);
-    for _ in 0..n {
-        let e = t.t[r.peek(t.log) as usize];
-        out.push(e as u8);
+/// (engine wave L2, P5) decode one stream into `out`, a symbol per byte of it (the stream must be used up exactly): four
+/// symbols of at most 11 bits a refill of the register
+pub fn decode_into(t: &Table, src: &[u8], out: &mut [u8]) -> bool {
+    let Some(mut r) = Rev::new(src) else { return false };
+    let Ok(tt) = <&[u16; FULL]>::try_from(&t.t[..]) else { return false };
+    let mut chunks = out.chunks_exact_mut(4);
+    for c in &mut chunks {
+        r.refill();
+        for x in c.iter_mut() {
+            let e = tt[r.peek(MAX_BITS) as usize & (FULL - 1)];
+            *x = e as u8;
+            r.skip((e >> 8) as u32);
+        }
+    }
+    r.refill();
+    for x in chunks.into_remainder() {
+        let e = tt[r.peek(MAX_BITS) as usize & (FULL - 1)];
+        *x = e as u8;
         r.skip((e >> 8) as u32);
     }
-    r.pos() == 0
+    r.left() == 0
+}
+
+/// (engine wave L2, P5) four streams side by side into four parts of `out` (zstd's four streams of literals: the first three
+/// `seg` symbols each, the last the rest): the four registers interleaved
+pub fn decode4_into(t: &Table, src: [&[u8]; 4], out: &mut [u8], seg: usize) -> bool {
+    let (Some(mut r0), Some(mut r1), Some(mut r2), Some(mut r3)) = (Rev::new(src[0]), Rev::new(src[1]), Rev::new(src[2]), Rev::new(src[3])) else { return false };
+    if out.len() < 3 * seg {
+        return false;
+    }
+    let Ok(tt) = <&[u16; FULL]>::try_from(&t.t[..]) else { return false };
+    let (o0, rest) = out.split_at_mut(seg);
+    let (o1, rest) = rest.split_at_mut(seg);
+    let (o2, o3) = rest.split_at_mut(seg);
+    // (the first `seg` symbols of the last stream beside the others; it may have up to three more)
+    let both = seg.min(o3.len());
+    let mut k = 0;
+    while k + 4 <= both {
+        r0.refill();
+        r1.refill();
+        r2.refill();
+        r3.refill();
+        for j in k..k + 4 {
+            let e0 = tt[r0.peek(MAX_BITS) as usize & (FULL - 1)];
+            let e1 = tt[r1.peek(MAX_BITS) as usize & (FULL - 1)];
+            let e2 = tt[r2.peek(MAX_BITS) as usize & (FULL - 1)];
+            let e3 = tt[r3.peek(MAX_BITS) as usize & (FULL - 1)];
+            o0[j] = e0 as u8;
+            o1[j] = e1 as u8;
+            o2[j] = e2 as u8;
+            o3[j] = e3 as u8;
+            r0.skip((e0 >> 8) as u32);
+            r1.skip((e1 >> 8) as u32);
+            r2.skip((e2 >> 8) as u32);
+            r3.skip((e3 >> 8) as u32);
+        }
+        k += 4;
+    }
+    // the rest of each stream one after the other
+    for (r, o) in [(&mut r0, &mut o0[k..]), (&mut r1, &mut o1[k..]), (&mut r2, &mut o2[k..]), (&mut r3, &mut o3[k..])] {
+        let mut chunks = o.chunks_exact_mut(4);
+        for c in &mut chunks {
+            r.refill();
+            for x in c.iter_mut() {
+                let e = tt[r.peek(MAX_BITS) as usize & (FULL - 1)];
+                *x = e as u8;
+                r.skip((e >> 8) as u32);
+            }
+        }
+        r.refill();
+        for x in chunks.into_remainder() {
+            let e = tt[r.peek(MAX_BITS) as usize & (FULL - 1)];
+            *x = e as u8;
+            r.skip((e >> 8) as u32);
+        }
+    }
+    r0.left() == 0 && r1.left() == 0 && r2.left() == 0 && r3.left() == 0
 }
 
 /// a code for compression

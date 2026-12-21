@@ -24,6 +24,11 @@
 // CellData::encode_compact writes it, CellData::decode reads both versions, CellData::decode_with_trees also gives the
 // colliders' meshes made from their stored trees (cells::Cell takes them: loading builds no tree).  The pack is the same
 // for both.
+//
+// (engine wave L2, P2) Version 3 (cellfile/levels.rs): version 2's cell with each mesh's levels of detail as triangles over its
+// own vertices (the vertices a coarse level uses first, every level in a band of its own), a model's groups, and the meshes'
+// values quantized as in version 2 or as their exact bits.  LeveledCell::encode writes it and LeveledCell::decode reads it;
+// CellData::decode reads it too (the full levels alone).
 
 use alloc::format;
 use alloc::string::String;
@@ -33,6 +38,8 @@ use crate::cellgrid::CellId;
 
 mod compact;
 pub use compact::{CellCodec, CompactOptions, MAX_RAW, POSITION_STEP_LOG2, VERSION as COMPACT_VERSION, grid_exponent, position_grid};
+mod levels;
+pub use levels::{GroupPart, LevelOptions, LeveledCell, MAX_GROUP_NAME, MAX_LEVELS, MeshLevel, ModelGroup, VERSION as LEVELS_VERSION};
 
 /// the first 8 bytes of a cell file
 pub const CELL_MAGIC: [u8; 8] = *b"JFCELL\r\n";
@@ -321,7 +328,7 @@ fn header_raw_len(b: &[u8]) -> Result<u64, FormatError> {
     r.u64()
 }
 
-/// (GAME2 round after wave 4) the version of a cell file (1 or 2), from its header (the body is not looked at)
+/// (GAME2 round after wave 4) the version of a cell file (1, 2 or (L2) 3), from its header (the body is not looked at)
 pub fn cell_version(b: &[u8]) -> Result<u32, FormatError> {
     CellHeader::read(b)?;
     Ok(u32::from_le_bytes([b[8], b[9], b[10], b[11]]))
@@ -667,16 +674,23 @@ impl CellData {
         if cell_version(b)? == COMPACT_VERSION {
             return compact::decode(b, true);
         }
+        // ((L2) version 3: its full levels)
+        if cell_version(b)? == LEVELS_VERSION {
+            return levels::decode(b, true).map(|(c, t)| (c.cell, t));
+        }
         let n = head.counts.colliders as usize;
         let cell = CellData::decode(b)?;
         Ok((cell, (0..n).map(|_| None).collect()))
     }
 
-    /// a cell file's bytes -> the cell (never panics; refuses what is wrong); either version
+    /// a cell file's bytes -> the cell (never panics; refuses what is wrong); any version ((L2) of version 3 the full levels)
     pub fn decode(b: &[u8]) -> Result<CellData, FormatError> {
         let head = CellHeader::read(b)?;
         if cell_version(b)? == COMPACT_VERSION {
             return compact::decode(b, false).map(|x| x.0);
+        }
+        if cell_version(b)? == LEVELS_VERSION {
+            return levels::decode(b, false).map(|x| x.0.cell);
         }
         let body = body_checked(b, &b[CELL_HEADER..], head.body_len, head.hash, CELL_HASH_AT)?;
         let list = sections(body)?;
@@ -868,9 +882,9 @@ pub struct CellHeader {
 }
 
 impl CellHeader {
-    /// the header of a cell file of either version (the body is not looked at)
+    /// the header of a cell file of any version (the body is not looked at)
     pub fn read(b: &[u8]) -> Result<CellHeader, FormatError> {
-        let (mut r, _, version) = open_versions(b, &CELL_MAGIC, CELL_HEADER, &[FORMAT_VERSION, COMPACT_VERSION])?;
+        let (mut r, _, version) = open_versions(b, &CELL_MAGIC, CELL_HEADER, &[FORMAT_VERSION, COMPACT_VERSION, LEVELS_VERSION])?;
         let id = CellId::new(r.i32()?, r.i32()?);
         let size = r.f64()?;
         if !(size.is_finite() && size > 0.0) {
@@ -894,9 +908,9 @@ impl CellHeader {
         if version == FORMAT_VERSION && rest.iter().any(|&x| x != 0) {
             return Err(bad("the header's reserved bytes"));
         }
-        // (version 2: the sections' decompressed length, never 0; a header that says 2 with zeros there is a version-1
-        // header with another number)
-        if version == COMPACT_VERSION && rest.iter().all(|&x| x == 0) {
+        // (versions 2 and 3: the sections' decompressed length, never 0; a header that says 2 or 3 with zeros there is a
+        // version-1 header with another number)
+        if version != FORMAT_VERSION && rest.iter().all(|&x| x == 0) {
             return Err(FormatError::Version(version));
         }
         Ok(CellHeader { id, size, body_len, hash, bounds: (lo, hi), counts })
@@ -1021,11 +1035,12 @@ pub struct Pack {
 /// other byte of the cell stays (nothing is decoded and written again but the instances and the header's counts and hash), so
 /// the result is the file CellData::encode or encode_compact gives for the same cell with those materials.  For a world put
 /// together from cells baked apart, whose packs number their materials each for itself (modeltool --fuegen).  `codec`: what a
-/// version-2 file's sections were compressed with (CompactOptions::codec; not looked at for version 1).  Err: not a cell file,
-/// a material beyond the map, no codec for a version-2 file
+/// version-2 or -3 file's sections were compressed with (CompactOptions::codec; not looked at for version 1).  Err: not a cell
+/// file, a material beyond the map, no codec for a version-2 or -3 file
 pub fn renumber_materials(b: &[u8], map: &[u32], codec: Option<CellCodec>) -> Result<Vec<u8>, FormatError> {
     let head = CellHeader::read(b)?;
-    let v2 = cell_version(b)? == COMPACT_VERSION;
+    // ((L2) version 3's instances are version 2's)
+    let v2 = cell_version(b)? != FORMAT_VERSION;
     let list = sections(body_checked(b, &b[CELL_HEADER..], head.body_len, head.hash, CELL_HASH_AT)?)?;
     let mut mats: Vec<u32> = Vec::new();
     let mut body = Writer::default();
