@@ -1,0 +1,1 @@
+fn wrack(zustand) { return {wanne: [], turm: []} }

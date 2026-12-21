@@ -1,0 +1,31 @@
+// (Munster) Spielwerte der Transall: eine dünne Haut.  Die beiden Triebwerke stehen in der Reihenfolge der Propellergelenke, links zuerst.
+fn _haut(p, name) { return {platten: [name for q in p], dicke: [4 for q in p], seite: 4, seitenname: name} }
+fn _zy(von, bis, p, name) { let h = _haut(p, name); return {gruppe: "wanne", art: "zy", von: von, bis: bis, punkte: p, platten: h.platten, dicke: h.dicke, seite: h.seite, seitenname: h.seitenname} }
+fn _xz(von, bis, p, name) { let h = _haut(p, name); return {gruppe: "wanne", art: "xz", von: von, bis: bis, punkte: p, platten: h.platten, dicke: h.dicke, seite: h.seite, seitenname: h.seitenname} }
+let _GONDEL = [[-2.60, 3.95], [1.00, 3.78], [3.30, 3.74], [4.70, 3.98], [4.70, 5.12], [3.30, 5.26], [1.00, 5.18], [-2.60, 4.55]]
+let KOERPER = [
+  _zy(-2.02, 2.02, [[-5.90, 1.00], [-3.60, 0.76], [7.60, 0.76], [7.60, 4.98], [-5.90, 4.98]], "Frachtraum"),
+  _zy(-1.50, 1.50, [[7.60, 0.76], [10.24, 0.80], [11.80, 1.25], [12.95, 2.20], [12.95, 2.60], [11.80, 3.45], [10.24, 4.40], [7.60, 4.96]], "Bug"),
+  _zy(-1.60, 1.60, [[-14.40, 3.15], [-10.00, 2.18], [-5.90, 1.00], [-5.90, 4.98], [-14.40, 4.94]], "Heckrampe"),
+  _zy(-0.62, 0.62, [[-19.30, 4.25], [-16.60, 3.58], [-14.40, 3.15], [-14.40, 4.94], [-19.30, 4.58]], "Heckkonus"),
+  _zy(-0.20, 0.20, [[-19.35, 11.60], [-19.05, 4.95], [-12.90, 4.95], [-16.70, 11.60]], "Seitenleitwerk"),
+  _xz(4.60, 5.32, [[2.00, -2.80], [6.60, -2.80], [6.60, 1.96], [2.00, 1.96]], "Innenflügel"),
+  _xz(4.86, 5.76, [[6.60, -2.80], [19.95, -0.84], [19.95, 1.50], [6.60, 1.96]], "Außenflügel"),
+  _xz(4.40, 4.74, [[0.0, -18.70], [7.10, -18.24], [7.10, -16.30], [0.0, -14.80]], "Höhenleitwerk"),
+  _zy(4.94, 6.26, _GONDEL, "Triebwerk"),
+  _xz(4.60, 5.32, [[-2.00, 1.96], [-6.60, 1.96], [-6.60, -2.80], [-2.00, -2.80]], "Innenflügel"),
+  _xz(4.86, 5.76, [[-6.60, 1.96], [-19.95, 1.50], [-19.95, -0.84], [-6.60, -2.80]], "Außenflügel"),
+  _xz(4.40, 4.74, [[0.0, -14.80], [-7.10, -16.30], [-7.10, -18.24], [0.0, -18.70]], "Höhenleitwerk"),
+  _zy(-6.26, -4.94, _GONDEL, "Triebwerk"),
+]
+let MODULE = [
+  {name: "cockpit", gruppe: "wanne", lo: [-1.15, 2.40, 8.30], hi: [1.15, 4.05, 10.60]},
+  {name: "optik", gruppe: "wanne", lo: [-0.55, 1.95, 12.00], hi: [0.55, 2.85, 12.70]},
+  {name: "ruder", gruppe: "wanne", lo: [-0.15, 6.40, -18.60], hi: [0.15, 10.20, -17.60]},
+  {name: "fluegel", gruppe: "wanne", lo: [2.10, 4.75, -1.30], hi: [13.00, 5.25, 1.40]},
+  {name: "tank", gruppe: "wanne", lo: [6.80, 4.86, -0.80], hi: [11.50, 5.26, 1.00]},
+  {name: "motor", gruppe: "wanne", lo: [5.15, 4.05, 0.10], hi: [6.05, 4.95, 3.90]},
+  {name: "fluegel", gruppe: "wanne", lo: [-13.00, 4.75, -1.30], hi: [-2.10, 5.25, 1.40]},
+  {name: "tank", gruppe: "wanne", lo: [-11.50, 4.86, -0.80], hi: [-6.80, 5.26, 1.00]},
+  {name: "motor", gruppe: "wanne", lo: [-6.05, 4.05, 0.10], hi: [-5.15, 4.95, 3.90]},
+]
