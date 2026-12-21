@@ -120,7 +120,8 @@ fn voicetest() -> i32 {
         return codec::wav(&dir);
     }
     let only: Option<String> = plat::arg_value("--test");
-    if only.is_none() && !flag("--check") {
+    let known = only.as_deref().is_none_or(|o| GROUPS.iter().any(|g| g.0 == o));
+    if only.is_none() && !flag("--check") || !known {
         out("usage: voicetest --check [--quick] | --test codec|front|jitter|relay|chat|net | --bench | --wav DIR\n");
         return 2;
     }

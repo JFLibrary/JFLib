@@ -132,9 +132,10 @@ impl Codec {
         }
     }
 
-    /// a checksum of the distributions: every build has to have the same (docs/VOICECHAT.md names it)
+    /// a checksum of the distributions and of the table that picks one: every build has to have the same
+    /// (docs/VOICECHAT.md names it)
     pub fn fingerprint(&self) -> u32 {
-        self.0.model.fingerprint()
+        self.0.model.fingerprint(self.0.pick.iter().flatten().copied())
     }
 }
 

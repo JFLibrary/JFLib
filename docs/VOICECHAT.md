@@ -26,7 +26,7 @@ mit `game::net`.
 
 ```rust
 use jflib::netchan::{Client, ClientEvent, Server, ServerEvent};
-use jflib::plat::audio::{Capture, CaptureConfig, Config, Stream};
+use jflib::plat::audio::{Capture, CaptureConfig, CaptureState, Config, Stream};
 use jflib::voice::{self, Chat, ChatConfig, Everyone, Relay, RelayConfig};
 
 // ---- der Client
@@ -51,8 +51,9 @@ if chat.wants_microphone() && mikrofon.is_none() {                // erst jetzt 
 }
 if let Some(m) = &mut mikrofon {
     if chat.wants_microphone() { m.start() } else { m.pause() }   // sonst steht es still
-    let n = m.read(&mut puffer);
+    let n = m.read(&mut puffer);                                  // auch dann lesen: was noch wartet, fällt in record weg
     chat.record(&puffer[..n]);
+    if m.state() == CaptureState::Denied { /* der Benutzer oder das System sagt nein: zeigen, wie man es erlaubt */ }
 }
 while let Some(m) = chat.take_out() {
     if m.reliable { client.send_reliable(&m.data)?; } else { client.send(&m.data)?; }
@@ -60,6 +61,7 @@ while let Some(m) = chat.take_out() {
 ton.resize(boxen.writable() * 2, 0.0);
 chat.play(&mut ton);
 boxen.write(&ton);
+while let Some(e) = chat.poll(jetzt_ns) { /* wer spricht, der Stand; auch wer es nicht braucht, holt es ab */ }
 
 // ---- der Server
 let mut relay = Relay::new(RelayConfig::DEFAULT);
@@ -85,14 +87,16 @@ while let Some(m) = relay.take_out() {
   `peer` die Nummer, unter der die anderen die Person sehen (u16; bei `game::net` die Netz-Id der Figur), `room` irgendeine
   Zahl (u64; ein Raumcode passt hinein). Wer im selben Raum ist, kann sich hören. Ein Raum hat 64 **Kanäle**: Man spricht in
   einen (`chat.set_channel`) und hört beliebig viele (`chat.listen(bits)`), etwa 0 für alle und 1 für die eigene Mannschaft.
-- **Wer wen hört, sagt die App** mit dem Merkmal `Hearing`: `may_speak(sprecher, kanal)` und `volume(sprecher, hörer, kanal)`
-  von 0 (nichts geht hinaus) bis 1. `Everyone` erlaubt alles. Damit sind Mannschaften, ein Vortrag (nur einer spricht) und
+- **Wer wen hört, sagt die App** mit dem Merkmal `Hearing`: `may_speak(raum, sprecher, kanal)` und `volume(raum, sprecher,
+  hörer, kanal)` von 0 (nichts geht hinaus) bis 1. Eine Nummer sagt nur zusammen mit ihrem Raum, wer jemand ist. `Everyone`
+  erlaubt alles. Damit sind Mannschaften, ein Vortrag (nur einer spricht) und
   Reichweite in einer Spielwelt je ein paar Zeilen (unten).
 - **Wann gesprochen wird** (`Talk`): `Push`, solange die App `talk(true)` hält, `Voice`, solange jemand spricht, `Open`
   immer. Jedes zusammenhängende Stück ist ein **Schub** mit einem ersten und einem letzten Paket.
 - **Je Sprecher** stellt der Hörer ein: Lautstärke (0 bis 4), stumm (der Server wird es gesagt und schickt nichts mehr),
   den Ort im Stereobild (`place(peer, links, rechts)`) und einen eigenen Filter (`set_filter`), der die 20 ms vor dem Mischen
-  verändern darf (eine Wand dazwischen, ein Telefon).
+  verändern darf (eine Wand dazwischen, ein Telefon). Kanal und Lautstärke gehören zum einzelnen Paket: Was im Jitterpuffer
+  wartet, klingt so, wie es gesendet wurde.
 - **Der Server** kann jemanden stumm schalten (`relay.mute`); der Client erfährt es (`Status::Muted`) und sendet nichts mehr,
   und täte er es doch, ginge es nicht weiter.
 
@@ -104,7 +108,7 @@ Der Server entscheidet mit der Entfernung, wer etwas bekommt; der Client setzt d
 // der Server: hörbar bis 40 m, im Kanal 1 überall
 struct Nähe<'a> { orte: &'a BTreeMap<u16, Vec3> }
 impl Hearing for Nähe<'_> {
-    fn volume(&mut self, sprecher: u16, hörer: u16, kanal: u8) -> f32 {
+    fn volume(&mut self, _raum: u64, sprecher: u16, hörer: u16, kanal: u8) -> f32 {
         if kanal == 1 { return 1.0; }
         match (self.orte.get(&sprecher), self.orte.get(&hörer)) {
             (Some(a), Some(b)) if (*a - *b).length() < 40.0 => 1.0,
@@ -133,8 +137,9 @@ andere gehört der App. Der Server kennt Raum und Nummer aus `NetServer::players
 
 ```rust
 link::serve_with(&mut server, &mut spiel, jetzt_ns, |e| match e {
-    // LEAVE: der Netcode nimmt die Figur sofort heraus, der Sprachchat auch (vor allem, was in dieser Runde noch kommt)
-    ServerEvent::Reliable { id, data } if proto::is_leave(data) => { relay.leave(*id); false }
+    // LEAVE (NetLink::leave schickt es über den gewöhnlichen Kanal, also Message): der Netcode nimmt die Figur sofort
+    // heraus, der Sprachchat auch, vor allem, was in dieser Runde noch kommt
+    ServerEvent::Message { id, data, .. } | ServerEvent::Reliable { id, data } if proto::is_leave(data) => { relay.leave(*id); false }
     ServerEvent::Message { id, data, .. } | ServerEvent::Reliable { id, data } => relay.message(*id, data, jetzt_ns, &mut regeln),
     ServerEvent::Disconnected { id, .. } => { relay.leave(*id); false }
     _ => false,
@@ -183,7 +188,7 @@ Quantisierungsrauschen folgt dann dem Verlauf der Lautstärke (das bekannte Temp
 - **Jedes Paket steht für sich**: Ein Verlust kostet seine 20 ms, und wer mitten im Wort dazukommt, hört ab dem nächsten Paket.
   Vorhersage über Pakete hinweg sparte Bits, vererbte aber Verluste.
 - **Auf allen Zielen dieselben Werte**: Tabellen und Dekoder rechnen mit `rt`s portabler Mathematik. `Codec::fingerprint()` ist die
-  Prüfsumme der Verteilungen: **0x301cb529** in Version 1.
+  Prüfsumme der Verteilungen und der Tabelle, die eine davon wählt: **0x7bf7b7d0** in Version 1.
 
 ### Weiterleiten statt mischen
 
@@ -195,7 +200,11 @@ je Hörer; `voices` deckelt sie.
 
 Der Server nimmt als Sprecher immer die Nummer der Verbindung, nie eine aus der Nachricht. Ein Sprecher hat ein Kontingent (55
 Pakete je Sekunde, 15 auf einmal nach einem Stau) und eine größte Paketgröße. Alles andere fällt weg und zählt in
-`RelayStats::refused`; nur was ein Client hören will (HEAR), gilt immer. Umgekehrt ist der Client gegen den Server gebunden: höchstens 32 Stimmen, 64 Pakete je Stimme, 64
+`RelayStats::refused`; nur was ein Client hören will (HEAR), geht nicht vom Kontingent ab.
+
+**Jede Aufnahme hat eine Nummer.** Zieht eine Verbindung in einen anderen Raum, ist unterwegs noch, was für den Raum davor
+gesagt, gehört oder erlaubt wurde. Der Server zählt deshalb jedes `join`, STATE nennt dem Client die Nummer, und jede Nachricht
+trägt die, zu der sie gehört; was eine andere trägt, verwerfen beide Seiten. Umgekehrt ist der Client gegen den Server gebunden: höchstens 32 Stimmen, 64 Pakete je Stimme, 64
 Nachrichten in der Schlange; jede Folge von Bytes ergibt endliche Werte.
 
 ### Nur verschlüsselt
@@ -206,14 +215,21 @@ setzen `allow_plain` (ein Test, ein lokales Netz). Der Server erfährt das vom C
 solche Verbindung keine Sprache; was trotzdem kommt, verwirft der Client bei `Unencrypted`.
 
 Verschlüsselt heißt nicht, dass der Server der ist, den die App meint: Ein Client, der nur eine Adresse kennt (wie
-`apps/voicechat`), spricht mit dem, der dort antwortet, auch mit jemandem auf dem Weg dorthin. Kennt die App den Schlüssel ihres
-Servers (`Server::set_static_key`, `public_key`), bindet `ClientConfig::server_key` von netchan die Verbindung an ihn.
+`apps/voicechat` ohne den Schlüssel der Einladung), spricht mit dem, der dort antwortet, auch mit jemandem auf dem Weg dorthin.
+Was dagegen hilft, hängt vom Weg ab:
+
+- **UDP**: Kennt die App den Schlüssel ihres Servers (`Server::set_static_key`, `public_key`), bindet `ClientConfig::server_key`
+  von netchan die Verbindung an ihn. `apps/voicechat` schreibt ihn in die Einladung (`ADRESSE#SCHLÜSSEL`).
+- **WebSocket**: `server_key` bewirkt hier nichts. Wer der Server ist, sagt bei `wss://` sein Zertifikat, das der Client (oder
+  der Browser) gegen den Namen in der URL prüft. `ws://` sagt es niemandem.
 
 ### Das Mikrofon
 
 `wants_microphone()` ist nur wahr, solange etwas hinausgehen könnte: verbunden, nicht stumm, und bei `Push` die Taste gedrückt.
 Die App öffnet ihr `Capture` beim ersten Mal (dann erst fragt das System den Benutzer) und hält es sonst an; das Zeichen des
-Systems für ein Mikrofon in Benutzung geht mit aus. Bei `Voice` muss es offen sein, damit es Sprache erkennen kann.
+Systems für ein Mikrofon in Benutzung geht mit aus. Was `record` trotzdem bekommt, solange nichts hinausgehen darf (stumm, die
+Taste oben, kein Raum), bewegt den Pegel (`heard`) und sonst nichts: Nichts davon wird später gesendet, auch nicht als halber
+Rahmen oder als leiser Anfang eines Wortes. Bei `Voice` muss es offen sein, damit es Sprache erkennen kann.
 Echounterdrückung und Rauschminderung sind Sache des Systems (`CaptureConfig::voice`); `front.rs` nimmt Rumpeln unter 90 Hz weg,
 bringt leise und laute Stimmen auf einen Pegel und erkennt Sprache an ihrem Abstand zum Hintergrund und an ihrer Lage im
 Spektrum.
@@ -223,20 +239,22 @@ Server `net.listen`.
 
 ## Das Format auf der Leitung
 
-Zahlen mit dem niedrigsten Byte zuerst. Byte 0 ist `V` (0x56), Byte 1 die Art:
+Zahlen mit dem niedrigsten Byte zuerst. Byte 0 ist `V` (0x56), Byte 1 die Art, dann die Nummer der Aufnahme (u16, bei STATE nach
+dem Stand), zu der die Nachricht gehört. Danach:
 
 | Art | Richtung | Weg | Inhalt |
 | --- | --- | --- | --- |
 | 1 SAY | Client → Server | unzuverlässig | Kanal u8, seq u16, das Paket des Codecs (20 bis 80 Bytes) |
 | 2 HEAR | Client → Server | zuverlässig | die gehörten Kanäle u64 (ein Bit je Kanal), dann die nicht gehörten Nummern, je u16, höchstens 255 |
 | 3 VOICES | Server → Client | unzuverlässig | je Stimme: Länge des Pakets u8, Nummer u16, Lautstärke u8 (255 ist ganz), Kanal u8, seq u16, das Paket |
-| 4 STATE | Server → Client | zuverlässig | Stand u8: 0 offen, 1 stumm, 2 nicht verschlüsselt; Bit 7: ein neuer Raum, die Stimmen bisher sind vorbei |
-| 5 PLAIN | Client → Server | zuverlässig | nichts: Sprache darf über diese unverschlüsselte Verbindung gehen (`ChatConfig::allow_plain`), nach jedem STATE mit Bit 7 |
+| 4 STATE | Server → Client | zuverlässig | Stand u8: 0 offen, 1 stumm, 2 nicht verschlüsselt; die Nummer der Aufnahme u16. Eine andere als bisher: ein neuer Raum oder eine neue Nummer der Person, die Stimmen bisher sind vorbei |
+| 5 PLAIN | Client → Server | zuverlässig | nichts: Sprache darf über diese unverschlüsselte Verbindung gehen (`ChatConfig::allow_plain`), nach jedem STATE mit einer neuen Nummer |
 
 Das Kanal-Byte: Bits 0 bis 5 der Kanal, Bit 6 das erste, Bit 7 das letzte Paket eines Schubs. `seq` zählt Pakete, nicht Zeit, und
 läuft um. Ein Client sendet nichts, bevor STATE kam: Ein Server ohne Sprachchat bekommt also nie etwas davon. HEAR schickt er
-nach jedem STATE mit Bit 7, wenn er nicht alles hören will; was er bis dahin für den Raum davor sagen wollte, schickt er nicht
-mehr, und der Server wirft weg, was für die Verbindung noch wartete. VOICES fasst alle Stimmen zusammen, die in einer Runde des Servers (bis
+nach jedem STATE mit einer neuen Nummer, wenn er nicht alles hören will; was er bis dahin für den Raum davor sagen wollte,
+schickt er nicht mehr, und der Server wirft weg, was für die Verbindung noch wartete. Was da schon unterwegs war, trägt die alte
+Nummer und gilt nicht mehr: SAY, HEAR und PLAIN beim Server, VOICES beim Client. VOICES fasst alle Stimmen zusammen, die in einer Runde des Servers (bis
 `take_out` `None` sagt) für einen Hörer kamen, bis `message_bytes` (1100).
 
 **Das Paket des Codecs** ist ein Strom der arithmetischen Kodierung (32 Bit breites Intervall, höchstes Bit zuerst, hinten mit
@@ -258,9 +276,9 @@ Nullen aufgefüllt), auch die gleich wahrscheinlichen Bits gehen durch sie:
 | --- | --- |
 | Abtastrate, Rahmen | 16 kHz, 20 ms (hörbar bis 7,5 kHz) |
 | Sprache | 20 bis 80 Bytes je Paket, 8 bis 32 kbit/s; Voreinstellung 60 (24 kbit/s); unter 40 wird es hörbar rau |
-| Was über UDP dazukommt | je Paket 57 Bytes (IP, UDP, netchan) und 5 (SAY) oder 2 + 7 je Stimme (VOICES) |
-| Eine Person spricht, 24 kbit/s | 49 kbit/s zum Server, 50 kbit/s zu jedem Hörer |
-| Ein Hörer mit 8 Stimmen | höchstens 403 kbit/s, 238 kbit/s, wenn der Server sie in einer Runde zusammenfasst |
+| Was über UDP dazukommt | je Paket 57 Bytes (IP, UDP, netchan) und 7 (SAY) oder 4 + 7 je Stimme (VOICES) |
+| Eine Person spricht, 24 kbit/s | 50 kbit/s zum Server, 51 kbit/s zu jedem Hörer |
+| Ein Hörer mit 8 Stimmen | höchstens 410 kbit/s, 239 kbit/s, wenn der Server sie in einer Runde zusammenfasst |
 | Verzögerung von Lippe zu Ohr | Netz + 40 ms (ein Rahmen, die Überlappung der Transformation) + 40 bis 300 ms Jitterpuffer (nach dem Netz) + die Puffer von Mikrofon und Lautsprechern |
 | Verdeckte Verluste | ein Verlust klingt bis 110 ms aus; nach 6 fehlenden Paketen gilt ein Schub als zu Ende |
 | Je Client | 32 Stimmen, 64 wartende Pakete je Stimme, 64 Nachrichten und 256 Ereignisse, die die App nicht abholt |
@@ -287,18 +305,19 @@ ersetzen sie nicht. `voicetest --wav DIR` schreibt die Stimmen vor und nach dem 
 
 | Gruppe | Prüfungen | Was |
 | --- | --- | --- |
-| `codec` | 36 | gleich große Pakete, vier Stimmen mit 16, 24 und 32 kbit/s und mit 5, 10 und 20 % Verlust, der Fingerabdruck, 20 000 erfundene und beschädigte Pakete |
-| `front` | 6 | Sprache gegen Rauschen, Pegel, Rumpeln, NaN |
-| `jitter` | 10 | Verluste, Schwankungen, Pausen, ein Stau, Umläufe von `seq`, 200 000 sinnlose Pakete |
-| `relay` | 20 | Räume, Kanäle, Stummschalten, `Hearing`, Kontingente, die lautesten Stimmen, 100 000 zufällige Nachrichten |
-| `chat` | 31 | Clients und Server auf einem simulierten Netz: Gesagtes kommt an, auch mit Verlusten und mitten im Wort; die drei Arten zu sprechen, alles je Sprecher, keine Verschlüsselung, 20 000 zufällige Nachrichten |
-| `net` | 11 | `game::net`, Nachrichten der App und Stimmen auf einer echten Verbindung, über UDP und WebSocket auf localhost |
+| `codec` | 37 | gleich große Pakete, vier Stimmen mit 16, 24 und 32 kbit/s und mit 5, 10 und 20 % Verlust, der Fingerabdruck, 20 000 erfundene und beschädigte Pakete |
+| `front` | 12 | Sprache gegen Rauschen, Pegel, Rumpeln, NaN, die Übergänge der Lautstärke beim Mischen |
+| `jitter` | 14 | Verluste, Schwankungen, Pausen, Verspätetes und Doppeltes nach dem Ende, ein Stau, Umläufe von `seq`, 200 000 sinnlose Pakete |
+| `relay` | 32 | Räume, Umzüge mit Paketen unterwegs, Kanäle, Stummschalten, `Hearing`, Kontingente, die lautesten Stimmen, 100 000 zufällige Nachrichten |
+| `chat` | 46 | Clients und Server auf einem simulierten Netz: Gesagtes kommt an, auch mit Verlusten und mitten im Wort; die drei Arten zu sprechen, nichts von dem, was niemand hören soll, alles je Sprecher, keine Verschlüsselung, 20 000 zufällige Nachrichten |
+| `net` | 17 | `game::net`, Nachrichten der App und Stimmen auf einer echten Verbindung, über UDP und WebSocket auf localhost |
 
 `apps/voicechat`: das Fenster im Skript und zwei Personen in einem Raum (`--test room`), das Mikrofon dabei `jfgui_AUDIO_INPUT=silence`.
 
 ## Messwerte
 
-Gemessen am 2026-12-17 mit `voicetest` (Release-Build, die Werte der Qualität aus `--check`).
+Gemessen am 2026-12-17 mit `voicetest` (Release-Build, die Werte der Qualität aus `--check`; die Werte in Klammern am
+2026-12-22, seit die Stille genau an der Stelle der verlorenen Pakete steht).
 
 Was von berechneter Sprache übrig bleibt (Ähnlichkeit / Abstand der Spektren / Abstand zum Rauschen; je drei Sätze):
 
@@ -313,10 +332,10 @@ Verlorene Pakete bei 24 kbit/s, Ähnlichkeit mit Verdecken (in Klammern: Stille 
 
 | Stimme | 5 % | 10 % | 20 % |
 | --- | --- | --- | --- |
-| Mann | 0,973 (0,955) | 0,947 (0,909) | 0,918 (0,859) |
-| Frau | 0,928 (0,899) | 0,906 (0,850) | 0,873 (0,818) |
-| heisere, langsame Stimme | 0,961 (0,951) | 0,951 (0,901) | 0,921 (0,858) |
-| Mann in einem lauten Raum | 0,936 (0,921) | 0,912 (0,862) | 0,886 (0,820) |
+| Mann | 0,973 (0,962) | 0,947 (0,911) | 0,918 (0,851) |
+| Frau | 0,928 (0,900) | 0,906 (0,866) | 0,873 (0,810) |
+| heisere, langsame Stimme | 0,961 (0,945) | 0,951 (0,913) | 0,921 (0,865) |
+| Mann in einem lauten Raum | 0,936 (0,920) | 0,912 (0,867) | 0,886 (0,808) |
 
 Rechenzeit (ein Kern, der Median von 200 Messungen):
 

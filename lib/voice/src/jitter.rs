@@ -8,7 +8,8 @@
 // Speech comes in spurts (first and last mark their ends); seq counts packets, not time, so it does not jump over
 // a pause.  A spurt starts to play once as many packets wait as the network needs: the lateness that 95 of the last
 // 100 packets kept to, plus one.  A spurt that runs dry is covered for up to six packets and then over; a
-// packet that comes after its turn is counted and dropped.  What waits longer than it needs to is cut short again.
+// packet that comes after its turn is counted and dropped, also when its spurt is over by then.  What waits longer
+// than it needs to is cut short again.
 //
 // Bytes from strangers: seq may jump, first and last may lie.  At most 64 packets wait, nothing else grows.
 
@@ -59,6 +60,9 @@ const WINDOW: usize = 128;
 const JUMP: i32 = 250;
 /// packets covered in a row before a spurt counts as over
 const PATIENCE: u32 = 6;
+/// between spurts, a packet from before the end of the last one is late (or came twice) for this long after the last
+/// one that was not; later the speaker counts anew (he came back)
+const LATE_NS: u64 = 1_000_000_000;
 /// the first packets of a spurt may come together (the beginning of a word, sent once speech was sure): they say
 /// nothing about the network
 const TOGETHER: u32 = 2;
@@ -69,6 +73,9 @@ pub struct Jitter {
     next: Option<u16>,
     /// the packet played last was its spurt's last one
     over: bool,
+    /// between spurts: the seq after the last one's end; when the last packet came that was not late
+    passed: Option<u16>,
+    came_ns: u64,
     min: usize,
     max: usize,
     delay: usize,
@@ -99,6 +106,8 @@ impl Jitter {
             queue: VecDeque::new(),
             next: None,
             over: false,
+            passed: None,
+            came_ns: 0,
             min,
             max: max.clamp(min, CAPACITY / 2),
             delay: min,
@@ -136,16 +145,29 @@ impl Jitter {
             if d.abs() > JUMP {
                 self.queue.clear();
                 self.end();
+                self.passed = None;
             } else if d < 0 && self.next.is_some() {
                 self.stats.late += 1;
                 self.learn(&p, now_ns);
                 return;
             }
         }
+        if self.next.is_none() && self.passed.is_some_and(|at| (-JUMP..0).contains(&distance(at, p.seq))) {
+            if now_ns.saturating_sub(self.came_ns) < LATE_NS {
+                // (its spurt is over: played now it would be a crumb of a word in the silence, or the same one twice)
+                self.stats.late += 1;
+                if !p.first {
+                    self.learn(&p, now_ns);
+                }
+                return;
+            }
+            self.passed = None;
+        }
         if self.queue.iter().any(|q| q.seq == p.seq) {
             self.stats.duplicates += 1;
             return;
         }
+        self.came_ns = now_ns;
         self.learn(&p, now_ns);
         if self.queue.len() >= CAPACITY {
             self.queue.pop_front();
@@ -188,7 +210,7 @@ impl Jitter {
 
     /// the spurt is over; what waits belongs to the next one
     fn end(&mut self) {
-        self.next = None;
+        self.passed = self.next.take().or(self.passed);
         self.over = false;
         (self.waited, self.covered, self.held) = (0, 0, 0);
         (self.pulls, self.fewest) = (0, usize::MAX);

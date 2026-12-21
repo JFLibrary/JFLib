@@ -41,7 +41,9 @@ pub fn run(t: &mut T) {
         let x: Vec<f32> = say::say(&say::MAN, say::HELLO).iter().map(|v| v * gain).collect();
         (0..3).for_each(|_| drop(each(&mut front, &x)));
         let loud: Vec<f32> = each(&mut front, &x).iter().filter(|h| h.0.speech && h.0.output_db > -40.0).map(|h| h.0.output_db).collect();
-        levels.push(loud.iter().sum::<f32>() / loud.len() as f32);
+        // (NaN, no speech at all, is less than nothing: min and max pass over it)
+        t.check(!loud.is_empty(), &format!("front: a voice at {gain} is speech ({} frames)", loud.len()));
+        levels.push(loud.iter().sum::<f32>() / loud.len().max(1) as f32);
     }
     let (lo, hi) = (levels.iter().fold(0.0f32, |m, v| m.min(*v)), levels.iter().fold(-99.0f32, |m, v| m.max(*v)));
     t.check(hi - lo < 4.0 && hi < -14.0 && lo > -32.0, &format!("front: voices 24 dB apart come out at {lo:.1} to {hi:.1} dB"));
@@ -63,6 +65,16 @@ pub fn run(t: &mut T) {
     let after = each(&mut front, &talk);
     let sane = |v: &[(Heard, [f32; FRAME])]| v.iter().all(|h| h.0.gain_db.is_finite() && h.1.iter().all(|s| s.is_finite()));
     t.check(sane(&during) && sane(&after) && rms(&after.last().map_or([0.0; FRAME], |h| h.1)) > 0.0, "front: settings that are no number count as the defaults");
+    // gains go from block to block in a ramp, also where the output is shorter than the voice, or there is none
+    let mut ramp = voice::mix::Ramp::default();
+    ramp.add(&[1.0], 0.0, 0.0, &mut [0.0; 2]);
+    let mut short = [0.0f32; 4];
+    ramp.add(&[1.0; 4], 1.0, 1.0, &mut short);
+    let mut none = [0.0f32; 0];
+    ramp.add(&[1.0; 4], 0.0, 0.0, &mut none);
+    let mut next = [0.0f32; 4];
+    ramp.add(&[1.0; 2], 1.0, 1.0, &mut next);
+    t.check(short == [0.5, 0.5, 1.0, 1.0] && next == [1.0; 4], &format!("front: a voice's gain goes on where the last block ended ({short:?}, {next:?})"));
     let mut huge = [0.0f32; 2];
     huge[0] = f32::MAX;
     huge[1] = -1.0e38;

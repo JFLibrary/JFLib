@@ -34,8 +34,9 @@ fn percent(n: u32) -> impl FnMut(usize) -> bool {
     move |_| r.below(100) < n
 }
 
-/// the checksum of the distributions (docs/VOICECHAT.md): another one is another bit stream
-const FINGERPRINT: u32 = 0x301c_b529;
+/// the checksum of the distributions and of the table that picks one (docs/VOICECHAT.md): another one is another bit
+/// stream
+const FINGERPRINT: u32 = 0x7bf7_b7d0;
 
 pub fn run(t: &mut T) {
     let codec = Codec::new();
@@ -51,7 +52,10 @@ pub fn run(t: &mut T) {
         for (n, least) in [(5u32, 0.88f32), (10, 0.82), (20, 0.70)] {
             let covered = likeness(x, &through(&codec, x, 60, percent(n)));
             let mut holes = through(&codec, x, 60, |_| false);
+            // (lined up, frame i is the end of what packet i gave and the beginning of what packet i + 1 gave; most of
+            // it is the later one's)
             let mut lost = percent(n);
+            lost(0);
             for (i, f) in holes.chunks_mut(FRAME).enumerate() {
                 if lost(i) {
                     f.fill(0.0);
@@ -209,14 +213,16 @@ pub fn bench() {
     out(&format!("codec, 20 ms at 24 kbit/s: encode {encode:.1} us, decode {decode:.1} us, cover a loss {:.1} us; the tables, once, {tables:.0} us\n", both - decode));
 }
 
-/// the voices as files, for ears
+/// the voices as files, for ears; how many could not be written
 pub fn wav(dir: &str) -> i32 {
     let codec = Codec::new();
+    let mut failed = 0;
     for (name, x) in voices() {
-        let save = |what: &str, v: Vec<f32>| {
+        let mut save = |what: &str, v: Vec<f32>| {
             let wav = plat::audio::Sound::new(voice::RATE, 1, v).map(|s| s.to_wav());
             let file = format!("{dir}/{name} {what}.wav");
             let ok = wav.is_ok_and(|w| plat::write_file(&file, &w));
+            failed += !ok as i32;
             out(&format!("{} {file}\n", if ok { "wrote" } else { "cannot write" }));
         };
         save("0 original", x.clone());
@@ -225,5 +231,5 @@ pub fn wav(dir: &str) -> i32 {
         }
         save("24 kbit, 10 % lost", through(&codec, &x, 60, percent(10)));
     }
-    0
+    failed
 }

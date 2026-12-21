@@ -239,9 +239,10 @@ impl Model {
         Model { magnitude, delta: Table::new(&w) }
     }
 
-    /// FNV-1a over every distribution: equal on every target, or the two ends do not understand each other
-    pub(crate) fn fingerprint(&self) -> u32 {
+    /// FNV-1a over every distribution and what chooses among them (pick: a byte each): equal on every target, or the
+    /// two ends do not understand each other
+    pub(crate) fn fingerprint(&self, pick: impl Iterator<Item = u8>) -> u32 {
         let cums = self.magnitude.iter().flat_map(|t| t.cum.iter()).chain(self.delta.cum.iter());
-        cums.flat_map(|c| c.to_le_bytes()).fold(0x811C_9DC5, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193))
+        cums.flat_map(|c| c.to_le_bytes()).chain(pick).fold(0x811C_9DC5, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193))
     }
 }

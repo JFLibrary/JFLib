@@ -14,7 +14,8 @@
 //
 // Talk says when the microphone's sound goes out: while a key is held (Push), while somebody speaks (Voice), always
 // (Open).  wants_microphone() is false while nothing would: the app closes its capture then, so the microphone is
-// open only when it has to be.
+// open only when it has to be.  What record() gets all the same while nothing may go out (muted, the key up, no room)
+// moves the meter (heard) and nothing else: not a sample of it is sent later, not even as the beginning of a word.
 //
 // place() is the voice's place in stereo: the gains of game::audio::gains for a speaker in the game's world, or any
 // other; 1, 1 (everybody in the middle) until the app says more.  set_filter() lets the app change a speaker's sound
@@ -122,8 +123,11 @@ struct Person {
 
 struct Voice {
     peer: u16,
+    /// as the last packet that came says
     channel: u8,
     server_volume: f32,
+    /// as the frame that plays says (what waits in the jitter buffer carries its own)
+    playing: (u8, f32),
     jitter: Jitter,
     decoder: Decoder,
     ramp: Ramp,
@@ -149,13 +153,19 @@ pub struct Chat {
     /// the connection: Some(encrypted)
     link: Option<bool>,
     status: Option<Status>,
+    /// the number of the server's join (wire.rs): every message names it, both ways
+    member: u16,
     out: VecDeque<Message>,
     events: VecDeque<Event>,
     // speaking
     encoder: Encoder,
     front: Front,
     heard: Option<Heard>,
+    /// what the microphone said last might go out (may_say): samples and before hold nothing else
+    might: bool,
+    /// the beginning of the next frame
     samples: Vec<f32>,
+    /// (Talk::Voice) the frames before the one that is speech
     before: VecDeque<[f32; FRAME]>,
     pushed: bool,
     muted: bool,
@@ -181,10 +191,12 @@ impl Chat {
             codec,
             link: None,
             status: None,
+            member: 0,
             out: VecDeque::new(),
             events: VecDeque::new(),
             front: Front::new(cfg.front),
             heard: None,
+            might: false,
             samples: Vec::new(),
             before: VecDeque::new(),
             pushed: false,
@@ -213,9 +225,14 @@ impl Chat {
     pub fn disconnect(&mut self) {
         (self.link, self.status, self.spurt) = (None, None, None);
         self.out.clear();
+        self.forget_heard();
+        self.drop_voices();
+    }
+
+    /// what the microphone heard so far and nobody was sent stays here
+    fn forget_heard(&mut self) {
         self.samples.clear();
         self.before.clear();
-        self.drop_voices();
     }
 
     /// how the server sees this client (None: it said nothing, it may have no voice chat)
@@ -229,12 +246,16 @@ impl Chat {
             return false;
         }
         match wire::to_client(data) {
-            Some(ToClient::Voices(v)) => {
+            // (of the join before, overtaken by the server's word of the new one: not for here)
+            Some(ToClient::Voices(member, _)) if member != self.member => {}
+            Some(ToClient::Voices(_, v)) => {
                 for (head, speech) in v {
                     self.arrived(&head, speech, now_ns);
                 }
             }
-            Some(ToClient::State { status, fresh }) if self.link.is_some() => {
+            Some(ToClient::State { status, member }) if self.link.is_some() => {
+                let fresh = self.status.is_none() || self.member != member;
+                self.member = member;
                 // the server's word and what this side knows itself
                 let plain = self.link == Some(false) && !self.cfg.allow_plain;
                 let status = if plain { Status::Unencrypted } else { status };
@@ -248,11 +269,11 @@ impl Chat {
                 if fresh {
                     // another room or peer: what the microphone said for the one before does not go to this one
                     self.spurt = None;
-                    self.out.retain(|m| m.reliable);
-                    self.before.clear();
+                    self.out.clear();
+                    self.forget_heard();
                     if self.link == Some(false) && self.cfg.allow_plain {
                         // (the server sends speech over a connection that is not encrypted only to a client that says so)
-                        self.send(true, wire::plain());
+                        self.send(true, wire::plain(member));
                     }
                     self.drop_voices();
                     if self.channels != u64::MAX || self.people.iter().any(|p| p.muted) {
@@ -281,7 +302,7 @@ impl Chat {
     fn tell(&mut self) {
         if self.status.is_some() {
             let muted: Vec<u16> = self.people.iter().filter(|p| p.muted).map(|p| p.peer).collect();
-            self.send(true, wire::hear(self.channels, &muted));
+            self.send(true, wire::hear(self.member, self.channels, &muted));
         }
     }
 
@@ -302,7 +323,11 @@ impl Chat {
 
     /// the channel spoken into (0 ..= 63)
     pub fn set_channel(&mut self, channel: u8) {
-        self.channel = channel & (CHANNELS - 1);
+        let channel = channel & (CHANNELS - 1);
+        if self.channel != channel {
+            self.channel = channel;
+            self.forget_heard(); // (said for the channel before)
+        }
     }
 
     /// say nothing, whatever the mode (at once: a spurt ends without another frame of the microphone)
@@ -321,7 +346,12 @@ impl Chat {
     /// whether the microphone's sound is needed now: the app opens or starts its capture when this becomes true and
     /// pauses or drops it when it becomes false
     pub fn wants_microphone(&self) -> bool {
-        self.spurt.is_some() || self.status == Some(Status::Open) && !self.muted && (self.cfg.talk != Talk::Push || self.pushed)
+        self.spurt.is_some() || self.may_say()
+    }
+
+    /// what the microphone hears now may go out (with Talk::Voice: if it is speech)
+    fn may_say(&self) -> bool {
+        self.status == Some(Status::Open) && !self.muted && (self.cfg.talk != Talk::Push || self.pushed)
     }
 
     /// the channel this client's speech goes into right now
@@ -336,6 +366,14 @@ impl Chat {
 
     /// the microphone's samples, as they come: 16 kHz, mono
     pub fn record(&mut self, samples: &[f32]) {
+        if self.might != self.may_say() {
+            // (the mute, the key or the room changed between two frames: no frame holds sound of both sides of it)
+            self.might = !self.might;
+            self.forget_heard();
+            if !self.might {
+                self.end_spurt();
+            }
+        }
         let mut rest = samples;
         while !rest.is_empty() {
             let (now, later) = rest.split_at(rest.len().min(FRAME - self.samples.len()));
@@ -351,13 +389,7 @@ impl Chat {
     }
 
     fn speak(&mut self, frame: [f32; FRAME], speech: bool) {
-        let want = self.status == Some(Status::Open)
-            && !self.muted
-            && match self.cfg.talk {
-                Talk::Push => self.pushed,
-                Talk::Voice => speech,
-                Talk::Open => true,
-            };
+        let want = self.may_say() && (self.cfg.talk != Talk::Voice || speech);
         if self.spurt.is_some_and(|channel| !want || channel != self.channel) {
             // (this frame came after the key, the mute or the move: it does not go where the spurt went)
             if want {
@@ -380,6 +412,10 @@ impl Chat {
             }
             None => {}
         }
+        if self.cfg.talk != Talk::Voice || !self.may_say() {
+            self.before.clear();
+            return;
+        }
         if self.before.len() == BEFORE {
             self.before.pop_front();
         }
@@ -399,7 +435,7 @@ impl Chat {
         let speech = self.encoder.encode(frame);
         let head = Head { peer: 0, volume: 0, channel, first, last, seq: self.seq };
         self.seq = self.seq.wrapping_add(1);
-        self.send(false, wire::say(&head, &speech));
+        self.send(false, wire::say(self.member, &head, &speech));
     }
 
     // ------------------------------------------------------------ listening
@@ -510,6 +546,7 @@ impl Chat {
                     peer: h.peer,
                     channel: h.channel,
                     server_volume: 1.0,
+                    playing: (h.channel, 1.0),
                     jitter: Jitter::new(self.cfg.min_delay, self.cfg.max_delay),
                     decoder: self.codec.decoder(),
                     ramp: Ramp::default(),
@@ -530,7 +567,8 @@ impl Chat {
         }
         (v.speaking, v.channel, v.server_volume) = (true, h.channel, h.volume as f32 / 255.0);
         v.quiet_ns = now_ns + if h.last { ENDED_NS } else { MISSING_NS };
-        v.jitter.push(Packet { seq: h.seq, first: h.first, last: h.last, data: speech.to_vec() }, now_ns);
+        // (the channel and the volume wait with the speech they belong to)
+        v.jitter.push(Packet { seq: h.seq, first: h.first, last: h.last, data: [&[h.channel, h.volume], speech].concat() }, now_ns);
     }
 
     /// the loudspeakers' next samples: 16 kHz, left and right in turns.  The voices move on by what is taken here, so
@@ -553,7 +591,10 @@ impl Chat {
             let mut frame = [0.0f32; FRAME];
             match v.jitter.pull() {
                 Slot::Packet(p) => {
-                    v.decoder.decode(&p, &mut frame);
+                    if let [channel, volume, speech @ ..] = p.as_slice() {
+                        v.playing = (*channel, *volume as f32 / 255.0);
+                        v.decoder.decode(speech, &mut frame);
+                    }
                     v.sounding = true;
                 }
                 Slot::Lost => v.decoder.conceal(&mut frame),
@@ -564,10 +605,11 @@ impl Chat {
                 Slot::Idle => continue,
             }
             v.level = frame.iter().fold(v.level, |m, s| m.max(s.abs())).min(1.0);
-            let (mut gain, mut place) = (v.server_volume, (1.0, 1.0));
+            let (channel, mut gain) = v.playing;
+            let mut place = (1.0, 1.0);
             if let Some(p) = self.people.iter_mut().find(|p| p.peer == v.peer) {
                 if let Some(filter) = &mut p.filter {
-                    filter(&mut frame, v.channel);
+                    filter(&mut frame, channel);
                 }
                 gain *= if p.muted { 0.0 } else { p.volume };
                 place = p.place;

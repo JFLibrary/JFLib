@@ -112,6 +112,25 @@ pub fn run(t: &mut T) {
     j.push(Packet { seq: 2, first: false, last: false, data: Vec::new() }, 80 * MS);
     t.check(heard(&slots) == [0, 1, 2, 3] && j.stats.duplicates == 1 && j.stats.late == 1, "jitter: a duplicate and a late one are dropped, the order is restored");
 
+    // the same after the spurt is over: no crumb of it in the silence, and the next one plays
+    let mut j = Jitter::new(1, 15);
+    let packet = |seq: u16, first, last| Packet { seq, first, last, data: alloc::vec![seq as u8] };
+    (0..5u16).for_each(|i| j.push(packet(i, i == 0, i == 4), 0));
+    let spurt: Vec<Slot> = (0..8).map(|_| j.pull()).collect();
+    j.push(packet(4, false, true), 160 * MS);
+    j.push(packet(2, false, false), 170 * MS);
+    let silence: Vec<Slot> = (0..4).map(|_| j.pull()).collect();
+    (5..8u16).for_each(|i| j.push(packet(i, i == 5, i == 7), 260 * MS));
+    let next: Vec<Slot> = (0..6).map(|_| j.pull()).collect();
+    t.check(
+        heard(&spurt) == [0, 1, 2, 3, 4] && count(&silence, &Slot::Idle) == 4 && heard(&next) == [5, 6, 7] && j.stats.late == 2 && j.stats.duplicates == 0,
+        &format!("jitter: packets that come late or twice after the end of their spurt are not played ({:?}, {:?})", heard(&silence), heard(&next)),
+    );
+    // a speaker who counts anew (he came back) is heard: at once where the count is far off, else after a second
+    (0..3u16).for_each(|i| j.push(packet(i, i == 0, i == 2), 1300 * MS));
+    let back: Vec<Slot> = (0..6).map(|_| j.pull()).collect();
+    t.check(heard(&back) == [0, 1, 2], &format!("jitter: ... a speaker who counts anew a second later is ({:?})", heard(&back)));
+
     // strangers
     let mut j = Jitter::new(1, 8);
     let (mut most, n) = (0, if t.quick { 20_000 } else { 200_000 });

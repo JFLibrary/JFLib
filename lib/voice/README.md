@@ -37,7 +37,9 @@ if !chat.message(&data, now_ns) { /* one of the app's own messages */ }
 while let Some(m) = chat.take_out() {
     if m.reliable { client.send_reliable(&m.data)?; } else { client.send(&m.data)?; }
 }
-while let Some(Event::Speaking { peer, on, .. }) = chat.poll(now_ns) { /* show it */ }
+while let Some(e) = chat.poll(now_ns) {        // fetch them all, also those the app has no use for
+    if let Event::Speaking { peer, on, .. } = e { /* show it */ }
+}
 chat.play(&mut loudspeakers);                  // left and right, any number of frames
 ```
 

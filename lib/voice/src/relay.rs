@@ -13,6 +13,9 @@
 // in.  It trusts no client: who speaks is the connection's peer, not a number in the message; a speaker has an
 // allowance (50 packets a second, 15 at once after a stall) and a largest packet; a listener gets the loudest
 // `voices` at a time, whatever the others send.  All voices for one listener in a round share one message.
+//
+// Every join has a number, and every message names the one it belongs to (wire.rs): speech said for the room before,
+// or still on its way from it, reaches nobody after a move on the same connection.
 
 use alloc::collections::{BTreeMap, VecDeque};
 use alloc::vec::Vec;
@@ -47,18 +50,19 @@ impl Default for RelayConfig {
     }
 }
 
-/// who hears whom: the app's rules.  Asked for every packet; peers are the numbers given to Relay::join
+/// who hears whom: the app's rules.  Asked for every packet; room and peers are the numbers given to Relay::join (a
+/// peer's number says who it is only together with its room)
 pub trait Hearing {
-    /// may `speaker` talk into `channel`?
-    fn may_speak(&mut self, speaker: u16, channel: u8) -> bool {
-        let _ = (speaker, channel);
+    /// may `speaker` of `room` talk into `channel`?
+    fn may_speak(&mut self, room: u64, speaker: u16, channel: u8) -> bool {
+        let _ = (room, speaker, channel);
         true
     }
 
-    /// how loud `listener` hears `speaker` in `channel`: 0 (not at all, nothing is sent) ..= 1.  Both are in one
-    /// room, and the listener wants to hear the channel and the speaker
-    fn volume(&mut self, speaker: u16, listener: u16, channel: u8) -> f32 {
-        let _ = (speaker, listener, channel);
+    /// how loud `listener` hears `speaker` in `channel`: 0 (not at all, nothing is sent) ..= 1.  Both are in `room`,
+    /// and the listener wants to hear the channel and the speaker
+    fn volume(&mut self, room: u64, speaker: u16, listener: u16, channel: u8) -> f32 {
+        let _ = (room, speaker, listener, channel);
         1.0
     }
 }
@@ -73,7 +77,7 @@ impl Hearing for Everyone {}
 pub struct RelayStats {
     /// packets of speech that came in
     pub received: u64,
-    /// those dropped: over the allowance, too large, malformed, from somebody who may not speak
+    /// those dropped: over the allowance, too large, malformed, from somebody who may not speak, said for the room before
     pub refused: u64,
     /// packets that went out (one for each listener), and their bytes with what the relay adds
     pub sent: u64,
@@ -88,10 +92,12 @@ const PER_SECOND: f32 = 55.0;
 const HOLD_NS: u64 = 200_000_000;
 
 struct Member {
+    /// the number of this join (wire.rs)
+    id: u16,
     peer: u16,
     room: u64,
     encrypted: bool,
-    /// the client allows speech over its connection, which is not encrypted (PLAIN)
+    /// the client allows speech over its connection, which is not encrypted (PLAIN, for this join)
     plain: bool,
     muted: bool,
     /// the channels and peers it wants to hear (a bit for each channel)
@@ -107,6 +113,7 @@ struct Member {
 
 struct Voice {
     peer: u16,
+    channel: u8,
     volume: f32,
     /// without a pause since
     since_ns: u64,
@@ -140,15 +147,15 @@ impl Member {
     }
 
     /// is this voice among the `most` loudest it hears?
-    fn admits(&mut self, peer: u16, volume: f32, now_ns: u64, most: usize) -> bool {
+    fn admits(&mut self, peer: u16, channel: u8, volume: f32, now_ns: u64, most: usize) -> bool {
         self.hears.retain(|v| now_ns.saturating_sub(v.last_ns) < HOLD_NS);
         let since_ns = match self.hears.iter_mut().find(|v| v.peer == peer) {
             Some(v) => {
-                (v.volume, v.last_ns) = (volume, now_ns);
+                (v.channel, v.volume, v.last_ns) = (channel, volume, now_ns);
                 v.since_ns
             }
             None => {
-                self.hears.push(Voice { peer, volume, since_ns: now_ns, last_ns: now_ns });
+                self.hears.push(Voice { peer, channel, volume, since_ns: now_ns, last_ns: now_ns });
                 now_ns
             }
         };
@@ -161,30 +168,39 @@ impl Member {
 pub struct Relay {
     cfg: RelayConfig,
     members: BTreeMap<u32, Member>,
+    /// joins so far (wraps around)
+    joins: u16,
     out: VecDeque<Message>,
     pub stats: RelayStats,
 }
 
 impl Relay {
     pub fn new(mut cfg: RelayConfig) -> Relay {
-        cfg.message_bytes = cfg.message_bytes.max(wire::VOICES_HEAD.len() + wire::ENTRY + cfg.speech_bytes.min(MAX_BYTES));
-        Relay { cfg, members: BTreeMap::new(), out: VecDeque::new(), stats: RelayStats::default() }
+        cfg.message_bytes = cfg.message_bytes.max(wire::VOICES_HEAD + wire::ENTRY + cfg.speech_bytes.min(MAX_BYTES));
+        Relay { cfg, members: BTreeMap::new(), joins: 0, out: VecDeque::new(), stats: RelayStats::default() }
     }
 
     /// the client of connection `conn` takes part as `peer` in `room`: it hears the others of the room and they hear
     /// it.  `peer` is the number the others see (a room has each only once); `encrypted`: the connection is sealed
     /// (netchan's UDP is, a WebSocket only as wss://).  Called again: another room or peer, or nothing new
     pub fn join(&mut self, conn: u32, peer: u16, room: u64, encrypted: bool) {
-        let before = self.members.get(&conn);
-        if before.is_some_and(|m| (m.peer, m.room, m.encrypted) == (peer, room, encrypted)) {
+        if self.members.get(&conn).is_some_and(|m| (m.peer, m.room, m.encrypted) == (peer, room, encrypted)) {
             return;
         }
-        let (muted, plain, tokens, refilled_ns) = before.map_or((false, false, BURST, 0), |m| (m.muted, m.plain, m.tokens, m.refilled_ns));
+        // (who moves keeps the server's mute and what is left of the allowance.  Not PLAIN: the client says it for
+        // every join, and until then nothing goes over a connection that is not encrypted)
+        let before = self.members.remove(&conn);
+        if let Some(m) = &before {
+            self.unhear(m.room, m.peer);
+        }
+        let (muted, tokens, refilled_ns) = before.map_or((false, BURST, 0), |m| (m.muted, m.tokens, m.refilled_ns));
+        self.joins = self.joins.wrapping_add(1);
         let m = Member {
+            id: self.joins,
             peer,
             room,
             encrypted,
-            plain,
+            plain: false,
             muted,
             channels: u64::MAX,
             unheard: Vec::new(),
@@ -196,21 +212,34 @@ impl Relay {
         };
         // (speech still waiting for the connection belongs to the room or peer it was before)
         self.out.retain(|o| o.conn != conn || o.reliable);
-        self.out.push_back(Message { conn, reliable: true, data: wire::state(m.status(&self.cfg), true) });
+        self.out.push_back(Message { conn, reliable: true, data: wire::state(m.status(&self.cfg), m.id) });
         self.members.insert(conn, m);
     }
 
     /// the client is gone, or takes no part any more
     pub fn leave(&mut self, conn: u32) {
-        self.members.remove(&conn);
+        if let Some(m) = self.members.remove(&conn) {
+            self.unhear(m.room, m.peer);
+        }
         self.out.retain(|m| m.conn != conn);
+    }
+
+    /// a voice of the room ended for good: its place among the loudest is free at once
+    fn unhear(&mut self, room: u64, peer: u16) {
+        for m in self.members.values_mut().filter(|m| m.room == room) {
+            m.hears.retain(|v| v.peer != peer);
+        }
     }
 
     /// nobody hears the client until it is unmuted (it is told)
     pub fn mute(&mut self, conn: u32, on: bool) {
         let Some(m) = self.members.get_mut(&conn).filter(|m| m.muted != on) else { return };
         m.muted = on;
-        self.out.push_back(Message { conn, reliable: true, data: wire::state(m.status(&self.cfg), false) });
+        self.out.push_back(Message { conn, reliable: true, data: wire::state(m.status(&self.cfg), m.id) });
+        let (room, peer) = (m.room, m.peer);
+        if on {
+            self.unhear(room, peer);
+        }
     }
 
     /// whether a packet of the client's speech was passed on lately
@@ -225,15 +254,23 @@ impl Relay {
         }
         let Some(m) = self.members.get_mut(&conn) else { return true };
         match wire::to_server(data) {
-            // (outside the allowance: the client says it once, and it costs no more than its arrival)
-            Some(ToServer::Hear { channels, muted }) => (m.channels, m.unheard) = (channels, muted),
-            Some(ToServer::Plain) => m.plain = true,
-            Some(ToServer::Say(head, speech)) => {
+            // (outside the allowance: the client says it once, and it costs no more than its arrival.  What it wanted
+            // or allowed for the join before says nothing about this one)
+            Some((id, ToServer::Hear { channels, muted })) => {
+                if id == m.id {
+                    // (what it no longer hears gives its place among the loudest up at once)
+                    m.hears.retain(|v| channels >> v.channel & 1 != 0 && !muted.contains(&v.peer));
+                    (m.channels, m.unheard) = (channels, muted);
+                }
+            }
+            Some((id, ToServer::Plain)) => m.plain |= id == m.id,
+            Some((id, ToServer::Say(head, speech))) => {
                 let ok = m.allow(now_ns)
+                    && id == m.id
                     && speech.len() <= self.cfg.speech_bytes
                     && m.status(&self.cfg) == Status::Open
                     && m.voice(&self.cfg)
-                    && hearing.may_speak(m.peer, head.channel);
+                    && hearing.may_speak(m.room, m.peer, head.channel);
                 self.stats.received += 1;
                 if ok {
                     m.spoke_ns = Some(now_ns);
@@ -257,9 +294,13 @@ impl Relay {
             if m.channels >> head.channel & 1 == 0 || m.unheard.contains(&head.peer) || !m.voice(cfg) {
                 continue;
             }
-            let volume = hearing.volume(head.peer, m.peer, head.channel);
+            let volume = hearing.volume(room, head.peer, m.peer, head.channel);
             let byte = (volume.clamp(0.0, 1.0) * 255.0 + 0.5) as u8; // (NaN: 0)
-            if byte == 0 || !m.admits(head.peer, volume, now_ns, cfg.voices) {
+            if byte == 0 {
+                m.hears.retain(|v| v.peer != head.peer);
+                continue;
+            }
+            if !m.admits(head.peer, head.channel, volume, now_ns, cfg.voices) {
                 continue;
             }
             let size = wire::ENTRY + speech.len();
@@ -267,7 +308,7 @@ impl Relay {
                 self.out.push_back(Message { conn, reliable: false, data: core::mem::take(&mut m.bundle) });
             }
             if m.bundle.is_empty() {
-                m.bundle.extend(wire::VOICES_HEAD);
+                m.bundle.extend(wire::voices(m.id));
             }
             wire::add_voice(&mut m.bundle, &Head { volume: byte, ..head }, speech);
             self.stats.sent += 1;
