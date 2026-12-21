@@ -4050,3 +4050,76 @@ fahrenden Scheiben der Schießbahn folgen dem Boden ohne Krater.
 **Volle Testreihe** über der zusammengeführten Militär-Welle 1 (18.12.2026, Windows und Linux): 1761 von 1769 Skripten, 749 Unit-Tests, die Crates wie von
 crates.io. Offen wie schon auf `main` sind die vier von jfWord und `render2dtest/window.uis` (Linux). `spelltest/hostile` und `audiotest/silent` (Linux) und
 `updatetest/apply` (Windows) rissen unter der Last ihre Zeitgrenzen und bestehen allein. Die Prüfsummen der Stadt sind unverändert.
+
+## Militär-Welle 2: der Soldat (Stand 21.12.2026)
+
+Der Wunsch des Nutzers: „Der Spieler soll sich ducken und hinlegen können (Shift und Z für hinlegen)", dazu Strg zum Laufen; und weil der Spieler jetzt Waffen
+trägt, ist er auf dem Übungsplatz ein Soldat, nicht der Mann von 1912. Dieser Teil der Welle entstand auf `claude/mil2-soldat`, neben dem Inventar und dem
+Schießen der Schwester. In der Stadt bleibt alles, wie es war (Umschalt läuft, `--sums` unverändert).
+
+**Der Soldat** (`content/militaer/soldat_bau.jfs`, das Modell `soldat.jfs`, gebacken als `munster_soldat`): ein Mann aus den Bausteinen der Leute
+(`content/leute/mensch.jfs`) auf ihrem Skelett mit 56 Knochen, also mit denselben Gängen, Sitzposen und Gewichten. Helm mit Rand, Kinnriemen, Platte vorn und
+Schienen; Feldbluse und Hose im Fleckentarn (`camo_nato`, fein gekachelt, matt); Weste mit Platten, Kummerbund, Schulterriemen, drei Magazintaschen, Fach,
+Funkgerät mit Antenne und Rückenbeutel; Koppel, Beintaschen, Knieschoner, Handschuhe, hohe Stiefel. Das Gesicht ist das freundliche der Leute. Keine
+Hoheitszeichen, Namen oder Abzeichen. 18 896 Dreiecke. Auf dem Platz nimmt er überall den Platz der olivgrünen Figur ein: zu Fuß, in der Luke, am Geschütz, auf
+den Sitzen; die Besatzungen bleiben, wie sie waren.
+
+**Die Haltungen** (`game2_core/haltung.rs`, die Regeln; nur auf dem Platz, `Spiel::gehen` läuft in der Stadt wie vorher):
+
+| Taste | | Kapsel | Kopf (Kamera) | Tempo |
+| --- | --- | --- | --- | --- |
+| – | stehen, gehen | 1,8 m | 1,62 m | 1,5 m/s |
+| Strg | laufen (nur stehend) | 1,8 m | 1,62 m | 4,5 m/s |
+| Umschalt gehalten | knien, in der Hocke gehen | 1,35 m (die Hocke des Controllers) | 1,2 m | 1,0 m/s |
+| Z (noch einmal Z oder Leertaste: aufstehen) | liegen, kriechen | 0,5 m um die Hüfte, dazu der Leib am Boden | 0,34 m | 0,45 m/s vorwärts, 0,3 seitwärts und zurück |
+
+- **Umschalt wird gehalten, nicht umgeschaltet**: in der Stadt läuft man mit gehaltenem Umschalt, der Finger kennt die Taste gehalten; eine Hocke ist meist kurz
+  (hinter einer Mauer, unter einem Ast, ein Blick über Deckung). Lässt man unter etwas Niedrigem los, bleibt er unten, bis Platz ist, und ein Hinweis sagt es.
+  Liegen ist ein Ort, an dem man bleibt: Z schaltet.
+- **Hinlegen** dauert 1 s, **Aufstehen** 1,15 s (aus dem Knien 0,75 und 0,8 s, Knien 0,3 s); solange geht er nicht. Springen nur stehend. Aufstehen geht nur, wo
+  die Kapsel der Haltung Platz hat (unter 0,9 m bleibt er liegen, unter 1,5 m kniet er, steht aber nicht auf), Hinlegen nur, wo der Leib Platz hat.
+- **Liegen**: ein eigener Controller mit niedriger Kapsel um die Hüfte und **der Leib** (`Spiel::leib`: eine Kapsel von den Stiefeln bis zum Kopf, 1,8 m) gegen
+  alles außer dem Boden: wo Kopf oder Stiefel an eine Mauer, einen Baum oder ein Fahrzeug stießen, kriecht und dreht er nicht weiter. Kriechend dreht sich der
+  Körper mit 1,4 rad/s zur Blickrichtung, solange er sich dreht, kriecht er langsamer. Am Hang liegt er entlang des Bodens (Neigung und Rollen aus dem Boden
+  unter Kopf, Stiefeln und Seiten).
+- **Die Kamera** über der Schulter sinkt mit dem Kopf (weich im Wechsel), ihr Drehpunkt bleibt über der Hüfte; liegend gilt für „zu nah" der Leib.
+- **In ein Fahrzeug** aus jeder Haltung, mit E (der Blick vom tiefen Kopf aus) und mit Bild auf, Bild ab; drinnen und danach steht er.
+- **`Spiel::haltung()`** ist die eine Stelle, an der der Rest des Spiels fragt (Streuung und Wackeln der Waffe beim Zusammenführen), `Spiel::kopf()` die Höhe des
+  Kopfs, `Spiel::kapsel()` die der Kollision.
+
+**Die Bewegungen** (`content/militaer/haltungen.jfs`, gelesen von `game2_core/soldat.rs`): Knien (rechtes Knie am Boden, links der Fuß vorn), in der Hocke gehen,
+Liegen auf den Ellbogen, Kriechen (Ellbogen und das gegenüberliegende Knie im Wechsel; auf der Stelle drehend kriecht er auch), Hinlegen aus dem Stehen über beide
+Knie und die Hände, aus dem Knien über die Hände; Aufstehen rückwärts. Jedes Bild legt den tiefsten Punkt, der den Boden berühren kann (Sohlen, Knieschoner,
+Stiefelspitzen, Bauch, Brust, Ellbogen, Hände), auf den Boden und das Becken über den Ort. Geschrieben von `tools/soldat_posen.py` aus dem, was man in einer Pose
+sieht (der Oberschenkel nach vorn, der Arm auf einen Punkt, der Ellbogen ein Scharnier), denn das Spiel liest nur Zahlen.
+
+**Die Waffe in den Händen** (`content/militaer/waffenhaltung.jfs`): je Waffe, Haltung und Art (gehalten, gezielt) der Oberkörper; die Beine nimmt das Spiel aus der
+Haltung, beim Gehen läuft der Unterkörper weiter. Gezielt liegt die Schulterstütze in der rechten Schultertasche (die Rohre auf der Schulter), der Kopf senkt sich
+auf sie; gehalten liegt ein Gewehr schräg vor dem Körper, die Mündung nach unten links, ein Rohr auf der Schulter, die Mündung etwas hoch. Die rechte Hand hält
+den Griff mit der Hand zwischen Daumen und Zeigefinger am Ursprung, die linke Handfläche liegt an `HAND_L` (aus `NAME_masse.jfs`); die Arme sind zwei Knochen mit
+dem Ellbogen dort, wo sich das Handgelenk am wenigsten biegt und dreht, der Rumpf dreht nach rechts, bis die linke Hand den Handschutz erreicht. Die Hand ist
+immer genau so gedreht, wie der Griff es verlangt: darum liegt die Waffe in jeder Pose an derselben Stelle der Hand, und **`soldat::waffe_iso(figur, model,
+haltungen, waffe)`** sagt, wo sie in der Welt ist (der Ort der Figur, die Hand der Pose, der Griff). Das Zielen hoch und runter beugt die Brust. Welche Waffe er
+hält und ob er zielt, steht in `Spiel::soldat_waffe` und `soldat_zielt`: Inventar und Abzug der Schwester setzen sie beim Zusammenführen.
+
+```sh
+build/win/game2.exe --test soldat          # die Tasten nur auf dem Platz, Kapsel und Kamera je Haltung, kein Aufstehen unter Niedrigem, am Hang, Tempo, Wand,
+                                           # aus dem Liegen ins Fahrzeug, die Posen auf dem Skelett, die linke Hand an jeder Waffe
+python apps/game2/tools/soldat_posen.py     # die beiden Dateien der Posen neu (und je Pose, wie weit die Hände und das Auge von ihren Punkten bleiben)
+MT=build/win/modeltool.exe
+$MT apps/game2/content/militaer/soldat.jfs --pruefen --bewegung --no-images          # Passung und Bewegung jeder Haltung: 0 Befunde
+$MT apps/game2/content/militaer/soldat.jfs --param waffen=1 --bewegung --no-images   # die Bewegung in den 54 Posen der Waffen
+python apps/game2/tools/munster.py munster_soldat     # das Modell backen
+python apps/game2/tools/munster.py --skripte soldat   # im Fenster: stehen, knien, in der Hocke gehen, liegen, kriechen, aufstehen, laufen
+```
+
+**Geprüft**: `game2 --test soldat` (65 Prüfungen; einmal gebrochen: die linke Handfläche 4,4 cm zum Handrücken verschoben, dann fehlt die Hand an der Waffe;
+`wand` und `dach` fanden beim Bau zweimal Fehler der Regeln), `spiel`, `kamera`, `menu`, `militaer`, `waffen`, `munster`, `speichern`; die Fensterskripte des Platzes
+mit dem Soldaten; `--sums` der Stadt unverändert (`welt=c403816dac1bf0a1`, `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `werkbank=7ebf31e3e8d20e67`; `leute`
+war auf `main` schon vorher dieser Wert); Passung und Bewegung des Soldaten in allen Haltungen ohne Befund.
+
+**Offen**: Die Bewegungsprüfung der 54 Posen mit Waffe (`soldat.jfs --param waffen=1`) hat noch 34 Befunde in 12 Gruppen (vor allem liegend: der Kopf weit
+im Nacken, die Rohre auf der Schulter vor dem Gesicht, das MG5 und die Stinger, deren linke Hand liegend 3 bis 12 cm vor ihrem Griff bleibt; dazu am Pistolengriff
+die Drehung der rechten Hand, und am MG5 das Schlüsselbein); die Stellungen ohne Waffe sind ohne Befund. Die Finger halten wie die des Fahrers am Lenkrad. Die Waffe selbst zeichnet das Spiel
+noch nicht an `waffe_iso` (das tut die Schwester beim Zusammenführen); die Bilder der Posen mit Waffe gibt es darum nur ohne die Waffe. Die Besatzungen tragen
+weiter die olivgrüne Figur. Kein Pad für Knien und Liegen. Liegend stößt nur der Leib an, Arme und Waffe nicht.

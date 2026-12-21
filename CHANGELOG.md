@@ -317,6 +317,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **Tests:** (military wave 1) game2 group `munster`: `krater` (depth, rim, heaps, the earth's volume, the collision, determinism, a tank through a crater, a light car stuck in a bomb's, concrete) and `abschuss` (a shell through a trunk and beside it, an automatic cannon, a blast in the wood)
 - **render3d:** (engine wave L2) `Ktx2::write_zstd(level)`; `Ktx2::read` reads KTX2 files packed with Zstandard (supercompression scheme 2), files without as before. render3d depends on compress
 - **modeltool:** (engine wave L2) modeltool `--bilder-teilen WELT [--kappen F] [--zstd N]` (every texture of a bake once by its content) and `--fuegen .. --ktx2-zstd N`
+- **game2:** (military wave 2) The training area's player is a soldier (content/militaer: helmet, camouflage, vest, gloves, boots, on the town people's skeleton) who kneels (Shift held), lies and crawls (Z), runs (Ctrl): game2_core haltung.rs (two character controllers, the body along the ground against walls, up only where there is room, along slopes, the camera and the reach of use with the head), soldat.rs (the stances' clips, the upper body holding each of the nine weapons, the lowest contact on the ground, soldat::waffe_iso), tools/soldat_posen.py, tests/munster/soldat.uis; the town unchanged
+- **Tests:** (military wave 2) game2 --test soldat: the keys only on the training area, each stance's capsule and camera, no standing up under something low, lying along a slope, speeds, a wall before the head, into a vehicle from lying, the pose files on the soldier's skeleton with the left hand on each weapon's HAND_L
 
 ### Changed
 

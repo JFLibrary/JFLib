@@ -412,6 +412,10 @@ pub const FENSTER: &[&str] = &[
     "Die Tür lässt sich nicht schließen, solange jemand in ihr steht.",
     "Erst anhalten.",
     "Hier kann man nicht aussteigen.",
+    // (military wave 2) the soldier's stances
+    "Hier ist kein Platz zum Aufstehen.",
+    "Hier ist kein Platz zum Hinlegen.",
+    "Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.",
     "Das geht nicht.",
     "Neuer Auftrag: {}",
     "Auftrag erledigt: {}",

@@ -1298,7 +1298,8 @@ impl App2 {
                 App2::block(ui, w / 2, unten, 1, &[format!("[E]  {}", t(&hw.text))], true);
             } else if s.karte.is_some() && s.modus == Modus::ZuFuss {
                 // (Munster) the training area is wide, its vehicles many
-                App2::block(ui, w / 2, unten, 1, &[t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte.")], false);
+                // ((military wave 2) and how he kneels, lies and runs)
+                App2::block(ui, w / 2, unten, 1, &[t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte."), t("Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.")], false);
             }
             // (Munster) the hook of a lorry, the eye of what it pulls
             if let Some(z) = s.karte.as_ref().and_then(|_| crate::geschuetz_hud::kuppeln(s)) {
