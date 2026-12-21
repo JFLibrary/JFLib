@@ -656,10 +656,12 @@ fn fs_look_impostor(f: ImpOut) -> @location(0) vec4f {
 }
 
 // (L2) an impostor's coverage alone, as fs_look_impostor and fs_look_split_impostor decide it (the frames' albedo, its alpha, the
-// cross-fade's pattern), without the normals and the light: a pass of these writes the impostors' depth, and the lit pass after it
-// (depth equal, not written) shades each pixel once instead of every impostor drawn over it (look.rs Pipes::impostor_cover)
+// cross-fade's pattern), without the normals and the light: a pass of these writes the impostors' depth one step of f32 farther than
+// it is, and the lit pass after it (depth greater, written) lets through only the first fragment at the nearest depth, as one pass
+// did: each pixel is shaded once instead of every impostor drawn over it, and where two lie at the same depth the first keeps it
+// (look.rs Pipes::impostor_cover)
 @fragment
-fn fs_look_impostor_cover(f: ImpOut) {
+fn fs_look_impostor_cover(f: ImpOut) -> @builtin(frag_depth) f32 {
     let q = impostor_q(f);
     let dqx = dpdxFine(q);
     let dqy = dpdyFine(q);
@@ -667,6 +669,8 @@ fn fs_look_impostor_cover(f: ImpOut) {
     if i.albedo.w < 0.5 || look_faded(f.fade, f.position.xy) {
         discard;
     }
+    // (reverse Z: the next smaller depth, 0 stays 0)
+    return bitcast<f32>(max(bitcast<u32>(f.position.z), 1u) - 1u);
 }
 
 @fragment

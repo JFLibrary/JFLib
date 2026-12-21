@@ -681,9 +681,10 @@ pub(crate) struct Pipes {
     pub terrain: Option<RenderPipeline>,
     /// (GAME2 wave 4b) impostors (fs_look_impostor, fs_look_split_impostor)
     pub impostor: Option<RenderPipeline>,
-    /// (L2) the impostors in two passes: their coverage into the depth buffer alone (fs_look_impostor_cover, no colour written), then the
-    /// lit pass of `impostor` where its depth is the one written (equal, not written again, the fragment shader unchanged): each pixel is
-    /// shaded once, not once for every impostor drawn over it, and the picture is the same (hdr.rs, the camera's two phases)
+    /// (L2) the impostors in two passes: their coverage into the depth buffer alone, one step of f32 farther than it is
+    /// (fs_look_impostor_cover, no colour written), then the lit pass of `impostor` with its depth test (greater, written; the fragment
+    /// shader unchanged): only the first fragment at a pixel's nearest depth gets through, as in one pass, so each pixel is shaded once,
+    /// not once for every impostor drawn over it, and the picture is the same, ties included (hdr.rs, the camera's two phases)
     pub impostor_cover: Option<RenderPipeline>,
     pub impostor_lit: Option<RenderPipeline>,
 }
@@ -1019,11 +1020,11 @@ impl Renderer {
                 targets,
                 depth: Some(depth),
             });
-            // (L2) the coverage alone (no colour written), then the light where the depth is the coverage's
+            // (L2) the coverage alone (no colour written, its depth a step farther), then the light of the first fragment at the nearest depth
             let silent: Vec<ColorTarget> = targets.iter().map(|t| ColorTarget { write_mask: 0, ..*t }).collect();
             let cover = lit(DepthState { format: Format::Depth32Float, write: true, compare: Compare::Greater }, &silent,
                             ShaderStage::new(&m.imp[2], "fs_look_impostor_cover"))?;
-            let equal = lit(DepthState { format: Format::Depth32Float, write: false, compare: Compare::Equal }, targets, ShaderStage { module, entry, constants: ienc })?;
+            let equal = lit(DepthState { format: Format::Depth32Float, write: true, compare: Compare::Greater }, targets, ShaderStage { module, entry, constants: ienc })?;
             Some((look_pipeline(dev, &self.draw_pl, ShaderStage::new(&self.md.imp[0], "vs_impostor"), ShaderStage { module, entry, constants: ienc }, targets, true, false)?, cover, equal))
         };
         let slot = match v {
