@@ -18,8 +18,8 @@
 // bullet leaves the eye along the line of the view (first person) or the head towards what the camera's middle looks at (over the
 // shoulder), lifted by the angle the sight is zeroed at, scattered by the weapon, the hip or the sight, walking and the burst; it flies
 // with the fight's shells (Gefecht::abfeuern), so it meets the ground, the trees, the armour and the range's targets as they do.  The
-// launchers (HK69A1, Panzerfaust 3, Stinger) are carried, drawn and aimed; they do not fire yet: `patrone` has no cartridge for them, and
-// that is where their firing plugs in (docs/GAME2.md, "Militär-Welle 2: die Waffen des Spielers").
+// launchers (HK69A1, Panzerfaust 3, Stinger) fire their rounds the same way (werfer.rs): one in the barrel or the tube, R the next one; the
+// grenade lifted by the leaf sight's setting (the wheel at the eye), the tubes not lying (their back blast), the Stinger only with its lock.
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
@@ -28,10 +28,11 @@ use base::rng::Pcg32;
 use physics::math::{atan2, clamp, sin, sincos, sqrt};
 use physics::{Filter, Vec3};
 
-use crate::handwaffen::Handwaffe;
+use crate::handwaffen::{Gelenk, Handwaffe};
 use crate::spiel::{Eingabe, Modus, Spiel, DT};
-use crate::waffen::{Waffe, PATRONE_46, PATRONE_556, PATRONE_762};
+use crate::waffen::{Flug, Waffe, PATRONE_46, PATRONE_556, PATRONE_762};
 use crate::welt::{EBENE_AUTO, EBENE_PANZER, EBENE_WELT};
+use crate::werfer::{geschoss, Fang};
 
 /// the eye over the feet, standing (the head is at spiel::KOPF), and ahead of the body's axis
 pub const AUGE: f64 = 1.66;
@@ -69,8 +70,8 @@ pub const WEG: f64 = 0.45;
 /// how far the camera's middle is followed over the shoulder (m)
 const ZIELWEITE: f64 = 1500.0;
 
-/// a weapon's cartridge: the bullet, the bullet's mass (kg), the distance its sights are zeroed at (m).  None: a launcher, which fires with
-/// the next wave (its grenade, warhead or missile plugs in here, with its own `Waffe` of waffen.rs)
+/// a weapon's cartridge: the bullet, the bullet's mass (kg), the distance its sights are zeroed at (m).  None: a launcher (its round:
+/// werfer::geschoss)
 pub fn patrone(w: &Handwaffe) -> Option<(Waffe, f64, f64)> {
     match w.kaliber.as_str() {
         "5,56 × 45 mm" => Some((PATRONE_556, 0.0040, 300.0)),
@@ -161,7 +162,16 @@ pub struct Schuetze {
     pub schuesse: u32,
     pub klicks: u32,
     pub leucht: bool,
+    /// (the launchers, werfer.rs) the leaf sight's setting (m, one of its marks), what the Stinger's seeker holds, the last back blast (the
+    /// shot's number, where it left the tube's end, which way), why the last press fired nothing (a hint for the player)
+    pub entfernung: f64,
+    pub fang: Option<Fang>,
+    pub rueckstrahl: Option<(u32, Vec3, Vec3)>,
+    pub gesperrt: Option<&'static str>,
 }
+
+/// the leaf sight's setting at first (m)
+pub const ENTFERNUNG: f64 = 100.0;
 
 impl Schuetze {
     /// the weapons chosen (their files' names; one that is not there leaves its slot empty), each full with all it carries; the hands empty
@@ -174,7 +184,44 @@ impl Schuetze {
             Some(Fach { waffe: k, magazin: if zu { w.magazin - 1 } else { w.magazin }, lauf: zu, vorrat: w.vorrat * w.magazin, art: 1.min(w.feuer.len() - 1) })
         };
         let faecher = [fach(wahl[0]), fach(wahl[1])];
-        Schuetze { waffen, faecher, hand: None, soll: None, gezogen: 0.0, zielen: 0.0, visier: 0, laden: None, ich: true, abzug: false, bereit: 0.0, seit: 1.0, rueck: [0.0; 2], rueck_v: [0.0; 2], hitze: 0.0, schuesse: 0, klicks: 0, leucht: false }
+        Schuetze {
+            waffen,
+            faecher,
+            hand: None,
+            soll: None,
+            gezogen: 0.0,
+            zielen: 0.0,
+            visier: 0,
+            laden: None,
+            ich: true,
+            abzug: false,
+            bereit: 0.0,
+            seit: 1.0,
+            rueck: [0.0; 2],
+            rueck_v: [0.0; 2],
+            hitze: 0.0,
+            schuesse: 0,
+            klicks: 0,
+            leucht: false,
+            entfernung: ENTFERNUNG,
+            fang: None,
+            rueckstrahl: None,
+            gesperrt: None,
+        }
+    }
+
+    /// the marks of the sight looked through when it is a leaf sight that is set to one of them (the HK69A1's)
+    pub fn klappvisier(&self) -> Option<&[f64]> {
+        self.waffe().and_then(|w| w.visiere.get(self.visier)).filter(|v| v.vergroesserung <= 1.0 && !v.marken.is_empty()).map(|v| v.marken.as_slice())
+    }
+
+    /// how far above the sight's line the round leaves for the leaf sight's setting (rad; 45 degrees where it does not reach so far; 0 for
+    /// every weapon without a leaf sight: a bullet's zero is its own, a rocket is held over by the reticle's marks)
+    pub fn hebung(&self) -> f64 {
+        match (self.waffe(), self.klappvisier()) {
+            (Some(w), Some(_)) => geschoss(w).and_then(|r| crate::werfer::hebung(&r.waffe, w.v0, self.entfernung)).unwrap_or(core::f64::consts::FRAC_PI_4),
+            _ => 0.0,
+        }
     }
 
     /// the slot in the hands with its weapon
@@ -223,14 +270,19 @@ impl Schuetze {
         w.streuung + (HUEFTE + (VISIER - HUEFTE) * self.zielen) * ruhe.streuung + LAUFEN * clamp(tempo / 4.5, 0.0, 1.0) + self.hitze
     }
 
-    /// the kick of a shot of this weapon (rad of the view): the momentum of the bullet and its gas over the weapon's mass
+    /// the kick of a shot of this weapon (rad of the view): the momentum of the bullet and its gas over the weapon's mass; the grenade's low
+    /// pressure leaves little gas, the tubes take none (the Panzerfaust's counter-mass goes out behind, the Stinger's small motor throws it out)
     pub fn rueckstoss(w: &Handwaffe) -> f64 {
-        patrone(w).map_or(0.0, |(_, m, _)| RUECK * m * w.v0 * GAS / w.masse)
+        match (patrone(w), geschoss(w)) {
+            (Some((_, m, _)), _) => RUECK * m * w.v0 * GAS / w.masse,
+            (None, Some(r)) if w.rueckstrahl.is_none() => RUECK * r.masse * w.v0 / w.masse,
+            _ => 0.0,
+        }
     }
 
     /// a tick: the slots, drawing and putting away, the sight, the way to fire, reloading, the trigger -> the shot's number if one leaves
-    /// now.  `zu_fuss`: on foot (else everything is put away at once)
-    pub fn tick(&mut self, e: &Eingabe, zu_fuss: bool) -> Option<u32> {
+    /// now.  `zu_fuss`: on foot (else everything is put away at once); `sperre`: why a launcher may not fire now (a press says it)
+    pub fn tick(&mut self, e: &Eingabe, zu_fuss: bool, sperre: Option<&'static str>) -> Option<u32> {
         self.bereit = (self.bereit - DT).max(-DT);
         self.seit += DT;
         // ---- the recoil settles (x(t) = (x0 + (v0 + w x0) t) e^(-w t)), the heat goes
@@ -253,7 +305,14 @@ impl Schuetze {
             _ => {}
         }
         let rad = clamp(e.zoom, -1.0, 1.0) as i32;
-        if rad != 0 && self.zielen > 0.5 {
+        // ((military wave 2) at a leaf sight the wheel moves its slider: up to the next mark farther, down nearer)
+        let schieber = self.klappvisier().filter(|_| rad != 0 && self.zielen > 0.5).map(|m| {
+            let k = m.iter().position(|&x| x >= self.entfernung - 0.5).unwrap_or(0) as i32 + rad;
+            m[k.clamp(0, m.len() as i32 - 1) as usize]
+        });
+        if let Some(neu) = schieber {
+            self.entfernung = neu;
+        } else if rad != 0 && self.zielen > 0.5 {
             // (at the eye the wheel goes through the sights)
             if let Some(n) = self.waffe().map(|w| w.visiere.len() as i32) {
                 self.visier = (self.visier as i32 - rad).rem_euclid(n) as usize;
@@ -294,8 +353,11 @@ impl Schuetze {
                 f.art = (f.art + 1) % w.feuer.len();
             }
         }
-        let kugel = patrone(w);
-        if let Some(f) = self.faecher[k].filter(|_| self.bereit() && (e.zuruecksetzen || e.nachladen) && kugel.is_some()) {
+        // (a launcher's round is in its barrel or tube as a magazine's are in it: one, a new one once it is out)
+        let rohr = geschoss(w).is_some();
+        let feuert = patrone(w).is_some() || rohr;
+        let zu = patrone(w).is_some() && !w.gurt;
+        if let Some(f) = self.faecher[k].filter(|_| self.bereit() && (e.zuruecksetzen || e.nachladen) && feuert) {
             if f.vorrat > 0 && f.magazin < w.magazin {
                 let leer = !f.lauf && !w.gurt;
                 self.laden = Some(Laden { seit: 0.0, dauer: w.nachladen[usize::from(leer)], leer });
@@ -311,7 +373,7 @@ impl Schuetze {
                     let alle = f.vorrat + f.magazin;
                     f.magazin = w.magazin.min(alle);
                     f.vorrat = alle - f.magazin;
-                    if leer && f.magazin > 0 {
+                    if leer && zu && f.magazin > 0 {
                         (f.magazin, f.lauf) = (f.magazin - 1, true);
                     }
                 }
@@ -321,12 +383,12 @@ impl Schuetze {
         let druck = e.feuer || e.halten && !self.abzug;
         let halten = e.halten || e.feuer;
         self.abzug = e.halten;
-        let Some(f) = self.faecher[k].filter(|f| f.art > 0 && self.bereit() && kugel.is_some()) else { return None };
+        let Some(f) = self.faecher[k].filter(|f| f.art > 0 && self.bereit() && feuert) else { return None };
         let dauer = w.feuer[f.art] == "dauer";
         if !(if dauer { halten } else { druck }) {
             return None;
         }
-        let hat = if w.gurt { f.magazin > 0 } else { f.lauf };
+        let hat = if w.gurt || rohr { f.magazin > 0 } else { f.lauf };
         if !hat {
             if druck {
                 self.klicks += 1;
@@ -334,6 +396,13 @@ impl Schuetze {
             return None;
         }
         if self.bereit > 0.0 {
+            return None;
+        }
+        // ((military wave 2) a launcher that may not fire now: lying with a tube, the Stinger without its lock)
+        if let Some(s) = sperre {
+            if druck {
+                self.gesperrt = Some(s);
+            }
             return None;
         }
         // ---- a shot
@@ -345,7 +414,8 @@ impl Schuetze {
         } else {
             fach.lauf = false;
         }
-        self.bereit += if w.kadenz > 0.0 { 60.0 / w.kadenz } else { 1.0 };
+        // (a launcher's rate is its reloading)
+        self.bereit += if rohr { 0.0 } else if w.kadenz > 0.0 { 60.0 / w.kadenz } else { 1.0 };
         self.seit = 0.0;
         self.schuesse += 1;
         // (the MG5's belt has every fifth a tracer, an assault rifle's magazine its last three)
@@ -375,6 +445,12 @@ impl Schuetze {
         // (a value between two points of a reload: 0 before a, 1 after b)
         let rampe = |a: f64, b: f64| phase.map_or(0.0, |p| clamp((p - a) / (b - a), 0.0, 1.0));
         let offen = !w.gurt && !f.lauf && f.magazin == 0 && patrone(w).is_some();
+        // (a part taken off and another put on: out of its place and away between a and b, the next one from there into it between c and d)
+        let aus_ein = |g: &Gelenk, a: f64, b: f64, c: f64, d: f64| {
+            let (raus, rein) = (rampe(a, b), rampe(c, d));
+            if raus < 1.0 { (g.bis + WEG) * raus * raus } else if rein > 0.0 { (g.bis + WEG) * (1.0 - rein) * (1.0 - rein) } else { g.bis + 2.0 * WEG }
+        };
+        let rohr = geschoss(w).is_some();
         w.gelenke
             .iter()
             .map(|g| match g.name.as_str() {
@@ -386,11 +462,14 @@ impl Schuetze {
                 "sicherung" => w.sicherung.get(f.art).copied().unwrap_or(0.0),
                 "ladehebel" if self.laden.is_some_and(|l| l.leer || w.gurt) => g.bis * (rampe(0.72, 0.8) - rampe(0.82, 0.88)),
                 // (out of its well, away below, a full one from below up into it)
-                "magazin" if phase.is_some() => {
-                    let raus = rampe(0.05, 0.3);
-                    let rein = rampe(0.45, 0.68);
-                    if raus < 1.0 { (g.bis + WEG) * raus * raus } else if rein > 0.0 { (g.bis + WEG) * (1.0 - rein) * (1.0 - rein) } else { g.bis + 2.0 * WEG }
-                }
+                "magazin" if phase.is_some() => aus_ein(g, 0.05, 0.3, 0.45, 0.68),
+                // ((military wave 2) the launchers) the HK69A1's barrel tips down for a reload (the case out, a grenade in) and up again
+                "lauf" if rohr => g.bis * (rampe(0.0, 0.18) - rampe(0.8, 0.94)),
+                // (the empty tube forwards off the grip and away, the next one on; its round leaves with the shot, a new tube brings its own)
+                "rohr" if phase.is_some() => aus_ein(g, 0.05, 0.35, 0.55, 0.85),
+                "geschoss" | "rakete" if f.magazin == 0 && phase.is_none_or(|p| p < 0.55) => g.bis + 2.0 * WEG,
+                // (the Stinger's battery: the spent one out, a fresh one in)
+                "batterie" if phase.is_some() => aus_ein(g, 0.1, 0.3, 0.62, 0.8),
                 "deckel" => g.bis * (rampe(0.0, 0.15) - rampe(0.7, 0.82)),
                 // (the belt: one pitch on with each shot; the old one out and the new one in while the cover is up)
                 "gurt" => {
@@ -462,13 +541,35 @@ impl Spiel {
         feld / (1.0 + (mal - 1.0) * s.zielen * s.zielen)
     }
 
-    /// (3c) the weapons' tick: the slots, the sight, reloading, the trigger; a shot flies with the fight's shells
+    /// (3c) the weapons' tick: the slots, the sight, reloading, the trigger; a shot flies with the fight's shells.  (Military wave 2) the
+    /// Stinger's seeker looks along the sight while it is at the eye; a tube does not fire lying, the Stinger not without its lock
     pub(crate) fn schuetze_tick(&mut self, e: &Eingabe) {
         let Some(mut sch) = self.schuetze.take() else { return };
         let zu_fuss = self.modus == Modus::ZuFuss && self.schirm.is_none();
         let vorher = sch.hand.is_some();
         let lud = sch.laden.is_some();
-        let nr = sch.tick(e, zu_fuss);
+        let waffe = sch.waffe().cloned().filter(|_| zu_fuss);
+        let rund = waffe.as_ref().and_then(geschoss);
+        // (the seeker is the missile's: an empty tube sees nothing)
+        sch.fang = match &waffe {
+            Some(w) if w.aufschalten > 0.0 && sch.bereit() && sch.zielen >= 0.9 && sch.fach().is_some_and(|f| f.magazin > 0) => {
+                let ziele = self.gefecht.as_ref().map(|g| g.ziele(&self.sim)).unwrap_or_default();
+                crate::werfer::suchen(&self.sim, &ziele, self.auge(), self.schusslinie(&sch).0, w, sch.fang)
+            }
+            _ => None,
+        };
+        // (lying, a tube's end is over the legs: its back blast would hit them and throw up the ground right behind; a gunner who lies down
+        // with one turns his body aside, and this soldier lies along his view)
+        let liegt = self.haltung.haltung == crate::haltung::Haltung::Liegen || self.haltung.legt_sich();
+        let sperre = match &waffe {
+            Some(w) if rund.is_some() && w.rueckstrahl.is_some() && liegt => Some("Liegend geht das nicht: Der Rückstrahl ginge über die Beine. Knien (Umschalt) oder stehen."),
+            Some(w) if w.aufschalten > 0.0 && !sch.fang.is_some_and(|f| f.fest(w)) => Some("Kein Ziel aufgeschaltet: einen Hubschrauber oder ein Flugzeug in die Mitte nehmen und halten, bis „Aufgeschaltet“ steht."),
+            _ => None,
+        };
+        let nr = sch.tick(e, zu_fuss, sperre);
+        if let Some(h) = sch.gesperrt.take() {
+            self.melde(h, Vec::new());
+        }
         // (a new magazine, a new belt: heard as the vehicles' new belt)
         if sch.laden.is_some() && !lud {
             self.laute.push(crate::umfeld::Laut { art: crate::umfeld::LautArt::Gurt, ort: self.auge() });
@@ -485,10 +586,7 @@ impl Spiel {
         if let (Some(nr), Some(w)) = (nr, sch.waffe().cloned()) {
             let ruhe = self.ruhe();
             let tempo = self.tempo();
-            let schw = sch.schwanken(self.takt as f64, ruhe, tempo);
-            // (the line: the view with the recoil and the whole sway; from the hip the weapon sways beside the view)
-            let v = [sch.rueck[0] + schw[0], sch.rueck[1] + schw[1]];
-            let (fwd, rechts, _) = game::camera::basis(self.kamera.yaw - v[0], self.kamera.pitch + v[1]);
+            let (fwd, rechts, oben) = self.schusslinie(&sch);
             let (ort, mut d) = if self.ich_sicht_mit(&sch) {
                 let o = self.auge();
                 (o + fwd * 0.3, fwd)
@@ -502,10 +600,18 @@ impl Spiel {
                 let d = (p - kopf).normalize_or_zero();
                 (kopf + d * 0.4, d)
             };
+            let rund = geschoss(&w);
             let (kugel, _, anschuss) = patrone(&w).unwrap_or((PATRONE_556, 0.0, 300.0));
-            // (lifted by the angle at which the bullet falls back onto the sight's line at the zero)
             let hoch = (Vec3::Y - d * d.y).normalize_or_zero();
-            d = (d + hoch * (9.81 * anschuss / (2.0 * w.v0 * w.v0))).normalize_or_zero();
+            d = match rund {
+                // (a bullet lifted by the angle at which it falls back onto the sight's line at the zero)
+                None => (d + hoch * (9.81 * anschuss / (2.0 * w.v0 * w.v0))).normalize_or_zero(),
+                // (a grenade by the leaf sight's setting; a rocket not: the reticle's marks show how far to hold over)
+                Some(_) => {
+                    let (s, c) = sincos(sch.hebung());
+                    (d + hoch * (s / c)).normalize_or_zero()
+                }
+            };
             // (scattered within its cone: the dice of the shot's number)
             let kegel = sch.streuung(ruhe, tempo);
             let mut wurf = Pcg32::derive(0x7363_6875_7373, nr as u64);
@@ -522,15 +628,41 @@ impl Spiel {
             if self.gefecht.is_none() {
                 self.gefecht_anlegen();
             }
+            // (the Stinger's missile goes for what its seeker holds)
+            let ziel = sch.fang.filter(|f| f.fest(&w)).map(|f| f.ziel);
             if let Some(g) = self.gefecht.as_mut() {
-                g.abfeuern(Waffe { v0: w.v0, ..kugel }, ort, d * w.v0, leucht);
+                match rund {
+                    Some(r) => g.abfeuern(Waffe { v0: w.v0, ..r.waffe }, ort, d * w.v0, false, ziel),
+                    None => g.abfeuern(Waffe { v0: w.v0, ..kugel }, ort, d * w.v0, leucht, None),
+                };
             }
-            self.laute.push(crate::umfeld::Laut { art: crate::umfeld::LautArt::Mg, ort });
+            sch.fang = None;
+            // (a tube's back blast leaves its end, backwards: where that is with the sight's eye on the eye, from the hip at HALTEN)
+            if let Some(hinten) = w.rueckstrahl {
+                let v = &w.visiere[sch.visier.min(w.visiere.len() - 1)];
+                let p = (w.halten + hinten).lerp(hinten - v.auge, sch.zielen);
+                let o = self.auge() + fwd * p.z + oben * p.y - rechts * p.x;
+                sch.rueckstrahl = Some((nr, o, -fwd));
+            }
+            let laut = match rund {
+                Some(r) if r.waffe.flug == Flug::Geschoss => crate::umfeld::LautArt::Maschinenkanone,
+                Some(_) => crate::umfeld::LautArt::Raketenstart,
+                None => crate::umfeld::LautArt::Mg,
+            };
+            self.laute.push(crate::umfeld::Laut { art: laut, ort });
         }
         // (the soldier's picture: the weapon in his hands (soldat::WAFFEN) and whether it is at the eye)
         self.soldat_waffe = sch.hand.and(sch.waffe()).filter(|_| zu_fuss).and_then(|w| crate::soldat::waffe_nr(w.datei));
         self.soldat_zielt = zu_fuss && sch.zielen > 0.5;
         self.schuetze = Some(sch);
+    }
+
+    /// the line a shot leaves along while the weapons are taken out of the game for their tick: the view with the recoil and the whole sway
+    /// (from the hip the weapon sways beside the view) -> its forward, right and up
+    fn schusslinie(&self, s: &Schuetze) -> (Vec3, Vec3, Vec3) {
+        let schw = s.schwanken(self.takt as f64, self.ruhe(), self.tempo());
+        let v = [s.rueck[0] + schw[0], s.rueck[1] + schw[1]];
+        game::camera::basis(self.kamera.yaw - v[0], self.kamera.pitch + v[1])
     }
 
     /// ich_sicht while the weapons are taken out of the game for their tick

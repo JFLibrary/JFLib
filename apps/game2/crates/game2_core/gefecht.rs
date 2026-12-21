@@ -81,6 +81,8 @@ pub struct Vorfall {
     pub ladung: f64,
     /// a hit on armour: which part of the tank
     pub gruppe: Option<Gruppe>,
+    /// (military wave 2) a blast of what the player fired on foot (a grenade digs its small crater: munster.rs, Karte::granate)
+    pub zu_fuss: bool,
 }
 
 /// how many of them are kept for a picture that comes late
@@ -133,8 +135,9 @@ pub const FACKEL_DAUER: f64 = 4.5;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Treffermeldung {
     pub takt: u64,
-    /// on the player's tank
+    /// on the player's tank; (military wave 2) what he fired on foot
     pub auf_mich: bool,
+    pub zu_fuss: bool,
     /// which kind was hit
     pub art: Art,
     pub ausgang: Ausgang,
@@ -183,6 +186,8 @@ pub struct Gefecht {
     pub fackeln: Vec<Fackel>,
     fackel: u32,
     pub luftraum: Option<crate::flugplatz::Luftraum>,
+    /// (military wave 2) an aircraft that flies a line over the range for the player's launchers (werfer.rs; the scripts' `cmd 26`)
+    pub zielflug: Option<crate::werfer::Zielflug>,
     /// the crews are awake
     pub an: bool,
     /// the side that is left over
@@ -252,6 +257,7 @@ impl Gefecht {
             fackeln: Vec::new(),
             fackel: 0,
             luftraum: None,
+            zielflug: None,
             an: false,
             sieger: None,
             aufstellung: Vec::new(),
@@ -316,6 +322,7 @@ impl Gefecht {
         self.geschosse.clear();
         self.nebel.clear();
         self.fackeln.clear();
+        self.zielflug = None;
         self.seil = None;
         for b in self.bruecken.drain(..) {
             sim.remove(b.koerper);
@@ -356,7 +363,7 @@ impl Gefecht {
         if self.vorfaelle.len() >= VORFAELLE {
             self.vorfaelle.remove(0);
         }
-        self.vorfaelle.push(Vorfall { nr: self.vorfall, was, ort, normal, richtung, panzer: panzer.map(|p| p as u8), mass: 1.0, ladung: 0.0, gruppe: None });
+        self.vorfaelle.push(Vorfall { nr: self.vorfall, was, ort, normal, richtung, panzer: panzer.map(|p| p as u8), mass: 1.0, ladung: 0.0, gruppe: None, zu_fuss: false });
     }
 
     /// before the physics' step.  `spieler`: his hands, where he sits in a tank
@@ -376,6 +383,11 @@ impl Gefecht {
             let ich = spieler.filter(|_| i == self.mein);
             let auftrag = match ich {
                 Some(_) => None,
+                // ((military wave 2) the target that flies over the range, whether the crews are awake or not)
+                None if self.zielflug.as_ref().is_some_and(|z| z.panzer == i) && !self.panzer[i].zerstoert() => {
+                    let geschosse = &self.geschosse;
+                    self.zielflug.as_mut().map(|z| z.auftrag(&mut self.panzer[i], sim, geschosse))
+                }
                 // (no crew of its own flies a jet)
                 None if self.an && !self.panzer[i].zerstoert() && self.panzer[i].jet().is_none() => {
                     let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: &self.strassen, wolken: &wolken, uhr: self.uhr };
@@ -656,10 +668,11 @@ impl Gefecht {
         self.geschosse.push(Geschoss { nr: self.geschoss, waffe, von, ort, v: richtung * v0, weit: 0.0, durchschlag, prall: 0, ziel: None, koeder: None, leucht: true });
     }
 
-    /// (military wave 2) a bullet the player fires on foot: it flies from `ort` with `v` as the shells do -> its number
-    pub fn abfeuern(&mut self, waffe: Waffe, ort: Vec3, v: Vec3, leucht: bool) -> u32 {
+    /// (military wave 2) a bullet, a grenade, a rocket the player fires on foot: it flies from `ort` with `v` as the shells do; a guided one
+    /// to its target (its number in `panzer`) -> its number
+    pub fn abfeuern(&mut self, waffe: Waffe, ort: Vec3, v: Vec3, leucht: bool, ziel: Option<usize>) -> u32 {
         self.geschoss += 1;
-        self.geschosse.push(Geschoss { nr: self.geschoss, waffe, von: ZU_FUSS, ort, v, weit: 0.0, durchschlag: waffe.durchschlag, prall: 0, ziel: None, koeder: None, leucht });
+        self.geschosse.push(Geschoss { nr: self.geschoss, waffe, von: ZU_FUSS, ort, v, weit: 0.0, durchschlag: waffe.durchschlag, prall: 0, ziel, koeder: None, leucht });
         self.geschoss
     }
 
@@ -671,12 +684,7 @@ impl Gefecht {
         let ziele = self.ziele(sim);
         let mut alle = core::mem::take(&mut self.geschosse);
         alle.retain_mut(|g| {
-            let faellt = match g.waffe.flug {
-                Flug::Geschoss => 9.81,
-                Flug::Rakete => 2.5,
-                Flug::Lenk if g.waffe.gleitet => 9.81,
-                Flug::Lenk => 0.0,
-            };
+            let faellt = schwere(&g.waffe);
             // (flares before its target's heat: it may take one of them for it)
             if let Some(z) = g.ziel.and_then(|z| ziele.get(z)).filter(|z| g.waffe.flug == Flug::Lenk && z.stoert && (z.lage.pos - g.ort).length() < 1800.0) {
                 let hier = self.fackeln.iter().filter(|f| f.seit < 2.5 && (f.ort - z.lage.pos).length() < 260.0).min_by(|a, b| a.nr.cmp(&b.nr));
@@ -722,6 +730,8 @@ impl Gefecht {
             // (what a shell goes through falls with its way)
             let w = g.waffe;
             let pen = (g.durchschlag - w.abfall * g.weit * 0.001).max(5.0);
+            // ((military wave 2) what bursts does so once it is armed: nearer the muzzle it meets what it meets as a plain shell)
+            let scharf = w.spreng > 0.0 && (w.scharf <= 0.0 || g.weit >= w.scharf);
             let mut erster: Option<(f64, usize, Ergebnis)> = None;
             for (i, z) in ziele.iter().enumerate() {
                 if i == g.von && g.prall == 0 {
@@ -735,8 +745,8 @@ impl Gefecht {
                     }
                 }
             }
-            // (a small shell with a fuse bursts beside what flies)
-            if w.spreng > 0.0 && (w.kaliber < 60.0 && w.flug == Flug::Geschoss || w.naehe > 0.0) && erster.is_none() {
+            // (a small shell with a fuse bursts beside what flies; the player's grenade has none)
+            if scharf && (w.kaliber < 60.0 && w.flug == Flug::Geschoss && g.von != ZU_FUSS || w.naehe > 0.0) && erster.is_none() {
                 let nah = ziele.iter().enumerate().filter(|(i, z)| *i != g.von && z.luft && !z.wrack).find_map(|(_, z)| {
                     let m = z.wanne_mitte();
                     let t = (m - g.ort).dot(d).clamp(0.0, grenze);
@@ -750,7 +760,7 @@ impl Gefecht {
             }
             if let Some((_, i, e)) = erster {
                 self.treffen(sim, i, &e, g, d, laute);
-                if w.spreng > 0.0 && e.ausgang != Ausgang::Kette {
+                if scharf && e.ausgang != Ausgang::Kette {
                     self.sprengen(sim, e.ort + e.normal * 0.1, &w, g.von, Some(i), g.nr, laute);
                     return false;
                 }
@@ -781,7 +791,7 @@ impl Gefecht {
                 }
             }
             if let Some((k, h)) = welt {
-                if w.spreng > 0.0 {
+                if scharf {
                     self.sprengen(sim, h.point + h.normal * 0.15, &w, g.von, None, g.nr, laute);
                 } else {
                     self.melden(Was::Einschlag, h.point, h.normal, d, None);
@@ -791,7 +801,7 @@ impl Gefecht {
                     }
                 }
                 // (a car it meets flies; the kinematic ones, the traffic and the tram, stay)
-                let j = if w.kaliber < GEWEHR { GEWEHR_WUCHT } else { 9_000.0 * (w.kaliber / 88.0).min(1.5) * if g.prall > 0 { 0.2 } else { 1.0 } };
+                let j = if w.kaliber < GEWEHR { GEWEHR_WUCHT } else if w.wucht > 0.0 { w.wucht } else { 9_000.0 * (w.kaliber / 88.0).min(1.5) * if g.prall > 0 { 0.2 } else { 1.0 } };
                 sim.apply_impulse(k, d * j + Vec3::new(0.0, 0.25 * j, 0.0), h.point);
                 return false;
             }
@@ -800,7 +810,7 @@ impl Gefecht {
             g.weit += l;
             // (beyond the map no body is the ground)
             if self.luftraum.is_some() && crate::flugplatz::draussen(g.ort.x, g.ort.z) && g.ort.y < crate::munster::fern(g.ort.x, g.ort.z) {
-                if w.spreng > 0.0 {
+                if scharf {
                     self.sprengen(sim, g.ort, &w, g.von, None, g.nr, laute);
                 }
                 return false;
@@ -834,7 +844,7 @@ impl Gefecht {
             laute.push(Laut { art: if was == Was::Abpraller { LautArt::Abpraller } else { LautArt::Treffer }, ort: e.ort });
         }
         // the blow
-        let j = if gewehr { GEWEHR_WUCHT } else { 5_500.0 * (g.waffe.kaliber / 88.0).min(1.5) * if g.prall > 0 { 0.2 } else { 1.0 } };
+        let j = if gewehr { GEWEHR_WUCHT } else if g.waffe.wucht > 0.0 { g.waffe.wucht } else { 5_500.0 * (g.waffe.kaliber / 88.0).min(1.5) * if g.prall > 0 { 0.2 } else { 1.0 } };
         sim.apply_impulse(self.panzer[i].koerper, d * j, e.ort);
         // (the crews of a parked row wake with the first hit; not with a rifle's bullet)
         if !self.panzer[i].zerstoert() && g.prall == 0 && !gewehr {
@@ -853,7 +863,8 @@ impl Gefecht {
             if let Some(k) = e.kette {
                 p.schaden.reifen |= 1 << k;
             }
-        } else if let Some(k) = e.kette.filter(|&k| p.schaden.kette.get(k) == Some(&0.0) && !gewehr) {
+        } else if let Some(k) = e.kette.filter(|&k| p.schaden.kette.get(k) == Some(&0.0) && !gewehr && !(g.von == ZU_FUSS && g.waffe.flug == Flug::Geschoss)) {
+            // (a rifle's bullet, the player's grenade: no track tears)
             p.schaden.kette[k] = DT;
             riss = Some(k);
         }
@@ -920,9 +931,9 @@ impl Gefecht {
         if let Some((ende, knall)) = ende {
             self.enden(sim, i, ende, knall, laute);
         }
-        // ---- the player reads of it
-        if (i == self.mein || g.von == self.mein) && !gewehr {
-            self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein, art, ausgang: e.ausgang, platte, wirksam, winkel, teile, kette: riss.is_some(), ende: ende.map(|e| e.0) });
+        // ---- the player reads of it ((military wave 2) also of what he fired on foot)
+        if (i == self.mein || g.von == self.mein || g.von == ZU_FUSS) && !gewehr {
+            self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein && g.von != ZU_FUSS, zu_fuss: g.von == ZU_FUSS, art, ausgang: e.ausgang, platte, wirksam, winkel, teile, kette: riss.is_some(), ende: ende.map(|e| e.0) });
         }
     }
 
@@ -944,7 +955,7 @@ impl Gefecht {
         self.melden(Was::Sprengung, ort, Vec3::Y, Vec3::Y, an);
         self.gross(w.spreng);
         if let Some(v) = self.vorfaelle.last_mut() {
-            v.ladung = w.ladung;
+            (v.ladung, v.zu_fuss) = (w.ladung, von == ZU_FUSS);
         }
         laute.push(Laut { art: LautArt::Sprengung, ort });
         for i in 0..self.panzer.len() {
@@ -994,9 +1005,9 @@ impl Gefecht {
             if aus {
                 self.enden(sim, i, if brennt { Ende::Ausgebrannt } else { Ende::Beschaedigt }, false, laute);
             }
-            if an != Some(i) && (i == self.mein || von == self.mein) && (stark > 0.03 || riss) {
+            if an != Some(i) && (i == self.mein || von == self.mein || von == ZU_FUSS) && (stark > 0.03 || riss) {
                 let ende = aus.then_some(if brennt { Ende::Ausgebrannt } else { Ende::Beschaedigt });
-                self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein, art, ausgang: Ausgang::Gesprengt, platte: String::new(), wirksam: 0.0, winkel: 0.0, teile, kette: riss, ende });
+                self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein && von != ZU_FUSS, zu_fuss: von == ZU_FUSS, art, ausgang: Ausgang::Gesprengt, platte: String::new(), wirksam: 0.0, winkel: 0.0, teile, kette: riss, ende });
             }
         }
     }
@@ -1217,6 +1228,17 @@ fn heck_werfen(sim: &mut Simulation, p: &Panzer, l: &Iso, uhr: u64) -> Option<ph
     let seit = l.rot.rotate(Vec3::new(2.0 * w.f64() - 1.0, 0.0, -1.2)) * (1.5 + 1.5 * w.f64());
     sim.set_velocity(id, Vec3::new(v.x, 0.0, v.z) + seit + Vec3::new(0.0, 2.5 + 1.5 * w.f64(), 0.0), Vec3::new(0.6 * w.f64(), 1.6 * (w.f64() - 0.5), 0.8 * (w.f64() - 0.5)));
     Some(id)
+}
+
+/// how fast a shell falls on its way (m/s²): out of a barrel as anything; a rocket's motor carries most of it; a guided one holds its height,
+/// a bomb glides down
+pub fn schwere(w: &Waffe) -> f64 {
+    match w.flug {
+        Flug::Geschoss => 9.81,
+        Flug::Rakete => 2.5,
+        Flug::Lenk if w.gleitet => 9.81,
+        Flug::Lenk => 0.0,
+    }
 }
 
 /// how far two places are from each other on the ground

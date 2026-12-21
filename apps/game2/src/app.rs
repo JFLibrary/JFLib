@@ -105,6 +105,11 @@ pub const CMD_JET: u32 = 20;
 /// stands before it), the eye on it; the main weapon is the one of that number (handwaffen.rs DATEIEN), full, in no hand yet
 pub const CMD_BAHN: u32 = 24;
 pub const CMD_WAFFE: u32 = 25;
+/// (military wave 2) the helicopter of that number (its place in arten.rs) flies a line across the range and back (Spiel::zielflug), 300 m down
+/// it, 50 m high, 450 m to each side, at 10 m/s: slowly, so that the eye, put on where it will be in 2.5 s, holds it in the Stinger's seeker long
+/// enough without a mouse; the vehicle of that number 100 m before the player down the range, its side to him, the eye on its turret
+pub const CMD_ZIELFLUG: u32 = 26;
+pub const CMD_ZIEL: u32 = 27;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -1293,11 +1298,11 @@ impl App2 {
         let mut unten = h - m - ui.dp(44);
         // ((military wave 2) on foot on the training area: the weapons' bar, their marks and keys; the hints go above them)
         if s.karte.is_some() && s.modus == Modus::ZuFuss && s.schuetze.is_some() {
-            let (st, fov) = {
+            let (st, ansicht, fov) = {
                 let sz = self.szene.borrow();
-                (sz.bild.leben.waffe.clone(), sz.bild.fov)
+                (sz.bild.leben.waffe.clone(), sz.bild.ansicht, sz.bild.fov)
             };
-            let hoch = crate::handwaffe_hud::zeichnen(ui, &mut self.absehen, w, h, s, &st, fov);
+            let hoch = crate::handwaffe_hud::zeichnen(ui, &mut self.absehen, w, h, s, &st, &ansicht, fov);
             unten = h - hoch - ui.dp(52);
         }
         if s.modus == Modus::ImAuto {
@@ -1956,6 +1961,22 @@ impl App for App2 {
                 if let (Some(s), Some(&(name, _))) = (self.spiel.as_mut(), game2_core::handwaffen::DATEIEN.get(arg as usize)) {
                     let zweit = s.schuetze.as_ref().and_then(|x| x.im_fach(1)).map_or("", |w| w.datei);
                     s.bewaffnen(name, zweit).unwrap_or_else(|e| panic!("{e}"));
+                }
+            }
+            CMD_ZIELFLUG | CMD_ZIEL if self.scripted => {
+                if let (Some(s), Some(&art)) = (self.spiel.as_mut(), Art::ALLE.get(arg as usize)) {
+                    let i = if id == CMD_ZIEL { s.auf_die_bahn(art, 100.0) } else { s.zielflug(art, 300.0, 50.0, 450.0, 10.0, false) };
+                    let Some(i) = i.filter(|_| id == CMD_ZIEL || art.jet().is_none()) else { panic!("cmd {id} {arg}: {} geht nicht", art.name()) };
+                    let ziel = s.gefecht.as_ref().map(|g| {
+                        let z = g.panzer[i].als_ziel(&s.sim);
+                        if id == CMD_ZIEL { z.turm_mitte() } else { z.wanne_mitte() + z.tempo * 2.5 }
+                    });
+                    if let Some(p) = ziel {
+                        (s.kamera.yaw, s.kamera.pitch) = s.ziel_auf(p);
+                        s.gier = s.kamera.yaw;
+                    }
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
                 }
             }
             CMD_JET if self.scripted => {

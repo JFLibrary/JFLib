@@ -24,7 +24,8 @@ let MUENDUNG = [0.0, 0.058, 0.431]
 let AUSWURF = [0.0, 0.058, 0.075] // die Hülse zieht man bei abgekipptem Lauf hinten heraus
 let AUSWURF_RICHTUNG = [0.0, 0.30, -1.0]
 // durch den Schlitz des aufgeklappten Visiers (Gelenk visier auf 90) unter dem Schieber über das Korn: der Lauf zeigt dabei für 100 m nach oben
-let VISIERE = [{name: "Klappvisier", auge: [0.0, 0.1237, -0.130], ziel: [0.0, 0.0995, 0.410], vergroesserung: 1.0}]
+// marken: die Striche des Schiebers (das Spiel hebt den Lauf für die gewählte Entfernung nach seiner eigenen Flugbahn)
+let VISIERE = [{name: "Klappvisier", auge: [0.0, 0.1237, -0.130], ziel: [0.0, 0.0995, 0.410], vergroesserung: 1.0, marken: [50, 100, 150, 200, 250, 300, 350]}]
 let HALTEN = [-0.110, -0.160, 0.300]
 
 // ---- was sich bewegt (WAFFE.md): der Lauf kippt mit der Mündung nach unten ab, das Visier sitzt auf ihm

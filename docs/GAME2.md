@@ -4243,3 +4243,102 @@ Die beiden Teile (`claude/mil2-waffen`, `claude/mil2-soldat`) liegen auf `claude
   mit dem Spieler, und zwölf gezielte Schüsse der G28 streuen liegend zur Seite weniger als stehend (dieselben Würfel). Einmal gebrochen (liegend
   `RUHE_STREUUNG` 1): „die G28 streut liegend 23,31 mrad zur Seite, stehend 22,67“. Nebenbei: Vor der Feuerlinie steigt der Boden 25 m weit bis auf die Höhe des
   liegenden Auges, wer liegend waagerecht schießt, trifft dort den Boden; das ist richtig so, ein Schütze liegt hinter dieser Kuppe.
+
+## Militär-Welle 2: die Werfer (Stand 21.12.2026)
+
+Der Wunsch des Nutzers: Die drei Werfer, die der Spieler seit dem Schritt davor trägt, zieht und anlegt, feuern auch, im Stil der Fahrzeuge. Dieser Teil
+entstand auf `claude/mil2-werfer` (von `claude/mil2`). Wie die Kugeln der Gewehre fliegen ihre Geschosse mit denen des Gefechts (`Gefecht::abfeuern`,
+`von = ZU_FUSS`); was sie sind, steht in `game2_core/werfer.rs` und als `Waffe` in `waffen.rs` (`GRANATE_40`, `PANZERFAUST_3`, `STINGER`, neben den
+`PATRONE_*`). In der Stadt gibt es nichts davon (`--sums` unverändert).
+
+| Taste zu Fuß | HK69A1 | Panzerfaust 3 | FIM-92 Stinger |
+| --- | --- | --- | --- |
+| rechte Maustaste | ans Auge, das Klappvisier klappt auf | durch das Visier (2,5-fach, Striche für 100 bis 500 m) | ans Auge: der Suchkopf sucht |
+| Mausrad am Auge | der Schieber auf die nächste Marke: 50 bis 350 m in 50-m-Schritten | – | – |
+| linke Maustaste | Feuer | Feuer; liegend nicht (Hinweis) | nur aufgeschaltet, sonst ein Hinweis |
+| R | Lauf ab, Granate hinein, Lauf zu (3,5 s) | das leere Rohr ab, das nächste an (8 s) | Rohr ab, das nächste an, frische Batterie (20 s) |
+
+**Die Granate** (HK69A1, 40 mm): Sie verlässt das Auge entlang des Blicks, gehoben um den Winkel, mit dem sie auf der eingestellten Entfernung wieder
+herunterkommt (`werfer::hebung`, der flachere der zwei Wege, nach der Bahn des Spiels ohne Luftwiderstand), und fliegt mit 76 m/s einen hohen, langsamen
+Bogen: auf 250 m 12 m hoch und 3,4 s lang. Die Marken des Schiebers stehen in `hk69a1_masse.jfs` (`VISIERE … marken`); das Mausrad am Auge stellt sie, die
+Leiste zeigt „Klappvisier 50 m“. Das Visier im Bild bleibt auf der Linie des Auges, gleich wie es steht: Der Schieber des Modells bewegt sich nicht, und das
+Ziel muss durch seine Kimme zu sehen sein. Scharf wird sie erst 20 m vor der Mündung (`Waffe::scharf`); näher schlägt sie auf, ohne zu platzen. Dann
+Splitter, Staub und ein kleiner Krater über den Code der Militär-Welle 1: Ihre Ladung (40 g) liegt unter `LADUNG_MIN`, und ein Krater ihrer Größe (0,37 m)
+fiele zwischen die Punkte des Meter-Rasters und zeigte nicht, wo sie war. Darum gräbt sie den kleinsten, den es gibt (`Karte::granate`: den von `LADUNG_MIN`,
+0,85 × 0,2 m), und fällt keinen Baum; der Vorfall trägt `zu_fuss`, daran erkennen ihn Karte und Bild (die Maschinenkanonen der Fahrzeuge graben weiter
+nichts). Gegen Fahrzeuge: 18 mm Durchschlag, durch das Blech eines Wolfs oder Lkws ein wenig, an Panzerung nur Funken und Spuren; eine Kette reißt sie nicht,
+und einen Annäherungszünder gegen Luftfahrzeuge hat sie nicht (die kleinen Granaten der Fahrzeuge schon).
+
+**Die Panzerfaust 3**: Das Geschoss fliegt als Rakete des Gefechts (`Flug::Rakete`, es fällt mit 2,5 m/s²) mit 160 m/s fast flach; die Striche im Absehen
+unter der Mitte zeigen nach derselben Bahn, wie viel man für 100 bis 500 m höher hält (auf 300 m 14,6 mrad; jeder zweite lang und beziffert). Die
+Hohlladung (700 mm, auf jede Entfernung gleich) geht nach `beschuss.rs` durch Panzerung wie die Geschosse der Fahrzeuge: Treffermeldung für den Spieler (oben
+in der Mitte wie im Fahrzeug, `Treffermeldung::zu_fuss`), die Besatzungen wachen auf, ein Fahrzeug kann brennen und Wrack werden. Am Leopard 2 auf 100 m:
+durch Wannen- und Turmseite (60 und 220 mm), nicht durch die Turmfront neben der Kanone (Pfeilpanzerung, 814 mm wirksam); die Blende (420 mm) geht durch,
+die Bugnase (480 mm unter 45°, 679 mm wirksam) mit den Würfeln von `beschuss.rs` drei von vier Mal. Scharf ab 15 m.
+
+**Der Rückstrahl**: Beim Schuss tritt er hinten aus dem Rohr (`RUECKSTRAHL` der Datei; `Schuetze::rueckstrahl` sagt, wo und wohin): Feuer und Rauch nach
+hinten, ein Ring aus Staub über den Boden. Der Soldat hat das Rohr in jeder Haltung auf der Schulter (die Posen der Schwester). **Liegend feuert ein Rohr
+nicht**, ein Hinweis sagt es: Das Ende des Rohrs läge über den Beinen, der Strahl ginge in sie und in den Boden gleich dahinter. Wer mit einem Rohr liegt,
+legt sich schräg zur Schussrichtung; dieser Soldat liegt entlang seines Blicks, und eine Pose dafür gehört zu den Posen der Schwester. Kniend geht es. Für
+die Stinger gilt dasselbe; sie wird nie liegend abgefeuert.
+
+**Die Stinger**: Am Auge sucht der Suchkopf entlang des Visiers die Wärme von dem, was fliegt (Hubschrauber und Jet in der Luft, keine Wracks), innerhalb von
+2,5° um die Mitte, bis 4800 m, nicht hinter Boden, Häusern und Bäumen (`werfer::suchen`); mit leerem Rohr sucht er nicht, er sitzt im Flugkörper. Hält er
+ein Ziel `AUFSCHALTEN` lang (2 s), ist es aufgeschaltet, und er hält es in 6°. Nur dann startet der Abzug den Flugkörper (`Flug::Lenk`, `sucht: Luft`,
+750 m/s), der dem Ziel folgt wie die Lenkflugkörper des Gefechts und neben ihm platzt (`naehe` 1,5 m); sonst sagt ein Hinweis, was fehlt. Was fährt oder
+steht, gibt keine Wärme zum Aufschalten. Ein Jet, der Täuschkörper wirft, lockt ihn mit der Regel des Gefechts weg (`Fackel`, `koeder`: je Gruppe vier von
+zehn, nach der Nummer des Flugkörpers). Im Bild am Auge ein Kreis für den Suchkopf, eine Raute auf dem, was er hält (bernstein, aufgeschaltet grün), ein
+Balken bis zum Aufschalten und darunter „Suchkopf erfasst …“ oder „Aufgeschaltet“.
+
+**Wie die Luftfahrzeuge des Gefechts fliegen** (die Frage des Auftrags): Hubschrauber beider Seiten fliegen von selbst nur, wenn das Gefecht läuft (ihre
+Besatzungen, `panzer_ki.rs`, `luft`: über den Platz zu ihrem Ziel, die Nase darauf, feuern, dann von einer anderen Seite); vorher stehen sie. Den Jet fliegt
+keine Besatzung, und die rote Seite hat keinen. Für die Werfer gibt es darum **den Zielflug** (`Spiel::zielflug`, `werfer::Zielflug`, im Gefecht
+`Gefecht::zielflug`): Ein Hubschrauber oder der Jet fliegt eine Linie quer über die Schießbahn und zurück, auf seiner Höhe und mit seinem Tempo, ob die
+Besatzungen wachen oder nicht; der Jet wirft Täuschkörper, wenn ein Flugkörper kommt (wenn verlangt). Ein Treffer weckt die Besatzungen wie jeder andere, R
+stellt alles wieder auf und beendet den Zielflug.
+
+| Skript | |
+| --- | --- |
+| `cmd 26 N` | der Hubschrauber N (`arten.rs`) im Zielflug 300 m die Bahn hinab, 50 m hoch, ±450 m, 10 m/s; das Auge dorthin, wo er in 2,5 s ist. So langsam, damit ein Skript ihn ohne Maus lang genug im Kegel hält |
+| `cmd 27 N` | das Fahrzeug N steht 100 m vor dem Spieler auf der Bahn, die Seite zu ihm (`Spiel::auf_die_bahn`), das Auge auf seinem Turm |
+
+**Kleinigkeiten**: Ein Werfer hat seine Patrone im Rohr wie ein Magazin (eine; R die nächste, nur wenn es leer ist); seine Kadenz ist das Nachladen. Der
+HK69A1 stößt den Blick um die Masse der Granate (2,3°), die Rohre gar nicht (die Gegenmasse der Panzerfaust, der kleine Ausstoßmotor der Stinger). Langsame
+Geschosse stoßen, was sie treffen, mit ihrem eigenen Impuls (`Waffe::wucht`; nach dem Kaliber gerechnet stieße eine 40-mm-Granate wie eine Panzergranate).
+Beim Nachladen kippt der Lauf des HK69A1 ab und zurück, das Rohr der Panzerfaust und der Stinger geht nach vorn ab und ein neues kommt, ihr Geschoss
+und ihr Flugkörper sind nach dem Schuss fort, die Batterie der Stinger geht heraus und hinein (`Schuetze::gelenke`). Das Bild zeigt das Geschoss der
+Panzerfaust und den Flugkörper der Stinger im Flug mit ihren Gruppen aus dem Modell der Waffe, dazu Flamme und Rauch der Raketen des Gefechts; die Granate
+ist zu klein und zu schnell, um gesehen zu werden.
+
+```sh
+build/win/game2.exe --test werfer        # Bogen und Einschlag auf zwei Entfernungen, scharf erst nach 20 m, der Krater, die Panzerfaust am Leopard 2,
+                                         # der Rückstrahl und liegend, die Stinger (ohne Aufschalten, Aufschalten in seiner Zeit, kein Panzer, Treffer,
+                                         # Täuschkörper), Nachladen, nichts in der Stadt
+python apps/game2/tools/munster.py --skripte werfer --spiel build/win/game2.exe
+build/win/game2.exe --munster-bilder DIR --welt build/game2-stadt --nur krater_granate     # die Granate platzt, ihr kleiner Krater von nahem
+```
+
+`tests/munster/werfer.uis` geht ohne Fenster durch die drei: der HK69A1 von der Hüfte und am Auge, das Klappvisier auf 50 m, der Schuss von der Hüfte und
+sein Einschlag, Nachladen; die Panzerfaust durch ihr Visier, ein Leopard 2 vor der Feuerlinie (`cmd 27 2`) mit den Strichen, über die Schulter der Schuss
+mit Rückstrahl und die Treffermeldung, Nachladen; die Stinger auf die Ka-52 im Zielflug (`cmd 26 6`): Aufschalten, Abschuss, Treffer. Bilder in
+`C:\Users\jakob\Documents\JFLib-wip-archiv\mil2-werfer\`.
+
+**Geprüft**: `game2 --test werfer` (56 Prüfungen). Jede einmal gebrochen (`brueche.txt` im Ordner der Bilder): ungehoben kommt die Granate nach 28 und
+30 m herunter; scharf an der Mündung platzt sie nah; ohne `Karte::granate` kein Krater; mit 150 mm Durchschlag hält die Turmseite; ohne die
+Treffermeldung zu Fuß fehlen die Meldungen der Panzerfaust und der Stinger (zuerst fand nur die Stinger es: Der Leopard war das erste Fahrzeug, und auf
+das, in dem der Spieler zuletzt saß, wird ohnehin gemeldet; jetzt steht ein Wolf davor); liegend ohne Sperre feuert das Rohr; ein Suchkopf, der Panzer
+sieht, schaltet auf den Leopard auf; ohne Sperre startet die Stinger ohne Ziel; ohne Täuschkörper lockt keiner; ein Rohr, das beim Nachladen bleibt, und
+das halbe `AUFSCHALTEN` fallen auf. Dazu `handwaffen` (121; die alte Prüfung, dass die Werfer nicht feuern, ging), `waffen`, `munster`, `panzer`,
+`militaer`, `jet`, `flug`, `anhaenger`, `menu`, `spiel`, `kamera`, `soldat` ohne Befund. Die Ausgaben von `panzer`, `jet`, `munster` und `flug` sind Zeile für
+Zeile die von vorher (bis auf die Zeiten), die Garbe des MG5 auf den Leopard bleibt `188d27dd8693a773`. Die dreizehn Fensterskripte des Platzes
+(`tools/munster.py --skripte`, darin `werfer.uis`), `build_rs.py check --quick`, `--sums` der Stadt unverändert (`welt=c403816dac1bf0a1`,
+`nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `werkbank=7ebf31e3e8d20e67`). Unter Linux (WSL) `werfer`, `handwaffen` und `munster` ohne Befund,
+mit denselben Zahlen in allen Notizen wie unter Windows. Alle Bilder angesehen; die Granate auf 70 m und der Treffer der Stinger auf 300 m sind im Fenster
+klein, wie sie sind (die Bilder `krater_granate_*` zeigen sie von nahem), und der Rückstrahl über die Schulter hüllt die Kamera dicht hinter dem Rohr in
+Staub.
+
+**Nicht gebaut**: der Ton des Suchkopfs (das Spiel könnte ihn mit eigenen Klängen spielen; die Klänge sind die vorhandenen: Raketenstart, Maschinenkanone,
+Sprengung); die Batterie der Stinger, die nach `BATTERIE` Sekunden leer wäre; eine Hülse, die beim Nachladen des HK69A1 herausfällt; der Schieber des
+Klappvisiers im Modell und am Pad (dort gibt es kein Mausrad am Auge); eine Pose für das Liegen mit Rohr; Freund oder Feind für den Suchkopf (er schaltet auf jedes Luftfahrzeug auf); Täuschkörper der
+Hubschrauber (nur der Jet wirft welche, wie im Gefecht); Granaten anderer Art (nur Sprenggranaten) und die Panzerfaust gegen Bauten. Auf der Karte des
+Spielers erscheinen die Krater nicht (wie die der Fahrzeuge).

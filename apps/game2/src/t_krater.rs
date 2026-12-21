@@ -1,6 +1,7 @@
 // t_krater -- (Munster, military wave 1) the craters in pictures: game2 --munster-bilder DIR --nur krater (t_munster.rs calls it): one shell of
 // 155 mm as it bursts, its clods in the air, the crater near and from the air; a bomb's; a black place on concrete; a shell in the wood; a
-// pine shot down; a field after a barrage, and what the barrage costs a tick and a frame against the same view without it
+// pine shot down; a field after a barrage, and what the barrage costs a tick and a frame against the same view without it; (military wave 2) a
+// grenade of the player's HK69A1 as it bursts and the small crater it leaves
 //
 // The shells are fired through the game's own way (Gefecht::einwurf from the self-propelled howitzer, straight down from 40 m); the bomb, which
 // is no vehicle's first weapon, is put into the air as the jet's.  A frame is drawn after every tick, so that the effects begin when the
@@ -91,6 +92,17 @@ pub fn bilder(st: &mut Studio, foto: &mut Foto, will: &dyn Fn(&str) -> bool, m: 
         weiter(st, 60 * 8, m, None)?;
         foto(st, "krater_eins_nah", o + Vec3::new(-6.5, 2.3, 7.0), o, 55.0)?;
         foto(st, "krater_eins_luft", o + Vec3::new(-12.0, 55.0, 30.0), o, 40.0)?;
+    }
+    // ---- (military wave 2) a grenade of the player's, fired on foot, comes down on the heath: its burst, its small crater (Karte::granate)
+    if teil(&["krater_granate_knall", "krater_granate_nah"]) {
+        let [gx, gz] = heide_platz(&g, x - 60.0, z + 40.0, 6.0)?;
+        let o = g.ort(gx, gz);
+        st.s.gefecht.as_mut().ok_or("kein Gefecht")?.abfeuern(game2_core::waffen::GRANATE_40, o + Vec3::new(-2.0, 25.0, 0.0), Vec3::new(6.0, -75.0, 0.0), false, None);
+        let (nah, ziel) = (o + Vec3::new(-4.5, 1.6, 5.5), o + Vec3::new(0.0, 0.4, 0.0));
+        weiter(st, 26, m, Some((nah, ziel)))?;
+        foto(st, "krater_granate_knall", nah, ziel, 55.0)?;
+        weiter(st, 60 * 6, m, None)?;
+        foto(st, "krater_granate_nah", o + Vec3::new(-2.6, 1.7, 3.2), o, 55.0)?;
     }
     // ---- a bomb's crater beside it
     if teil(&["krater_bombe_knall", "krater_bombe_nah", "krater_bombe_luft"]) {

@@ -627,7 +627,11 @@ impl Spiel {
         }
         for v in g.vorfaelle.iter().filter(|v| v.nr > vorher) {
             match v.was {
-                // (a blast fells the trees round it by its charge and digs a crater where it meets the ground)
+                // (a blast fells the trees round it by its charge and digs a crater where it meets the ground; (military wave 2) the player's
+                // grenade only its small one)
+                crate::gefecht::Was::Sprengung if v.zu_fuss && v.ladung < crate::munster::LADUNG_MIN => {
+                    k.granate(v.ort, v.nr, v.panzer.is_none());
+                }
                 crate::gefecht::Was::Sprengung => {
                     k.einschlag(&mut self.sim, v.ort, v.ladung, v.nr, v.panzer.is_none());
                 }

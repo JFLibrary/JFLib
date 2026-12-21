@@ -579,7 +579,16 @@ Einzelfeuer	Single shot
 Dauerfeuer	Automatic
 gesichert	safe
 lädt nach …	reloading …
-Granatwerfer, Panzerfaust und Stinger feuern mit der nächsten Welle.	The grenade launcher, Panzerfaust and Stinger fire with the next wave.
+Rechte Maustaste: zielen und aufschalten  ·  linke: Feuer  ·  R: neues Rohr  ·  B: Feuerart	Right mouse button: aim and lock on  ·  left: fire  ·  R: new tube  ·  B: fire mode
+Linke Maustaste: Feuer  ·  rechte: zielen, die Striche nach der Entfernung  ·  R: neues Rohr  ·  B: Feuerart	Left mouse button: fire  ·  right: aim, the marks by the range  ·  R: new tube  ·  B: fire mode
+Linke Maustaste: Feuer  ·  rechte: zielen  ·  Mausrad am Auge: Entfernung  ·  R: nachladen  ·  B: Feuerart	Left mouse button: fire  ·  right: aim  ·  wheel at the eye: range  ·  R: reload  ·  B: fire mode
+Mausrad: Entfernung  ·  M: Karte	Wheel: range  ·  M: map
+Klappvisier {} m	Leaf sight {} m
+Aufgeschaltet	Locked on
+Suchkopf erfasst …	Seeker acquiring …
+Suchkopf: kein Ziel	Seeker: no target
+Liegend geht das nicht: Der Rückstrahl ginge über die Beine. Knien (Umschalt) oder stehen.	Not lying down: the back blast would go over your legs. Kneel (Shift) or stand.
+Kein Ziel aufgeschaltet: einen Hubschrauber oder ein Flugzeug in die Mitte nehmen und halten, bis „Aufgeschaltet“ steht.	No lock: put a helicopter or an aircraft in the middle and hold it until “Locked on” shows.
 Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart	Left mouse button: fire  ·  right: aim  ·  R: reload  ·  B: fire mode
 Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.	Page Down: straight into a vehicle, again: into the next one.  Or walk there and get in with E.
 Mausrad: anderes Visier  ·  M: Karte	Mouse wheel: other sight  ·  M: map

@@ -11,8 +11,9 @@
 //   panzer     a bullet stops at a tank's armour: sparks, no harm, no crew wakes; a bullet into a trunk fells no tree
 //   haltung    (merged with the soldier) kneeling and lying steady the weapon (spread and sway) and lower the eye, lying it is before
 //              the body; the soldier holds the weapon in the hands and aims as the player does
-//   werfer     the launchers are drawn and aimed, their trigger fires nothing yet
 //   stadt      in the town nothing of it: no weapons, the keys do what they did
+//
+// The launchers fire in their own group (t_werfer.rs, game2 --test werfer).
 
 use alloc::format;
 use alloc::string::String;
@@ -41,7 +42,6 @@ pub fn run(c: &mut Ctx) {
         haltung(c, &g)?;
         bahn(c, &g)?;
         panzer(c, &g)?;
-        werfer(c, &g)?;
         stadt(c)
     };
     if let Err(e) = alle() {
@@ -50,7 +50,7 @@ pub fn run(c: &mut Ctx) {
 }
 
 /// a game on the training area with two weapons, the player standing on the range's firing line
-fn spiel(g: &Arc<Gelaende>, haupt: &str, zweit: &str) -> Result<Spiel, String> {
+pub(crate) fn spiel(g: &Arc<Gelaende>, haupt: &str, zweit: &str) -> Result<Spiel, String> {
     let orte = game2_core::orte::Orte::eingebaut()?;
     let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
     s.bewaffnen(haupt, zweit)?;
@@ -59,7 +59,7 @@ fn spiel(g: &Arc<Gelaende>, haupt: &str, zweit: &str) -> Result<Spiel, String> {
 }
 
 /// the player on the firing line at x, looking down the range
-fn stellen(s: &mut Spiel, g: &Gelaende, x: f64) {
+pub(crate) fn stellen(s: &mut Spiel, g: &Gelaende, x: f64) {
     s.figur = CharacterState::new(g.ort(x, BAHN_Z) + Vec3::new(0.0, 0.05, 0.0));
     s.kamera.yaw = 0.0;
     s.kamera.pitch = 0.0;
@@ -69,12 +69,12 @@ fn stellen(s: &mut Spiel, g: &Gelaende, x: f64) {
 }
 
 /// a slot in the hands, all the way up
-fn in_der_hand(s: &mut Spiel, k: u8) {
+pub(crate) fn in_der_hand(s: &mut Spiel, k: u8) {
     s.tick(&Eingabe { waffe: Some(k), ..Eingabe::default() });
     lauf(s, 90, &Eingabe::default());
 }
 
-fn sch(s: &Spiel) -> &Schuetze {
+pub(crate) fn sch(s: &Spiel) -> &Schuetze {
     s.schuetze.as_ref().expect("bewaffnet")
 }
 
@@ -114,8 +114,8 @@ fn voll(c: &mut Ctx) {
         // (full: a closed bolt one in the chamber and the rest under it, all the magazines carried; the first way that fires)
         c.check(f.geladen() == magazin && f.lauf == (patrone(w).is_some() && !w.gurt) && f.vorrat == vorrat * magazin && f.art == 1, || format!("{datei}: {} geladen (im Lauf {}), {} dabei, Art {}", f.geladen(), f.lauf, f.vorrat, f.art));
         c.check(s.faecher[1].is_none() && s.hand.is_none(), || format!("{datei}: kein zweites Fach, die Hände leer"));
-        // (the three that fire with the next wave have no cartridge here)
-        c.check(patrone(w).is_some() == (kadenz >= 60.0), || format!("{datei}: eine Patrone nur für die Gewehre"));
+        // (a cartridge for the rifles, a round of their own for the three launchers: werfer.rs)
+        c.check(patrone(w).is_some() == (kadenz >= 60.0) && game2_core::werfer::geschoss(w).is_some() == (kadenz < 60.0), || format!("{datei}: eine Patrone nur für die Gewehre, ein Geschoss nur für die Werfer"));
     }
     let s = Schuetze::neu(waffen, ["g36", "g36"]);
     c.check(s.faecher[0].is_some() && s.faecher[1].is_some(), || String::from("dieselbe Waffe zweimal"));
@@ -502,20 +502,6 @@ fn panzer(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     lauf(&mut s, 20, &Eingabe::default());
     let am_stamm = s.gefecht.as_ref().map_or(0, |g| g.vorfaelle.iter().filter(|v| v.nr > vorher && v.was == Was::Einschlag && (Vec3::new(v.ort.x, 0.0, v.ort.z) - Vec3::new(baum.x, 0.0, baum.z)).length() < 0.6).count());
     c.check(am_stamm >= 3 && s.karte.as_ref().map_or(0, |k| k.gefallen.len()) == gefallen, || format!("in den Stamm: {am_stamm} Einschläge, gefallen {}", s.karte.as_ref().map_or(0, |k| k.gefallen.len()) - gefallen));
-    Ok(())
-}
-
-fn werfer(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    for datei in ["hk69a1", "panzerfaust_3", "fim_92_stinger"] {
-        let mut s = spiel(g, datei, "")?;
-        in_der_hand(&mut s, 0);
-        lauf(&mut s, 60, &Eingabe { mg: true, ..Eingabe::default() });
-        let sch_ = sch(&s);
-        let geschosse = s.gefecht.as_ref().map_or(0, |g| g.geschosse.len());
-        c.check(sch_.bereit() && sch_.zielen >= 1.0 && s.ich_sicht(), || format!("{datei}: nicht in der Hand, nicht am Auge"));
-        lauf(&mut s, 30, &Eingabe { mg: true, feuer: true, halten: true, ..Eingabe::default() });
-        c.check(schuesse(&s) == 0 && sch(&s).klicks == 0 && s.gefecht.as_ref().map_or(0, |g| g.geschosse.len()) == geschosse, || format!("{datei}: feuert schon"));
-    }
     Ok(())
 }
 
