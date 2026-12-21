@@ -137,20 +137,21 @@ pub struct Haltungen {
     auflage: Vec<(usize, Vec3)>,
     becken: usize,
     pub hand_r: usize,
-    /// per weapon: its placement in the right hand's frame; per stance held and aimed: the bones and their turns
+    /// per weapon: its placement in the right hand's frame; per stance the bones and their turns held and aimed (None: that way of
+    /// holding leaves the bone as the stance has it)
     pub griffe: Vec<Iso>,
-    pub posen: Vec<[[Vec<(usize, Quat)>; 2]; 3]>,
+    pub posen: Vec<[Vec<(usize, Option<Quat>, Option<Quat>)>; 3]>,
     /// the bones that bend with the aim's pitch
     wirbel: [usize; 2],
 }
 
 /// a clip of rotations from keys (a loop: the first key again at the end)
 fn clip(sk: &Skeleton, name: &str, a: &Ablauf, schleife: bool) -> Result<Clip, String> {
+    // (a bone the skeleton lacks is left out, as gang.rs does)
     let mut bones: Vec<usize> = Vec::new();
     for (_, k) in &a.keys {
         for (b, _) in k {
-            let i = sk.find(b).ok_or_else(|| format!("soldat: {name}: der Knochen {b} fehlt"))?;
-            if !bones.contains(&i) {
+            if let Some(i) = sk.find(b).filter(|i| !bones.contains(i)) {
                 bones.push(i);
             }
         }
@@ -188,8 +189,22 @@ impl Haltungen {
         let griffe = d.griffe.iter().map(|(o, e)| Iso::new(*o, euler(*e))).collect();
         let mut posen = Vec::new();
         for je in &d.posen {
-            let wandle = |k: &Knochen| -> Result<Vec<(usize, Quat)>, String> { k.iter().map(|(b, e)| finde(b).map(|i| (i, euler(*e)))).collect() };
-            posen.push([[wandle(&je[0][0])?, wandle(&je[0][1])?], [wandle(&je[1][0])?, wandle(&je[1][1])?], [wandle(&je[2][0])?, wandle(&je[2][1])?]]);
+            // (held and aimed by bone: a bone only one of them names)
+            let paare = |a: &Knochen, z: &Knochen| -> Vec<(usize, Option<Quat>, Option<Quat>)> {
+                let mut out: Vec<(usize, Option<Quat>, Option<Quat>)> = Vec::new();
+                for (k, liste) in [a, z].into_iter().enumerate() {
+                    for (b, e) in liste {
+                        let Some(i) = sk.find(b) else { continue };
+                        let q = Some(euler(*e));
+                        match out.iter_mut().find(|p| p.0 == i) {
+                            Some(p) => p.2 = q,
+                            None => out.push(if k == 0 { (i, q, None) } else { (i, None, q) }),
+                        }
+                    }
+                }
+                out
+            };
+            posen.push([paare(&je[0][0], &je[0][1]), paare(&je[1][0], &je[1][1]), paare(&je[2][0], &je[2][1])]);
         }
         Ok(Haltungen { clips, schritt, auflage, becken: finde("pelvis")?, hand_r: finde("hand_r")?, griffe, posen, wirbel: [finde("spine_02")?, finde("spine_03")?] })
     }
@@ -284,10 +299,10 @@ impl Haltungen {
     fn waffe_halten(&self, waffe: usize, h: Haltung, zielen: f64, gewicht: f64, out: &mut Pose) {
         let Some(p) = self.posen.get(waffe) else { return };
         let gleich = |q: Quat, zu: Quat| if q.dot(zu) < 0.0 { Quat::new(-q.x, -q.y, -q.z, -q.w) } else { q };
-        let [halten, zielt] = &p[h.nr()];
-        for (&(b, q0), &(_, q1)) in halten.iter().zip(zielt.iter()) {
-            let q = anim::slerp(q0, gleich(q1, q0), zielen);
+        for &(b, q0, q1) in &p[h.nr()] {
             let jetzt = out.local[b].rot;
+            let (a, z) = (q0.unwrap_or(jetzt), q1.unwrap_or(jetzt));
+            let q = anim::slerp(a, gleich(z, a), zielen);
             out.local[b].rot = if gewicht < 1.0 { anim::slerp(jetzt, gleich(q, jetzt), gewicht) } else { q };
         }
     }

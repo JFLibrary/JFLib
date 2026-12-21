@@ -10,6 +10,9 @@
 //   hang        lying on a slope the body lies along it (pitch from the ground under head and boots)
 //   wand        crawling headfirst into a wall stops before the head is in it; lying down facing a wall does not happen
 //   einsteigen  from lying into a vehicle with E (the gaze from the low head) and with Bild ab: seated, standing again afterwards
+//   posen       the files of the poses (haltungen.jfs, waffenhaltung.jfs): every clip and every weapon in every stance held and aimed;
+//               on the soldier's skeleton the left palm on each weapon's HAND_L (the right hand holds it by its grip: waffe_iso);
+//               lying and kneeling the lowest contact on the ground and the pelvis over the place
 
 use alloc::format;
 use alloc::string::String;
@@ -26,6 +29,7 @@ use crate::Ctx;
 
 pub fn run(c: &mut Ctx) {
     stadt(c);
+    posen(c);
     let g = crate::app::munster_gelaende();
     let mut alle = || -> Result<(), String> {
         hoehen(c, &g)?;
@@ -314,4 +318,130 @@ fn einsteigen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     s.tick(&Eingabe { wechsel: 1, ..nichts() });
     c.check(draussen && s.modus == Modus::ImPanzer && s.haltung() == Haltung::Stehen, || format!("ausgestiegen {draussen}, dann liegend mit Bild ab: {:?}, {:?}", s.modus, s.haltung()));
     Ok(())
+}
+
+/// the soldier's skeleton without the fingers (tools/soldat_posen.py: the man of content/leute/mensch.jfs)
+fn skelett() -> anim::Skeleton {
+    use anim::{Bone, Skeleton, Transform};
+    let sch = Vec3::new(0.212, 1.405, -0.01);
+    let ell = sch + Vec3::new(0.363 - 0.215, 1.168 - 1.405, -0.03 + 0.01);
+    let hgl = sch + Vec3::new(0.483 - 0.215, 0.958 - 1.405, 0.01);
+    let mut kn: alloc::vec::Vec<(String, Option<&str>, Vec3)> = alloc::vec![
+        (String::from("root"), None, Vec3::ZERO),
+        (String::from("pelvis"), Some("root"), Vec3::new(0.0, 0.95, 0.0)),
+        (String::from("spine_01"), Some("pelvis"), Vec3::new(0.0, 1.06, 0.0)),
+        (String::from("spine_02"), Some("spine_01"), Vec3::new(0.0, 1.19, 0.0)),
+        (String::from("spine_03"), Some("spine_02"), Vec3::new(0.0, 1.31, 0.005)),
+        (String::from("neck"), Some("spine_03"), Vec3::new(0.0, 1.45, 0.0)),
+        (String::from("head"), Some("neck"), Vec3::new(0.0, 1.555, 0.005)),
+    ];
+    for (s, n) in [(1.0, "_l"), (-1.0, "_r")] {
+        let m = |p: Vec3| Vec3::new(s * p.x, p.y, p.z);
+        let k = |a: &str| alloc::format!("{a}{n}");
+        kn.push((k("clavicle"), Some("spine_03"), m(Vec3::new(0.02, 1.43, 0.03))));
+        kn.push((k("upperarm"), None, m(sch)));
+        kn.push((k("forearm"), None, m(ell)));
+        kn.push((k("hand"), None, m(hgl)));
+        kn.push((k("thigh"), Some("pelvis"), m(Vec3::new(0.092, 0.94, 0.0))));
+        kn.push((k("calf"), None, m(Vec3::new(0.1, 0.52, 0.015))));
+        kn.push((k("foot"), None, m(Vec3::new(0.105, 0.085, -0.025))));
+        kn.push((k("toe"), None, m(Vec3::new(0.105, 0.03, 0.12))));
+    }
+    // (each bone's parent: as named, else the one before it in the chain)
+    let mut bones = alloc::vec::Vec::new();
+    let mut kopf: alloc::vec::Vec<Vec3> = alloc::vec::Vec::new();
+    for i in 0..kn.len() {
+        let el = match kn[i].1 {
+            Some(e) => kn.iter().position(|k| k.0 == e),
+            None if i > 0 => Some(i - 1),
+            None => None,
+        };
+        let rel = kn[i].2 - el.map_or(Vec3::ZERO, |e| kopf[e]);
+        kopf.push(kn[i].2);
+        bones.push(Bone::new(&kn[i].0, el, Transform::at(rel)));
+    }
+    Skeleton::new(bones).unwrap_or_else(|_| Skeleton::new(alloc::vec::Vec::new()).unwrap_or_else(|_| unreachable!()))
+}
+
+fn posen(c: &mut Ctx) {
+    use game2_core::soldat::{waffe_iso, Haltungen, Puffer, SoldatDaten, Soldatbild, Soldatwerk, WAFFEN};
+    let d = match SoldatDaten::eingebaut() {
+        Ok(d) => d,
+        Err(e) => {
+            c.check(false, || e);
+            return;
+        }
+    };
+    let sk = skelett();
+    let h = match Haltungen::neu(&d, &sk) {
+        Ok(h) => h,
+        Err(e) => {
+            c.check(false, || e);
+            return;
+        }
+    };
+    c.check(h.clips.len() == 6 && h.posen.len() == WAFFEN.len() && h.posen.iter().all(|p| p.iter().all(|x| x.len() > 8)), || alloc::format!("{} Clips, {} Waffen", h.clips.len(), h.posen.len()));
+    let waffen = match game2_core::handwaffen::Handwaffe::alle() {
+        Ok(w) => w,
+        Err(e) => {
+            c.check(false, || e);
+            return;
+        }
+    };
+    let gang = game2_core::gang::Gang::neu(&match game2_core::gang::GangDaten::eingebaut() {
+        Ok(g) => g,
+        Err(e) => {
+            c.check(false, || e);
+            return;
+        }
+    }, &sk);
+    let Ok(gang) = gang else { return };
+    let (Some(hand_l), Some(unter_l)) = (sk.find("hand_l"), sk.find("forearm_l")) else { return };
+    let mut m = alloc::vec::Vec::new();
+    sk.model(&sk.rest_pose(), &mut m);
+    // (the left palm in the hand's frame at rest: along the hand 5.5 cm, 2.2 cm towards the palm; tools/soldat_posen.py)
+    let u = (m[hand_l].pos - m[unter_l].pos).normalize_or_zero();
+    let n = Vec3::new(0.0, 0.0, 1.0).cross(u).normalize_or_zero();
+    let handflaeche = u * 0.055 - n * 0.022;
+    let mut pose = sk.rest_pose();
+    let mut puffer = Puffer::neu(&sk);
+    let mut weit = 0.0f64;
+    let mut schlimm = String::new();
+    for (k, name) in WAFFEN.iter().enumerate() {
+        let Some(w) = waffen.iter().find(|w| w.datei == *name) else {
+            c.check(false, || alloc::format!("{name}: keine Daten"));
+            continue;
+        };
+        for haltung in Haltung::ALLE {
+            for zielt in [false, true] {
+                let stand = game2_core::haltung::Stand::in_haltung(haltung);
+                let b = Soldatbild { stand, waffe: Some(k), zielt, nick: 0.0, tempo: 0.0, drehen: 0.0 };
+                let werk = Soldatwerk { zielen: if zielt { 1.0 } else { 0.0 }, ..Default::default() };
+                let (schub, _) = h.pose(&gang, &game2_core::gang::Gangwerk::default(), &sk, &b, &werk, &mut pose, &mut puffer, &mut m);
+                let Some(iso) = waffe_iso(&physics::Iso::IDENTITY, &m, &h, k) else { continue };
+                let ab = (m[hand_l].pos + m[hand_l].rot.rotate(handflaeche) - iso.transform_point(w.hand_l)).length();
+                // (lying, the handguard of the MG5 and the front of the Stinger's grip are beyond the reach of the left hand, which lies short of
+                // them: open; tools/soldat_posen.py says by how much)
+                let grenze = match (*name, haltung) {
+                    ("mg5", Haltung::Liegen) => 0.13,
+                    ("fim_92_stinger", Haltung::Liegen) => 0.06,
+                    _ => 0.015,
+                };
+                if ab > grenze {
+                    schlimm = alloc::format!("{name} {haltung:?} {}: die linke Hand {:.0} mm von HAND_L", if zielt { "gezielt" } else { "gehalten" }, ab * 1000.0);
+                }
+                if grenze < 0.02 {
+                    weit = weit.max(ab);
+                }
+                // (not standing: the lowest contact on the ground, the pelvis over the place)
+                if haltung != Haltung::Stehen {
+                    let tief = h.auflage(&m).fold(f64::INFINITY, |a, q| a.min(q.y + schub.y));
+                    let becken = m[1].pos + schub;
+                    c.check(tief.abs() < 1e-9 && becken.x.abs() < 1e-9 && becken.z.abs() < 1e-9, || alloc::format!("{name} {haltung:?}: der tiefste Punkt bei {tief:.4}, das Becken bei {becken:?}"));
+                }
+            }
+        }
+    }
+    c.check(schlimm.is_empty(), || schlimm.clone());
+    c.note(&alloc::format!("die linke Hand höchstens {:.0} mm von HAND_L (ohne MG5 und Stinger im Liegen)", weit * 1000.0));
 }

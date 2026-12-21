@@ -116,6 +116,11 @@ pub fn weich(t: f64) -> f64 {
 }
 
 impl Stand {
+    /// a stance at rest, no change under way (the pictures, the tests)
+    pub fn in_haltung(h: Haltung) -> Stand {
+        Stand { haltung: h, von: h, liegen: h == Haltung::Liegen, ..Stand::default() }
+    }
+
     /// standing and no change under way: everything as in the town
     pub fn steht(&self) -> bool {
         self.haltung == Haltung::Stehen && self.wechsel >= 1.0
