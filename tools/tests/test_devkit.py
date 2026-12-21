@@ -1405,6 +1405,22 @@ class AndroidManifest(unittest.TestCase):
         self.assertIn("requires Vulkan", tool.manifest_gaps(None, need))
         self.assertIsNone(tool.manifest_gaps(None, optional))
         self.assertIsNone(tool.manifest_gaps(None, '<uses-feature android:name="android.hardware.touchscreen" />'))
+        self.assertIsNone(tool.manifest_gaps(None, f'<!-- {need} -->'))
+
+    def test_only_an_element_declares_a_permission(self):
+        import android as tool
+        line = '<uses-permission android:name="android.permission.RECORD_AUDIO" />'
+        for none in ("<manifest>", f"<!-- {line} -->", f"<!-- {line}", line.replace("AUDIO", "AUDIO_LATER"),
+                     '<service android:permission="android.permission.RECORD_AUDIO" />'):
+            self.assertIn("audio.input", tool.manifest_gaps("audio.input\n", none) or "", none)
+        for there in (line, f"<!-- the microphone -->{line}", line.replace("uses-permission", "uses-permission-sdk-23"),
+                      "<uses-permission\n  android:name = 'android.permission.RECORD_AUDIO'/>"):
+            self.assertIsNone(tool.manifest_gaps("audio.input\n", there), there)
+        for key, names in (("net.connect *:*", ["INTERNET"]), ("location", ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"])):
+            for name in names:
+                element = f'<uses-permission android:name="android.permission.{name}" />'
+                self.assertIsNone(tool.manifest_gaps(key, element))
+                self.assertIsNotNone(tool.manifest_gaps(key, f"<!-- {element} -->"))
 
 
 if __name__ == "__main__":

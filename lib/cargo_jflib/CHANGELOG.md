@@ -20,6 +20,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - The browser host: a press in the canvas reaches the app while a pointer lock it asked for is on its way (the page asks again from the press; Chrome's setPointerCapture threw InvalidStateError until the request was answered, and the press was lost); tools/tests/web_input.mjs checks it in Chromium and Firefox
 - The browser host: the GPU output's watcher no longer takes a canvas for one that shows nothing while the worker is busy right after the switch (a GPU process compiling render pipelines for seconds holds the worker and the first frame back): its time counts and it reads the canvas only while the worker answers batches
 - macOS: `NAME.app` has the licences of the fonts and crates it is built from (`Contents/Resources/licenses`), as every other package does: `cargo jflib package --formats dmg`, `cargo jflib mac` and tools/package.py left them out, so a .dmg went out without the licence texts that the OFL and the MIT licence ask for
+- The check of an own AndroidManifest.xml (`cargo jflib android`, tools/android.py) reads its elements: a permission that is only named in a comment, or in another element's attribute, no longer counts as given
 
 ## [0.2.2] - 2026-12-02
 

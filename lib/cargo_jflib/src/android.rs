@@ -209,24 +209,53 @@ fn manifest_gaps(manifest: &str, dir: &Path) -> Result<(), String> {
 }
 
 fn gaps(manifest: &str, keys: Option<&[String]>) -> Result<(), String> {
-    for tag in manifest.split("<uses-feature").skip(1).map(|t| t.split('>').next().unwrap_or("")) {
-        if tag.contains("android.hardware.vulkan") && !tag.contains("android:required=\"false\"") {
+    // (what counts is an element: a name in a comment or in another element declares nothing)
+    let manifest = without_comments(manifest);
+    for tag in elements(&manifest, "uses-feature") {
+        if attribute(tag, "android:name").is_some_and(|n| n.starts_with("android.hardware.vulkan")) && attribute(tag, "android:required") != Some("false") {
             return Err("the manifest requires Vulkan: the app must start without it (android:required=\"false\")".to_string());
         }
     }
     let Some(keys) = keys else { return Ok(()) };
     let has = |k: &str| keys.iter().any(|x| x == k);
-    if has("location") && !manifest.contains("ACCESS_FINE_LOCATION") && !manifest.contains("ACCESS_COARSE_LOCATION") {
+    let declares = |permission: &str| {
+        let mut tags = elements(&manifest, "uses-permission").chain(elements(&manifest, "uses-permission-sdk-23"));
+        tags.any(|t| attribute(t, "android:name").and_then(|n| n.strip_prefix("android.permission.")) == Some(permission))
+    };
+    if has("location") && !declares("ACCESS_FINE_LOCATION") && !declares("ACCESS_COARSE_LOCATION") {
         return Err("PERMISSIONS has `location`: the manifest needs ACCESS_FINE_LOCATION and / or ACCESS_COARSE_LOCATION".to_string());
     }
-    if has("audio.input") && !manifest.contains("android.permission.RECORD_AUDIO") {
+    if has("audio.input") && !declares("RECORD_AUDIO") {
         return Err("PERMISSIONS has `audio.input`: the manifest needs <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />".to_string());
     }
-    if NET_KEYS.iter().any(|k| has(k)) && !manifest.contains("android.permission.INTERNET") {
+    if NET_KEYS.iter().any(|k| has(k)) && !declares("INTERNET") {
         return Err("PERMISSIONS has `net.connect`, `net.listen` or `net.mdns`: the manifest needs \
                     <uses-permission android:name=\"android.permission.INTERNET\" /> (without it Android refuses every socket)".to_string());
     }
     Ok(())
+}
+
+fn without_comments(xml: &str) -> String {
+    let (mut out, mut rest) = (String::new(), xml);
+    while let Some((before, comment)) = rest.split_once("<!--") {
+        out.push_str(before);
+        rest = comment.split_once("-->").map_or("", |c| c.1);
+    }
+    out + rest
+}
+
+/// the attributes of every <name ...> (as text)
+fn elements<'a>(xml: &'a str, name: &'a str) -> impl Iterator<Item = &'a str> {
+    let tags = xml.split('<').skip(1).filter_map(move |t| t.strip_prefix(name));
+    tags.filter(|t| t.starts_with(char::is_whitespace)).map(|t| t.split('>').next().unwrap_or(""))
+}
+
+fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+    tag.split(name).skip(1).find_map(|rest| {
+        let rest = rest.trim_start().strip_prefix('=')?.trim_start();
+        let quote = rest.chars().next().filter(|q| matches!(q, '"' | '\''))?;
+        rest[1..].split(quote).next()
+    })
 }
 
 /// a manifest that sets android:debuggable to anything but false.  Debug builds are debuggable
@@ -449,6 +478,21 @@ mod tests {
         assert!(gaps("<manifest>", None).is_ok());
         assert!(gaps("<manifest>", Some(&keys(&["audio.input"]))).is_err());
         assert!(gaps(r#"<uses-permission android:name="android.permission.RECORD_AUDIO" />"#, Some(&keys(&["audio.input"]))).is_ok());
+        // only an element declares a permission: not a comment, not another element that names it
+        let audio = |m: &str| gaps(m, Some(&keys(&["audio.input"]))).is_ok();
+        assert!(!audio(r#"<!-- <uses-permission android:name="android.permission.RECORD_AUDIO" /> --><application />"#));
+        assert!(!audio(r#"<!-- android.permission.RECORD_AUDIO is not needed"#));
+        assert!(!audio(r#"<service android:permission="android.permission.RECORD_AUDIO" />"#));
+        assert!(!audio(r#"<uses-permission android:name="android.permission.RECORD_AUDIO_LATER" />"#));
+        assert!(audio("<!-- the microphone --><uses-permission\n    android:name = 'android.permission.RECORD_AUDIO'/>"));
+        assert!(audio(r#"<uses-permission-sdk-23 android:name="android.permission.RECORD_AUDIO" />"#));
+        let commented = format!("<!-- {with} -->");
+        assert!(gaps(&commented, Some(&keys(&["net.connect"]))).is_err());
+        assert!(gaps("<!-- ACCESS_FINE_LOCATION -->", Some(&keys(&["location"]))).is_err());
+        assert!(gaps(r#"<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />"#, Some(&keys(&["location"]))).is_ok());
+        let vulkan = r#"<uses-feature android:name="android.hardware.vulkan.level" />"#;
+        assert!(gaps(vulkan, None).is_err() && gaps(&format!("<!-- {vulkan} -->"), None).is_ok());
+        assert!(gaps(r#"<uses-feature android:required = 'false' android:name="android.hardware.vulkan.level" />"#, None).is_ok());
         // the microphone: an app without PERMISSIONS may record as well, one whose PERMISSIONS leave it out may not
         assert!(wants_microphone(None) && wants_microphone(Some(&keys(&["fs.user", "audio.input"]))));
         assert!(!wants_microphone(Some(&keys(&["net.connect"]))) && !wants_microphone(Some(&[])));
