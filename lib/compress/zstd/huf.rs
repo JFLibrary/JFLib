@@ -20,10 +20,13 @@ use super::fse::{self, highbit, CTable, DTable};
 pub const MAX_BITS: u32 = 11;
 
 /// a decoding table: entry = symbol | bits << 8.  ((L2, P5) always 2^MAX_BITS entries, those of a smaller table repeated: the
-/// next MAX_BITS bits of a stream pick the entry whatever the table's log, without a check of the index)
+/// next MAX_BITS bits of a stream pick the entry whatever the table's log, without a check of the index.  `d`: the same bits
+/// read as up to two symbols, first | second << 8 | their bits << 16 | how many (1, 2) << 24: two where the second's code
+/// fits in what the first leaves of the 11 bits)
 #[derive(Clone)]
 pub struct Table {
     pub t: Vec<u16>,
+    pub d: Vec<u32>,
 }
 
 const FULL: usize = 1 << MAX_BITS;
@@ -129,16 +132,28 @@ pub(super) fn from_weights(w: Vec<u8>) -> Option<Table> {
         }
         start[x as usize] += len;
     }
-    let t = (0..FULL).map(|i| t[i >> (MAX_BITS - log)]).collect();
-    Some(Table { t })
+    let t: Vec<u16> = (0..FULL).map(|i| t[i >> (MAX_BITS - log)]).collect();
+    let d = (0..FULL)
+        .map(|i| {
+            let e1 = t[i] as u32;
+            let n1 = e1 >> 8;
+            let e2 = t[(i << n1) & (FULL - 1)] as u32;
+            let n2 = e2 >> 8;
+            if n1 + n2 <= MAX_BITS { (e1 & 0xff) | (e2 & 0xff) << 8 | (n1 + n2) << 16 | 2 << 24 } else { (e1 & 0xff) | n1 << 16 | 1 << 24 }
+        })
+        .collect();
+    Some(Table { t, d })
 }
 
-/// (engine wave L2, P5) decode one stream into `out`, a symbol per byte of it (the stream must be used up exactly): four
-/// symbols of at most 11 bits a refill of the register
-pub fn decode_into(t: &Table, src: &[u8], out: &mut [u8]) -> bool {
-    let Some(mut r) = Rev::new(src) else { return false };
-    let Ok(tt) = <&[u16; FULL]>::try_from(&t.t[..]) else { return false };
-    let mut chunks = out.chunks_exact_mut(4);
+/// the tables of `t` as arrays (their index never checked)
+fn arrays(t: &Table) -> Option<(&[u16; FULL], &[u32; FULL])> {
+    Some((<&[u16; FULL]>::try_from(&t.t[..]).ok()?, <&[u32; FULL]>::try_from(&t.d[..]).ok()?))
+}
+
+/// symbols one at a time into all of `o`, four a refill
+#[inline(always)]
+fn singles(r: &mut Rev, tt: &[u16; FULL], o: &mut [u8]) {
+    let mut chunks = o.chunks_exact_mut(4);
     for c in &mut chunks {
         r.refill();
         for x in c.iter_mut() {
@@ -153,62 +168,70 @@ pub fn decode_into(t: &Table, src: &[u8], out: &mut [u8]) -> bool {
         *x = e as u8;
         r.skip((e >> 8) as u32);
     }
+}
+
+/// one or two symbols at o[j..] from the next 11 bits (both bytes written: o has a byte after them) -> how many
+#[inline(always)]
+fn double(r: &mut Rev, dt: &[u32; FULL], o: &mut [u8], j: usize) -> usize {
+    let e = dt[r.peek(MAX_BITS) as usize & (FULL - 1)];
+    o[j] = e as u8;
+    o[j + 1] = (e >> 8) as u8;
+    r.skip((e >> 16) & 0xff);
+    (e >> 24) as usize
+}
+
+/// (engine wave L2, P5) decode one stream into `out`, a symbol per byte of it (the stream must be used up exactly): one or
+/// two symbols a look into the table, five looks (at most 55 bits) a refill; the last ten or so one at a time
+pub fn decode_into(t: &Table, src: &[u8], out: &mut [u8]) -> bool {
+    let Some(mut r) = Rev::new(src) else { return false };
+    let Some((tt, dt)) = arrays(t) else { return false };
+    rest(&mut r, dt, tt, out, 0);
     r.left() == 0
 }
 
+/// two streams side by side into their outputs: two looks of each, five times a refill, while each has 11 symbols left; the
+/// rest of each one at a time
+#[inline(always)]
+fn pair(ra: &mut Rev, rb: &mut Rev, dt: &[u32; FULL], tt: &[u16; FULL], oa: &mut [u8], ob: &mut [u8]) {
+    let (mut ja, mut jb) = (0usize, 0usize);
+    while ja + 11 <= oa.len() && jb + 11 <= ob.len() {
+        ra.refill();
+        rb.refill();
+        for _ in 0..5 {
+            ja += double(ra, dt, oa, ja);
+            jb += double(rb, dt, ob, jb);
+        }
+    }
+    rest(ra, dt, tt, oa, ja);
+    rest(rb, dt, tt, ob, jb);
+}
+
+/// the rest of a stream from o[j..] on: two symbols a look while 11 are left, then one at a time
+#[inline(always)]
+fn rest(r: &mut Rev, dt: &[u32; FULL], tt: &[u16; FULL], o: &mut [u8], mut j: usize) {
+    while j + 11 <= o.len() {
+        r.refill();
+        for _ in 0..5 {
+            j += double(r, dt, o, j);
+        }
+    }
+    singles(r, tt, &mut o[j..]);
+}
+
 /// (engine wave L2, P5) four streams side by side into four parts of `out` (zstd's four streams of literals: the first three
-/// `seg` symbols each, the last the rest): the four registers interleaved
+/// `seg` symbols each, the last the rest): the four registers interleaved, two symbols a look where they fit
 pub fn decode4_into(t: &Table, src: [&[u8]; 4], out: &mut [u8], seg: usize) -> bool {
     let (Some(mut r0), Some(mut r1), Some(mut r2), Some(mut r3)) = (Rev::new(src[0]), Rev::new(src[1]), Rev::new(src[2]), Rev::new(src[3])) else { return false };
     if out.len() < 3 * seg {
         return false;
     }
-    let Ok(tt) = <&[u16; FULL]>::try_from(&t.t[..]) else { return false };
+    let Some((tt, dt)) = arrays(t) else { return false };
     let (o0, rest) = out.split_at_mut(seg);
     let (o1, rest) = rest.split_at_mut(seg);
     let (o2, o3) = rest.split_at_mut(seg);
-    // (the first `seg` symbols of the last stream beside the others; it may have up to three more)
-    let both = seg.min(o3.len());
-    let mut k = 0;
-    while k + 4 <= both {
-        r0.refill();
-        r1.refill();
-        r2.refill();
-        r3.refill();
-        for j in k..k + 4 {
-            let e0 = tt[r0.peek(MAX_BITS) as usize & (FULL - 1)];
-            let e1 = tt[r1.peek(MAX_BITS) as usize & (FULL - 1)];
-            let e2 = tt[r2.peek(MAX_BITS) as usize & (FULL - 1)];
-            let e3 = tt[r3.peek(MAX_BITS) as usize & (FULL - 1)];
-            o0[j] = e0 as u8;
-            o1[j] = e1 as u8;
-            o2[j] = e2 as u8;
-            o3[j] = e3 as u8;
-            r0.skip((e0 >> 8) as u32);
-            r1.skip((e1 >> 8) as u32);
-            r2.skip((e2 >> 8) as u32);
-            r3.skip((e3 >> 8) as u32);
-        }
-        k += 4;
-    }
-    // the rest of each stream one after the other
-    for (r, o) in [(&mut r0, &mut o0[k..]), (&mut r1, &mut o1[k..]), (&mut r2, &mut o2[k..]), (&mut r3, &mut o3[k..])] {
-        let mut chunks = o.chunks_exact_mut(4);
-        for c in &mut chunks {
-            r.refill();
-            for x in c.iter_mut() {
-                let e = tt[r.peek(MAX_BITS) as usize & (FULL - 1)];
-                *x = e as u8;
-                r.skip((e >> 8) as u32);
-            }
-        }
-        r.refill();
-        for x in chunks.into_remainder() {
-            let e = tt[r.peek(MAX_BITS) as usize & (FULL - 1)];
-            *x = e as u8;
-            r.skip((e >> 8) as u32);
-        }
-    }
+    // (two streams side by side, then the other two: fewer values to hold than four at once)
+    pair(&mut r0, &mut r1, dt, tt, o0, o1);
+    pair(&mut r2, &mut r3, dt, tt, o2, o3);
     r0.left() == 0 && r1.left() == 0 && r2.left() == 0 && r3.left() == 0
 }
 
