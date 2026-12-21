@@ -987,9 +987,10 @@ impl Teile {
                 // (a blast of 7 m is a tank's high explosive shell)
                 let gross = clamp(0.95 * sqrt(sqrt(v.mass / 7.0)) * sqrt(v.mass / 7.0), 0.25, 2.0);
                 // (in the ground the earth it digs out goes up in a sheaf as wide as its crater and hides most of the fire: munster.rs,
-                // Karte::krater)
-                let (r, _) = game2_core::munster::krater_mass(v.ladung);
-                let erde = v.ladung >= game2_core::munster::LADUNG_MIN && v.panzer.is_none() && v.ort.y - unten < 0.6 * r && !gel.beton_da(v.ort.x, v.ort.z);
+                // Karte::krater; (military wave 2) the player's grenade digs the smallest one, Karte::granate)
+                let granate = v.zu_fuss && v.ladung < game2_core::munster::LADUNG_MIN;
+                let (r, _) = game2_core::munster::krater_mass(if granate { game2_core::munster::LADUNG_MIN } else { v.ladung });
+                let erde = (granate || v.ladung >= game2_core::munster::LADUNG_MIN) && v.panzer.is_none() && v.ort.y - unten < 0.6 * r && !gel.beton_da(v.ort.x, v.ort.z);
                 if erde {
                     fx.once(s, Effect::Explosion, &nah(Dose::new(o)).sized(0.5 * gross).smoky(0.6))?;
                     fx.once(s, Effect::Earth, &Dose::new(o).over_ground(unten).tinted(ton).sized(1.6 * r))

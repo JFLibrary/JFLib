@@ -157,7 +157,7 @@ fn bogen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         s.tick(&Eingabe { zuruecksetzen: true, ..Eingabe::default() });
         lauf(&mut s, 60 * 4, &zielt());
     }
-    c.check(s.karte.as_ref().map_or(0, |k| k.gefallen.len()) == k0, || String::from("eine Granate fÃ¤llt BÃ¤ume"));
+    c.check(s.karte.as_ref().map_or(0, |k| k.gefallen.len()) == k0, || String::from("eine Granate fällt Bäume"));
     Ok(())
 }
 
@@ -179,7 +179,7 @@ fn scharf(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     lauf(&mut s, 30, &leer());
     let was: Vec<Was> = seit(&s, vorher).iter().map(|v| v.was).collect();
     let ein = seit(&s, vorher).into_iter().find(|v| v.was == Was::Einschlag).map(|v| Vec3::new(v.ort.x - f.x, 0.0, v.ort.z - f.z).length());
-    c.check(!was.contains(&Was::Sprengung) && ein.is_some_and(|w| w < GRANATE_40.scharf) && s.karte.as_ref().map_or(0, |k| k.braende.len()) == braende, || format!("nah vor der MÃ¼ndung: {was:?}, aufgeschlagen {ein:?} m weit"));
+    c.check(!was.contains(&Was::Sprengung) && ein.is_some_and(|w| w < GRANATE_40.scharf) && s.karte.as_ref().map_or(0, |k| k.braende.len()) == braende, || format!("nah vor der Mündung: {was:?}, aufgeschlagen {ein:?} m weit"));
     Ok(())
 }
 
@@ -188,13 +188,16 @@ fn scharf(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 fn leopard_beschiessen(g: &Arc<Gelaende>, gier: f64, punkt: fn(&Ziel) -> Vec3) -> Result<Spiel, String> {
     let mut s = spiel(g, "panzerfaust_3", "")?;
     let f = s.figur.position;
+    // (a Wolf far off first: the vehicle the player was in last is the first one, and a hit on that one he reads of anyway)
+    let weit = g.ort(f.x + 300.0, f.z + 200.0);
+    s.panzer_dazu(Art::Jeep, (weit, 0.0), (weit, 0.0));
     let o = g.ort(f.x, f.z - 100.0);
     s.panzer_dazu(Art::Leopard, (o, gier), (o, gier));
     in_der_hand(&mut s, 0);
     lauf(&mut s, 60, &Eingabe { ducken: true, ..Eingabe::default() });
     // (held over by the reticle's mark for 100 m)
     let hebung = game2_core::werfer::hebung(&PANZERFAUST_3, PANZERFAUST_3.v0, 100.0).unwrap_or(0.0);
-    let mitte = |s: &Spiel| s.gefecht.as_ref().map_or(Vec3::ZERO, |g| punkt(&g.panzer[0].als_ziel(&s.sim))) + Vec3::new(0.0, 100.0 * hebung, 0.0);
+    let mitte = |s: &Spiel| s.gefecht.as_ref().map_or(Vec3::ZERO, |g| punkt(&g.panzer[1].als_ziel(&s.sim))) + Vec3::new(0.0, 100.0 * hebung, 0.0);
     zielend(&mut s, 40, mitte, Eingabe { ducken: true, ..Eingabe::default() });
     let p = mitte(&s);
     ziel(&mut s, p);
@@ -220,10 +223,10 @@ fn panzerfaust(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     ] {
         let s = leopard_beschiessen(g, gier, punkt)?;
         let gf = s.gefecht.as_ref().ok_or("kein Gefecht")?;
-        let durch = gf.vorfaelle.iter().any(|v| v.was == Was::Durchschlag && v.panzer == Some(0));
+        let durch = gf.vorfaelle.iter().any(|v| v.was == Was::Durchschlag && v.panzer == Some(1));
         let m = gf.meldung.as_ref();
-        c.note(&format!("Panzerfaust auf {wo} des Leopard 2 in 100 m: {:?}, {} ({:.0} mm wirksam, {:.0}Â°)", m.map(|m| m.ausgang), m.map_or(String::new(), |m| m.platte.clone()), m.map_or(0.0, |m| m.wirksam), m.map_or(0.0, |m| m.winkel)));
-        c.check(soll.is_none_or(|x| durch == x) && m.is_some_and(|m| !m.auf_mich && m.art == Art::Leopard && soll.is_none_or(|x| (m.ausgang == Ausgang::Durchschlagen) == x)), || format!("auf {wo}: durch {durch}, gemeldet {:?}", m.map(|m| m.ausgang)));
+        c.note(&format!("Panzerfaust auf {wo} des Leopard 2 in 100 m: {:?}, {} ({:.0} mm wirksam, {:.0}°)", m.map(|m| m.ausgang), m.map_or(String::new(), |m| m.platte.clone()), m.map_or(0.0, |m| m.wirksam), m.map_or(0.0, |m| m.winkel)));
+        c.check(soll.is_none_or(|x| durch == x) && m.is_some_and(|m| !m.auf_mich && m.zu_fuss && m.art == Art::Leopard && soll.is_none_or(|x| (m.ausgang == Ausgang::Durchschlagen) == x)), || format!("auf {wo}: durch {durch}, gemeldet {:?}", m.map(|m| m.ausgang)));
         c.check(gf.an, || format!("der Treffer auf {wo} weckt die Besatzungen nicht"));
         c.check(sch(&s).schuesse == 1 && sch(&s).fach().is_some_and(|f| f.magazin == 0), || format!("auf {wo}: {} Schuss", sch(&s).schuesse));
     }
@@ -252,7 +255,7 @@ fn rueckstrahl(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     s.tick(&Eingabe { mg: true, feuer: true, halten: true, ducken: true, ..Eingabe::default() });
     let r = sch(&s).rueckstrahl;
     let hinten = r.map_or(0.0, |r| (r.1 - auge).dot(vorn));
-    c.check(sch(&s).schuesse == 1 && r.is_some_and(|r| r.0 == 1 && r.2.dot(vorn) < -0.99) && hinten < -0.4 && hinten > -1.0, || format!("kniend: {} Schuss, der RÃ¼ckstrahl {r:?} ({hinten:.2} m hinter dem Auge)", sch(&s).schuesse));
+    c.check(sch(&s).schuesse == 1 && r.is_some_and(|r| r.0 == 1 && r.2.dot(vorn) < -0.99) && hinten < -0.4 && hinten > -1.0, || format!("kniend: {} Schuss, der Rückstrahl {r:?} ({hinten:.2} m hinter dem Auge)", sch(&s).schuesse));
     c.check(s.haltung.haltung == game2_core::haltung::Haltung::Hocken, || String::from("nicht gekniet"));
     Ok(())
 }
@@ -308,7 +311,7 @@ fn stinger(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let q = mitte(&s, h);
     abdruecken(&mut s, q);
     let r = rund(&s);
-    c.check(r.is_some_and(|r| r.waffe.name == STINGER.name && r.ziel == Some(h)), || format!("der FlugkÃ¶rper: {:?}", r.map(|r| (r.waffe.name, r.ziel))));
+    c.check(r.is_some_and(|r| r.waffe.name == STINGER.name && r.ziel == Some(h)), || format!("der Flugkörper: {:?}", r.map(|r| (r.waffe.name, r.ziel))));
     let (mut knall, mut t) = (None, 0.0);
     while knall.is_none() && t < 6.0 {
         s.tick(&leer());
@@ -317,18 +320,18 @@ fn stinger(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     }
     lauf(&mut s, 30, &leer());
     let p = &s.gefecht.as_ref().ok_or("kein Gefecht")?.panzer[h];
-    c.note(&format!("Stinger auf die Ka-52: nach {t:.2} s platzt er {:.1} m von ihrer Mitte, ihr bleibt {:.2}, {}", knall.unwrap_or(-1.0), p.schaden.struktur, if p.zerstoert() { "sie stÃ¼rzt ab" } else { "sie fliegt weiter" }));
+    c.note(&format!("Stinger auf die Ka-52: nach {t:.2} s platzt er {:.1} m von ihrer Mitte, ihr bleibt {:.2}, {}", knall.unwrap_or(-1.0), p.schaden.struktur, if p.zerstoert() { "sie stürzt ab" } else { "sie fliegt weiter" }));
     c.check(knall.is_some_and(|k| k < STINGER.naehe + p.bau.halb.x + 1.0) && (p.schaden.struktur < 0.9 || p.zerstoert()) && s.gefecht.as_ref().is_some_and(|g| g.meldung.as_ref().is_some_and(|m| m.art == Art::Ka52)), || format!("kein Treffer: Knall {knall:?}, Struktur {:.2}", p.schaden.struktur));
     // ---- the jet throws its flares when a missile comes; each group of them takes it away by the missile's dice (four in ten, as in the
     // fight): of four missiles with other numbers some follow a flare and leave the jet whole
     let mut gelockt = Vec::new();
     for vorweg in 0..4u32 {
         let (fest, fackeln, koeder, heil) = luftkampf(g, &w, vorweg)?;
-        c.check(fest && fackeln > 0 && (!koeder || heil), || format!("TÃ¤uschkÃ¶rper: aufgeschaltet {fest}, {fackeln} Fackeln, gelockt {koeder}, der Jet heil {heil}"));
+        c.check(fest && fackeln > 0 && (!koeder || heil), || format!("Täuschkörper: aufgeschaltet {fest}, {fackeln} Fackeln, gelockt {koeder}, der Jet heil {heil}"));
         gelockt.push(koeder);
     }
-    c.note(&format!("Stinger auf den Jet, der TÃ¤uschkÃ¶rper wirft: gelockt {gelockt:?}"));
-    c.check(gelockt.iter().any(|k| *k), || format!("kein TÃ¤uschkÃ¶rper lockt einen von vier FlugkÃ¶rpern: {gelockt:?}"));
+    c.note(&format!("Stinger auf den Jet, der Täuschkörper wirft: gelockt {gelockt:?}"));
+    c.check(gelockt.iter().any(|k| *k), || format!("kein Täuschkörper lockt einen von vier Flugkörpern: {gelockt:?}"));
     Ok(())
 }
 
@@ -358,7 +361,7 @@ fn luftkampf(g: &Arc<Gelaende>, w: &game2_core::handwaffen::Handwaffe, vorweg: u
     }
     let q = mitte(&s, j);
     abdruecken(&mut s, q);
-    let r = rund(&s).filter(|r| r.waffe.name == STINGER.name).ok_or("der FlugkÃ¶rper auf den Jet fliegt nicht")?;
+    let r = rund(&s).filter(|r| r.waffe.name == STINGER.name).ok_or("der Flugkörper auf den Jet fliegt nicht")?;
     let (mut koeder, mut fackeln) = (false, 0usize);
     for _ in 0..60 * 6 {
         s.tick(&leer());
@@ -395,7 +398,7 @@ fn laden(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         let w = waffe(&s)?;
         // (a full one: R does nothing)
         s.tick(&Eingabe { zuruecksetzen: true, ..Eingabe::default() });
-        c.check(sch(&s).laden.is_none(), || format!("{datei}: lÃ¤dt voll nach"));
+        c.check(sch(&s).laden.is_none(), || format!("{datei}: lädt voll nach"));
         // (fired: down the range, the Stinger at the helicopter it locked on to)
         let f = s.figur.position;
         let p = g.ort(f.x, f.z - 150.0) + Vec3::new(0.0, 1.0, 0.0);
@@ -423,7 +426,7 @@ fn laden(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         // (all carried is gone: R does nothing more)
         if f1.vorrat == 0 {
             s.tick(&Eingabe { zuruecksetzen: true, ..Eingabe::default() });
-            c.check(sch(&s).laden.is_none(), || format!("{datei}: lÃ¤dt ohne Vorrat"));
+            c.check(sch(&s).laden.is_none(), || format!("{datei}: lädt ohne Vorrat"));
         }
     }
     Ok(())

@@ -6,6 +6,8 @@
 //   absehen    from the hip a cross whose gap is the spread now; through a red dot sight the dot; through a magnifying sight its round
 //              picture over the whole window with its reticle (the world behind it is seen through the sight's narrower view)
 //   hilfe      the keys, over the bar
+//   (military wave 2, the launchers) the Panzerfaust's range marks in its reticle, the leaf sight's setting at the HK69A1, the Stinger's
+//              seeker: its cone, a mark on what it holds, a bar until it is locked; what the player's shot did (panzer_hud's hit report)
 //
 //   Absehen    the scope's picture, made once and again when the window's size changes
 
@@ -14,15 +16,21 @@ use alloc::rc::Rc;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use game::View;
 use game2_core::schuetze::{patrone, Fach, Schuetze};
-use game2_core::spiel::Spiel;
+use game2_core::spiel::{Spiel, DT};
+use game2_core::werfer::{geschoss, hebung};
 use gfx::Surface;
 use physics::math::{sincos, sqrt};
 use ui::*;
 
+use crate::app::text;
 use crate::bild_handwaffe::Stand;
 use crate::panzer_hud::{malen, stufe};
-use crate::texte::t;
+use crate::texte::{fuell, t};
+
+/// the Stinger's seeker sees so far about the middle (rad, as waffen.rs STINGER.kegel)
+const SUCHER: f64 = 2.5 * core::f64::consts::PI / 180.0;
 
 #[derive(Default)]
 pub struct Absehen {
@@ -59,13 +67,20 @@ fn fach_text(sch: &Schuetze, f: &Fach) -> (String, String, String) {
     (w.name.clone(), format!("{} / {}", f.geladen(), f.vorrat), art)
 }
 
-/// the bar, the sight's marks and the keys; -> how high the bar is from the window's bottom (the window's hints go above it)
-pub fn zeichnen(ui: &mut Ui, o: &mut Absehen, w: i32, h: i32, s: &Spiel, st: &Stand, fov: f64) -> i32 {
+/// the bar, the sight's marks and the keys (`ansicht`, `fov`: the picture's view and its height's field) -> how high the bar is from the
+/// window's bottom (the window's hints go above it)
+#[allow(clippy::too_many_arguments)]
+pub fn zeichnen(ui: &mut Ui, o: &mut Absehen, w: i32, h: i32, s: &Spiel, st: &Stand, ansicht: &View, fov: f64) -> i32 {
     let Some(sch) = s.schuetze.as_ref() else { return 0 };
     let waffe = st.waffe.and_then(|k| sch.waffen.get(k));
     let visier = waffe.and_then(|x| x.visiere.get(st.visier));
     // ---- the sight
     let (cx, cy) = (w / 2, h / 2);
+    // (pixels on the screen for a tangent of the view)
+    let px = {
+        let (sn, cs) = sincos(0.5 * fov);
+        0.5 * h as f64 * cs / sn
+    };
     match (waffe, visier) {
         (Some(_), Some(v)) if st.ich && st.zielen > crate::bild_handwaffe::OKULAR && v.vergroesserung > 1.0 => {
             if !o.bild.as_ref().is_some_and(|b| (b.0, b.1) == (w, h)) {
@@ -85,12 +100,22 @@ pub fn zeichnen(ui: &mut Ui, o: &mut Absehen, w: i32, h: i32, s: &Spiel, st: &St
             ui.draw_rect(cx - r, cy - dick / 2, r - innen, dick);
             ui.draw_rect(cx + innen, cy - dick / 2, r - innen, dick);
             ui.draw_rect(cx - dick / 2, cy + innen, dick, r - innen);
+            // ((military wave 2) a launcher's range marks under the middle, by its round's own way: the mark of the distance on the target)
+            let marken: Vec<(f64, f64)> = waffe.and_then(geschoss).map_or(Vec::new(), |g| v.marken.iter().filter_map(|&m| hebung(&g.waffe, waffe.map_or(1.0, |x| x.v0), m).map(|a| (m, a))).collect());
+            for &(m, a) in &marken {
+                let (sn, cs) = sincos(a);
+                let y = cy + (px * sn / cs) as i32;
+                // (they lie close: every second one long and numbered in hundreds of metres)
+                let lang = (m as i64) % 200 == 0;
+                let l = ui.dp(if lang { 22 } else { 11 });
+                ui.draw_rect(cx - l, y, 2 * l, fein.max(ui.dp(2)));
+                if lang {
+                    text(ui, cx + l + ui.dp(4), y - ui.dp(7), &format!("{}", (m / 100.0) as i64), ui.dp(13), true, 0xF010_1010);
+                }
+            }
             // (marks a mil apart on the thin cross)
-            let mil = ((0.5 * h as f64) * 0.001 / {
-                let (sn, cs) = sincos(0.5 * fov);
-                sn / cs
-            }) as i32;
-            if mil >= ui.dp(4) {
+            let mil = (px * 0.001) as i32;
+            if mil >= ui.dp(4) && marken.is_empty() {
                 for k in 1..=(innen / mil).min(10) {
                     let l = if k % 5 == 0 { ui.dp(6) } else { ui.dp(3) };
                     ui.draw_rect(cx + k * mil, cy - l, fein, 2 * l);
@@ -98,6 +123,46 @@ pub fn zeichnen(ui: &mut Ui, o: &mut Absehen, w: i32, h: i32, s: &Spiel, st: &St
                     ui.draw_rect(cx - l, cy + k * mil, 2 * l, fein);
                 }
             }
+        }
+        // ((military wave 2) the Stinger: the seeker's cone, a mark on what it holds, a bar until it is locked)
+        (Some(x), Some(_)) if st.ich && st.zielen > 0.85 && x.aufschalten > 0.0 && sch.fach().is_some_and(|f| f.magazin > 0) => {
+            let r = (px * SUCHER) as i32;
+            ui.draw_color(0xD0E8_E4D8);
+            ui.draw_circle(cx * 256, cy * 256, r * 256, ui.dp(1).max(1) * 256);
+            let fang = sch.fang.zip(s.gefecht.as_ref()).and_then(|(f, g)| g.panzer.get(f.ziel).map(|p| (f, p.als_ziel(&s.sim).wanne_mitte())));
+            // (what it does, in a line under the sight's frame)
+            let zeile = t(match fang {
+                Some((f, _)) if f.fest(x) => "Aufgeschaltet",
+                Some(_) => "Suchkopf erfasst …",
+                None => "Suchkopf: kein Ziel",
+            });
+            crate::app::App2::block(ui, cx, cy + ui.dp(96), 1, &[zeile], fang.is_some());
+            if let Some((f, p)) = fang {
+                let fest = f.fest(x);
+                let farbe = if fest { 0xFF8F_E060 } else { 0xFFFF_B347 };
+                // (where it is in the picture: a diamond about it)
+                let d = p - ansicht.eye;
+                let z = d.dot(ansicht.forward);
+                if z > 1.0 {
+                    let (qx, qy) = ((cx as f64 + d.dot(ansicht.right()) * px / z) as i32, (cy as f64 - d.dot(ansicht.up) * px / z) as i32);
+                    let a = ui.dp(12);
+                    let dicke = if fest { ui.dp(3) } else { ui.dp(2) } * 256;
+                    ui.draw_color(farbe);
+                    for (x0, y0, x1, y1) in [(qx - a, qy, qx, qy - a), (qx, qy - a, qx + a, qy), (qx + a, qy, qx, qy + a), (qx, qy + a, qx - a, qy)] {
+                        ui.draw_line(x0 * 256, y0 * 256, x1 * 256, y1 * 256, dicke);
+                    }
+                }
+                // (how far it is locked: a bar under the cone)
+                let (b, hb, unten) = (ui.dp(120), ui.dp(5), cy + r + ui.dp(12));
+                ui.draw_color(0x9014_161C);
+                ui.draw_rect(cx - b / 2, unten, b, hb);
+                ui.draw_color(farbe);
+                ui.draw_rect(cx - b / 2, unten, (b as f64 * (f.seit / x.aufschalten).min(1.0)) as i32, hb);
+            }
+        }
+        // ((military wave 2) the HK69A1: its leaf sight's setting beside the weapon)
+        (Some(_), Some(v)) if st.ich && st.zielen > 0.85 && v.vergroesserung <= 1.0 && !v.marken.is_empty() => {
+            crate::app::App2::block(ui, cx + ui.dp(110), cy + ui.dp(30), 0, &[fuell(&t("Klappvisier {} m"), &[format!("{}", sch.entfernung as i64)])], true);
         }
         (Some(_), Some(v)) if st.ich && st.zielen > 0.85 && v.name == "Rotpunkt" => {
             // (a dot of 2 MOA with its glow)
@@ -156,7 +221,7 @@ pub fn zeichnen(ui: &mut Ui, o: &mut Absehen, w: i32, h: i32, s: &Spiel, st: &St
             ui.next_rect_px(x + fb - ui.dp(8) - zb, y0 + ui.dp(5), zb, ui.dp(20));
             ui.text(TS_BODY_STRONG | TX_RIGHT, &zahl);
         }
-        let leer = fach.is_some_and(|f| f.geladen() == 0) && patrone(&sch.waffen[fach.map_or(0, |f| f.waffe)]).is_some();
+        let leer = fach.is_some_and(|f| f.geladen() == 0) && fach.is_some_and(|f| patrone(&sch.waffen[f.waffe]).is_some() || geschoss(&sch.waffen[f.waffe]).is_some());
         let zeile = if hand && sch.laden.is_some() { t("lädt nach …") } else if leer { t("leer") } else { art };
         ui.next_rect_px(x + ui.dp(32), y0 + ui.dp(27), fb - ui.dp(40), ui.dp(18));
         ui.text(TS_CAPTION, &zeile);
@@ -172,17 +237,30 @@ pub fn zeichnen(ui: &mut Ui, o: &mut Absehen, w: i32, h: i32, s: &Spiel, st: &St
     }
     // ---- the keys
     let mut hilfe: Vec<String> = Vec::new();
+    let klapp = sch.klappvisier().is_some();
     match waffe {
-        Some(x) if patrone(x).is_none() => hilfe.push(t("Granatwerfer, Panzerfaust und Stinger feuern mit der nächsten Welle.")),
+        Some(x) if x.aufschalten > 0.0 => hilfe.push(t("Rechte Maustaste: zielen und aufschalten  ·  linke: Feuer  ·  R: neues Rohr  ·  B: Feuerart")),
+        Some(x) if x.rueckstrahl.is_some() => hilfe.push(t("Linke Maustaste: Feuer  ·  rechte: zielen, die Striche nach der Entfernung  ·  R: neues Rohr  ·  B: Feuerart")),
+        Some(_) if klapp && st.zielen <= 0.5 => hilfe.push(t("Linke Maustaste: Feuer  ·  rechte: zielen  ·  Mausrad am Auge: Entfernung  ·  R: nachladen  ·  B: Feuerart")),
         Some(_) => hilfe.push(t("Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart")),
         None => hilfe.push(t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.")),
     }
     let sichten = waffe.map_or(0, |x| x.visiere.len());
-    hilfe.push(if st.zielen > 0.5 && sichten > 1 { t("Mausrad: anderes Visier  ·  M: Karte") } else { t("1 2 3, Mausrad: Waffe  ·  F1 F3: Sicht  ·  M: Karte") });
+    hilfe.push(if st.zielen > 0.5 && klapp {
+        t("Mausrad: Entfernung  ·  M: Karte")
+    } else if st.zielen > 0.5 && sichten > 1 {
+        t("Mausrad: anderes Visier  ·  M: Karte")
+    } else {
+        t("1 2 3, Mausrad: Waffe  ·  F1 F3: Sicht  ·  M: Karte")
+    });
     // (one line; two where the window is narrow)
     let zeile = hilfe.join("  ·  ");
     let zeilen = if crate::app::text_w(&zeile, ui.dp(15)) + ui.dp(40) > w { hilfe } else { alloc::vec![zeile] };
     let oben = y0 - ui.dp(12) - ui.dp(14) - ui.dp(22) * zeilen.len() as i32;
     crate::app::App2::block(ui, w / 2, oben, 1, &zeilen, false);
+    // ---- ((military wave 2) what his grenade, rocket or missile did, as in a vehicle)
+    if let Some(g) = s.gefecht.as_ref().filter(|g| g.meldung.as_ref().is_some_and(|m| m.zu_fuss)) {
+        crate::panzer_hud::treffer(ui, w, g, DT);
+    }
     h - oben
 }

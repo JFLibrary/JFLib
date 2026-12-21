@@ -135,8 +135,9 @@ pub const FACKEL_DAUER: f64 = 4.5;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Treffermeldung {
     pub takt: u64,
-    /// on the player's tank
+    /// on the player's tank; (military wave 2) what he fired on foot
     pub auf_mich: bool,
+    pub zu_fuss: bool,
     /// which kind was hit
     pub art: Art,
     pub ausgang: Ausgang,
@@ -932,7 +933,7 @@ impl Gefecht {
         }
         // ---- the player reads of it ((military wave 2) also of what he fired on foot)
         if (i == self.mein || g.von == self.mein || g.von == ZU_FUSS) && !gewehr {
-            self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein && g.von != ZU_FUSS, art, ausgang: e.ausgang, platte, wirksam, winkel, teile, kette: riss.is_some(), ende: ende.map(|e| e.0) });
+            self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein && g.von != ZU_FUSS, zu_fuss: g.von == ZU_FUSS, art, ausgang: e.ausgang, platte, wirksam, winkel, teile, kette: riss.is_some(), ende: ende.map(|e| e.0) });
         }
     }
 
@@ -1006,7 +1007,7 @@ impl Gefecht {
             }
             if an != Some(i) && (i == self.mein || von == self.mein || von == ZU_FUSS) && (stark > 0.03 || riss) {
                 let ende = aus.then_some(if brennt { Ende::Ausgebrannt } else { Ende::Beschaedigt });
-                self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein && von != ZU_FUSS, art, ausgang: Ausgang::Gesprengt, platte: String::new(), wirksam: 0.0, winkel: 0.0, teile, kette: riss, ende });
+                self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein && von != ZU_FUSS, zu_fuss: von == ZU_FUSS, art, ausgang: Ausgang::Gesprengt, platte: String::new(), wirksam: 0.0, winkel: 0.0, teile, kette: riss, ende });
             }
         }
     }

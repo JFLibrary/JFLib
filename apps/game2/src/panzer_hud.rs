@@ -788,8 +788,8 @@ pub fn bahn(ui: &mut Ui, w: i32, s: &Spiel, k: &game2_core::munster::Karte) {
     }
 }
 
-/// what the last hit did, for five seconds
-fn treffer(ui: &mut Ui, w: i32, g: &game2_core::gefecht::Gefecht, dt: f64) {
+/// what the last hit did, for five seconds ((military wave 2) on foot too: handwaffe_hud.rs)
+pub(crate) fn treffer(ui: &mut Ui, w: i32, g: &game2_core::gefecht::Gefecht, dt: f64) {
     let Some(m) = &g.meldung else { return };
     let alter = g.uhr.saturating_sub(m.takt) as f64 * dt;
     if alter > 5.0 {

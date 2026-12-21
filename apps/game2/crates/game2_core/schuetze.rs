@@ -550,8 +550,9 @@ impl Spiel {
         let lud = sch.laden.is_some();
         let waffe = sch.waffe().cloned().filter(|_| zu_fuss);
         let rund = waffe.as_ref().and_then(geschoss);
+        // (the seeker is the missile's: an empty tube sees nothing)
         sch.fang = match &waffe {
-            Some(w) if w.aufschalten > 0.0 && sch.bereit() && sch.zielen >= 0.9 => {
+            Some(w) if w.aufschalten > 0.0 && sch.bereit() && sch.zielen >= 0.9 && sch.fach().is_some_and(|f| f.magazin > 0) => {
                 let ziele = self.gefecht.as_ref().map(|g| g.ziele(&self.sim)).unwrap_or_default();
                 crate::werfer::suchen(&self.sim, &ziele, self.auge(), self.schusslinie(&sch).0, w, sch.fang)
             }

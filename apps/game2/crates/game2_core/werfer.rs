@@ -6,6 +6,7 @@
 //   Fang       the Stinger's seeker: the aircraft whose heat it sees in its cone and how long it has held it; held long enough it is locked
 //   suchen     a tick of the seeker
 //   Zielflug   an aircraft that flies a line over the range and back by itself: the target of the scripts (`cmd 26`) and the tests
+//   auf_die_bahn  a vehicle put on the range before the player (the scripts' `cmd 27`)
 //
 // The grenade flies a high, slow arc and is lifted by the leaf sight's setting (the wheel at the eye moves its slider from mark to mark); it arms
 // 20 m from the muzzle.  The Panzerfaust's rocket flies nearly flat: the player holds the reticle's mark for the distance on the target; its
@@ -158,6 +159,22 @@ impl Spiel {
             }
         }
         g.zielflug = Some(Zielflug { panzer: i, a, b, nach_b: true, tempo, fackeln });
+        Some(i)
+    }
+
+    /// (the scripts' `cmd 27`) the first whole vehicle of a kind on the ground `weit` metres before the player, down the range, at rest, its
+    /// front to the west (its side to him) -> its number
+    pub fn auf_die_bahn(&mut self, art: Art, weit: f64) -> Option<usize> {
+        let f = self.figur.position;
+        let ort = self.karte.as_ref()?.gelaende.ort(f.x, f.z - weit);
+        let g = self.gefecht.as_mut()?;
+        let i = g.panzer.iter().position(|p| p.bau.art == art && !p.zerstoert())?;
+        let p = &mut g.panzer[i];
+        let l = crate::panzer::lage_von(ort + Vec3::new(0.0, 0.05, 0.0), core::f64::consts::FRAC_PI_2);
+        self.sim.set_iso(p.koerper, Iso::new(l.transform_point(p.bau.mitte), l.rot));
+        self.sim.set_velocity(p.koerper, Vec3::ZERO, Vec3::ZERO);
+        self.sim.set_gravity_scale(p.koerper, 1.0);
+        p.ruhig = 0;
         Some(i)
     }
 }
