@@ -1,0 +1,39 @@
+# Der Großonkel (Zwischensequenz 2, Welle 5 Teil 2): die geheime Werkstatt im Turm.  Der Bezug ist der Ort turm_werkstatt: sein Punkt ist
+# der Stuhl des Großonkels, sein Blick (-z) geht zur Tür in der Bretterwand, 5 m weit; +x ist rechts davon.  Die Figuren der Uhr stehen
+# links (-x) unter einem Tuch, das Fenster ist rechts.
+timeline onkel
+rate 60
+length 2640
+figure held
+figure onkel
+bars 0 1
+# ---- die Tür, von innen
+camera 0 eye 1.4 1.5 -0.6 target 0.0 1.4 -5.0 fov 50
+camera 480 eye 1.2 1.5 -0.8 target 0.0 1.4 -4.0 ease inout
+path held 0
+  point 0.0 0 -5.4 speed 0.9 wait 60
+  point 0.0 0 -3.2
+path onkel 0
+  point 0.0 0 0.0 wait 2600
+text 150 270 "Mach die Tür zu. Blattgold fliegt." speaker onkel
+# ---- der Großonkel, das Bein auf einer Kiste
+camera 481 eye -0.6 1.35 -2.2 target 0.0 1.05 0.0 fov 42
+camera 1080 eye -0.4 1.35 -1.9 target 0.0 1.1 0.0 ease inout
+text 520 330 "Du hast den Keil gefunden. Also kannst Du sehen. Das kann man nicht lernen, nur verlernen." speaker onkel
+text 870 210 "Das Bein ist nichts. Es ist das geradeste Bein von Gerbersheim, ich habe es selbst geschient." speaker onkel
+# ---- das Tuch, die Figuren
+camera 1081 eye 1.2 1.6 -2.6 target -2.4 1.0 -1.0 fov 55
+camera 1800 eye 0.4 1.5 -2.8 target -2.8 0.9 -1.2 ease inout
+at 1140 do event tuch.ab
+text 1200 270 "Elf Leute und ein Pferd. Fall nicht über den Bäcker." speaker onkel
+text 1500 270 "Zwölf Jahre. Tagsüber habe ich ihre Uhren repariert und nachts ihre Gesichter gemacht." speaker onkel
+# ---- beide
+camera 1801 eye 2.2 1.7 -4.2 target -0.2 1.0 -0.8 fov 55
+camera 2640 eye 2.6 1.8 -4.4 target -0.2 1.0 -0.8 ease inout
+path held 1801
+  point 0.0 0 -3.2 speed 0.9 wait 60
+  point 0.2 0 -1.9
+text 1980 240 "Sie haben mir geschrieben, der Ofen zieht." speaker held
+text 2250 300 "Ich habe Dir geschrieben, dass Du nicht nach mir fragen sollst. Du hast es sieben Wochen lang nicht getan. Fast nicht." speaker onkel
+bars 2520 1
+bars 2640 0

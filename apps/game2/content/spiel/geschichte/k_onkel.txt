@@ -1,0 +1,95 @@
+# Emil Haberland, der Großonkel (Welle 5 Teil 2, Kapitel 5 und 6).  Wie er spricht: trocken, in Uhren; er ist der Einzige, der Sie duzt.  Was
+# er will: dass die Stadt seine Uhr einmal hört, und dass niemand Mitleid mit ihm hat.  Um Entschuldigung bittet er nur einmal.
+dialog k_onkel
+speaker onkel "Emil Haberland"
+speaker du "Sie"
+
+node start
+  if done(kapitel6) -> danach
+  if flag(fest.reif) -> fest
+  if done(kapitel5) -> warten
+  if flag(teile.da) -> warten
+  if flag(onkel.plan) -> liste
+  onkel: "Setz dich auf die Kiste. Nicht auf die, da ist der Bürgermeister drin."
+  -> frage
+
+node frage
+  answer "Warum verstecken Sie sich?" if not flag(onkel.warum) do set onkel.warum -> warum
+  answer "Was ist das alles?" if not flag(onkel.was) do set onkel.was -> was
+  answer "Sie haben die Turmuhr selbst angehalten." if not flag(onkel.keil) do set onkel.keil -> keil
+  answer "Was kann ich tun?" if flag(onkel.was) -> plan
+  answer "Ich komme wieder." -> end
+
+node warum
+  onkel: "Weil Hagedorn ein ehrlicher Mensch ist. Er hätte sie pfänden müssen. Eine fertige Uhr gehört der Stadt, eine halbe gehört der Kasse."
+  onkel: "Ich hätte Dir das schreiben sollen. Ich habe Dir geschrieben, dass der Ofen zieht."
+  -> frage
+
+node was
+  onkel: "Elf Leute aus Linde, eine Welle, vier Glocken. Um zwölf gehen sie heraus, einmal herum, und jeder tut, was er den ganzen Tag tut."
+  onkel: "Vor zwölf Jahren lag die Zeichnung im Rathaus auf dem Tisch. Sie haben gelacht. Overbeck so sehr, dass er sich setzen musste."
+  onkel: "Ich bin nicht böse. Ich bin genau. Ich habe den Overbeck geschnitzt, wie er sich setzt."
+  -> frage
+
+node keil
+  onkel: "Eine Uhr, die steht, holt den Uhrmacher. Rufen konnte ich nicht, und Briefe liest hier jeder."
+  onkel: "Dass es sieben Wochen dauert, habe ich nicht gedacht. Dann fiel mir ein, dass Du zuerst die anderen Uhren machst. Das hätte ich auch getan."
+  -> frage
+
+node plan
+  onkel: "Mit dem Bein komme ich nicht die Treppe hinunter. Du schon. Sechs Dinge fehlen."
+  onkel: "Meine letzte Kiste steht auf dem Lindenhof. Sommer hat den Spruch, Pfeiffer das Maß der Nische. Wendt hat Gold, der Hirschwirt eine Winde."
+  onkel: "Und miss die Liesel noch einmal. Im März war sie eins vierzehn. Ich fürchte, sie hat sich nicht daran gehalten."
+  do set onkel.plan; set onkel.zug
+  onkel: "Und wenn Du Hagedorn siehst: Springer nach f6. Mehr nicht."
+  -> end
+
+node liste
+  if counter(teile) >= 6 -> alles
+  onkel: "Es fehlt noch die Kiste vom Lindenhof." if not flag(teil.welle)
+  onkel: "Es fehlt noch der Spruch. Frag Sommer, aber lass Dich nichts fragen." if not flag(teil.spruch)
+  onkel: "Es fehlt noch Liesels Maß." if not flag(teil.kindermass)
+  onkel: "Es fehlt noch das Maß der Nische. Pfeiffer hat es, er weiß nur nicht, ob er darf." if not flag(teil.nischenmass)
+  onkel: "Es fehlt noch das Gold." if not flag(teil.blattgold)
+  onkel: "Es fehlt noch die Winde." if not flag(teil.winde)
+  -> plaudern
+
+node plaudern
+  answer "Hagedorn sagt: Läufer nach g5." if flag(zug.gesagt) and not flag(onkel.g5) do set onkel.g5 -> g5
+  answer "Grabow fragt, ob seine Arme Hände haben." if flag(grabow.gefragt) and not flag(onkel.haende) do set onkel.haende -> haende
+  answer "Ich gehe wieder hinunter." -> end
+
+node g5
+  onkel: "Läufer nach g5. Er hat also acht Wochen darüber nachgedacht. Ich habe mir gedacht, dass er mich vermisst."
+  onkel: "Er wird es Zinsen nennen."
+  -> plaudern
+
+node haende
+  onkel: "Zweiundzwanzig. Ich habe mir für jede die Hand von jemandem angesehen. Beim Zahlen sieht man sie am besten."
+  -> plaudern
+
+node alles
+  onkel: "Stell es dorthin. Nein, dorthin. So."
+  onkel: "Eins einundzwanzig. Dann bekommt sie höhere Schuhe, das geht schneller als neue Beine."
+  do take welle; take spruch; take kindermass; take nischenmass; take blattgold; take winde
+  onkel: "Merk Dir die Reihenfolge für den Einbau: erst, was trägt. Dann, was dreht. Dann, was klingt. Zuletzt, was man sieht."
+  onkel: "Es gibt Leute, die machen es andersherum. Die nennt man Rat der Stadt."
+  do set teile.da
+  -> end
+
+node warten
+  onkel: "Sprich mit Lindner. Halb drei ist eine gute Zeit, da schläft sogar Frau Wendt." if not flag(kisten.unten)
+  onkel: "Alles unten? Dann bau sie ein. Erst, was trägt." if flag(kisten.unten) and not flag(figurenuhr.steht)
+  onkel: "Sie steht? Ich höre von hier, dass sie steht. Nun muss Overbeck sie auch wollen." if flag(figurenuhr.steht)
+  -> end
+
+node fest
+  onkel: "Sechshundert Jahre Stadtrechte, und ich sitze in einer Droschke. Man sieht gut von hier."
+  onkel: "Ich habe Dir eine Werkstatt voller Schulden dagelassen und einen Brief über einen Ofen. Das war nicht recht. So. Das sage ich einmal."
+  answer "Es ist eine Minute vor zwölf." do play stadtfest -> end
+  answer "Gleich." -> end
+
+node danach
+  onkel: "Ich mache nichts mehr. Ich sitze hier und schaue zu. Halt die Lupe höher."
+  onkel: "Der Ofen zieht übrigens nicht. Das war gelogen."
+  -> end

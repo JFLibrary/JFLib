@@ -1,0 +1,61 @@
+# Stellmacher Grabow in Erlenried (Welle 5 Teil 2, Kapitel 3).  Wie er spricht: langsam, mit Pausen, über Holz.  Was er will: dass seine
+# Arme Hände bekommen; er hat Teile geschnitzt und nie gesehen, wozu.
+dialog k_grabow
+speaker grabow "Stellmacher Grabow"
+speaker du "Sie"
+
+node start
+  if done(kapitel6) -> danach
+  if flag(grabow.gefragt) -> wieder
+  if not flag(fahrt.erlenried) and counter(fahrten.zahl) < 1 -> fremd
+  if not done(kapitel2) -> bringer
+  grabow: "Sie sind der, der jetzt die Fuhren macht. Gut. Einer, der bringt, darf auch fragen."
+  -> frage
+
+node fremd
+  grabow: "Erlenried."
+  grabow: "Wer aus der Stadt kommt und nichts bringt, der will was."
+  grabow: "An Ihrer Tafel hängt immer was für uns. Bringen Sie's mit. Dann reden wir."
+  -> end
+
+node bringer
+  grabow: "Haberland, so. Der alte war auch oft hier. Der hat das Holz angeschaut, ehe er mich angeschaut hat."
+  -> end
+
+node frage
+  answer "Was hat mein Großonkel nachts bei Ihnen geholt?" -> arme
+  answer "Ein andermal." -> end
+
+node arme
+  grabow: "Arme."
+  grabow: "Zweiundzwanzig Stück, aus Linde. Mit Ellenbogen, aber ohne Hände. Ich hab gefragt: Emil, wer nimmt einen Arm ohne Hand?"
+  grabow: "Einer, der noch nicht weiß, was er halten soll. Hat er gesagt."
+  answer "Zweiundzwanzig Arme sind elf Leute." -> elf
+  answer "Wohin hat er sie gebracht?" -> wohin
+
+node elf
+  grabow: "So weit bin ich auch gekommen. Elf Leute, jeder so hoch wie ein Kind von neun Jahren."
+  answer "Wohin hat er sie gebracht?" -> wohin
+
+node wohin
+  grabow: "Zum Schloss hinauf. Ich hab ihm die Laterne gehalten, unten an der Auffahrt. Weiter sollte ich nicht mit."
+  grabow: "Das war im März. Seitdem hab ich keinen Arm mehr geschnitzt. Es ist kein gutes Gefühl, wenn man die Hände nicht kennt."
+  do set grabow.gefragt
+  -> end
+
+node wieder
+  if flag(onkel.plan) -> haende
+  grabow: "Linde ist weich. Die merkt sich, wer sie angefasst hat."
+  -> end
+
+node haende
+  grabow: "Haben sie Hände bekommen?"
+  du: "Jeder zwei. Einer hält einen Krug."
+  grabow: "Einen Krug."
+  grabow: "Dann ist es gut."
+  -> end
+
+node danach
+  grabow: "Ich war da. Bin um fünf losgegangen. Der mit dem Hobel, ganz rechts, der hat meine Mütze."
+  grabow: "Die Hände sind gut geworden."
+  -> end

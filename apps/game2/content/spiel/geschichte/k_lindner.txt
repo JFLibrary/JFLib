@@ -1,0 +1,89 @@
+# Kutscher Lindner in den Kapiteln (Welle 5 Teil 2).  Wie er spricht: wenig, über das Pferd, und das Wichtige nebenbei.  Was er will: seine
+# Ruhe und dass keiner nach den Nachtfuhren fragt; er hat geschwiegen, weil er darum gebeten wurde.
+dialog k_lindner
+speaker lindner "Kutscher Lindner"
+speaker du "Sie"
+
+node start
+  if done(kapitel6) -> danach
+  if done(kapitel5) and not flag(kisten.unten) -> nachtfuhre
+  if done(taschenuhr) -> bekannt
+  if at(taschenuhr, zurueck) -> abgeben
+  if active(taschenuhr) -> wartet
+  if not flag(hagedorn.kennt) -> vom_zug
+  lindner: "Sie haben den Schlüssel. Also haben Sie die Werkstatt. Also haben Sie meine Uhr."
+  lindner: "Sie steht. Seit gestern halb sieben. Die Lotte weiß die Zeit, aber die Fahrgäste glauben ihr nicht."
+  -> frage
+
+node vom_zug
+  lindner: "Sie sind vom Zug. Am Koffer sieht man das."
+  lindner: "Der Hagedorn steht vor der Werkstatt. Der hat den Schlüssel. Danach reden wir."
+  -> end
+
+node frage
+  answer "Geben Sie her, ich repariere sie." do start taschenuhr; give taschenuhr -> zusage
+  answer "Was ist es Ihnen wert?" if not flag(lindner.lohn) do set lindner.lohn -> lohn
+  answer "Heute nicht." -> end
+
+node lohn
+  lindner: "Drei Mark fünfzig. So viel wie beim Alten. Der hat nie gefragt."
+  -> frage
+
+node zusage
+  lindner: "Gut. Ich bin hier am Brunnen. Wo sonst."
+  -> end
+
+node wartet
+  lindner: "Und? Tickt sie?"
+  answer "Noch nicht, ich bin dabei." -> end
+
+node abgeben
+  lindner: "Und? Tickt sie?"
+  answer "Hier ist Ihre Uhr. Hören Sie selbst." do take taschenuhr; advance taschenuhr -> bezahlt
+  answer "Gleich." -> end
+
+node bezahlt
+  lindner: "Hm. Wie früher. Hier, drei Mark fünfzig."
+  lindner: "Das im Deckel haben Sie gesehen? Hat er im März hineingeritzt. Ich sag: Emil, das ist meine Uhr. Er sagt: Eben."
+  lindner: "Und Lotte braucht mal eine Pause. Wenn Sie Botengänge machen wollen: An Ihrer Tür hängt eine Tafel."
+  -> end
+
+node bekannt
+  lindner: "Sie geht auf die Minute. Lotte ist beleidigt."
+  -> worueber
+
+node worueber
+  answer "Was bedeutet das Zeichen im Deckel?" if flag(zeichen.taschenuhr) and not flag(lindner.zeichen) do set lindner.zeichen -> zeichen
+  answer "Im Kassenbuch steht: Pferd und Wagen von Lindner, nachts." if flag(buch.nachts) and not flag(hinweis.lindner) do set hinweis.lindner; counter hinweise += 1 -> nachts
+  answer "Er ist auf Schloss Hohenkalm." if flag(schloss.gewusst) and not flag(lindner.weiss) do set lindner.weiss -> weiss
+  answer "Einen guten Tag, Ihnen beiden." -> end
+
+node zeichen
+  lindner: "Ein Turm und ein Tag. Fragen Sie mich nicht. Ich fahre nur."
+  lindner: "Aber er hat's in der Woche in jede Uhr geritzt, die auf dem Tisch lag. Gepfiffen hat er dabei."
+  -> worueber
+
+node nachts
+  lindner: "Steht das da? Dann hat er's selber hingeschrieben, und ich hab nichts gesagt."
+  lindner: "Pferd und Wagen hat er geliehen, gefahren ist er allein. Um vier stand Lotte wieder im Stall, trocken gerieben."
+  lindner: "In den Hufen hatte sie weißen Kies. Den gibt es unten in der Stadt nicht."
+  -> worueber
+
+node weiss
+  lindner: "Von mir haben Sie das nicht."
+  lindner: "Ist er gesund? Nein, sagen Sie nichts. Fragen Sie erst auf dem Land nach. Da hat er mehr geladen als hier."
+  -> worueber
+
+node nachtfuhre
+  lindner: "Sie schauen wie der Alte, wenn er Pferd und Wagen will."
+  answer "Heute Nacht, vom Schloss zum Rathaus. Dreizehn Kisten." -> abgemacht
+  answer "Noch nicht." -> end
+
+node abgemacht
+  lindner: "Halb drei. Ich binde Lotte Säcke um die Hufe. Und dieses Mal fahre ich selbst."
+  do set kisten.unten; play nachtfuhre
+  -> end
+
+node danach
+  lindner: "Ich steh jetzt da oben auf der Uhr. Mit Hut. Lotte haben sie auch gemacht, aber die Ohren sind zu kurz."
+  -> end

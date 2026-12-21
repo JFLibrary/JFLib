@@ -1,0 +1,80 @@
+# Verwalter Thiele am Tor von Schloss Hohenkalm (Welle 5 Teil 2, Kapitel 4 bis 6).  Wie er spricht: höflich, umständlich, wie ein Brief.  Was
+# er will: Gesellschaft; die Herrschaft ist seit vier Jahren auf Reisen.  Er hört nachts Geräusche und hat beschlossen, dass sie gut sind.
+dialog k_thiele
+speaker thiele "Verwalter Thiele"
+speaker du "Sie"
+
+node start
+  if done(kapitel6) -> danach
+  if done(kapitel5) -> nacht
+  if flag(onkel.gefunden) -> gast
+  if flag(turmuhr.heil) -> heil
+  if flag(thiele.auftrag) -> wartet
+  if not done(kapitel3) -> verreist
+  thiele: "Guten Tag. Ich bedaure, die Herrschaft ist verreist. Seit vier Jahren. Man rechnet täglich mit ihr."
+  thiele: "Sie sind der neue Fahrer der Linie 1. Ich höre Sie jeden Tag. Ihr Vorgänger bremste, als sei er mir böse." if flag(schicht.schloss)
+  -> frage
+
+node verreist
+  thiele: "Guten Tag. Ich bedaure, die Herrschaft ist verreist. Seit vier Jahren. Man rechnet täglich mit ihr."
+  answer "Ihre Turmuhr steht." -> geschrieben
+  answer "Guten Tag." -> end
+
+node geschrieben
+  thiele: "Ich habe dem Uhrmacher geschrieben, einem Herrn Haberland. Ich warte noch auf Antwort."
+  thiele: "Den Schlüssel zum Turm suche ich seither auch. Man soll ja vorbereitet sein. Kommen Sie doch noch einmal vorbei."
+  -> end
+
+node frage
+  answer "Ich bin Uhrmacher. Ihre Turmuhr steht." -> uhr
+  answer "Haben Sie meinen Großonkel gesehen?" if not flag(thiele.gefragt) do set thiele.gefragt -> onkel
+  answer "Ich komme wieder." -> end
+
+node onkel
+  thiele: "Herr Haberland kam im Winter öfter, der Uhr wegen. Zuletzt Anfang Mai. Ich habe ihn hinaufgehen sehen."
+  thiele: "Ob ich ihn auch wieder herunterkommen sah, daran dürfte ich mich eigentlich erinnern."
+  -> frage
+
+node uhr
+  thiele: "Seit dem vierten Mai, zehn Minuten nach vier. Man gewöhnt sich. Ich trinke seither sehr lange Tee."
+  thiele: "Wenn Sie sie wieder in Gang brächten, das wäre mir mehr wert, als ich sagen kann. Ich sage es daher in Zahlen: fünfzehn Mark."
+  answer "Ich sehe sie mir an." do set thiele.auftrag -> auf
+  answer "Was ist das für ein Klopfen?" -> klopfen
+
+node klopfen
+  thiele: "Sie hören es auch? Das beruhigt mich, oder nein, das beruhigt mich nicht."
+  thiele: "Es klopft und feilt, jede Nacht bis sechs. Dann hört es auf. Ein Gespenst mit Feierabend. Ich stelle ihm Suppe auf die Treppe, und morgens ist der Teller gespült."
+  answer "Ich sehe mir die Uhr an." do set thiele.auftrag -> auf
+
+node auf
+  thiele: "Die Treppe hat hundertzwölf Stufen. Auf der neunzigsten steht ein Stuhl. Den habe ich hingestellt, für mich."
+  -> end
+
+node wartet
+  thiele: "Es ist immer noch zehn nach vier. Keine Eile. Das ist ja das Schöne an zehn nach vier."
+  -> end
+
+node heil
+  if flag(thiele.bezahlt) -> heil_wieder
+  thiele: "Sie schlägt! Ich habe mitgezählt und mich um eins vertan, vor Freude. Hier sind die fünfzehn Mark."
+  thiele: "Und Sie gehen noch einmal hinauf? Nehmen Sie doch die Suppe mit. Es ist heute etwas mehr."
+  do set thiele.bezahlt; earn 1500
+  -> end
+
+node heil_wieder
+  thiele: "Gehen Sie nur hinauf. Der Teller ist noch warm."
+  -> end
+
+node gast
+  thiele: "Ich habe zwei Teller hinaufgestellt. Ich frage nicht. Ich hoffe nur, dass es ihm schmeckt, wer immer es ist."
+  thiele: "Er hat heute Morgen gerufen, es fehle Salz. Es war das erste Mal seit vier Jahren, dass sich hier jemand beschwert hat."
+  -> end
+
+node nacht
+  thiele: "Sie nehmen ihn mit. Natürlich. Dafür sind Sie ja gekommen."
+  thiele: "Vielleicht könnte die Uhr hier oben jede Woche ein wenig nachgehen. Dann müsste einer kommen, der sie stellt. Donnerstags ist wohl schon vergeben."
+  -> end
+
+node danach
+  thiele: "Ihr Großonkel kommt mittwochs. Er sagt, der Uhr fehle nichts. Dann trinken wir Tee und warten, ob ihr doch etwas fehlt."
+  -> end

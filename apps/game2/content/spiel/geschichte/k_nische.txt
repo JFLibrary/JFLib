@@ -1,0 +1,58 @@
+# Der Einbau der Figurenuhr in der Kammer hinter der Nische des Rathauses (Welle 5 Teil 2, Kapitel 6): die Reihenfolge hat der Großonkel
+# gesagt (k_onkel.txt, alles): erst, was trägt, dann, was dreht, dann, was klingt, zuletzt, was man sieht.  Der Zähler einbau zählt mit.
+dialog k_nische
+speaker kammer "Die Kammer hinter der Nische"
+speaker du "Sie"
+
+node start
+  if flag(figurenuhr.steht) -> steht
+  if not flag(kisten.unten) -> zu
+  if counter(einbau) >= 4 -> aufziehen
+  kammer: "Dreizehn Kisten, eine Laterne und die Winde vom Goldenen Hirsch. Unten geht jemand vorbei und bleibt nicht stehen."
+  -> naechstes
+
+node zu
+  kammer: "Die Tür zur Kammer ist verschlossen."
+  -> end
+
+node naechstes
+  if counter(einbau) >= 4 -> aufziehen
+  answer "Die Welle in die Lager heben." if counter(einbau) == 0 do counter einbau += 1 -> welle
+  answer "Die Räder aufstecken." if counter(einbau) == 1 do counter einbau += 1 -> raeder
+  answer "Die Glocken aufhängen." if counter(einbau) == 2 do counter einbau += 1 -> glocken
+  answer "Die Figuren auf den Kranz setzen." if counter(einbau) == 3 do counter einbau += 1 -> figuren
+  answer "Zuerst die Figuren." if counter(einbau) < 3 -> zu_frueh
+  answer "Die Glocken, solange die Winde frei ist." if counter(einbau) < 2 -> glocken_frueh
+  answer "Eine Pause machen." -> end
+
+node zu_frueh
+  kammer: "Der Bäcker steht. Der Bäcker neigt sich. Sie fangen ihn auf. Erst muss etwas da sein, das ihn trägt."
+  -> naechstes
+
+node glocken_frueh
+  kammer: "Vier Glocken und nichts, was sie schlägt. Sie wissen jetzt, wie schwer sie sind, und stellen sie wieder hin."
+  -> naechstes
+
+node welle
+  kammer: "Zwei Meter zehn aus einem alten Göpel. Sie dreht sich mit einem Finger, und dann dreht sie sich noch lange weiter."
+  -> naechstes
+
+node raeder
+  kammer: "Die Räder greifen beim ersten Mal. Auf dem größten steht mit Bleistift: Passt. Und darunter, kleiner: Natürlich."
+  -> naechstes
+
+node glocken
+  kammer: "Vier Glocken, die kleinste wie ein Apfel. Sie wickeln Tücher darum, damit die Stadt nichts merkt."
+  -> naechstes
+
+node figuren
+  kammer: "Elf Leute, Lotte und die Droschke. Man grüßt sie beinahe. Liesel steht als Letzte, eins einundzwanzig, mit Schleife."
+  -> aufziehen
+
+node aufziehen
+  answer "Aufziehen." do set figurenuhr.steht -> steht
+  answer "Noch einmal alles nachsehen." -> end
+
+node steht
+  kammer: "Sie tickt. Von draußen sieht man nur ein Tuch und eine Bekanntmachung: Dachdeckerarbeiten."
+  -> end

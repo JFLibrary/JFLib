@@ -1,0 +1,138 @@
+# Die Kunden holen ihre Stücke selbst ab (Welle 5 Teil 2): jeder kannte den Großonkel und weiß ein Stück von ihm.  Das Spiel setzt den
+# Zähler "besuch.kunde" (die Nummer in ../geraete/kunden.jfs), bevor es dieses Gespräch beginnt; "kunde.holt" sagt, dass das Stück
+# aus dem Regal geht (reparatur.rs: dann zahlt er wie bisher).
+#   Frau Wendt      redet ohne Punkt, verkauft nebenbei; will Gesellschaft und wissen, wofür das Gold war
+#   Lehrer Sommer   fragt zurück, statt zu antworten; will, dass jemand richtig rät
+#   Liesel          zählt alles; will wissen, ob man auch als Figur wächst
+#   Der Hirschwirt  laut, damit man die leeren Stühle nicht hört; will die Leute zurück auf den Markt
+#   Brandes         „dienstlich“ und „außerdienstlich“; will, dass etwas pünktlich ist
+#   Pfeiffer        flüstert; will einmal etwas gewusst haben, bevor es im Protokoll steht
+dialog k_kunden
+speaker wendt "Frau Wendt"
+speaker sommer "Lehrer Sommer"
+speaker liesel "Liesel"
+speaker wirt "Der Hirschwirt"
+speaker brandes "Stationsvorsteher Brandes"
+speaker pfeiffer "Ratsdiener Pfeiffer"
+speaker du "Sie"
+
+node start
+  if counter(besuch.kunde) == 1 -> wendt
+  if counter(besuch.kunde) == 2 -> sommer
+  if counter(besuch.kunde) == 3 -> liesel
+  if counter(besuch.kunde) == 4 -> wirt
+  if counter(besuch.kunde) == 5 -> brandes
+  if counter(besuch.kunde) == 6 -> pfeiffer
+  -> end
+
+node wendt
+  wendt: "Da bin ich! Ist sie fertig? Sagen Sie nichts, ich höre sie. Ach, wie die geht. Sie haben ja seine Hände."
+  wendt: "Im Februar hat er Blattgold bei mir gekauft, zwölf Heftchen! Ich sage: Herr Haberland, vergolden Sie die Kirche? Er sagt: So ähnlich."
+  do set hinweis.wendt; counter hinweise += 1
+  answer "Hat er gesagt, wofür?" -> wendt_wofuer
+  answer "Ihre Uhr, Frau Wendt." do set kunde.holt -> wendt_geht
+
+node wendt_wofuer
+  wendt: "Für einen Knopf und einen Knauf und elf Hüte. Wer hat denn elf Hüte? Ich habe drei, und das findet mein Mann schon viel."
+  answer "Ihre Uhr, Frau Wendt." do set kunde.holt -> wendt_geht
+
+node wendt_geht
+  wendt: "Vier Mark achtzig, abgezählt. Und wenn Sie etwas gegen Rost brauchen: Ich hätte da etwas."
+  -> end
+
+node sommer
+  sommer: "Guten Tag. Sie geht wieder? Lassen Sie hören. Die dritte Glocke klang früher tiefer. Oder war ich früher kleiner?"
+  sommer: "Ihr Großonkel wollte einen lateinischen Spruch von mir. Für eine Uhr. Was meinen Sie, für welche?"
+  do set hinweis.sommer; counter hinweise += 1
+  answer "Für die Uhr im Rathaus?" -> sommer_rathaus
+  answer "Für eine Standuhr?" -> sommer_standuhr
+  answer "Das wüsste ich auch gern." -> sommer_unbekannt
+
+node sommer_rathaus
+  sommer: "Das habe ich ihn auch gefragt. Er sagte: Noch nicht. Zwei Wörter, und beide sind eine Auskunft."
+  -> sommer_spruch
+
+node sommer_standuhr
+  sommer: "Dann hätte er mich nicht gefragt, wie groß die Buchstaben sein müssen, damit man sie vom Brunnen aus liest."
+  -> sommer_spruch
+
+node sommer_unbekannt
+  sommer: "Sehr gut. So fängt es an. Die meisten raten lieber."
+  -> sommer_spruch
+
+node sommer_spruch
+  sommer: "Er wollte es sich überlegen. Seitdem warte ich. Auf ihn und auf die Turmuhr vom Schloss: Die schlägt seit Mai auch nicht mehr."
+  do set schlossuhr.steht
+  answer "Ihre Spieluhr, Herr Sommer." do set kunde.holt -> sommer_geht
+
+node sommer_geht
+  sommer: "Meine Mutter hätte Sie gemocht. Das Geld bringe ich am Ersten. Prüfen Sie, ob ich Wort halte."
+  -> end
+
+node liesel
+  liesel: "Guten Tag. Ich bin die Liesel. Ich hab vor der Tür bis hundert gezählt, damit ich nicht zu früh bin."
+  liesel: "Dreht es sich? Es dreht sich! Alle vier Pferde!"
+  liesel: "Der alte Herr Haberland hat mich mal gemessen. Mit dem Zollstock, von den Schuhen bis zur Schleife. Ein Meter und vierzehn."
+  do set hinweis.liesel; counter hinweise += 1
+  answer "Wozu denn das?" -> liesel_wozu
+  answer "Dein Karussell, Liesel." do set kunde.holt -> liesel_geht
+
+node liesel_wozu
+  liesel: "Er braucht ein Mädchen, das nicht weiterwächst, hat er gesagt. Das geht aber gar nicht. Ich bin schon bei ein Meter zwanzig."
+  answer "Dein Karussell, Liesel." do set kunde.holt -> liesel_geht
+
+node liesel_geht
+  liesel: "Zwei Mark fünfzehn, und der Honig. Den hat Mutter zugebunden, da darf man erst am Sonntag dran."
+  -> end
+
+node wirt
+  wirt: "Meister! Da hängt er ja, mein Kuckuck! Wissen Sie, wer um elf gerufen hat, solange er kaputt war? Der Schmied! Das will keiner hören!"
+  wirt: "Ihr Onkel saß im Winter drei Abende bei mir am Fenster. Ein Bier, kein Essen. Und hat das Rathaus angeschaut, als wäre es ihm was schuldig."
+  do set hinweis.wirt; counter hinweise += 1
+  answer "Hat er etwas gesagt?" -> wirt_gesagt
+  answer "Hat er Ihnen nachts Kisten gebracht?" if flag(buch.nachts) -> wirt_nachts
+  answer "Ihr Kuckuck, Herr Wirt." do set kunde.holt -> wirt_geht
+
+node wirt_gesagt
+  wirt: "Zwölf Jahre, hat er gesagt. Zwölf Jahre haben die gelacht. Dann hat er bezahlt. Bei mir hat er immer bezahlt."
+  answer "Hat er Ihnen nachts Kisten gebracht?" if flag(buch.nachts) -> wirt_nachts
+  answer "Ihr Kuckuck, Herr Wirt." do set kunde.holt -> wirt_geht
+
+node wirt_nachts
+  wirt: "Zu mir, nachts? Das hätte ich gemerkt. Nachts sitze ich unten und zähle die leeren Stühle. Seit dem Hotel am Bahnhof sind es mehr."
+  answer "Ihr Kuckuck, Herr Wirt." do set kunde.holt -> wirt_geht
+
+node wirt_geht
+  wirt: "Sechs fünfzig, und das nächste Bier geht aufs Haus! Wenn denn mal wieder einer kommt."
+  -> end
+
+node brandes
+  brandes: "Dienstlich: Ich nehme die Uhr in Empfang. Sie geht. Das wird vermerkt."
+  brandes: "Außerdienstlich: Am zwölften April kamen mit dem letzten Zug vier Kisten für Haberland. Absender: eine Glockengießerei."
+  do set hinweis.brandes; counter hinweise += 1
+  answer "Glocken? Wozu braucht ein Uhrmacher Glocken?" -> brandes_glocken
+  answer "Ihre Uhr, Herr Vorsteher." do set kunde.holt -> brandes_geht
+
+node brandes_glocken
+  brandes: "Kleine. Ich kenne den Frachtbrief, nicht den Inhalt. Der Unterschied ist mir wichtig."
+  brandes: "Er hat sie um halb elf abends geholt. Um diese Zeit holt niemand Kisten. Man lässt sie bis zum Morgen stehen."
+  answer "Ihre Uhr, Herr Vorsteher." do set kunde.holt -> brandes_geht
+
+node brandes_geht
+  brandes: "Fünf Mark sechzig. Die Bahn zahlt am Monatsende. Pünktlich, was sonst."
+  -> end
+
+node pfeiffer
+  pfeiffer: "Leise, bitte. Ich bin amtlich hier, aber ungern."
+  pfeiffer: "Im Februar stand nachts eine Leiter am Rathaus, unter der leeren Nische. Einer war oben und hat gemessen. Ich habe es nicht gemeldet. Ich habe es mir gemerkt."
+  do set hinweis.pfeiffer; counter hinweise += 1
+  answer "Wer war es?" -> pfeiffer_wer
+  answer "Die Uhr des Rates, Herr Pfeiffer." do set kunde.holt -> pfeiffer_geht
+
+node pfeiffer_wer
+  pfeiffer: "Er trug eine Lupe an der Schnur um den Hals. Mehr sage ich nicht. Und das habe ich nicht gesagt."
+  answer "Die Uhr des Rates, Herr Pfeiffer." do set kunde.holt -> pfeiffer_geht
+
+node pfeiffer_geht
+  pfeiffer: "Sie schlägt wieder. Dann hören die Sitzungen auch wieder auf. Das wird nicht jedem recht sein."
+  -> end
