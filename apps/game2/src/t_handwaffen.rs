@@ -50,7 +50,7 @@ pub fn run(c: &mut Ctx) {
 }
 
 /// a game on the training area with two weapons, the player standing on the range's firing line
-fn spiel(g: &Arc<Gelaende>, haupt: &str, zweit: &str) -> Result<Spiel, String> {
+pub(crate) fn spiel(g: &Arc<Gelaende>, haupt: &str, zweit: &str) -> Result<Spiel, String> {
     let orte = game2_core::orte::Orte::eingebaut()?;
     let mut s = Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
     s.bewaffnen(haupt, zweit)?;
@@ -59,7 +59,7 @@ fn spiel(g: &Arc<Gelaende>, haupt: &str, zweit: &str) -> Result<Spiel, String> {
 }
 
 /// the player on the firing line at x, looking down the range
-fn stellen(s: &mut Spiel, g: &Gelaende, x: f64) {
+pub(crate) fn stellen(s: &mut Spiel, g: &Gelaende, x: f64) {
     s.figur = CharacterState::new(g.ort(x, BAHN_Z) + Vec3::new(0.0, 0.05, 0.0));
     s.kamera.yaw = 0.0;
     s.kamera.pitch = 0.0;
@@ -69,12 +69,12 @@ fn stellen(s: &mut Spiel, g: &Gelaende, x: f64) {
 }
 
 /// a slot in the hands, all the way up
-fn in_der_hand(s: &mut Spiel, k: u8) {
+pub(crate) fn in_der_hand(s: &mut Spiel, k: u8) {
     s.tick(&Eingabe { waffe: Some(k), ..Eingabe::default() });
     lauf(s, 90, &Eingabe::default());
 }
 
-fn sch(s: &Spiel) -> &Schuetze {
+pub(crate) fn sch(s: &Spiel) -> &Schuetze {
     s.schuetze.as_ref().expect("bewaffnet")
 }
 
