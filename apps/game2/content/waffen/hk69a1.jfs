@@ -64,4 +64,4 @@ fn gelenk(n) {
 
 bau.bauen(M, {waffe: waffe, gelenk: gelenk})
 bau.kameras(M)
-model.budget(8000)
+bau.budget(8000)

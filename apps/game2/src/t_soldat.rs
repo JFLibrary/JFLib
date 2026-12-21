@@ -11,8 +11,11 @@
 //   wand        crawling headfirst into a wall stops before the head is in it; lying down facing a wall does not happen
 //   einsteigen  from lying into a vehicle with E (the gaze from the low head) and with Bild ab: seated, standing again afterwards
 //   posen       the files of the poses (haltungen.jfs, waffenhaltung.jfs): every clip and every weapon in every stance held and aimed;
-//               on the soldier's skeleton the left palm on each weapon's HAND_L (the right hand holds it by its grip: waffe_iso);
-//               lying and kneeling the lowest contact on the ground and the pelvis over the place
+//               on the soldier's skeleton the left palm on each weapon's HAND_L (the right hand holds it by its grip: waffe_iso), lying
+//               with the MG5 and the Stinger too; aiming the right eye on the sight's line, behind its eye point and not far; lying and
+//               kneeling the lowest contact on the ground and the pelvis over the place
+//   pad         (the pad, app.rs pad_stand) the right stick kneels and stands up, lying it gets up onto the knee; the cross down lies
+//               down and gets up
 
 use alloc::format;
 use alloc::string::String;
@@ -39,7 +42,8 @@ pub fn run(c: &mut Ctx) {
         springen(c, &g)?;
         hang(c, &g)?;
         wand(c, &g)?;
-        einsteigen(c, &g)
+        einsteigen(c, &g)?;
+        pad(c, &g)
     };
     if let Err(e) = alle() {
         c.check(false, || e);
@@ -396,17 +400,21 @@ fn posen(c: &mut Ctx) {
         }
     }, &sk);
     let Ok(gang) = gang else { return };
-    let (Some(hand_l), Some(unter_l)) = (sk.find("hand_l"), sk.find("forearm_l")) else { return };
+    let (Some(hand_l), Some(unter_l), Some(kopf)) = (sk.find("hand_l"), sk.find("forearm_l"), sk.find("head")) else { return };
     let mut m = alloc::vec::Vec::new();
     sk.model(&sk.rest_pose(), &mut m);
     // (the left palm in the hand's frame at rest: along the hand 5.5 cm, 2.2 cm towards the palm; tools/soldat_posen.py)
     let u = (m[hand_l].pos - m[unter_l].pos).normalize_or_zero();
     let n = Vec3::new(0.0, 0.0, 1.0).cross(u).normalize_or_zero();
     let handflaeche = u * 0.055 - n * 0.022;
+    // (the right eye in the head's frame at rest: the skeleton's eye_r)
+    let auge = Vec3::new(-0.034, 1.649, 0.095) - m[kopf].pos;
     let mut pose = sk.rest_pose();
     let mut puffer = Puffer::neu(&sk);
     let mut weit = 0.0f64;
+    let mut neben = 0.0f64;
     let mut schlimm = String::new();
+    let mut blind = String::new();
     for (k, name) in WAFFEN.iter().enumerate() {
         let Some(w) = waffen.iter().find(|w| w.datei == *name) else {
             c.check(false, || alloc::format!("{name}: keine Daten"));
@@ -420,18 +428,20 @@ fn posen(c: &mut Ctx) {
                 let (schub, _) = h.pose(&gang, &game2_core::gang::Gangwerk::default(), &sk, &b, &werk, &mut pose, &mut puffer, &mut m);
                 let Some(iso) = waffe_iso(&physics::Iso::IDENTITY, &m, &h, k) else { continue };
                 let ab = (m[hand_l].pos + m[hand_l].rot.rotate(handflaeche) - iso.transform_point(w.hand_l)).length();
-                // (lying, the handguard of the MG5 and the front of the Stinger's grip are beyond the reach of the left hand, which lies short of
-                // them: open; tools/soldat_posen.py says by how much)
-                let grenze = match (*name, haltung) {
-                    ("mg5", Haltung::Liegen) => 0.13,
-                    ("fim_92_stinger", Haltung::Liegen) => 0.06,
-                    _ => 0.015,
-                };
-                if ab > grenze {
+                if ab > 0.015 {
                     schlimm = alloc::format!("{name} {haltung:?} {}: die linke Hand {:.0} mm von HAND_L", if zielt { "gezielt" } else { "gehalten" }, ab * 1000.0);
                 }
-                if grenze < 0.02 {
-                    weit = weit.max(ab);
+                weit = weit.max(ab);
+                // (aiming: the eye on the line through the sight's eye point and its aim point, behind the eye point and less than 15 cm)
+                if let (true, Some(v)) = (zielt, w.visiere.first()) {
+                    let (a, z) = (iso.transform_point(v.auge), iso.transform_point(v.ziel));
+                    let d = (z - a).normalize_or_zero();
+                    let e = m[kopf].pos + m[kopf].rot.rotate(auge) - a;
+                    let (vor, quer) = (e.dot(d), (e - d * e.dot(d)).length());
+                    if quer > 0.015 || vor > 0.01 || vor < -0.15 {
+                        blind = alloc::format!("{name} {haltung:?}: das Auge {:.0} mm neben der Visierlinie, {:.0} mm vor dem Augpunkt", quer * 1000.0, vor * 1000.0);
+                    }
+                    neben = neben.max(quer);
                 }
                 // (not standing: the lowest contact on the ground, the pelvis over the place)
                 if haltung != Haltung::Stehen {
@@ -443,5 +453,26 @@ fn posen(c: &mut Ctx) {
         }
     }
     c.check(schlimm.is_empty(), || schlimm.clone());
-    c.note(&alloc::format!("die linke Hand höchstens {:.0} mm von HAND_L (ohne MG5 und Stinger im Liegen)", weit * 1000.0));
+    c.check(blind.is_empty(), || blind.clone());
+    c.note(&alloc::format!("die linke Hand höchstens {:.0} mm von HAND_L, das Auge gezielt höchstens {:.1} mm neben der Visierlinie", weit * 1000.0, neben * 1000.0));
+}
+
+/// the pad's stances on foot: a press of the stick or the cross for a tick (app.rs pad_stand), then a second and a half of nothing (the
+/// pad kneeling held as the window holds it)
+fn pad(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let mut s = neu(g)?;
+    let mut knien = false;
+    let mut folge = String::new();
+    for (stick, runter, soll) in [(true, false, Haltung::Hocken), (true, false, Haltung::Stehen), (false, true, Haltung::Liegen), (true, false, Haltung::Hocken), (false, true, Haltung::Liegen), (false, true, Haltung::Stehen)] {
+        let (k, h) = crate::app::pad_stand(stick, runter, s.haltung() == Haltung::Liegen, knien);
+        knien = k;
+        s.tick(&Eingabe { ducken: knien, hinlegen: h, ..nichts() });
+        lauf(&mut s, 90, &Eingabe { ducken: knien, ..nichts() });
+        folge += &format!(" {:?}", s.haltung());
+        if s.haltung() != soll {
+            return Err(format!("das Pad:{folge} statt {soll:?}"));
+        }
+    }
+    c.check(true, String::new);
+    Ok(())
 }

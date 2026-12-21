@@ -108,4 +108,4 @@ fn gelenk(n) { return n == "zweibein" ? zweibein() : n == "zielfernrohr" ? zielf
 
 bau.bauen(M, {waffe: waffe, gelenk: gelenk})
 bau.kameras(M)
-model.budget(12000)
+bau.budget(12000)

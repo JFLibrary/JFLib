@@ -4,7 +4,9 @@
 // (../spiel/gang.jfs), Hocken, Gehen in der Hocke, Liegen, Kriechen und die Übergänge (haltungen.jfs), jede Waffe in jeder Haltung gehalten und
 // gezielt (waffenhaltung.jfs), dazu die Testposen der Leute.
 //   modeltool soldat.jfs --pruefen --bewegung --no-images      Passung und Bewegung, 0 Befunde
-//   modeltool soldat.jfs --param waffen=1 --bewegung --no-images      die Bewegung in den Haltungen der Waffen
+//   modeltool soldat.jfs --param waffen=1 --bewegung --no-images      die Bewegung in den Haltungen der Waffen, 0 Befunde
+//   modeltool soldat.jfs --param waffe=g95 --bewegung          dasselbe mit der Waffe in der Hand (die Prüfbögen zeigen sie), 0 Befunde
+//   modeltool soldat.jfs --param pose=waffe_g95_liegen_zielen --cameras     eine Pose mit der Waffe ansehen
 //   modeltool soldat.jfs --cameras                             vorn, Seite, hinten, schräg, Gesicht
 //   modeltool soldat.jfs --param pose=kriechen_1 --cameras     eine Pose ansehen (NAME_N, N ab 0)
 let M = import("../leute/mensch.jfs")
@@ -39,10 +41,16 @@ for c in clips {
   }
 }
 // ---- mit --param waffen=1 statt der Haltungen jede Waffe in jeder Haltung, gehalten und gezielt (waffenhaltung.jfs: der Oberkörper; Beine
-// und Wurzel aus dem ersten Schlüssel der Haltung): waffe_NAME_HALTUNG_ART
-let WAFFEN = "${params.get("waffen", "")}" == "1"
+// und Wurzel aus dem ersten Schlüssel der Haltung): waffe_NAME_HALTUNG_ART.  Mit --param waffe=NAME (oder einer Pose waffe_NAME_...) nur die
+// sechs dieser Waffe, und die Waffe selbst liegt in seiner rechten Hand, wie das Spiel sie legt (soldat.rs: waffe_iso)
+let WAFFE = "${params.get("waffe", "")}"
+for w in W.posen.keys() {
+  if POSE.starts_with("waffe_${w}_") { WAFFE = w }
+}
+assert(WAFFE == "" || W.posen.has(WAFFE), "soldat.jfs: die Waffe \"${WAFFE}\" gibt es nicht")
+let WAFFEN = "${params.get("waffen", "")}" == "1" || WAFFE != ""
 let grund = {stehen: {pose: {}, wurzel: [0, 0, 0]}, hocken: H.clips["hocken"].keys[0], liegen: H.clips["liegen"].keys[0]}
-for w in (WAFFEN ? W.posen.keys() : []) {
+for w in (WAFFEN ? [k for k in W.posen.keys() if WAFFE == "" || k == WAFFE] : []) {
   for h in ["stehen", "hocken", "liegen"] {
     for art in ["halten", "zielen"] {
       let name = "waffe_${w}_${h}_${art}"
@@ -56,6 +64,30 @@ for w in (WAFFEN ? W.posen.keys() : []) {
   }
 }
 if WAFFEN { namen = ["waffe_*"] }
+if WAFFE != "" {
+  // (ihr Skript setzt nichts selbst: der Soldat nimmt die Teile, legt sie mit dem Griff in die rechte Hand der Ruhe und bindet sie an
+  // hand_r, so gehen sie in jeder Pose mit der Hand wie im Spiel)
+  let WB = import("../waffen/waffe_bau.jfs")
+  WB.in_die_hand()
+  let A = import("../waffen/${WAFFE}.jfs")
+  let g = W.griffe[WAFFE]
+  let h = sk.head("hand_r")
+  let teile = []
+  for t in WB.zusammen(A.M, {waffe: A.waffe, gelenk: A.gelenk}) {
+    model.add(t.m.rotate_x(g.dreh[0]).rotate_y(g.dreh[1]).rotate_z(g.dreh[2]).move(h.x + g.ort[0], h.y + g.ort[1], h.z + g.ort[2]), t.mat, "hand ${t.name}")
+    teile.push("hand ${t.name}")
+  }
+  model.skin(sk, teile, {bone: "hand_r"})
+  // was die Waffe am Soldaten berühren darf: die rechte Hand hält den Griff; die linke den Handschutz, ihre Finger gekrümmt wie die des
+  // Fahrers um den Kranz des Lenkrads (3 cm), um Handschutze von 4 bis 6 cm; das Polster des Schafts (die Stütze eines Rohrs) drückt in
+  // Weste, Riemen, Bluse und Ärmel an der Schulter; die Wange liegt auf dem Schaft (das Gesicht der Leute ist rund, wo sich das eines
+  // Mannes zum Kiefer verjüngt).  Alles andere ist ein Befund: die Waffe im Körper, in den Beinen, im Helm, in Mund oder Nase
+  model.allow(teile, teile)
+  model.allow(teile, "s0 handschuh hand_r")
+  model.allow(teile, "s0 handschuh hand_l", 0.03)
+  model.allow(teile, ["s0 weste koerper", "s0 weste riemen_r", "s0 gurt riemen_r", "s0 tarn bluse", "s0 tarn kragen", "s0 tarn aermel_r"], 0.02)
+  model.allow(teile, "s0 haut kopf", 0.025)
+}
 assert(POSE == "" || gezeigt, "soldat.jfs: die Pose \"${POSE}\" gibt es nicht")
 S.beweglichkeit()
 if WAFFEN {
@@ -68,7 +100,8 @@ if WAFFEN {
   model.motion_allow("pinky_03_*", "lag", 0.0015)
 }
 model.expect_fit()
-model.expect_motion(poses: ["rest", "arm_forward_*", "arm_side_*", "elbow_*", "wrist_*", "head_*", "spine_*", "sit", "stride"] + namen)
+// (mit der Waffe in der Hand nur ihre Posen: in den Testposen der Leute schwänge sie durch den Körper)
+model.expect_motion(poses: (WAFFE != "" ? ["rest"] : ["rest", "arm_forward_*", "arm_side_*", "elbow_*", "wrist_*", "head_*", "spine_*", "sit", "stride"]) + namen)
 model.budget(120000)
 model.camera("vorn", [0.0, 1.0, 3.1], [0, 0.92, 0], 36, 700, 1000)
 model.camera("seite", [3.1, 1.0, 0], [0, 0.92, 0], 36, 700, 1000)

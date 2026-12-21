@@ -72,4 +72,4 @@ fn gelenk(n) { return n == "schaft" ? schaft() : G[n](o) }
 
 bau.bauen(M, {waffe: waffe, gelenk: gelenk})
 bau.kameras(M)
-model.budget(12000)
+bau.budget(12000)

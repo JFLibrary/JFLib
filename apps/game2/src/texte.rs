@@ -416,6 +416,7 @@ pub const FENSTER: &[&str] = &[
     "Hier ist kein Platz zum Aufstehen.",
     "Hier ist kein Platz zum Hinlegen.",
     "Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.",
+    "Pad: rechten Stick drücken: knien und wieder auf.  Kreuz unten: hinlegen, noch einmal: aufstehen.",
     "Das geht nicht.",
     "Neuer Auftrag: {}",
     "Auftrag erledigt: {}",
