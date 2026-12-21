@@ -69,15 +69,15 @@ impl Default for CompactOptions {
 
 // ---------------------------------------------------------------- small numbers
 
-fn zigzag(v: i64) -> u64 {
+pub(super) fn zigzag(v: i64) -> u64 {
     ((v << 1) ^ (v >> 63)) as u64
 }
 
-fn unzigzag(u: u64) -> i64 {
+pub(super) fn unzigzag(u: u64) -> i64 {
     (u >> 1) as i64 ^ -((u & 1) as i64)
 }
 
-fn put_var(w: &mut Vec<u8>, mut v: u64) {
+pub(super) fn put_var(w: &mut Vec<u8>, mut v: u64) {
     while v >= 0x80 {
         w.push(v as u8 | 0x80);
         v >>= 7;
@@ -86,7 +86,7 @@ fn put_var(w: &mut Vec<u8>, mut v: u64) {
 }
 
 /// a LEB128 number of at most 10 bytes
-fn get_var(r: &mut Reader) -> Result<u64, FormatError> {
+pub(super) fn get_var(r: &mut Reader) -> Result<u64, FormatError> {
     let mut v = 0u64;
     for k in 0..10 {
         let b = r.take(1)?[0];
@@ -102,7 +102,7 @@ fn get_var(r: &mut Reader) -> Result<u64, FormatError> {
 }
 
 /// indices as zigzag differences to the one before
-fn put_indices(w: &mut Vec<u8>, idx: &[u32]) {
+pub(super) fn put_indices(w: &mut Vec<u8>, idx: &[u32]) {
     let mut prev = 0i64;
     for &i in idx {
         put_var(w, zigzag(i as i64 - prev));
@@ -110,7 +110,7 @@ fn put_indices(w: &mut Vec<u8>, idx: &[u32]) {
     }
 }
 
-fn get_indices(r: &mut Reader, n: usize, below: usize, what: &str) -> Result<Vec<u32>, FormatError> {
+pub(super) fn get_indices(r: &mut Reader, n: usize, below: usize, what: &str) -> Result<Vec<u32>, FormatError> {
     let mut out = Vec::with_capacity(n);
     let mut prev = 0i64;
     for _ in 0..n {
@@ -125,7 +125,7 @@ fn get_indices(r: &mut Reader, n: usize, below: usize, what: &str) -> Result<Vec
 }
 
 /// 16-bit values as differences to the one before, low bytes then high bytes
-fn put_u16s(w: &mut Vec<u8>, v: &[u16]) {
+pub(super) fn put_u16s(w: &mut Vec<u8>, v: &[u16]) {
     let mut prev = 0u16;
     let d: Vec<u16> = v.iter().map(|&x| {
         let r = x.wrapping_sub(prev);
@@ -136,7 +136,7 @@ fn put_u16s(w: &mut Vec<u8>, v: &[u16]) {
     w.extend(d.iter().map(|x| (*x >> 8) as u8));
 }
 
-fn get_u16s(r: &mut Reader, n: usize) -> Result<Vec<u16>, FormatError> {
+pub(super) fn get_u16s(r: &mut Reader, n: usize) -> Result<Vec<u16>, FormatError> {
     let b = r.take(n.checked_mul(2).ok_or(FormatError::Truncated)?)?;
     let (lo, hi) = b.split_at(n);
     let mut out = Vec::with_capacity(n);
@@ -149,7 +149,7 @@ fn get_u16s(r: &mut Reader, n: usize) -> Result<Vec<u16>, FormatError> {
 }
 
 /// 8-bit values as differences to the one before
-fn put_u8s(w: &mut Vec<u8>, v: &[u8]) {
+pub(super) fn put_u8s(w: &mut Vec<u8>, v: &[u8]) {
     let mut prev = 0u8;
     for &x in v {
         w.push(x.wrapping_sub(prev));
@@ -157,7 +157,7 @@ fn put_u8s(w: &mut Vec<u8>, v: &[u8]) {
     }
 }
 
-fn get_u8s(r: &mut Reader, n: usize) -> Result<Vec<u8>, FormatError> {
+pub(super) fn get_u8s(r: &mut Reader, n: usize) -> Result<Vec<u8>, FormatError> {
     let b = r.take(n)?;
     let mut prev = 0u8;
     Ok(b.iter().map(|&d| {
@@ -167,7 +167,7 @@ fn get_u8s(r: &mut Reader, n: usize) -> Result<Vec<u8>, FormatError> {
 }
 
 /// 32-bit values (f32 bits) as differences to the one before, in four byte planes
-fn put_u32s(w: &mut Vec<u8>, v: &[u32]) {
+pub(super) fn put_u32s(w: &mut Vec<u8>, v: &[u32]) {
     let mut prev = 0u32;
     let d: Vec<u32> = v.iter().map(|&x| {
         let r = x.wrapping_sub(prev);
@@ -179,7 +179,7 @@ fn put_u32s(w: &mut Vec<u8>, v: &[u32]) {
     }
 }
 
-fn get_u32s(r: &mut Reader, n: usize) -> Result<Vec<u32>, FormatError> {
+pub(super) fn get_u32s(r: &mut Reader, n: usize) -> Result<Vec<u32>, FormatError> {
     let b = r.take(n.checked_mul(4).ok_or(FormatError::Truncated)?)?;
     let mut out = Vec::with_capacity(n);
     let mut prev = 0u32;
@@ -213,15 +213,15 @@ fn pow2(k: i32) -> f64 {
 }
 
 /// 2^k as f32 (k within -126 ..= 127)
-fn pow2f(k: i32) -> f32 {
+pub(super) fn pow2f(k: i32) -> f32 {
     f32::from_bits(((k + 127) as u32) << 23)
 }
 
 /// the steps of a grid: k within these, the values' range in steps within 2^24 (exact in f32)
-const K_MIN: i32 = -100;
-const K_MAX: i32 = 100;
+pub(super) const K_MIN: i32 = -100;
+pub(super) const K_MAX: i32 = 100;
 const SPAN: f64 = 65534.0;
-const EXACT: i64 = 1 << 24;
+pub(super) const EXACT: i64 = 1 << 24;
 
 /// the grid's exponent for values lo ..= hi: the smallest k with (hi - lo) / 2^k <= 65534 and max(|lo|, |hi|) / 2^k <=
 /// 2^24 - 2^16 (an origin and its 16-bit steps within 2^24: every value exact in f32)
@@ -245,7 +245,7 @@ fn floor_f64(x: f64) -> i64 {
 }
 
 /// values on the grid of exponent k: the origin (in steps) and each value's steps from it
-fn quantize(v: &[f32], k: i32) -> (i32, Vec<u16>) {
+pub(super) fn quantize(v: &[f32], k: i32) -> (i32, Vec<u16>) {
     let step = pow2(k);
     let lo = v.iter().fold(f64::INFINITY, |a, &x| if (x as f64) < a { x as f64 } else { a });
     if v.is_empty() {
@@ -257,7 +257,7 @@ fn quantize(v: &[f32], k: i32) -> (i32, Vec<u16>) {
 }
 
 /// whether a grid's origin keeps every value exact in f32
-fn origin_ok(o: i32, k: i32) -> bool {
+pub(super) fn origin_ok(o: i32, k: i32) -> bool {
     (K_MIN..=K_MAX).contains(&k) && (o as i64).abs() <= EXACT && o as i64 + 65535 <= EXACT
 }
 
@@ -281,7 +281,7 @@ pub fn position_grid(lo: [f64; 3], hi: [f64; 3]) -> (i32, u8) {
 }
 
 /// values on the grid of exponent k in 24 bits: the origin (in steps) and each value's steps from it
-fn quantize24(v: &[f32], k: i32) -> (i32, Vec<u32>) {
+pub(super) fn quantize24(v: &[f32], k: i32) -> (i32, Vec<u32>) {
     let step = pow2(k);
     let lo = v.iter().fold(f64::INFINITY, |a, &x| if (x as f64) < a { x as f64 } else { a });
     if v.is_empty() {
@@ -293,7 +293,7 @@ fn quantize24(v: &[f32], k: i32) -> (i32, Vec<u32>) {
 }
 
 /// 24-bit values as differences to the one before (modulo 2^24), in three byte planes
-fn put_u24s(w: &mut Vec<u8>, v: &[u32]) {
+pub(super) fn put_u24s(w: &mut Vec<u8>, v: &[u32]) {
     let mut prev = 0u32;
     let d: Vec<u32> = v.iter().map(|&x| {
         let r = x.wrapping_sub(prev) & 0xff_ffff;
@@ -305,7 +305,7 @@ fn put_u24s(w: &mut Vec<u8>, v: &[u32]) {
     }
 }
 
-fn get_u24s(r: &mut Reader, n: usize) -> Result<Vec<u32>, FormatError> {
+pub(super) fn get_u24s(r: &mut Reader, n: usize) -> Result<Vec<u32>, FormatError> {
     let b = r.take(n.checked_mul(3).ok_or(FormatError::Truncated)?)?;
     let mut out = Vec::with_capacity(n);
     let mut prev = 0u32;
@@ -337,7 +337,7 @@ fn normalized(p: [f64; 3]) -> [f64; 3] {
 
 /// a normal's cell of the octahedral map at `bits` per value: the nearest of the four cells around it (a normal of length
 /// 0 or not finite: +z)
-fn oct_encode(n: [f32; 3], bits: u8) -> (u16, u16) {
+pub(super) fn oct_encode(n: [f32; 3], bits: u8) -> (u16, u16) {
     let max = ((1u32 << bits) - 1) as f64;
     let (x, y, z) = (n[0] as f64, n[1] as f64, n[2] as f64);
     let l1 = x.abs() + y.abs() + z.abs();
@@ -370,7 +370,7 @@ fn oct_decode64(qu: u16, qv: u16, max: f64) -> [f64; 3] {
     normalized(oct_unfold(qu as f64 / max * 2.0 - 1.0, qv as f64 / max * 2.0 - 1.0))
 }
 
-fn oct_decode(qu: u16, qv: u16, max: f64) -> [f32; 3] {
+pub(super) fn oct_decode(qu: u16, qv: u16, max: f64) -> [f32; 3] {
     let d = oct_decode64(qu, qv, max);
     [d[0] as f32, d[1] as f32, d[2] as f32]
 }
@@ -401,7 +401,7 @@ pub(super) fn unpack(s: &[u8], most: u64) -> Result<Vec<u8>, FormatError> {
 }
 
 /// a section's bytes decompressed (at most `left` of the header's decompressed length) -> its raw bytes
-fn codec_unpack(s: &[u8], left: &mut u64) -> Result<Vec<u8>, FormatError> {
+pub(super) fn codec_unpack(s: &[u8], left: &mut u64) -> Result<Vec<u8>, FormatError> {
     let mut r = Reader::new(s);
     let head = r.arr::<4>()?;
     if head[1..] != [0, 0, 0] {
@@ -649,6 +649,13 @@ pub(super) fn encode(cell: &CellData, o: &CompactOptions) -> Vec<u8> {
         mesh_bytes(&mut w, m, o);
     }
     put(&mut body, b"QMSH", &w);
+    put(&mut body, b"INST", &instances_raw(cell));
+    put(&mut body, b"QCOL", &colliders_raw(cell, o));
+    with_header(cell, VERSION, body.b, raw_total)
+}
+
+/// the instances' section before it is compressed (versions 2 and 3)
+pub(super) fn instances_raw(cell: &CellData) -> Vec<u8> {
     let mut w = Writer::default();
     w.u32(cell.instances.len() as u32);
     for i in &cell.instances {
@@ -658,23 +665,31 @@ pub(super) fn encode(cell: &CellData, o: &CompactOptions) -> Vec<u8> {
         w.f32s(&i.rot);
         w.f32s(&i.scale);
     }
-    put(&mut body, b"INST", &w.b);
+    w.b
+}
+
+/// the colliders' section before it is compressed (versions 2 and 3)
+pub(super) fn colliders_raw(cell: &CellData, o: &CompactOptions) -> Vec<u8> {
     let mut w = Writer::default();
     w.u32(cell.colliders.len() as u32);
     for c in &cell.colliders {
         collider_bytes(&mut w, c, o);
     }
-    put(&mut body, b"QCOL", &w.b);
+    w.b
+}
+
+/// the header of a compressed version (2, 3) before the body, sealed
+pub(super) fn with_header(cell: &CellData, version: u32, body: Vec<u8>, raw_total: u64) -> Vec<u8> {
     let counts = cell.counts();
     let (lo, hi) = cell.bounds();
     let mut h = Writer::default();
     h.b.extend_from_slice(&super::CELL_MAGIC);
-    h.u32(VERSION);
+    h.u32(version);
     h.u32(CELL_HEADER as u32);
     h.i32(cell.id.x);
     h.i32(cell.id.z);
     h.f64(cell.size);
-    h.u64(body.b.len() as u64);
+    h.u64(body.len() as u64);
     h.u64(0);
     h.f32s(&lo);
     h.f32s(&hi);
@@ -688,7 +703,7 @@ pub(super) fn encode(cell: &CellData, o: &CompactOptions) -> Vec<u8> {
     h.u64(counts.vertices);
     h.u64(raw_total);
     debug_assert_eq!(h.b.len(), CELL_HEADER);
-    h.b.extend_from_slice(&body.b);
+    h.b.extend_from_slice(&body);
     seal(&mut h.b, CELL_HASH_AT);
     h.b
 }
@@ -854,7 +869,23 @@ pub(super) fn decode(b: &[u8], trees: bool) -> Result<(CellData, Vec<Option<TriM
     // instances
     let Some(s) = section(&list, b"INST")? else { return Err(bad("no instances section")) };
     let raw = codec_unpack(s, &mut left)?;
-    let mut r = Reader::new(&raw);
+    read_instances(&raw, &mut cell)?;
+    // colliders
+    let Some(s) = section(&list, b"QCOL")? else { return Err(bad("no colliders section")) };
+    let raw = codec_unpack(s, &mut left)?;
+    if left != 0 {
+        return Err(bad("the sections are shorter than the header says"));
+    }
+    let built = read_colliders(&raw, &mut cell, trees)?;
+    if cell.counts() != head.counts {
+        return Err(bad("the header's counts are not the cell's"));
+    }
+    Ok((cell, built))
+}
+
+/// the instances' section decompressed, into the cell (its meshes there already) (versions 2 and 3)
+pub(super) fn read_instances(raw: &[u8], cell: &mut CellData) -> Result<(), FormatError> {
+    let mut r = Reader::new(raw);
     let n = r.count(60, "instances")?;
     cell.instances.reserve(n);
     for _ in 0..n {
@@ -874,13 +905,12 @@ pub(super) fn decode(b: &[u8], trees: bool) -> Result<(CellData, Vec<Option<TriM
     if r.left() != 0 {
         return Err(bad("bytes after the instances"));
     }
-    // colliders
-    let Some(s) = section(&list, b"QCOL")? else { return Err(bad("no colliders section")) };
-    let raw = codec_unpack(s, &mut left)?;
-    if left != 0 {
-        return Err(bad("the sections are shorter than the header says"));
-    }
-    let mut r = Reader::new(&raw);
+    Ok(())
+}
+
+/// the colliders' section decompressed, into the cell -> per collider its mesh from its tree when `trees` (versions 2 and 3)
+pub(super) fn read_colliders(raw: &[u8], cell: &mut CellData, trees: bool) -> Result<Vec<Option<TriMesh>>, FormatError> {
+    let mut r = Reader::new(raw);
     let n = r.count(64, "colliders")?;
     cell.colliders.reserve(n);
     let mut built = Vec::with_capacity(n);
@@ -945,8 +975,5 @@ pub(super) fn decode(b: &[u8], trees: bool) -> Result<(CellData, Vec<Option<TriM
     if r.left() != 0 {
         return Err(bad("bytes after the colliders"));
     }
-    if cell.counts() != head.counts {
-        return Err(bad("the header's counts are not the cell's"));
-    }
-    Ok((cell, built))
+    Ok(built)
 }
