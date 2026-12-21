@@ -1241,6 +1241,16 @@ impl Karte {
         n
     }
 
+    /// (military wave 2) a grenade of the player's (schuetze.rs: its charge is below LADUNG_MIN) bursts at a place: it fells no tree, but on the
+    /// ground (`frei`) it digs the smallest crater there is, that of LADUNG_MIN (0.85 x 0.2 m): one of its own size (0.37 m) would fall between the
+    /// points of the ground's metre and show nothing of where it went
+    pub fn granate(&mut self, ort: Vec3, nr: u32, frei: bool) {
+        if frei {
+            let hoch = (ort.y - self.hoehe(ort.x, ort.z)).max(0.0);
+            self.krater(ort, LADUNG_MIN, hoch, nr);
+        }
+    }
+
     /// the crater: a bowl out of the ground, its earth as clods to all sides (more near than far) and as a cloud that comes down round it.
     /// A blast over the ground digs less, one as high as the crater is wide nothing; on concrete it leaves a black place alone
     fn krater(&mut self, ort: Vec3, ladung: f64, hoch: f64, nr: u32) {

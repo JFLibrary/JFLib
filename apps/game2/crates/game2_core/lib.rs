@@ -84,6 +84,8 @@ pub mod panzer_ki;
 pub mod schleudersitz;
 pub mod soldat;
 pub mod waffen;
+/// (military wave 2) the player's launchers fire: their rounds, the Stinger's seeker, a target that flies over the range
+pub mod werfer;
 /// lines on the ground by their length
 pub mod weg;
 /// the people's ways
