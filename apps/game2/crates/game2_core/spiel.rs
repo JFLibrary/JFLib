@@ -48,12 +48,12 @@ pub const TAKTE: u32 = 60;
 pub const DT: f64 = 1.0 / TAKTE as f64;
 
 /// the figure's capsule and speeds: a man of 1,80 m who walks 1,5 m/s and runs 4,5; steps up to 32 cm (the shop's steps
-/// are 12,5 cm, a kerb 15)
+/// are 12,5 cm, a kerb 15).  (military wave 2) Crouched (only the training area's soldier) he kneels: 1.35 m, 1 m/s
 pub fn figur_params() -> CharacterParams {
     CharacterParams {
         radius: 0.28,
         height: 1.8,
-        crouch_height: 1.2,
+        crouch_height: 1.35,
         walk_speed: 1.5,
         run_speed: 4.5,
         crouch_speed: 1.0,

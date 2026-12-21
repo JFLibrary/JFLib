@@ -92,7 +92,7 @@ fn hoehen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     c.check(h == Haltung::Stehen && k == 1.8 && (d - KOPF - HOEHE).abs() < 1e-9, || format!("stehend: {h:?}, Kapsel {k}, Drehpunkt {d:.3}"));
     lauf(&mut s, 40, &Eingabe { ducken: true, ..nichts() });
     let (h, k, d) = stand(&s);
-    c.check(h == Haltung::Hocken && s.figur.crouched && k == 1.2 && (d - KOEPFE[1] - HOEHE).abs() < 1e-6, || format!("gehockt: {h:?}, Kapsel {k}, Drehpunkt {d:.3}"));
+    c.check(h == Haltung::Hocken && s.figur.crouched && k == 1.35 && (d - KOEPFE[1] - HOEHE).abs() < 1e-6, || format!("gehockt: {h:?}, Kapsel {k}, Drehpunkt {d:.3}"));
     lauf(&mut s, 40, &nichts());
     let (h, _, d) = stand(&s);
     c.check(h == Haltung::Stehen && !s.figur.crouched && (d - KOPF - HOEHE).abs() < 1e-6, || format!("losgelassen: {h:?}, Drehpunkt {d:.3}"));

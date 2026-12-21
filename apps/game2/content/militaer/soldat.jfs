@@ -1,0 +1,47 @@
+// (military wave 2) Der Soldat, wie das Spiel ihn bekommt (../modelle_munster.txt: munster_soldat): der Spieler zu Fuß auf dem
+// Übungsplatz, und wo er dort aus einem Fahrzeug steigt; nie in der Stadt.  Gebaut in soldat_bau.jfs, das Skelett das der Leute.
+// Geprüft werden die Passung in Ruhe und die Bewegung in jeder Schlüsselpose des Spiels: Stehen, Gehen, Laufen, Springen
+// (../spiel/gang.jfs), Hocken, Gehen in der Hocke, Liegen, Kriechen und die Übergänge (haltungen.jfs), dazu die Testposen der Leute.
+//   modeltool soldat.jfs --pruefen --bewegung --no-images      Passung und Bewegung, 0 Befunde
+//   modeltool soldat.jfs --cameras                             vorn, Seite, hinten, schräg, Gesicht
+//   modeltool soldat.jfs --param pose=kriechen_1 --cameras     eine Pose ansehen (NAME_N, N ab 0)
+let M = import("../leute/mensch.jfs")
+let S = import("soldat_bau.jfs")
+let G = import("../spiel/gang.jfs")
+let H = import("haltungen.jfs")
+model.name("Der Soldat")
+S.stoffe()
+let g = S.bauen()
+let sk = S.skelett()
+M.binden(sk, g)
+M.setzen(g)
+S.passung()
+
+// ---- die Posen des Spiels: je Schlüssel eines Clips eine Pose der Prüfung (die Hände locker wie bei den Leuten)
+let POSE = params.get("pose", "")
+let namen = []
+let gezeigt = false
+let clips = [{name: c, keys: G.clips[c].keys} for c in ["stehen", "gehen", "laufen", "sprung"]] + [{name: c, keys: H.clips[c].keys} for c in ["hocken", "hockgang", "liegen", "kriechen", "hinlegen", "hocken_liegen"]]
+for c in clips {
+  let i = 0
+  for k in c.keys {
+    let name = "${c.name}_${i}"
+    model.motion_pose(name, sk, k.pose, k.get("wurzel", [0, 0, 0]))
+    namen.push(c.name + "_*")
+    if name == POSE {
+      model.pose(sk, k.pose, k.get("wurzel", [0, 0, 0]))
+      gezeigt = true
+    }
+    i += 1
+  }
+}
+assert(POSE == "" || gezeigt, "soldat.jfs: die Pose \"${POSE}\" gibt es nicht")
+S.beweglichkeit()
+model.expect_fit()
+model.expect_motion(poses: ["rest", "arm_forward_*", "arm_side_*", "elbow_*", "wrist_*", "head_*", "spine_*", "sit", "stride"] + namen)
+model.budget(120000)
+model.camera("vorn", [0.0, 1.0, 3.1], [0, 0.92, 0], 36, 700, 1000)
+model.camera("seite", [3.1, 1.0, 0], [0, 0.92, 0], 36, 700, 1000)
+model.camera("hinten", [-1.25, 1.06, -2.85], [0, 0.92, 0], 36, 700, 1000)
+model.camera("schraeg", [1.9, 1.35, 2.4], [0, 0.95, 0], 36, 800, 1000)
+model.camera("gesicht", [0.22, 1.69, 0.72], [0, 1.64, 0.0], 32, 1000, 1000)

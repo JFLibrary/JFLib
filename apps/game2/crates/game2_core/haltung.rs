@@ -8,7 +8,7 @@
 //               there is room.  Lying is a place one stays in: a toggle
 //   Stand       the stance the rules go by (its collision), where a change comes from and how far it is (wechsel 0 .. 1: the
 //               picture's transition and the camera's height), whether the player wants to lie, the body's slope when lying
-//   shapes      standing and crouching are lib/physics' controller with its crouch (1.8 and 1.2 m); lying another controller
+//   shapes      standing and crouching are lib/physics' controller with its crouch (1.8 and 1.35 m: kneeling); lying another controller
 //               (an upright capsule of LIEGE_HOCH about the hips) and the body along the ground (LEIB: a capsule from the boots to
 //               the head) that keeps head and boots out of walls, trees and vehicles: a crawl or a turn that would put it into
 //               anything but the ground does not happen
@@ -43,9 +43,9 @@ impl Haltung {
 }
 
 /// the head over the feet per stance (the camera's pivot, the reach of "use"): standing as in the town
-pub const KOEPFE: [f64; 3] = [KOPF, 1.1, 0.34];
+pub const KOEPFE: [f64; 3] = [KOPF, 1.2, 0.34];
 /// the top of the body's axis over the feet (the camera hides the figure near it); lying the body is along the ground (LEIB)
-pub const RUMPF: [f64; 3] = [1.45, 0.98, 0.2];
+pub const RUMPF: [f64; 3] = [1.45, 1.05, 0.2];
 /// the capsule of lying: upright about the hips, so the controller keeps it on the ground
 pub const LIEGE_HOCH: f64 = 0.5;
 pub const LIEGE_RADIUS: f64 = 0.25;
