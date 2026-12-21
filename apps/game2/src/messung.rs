@@ -549,7 +549,7 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
             (gezeigt, versteckt, fehl) = (gezeigt + kam, versteckt + ging, fehl + (nach.2 - vor.0.2) as u32);
             let (vorb, rest) = if detail {
                 let [a, b, c] = off.frame_teile(&dev, &mut sz).map_err(|e| format!("{e}"))?;
-                teile.push(crate::im_bild::Bildteile { gpu: None, vorb: a, r3d: sz.stats.r3d_us, aufz: b, warten: c });
+                teile.push(crate::im_bild::Bildteile { gpu: None, vorb: a, r3d: sz.stats.r3d_us, r3d_warten: sz.stats.r3d_warten_us, aufz: b, warten: c });
                 (a, b + c)
             } else {
                 let (_, vorb, rest) = off.frame_zeiten(&dev, &mut sz, false).map_err(|e| format!("{e}"))?;

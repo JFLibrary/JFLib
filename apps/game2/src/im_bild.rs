@@ -25,6 +25,8 @@ pub struct Bildteile {
     pub gpu: Option<PassDetail>,
     pub vorb: u64,
     pub r3d: u64,
+    /// (L2) of the game's prepare: render3d's wait for the GPU before its prepare (µs; r3d is without it)
+    pub r3d_warten: u64,
     pub aufz: u64,
     pub warten: u64,
 }
@@ -64,7 +66,7 @@ pub fn aus(sz: &mut Szene) -> Vec<PassDetail> {
 /// a frame with its CPU's parts
 pub fn bild(dev: &gpu::Device, off: &mut Off, sz: &mut Szene) -> Result<Bildteile, String> {
     let [vorb, aufz, warten] = off.frame_teile(dev, sz).map_err(|e| format!("{e}"))?;
-    Ok(Bildteile { gpu: None, vorb, r3d: sz.stats.r3d_us, aufz, warten })
+    Ok(Bildteile { gpu: None, vorb, r3d: sz.stats.r3d_us, r3d_warten: sz.stats.r3d_warten_us, aufz, warten })
 }
 
 /// the details onto the frames (the last of each)
@@ -145,9 +147,10 @@ pub fn bericht(name: &str, bilder: &[Bildteile], offen: &[Bildteile]) {
         (anteil(&v, 0.5), anteil(&v, 0.95))
     };
     let (a, b, k, w) = (c(&|x| x.vorb), c(&|x| x.r3d), c(&|x| x.aufz), c(&|x| x.warten));
+    let g = c(&|x| x.r3d_warten);
     out(&format!(
-        "    CPU (ms, Median / 95.): Szene vorbereiten {:.2} / {:.2}, darin render3d prepare {:.2} / {:.2}; aufzeichnen {:.2} / {:.2}; übergeben und warten {:.2} / {:.2}\n",
-        a.0, a.1, b.0, b.1, k.0, k.1, w.0, w.1
+        "    CPU (ms, Median / 95.): Szene vorbereiten {:.2} / {:.2}, darin render3d prepare {:.2} / {:.2} und davor das Warten auf die GPU {:.2} / {:.2}; aufzeichnen {:.2} / {:.2}; übergeben und warten {:.2} / {:.2}\n",
+        a.0, a.1, b.0, b.1, g.0, g.1, k.0, k.1, w.0, w.1
     ));
 }
 
