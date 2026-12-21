@@ -96,6 +96,7 @@ mod militaer;
 mod panzer_hud;
 mod ruhe;
 mod ruhe_fenster;
+mod ruhe_maus;
 mod spielerkarte;
 mod stadtrauch;
 mod szene;

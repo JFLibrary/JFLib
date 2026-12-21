@@ -29,6 +29,7 @@
 //     zeit       the frame's GPU time with and without each part (medians)
 //     fenster    (2026-12-18) the picture as the window draws it: the game's camera, ticks shown at 72 and 80 pictures a second, the clock,
 //                clouds, smoke, people, traffic and tram (ruhe_fenster.rs); fenster-ursachen: the same with one part off at a time
+//                (2026-12-21) fenster-schritte: how even the camera goes from picture to picture under a mouse (ruhe_maus.rs)
 //   --blick "x,y,z,x,y,z"     a view of your own in place of the places (several: "NAME=x,..;NAME=x,..")
 //   --proben N                samples of the reference a side (6: 36 a pixel)
 //   --ruhe-lager DIR          the references kept there and taken from there (170 MB each: trials of the same world)
@@ -517,6 +518,7 @@ pub fn run(dir: &str) -> i32 {
             "fenster" => crate::ruhe_fenster::fenster(&mut st, &dir),
             "fenster-ursachen" => crate::ruhe_fenster::ursachen(&mut st, &dir),
             "fenster-verlauf" => crate::ruhe_fenster::verlauf(&mut st),
+            "fenster-schritte" => crate::ruhe_maus::schritte(&mut st, &crate::ruhe_fenster::raten()),
             x => Err(format!("unbekannter Teil {x}")),
         };
         if let Err(e) = r {

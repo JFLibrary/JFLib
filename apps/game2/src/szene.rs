@@ -1575,6 +1575,22 @@ impl Szene {
         self.gpu.as_mut().map(|g| &mut g.r)
     }
 
+    /// (2026-12-21, ruhe_fenster.rs) the town's materials as the pack has them, changed by `f` (its name, the material); with one that
+    /// changes nothing they are as before
+    pub fn materialien(&mut self, f: &dyn Fn(&str, &mut MaterialDesc)) -> gpu::Result<()> {
+        let Some(g) = self.gpu.as_mut() else { return Ok(()) };
+        let Some(c) = g.stadt.as_ref() else { return Ok(()) };
+        for z in [&c.nah, &c.fern] {
+            for (k, m) in z.pack().materials.iter().enumerate() {
+                let Some(id) = z.material(k as u32) else { continue };
+                let mut d = game_render3d::cells::material_desc(m, &|t| z.texture(t));
+                f(&m.name, &mut d);
+                g.r.set_material_desc(id, &d)?;
+            }
+        }
+        Ok(())
+    }
+
     /// render3d's scene (measurements, the tests)
     pub fn scene_mut(&mut self) -> Option<&mut Scene> {
         self.gpu.as_mut().map(|g| &mut g.s)

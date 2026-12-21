@@ -110,7 +110,7 @@ const DESC: AppDesc = AppDesc { title: NAME, flags: AF_RESIZABLE | AF_GPU_3D | A
 const DREH_TASTEN: f64 = 1.8;
 const DREH_MAUS: f64 = 0.005;
 /// (S36) the caught mouse: rad per count of its own (800 counts an inch: 100 degrees), times the player's setting in percent
-const DREH_ZAEHLER: f64 = 0.0022;
+pub(crate) const DREH_ZAEHLER: f64 = 0.0022;
 /// the pad: the right stick's turn at full deflection (rad/s; the deflection squared, so small moves aim finely), the
 /// sticks' dead zone
 const DREH_PAD: f64 = 2.8;
