@@ -190,6 +190,9 @@ struct Huelse {
     seit: f64,
 }
 
+/// from how far at the eye a magnifying sight's picture is over all (handwaffe_hud.rs)
+pub const OKULAR: f64 = 0.92;
+
 /// how long a case lies, how many at most
 const LIEGT: f64 = 25.0;
 const HUELSEN: usize = 60;
@@ -211,8 +214,8 @@ pub struct Teile {
     linse: bool,
     huelse: (MeshId, MaterialId),
     huelsen: Vec<Huelse>,
-    /// the last shot seen, the dice of the cases, the game's time of the last picture (ticks)
-    schuss: u32,
+    /// the last shot seen (None: none yet; a new game counts from 0 again), the dice of the cases, the game's time of the last picture (ticks)
+    schuss: Option<u32>,
     wurf: u32,
     takt: f64,
 }
@@ -307,7 +310,7 @@ impl Teile {
         }
         let messing = r.add_material(&Material { metallic: 0.85, roughness: 0.38, ..Material::color(0.72, 0.52, 0.22) }).map_err(e)?;
         let huelse = (huelse_netz(r).map_err(e)?, messing);
-        Ok(Teile { waffen, modelle, vorn, welt: weltinst, gezeigt: [None; 2], linse: false, huelse, huelsen: Vec::new(), schuss: 0, wurf: 0, takt: 0.0 })
+        Ok(Teile { waffen, modelle, vorn, welt: weltinst, gezeigt: [None; 2], linse: false, huelse, huelsen: Vec::new(), schuss: None, wurf: 0, takt: 0.0 })
     }
 
     /// the weapon `k`'s instances of one kind where its groups are (None: all of them out of sight)
@@ -337,7 +340,9 @@ impl Teile {
     /// once a frame: the weapon where the player holds it, the flash and the cases of new shots.  `hand`: the figure's right hand in the
     /// world when it is in the picture over the shoulder
     pub fn setzen(&mut self, s: &mut Scene, fx: Option<&mut Effects>, gel: &Gelaende, st: &Stand, ansicht: &View, hand: Option<Iso>) -> gpu::Result<()> {
-        let vorn = st.waffe.filter(|_| st.ich);
+        // (through a magnifying sight the HUD's picture of it is all one sees: the weapon goes)
+        let fernrohr = st.zielen > OKULAR && st.waffe.and_then(|k| self.waffen[k].visiere.get(st.visier)).is_some_and(|v| v.vergroesserung > 1.0);
+        let vorn = st.waffe.filter(|_| st.ich && !fernrohr);
         let hinten = st.waffe.filter(|_| !st.ich && hand.is_some() && st.gezogen > 0.3);
         if self.linse != vorn.is_some() {
             self.linse = vorn.is_some();
@@ -368,12 +373,12 @@ impl Teile {
             let w = &self.waffen[k];
             let punkt = |p: Vec3| if kamera { in_welt(ansicht, i.transform_point(p)) } else { i.transform_point(p) };
             let richtung = |d: Vec3| if kamera { in_welt(ansicht, i.rot.rotate(d)) - ansicht.eye } else { i.rot.rotate(d) };
-            if st.schuesse > self.schuss && self.schuss > 0 {
+            if self.schuss.is_some_and(|n| st.schuesse > n) {
                 let m = punkt(w.muendung);
                 let (gross, huelse) = match patrone(w).map(|p| p.0.kaliber) {
-                    Some(x) if x > 7.0 => (1.0, [0.0062, 0.0062, 0.051]),
-                    Some(x) if x > 5.0 => (0.85, [0.0048, 0.0048, 0.045]),
-                    _ => (0.6, [0.0040, 0.0040, 0.030]),
+                    Some(x) if x > 7.0 => (0.7, [0.0062, 0.0062, 0.051]),
+                    Some(x) if x > 5.0 => (0.55, [0.0048, 0.0048, 0.045]),
+                    _ => (0.4, [0.0040, 0.0040, 0.030]),
                 };
                 // (through a magnifying sight no smoke: it would cover the picture)
                 let rauch = if st.zielen > 0.5 && w.visiere.get(st.visier).is_some_and(|v| v.vergroesserung > 1.0) { 0.0 } else { 0.3 };
@@ -398,7 +403,7 @@ impl Teile {
                 self.huelsen.push(Huelse { inst, ort: punkt(w.auswurf), v, rot, w: w_dreh, masse, seit: 0.0 });
             }
         }
-        self.schuss = st.schuesse;
+        self.schuss = Some(st.schuesse);
         // ---- the cases fly, bounce, lie, go (by the game's time: they stand while it pauses)
         let dt = clamp((st.takt - self.takt) * DT, 0.0, 0.1);
         self.takt = st.takt;

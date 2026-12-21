@@ -45,7 +45,7 @@ fn liste(c: &mut Ctx) {
     let ids: Vec<&str> = w.iter().map(|x| x.id).collect();
     c.check(ids == ["g95", "g36", "m4a1", "mp7a2", "mg5", "g28", "hk69a1", "panzerfaust_3", "fim_92_stinger"], || format!("die Waffen: {ids:?}"));
     for x in &w {
-        c.check(!x.name.is_empty() && !x.art.is_empty() && !x.munition.is_empty() && x.laenge.contains(','), || format!("{}: {x:?}", x.id));
+        c.check(!x.name.is_empty() && !x.art.is_empty() && !x.munition.is_empty() && x.laenge > 0.3, || format!("{}: {x:?}", x.id));
     }
     let neu = Wahl::default();
     c.check(neu.haupt == "g95" && neu.zweit == "panzerfaust_3" && neu.standort == Standort::Hof, || format!("ein neuer Spieler: {neu:?}"));

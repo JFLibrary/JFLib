@@ -67,7 +67,7 @@ pub fn zeichnen(ui: &mut Ui, o: &mut Absehen, w: i32, h: i32, s: &Spiel, st: &St
     // ---- the sight
     let (cx, cy) = (w / 2, h / 2);
     match (waffe, visier) {
-        (Some(_), Some(v)) if st.ich && st.zielen > 0.92 && v.vergroesserung > 1.0 => {
+        (Some(_), Some(v)) if st.ich && st.zielen > crate::bild_handwaffe::OKULAR && v.vergroesserung > 1.0 => {
             if !o.bild.as_ref().is_some_and(|b| (b.0, b.1) == (w, h)) {
                 o.ver += 1;
                 o.bild = Some((w, h, fernrohr(w, h)));
@@ -100,10 +100,11 @@ pub fn zeichnen(ui: &mut Ui, o: &mut Absehen, w: i32, h: i32, s: &Spiel, st: &St
             }
         }
         (Some(_), Some(v)) if st.ich && st.zielen > 0.85 && v.name == "Rotpunkt" => {
-            ui.draw_color(0x60FF_2A10);
-            ui.draw_circle(cx * 256, cy * 256, ui.dp(4) * 256, 0);
-            ui.draw_color(0xFFFF_4A2C);
-            ui.draw_circle(cx * 256, cy * 256, ui.dp(2).max(2) * 128, 0);
+            // (a dot of 2 MOA with its glow)
+            ui.draw_color(0x50FF_2A10);
+            ui.draw_circle(cx * 256, cy * 256, ui.dp(6) * 256, 0);
+            ui.draw_color(0xFFFF_5030);
+            ui.draw_circle(cx * 256, cy * 256, ui.dp(3) * 192, 0);
         }
         (Some(_), _) if st.zielen < 0.5 && st.gezogen > 0.9 => {
             // (the gap: the cone the next shot goes in, on the screen)
