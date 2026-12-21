@@ -4250,9 +4250,9 @@ Der Auftrag dieses Teils (`claude/mil2-posen`): Der Soldat hält jede der neun W
 Bewegungsprüfung der 54 Posen mit Waffe hat keinen Befund mehr (vorher 34 in 12 Gruppen); dazu Bilder mit der Waffe in der Hand und Tasten für das Pad.
 
 **Die Posen** (`content/militaer/waffenhaltung.jfs`) schreibt `tools/soldat_posen.py` jetzt mit einer Suche: Je Waffe, Haltung und Art sucht sie über das,
-was man an einem Schützen sieht: den Rumpf nach rechts gedreht (die linke Schulter vor; liegend dreht sich der ganze Körper um die Senkrechte, die Beine
-gehen mit, die Brust höchstens 10°), vorgebeugt (liegend die Brust gehoben), den Kopf geneigt, zur Waffe gerollt und vorgeschoben (der Hals beugt
-sich, der Kopf nimmt es zurück: die Nase an die Waffe). **Gezielt** liegt die Visierlinie (`auge` zu `ziel` der Datei) durch das rechte Auge entlang
+was man an einem Schützen sieht: den Rumpf nach rechts gedreht (die linke Schulter vor; reicht die Wirbelsäule mit 45° nicht, auch das Becken,
+die Beine gehen mit; liegend dreht sich nur der ganze Körper um die Senkrechte, die Brust nicht), vorgebeugt (liegend die Brust gehoben), den Kopf
+geneigt, zur Waffe gerollt und vorgeschoben (der Hals beugt sich, der Kopf nimmt es zurück: die Nase an die Waffe). **Gezielt** liegt die Visierlinie (`auge` zu `ziel` der Datei) durch das rechte Auge entlang
 des Blicks, das Auge bis 14 cm hinter dem Augpunkt (beim Zielfernrohr bis 5 cm); die Waffe steht damit fest, und die Suche legt das Polster des
 Schafts in die Schultertasche vor dem rechten Schultergelenk auf der Weste (ein Rohr mit seiner Stütze auf die Schulter). **Gehalten** zeigt ein
 Gewehr aus der Tasche nach vorn unten und etwas nach links (liegend geradeaus, das Magazin über dem Boden), ein Rohr liegt auf der Schulter, die
@@ -4263,7 +4263,9 @@ Unterarm 150/10/15/90°, 4° Rand; der rechte Ellbogen höchstens 128° gebeugt,
 Körper, Armen und Beinen (Körper aus Ellipsoiden und Kapseln der Ruhe, am Soldaten gemessen; das Polster darf 1,5 cm in Weste und Ärmel drücken,
 die Wange 2 cm auf dem Schaft), die Arme außerhalb des Kopfs, liegend und kniend die Waffe über dem Boden. Die Gestalt jeder Waffe kommt aus
 modeltool (ihr glTF in `build/soldat_posen/NAME`, neu gebaut, wenn eine Datei der Waffen neuer ist). Die 54 Suchen laufen nebeneinander
-(`--jobs`, sechs: etwa 20 Minuten).
+(`--jobs`, sechs: etwa 15 Minuten); danach prüft das Werkzeug selbst mit modeltools Bewegungsprüfung und sucht jede Pose mit einem Befund zahmer
+noch einmal (Drehung und Beugung der Wirbelsäule, Vorschieben und Neigen des Kopfs kleiner), höchstens dreimal: Liegend knickt die Weste zwischen
+den Wirbeln schon bei 6 bis 9° ein, je nach Lage der Arme; acht liegende Posen brauchten zwei Runden.
 
 Warum so: Die Posen der Schwester legten den Kopf auf den Augpunkt des Visiers, 19 cm vor dem Polster (G95; MG5 30 cm), und schoben die Waffe zur
 Mitte, damit die linke Hand den Handschutz erreicht: Der Schaft lag am Hals, der Kopf tief darüber. Ein Schütze bringt das Auge nur auf die Linie,

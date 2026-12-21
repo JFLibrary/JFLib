@@ -87,6 +87,9 @@ if WAFFE != "" {
   model.allow(teile, "s0 handschuh hand_l", 0.03)
   model.allow(teile, ["s0 weste koerper", "s0 weste riemen_r", "s0 gurt riemen_r", "s0 tarn bluse", "s0 tarn kragen", "s0 tarn aermel_r"], 0.02)
   model.allow(teile, "s0 haut kopf", 0.025)
+  // (die Querschnitte misst die Prüfung ohne die Waffe, --param waffen=1: hier lägen ihre Teile in den Ringen um Handgelenk, Finger und
+  // Wirbel, die sie misst, und sind keine Haut)
+  model.motion_allow("*", "collapse")
 }
 assert(POSE == "" || gezeigt, "soldat.jfs: die Pose \"${POSE}\" gibt es nicht")
 S.beweglichkeit()
