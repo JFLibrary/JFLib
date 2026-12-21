@@ -1,0 +1,3 @@
+# Der Zug nimmt die Bauteile und Materialien der Stilprobe und die der Fahrzeuge (modeltool, run.rs: SHARED_FILE).
+../stilprobe
+../fahrzeuge

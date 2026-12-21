@@ -24,3 +24,8 @@ leute_magd leute/leute.jfs art=magd
 leute_alter leute/leute.jfs art=alter
 leute_junge leute/leute.jfs art=junge
 leute_maedchen leute/leute.jfs art=maedchen
+# (Geschichte) der Zug der Ankunft und der Koffer (zug/*_bau.jfs; src/bild_zug.rs)
+zug_lok zug/lok.jfs
+zug_wagen_3 zug/wagen.jfs klasse=3
+zug_wagen_2 zug/wagen.jfs klasse=2
+koffer zug/koffer.jfs

@@ -1,0 +1,323 @@
+// Der Abteilwagen (Spiel 2, Welle 5, Geschichte): ein zweiachsiger Personenwagen um 1890 mit sechs Abteilen, jedes mit einer eigenen
+// Tür an beiden Seiten, langen Trittbrettern darunter, einem gewölbten Dach mit Lüftern und Lampen.  Die dritte Klasse braun mit
+// Holzbänken, die zweite grün mit Polstern.  bauen(klasse, offen) gibt die Teile.
+//
+// Der Bezug steht in zug_masse.jfs: y = 0 die Oberkante der Schienen, +z vorn, +x links (am Bahnhof der Bahnsteig).
+//
+// Die Namen sagen dem Spiel, was sich bewegt (src/bild_zug.rs): "satz v *", "satz h *" (die Radsätze), "tuer 0 *" bis "tuer 5 *" (die Türen
+// der linken Seite von vorn gezählt; sie drehen sich um ihre vordere Kante nach außen); alles Übrige ist der Wagen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let zm = import("zug_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let M = zm.wagen
+let H = M.halb
+let K = M.kasten
+let B = M.boden
+let YF = 2.06          // die Unterkante der Fenster
+let YO = 2.78          // ihre Oberkante
+let YT = 3.12          // die Oberkante der Wand
+let TB = M.tuer[0]     // die Breite einer Tür
+let TH = M.tuer[1]     // ihre Höhe über dem Boden
+
+let FEST = ["kasten *", "rahmen *", "dach *", "bank *", "tritt *", "puffer *", "griff *", "lampe *", "schrift *", "linien"]
+model.allow(FEST, FEST)
+model.exempt(FEST, ["free_end", "hidden"])
+model.allow("fenster *", ["kasten *", "fenster *"], 0.03)
+for k in ["satz v *", "satz h *"] { model.allow(k, k) }
+model.allow("satz *", ["rahmen *"])
+for k in 0..6 {
+  model.allow("tuer ${k} *", "tuer ${k} *")
+  model.allow("tuer ${k} *", ["kasten *", "rahmen *", "linien"], 0.03)
+}
+model.exempt("tuer *", ["free_end"])
+
+fn rohr(r, pfad, n = 8) { return geom.sweep(profile.circle(r, n), pfad, false, 40) }
+fn maser_z(q, s) { return q.rotate_y(90).uv(s).rotate_y(-90) }
+fn maser_y(q, s) { return q.rotate_z(90).uv(s).rotate_z(-90) }
+
+/// die Mitte des Abteils k (0 vorn)
+fn mitte(k) { return K - 0.03 - M.abteil * (k + 0.5) }
+
+/// eine Tür in ihrer Lage an der linken Seite: Blatt mit Füllungen, Fenster mit Rahmen, Griff, Angeln; außen bei x = H
+fn _tuer(k, lack, klasse) {
+  let z = mitte(k)
+  let z0 = z - TB / 2 + 0.006
+  let z1 = z + TB / 2 - 0.006
+  let y0 = B + 0.004
+  let y1 = B + TH - 0.006
+  let x0 = H - 0.05
+  let x1 = H + 0.006
+  let bl = [geom.difference([kiste(x0, y0, z0, x1 - 0.012, y1, z1), kiste(x0 - 0.1, YF, z0 + 0.09, x1 + 0.1, YO, z1 - 0.09)])]
+  // die Leisten außen: um das Feld unten und das Fenster
+  for q in [[y0 + 0.07, YF - 0.09], [YF - 0.03, YO + 0.03]] {
+    bl.push(kiste(x1 - 0.014, q[0], z0 + 0.05, x1, q[0] + 0.035, z1 - 0.05))
+    bl.push(kiste(x1 - 0.014, q[1] - 0.035, z0 + 0.05, x1, q[1], z1 - 0.05))
+    bl.push(kiste(x1 - 0.014, q[0], z0 + 0.05, x1, q[1], z0 + 0.085))
+    bl.push(kiste(x1 - 0.014, q[0], z1 - 0.085, x1, q[1], z1 - 0.05))
+  }
+  let ra = []
+  for q in [[YF - 0.002, YF + 0.03], [YO - 0.03, YO + 0.002]] { ra.push(kiste(x0 + 0.012, q[0], z0 + 0.085, x1 - 0.018, q[1], z1 - 0.085)) }
+  for q in [[z0 + 0.085, z0 + 0.115], [z1 - 0.115, z1 - 0.085]] { ra.push(kiste(x0 + 0.012, YF, q[0], x1 - 0.018, YO, q[1])) }
+  let me = [rohr(0.011, [[x1 - 0.004, 1.78, z0 + 0.07], [x1 + 0.045, 1.78, z0 + 0.07], [x1 + 0.045, 1.78, z0 + 0.20]])]
+  me.push(geom.cylinder(0.022, 0.012, 12).rotate_z(-90).move(x1 - 0.004, 1.78, z0 + 0.07))
+  for y in [y0 + 0.25, YF - 0.15, YO + 0.12] { me.push(geom.cylinder(0.014, 0.11, 10).move(x1 - 0.002, y, z1 - 0.002)) }
+  return [
+    teil(geom.merge(bl).uv(1), lack, "tuer ${k} blatt"),
+    teil(geom.merge(ra).uv(0.6), "eiche_hell", "tuer ${k} rahmen"),
+    teil(kiste(x0 + 0.022, YF + 0.01, z0 + 0.095, x0 + 0.028, YO - 0.01, z1 - 0.095), "windschutz", "tuer ${k} glas"),
+    teil(geom.merge(me), "messing", "tuer ${k} griff"),
+    teil(_ziffer(klasse).rotate_y(90).move(H - 0.0065, 1.55, z), "gold", "tuer ${k} ziffer"),
+  ]
+}
+
+fn _seiten(t, lack) {
+  let wand = []
+  let rahmen = []
+  let glas = []
+  let innen = []
+  let linien = []
+  for s in [1, -1] {
+    let w = fn(x0, y0, z0, x1, y1, z1) { return s > 0 ? kiste(x0, y0, z0, x1, y1, z1) : kiste(-x1, y0, z0, -x0, y1, z1) }
+    // die Wand aus einem Stück, darin die Türen (an der linken Seite offen, dort sitzen die eigenen Teile) und je Abteil zwei Fenster
+    let platte = w(H - 0.05, B - 0.12, -K, H - 0.006, YT, K)
+    let loecher = []
+    for k in 0..M.abteile {
+      let z = mitte(k)
+      loecher.push(w(H - 0.2, B, z - TB / 2, H + 0.2, B + TH, z + TB / 2))
+      for q in [[z - M.abteil / 2 + 0.07, z - TB / 2 - 0.06], [z + TB / 2 + 0.06, z + M.abteil / 2 - 0.07]] {
+        loecher.push(w(H - 0.2, YF, q[0], H + 0.2, YO, q[1]))
+        for y in [[YF - 0.002, YF + 0.03], [YO - 0.03, YO + 0.002]] { rahmen.push(w(H - 0.042, y[0], q[0] - 0.004, H - 0.014, y[1], q[1] + 0.004)) }
+        for zz in [[q[0] - 0.004, q[0] + 0.026], [q[1] - 0.026, q[1] + 0.004]] { rahmen.push(w(H - 0.042, YF, zz[0], H - 0.014, YO, zz[1])) }
+        glas.push(w(H - 0.03, YF + 0.008, q[0] + 0.006, H - 0.024, YO - 0.008, q[1] - 0.006))
+      }
+      // die Leisten zwischen den Abteilen und neben den Türen
+      if k > 0 { wand.push(w(H - 0.02, B - 0.10, z + M.abteil / 2 - 0.022, H + 0.004, YT - 0.02, z + M.abteil / 2 + 0.022).bevel(0.005, 1)) }
+      for zz in [z - TB / 2 - 0.045, z + TB / 2 + 0.005] { wand.push(w(H - 0.02, B - 0.10, zz, H + 0.002, B + TH + 0.045, zz + 0.04).bevel(0.005, 1)) }
+      // je Feld eine Goldlinie unter dem Fenster
+      for q in [[z - M.abteil / 2 + 0.07, z - TB / 2 - 0.08], [z + TB / 2 + 0.08, z + M.abteil / 2 - 0.07]] {
+        for y in [B + 0.08, YF - 0.14] { linien.push(w(H - 0.008, y, q[0], H - 0.0035, y + 0.009, q[1])) }
+        for zz in [q[0], q[1] - 0.009] { linien.push(w(H - 0.008, B + 0.08, zz, H - 0.0035, YF - 0.131, zz + 0.009)) }
+      }
+    }
+    for y in [B - 0.10, YF - 0.07, YO + 0.06, YT - 0.07] {
+      // (die waagrechten Leisten zwischen den Türen)
+      for k in 0..(M.abteile + 1) {
+        let za = k == M.abteile ? -K : mitte(k) + TB / 2 + 0.045
+        let zb = k == 0 ? K : mitte(k - 1) - TB / 2 - 0.045
+        if y < B || y > B + TH - 0.05 { if k > 0 { continue } }
+        let q0 = y < B || y > B + TH - 0.05 ? -K : za
+        let q1 = y < B || y > B + TH - 0.05 ? K : zb
+        wand.push(w(H - 0.02, y, q0, H + 0.003, y + 0.04, q1).bevel(0.005, 1))
+      }
+    }
+    wand.push(geom.difference(_mit(platte, loecher)))
+    // die Trittbretter auf ihren Haltern, zwei übereinander, über die ganze Länge
+    for i in 0..2 { innen.push(w(M.tritte[i] > 0.6 ? 1.30 : 1.36, M.tritte[i] - 0.035, -K + 0.15, M.tritt_x[1] - (i == 1 ? 0.10 : 0.0), M.tritte[i], K - 0.15).bevel(0.006, 1)) }
+  }
+  t.push(teil(geom.merge(wand).uv(1), lack, "kasten wand"))
+  t.push(teil(geom.merge(rahmen).uv(0.6), "eiche_hell", "kasten rahmen"))
+  t.push(teil(geom.merge(glas), "windschutz", "fenster glas"))
+  t.push(teil(maser_z(geom.merge(innen), 1), "eiche", "tritt brett"))
+  t.push(teil(geom.merge(linien), "gold", "linien"))
+}
+
+fn _mit(a, l) {
+  let out = [a]
+  for q in l { out.push(q) }
+  return out
+}
+
+/// die Stirnwände, der Boden, die Wände zwischen den Abteilen, die Bänke, die Decke
+fn _innen(t, lack, klasse) {
+  let st = []
+  for s in [1, -1] {
+    st.push(kiste(-H + 0.006, B - 0.12, math.min(s * K, s * (K - 0.05)), H - 0.006, YT + 0.16, math.max(s * K, s * (K - 0.05))))
+    for x in [-H + 0.01, -0.46, 0.42, H - 0.05] { st.push(kiste(x, B - 0.10, math.min(s * (K - 0.01), s * (K + 0.014)), x + 0.04, YT + 0.14, math.max(s * (K - 0.01), s * (K + 0.014))).bevel(0.004, 1)) }
+    for y in [B - 0.10, YF - 0.07, YT - 0.07] { st.push(kiste(-H + 0.01, y, math.min(s * (K - 0.01), s * (K + 0.013)), H - 0.01, y + 0.04, math.max(s * (K - 0.01), s * (K + 0.013))).bevel(0.004, 1)) }
+  }
+  t.push(teil(geom.merge(st).uv(1), lack, "kasten stirn"))
+  t.push(teil(maser_z(kiste(-H + 0.03, B - 0.10, -K + 0.03, H - 0.03, B - 0.001, K - 0.03), 1), "eiche", "kasten boden"))
+  let zw = []
+  let ba = []
+  let po = []
+  for k in 0..(M.abteile + 1) {
+    let z = K - 0.03 - M.abteil * k
+    if k > 0 && k < M.abteile { zw.push(kiste(-H + 0.045, B - 0.01, z - 0.02, H - 0.045, YT - 0.03, z + 0.02)) }
+    for s in [1, -1] {
+      if (k == 0 && s > 0) || (k == M.abteile && s < 0) { continue }
+      // die Bank vor der Wand: Sitz, Lehne, Blende
+      let zz = k == M.abteile ? -K + 0.05 : z + s * 0.02
+      let q = fn(y0, a, y1, b) { return kiste(-H + 0.07, y0, math.min(zz + s * a, zz + s * b), H - 0.07, y1, math.max(zz + s * a, zz + s * b)) }
+      if klasse == 3 {
+        for i in 0..5 { ba.push(q(B + 0.44, 0.02 + i * 0.082, B + 0.47, 0.092 + i * 0.082)) }
+        for i in 0..5 { ba.push(q(B + 0.52 + i * 0.095, -0.005, B + 0.595 + i * 0.095, 0.03)) }
+      } else {
+        po.push(q(B + 0.36, 0.01, B + 0.49, 0.44).bevel(0.03, 2))
+        po.push(q(B + 0.47, 0.0, B + 1.10, 0.10).bevel(0.03, 2))
+      }
+      ba.push(q(B - 0.005, 0.36, B + 0.445, 0.385))
+      // (die Träger unter dem Sitz, von der Blende bis in die Wand)
+      for x in [-0.95, 0.0, 0.95] { ba.push(kiste(x - 0.02, B + 0.38, math.min(zz - s * 0.005, zz + s * 0.37), x + 0.02, B + 0.443, math.max(zz - s * 0.005, zz + s * 0.37))) }
+    }
+  }
+  t.push(teil(maser_y(geom.merge(zw), 1), "eiche_hell", "kasten zwischenwand"))
+  t.push(teil(geom.merge(ba).uv(0.8), "eiche_hell", "bank latten"))
+  if len(po) > 0 { t.push(teil(geom.merge(po).uv(0.4), "wagen_polster", "bank polster")) }
+  t.push(teil(kiste(-H + 0.062, YT - 0.05, -K + 0.02, H - 0.062, YT - 0.02, K - 0.02).uv(1), "bahn_hell", "dach decke"))
+}
+
+/// das Dach mit Rinnen, Lüftern und den Töpfen der Lampen
+fn _dach(t) {
+  let sp = []
+  for z in [K + 0.12, K, 0.0, -K, -K - 0.12] {
+    let p = []
+    for k in 0..15 {
+      let u = -1.0 + 2.0 * k / 14
+      p.push([(H + 0.09) * u, YT + 0.015 + (M.dach - YT - 0.03) * (1.0 - u * u * (0.75 + 0.25 * u * u)), z])
+    }
+    sp.push(p)
+  }
+  t.push(teil(cage.loft(sp, false).solidify(0.035, 8).mesh(0).uv(1), "wagen_dach", "dach haut"))
+  let bo = []
+  for s in [1, -1] {
+    // (die Bögen über den Stirnwänden)
+    let r = []
+    for k in 0..15 {
+      let u = -1.0 + 2.0 * k / 14
+      r.push([(H + 0.05) * u, YT - 0.02 + (M.dach - YT - 0.03) * (1.0 - u * u * (0.75 + 0.25 * u * u)), s * (K + 0.05)])
+    }
+    bo.push(geom.sweep(profile.rect(0.05, 0.10), r, false, 40))
+    bo.push(rohr(0.02, [[s * (H + 0.09), YT + 0.02, -K - 0.12], [s * (H + 0.09), YT + 0.02, K + 0.12]]))
+  }
+  t.push(teil(geom.merge(bo).uv(0.6), "eiche", "dach bogen"))
+  let lu = []
+  for k in 0..M.abteile {
+    lu.push(geom.lathe([[0, 0], [0.09, 0], [0.07, 0.03], [0.07, 0.10], [0.13, 0.12], [0.13, 0.15], [0.06, 0.20], [0, 0.21]], 20, 35).move(k % 2 == 0 ? 0.32 : -0.32, M.dach - 0.07, mitte(k)))
+    lu.push(geom.lathe([[0, 0], [0.075, 0], [0.075, 0.09], [0.10, 0.10], [0.04, 0.17], [0, 0.17]], 18, 35).move(k % 2 == 0 ? -0.42 : 0.42, M.dach - 0.09, mitte(k)))
+  }
+  t.push(teil(geom.merge(lu).uv(0.4), "zink", "dach luefter"))
+  // je Abteil eine Lampe unter der Decke
+  let gl = []
+  let te = []
+  for k in 0..M.abteile {
+    te.push(geom.lathe([[0, 0], [0.10, 0], [0.10, 0.02], [0.05, 0.05], [0, 0.05]], 18, 35).rotate_x(180).move(0, YT - 0.045, mitte(k)))
+    gl.push(geom.sphere(0.07, 14).move(0, YT - 0.225, mitte(k)))
+  }
+  t.push(teil(geom.merge(te), "messing", "lampe teller"))
+  t.push(teil(geom.merge(gl), "gluehstrumpf", "lampe kugel"))
+}
+
+/// das Untergestell: Langträger, Achshalter mit Federn, Sprengwerk, Puffer, Halter der Tritte, Griffe an den Türen, Schlusslaterne
+fn _gestell(t) {
+  let ei = []
+  let R = M.rad
+  for s in [1, -1] {
+    ei.push(kiste(s * 0.98 - 0.04, B - 0.32, -K, s * 0.98 + 0.04, B - 0.09, K))
+    for z in M.achsen {
+      // der Achshalter: ein Blech mit zwei Schenkeln, das Lager, die Blattfeder unter dem Träger
+      for d in [-0.17, 0.17] { ei.push(kiste(s * 0.98 - 0.015, 0.22, z + d - 0.045, s * 0.98 + 0.015, B - 0.20, z + d + 0.045)) }
+      ei.push(kiste(s * 0.98 - 0.012, 0.22, z - 0.21, s * 0.98 + 0.012, 0.26, z + 0.21))
+      ei.push(geom.box(0.17, 0.24, 0.24).bevel(0.03, 2).move(s * 1.03, R - 0.12, z))
+      for l in 0..5 {
+        let w = 0.72 - l * 0.13
+        let y = R + 0.14 + 0.014 * (4 - l)
+        let bg = 0.11 * (w / 0.72) * (w / 0.72)
+        ei.push(geom.sweep(profile.rect(0.08, 0.013), [[s * 1.03, y + bg, z - w], [s * 1.03, y + 0.25 * bg, z - w / 2], [s * 1.03, y, z], [s * 1.03, y + 0.25 * bg, z + w / 2], [s * 1.03, y + bg, z + w]], false, 40))
+      }
+      ei.push(kiste(s * 1.03 - 0.05, R + 0.10, z - 0.05, s * 1.03 + 0.05, R + 0.23, z + 0.05))
+      for d in [-0.70, 0.70] { ei.push(kiste(s * 1.03 - 0.035, R + 0.20, z + d - 0.03, s * 1.03 + 0.035, B - 0.12, z + d + 0.03)) }
+      // die Bremsklötze
+      for d in [-1, 1] {
+        ei.push(kiste(s * 0.76 - 0.04, R - 0.14, z + d * (R + 0.085) - 0.03, s * 0.76 + 0.04, R + 0.14, z + d * (R + 0.085) + 0.03).bevel(0.01, 1))
+        ei.push(kiste(s * 0.76 - 0.012, R + 0.08, z + d * (R + 0.085) - 0.012, s * 0.76 + 0.012, B - 0.09, z + d * (R + 0.085) + 0.012))
+      }
+    }
+    // das Sprengwerk zwischen den Achsen
+    ei.push(rohr(0.02, [[s * 0.98, B - 0.30, 2.0], [s * 0.98, 0.52, 0.9], [s * 0.98, 0.52, -0.9], [s * 0.98, B - 0.30, -2.0]]))
+    for z in [0.9, -0.9] { ei.push(kiste(s * 0.98 - 0.02, 0.51, z - 0.025, s * 0.98 + 0.02, B - 0.30, z + 0.025)) }
+    // die Halter der Trittbretter
+    let z = -K + 0.45
+    while z < K - 0.2 {
+      if math.abs(math.abs(z) - 3.05) > 0.30 || true {
+        ei.push(kiste(math.min(s * 0.98, s * (M.tritt_x[1] - 0.12)), M.tritte[1] - 0.07, z - 0.02, math.max(s * 0.98, s * (M.tritt_x[1] - 0.12)), M.tritte[1] - 0.03, z + 0.02))
+        ei.push(kiste(s * 1.36 - 0.02, M.tritte[0] - 0.06, z - 0.02, s * 1.36 + 0.02, M.tritte[1] - 0.03, z + 0.02))
+        ei.push(kiste(math.min(s * 1.34, s * (M.tritt_x[1] - 0.02)), M.tritte[0] - 0.07, z - 0.02, math.max(s * 1.34, s * (M.tritt_x[1] - 0.02)), M.tritte[0] - 0.03, z + 0.02))
+      }
+      z += 1.15
+    }
+  }
+  for z in [-K + 0.04, -1.4, 1.4, K - 0.04] { ei.push(kiste(-1.0, B - 0.30, z - 0.04, 1.0, B - 0.11, z + 0.04)) }
+  // der Kasten der Batterie und der Luftkessel unter dem Boden
+  ei.push(kiste(-0.45, 0.62, -0.7, 0.35, B - 0.10, 0.1).bevel(0.02, 1))
+  ei.push(geom.cylinder(0.17, 1.1, 20).rotate_x(90).move(-0.2, 0.80, 0.4))
+  for z in [0.6, 1.3] { ei.push(kiste(-0.38, 0.78, z - 0.02, -0.02, B - 0.09, z + 0.02)) }
+  t.push(teil(geom.merge(ei).uv(0.6), "eisen", "rahmen eisen"))
+  // die Pufferbohlen, die Puffer, die Kupplung
+  let pu = []
+  for s in [1, -1] {
+    pu.push(kiste(-1.28, zm.puffer_hoch - 0.16, math.min(s * (K - 0.02), s * (K + 0.08)), 1.28, zm.puffer_hoch + 0.14, math.max(s * (K - 0.02), s * (K + 0.08))).bevel(0.01, 1))
+    let l = M.puffer - K - 0.06
+    for x in [zm.puffer_x, -zm.puffer_x] {
+      let p = geom.lathe([[0, 0], [0.13, 0], [0.13, 0.03], [0.095, 0.05], [0.08, 0.26], [0.05, 0.27], [0.05, l - 0.05], [0.19, l - 0.045], [0.19, l - 0.015], [0.12, l], [0, l]], 24, 35).rotate_x(s > 0 ? 90 : -90)
+      pu.push(p.move(x, zm.puffer_hoch, s * (K + 0.06)))
+    }
+    pu.push(kiste(-0.025, zm.puffer_hoch - 0.05, math.min(s * (K + 0.06), s * (K + 0.30)), 0.025, zm.puffer_hoch + 0.05, math.max(s * (K + 0.06), s * (K + 0.30))))
+  }
+  t.push(teil(geom.merge(pu).uv(0.5), "eisen", "puffer eisen"))
+  // die Griffstangen neben den Türen
+  let gr = []
+  for s in [1, -1] { for k in 0..M.abteile {
+    let z = mitte(k) - TB / 2 - 0.028
+    gr.push(rohr(0.012, [[s * (H - 0.01), 1.55, z], [s * (H + 0.055), 1.55, z], [s * (H + 0.055), 2.35, z], [s * (H - 0.01), 2.35, z]]))
+  } }
+  t.push(teil(geom.merge(gr), "messing", "griff stangen"))
+  // die Radsätze
+  let innen = zm.spur / 2
+  let kranz = geom.lathe([[R - 0.08, -0.035], [R + 0.025, -0.035], [R + 0.028, -0.02], [R + 0.004, 0.0], [R, 0.02], [R - 0.004, 0.10], [R - 0.08, 0.10], [R - 0.08, -0.035]], 40, 30)
+  let sp = geom.sweep(profile.ellipse(0.045, 0.024, 8), [[0.08, 0.035, 0], [R - 0.06, 0.035, 0]], false, 40)
+  let nabe = geom.lathe([[0, -0.04], [0.11, -0.04], [0.11, 0.11], [0.08, 0.12], [0, 0.12]], 22, 35)
+  let rad = geom.merge(kranz, sp.radial(10), nabe).rotate_z(-90)
+  for q in [["v", M.achsen[0]], ["h", M.achsen[1]]] {
+    let satz = [geom.cylinder(0.06, 2.0, 14).rotate_z(90).move(1.0, R, q[1]), rad.move(innen, R, q[1]), rad.rotate_y(180).move(-innen, R, q[1])]
+    t.push(teil(geom.merge(satz).uv(0.5), "eisen", "satz ${q[0]} raeder"))
+  }
+}
+
+/// die Ziffer der Klasse, ihre Mitte über x = 0
+fn _ziffer(klasse) {
+  let g = geom.text(klasse == 3 ? "III" : "II", "DejaVu Serif Bold", 0.17, 0.004, {tracking: 40})
+  let b = g.m.bounds()
+  return g.m.move(-(b.min.x + b.max.x) / 2, 0, 0)
+}
+
+/// die Teile; offen: die Tür des vierten Abteils steht 80 Grad offen (für ein Bild)
+fn bauen(klasse, offen = false) {
+  let lack = klasse == 3 ? "wagen_braun" : "wagen_gruen"
+  let t = []
+  _seiten(t, lack)
+  _innen(t, lack, klasse)
+  _dach(t)
+  _gestell(t)
+  // die Türen: links eigene Teile, rechts dieselben fest im Kasten
+  for k in 0..M.abteile {
+    let q = _tuer(k, lack, klasse)
+    for p in q {
+      let m = p.m
+      if offen && k == 3 {
+        let hz = mitte(k) + TB / 2
+        m = m.move(-H, 0, -hz).rotate_y(-80).move(H, 0, hz)
+      }
+      t.push(teil(m, p.mat, p.name))
+    }
+    let namen = {"wagen_braun": "wand", "wagen_gruen": "wand", "eiche_hell": "rahmen", "messing": "beschlag", "gold": "ziffer"}
+    for p in q {
+      let z = mitte(k)
+      let m = p.m.move(0, 0, -z).rotate_y(180).move(0, 0, z)
+      t.push(teil(m, p.mat, p.mat == "windschutz" ? "fenster tuer" : "kasten ${namen[p.mat]}"))
+    }
+  }
+  return t
+}
