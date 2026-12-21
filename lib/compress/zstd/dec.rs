@@ -8,7 +8,7 @@
 
 use alloc::vec::Vec;
 
-use super::bits::BackReader;
+use super::bits::Rev;
 use super::dict::Dictionary;
 use super::fse::{self, DTable};
 use super::huf;
@@ -273,8 +273,10 @@ fn literals(st: &mut State, src: &[u8]) -> Option<usize> {
         data = &data[used..];
     }
     let t = st.huf.as_ref()?;
+    // ((L2, P5) into the literals' buffer at their size, the four streams side by side)
+    st.lits.resize(regen, 0);
     if streams == 1 {
-        if !huf::decode(t, data, &mut st.lits, regen) {
+        if !huf::decode_into(t, data, &mut st.lits) {
             return None;
         }
     } else {
@@ -287,13 +289,10 @@ fn literals(st: &mut State, src: &[u8]) -> Option<usize> {
         let rest = data.len() - 6;
         let s4 = rest.checked_sub(s1 + s2 + s3)?;
         let seg = regen.div_ceil(4);
-        let last = regen.checked_sub(3 * seg)?;
-        let mut at = 6;
-        for (k, sz) in [s1, s2, s3, s4].into_iter().enumerate() {
-            if !huf::decode(t, &data[at..at + sz], &mut st.lits, if k < 3 { seg } else { last }) {
-                return None;
-            }
-            at += sz;
+        regen.checked_sub(3 * seg)?;
+        let (a, b, c) = (6 + s1, 6 + s1 + s2, 6 + s1 + s2 + s3);
+        if !huf::decode4_into(t, [&data[6..a], &data[a..b], &data[b..c], &data[c..c + s4]], &mut st.lits, seg) {
+            return None;
         }
     }
     Some(hs + csize)
@@ -357,18 +356,98 @@ pub(super) fn block(st: &mut State, src: &[u8], out: &mut Vec<u8>, start: usize,
     p += table((modes >> 4) & 3, src.get(p..)?, &mut st.of, &OF_DEFAULT, OF_DEFAULT_LOG, OF_MAX, OF_LOG_MAX)?;
     p += table((modes >> 2) & 3, src.get(p..)?, &mut st.ml, &ML_DEFAULT, ML_DEFAULT_LOG, ML_MAX, ML_LOG_MAX)?;
     let (llt, oft, mlt) = (st.ll.as_ref()?, st.of.as_ref()?, st.ml.as_ref()?);
-    let mut r = BackReader::new(src.get(p..)?)?;
+    let mut r = Rev::new(src.get(p..)?)?;
+    // ((L2, P5) the block's output written in place: out grows ahead of what comes by 32 bytes, literals and matches copied in
+    // pieces of 16 bytes (copy_match; a shorter period first one by one): the pieces may reach past the end, what lies there is
+    // written again or cut off; out cut to what was made at the end, also when the block is refused)
+    let base = out.len();
+    let nl = lits.len();
+    let mut lits = lits;
+    lits.resize(nl + 16, 0);
+    let made = sequences(&mut r, [llt, oft, mlt], nseq, &mut st.rep, &lits, nl, out, start, limit, window, prefix);
+    lits.truncate(nl);
+    st.lits = lits;
+    match made {
+        Some(o) => {
+            out.truncate(o);
+            Some(())
+        }
+        None => {
+            out.truncate(base);
+            None
+        }
+    }
+}
+
+/// 16 bytes of `b` from `from` to `to` (to >= from + 16 or the other way round)
+#[inline(always)]
+fn copy16(b: &mut [u8], from: usize, to: usize) {
+    let mut t = [0u8; 16];
+    t.copy_from_slice(&b[from..from + 16]);
+    b[to..to + 16].copy_from_slice(&t);
+}
+
+/// `n` bytes from `from` to `to` in b (from < to; where they overlap the source repeats with the period to - from); b has 16
+/// bytes after to + n.  (L2, P5) Also the LZ4 block decoder's
+#[inline(always)]
+pub(crate) fn copy_match(b: &mut [u8], from: usize, to: usize, n: usize) {
+    let d = to - from;
+    if d >= 16 {
+        let mut k = 0;
+        while k < n {
+            copy16(b, from + k, to + k);
+            k += 16;
+        }
+    } else {
+        // (a shorter period: its first bytes one by one up to a multiple of it of at least 16, then pieces of 16 from that far back)
+        let p = d * 16usize.div_ceil(d.max(1));
+        let first = n.min(p);
+        for k in 0..first {
+            b[to + k] = b[from + k];
+        }
+        let mut k = first;
+        while k < n {
+            copy16(b, to + k - p, to + k);
+            k += 16;
+        }
+    }
+}
+
+/// the sequences of a block appended to out, the literals `lits[..nl]` (16 bytes more behind them) -> the output's length (out
+/// may be longer: cut it; None: refused)
+#[allow(clippy::too_many_arguments)]
+fn sequences(r: &mut Rev, tables: [&DTable; 3], nseq: usize, rep_io: &mut [u64; 3], lits: &[u8], nl: usize, out: &mut Vec<u8>, start: usize, limit: usize, window: usize,
+             prefix: &[u8]) -> Option<usize> {
+    let [llt, oft, mlt] = tables;
+    let (lt, ot, mt) = (&llt.t[..], &oft.t[..], &mlt.t[..]);
+    r.refill();
     let mut sll = r.read(llt.log) as usize;
     let mut sof = r.read(oft.log) as usize;
     let mut sml = r.read(mlt.log) as usize;
     let mut lp = 0usize;
-    let mut rep = st.rep;
+    let mut o = out.len();
+    let mut rep = *rep_io;
+    // (what out holds ahead: grown when a sequence would come within 32 bytes of its end)
+    let ahead = (o + 2 * nl + 4096).min(limit) + 32;
+    if out.len() < ahead {
+        out.resize(ahead, 0);
+    }
     for i in 0..nseq {
-        let (el, eo, em) = (llt.t[sll], oft.t[sof], mlt.t[sml]);
+        let (el, eo, em) = (lt[sll], ot[sof], mt[sml]);
         let ofc = eo.sym as u32;
+        let (mlb, llb) = (ML_BITS[em.sym as usize] as u32, LL_BITS[el.sym as usize] as u32);
+        // (a refill leaves at least 57 bits: the offset's (up to 31), the lengths' (16 each) and the next states' (26) need a
+        // second one only when they come to more; as zstd's own decoder)
+        r.refill();
         let ov = (1u64 << ofc) + r.read(ofc);
-        let ml = ML_BASE[em.sym as usize] as usize + r.read(ML_BITS[em.sym as usize] as u32) as usize;
-        let ll = LL_BASE[el.sym as usize] as usize + r.read(LL_BITS[el.sym as usize] as u32) as usize;
+        if ofc > 25 {
+            r.refill();
+        }
+        let ml = ML_BASE[em.sym as usize] as usize + r.read(mlb) as usize;
+        let ll = LL_BASE[el.sym as usize] as usize + r.read(llb) as usize;
+        if ofc + mlb + llb > 31 {
+            r.refill();
+        }
         let off = if ov > 3 {
             let o = ov - 3;
             rep = [o, rep[0], rep[1]];
@@ -397,14 +476,23 @@ pub(super) fn block(st: &mut State, src: &[u8], out: &mut Vec<u8>, start: usize,
             sof = eo.base as usize + r.read(eo.nb as u32) as usize;
         }
         // literals, then the match (it may overlap its own output)
-        if ll > lits.len() - lp || ll + ml > limit - out.len() {
+        if ll > nl - lp || ll + ml > limit - o {
             return None;
         }
-        out.extend_from_slice(&lits[lp..lp + ll]);
+        if o + ll + ml + 32 > out.len() {
+            let n = (2 * out.len()).max(o + ll + ml).min(limit) + 32;
+            out.resize(n, 0);
+        }
+        if ll <= 16 {
+            out[o..o + 16].copy_from_slice(&lits[lp..lp + 16]);
+        } else {
+            out[o..o + ll].copy_from_slice(&lits[lp..lp + ll]);
+        }
         lp += ll;
+        o += ll;
         let off = off as usize;
-        let have = out.len() - start;
-        if off > have + prefix.len() || off > window {
+        let have = o - start;
+        if off == 0 || off > have + prefix.len() || off > window {
             return None;
         }
         let mut rem = ml;
@@ -412,24 +500,23 @@ pub(super) fn block(st: &mut State, src: &[u8], out: &mut Vec<u8>, start: usize,
             // the match starts in the prefix; what is left of it goes on at the frame's first byte
             let at = prefix.len() - (off - have);
             let k = rem.min(prefix.len() - at);
-            out.extend_from_slice(&prefix[at..at + k]);
+            out[o..o + k].copy_from_slice(&prefix[at..at + k]);
+            o += k;
             rem -= k;
             start
         } else {
-            out.len() - off
+            o - off
         };
-        // (it may overlap its own output: then it repeats)
-        while rem > 0 {
-            let k = rem.min(out.len() - from);
-            out.extend_from_within(from..from + k);
-            rem -= k;
-        }
+        copy_match(out, from, o, rem);
+        o += rem;
     }
-    if r.pos() != 0 || lits.len() - lp > limit - out.len() {
+    if r.left() != 0 || nl - lp > limit - o {
         return None;
     }
-    out.extend_from_slice(&lits[lp..]);
-    st.rep = rep;
-    st.lits = lits;
-    Some(())
+    if o + (nl - lp) > out.len() {
+        out.resize(o + (nl - lp), 0);
+    }
+    out[o..o + nl - lp].copy_from_slice(&lits[lp..nl]);
+    *rep_io = rep;
+    Some(o + nl - lp)
 }

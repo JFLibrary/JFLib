@@ -495,6 +495,9 @@ pub fn zstd_args(op: &str, rest: &[alloc::string::String]) -> i32 {
             _ => 1,
         };
     }
+    if op == "bench" {
+        return bench(rest);
+    }
     let (Some(input), Some(output)) = (rest.first(), rest.get(1)) else { return 2 };
     let Some(data) = plat::read_file(input) else { return 2 };
     let out = match op {
@@ -518,6 +521,49 @@ pub fn zstd_args(op: &str, rest: &[alloc::string::String]) -> i32 {
         Some(o) if plat::write_file(output, &o) => 0,
         _ => 1,
     }
+}
+
+/// (engine wave L2, P5) --zstd bench LEVEL FILE..: each file packed with zstd at LEVEL and as one LZ4 block, then unpacked
+/// again and again on this thread: the best of the rounds as MB/s of output, each decoder's output checked against the file;
+/// the files' sum at the end ("zstd bench total: N MB, zstd X MB/s, lz4 Y MB/s").  Exit code 1 when an output differs
+pub fn bench(rest: &[alloc::string::String]) -> i32 {
+    let Some(level) = rest.first().and_then(|l| l.parse::<i32>().ok()) else { return 2 };
+    let (mut total, mut tz, mut tl, mut bad) = (0u64, 0f64, 0f64, 0);
+    for f in &rest[1..] {
+        let Some(data) = plat::read_file(f) else {
+            plat::write_stdout(alloc::format!("{f}: not read\n").as_bytes());
+            return 2;
+        };
+        let z = zstd::compress(&data, level);
+        let l = lz4::compress(&data);
+        // (rounds: enough for about a quarter of a second per decoder, at least 3)
+        let best = |f: &dyn Fn() -> Option<Vec<u8>>| -> (f64, bool) {
+            let t0 = plat::time_us();
+            let ok = f().as_deref() == Some(&data[..]);
+            let once = (plat::time_us() - t0).max(1) as f64;
+            let rounds = ((250_000.0 / once) as usize).clamp(3, 200);
+            let mut b = once;
+            for _ in 0..rounds {
+                let t0 = plat::time_us();
+                let o = f();
+                b = b.min((plat::time_us() - t0).max(1) as f64);
+                core::hint::black_box(o);
+            }
+            (b, ok)
+        };
+        let (bz, okz) = best(&|| zstd::decompress(&z, data.len()));
+        let (bl, okl) = best(&|| lz4::decompress(&l, data.len()));
+        bad += (!okz) as i32 + (!okl) as i32;
+        let mb = data.len() as f64 / 1e6;
+        plat::write_stdout(alloc::format!("{f}: {mb:.2} MB, zstd {:.1} % {:.0} MB/s{}, lz4 {:.1} % {:.0} MB/s{}\n", z.len() as f64 * 100.0 / data.len().max(1) as f64, mb / (bz / 1e6), if okz { "" } else { " FALSCH" },
+                                   l.len() as f64 * 100.0 / data.len().max(1) as f64, mb / (bl / 1e6), if okl { "" } else { " FALSCH" }).as_bytes());
+        total += data.len() as u64;
+        tz += bz;
+        tl += bl;
+    }
+    let mb = total as f64 / 1e6;
+    plat::write_stdout(alloc::format!("zstd bench total: {mb:.1} MB, zstd {:.0} MB/s, lz4 {:.0} MB/s\n", mb / (tz / 1e6).max(1e-9), mb / (tl / 1e6).max(1e-9)).as_bytes());
+    (bad > 0) as i32
 }
 
 /// --lz4 c|d IN OUT: frame-compress or -decompress a file (for tools/lz4_check.py)
