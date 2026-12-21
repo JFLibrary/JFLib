@@ -743,6 +743,14 @@ impl Art {
         }
     }
 
+    /// a transport plane: its hold
+    pub fn laderaum(self) -> Option<&'static crate::fracht::Laderaum> {
+        match self {
+            Self::A400M => Some(&crate::fracht::A400M),
+            _ => None,
+        }
+    }
+
     pub fn werte(self) -> Werte {
         TAFEL[self.nr()].werte
     }

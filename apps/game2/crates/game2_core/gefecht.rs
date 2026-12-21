@@ -1164,7 +1164,7 @@ impl Gefecht {
         }
         self.mannschaften(sim);
         for p in &mut self.panzer {
-            if p.bau.art == Art::A400M { p.frachtboden(sim); }
+            p.frachtboden(sim);
         }
     }
 }

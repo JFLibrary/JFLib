@@ -712,8 +712,8 @@ impl Spiel {
     /// what the camera turns about while it drives
     pub fn panzer_drehpunkt(&self) -> Vec3 {
         let (p, h) = self.panzer().map_or((self.figur.position, kamera::PANZER_DREHPUNKT), |p| (p.lage(&self.sim).pos, if p.flug.is_some() { kamera::LUFT_DREHPUNKT } else { kamera::PANZER_DREHPUNKT }));
-        let laden = self.gefecht.as_ref().is_some_and(|g| g.im_laderaum(&self.sim));
-        p + Vec3::new(0.0, if laden { 2.85 } else { h }, 0.0)
+        let laden = self.gefecht.as_ref().and_then(|g| g.blick_im_laderaum(&self.sim));
+        p + Vec3::new(0.0, laden.unwrap_or(h), 0.0)
     }
 
     /// the player's seat in it (None: not in it)
