@@ -463,8 +463,13 @@ pub struct Stats {
     pub triangles_up: u64,
     /// (before wave 5, S31) the bytes of meshes the CPU let go so far (CellScene::release_meshes)
     pub freigegeben: u64,
-    /// (L1, im_bild.rs) the last frame's render3d prepare (µs)
+    /// (L1, im_bild.rs) the last frame's render3d prepare (µs); (L2) without the wait for the GPU's frame of the same slot before it, which
+    /// is r3d_warten_us
     pub r3d_us: u64,
+    pub r3d_warten_us: u64,
+    /// (L2) render3d's prepare by part (Scene::cpu_parts, with im_bild.rs's detail on: µs), the first r3d_n of them
+    pub r3d_teile: [(&'static str, u64); 12],
+    pub r3d_n: usize,
 }
 
 /// (L1, a prototype) game2 --kaskaden-takt A,B,C,D: cascade k drawn every k-th number's frame, between it keeps its map (render3d's
@@ -1524,9 +1529,16 @@ impl Szene {
         if let Some(m) = g.munster.as_mut() {
             m.boden(&mut g.s)?;
         }
+        // ((L2) the wait for the GPU apart: prepare's own work is what the CPU spends)
         let t = plat::time_us();
+        g.s.wait_slot()?;
+        let t1 = plat::time_us();
         g.s.prepare(&mut g.r)?;
-        self.stats.r3d_us = plat::time_us() - t;
+        self.stats.r3d_warten_us = t1 - t;
+        self.stats.r3d_us = plat::time_us() - t1;
+        let teile = g.s.cpu_parts();
+        self.stats.r3d_n = teile.len().min(self.stats.r3d_teile.len());
+        self.stats.r3d_teile[..self.stats.r3d_n].copy_from_slice(&teile[..self.stats.r3d_n]);
         self.stats.frames += 1;
         Ok(())
     }

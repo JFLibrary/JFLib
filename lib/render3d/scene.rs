@@ -736,6 +736,9 @@ pub struct Scene {
     pub(crate) temporal: crate::temporal::SceneTemporal,
     /// (L1) the finer marks of the passes and the views' draw records (set_pass_detail; detail.rs)
     pub(crate) detail: crate::detail::SceneDetail,
+    /// (L2) the CPU's prepare by part (set_cpu_clock, cpu_parts): the app's clock, the last prepare's parts
+    cpu_clock: Option<fn() -> u64>,
+    cpu_parts: Vec<(&'static str, u64)>,
     /// (L1 prototype) cascade k is drawn every cascade_every[k]-th frame; between, it keeps its map and the cascade it was drawn
     /// for (cascade_held, with the sun of then); the cascades this frame does not draw
     cascade_every: [u32; CASCADES_MAX],
@@ -967,6 +970,8 @@ impl Scene {
             frames,
             ts: None,
             detail: Default::default(),
+            cpu_clock: None,
+            cpu_parts: Vec::new(),
             cascade_every: [1; CASCADES_MAX],
             cascade_held: [None; CASCADES_MAX],
             cascade_skip: [false; CASCADES_MAX],
@@ -1709,6 +1714,30 @@ impl Scene {
     /// frames still in flight after collect_stats)
     pub fn take_pass_detail(&mut self) -> Vec<crate::detail::PassDetail> {
         self.detail.take()
+    }
+
+    /// (L2) prepare's CPU time by part, measured with `clock` (microseconds; the crate has no clock of its own); None (the default):
+    /// not measured
+    pub fn set_cpu_clock(&mut self, clock: Option<fn() -> u64>) {
+        self.cpu_clock = clock;
+        self.cpu_parts.clear();
+    }
+
+    /// (L2) the last prepare's CPU time by part (set_cpu_clock), in its order: warten (the wait for this slot's frame before), listen
+    /// (detail levels, lists, their records), haut (the posed figures' joints and spheres), fern (the far shadows' casters), hoch (the
+    /// changed instances' rows or all of them), licht (lights, cascades, the look's blocks), zeit (the anti-aliasing over time, smoke),
+    /// sichten (the views' blocks, air, particles, the far shadows' maps), gelaende, pflanzen; microseconds
+    pub fn cpu_parts(&self) -> &[(&'static str, u64)] {
+        &self.cpu_parts
+    }
+
+    /// (L2) a part of prepare ends (set_cpu_clock)
+    fn cpu_lap(&mut self, at: &mut u64, name: &'static str) {
+        if let Some(c) = self.cpu_clock {
+            let now = c();
+            self.cpu_parts.push((name, now.saturating_sub(*at)));
+            *at = now;
+        }
     }
 
     /// what the last prepare sent
@@ -2546,7 +2575,10 @@ impl Scene {
         }
         // (G7f) an orthographic camera's values
         self.camera.check()?;
+        self.cpu_parts.clear();
+        let mut lap = self.cpu_clock.map_or(0, |c| c());
         self.wait_slot()?;
+        self.cpu_lap(&mut lap, "warten");
         self.seen_removals = r.removals;
         // (G5d) new detail levels: new spheres of their meshes' instances ((GAME2 before wave 5, S32) the lists' tables, and the
         // draw records of a new mesh in an old slot: fit_lists)
@@ -2611,16 +2643,20 @@ impl Scene {
                 self.detail.prepare(&self.dev, slot, self.frames.len(), self.list_cap, self.lists.len(), imp, c)?;
             }
         }
+        self.cpu_lap(&mut lap, "listen");
         // (GAME2 wave 2a) the spheres of posed instances, the skinning pass's jobs and palettes (skin.rs)
         self.prepare_skin(r, slot)?;
+        self.cpu_lap(&mut lap, "haut");
         // (GAME2 engine wave 1) what casts far shadows and came, went or moved
         self.far_changes(r);
+        self.cpu_lap(&mut lap, "fern");
         let k = self.dirty.len();
         if self.full_dirty || (k > 4096 && k * 8 > self.slots.len()) {
             self.upload_all(r)?;
         } else {
             self.upload_changes(r, slot)?;
         }
+        self.cpu_lap(&mut lap, "hoch");
         let s = &self.sun;
         let d = math::norm(s.direction);
         let tm = if self.tonemap == Tonemap::Neutral { 1.0 } else { 0.0 };
@@ -2711,6 +2747,7 @@ impl Scene {
         if let Some(t) = &mut self.terrain {
             t.look = self.look.variant;
         }
+        self.cpu_lap(&mut lap, "licht");
         // (GAME2 wave 5) the anti-aliasing over time: this frame's shift, what moved since the last one
         let size = r.depth.as_ref().map_or((0, 0), |d| (d.width(), d.height()));
         let shift = self.shift(size);
@@ -2731,6 +2768,7 @@ impl Scene {
                 self.upload.bytes += p.prepare(r, slot, &fr)?;
             }
         }
+        self.cpu_lap(&mut lap, "zeit");
         let f = &self.frames[slot];
         // (G5d) the cascades take the camera's detail levels; (G7f) with a viewmodel the world's depth takes 0 ..= 0.5
         let mut view = self.camera.view_block(self.origin, depth);
@@ -2830,6 +2868,7 @@ impl Scene {
         if self.look.variant.is_some() {
             self.frames[slot].stage.write(crate::far_shadow::FAR_AT + crate::CASCADE_VIEW_BYTES, &block)?;
         }
+        self.cpu_lap(&mut lap, "sichten");
         // (GAME2 wave 1c) the terrain: its pipelines, its groups, its uniform block and every view's patches (the frustum of
         // the camera and of each cascade, relative to the origin)
         if self.terrain.is_some() {
@@ -2852,6 +2891,7 @@ impl Scene {
                 t.prepare(r, slot, self.camera.eye, self.origin, &planes, above.as_ref().map(planes_of).as_ref())?;
             }
         }
+        self.cpu_lap(&mut lap, "gelaende");
         // (GAME2 engine wave 1) the plants: the squares of land the camera and the first cascades see, their block
         if let Some(mut p) = self.plants.take() {
             let planes_of = |b: &[f32; 60]| core::array::from_fn(|k| [b[16 + 4 * k], b[17 + 4 * k], b[18 + 4 * k], b[19 + 4 * k]]);
@@ -2876,6 +2916,7 @@ impl Scene {
             self.plants = Some(p);
             drawn?;
         }
+        self.cpu_lap(&mut lap, "pflanzen");
         self.upload.bytes += crate::VIEW_BYTES * (1 + self.cascade_info.len() as u64) + crate::LIGHTS_BYTES;
         if self.casters_on() {
             self.upload.bytes += (crate::CASCADE_VIEW_BYTES - crate::VIEW_BYTES) * self.cascade_info.len() as u64;
@@ -3005,11 +3046,6 @@ impl Scene {
     /// the frames that went out
     pub(crate) fn frame_number(&self) -> u64 {
         self.frame
-    }
-
-    /// the live slots of posed meshes (prepare_skin's)
-    pub(crate) fn posed_slots(&self) -> Vec<u32> {
-        self.skin.posed_slots().to_vec()
     }
 
     /// a live instance of the world that writes depth: its transform, mesh, sphere and the scale of its detail levels

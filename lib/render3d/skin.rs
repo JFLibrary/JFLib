@@ -224,11 +224,20 @@ fn sphere_through(m: &[f32; 12], c: [f64; 3], r: f64) -> ([f64; 3], f64, f64) {
     (center, r * stretch, size)
 }
 
+/// (L2) the joints' spheres posed_sphere keeps on the stack
+const POSED_FEW: usize = 64;
+
 /// the sphere around the joints' spheres through their matrices (None: no joint moves a vertex), widened by what f32's
 /// rounding in the skinning pass can cost
 fn posed_sphere(spheres: &[JointSphere], joints: &[[f32; 12]]) -> Option<([f64; 3], f64)> {
     let (mut lo, mut hi) = ([f64::MAX; 3], [f64::MIN; 3]);
-    let mut moved = Vec::with_capacity(spheres.len());
+    // ((L2) a figure's spheres on the stack: prepare took a heap allocation per posed instance and frame)
+    let mut few = [([0.0f64; 3], 0.0f64); POSED_FEW];
+    let mut many = Vec::new();
+    if spheres.len() > POSED_FEW {
+        many.reserve(spheres.len());
+    }
+    let mut n = 0;
     let mut size = 0.0f64;
     for s in spheres {
         let m = joints.get(s.joint as usize)?;
@@ -238,11 +247,17 @@ fn posed_sphere(spheres: &[JointSphere], joints: &[[f32; 12]]) -> Option<([f64; 
             hi[k] = hi[k].max(c[k] + r);
         }
         size = size.max(big);
-        moved.push((c, r));
+        if spheres.len() > POSED_FEW {
+            many.push((c, r));
+        } else {
+            few[n] = (c, r);
+        }
+        n += 1;
     }
-    if moved.is_empty() {
+    if n == 0 {
         return None;
     }
+    let moved = if spheres.len() > POSED_FEW { &many[..] } else { &few[..n] };
     let center = [0.5 * (lo[0] + hi[0]), 0.5 * (lo[1] + hi[1]), 0.5 * (lo[2] + hi[2])];
     let radius = moved.iter().fold(0.0f64, |a, &(c, r)| a.max(math::len(math::sub(c, center)) + r));
     // (a blend of four matrices and a dot product in f32: a few units of 6e-8 of the numbers involved; 1e-5 of them)

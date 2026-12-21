@@ -655,6 +655,20 @@ fn fs_look_impostor(f: ImpOut) -> @location(0) vec4f {
     return look_out(look_shade(f.material, m, vec4f(i.albedo.xyz, 1.0), i.normal, vec2f(0.0), f.world, vec2f(0.0), vec2f(0.0), px, py, false, f.position.xy));
 }
 
+// (L2) an impostor's coverage alone, as fs_look_impostor and fs_look_split_impostor decide it (the frames' albedo, its alpha, the
+// cross-fade's pattern), without the normals and the light: a pass of these writes the impostors' depth, and the lit pass after it
+// (depth equal, not written) shades each pixel once instead of every impostor drawn over it (look.rs Pipes::impostor_cover)
+@fragment
+fn fs_look_impostor_cover(f: ImpOut) {
+    let q = impostor_q(f);
+    let dqx = dpdxFine(q);
+    let dqy = dpdyFine(q);
+    let i = impostor_sample(f, q, dqx * look.sun_h.w, dqy * look.sun_h.w, false, false);
+    if i.albedo.w < 0.5 || look_faded(f.fade, f.position.xy) {
+        discard;
+    }
+}
+
 @fragment
 fn fs_look_split_impostor(f: ImpOut) -> LookSplit {
     let q = impostor_q(f);

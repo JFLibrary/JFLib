@@ -1134,7 +1134,9 @@ fn compile_shaders() -> Option<Vec<(&'static str, Vec<u32>)>> {
                         // (GAME2 wave 2b) the picture of style 1
                         (render3d::LOOK_WGSL, &["draw", "look", "air_over", "air_cloud"][..], &[("FS_LOOK", "fs_look"), ("FS_LOOK_MASK", "fs_look_mask"), ("FS_LOOK_SPLIT", "fs_look_split"),
                                                 ("FS_LOOK_SPLIT_MASK", "fs_look_split_mask"), ("FS_BLEND_LOOK", "fs_blend_look"), ("FS_BLEND_LOOK_AIR", "fs_blend_look_air"),
-                                                ("FS_LOOK_IMPOSTOR", "fs_look_impostor"), ("FS_LOOK_SPLIT_IMPOSTOR", "fs_look_split_impostor")][..]),
+                                                ("FS_LOOK_IMPOSTOR", "fs_look_impostor"), ("FS_LOOK_SPLIT_IMPOSTOR", "fs_look_split_impostor"),
+                                                // (L2) the impostors' coverage alone
+                                                ("FS_LOOK_IMPOSTOR_COVER", "fs_look_impostor_cover")][..]),
                         (render3d::TERRAIN_LOOK_WGSL, &["draw", "terrain", "look", "look_terrain", "air_over", "air_cloud"][..], &[("FS_TERRAIN_LOOK", "fs_terrain_look"), ("FS_TERRAIN_LOOK_SPLIT", "fs_terrain_look_split")][..]),
                         (render3d::HDR_WGSL, &["hdr"][..], &[("VS_HDR", "vs_hdr"), ("FS_AO", "fs_ao"), ("FS_AO_BLUR", "fs_ao_blur"), ("FS_COMPOSE", "fs_compose"), ("FS_DOWN0", "fs_down0"),
                                                ("FS_DOWN", "fs_down"), ("FS_UP", "fs_up"), ("FS_FINAL", "fs_final"), ("CS_HISTOGRAM", "cs_histogram"),
@@ -1216,7 +1218,7 @@ fn shaders(t: &mut T) {
                                        ("VS_TERRAIN", render3d::VS_TERRAIN_SPV), ("FS_TERRAIN", render3d::FS_TERRAIN_SPV), ("VS_TERRAIN_DEPTH", render3d::VS_TERRAIN_DEPTH_SPV),
                                        ("CS_SKIN", render3d::CS_SKIN_SPV)];
     // (GAME2 wave 2b) the picture of style 1
-    let look: [(&str, &[u32]); 33] = [("FS_SKY", render3d::FS_SKY_SPV), ("FS_AIR", render3d::FS_AIR_SPV), ("FS_COMPOSE_AIR", render3d::FS_COMPOSE_AIR_SPV), ("FS_FINAL_AIR", render3d::FS_FINAL_AIR_SPV),
+    let look: [(&str, &[u32]); 34] = [("FS_SKY", render3d::FS_SKY_SPV), ("FS_AIR", render3d::FS_AIR_SPV), ("FS_COMPOSE_AIR", render3d::FS_COMPOSE_AIR_SPV), ("FS_FINAL_AIR", render3d::FS_FINAL_AIR_SPV),
                                       ("FS_PARTICLE_AIR", render3d::FS_PARTICLE_AIR_SPV), ("FS_BLEND_LOOK_AIR", render3d::FS_BLEND_LOOK_AIR_SPV),
                                       ("VS_MOTION", render3d::VS_MOTION_SPV), ("FS_MOTION", render3d::FS_MOTION_SPV), ("FS_RESOLVE", render3d::FS_RESOLVE_SPV), ("FS_SHARPEN", render3d::FS_SHARPEN_SPV),
                                       ("FS_LOOK", render3d::FS_LOOK_SPV), ("FS_LOOK_MASK", render3d::FS_LOOK_MASK_SPV), ("FS_LOOK_SPLIT", render3d::FS_LOOK_SPLIT_SPV),
@@ -1229,7 +1231,9 @@ fn shaders(t: &mut T) {
                                       // (GAME2 wave 4b) impostors
                                       ("VS_IMPOSTOR", render3d::VS_IMPOSTOR_SPV), ("FS_IMPOSTOR", render3d::FS_IMPOSTOR_SPV),
                                       ("VS_IMPOSTOR_SHADOW", render3d::VS_IMPOSTOR_SHADOW_SPV), ("FS_IMPOSTOR_SHADOW", render3d::FS_IMPOSTOR_SHADOW_SPV),
-                                      ("FS_LOOK_IMPOSTOR", render3d::FS_LOOK_IMPOSTOR_SPV), ("FS_LOOK_SPLIT_IMPOSTOR", render3d::FS_LOOK_SPLIT_IMPOSTOR_SPV)];
+                                      ("FS_LOOK_IMPOSTOR", render3d::FS_LOOK_IMPOSTOR_SPV), ("FS_LOOK_SPLIT_IMPOSTOR", render3d::FS_LOOK_SPLIT_IMPOSTOR_SPV),
+                                      // (L2)
+                                      ("FS_LOOK_IMPOSTOR_COVER", render3d::FS_LOOK_IMPOSTOR_COVER_SPV)];
     // (GAME2 engine wave 1) the far shadows, the plants
     let far: [(&str, &[u32]); 4] = [("VS_FAR", render3d::VS_FAR_SPV), ("FS_FAR_FIRST", render3d::FS_FAR_FIRST_SPV), ("FS_FAR_STEP", render3d::FS_FAR_STEP_SPV), ("VS_IMPOSTOR_FAR", render3d::VS_IMPOSTOR_FAR_SPV)];
     let plants: [(&str, &[u32]); 9] = [("CS_PLANTS", render3d::CS_PLANTS_SPV), ("CS_PLANTS_END", render3d::CS_PLANTS_END_SPV), ("VS_PLANT", render3d::VS_PLANT_SPV), ("FS_PLANT", render3d::FS_PLANT_SPV), ("FS_PLANT_MOVED", render3d::FS_PLANT_MOVED_SPV), ("FS_PLANT_SPLIT", render3d::FS_PLANT_SPLIT_SPV), ("FS_PLANT_SPLIT_MOVED", render3d::FS_PLANT_SPLIT_MOVED_SPV), ("VS_PLANT_SHADOW", render3d::VS_PLANT_SHADOW_SPV), ("FS_PLANT_SHADOW", render3d::FS_PLANT_SHADOW_SPV)];

@@ -681,6 +681,11 @@ pub(crate) struct Pipes {
     pub terrain: Option<RenderPipeline>,
     /// (GAME2 wave 4b) impostors (fs_look_impostor, fs_look_split_impostor)
     pub impostor: Option<RenderPipeline>,
+    /// (L2) the impostors in two passes: their coverage into the depth buffer alone (fs_look_impostor_cover, no colour written), then the
+    /// lit pass of `impostor` where its depth is the one written (equal, not written again, the fragment shader unchanged): each pixel is
+    /// shaded once, not once for every impostor drawn over it, and the picture is the same (hdr.rs, the camera's two phases)
+    pub impostor_cover: Option<RenderPipeline>,
+    pub impostor_lit: Option<RenderPipeline>,
 }
 
 /// the renderer's: the detail table (a row per material slot), the pipelines of the variants, the HDR passes'
@@ -720,8 +725,8 @@ pub(crate) struct Modules {
     pub fs_terrain_look: ShaderModule,
     pub fs_terrain_look_split: ShaderModule,
     pub hdr: [ShaderModule; 10],
-    /// (GAME2 wave 4b) fs_look_impostor, fs_look_split_impostor
-    pub imp: [ShaderModule; 2],
+    /// (GAME2 wave 4b) fs_look_impostor, fs_look_split_impostor, (L2) fs_look_impostor_cover
+    pub imp: [ShaderModule; 3],
 }
 
 /// hdr.wgsl's entry points in the order of Modules::hdr
@@ -742,7 +747,7 @@ fn modules(dev: &Device) -> Result<Modules> {
         fs_terrain_look_split: m(crate::FS_TERRAIN_LOOK_SPLIT_SPV)?,
         hdr: [m(crate::VS_HDR_SPV)?, m(crate::FS_AO_SPV)?, m(crate::FS_AO_BLUR_SPV)?, m(crate::FS_COMPOSE_SPV)?, m(crate::FS_DOWN0_SPV)?, m(crate::FS_DOWN_SPV)?,
               m(crate::FS_UP_SPV)?, m(crate::FS_FINAL_SPV)?, m(crate::CS_HISTOGRAM_SPV)?, m(crate::CS_EXPOSURE_SPV)?],
-        imp: [m(crate::FS_LOOK_IMPOSTOR_SPV)?, m(crate::FS_LOOK_SPLIT_IMPOSTOR_SPV)?],
+        imp: [m(crate::FS_LOOK_IMPOSTOR_SPV)?, m(crate::FS_LOOK_SPLIT_IMPOSTOR_SPV)?, m(crate::FS_LOOK_IMPOSTOR_COVER_SPV)?],
     })
 }
 
@@ -758,7 +763,7 @@ fn modules(dev: &Device) -> Result<Modules> {
         fs_look_split_mask: l.clone(),
         fs_blend_look: l.clone(),
         fs_blend_look_air: l.clone(),
-        imp: [l.clone(), l],
+        imp: [l.clone(), l.clone(), l],
         vs_terrain: t.clone(),
         fs_terrain_look: t.clone(),
         fs_terrain_look_split: t,
@@ -1003,7 +1008,23 @@ impl Renderer {
         } else {
             let (module, entry) = if v == Variant::Split { (&m.imp[1], "fs_look_split_impostor") } else { (&m.imp[0], "fs_look_impostor") };
             let ienc: &[Constant] = if enc { &[Constant { id: 0, value: 1.0 }] } else { &[] };
-            Some(look_pipeline(dev, &self.draw_pl, ShaderStage::new(&self.md.imp[0], "vs_impostor"), ShaderStage { module, entry, constants: ienc }, targets, true, false)?)
+            let lit = |depth: DepthState, targets: &[ColorTarget], fragment: ShaderStage| dev.create_render_pipeline(&RenderPipelineDesc {
+                layout: &self.draw_pl,
+                vertex: ShaderStage::new(&self.md.imp[0], "vs_impostor"),
+                fragment: Some(fragment),
+                buffers: &[],
+                topology: Topology::Triangles,
+                cull: Cull::None,
+                front_cw: false,
+                targets,
+                depth: Some(depth),
+            });
+            // (L2) the coverage alone (no colour written), then the light where the depth is the coverage's
+            let silent: Vec<ColorTarget> = targets.iter().map(|t| ColorTarget { write_mask: 0, ..*t }).collect();
+            let cover = lit(DepthState { format: Format::Depth32Float, write: true, compare: Compare::Greater }, &silent,
+                            ShaderStage::new(&m.imp[2], "fs_look_impostor_cover"))?;
+            let equal = lit(DepthState { format: Format::Depth32Float, write: false, compare: Compare::Equal }, targets, ShaderStage { module, entry, constants: ienc })?;
+            Some((look_pipeline(dev, &self.draw_pl, ShaderStage::new(&self.md.imp[0], "vs_impostor"), ShaderStage { module, entry, constants: ienc }, targets, true, false)?, cover, equal))
         };
         let slot = match v {
             Variant::Plain => &mut self.look.plain,
@@ -1011,8 +1032,10 @@ impl Renderer {
             Variant::Split => &mut self.look.split,
         };
         let p = slot.get_or_insert_with(Default::default);
-        if impostor.is_some() {
-            p.impostor = impostor;
+        if let Some((one, cover, lit)) = impostor {
+            p.impostor = Some(one);
+            p.impostor_cover = Some(cover);
+            p.impostor_lit = Some(lit);
         }
         for (d, row) in main.into_iter().enumerate() {
             for (c, pair) in row.into_iter().enumerate() {

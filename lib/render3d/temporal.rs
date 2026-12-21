@@ -148,6 +148,9 @@ pub(crate) struct SceneTemporal {
     /// slots whose meshes were posed in the last frame that went out, and in this one
     posed: Vec<u32>,
     posed_now: Vec<u32>,
+    /// (L2) prepare's: a bit per slot of `posed` (set and cleared again in each prepare), the movers' words (kept for their room)
+    posed_bits: Vec<u64>,
+    words: Vec<[u32; MOVER_WORDS]>,
     /// per frame slot its upload buffer; the GPU's movers, the posed meshes' vertices of the last frame
     up: Vec<Option<Buffer>>,
     movers: Option<Buffer>,
@@ -167,7 +170,7 @@ impl SceneTemporal {
     pub(crate) fn new() -> SceneTemporal {
         static NEXT: AtomicU64 = AtomicU64::new(1);
         SceneTemporal { settings: Temporal::new(), on: false, size: (0, 0), subpixel: None, shifts: 0, uid: NEXT.fetch_add(1, Ordering::Relaxed), index: 0, cut: true, last: None, now: None, moved: Vec::new(),
-                        place: Vec::new(), posed: Vec::new(), posed_now: Vec::new(), up: Vec::new(), movers: None, before: None, group: None, group_of: 0, draws: Vec::new(),
+                        place: Vec::new(), posed: Vec::new(), posed_now: Vec::new(), posed_bits: Vec::new(), words: Vec::new(), up: Vec::new(), movers: None, before: None, group: None, group_of: 0, draws: Vec::new(),
                         copies: Vec::new(), mover_bytes: 0, stats: TemporalStats::default(), before_now: None }
     }
 
@@ -575,14 +578,23 @@ impl Scene {
         w[60..64].copy_from_slice(&[st.sharpness, ratio, self.auto_exposure().is_some() as u32 as f32, st.filter]);
         w[64..66].copy_from_slice(&[fr.block[46], fr.block[47]]);
         // what moved by itself and can be seen
-        let mut words: Vec<[u32; MOVER_WORDS]> = Vec::new();
+        let mut words = core::mem::take(&mut self.temporal.words);
+        words.clear();
         let mut draws = core::mem::take(&mut self.temporal.draws);
         let mut copies = core::mem::take(&mut self.temporal.copies);
         draws.clear();
         copies.clear();
         let mut kept = 0u32;
-        let mut was_posed = alloc::collections::BTreeSet::new();
-        was_posed.extend(self.temporal.posed.iter().copied());
+        // ((L2) the slots posed in the last frame as bits: a set of them was made anew in every prepare)
+        let mut was_posed = core::mem::take(&mut self.temporal.posed_bits);
+        for &i in &self.temporal.posed {
+            let w = i as usize >> 6;
+            if was_posed.len() <= w {
+                was_posed.resize(w + 1, 0);
+            }
+            was_posed[w] |= 1 << (i & 63);
+        }
+        let posed_then = |i: usize| was_posed.get(i >> 6).is_some_and(|w| (w >> (i & 63)) & 1 != 0);
         if self.temporal.continues() {
             for k in 0..self.temporal.moved.len() {
                 let m = self.temporal.moved[k];
@@ -628,7 +640,7 @@ impl Scene {
                         x[a * 4 + c] = f.to_bits();
                     }
                 }
-                if m.joints && r.skins.posed_source(mesh).is_some() && was_posed.contains(&(i as u32)) {
+                if m.joints && r.skins.posed_source(mesh).is_some() && posed_then(i) {
                     x[24] = 1;
                     x[25] = (kept as i64 - info.base_vertex as i64) as i32 as u32;
                     // (neighbours in the pool in one copy)
@@ -643,13 +655,18 @@ impl Scene {
                 draws.push(Draw { first_index: info.first_index, indices: info.indices, base_vertex: info.base_vertex, wide: info.wide });
             }
         }
+        for &i in &self.temporal.posed {
+            if let Some(w) = was_posed.get_mut(i as usize >> 6) {
+                *w = 0;
+            }
+        }
+        self.temporal.posed_bits = was_posed;
         self.temporal.stats.movers = draws.len() as u32;
         self.temporal.stats.vertices = kept as u64;
         self.temporal.draws = draws;
         self.temporal.copies = copies;
         self.temporal.posed_now.clear();
-        let posed = self.posed_slots();
-        self.temporal.posed_now.extend(posed);
+        self.temporal.posed_now.extend_from_slice(self.skin.posed_slots());
         // the buffers: the frame's upload, the movers, the kept vertices; their group
         let dev = r.dev.clone();
         let k = &mut self.temporal;
@@ -668,6 +685,7 @@ impl Scene {
                 up.write(BLOCK_BYTES, &words)?;
             }
         }
+        k.words = words;
         let Some(p) = r.look.temporal.as_deref() else { return Err(GpuError::Invalid("Scene::prepare: no temporal pipelines")) };
         if k.movers.as_ref().is_none_or(|b| b.size() < mover_bytes) {
             k.movers = Some(dev.create_buffer(&BufferDesc { size: mover_bytes.next_power_of_two().max(4096), usage: BufferUsage::STORAGE, memory: MemoryKind::Device })?);
