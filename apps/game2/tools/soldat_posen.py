@@ -763,9 +763,17 @@ def suchen(name, haltung, zielt, zahm=0):
     PARAM[(name, haltung, zielt)] = parameter(name, haltung, zielt, zahm)
     ps, _ = PARAM[(name, haltung, zielt)]
     beste = None
-    for dreh0 in sorted({float(np.clip(d, ps[0][2], ps[0][3])) for d in (10.0, 25.0, 40.0)}):
+    # (the starts: a little, half and fully turned; aiming with the body bent and the head bowed to match, lying the body turned less or more)
+    if haltung == "liegen":
+        starts = [{"becken": 15.0, "beugen": 9.0}, {"becken": 30.0, "beugen": 15.0}]
+    elif zielt:
+        starts = [{"dreh": 20.0, "beugen": 8.0, "nick": 12.0}, {"dreh": 35.0, "beugen": 14.0, "nick": 15.0}, {"dreh": 45.0, "beugen": 4.0, "nick": 5.0}]
+    else:
+        starts = [{"dreh": 10.0}, {"dreh": 25.0}, {"dreh": 40.0}]
+    grenzen = {p[0]: (p[2], p[3]) for p in ps}
+    for s in starts:
         x = {p[0]: p[1] for p in ps}
-        x["dreh"] = dreh0
+        x.update({k: float(np.clip(v, *grenzen[k])) for k, v in s.items() if k in grenzen})
         wert = versuch(name, haltung, zielt, x)[0]
         schritt = 1.0
         while schritt > 0.05:
@@ -774,9 +782,9 @@ def suchen(name, haltung, zielt, zahm=0):
                 if hi <= lo:
                     continue
                 d = (hi - lo) * 0.25 * schritt
-                for s in (d, -d):
+                for dd in (d, -d):
                     y = dict(x)
-                    y[pn] = float(np.clip(x[pn] + s, lo, hi))
+                    y[pn] = float(np.clip(x[pn] + dd, lo, hi))
                     if y[pn] == x[pn]:
                         continue
                     v = versuch(name, haltung, zielt, y)[0]
