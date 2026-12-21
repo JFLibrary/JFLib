@@ -1,29 +1,152 @@
-// Munster: the A400M. The ramp and the floor belong to the same collision layer.
-// Coordinates in the aircraft's model frame, as in a400m_laderaum.jfs.
+// fracht -- (Munster) the transport planes: what drives in, stands tied down, flies along and drives out again
+//
+//   Laderaum      one kind's hold: its floor, ramp and walls, what it carries (A400M, C160; Art::laderaum says whose)
+//   Grund         why a vehicle does not go in: the hint for its driver (panzer_hud.rs)
+//   frachtboden   the hollow inside as bodies of its own while the ramp is open: ramp and floor belong to the same collision layer
+//
+// Coordinates in the aircraft's model frame, as in a400m_laderaum.jfs and c160_laderaum.jfs.
 use physics::{Iso, Quat, RigidBody, Shape, Simulation, Vec3};
 use crate::bauart::{Art, Bauart};
 use crate::gefecht::Gefecht;
 use crate::panzer::{Panzer, VORN};
-use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_PANZER, EBENE_RUMPF, EBENE_SPERRE, EBENE_TUER, EBENE_WELT};
+use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_PANZER, EBENE_RUMPF, EBENE_SPERRE, EBENE_SPERRE_2, EBENE_TUER, EBENE_WELT};
 
-const BODEN: f64 = 1.50;
-const HECK: f64 = -7.70;
-const SCHOTT: f64 = 9.88;
-const BREITE: f64 = 2.046; // half width of the ramp
-const NUTZLAST: f64 = 37_000.0;
-
-fn passt(b: &Bauart) -> bool {
-    let hoch = (b.mitte.y + b.halb.y).max(b.dach + b.turm_mitte.y + b.turm_halb.y);
-    b.luft.is_none() && b.gezogen.is_none() && b.w.masse <= NUTZLAST
-        && b.halb.x < BREITE && 2.0 * b.halb.z < SCHOTT - HECK && hoch < 3.78
+/// one kind's hold (m, kg, degrees)
+#[derive(Clone, Debug, PartialEq)]
+pub struct Laderaum {
+    /// the floor's height, the ramp's hinge, the bulkhead, half the ramp's width
+    pub boden: f64,
+    pub heck: f64,
+    pub schott: f64,
+    pub breite: f64,
+    pub nutzlast: f64,
+    /// how high a vehicle may be; how high over the ground its gun's muzzle still is inside
+    pub hoch: f64,
+    pub decke: f64,
+    /// the ramp: how far it points up when closed, how far it turns down, half its length, half its thickness
+    rampe: [f64; 4],
+    /// what does not move: the floor, the roof, the cockpit's wall, both sides with the gaps of the doors (middle, half size)
+    fest: [(Vec3, Vec3); 7],
+    /// the stops: at the hinge, at the ramp's foot
+    stopp: [(Vec3, Vec3); 2],
+    /// the foot of the open ramp, where a vehicle still counts as on it
+    fuss: f64,
+    /// where one opens the ramp from outside (z), how far behind the camera stays low for whoever backs up to it, its height inside
+    am_heck: [f64; 2],
+    dahinter: f64,
+    pub blick: f64,
+    /// the stops' own layer: what goes into one hold need not go into the other
+    sperre: u32,
+    /// what is said when a vehicle was tied down (German key)
+    gesichert: &'static str,
 }
 
+pub const A400M: Laderaum = Laderaum {
+    boden: 1.50,
+    heck: -7.70,
+    schott: 9.88,
+    breite: 2.046,
+    nutzlast: 37_000.0,
+    hoch: 3.78,
+    decke: 5.32,
+    rampe: [22.0, 36.0, 3.0, 0.07],
+    fest: [
+        (Vec3::new(0.0, 1.50 - 0.33, 1.15), Vec3::new(2.62, 0.33, 8.85)),
+        (Vec3::new(0.0, 5.85, 1.15), Vec3::new(2.62, 0.49, 8.85)),
+        (Vec3::new(0.0, 3.35, 9.88 + 3.5), Vec3::new(2.4, 2.38, 3.5)),
+        (Vec3::new(-2.38, 3.51, 2.12), Vec3::new(0.32, 2.30, 7.83)),
+        (Vec3::new(-2.38, 3.51, -7.4), Vec3::new(0.32, 2.30, 0.30)),
+        (Vec3::new(2.38, 3.51, 2.12), Vec3::new(0.32, 2.30, 7.83)),
+        (Vec3::new(2.38, 3.51, -7.4), Vec3::new(0.32, 2.30, 0.30)),
+    ],
+    stopp: [(Vec3::new(0.0, 2.92, -7.70), Vec3::new(2.046, 2.20, 0.10)), (Vec3::new(0.0, 1.75, -13.6), Vec3::new(2.046, 1.75, 0.14))],
+    fuss: -13.53,
+    am_heck: [-19.0, -4.9],
+    dahinter: -23.0,
+    blick: 2.85,
+    sperre: EBENE_SPERRE,
+    gesichert: "Fahrzeug in der A400M gesichert.",
+};
+
+/// 13.5 m long, 3.15 m wide, 2.98 m high, 16 t: light vehicles
+pub const C160: Laderaum = Laderaum {
+    boden: 1.20,
+    heck: -5.90,
+    schott: 7.60,
+    breite: 1.575,
+    nutzlast: 16_000.0,
+    hoch: 2.95,
+    decke: 4.16,
+    rampe: [14.0, 29.9, 2.1, 0.06],
+    fest: [
+        (Vec3::new(0.0, 1.20 - 0.21, 0.91), Vec3::new(2.02, 0.21, 6.81)),
+        (Vec3::new(0.0, 4.62, 0.91), Vec3::new(2.02, 0.42, 6.81)),
+        (Vec3::new(0.0, 2.90, 7.60 + 2.6), Vec3::new(1.95, 2.10, 2.6)),
+        (Vec3::new(-1.86, 2.70, 1.735), Vec3::new(0.25, 1.60, 5.985)),
+        (Vec3::new(-1.86, 2.70, -5.60), Vec3::new(0.25, 1.60, 0.30)),
+        (Vec3::new(1.86, 2.70, 1.735), Vec3::new(0.25, 1.60, 5.985)),
+        (Vec3::new(1.86, 2.70, -5.60), Vec3::new(0.25, 1.60, 0.30)),
+    ],
+    stopp: [(Vec3::new(0.0, 2.62, -5.90), Vec3::new(1.575, 1.58, 0.10)), (Vec3::new(0.0, 1.45, -10.03), Vec3::new(1.575, 1.45, 0.12))],
+    fuss: -9.95,
+    am_heck: [-15.4, -3.1],
+    dahinter: -19.4,
+    blick: 2.3,
+    sperre: EBENE_SPERRE_2,
+    gesichert: "Fahrzeug in der Transall C-160 gesichert.",
+};
+
+/// why a vehicle does not go into a hold: what it has, what is allowed (kg, m)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Grund {
+    Schwer(f64, f64),
+    /// it would go in alone, but what stands in there already is too heavy for both
+    Voll(f64, f64),
+    Breit(f64, f64),
+    Hoch(f64, f64),
+    Lang(f64, f64),
+}
+
+impl Laderaum {
+    /// what keeps a vehicle out, `drin` kg being in there (None: it goes in)
+    pub fn grund(&self, b: &Bauart, drin: f64) -> Option<Grund> {
+        let hoch = (b.mitte.y + b.halb.y).max(b.dach + b.turm_mitte.y + b.turm_halb.y);
+        let (lang, platz) = (2.0 * b.halb.z, self.schott - self.heck);
+        if b.w.masse > self.nutzlast {
+            Some(Grund::Schwer(b.w.masse, self.nutzlast))
+        } else if b.halb.x >= self.breite {
+            Some(Grund::Breit(2.0 * b.halb.x, 2.0 * self.breite))
+        } else if hoch >= self.hoch {
+            Some(Grund::Hoch(hoch, self.hoch))
+        } else if lang >= platz {
+            Some(Grund::Lang(lang, platz))
+        } else if drin + b.w.masse > self.nutzlast {
+            Some(Grund::Voll(b.w.masse, self.nutzlast - drin))
+        } else {
+            None
+        }
+    }
+
+    pub fn passt(&self, b: &Bauart) -> bool {
+        b.luft.is_none() && b.gezogen.is_none() && self.grund(b, 0.0).is_none()
+    }
+}
+
+/// what a vehicle's body meets: the stops of every hold it does not fit into
 pub(crate) fn maske(b: &Bauart) -> u32 {
     let normal = EBENE_WELT | EBENE_TUER | EBENE_AUTO | EBENE_PANZER;
-    if b.luft.is_some() { normal } else if passt(b) { normal | EBENE_DECK } else { normal | EBENE_DECK | EBENE_SPERRE }
+    if b.luft.is_some() {
+        return normal;
+    }
+    Art::ALLE.iter().filter_map(|a| a.laderaum()).filter(|l| !l.passt(b)).fold(normal | EBENE_DECK, |m, l| m | l.sperre)
 }
 
 impl Panzer {
+    /// a transport's hold
+    pub fn laderaum(&self) -> Option<&'static Laderaum> {
+        self.bau.art.laderaum()
+    }
+
     fn rampe(&self) -> f64 {
         self.bau.gelenke.iter().zip(&self.gelenke).find(|(g, _)| g.name == "rampe").map_or(0.0, |(g, w)| *w / g.bis)
     }
@@ -34,11 +157,12 @@ impl Panzer {
     }
 
     pub fn ladebereit(&self, sim: &Simulation) -> bool {
-        self.bau.art == Art::A400M && self.offen && self.rampe() >= 0.999 && self.steht(sim)
+        self.laderaum().is_some() && self.offen && self.rampe() >= 0.999 && self.steht(sim)
     }
 
     /// The main body keeps the aircraft on the terrain. Separate shapes provide a hollow interior.
     pub(crate) fn frachtboden(&mut self, sim: &mut Simulation) {
+        let Some(raum) = self.laderaum() else { return };
         let auf = self.rampe();
         if auf <= 0.0 || !self.steht(sim) {
             if !self.deck.is_empty() {
@@ -57,24 +181,20 @@ impl Panzer {
                 sim.set_layers(id, ebene, EBENE_PANZER);
             } else {
                 let body = RigidBody::kinematic(Shape::cuboid(halb), at).with_layers(ebene, EBENE_PANZER);
-                self.deck.push(sim.add(body).expect("A400M deck"));
+                self.deck.push(sim.add(body).expect("Laderaum"));
             }
             i += 1;
         };
-        let r = Quat::from_axis_angle(Vec3::X, (22.0 - 36.0 * auf).to_radians());
-        let mitte = Vec3::new(0.0, BODEN, HECK) + r.rotate(Vec3::new(0.0, -0.07, -3.0));
-        teil(mitte, Vec3::new(BREITE, 0.07, 3.0), r, EBENE_DECK);
-        let q = Quat::IDENTITY;
-        teil(Vec3::new(0.0, BODEN - 0.33, 1.15), Vec3::new(2.62, 0.33, 8.85), q, EBENE_DECK);
-        teil(Vec3::new(0.0, 5.85, 1.15), Vec3::new(2.62, 0.49, 8.85), q, EBENE_DECK);
-        teil(Vec3::new(0.0, 3.35, SCHOTT + 3.5), Vec3::new(2.4, 2.38, 3.5), q, EBENE_DECK);
-        for x in [-2.38, 2.38] {
-            teil(Vec3::new(x, 3.51, 2.12), Vec3::new(0.32, 2.30, 7.83), q, EBENE_DECK);
-            teil(Vec3::new(x, 3.51, -7.4), Vec3::new(0.32, 2.30, 0.30), q, EBENE_DECK);
+        let [zu, weg, lang, dick] = raum.rampe;
+        let r = Quat::from_axis_angle(Vec3::X, (zu - weg * auf).to_radians());
+        let mitte = Vec3::new(0.0, raum.boden, raum.heck) + r.rotate(Vec3::new(0.0, -dick, -lang));
+        teil(mitte, Vec3::new(raum.breite, dick, lang), r, EBENE_DECK);
+        for (ort, halb) in raum.fest {
+            teil(ort, halb, Quat::IDENTITY, EBENE_DECK);
         }
         // Block the opening until the ramp is down. Afterwards only unsuitable vehicles meet this stop.
-        teil(Vec3::new(0.0, 2.92, HECK), Vec3::new(BREITE, 2.20, 0.10), q, if auf >= 0.999 { EBENE_SPERRE } else { EBENE_DECK });
-        teil(Vec3::new(0.0, 1.75, -13.6), Vec3::new(BREITE, 1.75, 0.14), q, EBENE_SPERRE);
+        teil(raum.stopp[0].0, raum.stopp[0].1, Quat::IDENTITY, if auf >= 0.999 { raum.sperre } else { EBENE_DECK });
+        teil(raum.stopp[1].0, raum.stopp[1].1, Quat::IDENTITY, raum.sperre);
     }
 }
 
@@ -87,28 +207,30 @@ impl Gefecht {
     fn stellplatz(&self, sim: &Simulation, i: usize, k: usize) -> Option<Iso> {
         let (p, t) = (&self.panzer[i], &self.panzer[k]);
         let b = &p.bau;
-        if !passt(b) || p.zerstoert() || !t.ladebereit(sim) || t.zuladung + b.w.masse > NUTZLAST
+        let raum = t.laderaum()?;
+        if !raum.passt(b) || p.zerstoert() || !t.ladebereit(sim) || t.zuladung + b.w.masse > raum.nutzlast
             || self.gespann(i).is_some() || self.seil.is_some_and(|(a, b)| a == i || b == i) { return None; }
         let (v, w) = sim.velocity(p.koerper)?;
         if v.length() > 0.65 || w.length() > 0.18 { return None; }
         let l = t.lage(sim);
         let rel = l.inv_mul(&sim.iso(p.koerper)?);
-        if (rel.pos.y - b.mitte.y - BODEN).abs() > 0.2 || rel.rot.rotate(Vec3::Y).y < 0.99 { return None; }
-        let innen = |a: Vec3| a.x.abs() < BREITE && a.z > HECK + 0.05 && a.z < SCHOTT - 0.05;
+        if (rel.pos.y - b.mitte.y - raum.boden).abs() > 0.2 || rel.rot.rotate(Vec3::Y).y < 0.99 { return None; }
+        let innen = |a: Vec3| a.x.abs() < raum.breite && a.z > raum.heck + 0.05 && a.z < raum.schott - 0.05;
         for x in [-b.halb.x, b.halb.x] {
             for z in [-b.halb.z, b.halb.z] {
                 if !innen(rel.transform_point(Vec3::new(x, 0.0, z))) { return None; }
             }
         }
         let m = l.inverse_transform_point(p.bohrung(sim).0);
-        if !innen(m) || m.y > 5.32 { return None; }
+        if !innen(m) || m.y > raum.decke { return None; }
         Some(rel)
     }
 
     /// The vehicle overlapping the ramp or still loose on the floor prevents departure.
     pub(crate) fn rampe_belegt(&self, sim: &Simulation, k: usize) -> bool {
         let t = &self.panzer[k];
-        if t.bau.art != Art::A400M || t.rampe() == 0.0 || !t.steht(sim) { return false; }
+        let Some(raum) = t.laderaum() else { return false };
+        if t.rampe() == 0.0 || !t.steht(sim) { return false; }
         let lage = t.lage(sim);
         self.panzer.iter().any(|p| {
             if p.nr == k || p.fracht.is_some() { return false; }
@@ -118,7 +240,7 @@ impl Gefecht {
             let a = p.bau.halb;
             let z = d.z.abs() * a.z + d.x.abs() * a.x;
             let x = d.x.abs() * a.z + d.z.abs() * a.x;
-            rel.pos.x.abs() < BREITE + x && rel.pos.z + z > -13.53 && rel.pos.z - z < SCHOTT && rel.pos.y.abs() < 5.5
+            rel.pos.x.abs() < raum.breite + x && rel.pos.z + z > raum.fuss && rel.pos.z - z < raum.schott && rel.pos.y.abs() < 5.5
         })
     }
 
@@ -137,7 +259,7 @@ impl Gefecht {
             }
         }
         for k in 0..self.panzer.len() {
-            if !self.panzer[k].ladebereit(sim) { continue; }
+            let Some(raum) = self.panzer[k].laderaum().filter(|_| self.panzer[k].ladebereit(sim)) else { continue };
             for i in 0..self.panzer.len() {
                 if self.panzer[i].fracht.is_some() || drin && self.mein == i { continue; }
                 let Some(rel) = self.stellplatz(sim, i, k) else { continue };
@@ -149,7 +271,7 @@ impl Gefecht {
                 sim.set_gravity_scale(p.koerper, 0.0);
                 sim.set_velocity(p.koerper, Vec3::ZERO, Vec3::ZERO);
                 sim.set_layers(p.koerper, EBENE_PANZER, EBENE_PANZER);
-                self.ansage = Some("Fahrzeug in der A400M gesichert.");
+                self.ansage = Some(raum.gesichert);
             }
         }
     }
@@ -166,18 +288,35 @@ impl Gefecht {
 
     pub fn am_heck(&self, sim: &Simulation, ort: Vec3) -> Option<usize> {
         self.panzer.iter().position(|t| {
-            if t.bau.art != Art::A400M || !t.steht(sim) { return false; }
+            let Some(raum) = t.laderaum().filter(|_| t.steht(sim)) else { return false };
             let a = t.lage(sim).inverse_transform_point(ort);
-            a.x.abs() < 4.0 && (-19.0..-4.9).contains(&a.z) && a.y.abs() < 4.0
+            a.x.abs() < 4.0 && (raum.am_heck[0]..raum.am_heck[1]).contains(&a.z) && a.y.abs() < 4.0
         })
     }
 
     pub fn im_laderaum(&self, sim: &Simulation) -> bool {
-        let Some(p) = self.mein().filter(|p| p.flug.is_none()) else { return false };
-        self.panzer.iter().any(|t| {
-            if t.deck.is_empty() { return false; }
+        self.blick_im_laderaum(sim).is_some()
+    }
+
+    /// how high the camera turns about the player's vehicle in a hold or on its way in
+    pub(crate) fn blick_im_laderaum(&self, sim: &Simulation) -> Option<f64> {
+        let p = self.mein().filter(|p| p.flug.is_none())?;
+        self.panzer.iter().find_map(|t| {
+            let raum = t.laderaum().filter(|_| !t.deck.is_empty())?;
             let a = t.lage(sim).inverse_transform_point(p.lage(sim).pos);
-            a.x.abs() < 3.0 && (-23.0..SCHOTT).contains(&a.z)
+            (a.x.abs() < 3.0 && (raum.dahinter..raum.schott).contains(&a.z)).then_some(raum.blick)
+        })
+    }
+
+    /// the player's vehicle behind an open ramp it cannot go up: which plane, why not
+    pub fn zu_gross(&self, sim: &Simulation) -> Option<(usize, Grund)> {
+        let p = self.mein().filter(|p| p.bau.luft.is_none() && p.fracht.is_none() && !p.zerstoert())?;
+        let ort = p.lage(sim).pos;
+        self.panzer.iter().filter(|t| t.ladebereit(sim)).find_map(|t| {
+            let raum = t.laderaum()?;
+            let a = t.lage(sim).inverse_transform_point(ort);
+            if a.x.abs() > 4.0 || a.y.abs() > 4.0 || !(raum.dahinter - 4.0..raum.schott).contains(&a.z) { return None; }
+            raum.grund(&p.bau, t.zuladung).map(|g| (t.nr, g))
         })
     }
 
