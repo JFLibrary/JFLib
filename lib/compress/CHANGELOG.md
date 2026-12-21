@@ -15,6 +15,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Changed
 
 - the DEFLATE, zlib and gzip stream encoders: the output buffer grows with the largest piece compressed so far instead of taking 256 KiB at the start (short pieces between Flush::Sync points, as a WebSocket's messages, keep the state at about 330 KB); the bytes they write are the same
+- (engine wave L2) The Zstandard decoder is about twice as fast (a 64-bit bit register, two symbols a Huffman look-up, sequence tables with their base values, output written in place, raw literals read where they are), the LZ4 decoder about twice and xxHash64 about seven times; the same output, everything refused before still refused, a match offset of 0 now refused too
 
 ### Fixed
 

@@ -51,6 +51,21 @@ von Z7). Was bleibt, ändert das Bild nicht oder nur unmessbar; der Rest kommt i
 Ohne Rückfrage so entschieden: Texturen in einem gemeinsamen Ordner nach Inhalt; als Ziel der eigene Speicher höchstens 0,5 GB und die Karte nach Klasse
 (Hoch 2,0 GB, Mittel 0,9 GB, Handy und Browser 0,45 GB); ASTC oder Basis Universal erst in L3.
 
+**Stand nach L2 (21.12.2026, die drei Zweige zusammengeführt, Zweig `claude/l2`).** Die Einzelheiten stehen in den Abschnitten „Umsetzung L2“ der drei
+Bereiche; hier, was erreicht ist und was nicht.
+
+| | erreicht | nicht erreicht |
+| --- | --- | --- |
+| Platte | Munster 4,26 → 0,52 GB, die Stadt 1,99 → 0,65 GB; Zstandard und LZ4 entpacken doppelt so schnell; die Stadt lädt warm wieder in etwa 1,95 s (vor Teil 1: 1,77 bis 1,93 s, unter Last gemessen) | Munster unter 0,4 GB: die Netze sind genau gespeichert, nicht gerundet (gerundet etwa 0,46 GB, mit anderen Kanten und Trefferflächen) |
+| Speicher | der wachsende Speicher der Stadt behoben (beim Gehen 768 → 285 MB im Median, 0,22 statt 0,72 GB in rt); die Stadt privat höchstens 2,5 statt 3,0 GB; Munster auf der Karte 2746 → 2275 MB; das Budget der Karte abfragbar, Hochladen in Schritten von 64 MB | 1,5 GB privat: die Karte allein hält in der Stadt etwa 2,0 GB (das Ziel „Karte nach Klasse“, Hoch 2,0 GB, ist knapp erreicht, der eigene Speicher unter 0,5 GB auch); Texturen der Fahrzeuge in der Auflösung, die man sieht (R2), bleiben aus (`--mip-strom`), weil 143 der 270 Standbilder um einige Stufen abwichen; R4 ohne feste Pools; R6 nicht begonnen |
+| Bild | die Heide 0,73 ms schneller (Baum-Stellvertreter 0,85 → 0,35 ms, Rauch ohne Rauch im Bild 0,17 → 0,03 ms); die Vorbereitung legt je Figur nichts mehr an; Messwerkzeug: CPU-Zeit der Vorbereitung nach Teilen | die Stadt beim Gehen unverändert: sie hat keine Stellvertreter, ihr Kaminrauch ist immer im Bild, und Z5 (Schatten mit Gedächtnis) ist bei bewegter Kamera nicht bitgenau (die Stufen wandern mit dem Blick) – offen für L3 |
+
+Geprüft auf dem zusammengeführten Stand: Munster, alle 270 Bilder, gegen das alte Programm 159 gleich, die übrigen in höchstens 262 Pixeln um höchstens 8
+Stufen anders (zwei Läufe des alten Programms: 241 gleich, bis 19 Pixel, bis 17 Stufen; die Baum-Stellvertreter lassen bei genau gleicher Tiefe zweier
+Flächen die andere durch); die Stadt, 32 Ansichten, 28 gleich, die übrigen vier in höchstens 48 Pixeln um höchstens 6 Stufen anders (zwei Läufe des alten Programms: 30 gleich, bis 1128 Pixel, bis 11 Stufen). `--ansichten` kennt zwei Belichtungen:
+unter starker Last der Grafikkarte kommt bei jedem Programm, auch dem alten, eine um etwa 9 Stufen dunklere heraus (offen, vermutlich hängt die Anpassung der Belichtung
+an der gemessenen Bildzeit). Prüfsummen von game2 und modeltool unverändert.
+
 ## Auf der Platte
 
 Agent „platte", Zweig `claude/l1-platte`. Gemessen auf dem Rechner des Nutzers (Ryzen 9 5900X, 32 GB, NVMe-SSD WD SN7100, RTX 2070 SUPER),
