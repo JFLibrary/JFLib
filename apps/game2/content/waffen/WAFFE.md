@@ -95,7 +95,8 @@ let GELENKE = [
 ```
 
 - **Im Spiel** (Militär-Welle 2, `game2_core/schuetze.rs`): `MAGAZIN` und `VORRAT` sind, was der Spieler hat; `FEUER` die Arten, die B
-  durchschaltet, `KADENZ` das Tempo im Dauerfeuer und die Grenze bei Einzelfeuer; `V0` und das Kaliber (`schuetze::patrone`) die Kugel;
+  durchschaltet, `KADENZ` das Tempo im Dauerfeuer und die Grenze bei Einzelfeuer (bei den Werfern ist das Nachladen ihr Tempo); `V0` und das
+  Kaliber die Kugel (`schuetze::patrone`) oder das Geschoss eines Werfers (`werfer::geschoss`);
   `NACHLADEN` die Zeiten mit einer Patrone im Lauf und leer (dann geht der Ladehebel); `STREUUNG` die Streuung der Waffe, zu der die des
   Schützen kommt; `MASSE` der Rückstoß und das Schwanken. Das Bild nimmt `HALTEN`, die `VISIERE`, `MUENDUNG` (das Mündungsfeuer),
   `AUSWURF` mit `AUSWURF_RICHTUNG` (die Hülsen) und bewegt die Gelenke, wie `Schuetze::gelenke` sagt.
@@ -111,7 +112,11 @@ let GELENKE = [
   durchsichtig), das Bild eines Zielfernrohrs legt es über das ganze Bild. Beim HK69A1 gilt die Linie mit aufgeklapptem `visier`.
 - `VORRAT` und `STREUUNG` (Militär-Welle 2) hat jede Datei; die Streuung in mrad (0 bis 10), der Vorrat in ganzen Magazinen.
 - Weitere Schlüssel, wo es sie gibt: `GURT` (MG5), `LAUFWECHSEL` (s), `REICHWEITE` (m), `RUECKSTRAHL` (hinten am Rohr: dort tritt der Strahl aus),
-  `AUFSCHALTEN` (s, bis der Suchkopf der Stinger hält), `BATTERIE` (s, so lange kühlt eine).
+  `AUFSCHALTEN` (s, bis der Suchkopf der Stinger hält), `BATTERIE` (s, so lange kühlt eine). Das Spiel liest `REICHWEITE`, `RUECKSTRAHL` und
+  `AUFSCHALTEN` (Militär-Welle 2, die Werfer); `BATTERIE` noch nicht.
+- `marken` in einem Visier (Militär-Welle 2): Entfernungen in m, steigend, höchstens `REICHWEITE`. An einem Visier ohne Vergrößerung sind es die Striche
+  eines Schiebers, den das Mausrad am Auge stellt (HK69A1); in einem vergrößernden zeichnet das Spiel sie unter der Mitte ins Absehen (Panzerfaust 3), beide
+  nach der Bahn des Geschosses im Spiel.
 
 ## Die Kamera in der Hand
 
