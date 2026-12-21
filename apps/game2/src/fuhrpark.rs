@@ -580,8 +580,92 @@ impl Leser<'_> {
     }
 }
 
-/// the groups written by `fertig_schreiben` (None: not there or not whole)
+/// (L2) the same as version 3 of lib/game's cell file (cellfile/levels.rs): each group's meshes with their values' exact bits,
+/// their levels as triangles over the full level's vertices, Zstandard; a tenth of fertig.bin.  Read on the Lader's thread
+const FERTIG3: &str = "fertig.cell";
+
+/// the groups written by `fertig_schreiben` (None: not there or not whole); (L2) version 3 first, a fertig.bin of a bake
+/// from before as it was
 fn fertig_lesen(ordner: &str) -> Option<Vec<(String, Vec<FertigTeil>)>> {
+    if let Some(b) = plat::read_file(&format!("{ordner}/{FERTIG3}")) {
+        return fertig3_lesen(&b);
+    }
+    fertig_bin_lesen(ordner)
+}
+
+/// (L2) the groups of a fertig.cell
+fn fertig3_lesen(b: &[u8]) -> Option<Vec<(String, Vec<FertigTeil>)>> {
+    let lc = game::cellfile::LeveledCell::decode(b).ok()?;
+    let mut netze: Vec<Option<game::cellfile::CellMesh>> = lc.cell.meshes.into_iter().map(Some).collect();
+    let mut gruppen = Vec::with_capacity(lc.groups.len());
+    for g in lc.groups {
+        let mut teile = Vec::with_capacity(g.parts.len());
+        for p in g.parts {
+            // (each mesh in one part)
+            let m = netze.get_mut(p.mesh as usize)?.take()?;
+            let stoff = p.material as usize;
+            let mut stufen = Vec::new();
+            for l in lc.levels.get(p.mesh as usize)? {
+                let s = l.mesh(&m)?;
+                stufen.push((Roh { stoff, p: s.positions, n: s.normals, uv: s.uvs, ix: s.indices }, l.below));
+            }
+            teile.push(FertigTeil { voll: Roh { stoff, p: m.positions, n: m.normals, uv: m.uvs, ix: m.indices }, stufen });
+        }
+        gruppen.push((g.name, teile));
+    }
+    Some(gruppen)
+}
+
+/// (L2) the groups as a fertig.cell -> its bytes and how many vertices of the levels the full level did not have (they are
+/// added to it; lib/geom's simplify collapses onto vertices that are there, so none so far)
+fn fertig3_bytes(gruppen: &[(String, Vec<FertigTeil>)]) -> Result<(Vec<u8>, usize), String> {
+    use game::cellfile::{CellCodec, CellData, CellMesh, CompactOptions, GroupPart, LevelOptions, LeveledCell, MeshLevel, ModelGroup};
+    let mut lc = LeveledCell::new(CellData::new(game::cells::CellId::new(0, 0), 1.0));
+    let mut fremd = 0usize;
+    let key = |p: &[f32; 3], n: &[f32; 3], t: &[f32; 2]| -> [u32; 8] { [p[0], p[1], p[2], n[0], n[1], n[2], t[0], t[1]].map(f32::to_bits) };
+    for (name, teile) in gruppen {
+        let mut parts = Vec::new();
+        for t in teile {
+            let v = &t.voll;
+            let mut voll = CellMesh { positions: v.p.clone(), normals: v.n.clone(), uvs: v.uv.clone(), indices: v.ix.clone() };
+            // the full level's vertices by their bits
+            let mut nach: Vec<([u32; 8], u32)> = (0..v.p.len()).map(|i| (key(&v.p[i], &v.n[i], &v.uv[i]), i as u32)).collect();
+            nach.sort_unstable();
+            let mut levels = Vec::new();
+            for (s, unter) in &t.stufen {
+                let mut ix = Vec::with_capacity(s.ix.len());
+                for &i in &s.ix {
+                    let i = i as usize;
+                    let (p, n, uv) = (*s.p.get(i).ok_or("Stufe")?, *s.n.get(i).ok_or("Stufe")?, *s.uv.get(i).ok_or("Stufe")?);
+                    let k = key(&p, &n, &uv);
+                    let j = match nach.binary_search_by(|x| x.0.cmp(&k)) {
+                        Ok(at) => nach[at].1,
+                        Err(at) => {
+                            fremd += 1;
+                            let j = voll.positions.len() as u32;
+                            voll.positions.push(p);
+                            voll.normals.push(n);
+                            voll.uvs.push(uv);
+                            nach.insert(at, (k, j));
+                            j
+                        }
+                    };
+                    ix.push(j);
+                }
+                levels.push(MeshLevel { below: *unter, indices: ix });
+            }
+            parts.push(GroupPart { mesh: lc.cell.meshes.len() as u32, material: v.stoff as u32 });
+            lc.cell.meshes.push(voll);
+            lc.levels.push(levels);
+        }
+        lc.groups.push(ModelGroup { name: name.clone(), parts });
+    }
+    let o = LevelOptions { compact: CompactOptions { codec: CellCodec::Zstd(19), ..CompactOptions::default() }, exact: true };
+    Ok((lc.encode(&o).map_err(|e| format!("{e}"))?, fremd))
+}
+
+/// the groups of a fertig.bin (a bake from before L2)
+fn fertig_bin_lesen(ordner: &str) -> Option<Vec<(String, Vec<FertigTeil>)>> {
     let b = plat::read_file(&format!("{ordner}/{FERTIG}"))?;
     let mut l = Leser(&b);
     if l.nimm(8)? != KOPF {
@@ -606,8 +690,25 @@ fn fertig_lesen(ordner: &str) -> Option<Vec<(String, Vec<FertigTeil>)>> {
     Some(gruppen)
 }
 
-/// game2 --modell-fertig: the groups of one model with their levels worked out and written beside it -> bytes
+/// game2 --modell-fertig: the groups of one model with their levels worked out and written beside it -> bytes.  (L2) As a
+/// fertig.cell (version 3); a model baked before, whose glTF has kept only its materials, has its fertig.bin made into one
+/// (tools/munster.py removes the fertig.bin then).  Prints the vertices of the levels the full level did not have
 pub fn fertig_schreiben(ordner: &str, gruppe: &Gruppierung) -> Result<usize, String> {
+    let doc = crate::welt::glb_wenn_da(ordner)?.ok_or_else(|| format!("{ordner}: kein Modell"))?;
+    let gruppen = if doc.meshes.is_empty() {
+        fertig_bin_lesen(ordner).ok_or_else(|| format!("{ordner}: weder Netze noch {FERTIG}"))?
+    } else {
+        Modell::rechnen(&doc, gruppe)
+    };
+    let (b, fremd) = fertig3_bytes(&gruppen)?;
+    if fremd > 0 {
+        crate::out(&format!("{ordner}: {fremd} Ecken der Stufen nicht in der vollen Stufe (angehängt)\n"));
+    }
+    if plat::write_file(&format!("{ordner}/{FERTIG3}"), &b) { Ok(b.len()) } else { Err(format!("{ordner}: lässt sich nicht schreiben")) }
+}
+
+/// (before L2) the groups as fertig.bin (game2 --modell-fertig --fertig-bin: what bakes before L2 have) -> bytes
+pub fn fertig_bin_schreiben(ordner: &str, gruppe: &Gruppierung) -> Result<usize, String> {
     let doc = crate::welt::glb_wenn_da(ordner)?.ok_or_else(|| format!("{ordner}: kein Modell"))?;
     let gruppen = Modell::rechnen(&doc, gruppe);
     let mut o: Vec<u8> = KOPF.to_vec();
