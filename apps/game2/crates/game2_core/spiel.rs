@@ -278,6 +278,10 @@ pub struct Spiel {
     /// (military wave 2) the soldier's stance on the training area and the controller of lying (haltung.rs); in the town it stands
     pub haltung: crate::haltung::Stand,
     pub(crate) ctl_liegen: CharacterController,
+    /// (military wave 2) the weapon in the soldier's hands (an index of soldat::WAFFEN) and whether he aims: the picture's pose and
+    /// soldat::waffe_iso (the inventory and the trigger set them)
+    pub soldat_waffe: Option<usize>,
+    pub soldat_zielt: bool,
     /// ticks the figure has been in the air (0 on the ground; the picture's, the sound's)
     pub luft: u32,
     /// the figure's yaw (where its body faces)
@@ -462,6 +466,8 @@ impl Spiel {
             ctl: CharacterController::new(figur_params()),
             figur: CharacterState::new(s.ort),
             haltung: crate::haltung::Stand::default(),
+            soldat_waffe: None,
+            soldat_zielt: false,
             ctl_liegen: CharacterController::new(crate::haltung::liege_params()),
             luft: 0,
             gier: s.gier,

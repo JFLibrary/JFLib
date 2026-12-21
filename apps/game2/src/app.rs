@@ -377,6 +377,8 @@ pub struct App2 {
     klang: Klang,
     gang: Gangwerk,
     leute_gang: Vec<Gangwerk>,
+    /// (military wave 2) the soldier's limbs beside the gait
+    soldat: game2_core::soldat::Soldatwerk,
     zeit: Tageszeit,
     /// (engine wave 1) the training area's own time of day and weather, chosen in its pause menu (`--zeit`, `--wetter`)
     heide_zeit: (Tageszeit, Wetter),
@@ -493,6 +495,7 @@ impl App2 {
             klang: Klang::neu(scripted || crate::flag("--stumm")),
             gang: Gangwerk::default(),
             leute_gang: alloc::vec![Gangwerk::default(); n],
+            soldat: game2_core::soldat::Soldatwerk::default(),
             zeit,
             heide_zeit: (zeit_arg, wetter_arg),
             scripted,
@@ -971,11 +974,15 @@ impl App2 {
             for g in self.leute_gang.iter_mut() {
                 g.step(sz.gang_takt(), 0.0, dt);
             }
+            if s.karte.is_some() {
+                self.soldat.step(sz.soldat_schritt(), &crate::szene::soldatbild(s), dt);
+            }
         }
         let himmel = self.himmel();
         let mut sz = self.szene.borrow_mut();
         let bild: &mut Bild = &mut sz.bild;
         bild.setzen(s, &a, &b, k, self.gang, &self.leute_gang);
+        bild.soldat_setzen(s, self.soldat);
         (bild.zeit, bild.wetter) = himmel;
         bild.leben = LebenBild::zwischen(&self.leben[0], &self.leben[1], k);
         // ((S36) the view turns with the mouse at once, not a tick later: what the next tick will take is in this frame's picture

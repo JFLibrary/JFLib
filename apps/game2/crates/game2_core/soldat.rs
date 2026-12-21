@@ -120,6 +120,13 @@ impl SoldatDaten {
     }
 }
 
+impl SoldatDaten {
+    /// metres a round of walking crouched and of crawling
+    pub fn schritt(&self) -> [f64; 2] {
+        [self.ablaeufe[1].schritt.unwrap_or(1.0), self.ablaeufe[3].schritt.unwrap_or(1.0)]
+    }
+}
+
 /// the files for one skeleton
 #[derive(Clone, Debug)]
 pub struct Haltungen {
@@ -173,7 +180,7 @@ impl Haltungen {
         for (i, a) in d.ablaeufe.iter().enumerate() {
             clips.push(clip(sk, CLIPS[i], a, SCHLEIFE[i])?);
         }
-        let schritt = [d.ablaeufe[1].schritt.unwrap_or(1.0), d.ablaeufe[3].schritt.unwrap_or(1.0)];
+        let schritt = d.schritt();
         let mut m: Vec<Transform> = Vec::new();
         sk.model(&sk.rest_pose(), &mut m);
         let finde = |n: &str| sk.find(n).ok_or_else(|| format!("soldat: der Knochen {n} fehlt"));
@@ -219,13 +226,13 @@ pub struct Soldatbild {
 }
 
 impl Soldatwerk {
-    /// a frame of dt seconds
-    pub fn step(&mut self, h: &Haltungen, b: &Soldatbild, dt: f64) {
+    /// a frame of dt seconds (schritt: metres a round of walking crouched and of crawling, SoldatDaten::schritt)
+    pub fn step(&mut self, schritt: [f64; 2], b: &Soldatbild, dt: f64) {
         let liegt = b.stand.haltung == Haltung::Liegen;
         // (lying, a turn on the spot crawls too: half a metre of the round per radian)
         let v = if liegt { b.tempo.max(0.5 * b.drehen.abs()) } else { b.tempo };
         let k = usize::from(liegt);
-        self.phase[k] += v * dt / h.schritt[k].max(0.1);
+        self.phase[k] += v * dt / schritt[k].max(0.1);
         self.phase[k] -= anim::floor(self.phase[k]);
         self.zeit += dt;
         if self.zeit > 1200.0 {

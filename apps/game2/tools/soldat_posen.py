@@ -157,9 +157,9 @@ def knien(atem=0.0):
     p = {"pelvis": [0, -6, 0], "spine_01": [6 - atem, 4, 0], "spine_02": [5 - atem, 2, 0], "spine_03": [3, 0, 0], "neck": [-4, -2, 0], "head": [-3 + atem, 2 * atem, 0],
          "thigh_l": [-90, 2, 7], "calf_l": [95, 0, 0], "foot_l": [-3, 0, -3],
          "thigh_r": [8, -2, -6], "calf_r": [102, 0, 0], "foot_r": [-22, 0, 0], "toe_r": [-56, 0, 0]}
-    # (the left forearm on the left thigh, the right hand on the right thigh)
-    arm(p, "_l", [0.12, -0.6, 0.79], [-0.05, -0.18, 0.98])
-    arm(p, "_r", [-0.18, -0.92, 0.35], [0.05, -0.55, 0.83])
+    # (the left forearm across the left knee, the right hand on the right thigh)
+    arm(p, "_l", [0.15, -0.8, 0.58], [-0.35, -0.45, 0.82])
+    arm(p, "_r", [-0.12, -0.95, 0.28], [0.15, -0.75, 0.64])
     return p
 
 
@@ -235,13 +235,13 @@ def stuetz():
 
 STEHEN = {"upperarm_l": [-2, 0, -26], "upperarm_r": [-2, 0, 26], "forearm_l": [-8.7, -4.94, 0.38], "forearm_r": [-8.7, 4.94, -0.38]}
 
-# the clips: name, length (s), metres a round (None: no round), keys (t, pose, the root's turn)
+# the clips: name, length (s), metres a round (None: no round), keys (their time as a share of the length, pose, the root's turn)
 LIEGT = [90, 0, 0]
 CLIPS = [
-    ("hocken", 3.0, None, [(0.0, knien(0.0), [0, 0, 0]), (1.5, knien(1.0), [0, 0, 0])]),
+    ("hocken", 3.0, None, [(0.0, knien(0.0), [0, 0, 0]), (0.5, knien(1.0), [0, 0, 0])]),
     ("hockgang", 1.0, 1.0, [(0.25 * k, hockgang(k), [0, 0, 0]) for k in range(4)]),
-    ("liegen", 4.0, None, [(0.0, liegen(0.0), LIEGT), (2.0, liegen(1.0), LIEGT)]),
-    ("kriechen", 2.0, 0.9, [(0.5 * k, kriechen(k), LIEGT) for k in range(4)]),
+    ("liegen", 4.0, None, [(0.0, liegen(0.0), LIEGT), (0.5, liegen(1.0), LIEGT)]),
+    ("kriechen", 2.0, 0.9, [(0.25 * k, kriechen(k), LIEGT) for k in range(4)]),
     # (lying down: from standing over both knees and the hands to lying; getting up the same backwards.  The last key is the lying one)
     ("hinlegen", 1.0, None, [(0.0, dict(STEHEN), [0, 0, 0]), (0.35, kniend_beide(), [0, 0, 0]), (0.68, stuetz(), [55, 0, 0]), (0.999, liegen(0.0), LIEGT)]),
     ("hocken_liegen", 1.0, None, [(0.0, knien(0.0), [0, 0, 0]), (0.5, stuetz(), [55, 0, 0]), (0.999, liegen(0.0), LIEGT)]),
@@ -272,7 +272,7 @@ def schreiben():
                 e = {"root": dreh, **e}
             schub, _ = auflage(pose, dreh)
             teile = ", ".join(f"{b}: [{', '.join(zahl(x) for x in v)}]" for b, v in e.items())
-            z.append(f"    {{t: {zahl(t * dauer) if t < 0.999 else zahl(round(t * dauer, 3))}, wurzel: [{', '.join(zahl(x) for x in schub)}], pose: {{{teile}}}}},")
+            z.append(f"    {{t: {zahl(t * dauer) if t < 0.999 else f"{t * dauer:.3f}"}, wurzel: [{', '.join(zahl(x) for x in schub)}], pose: {{{teile}}}}},")
         z.append("  ]},")
     z.append("}")
     z.append("")

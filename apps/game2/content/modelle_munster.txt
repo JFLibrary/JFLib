@@ -138,3 +138,5 @@ munster_waffe_g28 waffen/g28.jfs teile=1 tex=256
 munster_waffe_hk69a1 waffen/hk69a1.jfs teile=1 tex=256
 munster_waffe_panzerfaust_3 waffen/panzerfaust_3.jfs teile=1 tex=256
 munster_waffe_fim_92_stinger waffen/fim_92_stinger.jfs teile=1 tex=256
+# (military wave 2) the player on foot: the soldier on the skeleton of the town's people (content/militaer/soldat.jfs)
+munster_soldat militaer/soldat.jfs tex=512

@@ -4,6 +4,7 @@
 // (../spiel/gang.jfs), Hocken, Gehen in der Hocke, Liegen, Kriechen und die Übergänge (haltungen.jfs), jede Waffe in jeder Haltung gehalten und
 // gezielt (waffenhaltung.jfs), dazu die Testposen der Leute.
 //   modeltool soldat.jfs --pruefen --bewegung --no-images      Passung und Bewegung, 0 Befunde
+//   modeltool soldat.jfs --param waffen=1 --bewegung --no-images      die Bewegung in den Haltungen der Waffen
 //   modeltool soldat.jfs --cameras                             vorn, Seite, hinten, schräg, Gesicht
 //   modeltool soldat.jfs --param pose=kriechen_1 --cameras     eine Pose ansehen (NAME_N, N ab 0)
 let M = import("../leute/mensch.jfs")
@@ -37,10 +38,11 @@ for c in clips {
     i += 1
   }
 }
-// ---- jede Waffe in jeder Haltung, gehalten und gezielt (waffenhaltung.jfs: der Oberkörper; Beine und Wurzel aus dem ersten Schlüssel der
-// Haltung): waffe_NAME_HALTUNG_ART
+// ---- mit --param waffen=1 statt der Haltungen jede Waffe in jeder Haltung, gehalten und gezielt (waffenhaltung.jfs: der Oberkörper; Beine
+// und Wurzel aus dem ersten Schlüssel der Haltung): waffe_NAME_HALTUNG_ART
+let WAFFEN = params.get("waffen", "") == "1"
 let grund = {stehen: {pose: {}, wurzel: [0, 0, 0]}, hocken: H.clips["hocken"].keys[0], liegen: H.clips["liegen"].keys[0]}
-for w in W.posen.keys() {
+for w in (WAFFEN ? W.posen.keys() : []) {
   for h in ["stehen", "hocken", "liegen"] {
     for art in ["halten", "zielen"] {
       let name = "waffe_${w}_${h}_${art}"
@@ -53,7 +55,7 @@ for w in W.posen.keys() {
     }
   }
 }
-namen.push("waffe_*")
+if WAFFEN { namen = ["waffe_*"] }
 assert(POSE == "" || gezeigt, "soldat.jfs: die Pose \"${POSE}\" gibt es nicht")
 S.beweglichkeit()
 model.expect_fit()

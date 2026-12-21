@@ -97,13 +97,15 @@ pub struct Stand {
     pub liegen: bool,
     /// lying: the body's pitch (rad, positive: the head higher than the boots) and roll (positive: the left side higher)
     pub neigung: [f64; 2],
+    /// how fast a lying body turned in the last tick (rad/s: the picture crawls on the spot)
+    pub dreht: f64,
     /// the hint that there is no room to stand up was given for the crouch under way
     eng: bool,
 }
 
 impl Default for Stand {
     fn default() -> Self {
-        Stand { haltung: Haltung::Stehen, von: Haltung::Stehen, wechsel: 1.0, liegen: false, neigung: [0.0; 2], eng: false }
+        Stand { haltung: Haltung::Stehen, von: Haltung::Stehen, wechsel: 1.0, liegen: false, neigung: [0.0; 2], dreht: 0.0, eng: false }
     }
 }
 
@@ -310,6 +312,7 @@ impl Spiel {
             let vorher = self.figur;
             let (st, _) = self.ctl_liegen.step(&self.figur, self.sim.world(), &filter, &input, DT);
             self.figur = st;
+            self.haltung.dreht = game::camera::wrap_angle(gier - self.gier) / DT;
             self.gier = gier;
             let n = self.neigung_hier(gier);
             if !self.leib_frei(st.position, gier, n) {
