@@ -1,98 +1,315 @@
-// (Munster) Schulterflügel mit negativer V-Stellung. In jedem Schnitt stehen x, y, Nasenkante, Scharnier, Hinterkante und Profildicke.
-// Beide Seiten entstehen aus demselben Profil. Die bewegliche Hinterkante erhält ihren eigenen, abgerundeten Nasenradius.
-let l = import("luft_werkzeug.jfs")
-let w = import("panzer_werkzeug.jfs")
-let zelle = import("a400m_zelle.jfs")
-let teil = l.teil
-let innen = [[2.92, 6.03, 3.78, -2.61, -4.13, 1.09], [6.25, 5.84, 2.64, -3.09, -4.48, 0.94],
-  [10.26, 5.62, 1.24, -3.81, -4.99, 0.76], [14.13, 5.40, -0.46, -4.58, -5.53, 0.56]]
-let aussen = [[14.15, 5.40, -0.47, -4.58, -5.53, 0.56], [18.50, 5.17, -2.49, -5.36, -6.03, 0.39], [20.85, 5.04, -3.59, -5.78, -6.30, 0.24]]
-let oben = [[0.34, 14.24, -18.18, -22.66, -23.76, 0.64], [4.1, 14.25, -20.1, -23.95, -24.91, 0.48], [9.18, 14.28, -23.46, -25.72, -26.4, 0.26]]
+// (Munster) Flügel und Leitwerk der A400M: der Schulterflügel mit hängenden Spitzen, seine Landeklappen mit den geteilten Verkleidungen der Schienen, die
+// Querruder, die Störklappen; Seitenflosse, Höhenflosse und ihre Ruder.  Jedes Ruder hat vorn eine runde Nase um sein Scharnier, die Fläche davor zwei
+// Lippen, unter denen sie sich dreht.  Fest im Bezug des Rumpfs, was sich bewegt, im Bezug seines Gelenks.
 
-fn fest(schnitte) {
+let M = import("a400m_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("a400m_form.jfs")
+let ze = import("a400m_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let zwei = fo.zwei
+let FL = fo.FL
+let HL = fo.HL
+let SL = fo.SL
+let A = ze.A
+let B = ze.B
+let C = ze.C
+let U = ze.U
+
+let KANTE = "a400m_kante"
+let FELD = "a400m_feld"
+let FUGE = "a400m_fuge"
+let STAHL = "a400m_stahl"
+let RADOM = "a400m_radom"
+
+/// das Scharnier eines Ruders als z über der Spannweite (oder der Höhe): eine Gerade durch den Ort des Gelenks
+fn _scharnier(name) { let g = ze.zahl(name); let i = name.starts_with("seiten") ? 1 : 0; let k = g.achse[2] / g.achse[i]; return fn(x) { return g.ort[2] + k * (x - g.ort[i]) } }
+let HK = _scharnier("landeklappe links")
+let HQ = _scharnier("querruder links")
+let HH = _scharnier("hoehenruder links")
+let HS = _scharnier("seitenruder")
+// wo die Ruder anfangen und aufhören
+let KLAPPE = [2.990, 14.050]
+let QUER = [14.210, 20.420]
+let HOEHE = [0.560, 8.780]
+let SEITE = [6.780, 13.800]
+
+/// die halbe Dicke der Fläche am Scharnier
+fn _halb(T, x, z) { return fo.auf(T, x, z, 1).y - fo.bei(T, x)[0] }
+/// der feste Teil einer Fläche vor einem Ruder: hinten eine Mulde mit einer langen Lippe oben und einer kürzeren unten; frei: so weit dreht es (Grad)
+fn fest(T, xs, hz, unten = 0.55, oben = 0.05, n = 12) {
   let ringe = []
-  for s in schnitte {
-    let r = []
-    let f = (s[2] - s[3]) / (s[2] - s[4])
-    for q in [1.0, 0.84, 0.62, 0.43, 0.24, 0.12, 0.045, 0.009, 0, -0.009, -0.045, -0.12, -0.24, -0.43, -0.62, -0.84, -1.0] {
-      let c = math.abs(q) * f
-      r.push([s[0], s[1] + (q > 0 ? 1 : -1) * s[5] * l.profildicke(c), s[2] + c * (s[4] - s[2])])
+  for x in xs {
+    let q = fo.bei(T, x)
+    let h = hz(x)
+    let r = _halb(T, x, h)
+    let o = []
+    let u = []
+    for k in 0..n + 1 {
+      let f = math.pow(1.0 * k / n, 1.8)
+      o.push(fo.auf(T, x, q[1] + (h + oben * r + 0.004 - q[1]) * f, 1))
+      u.push(fo.auf(T, x, q[1] + (h + unten * r + 0.004 - q[1]) * f, -1))
     }
-    ringe.push(r)
+    let l = [o[n - k] for k in 0..n]
+    l.push(vec(x, q[0], q[1]))
+    l += [u[k] for k in 1..n + 1]
+    // die Mulde: das Ruder dreht darin mit dem Halbmesser 0.84 r
+    let wand = h + 0.90 * r + 0.008
+    l += [vec(x, u[n].y + 0.10 * r, u[n].z), vec(x, q[0] - 0.72 * r, wand), vec(x, q[0] + 0.72 * r, wand), vec(x, o[n].y - 0.10 * r, o[n].z)]
+    ringe.push(l)
   }
-  return zelle.ringe_zu(ringe, 42)
+  return fo.koerper(ringe, 38)
 }
-fn ruder(schnitte) {
+/// ein Ruder hinter seinem Scharnier, noch im Bezug des Rumpfs
+fn ruder(T, xs, hz, n = 4) {
   let ringe = []
-  for s in schnitte {
-    let r = []
-    let d = s[5] * l.profildicke((s[2] - s[3]) / (s[2] - s[4]))
-    for p in [[0, 0], [0.20, 0.68], [0.83, 0.95], [1.4, 0.9], [1.4, -0.9], [0.83, -0.95], [0.20, -0.68]] {
-      if p[0] == 1.4 && p[1] < 0 {
-        r.push([s[0], s[1] + 0.018, s[4]])
-        r.push([s[0], s[1] - 0.018, s[4]])
-      }
-      r.push([s[0], s[1] + d * p[1], s[3] - 0.032 - d * p[0]])
+  for x in xs {
+    let q = fo.bei(T, x)
+    let h = hz(x)
+    let r = 0.84 * _halb(T, x, h)
+    let e = q[2]
+    let o = []
+    let u = []
+    for k in 0..n + 1 {
+      let z = h + (e - h) * k / n
+      let f = 0.84 + 0.16 * math.min(1.0, 2.6 * k / n)
+      o.push(vec(x, q[0] + (fo.auf(T, x, z, 1).y - q[0]) * f, z))
+      u.push(vec(x, q[0] + (fo.auf(T, x, z, -1).y - q[0]) * f, z))
     }
-    ringe.push(r)
+    let l = [o[n - k] for k in 0..n + 1]
+    for w in [58, 22, -22, -58] { l.push(vec(x, q[0] + r * math.sin_deg(w), h + r * math.cos_deg(w))) }
+    ringe.push(l + u)
   }
-  let m = zelle.ringe_zu(ringe, 52)
-  let s = schnitte[1]
-  let lager = w.um_x([[0, -0.047], [0.047, -0.047], [0.047, 0.047], [0, 0.047]], 10).move(s[0], s[1], s[3] - 0.016)
-  return geom.merge(m, lager)
+  return fo.koerper(ringe, 38)
 }
-fn nase(schnitte) { return l.nasenleiste([[[s[0], s[1], s[2]], [s[0], s[1], s[4]], s[5], [0, 1, 0]] for s in schnitte], 0.086, 0.009) }
-fn flaeche(kurz = false) {
-  let wurzel = [[0, 6.19, 4.12, -3.82, -4.17, 1.21], [2.4, 6.06, 3.91, -3.52, -4.13, 1.11]]
-  let reihe = wurzel + innen
-  if !kurz { reihe = reihe + aussen + [[21.18, 5.04, -3.97, -6.25, -6.31, 0.16]] }
-  let t = [teil(fest(reihe), "a400m_lack", "tragflaeche"), teil(nase(reihe), "a400m_feld", "enteisung")]
-  // Verkleidungen der Klappenschienen und ihre Spindeln unter der Fläche
-  for s in innen {
-    let x = s[0] + (s[0] < 3 ? 0.50 : -0.36)
-    let k = w.um_z([[0, -0.32], [0.064, -0.15], [0.144, 0.16], [0.16, 0.38], [0.095, 0.97], [0, 1.14]], 12, 45)
-    t.push(teil(k.move(x, s[1] - 0.34, s[3] + 0.23), "a400m_feld", "klappenschiene"))
-    t.push(teil(l.kiste(x - 0.07, s[1] - 0.40, s[3] + 0.25, x + 0.07, s[1], s[3] + 0.97), "a400m_stahl", "beschlag"))
+/// die Bänder eines Ruders: Scheiben um seine Achse, die in der Mulde des festen Teils laufen
+fn _baender(T, xs, hz) {
+  return geom.merge([um_x([[0, -0.030], [0.90 * _halb(T, x, hz(x)) + 0.022, -0.030], [0.90 * _halb(T, x, hz(x)) + 0.022, 0.030], [0, 0.030]], 16).move(x, fo.bei(T, x)[0], hz(x)) for x in xs])
+}
+fn nase(T, xs, c, mehr = 0.004) { return fo.stueck(T, xs, fn(x) { return fo.bei(T, x)[1] }, fn(x) { return fo.tiefe(T, x, c) }, 4, 50, mehr) }
+fn _vorn(T) { return fn(x) { return fo.bei(T, x)[1] } }
+fn _hinten(T) { return fn(x) { return fo.bei(T, x)[2] } }
+
+// ---- der Flügel (links)
+fn tragflaeche(x0 = 1.90, x1 = 20.700) {
+  let l = []
+  let ab = fn(a, b, hz, u) { let p = math.max(a, x0); let q = math.min(b, x1); if q > p + 0.05 { l.push(fest(FL, fo.stellen(p, q, 1.9, [2.920, 6.250, 10.260]), hz, u)) } }
+  ab(1.90, 14.130, HK, 0.58)
+  ab(14.130, 20.700, HQ, 0.42)
+  // die Reste der Hinterkante: an der Wurzel, zwischen Klappe und Querruder, außen davon
+  let rest = fn(a, b, hz) { if a >= x0 - 0.001 && b <= x1 + 0.001 { l.push(fo.stueck(FL, [a, b], fn(x) { return hz(x) + 0.30 * _halb(FL, x, hz(x)) + 0.12 }, _hinten(FL), 4)) } }
+  rest(1.90, KLAPPE[0] - 0.050, HK)
+  rest(14.095, 14.165, HQ)
+  rest(QUER[1] + 0.045, 20.700, HQ)
+  return geom.merge(l)
+}
+/// die Spitze: läuft hinten spitz aus, das Licht in ihrer Vorderkante
+fn spitze() {
+  let r = []
+  let n = 7
+  for q in [[20.690, 5.048, -3.518, -6.283, 0.256], [20.900, 5.043, -3.660, -6.302, 0.215], [21.060, 5.041, -3.930, -6.310, 0.150], [21.160, 5.040, -4.330, -6.300, 0.080], [21.200, 5.040, -4.800, -6.270, 0.022]] {
+    let ring = []
+    let y = fn(c) { return math.max(0.004, lw.profildicke(c) * q[4]) }
+    for k in 0..n { let c = math.pow(1.0 - 1.0 * k / n, 1.7); ring.push([q[0], q[1] + y(c), q[2] + (q[3] - q[2]) * c]) }
+    ring.push([q[0], q[1], q[2]])
+    for k in 1..n + 1 { let c = math.pow(1.0 * k / n, 1.7); ring.push([q[0], q[1] - y(c), q[2] + (q[3] - q[2]) * c]) }
+    r.push(ring)
   }
-  let linien = []
-  for s in reihe {
-    if s[0] < 2.5 || s[0] > 21 { continue }
-    let p = []
-    for c in [0.12, 0.20, 0.32, 0.5, 0.62, 0.72] {
-      p.push([s[0], s[1] + s[5] * l.profildicke(c), s[2] + c * (s[4] - s[2])])
+  return fo.koerper(r, 45)
+}
+/// die Kehle an der Wurzel: der Flügel wird zum Sattel hin dicker
+fn kehle() {
+  let ringe = []
+  for q in [[2.30, 0.200], [2.52, 0.130], [2.74, 0.070], [3.00, 0.028], [3.35, 0.002]] {
+    let l = []
+    let v = fo.bei(FL, q[0])[1]
+    let h = HK(q[0]) + 0.30
+    let n = 8
+    for k in 0..n { let z = h + (v - h) * (1 - math.pow(1.0 - 1.0 * k / n, 1.7)); l.push(fo.auf(FL, q[0], z, 1, q[1])) }
+    l.push(vec(q[0], fo.bei(FL, q[0])[0], v + q[1] * 1.1))
+    for k in 1..n + 1 { let z = v + (h - v) * math.pow(1.0 * k / n, 1.7); l.push(fo.auf(FL, q[0], z, -1, q[1])) }
+    ringe.push(l)
+  }
+  return fo.koerper(ringe, 45)
+}
+// die Orte der Klappenschienen
+let SCHIENEN = [3.900, 8.000, 10.300, 13.450]
+/// die Verkleidung einer Schiene unter dem Flügel: vorn fest, hinten an der Klappe; ihr Schnitt liegt schräg, damit die Klappe drehen kann
+fn schiene(x, bewegt) {
+  let h = HK(x)
+  let y = fo.bei(FL, x)[0]
+  let g = x < 5 ? 1.12 : x < 9 ? 1.0 : 0.86
+  // [z zum Scharnier, halbe Breite, Tiefe unter der Fläche]
+  let prof = bewegt ? [[-0.020, 0.150, 0.300], [-0.300, 0.148, 0.300], [-0.620, 0.130, 0.262], [-1.000, 0.095, 0.190], [-1.400, 0.050, 0.100], [-1.660, 0.014, 0.030]] :
+    [[1.750, 0.012, 0.020], [1.500, 0.060, 0.090], [1.100, 0.112, 0.190], [0.700, 0.140, 0.262], [0.300, 0.150, 0.296], [0.060, 0.150, 0.300]]
+  let ringe = []
+  for p in prof {
+    let z = h + p[0] * g
+    let yo = z > fo.bei(FL, x)[2] + 0.02 ? fo.auf(FL, x, z, -1).y : y - 0.010
+    let l = []
+    for k in 0..9 {
+      let a = 180.0 * k / 8
+      let tief = p[2] * g * math.pow(math.sin_deg(a) + 0.0000001, 0.75)
+      // (der bewegte Teil weicht unten zurück: 32 Grad)
+      let dz = bewegt && p[0] == -0.020 ? -(tief + (y - yo)) * 0.66 : 0.0
+      l.push([x + p[1] * g * math.cos_deg(a), yo - tief, z + dz])
     }
-    linien.push(w.rohr_durch(0.012, p, 5))
+    l.push([x - p[1] * g, yo + 0.050, z])
+    l.push([x + p[1] * g, yo + 0.050, z])
+    ringe.push(l)
   }
-  t.push(teil(geom.merge(linien), "a400m_radom", "blechstoesse"))
-  if !kurz {
-    t.push(teil(w.um_z([[0, -1.30], [0.075, -1.10], [0.10, 0.78], [0.05, 1.06], [0, 1.09]], 12).move(21.10, 5.04, -5.01), "a400m_radom", "randbogen"))
+  return fo.koerper(ringe, 40)
+}
+fn _felder_oben() {
+  // Bleche in den anderen zwei Tönen, der raue Laufweg an der Wurzel, die Störklappen
+  let c = fn(x, k) { return fo.tiefe(FL, x, k) }
+  let blech = fn(x0, x1, c0, c1, s) { return fo.auflage(FL, [[x0, c(x0, c0)], [x1, c(x1, c0)], [x1, c(x1, c1)], [x0, c(x0, c1)]], s, 0.0080, 3, 6) }
+  let t = []
+  t.push(teil(zwei(geom.merge(blech(7.20, 8.70, 0.125, 0.42, 1), blech(13.40, 15.60, 0.42, 0.66, 1), blech(5.40, 7.20, 0.42, 0.64, 1), blech(17.10, 18.60, 0.125, 0.42, 1), blech(8.70, 10.30, 0.42, 0.64, -1), blech(15.60, 17.10, 0.125, 0.42, -1), blech(3.40, 4.40, 0.125, 0.42, -1))), B, "fluegelbleche hell"))
+  t.push(teil(zwei(geom.merge(blech(10.30, 11.50, 0.125, 0.42, 1), blech(15.60, 17.10, 0.42, 0.66, 1), blech(13.40, 14.15, 0.125, 0.42, 1), blech(18.60, 20.00, 0.42, 0.66, 1), blech(7.20, 8.70, 0.125, 0.42, -1), blech(13.40, 15.60, 0.42, 0.66, -1), blech(17.10, 18.60, 0.42, 0.66, -1))), C, "fluegelbleche dunkel"))
+  t.push(teil(zwei(blech(3.44, 4.20, 0.20, 0.66, 1)), "a400m_steg", "laufweg fluegel"))
+  let st = []
+  let sf = []
+  for q in [[4.30, 5.75], [7.10, 8.75], [8.85, 10.50], [10.60, 11.95]] {
+    let z0 = fn(x) { return HK(x) + 0.92 }
+    let z1 = fn(x) { return HK(x) + 0.16 }
+    st.push(zwei(fo.auflage(FL, [[q[0], z0(q[0])], [q[1], z0(q[1])], [q[1], z1(q[1])], [q[0], z1(q[0])]], 1, 0.012, 3, 3)))
+    sf.push(zwei(fo.fuge_fl(FL, [[q[0], z0(q[0])], [q[1], z0(q[1])], [q[1], z1(q[1])], [q[0], z1(q[0])], [q[0], z0(q[0])]], 1, 0.013)))
   }
+  t.push(teil(geom.merge(st), FELD, "stoerklappen"))
+  t.push(teil(geom.merge(sf), FUGE, "stoerklappen fugen"))
   return t
 }
-fn fluegel() {
-  let links = flaeche()
-  let t = links + l.rechts(links)
+fn _fugen_fl() {
+  let l = []
   for s in [1, -1] {
-    t.push(teil(geom.sphere(0.087, 12, 7).move(s * 21.10, 4.955, -3.98), s == 1 ? "a400m_rot" : "a400m_gruen", "positionslicht"))
+    let f = fn(p) { l.push(fo.fuge_fl(FL, p, s, 0.0080, 1.9)) }
+    // längs: hinter der Enteisung, die zwei Holme
+    for c in [0.125, 0.42] { f([[2.70, fo.tiefe(FL, 2.70, c)], [6.25, fo.tiefe(FL, 6.25, c)], [10.26, fo.tiefe(FL, 10.26, c)], [14.14, fo.tiefe(FL, 14.14, c)], [18.50, fo.tiefe(FL, 18.50, c)], [20.60, fo.tiefe(FL, 20.60, c)]]) }
+    f([[2.70, HK(2.70) + 1.02], [14.10, HK(14.10) + 0.86], [20.60, HQ(20.60) + 0.42]])
+    for x in [3.40, 4.40, 5.40, 7.20, 8.70, 10.30, 11.50, 13.40, 14.15, 15.60, 17.10, 18.60, 20.00] { l.push(fo.fuge_fl(FL, [[x, fo.tiefe(FL, x, 0.125)], [x, (x < 14.13 ? HK(x) : HQ(x)) + 0.12]], s, 0.0080, 0.55)) }
   }
+  // die Deckel der Tanks oben, Handlöcher unten: Ovale
+  let oval = fn(x, c, s, a, b) { return fo.fuge_fl(FL, [[x + a * math.cos_deg(30.0 * k), fo.tiefe(FL, x, c) + b * math.sin_deg(30.0 * k)] for k in 0..13], s, 0.0070, 9.0) }
+  for x in [4.90, 7.90, 9.50, 10.90, 14.80, 16.30, 17.80] { l.push(oval(x, 0.27, -1, 0.26, 0.16)); l.push(oval(x, 0.53, -1, 0.26, 0.16)) }
+  for x in [4.90, 9.50, 13.80, 16.30] { l.push(oval(x, 0.27, 1, 0.12, 0.12)) }
+  return teil(zwei(geom.merge(l)), FUGE, "fluegel fugen")
+}
+fn fluegelteile() {
+  let xs = fo.stellen(2.55, 20.690, 2.2, [2.920, 6.250, 10.260, 14.140, 18.500])
+  let t = [teil(zwei(tragflaeche()), A, "tragflaeche"), teil(zwei(spitze()), RADOM, "fluegelspitze"), teil(zwei(kehle()), A, "fluegelkehle"), teil(zwei(nase(FL, xs, 0.055)), KANTE, "enteisung")]
+  t += _felder_oben()
+  t.push(_fugen_fl())
+  t.push(teil(zwei(geom.merge([schiene(x, false) for x in SCHIENEN])), B, "schienen"))
+  // die Scheinwerfer in der Vorderkante
+  let sw = fn(a, b, m) { return fo.stueck(FL, [a, b], _vorn(FL), fn(x) { return fo.bei(FL, x)[1] - 0.20 }, 3, 50, m) }
+  t.push(teil(zwei(sw(4.20, 4.90, 0.008)), "panzer_optik", "scheinwerferglas"))
+  t.push(teil(zwei(geom.merge([um_z([[0, -0.03], [0.075, -0.03], [0.070, 0.010], [0, 0.016]], 14).move(x, fo.bei(FL, x)[0], fo.bei(FL, x)[1] + 0.004) for x in [4.38, 4.72]])), "a400m_linse", "scheinwerfer"))
+  // die Lichter an den Spitzen: links rot, rechts grün
+  let li = geom.sphere(1.0, 14, 8).move(0, -1, 0).scale(0.045, 0.045, 0.16).move(21.115, 5.041, -4.160)
+  t.push(teil(li, "a400m_rotlicht", "licht links"))
+  t.push(teil(li.mirror("x"), "a400m_gruenlicht", "licht rechts"))
+  // die Schmutzfahnen hinter den Auslässen, unter dem Flügel
+  let sm = []
+  for g in M.JET.duesen { if g[0] > 0 { let x = g[0]; let z = g[2] - 0.15; sm.push(fo.auflage(FL, [[x - 0.30, z], [x + 0.30, z], [x + 0.42, HK(x) + 0.24], [x - 0.42, HK(x) + 0.24]], -1, 0.0100, 3, 5)) } }
+  t.push(teil(zwei(geom.merge(sm)), "a400m_schmutz_lack", "schmutz fluegel"))
   return t
 }
 
-let finne = [[6.37, -11.12, -19.61, -21.08, 1.07], [7.15, -13.49, -19.85, -21.45, 0.95],
-  [10.4, -15.67, -20.87, -22.27, 0.67], [14.29, -18.18, -22.09, -23.28, 0.46]]
+// ---- das Leitwerk; die Seitenflosse entsteht liegend (x ist die Höhe) und wird aufgestellt
 fn senkrecht(m) { return m.rotate_z(90) }
-fn leitwerk() {
-  let reihe = [[s[0], 0, s[1], s[2], s[3], s[4]] for s in finne]
-  let t = [teil(senkrecht(fest(reihe)), "a400m_lack", "finne"), teil(senkrecht(nase(reihe)), "a400m_feld", "finnenkante")]
-  t.push(teil(w.um_z([[0, -3.13], [0.17, -2.68], [0.37, -1.95], [0.41, 1.5], [0.26, 2.32], [0, 2.72]], 20, 42).move(0, 14.29, -20.59), "a400m_feld", "leitwerkskopf"))
-  let h = [teil(fest(oben), "a400m_lack", "hoehenflosse"), teil(nase(oben), "a400m_feld", "nasenkante")]
-  return t + h + l.rechts(h)
+fn flosse(y0 = 6.370, y1 = 14.290) {
+  let l = [fest(SL, fo.stellen(math.max(y0, 6.370), math.min(y1, 14.290), 1.6, [7.150, 10.400]), HS, 0.42, 0.41, 11)]
+  let rest = fn(a, b) { if a >= y0 - 0.001 && b <= y1 + 0.001 { l.push(fo.stueck(SL, [a, b], fn(x) { return HS(x) + 0.30 * _halb(SL, x, HS(x)) + 0.10 }, _hinten(SL), 4)) } }
+  rest(6.370, SEITE[0] - 0.050)
+  rest(SEITE[1] + 0.050, 14.290)
+  return geom.merge(l)
 }
+fn hoehenflosse(x1 = 9.000) {
+  let l = [fest(HL, fo.stellen(0.0, x1, 1.6, [0.340, 4.100]), HH, 0.42, 0.41, 10)]
+  if x1 > 8.99 { l.push(fo.stueck(HL, [HOEHE[1] + 0.045, 9.000], fn(x) { return HH(x) + 0.09 }, _hinten(HL), 4)) }
+  return geom.merge(l)
+}
+fn hoehenspitze() {
+  let r = []
+  let n = 6
+  for q in [[8.990, 14.279, -23.334, -26.342, 0.270], [9.120, 14.280, -23.560, -26.370, 0.190], [9.200, 14.280, -23.980, -26.380, 0.100], [9.230, 14.280, -24.500, -26.360, 0.024]] {
+    let ring = []
+    let y = fn(c) { return math.max(0.004, lw.profildicke(c) * q[4]) }
+    for k in 0..n { let c = math.pow(1.0 - 1.0 * k / n, 1.7); ring.push([q[0], q[1] + y(c), q[2] + (q[3] - q[2]) * c]) }
+    ring.push([q[0], q[1], q[2]])
+    for k in 1..n + 1 { let c = math.pow(1.0 * k / n, 1.7); ring.push([q[0], q[1] - y(c), q[2] + (q[3] - q[2]) * c]) }
+    r.push(ring)
+  }
+  return fo.koerper(r, 45)
+}
+fn kopf() { return um_z([[0, -24.420], [0.050, -24.360], [0.130, -24.000], [0.240, -23.300], [0.330, -22.500], [0.385, -21.400], [0.400, -20.200], [0.380, -19.200], [0.315, -18.300], [0.200, -17.600], [0.090, -17.240], [0, -17.160]], 22, 45).move(0, 14.300, 0) }
+fn leitwerkteile() {
+  let ys = fo.stellen(6.60, 13.95, 1.9, [7.150, 10.400])
+  let xh = fo.stellen(0.30, 8.990, 1.9, [4.100])
+  let t = [teil(senkrecht(flosse()), A, "seitenflosse"), teil(senkrecht(nase(SL, ys, 0.045)), KANTE, "flossenkante"), teil(kopf(), RADOM, "leitwerkskopf")]
+  t.push(teil(zwei(hoehenflosse()), B, "hoehenflosse"))
+  t.push(teil(zwei(hoehenspitze()), RADOM, "hoehenspitze"))
+  t.push(teil(zwei(nase(HL, xh, 0.060)), KANTE, "hoehenkante"))
+  let l = []
+  for s in [1, -1] {
+    let f = fn(p) { l.push(senkrecht(fo.fuge_fl(SL, p, s, 0.0080, 1.2))) }
+    f([[7.15, fo.tiefe(SL, 7.15, 0.13)], [10.40, fo.tiefe(SL, 10.40, 0.13)], [13.90, fo.tiefe(SL, 13.90, 0.13)]])
+    f([[7.15, fo.tiefe(SL, 7.15, 0.45)], [10.40, fo.tiefe(SL, 10.40, 0.45)], [13.90, fo.tiefe(SL, 13.90, 0.45)]])
+    f([[6.70, HS(6.70) + 0.42], [13.90, HS(13.90) + 0.28]])
+    for y in [7.15, 8.60, 10.00, 11.40, 12.80, 13.75] { f([[y, fo.tiefe(SL, y, 0.05)], [y, HS(y) + 0.10]]) }
+    let g = fn(p) { l.push(zwei(fo.fuge_fl(HL, p, s, 0.0080, 1.3))) }
+    g([[0.42, fo.tiefe(HL, 0.42, 0.14)], [4.10, fo.tiefe(HL, 4.10, 0.14)], [8.95, fo.tiefe(HL, 8.95, 0.14)]])
+    g([[0.42, fo.tiefe(HL, 0.42, 0.50)], [4.10, fo.tiefe(HL, 4.10, 0.50)], [8.95, fo.tiefe(HL, 8.95, 0.50)]])
+    for x in [1.60, 2.90, 4.10, 5.40, 6.70, 7.90] { g([[x, fo.tiefe(HL, x, 0.06)], [x, HH(x) + 0.10]]) }
+  }
+  t.push(teil(geom.merge(l), FUGE, "leitwerk fugen"))
+  // Bleche im anderen Ton, die Lichtstreifen, das Licht hinten auf dem Kopf
+  let bl = fn(y0, y1, c0, c1, s) { return senkrecht(fo.auflage(SL, [[y0, fo.tiefe(SL, y0, c0)], [y1, fo.tiefe(SL, y1, c0)], [y1, fo.tiefe(SL, y1, c1)], [y0, fo.tiefe(SL, y0, c1)]], s, 0.0080, 3, 5)) }
+  t.push(teil(geom.merge([bl(8.60, 10.00, 0.13, 0.45, s) for s in [1, -1]] + [bl(11.40, 12.80, 0.45, 0.74, s) for s in [1, -1]]), C, "flossenbleche"))
+  t.push(teil(geom.merge([bl(9.30, 11.10, 0.52, 0.565, s) for s in [1, -1]]), "a400m_licht", "flossenlicht"))
+  t.push(teil(um_z([[0, -0.02], [0.060, -0.02], [0.056, 0.035], [0.030, 0.065], [0, 0.072]], 12).rotate_x(-90).move(0, 14.690, -20.60), "a400m_rotlicht", "blitzer leitwerk"))
+  // die Fahne der Langwellenantenne an der Vorderkante des Kopfs
+  t.push(teil(kiste(-0.010, 14.640, -21.90, 0.010, 14.860, -21.55).bevel(0.004, 1), FELD, "kopfantenne"))
+  return t
+}
+
+// ---- die Ruder im Bezug ihres Gelenks
+fn _ableiter(T, xs, laenge = 0.20) { return geom.merge([rohr_durch(0.0055, [vec(x, fo.bei(T, x)[0], fo.bei(T, x)[2] + 0.03), vec(x, fo.bei(T, x)[0], fo.bei(T, x)[2] - laenge)], 4) for x in xs]) }
+fn _rippen(T, xs, hz) { return geom.merge([fo.fuge_fl(T, [[x, hz(x) - 0.62 * (hz(x) - fo.bei(T, x)[2])], [x, fo.bei(T, x)[2] + 0.04]], s, 0.0075, 0.4) for x in xs for s in [1, -1]]) }
+fn _lager(T, xs, hz) { return geom.merge([um_x([[0, -0.045], [0.036, -0.045], [0.036, 0.045], [0, 0.045]], 10).move(x, fo.bei(T, x)[0], hz(x) + 0.80 * _halb(T, x, hz(x))) for x in xs]) }
 fn gelenk(g) {
   let n = g.name
-  let beweglich = [[6.78, -12.37, -19.742, -21.27, 1.0], finne[1], finne[2], [13.82, -17.88, -21.94, -23.15, 0.49]]
-  let m = n == "seitenruder" ? senkrecht(ruder([[s[0], 0, s[1], s[2], s[3], s[4]] for s in beweglich])) :
-    ruder(n.starts_with("hoehen") ? oben : n.starts_with("quer") ? aussen : innen)
-  let q = n.ends_with("rechts") ? m.mirror("x") : m
-  return [teil(q.move(-vec(g.ort)), "a400m_feld", "ruder")]
+  let t = []
+  if n.starts_with("landeklappe") {
+    t.push(teil(ruder(FL, fo.stellen(KLAPPE[0], KLAPPE[1], 1.9, [6.250, 10.260]), HK), B, "klappe"))
+    t.push(teil(geom.merge([schiene(x, true) for x in SCHIENEN]), B, "schienen"))
+    let q = [[7.150, HK(7.150) - 0.02], [7.150, fo.bei(FL, 7.150)[2] + 0.02]]
+    t.push(teil(geom.merge(_rippen(FL, [4.40, 5.60, 7.15, 9.20, 11.40, 12.60], HK), fo.fuge_fl(FL, [[3.10, HK(3.10) - 0.60], [13.95, HK(13.95) - 0.42]], 1, 0.0075, 1.9)), FUGE, "klappe fugen"))
+    let sm = []
+    for d in M.JET.duesen { if d[0] > 0 { let x = d[0]; let z0 = HK(x) - 0.45 * (HK(x) - fo.bei(FL, x)[2]); let z1 = fo.bei(FL, x)[2] + 0.05; sm.push(fo.auflage(FL, [[x - 0.44, z0], [x + 0.44, z0], [x + 0.50, z1], [x - 0.50, z1]], -1, 0.0100, 3, 3)) } }
+    t.push(teil(geom.merge(sm), "a400m_schmutz_lack", "klappe schmutz"))
+  } else if n.starts_with("querruder") {
+    t.push(teil(ruder(FL, fo.stellen(QUER[0], QUER[1], 1.6, [18.500]), HQ), C, "ruder"))
+    t.push(teil(_rippen(FL, [15.60, 17.10, 18.60], HQ), FUGE, "ruder fugen"))
+    t.push(teil(_baender(FL, [15.00, 17.30, 19.60], HQ), STAHL, "ruder baender"))
+    t.push(teil(_ableiter(FL, [18.90, 19.35, 19.80, 20.20]), STAHL, "ableiter"))
+  } else if n.starts_with("hoehenruder") {
+    t.push(teil(ruder(HL, fo.stellen(HOEHE[0], HOEHE[1], 1.6, [4.100]), HH), C, "ruder"))
+    t.push(teil(_rippen(HL, [2.20, 3.80, 5.40, 7.00], HH), FUGE, "ruder fugen"))
+    t.push(teil(_baender(HL, [1.40, 4.50, 7.60], HH), STAHL, "ruder baender"))
+    t.push(teil(_ableiter(HL, [7.30, 7.80, 8.30, 8.65], 0.16), STAHL, "ableiter"))
+  } else {
+    t.push(teil(senkrecht(ruder(SL, fo.stellen(SEITE[0], SEITE[1], 1.6, [7.150, 10.400]), HS)), B, "ruder"))
+    t.push(teil(senkrecht(_rippen(SL, [8.20, 9.60, 11.00, 12.40], HS)), FUGE, "ruder fugen"))
+    t.push(teil(senkrecht(_baender(SL, [7.50, 9.90, 12.90], HS)), STAHL, "ruder baender"))
+    t.push(teil(senkrecht(_ableiter(SL, [12.60, 13.05, 13.50], 0.16)), STAHL, "ableiter"))
+  }
+  let hin = fn(m) { return (n.ends_with("rechts") ? m.mirror("x") : m).move(-g.ort[0], -g.ort[1], -g.ort[2]) }
+  return [teil(hin(q.m), q.mat, q.name) for q in t]
 }
