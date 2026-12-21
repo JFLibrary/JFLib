@@ -4342,3 +4342,74 @@ Sprengung); die Batterie der Stinger, die nach `BATTERIE` Sekunden leer wäre; e
 Klappvisiers im Modell und am Pad (dort gibt es kein Mausrad am Auge); eine Pose für das Liegen mit Rohr; Freund oder Feind für den Suchkopf (er schaltet auf jedes Luftfahrzeug auf); Täuschkörper der
 Hubschrauber (nur der Jet wirft welche, wie im Gefecht); Granaten anderer Art (nur Sprenggranaten) und die Panzerfaust gegen Bauten. Auf der Karte des
 Spielers erscheinen die Krater nicht (wie die der Fahrzeuge).
+## Militär-Welle 2: die Waffe in den Händen (Stand 21.12.2026)
+
+Der Auftrag dieses Teils (`claude/mil2-posen`): Der Soldat hält jede der neun Waffen so, dass es aussieht wie ein Soldat mit dieser Waffe, und die
+Bewegungsprüfung der 54 Posen mit Waffe hat keinen Befund mehr (vorher 34 in 12 Gruppen); dazu Bilder mit der Waffe in der Hand und Tasten für das Pad.
+
+**Die Posen** (`content/militaer/waffenhaltung.jfs`) schreibt `tools/soldat_posen.py` jetzt mit einer Suche: Je Waffe, Haltung und Art sucht sie über das,
+was man an einem Schützen sieht: den Rumpf nach rechts gedreht (die linke Schulter vor; reicht die Wirbelsäule mit 45° nicht, auch das Becken,
+die Beine gehen mit; liegend dreht sich nur der ganze Körper um die Senkrechte, die Brust nicht), vorgebeugt (liegend die Brust gehoben), den Kopf
+geneigt, zur Waffe gerollt und vorgeschoben (der Hals beugt sich, der Kopf nimmt es zurück: die Nase an die Waffe). **Gezielt** liegt die Visierlinie (`auge` zu `ziel` der Datei) durch das rechte Auge entlang
+des Blicks, das Auge bis 14 cm hinter dem Augpunkt (beim Zielfernrohr bis 5 cm); die Waffe steht damit fest, und die Suche legt das Polster des
+Schafts in die Schultertasche vor dem rechten Schultergelenk auf der Weste (ein Rohr mit seiner Stütze auf die Schulter). **Gehalten** zeigt ein
+Gewehr aus der Tasche nach vorn unten und etwas nach links (liegend geradeaus, das Magazin über dem Boden), ein Rohr liegt auf der Schulter, die
+Mündung etwas hoch, der Kopf schaut geradeaus. Beide Arme greifen zu (zwei Knochen, der Ellbogen dort, wo Handgelenk und Ellbogen am weitesten in
+ihrem Bereich bleiben, der Unterarm nimmt vom Drall des Handgelenks so viel, wie beide darin hält); die linke Hand dreht sich dazu um den Handschutz.
+Was die Suche fernhält, ist das, was die Prüfungen finden würden: die Bereiche der Gelenke, wie modeltool sie misst (`motion.rs`: Hand 80/70/35/30°,
+Unterarm 150/10/15/90°, 4° Rand; der rechte Ellbogen höchstens 128° gebeugt, weiter knickt der Ärmel ein), die Waffe außerhalb von Kopf, Helm,
+Körper, Armen und Beinen (Körper aus Ellipsoiden und Kapseln der Ruhe, am Soldaten gemessen; das Polster darf 1,5 cm in Weste und Ärmel drücken,
+die Wange 2 cm auf dem Schaft), die Arme außerhalb des Kopfs, liegend und kniend die Waffe über dem Boden. Die Gestalt jeder Waffe kommt aus
+modeltool (ihr glTF in `build/soldat_posen/NAME`, neu gebaut, wenn eine Datei der Waffen neuer ist). Die 54 Suchen laufen nebeneinander
+(`--jobs`, sechs: etwa 15 Minuten), jede aus zwei oder drei Starts; danach prüft das Werkzeug selbst mit modeltools Bewegungsprüfung und sucht
+jede Pose mit einem Befund zahmer noch einmal (Drehung und Beugung der Wirbelsäule, Vorschieben und Neigen des Kopfs kleiner), höchstens dreimal:
+Liegend knickt die Weste zwischen den Wirbeln schon bei 6 bis 9° ein, je nach Lage der Arme; sechs liegende Posen wurden zahmer gesucht.
+
+Warum so: Die Posen der Schwester legten den Kopf auf den Augpunkt des Visiers, 19 cm vor dem Polster (G95; MG5 30 cm), und schoben die Waffe zur
+Mitte, damit die linke Hand den Handschutz erreicht: Der Schaft lag am Hals, der Kopf tief darüber. Ein Schütze bringt das Auge nur auf die Linie,
+weiter hinten, und die Schulter mit dem gedrehten Rumpf nach hinten. Das Schlüsselbein dreht die Suche nicht: schon 6° lassen dem Querschnitt an
+der Schulter nur 7 bis 40 % (Linear Blend Skinning; die alten Posen drehten es übrigens nach hinten).
+
+**Die Waffe in der Hand im Prüfbogen** (`soldat.jfs --param waffe=NAME`, oder eine Pose `pose=waffe_NAME_...`): Der Soldat lädt das Skript der Waffe,
+`waffe_bau.jfs` setzt dann nichts selbst (`in_die_hand()`, `zusammen()`, `budget()`), seine Teile liegen mit dem Griff in der rechten Hand der Ruhe
+und hängen an `hand_r` – wie im Spiel (`soldat::waffe_iso`). Geprüft werden dann nur die sechs Posen dieser Waffe, die Bewegungsprüfung findet die
+Waffe im Körper; erlaubt ist, was sein muss: die rechte Hand am Griff, die linke Faust (die des Fahrers, 3 cm) um Handschutze von 4 bis 6 cm bis 3 cm
+tief, das Polster in Weste, Riemen, Bluse und Ärmel bis 2 cm, die Wange am Schaft bis 2,5 cm (das Gesicht der Leute ist rund, wo sich das eines
+Mannes zum Kiefer verjüngt).
+
+**Das Pad** zu Fuß auf dem Platz: den rechten Stick drücken kniet und steht wieder auf (umgeschaltet: ein gedrückter Stick lässt sich nicht halten,
+während er zielt), liegend steht er damit aufs Knie auf; Kreuz unten legt sich hin und steht wieder auf (wie Z, B steht auch auf wie die
+Leertaste). In der Stadt, im Fahrzeug und bei offener Karte nichts (`app.rs`: `pad_stand`, `pad_haltung`). Die Zeile der Tasten mit leeren Händen
+nennt die Tasten des Pads, wenn eins da ist.
+
+```sh
+python apps/game2/tools/soldat_posen.py --jobs 6                     # beide Dateien neu (die Waffen baut modeltool: build/win/modeltool.exe)
+MT=build/win/modeltool.exe
+$MT apps/game2/content/militaer/soldat.jfs --param waffen=1 --bewegung --no-images   # die 54 Posen: 0 Befunde
+$MT apps/game2/content/militaer/soldat.jfs --param waffe=g95 --bewegung              # mit der Waffe in der Hand, Prüfbogen mit der Waffe
+$MT apps/game2/content/militaer/soldat.jfs --param pose=waffe_mg5_liegen_zielen --cameras
+build/win/game2.exe --test soldat
+python apps/game2/tools/munster.py --skripte soldat --spiel build/win/game2.exe
+```
+
+`tests/munster/soldat.uis` zeigt nach den Haltungen das Pad (rechter Stick: knien, Kreuz unten: liegen) und die G95 über der Schulter (F3) stehend,
+kniend und liegend; gezielt geht die Kamera ans Auge, gezielte Posen zeigen darum die Bilder aus modeltool. Bilder in
+`C:\Users\jakob\Documents\JFLib-wip-archiv\mil2-posen\` (je Pose die vier Ansichten und schräg, `vorher_*` die alten Posen mit der Waffe, `pruefbogen_hand_*`).
+
+**Geprüft**: `soldat.jfs --param waffen=1 --bewegung`: 0 Befunde (vorher 34 in 12 Gruppen); ohne Waffen `--pruefen --bewegung`: 0; der Soldat selbst
+ist unverändert (dasselbe glTF), darum nicht neu gebacken. `game2 --test soldat` (67 Prüfungen; die linke Hand höchstens 14 mm von `HAND_L`, auch
+liegend mit MG5 und Stinger, das Auge gezielt höchstens 2,3 mm neben der Visierlinie; zweimal gebrochen: das Auge 3 cm zur Seite fand „fim_92_stinger
+Liegen: das Auge 30 mm neben der Visierlinie“, ein Pad, das liegend nicht aufs Knie aufsteht, fand „das Pad: Hocken Stehen Liegen Liegen statt
+Hocken“), `handwaffen`, `spiel`, `kamera`, `menu`, `militaer`, `munster`, `gang` ohne Befund; die zwölf Fensterskripte des Platzes; `--sums` der Stadt
+unverändert (`welt=c403816dac1bf0a1`, `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `werkbank=7ebf31e3e8d20e67`); `check --quick`; unter
+Linux (WSL) `soldat` ohne Befund. Die neun Waffen bauen mit `waffe_bau.jfs` neu auf das Bit wie vorher (G95, MG5, Stinger verglichen, mit und ohne
+`teile=1`).
+
+**Offen**: Mit der Waffe in der Hand (`--param waffe=NAME`) findet die Bewegungsprüfung noch 62 Stellen, an denen die Waffe tiefer im Körper liegt,
+als die Regeln erlauben: MG5 23, G28 19, G36 10, G95 4, M4A1 4, MP7A2 1, Panzerfaust 3 1, HK69A1 und Stinger keine. Bei MG5 und G28 reicht die linke Hand
+bis `HAND_L` (0,75 und 0,63 m vor dem Polster) gezielt nur mit dem Schaft hoch an der Wange und hinter der Schultertasche; stehend und kniend legt
+die Suche beim MG5 dazu den Kopf zurück, liegend liegen Schaft und Gehäuse in Bluse und Hals. Eine Zweibeinstellung oder ein `HAND_L` weiter hinten
+lösten das (beides nicht gebaut: das Gelenk `zweibein` stellt `Schuetze::gelenke`, `HAND_L` ist eine Angabe der Datei). Die Suche ist ein
+Mustersuchen aus wenigen Starts, kein globales Optimum; das Körpermodell aus Ellipsoiden ist grob, die Wahrheit sagt die Prüfung mit der Waffe.
+Die Zeile mit den Tasten des Pads erscheint nur mit leeren Händen: die Leiste der Waffen (`handwaffe_hud.rs`) nennt sie nicht. Die Besatzungen
+tragen weiter die olivgrüne Figur; liegend stoßen Arme und Waffe weiter nicht an.

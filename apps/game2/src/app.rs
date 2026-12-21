@@ -160,6 +160,8 @@ struct PadEingabe {
     schublade: bool,
     auf: bool,
     aufziehen: bool,
+    /// ((military wave 2, the soldier on foot) the right stick pressed: kneel or stand up)
+    knien: bool,
 }
 
 fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
@@ -186,7 +188,22 @@ fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
         schublade: down(plat::PAD_X),
         auf: down(plat::PAD_B),
         aufziehen: down(plat::PAD_Y),
+        knien: down(plat::PAD_RS),
     }
+}
+
+/// (military wave 2) the pad's stances on foot: the right stick pressed (`stick`), the cross down pressed (`runter`), whether he lies and
+/// whether the pad kneels now -> (the pad kneels, Z's press: lie down or get up).  The stick kneels and stands up; lying it gets him up onto
+/// the knee; the cross lies down and gets up, standing
+pub(crate) fn pad_stand(stick: bool, runter: bool, liegt: bool, knien: bool) -> (bool, bool) {
+    let mut out = (knien, false);
+    if stick {
+        out = (liegt || !knien, liegt);
+    }
+    if runter {
+        out = (false, true);
+    }
+    out
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -325,6 +342,10 @@ pub struct App2 {
     /// presses since the last tick ((military wave 2) hinlegen: Z on the training area)
     benutzen: bool,
     hinlegen: bool,
+    /// (military wave 2) the pad kneels until its right stick is pressed again (a stick pressed is not held while it aims); a pad is there
+    /// (the hint names its keys too)
+    pad_knien: bool,
+    pad_da: bool,
     springen: bool,
     weiter: bool,
     hupe: bool,
@@ -461,6 +482,8 @@ impl App2 {
             tasten: Vec::new(),
             benutzen: false,
             hinlegen: false,
+            pad_knien: false,
+            pad_da: false,
             springen: false,
             weiter: false,
             hupe: false,
@@ -868,7 +891,7 @@ impl App2 {
         // ((military wave 2) on foot the pad's right trigger fires, its left one aims)
         let halten = (self.gedrueckt || !im_auto && p.gas > 0.5) && self.zustand == Zustand::Spielen;
         let mg = self.mg || !im_auto && p.bremse > 0.5 && self.zustand == Zustand::Spielen;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, nachladen: self.nachladen, bank: Bankeingabe::default(), ducken: self.heide && umschalt, hinlegen: self.heide && self.hinlegen };
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, nachladen: self.nachladen, bank: Bankeingabe::default(), ducken: self.heide && (umschalt || self.pad_knien), hinlegen: self.heide && self.hinlegen };
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
@@ -881,6 +904,23 @@ impl App2 {
         (self.nebel, self.arbeit, self.kuppeln, self.nachladen, self.hinlegen) = (false, false, false, false, false);
         self.antwort = None;
         e
+    }
+
+    /// (military wave 2) the pad's stances on foot on the training area: the right stick pressed kneels and stands up again (from lying:
+    /// up onto the knee), the cross down lies down and gets up (as Z; B gets up too, as Space); in the town, in a vehicle, with the map open
+    /// nothing, and the kneeling ends
+    fn pad_haltung(&mut self, karte_offen: bool) {
+        let Some(s) = self.spiel.as_ref().filter(|s| self.heide && s.modus == Modus::ZuFuss && self.zustand == Zustand::Spielen) else {
+            self.pad_knien = false;
+            return;
+        };
+        if karte_offen {
+            return;
+        }
+        let liegt = s.haltung() == game2_core::haltung::Haltung::Liegen;
+        let (knien, hinlegen) = pad_stand(self.pad.knien, self.pad.kreuz.1 > 0, liegt, self.pad_knien);
+        self.pad_knien = knien;
+        self.hinlegen |= hinlegen;
     }
 
     /// (wave 5, klang) the input of the next tick at the bench
@@ -1333,7 +1373,11 @@ impl App2 {
             } else if s.karte.is_some() && s.modus == Modus::ZuFuss && s.schuetze.is_none() {
                 // (Munster) the training area is wide, its vehicles many
                 // ((military wave 2) and how he kneels, lies and runs)
-                App2::block(ui, w / 2, unten, 1, &[t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte."), t("Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.")], false);
+                let mut zeilen = vec![t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte."), t("Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.")];
+                if self.pad_da {
+                    zeilen.push(t("Pad: rechten Stick drücken: knien und wieder auf.  Kreuz unten: hinlegen, noch einmal: aufstehen."));
+                }
+                App2::block(ui, w / 2, unten, 1, &zeilen, false);
             }
             // (Munster) the hook of a lorry, the eye of what it pulls
             if let Some(z) = s.karte.as_ref().and_then(|_| crate::geschuetz_hud::kuppeln(s)) {
@@ -1768,6 +1812,7 @@ impl App for App2 {
         }
         // the first pad (synthetic in a script's run: `pad ...`): A uses or goes on, Start pauses, the rest in eingabe()
         self.pad = pad_lesen(ui.gamepads());
+        self.pad_da = ui.gamepads().iter().any(|p| p.connected && p.mapped);
         // ((military wave 1) Back opens and closes the map; while it is open the pad moves it, B closes it, A sets a marker, X the next kind)
         if self.heide && self.zustand == Zustand::Spielen && (self.pad.zurueck || karte_offen && self.pad.auf) {
             if self.spielerkarte.offen {
@@ -1816,6 +1861,7 @@ impl App for App2 {
             self.pause_umschalten();
         }
         self.springen |= self.zustand == Zustand::Spielen && self.pad.springen;
+        self.pad_haltung(karte_offen);
         self.schauen(now_us);
         if self.zustand == Zustand::Laden && dt > 0.0 {
             self.laden_bild(now_us);

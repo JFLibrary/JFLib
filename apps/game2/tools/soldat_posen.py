@@ -6,8 +6,11 @@ degrees per bone relative to its parent (x, then y, then z: gang.rs euler()).  E
 over the figure's place and its lowest point of contact (auflage) on the ground: the game does the same every frame, modeltool's checks
 (content/militaer/soldat.jfs: fit and motion of every key) take it from here.
 
-    python apps/game2/tools/soldat_posen.py            write the file
-    python apps/game2/tools/soldat_posen.py --zeigen   only print each key's contacts (what touches the ground)
+The weapons in his hands (content/militaer/waffenhaltung.jfs) are searched pose by pose (below: "holding a weapon"), with the weapons'
+surfaces from modeltool, and checked by modeltool's motion check; a pose it finds something in is searched again tamer.
+
+    python apps/game2/tools/soldat_posen.py [--jobs 6] [--modeltool build/win/modeltool.exe]   write both files (about half an hour)
+    python apps/game2/tools/soldat_posen.py --zeigen   only print each key's contacts (what touches the ground) and the searches
 """
 import sys
 from pathlib import Path
@@ -291,13 +294,17 @@ def schreiben():
 
 # ---------------------------------------------------------------- holding a weapon (content/militaer/waffenhaltung.jfs)
 #
-# Per weapon, stance and way of holding it the upper body: the weapon where its file says (content/waffen/WAFFE.md: aiming, the eye of
-# its first sight at the right eye; not aiming, its origin at HALTEN from the eyes), its axes along the view (the figure's forward); the
-# right hand round the grip with its web at the origin (the grip leaning back by GRIFF_NEIGUNG), the left palm at HAND_L; the arms reach
-# them with the elbow a hinge (two bones, the law of cosines), the elbow where the wrist bends and twists least; three quarters of the
-# wrist's twist in the forearm.  The hand is turned
-# exactly as the grip asks, also where an arm falls short: so the weapon's place in the right hand's frame is the same in every pose
-# (griffe), and the game puts the weapon there (soldat.rs: waffe_iso).
+# Per weapon, stance and way of holding it the upper body, found by a search over what one sees in a shooter: the spine turned to the
+# right (the left shoulder forward; lying, the chest and the body turned about the vertical) and bent forward (lying: the chest raised),
+# the head aiming with the right eye on the sight's line (content/waffen/WAFFE.md: auge to ziel, along the view), holding looking ahead,
+# the weapon where that puts it, both arms reaching it (two bones, the elbow where the wrist bends least).  Aiming, the stock lies in the
+# right shoulder's pocket (a tube on the shoulder); holding, a rifle points ahead and down from the pocket, a tube rests on the shoulder,
+# the muzzle a little up.  The search keeps out what the motion check (soldat.jfs --bewegung) and the fit check of the soldier with the
+# weapon in his hand (soldat.jfs --param waffe=NAME) would find: the joints' ranges as modeltool measures them (motion.rs default_range,
+# split_turn), the weapon clear of head, body, arms and legs (bodies of the rest pose, close to the soldier's clothes; the stock may
+# press into the pocket, the cheek lie on the stock), the arms clear of the head, the weapon above the ground.  The right hand is turned
+# exactly as the grip asks: so the weapon's place in the right hand's frame is the same in every pose (griffe), and the game puts the
+# weapon there (soldat.rs: waffe_iso).  The weapons' surfaces come from modeltool (their glTF, joints at rest).
 
 def faust():
     """the fingers round a bar as the driver's round the steering wheel's rim (content/spiel/fahrer.jfs, checked by fahrer_probe.jfs)"""
@@ -311,7 +318,12 @@ FAUST = faust()
 WAFFEN = ["g95", "g36", "m4a1", "mp7a2", "mg5", "g28", "hk69a1", "panzerfaust_3", "fim_92_stinger"]
 ZIEL_W = ROOT / "apps/game2/content/militaer/waffenhaltung.jfs"
 AUGE_R = np.array([-0.034, 1.664 - DK, 0.095])
-AUGEN = np.array([0.0, 1.664 - DK, 0.095])
+ROHRE = ("panzerfaust_3", "fim_92_stinger")
+# (the left hand round a grip that stands down from the weapon, not under a handguard)
+SENKRECHT = ("mp7a2", "panzerfaust_3")
+# aiming the stock's pad lies here, on the vest before the right shoulder's joint; a tube's support on top of the shoulder (spine_03)
+TASCHE = np.array([-0.115, 1.425, 0.095])
+SCHULTER_OBEN = np.array([-0.165, 1.49, -0.005])
 
 
 def masse(name):
@@ -319,9 +331,143 @@ def masse(name):
     import re
     t = (ROOT / f"apps/game2/content/waffen/{name}_masse.jfs").read_text(encoding="utf-8")
     v = lambda k: np.array([float(x) for x in re.search(rf"^let {k} = \[([^\]]*)\]", t, re.M).group(1).split(",")])
-    auge = np.array([float(x) for x in re.search(r"auge: \[([^\]]*)\]", t).group(1).split(",")])
+    vis = re.search(r"name: \"([^\"]*)\", auge: \[([^\]]*)\], ziel: \[([^\]]*)\]", t)
+    auge, ziel = (np.array([float(x) for x in vis.group(k).split(",")]) for k in (2, 3))
     neig = float(re.search(r"^let GRIFF_NEIGUNG = ([-0-9.]+)", t, re.M).group(1))
-    return {"hand_l": v("HAND_L"), "schulter": v("SCHULTER"), "halten": v("HALTEN"), "auge": auge, "neig": neig}
+    return {"hand_l": v("HAND_L"), "schulter": v("SCHULTER"), "auge": auge, "ziel": ziel, "neig": neig, "fernrohr": vis.group(1) == "Zielfernrohr"}
+
+
+def glb_punkte(pfad):
+    """every vertex of a glTF file's meshes (modeltool writes them in the model's frame)"""
+    import json
+    import struct
+    b = pfad.read_bytes()
+    n = struct.unpack_from("<I", b, 12)[0]
+    j = json.loads(b[20:20 + n])
+    daten = b[28 + n:]
+    out = []
+    for m in j["meshes"]:
+        for pr in m["primitives"]:
+            a = j["accessors"][pr["attributes"]["POSITION"]]
+            bv = j["bufferViews"][a["bufferView"]]
+            out.append(np.frombuffer(daten, dtype="<f4", count=a["count"] * 3, offset=bv.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, 3))
+    return np.vstack(out).astype(float)
+
+
+def waffe_punkte(name):
+    """the weapon's surface as modeltool builds it (joints at rest), at most about 1500 points; built again when a file is newer"""
+    import subprocess
+    out = ROOT / "build/soldat_posen" / name
+    glb = out / "model.glb"
+    d = ROOT / "apps/game2/content/waffen"
+    neu = max(p.stat().st_mtime for p in d.glob("*.jfs"))
+    if not glb.exists() or glb.stat().st_mtime < neu:
+        subprocess.run([str(modeltool()), f"apps/game2/content/waffen/{name}.jfs", "--no-images", "--out", str(out)], cwd=ROOT, check=True, capture_output=True)
+    p = glb_punkte(glb)
+    return p[:: max(1, len(p) // 1500)]
+
+
+# ---- the body as the weapon and the arms must leave it (rest pose, measured on the soldier: helmet, face, vest and pouches, sleeves,
+# trousers): ellipsoids (bone, centre, half axes) and capsules (bone, from, to, radius)
+KOERPER_E = [("head", [0.0, 1.656, 0.0], [0.085, 0.118, 0.098]), ("head", [0.0, 1.735, 0.005], [0.118, 0.095, 0.132]),
+             ("spine_03", [0.0, 1.33, 0.0], [0.18, 0.16, 0.16]), ("spine_02", [0.0, 1.15, 0.0], [0.185, 0.2, 0.165]),
+             ("spine_02", [0.0, 1.17, 0.15], [0.115, 0.105, 0.042]), ("pelvis", [0.0, 0.95, 0.0], [0.18, 0.14, 0.14])]
+KOERPER_K = [("neck", [0.0, 1.45, 0.0], [0.0, 1.56, 0.01], 0.06)]
+for _s, _n in ((1, "_l"), (-1, "_r")):
+    _a = lambda b, f=0.0: KOPF[b + _n] + (ENDE[b + _n] - KOPF[b + _n]) * f
+    KOERPER_K += [("upperarm" + _n, _a("upperarm"), _a("upperarm", 1.0), 0.055), ("forearm" + _n, _a("forearm"), _a("forearm", 0.7), 0.045),
+                  ("thigh" + _n, _a("thigh"), _a("thigh", 1.0), 0.085), ("calf" + _n, _a("calf"), _a("calf", 0.8), 0.065)]
+# how deep the stock's pad may press into the vest and the sleeve at the shoulder (and a tube's support onto it), the cheek onto the
+# stock behind the grip (the cheek weld: the face of the people is round where a man's narrows to the jaw), the rest of the face (m)
+DRUCK = 0.015
+WANGE = 0.02
+GESICHT = 0.004
+
+
+def eindringen(punkte, w, k, wo, extra=0.0):
+    """how deep each point (model) lies in the body's parts that `wo` names ("koerper": torso, neck, legs, upper arms; "kopf": face;
+    "helm"; "arme": the forearms), the parts `extra` metres thicker -> depths (0 outside)"""
+    tief = np.zeros(len(punkte))
+    for i, (b, c, r) in enumerate(KOERPER_E):
+        teil = "kopf" if i == 0 else "helm" if i == 1 else "koerper"
+        if teil != wo:
+            continue
+        lokal = (punkte - k[b]) @ w[b] + KOPF[b] - np.array(c)
+        q = np.linalg.norm(lokal / (np.array(r) + extra), axis=1)
+        tief = np.maximum(tief, (1.0 - q) * (min(r) + extra))
+    for b, a, e, r in KOERPER_K:
+        teil = "arme" if b.startswith("forearm") else "koerper"
+        if teil != wo:
+            continue
+        pa, pe = k[b] + w[b] @ (a - KOPF[b]), k[b] + w[b] @ (e - KOPF[b])
+        d = pe - pa
+        s = np.clip((punkte - pa) @ d / d.dot(d), 0.0, 1.0)
+        tief = np.maximum(tief, r + extra - np.linalg.norm(punkte - (pa + s[:, None] * d), axis=1))
+    return tief
+
+
+# ---- the joints' ranges as modeltool's motion check measures them (motion.rs: default_range, split_turn; RANGE_SLACK 2 degrees)
+def quat(r):
+    t = np.trace(r)
+    if t > 0:
+        s = np.sqrt(t + 1.0) * 2
+        return np.array([0.25 * s, (r[2][1] - r[1][2]) / s, (r[0][2] - r[2][0]) / s, (r[1][0] - r[0][1]) / s])
+    i = int(np.argmax([r[0][0], r[1][1], r[2][2]]))
+    j, k = (i + 1) % 3, (i + 2) % 3
+    s = np.sqrt(1.0 + r[i][i] - r[j][j] - r[k][k]) * 2
+    q = np.zeros(4)
+    q[0] = (r[k][j] - r[j][k]) / s
+    q[1 + i] = 0.25 * s
+    q[1 + j] = (r[j][i] + r[i][j]) / s
+    q[1 + k] = (r[k][i] + r[i][k]) / s
+    return q
+
+
+def teilen(r, u, vorn):
+    """a local turn split into bend toward the front, sideways and twist about the bone's rest direction u (degrees)"""
+    q = quat(r)
+    p, w = q[1:].dot(u), q[0]
+    if w < 0:
+        p, w = -p, -w
+    dreh = 2.0 * np.degrees(np.arctan2(p, w))
+    oben = r @ u
+    fp = vorn - u * vorn.dot(u)
+    fp = fp / np.linalg.norm(fp)
+    s = float(np.clip(oben.dot(np.cross(u, fp)), -1, 1))
+    return float(np.degrees(np.arctan2(oben.dot(fp), oben.dot(u)))), float(np.degrees(np.arcsin(s))), float(dreh)
+
+
+def _richtung(b):
+    d = ENDE[b] - KOPF[b]
+    return d / np.linalg.norm(d)
+
+
+def _handflaeche(n):
+    """the palm's direction at rest (motion.rs Body::palm: along the hand across to the thumb's root)"""
+    s = 1.0 if n == "_l" else -1.0
+    u = _richtung("hand" + n)
+    t = np.array([0.00083 * s, -0.0252, 0.0377])
+    t = t - u * t.dot(u)
+    p = np.cross(u, t) * s
+    return p / np.linalg.norm(p)
+
+
+# per bone: its rest direction, its front, the most it bends to the front, back, to the side, about itself
+GRENZEN = {}
+for _n in ("_l", "_r"):
+    GRENZEN["hand" + _n] = (_richtung("hand" + _n), _handflaeche(_n), (80.0, 70.0, 35.0, 30.0))
+    GRENZEN["forearm" + _n] = (_richtung("forearm" + _n), np.array([0.0, 0.0, 1.0]), (150.0, 10.0, 15.0, 90.0))
+# what the search keeps clear of the ranges (degrees); a right elbow bent further than this loses the sleeve's cross-section (Linear Blend
+# Skinning), modeltool calls it a collapse
+RAND = 4.0
+ELLBOGEN = 128.0
+
+
+def ueber(name, lokal):
+    """how far a bone's local turn is beyond its range less RAND (degrees, 0 inside)"""
+    u, vorn, (b, z, s, d) = GRENZEN[name]
+    beuge, seite, dreh = teilen(lokal, u, vorn)
+    return max(0.0, beuge - b + RAND) + max(0.0, -beuge - z + RAND) + max(0.0, abs(seite) - s + RAND) + max(0.0, abs(dreh) - d + RAND)
 
 
 def hand_rahmen(s):
@@ -350,6 +496,74 @@ def welt_lage(pose, dreh):
     return {b: r @ w[b] for b in w}, {b: r @ k[b] for b in k}
 
 
+def arm_ik(pose, dreh, s, hand_w, griff_hand, ziel):
+    """the arm of side s so that the point griff_hand (in the hand's frame at rest, from the wrist) of a hand turned to hand_w (model)
+    comes to ziel; the elbow round the line from shoulder to wrist where the wrist and the elbow stay furthest inside their ranges (and
+    never above the shoulder), the forearm taking as much of the wrist's twist as keeps both inside -> (how far the hand stays off (m),
+    how far beyond the ranges (degrees), the elbow's bend)"""
+    n_ = "_l" if s > 0 else "_r"
+    r0 = euler(dreh)
+    w, k = welt_lage(pose, dreh)
+    schulter = k["upperarm" + n_]
+    l1 = np.linalg.norm(ENDE["upperarm" + n_] - KOPF["upperarm" + n_])
+    l2 = np.linalg.norm(ENDE["forearm" + n_] - KOPF["forearm" + n_])
+    d = ziel - hand_w @ griff_hand - schulter
+    lang = np.linalg.norm(d)
+    dn = d / lang
+    reicht = min(max(lang, abs(l1 - l2) + 1e-4), l1 + l2 - 1e-4)
+    a = (l1 * l1 - l2 * l2 + reicht * reicht) / (2 * reicht)
+    h = np.sqrt(max(l1 * l1 - a * a, 0.0))
+    e1 = np.cross(dn, [0.0, 1.0, 0.0] if abs(dn[1]) < 0.9 else [1.0, 0.0, 0.0])
+    e1 = e1 / np.linalg.norm(e1)
+    e2 = np.cross(dn, e1)
+    hand = schulter + dn * reicht
+    du0, df0 = _richtung("upperarm" + n_), _richtung("forearm" + n_)
+    h0 = np.cross(df0, [0, 0, 1])
+    h0 = h0 / np.linalg.norm(h0)
+    oben = w["clavicle" + n_]
+    # (where it is all the same: the elbow down, the left one under the weapon, the right one a little out)
+    pol = np.array([0.1, -0.9, 0.2] if s > 0 else [-0.35, -0.9, -0.1])
+    pol = pol / np.linalg.norm(pol)
+    beste = None
+    for i in range(36):
+        f = np.radians(10.0 * i)
+        e = schulter + dn * a + (e1 * np.cos(f) + e2 * np.sin(f)) * h
+        du, df = (e - schulter) / l1, (hand - e) / np.linalg.norm(hand - e)
+        hg = np.cross(du, df)
+        if np.linalg.norm(hg) < 1e-6:
+            continue
+        ober = rahmen(du, hg) @ rahmen(du0, h0).T
+        unter = rahmen(df, hg) @ rahmen(df0, h0).T
+        # (the twist about the forearm: the forearm takes what keeps the wrist inside, as much as it can)
+        lokal = unter.T @ hand_w
+        drall = drall_von(lokal, df0)
+        kosten = None
+        for anteil in (0.6, 0.75, 0.9, 1.0):
+            u2 = unter @ rot(df0, drall * anteil)
+            x = ueber("hand" + n_, u2.T @ hand_w) + ueber("forearm" + n_, ober.T @ u2)
+            if kosten is None or x < kosten[0]:
+                kosten = (x, anteil)
+        # (never above the shoulder; otherwise the elbow down and out)
+        hoch = max(0.0, (e - schulter)[1]) / l1
+        wert = kosten[0] + 30.0 * hoch - 2.0 * (e - schulter).dot(pol) / l1
+        if beste is None or wert < beste[0]:
+            beste = (wert, e, kosten[1], kosten[0])
+    _, ellbogen, anteil, aussen = beste
+    arm(pose, n_, r0.T @ (ellbogen - schulter), r0.T @ (hand - ellbogen))
+    w, _ = welt_lage(pose, dreh)
+    drall = drall_von(w["forearm" + n_].T @ hand_w, df0)
+    pose["forearm" + n_] = ("welt", r0.T @ (w["forearm" + n_] @ rot(df0, drall * anteil)))
+    pose["hand" + n_] = ("welt", r0.T @ hand_w)
+    w, k = welt_lage(pose, dreh)
+    fehl = float(np.linalg.norm(k["hand" + n_] + w["hand" + n_] @ griff_hand - ziel))
+    beuge = float(np.degrees(np.arccos(np.clip(_richtung_w(w, k, "upperarm" + n_).dot(_richtung_w(w, k, "forearm" + n_)), -1, 1))))
+    return fehl, aussen, beuge
+
+
+def _richtung_w(w, k, b):
+    return w[b] @ _richtung(b)
+
+
 def drall_von(r, achse):
     """the twist (degrees) of a rotation about an axis (the swing-twist split)"""
     ref = np.cross(achse, np.cross(achse, [0.3, 0.7, 0.1]))
@@ -357,206 +571,303 @@ def drall_von(r, achse):
     return float(np.degrees(np.arctan2(np.dot(np.cross(ref, t), achse), np.dot(ref, t))))
 
 
-def arm_ik(pose, dreh, s, hand_w, griff_hand, ziel, pol):
-    """the arm of side s so that the point griff_hand (in the hand's frame at rest, from the wrist) of a hand turned to hand_w (model)
-    comes to ziel; the elbow towards pol -> how far it stays off (m)"""
-    n_ = "_l" if s > 0 else "_r"
+def kopf_setzen(pose, dreh, nick, roll, vor, liegt):
+    """neck and head so that the head looks ahead along the model's +z, pitched down by nick and rolled to the right by roll (degrees);
+    the neck takes two fifths of the turn (lying, where the neck is bent back far, a half), and bends `vor` degrees further forward,
+    which the head takes back: the head goes forward as it stays (a shooter's nose to the weapon)"""
     r0 = euler(dreh)
-    w, k = welt_lage(pose, dreh)
-    schulter = k["upperarm" + n_]
-    l1 = np.linalg.norm(ENDE["upperarm" + n_] - KOPF["upperarm" + n_])
-    l2 = np.linalg.norm(ENDE["forearm" + n_] - KOPF["forearm" + n_])
-    gelenk = ziel - hand_w @ griff_hand
-    d = gelenk - schulter
-    lang = np.linalg.norm(d)
-    dn = d / lang
-    reicht = min(max(lang, abs(l1 - l2) + 1e-4), l1 + l2 - 1e-4)
-    a = (l1 * l1 - l2 * l2 + reicht * reicht) / (2 * reicht)
-    h = np.sqrt(max(l1 * l1 - a * a, 0.0))
-    # (the elbow round the line from shoulder to wrist where the forearm comes most in line with the hand: the wrist bends least; never
-    # above the shoulder, and towards `pol` where it is all the same)
-    e1 = np.cross(dn, [0.0, 1.0, 0.0] if abs(dn[1]) < 0.9 else [1.0, 0.0, 0.0])
-    e1 = e1 / np.linalg.norm(e1)
-    e2 = np.cross(dn, e1)
-    u = hand_w @ (hand_rahmen(s)[:, 0])
-    hand = schulter + dn * reicht
-    pr = pol - schulter
-    df0 = ENDE["forearm" + n_] - KOPF["forearm" + n_]
-    df0 = df0 / np.linalg.norm(df0)
-    h0 = np.cross(df0, [0, 0, 1])
-    h0 = h0 / np.linalg.norm(h0)
-    beste = None
-    for i in range(48):
-        f = np.radians(7.5 * i)
-        e = schulter + dn * a + (e1 * np.cos(f) + e2 * np.sin(f)) * h
-        df = (hand - e) / np.linalg.norm(hand - e)
-        hg = np.cross(e - schulter, df)
-        if np.linalg.norm(hg) < 1e-6:
-            continue
-        # (what the wrist has to bend and twist from there: the hand's turn against the forearm's)
-        lokal = (rahmen(df, hg) @ rahmen(df0, h0).T).T @ hand_w
-        # (to the side, towards the thumb or away, the wrist bends little; towards the palm or its back more)
-        rw, rn = hand_w @ hand_rahmen(s)[:, 1], hand_w @ hand_rahmen(s)[:, 2]
-        seite, beuge = abs(np.arctan2(df.dot(rw), df.dot(u))), abs(np.arctan2(df.dot(rn), df.dot(u)))
-        kosten = 2.0 * max(0.0, seite - 0.4) + seite + 0.4 * max(0.0, beuge - 0.9) + 1.2 * abs(np.radians(drall_von(lokal, df0))) + 2.0 * max(0.0, (e - schulter)[1] / l1) - 0.05 * (e - schulter).dot(pr) / (l1 * np.linalg.norm(pr))
-        if beste is None or kosten < beste[0]:
-            beste = (kosten, e)
-    ellbogen = beste[1]
-    # (the directions in the figure frame before the root's turn: the pose is relative)
-    arm(pose, n_, r0.T @ (ellbogen - schulter), r0.T @ (hand - ellbogen))
-    # the hand: turned as wanted; half of the twist about the forearm in the forearm
     w, _ = welt_lage(pose, dreh)
-    unter = w["forearm" + n_]
-    lokal = unter.T @ hand_w
-    achse = (ENDE["forearm" + n_] - KOPF["forearm" + n_])
-    achse = achse / np.linalg.norm(achse)
-    drall = drall_von(lokal, achse)
-    pose["forearm" + n_] = ("welt", r0.T @ (w["forearm" + n_] @ rot(achse, drall * 0.75)))
-    w, _ = welt_lage(pose, dreh)
-    pose["hand" + n_] = ("welt", r0.T @ hand_w)
-    w, k = welt_lage(pose, dreh)
-    return float(np.linalg.norm(k["hand" + n_] + w["hand" + n_] @ griff_hand - ziel))
+    ziel = rot([1, 0, 0], nick) @ rot([0, 0, 1], roll)
+    q = w["spine_03"].T @ ziel
+    a = np.array([q[2][1] - q[1][2], q[0][2] - q[2][0], q[1][0] - q[0][1]])
+    winkel = np.degrees(np.arccos(np.clip((np.trace(q) - 1) / 2, -1, 1)))
+    hals = rot(a, winkel * (0.5 if liegt else 0.4)) if np.linalg.norm(a) > 1e-9 else np.eye(3)
+    pose["neck"] = ("welt", r0.T @ rot([1, 0, 0], vor) @ w["spine_03"] @ hals)
+    pose["head"] = ("welt", r0.T @ ziel)
 
 
-# the upper body per stance (figure frame, before the root's turn): the base pose it starts from and its root's turn; aiming, the spine a
-# little to the right
+# the upper body per stance: the base pose it starts from and its root's turn
+LIEGT_W = None
 BASIS = {"stehen": (dict(STEHEN), [0, 0, 0]), "hocken": (knien(0.0), [0, 0, 0]), "liegen": (liegen(0.0), LIEGT)}
-DREH = {"stehen": {"spine_01": [0, -4, 0], "spine_02": [0, -4, 0], "spine_03": [2, -3, 0]}, "liegen": {"spine_01": [-2, -3, 0], "spine_02": [-2, -3, 0], "spine_03": [-3, -2, 0]}}
-DREH["hocken"] = {**DREH["stehen"], "pelvis": [0, -6, 0]}
-ROHRE = ("panzerfaust_3", "fim_92_stinger")
 
 
-def kopf_auf(pose, dreh, ziel, frei=20.0):
-    """neck and head turned (each by at most `frei` degrees from where they are) so that the right eye comes as near as it can to `ziel`"""
-    werte = [pose.get("neck", [0, 0, 0])[:], pose.get("head", [0, 0, 0])[:]]
-    start = [werte[0][:], werte[1][:]]
-
-    def weit():
-        pose["neck"], pose["head"] = werte[0][:], werte[1][:]
-        w, k = welt_lage(pose, dreh)
-        return float(np.linalg.norm(k["head"] + w["head"] @ (AUGE_R - KOPF["head"]) - ziel))
-    best = weit()
-    schritt = 8.0
-    while schritt > 0.05:
-        besser = False
-        for b in range(2):
-            for i in range(3):
-                for d in (schritt, -schritt):
-                    alt = werte[b][i]
-                    werte[b][i] = float(np.clip(alt + d, start[b][i] - frei, start[b][i] + frei))
-                    f = weit()
-                    if f < best - 1e-7:
-                        best, besser = f, True
-                    else:
-                        werte[b][i] = alt
-        if not besser:
-            schritt /= 2
-    weit()
-    return best
+def _liegt_drehsinn():
+    """lying, the sign of a spine's turn about its z that brings the left shoulder forward (the model's +z)"""
+    p = dict(BASIS["liegen"][0])
+    p["spine_02"] = [p.get("spine_02", [0, 0, 0])[0], 0, 5.0]
+    _, k = welt_lage(p, LIEGT)
+    _, k0 = welt_lage(BASIS["liegen"][0], LIEGT)
+    return 1.0 if k["upperarm_l"][2] > k0["upperarm_l"][2] else -1.0
 
 
-def oberkoerper(name, haltung, zielt):
-    """the upper body holding the weapon: the spine turned to the right (the left shoulder forward) and the weapon nearer the
-    middle and back, as little as lets the left hand reach the handguard -> as versuch()"""
-    beste = None
-    for rueck in (0.0, 0.05, 0.1, 0.15):
-        for dreh_r in range(0, 45, 5):
-            for mitte in ((0.0,) if name in ROHRE else (0.0, 0.04, 0.08, 0.12, 0.16, 0.2)):
-                v = versuch(name, haltung, zielt, dreh_r, (mitte, rueck), False)
-                if beste is None or v[2] < beste[0] - 1e-4:
-                    beste = (v[2], dreh_r, (mitte, rueck))
-                if v[2] < 0.01:
-                    break
-            if beste[0] < 0.01:
-                break
-        if beste[0] < 0.01:
-            break
-    # (the head down onto the stock last: it does not change what the arms reach)
-    return versuch(name, haltung, zielt, beste[1], beste[2], True)
+LIEGT_W = _liegt_drehsinn()
 
-
-def versuch(name, haltung, zielt, dreh_r, mitte, kopf):
-    """the upper body holding the weapon with the spine turned right by dreh_r degrees (and the left collarbone forward), the weapon
-    (mitte, rueck) metres to the middle and back towards the body -> (pose of the upper body, how far each hand stays off, how far the eye from the sight, the weapon (its
-    turn and origin in the model))"""
-    m = masse(name)
-    basis, dreh = BASIS[haltung]
-    pose = {b: v for b, v in basis.items() if not b.startswith(("upperarm", "forearm", "hand"))}
+# the search's parameters per stance and way: name, start, lowest, highest, how much a degree (or metre) of it costs
+#   dreh    the spine turned to the right (the left shoulder forward), degrees; lying the chest about the vertical
+#   becken  kneeling the pelvis too; lying the whole body about the vertical (the legs go along)
+#   beugen  the spine bent forward; lying raised (the chest up)
+#   nick    the head pitched down; roll  rolled to the right (onto the stock)
+#   hinten  aiming: how far the eye is behind the sight's auge (m)
+#   links   the left hand turned about the handguard (degrees)
+#   senken, seitlich, tief, vorn   holding: the muzzle down and to the left (degrees), the pad below the pocket and before it (m: the
+#           stock's toe comes back as the muzzle goes down)
+def parameter(name, haltung, zielt, zahm=0):
     rohr = name in ROHRE
-    if zielt or rohr:
-        pose.update(DREH[haltung])
-    for b in ("spine_01", "spine_02", "spine_03"):
-        e = pose.get(b, [0, 0, 0])
-        pose[b] = [e[0], e[1] - dreh_r / 3.0, e[2]]
-    pose["clavicle_l"] = [0, min(dreh_r * 0.25, 6.0), 0]
-    pose["neck"] = [pose.get("neck", [0, 0, 0])[0], dreh_r * 0.5, 0]
-    pose["head"] = [pose.get("head", [0, 0, 0])[0], dreh_r * 0.5, 0]
-    w, k = welt_lage(pose, dreh)
-    schulter = k["upperarm_r"] + np.array([mitte[0], 0.0, -mitte[1]])
-    # the weapon: aiming, its stock in the right shoulder's pocket (a tube on top of the shoulder) along the view, the head down onto it;
-    # not aiming, a rifle across the body, its muzzle down and to the left; a tube on the shoulder, its muzzle up
-    if rohr:
-        # (lying, the tube further out on the shoulder: the arms do not come before the face)
-        r_w = rot([1, 0, 0], 0.0 if zielt else -10.0)
-        o = schulter + (np.array([-0.03, 0.11, 0.0]) if haltung == "liegen" else np.array([0.035, 0.085, 0.0])) - r_w @ m["schulter"]
-    elif zielt:
-        r_w = np.eye(3)
-        # (aiming, the shoulder comes up a little under the stock; lying it cannot)
-        o = schulter + np.array([0.05, 0.015 if haltung == "liegen" else 0.065, 0.075]) - m["schulter"]
+    p = [("dreh", 15.0, 0.0, 45.0, 0.003), ("links", 0.0, -45.0, 45.0, 0.0005)]
+    if haltung == "liegen":
+        # (lying, the chest does not turn about the vertical: the vest's cross-section between the spine's bones collapses (Linear Blend
+        # Skinning, modeltool's motion check); the body turns as a whole instead)
+        p = [("dreh", 0.0, 0.0, 0.0, 0.0), ("links", 0.0, -45.0, 45.0, 0.0005), ("becken", 15.0, 0.0, 40.0, 0.003), ("beugen", 9.0, 0.0, 18.0, 0.004)]
+        nick0 = 22.0
     else:
-        r_w = rot([0, 1, 0], 14.0) @ rot([1, 0, 0], 28.0 if haltung != "liegen" else 8.0)
-        o = schulter + np.array([0.13, -0.07, 0.06]) - r_w @ m["schulter"]
-    # (lying, the neck is back as far as it goes already: the head turns little)
-    auge = kopf_auf(pose, dreh, o + r_w @ m["auge"], 6.0 if haltung == "liegen" else 20.0) if zielt and kopf else 0.0
+        # (standing the pelvis turns too when the spine's 45 degrees do not let the left hand reach: the legs go along)
+        p += [("beugen", 4.0, 0.0, 15.0, 0.006), ("becken", 0.0, 0.0, 15.0, 0.004 if haltung == "hocken" else 0.012)]
+        nick0 = 0.0
+    if zielt:
+        p += [("nick", nick0 + 12.0, nick0 - 10.0, nick0 + 32.0, 0.006), ("roll", 8.0, 0.0, 25.0, 0.006), ("vor", 10.0, 0.0, 20.0, 0.003),
+              ("hinten", 0.02, 0.0, 0.05, 0.0) if masse(name)["fernrohr"] else ("hinten", 0.05, 0.0, 0.14, 0.0)]
+    else:
+        p += [("nick", nick0 + 4.0, nick0 - 5.0, nick0 + 12.0, 0.01), ("roll", 0.0, 0.0, 0.0, 0.0)]
+        if rohr:
+            p += [("senken", -10.0, -16.0, -4.0, 0.0)]
+        else:
+            # (lying, the muzzle ahead or a little up: the magazine stays off the ground)
+            liegt = haltung == "liegen"
+            p += [("senken", 5.0 if liegt else 30.0, -10.0 if liegt else 15.0, 15.0 if liegt else 45.0, 0.001), ("seitlich", 10.0, -5.0, 30.0, 0.001),
+                  ("tief", 0.0 if liegt else 0.04, -0.04 if liegt else 0.0, 0.14, 0.0), ("vorn", 0.03, 0.0, 0.1, 0.0)]
+    # (tamed where the motion check found the skin collapsing: the spine's turn and bend, the neck's push and the head's bow less)
+    f = (1.0, 0.6, 0.3, 0.0)[zahm]
+    for i, (pn, start, lo, hi, preis) in enumerate(p):
+        if pn in ("dreh", "beugen", "vor"):
+            hi = lo + (hi - lo) * f
+        elif pn == "nick" and zielt:
+            hi = nick0 + (hi - nick0) * (0.5 + 0.5 * f)
+        p[i] = (pn, min(start, hi), lo, hi, preis)
+    return p, nick0
+
+
+def versuch(name, haltung, zielt, x, mehr=False):
+    """the upper body holding the weapon for the parameters x (a dict) -> (cost, pose, what it is made of)"""
+    m = masse(name)
+    rohr = name in ROHRE
+    basis, dreh = BASIS[haltung]
+    liegt = haltung == "liegen"
+    pose = {b: list(v) for b, v in basis.items() if not b.startswith(("upperarm", "forearm", "hand", "neck", "head", "clavicle"))}
+    sp = ("spine_01", "spine_02", "spine_03")
+    for b in sp:
+        e = pose.get(b, [0, 0, 0])
+        if liegt:
+            pose[b] = [e[0] - x["beugen"] / 3.0, e[1], e[2] + LIEGT_W * x["dreh"] / 3.0]
+        else:
+            pose[b] = [e[0] + x["beugen"] / 3.0, e[1] - x["dreh"] / 3.0, e[2]]
+    if x.get("becken", 0.0) != 0.0:
+        e = pose.get("pelvis", [0, 0, 0])
+        pose["pelvis"] = [e[0], e[1], e[2] + LIEGT_W * x["becken"]] if liegt else [e[0], e[1] - x["becken"], e[2]]
+    kopf_setzen(pose, dreh, x["nick"], x["roll"], x.get("vor", 0.0), liegt)
     w, k = welt_lage(pose, dreh)
-    # the right hand: its web at the origin, round the grip; the back of the hand to the right
+    # the weapon: aiming, the sight's line through the right eye along the view; holding, a rifle from below the pocket ahead and down, a
+    # tube on the shoulder
+    d = m["ziel"] - m["auge"]
+    hoch = np.degrees(np.arctan2(d[1], d[2]))
+    auge = k["head"] + w["head"] @ (AUGE_R - KOPF["head"])
+    if zielt:
+        r_w = rot([1, 0, 0], hoch)
+        o = auge - r_w @ m["auge"] + r_w @ np.array([0.0, 0.0, x["hinten"]])
+    elif rohr:
+        r_w = rot([1, 0, 0], x["senken"])
+        o = k["spine_03"] + w["spine_03"] @ (SCHULTER_OBEN - KOPF["spine_03"]) - r_w @ m["schulter"]
+    else:
+        r_w = rot([0, 1, 0], x["seitlich"]) @ rot([1, 0, 0], x["senken"])
+        o = k["spine_03"] + w["spine_03"] @ (TASCHE + np.array([0.02, -x["tief"], x["vorn"] - 0.01]) - KOPF["spine_03"]) - r_w @ m["schulter"]
+    kosten = 0.0
+    teile = {}
+    # (aiming: the pad against the pocket, or a tube's support on the shoulder, in the chest's frame: a little to the side or up, pressed
+    # in or off by a centimetre is a matter of the clothes)
+    if zielt:
+        polster = (o + r_w @ m["schulter"] - k["spine_03"]) @ w["spine_03"] + KOPF["spine_03"]
+        soll = SCHULTER_OBEN if rohr else TASCHE
+        dx, dy, dz = polster - soll
+        ab = max(0.0, -dx - 0.02, dx - 0.04) ** 2 + max(0.0, -dy - 0.025, dy - 0.05) ** 2 + max(0.0, -dz - 0.012, dz - 0.015) ** 2
+        kosten += 4000.0 * ab
+        teile["polster"] = (dx, dy, dz)
+    # the right hand: its web at the origin, round the grip leaning back; the back of the hand to the right
     g = np.radians(m["neig"])
     achse = r_w @ np.array([0, np.cos(g), np.sin(g)])
-    # (the hand's axis a little up and to the left: the grip leans back so that the wrist stays straight with the forearm from below)
-    u = r_w @ np.array([0.3, 0.15, 0.94])
-    rechts = hand_ziel(-1, u, r_w @ np.array([-1.0, -0.1, 0.0])) @ hand_rahmen(-1).T
+    rechts = hand_ziel(-1, r_w @ np.array([0.3, 0.15, 0.94]), r_w @ np.array([-1.0, -0.1, 0.0])) @ hand_rahmen(-1).T
     griff_r = hand_rahmen(-1) @ np.array([0.07, 0.0, -0.028])
-    fehl_r = arm_ik(pose, dreh, -1, rechts, griff_r, o - achse * 0.035, k["upperarm_r"] + np.array([-0.35, -0.6, -0.15]))
-    # the left hand: its palm at HAND_L, from the left under the handguard, the fingers round it to the right
-    links = hand_ziel(1, r_w @ np.array([-0.4, 0.1, 0.9]), r_w @ np.array([0.8, -0.6, 0.0])) @ hand_rahmen(1).T
+    fehl_r, aussen_r, beuge_r = arm_ik(pose, dreh, -1, rechts, griff_r, o - achse * 0.035)
+    # the left hand: its palm at HAND_L; under a handguard from the left, the fingers round it to the right; round a grip that stands down,
+    # the palm to the right; turned about the weapon's axis by `links`
+    z = r_w @ np.array([0, 0, 1.0])
+    if name in SENKRECHT:
+        lu, ln = np.array([-0.45, -0.25, 0.85]), np.array([0.85, 0.0, 0.45])
+    else:
+        lu, ln = np.array([-0.4, 0.1, 0.9]), np.array([0.8, -0.6, 0.0])
+    um = rot(z, -x["links"])
+    links = hand_ziel(1, um @ r_w @ lu, um @ r_w @ ln) @ hand_rahmen(1).T
     griff_l = hand_rahmen(1) @ np.array([0.055, 0.0, -0.022])
-    fehl_l = arm_ik(pose, dreh, 1, links, griff_l, o + r_w @ m["hand_l"], k["upperarm_l"] + np.array([0.25, -0.7, 0.1]))
-    pose.update(FAUST)
+    fehl_l, aussen_l, _ = arm_ik(pose, dreh, 1, links, griff_l, o + r_w @ m["hand_l"])
+    kosten += 1.0e6 * (fehl_r ** 2 + fehl_l ** 2) + 8.0 * (aussen_r ** 2 + aussen_l ** 2) + 2.0 * max(0.0, beuge_r - ELLBOGEN) ** 2
+    teile.update(fehl_r=fehl_r, fehl_l=fehl_l, aussen=aussen_r + aussen_l, ellbogen=beuge_r)
+    # the weapon clear of the body: the stock's end may press into the pocket (a tube's support onto the shoulder), the cheek lie on the
+    # stock; the rest clear of head, helmet, body, legs and the forearms (not where the hands hold it)
     w, k = welt_lage(pose, dreh)
+    pk = WAFFE_PUNKTE[name]
+    welt = pk @ r_w.T + o
+    hinten = (pk[:, 2] < m["schulter"][2] + (0.09 if rohr else 0.06)) & (np.abs(pk[:, 2] - m["schulter"][2]) < 0.2)
+    if rohr:
+        hinten = np.linalg.norm(pk - m["schulter"], axis=1) < 0.12
+    rein = eindringen(welt, w, k, "koerper")
+    rein = np.where(hinten, np.maximum(rein - DRUCK, 0.0), np.maximum(rein - 0.002, 0.0))
+    rein = np.maximum(rein, np.maximum(eindringen(welt, w, k, "kopf") - np.where(pk[:, 2] < 0.0, WANGE, GESICHT), 0.0))
+    rein = np.maximum(rein, np.maximum(eindringen(welt, w, k, "helm") - 0.002, 0.0))
+    # (the forearms, away from the hands: the grip's 9 cm and the handguard's at HAND_L)
+    frei = (np.linalg.norm(pk, axis=1) > 0.09) & (np.linalg.norm(pk - m["hand_l"], axis=1) > 0.09)
+    rein = np.maximum(rein, np.where(frei, np.maximum(eindringen(welt, w, k, "arme") - 0.002, 0.0), 0.0))
+    # (lying and kneeling: above the ground, which the lowest point that can touch it gives)
+    if haltung != "stehen":
+        boden = min((k[b] + w[b] @ (np.array(p) - KOPF[b]))[1] for b, pts in AUFLAGE.items() for p in pts)
+        rein = np.maximum(rein, np.maximum(boden + 0.01 - welt[:, 1], 0.0))
+    kosten += 2.0e4 * float(np.sum(rein ** 2)) + 3.0e4 * float(rein.max()) ** 2
+    teile["rein"] = float(rein.max())
+    # the arms clear of the head (the left forearm before the face lying with a tube)
+    arm_kopf = 0.0
+    for n_ in ("_l", "_r"):
+        for b in ("upperarm", "forearm"):
+            a, e = k[b + n_], k[b + n_] + w[b + n_] @ (ENDE[b + n_] - KOPF[b + n_])
+            pts = a + np.linspace(0.0, 1.0, 9)[:, None] * (e - a)
+            arm_kopf = max(arm_kopf, float(np.max(eindringen(pts, w, k, "kopf", 0.05))), float(np.max(eindringen(pts, w, k, "helm", 0.05))))
+    kosten += 3.0e4 * arm_kopf ** 2
+    teile["arm_kopf"] = arm_kopf
+    # what one sees: as little turn, bend and bow as does it
+    ps, nick0 = PARAM[(name, haltung, zielt)]
+    for pn, start, lo, hi, preis in ps:
+        kosten += preis * (x[pn] - (nick0 if pn == "nick" else 0.0)) ** 2
+    teile["auge"] = auge
+    pose.update(FAUST)
+    if not mehr:
+        return kosten, None, teile
+    w, k = welt_lage(pose, dreh)
+    teile["waffe"] = (w["hand_r"], k["hand_r"], o, r_w)
+    return kosten, pose, teile
+
+
+PARAM = {}
+WAFFE_PUNKTE = {}
+
+
+def suchen(name, haltung, zielt, zahm=0):
+    """the parameters with the least cost: a pattern search from a few starts, each step halved down to a twentieth"""
+    if name not in WAFFE_PUNKTE:
+        WAFFE_PUNKTE[name] = waffe_punkte(name)
+    PARAM[(name, haltung, zielt)] = parameter(name, haltung, zielt, zahm)
+    ps, _ = PARAM[(name, haltung, zielt)]
+    beste = None
+    # (the starts: a little, half and fully turned; aiming with the body bent and the head bowed to match, lying the body turned less or more)
+    if haltung == "liegen":
+        starts = [{"becken": 15.0, "beugen": 9.0}, {"becken": 30.0, "beugen": 15.0}]
+    elif zielt:
+        starts = [{"dreh": 20.0, "beugen": 8.0, "nick": 12.0}, {"dreh": 35.0, "beugen": 14.0, "nick": 15.0}, {"dreh": 45.0, "beugen": 4.0, "nick": 5.0}]
+    else:
+        starts = [{"dreh": 10.0}, {"dreh": 25.0}, {"dreh": 40.0}]
+    grenzen = {p[0]: (p[2], p[3]) for p in ps}
+    for s in starts:
+        x = {p[0]: p[1] for p in ps}
+        x.update({k: float(np.clip(v, *grenzen[k])) for k, v in s.items() if k in grenzen})
+        wert = versuch(name, haltung, zielt, x)[0]
+        schritt = 1.0
+        while schritt > 0.05:
+            besser = False
+            for pn, _, lo, hi, _ in ps:
+                if hi <= lo:
+                    continue
+                d = (hi - lo) * 0.25 * schritt
+                for dd in (d, -d):
+                    y = dict(x)
+                    y[pn] = float(np.clip(x[pn] + dd, lo, hi))
+                    if y[pn] == x[pn]:
+                        continue
+                    v = versuch(name, haltung, zielt, y)[0]
+                    if v < wert - 1e-9:
+                        x, wert, besser = y, v, True
+            if not besser:
+                schritt /= 2
+        if beste is None or wert < beste[0]:
+            beste = (wert, x)
+    return versuch(name, haltung, zielt, beste[1], True), beste[1]
+
+
+def aufgabe(a):
+    """one pose of the file (a worker's task): (weapon, stance, way, how tame) -> its lines and what the search reached"""
+    name, haltung, art, zahm = a
+    (_, pose, t), x = suchen(name, haltung, art == "zielen", zahm)
     oben = {b: v for b, v in eulers(pose).items() if not b.startswith(("thigh", "calf", "foot", "toe", "root"))}
-    return oben, fehl_r, fehl_l, auge, (w["hand_r"], k["hand_r"], o, r_w)
+    zeile = f"      {art}: {{" + ", ".join(f"{b}: [{', '.join(zahl(v) for v in e)}]" for b, e in oben.items()) + "},"
+    hw, hk, o, r_w = t["waffe"]
+    griff = f"  {name}: {{ort: [{', '.join(f'{v:.4f}' for v in hw.T @ (o - hk))}], dreh: [{', '.join(zahl(v) for v in euler_von(hw.T @ r_w))}]}},"
+    bericht = (f"{name} {haltung} {art}: Hände {t['fehl_r'] * 1000:.0f} / {t['fehl_l'] * 1000:.0f} mm, Gelenke {t['aussen']:.1f}°, Ellbogen {t['ellbogen']:.0f}°, "
+               f"Waffe im Körper {t['rein'] * 1000:.0f} mm, Arm am Kopf {t['arm_kopf'] * 1000:.0f} mm"
+               + (f", Polster {', '.join(f'{v * 100:.1f}' for v in t['polster'])} cm" if "polster" in t else "")
+               + "  " + " ".join(f"{k}={v:.3g}" for k, v in x.items()))
+    return zeile, griff, bericht
 
 
-def griff(name):
-    """the weapon's origin and turn in the right hand's frame (the same in every pose)"""
-    _, _, _, _, (hw, hk, o, r_w) = oberkoerper(name, "stehen", False)
-    return hw.T @ (o - hk), euler_von(hw.T @ r_w)
+def modeltool():
+    return ROOT / next((sys.argv[i + 1] for i in range(len(sys.argv) - 1) if sys.argv[i] == "--modeltool"), "build/win/modeltool.exe")
 
 
-def schreiben_waffen():
+def pruefen():
+    """modeltool's motion check of the written poses (soldat.jfs --param waffen=1 --bewegung) -> the poses with findings"""
+    import json
+    import subprocess
+    out = ROOT / "build/soldat_posen/pruefung"
+    subprocess.run([str(modeltool()), "apps/game2/content/militaer/soldat.jfs", "--param", "waffen=1", "--bewegung", "--no-images", "--out", str(out)], cwd=ROOT, capture_output=True)
+    namen = {f"waffe_{n}_{h}_{a}": (n, h, a) for n in WAFFEN for h in BASIS for a in ("halten", "zielen")}
+    return {namen[f["pose"]] for f in json.loads((out / "report.json").read_text(encoding="utf-8"))["motion"]["findings"] if f["pose"] in namen}
+
+
+def datei(fertig):
     z = ["// (military wave 2) Die Waffe in den Händen des Soldaten: je Waffe, Haltung und Art (halten: nicht gezielt, zielen) der Oberkörper",
          "// (Euler-Grad je Knochen relativ zum Elternknochen wie haltungen.jfs; Beine und Wurzel nimmt das Spiel aus der Haltung), und wo die Waffe",
          "// in der rechten Hand liegt (griffe: ihr Ursprung und ihre Drehung im Bezug des Knochens hand_r; in jeder Pose derselbe).  Nur Daten:",
-         "// geschrieben von apps/game2/tools/soldat_posen.py aus den Punkten der Waffen (../waffen/NAME_masse.jfs), gelesen von game2_core",
-         "// soldat.rs, geprüft von soldat.jfs (die Bewegung jeder Pose) und game2 --test soldat (die Hände an der Waffe).", "", "let griffe = {"]
-    for name in WAFFEN:
-        ort, dreh = griff(name)
-        z.append(f"  {name}: {{ort: [{', '.join(f'{x:.4f}' for x in ort)}], dreh: [{', '.join(zahl(x) for x in dreh)}]}},")
+         "// geschrieben von apps/game2/tools/soldat_posen.py aus den Punkten und der Gestalt der Waffen (../waffen/NAME_masse.jfs, NAME.jfs),",
+         "// gelesen von game2_core soldat.rs, geprüft von soldat.jfs (die Bewegung jeder Pose, mit --param waffe=NAME die Waffe in der Hand) und",
+         "// game2 --test soldat (die Hände an der Waffe, das Auge auf der Visierlinie).", "", "let griffe = {"]
+    z += [fertig[(n, "stehen", "halten")][1] for n in WAFFEN]
     z += ["}", "", "let posen = {"]
-    for name in WAFFEN:
-        z.append(f"  {name}: {{")
-        for haltung in BASIS:
-            teile = []
-            for art, zielt in (("halten", False), ("zielen", True)):
-                oben, fehl_r, fehl_l, auge, _ = oberkoerper(name, haltung, zielt)
-                print(f"{name} {haltung} {art}: rechte Hand {fehl_r * 1000:.0f} mm, linke {fehl_l * 1000:.0f} mm, das Auge {auge * 1000:.0f} mm vom Visier")
-                teile.append(f"      {art}: {{" + ", ".join(f"{b}: [{', '.join(zahl(x) for x in v)}]" for b, v in oben.items()) + "},")
-            z.append(f"    {haltung}: {{")
-            z += teile
-            z.append("    },")
+    for n in WAFFEN:
+        z.append(f"  {n}: {{")
+        for h in BASIS:
+            z += [f"    {h}: {{", fertig[(n, h, "halten")][0], fertig[(n, h, "zielen")][0], "    },"]
         z.append("  },")
     z.append("}")
     return "\n".join(z) + "\n"
+
+
+def schreiben_waffen(schreiben_ok):
+    """the file of the weapons' poses: the 54 searches side by side (--jobs N, default 6); then modeltool's motion check, and the poses it
+    finds something in searched again tamer, at most three times"""
+    from concurrent.futures import ProcessPoolExecutor
+    jobs = int(next((sys.argv[i + 1] for i in range(len(sys.argv) - 1) if sys.argv[i] == "--jobs"), "6"))
+    for name in WAFFEN:
+        # (built once here, not in every worker)
+        waffe_punkte(name)
+    aufgaben = [(n, h, a) for n in WAFFEN for h in BASIS for a in ("halten", "zielen")]
+    zahm = {a: 0 for a in aufgaben}
+    fertig = {}
+    offen = list(aufgaben)
+    while offen:
+        with ProcessPoolExecutor(max_workers=jobs) as ex:
+            fertig.update(zip(offen, ex.map(aufgabe, [a + (zahm[a],) for a in offen])))
+        if not schreiben_ok:
+            break
+        ZIEL_W.write_text(datei(fertig), encoding="utf-8", newline="\n")
+        offen = [a for a in sorted(pruefen()) if zahm[a] < 3]
+        for a in offen:
+            zahm[a] += 1
+            print(f"die Bewegungsprüfung findet etwas in {' '.join(a)}: zahmer ({zahm[a]})", flush=True)
+    for a in aufgaben:
+        print(fertig[a][2] + (f"  (zahm {zahm[a]})" if zahm[a] else ""))
 
 
 def main():
@@ -564,11 +875,12 @@ def main():
         for i, (t, pose, dreh) in enumerate(keys):
             schub, tief = auflage(pose, dreh)
             print(f"{name}_{i}: wurzel {np.round(schub, 3)}  am Boden: {tief}")
-    w = schreiben_waffen()
     if "--zeigen" not in sys.argv:
         ZIEL.write_text(schreiben(), encoding="utf-8", newline="\n")
-        ZIEL_W.write_text(w, encoding="utf-8", newline="\n")
+    schreiben_waffen("--zeigen" not in sys.argv)
+    if "--zeigen" not in sys.argv:
         print(ZIEL, ZIEL_W)
 
 
-main()
+if __name__ == "__main__":
+    main()
