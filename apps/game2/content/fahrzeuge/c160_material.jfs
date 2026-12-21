@@ -38,9 +38,10 @@ let _defs = [
   ["c160_schmutz", {color: "#1f1c18", roughness: 0.95, alpha: 0.36}],                                          // Ruß der Auslässe, Öl unter den Triebwerken
   // ---- nach dem Absturz
   ["c160_blech", {texture: "zinc", color: "#83857f", tile: 0.7, wear: 0.9, roughness: 0.5, seed: 1230}],
-  ["c160_angebrannt_tarn", {texture: "burnt", color: "#6a6654", color2: "#4a5541", tile: 4.2, wear: 0.24, seed: 1231}],
-  ["c160_verkohlt_lack", {texture: "burnt", color: "#4c4a42", color2: "#3a362d", tile: 2.6, wear: 0.36, seed: 1232}],
+  ["c160_angebrannt_tarn", {texture: "burnt", color: "#6a6654", color2: "#4a5541", tile: 5.5, wear: 0.46, seed: 1231}],
+  ["c160_verkohlt_lack", {texture: "burnt", color: "#4c4a42", color2: "#3a362d", tile: 2.6, wear: 0.56, seed: 1232}],
   ["c160_gerippe_brand", {texture: "burnt", color: "#7d7a6e", color2: "#66625a", tile: 1.2, wear: 0.08, seed: 1233}],
+  ["c160_russ_duenn", {color: "#1a1714", roughness: 0.97, alpha: 0.42}],                                        // Ruß, der sich auf den Lack gelegt hat
   ["c160_schmelze", {texture: "zinc", color: "#7e7c76", tile: 0.7, wear: 1.0, roughness: 0.6, seed: 1234}],
   ["c160_kohle", {texture: "burnt", color: "#1c1a18", color2: "#100f0e", tile: 0.9, wear: 0.0, seed: 1235}],
 ]

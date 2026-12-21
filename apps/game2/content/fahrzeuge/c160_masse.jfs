@@ -45,6 +45,8 @@ let WANNE_MITTE = [0, 2.95, 2.95]
 let WANNE_HALB = [2.05, 2.08, 8.40]
 let HECK_MITTE = [0, 4.02, -12.20]
 let HECK_HALB = [1.50, 0.94, 6.60]
+// das Heck, das beim Bersten abreißt, als Kasten, wie es im ausgebrannten Wrack liegt (gefecht.rs): Mitte, halbe Größe
+let WRACK_HECK = [[1.35, 1.29, -17.10], [1.60, 1.50, 4.40]]
 
 // ---- unbewaffnet
 let TURM_X = 0

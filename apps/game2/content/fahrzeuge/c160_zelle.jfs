@@ -103,20 +103,26 @@ fn blech(q, sz = 99.0, d = 0.014) {
   return teil(fo.bahnen(m, q[3] + 0.004, q[4] - 0.004, q[5] == "s"), L, q[0])
 }
 fn bleche(ohne = []) { return [blech(q) for q in BLECHE if !ohne.contains(q[0])] }
-fn fugen() {
+/// die Stöße zwischen ab (vorn) und bis (hinten): die Wracks nehmen nur ihr Stück
+fn fugen(ab = 99.0, bis = -99.0) {
   let l = []
+  let da = fn(z) { return z <= ab && z >= bis }
   for q in BLECHE {
     let z1 = q[2]
-    if z1 < -19.3 { continue }
+    if z1 < -19.3 || !da(z1) { continue }
     if q[5] == "m" && q[4] - q[3] > 31 { l.push(fo.fuge([[z1, -16], [z1, 16]])); continue }
     l.push(fo.fuge([[z1, q[3]], [z1, q[4]]]))
     if q[5] == "s" { l.push(fo.fuge([[z1, q[3]], [z1, q[4]]]).mirror("x")) }
   }
-  for z in [5.4, 3.2, 1.0, -1.2, -3.6] { l.push(zwei(fo.fuge([[z, 7], [z, 9.5]]))) }
+  for z in [5.4, 3.2, 1.0, -1.2, -3.6] { if !da(z) { continue }; l.push(zwei(fo.fuge([[z, 7], [z, 9.5]]))) }
   // die langen Stöße
-  l.push(zwei(geom.merge(fo.fuge([[11.62, 3], [-5.9, 3]]), fo.fuge([[8.02, 7], [-3.6, 7]]), fo.fuge([[8.02, 9.5], [-5.9, 9.5]]), fo.fuge([[-5.9, 8], [-14.4, 8]]), fo.fuge([[11.62, 8], [8.02, 8]]))))
+  for q in [[11.62, -5.9, 3], [8.02, -3.6, 7], [8.02, -5.9, 9.5], [-5.9, -14.4, 8], [11.62, 8.02, 8]] {
+    let a = math.min(q[0], ab)
+    let b = math.max(q[1], bis)
+    if a - b > 0.1 { l.push(zwei(fo.fuge([[a, q[2]], [b, q[2]]]))) }
+  }
   // Wartungsfelder
-  let feld = fn(z0, z1, t0, t1, r = 0.0034) { l.push(zwei(fo.fuge([[z0, t0], [z1, t0], [z1, t1], [z0, t1], [z0, t0]], r))) }
+  let feld = fn(z0, z1, t0, t1, r = 0.0034) { if !da(z0) || !da(z1) { return nil }; l.push(zwei(fo.fuge([[z0, t0], [z1, t0], [z1, t1], [z0, t1], [z0, t0]], r))) }
   feld(11.40, 10.80, 4.6, 6.4)
   feld(9.80, 9.10, 4.2, 5.8)
   feld(5.10, 4.40, 4.2, 5.6)
@@ -176,9 +182,9 @@ fn fenster(glas = true, ohne = []) {
 }
 
 // ---- der Rand der großen Öffnung hinten, die Schwelle darunter, die Laibungen der Türen
-fn oeffnung() {
+fn oeffnung(bis = -14.36) {
   let t = []
-  let kante = geom.sweep(profile.rounded(0.050, 0.070, 0.010, 1), [lw.unter(R, z, 2.12, 0.034) for z in fo.staffel(-5.96, -14.36, fo.STOSS, 1.1)], false, 60)
+  let kante = geom.sweep(profile.rounded(0.050, 0.070, 0.010, 1), [lw.unter(R, z, 2.12, 0.034) for z in fo.staffel(-5.96, bis, [f for f in fo.STOSS if f > bis + 0.01], 1.1)], false, 60)
   t.push(teil(zwei(kante), SPANT, "oeffnung kante"))
   // (vor dem Scharnier: unter dem Boden des Laderaums bis auf den Bauch)
   t.push(teil(kiste(-1.700, 1.000, -5.830, 1.700, 1.150, -5.780), SPANT, "oeffnung schwelle"))
@@ -278,7 +284,7 @@ fn cockpit(heil = true) {
     gr.push([q[0], 2.90 + 0.21 * math.cos_deg(q[1]), 9.86 + 0.21 * math.sin_deg(q[1]), q[2]])
   }
   add(geom.merge(he + [kiste(-0.150, 2.885, 9.74, 0.150, 2.925, 10.06).bevel(0.010, 1)]), STAHL, "hebel")
-  add(geom.merge([geom.sphere(0.028, 10, 6).move(q[0], q[1], q[2]) for q in gr if q[3] == 0]), GUMMI, "hebel griffe")
+  add(geom.merge([geom.sphere(0.028, 10, 6).move(q[0], q[1] - 0.012, q[2]) for q in gr if q[3] == 0]), GUMMI, "hebel griffe")
   add(geom.merge([kiste(q[0] - 0.020, q[1] - 0.020, q[2] - 0.024, q[0] + 0.020, q[1] + 0.024, q[2] + 0.024).bevel(0.008, 1) for q in gr if q[3] == 1]), ROT, "hebel griffe rot")
   // zwei Steuersäulen mit Hörnern, Pedale, Sitze auf Schienen
   for s in [1, -1] {
@@ -292,6 +298,10 @@ fn cockpit(heil = true) {
   add(geom.merge(kiste(-0.170, Y, 8.42, 0.170, 2.880, 8.80).bevel(0.030, 1)), PULT, "sitz sockel hinten")
   for q in [[0.620, 3.070, 9.620, "links"], [-0.620, 3.070, 9.620, "rechts"], [0.0, 3.050, 8.620, "hinten"]] {
     for p in lw.panzersitz({panzer: PULT, polster: "c160_polster", gurt: GURT, stahl: STAHL}) { add(p.m.move(q[0], q[1], q[2]), p.mat, "sitz ${q[3]} ${p.name}") }
+    // (hinten: eine Tasche mit der Karte darin, ein Bezug über der Kopfstütze)
+    let hin = fn(m) { return m.rotate_x(-8).move(q[0], q[1], q[2]) }
+    add(hin(geom.merge(kiste(-0.108, 0.060, -0.212, 0.108, 0.290, -0.194), kiste(-0.128, 0.655, -0.200, 0.128, 0.815, -0.186))), "c160_polster", "sitz ${q[3]} tasche")
+    add(hin(kiste(-0.080, 0.230, -0.206, 0.062, 0.350, -0.194)), "c160_hell", "sitz ${q[3]} karte")
   }
   // das Feld über den Köpfen mit seinen Schaltern, die Seitenpulte
   let ob = []
@@ -330,8 +340,17 @@ fn schacht_bug() {
 
 // ---- Kleinteile rund um den Rumpf
 fn blatt(h, l) { return lw.fluegel([[[0, -0.020, l / 2], [0, -0.020, -l / 2], 0.030, [1, 0, 0]], [[0, h, -l * 0.08], [0, h, -l * 0.50], 0.018, [1, 0, 0]]], 5) }
-fn kleinteile(heil = true) {
+/// wo: 0 alles, 1 was vor dem Bruch am Heck sitzt (z > -12), 2 was dahinter
+fn kleinteile(heil = true, wo = 0) {
   let t = []
+  // Formationslichter: schmale Streifen; Auslässe der Klimaanlage; die Nummer
+  let da = fn(z) { return wo == 0 || (z > -12) == (wo == 1) }
+  t.push(teil(zwei(geom.merge([haut(R, q[0], q[1], q[2], q[2] + 0.16, 0.004, -0.0038, 0.4) for q in [[9.10, 8.30, 7.4], [-6.60, -7.40, 8.3], [-15.0, -15.8, 9.4]] if da(q[0])])), "c160_bild", "lichtstreifen"))
+  t.push(teil(zwei(geom.merge([haut(R, q[0] - 0.085 * i, q[0] - 0.05 - 0.085 * i, q[1], q[1] + 1.0, 0.006, -0.0056, 0.4) for q in [[7.90, 10.2], [-13.0, 9.6]] if da(q[0]) for i in 0..5])), FUGE, "auslaesse"))
+  t.push(teil(geom.merge([schrift("27", q[0], q[1], q[2]) for q in [[0.62, 6.62, 10.1], [0.34, -16.3, 9.0]] if da(q[1])]), ZEICHEN, "nummer"))
+  // das weiße Licht ganz hinten
+  if da(-19.4) { t.push(teil(geom.sphere(0.068, 14, 8).move(0, 4.292, -19.380), "c160_glanz", "hecklicht")) }
+  if wo == 2 { return t }
   let oben = fn(z) { return lw.punkt(R, z, 16).y }
   let unten = fn(z) { return lw.punkt(R, z, 0).y }
   t.push(teil(geom.merge(blatt(0.34, 0.42).move(0, oben(7.30), 7.30), blatt(0.26, 0.34).move(0, oben(5.90), 5.90), blatt(0.30, 0.38).move(0, oben(-5.1), -5.1), blatt(0.24, 0.32).rotate_z(180).move(0.35, unten(6.50), 6.50), blatt(0.24, 0.32).rotate_z(180).move(-0.35, unten(3.40), 3.40)), FELD, "antennen"))
@@ -340,8 +359,10 @@ fn kleinteile(heil = true) {
   let blitz = geom.merge(geom.lathe([[0, 0], [0.070, 0], [0.070, 0.018], [0, 0.018]], 16))
   let kuppel = geom.lathe([[0, 0.016], [0.052, 0.016], [0.050, 0.055], [0.030, 0.082], [0, 0.090]], 16, 50)
   let za = -4.55
-  t.push(teil(geom.merge(blitz.move(0, oben(za) - 0.004, za), blitz.rotate_z(180).move(0, unten(2.4) + 0.004, 2.4)), FELD, "blinklicht fuss"))
-  t.push(teil(geom.merge(kuppel.move(0, oben(za) - 0.004, za), kuppel.rotate_z(180).move(0, unten(2.4) + 0.004, 2.4)), "c160_licht_rot", "blinklicht"))
+  // (unter dem Bauch hat es ein Wrack zerdrückt)
+  let li = fn(m) { let o = m.move(0, oben(za) - 0.004, za); return wo == 1 ? o : geom.merge(o, m.rotate_z(180).move(0, unten(2.4) + 0.004, 2.4)) }
+  t.push(teil(li(blitz), FELD, "blinklicht fuss"))
+  t.push(teil(li(kuppel), "c160_licht_rot", "blinklicht"))
   // vier Staurohre, zwei Anstellwinkelfühler am Bug
   let f = []
   for q in [4.9, 5.7] { f.push(zwei(geom.merge(lw.auflegen(R, 11.72, q, geom.merge(um_z([[0, -0.01], [0.036, -0.01], [0.036, 0.008], [0, 0.008]], 12), rohr_durch(0.012, [[0, 0, 0], [0, 0, 0.115]], 8))), rohr_durch(0.012, [lw.unter(R, 11.72, q, -0.105), lw.unter(R, 11.98, q, -0.170)], 8)))) }
@@ -355,15 +376,9 @@ fn kleinteile(heil = true) {
   let g = [lw.auflegen(R, 6.78, 5.6, geom.merge(kiste(-0.080, -0.050, -0.004, 0.080, 0.050, 0.006).bevel(0.003, 1), wz.griff(0.12, 0.034, 0.009).rotate_x(90)))]
   g.push(rohr_durch(0.013, [lw.unter(R, 7.56, 5.0, -0.002), lw.unter(R, 7.56, 5.0, -0.075), lw.unter(R, 7.56, 6.8, -0.075), lw.unter(R, 7.56, 6.8, -0.002)], 8))
   t.push(teil(zwei(geom.merge(g)), STAHL, "griffe"))
-  // Formationslichter: schmale Streifen; Auslässe der Klimaanlage
-  t.push(teil(zwei(geom.merge([haut(R, q[0], q[1], q[2], q[2] + 0.16, 0.004, -0.0038, 0.4) for q in [[9.10, 8.30, 7.4], [-6.60, -7.40, 8.3], [-15.0, -15.8, 9.4]]])), "c160_bild", "lichtstreifen"))
-  t.push(teil(zwei(geom.merge([haut(R, 7.90 - 0.085 * i, 7.85 - 0.085 * i, 10.2, 11.2, 0.006, -0.0056, 0.4) for i in 0..5] + [haut(R, -13.0 - 0.085 * i, -13.05 - 0.085 * i, 9.6, 10.6, 0.006, -0.0056, 0.4) for i in 0..5])), FUGE, "auslaesse"))
   // das rote Band in der Ebene der Propeller, unten herum unterbrochen
   if heil { t.push(teil(zwei(geom.merge([haut(R, M.NABE + 0.045, M.NABE - 0.045, q[0], q[1], 0.003, -0.0028, 99.0, 0.5, 40) for q in [[3.3, 5.4], [7.2, 9.3]]])), ROT, "warnband")) }
-  t.push(teil(geom.merge(schrift("27", 0.62, 6.62, 10.1), schrift("27", 0.34, -16.3, 9.0)), ZEICHEN, "nummer"))
   if heil { t.push(teil(schrift("AUSSTIEG", 0.085, -4.82, TUER[3] + 0.22), "c160_rot", "schrift")) }
-  // Entlader am Heck, das weiße Licht ganz hinten
-  t.push(teil(geom.sphere(0.055, 14, 8).move(0, 4.36, -19.385), "c160_glanz", "hecklicht"))
   return t
 }
 /// Schrift auf beiden Seiten: hoch h, die Mitte bei z und t

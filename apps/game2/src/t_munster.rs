@@ -960,11 +960,13 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         foto(&mut st, &format!("{name}_heck"), a(1.1 * d, if gross { 8.0 } else { 2.9 }, -1.35 * d), ziel, 48.0)?;
         st.s.benutzen(&format!("panzer:{nr}"));
         lauf(&mut st.s, 60, &Eingabe::default());
-        if n == "a400m" {
+        if n == "a400m" || n == "c160" {
             st.s.tick(&Eingabe { auf: true, ..Eingabe::default() });
             lauf(&mut st.s, 360, &Eingabe::default());
-            foto(&mut st, &format!("{name}_rampe"), a(3.2, 3.1, -21.2), a(0.0, 3.0, -9.0), 44.0)?;
-            foto(&mut st, &format!("{name}_laderaum"), a(0.5, 2.8, -9.1), a(0.0, 3.2, 3.3), 68.0)?;
+            // (the smaller one from nearer)
+            let [rampe, blick, innen] = if n == "a400m" { [[3.2, 3.1, -21.2], [0.0, 3.0, -9.0], [0.5, 2.8, -9.1]] } else { [[2.9, 2.6, -17.4], [0.0, 2.4, -7.0], [0.4, 2.4, -7.2]] };
+            foto(&mut st, &format!("{name}_rampe"), a(rampe[0], rampe[1], rampe[2]), a(blick[0], blick[1], blick[2]), 44.0)?;
+            foto(&mut st, &format!("{name}_laderaum"), a(innen[0], innen[1], innen[2]), a(0.0, if n == "a400m" { 3.2 } else { 2.6 }, 3.3), 68.0)?;
         }
         for platz in 0..3 {
             st.s.tick(&Eingabe { platz: Some(platz), ..Eingabe::default() });

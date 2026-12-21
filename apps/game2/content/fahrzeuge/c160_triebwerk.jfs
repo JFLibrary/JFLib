@@ -105,3 +105,5 @@ fn propeller(zustand = 0, dreh = 20, saat = 1) {
   if len(ba) > 0 { t.push(teil(geom.merge(ba), "c160_gelb", "spitzen")) }
   return t
 }
+/// das äußere Stück eines Blatts ab dem Schnitt von, um seine Mitte: es liegt neben dem Wrack
+fn blattstueck(von = 3) { return lw.fluegel([_schnitt(BLATT[k]) for k in von..len(BLATT)], 5).center() }

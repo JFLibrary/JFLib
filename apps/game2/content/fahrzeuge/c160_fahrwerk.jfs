@@ -88,7 +88,7 @@ fn bein_haupt() {
   // die Kolben: sie gleiten in den Hülsen
   add(geom.merge([geom.cylinder(0.056, 0.700, 14).move(0, 0.06, s * 0.435) for s in [1, -1]]), ALU, "kolben")
   add(geom.merge([geom.lathe([[0, 0.05], [0.090, 0.05], [0.090, 0.130], [0.072, 0.165], [0, 0.165]], 14).move(0, 0.03, s * 0.435) for s in [1, -1]]), H, "kolben fuss")
-  add(geom.merge([um_x([[0.056, s * 0.105 - 0.040], [0.200, s * 0.105 - 0.040], [0.200, s * 0.105 + 0.022], [0.056, s * 0.105 + 0.022]], 18).move(0, 0, q * z) for s in [1] for q in [1, -1]]), S, "bremsen")
+  add(geom.merge([um_x([[0.046, s * 0.105 - 0.044], [0.200, s * 0.105 - 0.044], [0.200, s * 0.105 + 0.022], [0.046, s * 0.105 + 0.022]], 18).move(0, 0, q * z) for s in [1] for q in [1, -1]]), S, "bremsen")
   add(geom.merge([rohr_durch(0.009, [[s * 0.045, 0.42, 0.435], [s * 0.075, 0.22, 0.50], [s * 0.078, 0.11, 0.62], [s * 0.074, 0.06, 0.80]], 6) for s in [1, -1]] + [rohr_durch(0.009, [[s * 0.045, 0.42, -0.435], [s * 0.075, 0.22, -0.50], [s * 0.078, 0.11, -0.62], [s * 0.074, 0.06, -0.80]], 6) for s in [1, -1]]), GU, "leitungen")
   add(geom.merge(kiste(-0.030, 0.100, -0.30, 0.030, 0.145, 0.30).bevel(0.010, 1), rohr_durch(0.030, [[0, 0.13, -0.26], [0, 0.13, 0.26]], 10)), S, "daempfer")
   return t

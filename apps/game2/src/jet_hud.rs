@@ -69,7 +69,7 @@ fn rund(v: f64, auf: f64) -> i64 {
     (if n < 0.0 { n - 0.5 } else { n + 0.5 }) as i64 * auf as i64
 }
 
-fn komma(v: f64, stellen: usize) -> String {
+pub fn komma(v: f64, stellen: usize) -> String {
     let s = format!("{v:.stellen$}");
     if ui::i18n::language_code() == "de" { s.replace('.', ",") } else { s }
 }

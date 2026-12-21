@@ -47,6 +47,20 @@ fn _sattel() {
 }
 let SATTEL = _sattel()
 
+/// ein Stück des linken Außenflügels für die Wracks, ohne Klappen: die Fläche, ihre Nasenkante, Stöße
+fn aussen(x0, x1) {
+  let s = []
+  let n = fn(a, b) { return math.max(1, int(math.ceil((b - a) / 0.8))) }
+  if x0 < 12.98 { s.push(stueck(x0, math.min(x1, 12.98), 3, n(x0, math.min(x1, 12.98)))) }
+  if x1 > 12.975 { s.push(stueck(math.max(x0, 12.975), math.min(x1, 19.39), 3, n(math.max(x0, 12.975), math.min(x1, 19.39)))) }
+  if x1 > 19.385 { s.push(stueck(19.385, x1, 4)) }
+  let t = [teil(geom.merge(s).uv(1), L, "flaeche")]
+  t.push(teil(fo.nase([fo.fluegel_als(x) for x in _stellen(x0 + 0.1, x1 - 0.1, n(x0, x1))], 0.050, 0.004), FELD, "nasenkante"))
+  let z = fn(x, c) { let q = fo.fl(x); return q[0] + (q[2] - q[0]) * c }
+  let f = [fo.fuge_fl([[x, z(x, c)] for x in _stellen(x0 + 0.05, x1 - 0.12, n(x0, x1))], s) for c in [0.17, 0.55] for s in [1, -1]]
+  t.push(teil(geom.merge(f + [fo.fuge_fl([[x, z(x, 0.055)], [x, z(x, 0.66)]], s) for x in [9.70, 12.98, 16.2, 19.38] if x > x0 && x < x1 for s in [1, -1]]), FUGE, "fugen"))
+  return t
+}
 fn fluegel(ohne_aussen = false) {
   let t = []
   let l = [stueck(0.0, 2.27, 4), stueck(2.265, 4.95, 3), stueck(4.945, 6.60, 4)]
@@ -80,7 +94,7 @@ fn fluegel(ohne_aussen = false) {
   t.push(teil(zwei(geom.merge([rohr_durch(0.0045, [[x, fo.fl(x)[3], fo.fl(x)[2] + 0.02], [x, fo.fl(x)[3] - 0.01, fo.fl(x)[2] - 0.16]], 4) for x in [19.60, 19.90]] + [rohr_durch(0.0045, [[6.95, 4.60 + q, -18.23], [6.95, 4.60 + q, -18.45]], 4) for q in [0.0]])), "c160_blatt", "entlader"))
   // die Lichter an den Spitzen: links rot, rechts grün; die Landescheinwerfer in der Nase
   let sp = fo.fl(20.0)
-  let licht = geom.merge(geom.sphere(0.060, 12, 8).scale(0.8, 0.7, 2.2).move(20.0, sp[3], sp[0] - 0.32))
+  let licht = geom.merge(geom.sphere(0.060, 12, 8).move(0, -0.060, 0).scale(0.8, 0.7, 2.2).move(20.0, sp[3], sp[0] - 0.32))
   t.push(teil(licht, "c160_licht_rot", "spitze licht links"))
   t.push(teil(licht.mirror("x"), "c160_licht_gruen", "spitze licht rechts"))
   let la = []
@@ -95,18 +109,23 @@ fn fluegel(ohne_aussen = false) {
 
 // ---- das Leitwerk
 fn _finne(y0, y1, bis, n = 1) { return fo.fest([fo.finne(y) for y in _stellen(y0, y1, n)], bis).rotate_z(90) }
+// der Rückenkamm davor: z, halbe Breite, Höhe
+let _KAMM = [[-6.40, 0.030, -0.03], [-7.60, 0.075, 0.13], [-9.20, 0.115, 0.34], [-10.80, 0.145, 0.62], [-12.40, 0.170, 1.00], [-13.90, 0.190, 1.52]]
+fn kamm(ab = -6.40, bis = -13.90) {
+  let k = []
+  for z in [ab] + [q[0] for q in _KAMM if q[0] < ab - 0.05 && q[0] > bis + 0.05] + [bis] {
+    let q = fo.werte(_KAMM, z)
+    let y = lw.punkt(R, z, 16).y - 0.05
+    let h = q[2] + 0.05
+    k.push([[q[1] * p[0], y + h * p[1], z] for p in [[1.35, 0.0], [1.0, 0.30], [0.72, 0.66], [0.40, 0.93], [0.0, 1.0], [-0.40, 0.93], [-0.72, 0.66], [-1.0, 0.30], [-1.35, 0.0]]])
+  }
+  return teil(fo.ringe(k, 40).uv(1), L, "rueckenkamm")
+}
 fn leitwerk() {
   let t = []
   let l = [_finne(4.55, 5.215, 4), _finne(5.21, 11.33, 3, 2), _finne(11.325, 11.65, 4)]
   t.push(teil(geom.merge(l).uv(1), L, "seitenflosse"))
-  // der Rückenkamm davor
-  let k = []
-  for q in [[-6.40, 0.030, -0.03], [-7.60, 0.075, 0.13], [-9.20, 0.115, 0.34], [-10.80, 0.145, 0.62], [-12.40, 0.170, 1.00], [-13.90, 0.190, 1.52]] {
-    let y = lw.punkt(R, q[0], 16).y - 0.05
-    let h = q[2] + 0.05
-    k.push([[q[1] * p[0], y + h * p[1], q[0]] for p in [[1.35, 0.0], [1.0, 0.30], [0.72, 0.66], [0.40, 0.93], [0.0, 1.0], [-0.40, 0.93], [-0.72, 0.66], [-1.0, 0.30], [-1.35, 0.0]]])
-  }
-  t.push(teil(fo.ringe(k, 40).uv(1), L, "rueckenkamm"))
+  t.push(kamm())
   let hf = [fo.fest([fo.flosse(x) for x in [0.30, 0.93]], 4), fo.fest([fo.flosse(x) for x in [0.925, 3.8, 6.83]], 3), fo.fest([fo.flosse(x) for x in [6.825, 7.15]], 4)]
   t.push(teil(_tarn(hf), L, "hoehenflosse"))
   t.push(teil(geom.merge(zwei(fo.nase([fo.flosse(x) for x in [1.15, 7.05]], 0.060, 0.004)), fo.nase([fo.finne(y) for y in [6.60, 11.50]], 0.055, 0.004).rotate_z(90)), FELD, "leitwerk nasenkante"))

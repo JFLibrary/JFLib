@@ -102,6 +102,27 @@ pub const A400M: Jetwerte = Jetwerte {
     fahrwerk: 126.0,
 };
 
+/// Two turboprops, a high straight wing: slower and lighter than the A400M, off the ground sooner, a little quicker to turn.
+pub const C160: Jetwerte = Jetwerte {
+    flaeche: 160.0,
+    auftrieb: [5.55, 1.6],
+    alpha: 16.0 * GRAD,
+    induziert: 0.045,
+    cw: 0.030,
+    cw_fahrwerk: 0.024,
+    cw_klappe: 0.070,
+    schirm: 0.0,
+    schub: 74_000.0,
+    schub_nb: 74_000.0,
+    propeller: Some(4_550_000.0),
+    g: 2.5,
+    rollen: 0.75,
+    nicken: 0.42,
+    abheben: 52.0,
+    anflug: 60.0,
+    fahrwerk: 104.0,
+};
+
 /// something that hangs under it: which weapon of Werte::waffen, where, the model's group
 #[derive(Clone, Debug, PartialEq)]
 pub struct Last {

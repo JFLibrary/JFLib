@@ -30,16 +30,17 @@ let FENSTERFELDER = [[5.177, 3.473, 4.30], [2.727, 1.373, 2.10], [-1.673, -3.397
 
 fn _spant(z, t0, t1, tief = 0.030, d = 0.070) { return haut(R, z + 0.026, z - 0.026, t0, t1, d, tief, 99.0, 1.0, 40) }
 
-fn waende(brand = false) {
+/// (bis: die Wracks sind hinten abgebrochen)
+fn waende(brand = false, bis = -14.38) {
   let t = []
   // die Bleche innen an der Haut: bis unter die Fenster, hinten rundherum; darüber hängen die Matten
   let u = fo.t_bei(1.0, 1.10)
-  let l = [haut(R, 7.58, -4.33, u, 7.0, 0.005, 0.024), haut(R, 7.58, -5.89, 9.40, 10.1, 0.005, 0.024), haut(R, -5.31, -5.89, u, 9.40, 0.005, 0.024), haut(R, -5.90, -14.38, 2.30, 16.0, 0.005, 0.024)]
+  let l = [haut(R, 7.58, -4.33, u, 7.0, 0.005, 0.024), haut(R, 7.58, -5.89, 9.40, 10.1, 0.005, 0.024), haut(R, -5.31, -5.89, u, 9.40, 0.005, 0.024), haut(R, -5.90, bis, 2.30, 16.0, 0.005, 0.024)]
   if !brand { t.push(teil(zwei(geom.merge(l)), IN, "wandblech")) }
-  let s = [_spant(z, u, 16.0) for z in SPANTEN] + [_spant(z, 2.45, 16.0) for z in SPANTEN_HECK] + [_spant(-5.62, u, 16.0), haut(R, -4.30, -5.35, 9.10, 9.36, 0.070, 0.030)]
+  let s = [_spant(z, u, 16.0) for z in SPANTEN] + [_spant(z, 2.45, 16.0) for z in SPANTEN_HECK if z > bis] + [_spant(-5.62, u, 16.0), haut(R, -4.30, -5.35, 9.10, 9.36, 0.070, 0.030)]
   // Längsgurte: unter und über den Fenstern
   for q in [[6.30, 7.55, -4.24], [9.70, 7.55, -5.86]] { s.push(haut(R, q[1], q[2], q[0], q[0] + 0.28, 0.050, 0.030)) }
-  for q in [6.0, 9.4] { s.push(haut(R, -5.92, -13.9, q, q + 0.26, 0.050, 0.030)) }
+  for q in [6.0, 9.4] { s.push(haut(R, -5.92, math.max(-13.9, bis), q, q + 0.26, 0.050, 0.030)) }
   t.push(teil(zwei(geom.merge(s)), SP, "spanten"))
   if brand { return t }
   // die Matten
@@ -100,7 +101,7 @@ fn schott(brand = false) {
   return t
 }
 /// die Sitze an beiden Seiten: hochgeklappt an die Wand, darüber die roten Netze der Lehnen
-fn sitze(sitz = 1) {
+fn sitze(netze = true) {
   let tu = []
   let st = []
   let ne = []
@@ -108,7 +109,7 @@ fn sitze(sitz = 1) {
   let bis = -4.05
   st.push(rohr_durch(0.016, [[1.700, 1.640, von], [1.700, 1.640, bis]], 6))
   st.push(rohr_durch(0.016, [[1.690, 2.075, von], [1.690, 2.075, bis]], 6))
-  st.push(rohr_durch(0.016, [[1.880, 3.290, von], [1.880, 3.290, bis]], 6))
+  if netze { st.push(rohr_durch(0.016, [[1.880, 3.290, von], [1.880, 3.290, bis]], 6)) }
   let n = 15
   let b = (von - bis) / n
   for k in 0..n {
