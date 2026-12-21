@@ -367,6 +367,59 @@ fn skelett() -> anim::Skeleton {
     Skeleton::new(bones).unwrap_or_else(|_| Skeleton::new(alloc::vec::Vec::new()).unwrap_or_else(|_| unreachable!()))
 }
 
+/// the weapons' scripts, for their shape (in the order of soldat::WAFFEN)
+const GESTALTEN: [&str; 9] = [
+    include_str!("../content/waffen/g95.jfs"),
+    include_str!("../content/waffen/g36.jfs"),
+    include_str!("../content/waffen/m4a1.jfs"),
+    include_str!("../content/waffen/mp7a2.jfs"),
+    include_str!("../content/waffen/mg5.jfs"),
+    include_str!("../content/waffen/g28.jfs"),
+    include_str!("../content/waffen/hk69a1.jfs"),
+    include_str!("../content/waffen/panzerfaust_3.jfs"),
+    include_str!("../content/waffen/fim_92_stinger.jfs"),
+];
+
+/// a weapon's script as a number: FNV-1a of its lines without comments (tools/soldat_posen.py: gestalt)
+fn gestalt(text: &str) -> String {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for z in text.lines() {
+        let z = z.split("//").next().unwrap_or("").trim_end();
+        if !z.is_empty() {
+            for b in z.bytes().chain(core::iter::once(b'\n')) {
+                h = (h ^ b as u64).wrapping_mul(0x100_0000_01b3);
+            }
+        }
+    }
+    format!("{h:016x}")
+}
+
+/// the poses' file was written for the weapons as they are: their points and their shape (tools/soldat_posen.py searches the poses with
+/// them; after a change of a weapon it has to run again)
+fn fuer_diese_waffen(c: &mut Ctx, d: &game2_core::soldat::SoldatDaten, waffen: &[game2_core::handwaffen::Handwaffe]) {
+    for ((name, f), text) in game2_core::soldat::WAFFEN.iter().zip(&d.fuer).zip(GESTALTEN) {
+        let Some(w) = waffen.iter().find(|w| w.datei == *name) else { continue };
+        let nah = |a: Vec3, b: Vec3| (a - b).length() < 1e-5;
+        let mut alt: alloc::vec::Vec<&str> = alloc::vec::Vec::new();
+        if !nah(f.hand_l, w.hand_l) {
+            alt.push("HAND_L");
+        }
+        if !nah(f.schulter, w.schulter) {
+            alt.push("SCHULTER");
+        }
+        if !w.visiere.first().is_some_and(|v| nah(f.auge, v.auge) && nah(f.ziel, v.ziel)) {
+            alt.push("VISIERE");
+        }
+        if (f.neigung - w.griff_neigung).abs() > 1e-6 {
+            alt.push("GRIFF_NEIGUNG");
+        }
+        if f.gestalt != gestalt(text) {
+            alt.push("Gestalt");
+        }
+        c.check(alt.is_empty(), || format!("{name}: waffenhaltung.jfs ist für eine andere Waffe geschrieben ({}): tools/soldat_posen.py --nur {name}", alt.join(", ")));
+    }
+}
+
 fn posen(c: &mut Ctx) {
     use game2_core::soldat::{waffe_iso, Haltungen, Puffer, SoldatDaten, Soldatbild, Soldatwerk, WAFFEN};
     let d = match SoldatDaten::eingebaut() {
@@ -392,6 +445,7 @@ fn posen(c: &mut Ctx) {
             return;
         }
     };
+    fuer_diese_waffen(c, &d, &waffen);
     let gang = game2_core::gang::Gang::neu(&match game2_core::gang::GangDaten::eingebaut() {
         Ok(g) => g,
         Err(e) => {

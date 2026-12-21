@@ -60,6 +60,17 @@ pub struct Ablauf {
     pub keys: Vec<(f64, Knochen)>,
 }
 
+/// what a weapon's poses were searched with (tools/soldat_posen.py): the points of its file and its script as a number
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fuer {
+    pub hand_l: Vec3,
+    pub schulter: Vec3,
+    pub auge: Vec3,
+    pub ziel: Vec3,
+    pub neigung: f64,
+    pub gestalt: String,
+}
+
 /// the files
 #[derive(Clone, Debug, PartialEq)]
 pub struct SoldatDaten {
@@ -68,6 +79,7 @@ pub struct SoldatDaten {
     pub auflage: Vec<(String, Vec3)>,
     /// per weapon: the origin and turn (Euler degrees) in the right hand's frame; per stance held and aimed
     pub griffe: Vec<(Vec3, [f64; 3])>,
+    pub fuer: Vec<Fuer>,
     pub posen: Vec<[[Knochen; 2]; 3]>,
 }
 
@@ -104,19 +116,29 @@ impl SoldatDaten {
             }
         }
         let w = Daten::lesen(waffen).map_err(|e| format!("waffenhaltung.jfs: {e}"))?;
-        let (mut griffe, mut posen) = (Vec::new(), Vec::new());
+        let (mut griffe, mut fuer, mut posen) = (Vec::new(), Vec::new(), Vec::new());
         for name in WAFFEN {
             let g = w.get("griffe").and_then(|g| g.get(name)).ok_or_else(|| format!("waffenhaltung.jfs: griffe.{name} fehlt"))?;
             let ort = g.get("ort").and_then(|v| v.zahlen::<3>()).ok_or_else(|| format!("waffenhaltung.jfs: griffe.{name}.ort"))?;
             let dreh = g.get("dreh").and_then(|v| v.zahlen::<3>()).ok_or_else(|| format!("waffenhaltung.jfs: griffe.{name}.dreh"))?;
             griffe.push((Vec3::new(ort[0], ort[1], ort[2]), dreh));
+            let f = w.get("fuer").and_then(|f| f.get(name)).ok_or_else(|| format!("waffenhaltung.jfs: fuer.{name} fehlt"))?;
+            let punkt = |k: &str| f.get(k).and_then(|v| v.zahlen::<3>()).map(|p| Vec3::new(p[0], p[1], p[2])).ok_or_else(|| format!("waffenhaltung.jfs: fuer.{name}.{k}"));
+            fuer.push(Fuer {
+                hand_l: punkt("hand_l")?,
+                schulter: punkt("schulter")?,
+                auge: punkt("auge")?,
+                ziel: punkt("ziel")?,
+                neigung: f.get("neigung").and_then(|v| v.zahl()).ok_or_else(|| format!("waffenhaltung.jfs: fuer.{name}.neigung"))?,
+                gestalt: f.get("gestalt").and_then(|v| v.text()).map(String::from).ok_or_else(|| format!("waffenhaltung.jfs: fuer.{name}.gestalt"))?,
+            });
             let p = w.get("posen").and_then(|p| p.get(name)).ok_or_else(|| format!("waffenhaltung.jfs: posen.{name} fehlt"))?;
             let je = |h: &str, art: &str| -> Result<Knochen, String> {
                 knochen(p.get(h).and_then(|x| x.get(art)).ok_or_else(|| format!("waffenhaltung.jfs: posen.{name}.{h}.{art} fehlt"))?, name)
             };
             posen.push([[je("stehen", "halten")?, je("stehen", "zielen")?], [je("hocken", "halten")?, je("hocken", "zielen")?], [je("liegen", "halten")?, je("liegen", "zielen")?]]);
         }
-        Ok(SoldatDaten { ablaeufe, auflage, griffe, posen })
+        Ok(SoldatDaten { ablaeufe, auflage, griffe, fuer, posen })
     }
 }
 

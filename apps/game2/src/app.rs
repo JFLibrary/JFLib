@@ -1370,14 +1370,17 @@ impl App2 {
         if s.gespraech.is_none() {
             if let Some(hw) = &s.hinweis {
                 App2::block(ui, w / 2, unten, 1, &[format!("[E]  {}", t(&hw.text))], true);
-            } else if s.karte.is_some() && s.modus == Modus::ZuFuss && s.schuetze.is_none() {
+            } else if s.karte.is_some() && s.modus == Modus::ZuFuss {
                 // (Munster) the training area is wide, its vehicles many
                 // ((military wave 2) and how he kneels, lies and runs)
-                let mut zeilen = vec![t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte."), t("Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.")];
+                // (with a weapon in his hands its bar names its keys: here only the pad's stances, above it)
+                let mut zeilen = if s.schuetze.is_some() { Vec::new() } else { vec![t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte."), t("Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.")] };
                 if self.pad_da {
                     zeilen.push(t("Pad: rechten Stick drücken: knien und wieder auf.  Kreuz unten: hinlegen, noch einmal: aufstehen."));
                 }
-                App2::block(ui, w / 2, unten, 1, &zeilen, false);
+                if !zeilen.is_empty() {
+                    App2::block(ui, w / 2, unten, 1, &zeilen, false);
+                }
             }
             // (Munster) the hook of a lorry, the eye of what it pulls
             if let Some(z) = s.karte.as_ref().and_then(|_| crate::geschuetz_hud::kuppeln(s)) {
