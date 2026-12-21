@@ -845,6 +845,12 @@ impl CellScene {
         textures.dedup();
         for &t in &textures {
             self.textures[t as usize].users += 1;
+            // ((GAME2 L2, R9) a texture another cell put up already needs no file: with set_free_uploaded its file was read for every
+            // cell that came and named it, never went up (it was up) and so was never let go -- game 2's town held 380 MB of such
+            // files after 90 s of walking and never gave them back)
+            if self.free_uploaded && self.textures[t as usize].id.is_some() {
+                continue;
+            }
             let path = format!("{}{}", self.base, texture_path(&self.textures[t as usize].name));
             match &mut self.store {
                 Store::Raw(a, h) => {
@@ -949,6 +955,13 @@ impl CellScene {
         };
         self.mark_failed(&changes);
         for t in 0..self.textures.len() {
+            // ((L2, R9) a file that came for a texture that is up meanwhile goes as well)
+            if self.free_uploaded && self.textures[t].id.is_some() {
+                match &mut self.store {
+                    Store::Raw(_, h) => h[t] = None,
+                    Store::Rgba(_, h) => h[t] = None,
+                }
+            }
             if self.textures[t].id.is_some() || self.textures[t].users == 0 || up >= limit {
                 continue;
             }
@@ -1079,6 +1092,20 @@ impl CellScene {
     /// what the last update did
     pub fn stats(&self) -> CellSceneStats {
         self.last
+    }
+
+    /// (GAME2 L2) the textures' files it holds: handles it keeps, what its store holds (loading, ready, decoded and unloaded
+    /// so far), the bytes of the levels of those ready
+    pub fn texture_files(&self) -> (u32, game::assets::AssetStats, u64) {
+        fn of<T: Asset>(a: &Assets<T>, h: &[Option<Handle<T>>], bytes: &dyn Fn(&T) -> u64) -> (u32, game::assets::AssetStats, u64) {
+            let b = a.ids().into_iter().filter_map(|id| a.get_id(id)).map(bytes).sum();
+            (h.iter().flatten().count() as u32, a.stats(), b)
+        }
+        let lv = |k: &Ktx2| k.levels.iter().map(|l| l.len() as u64).sum::<u64>();
+        match &self.store {
+            Store::Raw(a, h) => of(a, h, &|t: &KtxTexture| lv(&t.0)),
+            Store::Rgba(a, h) => of(a, h, &|t: &KtxTextureRgba| lv(&t.0)),
+        }
     }
 
     /// (GAME2 before wave 5) a waiting cell's next meshes within the update's budget (`left` bytes; `first`: no mesh went up
