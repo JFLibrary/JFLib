@@ -404,6 +404,14 @@ fn panzer(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let durch = treffer.iter().filter(|w| matches!(w, Was::Durchschlag)).count();
     let leo = g2.panzer.first().ok_or("kein Leopard")?;
     c.check(treffer.len() >= 5 && durch == 0, || format!("auf den Leopard: {} Treffer, {durch} durch ({treffer:?})", treffer.len()));
+    // (where they met it, to the last bit: the same on every machine)
+    let mut summe = 0xcbf2_9ce4_8422_2325u64;
+    for v in g2.vorfaelle.iter().filter(|v| v.nr > vorher) {
+        for x in [v.ort.x, v.ort.y, v.ort.z] {
+            summe = (summe ^ x.to_bits()).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    c.note(&format!("die Garbe auf den Leopard: {} Treffer, Summe {summe:016x}", treffer.len()));
     c.check(leo.schaden.struktur == p.1 && leo.schaden.kette == [0.0, 0.0] && !g2.an, || format!("der Leopard nimmt Schaden ({:.3} statt {:.3}), seine Kette reißt, oder die Besatzungen wachen auf ({})", leo.schaden.struktur, p.1, g2.an));
     // ---- a trunk: the bullets meet it, it stands (a pine or a birch with no other trunk on the way from 12 m east of it)
     let (baum, stand) = {

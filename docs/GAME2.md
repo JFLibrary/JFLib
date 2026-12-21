@@ -4140,6 +4140,14 @@ python apps/game2/tools/munster.py --skripte waffen --aus build/mil2-munster --s
 MG5, B bis „gesichert“, F3 und zurück (`cmd 24 N`: an der Feuerlinie vor der Scheibe N, `cmd 25 K`: die Waffe K als Hauptwaffe).
 Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\mil2-waffen\`.
 
+**Geprüft**: `game2 --test handwaffen` (120 Prüfungen; einmal gebrochen: Einzelfeuer, das beim Halten weiterschießt, fand `kadenz` an fünf Waffen, die Schießbahn
+ohne die Kugeln zu Fuß fand `bahn`, eine Kugel, die die Besatzungen weckt, fand `panzer`), dazu `waffen` (72, zwei neue kaputte Abschriften: VORRAT, STREUUNG),
+`munster` (866), `panzer` (2021), `militaer` (106), `menu` (2950), `spiel`, `kamera`, `jet`, `anhaenger`, `flug` ohne Befund; die elf Fensterskripte des Platzes
+(`tools/munster.py --skripte`, darin `waffen.uis`); unter Linux (WSL) `handwaffen`, `waffen`, `munster`, `militaer`, `menu` ohne Befund, und eine Garbe des MG5
+auf den Leopard trifft ihn auf beiden Systemen auf das letzte Bit gleich (Summe `188d27dd8693a773`); `--sums` der Stadt unverändert
+(`welt=c403816dac1bf0a1`, `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `werkbank=7ebf31e3e8d20e67`); `build_rs.py check --quick`. Alle Bilder
+angesehen, auch in einem Fenster von 800 × 450 (die Zeile der Tasten bricht dann um). Nicht gemessen: was Waffe, Hülsen und Mündungsfeuer an Zeit je Bild kosten.
+
 **Nicht gebaut**: das Feuern der Werfer; Hände und Arme vor dem Auge; eigene Klänge (der Schuss ist der des Maschinengewehrs, Nachladen der neue Gurt, das
 Klicken ist stumm); das Zweibein und der Laufwechsel des MG5; ein Magazin, das fällt und liegen bleibt (es geht nach unten aus dem Bild); Glieder des
 Gurts; Hülsen, die an etwas anderem als dem Boden abprallen; Treffer an Häusern und Bauten des Platzes (sie sind Kästen ohne Bild der Einschläge). Die Figur

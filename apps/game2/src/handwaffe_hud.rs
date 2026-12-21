@@ -179,8 +179,10 @@ pub fn zeichnen(ui: &mut Ui, o: &mut Absehen, w: i32, h: i32, s: &Spiel, st: &St
     }
     let sichten = waffe.map_or(0, |x| x.visiere.len());
     hilfe.push(if st.zielen > 0.5 && sichten > 1 { t("Mausrad: anderes Visier  ·  M: Karte") } else { t("1 2 3, Mausrad: Waffe  ·  F1 F3: Sicht  ·  M: Karte") });
+    // (one line; two where the window is narrow)
     let zeile = hilfe.join("  ·  ");
-    let oben = y0 - ui.dp(12) - ui.dp(36);
-    crate::app::App2::block(ui, w / 2, oben, 1, &[zeile], false);
+    let zeilen = if crate::app::text_w(&zeile, ui.dp(15)) + ui.dp(40) > w { hilfe } else { alloc::vec![zeile] };
+    let oben = y0 - ui.dp(12) - ui.dp(14) - ui.dp(22) * zeilen.len() as i32;
+    crate::app::App2::block(ui, w / 2, oben, 1, &zeilen, false);
     h - oben
 }
