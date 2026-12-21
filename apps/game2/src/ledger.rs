@@ -7,6 +7,8 @@
 //                                           meshes after each part (posten: lines with '#'), then on the heath, at the yard, in the air and
 //                                           in a fight, what the process and the GPU hold there.  tools/proc_memory.py beside it splits the
 //                                           process's memory by kind (docs/ENGINE_LEISTUNG.md, "Im Speicher")
+//   game2 --speicher --uebungsplatz --fahrt DIR [--mip-strom]   (L1; L2: a fourth strip, flying) towards the vehicles on foot, by car,
+//                                           in a jump and flying, every few frames into DIR (apps/game2/tools/mipvergleich.py compares two)
 
 use alloc::format;
 use alloc::string::String;
@@ -160,6 +162,10 @@ fn stand(was: &str, sz: &Szene, dev: &gpu::Device) {
     let (t, m, platz) = sz.gpu_speicher();
     let (ws, pr) = prozess();
     out(&format!("  {was}: der Prozess {:.0} MB im Arbeitsspeicher, {:.0} MB privat; die Grafikkarte {:.0} MB in Blöcken (davon {:.0} MB für die CPU sichtbar), {:.0} MB Texturen, {:.0} MB Netze in {:.0} MB Platz; {} Instanzen\n", mb(ws), mb(pr), mb(dev.memory_reserved()), mb(dev.memory_reserved_host()), mb(t), mb(m), mb(platz), sz.instanzen()));
+    // ((L2) what the system lets the GPU use, and what rt's allocator holds)
+    let h = rt::heap::stats();
+    let b = dev.memory_budget().map_or(String::from("unbekannt"), |b| format!("{:.0} MB, davon belegt {:.0} MB", mb(b.budget), mb(b.usage)));
+    out(&format!("    Budget der Grafikkarte: {b}; der Heap {:.0} MB vom System (kleine Blöcke {:.0} MB in Gebrauch in {:.0} MB Stücken, Seiten {:.0} MB, vorgehalten {:.0} MB)\n", mb(h.from_system()), mb(h.small_in_use()), mb(h.small_chunks), mb(h.runs), mb(h.runs_cached)));
     if let Some(m) = sz.mip_stand() {
         out(&format!("    Mip-Strom: {} Texturen der Fahrzeuge, {} kleiner als voll, {:.0} MB statt {:.0} MB; {} größer, {} kleiner gemacht, {:.0} MB hochgeladen, {} Bilder vertagt\n", m[2], m[3], mb(m[0]), mb(m[1]), m[4], m[5], mb(m[6]), m[7]));
     }
@@ -222,7 +228,9 @@ fn munster() -> Result<(), String> {
         let gehen = |k: u32| auf(x0 + 3.0, z0 + 36.0 - 1.5 * k as f64 / 60.0, 1.7);
         let fahren = |k: u32| { let t = k as f64 / 60.0; auf(x0 + 60.0 - 2.5 * t, z0 + 250.0 - 12.0 * t, 2.2) };
         let sprung = |k: u32| if k < 90 { auf(x0 + 500.0, z0 + 600.0, 2.0) } else { auf(x0 + 2.0, z0 + 7.0, 1.7) };
-        let wege: [Weg; 3] = [("gehen", 1200, 15, &gehen), ("fahren", 1200, 15, &fahren), ("sprung", 330, 4, &sprung)];
+        // ((L2) flying: from 700 m out at 60 m/s, 80 m up, low over the vehicles to 20 m above them)
+        let fliegen = |k: u32| { let t = k as f64 / 60.0; let x = x0 + 120.0 - 5.0 * t; let z = z0 + 700.0 - 60.0 * t; Vec3::new(x, g.ort(x, z).y + (80.0 - 6.0 * t).max(20.0), z) };
+        let wege: [Weg; 4] = [("gehen", 1200, 15, &gehen), ("fahren", 1200, 15, &fahren), ("sprung", 330, 4, &sprung), ("fliegen", 660, 15, &fliegen)];
         for (name, n, jedes, auge) in wege {
             for k in 0..n {
                 s.tick(&Eingabe::default());

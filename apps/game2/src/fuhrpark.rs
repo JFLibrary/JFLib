@@ -11,10 +11,14 @@
 //              world baked without them has them as PNGs in the file, a figure's a good hundred MB once they are decoded)
 //   Haut       a skinned document that moves (the horse): its parts merged by material, its skeleton; tier() makes one of it
 //   Gefaehrt   a model's instances in the scene; setzen puts each group where it is, weg() takes them out of sight
-//   MipStrom   (L1, game2 --mip-strom, docs/ENGINE_LEISTUNG.md "Im Speicher") the textures of a Vorrat only as large as the screen
-//              needs them: each goes up at BASIS texels, larger once a model that uses it is so near that its texels would be seen
-//              (the texels per metre of its meshes' UVs against the pixels per metre at the model's distance), smaller again when it has
-//              been far for a while; the larger levels are read from the file on a thread, put up within a budget a frame
+//   MipStrom   (L1, docs/ENGINE_LEISTUNG.md "Im Speicher"; (L2, R2) game2 --mip-strom, off by default: 143 of Munster's 270 still
+//              pictures came out a few steps apart, docs/ENGINE_LEISTUNG.md "Umsetzung L2: Speicher") the textures of a
+//              Vorrat only as large as the screen needs them: each goes up at BASIS texels, larger once a model that uses it is so near
+//              that its texels would be seen (the texels per metre of its meshes' UVs against the pixels per metre at the model's
+//              distance), one level finer than that, and early for what comes nearer; smaller again when it has been far for a while.
+//              The larger levels are read from the file on a thread, put up within a budget a frame, in the texture's place
+//              (Renderer::replace_texture_levels: its id and the materials stay).  A run that draws only now and then (the pictures,
+//              the tests) reads them at once: its picture shows what the wishes asked for, not how fast it came
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -48,8 +52,6 @@ struct Stoff {
     name: String,
     tint: [f32; 3],
     id: MaterialId,
-    /// (L1) what it was made of (the streamed textures are put in again with another size)
-    desc: MaterialDesc,
 }
 
 #[derive(Default)]
@@ -72,10 +74,18 @@ pub struct Vorrat {
     strom_neu: Option<usize>,
     /// (L2) the pictures a document's new materials take, read and unpacked beside each other before they go up (texturen)
     vorab: Vec<((usize, bool), Option<render3d::ktx2::Ktx2>)>,
+    /// (L2, R1) the textures up by their file, as large as they went up: a picture two materials of other names take (a wreck's
+    /// and its vehicle's, since part 1 one file in the world's `texturen`) goes up once
+    dateien: Vec<(String, u32, bool, TextureRef)>,
+    /// (the measurement) pictures that found their texture up already, their bytes
+    pub geteilt: (u32, u64),
 }
 
 /// (L1) the smallest size a streamed texture has on the GPU (render3d's smallest class)
 const BASIS: u32 = 128;
+/// (L2, R2) a wish asks for this many times the texels the screen needs (one level finer; two did not keep every still picture of
+/// Munster the same either: what differs is not only the level)
+const FEINER: u32 = 2;
 /// (L1) texture bytes put up a frame at most, and files read at once
 const STROM_BYTES: u64 = 6 << 20;
 const STROM_FAEDEN: usize = 4;
@@ -106,6 +116,8 @@ type Strahl = Arc<SpinLock<Option<Option<render3d::ktx2::Ktx2>>>>;
 /// (L1) the streamed textures of a Vorrat and what is on its way
 #[derive(Default)]
 pub struct MipStrom {
+    /// (L2) read and put up in the frame that wishes it (a run that draws only now and then), not on threads within a budget
+    pub sofort: bool,
     pub eintraege: Vec<MipEintrag>,
     laufend: Vec<(usize, u32, Strahl)>,
     /// (the measurement) textures put up larger and smaller, their bytes, the frames that had to leave one for the next
@@ -131,11 +143,31 @@ impl MipStrom {
         self.eintraege.iter().filter(|e| e.jetzt < e.voll).count()
     }
 
-    /// a wish for entry k: `size` texels a side (rounded up to a power of two, BASIS ..= its full size)
+    /// a wish for entry k: `size` texels a side (rounded up to a power of two and (L2) one level finer, BASIS ..= its full size)
     pub fn wunsch(&mut self, k: usize, size: f64) {
         let Some(e) = self.eintraege.get_mut(k) else { return };
-        let n = if size <= BASIS as f64 { BASIS } else { (size.min(4096.0) as u32).next_power_of_two() };
+        let n = if size <= (BASIS / FEINER) as f64 { BASIS } else { FEINER * (size.min(4096.0) as u32).next_power_of_two() };
         e.gewollt = e.gewollt.max(n.min(e.voll));
+    }
+}
+
+impl MipStrom {
+    /// (L2) entry k's texture from now on these levels (faded first where its Vorrat fades): in its place, the materials that
+    /// name it as they are (Renderer::replace_texture_levels)
+    fn setzen(st: &mut MipStrom, r: &mut Renderer, k: usize, mut b: render3d::ktx2::Ktx2) -> gpu::Result<()> {
+        let e = &mut st.eintraege[k];
+        if e.verblassen {
+            verblassen(&mut b);
+        }
+        b.with_levels(|l| r.replace_texture_levels(e.id, l))?;
+        if b.size > e.jetzt {
+            st.groesser += 1;
+        } else {
+            st.kleiner += 1;
+        }
+        st.hoch_bytes += ktx_bytes(b.size);
+        (e.jetzt, e.klein) = (b.size, 0);
+        Ok(())
     }
 }
 
@@ -217,6 +249,16 @@ impl Vorrat {
             Some(k) => self.vorab.swap_remove(k).1,
             None => crate::welt::bild_in(ordner, nr, srgb),
         };
+        // ((L2, R1) the same file at the same size up already: that texture.  Not where its levels change after the upload: the
+        // streamed ones (MipStrom) and the faded ones are each a texture of their own)
+        let datei = (self.strom.is_none() && !self.verblassen && b.is_some()).then(|| crate::welt::bild_datei(ordner, nr, srgb));
+        if let Some(d) = &datei {
+            if let Some(x) = self.dateien.iter().find(|x| &x.0 == d && x.1 == n && x.2 == srgb) {
+                self.geteilt.0 += 1;
+                self.geteilt.1 += b.as_ref().map_or(0, |b| ab(b.clone(), n).levels.iter().map(|l| l.len() as u64).sum());
+                return Ok(Some(x.3));
+            }
+        }
         if let Some(b) = b {
             let voll = b.size.min(n.next_power_of_two());
             // ((L1) streamed: at BASIS first, the entry says where it comes from; a texture of BASIS or less as it is)
@@ -231,7 +273,11 @@ impl Vorrat {
                 st.eintraege.push(MipEintrag { ordner: String::from(ordner), nr, srgb, verblassen: self.verblassen, voll, jetzt: b.size, id, dichte: 0.0, gewollt: 0, klein: 0, unterwegs: None });
                 self.strom_neu = Some(st.eintraege.len() - 1);
             }
-            return Ok(Some(TextureRef { texture: id, sampling: render3d::Sampling::LINEAR }));
+            let t = TextureRef { texture: id, sampling: render3d::Sampling::LINEAR };
+            if let Some(d) = datei {
+                self.dateien.push((d, n, srgb, t));
+            }
+            return Ok(Some(t));
         }
         if img.width == 0 || img.rgba.is_empty() {
             return Ok(None);
@@ -328,7 +374,7 @@ impl Vorrat {
         d.double_sided = m.double_sided;
         d.blend = m.alpha_mode == gltf::AlphaMode::Blend;
         let id = r.add_material_desc(&d)?;
-        self.stoffe.push(Stoff { name: m.name.clone(), tint, id, desc: d });
+        self.stoffe.push(Stoff { name: m.name.clone(), tint, id });
         Ok(id)
     }
 
@@ -368,7 +414,7 @@ impl Vorrat {
             };
             let (e, size, _) = st.laufend.remove(k);
             st.eintraege[e].unterwegs = None;
-            let Some(mut b) = b else { continue };
+            let Some(b) = b else { continue };
             if bytes > 0 && bytes + ktx_bytes(size) > STROM_BYTES {
                 // (the next frame: put back as if it had just come)
                 let fach: Strahl = Arc::new(SpinLock::new(Some(Some(b))));
@@ -377,41 +423,8 @@ impl Vorrat {
                 st.vertagt += 1;
                 break;
             }
-            if st.eintraege[e].verblassen {
-                verblassen(&mut b);
-            }
-            let id = b.with_levels(|l| r.add_texture_levels(l))?;
             bytes += ktx_bytes(b.size);
-            let alt = st.eintraege[e].id;
-            // every material that names the old texture takes the new one
-            for s in self.stoffe.iter_mut() {
-                let mut d = s.desc;
-                let mut anders = false;
-                for t in [&mut d.material.base_color_texture, &mut d.material.normal_texture, &mut d.material.metallic_roughness_texture, &mut d.material.occlusion_texture] {
-                    if let Some(t) = t.as_mut().filter(|t| t.texture == alt) {
-                        t.texture = id;
-                        anders = true;
-                    }
-                }
-                if anders {
-                    r.set_material_desc(s.id, &d)?;
-                    s.desc = d;
-                }
-            }
-            for t in self.texturen.iter_mut() {
-                for x in t.1.iter_mut().flatten().filter(|x| x.texture == alt) {
-                    x.texture = id;
-                }
-            }
-            r.remove_texture(alt)?;
-            let e = &mut st.eintraege[e];
-            if b.size > e.jetzt {
-                st.groesser += 1;
-            } else {
-                st.kleiner += 1;
-            }
-            st.hoch_bytes += ktx_bytes(b.size);
-            (e.id, e.jetzt, e.klein) = (id, b.size, 0);
+            MipStrom::setzen(st, r, e, b)?;
         }
         // ---- what is wanted: larger at once, smaller after a while
         let mut neu: Vec<(usize, u32)> = Vec::new();
@@ -429,6 +442,16 @@ impl Vorrat {
         }
         // (the largest wish first: what is nearest)
         neu.sort_unstable_by(|a, b| (b.1 as i64 - st.eintraege[b.0].jetzt as i64).cmp(&(a.1 as i64 - st.eintraege[a.0].jetzt as i64)));
+        // ((L2) a run that draws now and then: read and up at once, every wish)
+        if st.sofort {
+            for (k, w) in neu {
+                let e = &st.eintraege[k];
+                if let Some(b) = crate::welt::bild_in(&e.ordner, e.nr, e.srgb).map(|b| ab(b, w)).filter(|b| b.size == w) {
+                    MipStrom::setzen(st, r, k, b)?;
+                }
+            }
+            return Ok(());
+        }
         for (k, w) in neu {
             if st.laufend.len() >= STROM_FAEDEN {
                 break;

@@ -13,10 +13,13 @@
 // A thread that only frees would fill its heap while another one only allocates: so before a heap asks
 // for a new chunk it takes what the others hold of that class, as far as their locks are free.  The
 // cache of page runs has a lock of its own.
+//
+// (GAME2 L2) Counters of what it holds (heap.rs): per heap the blocks of each class taken minus given back and the chunks,
+// under the heap's lock; the bytes of page runs handed out in an atomic beside the system call.  Alloc::stats sums them.
 
 use core::alloc::{GlobalAlloc, Layout};
 use core::ffi::c_void;
-use core::sync::atomic::{AtomicBool, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use crate::os;
 
@@ -31,6 +34,10 @@ struct Heap {
     free: [*mut u8; CLASSES],
     chunk: *mut u8,
     chunk_left: usize,
+    /// (L2) blocks of each class taken from this heap minus those given back to it (a block may go back to another
+    /// heap: only the sum over all heaps means something), and the chunks it took from the OS
+    used: [isize; CLASSES],
+    chunks: usize,
 }
 
 /// a heap of small blocks on its own cache line
@@ -49,6 +56,15 @@ pub struct Alloc {
     shards: [Shard; SHARDS],
     runs_lock: AtomicBool,
     runs: core::cell::UnsafeCell<Runs>,
+    /// (L2) bytes of page runs handed out and not given back (over-aligned ones too), and how many by size (heap::RUN_SIZES)
+    runs_out: AtomicUsize,
+    runs_by_size: [AtomicUsize; crate::heap::RUN_SIZES],
+}
+
+/// (L2) the size class of a page run of `total` bytes: 0 up to 4 KB, k up to 4 KB << k, the last one beyond
+fn run_size(total: usize) -> usize {
+    let pages = total.div_ceil(4096).max(1);
+    ((usize::BITS - (pages - 1).leading_zeros()) as usize).min(crate::heap::RUN_SIZES - 1)
 }
 
 unsafe impl Sync for Alloc {}
@@ -63,13 +79,60 @@ impl Alloc {
             shards: [const {
                 Shard {
                     lock: AtomicBool::new(false),
-                    heap: core::cell::UnsafeCell::new(Heap { free: [core::ptr::null_mut(); CLASSES], chunk: core::ptr::null_mut(), chunk_left: 0 }),
+                    heap: core::cell::UnsafeCell::new(Heap { free: [core::ptr::null_mut(); CLASSES], chunk: core::ptr::null_mut(), chunk_left: 0, used: [0; CLASSES], chunks: 0 }),
                 }
             }; SHARDS],
             runs_lock: AtomicBool::new(false),
             runs: core::cell::UnsafeCell::new(Runs { mid: [core::ptr::null_mut(); MID], mid_bytes: 0 }),
+            runs_out: AtomicUsize::new(0),
+            runs_by_size: [const { AtomicUsize::new(0) }; crate::heap::RUN_SIZES],
         }
     }
+
+    /// (L2) a page run of `total` bytes handed out (n = 1) or given back (n = -1)
+    fn count_run(&self, total: usize, out: bool) {
+        if out {
+            self.runs_out.fetch_add(total, Ordering::Relaxed);
+            self.runs_by_size[run_size(total)].fetch_add(1, Ordering::Relaxed);
+        } else {
+            self.runs_out.fetch_sub(total, Ordering::Relaxed);
+            self.runs_by_size[run_size(total)].fetch_sub(1, Ordering::Relaxed);
+        }
+    }
+
+    /// (L2) what this allocator holds now (crate::heap::HeapStats): a moment's sum over its heaps, each read under its lock
+    pub fn stats(&self) -> crate::heap::HeapStats {
+        let mut st = crate::heap::HeapStats::default();
+        let mut used = [0isize; CLASSES];
+        for s in &self.shards {
+            lock(&s.lock);
+            // SAFETY: the lock gives exclusive access to the heap state.
+            let h = unsafe { &*s.heap.get() };
+            for (u, x) in used.iter_mut().zip(h.used) {
+                *u += x;
+            }
+            st.small_chunks += (h.chunks * CHUNK) as u64;
+            unlock(&s.lock);
+        }
+        for (c, u) in used.into_iter().enumerate() {
+            st.small_used[c] = u.max(0) as u64 * (16u64 << c);
+        }
+        lock(&self.runs_lock);
+        // SAFETY: exclusive access under the lock.
+        st.runs_cached = unsafe { (*self.runs.get()).mid_bytes } as u64;
+        unlock(&self.runs_lock);
+        st.runs = self.runs_out.load(Ordering::Relaxed) as u64;
+        for (n, c) in st.runs_by_size.iter_mut().zip(&self.runs_by_size) {
+            *n = c.load(Ordering::Relaxed) as u64;
+        }
+        st
+    }
+}
+
+/// (L2) what the program's allocator holds, where it is rt's (crate::heap::stats)
+#[cfg(not(feature = "std"))]
+pub(crate) fn global_stats() -> crate::heap::HeapStats {
+    ALLOC.stats()
 }
 
 impl Default for Alloc {
@@ -156,6 +219,7 @@ impl Alloc {
                 let r = if !p.is_null() {
                     // SAFETY: a free block stores the next pointer in its first word.
                     h.free[c] = unsafe { *(p as *mut *mut u8) };
+                    h.used[c] += 1;
                     p
                 } else {
                     if h.chunk_left < bytes {
@@ -175,6 +239,7 @@ impl Alloc {
                         // SAFETY: plain page allocation.
                         h.chunk = unsafe { os::pages_alloc(CHUNK) };
                         h.chunk_left = if h.chunk.is_null() { 0 } else { CHUNK };
+                        h.chunks += !h.chunk.is_null() as usize;
                     }
                     if h.chunk_left < bytes {
                         core::ptr::null_mut()
@@ -183,6 +248,7 @@ impl Alloc {
                         // SAFETY: q + bytes stays inside the chunk.
                         h.chunk = unsafe { h.chunk.add(bytes) };
                         h.chunk_left -= bytes;
+                        h.used[c] += 1;
                         q
                     }
                 };
@@ -203,6 +269,7 @@ impl Alloc {
                 if base.is_null() {
                     return (base, false);
                 }
+                self.count_run(total, true);
                 let user = (base as usize + 64).next_multiple_of(layout.align()) as *mut u8;
                 // SAFETY: user - 16 >= base and user + size <= base + total.
                 unsafe {
@@ -230,6 +297,7 @@ impl Alloc {
                     };
                     unlock(&self.runs_lock);
                     if !p.is_null() {
+                        self.count_run(total, true);
                         // SAFETY: the run is at least PAGE bytes; its header is word 0.
                         return (unsafe { p.add(64) }, true);
                     }
@@ -239,6 +307,7 @@ impl Alloc {
                 if p.is_null() {
                     return (p, false);
                 }
+                self.count_run(total, true);
                 // SAFETY: the header lies inside the run.
                 unsafe {
                     *(p as *mut usize) = total;
@@ -266,6 +335,7 @@ unsafe impl GlobalAlloc for Alloc {
                     let h = &mut *s.heap.get();
                     *(ptr as *mut *mut u8) = h.free[c];
                     h.free[c] = ptr;
+                    h.used[c] -= 1;
                 }
                 unlock(&s.lock);
             }
@@ -273,12 +343,14 @@ unsafe impl GlobalAlloc for Alloc {
                 // SAFETY: ptr came from the over-aligned path of alloc.
                 let base = *(ptr as *mut usize).sub(1) as *mut u8;
                 let total = *(ptr as *mut usize).sub(2);
+                self.count_run(total, false);
                 os::pages_free(base, total);
             },
             _ => unsafe {
                 // SAFETY: ptr came from the page path of alloc.
                 let base = ptr.sub(64);
                 let total = *(base as *mut usize);
+                self.count_run(total, false);
                 if let Some(k) = mid_of(total).filter(|&k| page() << k == total) {
                     lock(&self.runs_lock);
                     let h = &mut *self.runs.get();

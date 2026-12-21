@@ -885,6 +885,104 @@ Prototypen sind nur mit ihren Schaltern an. Geprüft: `build_rs.py check`, `tool
 Windows, Linux, wasm32 und Android mit und ohne `std`, `build_rs.py test game2` unter Windows und Linux (je 10 von 10 Skripten).
 Nicht gemessen: andere GPUs (Iris Xe, T500, UHD 615, Telefone, der Browser), andere Treiber unter Windows.
 
+### Umsetzung L2: Speicher
+
+Agent „speicher" der Welle L2, Zweig `claude/l2-speicher` (Basis `54eb38063`), die Stücke R9, R1, R3, R4 und R2. Gemessen auf dem
+Hauptrechner (RTX 2070 SUPER), Release, offscreen, 1920 × 1080; die GPU teilten sich zwei andere Agenten und eine andere Sitzung
+(`nvidia-smi`: 2,2 bis 6,1 GB belegt, 8 bis 77 % Last). Speicherzahlen hängen davon kaum ab; Zeiten sind unter dieser Last gemessen.
+
+**R9, der wachsende Heap der Stadt: gefunden und behoben.** `rt::heap::stats()` (neu, additiv) zählt, was die Allokation von lib/rt hält:
+kleine Blöcke je Klasse, ihre Stücke, Seitenläufe in Gebrauch nach Größe, vorgehaltene. Beim Gehen blieben die kleinen Blöcke bei 4 bis
+6 MB; es wuchsen die Seitenläufe in Gebrauch, 110 → 700 MB, und zwar zu gleichen Zahlen in den Größen 1 MB, 256 KB, 64 KB, 16 KB: ganze
+Mip-Ketten von Texturen zu 1024². Es war also weder die Allokation noch der Streamer, sondern lebende Daten: `CellScene` (game_render3d)
+las für jedes nahe Stück, das kam, die Dateien aller Texturen, die es nennt, auch die, die ein anderes Stück schon hochgeladen hatte. Eine
+solche Datei ging nie hoch (die Textur war ja oben) und wurde darum mit `set_free_uploaded` nie losgelassen, erst wenn kein Stück die Textur
+mehr nannte. Nach 90 s Gehen hielten die nahen Stücke 271 solcher Dateien, 380 MB. Jetzt liest ein Stück keine Datei einer Textur, die oben
+ist, und was doch kam, geht im nächsten Takt. Der Test: render3dtest `cellfree` geht sechsmal hin und her über seine Zellen (64 Stücke kommen
+einzeln): keine Datei bleibt gehalten, der Heap wächst von der zweiten zur sechsten Runde um 0 Byte (vor der Behebung hätte er die
+Dateien gezählt).
+
+| Stadt (`--bench --bench-teil stadt`, mit Leben) | L1 (vorher) | jetzt |
+| --- | ---: | ---: |
+| eigener Heap (Seiten mit Lesen/Schreiben), Stehen | 245 | 249 |
+| … Gehen 90 s: Median / höchstens | 768 / 862 | **285 / 366** |
+| … Fahren 93 s: Median / höchstens | 818 / 943 | **309 / 433** |
+| davon rt's Heap beim Gehen (vom System) | 154 → 722, kommt nicht zurück | 154 → 221, schwankt mit den Stücken |
+| private Bytes Stehen / Gehen / Fahren, höchstens | 2 578 / 2 978 / 3 045 | **2 325 / 2 474 / 2 492** |
+| Grafikkarte (Windows), höchstens | 1 948 / 2 007 / 2 024 | 2 022 / 2 095 / 2 050 |
+
+**Das Ziel 1,5 GB privat erreicht die Stadt damit nicht**: Der Heap ist jetzt klein (0,25 bis 0,43 GB), aber die Grafikkarte hält 2,0 GB
+(973 MB Texturen der Stücke, 450 bis 570 MB Netze, rund 450 MB Ziele und Schatten), und Windows rechnet sie den privaten Bytes zu (oben,
+„Wie Windows zählt"). Dahin käme die Stadt nur mit R6 (ihre Texturen nach Entfernung), das ich nicht mehr begonnen habe.
+
+**R1, Munster schlank, die Wracks bleiben.** Munster lädt die Werkstatt, das Auto und die Werkbank der Stadt nicht mehr (sie standen 30 km
+weit unter seinem Boden, `Spiel::munster_orte`) und reserviert keinen Netzplatz der Stadt. Wenn alles oben ist, schneidet der neue
+`Renderer::trim()` Textur-Arrays und Netz-Pools auf das, was sie halten, und ein Achtel mehr (für Krater im Spiel): 304 MB. Die Wracks
+nennen die Werkstoffe ihres Fahrzeugs; der `Vorrat` teilt sie nach Namen, und wo zwei Namen dieselbe Datei nehmen, jetzt auch nach der
+Datei (in Munster heute: 0 solche, es wurde also nichts doppelt hochgeladen).
+
+**R3, Budget und Staging.** `Device::memory_budget()` (neu, additiv) sagt, was das System der Karte gerade lässt und was der Prozess davon
+nutzt: Vulkan mit `VK_EXT_memory_budget` (unter Windows dieselben Zahlen wie DXGI), Metal unter macOS, sonst `None` (Browser, iOS). Auf
+diesem Rechner schwankte es während einer Messung zwischen 7,8 und 2,9 GB, je nachdem, was die anderen Agenten hielten. Das Staging von
+Vulkan schickt die Uploads ab, sobald mehr als 64 MB auf die nächste Übergabe warten: Statt alle Texturen und Netze einer Welt zugleich in
+Upload-Puffern zu halten, wartet es in Schritten. Ein echter Ring, durch den auch große Texturen in Stücken gehen, ist es nicht; wie viel
+davon die Spitze beim Laden von Munster (unten) ausmacht und wie viel R1 und R2, habe ich nicht getrennt gemessen. Metal ist unverändert (hier nicht prüfbar).
+
+**R4, Texturen behalten ihre Nummer.** `Renderer::replace_texture_levels(id, levels)` (neu, additiv) gibt einer Textur andere Stufen, auch
+eine andere Größe in einem anderen Array; die Nummer bleibt, ihr alter Platz wird frei, und render3d schreibt die Texturwörter der
+Werkstoffe, die sie nennen, selbst neu. Der Prototyp musste dafür eine neue Textur anlegen und alle Werkstoffe durchsehen. Feste Pools je
+Klasse nach einem Budget habe ich nicht gebaut: die Arrays wachsen weiter durch Verdoppeln (Folge unten).
+
+**R2, Texturen der Fahrzeuge in der Größe, die man sieht: gebaut, aber aus (`--mip-strom`).** Der Mip-Strom aus L1, vorsichtiger als
+der Prototyp: eine Stufe feiner, als der Bildschirm braucht; der Wunsch gilt auch für die Lage in einer Sekunde (der Weg des Auges und jedes
+Fahrzeugs seit dem letzten Bild, ein Schritt über 25 m gilt als Schnitt); die Wracks wünschen mit ihrem Fahrzeug (sie erscheinen sofort);
+liegende Brücken und fliegende Raketen wünschen an ihrem Ort; 128 Texel bleiben immer. Neue Größen gehen über `replace_texture_levels`. Ein
+Lauf, der nur ab und zu zeichnet (Bilder, Tests), liest und lädt in dem Bild, das wünscht: Seine Bilder zeigen, was die Wünsche verlangen,
+nicht, wie schnell es kam (das zeigen die Streifen).
+
+| Munster (`--speicher --uebungsplatz`) | vorher | R1 + R3 + R4, mit R2 (`--mip-strom`) |
+| --- | ---: | ---: |
+| Grafikkarte (lib/gpu, alle Blöcke) | 2 746 | **1 602** (nach Wegen: 1 757 bis 1 773) |
+| Textur-Arrays / davon Fahrzeuge | 1 120 / 636 | 190 / 27 (nach Wegen: 353 / 57) |
+| Netze in ihrem Platz | 869 in 1 167 | 859 in 966 |
+| private Bytes, an allen Orten und im Gefecht | 3 234 bis 3 255 | **2 089 bis 2 142** (nach Wegen bis 2 410) |
+| eigener Heap (rt) | 416 bis 444 (L1) | 334 |
+| Spitze beim Laden: private Bytes | 3 797 | 2 356 |
+| für die CPU sichtbarer Grafikspeicher (Staging) nach dem Laden | 45 | 28 |
+| geladen in (unter Last) | 5,6 s | 4,5 s |
+
+**Ohne R2, so wie es jetzt ausgeliefert wird**: die Grafikkarte 2 746 → **2 275 MB** (Arrays 1 120 → 868 MB, 527 MB schnitt der Zuschnitt
+ab), private Bytes 3 236 → **2 850 bis 2 870 MB**, geladen in 6,3 statt 5,6 s (unter Last, ein Lauf; nicht sicher langsamer). Die
+Spitze beim Laden bleibt bei 3,8 GB: Der Zuschnitt hält einen Augenblick altes und neues Array (eine Folge davon, ohne Summen aus dem
+Backen erst nachher zu schneiden). `modeltool --checksum` unverändert. Munster kommt mit R2 auf 2,1 GB privat, nicht auf 1,5 GB: Den Rest halten die Netze (859 MB, drei Viertel davon die Wracks, die bleiben) und
+die Ziele. Was ginge: Ecken zu 16 statt 32 Byte (Agent „netz", Format) oder feste Pools mit Budget (R4 zu Ende), damit die Arrays beim
+Nachladen nicht verdoppeln (190 → 353 MB nach den Wegen).
+
+**Der Beweis für R2: Streifen** (`game2 --speicher --uebungsplatz --fahrt DIR`, mit und ohne `--ohne-mip-strom`, jedes 15. Bild in halber
+Auflösung, `apps/game2/tools/mipvergleich.py`): Gehen (80 Bilder), Fahren (80), Fliegen (neu: aus 700 m mit 60 m/s, 80 → 20 m hoch, 44
+Bilder) und der Sprung (61 Bilder ab dem Sprung): **in keinem Bild ein Pixel um mehr als 8 anders** (höchstens 0,000 %, PSNR mindestens
+63 dB). Nach dem Sprung aus 781 m auf 7,3 m vor einen Kampfpanzer hat der Strom im vierten Bild alles da (16 Texturen größer, +2 MB); schon
+das zweite Bild nach dem Sprung ist ohne Unterschied über 8. Bögen: `JFLib-wip-archiv\l2-speicher\mip`.
+
+**Warum R2 trotzdem aus ist: die Standbilder.** `game2 --munster-bilder` (270 Bilder; ein Lauf, der nur ab und zu zeichnet, lädt die
+gewünschten Stufen im selben Bild, es fehlt also nichts, was gewünscht war) gegen das Grundprogramm: mit R2 **127 Byte für Byte gleich,
+143 anders**, fast alle an wenigen hundert bis 11 000 Pixeln um 1 bis 8 Stufen, an einzelnen Pixeln bis 21 (`schlacht_luft_5`,
+`fahr_tiger_heck`, `jet_waffen_flugkoerper`). Das Rauschen des Grundprogramms ist hier null: 15 Bilder dieser Art (Hof, Heliport, Ka-52,
+Jet mit Waffen und als Wrack, Vorfeld) zweimal mit dem alten Programm: 15 von 15 Byte für Byte gleich; mit dem neuen ohne R2 ebenso 15 von
+15; mit R2 6 von 15, mit zwei Stufen feiner statt einer immer noch 6 von 15. Was anders ist, ist also nicht nur die Stufe; vermutlich
+Texturen, die an anderer Stelle gezeichnet werden als ihr Fahrzeug steht (Waffen unter dem Flügel, Teile am Boden des Vorfelds), oder
+Werkstoffe, deren UV-Dichte an einzelnen Dreiecken weit über dem Mittel liegt. Nach der Entscheidung des Nutzers (nichts sichtbar ändern,
+sonst innerhalb des Rauschens) bleibt R2 darum aus, bis das geklärt ist. Sichtbar ist es nicht (Bögen der Streifen oben), aber messbar.
+
+**Ausgeliefert (R2 aus)**: R1, R3, R4 ändern kein Bild: die 15 Bilder oben Byte für Byte gleich mit dem alten Programm, die Stadt
+(`--ansichten`, 32 Bilder) im Vergleich der zweiten Läufe 30 von 32 Byte für Byte gleich (die alte Stadt gegen sich selbst: erster gegen
+zweiten Lauf 18 von 32; ein zweiter Lauf des neuen Programms kam um rund 10 % heller heraus, an allen Pixeln, wie ein anderer Stand der
+Belichtung: das Grundprogramm hat diese Streuung auch, sie ist nicht untersucht). `game2 --sums` unverändert (`nachbau=f20f4499a36535d3`,
+`leute=e09b31bf9af18002`, `welt=c403816dac1bf0a1`, `werkbank=7ebf31e3e8d20e67`).
+
+**Nicht gemacht**: R2 an (s. o.), R6 (die Stadt), feste Pools je Klasse mit Budget, der Upload-Ring in Stücken für Metal. Die Figur in Munster lädt für die
+vier Uniform-Werkstoffe ihre Texturen ein zweites Mal hoch (`material_getoent`), in der Stadt für jede Weste; das kostet wenige MB.
+
 ## Im Bild
 
 (Agent „zeichnen“, Zweig `claude/l1-zeichnen`; Bilder und Messdateien in `C:\Users\jakob\Documents\JFLib-wip-archiv\l1-zeichnen\`.)

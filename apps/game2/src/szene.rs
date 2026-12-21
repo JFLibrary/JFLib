@@ -1026,9 +1026,10 @@ impl Szene {
         let gm = r.add_material(&Material::color(0.42, 0.40, 0.35)).map_err(|x| e("Boden", x))?;
         let gmesh = r.add_mesh(&MeshData { positions: &boden, normals: &[[0.0, 1.0, 0.0]; 4], uvs: &[[0.0, 0.0]; 4], indices: &[0, 2, 1, 0, 3, 2] }).map_err(|x| e("Boden", x))?;
         let heide = self.gelaende.is_some();
-        // ((L1) --schlank: the training area without what it never draws -- the town's workshop, car and bench, the room of the town's
-        // meshes; bild_panzer leaves the wrecks out.  A prototype: docs/ENGINE_LEISTUNG.md, "Im Speicher")
-        let schlank = heide && crate::flag("--schlank");
+        // ((L2, R1) the training area without what it never draws: the town's workshop, car and bench stand 30 km away under its
+        // ground (Spiel::munster_orte), and the room of the town's meshes is not reserved.  (L1's prototype --schlank also left the
+        // wrecks out: bild_panzer)
+        let schlank = heide;
         if !heide {
             s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.5 * (gr[0] + gr[2]), 0.0, 0.5 * (gr[1] + gr[3])]) }).map_err(|x| e("Boden", x))?;
         }
@@ -1228,10 +1229,14 @@ impl Szene {
         // (the training area's vehicles, then its ground: nothing of them is in the town)
         let (panzer, munster) = match &self.gelaende {
             Some(g) => {
-                let panzer = crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt, g, q.smoke.as_ref())?;
+                let panzer = crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt, g, q.smoke.as_ref(), self.sofort())?;
                 crate::ledger::posten(&r, "Fahrzeuge");
                 let munster = crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?;
                 crate::ledger::posten(&r, "Übungsplatz");
+                // ((L2, R1) all it draws is up now: what growing by doubling left empty in the texture arrays and the meshes' pools goes,
+                // an eighth more stays for what comes in play (craters))
+                let frei = r.trim().map_err(|x| e("Platz", x))?;
+                crate::ledger::posten(&r, &format!("Zuschnitt ({:.0} MB frei)", frei as f64 / 1e6));
                 (Some(panzer), Some(munster))
             }
             None => (None, None),
@@ -1489,7 +1494,7 @@ impl Szene {
         }
         if let Some(p) = g.panzer.as_mut() {
             p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer, self.bild.ansicht.eye)?;
-            // ((L1) --mip-strom: the vehicles' textures as large as they are seen)
+            // ((L1, L2 R2: --mip-strom) the vehicles' textures as large as they are seen)
             let (sn, cs) = physics::math::sincos(0.5 * self.bild.fov);
             p.mip_strom(&mut g.r, &leben.gefecht, self.bild.ansicht.eye, 0.5 * h as f64 * cs / sn.max(1e-6))?;
         }
@@ -1607,6 +1612,12 @@ impl Szene {
             }
         }
         (out, (self.offen_nah.len(), self.offen_fern.len()))
+    }
+
+    /// (L2, the measurement) the textures' files the town's near and far cells hold (CellScene::texture_files)
+    pub fn stadt_texturdateien(&self) -> Option<[(u32, game::assets::AssetStats, u64); 2]> {
+        let c = self.gpu.as_ref()?.stadt.as_ref()?;
+        Some([c.nah.texture_files(), c.fern.texture_files()])
     }
 
     /// (L1) the vehicles' streamed textures (bild_panzer::Teile::mip_stand); None without --mip-strom

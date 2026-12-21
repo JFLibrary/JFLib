@@ -572,6 +572,16 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
                 out(&format!("  # {name} {:.0} s: Zellen nah {} ({:.0} MB), fern {} ({:.0} MB), Kollision {} ({:.0} MB); nah lädt {}, bereit {}, live {}; offen {on}/{of}; GPU {:.0} MB, davon {:.0} MB für die CPU sichtbar, Texturen {:.0}, Netze {:.0}; der Prozess {:.0} MB im Arbeitsspeicher, {:.0} MB privat\n",
                     k as f64 / 60.0, z[0].0, z[0].1 as f64 / 1e6, z[1].0, z[1].1 as f64 / 1e6, z[2].0, z[2].1 as f64 / 1e6, st.loading, st.ready, st.live,
                     dev.memory_reserved() as f64 / 1e6, dev.memory_reserved_host() as f64 / 1e6, t as f64 / 1e6, m as f64 / 1e6, ws as f64 / 1e6, pr as f64 / 1e6));
+                // ((L2) what rt's allocator holds: small blocks in use and their chunks, page runs in use and kept)
+                let hs = rt::heap::stats();
+                let kl: Vec<String> = hs.small_used.iter().enumerate().map(|(c, b)| format!("{}:{:.0}", 16 << c, *b as f64 / 1e6)).collect();
+                out(&format!("  # {name} {:.0} s: Heap {:.0} MB vom System: kleine Blöcke {:.0} MB in Gebrauch ({}) in {:.0} MB Stücken, Seiten {:.0} MB in Gebrauch, {:.0} MB vorgehalten\n",
+                    k as f64 / 60.0, hs.from_system() as f64 / 1e6, hs.small_in_use() as f64 / 1e6, kl.join(" "), hs.small_chunks as f64 / 1e6, hs.runs as f64 / 1e6, hs.runs_cached as f64 / 1e6));
+                if let Some(c) = sz.stadt_texturdateien() {
+                    out(&format!("  # {name} {:.0} s: Texturdateien nah {} Griffe, {:?}, {:.0} MB; fern {} Griffe, {:?}, {:.0} MB\n", k as f64 / 60.0, c[0].0, c[0].1, c[0].2 as f64 / 1e6, c[1].0, c[1].1, c[1].2 as f64 / 1e6));
+                }
+                let gr: Vec<String> = hs.runs_by_size.iter().enumerate().filter(|x| *x.1 > 0).map(|(c, n)| format!("{}K:{n}", 4u64 << c)).collect();
+                out(&format!("  # {name} {:.0} s: Seiten nach Größe (bis): {}\n", k as f64 / 60.0, gr.join(" ")));
             }
             if k % 30 == 0 || kam + ging > 0 {
                 live_max = live_max.max(sz.zellen_geladen() as usize);
