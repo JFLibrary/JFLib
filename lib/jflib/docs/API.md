@@ -115,7 +115,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
   <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/header_footer.rs](#diagram_iosrcheader_footerrs) · [src/ics.rs](#diagram_iosrcicsrs) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/stencil_own.rs](#diagram_iosrcstencil_ownrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
-  <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs) · [abi.rs](#rtabirs)
+  <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [heap.rs](#rtheaprs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs) · [abi.rs](#rtabirs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
   <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/edit/mod.rs](#pdfsrceditmodrs) · [src/edit/form.rs](#pdfsrceditformrs) · [src/edit/full.rs](#pdfsrceditfullrs) · [src/encrypt.rs](#pdfsrcencryptrs) · [src/font.rs](#pdfsrcfontrs) · [src/form.rs](#pdfsrcformrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/sign/mod.rs](#pdfsrcsignmodrs) · [src/sign/verify.rs](#pdfsrcsignverifyrs) · [src/shading.rs](#pdfsrcshadingrs)
 - [diagram_view](#diagram_view) -- draws diagram pages (the display list of diagram_core) on render2d and gfx
@@ -20630,7 +20630,9 @@ lacks is said in mtl_dev.rs).
          create_device_with(&DeviceDesc, &DeviceOptions)   (G5d) options: compute_queue (asked for, off by default)
   instance.validating(), validation_messages() -> (errors, warnings)   jfgui_GPU_VALIDATE
   device.queue() -> &Queue; features(), limits(), info(), level(), is_lost(), poll(),
-         wait(id, timeout_ns), wait_idle(), memory_reserved(), memory_reserved_host() (L1: the host-visible part, Vulkan)
+         wait(id, timeout_ns), wait_idle(), memory_reserved(), memory_reserved_host() (L1: the host-visible part, Vulkan),
+         memory_budget() -> Option<MemoryBudget>  (GAME2 L2) what the system lets the device use now (Vulkan with
+         VK_EXT_memory_budget, macOS; None in the browser, on iOS and older drivers)
   device.compute_queue() -> Option<&ComputeQueue>   (G5d) a queue of its own for compute and copies, when
          DeviceOptions asked for it (Vulkan: a family without graphics; None in the browser, without one
          and when not asked for): encoder(), submit, submit_after(&[id], ..); queue.submit_after(&[id], ..)
@@ -20751,6 +20753,12 @@ COLOR_TARGETS_MAX: usize = 8
   - `Virtual`
   - `Cpu`
   - `Other`
+
+- **`struct MemoryBudget`**
+  (GAME2 L2) what the system lets a device use of its own memory now and what it uses (Device::memory_budget; bytes).  The
+  budget moves with what other programs hold: a program that stays under it is not slowed by the system's paging
+  - `budget: u64`
+  - `usage: u64`
 
 - **`struct AdapterInfo`**
   who an adapter is
@@ -21499,6 +21507,10 @@ Pending uploads run on the device's queue: a compute submission flushes them fir
   bytes of device and host memory the device holds in blocks
 - **`fn memory_reserved_host(&self) -> u64`**
   (L1) the part of memory_reserved that is host-visible memory (staging, per-frame uploads, readback)
+- **`fn memory_budget(&self) -> Option<crate::MemoryBudget>`**
+  (GAME2 L2) what the system lets the device use of its own memory now and what the process uses of it (VK_EXT_memory_budget,
+  summed over the device-local heaps; on Windows the same numbers as DXGI's QueryVideoMemoryInfo).  The budget changes
+  with what other programs hold: ask again every few frames.  None where the driver does not tell
 
 **`impl Queue`**
 
@@ -22254,6 +22266,8 @@ them from the compute workers of the threads bundle (docs/GPU.md "Ausgabe im Bro
   what the buffers and textures asked for (the browser says nothing about its own memory)
 - **`fn memory_reserved_host(&self) -> u64`**
   (L1) the host-visible part of memory_reserved: the browser keeps its staging to itself: 0
+- **`fn memory_budget(&self) -> Option<crate::MemoryBudget>`**
+  (GAME2 L2) the browser tells no budget: None
 
 **`impl Queue`**
 
@@ -22703,6 +22717,9 @@ later call gives DeviceLost, as on Vulkan after a driver reset.
   bytes of the buffers and textures the device holds
 - **`fn memory_reserved_host(&self) -> u64`**
   (L1) the host-visible part of memory_reserved: not told apart on Metal (shared memory is the GPU's too): 0
+- **`fn memory_budget(&self) -> Option<crate::MemoryBudget>`**
+  (GAME2 L2) what the device should hold at most and what it holds (macOS: recommendedMaxWorkingSetSize and
+  currentAllocatedSize); None on iOS, where os_proc_available_memory is the app's limit
 
 **`impl Queue`**
 
@@ -23383,6 +23400,11 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   grows at most to what the device binds as one storage buffer (Limits::max_storage_binding; the scenes bind each pool
   whole): a request beyond it reserves that much.  Err when the device refuses a buffer that large (the pools before it
   in the order vertices, 16-bit, 32-bit indices keep what they grew to)
+- **`fn trim(&mut self) -> Result<u64>`**
+  (GAME2 L2) the texture arrays and the meshes' pools made as small as what they hold and an eighth more (4 layers, 64 Ki
+  elements at least): for a world that puts up all it draws at once and keeps it (game 2's training area), where growing
+  by doubling left up to half of each empty.  Each that shrinks is made anew, what it holds copied on the GPU (ids, layers
+  and places stay); what comes beyond the room grows it again as before.  -> bytes of GPU memory freed
 - **`fn pool_use(&self) -> [(u32, u32, u32); 3]`**
   (G7f; tests, tools) per pool (vertices, 16-bit, 32-bit indices): elements up to its end, its room, and the free
   elements below the end that removals left (ranges, handed out again before the end grows)
@@ -23426,6 +23448,13 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   names (set_material without it, or remove_material, first).  A scene prepared before the removal does not record
   (Invalid): it prepares again
 - **`fn texture_info(&self, id: TextureId) -> Option<TextureInfo>`**
+- **`fn replace_texture_levels(&mut self, id: TextureId, d: &TextureLevels) -> Result<()>`**
+  (GAME2 L2, R4) the texture `id` from now on these levels (TextureLevels, as add_texture_levels takes them; the same colour
+  space): another size goes into its class's array, the layer it had comes free for the next texture, and every material
+  that names it samples the new levels from the next frame on.  Its id stays: what streams a texture's levels in and out
+  (larger as it comes near, smaller as it goes) does not touch the materials.  Frames in flight finish with the old
+  layer first (as remove_texture).  Not for the textures of a material's detail (MaterialDesc::detail): their rows are
+  not written anew.  Invalid for a texture the renderer does not have or another colour space
 - **`fn set_anisotropy(&mut self, samples: u16) -> Result<u16>`**
   (GAME2 wave 5) textures seen at a slant keep their detail along them: up to `samples` along the longer side of a pixel's
   print (1, as at first: trilinear; 2, 4, 8, 16), at most what the device has (Limits::max_anisotropy; 1 without
@@ -79639,6 +79668,7 @@ semantics, the minimal OS calls the runtime itself needs, panic handling.
   rt::abort_on_unwind(f)  a panic that leaves f ends the program (feature unwind; else f())
   rt::panic_take()  (feature unwind) the last panic of the calling thread, as text
   rt::Alloc  (feature std, Windows and Linux) rt's allocator for a program with std that wants it
+  rt::heap::stats()  (GAME2 L2) what rt's allocator holds: small blocks per class, their chunks, page runs (heap.rs)
   rt::VERSION, VERSION_MAJOR / _MINOR / _PATCH   the library's version (the root Cargo.toml, SemVer;
            docs/VERSIONING.md), also as plat::VERSION and ui::VERSION
   rt::app_version!()  the app's own version (version= of apps/NAME/PACKAGE)
@@ -79902,6 +79932,43 @@ are bit-identical to ASMLIB.  Rust never fuses a multiply and an add into an FMA
 
 - **`fn cvttd64(x: f64) -> i64`**
   cvttsd2si (64-bit): truncate (i64::MIN for NaN / out of range)
+
+### `rt/heap.rs`
+
+Source: [`lib/rt/heap.rs`](../../../lib/rt/heap.rs)
+
+```text
+heap -- (GAME2 L2) what rt's allocator holds, by kind: small blocks in use per size class and the chunks they are cut from,
+page runs in use and those kept for reuse.  The counters run all the time (a field under the locks the allocator takes
+anyway, an atomic beside each page run's system call); stats() reads them.
+
+Where the program's allocator is not rt's (a program with std, which may choose rt::Alloc and ask it with Alloc::stats;
+Android, Apple and the browser, which take the system's) every number is 0.
+```
+
+- **`struct HeapStats`**
+  what the allocator holds (bytes)
+  - `small_used: [u64; 8]` -- small blocks in use, per class of 16, 32, .. 2048 bytes
+  - `small_chunks: u64` -- the chunks of 64 KB the small blocks are cut from (taken from the system and kept: a freed block waits for the
+    next one of its class)
+  - `runs: u64` -- page runs in use (blocks above 2 KB: their pages, with the header)
+  - `runs_cached: u64` -- freed page runs kept for reuse (up to 1 MB each, 32 MB at most)
+  - `runs_by_size: [u64; RUN_SIZES]` -- page runs in use by their size: [0] up to 4 KB, [k] up to 4 KB &lt;&lt; k, the last one larger
+
+```rust
+/// the size classes of HeapStats::runs_by_size: 4 KB .. 512 MB and beyond
+RUN_SIZES: usize = 18
+```
+
+**`impl HeapStats`**
+
+- **`fn small_in_use(&self) -> u64`**
+  the bytes of small blocks in use
+- **`fn from_system(&self) -> u64`**
+  the bytes the allocator holds from the system
+
+- **`fn stats() -> HeapStats`**
+  what the program's allocator holds now, where it is rt's (see the module header)
 
 ### `rt/kernel.rs`
 
@@ -90604,6 +90671,9 @@ TEXTURES_PER_UPDATE: u32 = 4
   the scene -> what it holds and did
 - **`fn stats(&self) -> CellSceneStats`**
   what the last update did
+- **`fn texture_files(&self) -> (u32, game::assets::AssetStats, u64)`**
+  (GAME2 L2) the textures' files it holds: handles it keeps, what its store holds (loading, ready, decoded and unloaded
+  so far), the bytes of the levels of those ready
 - **`fn clear(&mut self, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
   every cell out of the scene and the renderer (a new world, a lost device: then forget, and show the live cells
   again)
