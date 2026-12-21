@@ -76,6 +76,7 @@ pub mod flugplatz;
 pub mod jet;
 pub mod gefecht;
 pub mod handwaffen;
+pub mod haltung;
 pub mod panzer;
 pub mod panzer_ki;
 pub mod schleudersitz;

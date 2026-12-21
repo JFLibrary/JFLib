@@ -313,8 +313,9 @@ pub struct App2 {
     zustand: Zustand,
     /// keys held (plat's codes)
     tasten: Vec<u32>,
-    /// presses since the last tick
+    /// presses since the last tick ((military wave 2) hinlegen: Z on the training area)
     benutzen: bool,
+    hinlegen: bool,
     springen: bool,
     weiter: bool,
     hupe: bool,
@@ -442,6 +443,7 @@ impl App2 {
             zustand: Zustand::Start,
             tasten: Vec::new(),
             benutzen: false,
+            hinlegen: false,
             springen: false,
             weiter: false,
             hupe: false,
@@ -833,11 +835,14 @@ impl App2 {
         let ry = p.rechts.1 * p.rechts.1.abs();
         let dx = ax(self.halt(plat::KC_RIGHT), self.halt(plat::KC_LEFT)) * DREH_TASTEN * dt + rx * DREH_PAD * dt + self.blick.0;
         let dy = ax(self.halt(plat::KC_DOWN), self.halt(plat::KC_UP)) * DREH_TASTEN * dt + ry * DREH_PAD * dt + self.blick.1;
-        let laufen = self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_SHIFT_RIGHT) || (!im_auto && (p.links.0 * p.links.0 + p.links.1 * p.links.1) > 0.9);
+        // ((military wave 2) on the training area Strg runs and Shift crouches; in the town Shift runs)
+        let umschalt = self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_SHIFT_RIGHT);
+        let strg = self.halt(plat::KC_CONTROL_LEFT) || self.halt(plat::KC_CONTROL_RIGHT);
+        let laufen = (if self.heide { strg } else { umschalt }) || (!im_auto && (p.links.0 * p.links.0 + p.links.1 * p.links.1) > 0.9);
         // the view held: the right mouse button, the arrows, the right stick (in the car the camera does not swing back)
         let umsehen = self.maus.is_some() || p.rechts != (0.0, 0.0) || [plat::KC_LEFT, plat::KC_RIGHT, plat::KC_UP, plat::KC_DOWN].iter().any(|&k| self.halt(k));
         let bremse = self.halt(plat::KC_SPACE) || p.handbremse;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg: self.mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten: self.abzug && self.zustand == Zustand::Spielen, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, bank: Bankeingabe::default() };
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg: self.mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten: self.abzug && self.zustand == Zustand::Spielen, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, bank: Bankeingabe::default(), ducken: self.heide && umschalt, hinlegen: self.heide && self.hinlegen };
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
@@ -847,7 +852,7 @@ impl App2 {
         self.feuer = false;
         self.platz = None;
         (self.gefecht, self.neu_aufstellen, self.auf, self.waffe, self.wechsel) = (false, false, false, None, 0);
-        (self.nebel, self.arbeit, self.kuppeln) = (false, false, false);
+        (self.nebel, self.arbeit, self.kuppeln, self.hinlegen) = (false, false, false, false);
         self.antwort = None;
         e
     }
@@ -1525,6 +1530,7 @@ fn taste(k: &KeyEvent) -> u32 {
         VK_UP => plat::KC_UP,
         VK_DOWN => plat::KC_DOWN,
         VK_SHIFT => plat::KC_SHIFT_LEFT,
+        VK_CONTROL => plat::KC_CONTROL_LEFT,
         VK_PRIOR => plat::KC_PAGE_UP,
         VK_NEXT => plat::KC_PAGE_DOWN,
         v if (VK_F1..VK_F1 + 3).contains(&v) => plat::KC_F1 + (v - VK_F1),
@@ -1686,6 +1692,7 @@ impl App for App2 {
                             c if c == plat::KC_A + 23 => self.nebel = true,
                             c if c == plat::KC_A + 1 => self.arbeit = true,
                             c if c == plat::KC_A + 21 => self.kuppeln = true,
+                            plat::KC_Z if self.heide => self.hinlegen = true,
                             c if (plat::KC_1..plat::KC_1 + 9).contains(&c) => {
                                 self.antwort = Some((c - plat::KC_1) as u8);
                                 self.waffe = self.antwort;

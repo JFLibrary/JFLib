@@ -932,7 +932,7 @@ pub struct Karte {
     pub gelaende: Arc<Gelaende>,
     pub erde: Arc<Erde>,
     /// the ground's body; the rectangles of samples [x, z, x, z] (both ends in them) it does not have yet as they are now
-    boden: Option<BodyId>,
+    pub(crate) boden: Option<BodyId>,
     neu: Vec<[usize; 4]>,
     /// each tree's trunk (None: a bush, or it lies)
     stamm: Vec<Option<BodyId>>,
