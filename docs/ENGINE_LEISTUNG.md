@@ -626,8 +626,53 @@ dieselben 8 759 140 Dreiecke und 635,5 MB Texturen der Fahrzeuge (die Netze sind
   (`LeveledCell::encode`) wie der der Version 2, `game2 --modell-fertig` ruft ihn, weil dort die Gruppen und Stufen gerechnet werden.
 - Die Netze der Stadt (glTF der Werkstatt, Figur, Fahrzeuge) und die Fernbilder der Bäume sind nicht umgestellt (oben).
 
+**Nachtrag (21.12.2026): Zstandard weiter, ein Lauf mit beschädigten Daten.** Die Netze bleiben genau (Entscheidung). Am Decoder
+dazugekommen:
+
+- Die Bitleser holten ihre acht Bytes einzeln, jedes mit eigener Prüfung (der Compiler legte sie nicht zusammen); jetzt ein Laden
+  (`first_chunk`). Ebenso xxHash64, das die Prüfsumme jedes Rahmens rechnet: 2 bis 3 GB/s → 19 GB/s.
+- Huffman mit **zwei Zeichen je Blick** in eine Tabelle von 2^11 Einträgen (wo das zweite nicht mehr in die 11 Bit passt, eines),
+  die vier Ströme paarweise nebeneinander (vier auf einmal hielten mehr Werte, als die Register fassen).
+- Die Sequenzen: die Tabellen je Block mit Basiswert und Zusatzbits in jedem Eintrag (ein Blick statt drei), der Bitleser und die
+  Ausgabe als Werte der Schleife statt über Zeiger, lange Treffer als `copy_within` in Stücken, die ihre Quelle nicht überlappen.
+- Rohe Literale werden nicht mehr umkopiert, sondern dort gelesen, wo sie im Block stehen.
+
+Gemessen wie oben (`coretest --zstd bench`, das Release-Programm, Wanduhr, altes und neues abwechselnd, je drei Läufe, Median):
+
+| Satz | Zstandard vorher (Basis) | nachher | LZ4 vorher | nachher |
+| --- | ---: | ---: | ---: | ---: |
+| Munster, Stufe 19 (16 Texturen, 2 `fertig.bin`) | 345 MB/s | **691 MB/s (2,0×)** | 569 MB/s | **1 152 MB/s (2,0×)** |
+| Stadt, Stufe 3 (die 4 größten Zellen) | 337 MB/s | **667 MB/s (1,98×)** | 596 MB/s | **1 194 MB/s (2,0×)** |
+
+Gegenprobe außerhalb des Spiels (dieselben Quellen in einem eigenen kleinen Programm mit dem Speicher von Windows statt dem der
+Bibliothek, gezählt in Takten des Threads statt Wanduhr): Zstandard 1,6× (Stufe 19) und 1,5× (Stufe 3), LZ4 gleich schnell wie vorher. Ein
+Teil des Gewinns im Spiel kommt also daher, dass die Ausgabe nicht mehr Stück für Stück wächst (die Bibliothek kopiert beim Wachsen
+um); die Zeiten im Spiel sind die mit seinem eigenen Speicher.
+
+**Laden** (warm, abwechselnd, je drei Läufe, Median): die Stadt „geladen am Markt“ **2,41 → 1,95 s** (CPU 10,2 → 8,0 s; das ist wieder
+im Bereich von vor Teil 1, 1,77 bis 1,93 s, unter der Last dieses Abends gemessen); Munster „bereit nach“ 4,5 → 4,6 s, die Fahrzeuge
+1,0 → 1,3 s: das Auspacken der 165 MB `fertig.cell` kostet etwas mehr als das Kopieren der 884 MB `fertig.bin`, Munster lädt also
+gleich schnell, nicht schneller.
+
+**Bilder**: die Stadt (`--ansichten`, 32): im ersten Lauf **alle 32 Byte für Byte gleich** mit den alten, im zweiten 28, vier an 2 bis 77
+Pixeln um höchstens 4 Stufen anders (zwei Läufe des alten Programms: zwei an 473 und 1 128 Pixeln). Munster: 15 Namen
+(`01_heide`, `03_hof`, `05_heliport`, `06_bahn`, `11_dorf`, `fahr_ka_52`, `fahr_leopard`, `fahr_leopard_platz1`, `fahr_t_90m`,
+`krater_bombe_luft`, `jet_platz_vorfeld`, `jet_ende_wrack`, `schlacht_2`, `anhaenger_kurve`, `fahr_gtk_boxer_heck`; `--nur` macht
+daraus 23 Bilder, die letzten vier Namen keines). Eine Auswahl mit `--nur` ist mit dem ganzen Satz nicht vergleichbar (der Zustand
+der Szene hängt an den Bildern davor), darum dieselbe Auswahl mit dem alten Programm: **21 Byte für Byte gleich**, 2 an 4 und 14
+Pixeln um höchstens 6 Stufen anders; das alte Programm gegen sich selbst: 20 gleich, 3 an 5 bis 16 Pixeln um höchstens 9.
+
+**Beschädigte Daten** (`coretest --zstd fuzz`, `apps/coretest/src/lzfuzz.rs`): echte Rahmen (Stücke der Proben von `lz.rs` und
+der Dateien oben, Zstandard in den Stufen 1, 3, 9 und 19, LZ4-Blöcke und -Rahmen) mit gekippten Bits, überschriebenen,
+eingefügten und entfernten Bytes, abgeschnitten, aus zwei Rahmen zusammengesetzt; jeder durch den Decoder in einem Stück mit
+Grenze und durch den Strom-Decoder (`zstd::Decoder`, `lz4::FrameDecoder`) in Stücken von 1 bis 7 Byte oder bis 64 KiB. Schlecht wäre
+eine Panik, mehr Ausgabe als die Grenze, ein Strom-Decoder, der nicht weiterkommt, oder einer, der einen Rahmen mit anderen
+Bytes beendet als der Decoder in einem Stück. **2,5 Millionen Fälle mit Überlaufprüfung und Debug-Assertions** (die Quellen in
+einem eigenen kleinen Programm mit eigenem Zielordner gebaut, nichts am Profil der Bibliothek geändert): keiner schlecht, keine Panik; 300 000
+Fälle mit dem Release-Programm: ebenso. Die Gruppe `compress` läuft 3 000 Fälle mit (die ganze Gruppe 3,6 s).
+
 **Werkzeuge**: `python apps/game2/tools/munster.py --netze [--aus DIR]`, `game2 --modell-fertig NAME [--fertig-bin]`, `coretest --zstd bench
-LEVEL DATEI..`. Messdaten, Vergleiche und Skripte: `Documents\JFLib-wip-archiv\l2-netz` (`vergleich.py`, `mess.py`, `korpus.py`,
+LEVEL DATEI..`, `coretest --zstd fuzz N [SAAT] [DATEI..]`. Messdaten, Vergleiche und Skripte: `Documents\JFLib-wip-archiv\l2-netz` (`vergleich.py`, `mess.py`, `korpus.py`,
 `nvsum.py`, `proto_size.py`, `vergleich_*.txt`, `rauschen_*.txt`, `laden.txt`).
 
 ## Im Speicher
