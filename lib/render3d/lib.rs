@@ -286,6 +286,9 @@ pub const FS_IMPOSTOR_SHADOW_SPV: &[u32] = spv::FS_IMPOSTOR_SHADOW;
 pub const FS_LOOK_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_SPLIT_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_SPLIT_IMPOSTOR;
+/// (L2) look.wgsl's coverage of the impostors alone (their pass before the lit one)
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_LOOK_IMPOSTOR_COVER_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR_COVER;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_MASK_SPV: &[u32] = spv::FS_LOOK_MASK;
 #[cfg(not(target_arch = "wasm32"))]
@@ -2654,12 +2657,21 @@ impl Renderer {
     /// (G7f) a list laid out as the blended instances' (the particles' too) sorted by key: its group of the sort's layout, its
     /// room (a power of two of SORT_TILE)
     fn sort_list<'a>(&'a self, e: &mut CommandEncoder<'a>, group: &'a BindGroup, cap: u32) {
+        self.sort_steps(e, group, cap, None);
+    }
+
+    /// (L2) sort_list with every step's groups from `args` when given (a dispatch's three words: cap / SORT_TILE groups, which both kinds
+    /// of step have, or none; the smoke's list sets them to none when it is empty)
+    pub(crate) fn sort_steps<'a>(&'a self, e: &mut CommandEncoder<'a>, group: &'a BindGroup, cap: u32, args: Option<(&'a Buffer, u64)>) {
         let step = |e: &mut CommandEncoder<'a>, pipe: &'a ComputePipeline, k: u32, j: u32, groups: u32| {
             e.barrier(Access::COMPUTE_WRITE, Access::COMPUTE_READ | Access::COMPUTE_WRITE);
             e.set_compute_pipeline(pipe);
             e.set_bind_group(0, group);
             e.push_constants(0, &[k, j, cap]);
-            e.dispatch(groups, 1, 1);
+            match args {
+                Some((b, at)) => e.dispatch_indirect(b, at),
+                None => e.dispatch(groups, 1, 1),
+            }
         };
         step(e, &self.sort_local, 0, 0, cap / SORT_TILE);
         let mut k = 2 * SORT_TILE;
