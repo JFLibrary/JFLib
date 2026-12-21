@@ -16,7 +16,7 @@
 //   GRUP     a model's groups: a name (UTF-8), its parts (a mesh of the file, a material of whoever reads it)
 //   INST, QCOL   as version 2
 //   QCLU     reserved for clusters of about 64 triangles over a mesh's vertices (engine piece Z6, a later wave): written by
-//            none yet, skipped by this reader
+//            none yet; this reader counts its decompressed length in the header's and skips it
 //
 // A mesh's mode: positions in 16 or 24 bits of the mesh's grid (version 2's position_grid) or as their f32 bits, normals in
 // the octahedral map in 8 or 16 bits or as their f32 bits, uv in 16-bit steps (where a step is fine enough) or as their f32
@@ -644,6 +644,16 @@ pub(super) fn decode(b: &[u8], trees: bool) -> Result<(LeveledCell, Vec<Option<T
     }
     if r.left() != 0 {
         return Err(bad("bytes after the groups"));
+    }
+    // (the clusters of a later wave: their decompressed length counted in the header's, not unpacked)
+    if let Some(s) = section(&list, b"QCLU")? {
+        let mut r = Reader::new(s);
+        let c = r.arr::<4>()?;
+        let n = r.u64()?;
+        if c[1..] != [0, 0, 0] || compress::Codec::from_id(c[0]).is_none() || n > left {
+            return Err(bad("the clusters' section"));
+        }
+        left -= n;
     }
     // instances and colliders as version 2
     let Some(s) = section(&list, b"INST")? else { return Err(bad("no instances section")) };
