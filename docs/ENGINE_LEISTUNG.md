@@ -527,6 +527,109 @@ L1 „Im Speicher" an doppelt Gehaltenem fand, sind Wracks und reservierter Plat
 `munster_nachher`, `munster_vergleich.txt`, `stadt_vorher`, `stadt_nachher`: die ersten Läufe; `stadt_alt_lauf2`, `stadt_neu_lauf2`: die
 Byte für Byte gleichen; `laden_*.txt`).
 
+### Umsetzung L2: Netze
+
+Agent „netz“ der Welle L2, Zweig `claude/l2-netz` (Basis `54eb38063`), die Stücke P2, P3 und P5. Die Vorgabe des Nutzers: nichts, was das
+Bild sichtbar ändert. Die Netze sind darum **verlustfrei** gespeichert, nicht quantisiert: Jede Ecke kommt Bit für Bit so zurück, wie
+das Spiel sie berechnet hat; das Bild, die Treffer auf den Panzern und jede Prüfsumme bleiben, wie sie waren.
+
+**Was sich geändert hat.**
+
+- **Netzformat v3 (P2)**: Version 3 der Zelldatei in `lib/game` (`cellfile/levels.rs`, `LeveledCell`; [GAMECORE.md](GAMECORE.md)
+  „Version 3“), neben Version 2, die gelesen und geschrieben wird wie bisher. Die Zelle der Version 2 mit den **Detailstufen als
+  Dreiecke über den Ecken der vollen Stufe** (eine Stufe hat keine eigenen Ecken mehr, nur Indizes), den **Gruppen eines Modells**
+  und den Werten wahlweise **genau** (`f32`-Bits als Differenzen in Byte-Ebenen, die Vorgabe) oder quantisiert wie Version 2 (die
+  Raster von `position_grid`, Normalen in 16 oder 8 Bit, uv in 16-Bit-Schritten). Die Ecken stehen „grob zuerst“: die der
+  gröbsten Stufe vorn, dann die, die die nächste dazunimmt, dann der Rest; jede Stufe liest einen Anfang der Ecken, und jeder Rang
+  einer Stufe hat einen eigenen Abschnitt (`QLV0` für die gröbsten Stufen aller Netze, ...), so dass ein späterer Leser (L3) nur die
+  groben auspacken kann. Platz für Cluster: der Abschnitt `QCLU` ist vorgemerkt, wird nicht geschrieben und vom Leser übersprungen.
+  Geprüft in gametest `cellv3` (genau Bit für Bit, quantisiert gleich den Werten der Version 2, jede Kürzung, jedes gekippte Bit,
+  gefälschte Abschnitte, Bänder zu wenig oder zu viel, die Versionen).
+- **Die Lader darauf (P3)**: `game2 --modell-fertig` schreibt die Gruppen der Fahrzeuge, Wracks und des Anhängers als `fertig.cell`
+  (Zstandard 19) statt `fertig.bin`; ein Modell eines älteren Bakes, dessen glTF nur noch seine Werkstoffe hat, bekommt seine
+  `fertig.bin` umgeschrieben. Der `Lader` liest die Datei auf seinem Thread und macht jede Stufe aus den Ecken der vollen Stufe
+  (`MeshLevel::mesh`): Auf die Grafikkarte gehen dieselben Ecken und Dreiecke wie vorher, nur die Ecken der vollen Stufe in anderer
+  Reihenfolge. Eine `fertig.bin` lädt weiter (geprüft mit dem alten Bake), `--fertig-bin` schreibt noch eine. `munster.py` löscht die
+  `fertig.bin` nach dem Schreiben; `munster.py --netze` stellt einen Bake von vorher in einer Minute um. Alle 4 186 Stufen der 81
+  Modelle fanden jede ihrer Ecken Bit für Bit in der vollen Stufe (keine Ecke musste angehängt werden).
+- **Schnellere Entpacker (P5)** in `lib/compress`, ohne `unsafe` wie bisher: Zstandard liest die Bits aus einem 64-Bit-Register, das
+  nur alle paar Werte nachgeladen wird (einmal je Sequenz statt bei jedem Wert), die vier Huffman-Ströme der Literale nebeneinander mit
+  einer Tabelle von 2^11 Einträgen (ohne Prüfung des Index), die Ausgabe eines Blocks an Ort und Stelle in Stücken von 16 Byte (kurze
+  Abstände erst Byte für Byte bis zu einem Vielfachen von 16); LZ4 ebenso. Was ausgepackt wird, ist Byte für Byte dasselbe, und
+  jede Eingabe, die vorher abgelehnt wurde, wird es weiter.
+
+**Auf der Platte** (Munster, `du`):
+
+| | vorher (Basis, P1 + P4) | P2 + P3 |
+| --- | ---: | ---: |
+| Munster | 1,24 GB, 1 921 Dateien | **0,52 GB** (−58 %), 1 920 Dateien |
+| davon Fahrzeuge, Wracks, Anhänger (81 Modelle) | 884,0 MB `fertig.bin` | **164,5 MB** `fertig.cell` (5,4-mal kleiner) |
+
+Quantisiert wie Version 2 (Positionen auf Bruchteile eines Millimeters, Normalen 16 Bit) wäre `fertig.cell` nach dem Prototyp rund 40 %
+kleiner (Munster etwa 0,46 GB); das ändert aber Kanten und Schattierung um einzelne Stufen und die Dreiecke, an denen Treffer
+gesucht werden. Darum genau; quantisiert ist eine Zeile in `fertig3_bytes` (`LevelOptions::exact`), falls der Nutzer es will.
+
+**Weitere Netze, nicht umgestellt**: die Modelle der Stadt (Werkstatt, Figur, 18 des Verkehrs) liegen als glTF mit 40 MB Netzen da;
+v3 machte sie etwa 5- bis 8-mal kleiner (rund 35 MB weniger von 0,65 GB), aber Figuren mit Skelett und Gewichten bräuchten v3 mit
+Gelenken: nicht einfach, nicht gemacht. Die Waffen (9 glTF, 2,5 MB) lohnen nicht. Die Fernbilder der Bäume (`fern.bin`, 7 × 4,6 MB)
+sind Bilder, keine Netze; mit Zstandard würden sie etwa 25 MB kleiner (nicht gemacht).
+
+**Die Entpacker** (`coretest --zstd bench LEVEL DATEI..`: jede Datei mit unserem Packer gepackt, dann auf einem Thread wieder und wieder
+entpackt, das beste von mindestens drei Malen; altes und neues Programm abwechselnd, je drei bzw. zwei Läufe, Median; der Rechner war
+dabei von anderen Sitzungen belastet, 40 bis 50 % CPU, die Zahlen streuen um ±20 %):
+
+| Satz | Zstandard vorher | nachher | LZ4 vorher | nachher |
+| --- | ---: | ---: | ---: | ---: |
+| 16 Texturen (BC7) und 2 `fertig.bin` von Munster, 35 MB, Stufe 19 | 223 MB/s | **377 MB/s** (1,7×) | 374 MB/s | **984 MB/s** (2,6×) |
+| die 4 größten Zellen der Stadt (ihre Abschnitte), 22 MB, Stufe 3 | 248 MB/s | **392 MB/s** (1,6×) | 464 MB/s | **1 040 MB/s** (2,2×) |
+
+LZ4 ist mehr als doppelt so schnell, **Zstandard 1,6- bis 1,7-mal, nicht doppelt**: Was fehlt, sind die Huffman-Tabelle für zwei
+Zeichen auf einmal (wie zstd's eigener Decoder) und das Auspacken der Literale ohne die Zwischenkopie; beides nicht mehr gemacht.
+Geprüft: coretest `compress` (476) und `stream` (631), gametest `cells`, `cells2`, `cellv3`, `cells3`; die Fuzzer von
+`tools/net_fuzz.py` für `zstd`, `lz4` und die Ströme liefen nicht: `tools/net_fuzz.py` baut in WSL, und dort gibt es kein `cargo` (offen).
+
+**Laden, warm** (Release, altes und neues Programm abwechselnd, je drei Läufe, Median; der Rechner von anderen Sitzungen belastet,
+darum alle Zeiten länger als in „Platte, Teil 1“; `laden.txt`):
+
+| | vorher | nachher |
+| --- | ---: | ---: |
+| Munster bereit (`--munster-bilder --nur 01_heide`) | 5,4 s (CPU 20,5 s) | **5,0 s** (CPU 19,8 s) |
+| davon die Fahrzeuge und Wracks | 1,4 s | 1,5 s |
+| Stadt geladen am Markt (`--speicher`) | 2,58 s (CPU 11,3 s) | 2,62 s (**CPU 10,6 s**) |
+
+Munster lädt gleich schnell bis etwas schneller, obwohl es die Netze jetzt entpackt statt nur kopiert (0,16 statt 0,88 GB zu lesen,
+das Entpacken auf den Threads des Laders); die Stadt braucht 0,7 bis 1,2 s weniger CPU, die Wanduhr liegt im Rauschen. Ob die Stadt
+damit wieder unter den 1,8 bis 1,9 s von vor Teil 1 liegt, ließ sich unter dieser Last nicht zeigen (das alte Programm brauchte
+heute selbst 2,6 s). Kalt (am Datei-Cache vorbei) ist nicht gemessen; Munster liest 0,72 GB weniger. **Auf der Grafikkarte**: gleich,
+dieselben 8 759 140 Dreiecke und 635,5 MB Texturen der Fahrzeuge (die Netze sind dieselben Ecken).
+
+**Der Beweis, dass sich das Bild nicht ändert** (Bilder in `Documents\JFLib-wip-archiv\l2-netz\bilder`, die Vergleiche daneben):
+
+- **Munster**, `game2 --munster-bilder` (270 Bilder), das alte Programm auf dem alten Bake gegen das neue auf dem umgestellten:
+  **243 Byte für Byte gleich**, 27 an 1 bis 31 Pixeln um höchstens 17 Stufen anders (die zweiten Läufe); der erste Lauf des neuen
+  gegen den zweiten des alten: 248 gleich, 22 an 1 bis 12 Pixeln um höchstens 6. Das ist das Rauschen des Renderers: Zwei Läufe des
+  alten Programms unterscheiden sich ebenso (247 gleich, 23 an 1 bis 12 Pixeln um höchstens 5), und die Bilder mit den meisten
+  Pixeln (`anhaenger_kurve`: 16 Pixel um 17 Stufen) unterscheiden sich genauso zwischen den beiden Läufen des neuen Programms.
+- **Die Stadt**, `game2 --ansichten` (32 Bilder; sie liest ihre Texturen und Zellen mit den neuen Entpackern): **alle 32 Byte für
+  Byte gleich** (zweite Läufe).
+- **Die Netze selbst**: Alle 81 `fertig.cell` haben zusammen 11 343 621 Ecken in der vollen Stufe und 4 186 Stufen, genau so viele wie
+  die `fertig.bin`; die Rundreise ist in `cellv3` Bit für Bit geprüft.
+- `game2 --sums` mit der Stadt: `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `welt=c403816dac1bf0a1`,
+  `werkbank=7ebf31e3e8d20e67`, wie vorher. Eine alte `fertig.bin` lädt mit dem neuen Programm, `01_heide` Byte für Byte wie vorher.
+
+**Nicht gemacht, offen.**
+
+- Munster ist nicht von Grund auf gebacken, sondern mit `munster.py --netze` umgestellt (die Zeit reichte nicht für die 30 Minuten
+  neben den Prüfungen). `fertig_schreiben` bekommt beim Backen dieselben Gruppen, die die `fertig.bin` hielt (sie sind ihre Bits),
+  also dieselbe Datei; der Weg über `munster.py` ohne `--netze` ist aber nicht gelaufen.
+- Zstandard nicht doppelt so schnell (oben). Ein Kodierer in modeltool gibt es nicht: Er liegt in `lib/game`
+  (`LeveledCell::encode`) wie der der Version 2, `game2 --modell-fertig` ruft ihn, weil dort die Gruppen und Stufen gerechnet werden.
+- Die Netze der Stadt (glTF der Werkstatt, Figur, Fahrzeuge) und die Fernbilder der Bäume sind nicht umgestellt (oben).
+
+**Werkzeuge**: `python apps/game2/tools/munster.py --netze [--aus DIR]`, `game2 --modell-fertig NAME [--fertig-bin]`, `coretest --zstd bench
+LEVEL DATEI..`. Messdaten, Vergleiche und Skripte: `Documents\JFLib-wip-archiv\l2-netz` (`vergleich.py`, `mess.py`, `korpus.py`,
+`nvsum.py`, `proto_size.py`, `vergleich_*.txt`, `rauschen_*.txt`, `laden.txt`).
+
 ## Im Speicher
 
 Agent „laden“, Zweig `claude/l1-laden` (Basis 97caa6049). Gemessen auf dem Hauptrechner (Ryzen 5 3600, RTX 2070 SUPER mit 8 GB,
