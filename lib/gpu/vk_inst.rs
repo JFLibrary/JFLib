@@ -464,6 +464,8 @@ pub(crate) struct Exts {
     pub queue_foreign: bool,
     #[cfg_attr(not(jfgui_glibc), allow(dead_code))]
     pub physical_drm: bool,
+    /// (GAME2 L2) VK_EXT_memory_budget (Device::memory_budget)
+    pub memory_budget: bool,
 }
 
 /// a GPU of the system
@@ -582,6 +584,7 @@ fn probe(sh: &Arc<InstShared>, pd: vk::PhysicalDevice) -> Adapter {
             && ext(b"VK_EXT_image_drm_format_modifier\0"),
         queue_foreign: ext(b"VK_EXT_queue_family_foreign\0"),
         physical_drm: ext(b"VK_EXT_physical_device_drm\0"),
+        memory_budget: ext(b"VK_EXT_memory_budget\0") && f.get_physical_device_memory_properties2.is_some(),
     };
     // properties: base, driver, subgroups, descriptor indexing
     let mut dip: vk::PhysicalDeviceDescriptorIndexingProperties = vk::Zero::zero();

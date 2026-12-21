@@ -362,6 +362,20 @@ pub(crate) struct Ctx<'a> {
 }
 
 impl Renderer {
+    /// (L2) a view's impostors into the running pass with look.wgsl's pipelines of variant v: their coverage into the depth buffer, then
+    /// their light where they are the nearest (look.rs Pipes::impostor_cover); the one pass of before when those are not there
+    fn look_impostors<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene, v: Variant, lists: &'a ViewLists) {
+        let Some(p) = self.look.pipes(v) else { return };
+        match (&p.impostor_cover, &p.impostor_lit, &p.impostor) {
+            (Some(cover), Some(lit), _) => {
+                self.draw_impostors(e, s, lists, cover, true);
+                self.draw_impostors(e, s, lists, lit, true);
+            }
+            (_, _, Some(one)) => self.draw_impostors(e, s, lists, one, true),
+            _ => {}
+        }
+    }
+
     /// (GAME2 wave 2b) a scene in linear light from its first pass on (record has culled it and drawn the shadows): its passes
     /// into the scene's image(s), the occlusion and the composition (Split), the HDR passes, FXAA (module comment)
     pub(crate) fn record_hdr<'a>(&'a self, e: &mut CommandEncoder<'a>, s: &'a Scene, v: Variant, c: Ctx<'a>) -> Result<()> {
@@ -479,10 +493,8 @@ impl Renderer {
         e.begin_render(&RenderPassDesc { color: &att[..n], depth: Some(dat(0)) });
         self.draw_lists(e, s, &s.view, false);
         mk.at(e, M_P1_LISTS);
-        // (GAME2 wave 4b) impostors with look.wgsl's pipeline of this variant
-        if let Some(ip) = self.look.pipes(v).and_then(|p| p.impostor.as_ref()) {
-            self.draw_impostors(e, s, &s.view, ip, true);
-        }
+        // (GAME2 wave 4b) impostors with look.wgsl's pipeline of this variant; (L2) their coverage first, then their light
+        self.look_impostors(e, s, v, &s.view);
         mk.at(e, M_P1_IMPOSTORS);
         if let Some(t) = &s.terrain {
             t.draw(e, self, 0, false);
@@ -529,9 +541,7 @@ impl Renderer {
             e.begin_render(&RenderPassDesc { color: &att[..n], depth: Some(dat(1)) });
             self.draw_lists(e, s, &s.late, false);
             mk.at(e, M_P2_LISTS);
-            if let Some(ip) = self.look.pipes(v).and_then(|p| p.impostor.as_ref()) {
-                self.draw_impostors(e, s, &s.late, ip, true);
-            }
+            self.look_impostors(e, s, v, &s.late);
             if blend_here {
                 self.draw_blend(e, s);
                 self.draw_particles(e, s, c.parts);

@@ -350,7 +350,8 @@ impl Post {
         let b = |binding, kind, stages| Binding { binding, kind, stages };
         let (cs, vs, fs) = (Stages::COMPUTE, Stages::VERTEX, Stages::FRAGMENT);
         use BindingKind::{Sampler as Smp, StorageBuffer as Rw, StorageBufferRead as Ro, Texture as Tex, UniformBuffer as Uni};
-        let cs_layout = dev.create_bind_group_layout(&[b(0, Uni, cs), b(1, Ro, cs), b(2, Rw, cs), b(3, Rw, cs), b(4, Uni, cs), b(5, Ro, cs), b(6, Rw, cs), b(7, Tex, cs), b(8, Smp, cs)])?;
+        let cs_layout = dev.create_bind_group_layout(&[b(0, Uni, cs), b(1, Ro, cs), b(2, Rw, cs), b(3, Rw, cs), b(4, Uni, cs), b(5, Ro, cs), b(6, Rw, cs), b(7, Tex, cs), b(8, Smp, cs),
+                                                       b(13, Rw, cs)])?;
         let draw_layout = dev.create_bind_group_layout(&[b(0, Uni, vs | fs), b(4, Uni, fs), b(12, Uni, fs), b(9, Ro, vs), b(10, Ro, vs), b(11, Ro, vs)])?;
         let depth_layout = dev.create_bind_group_layout(&[b(0, Tex, fs)])?;
         let sheet_layout = dev.create_bind_group_layout(&[b(1, Tex, fs), b(4, Tex, fs), b(5, Tex, fs), b(6, Tex, fs), b(7, Smp, fs)])?;
@@ -502,6 +503,10 @@ const BLOCK_BYTES: u64 = 528;
 const READY_BYTES: u64 = 160;
 /// the list's head (a VkDrawIndirectCommand)
 const HEAD_BYTES: u64 = 16;
+/// (L2) smoke.wgsl's `after`: the sort's dispatch (groups, 1, 1, 0) and the draw of the passes over the picture (vertices, 1, 0, 0), both
+/// with nothing to do until cs_smoke lists a puff
+const ARGS_BYTES: u64 = 32;
+const ARGS_NONE: [u32; 8] = [0, 1, 1, 0, 0, 1, 0, 0];
 
 /// a scene's smoke
 pub(crate) struct SceneSmoke {
@@ -511,6 +516,9 @@ pub(crate) struct SceneSmoke {
     ready: Buffer,
     meter: Buffer,
     block: Buffer,
+    /// (L2) what the passes after cs_smoke do (ARGS_BYTES): without a puff in view the sort, the distances, the layer over the picture and
+    /// the motion are left out on the GPU, and the picture is the same (the layer would stay empty)
+    args: Buffer,
     /// the groups of its sort, its compute shader, its draws, made for a shadow map of this size and this room for lights
     groups: Option<(BindGroup, BindGroup, BindGroup)>,
     of: (u32, u32),
@@ -589,6 +597,7 @@ impl SceneSmoke {
             ready: storage(cap as u64 * READY_BYTES, BufferUsage::NONE)?,
             meter: storage(16, BufferUsage::NONE)?,
             block: dev.create_buffer(&BufferDesc { size: BLOCK_BYTES, usage: BufferUsage::UNIFORM, memory: MemoryKind::Device })?,
+            args: storage(ARGS_BYTES, BufferUsage::INDIRECT)?,
             groups: None,
             of: (0, 0),
             stage: (0..frames).map(|_| None).collect(),
@@ -637,7 +646,8 @@ impl SceneSmoke {
             let g = |layout, entries: &[BindEntry]| dev.create_bind_group(&BindGroupDesc { layout, entries });
             let sort = g(&r.sort_layout, &[buf(0, &self.list)])?;
             let cs = g(&p.cs_layout, &[buf(0, &self.block), buf(1, &self.ring.buf), buf(2, &self.list), buf(3, &self.ready), buf(4, fr.lights), buf(5, fr.punctual.0), buf(6, &self.meter),
-                                       BindEntry { binding: 7, resource: Resource::Texture(r.shadow.map()) }, BindEntry { binding: 8, resource: Resource::Sampler(&p.shadow_smp) }])?;
+                                       BindEntry { binding: 7, resource: Resource::Texture(r.shadow.map()) }, BindEntry { binding: 8, resource: Resource::Sampler(&p.shadow_smp) },
+                                       buf(13, &self.args)])?;
             let draw = g(&p.draw_layout, &[buf(0, &self.block), buf(4, fr.lights), buf(12, &r.shadow.air.ubo), buf(9, &self.list), buf(10, &self.ready), buf(11, &self.meter)])?;
             self.groups = Some((sort, cs, draw));
             self.of = key;
@@ -688,11 +698,12 @@ impl SceneSmoke {
         w[128..132].copy_from_slice(&v4(math::sub(self.origin, fr.origin), 0.0));
         let st = match &self.stage[slot] {
             Some(b) => b,
-            None => self.stage[slot].insert(dev.create_buffer(&BufferDesc { size: BLOCK_BYTES + HEAD_BYTES, usage: BufferUsage::NONE, memory: MemoryKind::Upload })?),
+            None => self.stage[slot].insert(dev.create_buffer(&BufferDesc { size: BLOCK_BYTES + HEAD_BYTES + ARGS_BYTES, usage: BufferUsage::NONE, memory: MemoryKind::Upload })?),
         };
         st.write(0, &w)?;
         st.write(BLOCK_BYTES, &[6u32, 0, 0, 0])?;
-        Ok(bytes + BLOCK_BYTES + HEAD_BYTES)
+        st.write(BLOCK_BYTES + HEAD_BYTES, &ARGS_NONE)?;
+        Ok(bytes + BLOCK_BYTES + HEAD_BYTES + ARGS_BYTES)
     }
 }
 
@@ -769,23 +780,26 @@ impl Renderer {
         k.ring.record(e, k.up[s.slot].as_ref());
         e.copy_buffer(st, 0, &k.block, 0, BLOCK_BYTES);
         e.copy_buffer(st, BLOCK_BYTES, &k.list, 0, HEAD_BYTES);
+        e.copy_buffer(st, BLOCK_BYTES + HEAD_BYTES, &k.args, 0, ARGS_BYTES);
         e.fill_buffer(&k.meter, 0, 16, 0);
     }
 
     /// the puffs moved, lit, sorted and drawn into the layer.  Before: the cascades' maps in Layout::Sampled (their passes end so), the depth
-    /// buffer too; after: the layer's images in Layout::Sampled
+    /// buffer too; after: the layer's images in Layout::Sampled.  (L2) The sort and the passes over the picture take their work from what
+    /// cs_smoke listed (`args`): with no puff in view none (the layer's images are still cleared, so they read as empty)
     pub(crate) fn smoke_layer<'a>(&'a self, e: &mut CommandEncoder<'a>, n: &Now<'a>) {
         e.set_compute_pipeline(&n.p.cs);
         e.set_bind_group(0, n.cs);
         e.dispatch(n.s.ring.cap.div_ceil(64), 1, 1);
-        self.sort_list(e, n.sort, n.s.list_cap);
+        e.barrier(Access::COMPUTE_WRITE, Access::COMPUTE_READ | Access::COMPUTE_WRITE | Access::INDIRECT);
+        self.sort_steps(e, n.sort, n.s.list_cap, Some((&n.s.args, 0)));
         e.barrier(Access::COMPUTE_WRITE, Access::INDIRECT | Access::GRAPHICS_READ);
         let fresh = |t: &'a Texture, load| ColorAttachment { view: t.view(), load, clear: [0.0; 4], store: true, before: Layout::Undefined, after: Layout::Sampled };
         e.begin_render(&RenderPassDesc { color: &[fresh(&n.images.distances, Load::Discard)], depth: None });
         e.set_render_pipeline(&n.p.distance);
         e.set_bind_group(0, n.draw);
         e.set_bind_group(1, &n.images.g_depth);
-        e.draw(3, 1, 0, 0);
+        e.draw_indirect(&n.s.args, 16);
         e.end_render();
         e.begin_render(&RenderPassDesc { color: &[fresh(&n.images.layer, Load::Clear), fresh(&n.images.with_it, Load::Clear)], depth: None });
         e.set_render_pipeline(&n.p.puffs);
@@ -801,7 +815,7 @@ impl Renderer {
             e.set_render_pipeline(&o.over);
             e.set_bind_group(0, n.draw);
             e.set_bind_group(1, &n.images.g_over);
-            e.draw(3, 1, 0, 0);
+            e.draw_indirect(&n.s.args, 16);
         }
     }
 
@@ -820,7 +834,7 @@ impl Renderer {
         e.set_render_pipeline(&n.p.moved);
         e.set_bind_group(0, n.draw);
         e.set_bind_group(1, &n.images.g_over);
-        e.draw(3, 1, 0, 0);
+        e.draw_indirect(&n.s.args, 16);
     }
 }
 

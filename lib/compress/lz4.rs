@@ -214,8 +214,28 @@ fn get_len(src: &[u8], i: &mut usize, mut n: usize) -> Option<usize> {
 }
 
 /// decode one block, appending to out (out.len() stays <= limit) -> false on corrupt input
+/// ((L2, P5) written in place: out grows ahead of what comes by 32 bytes, literals and matches copied in pieces of 16 bytes
+/// (zstd's copy_match); out cut to what was made at the end, also when the block is refused: then it holds what
+/// came before the fault, as before)
 pub fn decompress_into(src: &[u8], out: &mut Vec<u8>, limit: usize) -> bool {
+    let mut o = out.len();
+    let r = block_into(src, out, &mut o, limit);
+    out.truncate(o);
+    r
+}
+
+/// out (len >= o + 32) grown so that it holds `need` bytes and 32 more (need <= limit)
+#[inline(always)]
+fn ahead(out: &mut Vec<u8>, need: usize, limit: usize) {
+    if need + 32 > out.len() {
+        let n = (2 * out.len()).max(need).max(4096).min(limit.max(need)) + 32;
+        out.resize(n, 0);
+    }
+}
+
+fn block_into(src: &[u8], out: &mut Vec<u8>, o: &mut usize, limit: usize) -> bool {
     let mut i = 0;
+    ahead(out, *o, limit);
     loop {
         let Some(&token) = src.get(i) else { return false };
         i += 1;
@@ -226,10 +246,16 @@ pub fn decompress_into(src: &[u8], out: &mut Vec<u8>, limit: usize) -> bool {
                 None => return false,
             }
         }
-        if ll > src.len() - i || ll > limit.saturating_sub(out.len()) {
+        if ll > src.len() - i || ll > limit.saturating_sub(*o) {
             return false;
         }
-        out.extend_from_slice(&src[i..i + ll]);
+        ahead(out, *o + ll, limit);
+        if ll <= 16 && i + 16 <= src.len() {
+            out[*o..*o + 16].copy_from_slice(&src[i..i + 16]);
+        } else {
+            out[*o..*o + ll].copy_from_slice(&src[i..i + ll]);
+        }
+        *o += ll;
         i += ll;
         if i == src.len() {
             return true; // the last sequence has no match
@@ -239,7 +265,7 @@ pub fn decompress_into(src: &[u8], out: &mut Vec<u8>, limit: usize) -> bool {
         }
         let off = u16::from_le_bytes([src[i], src[i + 1]]) as usize;
         i += 2;
-        if off == 0 || off > out.len() {
+        if off == 0 || off > *o {
             return false;
         }
         let mut ml = (token & 15) as usize;
@@ -250,17 +276,13 @@ pub fn decompress_into(src: &[u8], out: &mut Vec<u8>, limit: usize) -> bool {
             }
         }
         ml += MIN_MATCH;
-        if ml > limit.saturating_sub(out.len()) {
+        if ml > limit.saturating_sub(*o) {
             return false;
         }
+        ahead(out, *o + ml, limit);
         // copy with overlap: the source repeats with period `off`
-        let start = out.len() - off;
-        let mut rem = ml;
-        while rem > 0 {
-            let k = rem.min(out.len() - start);
-            out.extend_from_within(start..start + k);
-            rem -= k;
-        }
+        crate::zstd::copy_match(out, *o - off, *o, ml);
+        *o += ml;
     }
 }
 

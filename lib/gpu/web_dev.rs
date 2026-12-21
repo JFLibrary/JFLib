@@ -467,6 +467,10 @@ impl Device {
     pub fn memory_reserved_host(&self) -> u64 {
         0
     }
+    /// (GAME2 L2) the browser tells no budget: None
+    pub fn memory_budget(&self) -> Option<crate::MemoryBudget> {
+        None
+    }
 }
 
 fn split(v: u64) -> (u32, u32) {

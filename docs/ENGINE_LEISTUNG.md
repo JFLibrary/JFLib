@@ -51,6 +51,21 @@ von Z7). Was bleibt, ändert das Bild nicht oder nur unmessbar; der Rest kommt i
 Ohne Rückfrage so entschieden: Texturen in einem gemeinsamen Ordner nach Inhalt; als Ziel der eigene Speicher höchstens 0,5 GB und die Karte nach Klasse
 (Hoch 2,0 GB, Mittel 0,9 GB, Handy und Browser 0,45 GB); ASTC oder Basis Universal erst in L3.
 
+**Stand nach L2 (21.12.2026, die drei Zweige zusammengeführt, Zweig `claude/l2`).** Die Einzelheiten stehen in den Abschnitten „Umsetzung L2“ der drei
+Bereiche; hier, was erreicht ist und was nicht.
+
+| | erreicht | nicht erreicht |
+| --- | --- | --- |
+| Platte | Munster 4,26 → 0,52 GB, die Stadt 1,99 → 0,65 GB; Zstandard und LZ4 entpacken doppelt so schnell; die Stadt lädt warm wieder in etwa 1,95 s (vor Teil 1: 1,77 bis 1,93 s, unter Last gemessen) | Munster unter 0,4 GB: die Netze sind genau gespeichert, nicht gerundet (gerundet etwa 0,46 GB, mit anderen Kanten und Trefferflächen) |
+| Speicher | der wachsende Speicher der Stadt behoben (beim Gehen 768 → 285 MB im Median, 0,22 statt 0,72 GB in rt); die Stadt privat höchstens 2,5 statt 3,0 GB; Munster auf der Karte 2746 → 2275 MB; das Budget der Karte abfragbar, Hochladen in Schritten von 64 MB | 1,5 GB privat: die Karte allein hält in der Stadt etwa 2,0 GB (das Ziel „Karte nach Klasse“, Hoch 2,0 GB, ist knapp erreicht, der eigene Speicher unter 0,5 GB auch); Texturen der Fahrzeuge in der Auflösung, die man sieht (R2), bleiben aus (`--mip-strom`), weil 143 der 270 Standbilder um einige Stufen abwichen; R4 ohne feste Pools; R6 nicht begonnen |
+| Bild | die Heide 0,73 ms schneller (Baum-Stellvertreter 0,85 → 0,35 ms, Rauch ohne Rauch im Bild 0,17 → 0,03 ms); die Vorbereitung legt je Figur nichts mehr an; Messwerkzeug: CPU-Zeit der Vorbereitung nach Teilen | die Stadt beim Gehen unverändert: sie hat keine Stellvertreter, ihr Kaminrauch ist immer im Bild, und Z5 (Schatten mit Gedächtnis) ist bei bewegter Kamera nicht bitgenau (die Stufen wandern mit dem Blick) – offen für L3 |
+
+Geprüft auf dem zusammengeführten Stand: Munster, alle 270 Bilder, gegen das alte Programm 159 gleich, die übrigen in höchstens 262 Pixeln um höchstens 8
+Stufen anders (zwei Läufe des alten Programms: 241 gleich, bis 19 Pixel, bis 17 Stufen; die Baum-Stellvertreter lassen bei genau gleicher Tiefe zweier
+Flächen die andere durch); die Stadt, 32 Ansichten, 28 gleich, die übrigen vier in höchstens 48 Pixeln um höchstens 6 Stufen anders (zwei Läufe des alten Programms: 30 gleich, bis 1128 Pixel, bis 11 Stufen). `--ansichten` kennt zwei Belichtungen:
+unter starker Last der Grafikkarte kommt bei jedem Programm, auch dem alten, eine um etwa 9 Stufen dunklere heraus (offen, vermutlich hängt die Anpassung der Belichtung
+an der gemessenen Bildzeit). Prüfsummen von game2 und modeltool unverändert.
+
 ## Auf der Platte
 
 Agent „platte", Zweig `claude/l1-platte`. Gemessen auf dem Rechner des Nutzers (Ryzen 9 5900X, 32 GB, NVMe-SSD WD SN7100, RTX 2070 SUPER),
@@ -527,6 +542,154 @@ L1 „Im Speicher" an doppelt Gehaltenem fand, sind Wracks und reservierter Plat
 `munster_nachher`, `munster_vergleich.txt`, `stadt_vorher`, `stadt_nachher`: die ersten Läufe; `stadt_alt_lauf2`, `stadt_neu_lauf2`: die
 Byte für Byte gleichen; `laden_*.txt`).
 
+### Umsetzung L2: Netze
+
+Agent „netz“ der Welle L2, Zweig `claude/l2-netz` (Basis `54eb38063`), die Stücke P2, P3 und P5. Die Vorgabe des Nutzers: nichts, was das
+Bild sichtbar ändert. Die Netze sind darum **verlustfrei** gespeichert, nicht quantisiert: Jede Ecke kommt Bit für Bit so zurück, wie
+das Spiel sie berechnet hat; das Bild, die Treffer auf den Panzern und jede Prüfsumme bleiben, wie sie waren.
+
+**Was sich geändert hat.**
+
+- **Netzformat v3 (P2)**: Version 3 der Zelldatei in `lib/game` (`cellfile/levels.rs`, `LeveledCell`; [GAMECORE.md](GAMECORE.md)
+  „Version 3“), neben Version 2, die gelesen und geschrieben wird wie bisher. Die Zelle der Version 2 mit den **Detailstufen als
+  Dreiecke über den Ecken der vollen Stufe** (eine Stufe hat keine eigenen Ecken mehr, nur Indizes), den **Gruppen eines Modells**
+  und den Werten wahlweise **genau** (`f32`-Bits als Differenzen in Byte-Ebenen, die Vorgabe) oder quantisiert wie Version 2 (die
+  Raster von `position_grid`, Normalen in 16 oder 8 Bit, uv in 16-Bit-Schritten). Die Ecken stehen „grob zuerst“: die der
+  gröbsten Stufe vorn, dann die, die die nächste dazunimmt, dann der Rest; jede Stufe liest einen Anfang der Ecken, und jeder Rang
+  einer Stufe hat einen eigenen Abschnitt (`QLV0` für die gröbsten Stufen aller Netze, ...), so dass ein späterer Leser (L3) nur die
+  groben auspacken kann. Platz für Cluster: der Abschnitt `QCLU` ist vorgemerkt, wird nicht geschrieben und vom Leser übersprungen.
+  Geprüft in gametest `cellv3` (genau Bit für Bit, quantisiert gleich den Werten der Version 2, jede Kürzung, jedes gekippte Bit,
+  gefälschte Abschnitte, Bänder zu wenig oder zu viel, die Versionen).
+- **Die Lader darauf (P3)**: `game2 --modell-fertig` schreibt die Gruppen der Fahrzeuge, Wracks und des Anhängers als `fertig.cell`
+  (Zstandard 19) statt `fertig.bin`; ein Modell eines älteren Bakes, dessen glTF nur noch seine Werkstoffe hat, bekommt seine
+  `fertig.bin` umgeschrieben. Der `Lader` liest die Datei auf seinem Thread und macht jede Stufe aus den Ecken der vollen Stufe
+  (`MeshLevel::mesh`): Auf die Grafikkarte gehen dieselben Ecken und Dreiecke wie vorher, nur die Ecken der vollen Stufe in anderer
+  Reihenfolge. Eine `fertig.bin` lädt weiter (geprüft mit dem alten Bake), `--fertig-bin` schreibt noch eine. `munster.py` löscht die
+  `fertig.bin` nach dem Schreiben; `munster.py --netze` stellt einen Bake von vorher in einer Minute um. Alle 4 186 Stufen der 81
+  Modelle fanden jede ihrer Ecken Bit für Bit in der vollen Stufe (keine Ecke musste angehängt werden).
+- **Schnellere Entpacker (P5)** in `lib/compress`, ohne `unsafe` wie bisher: Zstandard liest die Bits aus einem 64-Bit-Register, das
+  nur alle paar Werte nachgeladen wird (einmal je Sequenz statt bei jedem Wert), die vier Huffman-Ströme der Literale nebeneinander mit
+  einer Tabelle von 2^11 Einträgen (ohne Prüfung des Index), die Ausgabe eines Blocks an Ort und Stelle in Stücken von 16 Byte (kurze
+  Abstände erst Byte für Byte bis zu einem Vielfachen von 16); LZ4 ebenso. Was ausgepackt wird, ist Byte für Byte dasselbe, und
+  jede Eingabe, die vorher abgelehnt wurde, wird es weiter.
+
+**Auf der Platte** (Munster, `du`):
+
+| | vorher (Basis, P1 + P4) | P2 + P3 |
+| --- | ---: | ---: |
+| Munster | 1,24 GB, 1 921 Dateien | **0,52 GB** (−58 %), 1 920 Dateien |
+| davon Fahrzeuge, Wracks, Anhänger (81 Modelle) | 884,0 MB `fertig.bin` | **164,5 MB** `fertig.cell` (5,4-mal kleiner) |
+
+Quantisiert wie Version 2 (Positionen auf Bruchteile eines Millimeters, Normalen 16 Bit) wäre `fertig.cell` nach dem Prototyp rund 40 %
+kleiner (Munster etwa 0,46 GB); das ändert aber Kanten und Schattierung um einzelne Stufen und die Dreiecke, an denen Treffer
+gesucht werden. Darum genau; quantisiert ist eine Zeile in `fertig3_bytes` (`LevelOptions::exact`), falls der Nutzer es will.
+
+**Weitere Netze, nicht umgestellt**: die Modelle der Stadt (Werkstatt, Figur, 18 des Verkehrs) liegen als glTF mit 40 MB Netzen da;
+v3 machte sie etwa 5- bis 8-mal kleiner (rund 35 MB weniger von 0,65 GB), aber Figuren mit Skelett und Gewichten bräuchten v3 mit
+Gelenken: nicht einfach, nicht gemacht. Die Waffen (9 glTF, 2,5 MB) lohnen nicht. Die Fernbilder der Bäume (`fern.bin`, 7 × 4,6 MB)
+sind Bilder, keine Netze; mit Zstandard würden sie etwa 25 MB kleiner (nicht gemacht).
+
+**Die Entpacker** (`coretest --zstd bench LEVEL DATEI..`: jede Datei mit unserem Packer gepackt, dann auf einem Thread wieder und wieder
+entpackt, das beste von mindestens drei Malen; altes und neues Programm abwechselnd, je drei bzw. zwei Läufe, Median; der Rechner war
+dabei von anderen Sitzungen belastet, 40 bis 50 % CPU, die Zahlen streuen um ±20 %):
+
+| Satz | Zstandard vorher | nachher | LZ4 vorher | nachher |
+| --- | ---: | ---: | ---: | ---: |
+| 16 Texturen (BC7) und 2 `fertig.bin` von Munster, 35 MB, Stufe 19 | 223 MB/s | **377 MB/s** (1,7×) | 374 MB/s | **984 MB/s** (2,6×) |
+| die 4 größten Zellen der Stadt (ihre Abschnitte), 22 MB, Stufe 3 | 248 MB/s | **392 MB/s** (1,6×) | 464 MB/s | **1 040 MB/s** (2,2×) |
+
+LZ4 ist mehr als doppelt so schnell, **Zstandard 1,6- bis 1,7-mal, nicht doppelt**: Was fehlt, sind die Huffman-Tabelle für zwei
+Zeichen auf einmal (wie zstd's eigener Decoder) und das Auspacken der Literale ohne die Zwischenkopie; beides nicht mehr gemacht.
+Geprüft: coretest `compress` (476) und `stream` (631), gametest `cells`, `cells2`, `cellv3`, `cells3`; die Fuzzer von
+`tools/net_fuzz.py` für `zstd`, `lz4` und die Ströme liefen nicht: `tools/net_fuzz.py` baut in WSL, und dort gibt es kein `cargo` (offen).
+
+**Laden, warm** (Release, altes und neues Programm abwechselnd, je drei Läufe, Median; der Rechner von anderen Sitzungen belastet,
+darum alle Zeiten länger als in „Platte, Teil 1“; `laden.txt`):
+
+| | vorher | nachher |
+| --- | ---: | ---: |
+| Munster bereit (`--munster-bilder --nur 01_heide`) | 5,4 s (CPU 20,5 s) | **5,0 s** (CPU 19,8 s) |
+| davon die Fahrzeuge und Wracks | 1,4 s | 1,5 s |
+| Stadt geladen am Markt (`--speicher`) | 2,58 s (CPU 11,3 s) | 2,62 s (**CPU 10,6 s**) |
+
+Munster lädt gleich schnell bis etwas schneller, obwohl es die Netze jetzt entpackt statt nur kopiert (0,16 statt 0,88 GB zu lesen,
+das Entpacken auf den Threads des Laders); die Stadt braucht 0,7 bis 1,2 s weniger CPU, die Wanduhr liegt im Rauschen. Ob die Stadt
+damit wieder unter den 1,8 bis 1,9 s von vor Teil 1 liegt, ließ sich unter dieser Last nicht zeigen (das alte Programm brauchte
+heute selbst 2,6 s). Kalt (am Datei-Cache vorbei) ist nicht gemessen; Munster liest 0,72 GB weniger. **Auf der Grafikkarte**: gleich,
+dieselben 8 759 140 Dreiecke und 635,5 MB Texturen der Fahrzeuge (die Netze sind dieselben Ecken).
+
+**Der Beweis, dass sich das Bild nicht ändert** (Bilder in `Documents\JFLib-wip-archiv\l2-netz\bilder`, die Vergleiche daneben):
+
+- **Munster**, `game2 --munster-bilder` (270 Bilder), das alte Programm auf dem alten Bake gegen das neue auf dem umgestellten:
+  **243 Byte für Byte gleich**, 27 an 1 bis 31 Pixeln um höchstens 17 Stufen anders (die zweiten Läufe); der erste Lauf des neuen
+  gegen den zweiten des alten: 248 gleich, 22 an 1 bis 12 Pixeln um höchstens 6. Das ist das Rauschen des Renderers: Zwei Läufe des
+  alten Programms unterscheiden sich ebenso (247 gleich, 23 an 1 bis 12 Pixeln um höchstens 5), und die Bilder mit den meisten
+  Pixeln (`anhaenger_kurve`: 16 Pixel um 17 Stufen) unterscheiden sich genauso zwischen den beiden Läufen des neuen Programms.
+- **Die Stadt**, `game2 --ansichten` (32 Bilder; sie liest ihre Texturen und Zellen mit den neuen Entpackern): **alle 32 Byte für
+  Byte gleich** (zweite Läufe).
+- **Die Netze selbst**: Alle 81 `fertig.cell` haben zusammen 11 343 621 Ecken in der vollen Stufe und 4 186 Stufen, genau so viele wie
+  die `fertig.bin`; die Rundreise ist in `cellv3` Bit für Bit geprüft.
+- `game2 --sums` mit der Stadt: `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `welt=c403816dac1bf0a1`,
+  `werkbank=7ebf31e3e8d20e67`, wie vorher. Eine alte `fertig.bin` lädt mit dem neuen Programm, `01_heide` Byte für Byte wie vorher.
+
+**Nicht gemacht, offen.**
+
+- Munster ist nicht von Grund auf gebacken, sondern mit `munster.py --netze` umgestellt (die Zeit reichte nicht für die 30 Minuten
+  neben den Prüfungen). `fertig_schreiben` bekommt beim Backen dieselben Gruppen, die die `fertig.bin` hielt (sie sind ihre Bits),
+  also dieselbe Datei; der Weg über `munster.py` ohne `--netze` ist aber nicht gelaufen.
+- Zstandard nicht doppelt so schnell (oben). Ein Kodierer in modeltool gibt es nicht: Er liegt in `lib/game`
+  (`LeveledCell::encode`) wie der der Version 2, `game2 --modell-fertig` ruft ihn, weil dort die Gruppen und Stufen gerechnet werden.
+- Die Netze der Stadt (glTF der Werkstatt, Figur, Fahrzeuge) und die Fernbilder der Bäume sind nicht umgestellt (oben).
+
+**Nachtrag (21.12.2026): Zstandard weiter, ein Lauf mit beschädigten Daten.** Die Netze bleiben genau (Entscheidung). Am Decoder
+dazugekommen:
+
+- Die Bitleser holten ihre acht Bytes einzeln, jedes mit eigener Prüfung (der Compiler legte sie nicht zusammen); jetzt ein Laden
+  (`first_chunk`). Ebenso xxHash64, das die Prüfsumme jedes Rahmens rechnet: 2 bis 3 GB/s → 19 GB/s.
+- Huffman mit **zwei Zeichen je Blick** in eine Tabelle von 2^11 Einträgen (wo das zweite nicht mehr in die 11 Bit passt, eines),
+  die vier Ströme paarweise nebeneinander (vier auf einmal hielten mehr Werte, als die Register fassen).
+- Die Sequenzen: die Tabellen je Block mit Basiswert und Zusatzbits in jedem Eintrag (ein Blick statt drei), der Bitleser und die
+  Ausgabe als Werte der Schleife statt über Zeiger, lange Treffer als `copy_within` in Stücken, die ihre Quelle nicht überlappen.
+- Rohe Literale werden nicht mehr umkopiert, sondern dort gelesen, wo sie im Block stehen.
+
+Gemessen wie oben (`coretest --zstd bench`, das Release-Programm, Wanduhr, altes und neues abwechselnd, je drei Läufe, Median):
+
+| Satz | Zstandard vorher (Basis) | nachher | LZ4 vorher | nachher |
+| --- | ---: | ---: | ---: | ---: |
+| Munster, Stufe 19 (16 Texturen, 2 `fertig.bin`) | 345 MB/s | **691 MB/s (2,0×)** | 569 MB/s | **1 152 MB/s (2,0×)** |
+| Stadt, Stufe 3 (die 4 größten Zellen) | 337 MB/s | **667 MB/s (1,98×)** | 596 MB/s | **1 194 MB/s (2,0×)** |
+
+Gegenprobe außerhalb des Spiels (dieselben Quellen in einem eigenen kleinen Programm mit dem Speicher von Windows statt dem der
+Bibliothek, gezählt in Takten des Threads statt Wanduhr): Zstandard 1,6× (Stufe 19) und 1,5× (Stufe 3), LZ4 gleich schnell wie vorher. Ein
+Teil des Gewinns im Spiel kommt also daher, dass die Ausgabe nicht mehr Stück für Stück wächst (die Bibliothek kopiert beim Wachsen
+um); die Zeiten im Spiel sind die mit seinem eigenen Speicher.
+
+**Laden** (warm, abwechselnd, je drei Läufe, Median): die Stadt „geladen am Markt“ **2,41 → 1,95 s** (CPU 10,2 → 8,0 s; das ist wieder
+im Bereich von vor Teil 1, 1,77 bis 1,93 s, unter der Last dieses Abends gemessen); Munster „bereit nach“ 4,5 → 4,6 s, die Fahrzeuge
+1,0 → 1,3 s: das Auspacken der 165 MB `fertig.cell` kostet etwas mehr als das Kopieren der 884 MB `fertig.bin`, Munster lädt also
+gleich schnell, nicht schneller.
+
+**Bilder**: die Stadt (`--ansichten`, 32): im ersten Lauf **alle 32 Byte für Byte gleich** mit den alten, im zweiten 28, vier an 2 bis 77
+Pixeln um höchstens 4 Stufen anders (zwei Läufe des alten Programms: zwei an 473 und 1 128 Pixeln). Munster: 15 Namen
+(`01_heide`, `03_hof`, `05_heliport`, `06_bahn`, `11_dorf`, `fahr_ka_52`, `fahr_leopard`, `fahr_leopard_platz1`, `fahr_t_90m`,
+`krater_bombe_luft`, `jet_platz_vorfeld`, `jet_ende_wrack`, `schlacht_2`, `anhaenger_kurve`, `fahr_gtk_boxer_heck`; `--nur` macht
+daraus 23 Bilder, die letzten vier Namen keines). Eine Auswahl mit `--nur` ist mit dem ganzen Satz nicht vergleichbar (der Zustand
+der Szene hängt an den Bildern davor), darum dieselbe Auswahl mit dem alten Programm: **21 Byte für Byte gleich**, 2 an 4 und 14
+Pixeln um höchstens 6 Stufen anders; das alte Programm gegen sich selbst: 20 gleich, 3 an 5 bis 16 Pixeln um höchstens 9.
+
+**Beschädigte Daten** (`coretest --zstd fuzz`, `apps/coretest/src/lzfuzz.rs`): echte Rahmen (Stücke der Proben von `lz.rs` und
+der Dateien oben, Zstandard in den Stufen 1, 3, 9 und 19, LZ4-Blöcke und -Rahmen) mit gekippten Bits, überschriebenen,
+eingefügten und entfernten Bytes, abgeschnitten, aus zwei Rahmen zusammengesetzt; jeder durch den Decoder in einem Stück mit
+Grenze und durch den Strom-Decoder (`zstd::Decoder`, `lz4::FrameDecoder`) in Stücken von 1 bis 7 Byte oder bis 64 KiB. Schlecht wäre
+eine Panik, mehr Ausgabe als die Grenze, ein Strom-Decoder, der nicht weiterkommt, oder einer, der einen Rahmen mit anderen
+Bytes beendet als der Decoder in einem Stück. **2,5 Millionen Fälle mit Überlaufprüfung und Debug-Assertions** (die Quellen in
+einem eigenen kleinen Programm mit eigenem Zielordner gebaut, nichts am Profil der Bibliothek geändert): keiner schlecht, keine Panik; 300 000
+Fälle mit dem Release-Programm: ebenso. Die Gruppe `compress` läuft 3 000 Fälle mit (die ganze Gruppe 3,6 s).
+
+**Werkzeuge**: `python apps/game2/tools/munster.py --netze [--aus DIR]`, `game2 --modell-fertig NAME [--fertig-bin]`, `coretest --zstd bench
+LEVEL DATEI..`, `coretest --zstd fuzz N [SAAT] [DATEI..]`. Messdaten, Vergleiche und Skripte: `Documents\JFLib-wip-archiv\l2-netz` (`vergleich.py`, `mess.py`, `korpus.py`,
+`nvsum.py`, `proto_size.py`, `vergleich_*.txt`, `rauschen_*.txt`, `laden.txt`).
+
 ## Im Speicher
 
 Agent „laden“, Zweig `claude/l1-laden` (Basis 97caa6049). Gemessen auf dem Hauptrechner (Ryzen 5 3600, RTX 2070 SUPER mit 8 GB,
@@ -885,6 +1048,104 @@ Prototypen sind nur mit ihren Schaltern an. Geprüft: `build_rs.py check`, `tool
 Windows, Linux, wasm32 und Android mit und ohne `std`, `build_rs.py test game2` unter Windows und Linux (je 10 von 10 Skripten).
 Nicht gemessen: andere GPUs (Iris Xe, T500, UHD 615, Telefone, der Browser), andere Treiber unter Windows.
 
+### Umsetzung L2: Speicher
+
+Agent „speicher" der Welle L2, Zweig `claude/l2-speicher` (Basis `54eb38063`), die Stücke R9, R1, R3, R4 und R2. Gemessen auf dem
+Hauptrechner (RTX 2070 SUPER), Release, offscreen, 1920 × 1080; die GPU teilten sich zwei andere Agenten und eine andere Sitzung
+(`nvidia-smi`: 2,2 bis 6,1 GB belegt, 8 bis 77 % Last). Speicherzahlen hängen davon kaum ab; Zeiten sind unter dieser Last gemessen.
+
+**R9, der wachsende Heap der Stadt: gefunden und behoben.** `rt::heap::stats()` (neu, additiv) zählt, was die Allokation von lib/rt hält:
+kleine Blöcke je Klasse, ihre Stücke, Seitenläufe in Gebrauch nach Größe, vorgehaltene. Beim Gehen blieben die kleinen Blöcke bei 4 bis
+6 MB; es wuchsen die Seitenläufe in Gebrauch, 110 → 700 MB, und zwar zu gleichen Zahlen in den Größen 1 MB, 256 KB, 64 KB, 16 KB: ganze
+Mip-Ketten von Texturen zu 1024². Es war also weder die Allokation noch der Streamer, sondern lebende Daten: `CellScene` (game_render3d)
+las für jedes nahe Stück, das kam, die Dateien aller Texturen, die es nennt, auch die, die ein anderes Stück schon hochgeladen hatte. Eine
+solche Datei ging nie hoch (die Textur war ja oben) und wurde darum mit `set_free_uploaded` nie losgelassen, erst wenn kein Stück die Textur
+mehr nannte. Nach 90 s Gehen hielten die nahen Stücke 271 solcher Dateien, 380 MB. Jetzt liest ein Stück keine Datei einer Textur, die oben
+ist, und was doch kam, geht im nächsten Takt. Der Test: render3dtest `cellfree` geht sechsmal hin und her über seine Zellen (64 Stücke kommen
+einzeln): keine Datei bleibt gehalten, der Heap wächst von der zweiten zur sechsten Runde um 0 Byte (vor der Behebung hätte er die
+Dateien gezählt).
+
+| Stadt (`--bench --bench-teil stadt`, mit Leben) | L1 (vorher) | jetzt |
+| --- | ---: | ---: |
+| eigener Heap (Seiten mit Lesen/Schreiben), Stehen | 245 | 249 |
+| … Gehen 90 s: Median / höchstens | 768 / 862 | **285 / 366** |
+| … Fahren 93 s: Median / höchstens | 818 / 943 | **309 / 433** |
+| davon rt's Heap beim Gehen (vom System) | 154 → 722, kommt nicht zurück | 154 → 221, schwankt mit den Stücken |
+| private Bytes Stehen / Gehen / Fahren, höchstens | 2 578 / 2 978 / 3 045 | **2 325 / 2 474 / 2 492** |
+| Grafikkarte (Windows), höchstens | 1 948 / 2 007 / 2 024 | 2 022 / 2 095 / 2 050 |
+
+**Das Ziel 1,5 GB privat erreicht die Stadt damit nicht**: Der Heap ist jetzt klein (0,25 bis 0,43 GB), aber die Grafikkarte hält 2,0 GB
+(973 MB Texturen der Stücke, 450 bis 570 MB Netze, rund 450 MB Ziele und Schatten), und Windows rechnet sie den privaten Bytes zu (oben,
+„Wie Windows zählt"). Dahin käme die Stadt nur mit R6 (ihre Texturen nach Entfernung), das ich nicht mehr begonnen habe.
+
+**R1, Munster schlank, die Wracks bleiben.** Munster lädt die Werkstatt, das Auto und die Werkbank der Stadt nicht mehr (sie standen 30 km
+weit unter seinem Boden, `Spiel::munster_orte`) und reserviert keinen Netzplatz der Stadt. Wenn alles oben ist, schneidet der neue
+`Renderer::trim()` Textur-Arrays und Netz-Pools auf das, was sie halten, und ein Achtel mehr (für Krater im Spiel): 304 MB. Die Wracks
+nennen die Werkstoffe ihres Fahrzeugs; der `Vorrat` teilt sie nach Namen, und wo zwei Namen dieselbe Datei nehmen, jetzt auch nach der
+Datei (in Munster heute: 0 solche, es wurde also nichts doppelt hochgeladen).
+
+**R3, Budget und Staging.** `Device::memory_budget()` (neu, additiv) sagt, was das System der Karte gerade lässt und was der Prozess davon
+nutzt: Vulkan mit `VK_EXT_memory_budget` (unter Windows dieselben Zahlen wie DXGI), Metal unter macOS, sonst `None` (Browser, iOS). Auf
+diesem Rechner schwankte es während einer Messung zwischen 7,8 und 2,9 GB, je nachdem, was die anderen Agenten hielten. Das Staging von
+Vulkan schickt die Uploads ab, sobald mehr als 64 MB auf die nächste Übergabe warten: Statt alle Texturen und Netze einer Welt zugleich in
+Upload-Puffern zu halten, wartet es in Schritten. Ein echter Ring, durch den auch große Texturen in Stücken gehen, ist es nicht; wie viel
+davon die Spitze beim Laden von Munster (unten) ausmacht und wie viel R1 und R2, habe ich nicht getrennt gemessen. Metal ist unverändert (hier nicht prüfbar).
+
+**R4, Texturen behalten ihre Nummer.** `Renderer::replace_texture_levels(id, levels)` (neu, additiv) gibt einer Textur andere Stufen, auch
+eine andere Größe in einem anderen Array; die Nummer bleibt, ihr alter Platz wird frei, und render3d schreibt die Texturwörter der
+Werkstoffe, die sie nennen, selbst neu. Der Prototyp musste dafür eine neue Textur anlegen und alle Werkstoffe durchsehen. Feste Pools je
+Klasse nach einem Budget habe ich nicht gebaut: die Arrays wachsen weiter durch Verdoppeln (Folge unten).
+
+**R2, Texturen der Fahrzeuge in der Größe, die man sieht: gebaut, aber aus (`--mip-strom`).** Der Mip-Strom aus L1, vorsichtiger als
+der Prototyp: eine Stufe feiner, als der Bildschirm braucht; der Wunsch gilt auch für die Lage in einer Sekunde (der Weg des Auges und jedes
+Fahrzeugs seit dem letzten Bild, ein Schritt über 25 m gilt als Schnitt); die Wracks wünschen mit ihrem Fahrzeug (sie erscheinen sofort);
+liegende Brücken und fliegende Raketen wünschen an ihrem Ort; 128 Texel bleiben immer. Neue Größen gehen über `replace_texture_levels`. Ein
+Lauf, der nur ab und zu zeichnet (Bilder, Tests), liest und lädt in dem Bild, das wünscht: Seine Bilder zeigen, was die Wünsche verlangen,
+nicht, wie schnell es kam (das zeigen die Streifen).
+
+| Munster (`--speicher --uebungsplatz`) | vorher | R1 + R3 + R4, mit R2 (`--mip-strom`) |
+| --- | ---: | ---: |
+| Grafikkarte (lib/gpu, alle Blöcke) | 2 746 | **1 602** (nach Wegen: 1 757 bis 1 773) |
+| Textur-Arrays / davon Fahrzeuge | 1 120 / 636 | 190 / 27 (nach Wegen: 353 / 57) |
+| Netze in ihrem Platz | 869 in 1 167 | 859 in 966 |
+| private Bytes, an allen Orten und im Gefecht | 3 234 bis 3 255 | **2 089 bis 2 142** (nach Wegen bis 2 410) |
+| eigener Heap (rt) | 416 bis 444 (L1) | 334 |
+| Spitze beim Laden: private Bytes | 3 797 | 2 356 |
+| für die CPU sichtbarer Grafikspeicher (Staging) nach dem Laden | 45 | 28 |
+| geladen in (unter Last) | 5,6 s | 4,5 s |
+
+**Ohne R2, so wie es jetzt ausgeliefert wird**: die Grafikkarte 2 746 → **2 275 MB** (Arrays 1 120 → 868 MB, 527 MB schnitt der Zuschnitt
+ab), private Bytes 3 236 → **2 850 bis 2 870 MB**, geladen in 6,3 statt 5,6 s (unter Last, ein Lauf; nicht sicher langsamer). Die
+Spitze beim Laden bleibt bei 3,8 GB: Der Zuschnitt hält einen Augenblick altes und neues Array (eine Folge davon, ohne Summen aus dem
+Backen erst nachher zu schneiden). `modeltool --checksum` unverändert. Munster kommt mit R2 auf 2,1 GB privat, nicht auf 1,5 GB: Den Rest halten die Netze (859 MB, drei Viertel davon die Wracks, die bleiben) und
+die Ziele. Was ginge: Ecken zu 16 statt 32 Byte (Agent „netz", Format) oder feste Pools mit Budget (R4 zu Ende), damit die Arrays beim
+Nachladen nicht verdoppeln (190 → 353 MB nach den Wegen).
+
+**Der Beweis für R2: Streifen** (`game2 --speicher --uebungsplatz --fahrt DIR`, mit und ohne `--ohne-mip-strom`, jedes 15. Bild in halber
+Auflösung, `apps/game2/tools/mipvergleich.py`): Gehen (80 Bilder), Fahren (80), Fliegen (neu: aus 700 m mit 60 m/s, 80 → 20 m hoch, 44
+Bilder) und der Sprung (61 Bilder ab dem Sprung): **in keinem Bild ein Pixel um mehr als 8 anders** (höchstens 0,000 %, PSNR mindestens
+63 dB). Nach dem Sprung aus 781 m auf 7,3 m vor einen Kampfpanzer hat der Strom im vierten Bild alles da (16 Texturen größer, +2 MB); schon
+das zweite Bild nach dem Sprung ist ohne Unterschied über 8. Bögen: `JFLib-wip-archiv\l2-speicher\mip`.
+
+**Warum R2 trotzdem aus ist: die Standbilder.** `game2 --munster-bilder` (270 Bilder; ein Lauf, der nur ab und zu zeichnet, lädt die
+gewünschten Stufen im selben Bild, es fehlt also nichts, was gewünscht war) gegen das Grundprogramm: mit R2 **127 Byte für Byte gleich,
+143 anders**, fast alle an wenigen hundert bis 11 000 Pixeln um 1 bis 8 Stufen, an einzelnen Pixeln bis 21 (`schlacht_luft_5`,
+`fahr_tiger_heck`, `jet_waffen_flugkoerper`). Das Rauschen des Grundprogramms ist hier null: 15 Bilder dieser Art (Hof, Heliport, Ka-52,
+Jet mit Waffen und als Wrack, Vorfeld) zweimal mit dem alten Programm: 15 von 15 Byte für Byte gleich; mit dem neuen ohne R2 ebenso 15 von
+15; mit R2 6 von 15, mit zwei Stufen feiner statt einer immer noch 6 von 15. Was anders ist, ist also nicht nur die Stufe; vermutlich
+Texturen, die an anderer Stelle gezeichnet werden als ihr Fahrzeug steht (Waffen unter dem Flügel, Teile am Boden des Vorfelds), oder
+Werkstoffe, deren UV-Dichte an einzelnen Dreiecken weit über dem Mittel liegt. Nach der Entscheidung des Nutzers (nichts sichtbar ändern,
+sonst innerhalb des Rauschens) bleibt R2 darum aus, bis das geklärt ist. Sichtbar ist es nicht (Bögen der Streifen oben), aber messbar.
+
+**Ausgeliefert (R2 aus)**: R1, R3, R4 ändern kein Bild: die 15 Bilder oben Byte für Byte gleich mit dem alten Programm, die Stadt
+(`--ansichten`, 32 Bilder) im Vergleich der zweiten Läufe 30 von 32 Byte für Byte gleich (die alte Stadt gegen sich selbst: erster gegen
+zweiten Lauf 18 von 32; ein zweiter Lauf des neuen Programms kam um rund 10 % heller heraus, an allen Pixeln, wie ein anderer Stand der
+Belichtung: das Grundprogramm hat diese Streuung auch, sie ist nicht untersucht). `game2 --sums` unverändert (`nachbau=f20f4499a36535d3`,
+`leute=e09b31bf9af18002`, `welt=c403816dac1bf0a1`, `werkbank=7ebf31e3e8d20e67`).
+
+**Nicht gemacht**: R2 an (s. o.), R6 (die Stadt), feste Pools je Klasse mit Budget, der Upload-Ring in Stücken für Metal. Die Figur in Munster lädt für die
+vier Uniform-Werkstoffe ihre Texturen ein zweites Mal hoch (`material_getoent`), in der Stadt für jede Weste; das kostet wenige MB.
+
 ## Im Bild
 
 (Agent „zeichnen“, Zweig `claude/l1-zeichnen`; Bilder und Messdateien in `C:\Users\jakob\Documents\JFLib-wip-archiv\l1-zeichnen\`.)
@@ -1119,3 +1380,155 @@ Stadt beim Gehen bei rund 5 ms (geschätzt aus den Teilen oben, nicht gemessen).
   anderswo herkommen?
 - **Frage 3**: Cluster (Z6) jetzt als eigene Welle zusammen mit dem Format von „platte“, oder erst, wenn Spiel 3 beginnt? Für Spiel 2 bringen
   Z2 bis Z5 mehr.
+
+### Umsetzung L2: Bild
+
+Agent „bild" der Welle L2, Zweig `claude/l2-bild` (Basis `54eb38063`), die Stücke Z1, Z7, Z3 und Z8; Z5 ist nicht gebaut (unten, warum,
+und eine Frage). Die Vorgabe des Nutzers: Nichts davon darf das Bild sichtbar ändern. Z7 und Z8 ändern kein Pixel; Z3 lässt dort, wo sich
+zwei Impostoren in genau derselben Tiefe kreuzen, einzelne Pixel um wenige Stufen anders (unten, mit der genauen Variante und einer Frage).
+Messdaten und Bilder: `Documents\JFLib-wip-archiv\l2-bild`.
+
+**Gemessen wie.** RTX 2070 SUPER, 1920 × 1080, Release, offscreen; Munster mit `game2 --munster-bilder DIR --nur zeichnen` (je Ort 30
+Bilder zum Aufwärmen, 180 gemessen), die Stadt mit `game2 --bench --bench-teil stadt --bench-detail --nur stehen,gehen`. Altes und neues
+Programm abwechselnd, zwei Runden. **Die Karte war nicht frei**: Die Agenten „netz" und „speicher" ließen zur selben Zeit ihre Bilder und
+Messungen laufen (`nvidia-smi` vor und nach den Läufen 24 bis 99 %). Die Summen je Bild schwanken darum um bis zu das Doppelte; verlässlich
+sind die Teile, die sich ändern, gegen dieselben Teile im selben Lauf (die Last trifft beide gleich), und die ruhigere zweite Runde.
+
+**Z1, das Messwerkzeug.** `Scene::set_pass_detail` bleibt, wie es ist. Neu: `Scene::set_cpu_clock(Some(uhr))` und `cpu_parts()` teilen
+die Zeit der CPU in `prepare` nach Teilen auf (warten, listen, haut, fern, hoch, licht, zeit, sichten, gelaende, pflanzen; render3d hat
+keine Uhr, die App gibt ihre). Das Spiel misst das Warten auf die GPU vor `prepare` jetzt getrennt (`Scene::wait_slot` zuerst): In L1
+stand es mit in „render3d prepare" (3,8 / 12,2 ms im Median / 95. Perzentil unter der Last der Builds); ohne Last und ohne das Warten
+sind es in der Stadt 0,7 / 0,9 ms. **Überzeichnen zählen: nicht gebaut.** `lib/gpu` kennt nur Zeitstempel; ein Zähler der
+Fragment-Shader wäre eine neue Art Abfrage (Vulkans Pipeline-Statistik) in drei Backends, die Metal und der Browser so nicht haben, oder
+eine Variante jedes Fragment-Shaders mit einem Zähler je Pixel. Beides ist mehr als „ohne viel"; für Z3 reichten die Zeiten.
+
+Die Grundlage (altes Programm, zweite Runde, GPU in ms, Median; Stadt beim Gehen unter starker fremder Last):
+
+| Teil | Stadt stehen | Stadt gehen | Heide am Boden | Heide weit | Hof | Hof unten | aus der Luft | Gefecht 73 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GPU je Bild, Median | 5,29 | 9,30 | 7,87 | 6,15 | 4,66 | 4,27 | 3,87 | 7,33 |
+| Schatten: Instanzen | 0,80 | 1,61 | 0,15 | 0,19 | 0,33 | 0,34 | 0,14 | 0,17 |
+| Schatten: Pflanzen, Gelände, Impostoren | – | – | 1,00 | 0,61 | 0,30 | 0,37 | 0,06 | 0,82 |
+| Erster Durchgang: Instanzen | 2,14 | 3,55 | 0,25 | 0,39 | 0,58 | 0,71 | 0,20 | 0,32 |
+| Erster Durchgang: Impostoren | – | – | **0,86** | **0,82** | **0,92** | 0,55 | **0,84** | **0,91** |
+| Erster Durchgang: Gelände | – | – | 0,60 | 0,70 | 0,35 | 0,06 | 0,57 | 0,86 |
+| Pflanzen zeichnen | – | – | 2,71 | 1,25 | 0,07 | 0,04 | 0,04 | 1,62 |
+| Verdeckung, Zusammensetzen mit Luft | 0,80 | 0,89 | 0,87 | 0,78 | 0,78 | 0,82 | 0,69 | 0,79 |
+| Rauchschicht | **0,17** | **0,19** | **0,17** | **0,18** | **0,17** | **0,19** | **0,18** | **0,24** |
+| Zeitliche Glättung | 0,40 | 0,42 | 0,38 | 0,37 | 0,35 | 0,40 | 0,36 | 0,49 |
+| Belichtung, Bloom, letzter Durchgang | 0,29 | 0,28 | 0,36 | 0,34 | 0,29 | 0,28 | 0,27 | 0,34 |
+| Kaskaden 1 / 2 / 3: Dreiecke (Tausend) | 72 / 369 / 1 653 | 299 / 546 / 1 293 | 52 / 61 / 66 | 54 / 65 / 70 | 60 / 229 / 967 | 84 / 328 / 882 | 53 / 53 / 53 | 74 / 177 / 177 |
+
+**Z7, Rauch nur mit Rauch im Bild.** Die Rauchschicht lief, sobald irgendwo eine Wolke lebte (Fahrzeuge, Schornsteine), mit Sortieren,
+Abständen, Schicht über dem Bild und Bewegung, 0,17 bis 0,19 ms, auch wenn keine im Bild war. Jetzt schreibt `cs_smoke` selbst, ob es
+etwas in die Liste gelegt hat (`smoke.wgsl` `after`, von den Kopien des Bildes auf null gesetzt): Das Sortieren läuft als indirekter
+Dispatch, Abstände, Schicht und Bewegung als `draw_indirect`, ohne Wolke im Bild mit null Gruppen und null Ecken. Vorher taten sie in
+diesem Fall auch nichts Sichtbares (die Schicht bleibt leer, `fs_over` und `fs_moved` verwerfen jedes Pixel), also bleibt das Bild Byte
+für Byte gleich. **Heide, Hof, Luft: Rauch 0,17 → 0,03 ms, die zeitliche Glättung 0,04 ms weniger.** Wo Rauch im Bild ist (Hof unten,
+Gefecht, die Schornsteine der Stadt in jeder gemessenen Ansicht), ändert sich nichts. Das Zusammenlegen von Belichtung, Bloom und letztem
+Durchgang ist nicht gemacht: Zusammen kosten sie 0,3 ms, gleich wären nur Anteile des Lesens (Histogramm und erste Stufe des Bloom lesen
+dasselbe Bild), mit dem Risiko, das Histogramm anders zu runden; das lohnte die 0,03 bis 0,05 ms nicht.
+
+**Z3, Baum-Stellvertreter einmal je Pixel beleuchtet.** Im Bild von Stil 1 (`look.wgsl`) zeichnen die Impostoren jetzt zwei Durchgänge:
+erst nur ihre Deckung in die Tiefe (`fs_look_impostor_cover`: die vier Bilder des Atlas, ihr Alpha, das Muster der Überblendung; keine
+Normalen, kein Licht, keine Farbe), dann denselben Fragment-Shader wie vorher mit Tiefe *gleich* und ohne Tiefe zu schreiben. Der frühe
+Tiefentest lässt so nur das vorderste Pixel jedes Baums schattieren; vorher wurde jeder Baum, der beim Zeichnen gerade vorn lag, mit
+weichen Schatten und Himmelslicht schattiert und vom nächsten überdeckt. Die Deckung im ersten Durchgang ist dieselbe Rechnung wie das
+`discard` im zweiten (derselbe Code, dieselben Ableitungen), der zweite behält seinen Shader. **Impostoren 0,82 bis 0,92 → 0,31 bis 0,39
+ms an allen Orten mit Wald** (Hof unten 0,55 → 0,21). Die Pipelines entstehen mit dem Bild von Stil 1 (`look.rs` `Pipes::impostor_cover`,
+`impostor_lit`); der Weg ohne Stil 1 (`imp_draw`) bleibt, wie er war.
+
+**Eine Abweichung bleibt, an einzelnen Pixeln**: Wo sich zwei Impostoren genau in derselben Tiefe kreuzen (ihre Vierecke schneiden sich, an
+einer Handvoll Pixeln je Bild), behielt der eine Durchgang den ersten gezeichneten, der Test *gleich* lässt den letzten durch. Das macht in
+43 der 270 Bilder von Munster 1 bis 219 Pixel um höchstens 9 von 255 anders, wo die beiden Läufe des alten Programms gleich sind (Bilder
+mit Bäumen hinter Fahrzeugen, Hubschraubern, dem Jet). Sehen kann man das nicht, Byte für Byte ist es nicht. Ausprobiert, um es genau zu
+machen: die Deckung eine Stufe von `f32` weiter hinten schreiben (`frag_depth`) und den beleuchteten Durchgang mit *größer* und
+Tiefe-Schreiben zeichnen, dann kommt wie früher nur das erste Fragment durch. Das Bild war damit bis auf das Rauschen des alten
+Programms gleich (die 45 Bilder des Jets: 42 Byte für Byte gleich mit dem alten Programm statt 26, zwei Läufe des alten: 43), **aber der Gewinn war weg** (Impostoren 0,97 statt 0,35 ms): Ein Shader mit
+`discard`, der Tiefe schreibt, bekommt auf NVIDIA keinen frühen Tiefentest. Genau und schnell wäre eine Variante des beleuchteten Shaders
+ohne `discard` (eine Konstante der Pipeline; die Deckung entscheidet dann allein der erste Durchgang): nicht mehr gebaut, Frage unten.
+
+**Was es zusammen bringt** (GPU je Bild, Median, zweite Runde; das 95. Perzentil hing an der fremden Last und ist nicht zuzuordnen):
+
+| Ort | GPU vorher | nachher | Impostoren vorher → nachher | Rauch vorher → nachher |
+| --- | ---: | ---: | ---: | ---: |
+| Heide am Boden | 7,87 | **7,14** (−0,73) | 0,85 → 0,35 | 0,17 → 0,03 |
+| Heide weit | 6,15 | **5,48** (−0,67) | 0,82 → 0,33 | 0,18 → 0,03 |
+| Hof | 4,66 | **3,87** (−0,79) | 0,92 → 0,34 | 0,17 → 0,03 |
+| Hof unten | 4,27 | **3,93** (−0,34) | 0,55 → 0,21 | 0,18 → 0,19 (Rauch im Bild) |
+| aus der Luft | 3,87 | **3,19** (−0,68) | 0,84 → 0,39 | 0,18 → 0,03 |
+| Gefecht nach 73 s | 7,33 | **6,80** (−0,53) | 0,91 → 0,33 | 0,24 → 0,24 (Rauch im Bild) |
+| Gefecht nach 109 s | 6,51 | **5,87** (−0,64) | 0,92 → 0,31 | 0,24 → 0,24 (Rauch im Bild) |
+| Stadt stehen, gehen | | unverändert | – | 0,17, 0,19 (Rauch im Bild) |
+
+Die erste Runde, unter mehr fremder Last, zeigt dieselben Teile (Impostoren 0,85 → 0,35 auf der Heide, 2,4 bis 2,6 → 0,33 im Gefecht unter
+Last), die Summen aber um bis zu 5 ms verrauscht.
+
+Die Heide am Boden ist um 0,73 ms im Median schneller (verlangt: 0,5 ms). **Die Stadt ändert sich nicht**: Sie hat keine Impostoren, und ihr
+Rauch (Schornsteine, Staub der Wagen, Brunnen) ist in jeder gemessenen Ansicht im Bild. Die verlangten 0,7 ms beim Gehen bringen die
+Stücke hier nicht; sie lägen in den Kaskaden (Z5, unten).
+
+**Z8, die Vorbereitung auf der CPU.** In L1 standen für die Stadt mit Leben 3,8 / 12,2 ms; darin waren das Warten auf die GPU und die Last
+der Builds. Ohne beides kostet `prepare` selbst in der Stadt 0,7 / 0,9 ms (Stehen am Markt, die Kamera dreht sich; das Warten davor 0,1 /
+0,12 ms), auf der Heide 0,6 / 0,7 ms, im Gefecht 2,1 / 2,5 ms. In der Stadt teilt es sich so auf (Median / 95. Perzentil, unter etwas
+Last): haut 0,52 / 0,68, zeit 0,43 / 0,56, hoch 0,08 / 0,13, listen 0,03 / 0,05, der Rest je unter 0,02 ms. Fast alles ist „haut" (die Kugeln der Figuren aus ihren Gelenken, je Figur und Bild) und „zeit" (was sich für die
+zeitliche Glättung bewegt hat). Beide rechnen weiter genau dasselbe, nur ohne die Speicheranforderungen je Figur und Bild:
+`posed_sphere` hält bis zu 64 Kugeln auf dem Stapel statt in einem neuen `Vec`, `prepare_temporal` merkt sich die Figuren des letzten
+Bildes in einem wiederverwendeten Bitfeld statt in einem neuen `BTreeSet` und behält seine Puffer. Danach: **zeit 0,43 / 0,56 → 0,04 / 0,05
+ms** (am Markt still) bis 0,25 / 0,41 ms (beim Drehen, unter Last); haut bleibt bei 0,5 ms: Das ist die Rechnung in `f64` über die
+Kugeln jedes Gelenks jeder Figur in jedem Bild, und sie in `f32` oder seltener zu rechnen änderte die Kugeln der Sichtbarkeit und der
+Detailstufen. Das 95. Perzentil der Stadt ist damit nicht „deutlich" kürzer als heute gleich gemessen (0,9 ms); es war nie 12 ms.
+
+**Z5, Schatten mit Gedächtnis: nicht gebaut, weil es nicht genau ginge.** Die Idee war, je Kaskade die Tiefe des Ruhenden zu behalten
+und nur das Bewegte darüber zu zeichnen, mit derselben Tiefe wie heute. Für eine Kamera, die sich bewegt oder dreht, gibt es diese
+Tiefe aber nicht ohne neu zu zeichnen:
+
+- Der Mittelpunkt einer Kaskade liegt auf der Blickachse (die ferne der Stadt 60 m voraus, 147 m breit, 7 cm je Texel); dreht sich die
+  Kamera um 0,1°, wandert sie um ein Texel. Beim Gehen wandert sie fast jedes Bild, beim „Stehen" der Messung auch (die Kamera dreht sich
+  einmal in 10 s).
+- Ihre Tiefe läuft mit der Kamera entlang der Sonne mit (nicht auf Texel gerastert); jede Bewegung mit einem Anteil zur Sonne verschiebt
+  alle Tiefenwerte.
+- Die Detailstufe jedes Werfers wählt die Kamera nach ihrem Abstand (`cull.wgsl` `pick`, auch in den Kaskaden), ebenso der Test der
+  Werfer (`set_shadow_casters`).
+
+Eine gespeicherte Tiefe, um ganze Texel verschoben und um den Tiefenversatz korrigiert, ist darum nicht dieselbe wie eine neu gezeichnete:
+Die Ecken liegen nach der Rundung in `f32` um bis zu etwa 1e-4 Texel anders (eine Kante trifft dann gelegentlich eine Texelmitte anders),
+die Tiefen um eine Rundung, und Werfer mit Detailstufen behielten die Stufe von damals, bis ihr Stück neu gezeichnet wird. Sehen würde man
+das nicht, aber Byte für Byte gleich wäre es nicht, und das alte Programm ist in der Stadt Byte für Byte reproduzierbar (es gibt dort
+kein Rauschen, in dem es verschwände). Genau gleich wäre nur ein Speicher, der gilt, solange die Kamera völlig stillsteht; den gibt es in
+keiner Messung und im Spiel kaum, darum habe ich ihn nicht gebaut. Auch der zweite Gedanke, Werfer aus der fernen Kaskade wegzulassen,
+deren Schatten nur in den nahen Kaskaden liegen kann, ist nicht einfach genau: Empfänger hinter der Kugel einer nahen Kaskade (bei
+tiefer Sonne entlang ihres Strahls) nehmen die ferne Kaskade, und ob es dort sichtbare gibt, sagt nur der Sichtkegel.
+
+**Frage an den Nutzer**: Darf der Schatten des Ruhenden aus einem gespeicherten, verschobenen Bild kommen, wenn er sich vom neu
+gezeichneten nur um Rundungen unterscheidet (Kanten um Bruchteile eines Tausendstels Texel, einzelne Pixel um 1 bis 2 von 255, nie ein
+Schatten später als die Bewegung)? Dann ist Z5 als eigenes Stück machbar (geschätzt 12 bis 16 h, Stadt beim Gehen nach L1 0,5 bis 0,8 ms).
+Wenn nicht, bleiben für die Kaskaden der Stadt nur Cluster (Z6, L3).
+
+**Der Beweis, dass sich das Bild nicht ändert.**
+
+- **Munster**, `game2 --munster-bilder` (alle 270 Bilder; für die Vergleiche ohne die Messblöcke `zeichnen` und `kosten`, die nach den
+  Bildern kommen: `--nur 0,1,anhaenger,arbeit,bruecke,fahr,heli,jet,krater,luft,schlacht`). Zwei Läufe des alten Programms: 241 Byte für
+  Byte gleich, 29 an 1 bis 19 Pixeln um bis zu 17 Stufen anders (das Rauschen des Renderers, wie in „Platte, Teil 1"). Das neue gegen das
+  alte: **207 bzw. 209 Byte für Byte gleich**, die übrigen an 1 bis 219 von 2 073 600 Pixeln um höchstens 9 Stufen (ein einziges Pixel über
+  8); 43 davon sind die Kreuzungen gleich tiefer Impostoren (Z3, oben), der Rest das Rauschen. Mit der genauen Variante von Z3 (sonst
+  derselbe Code: Rauch und CPU wie hier) waren 246 Bilder mit jedem der beiden alten Läufe gleich, also mehr als zwei Läufe des alten
+  untereinander: Z7 und Z8 ändern kein Pixel. (`fahr_t_90m` gibt es zweimal, der zweite Panzer überschreibt das Bild des ersten; wer
+  während eines Laufs vergleicht, sieht kurz einen ganz anderen Panzer.)
+- **Die Stadt**, `game2 --ansichten` (16 Orte, morgens und abends): zieht keine Impostoren, ihr Rauch ist im Bild; von den Stücken hier
+  berührt sie nur Z8, das dieselben Werte rechnet. Ihre Bilder rauschten diesmal unter der Last der anderen Agenten: Lauf 2 und 3 des alten
+  Programms waren gleich, Lauf 4 und 5 wichen davon und voneinander in 26 der 32 Ansichten ab (die Helligkeit der Belichtung, einige
+  Stufen), jeder erste Lauf eines Programms überall. Der erste Lauf des neuen war mit Lauf 2 und 3 des alten in **30 von 32 Ansichten Byte
+  für Byte gleich** (die beiden übrigen: `hohe_strasse` an einzelnen Pixeln), spätere wichen ab wie die späteren des alten.
+- `game2 --sums` (Stadt): `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `welt=c403816dac1bf0a1`, `werkbank=7ebf31e3e8d20e67`
+  mit altem und neuem Programm. render3dtest unter Windows alle 68 Skripte grün (darin `shaders`: die eingebetteten SPIR-V sind, was `wgsl::compile` macht, und die
+  Referenzbilder), unter Linux (WSL) ebenso 68 von 68; `game2 --check` 6 608 578 Prüfungen, `--test munster,panzer,jet` 12 814 Prüfungen
+  bestanden (Windows), die zehn Testskripte von game2 grün unter Windows und Linux (darin `check.uis`; `--test munster,panzer,jet` lief
+  unter Linux nicht mehr); `cargo check -p jflib` für die vier Ziele mit und ohne `std`, `build_rs.py check` und `gendoc --check` grün.
+
+**Geänderte gemeinsame Dateien**: `render3d/lib.rs` (`sort_steps`, eine Konstante), `scene.rs` (`set_cpu_clock`, `cpu_parts`, die
+Marken in `prepare`, `posed_slots` entfernt), `szene.rs` (das Warten vor `prepare` getrennt, die Teile in `Stats`), docs/API.md.
+
+**Werkzeuge**: `game2 --bench ... --bench-detail` und `--munster-bilder DIR --nur zeichnen` drucken jetzt auch „render3d prepare nach
+Teilen" und das Warten auf die GPU. Im Archiv: `vergleich.py` (zwei Ordner von PNG Byte für Byte und Pixel für Pixel), `auswerten.py`
+(die Berichte der Messläufe als Tabelle), die Logs der Läufe.

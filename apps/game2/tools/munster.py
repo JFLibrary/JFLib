@@ -3,15 +3,16 @@ build/game2-munster and links that beside the program (build/win/game2-munster),
 it the start menu has no training area.  The town's world (tools/welt.py) knows nothing of it.
 
     python apps/game2/tools/munster.py [NAME ..] [--aus build/game2-munster] [--tex 1024] [--modeltool build/release/win/modeltool.exe]
-    [--spiel build/release/win/game2.exe] [--neu] [--nur-kleiner] [--link] [--skripte [NAME ..] [--welt build/game2-stadt]]
+    [--spiel build/release/win/game2.exe] [--neu] [--nur-kleiner] [--netze] [--link] [--skripte [NAME ..] [--welt build/game2-stadt]]
 
 Each model: its glTF (modeltool) and its pictures as textures that go onto the GPU as they are, in AUS/NAME (tex=N on a model's line: its own size).  NAME: the beginning of the
 names in modelle_munster.txt (none: all of them; --neu: those that are not baked yet).  A vehicle is then made small and quick to read: the
-game works its groups and their levels out once (game2 --modell-fertig -> fertig.bin), of the glTF only the materials stay, and the textures
+game works its groups and their levels out once (game2 --modell-fertig -> fertig.cell: (L2) version 3 of the cell file, a tenth of the
+fertig.bin of bakes before), of the glTF only the materials stay, and the textures
 lose the sizes the game does not take (--nur-kleiner: only this, for models that are there).  A tree of the heath gets its far pictures worked
 out (fern.bin).  (L2) Last, every texture goes once by its content into AUS/texturen, cut to the size the game takes and packed with
 Zstandard, the glTF files lose the pictures they carried besides (tools/teilen.py, modeltool --bilder-teilen).  All of it takes about an
-hour; --link: only the link.
+hour; --link: only the link.  (L2) --netze: only the vehicles' fertig.bin of a bake from before made into fertig.cell (a minute).
 
 --skripte: the window scripts of tests/munster against what is baked (they need it and a baked town or quarter, so the suite does not run them).
 """
@@ -41,7 +42,7 @@ def glb(p):
 def kleiner(ziel):
     """of a vehicle's model what the game reads"""
     j = glb(ziel / "model.glb")
-    if "meshes" not in j or not (ziel / "fertig.bin").exists():
+    if "meshes" not in j or not ((ziel / "fertig.cell").exists() or (ziel / "fertig.bin").exists()):
         return
     # ((L2) the textures lose the sizes the game does not take with all the others' at the end: teilen.py)
     neu = {k: j[k] for k in ("asset", "materials", "textures", "samplers", "extensionsUsed") if k in j}
@@ -85,12 +86,35 @@ def skripte(nur, aus, spiel):
     return schlecht
 
 
+def netze(zeilen, nur, aus, spiel, namen):
+    """(L2) the vehicles' fertig.bin of a bake from before made into fertig.cell (game2 --modell-fertig reads the fertig.bin when
+    the glTF has no meshes any more)"""
+    vorher = nachher = 0
+    for zeile in zeilen:
+        w = zeile.split()
+        if len(w) < 2 or w[0].startswith("#") or nur and not w[0].startswith(tuple(nur)):
+            continue
+        ziel = aus / w[0]
+        alt = ziel / "fertig.bin"
+        if f"{w[0].removesuffix('_wrack1').removesuffix('_wrack2')}_wrack1" not in namen or not alt.exists():
+            continue
+        vorher += alt.stat().st_size
+        r = subprocess.run([spiel, "--modell-fertig", w[0], "--munster", aus], check=True, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        for z in r.stdout.splitlines():
+            if "nicht in der vollen Stufe" in z:
+                print(" ", z)
+        alt.unlink()
+        nachher += (ziel / "fertig.cell").stat().st_size
+        print(f"{w[0]}: {(ziel / 'fertig.cell').stat().st_size / 1e6:.1f} MB", flush=True)
+    print(f"fertig.bin {vorher / 1e6:.1f} MB -> fertig.cell {nachher / 1e6:.1f} MB", flush=True)
+
+
 def main():
     aus = ROOT / arg("--aus", "build/game2-munster")
     tex = arg("--tex", "1024")
     exe = ROOT / arg("--modeltool", "build/release/win/modeltool.exe")
     spiel = ROOT / arg("--spiel", "build/release/win/game2.exe")
-    schalter = ("--neu", "--nur-kleiner", "--link", "--skripte")
+    schalter = ("--neu", "--nur-kleiner", "--netze", "--link", "--skripte")
     nur = [a for k, a in enumerate(sys.argv[1:]) if not a.startswith("--") and not (sys.argv[k].startswith("--") and sys.argv[k] not in schalter)]
     if "--skripte" in sys.argv:
         raise SystemExit(skripte(nur, aus, spiel))
@@ -101,6 +125,8 @@ def main():
     namen = {z.split()[0] for z in zeilen if len(z.split()) > 1}
     # (the ground first: game2 --modell-fertig finds the training area by it, and a bake into an empty folder stopped at the first vehicle)
     zeilen.sort(key=lambda z: not z.startswith("munster_boden "))
+    if "--netze" in sys.argv:
+        return netze(zeilen, nur, aus, spiel, namen)
     for zeile in zeilen:
         w = zeile.split()
         if len(w) < 2 or w[0].startswith("#") or nur and not w[0].startswith(tuple(nur)):
@@ -122,6 +148,7 @@ def main():
                 shutil.copytree(d, ziel)
         if fahrzeug and "meshes" in glb(ziel / "model.glb"):
             subprocess.run([spiel, "--modell-fertig", name, "--munster", aus], check=True, stdout=subprocess.DEVNULL)
+            (ziel / "fertig.bin").unlink(missing_ok=True)
             kleiner(ziel)
         # (its far pictures from the glTF's own pictures: not once these are gone, teilen.py)
         if name.startswith(("munster_kiefer", "munster_birke", "munster_wacholder")) and not ((ziel / "fern.bin").exists() and "--nur-kleiner" in sys.argv):

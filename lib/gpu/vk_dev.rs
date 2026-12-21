@@ -164,6 +164,9 @@ pub(crate) struct State {
     /// its own that does not carry it; "the next submission" was too early)
     pending: Vec<(u64, u64, Garbage)>,
     ring: Ring,
+    /// (GAME2 L2) bytes staged for the open upload command buffer since it was begun (Queue::write_*: above STAGE_MOST the
+    /// uploads so far are submitted first)
+    staged: u64,
 }
 
 /// a chunk of the staging ring
@@ -174,6 +177,10 @@ const BIG_KEEP_RATIO: u64 = 8;
 const CHUNKS_FREE: usize = 2;
 /// an upload above half a chunk keeps its buffer this long after the last one (us)
 const BIG_KEEP_US: u64 = 1_000_000;
+/// (GAME2 L2) bytes staged for one submission at most before a write submits the uploads so far (Queue::spill): a world that
+/// puts 1.5 GB of textures and meshes up before its first frame held all of it in staging buffers at once (L1: 296 MB after
+/// loading game 2's training area, gone a second later); now what is staged waits for the GPU in steps of this size
+const STAGE_MOST: u64 = 64 << 20;
 
 pub(crate) struct Shared {
     pub inst: Arc<InstShared>,
@@ -194,6 +201,8 @@ pub(crate) struct Shared {
     /// images for a window go to VK_QUEUE_FAMILY_FOREIGN_EXT (vk_dmabuf.rs)
     #[cfg_attr(not(jfgui_glibc), allow(dead_code))]
     pub queue_foreign: bool,
+    /// (GAME2 L2) VK_EXT_memory_budget is enabled (Device::memory_budget)
+    pub memory_budget: bool,
     /// the first timestamp tick read on the device: Timestamps::read_ms counts from it
     pub ts_base: AtomicU64,
     /// vkResetQueryPool from the host (hostQueryReset enabled)
@@ -396,6 +405,11 @@ impl Adapter {
         if queue_foreign {
             names.push(b"VK_EXT_queue_family_foreign\0".as_ptr());
         }
+        // ((GAME2 L2) what the system lets the device use now: Device::memory_budget)
+        let memory_budget = self.exts.memory_budget;
+        if memory_budget {
+            names.push(b"VK_EXT_memory_budget\0".as_ptr());
+        }
         let prio = 1.0f32;
         let qi = vk::DeviceQueueCreateInfo {
             s_type: vk::STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
@@ -517,6 +531,7 @@ impl Adapter {
             ts_mask,
             swapchain,
             queue_foreign,
+            memory_budget,
             ts_base: AtomicU64::new(0),
             host_query_reset: v12 && e12[vk::F12_HOST_QUERY_RESET] != 0,
             maintenance4: v13 && e13[vk::F13_MAINTENANCE4] != 0,
@@ -537,6 +552,7 @@ impl Adapter {
                 in_flight: Vec::new(),
                 pending: Vec::new(),
                 ring: Ring::default(),
+                staged: 0,
             }),
         });
         let compute = sh.lane.as_ref().map(|_| ComputeQueue { sh: sh.clone() });
@@ -915,10 +931,12 @@ impl Shared {
             }
             st.up_gen += 1;
             st.upload = Some(Upload { slot, retired: Vec::new(), num: st.up_gen });
+            st.staged = 0;
         }
         if n == 0 {
             return Ok((0, 0, 0));
         }
+        st.staged += n;
         if n > CHUNK / 2 {
             // a buffer of its own: free once the next submission is done
             st.ring.big_at = plat::time_us();
@@ -1457,6 +1475,29 @@ impl Device {
     pub fn memory_reserved_host(&self) -> u64 {
         self.sh.st.lock().mem.reserved_host()
     }
+
+    /// (GAME2 L2) what the system lets the device use of its own memory now and what the process uses of it (VK_EXT_memory_budget,
+    /// summed over the device-local heaps; on Windows the same numbers as DXGI's QueryVideoMemoryInfo).  The budget changes
+    /// with what other programs hold: ask again every few frames.  None where the driver does not tell
+    pub fn memory_budget(&self) -> Option<crate::MemoryBudget> {
+        let get = self.sh.inst.f.get_physical_device_memory_properties2.filter(|_| self.sh.memory_budget)?;
+        let mut b: vk::PhysicalDeviceMemoryBudgetPropertiesEXT = vk::Zero::zero();
+        b.s_type = vk::STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT;
+        let mut p2: vk::PhysicalDeviceMemoryProperties2 = vk::Zero::zero();
+        p2.s_type = vk::STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2;
+        p2.p_next = &mut b as *mut _ as *mut c_void;
+        // SAFETY: a valid chain of two structures that live across the call.
+        unsafe { get(self.sh.pd, &mut p2) };
+        let m = &p2.memory_properties;
+        let mut out = crate::MemoryBudget::default();
+        for k in 0..(m.memory_heap_count as usize).min(16) {
+            if m.memory_heaps[k].flags & vk::MEMORY_HEAP_DEVICE_LOCAL_BIT != 0 {
+                out.budget += b.heap_budget[k];
+                out.usage += b.heap_usage[k];
+            }
+        }
+        (out.budget > 0).then_some(out)
+    }
 }
 
 impl Queue {
@@ -1485,6 +1526,15 @@ impl Queue {
         self.sh.submit(&[], Vec::new(), None, None).map(SubmitId)
     }
 
+    /// (GAME2 L2) more than STAGE_MOST staged since the last submission: the uploads so far go now (they run before what is
+    /// submitted later, as they would have with it), and their staging comes free once the GPU has copied them
+    fn spill(&self) -> Result<()> {
+        if self.sh.st.lock().staged > STAGE_MOST {
+            self.flush()?;
+        }
+        Ok(())
+    }
+
     /// write data into a buffer at offset before the next submission (staged)
     pub fn write_buffer<T: Pod>(&self, buf: &crate::Buffer, offset: u64, data: &[T]) -> Result<()> {
         let bytes = crate::bytes_of(data);
@@ -1495,6 +1545,7 @@ impl Queue {
         if n == 0 {
             return Ok(());
         }
+        self.spill()?;
         let sh = &self.sh;
         sh.check()?;
         let mut st = sh.st.lock();
@@ -1517,6 +1568,7 @@ impl Queue {
         let t = dst.texture;
         let copy = crate::vk_res::copy_region(dst, &layout, data.len() as u64)?;
         let need = copy.1;
+        self.spill()?;
         let sh = &self.sh;
         sh.check()?;
         let mut st = sh.st.lock();

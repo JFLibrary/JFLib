@@ -61,7 +61,10 @@ const Q5: u64 = 0x27D4_EB2F_1656_67C5;
 
 #[inline(always)]
 fn rd8(b: &[u8]) -> u64 {
-    u64::from_le_bytes([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]])
+    // ((L2, P5) one load: the eight bytes as an array, one check)
+    let mut w = [0u8; 8];
+    w.copy_from_slice(&b[..8]);
+    u64::from_le_bytes(w)
 }
 
 #[inline(always)]

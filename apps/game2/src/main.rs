@@ -16,7 +16,8 @@
 //   game2 --leute-bilder DIR       (wave 5) the town's people offscreen: every kind, their walks, the market, a street, a lane
 //                                  (--nur NAME, --messen: what they cost) (src/leute_bilder.rs)
 //   game2 --wegebau OUT ..         (wave 5) the people's ways from the plan and the baked town (tools/wege.py calls it)
-//   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py)
+//   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py; (L2) fertig.cell,
+//                                  a fertig.bin of a bake from before made into one; --fertig-bin: a fertig.bin as before)
 //   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (Munster) the training area (src/t_munster.rs)
 //   game2 --rauch-bilder DIR [--nur NAME,..]   (engine wave 1) smoke, dust and fire over time, twelve moments a sheet (src/t_rauch.rs)
 //   game2 --schornsteine FILE       (engine wave 1) where the chimneys' tops are in the baked town (src/stadtrauch.rs)
@@ -51,6 +52,8 @@
 //   game2 --speicher [--ohne-gpu]  (S35) what the game holds in memory and on the GPU, loaded at the market (src/ledger.rs)
 //   game2 --munster-bilder DIR --nur zeichnen, --bench --bench-teil stadt --bench-detail   (L1) what a frame spends pass by pass
 //                                  (src/im_bild.rs); with --bench-kaskaden-wechsel A,B,C,D the cascades' rhythm against every frame
+//   game2 --mip-strom              (L1; L2, R2) Munster's vehicle textures only as large as they are seen (fuhrpark.rs MipStrom); off by
+//                                  default (docs/ENGINE_LEISTUNG.md "Umsetzung L2: Speicher")
 //   game2 --kaskaden-takt A,B,C,D   (L1, a prototype) cascade k drawn every k-th number's frame (render3d's set_cascade_every)
 //   game2 --dreiecke-mal N         (L1, a stress test) the near pieces' meshes with 4^N times their triangles
 //

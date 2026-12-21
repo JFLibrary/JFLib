@@ -286,6 +286,9 @@ pub const FS_IMPOSTOR_SHADOW_SPV: &[u32] = spv::FS_IMPOSTOR_SHADOW;
 pub const FS_LOOK_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_SPLIT_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_SPLIT_IMPOSTOR;
+/// (L2) look.wgsl's coverage of the impostors alone (their pass before the lit one)
+#[cfg(not(target_arch = "wasm32"))]
+pub const FS_LOOK_IMPOSTOR_COVER_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR_COVER;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_MASK_SPV: &[u32] = spv::FS_LOOK_MASK;
 #[cfg(not(target_arch = "wasm32"))]
@@ -552,6 +555,9 @@ impl AlphaClass {
 /// (G7f) a row of the table's word of flags (draw.wgsl Material::flags): blended, double-sided, the cartoon look (its
 /// word follows: Toon::word)
 const FLAGS_WORD: usize = 17;
+/// (GAME2 L2) the word of a material row where its five textures' words begin (MaterialDesc::words: base colour, metallic-
+/// roughness, normal, occlusion, emissive, as the slots of its `textures`)
+const TEXTURE_WORDS: usize = 12;
 const FLAG_BLEND: u32 = 1;
 const FLAG_DOUBLE: u32 = 2;
 const FLAG_TOON: u32 = 4;
@@ -1580,6 +1586,24 @@ impl Renderer {
         r
     }
 
+    /// (GAME2 L2) the texture arrays and the meshes' pools made as small as what they hold and an eighth more (4 layers, 64 Ki
+    /// elements at least): for a world that puts up all it draws at once and keeps it (game 2's training area), where growing
+    /// by doubling left up to half of each empty.  Each that shrinks is made anew, what it holds copied on the GPU (ids, layers
+    /// and places stay); what comes beyond the room grows it again as before.  -> bytes of GPU memory freed
+    pub fn trim(&mut self) -> Result<u64> {
+        let dev = self.dev.clone();
+        let mut freed = self.textures.trim(&dev)?;
+        for p in [&mut self.vertices, &mut self.indices16, &mut self.indices32] {
+            let b = p.trim(&dev, 64 << 10)?;
+            if b > 0 {
+                freed += b;
+                // (the pools are bound: scenes make their groups again)
+                self.bindings_gen += 1;
+            }
+        }
+        Ok(freed)
+    }
+
     /// (G7f; tests, tools) per pool (vertices, 16-bit, 32-bit indices): elements up to its end, its room, and the free
     /// elements below the end that removals left (ranges, handed out again before the end grows)
     pub fn pool_use(&self) -> [(u32, u32, u32); 3] {
@@ -1710,6 +1734,32 @@ impl Renderer {
 
     pub fn texture_info(&self, id: TextureId) -> Option<TextureInfo> {
         self.textures.info_of(id)
+    }
+
+    /// (GAME2 L2, R4) the texture `id` from now on these levels (TextureLevels, as add_texture_levels takes them; the same colour
+    /// space): another size goes into its class's array, the layer it had comes free for the next texture, and every material
+    /// that names it samples the new levels from the next frame on.  Its id stays: what streams a texture's levels in and out
+    /// (larger as it comes near, smaller as it goes) does not touch the materials.  Frames in flight finish with the old
+    /// layer first (as remove_texture).  Not for the textures of a material's detail (MaterialDesc::detail): their rows are
+    /// not written anew.  Invalid for a texture the renderer does not have or another colour space
+    pub fn replace_texture_levels(&mut self, id: TextureId, d: &TextureLevels) -> Result<()> {
+        let dev = self.dev.clone();
+        let info = self.textures.replace_levels(&dev, id, d)?;
+        let Some(info) = self.textures.info_of(id).filter(|n| *n != info) else { return Ok(()) };
+        for i in 0..self.materials.len() {
+            let mut changed = false;
+            for (k, &t) in self.material_tex[i].iter().enumerate() {
+                if t == id.0 {
+                    let w = &mut self.materials[i][TEXTURE_WORDS + k];
+                    *w = texture::Textures::moved_word(*w, &info);
+                    changed = true;
+                }
+            }
+            if changed {
+                self.mark_material(i as u32);
+            }
+        }
+        Ok(())
     }
 
     /// (GAME2 wave 5) textures seen at a slant keep their detail along them: up to `samples` along the longer side of a pixel's
@@ -2654,12 +2704,21 @@ impl Renderer {
     /// (G7f) a list laid out as the blended instances' (the particles' too) sorted by key: its group of the sort's layout, its
     /// room (a power of two of SORT_TILE)
     fn sort_list<'a>(&'a self, e: &mut CommandEncoder<'a>, group: &'a BindGroup, cap: u32) {
+        self.sort_steps(e, group, cap, None);
+    }
+
+    /// (L2) sort_list with every step's groups from `args` when given (a dispatch's three words: cap / SORT_TILE groups, which both kinds
+    /// of step have, or none; the smoke's list sets them to none when it is empty)
+    pub(crate) fn sort_steps<'a>(&'a self, e: &mut CommandEncoder<'a>, group: &'a BindGroup, cap: u32, args: Option<(&'a Buffer, u64)>) {
         let step = |e: &mut CommandEncoder<'a>, pipe: &'a ComputePipeline, k: u32, j: u32, groups: u32| {
             e.barrier(Access::COMPUTE_WRITE, Access::COMPUTE_READ | Access::COMPUTE_WRITE);
             e.set_compute_pipeline(pipe);
             e.set_bind_group(0, group);
             e.push_constants(0, &[k, j, cap]);
-            e.dispatch(groups, 1, 1);
+            match args {
+                Some((b, at)) => e.dispatch_indirect(b, at),
+                None => e.dispatch(groups, 1, 1),
+            }
         };
         step(e, &self.sort_local, 0, 0, cap / SORT_TILE);
         let mut k = 2 * SORT_TILE;

@@ -26,6 +26,7 @@ mod seq;
 mod train;
 
 pub use dec::{content_size, decompress, decompress_with_dict, dictionary_id};
+pub(crate) use dec::copy_match;
 pub use dict::Dictionary;
 pub use enc::{bound, compress, compress_with_dict};
 pub use sdec::Decoder;

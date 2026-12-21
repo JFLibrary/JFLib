@@ -39,6 +39,7 @@ use alloc::format;
 use alloc::string::String;
 
 mod cast;
+mod lzfuzz;
 mod casdavt;
 mod casremt;
 mod cassftpt;
