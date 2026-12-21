@@ -6,8 +6,11 @@ degrees per bone relative to its parent (x, then y, then z: gang.rs euler()).  E
 over the figure's place and its lowest point of contact (auflage) on the ground: the game does the same every frame, modeltool's checks
 (content/militaer/soldat.jfs: fit and motion of every key) take it from here.
 
-    python apps/game2/tools/soldat_posen.py            write the file
-    python apps/game2/tools/soldat_posen.py --zeigen   only print each key's contacts (what touches the ground)
+The weapons in his hands (content/militaer/waffenhaltung.jfs) are searched pose by pose (below: "holding a weapon"), with the weapons'
+surfaces from modeltool, and checked by modeltool's motion check; a pose it finds something in is searched again tamer.
+
+    python apps/game2/tools/soldat_posen.py [--jobs 6] [--modeltool build/win/modeltool.exe]   write both files (about half an hour)
+    python apps/game2/tools/soldat_posen.py --zeigen   only print each key's contacts (what touches the ground) and the searches
 """
 import sys
 from pathlib import Path
@@ -359,8 +362,7 @@ def waffe_punkte(name):
     d = ROOT / "apps/game2/content/waffen"
     neu = max(p.stat().st_mtime for p in d.glob("*.jfs"))
     if not glb.exists() or glb.stat().st_mtime < neu:
-        exe = next((sys.argv[i + 1] for i in range(len(sys.argv) - 1) if sys.argv[i] == "--modeltool"), "build/win/modeltool.exe")
-        subprocess.run([str(ROOT / exe), f"apps/game2/content/waffen/{name}.jfs", "--no-images", "--out", str(out)], cwd=ROOT, check=True, capture_output=True)
+        subprocess.run([str(modeltool()), f"apps/game2/content/waffen/{name}.jfs", "--no-images", "--out", str(out)], cwd=ROOT, check=True, capture_output=True)
     p = glb_punkte(glb)
     return p[:: max(1, len(p) // 1500)]
 
@@ -609,13 +611,13 @@ LIEGT_W = _liegt_drehsinn()
 #   links   the left hand turned about the handguard (degrees)
 #   senken, seitlich, tief, vorn   holding: the muzzle down and to the left (degrees), the pad below the pocket and before it (m: the
 #           stock's toe comes back as the muzzle goes down)
-def parameter(name, haltung, zielt):
+def parameter(name, haltung, zielt, zahm=0):
     rohr = name in ROHRE
     p = [("dreh", 15.0, 0.0, 45.0, 0.003), ("links", 0.0, -45.0, 45.0, 0.0005)]
     if haltung == "liegen":
-        # (lying, the chest turns about the vertical by at most 10 degrees: further the vest's cross-section collapses between the spine's
-        # bones (Linear Blend Skinning); the body turns as a whole instead)
-        p = [("dreh", 5.0, 0.0, 10.0, 0.01), ("links", 0.0, -45.0, 45.0, 0.0005), ("becken", 15.0, 0.0, 40.0, 0.003), ("beugen", 9.0, 0.0, 18.0, 0.004)]
+        # (lying, the chest does not turn about the vertical: the vest's cross-section between the spine's bones collapses (Linear Blend
+        # Skinning, modeltool's motion check); the body turns as a whole instead)
+        p = [("dreh", 0.0, 0.0, 0.0, 0.0), ("links", 0.0, -45.0, 45.0, 0.0005), ("becken", 15.0, 0.0, 40.0, 0.003), ("beugen", 9.0, 0.0, 18.0, 0.004)]
         nick0 = 22.0
     else:
         # (standing the pelvis turns too when the spine's 45 degrees do not let the left hand reach: the legs go along)
@@ -633,6 +635,14 @@ def parameter(name, haltung, zielt):
             liegt = haltung == "liegen"
             p += [("senken", 5.0 if liegt else 30.0, -10.0 if liegt else 15.0, 15.0 if liegt else 45.0, 0.001), ("seitlich", 10.0, -5.0, 30.0, 0.001),
                   ("tief", 0.0 if liegt else 0.04, -0.04 if liegt else 0.0, 0.14, 0.0), ("vorn", 0.03, 0.0, 0.1, 0.0)]
+    # (tamed where the motion check found the skin collapsing: the spine's turn and bend, the neck's push and the head's bow less)
+    f = (1.0, 0.6, 0.3, 0.0)[zahm]
+    for i, (pn, start, lo, hi, preis) in enumerate(p):
+        if pn in ("dreh", "beugen", "vor"):
+            hi = lo + (hi - lo) * f
+        elif pn == "nick" and zielt:
+            hi = nick0 + (hi - nick0) * (0.5 + 0.5 * f)
+        p[i] = (pn, min(start, hi), lo, hi, preis)
     return p, nick0
 
 
@@ -746,14 +756,14 @@ PARAM = {}
 WAFFE_PUNKTE = {}
 
 
-def suchen(name, haltung, zielt):
+def suchen(name, haltung, zielt, zahm=0):
     """the parameters with the least cost: a pattern search from a few starts, each step halved down to a twentieth"""
     if name not in WAFFE_PUNKTE:
         WAFFE_PUNKTE[name] = waffe_punkte(name)
-    PARAM[(name, haltung, zielt)] = parameter(name, haltung, zielt)
+    PARAM[(name, haltung, zielt)] = parameter(name, haltung, zielt, zahm)
     ps, _ = PARAM[(name, haltung, zielt)]
     beste = None
-    for dreh0 in (10.0, 25.0, 40.0):
+    for dreh0 in sorted({float(np.clip(d, ps[0][2], ps[0][3])) for d in (10.0, 25.0, 40.0)}):
         x = {p[0]: p[1] for p in ps}
         x["dreh"] = dreh0
         wert = versuch(name, haltung, zielt, x)[0]
@@ -780,9 +790,9 @@ def suchen(name, haltung, zielt):
 
 
 def aufgabe(a):
-    """one pose of the file (a worker's task): (weapon, stance, way) -> its lines and what the search reached"""
-    name, haltung, art = a
-    (_, pose, t), x = suchen(name, haltung, art == "zielen")
+    """one pose of the file (a worker's task): (weapon, stance, way, how tame) -> its lines and what the search reached"""
+    name, haltung, art, zahm = a
+    (_, pose, t), x = suchen(name, haltung, art == "zielen", zahm)
     oben = {b: v for b, v in eulers(pose).items() if not b.startswith(("thigh", "calf", "foot", "toe", "root"))}
     zeile = f"      {art}: {{" + ", ".join(f"{b}: [{', '.join(zahl(v) for v in e)}]" for b, e in oben.items()) + "},"
     hw, hk, o, r_w = t["waffe"]
@@ -794,16 +804,21 @@ def aufgabe(a):
     return zeile, griff, bericht
 
 
-def schreiben_waffen():
-    """the file of the weapons' poses; the 54 searches side by side (--jobs N, default 6)"""
-    from concurrent.futures import ProcessPoolExecutor
-    jobs = int(next((sys.argv[i + 1] for i in range(len(sys.argv) - 1) if sys.argv[i] == "--jobs"), "6"))
-    for name in WAFFEN:
-        # (built once here, not in every worker)
-        waffe_punkte(name)
-    aufgaben = [(n, h, a) for n in WAFFEN for h in BASIS for a in ("halten", "zielen")]
-    with ProcessPoolExecutor(max_workers=jobs) as ex:
-        fertig = dict(zip(aufgaben, ex.map(aufgabe, aufgaben)))
+def modeltool():
+    return ROOT / next((sys.argv[i + 1] for i in range(len(sys.argv) - 1) if sys.argv[i] == "--modeltool"), "build/win/modeltool.exe")
+
+
+def pruefen():
+    """modeltool's motion check of the written poses (soldat.jfs --param waffen=1 --bewegung) -> the poses with findings"""
+    import json
+    import subprocess
+    out = ROOT / "build/soldat_posen/pruefung"
+    subprocess.run([str(modeltool()), "apps/game2/content/militaer/soldat.jfs", "--param", "waffen=1", "--bewegung", "--no-images", "--out", str(out)], cwd=ROOT, capture_output=True)
+    namen = {f"waffe_{n}_{h}_{a}": (n, h, a) for n in WAFFEN for h in BASIS for a in ("halten", "zielen")}
+    return {namen[f["pose"]] for f in json.loads((out / "report.json").read_text(encoding="utf-8"))["motion"]["findings"] if f["pose"] in namen}
+
+
+def datei(fertig):
     z = ["// (military wave 2) Die Waffe in den Händen des Soldaten: je Waffe, Haltung und Art (halten: nicht gezielt, zielen) der Oberkörper",
          "// (Euler-Grad je Knochen relativ zum Elternknochen wie haltungen.jfs; Beine und Wurzel nimmt das Spiel aus der Haltung), und wo die Waffe",
          "// in der rechten Hand liegt (griffe: ihr Ursprung und ihre Drehung im Bezug des Knochens hand_r; in jeder Pose derselbe).  Nur Daten:",
@@ -818,9 +833,33 @@ def schreiben_waffen():
             z += [f"    {h}: {{", fertig[(n, h, "halten")][0], fertig[(n, h, "zielen")][0], "    },"]
         z.append("  },")
     z.append("}")
-    for a in aufgaben:
-        print(fertig[a][2])
     return "\n".join(z) + "\n"
+
+
+def schreiben_waffen(schreiben_ok):
+    """the file of the weapons' poses: the 54 searches side by side (--jobs N, default 6); then modeltool's motion check, and the poses it
+    finds something in searched again tamer, at most three times"""
+    from concurrent.futures import ProcessPoolExecutor
+    jobs = int(next((sys.argv[i + 1] for i in range(len(sys.argv) - 1) if sys.argv[i] == "--jobs"), "6"))
+    for name in WAFFEN:
+        # (built once here, not in every worker)
+        waffe_punkte(name)
+    aufgaben = [(n, h, a) for n in WAFFEN for h in BASIS for a in ("halten", "zielen")]
+    zahm = {a: 0 for a in aufgaben}
+    fertig = {}
+    offen = list(aufgaben)
+    while offen:
+        with ProcessPoolExecutor(max_workers=jobs) as ex:
+            fertig.update(zip(offen, ex.map(aufgabe, [a + (zahm[a],) for a in offen])))
+        if not schreiben_ok:
+            break
+        ZIEL_W.write_text(datei(fertig), encoding="utf-8", newline="\n")
+        offen = [a for a in sorted(pruefen()) if zahm[a] < 3]
+        for a in offen:
+            zahm[a] += 1
+            print(f"die Bewegungsprüfung findet etwas in {' '.join(a)}: zahmer ({zahm[a]})", flush=True)
+    for a in aufgaben:
+        print(fertig[a][2] + (f"  (zahm {zahm[a]})" if zahm[a] else ""))
 
 
 def main():
@@ -828,10 +867,10 @@ def main():
         for i, (t, pose, dreh) in enumerate(keys):
             schub, tief = auflage(pose, dreh)
             print(f"{name}_{i}: wurzel {np.round(schub, 3)}  am Boden: {tief}")
-    w = schreiben_waffen()
     if "--zeigen" not in sys.argv:
         ZIEL.write_text(schreiben(), encoding="utf-8", newline="\n")
-        ZIEL_W.write_text(w, encoding="utf-8", newline="\n")
+    schreiben_waffen("--zeigen" not in sys.argv)
+    if "--zeigen" not in sys.argv:
         print(ZIEL, ZIEL_W)
 
 
