@@ -17,8 +17,9 @@ fn mask(n: u32) -> u64 {
 /// little-endian 64 bits from byte i (zero beyond the end)
 #[inline(always)]
 fn load64(b: &[u8], i: usize) -> u64 {
-    if i + 8 <= b.len() {
-        u64::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3], b[i + 4], b[i + 5], b[i + 6], b[i + 7]])
+    // ((L2, P5) one load: the eight bytes as an array, not each byte with a check of its own)
+    if let Some(w) = b.get(i..).and_then(|s| s.first_chunk::<8>()) {
+        u64::from_le_bytes(*w)
     } else {
         let mut v = 0u64;
         for k in 0..8 {

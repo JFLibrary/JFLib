@@ -26,11 +26,13 @@ pub(super) struct State {
     ml: Option<DTable>,
     rep: [u64; 3],
     lits: Vec<u8>,
+    /// (L2, P5) the literal lengths', offsets' and match lengths' tables as SeqEntry (made a block)
+    seq: [Vec<SeqEntry>; 3],
 }
 
 impl State {
     pub(super) fn new() -> State {
-        State { huf: None, ll: None, of: None, ml: None, rep: [1, 4, 8], lits: Vec::new() }
+        State { huf: None, ll: None, of: None, ml: None, rep: [1, 4, 8], lits: Vec::new(), seq: [Vec::new(), Vec::new(), Vec::new()] }
     }
 
     /// the state a frame with this dictionary starts in
@@ -229,12 +231,12 @@ fn frame(src: &[u8], out: &mut Vec<u8>, max_out: usize, dict: Option<&Dictionary
     Some(p)
 }
 
-/// the literals section -> bytes used (the literals land in st.lits)
-fn literals(st: &mut State, src: &[u8]) -> Option<usize> {
+/// the literals section -> bytes used and, for raw literals, where they lie in src (they are not copied); else the literals
+/// land in st.lits
+fn literals(st: &mut State, src: &[u8]) -> Option<(usize, Option<(usize, usize)>)> {
     let b0 = *src.first()? as usize;
     let ty = b0 & 3;
     let sf = (b0 >> 2) & 3;
-    st.lits.clear();
     if ty < 2 {
         let (n, hs) = match sf {
             0 | 2 => (b0 >> 3, 1),
@@ -245,11 +247,14 @@ fn literals(st: &mut State, src: &[u8]) -> Option<usize> {
             return None;
         }
         if ty == 0 {
-            st.lits.extend_from_slice(src.get(hs..hs + n)?);
-            return Some(hs + n);
+            // ((L2, P5) read where they are)
+            src.get(hs..hs + n)?;
+            return Some((hs + n, Some((hs, hs + n))));
         }
-        st.lits.resize(n, *src.get(hs)?);
-        return Some(hs + 1);
+        let b = *src.get(hs)?;
+        st.lits.clear();
+        st.lits.resize(n, b);
+        return Some((hs + 1, None));
     }
     let (hs, bits, streams) = match sf {
         0 => (3, 10, 1),
@@ -273,7 +278,8 @@ fn literals(st: &mut State, src: &[u8]) -> Option<usize> {
         data = &data[used..];
     }
     let t = st.huf.as_ref()?;
-    // ((L2, P5) into the literals' buffer at their size, the four streams side by side)
+    // ((L2, P5) into the literals' buffer at their size, the four streams side by side; only what it grows by is zeroed)
+    st.lits.truncate(regen);
     st.lits.resize(regen, 0);
     if streams == 1 {
         if !huf::decode_into(t, data, &mut st.lits) {
@@ -295,7 +301,7 @@ fn literals(st: &mut State, src: &[u8]) -> Option<usize> {
             return None;
         }
     }
-    Some(hs + csize)
+    Some((hs + csize, None))
 }
 
 /// one table of the sequences section -> bytes used
@@ -325,7 +331,7 @@ fn table(mode: u8, src: &[u8], prev: &mut Option<DTable>, def: &[i16], def_log: 
 /// one compressed block appended to out (out[start..]: the frame's output so far, `prefix`
 /// before it: the dictionary's content; a match reaches at most `window` back)
 pub(super) fn block(st: &mut State, src: &[u8], out: &mut Vec<u8>, start: usize, max_out: usize, window: usize, prefix: &[u8]) -> Option<()> {
-    let mut p = literals(st, src)?;
+    let (mut p, raw) = literals(st, src)?;
     let limit = max_out.min(out.len() + BLOCK_MAX);
     let b0 = *src.get(p)? as usize;
     let nseq = if b0 < 128 {
@@ -338,12 +344,13 @@ pub(super) fn block(st: &mut State, src: &[u8], out: &mut Vec<u8>, start: usize,
         p += 3;
         rd_le(src.get(p - 2..p)?) as usize + 0x7F00
     };
-    let lits = core::mem::take(&mut st.lits);
+    let mut lits = core::mem::take(&mut st.lits);
     if nseq == 0 {
-        if p != src.len() || lits.len() > limit - out.len() {
+        let l = raw.map_or(&lits[..], |(a, b)| &src[a..b]);
+        if p != src.len() || l.len() > limit - out.len() {
             return None;
         }
-        out.extend_from_slice(&lits);
+        out.extend_from_slice(l);
         st.lits = lits;
         return Some(());
     }
@@ -356,16 +363,28 @@ pub(super) fn block(st: &mut State, src: &[u8], out: &mut Vec<u8>, start: usize,
     p += table((modes >> 4) & 3, src.get(p..)?, &mut st.of, &OF_DEFAULT, OF_DEFAULT_LOG, OF_MAX, OF_LOG_MAX)?;
     p += table((modes >> 2) & 3, src.get(p..)?, &mut st.ml, &ML_DEFAULT, ML_DEFAULT_LOG, ML_MAX, ML_LOG_MAX)?;
     let (llt, oft, mlt) = (st.ll.as_ref()?, st.of.as_ref()?, st.ml.as_ref()?);
-    let mut r = Rev::new(src.get(p..)?)?;
-    // ((L2, P5) the block's output written in place: out grows ahead of what comes by 32 bytes, literals and matches copied in
-    // pieces of 16 bytes (copy_match; a shorter period first one by one): the pieces may reach past the end, what lies there is
-    // written again or cut off; out cut to what was made at the end, also when the block is refused)
+    // ((L2, P5) each table's entries with the code's base value and extra bits in them: one look a field)
+    seq_table(&mut st.seq[0], llt, &LL_BASE, &LL_BITS)?;
+    seq_table(&mut st.seq[1], oft, &OF_BASE, &OF_BITS)?;
+    seq_table(&mut st.seq[2], mlt, &ML_BASE, &ML_BITS)?;
+    let bits = src.get(p..)?;
+    // ((L2, P5) the block's output written in place: out grows by what the block may make and 32 bytes, literals and matches
+    // copied in pieces of 16 bytes (copy_match; a shorter period first one by one): the pieces may reach past the end, what lies
+    // there is written again or cut off; out cut to what was made at the end, also when the block is refused)
     let base = out.len();
-    let nl = lits.len();
-    let mut lits = lits;
-    lits.resize(nl + 16, 0);
-    let made = sequences(&mut r, [llt, oft, mlt], nseq, &mut st.rep, &lits, nl, out, start, limit, window, prefix);
-    lits.truncate(nl);
+    out.resize(limit + 32, 0);
+    let logs = [llt.log, oft.log, mlt.log];
+    // (raw literals: the block's bytes from them on, so that a piece of 16 may reach past them; else 16 zeros behind them)
+    let (made, nl);
+    if let Some((a, b)) = raw {
+        nl = b - a;
+        made = sequences(bits, &st.seq, logs, nseq, &mut st.rep, &src[a..], nl, out, base, start, limit, window, prefix);
+    } else {
+        nl = lits.len();
+        lits.resize(nl + 16, 0);
+        made = sequences(bits, &st.seq, logs, nseq, &mut st.rep, &lits, nl, out, base, start, limit, window, prefix);
+        lits.truncate(nl);
+    }
     st.lits = lits;
     match made {
         Some(o) => {
@@ -377,6 +396,51 @@ pub(super) fn block(st: &mut State, src: &[u8], out: &mut Vec<u8>, start: usize,
             None
         }
     }
+}
+
+/// (L2, P5) an entry of a sequence table: the next state's base and bits, the code's value base and extra bits
+#[derive(Clone, Copy, Default)]
+pub(super) struct SeqEntry {
+    state: u16,
+    nb: u8,
+    extra: u8,
+    value: u32,
+}
+
+/// the entries of a sequence table (its size or more; 512 entries: a state, masked, never needs a check)
+const SEQ: usize = 512;
+
+/// the offsets' value bases and extra bits (code c: 2^c and c bits)
+const OF_BASE: [u32; 32] = {
+    let mut b = [0u32; 32];
+    let mut c = 0;
+    while c < 32 {
+        b[c] = 1 << c;
+        c += 1;
+    }
+    b
+};
+const OF_BITS: [u8; 32] = {
+    let mut b = [0u8; 32];
+    let mut c = 0;
+    while c < 32 {
+        b[c] = c as u8;
+        c += 1;
+    }
+    b
+};
+
+/// a DTable's entries with their code's base and extra bits into `out` (SEQ entries) -> None: a symbol beyond the codes
+fn seq_table(out: &mut Vec<SeqEntry>, t: &DTable, base: &[u32], bits: &[u8]) -> Option<()> {
+    if t.t.len() > SEQ {
+        return None;
+    }
+    out.clear();
+    out.resize(SEQ, SeqEntry::default());
+    for (o, e) in out.iter_mut().zip(&t.t) {
+        *o = SeqEntry { state: e.base, nb: e.nb, extra: *bits.get(e.sym as usize)?, value: *base.get(e.sym as usize)? };
+    }
+    Some(())
 }
 
 /// 16 bytes of `b` from `from` to `to` (to >= from + 16 or the other way round)
@@ -392,59 +456,76 @@ fn copy16(b: &mut [u8], from: usize, to: usize) {
 #[inline(always)]
 pub(crate) fn copy_match(b: &mut [u8], from: usize, to: usize, n: usize) {
     let d = to - from;
-    if d >= 16 {
+    if d >= 16 && n <= 32 {
+        // (short: two pieces at most, no call)
         let mut k = 0;
         while k < n {
             copy16(b, from + k, to + k);
             k += 16;
         }
+    } else if d >= 16 {
+        // (long: copy_within in pieces that do not overlap their source, each as long as all that is there before it)
+        let mut done = 0;
+        while done < n {
+            let k = (d + done).min(n - done);
+            b.copy_within(from..from + k, to + done);
+            done += k;
+        }
     } else {
-        // (a shorter period: its first bytes one by one up to a multiple of it of at least 16, then pieces of 16 from that far back)
+        // (a shorter period: its first bytes one by one up to a multiple of it of at least 16, then pieces of 16 from that far
+        // back, or for a long one copy_within of what is there, doubling)
         let p = d * 16usize.div_ceil(d.max(1));
         let first = n.min(p);
         for k in 0..first {
             b[to + k] = b[from + k];
         }
         let mut k = first;
-        while k < n {
-            copy16(b, to + k - p, to + k);
-            k += 16;
+        if n - k <= 64 {
+            while k < n {
+                copy16(b, to + k - p, to + k);
+                k += 16;
+            }
+        } else {
+            while k < n {
+                let c = k.min(n - k);
+                b.copy_within(to..to + c, to + k);
+                k += c;
+            }
         }
     }
 }
 
-/// the sequences of a block appended to out, the literals `lits[..nl]` (16 bytes more behind them) -> the output's length (out
-/// may be longer: cut it; None: refused)
+/// the sequences of a block from their bit stream into out[base..] (out is longer than `limit` by 32), the literals `lits[..nl]`
+/// (lits longer: pieces of 16) -> the output's length (None: refused)
 #[allow(clippy::too_many_arguments)]
-fn sequences(r: &mut Rev, tables: [&DTable; 3], nseq: usize, rep_io: &mut [u64; 3], lits: &[u8], nl: usize, out: &mut Vec<u8>, start: usize, limit: usize, window: usize,
-             prefix: &[u8]) -> Option<usize> {
-    let [llt, oft, mlt] = tables;
-    let (lt, ot, mt) = (&llt.t[..], &oft.t[..], &mlt.t[..]);
-    r.refill();
-    let mut sll = r.read(llt.log) as usize;
-    let mut sof = r.read(oft.log) as usize;
-    let mut sml = r.read(mlt.log) as usize;
-    let mut lp = 0usize;
-    let mut o = out.len();
-    let mut rep = *rep_io;
-    // (what out holds ahead: grown when a sequence would come within 32 bytes of its end)
-    let ahead = (o + 2 * nl + 4096).min(limit) + 32;
-    if out.len() < ahead {
-        out.resize(ahead, 0);
+fn sequences(bits: &[u8], seq: &[Vec<SeqEntry>; 3], logs: [u32; 3], nseq: usize, rep_io: &mut [u64; 3], lits: &[u8], nl: usize, out: &mut [u8], base: usize, start: usize,
+             limit: usize, window: usize, prefix: &[u8]) -> Option<usize> {
+    let mut r = Rev::new(bits)?;
+    let lt = <&[SeqEntry; SEQ]>::try_from(&seq[0][..]).ok()?;
+    let ot = <&[SeqEntry; SEQ]>::try_from(&seq[1][..]).ok()?;
+    let mt = <&[SeqEntry; SEQ]>::try_from(&seq[2][..]).ok()?;
+    if out.len() < limit + 32 {
+        return None;
     }
+    r.refill();
+    let mut sll = r.read(logs[0]) as usize;
+    let mut sof = r.read(logs[1]) as usize;
+    let mut sml = r.read(logs[2]) as usize;
+    let mut lp = 0usize;
+    let mut o = base;
+    let mut rep = *rep_io;
     for i in 0..nseq {
-        let (el, eo, em) = (lt[sll], ot[sof], mt[sml]);
-        let ofc = eo.sym as u32;
-        let (mlb, llb) = (ML_BITS[em.sym as usize] as u32, LL_BITS[el.sym as usize] as u32);
+        let (el, eo, em) = (lt[sll & (SEQ - 1)], ot[sof & (SEQ - 1)], mt[sml & (SEQ - 1)]);
+        let (ofc, mlb, llb) = (eo.extra as u32, em.extra as u32, el.extra as u32);
         // (a refill leaves at least 57 bits: the offset's (up to 31), the lengths' (16 each) and the next states' (26) need a
         // second one only when they come to more; as zstd's own decoder)
         r.refill();
-        let ov = (1u64 << ofc) + r.read(ofc);
+        let ov = eo.value as u64 + r.read(ofc);
         if ofc > 25 {
             r.refill();
         }
-        let ml = ML_BASE[em.sym as usize] as usize + r.read(mlb) as usize;
-        let ll = LL_BASE[el.sym as usize] as usize + r.read(llb) as usize;
+        let ml = em.value as usize + r.read(mlb) as usize;
+        let ll = el.value as usize + r.read(llb) as usize;
         if ofc + mlb + llb > 31 {
             r.refill();
         }
@@ -471,19 +552,15 @@ fn sequences(r: &mut Rev, tables: [&DTable; 3], nseq: usize, rep_io: &mut [u64; 
             }
         };
         if i + 1 < nseq {
-            sll = el.base as usize + r.read(el.nb as u32) as usize;
-            sml = em.base as usize + r.read(em.nb as u32) as usize;
-            sof = eo.base as usize + r.read(eo.nb as u32) as usize;
+            sll = el.state as usize + r.read(el.nb as u32) as usize;
+            sml = em.state as usize + r.read(em.nb as u32) as usize;
+            sof = eo.state as usize + r.read(eo.nb as u32) as usize;
         }
         // literals, then the match (it may overlap its own output)
         if ll > nl - lp || ll + ml > limit - o {
             return None;
         }
-        if o + ll + ml + 32 > out.len() {
-            let n = (2 * out.len()).max(o + ll + ml).min(limit) + 32;
-            out.resize(n, 0);
-        }
-        if ll <= 16 {
+        if ll <= 16 && lp + 16 <= lits.len() {
             out[o..o + 16].copy_from_slice(&lits[lp..lp + 16]);
         } else {
             out[o..o + ll].copy_from_slice(&lits[lp..lp + ll]);
@@ -512,9 +589,6 @@ fn sequences(r: &mut Rev, tables: [&DTable; 3], nseq: usize, rep_io: &mut [u64; 
     }
     if r.left() != 0 || nl - lp > limit - o {
         return None;
-    }
-    if o + (nl - lp) > out.len() {
-        out.resize(o + (nl - lp), 0);
     }
     out[o..o + nl - lp].copy_from_slice(&lits[lp..nl]);
     *rep_io = rep;
