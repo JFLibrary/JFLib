@@ -1,0 +1,103 @@
+// (Munster) C-5 Super Galaxy, US.  Meter, +z zum Bug, +x nach links, der Platz bei y = 0, der Ursprung unter dem Schwerpunkt.
+// 75,31 m lang (z = 28,62 bis -46,69), 67,9 m Spannweite, 19,84 m hoch.  Der Laderaum: Boden bei y = 2,55, eben von z = 21,0 bis -16,0 (37 m), 5,8 m
+// breit, 4,1 m hoch, vorn und hinten offen.  Zum Laden kniet sie 1,15 m tief (jet.rs), dann liegen beide Rampen mit gut elf Grad auf dem Platz.
+let NAME = "C-5"
+let ANTRIEB = "luft"
+let KNIET = 1.15
+let JET = {
+  duesen: [[12.3, 5.62, 2.1], [18.9, 5.02, -1.5], [-12.3, 5.62, 2.1], [-18.9, 5.02, -1.5]],
+  duese_r: 0.62, blaetter: 0, spitze: [33.9, 6.05, -9.4], schirm: [0, 7.9, -42.1], lasten: []
+}
+let TRIEBWERK = [[12.3, 5.62, 2.1], [18.9, 5.02, -1.5], [-12.3, 5.62, 2.1], [-18.9, 5.02, -1.5]]
+// vier Räder am Bug, je Seite zwei Beine mit sechs: achtundzwanzig
+let ACHSEN_Z = [17.0, 1.15, -0.25, -3.55, -4.95]
+let ROLLEN_ART = ["b", "a", "a", "a", "a"]
+let SPUR_JE = [0.0, 4.10, 4.10, 4.10, 4.10]
+let LENKEN = [1.0, 0.0, 0.0, 0.0, 0.0]
+let ANGETRIEBEN = [0, 0, 0, 0, 0]
+let ROLLE_R = 0.62
+let ROLLE_Y = 0.62
+let ROLLE_R_B = 0.50
+let REIFEN = 0.38
+let AUS = 0.20
+let EIN = 0.24
+
+let PILOT = [0.64, 8.33, 20.80]
+let SCHUETZE = [-0.64, 8.33, 20.80]
+let OPTIK = [0, 3.9, 28.62]
+let INSASSEN = [[0.64, 7.55, 20.72, 0], [-0.64, 7.55, 20.72, 0]]
+let WANNE_MITTE = [0, 5.45, 3.6]
+let WANNE_HALB = [3.5, 3.88, 24.4]
+let HECK_MITTE = [0, 7.65, -31.5]
+let HECK_HALB = [2.5, 1.6, 10.6]
+
+// Unbewaffneter Transporter
+let TURM_X = 0
+let TURM_Z = 0
+let DACH = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "rumpf"
+let BEHAELTER = []
+let NEBEL = [[4.9, 1.9, -8.2, 140, -40], [-4.9, 1.9, -8.2, -140, -40]]
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let LUKE = nil
+
+let GELENKE = [
+  {name: "bugtor", an: "rumpf", ort: [0, 7.76, 23.2], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 102, ruhe: 0, tempo: 14.6, nutzen: "rampe"},
+  {name: "bugrampe", an: "rumpf", ort: [0, 2.55, 21], achse: [1, 0, 0], art: "dreh", von: 0, bis: 101.4, ruhe: 0, tempo: 10.1, nutzen: "rampe"},
+  {name: "bugrampe spitze", an: "bugrampe", ort: [0, 3.8, 0.25], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 18, nutzen: "rampe"},
+  {name: "heckrampe", an: "rumpf", ort: [0, 2.55, -16], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 23.9, ruhe: 0, tempo: 2.4, nutzen: "rampe"},
+  {name: "heckklappe links", an: "rumpf", ort: [2.94974, 3.18603, -20.95], achse: [0.013862462, -0.214282151, 0.976673432], art: "dreh", von: 0, bis: 160, ruhe: 0, tempo: 20, nutzen: "rampe"},
+  {name: "tuer vorn links", an: "rumpf", ort: [3.55, 0, 17.92], achse: [0, -1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 40, nutzen: "tuer"},
+  {name: "tuer hinten links", an: "rumpf", ort: [3.56, 0, -10.97], achse: [0, -1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 40, nutzen: "tuer"},
+  {name: "propeller innen links", an: "rumpf", ort: [12.3, 5.62, 8.4], achse: [0, 0, -1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 900, nutzen: "jet"},
+  {name: "propeller aussen links", an: "rumpf", ort: [18.9, 5.02, 4.8], achse: [0, 0, -1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 900, nutzen: "jet"},
+  {name: "umkehr innen links", an: "rumpf", ort: [12.3, 5.62, 9.7], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.62, ruhe: 0, tempo: 0.9, nutzen: "jet"},
+  {name: "umkehr aussen links", an: "rumpf", ort: [18.9, 5.02, 6.1], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.62, ruhe: 0, tempo: 0.9, nutzen: "jet"},
+  {name: "landeklappe innen links", an: "rumpf", ort: [4, 8.93226, -0.82312], achse: [-0.966497882, 0.093532053, 0.239026358], art: "dreh", von: 0, bis: 35, ruhe: 0, tempo: 10, nutzen: "jet"},
+  {name: "landeklappe aussen links", an: "rumpf", ort: [12.8, 8.08079, -3.0104], achse: [-0.953282503, 0.091552874, 0.287872439], art: "dreh", von: 0, bis: 35, ruhe: 0, tempo: 10, nutzen: "jet"},
+  {name: "querruder links", an: "rumpf", ort: [23, 7.10115, -6.11827], achse: [-0.926615957, 0.089097688, 0.365300521], art: "dreh", von: -20, bis: 20, ruhe: 0, tempo: 45, nutzen: "jet"},
+  {name: "luftbremse innen links", an: "rumpf", ort: [5.2, 9.49265, 1.72175], achse: [0.939731762, -0.111862525, -0.323095947], art: "dreh", von: 0, bis: 52, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "luftbremse aussen links", an: "rumpf", ort: [12.9, 8.57865, -0.94161], achse: [0.924568312, -0.102102471, -0.367081082], art: "dreh", von: 0, bis: 52, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "hoehenruder links", an: "rumpf", ort: [0.34, 19.02, -41.55], achse: [-0.932630059, 0.059928036, 0.355822713], art: "dreh", von: -22, bis: 22, ruhe: 0, tempo: 45, nutzen: "jet"},
+  {name: "seitenruder", an: "rumpf", ort: [0, 9.6, -37.75], achse: [0, -0.944923295, 0.327291868], art: "dreh", von: -24, bis: 24, ruhe: 0, tempo: 45, nutzen: "jet"},
+  {name: "bein vorn links", an: "rumpf", ort: [4.1, 0.62, 0.45], achse: [0, 1, 0], art: "schub", von: 0, bis: 1.55, ruhe: 0, tempo: 0.5, nutzen: "jet"},
+  {name: "rad vorn paar links", an: "bein vorn links", ort: [0, 0, 0.7], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "rad vorn vier links", an: "bein vorn links", ort: [0, 0, -0.7], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "bein hinten links", an: "rumpf", ort: [4.1, 0.62, -4.25], achse: [0, 1, 0], art: "schub", von: 0, bis: 1.55, ruhe: 0, tempo: 0.5, nutzen: "jet"},
+  {name: "rad hinten vier links", an: "bein hinten links", ort: [0, 0, 0.7], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "rad hinten paar links", an: "bein hinten links", ort: [0, 0, -0.7], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "klappe links", an: "rumpf", ort: [5.22, 1.44, -1.9], achse: [-1, 0, 0], art: "schub", von: 2.2, bis: 0, ruhe: 2.2, tempo: 1.2, nutzen: "jet"},
+  {name: "klappe bug links", an: "rumpf", ort: [0, 1.33, 17], achse: [0, 0, -1], art: "schub", von: 2.26, bis: 0, ruhe: 2.26, tempo: 1.4, nutzen: "jet"},
+  {name: "bein bug", an: "rumpf", ort: [0, 0.5, 17], achse: [0, 1, 0], art: "schub", von: 0, bis: 1.35, ruhe: 0, tempo: 0.5, nutzen: "jet"},
+  {name: "beinhuelse bug", an: "rumpf", ort: [0, 0, 17], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.46, ruhe: 0, tempo: 0.17, nutzen: "jet"},
+  {name: "beinhuelse bug unten", an: "rumpf", ort: [0, 0, 17], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.92, ruhe: 0, tempo: 0.34, nutzen: "jet"},
+  {name: "rad bug", an: "bein bug", ort: [0, 0, 0], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "heckklappe rechts", an: "rumpf", ort: [-2.94974, 3.18603, -20.95], achse: [0.013862462, 0.214282151, -0.976673432], art: "dreh", von: 0, bis: 160, ruhe: 0, tempo: 20, nutzen: "rampe"},
+  {name: "tuer hinten rechts", an: "rumpf", ort: [-3.56, 0, -10.97], achse: [0, 1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 40, nutzen: "tuer"},
+  {name: "propeller innen rechts", an: "rumpf", ort: [-12.3, 5.62, 8.4], achse: [0, 0, 1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 900, nutzen: "jet"},
+  {name: "propeller aussen rechts", an: "rumpf", ort: [-18.9, 5.02, 4.8], achse: [0, 0, 1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 900, nutzen: "jet"},
+  {name: "umkehr innen rechts", an: "rumpf", ort: [-12.3, 5.62, 9.7], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.62, ruhe: 0, tempo: 0.9, nutzen: "jet"},
+  {name: "umkehr aussen rechts", an: "rumpf", ort: [-18.9, 5.02, 6.1], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.62, ruhe: 0, tempo: 0.9, nutzen: "jet"},
+  {name: "landeklappe innen rechts", an: "rumpf", ort: [-4, 8.93226, -0.82312], achse: [-0.966497882, -0.093532053, -0.239026358], art: "dreh", von: 0, bis: 35, ruhe: 0, tempo: 10, nutzen: "jet"},
+  {name: "landeklappe aussen rechts", an: "rumpf", ort: [-12.8, 8.08079, -3.0104], achse: [-0.953282503, -0.091552874, -0.287872439], art: "dreh", von: 0, bis: 35, ruhe: 0, tempo: 10, nutzen: "jet"},
+  {name: "querruder rechts", an: "rumpf", ort: [-23, 7.10115, -6.11827], achse: [-0.926615957, -0.089097688, -0.365300521], art: "dreh", von: -20, bis: 20, ruhe: 0, tempo: 45, nutzen: "jet"},
+  {name: "luftbremse innen rechts", an: "rumpf", ort: [-5.2, 9.49265, 1.72175], achse: [0.939731762, 0.111862525, 0.323095947], art: "dreh", von: 0, bis: 52, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "luftbremse aussen rechts", an: "rumpf", ort: [-12.9, 8.57865, -0.94161], achse: [0.924568312, 0.102102471, 0.367081082], art: "dreh", von: 0, bis: 52, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "hoehenruder rechts", an: "rumpf", ort: [-0.34, 19.02, -41.55], achse: [-0.932630059, -0.059928036, -0.355822713], art: "dreh", von: -22, bis: 22, ruhe: 0, tempo: 45, nutzen: "jet"},
+  {name: "bein vorn rechts", an: "rumpf", ort: [-4.1, 0.62, 0.45], achse: [0, 1, 0], art: "schub", von: 0, bis: 1.55, ruhe: 0, tempo: 0.5, nutzen: "jet"},
+  {name: "rad vorn paar rechts", an: "bein vorn rechts", ort: [0, 0, 0.7], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "rad vorn vier rechts", an: "bein vorn rechts", ort: [0, 0, -0.7], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "bein hinten rechts", an: "rumpf", ort: [-4.1, 0.62, -4.25], achse: [0, 1, 0], art: "schub", von: 0, bis: 1.55, ruhe: 0, tempo: 0.5, nutzen: "jet"},
+  {name: "rad hinten vier rechts", an: "bein hinten rechts", ort: [0, 0, 0.7], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "rad hinten paar rechts", an: "bein hinten rechts", ort: [0, 0, -0.7], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "klappe rechts", an: "rumpf", ort: [-5.22, 1.44, -1.9], achse: [1, 0, 0], art: "schub", von: 2.2, bis: 0, ruhe: 2.2, tempo: 1.2, nutzen: "jet"},
+  {name: "klappe bug rechts", an: "rumpf", ort: [0, 1.33, 17], achse: [0, 0, -1], art: "schub", von: 2.26, bis: 0, ruhe: 2.26, tempo: 1.4, nutzen: "jet"},
+]

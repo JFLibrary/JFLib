@@ -1,0 +1,166 @@
+// (Munster) Die Form der C-5: der Rumpf als Verlauf von Querschnitten (Tabellen, dazwischen glatt), Flügel, Finne und Höhenleitwerk als Schnitte.
+// Was darauf liegt, holt sich seine Punkte hier; die Haut selbst: luft_werkzeug.haut über den Formen.  Meter, vorn +z, +x links, der Platz bei y = 0.
+//
+//   RUMPF   vom Bug bis zur Schwelle der Heckrampe, t = 0 unten in der Mitte, 4 die Höhe des Bodens, 13 oben in der Mitte.  Die Fuge des Bugtors ist
+//           schräg: die Querschnitte laufen vorn schief, damit sie auf einer Zeile der Form liegt (z = FUGE)
+//   HECK    hinter der Schwelle, unten offen: t = 0 die Kante, an der die Heckklappen hängen, 10 oben in der Mitte
+//   KONUS   dahinter, wieder geschlossen: t = 0 unten in der Mitte, 1 die Kante von HECK, 11 oben
+
+let lw = import("luft_werkzeug.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let teil = lw.teil
+
+// ---- der Laderaum: Boden, Decke, halbe Breite, die Schwellen hinten und vorn
+let BODEN = 2.55
+let DECKE = 6.65
+let BREIT = 2.90
+let HINTEN = -16.0
+let VORN = 21.0
+let FUGE = 22.5
+
+// ---- der Querschnitt in der Mitte (halb), von unten nach oben
+let QUER = [[0.0, 1.55], [1.30, 1.55], [2.35, 1.66], [3.02, 2.00], [3.36, 2.55], [3.52, 3.40], [3.55, 4.40], [3.52, 5.40], [3.40, 6.30], [3.12, 7.20], [2.66, 8.05], [1.95, 8.78], [1.00, 9.22], [0.0, 9.36]]
+let N = 13
+
+// ---- [z, halbe Breite, unten, oben, wie rund (0: der Querschnitt der Mitte, 1: eine Ellipse)]
+let _BUG = [
+  [28.62, 0.07, 3.96, 4.08, 1.0],
+  [28.54, 0.42, 3.72, 4.36, 1.0],
+  [28.20, 0.98, 3.36, 4.82, 1.0],
+  [27.60, 1.56, 2.98, 5.40, 1.0],
+  [26.80, 2.10, 2.62, 5.98, 0.95],
+  [25.80, 2.58, 2.28, 6.58, 0.85],
+  [24.80, 2.96, 2.02, 7.08, 0.70],
+  [23.80, 3.23, 1.83, 7.46, 0.50],
+  [22.90, 3.39, 1.71, 7.82, 0.32],
+  [21.90, 3.49, 1.62, 8.52, 0.18],
+  [20.90, 3.54, 1.57, 9.14, 0.06],
+  [20.00, 3.55, 1.55, 9.34, 0.0],
+  [19.00, 3.55, 1.55, 9.36, 0.0],
+  [-17.0, 3.55, 1.55, 9.36, 0.0],
+]
+
+/// der Wert jeder Spalte einer Tabelle bei z (Catmull und Rom, nie weit über die Nachbarn hinaus)
+fn werte(T, z) {
+  let n = len(T)
+  if z >= T[0][0] { return T[0] }
+  if z <= T[n - 1][0] { return T[n - 1] }
+  let i = 0
+  while z < T[i + 1][0] { i += 1 }
+  let b = T[i]
+  let c = T[i + 1]
+  let a = T[math.max(0, i - 1)]
+  let d = T[math.min(n - 1, i + 2)]
+  let h = b[0] - c[0]
+  let u = (b[0] - z) / h
+  let l = [z]
+  for k in 1..len(b) {
+    let m0 = i > 0 ? (c[k] - a[k]) / (a[0] - c[0]) * h : c[k] - b[k]
+    let m1 = i < n - 2 ? (d[k] - b[k]) / (b[0] - d[0]) * h : c[k] - b[k]
+    let u2 = u * u
+    let u3 = u2 * u
+    let v = b[k] * (2 * u3 - 3 * u2 + 1) + m0 * (u3 - 2 * u2 + u) + c[k] * (3 * u2 - 2 * u3) + m1 * (u3 - u2)
+    l.push(math.clamp(v, math.min(b[k], c[k]), math.max(b[k], c[k])))
+  }
+  return l
+}
+/// Punkt k des Querschnitts bei z -> [x, y]
+fn _punkt(z, k) {
+  let w = werte(_BUG, z)
+  let q = QUER[k]
+  let a = 180.0 * k / N
+  let e = w[4]
+  let x = q[0] / 3.55 * (1 - e) + math.sin_deg(a) * e
+  let y = (q[1] - 1.55) / 7.81 * (1 - e) + (0.5 - 0.5 * math.cos_deg(a)) * e
+  return [k == 0 || k == N ? 0.0 : w[1] * x, w[2] + (w[3] - w[2]) * y]
+}
+/// wo die Fuge des Bugtors an der Stelle t liegt: unten weiter hinten als oben
+fn fuge(t) { return 21.90 + 1.30 * math.clamp((t - 2.0) / 8.0, 0.0, 1.0) }
+fn _wirklich(z, k) {
+  let s = fuge(k)
+  if z >= FUGE { return s + (z - FUGE) / (28.62 - FUGE) * (28.62 - s) }
+  if z > 19.0 { return 19.0 + (z - 19.0) / (FUGE - 19.0) * (s - 19.0) }
+  return z
+}
+fn _zeile(z) {
+  let p = []
+  let d = []
+  for k in 0..N + 1 { let w = _wirklich(z, k); p.push(_punkt(w, k)); d.push(w - z) }
+  return [z, p, d]
+}
+let _ZEILEN = [28.62, 28.55, 28.34, 27.95, 27.35, 26.55, 25.65, 24.65, 23.60, 22.5, 21.95, 21.40, 20.80, 20.10, 19.0, 17.95, 15.85, 12.6, 9.2, 5.9, 2.3, -1.9, -6.1, -9.6, -11.0, -12.3, -16.0]
+let RUMPF = [_zeile(z) for z in _ZEILEN]
+
+// ---- das Heck: die Kante steigt gerade an (die Heckklappen hängen an ihr), der Rücken fällt ein wenig
+let STEIL = 0.2194
+fn kante_y(z) { return 2.10 + (HINTEN - z) * STEIL }
+fn kante_x(z) { return 3.02 - 0.22 * math.clamp((HINTEN - z) / 15.5, 0.0, 1.0) }
+let _HECK = [[-16.0, 3.55, 9.36], [-20.0, 3.54, 9.36], [-24.0, 3.47, 9.35], [-28.0, 3.31, 9.33], [-31.5, 3.10, 9.30]]
+let _HX = [0.0, 0.946, 0.991, 1.0, 0.991, 0.958, 0.879, 0.749, 0.549, 0.282, 0.0]
+let _HY = [0.0, 0.075, 0.190, 0.326, 0.462, 0.584, 0.707, 0.822, 0.921, 0.981, 1.0]
+fn _heckzeile(z) {
+  let w = werte(_HECK, z)
+  let y0 = kante_y(z)
+  return [z, [[k == 0 ? kante_x(z) : w[1] * _HX[k], y0 + (w[2] - y0) * _HY[k]] for k in 0..11]]
+}
+let HECK = [_heckzeile(z) for z in [-16.0, -18.2, -20.8, -23.4, -26.0, -28.7, -31.5]]
+// ---- der Konus
+let _KONUS = [[-31.5, 3.10, 5.50, 9.30], [-33.2, 2.82, 5.78, 9.27], [-35.0, 2.45, 6.12, 9.22], [-37.0, 1.96, 6.56, 9.13], [-39.0, 1.40, 7.06, 9.00], [-41.0, 0.84, 7.62, 8.82], [-42.1, 0.46, 8.00, 8.66]]
+fn _konuszeile(z) {
+  let w = werte(_KONUS, z)
+  let f = math.clamp((-31.5 - z) / 6.0, 0.0, 1.0)
+  let p = [[0.0, w[2]]]
+  for k in 0..11 {
+    // (nach hinten wird der flache Boden rund)
+    let a = 180.0 * (k + 1) / 11
+    let x = k == 10 ? 0.0 : w[1] * (_HX[k] * (1 - f) + math.sin_deg(a) * f)
+    if k == 0 { x = kante_x(-31.5) * w[1] / 3.10 * (1 - f) + w[1] * math.sin_deg(a) * f }
+    p.push([x, w[2] + (w[3] - w[2]) * (_HY[k] * (1 - f) + (0.5 - 0.5 * math.cos_deg(a)) * f)])
+  }
+  return [z, p]
+}
+let KONUS = [_konuszeile(z) for z in [-31.5, -33.2, -35.0, -37.0, -39.0, -41.0, -42.1]]
+
+// ---- die Tragfläche: [x, y, Nase, Scharnier, Hinterkante, Dicke]
+let _FL = [[0.0, 9.16, 10.55, -0.10, -4.30, 1.66], [3.30, 9.00, 9.00, -0.65, -4.25, 1.60], [12.60, 8.10, 4.055, -2.95, -5.70, 1.13], [22.70, 7.13, -1.315, -6.00, -8.35, 0.80], [33.10, 6.13, -6.845, -10.10, -11.50, 0.50]]
+/// ein Schnitt des Flügels bei x (gerade zwischen den Schnitten der Tabelle)
+fn schnitt(x) {
+  let i = 0
+  while i < len(_FL) - 2 && x > _FL[i + 1][0] { i += 1 }
+  let a = _FL[i]
+  let b = _FL[i + 1]
+  let f = (x - a[0]) / (b[0] - a[0])
+  return [a[k] + (b[k] - a[k]) * f for k in 0..6]
+}
+/// oben (seite 1) oder unten (-1) auf dem Flügel, c: der Teil der Tiefe
+fn auf_fluegel(x, c, seite, mehr = 0.0) {
+  let s = schnitt(x)
+  return vec(x, s[1] + seite * (s[5] * lw.profildicke(c) + mehr), s[2] + c * (s[4] - s[2]))
+}
+// ---- die Finne (y statt x), das Höhenleitwerk
+let FINNE = [[8.70, 0.0, -28.9, -37.55, -39.75, 1.20], [9.60, 0.0, -29.75, -37.75, -39.90, 1.12], [13.5, 0.0, -32.55, -39.10, -41.10, 0.92], [18.55, 0.0, -36.20, -40.85, -42.65, 0.70]]
+let OBEN = [[0.34, 19.02, -36.95, -41.55, -43.60, 0.72], [5.0, 18.72, -39.75, -43.33, -44.95, 0.52], [10.30, 18.38, -42.95, -45.35, -46.69, 0.32]]
+
+// ---- die vier Triebwerke: die Mitte der Einlauflippe, die Stelle am Flügel (innen links zuerst)
+let TRIEBWERK = [[12.30, 5.62, 9.70], [18.90, 5.02, 6.10]]
+
+/// Ringe zu einem Körper, die Enden zu
+fn ringe_zu(ringe, glatt) {
+  let m = cage.loft(ringe, true, "ngon", "ngon").mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(glatt)
+}
+/// ein Blech aus Reihen von Punkten, d dick
+fn blech(reihen, d, glatt = 32) {
+  let m = cage.loft(reihen, false).solidify(d).mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(glatt)
+}
+/// ein Quader zwischen zwei Punkten a und b (seine Mittellinie), b breit und h hoch; oben: die Richtung nach oben
+fn balken(a, b, breit, hoch) {
+  let r = vec(b) - vec(a)
+  let v = r.normalized()
+  let q = math.abs(v.y) > 0.95 ? vec(1, 0, 0) : vec(0, 1, 0).cross(v).normalized()
+  let o = v.cross(q).normalized()
+  let ring = fn(p) { return [p + q * (breit / 2) + o * (hoch / 2), p - q * (breit / 2) + o * (hoch / 2), p - q * (breit / 2) - o * (hoch / 2), p + q * (breit / 2) - o * (hoch / 2)] }
+  let m = cage.loft([ring(vec(a)), ring(vec(b))], true, "ngon", "ngon").mesh(0)
+  return (m.check().outward ? m : m.flip()).flat()
+}
