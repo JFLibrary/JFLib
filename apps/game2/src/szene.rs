@@ -467,6 +467,9 @@ pub struct Stats {
     /// is r3d_warten_us
     pub r3d_us: u64,
     pub r3d_warten_us: u64,
+    /// (L2) render3d's prepare by part (Scene::cpu_parts, with im_bild.rs's detail on: µs), the first r3d_n of them
+    pub r3d_teile: [(&'static str, u64); 12],
+    pub r3d_n: usize,
 }
 
 /// (L1, a prototype) game2 --kaskaden-takt A,B,C,D: cascade k drawn every k-th number's frame, between it keeps its map (render3d's
@@ -1528,6 +1531,9 @@ impl Szene {
         g.s.prepare(&mut g.r)?;
         self.stats.r3d_warten_us = t1 - t;
         self.stats.r3d_us = plat::time_us() - t1;
+        let teile = g.s.cpu_parts();
+        self.stats.r3d_n = teile.len().min(self.stats.r3d_teile.len());
+        self.stats.r3d_teile[..self.stats.r3d_n].copy_from_slice(&teile[..self.stats.r3d_n]);
         self.stats.frames += 1;
         Ok(())
     }

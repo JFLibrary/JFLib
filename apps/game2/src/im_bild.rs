@@ -27,6 +27,8 @@ pub struct Bildteile {
     pub r3d: u64,
     /// (L2) of the game's prepare: render3d's wait for the GPU before its prepare (µs; r3d is without it)
     pub r3d_warten: u64,
+    /// (L2) render3d's prepare by part (Scene::cpu_parts, µs)
+    pub r3d_teile: Vec<(&'static str, u64)>,
     pub aufz: u64,
     pub warten: u64,
 }
@@ -46,6 +48,8 @@ pub fn an(sz: &mut Szene) {
     if let Some(sc) = sz.scene_mut() {
         sc.set_stats(true);
         sc.set_pass_detail(true);
+        // ((L2) render3d's prepare by part)
+        sc.set_cpu_clock(Some(plat::time_us as fn() -> u64));
         let _ = sc.take_stats();
         let _ = sc.take_pass_detail();
     }
@@ -59,6 +63,7 @@ pub fn aus(sz: &mut Szene) -> Vec<PassDetail> {
     let mut d = sc.take_pass_detail();
     sc.set_stats(false);
     sc.set_pass_detail(false);
+    sc.set_cpu_clock(None);
     d.sort_by_key(|x| x.frame);
     d
 }
@@ -66,7 +71,7 @@ pub fn aus(sz: &mut Szene) -> Vec<PassDetail> {
 /// a frame with its CPU's parts
 pub fn bild(dev: &gpu::Device, off: &mut Off, sz: &mut Szene) -> Result<Bildteile, String> {
     let [vorb, aufz, warten] = off.frame_teile(dev, sz).map_err(|e| format!("{e}"))?;
-    Ok(Bildteile { gpu: None, vorb, r3d: sz.stats.r3d_us, r3d_warten: sz.stats.r3d_warten_us, aufz, warten })
+    Ok(Bildteile { gpu: None, vorb, r3d: sz.stats.r3d_us, r3d_warten: sz.stats.r3d_warten_us, r3d_teile: sz.stats.r3d_teile[..sz.stats.r3d_n].to_vec(), aufz, warten })
 }
 
 /// the details onto the frames (the last of each)
@@ -152,6 +157,24 @@ pub fn bericht(name: &str, bilder: &[Bildteile], offen: &[Bildteile]) {
         "    CPU (ms, Median / 95.): Szene vorbereiten {:.2} / {:.2}, darin render3d prepare {:.2} / {:.2} und davor das Warten auf die GPU {:.2} / {:.2}; aufzeichnen {:.2} / {:.2}; übergeben und warten {:.2} / {:.2}\n",
         a.0, a.1, b.0, b.1, g.0, g.1, k.0, k.1, w.0, w.1
     ));
+    // ((L2) render3d's prepare by part, where the scene measured them)
+    let mut namen: Vec<&'static str> = Vec::new();
+    for b in bilder {
+        for t in &b.r3d_teile {
+            if !namen.contains(&t.0) {
+                namen.push(t.0);
+            }
+        }
+    }
+    if !namen.is_empty() {
+        let mut zeile = String::from("    render3d prepare nach Teilen (ms, Median / 95.):");
+        for n in namen {
+            let (m, p) = c(&|x| x.r3d_teile.iter().filter(|t| t.0 == n).map(|t| t.1).sum());
+            zeile.push_str(&format!(" {n} {m:.2} / {p:.2};"));
+        }
+        zeile.push('\n');
+        out(&zeile);
+    }
 }
 
 /// a view of a Studio measured: `warm` frames, then `n` with the detail, then `m` without the occlusion test; `vor(st, k)` before

@@ -515,6 +515,8 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
             let _ = sc.take_stats();
             sc.set_pass_detail(detail);
             let _ = sc.take_pass_detail();
+            // ((L2) render3d's prepare by part)
+            sc.set_cpu_clock(detail.then_some(plat::time_us as fn() -> u64));
         }
         let n = bilder_von(&teil);
         let mut bilder = Vec::with_capacity(n);
@@ -549,7 +551,7 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
             (gezeigt, versteckt, fehl) = (gezeigt + kam, versteckt + ging, fehl + (nach.2 - vor.0.2) as u32);
             let (vorb, rest) = if detail {
                 let [a, b, c] = off.frame_teile(&dev, &mut sz).map_err(|e| format!("{e}"))?;
-                teile.push(crate::im_bild::Bildteile { gpu: None, vorb: a, r3d: sz.stats.r3d_us, r3d_warten: sz.stats.r3d_warten_us, aufz: b, warten: c });
+                teile.push(crate::im_bild::Bildteile { gpu: None, vorb: a, r3d: sz.stats.r3d_us, r3d_warten: sz.stats.r3d_warten_us, r3d_teile: sz.stats.r3d_teile[..sz.stats.r3d_n].to_vec(), aufz: b, warten: c });
                 (a, b + c)
             } else {
                 let (_, vorb, rest) = off.frame_zeiten(&dev, &mut sz, false).map_err(|e| format!("{e}"))?;
@@ -587,6 +589,7 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
                 sc.collect_stats();
                 let d = sc.take_pass_detail();
                 sc.set_pass_detail(false);
+                sc.set_cpu_clock(None);
                 crate::im_bild::zuordnen(&mut teile, d);
             }
         }
