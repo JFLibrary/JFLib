@@ -4061,7 +4061,7 @@ ihre Tasten tun, was sie taten (`--sums` unverändert).
 | Taste zu Fuß | | Pad |
 | --- | --- | --- |
 | 1, 2, 3 | Hauptwaffe, Zweitwaffe, leere Hände; erst geht die eine weg, dann kommt die andere (0,35 s und 0,05 s je kg) | |
-| Mausrad | die nächste Waffe; beim Zielen das nächste Visier (die G36 hat Zielfernrohr und Rotpunkt) | |
+| Mausrad | die nächste Waffe; beim Zielen das nächste Visier (die G36 hat Zielfernrohr und Rotpunkt) | Y |
 | linke Maustaste | Feuer: Einzelfeuer einmal je Druck, Dauerfeuer, solange sie gehalten wird; leer klickt es | rechter Trigger |
 | rechte Maustaste | zielen, gehalten: das Auge geht an das Visier (0,15 s und 0,02 s je kg) | linker Trigger |
 | R | mit einer Waffe in der Hand: nachladen; mit leeren Händen wie bisher: alle wieder an ihren Platz | X: nur nachladen |

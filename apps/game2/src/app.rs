@@ -1768,6 +1768,10 @@ impl App for App2 {
             if zeile { self.weiter = true } else { self.benutzen = true }
         }
         self.hupe |= self.pad.hupe && self.zustand == Zustand::Spielen;
+        // ((military wave 2) on foot on the training area the pad's Y is the next weapon, as the wheel)
+        if self.pad.hupe && self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ZuFuss && s.schuetze.is_some()) {
+            self.zoom -= 1.0;
+        }
         // (Munster) the left button fires, a press a shot; not the one that closed a menu
         let gedrueckt = inp.btn & (1 << BTN_LEFT) != 0 && !karte_offen;
         self.feuer |= self.zustand == Zustand::Spielen && (self.pad.feuer || gedrueckt && !self.abzug);

@@ -194,11 +194,6 @@ impl Schuetze {
         (0..2u8).filter(|&k| self.faecher[k as usize].is_some()).map(Some).chain([None]).collect()
     }
 
-    /// what the trigger may do now: its way to fire is not "sicher" and it has a cartridge
-    pub fn scharf(&self) -> bool {
-        self.fach().is_some_and(|f| f.art > 0) && self.waffe().is_some_and(|w| patrone(w).is_some())
-    }
-
     /// how far the view is turned by the weapon [right, up] (rad): the recoil, and through the sight its sway
     pub fn versatz(&self, schwanken: [f64; 2]) -> [f64; 2] {
         [self.rueck[0] + self.zielen * schwanken[0], self.rueck[1] + self.zielen * schwanken[1]]
@@ -276,7 +271,8 @@ impl Schuetze {
         } else if self.hand.is_some() {
             self.gezogen = (self.gezogen + DT / zeit(self)).min(1.0);
         }
-        let Some(w) = self.waffe().cloned() else {
+        let waffen = self.waffen.clone();
+        let Some(w) = self.fach().map(|f| &waffen[f.waffe]) else {
             self.abzug = false;
             return None;
         };
@@ -291,7 +287,7 @@ impl Schuetze {
                 f.art = (f.art + 1) % w.feuer.len();
             }
         }
-        let kugel = patrone(&w);
+        let kugel = patrone(w);
         if let Some(f) = self.faecher[k].filter(|_| self.bereit() && (e.zuruecksetzen || e.nachladen) && kugel.is_some()) {
             if f.vorrat > 0 && f.magazin < w.magazin {
                 let leer = !f.lauf && !w.gurt;
