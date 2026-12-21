@@ -26,3 +26,7 @@ aus	off
 nicht erlaubt	not allowed
 keines da	none here
 {} · Mikrofon: {}	{} · Microphone: {}
+Kein Schlüssel: hinter # stehen 64 Zeichen von 0 bis 9 und a bis f	Not a key: # is followed by 64 characters from 0 to 9 and a to f
+Ohne Schlüssel: Wer an dieser Adresse antwortet, gilt als Gastgeber.	Without a key: whoever answers at this address is taken for the host.
+Einladung: Adresse und Schlüssel. Mit 0.0.0.0 gehört die Adresse dieses Rechners davor.	Invitation: address and key. With 0.0.0.0, put this computer's address in front instead.
+Abgelehnt: An dieser Adresse antwortet nicht der Gastgeber mit diesem Schlüssel.	Refused: the one who answers at this address is not the host with this key.

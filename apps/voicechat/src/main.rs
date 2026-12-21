@@ -21,7 +21,7 @@ use alloc::string::String;
 
 use plat::audio::{AudioError, CaptureState};
 use plat::net::SocketAddr;
-use room::{Inner, Room};
+use room::{BadDoor, Door, Inner, Room};
 use ui::i18n::{Catalog, t, tf};
 use ui::*;
 use voice::{Status, Talk};
@@ -35,6 +35,7 @@ const ID_MODE: u32 = 110; // .. + 2
 const ID_SILENT: u32 = 106;
 const ID_LEVEL: u32 = 107;
 const ID_PEOPLE: u32 = 108;
+const ID_INVITATION: u32 = 109;
 /// .. + 4 for each person: the level, the volume, the mute
 const ID_PERSON: u32 = 1000;
 
@@ -57,25 +58,40 @@ struct VoiceChat {
     addr: String,
     room: Option<Room>,
     note: String,
+    /// (the host's) what the others need to join
+    invitation: Option<String>,
     mode: i32,
     silent: i32,
 }
 
 impl Default for VoiceChat {
     fn default() -> Self {
-        VoiceChat { name: String::from("Alice"), addr: String::from("127.0.0.1:7337"), room: None, note: String::new(), mode: 0, silent: 0 }
+        VoiceChat { name: String::from("Alice"), addr: String::from("127.0.0.1:7337"), room: None, note: String::new(), invitation: None, mode: 0, silent: 0 }
     }
 }
 
 impl VoiceChat {
     fn open(&mut self, ui: &mut Ui, host: bool) {
-        let Some(addr) = SocketAddr::parse(&self.addr) else {
-            self.note = String::from(t("Keine Adresse: so sieht eine aus: 192.168.1.20:7337"));
-            return;
+        let door = if host { SocketAddr::parse(&self.addr).map(Door::Host).ok_or(BadDoor::Address) } else { Door::parse(&self.addr) };
+        let door = match door {
+            Ok(door) => door,
+            Err(BadDoor::Address) => {
+                self.note = String::from(t("Keine Adresse: so sieht eine aus: 192.168.1.20:7337"));
+                return;
+            }
+            Err(BadDoor::Key) => {
+                self.note = String::from(t("Kein Schlüssel: hinter # stehen 64 Zeichen von 0 bis 9 und a bis f"));
+                return;
+            }
         };
-        match Room::open(addr, host, &self.name, ui.headless()) {
+        match Room::open(door, &self.name, ui.headless()) {
             Ok(room) => {
-                self.note = room.addr().map_or(String::new(), |a| tf("Raum offen auf {}", &[&format!("{a}")]));
+                self.invitation = room.invitation();
+                self.note = match door {
+                    Door::Host(_) => room.addr().map_or(String::new(), |a| tf("Raum offen auf {}", &[&format!("{a}")])),
+                    Door::Join(_, Some(_)) => String::new(),
+                    Door::Join(_, None) => String::from(t("Ohne Schlüssel: Wer an dieser Adresse antwortet, gilt als Gastgeber.")),
+                };
                 self.room = Some(room);
                 ui.timer(TIMER, 50);
             }
@@ -88,7 +104,7 @@ impl VoiceChat {
         ui.text(TS_BODY, t("Name"));
         ui.textbox(ID_NAME, None, &mut self.name, 40);
         ui.text(TS_BODY, t("Adresse (0.0.0.0:7337 öffnet den Raum für das ganze Netz)"));
-        ui.textbox(ID_ADDR, None, &mut self.addr, 64);
+        ui.textbox(ID_ADDR, None, &mut self.addr, 128); // (with a key: 64 digits more)
         ui.box_begin(0, BOX_H | BOX_WRAP, 8);
         if ui.accent_button(ID_HOST, t("Raum eröffnen")) & EV_ACT != 0 {
             self.open(ui, true);
@@ -120,6 +136,10 @@ impl VoiceChat {
             self.person(ui, room, number, &name);
         }
         ui.scroll_end();
+        if let Some(text) = &mut self.invitation {
+            ui.text(TS_CAPTION | TX_SECONDARY | TX_WRAP, t("Einladung: Adresse und Schlüssel. Mit 0.0.0.0 gehört die Adresse dieses Rechners davor."));
+            ui.textbox(ID_INVITATION, None, text, 128 | TB_READONLY);
+        }
         ui.box_begin(0, BOX_H, 0);
         let leave = ui.button(ID_LEAVE, t("Verlassen")) & EV_ACT != 0;
         ui.box_end();
@@ -169,6 +189,9 @@ fn state(room: &Inner) -> String {
         Some(Ok(CaptureState::Denied) | Err(AudioError::Denied)) => t("nicht erlaubt"),
         _ => t("keines da"),
     };
+    if room.stranger {
+        return String::from(t("Abgelehnt: An dieser Adresse antwortet nicht der Gastgeber mit diesem Schlüssel."));
+    }
     let line = tf("{} · Mikrofon: {}", &[chat, mic]);
     if room.error.is_empty() { line } else { format!("{line} · {}", room.error) }
 }
@@ -185,6 +208,7 @@ impl App for VoiceChat {
                     self.room = Some(room);
                 } else {
                     self.note.clear();
+                    self.invitation = None;
                 }
             }
             None => self.door(ui),
