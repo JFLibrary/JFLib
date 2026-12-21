@@ -66,7 +66,7 @@ fn alle(c: &mut Ctx) {
 fn kaputt(c: &mut Ctx) {
     let g95 = DATEIEN[0].1;
     c.check(Handwaffe::aus("g95", g95).is_ok(), || String::from("G95: die heile Datei"));
-    let brueche: [(&str, &str, &str); 7] = [
+    let brueche: [(&str, &str, &str); 9] = [
         ("FEUER ohne sicher", "let FEUER = [\"sicher\", \"einzel\", \"dauer\"]", "let FEUER = [\"einzel\", \"dauer\"]"),
         ("ein Gelenk an einem, das es nicht gibt", "{name: \"fang\", an: \"waffe\"", "{name: \"fang\", an: \"klappe\""),
         ("eine Achse, die kein Einheitsvektor ist", "achse: [0, -1, 0]", "achse: [0, -2, 0]"),
@@ -74,6 +74,9 @@ fn kaputt(c: &mut Ctx) {
         ("das Ziel hinter dem Auge", "ziel: [0.0, 0.1245, 0.087]", "ziel: [0.0, 0.1245, -0.200]"),
         ("zu wenige Stellungen der Sicherung", "let SICHERUNG = [0, 90, 180]", "let SICHERUNG = [0, 90]"),
         ("eine Länge, zu der Mündung und Schulter nicht passen", "let LAENGE = 0.89", "let LAENGE = 0.70"),
+        // ((military wave 2) what is carried, how far it scatters)
+        ("eine Streuung von 20 mrad", "let STREUUNG = 0.35", "let STREUUNG = 20"),
+        ("kein Vorrat", "let VORRAT = 6", "let VORAT = 6"),
     ];
     for (was, alt, neu) in brueche {
         c.check(g95.contains(alt), || format!("G95: \"{alt}\" steht nicht mehr in der Datei"));

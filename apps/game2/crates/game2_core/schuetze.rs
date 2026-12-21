@@ -456,7 +456,12 @@ impl Spiel {
         let Some(mut sch) = self.schuetze.take() else { return };
         let zu_fuss = self.modus == Modus::ZuFuss && self.schirm.is_none();
         let vorher = sch.hand.is_some();
+        let lud = sch.laden.is_some();
         let nr = sch.tick(e, zu_fuss);
+        // (a new magazine, a new belt: heard as the vehicles' new belt)
+        if sch.laden.is_some() && !lud {
+            self.laute.push(crate::umfeld::Laut { art: crate::umfeld::LautArt::Gurt, ort: self.auge() });
+        }
         // (the body faces the view while it holds a weapon; the view's limits widen as the eye is its own)
         if sch.hand.is_some() && zu_fuss {
             self.gier = self.kamera.yaw;

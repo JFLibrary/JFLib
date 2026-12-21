@@ -4050,3 +4050,97 @@ fahrenden Scheiben der Schießbahn folgen dem Boden ohne Krater.
 **Volle Testreihe** über der zusammengeführten Militär-Welle 1 (18.12.2026, Windows und Linux): 1761 von 1769 Skripten, 749 Unit-Tests, die Crates wie von
 crates.io. Offen wie schon auf `main` sind die vier von jfWord und `render2dtest/window.uis` (Linux). `spelltest/hostile` und `audiotest/silent` (Linux) und
 `updatetest/apply` (Windows) rissen unter der Last ihre Zeitgrenzen und bestehen allein. Die Prüfsummen der Stadt sind unverändert.
+
+## Militär-Welle 2: die Waffen des Spielers (Stand 21.12.2026)
+
+Der Wunsch des Nutzers: Der Spieler bekommt zu Fuß eine Inventarleiste und seine Waffen, im Stil der Panzer. Dieser Teil der Welle (`claude/mil2-waffen`)
+baut Tragen, Zielen, Schießen und Nachladen der neun Modelle der [Militär-Welle 1](#militär-welle-1-die-waffen-des-spielers-stand-18122026); die Haltung
+(Ducken, Liegen) und der Soldat sind der Teil der Schwester (`claude/mil2-soldat`). Alles gilt nur auf dem Übungsplatz: In der Stadt gibt es keine Waffe, und
+ihre Tasten tun, was sie taten (`--sums` unverändert).
+
+| Taste zu Fuß | | Pad |
+| --- | --- | --- |
+| 1, 2, 3 | Hauptwaffe, Zweitwaffe, leere Hände; erst geht die eine weg, dann kommt die andere (0,35 s und 0,05 s je kg) | |
+| Mausrad | die nächste Waffe; beim Zielen das nächste Visier (die G36 hat Zielfernrohr und Rotpunkt) | |
+| linke Maustaste | Feuer: Einzelfeuer einmal je Druck, Dauerfeuer, solange sie gehalten wird; leer klickt es | rechter Trigger |
+| rechte Maustaste | zielen, gehalten: das Auge geht an das Visier (0,15 s und 0,02 s je kg) | linker Trigger |
+| R | mit einer Waffe in der Hand: nachladen; mit leeren Händen wie bisher: alle wieder an ihren Platz | X: nur nachladen |
+| B | die nächste Feuerart (gesichert, Einzelfeuer, Dauerfeuer, wie die Datei sagt) | |
+| F1, F3 | aus dem Auge, über die Schulter | |
+
+**Die Leiste** (`src/handwaffe_hud.rs`) steht unten in der Mitte, im Stil der Fahrzeuge: drei Fächer mit Taste, Name, Schuss in der Waffe / am Mann und Feuerart; das
+gewählte hell, darunter grün, wie weit die Waffe oben ist, orange, wie weit das Nachladen. Darüber eine Zeile mit den Tasten. Von der Hüfte ein Kreuz, dessen Lücke die
+Streuung des nächsten Schusses ist; durch ein Rotpunktvisier der Punkt; durch ein vergrößerndes Visier (G28 sechsfach, G36 dreifach, Panzerfaust 2,5-fach) dessen
+rundes Bild mit Absehen über dem ganzen Fenster, die Welt dahinter mit dem geteilten Blickfeld.
+
+**Sicht.** Mit einer Waffe in der Hand ist die Kamera das Auge (`Spiel::ich_sicht`, `kamera.rs`): Zielen braucht das Auge am Visier, und eine Waffe, die man
+aus 30 cm sieht, ist das Bild. Mit leeren Händen bleibt die Kamera über der Schulter wie bisher, denn dort sieht man sich, die Fahrzeuge und wo man
+einsteigt. Wer lieber über die Schulter spielt, nimmt F3: Die Figur trägt die Waffe dann an der rechten Hand (vorerst schlicht dort, der Soldat und sein
+Griff kommen von der Schwester), ein Kreuz in der Mitte zeigt, wohin es geht, und die Kugel fliegt vom Kopf zu dem, worauf die Mitte des Bildes zeigt; die
+rechte Taste bringt die Waffe trotzdem ans Auge. Beim Wechsel zieht sich die Kamera aus dem Kopf zurück, wie sie es vor Wänden tut. Der Körper sieht mit der
+Waffe in Blickrichtung, gehen geht dann seitwärts.
+
+**Das Bild** (`src/bild_handwaffe.rs`): Aus dem Auge ist die Waffe das Viewmodel von `render3d` (G7f: eigene Linse, vor der Welt gezeichnet, also nie in einer
+Wand, ohne Schatten), mit demselben Blickfeld wie die Welt, damit Mündungsfeuer und Hülsen dort in der Welt entstehen, wo man die Mündung und das
+Auswurffenster sieht. Nicht gezielt sitzt der Griff bei `HALTEN`, gezielt das Auge des Visiers auf dem Auge; dazu schwankt sie mit den Schritten, bleibt
+bei einer Drehung zurück, geht beim Ziehen nach unten weg, kippt beim Nachladen zum Auge und springt mit jedem Schuss zurück. Die Gruppen bewegen sich, wie
+`Schuetze::gelenke` sagt: der Verschluss mit jedem Schuss (leer bleibt er hinten, der Fang oben), Abzug, Sicherung nach der Feuerart, das Magazin heraus
+und weg, ein volles hinein, der Ladehebel nur, wenn sie leer war; beim MG5 Deckel auf, der alte Gurt weg, der neue hinein, Deckel zu, und der Gurt rückt je
+Schuss eine Teilung; beim HK69A1 klappt das Visier zum Zielen auf. Das Fenster des Rotpunktvisiers ist Glas, das das Viewmodel nicht mischen kann: Dort
+bleibt sein Rahmen offen. Hülsen fliegen aus dem Auswurf, drehen sich, springen auf und liegen 25 s (höchstens 60). Mündungsfeuer ist `Effect::Shot` in der
+Größe des Kalibers, ohne Rauch durch das Zielfernrohr. Einschläge der Kugeln: am Boden und an Stämmen Splitter und Staub (`Effect::Chip`, an Stämmen in der
+Farbe der Rinde), auf Panzerung ein paar Funken wie bei den Maschinengewehren der Fahrzeuge (`Vorfall::mass` unter 12 mm).
+
+**Die Regeln** (`game2_core/schuetze.rs`):
+
+- **Was er trägt**: die beiden Waffen der Militär-Startseite, voll: ein geschlossener Verschluss mit einer Patrone im Lauf und dem Rest im Magazin, dazu
+  `VORRAT` Magazine (neu in den Dateien: G95, G36, M4A1 je 6, MP7A2 4, MG5 2 Gurte, G28 5, HK69A1 11 Granaten, Panzerfaust und Stinger je ein Rohr).
+  Nachladen dauert `NACHLADEN` (mit einer im Lauf / leer), was im alten Magazin war, kommt zurück in die Tasche; danach sind es 31 Schuss in der G95.
+- **Ein Schuss** braucht eine Feuerart außer „sicher“, die Waffe ganz oben, kein Nachladen, eine Patrone im Lauf (das MG5 schießt aus offenem
+  Verschluss: eine im Gurt) und die Zeit der `KADENZ` seit dem letzten. Die Kugel (`waffen.rs`: `PATRONE_556`, `PATRONE_46`, `PATRONE_762`, mit dem `V0`
+  der Datei) verlässt das Auge entlang des Blicks und fliegt mit den Granaten des Gefechts (`Gefecht::abfeuern`, `Geschoss::von` = `ZU_FUSS`): Sie
+  fällt, braucht ihre Zeit, trifft Boden, Bäume und Fahrzeuge wie sie. Gehoben ist sie um den Winkel, mit dem sie auf `ANSCHUSS` wieder auf der
+  Visierlinie liegt (300 m, die MP7A2 100 m).
+- **Streuung** (halber Kegel): die der Waffe (`STREUUNG`, 0,15 bis 1 mrad) und die des Schützen: von der Hüfte 22 mrad, durch das Visier 0,8, beim
+  Laufen bis 12 mehr, jeder Schuss einer Garbe 1,1 mehr (abklingend, höchstens 8). Die Würfel kommen aus der Nummer des Schusses: dieselben Schüsse auf jedem
+  Rechner.
+- **Rückstoß**: 0,006 rad je m/s, mit der die Waffe zurückgeworfen wird (Impuls von Kugel und Gas über die Masse: G95 0,52°, G28 0,59°, MG5 0,39°, MP7A2 0,40°),
+  etwas zur Seite. 28 % davon bleiben im Blick (die Garbe steigt, man zieht nach), der Rest schwingt kritisch gedämpft in einer Viertelsekunde zurück.
+- **Schwanken**: zwei langsame Wellen und der Atem, 1,1 mrad durch das Visier, von der Hüfte zweieinhalbmal so viel, beim Laufen dreimal, schwere Waffen
+  langsamer und etwas weiter. Durch das Visier schwankt der Blick mit, von der Hüfte nur die Waffe.
+- **Leuchtspur**: im Gurt des MG5 jede fünfte, in den Magazinen der Sturmgewehre die letzten drei (`Geschoss::leucht`; die Granaten der Fahrzeuge
+  ziehen ihre Spur wie bisher).
+- **Eine Kugel ist keine Granate** (`gefecht.rs`, `GEWEHR`: unter 12 mm): Sie weckt keine Besatzung (sonst finge ein Gewehrschuss auf einen Panzer das
+  Gefecht an), reißt keine Kette, stößt nur wie eine MG-Kugel und klingt beim Einschlag nicht. Durch Panzerung geht sie nach `beschuss.rs` nicht (7,62 mm:
+  9 mm Stahl), durch dünnes Blech schon, mit wenig Wirkung.
+- **Die Schießbahn** zählt die Kugeln des Spielers zu Fuß, die Weite von dort, wo er steht. Dabei gefunden: Eine Granate, die im selben Takt durch eine
+  Scheibe flog und hinter ihr einschlug, zählte nur, wenn der Einschlag höchstens 6 m dahinter lag; jetzt 30 m (ein Takt der schnellsten Granate).
+- **R**: Mit einer Waffe in der Hand lädt R nach und stellt nichts auf; mit leeren Händen und im Fahrzeug stellt R wie bisher alle wieder auf
+  (`Spiel::tick`: `zuruecksetzen` wird zu Fuß mit Waffe zum Nachladen).
+- **Im Fahrzeug** sind die Hände leer; wer aussteigt, nimmt die Waffe wieder mit 1 oder 2.
+
+**Anschlüsse.** Die Haltung der Schwester: `Spiel::ruhe` (Streuung und Schwanken, stehend 1; dort gibt die Haltung weniger) und `Spiel::augenhoehe`
+(1,66 m stehend). Die Werfer (HK69A1, Panzerfaust 3, Stinger) werden getragen, gezogen und gezielt, ihr Abzug tut noch nichts: `schuetze::patrone` hat für
+sie keine Patrone. Dort setzt die nächste Welle an: eine `Waffe` für Granate, Gefechtskopf und Flugkörper (`Flug::Geschoss` mit `ladung` und `spreng`,
+`Flug::Rakete`, `Flug::Lenk` mit `sucht: Luft`) und `abfeuern` wie für die Kugeln; ihre Rohre (`rohr`, `geschoss`, `rakete`) nimmt `Schuetze::gelenke`
+beim Nachladen ab wie die Magazine. Die Figur über der Schulter: `bild_handwaffe.rs` legt die Waffe an `hand_r`, der Soldat ersetzt das.
+
+**Die Modelle im Spiel des Nutzers.** Sie liegen in `build/game2-munster` noch nicht. Beim Zusammenführen:
+`python apps/game2/tools/munster.py munster_waffe_ --modeltool build/release/win/modeltool.exe` (backt nur die neun Waffen nach `build/game2-munster`, etwa eine
+Minute; danach teilt `tools/teilen.py` die Texturen des ganzen Ordners, auf einem Ordner von vor L2 dauert das länger). Ohne sie gibt es die Regeln und die
+Leiste, aber kein Bild der Waffe. Hier gebacken in `build/mil2-waffen-bake`, gespielt aus `build/mil2-munster` (Verbindungen auf die Ordner des Nutzers und
+die neun Waffen).
+
+```sh
+build/win/game2.exe --test handwaffen       # voll, ziehen, kadenz, laden, sicht, bahn, panzer, werfer, stadt
+python apps/game2/tools/munster.py --skripte waffen --aus build/mil2-munster --spiel build/win/game2.exe
+```
+
+`tests/munster/waffen.uis` geht ohne Fenster durch alle neun: von der Hüfte, gezielt, im Feuer; ein Treffer auf der Scheibe in 200 m, Nachladen der G95 und des
+MG5, B bis „gesichert“, F3 und zurück (`cmd 24 N`: an der Feuerlinie vor der Scheibe N, `cmd 25 K`: die Waffe K als Hauptwaffe).
+Bilder in `C:\Users\jakob\Documents\JFLib-wip-archiv\mil2-waffen\`.
+
+**Nicht gebaut**: das Feuern der Werfer; Hände und Arme vor dem Auge; eigene Klänge (der Schuss ist der des Maschinengewehrs, Nachladen der neue Gurt, das
+Klicken ist stumm); das Zweibein und der Laufwechsel des MG5; ein Magazin, das fällt und liegen bleibt (es geht nach unten aus dem Bild); Glieder des
+Gurts; Hülsen, die an etwas anderem als dem Boden abprallen; Treffer an Häusern und Bauten des Platzes (sie sind Kästen ohne Bild der Einschläge). Die Figur
+über der Schulter hält die Waffe nicht, sie hängt an ihrer Hand.
