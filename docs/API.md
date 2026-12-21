@@ -63,7 +63,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [gpu](#gpu) -- the GPU layer: adapters, devices, buffers, textures, pipelines, command lists, timestamps, swapchains (Vulkan, Metal, WebGPU)
   <br>[lib.rs](#gpu-crate-root) · [vk_cmd.rs](#gpuvk_cmdrs) · [vk_dev.rs](#gpuvk_devrs) · [vk_inst.rs](#gpuvk_instrs) · [vk_res.rs](#gpuvk_resrs) · [vk_swap.rs](#gpuvk_swaprs) · [vk_dmabuf.rs](#gpuvk_dmabufrs) · [web_cmd.rs](#gpuweb_cmdrs) · [web_dev.rs](#gpuweb_devrs) · [web_res.rs](#gpuweb_resrs) · [web_swap.rs](#gpuweb_swaprs) · [mtl_cmd.rs (Apple)](#gpumtl_cmdrs-apple) · [mtl_dev.rs (Apple)](#gpumtl_devrs-apple) · [mtl_res.rs (Apple)](#gpumtl_resrs-apple) · [mtl_swap.rs (Apple)](#gpumtl_swaprs-apple)
 - [render3d](#render3d) -- the core of the 3D engine: meshes, textured materials, scenes of instances (mirrored ones too), visibility on the GPU, glTF scenes on the GPU
-  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
+  <br>[lib.rs](#render3d-crate-root) · [air.rs](#render3dairrs) · [detail.rs](#render3ddetailrs) · [dfg.rs](#render3ddfgrs) · [effects.rs](#render3deffectsrs) · [env.rs](#render3denvrs) · [gltf.rs](#render3dgltfrs) · [impostor.rs](#render3dimpostorrs) · [ktx2.rs](#render3dktx2rs) · [look.rs](#render3dlookrs) · [math.rs](#render3dmathrs) · [particles.rs](#render3dparticlesrs) · [plants.rs](#render3dplantsrs) · [far_shadow.rs](#render3dfar_shadowrs) · [post.rs](#render3dpostrs) · [quality.rs](#render3dqualityrs) · [scene.rs](#render3dsceners) · [skin.rs](#render3dskinrs) · [shadow.rs](#render3dshadowrs) · [smoke.rs](#render3dsmokers) · [smoke_sheet.rs](#render3dsmoke_sheetrs) · [temporal.rs](#render3dtemporalrs) · [terrain.rs](#render3dterrainrs) · [texture.rs](#render3dtexturers)
 - [render2d](#render2d) -- the core of the 2D renderer for CAD: a retained scene of lines, polylines, arcs and circles, curves, fills and hatches with layers and styles, dash patterns, blocks inserted many times, transparency, text from an atlas of multi-channel distance fields, strokes with analytic coverage, f64 coordinates relative to the camera, visibility on the GPU
   <br>[lib.rs](#render2d-crate-root) · [curve.rs](#render2dcurvers) · [dxf.rs](#render2ddxfrs) · [fill.rs](#render2dfillrs) · [math.rs](#render2dmathrs) · [msdf.rs](#render2dmsdfrs) · [scene.rs](#render2dsceners) · [hl.rs](#render2dhlrs) · [overlay.rs](#render2doverlayrs) · [pick.rs](#render2dpickrs) · [cpu.rs](#render2dcpurs) · [text.rs](#render2dtextrs)
 - [gltf](#gltf) -- glTF 2.0 import (.gltf, .glb): meshes, materials, textures, decoded images, nodes in f64, without a GPU
@@ -115,7 +115,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [diagram_io](#diagram_io) -- Visio file formats (the VSDX family) and diagram exports
   <br>[src/blank.rs](#diagram_iosrcblankrs) · [src/comments.rs](#diagram_iosrccommentsrs) · [src/data.rs](#diagram_iosrcdatars) · [src/header_footer.rs](#diagram_iosrcheader_footerrs) · [src/ics.rs](#diagram_iosrcicsrs) · [src/props.rs](#diagram_iosrcpropsrs) · [src/report.rs](#diagram_iosrcreportrs) · [src/stencil.rs](#diagram_iosrcstencilrs) · [src/stencil_own.rs](#diagram_iosrcstencil_ownrs) · [src/template.rs](#diagram_iosrctemplaters) · [src/textdraw.rs](#diagram_iosrctextdrawrs) · [src/vdx/mod.rs](#diagram_iosrcvdxmodrs) · [src/vss/mod.rs](#diagram_iosrcvssmodrs) · [src/vsdx.rs](#diagram_iosrcvsdxrs) · [src/windows.rs](#diagram_iosrcwindowsrs) · [src/xml.rs](#diagram_iosrcxmlrs)
 - [rt](#rt) -- the runtime parts apps use: SSE / x87 float semantics, CPU features, locks, crash records
-  <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs) · [abi.rs](#rtabirs)
+  <br>[lib.rs](#rt-crate-root) · [boot.rs](#rtbootrs) · [cpu.rs](#rtcpurs) · [crash.rs](#rtcrashrs) · [fx.rs](#rtfxrs) · [heap.rs](#rtheaprs) · [kernel.rs](#rtkernelrs) · [sync.rs](#rtsyncrs) · [x87.rs](#rtx87rs) · [portable/fx.rs](#rtportablefxrs) · [portable/math.rs](#rtportablemathrs) · [hosted.rs](#rthostedrs) · [abi.rs](#rtabirs)
 - [pdf](#pdf) -- PDF writer (vector pages, font subsets, links, outlines) and reader (encryption, text, outlines, forms, attachments, drawing pages)
   <br>[lib.rs](#pdf-crate-root) · [src/canvas.rs](#pdfsrccanvasrs) · [src/edit/mod.rs](#pdfsrceditmodrs) · [src/edit/form.rs](#pdfsrceditformrs) · [src/edit/full.rs](#pdfsrceditfullrs) · [src/encrypt.rs](#pdfsrcencryptrs) · [src/font.rs](#pdfsrcfontrs) · [src/form.rs](#pdfsrcformrs) · [src/geom.rs](#pdfsrcgeomrs) · [src/image.rs](#pdfsrcimagers) · [src/read/mod.rs](#pdfsrcreadmodrs) · [src/read/content.rs](#pdfsrcreadcontentrs) · [src/read/nav.rs](#pdfsrcreadnavrs) · [src/read/object.rs](#pdfsrcreadobjectrs) · [src/read/render/mod.rs](#pdfsrcreadrendermodrs) · [src/read/text.rs](#pdfsrcreadtextrs) · [src/sign/mod.rs](#pdfsrcsignmodrs) · [src/sign/verify.rs](#pdfsrcsignverifyrs) · [src/shading.rs](#pdfsrcshadingrs)
 - [diagram_view](#diagram_view) -- draws diagram pages (the display list of diagram_core) on render2d and gfx
@@ -127,7 +127,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [anim](#anim) -- Skeletal animation for games: skeletons, clips, blending, a state machine, root motion, IK
   <br>[lib.rs](#anim-crate-root) · [src/blend.rs](#animsrcblendrs) · [src/clip.rs](#animsrccliprs) · [src/ik.rs](#animsrcikrs) · [src/import.rs](#animsrcimportrs) · [src/machine.rs](#animsrcmachiners) · [src/skeleton.rs](#animsrcskeletonrs) · [src/xform.rs](#animsrcxformrs)
 - [game](#game) -- The game core: a world of entities and components, a fixed tick, input actions, cameras
-  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cellfile.rs](#gamesrccellfilers) · [src/cellfile/compact.rs](#gamesrccellfilecompactrs) · [src/cellgrid.rs](#gamesrccellgridrs) · [src/cells.rs](#gamesrccellsrs) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs) · [src/worldstate.rs](#gamesrcworldstaters)
+  <br>[lib.rs](#game-crate-root) · [src/assets.rs](#gamesrcassetsrs) · [src/audio.rs](#gamesrcaudiors) · [src/camera.rs](#gamesrccamerars) · [src/cellfile.rs](#gamesrccellfilers) · [src/cellfile/compact.rs](#gamesrccellfilecompactrs) · [src/cellfile/levels.rs](#gamesrccellfilelevelsrs) · [src/cellgrid.rs](#gamesrccellgridrs) · [src/cells.rs](#gamesrccellsrs) · [src/cutscene.rs](#gamesrccutsceners) · [src/input.rs](#gamesrcinputrs) · [src/interact.rs](#gamesrcinteractrs) · [src/net/arena.rs](#gamesrcnetarenars) · [src/net/bits.rs](#gamesrcnetbitsrs) · [src/net/bot.rs](#gamesrcnetbotrs) · [src/net/client.rs](#gamesrcnetclientrs) · [src/net/clock.rs](#gamesrcnetclockrs) · [src/net/event.rs](#gamesrcneteventrs) · [src/net/input.rs](#gamesrcnetinputrs) · [src/net/lagcomp.rs](#gamesrcnetlagcomprs) · [src/net/link.rs](#gamesrcnetlinkrs) · [src/net/predict.rs](#gamesrcnetpredictrs) · [src/net/proto.rs](#gamesrcnetprotors) · [src/net/quant.rs](#gamesrcnetquantrs) · [src/net/room.rs](#gamesrcnetroomrs) · [src/net/server.rs](#gamesrcnetserverrs) · [src/net/sim.rs](#gamesrcnetsimrs) · [src/net/snapshot.rs](#gamesrcnetsnapshotrs) · [src/net/walker.rs](#gamesrcnetwalkerrs) · [src/pose.rs](#gamesrcposers) · [src/save.rs](#gamesrcsavers) · [src/sparse.rs](#gamesrcsparsers) · [src/story/mod.rs](#gamesrcstorymodrs) · [src/story/cond.rs](#gamesrcstorycondrs) · [src/story/dialog.rs](#gamesrcstorydialogrs) · [src/story/effect.rs](#gamesrcstoryeffectrs) · [src/story/items.rs](#gamesrcstoryitemsrs) · [src/story/money.rs](#gamesrcstorymoneyrs) · [src/story/quest.rs](#gamesrcstoryquestrs) · [src/story/text.rs](#gamesrcstorytextrs) · [src/tick.rs](#gamesrctickrs) · [src/world.rs](#gamesrcworldrs) · [src/worldstate.rs](#gamesrcworldstaters)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
   <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/horizon.rs](#game_render3dsrchorizonrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
@@ -20632,7 +20632,9 @@ lacks is said in mtl_dev.rs).
          create_device_with(&DeviceDesc, &DeviceOptions)   (G5d) options: compute_queue (asked for, off by default)
   instance.validating(), validation_messages() -> (errors, warnings)   jfgui_GPU_VALIDATE
   device.queue() -> &Queue; features(), limits(), info(), level(), is_lost(), poll(),
-         wait(id, timeout_ns), wait_idle(), memory_reserved()
+         wait(id, timeout_ns), wait_idle(), memory_reserved(), memory_reserved_host() (L1: the host-visible part, Vulkan),
+         memory_budget() -> Option<MemoryBudget>  (GAME2 L2) what the system lets the device use now (Vulkan with
+         VK_EXT_memory_budget, macOS; None in the browser, on iOS and older drivers)
   device.compute_queue() -> Option<&ComputeQueue>   (G5d) a queue of its own for compute and copies, when
          DeviceOptions asked for it (Vulkan: a family without graphics; None in the browser, without one
          and when not asked for): encoder(), submit, submit_after(&[id], ..); queue.submit_after(&[id], ..)
@@ -20753,6 +20755,12 @@ COLOR_TARGETS_MAX: usize = 8
   - `Virtual`
   - `Cpu`
   - `Other`
+
+- **`struct MemoryBudget`**
+  (GAME2 L2) what the system lets a device use of its own memory now and what it uses (Device::memory_budget; bytes).  The
+  budget moves with what other programs hold: a program that stays under it is not slowed by the system's paging
+  - `budget: u64`
+  - `usage: u64`
 
 - **`struct AdapterInfo`**
   who an adapter is
@@ -21499,6 +21507,12 @@ Pending uploads run on the device's queue: a compute submission flushes them fir
   the submission id (of either queue) is done on the GPU (asks the driver; never waits)
 - **`fn memory_reserved(&self) -> u64`**
   bytes of device and host memory the device holds in blocks
+- **`fn memory_reserved_host(&self) -> u64`**
+  (L1) the part of memory_reserved that is host-visible memory (staging, per-frame uploads, readback)
+- **`fn memory_budget(&self) -> Option<crate::MemoryBudget>`**
+  (GAME2 L2) what the system lets the device use of its own memory now and what the process uses of it (VK_EXT_memory_budget,
+  summed over the device-local heaps; on Windows the same numbers as DXGI's QueryVideoMemoryInfo).  The budget changes
+  with what other programs hold: ask again every few frames.  None where the driver does not tell
 
 **`impl Queue`**
 
@@ -22252,6 +22266,10 @@ them from the compute workers of the threads bundle (docs/GPU.md "Ausgabe im Bro
   the submission id is done on the GPU (the browser's answer comes with its event loop)
 - **`fn memory_reserved(&self) -> u64`**
   what the buffers and textures asked for (the browser says nothing about its own memory)
+- **`fn memory_reserved_host(&self) -> u64`**
+  (L1) the host-visible part of memory_reserved: the browser keeps its staging to itself: 0
+- **`fn memory_budget(&self) -> Option<crate::MemoryBudget>`**
+  (GAME2 L2) the browser tells no budget: None
 
 **`impl Queue`**
 
@@ -22699,6 +22717,11 @@ later call gives DeviceLost, as on Vulkan after a driver reset.
 - **`fn is_done(&self, id: SubmitId) -> bool`**
 - **`fn memory_reserved(&self) -> u64`**
   bytes of the buffers and textures the device holds
+- **`fn memory_reserved_host(&self) -> u64`**
+  (L1) the host-visible part of memory_reserved: not told apart on Metal (shared memory is the GPU's too): 0
+- **`fn memory_budget(&self) -> Option<crate::MemoryBudget>`**
+  (GAME2 L2) what the device should hold at most and what it holds (macOS: recommendedMaxWorkingSetSize and
+  currentAllocatedSize); None on iOS, where os_proc_available_memory is the app's limit
 
 **`impl Queue`**
 
@@ -23109,6 +23132,8 @@ VS_IMPOSTOR_SHADOW_SPV: &[u32] = spv::VS_IMPOSTOR_SHADOW
 FS_IMPOSTOR_SHADOW_SPV: &[u32] = spv::FS_IMPOSTOR_SHADOW
 FS_LOOK_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR
 FS_LOOK_SPLIT_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_SPLIT_IMPOSTOR
+/// (L2) look.wgsl's coverage of the impostors alone (their pass before the lit one)
+FS_LOOK_IMPOSTOR_COVER_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR_COVER
 FS_LOOK_MASK_SPV: &[u32] = spv::FS_LOOK_MASK
 FS_LOOK_SPLIT_SPV: &[u32] = spv::FS_LOOK_SPLIT
 FS_LOOK_SPLIT_MASK_SPV: &[u32] = spv::FS_LOOK_SPLIT_MASK
@@ -23348,6 +23373,10 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   (G5c; tests, tools) the environment as the GPU holds it
 - **`fn shadow_map(&self) -> &Texture`**
   (G5c; tests) the sun's shadow map: CASCADES_MAX layers of Depth32Float, in Layout::Sampled between frames
+- **`fn set_mesh_stress(&mut self, times: u32)`**
+  (engine performance research L1: a stress test) the meshes added from now on have each triangle cut into four at its
+  edges' midpoints, `times` times over (4^times as many triangles, the same shape, normals and uvs between): what the
+  passes cost with denser meshes.  0 (the default): meshes as given
 - **`fn add_mesh(&mut self, m: &MeshData) -> Result<MeshId>`**
   a mesh into the pools (they grow; nothing waits).  The vertices must be there in equal numbers, the
   indices in threes and in range, positions finite.
@@ -23375,6 +23404,11 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   grows at most to what the device binds as one storage buffer (Limits::max_storage_binding; the scenes bind each pool
   whole): a request beyond it reserves that much.  Err when the device refuses a buffer that large (the pools before it
   in the order vertices, 16-bit, 32-bit indices keep what they grew to)
+- **`fn trim(&mut self) -> Result<u64>`**
+  (GAME2 L2) the texture arrays and the meshes' pools made as small as what they hold and an eighth more (4 layers, 64 Ki
+  elements at least): for a world that puts up all it draws at once and keeps it (game 2's training area), where growing
+  by doubling left up to half of each empty.  Each that shrinks is made anew, what it holds copied on the GPU (ids, layers
+  and places stay); what comes beyond the room grows it again as before.  -> bytes of GPU memory freed
 - **`fn pool_use(&self) -> [(u32, u32, u32); 3]`**
   (G7f; tests, tools) per pool (vertices, 16-bit, 32-bit indices): elements up to its end, its room, and the free
   elements below the end that removals left (ranges, handed out again before the end grows)
@@ -23418,6 +23452,13 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   names (set_material without it, or remove_material, first).  A scene prepared before the removal does not record
   (Invalid): it prepares again
 - **`fn texture_info(&self, id: TextureId) -> Option<TextureInfo>`**
+- **`fn replace_texture_levels(&mut self, id: TextureId, d: &TextureLevels) -> Result<()>`**
+  (GAME2 L2, R4) the texture `id` from now on these levels (TextureLevels, as add_texture_levels takes them; the same colour
+  space): another size goes into its class's array, the layer it had comes free for the next texture, and every material
+  that names it samples the new levels from the next frame on.  Its id stays: what streams a texture's levels in and out
+  (larger as it comes near, smaller as it goes) does not touch the materials.  Frames in flight finish with the old
+  layer first (as remove_texture).  Not for the textures of a material's detail (MaterialDesc::detail): their rows are
+  not written anew.  Invalid for a texture the renderer does not have or another colour space
 - **`fn set_anisotropy(&mut self, samples: u16) -> Result<u16>`**
   (GAME2 wave 5) textures seen at a slant keep their detail along them: up to `samples` along the longer side of a pixel's
   print (1, as at first: trilinear; 2, 4, 8, 16), at most what the device has (Limits::max_anisotropy; 1 without
@@ -23613,6 +23654,42 @@ densities are exponentials of the height), and the fog.  Blended instances and p
   (AirModel::light, kept while the sun stays where it is); None without air
 - **`fn air_model(&self) -> Option<&AirModel>`**
   (engine wave 1) the tables and functions behind the scene's air
+
+### `render3d/detail.rs`
+
+Source: [`lib/render3d/detail.rs`](../lib/render3d/detail.rs)
+
+```text
+detail -- (engine performance research L1) a frame's passes in finer parts than FrameStats tells: a GPU timestamp after every
+pass and, inside the main ones, after each kind of thing they draw (Vulkan writes timestamps inside a render pass too; Metal and
+the browser have none here), and what the draw records of the camera's and the cascades' views drew (records with instances,
+triangles).  Off by default: Scene::set_pass_detail(true) together with Scene::set_stats(true); a scene without it records
+the same commands as before (no timestamp, no copy).
+
+A mark names the place in the frame by an index into PARTS.  The indices rise with the frame's order; a mark writes every
+index up to its own that is not written yet, so a part the frame leaves out (no air, no plants, no occlusion test) has the
+time of the mark before it and lasts 0.  A part's time is its stamp minus the one before (timestamps at the bottom of the
+pipe: what the commands before it took to finish); parts of one name are summed (the four cascades).
+```
+
+- **`struct PassDetail`**
+  (engine performance research L1) a finished frame's passes in finer parts (Scene::set_pass_detail) and what its views drew
+  - `frame: u64` -- as FrameStats::frame
+  - `parts: Vec<(&'static str, f64)>` -- the GPU's time (ms) of each part in the order of the frame, parts of one name summed (the cascades); a part the frame
+    left out is not there.  The names: hochladen, sicht_kamera, sicht_kaskaden, sicht_sonst (the far shadows' view, the
+    viewmodel's, the particles' motion, the plants that cast), schatten_instanzen / \_impostoren / \_pflanzen / \_gelaende (the
+    cascades' passes by what they draw), ferne_schatten, himmel, p1_instanzen / \_impostoren / \_gelaende / \_waffe_rest (the
+    camera's first pass), pyramide, sicht_phase2, p2_instanzen, p2_impostoren_rest, pflanzen_setzen, pflanzen_zeichnen, ao,
+    zusammensetzen_luft, umriss, durchsichtig_partikel, rauch, zeitlich, funken, belichtung, bloom, letzter_fxaa
+  - `camera: [u64; 2]` -- the camera's lists without impostors: draw records with instances, triangles; phase 1 (or the only pass), phase 2
+  - `late: [u64; 2]`
+  - `impostors: [u64; 2]` -- the camera's impostors, both phases
+  - `cascades: [[u64; 2]; CASCADES_MAX]` -- each cascade's lists, impostors included (0 for cascades not drawn)
+
+**`impl PassDetail`**
+
+- **`fn ms(&self, prefix: &str) -> f64`**
+  the time of the parts whose name starts with `prefix` (ms)
 
 ### `render3d/dfg.rs`
 
@@ -23942,6 +24019,8 @@ needs, written and read without a library
                                            texels, a power of two, down to 1 x 1)
   ktx2.write() -> bytes                    the file: header, level index, a Basic Data Format Descriptor, one key
                                            (KTXwriter), the levels from the smallest to the largest, each aligned
+  ktx2.write_zstd(level) -> bytes          (L2) the same with each level packed by Zstandard (supercompression scheme 2,
+                                           lib/compress): BC7 blocks of this game's textures shrink 2 to 3 times
   Ktx2::read(bytes) -> Result<Ktx2>        the file back; refuses everything outside the subset and every length, offset
                                            or count that does not fit (the levels must lie where the specification puts
                                            them: the smallest first, each aligned, after the descriptor and the
@@ -23949,8 +24028,10 @@ needs, written and read without a library
   ktx2.with_levels(|l| ...)                TextureLevels for Renderer::add_texture_levels
 
 The subset (docs/GAMECORE.md "Komprimierte Texturen"): vkFormat VK_FORMAT_BC7_UNORM_BLOCK (145) and BC7_SRGB_BLOCK (146),
-VK_FORMAT_R8G8B8A8_UNORM (37) and R8G8B8A8_SRGB (43); 2D (pixelDepth 0, one face, layerCount 0); no supercompression
-(the files are compressed by BC7 itself; Zstandard would cost a second decoder for a third of the bytes); every level.
+VK_FORMAT_R8G8B8A8_UNORM (37) and R8G8B8A8_SRGB (43); 2D (pixelDepth 0, one face, layerCount 0); no supercompression or
+(L2, docs/ENGINE_LEISTUNG.md "Umsetzung L2: Platte, Teil 1") Zstandard (scheme 2: each level a Zstandard stream of its own,
+the levels one after the other without padding, no global data, as the specification has it; read with lib/compress, whose
+decoder treats its input as untrusted); every level.
 BC5 for normal maps is not taken: render3d keeps one format per array and reads normals as rgb (a texture of BC5 would need
 arrays of its own, more bindings than WebGPU's 16 sampled textures a stage leave, and a reconstruction of z in the
 shaders); BC7 keeps the normal maps as they are.  The Data Format Descriptor is written as the specification has it for
@@ -23973,9 +24054,10 @@ VK_FORMAT_BC7_SRGB_BLOCK: u32 = 146
   - `Identifier` -- not a KTX2 file
   - `Truncated` -- shorter than its index says
   - `Format(u32)` -- a vkFormat outside the subset (BC7, RGBA8)
-  - `Shape` -- a size, a level count or a shape outside the subset (3D, arrays, cube maps, supercompression, not square, not a class's
-    size, levels missing)
-  - `Layout` -- an offset, a length or a descriptor that does not fit
+  - `Shape` -- a size, a level count or a shape outside the subset (3D, arrays, cube maps, a supercompression other than Zstandard, not
+    square, not a class's size, levels missing)
+  - `Layout` -- an offset, a length or a descriptor that does not fit (also a level packed with Zstandard that does not unpack to its
+    length)
 
 - **`struct Ktx2`**
   a texture of the subset (see the module header)
@@ -23990,6 +24072,9 @@ VK_FORMAT_BC7_SRGB_BLOCK: u32 = 146
   the levels as Renderer::add_texture_levels takes them
 - **`fn write(&self) -> Option<Vec<u8>>`**
   the file's bytes (None: the size or the levels are outside the subset)
+- **`fn write_zstd(&self, level: i32) -> Option<Vec<u8>>`**
+  (L2) the file's bytes with each level packed by Zstandard at `level` (1 ..= 22; KTX2 supercompression scheme 2).  Lossless:
+  read() gives the same texture back.  None: the size or the levels are outside the subset
 - **`fn read(b: &[u8]) -> Result<Ktx2, Ktx2Error>`**
   a file of the subset -> the texture (never panics; refuses what lies outside the subset or does not fit)
 
@@ -24877,11 +24962,33 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   caster in a cascade's box, as before
 - **`fn shadow_casters(&self) -> bool`**
   (GAME2 wave 4b) whether the cascades test their casters against the swept view
+- **`fn set_cascade_every(&mut self, every: [u32; CASCADES_MAX])`**
+  (engine performance research L1, a prototype) cascade k of the sun is culled and drawn only every `every[k]`-th frame (the
+  cascades in turn, k frames apart); in the frames between, its layer of the map keeps what it was drawn with and the
+  receivers look it up with the cascade of then.  What stands still keeps its shadow exactly (the map is the same world);
+  what moves casts where it was up to every[k] - 1 frames ago.  A new sun, another size or a cascade that moved more
+  than a quarter of its radius draws at once.  All 1 (the default): every cascade every frame, as before
 - **`fn late_buffers(&self) -> (&Buffer, &Buffer)`**
   (G5d; tests, tools) phase 2's draw records and visible list after a frame (laid out as draws_buffer and
   visible_buffer, which hold phase 1's with the occlusion test)
 - **`fn set_stats(&mut self, on: bool)`**
   FrameStats of each frame: the instances found visible (a small copy per frame), the GPU's times
+- **`fn set_pass_detail(&mut self, on: bool)`**
+  (engine performance research L1) with set_stats(true) also a PassDetail of each frame: a GPU timestamp after every pass and,
+  on Vulkan, after each kind of thing in the main passes (instances, impostors, plants, terrain), and the triangles of the
+  camera's and the cascades' draw records (a copy of the cascades' records per frame).  Off (the default): the frame records
+  what it recorded before.  The timestamps inside render passes may cost a little GPU time themselves
+- **`fn take_pass_detail(&mut self) -> Vec<crate::detail::PassDetail>`**
+  (L1) the finished frames' PassDetail since the last call (with set_stats and set_pass_detail on; as take_stats, the
+  frames still in flight after collect_stats)
+- **`fn set_cpu_clock(&mut self, clock: Option<fn() -> u64>)`**
+  (L2) prepare's CPU time by part, measured with `clock` (microseconds; the crate has no clock of its own); None (the default):
+  not measured
+- **`fn cpu_parts(&self) -> &[(&'static str, u64)]`**
+  (L2) the last prepare's CPU time by part (set_cpu_clock), in its order: warten (the wait for this slot's frame before), listen
+  (detail levels, lists, their records), haut (the posed figures' joints and spheres), fern (the far shadows' casters), hoch (the
+  changed instances' rows or all of them), licht (lights, cascades, the look's blocks), zeit (the anti-aliasing over time, smoke),
+  sichten (the views' blocks, air, particles, the far shadows' maps), gelaende, pflanzen; microseconds
 - **`fn upload_info(&self) -> UploadInfo`**
   what the last prepare sent
 - **`fn lists(&self) -> Vec<ListInfo>`**
@@ -48156,6 +48263,9 @@ LEVEL_HC_DEFAULT: i32 = 9
 
 - **`fn decompress_into(src: &[u8], out: &mut Vec<u8>, limit: usize) -> bool`**
   decode one block, appending to out (out.len() stays &lt;= limit) -> false on corrupt input
+  ((L2, P5) written in place: out grows ahead of what comes by 32 bytes, literals and matches copied in pieces of 16 bytes
+  (zstd's copy_match); out cut to what was made at the end, also when the block is refused: then it holds what
+  came before the fault, as before)
 
 - **`fn decompress(src: &[u8], max_out: usize) -> Option<Vec<u8>>`**
   decode one block of at most max_out bytes
@@ -79693,6 +79803,7 @@ semantics, the minimal OS calls the runtime itself needs, panic handling.
   rt::abort_on_unwind(f)  a panic that leaves f ends the program (feature unwind; else f())
   rt::panic_take()  (feature unwind) the last panic of the calling thread, as text
   rt::Alloc  (feature std, Windows and Linux) rt's allocator for a program with std that wants it
+  rt::heap::stats()  (GAME2 L2) what rt's allocator holds: small blocks per class, their chunks, page runs (heap.rs)
   rt::VERSION, VERSION_MAJOR / _MINOR / _PATCH   the library's version (the root Cargo.toml, SemVer;
            docs/VERSIONING.md), also as plat::VERSION and ui::VERSION
   rt::app_version!()  the app's own version (version= of apps/NAME/PACKAGE)
@@ -79956,6 +80067,43 @@ are bit-identical to ASMLIB.  Rust never fuses a multiply and an add into an FMA
 
 - **`fn cvttd64(x: f64) -> i64`**
   cvttsd2si (64-bit): truncate (i64::MIN for NaN / out of range)
+
+### `rt/heap.rs`
+
+Source: [`lib/rt/heap.rs`](../lib/rt/heap.rs)
+
+```text
+heap -- (GAME2 L2) what rt's allocator holds, by kind: small blocks in use per size class and the chunks they are cut from,
+page runs in use and those kept for reuse.  The counters run all the time (a field under the locks the allocator takes
+anyway, an atomic beside each page run's system call); stats() reads them.
+
+Where the program's allocator is not rt's (a program with std, which may choose rt::Alloc and ask it with Alloc::stats;
+Android, Apple and the browser, which take the system's) every number is 0.
+```
+
+- **`struct HeapStats`**
+  what the allocator holds (bytes)
+  - `small_used: [u64; 8]` -- small blocks in use, per class of 16, 32, .. 2048 bytes
+  - `small_chunks: u64` -- the chunks of 64 KB the small blocks are cut from (taken from the system and kept: a freed block waits for the
+    next one of its class)
+  - `runs: u64` -- page runs in use (blocks above 2 KB: their pages, with the header)
+  - `runs_cached: u64` -- freed page runs kept for reuse (up to 1 MB each, 32 MB at most)
+  - `runs_by_size: [u64; RUN_SIZES]` -- page runs in use by their size: [0] up to 4 KB, [k] up to 4 KB &lt;&lt; k, the last one larger
+
+```rust
+/// the size classes of HeapStats::runs_by_size: 4 KB .. 512 MB and beyond
+RUN_SIZES: usize = 18
+```
+
+**`impl HeapStats`**
+
+- **`fn small_in_use(&self) -> u64`**
+  the bytes of small blocks in use
+- **`fn from_system(&self) -> u64`**
+  the bytes the allocator holds from the system
+
+- **`fn stats() -> HeapStats`**
+  what the program's allocator holds now, where it is rt's (see the module header)
 
 ### `rt/kernel.rs`
 
@@ -85919,6 +86067,11 @@ differences), its colliders lossless with their trees, every section compressed 
 CellData::encode_compact writes it, CellData::decode reads both versions, CellData::decode_with_trees also gives the
 colliders' meshes made from their stored trees (cells::Cell takes them: loading builds no tree).  The pack is the same
 for both.
+
+(engine wave L2, P2) Version 3 (cellfile/levels.rs): version 2's cell with each mesh's levels of detail as triangles over its
+own vertices (the vertices a coarse level uses first, every level in a band of its own), a model's groups, and the meshes'
+values quantized as in version 2 or as their exact bits.  LeveledCell::encode writes it and LeveledCell::decode reads it;
+CellData::decode reads it too (the full levels alone).
 ```
 
 ```rust
@@ -85959,7 +86112,7 @@ PACK_HASH_AT: usize = 32
   taken as zeros, then the length
 
 - **`fn cell_version(b: &[u8]) -> Result<u32, FormatError>`**
-  (GAME2 round after wave 4) the version of a cell file (1 or 2), from its header (the body is not looked at)
+  (GAME2 round after wave 4) the version of a cell file (1, 2 or (L2) 3), from its header (the body is not looked at)
 
 - **`struct CellMesh`**
   a mesh of a cell: one normal and one uv per position, three indices per triangle (counter-clockwise from outside),
@@ -86045,7 +86198,7 @@ PACK_HASH_AT: usize = 32
   the file stores (physics::TriMesh::with_tree: checked in linear time, the same mesh as Cell::build makes; None for
   a box, a version-1 file, a mesh stored without its tree)
 - **`fn decode(b: &[u8]) -> Result<CellData, FormatError>`**
-  a cell file's bytes -> the cell (never panics; refuses what is wrong); either version
+  a cell file's bytes -> the cell (never panics; refuses what is wrong); any version ((L2) of version 3 the full levels)
 
 - **`struct CellHeader`**
   a cell file's header: what a streamer reads without the body
@@ -86059,7 +86212,7 @@ PACK_HASH_AT: usize = 32
 **`impl CellHeader`**
 
 - **`fn read(b: &[u8]) -> Result<CellHeader, FormatError>`**
-  the header of a cell file of either version (the body is not looked at)
+  the header of a cell file of any version (the body is not looked at)
 
 - **`enum AlphaMode`**
   how a material's alpha works (glTF's alphaMode)
@@ -86132,8 +86285,8 @@ PACK_HASH_AT: usize = 32
   other byte of the cell stays (nothing is decoded and written again but the instances and the header's counts and hash), so
   the result is the file CellData::encode or encode_compact gives for the same cell with those materials.  For a world put
   together from cells baked apart, whose packs number their materials each for itself (modeltool --fuegen).  `codec`: what a
-  version-2 file's sections were compressed with (CompactOptions::codec; not looked at for version 1).  Err: not a cell file,
-  a material beyond the map, no codec for a version-2 file
+  version-2 or -3 file's sections were compressed with (CompactOptions::codec; not looked at for version 1).  Err: not a cell
+  file, a material beyond the map, no codec for a version-2 or -3 file
 
 - **`fn name_ok(n: &str) -> bool`**
   whether a texture's name is one a pack may hold
@@ -86221,6 +86374,99 @@ POSITION_STEP_LOG2: i32 = -12
 - **`fn position_grid(lo: [f64; 3], hi: [f64; 3]) -> (i32, u8)`**
   the grid of a mesh's positions, from the box of its positions (min, max per axis) -> (k, bits): the step 2^k and 16 or 24
   bits per value (see the module header); the error of every decoded coordinate is at most 2^(k - 1)
+
+### `game/src/cellfile/levels.rs`
+
+Source: [`lib/game/src/cellfile/levels.rs`](../lib/game/src/cellfile/levels.rs)
+
+```text
+levels -- (engine wave L2, piece P2) version 3 of the cell file: version 2's cell with each mesh's levels of detail as
+triangles over its own vertices, a model's groups, and the meshes' values quantized as in version 2 or as their exact bits
+(docs/GAMECORE.md "Kompakte Zellen", docs/ENGINE_LEISTUNG.md "Umsetzung L2: Netze")
+
+The header is version 2's with the version 3 (the sections' decompressed length in bytes 120..128, never 0).  The
+sections, each compressed as in version 2 (a codec, three zero bytes, the decompressed length, the bytes):
+
+  QMS3     per mesh its counts and how its values are written, no streams: the vertices, the full level's indices, a mode,
+           the grids of its positions and uv (as version 2), its coarser levels finest first (the share of the view's height
+           below which each is drawn, the vertices it reaches, its indices)
+  QLV0 ..  the bands, one per rank of level: rank 0 is a mesh's coarsest level, its full level the last rank.  Band j holds,
+           for every mesh with more than j ranks, the streams of the vertices its rank j adds to the ranks before it and that
+           rank's indices.  A mesh's vertices are ordered for this: those its coarsest level uses first, then those the next
+           one adds, then the rest of the full level's, then any no level uses; so every level reads a beginning of them and
+           band 0 alone draws each mesh at its coarsest (a later reader may unpack no more than it needs)
+  GRUP     a model's groups: a name (UTF-8), its parts (a mesh of the file, a material of whoever reads it)
+  INST, QCOL   as version 2
+  QCLU     reserved for clusters of about 64 triangles over a mesh's vertices (engine piece Z6, a later wave): written by
+           none yet; this reader counts its decompressed length in the header's and skips it
+
+A mesh's mode: positions in 16 or 24 bits of the mesh's grid (version 2's position_grid) or as their f32 bits, normals in
+the octahedral map in 8 or 16 bits or as their f32 bits, uv in 16-bit steps (where a step is fine enough) or as their f32
+bits.  f32 bits go as differences of the bits to the vertex before in four byte planes (like QCOL's positions): a mesh
+written exactly (LevelOptions::exact, the default) comes back bit for bit, only its vertices in the order above.  Each
+band's streams start their differences anew.
+
+decode never panics and refuses what is wrong: every count against what the header's length allows before anything is
+allocated, every level's indices below the vertices it reaches, the ranks' vertices growing, every exact value finite, every
+decompressed length exact; gametest's group cellv3 cuts, flips and forges it.
+```
+
+```rust
+/// the version of the cell file with levels
+VERSION: u32 = 3
+/// the most levels a mesh has in version 3, its full one with them
+MAX_LEVELS: usize = 8
+/// the longest name of a group (bytes)
+MAX_GROUP_NAME: usize = 1024
+```
+
+- **`struct MeshLevel`**
+  a coarser level of a mesh: its triangles over the mesh's vertices
+  - `below: f32` -- drawn below this share of the view's height (render3d's Lod::below)
+  - `indices: Vec<u32>` -- three per triangle, indices of the mesh's vertices
+
+**`impl MeshLevel`**
+
+- **`fn mesh(&self, full: &CellMesh) -> Option<CellMesh>`**
+  the level as a mesh of its own: the vertices it uses in their order in `full`, its triangles over them (None: an
+  index beyond `full`'s vertices)
+
+- **`struct GroupPart`**
+  a part of a group: a mesh of the file with a material of whoever reads it
+  - `mesh: u32`
+  - `material: u32`
+
+- **`struct ModelGroup`**
+  what moves together in a model: its name, its meshes
+  - `name: String`
+  - `parts: Vec<GroupPart>`
+
+- **`struct LevelOptions`**
+  how a cell is written in version 3 (LeveledCell::encode)
+  - `compact: CompactOptions` -- the codec of the sections and the colliders' trees; with `exact` false also how the meshes are quantized (as version 2)
+  - `exact: bool` -- every position, normal and uv as its f32 bits: the file gives back what it was given
+
+- **`struct LeveledCell`**
+  a cell of version 3: a cell with, per mesh, its coarser levels and a model's groups
+  - `cell: CellData`
+  - `levels: Vec<Vec<MeshLevel>>` -- per mesh of the cell its coarser levels, finest first (at most MAX_LEVELS - 1)
+  - `groups: Vec<ModelGroup>`
+
+**`impl LeveledCell`**
+
+- **`fn new(cell: CellData) -> LeveledCell`**
+  a cell without levels or groups
+- **`fn ordered(&self) -> LeveledCell`**
+  the same cell with each mesh's vertices in the order the file keeps them (see the module header): what decode gives
+  back of an exact file.  The cell as it is when a level's index is beyond its mesh's vertices
+- **`fn encode(&self, o: &LevelOptions) -> Result<Vec<u8>, FormatError>`**
+  the cell file's bytes in version 3 (see the module header).  Err: levels for other meshes than the cell has, more
+  than MAX_LEVELS - 1 of a mesh, a level's index beyond its vertices or not in threes, a mesh's values not one per
+  vertex, a level's share not finite or below 0, a group's mesh beyond the cell's or its name too long
+- **`fn decode(b: &[u8]) -> Result<LeveledCell, FormatError>`**
+  a cell file of version 3 -> the cell with its levels and groups (never panics; refuses what is wrong)
+- **`fn decode_with_trees(b: &[u8]) -> Result<(LeveledCell, Vec<Option<TriMesh>>), FormatError>`**
+  the same, and per collider its mesh made from the tree the file stores (as CellData::decode_with_trees)
 
 ### `game/src/cellgrid.rs`
 
@@ -90680,6 +90926,9 @@ TEXTURES_PER_UPDATE: u32 = 4
   the scene -> what it holds and did
 - **`fn stats(&self) -> CellSceneStats`**
   what the last update did
+- **`fn texture_files(&self) -> (u32, game::assets::AssetStats, u64)`**
+  (GAME2 L2) the textures' files it holds: handles it keeps, what its store holds (loading, ready, decoded and unloaded
+  so far), the bytes of the levels of those ready
 - **`fn clear(&mut self, r: &mut Renderer, s: &mut Scene) -> Result<()>`**
   every cell out of the scene and the renderer (a new world, a lost device: then forget, and show the live cells
   again)

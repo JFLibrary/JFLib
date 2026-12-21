@@ -826,6 +826,9 @@ ist, jedes Ereignis, alle 10 Schritte Lage und Kraft jedes Gelenks und die Zähl
 | Windows x86-64 unter Wine | Entwicklung und Release | `aa7dc55444fa40ef` | unverändert |
 | WebAssembly in Node 22 (V8): einfach und SIMD | Entwicklung | `aa7dc55444fa40ef` | unverändert |
 
+Seit den [inneren Kanten an Ecken](#innere-kanten-an-ecken-militär-welle-1) (18.12.2026): `0619665da48872b8` mit 1 547 738 Werten unter Windows und Linux;
+die anderen Ziele sind dafür nicht gelaufen.
+
 `--check` bestand auf allen drei mit 2 049 533 Prüfungen. Nicht gelaufen: macOS (kein Mac in dieser Sitzung), Android
 (kein Emulator), ARM64 unter `qemu-aarch64` (nicht installiert), der Threads-Build für den Browser (braucht `rust-src`).
 
@@ -1197,7 +1200,39 @@ sim.set_heights(id, [x0, z0], [5, 5], &neue);                        // gegraben
 
 **Geprüft** (`physicstest --test heights`, 114 769 Prüfungen): jede Abfrage gegen dasselbe Land als `TriMesh` Bit für Bit (zufällige, flache und steile Felder, Rand und Ecken,
 gedreht und verschoben, mit aktiven Kanten und ohne), geänderte Höhen gegen ein neu gebautes Feld, geteilte Felder, ein Auto und Kisten auf Land, das sich
-unter ihnen ändert, was verweigert wird. Prüfsumme `physicstest heights checksum=a9d5d36fcfd75576` unter Windows und Linux; andere Ziele nicht gelaufen. Bruchtest: sieht die
+unter ihnen ändert, was verweigert wird. Prüfsumme `physicstest heights checksum=a9d5d36fcfd75576` unter Windows und Linux, seit den inneren Kanten an Ecken `8603622d5f656532`; andere Ziele nicht gelaufen. Bruchtest: sieht die
 Abfrage eine Zelle zu wenig an, sind 20 150 der 114 769 falsch.
 
 **Nicht gebaut**: Reibung je Zelle, Löcher, mehrere Auflösungen in einem Feld.
+
+## Innere Kanten an Ecken (Militär-Welle 1)
+
+Der Anlass (18.12.2026): Auf dem Übungsplatz von Spiel 2 blieb ein Radpanzer mit platten Reifen auf einem Sandweg stehen, bei 7 % Steigung. Seine
+Wanne lag vorn auf, und eine ihrer Ecken bekam vom Boden einen Stoß fast waagerecht nach hinten, als stünde dort eine Wand. Der Boden ist ein Höhenfeld zu 1 m.
+
+**Warum.** Gegen ein Netz entsteht je nahem Dreieck ein Kontakt aus GJK und EPA, jedes Dreieck für sich als geschlossenes Dreieck. Liegt eine Ecke flach auf
+Dreieck B und streift dabei die Ecke V eines Nachbarn A, die auch eine Ecke von B ist, dann ist für A allein der Weg hinaus seitwärts. Die aktiven Kanten fangen das
+auf einer Kante ab (eine flache Kante gibt dem Kontakt die Normale ihres Dreiecks), an einer Ecke aber nur, wenn beide Kanten des Dreiecks dort flach sind. Ein
+Höhenfeld mit kleinen Buckeln knickt fast überall um mehr als 5°, und so blieb die seitliche Normale stehen.
+
+**Was jetzt geschieht** (`manifold.rs`, `mesh_pair`, wie Jolts `InternalEdgeRemovingCollector`): erst die Kontakte mit der eigenen Normale ihres Dreiecks (auf der Fläche
+oder einer flachen Kante); ihre drei Ecken gelten als „belegt“. Dann die übrigen, die tiefsten zuerst: Liegt ein Kontakt auf einer Kante oder Ecke, deren Ecken alle
+belegt sind, fällt er weg, denn eine Fläche darum hält den Körper schon. Sonst bleibt er und belegt die Ecken seines Merkmals. Die Ecken vergleicht der Schritt
+nach ihren Bits; Feld und Netz geben dieselben, also bleiben beide Formen Bit für Bit gleich. Die Abfragen (`query::contacts` und die anderen) sind unverändert,
+nur die Manifolds der Simulation.
+
+**Geprüft.** `physicstest --test heights`, Gruppe `dragged`: eine Wanne mit 45° schrägen Seiten (20 t, 3 × 0,8 × 6 m) wird mit 0,6 g über ebenes Land mit
+niedrigen Buckeln gezogen, Feld und Netz, 16 Läufe. Im Mittel schafft sie in 6 s jetzt 22,8 m, vorher etwa 13 m, weil die Geisterkontakte zwar nicht ganz
+waagerecht standen, aber bremsten. Der Test verlangt mehr als 18 m. In Spiel 2 fährt `game2 --test munster` (Gruppe `fahrt`) jedes Bodenfahrzeug einen Sandweg und
+quer über den Platz und den Boxer mit vier platten Vorderreifen jeden Sandweg. Vorher hing er auf einem davon fest, jetzt kommt er überall durch.
+`physicstest --check`, alle Gruppen, besteht unter Windows. Die Prüfsummen unter Windows und Linux: Abfragen `0c7267a7636aaf7b`, Controller `13dd288c669c6eaa`,
+Plattformen `9608532cd3913bf2` und Fahrzeuge `41df1324afb92fa0` sind unverändert. Neu sind die Starrkörper `0619665da48872b8` und die Höhenfelder
+`8603622d5f656532`, denn in beiden Szenen liegen Körper auf Netzen. `game2 --sums` der Stadt ist unverändert.
+
+**Nicht gebaut und gefunden.**
+- Eine senkrechte Fläche, die gegen einen spitzen Buckel stößt, bekommt weiterhin eine waagerechte Normale. Das ist kein Geist: Das Höhenfeld hat dort wirklich
+  eine Spitze. Ein Quader mit senkrechter Stirn, über Buckel gezogen, stößt sich daran; Fahrzeuge fahren auf ihren Rädern darüber.
+- Kontakte, deren Normale bei einigen Zentimetern Abstand an einer flachen Kante auf die Rückseite eines Dreiecks zeigt, gibt es weiterhin, schon vor dieser
+  Änderung. Ein Versuch, die Seite über den Mittelpunkt oder die Stützpunkte des Körpers zu wählen, machte es bei langen Körpern schlimmer und ist nicht drin.
+- Der Fix für GJK an großen Formen (Zweig `claude/lucid-chatelet-8cc0d7`, ef047ba45 vom 06.12.2026) ist nicht zusammengeführt. Er ist älter als die Höhenfelder,
+  und in einem Fall von 114 769 wählen Feld und Netz mit ihm bei gleichem Abstand verschiedene Dreiecke.

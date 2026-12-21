@@ -27,7 +27,7 @@ use crate::out;
 use crate::szene::{LebenBild, Tageszeit};
 
 /// a view of the town: its name, the eye, what it looks at, the vertical field of view, who is about (evening, phase)
-const ORTE: [(&str, [f64; 3], [f64; 3], f64, bool); 11] = [
+const ORTE: [(&str, [f64; 3], [f64; 3], f64, bool); 15] = [
     ("markt_morgen", [-296.0, 1.55, -4.0], [-240.0, 1.2, -24.0], 50.0, false),
     ("markt_abend", [-296.0, 1.55, -4.0], [-240.0, 1.2, -24.0], 50.0, true),
     ("markt_brunnen_morgen", [-268.0, 1.6, -17.0], [-258.0, 1.2, -36.0], 50.0, false),
@@ -39,6 +39,11 @@ const ORTE: [(&str, [f64; 3], [f64; 3], f64, bool); 11] = [
     ("kraemergasse_abend", [-346.0, 1.6, -11.0], [-342.0, 1.3, -38.0], 50.0, true),
     ("haltestelle_markt", [-262.0, 1.6, -10.5], [-254.0, 1.2, -19.5], 50.0, false),
     ("obertorstrasse_morgen", [-276.5, 1.6, -56.0], [-279.0, 1.3, -100.0], 50.0, false),
+    // ((g2fix) how full a street and a junction are, people and traffic)
+    ("hohestrasse_morgen", [-436.0, 1.6, 10.5], [-396.0, 1.2, 5.0], 50.0, false),
+    ("hohestrasse_abend", [-436.0, 1.6, 10.5], [-396.0, 1.2, 5.0], 50.0, true),
+    ("kreuzung_morgen", [-486.0, 6.0, 8.5], [-453.6, 0.0, 8.1], 55.0, false),
+    ("kreuzung_abend", [-486.0, 6.0, 8.5], [-453.6, 0.0, 8.1], 55.0, true),
 ];
 
 fn ruhig(zeit: f64) -> Geste {
@@ -110,7 +115,7 @@ fn bilder(dir: &str) -> Result<(), String> {
     let nur: Vec<String> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect()).unwrap_or_default();
     let will = |n: &str| nur.is_empty() || nur.iter().any(|x| n.starts_with(x.as_str()));
     let mut st = Studio::neu(w, h)?;
-    st.s.beleben();
+    st.s.beleben_mit(crate::bild_leute::zahlen());
     if crate::flag("--messen") {
         return messen(&mut st);
     }

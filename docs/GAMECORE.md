@@ -1280,6 +1280,28 @@ mit `--anhaengen --nur-zellen`: der erste Lauf fand 66 seiner 74 Materialien und
 der zweite 76 von 77 und 205 von 208; die Welt hat 6 Zellen, 89 Materialien und 238 Texturen in einem `world.pack` (41,8 MB
 Zellen). Ein Flug vom Markt nach Westen (`--flug -230,45,20:-480,45,-60`) streamt alle sechs (`flug_0.png` bis `flug_5.png`).
 
+### Version 3: Detailstufen, Gruppen, genaue Werte (Engine-Welle L2)
+
+Version 3 der Zelldatei ([`lib/game/src/cellfile/levels.rs`](../lib/game/src/cellfile/levels.rs), `LeveledCell`, `MeshLevel`,
+`ModelGroup`, `LevelOptions`; [docs/ENGINE_LEISTUNG.md](ENGINE_LEISTUNG.md) „Umsetzung L2: Netze“) ist die Zelle der Version 2
+mit drei Dingen dazu: den **Detailstufen eines Meshes als Dreiecke über seinen eigenen Ecken** (eine gröbere Stufe hat keine
+Ecken für sich, nur Indizes), den **Gruppen eines Modells** (ein Name, je Teil ein Mesh und ein Material dessen, der die Datei
+liest) und Meshes **wahlweise genau** (`f32`-Bits in Byte-Ebenen wie die Kollision; die Vorgabe) oder quantisiert wie
+Version 2. Der Kopf ist der der Version 2 mit der Version 3; `CellData::decode` liest auch sie (die vollen Stufen).
+
+- **`QMS3`**: je Mesh Ecken, Indizes der vollen Stufe, Art der Werte, Raster wie Version 2 und die gröberen Stufen (der Anteil
+  der Bildhöhe, unter dem sie gilt, die Ecken, die sie erreicht, ihre Indizes), ohne die Ströme selbst.
+- **`QLV0`, `QLV1`, ...: die Bänder**, eines je Rang einer Stufe, von der gröbsten an (die volle zuletzt). Die Ecken eines
+  Meshes stehen so: die der gröbsten Stufe zuerst, dann die, die die nächste dazunimmt, dann der Rest der vollen Stufe. Jede
+  Stufe liest also einen Anfang der Ecken, und Band 0 allein zeichnet jedes Mesh in seiner gröbsten Stufe: Ein späterer Leser
+  (L3, Laden nach Wichtigkeit) muss nicht mehr auspacken. Die Reihenfolge der Dreiecke bleibt, nur die der Ecken ändert sich;
+  das Bild ist dasselbe.
+- **`GRUP`** die Gruppen, **`INST`** und **`QCOL`** wie Version 2, **`QCLU`** vorgemerkt für Cluster von etwa 64 Dreiecken
+  (Z6, eine spätere Welle; dieser Leser überspringt ihn).
+
+Geprüft in gametest `cellv3` (Rundreise genau Bit für Bit, quantisiert gleich den Werten der Version 2, jede Stufe ein Anfang
+der Ecken; jede Kürzung, jedes gekippte Bit, gefälschte Abschnitte, fehlende und überzählige Bänder, die Versionen).
+
 ### Was nicht gebaut ist, offen
 
 - **Ein quantisiertes Format auf der GPU** (oben): halbiert den Speicher der Ecken, braucht eine zweite Eingabe in den Shadern.

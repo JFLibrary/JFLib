@@ -121,7 +121,8 @@
 //        filter      (GAME2 wave 5) anisotropic textures and the normals' spread against the mean of many shifted pictures
 //        lists       (GAME2 before wave 5, S32) a scene's lists kept from one prepare to the next: cells, levels, the
 //                    cross-fade's band, materials, sides and meshes change in a random sequence, every state against a
-//                    scene built anew: picture, lists, entries (liststest.rs)
+//                    scene built anew: picture, lists, entries; the levels of 600 meshes made anew, then lists without
+//                    levels taking instances again (liststest.rs)
 //        smoke       (engine wave 1) smoke, dust and fire: the puffs' motion against the equation stepped on the CPU, one puff's light and
 //                    its fade at a surface pixel by pixel, the order, what must leave a picture as it was, the limit of what large ones
 //                    cover, the anti-aliasing over time, every ready-made effect, refusals (pufftest.rs)

@@ -25,6 +25,9 @@
 //                 keys 1 to 9 as well)
 //   pause         go on, save, load, the volumes (wave 5: all, the town around, the noises; kept in config://klang.ini), the
 //                 start menu, quit
+//   military      (military wave 1) the start menu's "Militär": the military home screen (militaer.rs: weapons, map, place), Starten
+//                 loads the training area; there M (a pad: Back) opens the player's map (spielerkarte.rs), the pause menu goes back to
+//                 the home screen
 //
 // The world: the baked one (welt.rs; python apps/game2/tools/welt.py) streamed around the figure or the car (the cells'
 // collision into the game's Simulation as they come, the door's cell without its leaves); without it the replica of
@@ -135,6 +138,9 @@ struct PadEingabe {
     springen: bool,
     pause: bool,
     hupe: bool,
+    /// (military wave 1) the cross (right - left, down - up), Back
+    kreuz: (i8, i8),
+    zurueck: bool,
     /// (Munster) the Tiger's gun, its machine gun held, the sight
     feuer: bool,
     mg: bool,
@@ -161,6 +167,8 @@ fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
         springen: down(plat::PAD_B),
         pause: down(plat::PAD_START),
         hupe: down(plat::PAD_Y),
+        kreuz: (down(plat::PAD_RIGHT) as i8 - down(plat::PAD_LEFT) as i8, down(plat::PAD_DOWN) as i8 - down(plat::PAD_UP) as i8),
+        zurueck: down(plat::PAD_BACK),
         feuer: down(plat::PAD_RB),
         mg: held(plat::PAD_LB),
         zoom: down(plat::PAD_UP) as i8 - down(plat::PAD_DOWN) as i8,
@@ -175,6 +183,8 @@ fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Zustand {
     Start,
+    /// (military wave 1) the military home screen
+    Militaer,
     Laden,
     Spielen,
     Pause,
@@ -212,7 +222,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     if s.gefecht.is_some() {
         return;
     }
-    const ROT: [(&str, usize); 4] = [("t_90m", 6), ("bmp_3", 5), ("ka_52", 2), ("mi_28n", 2)];
+    use crate::militaer::ROT;
     let y = LAGER_Y + 0.02;
     let (mut am_boden, mut luft, mut blau, mut rot) = (0usize, 0usize, 0usize, 0usize);
     let frei = |s: &Spiel, x: f64, z: f64| s.karte.as_ref().map_or([x, z], |m| m.gelaende.freier_platz(x, z));
@@ -389,6 +399,9 @@ pub struct App2 {
     /// and until when it is shown
     schau: Option<u64>,
     zeile: (String, u64),
+    /// (military wave 1) the military home screen, the player's map on the training area
+    heim: crate::militaer::Heim,
+    spielerkarte: crate::spielerkarte::Spielerkarte,
 }
 
 /// (S33) how often `--beobachten` looks at the disk, how long its line stays (us)
@@ -493,6 +506,8 @@ impl App2 {
             rate: (0, 0, 0.0),
             schau: None,
             zeile: (String::new(), 0),
+            heim: crate::militaer::Heim::neu(if scripted { "mem://game2/militaer.ini" } else { "config://militaer.ini" }),
+            spielerkarte: crate::spielerkarte::Spielerkarte::default(),
         };
         let mut a = a;
         if crate::flag("--beobachten") {
@@ -533,6 +548,37 @@ impl App2 {
         if self.heide { self.heide_zeit } else { (self.zeit, Wetter::Klar) }
     }
 
+    /// (military wave 1) the military home screen: the vehicles there are for its choice
+    fn militaer_oeffnen(&mut self) {
+        let w = self.welt.clone();
+        self.heim.fahrzeuge(crate::militaer::fahrzeuge(|a| w.as_ref().is_some_and(|w| w.hat_munster(a.datei()))));
+        self.zustand = Zustand::Militaer;
+        self.hinweis_menu.clear();
+    }
+
+    /// (military wave 1) the home screen's frame: its map's picture once the ground is made (in its second frame: the first shows the screen)
+    fn militaer_bild(&mut self, ui: &mut Ui, w: i32, h: i32) {
+        if self.heim.braucht_vorschau() && self.shown == Zustand::Militaer {
+            let g = self.gelaende.get_or_insert_with(munster_gelaende).clone();
+            let grund = self.spielerkarte.grund(&g);
+            self.heim.vorschau(&g, &grund);
+        }
+        let p = self.pad;
+        let pad = crate::militaer::Pad { hoch: p.kreuz.1, quer: p.kreuz.0, a: p.benutzen, b: p.springen, start: p.pause };
+        match self.heim.zeichnen(ui, w, h, pad) {
+            crate::militaer::Aktion::Nichts => {}
+            crate::militaer::Aktion::Klick => self.klang.klick(),
+            crate::militaer::Aktion::Starten => {
+                self.klang.klick();
+                self.lade(Beginn::Munster);
+            }
+            crate::militaer::Aktion::Zurueck => {
+                self.klang.klick();
+                self.zustand = Zustand::Start;
+            }
+        }
+    }
+
     /// (Munster) a game on the training area
     fn munster_spiel(&mut self) {
         let g = self.gelaende.get_or_insert_with(munster_gelaende).clone();
@@ -540,6 +586,9 @@ impl App2 {
         let mut s = Spiel::munster(&self.orte, self.inhalt.clone(), g).unwrap_or_else(|e| panic!("{e}"));
         let w = self.welt.clone();
         munster_hinstellen(&mut s, |a| w.as_ref().is_some_and(|w| w.hat_munster(a.datei())));
+        // ((military wave 1) the player where the home screen says, on the side it says)
+        crate::militaer::aufstellen(&mut s, &self.heim.wahl);
+        self.spielerkarte.neues_spiel();
         self.zk = Zellkoerper::neu();
         self.vorher = Some(Moment::von(&s));
         self.jetzt = self.vorher;
@@ -594,7 +643,7 @@ impl App2 {
         }
         // (wave 5) the town's life where the whole town is, with its models (a world baked before them would have a tram nobody sees)
         if self.welt.as_ref().is_some_and(|w| w.ganze_stadt(&self.orte) && w.hat_modell("bahn")) && !crate::flag("--ohne-leben") {
-            s.beleben();
+            s.beleben_mit(crate::bild_leute::zahlen());
             // (what the people are about and how much drives: by the light of the window)
             if let Some(l) = s.leben.as_mut() {
                 l.verkehr.tageszeit(self.zeit == Tageszeit::Abend);
@@ -674,15 +723,29 @@ impl App2 {
     fn lade_schirm(&mut self, ui: &mut Ui, w: i32, h: i32) {
         let fokus = self.spiel.as_ref().map_or(self.orte.start.ort, |s| s.fokus());
         let p = if self.lade_bilder < 2 { 0.0 } else { self.szene.borrow().fortschritt(fokus) };
-        App2::hintergrund(ui, w, h);
-        App2::panel(ui, w, h, 440, 170);
-        ui.heading(1, TS_TITLE, &t(NAME));
         let heide = self.heide || matches!(self.beginn, Some(Beginn::Munster));
+        if heide {
+            // ((military wave 1) the military part's own look)
+            crate::militaer::hintergrund(ui, w, h);
+            let (pw, ph) = (ui.dp(440).min(w - ui.dp(64)), ui.dp(150).min(h - ui.dp(64)));
+            crate::militaer::tafel(ui, [(w - pw) / 2 - ui.dp(16), (h - ph) / 2 - ui.dp(16), pw + ui.dp(32), ph + ui.dp(32)]);
+            ui.next_rect_px((w - pw) / 2, (h - ph) / 2, pw, ph);
+            ui.box_begin(ID_PANEL, BOX_V, 8);
+            ui.heading(1, TS_TITLE, &t("Militär"));
+        } else {
+            App2::hintergrund(ui, w, h);
+            App2::panel(ui, w, h, 440, 170);
+            ui.heading(1, TS_TITLE, &t(NAME));
+        }
         ui.text(TS_BODY | TX_WRAP, &t(if heide { "Der Übungsplatz wird geladen …" } else { "Gerbersheim wird geladen …" }));
         ui.spacer(10);
         ui.next_size(-1, 0);
         ui.progress(ID_BALKEN, (p * 100.0) as i32, 100);
-        App2::panel_end(ui);
+        if heide {
+            ui.box_end();
+        } else {
+            App2::panel_end(ui);
+        }
     }
 
     /// (2026-12-15) behind the start menu and the loading screen: an evening sky down to a dark ground
@@ -961,7 +1024,7 @@ impl App2 {
     /// change of the lock lays the window out again); the mouse's way is taken in every pass, it is given once
     fn fangen(&mut self, ui: &mut Ui, aktiv: bool, neu: bool) {
         let frei = self.ohne_fang || self.scripted && !ui.headless();
-        let will = !frei && aktiv && self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.gespraech.is_none() && s.werkbank.as_ref().is_none_or(|w| !w.an));
+        let will = !frei && aktiv && self.zustand == Zustand::Spielen && !self.spielerkarte.offen && self.spiel.as_ref().is_some_and(|s| s.gespraech.is_none() && s.werkbank.as_ref().is_none_or(|w| !w.an));
         if !will {
             if self.gefangen {
                 self.gefangen = false;
@@ -1090,8 +1153,8 @@ impl App2 {
         if self.menueknopf(ui, ID_NEU, &t("Neues Spiel")) {
             self.lade(Beginn::Neu);
         }
-        if self.welt.as_ref().is_some_and(|w| w.munster.is_some()) && self.menueknopf(ui, ID_MUNSTER, &t("Truppenübungsplatz Munster")) {
-            self.lade(Beginn::Munster);
+        if self.welt.as_ref().is_some_and(|w| w.munster.is_some()) && self.menueknopf(ui, ID_MUNSTER, &t("Militär")) {
+            self.militaer_oeffnen();
         }
         if self.menueknopf(ui, ID_LADEN, &t("Spiel laden")) {
             self.laden();
@@ -1136,9 +1199,9 @@ impl App2 {
         self.maustempo(ui);
         self.lautstaerken(ui);
         ui.spacer(4);
-        if self.menueknopf(ui, ID_MENU, &t("Hauptmenü")) {
+        if self.menueknopf(ui, ID_MENU, &t(if self.heide { "Militär-Menü" } else { "Hauptmenü" })) {
             self.spiel = None;
-            self.zustand = Zustand::Start;
+            if self.heide { self.militaer_oeffnen() } else { self.zustand = Zustand::Start }
         }
         if self.menueknopf(ui, ID_ENDE2, &t("Beenden")) {
             ui.quit();
@@ -1151,7 +1214,7 @@ impl App2 {
 
     /// a block of lines on a dark plate at (x, y) (anchored by ax: 0 left, 1 centre, 2 right), as text widgets (the
     /// scripts' `expect text:` sees them); the first line strong
-    fn block(ui: &mut Ui, x: i32, y: i32, ax: u8, zeilen: &[String], stark: bool) {
+    pub(crate) fn block(ui: &mut Ui, x: i32, y: i32, ax: u8, zeilen: &[String], stark: bool) {
         if zeilen.is_empty() {
             return;
         }
@@ -1223,7 +1286,7 @@ impl App2 {
                 App2::block(ui, w / 2, unten, 1, &[format!("[E]  {}", t(&hw.text))], true);
             } else if s.karte.is_some() && s.modus == Modus::ZuFuss {
                 // (Munster) the training area is wide, its vehicles many
-                App2::block(ui, w / 2, unten, 1, &[t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.")], false);
+                App2::block(ui, w / 2, unten, 1, &[t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte.")], false);
             }
             // (Munster) the hook of a lorry, the eye of what it pulls
             if let Some(z) = s.karte.as_ref().and_then(|_| crate::geschuetz_hud::kuppeln(s)) {
@@ -1553,10 +1616,13 @@ impl App for App2 {
             ui.cursor_next(CUR_NONE);
         }
         // ((2026-12-15) the start menu shows no town: nothing of it is loaded before a game begins)
-        let inp = if self.zustand == Zustand::Start { UiInput::default() } else { ui.gpu_view(ID_VIEW, &self.szene, self.ver).clone() };
+        let menue = matches!(self.zustand, Zustand::Start | Zustand::Militaer);
+        let inp = if menue { UiInput::default() } else { ui.gpu_view(ID_VIEW, &self.szene, self.ver).clone() };
         if self.zustand == Zustand::Start {
             App2::hintergrund(ui, w, h);
         }
+        // ((military wave 1) the player's map: only on the training area, only while it plays)
+        let karte_offen = self.spielerkarte.offen && self.heide && self.zustand == Zustand::Spielen;
         self.zeiger = (inp.x, inp.y);
         // the keys while the view has the focus
         if inp.ev & EV_FOCUS != 0 {
@@ -1575,6 +1641,21 @@ impl App for App2 {
                             self.banktaste(code);
                         }
                         continue;
+                    }
+                    // ((military wave 1) M opens and closes the map, Esc closes it; while it is open + - and 1 to 4 are its own)
+                    if self.heide && self.zustand == Zustand::Spielen && !k.repeat {
+                        if code == plat::KC_M || code == plat::KC_ESCAPE && self.spielerkarte.offen {
+                            if self.spielerkarte.offen {
+                                self.spielerkarte.offen = false;
+                            } else if let Some(s) = &self.spiel {
+                                self.spielerkarte.oeffnen(s);
+                            }
+                            self.esc = self.ver;
+                            continue;
+                        }
+                        if self.spielerkarte.offen && self.spielerkarte.taste(code, k.ch) {
+                            continue;
+                        }
                     }
                     if !k.repeat {
                         match code {
@@ -1624,7 +1705,7 @@ impl App for App2 {
         self.fangen(ui, aktiv, neu);
         // (Munster: in the Tiger the right button is the machine gun)
         let im_panzer = self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ImPanzer);
-        if inp.btn & (1 << BTN_RIGHT) != 0 && !self.gefangen && !im_panzer {
+        if inp.btn & (1 << BTN_RIGHT) != 0 && !self.gefangen && !im_panzer && !karte_offen {
             if let Some((x0, y0)) = self.maus {
                 self.blick.0 += (inp.x - x0) as f64 * DREH_MAUS;
                 self.blick.1 += (inp.y - y0) as f64 * DREH_MAUS;
@@ -1633,22 +1714,37 @@ impl App for App2 {
         } else {
             self.maus = None;
         }
-        if inp.wheel_y != 0 {
+        if inp.wheel_y != 0 && !karte_offen {
             self.zoom += inp.wheel_y as f64 / 120.0;
         }
         // the first pad (synthetic in a script's run: `pad ...`): A uses or goes on, Start pauses, the rest in eingabe()
         self.pad = pad_lesen(ui.gamepads());
+        // ((military wave 1) Back opens and closes the map; while it is open the pad moves it, B closes it, A sets a marker, X the next kind)
+        if self.heide && self.zustand == Zustand::Spielen && (self.pad.zurueck || karte_offen && self.pad.auf) {
+            if self.spielerkarte.offen {
+                self.spielerkarte.offen = false;
+            } else if let Some(s) = &self.spiel {
+                self.spielerkarte.oeffnen(s);
+            }
+            self.pad.auf = false;
+            self.pad.springen = false;
+        }
+        if karte_offen && self.spielerkarte.offen {
+            let p = self.pad;
+            self.spielerkarte.eingabe(&inp, p.rechts, p.zoom, p.benutzen, p.schublade, dt, ui.dp(100) as f64 / 100.0);
+            (self.pad.benutzen, self.pad.schublade, self.pad.zoom, self.pad.feuer, self.pad.mg, self.pad.rechts) = (false, false, 0, false, false, (0.0, 0.0));
+        }
         if self.zustand == Zustand::Spielen && self.pad.benutzen {
             let zeile = self.spiel.as_ref().and_then(|s| s.gespraech.as_ref()).is_some_and(|g| matches!(g.anzeige, Anzeige::Zeile { .. }));
             if zeile { self.weiter = true } else { self.benutzen = true }
         }
         self.hupe |= self.pad.hupe && self.zustand == Zustand::Spielen;
         // (Munster) the left button fires, a press a shot; not the one that closed a menu
-        let gedrueckt = inp.btn & (1 << BTN_LEFT) != 0;
+        let gedrueckt = inp.btn & (1 << BTN_LEFT) != 0 && !karte_offen;
         self.feuer |= self.zustand == Zustand::Spielen && (self.pad.feuer || gedrueckt && !self.abzug);
-        self.abzug = gedrueckt || self.zustand != Zustand::Spielen;
+        self.abzug = gedrueckt || self.zustand != Zustand::Spielen || karte_offen;
         // the right one is the machine gun, held; the pad: the left shoulder, X the next seat, up and down the sight
-        self.mg = self.zustand == Zustand::Spielen && (inp.btn & (1 << BTN_RIGHT) != 0 || self.pad.mg);
+        self.mg = self.zustand == Zustand::Spielen && (inp.btn & (1 << BTN_RIGHT) != 0 && !karte_offen || self.pad.mg);
         if let Some(p) = self.spiel.as_ref().and_then(|s| s.platz()) {
             if self.pad.schublade {
                 self.platz = Some((p.nr() as u8 + 1) % 3);
@@ -1711,11 +1807,20 @@ impl App for App2 {
         }
         match self.zustand {
             Zustand::Start => self.menu_start(ui, w, h),
+            Zustand::Militaer => self.militaer_bild(ui, w, h),
             Zustand::Laden => self.lade_schirm(ui, w, h),
             Zustand::Spielen => {
                 self.hud(ui, w, h);
                 self.bank_hud(ui, w, h);
                 self.gespraech(ui, w, h);
+                if self.spielerkarte.offen && self.heide {
+                    if let (Some(s), Some(g)) = (self.spiel.as_ref(), self.gelaende.clone()) {
+                        if self.spielerkarte.zeichnen(ui, w, h, s, &g, self.scripted) {
+                            self.spielerkarte.offen = false;
+                            ui.focus(ID_VIEW);
+                        }
+                    }
+                }
             }
             Zustand::Pause => {
                 self.hud(ui, w, h);
@@ -1727,6 +1832,7 @@ impl App for App2 {
             self.shown = self.zustand;
             match self.zustand {
                 Zustand::Start => ui.focus_quiet(ID_NEU),
+                Zustand::Militaer => ui.focus_quiet(crate::militaer::ID_STARTEN),
                 Zustand::Laden => {}
                 Zustand::Pause => ui.focus_quiet(ID_WEITER),
                 Zustand::Spielen => ui.focus_quiet(ID_VIEW),
@@ -1797,9 +1903,11 @@ impl App for App2 {
                 self.zeit = if self.zeit == Tageszeit::Morgen { Tageszeit::Abend } else { Tageszeit::Morgen };
             }
             UIC_ESCAPE => {
-                // (Esc: the pause, and back; not twice for one press)
+                // (Esc: the pause, and back; not twice for one press; on the military home screen back to the start menu)
                 if self.esc != self.ver {
-                    if self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.am_werk()) {
+                    if self.zustand == Zustand::Militaer {
+                        self.zustand = Zustand::Start;
+                    } else if self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.am_werk()) {
                         self.bank.verlassen = true;
                     } else {
                         self.pause_umschalten();

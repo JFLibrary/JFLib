@@ -1,0 +1,78 @@
+// (Munster) Die Panzerfaust 3 als Modell: das Griffstück unter dem Rohr mit Abzugsgriff, klappbarem Vordergriff, zwei Schellen um das Rohr und
+// dem Visier links auf seinem Arm; das olivgrüne Rohr mit Stütze für die Schulter; vorn der Gefechtskopf mit seiner Spitze.  WAFFE.md und
+// waffe_bau.jfs sagen, welche Parameter es gibt (teile, gelenk_NAME, auf, halb).
+let pm = import("../fahrzeuge/panzer_material.jfs")
+let wm = import("waffe_material.jfs")
+let bau = import("waffe_bau.jfs")
+let ww = import("waffe_werkzeug.jfs")
+let ar = import("ar_teile.jfs")
+let M = import("panzerfaust_3_masse.jfs")
+
+pm.all()
+wm.all()
+
+let teil = ww.teil
+let kiste = ww.kiste
+let GRUEN = "waffe_gruen"
+let OLIV = "waffe_oliv"
+let A = M.GELENKE[0].ort[1]      // die Achse des Rohrs
+let R = 0.050                     // sein Halbmesser
+let o = {k: 1.0}
+
+fn waffe() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "waffe ${name}")) }
+  add(ww.profil([[-0.130, 0.012], [-0.130, 0.052], [0.200, 0.052], [0.200, 0.020], [0.180, 0.004], [0.040, 0.000], [-0.040, 0.000], [-0.080, 0.006]], 0.050, 0.0040), GRUEN, "gehaeuse")
+  add(geom.merge(ww.dreh([[R, -0.110], [R + 0.0045, -0.110], [R + 0.0045, -0.092], [R, -0.092]], A, 28), ww.dreh([[R, 0.150], [R + 0.0045, 0.150], [R + 0.0045, 0.168], [R, 0.168]], A, 28)), GRUEN, "schellen")
+  add(ww.griff([[0.013, 0.0], [0.020, -0.012], [0.010, -0.036], [0.013, -0.046], [0.005, -0.054], [-0.010, -0.090], [-0.018, -0.106], [-0.054, -0.102], [-0.056, -0.090], [-0.040, -0.040], [-0.032, -0.010], [-0.038, 0.0]], 0.032), "waffe_griff", "griff")
+  add(ww.buegel([[0.010, -0.002], [0.014, -0.024], [0.026, -0.032], [0.056, -0.032], [0.064, -0.022], [0.066, -0.001]], 0.012, 0.0045), GRUEN, "buegel")
+  // die Sicherung (sie bewegt sich im Spiel nicht), die Lager von Visier und Vordergriff
+  let v = M.GELENKE[2].ort
+  add(geom.merge(kiste(0.0245, 0.020, -0.022, 0.0290, 0.030, 0.008).bevel(0.0010, 1), kiste(0.0200, 0.040, v[2] - 0.026, 0.0320, 0.056, v[2] + 0.026).bevel(0.0020, 1), kiste(-0.0140, -0.0120, 0.160, 0.0140, 0.0060, 0.184).bevel(0.0020, 1)), "waffe_schwarz", "lager")
+  return t
+}
+
+/// das Rohr: auf seiner Achse an den Schellen im Ursprung; hinten offen (die Gegenmasse), die Stütze für die Schulter, zwei Bänder
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  add(ww.dreh([[0, -0.555], [0.0480, -0.555], [0.0540, -0.550], [0.0540, -0.525], [R, -0.520], [R, 0.330], [0.0530, 0.333], [0.0530, 0.360], [0, 0.360]], 0.0, 28), OLIV, "rohr")
+  add(geom.merge(ww.dreh([[R - 0.001, -0.370], [R + 0.0018, -0.370], [R + 0.0018, -0.356], [R - 0.001, -0.356]], 0.0, 28), ww.dreh([[R - 0.001, 0.262], [R + 0.0018, 0.262], [R + 0.0018, 0.276], [R - 0.001, 0.276]], 0.0, 28)), OLIV, "baender")
+  add(ww.dreh([[0, -0.5558], [0.040, -0.5558], [0.040, -0.5548], [0, -0.5548]], 0.0, 20), "panzer_dunkel", "hinten")
+  add(geom.merge(kiste(-0.0220, -R - 0.024, -0.320, 0.0220, -R + 0.004, -0.220).bevel(0.0040, 1)), GRUEN, "stuetze")
+  add(kiste(-0.0200, -R - 0.0265, -0.316, 0.0200, -R - 0.0225, -0.224).bevel(0.0012, 1), "panzer_gummi", "stuetze polster")
+  return t
+}
+
+/// das Geschoss: der Ursprung vorn am Rohr, das Leitwerk darin; der Gefechtskopf, vorn die Spitze für den Abstand
+fn geschoss() {
+  return [teil(ww.dreh([[0, -0.040], [0.030, -0.040], [0.030, 0.000], [0.050, 0.004], [0.055, 0.012], [0.055, 0.120], [0.050, 0.160], [0.036, 0.200], [0.018, 0.228], [0, 0.232]], 0.0, 28), GRUEN, "geschoss kopf"),
+    teil(ww.dreh([[0, 0.224], [0.0100, 0.224], [0.0100, 0.278], [0.0060, 0.286], [0, 0.290]], 0.0, 14), "waffe_schwarz", "geschoss spitze")]
+}
+
+/// das Visier: das Scharnier entlang z im Ursprung, der Arm nach links oben, das Gehäuse mit Okular hinten und Objektiv vorn
+fn visier() {
+  let z0 = M.GELENKE[2].ort[2]
+  let auge = M.VISIERE[0].auge
+  let c = [auge[0] - M.GELENKE[2].ort[0], auge[1] - M.GELENKE[2].ort[1]]
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m.move(0, 0, -z0), mat, "visier ${name}")) }
+  add(geom.merge(geom.region([[[-0.004, -0.004], [0.006, -0.006], [c[0] - 0.009, c[1] - 0.016], [c[0] - 0.017, c[1] - 0.012]]], 0.030, {bevel: 0.0015}).move(0, 0, z0 - 0.015), ww.walze(0.0050, z0 - 0.016, z0 + 0.016, 0, 12)), "waffe_schwarz", "arm")
+  add(kiste(c[0] - 0.0175, c[1] - 0.022, -0.040, c[0] + 0.0175, c[1] + 0.022, 0.060).bevel(0.0040, 1), GRUEN, "gehaeuse")
+  add(ww.dreh([[0.0, 0.058], [0.0140, 0.058], [0.0150, 0.064], [0.0150, 0.075], [0.0, 0.075]], c[1], 16, c[0]), "waffe_schwarz", "objektiv")
+  add(ww.dreh([[0.0, -0.055], [0.0130, -0.055], [0.0160, -0.051], [0.0160, -0.038], [0.0, -0.038]], c[1], 16, c[0]), "panzer_gummi", "muschel")
+  add(geom.merge(ww.dreh([[0, 0.0750], [0.0115, 0.0750], [0.0115, 0.0760], [0, 0.0760]], c[1], 14, c[0]), ww.dreh([[0, -0.0560], [0.0090, -0.0560], [0.0090, -0.0550], [0, -0.0550]], c[1], 14, c[0])), "panzer_optik", "linsen")
+  return t
+}
+
+/// der Vordergriff: das Scharnier quer im Ursprung, ausgeklappt hängt er nach unten
+fn vordergriff() {
+  return [teil(geom.merge(ww.griff([[-0.012, -0.002], [0.012, -0.002], [0.011, -0.092], [0.006, -0.098], [-0.006, -0.098], [-0.011, -0.092]], 0.028, 0.0040), ww.walze_x(0.0040, -0.0120, 0.0120, 0.0, 0.0, 10)), "waffe_griff", "vordergriff griff")]
+}
+
+let G = {rohr: rohr, geschoss: geschoss, visier: visier, vordergriff: vordergriff}
+fn gelenk(n) { return n == "abzug" ? ar.abzug(o) : G[n]() }
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
+bau.kameras(M)
+model.budget(10000)

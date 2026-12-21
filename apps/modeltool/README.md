@@ -355,6 +355,7 @@ builds by hand, Ctrl+Q ends.
 | `src/geodatei.rs`, `src/texkern.rs`, `src/texquelle.rs`, `src/farbe.rs`, `src/bild.rs` | (game 2 before wave 5) the files between the stages (a run's geometry `.geo`, a texture's levels), where a bake's textures come from, colours and PNGs without a renderer |
 | `src/zellkern.rs`, `src/stufenkern.rs` | (game 2 before wave 5) the bake of a scene into cells and the levels of one mesh, without scripts, renderer and encoder (until then in cellbake.rs and gruppen.rs) |
 | `src/strahl.rs`, `src/huelle.rs`, `src/fern.rs`, `src/kollision.rs`, `src/verborgen.rs`, `src/glbbilder.rs` | (game 2, foundation round) rays through triangles, the shell of a block, its far stand-in (`--fernteil`), its collision (`--kollteil`), what nobody sees out of a near piece, a model's textures (`--glb-bilder`) |
+| `src/teilen.rs` | (L2) a world's textures once by their content, cut and packed (`--bilder-teilen`) |
 | `tests/ferne.uis`, `src/selftest_ferne.rs` | (game 2, foundation round) their tests (group `ferne`) |
 | `src/kennung.rs`, `build.rs` | (game 2 before wave 5) the marks of the stages (`--stufen-kennung`): a hash over every source a stage's code can reach |
 | `tests/vorrat.uis`, `src/selftest_vorrat.rs` | (game 2 before wave 5) the stages' tests (group `vorrat`) |
@@ -665,6 +666,10 @@ the game does with them: [docs/GAMECORE.md, "Nah und fern"](../../docs/GAMECORE.
   wholly in a box of `--einzeln` are not in it (game 2's shop door: the game turns its leaves itself).
 - **A model's textures** (`--glb-bilder DIR --glb FILE.glb`, `src/glbbilder.rs`): the pictures of a .glb as KTX2 files in BC7 with their
   levels, for a game that puts them on the GPU as they are (`gltf::load_without_images`, `render3d::gltf::upload_with`).
+- **A world's textures once** (`--bilder-teilen WELT [--kappen DATEI] [--zstd N]`, `src/teilen.rs`; L2, docs/ENGINE_LEISTUNG.md
+  "Umsetzung L2: Platte, Teil 1"): every texture the models' `bilder/liste.txt` name goes once by its content into `WELT/texturen/HASH.ktx2`,
+  the lists name it there; `--kappen` cuts the levels the game does not take, `--zstd` packs the levels with Zstandard (KTX2 scheme 2).
+  `apps/game2/tools/teilen.py` calls it at the end of `munster.py` and `welt.py`.
 - `--ausschnitt`: the `.geo` holds several blocks (the market quarter's script); only the parts whose middle lies in this one count.
 
 Group `ferne` (`src/selftest_ferne.rs`, `tests/ferne.uis`) checks them on a small house.

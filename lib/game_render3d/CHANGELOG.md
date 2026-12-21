@@ -20,6 +20,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (game 2 wave 5) `horizon::Horizon`: a streamed world near and far -- full detail in small cells around the eye, stand-ins for everything, all of them always there; a near cell and its stand-in change places within one frame, out of the camera's view or once it is near (`Eye`, `before`, `after`, `set_proxies`: stand-ins that cast into the last cascade). `CellScene::set_hold`, `complete`, `let_in` (cells wait for their moment), `set_out`, `set_role`, `set_views`, `placing`
 - (game 2 engine wave 1) `CellScene::set_far_casters(on)`: the meshes of a world of stand-ins cast render3d's far shadows; `Horizon` keeps such stand-ins in the scene where a near cell stands in their place
 
+### Fixed
+
+- (engine wave L2) With `set_free_uploaded` a cell that came later read the file of every texture it names again, also of those another cell had put up already, and kept it for good: game 2's town held 380 MB of such files after 90 s of walking. A texture that is up needs no file now, and files that came meanwhile are let go; `CellScene::texture_files()` tells what a scene holds
+
 ## [0.2.2] - 2026-12-02
 
 First release on crates.io.

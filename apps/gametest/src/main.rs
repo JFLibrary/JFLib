@@ -4,7 +4,8 @@
 //   gametest --test NAME         one group: world tick input camera bridge netcodec lagcomp room netsim bots
 //                                events leave smooth threads assets audio
 //                                (game 2 wave 3c) use cond dialog money quest save cutscene story
-//                                (GAME2) cells cells2 cells3, (before wave 5, S33) swap: a world baked anew while it is played in
+//                                (GAME2) cells cells2 cells3, (before wave 5, S33) swap: a world baked anew while it is played in,
+//                                (engine wave L2) cellv3: version 3 of the cell file (levels, groups)
 //   gametest --checksum          the determinism harness: one line "gametest checksum=HEX" over the bits
 //                                of a fixed run (world, systems, poses, input replayed, cameras); the same on
 //                                every target
@@ -41,6 +42,7 @@ mod camera_t;
 mod cells_t;
 // (GAME2 round after wave 4) version 2 of the cell file: quantized, compressed, the colliders' trees stored
 mod cells2_t;
+mod cellv3_t;
 mod cells3_t;
 mod swap_t;
 mod checksum;
@@ -142,7 +144,7 @@ impl Ctx {
     }
 }
 
-pub const ALL: &[&str] = &["world", "tick", "input", "camera", "bridge", "netcodec", "lagcomp", "room", "netsim", "bots", "events", "leave", "smooth", "threads", "assets", "audio", "use", "cond", "dialog", "money", "quest", "save", "cutscene", "story", "cells", "cells2", "cells3", "swap"];
+pub const ALL: &[&str] = &["world", "tick", "input", "camera", "bridge", "netcodec", "lagcomp", "room", "netsim", "bots", "events", "leave", "smooth", "threads", "assets", "audio", "use", "cond", "dialog", "money", "quest", "save", "cutscene", "story", "cells", "cells2", "cells3", "swap", "cellv3"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -179,6 +181,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "story" => story_t::run_group(&mut c),
             "cells" => cells_t::run(&mut c),
             "cells2" => cells2_t::run(&mut c),
+            // ((engine wave L2) version 3 of the cell file)
+            "cellv3" => cellv3_t::run(&mut c),
             // ((GAME2 before wave 5, S31) retry of failed cells, the meshes freed)
             "cells3" => cells3_t::run(&mut c),
             // ((GAME2 before wave 5, S33) a world baked anew while it is played in)

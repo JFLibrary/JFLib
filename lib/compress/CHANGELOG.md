@@ -15,9 +15,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 ### Changed
 
 - the DEFLATE, zlib and gzip stream encoders: the output buffer grows with the largest piece compressed so far instead of taking 256 KiB at the start (short pieces between Flush::Sync points, as a WebSocket's messages, keep the state at about 330 KB); the bytes they write are the same
+- (engine wave L2) The Zstandard decoder is about twice as fast (a 64-bit bit register, two symbols a Huffman look-up, sequence tables with their base values, output written in place, raw literals read where they are), the LZ4 decoder about twice and xxHash64 about seven times; the same output, everything refused before still refused, a match offset of 0 now refused too
 
 ### Fixed
 
+- zstd on 32-bit targets (wasm32 in the browser): a literals section with a 5-byte header (more than 16 KiB of literals in a block, as `zstd::compress` and the zstd tool write them) was read into a usize, the compressed size lost its upper bits and `decompress` and `zstd::Decoder` refused the frame; one of lib/cidmap's four CMap frames did not unpack in the browser. `zstd::Decoder::with_window_max` raised to 2 GiB or more no longer panics on a frame with such a window there (twice the window wrapped around)
 - `deflate::Encoder` (and zlib's and gzip's): after `reset()` at every short piece (a WebSocket without context takeover), past about 32 766 resets the positions are rebased and a match could reach before the input: a panic a peer could set off through an echo server. A match now reaches no farther back than the start of the input (the same bytes, the same speed)
 
 ## [0.2.2] - 2026-12-02

@@ -61,6 +61,22 @@ pub fn stadt() -> Option<String> {
     (plat::file_exists(&format!("{d}/welt/nah/world.pack")) == 1).then_some(d)
 }
 
+/// (L2) a model's pictures read before they go up (Welt::bilder_vorab)
+pub struct Vorab {
+    ordner: String,
+    bilder: Vec<((usize, bool), Option<render3d::ktx2::Ktx2>)>,
+}
+
+impl Vorab {
+    /// picture `k` as bild_in gives it (one asked for twice, or not read before, is read now)
+    pub fn nimm(&mut self, k: usize, farbe: bool) -> Option<render3d::ktx2::Ktx2> {
+        match self.bilder.iter().position(|x| x.0 == (k, farbe)) {
+            Some(i) => self.bilder.swap_remove(i).1,
+            None => bild_in(&self.ordner, k, farbe),
+        }
+    }
+}
+
 /// the baked world ((before wave 5, S33) clonable: a game that watches it takes a new pack beside the same models)
 #[derive(Clone)]
 pub struct Welt {
@@ -104,8 +120,90 @@ pub fn glb_wenn_da(ordner: &str) -> Result<Option<gltf::Document>, String> {
 
 /// (S35) picture `k` of the model in `ordner` as a texture for the GPU (Welt::bild)
 pub fn bild_in(ordner: &str, k: usize, farbe: bool) -> Option<render3d::ktx2::Ktx2> {
-    let b = plat::read_file(&format!("{ordner}/bilder/{k}_{}.ktx2", if farbe { "farbe" } else { "daten" }))?;
+    let b = plat::read_file(&bild_datei(ordner, k, farbe))?;
     render3d::ktx2::Ktx2::read(&b).ok()
+}
+
+fn bild_name(k: usize, farbe: bool) -> String {
+    format!("{k}_{}.ktx2", if farbe { "farbe" } else { "daten" })
+}
+
+/// (L2, docs/ENGINE_LEISTUNG.md "Umsetzung L2: Platte, Teil 1") the file of picture `k` of the model in `ordner`: its line in
+/// bilder/liste.txt names it in the world's shared folder ("0_farbe.ktx2 ../../texturen/HASH.ktx2", tools/teilen.py), else (a bake
+/// from before) it lies beside the list
+pub fn bild_datei(ordner: &str, k: usize, farbe: bool) -> String {
+    let liste = plat::read_file(&format!("{ordner}/bilder/liste.txt")).unwrap_or_default();
+    datei_nach_liste(ordner, &String::from_utf8_lossy(&liste), &bild_name(k, farbe))
+}
+
+/// the file of the entry `name` of a model's list of pictures (bild_datei)
+fn datei_nach_liste(ordner: &str, liste: &str, name: &str) -> String {
+    for l in liste.lines() {
+        if let Some((n, ziel)) = l.trim().split_once(' ') {
+            if n == name {
+                return neben(&format!("{ordner}/bilder"), ziel.trim());
+            }
+        }
+    }
+    format!("{ordner}/bilder/{name}")
+}
+
+/// the path `rel` from the folder `dir`, its "../" taken off the folder's end here (not every platform's files know them: the
+/// assets of an APK, the browser's)
+fn neben(dir: &str, rel: &str) -> String {
+    let dir = dir.replace('\\', "/");
+    let mut teile: Vec<&str> = dir.split('/').collect();
+    for t in rel.split('/') {
+        match t {
+            "" | "." => {}
+            ".." if teile.last().is_some_and(|l| !l.is_empty() && *l != ".." && !l.ends_with(':')) => {
+                teile.pop();
+            }
+            t => teile.push(t),
+        }
+    }
+    teile.join("/")
+}
+
+/// (L2) pictures of the model in `ordner` as bild_in gives them, read and unpacked beside each other on threads (their files are
+/// packed with Zstandard since L2: unpacked one after the other they would hold the loading up)
+pub fn bilder_in(ordner: &str, welche: &[(usize, bool)]) -> Vec<Option<render3d::ktx2::Ktx2>> {
+    use core::sync::atomic::{AtomicUsize, Ordering};
+    let liste = plat::read_file(&format!("{ordner}/bilder/liste.txt")).unwrap_or_default();
+    let liste = String::from_utf8_lossy(&liste);
+    let pfade: Vec<String> = welche.iter().map(|&(k, farbe)| datei_nach_liste(ordner, &liste, &bild_name(k, farbe))).collect();
+    struct Arbeit {
+        pfade: Vec<String>,
+        weiter: AtomicUsize,
+        fertig: rt::sync::SpinLock<Vec<Option<render3d::ktx2::Ktx2>>>,
+    }
+    impl Arbeit {
+        fn tun(&self) {
+            loop {
+                let k = self.weiter.fetch_add(1, Ordering::Relaxed);
+                let Some(p) = self.pfade.get(k) else { return };
+                let b = plat::read_file(p).and_then(|b| render3d::ktx2::Ktx2::read(&b).ok());
+                self.fertig.lock()[k] = b;
+            }
+        }
+    }
+    let n = pfade.len();
+    let a = Arc::new(Arbeit { pfade, weiter: AtomicUsize::new(0), fertig: rt::sync::SpinLock::new((0..n).map(|_| None).collect()) });
+    // (the caller's thread works too; at most fifteen more: the workshop's 57 pictures unpack in a tenth of a second on 16)
+    let faeden = (plat::cpu_count() as usize).saturating_sub(1).clamp(1, 15).min(n.saturating_sub(1));
+    let mut laufend = Vec::new();
+    for _ in 0..faeden {
+        let b = a.clone();
+        if let Some(t) = plat::thread_spawn(1 << 20, alloc::boxed::Box::new(move || b.tun())) {
+            laufend.push(t);
+        }
+    }
+    a.tun();
+    for t in laufend {
+        t.join();
+    }
+    let mut v = a.fertig.lock();
+    core::mem::take(&mut *v)
 }
 
 impl Welt {
@@ -148,6 +246,21 @@ impl Welt {
         bild_in(&format!("{}/{modell}", self.modelle), k, farbe)
     }
 
+    /// (L2) every picture a model's materials take, read and unpacked beside each other on threads: `nimm` gives what `bild` would
+    pub fn bilder_vorab(&self, modell: &str, doc: &gltf::Document) -> Vorab {
+        let mut welche: Vec<(usize, bool)> = Vec::new();
+        for m in &doc.materials {
+            for (t, farbe) in [(&m.base_color_texture, true), (&m.emissive_texture, true), (&m.normal_texture, false), (&m.metallic_roughness_texture, false), (&m.occlusion_texture, false)] {
+                if let Some(i) = t.as_ref().and_then(|t| doc.textures.get(t.texture)).and_then(|x| x.image).filter(|i| !welche.contains(&(*i, farbe))) {
+                    welche.push((i, farbe));
+                }
+            }
+        }
+        let ordner = format!("{}/{modell}", self.modelle);
+        let gelesen = bilder_in(&ordner, &welche);
+        Vorab { ordner, bilder: welche.into_iter().zip(gelesen).collect() }
+    }
+
     /// the folder of one of its worlds for lib/game's Streamer: "nah", "fern", "koll"
     pub fn ordner(&self, welt: &str) -> String {
         format!("{}/welt/{welt}", self.dir)
@@ -162,8 +275,13 @@ impl Welt {
             pfade.extend(p.textures.iter().map(|t| (format!("{}/{}", self.ordner(w), game::cellfile::texture_path(&t.name)), t.srgb)));
         }
         for m in ["werkstatt", "figur", "auto"] {
-            let liste = plat::read_file(&format!("{}/{m}/bilder/liste.txt", self.modelle)).unwrap_or_default();
-            pfade.extend(String::from_utf8_lossy(&liste).lines().map(|l| (format!("{}/{m}/bilder/{l}", self.modelle), l.ends_with("_farbe.ktx2"))));
+            let ordner = format!("{}/{m}", self.modelle);
+            let liste = plat::read_file(&format!("{ordner}/bilder/liste.txt")).unwrap_or_default();
+            let liste = String::from_utf8_lossy(&liste);
+            // ((L2) a line names its file in the shared folder after its name: bild_datei)
+            for name in liste.lines().filter_map(|l| l.split_whitespace().next()) {
+                pfade.push((datei_nach_liste(&ordner, &liste, name), name.ends_with("_farbe.ktx2")));
+            }
         }
         let mut n: Vec<(u32, bool, u32)> = Vec::new();
         for (p, farbe) in pfade {

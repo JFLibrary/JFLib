@@ -12,7 +12,10 @@
 // (linen, wool, leather, hair, skin), made grey and small, tinted by the material: no texture per person.
 //
 // How a person moves follows from its state alone (game2_core's gesten.rs).  Far away its pose is made anew less often: every
-// second frame beyond NAH, every fourth beyond MITTE (its place every frame).  In a door it fades (three steps of alpha).
+// frame up to POSE_WEIT from the eye, every second frame up to twice that, every third, then every fourth (its place every frame).
+// Its limbs then move by about as many pixels from one pose to the next at every distance: before 18 Dec it was every second
+// frame beyond NAH and every fourth beyond MITTE, and at 30 m a walk looked like a film with too few pictures.  In a door it fades
+// (three steps of alpha).
 
 use alloc::format;
 use alloc::string::String;
@@ -33,6 +36,8 @@ use crate::welt::Welt;
 
 /// people within this distance of the focus are drawn (m)
 const SICHT: f64 = 130.0;
+/// a pose every frame up to this distance from the eye, every second up to twice as far ... (m)
+const POSE_WEIT: f64 = 20.0;
 /// the levels' distances from the eye
 const NAH: f64 = 9.0;
 const MITTE: f64 = 28.0;
@@ -100,6 +105,28 @@ const GRAU: [u32; 3] = [0xb9b5ac, 0x8e8a84, 0xd8d4ca];
 const STOFFE: [(&str, f32); 5] = [("haut", 0.3), ("haar", 0.2), ("hose", 0.25), ("hemd", 0.25), ("stiefel", 0.25)];
 /// the steps of a fade in a door
 const BLENDEN: [f32; 3] = [0.75, 0.5, 0.25];
+
+/// (g2fix) how many people live in the window's town and how many vehicles drive at once: `--leute N`, `--autos N` (by day; the
+/// evening in the share of the defaults) or `--autos N,M` (by day, in the evening); the window, the benches, the pictures and the
+/// group leben take them
+pub fn zahlen() -> game2_core::leben::Zahlen {
+    use game2_core::verkehr::{ABENDS, MORGENS};
+    let mut z = game2_core::leben::Zahlen::default();
+    if let Some(n) = crate::arg("--leute").and_then(|s| s.trim().parse::<usize>().ok()) {
+        z.leute = n.min(4000);
+    }
+    if let Some(a) = crate::arg("--autos") {
+        let mut t = a.split(',').map(|x| x.trim().parse::<usize>().ok());
+        if let Some(Some(m)) = t.next() {
+            z.morgens = m.min(200);
+            z.abends = match t.next() {
+                Some(Some(n)) => n.min(200),
+                _ => (z.morgens * ABENDS + MORGENS / 2) / MORGENS,
+            };
+        }
+    }
+    z
+}
 
 /// a person as a tick shows it
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -253,8 +280,6 @@ fn eins(p: &game2_core::passanten::Passanten, nr: usize, m: &Passant, takt: f64,
                 redet = glatt(t / 0.08).min(glatt((1.0 - t) / 0.08));
             }
         }
-        // (far from the focus it has a place on its way, no velocity)
-        Tun::Geht | Tun::Ab if !m.nah => tempo = m.wer.tempo,
         _ => {}
     }
     // a glance at the player who comes by: some look, whoever greets does
@@ -572,7 +597,7 @@ impl Teile {
             let neu = p.warten == 0 && !(hinten && p.hoch != 0.0);
             if neu {
                 p.hoch = m.gesten.pose(&e.geste, &m.rig.skeleton, &mut self.pose, &mut self.tmp, &mut self.modell);
-                p.warten = [0, 1, 3][stufe];
+                p.warten = ((d / POSE_WEIT) as u32).min(3);
                 self.posen += 1;
             } else {
                 p.warten = p.warten.saturating_sub(1);

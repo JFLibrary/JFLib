@@ -1,0 +1,35 @@
+// (Munster) Die MP7A2, die kurze Waffe der Besatzungen: was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das Spiel liest
+// die Datei selbst.  Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Pistolengriffs (in ihm steckt das Magazin).
+let NAME = "MP7A2"
+let ART = "Kurzwaffe der Besatzungen"
+let KALIBER = "4,6 × 30 mm"
+let LAENGE = 0.64                 // m, die Schulterstütze ausgezogen (eingeschoben 0,42 m)
+let MASSE = 2.1                   // kg, mit Visier und leerem Magazin
+let MAGAZIN = 40
+let FEUER = ["sicher", "einzel", "dauer"]
+let SICHERUNG = [0, 90, 180]
+let KADENZ = 950
+let V0 = 720
+let NACHLADEN = [2.0, 2.6]
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 12
+let HAND_L = [0.0, -0.050, 0.111] // am Vordergriff, ausgeklappt
+let SCHULTER = [0.0, 0.010, -0.438]
+let MUENDUNG = [0.0, 0.040, 0.200]
+let AUSWURF = [-0.020, 0.035, 0.024]
+let AUSWURF_RICHTUNG = [-0.85, 0.35, -0.15]
+let VISIERE = [{name: "Rotpunkt", auge: [0.0, 0.0945, -0.200], ziel: [0.0, 0.0945, -0.032], vergroesserung: 1.0}]
+let HALTEN = [-0.100, -0.140, 0.300]
+
+// ---- was sich bewegt (WAFFE.md)
+let GELENKE = [
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.035, 0.054], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.050, tempo: 0.5, tief: 0.10},
+  {name: "ladehebel", an: "waffe", ort: [0.0, 0.049, -0.200], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.050, tempo: 0.5, tief: 0.02},
+  {name: "fang", an: "waffe", ort: [0.0205, 0.020, 0.044], achse: [1, 0, 0], art: "dreh", von: 0, bis: 10, tempo: 120, tief: 0.024},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.008, 0.030], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.012, -0.030], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, tempo: 600, tief: 0.025},
+  {name: "magazin", an: "waffe", ort: [0.0, -0.104, -0.029], achse: [0, -0.9798, -0.2000], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.07},
+  {name: "schaft", an: "waffe", ort: [0.0, 0.020, -0.200], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.223, tempo: 0.4, tief: 0.05},
+]

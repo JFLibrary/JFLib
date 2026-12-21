@@ -26,7 +26,8 @@ content's JFScript; generated, not checked in (decided in wave 3a: the baked mar
 What it makes (the game finds game2-welt in its own folder, apps/game2/src/welt.rs: the tool links build/win/game2-welt,
 or build/linux/game2-welt under Linux, to the bake in build/game2-welt; a junction on Windows, a symbolic link elsewhere):
 
-  welt/          (foundation round, S35) three worlds of the same parts, each world.pack, cells/X_Z.cell, tex/NAME.ktx2, quellen.txt:
+  welt/          (foundation round, S35) three worlds of the same parts, each world.pack, cells/X_Z.cell, tex/NAME.ktx2 ((L2) packed with
+                 Zstandard), quellen.txt:
                    nah/    everything in full detail, in pieces of 32 m: what the game draws around the player
                    fern/   each block of 128 m as its far stand-in (modeltool --fernteil): what it draws everywhere else
                    koll/   each block's collision (modeltool --kollteil)
@@ -34,7 +35,9 @@ or build/linux/game2-welt under Linux, to the bake in build/game2-welt; a juncti
                  the style sample at its corner, the ground of the four blocks it touches); the town the 72 blocks of
                  content/stadt/stadt_zellen.py's list, rows from north to south, west to east
   werkstatt/     the workshop's furniture (apps/game2/content/spiel/werkstatt.jfs) as model.glb with its textures, and (S35) these as
-                 bilder/N_farbe.ktx2, N_daten.ktx2 (modeltool --glb-bilder): what the game puts on the GPU; so with every model
+                 bilder/N_farbe.ktx2, N_daten.ktx2 (modeltool --glb-bilder): what the game puts on the GPU; so with every model.
+                 (L2) The textures lie in texturen/ once each by their content, packed with Zstandard, bilder/liste.txt names them
+                 there; the model.glb keeps one texel of each picture (tools/teilen.py)
   figur/         the style sample's figure in its rest pose with its skin (figur.jfs --param pose=ruhe)
   auto/          the style sample's car (auto.jfs)
   modelle/NAME/  (wave 5) every further model of the game, one line each in apps/game2/content/modelle.txt: vehicles, people,
@@ -76,6 +79,8 @@ import sys
 import threading
 import time
 from pathlib import Path
+
+from teilen import ZSTD, teilen
 
 ROOT = Path(__file__).resolve().parents[3]
 CONTENT = ROOT / "apps" / "game2" / "content"
@@ -374,7 +379,8 @@ def fuegen(b, teile, welt, stand, summe=False):
         (d / f"{n}.txt").write_text("".join("\t".join(w[:6] + [str(teil / w[6]) if w[6].startswith("tex/") else wo[w[2]]]) + "\n" for w in z), encoding="utf-8", newline="\n")
         liste.append(f"{teil}\t{d / f'{n}.txt'}\n")
     (d / "liste").write_text("".join(liste), encoding="utf-8", newline="\n")
-    out = b.l.lauf([b.exe, "--zellen", welt, "--fuegen", d / "liste", "--stand", stand] + (["--summe"] if summe else []), rang=1e9, art="welt")[0]
+    # ((L2) the textures packed with Zstandard, as teilen.py packs the models')
+    out = b.l.lauf([b.exe, "--zellen", welt, "--fuegen", d / "liste", "--stand", stand, "--ktx2-zstd", ZSTD] + (["--summe"] if summe else []), rang=1e9, art="welt")[0]
     shutil.rmtree(d, ignore_errors=True)
     return out
 
@@ -672,13 +678,18 @@ def backen(b, out, stadt, zellen, opt, namen, t0):
         (out / "modelle").rmdir()
     for (n, _, _), (g, bilder) in zip(glb, glbs):
         data = (g / "model.glb").read_bytes()
-        soll = {"model.glb": data, **{f"bilder/{p.name}": p.read_bytes() for p in sorted(bilder.iterdir())}}
-        if any(not (out / n / k).exists() or (out / n / k).read_bytes() != x for k, x in soll.items()):
+        # ((L2) the world's copy lies there without the glb's pictures and with its textures in texturen/ (teilen.py): what it was made
+        # of is its stamp, quelle.txt; the PNGs the bake leaves in tex/ are not the game's)
+        q = hashlib.sha256(data + b"".join(p.name.encode() + p.read_bytes() for p in sorted(bilder.iterdir()))).hexdigest()
+        if not (out / n / "model.glb").exists() or not (out / n / "quelle.txt").exists() or (out / n / "quelle.txt").read_text(encoding="utf-8").strip() != q:
             dieselbe = False
             shutil.rmtree(out / n, ignore_errors=True)
-            shutil.copytree(g, out / n)
+            shutil.copytree(g, out / n, ignore=shutil.ignore_patterns("tex"))
             shutil.copytree(bilder, out / n / "bilder")
+            (out / n / "quelle.txt").write_text(q + "\n", encoding="utf-8", newline="\n")
         zeile.append(f"{n}/model.glb {len(data)} {hashlib.sha256(data).hexdigest()}")
+    # ((L2) every texture of the models once in texturen/, packed with Zstandard, the glb files without their pictures)
+    teilen(out, b.exe)
     lines = [f"# die Welt von Spiel 2, gebacken von apps/game2/tools/welt.py ({' '.join(namen)})", summe] + zeile + anker + [f"stempel {stempel}"]
     neu = out / "welt.txt.neu"
     neu.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")

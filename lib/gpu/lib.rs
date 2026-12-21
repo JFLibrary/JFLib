@@ -20,7 +20,9 @@
 //          create_device_with(&DeviceDesc, &DeviceOptions)   (G5d) options: compute_queue (asked for, off by default)
 //   instance.validating(), validation_messages() -> (errors, warnings)   jfgui_GPU_VALIDATE
 //   device.queue() -> &Queue; features(), limits(), info(), level(), is_lost(), poll(),
-//          wait(id, timeout_ns), wait_idle(), memory_reserved()
+//          wait(id, timeout_ns), wait_idle(), memory_reserved(), memory_reserved_host() (L1: the host-visible part, Vulkan),
+//          memory_budget() -> Option<MemoryBudget>  (GAME2 L2) what the system lets the device use now (Vulkan with
+//          VK_EXT_memory_budget, macOS; None in the browser, on iOS and older drivers)
 //   device.compute_queue() -> Option<&ComputeQueue>   (G5d) a queue of its own for compute and copies, when
 //          DeviceOptions asked for it (Vulkan: a family without graphics; None in the browser, without one
 //          and when not asked for): encoder(), submit, submit_after(&[id], ..); queue.submit_after(&[id], ..)
@@ -282,6 +284,14 @@ pub enum AdapterKind {
     Virtual,
     Cpu,
     Other,
+}
+
+/// (GAME2 L2) what the system lets a device use of its own memory now and what it uses (Device::memory_budget; bytes).  The
+/// budget moves with what other programs hold: a program that stays under it is not slowed by the system's paging
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MemoryBudget {
+    pub budget: u64,
+    pub usage: u64,
 }
 
 /// who an adapter is

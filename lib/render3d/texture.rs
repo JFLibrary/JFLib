@@ -581,6 +581,34 @@ impl Textures {
     /// (GAME2 wave 3a) a texture with its levels given (see TextureLevels): into its class's array as it is, decoded into
     /// RGBA8 or encoded into BC7 when the arrays are the other format
     pub fn add_levels(&mut self, dev: &Device, d: &TextureLevels) -> Result<TextureId> {
+        let (info, texel) = self.put_levels(dev, d)?;
+        let Some((t, id)) = self.ids.make() else {
+            // (its layer free again)
+            self.arrays[info.srgb as usize][info.class as usize].free.push(info.layer);
+            return Err(GpuError::Unsupported("add_texture_levels: no place left for a texture (2^24)"));
+        };
+        self.note(t, info, Some(&texel));
+        Ok(TextureId(id))
+    }
+
+    /// (GAME2 L2, R4) the texture `id` from now on these levels: another size goes into another class's array, the layer it had
+    /// comes free; its id stays (Renderer::replace_texture_levels writes the material rows that name it anew) -> where it lay
+    pub fn replace_levels(&mut self, dev: &Device, id: TextureId, d: &TextureLevels) -> Result<TextureInfo> {
+        let Some(t) = self.ids.get(id.0) else { return Err(GpuError::Invalid("replace_texture_levels: no such texture")) };
+        let old = self.info[t];
+        if old.srgb != d.srgb {
+            return Err(GpuError::Invalid("replace_texture_levels: another colour space"));
+        }
+        let (info, texel) = self.put_levels(dev, d)?;
+        self.arrays[old.srgb as usize][old.class as usize].free.push(old.layer);
+        self.info[t] = info;
+        self.mean[t] = [texel[0], texel[1], texel[2], texel[3]];
+        Ok(old)
+    }
+
+    /// (GAME2 L2, from add_levels) the levels into a free layer of their class's array -> where they lie, the texel of the last
+    /// level (RGBA8)
+    fn put_levels(&mut self, dev: &Device, d: &TextureLevels) -> Result<(TextureInfo, [u8; 4])> {
         let size = d.size;
         if !size.is_power_of_two() || !(CLASS_MIN..=CLASS_MAX).contains(&size) {
             return Err(GpuError::Invalid("add_texture_levels: a square of 128, 256, 512, 1024 or 2048 texels"));
@@ -626,7 +654,6 @@ impl Textures {
             let data: &[u8] = if conv.is_empty() { d.levels[mip] } else { &conv[mip] };
             dev.queue().write_texture(&region, data, DataLayout::default(), Layout::Sampled, Layout::Sampled)?;
         }
-        let Some((t, id)) = self.ids.make() else { return Err(GpuError::Unsupported("add_texture_levels: no place left for a texture (2^24)")) };
         if reuse.is_some() {
             self.arrays[s][c].free.pop();
         } else {
@@ -635,8 +662,15 @@ impl Textures {
         let info = TextureInfo { class, size, layer, srgb: d.srgb, width: size, height: size, resampled: false };
         let last = d.levels[mips as usize - 1];
         let texel = if d.format == TexelFormat::Bc7 { bc7_to_rgba(last, 1) } else { None };
-        self.note(t, info, Some(texel.as_deref().unwrap_or(last)));
-        Ok(TextureId(id))
+        let texel = texel.as_deref().unwrap_or(last);
+        let texel = if texel.len() >= 4 { [texel[0], texel[1], texel[2], texel[3]] } else { [128, 128, 128, 255] };
+        Ok((info, texel))
+    }
+
+    /// (GAME2 L2, R4) the texture word of a material slot for a texture that moved: its layer and class from `info`, its mode and
+    /// colour space as they were
+    pub fn moved_word(word: u32, info: &TextureInfo) -> u32 {
+        (word & !0xF_FFFF) | info.layer | info.class << 16
     }
 
     /// a new texture's row: where it lies, its mean colour (the texel of its last level)
@@ -717,10 +751,35 @@ impl Textures {
         self.grow_to(dev, s, c, size, mips, 0)
     }
 
+    /// (GAME2 L2) every array that has more room than what it holds and an eighth more (4 layers at least) made that small:
+    /// a new array, the layers in use copied across (Renderer::trim) -> bytes freed
+    pub fn trim(&mut self, dev: &Device) -> Result<u64> {
+        let before = self.bytes();
+        for s in 0..2 {
+            for c in 0..CLASSES {
+                let (used, cap) = (self.arrays[s][c].used, self.arrays[s][c].cap);
+                let keep = used.saturating_add((used / 8).max(4)).min(self.max_layers);
+                if cap > keep {
+                    let size = CLASS_MIN << c;
+                    self.remake(dev, s, c, size, c as u32 + 8, keep)?;
+                }
+            }
+        }
+        Ok(before.saturating_sub(self.bytes()))
+    }
+
     /// (GAME2 wave 4b) grow: twice the layers or `want`, whichever is more
     fn grow_to(&mut self, dev: &Device, s: usize, c: usize, size: u32, mips: u32, want: u32) -> Result<()> {
-        let (used, old_cap) = (self.arrays[s][c].used, self.arrays[s][c].cap);
+        let old_cap = self.arrays[s][c].cap;
         let cap = if old_cap == 0 { 4 } else { old_cap.saturating_mul(2) }.max(want).min(self.max_layers);
+        self.remake(dev, s, c, size, mips, cap)
+    }
+
+    /// (GAME2 L2, from grow_to) the array of a class and colour space anew with `cap` layers (at least those in use), the layers
+    /// in use copied across through a buffer
+    fn remake(&mut self, dev: &Device, s: usize, c: usize, size: u32, mips: u32, cap: u32) -> Result<()> {
+        let used = self.arrays[s][c].used;
+        let cap = cap.max(used).max(1);
         let format = array_format(s == 1, self.compressed);
         let t = dev.create_texture(&TextureDesc { width: size, height: size, depth: 1, layers: cap, mips, format,
                                                   usage: TextureUsage::SAMPLED | TextureUsage::COPY_DST | TextureUsage::COPY_SRC, cube: false })?;

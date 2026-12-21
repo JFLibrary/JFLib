@@ -5,6 +5,8 @@
 //                                            texels, a power of two, down to 1 x 1)
 //   ktx2.write() -> bytes                    the file: header, level index, a Basic Data Format Descriptor, one key
 //                                            (KTXwriter), the levels from the smallest to the largest, each aligned
+//   ktx2.write_zstd(level) -> bytes          (L2) the same with each level packed by Zstandard (supercompression scheme 2,
+//                                            lib/compress): BC7 blocks of this game's textures shrink 2 to 3 times
 //   Ktx2::read(bytes) -> Result<Ktx2>        the file back; refuses everything outside the subset and every length, offset
 //                                            or count that does not fit (the levels must lie where the specification puts
 //                                            them: the smallest first, each aligned, after the descriptor and the
@@ -12,8 +14,10 @@
 //   ktx2.with_levels(|l| ...)                TextureLevels for Renderer::add_texture_levels
 //
 // The subset (docs/GAMECORE.md "Komprimierte Texturen"): vkFormat VK_FORMAT_BC7_UNORM_BLOCK (145) and BC7_SRGB_BLOCK (146),
-// VK_FORMAT_R8G8B8A8_UNORM (37) and R8G8B8A8_SRGB (43); 2D (pixelDepth 0, one face, layerCount 0); no supercompression
-// (the files are compressed by BC7 itself; Zstandard would cost a second decoder for a third of the bytes); every level.
+// VK_FORMAT_R8G8B8A8_UNORM (37) and R8G8B8A8_SRGB (43); 2D (pixelDepth 0, one face, layerCount 0); no supercompression or
+// (L2, docs/ENGINE_LEISTUNG.md "Umsetzung L2: Platte, Teil 1") Zstandard (scheme 2: each level a Zstandard stream of its own,
+// the levels one after the other without padding, no global data, as the specification has it; read with lib/compress, whose
+// decoder treats its input as untrusted); every level.
 // BC5 for normal maps is not taken: render3d keeps one format per array and reads normals as rgb (a texture of BC5 would need
 // arrays of its own, more bindings than WebGPU's 16 sampled textures a stage leave, and a reconstruction of z in the
 // shaders); BC7 keeps the normal maps as they are.  The Data Format Descriptor is written as the specification has it for
@@ -44,6 +48,12 @@ const TRANSFER_SRGB: u8 = 2;
 const QUALIFIER_LINEAR: u8 = 0x10;
 /// the key-value pair this writer writes
 const WRITER_KEY: &[u8] = b"KTXwriter";
+/// (L2) supercompressionScheme: none, Zstandard
+const SCHEME_NONE: u32 = 0;
+const SCHEME_ZSTD: u32 = 2;
+/// (L2) where bytesPlane0..7 lie in the descriptor with its total size in front (writers before KTX 2.0.4 wrote zeros there
+/// for supercompressed data; the specification now keeps the values of the data before it was packed)
+const DFD_BYTES_PLANE: core::ops::Range<usize> = 20..28;
 
 /// why a file was refused
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,10 +64,11 @@ pub enum Ktx2Error {
     Truncated,
     /// a vkFormat outside the subset (BC7, RGBA8)
     Format(u32),
-    /// a size, a level count or a shape outside the subset (3D, arrays, cube maps, supercompression, not square, not a class's
-    /// size, levels missing)
+    /// a size, a level count or a shape outside the subset (3D, arrays, cube maps, a supercompression other than Zstandard, not
+    /// square, not a class's size, levels missing)
     Shape,
-    /// an offset, a length or a descriptor that does not fit
+    /// an offset, a length or a descriptor that does not fit (also a level packed with Zstandard that does not unpack to its
+    /// length)
     Layout,
 }
 
@@ -169,10 +180,28 @@ impl Ktx2 {
 
     /// the file's bytes (None: the size or the levels are outside the subset)
     pub fn write(&self) -> Option<Vec<u8>> {
+        self.write_with(None)
+    }
+
+    /// (L2) the file's bytes with each level packed by Zstandard at `level` (1 ..= 22; KTX2 supercompression scheme 2).  Lossless:
+    /// read() gives the same texture back.  None: the size or the levels are outside the subset
+    pub fn write_zstd(&self, level: i32) -> Option<Vec<u8>> {
+        self.write_with(Some(level))
+    }
+
+    fn write_with(&self, zstd: Option<i32>) -> Option<Vec<u8>> {
         if !self.shape_ok() {
             return None;
         }
         let n = self.levels.len();
+        // (Zstandard: each level packed on its own; the levels lie one after the other, without padding)
+        let packed: Option<Vec<Vec<u8>>> = zstd.map(|z| self.levels.iter().map(|l| compress::zstd::compress(l, z)).collect());
+        let level = |k: usize| -> &[u8] {
+            match &packed {
+                Some(p) => &p[k],
+                None => &self.levels[k],
+            }
+        };
         let dfd = descriptor(self.format, self.srgb);
         // the key-value data: one pair, its length in front, padded to 4
         let mut kvd = Vec::new();
@@ -188,20 +217,21 @@ impl Ktx2 {
         let dfd_at = index_end;
         let kvd_at = dfd_at + dfd.len();
         let mut at = kvd_at + kvd.len();
-        // the levels, the smallest first, each at a multiple of lcm(block size, 4): 16 for BC7, 4 for RGBA8
-        let unit = match self.format {
-            TexelFormat::Bc7 => 16,
-            TexelFormat::Rgba8 => 4,
+        // the levels, the smallest first, each at a multiple of lcm(block size, 4): 16 for BC7, 4 for RGBA8 (packed: 1)
+        let unit = match (self.format, zstd) {
+            (_, Some(_)) => 1,
+            (TexelFormat::Bc7, None) => 16,
+            (TexelFormat::Rgba8, None) => 4,
         };
         let mut places = alloc::vec![0usize; n];
         for k in (0..n).rev() {
             at = align(at, unit);
             places[k] = at;
-            at += self.levels[k].len();
+            at += level(k).len();
         }
         let mut out = Vec::with_capacity(at);
         out.extend_from_slice(&IDENTIFIER);
-        for v in [vk_format(self.format, self.srgb), 1, self.size, self.size, 0, 0, 1, n as u32, 0] {
+        for v in [vk_format(self.format, self.srgb), 1, self.size, self.size, 0, 0, 1, n as u32, if zstd.is_some() { SCHEME_ZSTD } else { SCHEME_NONE }] {
             out.extend_from_slice(&v.to_le_bytes());
         }
         for v in [dfd_at as u32, dfd.len() as u32, kvd_at as u32, kvd.len() as u32] {
@@ -211,8 +241,8 @@ impl Ktx2 {
         out.extend_from_slice(&0u64.to_le_bytes());
         out.extend_from_slice(&0u64.to_le_bytes());
         for k in 0..n {
-            let len = self.levels[k].len() as u64;
-            for v in [places[k] as u64, len, len] {
+            let (len, full) = (level(k).len() as u64, self.levels[k].len() as u64);
+            for v in [places[k] as u64, len, full] {
                 out.extend_from_slice(&v.to_le_bytes());
             }
         }
@@ -220,7 +250,7 @@ impl Ktx2 {
         out.extend_from_slice(&kvd);
         for k in (0..n).rev() {
             out.resize(places[k], 0);
-            out.extend_from_slice(&self.levels[k]);
+            out.extend_from_slice(level(k));
         }
         Some(out)
     }
@@ -243,7 +273,7 @@ impl Ktx2 {
         };
         let type_size = u32_at(b, 16)?;
         let (w, h, depth, layers, faces, nlev, scheme) = (u32_at(b, 20)?, u32_at(b, 24)?, u32_at(b, 28)?, u32_at(b, 32)?, u32_at(b, 36)?, u32_at(b, 40)?, u32_at(b, 44)?);
-        if type_size != 1 || w != h || depth != 0 || layers != 0 || faces != 1 || scheme != 0 {
+        if type_size != 1 || w != h || depth != 0 || layers != 0 || faces != 1 || (scheme != SCHEME_NONE && scheme != SCHEME_ZSTD) {
             return Err(Ktx2Error::Shape);
         }
         if !w.is_power_of_two() || !(CLASS_MIN..=CLASS_MAX).contains(&w) || nlev != TextureLevels::level_count(w) {
@@ -266,7 +296,9 @@ impl Ktx2 {
         }
         let want = descriptor(format, srgb);
         let dfd = &b[dfd_at..dfd_at + dfd_len];
-        if dfd != want.as_slice() {
+        // ((L2) packed: bytesPlane as the data had them before, or zeros as older writers wrote them)
+        let zeroed = scheme == SCHEME_ZSTD && dfd.len() == want.len() && dfd[DFD_BYTES_PLANE].iter().all(|&x| x == 0) && dfd[..DFD_BYTES_PLANE.start] == want[..DFD_BYTES_PLANE.start] && dfd[DFD_BYTES_PLANE.end..] == want[DFD_BYTES_PLANE.end..];
+        if dfd != want.as_slice() && !zeroed {
             return Err(Ktx2Error::Layout);
         }
         // the key-value pairs: each inside the data, a key ending in 0
@@ -281,19 +313,20 @@ impl Ktx2 {
             }
             k = align(end, 4);
         }
-        let unit = match format {
-            TexelFormat::Bc7 => 16,
-            TexelFormat::Rgba8 => 4,
+        let unit = match (format, scheme) {
+            (_, SCHEME_ZSTD) => 1,
+            (TexelFormat::Bc7, _) => 16,
+            (TexelFormat::Rgba8, _) => 4,
         };
         // the levels where the specification puts them: after the descriptor and the key-value data, the smallest first,
-        // each at the next multiple of lcm(block size, 4) (a level elsewhere is refused: a flipped bit of an offset would
-        // read other bytes as a level)
+        // each at the next multiple of lcm(block size, 4), packed ones right after each other (a level elsewhere is refused:
+        // a flipped bit of an offset would read other bytes as a level)
         let mut place = (dfd_at + dfd_len).max(if kvd_len > 0 { kvd_at + kvd_len } else { 0 }) as u64;
         let mut places = alloc::vec![0u64; n];
         for i in (0..n).rev() {
             place = place.div_ceil(unit) * unit;
             places[i] = place;
-            place += TextureLevels::level_bytes(w, i as u32, format) as u64;
+            place = place.checked_add(if scheme == SCHEME_ZSTD { u64_at(b, HEADER + 24 * i + 8)? } else { TextureLevels::level_bytes(w, i as u32, format) as u64 }).ok_or(Ktx2Error::Layout)?;
         }
         let mut levels = Vec::with_capacity(n);
         for i in 0..n {
@@ -301,14 +334,20 @@ impl Ktx2 {
             let len = u64_at(b, HEADER + 24 * i + 8)?;
             let unc = u64_at(b, HEADER + 24 * i + 16)?;
             let need = TextureLevels::level_bytes(w, i as u32, format) as u64;
-            if len != need || unc != need || at != places[i] {
+            if (scheme == SCHEME_NONE && len != need) || unc != need || at != places[i] {
                 return Err(Ktx2Error::Layout);
             }
             let end = at.checked_add(len).ok_or(Ktx2Error::Layout)?;
             if end > b.len() as u64 {
                 return Err(Ktx2Error::Truncated);
             }
-            levels.push(b[at as usize..end as usize].to_vec());
+            let data = &b[at as usize..end as usize];
+            if scheme == SCHEME_ZSTD {
+                let l = compress::zstd::decompress(data, need as usize).filter(|l| l.len() as u64 == need).ok_or(Ktx2Error::Layout)?;
+                levels.push(l);
+            } else {
+                levels.push(data.to_vec());
+            }
         }
         Ok(Ktx2 { format, srgb, size: w, levels })
     }

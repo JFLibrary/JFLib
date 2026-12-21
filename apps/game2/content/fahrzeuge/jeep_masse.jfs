@@ -16,7 +16,9 @@ let SPUR_JE = [0.710, 0.710]
 let REIFEN = 0.215
 let KETTENBREITE = 0.215
 let LENKEN = [1.0, 0.0]
-let EINSCHLAG = 35
+// (Wendekreis etwa 11,5 m von Bordstein zu Bordstein, geschätzt nach der G-Klasse.  Mit diesem Einschlag
+// misst das Spiel ihn so bei Schritttempo (t_panzer lenken); die Reifen rutschen, darum weiter eingeschlagen, als die Geometrie allein verlangt)
+let EINSCHLAG = 32.5
 let ANGETRIEBEN = [1, 1]
 let BOLZEN_Y = 0
 let AUF_ROLLE = 0

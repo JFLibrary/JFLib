@@ -96,6 +96,16 @@ mod zellstufe;
 mod fern;
 #[cfg(not(target_arch = "wasm32"))]
 mod glbbilder;
+// (L2 platte) every texture of a baked world's models once, cut to what the game takes, packed with Zstandard
+#[cfg(not(target_arch = "wasm32"))]
+mod teilen;
+// (L1 performance research) what lies on disk and how it is read, the prototypes of a compact mesh and texture format
+#[cfg(not(target_arch = "wasm32"))]
+mod platte;
+#[cfg(not(target_arch = "wasm32"))]
+mod platte_codec;
+#[cfg(not(target_arch = "wasm32"))]
+mod platte_tex;
 #[cfg(not(target_arch = "wasm32"))]
 mod huelle;
 #[cfg(not(target_arch = "wasm32"))]
@@ -605,10 +615,20 @@ fn run_main() -> i32 {
     if let Some(dir) = value("--kollteil") {
         return kollision::command(&dir, &args);
     }
+    // (L1 performance research) the baked files measured, the prototypes of other formats (platte.rs)
+    #[cfg(not(target_arch = "wasm32"))]
+    if has("--platte") {
+        return platte::command(&args);
+    }
     // (S35) a model's pictures as textures for the GPU
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(dir) = value("--glb-bilder") {
         return glbbilder::command(&dir, &args);
+    }
+    // (L2 platte) the textures of a baked world's models shared (teilen.rs)
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = value("--bilder-teilen") {
+        return teilen::command(&dir, &args);
     }
     // (game 2 after wave 4, S16) a build with the check for bare walls (walls.rs)
     #[cfg(not(target_arch = "wasm32"))]

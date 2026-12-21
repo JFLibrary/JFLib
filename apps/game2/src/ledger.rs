@@ -3,6 +3,12 @@
 // pools, targets), and what one frame there draws.  Kept for good: what the town costs is a number one can look at
 //
 //   game2 --speicher [--welt WELT] [--ohne-gpu] [--res WxH]
+//   game2 --speicher --uebungsplatz [--res WxH]   (L1, 2026-12-18) the training area: loaded as the window loads it, the renderer's textures and
+//                                           meshes after each part (posten: lines with '#'), then on the heath, at the yard, in the air and
+//                                           in a fight, what the process and the GPU hold there.  tools/proc_memory.py beside it splits the
+//                                           process's memory by kind (docs/ENGINE_LEISTUNG.md, "Im Speicher")
+//   game2 --speicher --uebungsplatz --fahrt DIR [--mip-strom]   (L1; L2: a fourth strip, flying) towards the vehicles on foot, by car,
+//                                           in a jump and flying, every few frames into DIR (apps/game2/tools/mipvergleich.py compares two)
 
 use alloc::format;
 use alloc::string::String;
@@ -12,6 +18,7 @@ use alloc::vec::Vec;
 use game2_core::welt::Zellkoerper;
 
 use crate::bilder::{aufloesung, device, Off};
+use physics::Vec3;
 use crate::out;
 use crate::szene::{Szene, Tageszeit};
 use crate::welt::Welt;
@@ -36,7 +43,36 @@ fn dokument(d: &gltf::Document) -> (u64, u64, u64) {
     (t, b, d.images.iter().map(|i| i.rgba.capacity() as u64).sum())
 }
 
+/// (L1) a line only in game2 --speicher (the parts of loading: tools/proc_memory.py samples the process at each line)
+pub fn zeile(text: &str) {
+    if crate::flag("--speicher") {
+        crate::out(&format!("{text}\n"));
+        // (the probe reads the line when it comes: a moment for it to sample before the next part allocates)
+        plat::sleep_ms(30);
+    }
+}
+
+/// (L1) bytes of the renderer's mesh pools in use (vertices 32 bytes, indices 2 or 4)
+pub fn netze(r: &render3d::Renderer) -> u64 {
+    let p = r.pool_use();
+    p[0].0 as u64 * 32 + p[1].0 as u64 * 2 + p[2].0 as u64 * 4
+}
+
+/// (L1) what the renderer holds after a part of loading, and the process
+pub fn posten(r: &render3d::Renderer, was: &str) {
+    if crate::flag("--speicher") {
+        let (ws, pr) = prozess();
+        let p = r.pool_use();
+        let platz = p[0].1 as u64 * 32 + p[1].1 as u64 * 2 + p[2].1 as u64 * 4;
+        zeile(&format!("  # nach {was}: {} Texturen in {:.1} MB Arrays, Netze {:.1} MB in {:.1} MB Platz, {} Meshes, {} Materialien; der Prozess {:.0} MB im Arbeitsspeicher, {:.0} MB privat",
+            r.texture_count(), mb(r.texture_bytes()), mb(netze(r)), mb(platz), r.mesh_count(), r.material_count(), mb(ws), mb(pr)));
+    }
+}
+
 fn laufen() -> Result<(), String> {
+    if crate::flag("--uebungsplatz") {
+        return munster();
+    }
     let dir = crate::welt::ordner().ok_or("keine gebackene Welt (python apps/game2/tools/welt.py)")?;
     let p0 = prozess();
     let t0 = plat::time_us();
@@ -104,7 +140,7 @@ fn laufen() -> Result<(), String> {
     out(&format!("  der Prozess jetzt: {:.0} MB im Arbeitsspeicher, {:.0} MB privat (Windows zählt dort auch, was der Treiber für die Grafikkarte hält)\n", mb(p2.0), mb(p2.1)));
     if let Some(dev) = &gpu {
         let (t, m, platz) = sz.gpu_speicher();
-        out(&format!("  auf der Grafikkarte: {:.0} MB im Ganzen, darin {:.0} MB Texturen, {:.0} MB Netze in {:.0} MB Platz, der Rest Ziele, Schatten, Listen\n", mb(dev.memory_reserved()), mb(t), mb(m), mb(platz)));
+        out(&format!("  auf der Grafikkarte: {:.0} MB im Ganzen, darin {:.0} MB Texturen, {:.0} MB Netze in {:.0} MB Platz, der Rest Ziele, Schatten, Listen; {:.0} MB davon für die CPU sichtbar (L1)\n", mb(dev.memory_reserved()), mb(t), mb(m), mb(platz), mb(dev.memory_reserved_host())));
         let reihen: Vec<String> = sz.textur_klassen().iter().map(|(n, srgb, zahl, platz, b)| format!("{n}{} {zahl}/{platz} ({:.0} MB)", if *srgb { " sRGB" } else { "" }, mb(*b))).collect();
         out(&format!("  Texturen nach Größe (belegt/Platz): {}\n", reihen.join(", ")));
         out(&format!("  {} Instanzen in der Szene\n", sz.instanzen()));
@@ -118,6 +154,157 @@ fn laufen() -> Result<(), String> {
             crate::messung::ein_bild(&mut sz);
         }
     }
+    Ok(())
+}
+
+/// what the GPU holds now (render3d's count and the allocator's blocks) and the process
+fn stand(was: &str, sz: &Szene, dev: &gpu::Device) {
+    let (t, m, platz) = sz.gpu_speicher();
+    let (ws, pr) = prozess();
+    out(&format!("  {was}: der Prozess {:.0} MB im Arbeitsspeicher, {:.0} MB privat; die Grafikkarte {:.0} MB in Blöcken (davon {:.0} MB für die CPU sichtbar), {:.0} MB Texturen, {:.0} MB Netze in {:.0} MB Platz; {} Instanzen\n", mb(ws), mb(pr), mb(dev.memory_reserved()), mb(dev.memory_reserved_host()), mb(t), mb(m), mb(platz), sz.instanzen()));
+    // ((L2) what the system lets the GPU use, and what rt's allocator holds)
+    let h = rt::heap::stats();
+    let b = dev.memory_budget().map_or(String::from("unbekannt"), |b| format!("{:.0} MB, davon belegt {:.0} MB", mb(b.budget), mb(b.usage)));
+    out(&format!("    Budget der Grafikkarte: {b}; der Heap {:.0} MB vom System (kleine Blöcke {:.0} MB in Gebrauch in {:.0} MB Stücken, Seiten {:.0} MB, vorgehalten {:.0} MB)\n", mb(h.from_system()), mb(h.small_in_use()), mb(h.small_chunks), mb(h.runs), mb(h.runs_cached)));
+    if let Some(m) = sz.mip_stand() {
+        out(&format!("    Mip-Strom: {} Texturen der Fahrzeuge, {} kleiner als voll, {:.0} MB statt {:.0} MB; {} größer, {} kleiner gemacht, {:.0} MB hochgeladen, {} Bilder vertagt\n", m[2], m[3], mb(m[0]), mb(m[1]), m[4], m[5], mb(m[6]), m[7]));
+    }
+}
+
+/// (L1) an RGBA picture at half its size (the mean of four pixels)
+fn halb(img: &[u8], w: u32, h: u32) -> Vec<u8> {
+    let (w2, h2) = (w as usize / 2, h as usize / 2);
+    let mut o = alloc::vec![0u8; w2 * h2 * 4];
+    for y in 0..h2 {
+        for x in 0..w2 {
+            for c in 0..4 {
+                let a = |dx: usize, dy: usize| img[((2 * y + dy) * w as usize + 2 * x + dx) * 4 + c] as u32;
+                o[(y * w2 + x) * 4 + c] = ((a(0, 0) + a(1, 0) + a(0, 1) + a(1, 1) + 2) / 4) as u8;
+            }
+        }
+    }
+    o
+}
+
+/// (L1) game2 --speicher --uebungsplatz
+fn munster() -> Result<(), String> {
+    use crate::bilder::ansicht;
+    use game2_core::spiel::Eingabe;
+    let t0 = plat::time_us();
+    let c0 = plat::win_test_usage().0;
+    let zeit = || ((plat::time_us() - t0) as f64 / 1e6, (plat::win_test_usage().0 - c0) as f64 / 1e6);
+    let dir = crate::welt::ordner().ok_or("keine gebackene Welt (python apps/game2/tools/welt.py)")?;
+    let welt = Arc::new(Welt::laden(&dir)?);
+    if welt.munster.is_none() {
+        return Err(String::from("kein Übungsplatz (python apps/game2/tools/munster.py)"));
+    }
+    let (s1, c1) = zeit();
+    zeile(&format!("  # die Welt der Stadt gelesen ({s1:.2} s, {c1:.2} s CPU)"));
+    let g = crate::app::munster_gelaende();
+    let (s1, c1) = zeit();
+    zeile(&format!("  # das Gelände gerechnet ({s1:.2} s, {c1:.2} s CPU)"));
+    let orte = game2_core::orte::Orte::eingebaut()?;
+    let mut s = game2_core::spiel::Spiel::munster(&orte, Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), g.clone())?;
+    crate::app::munster_hinstellen(&mut s, |a| welt.hat_munster(a.datei()));
+    let (s1, c1) = zeit();
+    zeile(&format!("  # das Spiel aufgestellt ({s1:.2} s, {c1:.2} s CPU)"));
+    let mut sz = Szene::munster(welt, s.orte.clone(), g.clone())?;
+    let dev = device()?;
+    sz.attach_to(&dev).map_err(|e| format!("{e}: {}", sz.fehler.clone().unwrap_or_default()))?;
+    let (w, h) = aufloesung();
+    let mut off = Off::new(&dev, w, h).map_err(|e| format!("{e}"))?;
+    let (s1, c1) = zeit();
+    out(&format!("  geladen in {s1:.2} s ({c1:.2} s CPU)\n"));
+    let mut vorher = crate::szene::Moment::von(&s);
+    // ---- (L1, --fahrt DIR) towards the vehicles at the yard: on foot, by car, in one jump; every few frames at half size into DIR
+    //      (NAME_FRAME.rgba, tools: apps/game2/tools/mipvergleich.py) with the streamed textures' state
+    if let Some(dir) = crate::arg("--fahrt") {
+        stand("nach dem Laden", &sz, &dev);
+        let auf = |x: f64, z: f64, hoch: f64| g.ort(x, z) + Vec3::new(0.0, hoch, 0.0);
+        let (x0, z0) = (game2_core::munster::HOF[0] + 30.0 + 80.0, 766.0);
+        let ziel = auf(x0, z0, 1.3);
+        // (name, frames, every n-th saved, the eye at frame k)
+        type Weg<'a> = (&'a str, u32, u32, &'a dyn Fn(u32) -> Vec3);
+        let gehen = |k: u32| auf(x0 + 3.0, z0 + 36.0 - 1.5 * k as f64 / 60.0, 1.7);
+        let fahren = |k: u32| { let t = k as f64 / 60.0; auf(x0 + 60.0 - 2.5 * t, z0 + 250.0 - 12.0 * t, 2.2) };
+        let sprung = |k: u32| if k < 90 { auf(x0 + 500.0, z0 + 600.0, 2.0) } else { auf(x0 + 2.0, z0 + 7.0, 1.7) };
+        // ((L2) flying: from 700 m out at 60 m/s, 80 m up, low over the vehicles to 20 m above them)
+        let fliegen = |k: u32| { let t = k as f64 / 60.0; let x = x0 + 120.0 - 5.0 * t; let z = z0 + 700.0 - 60.0 * t; Vec3::new(x, g.ort(x, z).y + (80.0 - 6.0 * t).max(20.0), z) };
+        let wege: [Weg; 4] = [("gehen", 1200, 15, &gehen), ("fahren", 1200, 15, &fahren), ("sprung", 330, 4, &sprung), ("fliegen", 660, 15, &fliegen)];
+        for (name, n, jedes, auge) in wege {
+            for k in 0..n {
+                s.tick(&Eingabe::default());
+                let jetzt = crate::szene::Moment::von(&s);
+                sz.bild.setzen(&s, &vorher, &jetzt, 1.0, game2_core::gang::Gangwerk::default(), &[]);
+                sz.bild.leben = crate::szene::LebenBild::von(&s);
+                sz.bild.zeit = Tageszeit::Morgen;
+                vorher = jetzt;
+                sz.bild.im_panzer = false;
+                let a = auge(k);
+                sz.bild.ansicht = ansicht(a, if name == "sprung" && k < 90 { ziel + Vec3::new(0.0, 0.0, -300.0) } else { ziel });
+                let lesen = k % jedes == 0 && (name != "sprung" || k >= 88);
+                if let Some(img) = off.frame(&dev, &mut sz, lesen).map_err(|e| format!("{e}"))? {
+                    let _ = plat::write_file(&format!("{dir}/{name}_{k:04}.rgba"), &halb(&img, w, h));
+                }
+                if k % 300 == 0 || (name == "sprung" && (88..100).contains(&k)) {
+                    let m = sz.mip_stand().unwrap_or_default();
+                    out(&format!("  # {name} {k}: {:.1} m vor dem Fahrzeug, Mip-Strom {:.0} MB, {} kleiner als voll, {} größer gemacht\n", (a - ziel).length(), mb(m[0]), m[3], m[4]));
+                }
+            }
+            stand(&format!("nach {name}"), &sz, &dev);
+        }
+        let _ = plat::write_file(&format!("{dir}/groesse.txt"), format!("{} {}\n", w / 2, h / 2).as_bytes());
+        return Ok(());
+    }
+    let mut bilder = |sz: &mut Szene, s: &mut game2_core::spiel::Spiel, n: u32, auge: Option<(Vec3, Vec3)>, gehen: Vec3| -> Result<(), String> {
+        for k in 0..n {
+            s.tick(&Eingabe::default());
+            let jetzt = crate::szene::Moment::von(s);
+            sz.bild.setzen(s, &vorher, &jetzt, 1.0, game2_core::gang::Gangwerk::default(), &[]);
+            sz.bild.leben = crate::szene::LebenBild::von(s);
+            sz.bild.zeit = Tageszeit::Morgen;
+            vorher = jetzt;
+            if let Some((a, z)) = auge {
+                let weg = gehen * (k as f64 / 60.0);
+                sz.bild.im_panzer = false;
+                sz.bild.ansicht = ansicht(a + weg, z + weg);
+            }
+            off.frame(&dev, sz, false).map_err(|e| format!("{e}"))?;
+        }
+        Ok(())
+    };
+    bilder(&mut sz, &mut s, 60, None, Vec3::ZERO)?;
+    let (s1, c1) = zeit();
+    out(&format!("  das erste Bild nach {s1:.2} s ({c1:.2} s CPU)\n"));
+    stand("nach dem Laden", &sz, &dev);
+    let reihen: Vec<String> = sz.textur_klassen().iter().map(|(n, srgb, zahl, platz, b)| format!("{n}{} {zahl}/{platz} ({:.0} MB)", if *srgb { " sRGB" } else { "" }, mb(*b))).collect();
+    out(&format!("  Texturen nach Größe (belegt/Platz): {}\n", reihen.join(", ")));
+    // ---- the places of t_munster's pictures
+    let auf = |x: f64, z: f64, hoch: f64| g.ort(x, z) + Vec3::new(0.0, hoch, 0.0);
+    let orte: [(&str, Vec3, Vec3, Vec3); 5] = [
+        ("auf der Heide", auf(-200.0, -300.0, 1.7), auf(-190.0, -360.0, 0.8), Vec3::ZERO),
+        ("über die Heide gefahren", auf(-200.0, -300.0, 2.2), auf(-200.0, -340.0, 1.0), Vec3::new(0.0, 0.0, -12.0)),
+        ("am Hof", auf(-60.0, 735.0, 1.7), auf(40.0, 800.0, 1.5), Vec3::ZERO),
+        ("über dem Hof", auf(-30.0, 700.0, 9.0), auf(30.0, 850.0, 0.0), Vec3::ZERO),
+        ("in der Luft", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0), Vec3::new(0.0, 0.0, -60.0)),
+    ];
+    for (n, a, z, v) in orte {
+        bilder(&mut sz, &mut s, 240, Some((a, z)), v)?;
+        stand(n, &sz, &dev);
+    }
+    // ---- a fight: 72 s of it without pictures, then over the shoulder of somebody in it
+    s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });
+    crate::t_panzer::lauf(&mut s, 60 * 72, &Eingabe::default());
+    let blick = s.gefecht.as_ref().and_then(|q| q.panzer.iter().find(|p| !p.zerstoert() && p.flug.is_none()).map(|p| p.lage(&s.sim)));
+    let (a, z) = blick.map_or((auf(0.0, 0.0, 5.0), auf(0.0, -50.0, 0.0)), |l| (l.transform_point(Vec3::new(-6.0, 4.5, -12.0)), l.transform_point(Vec3::new(0.0, 1.0, 30.0))));
+    bilder(&mut sz, &mut s, 240, Some((a, z)), Vec3::ZERO)?;
+    let kaputt = s.gefecht.as_ref().map_or(0, |q| q.panzer.iter().filter(|p| p.zerstoert()).count());
+    stand(&format!("im Gefecht ({kaputt} zerstört)"), &sz, &dev);
+    if let Some(sc) = sz.scene_mut() {
+        sc.set_stats(true);
+    }
+    bilder(&mut sz, &mut s, 60, Some((a, z)), Vec3::ZERO)?;
+    crate::messung::ein_bild(&mut sz);
     Ok(())
 }
 

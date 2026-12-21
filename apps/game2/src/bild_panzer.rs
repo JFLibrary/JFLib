@@ -31,7 +31,7 @@ use render3d::effects::{Dose, Effect, Effects, Source};
 use render3d::{Emitter, EmitterId, Instance, InstanceId, Material, MaterialId, MeshData, MeshId, ParticleShape, Puff, Renderer, Scene, Sheet, Transform};
 
 use crate::bild_rauch::{boden_staub, Rauch};
-use crate::fuhrpark::{transform, Lader, Modell, Vorrat};
+use crate::fuhrpark::{transform, Lader, MipStrom, Modell, Vorrat};
 use crate::welt::Welt;
 
 /// the groups by the beginning of their parts' names (the longer names first)
@@ -47,7 +47,7 @@ fn gruppierung(b: &Bauart) -> crate::fuhrpark::Gruppierung {
     Arc::new(move |name: &str| namen.iter().find(|g| name.starts_with(g.as_str()) && name[g.len()..].starts_with(' ')).cloned())
 }
 
-/// game2 --modell-fertig NAME,..: the vehicles' models made ready to be read fast (tools/munster.py)
+/// game2 --modell-fertig NAME,.. [--fertig-bin]: the vehicles' models made ready to be read fast (tools/munster.py)
 pub fn fertig_machen(namen: &str) -> Result<(), String> {
     let dir = crate::welt::munster().ok_or("kein gebackener Übungsplatz (python apps/game2/tools/munster.py)")?;
     let bau = Bauart::alle()?;
@@ -59,7 +59,9 @@ pub fn fertig_machen(namen: &str) -> Result<(), String> {
         }
         let stamm = n.trim_end_matches("_wrack1").trim_end_matches("_wrack2");
         let b = bau.iter().find(|b| b.art.datei() == stamm).ok_or_else(|| alloc::format!("{n}: kein Fahrzeug aus arten.rs"))?;
-        let bytes = crate::fuhrpark::fertig_schreiben(&alloc::format!("{dir}/{n}"), &gruppierung(b))?;
+        // ((L2) --fertig-bin: as before L2, a fertig.bin; else a fertig.cell)
+        let ordner = alloc::format!("{dir}/{n}");
+        let bytes = if crate::flag("--fertig-bin") { crate::fuhrpark::fertig_bin_schreiben(&ordner, &gruppierung(b))? } else { crate::fuhrpark::fertig_schreiben(&ordner, &gruppierung(b))? };
         crate::out(&alloc::format!("{n}: {:.1} MB\n", bytes as f64 / 1e6));
     }
     Ok(())
@@ -305,7 +307,19 @@ pub struct Teile {
     tau: Netz,
     bruecken: Vec<(usize, usize, Stueck)>,
     seile: Vec<Stueck>,
+    /// (L1; L2 R2, --mip-strom) the textures they share, streamed by their size; per kind the streamed entries of the vehicle and its two
+    /// wrecks
+    vorrat: Vorrat,
+    mip: Vec<[Vec<usize>; 3]>,
+    /// ((L2, R2) what comes nearer) the eye and each vehicle (its birth, where) in the last frame
+    mip_vor: (Option<Vec3>, Vec<(u32, Vec3)>),
 }
+
+/// (L2, R2) the streamed textures look this many frames ahead (a second at 60 a second): the eye's and a vehicle's way since the last
+/// frame, so far again
+const VORAUS: f64 = 60.0;
+/// (L2, R2) a step of the eye longer than this (m) from one frame to the next is a cut (a jump, the map's choice): nothing to foresee
+const SCHNITT: f64 = 25.0;
 
 const UNTEN: Transform = Transform { pos: [0.0, -60.0, 0.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.01; 3] };
 
@@ -453,16 +467,30 @@ fn auspuff(b: &Bauart) -> [f64; 3] {
 
 impl Teile {
     /// only for the training area: the town has none of them
-    pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt, gelaende: &Arc<Gelaende>, fein: Option<&render3d::SmokeDetail>) -> Result<Teile, String> {
+    /// (L2) `sofort`: a run that draws only now and then (Szene::sofort): the streamed textures come in the frame that wishes them
+    pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt, gelaende: &Arc<Gelaende>, fein: Option<&render3d::SmokeDetail>, sofort: bool) -> Result<Teile, String> {
         let t0 = plat::time_us();
         let e = |x: gpu::GpuError| alloc::format!("Panzer: {x}");
         let bau = Bauart::alle()?;
         let mut v = Vorrat::default();
+        // ((L2, R2) --mip-strom: the vehicles' textures as large as they are seen.  Off by default: the strips did not differ, but 143 of the
+        // 270 still pictures of Munster came out a few steps apart (docs/ENGINE_LEISTUNG.md "Umsetzung L2: Speicher")
+        if crate::flag("--mip-strom") && !crate::flag("--ohne-mip-strom") {
+            v.strom = Some(MipStrom::default());
+            if let Some(m) = v.strom.as_mut() {
+                m.sofort = sofort;
+            }
+        }
+        let mut mip: Vec<[Vec<usize>; 3]> = (0..Art::ALLE.len()).map(|_| Default::default()).collect();
         // every kind that is there, its two wrecks after it
         let da: Vec<Art> = Art::ALLE.into_iter().filter(|a| welt.hat_munster(a.datei())).collect();
         let mut namen: Vec<(usize, usize, String)> = Vec::new();
         for a in &da {
             for (k, n) in ["", "_wrack1", "_wrack2"].into_iter().enumerate() {
+                // ((L1) --schlank: no wreck up front; a game would read it when the vehicle is destroyed)
+                if k > 0 && crate::flag("--schlank") {
+                    continue;
+                }
                 let n = alloc::format!("{}{n}", a.datei());
                 if welt.hat_munster(&n) {
                     namen.push((a.nr(), k, n));
@@ -471,10 +499,17 @@ impl Teile {
         }
         let mut l = Lader::neu(namen.iter().map(|n| (welt.munster_ordner(&n.2), Some(gruppierung(&bau[n.0])))).collect());
         let mut arten: Vec<Option<Artteile>> = (0..Art::ALLE.len()).map(|_| None).collect();
+        // (game2 --speicher: what the wrecks bring of textures and meshes)
+        let mut wracks = (0u64, 0u64);
         for (art, k, name) in &namen {
             let Some(mut f) = l.naechstes()? else { return Err(alloc::format!("{name}: das Modell fehlt")) };
             f.spiegeln("schwinge", "schwinge vor");
+            let vorher = (v.texel, crate::ledger::netze(r));
             let m = Modell::neu(r, &mut v, &f)?;
+            if *k > 0 {
+                wracks.0 += v.texel - vorher.0;
+                wracks.1 += crate::ledger::netze(r) - vorher.1;
+            }
             let mut gruppen = Vec::new();
             for g in &m.gruppen {
                 let mut n: Netz = Vec::new();
@@ -482,6 +517,12 @@ impl Teile {
                     n.push((mesh, v.stoff(r, &f.doc.materials[k], [1.0; 3]).map_err(e)?));
                 }
                 gruppen.push((g.name.clone(), n));
+            }
+            if v.strom.is_some() {
+                let mut e: Vec<usize> = gruppen.iter().flat_map(|g| g.1.iter()).flat_map(|&(_, m)| v.eintraege_von(m)).collect();
+                e.sort_unstable();
+                e.dedup();
+                mip[*art][*k] = e;
             }
             if *k == 0 {
                 let mut rohr = f.dreiecke("rohr");
@@ -492,10 +533,13 @@ impl Teile {
                 a.wrack[k - 1] = Some([hol("wrack wanne"), hol("wrack turm")]);
             }
         }
+        crate::ledger::zeile(&alloc::format!("  # davon die Wracks: {:.1} MB Texturen, {:.1} MB Netze", wracks.0 as f64 / 1e6, wracks.1 as f64 / 1e6));
         let rauch = Rauch::neu(s, TEILCHEN, fein, &EFFEKTE).map_err(e)?;
         let streifen = streifen(s, fein.is_some()).map_err(e)?;
         {
             crate::out(&alloc::format!("  die Panzer: {} Modelle, {} Dreiecke in den Gruppen, {:.1} MB Texturen, {:.1} s\n", namen.len(), v.dreiecke, v.texel as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6));
+            // ((L2, R1) pictures of materials of other names whose file was up already)
+            crate::ledger::zeile(&alloc::format!("  # davon geteilt: {} Texturen ({:.1} MB) nahmen eine, die schon oben war", v.geteilt.0, v.geteilt.1 as f64 / 1e6));
         }
         Ok(Teile {
             bau,
@@ -517,6 +561,9 @@ impl Teile {
             seile: Vec::new(),
             marken: Vec::new(),
             naechste: 0,
+            vorrat: v,
+            mip,
+            mip_vor: (None, Vec::new()),
         })
     }
 
@@ -625,6 +672,55 @@ impl Teile {
     }
 
     /// `takt`: the game's time in ticks; `innen`: the picture is seen from the player's seat; `auge`: from where
+    /// (L1; L2 R2) the textures as large as the vehicles where they are now and in a second need them: `fy` the view's pixels per unit of
+    /// tan(angle) (half its height over the tangent of half its field)
+    pub fn mip_strom(&mut self, r: &mut Renderer, g: &Gefechtsbild, auge: Vec3, fy: f64) -> gpu::Result<()> {
+        let Some(st) = self.vorrat.strom.as_mut() else { return Ok(()) };
+        // ((L2, R2) what comes nearer: the eye's way since the last frame, VORAUS frames on; none across a cut)
+        let schritt = self.mip_vor.0.map_or(Vec3::ZERO, |a| auge - a);
+        let v_auge = if schritt.length() > SCHNITT { Vec3::ZERO } else { schritt * VORAUS };
+        let mip = &self.mip;
+        let wunsch = |st: &mut MipStrom, art: usize, wo: Vec3, bald: Vec3, halb: f64| {
+            // (the nearest point of its sphere, now or in a second: what is seen largest)
+            let d = ((wo - auge).length().min((bald - auge - v_auge).length()) - halb).max(0.25);
+            let pro_meter = fy / d;
+            // ((L2) the wrecks' too: one appears at once where its vehicle is hit)
+            for k in 0..3 {
+                for &e in &mip[art][k] {
+                    let dichte = st.eintraege[e].dichte as f64;
+                    // (no UV known: the full size near by)
+                    let n = if dichte > 0.0 { pro_meter / dichte } else if d < 30.0 { 4096.0 } else { 0.0 };
+                    st.wunsch(e, n);
+                }
+            }
+        };
+        let mut lagen = Vec::with_capacity(g.panzer.len());
+        for (i, p) in g.panzer.iter().enumerate() {
+            let Some(b) = self.bau.get(p.art) else { continue };
+            let weg = self.mip_vor.1.get(i).filter(|x| x.0 == p.geburt).map_or(Vec3::ZERO, |x| p.lage.pos - x.1);
+            let weg = if weg.length() > SCHNITT { Vec3::ZERO } else { weg };
+            wunsch(st, p.art, p.lage.pos, p.lage.pos + weg * VORAUS, b.halb.length());
+            lagen.push((p.geburt, p.lage.pos));
+        }
+        // (what lies or flies apart from its vehicle: a bridge, a missile)
+        for &(art, _, iso) in &g.bruecken {
+            if let Some(b) = self.bau.get(art) {
+                wunsch(st, art, iso.pos, iso.pos, b.halb.length());
+            }
+        }
+        for f in g.geschosse.iter().filter(|f| f.art < self.mip.len()) {
+            wunsch(st, f.art, f.ort, f.ort + f.v * (VORAUS / 60.0), 1.0);
+        }
+        self.mip_vor = (Some(auge), lagen);
+        self.vorrat.stroemen(r)
+    }
+
+    /// (L1) what the streamed textures hold: (bytes now, bytes at full size, how many, how many smaller than full, put up larger, smaller,
+    /// bytes put up, frames that left one for the next)
+    pub fn mip_stand(&self) -> Option<[u64; 8]> {
+        self.vorrat.strom.as_ref().map(|st| [st.bytes(), st.voll_bytes(), st.eintraege.len() as u64, st.kleiner_als_voll() as u64, st.groesser, st.kleiner, st.hoch_bytes, st.vertagt])
+    }
+
     pub fn setzen(&mut self, s: &mut Scene, g: &Gefechtsbild, takt: f64, innen: bool, auge: Vec3) -> gpu::Result<()> {
         // ---- as many as there are, each of its kind
         while self.eins.len() > g.panzer.len() {
@@ -915,7 +1011,16 @@ impl Teile {
             Was::Sprengung => {
                 // (a blast of 7 m is a tank's high explosive shell)
                 let gross = clamp(0.95 * sqrt(sqrt(v.mass / 7.0)) * sqrt(v.mass / 7.0), 0.25, 2.0);
-                fx.once(s, Effect::Explosion, &nah(Dose::new(o)).sized(gross))
+                // (in the ground the earth it digs out goes up in a sheaf as wide as its crater and hides most of the fire: munster.rs,
+                // Karte::krater)
+                let (r, _) = game2_core::munster::krater_mass(v.ladung);
+                let erde = v.ladung >= game2_core::munster::LADUNG_MIN && v.panzer.is_none() && v.ort.y - unten < 0.6 * r && !gel.beton_da(v.ort.x, v.ort.z);
+                if erde {
+                    fx.once(s, Effect::Explosion, &nah(Dose::new(o)).sized(0.5 * gross).smoky(0.6))?;
+                    fx.once(s, Effect::Earth, &Dose::new(o).over_ground(unten).tinted(ton).sized(1.6 * r))
+                } else {
+                    fx.once(s, Effect::Explosion, &nah(Dose::new(o)).sized(gross))
+                }
             }
             Was::Abpraller => fx.once(s, Effect::Steel, &Dose::towards(o, r).sized(0.9).strong(0.7 + 0.5 * mass)),
             Was::Gestoppt => fx.once(s, Effect::Steel, &Dose::towards(o, n).strong(0.9 + 0.6 * mass)),

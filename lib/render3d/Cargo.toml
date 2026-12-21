@@ -26,6 +26,8 @@ gltf.workspace = true
 # Surface
 img_dds.workspace = true
 gfx.workspace = true
+# (L2) Zstandard in KTX2 files (supercompression scheme 2, ktx2.rs)
+compress.workspace = true
 
 # docs.rs: Linux, Windows, the browser and Android, not docs.rs's five defaults (32-bit Windows is none
 # of JFLib's targets; macOS and iOS are, their pages are not built on docs.rs yet)

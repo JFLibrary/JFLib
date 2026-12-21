@@ -818,6 +818,21 @@ impl Device {
     pub fn memory_reserved(&self) -> u64 {
         self.sh.reserved.load(Ordering::Relaxed)
     }
+    /// (L1) the host-visible part of memory_reserved: not told apart on Metal (shared memory is the GPU's too): 0
+    pub fn memory_reserved_host(&self) -> u64 {
+        0
+    }
+    /// (GAME2 L2) what the device should hold at most and what it holds (macOS: recommendedMaxWorkingSetSize and
+    /// currentAllocatedSize); None on iOS, where os_proc_available_memory is the app's limit
+    pub fn memory_budget(&self) -> Option<crate::MemoryBudget> {
+        if !cfg!(target_os = "macos") {
+            return None;
+        }
+        let d = self.sh.dev.id();
+        // SAFETY: property getters of a live MTLDevice.
+        let (budget, usage): (u64, usize) = unsafe { (msg!(d, c"recommendedMaxWorkingSetSize"; u64), msg!(d, c"currentAllocatedSize"; usize)) };
+        (budget > 0).then_some(crate::MemoryBudget { budget, usage: usage as u64 })
+    }
 }
 
 /// the MTLCommandBuffers of finished CommandBuffers

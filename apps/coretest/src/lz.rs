@@ -2,7 +2,8 @@
 // and frame, zstd, DEFLATE, zlib and gzip round trips on many shapes of data and levels,
 // streams of zlib, gzip and libbrotlienc (Brotli) and the Brotli encoder at every level,
 // corrupt, truncated and trailing input, and the file modes for tools/lz4_check.py and
-// tools/zstd_check.py (interop with the zstd tool)
+// tools/zstd_check.py (interop with the zstd tool); (L2) a short corruption run of lzfuzz.rs, and
+// --zstd bench LEVEL FILE.. (the decoders' speed) and --zstd fuzz N [SEED] [FILE..] (the long one)
 
 use alloc::vec::Vec;
 
@@ -117,6 +118,15 @@ pub fn run(t: &mut T) {
         no_panic += 1;
     }
     t.eq("lz4 mutated blocks", no_panic, 2000);
+    // ((L2, P5) the corruption run of lzfuzz.rs, short: the samples' frames as they are and 3000 damaged ones)
+    let mut rng = crate::lzfuzz::Rng(0x5EED_2026);
+    let inputs: Vec<Vec<u8>> = samples().into_iter().map(|s| s.1).collect();
+    let fr = crate::lzfuzz::frames(&inputs, 2, &mut rng);
+    let (z, zn, l, ln) = crate::lzfuzz::clean(&fr, &mut rng);
+    t.check("lzfuzz: the stream decoders end every whole frame as the one-shot ones", z == zn && l == ln);
+    let mut tally = crate::lzfuzz::Tally::default();
+    crate::lzfuzz::run(&fr, 3000, &mut rng, &mut tally);
+    t.check("lzfuzz: 3000 damaged frames, no output over the limit, no stuck stream", tally.bad == 0 && tally.cases == 3000 && tally.refused > 0);
     checksum_run(t);
     flate_run(t);
     brotli_run(t);
@@ -389,6 +399,92 @@ fn zstd_run(t: &mut T) {
         }
     }
     t.check("zstd mutated frames", sound);
+    zstd_wide_run(t);
+}
+
+/// whether a frame has a compressed block whose literals take a 5-byte header (Size_Format 3)
+/// with a compressed size of 1024 or more: the header's 40 bits are then all in use
+fn wide_literals(f: &[u8]) -> bool {
+    let Some(&fhd) = f.get(4) else { return false };
+    let fcs = [usize::from(fhd & 0x20 != 0), 2, 4, 8][(fhd >> 6) as usize];
+    let mut p = 5 + usize::from(fhd & 0x20 == 0) + [0, 1, 2, 4][(fhd & 3) as usize] + fcs;
+    while let Some(b) = f.get(p..p + 3) {
+        let h = u32::from_le_bytes([b[0], b[1], b[2], 0]);
+        let (ty, size) = ((h >> 1) & 3, (h >> 3) as usize);
+        if let Some(l) = f.get(p + 3..p + 8).filter(|_| ty == 2) {
+            let v = l.iter().rev().fold(0u64, |a, &x| a << 8 | x as u64);
+            if v & 3 >= 2 && (v >> 2) & 3 == 3 && v >> 22 >= 1024 {
+                return true;
+            }
+        }
+        if h & 1 != 0 {
+            break;
+        }
+        p += 3 + if ty == 1 { 1 } else { size };
+    }
+    false
+}
+
+/// a frame of one compressed block of literals only: `lits` (0 and 1, a multiple of 4 from 256
+/// to 65 791) in four Huffman streams of one bit per literal (symbol 0 of weight 1, symbol 1's
+/// implied), behind a literals header of 5 bytes (Size_Format 3)
+fn wide_frame(lits: &[u8]) -> Vec<u8> {
+    let n = lits.len();
+    let mut body = alloc::vec![128u8, 0x10]; // the tree: one weight given directly
+    let streams: Vec<Vec<u8>> = lits
+        .chunks(n / 4)
+        .map(|s| {
+            // read backwards from the end marker: the first literal is the bit just below it
+            let mut b = alloc::vec![0u8; s.len() / 8 + 1];
+            for (k, &x) in s.iter().enumerate() {
+                let bit = s.len() - 1 - k;
+                b[bit / 8] |= (x & 1) << (bit % 8);
+            }
+            b[s.len() / 8] |= 1 << (s.len() % 8);
+            b
+        })
+        .collect();
+    for s in &streams[..3] {
+        body.extend_from_slice(&(s.len() as u16).to_le_bytes());
+    }
+    for s in &streams {
+        body.extend_from_slice(s);
+    }
+    let h = 2 | 3 << 2 | (n as u64) << 4 | (body.len() as u64) << 22;
+    let mut block = h.to_le_bytes()[..5].to_vec();
+    block.extend_from_slice(&body);
+    block.push(0); // no sequences
+    let mut f = alloc::vec![0x28, 0xB5, 0x2F, 0xFD, 0x60]; // single segment, content size in 2 bytes
+    f.extend_from_slice(&((n - 256) as u16).to_le_bytes());
+    let bh = 1 | 2 << 1 | (block.len() as u32) << 3; // the last block, compressed
+    f.extend_from_slice(&bh.to_le_bytes()[..3]);
+    f.extend_from_slice(&block);
+    f
+}
+
+/// literals behind a 5-byte header (more than 16 KiB of them in a block): its 40 bits were read
+/// into a usize, on 32-bit targets (wasm32) the compressed size lost its upper bits and such
+/// frames did not decode
+fn zstd_wide_run(t: &mut T) {
+    use compress::stream::{Decode, Status};
+    let mut r = Rng(0x0DDB_A11C_AFE5_EED5);
+    let lits: Vec<u8> = (0..40_000).map(|_| (r.next() >> 33) as u8 & 1).collect();
+    let f = wide_frame(&lits);
+    t.check("zstd literals with a 5-byte header: the frame made by hand has one", wide_literals(&f));
+    t.check("zstd literals with a 5-byte header: decompress", zstd::decompress(&f, lits.len()).as_deref() == Some(&lits[..]));
+    let mut o = alloc::vec![0u8; lits.len()];
+    let s = zstd::Decoder::new().decode(&f, &mut o);
+    t.check("zstd literals with a 5-byte header: Decoder", s.is_ok_and(|s| s.status == Status::End && o[..s.written] == lits[..]));
+    // the same from compress(): few matches, many literals of 16 values (Huffman, 4 bits each)
+    let data: Vec<u8> = (0..300_000).map(|_| b'a' + (r.next() >> 40) as u8 % 16).collect();
+    for level in [1, 3, 9] {
+        let c = zstd::compress(&data, level);
+        t.check(&alloc::format!("zstd level {level}: compress writes literals with a 5-byte header"), wide_literals(&c));
+        let mut o = alloc::vec![0u8; data.len()];
+        let s = zstd::Decoder::new().decode(&c, &mut o);
+        let back = zstd::decompress(&c, data.len()).as_deref() == Some(&data[..]) && s.is_ok_and(|s| s.status == Status::End && o[..s.written] == data[..]);
+        t.check(&alloc::format!("zstd level {level}: literals with a 5-byte header back (decompress, Decoder)"), back);
+    }
 }
 
 /// --zstd c IN OUT [LEVEL [DICT]] | d IN OUT [DICT] | train DICT MAXSIZE FILE...: compress or
@@ -408,6 +504,12 @@ pub fn zstd_args(op: &str, rest: &[alloc::string::String]) -> i32 {
             Some(d) if plat::write_file(out, &d.to_bytes()) => 0,
             _ => 1,
         };
+    }
+    if op == "bench" {
+        return bench(rest);
+    }
+    if op == "fuzz" {
+        return fuzz(rest);
     }
     let (Some(input), Some(output)) = (rest.first(), rest.get(1)) else { return 2 };
     let Some(data) = plat::read_file(input) else { return 2 };
@@ -432,6 +534,78 @@ pub fn zstd_args(op: &str, rest: &[alloc::string::String]) -> i32 {
         Some(o) if plat::write_file(output, &o) => 0,
         _ => 1,
     }
+}
+
+/// (engine wave L2, P5) --zstd bench LEVEL FILE..: each file packed with zstd at LEVEL and as one LZ4 block, then unpacked
+/// again and again on this thread: the best of the rounds as MB/s of output, each decoder's output checked against the file;
+/// the files' sum at the end ("zstd bench total: N MB, zstd X MB/s, lz4 Y MB/s").  Exit code 1 when an output differs
+pub fn bench(rest: &[alloc::string::String]) -> i32 {
+    let Some(level) = rest.first().and_then(|l| l.parse::<i32>().ok()) else { return 2 };
+    let (mut total, mut tz, mut tl, mut bad) = (0u64, 0f64, 0f64, 0);
+    for f in &rest[1..] {
+        let Some(data) = plat::read_file(f) else {
+            plat::write_stdout(alloc::format!("{f}: not read\n").as_bytes());
+            return 2;
+        };
+        let z = zstd::compress(&data, level);
+        let l = lz4::compress(&data);
+        // (rounds: enough for about a quarter of a second per decoder, at least 3)
+        let best = |f: &dyn Fn() -> Option<Vec<u8>>| -> (f64, bool) {
+            let t0 = plat::time_us();
+            let ok = f().as_deref() == Some(&data[..]);
+            let once = (plat::time_us() - t0).max(1) as f64;
+            let rounds = ((250_000.0 / once) as usize).clamp(3, 200);
+            let mut b = once;
+            for _ in 0..rounds {
+                let t0 = plat::time_us();
+                let o = f();
+                b = b.min((plat::time_us() - t0).max(1) as f64);
+                core::hint::black_box(o);
+            }
+            (b, ok)
+        };
+        let (bz, okz) = best(&|| zstd::decompress(&z, data.len()));
+        let (bl, okl) = best(&|| lz4::decompress(&l, data.len()));
+        bad += (!okz) as i32 + (!okl) as i32;
+        let mb = data.len() as f64 / 1e6;
+        plat::write_stdout(alloc::format!("{f}: {mb:.2} MB, zstd {:.1} % {:.0} MB/s{}, lz4 {:.1} % {:.0} MB/s{}\n", z.len() as f64 * 100.0 / data.len().max(1) as f64, mb / (bz / 1e6), if okz { "" } else { " FALSCH" },
+                                   l.len() as f64 * 100.0 / data.len().max(1) as f64, mb / (bl / 1e6), if okl { "" } else { " FALSCH" }).as_bytes());
+        total += data.len() as u64;
+        tz += bz;
+        tl += bl;
+    }
+    let mb = total as f64 / 1e6;
+    plat::write_stdout(alloc::format!("zstd bench total: {mb:.1} MB, zstd {:.0} MB/s, lz4 {:.0} MB/s\n", mb / (tz / 1e6).max(1e-9), mb / (tl / 1e6).max(1e-9)).as_bytes());
+    (bad > 0) as i32
+}
+
+/// (engine wave L2, P5) --zstd fuzz N [SEED] [FILE..]: N damaged frames of lz.rs's samples and the files through the zstd and
+/// LZ4 decoders (lzfuzz.rs); a line of counts every tenth; exit code 1 when one was bad
+pub fn fuzz(rest: &[alloc::string::String]) -> i32 {
+    let Some(n) = rest.first().and_then(|v| v.parse::<u64>().ok()) else { return 2 };
+    let seed = rest.get(1).and_then(|v| v.parse::<u64>().ok()).unwrap_or(1);
+    let mut inputs: Vec<Vec<u8>> = samples().into_iter().map(|s| s.1).collect();
+    for f in rest.iter().skip(2) {
+        let Some(d) = plat::read_file(f) else {
+            plat::write_stdout(alloc::format!("{f}: not read\n").as_bytes());
+            return 2;
+        };
+        inputs.push(d);
+    }
+    let mut rng = crate::lzfuzz::Rng(seed | 1);
+    let fr = crate::lzfuzz::frames(&inputs, 6, &mut rng);
+    let clean = crate::lzfuzz::clean(&fr, &mut rng);
+    plat::write_stdout(alloc::format!("lzfuzz: {} zstd frames, {} LZ4 blocks, {} LZ4 frames; whole through the streams: {clean:?}\n", fr.zstd.len(), fr.lz4.len(), fr.lz4f.len()).as_bytes());
+    let mut t = crate::lzfuzz::Tally::default();
+    let step = (n / 10).max(1);
+    let mut done = 0;
+    while done < n {
+        let k = step.min(n - done);
+        crate::lzfuzz::run(&fr, k, &mut rng, &mut t);
+        done += k;
+        plat::write_stdout(alloc::format!("lzfuzz: {t:?}\n").as_bytes());
+    }
+    (t.bad > 0 || clean.0 != clean.1 || clean.2 != clean.3) as i32
 }
 
 /// --lz4 c|d IN OUT: frame-compress or -decompress a file (for tools/lz4_check.py)
