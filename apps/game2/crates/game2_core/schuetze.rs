@@ -51,10 +51,12 @@ pub const SCHWANKEN: f64 = 0.0011;
 const SCHWANKEN_HUEFTE: f64 = 2.5;
 const SCHWANKEN_LAUFEN: f64 = 2.0;
 /// the recoil: rad of the view for each m/s the weapon is thrown back; of a kick so much stays in the view (the rest settles back), the
-/// settling's speed (rad/s: critically damped, the view is back after about a quarter of a second)
+/// settling's speed (rad/s: critically damped, the view is back after about a quarter of a second) and what is left of it after a tick,
+/// e^(-RUECK_OMEGA DT) (a tick is taken whole: a step of Euler's damped it to half)
 const RUECK: f64 = 0.0060;
 const RUECK_BLEIBT: f64 = 0.28;
 const RUECK_OMEGA: f64 = 16.0;
+const RUECK_TAKT: f64 = 0.765_928_338_364_648_7;
 /// a cartridge's gas pushes back as much again as the bullet's momentum times this
 const GAS: f64 = 1.7;
 /// drawing or putting away takes this plus this per kg; up to the eye this plus this per kg (s)
@@ -229,12 +231,12 @@ impl Schuetze {
     pub fn tick(&mut self, e: &Eingabe, zu_fuss: bool) -> Option<u32> {
         self.bereit = (self.bereit - DT).max(-DT);
         self.seit += DT;
-        // ---- the recoil settles, the heat goes
-        let w2 = RUECK_OMEGA * RUECK_OMEGA;
+        // ---- the recoil settles (x(t) = (x0 + (v0 + w x0) t) e^(-w t)), the heat goes
         for k in 0..2 {
-            let a = -w2 * self.rueck[k] - 2.0 * RUECK_OMEGA * self.rueck_v[k];
-            self.rueck_v[k] += a * DT;
-            self.rueck[k] += self.rueck_v[k] * DT;
+            let (x, v) = (self.rueck[k], self.rueck_v[k]);
+            let q = v + RUECK_OMEGA * x;
+            self.rueck[k] = (x + q * DT) * RUECK_TAKT;
+            self.rueck_v[k] = (v - q * RUECK_OMEGA * DT) * RUECK_TAKT;
         }
         self.hitze *= 1.0 - DT / HITZE_ZEIT;
         if !zu_fuss {

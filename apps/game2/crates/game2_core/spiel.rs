@@ -627,20 +627,23 @@ impl Spiel {
                 _ => {}
             }
         }
-        // ---- the range
+        // ---- the range ((military wave 2) what the player fires on foot counts as his, from where he stands)
         let mein = g.mein;
-        let von = |i: usize| g.panzer.get(i).map_or(Vec3::ZERO, |p| p.lage(&self.sim).pos);
+        let figur = self.figur.position;
+        let von = |i: usize| if i == crate::gefecht::ZU_FUSS { figur } else { g.panzer.get(i).map_or(Vec3::ZERO, |p| p.lage(&self.sim).pos) };
+        let spieler = if self.modus == Modus::ZuFuss { crate::gefecht::ZU_FUSS } else { mein };
         let mut blaetter: Vec<(Vec3, f64)> = Vec::new();
         for x in &g.geschosse {
             let a = x.ort - x.v * DT;
-            if let Some(p) = k.treffen(a, x.ort, 0.0, von(x.von), x.von == mein, self.takt) {
+            if let Some(p) = k.treffen(a, x.ort, 0.0, von(x.von), x.von == mein || x.von == crate::gefecht::ZU_FUSS, self.takt) {
                 blaetter.push((p, x.waffe.kaliber));
             }
         }
         for v in g.vorfaelle.iter().filter(|v| v.nr > vorher && matches!(v.was, crate::gefecht::Was::Sprengung | crate::gefecht::Was::Einschlag)) {
-            // (a burst in front of it, a shell that met the ground just behind it)
-            let d = v.richtung * 6.0;
-            k.treffen(v.ort - d, v.ort, if v.was == crate::gefecht::Was::Sprengung { v.mass } else { 0.0 }, von(mein), true, self.takt);
+            // (a burst in front of it, a shell that met the ground behind it in the tick it went through it: a tick of the fastest of them
+            // is 29 m)
+            let d = v.richtung * 30.0;
+            k.treffen(v.ort - d, v.ort, if v.was == crate::gefecht::Was::Sprengung { v.mass } else { 0.0 }, von(spieler), true, self.takt);
         }
         for (i, p) in g.panzer.iter().enumerate() {
             for b in p.kugeln.iter().flatten().filter(|_| !p.kugeln.is_empty()) {

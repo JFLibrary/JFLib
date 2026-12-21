@@ -101,6 +101,8 @@ pub const CMD_AUFTRAG: u32 = 15;
 pub const CMD_PANZER: u32 = 16;
 /// (Munster) the jet, the player in it, as t_jet_bilder::stellen puts it
 pub const CMD_JET: u32 = 20;
+/// (military wave 2) on foot on the range's firing line before its target of that number (munster.rs scheiben), the eye on it
+pub const CMD_BAHN: u32 = 24;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -1909,6 +1911,21 @@ impl App for App2 {
                             s.tuer.offen = true;
                         }
                         self.stelle(w.welt(Vec3::new(6.2, 0.28, -3.95)), w.welt(Vec3::new(7.0, 1.35, -3.95)));
+                    }
+                }
+                self.zustand = Zustand::Spielen;
+                ui.focus(ID_VIEW);
+            }
+            CMD_BAHN if self.scripted => {
+                let ziel = self.spiel.as_ref().and_then(|s| s.karte.as_ref()).and_then(|k| k.scheiben.get(arg as usize).map(|z| (z.ort, k.gelaende.ort(z.ort.x, game2_core::munster::BAHN_Z))));
+                if let Some((z, von)) = ziel {
+                    let mitte = z + Vec3::new(0.0, 1.2, 0.0);
+                    self.stelle(von + Vec3::new(0.0, 0.05, 0.0), mitte);
+                    if let Some(s) = self.spiel.as_mut() {
+                        (s.kamera.yaw, s.kamera.pitch) = s.ziel_auf(mitte);
+                        s.gier = s.kamera.yaw;
+                        self.vorher = Some(Moment::von(s));
+                        self.jetzt = self.vorher;
                     }
                 }
                 self.zustand = Zustand::Spielen;
