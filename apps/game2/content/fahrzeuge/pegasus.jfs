@@ -1,0 +1,58 @@
+// (Munster) Das Aufklärungsflugzeug Pegasus als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_...); dazu
+//   fahrwerk=0..1   das Fahrwerk mit seinen Klappen (1: ausgefahren)
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let em = import("pegasus_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("pegasus_masse.jfs")
+let lw = import("luft_werkzeug.jfs")
+let ze = import("pegasus_zelle.jfs")
+let fl = import("pegasus_fluegel.jfs")
+let tw = import("pegasus_triebwerk.jfs")
+let fw = import("pegasus_fahrwerk.jfs")
+let tu = import("pegasus_tuer.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+em.all()
+
+fn rumpf() { return lw.teile(ze.zellenteile() + fl.fluegelteile() + fl.leitwerkteile() + tw.teile(), "rumpf") }
+fn gelenk(name) {
+  if name == "tuer vorn" { return tu.tuer() }
+  if name == "treppe" { return tu.treppe() }
+  if name.starts_with("propeller") { return tw.gelenk(name) }
+  return name.starts_with("bein") || name.starts_with("rad") || name.starts_with("klappe") ? fw.gelenk(name) : fl.gelenk(name)
+}
+let T = {rumpf: rumpf, gelenk: gelenk}
+// (das Spiel stellt Beine und Klappen nacheinander: jet.rs)
+let f = float(params.get("fahrwerk", 1))
+let stufe = fn(a, b, x) { let u = math.clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u) }
+let stellung = fn(g) { return g.name.starts_with("bein") ? g.bis * (1 - stufe(0.28, 1.0, f)) : g.name.starts_with("klappe") ? g.bis * (1 - stufe(0.0, 0.30, f)) : nil }
+bau.bauen(M, T, "Pegasus", {antrieb: "luft", stellung: stellung})
+// (die Räder sitzen auf ihren Achsen)
+model.allow("gelenk rad *", "gelenk bein *", 0.12)
+// (das Leitwerk eines Wracks legt das Spiel für sich hin)
+model.exempt(["wrack turm *"], ["floats"])
+// (--param bild=a,b: nur diese Kameras)
+let BILD = params.get("bild", nil)
+fn kam(n, von, nach, fov, w = 1600, h = 1000) { if BILD == nil || BILD.split(",").contains(n) { model.camera(n, von, nach, fov, w, h) } }
+if BILD == nil { bau.luft_kameras(M, 30.0) }
+kam("ganz", [24.0, 8.0, 24.0], [0.0, 2.9, -0.6], 42, 1800, 1000)
+kam("heckschraeg", [20.0, 7.0, -27.0], [0.0, 3.2, -2.0], 42, 1800, 1000)
+kam("silhouette", [110.0, 3.6, 0.0], [0.0, 3.9, 0.0], 9.4, 1800, 640)
+kam("drauf", [0.01, 80.0, 0.0], [0.0, 0.0, 0.0], 22.5, 1400, 1400)
+kam("stirn", [0.0, 3.6, 110.0], [0.0, 3.9, 0.0], 5.6, 1800, 640)
+kam("drunter", [0.01, -76.0, 0.0], [0.0, 2.0, 0.0], 22.5, 1400, 1400)
+kam("bugnah", [5.2, 2.2, 18.2], [0.0, 2.2, 12.4], 44)
+kam("tuer", [5.6, 2.2, 13.8], [1.4, 1.7, 9.6], 46)
+kam("triebwerk", [7.6, 4.0, -0.4], [2.2, 3.4, -5.4], 44)
+kam("leitwerk", [8.0, 7.6, -18.5], [0.0, 6.0, -11.8], 46)
+kam("fahrwerk", [5.6, 0.9, 3.2], [1.5, 1.0, -0.9], 42)
+kam("bugfahrwerk", [2.6, 0.7, 15.4], [0.0, 0.9, 12.6], 46)
+kam("bauch", [3.4, 0.25, 6.6], [0.2, 1.2, 1.6], 60)
+kam("fluegel", [16.5, 5.5, 5.5], [7.0, 1.6, -2.6], 46)
+// (eine freie Kamera: --param ax=.. ay=.. az=.. zx=.. zy=.. zz=.. [fov=..])
+if params.get("ax", nil) != nil { model.camera("frei", [params.ax, params.ay, params.az], [params.zx, params.zy, params.zz], params.get("fov", 40)) }
+model.budget(420000)

@@ -1,0 +1,68 @@
+// (Munster) Die zwei Triebwerke am Heck des Pegasus: die Gondel mit blanker Lippe, der Bläser (er dreht sich: Gelenk "propeller ..."), die Leitschaufeln
+// dahinter, die Düse mit dem Kegel, die Fugen der Hauben, der Stiel zum Rumpf.
+
+let M = import("pegasus_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("pegasus_form.jfs")
+let ze = import("pegasus_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_z = wz.um_z
+let zwei = fo.zwei
+let O = [2.420, 3.420]
+
+fn _hier(m) { return m.move(O[0], O[1], 0) }
+/// der Halbmesser der Gondel außen über z
+let HUELLE = [[-3.500, 0.812], [-3.760, 0.838], [-4.300, 0.846], [-5.000, 0.838], [-5.800, 0.806], [-6.500, 0.750], [-7.050, 0.682], [-7.380, 0.632]]
+fn _r(z) {
+  for i in 0..len(HUELLE) - 1 { let a = HUELLE[i]; let b = HUELLE[i + 1]; if z <= a[0] && z >= b[0] { return a[1] + (b[1] - a[1]) * (a[0] - z) / (a[0] - b[0]) } }
+  return HUELLE[0][1]
+}
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(zwei(_hier(m)), mat, name)) }
+  // die Lippe: ein Ring aus blankem Blech, dahinter die Hülle, innen der Kanal
+  add(um_z([[0.668, -3.560], [0.676, -3.470], [0.694, -3.360], [0.722, -3.285], [0.750, -3.262], [0.778, -3.290], [0.800, -3.390], [0.812, -3.500], [0.800, -3.560]], 36, 45), ze.BLANK, "triebwerk lippe")
+  add(um_z([[q[1], q[0]] for q in HUELLE] + [[0.612, -7.380], [0.655, -7.050], [0.720, -6.500], [0.776, -5.800], [0.808, -5.000], [0.812, -4.300], [0.804, -3.760], [0.780, -3.500]], 36, 45), ze.L, "triebwerk huelle")
+  add(um_z([[0.676, -3.500], [0.690, -3.500], [0.690, -4.620], [0.664, -4.620], [0.662, -4.050], [0.658, -3.800]], 36, 45), ze.SCHACHT, "triebwerk kanal")
+  // hinter dem Bläser: Leitschaufeln und Dunkel
+  add(um_z([[0, -4.470], [0.670, -4.470], [0.670, -4.440], [0, -4.440]], 36), ze.DUNKEL, "triebwerk dunkel")
+  add(geom.merge([kiste(-0.007, 0.20, -0.070, 0.007, 0.666, 0.070).rotate_y(14).move(0, 0, -4.370).rotate_z(360.0 * k / 26) for k in 0..26] + [um_z([[0.18, -4.450], [0.235, -4.450], [0.235, -4.290], [0.18, -4.290]], 24, 35)]), ze.STAHL, "triebwerk leitschaufeln")
+  // die Düse: außen heißes Blech mit Rippen, innen der Kegel
+  add(um_z([[0.622, -7.300], [0.626, -7.400], [0.590, -7.700], [0.548, -7.990], [0.534, -7.990], [0.560, -7.700], [0.600, -7.300]], 32, 45), "pegasus_heiss", "triebwerk duese")
+  add(um_z([[0, -7.420], [0.606, -7.420], [0.606, -7.390], [0, -7.390]], 32), ze.DUNKEL, "triebwerk duese innen")
+  add(um_z([[0, -7.410], [0.30, -7.410], [0.310, -7.520], [0.270, -7.760], [0.180, -8.010], [0.090, -8.180], [0.040, -8.240], [0, -8.244]], 28, 45), "pegasus_heiss", "triebwerk kegel")
+  add(geom.merge([kiste(-0.010, 0.27, -7.620, 0.010, 0.590, -7.440).rotate_z(360.0 * k / 12 + 9) for k in 0..12]), ze.STAHL, "triebwerk streben")
+  // Fugen: die Ringe der Hauben und die Längsnähte, Klinken, eine kleine Hutze, der Ablass
+  let f = []
+  for z in [-3.780, -5.150, -6.350, -7.080] { let r = _r(z); f.push(um_z([[r - 0.004, z - 0.0055], [r + 0.0020, z], [r - 0.004, z + 0.0055]], 36, 60)) }
+  for w in [-88, 92, 182] { f.push(geom.sweep(profile.circle(0.0038, 3), [[_r(z) * math.cos_deg(w), _r(z) * math.sin_deg(w), z] for z in fo.staffel(-3.80, -7.06, [-4.3, -5.0, -5.8, -6.5], 9.0)], false, 60)) }
+  add(geom.merge(f), ze.FUGE, "triebwerk fugen")
+  let k = []
+  for z in [-4.10, -4.55, -5.00, -5.45, -5.90] { k.push(kiste(-0.030, _r(z) - 0.004, z - 0.045, 0.030, _r(z) + 0.007, z + 0.045).bevel(0.003, 1).rotate_z(180)) }
+  k.push(kiste(-0.050, 0.62, -6.95, 0.050, 0.725, -6.72).bevel(0.016, 1).rotate_z(180))
+  add(geom.merge(k), ze.STAHL, "triebwerk klinken")
+  add(geom.merge(geom.merge([um_z([[0, 0], [0.050, 0], [0.050, 0.10], [0.040, 0.12], [0.034, 0.12], [0.034, 0.02], [0, 0.02]], 14, 40).scale(1.6, 1, 1).move(0, _r(-4.70) + 0.030, -4.70).rotate_z(w) for w in [35, 145]]), geom.merge([kiste(-0.12, _r(z) - 0.014, z - 0.016, 0.12, _r(z) + 0.002, z + 0.016).rotate_z(-60) for z in [-5.42, -5.50, -5.58, -5.66]])), ze.FELD, "triebwerk hutzen")
+  // Ruß hinter der Düse am Ring
+  add(um_z([[0.6265, -7.300], [0.6330, -7.300], [0.6330, -7.375], [0.6265, -7.375]], 36), ze.FELD, "triebwerk ring")
+  // der Stiel
+  t.push(teil(zwei(lw.fluegel([[[0.940, 3.250, -4.380], [0.940, 3.250, -7.560], 0.330, [0, 1, 0]], [[1.420, 3.330, -4.330], [1.420, 3.330, -7.460], 0.270, [0, 1, 0]], [[1.860, 3.400, -4.350], [1.860, 3.400, -7.300], 0.260, [0, 1, 0]]], 9, 42)), ze.L, "triebwerk stiel"))
+  t.push(teil(zwei(lw.nasenleiste([[[1.150, 3.285, -4.355], [1.150, 3.285, -7.520], 0.306, [0, 1, 0]], [[1.560, 3.352, -4.335], [1.560, 3.352, -7.420], 0.268, [0, 1, 0]]], 0.06, 0.004, 4)), ze.BLANK, "triebwerk stielnase"))
+  return t
+}
+/// der Bläser: die Haube mit ihrer Spirale, 22 verdrehte Schaufeln; die Achse z, nach vorn +z
+fn blaeser() {
+  let t = [teil(um_z([[0, -0.140], [0.205, -0.140], [0.205, -0.020], [0.190, 0.060], [0.140, 0.170], [0.070, 0.250], [0.026, 0.278], [0, 0.284]], 28, 45), ze.DUNKEL, "haube")]
+  let sch = lw.fluegel([
+    [[-0.050, 0.180, 0.055], [0.050, 0.180, -0.085], 0.024, [0.80, 0, 0.60]],
+    [[-0.098, 0.420, 0.060], [0.098, 0.420, -0.070], 0.016, [0.55, 0, 0.83]],
+    [[-0.128, 0.648, 0.045], [0.128, 0.648, -0.045], 0.010, [0.33, 0, 0.94]]], 5, 40)
+  t.push(teil(geom.merge([sch.rotate_z(360.0 * k / 18) for k in 0..18]), ze.STAHL, "schaufeln"))
+  // die weiße Spirale auf der Haube: am Drehen zu sehen
+  let sp = []
+  for k in 0..13 { let u = k / 12.0; let r = 0.030 + 0.150 * u; let z = 0.283 - 0.140 * u - 0.115 * u * u * u; let w = 40 + 300 * u; sp.push([r * math.cos_deg(w), r * math.sin_deg(w), z + 0.004]) }
+  t.push(teil(geom.sweep(profile.circle(0.009, 5), sp, false, 60), ze.WEISS, "spirale"))
+  return t
+}
+fn gelenk(name) { let l = blaeser(); return lw.teile(name.ends_with("rechts") ? lw.rechts(l) : l, "gelenk ${name}") }
