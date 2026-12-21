@@ -83,6 +83,10 @@ pub struct Handwaffe {
     pub kadenz: f64,
     pub v0: f64,
     pub nachladen: [f64; 2],
+    /// (military wave 2) magazines (belts, grenades, tubes) carried besides the one in the weapon; how far the weapon itself scatters,
+    /// clamped in a rest (rad; the file says mrad)
+    pub vorrat: u32,
+    pub streuung: f64,
     pub griff_neigung: f64,
     pub hand_l: Vec3,
     pub schulter: Vec3,
@@ -170,6 +174,8 @@ impl Handwaffe {
             kadenz: z("KADENZ")?,
             v0: z("V0")?,
             nachladen: [*nachladen.first().ok_or("NACHLADEN: zwei Zahlen")?, *nachladen.get(1).ok_or("NACHLADEN: zwei Zahlen")?],
+            vorrat: z("VORRAT")? as u32,
+            streuung: z("STREUUNG")? * 1e-3,
             griff_neigung: z("GRIFF_NEIGUNG")?,
             hand_l: p("HAND_L")?,
             schulter: p("SCHULTER")?,
@@ -189,8 +195,8 @@ impl Handwaffe {
         if !(0.3..=2.0).contains(&w.laenge) || w.muendung.z <= 0.0 || w.schulter.z >= 0.0 || spanne > w.laenge + 0.01 || spanne < w.laenge * 0.4 {
             return Err(format!("LAENGE {}, MUENDUNG und SCHULTER passen nicht zueinander", w.laenge));
         }
-        if w.masse <= 0.0 || w.magazin == 0 || w.v0 <= 0.0 || w.kadenz < 0.0 || w.nachladen.iter().any(|&s| s <= 0.0) || w.visiere.is_empty() || w.halten.z <= 0.0 || w.halten.y >= 0.0 {
-            return Err(String::from("MASSE, MAGAZIN, V0, KADENZ, NACHLADEN, VISIERE oder HALTEN unmöglich"));
+        if w.masse <= 0.0 || w.magazin == 0 || w.v0 <= 0.0 || w.kadenz < 0.0 || w.nachladen.iter().any(|&s| s <= 0.0) || w.visiere.is_empty() || w.halten.z <= 0.0 || w.halten.y >= 0.0 || !(w.streuung > 0.0 && w.streuung < 0.01) || w.vorrat > 99 {
+            return Err(String::from("MASSE, MAGAZIN, V0, KADENZ, NACHLADEN, VORRAT, STREUUNG, VISIERE oder HALTEN unmöglich"));
         }
         Ok(w)
     }

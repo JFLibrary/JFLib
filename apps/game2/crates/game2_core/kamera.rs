@@ -130,6 +130,14 @@ impl Spiel {
     /// `umsehen`: the player turns the view now or holds the button for it
     pub(crate) fn kamera_folgen(&mut self, umsehen: bool) {
         let filter = self.kamera_filter();
+        // ((military wave 2) with a weapon in the hands the camera is the eye: no pivot, no arm, the figure out of the picture; the arm
+        // eases out of the head again when the weapon goes away)
+        if self.ich_sicht() {
+            self.kamera_hoehe = self.figur.position.y;
+            self.kamera.target = self.auge();
+            (self.kamera_abstand, self.kamera_halten, self.kamera_nah) = (0.0, 0, true);
+            return;
+        }
         match self.modus {
             Modus::ZuFuss => {
                 let fy = self.figur.position.y;

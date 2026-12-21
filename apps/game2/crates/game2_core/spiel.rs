@@ -133,7 +133,7 @@ pub struct Eingabe {
     pub blick_y: f64,
     /// the player holds the view (the right mouse button, the pad's right stick): in the car it does not swing back
     pub umsehen: bool,
-    /// zoom notches (the wheel)
+    /// zoom notches (the wheel; (military wave 2) on foot in the military part the next weapon, at the eye the next sight)
     pub zoom: f64,
     /// "use" pressed this tick
     pub benutzen: bool,
@@ -149,25 +149,29 @@ pub struct Eingabe {
     pub hupe: bool,
     /// (wave 5, klang) what the player does at the bench
     pub bank: crate::reparatur::Bankeingabe,
-    /// (Munster) the Tiger: its gun (a press), the machine gun (held), another seat (0 the driver, 1 the gunner, 2 the commander)
+    /// (Munster) the Tiger: its gun (a press), the machine gun (held), another seat (0 the driver, 1 the gunner, 2 the commander).
+    /// (military wave 2) On foot: the trigger pressed, the weapon to the eye, first person (0) or over the shoulder (2)
     pub feuer: bool,
     pub mg: bool,
     pub platz: Option<u8>,
-    /// a fight begins; all tanks whole on the market again
+    /// a fight begins; all tanks whole on the market again ((military wave 2) on foot with a weapon in the hands: reload)
     pub gefecht: bool,
     pub zuruecksetzen: bool,
     /// into the next vehicle (1) or the one before (-1), wherever it stands
     pub wechsel: i8,
-    /// the trigger held, another weapon (0 the first), doors, ramp and hatches open or shut
+    /// the trigger held, another weapon (0 the first), doors, ramp and hatches open or shut ((military wave 2) on foot: the trigger held,
+    /// the slot: 0 the main weapon, 1 the second, 2 the empty hands)
     pub halten: bool,
     pub waffe: Option<u8>,
     pub auf: bool,
     /// a helicopter: down (up is `bremse`)
     pub sinken: bool,
-    /// smoke; the other way of working (a howitzer's map, a crane, a winch)
+    /// smoke; the other way of working (a howitzer's map, a crane, a winch; (military wave 2) on foot the next way to fire)
     pub nebel: bool,
     pub arbeit: bool,
     pub kuppeln: bool,
+    /// (military wave 2) reload, and nothing else (the pad's X on foot; R reloads too while a weapon is in the hands)
+    pub nachladen: bool,
 }
 
 /// on foot or in the car
@@ -320,6 +324,8 @@ pub struct Spiel {
     /// (Munster) the pilot on his way down under his parachute; the tick the key for the seat was pressed first
     pub schirm: Option<crate::schleudersitz::Schirm>,
     pub(crate) notaus: u64,
+    /// (military wave 2) the player's weapons on foot (None: in the town, and before Spiel::bewaffnen)
+    pub schuetze: Option<crate::schuetze::Schuetze>,
 }
 
 /// the leaves' boxes (half size) and their centres closed, in the house's frame
@@ -486,6 +492,7 @@ impl Spiel {
             karte: None,
             schirm: None,
             notaus: 0,
+            schuetze: None,
             orte,
             inhalt,
         };
@@ -660,14 +667,20 @@ impl Spiel {
     /// another tank: where it stands at first, where it goes when a fight begins
     pub fn panzer_dazu(&mut self, art: Art, steht: Standplatz, kaempft: Standplatz) {
         if self.gefecht.is_none() {
-            let netz = self.karte.as_ref().map(|k| Strassen::offen(crate::munster::wege(&k.gelaende, 40.0))).unwrap_or_default();
-            let Ok(bau) = Bauart::alle() else { return };
-            self.gefecht = Some(Gefecht::neu(bau, Arc::new(netz)));
+            self.gefecht_anlegen();
         }
         if let Some(g) = self.gefecht.as_mut() {
-            g.luftraum = self.karte.is_some().then_some(crate::flugplatz::LUFTRAUM);
             g.dazu(&mut self.sim, &mut self.dinge, art, steht, kaempft);
         }
+    }
+
+    /// the fight without a vehicle yet: the kinds, the roads of the map, its air (the first vehicle, the player's first shot on foot)
+    pub(crate) fn gefecht_anlegen(&mut self) {
+        let netz = self.karte.as_ref().map(|k| Strassen::offen(crate::munster::wege(&k.gelaende, 40.0))).unwrap_or_default();
+        let Ok(bau) = Bauart::alle() else { return };
+        let mut g = Gefecht::neu(bau, Arc::new(netz));
+        g.luftraum = self.karte.is_some().then_some(crate::flugplatz::LUFTRAUM);
+        self.gefecht = Some(g);
     }
 
     /// the tank the player is in, or was in last
@@ -960,6 +973,10 @@ impl Spiel {
         if let Some(p) = self.panzer().filter(|_| self.modus == Modus::ImPanzer) {
             return p.blickfeld(feld);
         }
+        // ((military wave 2) through a weapon's sight)
+        if self.bewaffnet() {
+            return self.blickfeld_zielen(feld);
+        }
         self.werkbank.as_ref().map_or(feld, |b| b.ansicht(&self.orte, self.ansicht_raum(), feld).1)
     }
 
@@ -1061,7 +1078,9 @@ impl Spiel {
         if let Some(v) = self.panzer().filter(|_| self.modus == Modus::ImPanzer).and_then(|p| p.ansicht(&self.sim)) {
             return v;
         }
-        let (forward, _, up) = game::camera::basis(self.kamera.yaw, self.kamera.pitch);
+        // ((military wave 2) the weapon in the hands throws the view up with each shot, and through the sight it sways)
+        let v = self.blick_versatz();
+        let (forward, _, up) = game::camera::basis(self.kamera.yaw - v[0], self.kamera.pitch + v[1]);
         View { eye: self.kamera.target - forward * self.kamera_abstand, forward, up }
     }
 
@@ -1096,7 +1115,8 @@ impl Spiel {
         // (2) the camera (not in the Tiger's seats inside: there the mouse is theirs)
         if !reden && !self.platz().is_some_and(|p| p != Platz::Kommandant) {
             self.kamera.look(e.blick_x, e.blick_y);
-            if e.zoom != 0.0 {
+            // ((military wave 2) on foot the wheel goes through the weapons)
+            if e.zoom != 0.0 && !(self.modus == Modus::ZuFuss && self.schuetze.is_some()) {
                 self.kamera.zoom(e.zoom);
             }
         }
@@ -1108,6 +1128,10 @@ impl Spiel {
             Modus::ImAuto => self.fahren(e),
             Modus::ImPanzer => {}
         }
+        // (3c, military wave 2) the weapons on foot; R with a weapon in the hands reloads it and puts nothing back
+        self.schuetze_tick(e);
+        let laedt = Eingabe { zuruecksetzen: false, ..*e };
+        let e = if self.bewaffnet() { &laedt } else { e };
         // (4) the door
         let ziel = if self.tuer.offen { 1.0 } else { 0.0 };
         let schritt = DT / TUER_ZEIT;

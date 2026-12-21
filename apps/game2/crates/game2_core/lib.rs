@@ -76,6 +76,8 @@ pub mod flugplatz;
 pub mod jet;
 pub mod gefecht;
 pub mod handwaffen;
+/// (military wave 2) the player's weapons on foot
+pub mod schuetze;
 pub mod panzer;
 pub mod panzer_ki;
 pub mod schleudersitz;

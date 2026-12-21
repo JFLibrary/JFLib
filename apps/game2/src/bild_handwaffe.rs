@@ -1,0 +1,438 @@
+// bild_handwaffe -- (Munster, military wave 2) the player's weapon in the picture: in first person as the scene's viewmodel (render3d's
+// own lens, drawn in front of the world, so it never goes into a wall, and it throws no shadow), over the shoulder at the figure's right
+// hand; its moving parts where game2_core's schuetze.rs puts them; the muzzle's flash and the empty cases that fly out of the ejection
+// port, bounce and lie a while
+//
+//   Stand    what a picture needs of the weapons, mixed between two ticks
+//   Teile    the nine models (munster_waffe_NAME: each group in its joint's frame, content/waffen/WAFFE.md) with their instances for both
+//            views, the cases
+//   im_auge  where the weapon sits in the eye's frame: at HALTEN from the hip, its sight's eye on the eye when aimed, lowered while it is
+//            drawn or put away, tilted while it is reloaded, thrown back by a shot, swaying with the steps and lagging behind a turn
+//
+// The world's camera and the viewmodel's lens have the same field of view, so a point of the weapon lies in the world where the picture
+// shows it (the flash, the cases); through a magnifying sight the world's view is narrower and the HUD's picture of the sight covers it.
+
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+
+use game::View;
+use game2_core::handwaffen::{Bewegung, Handwaffe};
+use game2_core::munster::{Gelaende, PLATTE};
+use game2_core::schuetze::{patrone, WEG};
+use game2_core::spiel::{Modus, Spiel, DT};
+use physics::math::{clamp, sincos};
+use physics::{Iso, Quat, Vec3};
+use render3d::effects::{Dose, Effect, Effects};
+use render3d::{Instance, InstanceId, Material, MaterialId, MeshData, MeshId, Renderer, Scene, Viewmodel};
+
+use crate::fuhrpark::{transform, Lader, Modell, Vorrat};
+use crate::szene::FELD;
+use crate::welt::Welt;
+
+/// what a picture needs of the player's weapons
+#[derive(Clone, Debug, Default)]
+pub struct Stand {
+    /// the weapon in the hands (its number in Handwaffe::alle), how far it is up, at the eye, the sight
+    pub waffe: Option<usize>,
+    pub gezogen: f64,
+    pub zielen: f64,
+    pub visier: usize,
+    /// its joints (Schuetze::gelenke), how far a reload is (0 .. 1)
+    pub gelenke: Vec<f64>,
+    pub laden: Option<f64>,
+    /// the recoil and the sway [right, up] (rad), the seconds since the last shot, the shots in all
+    pub rueck: [f64; 2],
+    pub schwanken: [f64; 2],
+    pub seit: f64,
+    pub schuesse: u32,
+    /// first person; the figure's speed; the camera's yaw and pitch, how fast they turn (rad/s)
+    pub ich: bool,
+    pub tempo: f64,
+    pub blick: [f64; 2],
+    pub dreh: [f64; 2],
+    /// the game's time (ticks): the steps' bob
+    pub takt: f64,
+}
+
+impl Stand {
+    pub fn von(s: &Spiel) -> Stand {
+        let Some(sch) = s.schuetze.as_ref().filter(|_| s.modus == Modus::ZuFuss) else { return Stand::default() };
+        let waffe = sch.fach().map(|f| f.waffe);
+        Stand {
+            waffe,
+            gezogen: sch.gezogen,
+            zielen: sch.zielen,
+            visier: sch.visier,
+            gelenke: sch.gelenke(),
+            laden: sch.laden.map(|l| l.seit / l.dauer),
+            rueck: sch.rueck,
+            schwanken: sch.schwanken(s.takt as f64, s.ruhe(), s.tempo()),
+            seit: sch.seit,
+            schuesse: sch.schuesse,
+            ich: s.ich_sicht(),
+            tempo: s.tempo(),
+            blick: [s.kamera.yaw, s.kamera.pitch],
+            dreh: [0.0; 2],
+            takt: s.takt as f64,
+        }
+    }
+
+    /// between two ticks (k: 0 the first, 1 the second)
+    pub fn zwischen(a: &Stand, b: &Stand, k: f64) -> Stand {
+        if a.waffe != b.waffe || a.gelenke.len() != b.gelenke.len() {
+            return b.clone();
+        }
+        let m = |x: f64, y: f64| x + (y - x) * k;
+        let m2 = |x: [f64; 2], y: [f64; 2]| [m(x[0], y[0]), m(x[1], y[1])];
+        // (a part that is taken off or put back appears where it is, it does not slide there)
+        let gelenke = a.gelenke.iter().zip(&b.gelenke).map(|(&x, &y)| if (x - y).abs() > 0.5 * WEG { y } else { m(x, y) }).collect();
+        let dreh = [game::camera::wrap_angle(b.blick[0] - a.blick[0]) / DT, (b.blick[1] - a.blick[1]) / DT];
+        Stand {
+            gezogen: m(a.gezogen, b.gezogen),
+            zielen: m(a.zielen, b.zielen),
+            gelenke,
+            laden: match (a.laden, b.laden) {
+                (Some(x), Some(y)) => Some(m(x, y)),
+                (_, y) => y,
+            },
+            rueck: m2(a.rueck, b.rueck),
+            schwanken: m2(a.schwanken, b.schwanken),
+            seit: if b.seit >= a.seit { m(a.seit, b.seit) } else { b.seit },
+            tempo: m(a.tempo, b.tempo),
+            dreh,
+            takt: m(a.takt, b.takt),
+            ..b.clone()
+        }
+    }
+}
+
+fn glatt(x: f64) -> f64 {
+    let x = clamp(x, 0.0, 1.0);
+    x * x * (3.0 - 2.0 * x)
+}
+
+/// a turn about an axis of the eye's frame (x left, y up, z ahead)
+fn dreh(achse: Vec3, w: f64) -> Quat {
+    Quat::from_axis_angle(achse, w)
+}
+
+/// the weapon's frame in the eye's (x left, y up, z ahead)
+pub fn im_auge(w: &Handwaffe, st: &Stand) -> Iso {
+    let v = &w.visiere[st.visier.min(w.visiere.len() - 1)];
+    let r = Quat::from_rotation_arc((v.ziel - v.auge).normalize_or_zero(), Vec3::Z);
+    let k = glatt(st.zielen);
+    let mut pos = w.halten.lerp(-r.rotate(v.auge), k);
+    let mut rot = game::nlerp(Quat::IDENTITY, r, k);
+    let frei = 1.0 - 0.8 * k;
+    // ---- drawn or put away: down and turned away below the picture
+    let u = 1.0 - glatt(st.gezogen);
+    pos += Vec3::new(-0.04 * u, -0.30 * u, -0.10 * u);
+    rot = dreh(Vec3::X, 0.9 * u).mul(dreh(Vec3::Z, -0.5 * u)).mul(rot);
+    // ---- reloading: turned towards the eye, the magazine well in sight
+    if let Some(p) = st.laden {
+        let a = glatt(clamp(4.0 * p, 0.0, 1.0)) * glatt(clamp(4.0 * (1.0 - p), 0.0, 1.0));
+        pos += Vec3::new(0.05 * a, 0.03 * a, -0.04 * a);
+        rot = dreh(Vec3::Z, 0.45 * a).mul(dreh(Vec3::X, -0.15 * a)).mul(rot);
+    }
+    // ---- the recoil: back and the muzzle up
+    pos += Vec3::new(0.0, 0.0, -3.5 * st.rueck[1]);
+    rot = dreh(Vec3::X, -2.0 * st.rueck[1]).mul(dreh(Vec3::Y, -st.rueck[0])).mul(rot);
+    // ---- from the hip the weapon sways beside the view (through the sight the view sways with it)
+    let s = [st.schwanken[0] * (1.0 - st.zielen), st.schwanken[1] * (1.0 - st.zielen)];
+    pos += Vec3::new(-3.0 * s[0], 3.0 * s[1], 0.0);
+    rot = dreh(Vec3::Y, -s[0]).mul(dreh(Vec3::X, -s[1])).mul(rot);
+    // ---- the steps (about 1.8 a second walking) and a turn: it lags behind
+    let gang = clamp(st.tempo / 1.5, 0.0, 2.0);
+    let (ps, _) = sincos(st.takt * DT * core::f64::consts::TAU * (0.9 + 0.35 * gang));
+    let (ph, _) = sincos(st.takt * DT * core::f64::consts::TAU * (0.45 + 0.175 * gang));
+    pos += Vec3::new(0.007 * gang * ph, 0.006 * gang * ps, 0.0) * frei;
+    let lag = [clamp(st.dreh[0] * 0.012, -0.03, 0.03), clamp(st.dreh[1] * 0.010, -0.025, 0.025)];
+    pos += Vec3::new(lag[0], -lag[1], 0.0) * frei;
+    rot = dreh(Vec3::Y, clamp(-st.dreh[0] * 0.012, -0.05, 0.05) * frei).mul(rot);
+    Iso::new(pos, rot)
+}
+
+/// the eye's frame into the viewmodel's (the camera's: x right, y up, -z ahead)
+fn zur_kamera(i: &Iso) -> Iso {
+    let c = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
+    Iso::new(c.rotate(i.pos), c.mul(i.rot))
+}
+
+/// a point of the camera's frame in the world
+fn in_welt(v: &View, p: Vec3) -> Vec3 {
+    v.eye + v.right() * p.x + v.up * p.y - v.forward * p.z
+}
+
+/// each group's frame in the weapon's (its joint's chain), and whether it is on the weapon (beyond `bis` + WEG: taken off, out of sight)
+pub fn gruppen(w: &Handwaffe, werte: &[f64]) -> Vec<(Iso, bool)> {
+    let mut out: Vec<(Iso, bool)> = Vec::with_capacity(w.gelenke.len());
+    for (k, g) in w.gelenke.iter().enumerate() {
+        let (an, da) = w.gelenke.iter().position(|h| h.name == g.an).map_or((Iso::IDENTITY, true), |i| out[i]);
+        let v = werte.get(k).copied().unwrap_or(0.0);
+        let bewegt = match g.bewegung {
+            Bewegung::Dreh => Iso::new(Vec3::ZERO, Quat::from_axis_angle(g.achse, v.to_radians())),
+            Bewegung::Schub => Iso::at(g.achse * v),
+        };
+        out.push((an.mul(&Iso::at(g.ort)).mul(&bewegt), da && v <= g.bis + WEG));
+    }
+    out
+}
+
+/// a case in the air or on the ground
+struct Huelse {
+    inst: InstanceId,
+    ort: Vec3,
+    v: Vec3,
+    rot: Quat,
+    w: Vec3,
+    masse: [f32; 3],
+    seit: f64,
+}
+
+/// how long a case lies, how many at most
+const LIEGT: f64 = 25.0;
+const HUELSEN: usize = 60;
+
+/// a weapon on the GPU: its model and, per group, which joint it belongs to (None: the weapon itself)
+struct Modellteile {
+    modell: Modell,
+    gelenk: Vec<Option<usize>>,
+}
+
+pub struct Teile {
+    waffen: Arc<Vec<Handwaffe>>,
+    modelle: Vec<Option<Modellteile>>,
+    /// per weapon, per group, per part: the viewmodel's instances (None: a part of glass the viewmodel cannot blend) and the world's
+    vorn: Vec<Vec<Vec<Option<InstanceId>>>>,
+    welt: Vec<Vec<Vec<InstanceId>>>,
+    /// which weapon is shown in which of them; the lens is set
+    gezeigt: [Option<usize>; 2],
+    linse: bool,
+    huelse: (MeshId, MaterialId),
+    huelsen: Vec<Huelse>,
+    /// the last shot seen, the dice of the cases, the game's time of the last picture (ticks)
+    schuss: u32,
+    wurf: u32,
+    takt: f64,
+}
+
+/// out of sight
+const UNTEN: render3d::Transform = render3d::Transform { pos: [0.0, -60.0, 0.0], rot: [0.0, 0.0, 0.0, 1.0], scale: [0.01; 3] };
+
+/// a case: a cylinder of radius 1 from z 0 to 1 (scaled to the cartridge's), closed at both ends
+fn huelse_netz(r: &mut Renderer) -> gpu::Result<MeshId> {
+    let n = 10;
+    let (mut p, mut q, mut uv, mut ix): (Vec<[f32; 3]>, Vec<[f32; 3]>, Vec<[f32; 2]>, Vec<u32>) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for k in 0..=n {
+        let (s, c) = sincos(core::f64::consts::TAU * k as f64 / n as f64);
+        let (s, c) = (s as f32, c as f32);
+        for z in [0.0f32, 1.0] {
+            p.push([c, s, z]);
+            q.push([c, s, 0.0]);
+            uv.push([k as f32 / n as f32, z]);
+        }
+    }
+    for k in 0..n as u32 {
+        let a = 2 * k;
+        ix.extend([a, a + 2, a + 1, a + 1, a + 2, a + 3]);
+    }
+    for (z, nz) in [(0.0f32, -1.0f32), (1.0, 1.0)] {
+        let mitte = p.len() as u32;
+        p.push([0.0, 0.0, z]);
+        q.push([0.0, 0.0, nz]);
+        uv.push([0.5, 0.5]);
+        for k in 0..=n {
+            let (s, c) = sincos(core::f64::consts::TAU * k as f64 / n as f64);
+            p.push([c as f32, s as f32, z]);
+            q.push([0.0, 0.0, nz]);
+            uv.push([0.5, 0.5]);
+        }
+        for k in 0..n as u32 {
+            let (a, b) = (mitte + 1 + k, mitte + 2 + k);
+            ix.extend(if nz > 0.0 { [mitte, a, b] } else { [mitte, b, a] });
+        }
+    }
+    r.add_mesh(&MeshData { positions: &p, normals: &q, uvs: &uv, indices: &ix })
+}
+
+impl Teile {
+    /// the nine models from the training area's bake (a weapon that is not baked is not drawn)
+    pub fn neu(r: &mut Renderer, s: &mut Scene, welt: &Welt) -> Result<Teile, String> {
+        let waffen = Arc::new(Handwaffe::alle()?);
+        let e = |x: gpu::GpuError| alloc::format!("{x}");
+        let mut vorrat = Vorrat::default();
+        let auftraege: Vec<(String, Option<crate::fuhrpark::Gruppierung>)> = waffen
+            .iter()
+            .filter(|w| welt.hat_munster(&alloc::format!("munster_waffe_{}", w.datei)))
+            .map(|w| {
+                // (a part belongs to the group its name begins with: "magazin koerper")
+                let mut namen: Vec<String> = w.gelenke.iter().map(|g| g.name.clone()).collect();
+                namen.push(String::from("waffe"));
+                let g: crate::fuhrpark::Gruppierung = Arc::new(move |n: &str| n.split_once(' ').map(|x| x.0).filter(|x| namen.iter().any(|m| m == x)).map(String::from));
+                (welt.munster_ordner(&alloc::format!("munster_waffe_{}", w.datei)), Some(g))
+            })
+            .collect();
+        let mut lader = Lader::neu(auftraege);
+        let mut modelle = Vec::new();
+        let (mut vorn, mut weltinst) = (Vec::new(), Vec::new());
+        for w in waffen.iter() {
+            if !welt.hat_munster(&alloc::format!("munster_waffe_{}", w.datei)) {
+                modelle.push(None);
+                vorn.push(Vec::new());
+                weltinst.push(Vec::new());
+                continue;
+            }
+            let f = lader.naechstes()?.ok_or("eine Waffe fehlt")?;
+            let modell = Modell::neu(r, &mut vorrat, &f)?;
+            let gelenk = modell.gruppen.iter().map(|g| w.gelenke.iter().position(|j| j.name == g.name)).collect();
+            let mut v1 = Vec::new();
+            let mut v2 = Vec::new();
+            for g in &modell.gruppen {
+                let mut a = Vec::new();
+                let mut b = Vec::new();
+                for &(mesh, k) in &g.teile {
+                    let m = &f.doc.materials[k];
+                    let material = vorrat.stoff(r, m, [1.0; 3]).map_err(e)?;
+                    // (the windows of the red dot sights are glass: the viewmodel blends nothing, there the frame is open)
+                    a.push(if m.alpha_mode == gltf::AlphaMode::Blend { None } else { Some(s.add_viewmodel(Instance { mesh, material, transform: UNTEN }).map_err(e)?) });
+                    b.push(s.add(Instance { mesh, material, transform: UNTEN }).map_err(e)?);
+                }
+                v1.push(a);
+                v2.push(b);
+            }
+            vorn.push(v1);
+            weltinst.push(v2);
+            modelle.push(Some(Modellteile { modell, gelenk }));
+        }
+        let messing = r.add_material(&Material { metallic: 0.85, roughness: 0.38, ..Material::color(0.72, 0.52, 0.22) }).map_err(e)?;
+        let huelse = (huelse_netz(r).map_err(e)?, messing);
+        Ok(Teile { waffen, modelle, vorn, welt: weltinst, gezeigt: [None; 2], linse: false, huelse, huelsen: Vec::new(), schuss: 0, wurf: 0, takt: 0.0 })
+    }
+
+    /// the weapon `k`'s instances of one kind where its groups are (None: all of them out of sight)
+    fn legen(&self, s: &mut Scene, k: usize, vorn: bool, lage: Option<(&Iso, &[f64])>) -> gpu::Result<()> {
+        let Some(m) = self.modelle.get(k).and_then(|m| m.as_ref()) else { return Ok(()) };
+        let w = &self.waffen[k];
+        let frames = lage.map(|(_, werte)| gruppen(w, werte));
+        for (i, g) in m.modell.gruppen.iter().enumerate() {
+            let t = match (lage, &frames) {
+                (Some((iso, _)), Some(f)) => match m.gelenk[i] {
+                    Some(j) if !f[j].1 => UNTEN,
+                    Some(j) => transform(&iso.mul(&f[j].0), [1.0; 3]),
+                    None => transform(iso, [1.0; 3]),
+                },
+                _ => UNTEN,
+            };
+            for p in 0..g.teile.len() {
+                let id = if vorn { self.vorn[k][i][p] } else { Some(self.welt[k][i][p]) };
+                if let Some(id) = id {
+                    s.set_transform(id, &t)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// once a frame: the weapon where the player holds it, the flash and the cases of new shots.  `hand`: the figure's right hand in the
+    /// world when it is in the picture over the shoulder
+    pub fn setzen(&mut self, s: &mut Scene, fx: Option<&mut Effects>, gel: &Gelaende, st: &Stand, ansicht: &View, hand: Option<Iso>) -> gpu::Result<()> {
+        let vorn = st.waffe.filter(|_| st.ich);
+        let hinten = st.waffe.filter(|_| !st.ich && hand.is_some() && st.gezogen > 0.3);
+        if self.linse != vorn.is_some() {
+            self.linse = vorn.is_some();
+            s.set_viewmodel(if self.linse { Some(Viewmodel::new(FELD, 0.01, 6.0)) } else { None }.as_ref())?;
+        }
+        for (art, jetzt) in [(0usize, vorn), (1, hinten)] {
+            if let Some(alt) = self.gezeigt[art].filter(|a| Some(*a) != jetzt) {
+                self.legen(s, alt, art == 0, None)?;
+            }
+            self.gezeigt[art] = jetzt;
+        }
+        // (the weapon's frame in the camera's, in the world's)
+        let mut lage: Option<(Iso, bool)> = None;
+        if let Some(k) = vorn {
+            let i = zur_kamera(&im_auge(&self.waffen[k], st));
+            self.legen(s, k, true, Some((&i, &st.gelenke)))?;
+            lage = Some((i, true));
+        }
+        if let (Some(k), Some(h)) = (hinten, hand) {
+            // (simply at the right hand, along where the figure looks: the figure that carries it is the soldier's work)
+            let (fwd, _, _) = game::camera::basis(st.blick[0], st.blick[1]);
+            let i = Iso::new(h.pos, Quat::from_rotation_arc(Vec3::Z, fwd));
+            self.legen(s, k, false, Some((&i, &st.gelenke)))?;
+            lage = Some((i, false));
+        }
+        // ---- new shots: the flash, a case
+        if let (Some(k), Some((i, kamera))) = (st.waffe, lage) {
+            let w = &self.waffen[k];
+            let punkt = |p: Vec3| if kamera { in_welt(ansicht, i.transform_point(p)) } else { i.transform_point(p) };
+            let richtung = |d: Vec3| if kamera { in_welt(ansicht, i.rot.rotate(d)) - ansicht.eye } else { i.rot.rotate(d) };
+            if st.schuesse > self.schuss && self.schuss > 0 {
+                let m = punkt(w.muendung);
+                let (gross, huelse) = match patrone(w).map(|p| p.0.kaliber) {
+                    Some(x) if x > 7.0 => (1.0, [0.0062, 0.0062, 0.051]),
+                    Some(x) if x > 5.0 => (0.85, [0.0048, 0.0048, 0.045]),
+                    _ => (0.6, [0.0040, 0.0040, 0.030]),
+                };
+                // (through a magnifying sight no smoke: it would cover the picture)
+                let rauch = if st.zielen > 0.5 && w.visiere.get(st.visier).is_some_and(|v| v.vergroesserung > 1.0) { 0.0 } else { 0.3 };
+                if let Some(fx) = fx {
+                    fx.once(s, Effect::Shot, &Dose::towards(m.to_array(), richtung(Vec3::Z).normalize_or_zero().to_array()).sized(gross).smoky(rauch))?;
+                }
+                // (out of the port, turning, a little different each time)
+                self.wurf = self.wurf.wrapping_add(1);
+                let mut z = base::rng::Pcg32::derive(0x6875_656C_7365, self.wurf as u64);
+                let mut r = || z.f64() - 0.5;
+                let hin = richtung(w.auswurf_richtung).normalize_or_zero();
+                let v = hin * (2.6 + 1.2 * r()) + Vec3::new(0.4 * r(), 0.5 + 0.4 * r(), 0.4 * r());
+                let achse = richtung(Vec3::X).normalize_or_zero();
+                let rot = Quat::from_rotation_arc(Vec3::Z, achse);
+                let w_dreh = Vec3::new(25.0 * r(), 30.0 + 20.0 * r(), 25.0 * r());
+                let masse = huelse.map(|x| x as f32);
+                if self.huelsen.len() >= HUELSEN {
+                    let alt = self.huelsen.remove(0);
+                    s.remove(alt.inst)?;
+                }
+                let inst = s.add(Instance { mesh: self.huelse.0, material: self.huelse.1, transform: UNTEN })?;
+                self.huelsen.push(Huelse { inst, ort: punkt(w.auswurf), v, rot, w: w_dreh, masse, seit: 0.0 });
+            }
+        }
+        self.schuss = st.schuesse;
+        // ---- the cases fly, bounce, lie, go (by the game's time: they stand while it pauses)
+        let dt = clamp((st.takt - self.takt) * DT, 0.0, 0.1);
+        self.takt = st.takt;
+        let mut weg = Vec::new();
+        for (n, h) in self.huelsen.iter_mut().enumerate() {
+            h.seit += dt;
+            if h.seit > LIEGT {
+                weg.push(n);
+                continue;
+            }
+            let boden = gel.hoehe(h.ort.x, h.ort.z) + if gel.beton_da(h.ort.x, h.ort.z) { PLATTE } else { 0.0 } + h.masse[0] as f64;
+            if h.ort.y > boden + 1e-3 || h.v.y > 0.0 {
+                h.v.y -= 9.81 * dt;
+                h.ort += h.v * dt;
+                h.rot = Quat::from_scaled_axis(h.w * dt).mul(h.rot).normalize();
+                if h.ort.y < boden {
+                    // (it bounces a little and rolls out)
+                    h.ort.y = boden;
+                    h.v = Vec3::new(h.v.x * 0.45, (-h.v.y * 0.3).min(1.2), h.v.z * 0.45);
+                    h.w = h.w * 0.5;
+                    if h.v.y < 0.25 {
+                        h.v = Vec3::ZERO;
+                        // (it lies on its side)
+                        let quer = h.rot.rotate(Vec3::Z);
+                        h.rot = Quat::from_rotation_arc(quer, Vec3::new(quer.x, 0.0, quer.z).normalize_or_zero()).mul(h.rot);
+                    }
+                }
+            }
+            s.set_transform(h.inst, &transform(&Iso::new(h.ort, h.rot), h.masse))?;
+        }
+        for n in weg.into_iter().rev() {
+            let h = self.huelsen.remove(n);
+            s.remove(h.inst)?;
+        }
+        Ok(())
+    }
+}

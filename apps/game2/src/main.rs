@@ -74,6 +74,8 @@ mod bild_jet;
 mod bild_weite;
 mod jet_hud;
 mod bild_panzer;
+mod bild_handwaffe;
+mod handwaffe_hud;
 mod bild_rauch;
 mod bild_verkehr;
 mod bilder;

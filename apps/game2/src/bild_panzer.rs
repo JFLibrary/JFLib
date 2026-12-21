@@ -77,6 +77,8 @@ pub struct Flieger {
     pub art: usize,
     pub last: Option<usize>,
     pub gleitet: bool,
+    /// (military wave 2) its streak is seen (of the player's bullets only the tracers)
+    pub leucht: bool,
 }
 
 /// what a picture needs of the tanks
@@ -104,7 +106,7 @@ impl Gefechtsbild {
         let Some(g) = &s.gefecht else { return Gefechtsbild::default() };
         Gefechtsbild {
             panzer: g.panzer.iter().map(|p| p.stand(&s.sim)).collect(),
-            geschosse: g.geschosse.iter().map(|x| Flieger { nr: x.nr, ort: x.ort, v: x.v, kaliber: x.waffe.kaliber, flug: x.waffe.flug, art: g.panzer.get(x.von).map_or(0, |p| p.bau.art.nr()), last: g.panzer.get(x.von).filter(|p| p.jet().is_some()).and_then(|p| p.bau.w.waffen.iter().position(|w| w.name == x.waffe.name)), gleitet: x.waffe.gleitet }).collect(),
+            geschosse: g.geschosse.iter().map(|x| Flieger { nr: x.nr, ort: x.ort, v: x.v, kaliber: x.waffe.kaliber, flug: x.waffe.flug, art: g.panzer.get(x.von).map_or(0, |p| p.bau.art.nr()), last: g.panzer.get(x.von).filter(|p| p.jet().is_some()).and_then(|p| p.bau.w.waffen.iter().position(|w| w.name == x.waffe.name)), gleitet: x.waffe.gleitet, leucht: x.leucht }).collect(),
             vorfaelle: g.vorfaelle.clone(),
             nebel: g.nebel.clone(),
             bruecken: g.bruecken.iter().flat_map(|b| b.teile.iter().map(|t| (b.art, t.0, t.1))).collect(),
@@ -866,7 +868,9 @@ impl Teile {
         for f in &g.geschosse {
             let r = f.v.normalize_or_zero();
             if f.flug == Flug::Geschoss {
-                s.emit(if f.kaliber < 60.0 { self.streifen.kleine } else { self.streifen.granate }, (f.ort - r * 4.0).to_array(), r.to_array(), 1)?;
+                if f.leucht {
+                    s.emit(if f.kaliber < 60.0 { self.streifen.kleine } else { self.streifen.granate }, (f.ort - r * 4.0).to_array(), r.to_array(), 1)?;
+                }
                 continue;
             }
             // (a bomb falls without a motor)
@@ -961,6 +965,18 @@ impl Teile {
         let nah = |d: Dose| if v.ort.y - unten < 2.5 { d.over_ground(unten).tinted(ton) } else { d };
         let mass = v.mass.clamp(0.1, 1.5);
         let fx = &mut self.rauch.fx;
+        // ((military wave 2) a rifle's bullet: a puff and splinters where it meets the ground or a trunk, a few sparks on steel, as the
+        // machine guns' bullets)
+        if v.mass * 88.0 < game2_core::gefecht::GEWEHR {
+            return match v.was {
+                Was::Einschlag => {
+                    let ton = if v.ort.y - unten > 0.4 { [0.62, 0.50, 0.40] } else { ton };
+                    fx.once(s, Effect::Chip, &Dose::towards(o, n).tinted(ton))
+                }
+                Was::Abpraller | Was::Gestoppt | Was::Durchschlag | Was::Austritt => fx.once(s, Effect::Steel, &Dose::towards(o, n).sized(0.30).strong(0.16).smoky(0.3)),
+                _ => Ok(()),
+            };
+        }
         match v.was {
             Was::Einschlag => {
                 // (less of it where it comes in close by: its dust would be as large in the picture as the house)
@@ -1441,6 +1457,11 @@ fn deck(b: &Bauart) -> Vec3 {
 }
 
 impl Teile {
+    /// (military wave 2) the smoke and its effects: the player's weapon on foot fires with them too (bild_handwaffe.rs)
+    pub fn rauch(&mut self) -> &mut Rauch {
+        &mut self.rauch
+    }
+
     /// where the player sits in a vehicle one can look into (not while one looks out of it), how far its wheel is turned (-1 .. 1)
     pub fn sitz(&self, g: &Gefechtsbild) -> Option<(Iso, f64)> {
         let st = g.meiner().filter(|st| st.platz == panzer::Platz::Kommandant && st.ende.is_none())?;

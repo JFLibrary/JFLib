@@ -12,6 +12,8 @@ let SICHERUNG = [0, 90]
 let KADENZ = 800
 let V0 = 820
 let NACHLADEN = [7.0, 7.0]        // s: Deckel auf, Gurt einlegen, Deckel zu
+let VORRAT = 2                    // Gurte am Mann außer dem in der Waffe
+let STREUUNG = 0.9                // mrad: so weit streut die Waffe selbst, eingespannt
 let LAUFWECHSEL = 6.0             // s, ein heißer Lauf gegen den zweiten
 
 // ---- die Punkte (im Bezug der Waffe)

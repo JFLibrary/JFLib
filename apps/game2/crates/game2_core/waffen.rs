@@ -203,6 +203,13 @@ pub const YAKB_127: Waffe = Waffe { name: "12,7-mm-Bordkanone", munition: Muniti
 pub const M2_127: Waffe = Waffe { name: "12,7-mm-MG", munition: Munition::Voll, kaliber: 12.7, durchschlag: 22.0, abfall: 13.0, v0: 890.0, tempo: 9.0, magazin: 100, nachladen: 5.0, vorrat: 800, rueckstoss: 40.0, streut: 0.0016, splitter: 0.08, wirkung: 0.05, ..LEER };
 pub const MG5: Waffe = Waffe { name: "MG5", kaliber: 7.62, durchschlag: 9.0, abfall: 9.0, v0: 840.0, tempo: 12.0, magazin: 120, nachladen: 4.5, vorrat: 1200, rueckstoss: 12.0, wirkung: 0.02, ..M2_127 };
 
+// ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
+// A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
+
+pub const PATRONE_556: Waffe = Waffe { name: "5,56 × 45 mm", munition: Munition::Voll, kaliber: 5.56, durchschlag: 7.0, abfall: 5.0, v0: 900.0, splitter: 0.05, wirkung: 0.015, ..LEER };
+pub const PATRONE_46: Waffe = Waffe { name: "4,6 × 30 mm", kaliber: 4.6, durchschlag: 5.0, abfall: 8.0, v0: 720.0, wirkung: 0.01, ..PATRONE_556 };
+pub const PATRONE_762: Waffe = Waffe { name: "7,62 × 51 mm", kaliber: 7.62, durchschlag: 9.0, abfall: 6.0, v0: 820.0, splitter: 0.08, wirkung: 0.02, ..PATRONE_556 };
+
 // ---- rockets and guided missiles
 
 pub const RAKETE_70: Waffe = Waffe { name: "Raketen", munition: Munition::Spreng, flug: Flug::Rakete, kaliber: 70.0, durchschlag: 60.0, abfall: 0.0, v0: 640.0, tempo: 5.0, magazin: 19, nachladen: 9.0, vorrat: 76, rueckstoss: 0.0, streut: 0.0075, splitter: 1.0, wirkung: 0.55, spreng: 6.5, ladung: 1.5, ..LEER };
