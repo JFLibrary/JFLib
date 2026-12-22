@@ -1,0 +1,481 @@
+// (Munster) Die Ausrüstung der Soldaten mit Nation und Rolle, je Stück eine Funktion: hier Plattenträger, Schutz und Taschen; der Helm und
+// was am Kopf sitzt in soldat_helm.jfs, was man auf dem Rücken und an Gerät trägt in soldat_gepaeck.jfs.  Die Teile eines Stücks heißen
+// "aus_STÜCK STOFF ...": das Spiel kann jedes Stück für sich weglassen.  ROLLEN sagt, welche Rolle welche Stücke trägt; bauen() setzt den
+// Soldaten zusammen, binden(), passung() und beweglichkeit() wie in soldat_bau.jfs.
+//
+// Vor der Brust, an der rechten Schulter und an der Wange reicht nichts weiter hinaus als am Soldaten in soldat_bau.jfs: die Posen der Waffen
+// (waffenhaltung.jfs) sind für dessen Oberfläche gesucht.  Darum sitzt alles auf seiner Weste (S.WESTE) als gedachter Fläche: die Platten
+// liegen unter ihr, die Taschen vorn sind so tief wie seine.  Unter 1,06 m bleibt es vorn frei (kniend kommt dort der Oberschenkel).
+let M = import("../leute/mensch.jfs")
+let S = import("soldat_bau.jfs")
+let T = import("soldat_werkzeug.jfs")
+let U = import("soldat_uniform.jfs")
+let F = import("soldat_gesicht.jfs")
+let HE = import("soldat_helm.jfs")
+let GE = import("soldat_gepaeck.jfs")
+
+let NATIONEN = ["de", "ru"]
+/// welche Stücke eine Rolle trägt
+let ROLLEN = {
+  schuetze: {
+    de: ["helm", "brille", "traeger", "seitenplatten", "magazintaschen", "brusttasche", "trinkbeutel", "knieschoner"],
+    ru: ["helm", "brille", "traeger", "seitenplatten", "nackenschutz", "magazintaschen", "brusttasche", "trinkbeutel", "knieschoner"],
+  },
+  mg: {
+    de: ["helm", "brille", "traeger", "seitenplatten", "nackenschutz", "oberarmschutz", "gurttaschen", "rucksack", "rohrtasche", "knieschoner"],
+    ru: ["helm", "brille", "traeger", "seitenplatten", "nackenschutz", "oberarmschutz", "gurttaschen", "granattaschen", "munitionsrucksack", "knieschoner"],
+  },
+  praezision: {
+    de: ["helm", "nachtsicht", "traeger", "magazintaschen", "messgeraet", "steuergeraet", "funkgeraet", "knieschoner"],
+    ru: ["helm", "nachtsicht", "traeger", "magazintaschen", "messgeraet", "steuergeraet", "funkgeraet", "knieschoner"],
+  },
+  pionier: {
+    de: ["helm", "brille", "traeger", "seitenplatten", "nackenschutz", "oberarmschutz", "magazintaschen", "werkzeugrolle", "umhaengetasche", "drahtrolle", "knieschoner"],
+    ru: ["helm", "brille", "traeger", "seitenplatten", "nackenschutz", "oberarmschutz", "magazintaschen", "werkzeugrolle", "umhaengetasche", "drahtrolle", "knieschoner"],
+  },
+  sanitaeter: {
+    de: ["helm", "brille", "traeger", "seitenplatten", "sanitaetstaschen", "sanitaetsrucksack", "knieschoner"],
+    ru: ["helm", "brille", "traeger", "seitenplatten", "nackenschutz", "sanitaetstaschen", "sanitaetsrucksack", "knieschoner"],
+  },
+  fuehrer: {
+    de: ["helm", "nachtsicht", "traeger", "seitenplatten", "magazintaschen", "kartentasche", "funkgeraet", "handapparat", "knieschoner"],
+    ru: ["helm", "nachtsicht", "traeger", "seitenplatten", "nackenschutz", "magazintaschen", "kartentasche", "funkgeraet", "handapparat", "knieschoner"],
+  },
+  panzer: {
+    de: ["sprechhaube", "weste", "holster"],
+    ru: ["sprechhaube", "weste", "holster"],
+  },
+}
+
+/// die Fläche, auf der alles sitzt: die Weste des Soldaten von heute; darunter der Träger
+let HUELLE = T.flaeche(S.WESTE)
+let _K = {
+  de: [{y: 1.03, rx: 0.177, rz: 0.132, eck: 0.3}, {y: 1.065, rx: 0.176, rz: 0.135, eck: 0.42}, {y: 1.14, rx: 0.173, rz: 0.138, eck: 0.5}, {y: 1.24, rx: 0.168, rz: 0.143, z: 0.004, eck: 0.55},
+       {y: 1.32, rx: 0.158, rz: 0.141, z: 0.004, eck: 0.55}, {y: 1.385, rx: 0.14, rz: 0.128, eck: 0.5}, {y: 1.418, rx: 0.112, rz: 0.106, eck: 0.4}],
+  ru: [{y: 1.015, rx: 0.182, rz: 0.136, eck: 0.3}, {y: 1.05, rx: 0.182, rz: 0.14, eck: 0.42}, {y: 1.14, rx: 0.18, rz: 0.144, eck: 0.5}, {y: 1.24, rx: 0.176, rz: 0.148, z: 0.004, eck: 0.55},
+       {y: 1.32, rx: 0.167, rz: 0.146, z: 0.004, eck: 0.55}, {y: 1.395, rx: 0.15, rz: 0.133, eck: 0.5}, {y: 1.43, rx: 0.12, rz: 0.108, eck: 0.4}],
+}
+let _KF = {}
+fn _koerper(nation) {
+  if _KF.get(nation, nil) == nil { _KF[nation] = T.flaeche(_K[nation]) }
+  return _KF[nation]
+}
+/// die Umrisse der Platten in ihren Taschen, vorn und hinten
+let _PLATTE = {
+  de: [{y: 1.06, x0: -0.112, x1: 0.112}, {y: 1.085, x0: -0.125, x1: 0.125}, {y: 1.27, x0: -0.125, x1: 0.125}, {y: 1.335, x0: -0.103, x1: 0.103}, {y: 1.392, x0: -0.068, x1: 0.068}],
+  ru: [{y: 1.045, x0: -0.128, x1: 0.128}, {y: 1.07, x0: -0.138, x1: 0.138}, {y: 1.3, x0: -0.138, x1: 0.138}, {y: 1.365, x0: -0.124, x1: 0.124}, {y: 1.402, x0: -0.09, x1: 0.09}],
+}
+
+/// der Plattenträger: der Körper mit dem Kummerbund, vorn und hinten die Platten in ihren Taschen, Reihen von Schlaufen, Schulterriemen mit
+/// Schnallen, hinten der Bergegriff
+fn traeger(g, nation) {
+  let k = _koerper(nation)
+  g.rumpf = T.teil(g, "traeger", "weste", k.k.mesh(1), "rumpf", "koerper")
+  let s = T.satz()
+  let p = _PLATTE[nation]
+  for e in ["v", "h"] {
+    T.rein(s, "weste", T.blatt(HUELLE, e, p, -0.0035, 0.026, 5, 1))
+    T.rein(s, "naht", T.saum(HUELLE, e, p, -0.0075, 0.0026))
+  }
+  let fest = T.satz()
+  if nation == "de" {
+    T.schlaufen(s, HUELLE, "v", [1.208, 1.245, 1.282], -0.1, 0.1, 0.0)
+    T.schlaufen(s, HUELLE, "h", [1.09, 1.135, 1.18, 1.225, 1.27], -0.1, 0.1, 0.0)
+    // der Kummerbund: ein Band an jeder Seite, zwei Reihen Schlaufen, vorn zwei Steckschnallen
+    for e in ["l", "r"] {
+      T.rein(s, "weste", T.blatt(k, e, [{y: 1.04, x0: -0.088, x1: 0.088}, {y: 1.1, x0: -0.09, x1: 0.09}, {y: 1.158, x0: -0.088, x1: 0.088}], 0.006, 0.01, 5, 1))
+      T.schlaufen(s, k, e, [1.065, 1.1, 1.135], -0.08, 0.08, 0.0065)
+    }
+    for x in [0.142, -0.142] { for y in [1.075, 1.13] {
+      let q = T.satz()
+      T.rein(q, "gurt", T.kl(0.05, 0.02, 0.006, 0).move(0, 0, 0.001))
+      T.schnalle(q, 0.024, 0.026, 0.002)
+      T.auf(k, "v", x, y, q, 0.0005, {}, fest)
+    } }
+  } else {
+    // die Schlaufen durchgehend, breiter; der Zug zum Schnellabwurf vorn oben; die Seiten ganz geschlossen, zwei Gurte rundum
+    T.schlaufen(s, HUELLE, "v", [1.21, 1.252, 1.294], -0.118, 0.118, 0.0)
+    T.schlaufen(s, HUELLE, "h", [1.075, 1.12, 1.165, 1.21, 1.255, 1.3], -0.118, 0.118, 0.0)
+    for y in [1.065, 1.155] { for e in ["l", "r"] {
+      T.rein(s, "gurt", T.streifen(k, e, y, -0.105, 0.105, 0.03, 0.004, 0.007, 6))
+      let q = T.satz()
+      T.schnalle(q, 0.03, 0.034, 0.0)
+      T.auf(k, e, 0.045, y, q, -0.003, {}, fest)
+    } }
+    let z = T.satz()
+    T.rein(z, "rot", T.kl(0.016, 0.03, 0.005, 0.0015).move(0, 0, 0.0025))
+    T.rein(z, "gurt", T.kl(0.02, 0.014, 0.006, 0.0015).move(0, 0.02, 0.003))
+    T.auf(HUELLE, "v", 0.052, 1.342, z, 0.0045, {}, s)
+  }
+  T.teile(g, "traeger", s, "rumpfblatt")
+  T.teile(g, "traeger", fest, "fest spine_01", "seite")
+  // die Schulterriemen, rechts dünner (dort liegen Schaft und Rohr auf), dazu Nähte, Schnallen und der Griff
+  for e in [1, -1] {
+    let q = T.schulterriemen(k, e > 0 ? 0.007 : 0.004, 0.009)
+    let sd = e > 0 ? "l" : "r"
+    T.teil(g, "traeger", "weste", e > 0 ? q.riemen : q.riemen.mirror("x"), "brust", "riemen_${sd}")
+    T.teil(g, "traeger", "naht", e > 0 ? q.naht : q.naht.mirror("x"), "brust", "riemen_${sd}")
+  }
+  let r = T.satz()
+  for x in [0.1, -0.1] {
+    let q = T.satz()
+    T.rein(q, "gurt", T.kl(0.028, 0.05, 0.004, 0).move(0, 0, 0.002))
+    T.schnalle(q, 0.036, 0.022, 0.002, 0.006)
+    T.auf(HUELLE, "h", x, 1.33, q, 0.009, {}, r)
+    // (vorn links: rechts liegt der Schaft)
+    if x > 0 { T.auf(HUELLE, "v", x, 1.33, q, 0.009, {}, r) }
+  }
+  T.rein(r, "gurt", T.gurt([[-0.045, 1.372, -0.134], [-0.032, 1.41, -0.139], [0.032, 1.41, -0.139], [0.045, 1.372, -0.134]], 0.02, 0.005))
+  T.teile(g, "traeger", r, "brust", "oben")
+}
+
+/// Seitenplatten in Taschen auf dem Kummerbund
+fn seitenplatten(g, nation) {
+  let k = _koerper(nation)
+  let vor = nation == "de" ? 0.02 : 0.017
+  for e in ["l", "r"] {
+    let s = T.satz()
+    let p = [{y: 1.035, x0: -0.056, x1: 0.056}, {y: 1.05, x0: -0.066, x1: 0.066}, {y: 1.165, x0: -0.066, x1: 0.066}, {y: 1.185, x0: -0.052, x1: 0.052}]
+    T.rein(s, nation == "de" ? "tasche" : "weste", T.blatt(k, e, p, vor, 0.016, 4, 1))
+    T.rein(s, "naht", T.saum(k, e, p, vor - 0.004, 0.0022))
+    T.schlaufen(s, k, e, nation == "de" ? [1.075, 1.12, 1.16] : [1.1], -0.055, 0.055, vor + 0.003)
+    T.teile(g, "seitenplatten", s, T.anker(g, "seitenplatten", nation == "de" ? "tasche" : "weste", k, e, 0, 1.11, "anker_" + e), e)
+  }
+}
+
+/// der Nackenschutz: ein steifer Kragen um Nacken und Seiten des Halses, vorn offen
+fn nackenschutz(g, nation) {
+  let auf = nation == "de" ? 78 : 60
+  let reihe = fn(y, r, z) { return [[r * 1.04 * math.sin_deg(w), y - 0.003 * math.cos_deg(w), z + r * math.cos_deg(w)] for w in list.linspace(auf, 360 - auf, 10)] }
+  let k = cage.loft([reihe(1.434, 0.11, -0.011), reihe(1.453, 0.1035, -0.01), reihe(1.471, 0.1, -0.009)], false, "none", "none").solidify(0.012, 0.5)
+  T.teil(g, "nackenschutz", "weste", k.mesh(1), "brust")
+  T.teil(g, "nackenschutz", "naht", geom.sweep(profile.circle(0.0024, 5), reihe(1.4705, 0.0945, -0.009), false, 60), "brust")
+}
+
+/// der Schutz der Oberarme: eine Schale außen von der Schulter bis über die Mitte, eine Lamelle darunter, zwei Riemen
+fn oberarmschutz(g, nation) {
+  let s = T.satz()
+  let r = fn(a) { return fn(t) { return [a - 0.004 * t, a + 0.0035 - 0.004 * t] } }
+  // (ein wenig nach vorn gedreht und schmal: im Anschlag liegt die Rückseite des Arms an der Brust)
+  let aussen = U.ARM_A + vec(0, 0, 0.18)
+  T.rein(s, "weste", T.schale(U.arm(0.04), U.arm(0.44), aussen, -58, 58, r(0.069), 0.008, 6, 3, 0.22).mesh(1))
+  T.rein(s, "weste", T.schale(U.arm(0.34), U.arm(0.66), aussen, -56, 56, r(0.0655), 0.008, 6, 2, 0.12).mesh(0))
+  T.rein(s, "naht", T.schale(U.arm(0.405), U.arm(0.425), aussen, -52, 52, r(0.0745), 0.004, 6, 1).mesh(0))
+  T.rein(s, "gurt", T.ring_um(U.arm(0.53), U.ARM_U, [0.0655, 0.0695], 0.02, 0.005))
+  let q = T.satz()
+  T.schnalle(q, 0.022, 0.026)
+  T.legen(q, [["rotate_y", 90], ["rotate_z", 0], ["move", 0.0695, 0, 0]], s)
+  let fertig = T.satz()
+  for k in s.keys() { for i in 0..len(s[k]) { T.rein(fertig, k, k == "schnalle" ? s[k][i].rotate_z(32).move(U.arm(0.53)) : s[k][i]) } }
+  for e in [1, -1] {
+    let sd = e > 0 ? "l" : "r"
+    for k in fertig.keys() {
+      let m = geom.merge(fertig[k])
+      T.teil(g, "oberarmschutz", k, e > 0 ? m : m.mirror("x"), "fest upperarm_${sd}", sd)
+    }
+  }
+}
+
+/// die Magazintaschen vorn: DE offen, je zwei Magazine mit Zuglasche unter einem Gummizug; RU vier mit Klappe.  zahl: wie viele Taschen
+/// (der Beobachter hat rechts zwei, links sitzt sein Messgerät)
+fn magazintaschen(g, nation, zahl = 0) {
+  let s = T.satz()
+  if nation == "de" {
+    for i in 0..(zahl > 0 ? zahl : 3) {
+      let t = T.satz()
+      T.rein(t, "tasche", T.umriss([[-0.032, -0.05], [0.032, -0.05], [0.0345, 0.036], [-0.0345, 0.036]], 0.034, 0.006))
+      T.rein(t, "gurt", T.kl(0.07, 0.02, 0.0355, 0.004).move(0, 0.022, 0.0175))
+      T.rein(t, "naht", T.kl(0.0655, 0.003, 0.0335, 0).move(0, -0.037, 0.0172))
+      T.rein(t, "gurt", T.kl(0.018, 0.074, 0.003, 0).move(0, -0.012, 0.0355))
+      for z in [0.0095, 0.0245] {
+        T.rein(t, "polster", T.kl(0.052, 0.05, 0.0125, 0.003).move(0.001, 0.034, z))
+        T.rein(t, "schnalle", T.kl(0.046, 0.004, 0.0135, 0.001).move(0.001, 0.0535, z))
+      }
+      T.rein(t, "gurt", T.gurt([[0, 0.02, 0.0385], [0, 0.05, 0.037], [0, 0.062, 0.017], [0, 0.05, 0.0]], 0.012, 0.0025))
+      T.auf(HUELLE, "v", (zahl > 0 ? -0.1 : -0.078) + (zahl > 0 ? 0.073 : 0.078) * i, 1.121, t, 0.008, {}, s)
+    }
+  } else {
+    let xs = zahl > 0 ? [-0.114, -0.04] : [-0.1125, -0.0375, 0.0375, 0.1125]
+    for x in xs { T.auf(HUELLE, "v", x, 1.125, T.tasche(0.067, 0.112, 0.038, {klappe: 0.42, fuss: 0.9}), 0.008, {}, s) }
+  }
+  T.teile(g, "magazintaschen", s, T.anker(g, "magazintaschen", "tasche", HUELLE, "v", 0, 1.155))
+}
+
+/// die flache Tasche oben auf der Platte: Reißverschluss, Klett, zwei Stifte
+fn brusttasche(g, nation) {
+  let s = T.satz()
+  let t = T.satz()
+  T.rein(t, "tasche", T.umriss([[-0.08, -0.029], [0.08, -0.029], [0.084, 0.034], [-0.084, 0.034]], 0.022, 0.006))
+  T.rein(t, "schnalle", T.kl(0.148, 0.005, 0.004, 0.001).move(0, 0.018, 0.0225))
+  T.rein(t, "schnalle", T.kl(0.006, 0.016, 0.004, 0.001).move(-0.066, 0.009, 0.0245))
+  T.rein(t, "gurt", T.kl(0.1, 0.026, 0.003, 0).move(0.012, -0.006, 0.0228))
+  for x in [0.058, 0.0648] { T.rein(t, "polster", geom.cylinder(0.0036, 0.045, 8).move(x, 0.004, 0.007)) }
+  T.auf(HUELLE, "v", nation == "de" ? 0.0 : 0.012, 1.239, t, 0.0025, {}, s)
+  T.teile(g, "brusttasche", s, T.anker(g, "brusttasche", "tasche", HUELLE, "v", 0, 1.205))
+}
+
+/// die Gurttaschen des MG: vorn zwei breite Kästen mit Deckel, aus dem einen schaut das Ende eines Gurts; hinten am Koppel zwei kleinere
+fn gurttaschen(g, nation) {
+  let s = T.satz()
+  for x in [0.062, -0.062] {
+    let t = T.tasche(0.114, 0.108, 0.04, {klappe: 0.37, riemen: 2, fuss: 0.97})
+    if x > 0 {
+      for i in 0..4 {
+        let y = 0.012 - 0.0125 * i
+        T.rein(t, "messing", geom.lathe([[0, 0], [0.0048, 0], [0.0048, 0.034], [0.0024, 0.041], [0, 0.041]], 8).rotate_z(90).move(0.0205, y, 0.0455))
+        T.rein(t, "schnalle", T.kl(0.006, 0.0125, 0.0035, 0).move(0.004, y - 0.001, 0.0485))
+      }
+    }
+    T.auf(HUELLE, "v", x, 1.128, t, 0.008, {}, s)
+  }
+  T.teile(g, "gurttaschen", s, T.anker(g, "gurttaschen", "tasche", HUELLE, "v", 0.03, 1.155))
+  // (DE: dort liegt die Matte des Rucksacks)
+  if nation == "de" { return }
+  let h = T.satz()
+  for x in [0.118, -0.118] { T.auf(_koerper(nation), "h", x, 1.005, T.tasche(0.092, 0.088, 0.042, {klappe: 0.4}), -0.006, {neig: 0.7}, h) }
+  T.teile(g, "gurttaschen", h, "fest pelvis", "hinten")
+}
+
+/// die Taschen für Granaten der Werfer: eine Reihe Schlaufen über den Magazinen, die Köpfe schauen heraus
+fn granattaschen(g, nation) {
+  let s = T.satz()
+  for i in 0..5 {
+    let t = T.satz()
+    T.rein(t, "tasche", geom.lathe([[0, -0.028], [0.016, -0.028], [0.0185, -0.024], [0.0185, 0.012], [0, 0.012]], 12))
+    T.rein(t, "lack", geom.lathe([[0, 0.01], [0.0165, 0.01], [0.0165, 0.018], [0.013, 0.027], [0.0065, 0.033], [0, 0.034]], 12))
+    T.rein(t, "messing", geom.lathe([[0, 0.0325], [0.0045, 0.0325], [0.003, 0.0365], [0, 0.037]], 8))
+    T.rein(t, "gurt", T.kl(0.01, 0.045, 0.003, 0).move(0, 0.0, 0.0185))
+    T.auf(HUELLE, "v", -0.088 + 0.044 * i, 1.243, t, -0.0085, {}, s)
+  }
+  T.teile(g, "granattaschen", s, T.anker(g, "granattaschen", "tasche", HUELLE, "v", 0, 1.205))
+}
+
+/// die Taschen des Sanitäters vorn: breit, mit Zug und dem weißen Feld mit grünem Kreuz; daneben eine Schere, Abbinder am Kummerbund
+fn sanitaetstaschen(g, nation) {
+  let s = T.satz()
+  let t = T.tasche(0.118, 0.112, 0.036, {klappe: 0.0, riemen: 0, fuss: 0.98})
+  T.rein(t, "schnalle", T.schnur([[-0.052, -0.03, 0.0365], [-0.052, 0.046, 0.0365], [0.052, 0.046, 0.0365], [0.052, -0.03, 0.0365]], 0.0022, 5))
+  T.rein(t, "rot", T.kl(0.006, 0.02, 0.004, 0.001).move(0.052, -0.036, 0.038))
+  GE.zeichen(t, 0.062, 0.036)
+  T.auf(HUELLE, "v", 0.06, 1.13, t, 0.007, {}, s)
+  for x in [-0.098, -0.03] { T.auf(HUELLE, "v", x, 1.13, T.tasche(0.062, 0.112, 0.035, {klappe: 0.42, fuss: 0.92}), 0.008, {}, s) }
+  // die Schere in ihrer Schlaufe
+  let c = T.satz()
+  T.rein(c, "tasche", T.kl(0.024, 0.05, 0.01, 0.003).move(0, 0, 0.005))
+  T.rein(c, "metall", T.kl(0.008, 0.05, 0.003, 0.001).move(0, 0.012, 0.0075))
+  for x in [0.0095, -0.0095] { T.rein(c, "rot", geom.torus(0.0085, 0.0026, 12, 6).rotate_x(90).move(x, 0.045, 0.0075)) }
+  T.teile(g, "sanitaetstaschen", s, T.anker(g, "sanitaetstaschen", "tasche", HUELLE, "v", 0, 1.155))
+  T.teile(g, "sanitaetstaschen", T.auf(HUELLE, "v", 0.085, 1.235, c, 0.003, {roll: 8}), T.anker(g, "sanitaetstaschen", "tasche", HUELLE, "v", 0.085, 1.205, "anker2"), "schere")
+}
+
+/// die leichte Weste der Panzerbesatzung: dünn, mit Reißverschluss vorn, zwei kleinen Taschen, dem Kästchen der Bordsprechanlage
+fn weste(g, nation) {
+  let ringe = [{y: 1.02, rx: 0.176, rz: 0.129, eck: 0.2}, {y: 1.08, rx: 0.172, rz: 0.13, eck: 0.3}, {y: 1.16, rx: 0.172, rz: 0.134, z: 0.002, eck: 0.35}, {y: 1.26, rx: 0.17, rz: 0.14, z: 0.004, eck: 0.42},
+               {y: 1.33, rx: 0.16, rz: 0.136, z: 0.003, eck: 0.42}, {y: 1.39, rx: 0.142, rz: 0.124, eck: 0.4}, {y: 1.42, rx: 0.114, rz: 0.105, eck: 0.3}]
+  let f = T.flaeche(ringe)
+  g.rumpf = T.teil(g, "weste", "weste", f.k.mesh(1), "rumpf", "koerper")
+  let s = T.satz()
+  for e in ["v", "h"] {
+    let p = [{y: 1.05, x0: -0.115, x1: 0.115}, {y: 1.09, x0: -0.128, x1: 0.128}, {y: 1.3, x0: -0.122, x1: 0.122}, {y: 1.385, x0: -0.085, x1: 0.085}]
+    T.rein(s, "weste", T.blatt(f, e, p, 0.006, 0.012, 5, 1))
+    T.rein(s, "naht", T.saum(f, e, p, 0.003, 0.0022))
+  }
+  T.rein(s, "metall", T.blatt(f, "v", [{y: 1.055, x0: -0.003, x1: 0.003}, {y: 1.15, x0: -0.003, x1: 0.003}, {y: 1.26, x0: -0.003, x1: 0.003}, {y: 1.375, x0: -0.003, x1: 0.003}], 0.0085, 0.005, 1))
+  for y in [1.07, 1.12] { T.rein(s, "gurt", T.band(f, y, 0.024, 0.0045, 0.006)) }
+  T.schlaufen(s, f, "h", [1.18, 1.225, 1.27], -0.09, 0.09, 0.009)
+  // das Kästchen der Sprechanlage auf der linken Brust, sein Kabel zur Schulter
+  let c = T.satz()
+  T.rein(c, "schnalle", T.kl(0.042, 0.056, 0.02, 0.004).move(0, 0, 0.01))
+  T.rein(c, "polster", geom.cylinder(0.011, 0.005, 12).rotate_x(90).move(0, -0.008, 0.0195))
+  T.rein(c, "metall", T.kl(0.022, 0.006, 0.003, 0.001).move(0, 0.016, 0.0205))
+  T.auf(f, "v", 0.072, 1.235, c, -0.002, {}, s)
+  T.teile(g, "weste", s, "rumpfblatt")
+  let ta = T.satz()
+  for x in [0.066, -0.066] { T.auf(f, "v", x, 1.115, T.tasche(0.075, 0.085, 0.026, {klappe: 0.42}), -0.003, {}, ta) }
+  T.teile(g, "weste", ta, T.anker(g, "weste", "tasche", f, "v", 0, 1.125), "vorn")
+  for e in [1, -1] {
+    let q = T.schulterriemen(f, e > 0 ? 0.006 : 0.004, 0.009)
+    let sd = e > 0 ? "l" : "r"
+    T.teil(g, "weste", "weste", e > 0 ? q.riemen : q.riemen.mirror("x"), "brust", "riemen_${sd}")
+    T.teil(g, "weste", "naht", e > 0 ? q.naht : q.naht.mirror("x"), "brust", "riemen_${sd}")
+  }
+  T.teil(g, "weste", "schnalle", T.schnur([[0.074, 1.256, 0.156], [0.082, 1.31, 0.152], [0.088, 1.36, 0.145], [0.095, 1.42, 0.112], [0.096, 1.455, 0.088]], 0.0032, 6), "brust", "kabel")
+}
+
+/// das Holster am rechten Oberschenkel: die Platte mit zwei Riemen, die Tasche mit der Pistole, der Riemen zum Koppel
+fn holster(g, nation) {
+  let s = T.satz()
+  let a = vec(-0.0985, 0.86, 0.006)
+  let b = vec(-0.1, 0.69, 0.01)
+  T.rein(s, "polster", T.schale(a, b, [-1, 0, 0.12], -38, 38, fn(t) { return [0.0895 - 0.008 * t, 0.104 - 0.012 * t] }, 0.007, 4, 2, 0.2).mesh(1))
+  T.rein(s, "gurt", T.ring_um([-0.099, 0.795, 0.0075], [0, 1, 0], [0.0895, 0.1045], 0.028, 0.006))
+  T.rein(s, "gurt", T.ring_um([-0.0998, 0.722, 0.009], [0, 1, 0], [0.0815, 0.0945], 0.028, 0.006))
+  let h = T.satz()
+  let st = nation == "de" ? "tasche" : "polster"
+  T.rein(h, st, T.umriss([[-0.016, -0.075], [0.022, -0.075], [0.031, 0.03], [0.018, 0.045], [-0.022, 0.045]], 0.03, 0.006))
+  T.rein(h, "gurt", T.kl(0.052, 0.016, 0.0325, 0.003).move(0.004, 0.02, 0.0155))
+  // die Pistole: der Griff schräg nach hinten, das Ende des Schlittens
+  T.rein(h, "schnalle", T.umriss([[-0.02, 0.036], [0.016, 0.036], [0.018, 0.056], [-0.02, 0.056]], 0.02, 0.002).move(0, 0, 0.005))
+  T.rein(h, "polster", T.umriss([[-0.018, 0.035], [-0.044, 0.05], [-0.062, 0.018], [-0.034, 0.005], [-0.018, 0.012]], 0.022, 0.003).move(0, 0, 0.004))
+  T.legen(h, [["mirror", "x"], ["rotate_y", -90], ["rotate_x", -4], ["move", -0.198, 0.79, 0.022]], s)
+  // (so tief, dass sitzend der obere Riemen unter dem Koppel bleibt)
+  T.teile(g, "holster", T.legen(s, [["move", 0, -0.022, 0]]), "fest thigh_r")
+  // (der Riemen zum Koppel: oben am Becken, unten am Bein)
+  T.teil(g, "holster", "gurt", T.gurt([[-0.1845, 0.967, 0.02], [-0.1905, 0.94, 0.02], [-0.1935, 0.915, 0.02], [-0.196, 0.885, 0.02], [-0.197, 0.85, 0.02], [-0.196, 0.82, 0.02]], 0.028, 0.005), "zwischen pelvis thigh_r", "riemen")
+}
+
+/// die Knieschoner: DE eine Kappe mit Rippen auf einem Polster; RU rund und glatter.  Kappe und Polster gehen mit dem Unterschenkel
+fn knieschoner(g, nation) {
+  let s = T.satz()
+  let a = [0.101, 0.625, 0.013]
+  let b = [0.102, 0.445, 0.012]
+  T.rein(s, "tasche", T.schale(a, b, [0, 0, 1], -58, 58, fn(t) { return [0.0745 - 0.003 * t, 0.067 - 0.004 * t] }, 0.009, 5, 3, 0.25).mesh(1))
+  if nation == "de" {
+    T.rein(s, "polster", T.schale([0.101, 0.605, 0.013], [0.102, 0.468, 0.012], [0, 0, 1], -44, 44, fn(t) { return [0.0805 + 0.004 * math.sin_deg(180 * t), 0.0715] }, 0.009, 5, 3, 0.3).mesh(1))
+    for y in [0.515, 0.54, 0.565] { T.rein(s, "schnalle", T.schale([0.1015, y + 0.004, 0.0126], [0.1015, y - 0.004, 0.0126], [0, 0, 1], -24, 24, fn(t) { return [0.0915, 0.0795] }, 0.0035, 5, 1).mesh(0)) }
+  } else {
+    T.rein(s, "polster", T.schale([0.101, 0.6, 0.013], [0.102, 0.475, 0.012], [0, 0, 1], -40, 40, fn(t) { return [0.08 + 0.007 * math.sin_deg(180 * t), 0.0705] }, 0.01, 5, 4, 0.75).mesh(1))
+    T.rein(s, "schnalle", T.schale([0.1015, 0.5615, 0.0126], [0.1015, 0.515, 0.0126], [0, 0, 1], -17, 17, fn(t) { return [0.0925, 0.0795] }, 0.0045, 4, 2, 0.5).mesh(1))
+  }
+  // (die Riemen durch die Kniekehle: oben am Oberschenkel, unten an der Wade)
+  T.rein(s, "gurt", T.ring_um([0.1015, 0.588, 0.0135], [0, 1, 0], [0.0715, 0.0797], 0.022, 0.005))
+  T.rein(s, "gurt", T.ring_um([0.1022, 0.466, 0.0125], [0, 1, 0], [0.0655, 0.0745], 0.022, 0.005))
+  T.paar(g, "knieschoner", s, "bein")
+}
+
+// ================================================================== der ganze Soldat
+
+/// je Stück seine Funktion
+let STUECKE = {
+  helm: HE.helm, nachtsicht: HE.nachtsicht, brille: HE.brille, sprechhaube: HE.sprechhaube,
+  traeger: traeger, seitenplatten: seitenplatten, nackenschutz: nackenschutz, oberarmschutz: oberarmschutz, magazintaschen: magazintaschen, brusttasche: brusttasche,
+  gurttaschen: gurttaschen, granattaschen: granattaschen, sanitaetstaschen: sanitaetstaschen, weste: weste, holster: holster, knieschoner: knieschoner,
+  trinkbeutel: GE.trinkbeutel, rucksack: GE.rucksack, munitionsrucksack: GE.munitionsrucksack, rohrtasche: GE.rohrtasche, sanitaetsrucksack: GE.sanitaetsrucksack, messgeraet: GE.messgeraet,
+  steuergeraet: GE.steuergeraet, funkgeraet: GE.funkgeraet, handapparat: GE.handapparat, kartentasche: GE.kartentasche, werkzeugrolle: GE.werkzeugrolle, umhaengetasche: GE.umhaengetasche, drahtrolle: GE.drahtrolle,
+}
+
+/// der Soldat: {m, d, teile, rumpf} wie S.bauen().  stuecke: statt derer der Rolle (zum Ansehen)
+fn bauen(nation, rolle, gesicht = 0, stuecke = nil) {
+  assert(NATIONEN.contains(nation), "soldat: die Nation \"${nation}\" gibt es nicht (${NATIONEN})")
+  assert(ROLLEN.has(rolle), "soldat: die Rolle \"${rolle}\" gibt es nicht (${ROLLEN.keys()})")
+  let liste = stuecke == nil ? ROLLEN[rolle][nation] : stuecke
+  let g = M.neu(S.MASSE, 0)
+  F.kopf(g, gesicht)
+  U.handschuhe(g)
+  U.kleid(g, rolle == "panzer" ? "overall" : "tarn")
+  U.stiefel(g, nation == "de" ? 0.252 : 0.262, nation == "de")
+  for n in liste {
+    assert(STUECKE.has(n), "soldat: das Stück \"${n}\" gibt es nicht")
+    if n == "magazintaschen" && liste.contains("messgeraet") { magazintaschen(g, nation, 2) } else { STUECKE[n](g, nation) }
+  }
+  g.nation = nation
+  g.gesicht = gesicht
+  g.stuecke = len(liste)
+  return g
+}
+fn stoffe(g) {
+  U.stoffe(g.nation, g)
+  F.stoffe(g.gesicht)
+}
+
+/// die Gewichte: die Arten der Leute, dazu "fest KNOCHEN" (starr an einem) und "anker TEIL" (als Ganzes mit diesem Körnchen: soldat_werkzeug.jfs)
+/// und "zwischen KNOCHEN KNOCHEN" (nach der Wärme dieser beiden)
+fn binden(sk, g) {
+  let rest = []
+  let fest = {}
+  let an = []
+  for t in g.teile {
+    if t.art.starts_with("zwischen ") {
+      let k = t.art.split(" ")
+      model.skin(sk, [t.name], {rules: [{min: [-9, -9, -9], max: [9, 9, 9], only: [k[1], k[2]]}]})
+      continue
+    }
+    if t.art.starts_with("fest ") {
+      let k = t.art.replace("fest ", "")
+      if fest.get(k, nil) == nil { fest[k] = [t.name] } else { fest[k].push(t.name) }
+    } else if t.art.starts_with("anker ") {
+      an.push(t)
+    } else { rest.push(t) }
+  }
+  M.binden(sk, {m: g.m, d: g.d, teile: rest, rumpf: g.rumpf, rock: nil})
+  for k in fest.keys() { model.skin(sk, fest[k], {bone: k}) }
+  for t in an { model.skin(sk, [t.name], {from: [t.art.replace("anker ", "")]}) }
+}
+
+/// was am Soldaten ineinander stecken darf.  Enger als am Soldaten von heute: Gepäck und Taschen stecken nur in dem, woran sie hängen; was in
+/// einer Pose in Beinen, Armen, Händen, Kopf oder Helm steckte, ist ein Befund
+fn passung() {
+  let kopf = ["s0 haut kopf", "s0 haut nase", "s0 haut ohr_*", "s0 haut lid_*", "s0 haar *", "s0 auge *", "s0 iris *", "s0 lippe *", "s0 haut hals"]
+  let auf_kopf = ["aus_helm *", "aus_nachtsicht *", "aus_brille *", "aus_sprechhaube *"]
+  model.allow(kopf + auf_kopf, kopf + auf_kopf)
+  let kleid = ["s0 tarn *", "s0 overall *", "s0 naht *", "s0 gurt *", "s0 schnalle *", "s0 metall *", "s0 haut hals", "s0 stiefel *", "s0 sohle *", "s0 handschuh *"]
+  model.allow(kleid, kleid)
+  model.allow("s0 haar *", ["s0 tarn *", "s0 overall *", "s0 haut hals"])
+  // Stück für Stück: seine eigenen Teile
+  for n in STUECKE.keys() { model.allow("aus_${n} *", "aus_${n} *") }
+  // die Weste und was an ihr hängt, über der Bluse; der Helm am Kragen, wo der Kopf im Nacken liegt (wie am Soldaten von heute)
+  let rumpf = ["s0 * bluse", "s0 * bund", "s0 * kragen", "s0 * koppel", "s0 * koppelschloss", "s0 * schlaufen", "s0 * leiste", "s0 * reissverschluss", "s0 * schlaufe", "s0 haut hals"]
+  let traeger = ["aus_traeger *", "aus_seitenplatten *", "aus_nackenschutz *", "aus_weste *"]
+  let arm = ["s0 * aermel_*", "s0 * aermeltasche_*", "s0 * aermelklappe_*", "s0 * ellbogen_*", "s0 * buendchen_*", "s0 * riegel_*"]
+  model.allow(traeger, traeger + rumpf + arm)
+  let taschen = ["aus_magazintaschen *", "aus_brusttasche *", "aus_gurttaschen *", "aus_granattaschen *", "aus_sanitaetstaschen *", "aus_messgeraet *", "aus_steuergeraet *", "aus_kartentasche *", "aus_handapparat *", "aus_trinkbeutel *",
+                 "aus_rucksack *", "aus_munitionsrucksack *", "aus_rohrtasche *", "aus_sanitaetsrucksack *", "aus_funkgeraet *", "aus_werkzeugrolle *", "aus_umhaengetasche *", "aus_drahtrolle *"]
+  model.allow(taschen, ["aus_traeger *", "aus_seitenplatten *"], 0.045)
+  // (die Posen der Waffen legen die Ärmel an die Brust, so tief wie am Soldaten von heute in dessen Taschen: der Stoff gibt nach; kniend
+  // liegt der Oberschenkel an ihrem Boden)
+  let vorn = ["aus_magazintaschen *", "aus_brusttasche *", "aus_gurttaschen *", "aus_granattaschen *", "aus_sanitaetstaschen *", "aus_messgeraet *", "aus_steuergeraet *", "aus_kartentasche *", "aus_handapparat *",
+              "aus_trinkbeutel * schlauch", "aus_trinkbeutel * mund", "aus_umhaengetasche gurt riemen"]
+  model.allow(vorn, arm, 0.05)
+  model.allow(vorn, "s0 * bein_*", 0.014)
+  // (gebeugt drückt der Boden einer Tasche in die Bluse, eine am Koppel liegt an ihr)
+  model.allow(["aus_magazintaschen *", "aus_gurttaschen *", "aus_sanitaetstaschen *", "aus_messgeraet *"], ["s0 * bluse", "s0 * bund", "s0 * koppel", "s0 * schlaufen"], 0.025)
+  // (der Riemen der Umhängetasche liegt auf Schulter und Träger, die Drahtrolle auf ihm)
+  model.allow("aus_umhaengetasche gurt riemen", ["s0 * bluse", "s0 * aermel_l", "aus_drahtrolle *", "aus_nackenschutz *"], 0.006)
+  // (hebt er das Bein zur Seite, faltet sich der Riemen des Holsters in den Schoß der Bluse)
+  model.allow("aus_holster gurt riemen", ["s0 * bluse", "aus_weste *"], 0.028)
+  // (liegend streift der Helm die Rute der Antenne: sie biegt sich)
+  model.allow("aus_funkgeraet * antenne", "aus_helm *", 0.008)
+  // (der Stecker des Handapparats im Funkgerät; liegend, im Hohlkreuz, schiebt sich das Kabel tiefer hinein)
+  model.allow("aus_handapparat schnalle kabel", "aus_funkgeraet *", 0.022)
+  // die Anker liegen im Träger, niemand sieht sie
+  model.exempt("aus_* anker*", "hidden")
+  model.allow("aus_oberarmschutz *", ["s0 * aermel_*", "s0 * aermeltasche_*", "s0 * aermelklappe_*", "s0 * bluse"])
+  // (hängt der Arm, drückt der Riemen an die Weste)
+  model.allow("aus_oberarmschutz *", traeger, 0.015)
+  // (im Anschlag liegt der ganze Oberarm so tief an der Brust, sein Riemen mit ihm: die Posen der Waffen, am Soldaten von heute ebenso)
+  model.allow(["aus_oberarmschutz gurt *", "aus_oberarmschutz schnalle *"], traeger)
+  model.allow(["aus_oberarmschutz weste *", "aus_oberarmschutz naht *"], traeger, 0.05)
+  model.allow("aus_oberarmschutz *", ["aus_umhaengetasche gurt riemen", "aus_trinkbeutel * schlauch", "aus_handapparat *"], 0.01)
+  // (kniend und sitzend drückt der Oberschenkel unten in den Träger, wie am Soldaten von heute)
+  model.allow(traeger, "s0 * bein_*", 0.05)
+  // (nickt er, liegt das Kinnband auf dem Kragen)
+  model.allow(["aus_helm * riemen_*", "aus_helm * kinn", "aus_sprechhaube * riemen_*", "aus_sprechhaube * kinn"], ["s0 * bluse", "s0 * kragen"], 0.016)
+  model.allow("aus_knieschoner *", ["s0 * bein_*"])
+  // (die Hand auf dem Knie)
+  model.allow("aus_knieschoner *", "s0 handschuh *", 0.005)
+  model.allow("aus_holster *", ["s0 * bein_r", "s0 * beintasche_r", "s0 * bund", "s0 * koppel"])
+}
+fn beweglichkeit(g) {
+  S.beweglichkeit()
+  // (die Ringe um den Rumpf laufen über Bluse, Träger, Kragen und starres Gepäck, die sich gebeugt übereinander schieben: ihr Flächeninhalt und
+  // wo ihr Gewicht wechselt, sagen nichts über den Rumpf.  Er selbst wird ohne Stücke geprüft: --param aus=keine)
+  // (der aufgesetzte Ellbogen und die Tasche falten sich mit dem Ärmel, wo ihn eine Waffe ganz beugt)
+  model.motion_allow(["upperarm_*", "forearm_*"], "self", 0.12)
+  if g.stuecke > 0 {
+    model.motion_allow("spine_*", "collapse")
+    model.motion_allow("spine_*", "joint", 0.06)
+  }
+}
+
+/// was an Schulter, Wange und Kinn nachgibt, wo eine Waffe anliegt: [Teile, wie tief] (soldat.jfs)
+let WEICH = [
+  [["aus_traeger weste*", "aus_traeger naht*", "aus_weste weste*", "aus_weste naht*", "s0 * bluse", "s0 * kragen", "s0 * aermel_r", "s0 * aermeltasche_r", "s0 * aermelklappe_r"], 0.02],
+  // die Bündchen und die Stulpen der Handschuhe an Griff und Handschutz
+  [["s0 * buendchen_*", "s0 * riegel_*", "s0 * stulpe_*"], 0.013],
+  // der Schutz des rechten Oberarms, neben dem der Schaft sitzt
+  [["aus_oberarmschutz * r"], 0.01],
+  // die Muschel eines Visiers (Gummi) an der Schutzbrille
+  [["aus_brille glas"], 0.006],
+  [["aus_helm gurt riemen_r", "aus_helm gurt nackenriemen_r", "aus_sprechhaube gurt riemen_r", "aus_sprechhaube gurt nackenriemen_r"], 0.012],
+  [["s0 haar vollbart", "s0 haar schnurrbart_r"], 0.012],
+]
