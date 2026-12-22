@@ -1,0 +1,27 @@
+// (Munster) Die zwei Wracks des Pickups mit Doppelkabine (zivil_wrack.jfs)
+let ZW = import("zivil_wrack.jfs")
+let M = import("pickup_doppel_masse.jfs")
+let F = import("pickup_doppel_form.jfs")
+let ka = import("pickup_doppel_karosse.jfs")
+let inn = import("pickup_doppel_innen.jfs")
+let fw = import("pickup_doppel_fahrwerk.jfs")
+let ge = import("pickup_doppel_gelenke.jfs")
+
+fn _unten() {
+  let t = []
+  let add = fn(m, mat, name) { t.push({m: m, mat: mat, name: "wanne ${name}"}) }
+  fw.unten(add)
+  inn.motor(add)
+  return t
+}
+fn wrack(zustand) {
+  let H = M.INSASSEN
+  return ZW.wrack(zustand, {M: M, K: F.K, P: F.P, lack: "pickup_doppel", teile: ka.teile, innen: inn.teile, unten: _unten, antenne: ka.antenne, am_wagen: ge.am_wagen, laufrad: fw.laufrad, schwinge: fw.schwinge,
+    tueren: [{name: "tuer vl", s: 1, b: 61.0, a: 48.0, glas: "scherben", fenster: F.FENSTER_V}, {name: "tuer vr", s: -1, b: 0.0, a: 0.0, glas: "risse", fenster: F.FENSTER_V},
+      {name: "tuer hl", s: 1, b: 0.0, a: nil, glas: "risse", fenster: F.FENSTER_H}, {name: "tuer hr", s: -1, b: 0.0, a: 22.0, glas: "heil", fenster: F.FENSTER_H}],
+    andere: [{name: "motorhaube", b: 9.0, a: 33.0, schief: 1.5}, {name: "heckklappe", b: 78.0, a: 96.0}], haube: "motorhaube", felge: 0.234,
+    scheibe: [0.40, 0.52], treffer: [[1, 0.780, -0.560, 0.012, "tuer hl"], [1, 0.910, -0.300, 0.010, "tuer hl"], [1, 1.060, -1.900, 0.012], [1, 0.960, 1.250, 0.012], [-1, 0.840, 0.500, 0.012], [-1, 0.700, 0.180, 0.010], [-1, 1.080, -2.250, 0.011]],
+    beulen: [[[0.72, 0.80, 2.42], 0.42, [-0.050, 0.015, -0.110]], [[-0.92, 1.00, -2.00], 0.40, [0.055, 0.0, 0.0]]],
+    ohne_b: ["wanne arbeitslampe l", "wanne nebellampe"], ohne_a: ["wanne arbeitslampe"], sitze: [[H[0], 0.480], [H[1], 0.480]], bank: [[H[2], 0.42], [H[3], 0.40], [H[4], 0.42]], boden: F.BODEN,
+    haengt: fn(m) { return m.rotate_x(1.0).rotate_z(-2.3).move(0, -0.036, 0) }, gesackt: fn(m) { return m.rotate_x(-0.4).rotate_z(0.5).move(0, -(M.ROLLE_R - 0.234), 0) }})
+}

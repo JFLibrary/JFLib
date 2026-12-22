@@ -1,0 +1,969 @@
+// (Munster) Bausteine der zivilen Wagen (Pickups, Transporter): erst das Werkzeug für ihre Blechhaut, dann die Teile, die alle haben.  Farben:
+// zivil_material.jfs.  Der Bezug wie überall: y oben, vorn +z, +x links.
+//
+// ==== Bleche auf einer Form.  Statt Platten zu stapeln, beschreibt ein Wagen seine Außenhaut als Funktionen, und jedes Blech, jede Scheibe, jede
+// Leiste liegt auf ihr.  Eine Form F ist eine Funktion F(u, v) -> [x, y, z] in Metern, zum Beispiel die linke Flanke F(z, y) = [breite(y, z), y, z], der
+// Bug F(s, y), das Dach F(x, z) = [x, hoehe(x, z), z].  Außen ist, was von der Wagenmitte MITTE wegzeigt (o.mitte: ein anderer Punkt innen).
+//
+//   kurve(tab), gerade(tab)         eine Kurve durch [[t, wert], ...] (t steigend), weich ohne Überschwingen oder in geraden Stücken -> fn(t)
+//   bahn(punkte)                    ein Grundriss [[x, z], ...] nach seiner Länge s: {x: fn(s), z: fn(s), l}; quer(b, s) die Richtung nach rechts davon
+//   feld(F, st, n, d, o)            ein Blech: st = [[u, v0, v1], ...] seine Ränder an jeder Stelle u, n Felder von v0 nach v1, d dick, nach innen
+//   stueck(F, u0, u1, v0, v1, nu, nv, d, o)   dasselbe rechteckig; v0, v1 Zahlen oder Funktionen von u
+//   flaeche(F, ecken, l, nv, d, o)  ein Blech in einem konvexen Vieleck [[u, v], ...]; l: so lang höchstens ein Feld entlang u
+//   rahmen(F, aussen, innen, d, o)  ein Rahmen zwischen zwei Umrissen mit gleich vielen Punkten
+//   leiste(F, weg, b, h, o)         eine Leiste auf der Haut entlang eines Wegs [[u, v], ...]: b breit, h hoch
+//   auf(F, u, v, m, o)              ein Teil, gebaut in der xy-Ebene mit Blick nach +z, an die Stelle (u, v): +z zeigt nach außen, +y nach oben
+//   umriss(ecken, r, n)             ein Vieleck mit runden Ecken; r eine Zahl oder je Ecke eine (gleich viele Ecken und n: gleich viele Punkte)
+//   paar(a, b, l)                   zwei Vielecke gleich geteilt (keine Strecke länger als l), für rahmen
+//   versetzt(ecken, e)              dasselbe Vieleck, jede Seite um e nach innen (eine Zahl oder je Seite eine; Seite i von Ecke i nach i + 1)
+//   schale(P, N, d, o)              darunter liegt das: ein Blech aus einem Gitter von Punkten P[i][j] mit ihren Normalen N[i][j]
+//   gitter(F, us, vs)               Punkte und Normalen einer Form -> {p, n} für schale
+// o (freiwillig): fase (die Kante, die Licht fängt; 0 ohne), ein (so weit springt die Innenseite an den Rändern zurück: Türkanten, die beim Schwenken
+// frei gehen), tief (so weit liegt das ganze Blech unter der Form: Scheiben, innere Rahmen), glatt (Grad), n (Felder quer im Rahmen), zu (Leiste: der
+// Weg ist geschlossen), rund (Leiste: gewölbt), vor und dreh (auf: so weit davor, Grad um die Normale)
+//
+// ==== Teile.  add(mesh, material, name) ist die Funktion des Wagens, die ein Teil aufnimmt; hin(m) setzt etwas aus der xy-Ebene (Blick +z) an seinen Platz;
+// o die Maße und Farben, jede mit einem Vorgabewert (bei der Funktion erklärt).
+//
+//   Räder       rad(o)               ein ganzes Rad: Leichtmetall oder Stahl, einzeln oder Zwilling, mit Kappe, ohne Reifen, platt -> Teile
+//               achse(o)             das halbe Achsrohr mit Bremse, Feder (Blatt oder Schraube) und Dämpfer -> Teile „schwinge ...“
+//               felge_alu, felge_stahl
+//   Innen       sitz(add, o), bank(add, o), gurt(add, oben, unten, schloss)
+//               lenkrad(add, o)      neu (Prallkissen) oder alt (zwei Speichen)
+//               brett(add, o)        Armaturenbrett mit Uhren, Mitte, Handschuhfach, Konsole, Hebeln, Pedalen; neu (Bildschirm) oder alt (Blech, Radio)
+//   Lampen      lampe(add, F, ecken, o)   Scheinwerfer in der Haut mit Linsen, Lichtleiste, Blinker; rundlampe, eckenlampe(add, hin, ...)
+//               heckleuchte(add, F, u0, u1, v0, v1, felder)
+//   Außen       schild (Kennzeichen ohne Schrift), griff, spiegel, wischer, schmutzfaenger, radhaus
+//   Türen       tuer(add, F, o)      eine ganze Tür mit Verkleidung, Fenster, Griffen
+//   Technik     motor(add, o)        Motor, Kühler, Batterie, Leitungen; unterbau(add, o)  Leiterrahmen, Getriebe, Wellen, Tank, Auspuff, Ersatzrad
+//   Wracks      brandkarte(lack), verbrannt(liste, karte, weg), umgefaerbt(liste, von, nach, namen)
+// Eine Kabine aus Zahlen (Kotflügel, Scheibe, Dach, Rückwand): zivil_kabine.jfs.  Die zwei Wracks eines solchen Wagens: zivil_wrack.jfs.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let seiten = W.seiten
+let schraube = wz.schraube
+
+let MITTE = [0.0, 0.70, 0.0]
+
+/// eine weiche Kurve durch die Punkte, die nirgends überschwingt (monoton kubisch) -> fn(t)
+fn kurve(tab) {
+  let n = len(tab)
+  let d = [(tab[k + 1][1] - tab[k][1]) * 1.0 / (tab[k + 1][0] - tab[k][0]) for k in 0..n - 1]
+  let m = [d[0]]
+  for k in 1..n - 1 { m.push(d[k - 1] * d[k] <= 0 ? 0.0 : 2.0 * d[k - 1] * d[k] / (d[k - 1] + d[k])) }
+  m.push(d[n - 2])
+  return fn(t) {
+    if t <= tab[0][0] { return tab[0][1] + m[0] * (t - tab[0][0]) * 0.0 }
+    if t >= tab[n - 1][0] { return tab[n - 1][1] }
+    let k = 0
+    while t > tab[k + 1][0] { k += 1 }
+    let h = tab[k + 1][0] - tab[k][0]
+    let s = (t - tab[k][0]) / h
+    let s2 = s * s
+    let s3 = s2 * s
+    return tab[k][1] * (2 * s3 - 3 * s2 + 1) + h * m[k] * (s3 - 2 * s2 + s) + tab[k + 1][1] * (3 * s2 - 2 * s3) + h * m[k + 1] * (s3 - s2)
+  }
+}
+fn gerade(tab) {
+  let n = len(tab)
+  return fn(t) {
+    if t <= tab[0][0] { return tab[0][1] }
+    if t >= tab[n - 1][0] { return tab[n - 1][1] }
+    let k = 0
+    while t > tab[k + 1][0] { k += 1 }
+    return tab[k][1] + (tab[k + 1][1] - tab[k][1]) * (t - tab[k][0]) * 1.0 / (tab[k + 1][0] - tab[k][0])
+  }
+}
+fn misch(a, b, t) { return a + (b - a) * t }
+
+/// die Normale der Form bei (u, v), nach außen
+fn normale(F, u, v, mitte = nil) {
+  let h = 0.0015
+  let a = vec(F(u + h, v)) - vec(F(u - h, v))
+  let b = vec(F(u, v + h)) - vec(F(u, v - h))
+  let n = a.cross(b)
+  let l = n.length()
+  let p = vec(F(u, v)) - vec(mitte == nil ? MITTE : mitte)
+  if l < 0.0000000001 { return p.normalized() }
+  n = n / l
+  return n.dot(p) < 0 ? -n : n
+}
+
+/// ein Grundriss [[x, z], ...] nach seiner Länge
+fn bahn(p) {
+  let s = [0.0]
+  for i in 1..len(p) { s.push(s[i - 1] + math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])) }
+  return {x: kurve([[s[i], p[i][0]] for i in 0..len(p)]), z: kurve([[s[i], p[i][1]] for i in 0..len(p)]), l: s[len(s) - 1]}
+}
+/// quer zur Bahn bei s: [nx, nz], rechts von ihrer Richtung
+fn quer(b, s) {
+  let h = 0.004
+  let dx = b.x(s + h) - b.x(s - h)
+  let dz = b.z(s + h) - b.z(s - h)
+  let l = math.hypot(dx, dz)
+  return [dz / l, -dx / l]
+}
+fn weich(t) { let q = math.clamp(t, 0.0, 1.0); return q * q * (3 - 2 * q) }
+
+fn _aussen(m, glatt) { return (m.check().outward ? m : m.flip()).smooth(glatt) }
+
+/// eine Reihe von Punkten, am Anfang und am Ende um einen Punkt reicher: der zweite und der vorletzte liegen f neben dem Rand
+fn _mehr(r, f) {
+  let n = len(r)
+  let a = r[1] - r[0]
+  let b = r[n - 2] - r[n - 1]
+  let la = a.length()
+  let lb = b.length()
+  let l = [r[0], r[0] + a * (math.min(f, la * 0.3) / math.max(la, 0.0000001))]
+  for k in 1..n - 1 { l.push(r[k]) }
+  l.push(r[n - 1] + b * (math.min(f, lb * 0.3) / math.max(lb, 0.0000001)))
+  l.push(r[n - 1])
+  return l
+}
+fn _gitter_mehr(P, f) {
+  let q = [_mehr(r, f) for r in P]
+  let m = len(q[0])
+  let sp = [_mehr([r[j] for r in q], f) for j in 0..m]
+  return [[sp[j][i] for j in 0..m] for i in 0..len(P) + 2]
+}
+fn _wieder(N) {
+  let r = [[z[0]] + z + [z[len(z) - 1]] for z in N]
+  return [r[0]] + r + [r[len(r) - 1]]
+}
+
+/// ein Blech aus einem Gitter: außen die Punkte, d dick entlang der Normalen nach innen
+fn schale(P, N, d, o = {}) {
+  let f = o.get("fase", 0.003)
+  let tief = o.get("tief", 0.0)
+  let ein = o.get("ein", 0.0)
+  let A = P
+  let Q = P
+  let S = N
+  if tief != 0 { A = [[P[i][j] - N[i][j] * tief for j in 0..len(P[0])] for i in 0..len(P)]; Q = A }
+  let I = A
+  if f > 0 || ein > 0 {
+    let g = math.max(f, 0.0004)
+    S = _wieder(N)
+    A = _gitter_mehr(Q, g)
+    let n = len(A)
+    let m = len(A[0])
+    A = [[(i == 0 || j == 0 || i == n - 1 || j == m - 1) ? A[i][j] - S[i][j] * g : A[i][j] for j in 0..m] for i in 0..n]
+    // (innen: dieselben Punkte; mit ein liegt der Rand so weit weiter drinnen)
+    I = _gitter_mehr(Q, g)
+    if ein > 0 {
+      let w = _gitter_mehr(Q, ein)
+      let v = _gitter_mehr(Q, ein + g)
+      let k = fn(i, e) { return i == 0 ? 1 : i == e - 1 ? e - 2 : i }
+      I = [[(i == 0 || j == 0 || i == n - 1 || j == m - 1) ? w[k(i, n)][k(j, m)] : v[i][j] for j in 0..m] for i in 0..n]
+    }
+  }
+  let n = len(A)
+  let m = len(A[0])
+  // (jeder Ring: außen hin, innen zurück; davor und dahinter einer, der nur innen läuft: das schließt die Enden)
+  let innen = [[I[i][j] - S[i][j] * d for j in 0..m] for i in 0..n]
+  let zurueck = fn(r) { return [r[m - 1 - j] for j in 0..m] }
+  let ringe = [innen[0] + zurueck(innen[0])]
+  for i in 0..n { ringe.push([A[i][j] for j in 0..m] + zurueck(innen[i])) }
+  ringe.push(innen[n - 1] + zurueck(innen[n - 1]))
+  return _aussen(cage.loft(ringe, true).weld(0.0000001).mesh(0), o.get("glatt", 34))
+}
+
+/// ein Blech auf der Form: an jeder Stelle u von v0 bis v1
+fn feld(F, st, n, d, o = {}) {
+  let mi = o.get("mitte", nil)
+  let P = []
+  let N = []
+  for s in st {
+    P.push([vec(F(s[0], s[1] + (s[2] - s[1]) * j * 1.0 / n)) for j in 0..n + 1])
+    N.push([normale(F, s[0], s[1] + (s[2] - s[1]) * j * 1.0 / n, mi) for j in 0..n + 1])
+  }
+  return schale(P, N, d, o)
+}
+/// die Stellen u von a bis b in n Schritten, die Ränder als Funktionen oder Zahlen
+fn stellen(a, b, n, v0, v1) {
+  let w = fn(v, u) { return type(v) == "fn" ? v(u) : v }
+  return [[a + (b - a) * k * 1.0 / n, w(v0, a + (b - a) * k * 1.0 / n), w(v1, a + (b - a) * k * 1.0 / n)] for k in 0..n + 1]
+}
+/// ein rechteckiges Stück der Form
+fn stueck(F, u0, u1, v0, v1, nu, nv, d, o = {}) { return feld(F, stellen(u0, u1, nu, v0, v1), nv, d, o) }
+
+fn gitter(F, us, vs, mitte = nil) { return {p: [[vec(F(u, v)) for v in vs] for u in us], n: [[normale(F, u, v, mitte) for v in vs] for u in us]} }
+/// [v0, v1] eines konvexen Vielecks bei u
+fn spanne(p, u) {
+  let a = 1000.0
+  let b = -1000.0
+  let z = len(p)
+  for i in 0..z {
+    let q = p[i]
+    let r = p[(i + 1) % z]
+    if (q[0] - u) * (r[0] - u) > 0 || q[0] == r[0] { continue }
+    let v = q[1] + (r[1] - q[1]) * (u - q[0]) * 1.0 / (r[0] - q[0])
+    a = math.min(a, v)
+    b = math.max(b, v)
+  }
+  return [a, b]
+}
+/// ein Blech in einem konvexen Vieleck
+fn flaeche(F, p, l, nv, d, o = {}) {
+  let us = [q[0] for q in p]
+  us.sort()
+  let e = 0.0006
+  let a = us[0] + e
+  let b = us[len(us) - 1] - e
+  let st = [a]
+  for u in us { if u > st[len(st) - 1] + 0.004 && u < b - 0.004 { st.push(u) } }
+  st.push(b)
+  let r = []
+  for i in 0..len(st) - 1 {
+    let n = int(math.ceil((st[i + 1] - st[i]) * 1.0 / l))
+    for k in 0..n { r.push(st[i] + (st[i + 1] - st[i]) * k * 1.0 / n) }
+  }
+  r.push(b)
+  let w = []
+  for u in r {
+    let q = spanne(p, u)
+    // (in einer Spitze bleibt ein schmaler Rand)
+    if q[1] - q[0] < 0.004 { let m = (q[0] + q[1]) / 2; q = [m - 0.002, m + 0.002] }
+    w.push([u, q[0], q[1]])
+  }
+  return feld(F, w, nv, d, o)
+}
+
+/// ein Rahmen zwischen zwei Umrissen auf der Form
+fn rahmen(F, aussen, innen, d, o = {}) {
+  assert(len(aussen) == len(innen), "rahmen: zwei Umrisse mit gleich vielen Punkten")
+  let f = o.get("fase", 0.003)
+  let tief = o.get("tief", 0.0)
+  let ein = o.get("ein", 0.0)
+  let q = o.get("n", 1)
+  let mi = o.get("mitte", nil)
+  let g = math.max(f, 0.0003)
+  let ringe = []
+  for k in 0..len(aussen) {
+    let a = aussen[k]
+    let i = innen[k]
+    let p = [vec(F(misch(a[0], i[0], s * 1.0 / q), misch(a[1], i[1], s * 1.0 / q))) for s in 0..q + 1]
+    let n = [normale(F, misch(a[0], i[0], s * 1.0 / q), misch(a[1], i[1], s * 1.0 / q), mi) for s in 0..q + 1]
+    p = [p[s] - n[s] * tief for s in 0..q + 1]
+    let r1 = (p[1] - p[0])
+    let r2 = (p[q - 1] - p[q])
+    let l1 = math.max(r1.length(), 0.0000001)
+    let l2 = math.max(r2.length(), 0.0000001)
+    r1 = r1 / l1
+    r2 = r2 / l2
+    let g1 = math.min(g, l1 * 0.3)
+    let e1 = math.min(ein, l1 * 0.35)
+    let r = [p[0] - n[0] * g1, p[0] + r1 * g1]
+    for s in 1..q { r.push(p[s]) }
+    r += [p[q] + r2 * g1, p[q] - n[q] * g1, p[q] - n[q] * d]
+    r.push(p[0] + r1 * e1 - n[0] * d)
+    ringe.push(r)
+  }
+  ringe.push(ringe[0])
+  return _aussen(cage.loft(ringe, true).weld(0.000001).mesh(0), o.get("glatt", 34))
+}
+
+/// eine Leiste entlang eines Wegs auf der Form: b breit, h hoch, e tief darin; flache Oberseite mit gebrochenen Kanten, rund: gewölbt
+fn leiste(F, weg, b, h, o = {}) {
+  let zu = o.get("zu", false)
+  let e = o.get("e", 0.003)
+  let rund = o.get("rund", false)
+  let tief = o.get("tief", 0.0)
+  let mi = o.get("mitte", nil)
+  let n = len(weg)
+  let N = [normale(F, w[0], w[1], mi) for w in weg]
+  let P = [vec(F(weg[k][0], weg[k][1])) - N[k] * tief for k in 0..n]
+  let ringe = []
+  for k in 0..n {
+    let v = zu ? P[(k + n - 1) % n] : P[math.max(k - 1, 0)]
+    let w = zu ? P[(k + 1) % n] : P[math.min(k + 1, n - 1)]
+    let t = (w - v).normalized()
+    // (auf Gehrung: an einer Ecke so viel breiter)
+    let c = 1.0
+    if zu || (k > 0 && k < n - 1) { c = 1.0 / math.max(0.6, math.sqrt(math.max(0.0, (1.0 + (P[k] - v).normalized().dot((w - P[k]).normalized())) / 2))) }
+    let s = t.cross(N[k]).normalized() * (b / 2 * c)
+    let f = math.min(h * 0.6, b * 0.25)
+    let q = 1.0 - f / (b / 2)
+    let r = [P[k] - s - N[k] * e, P[k] - s + N[k] * (h - f), P[k] - s * q + N[k] * h]
+    if rund { r = [P[k] - s - N[k] * e, P[k] - s * 0.92 + N[k] * h * 0.45, P[k] - s * 0.50 + N[k] * h * 0.90, P[k] + N[k] * h, P[k] + s * 0.50 + N[k] * h * 0.90, P[k] + s * 0.92 + N[k] * h * 0.45, P[k] + s - N[k] * e] } else { r += [P[k] + s * q + N[k] * h, P[k] + s + N[k] * (h - f), P[k] + s - N[k] * e] }
+    ringe.push(r)
+  }
+  if zu { ringe.push(ringe[0]) }
+  let c = zu ? cage.loft(ringe, true).weld(0.000001) : cage.loft(ringe, true, "ngon", "ngon")
+  return _aussen(c.mesh(0), o.get("glatt", 34))
+}
+
+/// ein Teil aus der xy-Ebene (Blick nach +z) an die Stelle (u, v): +z wird die Normale, +y möglichst oben; dreh: Grad um die Normale, vor: so weit davor
+fn auf(F, u, v, m, o = {}) {
+  let n = normale(F, u, v, o.get("mitte", nil))
+  let p = vec(F(u, v)) + n * o.get("vor", 0.0)
+  // (erst um x gekippt, dann um y zur Normale gedreht)
+  let gier = math.atan2(n.x, n.z) * 180 / math.pi
+  let nick = math.asin(math.clamp(n.y, -1, 1)) * 180 / math.pi
+  let q = o.get("dreh", 0) != 0 ? m.rotate_z(o.dreh) : m
+  return q.rotate_x(-nick).rotate_y(gier).move(p)
+}
+
+/// ein Vieleck mit runden Ecken
+fn umriss(p, r, n = 4) {
+  let l = []
+  let z = len(p)
+  for i in 0..z {
+    let a = p[(i + z - 1) % z]
+    let b = p[i]
+    let c = p[(i + 1) % z]
+    let q = type(r) == "list" ? r[i] : r
+    let u = [a[0] - b[0], a[1] - b[1]]
+    let v = [c[0] - b[0], c[1] - b[1]]
+    let lu = math.hypot(u[0], u[1])
+    let lv = math.hypot(v[0], v[1])
+    let t = math.min(q, math.min(lu, lv) * 0.48)
+    let s = [b[0] + u[0] * t / lu, b[1] + u[1] * t / lu]
+    let e = [b[0] + v[0] * t / lv, b[1] + v[1] * t / lv]
+    for k in 0..n + 1 {
+      let w = k * 1.0 / n
+      l.push([s[0] * (1 - w) * (1 - w) + b[0] * 2 * w * (1 - w) + e[0] * w * w, s[1] * (1 - w) * (1 - w) + b[1] * 2 * w * (1 - w) + e[1] * w * w])
+    }
+  }
+  return l
+}
+/// ein Vieleck, jede Seite um e nach innen (negativ: nach außen)
+fn versetzt(p, e) {
+  let z = len(p)
+  let fl = 0.0
+  for i in 0..z { fl += p[i][0] * p[(i + 1) % z][1] - p[(i + 1) % z][0] * p[i][1] }
+  let sg = fl > 0 ? 1.0 : -1.0
+  let g = []
+  for i in 0..z {
+    let a = p[i]
+    let b = p[(i + 1) % z]
+    let dx = b[0] - a[0]
+    let dy = b[1] - a[1]
+    let l = math.hypot(dx, dy)
+    let q = type(e) == "list" ? e[i] : e
+    // (die Normale nach innen)
+    g.push([a[0] - dy / l * q * sg, a[1] + dx / l * q * sg, dx / l, dy / l])
+  }
+  let r = []
+  for i in 0..z {
+    let a = g[(i + z - 1) % z]
+    let b = g[i]
+    let det = a[2] * b[3] - a[3] * b[2]
+    if math.abs(det) < 0.0001 { r.push([b[0], b[1]]); continue }
+    let t = ((b[0] - a[0]) * b[3] - (b[1] - a[1]) * b[2]) / det
+    r.push([a[0] + a[2] * t, a[1] + a[3] * t])
+  }
+  return r
+}
+/// ein geschlossener Weg mit mehr Punkten: keine Strecke länger als l
+fn dichter(p, l, zu = true) {
+  let r = []
+  let z = len(p)
+  for i in 0..(zu ? z : z - 1) {
+    let a = p[i]
+    let b = p[(i + 1) % z]
+    let n = int(math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / l))
+    if n < 1 { n = 1 }
+    for k in 0..n { r.push([misch(a[0], b[0], k * 1.0 / n), misch(a[1], b[1], k * 1.0 / n)]) }
+  }
+  if !zu { r.push(p[z - 1]) }
+  return r
+}
+
+/// zwei Vielecke mit gleich vielen Ecken, beide gleich geteilt (nach den Strecken des ersten) -> [a, b] für rahmen
+fn paar(a, b, l) {
+  let r = []
+  let q = []
+  let z = len(a)
+  for i in 0..z {
+    let j = (i + 1) % z
+    let n = int(math.ceil(math.hypot(a[j][0] - a[i][0], a[j][1] - a[i][1]) / l))
+    if n < 1 { n = 1 }
+    for k in 0..n { r.push([misch(a[i][0], a[j][0], k * 1.0 / n), misch(a[i][1], a[j][1], k * 1.0 / n)]); q.push([misch(b[i][0], b[j][0], k * 1.0 / n), misch(b[i][1], b[j][1], k * 1.0 / n)]) }
+  }
+  return [r, q]
+}
+
+// ==== Kleine Körper
+
+/// ein Stab aus Querschnitten: ringe von Punkten, die Enden zu
+fn stab(ringe, glatt = 34) { return _aussen(cage.loft(ringe, true, "ngon", "ngon").mesh(0), glatt) }
+/// ein Quader mit runden Kanten, um (x, y, z) die Mitte: b breit (x), h hoch, t tief (z)
+fn klotz(b, h, t, x = 0.0, y = 0.0, z = 0.0, f = 0.006) { return geom.box(b, h, t).move(0, -h / 2, 0).bevel(math.min(f, math.min(b, math.min(h, t)) * 0.45), 1).move(x, y, z) }
+/// eine Platte mit runden Ecken in der xy-Ebene, d dick, die Vorderseite bei z = d
+fn tafel(b, h, d, r = 0.01, f = 0.002) { return geom.region([wz.runde(-b / 2, -h / 2, b / 2, h / 2, r, 4)], d, {bevel: f}) }
+/// eine Walze entlang z in der xy-Ebene: für Knöpfe
+fn knopf(r, h, n = 14) { return um_z([[0, 0], [r, 0], [r, h * 0.8], [r * 0.86, h], [0, h]], n, 35) }
+
+// ==== Räder: die Achse im Ursprung entlang x, außen +x; o.gruppe ("laufrad a") steht vor jedem Namen
+
+fn _reifen(o) { return {r: o.r, wulst: o.felge, b: o.b, tief: o.get("tief", 0.010), n: o.get("n", 32), lang: o.get("lang", 0.040), schraeg: o.get("schraeg", 14)} }
+/// eine Leichtmetallfelge: R ihr Halbmesser, b die halbe Breite, n Doppelspeichen -> [Ring und Speichen, Nabe, Muttern]
+fn felge_alu(R, b, n = 6) {
+  let ring = um_x([[R - 0.016, -b * 0.78], [R + 0.010, -b * 0.82], [R + 0.010, -b * 0.72], [R - 0.004, -b * 0.66], [R - 0.004, b * 0.60], [R + 0.010, b * 0.70], [R + 0.010, b * 0.80], [R - 0.006, b * 0.80], [R - 0.018, b * 0.66], [R - 0.020, -b * 0.66], [R - 0.016, -b * 0.78]], 30, 35)
+  let sp = [ring]
+  let q = fn(y, x, w) { return [[x - 0.034, y, -w], [x - 0.008, y, -w], [x, y, -w * 0.55], [x, y, w * 0.55], [x - 0.008, y, w], [x - 0.034, y, w]] }
+  let arm = stab([q(0.040, b * 0.36, 0.024), q(R * 0.45, b * 0.40, 0.019), q(R * 0.80, b * 0.50, 0.017), q(R - 0.008, b * 0.58, 0.021)])
+  for k in 0..n { for w in [-11.5, 11.5] { sp.push(arm.rotate_x(360.0 * k / n + w)) } }
+  sp.push(um_x([[0, b * 0.10], [0.078, b * 0.10], [0.078, b * 0.30], [0.064, b * 0.37], [0, b * 0.37]], 24, 35))
+  return [geom.merge(sp), um_x([[0, b * 0.36], [0.031, b * 0.36], [0.030, b * 0.44], [0.022, b * 0.48], [0, b * 0.49]], 18, 35), wz.kranz_x(6, 0.052, b * 0.365, 0.0095, 0.012)]
+}
+/// eine Stahlfelge mit gewölbter Schüssel; tief: so weit sitzt sie innen (Anteil von b; -: nach außen gewölbt), loecher: so viele Lüftungslöcher
+/// -> [Felge, Löcher, Muttern, Nabe]
+fn felge_stahl(R, b, loecher = 10, tief = 0.10, muttern = 5) {
+  let x = -b * tief
+  let f = R / 0.213
+  let m = um_x([[0, x - 0.006], [R * 0.68, x - 0.006], [R * 0.85, x + 0.010], [R - 0.022, x + 0.010], [R - 0.022, -b * 0.70], [R - 0.008, -b * 0.80], [R + 0.012, -b * 0.82], [R + 0.012, -b * 0.72], [R - 0.004, -b * 0.66], [R - 0.004, b * 0.66], [R + 0.012, b * 0.72], [R + 0.012, b * 0.82], [R - 0.010, b * 0.80], [R - 0.020, b * 0.62], [R - 0.026, x + 0.040], [R * 0.78, x + 0.022], [R * 0.56, x + 0.036], [R * 0.40, x + 0.030], [0, x + 0.030]], 30, 32)
+  let l = um_x([[0, -0.004], [0.0130 * f, -0.004], [0.0130 * f, 0.0016], [0, 0.0016]], 10).scale(1, 1, 1.45).rotate_z(14).move(x + 0.0285, R * 0.67, 0)
+  return [m, geom.merge([l.rotate_x(360.0 * k / loecher) for k in 0..loecher]), wz.kranz_x(muttern, R * 0.30, x + 0.029, 0.0120, 0.018),
+    um_x([[0, x + 0.02], [R * 0.21, x + 0.02], [R * 0.21, x + 0.044], [R * 0.17, x + 0.058], [0, x + 0.062]], 20, 35)]
+}
+/// ein ganzes Rad.  o: {r: Halbmesser des Reifens, felge: der Felge, b: halbe Breite, art: "alu" | "stahl", gruppe, farbe (Material der Felge),
+/// kappe (Radkappe aus Chrom), tief, n, lang, schraeg: das Profil wie W.reifen, gummi: false ohne Reifen, platt: so hoch steht die Achse ohne Luft,
+/// zwilling: der Abstand der zwei Reifen; dann ist der Ursprung ihre Mitte}
+fn rad(o) {
+  let t = []
+  let g = o.get("gruppe", "laufrad a")
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "${g} ${name}")) }
+  let d = o.get("zwilling", 0.0)
+  let gummi = fn() { let p = o.get("platt", 0.0); return p > 0 ? W.reifen_platt(_reifen(o), p) : W.reifen(_reifen(o)) }
+  if d > 0 {
+    // außen liegt die Schüssel tief drinnen; innen schaut nur der Reifen heraus
+    if o.get("gummi", true) { let q = gummi(); add(q.move(d / 2, 0, 0), "zivil_reifen", "reifen aussen"); add(q.move(-d / 2, 0, 0), "zivil_reifen", "reifen innen") }
+    let f = felge_stahl(o.felge, o.b, o.get("loecher", 8), 0.55, 8)
+    let mat = o.get("farbe", "zivil_felge_stahl")
+    add(geom.merge(f[0].move(d / 2, 0, 0), felge_stahl(o.felge, o.b, 8, -0.50, 8)[0].move(-d / 2, 0, 0)), mat, "felge")
+    add(f[1].move(d / 2, 0, 0), "panzer_dunkel", "loecher")
+    add(f[2].move(d / 2, 0, 0), "panzer_stahl", "muttern")
+    add(geom.merge(f[3].move(d / 2, 0, 0), um_x([[0, 0.0], [0.050, 0.0], [0.050, d / 2 + 0.030], [0.040, d / 2 + 0.045], [0, d / 2 + 0.045]], 18, 35)), "zivil_schwarz_lack", "nabe")
+    return t
+  }
+  if o.get("gummi", true) { add(gummi(), "zivil_reifen", "reifen") }
+  if o.get("art", "alu") == "alu" {
+    let f = felge_alu(o.felge, o.b, o.get("speichen", 6))
+    add(f[0], o.get("farbe", "zivil_felge"), "felge")
+    add(f[1], "zivil_kunststoff", "nabe")
+    add(f[2], "panzer_stahl", "muttern")
+  } else {
+    let q = o.get("schuessel", 0.10)
+    let f = felge_stahl(o.felge, o.b, o.get("loecher", 10), q, o.get("muttern", 5))
+    add(f[0], o.get("farbe", "zivil_felge_stahl"), "felge")
+    add(f[1], "panzer_dunkel", "loecher")
+    if o.get("kappe", false) {
+      let x = -o.b * q
+      let R = o.felge
+      add(um_x([[0, x + 0.02], [R * 0.46, x + 0.02], [R * 0.46, x + 0.038], [R * 0.42, x + 0.050], [R * 0.30, x + 0.058], [R * 0.26, x + 0.066], [0, x + 0.071]], 26, 35), "zivil_chrom", "kappe")
+    } else { add(f[2], "panzer_stahl", "muttern"); add(f[3], "zivil_schwarz_lack", "nabe") }
+  }
+  return t
+}
+
+/// was mit einem Rad auf und ab geht, links, im Bezug der Radmitte (innen -x): das halbe Achsrohr bis zur Wagenmitte, Bremse und Feder.
+/// o: {spur, feder: "blatt" | "schraube", bremse: "scheibe" | "trommel", x: so weit innen sitzt die Feder, hoch: so hoch reicht sie, dick}
+fn achse(o) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "schwinge ${name}")) }
+  let s = o.spur
+  let d = o.get("dick", 1.0)
+  let xf = -o.get("x", 0.35)
+  add(um_x([[0, -s], [0.120 * d, -s], [0.115 * d, -s + 0.10], [0.080 * d, -s + 0.16], [0.042 * d, -s + 0.21], [0.040 * d, -0.175], [0.060 * d, -0.165], [0.066 * d, -0.050], [0, -0.050]], 20, 35), "zivil_schwarz_lack", "achsrohr")
+  if o.get("bremse", "scheibe") == "scheibe" {
+    add(geom.merge(um_x([[0, -0.055], [0.142, -0.055], [0.142, -0.030], [0.085, -0.030], [0.074, 0.018], [0, 0.018]], 30, 35), geom.region([wz.kreis(0, 0, 0.150, 24)], 0.050, {bevel: 0.006}).scale(0.55, 1, 1).move(-0.085, 0, 0).rotate_y(90).move(-0.068, 0, 0)), "panzer_stahl", "bremse")
+  } else { add(um_x([[0, -0.110], [0.090, -0.110], [0.142, -0.085], [0.146, -0.030], [0.138, -0.012], [0, -0.012]], 28, 35), "zivil_schwarz_lack", "bremse") }
+  let h = o.get("hoch", 0.30)
+  if o.get("feder", "schraube") == "schraube" {
+    let wi = []
+    for k in 0..49 { wi.push([0.040 * math.cos_deg(k * 45.0), 0.052 + (h - 0.055) * k / 48.0, 0.040 * math.sin_deg(k * 45.0)]) }
+    add(geom.merge(geom.sweep(profile.circle(0.0075, 5), wi, false, 80), geom.cylinder(0.050, 0.016, 16).move(0, 0.038, 0), geom.cylinder(0.050, 0.016, 16).move(0, h - 0.004, 0), geom.cylinder(0.024, h, 10)).move(xf, 0, 0), "panzer_stahl", "feder")
+  } else {
+    // das Paket über der Achse, nach den Enden aufgebogen, mit Bügeln
+    let l = o.get("lang", 0.46)
+    let b = []
+    for k in 0..4 { let e = l * (1.0 - 0.21 * k); b.push(zy([[-e, 0.070 - 0.010 * k + 0.055 * (e / l) * (e / l)], [-e * 0.5, 0.082 - 0.010 * k - 0.004], [0, 0.076 - 0.010 * k], [e * 0.5, 0.082 - 0.010 * k - 0.004], [e, 0.070 - 0.010 * k + 0.055 * (e / l) * (e / l)], [e, 0.079 - 0.010 * k + 0.055 * (e / l) * (e / l)], [0, 0.0845 - 0.010 * k], [-e, 0.079 - 0.010 * k + 0.055 * (e / l) * (e / l)]], xf - 0.030, xf + 0.030)) }
+    for z in [-0.055, 0.055] { b.push(rohr([[xf - 0.040, -0.055, z], [xf - 0.040, 0.095, z], [xf + 0.040, 0.095, z], [xf + 0.040, -0.055, z]], 0.007)) }
+    add(geom.merge(b), "zivil_schwarz_lack", "feder")
+  }
+  add(geom.merge(geom.cylinder(0.024, h * 0.6, 12), geom.cylinder(0.011, h * 1.08, 8), geom.cylinder(0.028, h * 0.36, 12).move(0, h * 0.6, 0)).rotate_x(-12).move(xf - 0.075, 0.010, -0.060), "zivil_schwarz_lack", "daempfer")
+  return t
+}
+fn rohr(p, r, ecke = 0.08, n = 10) { return W.rohr(r, p, ecke, n) }
+
+// ==== Innen.  Jedes Teil bekommt add(mesh, material, name) des Wagens; h ist die Hüfte dessen, der dort sitzt, boden die Oberseite des Bodens
+
+/// ein Vordersitz.  o: {h: [x, y, z], b: Breite, boden, l: Lehne, w: Grad nach hinten, kopf: Kopfstütze, wangen: false flach (alt), farbe, mitte: die
+/// Materialien der Wangen und der Bahnen, name}
+fn sitz(add, o) {
+  let h = o.h
+  let b = o.get("b", 0.50)
+  let boden = o.boden
+  let l = o.get("l", 0.58)
+  let w = o.get("w", 13)
+  let y = h[1] - 0.075
+  let n = o.get("name", "sitz")
+  let c = o.get("farbe", "zivil_sitz")
+  let cm = o.get("mitte", "zivil_sitz_mitte")
+  let wa = o.get("wangen", true)
+  let lehne = fn(m) { return m.rotate_x(-w).move(h[0], y - 0.010, h[2] - 0.128) }
+  let q = b / 2 - (wa ? 0.085 : 0.0)
+  let g = [klotz(b - 0.06, 0.045, 0.46, h[0], y - 0.108, h[2] + 0.045, 0.010)]
+  for s in [1, -1] {
+    let x = h[0] + s * (b / 2 - 0.060)
+    g.push(kiste(x - 0.016, boden - 0.002, h[2] - 0.185, x + 0.016, boden + 0.020, h[2] + 0.275))
+    for z in [-0.150, 0.240] { g.push(kiste(x - 0.011, boden + 0.015, h[2] + z - 0.022, x + 0.011, y - 0.100, h[2] + z + 0.022)) }
+  }
+  g.push(lehne(zy([[-0.108, -0.06], [-0.080, -0.06], [-0.066, l - 0.02], [-0.092, l - 0.03]], -b / 2 + 0.025, b / 2 - 0.025).bevel(0.008, 1)))
+  if o.get("kopf", true) { g.push(lehne(geom.merge([geom.cylinder(0.0065, 0.13, 8).move(x, l - 0.01, -0.040) for x in [-0.065, 0.065]]))) }
+  add(geom.merge(g), "zivil_kunststoff", "${n} gestell")
+  // die Bahnen in der Mitte, drei Wülste quer auf dem Kissen und der Lehne
+  let m = [zy([[h[2] - 0.190, y - 0.088], [h[2] + 0.270, y - 0.088], [h[2] + 0.300, y - 0.040], [h[2] + 0.284, y + 0.010], [h[2] + 0.200, y + 0.016], [h[2] - 0.190, y - 0.012]], h[0] - q - 0.004, h[0] + q + 0.004).bevel(0.012, 2, "x").smooth(40),
+    lehne(zy([[-0.085, 0.0], [0.0, 0.0], [0.012, 0.16], [0.0, l], [-0.030, l + 0.020], [-0.075, l]], -q - 0.004, q + 0.004).smooth(40))]
+  add(geom.merge(m), wa ? cm : c, "${n} mitte")
+  let r = []
+  if wa {
+    for s in [1, -1] {
+      let x0 = s > 0 ? q : -b / 2
+      r.push(zy([[h[2] - 0.195, y - 0.090], [h[2] + 0.268, y - 0.090], [h[2] + 0.306, y - 0.045], [h[2] + 0.290, y + 0.026], [h[2] + 0.180, y + 0.042], [h[2] - 0.195, y + 0.022]], h[0] + x0, h[0] + x0 + 0.085).bevel(0.022, 2, "x").smooth(40))
+      r.push(lehne(zy([[-0.088, 0.0], [0.020, 0.02], [0.044, 0.18], [0.034, l - 0.18], [0.004, l - 0.01], [-0.070, l]], x0, x0 + 0.085).bevel(0.022, 2, "x").smooth(40)))
+    }
+  }
+  if o.get("kopf", true) { r.push(lehne(klotz(0.25, 0.165, 0.080, 0.0, l + 0.135, -0.036, 0.026))) }
+  if len(r) > 0 { add(geom.merge(r), c, "${n} wangen") }
+  let f = []
+  for k in 0..4 { let v = 0.10 + k * 0.105; f.push(lehne(kiste(-q, v, -0.004, q, v + 0.004, (v < 0.16 ? 0.012 * v / 0.16 : 0.012 * (l - v) / (l - 0.16)) + 0.0025))) }
+  for k in 0..3 { let v = h[2] - 0.05 + k * 0.10; f.push(kiste(h[0] - q, y - 0.03, v, h[0] + q, y - 0.012 + 0.028 * (v - h[2] + 0.190) / 0.39 + 0.0025, v + 0.004)) }
+  add(geom.merge(f), "zivil_gummi", "${n} naehte")
+}
+
+/// eine Bank für mehrere, quer von x0 bis x1.  o: {x0, x1, h: [y, z], boden, l, w, plaetze: Zahl der Polster, kopf, farbe, mitte, name}
+fn bank(add, o) {
+  let y = o.h[0] - 0.075
+  let z = o.h[1]
+  let l = o.get("l", 0.56)
+  let w = o.get("w", 13)
+  let n = o.get("name", "bank")
+  let p = o.get("plaetze", 3)
+  let c = o.get("farbe", "zivil_sitz")
+  let cm = o.get("mitte", "zivil_sitz_mitte")
+  let lehne = fn(m) { return m.rotate_x(-w).move(0, y - 0.010, z - 0.128) }
+  add(geom.merge(kiste(o.x0 + 0.03, o.boden - 0.002, z - 0.20, o.x1 - 0.03, y - 0.080, z + 0.225).bevel(0.010, 1), lehne(zy([[-0.105, -0.06], [-0.080, -0.06], [-0.068, l - 0.02], [-0.090, l - 0.02]], o.x0 + 0.02, o.x1 - 0.02))), "zivil_kunststoff", "${n} kasten")
+  let a = []
+  let e = []
+  let k = []
+  let b = (o.x1 - o.x0) * 1.0 / p
+  for i in 0..p {
+    let x0 = o.x0 + b * i + 0.003
+    let x1 = o.x0 + b * (i + 1) - 0.003
+    a.push(zy([[z - 0.195, y - 0.088], [z + 0.255, y - 0.088], [z + 0.285, y - 0.040], [z + 0.270, y + 0.012], [z + 0.180, y + 0.018], [z - 0.195, y - 0.012]], x0, x1).bevel(0.020, 2, "x").smooth(40))
+    a.push(lehne(zy([[-0.085, 0.0], [0.0, 0.0], [0.014, 0.16], [0.0, l], [-0.030, l + 0.016], [-0.075, l]], x0, x1).bevel(0.018, 2, "x").smooth(40)))
+    e.push(zy([[z - 0.10, y - 0.05], [z + 0.200, y - 0.05], [z + 0.200, y + 0.0195], [z + 0.180, y + 0.0215], [z - 0.10, y - 0.0010]], x0 + b * 0.24, x1 - b * 0.24))
+    e.push(lehne(zy([[-0.04, 0.06], [0.0055, 0.06], [0.0170, 0.16], [0.0075, l - 0.10], [-0.04, l - 0.10]], x0 + b * 0.24, x1 - b * 0.24)))
+    if o.get("kopf", true) { a.push(lehne(klotz(0.23, 0.135, 0.070, (x0 + x1) / 2, l + 0.090, -0.040, 0.024))); k.push(lehne(geom.merge([geom.cylinder(0.006, 0.10, 6).move((x0 + x1) / 2 + d, l - 0.02, -0.040) for d in [-0.055, 0.055]]))) }
+  }
+  add(geom.merge(a), c, "${n} polster")
+  add(geom.merge(e), cm, "${n} bahnen")
+  if len(k) > 0 { add(geom.merge(k), "zivil_blank", "${n} stangen") }
+}
+/// ein Gurt: der Umlenker oben an der Säule, das Band hinunter zum Aufroller, das Schloss am Sitz.  oben, unten, schloss: [x, y, z]
+fn gurt(add, oben, unten, schloss, name = "gurt") {
+  add(geom.merge(geom.sweep(profile.rect(0.003, 0.045), [oben, unten], false, 40), geom.sweep(profile.rect(0.004, 0.030), [[schloss[0], schloss[1] - 0.16, schloss[2] - 0.03], schloss], false, 40)), "zivil_gurt", name)
+  add(geom.merge(klotz(0.022, 0.060, 0.060, oben[0], oben[1], oben[2]), klotz(0.024, 0.055, 0.034, schloss[0], schloss[1] + 0.015, schloss[2] + 0.002)), "zivil_kunststoff", "${name} beschlaege")
+}
+
+/// ein Lenkrad mit Säule und Hebeln.  o: {ort: die Mitte (0,315 m über und 0,40 m vor der Hüfte: so greifen die Hände der Figur), w: Grad der
+/// Säule gegen die Senkrechte, r, art: "neu" (Prallkissen, drei Speichen) | "alt" (dünner großer Kranz, zwei Speichen), saeule: ihre Länge}
+fn lenkrad(add, o) {
+  let r = o.get("r", 0.188)
+  let c = o.ort
+  let neu = o.get("art", "neu") == "neu"
+  let hin = fn(m) { return W.zum_fahrer(m, c[0], c[1], c[2], 90 - o.get("w", 55)) }
+  let l = o.get("saeule", 0.42)
+  add(hin(geom.torus(r, neu ? 0.0150 : 0.0115, 36, 8).rotate_x(90).move(0, 0, neu ? -0.015 : -0.0115)), "zivil_gummi", "lenkrad")
+  if neu {
+    let sp = []
+    for a in [0, 180, 270] { let b = a == 270 ? 0.034 : 0.028; sp.push(stab([[[0.055, -b, -0.030], [0.055, b, -0.030], [0.055, b * 0.8, -0.008], [0.055, -b * 0.8, -0.008]], [[r * 0.62, -b * 0.66, -0.030], [r * 0.62, b * 0.66, -0.030], [r * 0.62, b * 0.5, -0.014], [r * 0.62, -b * 0.5, -0.014]], [[r, -b * 0.72, -0.024], [r, b * 0.72, -0.024], [r, b * 0.6, -0.009], [r, -b * 0.6, -0.009]]]).rotate_z(a)) }
+    add(hin(geom.merge(sp)), "zivil_alu", "lenkrad speichen")
+    add(hin(geom.merge(geom.region([umriss([[-0.086, 0.044], [-0.074, -0.030], [-0.036, -0.066], [0.036, -0.066], [0.074, -0.030], [0.086, 0.044], [0.050, 0.058], [-0.050, 0.058]], 0.016, 3)], 0.044, {bevel: 0.012}).move(0, 0, -0.040), geom.merge([klotz(0.022, 0.026, 0.008, s * 0.105, 0.0, -0.006, 0.002) for s in [1, -1]]))), "zivil_brett", "lenkrad kissen")
+  } else {
+    add(hin(geom.merge(knopf(0.040, 0.022, 18).move(0, 0, -0.040), geom.merge([geom.sweep(profile.rect(0.026, 0.007), [[0.020, -0.012, -0.030], [r * 0.55, -0.022, -0.026], [r, -0.012, -0.0115]], false, 50).rotate_z(0), geom.sweep(profile.rect(0.026, 0.007), [[-0.020, -0.012, -0.030], [-r * 0.55, -0.022, -0.026], [-r, -0.012, -0.0115]], false, 50)]))), "zivil_schwarz_lack", "lenkrad speichen")
+    add(hin(knopf(0.029, 0.012, 18).move(0, 0, -0.020)), "zivil_chrom", "lenkrad knopf")
+  }
+  // die Verkleidung der Säule, die zwei Hebel, das Zündschloss
+  let h = [um_z([[0, -l], [0.026, -l], [0.030, -0.15], [0.048, -0.145], [0.050, -0.052], [0.036, -0.042], [0, -0.042]], 14, 35)]
+  for s in [1, -1] { h.push(W.rohr(0.0055, [[s * 0.030, 0.012, -0.075], [s * 0.120, 0.024, -0.066], [s * 0.165, 0.030, -0.058]], 0.03, 6)); h.push(klotz(0.040, 0.013, 0.013, s * 0.160, 0.029, -0.058, 0.004)) }
+  add(hin(geom.merge(h)), "zivil_kunststoff", "lenksaeule")
+}
+
+fn _duese(b, h) {
+  let l = [geom.region([wz.runde(-b / 2, -h / 2, b / 2, h / 2, 0.010, 2), wz.runde(-b / 2 + 0.006, -h / 2 + 0.006, b / 2 - 0.006, h / 2 - 0.006, 0.006, 2)], 0.010, {bevel: 0.002})]
+  let n = int(math.round((h - 0.012) / 0.016))
+  for k in 1..n { l.push(klotz(b - 0.010, 0.0025, 0.008, 0, -h / 2 + 0.006 + (h - 0.012) * k / n, 0.004, 0.0006)) }
+  return geom.merge(l)
+}
+/// das Armaturenbrett samt Uhren, Mitte, Handschuhfach, Mittelkonsole, Hebeln und Pedalen.  o: {halb: halbe Breite, vorn: z an der Scheibe,
+/// hinten: z seiner Rückseite, oben: seine Höhe, unten, fahrer: x des Fahrers, boden, art: "neu" (Bildschirm, Prallkissen, Konsole) | "alt" (Blech,
+/// zwei große Uhren, Radio, Stockschaltung), blech: das Material des alten Bretts, konsole: [z hinten, halbe Breite], automatik: true}
+fn brett(add, o) {
+  let V = o.vorn
+  let H = o.hinten
+  let O = o.oben
+  let U = o.get("unten", O - 0.385)
+  let B = o.boden
+  let q = o.halb
+  let xf = o.fahrer
+  let neu = o.get("art", "neu") == "neu"
+  let KU = "zivil_kunststoff"
+  let uhren = fn(liste, y, z, w) {
+    let r = []
+    let a = []
+    let b = []
+    for u in liste { let k = W.uhr(u[1], u[2]); let hin = fn(m) { return W.zum_fahrer(m, u[0], y + u[3], z + u[3] * math.tan_deg(w), w) }; r.push(hin(k[0])); a.push(hin(k[1])); b.push(hin(k[2])) }
+    add(geom.merge(r), neu ? "zivil_alu" : "zivil_chrom", "uhren ringe")
+    add(geom.merge(a), "panzer_dunkel", "uhren")
+    add(geom.merge(b), "zivil_anzeige", "uhren zeiger")
+  }
+  if neu {
+    add(zy([[V, U + 0.10], [V, O], [H + 0.10, O + 0.012], [H + 0.02, O - 0.010], [H, O - 0.050], [H + 0.015, O - 0.170], [H + 0.080, U], [H + 0.200, U]], -q, q).bevel(0.012, 2).smooth(40), "zivil_brett", "brett")
+    // die Haube über den Uhren
+    let x0 = xf - 0.180
+    let x1 = xf + 0.180
+    add(geom.merge(zy([[H + 0.160, O - 0.020], [H + 0.160, O + 0.052], [H + 0.045, O + 0.060], [H + 0.015, O - 0.035], [H + 0.050, O - 0.060]], x0, x1), zy([[H + 0.170, O + 0.040], [H + 0.155, O + 0.064], [H - 0.012, O + 0.078], [H - 0.020, O + 0.069], [H + 0.045, O + 0.056]], x0 - 0.010, x1 + 0.010).bevel(0.004, 1), geom.merge([zy([[H + 0.060, O + 0.066], [H - 0.014, O + 0.072], [H - 0.004, O - 0.030], [H + 0.050, O - 0.050]], x, x + 0.010) for x in [x0 - 0.010, x1]])), "zivil_brett", "uhrenhaube")
+    uhren([[xf + 0.095, 0.054, 60, 0.0], [xf - 0.095, 0.054, -35, 0.0]], O + 0.012, H + 0.0265, 17.5)
+    add(W.zum_fahrer(tafel(0.066, 0.076, 0.003, 0.006, 0.001), xf, O + 0.012, H + 0.0285, 17.5), "zivil_bild", "uhren anzeige")
+    // der Bildschirm in der Mitte, darunter Düsen, Tasten, drei Drehknöpfe
+    let sch = fn(m) { return W.zum_fahrer(m, 0.0, O + 0.036, H - 0.008, 10) }
+    add(sch(geom.merge(tafel(0.262, 0.162, 0.016, 0.012, 0.003).move(0, 0, -0.004), klotz(0.170, 0.120, 0.060, 0, -0.030, -0.030, 0.012))), KU, "bildschirm rahmen")
+    add(sch(tafel(0.244, 0.144, 0.0024, 0.006, 0.0006).move(0, 0, 0.0114)), "zivil_bild", "bildschirm")
+    add(sch(geom.merge([klotz(0.030, 0.030, 0.0012, -0.075 + 0.05 * (k % 4), k < 4 ? 0.028 : -0.022, 0.0142, 0.0004) for k in 0..8])), "zivil_reflektor", "bildschirm felder")
+    let ge = fn(m, x, y) { return W.zum_fahrer(m, x, y, H + (O - 0.050 - y) * 0.125 + 0.002, -7) }
+    add(geom.merge(ge(_duese(0.115, 0.052), 0.068, O - 0.086), ge(_duese(0.115, 0.052), -0.068, O - 0.086), ge(_duese(0.105, 0.062), q - 0.090, O - 0.090), ge(_duese(0.105, 0.062), -q + 0.090, O - 0.090)), KU, "duesen")
+    add(ge(geom.merge([klotz(0.027, 0.014, 0.008, -0.096 + 0.032 * k, 0, 0.002, 0.002) for k in 0..7]), 0.0, O - 0.130), KU, "tasten")
+    add(ge(geom.merge([knopf(0.021, 0.020, 18).move(x, 0, 0) for x in [-0.075, 0.0, 0.075]]), 0.0, O - 0.165), "zivil_alu", "drehknoepfe")
+    // eine Leiste aus hellem Metall, das Handschuhfach
+    add(geom.merge(ge(tafel(q - 0.300, 0.012, 0.004, 0.004, 0.001), -(q + 0.150) / 2 - 0.010, O - 0.062), ge(tafel(0.080, 0.012, 0.004, 0.004, 0.001), xf + 0.210, O - 0.062)), "zivil_alu", "zierleiste")
+    add(geom.merge(ge(geom.region([wz.runde(-0.200, -0.052, 0.200, 0.052, 0.016, 4), wz.runde(-0.196, -0.048, 0.196, 0.048, 0.013, 4)], 0.004, {}), -xf - 0.040, O - 0.130), ge(klotz(0.080, 0.018, 0.010, 0, 0, 0.002), -xf - 0.040, O - 0.105)), KU, "handschuhfach")
+  } else {
+    let bl = o.get("blech", "zivil_brett")
+    add(zy([[V, O - 0.220], [V, O], [H + 0.050, O + 0.006], [H + 0.022, O - 0.012], [H + 0.030, O - 0.165], [H + 0.090, O - 0.205]], -q, q).bevel(0.008, 1), bl, "brett")
+    // der gepolsterte Rand oben
+    add(zy([[H + 0.110, O - 0.004], [H + 0.110, O + 0.016], [H + 0.020, O + 0.024], [H - 0.010, O + 0.012], [H - 0.012, O - 0.010], [H + 0.018, O - 0.022], [H + 0.030, O - 0.008]], -q + 0.004, q - 0.004).smooth(50), "zivil_brett", "brett polster")
+    let ge = fn(m, x, y) { return W.zum_fahrer(m, x, y, H + 0.0225 + (O - 0.012 - y) * 0.052, -3) }
+    add(ge(tafel(0.330, 0.128, 0.010, 0.016, 0.003), xf, O - 0.092), KU, "uhren tafel")
+    uhren([[xf + 0.090, 0.050, 45, 0.0], [xf - 0.058, 0.050, -60, 0.0], [xf - 0.136, 0.019, 20, 0.026], [xf - 0.136, 0.019, -10, -0.026]], O - 0.092, H + 0.016, -3)
+    // in der Mitte die Heizungsschieber, das Radio mit zwei Knöpfen, der Aschenbecher; rechts das Handschuhfach mit seinem Schloss
+    add(geom.merge(ge(tafel(0.190, 0.052, 0.012, 0.004, 0.002), 0.0, O - 0.125), ge(tafel(0.170, 0.040, 0.006, 0.004, 0.001), 0.0, O - 0.070), ge(_duese(0.100, 0.046), q - 0.080, O - 0.070), ge(_duese(0.100, 0.046), -q + 0.080, O - 0.070)), KU, "radio")
+    add(geom.merge(ge(geom.merge(knopf(0.012, 0.024).move(-0.077, 0, 0), knopf(0.012, 0.024).move(0.077, 0, 0), klotz(0.100, 0.014, 0.003, 0, 0.008, 0.0125, 0.001)), 0.0, O - 0.125), ge(geom.merge([klotz(0.006, 0.014, 0.012, -0.050 + 0.040 * k, [0.006, -0.004, 0.010][k], 0.008, 0.001) for k in 0..3]), 0.0, O - 0.070), ge(knopf(0.011, 0.010), -xf - 0.030, O - 0.050)), "zivil_chrom", "radio knoepfe")
+    add(ge(geom.region([wz.runde(-0.170, -0.062, 0.170, 0.062, 0.010, 3), wz.runde(-0.167, -0.059, 0.167, 0.059, 0.008, 3)], 0.004, {}), -xf - 0.030, O - 0.095), "panzer_dunkel", "handschuhfach")
+    add(ge(geom.merge(knopf(0.012, 0.016), knopf(0.012, 0.016).move(-0.045, 0, 0)), xf + 0.215 > q - 0.03 ? q - 0.05 : xf + 0.215, O - 0.130), KU, "schalter")
+  }
+  // die Pedale: hängend an ihren Armen
+  let p = []
+  let zp = o.get("pedale", H + 0.090)
+  for k in (o.get("automatik", false) ? [[-0.020, 0.055], [-0.115, 0.026]] : [[0.085, 0.034], [-0.015, 0.034], [-0.115, 0.024]]) {
+    p.push(wz.rohr_durch(0.008, [[xf + k[0], U + 0.04, zp + 0.055], [xf + k[0], B + 0.260, zp + 0.050], [xf + k[0], B + 0.160, zp + 0.002]], 6))
+    p.push(klotz(k[1] * 2, 0.062, 0.014, 0, 0, 0, 0.004).rotate_x(-28).move(xf + k[0], B + 0.150, zp))
+  }
+  add(geom.merge(p), "zivil_gummi", "pedale")
+  // die Mitte: Konsole mit Armlehne, Bechern und Hebeln; alt: nur der Buckel des Getriebes mit langem Hebel
+  let zh = o.get("hebel", H - 0.330)
+  if neu {
+    let kz = o.get("konsole", [-0.380, 0.112])
+    let b = kz[1]
+    add(geom.merge(zy([[H + 0.080, B], [H + 0.080, O - 0.300], [H + 0.030, O - 0.250], [H - 0.080, B + 0.270], [H - 0.200, B + 0.225], [kz[0] + 0.30, B + 0.205], [kz[0] + 0.02, B + 0.205], [kz[0], B + 0.18], [kz[0], B]], -b, b).smooth(40), klotz(b * 2 - 0.010, 0.120, 0.300, 0, B + 0.260, kz[0] + 0.165, 0.020)), "zivil_brett", "konsole")
+    let by = B + 0.210
+    add(geom.merge([geom.lathe([[0.034, 0.0], [0.041, 0.0], [0.041, 0.010], [0.034, 0.010]], 18, 35).move(-0.055, by - 0.005, zh - 0.115 - 0.090 * k) for k in 0..2]), KU, "becherhalter")
+    add(geom.merge(geom.cone(0.046, 0.065, 14, 0.015).move(0, by + 0.004, zh), W.rohr(0.0080, [[0, by + 0.05, zh], [0, by + 0.205, zh - 0.0235]], 0.02, 8)), "zivil_gummi", "schalthebel")
+    add(geom.sphere(0.024, 14, 10).scale(1, 1.25, 1.05).move(0, by + 0.190, zh - 0.022), "zivil_alu", "schaltknauf")
+    add(geom.merge(W.rohr(0.010, [[0.070, by - 0.02, zh - 0.330], [0.070, by + 0.050, zh - 0.250], [0.070, by + 0.090, zh - 0.110]], 0.03, 8), W.rohr(0.0145, [[0.070, by + 0.065, zh - 0.198], [0.070, by + 0.092, zh - 0.103]], 0.02, 8)), "zivil_kunststoff", "handbremse")
+  } else {
+    let b = o.get("konsole", [-0.300, 0.150])
+    add(zy([[V - 0.04, B - 0.004], [V - 0.04, B + 0.230], [H + 0.050, B + 0.200], [H - 0.150, B + 0.120], [b[0], B + 0.075], [b[0], B - 0.004]], -b[1], b[1]).bevel(0.030, 2).smooth(40), "zivil_teppich", "tunnel")
+    let y0 = B + 0.095
+    add(geom.merge(geom.cone(0.062, 0.070, 14, 0.016).move(0, y0, zh), W.rohr(0.0085, [[0, y0 + 0.05, zh], [0, y0 + 0.220, zh + 0.012], [0.020, y0 + 0.400, zh - 0.060]], 0.10, 8), W.rohr(0.010, [[0.085, y0 - 0.02, zh - 0.300], [0.085, y0 + 0.040, zh - 0.240], [0.085, y0 + 0.120, zh - 0.080]], 0.03, 8)), "zivil_schwarz_lack", "schalthebel")
+    add(geom.merge(geom.sphere(0.023, 14, 10).move(0.0205, y0 + 0.412, zh - 0.064), W.rohr(0.0145, [[0.085, y0 + 0.078, zh - 0.164], [0.085, y0 + 0.124, zh - 0.072]], 0.02, 8)), "zivil_gummi", "schaltknauf")
+  }
+}
+
+// ==== Außen.  hin: setzt etwas aus der xy-Ebene (Blick nach +z) an seinen Platz, zum Beispiel fn(m) { return auf(F, u, v, m) }
+
+/// ein Punkt über der Form
+fn punkt(F, u, v, vor = 0.0, mitte = nil) { return vec(F(u, v)) + normale(F, u, v, mitte) * vor }
+
+/// ein Kennzeichen ohne Schrift: das Blech, der Rahmen; b breit, h hoch
+fn schild(add, hin, name = "kennzeichen", b = 0.520, h = 0.112) {
+  add(hin(tafel(b, h, 0.0055, 0.008, 0.001)), "zivil_schild", name)
+  add(hin(geom.region([wz.runde(-b / 2 - 0.008, -h / 2 - 0.008, b / 2 + 0.008, h / 2 + 0.008, 0.012, 4), wz.runde(-b / 2 + 0.003, -h / 2 + 0.003, b / 2 - 0.003, h / 2 - 0.003, 0.006, 4)], 0.009, {bevel: 0.002})), "zivil_kunststoff", "${name} rahmen")
+}
+
+/// ein Türgriff außen, liegend.  o: {art: "neu" (Bügel) | "alt" (Chrom mit Druckknopf), farbe, l: Länge}
+fn griff(add, hin, name = "griff", o = {}) {
+  let l = o.get("l", 0.180)
+  if o.get("art", "neu") == "neu" {
+    add(hin(tafel(l * 0.80, 0.052, 0.0022, 0.024, 0.0008)), "zivil_kunststoff", "${name} mulde")
+    add(hin(geom.merge(geom.sweep(profile.rect(0.024, 0.012), W.rund([[-l / 2, 0.004, 0.000], [-l / 2 + 0.012, 0.004, 0.026], [0, 0.005, 0.036], [l / 2 - 0.012, 0.004, 0.026], [l / 2, 0.004, 0.0]], 0.02, 3), false, 50), knopf(0.009, 0.006).move(l * 0.5 + 0.018, 0.004, 0))), o.get("farbe", "zivil_kunststoff"), name)
+  } else {
+    add(hin(geom.merge(geom.sweep(profile.rect(0.018, 0.009), W.rund([[-l / 2, 0, 0.0], [-l / 2 + 0.008, 0, 0.026], [l / 2 - 0.030, 0, 0.028]], 0.015, 3), false, 50), klotz(0.046, 0.034, 0.034, l / 2 - 0.018, 0, 0.012, 0.006), klotz(0.030, 0.030, 0.006, -l / 2, 0, 0.002, 0.002), knopf(0.011, 0.036).move(l / 2 - 0.018, 0, 0))), o.get("farbe", "zivil_chrom"), name)
+  }
+}
+
+/// ein Außenspiegel links: o.ort [x, y, z] sein Fuß an der Tür; b breit, h hoch, t tief, arm: so weit steht das Gehäuse ab; art: "neu" (rundes
+/// Gehäuse) | "alt" (Chrom oder Blech, runde Ecken, am Rohr) | "gross" (hoch, mit zweitem Glas, an zwei Rohren); farbe, w: Grad zum Fahrer gedreht
+fn spiegel(add, o) {
+  let c = o.ort
+  let b = o.get("b", 0.185)
+  let h = o.get("h", 0.165)
+  let t = o.get("t", 0.095)
+  let arm = o.get("arm", 0.055)
+  let art = o.get("art", "neu")
+  let farbe = o.get("farbe", "zivil_kunststoff")
+  let w = o.get("w", 10)
+  let mx = c[0] + arm + b / 2
+  let my = c[1] + o.get("hoch", art == "neu" ? 0.050 : 0.080)
+  let hin = fn(m) { return m.rotate_y(w).move(mx, my, c[2]) }
+  let ring = fn(s, z) { return [[p[0], p[1], z] for p in wz.runde(-b / 2 * s, -h / 2 * s, b / 2 * s, h / 2 * s, math.min(b, h) * (art == "neu" ? 0.30 : 0.14) * s, 4)] }
+  let k = art == "neu" ? [ring(1.0, 0.0), ring(1.0, t * 0.30), ring(0.93, t * 0.65), ring(0.72, t * 0.93), ring(0.45, t)] : [ring(1.0, 0.0), ring(1.0, t * 0.35), ring(0.90, t * 0.70), ring(0.70, t)]
+  add(hin(stab(k, 40)), farbe, "spiegel gehaeuse")
+  let glas = art == "gross" ? geom.merge(tafel(b - 0.030, h * 0.62, 0.004, 0.012, 0.001).move(0, h * 0.14, 0), tafel(b - 0.030, h * 0.20, 0.004, 0.012, 0.001).move(0, -h * 0.34, 0)) : tafel(b - 0.022, h - 0.022, 0.004, math.min(b, h) * (art == "neu" ? 0.26 : 0.10), 0.001)
+  add(hin(glas.rotate_y(180).move(0, 0, 0.001)), "zivil_spiegel", "spiegel glas")
+  if art == "neu" {
+    add(geom.merge(klotz(0.024, 0.075, 0.120, c[0] - 0.004, c[1] + 0.012, c[2] + 0.030, 0.008), stab([[[c[0] - 0.005, c[1] - 0.012, c[2] - 0.006], [c[0] - 0.005, c[1] - 0.012, c[2] + 0.060], [c[0] - 0.005, c[1] + 0.034, c[2] + 0.052], [c[0] - 0.005, c[1] + 0.034, c[2] + 0.002]], [[mx - b * 0.36, my - h * 0.44, c[2] + 0.014], [mx - b * 0.36, my - h * 0.44, c[2] + 0.060], [mx - b * 0.36, my - h * 0.10, c[2] + 0.052], [mx - b * 0.36, my - h * 0.10, c[2] + 0.018]]], 30)), "zivil_kunststoff", "spiegel arm")
+  } else {
+    let l = art == "gross" ? [-h * 0.36, h * 0.30] : [-h * 0.02]
+    let r = []
+    for d in l { r.push(W.rohr(0.0085, [[c[0] - 0.010, c[1] + (art == "gross" ? d * 0.55 + my - c[1] : 0.0), c[2] + 0.030], [c[0] + arm * 0.6, my + d, c[2] + t * 0.6], [mx, my + d, c[2] + t * 0.62]], 0.03, 8)); r.push(klotz(0.012, 0.050, 0.044, c[0] + 0.002, c[1] + (art == "gross" ? d * 0.55 + my - c[1] : 0.0), c[2] + 0.030, 0.004)) }
+    add(geom.merge(r), o.get("rohr", "zivil_schwarz_lack"), "spiegel arm")
+  }
+}
+
+/// ein Scheibenwischer auf der Scheibe F(a, t): der Arm von a0 (am unteren Rand) zur Mitte des Blatts, das Blatt von [a, t] bis [a, t]
+fn wischer(add, F, a0, von, bis, name) {
+  let mi = [(von[0] + bis[0]) / 2, (von[1] + bis[1]) / 2]
+  let p = [punkt(F, a0, -0.015, 0.006), punkt(F, a0 + (mi[0] - a0) * 0.35, mi[1] * 0.35, 0.026), punkt(F, mi[0], mi[1], 0.022)]
+  let b = [punkt(F, misch(von[0], bis[0], k / 8.0), misch(von[1], bis[1], k / 8.0), 0.010) for k in 0..9]
+  add(geom.merge(W.rohr(0.0060, p, 0.05, 6), geom.cylinder(0.016, 0.024, 10).move(p[0].x, p[0].y - 0.012, p[0].z), geom.sweep(profile.rect(0.010, 0.016), b, false, 50)), "zivil_kunststoff", name)
+}
+
+/// ein Scheinwerfer in der Haut: ecken (konvex) auf der Form F.  Der schwarze Topf, die Linsen, eine Leiste Tagfahrlicht, der Blinker, das klare Glas.
+/// o: {name, grund: das Material dahinter, linsen: [[u, v, r], ...], leiste: [[u, v], ...], blinker: [[u, v], ...] (Ecken), tief, r: runde Ecken, glas: false ohne}
+fn lampe(add, F, ecken, o = {}) {
+  let n = o.get("name", "lampe")
+  let t = o.get("tief", 0.055)
+  let r = o.get("r", 0.012)
+  let a = umriss(ecken, r, 4)
+  let i = umriss(versetzt(ecken, 0.007), r * 0.7, 4)
+  add(rahmen(F, a, i, t, {tief: 0.001, fase: 0.002}), "zivil_kunststoff", "${n} topf")
+  add(flaeche(F, umriss(versetzt(ecken, 0.004), r * 0.7, 3), 0.05, 3, 0.006, {tief: t - 0.004, fase: 0.0}), o.get("grund", "zivil_kunststoff"), "${n} grund")
+  let ri = []
+  let li = []
+  for l in o.get("linsen", []) {
+    let hin = fn(m) { return o.get("gerade", true) ? m.move(vec(F(l[0], l[1])) - normale(F, l[0], l[1]) * t) : auf(F, l[0], l[1], m, {vor: -t}) }
+    ri.push(hin(um_z([[l[2] * 1.02, -0.004], [l[2] * 1.24, -0.004], [l[2] * 1.24, 0.016], [l[2] * 1.12, 0.020], [l[2] * 1.02, 0.014]], 18, 35)))
+    li.push(hin(um_z([[0, 0], [l[2] * 1.04, 0], [l[2] * 1.02, 0.012], [l[2] * 0.74, 0.024], [l[2] * 0.36, 0.030], [0, 0.031]], 18, 50)))
+  }
+  if len(li) > 0 { add(geom.merge(ri), "zivil_kunststoff", "${n} ringe"); add(geom.merge(li), "zivil_licht", "${n} linsen") }
+  if o.get("leiste", nil) != nil { add(leiste(F, dichter(o.leiste, 0.04, false), 0.014, 0.018, {tief: 0.024}), "zivil_licht", "${n} leiste") }
+  if o.get("blinker", nil) != nil { add(flaeche(F, o.blinker, 0.04, 2, 0.010, {tief: 0.016}), "zivil_orange", "${n} blinker") }
+  if o.get("glas", true) { add(flaeche(F, umriss(versetzt(ecken, 0.003), r * 0.8, 4), 0.04, 4, 0.003, {tief: -0.0005, fase: 0.001}), "zivil_streuglas", "${n} glas") }
+}
+/// ein runder Scheinwerfer in der xy-Ebene (Blick nach +z), r der Halbmesser des Glases: der Topf, der Spiegel, das gewölbte Glas, der Ring; auch als
+/// Nebellampe oder kleine Leuchte
+fn rundlampe(add, hin, r, name = "lampe", ring = "zivil_chrom") {
+  add(hin(um_z([[r * 0.98, -0.030], [r * 1.10, -0.030], [r * 1.20, 0.000], [r * 1.18, 0.010], [r * 1.06, 0.016], [r * 0.98, 0.010]], r < 0.05 ? 16 : 26, 35)), ring, "${name} ring")
+  add(hin(um_z([[0, -0.026], [r * 1.02, -0.026], [r * 1.02, -0.018], [r * 0.40, -0.022], [0, -0.022]], 16, 35)), "zivil_reflektor", "${name} spiegel")
+  add(hin(um_z([[0, -0.004], [r, -0.004], [r, 0.004], [r * 0.70, 0.015], [r * 0.36, 0.021], [0, 0.023]], r < 0.05 ? 16 : 26, 50)), "zivil_licht", "${name} glas")
+}
+/// ein Scheinwerfer mit runden Ecken (b x h) in der xy-Ebene
+fn eckenlampe(add, hin, b, h, name = "lampe", ring = "zivil_chrom") {
+  let r = math.min(b, h) * 0.26
+  add(hin(geom.region([wz.runde(-b / 2 - 0.012, -h / 2 - 0.012, b / 2 + 0.012, h / 2 + 0.012, r + 0.010, 5), wz.runde(-b / 2, -h / 2, b / 2, h / 2, r, 5)], 0.034, {bevel: 0.006}).move(0, 0, -0.022)), ring, "${name} ring")
+  add(hin(tafel(b + 0.004, h + 0.004, 0.006, r, 0.0).move(0, 0, -0.024)), "zivil_reflektor", "${name} spiegel")
+  // (gewölbtes Glas mit senkrechten Rillen)
+  let q = fn(s, z) { return [[p[0], p[1], z] for p in wz.runde(-b / 2 * s, -h / 2 * s, b / 2 * s, h / 2 * s, r * s, 5)] }
+  add(hin(geom.merge([stab([q(1.0, -0.010), q(1.0, 0.004), q(0.90, 0.010), q(0.60, 0.015)], 40)] + [klotz(0.0016, h * 0.80, 0.003, -b * 0.36 + b * 0.09 * k, 0, 0.0145, 0.0004) for k in 0..9])), "zivil_licht", "${name} glas")
+}
+
+/// eine Schlussleuchte in der Haut von u0 bis u1, v0 bis v1, waagerecht geteilt: felder [[Material, Anteil], ...] von unten nach oben
+fn heckleuchte(add, F, u0, u1, v0, v1, felder, name = "schlusslicht", o = {}) {
+  let e = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]
+  let n = o.get("n", 6)
+  add(rahmen(F, dichter(e, 0.05), [[misch(u0, u1, 0.5) + (p[0] - misch(u0, u1, 0.5)) * (1 - 0.016 / math.abs(u1 - u0)), misch(v0, v1, 0.5) + (p[1] - misch(v0, v1, 0.5)) * (1 - 0.016 / math.abs(v1 - v0))] for p in dichter(e, 0.05)], 0.040, {tief: 0.001, fase: 0.002}), "zivil_kunststoff", "${name} rahmen")
+  let ganz = 0.0
+  for f in felder { ganz += f[1] }
+  let v = v0 + 0.008
+  let farben = []
+  for f in felder {
+    let w = v + (v1 - v0 - 0.016) * f[1] / ganz
+    let m = stueck(F, u0 + 0.007, u1 - 0.007, v + 0.0008, w - 0.0008, n, 3, 0.016, {tief: -0.003, fase: 0.003})
+    let k = -1
+    for i in 0..len(farben) { if farben[i][0] == f[0] { k = i } }
+    if k < 0 { farben.push([f[0], [m]]) } else { farben[k][1].push(m) }
+    v = w
+  }
+  for f in farben { add(geom.merge(f[1]), f[0], "${name} ${f[0].replace("zivil_", "")}") }
+}
+
+/// ein Radhaus, links: die gewölbte Decke über dem Rad entlang weg [[z, y], ...] von xi bis zur Haut (xa: fn(z, y) -> x), die Wand innen bei xi
+fn radhaus(add, weg, xi, xa, mat, name, o = {}) {
+  let P = []
+  let N = []
+  let n = len(weg)
+  for k in 0..n {
+    let a = weg[math.max(k - 1, 0)]
+    let b = weg[math.min(k + 1, n - 1)]
+    let l = math.hypot(b[0] - a[0], b[1] - a[1])
+    let q = vec(0, math.abs(b[0] - a[0]) / l, (b[1] - a[1]) / l * (b[0] < a[0] ? 1.0 : -1.0))
+    let x = xa(weg[k][0], weg[k][1])
+    P.push([vec(misch(xi, x, j / 3.0), weg[k][1], weg[k][0]) for j in 0..4])
+    N.push([q, q, q, q])
+  }
+  add(schale(P, N, 0.005, {fase: 0.0, glatt: 50}), mat, name)
+  if o.get("wand", true) { add(W.flanke([weg], xi - 0.004, 0.006, 0.0), mat, "${name} wand") }
+}
+
+/// eine ganze Tür links, in den Maßen des Wagens (das Gelenk schiebt sie danach um -ort): F die Form der Flanke (z, y) -> Punkt.
+/// o: {z: [vorn, hinten], u: Unterkante, gurt: fn(z) die Unterkante des Fensters, rahmen: [[z, y], ...] die Ecken des Fensterrahmens (vorn unten,
+/// vorn oben, hinten oben, hinten unten), breiten: je Seite (vorn, oben, hinten, unten), r: runde Ecken außen, ri: innen, dick, lack, innen: das Material
+/// der Verkleidung, griff: [z, y], griff_art, kurbel: true Fensterkurbel statt Schaltern, leiste: Höhe einer Schutzleiste, name, ein: Schräge der Kante}
+fn tuer(add, F, o) {
+  let zv = o.z[0]
+  let zh = o.z[1]
+  let u = o.u
+  let gu = o.gurt
+  let d = o.get("dick", 0.066)
+  let lack = o.lack
+  let ein = o.get("ein", 0.014)
+  let st = [zh, zh + 0.03]
+  let n = int(math.ceil((zv - zh) / 0.17))
+  for k in 1..n { st.push(zh + (zv - zh) * k * 1.0 / n) }
+  st += [zv - 0.03, zv]
+  add(feld(F, [[z, u, gu(z)] for z in st], 11, 0.012, {ein: 0.004}), lack, "blech")
+  // die Kante ringsum und das innere Blech
+  let e = [[zv, u], [zv, gu(zv) - 0.002], [zh, gu(zh) - 0.002], [zh, u]]
+  let kante = [o.get("ein_v", 0.012), -0.008, o.get("ein_h", 0.016), 0.010]
+  let e1 = versetzt(e, kante)
+  let kk = paar(e1, versetzt(e1, 0.050), 0.16)
+  add(rahmen(F, kk[0], kk[1], d - 0.012, {tief: 0.0115, ein: ein}), lack, "kante")
+  add(flaeche(F, versetzt(e1, 0.030), 0.20, 6, 0.004, {tief: d - 0.016, fase: 0.0}), lack, "innenblech")
+  // die Verkleidung mit Armlehne, Tasche, Griff, Öffner, Lautsprecher
+  let v1 = versetzt(e1, [0.022, 0.002, 0.026, 0.024])
+  add(flaeche(F, umriss(v1, [0.05, 0.02, 0.02, 0.05], 3), 0.16, 7, 0.016, {tief: d - 0.013, fase: 0.004}), o.get("innen", "zivil_brett_hell"), "verkleidung")
+  let q = d + 0.0025
+  let innen = fn(z, y, m) { return auf(F, z, y, m.rotate_y(180), {vor: -q}) }
+  let m = (zv + zh) / 2
+  let l = zv - zh
+  add(geom.merge(innen(m - 0.02, u + 0.345, klotz(l * 0.52, 0.052, 0.062, 0, 0, 0.026, 0.014)), innen(m + 0.06, u + 0.130, klotz(l * 0.60, 0.150, 0.034, 0, 0, 0.012, 0.010)), innen(m - 0.02 + l * 0.10, u + 0.400, W.rohr(0.011, [[-0.10, -0.045, 0.045], [-0.085, 0.020, 0.045], [0.085, 0.020, 0.045], [0.10, -0.045, 0.045]], 0.03, 8))), "zivil_brett", "armlehne")
+  add(geom.merge(innen(zv - 0.16, u + 0.135, um_z([[0, 0], [0.074, 0], [0.074, 0.006], [0.066, 0.010], [0, 0.006]], 24, 35)), innen(m - 0.02 + l * 0.16, u + 0.345, klotz(0.120, 0.034, 0.006, 0, 0, 0.0585, 0.002))), "zivil_kunststoff", "tuer beschlaege")
+  add(innen(m + l * 0.22, u + 0.475, geom.merge(tafel(0.110, 0.040, 0.004, 0.014, 0.001), klotz(0.075, 0.018, 0.014, 0.010, 0, 0.008, 0.004))), "zivil_alu", "oeffner")
+  if o.get("kurbel", false) { add(innen(m + 0.02, u + 0.240, geom.merge(knopf(0.024, 0.030), klotz(0.110, 0.020, 0.010, 0.048, 0, 0.032, 0.003).rotate_z(35), knopf(0.012, 0.040).move(0.078, 0.055, 0.030))), "zivil_kunststoff", "kurbel") }
+  if o.get("griff", nil) != nil { griff(add, fn(w) { return auf(F, o.griff[0], o.griff[1], w) }, "griff", {art: o.get("griff_art", "neu"), farbe: o.get("griff_farbe", o.get("griff_art", "neu") == "neu" ? lack : "zivil_chrom")}) }
+  if o.get("leiste", nil) != nil { add(leiste(F, [[zh + 0.012 + (l - 0.024) * k / 6.0, o.leiste] for k in 0..7], 0.050, 0.012), "zivil_kunststoff", "schutzleiste") }
+  // der Fensterrahmen: außen Lack, die Pfosten schwarz überdeckt; Dichtung, Scheibe
+  if o.get("rahmen", nil) != nil {
+    let a = o.rahmen
+    let b = o.breiten
+    let ro = o.get("r", 0.02)
+    let ri = o.get("ri", 0.05)
+    let i = versetzt(a, b)
+    add(rahmen(F, umriss(a, ro, 5), umriss(i, ri, 5), o.get("rahmendick", 0.042), {ein: ein, fase: 0.003}), o.get("rahmenfarbe", lack), "fensterrahmen")
+    add(rahmen(F, umriss(versetzt(i, -0.004), ri, 5), umriss(versetzt(i, 0.009), ri, 5), 0.020, {tief: 0.008, fase: 0.002}), "zivil_gummi", "fensterdichtung")
+    add(flaeche(F, umriss(versetzt(i, 0.004), ri, 5), 0.12, 3, 0.004, {tief: 0.016, fase: 0.0}), "zivil_scheibe", "scheibe")
+  }
+  add(leiste(F, [[zh + 0.004 + (l - 0.008) * k / 8.0, gu(zh + 0.004 + (l - 0.008) * k / 8.0) + 0.002] for k in 0..9], 0.026, 0.007), "zivil_gummi", "schachtleiste")
+}
+
+// ==== Darunter
+
+/// der Motor mit seinen Anbauten unter der Haube.  o: {z: [Spritzwand, Kühler], y: Unterkante des Blocks, h: Oberkante der Abdeckung, b: so weit nach
+/// außen reicht der Platz über den Radhäusern, ablage: Höhe der Ablage dort, fahrer: 1 links, alt: true ohne Abdeckung}
+fn motor(add, o) {
+  let z0 = o.z[0]
+  let z1 = o.z[1]
+  let y = o.y
+  let h = o.h
+  let zm = (z0 + z1) / 2 + 0.02
+  let l = math.min(0.62, z1 - z0 - 0.42)
+  let alt = o.get("alt", false)
+  add(geom.merge(kiste(-0.150, y, zm - l / 2, 0.150, h - 0.115, zm + l / 2).bevel(0.016, 1), kiste(-0.125, y - 0.10, zm - l / 2 + 0.05, 0.125, y + 0.01, zm + l / 2 - 0.05).bevel(0.02, 1), geom.merge([um_x([[0, -0.245], [0.024, -0.245], [0.026, -0.140], [0, -0.140]], 10, 35).move(0, h - 0.21, zm - l / 2 + 0.08 + (l - 0.16) * k / 3.0) for k in 0..4]), kiste(-0.262, h - 0.250, zm - l / 2 + 0.03, -0.228, h - 0.165, zm + l / 2 - 0.03).bevel(0.010, 1), kiste(0.150, y + 0.10, zm - 0.10, 0.245, y + 0.25, zm + 0.12).bevel(0.03, 2)), "zivil_motor", "motor")
+  if alt {
+    add(geom.merge(kiste(-0.085, h - 0.116, zm - l / 2 + 0.02, 0.085, h - 0.050, zm + l / 2 - 0.02).bevel(0.016, 1), geom.cylinder(0.026, 0.020, 14).move(0, h - 0.052, zm + 0.12)), "zivil_schwarz_lack", "motor deckel")
+    add(geom.merge(geom.lathe([[0, 0], [0.150, 0], [0.156, 0.010], [0.156, 0.066], [0.140, 0.078], [0, 0.082]], 28, 35), geom.cylinder(0.012, 0.020, 8).move(0, 0.08, 0)).move(0.230, h - 0.110, zm - 0.02), "zivil_schwarz_lack", "luftfilter")
+  } else {
+    add(geom.merge([kiste(-0.180, h - 0.118, zm - l / 2 + 0.02, 0.180, h - 0.020, zm + l / 2 - 0.04).bevel(0.022, 2)] + [klotz(0.022, 0.008, l - 0.20, -0.105 + 0.070 * k, h - 0.018, zm - 0.01, 0.003) for k in 0..4]), "zivil_kunststoff", "motor abdeckung")
+    add(geom.merge(kiste(-o.b + 0.05, o.ablage - 0.02, zm - 0.02, -o.b + 0.26, h - 0.035, zm + 0.26).bevel(0.018, 1), W.rohr(0.036, [[-o.b + 0.24, h - 0.11, zm + 0.10], [-0.24, h - 0.10, zm + 0.12], [-0.12, h - 0.10, zm + l / 2 - 0.02]], 0.08, 12)), "zivil_kunststoff", "luftfilter")
+  }
+  // der Riementrieb, der Lüfter, der Kühler mit seinem Rahmen und den Schläuchen
+  let zf = zm + l / 2
+  add(geom.merge([um_z([[0, zf - 0.01], [q[2], zf - 0.01], [q[2], zf + 0.012], [q[2] * 0.92, zf + 0.017], [q[2] * 0.92, zf + 0.024], [q[2], zf + 0.029], [q[2], zf + 0.036], [0, zf + 0.036]], 14, 30).move(q[0], q[1], 0) for q in [[0.0, y + 0.02, 0.078], [0.0, h - 0.24, 0.060], [0.135, h - 0.20, 0.040], [-0.130, y + 0.13, 0.046]]]), "zivil_schwarz_lack", "riemenscheiben")
+  add(geom.merge([kiste(-0.350, y + 0.020, z1 - 0.045, 0.350, h - 0.075, z1).bevel(0.004, 1)] + [kiste(-0.345, y + 0.035 + (h - 0.12 - y) * k / 12.0, z1 - 0.049, 0.345, y + 0.039 + (h - 0.12 - y) * k / 12.0, z1 + 0.003) for k in 0..13]), "zivil_alu", "kuehler")
+  let hk = (y + h) / 2 - 0.03
+  let bl = geom.box(0.055, 0.150, 0.006).move(0, 0.045, 0).rotate_y(28)
+  add(geom.merge([kiste(-0.375, h - 0.080, z1 - 0.055, 0.375, h - 0.035, z1 + 0.010).bevel(0.008, 1), um_z([[0.215, z1 - 0.105], [0.228, z1 - 0.105], [0.236, z1 - 0.045], [0.222, z1 - 0.045]] + [[0.215, z1 - 0.105]], 26, 35).move(0, hk, 0), um_z([[0, z1 - 0.105], [0.050, z1 - 0.105], [0.050, z1 - 0.065], [0, z1 - 0.065]], 14).move(0, hk, 0)] + [bl.rotate_z(360.0 * k / 7).move(0, hk, z1 - 0.082) for k in 0..7]), "zivil_kunststoff", "luefter")
+  add(geom.merge(W.rohr(0.019, [[0.290, h - 0.110, z1 - 0.040], [0.290, h - 0.100, z1 - 0.120], [0.090, h - 0.130, zf + 0.030], [0.060, h - 0.140, zf - 0.03]], 0.06, 10), W.rohr(0.019, [[-0.290, y + 0.070, z1 - 0.040], [-0.290, y + 0.070, z1 - 0.130], [-0.100, y + 0.100, zf - 0.02]], 0.06, 10), W.rohr(0.009, [[0.10, h - 0.15, zm - l / 2 + 0.03], [0.22, h - 0.12, z0 + 0.10], [0.22, h - 0.16, z0 - 0.002]], 0.05, 6), W.rohr(0.007, [[-0.10, h - 0.15, zm - l / 2 + 0.03], [-0.28, h - 0.12, z0 + 0.12], [-0.40, h - 0.18, z0 - 0.002]], 0.05, 6)), "zivil_gummi", "schlaeuche")
+  // auf den Ablagen: Batterie, Behälter, Bremskraftverstärker an der Spritzwand vor dem Fahrer, Sicherungskasten
+  let s = o.get("fahrer", 1)
+  let a = o.ablage
+  add(geom.merge(kiste(o.b - 0.27, a - 0.032, zm - 0.02, o.b - 0.06, a + 0.150, zm + 0.23).bevel(0.006, 1), kiste(o.b - 0.265, a + 0.148, zm - 0.015, o.b - 0.065, a + 0.160, zm + 0.225)), "zivil_batterie", "batterie")
+  add(geom.merge(geom.merge([geom.cylinder(0.010, 0.020, 10).move(o.b - 0.10, a + 0.157, zm + d) for d in [0.03, 0.18]]), kiste(o.b - 0.29, a + 0.10, zm + 0.095, o.b - 0.04, a + 0.112, zm + 0.115)), "zivil_blank", "batterie pole")
+  add(geom.merge(W.rohr(0.007, [[o.b - 0.10, a + 0.172, zm + 0.03], [o.b - 0.10, a + 0.180, zm - 0.10], [o.b - 0.20, a + 0.02, zm - 0.16]], 0.04, 6), W.rohr(0.007, [[o.b - 0.10, a + 0.172, zm + 0.18], [o.b - 0.16, a + 0.180, zm + 0.29], [0.143, y + 0.20, zf - 0.05]], 0.05, 6)), "zivil_rot", "batterie kabel")
+  add(geom.merge(um_z([[0, z0 - 0.002], [0.118, z0 - 0.002], [0.118, z0 + 0.050], [0.095, z0 + 0.082], [0.030, z0 + 0.088], [0.026, z0 + 0.200], [0, z0 + 0.200]], 24, 35).move(s * 0.400, h - 0.155, 0), kiste(-o.b + 0.10, a - 0.02, z0 - 0.003, -o.b + 0.26, a + 0.10, z0 + 0.19).bevel(0.010, 1)), "zivil_schwarz_lack", "bremskraftverstaerker")
+  add(geom.merge(kiste(s * 0.400 - 0.035, h - 0.135, z0 + 0.105, s * 0.400 + 0.035, h - 0.075, z0 + 0.195).bevel(0.010, 1), kiste(-o.b + 0.05, a - 0.02, z1 - 0.26, -o.b + 0.20, a + 0.13, z1 - 0.12).bevel(0.018, 1)), "zivil_behaelter", "behaelter")
+  add(geom.merge(geom.cylinder(0.024, 0.016, 14).move(s * 0.400, h - 0.077, z0 + 0.150), geom.cylinder(0.026, 0.020, 14).move(-o.b + 0.125, a + 0.128, z1 - 0.19), geom.cylinder(0.022, 0.018, 12).move(0.02, h - (alt ? 0.052 : 0.022), zm - l / 2 + 0.11)), "zivil_kunststoff", "deckel")
+}
+
+/// der Leiterrahmen mit allem, was daran hängt.  o: {x: [innen, außen] der Längsträger, profil: [[z, y], ...] (Ansicht von links, geschlossen),
+/// quer: [[z, y, breit, hoch], ...] Querträger, getriebe: [z0, z1, y], wellen: [[z0, y0, z1, y1], ...], tank: [x0, y0, z0, x1, y1, z1],
+/// auspuff: Weg [[x, y, z], ...], topf: [z0, z1, x, y, r], ersatzrad: [z, y, r, b]}
+fn unterbau(add, o) {
+  let a = [seiten(zy(o.profil, o.x[0], o.x[1]))]
+  for q in o.quer { a.push(kiste(-q[2], q[1], q[0] - 0.035, q[2], q[1] + q[3], q[0] + 0.035)) }
+  add(geom.merge(a), "zivil_schwarz_lack", "rahmen")
+  let g = o.getriebe
+  add(geom.merge(kiste(-0.110, g[2] - 0.10, g[0] + 0.24, 0.110, g[2] + 0.11, g[1]).bevel(0.035, 1), kiste(-0.150, g[2] - 0.13, g[0], 0.130, g[2] + 0.06, g[0] + 0.28).bevel(0.035, 1)), "zivil_motor", "getriebe")
+  let w = []
+  for q in o.wellen {
+    let p = vec(o.get("wellen_x", 0.0), q[1], q[0])
+    let e = vec(o.get("wellen_x", 0.0), q[3], q[2])
+    let d = (e - p).normalized()
+    w.push(wz.rohr_durch(0.026, [p, e], 12))
+    for k in [[p, 1.0], [e, -1.0]] { w.push(wz.rohr_durch(0.044, [k[0], k[0] + d * (0.030 * k[1])], 12)) }
+  }
+  add(geom.merge(w), "panzer_stahl", "wellen")
+  let t = o.tank
+  add(geom.merge(kiste(t[0], t[1], t[2], t[3], t[4], t[5]).bevel(0.030, 1), geom.merge([kiste(t[0] - 0.004, t[1] - 0.005, z - 0.018, t[3] + 0.004, t[4] - 0.02, z + 0.018) for z in [misch(t[2], t[5], 0.25), misch(t[2], t[5], 0.75)]])), "zivil_schwarz_lack", "tank")
+  let p = o.topf
+  add(geom.merge(W.rohr(0.026, o.auspuff, 0.10, 10), um_z([[0, p[0] - 0.03], [0.030, p[0] - 0.03], [p[4], p[0]], [p[4], p[1]], [0.030, p[1] + 0.03], [0, p[1] + 0.03]], 18, 35).scale(1.25, 0.85, 1).move(p[2], p[3], 0)), "panzer_auspuff", "auspuff")
+  let e = o.get("ersatzrad", nil)
+  if e != nil {
+    add(W.reifen({r: e[2], wulst: e[2] * 0.56, b: e[3], tief: 0.010, n: 15, lang: 0.040, schraeg: 14}).rotate_z(90).move(0, e[1], e[0]), "zivil_reifen", "ersatzrad")
+    add(felge_stahl(e[2] * 0.56, e[3], 10, 0.10)[0].rotate_z(-90).move(0, e[1], e[0]), "zivil_felge_stahl", "ersatzrad felge")
+  }
+}
+
+/// ein Schmutzfänger hinter einem Rad, links: hängt bei z von y0 hinauf bis y1, von x0 bis x1
+fn schmutzfaenger(add, x0, x1, y0, y1, z, name) { add(seiten(kiste(x0, y0, z - 0.004, x1, y1, z + 0.004).bevel(0.003, 1)), "zivil_gummi", name) }
+
+// ==== Für die Wracks
+
+/// was bei einem Brand aus den Materialien wird: "" ist verbrannt.  lack: der Name des Anstrichs ("pickup_doppel": seine drei Lacke)
+fn brandkarte(lack) {
+  let b = W.STAHLB
+  let r = W.RUSS
+  let k = {zivil_schwarz_lack: b, zivil_felge: b, zivil_felge_stahl: b, zivil_alu: b, zivil_chrom: b, zivil_blank: b, zivil_motor: b, zivil_riffel: "zivil_rost_brand", zivil_batterie: r, zivil_kunststoff: r, zivil_ladewanne: r, zivil_brett: r,
+    panzer_stahl: b, panzer_dunkel: r, panzer_auspuff: b, zivil_schild: "zivil_rost_brand"}
+  k["${lack}_lack"] = "${lack}_verkohlt_lack"
+  return k
+}
+/// die Liste nach dem Feuer; weg: Namen (Anfänge), die ganz verbrannt sind
+fn verbrannt(liste, karte, weg = []) {
+  let l = []
+  for t in W.ohne(liste, weg) { let m = karte.get(t.mat, ""); if m != "" { l.push(teil(t.m, m, t.name)) } }
+  return l
+}
+/// nur diese Teile in anderem Material (angebrannt)
+fn umgefaerbt(liste, von, nach, namen = nil) { return [teil(t.m, t.mat == von && (namen == nil || len(W.nur([t], namen)) > 0) ? nach : t.mat, t.name) for t in liste] }
