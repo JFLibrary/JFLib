@@ -101,7 +101,7 @@ pub const CMD_AUFTRAG: u32 = 15;
 pub const CMD_PANZER: u32 = 16;
 /// (Munster) the jet, the player in it, as t_jet_bilder::stellen puts it
 pub const CMD_JET: u32 = 20;
-/// (Munster) the Pegasus and the player, as t_pegasus_bilder::stellen puts them
+/// (Munster) the Pegasus (from 20 on the E-3A) and the player, as t_pegasus_bilder::stellen puts them
 pub const CMD_PEGASUS: u32 = 71;
 /// (military wave 2) on foot on the range's firing line before its target of that number (munster.rs scheiben; 5 m beside it: the lane's sign
 /// stands before it), the eye on it; the main weapon is the one of that number (handwaffen.rs DATEIEN), full, in no hand yet

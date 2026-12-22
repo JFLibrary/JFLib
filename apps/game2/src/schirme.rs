@@ -9,7 +9,7 @@
 //              milliseconds), the frame only puts it up.  Before that they cost nothing
 //
 // The E-3A has the same five and a sixth, the air (`luftbild`): the beam that goes round, the aircraft of the other side its radar follows, one's own,
-// their heights and speeds.  Its middle column of desks and the leader's wall show that one large.
+// their heights and speeds.  Its desks at the aisle and the leader's wall show that one large.
 //
 // Nothing of a vehicle that was not found is on them: what is drawn comes from Aufklaerung::funde alone.
 
@@ -956,7 +956,7 @@ pub struct Teile {
 /// which picture a desk's screens show, in the order of SCHIRME_PULT; the leader's
 const AM_PULT: [usize; 5] = [0, 1, 2, 3, 4];
 const AN_DER_LEITUNG: [usize; 3] = [0, 1, 3];
-/// (the E-3A) the middle one of three desks abreast looks at the air; its leader has it on the wall, the ground on the table
+/// (the E-3A) the desk at the aisle looks at the air, the two beside it at the ground; its leader has the air on the wall, the ground on the table
 const LUFTPULT: [usize; 5] = [LUFT, 1, 2, 3, 4];
 const LEITUNG_E3A: [usize; 3] = [LUFT, 0, 3];
 /// a new picture every so many frames
@@ -986,7 +986,7 @@ impl Teile {
             let (schirme, was): (&[Schirm], &[usize]) = match (p.leitung, luft) {
                 (true, false) => (&z.schirme[1], &AN_DER_LEITUNG),
                 (true, true) => (&z.schirme[1], &LEITUNG_E3A),
-                (false, true) if k % 3 == 1 => (&z.schirme[0], &LUFTPULT),
+                (false, true) if k % 3 == 0 => (&z.schirme[0], &LUFTPULT),
                 _ => (&z.schirme[0], &AM_PULT),
             };
             for (c, &n) in schirme.iter().zip(was) {

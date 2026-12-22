@@ -640,6 +640,11 @@ impl Gefecht {
             }
         }
         a.funde.retain(|f| f.alter < if f.spur.is_some() { VERLOREN } else { VERGISST });
+        // (it landed, but still talks: a sender on the ground like the others, somewhere about there)
+        for f in a.funde.iter_mut().filter(|f| f.spur.as_ref().is_some_and(|s| s.seit > VERLOREN)) {
+            f.spur = None;
+            f.verwischen(120.0 * 120.0);
+        }
         // ---- who talks, and what of it is heard
         if a.an {
             for (i, p) in self.panzer.iter().enumerate() {

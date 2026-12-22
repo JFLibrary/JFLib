@@ -50,8 +50,8 @@ pub fn run(c: &mut Ctx) {
             let b = Bauart::lesen(art)?;
             zahlen(c, &b);
             rollen(c, art)?;
-            // (its flight, its cabin: t_pegasus.rs)
-            if art == Art::Pegasus {
+            // (their flight, their cabin: t_pegasus.rs, t_awacs.rs)
+            if matches!(art, Art::Pegasus | Art::E3A) {
                 continue;
             }
             if let Some(raum) = art.laderaum() {
