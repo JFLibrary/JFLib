@@ -13,7 +13,8 @@
 //   posen       the files of the poses (haltungen.jfs, waffenhaltung.jfs): every clip and every weapon in every stance held and aimed;
 //               on the soldier's skeleton the left palm on each weapon's HAND_L (the right hand holds it by its grip: waffe_iso), lying
 //               with the MG5 and the Stinger too; aiming the right eye on the sight's line, behind its eye point and not far; lying and
-//               kneeling the lowest contact on the ground and the pelvis over the place
+//               kneeling the lowest contact on the ground and the pelvis over the place; the poses were searched for the weapons as they
+//               are (their points and shape: a changed weapon needs tools/soldat_posen.py again)
 //   pad         (the pad, app.rs pad_stand) the right stick kneels and stands up, lying it gets up onto the knee; the cross down lies
 //               down and gets up
 

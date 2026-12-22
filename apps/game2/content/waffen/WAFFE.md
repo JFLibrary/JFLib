@@ -110,6 +110,10 @@ let GELENKE = [
   derselben Linie vorn (Korn, Mitte des Fensters, Objektiv). Die Kamera beim Zielen steht in `auge` und schaut durch `ziel`; ihr Blickfeld ist
   das des Spiels geteilt durch `vergroesserung`. Das Rotpunktvisier zeichnet das Spiel selbst in die Mitte (das Fenster `waffe_scheibe` ist
   durchsichtig), das Bild eines Zielfernrohrs legt es über das ganze Bild. Beim HK69A1 gilt die Linie mit aufgeklapptem `visier`.
+- **Am Körper des Soldaten** (Militär-Welle 2): `HAND_L`, `SCHULTER`, `VISIERE`, `GRIFF_NEIGUNG` und die Gestalt bestimmen seine 54 Posen
+  (`../militaer/waffenhaltung.jfs`); wer sie ändert, lässt `tools/soldat_posen.py --nur NAME` laufen, sonst schlägt `game2 --test soldat` an. Damit eine
+  Pose geht: `HAND_L` höchstens 65 cm vor dem Polster, die Oberkante des Schafts etwa 7 cm unter der Visierlinie (die Wange), das Visier eines Rohrs
+  9 bis 11 cm neben seiner Achse (der Helm).
 - `VORRAT` und `STREUUNG` (Militär-Welle 2) hat jede Datei; die Streuung in mrad (0 bis 10), der Vorrat in ganzen Magazinen.
 - Weitere Schlüssel, wo es sie gibt: `GURT` (MG5), `LAUFWECHSEL` (s), `REICHWEITE` (m), `RUECKSTRAHL` (hinten am Rohr: dort tritt der Strahl aus),
   `AUFSCHALTEN` (s, bis der Suchkopf der Stinger hält), `BATTERIE` (s, so lange kühlt eine). Das Spiel liest `REICHWEITE`, `RUECKSTRAHL` und

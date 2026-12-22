@@ -7,9 +7,10 @@ over the figure's place and its lowest point of contact (auflage) on the ground:
 (content/militaer/soldat.jfs: fit and motion of every key) take it from here.
 
 The weapons in his hands (content/militaer/waffenhaltung.jfs) are searched pose by pose (below: "holding a weapon"), with the weapons'
-surfaces from modeltool, and checked by modeltool's motion check; a pose it finds something in is searched again tamer.
+surfaces and the soldier's from modeltool, and checked by modeltool's motion and fit checks; a pose they find something in is searched
+again, tamer or further from the body.
 
-    python apps/game2/tools/soldat_posen.py [--jobs 6] [--modeltool build/win/modeltool.exe]   write both files (about half an hour)
+    python apps/game2/tools/soldat_posen.py [--jobs 6] [--modeltool build/win/modeltool.exe]   write both files (about an hour and a half)
     python apps/game2/tools/soldat_posen.py --nur mg5,g28     only these weapons' poses, the others as the last run left them
     python apps/game2/tools/soldat_posen.py --pruefen  only modeltool's checks of the 54 poses as they are written: 0 findings
     python apps/game2/tools/soldat_posen.py --zeigen   only print each key's contacts (what touches the ground) and the searches
@@ -315,8 +316,8 @@ def schreiben():
 # right shoulder's pocket (a tube on the shoulder); holding, a rifle points ahead and down from the pocket, a tube rests on the shoulder,
 # the muzzle a little up.  The search keeps out what the motion check (soldat.jfs --bewegung) and the fit check of the soldier with the
 # weapon in his hand (soldat.jfs --param waffe=NAME) would find: the joints' ranges as modeltool measures them (motion.rs default_range,
-# split_turn), the weapon clear of head, body, arms and legs (bodies of the rest pose, close to the soldier's clothes; the stock may
-# press into the pocket, the cheek lie on the stock), the arms clear of the head, the weapon above the ground.  The right hand is turned
+# split_turn), the weapon clear of head, body, arms and legs (the soldier's own surface, skinned into the pose, against the weapon's; the
+# stock may press into the pocket, the cheek lie on the stock), the arms clear of the head, the weapon above the ground.  The right hand is turned
 # exactly as the grip asks: so the weapon's place in the right hand's frame is the same in every pose (griffe), and the game puts the
 # weapon there (soldat.rs: waffe_iso).  The weapons' surfaces come from modeltool (their glTF, joints at rest).
 
