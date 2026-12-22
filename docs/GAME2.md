@@ -4505,7 +4505,10 @@ solange `Fallschirme::haelt(koerper)` wahr ist, fasst niemand sonst den Körper 
 Alle stehen aufrecht, unbeschädigt und fahren; unten sind sie nach etwa 40 s. Drei Lasten nacheinander: 24 m Abstand, das Flugzeug ruckt mit 0,07 g. Aus 45 m
 sind Wolf und Boxer zerstört, aus 100 m heil. Über dem Übungsplatz (Heide und Wald, uneben) höchstens 2,2 m neben der Vorhersage. Zweimal derselbe Abwurf gibt dieselbe Summe.
 Jede Art der Prüfung ist einmal gebrochen worden, zwölf Brüche, alle gefunden. Fensterskript `tests/munster/abwurf.uis` (Rampe, Abwurf, Karte, Landung, Losfahren, dann dasselbe
-mit dem Pad); Bilder: `--munster-bilder DIR --nur abwurf_wolf`, `abwurf_boxer`, `abwurf_drei`.
+mit dem Pad); Bilder: `--munster-bilder DIR --nur abwurf_wolf`, `abwurf_boxer`, `abwurf_drei`. Dazu ohne Befund `jet`, `flug`, `panzer`, `munster`, `anhaenger`, `militaer`,
+`menu`, `daten`, die Fensterskripte `a400m`, `fracht`, `jet`, `militaer`, `munster` und `check --quick`; `--sums` der Stadt unverändert; unter Linux (WSL) `abwurf` und
+`jet`, mit derselben Summe des Abwurfs wie unter Windows (`1cda88a7d518c198`).
 
-**Offen**: Von Hand geflogen und abgeworfen hat noch niemand. Die Schirme sind Bilder: Sie bleiben nicht in Bäumen hängen und stoßen nirgends an; nur
+**Offen**: Abgeworfen werden bisher nur Fahrzeuge aus dem A400M; Paletten gibt es erst mit der losen Ladung der C-5, dort ist auch der Gabelstapler. Der Weg der Last
+und die Rampen der C-160 und der C-5 sind noch nicht geprüft. Von Hand geflogen und abgeworfen hat noch niemand. Die Schirme sind Bilder: Sie bleiben nicht in Bäumen hängen und stoßen nirgends an; nur
 die Last selbst tut das. Wind gibt es nicht. Während eines Gefechts lenkt niemand außer dem Spieler ein Transportflugzeug, die KI wirft nichts ab.
