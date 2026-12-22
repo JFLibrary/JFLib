@@ -1064,10 +1064,12 @@ struct Lampen {
     innen: [f64; 4],
     z: &'static [f64],
     weit: f32,
+    /// where its cockpit begins
+    cockpit: f64,
 }
 
-static LAMPEN_PEGASUS: Lampen = Lampen { y: 3.22, innen: [1.6, 3.95, -4.6, 11.4], z: &[9.6, 6.6, 3.5, 0.3, -2.4], weit: 4.2 };
-static LAMPEN_E3A: Lampen = Lampen { y: 4.92, innen: [3.0, 5.6, -9.0, 16.3], z: &[15.3, 11.9, 9.8, 7.9, 4.6, 0.7, -2.9, -6.4], weit: 4.6 };
+static LAMPEN_PEGASUS: Lampen = Lampen { y: 3.22, innen: [1.6, 3.95, -4.6, 11.4], z: &[9.6, 6.6, 3.5, 0.3, -2.4], weit: 4.2, cockpit: 99.0 };
+static LAMPEN_E3A: Lampen = Lampen { y: 4.92, innen: [3.0, 5.6, -9.0, 20.0], z: &[15.3, 11.9, 9.8, 7.9, 4.6, 0.7, -2.9, -6.4], weit: 4.6, cockpit: 16.3 };
 
 /// how strong one of the cabin's lamps is
 const LAMPE: f64 = 1.2;
@@ -1077,7 +1079,8 @@ pub fn licht(art: Art, l: &Iso, auge: Vec3) -> impl Iterator<Item = Light> {
     let x = if art == Art::E3A { &LAMPEN_E3A } else { &LAMPEN_PEGASUS };
     let a = l.inverse_transform_point(auge);
     let innen = a.y > x.innen[0] && a.y < x.innen[1] && a.z > x.innen[2] && a.z < x.innen[3];
-    let k = if innen { (2.8 - a.x.abs()).clamp(0.0, 1.0) } else { 0.0 };
+    // (for an eye behind the pilots they shine half as bright: through the open door, nothing black under the seats)
+    let k = if innen { (2.8 - a.x.abs()).clamp(0.0, 1.0) * (1.0 - 0.8 * (a.z - x.cockpit)).clamp(0.5, 1.0) } else { 0.0 };
     let l = *l;
     x.z.iter().filter(move |_| k > 0.0).map(move |&z| Light::point(l.transform_point(Vec3::new(0.0, x.y, z)).to_array(), [0.74, 0.87, 1.0], (LAMPE * k) as f32, Some(x.weit)))
 }

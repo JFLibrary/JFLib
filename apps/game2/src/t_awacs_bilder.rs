@@ -173,6 +173,8 @@ fn lauf_bilder(dir: &str, nur: &[String]) -> Result<u32, String> {
     }
     // (the last: it is broken then)
     if f.will("awacs_wrack") {
+        crate::t_awacs::auf_den_platz(&mut st.s, i);
+        lauf(&mut st.s, 60);
         for (k, ende, sekunden) in [(1, game2_core::panzer::Ende::Beschaedigt, 5), (2, game2_core::panzer::Ende::Ausgebrannt, 60)] {
             if let Some(g) = st.s.gefecht.as_mut() {
                 g.panzer[i].schaden.ende = None;

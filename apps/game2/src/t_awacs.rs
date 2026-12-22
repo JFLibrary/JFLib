@@ -332,6 +332,23 @@ fn wrack(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 
 // ---- what it sees
 
+/// it stands on its place again, its wheels down, its engines idle
+pub fn auf_den_platz(s: &mut Spiel, n: usize) {
+    let Some((p, o)) = s.gefecht.as_mut().map(|g| (&mut g.panzer[n], g.aufstellung[n].1)) else { return };
+    if let Some(k) = p.kabine_mut() {
+        k.bahn.an = false;
+    }
+    if let Some(f) = p.flug.as_mut() {
+        (f.luft, f.ueber) = (false, 0.0);
+        if let Some(j) = f.jet.as_mut() {
+            (j.boden, j.unten, j.fahrwerk, j.hebel, j.gas) = (true, true, 1.0, 0.0, [0.0; 2]);
+        }
+    }
+    let (k, m, rot) = (p.koerper, p.bau.mitte, Quat::from_axis_angle(Vec3::Y, o.1 + core::f64::consts::PI));
+    s.sim.set_iso(k, Iso::new(o.0 + rot.rotate(m), rot));
+    s.sim.set_velocity(k, Vec3::ZERO, Vec3::ZERO);
+}
+
 /// a helicopter is put where it flies, once a tick: its place, its speed over the ground
 fn hubschrauber(s: &mut Spiel, i: usize, g: &Gelaende, ort: Vec3, v: Vec3) {
     let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(i)) else { return };
@@ -515,20 +532,7 @@ fn uebung(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let teil = |x: usize| weit.get(weit.len() * x / 10).copied().unwrap_or(999.0);
     c.check(teil(5) < 160.0 && teil(9) < 320.0, || format!("die Luftziele liegen {:.0} m daneben, jedes zehnte Mal über {:.0} m", teil(5), teil(9)));
     // ---- it stands on its place again: they come down where they are
-    if let Some((p, o)) = s.gefecht.as_mut().map(|g| (&mut g.panzer[n], g.aufstellung[n].1)) {
-        if let Some(k) = p.kabine_mut() {
-            k.bahn.an = false;
-        }
-        if let Some(f) = p.flug.as_mut() {
-            (f.luft, f.ueber) = (false, 0.0);
-            if let Some(j) = f.jet.as_mut() {
-                (j.boden, j.unten, j.fahrwerk, j.hebel, j.gas) = (true, true, 1.0, 0.0, [0.0; 2]);
-            }
-        }
-        let (k, m, rot) = (p.koerper, p.bau.mitte, Quat::from_axis_angle(Vec3::Y, o.1 + core::f64::consts::PI));
-        s.sim.set_iso(k, Iso::new(o.0 + rot.rotate(m), rot));
-        s.sim.set_velocity(k, Vec3::ZERO, Vec3::ZERO);
-    }
+    auf_den_platz(&mut s, n);
     lauf(&mut s, 60 * 60, &NICHTS);
     let gf = s.gefecht.as_ref().ok_or("kein Gefecht")?;
     let unten = rot.iter().filter(|&&i| gf.panzer[i].flug.as_ref().is_some_and(|f| !f.luft) && gf.panzer[i].schaden.struktur > 0.99).count();
