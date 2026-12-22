@@ -91,6 +91,8 @@ pub mod panzer_ki;
 pub mod schleudersitz;
 pub mod soldat;
 pub mod waffen;
+/// (Munster, the model list) the shelter where the hand weapons and the gear lie
+pub mod waffenausgabe;
 /// (military wave 2) the player's launchers fire: their rounds, the Stinger's seeker, a target that flies over the range
 pub mod werfer;
 /// lines on the ground by their length

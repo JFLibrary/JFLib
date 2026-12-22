@@ -548,6 +548,7 @@ impl Gelaende {
         }
         self.hin("wache", 24.0, 700.0, -90.0);
         self.hin("tanklager", -246.0, 792.0, 90.0);
+        self.hin("waffenausgabe", crate::waffenausgabe::ORT[0], crate::waffenausgabe::ORT[1], crate::waffenausgabe::GIER);
         for k in 0..9 {
             self.hin("lampe", -200.0 + 50.0 * k as f64, 727.0, 0.0);
         }

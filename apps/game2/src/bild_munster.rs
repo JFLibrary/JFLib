@@ -553,6 +553,13 @@ impl Teile {
             };
             stelle(s, &haeuser[k].1, &Iso::new(b.ort, Quat::from_axis_angle(Vec3::Y, b.gier)), 1.0)?;
         }
+        // ---- what lies in the armoury's shelter (the hand weapons: bild_handwaffe.rs)
+        let ausgabe = game2_core::waffenausgabe::lage(g);
+        for &(name, [x, y, z], grad) in game2_core::waffenausgabe::GERAET {
+            if let Some(n) = h.gruppen(name, &[])? {
+                stelle(s, &n[0], &ausgabe.mul(&Iso::new(Vec3::new(x, y, z), Quat::from_axis_angle(Vec3::Y, grad.to_radians()))), 1.0)?;
+            }
+        }
         // ---- the targets: the foot, the board, under the moving ones the trolley on its rails
         let mut arten = Vec::new();
         for n in ["scheibe_panzer", "scheibe_seite", "scheibe_rund", "scheibe_lkw"] {

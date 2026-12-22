@@ -67,6 +67,7 @@ munster_leitstand munster/leitstand.jfs
 munster_lampe munster/lampe.jfs
 munster_windsack munster/windsack.jfs
 munster_drohne fahrzeuge/orlan_10.jfs
+munster_waffenausgabe munster/waffenausgabe.jfs
 munster_igel munster/igel.jfs
 munster_zaun munster/zaun.jfs
 munster_uebungshaus_a munster/uebungshaus_a.jfs
@@ -218,3 +219,6 @@ crarrv_wrack2 fahrzeuge/crarrv.jfs teile=1 zustand=ausgebrannt
 flak_35_gdf fahrzeuge/flak_35_gdf.jfs teile=1
 flak_35_gdf_wrack1 fahrzeuge/flak_35_gdf.jfs teile=1 zustand=beschaedigt
 flak_35_gdf_wrack2 fahrzeuge/flak_35_gdf.jfs teile=1 zustand=ausgebrannt
+mtu_90 fahrzeuge/mtu_90.jfs teile=1
+mtu_90_wrack1 fahrzeuge/mtu_90.jfs teile=1 zustand=beschaedigt
+mtu_90_wrack2 fahrzeuge/mtu_90.jfs teile=1 zustand=ausgebrannt

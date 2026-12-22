@@ -215,6 +215,8 @@ const HUELSEN: usize = 60;
 struct Modellteile {
     modell: Modell,
     gelenk: Vec<Option<usize>>,
+    /// each group's parts as they are drawn in the world
+    stoffe: Vec<Vec<(MeshId, MaterialId)>>,
 }
 
 pub struct Teile {
@@ -223,6 +225,8 @@ pub struct Teile {
     /// per weapon, per group, per part: the viewmodel's instances (None: a part of glass the viewmodel cannot blend) and the world's
     vorn: Vec<Vec<Vec<Option<InstanceId>>>>,
     welt: Vec<Vec<Vec<InstanceId>>>,
+    /// one of each lies in the armoury's shelter
+    ausgelegt: bool,
     /// which weapon is shown in which of them; the lens is set
     gezeigt: [Option<usize>; 2],
     linse: bool,
@@ -309,16 +313,20 @@ impl Teile {
             let gelenk = modell.gruppen.iter().map(|g| w.gelenke.iter().position(|j| j.name == g.name)).collect();
             let mut v1 = Vec::new();
             let mut v2 = Vec::new();
+            let mut stoffe = Vec::new();
             for g in &modell.gruppen {
                 let mut a = Vec::new();
                 let mut b = Vec::new();
+                let mut c = Vec::new();
                 for &(mesh, k) in &g.teile {
                     let m = &f.doc.materials[k];
                     let material = vorrat.stoff(r, m, [1.0; 3]).map_err(e)?;
                     // (the windows of the red dot sights are glass: the viewmodel blends nothing, there the frame is open)
                     a.push(if m.alpha_mode == gltf::AlphaMode::Blend { None } else { Some(s.add_viewmodel(Instance { mesh, material, transform: UNTEN }).map_err(e)?) });
                     b.push(s.add(Instance { mesh, material, transform: UNTEN }).map_err(e)?);
+                    c.push((mesh, material));
                 }
+                stoffe.push(c);
                 v1.push(a);
                 v2.push(b);
             }
@@ -335,11 +343,11 @@ impl Teile {
             }
             vorn.push(v1);
             weltinst.push(v2);
-            modelle.push(Some(Modellteile { modell, gelenk }));
+            modelle.push(Some(Modellteile { modell, gelenk, stoffe }));
         }
         let messing = r.add_material(&Material { metallic: 0.85, roughness: 0.38, ..Material::color(0.72, 0.52, 0.22) }).map_err(e)?;
         let huelse = (huelse_netz(r).map_err(e)?, messing);
-        Ok(Teile { waffen, modelle, vorn, welt: weltinst, gezeigt: [None; 2], linse: false, huelse, huelsen: Vec::new(), fluege, strahl: None, schuss: None, wurf: 0, takt: 0.0 })
+        Ok(Teile { waffen, modelle, vorn, welt: weltinst, ausgelegt: false, gezeigt: [None; 2], linse: false, huelse, huelsen: Vec::new(), fluege, strahl: None, schuss: None, wurf: 0, takt: 0.0 })
     }
 
     /// the weapon `k`'s instances of one kind where its groups are (None: all of them out of sight)
@@ -366,10 +374,36 @@ impl Teile {
         Ok(())
     }
 
+    /// one of each in the armoury's shelter (waffenausgabe.rs), its joints at rest
+    fn auslegen(&self, s: &mut Scene, gel: &Gelaende) -> gpu::Result<()> {
+        let da = game2_core::waffenausgabe::lage(gel);
+        for (name, l) in game2_core::waffenausgabe::waffen() {
+            let Some(k) = self.waffen.iter().position(|w| w.datei == name) else { continue };
+            let Some(m) = self.modelle[k].as_ref() else { continue };
+            let f = gruppen(&self.waffen[k], &[]);
+            let l = da.mul(&l);
+            for (i, teile) in m.stoffe.iter().enumerate() {
+                let t = match m.gelenk[i] {
+                    Some(j) if !f[j].1 => continue,
+                    Some(j) => l.mul(&f[j].0),
+                    None => l,
+                };
+                for &(mesh, material) in teile {
+                    s.add(Instance { mesh, material, transform: transform(&t, [1.0; 3]) })?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// once a frame: the weapon where the player holds it, the flash and the cases of new shots.  `hand`: the figure's right hand in the
     /// world when it is in the picture over the shoulder
     /// `hand`: over the shoulder where the weapon is (true: the soldier's grip, its own placement; false: only the figure's right hand)
     pub fn setzen(&mut self, s: &mut Scene, mut fx: Option<&mut Effects>, gel: &Gelaende, st: &Stand, ansicht: &View, hand: Option<(Iso, bool)>) -> gpu::Result<()> {
+        if !self.ausgelegt {
+            self.ausgelegt = true;
+            self.auslegen(s, gel)?;
+        }
         // (through a magnifying sight the HUD's picture of it is all one sees: the weapon goes)
         let fernrohr = st.zielen > OKULAR && st.waffe.and_then(|k| self.waffen[k].visiere.get(st.visier)).is_some_and(|v| v.vergroesserung > 1.0);
         let vorn = st.waffe.filter(|_| st.ich && !fernrohr);

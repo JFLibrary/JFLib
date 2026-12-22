@@ -867,7 +867,8 @@ def parameter(name, haltung, zielt, zahm=0):
     else:
         p += [("nick", nick0 + 4.0, nick0 - 5.0, nick0 + 12.0, 0.01), ("roll", 0.0, 0.0, 0.0, 0.0)]
         if rohr:
-            p += [("senken", -10.0, -16.0, -4.0, 0.0)]
+            # (the longest tube lying: its end behind stays off the back only if the muzzle may come down)
+            p += [("senken", -10.0, -16.0, 5.0 if name == "rpg_29" and haltung == "liegen" else -4.0, 0.0)]
         elif name in PISTOLEN:
             liegt = haltung == "liegen"
             p += [("senken", 5.0 if liegt else 40.0, -5.0 if liegt else 30.0, 12.0 if liegt else 50.0, 0.001), ("seitlich", 0.0, -8.0, 12.0, 0.001),

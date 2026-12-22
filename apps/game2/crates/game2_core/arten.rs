@@ -765,6 +765,9 @@ const FLAK_35: Werte = Werte {
     ..FELDHAUBITZE
 };
 
+/// the T-90's chassis with a bridge of 24 m in three parts; under the bridge its machine gun has little room
+const MTU_90: Werte = Werte { masse: 46_500.0, vor: 16.7, zurueck: 1.6, anzug: 2.3, kraft: 15.0, wenden: 0.64, rohr: [-5.0 * GRAD, 5.0 * GRAD], waffen: &[M2_127], ..DIENST };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -847,6 +850,7 @@ arten! {
     Moerser120 "moerser_120" "Mörser 120 mm" "An den Mörser treten" 0 MOERSER;
     Crarrv "crarrv" "CRARRV" "In den CRARRV steigen" 0 CRARRV;
     Flak35 "flak_35_gdf" "35-mm-Zwillingsflak" "An die Zwillingsflak treten" 0 FLAK_35;
+    Mtu90 "mtu_90" "MTU-90" "In den MTU-90 steigen" 1 MTU_90;
 }
 
 impl Art {
@@ -873,7 +877,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as

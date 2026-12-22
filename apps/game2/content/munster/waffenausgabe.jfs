@@ -1,0 +1,114 @@
+// (Munster, die Modellliste) Die Waffenausgabe am Rand des Platzes: ein offenes Dach auf acht Stahlstützen, 12,8 x 5,8 m, hinten (-z) eine Wand aus
+// Brettern mit Haltern für die langen Rohre, davor ein Tisch für das Handgerät, vorn ein breiter Tisch, auf dem die Handwaffen liegen, daneben eine
+// Fläche mit zwei Böcken für die Bomben.  Was dort liegt, legt das Spiel hin (game2_core waffenausgabe.rs: die Maße hier und dort sind dieselben).
+//   modeltool waffenausgabe.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Waffenausgabe")
+mat.nimm(["platten", "stahl", "stahl_dunkel", "blech_dach", "zink", "holz", "sperrholz", "scheibe_oliv", "gummi", "leuchte", "stahl_gelb", "farbe_schwarz"])
+let s = b.neu()
+// ---- der Boden, vorn eine flache Schräge
+b.dazu(s, "boden", "platten", kasten(-6.4, -0.4, -2.9, 9.6, 0.06, 2.9))
+// ---- das Dach: vorn höher; Stützen mit Fußplatten, Rähme, Sparren, Blech, eine Rinne hinten
+let HV = 3.02
+let HH = 2.62
+let hoch = fn(z) { return HH + (HV - HH) * (z + 2.6) / 5.2 }
+for x in [-6.0, -2.0, 2.0, 6.0] {
+  for z in [-2.6, 2.6] {
+    b.dazu(s, "stuetze", "stahl", kasten(x - 0.05, 0.06, z - 0.05, x + 0.05, hoch(z) - 0.12, z + 0.05, 0.008))
+    b.dazu(s, "fussplatte", "stahl_dunkel", kasten(x - 0.12, 0.06, z - 0.12, x + 0.12, 0.078, z + 0.12, 0.004))
+    for q in [[-0.09, -0.09], [0.09, -0.09], [-0.09, 0.09], [0.09, 0.09]] {
+      b.dazu(s, "bolzen", "zink", geom.cylinder(0.012, 0.03, 6).move(x + q[0], 0.075, z + q[1]))
+    }
+  }
+}
+for z in [-2.6, 2.6] { b.dazu(s, "raehm", "stahl", kasten(-6.3, hoch(z) - 0.12, z - 0.05, 6.3, hoch(z), z + 0.05, 0.006)) }
+let neig = 4.399
+for x in [-6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0] {
+  b.dazu(s, "sparren", "stahl", kasten(x - 0.04, -0.005, -3.0, x + 0.04, 0.095, 3.05, 0.005).rotate_x(-neig).move(0, 0.5 * (HV + HH), 0))
+}
+b.dazu(s, "dach", "blech_dach", kasten(-6.6, 0.092, -3.1, 6.6, 0.122, 3.2).rotate_x(-neig).move(0, 0.5 * (HV + HH), 0))
+b.dazu(s, "blende", "scheibe_oliv", kasten(-6.62, -0.04, 3.2, 6.62, 0.15, 3.225, 0.005).rotate_x(-neig).move(0, 0.5 * (HV + HH), 0))
+b.rinne(s, -6.6, 6.6, hoch(-3.1) + 0.095, -3.098, -1)
+b.fallrohr(s, 6.42, -3.18, 0.06, hoch(-3.1) + 0.02)
+for x in [-4.0, 0.0, 4.0] { b.dazu(s, "lampe", "leuchte", kasten(x - 0.45, hoch(0.6) - 0.10, 0.52, x + 0.45, hoch(0.6) - 0.05, 0.68, 0.01)) }
+for x in [-4.0, 0.0, 4.0] { b.dazu(s, "lampe kasten", "stahl_dunkel", kasten(x - 0.48, hoch(0.6) - 0.055, 0.49, x + 0.48, hoch(0.6) + 0.02, 0.71, 0.005)) }
+// ---- die Wand aus Brettern zwischen den hinteren Stützen, mit Leisten; an ihr die Halter für sechs lange Rohre (zwei Reihen zu drei)
+b.dazu(s, "wand", "scheibe_oliv", kasten(-6.0, 0.16, -2.68, 6.0, 2.42, -2.652))
+for x in [-6.0, -4.8, -3.6, -2.4, -1.2, 0.0, 1.2, 2.4, 3.6, 4.8, 6.0] {
+  b.dazu(s, "leiste", "scheibe_oliv", kasten(x < -5.9 ? -6.0 : x - 0.035, 0.16, -2.654, x > 5.9 ? 6.0 : x + 0.035, 2.42, -2.636, 0.004))
+}
+b.dazu(s, "wand rand", "stahl_dunkel", geom.merge(kasten(-6.04, 2.40, -2.70, 6.04, 2.46, -2.62, 0.006), kasten(-6.04, 0.12, -2.70, 6.04, 0.18, -2.62, 0.006)))
+for y in [1.45, 2.00] {
+  for x in [-3.9, 0.0, 3.9] {
+    for d in [-0.30, 0.30] {
+      b.dazu(s, "halter", "stahl_dunkel", geom.merge(kasten(x + d - 0.025, y - 0.10, -2.654, x + d + 0.025, y + 0.10, -2.628, 0.003), kasten(x + d - 0.018, y - 0.075, -2.630, x + d + 0.018, y - 0.045, -2.40, 0.004),
+        kasten(x + d - 0.018, y - 0.075, -2.415, x + d + 0.018, y + 0.03, -2.40, 0.004)))
+      b.dazu(s, "halter gummi", "gummi", kasten(x + d - 0.021, y - 0.046, -2.625, x + d + 0.021, y - 0.036, -2.416))
+    }
+  }
+}
+// ---- die Tische: hinten schmal für das Gerät, vorn breit für die Waffen, mit einer dunklen Matte; Gestelle aus Rohr
+let tisch = fn(x0, x1, z0, z1, h, strebe) {
+  b.dazu(s, "tischplatte", "sperrholz", kasten(x0, h - 0.045, z0, x1, h - 0.005, z1, 0.004))
+  b.dazu(s, "matte", "gummi", kasten(x0 + 0.03, h - 0.006, z0 + 0.03, x1 - 0.03, h, z1 - 0.03))
+  let n = int((x1 - x0) / 1.8 + 0.5)
+  for k in 0..n+1 {
+    let x = x0 + 0.10 + (x1 - x0 - 0.20) * float(k) / float(n)
+    for z in [z0 + 0.10, z1 - 0.10] { b.dazu(s, "tischbein", "stahl_dunkel", kasten(x - 0.02, 0.06, z - 0.02, x + 0.02, h - 0.044, z + 0.02, 0.003)) }
+    if strebe { b.dazu(s, "tischbein", "stahl_dunkel", kasten(x - 0.015, 0.20, z0 + 0.10, x + 0.015, 0.23, z1 - 0.10, 0.003)) }
+  }
+  b.dazu(s, "tischrahmen", "stahl_dunkel", geom.merge(kasten(x0 + 0.06, h - 0.085, z0 + 0.085, x1 - 0.06, h - 0.045, z0 + 0.115), kasten(x0 + 0.06, h - 0.085, z1 - 0.115, x1 - 0.06, h - 0.045, z1 - 0.085)))
+}
+tisch(-5.7, 5.7, -2.35, -1.65, 0.96, false)
+tisch(-5.7, 5.7, 0.50, 1.90, 0.94, true)
+// ---- unter dem hinteren Tisch Kisten, am Ende ein Fass mit Sand
+for k in 0..7 {
+  let x = -4.95 + 1.62 * float(k)
+  let h = k % 3 == 1 ? 0.30 : 0.42
+  b.dazu(s, "kiste", "scheibe_oliv", kasten(x - 0.42, 0.075, -2.18, x + 0.42, 0.075 + h, -1.80, 0.008))
+  b.dazu(s, "kiste beschlag", "stahl_dunkel", geom.merge(kasten(x - 0.30, 0.075 + 0.72 * h, -1.803, x - 0.22, 0.075 + 0.9 * h, -1.788, 0.002), kasten(x + 0.22, 0.075 + 0.72 * h, -1.803, x + 0.30, 0.075 + 0.9 * h, -1.788, 0.002),
+    kasten(x - 0.425, 0.075 + 0.78 * h, -2.185, x + 0.425, 0.075 + 0.79 * h, -1.795)))
+  b.dazu(s, "kiste leiste", "holz", geom.merge(kasten(x - 0.38, 0.06, -2.14, x - 0.30, 0.076, -1.84), kasten(x + 0.30, 0.06, -2.14, x + 0.38, 0.076, -1.84)))
+}
+// ---- neben dem Dach zwei Böcke für die Bomben: je zwei Holme mit einem Sattel aus Gummi (x = 7.5 und 8.7)
+for q in [[7.5, 0.145], [8.7, 0.190]] {
+  for z in [-0.45, 0.45] {
+    b.dazu(s, "bock", "holz", kasten(q[0] - 0.36, 0.06, z - 0.06, q[0] + 0.36, 0.20, z + 0.06, 0.008))
+    for d in [-1.0, 1.0] {
+      b.dazu(s, "bock keil", "holz", geom.extrude([[0.0, 0.0], [0.16, 0.0], [0.16, 0.13]], 0.10).rotate_y(d > 0.0 ? 0 : 180).move(q[0] + d * 0.6 * q[1], 0.199, d > 0.0 ? z - 0.05 : z + 0.05))
+    }
+  }
+}
+for x in [-6.2, 9.4] { for z in [-2.7, 2.7] {
+  if x > 0.0 {
+    b.dazu(s, "poller", "stahl_gelb", geom.cylinder(0.05, 0.9, 14).move(x, 0.05, z))
+    b.dazu(s, "poller streifen", "farbe_schwarz", geom.lathe([[0.05, 0.0], [0.053, 0.0], [0.053, 0.14], [0.05, 0.14], [0.05, 0.0]], 14).move(x, 0.62, z))
+  }
+} }
+b.fertig(s)
+b.regeln()
+model.allow("stuetze", ["raehm", "fussplatte", "boden", "wand*", "leiste"], 0.06)
+model.allow("fussplatte", ["boden", "bolzen"], 0.03)
+model.allow("bolzen", ["boden", "fussplatte"], 0.03)
+model.allow("raehm", ["sparren", "lampe*", "dach"], 0.12)
+model.allow("sparren", ["dach", "blende", "lampe*", "raehm"], 0.10)
+model.allow("dach", ["blende", "rinne", "sparren", "raehm"], 0.05)
+model.allow("lampe*", ["lampe*", "sparren"], 0.10)
+model.allow("wand*", ["wand*", "leiste", "halter", "stuetze"], 0.06)
+model.allow("leiste", ["leiste", "halter", "wand*"], 0.03)
+model.allow("halter*", "halter*", 0.03)
+model.allow("tisch*", ["tisch*", "matte", "boden"], 0.05)
+model.allow("kiste*", "kiste*", 0.10)
+model.allow("bock*", ["bock*", "boden"], 0.02)
+model.allow("poller*", ["poller*", "boden"], 0.02)
+model.allow("fallrohr*", ["*"], 0.1)
+model.allow("rinne*", ["*"], 0.1)
+model.exempt(["fallrohr*", "poller*", "rinne*", "halter*", "leiste", "matte", "dach", "blende", "raehm", "tischplatte", "tischrahmen"], ["free_end", "hidden", "open", "coincident"])
+model.budget(16000)
+model.expect_fit()
+model.camera("vorn", [3.5, 1.9, 9.5], [0.5, 1.4, 0], 60, 1600, 1000)
+model.camera("tisch", [-1.6, 1.75, 3.9], [0.0, 0.95, -1.0], 58, 1600, 1000)
+model.camera("hinten", [-8, 3.0, -8.5], [0, 1.4, 0], 52, 1600, 1000)

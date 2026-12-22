@@ -4839,15 +4839,23 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | BREM-1M | `brem_1m` | Bergepanzer auf der Wanne des T-90: Kran, Schild, Seil; repariert, was neben ihm steht |
 | NH90, NH90 Caïman | `nh90`, `nh90_caiman` | Transporthubschrauber ohne Waffen, Kabine mit Klappsitzen, Schiebetüren, Heckrampe |
 | F-35A | `f_35a` | ein Triebwerk, Kanone, zwei Meteor-ähnliche Flugkörper, zwei Lenkbomben hinter Schachttoren |
-| F-35B | `f_35b` | wie die F-35A, ohne Kanone; Hubgebläse und Schwenkdüse sind modelliert, das Schweben fehlt noch |
+| F-35B | `f_35b` | wie die F-35A, ohne Kanone; schwebt (V) auf Hubgebläse und Schwenkdüse |
 | IMR-3 | `imr_3` | Räumpanzer auf der Wanne des T-90: Schild in zwei Flügeln, Teleskoparm auf drehbarer Kabine |
 | Challenger 2 | `challenger_2` | Kampfpanzer, 120 mm mit gezogenem Rohr, zwei Munitionsarten |
 | CRARRV | `crarrv` | Bergepanzer auf der Wanne des Challenger: Kran, Schild, Seil; repariert, was neben ihm steht |
 | Spike LR2, Kornet-EM | `spike_lr2`, `kornet_em` | Flugkörper auf dem Dreibein, ein Mann dahinter, dreht ringsum |
 | Mörser 120 mm | `moerser_120` | auf der Grundplatte, schießt steil (45° bis 80°) über die Feuerleitkarte |
+| 35-mm-Zwillingsflak | `flak_35_gdf` | am Haken eines Lastwagens, zwei Rohre, dreht ringsum, mit Radar wie der Gepard |
+| MTU-90 | `mtu_90` | Brückenleger auf der Wanne des T-90: 24 m Brücke in drei Teilen |
+| Orlan-10 | `orlan_10` | kleine Aufklärungsdrohne auf ihrer Startschiene am Rand des Vorfelds; nur zum Ansehen (`munster.rs`, Bau `drohne`) |
 
 Ein Jet mit nur einem Triebwerk in der Mitte bekommt dessen Schub auf beiden Seiten der Rechnung (`jet.rs` `triebwerke`). Die Schachttore gehen auf,
 solange der Suchkopf sein Ziel fasst, und schließen anderthalb Sekunden nach dem Abwurf. Die Nase folgt der Kanone beim Zielen jetzt enger.
+
+**Schweben** (`jet.rs` `Jetwerte::schwebt`, `Jet::senkrecht`): V unter 460 km/h schwenkt in viereinhalb Sekunden die Düse nach unten und öffnet die Tore; so
+viel, wie die Düse schon trägt, trägt der Flügel weniger. Dann sind W und S, A und D, Leertaste und Umschalt Geschwindigkeiten (26 vor, 9 zurück und zur
+Seite, 4,5 hinauf, 5 hinab, unter 22 m langsamer), die Nase dreht zur Marke. Noch einmal V: es nimmt Fahrt auf, die Düse geht erst so weit zurück, wie die
+Flügel tragen. Vom Boden steigt es nach V mit der Leertaste senkrecht. Geprüft in `--test jet` (`schweben`; `--art f_35b` für diesen Jet allein).
 
 **Was Männer tragen** (`anhaenger.rs` `Gezogen::tragbar`: die Öse näher als 2 m): Dreibeine und Mörser stehen auf ihren Beinen und auf der Mitte, auf
 steifen Federn, ohne Räder; kein Lastwagen hängt sie an. Auf dem Platz stehen sie feuerbereit in einer Linie hinter der ersten Reihe, auf der Karte
