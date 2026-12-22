@@ -43,8 +43,8 @@ let MUENDUNGEN = [[0.0, 0.0, 1.180]]
 let RUECKLAUF = 0.020
 let TURM_MG = nil
 let BUG_MG = nil
-// vor dem Fenster des Visiers rechts neben der Waffe
-let OPTIK = [-0.155, 0.020, 0.175]
+// über der Waffe: neben ihr füllte der Laufmantel ein Drittel des Bildes
+let OPTIK = [0.0, 0.185, -0.150]
 let KUPPEL = [0.0, 0.0]
 let KUPPEL_Y = 0.112
 let LUKE = [0.0, 0.119, -0.372, 0, 105]
