@@ -899,3 +899,39 @@ Die Bordwände erst im Stand öffnen.	Stop before lowering the sides.
 Die Ladung steht über den Rand: weiter in die Mitte setzen.	The load hangs over the edge: put it further to the middle.
 T: Bordwände  ·  V: abhängen  ·  Maus: umsehen  ·  E: weggehen  ·  Bild auf, Bild ab: anderes Fahrzeug	T: sides  ·  V: unhitch  ·  Mouse: look around  ·  E: walk away  ·  Page Up, Page Down: another vehicle
 T: Bordwände  ·  Maus: umsehen  ·  E: weggehen  ·  der Lkw hängt ihn mit V an	T: sides  ·  Mouse: look around  ·  E: walk away  ·  the lorry hitches it with V
+Schießbahn der Infanterie	Infantry range
+Am Schützenstand neben dem Tanklager, Scheiben bis 300 m	At the firing stand beside the fuel depot, targets out to 300 m
+Übung beginnen oder abbrechen	Start or stop the exercise
+Neue Scheiben	New targets
+Munition auffüllen	Refill ammunition
+Munition aufgefüllt.	Ammunition refilled.
+Neue Scheiben auf dieser Bahn.	New targets on this lane.
+Übung abgebrochen.	Exercise stopped.
+Übung abgebrochen: den Stand verlassen.	Exercise stopped: you left the stand.
+Übung abgebrochen: eine andere Waffe in der Hand.	Exercise stopped: another weapon in your hands.
+Übung beendet.	Exercise finished.
+Übung beendet: ein neuer Bestwert.	Exercise finished: a new best result.
+Übung: Die Scheiben kommen einzeln hoch.	Exercise: the targets come up one at a time.
+Erst an die Bahn treten.	Step up to the lane first.
+Erst eine Waffe in die Hand nehmen: 1 oder 2.	Take a weapon in your hands first: 1 or 2.
+Für diese Waffe gibt es hier kein Ziel.	There is no target for this weapon here.
+Auf der Schießbahn wird nur vom Stand aus geschossen.	On the range one fires from the stand only.
+Der Lauf zeigt nicht in die Bahn.	The muzzle does not point down the range.
+Zu weit zur Seite: Der Schuss ginge über den Wall.	Too far to the side: the shot would clear the bank.
+Zu hoch: Der Schuss ginge über den Kugelfang.	Too high: the shot would clear the butt.
+Werfer und Handgranaten nur auf der Werferbahn, rechts hinter dem Wall.	Launchers and hand grenades on their own lane only, to the right behind the bank.
+Hier nur Werfer und Handgranaten. Gewehre und Pistolen: links auf den Bahnen 1 bis 8.	Launchers and hand grenades only. Rifles and pistols: lanes 1 to 8, to the left.
+Werferbahn	Launcher lane
+Schießbahn: Bahn {}	Range: lane {}
+Übung: Scheibe {} von {}	Exercise: target {} of {}
+Jetzt: {} m	Now: {} m
+Achtung ...	Ready ...
+{} Treffer  ·  {} Ringe  ·  {} s	{} hits  ·  {} points  ·  {} s
+Ergebnis: {} von {} Ringen	Result: {} of {} points
+{} von {} Scheiben  ·  {} Schuss  ·  {} s	{} of {} targets  ·  {} shots  ·  {} s
+Neuer Bestwert	New best result
+{} Schuss  ·  {} Treffer  ·  {} Ringe	{} shots  ·  {} hits  ·  {} points
+{} m: neben den Ringen	{} m: outside the rings
+{} m: Ring {}	{} m: ring {}
+{} m: Treffer	{} m: hit
+Bestwert {}: {} Ringe, {} s	Best with {}: {} points, {} s

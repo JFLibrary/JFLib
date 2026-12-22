@@ -106,22 +106,23 @@ pub enum Standort {
     Hof,
     Flugplatz,
     Heliport,
+    Schiessbahn,
     Waldrand,
     Fahrzeug,
     Gegenseite,
 }
 
 impl Standort {
-    pub const ALLE: [Standort; 6] = [Standort::Hof, Standort::Flugplatz, Standort::Heliport, Standort::Waldrand, Standort::Fahrzeug, Standort::Gegenseite];
+    pub const ALLE: [Standort; 7] = [Standort::Hof, Standort::Flugplatz, Standort::Heliport, Standort::Schiessbahn, Standort::Waldrand, Standort::Fahrzeug, Standort::Gegenseite];
 
     /// its word in the file
     pub fn wort(self) -> &'static str {
-        ["hof", "flugplatz", "heliport", "waldrand", "fahrzeug", "gegenseite"][self as usize]
+        ["hof", "flugplatz", "heliport", "schiessbahn", "waldrand", "fahrzeug", "gegenseite"][self as usize]
     }
 
     /// its name and the line under it (German keys)
     pub fn name(self) -> &'static str {
-        ["Kasernenhof", "Flugplatz", "Hubschrauberlandeplatz", "Waldrand", "Im Fahrzeug", "Gegenseite"][self as usize]
+        ["Kasernenhof", "Flugplatz", "Hubschrauberlandeplatz", "Schießbahn der Infanterie", "Waldrand", "Im Fahrzeug", "Gegenseite"][self as usize]
     }
 
     pub fn text(self) -> &'static str {
@@ -129,6 +130,7 @@ impl Standort {
             "Bei den Hallen, alle Fahrzeuge in der Nähe",
             "Neben dem Eurofighter auf dem Vorfeld",
             "Zwischen den Hubschraubern",
+            "Am Schützenstand neben dem Tanklager, Scheiben bis 300 m",
             "Zu Fuß am Rand eines Kiefernwalds",
             "Gleich in dem Fahrzeug, das unten gewählt ist",
             "Bei den roten Fahrzeugen im Norden: Sie spielen Rot",
@@ -291,6 +293,10 @@ pub fn aufstellen(s: &mut Spiel, wahl: &Wahl) {
             let m = [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])];
             hinstellen(s, boden(m[0], m[1]), auge(boden(PADS[2][0], PADS[2][1])));
         }
+        Standort::Schiessbahn => {
+            let [x, z] = game2_core::schiessbahn::START;
+            hinstellen(s, boden(x, z), auge(boden(x, z + 40.0)));
+        }
         Standort::Waldrand => {
             let ([x, z], [a, b]) = waldrand(&g);
             hinstellen(s, boden(x, z), auge(boden(a, b)));
@@ -314,10 +320,10 @@ pub fn aufstellen(s: &mut Spiel, wahl: &Wahl) {
 }
 
 /// where each place is on the map (in a vehicle: the barracks, where the vehicles stand), for the home screen's picture
-pub fn orte(g: &Gelaende) -> [[f64; 2]; 6] {
+pub fn orte(g: &Gelaende) -> [[f64; 2]; 7] {
     let [x, z, _] = game2_core::flugplatz::STAND;
     let (a, b) = (PADS[1], PADS[7]);
-    [[-8.0, 742.0], [x + 4.0, z + 14.0], [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])], waldrand(g).0, [0.5 * (HOF[0] + HOF[2]), 0.5 * (HOF[1] + HOF[3])], [100.0, -936.0]]
+    [[-8.0, 742.0], [x + 4.0, z + 14.0], [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])], game2_core::schiessbahn::START, waldrand(g).0, [0.5 * (HOF[0] + HOF[2]), 0.5 * (HOF[1] + HOF[3])], [100.0, -936.0]]
 }
 
 // ---- the buttons of the military screens
@@ -517,7 +523,7 @@ pub struct Heim {
     pub fahrzeuge: Vec<Art>,
     /// the map's picture, its version; where the places are on it
     vorschau: Option<(Rc<Surface>, u32)>,
-    orte: Option<[[f64; 2]; 6]>,
+    orte: Option<[[f64; 2]; 7]>,
 }
 
 impl Heim {

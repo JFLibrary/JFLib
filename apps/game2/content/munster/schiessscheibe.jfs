@@ -1,0 +1,152 @@
+// (Munster) Die Ziele der Infanterieschießbahn: Pappe und Sperrholz auf einem kleinen Stahlfuß.
+//   art=ring25   Ringscheibe für 25 m: 0,60 x 0,60 m, zehn Ringe bis 0,25 m Halbmesser, Mitte 1,35 m hoch
+//   art=ring50   dieselbe für 50 m: 1,10 x 1,10 m, Ringe bis 0,50 m
+//   art=klein    ein glatter Umriss, 0,50 x 1,0 m (100 m)
+//   art=gross    derselbe 0,60 x 1,6 m (200 und 300 m)
+//   art=laeufer  der große Umriss auf einem kleinen Wagen für das Gleis (schiessschiene.jfs)
+//   art=tafel    die Tafel der Werferbahn, 2,0 x 1,5 m, orange mit weißem Kreuz
+// Zwei Gruppen nach dem Anfang ihrer Namen wie in scheiben.jfs: "fuss ..." steht, "klapp ..." dreht das Spiel um x durch den Ursprung; die
+// bemalte Seite schaut nach +z, gefallen liegt sie nach -z.  Maße wie MASSE in schiessbahn.rs.
+//   modeltool schiessscheibe.jfs --param art=ring25 --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+let art = params.get("art", "ring25")
+let lage = params.get("lage", 0)
+model.name("Schießscheibe ${art}")
+mat.nimm(["sperrholz", "scheibe_hell", "scheibe_oliv", "scheibe_dunkel", "farbe_weiss", "farbe_schwarz", "stahl_dunkel", "stahl", "holz", "erde", "stahl_gelb", "stoff_orange", "rost"])
+model.material("pappe", {texture: "paint", color: "#e9e2cc", tile: 1.0, wear: 0.25, seed: 51})
+model.material("ring_schwarz", {texture: "paint", color: "#1f2021", tile: 1.0, wear: 0.15, seed: 52})
+model.material("orange_matt", {texture: "paint", color: "#d8662c", tile: 1.0, wear: 0.5, seed: 53})
+let s = b.neu()
+let M = {ring25: [0.30, 1.05, 1.65, 0.25], ring50: [0.55, 0.80, 1.90, 0.50], klein: [0.25, 0.50, 1.50, 0.0], gross: [0.30, 0.50, 2.10, 0.0], laeufer: [0.30, 0.50, 2.10, 0.0], tafel: [1.0, 0.40, 1.90, 0.0]}[art]
+assert(M != nil, "schiessscheibe.jfs: art=ring25, ring50, klein, gross, laeufer oder tafel")
+let B = M[0]
+let U = M[1]
+let O = M[2]
+let R = M[3]
+let ym = 0.5 * (U + O)
+fn kreis(y, r, n = nil) {
+  n = n == nil ? (r > 0.55 * R ? 36 : r > 0.25 * R ? 26 : 16) : n
+  return [[r * math.cos_deg(360.0 * k / n), y + r * math.sin_deg(360.0 * k / n)] for k in 0..n] }
+
+// ---- die Scheibe
+if R > 0.0 {
+  b.dazu(s, "klapp pappe", "sperrholz", kasten(-B, U, -0.010, B, O, 0.004))
+  // zehn Ringe nebeneinander in einer Ebene (nichts liegt übereinander): außen hell, ab dem siebten schwarz; dazwischen dünne Linien
+  let L = 0.0035 * R / 0.25
+  let hell = [geom.region([[[-B, U], [B, U], [B, O], [-B, O]], kreis(ym, R)], 0.003)]
+  let dunkel = []
+  for k in 0..10 {
+    let a = R * (10 - k) / 10.0
+    let i = R * (9 - k) / 10.0
+    let innen = k >= 6
+    // die Linie am äußeren Rand des Rings, in der anderen Farbe
+    let linie = geom.region([kreis(ym, a), kreis(ym, a - L)], 0.003)
+    let feld = k < 9 ? geom.region([kreis(ym, a - L), kreis(ym, i)], 0.003) : geom.region([kreis(ym, a - L)], 0.003)
+    if innen { hell.push(linie) } else { dunkel.push(linie) }
+    if innen { dunkel.push(feld) } else { hell.push(feld) }
+  }
+  b.dazu(s, "klapp hell", "pappe", geom.merge(hell).move(0, 0, 0.004))
+  b.dazu(s, "klapp schwarz", "ring_schwarz", geom.merge(dunkel).move(0, 0, 0.004))
+} else if art == "tafel" {
+  for k in 0..5 { b.dazu(s, "klapp bretter", "holz", w.laengs(kasten(-B, U + 0.30 * k, -0.018, B, U + 0.294 + 0.30 * k, 0.006))) }
+  let x = 0.13
+  let kreuz = [[-0.70, U + 0.12], [-0.70 + 1.5 * x, U + 0.12], [0.0, ym - x], [0.70 - 1.5 * x, U + 0.12], [0.70, U + 0.12], [1.05 * x, ym], [0.70, O - 0.12], [0.70 - 1.5 * x, O - 0.12], [0.0, ym + x], [-0.70 + 1.5 * x, O - 0.12], [-0.70, O - 0.12], [-1.05 * x, ym]]
+  b.dazu(s, "klapp anstrich", "orange_matt", geom.region([[[-B + 0.04, U + 0.04], [B - 0.04, U + 0.04], [B - 0.04, O - 0.04], [-B + 0.04, O - 0.04]], kreuz], 0.003).move(0, 0, 0.006))
+  b.dazu(s, "klapp kreuz", "farbe_weiss", geom.region([kreuz], 0.003).move(0, 0, 0.006))
+} else {
+  // der Umriss: umriss() in schiessbahn.rs
+  let r = 0.52 * B
+  let kopf = O - r
+  let sch = O - 2.0 * r - 0.30 * B
+  let halb = fn(v) {
+    if v <= sch { return B }
+    let d = v - kopf
+    let rund = math.abs(d) < r ? math.sqrt(r * r - d * d) : 0.0
+    return math.max(math.max(math.max(B - (v - sch) / (0.62 * B) * 0.55 * B, 0.0), rund), v < kopf ? 0.42 * B : 0.0)
+  }
+  let rand = fn(e) {
+    // (rechts hinauf; Punkte auf einer Geraden nur an ihren Enden)
+    let n = 30
+    let alle = []
+    for k in 0..n {
+      let v = sch + (O - e - sch) * k / n
+      alle.push([math.max(0.004, halb(v + e * 0.7) - e), v])
+    }
+    alle.push([0.0, O - e])
+    let re = [alle[0]]
+    for k in 1..n {
+      let a = re[len(re) - 1]
+      let c = alle[k + 1]
+      let l = math.sqrt((c[0] - a[0]) * (c[0] - a[0]) + (c[1] - a[1]) * (c[1] - a[1]))
+      if math.abs((alle[k][0] - a[0]) * (c[1] - a[1]) - (alle[k][1] - a[1]) * (c[0] - a[0])) > 0.0007 * l { re.push(alle[k]) }
+    }
+    let p = [[-B + e, U + e], [B - e, U + e]]
+    for q in re { p.push(q) }
+    p.push([0.0, O - e])
+    for k in 0..len(re) { p.push([-re[len(re) - 1 - k][0], re[len(re) - 1 - k][1]]) }
+    return p
+  }
+  b.dazu(s, "klapp holz", "scheibe_hell", geom.region([rand(0.0)], 0.014).move(0, 0, -0.010))
+  b.dazu(s, "klapp anstrich", "scheibe_oliv", geom.region([rand(0.022)], 0.003).move(0, 0, 0.004))
+}
+// ---- hinten die Latten bis auf die Welle, unten die Welle
+let xl = art == "tafel" ? [-0.72, 0.0, 0.72] : art == "ring50" ? [-0.32, 0.32] : art == "ring25" ? [-0.16, 0.16] : [-0.13, 0.13]
+let zl = art == "tafel" ? -0.018 : -0.010
+let ol = R > 0.0 || art == "tafel" ? O - 0.06 : O - 0.62
+for x in xl { b.dazu(s, "klapp latte", "holz", kasten(x - 0.025, 0.02, zl - 0.04, x + 0.025, ol, zl)) }
+if R > 0.0 { b.dazu(s, "klapp latte quer", "holz", kasten(xl[0] - 0.03, 0.62, zl - 0.075, xl[1] + 0.03, 0.67, zl - 0.04)) }
+let wb = xl[len(xl) - 1] + 0.10
+b.dazu(s, "klapp welle", "stahl", geom.cylinder(0.026, 2 * wb, 12).move(0, -wb, 0).rotate_z(90))
+// ---- der Fuß
+if art == "laeufer" {
+  // ein Wagen: Rahmen, vier Räder im Abstand 0,5 m auf der Schiene (Oberkante y = -0,20: das Gleis liegt tiefer als die Welle)
+  b.dazu(s, "fuss rahmen", "stahl_gelb", geom.merge(kasten(-0.42, -0.09, -0.29, 0.42, -0.04, -0.21), kasten(-0.42, -0.09, 0.21, 0.42, -0.04, 0.29), kasten(-0.42, -0.09, -0.21, -0.34, -0.04, 0.21), kasten(0.34, -0.09, -0.21, 0.42, -0.04, 0.21)))
+  for x in [-0.27, 0.27] {
+    for q in [-1, 1] { b.dazu(s, "fuss rad", "rost", geom.cylinder(0.075, 0.03, 18).rotate_x(90).move(x, -0.125, q * 0.25 - 0.015)) }
+    b.dazu(s, "fuss achse", "stahl_dunkel", geom.cylinder(0.014, 0.56, 10).rotate_x(90).move(x, -0.125, -0.28))
+    b.dazu(s, "fuss lager", "stahl_dunkel", kasten(x - 0.05, -0.05, -0.045, x + 0.05, 0.045, 0.045))
+  }
+  b.dazu(s, "fuss traeger", "stahl_dunkel", kasten(-0.35, -0.085, -0.04, 0.35, -0.045, 0.04))
+} else {
+  for x in [-wb + 0.05, wb - 0.05] {
+    b.dazu(s, "fuss traeger", "stahl", kasten(x - 0.03, -0.12, -0.10, x + 0.03, -0.04, 0.42))
+    b.dazu(s, "fuss lager", "stahl_dunkel", kasten(x - 0.025, -0.045, -0.045, x + 0.025, 0.045, 0.045))
+    b.dazu(s, "fuss anker", "stahl_dunkel", kasten(x + 0.03, -0.35, 0.34, x + 0.05, -0.02, 0.38))
+  }
+  if R == 0.0 {
+    b.dazu(s, "fuss traeger", "stahl", kasten(-wb, -0.12, 0.22, wb, -0.05, 0.28))
+    b.dazu(s, "fuss motor", "stahl_gelb", kasten(-0.10, -0.06, 0.12, 0.10, 0.16, 0.34, 0.008))
+    b.dazu(s, "fuss motor deckel", "stahl_dunkel", kasten(-0.11, 0.155, 0.11, 0.11, 0.17, 0.35))
+    // ---- der Kugelfang davor: Bohlen, Pfähle, Erde
+    let bx = B + 0.18
+    for z in [0.52, 0.92] { for k in 0..2 { b.dazu(s, "fuss bohlen", "holz", w.laengs(kasten(-bx, -0.14 + 0.19 * k, z - 0.018, bx, 0.045 + 0.19 * k, z + 0.018))) } }
+    for q in [-1, 1] { for k in 0..2 { b.dazu(s, "fuss bohlen", "holz", kasten(math.min(q * bx, q * (bx - 0.036)), -0.14 + 0.19 * k, 0.54, math.max(q * bx, q * (bx - 0.036)), 0.045 + 0.19 * k, 0.90)) } }
+    for x in [-bx + 0.08, bx - 0.08] { for z in [[0.44, 0.502], [0.938, 1.0]] { b.dazu(s, "fuss pfahl", "holz", kasten(x - 0.03, -0.35, z[0], x + 0.03, 0.27, z[1])) } }
+    let nx = math.max(3, int(bx * 5.0))
+    let e = cage.box(2.0 * bx - 0.076, 0.38, 0.36, nx, 1, 2).move(0, -0.15, 0.72)
+    for k in 0..(nx + 1) { let x = -bx + 2.0 * bx * k / nx; e = e.soft_move([x, 0.23, 0.72], 0.17, [0, 0.10 + 0.035 * math.sin(x * 7.3), 0.02 * math.sin(x * 9.0)]) }
+    b.dazu(s, "fuss erde", "erde", e.mesh(0).smooth(50))
+  } else {
+    // (die Ringscheiben fallen nur in der Übung: ein niedriges Brett davor genügt)
+    b.dazu(s, "fuss brett", "holz", w.laengs(kasten(-wb - 0.05, -0.10, 0.40, wb + 0.05, 0.14, 0.436)))
+    for x in [-wb + 0.05, wb - 0.05] { b.dazu(s, "fuss pfahl", "holz", kasten(x - 0.03, -0.30, 0.435, x + 0.03, 0.16, 0.49)) }
+  }
+}
+for n in s.folge {
+  let q = s.teile[n]
+  let m = len(q.l) == 1 ? q.l[0] : geom.merge(q.l)
+  model.add(lage != 0 && n.starts_with("klapp") ? m.rotate_x(-lage) : m, q.mat, n)
+}
+model.allow("klapp welle", ["klapp *", "fuss lager"])
+model.allow("klapp *", "klapp *", 0.006)
+model.allow("klapp *", ["fuss lager"], 0.04)
+model.allow("fuss *", "fuss *", 0.06)
+model.exempt(["klapp*"], ["hidden", "coincident", "free_end"])
+model.exempt(["fuss*"], ["free_end"])
+model.budget(5600)
+model.expect_fit()
+model.camera("vorn", [0.5, 1.5, art == "tafel" ? 4.6 : 3.2], [0, 1.0, 0], 46, 1100, 1000)
+model.camera("hinten", [-1.6, 1.5, -2.8], [0, 0.8, 0], 50, 1100, 1000)

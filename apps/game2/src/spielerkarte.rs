@@ -344,7 +344,7 @@ pub fn malen(g: &Gelaende, grund: &Grund, mpp: f64, x0: f64, z0: f64, w: usize, 
         }
     }
     // ---- the grid, the area's edge, the range's danger area dashed
-    let gefahr = [BAHN_X - BAHN_B - 12.0, BAHN_ENDE - 24.0, BAHN_X + BAHN_B + 12.0, BAHN_Z + 14.0];
+    let gefahren = [[BAHN_X - BAHN_B - 12.0, BAHN_ENDE - 24.0, BAHN_X + BAHN_B + 12.0, BAHN_Z + 14.0], game2_core::schiessbahn::PLATZ];
     for py in 0..h {
         for px in 0..w {
             let (x, z) = welt(px as f64 + 0.5, py as f64 + 0.5);
@@ -359,12 +359,14 @@ pub fn malen(g: &Gelaende, grund: &Grund, mpp: f64, x0: f64, z0: f64, w: usize, 
             let kante = if ax <= 0.0 && az <= 0.0 { -ax.max(az) } else { sqrt(ax.max(0.0) * ax.max(0.0) + az.max(0.0) * az.max(0.0)) };
             auf(px, py, GRENZE, 0.9 * deckt(kante / mpp, 0.9));
             // (the dashes run along the edge, 10 px drawn, 6 px not)
+            for gefahr in gefahren {
             let (ax, az) = (((x - gefahr[0]).abs().min((x - gefahr[2]).abs())) / mpp, ((z - gefahr[1]).abs().min((z - gefahr[3]).abs())) / mpp);
             let innen = |v: f64, a: f64, b: f64| v > a - 2.0 * mpp && v < b + 2.0 * mpp;
             let strich = |s: f64| rest(s / mpp, 16.0) < 10.0;
             let a = if innen(z, gefahr[1], gefahr[3]) && strich(z) { deckt(ax, 0.8) } else { 0.0 };
             let b = if innen(x, gefahr[0], gefahr[2]) && strich(x) { deckt(az, 0.8) } else { 0.0 };
             auf(px, py, GEFAHR, 0.85 * a.max(b));
+            }
         }
     }
     let mut out = alloc::vec![255u8; w * h * 4];
@@ -859,11 +861,12 @@ impl Spielerkarte {
             ui.draw_image(&q.bild, q.ver, ox + q.i * KANTE as i32, oy + q.k * KANTE as i32, KANTE as i32, KANTE as i32);
         }
         // ---- the names of the places
-        let namen: [(&str, f64, f64); 9] = [
+        let namen: [(&str, f64, f64); 10] = [
             ("Kaserne", 0.0, 990.0),
             ("Heliport", 545.0, 905.0),
             ("Flugplatz", -985.0, 700.0),
             ("Schießbahn 7", BAHN_X, -200.0),
+            ("Schießbahn der Infanterie", 0.5 * (game2_core::schiessbahn::PLATZ[0] + game2_core::schiessbahn::PLATZ[2]), 900.0),
             ("Panzergelände", 440.0, 300.0),
             ("Furt", FURT[0], FURT[1] + 30.0),
             ("Panzergraben", 0.5 * (GRABEN[0] + GRABEN[1]), GRABEN[2] + 26.0),

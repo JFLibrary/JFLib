@@ -116,6 +116,12 @@ pub const CMD_ZIEL: u32 = 27;
 pub const CMD_ABWURF: u32 = 28;
 /// (Munster) the vehicle the player sits in, with what its forks carry, so many metres behind the C-5's ramp, looking into its hold
 pub const CMD_HECK: u32 = 32;
+/// (military round 3) on foot at that lane of the infantry's range (8: the launchers'), looking down it; the eye put on its nearest target up at
+/// that distance (Spiel::ziel_auf); the time of day of that number (Tageszeit::ALLE); the exercise at that lane begun or ended
+pub const CMD_SCHIESSBAHN: u32 = 95;
+pub const CMD_SCHEIBE: u32 = 96;
+pub const CMD_TAGESZEIT: u32 = 97;
+pub const CMD_UEBUNG: u32 = 98;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -762,6 +768,11 @@ impl App2 {
     }
 
     /// (Munster) a game on the training area
+    /// where the best results on the infantry's range are kept (a script's run: nowhere that lasts)
+    fn bestwerte(&self) -> &'static str {
+        if self.scripted { "mem://game2/schiessbahn.ini" } else { "config://schiessbahn.ini" }
+    }
+
     fn munster_spiel(&mut self) {
         let g = self.gelaende.get_or_insert_with(munster_gelaende).clone();
         self.karte(Some(g.clone()));
@@ -772,6 +783,10 @@ impl App2 {
         crate::militaer::aufstellen(&mut s, &self.heim.wahl);
         // ((military wave 2) with the weapons chosen there)
         s.bewaffnen(&self.heim.wahl.haupt, &self.heim.wahl.zweit).unwrap_or_else(|e| panic!("{e}"));
+        // ((military round 3) the best results on the infantry's range)
+        if let (Some(k), Some(b)) = (s.karte.as_mut(), plat::read_file(self.bestwerte())) {
+            k.schiessbahn.bestwerte = crate::schiessbahn_hud::lesen(&String::from_utf8_lossy(&b));
+        }
         self.spielerkarte.neues_spiel();
         self.zk = Zellkoerper::neu();
         self.vorher = Some(Moment::von(&s));
@@ -1459,6 +1474,7 @@ impl App2 {
         // (Munster) the training area has no money and no quests: the range's count instead
         if let Some(k) = &s.karte {
             crate::panzer_hud::bahn(ui, w, s, k);
+            crate::schiessbahn_hud::zeichnen(ui, h, s, &k.schiessbahn);
         } else {
         // the money and the pockets
         let mut links = alloc::vec![geld(s.geld())];
@@ -2044,6 +2060,12 @@ impl App for App2 {
                 if n == 8 {
                     self.akku = 0.0;
                 }
+                // ((military round 3) a new best result on the infantry's range)
+                let datei = self.bestwerte();
+                if let Some(b) = self.spiel.as_mut().and_then(|s| s.karte.as_mut()).map(|k| &mut k.schiessbahn).filter(|b| b.merken) {
+                    b.merken = false;
+                    plat::write_file(datei, crate::schiessbahn_hud::schreiben(b).as_bytes());
+                }
             }
             self.bild(dt);
         }
@@ -2154,6 +2176,22 @@ impl App for App2 {
                 self.zustand = Zustand::Spielen;
                 ui.focus(ID_VIEW);
             }
+            CMD_SCHIESSBAHN if self.scripted => {
+                let x = game2_core::schiessbahn::mitte(arg as usize);
+                let z = game2_core::schiessbahn::LINIE - 1.0;
+                self.stelle(Vec3::new(x, 12.15, z), Vec3::new(x, 13.5, z + 40.0));
+                self.zustand = Zustand::Spielen;
+                ui.focus(ID_VIEW);
+            }
+            CMD_SCHEIBE if self.scripted => {
+                let ziel = self.spiel.as_ref().and_then(|s| s.karte.as_ref()).and_then(|k| k.schiessbahn.visierpunkt(arg as f64));
+                if let (Some(s), Some(z)) = (self.spiel.as_mut(), ziel) {
+                    (s.kamera.yaw, s.kamera.pitch) = s.ziel_auf(z);
+                    s.gier = s.kamera.yaw;
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+            }
             CMD_WAFFE if self.scripted => {
                 if let (Some(s), Some(&(name, _))) = (self.spiel.as_mut(), game2_core::handwaffen::DATEIEN.get(arg as usize)) {
                     let zweit = s.schuetze.as_ref().and_then(|x| x.im_fach(1)).map_or("", |w| w.datei);
@@ -2220,6 +2258,14 @@ impl App for App2 {
                         let _ = s.story.apply(&fx);
                     }
                 }
+            }
+            CMD_UEBUNG if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    s.uebung_beginnen(arg as usize);
+                }
+            }
+            CMD_TAGESZEIT if self.scripted => {
+                self.heide_zeit.0 = Tageszeit::ALLE.get(arg as usize).copied().unwrap_or(self.heide_zeit.0);
             }
             CMD_ZEIT if self.scripted => {
                 self.zeit = if self.zeit == Tageszeit::Morgen { Tageszeit::Abend } else { Tageszeit::Morgen };

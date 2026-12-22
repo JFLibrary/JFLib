@@ -1,0 +1,232 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (military round 3) the infantry's range, headless: chosen on the "Militär" home screen, its name on the player's map; at a lane (`cmd 95 K`, 8: the
+# launchers') what one can use; a shot at 25 m, one at 300 m through the sight (`cmd 96 M` puts the eye on the lane's target at M metres); the exercise
+# begun and ended at the screen; a rifle at the launchers' lane does not fire; at dusk (`cmd 97 3`) the lamps.  Pictures build/schiessbahn_*.png (eight
+# shots before each one judged: the anti-aliasing over time)
+click "Militär"
+wait 600
+click "Schießbahn der Infanterie"
+wait 200
+expect text:"G95 und Panzerfaust 3  ·  Munster  ·  Schießbahn der Infanterie" exists
+shot build/schiessbahn_heim.png
+wait 16
+shot build/schiessbahn_heim.png
+wait 16
+shot build/schiessbahn_heim.png
+wait 16
+shot build/schiessbahn_heim.png
+wait 16
+shot build/schiessbahn_heim.png
+wait 16
+shot build/schiessbahn_heim.png
+wait 16
+shot build/schiessbahn_heim.png
+wait 16
+shot build/schiessbahn_heim.png
+wait 16
+click "Starten"
+wait 9000
+shot build/schiessbahn_start.png
+wait 16
+shot build/schiessbahn_start.png
+wait 16
+shot build/schiessbahn_start.png
+wait 16
+shot build/schiessbahn_start.png
+wait 16
+shot build/schiessbahn_start.png
+wait 16
+shot build/schiessbahn_start.png
+wait 16
+shot build/schiessbahn_start.png
+wait 16
+shot build/schiessbahn_start.png
+wait 16
+key m
+wait 600
+expect text:"Truppenübungsplatz Munster" exists
+shot build/schiessbahn_karte.png
+wait 16
+shot build/schiessbahn_karte.png
+wait 16
+shot build/schiessbahn_karte.png
+wait 16
+shot build/schiessbahn_karte.png
+wait 16
+shot build/schiessbahn_karte.png
+wait 16
+shot build/schiessbahn_karte.png
+wait 16
+shot build/schiessbahn_karte.png
+wait 16
+shot build/schiessbahn_karte.png
+wait 16
+key m
+wait 200
+# ---- the fourth lane: its plate, a shot at the ring target at 25 m, the plate counts it
+cmd 95 3
+wait 300
+expect text:"Schießbahn: Bahn 4" exists
+expect text:"0 Schuss  ·  0 Treffer  ·  0 Ringe" exists
+key 1
+wait 1200
+cmd 96 25
+down 640,360 r
+wait 700
+cmd 96 25
+wait 16
+shot build/schiessbahn_ziel25.png
+wait 16
+shot build/schiessbahn_ziel25.png
+wait 16
+shot build/schiessbahn_ziel25.png
+wait 16
+shot build/schiessbahn_ziel25.png
+wait 16
+shot build/schiessbahn_ziel25.png
+wait 16
+shot build/schiessbahn_ziel25.png
+wait 16
+shot build/schiessbahn_ziel25.png
+wait 16
+shot build/schiessbahn_ziel25.png
+wait 16
+down 640,360
+wait 40
+up 640,360
+wait 500
+expect text:"1 Schuss  ·  1 Treffer  ·  10 Ringe" exists
+expect text:"25 m: Ring 10" exists
+shot build/schiessbahn_treffer25.png
+wait 16
+shot build/schiessbahn_treffer25.png
+wait 16
+shot build/schiessbahn_treffer25.png
+wait 16
+shot build/schiessbahn_treffer25.png
+wait 16
+shot build/schiessbahn_treffer25.png
+wait 16
+shot build/schiessbahn_treffer25.png
+wait 16
+shot build/schiessbahn_treffer25.png
+wait 16
+shot build/schiessbahn_treffer25.png
+wait 16
+# ---- 300 m through the sight: the outline falls and comes back
+cmd 96 300
+wait 700
+cmd 96 300
+wait 16
+shot build/schiessbahn_ziel300.png
+wait 16
+shot build/schiessbahn_ziel300.png
+wait 16
+shot build/schiessbahn_ziel300.png
+wait 16
+shot build/schiessbahn_ziel300.png
+wait 16
+shot build/schiessbahn_ziel300.png
+wait 16
+shot build/schiessbahn_ziel300.png
+wait 16
+shot build/schiessbahn_ziel300.png
+wait 16
+shot build/schiessbahn_ziel300.png
+wait 16
+down 640,360
+wait 40
+up 640,360
+wait 900
+expect text:"300 m: Treffer" exists
+expect text:"2 Schuss  ·  2 Treffer  ·  20 Ringe" exists
+shot build/schiessbahn_treffer300.png
+wait 16
+shot build/schiessbahn_treffer300.png
+wait 16
+shot build/schiessbahn_treffer300.png
+wait 16
+shot build/schiessbahn_treffer300.png
+wait 16
+shot build/schiessbahn_treffer300.png
+wait 16
+shot build/schiessbahn_treffer300.png
+wait 16
+shot build/schiessbahn_treffer300.png
+wait 16
+shot build/schiessbahn_treffer300.png
+wait 16
+up 640,360 r
+wait 400
+# ---- the exercise, begun and stopped by its action (the eye would have to be on the screen for E)
+cmd 98 3
+wait 200
+expect text:"Übung: Scheibe 1 von 10" exists
+expect text:"Übung: Die Scheiben kommen einzeln hoch." exists
+wait 4200
+shot build/schiessbahn_uebung.png
+wait 16
+shot build/schiessbahn_uebung.png
+wait 16
+shot build/schiessbahn_uebung.png
+wait 16
+shot build/schiessbahn_uebung.png
+wait 16
+shot build/schiessbahn_uebung.png
+wait 16
+shot build/schiessbahn_uebung.png
+wait 16
+shot build/schiessbahn_uebung.png
+wait 16
+shot build/schiessbahn_uebung.png
+wait 16
+cmd 98 3
+wait 100
+expect text:"Übung abgebrochen." exists
+expect text:"Übung: Scheibe 1 von 10" missing
+# ---- the launchers' lane: the rifle does not fire there
+cmd 95 8
+wait 300
+expect text:"Werferbahn" exists
+down 640,360
+wait 60
+up 640,360
+wait 60
+expect text:"Hier nur Werfer und Handgranaten. Gewehre und Pistolen: links auf den Bahnen 1 bis 8." exists
+shot build/schiessbahn_werfer.png
+wait 16
+shot build/schiessbahn_werfer.png
+wait 16
+shot build/schiessbahn_werfer.png
+wait 16
+shot build/schiessbahn_werfer.png
+wait 16
+shot build/schiessbahn_werfer.png
+wait 16
+shot build/schiessbahn_werfer.png
+wait 16
+shot build/schiessbahn_werfer.png
+wait 16
+shot build/schiessbahn_werfer.png
+wait 16
+# ---- dusk: the lamps under the roof, along the lanes, the lit screen
+cmd 95 3
+cmd 97 3
+wait 1200
+shot build/schiessbahn_daemmerung.png
+wait 16
+shot build/schiessbahn_daemmerung.png
+wait 16
+shot build/schiessbahn_daemmerung.png
+wait 16
+shot build/schiessbahn_daemmerung.png
+wait 16
+shot build/schiessbahn_daemmerung.png
+wait 16
+shot build/schiessbahn_daemmerung.png
+wait 16
+shot build/schiessbahn_daemmerung.png
+wait 16
+shot build/schiessbahn_daemmerung.png
+wait 16

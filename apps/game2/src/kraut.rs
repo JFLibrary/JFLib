@@ -126,6 +126,8 @@ impl Maske {
                 let v = if beton { 0.0 } else { 1.0 - 0.8 * munster::stufe(0.55, 0.9, wald) };
                 // (mown where men look after it)
                 let platz = (x.abs() < 345.0 && (z - 830.0).abs() < 165.0) || ((x - 520.0).abs() < 140.0 && (z - 800.0).abs() < 130.0);
+                // (the infantry's range: short; bare under its stands)
+                let (platz, v) = (platz || game2_core::schiessbahn::kurz(x, z), if game2_core::schiessbahn::kahl(x, z) { 0.0 } else { v });
                 d.push([(255.0 * v * if platz { 0.35 } else { 1.0 }) as u8, if platz { 150 } else { 0 }]);
             }
         }
@@ -137,6 +139,8 @@ impl Maske {
                 "kaserne" => 12.0,
                 "findling" | "igel" | "drohne" => 1.2,
                 "lampe" | "bahnschild" | "windsack" => 0.6,
+                "schiessaufsicht" => 2.6,
+                s if s.starts_with("schiess") => 0.6,
                 _ => 8.0,
             };
             m.setzen(b.ort.x, b.ort.z, r, |q| q[0] = 0);
