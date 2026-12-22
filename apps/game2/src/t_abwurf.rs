@@ -222,7 +222,7 @@ fn einer(c: &mut Ctx, art: Art) -> Result<(), String> {
     let n = art.name();
     let mut zeile = Vec::new();
     let alle = ladungen(art);
-    c.check(alle.len() >= 3, || format!("{n}: nur {} Fahrzeuge passen hinein", alle.len()));
+    c.check(alle.len() >= hintereinander(art), || format!("{n}: nur {} Fahrzeuge passen hinein", alle.len()));
     for (nr, was) in alle.iter().enumerate() {
         if c.quick && nr > 0 && nr + 1 < alle.len() {
             continue;
@@ -356,6 +356,11 @@ fn luft_dahinter(plane: &Bauart, raum: &Laderaum, rel: &Iso, kisten: &[(Vec3, Ve
     weit
 }
 
+/// how many vehicles go into its hold one behind the other: the C-160 takes the two light ones
+fn hintereinander(art: Art) -> usize {
+    if art == Art::C160 { 2 } else { 3 }
+}
+
 /// the light ones that go in one behind the other
 fn drei(art: Art) -> Vec<Art> {
     let alle = ladungen(art);
@@ -376,7 +381,7 @@ fn drei(art: Art) -> Vec<Art> {
 fn mehrere(c: &mut Ctx, art: Art) -> Result<(), String> {
     let n = art.name();
     let was = drei(art);
-    c.check(was.len() == 3, || format!("{n}: keine drei hintereinander"));
+    c.check(was.len() == hintereinander(art), || format!("{n}: {was:?} hintereinander"));
     let mut s = ueber(art, &was, 400.0, reise(art))?;
     c.check(auf(&mut s), || format!("{n}: Rampe"));
     let voll = p(&s).zuladung;
@@ -406,7 +411,7 @@ fn mehrere(c: &mut Ctx, art: Art) -> Result<(), String> {
     }
     let g = s.gefecht.as_ref().ok_or("weg")?;
     let wer: Vec<Wer> = zuletzt.iter().map(|z| z.1).collect();
-    c.check(wer == [Wer::Fahrzeug(3), Wer::Fahrzeug(2), Wer::Fahrzeug(1)], || format!("{n}: hinaus in der Folge {wer:?}"));
+    c.check(wer == (1..=was.len()).rev().map(Wer::Fahrzeug).collect::<Vec<_>>(), || format!("{n}: hinaus in der Folge {wer:?}"));
     let abstand: Vec<f64> = zuletzt.windows(2).map(|w| w[1].0 - w[0].0).collect();
     c.check(abstand.iter().all(|a| (0.9..1.6).contains(a)), || format!("{n}: Abstände {abstand:?}"));
     c.check(nah > 1.0, || format!("{n}: die Lasten kommen sich auf {nah:.1} m nahe"));
