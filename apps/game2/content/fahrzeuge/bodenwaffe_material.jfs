@@ -11,7 +11,7 @@ let _defs = [
   ["boden_griff", {texture: "rubber", color: "#262724", tile: 0.25, wear: 0.05, seed: 556}],
   ["boden_band", {texture: "linen", color: "#3f4231", tile: 0.10, wear: 0.30, count: 32, seed: 557}],
   ["boden_erde", {texture: "armor_paint", color: "#5b543f", tile: 0.8, wear: 0.30, seed: 541}],            // Füße, Sporne: staubig
-  ["boden_blank", {texture: "cast_iron", color: "#807e77", tile: 0.4, wear: 0.12, seed: 542}],              // Spindeln, Gleitflächen
+  ["boden_blank", {texture: "cast_iron", color: "#605e58", tile: 0.4, wear: 0.12, seed: 542}],              // Spindeln, Gleitflächen
   ["boden_guss", {texture: "cast_iron", color: "#43453d", tile: 0.6, wear: 0.25, seed: 543}],               // Gehäuse der Getriebe
   // ---- die Wracks
   ["boden_angebrannt", {texture: "burnt", color: "#474c33", color2: "#3a3426", tile: 0.9, wear: 0.42, seed: 544}],

@@ -1,0 +1,166 @@
+// (Munster) Der 120-mm-Mörser in Teilen: die runde Bodenplatte (wanne), die Pfanne (turm), das Rohr mit Bodenstück, Schelle, Puffern, Seitenrichtspindel
+// und Richtgerät (rohr), das Zweibein (gelenk).  Jede Gruppe in ihrem Bezug (PANZER.md).
+let rt = import("rohr_teile.jfs")
+let B = import("bodenwaffe_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("moerser_120_masse.jfs")
+
+let teil = B.teil
+let kiste = rt.kiste
+let GRUEN = B.GRUEN
+let OLIV = B.OLIV
+let SCHWARZ = B.SCHWARZ
+let STAHL = B.STAHL
+let BLANK = B.BLANK
+let GUSS = B.GUSS
+let ERDE = B.ERDE
+let GUMMI = B.GUMMI
+let RI = 0.0600                   // die Seele, 120 mm; das Rohr außen
+let R = 0.0690
+let RB = 0.0760                   // sein dickerer unterer Teil, bis ZB
+let ZB = 0.4600
+let S = M.GELENKE[0].ort          // die Seitenrichtspindel, an der das Zweibein hängt
+let L = 0.9900                    // von ihr zu den Füßen, in der Ebene des Zweibeins
+let LAGE = 110.281                // der Winkel zwischen Rohr und Zweibein beim Wert 0; so steht es dann über dem Boden
+let NEIGT = 50.281
+
+/// eine Stange von a nach b
+fn stab(a, b, r, n = 14) { return geom.sweep(profile.circle(r, n), [a, b], false, 40) }
+
+/// die Bodenplatte: ein flacher Kegel mit Rippen, unten der Rand, in der Mitte der Sockel; drei Griffe, die Sporne stecken im Boden
+fn wanne() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  add(B.stehend([[0, 0.0], [0.4480, 0.0], [0.4500, 0.0030], [0.4500, 0.0210], [0.4440, 0.0270], [0.4240, 0.0280], [0.2000, 0.0800], [0.1240, 0.0920], [0.1120, 0.1000], [0.1060, 0.1140], [0, 0.1140]], 48), GRUEN, "platte")
+  let rippe = rt.flanke([[[0.1000, 0.0850], [0.4180, 0.0180], [0.4260, 0.0320], [0.2080, 0.0960], [0.1120, 0.1100], [0.1000, 0.1100]]], -0.0050, 0.0100, 0.0022)
+  add(geom.merge([rippe.rotate_y(36.0 * i + 18.0) for i in 0..10]), GRUEN, "rippen")
+  add(geom.merge(geom.lathe([[0.2860, 0.0560], [0.3040, 0.0510], [0.3060, 0.0600], [0.2960, 0.0670], [0.2880, 0.0660], [0.2860, 0.0560]], 48, 30), geom.merge([B.stehend([[0, 0.0], [0.0130, 0.0], [0.0130, 0.0070], [0, 0.0070]], 6).rotate_z(-13.0).move(0.3650, 0.0390, 0).rotate_y(36.0 * i) for i in 0..10])), STAHL, "ring")
+  let griff = geom.merge(geom.sweep(profile.circle(0.0080, 10), W.rund([[-0.0750, 0.0180, 0.4300], [-0.0750, 0.0560, 0.4640], [0.0750, 0.0560, 0.4640], [0.0750, 0.0180, 0.4300]], 0.022, 5), false, 40), rt.seiten(kiste(0.0620, 0.0100, 0.4160, 0.0880, 0.0320, 0.4420).bevel(0.0030, 1)))
+  add(geom.merge([griff.rotate_y(w) for w in [108.0, -108.0, 180.0]]), STAHL, "griffe")
+  // der Rand sitzt in aufgeworfener Erde: ein flacher Wulst, mal breiter, mal schmaler, mit ein paar Klumpen
+  let n = 40
+  let weit = [0.5020 + 0.0130 * math.sin_deg(1080.0 * i / n + 40.0) + 0.0090 * math.sin_deg(1800.0 * i / n) + W.zufall(500 + i, -0.0040, 0.0040) for i in 0..n]
+  let u = [[weit[i] * math.sin_deg(360.0 * i / n), -weit[i] * math.cos_deg(360.0 * i / n)] for i in 0..n]
+  let wulst = [geom.region([u], 0.0130, {bevel: 0.0100}).rotate_x(-90)]
+  for i in 0..13 { let k = W.zufall(530 + i, 0.010, 0.020); wulst.push(geom.box(k * 1.9, k, k * 1.5).bevel(k * 0.30, 1).rotate_y(W.zufall(560 + i, 0.0, 90.0)).move(0, 0.0040, W.zufall(590 + i, 0.4600, 0.4860)).rotate_y(360.0 * i / 13 + W.zufall(620 + i, -12.0, 12.0))) }
+  add(geom.merge(wulst), ERDE, "erde")
+  return t
+}
+
+/// die Pfanne: ein offener Becher um die Kugel, der Überwurfring mit Nocken, der Sperrhebel links
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  add(B.stehend([[0, -0.0380], [0.0880, -0.0380], [0.0920, -0.0340], [0.0920, -0.0180], [0.0760, -0.0120], [0.0740, 0.0040], [0.0700, 0.0080], [0.0460, 0.0080], [0.0420, -0.0100], [0.0300, -0.0260], [0, -0.0300]], 32), GUSS, "pfanne")
+  add(geom.merge([kiste(-0.0130, -0.0360, 0.0840, 0.0130, -0.0180, 0.1040).bevel(0.0030, 1).rotate_y(60.0 * i + 30.0) for i in 0..6]), STAHL, "nocken")
+  add(geom.merge(kiste(0.0860, -0.0320, -0.0110, 0.1160, -0.0140, 0.0110).bevel(0.0030, 1), stab([0.1080, -0.0230, 0.0], [0.1720, 0.0020, -0.0100], 0.0050, 10), geom.lathe([[0, -0.0120], [0.0090, -0.0080], [0.0110, 0.0], [0.0090, 0.0080], [0, 0.0120]], 14, 40).move(0.1760, 0.0040, -0.0105)), STAHL, "sperrhebel")
+  return t
+}
+
+/// was kippt: das Rohr mit Kugel und Bodenstück, Tragegriff und Schelle; darunter die zwei Puffer mit dem Querstück und der Spindel, links das Richtgerät
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  add(rt.dreh([[0, -0.0390], [0.0150, -0.0360], [0.0290, -0.0260], [0.0375, -0.0110], [0.0390, 0.0], [0.0375, 0.0110], [0.0300, 0.0250], [0.0260, 0.0360], [0.0260, 0.0700], [0, 0.0700]], 0.0, 26), BLANK, "kugel")
+  add(rt.dreh([[0, 0.0660], [0.0400, 0.0660], [0.0560, 0.0740], [0.0800, 0.1060], [0.0830, 0.1140], [0.0830, 0.1960], [0.0790, 0.2020], [0, 0.2020]], 0.0, 36), GUSS, "bodenstueck")
+  // Schlüsselflächen und Rillen am Bodenstück, unten der Sicherungsknopf
+  add(geom.merge(geom.merge([kiste(-0.0140, 0.0800, 0.1180, 0.0140, 0.0865, 0.1560).bevel(0.0025, 1).rotate_z(60.0 * i) for i in 0..6]), rt.band(0.0830, 0.1720, 0.1800, 0.0030, 36), rt.walze_x(0.0130, 0.0780, 0.0960, 0.0, 0.1880, 16)), STAHL, "bodenstueck nocken")
+  add(rt.dreh([[RI, 0.1980], [RB - 0.0010, 0.1980], [RB, 0.2020], [RB, ZB - 0.0200], [R, ZB + 0.0100], [R, 1.1760], [0.0745, 1.1880], [0.0760, 1.1920], [0.0760, 1.2340], [0.0730, 1.2400], [0.0640, 1.2400], [RI, 1.2340], [RI, 0.1980]], 0.0, 40), OLIV, "rohr")
+  add(geom.merge(rt.band(R, 1.1300, 1.1420, 0.0028, 40), rt.band(RB, 0.2300, 0.2420, 0.0026, 40), rt.band(RB, 0.4060, 0.4180, 0.0026, 40)), GRUEN, "ringe")
+  add(rt.dreh([[0, 0.2100], [RI + 0.0010, 0.2100], [RI + 0.0010, 0.2200], [0, 0.2200]], 0.0, 24), B.DUNKEL, "seele")
+  // oben die weiße Richtlinie, der gelbe Warnstrich
+  add(geom.merge(kiste(-0.0022, R - 0.0006, 0.9600, 0.0022, R + 0.0006, 1.1100), kiste(-0.0022, RB - 0.0006, 0.2600, 0.0022, RB + 0.0006, 0.3900)), "waffe_weiss", "richtlinie")
+  add(rt.band(R, 1.0700, 1.0800, 0.0009, 40), "waffe_gelb", "warnring")
+  // der Tragegriff um den unteren Teil: Band, Bügel oben
+  let buegel = geom.sweep(profile.circle(0.0075, 10), W.rund([[0.0, RB, 0.2850], [0.0, RB + 0.0400, 0.2950], [0.0, RB + 0.0400, 0.3750], [0.0, RB, 0.3850]], 0.016, 5), false, 40)
+  add(geom.merge(rt.schelle(RB, 0.2760, 0.2940), rt.schelle(RB, 0.3760, 0.3940), buegel), SCHWARZ, "tragegriff")
+  // ---- die Schelle: zwei breite Bänder mit Spannhebeln, dazwischen die Ohren für die Puffer
+  let klemme = fn(z0, z1) {
+    return geom.merge(rt.band(R, z0, z1, 0.0110, 40), rt.seiten(kiste(0.0760, -0.0400, z0 + 0.0010, 0.1220, -0.0040, z1 - 0.0010).bevel(0.0040, 1)), kiste(-0.0880, -0.0100, z0 + 0.0050, -0.0720, 0.0180, z1 - 0.0050).bevel(0.0030, 1))
+  }
+  add(geom.merge(klemme(0.6260, 0.6560), klemme(0.9040, 0.9340)), GRUEN, "schelle")
+  add(geom.merge([geom.merge(stab([-0.0830, 0.0060, z], [-0.0980, 0.0560, z], 0.0048, 10), rt.walze(0.0065, z - 0.0170, z + 0.0170, 0.0060, 10, -0.0830)) for z in [0.6410, 0.9190]]), STAHL, "spannhebel")
+  // ---- die Puffer: Stangen zwischen den Ohren, Federzylinder, das Querstück gleitet darauf
+  add(rt.seiten(geom.merge(rt.walze(0.0085, 0.6160, 0.9440, -0.0220, 16, 0.1040), rt.walze(0.0120, 0.6120, 0.6220, -0.0220, 6, 0.1040), rt.walze(0.0120, 0.9380, 0.9480, -0.0220, 6, 0.1040))), BLANK, "pufferstangen")
+  let zyl = fn(z0, z1) { return rt.dreh([[0, z0], [0.0150, z0], [0.0175, z0 + 0.0030], [0.0175, z1 - 0.0030], [0.0150, z1], [0, z1]], -0.0220, 20, 0.1040) }
+  add(rt.seiten(geom.merge(zyl(0.6620, 0.7480), zyl(0.8120, 0.8980))), OLIV, "puffer")
+  add(rt.seiten(geom.merge([rt.band(0.0175, z, z + 0.0050, 0.0014, 20).move(0.1040, -0.0220, 0) for z in [0.6720, 0.6860, 0.7000, 0.7140, 0.7280, 0.8260, 0.8400, 0.8540, 0.8680, 0.8820]])), SCHWARZ, "puffer rillen")
+  let q = [[-0.1260, -0.0060], [-0.0820, -0.0060], [-0.0780, -0.0500], [-0.0480, -0.0740], [0.0480, -0.0740], [0.0780, -0.0500], [0.0820, -0.0060], [0.1260, -0.0060], [0.1260, -0.0460], [0.0820, -0.1000], [0.0560, -0.1080], [-0.0560, -0.1080], [-0.0820, -0.1000], [-0.1260, -0.0460]]
+  add(geom.merge(geom.region([q], 0.0560, {bevel: 0.0040}).move(0, 0, 0.7520), rt.seiten(kiste(0.0560, -0.1460, 0.7610, 0.0800, -0.0940, 0.7990).bevel(0.0040, 1))), GUSS, "querstueck")
+  // ---- die Seitenrichtspindel quer darunter: links das Handrad, rechts die Kappe
+  add(geom.merge(rt.walze_x(0.0110, -0.1000, 0.1360, S[1], S[2], 16), rt.walze_x(0.0170, 0.0780, 0.0900, S[1], S[2], 6), rt.dreh([[0, 0.0], [0.0170, 0.0], [0.0170, 0.0160], [0.0110, 0.0220], [0, 0.0220]], 0.0, 16).rotate_y(-90).move(-0.0780, S[1], S[2])), BLANK, "spindel")
+  add(geom.merge([rt.walze_x(0.0124, -0.0520 + 0.0060 * i, -0.0496 + 0.0060 * i, S[1], S[2], 14) for i in 0..18 if math.abs(-0.0508 + 0.0060 * i) > 0.0360]), STAHL, "spindel gewinde")
+  add(B.handrad(0.0480, 0.1240, S[1], S[2], 1), SCHWARZ, "handrad seite")
+  // ---- das Richtgerät links: Arm, Kasten mit Trommeln, das Fernrohr waagerecht beim Wert 60, die Libelle
+  add(geom.merge(kiste(0.1180, -0.0400, 0.7600, 0.1700, -0.0120, 0.8000).bevel(0.0040, 1), kiste(0.1560, -0.0400, 0.7620, 0.1740, 0.0300, 0.7980).bevel(0.0030, 1), kiste(0.1560, 0.0080, 0.7640, 0.1960, 0.0300, 0.7960).bevel(0.0030, 1)), GUSS, "richtgeraet arm")
+  let g = []
+  let gadd = fn(m, mat, name) { g.push([m, mat, name]) }
+  gadd(kiste(-0.0290, -0.0400, -0.0360, 0.0290, 0.0300, 0.0360).bevel(0.0050, 1), GRUEN, "richtgeraet")
+  gadd(geom.merge(B.stehend([[0, 0.0280], [0.0270, 0.0280], [0.0270, 0.0400], [0.0240, 0.0430], [0, 0.0430]], 24), kiste(-0.0180, 0.0420, -0.0200, 0.0180, 0.0700, 0.0200).bevel(0.0040, 1), rt.dreh([[0, -0.0900], [0.0125, -0.0900], [0.0125, 0.0560], [0.0165, 0.0620], [0.0165, 0.0880], [0.0135, 0.0880], [0.0130, 0.0760], [0, 0.0760]], 0.0820, 20)), SCHWARZ, "richtgeraet fernrohr")
+  gadd(geom.merge(rt.dreh([[0, 0.0740], [0.0132, 0.0740], [0.0132, 0.0780], [0, 0.0810]], 0.0820, 16), rt.dreh([[0, -0.0935], [0.0090, -0.0935], [0.0090, -0.0880], [0, -0.0880]], 0.0820, 14)), B.OPTIK, "richtgeraet linsen")
+  gadd(rt.dreh([[0.0080, -0.0880], [0.0135, -0.0880], [0.0185, -0.1080], [0.0165, -0.1100], [0.0080, -0.0980], [0.0080, -0.0880]], 0.0820, 18), GUMMI, "richtgeraet muschel")
+  gadd(geom.merge(B.knopf(0.0150, 0.0280, 0.0200, -0.0050, 0.0080, 1), B.knopf(0.0110, 0.0280, 0.0160, -0.0260, -0.0180, 1), rt.dreh([[0, -0.0560], [0.0120, -0.0560], [0.0120, -0.0350], [0, -0.0350]], -0.0050, 16)), SCHWARZ, "richtgeraet trommeln")
+  gadd(geom.merge([kiste(-0.0006, 0.0350, 0.0266, 0.0006, 0.0395, 0.0276).rotate_y(20.0 * i) for i in 0..18]), "waffe_weiss", "richtgeraet teilung")
+  let li = B.libelle(0.0, 0.0290, -0.0290)
+  gadd(li[0], SCHWARZ, "libelle")
+  gadd(li[1], "waffe_gelb", "libelle glas")
+  // (beim Wert 60 steht es aufrecht)
+  for x in g { add(x[0].rotate_x(60.0).move(M.OPTIK[0], 0.0480, 0.7800), x[1], x[2]) }
+  return t
+}
+
+/// das Zweibein im Bezug seines Gelenks, beim Wert 0 schräg unter dem Rohr: der Kopf um die Spindel, das Höhenrichtgetriebe, zwei Beine mit Füßen, die
+/// Strebe zum Ausgleich und die Kette
+fn gelenk(n) {
+  assert(n == "zweibein", "kein Gelenk ${n}")
+  let t = []
+  let dreht = LAGE - 90.0
+  let add = fn(m, mat, name) { t.push(teil(m.rotate_x(dreht), mat, "gelenk zweibein ${name}")) }
+  // (gebaut wie es gerade nach unten hängt: der Fuß bei y = -L)
+  let auf = 90.0 - NEIGT
+  let hoch = [0.0, math.cos_deg(auf), math.sin_deg(auf)]
+  let kugel = [0.3600, -L + 0.0300 * hoch[1], 0.0300 * hoch[2]]
+  add(geom.merge(rt.walze_x(0.0260, -0.0330, 0.0330, 0.0, 0.0, 24), rt.walze_x(0.0300, -0.0330, -0.0240, 0.0, 0.0, 24), rt.walze_x(0.0300, 0.0240, 0.0330, 0.0, 0.0, 24)), GUSS, "kopf")
+  add(geom.merge(B.stehend([[0, -0.2900], [0.0200, -0.2900], [0.0200, -0.0180], [0, -0.0180]], 20)), BLANK, "spindel")
+  add(geom.merge([B.stehend([[0, 0.0], [0.0236, 0.0], [0.0236, 0.0050], [0, 0.0050]], 20).move(0, -0.0600 - 0.0110 * i, 0) for i in 0..13]), STAHL, "faltenbalg")
+  add(geom.merge(B.stehend([[0, -0.4600], [0.0260, -0.4600], [0.0290, -0.4560], [0.0290, -0.2160], [0.0320, -0.2120], [0.0320, -0.2020], [0, -0.2020]], 24), kiste(-0.0360, -0.3300, -0.0420, 0.0360, -0.2540, 0.0360).bevel(0.0060, 1)), GRUEN, "huelse")
+  add(geom.merge([rt.walze(0.0042, -0.0450, -0.0400, y, 6, x) for x in [-0.0260, 0.0260] for y in [-0.3200, -0.2640]] + [rt.walze(0.0042, 0.0340, 0.0390, y, 6, x) for x in [-0.0260, 0.0260] for y in [-0.3200, -0.2640]]), STAHL, "schrauben")
+  add(B.handrad(0.0480, 0.0350, -0.2920, 0.0, 1), SCHWARZ, "handrad hoehe")
+  // unten das Gabelstück, daran die Beine
+  add(geom.merge(kiste(-0.0560, -0.4900, -0.0240, 0.0560, -0.4440, 0.0240).bevel(0.0060, 1), rt.seiten(rt.walze(0.0100, -0.0310, 0.0310, -0.4670, 12, 0.0400))), GUSS, "gabelstueck")
+  let a = [0.0400, -0.4670, 0.0]
+  let an = fn(k) { return [a[0] + (kugel[0] - a[0]) * k, a[1] + (kugel[1] - a[1]) * k, a[2] + (kugel[2] - a[2]) * k] }
+  add(rt.seiten(stab(an(0.03), an(0.62), 0.0190, 18)), GRUEN, "beine")
+  add(rt.seiten(stab(an(0.60), an(0.99), 0.0140, 16)), SCHWARZ, "beine unten")
+  add(rt.seiten(geom.merge(stab(an(0.56), an(0.64), 0.0225, 18), stab(an(0.10), an(0.14), 0.0215, 18))), STAHL, "beine schellen")
+  // die Füße: Kugel, runder Teller, bei 60 Grad flach auf dem Boden
+  let flach = fn(m) { return m.rotate_x(auf).move(0.3600, -L, 0) }
+  let teller = B.stehend([[0, 0.0], [0.0500, 0.0], [0.0560, 0.0030], [0.0540, 0.0090], [0.0260, 0.0150], [0.0220, 0.0240], [0, 0.0240]], 26)
+  add(rt.seiten(flach(geom.merge(teller, geom.merge([kiste(-0.0025, 0.0060, 0.0100, 0.0025, 0.0170, 0.0500).bevel(0.0012, 1).rotate_y(45.0 * i) for i in 0..8])))), ERDE, "teller")
+  add(rt.seiten(flach(geom.lathe([[0, 0.0140], [0.0140, 0.0170], [0.0190, 0.0300], [0.0150, 0.0430], [0, 0.0490]], 18, 40))), STAHL, "kugeln")
+  // die Strebe zum Ausgleich: vom linken Bein zur Hülse, mit Rändelmutter; zwischen den Beinen die Kette
+  let u = an(0.34)
+  let o = [0.0240, -0.3900, 0.0360]
+  let m = fn(k) { return [u[0] + (o[0] - u[0]) * k, u[1] + (o[1] - u[1]) * k, u[2] + 0.0100 + (o[2] - u[2] - 0.0100) * k] }
+  add(geom.merge(stab(m(0.0), m(1.0), 0.0070, 12), stab(m(0.42), m(0.62), 0.0130, 12)), STAHL, "strebe")
+  add(geom.merge(kiste(-0.0140, -0.0140, -0.0140, 0.0140, 0.0140, 0.0170).bevel(0.0030, 1).move(u[0], u[1], u[2] + 0.0080), kiste(-0.0120, -0.0140, 0.0, 0.0120, 0.0140, 0.0220).bevel(0.0030, 1).move(o[0], o[1], 0.0220)), GUSS, "strebe augen")
+  let k0 = an(0.66)
+  let kette = []
+  let nk = 20
+  for i in 0..nk {
+    let x = -k0[0] + 2.0 * k0[0] * (i + 0.5) / nk
+    let f = x / k0[0]
+    let steig = math.atan2(2.0 * 0.0700 * f / k0[0], 1.0) * 180.0 / math.pi
+    let glied = kiste(-0.0200, -0.0060, -0.0022, 0.0200, 0.0060, 0.0022).bevel(0.0018, 1).rotate_x(i % 2 == 0 ? 0.0 : 90.0)
+    kette.push(glied.rotate_z(steig).move(x, k0[1] - 0.0700 * (1.0 - f * f), k0[2]))
+  }
+  add(geom.merge(kette), STAHL, "kette")
+  add(rt.seiten(stab(an(0.645), an(0.675), 0.0190, 14)), STAHL, "kette schellen")
+  return t
+}
+
+/// wie weit das Zweibein bei dieser Erhöhung gedreht ist, wenn seine Füße auf ebenem Boden stehen
+fn steht(hoch) {
+  let y = M.DACH + M.ZAPFEN[0] + S[2] * math.sin_deg(hoch) + S[1] * math.cos_deg(hoch)
+  return hoch + math.asin(y / L) * 180.0 / math.pi - LAGE
+}

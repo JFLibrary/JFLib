@@ -1,0 +1,74 @@
+// (Munster) Die Maße des schweren 120-mm-Mörsers: was PANZER.md und FAHRZEUG.md („Anhänger“) verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
+// Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, der Ursprung in der Mitte der runden Bodenplatte, vorn +z,
+// wohin er schießt.  Ein Mann bedient ihn, von links.
+let NAME = "Mörser 120 mm"
+// (er steht am Boden wie die Feldhaubitze in Stellung; niemand zieht ihn: OESE, KNICK und MARSCH_ stehen nur da, weil das Spiel sie verlangt)
+let ANTRIEB = "gezogen"
+
+// ---- keine Räder: eine gedachte Achse unter der Bodenplatte, winzig und nicht zu sehen; darauf und auf dem Zweibein ruht die Physik
+let ACHSEN_Z = [0.0]
+let ROLLEN_ART = ["a"]
+let ROLLE_R = 0.050
+let ROLLE_Y = 0.050
+let AUS = 0.120
+let EIN = 0.140
+let SPUR = 0.350
+let SPUR_JE = [0.350]
+let REIFEN = 0.050
+let KETTENBREITE = 0.050
+let LENKEN = [0.0]
+let EINSCHLAG = 0
+let ANGETRIEBEN = [0]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- turm: die Pfanne auf der Bodenplatte, sie dreht sich samt Rohr und Zweibein ein wenig; rohr: das Rohr mit seiner Kugel im Ursprung, Schelle,
+// Puffer, Richtgerät.  Das Rohr steht nie flacher als ROHR_VON: rohr = 0 gibt es nur als Bezug
+let DACH = 0.150
+let TURM_X = 0.0
+let TURM_Z = 0.0
+let ZAPFEN = [0.0, 0.0]
+let MUENDUNG = 1.240
+let MUENDUNGEN = [[0.0, 0.0, 1.240]]
+let RUECKLAUF = 0.0
+let ROHR_VON = 45
+let ROHR_BIS = 80
+let TURM_MG = nil
+let BUG_MG = nil
+// der Blick des Richtgeräts links neben dem Rohr, erst vor dessen Ende: dahinter stünde es rechts im Bild
+let OPTIK = [0.215, 0.060, 1.280]
+let NEBEL = []
+let KUPPEL = [0.420, -0.620]
+let KUPPEL_Y = 1.150
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let SEHSCHLITZ = [0.550, 1.450, -1.300]
+let INSASSEN = []
+
+// ---- die Schlüssel eines Anhängers
+let OESE = [0.0, 0.300, -0.800]
+let KNICK = 60
+let STUETZLAST = 0.30
+// die zwei Füße des Zweibeins: sein Gelenk und der Punkt darin, der auf den Boden kommt (er setzt es bei jeder Erhöhung neu auf)
+let STUETZEN = [["zweibein", 0.360, -0.92862, -0.34316], ["zweibein", -0.360, -0.92862, -0.34316]]
+let MARSCH_TURM = 0
+let MARSCH_ROHR = 60.0
+let SCHWENK_ROHR = 60.0
+
+// ---- der eine Mann, der ihn bedient: links hinter dem Rohr (x, z, wohin er schaut in Grad)
+let STEHEN = [[0.620, -0.420, -30]]
+
+// ---- was sich bewegt: das Zweibein um die Seitenrichtspindel unter dem Rohr; beim Wert 0 steht es unter dem um 60 Grad erhöhten Rohr auf ebenem
+// Boden, bei 45 Grad -27, bei 80 Grad 34; ruhe hebt es an, damit er den Mörser drehen kann
+let GELENKE = [
+  {name: "zweibein", an: "rohr", ort: [0.0, -0.128, 0.780], achse: [1, 0, 0], art: "dreh", von: -34, bis: 42, ruhe: -34, tempo: 28, nutzen: "senken"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "rohr"
+
+// ---- womit er zusammenstößt: die Bodenplatte; Rohr und Schelle, in Feuerstellung bei 60 Grad
+let WANNE_MITTE = [0.0, 0.100, 0.0]
+let WANNE_HALB = [0.400, 0.060, 0.400]
+let TURM_MITTE = [0.0, 0.560, 0.330]
+let TURM_HALB = [0.150, 0.480, 0.300]
