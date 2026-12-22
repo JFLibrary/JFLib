@@ -608,7 +608,9 @@ impl Spiel {
             let nass = k.wasser(l.pos.x, l.pos.z);
             let fliegt = p.flug.as_ref().is_some_and(|f| f.luft && f.ueber > 3.0);
             let tempo = sqrt(v.x * v.x + v.z * v.z);
-            if fliegt || tempo < 0.8 {
+            // (a load under its canopies: neither the pond nor the trees far below it reach it)
+            let hoch = l.pos.y - k.hoehe(l.pos.x, l.pos.z) > 3.0;
+            if fliegt || hoch || tempo < 0.8 {
                 continue;
             }
             // (the water holds it back)
