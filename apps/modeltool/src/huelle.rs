@@ -47,11 +47,13 @@ pub struct Grob {
     pub weit: f64,
     /// with these at any height
     pub immer: bool,
+    /// one walks on it: what of it looks up stays, whatever lies on it (a bed 2 cm thick covers it and is not kept itself: a hole)
+    pub boden: bool,
 }
 
 impl Default for Grob {
     fn default() -> Grob {
-        Grob { ab: f32::INFINITY, kleinst: 0.0, auf: 0.0, fehler: 0.0, weit: 0.0, immer: false }
+        Grob { ab: f32::INFINITY, kleinst: 0.0, auf: 0.0, fehler: 0.0, weit: 0.0, immer: false, boden: false }
     }
 }
 
@@ -321,6 +323,18 @@ fn ersatz(teil: u32, ks: &[Koerper]) -> Option<Koerper> {
         if n[1] > 0.9 && ks.iter().any(|k| k.p.iter().map(|&q| punkt(q, n)).fold(f32::NEG_INFINITY, f32::max) < hoch - 0.03) {
             return None;
         }
+        // (nor one over a hollow: the rails of a street that goes down and up again, one chord from end to end 4 cm over the roadway)
+        let (mut oben, mut darunter) = (0.0f32, 0.0f32);
+        for t in ks.iter().filter(|_| n[1] > 0.9).flat_map(|k| (0..k.d.len()).map(|t| k.dreieck(t))) {
+            let f = kreuz(sub(t[1], t[0]), sub(t[2], t[0]));
+            if punkt(eins(f), n) > 0.9 {
+                oben += laenge(f);
+                darunter += if t.iter().any(|&q| punkt(q, n) < hoch - 0.012) { laenge(f) } else { 0.0 };
+            }
+        }
+        if darunter > 0.03 * oben {
+            return None;
+        }
         // a plate: the outlines of all of them together
         let ringe: Vec<Vec<[f64; 2]>> = ks.iter().map(|k| umriss(k.p.iter().map(|&q| [punkt(q, u) as f64, punkt(q, v) as f64]).collect())).filter(|r| r.len() >= 3).collect();
         let f = geom::Fill::new(&ringe, geom::region::FillRule::NonZero).ok()?;
@@ -570,7 +584,7 @@ fn liegt_auf_runde(k: &Koerper, da: &[(u32, Arc<Koerper>)], erst: usize, auf: f3
 }
 
 /// whether someone sees a triangle: a ray from one of its points, before its face, goes `frei` metres
-pub fn gesehen(t: &Dreieck, baum: &Baum, richt: &[P], frei: f32) -> bool {
+fn gesehen(t: &Dreieck, baum: &Baum, richt: &[P], frei: f32, grund: &Grund) -> bool {
     let n = eins(kreuz(sub(t[1], t[0]), sub(t[2], t[0])));
     if n == [0.0; 3] {
         return false;
@@ -578,15 +592,16 @@ pub fn gesehen(t: &Dreieck, baum: &Baum, richt: &[P], frei: f32) -> bool {
     let (a, b, c) = (t[0], sub(t[1], t[0]), sub(t[2], t[0]));
     let l = laenge(b).max(laenge(c)).max(laenge(sub(t[2], t[1])));
     // (the ground is always there, also where a house stands on most of it)
-    if n[1] > 0.7 && t.iter().all(|q| q[1] < 1.0) && 0.5 * laenge(kreuz(b, c)) > 2.0 {
+    if n[1] > 0.7 && t.iter().all(|q| q[1] < 1.0 + grund.hoehe(q[0], q[2])) && 0.5 * laenge(kreuz(b, c)) > 2.0 {
         return true;
     }
     let k = ((l / 0.9) as usize + 1).min(14);
     let probe = |u: f32, v: f32| -> bool {
         let o = add(add(a, add(mal(b, u), mal(c, v))), mal(n, 0.003));
+        let frei_unten = o[1] > 0.3 + grund.hoehe(o[0], o[2]);
         richt.iter().any(|&r| {
             // (out into the open: not down through the ground, where nothing is any more)
-            punkt(r, n) > 0.06 && (r[1] >= 0.0 || o[1] > 0.3) && !baum.verdeckt(o, r, frei)
+            punkt(r, n) > 0.06 && (r[1] >= 0.0 || frei_unten) && !baum.verdeckt(o, r, frei)
         }) && {
             // (inside a body: the reveal of a closed window, the floor between two storeys, a chimney under the roof; most of three
             // rays, none along an axis)
@@ -749,7 +764,9 @@ pub fn huelle(teile: &[Teil], m: &Masse, grund: &Grund) -> Huelle {
         let (i, k) = &da[x];
         let vor = k.d.len();
         let mut k = (**k).clone();
-        let g: Vec<bool> = (0..k.d.len()).map(|t| gesehen(&k.dreieck(t), &baum, &richt, masse.frei)).collect();
+        let boden = grob[k.teil as usize].boden;
+        let auf = |t: &Dreieck| eins(kreuz(sub(t[1], t[0]), sub(t[2], t[0])))[1] > 0.7;
+        let g: Vec<bool> = (0..k.d.len()).map(|t| k.dreieck(t)).map(|t| boden && auf(&t) || gesehen(&t, &baum, &richt, masse.frei, &grund)).collect();
         let mut s = g.iter();
         k.d.retain(|_| *s.next().unwrap_or(&true));
         let weg = vor - k.d.len();

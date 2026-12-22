@@ -4589,7 +4589,7 @@ seines Orts. Ändert sich ein Hügel, bauen nur die Zellen neu, unter denen er l
 `--param gelaende=0` flach zum Vergleich.
 
 **Im Fundament noch roh, und Arbeit der drei Teile dieser Welle**: Häuser, Höfe, Ufer, Schloss und Gut (fertig:
-[die Stadt am Hang gebaut](#gelände-die-stadt-am-hang-gebaut-stand-22122026)); im Spiel gehen Verkehr, Straßenbahn und
+[die Stadt am Hang gebaut](#gelände-die-stadt-am-hang-gebaut-stand-23122026)); im Spiel gehen Verkehr, Straßenbahn und
 Leute noch auf y = 0; das Tal ringsum, die Wälder am Rand und die Tunnel fehlen (an ihrer Stelle eine graue Platte 12 m unter dem Markt).
 
 **Höhen ändern**: `hoehenpunkte.jfs`, dann `gelaende.py --release`, `welt.py --stadt --release`, `wege.py --release`. In GameCAD lassen sie sich noch nicht

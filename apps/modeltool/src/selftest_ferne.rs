@@ -430,6 +430,35 @@ fn vorlagen(c: &mut Ctx) {
     let d: Vec<Dreieck> = h.huelle.iter().flat_map(|(_, k)| (0..k.d.len()).map(|t| k.dreieck(t))).collect();
     let boden = Baum::neu(&d).treffer([1.0, 5.0, 1.6], [0.0, -1.0, 0.0], 0.0, 9.0, &|_| true).map(|h| 5.0 - h.t);
     c.check(boden.is_some_and(|y| y.abs() < 0.01), || format!("vorlagen: auf den Bohlen eines Stegs liegt der Boden bei {boden:?}"));
+    // the four rails of a tram, 24 m in one part, through a hollow 5 cm deep: no chord over it
+    let mut gleis = Teil::default();
+    let tief = |x: f32| -0.05 + 0.05 * (x / 12.0 - 1.0) * (x / 12.0 - 1.0);
+    for z in [0.0f32, 0.12, 1.0, 1.12] {
+        for i in 0..6 {
+            let n = gleis.p.len() as u32;
+            let k = kiste([4.0 * i as f32, -0.04, z], [4.0 * i as f32 + 4.0, 0.0, z + 0.06]);
+            gleis.p.extend(k.p.iter().map(|q| [q[0], q[1] + tief(q[0]), q[2]]));
+            gleis.d.extend(k.d.iter().map(|i| n + i));
+        }
+    }
+    let schiene = Grob { fehler: 0.005, weit: 0.01, immer: true, boden: true, ..Grob::default() };
+    let h = huelle(&[Teil { grob: schiene, ..gleis }], &crate::kollision::MASSE, &Grund::default());
+    let d: Vec<Dreieck> = h.huelle.iter().flat_map(|(_, k)| (0..k.d.len()).map(|t| k.dreieck(t))).collect();
+    let b = Baum::neu(&d);
+    let neben = (0..=22).map(|i| 1.0 + i as f32).map(|x| b.treffer([x, 5.0, 0.03], [0.0, -1.0, 0.0], 0.0, 9.0, &|_| true).map_or(9.0, |h| (5.0 - h.t - tief(x)).abs())).fold(0.0, f32::max);
+    c.check(neben < 0.018, || format!("vorlagen: Schienen durch eine Senke liegen bis zu {neben} m neben ihr"));
+    // a yard cut along the grid of the heights, a bed 2 cm high on some of its pieces: the bed is not kept, the yard under it is
+    let mut hof = Teil { grob: schiene, ..Teil::default() };
+    for (i, k) in (0..8).flat_map(|i| (0..8).map(move |k| (i as f32, k as f32))) {
+        let n = hof.p.len() as u32;
+        hof.p.extend([[i, 0.0, k], [i, 0.0, k + 1.0], [i + 1.0, 0.0, k + 1.0], [i + 1.0, 0.0, k]]);
+        hof.d.extend([0, 1, 2, 0, 2, 3].map(|q| n + q));
+    }
+    let h = huelle(&[hof, kiste([2.3, -0.013, 2.4], [5.8, 0.017, 6.3])], &crate::kollision::MASSE, &Grund::default());
+    let d: Vec<Dreieck> = h.huelle.iter().flat_map(|(_, k)| (0..k.d.len()).map(|t| k.dreieck(t))).collect();
+    let b = Baum::neu(&d);
+    let leer = (0..1600).map(|i| [0.11 + 0.2 * (i % 40) as f32, 5.0, 0.107 + 0.2 * (i / 40) as f32]).filter(|&o| b.treffer(o, [0.0, -1.0, 0.0], 0.0, 9.0, &|_| true).is_none()).count();
+    c.check(leer == 0 && h.huelle.len() == 1, || format!("vorlagen: der Hof unter einem Beet hat an {leer} von 1600 Stellen ein Loch ({} Körper)", h.huelle.len()));
     // a coping 12 cm high around a corner, in five pieces, one of them the bend: no floor inside it
     let mut kante = Teil::default();
     let mut dazu = |t: Teil| {
