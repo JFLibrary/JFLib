@@ -316,6 +316,7 @@ impl Teile {
                 continue;
             }
             let f = lader.naechstes()?.ok_or("eine Waffe fehlt")?;
+            crate::fuhrpark::platz(r, 1, 1).map_err(|x| alloc::format!("{x}"))?;
             let modell = Modell::neu(r, &mut vorrat, &f)?;
             let gelenk = modell.gruppen.iter().map(|g| w.gelenke.iter().position(|j| j.name == g.name)).collect();
             let mut v1 = Vec::new();

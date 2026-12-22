@@ -673,6 +673,14 @@ pub fn messen(b: &Bauart) -> Result<Befund, String> {
     }
     // ---- the trigger held
     richten(&mut s, 0.0, hoch);
+    // (under its own bridge it holds its fire: to the first side that is free)
+    for i in 1..24 {
+        if !p(&s).versperrt() {
+            break;
+        }
+        richten(&mut s, f64::from(i) * 15.0 * GRAD, hoch);
+        richten(&mut s, f64::from(i) * 15.0 * GRAD, hoch);
+    }
     for k in 0..b.w.waffen.len() {
         f.leeren.extend(leeren(&mut s, Some(k)));
         lauf(&mut s, 60, &Eingabe::default());
@@ -887,16 +895,17 @@ fn darf_verdecken(b: &Bauart, platz: Platz, tief: bool) -> f64 {
     // (a folded bridge lies over the whole vehicle: what it leaves is what its crew sees)
     if b.bruecke.is_some() {
         return match platz {
-            Platz::Fahrer if b.fahrersicht() == Fahrersicht::Kabine => 0.75,
+            Platz::Fahrer if b.fahrersicht() == Fahrersicht::Kabine => 0.82,
             Platz::Fahrer => 0.50,
-            _ => 0.80,
+            _ => 0.88,
         };
     }
     match platz {
         // (a blade or a folded bridge stands before an engineer vehicle's driver; an aircraft's cockpit is its own matter)
         Platz::Fahrer => match b.fahrersicht() {
             Fahrersicht::Schlitz | Fahrersicht::Winkelspiegel | Fahrersicht::Weit => if raeumt { 0.35 } else { 0.12 },
-            Fahrersicht::Kabine => 0.75,
+            // (the panes of an armoured car are small)
+            Fahrersicht::Kabine => 0.82,
             Fahrersicht::Luke => 0.55,
             Fahrersicht::Kanzel => 1.0,
             Fahrersicht::Freien => 0.35,

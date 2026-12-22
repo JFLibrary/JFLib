@@ -760,9 +760,9 @@ fn zustand(h: &mut Hud, bilder: &mut Bilder, welt: Option<&Welt>, p: &Panzer, pl
         h.text(x + b - FASE - 6.0, y + 32.0, &zahl, zf);
         h.text_in(x1, y + 32.0, &name, innen - zb - 9.0, nf);
     } else {
-        // (a long name has the line for itself; beside the speed there is room)
+        // (a long name has the line for itself; beside the speed there is room, an aircraft's height stands there: above it)
         let faehrt = flug.is_none() && crate::geschuetz_hud::stand(p).is_none();
-        h.text(x1 + innen, y + if faehrt { 84.0 } else { 108.0 }, &zahl, zf);
+        h.text(x1 + innen, y + if faehrt { 84.0 } else if flug.is_some() { 53.0 } else { 108.0 }, &zahl, zf);
         h.text_in(x1, y + 32.0, &name, innen - FASE, nf);
     }
     // ---- the figures

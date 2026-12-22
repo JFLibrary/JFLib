@@ -906,6 +906,30 @@ impl Lader {
     }
 }
 
+/// (military round 3) room for the next models before they need it, `da` of `von` of them being up: what grows by itself doubles and holds the
+/// old and the new for a moment -- with 258 vehicles on the training area that were 6.1 GB on the card while it loaded, 3.9 GB afterwards.
+/// From a quarter on what is up says how much it will be (an eighth more stays for the ground and for play: Renderer::trim leaves that much),
+/// before that and beyond it half as much again.  Only for a world that is put up at once (the town reserves what its cells need: szene.rs)
+pub fn platz(r: &mut Renderer, da: usize, von: usize) -> gpu::Result<()> {
+    let soll = |hat: u32, platz: u32, rand: u32| {
+        if hat == 0 || platz.saturating_sub(hat) >= rand {
+            return 0;
+        }
+        let knapp = hat + hat / 10 + rand;
+        match da < von {
+            true if da * 4 >= von => ((hat as f64 * von as f64 / da as f64 * 1.12) as u32).max(knapp),
+            true => hat + hat / 2 + 2 * rand,
+            false => knapp,
+        }
+    };
+    let p = r.pool_use();
+    r.reserve_meshes(soll(p[0].0, p[0].1, 500_000), soll(p[1].0, p[1].1, 1_500_000), soll(p[2].0, p[2].1, 1_500_000))?;
+    for (groesse, farbe, hat, platz, _) in r.texture_classes() {
+        r.reserve_textures(groesse, farbe, soll(hat, platz, if groesse < 1024 { 32 } else { 16 }))?;
+    }
+    Ok(())
+}
+
 impl Modell {
     /// a document's parts grouped by `gruppe`, with their levels of detail
     fn rechnen(doc: &gltf::Document, gruppe: &Gruppierung) -> Vec<(String, Vec<FertigTeil>)> {

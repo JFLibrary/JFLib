@@ -199,6 +199,7 @@ impl Holer<'_> {
         let g: Gruppierung = Arc::new(move |n: &str| if gruppen.is_empty() { Some(String::from("alles")) } else { gruppen.iter().find(|g| n.starts_with(**g)).map(|g| String::from(*g)) });
         let mut l = Lader::neu(vec![(self.welt.munster_ordner(&voll), Some(g))]);
         let Some(f) = l.naechstes()? else { return Ok(None) };
+        crate::fuhrpark::platz(self.r, 1, 1).map_err(|x| format!("{voll}: {x}"))?;
         let m = Modell::neu(self.r, &mut self.v, &f)?;
         let mut out = Vec::new();
         for g in if gruppen.is_empty() { &["alles"][..] } else { gruppen } {

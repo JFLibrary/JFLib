@@ -536,7 +536,8 @@ impl Teile {
         let mut arten: Vec<Option<Artteile>> = (0..Art::ALLE.len()).map(|_| None).collect();
         // (game2 --speicher: what the wrecks bring of textures and meshes)
         let mut wracks = (0u64, 0u64);
-        for (art, k, name) in &namen {
+        for (i, (art, k, name)) in namen.iter().enumerate() {
+            crate::fuhrpark::platz(r, i, namen.len()).map_err(e)?;
             let Some(mut f) = l.naechstes()? else { return Err(alloc::format!("{name}: das Modell fehlt")) };
             f.spiegeln("schwinge", "schwinge vor");
             let vorher = (v.texel, crate::ledger::netze(r));

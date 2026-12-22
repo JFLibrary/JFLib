@@ -26,7 +26,8 @@ let AUS = 0.03
 let EIN = 0.05
 
 // ---- die Augen: der Pilot rechts, der Kopilot links; die Kugel mit dem Wärmebildgerät hängt unter dem Bug; die Plätze der zwei im Cockpit
-let PILOT = [-0.560, 2.280, 4.900]
+// (vier Zentimeter zur Mitte: der abgelegte Wischer steht sonst genau in der Mitte des Blicks)
+let PILOT = [-0.520, 2.280, 4.900]
 let SCHUETZE = [0.560, 2.280, 4.900]
 let OPTIK = [0.0, 0.690, 6.620]
 let INSASSEN = [[-0.560, 1.500, 4.850, 0], [0.560, 1.500, 4.850, 0]]
