@@ -520,3 +520,6 @@ kranwagen_wrack2 fahrzeuge/kranwagen.jfs teile=1 zustand=ausgebrannt
 kran_mittel fahrzeuge/kran_mittel.jfs teile=1
 kran_mittel_wrack1 fahrzeuge/kran_mittel.jfs teile=1 zustand=beschaedigt
 kran_mittel_wrack2 fahrzeuge/kran_mittel.jfs teile=1 zustand=ausgebrannt
+kran_leicht fahrzeuge/kran_leicht.jfs teile=1
+kran_leicht_wrack1 fahrzeuge/kran_leicht.jfs teile=1 zustand=beschaedigt
+kran_leicht_wrack2 fahrzeuge/kran_leicht.jfs teile=1 zustand=ausgebrannt

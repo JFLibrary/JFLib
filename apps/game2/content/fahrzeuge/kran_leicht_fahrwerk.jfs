@@ -157,7 +157,8 @@ fn _aufbau(add) {
   // links der große Kasten: glatt, vorn oben gefast, eine Klappe über die ganze Seite, ein Griff
   let q = KISTE_L
   add(zy([[q[0], y], [q[1], y], [q[1], q[2] - 0.060], [q[1] - 0.060, q[2]], [q[0], q[2]]], 0.520, 1.232).bevel(0.012, 1), TARN, "kasten links")
-  add(geom.merge(flanke([runde(q[0] + 0.040, y + 0.060, q[1] - 0.040, q[2] - 0.090, 0.020)], 1.229, 0.010, 0.004), kiste(0.560, q[2] - 0.003, q[0] + 0.040, 1.190, q[2] + 0.010, q[1] - 0.100).bevel(0.004, 1)), TARN, "kasten links klappe")
+  add(flanke([runde(q[0] + 0.040, y + 0.060, q[1] - 0.040, q[2] - 0.090, 0.020)], 1.229, 0.010, 0.004), TARN, "kasten links klappe")
+  add(kiste(0.560, q[2] - 0.003, q[0] + 0.040, 1.190, q[2] + 0.010, q[1] - 0.100).bevel(0.004, 1), TARN, "kasten links deckel")
   let b = [kiste(1.236, q[2] - 0.170, z - 0.020, 1.250, q[2] - 0.080, z + 0.020).bevel(0.003, 1) for z in [q[0] + 0.160, q[1] - 0.160]]
   b.push(wz.griff(0.150, 0.036, 0.008).rotate_z(-90).rotate_x(90).move(1.238, q[2] - 0.300, (q[0] + q[1]) / 2))
   add(geom.merge(b), SCHWARZ, "kasten links beschlag")

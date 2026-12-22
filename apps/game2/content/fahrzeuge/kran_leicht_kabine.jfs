@@ -155,9 +155,9 @@ fn _bug(add) {
   // rechts der Mitte die Haube: zwei Wangen und eine schräge Klappe
   add(an_bug(geom.merge(zy([[-0.004, -0.345], [0.160, -0.345], [0.030, -0.120], [-0.004, -0.120]], -0.480, -0.140).bevel(0.005, 1), kiste(-0.500, -0.132, -0.004, -0.120, -0.110, 0.044).bevel(0.004, 1))), SCHWARZ, "bughaube")
   add(an_bug(stirn([runde(0.120, -0.345, 0.560, -0.150, 0.015)], -0.002, 0.009, 0.003)), TARN, "bugklappe")
-  let b = [an_bug(um_z([[0, 0], [0.036, 0], [0.036, 0.010], [0.022, 0.014], [0.022, 0.026], [0, 0.027]], 16, 35).move(0.660, -0.235, 0))]
+  let b = [an_bug(um_z([[0, -0.004], [0.036, -0.004], [0.036, 0.010], [0.022, 0.014], [0.022, 0.026], [0, 0.027]], 16, 35).move(0.660, -0.235, 0))]
   for q in [[0.690, 0.300], [-0.780, 0.300]] { b.push(an_bug(wz.griff(q[1], 0.042, 0.0085).rotate_x(90).move(q[0], -0.045, 0))) }
-  for x in [0.170, 0.510] { b.push(an_bug(kiste(x - 0.018, -0.172, 0.005, x + 0.018, -0.140, 0.016).bevel(0.003, 1))) }
+  for x in [0.170, 0.510] { b.push(an_bug(kiste(x - 0.018, -0.172, -0.003, x + 0.018, -0.140, 0.016).bevel(0.003, 1))) }
   add(geom.merge(b), SCHWARZ, "bugbeschlag")
   add(an_bug(geom.merge([kiste(-0.390 + 0.050 * k, -0.078, -0.002, -0.360 + 0.050 * k, -0.046, 0.004) for k in 0..5])), DUNKEL, "bugschlitze")
 }
@@ -195,14 +195,20 @@ fn _stossstange(add) {
   add(seiten(geom.merge(kiste(1.120, 0.870, 2.590, 1.226, 0.982, 3.480), kiste(0.0, 0.930, 3.440, 1.226, 0.980, 3.664))), TARN, "schuerzen")
 }
 
-fn _tritte(add) {
-  // unter jeder Tür ein brauner Bügel von der Stange nach hinten, daran hängt der Tritt
-  add(seiten(geom.merge(rohr(0.0165, [[1.205, 0.935, 3.500], [1.205, 0.720, 3.330], [1.205, 0.720, 2.980], [1.205, 0.900, 2.960]], 0.05, 8), kiste(1.120, 0.708, 3.010, 1.216, 0.730, 3.300).bevel(0.004, 1))), BRAUN, "trittbuegel")
+/// der Tritt links: ein brauner Bügel von der Schürze nach hinten, daran hängt die Stufe
+fn tritt() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(geom.merge(rohr(0.0165, [[1.205, 0.935, 3.500], [1.205, 0.720, 3.330], [1.205, 0.720, 2.980], [1.205, 0.900, 2.960]], 0.05, 8), kiste(1.120, 0.708, 3.010, 1.216, 0.730, 3.300).bevel(0.004, 1)), BRAUN, "trittbuegel")
   let l = []
   for z in [3.030, 3.280] { l.push(kiste(1.196, 0.430, z - 0.007, 1.222, 0.722, z + 0.007)) }
   l.push(kiste(1.110, 0.420, 3.016, 1.232, 0.440, 3.294).bevel(0.004, 1))
-  add(seiten(geom.merge(l)), SCHWARZ, "tritte")
-  add(seiten(geom.merge([kiste(1.118 + 0.028 * k, y, 3.030, 1.129 + 0.028 * k, y + 0.007, 3.280) for k in 0..4 for y in [0.438]] + [kiste(1.126 + 0.028 * k, 0.728, 3.030, 1.137 + 0.028 * k, 0.735, 3.280) for k in 0..3])), DECK, "trittbleche")
+  add(geom.merge(l), SCHWARZ, "tritte")
+  add(geom.merge([kiste(1.118 + 0.028 * k, y, 3.030, 1.129 + 0.028 * k, y + 0.007, 3.280) for k in 0..4 for y in [0.438]] + [kiste(1.126 + 0.028 * k, 0.728, 3.030, 1.137 + 0.028 * k, 0.735, 3.280) for k in 0..3]), DECK, "trittbleche")
+  return t
+}
+fn _tritte(add) {
+  for q in tritt() { add(seiten(q.m), q.mat, q.name) }
   // hinter der Tür ein Griff am Blech
   add(seiten(an_flanke(rohr(0.0105, [[-0.002, 0.090, 2.540], [0.042, 0.090, 2.540], [0.042, 0.500, 2.540], [-0.002, 0.500, 2.540]], 0.03, 8))), SCHWARZ, "griffe")
 }

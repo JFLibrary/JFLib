@@ -202,7 +202,7 @@ fn _rechts(add) {
   // der Kühler: ein aufrechter Rahmen, darin Lamellen, dahinter der Ventilator in seinem Ring
   add(geom.region([runde(-1.090, 0.164, -0.540, 0.720, 0.020), runde(-1.050, 0.204, -0.580, 0.680, 0.012)], 0.150, {bevel: 0.006}).move(0, 0, 0.120), TARN, "kuehler")
   add(geom.merge([kiste(-1.054, 0.212 + 0.032 * k, 0.150, -0.576, 0.222 + 0.032 * k, 0.256) for k in 0..15] + [kiste(-1.052, 0.202, 0.160, -0.578, 0.682, 0.170)]), SCHWARZ, "kuehler lamellen")
-  add(geom.merge(um_z([[0.205, -0.080], [0.222, -0.080], [0.222, 0.124], [0.205, 0.124], [0.205, -0.080]], 26, 32).move(-0.815, 0.442, 0), um_z([[0, -0.070], [0.055, -0.070], [0.055, 0.030], [0, 0.040]], 14, 32).move(-0.815, 0.442, 0), geom.merge([kiste(-0.215, -0.010, -0.040, 0.215, 0.010, -0.026).rotate_z(a).move(-0.815, 0.442, 0) for a in [0, 45, 90, 135]])), SCHWARZ, "kuehler ventilator")
+  add(geom.merge(um_z([[0.205, -0.080], [0.222, -0.080], [0.222, 0.124], [0.205, 0.124], [0.205, -0.080]], 26, 32).move(-0.815, 0.442, 0), um_z([[0, -0.070], [0.055, -0.070], [0.055, 0.030], [0, 0.040]], 14, 32).move(-0.815, 0.442, 0), geom.merge([kiste(-0.215, -0.010, -0.040, 0.215, 0.010, -0.026).rotate_z(a).move(-0.815, 0.442, 0) for a in [0, 45, 90, 135]]), geom.merge([kiste(-1.054, yy, 0.121, -0.576, yy + 0.020, 0.136) for yy in [0.320, 0.545]])), SCHWARZ, "kuehler ventilator")
   add(geom.merge([rohr(0.018, [[-0.700, 0.500 + 0.110 * i, -0.490], [-0.700, 0.500 + 0.110 * i, -0.300], [-0.600 + 0.030 * i, 0.420 + 0.150 * i, -0.100], [-0.600 + 0.030 * i, 0.420 + 0.150 * i, 0.130]], 0.08, 8) for i in 0..2]), GUMMI, "kuehler schlaeuche")
 }
 
@@ -235,7 +235,7 @@ fn _hinten(add) {
   add(tr(um_x([[0.105, x0]] + r + [[0.134, -x0], [0.105, -x0], [0.105, x0]], 16, 45)), SEIL, "winde seil")
   add(tr(geom.merge(um_x([[0, -0.300], [0.110, -0.300], [0.110, -0.330], [0.074, -0.352], [0.074, -0.470], [0.048, -0.500], [0, -0.505]], 20, 32), um_x([[0, 0.300], [0.090, 0.300], [0.082, 0.336], [0, 0.338]], 18, 32), walze(0.044, -0.302, 0.302, 0, 0, 12))), SCHWARZ, "winde motor")
   add(tr(wz.kranz_x(8, 0.092, 0.328, 0.009, 0.008).mirror("x")), STAHL, "winde schrauben")
-  add(geom.merge(S.rolle(LEIT[2], 0.046, 16).move(0, LEIT[0], LEIT[1]), walze(0.020, -0.300, 0.300, LEIT[0], LEIT[1], 12), seiten(walze(0.026, 0.026, 0.282, LEIT[0], LEIT[1], 10))), SCHWARZ, "leitrad")
+  add(geom.merge(S.rolle(LEIT[2], 0.046, 16).move(0, LEIT[0], LEIT[1]), walze(0.020, -0.300, 0.300, LEIT[0], LEIT[1], 12), seiten(walze(0.026, 0.018, 0.282, LEIT[0], LEIT[1], 10))), SCHWARZ, "leitrad")
   let q = [[0.040, WINDE[0] + 0.030, WINDE[1] - 0.149], [0.020, WINDE[0] + 0.250, LEIT[1] - LEIT[2] - 0.010]]
   for i in 0..6 { let w = 180.0 - 18.0 * i; q.push([0, LEIT[0] + (LEIT[2] + 0.010) * math.sin_deg(w), LEIT[1] + (LEIT[2] + 0.010) * math.cos_deg(w)]) }
   q.push(M.KRAN.winde)
