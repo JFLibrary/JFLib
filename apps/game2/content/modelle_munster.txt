@@ -514,3 +514,9 @@ mi_8_wrack2 fahrzeuge/mi_8.jfs teile=1 zustand=ausgebrannt
 e3a fahrzeuge/e3a.jfs teile=1
 e3a_wrack1 fahrzeuge/e3a.jfs teile=1 zustand=beschaedigt
 e3a_wrack2 fahrzeuge/e3a.jfs teile=1 zustand=ausgebrannt
+slt_mammut fahrzeuge/slt_mammut.jfs teile=1
+slt_mammut_wrack1 fahrzeuge/slt_mammut.jfs teile=1 zustand=beschaedigt
+slt_mammut_wrack2 fahrzeuge/slt_mammut.jfs teile=1 zustand=ausgebrannt
+slt_tieflader fahrzeuge/slt_tieflader.jfs teile=1
+slt_tieflader_wrack1 fahrzeuge/slt_tieflader.jfs teile=1 zustand=beschaedigt
+slt_tieflader_wrack2 fahrzeuge/slt_tieflader.jfs teile=1 zustand=ausgebrannt

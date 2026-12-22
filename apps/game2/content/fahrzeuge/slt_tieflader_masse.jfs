@@ -1,0 +1,82 @@
+// (Munster) Die Maße des Tiefladers des SLT Mammut: sieben Achsen mit Zwillingsreifen, die hinteren lenken; Schwanenhals, tiefes Deck, zwei
+// klappbare Auffahrrampen.  Was PANZER.md und FAHRZEUG.md („Anhänger“, „Der Tieflader“) verlangen, dazu Zahlen nur für das Modell.  Nur Zahlen, Texte
+// und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, z = 0 die mittlere Achse; gezogen wird er nach hinten, am Königszapfen bei −z.
+// Zuglänge und Breite nach den Angaben der Bundeswehr (19,03 bis 23,78 m, höchstens 3,30 m, 70 t), das Übrige nach dem Foto geschätzt.
+let NAME = "Tieflader"
+let ANTRIEB = "gezogen"
+
+// ---- sieben Achsen, Zwillingsreifen (a: beide Reifen eines Rads); die drei hinteren lenken mit, die vorderste gegen: fest ist die zweite
+let ACHSEN_Z = [4.080, 2.720, 1.360, 0.0, -1.360, -2.720, -4.080]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.455
+let ROLLE_Y = 0.455
+let AUS = 0.12
+let EIN = 0.10
+let SPUR = 1.330
+let SPUR_JE = [1.330, 1.330, 1.330, 1.330, 1.330, 1.330, 1.330]
+let REIFEN = 0.600
+let KETTENBREITE = 0.600
+// (der Anteil: wie weit die Achse hinter der festen liegt, geteilt durch den Weg vom Zapfen bis dorthin; tieflader.rs lenkt danach)
+let LENKEN = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+let LENKT_MIT = -2.720
+let EINSCHLAG = 20
+let ANGETRIEBEN = [1, 1, 1, 1, 1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- unbewaffnet
+let DACH = 1.220
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let SEHSCHLITZ = [0.0, 3.000, -4.500]
+let INSASSEN = []
+
+// ---- gezogen: der Königszapfen (OESE), so weit knickt sich der Zug (Grad), die Last am Zapfen als Anteil des Gewichts; seine zwei Stützen
+let OESE = [0.0, 1.600, -9.000]
+let KNICK = 78
+let STUETZLAST = 0.17
+let STUETZEN = [["stuetze l", 0.0, -0.700, 0.0], ["stuetze r", 0.0, -0.700, 0.0]]
+let SATTEL = true
+
+// ---- das Deck: so hoch, von z bis z, die halbe Breite; was es trägt (kg).  Die Rampen im Bezug ihrer Gelenke: vom Deck bis zum Knick, bis zur
+// Spitze, von x bis x (je Seite); die Fahrbahn so weit über dem Scharnier, wenn sie liegt
+let TIEFBETT = {hoehe: 1.220, von: -4.950, bis: 4.760, halb: 1.650, traegt: 70000}
+let RAMPEN = {lang: 2.700, fuss: 2.300, von: 0.550, bis: 1.650, dick: 0.100}
+// ---- die Zurrösen im Rand des Decks: so weit außen, so hoch, bei diesen z (je Seite)
+let ZURR = {x: 1.560, y: 1.225}
+let ZURR_Z = [4.560, 3.400, 2.040, 0.680, -0.680, -2.040, -3.400, -4.720]
+// ---- worüber die Seile der Winden laufen: die Rollen am Schwanenhals
+let ROLLEN_SEIL = [[0.400, 2.080, -6.300], [-0.400, 2.080, -6.300]]
+// ---- der Hals: davor steht nur die Zugmaschine
+let HALS = {hoehe: 2.000, von: -9.900, bis: -5.100, halb: 1.050, unten: 1.600}
+
+// ---- was sich bewegt: die zwei Stützen vorn, die zwei Rampen mit ihrem Fuß (0: die Rampe steht, ihr Fuß liegt gefaltet dahinter)
+let GELENKE = [
+  {name: "stuetze l", an: "wanne", ort: [1.180, 0.700, -5.330], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.430, ruhe: 0.430, tempo: 0.25, nutzen: "stuetzrad"},
+  {name: "stuetze r", an: "wanne", ort: [-1.180, 0.700, -5.330], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.430, ruhe: 0.430, tempo: 0.25, nutzen: "stuetzrad"},
+  {name: "rampe l", an: "wanne", ort: [1.100, 1.120, 4.850], achse: [1, 0, 0], art: "dreh", von: 0, bis: 103.7, ruhe: 0, tempo: 17, nutzen: "auffahrt"},
+  {name: "rampe r", an: "wanne", ort: [-1.100, 1.120, 4.850], achse: [1, 0, 0], art: "dreh", von: 0, bis: 103.7, ruhe: 0, tempo: 17, nutzen: "auffahrt"},
+  {name: "fuss l", an: "rampe l", ort: [0.0, 2.700, 0.090], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 30, nutzen: "auffahrt"},
+  {name: "fuss r", an: "rampe r", ort: [0.0, 2.700, 0.090], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 30, nutzen: "auffahrt"},
+]
+
+// ---- womit er zusammenstößt: der Rahmen unter dem Deck (Deck, Rampen und Hals sind eigene Körper: tieflader.rs)
+let WANNE_MITTE = [0.0, 0.930, -0.180]
+let WANNE_HALB = [1.640, 0.200, 4.920]
