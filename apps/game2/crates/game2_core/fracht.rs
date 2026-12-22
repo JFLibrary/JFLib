@@ -127,6 +127,12 @@ impl Laderaum {
         }
     }
 
+    /// in the air: at which share of its way the ramp lies level with the floor, where its edge is then (z)
+    pub fn im_flug(&self) -> (f64, f64) {
+        let [zu, weg, lang, _] = self.rampe;
+        (zu / weg, self.heck - 2.0 * lang)
+    }
+
     pub fn passt(&self, b: &Bauart) -> bool {
         b.luft.is_none() && b.gezogen.is_none() && self.grund(b, 0.0).is_none()
     }
@@ -200,7 +206,7 @@ impl Panzer {
 
 impl Gefecht {
     pub(crate) fn zugang(&self, sim: &Simulation, i: usize) -> bool {
-        self.panzer[i].fracht.is_none_or(|(k, _)| self.panzer[k].ladebereit(sim))
+        self.panzer[i].fracht.is_none_or(|(k, _)| self.panzer[k].ladebereit(sim)) && !self.schirme.haelt(self.panzer[i].koerper)
     }
 
     /// A vehicle must stand entirely on the flat deck, including its rotated corners and muzzle.

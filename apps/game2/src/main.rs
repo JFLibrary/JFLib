@@ -101,6 +101,7 @@ mod ruhe_fenster;
 mod spielerkarte;
 mod stadtrauch;
 mod szene;
+mod t_abwurf;
 mod t_anhaenger;
 mod takt;
 mod taktfenster;
@@ -203,7 +204,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -251,6 +252,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "soldat" => t_soldat::run(&mut c),
             // (military wave 2) the launchers fire
             "werfer" => t_werfer::run(&mut c),
+            // (the transport planes) loads dropped by parachute
+            "abwurf" => t_abwurf::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

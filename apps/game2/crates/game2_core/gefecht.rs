@@ -375,6 +375,7 @@ impl Gefecht {
         self.uhr += 1;
         self.gespanne(sim);
         self.fracht_sichern(sim, spieler.is_some());
+        self.abwerfen(sim, spieler, laute);
         if let Some(b) = spieler {
             self.noch_nicht(b);
         }
@@ -476,7 +477,7 @@ impl Gefecht {
 
     /// the key at a recovery vehicle: the rope to the next one or off again; at a bridge layer: the bridge down or up
     fn kuppeln(&mut self, sim: &mut Simulation) {
-        let Some(i) = self.panzer.iter().position(|p| p.kuppelt && !p.zerstoert()) else { return };
+        let Some(i) = self.panzer.iter().position(|p| p.kuppelt && !p.zerstoert() && p.laderaum().is_none()) else { return };
         if self.panzer[i].bau.haken.is_some() || self.panzer[i].zug.is_some() {
             if !self.kuppeln_anhaenger(sim, Some(i), None) {
                 self.ansage = Some("Hier ist nichts zum Anhängen.");
@@ -1162,6 +1163,7 @@ impl Gefecht {
     /// after the physics' step
     pub fn nach_schritt(&mut self, sim: &mut Simulation, dinge: &mut World, drin: bool) {
         self.fracht_folgen(sim);
+        self.abwurf_folgen(sim);
         for (i, p) in self.panzer.iter_mut().enumerate() {
             let ich = drin && i == self.mein;
             p.nach_schritt(sim, dinge, ich, ich || self.an);
