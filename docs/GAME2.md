@@ -4491,7 +4491,7 @@ liegende Tuch in Falten nach dem Boden darunter. Staub beim Aufsetzen, das Heide
 **Für andere Lasten** (Paletten, Kisten): Ein neuer Arm von `Wer` in den drei Funktionen am Ende von `fallschirm.rs` (`verzurrt`, `losbinden`, `aufgesetzt`);
 solange `Fallschirme::haelt(koerper)` wahr ist, fasst niemand sonst den Körper an.
 
-**Geprüft** (`game2 --test abwurf`, 164 Prüfungen, 17 s): jedes Fahrzeug, das hineinpasst, aus 300 m:
+**Geprüft** (`game2 --test abwurf`, 166 Prüfungen, 17 s): jedes Fahrzeug, das hineinpasst, aus 300 m:
 
 | Last | Aufsetzen | neben der Vorhersage | Pendeln | Luft im Laderaum | Luft unter dem Heck |
 |---|---|---|---|---|---|
@@ -4506,12 +4506,13 @@ solange `Fallschirme::haelt(koerper)` wahr ist, fasst niemand sonst den Körper 
 Die Luft ist mit Quadern für Wanne und Turm gerechnet, Tor offen. Dieselben Bahnen einmal am gebauten Modell nachgemessen (Zellen von 3 cm): Auf dem Weg hinaus kommt keine der
 sieben Lasten an das Heck; nur die Peitschenantennen streifen das Dach, wie schon im Stehen. Alle stehen aufrecht, unbeschädigt und fahren; unten sind sie nach etwa 40 s. Drei Lasten nacheinander: 29 m Abstand, das Flugzeug ruckt mit 0,07 g. Aus 45 m
 sind Wolf und Boxer zerstört, aus 100 m heil. Über dem Übungsplatz (Heide und Wald, uneben) höchstens 4,9 m neben der Vorhersage. Zweimal derselbe Abwurf gibt dieselbe Summe.
-Jede Art der Prüfung ist einmal gebrochen worden, vierzehn Brüche, alle gefunden. Fensterskript `tests/munster/abwurf.uis` (Rampe, Abwurf, Karte, Landung, Losfahren, dann dasselbe
+Jede Art der Prüfung ist einmal gebrochen worden, fünfzehn Brüche, alle gefunden. Fensterskript `tests/munster/abwurf.uis` (Rampe, Abwurf, Karte, Landung, Losfahren, dann dasselbe
 mit dem Pad); Bilder: `--munster-bilder DIR --nur abwurf_wolf`, `abwurf_boxer`, `abwurf_drei`. Dazu ohne Befund `jet`, `flug`, `panzer`, `munster`, `anhaenger`, `militaer`,
 `menu`, `daten`, die Fensterskripte `a400m`, `fracht`, `jet`, `militaer`, `munster` und `check --quick`; `--sums` der Stadt unverändert; unter Linux (WSL) `abwurf` und
 `jet`, mit derselben Summe des Abwurfs wie unter Windows (`d2afbe37b68f2609`).
 
 **Offen**: Abgeworfen werden bisher nur Fahrzeuge aus dem A400M; Paletten gibt es erst mit der losen Ladung der C-5, dort ist auch der Gabelstapler. Der Weg der Last
-und die Rampen der C-160 und der C-5 sind noch nicht geprüft. Griffe und Löscher am Schott stehen bis 14 cm in den
+und die Rampen der C-160 und der C-5 sind noch nicht geprüft. Für die C-160 stehen Ende und Dach
+ihrer Öffnung schon in der Prüfung (`oeffnung` in `t_abwurf.rs`), gelaufen ist sie damit noch nicht. Griffe und Löscher am Schott stehen bis 14 cm in den
 Laderaum der A400M hinein: Ein Fahrzeug, das ganz vorn anstößt, steckt im Bild darin. Von Hand geflogen und abgeworfen hat noch niemand. Die Schirme sind Bilder: Sie bleiben nicht in Bäumen hängen und stoßen nirgends an; nur
 die Last selbst tut das. Wind gibt es nicht. Während eines Gefechts lenkt niemand außer dem Spieler ein Transportflugzeug, die KI wirft nichts ab.

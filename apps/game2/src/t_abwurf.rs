@@ -15,7 +15,7 @@ use alloc::vec::Vec;
 
 use game2_core::bauart::{Art, Bauart, Nutzen};
 use game2_core::fallschirm::{hoechstens, sinkt, Phase, Wer, SICHER};
-use game2_core::fracht::Laderaum;
+use game2_core::fracht::{self, Laderaum};
 use game2_core::jet::Jet;
 use game2_core::spiel::{Eingabe, Spiel, DT};
 use game2_core::welt;
@@ -170,6 +170,9 @@ fn heck(c: &mut Ctx, art: Art) -> Result<(), String> {
     c.check(auf(&mut s), || format!("{n}: die Rampe geht in der Luft nicht auf: {:?}", s.meldung));
     let raum = art.laderaum().ok_or("kein Laderaum")?;
     let bau = p(&s).bau.clone();
+    let (ende, oben) = oeffnung(&bau, &raum);
+    c.check(ende < raum.im_flug().1 && dach(oben, ende) > raum.boden + 1.5, || format!("{n}: die Öffnung endet bei {ende:.2}, ihr Dach dort {:.2}", dach(oben, ende)));
+    c.check(bau.koerper.iter().any(|b| b.hi.z < ende + 0.1), || format!("{n}: hinter der Öffnung ({ende:.2}) steht kein Heck"));
     for (k, g) in bau.gelenke.iter().enumerate().filter(|(_, g)| g.nutzen == Nutzen::Auf) {
         let w = p(&s).gelenke[k];
         let soll = match g.name.as_str() {
@@ -317,19 +320,34 @@ fn kisten(b: &Bauart) -> [(Vec3, Vec3); 2] {
     [(Vec3::ZERO, b.halb), (Vec3::new(b.turm_x, b.dach, b.turm_z) + b.turm_mitte - b.mitte, b.turm_halb)]
 }
 
-/// how much air is over a load behind the hold: as far as the tail's door reaches (it is up) the hold's roof goes on, behind its hinge are the
-/// tail cone and the tailplane
-fn luft_dahinter(plane: &Bauart, raum: &Laderaum, rel: &Iso, kisten: &[(Vec3, Vec3); 2]) -> f64 {
+/// behind the hold, the tail's door up: where the opening ends (z), its roof as a line down aft: from here (z), this high there (y), so steep
+fn oeffnung(plane: &Bauart, raum: &Laderaum) -> (f64, [f64; 3]) {
+    if *raum == fracht::C160 {
+        // (its door turns on arms about an axis behind the opening and hangs lower the further aft: measured at the model)
+        return (-14.40, [-9.88, 4.33, 0.166]);
+    }
+    // (the door hangs on the opening's end and lies level under the roof)
     let tor = plane.gelenke.iter().filter(|g| g.nutzen == Nutzen::Auf && g.name.starts_with("heck") && g.name != "heckrampe").map(|g| g.ort.z).fold(raum.im_flug().1, f64::min);
+    (tor, [raum.heck, raum.decke, 0.0])
+}
+
+/// how high that roof is at a place
+fn dach(d: [f64; 3], z: f64) -> f64 {
+    d[1] - d[2] * (d[0] - z).max(0.0)
+}
+
+/// how much air is over a load behind the hold: under the roof of the opening, behind its end under the tail cone and the tailplane
+fn luft_dahinter(plane: &Bauart, raum: &Laderaum, rel: &Iso, kisten: &[(Vec3, Vec3); 2]) -> f64 {
+    let (ende, oben) = oeffnung(plane, raum);
     let mut weit = f64::MAX;
     for (m, halb) in kisten {
         for i in 0..5 * 5 * 13 {
             let u = Vec3::new((i % 5) as f64 / 2.0 - 1.0, (i / 5 % 5) as f64 / 2.0 - 1.0, (i / 25) as f64 / 6.0 - 1.0);
             let q = rel.transform_point(*m + Vec3::new(u.x * halb.x, u.y * halb.y, u.z * halb.z));
-            if q.z > tor && q.z < raum.heck {
-                weit = weit.min(raum.decke - q.y);
-            } else if q.z <= tor {
-                for b in plane.koerper.iter().filter(|b| b.hi.z < tor + 0.1) {
+            if q.z > ende && q.z < raum.heck {
+                weit = weit.min(dach(oben, q.z) - q.y);
+            } else if q.z <= ende {
+                for b in plane.koerper.iter().filter(|b| b.hi.z < ende + 0.1) {
                     weit = weit.min(b.strahl(q, Vec3::Y).map_or(f64::MAX, |d| d.ein));
                 }
             }
