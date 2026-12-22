@@ -1,0 +1,427 @@
+// (Munster) Das Innere der E-3A: das Cockpit mit seinen Rundinstrumenten und dem Platz des Flugingenieurs, der Eingang, der Funker, drei Reihen zu drei
+// Pulten nebeneinander, davor der Gang links, die Leitung mit dem großen Lagebild, die Gestelle der Geräte, hinten Küche, Ruheecke und Kojen.  Alles im
+// Bezug des Rumpfs; der Boden liegt bei y = 3.200.  Die Schirme sind hier dunkel: das Spiel legt die lebenden Bilder darauf (schirme.rs), an die Orte
+// aus den Maßen (PULTE, SCHIRME_...).  Stühle, Gestelle und Schirme sind die des Pegasus.
+//
+//   z 20.0 .. 16.3   Cockpit                 z 5.6 .. 2.8     die Leitung, das große Bild
+//   z 16.3 .. 14.5   Eingang                 z 2.6 .. -1.2    Gestelle beiderseits des Gangs
+//   z 14.4 .. 12.3   Funker, Geräte          z -1.3 .. -8.6   Küche, Ruheecke, Kojen
+//   z 11.7 .. 6.4    drei Reihen Pulte
+
+let M = import("e3a_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let pf = import("pegasus_form.jfs")
+let pk = import("pegasus_kabine.jfs")
+let fo = import("e3a_form.jfs")
+let ze = import("e3a_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_y = pk.um_y
+let um_z = wz.um_z
+let haut = lw.haut
+let rohr_durch = wz.rohr_durch
+let zwei = pf.zwei
+let R = fo.RUMPF
+let K = fo.KABINE
+let WAND = pk.WAND
+let DECKE = pk.DECKE
+let BODEN = pk.BODEN
+let PULT = pk.PULT
+let PLATTE = pk.PLATTE
+let GERAET = pk.GERAET
+let TAFEL = pk.TAFEL
+let SCHIRM = pk.SCHIRM
+let STAHL = pk.STAHL
+
+let Y = 3.200                       // der Boden
+let D = 5.420                       // die flache Decke
+
+/// wie breit die Kabine in der Höhe y ist (halb), innen an der Verkleidung
+fn breit(y, rand = 0.0) { let d = y - fo.MITTE_Y; let r = fo.R_INNEN - rand; return math.sqrt(math.max(0.0, r * r - d * d)) }
+/// ein Schrank von x0 (zum Gang) bis an die Wand, unten y0, oben y1, von z0 bis z1; s: die Seite
+fn wandkasten(s, x0, y0, y1, z0, z1, rand = 0.012, n = 6) {
+  let p = [[x0, y0]]
+  for k in 0..n + 1 { let y = y0 + (y1 - y0) * k / n; p.push([breit(y, rand), y]) }
+  p.push([x0, y1])
+  let m = geom.extrude(p, z0 - z1).move(0, 0, (z0 + z1) / 2)
+  return s > 0 ? m : m.mirror("x")
+}
+/// ein Stück Querwand von x0 bis x1, d dick; was über die Kabine hinausreicht, folgt ihrer Rundung
+fn wand(x0, x1, z, d, y0 = Y, y1 = D) {
+  let r = []
+  let l = []
+  for k in 0..11 {
+    let y = y0 + (y1 - y0) * k / 10
+    if x1 > 1.6 { r.push([breit(y, -0.004), y]) }
+    if x0 < -1.6 { l.push([-breit(y, -0.004), y]) }
+  }
+  if x1 <= 1.6 { r = [[x1, y0], [x1, y1]] }
+  if x0 >= -1.6 { l = [[x0, y0], [x0, y1]] }
+  l.reverse()
+  return geom.extrude(r + l, d).move(0, 0, z)
+}
+fn _an(s, a, c) { return [math.min(s * a, s * c), math.max(s * a, s * c)] }
+
+// ---- Boden, Verkleidung, Decke, Leuchten
+fn huelle() {
+  let t = []
+  let hb = breit(Y) - 0.004
+  // der Boden, vorn schmaler unter dem Cockpit; die Schwelle der Tür
+  let b = [[-hb, 16.260], [-hb, -8.620], [hb, -8.620], [hb, 16.260], [1.560, 17.200], [1.440, 18.300], [1.240, 19.350], [1.080, 19.900], [-1.080, 19.900], [-1.240, 19.350], [-1.440, 18.300], [-1.560, 17.200]]
+  t.push(teil(geom.merge(geom.prism(b, 0.030).move(0, Y - 0.030, 0)), BODEN, "kabine boden"))
+  t.push(teil(geom.merge(kiste(hb - 0.01, Y - 0.026, 14.950, 1.790, Y + 0.002, 15.750), geom.merge([kiste(hb + 0.02 + 0.040 * k, Y, 14.970, hb + 0.036 + 0.040 * k, Y + 0.006, 15.730) for k in 0..5])), STAHL, "kabine schwelle"))
+  // die Verkleidung: Bleche von der Bodenkante bis zur flachen Decke; an der Tür und dem Fenster gegenüber mit Öffnungen
+  let q0 = 6.42
+  let q1 = 14.90
+  let v = fn(z0, z1, a, b) { return haut(K, z0, z1, a, b, 0.008, 0.0, 99.0, 1.0, 40) }
+  let l = []
+  for q in [[14.518, 11.402], [11.398, 8.002], [7.998, 4.602], [4.598, 1.202], [1.198, -1.298], [-1.302, -4.998], [-5.002, -8.620]] { l.push(zwei(v(q[0], q[1], q0, q1))) }
+  l.push(v(16.280, 15.792, q0, q1))
+  l.push(v(14.908, 14.522, q0, q1))
+  l.push(v(15.790, 14.910, 12.90, q1))
+  for q in [[16.280, 15.602, q0, q1], [15.098, 14.522, q0, q1], [15.600, 15.100, q0, 10.298], [15.600, 15.100, 12.302, q1]] { l.push(v(q[0], q[1], q[2], q[3]).mirror("x")) }
+  l.push(lw.rahmen(K, [15.600, 15.100, 10.300, 12.300], [15.450, 15.250, 10.86, 11.74], 0.07, 0.28, 0.008, 0.0, 40).mirror("x"))
+  t.push(teil(geom.merge(l), WAND, "kabine verkleidung"))
+  let u = lw.umriss_fenster(R, [15.600, 15.100, 10.2, 12.1], [15.436, 15.264, 10.80, 11.52], 0.07, 0.30)
+  let m = cage.loft([[lw.unter(R, p[0], p[1], 0.016) for p in u], [lw.unter(R, p[0], p[1], 0.140) for p in u]], true).solidify(0.006).mesh(0)
+  t.push(teil((m.check().outward ? m : m.flip()).smooth(35).mirror("x"), DECKE, "kabine fensterkasten"))
+  // die Decke mit zwei Bändern Leuchten, dazwischen der Kanal der Luft; an den Seiten die Fugen der Spanten
+  t.push(teil(geom.merge(kiste(-0.945, D, -8.620, 0.945, D + 0.014, 16.270), kiste(-0.170, D - 0.060, -8.600, 0.170, D + 0.002, 14.480).bevel(0.010, 1)), DECKE, "kabine decke"))
+  let le = []
+  let fa = []
+  for i in 0..18 { let z = 14.300 - 1.270 * i; for s in [1, -1] { let x = _an(s, 0.500, 0.620); le.push(kiste(x[0], D - 0.022, z - 1.130, x[1], D - 0.008, z)); let w = _an(s, 0.470, 0.650); fa.push(kiste(w[0], D - 0.012, z - 1.160, w[1], D + 0.002, z + 0.030)) } }
+  le.push(kiste(-0.60, D - 0.020, 15.050, 0.60, D - 0.006, 15.170))
+  fa.push(kiste(-0.63, D - 0.010, 15.020, 0.63, D + 0.002, 15.200))
+  t.push(teil(geom.merge(fa), PLATTE, "kabine leuchtenkasten"))
+  t.push(teil(geom.merge(le), "pegasus_lampe", "kabine leuchten"))
+  t.push(teil(geom.merge([geom.cylinder(0.042, 0.014, 12).move(0, D - 0.066, 13.6 - 1.27 * i) for i in 0..17]), GERAET, "kabine auslaesse"))
+  let sp = []
+  for z in [13.000, 9.700, 6.300, 2.900, -3.150, -6.800] { sp.push(zwei(haut(K, z + 0.030, z - 0.030, q0, 14.75, 0.006, -0.006, 99.0, 1.0, 40))) }
+  t.push(teil(geom.merge(sp), DECKE, "kabine spanten"))
+  return t
+}
+
+// ---- Querwände: hinter dem Cockpit, hinter der Leitung, vor der Ruheecke, die hinterste mit einer Tür
+fn waende() {
+  let t = []
+  let l = []
+  let g = []
+  let durch = fn(z, x, b, h, d) {
+    l.push(wand(x + b, 2, z, d))
+    l.push(wand(-2, x - b, z, d))
+    l.push(wand(x - b - 0.001, x + b + 0.001, z, d, Y + h))
+    for s in [1, -1] { g.push(kiste(x + s * (b - 0.004) - 0.008, Y, z - d / 2 - 0.008, x + s * (b - 0.004) + 0.008, Y + h, z + d / 2 + 0.008)) }
+  }
+  durch(16.300, 0.0, 0.340, 1.860, 0.050)
+  durch(-1.300, 0.0, 0.380, 1.880, 0.040)
+  l.push(wand(-2, 0.780, 14.460, 0.040))
+  l.push(wand(-2, 2, -8.600, 0.040))
+  g.push(kiste(0.772, Y, 14.432, 0.788, D, 14.488))
+  t.push(teil(geom.merge(l), WAND, "kabine waende"))
+  // die Tür nach hinten, Griffe, der Haltegriff am Eingang, Feuerlöscher
+  t.push(teil(kiste(-0.360, Y, -8.582, 0.360, Y + 1.820, -8.560).bevel(0.006, 1), DECKE, "kabine hintere tuer"))
+  g.push(kiste(0.255, 4.12, -8.564, 0.305, 4.30, -8.542).bevel(0.005, 1))
+  g.push(rohr_durch(0.010, [[0.280, 4.180, -8.545], [0.280, 4.180, -8.505], [0.190, 4.180, -8.505]], 6))
+  for z in [15.880, 14.780] { g.push(rohr_durch(0.014, [[breit(3.90) + 0.01, 3.90, z], [breit(3.90) - 0.10, 3.92, z], [breit(4.62) - 0.10, 4.60, z], [breit(4.62) + 0.01, 4.62, z]], 8)) }
+  t.push(teil(geom.merge(g), STAHL, "kabine griffe"))
+  let fl = um_y([[0, 0], [0.066, 0], [0.070, 0.02], [0.070, 0.40], [0.042, 0.47], [0, 0.48]], 14)
+  let kopf = fn(x, z, s) { return geom.merge(geom.cylinder(0.021, 0.060, 8).move(x, Y + 0.612, z), kiste(x - 0.080, Y + 0.36, math.min(z + s * 0.050, z + s * 0.082), x + 0.080, Y + 0.40, math.max(z + s * 0.050, z + s * 0.082))) }
+  t.push(teil(geom.merge(fl.move(0.560, Y + 0.140, 16.200), fl.move(-0.560, Y + 0.140, -1.400)), "pegasus_rot", "kabine loescher"))
+  t.push(teil(geom.merge(kopf(0.560, 16.200, 1), kopf(-0.560, -1.400, 1)), STAHL, "kabine loescher ventil"))
+  return t
+}
+
+// ---- der Eingang: gegenüber der Tür ein Schrank, davor ein Klappsitz; Kisten mit Rettungswesten
+fn eingang() {
+  let t = []
+  t.push(teil(wandkasten(-1, 0.980, Y, 5.10, 15.000, 14.490), PULT, "eingang schrank"))
+  t.push(teil(geom.merge([kiste(-0.985, y, 14.520, -0.970, y + 0.88, 14.970).bevel(0.004, 1) for y in [3.26, 4.18]]), PLATTE, "eingang schranktueren"))
+  t.push(teil(geom.merge([kiste(-0.972, y, 14.900, -0.956, y + 0.10, 14.925) for y in [3.92, 4.26]]), STAHL, "eingang griffe"))
+  // die Truhe unter dem Fenster, auf ihr ein Polster
+  t.push(teil(wandkasten(-1, 1.020, Y, 3.620, 16.200, 15.060), PULT, "eingang truhe"))
+  t.push(teil(kiste(-1.560, 3.620, 15.080, -1.030, 3.700, 16.180).bevel(0.024, 1).smooth(50), "pegasus_leder", "eingang polster"))
+  t.push(teil(geom.merge([kiste(-1.560, 4.980, 15.620 + 0.19 * k, -1.300, 5.060, 15.780 + 0.19 * k).bevel(0.016, 1) for k in 0..3]), "pegasus_gelb", "eingang westen"))
+  t.push(teil(wandkasten(-1, 1.260, 4.950, 4.984, 16.220, 15.600, 0.008, 1), PLATTE, "eingang ablage"))
+  return t
+}
+
+// ---- Gestelle und der Funker
+let _MAT = {kasten: PULT, holm: PLATTE, front: GERAET, hell: PULT, griff: STAHL, dunkel: TAFEL, schirm: SCHIRM, led: "pegasus_led", gelb: "pegasus_led_gelb"}
+fn gestelle() {
+  let t = {kasten: [], holm: [], front: [], hell: [], griff: [], dunkel: [], schirm: [], led: [], gelb: []}
+  pk.gestell(1, 0.430, Y, 5.060, 2.580, -1.260, 23, t, wandkasten)
+  pk.gestell(-1, 0.430, Y, 5.060, 2.580, -1.260, 29, t, wandkasten)
+  // neben dem Funker ein Schrank mitten im Raum, die Front zum Gang links
+  pk.gestell(-1, -0.700, Y, 5.060, 14.420, 12.420, 31, t, fn(s, x0, y0, y1, z0, z1) { return kiste(0.120, y0, z1, 0.670, y1, z0) })
+  // der Funker: über seinem Tisch die Geräte
+  pk.gestell(-1, 1.060, 4.240, 5.100, 14.420, 12.420, 37, t, wandkasten)
+  let l = []
+  for k in ["kasten", "holm", "front", "hell", "griff", "dunkel", "schirm", "led", "gelb"] { l.push(teil(geom.merge(t[k]), _MAT[k], "gestell ${k}")) }
+  // hinten auf dem Schrank in der Mitte Türen, davor Taschen
+  l.push(teil(geom.merge([kiste(0.106, y, z - 0.940, 0.122, y + 0.84, z).bevel(0.004, 1) for z in [14.38, 13.40] for y in [3.28, 4.16]]), PLATTE, "geraeteschrank tueren"))
+  return l
+}
+fn funker() {
+  let t = []
+  t.push(teil(wandkasten(-1, 0.800, 3.918, 3.950, 14.420, 12.420, 0.006, 1), PLATTE, "funker platte"))
+  t.push(teil(geom.merge(wandkasten(-1, 0.980, Y, 3.919, 14.420, 14.020), wandkasten(-1, 0.980, Y, 3.919, 13.060, 12.420)), PULT, "funker kasten"))
+  let s = {geraet: [], schirm: [], platte: []}
+  for q in [[0.290, 0.390, 0.590, 0, 12, 0.400, 0.250], [-0.290, 0.390, 0.590, 0, 12, 0.400, 0.250]] { pk.bildschirm(q, s, false) }
+  let h = M.INSASSEN[14]
+  let hin = fn(m) { return m.rotate_y(h[3]).move(h[0], h[1], h[2]) }
+  let g = s.geraet + [kiste(-0.210, 0.230, 0.370, 0.210, 0.246, 0.510).bevel(0.004, 1), kiste(-0.560, 0.230, 0.380, -0.300, 0.262, 0.540).bevel(0.006, 1)] + [kiste(x - 0.10, 0.228, 0.590, x + 0.10, 0.262, 0.700) for x in [0.290, -0.290]]
+  t.push(teil(hin(geom.merge(g)), GERAET, "funker geraete"))
+  t.push(teil(hin(geom.merge(s.schirm)), SCHIRM, "funker schirme"))
+  t.push(teil(hin(geom.merge([kiste(-0.196, 0.244, 0.382 + 0.034 * j, 0.196, 0.251, 0.408 + 0.034 * j) for j in 0..4] + [kiste(-0.540 + 0.048 * i, 0.260, 0.396 + 0.048 * j, -0.508 + 0.048 * i, 0.270, 0.428 + 0.048 * j) for i in 0..5 for j in 0..3])), "pegasus_feld", "funker tasten"))
+  t.push(teil(hin(geom.merge(kiste(0.340, 0.2305, 0.360, 0.560, 0.2345, 0.500), um_y([[0, 0], [0.032, 0], [0.037, 0.090], [0.031, 0.090], [0.026, 0.012], [0, 0.012]], 10).move(0.620, 0.230, 0.420))), "pegasus_porzellan", "funker papier"))
+  return t
+}
+/// die Klappfächer rechts über den Pulten: eine schräge Front mit Griffmulden
+fn faecher() {
+  let k = []
+  let f = []
+  let g = []
+  let ya = 5.075
+  for q in [[12.340, 5.700], [5.560, 2.700]] {
+    let p = [[0.860, 5.400], [0.960, ya], [breit(ya, 0.012), ya], [breit(5.240, 0.012), 5.240], [breit(5.400, 0.012), 5.400]]
+    k.push(geom.extrude(p, q[0] - q[1]).move(0, 0, (q[0] + q[1]) / 2).mirror("x"))
+    let n = math.max(1, int(math.round((q[0] - q[1]) / 0.74)))
+    for i in 0..n {
+      let a = q[0] - (q[0] - q[1]) * i / n - 0.014
+      let b = q[0] - (q[0] - q[1]) * (i + 1) / n + 0.014
+      f.push(geom.extrude([[0.8645, 5.385], [0.9555, ya - 0.002], [0.966, ya + 0.002], [0.875, 5.389]], a - b).move(0, 0, (a + b) / 2).mirror("x"))
+      g.push(kiste(0.922, ya + 0.040, (a + b) / 2 - 0.055, 0.942, ya + 0.060, (a + b) / 2 + 0.055).mirror("x"))
+    }
+  }
+  // links über dem Gang die Trasse der Kabel und eine Stange zum Festhalten
+  let r = []
+  for i in 0..4 { r.push(rohr_durch(0.016, [[1.053 + 0.029 * i, 5.340 - 0.036 * i, 14.30], [1.053 + 0.029 * i, 5.340 - 0.036 * i, -1.20]], 6)) }
+  let h = [rohr_durch(0.016, [[0.860, 5.300, 12.3], [0.860, 5.300, 2.9]], 8)]
+  for z in [12.2, 9.7, 7.7, 5.75, 3.0] { h.push(rohr_durch(0.010, [[0.860, 5.300, z], [0.860, 5.424, z]], 6)) }
+  return [teil(geom.merge(k), PULT, "faecher kasten"), teil(geom.merge(f), DECKE, "faecher klappen"), teil(geom.merge(g), STAHL, "faecher griffe"), teil(geom.merge(r), GERAET, "kabeltrasse"), teil(geom.merge(h), STAHL, "haltestange")]
+}
+
+// ---- die Pulte: ein hoher Block je Platz, drei nebeneinander
+fn _pult(i) {
+  let t = {geraet: [], schirm: [], platte: [], pult: [], taste: [], stahl: [], lampe: [], weiss: []}
+  let b = 0.396
+  // der Block von der Seite: unten die Fußraumwand, die schräge Tafel, die Fläche des großen Schirms, die geneigte der zwei oberen
+  t.pult.push(wz.zy([[0.520, -0.520], [0.520, 0.200], [0.470, 0.224], [0.662, 0.400], [0.699, 0.402], [0.737, 0.775], [0.681, 0.795], [0.630, 1.018], [0.646, 1.060], [1.000, 1.060], [1.000, -0.520]], -b, b))
+  t.platte.push(kiste(-b, 0.200, 0.285, b, 0.230, 0.500).bevel(0.007, 1))
+  for s in [1, -1] { t.pult.push(kiste(s * (b - 0.013) - 0.012, -0.520, 0.330, s * (b - 0.013) + 0.012, 0.202, 0.524)) }
+  t.platte.push(kiste(-b + 0.030, 1.056, 0.670, b - 0.030, 1.074, 0.980).bevel(0.005, 1))
+  // die Rückseite: zwei Klappen mit Gittern
+  for x in [0.196, -0.196] {
+    t.platte.push(kiste(x - 0.182, -0.480, 0.996, x + 0.182, 0.980, 1.010).bevel(0.004, 1))
+    for k in 0..6 { t.geraet.push(kiste(x - 0.120, 0.600 + 0.050 * k, 1.006, x + 0.120, 0.622 + 0.050 * k, 1.013)) }
+  }
+  for s in M.SCHIRME_PULT { pk.bildschirm(s, t, false) }
+  // zwischen den zwei schrägen Tafeln Tasten, auf der Platte Tastatur und Rollkugel, das Funkbedienfeld
+  let schraeg = fn(m) { return m.rotate_x(47.5).move(0, 0.314, 0.568) }
+  t.geraet.push(schraeg(kiste(-0.125, -0.110, 0.0, 0.125, 0.112, 0.016)))
+  for j in 0..5 { for k in 0..4 { ((j * 4 + k + i) % 9 == 4 ? t.lampe : t.taste).push(schraeg(kiste(-0.108 + 0.056 * k, -0.096 + 0.040 * j, -0.008, -0.064 + 0.056 * k, -0.066 + 0.040 * j, 0.002))) } }
+  t.geraet.push(kiste(-0.190, 0.230, 0.305, 0.190, 0.245, 0.440).bevel(0.004, 1))
+  for j in 0..4 { t.taste.push(kiste(-0.178, 0.243, 0.314 + 0.031 * j, 0.178, 0.250, 0.338 + 0.031 * j)) }
+  t.geraet.push(kiste(-0.320, 0.230, 0.310, -0.215, 0.249, 0.435).bevel(0.005, 1))
+  t.weiss.push(geom.sphere(0.028, 10, 6).move(-0.268, 0.231, 0.380))
+  t.geraet.push(kiste(0.225, 0.230, 0.310, 0.372, 0.252, 0.430).bevel(0.005, 1))
+  for a in 0..3 { for j in 0..2 { t.taste.push(kiste(0.238 + 0.044 * a, 0.250, 0.326 + 0.046 * j, 0.268 + 0.044 * a, 0.259, 0.356 + 0.046 * j)) } }
+  // oben rechts am Rand das kleine Feld der Lichter, der Haken mit dem zweiten Kopfhörer, bei manchem ein Becher oder Papier
+  t.stahl.push(rohr_durch(0.006, [[-0.386, 0.120, 0.335], [-0.386, 0.120, 0.300], [-0.386, 0.145, 0.296]], 6))
+  if i % 3 == 0 { t.weiss.push(um_y([[0, 0], [0.032, 0], [0.037, 0.090], [0.031, 0.090], [0.026, 0.012], [0, 0.012]], 10).move(0.300, 1.074, 0.80)) }
+  if i % 3 == 1 { t.weiss.push(kiste(-0.250, 1.0735, 0.700, -0.040, 1.080, 0.960)) }
+  if i % 4 == 2 { t.geraet.push(kiste(0.050, 1.073, 0.720, 0.330, 1.118, 0.940).bevel(0.008, 1)) }
+  return t
+}
+fn pulte() {
+  let n = {geraet: GERAET, schirm: SCHIRM, platte: PLATTE, pult: PULT, taste: "pegasus_feld", stahl: STAHL, lampe: "pegasus_lampe", weiss: "pegasus_porzellan"}
+  let t = {}
+  for k in n.keys() { t[k] = [] }
+  for i in 0..9 {
+    let q = M.PULTE[i].sitz
+    let p = _pult(i)
+    for k in n.keys() { for m in p[k] { t[k].push(m.move(q[0], q[1], q[2])) } }
+  }
+  // ---- die Leitung: ein langer Tisch für zwei, das große Lagebild an seiner Wand, zwei Schirme darauf; daneben Papier
+  let q = M.PULTE[9].sitz
+  let hin = fn(m) { return m.move(q[0], q[1], q[2]) }
+  let l = {geraet: [], schirm: [], platte: [], pult: [], taste: [], stahl: [], lampe: [], weiss: []}
+  let s = M.SCHIRME_LEITUNG
+  pk.bildschirm(s[0], l, false)
+  pk.bildschirm(s[1], l)
+  pk.bildschirm(s[2], l)
+  for x in [0.235, -0.235] { l.stahl.push(rohr_durch(0.014, [[x, 0.225, 0.720], [x, 0.360, 0.700]], 6)); l.geraet.push(kiste(x - 0.090, 0.226, 0.640, x + 0.090, 0.238, 0.780)) }
+  l.geraet.push(kiste(-0.190, 0.230, 0.345, 0.190, 0.246, 0.480).bevel(0.004, 1))
+  for j in 0..4 { l.taste.push(kiste(-0.178, 0.244, 0.355 + 0.031 * j, 0.178, 0.251, 0.379 + 0.031 * j)) }
+  l.geraet.push(kiste(0.330, 0.230, 0.350, 0.480, 0.258, 0.520).bevel(0.006, 1))
+  l.stahl.push(rohr_durch(0.008, [[0.460, 0.255, 0.370], [0.460, 0.290, 0.370], [0.460, 0.290, 0.500], [0.460, 0.255, 0.500]], 6))
+  l.weiss.push(kiste(-0.990, 0.2305, 0.380, -0.770, 0.2345, 0.680))
+  l.weiss.push(kiste(-0.700, 0.2305, 0.400, -0.520, 0.2345, 0.640).rotate_y(4))
+  l.weiss.push(um_y([[0, 0], [0.032, 0], [0.037, 0.090], [0.031, 0.090], [0.026, 0.012], [0, 0.012]], 10).move(-0.480, 0.230, 0.660))
+  l.weiss.push(um_y([[0, 0], [0.032, 0], [0.037, 0.090], [0.031, 0.090], [0.026, 0.012], [0, 0.012]], 10).move(-1.080, 0.230, 0.720))
+  // (vor dem zweiten Platz ein zugeklappter Rechner)
+  l.geraet.push(kiste(-1.080, 0.230, 0.500, -0.760, 0.250, 0.500 + 0.230).bevel(0.005, 1).move(0, 0.004, 0.060))
+  l.platte.push(geom.extrude([[-1.290, 0.200], [0.640, 0.200], [0.640, 0.230], [-1.290, 0.230]], 0.600).move(0, 0, 0.620))
+  for x in [0.600, -0.560, -1.150] { l.pult.push(kiste(x - 0.018, -0.520, 0.420, x + 0.018, 0.202, 0.860)) }
+  l.pult.push(kiste(-1.150, -0.260, 0.840, 0.600, 0.202, 0.860))
+  for k in n.keys() { for m in l[k] { t[k].push(hin(m)) } }
+  let r = [teil(geom.merge(t[k]), n[k], "pult ${k}") for k in n.keys()]
+  // die Wand mit dem großen Bild, ihre Kante, hinten auf ihr eine Tafel mit der Karte des Platzes (nur Linien)
+  let z = q[2] + s[0][2] + 0.044
+  r.push(teil(wand(-2, 0.760, z, 0.040, Y, 5.360), PULT, "leitung wand"))
+  r.push(teil(kiste(0.752, Y, z - 0.028, 0.768, 5.360, z + 0.028), STAHL, "leitung kante"))
+  r.push(teil(geom.merge(kiste(-1.150, 4.10, z + 0.018, 0.450, 5.02, z + 0.034).bevel(0.004, 1)), "pegasus_porzellan", "leitung tafel"))
+  r.push(teil(geom.merge([rohr_durch(0.004, [[-1.02 + 0.30 * k, 4.20 + 0.06 * (k % 3), z + 0.035], [-0.90 + 0.30 * k, 4.62 - 0.05 * (k % 2), z + 0.035], [-0.80 + 0.28 * k, 4.90, z + 0.035]], 4) for k in 0..4] + [kiste(-1.10, 4.36, z + 0.033, 0.40, 4.364, z + 0.0362)]), "pegasus_led", "leitung tafel linien"))
+  return r
+}
+
+// ---- hinten: die Küche links, die Sitze am Tisch rechts, dahinter die Kojen
+fn kueche() {
+  let t = []
+  let a = -1.420
+  let b = -3.060
+  t.push(teil(geom.merge(wandkasten(1, 0.800, Y, 4.080, a, b), wandkasten(1, 0.960, 4.600, 5.060, a, b, 0.012, 3)), PULT, "kueche schraenke"))
+  t.push(teil(wandkasten(1, 0.775, 4.080, 4.110, a + 0.010, b - 0.010, 0.006, 1), PLATTE, "kueche platte"))
+  let f = []
+  let g = []
+  for k in 0..4 { let z = a - 0.030 - 0.400 * k; for y in [[3.27, 3.64], [3.67, 4.05]] { f.push(kiste(0.788, y[0], z - 0.380, 0.802, y[1], z).bevel(0.004, 1)); g.push(kiste(0.776, y[1] - 0.060, z - 0.250, 0.788, y[1] - 0.046, z - 0.130)) } }
+  for k in 0..3 { let z = a - 0.030 - 0.535 * k; f.push(kiste(0.948, 4.625, z - 0.515, 0.962, 5.035, z).bevel(0.004, 1)); g.push(kiste(0.936, 4.650, z - 0.320, 0.948, 4.664, z - 0.200)) }
+  t.push(teil(geom.merge(f), PLATTE, "kueche tueren"))
+  t.push(teil(geom.merge(g), STAHL, "kueche griffe"))
+  let becher = um_y([[0, 0], [0.030, 0], [0.037, 0.085], [0.031, 0.085], [0.026, 0.012], [0, 0.012]], 10)
+  t.push(teil(geom.merge(kiste(1.080, 4.110, -1.760, 1.360, 4.470, -1.500).bevel(0.014, 1), kiste(0.920, 4.110, -1.740, 1.090, 4.134, -1.520), kiste(1.050, 4.110, -2.480, 1.420, 4.420, -2.020).bevel(0.012, 1)), GERAET, "kueche maschine"))
+  t.push(teil(kiste(1.040, 4.150, -2.380, 1.052, 4.380, -2.080), SCHIRM, "kueche ofen"))
+  t.push(teil(geom.merge(becher.move(1.000, 4.134, -1.630), becher.move(0.900, 4.110, -1.940), becher.move(0.990, 4.110, -1.900), becher.move(0.930, 4.110, -2.640)), "pegasus_porzellan", "kueche becher"))
+  t.push(teil(um_y([[0, 0], [0.060, 0], [0.064, 0.03], [0.058, 0.20], [0.038, 0.245], [0.038, 0.275], [0, 0.275]], 14).move(1.080, 4.110, -2.800), STAHL, "kueche kanne"))
+  return t
+}
+fn ruheecke() {
+  let t = []
+  // zwei Tische, rechts und links
+  t.push(teil(geom.merge(wandkasten(-1, 0.560, 3.880, 3.908, -2.380, -2.920, 0.010, 1), wandkasten(1, 0.560, 3.880, 3.908, -4.080, -4.620, 0.010, 1)), "pegasus_holz", "ruhe tische"))
+  t.push(teil(geom.merge(kiste(-0.900, Y, -2.690, -0.840, 3.881, -2.630), kiste(0.840, Y, -4.390, 0.900, 3.881, -4.330)), STAHL, "ruhe tischbeine"))
+  let becher = um_y([[0, 0], [0.032, 0], [0.037, 0.090], [0.031, 0.090], [0.026, 0.012], [0, 0.012]], 10)
+  t.push(teil(geom.merge(becher.move(-0.76, 3.908, -2.52), becher.move(0.82, 3.908, -4.46), kiste(-1.32, 3.908, -2.80, -1.10, 3.922, -2.52), kiste(1.00, 3.908, -4.36, 1.22, 3.920, -4.10)), "pegasus_porzellan", "ruhe becher"))
+  // Kojen: zwei übereinander auf jeder Seite, mit Polstern, Kissen, Decken, einer Leiter und einem Netz oben
+  let ka = []
+  let po = []
+  let ki = []
+  let de = []
+  let st = []
+  for s in [1, -1] {
+    let zv = s > 0 ? -5.780 : -5.080
+    let zh = -8.540
+    ka.push(wandkasten(s, 0.560, Y, 3.560, zv, zh))
+    ka.push(wandkasten(s, 0.560, 4.360, 4.440, zv, zh, 0.012, 2))
+    ka.push(wandkasten(s, 0.560, 3.560, 5.300, zv + 0.032, zv, 0.012, 8))
+    for y in [3.560, 4.440] {
+      let bw = math.min(breit(y + 0.13, 0.03), breit(y, 0.03))
+      let x = _an(s, 0.575, bw)
+      po.push(kiste(x[0], y, zh + 0.440, x[1], y + 0.130, zv - 0.010).bevel(0.030, 1).smooth(50))
+      let w = _an(s, 0.66, bw - 0.10)
+      ki.push(kiste(w[0], y + 0.122, zv - 0.420, w[1], y + 0.210, zv - 0.060).bevel(0.036, 1).smooth(60))
+      de.push(kiste(x[0] + (s > 0 ? -0.012 : 0.02), y + 0.110, zh + 0.450, x[1] - (s > 0 ? 0.02 : -0.012), y + 0.160, zh + 1.500).bevel(0.016, 1).smooth(60))
+    }
+    // die Leiter am Fußende, davor ein Spind
+    ka.push(wandkasten(s, 0.560, 3.560, 5.300, zh + 0.420, zh, 0.012, 8))
+    st.push(rohr_durch(0.012, [[s * 0.552, 3.60, zh + 0.560], [s * 0.552, 5.05, zh + 0.560]], 6))
+    st.push(rohr_durch(0.012, [[s * 0.552, 3.60, zh + 0.860], [s * 0.552, 5.05, zh + 0.860]], 6))
+    for k in 0..5 { st.push(rohr_durch(0.010, [[s * 0.552, 3.70 + 0.26 * k, zh + 0.560], [s * 0.552, 3.70 + 0.26 * k, zh + 0.860]], 6)) }
+    // eine Reling gegen das Herausfallen
+    st.push(rohr_durch(0.012, [[s * 0.572, 4.42, zh + 0.960], [s * 0.572, 4.72, zh + 0.960], [s * 0.572, 4.72, zv - 0.60], [s * 0.572, 4.42, zv - 0.60]], 6))
+  }
+  t.push(teil(geom.merge(ka), PULT, "kojen kasten"))
+  t.push(teil(geom.merge(po), "pegasus_leder", "kojen polster"))
+  t.push(teil(geom.merge(ki), "pegasus_porzellan", "kojen kissen"))
+  t.push(teil(geom.merge(de), "pegasus_gurt", "kojen decken"))
+  t.push(teil(geom.merge(st), STAHL, "kojen leitern"))
+  return t
+}
+
+// ---- das Cockpit: noch mit Zeigern, dazwischen zwei neue Schirme
+fn cockpit() {
+  let t = []
+  // die Verkleidung unter und hinter den Fenstern, die Decke
+  let l = []
+  l.push(zwei(haut(R, 19.880, 18.302, 6.6, 10.25, 0.008, 0.055, 99.0, 1.0, 40)))
+  l.push(zwei(haut(R, 18.298, 16.330, 6.6, 10.25, 0.008, 0.055, 99.0, 1.0, 40)))
+  l.push(zwei(haut(R, 18.560, 16.330, 10.25, 13.62, 0.008, 0.055, 99.0, 1.0, 40)))
+  l.push(haut(R, 18.720, 16.330, 13.62, 22.38, 0.008, 0.050, 99.0, 1.0, 40))
+  t.push(teil(geom.merge(l), PLATTE, "cockpit verkleidung"))
+  // die Tafel unter der Blende: vor jedem Piloten sechs Uhren um einen Schirm, in der Mitte vier Reihen für die vier Triebwerke
+  let uhren = []
+  for s in [1, -1] { for q in [[0.300, 0.105, 0.052], [0.300, -0.020, 0.052], [0.300, -0.145, 0.052], [0.800, 0.105, 0.052], [0.800, -0.020, 0.052], [0.800, -0.145, 0.052], [0.920, 0.040, 0.040], [0.920, -0.080, 0.040]] { uhren.push([s * q[0], q[1], q[2]]) } }
+  for i in 0..4 { for j in 0..4 { uhren.push([-0.147 + 0.098 * i, 0.135 - 0.092 * j, 0.040]) } }
+  let tafel = lw.instrumente([[-1.000, -0.260], [1.000, -0.260], [1.020, 0.010], [0.880, 0.212], [-0.880, 0.212], [-1.020, 0.010]], [[0.550, -0.020, 0.340, 0.320], [-0.550, -0.020, 0.340, 0.320]], uhren, [[-0.70, 0.156, -0.40, 0.192, 5, 1], [0.40, 0.156, 0.70, 0.192, 5, 1], [-0.70, -0.240, -0.40, -0.204, 5, 1], [0.40, -0.240, 0.70, -0.204, 5, 1]], {tafel: TAFEL, rahmen: GERAET, schirm: SCHIRM, bild: "pegasus_bild"})
+  for q in tafel { t.push(teil(q.m.rotate_x(12).move(0, 4.020, 19.550), q.mat, "cockpit ${q.name}")) }
+  let b = []
+  for k in 0..5 { let z = 19.450 + 0.100 * k; let w = 0.930 - 0.070 * k; let y = 4.248 + 0.010 * k; b.push([[w, y - 0.050, z], [w * 0.96, y + 0.004, z], [w * 0.60, y + 0.034, z], [0, y + 0.044, z], [-w * 0.60, y + 0.034, z], [-w * 0.96, y + 0.004, z], [-w, y - 0.050, z], [0, y - 0.024, z]]) }
+  let bl = cage.loft(b, true, "ngon", "ngon").mesh(0)
+  t.push(teil((bl.check().outward ? bl : bl.flip()).smooth(40), ze.GUMMI, "cockpit blende"))
+  // die Mittelkonsole: vier Schubhebel, die Räder der Trimmung an ihren Seiten, Tastenfelder
+  t.push(teil(wz.zy([[18.200, Y], [19.620, Y], [19.620, 3.780], [19.440, 3.780], [19.200, 3.650], [18.200, 3.590]], -0.220, 0.220), PULT, "cockpit konsole"))
+  let auf = fn(z) { return z > 19.2 ? 3.650 + (z - 19.2) * 0.542 : 3.590 + (z - 18.2) * 0.060 }
+  let kn = []
+  for i in 0..6 { for j in 0..6 { kn.push(kiste(-0.180 + 0.062 * i, auf(18.26 + 0.066 * j) - 0.004, 18.236 + 0.066 * j, -0.134 + 0.062 * i, auf(18.26 + 0.066 * j) + 0.010, 18.282 + 0.066 * j)) } }
+  t.push(teil(geom.merge(kn), "pegasus_feld", "cockpit konsole tasten"))
+  let sh = []
+  for x in [-0.090, -0.030, 0.030, 0.090] { sh.push(kiste(x - 0.007, 3.620, 18.900, x + 0.007, 3.800, 18.922)); sh.push(kiste(x - 0.024, 3.790, 18.884, x + 0.024, 3.826, 18.940).bevel(0.008, 1)) }
+  sh.push(kiste(-0.176, 3.600, 18.86, -0.164, 3.730, 18.88))
+  sh.push(kiste(0.164, 3.600, 18.80, 0.176, 3.720, 18.82))
+  t.push(teil(geom.merge(sh), ze.WEISS, "cockpit schubhebel"))
+  t.push(teil(geom.merge([kiste(-0.130, 3.610, 18.76, 0.130, 3.650, 19.08), kiste(-0.192, 3.726, 18.850, -0.148, 3.746, 18.892), kiste(0.148, 3.716, 18.790, 0.192, 3.736, 18.832)]), TAFEL, "cockpit schubkasten"))
+  t.push(teil(geom.merge([um_x([[0, s * 0.232 - 0.014], [0.150, s * 0.232 - 0.014], [0.156, s * 0.232], [0.150, s * 0.232 + 0.014], [0, s * 0.232 + 0.014]], 24, 40).move(0, 3.560, 19.060) for s in [1, -1]]), GERAET, "cockpit trimmraeder"))
+  // vor jedem Sitz: Pedale, das Steuerhorn an seiner Säule
+  let p = []
+  let h = []
+  for x in [0.550, -0.550] {
+    for s in [0.110, -0.110] { p.push(kiste(x + s - 0.054, 3.330, 19.460, x + s + 0.054, 3.450, 19.480)); p.push(rohr_durch(0.011, [[x + s, 3.370, 19.480], [x + s, 3.255, 19.540], [x + s, 3.200, 19.550]], 6)) }
+    h.push(rohr_durch(0.026, [[x, 3.200, 19.290], [x, 3.500, 19.300], [x, 3.800, 19.250]], 10))
+    h.push(rohr_durch(0.014, [[x - 0.160, 3.930, 19.180], [x - 0.150, 3.830, 19.200], [x - 0.055, 3.810, 19.220], [x + 0.055, 3.810, 19.220], [x + 0.150, 3.830, 19.200], [x + 0.160, 3.930, 19.180]], 8))
+    h.push(kiste(x - 0.050, 3.780, 19.190, x + 0.050, 3.860, 19.260).bevel(0.008, 1))
+  }
+  t.push(teil(geom.merge(p), STAHL, "cockpit pedale"))
+  t.push(teil(geom.merge(h), TAFEL, "cockpit steuerhoerner"))
+  // die Tafel über den Köpfen
+  let y = 5.160
+  t.push(teil(kiste(-0.320, y - 0.030, 17.95, 0.320, y, 18.75).bevel(0.006, 1), TAFEL, "cockpit deckentafel"))
+  t.push(teil(geom.merge([kiste(x - 0.03, y - 0.002, z - 0.03, x + 0.03, 5.36, z + 0.03) for x in [-0.26, 0.26] for z in [18.02]] + [kiste(x - 0.03, y - 0.002, z - 0.03, x + 0.03, 5.20, z + 0.03) for x in [-0.26, 0.26] for z in [18.68]]), PULT, "cockpit deckenhalter"))
+  let ob = []
+  for i in 0..9 { for j in 0..7 { if (i * 5 + j * 3) % 7 == 0 { continue }; ob.push(kiste(-0.292 + 0.066 * i, y - 0.044, 17.990 + 0.106 * j, -0.256 + 0.066 * i, y - 0.028, 18.030 + 0.106 * j)) } }
+  t.push(teil(geom.merge(ob), "pegasus_feld", "cockpit deckentasten"))
+  t.push(teil(geom.merge([kiste(-0.292 + 0.066 * i, y - 0.046, 18.044 + 0.106 * j, -0.270 + 0.066 * i, y - 0.028, 18.054 + 0.106 * j) for i in 0..9 for j in 0..7 if (i * 3 + j * 5) % 7 == 0]), "pegasus_led", "cockpit deckenlichter"))
+  // seitlich je eine Ablage mit Tasten
+  t.push(teil(zwei(geom.merge(kiste(0.950, 3.660, 18.420, 1.180, 3.720, 19.300).bevel(0.010, 1), kiste(0.980, 3.200, 18.450, 1.150, 3.662, 19.200))), PULT, "cockpit ablagen"))
+  // ---- der Flugingenieur: seine Tafel an der rechten Wand, voller Uhren, ein schmaler Tisch davor
+  let iu = []
+  for i in 0..4 { for j in 0..5 { iu.push([-0.330 + 0.110 * i, 0.420 - 0.125 * j, 0.046]) } }
+  for i in 0..3 { for j in 0..3 { iu.push([0.270 + 0.130 * i, 0.420 - 0.150 * j, 0.054]) } }
+  for i in 0..2 { iu.push([-0.560, 0.380 - 0.160 * i, 0.062]) }
+  let it = lw.instrumente([[-0.700, -0.460], [0.700, -0.460], [0.700, 0.360], [0.600, 0.520], [-0.600, 0.520], [-0.700, 0.360]], [], iu, [[-0.36, -0.360, 0.04, -0.200, 7, 3], [0.18, -0.360, 0.60, -0.120, 7, 4], [-0.64, -0.360, -0.44, 0.080, 3, 6]], {tafel: TAFEL, rahmen: GERAET, schirm: SCHIRM, bild: "pegasus_bild"})
+  for q in it { t.push(teil(q.m.rotate_x(4).rotate_y(-90).move(-1.300, 4.450, 17.150), q.mat, "ingenieur ${q.name}")) }
+  t.push(teil(geom.merge(kiste(-1.560, 3.930, 16.430, -0.960, 3.960, 17.860).bevel(0.006, 1)), PLATTE, "ingenieur tisch"))
+  t.push(teil(geom.merge(kiste(-1.540, Y, 16.430, -1.300, 3.932, 17.860), kiste(-1.560, 3.955, 16.440, -1.352, 4.900, 16.470), kiste(-1.560, 3.955, 17.830, -1.352, 4.900, 17.860)), PULT, "ingenieur kasten"))
+  t.push(teil(kiste(-1.180, 3.960, 16.90, -0.990, 3.964, 17.18), "pegasus_porzellan", "ingenieur buch"))
+  // links dahinter ein Schrank mit Karten, darauf eine Lampe
+  t.push(teil(geom.merge(kiste(1.000, Y, 16.360, 1.500, 4.150, 17.500).bevel(0.010, 1)), PULT, "navigator schrank"))
+  t.push(teil(geom.merge([kiste(0.988, 3.26 + 0.29 * k, 16.390, 1.002, 3.53 + 0.29 * k, 17.470).bevel(0.004, 1) for k in 0..3]), PLATTE, "navigator schubladen"))
+  t.push(teil(geom.merge(kiste(1.060, 4.150, 16.560, 1.440, 4.156, 17.200)), "pegasus_porzellan", "navigator karte"))
+  return t
+}
+fn kabinenteile() {
+  let l = huelle() + waende() + eingang() + gestelle() + funker() + faecher() + pulte() + kueche() + ruheecke() + cockpit()
+  let S = M.INSASSEN
+  // die Piloten und der Ingenieur in Leder, ihre Sitze auf Schienen
+  l += pk.stuehle([[S[i][0], S[i][1], S[i][2], S[i][3], 8, i == 13, i == 13] for i in [0, 1, 13]], "pegasus_leder", "pilotensitze")
+  l.push(teil(geom.merge([kiste(x + d - 0.020, Y, 18.20, x + d + 0.020, 3.660, 18.72) for x in [0.550, -0.550] for d in [-0.150, 0.150]]), STAHL, "pilotensitze schienen"))
+  l += pk.stuehle([[S[i][0], S[i][1], S[i][2], S[i][3], 8, true, true] for i in [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14]], pk.POLSTER, "pultstuehle")
+  // die Schienen der Stuhlreihen im Boden
+  l.push(teil(geom.merge([kiste(-1.500, Y - 0.002, z + d - 0.014, 0.860, Y + 0.004, z + d + 0.014) for z in [10.650, 8.700, 6.750, 3.900] for d in [-0.200, 0.200]]), STAHL, "stuhlschienen"))
+  // die Sessel der Ruheecke
+  let r = [[-1.040, 3.690, -3.420, 0], [-1.040, 3.690, -1.860, 180], [1.040, 3.690, -5.120, 0], [1.040, 3.690, -3.580, 180]]
+  l += pk.stuehle([q + [14, false, true] for q in r], "pegasus_leder", "sessel")
+  l.push(teil(geom.merge([kiste(q[0] - 0.200, Y, q[2] - 0.190, q[0] + 0.200, 3.486, q[2] + 0.190) for q in r]), PULT, "sessel kasten"))
+  return l
+}

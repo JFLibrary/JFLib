@@ -1,0 +1,16 @@
+// (Munster) Die Materialien nur der E-3A: ein mattes helles Grau, die Kuppel fast schwarz mit einem hellen Band, die Verkleidungen etwas dunkler; dazu
+// was nach dem Absturz davon bleibt.  Die Kabine, das Fahrwerk und die Triebwerke nehmen die des Pegasus (pegasus_material.jfs).  Ohne Hoheitszeichen
+// und ohne Schriftzüge.
+let _defs = [
+  ["e3a_lack", {texture: "paint", color: "#a4abae", tile: 3.4, wear: 0.17, seed: 1201}],
+  ["e3a_unten_lack", {texture: "paint", color: "#abb1b2", tile: 3.4, wear: 0.23, seed: 1202}],
+  ["e3a_radom", {texture: "paint", color: "#8a9295", tile: 1.8, wear: 0.18, seed: 1203}],            // die Nase, die Verkleidungen der Empfänger
+  ["e3a_feld", {texture: "paint", color: "#8f979a", tile: 1.4, wear: 0.24, seed: 1204}],             // Klappen, Trittflächen, Deckel
+  ["e3a_fuge", {color: "#6b7376", roughness: 0.78}],
+  ["e3a_zeichen", {texture: "paint", color: "#5c6468", tile: 0.8, wear: 0.35, seed: 1205}],
+  ["e3a_kuppel", {texture: "paint", color: "#2c2f31", tile: 2.6, wear: 0.16, seed: 1206}],
+  ["e3a_band", {texture: "paint", color: "#c3c8c8", tile: 1.8, wear: 0.24, seed: 1207}],
+  // ---- nach dem Absturz
+  ["e3a_angebrannt_lack", {texture: "burnt", color: "#969d9f", color2: "#6f6a60", tile: 3.0, wear: 0.22, seed: 1211}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
