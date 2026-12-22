@@ -1,0 +1,40 @@
+// (Munster) Die Tafeln der Infanterieschießbahn.
+//   zahl=100          die Entfernungstafel: 1,1 x 0,7 m auf zwei Pfosten am Rand der Bahn, ihre Zahl nach +z (zum Stand hin aufgestellt)
+//   zahl=3 bahn=1     das Nummernschild der Bahn: hängt vorn unter dem Dach des Schützenstands, zu beiden Seiten lesbar (Bezug: die Bahn, wie schiessstand.jfs)
+//   modeltool schiesstafel.jfs --param zahl=100 --out DIR --cameras --tex 512
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+let zahl = int(params.get("zahl", 100))
+let bahn = int(params.get("bahn", 0))
+model.name(bahn == 1 ? "Bahnnummer ${zahl}" : "Entfernungstafel ${zahl}")
+mat.nimm(["farbe_weiss", "farbe_schwarz", "holz", "stahl_dunkel"])
+let s = b.neu()
+if bahn == 1 {
+  // zwei Haken an der Blende, die Tafel davor und dahinter (die Blende: z 1,82 .. 1,90, unten 2,42)
+  for q in [-1, 1] { b.dazu(s, "haken", "stahl_dunkel", kasten(q * 0.20 - 0.015, 2.36, 1.795, q * 0.20 + 0.015, 2.62, 1.815)) }
+  b.dazu(s, "schild", "farbe_weiss", kasten(-0.27, 2.02, 1.79, 0.27, 2.40, 1.82, 0.004))
+  for q in [-1, 1] {
+    let um = fn(m) { return (q > 0 ? m : m.rotate_y(180)).move(0, 0, 1.805) }
+    b.dazu(s, "schild rand", "farbe_schwarz", um(geom.region([[[-0.255, 2.035], [0.255, 2.035], [0.255, 2.385], [-0.255, 2.385]], [[-0.24, 2.05], [0.24, 2.05], [0.24, 2.37], [-0.24, 2.37]]], 0.003).move(0, 0, 0.0145)))
+    b.dazu(s, "schild zahl", "farbe_schwarz", um(b.ziffer("${zahl}", 0.25, 0.004).move(0, 2.085, 0.0145)))
+  }
+} else {
+  for q in [-1, 1] {
+    b.dazu(s, "pfosten", "holz", kasten(q * 0.40 - 0.04, -0.5, -0.04, q * 0.40 + 0.04, 1.62, 0.04))
+    b.dazu(s, "pfosten kappe", "stahl_dunkel", kasten(q * 0.40 - 0.048, 1.62, -0.048, q * 0.40 + 0.048, 1.635, 0.048))
+  }
+  b.dazu(s, "tafel", "farbe_weiss", kasten(-0.62, 0.85, 0.04, 0.62, 1.57, 0.058))
+  b.dazu(s, "tafel rand", "farbe_schwarz", geom.region([[[-0.60, 0.87], [0.60, 0.87], [0.60, 1.55], [-0.60, 1.55]], [[-0.57, 0.90], [0.57, 0.90], [0.57, 1.52], [-0.57, 1.52]]], 0.003).move(0, 0, 0.058))
+  b.dazu(s, "tafel zahl", "farbe_schwarz", b.ziffer("${zahl}", 0.46, 0.005).move(0, 0.985, 0.058))
+}
+b.fertig(s)
+model.allow("haken", "schild", 0.03)
+model.allow("schild*", "schild*", 0.004)
+// (das Nummernschild hängt an der Blende des Stands)
+if bahn == 1 { model.exempt(["haken", "schild*"], ["floats", "free_end"]) }
+model.exempt(["pfosten"], ["free_end"])
+model.budget(1500)
+model.expect_fit()
+model.camera("vorn", bahn == 1 ? [0.5, 1.7, 3.8] : [1.0, 1.6, 3.4], bahn == 1 ? [0, 2.2, 1.8] : [0, 1.1, 0], 40, 900, 800)

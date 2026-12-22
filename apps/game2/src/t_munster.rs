@@ -113,9 +113,11 @@ fn boden(c: &mut Ctx, g: &Gelaende, s: &Spiel) -> Result<(), String> {
         let mut ab = 0.0f64;
         for i in -10..=10 {
             for k in -10..=10 {
-                // (the earth over the barracks' magazine is no fault)
+                // (the earth over the barracks' magazine is no fault; the infantry's range lies in the camp's western end, with its banks: t_schiessbahn.rs)
                 let (x, z) = (q[0] + q[2] * i as f64 / 10.0, q[1] + q[3] * k as f64 / 10.0);
-                ab = ab.max((g.hoehe(x, z) - game2_core::kaserne::wall(x, z) - y).abs());
+                if !game2_core::schiessbahn::drin(x, z) {
+                    ab = ab.max((g.hoehe(x, z) - game2_core::kaserne::wall(x, z) - y).abs());
+                }
             }
         }
         c.check(ab < 0.02, || format!("{n} ist bis {ab:.2} m uneben"));
@@ -907,7 +909,7 @@ fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 
 pub fn bilder(dir: &str) -> i32 {
     // (the jet's are in their own file)
-    crate::t_pegasus_bilder::bilder(dir).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
+    crate::t_schiessbahn_bilder::bilder(dir).or_else(|| crate::t_pegasus_bilder::bilder(dir)).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
 }
 
 pub fn uebrige(dir: &str) -> i32 {
@@ -1232,7 +1234,7 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
     }
     // ---- (engine performance research L1) what a frame spends, pass by pass (im_bild.rs): standing places, then a fight with its smoke
     if will("zeichnen") {
-        let orte: [(&str, Vec3, Vec3); 7] = [
+        let orte: [(&str, Vec3, Vec3); 8] = [
             ("Heide am Boden", auf(hx, hz + 26.0, 1.7), auf(hx + 8.0, hz - 30.0, 0.8)),
             ("Heide weit", auf(hx - 40.0, hz + 90.0, 14.0), auf(hx + 60.0, hz - 120.0, 0.0)),
             ("Hof", auf(-30.0, 700.0, 9.0), auf(30.0, 850.0, 0.0)),
@@ -1240,6 +1242,7 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
             ("Kaserne, vom Tor nach Osten", auf(-206.0, 904.0, 1.7), auf(-100.0, 905.0, 2.5)),
             ("Kaserne, in der Werkstatt", auf(26.5, 916.5, 1.7), auf(2.0, 934.0, 2.2)),
             ("aus der Luft", Vec3::new(150.0, 160.0, -60.0), Vec3::new(-150.0, 10.0, -560.0)),
+            ("Schießbahn", auf(-316.0, 742.5, 1.7), auf(-316.0, 845.0, 1.0)),
         ];
         // ((L1 prototype) --bench-kaskaden-wechsel A,B,C,D: the cascades' rhythm against every frame, by turns, walking 1.5 m/s through each place)
         if let Some(t) = crate::arg("--bench-kaskaden-wechsel").map(|_| crate::szene::kaskaden_takt_aus("--bench-kaskaden-wechsel")) {

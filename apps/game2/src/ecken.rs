@@ -154,6 +154,9 @@ impl Ecken {
                 waffen(h, p, platz);
             }
         } else if p.is_none() {
+            if let Some(k) = &s.karte {
+                crate::schiessbahn_hud::zeichnen(h, s, &k.schiessbahn);
+            }
             handwaffen(h, bilder, u.welt, s, u.warten);
         }
         // ---- what one has to know at once, one hint at the bottom

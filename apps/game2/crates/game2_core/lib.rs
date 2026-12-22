@@ -87,6 +87,8 @@ pub mod aufklaerung;
 pub mod pegasus;
 pub mod gefecht;
 pub mod handwaffen;
+/// (military round 3) the infantry's range beside the fuel depot
+pub mod schiessbahn;
 /// (military wave 2) the player's weapons on foot
 pub mod schuetze;
 pub mod haltung;

@@ -1343,6 +1343,8 @@ impl Szene {
         // (the training area's vehicles, then its ground: nothing of them is in the town)
         let (panzer, munster, handwaffen) = match &self.gelaende {
             Some(g) => {
+                // (the infantry's range has lamps; the smoke adds its own lights to them)
+                s.set_lights(&crate::bild_schiessbahn::lichter(g)).map_err(|x| e("Licht", x))?;
                 let panzer = crate::bild_panzer::Teile::neu(&mut r, &mut s, &welt, g, q.smoke.as_ref(), self.sofort())?;
                 crate::ledger::posten(&r, "Fahrzeuge");
                 let munster = crate::bild_munster::Teile::neu(&mut r, &mut s, &welt, g, &q)?;

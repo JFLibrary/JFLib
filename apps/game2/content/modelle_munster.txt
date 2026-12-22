@@ -116,6 +116,39 @@ munster_bahnschild3 munster/bahnschild.jfs nummer=3
 munster_bahnschild4 munster/bahnschild.jfs nummer=4
 munster_bahnschild5 munster/bahnschild.jfs nummer=5
 munster_bahnschild6 munster/bahnschild.jfs nummer=6
+# (military round 3) the infantry's range: the stand, its targets, the launchers' lane
+munster_schiessstand munster/schiessstand.jfs teil=bahn
+munster_schiesswand munster/schiessstand.jfs teil=wand
+munster_schiesswand1 munster/schiessstand.jfs teil=wand1
+munster_schiessnummer1 munster/schiesstafel.jfs zahl=1 bahn=1
+munster_schiessnummer2 munster/schiesstafel.jfs zahl=2 bahn=1
+munster_schiessnummer3 munster/schiesstafel.jfs zahl=3 bahn=1
+munster_schiessnummer4 munster/schiesstafel.jfs zahl=4 bahn=1
+munster_schiessnummer5 munster/schiesstafel.jfs zahl=5 bahn=1
+munster_schiessnummer6 munster/schiesstafel.jfs zahl=6 bahn=1
+munster_schiessnummer7 munster/schiesstafel.jfs zahl=7 bahn=1
+munster_schiessnummer8 munster/schiesstafel.jfs zahl=8 bahn=1
+munster_schiesstafel25 munster/schiesstafel.jfs zahl=25
+munster_schiesstafel30 munster/schiesstafel.jfs zahl=30
+munster_schiesstafel50 munster/schiesstafel.jfs zahl=50
+munster_schiesstafel60 munster/schiesstafel.jfs zahl=60
+munster_schiesstafel100 munster/schiesstafel.jfs zahl=100
+munster_schiesstafel150 munster/schiesstafel.jfs zahl=150
+munster_schiesstafel200 munster/schiesstafel.jfs zahl=200
+munster_schiesstafel300 munster/schiesstafel.jfs zahl=300
+munster_schiessmunition munster/schiessfeld.jfs art=munition
+munster_schiessfahne munster/schiessfeld.jfs art=fahne
+munster_schiessaufsicht munster/schiessfeld.jfs art=aufsicht
+munster_schiesswerfer munster/schiessfeld.jfs art=werfer
+munster_schiessklotz munster/schiessfeld.jfs art=klotz
+munster_schiesswrack fahrzeuge/kamaz_5350.jfs teile=1 zustand=ausgebrannt
+munster_schiessschiene munster/schiessschiene.jfs
+munster_ziel_ring25 munster/schiessscheibe.jfs art=ring25
+munster_ziel_ring50 munster/schiessscheibe.jfs art=ring50
+munster_ziel_klein munster/schiessscheibe.jfs art=klein
+munster_ziel_gross munster/schiessscheibe.jfs art=gross
+munster_ziel_laeufer munster/schiessscheibe.jfs art=laeufer
+munster_ziel_tafel munster/schiessscheibe.jfs art=tafel
 jeep fahrzeuge/jeep.jfs teile=1
 jeep_wrack1 fahrzeuge/jeep.jfs teile=1 zustand=beschaedigt
 jeep_wrack2 fahrzeuge/jeep.jfs teile=1 zustand=ausgebrannt

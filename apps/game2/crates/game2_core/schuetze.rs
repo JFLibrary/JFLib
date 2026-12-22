@@ -613,7 +613,9 @@ impl Spiel {
             Some(w) if w.aufschalten > 0.0 && !sch.fang.is_some_and(|f| f.fest(w)) => Some("Kein Ziel aufgeschaltet: einen Hubschrauber oder ein Flugzeug in die Mitte nehmen und halten, bis „Aufgeschaltet“ steht."),
             _ => None,
         };
+        let sperre = sperre.or_else(|| self.schiessbahn_sperre(&sch, self.schusslinie(&sch).0));
         let nr = sch.tick(e, zu_fuss, sperre);
+        self.schiessbahn_wurf(&mut sch);
         // (a hand grenade leaves the right hand, along the view and a little above it, with what speed he has himself)
         if let Some(k) = sch.wirft.take() {
             let (fwd, rechts, _) = game::camera::basis(self.kamera.yaw, self.kamera.pitch);

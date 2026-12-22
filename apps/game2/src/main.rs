@@ -21,6 +21,7 @@
 //   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (Munster) the training area (src/t_munster.rs)
 //   game2 --munster-bilder DIR --nur soldat[_WAFFE] [--uniform ru_mg]   (military wave 2) the soldier with each weapon (src/t_soldat_bilder.rs)
 //   game2 --visiere FILE [--nur NAME,..]   (military round 3) every seat's view and every weapon against its sight as a table (src/t_visiere.rs)
+//   game2 --munster-bilder DIR --nur schiessbahn[_NN_NAME] [--zeit daemmerung]   (military round 3) the infantry's range (src/t_schiessbahn_bilder.rs)
 //   game2 --rauch-bilder DIR [--nur NAME,..]   (engine wave 1) smoke, dust and fire over time, twelve moments a sheet (src/t_rauch.rs)
 //   game2 --schornsteine FILE       (engine wave 1) where the chimneys' tops are in the baked town (src/stadtrauch.rs)
 //   game2 --abend                  the evening light instead of the morning's
@@ -30,7 +31,7 @@
 //   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
 //                                  (wave 5) verkehr passanten reparatur klang leben (--ganz: longer), boden auto takt
-//                                  (Munster) panzer flug jet munster anhaenger, (military wave 1) militaer
+//                                  (Munster) panzer flug jet munster anhaenger, (military wave 1) militaer, (military round 3) schiessbahn
 //   game2 --sums                   the checksums of the scripted play: "game2 sums nachbau=.. values=.." (the replica
 //                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
 //   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
@@ -88,6 +89,8 @@ mod bild_handwaffe;
 mod bild_fernglas;
 mod fernglas_hud;
 mod handwaffe_hud;
+mod bild_schiessbahn;
+mod schiessbahn_hud;
 mod bild_rauch;
 mod bild_verkehr;
 mod bilder;
@@ -148,6 +151,8 @@ mod t_gefecht;
 mod t_handwaffen;
 mod t_munster;
 mod t_kaserne;
+mod t_schiessbahn;
+mod t_schiessbahn_bilder;
 mod t_panzer;
 mod t_fahrwerk;
 mod t_fernglas;
@@ -236,7 +241,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "pegasus", "kabine", "aufklaerung", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "kaserne", "visiere", "hud"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "pegasus", "kabine", "aufklaerung", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "kaserne", "visiere", "hud"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -284,6 +289,7 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "anhaenger" => t_anhaenger::run(&mut c),
             // (military wave 1) the home screen's choice, the places, the player's map
             "militaer" => t_militaer::run(&mut c),
+            "schiessbahn" => t_schiessbahn::run(&mut c),
             // (military wave 1) the player's weapons
             "waffen" => t_waffen::run(&mut c),
             // (military wave 2) carrying, aiming, firing and reloading them on foot

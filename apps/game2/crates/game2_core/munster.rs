@@ -23,7 +23,7 @@ use core::f64::consts::TAU;
 use physics::{BodyId, Iso, Quat, RigidBody, Shape, Simulation, TriMesh, Vec3};
 
 use crate::daten::{Daten, Wert};
-use crate::{flugplatz, kaserne};
+use crate::{flugplatz, kaserne, schiessbahn};
 use crate::welt::EBENE_WELT;
 
 /// half the side of the area one can be in, the grid's spacing, its samples a side
@@ -184,6 +184,7 @@ fn gross(x: f64, z: f64) -> f64 {
     for (q, y, weich) in [(LAGER, LAGER_Y, 110.0), (HELI, LAGER_Y, 90.0), (DORF, DORF_Y, 90.0), (flugplatz::PLATZ, flugplatz::PLATZ_Y, 52.0), (flugplatz::SCHWER_PLATZ, flugplatz::PLATZ_Y, 52.0)] {
         h = misch(h, y, stufe(weich, 6.0, kasten(q, x, z)));
     }
+    h = schiessbahn::hoehe(x, z, h);
     flugplatz::einflug(x, z, h)
 }
 
@@ -293,6 +294,7 @@ pub fn wald(x: f64, z: f64) -> f64 {
     for (q, weich) in [(LAGER, 46.0), (HELI, 70.0), (DORF, 40.0)] {
         w *= stufe(8.0, weich, kasten(q, x, z));
     }
+    w *= stufe(3.0, 26.0, schiessbahn::abstand(x, z));
     if flugplatz::frei(x, z) {
         return 0.0;
     }
@@ -363,7 +365,7 @@ impl Vorarbeit {
 impl Reihe {
     /// one sample of the grid; `ds`, `dw`: how far the concrete, the sandy ways are
     fn messen(&mut self, x: f64, z: f64, ds: f64, dw: f64) {
-        let platz = kasten(LAGER, x, z).min(kasten(HELI, x, z)).min(kasten(DORF, x, z)).min(kasten(flugplatz::PLATZ, x, z)).min(kasten(flugplatz::SCHWER_PLATZ, x, z));
+        let platz = kasten(LAGER, x, z).min(kasten(HELI, x, z)).min(kasten(DORF, x, z)).min(kasten(flugplatz::PLATZ, x, z)).min(kasten(flugplatz::SCHWER_PLATZ, x, z)).min(schiessbahn::abstand(x, z));
         let eben = 1.0 - stufe(4.0, 26.0, platz);
         let glatt = (1.0 - stufe(STRASSE_B + 0.6, STRASSE_B + 7.0, ds)).max(eben);
         // ---- the small humps; a sandy way runs a little sunk
@@ -403,6 +405,7 @@ impl Reihe {
         if bahn > 0.5 && (z - BAHN_Z).abs() < 26.0 {
             sa = sa.max(stufe(0.35, 0.65, korn));
         }
+        sa = sa.max(schiessbahn::sand(x, z));
         let mut er = (0.85 * w).max(if d < 1.35 { stufe(1.35, 0.95, d) } else { 0.0 });
         if am_graben && x > gx0 - 4.0 && x < gx1 + 4.0 && (z - gz).abs() < 6.0 {
             er = 1.0;
@@ -582,6 +585,10 @@ impl Gelaende {
         for k in 0..6 {
             self.hin("bahnschild", BAHN_X - 125.0 + 50.0 * k as f64, BAHN_Z - 24.0, 0.0);
         }
+        // the infantry's range
+        for (art, x, z, grad) in schiessbahn::bauten() {
+            self.hin(art, x, z, grad);
+        }
         // the village: two rows along a street, a larger house at its end
         for k in 0..4 {
             let (a, b) = if k % 2 == 0 { ("uebungshaus_a", "uebungshaus_b") } else { ("uebungshaus_b", "uebungshaus_a") };
@@ -636,6 +643,7 @@ impl Gelaende {
                     && kasten(HELI, x, z) > 40.0
                     && kasten(DORF, x, z) > 4.0
                     && !flugplatz::frei(x, z)
+                    && schiessbahn::abstand(x, z) > 5.0
                     && !((x - BAHN_X).abs() < BAHN_B + 12.0 && z < BAHN_Z + 70.0 && z > BAHN_ENDE - 30.0)
                     && !(x > gx0 - 8.0 && x < gx1 + 8.0 && (z - gz).abs() < 22.0)
                     && furt_d(x, z) > 1.5
@@ -960,6 +968,8 @@ pub struct Karte {
     pub treffer: u32,
     pub weitester: f64,
     pub letzter: Option<Bahntreffer>,
+    /// the infantry's range
+    pub schiessbahn: schiessbahn::Bahn,
     wurf: Pcg32,
     /// what blasts threw up and is not down yet: clods, the clouds that come down as the craters' rims; the black they left (the last
     /// BRAENDE); earth that came down where none can lie (concrete, buildings, beyond the edge: m³)
@@ -989,7 +999,8 @@ impl Karte {
         }
         let scheiben = scheiben(&gelaende).into_iter().map(|(art, ort, fahrt)| Scheibe { art, ort, klappt: 0.0, steht: true, uhr: 0.0, fahrt, hin: 1.0 }).collect();
         let liegt = alloc::vec![false; stamm.len()];
-        Ok(Karte { gelaende, erde: Arc::default(), boden, neu: Vec::new(), stamm, liegt, gitter, gefallen: Vec::new(), scheiben, punkte: 0, treffer: 0, weitester: 0.0, letzter: None, wurf: Pcg32::derive(0x7363_6865, 7), brocken: Vec::new(), wolken: Vec::new(), braende: Vec::new(), verloren: 0.0 })
+        let schiessbahn = schiessbahn::Bahn::neu(&gelaende);
+        Ok(Karte { schiessbahn, gelaende, erde: Arc::default(), boden, neu: Vec::new(), stamm, liegt, gitter, gefallen: Vec::new(), scheiben, punkte: 0, treffer: 0, weitester: 0.0, letzter: None, wurf: Pcg32::derive(0x7363_6865, 7), brocken: Vec::new(), wolken: Vec::new(), braende: Vec::new(), verloren: 0.0 })
     }
 
     /// the trees for which `f` is true in the squares around a place
@@ -1387,6 +1398,7 @@ pub fn wege(g: &Gelaende, je: f64) -> (Vec<[f64; 2]>, Vec<(usize, usize)>) {
             && wald(x, z) < 0.55
             && !(x > gx0 - 6.0 && x < gx1 + 6.0 && (z - gz).abs() < gb + 4.0)
             && furt_d(x, z) > 1.2
+            && schiessbahn::abstand(x, z) > 8.0
             && !g.bauten.iter().any(|b| !matches!(b.art, "findling" | "igel" | "lampe" | "bahnschild" | "windsack" | "drohne") && (b.ort.x - x).abs() < 26.0 && (b.ort.z - z).abs() < 14.0)
             && !g.bauten.iter().any(|b| (b.ort.x - x).abs() < 4.0 && (b.ort.z - z).abs() < 4.0)
     };

@@ -5105,3 +5105,36 @@ eine Lauf, den kein anderes Programm störte; Stand vor dem Zusammenführen, als
 | Kaserne, in der Werkstatt | – | 4,48 ms | 328 | 542 |
 
 Dazu 232 000 Dreiecke in den Modellen des Platzes und 18 MB Texturen. Die beiden Gefechtsbilder derselben Messung taugen nicht zum Vergleich: ihre Kamera folgt dem nächsten Paar, und das Gefecht verläuft anders.
+
+## Munster: die Schießbahn der Infanterie
+
+Westlich des Tanklagers, x -430 bis -285, z 692 bis 1082, auf Höhe des Lagers (12 m); geschossen wird nach Süden in einen neun Meter hohen Kugelfang vor dem
+Wald. Vom Hof führt ein Weg am Tanklager vorbei, gehend in knapp einer Minute (gemessen 59,8 s). Ein Sportplatz fürs Zielen: Pappe und Sperrholz, sonst nichts.
+
+| Datei | was |
+|---|---|
+| `game2_core/schiessbahn.rs` | alle Maße, das Gelände (`hoehe`, `sand`), was dort steht (`bauten`), die Scheiben, die Übung, was geschossen werden darf (`richtung`) |
+| `content/munster/schiess*.jfs` | Stand, Scheiben, Tafeln, Schiene, Munitionstisch, Fahne, Unterstand der Aufsicht, Werferstand, Betonklötze |
+| `src/bild_schiessbahn.rs` | die Scheiben im Bild mit ihren Löchern, die Bildschirme, die Lampen |
+| `src/schiessbahn_hud.rs` | die Anzeige am linken Rand; `schreiben` und `lesen` für die Bestwerte |
+| `src/t_schiessbahn.rs`, `src/t_schiessbahn_bilder.rs`, `tests/munster/schiessbahn.uis` | die Prüfungen, die Bilder (`--munster-bilder DIR --nur schiessbahn`) |
+
+**Die Bahnen.** Acht Bahnen von vier Metern unter einem Dach, jede mit Nummer, Auflage, Matte und Sandsäcken; Bahn 1 liegt links. Je Bahn stehen Ringscheiben auf 25 und
+50 m und Klappscheiben mit schlichtem Umriss auf 100, 200 und 300 m; auf 75 und 150 m fahren zwei Läuferscheiben quer über alle Bahnen. Ringscheiben bleiben stehen und
+behalten ihre Löcher (die letzten 60), Klappscheiben fallen und stehen nach drei Sekunden wieder auf. Rechts hinter einem Wall liegt die Werferbahn: Tafeln auf 30 bis 300 m
+vor Betonklötzen und zwei ausgebrannten Lastwagen, für HK69, Panzerfaust und Handgranaten.
+
+**Treffer.** `Bahn::verfolgen` sieht in jedem Takt, durch welche Scheibe der Schuss ging: von seinem Ort im Takt davor bis zu dem jetzt. Es zählt also der Ort, an dem
+das Geschoss wirklich war, mit Fall und Streuung. `ringe` gibt den Wert: zehn Ringe gleicher Breite, ein Umriss zählt zehn. Der Bildschirm der Bahn zeigt die zuletzt
+getroffene Scheibe mit ihren Löchern, das letzte rot.
+
+**Die Übung** beginnt und endet am Bildschirm (E). Welche Scheiben kommen, hängt von der Waffe ab (`Klasse::folge`), die Reihenfolge von der Nummer der Übung. Gezählt werden
+Treffer, Ringe und die Zeit, die die Scheiben standen. Wer den Stand verlässt oder die Waffe wechselt, bricht ab. Der Bestwert je Waffe steht in `config://schiessbahn.ini`
+(`waffe=ringe treffer zehntelsekunden`). Der Knopf daneben gibt neue Scheiben, die Tische dahinter füllen alles auf.
+
+**Was die Bahn nicht verlässt.** Auf der ganzen Fläche feuert eine Handwaffe nur vom Stand aus und nur in eine Richtung, die Wälle und Kugelfang auffangen, die Streuung der
+Waffe eingerechnet (`richtung`); sonst sagt ein Satz, warum nicht. Knapp über dem Kugelfang darf eine Gewehrkugel in den Wald dahinter gehen, dort ist bis zum Kartenrand
+nichts. Werfer und Handgranaten gehen nur auf der Werferbahn, Gewehre nur auf den anderen. Fahrzeuge fragt die Regel nicht; die Besatzungen eines Gefechts meiden die Fläche (`wege`).
+
+**Prüfen:** `--test schiessbahn`. Für Skripte: `cmd 95 K` stellt an Bahn K (8: Werferbahn), `cmd 96 M` legt das Auge auf die Scheibe in M Metern, `cmd 97 T` wählt die Tageszeit,
+`cmd 98 K` beginnt oder beendet die Übung.

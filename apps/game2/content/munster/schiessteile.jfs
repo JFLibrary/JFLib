@@ -1,0 +1,53 @@
+// (Munster) Die Schießbahn der Infanterie: was sich ihre Modelle teilen.  Maße wie in game2_core schiessbahn.rs (SCHIRM, KNOPF, BILD).
+//
+//   sandsack(s, x, y, z, grad = 0)     ein Sandsack, 0,50 x 0,17 x 0,28 m, liegt auf y, um y gedreht
+//   schirm(s, p, dreh, kipp, fuss)     die Trefferanzeige: ein flacher Kasten mit dunklem Bild 0,50 x 0,60 m um p (sein Bild zeichnet das Spiel),
+//                                      gedreht um y (Grad, 0: nach +z), nach hinten gekippt; auf einem Rohr, das auf y = fuss steht
+//   knopf(s, p, dreh)                  der Schalter für neue Scheiben: ein gelber Kasten mit rundem Knopf, nach +z
+//   regeln()                           was davon ineinander sitzen darf
+
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let kasten = w.kasten
+
+fn sandsack(s, x, y, z, grad = 0) {
+  let m = cage.box(0.50, 0.17, 0.28, 5, 2, 3)
+  for q in [-1, 1] { m = m.soft_move([q * 0.27, 0.0, 0], 0.20, [0, 0.030, 0]).soft_move([q * 0.27, 0.17, 0], 0.20, [0, -0.045, 0]) }
+  m = m.soft_move([0, 0.17, 0], 0.22, [0, 0.012, 0])
+  b.dazu(s, "sandsack", "stoff_sand", m.subdivide(1).mesh(0).smooth(70).rotate_y(grad).move(x, y, z))
+}
+
+fn schirm(s, p, dreh, kipp, fuss) {
+  let um = fn(m) { return m.rotate_x(-kipp).rotate_y(dreh).move(p[0], p[1], p[2]) }
+  b.dazu(s, "schirm kasten", "stahl_dunkel", um(kasten(-0.29, -0.36, -0.075, 0.29, 0.34, -0.012, 0.008)))
+  b.dazu(s, "schirm rand", "stahl", um(geom.region([[[-0.29, -0.36], [0.29, -0.36], [0.29, 0.34], [-0.29, 0.34]], [[-0.25, -0.30], [0.25, -0.30], [0.25, 0.30], [-0.25, 0.30]]], 0.010).move(0, 0, -0.012)))
+  b.dazu(s, "schirm bild", "schirm_dunkel", um(kasten(-0.252, -0.302, -0.013, 0.252, 0.302, -0.004)))
+  b.dazu(s, "schirm taste", "leuchte_gruen", um(kasten(0.17, -0.345, -0.004, 0.23, -0.318, 0.003)))
+  b.dazu(s, "schirm haube", "stahl_dunkel", um(kasten(-0.31, 0.338, -0.08, 0.31, 0.352, 0.09, 0.004)))
+  // das Rohr hinter ihm, der Fuß
+  let r = um(geom.box(0.001, 0.001, 0.001).move(0, -0.1, -0.12)).bounds().center
+  b.dazu(s, "schirm rohr", "stahl", geom.cylinder(0.03, r.y - fuss + 0.06, 12).move(r.x, fuss, r.z))
+  b.dazu(s, "schirm halter", "stahl_dunkel", um(kasten(-0.05, -0.16, -0.155, 0.05, -0.02, -0.074)))
+  b.dazu(s, "schirm fuss", "stahl_dunkel", geom.cylinder(0.13, 0.014, 16).move(r.x, fuss, r.z))
+}
+
+fn knopf(s, p, dreh) {
+  let um = fn(m) { return m.rotate_y(dreh).move(p[0], p[1], p[2]) }
+  b.dazu(s, "schalter kasten", "stahl_gelb", um(kasten(-0.07, -0.10, -0.055, 0.07, 0.10, 0.0, 0.006)))
+  b.dazu(s, "schalter knopf", "farbe_schwarz", um(geom.cylinder(0.034, 0.022, 18).rotate_x(90).move(0, 0.02, -0.001)))
+  b.dazu(s, "schalter schild", "farbe_weiss", um(kasten(-0.05, -0.075, -0.001, 0.05, -0.04, 0.002)))
+}
+
+fn material() {
+  model.material("stoff_sand", {texture: "linen", color: "#9b8c68", tile: 0.35, wear: 0.6, count: 40, seed: 41})
+  model.material("stoff_matte", {texture: "linen", color: "#5e6650", tile: 0.5, wear: 0.5, count: 48, seed: 42})
+  model.material("schirm_dunkel", {color: "#161c1f", roughness: 0.25})
+  model.material("lack_blau", {texture: "paint", color: "#3f5f78", tile: 1.0, wear: 0.4, seed: 43})
+}
+
+fn regeln() {
+  model.allow("schirm*", "schirm*", 0.08)
+  model.allow("schalter*", "schalter*", 0.03)
+  model.allow("sandsack", "sandsack", 0.04)
+  model.exempt(["schirm*", "schalter*"], ["free_end", "hidden", "coincident"])
+}

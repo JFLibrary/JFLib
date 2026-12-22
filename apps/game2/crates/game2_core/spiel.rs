@@ -554,6 +554,7 @@ impl Spiel {
         let a = s.orte.auto.ort;
         crate::welt::kiste(&mut s.sim, a - Vec3::new(8.0, 1.0, 8.0), a + Vec3::new(8.0, 0.0, 8.0));
         s.karte = Some(crate::munster::Karte::neu(&mut s.sim, gelaende)?);
+        s.schiessbahn_einrichten();
         Ok(s)
     }
 
@@ -682,6 +683,11 @@ impl Spiel {
         }
         for (p, _) in blaetter {
             self.laute.push(Laut { art: LautArt::Abpraller, ort: p });
+        }
+        // ---- the infantry's range
+        let neu: Vec<_> = g.vorfaelle.iter().filter(|v| v.nr > vorher).copied().collect();
+        for ort in k.schiessbahn.verfolgen(&g.geschosse, &neu, self.takt) {
+            self.laute.push(Laut { art: LautArt::Abpraller, ort });
         }
     }
 
@@ -1253,6 +1259,7 @@ impl Spiel {
         // (4c)
         self.panzer_tick(e);
         self.fernglas_schauen();
+        self.schiessbahn_tick();
         // (5) the physics; the steering wheel follows the vehicle's steering
         self.sim.step(DT);
         let lenkung = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.input().steer);
@@ -1412,6 +1419,8 @@ impl Spiel {
             }
         } else if let Some(name) = aktion.strip_prefix("rede:") {
             self.reden(name);
+        } else if let Some(was) = aktion.strip_prefix("schiessbahn:") {
+            self.schiessbahn_benutzen(was);
         } else if let Some(m) = self.leben.as_mut().and_then(|l| l.benutzen(aktion, &mut self.story)) {
             if let Some(t) = m {
                 self.melde(&t, Vec::new());

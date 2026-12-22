@@ -130,6 +130,8 @@ impl Maske {
                 let platz = (x.abs() < 345.0 && (z - 900.0).abs() < 235.0) || ((x - 520.0).abs() < 140.0 && (z - 800.0).abs() < 130.0);
                 // (the sports ground is played on)
                 let sport = x > game2_core::kaserne::SPORT[0] - 1.0 && x < game2_core::kaserne::SPORT[2] + 1.0 && z > game2_core::kaserne::SPORT[1] - 1.0 && z < game2_core::kaserne::SPORT[3] + 1.0;
+                // (the infantry's range: short; bare under its stands)
+                let (platz, v) = (platz || game2_core::schiessbahn::kurz(x, z), if game2_core::schiessbahn::kahl(x, z) { 0.0 } else { v });
                 d.push([(255.0 * v * if sport { 0.08 } else if platz { 0.35 } else { 1.0 }) as u8, if platz { 150 } else { 0 }]);
             }
         }
@@ -146,6 +148,8 @@ impl Maske {
                 "kaserne" => 12.0,
                 "findling" | "igel" | "drohne" => 1.2,
                 "lampe" | "bahnschild" | "windsack" => 0.6,
+                "schiessaufsicht" => 2.6,
+                s if s.starts_with("schiess") => 0.6,
                 _ => 8.0,
             };
             m.setzen(b.ort.x, b.ort.z, r, |q| q[0] = 0);
