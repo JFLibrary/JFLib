@@ -1,0 +1,105 @@
+// (Munster) Gerät der Pioniere: art=sprengladung (die erste, G36), landmine (G37), drahtrolle (G38).  Schlichte Requisiten, nur ihr Äußeres.
+//   modeltool pioniergeraet.jfs --param art=landmine --out DIR --cameras --tex 256 --pruefen
+// zustand=...: sprengladung: gesichert (sonst), scharf (die rote Klappe am Zündgerät offen, der Schalter umgelegt, die Lampe grün);
+// drahtrolle: rolle (sonst, auf der Haspel), ausgelegt (eine Drahtwalze, 2,4 m lang entlang z, tex=512)
+//
+// Gruppen und ihre Gelenke (Orte im Bezug der Funktion; dazu der Versatz, den der Lauf ausgibt):
+//   sprengladung  koerper die Ladung, das Kabel, das Gehäuse des Zündgeräts; klappe dreht um x durch [0,150, 0,0435, 0,006], 0 zu bis -105 offen;
+//                 schalter dreht um x durch [0,150, 0,0345, 0,022], 25 gesichert bis -25 scharf (gebaut ist der Zustand)
+//   landmine      koerper; griff dreht um z durch [0,165, 0,040, 0], 0 angelegt bis 90 Grad zum Tragen
+//   drahtrolle    koerper das Gestell; haspel dreht um x durch [0, 0,170, 0]
+let B = import("geraet_bau.jfs")
+let teil = B.teil
+let kiste = B.kiste
+let block = B.block
+let art = params.get("art", "sprengladung")
+let zustand = params.get("zustand", "")
+B.materialien()
+
+fn um(m, w, y, z) { return m.move(0, -y, -z).rotate_x(w).move(0, y, z) }
+
+/// ein umwickeltes Paket, daneben das kleine Zündgerät am Kabel
+fn sprengladung() {
+  let scharf = zustand == "scharf"
+  let X = -0.0550
+  let t = [teil(geom.merge(block(X - 0.1000, 0.0, -0.0750, X + 0.1000, 0.0560, 0.0750, 0.0060), block(X - 0.0960, 0.0540, -0.0560, X + 0.0960, 0.0585, 0.0560, 0.0020)), "geraet_oliv_hell", "koerper paket")]
+  // das Klebeband: zwei Bänder quer, eins längs, ringsum
+  t.push(teil(geom.merge([geom.merge(kiste(X + x - 0.0170, -0.0000, -0.0762, X + x + 0.0170, 0.0572, -0.0748), kiste(X + x - 0.0170, 0.0, 0.0748, X + x + 0.0170, 0.0572, 0.0762), kiste(X + x - 0.0170, 0.0555, -0.0762, X + x + 0.0170, 0.0596, 0.0762)) for x in [-0.0600, 0.0600]] + [kiste(X - 0.1012, 0.0, -0.0140, X - 0.0988, 0.0590, 0.0140), kiste(X + 0.0988, 0.0, -0.0140, X + 0.1012, 0.0590, 0.0140), kiste(X - 0.1012, 0.0558, -0.0140, X + 0.1012, 0.0604, 0.0140)]), "geraet_schwarz", "koerper klebeband"))
+  t.push(teil(geom.merge(B.schrift_oben("1 KG", 0.0140, X, 0.0586, 0.0340), B.schrift_oben("LOS 11-26", 0.0060, X, 0.0586, -0.0330), B.schrift("ACHTUNG", 0.0092).move(X, 0.0290, 0.0751)), "geraet_schrift_gelb", "koerper schrift"))
+  t.push(teil(kiste(X - 0.0400, 0.0100, 0.0746, X + 0.0400, 0.0150, 0.0755), "geraet_gelb", "koerper streifen"))
+  // das Kabel in einer Schlaufe zum Zündgerät
+  t.push(teil(B.walze(0.0070, 0.0590, 0.0680, X + 0.0300, 0, 12, 0.0015), "geraet_blank", "koerper kabelfuss"))
+  t.push(teil(B.draht(0.0022, [[X + 0.0300, 0.0660, 0], [X + 0.0300, 0.0800, -0.0080], [X + 0.0700, 0.0780, -0.0400], [X + 0.1180, 0.0300, -0.0820], [X + 0.1500, 0.0022, -0.1000], [X + 0.2250, 0.0022, -0.0960], [X + 0.2380, 0.0100, -0.0650], [X + 0.2050, 0.0180, -0.0480]], 0.030, 6, 4), "geraet_gummi", "koerper kabel"))
+  // das Zündgerät: ein Kästchen, oben der Schalter unter der roten Klappe, eine Lampe, vorn die Schrift
+  let Z = 0.1500
+  t.push(teil(geom.merge(block(Z - 0.0340, 0.0, -0.0520, Z + 0.0340, 0.0330, 0.0520, 0.0050), block(Z - 0.0290, 0.0320, -0.0470, Z + 0.0290, 0.0350, 0.0470, 0.0012)), "geraet_gruen", "koerper geraet"))
+  t.push(teil(geom.merge(B.walze_z(0.0060, -0.0600, -0.0500, Z, 0.0180, 12, 0.0010), block(Z - 0.0130, 0.0345, 0.0050, Z + 0.0130, 0.0372, 0.0390, 0.0008)), "geraet_schwarz", "koerper fassung"))
+  t.push(teil(geom.merge([geom.cylinder(0.0026, 0.0014, 8).move(Z + a * 0.0250, 0.0348, b * 0.0430) for a in [-1, 1] for b in [-1, 1]]), "geraet_stahl", "koerper schrauben"))
+  t.push(teil(B.walze(0.0058, 0.0345, 0.0370, Z, -0.0220, 14, 0.0006), "geraet_schwarz", "koerper lampenring"))
+  t.push(teil(B.dreh([[0, 0.0365], [0.0042, 0.0365], [0.0036, 0.0390], [0, 0.0402]], 12, Z, -0.0220, 60), scharf ? "geraet_leucht" : "geraet_linse_rot", "koerper lampe"))
+  t.push(teil(geom.merge(B.schrift_oben("SICHER", 0.0046, Z, 0.0351, 0.0432), B.schrift_oben("SCHARF", 0.0046, Z, 0.0351, -0.0350)), "geraet_schrift", "koerper schrift geraet"))
+  let hebel = B.dreh([[0, 0.0345], [0.0030, 0.0345], [0.0024, 0.0440], [0.0032, 0.0480], [0.0026, 0.0500], [0, 0.0504]], 10, Z, 0.0220)
+  t.push(teil(um(hebel, scharf ? -25 : 25, 0.0345, 0.0220), "geraet_blank", "schalter hebel"))
+  let k = geom.merge(kiste(Z - 0.0112, 0.0530, 0.0060, Z + 0.0112, 0.0552, 0.0370), kiste(Z - 0.0112, 0.0372, 0.0060, Z - 0.0094, 0.0535, 0.0370), kiste(Z + 0.0094, 0.0372, 0.0060, Z + 0.0112, 0.0535, 0.0370), kiste(Z - 0.0112, 0.0372, 0.0352, Z + 0.0112, 0.0535, 0.0370), B.walze_x(0.0030, Z - 0.0120, Z + 0.0120, 0.0390, 0.0060, 8, 0.0005))
+  t.push(teil(scharf ? um(k, -105, 0.0390, 0.0060) : k, "geraet_rot", "klappe haube"))
+  return t
+}
+
+/// eine flache, runde Mine: der Körper mit Rippen, oben die Druckplatte, in der Mitte der Verschluss, seitlich der Tragegriff
+fn landmine() {
+  let R = 0.1580
+  let t = [teil(B.dreh([[0, 0], [R - 0.0140, 0], [R - 0.0040, 0.0060], [R, 0.0140], [R, 0.0620], [R - 0.0040, 0.0700], [R - 0.0200, 0.0760], [0.1220, 0.0780], [0.1200, 0.0740], [0, 0.0740]], 36), "geraet_gruen", "koerper mine")]
+  t.push(teil(geom.merge([block(-0.0060, 0.0120, R - 0.0040, 0.0060, 0.0640, R + 0.0050, 0.0020).rotate_y(15 + 30.0 * i) for i in 0..12]), "geraet_gruen", "koerper rippen"))
+  t.push(teil(B.dreh([[0, 0.0720], [0.1170, 0.0720], [0.1170, 0.0840], [0.1130, 0.0880], [0.0900, 0.0900], [0.0880, 0.0880], [0.0480, 0.0880], [0.0460, 0.0900], [0, 0.0900]], 36), "geraet_oliv_hell", "koerper druckplatte"))
+  t.push(teil(geom.merge([block(-0.0040, 0.0860, 0.0520, 0.0040, 0.0905, 0.0860, 0.0014).rotate_y(22.5 + 45.0 * i) for i in 0..8]), "geraet_oliv_hell", "koerper stege"))
+  t.push(teil(geom.merge(B.dreh([[0, 0.0890], [0.0300, 0.0890], [0.0300, 0.0940], [0.0280, 0.0960], [0, 0.0960]], 20), B.riefen(0.0300, 0.0900, 0.0945, 18, 0.0040, 0.0014)), "geraet_kunststoff", "koerper verschluss"))
+  t.push(teil(geom.box(0.0400, 0.0040, 0.0060).move(0, 0.0945, 0), "geraet_kunststoff", "koerper steg"))
+  t.push(teil(geom.merge(B.schrift_oben("PZ 9", 0.0130, 0, 0.0881, 0.0690), B.schrift_rund("04-26", 0.0110, R, 0.0380, 0), B.schrift_rund("04-26", 0.0110, R, 0.0380, 180)), "geraet_schrift_gelb", "koerper schrift"))
+  t.push(teil(geom.merge([block(R - 0.0060, 0.0300, z - 0.0080, R + 0.0120, 0.0500, z + 0.0080, 0.0025) for z in [-0.0450, 0.0450]]), "geraet_stahl", "koerper oesen"))
+  t.push(teil(B.draht(0.0040, [[R + 0.0070, 0.0400, -0.0450], [R + 0.0070, 0.0180, -0.0400], [R + 0.0070, 0.0180, 0.0400], [R + 0.0070, 0.0400, 0.0450]], 0.014, 8, 3), "geraet_stahl", "griff buegel"))
+  return t
+}
+
+/// eine Spitze des Stacheldrahts: zwei gekreuzte, zugespitzte Drähte um den Punkt p
+fn _stachel(p, l, r, w) {
+  let d = geom.merge(geom.cone(r, l, 4).move(0, 0, 0), geom.cone(r, l, 4).rotate_x(180))
+  return geom.merge(d.rotate_z(42).rotate_y(w), d.rotate_z(-48).rotate_y(w + 70)).move(p[0], p[1], p[2])
+}
+
+/// Stacheldraht: auf der Haspel in ihrem Gestell, oder als Drahtwalze ausgezogen
+fn drahtrolle() {
+  if zustand == "ausgelegt" {
+    let R = 0.4500
+    let n = 9
+    let je = 16
+    let p = []
+    for i in 0..n * je + 1 { let w = 360.0 * i / je; let k = 1 + 0.035 * math.sin_deg(w * 0.37 + 40); p.push([R * k * math.cos_deg(w), R + R * k * math.sin_deg(w), -1.200 + 2.400 * i / (n * je)]) }
+    let s = []
+    for i in 0..n * je { if i % 2 == 0 { let a = vec(p[i]); let b = vec(p[i + 1]); let m = a.lerp(b, 0.5); s.push(_stachel([m.x, m.y, m.z], 0.0260, 0.0030, 40.0 * i)) } }
+    return [teil(geom.sweep(profile.circle(0.0030, 4), p, false, 60), "geraet_stahl", "koerper draht"), teil(geom.merge(s), "geraet_blank", "koerper stacheln")]
+  }
+  let Y = 0.1700
+  let t = []
+  // das Gestell aus Rohr: zwei Böcke, zwei Streben unten, der Tragegriff oben
+  let g = []
+  for s in [-1, 1] { g.push(B.draht(0.0080, [[s * 0.1720, 0.0080, -0.1250], [s * 0.1720, Y + 0.0120, 0], [s * 0.1720, 0.0080, 0.1250]], 0.030, 8, 3)); g.push(B.walze_x(0.0145, s > 0 ? 0.1600 : -0.1840, s > 0 ? 0.1840 : -0.1600, Y, 0, 12, 0.002)) }
+  for z in [-0.1250, 0.1250] { g.push(B.walze_x(0.0080, -0.1800, 0.1800, 0.0080, z, 10, 0.002)) }
+  t.push(teil(geom.merge(g), "geraet_oliv", "koerper gestell"))
+  // die Haspel: zwei Scheiben mit Löchern, die Achse, die Kurbel links
+  let scheibe = geom.region([B.kreis(0, 0, 0.1400, 28)] + [B.kreis(0.0850 * math.cos_deg(60 * i), 0.0850 * math.sin_deg(60 * i), 0.0240, 12) for i in 0..6], 0.0060, {bevel: 0.0012}).rotate_y(90)
+  t.push(teil(geom.merge(scheibe.move(0.1400, Y, 0), scheibe.mirror("x").move(-0.1400, Y, 0), B.walze_x(0.0100, -0.1900, 0.2000, Y, 0, 12, 0.001)), "geraet_oliv_hell", "haspel scheiben"))
+  t.push(teil(geom.merge(B.kiste(0.1960, Y - 0.0090, -0.0080, 0.2030, Y + 0.0700, 0.0080), B.walze_x(0.0100, 0.2000, 0.2700, Y + 0.0600, 0, 12, 0.003)), "geraet_stahl", "haspel kurbel"))
+  // der Draht: der Wickel mit seinen Lagen, darauf die Windungen und die Stacheln
+  let w = [[0, -0.1390], [0.1060, -0.1390]]
+  for i in 0..22 { let x = -0.1390 + 0.01264 * i; w.push([0.1060, x + 0.0004]); w.push([0.1130, x + 0.0063]) }
+  t.push(teil(B.dreh_x(w + [[0.1060, 0.1390], [0, 0.1390]], Y, 0, 18, 30), "geraet_stahl", "haspel wickel"))
+  let s = []
+  for i in 0..54 { let a = 137.5 * i; let x = -0.1300 + 0.2600 * i / 53; s.push(_stachel([0, 0, 0], 0.0130, 0.0016, 50.0 * i).move(x, 0.1140, 0).rotate_x(a).move(0, Y, 0)) }
+  t.push(teil(geom.merge(s), "geraet_blank", "haspel stacheln"))
+  t.push(teil(B.draht(0.0018, [[0.0300, Y - 0.0200, 0.1115], [0.0350, 0.0600, 0.1500], [0.0200, 0.0030, 0.1900], [-0.0500, 0.0022, 0.2250], [-0.1200, 0.0022, 0.2050]], 0.030, 5, 3), "geraet_stahl", "haspel ende"))
+  t.push(teil(geom.merge([_stachel(p, 0.0120, 0.0016, 30.0 * i) for [i, p] in [[0, [0.0325, 0.1050, 0.1307]], [1, [0.0260, 0.0220, 0.1760]], [2, [-0.0400, 0.0085, 0.2200]]]]), "geraet_blank", "haspel stacheln ende"))
+  return t
+}
+
+let ARTEN = {sprengladung: sprengladung, landmine: landmine, drahtrolle: drahtrolle}
+B.fertig("Pioniergerät ${art}", ARTEN[art](), {budget: 6000, blick: [0.6, 0.75, 1.0], tief: {klappe: 0.004, schalter: 0.004, griff: 0.010, haspel: 0.020}})

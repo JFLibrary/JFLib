@@ -57,8 +57,8 @@ let _defs = [
   ["geraet_schrift", {color: "#d9d5c0", roughness: 0.85}],
   ["geraet_schrift_gelb", {color: "#d8ab30", roughness: 0.85}],
   ["geraet_schrift_dunkel", {color: "#1f201c", roughness: 0.85}],
-  ["geraet_linse", {color: "#2b3f55", roughness: 0.05}],
-  ["geraet_linse_rot", {color: "#7a2d2a", roughness: 0.05}],
+  ["geraet_linse", {color: "#27333f", roughness: 0.05}],
+  ["geraet_linse_rot", {color: "#5a2529", roughness: 0.05}],
   ["geraet_scheibe", {color: "#bccac4", roughness: 0.04, alpha: 0.18}],
   ["geraet_anzeige", {color: "#8d9a7c", roughness: 0.25}],
   ["geraet_leucht", {color: "#7fd06a", roughness: 0.30}],
@@ -82,7 +82,7 @@ fn walze_z(r, z0, z1, x = 0, y = 0, n = 14, f = 0.0006) { return um_z(_walze(r, 
 fn walze_x(r, x0, x1, y = 0, z = 0, n = 14, f = 0.0006) { return um_x(_walze(r, x0, x1, f), n, 35).move(0, y, z) }
 
 /// ein Quader zwischen zwei Ecken, gefast
-fn block(x0, y0, z0, x1, y1, z1, f = 0.001) { return kiste(x0, y0, z0, x1, y1, z1).bevel(f, 1) }
+fn block(x0, y0, z0, x1, y1, z1, f = 0.001) { return kiste(x0, y0, z0, x1, y1, z1).bevel(math.min(f, 0.42 * math.min(x1 - x0, math.min(y1 - y0, z1 - z0))), 1) }
 
 /// Ringe gleich vieler Punkte zu einem geschlossenen Körper
 fn huelle(ringe, glatt = 35) {
@@ -181,6 +181,8 @@ fn fertig(name, teile, o = {}) {
   let b = g[1]
   let mitte = o.get("mitte", true)
   let v = [mitte ? -(a[0] + b[0]) / 2 : 0, -a[1], mitte ? -(a[2] + b[2]) / 2 : 0]
+  // (wo ein Gelenk am fertigen Modell sitzt: sein Ort in der Funktion plus dieser Versatz)
+  print("Versatz ${v[0]} ${v[1]} ${v[2]}")
   let gruppen = []
   for t in teile {
     model.add(t.m.move(v[0], v[1], v[2]), t.mat, t.name)

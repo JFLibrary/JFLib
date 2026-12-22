@@ -1,0 +1,143 @@
+// (Munster) Das Sanitätsmaterial (G33), verpackt, wie es auf dem Tisch liegt, und die Trage (G35): art=tourniquet (das erste), druckverband, brustverschluss,
+// schiene, schmerzmittel, trage.
+//   modeltool sanitaet.jfs --param art=druckverband --out DIR --cameras --tex 256 --pruefen
+// Alles liegt flach, lesbar von +z her.  zustand=...: trage: offen (sonst), gefaltet.  Kein Zeichen des Roten Kreuzes: nur Schrift.
+//
+// Gruppen und ihre Gelenke:
+//   koerper        fest
+//   knebel         (tourniquet) dreht um y durch seine Mitte, 0 im Halter, frei gedreht, wenn er herausgenommen ist
+//   lasche         (druckverband, brustverschluss) die Aufreißlasche; Schub entlang +x, 0 bis 0,05 m, dann ist sie ab
+//   streifen       (schmerzmittel) der Tablettenstreifen; Schub entlang +x aus der Schachtel, 0 (halb heraus) bis 0,06 m, -0,05 hineingeschoben
+//   holm1, holm2   (trage) die zwei Holme; gefaltet liegen sie aneinander: Schub entlang x, 0 offen bis 0,215 m zur Mitte
+let B = import("geraet_bau.jfs")
+let teil = B.teil
+let kiste = B.kiste
+let block = B.block
+let art = params.get("art", "tourniquet")
+let zustand = params.get("zustand", "")
+B.materialien()
+
+/// ein flaches Oval als geschlossener Weg [[z, y], ...]: l lang, h hoch, die Mitte bei y
+fn _oval(l, h, y) {
+  let p = []
+  for i in 0..9 { let w = -90 + 22.5 * i; p.push([l / 2 - h / 2 + h / 2 * math.cos_deg(w), y + h / 2 * math.sin_deg(w)]) }
+  for i in 0..9 { let w = 90 + 22.5 * i; p.push([-l / 2 + h / 2 + h / 2 * math.cos_deg(w), y + h / 2 * math.sin_deg(w)]) }
+  return p
+}
+
+/// das Tourniquet, zusammengelegt: das Band in zwei Lagen, darauf die Platte mit dem Knebel in seinem Halter, der weiße Streifen für die Uhrzeit
+fn tourniquet() {
+  let lage = fn(m) { return m.rotate_y(90) }
+  let t = [teil(geom.merge(lage(B.schlaufe(_oval(0.168, 0.0180, 0.0100), 0.0380, 0.0020)), lage(B.schlaufe(_oval(0.150, 0.0110, 0.0100), 0.0380, 0.0020))), "geraet_gurt_schwarz", "koerper band")]
+  t.push(teil(geom.merge(block(-0.0560, 0.0185, -0.0195, 0.0440, 0.0225, 0.0195, 0.0014), block(-0.0800, 0.0030, -0.0230, -0.0730, 0.0215, 0.0230, 0.0016)), "geraet_kunststoff", "koerper platte"))
+  // der Halter: zwei Bügel, die oben offen sind; der Dreiecksring gegenüber
+  t.push(teil(geom.merge([B.band([[-0.0110, 0.0215], [-0.0110, 0.0350], [-0.0040, 0.0400]], 0.0140, 0.0024, 0.0330), B.band([[0.0110, 0.0215], [0.0110, 0.0350], [0.0040, 0.0400]], 0.0140, 0.0024, 0.0330)]), "geraet_kunststoff", "koerper halter"))
+  t.push(teil(block(0.0268, 0.0385, -0.0190, 0.0392, 0.0402, 0.0190, 0.0006), "geraet_verband", "koerper zeitstreifen"))
+  t.push(teil(B.schrift_oben("ZEIT", 0.0052, 0.0330, 0.0403, 0, 90), "geraet_schrift_dunkel", "koerper schrift"))
+  t.push(teil(kiste(0.0560, 0.0188, -0.0190, 0.0720, 0.0202, 0.0190), "geraet_rot", "koerper bandende"))
+  // der Knebel: ein gerippter Stab
+  let s = []
+  for i in 0..6 { let x = -0.0500 + 0.0110 * i; s.push(B.walze_x(0.0054, x, x + 0.0070, 0.0290, 0, 10, 0.0008)) }
+  t.push(teil(geom.merge([B.walze_x(0.0044, -0.0580, 0.0560, 0.0290, 0, 12, 0.0014)] + s), "geraet_kunststoff", "knebel stab"))
+  t.push(teil(geom.box(0.0090, 0.0070, 0.0240).move(-0.0080, 0.0215, 0), "geraet_gurt_schwarz", "koerper schlinge"))
+  return t
+}
+
+/// ein Beutel: ein Kissen, ringsum der flache Siegelrand; b × l (x × z), h hoch
+fn _beutel(b, l, h, rand, mat) {
+  let ring = fn(k, y) { return [[p[0] * k, y, p[1] * k * (l - 0.0) / l] for p in B.runde(-b / 2 + rand, -l / 2 + rand, b / 2 - rand, l / 2 - rand, 0.010, 3)] }
+  return [teil(B.huelle([ring(0.90, 0.0), ring(0.985, h * 0.14), ring(1.0, h * 0.38), ring(0.985, h * 0.62), ring(0.93, h * 0.86), ring(0.80, h * 0.97), ring(0.55, h)], 50), mat, "koerper beutel"),
+    teil(geom.merge(kiste(-b / 2, h * 0.34, -l / 2, b / 2, h * 0.34 + 0.0014, l / 2), geom.merge([kiste(-b / 2 + 0.002, h * 0.34 - 0.0004, s * (l / 2 - 0.0035 - i * 0.0028) - 0.0006, b / 2 - 0.002, h * 0.34 + 0.0020, s * (l / 2 - 0.0035 - i * 0.0028) + 0.0006) for s in [-1, 1] for i in 0..3])), mat, "koerper rand")]
+}
+
+/// der Druckverband im olivgrünen Beutel, vakuumverpackt, mit der roten Aufreißkerbe
+fn druckverband() {
+  let h = 0.0420
+  let t = _beutel(0.150, 0.098, h, 0.012, "geraet_folie")
+  t.push(teil(geom.merge(B.schrift_oben("DRUCKVERBAND", 0.0068, 0, h + 0.0001, -0.0065), B.schrift_oben("15 cm  STERIL", 0.0048, 0, h + 0.0001, 0.0050)), "geraet_schrift_dunkel", "koerper schrift"))
+  t.push(teil(kiste(0.0660, h * 0.34 + 0.0008, -0.0360, 0.0770, h * 0.34 + 0.0026, -0.0200), "geraet_rot", "lasche rot"))
+  t.push(teil(B.schrift_oben("AUF", 0.0040, 0.0708, h * 0.34 + 0.0027, -0.0280, 90), "geraet_schrift", "lasche schrift"))
+  return t
+}
+
+/// der Brustverschluss: ein flacher Beutel, durch das Fenster sieht man die runde Folie mit dem Ventil
+fn brustverschluss() {
+  let y = 0.0060
+  let t = [teil(geom.merge(block(-0.0800, 0.0012, -0.0870, 0.0800, 0.0060, 0.0870, 0.0016), kiste(-0.0880, 0.0, -0.0950, 0.0880, 0.0016, 0.0950)), "geraet_folie", "koerper beutel")]
+  t.push(teil(geom.merge([kiste(-0.0860, 0.0012, s * 0.0915 - 0.0024 * i - 0.0005, 0.0860, 0.0021, s * 0.0915 - 0.0024 * i + 0.0005) for s in [-1, 1] for i in [-1, 0, 1]]), "geraet_folie", "koerper riefen"))
+  t.push(teil(B.dreh([[0, y - 0.0005], [0.0620, y - 0.0005], [0.0620, y + 0.0004], [0.0610, y + 0.0008], [0, y + 0.0008]], 32, 0, 0.0120), "geraet_verband", "koerper fenster"))
+  t.push(teil(B.dreh([[0.0560, y + 0.0004], [0.0575, y + 0.0004], [0.0575, y + 0.0012], [0.0560, y + 0.0012]], 32, 0, 0.0120), "geraet_blau", "koerper kreis"))
+  t.push(teil(geom.merge(B.dreh([[0, y], [0.0190, y], [0.0190, y + 0.0022], [0.0175, y + 0.0032], [0, y + 0.0032]], 20, 0, 0.0120), geom.box(0.0024, 0.0014, 0.0300).move(0, y + 0.0004, 0.0400)), "geraet_blau", "koerper ventil"))
+  t.push(teil(geom.merge([geom.box(0.0100, 0.0008, 0.0016).move(0.0075, y + 0.0030, 0).rotate_y(60 * i).move(0, 0, 0.0120) for i in 0..6]), "geraet_schrift", "koerper ventil strich"))
+  t.push(teil(geom.merge(B.schrift_oben("BRUSTVERSCHLUSS", 0.0082, 0, y + 0.0001, -0.0690), B.schrift_oben("STERIL  06-28", 0.0050, 0, y + 0.0001, -0.0570)), "geraet_schrift", "koerper schrift"))
+  t.push(teil(kiste(0.0700, 0.0010, -0.0950, 0.0885, 0.0030, -0.0720), "geraet_rot", "lasche rot"))
+  return t
+}
+
+/// die Schiene: eine Rolle aus weichem Blech, außen orange, innen blau, mit zwei Gummiringen; sie liegt auf der Seite, die Achse entlang x
+fn schiene() {
+  let b = 0.108
+  let weg = fn(ab) {
+    let p = []
+    for i in 0..45 { let w = 24.0 * i; let r = 0.0170 + 0.0270 * i / 44 + ab; p.push([r * math.cos_deg(w - 60), 0.0465 + r * math.sin_deg(w - 60)]) }
+    return p
+  }
+  let t = [teil(B.band(weg(0.0), b, 0.0032), "geraet_blau", "koerper innen"), teil(B.band(weg(0.0030), b, 0.0032), "geraet_orange", "koerper aussen")]
+  t.push(teil(geom.merge([geom.sweep(profile.rect(0.0060, 0.0016), [[x, p[1], p[0]] for p in [weg(0.0054)[i] for i in 29..45]], true, 40) for x in [-0.0400, 0.0400]]), "geraet_gummi", "koerper gummiringe"))
+  t.push(teil(geom.merge(B.schrift("SCHIENE", 0.0100).move(0, 0, 0.0428).rotate_x(-44).move(0, 0.0465, 0), B.schrift("90 x 11 cm", 0.0060).move(0, 0, 0.0422).rotate_x(-24).move(0, 0.0465, 0)), "geraet_schrift_dunkel", "koerper schrift"))
+  return t
+}
+
+/// das Schmerzmittel: eine Schachtel, aus der ein Streifen mit Tabletten schaut
+fn schmerzmittel() {
+  let t = [teil(block(-0.0550, 0.0, -0.0260, 0.0450, 0.0220, 0.0260, 0.0008), "geraet_hell", "koerper schachtel")]
+  t.push(teil(geom.merge(kiste(-0.0552, 0.0040, -0.0262, -0.0300, 0.0222, 0.0262), kiste(-0.0290, 0.0040, -0.0262, -0.0265, 0.0222, 0.0262)), "geraet_gruen", "koerper farbfeld"))
+  t.push(teil(geom.merge(B.schrift_oben("SCHMERZ-", 0.0068, 0.0095, 0.0221, -0.0120), B.schrift_oben("MITTEL", 0.0068, 0.0095, 0.0221, -0.0010), B.schrift_oben("10 TABLETTEN", 0.0040, 0.0095, 0.0221, 0.0140), B.schrift("SCHMERZMITTEL", 0.0056).move(0.0095, 0.0118, 0.0261)), "geraet_schrift_dunkel", "koerper schrift"))
+  t.push(teil(kiste(0.0445, 0.0025, -0.0235, 0.0454, 0.0195, 0.0235), "geraet_dunkel", "koerper oeffnung"))
+  // der offene Deckel der Schachtel und der Streifen
+  t.push(teil(geom.merge(kiste(0.0, 0.0, -0.0255, 0.0170, 0.0007, 0.0255).rotate_z(20).move(0.0448, 0.0208, 0), kiste(0.0, 0.0, -0.0200, 0.0120, 0.0007, 0.0200).rotate_z(-90).move(0.0562, 0.0268, 0)), "geraet_hell", "koerper klappe"))
+  t.push(teil(block(-0.0100, 0.0090, -0.0215, 0.0850, 0.0100, 0.0215, 0.0003), "geraet_blank", "streifen folie"))
+  t.push(teil(geom.merge([B.dreh([[0, 0.0098], [0.0062, 0.0098], [0.0056, 0.0128], [0.0040, 0.0142], [0, 0.0144]], 12, 0.0560 + 0.0180 * i, s * 0.0105) for i in 0..2 for s in [-1, 1]]), "geraet_schrift", "streifen tabletten"))
+  return t
+}
+
+/// die Trage: zwei Holme mit Griffen, das Tuch, vier Füße, zwei Querstreben; gefaltet: die Holme aneinander, das Tuch darum gelegt, zwei Gurte
+fn trage() {
+  let zu = zustand == "gefaltet"
+  let X = zu ? 0.0400 : 0.2550
+  let y = 0.1300
+  let t = []
+  for s in [-1, 1] {
+    let n = s > 0 ? "holm1" : "holm2"
+    t.push(teil(geom.merge([B.walze_z(0.0170, -1.0050, 1.0050, s * X, y, 14, 0.002)]), "geraet_blank", "${n} rohr"))
+    t.push(teil(geom.merge([B.walze_z(0.0195, f > 0 ? 0.9900 : -1.1450, f > 0 ? 1.1450 : -0.9900, s * X, y, 14, 0.003) for f in [-1, 1]]), "geraet_gummi", "${n} griffe"))
+    t.push(teil(geom.merge([geom.merge(B.draht(0.0075, [[s * X, y - 0.010, f * 0.780], [s * X, 0.0075, f * 0.780], [s * X, 0.0075, f * 0.860], [s * X, y - 0.010, f * 0.860]], 0.022, 8, 3), block(s * X - 0.0130, y - 0.026, f * 0.820 - 0.052, s * X + 0.0130, y - 0.010, f * 0.820 + 0.052, 0.003)) for f in [-1, 1]]), "geraet_stahl", "${n} fuesse"))
+  }
+  if zu {
+    // das Tuch hängt in Lagen zwischen den Holmen und liegt oben auf
+    t.push(teil(geom.merge(block(-0.0660, y + 0.0110, -0.9300, 0.0660, y + 0.0300, 0.9300, 0.007), block(-0.0200, y - 0.0420, -0.9250, 0.0200, y + 0.0140, 0.9250, 0.008), block(-0.0560, y + 0.0280, -0.9150, 0.0520, y + 0.0400, 0.9150, 0.005)), "geraet_stoff", "koerper tuch"))
+    t.push(teil(geom.merge([geom.sweep(profile.rect(0.0400, 0.0030), [[p[0], p[1], z] for p in B.runde(-0.0700, y - 0.0440, 0.0700, y + 0.0420, 0.0180, 3)], true, 40) for z in [-0.560, 0.560]]), "geraet_gurt", "koerper gurte"))
+    t.push(teil(geom.merge([block(-0.0220, y + 0.0410, z - 0.0260, 0.0220, y + 0.0490, z + 0.0260, 0.0020) for z in [-0.560, 0.560]]), "geraet_kunststoff", "koerper schnallen"))
+    return t
+  }
+  // offen: das Tuch hängt leicht durch, seine Säume liegen um die Holme
+  let ringe = []
+  for z in [-0.930, 0.930] {
+    let oben = []
+    let unten = []
+    for i in 0..11 { let q = -1 + 0.2 * i; let d = y + 0.0185 - 0.0420 * (1 - q * q); oben.push([q * (X + 0.004), d + 0.0020, z]); unten.push([q * (X + 0.004), d - 0.0015, z]) }
+    ringe.push(oben + [unten[10 - i] for i in 0..11])
+  }
+  t.push(teil(B.huelle(ringe, 50), "geraet_stoff", "koerper tuch"))
+  t.push(teil(geom.merge([B.dreh_z([[0.0172, -0.930], [0.0202, -0.930], [0.0202, 0.930], [0.0172, 0.930]], y, 12, s * X) for s in [-1, 1]]), "geraet_stoff", "koerper saeume"))
+  t.push(teil(geom.merge([geom.merge(B.walze_x(0.0085, -X, -0.012, y - 0.0420, z, 10), B.walze_x(0.0085, 0.012, X, y - 0.0420, z, 10), B.walze(0.0180, y - 0.0530, y - 0.0310, 0, z, 12, 0.002), block(-X - 0.0110, y - 0.0540, z - 0.016, -X + 0.0110, y - 0.0100, z + 0.016, 0.003), block(X - 0.0110, y - 0.0540, z - 0.016, X + 0.0110, y - 0.0100, z + 0.016, 0.003)) for z in [-0.640, 0.640]]), "geraet_stahl", "koerper streben"))
+  // zwei Gurte über dem Tuch
+  let g = []
+  for z in [-0.330, 0.380] { g.push(geom.sweep(profile.rect(0.0450, 0.0026), [[(-1 + 0.2 * i) * (X + 0.006), y + 0.0222 - 0.0420 * (1 - (-1 + 0.2 * i) * (-1 + 0.2 * i)), z] for i in 0..11], false, 40)) }
+  t.push(teil(geom.merge(g), "geraet_gurt", "koerper gurte"))
+  t.push(teil(geom.merge([block(0.0450, y - 0.0215, z - 0.0290, 0.1000, y - 0.0125, z + 0.0290, 0.0020) for z in [-0.330, 0.380]]), "geraet_kunststoff", "koerper schnallen"))
+  return t
+}
+
+let ARTEN = {tourniquet: tourniquet, druckverband: druckverband, brustverschluss: brustverschluss, schiene: schiene, schmerzmittel: schmerzmittel, trage: trage}
+B.fertig("Sanitätsmaterial ${art}", ARTEN[art](), {budget: 6000, blick: art == "trage" ? [1.0, 0.7, 0.8] : [0.45, 0.95, 1.0], tief: {knebel: 0.006, lasche: 0.004, streifen: 0.060, holm1: 0.030, holm2: 0.030}})
