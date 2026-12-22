@@ -1,0 +1,270 @@
+// Die große Figurenuhr des Rathauses (Spiel 2, Welle 5 Teil 2): das letzte Werk des Großonkels.  In der Mittelachse der Front über der
+// Laube: eine Nische 2,40 x 1,90 m, ihr Sims 5,5 m über dem Markt, dahinter eine Kammer mit einem Kranz, auf dem die elf Figuren und das
+// Pferd stehen; darüber der Spruch in Gold, das Zifferblatt und unter einem kleinen Dach vier Glocken.  Bis zum Fest hängt ein Tuch davor.
+//
+// Bezug: x entlang der Front (die Mitte des Rathauses bei 0), y = 0 der Markt, z = 0 die Front, +z zum Markt.
+//
+//   fest()       das Gehäuse, die Kammer, das Zifferblatt, die Glocken
+//   bewegt()     was sich bewegt: [{m, mat, name, ort, um}]
+//                  fu kranz             der Kranz mit seiner Welle, um sie
+//                  fu FIGUR ganz        eine Figur mit ihrem Teller, um ihren Fußpunkt; fu FIGUR kopf, arm_r, arm_l um Hals und Schulter:
+//                                       jedes erst um den eigenen Punkt, dann mit seiner Figur, dann mit dem Kranz (figurenuhr.rs im Kern)
+//                  fu stunde, fu minute die Zeiger; fu hammer1 .. 4; fu tuch das Tuch
+//   schnitt()    was im Mauerwerk frei sein muss: die Nische, die Kammer
+let ht = import("../stilprobe/haus_teile.jfs")
+let fi = import("schloss_figuren.jfs")
+let ws = import("schloss_werkstatt.jfs")
+let turm = import("schloss_turm.jfs")
+
+let NISCHE = {w: 2.4, h: 1.9, y: 5.5, tief: 0.28}
+// der Kranz: seine Achse, wo die Figuren stehen (Abstand von ihr), sein Rand
+let KRANZ = {z: -1.3, r: 1.06, innen: 0.6, aussen: 1.5, y: 5.53}
+let KAMMER = {x: 1.74, z0: -3.05, y0: 5.28, y1: 7.62}
+let BLATT = {y: 9.62, r: 0.72, z: 0.24}
+let GLOCKEN = [{x: -0.72, r: 0.2}, {x: -0.18, r: 0.16}, {x: 0.3, r: 0.12}, {x: 0.66, r: 0.045}]
+let GY = 11.32                       // so hoch hängen sie
+let GZ = 0.3
+
+// wer wo auf dem Kranz steht: Grad vom Markt (+z) nach rechts (+x); der Kranz dreht so, dass vorn alles von rechts nach links zieht
+let PLATZ = [["baecker", 61.0], ["overbeck", 86.0], ["wendt", 111.0], ["hirschwirt", 136.0], ["sommer", 161.0], ["brandes", 186.0], ["pfeiffer", 211.0], ["grabow", 238.5], ["hagedorn", 266.0], ["lindner", 324.0], ["liesel", 23.0]]
+
+model.allow(["fu *"], ["fu *", "fig *"])
+model.allow(["fig *"], ["fig *"])
+model.exempt(["fig *", "fu *"], "free_end")
+
+fn _t(m, mat, name) { return ht.teil(m, mat, name) }
+fn _und(a, b) {
+  let r = [x for x in a]
+  for x in b { r.push(x) }
+  return r
+}
+/// ein Gesims über die Breite b (halb) auf der Höhe y: das Profil [[vor der Front, y], ..], an den Enden herumgeführt
+fn _gesims(b, y, tief, p) { return geom.sweep([[-q[0], q[1]] for q in p], [[b, y, -0.02], [b, y, tief], [-b, y, tief], [-b, y, -0.02]]) }
+let _LEISTE = [[-0.05, 0], [0.03, 0.0], [0.05, 0.05], [0.1, 0.09], [0.1, 0.15], [-0.05, 0.17]]
+
+/// der Hammer hinter einer Glocke: wo er hängt, wie lang er ist, wie dick sein Kopf
+fn _hammer(g) {
+  let ko = math.max(0.016, g.r * 0.16)
+  return {l: 0.1 + g.r * 0.78, ko: ko, z: GZ - g.r - ko - 0.012}
+}
+
+/// was im Mauerwerk frei sein muss
+fn schnitt() {
+  let N = NISCHE
+  return [ht.kiste(-N.w / 2, N.y - 0.1, -N.tief - 0.02, N.w / 2, N.y + N.h, 0.5), ht.kiste(-KAMMER.x, KAMMER.y0, KAMMER.z0, KAMMER.x, KAMMER.y1, -N.tief)]
+}
+
+fn fest() {
+  let t = []
+  let N = NISCHE
+  let hw = N.w / 2
+  let stein = []
+  // ---- der Sims auf zwei Konsolen, seitlich je ein Pfeiler mit Sockel und Kapitell, darüber der Architrav
+  stein.push(ht.kiste(-hw - 0.62, N.y - 0.24, -N.tief, hw + 0.62, N.y - 0.05, 0.36).bevel(0.02, 1))
+  stein.push(ht.kiste(-hw - 0.52, N.y - 0.36, -0.02, hw + 0.52, N.y - 0.23, 0.26).bevel(0.02, 1))
+  for s in [-1, 1] {
+    stein.push(geom.extrude([[0, 0], [0.12, 0.0], [0.17, 0.12], [0.15, 0.24], [0.24, 0.36], [0.26, 0.46], [0, 0.46]], 0.26).rotate_y(-90).move(s * (hw + 0.2), 4.69, -0.02))
+    let x = s * (hw + 0.21)
+    stein.push(ht.kiste(x - 0.24, N.y - 0.06, -N.tief, x + 0.24, N.y + 0.16, 0.24).bevel(0.012, 1))
+    stein.push(ht.kiste(x - 0.19, N.y + 0.15, -N.tief, x + 0.19, N.y + N.h - 0.15, 0.19).bevel(0.012, 1))
+    stein.push(ht.kiste(x - 0.24, N.y + N.h - 0.16, -N.tief, x + 0.24, N.y + N.h + 0.01, 0.25).bevel(0.02, 1))
+    // (bis an die Leibung: die Nische ist 2,40 m breit)
+    stein.push(ht.kiste(math.min(s * hw, s * (hw + 0.1)), N.y - 0.06, -N.tief, math.max(s * hw, s * (hw + 0.1)), N.y + N.h, 0.1))
+    // Kugeln auf den Ecken des Simses
+    stein.push(geom.sphere(0.085, 18).move(s * (hw + 0.5), N.y - 0.06, 0.24))
+  }
+  stein.push(ht.kiste(-hw - 0.45, N.y + N.h, -N.tief, hw + 0.45, N.y + N.h + 0.13, 0.2).bevel(0.012, 1))
+  // das Feld des Spruchs mit seinem Rahmen, das Gesims darüber
+  let y0 = N.y + N.h + 0.12
+  let y1 = 8.68
+  stein.push(ht.kiste(-hw - 0.45, y0, -0.02, hw + 0.45, y1, 0.1))
+  for s in [-1, 1] { stein.push(ht.kiste(s * (hw + 0.36) - 0.09, y0, -0.02, s * (hw + 0.36) + 0.09, y1, 0.16).bevel(0.01, 1)) }
+  stein.push(_gesims(hw + 0.45, y1 - 0.01, 0.12, _LEISTE))
+  // das Feld des Zifferblatts zwischen zwei Voluten, sein Gesims auf zwei Kragsteinen
+  let y2 = 10.52
+  stein.push(ht.kiste(-0.98, y1, -0.02, 0.98, y2, 0.14).bevel(0.01, 1))
+  for s in [-1, 1] {
+    let v = [[0, 0]]
+    for k in 0..13 { v.push([0.62 * math.cos_deg(7.5 * k) * (1 - 0.25 * math.sin_deg(15 * k)), 1.45 * math.sin_deg(7.5 * k) * (1 - 0.25 * math.sin_deg(15 * k))]) }
+    let m = geom.extrude(v, 0.14).move(0.96, y1 + 0.14, 0.05)
+    stein.push(s > 0 ? m : m.mirror("x"))
+    stein.push(geom.cylinder(0.15, 0.17, 24).rotate_x(90).move(s * 1.38, y1 + 0.3, -0.02))
+    stein.push(geom.extrude([[0, 0], [0.1, 0.0], [0.16, 0.12], [0.32, 0.26], [0.4, 0.3], [0, 0.3]], 0.18).rotate_y(-90).move(s * 0.84, y2 - 0.3, 0.12))
+  }
+  stein.push(ht.kiste(-1.12, y2 - 0.01, -0.02, 1.12, y2 + 0.14, 0.62).bevel(0.03, 1))
+  t.push(_t(geom.merge(stein).uv(1), "sandstein", "fu stein"))
+  // ---- der Spruch: zwei Zeilen Gold auf Blau
+  t.push(_t(ht.kiste(-hw - 0.28, y0 + 0.05, 0.09, hw + 0.28, y1 - 0.06, 0.115).uv(1), "schild_blau", "fu feld"))
+  let zeile = fn(s, y, sperr) {
+    let q = geom.text(s, "DejaVu Serif Bold", 0.29, 0.03, {tracking: sperr, tolerance: 0.004, bevel: 0.006})
+    let b = q.m.bounds()
+    return q.m.move(-(b.min.x + b.max.x) / 2, y - b.min.y, 0.11)
+  }
+  t.push(_t(geom.merge([zeile("TEMPORA", y0 + 0.62, 0.05), zeile("LABUNTUR", y0 + 0.2, 0.02)]).uv(0.5), "blattgold", "fu schrift"))
+  // ---- das Zifferblatt
+  let zb = fn(m) { return m.move(0, BLATT.y, 0) }
+  t.push(_t(zb(geom.cylinder(BLATT.r, BLATT.z - 0.12, 64).rotate_x(90).move(0, 0, 0.12)), "emaille_weiss", "fu blatt"))
+  t.push(_t(zb(geom.torus(BLATT.r, 0.045, 64, 10).rotate_x(90).move(0, 0, BLATT.z - 0.045)), "blattgold", "fu rand"))
+  let z = []
+  for k in 0..60 { if k % 5 != 0 { z.push(ht.kiste(-0.007, BLATT.r - 0.105, BLATT.z - 0.001, 0.007, BLATT.r - 0.065, BLATT.z + 0.004).rotate_z(-6 * k)) } }
+  for k in 1..13 { z.push(turm.ziffer(turm.ROEMISCH[k - 1]).scale(0.62, 0.62, 1).move(0, BLATT.r - 0.255, BLATT.z - 0.001).rotate_z(-30 * k)) }
+  t.push(_t(zb(geom.merge(z)), "schrift_dunkel", "fu ziffern"))
+  // ein Kranz aus goldenen Strahlen um seine Mitte
+  let st = []
+  for k in 0..12 { st.push(geom.extrude([[-0.02, 0.12], [0.02, 0.12], [0.0, k % 2 == 0 ? 0.34 : 0.27]], 0.006).move(0, 0, BLATT.z + 0.002).rotate_z(30 * k)) }
+  t.push(_t(zb(geom.merge(st)), "blattgold", "fu rand"))
+  // ---- das Glockenhaus: vier Pfosten, ein Balken, ein kleines Dach aus Schiefer mit einem Knauf
+  let yg = y2 + 0.13
+  let holz = []
+  for sx in [-1, 1] { for zz in [0.08, 0.48] { holz.push(ht.kiste(sx * 0.98 - 0.05, yg, zz - 0.05, sx * 0.98 + 0.05, 11.66, zz + 0.05).bevel(0.008, 1)) } }
+  holz.push(ht.kiste(-1.08, 11.55, 0.0, 1.08, 11.69, 0.57).bevel(0.01, 1))
+  holz.push(ht.kiste(-1.0, 11.38, GZ - 0.045, 1.0, 11.47, GZ + 0.045))
+  for sx in [-1, 1] { holz.push(ht.kiste(sx * 0.98 - 0.045, 11.37, 0.08, sx * 0.98 + 0.045, 11.47, 0.48)) }
+  t.push(_t(geom.merge(holz).uv(1), "eiche_dunkel", "fu glockenhaus"))
+  t.push(_t(geom.merge([geom.extrude([[-1.32, 0], [1.32, 0], [1.24, 0.09], [0.55, 0.3], [0.12, 0.62], [-0.12, 0.62], [-0.55, 0.3], [-1.24, 0.09]], 0.76).move(0, 11.68, 0.3)]).uv(1), "schiefer", "fu dach"))
+  t.push(_t(geom.merge([geom.sphere(0.09, 18).move(0, 12.27, 0.3), geom.cone(0.03, 0.2, 10, 0.004).move(0, 12.42, 0.3)]), "blattgold", "fu knauf"))
+  let gl = []
+  let joch = []
+  for g in GLOCKEN {
+    gl.push(ws.glocke(g.x, GY - g.r, GZ, g.r))
+    joch.push(geom.cylinder(math.max(0.012, g.r * 0.09), 0.09, 10).move(g.x, GY - 0.01, GZ))
+    // (ein Arm vom Balken nach hinten, an dem der Hammer hängt)
+    joch.push(ht.kiste(g.x - 0.012, 11.415, _hammer(g).z - 0.012, g.x + 0.012, 11.44, GZ - 0.03))
+  }
+  t.push(_t(geom.merge(gl).uv(0.5), "bronze", "fu glocke"))
+  t.push(_t(geom.merge(joch), "eisen", "fu joch"))
+  // ---- die Kammer: Bretter ringsum, hinten ein roter Vorhang, davor die Kulisse: ein Himmel mit Sonne, Mond und Sternen
+  let K = KAMMER
+  let kasten = geom.difference(ht.kiste(-K.x, K.y0, K.z0, K.x, K.y1, -N.tief + 0.01), ht.kiste(-K.x + 0.04, K.y0 + 0.05, K.z0 + 0.04, K.x - 0.04, K.y1 - 0.04, -N.tief + 0.5))
+  t.push(_t(kasten.uv(1), "eiche_dunkel", "fu kammer"))
+  let falten = []
+  for k in 0..61 { falten.push([-K.x + 0.06 + (2 * K.x - 0.12) * k / 60, K.z0 + 0.1 + 0.035 * math.sin(k * 1.35)]) }
+  t.push(_t(geom.sweep([[-0.008, 0], [0.008, 0], [0.008, K.y1 - K.y0 - 0.12], [-0.008, K.y1 - K.y0 - 0.12]], [[q[0], K.y0 + 0.045, q[1]] for q in falten]).uv(1), "tuch_rot", "fu vorhang"))
+  let kz = KRANZ.z + 0.1
+  t.push(_t(ht.kiste(-0.52, KRANZ.y + 0.03, kz, 0.52, K.y1 - 0.03, kz + 0.03).uv(1), "schild_blau", "fu kulisse"))
+  let sterne = []
+  let stern = fn(x, y, r) {
+    let p = []
+    for k in 0..10 { p.push([(k % 2 == 0 ? r : r * 0.42) * math.sin_deg(36 * k), (k % 2 == 0 ? r : r * 0.42) * math.cos_deg(36 * k)]) }
+    p.reverse()
+    return geom.extrude(p, 0.012).move(x, y, kz + 0.034)
+  }
+  for q in [[-0.42, 7.28, 0.05], [-0.1, 7.12, 0.04], [0.12, 7.42, 0.045], [0.43, 7.18, 0.05], [-0.28, 6.86, 0.035], [0.3, 6.84, 0.04], [0.02, 6.7, 0.03], [-0.46, 6.55, 0.035], [0.46, 6.5, 0.03]] { sterne.push(stern(q[0], q[1], q[2])) }
+  sterne.push(geom.cylinder(0.13, 0.014, 28).rotate_x(90).move(-0.2, 7.36, kz + 0.029))
+  for k in 0..12 { sterne.push(geom.extrude([[-0.022, 0.14], [0.022, 0.14], [0, 0.21]], 0.012).rotate_z(30 * k).move(-0.2, 7.36, kz + 0.034)) }
+  let mond = []
+  for k in 0..13 { mond.push([0.13 * math.cos_deg(-90 + 15 * k), 0.13 * math.sin_deg(-90 + 15 * k)]) }
+  for k in 1..12 { mond.push([0.06 * math.cos_deg(90 - 15 * k), 0.13 * math.sin_deg(90 - 15 * k)]) }
+  sterne.push(geom.extrude(mond, 0.012).move(0.26, 7.05, kz + 0.034))
+  t.push(_t(geom.merge(sterne), "blattgold", "fu stern"))
+  // das Lager der Welle oben und unten
+  t.push(_t(geom.merge([geom.cylinder(0.09, 0.05, 16).move(0, K.y0 + 0.05, KRANZ.z), geom.cylinder(0.09, 0.05, 16).move(0, K.y1 - 0.09, KRANZ.z)]), "eisen", "fu lager"))
+  // zwei Haken und die Stange, an der bis zum Fest das Tuch hängt
+  let hk = [geom.cylinder(0.018, 3.9, 12).rotate_z(90).move(0, 10.36, 0.74).move(1.95, 0, 0)]
+  for s in [-1, 1] { hk.push(geom.extrude([[-0.02, -0.02], [0.76, -0.02], [0.76, 0.02], [-0.02, 0.02]], 0.03).rotate_y(-90).move(s * 1.75, 10.35, 0)) }
+  t.push(_t(geom.merge(hk), "eisen", "fu stange"))
+  return t
+}
+
+/// die Glieder einer Figur an ihrem Platz auf dem Kranz
+fn _auf_kranz(teile, a, r, extra = 0.0) {
+  let g = a + extra
+  let x = r * math.sin_deg(a)
+  let z = KRANZ.z + r * math.cos_deg(a)
+  let lege = fn(m) { return m.rotate_y(g).move(x, KRANZ.y, z) }
+  let punkt = fn(p) { return [x + p[0] * math.cos_deg(g) + p[2] * math.sin_deg(g), KRANZ.y + p[1], z - p[0] * math.sin_deg(g) + p[2] * math.cos_deg(g)] }
+  let richtung = fn(u) { return [u[0] * math.cos_deg(g) + u[2] * math.sin_deg(g), u[1], -u[0] * math.sin_deg(g) + u[2] * math.cos_deg(g)] }
+  return [{m: lege(q.m), mat: q.mat, glied: q.glied, ort: punkt(q.ort), um: richtung(q.um)} for q in teile]
+}
+
+fn figuren() {
+  let t = []
+  for p in PLATZ {
+    let k = 0
+    while fi.NAMEN[k] != p[0] { k += 1 }
+    let f = fi.figur(k)
+    let n = p[0]
+    let teile = []
+    if n == "lindner" {
+      // der Wagen, der Kutscher auf dem Bock und Lotte davor, zusammen gerade auf dem Kranz, das Pferd nach vorn (nach links)
+      let schieb = -0.6
+      for q in fi.droschke().teile { teile.push({m: q.m.move(0, 0, schieb), mat: q.mat, glied: "ganz", ort: [0, 0, 0], um: [1, 0, 0]}) }
+      let sitz = [0, fi.BOCK.y - 0.2, fi.BOCK.z - 0.05 + schieb]
+      for q in f.teile { teile.push({m: q.m.move(sitz[0], sitz[1], sitz[2]), mat: q.mat, glied: q.glied == "leib" ? "ganz" : q.glied, ort: [q.ort[0] + sitz[0], q.ort[1] + sitz[1], q.ort[2] + sitz[2]], um: q.um}) }
+      for q in fi.lotte().teile { teile.push({m: q.m.move(0, 0, schieb + 1.12), mat: q.mat, glied: q.glied == "kopf" ? "lotte" : "ganz", ort: [q.ort[0], q.ort[1], q.ort[2] + schieb + 1.12], um: q.um}) }
+      // (sie sehen entlang des Kranzes: vorn, wo er nach links zieht, nach -x)
+      for q in _auf_kranz(teile, p[1], 1.0, -90.0) { t.push({q: q, name: n}) }
+      continue
+    }
+    for q in f.teile { teile.push({m: q.m, mat: q.mat, glied: q.glied == "leib" ? "ganz" : q.glied, ort: q.ort, um: q.um}) }
+    let r = n == "hagedorn" ? 1.0 : KRANZ.r
+    for q in _auf_kranz(teile, p[1], r) { t.push({q: q, name: n}) }
+  }
+  // je Figur, Glied und Material ein Stück
+  let schl = []
+  let gruppe = {}
+  for x in t {
+    let s = "fu ${x.name} ${x.q.glied}/${x.q.mat}"
+    if gruppe[s] == nil {
+      schl.push(s)
+      gruppe[s] = {m: [], mat: x.q.mat, name: "fu ${x.name} ${x.q.glied}", ort: x.q.ort, um: x.q.um}
+    }
+    gruppe[s].m.push(x.q.m)
+  }
+  return [{m: geom.merge(gruppe[s].m), mat: gruppe[s].mat, name: gruppe[s].name, ort: gruppe[s].ort, um: gruppe[s].um} for s in schl]
+}
+
+fn bewegt() {
+  let t = []
+  let z = KRANZ.z
+  let mitte = [0, KRANZ.y, z]
+  let K = KRANZ
+  // ---- der Kranz: ein Ring aus Lindenholz mit goldener Kante auf acht Speichen, die Welle
+  t.push({m: geom.lathe([[K.innen, -0.05], [K.aussen, -0.05], [K.aussen, 0.0], [K.innen, 0.0], [K.innen, -0.05]], 72, 30).move(0, K.y, z).uv(1), mat: "lindenholz", name: "fu kranz", ort: mitte, um: [0, 1, 0]})
+  t.push({m: geom.torus(K.aussen, 0.022, 72, 8).move(0, K.y - 0.047, z), mat: "blattgold", name: "fu kranz", ort: mitte, um: [0, 1, 0]})
+  let sp = [geom.cylinder(0.045, KAMMER.y1 - KAMMER.y0 - 0.16, 18).move(0, KAMMER.y0 + 0.07, z), geom.cylinder(0.12, 0.09, 20).move(0, K.y - 0.1, z)]
+  for k in 0..8 { sp.push(ht.kiste(0.04, K.y - 0.085, -0.03, K.innen + 0.1, K.y - 0.045, 0.03).rotate_y(45 * k + 10).move(0, 0, z)) }
+  t.push({m: geom.merge(sp), mat: "eisen", name: "fu kranz", ort: mitte, um: [0, 1, 0]})
+  for q in figuren() { t.push(q) }
+  // ---- die Zeiger (auf zwölf)
+  let zo = [0, BLATT.y, BLATT.z]
+  let std = [[-0.03, -0.1], [0.03, -0.1], [0.022, 0.2], [0.07, 0.27], [0.02, 0.33], [0.0, 0.42], [-0.02, 0.33], [-0.07, 0.27], [-0.022, 0.2]]
+  let mi = [[-0.022, -0.15], [0.022, -0.15], [0.016, 0.4], [0.0, 0.62], [-0.016, 0.4]]
+  t.push({m: geom.merge([geom.extrude(std, 0.01), geom.cylinder(0.045, 0.045, 20).rotate_x(90).move(0, 0, -0.035)]).move(0, BLATT.y, BLATT.z + 0.025), mat: "schrift_dunkel", name: "fu stunde", ort: zo, um: [0, 0, 1]})
+  t.push({m: geom.merge([geom.extrude(mi, 0.01), geom.cylinder(0.034, 0.03, 20).rotate_x(90).move(0, 0, -0.01)]).move(0, BLATT.y, BLATT.z + 0.043), mat: "schrift_dunkel", name: "fu minute", ort: zo, um: [0, 0, 1]})
+  // ---- die Hämmer: jeder hängt hinter seiner Glocke am Balken und schlägt nach vorn
+  let k = 1
+  for g in GLOCKEN {
+    let h = _hammer(g)
+    let l = h.l
+    let ko = h.ko
+    let hz = h.z
+    t.push({m: geom.merge([ht.kiste(-0.008, -l, -0.008, 0.008, 0.02, 0.008), geom.cylinder(ko, ko * 1.9, 14).rotate_x(90).move(0, -l, -ko * 0.9)]).move(g.x, 11.42, hz), mat: "eisen", name: "fu hammer${k}", ort: [g.x, 11.42, hz], um: [1, 0, 0]})
+    k += 1
+  }
+  t.push({m: tuch(), mat: "leinentuch", name: "fu tuch", ort: [0, 10.36, 0.74], um: [1, 0, 0]})
+  return t
+}
+
+/// das Tuch: es hängt von der Stange über Blatt, Spruch und Nische bis unter den Sims, in weiten Falten
+fn tuch() {
+  let nx = 96
+  let ny = 40
+  let oben = 10.385
+  let unten = 5.02
+  let reihen = []
+  for j in 0..(ny + 1) {
+    let v = 1.0 * j / ny
+    let reihe = []
+    for i in 0..(nx + 1) {
+      let u = -1 + 2.0 * i / nx
+      let tief = 0.02 + 0.075 * math.min(1.0, v * 3.0)
+      let f = math.sin(u * 23.0 + 0.7 * math.sin(v * 3.0 + u * 2.0)) * 0.7 + math.sin(u * 41.0 + 1.0 + v * 1.4) * 0.3
+      // (unten bauscht es sich ein wenig vor, der Saum hängt in der Mitte tiefer)
+      let y = oben + (unten - oben) * v - 0.1 * v * (1 - u * u)
+      reihe.push(vec(u * (1.86 - 0.05 * math.sin(v * math.pi)), y, 0.752 + tief * f + 0.05 * math.sin(v * math.pi)))
+    }
+    reihen.push(reihe)
+  }
+  return cage.loft(reihen, false).solidify(0.01).mesh(0).smooth(60).uv(1)
+}

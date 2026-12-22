@@ -1,0 +1,45 @@
+// Die Figurenuhr des Rathauses allein vor einem Stück seiner Front (Spiel 2, Welle 5 Teil 2): zum Ansehen und für die Prüfbögen.
+//   modeltool figurenuhr_szene.jfs --pruefen --out DIR
+//   modeltool --szene figurenuhr_szene.jfs --out DIR [--param tuch=0] [--param dreh=GRAD]
+//   --param teile=1   nur, was sich bewegt, mit den Namen NAME|x,y,z|ax,ay,az (der Drehpunkt, die Achse): das Modell für das Spiel
+let F = import("schloss_farben.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let u = import("figurenuhr.jfs")
+
+F.all()
+if int(params.get("teile", 0)) != 0 {
+  let z = fn(v) { return str(math.round(v * 10000) / 10000) }
+  model.name("Die Figurenuhr: was sich bewegt")
+  model.allow(["*"], ["*"])
+  for q in u.bewegt() { model.add(q.m, q.mat, "${q.name}|${z(q.ort[0])},${z(q.ort[1])},${z(q.ort[2])}|${z(q.um[0])},${z(q.um[1])},${z(q.um[2])}") }
+} else {
+  model.name("Die Figurenuhr des Rathauses")
+  let mitTuch = int(params.get("tuch", 1)) != 0
+  let dreh = float(params.get("dreh", 0))
+  ht.add(u.fest(), fn(m) { return m })
+  for q in u.bewegt() {
+    if q.name == "fu tuch" && !mitTuch { continue }
+    let m = q.m
+    let figur = q.name.starts_with("fu ") && !q.name.starts_with("fu stunde") && !q.name.starts_with("fu minute") && !q.name.starts_with("fu hammer") && !q.name.starts_with("fu tuch")
+    if figur && dreh != 0 { m = m.move(0, 0, -u.KRANZ.z).rotate_y(dreh).move(0, 0, u.KRANZ.z) }
+    model.add(m, q.mat, q.name)
+  }
+  if int(params.get("wand", 1)) != 0 {
+    // ein Stück der Front: Putz, das Gesims über der Laube, der Markt
+    model.allow(["fu *", "wand *"], ["wand *", "boden"])
+    let w = [ht.kiste(-6, 4.4, -3.6, 6, 12.6, 0)]
+    for q in u.schnitt() { w.push(q) }
+    model.add(geom.difference(w).uv(1), "putz_ocker", "wand putz")
+    model.add(ht.kiste(-6, 4.4, -0.1, 6, 4.68, 0.14).bevel(0.03, 1).uv(1), "sandstein", "wand gesims")
+    model.add(ht.kiste(-6, 0, -3.6, 6, 4.41, -0.02).uv(1), "quader", "wand putz")
+    model.add(ht.kiste(-30, -0.2, -3.6, 30, 0, 45).uv(1), "marktpflaster", "boden")
+  }
+}
+model.budget(1500000)
+let kam = fn(name, a, b, fov) { model.camera(name, a, b, fov, 1920, 1080) }
+// vom Marktbrunnen (33 m, schräg), vom Platz davor, nah
+kam("brunnen", [-28.6, 1.7, 16.5], [0, 7.5, 0], 60)
+kam("platz", [-3.0, 1.7, 15.0], [0, 8.0, 0], 60)
+kam("nah", [-1.6, 6.6, 5.2], [0, 6.6, -0.6], 50)
+kam("uhr", [1.2, 10.0, 4.6], [0, 10.2, 0], 50)
+model.sun([-0.5, 0.55, 0.67], 1.0, 1.0)
