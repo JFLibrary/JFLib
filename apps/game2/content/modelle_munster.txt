@@ -306,3 +306,6 @@ munster_lag_drahtrolle_ausgelegt geraet/pioniergeraet.jfs art=drahtrolle zustand
 titan fahrzeuge/titan.jfs teile=1
 titan_wrack1 fahrzeuge/titan.jfs teile=1 zustand=beschaedigt
 titan_wrack2 fahrzeuge/titan.jfs teile=1 zustand=ausgebrannt
+m1150_abv fahrzeuge/m1150_abv.jfs teile=1
+m1150_abv_wrack1 fahrzeuge/m1150_abv.jfs teile=1 zustand=beschaedigt
+m1150_abv_wrack2 fahrzeuge/m1150_abv.jfs teile=1 zustand=ausgebrannt

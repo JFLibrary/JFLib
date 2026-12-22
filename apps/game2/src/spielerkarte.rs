@@ -420,7 +420,7 @@ pub fn zeichen(a: Art) -> Option<Zeichen> {
         "skyranger_35" | "flakpanzer_gepard" | "flak_35_gdf" => Zeichen::Flugabwehr,
         "spike_lr2" | "kornet_em" => Zeichen::Panzerabwehr,
         "pzh_2000" | "feldhaubitze" | "2s19_msta_s" | "moerser_120" => Zeichen::Artillerie,
-        "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "mtu_90" | "trojan" | "titan" => Zeichen::Pionier,
+        "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "mtu_90" | "trojan" | "titan" | "m1150_abv" => Zeichen::Pionier,
         "bergepanzer_bueffel" | "brem_1m" | "crarrv" => Zeichen::Bergung,
         "lkw_man_hx" | "stapler" | "versorgungsanhaenger" => Zeichen::Versorgung,
         _ if a.jet().is_some() => Zeichen::Flugzeug,
