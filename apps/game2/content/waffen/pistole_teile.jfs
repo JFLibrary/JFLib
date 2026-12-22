@@ -58,11 +58,12 @@ fn visiere(s, h, v, oben, linie, mat = "waffe_schwarz", breit = 0.0098) {
 // ---- das Feste (die Gruppe waffe)
 
 /// der Lauf: hinten der Block, der im Fenster steht (von z0 bis z1, seine Oberseite auf y = oben), vorn das Rohr bis zur Mündung; darunter die
-/// Führungsstange, sie endet bei zs
-fn lauf(s, z0, z1, oben, muendung, zs, unten = 0.0162) {
-  return [teil(geom.merge(kiste(-0.0092, 0.0165, z0, 0.0092, oben, z1).bevel(0.0010, 1), ww.dreh([[0.0045, z1 - 0.001], [0.0070, z1 - 0.001], [0.0070, muendung - 0.0100], [0.0073, muendung - 0.0080], [0.0073, muendung - 0.0010], [0.0064, muendung], [0.0045, muendung]], s, 18)), STAHL, "waffe lauf"),
+/// Führungsstange, sie endet bei zs.  kopf, ab: der Block wird von y = ab an schmaler bis kopf (halbe Breite oben), wie der Schlitten um ihn
+fn lauf(s, z0, z1, oben, muendung, zs, unten = 0.0162, kopf = 0.0092, ab = 0.0) {
+  let block = kopf < 0.0092 ? ww.laengs([[-0.0092, 0.0165], [0.0092, 0.0165], [0.0092, ab], [kopf, oben], [-kopf, oben], [-0.0092, ab]], z0, z1, 0.0008) : kiste(-0.0092, 0.0165, z0, 0.0092, oben, z1).bevel(0.0010, 1)
+  return [teil(geom.merge(block, ww.dreh([[0.0045, z1 - 0.001], [0.0070, z1 - 0.001], [0.0070, muendung - 0.0100], [0.0073, muendung - 0.0080], [0.0073, muendung - 0.0010], [0.0064, muendung], [0.0045, muendung]], s, 18)), STAHL, "waffe lauf"),
     teil(ww.walze(0.0046, z1 - 0.001, muendung - 0.0008, s, 12), "panzer_dunkel", "waffe lauf seele"),
-    teil(ww.dreh([[0, z1 - 0.012], [0.0040, z1 - 0.012], [0.0040, zs - 0.0010], [0.0032, zs], [0, zs]], unten, 12), STAHL, "waffe fuehrungsstange")]
+    teil(ww.dreh([[0, z1 - 0.012], [0.0032, z1 - 0.012], [0.0032, zs - 0.0008], [0.0025, zs], [0, zs]], unten, 12), STAHL, "waffe fuehrungsstange")]
 }
 
 /// die Schiene unter dem Rahmen vorn: die Nuten an den Seiten von z0 bis z1 (x die Flanke, y ihre Mitte), quer unten die Kerben (y = unten)
@@ -107,7 +108,7 @@ fn abzug(mat, zunge = false) {
 /// das Schlagstück: die Achse im Ursprung, oben der Sporn, gerieft (ring: ein runder Kopf mit Loch); spannt nach hinten unten
 fn schlagstueck(mat = "waffe_stahl", ring = false) {
   let welle = ww.walze_x(0.0026, -0.0042, 0.0042, 0, 0, 10)
-  let kopf = ring ? profil([[-0.0038, -0.0030], [0.0034, -0.0030], [0.0036, 0.0080], [0.0030, 0.0150], [0.0006, 0.0196], [-0.0044, 0.0204], [-0.0084, 0.0178], [-0.0090, 0.0136], [-0.0062, 0.0100], [-0.0040, 0.0070]], 0.0070, 0.0010, [], [ww.kreis(-0.0030, 0.0148, 0.0022, 10)])
+  let kopf = ring ? profil([[-0.0038, -0.0030], [0.0034, -0.0030], [0.0036, 0.0080], [0.0034, 0.0150], [0.0010, 0.0194], [-0.0034, 0.0204], [-0.0078, 0.0186], [-0.0092, 0.0146], [-0.0078, 0.0106], [-0.0040, 0.0084]], 0.0070, 0.0007, [], [ww.kreis(-0.0030, 0.0148, 0.0022, 8)])
     : profil([[-0.0040, -0.0030], [0.0036, -0.0030], [0.0040, 0.0060], [0.0020, 0.0150], [0.0008, 0.0196], [-0.0036, 0.0208], [-0.0086, 0.0190], [-0.0090, 0.0164], [-0.0050, 0.0136], [-0.0040, 0.0060]], 0.0070, 0.0010)
   return [teil(geom.merge(kopf, welle), mat, "schlagstueck sporn")]
 }
