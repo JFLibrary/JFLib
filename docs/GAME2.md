@@ -5868,12 +5868,13 @@ Computers bauen und abbauen lassen.
 **Wie es sich verhält** (`game2_core/schwimmbruecke.rs`; nichts darin kennt ein bestimmtes Fahrzeug, alles steht in `PONTON`, siehe [FAHRZEUG.md](../apps/game2/content/fahrzeuge/FAHRZEUG.md)):
 
 - **Halten:** Ausgeklappt halten die Düsen das Glied, wo es ist, auch gegen die Strömung. Die Tasten verschieben diesen Platz; bei einer gekoppelten Reihe den aller zugleich.
-- **Koppeln:** Liegen zwei nah und gerade genug (bis etwa 2 m), zieht V sie in knapp 4 s mit höchstens 0,6 m/s zusammen. Vorher sagt der Hinweis, wie weit es noch ist oder dass sie schief oder verkehrt liegen.
+- **Koppeln:** Liegen zwei nah und gerade genug (bis 1,7 m und 13°), zieht V sie in knapp 4 s mit höchstens 0,6 m/s zusammen. Vorher sagt der Hinweis, wie weit es noch ist oder dass sie schief oder verkehrt liegen.
   Verschiedene Bauarten koppeln nicht.
 - **Tragen:** Jedes Glied ist ein eigener Körper im Wasser, zwischen zweien sitzt ein Gelenk, das sich um wenige Grad biegt: Unter dem Panzer sinkt eines und zieht die Nachbarn mit. Die Fahrbahn der M3 liegt leer
   1,05 m über dem Wasser, unter dem Leopard 2 noch 0,51 bis 0,76 m. Kommt die Kante unter Wasser, läuft das Glied voll: Eine einzelne M3 unter einem Leopard 2 ist nach 15 s gesunken.
 - **Treffer:** Ein zerstörtes Glied reißt aus der Reihe, sinkt und lässt eine Lücke; die übrigen schwimmen weiter.
-- **Rampen** legen sich auf festen Boden, wo sie ihn finden, sonst bleibt die Fähre damit offen. Während der Fahrt sind sie angehoben (M3, EFA) oder stehen steil (PMM-2M, IRB, PMP).
+- **Rampen:** T legt sie, wenn fester Boden in Reichweite ist, sonst sagt das Spiel „Näher ans Ufer“. Eine Fähre hält dabei die am anderen Ende schon angehoben bereit. Noch einmal T hebt sie zum Ablegen, ein
+  drittes Mal fern vom Ufer holt sie ganz ein. Während der Fahrt sind sie angehoben (M3, EFA) oder stehen steil (PMM-2M, IRB, PMP).
 - **Zu Fuß** geht man über die Decks. In die Brückenfahrzeuge, Lastwagen und Boote steigt man ein, in ein Glied der Faltbrücke nicht: Es hat keinen Motor.
 
 **Die Besatzungen** (`brueckenbau.rs`): Auf 1 fahren so viele, wie die Stelle braucht, nacheinander über die Gasse zur Rampe, schwimmen auf, klappen auf und legen sich von unterstrom an die Reihe; das erste legt seine
