@@ -1,0 +1,78 @@
+// (Munster) Die Maße des GBC 180 (6x6, 5 t Nutzlast, kurze Haube, offene Kabine mit Verdeck, Pritsche mit Bordwänden und Plane, 7,62-mm-MG auf dem Ring
+// über dem Beifahrer): was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest
+// die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte des Wagens (7,33 m lang, 2,40 m breit, das Verdeck der Kabine 2,71 m
+// hoch, die Plane 2,98 m).
+let NAME = "GBC 180"
+let ANTRIEB = "rad"
+
+// ---- drei angetriebene Achsen, die vordere lenkt; Radstand 3,31 m und 1,28 m, einzelne Reifen 12.00 R 20
+let ACHSEN_Z = [2.405, -0.905, -2.185]
+let ROLLEN_ART = ["a", "a", "a"]
+let ROLLE_R = 0.565
+let ROLLE_Y = 0.565
+let AUS = 0.17
+let EIN = 0.15
+let SPUR = 0.985
+let SPUR_JE = [0.985, 0.985, 0.985]
+let REIFEN = 0.316
+let KETTENBREITE = 0.316
+let LENKEN = [1.0, 0.0, 0.0]
+// (geschätzt: Wendekreis damit etwa 17 m von Bordstein zu Bordstein)
+let EINSCHLAG = 32
+let ANGETRIEBEN = [1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Ring über dem Beifahrer, auf Stützen über dem Verdeck: turm der Ring mit der Gabel, rohr die Wiege mit MG und Kasten, lauf das Rohr
+let DACH = 2.800
+let TURM_X = -0.540
+let TURM_Z = 1.540
+let ZAPFEN = [0.320, 0.420]
+let MUENDUNG = 0.940
+let MUENDUNGEN = [[0.0, 0.0, 0.940]]
+let RUECKLAUF = 0.012
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.0, 0.118, -0.330]
+let NEBEL = []
+
+// ---- der Schütze steht auf dem Sitz des Beifahrers im Loch des Verdecks; einen Deckel gibt es nicht
+let KUPPEL = [0.0, -0.180]
+let KUPPEL_Y = 0.070
+let LUKE = nil
+
+let ANTENNEN = [[0.960, 1.992, 0.862]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt, mit denselben Namen wie an den anderen Lkw.  Die Plane: drei Stücke, jedes über das davor geschoben; alle drei hängen
+// aneinander an "plane" (ohne "plane" ist der Wagen ganz ohne Verdeck)
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.118, 1.240, 2.068], achse: [0, -1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.118, 1.240, 2.068], achse: [0, 1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "heckklappe", an: "wanne", ort: [0.0, 1.400, -3.592], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 158, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "bordwand l", an: "wanne", ort: [1.196, 1.400, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "bordwand r", an: "wanne", ort: [-1.196, 1.400, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "plane", an: "wanne", ort: [0.0, 1.950, 0.785], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.020, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+  {name: "plane 2", an: "plane", ort: [0.0, 0.0, -1.450], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.430, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+  {name: "plane 3", an: "plane 2", ort: [0.0, 0.0, -1.450], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.430, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- die Ladefläche: Höhe, von z bis z (vorn an der Stirnwand stehen Kisten), halbe Breite zwischen den Bänken
+let LADEFLAECHE = [1.420, -3.500, 0.050, 0.700]
+
+// ---- die Hüfte des Fahrers (links); der Boden 0,46 m darunter.  Auf dem Platz rechts steht der Schütze
+let INSASSEN = [[0.620, 1.760, 1.440, 0]]
+
+// das Auge des Fahrers, 0,72 m über seiner Hüfte: über das Lenkrad und die Haube durch die Frontscheibe
+let SEHSCHLITZ = [0.620, 2.480, 1.490]
+
+// ---- der Bolzen der Anhängerkupplung: daran hängt eine Öse (FAHRZEUG.md, „Anhänger“)
+let HAKEN = [0.0, 0.900, -3.640]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.650, 0.0]
+let WANNE_HALB = [1.200, 1.050, 3.665]
+let TURM_MITTE = [0.0, 0.300, 0.330]
+let TURM_HALB = [0.440, 0.260, 0.770]

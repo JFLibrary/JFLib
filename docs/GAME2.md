@@ -4849,6 +4849,20 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | FV510 Warrior | `fv510_warrior` | Schützenpanzer: 30-mm-Kanone mit zwei Ladestreifen zu drei Schuss, langsam und genau |
 | BMP-2 | `bmp_2` | Schützenpanzer: 30-mm-Kanone, ein Lenkflugkörper auf dem Turmdach |
 | VBCI | `vbci` | Schützenpanzer auf acht Rädern: 25-mm-Kanone, Ein-Mann-Turm, Heckrampe |
+| BREM-1 | `brem_1` | Bergepanzer auf der Wanne des T-72: Kran links, Schild, Seil; repariert, was neben ihm steht |
+| IMR-2 | `imr_2` | Räumpanzer auf der Wanne des T-72: Schild in zwei Flügeln, Teleskoparm mit Greifer neben der Kabine |
+| FMTV M1083 | `fmtv_m1083` | amerikanischer Lastwagen, drei Achsen, Plane und Bordwände; füllt Munition auf |
+| M-SHORAD | `m_shorad` | Flugabwehr auf acht Rädern: 30-mm-Kanone, vier kleine Flugkörper (die zwei großen sind nur zum Ansehen), vier Radare |
+| VBL | `vbl` | kleiner französischer Spähwagen, 12,7-mm-MG offen über der Dachluke |
+| CAESAR | `caesar` | 155-mm-Haubitze auf einem Lastwagen: schwenkt nur 17 Grad zu jeder Seite; der Sporn senkt sich, sobald das besetzte Fahrzeug steht (`nutzen: "sporn"`) |
+| EBG | `ebg` | französischer Pionierpanzer auf der Wanne des AMX-30: Räumschild, Baggerarm mit Löffel |
+| Serval Mistral | `serval_mistral` | gepanzerter Geländewagen: zwei Flugkörper gegen Fliegendes, daneben ein 12,7-mm-MG |
+| 2S22 Bohdana | `2s22_bohdana` | 155-mm-Haubitze auf einem achträdrigen Lastwagen: schwenkt 30 Grad zu jeder Seite, zwei Stützen am Heck senken sich im Stand |
+| Kosak-2 | `kosak_2` | gepanzerter Geländewagen mit acht Sitzen, 12,7-mm-MG in der Dachluke |
+| GBC 180 | `gbc_180` | französischer Lkw mit Motorhaube und drei Achsen: Plane, Bordwände, MG über dem Fahrerhaus; bringt Munition |
+| SPRAT | `sprat` | Brückenleger auf fünf Achsen: 26 m Brücke in zwei Hälften, sie fährt nach vorn hinaus |
+| KrAZ-6322 | `kraz_6322` | ukrainischer Lkw mit langer Haube und drei Achsen: Plane, Bordwände, Bänke, MG über dem Fahrerhaus; bringt Munition und zieht Anhänger |
+| MTU-20 | `mtu_20` | Brückenleger auf der Wanne des T-55: 20 m Brücke, deren Enden auf ihr gefaltet liegen |
 | Panzir-S1 | `panzir_s1` | Flugabwehr auf Rädern: vier 30-mm-Rohre, zwölf Raketen, die nur Fliegendes suchen, zwei Radare |
 | Stormer HVM | `stormer_hvm` | Flugabwehr auf Ketten: acht Starstreak in einem Werfer auf dem Dach, ohne Radar |
 | Foxhound | `foxhound` | leichtes geschütztes Radfahrzeug, L7A2 im Drehring |

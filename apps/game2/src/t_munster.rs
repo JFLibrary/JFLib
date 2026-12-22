@@ -370,8 +370,19 @@ fn legt_ueber(c: &mut Ctx, g: &Arc<Gelaende>, art: Art) -> Result<(), String> {
     c.check(lage.is_some_and(|l| l.1 >= 2 && l.1 <= teile) && t > 10.0, || format!("{n}: nach {t:.0} s: {}", text(&s)));
     let Some((lage, _)) = lage else { return Ok(()) };
     let eben = lage.rot.rotate(Vec3::new(0.0, 0.0, 1.0)).y;
-    // (the arm goes home, then it drives over)
-    lauf(&mut s, 60 * 12, &Eingabe::default());
+    // (what carried it goes home, one joint after the other: never two of the chain at once; then it drives over)
+    let traeger: Vec<usize> = b.legen_reihe().into_iter().filter(|&k| !b.teil_der_bruecke(k) && b.gelenke.iter().any(|g| g.an == game2_core::bauart::An::Gelenk(k) || b.gelenke[k].an != game2_core::bauart::An::Wanne)).collect();
+    let stand = |s: &Spiel| s.gefecht.as_ref().map(|g| g.panzer[0].gelenke.clone()).unwrap_or_default();
+    let (mut heim, mut zugleich) = (0, 0);
+    while (0..b.gelenke.len()).any(|k| b.gelenke[k].nutzen == game2_core::bauart::Nutzen::Legen && !b.teil_der_bruecke(k) && stand(&s)[k] != b.gelenke[k].ruhe) && heim < 60 * 40 {
+        let vorher = stand(&s);
+        s.tick(&Eingabe::default());
+        let jetzt = stand(&s);
+        zugleich = zugleich.max(traeger.iter().filter(|&&k| vorher[k] != jetzt[k]).count());
+        heim += 1;
+    }
+    let heim = heim as f64 * DT;
+    c.check(heim < 30.0 && zugleich == 1, || format!("{n}: der leere Träger ist nach {heim:.0} s daheim, {zugleich} Gelenke zugleich"));
     let mut tief = 0.0f64;
     let hoehe = game2_core::munster::Gelaende::hoehe(g, x, gz + weit);
     for _ in 0..60 * 30 {
@@ -394,7 +405,7 @@ fn legt_ueber(c: &mut Ctx, g: &Arc<Gelaende>, art: Art) -> Result<(), String> {
     lauf(&mut s, 60, &Eingabe { bremse: true, ..Eingabe::default() });
     let t2 = taste(&mut s);
     c.check(s.gefecht.as_ref().is_some_and(|g| g.bruecken.is_empty() && !g.panzer[0].bruecke_weg) && t2 > 10.0, || format!("{n}: aufnehmen nach {t2:.0} s: {}", text(&s)));
-    c.note(&format!("{n}: die Brücke liegt nach {t:.0} s, {:.1} Grad geneigt, aufgenommen in {t2:.0} s", physics::math::atan2(eben, 1.0) / GRAD));
+    c.note(&format!("{n}: die Brücke liegt nach {t:.0} s, {:.1} Grad geneigt, der Träger in {heim:.0} s daheim, aufgenommen in {t2:.0} s", physics::math::atan2(eben, 1.0) / GRAD));
     Ok(())
 }
 

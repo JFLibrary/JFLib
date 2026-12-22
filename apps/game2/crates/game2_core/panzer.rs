@@ -1544,6 +1544,7 @@ impl Panzer {
         let (motor, offen) = (self.drehzahl > 100.0, self.offen);
         let lenkt = self.waffe().flug == Flugart::Lenk && bemannt;
         let hoch = self.flug.as_ref().is_some_and(|f| f.luft && f.ueber > 12.0);
+        let steht = bemannt && self.fahrt.abs() < 0.2;
         // (in the air only the tail, its ramp level: fallschirm.rs)
         let heck = self.laderaum().filter(|_| self.jet().is_some_and(|j| j.heck)).map(|r| r.im_flug().0);
         let auf = offen || heck.is_some();
@@ -1580,6 +1581,7 @@ impl Panzer {
                 (_, Nutzen::Fahrwerk) => if hoch { g.bis } else { g.ruhe },
                 // (the barrel's rest lies down as soon as somebody is in it)
                 (_, Nutzen::Rohrstuetze) => if bemannt { g.bis } else { g.ruhe },
+                (_, Nutzen::Sporn) => if steht { g.bis } else { g.ruhe },
                 _ => continue,
             };
             *w = hin(*w, soll, g.tempo * DT);
@@ -1679,8 +1681,15 @@ impl Panzer {
                 None => self.legen = Legen::Nichts,
             },
             Legen::Nichts => {
-                for k in reihe.into_iter().filter(|&k| !b.teil_der_bruecke(k)) {
-                    self.gelenke[k] = hin(self.gelenke[k], b.gelenke[k].ruhe, b.gelenke[k].tempo * DT);
+                // what carried it comes home the way it went, one after the other (all at once the empty tongue went through the cab);
+                // a support on which nothing hangs is up at once
+                let mut dran = true;
+                for k in reihe.into_iter().rev().filter(|&k| !b.teil_der_bruecke(k) && self.gelenke[k] != b.gelenke[k].ruhe).collect::<Vec<_>>() {
+                    let stuetze = b.gelenke[k].an == An::Wanne && b.gelenke.iter().all(|g| g.an != An::Gelenk(k));
+                    if stuetze || dran {
+                        self.gelenke[k] = hin(self.gelenke[k], b.gelenke[k].ruhe, b.gelenke[k].tempo * DT);
+                        dran &= stuetze;
+                    }
                 }
             }
         }

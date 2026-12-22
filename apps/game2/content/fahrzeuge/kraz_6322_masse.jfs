@@ -1,0 +1,83 @@
+// (Munster) Die Maße des KrAZ-6322 (6x6, 10 t Nutzlast, Hauben-Lkw, Pritsche mit Bordwänden, Bänken und Plane, 7,62-mm-MG auf dem Ring über der
+// Dachluke): was PANZER.md und FAHRZEUG.md verlangen.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0,
+// vorn +z, +x links, z = 0 die Mitte des Wagens.  9,03 m lang, 2,72 breit, das Fahrerhaus 2,97 und die Plane 3,25 hoch.
+let NAME = "KrAZ-6322"
+let ANTRIEB = "rad"
+
+// ---- drei angetriebene Achsen, die vordere lenkt; Radstand 4,60 + 1,40 m, Spurweite 2,16 m, sehr große einzelne Reifen 1300 x 530-533
+let ACHSEN_Z = [3.510, -1.090, -2.490]
+let ROLLEN_ART = ["a", "a", "a"]
+let ROLLE_R = 0.635
+let ROLLE_Y = 0.635
+let AUS = 0.19
+let EIN = 0.16
+let SPUR = 1.080
+let SPUR_JE = [1.080, 1.080, 1.080]
+let REIFEN = 0.530
+let KETTENBREITE = 0.530
+let LENKEN = [1.0, 0.0, 0.0]
+// (Wendekreis 27 m von Bordstein zu Bordstein, der Hersteller nennt 13,5 m Halbmesser; die Geometrie allein verlangt 25,6 Grad.  Die Reifen rutschen,
+// darum weiter eingeschlagen: im selben Verhältnis wie bei den anderen Dreiachsern, wo das Spiel ihn misst)
+let EINSCHLAG = 30
+let ANGETRIEBEN = [1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Ring auf der Dachluke rechts im Fahrerhaus: turm der Ring mit der Gabel, rohr die Wiege mit MG und Kasten, lauf der Lauf (dieselbe Waffe
+// wie am KamAZ-5350)
+let DACH = 2.985
+let TURM_X = -0.480
+let TURM_Z = 1.850
+let ZAPFEN = [0.300, 0.400]
+let MUENDUNG = 0.605
+let MUENDUNGEN = [[0.0, 0.0, 0.605]]
+let RUECKLAUF = 0.008
+let TURM_MG = nil
+let BUG_MG = nil
+// das Auge hinter der Kimme, so hoch wie die Spitze des Korns: sie steht in der Mitte des Bildes, wo der Schuss hingeht
+let OPTIK = [0.0, 0.0590, -0.310]
+let ZIELART = "kimme"
+let NEBEL = []
+
+// ---- der Schütze steht in der Dachluke auf dem Sitz des Beifahrers; der Deckel liegt immer offen links daneben auf dem Dach
+let KUPPEL = [0.0, -0.200]
+let KUPPEL_Y = 0.050
+let LUKE = nil
+
+let ANTENNEN = [[0.700, 2.700, 1.095]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt.  Die Plane: drei Stücke mit ihren Spriegeln auf Schienen, jedes über das davor geschoben; alle drei hängen aneinander
+// an "plane" (ohne "plane" ist der Wagen ganz ohne Verdeck)
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.078, 1.400, 2.590], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.078, 1.400, 2.590], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "motorhaube", an: "wanne", ort: [0.0, 2.063, 2.744], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 48, ruhe: 0, tempo: 45, nutzen: "haube"},
+  {name: "heckklappe", an: "wanne", ort: [0.0, 1.585, -4.477], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 150, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "bordwand l", an: "wanne", ort: [1.298, 1.585, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "bordwand r", an: "wanne", ort: [-1.298, 1.585, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "plane", an: "wanne", ort: [0.0, 2.185, 0.365], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.030, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+  {name: "plane 2", an: "plane", ort: [0.0, 0.0, -1.570], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.550, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+  {name: "plane 3", an: "plane 2", ort: [0.0, 0.0, -1.570], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.550, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- die Hüften: der Fahrer, der Beifahrer, je drei auf den Bänken links und rechts (sie sehen zur Mitte)
+let INSASSEN = [[0.540, 1.770, 1.850, 0], [-0.540, 1.770, 1.850, 0], [0.880, 2.086, -0.400, -90], [-0.880, 2.086, -0.400, 90], [0.880, 2.086, -1.850, -90], [-0.880, 2.086, -1.850, 90], [0.880, 2.086, -3.300, -90], [-0.880, 2.086, -3.300, 90]]
+
+// das Auge des Fahrers, 0,78 m über seiner Hüfte: durch die linke der zwei flachen Frontscheiben über die lange Haube
+let FAHRERSICHT = "kabine"
+let SEHSCHLITZ = [0.540, 2.550, 1.920]
+
+// ---- die Ladefläche: Höhe, von z bis z, halbe Breite zwischen den Bänken (bis zu den Bordwänden sind es 1,23)
+let LADEFLAECHE = [1.600, -4.445, 0.405, 0.740]
+
+// ---- der Bolzen der Anhängerkupplung: daran hängt eine Öse (FAHRZEUG.md, „Anhänger“)
+let HAKEN = [0.0, 0.960, -4.530]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.950, 0.0]
+let WANNE_HALB = [1.345, 1.150, 4.510]
+let TURM_MITTE = [0.0, 0.280, 0.250]
+let TURM_HALB = [0.400, 0.260, 0.680]

@@ -1,0 +1,166 @@
+// (Munster) Die Form des H145M: die Querschnitte des Rumpfs mit seinem hoch angesetzten Ausleger, der Verkleidung über Getriebe und Triebwerken, der Umriss der
+// Finne mit der Öffnung des Gebläses, und was alle Dateien des Hubschraubers davon brauchen.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem
+// Hauptrotor.  Das Vorbild ist kurz und rundlich: eine große Kanzel aus Glas, ein Rumpf mit senkrechten Seiten, der hinter der Kabine rund endet; der
+// Ausleger kommt oben aus ihm heraus.
+
+let M = import("h145m_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let mi = import("mi_werk.jfs")
+let mf = import("merlin_hc4_form.jfs")
+let teil = lw.teil
+let punkt = lw.punkt
+let unter = lw.unter
+let haut = lw.haut
+
+let L = "h145m_tarn"
+let K = "uh_tiger_lack"
+let STAHL = "uh_tiger_kopf"
+let BLANK = "uh_tiger_blank"
+let DUNKEL = "panzer_dunkel"
+let GUMMI = "uh_tiger_gummi"
+let GLAS = "uh_tiger_scheibe"
+let RADOM = "uh_tiger_radom"
+let TAFEL = "uh_tiger_tafel"
+let OPTIK = "panzer_optik"
+
+/// die Zahlen eines Gelenks
+fn zahl(name) { for g in M.GELENKE { if g.name == name { return g } }; return nil }
+fn zwei(m) { return geom.merge(m, m.mirror("x")) }
+let tarn = mi.tarn
+let deckel = mf.deckel
+let blech = mf.blech
+let rahmen = mf.rahmen
+let dichtung = mf.dichtung
+
+// ---- der Rumpf: t = 0 unten in der Mitte, 2 die Kante des flachen Bauchs, 6 die Schwelle der Türen, 10 die breiteste Stelle, 14 die Oberkante der Türen,
+// 16 die Schulter, 20 oben in der Mitte.  Zwischen z = 1.45 und -1.40 bleibt der Querschnitt gleich: dort liegt die Kabine
+let KABINE = [[0, 0.500], [0.560, 0.505], [0.765, 0.572], [0.880, 0.715], [0.932, 0.960], [0.940, 1.250], [0.908, 1.560], [0.830, 1.825], [0.682, 2.000], [0.400, 2.080], [0, 2.100]]
+let RUMPF = [[s[0], mf.fein(s[1])] for s in [
+  [3.300, [[0, 0.720], [0.220, 0.728], [0.330, 0.772], [0.392, 0.850], [0.412, 0.930], [0.402, 1.000], [0.362, 1.062], [0.300, 1.106], [0.220, 1.136], [0.118, 1.153], [0, 1.158]]],
+  [2.950, [[0, 0.605], [0.400, 0.615], [0.550, 0.680], [0.640, 0.798], [0.678, 0.960], [0.664, 1.100], [0.610, 1.225], [0.520, 1.318], [0.392, 1.383], [0.212, 1.416], [0, 1.426]]],
+  [2.420, [[0, 0.530], [0.510, 0.538], [0.698, 0.606], [0.806, 0.750], [0.853, 0.970], [0.848, 1.195], [0.798, 1.415], [0.702, 1.585], [0.552, 1.693], [0.312, 1.745], [0, 1.760]]],
+  [1.980, [[0, 0.506], [0.550, 0.512], [0.750, 0.578], [0.862, 0.722], [0.912, 0.962], [0.914, 1.235], [0.875, 1.510], [0.788, 1.735], [0.636, 1.877], [0.368, 1.943], [0, 1.960]]],
+  [1.450, KABINE],
+  [-1.400, KABINE],
+  [-1.800, [[0, 0.580], [0.500, 0.590], [0.700, 0.665], [0.812, 0.815], [0.872, 1.050], [0.882, 1.310], [0.850, 1.595], [0.780, 1.845], [0.648, 2.012], [0.382, 2.092], [0, 2.112]]],
+  [-2.120, [[0, 0.800], [0.400, 0.812], [0.580, 0.892], [0.685, 1.038], [0.740, 1.235], [0.750, 1.440], [0.722, 1.668], [0.662, 1.878], [0.552, 2.030], [0.330, 2.105], [0, 2.124]]],
+  [-2.360, [[0, 1.140], [0.280, 1.150], [0.420, 1.214], [0.506, 1.328], [0.552, 1.476], [0.558, 1.620], [0.538, 1.788], [0.494, 1.940], [0.414, 2.060], [0.250, 2.122], [0, 2.137]]],
+  [-2.520, [[0, 1.480], [0.190, 1.486], [0.292, 1.528], [0.356, 1.600], [0.387, 1.694], [0.392, 1.785], [0.381, 1.888], [0.352, 1.990], [0.298, 2.076], [0.180, 2.128], [0, 2.142]]],
+  [-3.300, [[0, 1.580], [0.158, 1.585], [0.243, 1.618], [0.292, 1.676], [0.315, 1.752], [0.318, 1.832], [0.308, 1.922], [0.283, 2.012], [0.236, 2.086], [0.140, 2.130], [0, 2.142]]],
+  [-6.250, [[0, 1.785], [0.088, 1.789], [0.136, 1.810], [0.163, 1.848], [0.176, 1.900], [0.177, 1.953], [0.171, 2.010], [0.157, 2.066], [0.130, 2.108], [0.076, 2.132], [0, 2.140]]],
+  [-6.560, [[0, 1.840], [0.062, 1.843], [0.095, 1.858], [0.114, 1.885], [0.122, 1.922], [0.123, 1.960], [0.119, 2.000], [0.109, 2.040], [0.090, 2.070], [0.053, 2.087], [0, 2.092]]],
+]]
+// ---- die Verkleidung über Getriebe und Triebwerken: t = 0 an der Seite unten, 12 oben in der Mitte
+let HAUBE = [[s[0], mf.fein(s[1], false, true)] for s in [
+  [1.560, [[0.400, 1.930], [0.380, 1.965], [0.330, 1.992], [0.262, 2.010], [0.182, 2.020], [0.093, 2.026], [0, 2.028]]],
+  [1.150, [[0.560, 1.990], [0.552, 2.090], [0.508, 2.178], [0.422, 2.248], [0.304, 2.294], [0.158, 2.316], [0, 2.323]]],
+  [0.620, [[0.690, 1.955], [0.692, 2.130], [0.655, 2.310], [0.560, 2.460], [0.410, 2.560], [0.214, 2.608], [0, 2.622]]],
+  [0.150, [[0.735, 1.935], [0.745, 2.150], [0.712, 2.380], [0.618, 2.565], [0.456, 2.684], [0.238, 2.740], [0, 2.756]]],
+  [-0.700, [[0.745, 1.930], [0.756, 2.145], [0.722, 2.370], [0.626, 2.548], [0.462, 2.662], [0.242, 2.716], [0, 2.732]]],
+  [-1.500, [[0.690, 1.970], [0.696, 2.135], [0.660, 2.318], [0.568, 2.462], [0.418, 2.555], [0.218, 2.600], [0, 2.613]]],
+  [-2.150, [[0.440, 2.040], [0.446, 2.130], [0.424, 2.240], [0.364, 2.328], [0.268, 2.386], [0.140, 2.414], [0, 2.422]]],
+  [-3.050, [[0.180, 2.080], [0.180, 2.110], [0.166, 2.146], [0.140, 2.172], [0.102, 2.188], [0.053, 2.196], [0, 2.198]]],
+]]
+
+// ---- die Finne: ihr Umriss [z, y] rings um die Öffnung des Gebläses, von vorn über die Spitze nach hinten und unten herum zurück
+let FAN = [M.HECKROTOR[2], M.HECKROTOR[1]]
+let FAN_R = 0.594         // der Halbmesser des Kanals
+let UMRISS = [[-6.400, 2.010], [-6.440, 2.220], [-6.560, 2.440], [-6.760, 2.690], [-7.000, 2.980], [-7.260, 3.310], [-7.540, 3.700], [-7.700, 3.930], [-7.780, 3.985], [-8.020, 4.000], [-8.110, 3.940], [-8.050, 3.560], [-7.960, 3.180],
+  [-7.920, 2.880], [-7.960, 2.640], [-8.080, 2.380], [-8.140, 2.080], [-8.130, 1.800], [-8.040, 1.520], [-7.860, 1.280], [-7.600, 1.120], [-7.300, 1.070], [-7.000, 1.120], [-6.740, 1.270], [-6.550, 1.480], [-6.440, 1.740]]
+fn _winkel(p) { return math.atan2(p[1] - FAN[1], p[0] - FAN[0]) * 180 / math.pi }
+fn _fein() {
+  // (dazwischen Punkte, wo zwei Strahlen von der Mitte mehr als 11 Grad auseinander liegen: so bleibt der Kanal rund)
+  let l = []
+  let n = len(UMRISS)
+  for i in 0..n {
+    let a = UMRISS[i]
+    let b = UMRISS[(i + 1) % n]
+    let d = _winkel(b) - _winkel(a)
+    if d < -180 { d += 360 }
+    let m = math.max(1, int(math.ceil(d / 11.0)))
+    for k in 0..m { l.push([a[0] + (b[0] - a[0]) * k * 1.0 / m, a[1] + (b[1] - a[1]) * k * 1.0 / m]) }
+  }
+  return l
+}
+let RAND = _fein()
+/// der Abstand eines Punkts vom Umriss
+fn _abstand(p) {
+  let d = 100.0
+  let n = len(UMRISS)
+  for i in 0..n {
+    let a = UMRISS[i]
+    let b = UMRISS[(i + 1) % n]
+    let v = [b[0] - a[0], b[1] - a[1]]
+    let f = math.min(1.0, math.max(0.0, ((p[0] - a[0]) * v[0] + (p[1] - a[1]) * v[1]) / (v[0] * v[0] + v[1] * v[1])))
+    let q = [p[0] - a[0] - v[0] * f, p[1] - a[1] - v[1] * f]
+    d = math.min(d, math.sqrt(q[0] * q[0] + q[1] * q[1]))
+  }
+  return d
+}
+/// die halbe Dicke der Finne bei [z, y]: am Kanal voll, zur Spitze und zum Rand hin dünn
+fn dicke(p) {
+  let h = p[1] < 2.55 ? 0.245 : math.max(0.075, 0.245 - (p[1] - 2.55) * 0.150)
+  return 0.022 + (h - 0.022) * math.sqrt(1.0 - math.exp(-_abstand(p) * 7.5 * 0.245 / h))
+}
+/// ein Punkt außen auf der Finne; s: 1 links, -1 rechts; hoch: so weit darüber
+fn auf_finne(z, y, s = 1, hoch = 0.0) { return vec(s * (dicke([z, y]) + hoch), y, z) }
+/// der Querschnitt der Finne auf dem Strahl i: eine geschlossene Linie vom Kanal links außen herum zum Rand und rechts zurück; v: so weit reicht er (1: bis zum
+/// Rand), zu: so viel dicker
+let STUFEN = [0.0, 0.10, 0.26, 0.46, 0.66, 0.83, 0.94, 1.0]
+fn strahl(i, v = 1.0, zu = 0.0) {
+  let n = len(RAND)
+  let e = RAND[((i % n) + n) % n]
+  let r = [e[0] - FAN[0], e[1] - FAN[1]]
+  let l = math.sqrt(r[0] * r[0] + r[1] * r[1])
+  let q = [r[0] / l, r[1] / l]
+  let bei = fn(d, x) { return vec(x, FAN[1] + q[1] * d, FAN[0] + q[0] * d) }
+  let a = FAN_R + 0.055
+  let p = []
+  for s in STUFEN { let d = a + (l * v - a) * s; p.push([d, dicke([FAN[0] + q[0] * d, FAN[1] + q[1] * d]) + zu]) }
+  // (die Lippe des Kanals: rund, links und rechts gleich)
+  let h = p[0][1]
+  let li = [[FAN_R, h * 0.66], [FAN_R + 0.014, h * 0.90]]
+  let o = [bei(x[0], x[1]) for x in li + p]
+  let u = [bei(x[0], -x[1]) for x in p + []]
+  u.reverse()
+  return o + u + [bei(li[1][0], -li[1][1]), bei(li[0][0], -li[0][1])]
+}
+
+// ---- Bleche mit Fenstern (wie an der Zelle des Merlin, hier für jede Form)
+/// ein Blech a mit dem Fenster i darin: der Rahmen reicht nur bis zu den nächsten Kanten der Form, was darum liegt, folgt der Wölbung
+fn fensterblech(F, a, i, rz, rt, d, tief, zk = []) {
+  let u = math.max(a[2], math.floor(i[2] - 0.05) * 1.0)
+  let o = math.min(a[3], math.ceil(i[3] + 0.05) * 1.0)
+  let v = a[0]
+  let h = a[1]
+  for s in F { if s[0] > i[0] + 0.02 && s[0] < v { v = s[0] }; if s[0] < i[1] - 0.02 && s[0] > h { h = s[0] } }
+  let l = [rahmen(F, [v, h, u, o], i, rz, rt, d, tief, 34, zk)]
+  if u > a[2] + 0.01 { l.push(haut(F, v, h, a[2], u, d, tief, 99.0, 1.0, 34)) }
+  if o < a[3] - 0.01 { l.push(haut(F, v, h, o, a[3], d, tief, 99.0, 1.0, 34)) }
+  if v < a[0] - 0.002 { l.push(haut(F, a[0], v, a[2], a[3], d, tief, 99.0, 1.0, 34)) }
+  if h > a[1] + 0.002 { l.push(haut(F, h, a[1], a[2], a[3], d, tief, 99.0, 1.0, 34)) }
+  return geom.merge(l)
+}
+/// die Laibung eines Fensters: ein Rohr mit seinem Umriss von der Tiefe t0 bis t1
+fn laibung(F, a, i, rz, rt, t0, t1, d = 0.006, zk = []) {
+  let u = lw.umriss_fenster(F, a, i, rz, rt, zk)
+  let m = cage.loft([[unter(F, p[0], p[1], q) for p in u] for q in [t0, t1]], true).solidify(d).mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(40)
+}
+/// das Glas eines Fensters
+fn scheibe(F, i, tief = 0.0095) { return haut(F, i[0] + 0.020, i[1] - 0.020, i[2] - 0.14, math.min(i[3] + 0.14, 19.93), 0.007, tief, 99.0, 0.5, 60) }
+/// ein Mesh links gebaut -> Teile auf den Seiten, die w nennt ("s" | "l" | "r")
+fn seiten(m, mat, name, w, faerben = false) {
+  let l = []
+  if w != "r" { l.push(teil(faerben ? tarn(m) : m, mat, "${name} links")) }
+  if w != "l" { l.push(teil(faerben ? tarn(m.mirror("x")) : m.mirror("x"), mat, "${name} rechts")) }
+  return l
+}
+/// ein Umriss quer durch den Rumpf bei z, tief unter der Haut, links von t0 bis t1 und gespiegelt zurück (geschlossen von selbst)
+fn querschnitt(z, t0, t1, tief, n = 26) {
+  let l = [unter(RUMPF, z, t0 + (t1 - t0) * k * 1.0 / n, tief) for k in 0..n + 1]
+  let u = [[p.x, p.y] for p in l if p.x > 0.0005]
+  for k in 0..n + 1 { let p = l[n - k]; if p.x > 0.0005 { u.push([-p.x, p.y]) } }
+  return u
+}

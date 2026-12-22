@@ -1,0 +1,88 @@
+// (Munster) Die Rotoren des H145M: der Hauptrotor (rotor 1) mit vier Blättern an einer Nabe ohne Gelenke, einem Stern aus einem Stück, in dessen Armen nur die
+// Lager für die Blattwinkel sitzen; das Gebläse in der Finne (heckrotor) mit zehn ungleich verteilten Blättern.  Der Bezug: die Mitte der Nabe, die Drehachse y
+// (beim Gebläse x), ein Blatt nach +z (beim Gebläse nach +y).
+
+let M = import("h145m_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let KOPF = "uh_tiger_kopf"
+let STERN = "uh_tiger_stern"
+let BLANK = "uh_tiger_blank"
+let GUMMI = "uh_tiger_gummi"
+let BLATT = "uh_tiger_blatt"
+
+/// die Werte eines Blatts (luft_werkzeug.blatt)
+fn werte() { return {R: M.ROTOR_R, wurzel: 1.280, tiefe: 0.330, dicke: 0.120, sinn: M.ROTOR_SINN, anstell: 8, schraenkung: 8, durchhang: 0.200, pfeil_ab: 4.980, pfeil: 0.110} }
+let GRIFF = 0.720      // so weit außen ist der Hals mit dem Blatt verschraubt
+fn _rund(m) { return m.radial(4) }
+
+/// ein Blatt mit seinem Hals (nach +z) -> Teile
+fn blatt() {
+  let o = werte()
+  let t = lw.blatt(o, BLATT, "uh_tiger_nase", "uh_tiger_gelb")
+  t.push(lw.blattwurzel(o, GRIFF + 0.050, 0.074, 0.036, BLATT))
+  return t + hals()
+}
+fn hals() {
+  let t = []
+  let g = GRIFF
+  // der Hals im Lager des Arms, außen die Gabel um das Blatt mit zwei Bolzen
+  t.push(teil(geom.merge(um_z([[0, 0.300], [0.050, 0.300], [0.050, 0.520], [0.066, 0.545], [0.066, 0.605], [0, 0.605]], 12, 35),
+    kiste(-0.082, -0.056, 0.590, 0.082, -0.036, g + 0.110).bevel(0.007, 1, "y"), kiste(-0.082, 0.036, 0.590, 0.082, 0.056, g + 0.110).bevel(0.007, 1, "y"), kiste(-0.062, -0.038, 0.585, 0.062, 0.038, 0.680)), KOPF, "hals"))
+  let b = []
+  for x in [-0.044, 0.044] { b.push(geom.lathe([[0, -0.074], [0.016, -0.074], [0.016, 0.053], [0.024, 0.054], [0.024, 0.067], [0.013, 0.076], [0, 0.076]], 6, 35).move(x, 0, g + 0.025)) }
+  t.push(teil(geom.merge(b), BLANK, "blattbolzen"))
+  return t
+}
+/// der Stern von oben: vier Arme im Kreuz
+fn _stern(k = 1.0) {
+  let u = []
+  for i in 0..4 { for p in [[0.150, 0.190], [0.108, 0.270], [0.108, 0.440], [0.080, 0.470], [-0.080, 0.470], [-0.108, 0.440], [-0.108, 0.270], [-0.150, 0.190]] {
+    let c = math.cos_deg(90.0 * i)
+    let s = math.sin_deg(90.0 * i)
+    u.push([(p[0] * c - p[1] * s) * k, (p[0] * s + p[1] * c) * k])
+  } }
+  return u
+}
+fn kopf(haube) {
+  let t = []
+  let s = M.ROTOR_SINN
+  t.push(teil(geom.lathe([[0, -0.640], [0.078, -0.640], [0.078, -0.200], [0.110, -0.150], [0.150, -0.090], [0, -0.090]], 18, 35), BLANK, "mast"))
+  // der Stern aus einem Stück, in seinen Armen die runden Gehäuse der Lager mit ihren Deckeln
+  t.push(teil(wz.platte([_stern()], -0.072, 0.144, 0.020), KOPF, "stern"))
+  t.push(teil(_rund(um_z([[0, 0.250], [0.082, 0.250], [0.092, 0.275], [0.092, 0.440], [0.104, 0.452], [0.104, 0.482], [0.080, 0.496], [0, 0.496]], 14, 35)), KOPF, "lagergehaeuse"))
+  t.push(teil(_rund(um_z([[0.049, 0.490], [0.074, 0.490], [0.066, 0.522], [0.049, 0.522]], 16, 40)), GUMMI, "lager"))
+  t.push(teil(geom.merge(_rund(geom.merge([um_z([[0, 0.478], [0.009, 0.478], [0.009, 0.494], [0, 0.494]], 5).move(0.091 * math.cos_deg(w), 0.091 * math.sin_deg(w), 0) for w in [0, 60, 120, 180, 240, 300]])), wz.kranz_y(6, 0.128, 0.071, 0.011, 0.012)), BLANK, "schrauben"))
+  // obenauf die flache Kappe
+  t.push(teil(geom.lathe([[0, 0.070], [0.105, 0.070], [0.105, 0.092], [0.178, 0.098], [0.190, 0.112], [0.170, 0.136], [0.100, 0.154], [0, 0.160]], 20, 40), haube, "kappe"))
+  // die Blatthebel vorn an den Hälsen, ihre Stangen hinab zur Taumelscheibe, die Mitnehmer
+  let hx = s * 0.158
+  let hz = 0.575
+  let fuss = [s * 0.150, -0.330, 0.190]
+  t.push(teil(_rund(geom.merge(kiste(math.min(s * 0.040, hx + s * 0.018), -0.018, hz - 0.026, math.max(s * 0.040, hx + s * 0.018), 0.018, hz + 0.022).bevel(0.005, 1), kiste(math.min(hx - s * 0.018, hx + s * 0.018), -0.018, 0.335, math.max(hx - s * 0.018, hx + s * 0.018), 0.018, hz - 0.010).bevel(0.005, 1))), KOPF, "blatthebel"))
+  t.push(teil(_rund(geom.merge(wz.rohr_durch(0.011, [[hx, -0.010, 0.350], fuss], 7), geom.sphere(0.020, 8, 5).move(hx, -0.028, 0.350), geom.sphere(0.021, 8, 5).move(fuss[0], fuss[1] - 0.021, fuss[2]))), BLANK, "steuerstangen"))
+  t += lw.taumelscheibe(-0.375, 0.082, 0.262, 4, KOPF, BLANK)
+  t.push(teil(geom.merge([geom.merge(wz.rohr_durch(0.011, [[0, -0.170, d * 0.095], [d * 0.060, -0.255, d * 0.205], [0, -0.335, d * 0.170]], 5), kiste(-0.026, -0.190, math.min(d * 0.066, d * 0.112), 0.026, -0.150, math.max(d * 0.066, d * 0.112)).bevel(0.005, 1)) for d in [1, -1]]).rotate_y(45), KOPF, "mitnehmer"))
+  return t
+}
+fn rotor1(haube) { return lw.teile([teil(_rund(t.m), t.mat, t.name) for t in blatt()] + kopf(haube), "rotor 1") }
+
+// ---- das Gebläse: die Achse x, links (+x) die runde Kappe, das Getriebe liegt bei -x
+let WINKEL = [0, 33, 72, 107, 144, 180, 213, 252, 287, 324]
+fn _schaufel(r1) {
+  let q = fn(r, c, d, w) { let a = vec(math.sin_deg(w), 0, math.cos_deg(w)); let p = vec(0, r, 0); return [p + a * (c * 0.42), p - a * (c * 0.58), d, [math.cos_deg(w), 0, -math.sin_deg(w)]] }
+  return lw.fluegel([q(0.158, 0.060, 0.022, 36), q(0.220, 0.092, 0.015, 32), q(0.400, 0.098, 0.012, 22), q(r1, 0.092, 0.009, 14)], 5, 40)
+}
+/// ganz: die Winkel der Blätter, die noch ganz sind, kurz: [[Winkel, Halbmesser], ...] der gebrochenen
+fn heckrotor(ganz = WINKEL, kurz = []) {
+  let R = M.HECKROTOR_R
+  let bl = [_schaufel(R).rotate_x(w) for w in ganz] + [_schaufel(k[1]).rotate_x(k[0]) for k in kurz]
+  let t = [teil(geom.merge(bl), BLATT, "blatt")]
+  t.push(teil(um_x([[0, -0.076], [0.055, -0.076], [0.055, -0.030], [0.168, -0.030], [0.172, 0.022], [0.150, 0.046], [0.095, 0.064], [0, 0.070]], 28, 35), KOPF, "nabe"))
+  t.push(teil(geom.merge(wz.kranz_x(10, 0.120, 0.052, 0.009, 0.010), geom.merge([um_x([[0, -0.020], [0.021, -0.020], [0.021, 0.018], [0, 0.018]], 8).move(0, 0.171 * math.cos_deg(w), 0.171 * math.sin_deg(w)) for w in WINKEL])), BLANK, "schrauben"))
+  return lw.teile(t, "heckrotor")
+}

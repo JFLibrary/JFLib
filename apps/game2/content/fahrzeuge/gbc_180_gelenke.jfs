@@ -1,0 +1,75 @@
+// (Munster) Was sich am GBC 180 an Gelenken bewegt (gbc_180_masse.jfs, GELENKE): zwei Türen (unten Blech, oben ein Rahmen mit Plane und Fenster),
+// Heckklappe, zwei Bordwände, das Verdeck in drei Stücken.  Jedes im Bezug seines Gelenks, geschlossen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("gbc_180_masse.jfs")
+let K = import("gbc_180_kabine.jfs")
+let P = import("gbc_180_pritsche.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let rohr = K.rohr
+let flanke = W.flanke
+let runde = K.runde
+
+let OBEN = 2.530              // die Oberkante der Tür, unter dem Saum des Verdecks
+/// das Fenster im oberen Rahmen: Umriss [[z, y], ...]
+fn fensterumriss(e = 0.0) { return [[1.180 + e, 2.030 + e], [1.978 - e, 2.030 + e], [1.930 - e, 2.450 - e], [1.180 + e, 2.450 - e]] }
+fn rahmenumriss(e = 0.0) { return [[1.104 + e, K.GUERTEL + 0.012 + e], [2.052 - e, K.GUERTEL + 0.012 + e], [2.000 - e, OBEN - e], [1.104 + e, OBEN - e]] }
+
+/// die linke Tür im Bezug der Wanne; scheibe = false: ohne die Fensterfolie
+fn tuer(scheibe = true, oben = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let B = K.B
+  let y1 = K.GUERTEL + 0.004
+  let u = [[K.TUER[0] + 0.005, K.TUER[2] + 0.005], [K.TUER[1] - 0.005, K.TUER[2] + 0.005], [K.TUER[1] - 0.005, y1], [K.TUER[0] + 0.005, y1]]
+  // das Blech: die Haut, innen die Verkleidung, oben die Kante; vier Prägungen
+  add(geom.merge(flanke([u], B - 0.022, 0.022, 0.003), kiste(B - 0.034, y1 - 0.030, K.TUER[0] + 0.006, B + 0.004, y1 + 0.004, K.TUER[1] - 0.006).bevel(0.004, 1)), K.TARN, "blatt")
+  add(flanke([runde(K.TUER[0] + 0.030, K.TUER[2] + 0.030, K.TUER[1] - 0.030, y1 - 0.036, 0.02)], B - 0.032, 0.0105, 0.0), K.INNEN, "innen")
+  add(geom.merge([flanke([runde(a[0], a[1], a[2], a[3], 0.03, 3), runde(a[0] + 0.014, a[1] + 0.014, a[2] - 0.014, a[3] - 0.014, 0.022, 3)], B - 0.002, 0.006, 0.002) for a in [[1.150, 1.300, 1.990, 1.560], [1.150, 1.600, 1.990, 1.890]]]), K.TARN, "sicken")
+  if oben {
+    // der Rahmen aus Rohr mit Plane bespannt, das Fenster aus Folie; er steckt mit zwei Zapfen im Blech
+    let e = fn(p, x) { return [[x, q[1], q[0]] for q in p] }
+    let r = rahmenumriss(0.012)
+    add(geom.merge(wz.rohr_durch(0.0105, e(r + [r[0]], B - 0.018), 7), geom.merge([geom.cylinder(0.008, 0.120, 7).move(B - 0.018, K.GUERTEL - 0.080, z) for z in [1.200, 1.950]])), K.GRUEN, "rahmen")
+    add(geom.merge(flanke([rahmenumriss(), fensterumriss()], B - 0.0070, 0.006, 0.0), flanke([fensterumriss(-0.026), fensterumriss(0.004)], B - 0.0015, 0.0040, 0.0015), kiste(B - 0.0070, K.GUERTEL - 0.022, 1.110, B + 0.0050, K.GUERTEL + 0.036, 2.046).bevel(0.002, 1)), K.PLANE, "plane")
+    if scheibe { add(flanke([fensterumriss(-0.012)], B - 0.0050, 0.003, 0.0), K.GLAS, "scheibe") }
+    add(geom.merge([um_x([[0, 0.0], [0.010, 0.0], [0.008, 0.005], [0, 0.0055]], 7, 40).move(B + 0.004, K.GUERTEL + 0.006, z) for z in [1.180, 1.430, 1.680, 1.930]]), K.STAHL, "knoepfe")
+  }
+  // innen: Tasche, Zuggriff; außen: der Klinkengriff in seiner Mulde
+  add(geom.merge(kiste(B - 0.088, 1.360, 1.260, B - 0.031, 1.540, 1.820).bevel(0.010, 1), rohr(0.009, [[B - 0.030, 1.700, 1.500], [B - 0.076, 1.700, 1.500], [B - 0.076, 1.700, 1.720], [B - 0.030, 1.700, 1.720]], 0.02, 6)), K.SCHWARZ, "tasche")
+  add(geom.merge(flanke([runde(1.130, 1.800, 1.300, 1.880, 0.014)], B - 0.004, 0.010, 0.003), rohr(0.0085, [[B + 0.002, 1.842, 1.150], [B + 0.032, 1.842, 1.158], [B + 0.032, 1.842, 1.260], [B + 0.002, 1.842, 1.274]], 0.015, 6), um_x([[0, B + 0.004], [0.009, B + 0.004], [0.008, B + 0.013], [0, B + 0.014]], 8, 40).move(0, 1.815, 1.280)), K.SCHWARZ, "griff")
+  let o = M.GELENKE[0].ort
+  let s = []
+  for y in K.TUERBAND { s.push(geom.cylinder(0.0130, 0.080, 10).move(o[0], y - 0.040, o[2])); s.push(kiste(B - 0.004, y - 0.034, o[2] - 0.150, B + 0.012, y + 0.034, o[2] - 0.004).bevel(0.004, 1)); for z in [-0.120, -0.060] { s.push(um_x([[0, B + 0.010], [0.009, B + 0.010], [0.0075, B + 0.0170], [0, B + 0.0175]], 7, 40).move(0, y, o[2] + z)) } }
+  add(geom.merge(s), K.GRUEN, "scharnier")
+  return t
+}
+
+/// eine Tür mit ihrer Nummer, s = 1 links, -1 rechts, im Bezug der Wanne
+fn tuer_mit(s, scheibe = true, oben = true) {
+  let t = [teil(K.links(p.m, s), p.mat, p.name) for p in tuer(scheibe, oben)]
+  t.push(teil(K.nummer(0.150).rotate_y(s * 90).move(s * (K.B - 0.0008), 1.430, 1.570), K.WEISS, "nummer"))
+  return t
+}
+
+/// die Teile eines Gelenks
+fn gelenk(name) {
+  let t = []
+  let ab = fn(o, l) { return [teil(p.m.move(-o[0], -o[1], -o[2]), p.mat, p.name) for p in l] }
+  if name == "tuer l" { t = ab(M.GELENKE[0].ort, tuer_mit(1)) }
+  if name == "tuer r" { t = ab(M.GELENKE[1].ort, tuer_mit(-1)) }
+  if name == "heckklappe" { t = P.heckklappe() }
+  if name == "bordwand l" { t = P.seitenwand(1) }
+  if name == "bordwand r" { t = P.seitenwand(-1) }
+  if name == "plane" { t = P.verdeck(0) }
+  if name == "plane 2" { t = P.verdeck(1) }
+  if name == "plane 3" { t = P.verdeck(2) }
+  assert(len(t) > 0, "kein Gelenk ${name}")
+  return [teil(p.m, p.mat, "gelenk ${name} ${p.name}") for p in t]
+}

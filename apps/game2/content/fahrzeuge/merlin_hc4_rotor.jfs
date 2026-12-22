@@ -1,0 +1,107 @@
+// (Munster) Die Rotoren des Merlin: der Hauptrotor (rotor 1) mit fünf Blättern, deren Spitzen wie ein Paddel verbreitert und nach hinten gezogen sind, an einer
+// Nabe mit Elastomerlagern; der Heckrotor mit vier Blättern.  Der Bezug: die Mitte der Nabe, die Drehachse y (beim Heckrotor x), ein Blatt nach +z (beim
+// Heckrotor nach +y).
+
+let M = import("merlin_hc4_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let mi = import("mi_werk.jfs")
+let fo = import("merlin_hc4_form.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let KOPF = "uh_tiger_kopf"
+let BLANK = "uh_tiger_blank"
+let GUMMI = "uh_tiger_gummi"
+let BLATT = "uh_tiger_blatt"
+let MK = {kopf: KOPF, blank: BLANK, gummi: GUMMI}
+
+/// die Werte eines Blatts (luft_werkzeug.blatt) und des Kopfs (mi_werk.rotorhals, rotornabe)
+fn werte() { return {R: M.ROTOR_R, wurzel: 2.150, tiefe: 0.660, dicke: 0.115, sinn: M.ROTOR_SINN, anstell: 8, schraenkung: 8, durchhang: 0.300, pfeil_ab: 7.900, pfeil: 0.0} }
+let GRIFF = 1.180
+let KOPFWERTE = {r: 0.420, griff: GRIFF, sinn: M.ROTOR_SINN, horn: -0.400, taumel: 0.370, weich: true, h: 0.115, mast: 0.130, unten: -0.700}
+
+// die Spitze: Radius, Nase, Hinterkante (von der Drehachse aus nach vorn), Dicke; bis dahin ist das Blatt überall gleich tief
+let PADDEL = [[7.900, 0.165, -0.495, 0.076], [8.060, 0.180, -0.498, 0.074], [8.170, 0.330, -0.515, 0.070], [8.300, 0.372, -0.532, 0.066], [8.560, 0.340, -0.560, 0.058], [8.800, 0.215, -0.590, 0.050], [9.000, 0.020, -0.625, 0.040], [9.160, -0.215, -0.660, 0.030], [9.260, -0.440, -0.690, 0.020], [M.ROTOR_R, -0.580, -0.705, 0.010]]
+/// ein Schnitt der Spitze, zu: so viel dicker
+fn _paddel(p, zu = 0.0) {
+  let o = werte()
+  let f = (p[0] - o.wurzel) / (o.R - o.wurzel)
+  let w = o.anstell - o.schraenkung * f
+  let hin = fn(x) { return [o.sinn * x * math.cos_deg(w), x * math.sin_deg(w) - o.durchhang * f * f, p[0]] }
+  return [hin(p[1] + zu), hin(p[2] - zu), p[3] + 2 * zu, [-o.sinn * math.sin_deg(w), math.cos_deg(w), 0]]
+}
+/// nur das Paddel der Spitze ab r = 7,90 (für die Wracks)
+fn spitze() { return lw.fluegel([_paddel(p) for p in PADDEL], 7) }
+fn blatt() {
+  let o = werte()
+  let t = []
+  let innen = lw.blattschnitte(o, o.wurzel, 7.900, 5)
+  t.push(teil(lw.fluegel([innen[k] for k in 0..5] + [_paddel(p) for p in PADDEL], 7), BLATT, "blatt"))
+  t.push(teil(lw.nasenleiste([lw.blattschnitt(o, r) for r in [4.300, 6.100]] + [_paddel(PADDEL[k]) for k in 0..8], 0.09, 0.0025, 4), "uh_tiger_nase", "blattnase"))
+  t.push(teil(lw.fluegel([lw.blattschnitt(o, 7.420, 0.0035), lw.blattschnitt(o, 7.660, 0.0035)], 7), "uh_tiger_gelb", "blattband"))
+  let k = []
+  for r in [5.300, 6.250] {
+    let a = lw.blattschnitt(o, r)
+    let b = lw.blattschnitt(o, r + 0.520)
+    let v = (vec(a[1]) - vec(a[0])).normalized()
+    k.push(lw.fluegel([[vec(a[1]) - v * 0.02, vec(a[1]) + v * 0.055, 0.006, a[3]], [vec(b[1]) - v * 0.02, vec(b[1]) + v * 0.055, 0.006, b[3]]], 3))
+  }
+  t.push(teil(geom.merge(k), "uh_tiger_nase", "blattklappen"))
+  t.push(lw.blattwurzel(o, GRIFF + 0.060, 0.092, 0.047, BLATT))
+  return t
+}
+fn hals() { return mi.rotorhals(KOPFWERTE, MK) }
+/// der Kopf ohne Blätter und Hälse: die Nabe mit einer flachen Kappe
+fn kopf(haube) {
+  let t = mi.rotornabe(KOPFWERTE, MK)
+  // zwei Sternplatten, zwischen denen die Lager sitzen; die Kappe obenauf
+  let u = []
+  for k in 0..5 { for p in [[0.200, 0.300], [0.165, 0.540], [-0.165, 0.540], [-0.200, 0.300]] { let c = math.cos_deg(72.0 * k); let s = math.sin_deg(72.0 * k); u.push([p[0] * c - p[1] * s, p[0] * s + p[1] * c]) } }
+  let platte = wz.platte([u], 0.0, 0.040, 0.007)
+  t.push(teil(geom.merge(platte.move(0, 0.072, 0), platte.move(0, -0.112, 0)), KOPF, "stern"))
+  t.push(teil(geom.merge([wz.schraube(0.016, 0.016).move(x, 0.112, 0.470).rotate_y(72.0 * k) for x in [-0.100, 0.100] for k in 0..5]), BLANK, "sternschrauben"))
+  if haube != "" { t.push(teil(geom.lathe([[0, 0.110], [0.235, 0.110], [0.262, 0.140], [0.240, 0.178], [0.150, 0.204], [0, 0.214]], 24, 40), haube, "kappe")) }
+  return t
+}
+fn rotor1(haube) { return lw.teile(mi.fuenf(blatt() + hals()) + kopf(haube), "rotor 1") }
+
+// ---- der Heckrotor: die Achse x, die Finne liegt bei -x
+/// ein Blatt nach +y -> Teile; r1 > 0: dort abgebrochen; baender: die Farben an der Spitze ["rot", "weiss", ...] von außen
+fn heckblatt(baender, r1 = 0.0) {
+  let R = r1 > 0 ? r1 : M.HECKROTOR_R
+  let s = fn(r, c, d, w, zu = 0.0) {
+    let a = [math.sin_deg(-w), 0, math.cos_deg(w)]
+    let p = vec(0, r, 0)
+    return [p + vec(a) * (c * 0.30 + zu), p - vec(a) * (c * 0.70 + zu), d + 2 * zu, [math.cos_deg(w), 0, math.sin_deg(w)]]
+  }
+  let l = [s(0.330, 0.160, 0.056, 14), s(0.460, 0.280, 0.042, 13), s(0.580, 0.340, 0.040, 12), s(1.200, 0.340, 0.034, 8)]
+  if r1 == 0 { l += [s(R - 0.130, 0.340, 0.028, 5), s(R - 0.040, 0.290, 0.019, 4), s(R, 0.200, 0.009, 4)] } else { l.push(s(R, 0.330, 0.030, 6)) }
+  let t = [teil(lw.fluegel(l, 6), BLATT, "blatt"), teil(lw.nasenleiste([l[2], l[3], s(1.360, 0.340, 0.0326, 7.28)], 0.10, 0.0025, 4), "uh_tiger_nase", "blattnase")]
+  if r1 == 0 {
+    for i in 0..len(baender) {
+      // (zwischen r = 1,20 und R - 0,13 ändern sich Dicke und Anstellung gleichmäßig)
+      let a = R - 0.140 - 0.125 * i
+      let br = fn(r) { let f = (r - 1.200) / (R - 0.130 - 1.200); return s(r, 0.340, 0.034 - 0.006 * f, 8 - 3 * f, 0.0024) }
+      t.push(teil(lw.fluegel([br(a), br(a - 0.125)], 6), baender[i] == "rot" ? "panzer_rot" : "uh_tiger_weiss", "blattband ${i}"))
+    }
+  }
+  return t
+}
+fn heckkopf() {
+  let t = []
+  let rund = fn(m) { return geom.merge([m.rotate_x(90.0 * k) for k in 0..4]) }
+  // die Nabe, ihre Welle zum Winkelgetriebe (-x)
+  t.push(teil(um_x([[0, 0.105], [0.085, 0.105], [0.120, 0.078], [0.120, -0.078], [0.090, -0.105], [0.060, -0.115], [0.060, -0.290], [0, -0.290]], 24, 35), KOPF, "nabe"))
+  t.push(teil(rund(geom.merge(kiste(-0.054, 0.080, -0.068, -0.034, 0.430, 0.068).bevel(0.005, 1), kiste(0.034, 0.080, -0.068, 0.054, 0.430, 0.068).bevel(0.005, 1), um_x([[0, -0.044], [0.046, -0.044], [0.046, 0.044], [0, 0.044]], 12).move(0, 0.205, 0))), KOPF, "arme"))
+  let bo = um_x([[0, -0.066], [0.017, -0.066], [0.017, 0.066], [0, 0.066]], 8)
+  t.push(teil(rund(geom.merge(bo.move(0, 0.375, 0.030), bo.move(0, 0.375, -0.030), wz.rohr_durch(0.011, [[0.038, 0.310, 0.062], [0.090, 0.310, 0.120], [0.195, 0.155, 0.090]], 6))), BLANK, "bolzen"))
+  t.push(teil(geom.merge(um_x([[0, 0.250], [0.034, 0.250], [0.054, 0.228], [0.054, 0.178], [0.034, 0.156], [0.034, 0.090], [0, 0.090]], 16, 35), rund(kiste(0.184, 0.0, 0.056, 0.214, 0.178, 0.118).bevel(0.006, 1))), KOPF, "spinne"))
+  return t
+}
+fn heckrotor(baender) {
+  let l = heckkopf()
+  for t in heckblatt(baender) { l.push(teil(geom.merge([t.m.rotate_x(90.0 * k) for k in 0..4]), t.mat, t.name)) }
+  return lw.teile(l, "heckrotor")
+}

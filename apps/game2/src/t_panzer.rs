@@ -26,7 +26,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use game2_core::bauart::{Antrieb, Art, Bauart, Teil};
+use game2_core::bauart::{Antrieb, Art, Bauart, Nutzen, Teil};
 use game2_core::gefecht::Was;
 use game2_core::panzer::{self, kettenweg, Panzer, Platz, ACHSEN};
 use game2_core::spiel::{Eingabe, Modus, Spiel, DT};
@@ -106,6 +106,9 @@ pub fn run(c: &mut Ctx) {
         for b in bau.iter().filter(|b| b.antrieb != Antrieb::Luft && b.gezogen.is_none()) {
             steht(c, b.art)?;
             fahren(c, b.art)?;
+            if b.gelenke.iter().any(|g| g.nutzen == Nutzen::Sporn) {
+                sporn(c, b.art)?;
+            }
             if b.antrieb == Antrieb::Kette {
                 wenden(c, b.art)?;
             } else {
@@ -224,6 +227,34 @@ fn lenken(c: &mut Ctx, art: Art) -> Result<(), String> {
     }
     c.check(schief < 16.0, || format!("{n}: in der schnellen Kurve neigt es sich {schief:.0} Grad"));
     c.note(&format!("{n}: Wendekreis {kreis:.1} m (von Bordstein zu Bordstein {bordstein:.1} m), {schief:.1} Grad Neigung in der schnellen Kurve"));
+    Ok(())
+}
+
+/// a gun's spade: up without a crew, on the ground when the manned vehicle has stood for a while, up again on the way
+fn sporn(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let n = art.name();
+    // (the share of its way each of its joints has gone, the least and the most)
+    let weg = |s: &Spiel| {
+        let g = p(s);
+        g.bau.gelenke.iter().zip(&g.gelenke).filter(|(g, _)| g.nutzen == Nutzen::Sporn)
+            .map(|(g, w)| (w - g.ruhe) / (g.bis - g.ruhe)).fold((f64::MAX, f64::MIN), |a, x| (a.0.min(x), a.1.max(x)))
+    };
+    let mut s = ebene()?;
+    let o = (Vec3::new(X, 0.0, 0.0), 0.0);
+    s.panzer_dazu(art, o, o);
+    lauf(&mut s, 60 * 10, &Eingabe::default());
+    let leer = s.gefecht.as_ref().map(|g| {
+        let v = &g.panzer[0];
+        v.bau.gelenke.iter().zip(&v.gelenke).filter(|(g, _)| g.nutzen == Nutzen::Sporn).all(|(g, w)| *w == g.ruhe)
+    });
+    c.check(leer == Some(true), || format!("{n}: ohne Besatzung steht der Sporn nicht oben"));
+    s.benutzen("panzer:0");
+    lauf(&mut s, 60 * 8, &Eingabe::default());
+    let unten = weg(&s);
+    c.check(unten == (1.0, 1.0), || format!("{n}: im Stand ist der Sporn nicht am Boden: {unten:?}"));
+    lauf(&mut s, 60 * 8, &Eingabe { vor: 1.0, ..Eingabe::default() });
+    let oben = weg(&s);
+    c.check(oben == (0.0, 0.0), || format!("{n}: in der Fahrt hängt der Sporn herunter: {oben:?}"));
     Ok(())
 }
 

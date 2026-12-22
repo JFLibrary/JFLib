@@ -47,7 +47,7 @@ let GELENKE = [
 - `von`, `bis`: die Anschläge; `ruhe`: so fährt das Fahrzeug; `tempo`: Grad oder Meter je Sekunde.
 - `nutzen`: wer es bewegt. `tuer`, `rampe`, `plane`, `bordwand`, `haube`, `luke`: auf und zu mit einer Taste; `arm`: der Arbeitsplatz, Gelenk für Gelenk in der
   Reihenfolge der Liste (Schild, Bagger, Kran, Stütze, Winde, Brücke); `werfer`: klappt aus, wenn Lenkflugkörper gewählt sind; `radar`: von selbst;
-  `fahrwerk`: ein beim Fliegen; `rohrstuetze`: weg vor dem Richten; `legen`: eine Brücke fährt von selbst aus und ein (unten, `BRUECKE`); `spreizen`, `senken`, `stuetzrad`: ein Anhänger (unten).
+  `fahrwerk`: ein beim Fliegen; `rohrstuetze`: weg vor dem Richten; `sporn`: am Boden, solange das bemannte Fahrzeug steht, oben, sobald es fährt; `legen`: eine Brücke fährt von selbst aus und ein (unten, `BRUECKE`); `spreizen`, `senken`, `stuetzrad`: ein Anhänger (unten).
 - Namen: klein, ohne Umlaute, mit Leerzeichen erlaubt. Kolben und Gestänge, die zwei Teile verbinden, gehören als kurze Stücke zu einem davon (das Spiel
   streckt nichts); ihre Enden liegen so in Buchsen, dass es bei jeder Stellung gut aussieht.
 
@@ -323,4 +323,4 @@ er mit A D.
 Eine Brücke (`nutzen: "legen"`) besteht aus ihren Stücken, die am Gelenk `BRUECKE.gelenk` hängen (zwei Hälften), und aus dem, was sie trägt. Die Taste V fährt ein
 Gelenk nach dem anderen von `ruhe` nach `bis`: zuerst die Stücke (die vordere Hälfte schiebt sich vor, die hintere senkt sich in ihre Linie), dann die übrigen in der
 Reihenfolge der Liste (der Schlitten fährt hinaus, **als letztes** senkt ein Gelenk die Brücke, bis ein Ende aufliegt). Dann liegt sie: das Spiel legt beide Enden auf
-den Boden, die Stücke bleiben dort, der Träger fährt allein heim. Aufgenommen wird sie von jedem der beiden Enden aus; darum sieht sie von beiden gleich aus.
+den Boden, die Stücke bleiben dort, der Träger fährt allein heim: ein Gelenk nach dem anderen, umgekehrt wie hinaus (eine Stütze, an der nichts hängt, sofort). Aufgenommen wird sie von jedem der beiden Enden aus; darum sieht sie von beiden gleich aus.

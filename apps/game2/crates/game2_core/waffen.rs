@@ -277,6 +277,27 @@ pub const STARSTREAK: Waffe = Waffe { name: "Starstreak", kaliber: 130.0, durchs
 /// the French 25 mm gun, faster than the American one
 pub const M811: Waffe = Waffe { tempo: 6.7, magazin: 75, vorrat: 450, ..M242 };
 
+/// the American machine gun of the same calibre
+pub const M240B: Waffe = Waffe { name: "M240B", v0: 853.0, tempo: 10.8, magazin: 200, ..MG5 };
+
+/// the M-SHORAD's gun: slow, small rounds that burst near what flies
+pub const XM914: Waffe = Waffe { name: "30-mm-Kanone", kaliber: 30.0, durchschlag: 45.0, abfall: 0.0, v0: 805.0, tempo: 3.4, magazin: 115, nachladen: 12.0, vorrat: 460, streut: 0.0016, wirkung: 0.14, spreng: 2.4, ladung: 0.06, rohre: 1, ..KDA_35 };
+
+/// its four small missiles
+pub const STINGER_4: Waffe = Waffe { magazin: 4, nachladen: 30.0, vorrat: 8, kegel: 0.96, naehe: 2.5, ..STINGER };
+
+/// the CAESAR's: loaded by hand from the boxes behind the cab, its spade takes most of the kick
+pub const CAESAR_155: Waffe = Waffe { nachladen: 10.0, vorrat: 18, rueckstoss: 12_000.0, ..PZH_155 };
+
+/// the Serval's two missiles, four more inside
+pub const MISTRAL_2: Waffe = Waffe { name: "Mistral", kaliber: 90.0, durchschlag: 30.0, v0: 860.0, magazin: 2, nachladen: 25.0, vorrat: 6, wirkung: 1.2, spreng: 6.0, ladung: 3.0, reichweite: 6_000.0, kegel: 0.96, naehe: 3.0, ..STINGER };
+
+/// the Bohdana's: an arm brings the shells, five to six rounds a minute
+pub const BOHDANA_155: Waffe = Waffe { nachladen: 11.0, vorrat: 20, ..CAESAR_155 };
+
+/// the older one of that calibre
+pub const PKM: Waffe = Waffe { name: "PKM", v0: 825.0, tempo: 10.8, magazin: 100, ..MG5 };
+
 // ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
 // A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
 

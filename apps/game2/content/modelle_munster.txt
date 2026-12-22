@@ -369,6 +369,48 @@ stormer_hvm_wrack2 fahrzeuge/stormer_hvm.jfs teile=1 zustand=ausgebrannt
 vbci fahrzeuge/vbci.jfs teile=1
 vbci_wrack1 fahrzeuge/vbci.jfs teile=1 zustand=beschaedigt
 vbci_wrack2 fahrzeuge/vbci.jfs teile=1 zustand=ausgebrannt
+brem_1 fahrzeuge/brem_1.jfs teile=1
+brem_1_wrack1 fahrzeuge/brem_1.jfs teile=1 zustand=beschaedigt
+brem_1_wrack2 fahrzeuge/brem_1.jfs teile=1 zustand=ausgebrannt
+imr_2 fahrzeuge/imr_2.jfs teile=1
+imr_2_wrack1 fahrzeuge/imr_2.jfs teile=1 zustand=beschaedigt
+imr_2_wrack2 fahrzeuge/imr_2.jfs teile=1 zustand=ausgebrannt
+fmtv_m1083 fahrzeuge/fmtv_m1083.jfs teile=1
+fmtv_m1083_wrack1 fahrzeuge/fmtv_m1083.jfs teile=1 zustand=beschaedigt
+fmtv_m1083_wrack2 fahrzeuge/fmtv_m1083.jfs teile=1 zustand=ausgebrannt
+m_shorad fahrzeuge/m_shorad.jfs teile=1
+m_shorad_wrack1 fahrzeuge/m_shorad.jfs teile=1 zustand=beschaedigt
+m_shorad_wrack2 fahrzeuge/m_shorad.jfs teile=1 zustand=ausgebrannt
+vbl fahrzeuge/vbl.jfs teile=1
+vbl_wrack1 fahrzeuge/vbl.jfs teile=1 zustand=beschaedigt
+vbl_wrack2 fahrzeuge/vbl.jfs teile=1 zustand=ausgebrannt
+caesar fahrzeuge/caesar.jfs teile=1
+caesar_wrack1 fahrzeuge/caesar.jfs teile=1 zustand=beschaedigt
+caesar_wrack2 fahrzeuge/caesar.jfs teile=1 zustand=ausgebrannt
+ebg fahrzeuge/ebg.jfs teile=1
+ebg_wrack1 fahrzeuge/ebg.jfs teile=1 zustand=beschaedigt
+ebg_wrack2 fahrzeuge/ebg.jfs teile=1 zustand=ausgebrannt
+serval_mistral fahrzeuge/serval_mistral.jfs teile=1
+serval_mistral_wrack1 fahrzeuge/serval_mistral.jfs teile=1 zustand=beschaedigt
+serval_mistral_wrack2 fahrzeuge/serval_mistral.jfs teile=1 zustand=ausgebrannt
+2s22_bohdana fahrzeuge/2s22_bohdana.jfs teile=1
+2s22_bohdana_wrack1 fahrzeuge/2s22_bohdana.jfs teile=1 zustand=beschaedigt
+2s22_bohdana_wrack2 fahrzeuge/2s22_bohdana.jfs teile=1 zustand=ausgebrannt
+kosak_2 fahrzeuge/kosak_2.jfs teile=1
+kosak_2_wrack1 fahrzeuge/kosak_2.jfs teile=1 zustand=beschaedigt
+kosak_2_wrack2 fahrzeuge/kosak_2.jfs teile=1 zustand=ausgebrannt
+gbc_180 fahrzeuge/gbc_180.jfs teile=1
+gbc_180_wrack1 fahrzeuge/gbc_180.jfs teile=1 zustand=beschaedigt
+gbc_180_wrack2 fahrzeuge/gbc_180.jfs teile=1 zustand=ausgebrannt
+sprat fahrzeuge/sprat.jfs teile=1
+sprat_wrack1 fahrzeuge/sprat.jfs teile=1 zustand=beschaedigt
+sprat_wrack2 fahrzeuge/sprat.jfs teile=1 zustand=ausgebrannt
+kraz_6322 fahrzeuge/kraz_6322.jfs teile=1
+kraz_6322_wrack1 fahrzeuge/kraz_6322.jfs teile=1 zustand=beschaedigt
+kraz_6322_wrack2 fahrzeuge/kraz_6322.jfs teile=1 zustand=ausgebrannt
+mtu_20 fahrzeuge/mtu_20.jfs teile=1
+mtu_20_wrack1 fahrzeuge/mtu_20.jfs teile=1 zustand=beschaedigt
+mtu_20_wrack2 fahrzeuge/mtu_20.jfs teile=1 zustand=ausgebrannt
 e3a fahrzeuge/e3a.jfs teile=1
 e3a_wrack1 fahrzeuge/e3a.jfs teile=1 zustand=beschaedigt
 e3a_wrack2 fahrzeuge/e3a.jfs teile=1 zustand=ausgebrannt

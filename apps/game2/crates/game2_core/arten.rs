@@ -504,7 +504,8 @@ const KA_52: Werte = Werte {
     mg_vorrat: 0,
 };
 
-/// whether a masse file is a helicopter's (a const look for its key)
+/// whether a masse file is a helicopter's (a const look for its key; it stands near the top, and the look ends there: read to their ends, some
+/// seventy files were more than a const may take)
 const fn luft(t: &str) -> bool {
     let (t, k) = (t.as_bytes(), b"let ANTRIEB = \"luft\"");
     let mut i = 0;
@@ -515,6 +516,9 @@ const fn luft(t: &str) -> bool {
         }
         if j == k.len() {
             return true;
+        }
+        if j > 11 {
+            return false;
         }
         i += 1;
     }
@@ -833,6 +837,48 @@ const STORMER_HVM: Werte = Werte { masse: 13_500.0, vor: 22.0, zurueck: 6.0, anz
 /// the French infantry fighting vehicle: eight wheels, one man in its turret
 const VBCI: Werte = Werte { masse: 28_000.0, vor: 27.8, anzug: 3.0, kraft: 19.0, turm_tempo: 50.0 * GRAD, rohr_tempo: 40.0 * GRAD, rohr: [-7.0 * GRAD, 45.0 * GRAD], stabil: Stabil::Ganz, zoom: [2.5, 5.0, 10.0], zoom_tempo: [0.40, 0.18, 0.07], rechner: true, waffen: &[M811], mg_tempo: 14.0, gurt: 200, mg_vorrat: 1000, ..BOXER };
 
+/// (the model list) the older recovery vehicle, on the T-72's hull: a crane on its left, a blade that props it
+const BREM_1: Werte = Werte { masse: 41_000.0, vor: 16.7, zurueck: 1.6, anzug: 2.3, kraft: 13.0, wenden: 0.64, waffen: &[PKP], ..BUEFFEL };
+
+/// the older engineers' vehicle, on the T-72's hull: a blade in two wings, an arm with a grab beside its operator's cabin
+const IMR_2: Werte = Werte { masse: 44_300.0, vor: 15.3, zurueck: 1.6, anzug: 2.1, kraft: 13.0, wenden: 0.60, waffen: &[PKP], ..DIENST };
+
+/// the American lorry: three axles, all driven, a canvas over its bed
+const FMTV_M1083: Werte = Werte { masse: 13_000.0, vor: 26.0, anzug: 2.7, kraft: 15.0, waffen: &[M240B], ..LKW_HX };
+
+/// eight wheels, four radars, an unmanned turret with a light gun and four small missiles (the two big ones on its rail are only to look at)
+const M_SHORAD: Werte = Werte { masse: 20_500.0, vor: 26.9, zurueck: 6.0, anzug: 2.9, kraft: 17.0, turm_tempo: 57.0 * GRAD, rohr_tempo: 50.0 * GRAD, rohr: [-20.0 * GRAD, 60.0 * GRAD], waffen: &[XM914, STINGER_4], ..SKYRANGER_35 };
+
+/// the small French scout car: low, light, quick
+const VBL: Werte = Werte { masse: 3_600.0, vor: 26.4, anzug: 3.6, kraft: 21.0, drehzahl: [750.0, 4000.0], waffen: &[M2_127], ..HMMWV };
+
+/// a howitzer on a lorry's bed: it only swings a little to each side, the lorry turns for the rest, its spade goes down when it stands
+const CAESAR: Werte = Werte { masse: 17_700.0, vor: 25.0, zurueck: 5.0, anzug: 2.5, kraft: 14.0, drehzahl: [600.0, 2300.0], schwenk: 17.0 * GRAD, turm_tempo: 8.0 * GRAD, rohr_tempo: 8.0 * GRAD, rohr: [0.0, 66.0 * GRAD], waffen: &[CAESAR_155], gurt: 0, mg_vorrat: 0, ..PZH_2000 };
+
+/// the French engineers' vehicle on the AMX-30's hull: a wide blade, an arm with a bucket on its right
+const EBG: Werte = Werte { masse: 38_000.0, vor: 18.0, zurueck: 6.0, anzug: 2.4, kraft: 14.0, wenden: 0.66, waffen: &[MAG_58], ..DIENST };
+
+/// a French armoured car: on its roof two missiles that look for what flies, a heavy machine gun beside them
+const SERVAL_MISTRAL: Werte = Werte { masse: 16_000.0, vor: 27.8, anzug: 3.0, kraft: 17.0, drehzahl: [650.0, 2500.0], turm_tempo: 70.0 * GRAD, rohr_tempo: 50.0 * GRAD, rohr: [-10.0 * GRAD, 70.0 * GRAD], waffen: &[M2_127, MISTRAL_2], ..HMMWV };
+
+/// a Ukrainian howitzer on an eight-wheeled lorry: thirty degrees to each side, for the rest the lorry turns
+const BOHDANA: Werte = Werte { masse: 28_000.0, vor: 22.2, zurueck: 4.5, schwenk: 30.0 * GRAD, rohr: [0.0, 65.0 * GRAD], waffen: &[BOHDANA_155], ..CAESAR };
+
+/// a Ukrainian armoured patrol car for ten, a heavy machine gun in its roof hatch
+const KOSAK_2: Werte = Werte { masse: 13_500.0, vor: 30.5, anzug: 2.8, kraft: 16.0, drehzahl: [650.0, 2500.0], rohr: [-15.0 * GRAD, 60.0 * GRAD], waffen: &[M2_127], ..HMMWV };
+
+/// the French lorry: three axles, a bonnet, canvas doors, a machine gun in a ring over the cab
+const GBC_180: Werte = Werte { masse: 11_000.0, vor: 24.4, zurueck: 2.8, anzug: 2.5, kraft: 14.0, waffen: &[MAG_58], ..LKW_HX };
+
+/// a French bridge layer on five axles with a bridge of 26 m
+const SPRAT: Werte = Werte { masse: 58_500.0, vor: 19.4, zurueck: 4.0, anzug: 1.9, kraft: 11.0, waffen: &[MAG_58], ..LKW_HX };
+
+/// the Ukrainian lorry: a long bonnet, three axles on big tyres, slower than the others
+const KRAZ_6322: Werte = Werte { masse: 17_000.0, vor: 22.2, zurueck: 2.8, anzug: 2.3, kraft: 14.0, waffen: &[PKM], ..LKW_HX };
+
+/// the T-55's hull with a bridge of 20 m whose ends lie folded on it; under the bridge its machine gun has little room
+const MTU_20: Werte = Werte { masse: 37_000.0, vor: 13.9, zurueck: 1.8, anzug: 2.0, kraft: 14.0, wenden: 0.60, rohr: [-5.0 * GRAD, 8.0 * GRAD], waffen: &[PKM], ..DIENST };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -934,6 +980,20 @@ arten! {
     TigrM "tigr_m" "Tigr-M" "In den Tigr steigen" 1 TIGR_M;
     StormerHvm "stormer_hvm" "Stormer HVM" "In den Stormer steigen" 0 STORMER_HVM;
     Vbci "vbci" "VBCI" "In den VBCI steigen" 0 VBCI;
+    Brem1 "brem_1" "BREM-1" "In die BREM-1 steigen" 0 BREM_1;
+    Imr2 "imr_2" "IMR-2" "In den IMR-2 steigen" 0 IMR_2;
+    FmtvM1083 "fmtv_m1083" "FMTV M1083" "In den FMTV steigen" 0 FMTV_M1083;
+    MShorad "m_shorad" "M-SHORAD" "In den M-SHORAD steigen" 0 M_SHORAD;
+    Vbl "vbl" "VBL" "In den VBL steigen" 0 VBL;
+    Caesar "caesar" "CAESAR" "In den CAESAR steigen" 0 CAESAR;
+    Ebg "ebg" "EBG" "In den EBG steigen" 0 EBG;
+    ServalMistral "serval_mistral" "Serval Mistral" "In den Serval steigen" 0 SERVAL_MISTRAL;
+    Bohdana "2s22_bohdana" "2S22 Bohdana" "In die Bohdana steigen" 0 BOHDANA;
+    Kosak2 "kosak_2" "Kosak-2" "In den Kosak-2 steigen" 0 KOSAK_2;
+    Gbc180 "gbc_180" "GBC 180" "In den GBC 180 steigen" 0 GBC_180;
+    Sprat "sprat" "SPRAT" "In den SPRAT steigen" 0 SPRAT;
+    Kraz6322 "kraz_6322" "KrAZ-6322" "In den KrAZ-6322 steigen" 0 KRAZ_6322;
+    Mtu20 "mtu_20" "MTU-20" "In den MTU-20 steigen" 0 MTU_20;
     E3A "e3a" "E-3A AWACS" "In die E-3A steigen" 0 E_3A;
 }
 
@@ -961,7 +1021,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "imr_2" | "ebg" | "sprat" | "mtu_20")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
@@ -977,7 +1037,7 @@ impl Art {
 
     /// who stops beside it gets ammunition; is mended
     pub fn bringt_munition(self) -> bool {
-        matches!(self.datei(), "lkw_man_hx" | "man_sv" | "kamaz_5350")
+        matches!(self.datei(), "lkw_man_hx" | "man_sv" | "kamaz_5350" | "fmtv_m1083" | "gbc_180" | "kraz_6322")
     }
 
     /// a gun or a missile on the ground: it has no engine, men or a lorry move it
@@ -986,7 +1046,7 @@ impl Art {
     }
 
     pub fn repariert(self) -> bool {
-        matches!(self.datei(), "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" | "leclerc_dng")
+        matches!(self.datei(), "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" | "leclerc_dng" | "brem_1")
     }
 
     /// a helicopter, a jet

@@ -1,0 +1,243 @@
+// (Munster) Was die Brücke des MTU-20 trägt und hinauslegt.  An der Wanne sitzen fest: zwei Schienen im Spalt zwischen den Fahrbahnen, zwei Portale über
+// dem Motordeck mit Rollen, auf denen die Mitte der Brücke liegt, vorn ein offener Rahmen aus Streben und der schräge Mast mit zwei Zahnstangen.
+// Beweglich sind (FAHRZEUG.md, "legen"):
+//   stuetzen       zwei Stempel links und rechts vom Mast; sie stützen das Fahrzeug, wenn die Brücke vor ihm hängt
+//   schlitten      ein Wagen aus zwei Backen und einem Joch, der auf den Schienen fährt; vorn steht er genau auf dem Mast und verlängert ihn
+//   senken         die Verlegezunge: ein Schuh, der im Schlitten und dann im Mast steckt (zwei Ritzelpaare klettern an den Zahnstangen), davor 6,3 m lang
+//                  zwei Holme; ihre vier Rollen laufen in den Schienen an den inneren Wänden der Brücke
+//
+// Quer gemessen (|x|): Zunge bis 0.320, ihre Ritzel bis 0.427, Backen und Mast 0.34 bis 0.454, Schienen 0.462 bis 0.540, die Brücke ab 0.478.  Zunge und
+// Schlitten sind höchstens 0.46 hoch: die Träger im Spalt der Brücke rollen über sie hinweg.  Das MG dreht sich unter den Schienen, darum stehen Portale
+// und Rahmen mehr als 1,3 m von ihm weg.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let F = import("t55_wanne.jfs")
+let M = import("mtu_20_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let beide = wz.beide
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let TARN = F.TARN
+let GRUEN = F.GRUEN
+let STAHL = F.STAHL
+let DUNKEL = F.DUNKEL
+let BLANK = "t90_schneide"
+let KOLBEN = F.CHROM
+let GELB = "t90_gelb_lack"
+let SCHLAUCH = F.SCHWARZ
+
+let ORT = {}
+for g in M.GELENKE { ORT[g.name] = g }
+let B = ORT["schlitten"].ort[1]             // die Unterkante der Brücke
+let ZH = ORT["schlitten"].ort[2]            // der Schlitten hinten ...
+let ZV = ZH + ORT["schlitten"].bis          // ... und vorn: der Kopf des Mastes
+let NEIG = math.atan2(ORT["senken"].achse[2], -ORT["senken"].achse[1]) * 180 / math.pi       // so schräg steht der Mast
+let PORTAL = [-1.420, -2.860]               // z der zwei Portale
+let YM = 0.300                              // der Fuß des Mastes; waagerecht abgeschnitten auf
+let FUSS = 0.265
+let ML = (B - YM) / math.cos_deg(NEIG)      // seine Länge
+
+/// aus dem Bezug des Mastes (y an ihm hinauf, der Ursprung an seinem Kopf) in den der Brücke
+fn schraeg(m) { return m.rotate_x(-NEIG) }
+/// ein Punkt der Mittellinie des Mastes auf der Höhe y, um v davor (quer zu ihr): [z, y]
+fn mastpunkt(y, v = 0.0) { let l = (B - y) / math.cos_deg(NEIG); return [ZV + l * math.sin_deg(NEIG) + v * math.cos_deg(NEIG), y + v * math.sin_deg(NEIG)] }
+
+/// eine Zahnstange: der Balken bei x0 bis x1 von y0 bis y1, die Zähne nach +z, ihre Rückseite bei z
+fn zahnstange(x0, x1, y0, y1, z) {
+  let l = [kiste(x0, y0, z, x1, y1, z + 0.034)]
+  let n = int((y1 - y0) / 0.055)
+  for i in 0..n { let y = y0 + (i + 0.5) * (y1 - y0) / n; l.push(zy([[z + 0.030, y - 0.021], [z + 0.052, y - 0.007], [z + 0.052, y + 0.007], [z + 0.030, y + 0.021]], x0, x1)) }
+  return geom.merge(l)
+}
+/// das Profil des Mastes und der Backen entlang ihrer Achse gesehen: ein U, nach innen offen; links, um z = 0
+fn _backe(h) { return geom.prism([[0.340, -0.300], [0.454, -0.300], [0.454, 0.160], [0.340, 0.160], [0.340, 0.124], [0.426, 0.124], [0.426, -0.264], [0.340, -0.264]], h) }
+/// ein Kasten entlang der Strecke von a nach b ([z, y]), h hoch in der Ansicht, zwischen x0 und x1
+fn _strebe(a, b, h, x0, x1) {
+  let dz = b[0] - a[0]
+  let dy = b[1] - a[1]
+  let l = math.hypot(dz, dy)
+  let q = [-dy / l * h / 2, dz / l * h / 2]
+  return zy([[a[0] - q[0], a[1] - q[1]], [b[0] - q[0], b[1] - q[1]], [b[0] + q[0], b[1] + q[1]], [a[0] + q[0], a[1] + q[1]]], x0, x1).bevel(math.min(0.007, (x1 - x0) * 0.25), 1)
+}
+/// eine Laufrolle entlang x unter einem Untergurt: ihre Oberkante auf B; der Bock steht auf y0 -> [Rolle, Bock]
+fn _rolle(x0, x1, z, y0, n = 14) {
+  let y = B - 0.073
+  return [um_x([[0, x0 + 0.004], [0.062, x0 + 0.004], [0.072, x0 + 0.014], [0.072, x1 - 0.014], [0.062, x1 - 0.004], [0, x1 - 0.004]], n, 40).move(0, y, z),
+    geom.merge([zy([[z - 0.090, y0], [z + 0.090, y0], [z + 0.040, y + 0.036], [z - 0.040, y + 0.036]], x - 0.009, x + 0.009) for x in [x0 - 0.011, x1 + 0.011]] + [um_x([[0, x0 - 0.036], [0.022, x0 - 0.036], [0.022, x1 + 0.036], [0, x1 + 0.036]], 10, 35).move(0, y, z)])]
+}
+let ROLLE_I = [0.630, 0.702]                // die Rollen unter den inneren und den äußeren Wänden
+let ROLLE_A = [1.513, 1.585]
+let STUETZE_X = 0.690                       // die Stempel der Stützen
+
+// ---- fest an der Wanne
+
+/// fein = false: sparsamer, ohne kleine Fasen (die Wracks)
+fn rahmen(fein = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  // ---- die Schienen: C-Profile, in denen die Rollen des Schlittens laufen; darunter ein hoher Träger, der nur über dem MG fehlt
+  let za = ZH - 0.535
+  let ze = ZV + 0.180
+  add(beide(geom.extrude([[0.462, -0.024], [0.540, -0.024], [0.540, 0.145], [0.462, 0.145], [0.462, 0.129], [0.526, 0.129], [0.526, -0.004], [0.462, -0.004]], ze - za).move(0, B, (za + ze) / 2)), TARN, "schienen")
+  let tr = fn(p, l) { return geom.region([p] + [wz.kreis(z, B - 0.112, 0.045, 12) for z in l], 0.060, {bevel: fein ? 0.004 : 0.0}).rotate_y(-90).move(0.530, 0, 0) }
+  let o = B - 0.023
+  add(beide(geom.merge(tr([[za, B - 0.075], [-3.500, B - 0.200], [-1.300, B - 0.200], [-1.120, B - 0.075], [-1.120, o], [za, o]], [-3.380, -3.140, -2.560, -2.320, -2.080, -1.840, -1.600]), tr([[1.560, B - 0.075], [1.700, B - 0.200], [3.180, B - 0.200], [3.180, o], [1.560, o]], [1.860, 2.100, 2.340, 2.580, 2.820, 3.060]))), TARN, "traeger")
+  // hinten schließt ein Querblech die Schienen, mit den Puffern für den Schlitten
+  add(geom.merge(kiste(-0.540, B - 0.075, za - 0.016, 0.540, B + 0.145, za).bevel(0.004, 1), beide(kiste(0.320, B + 0.140, za - 0.016, 0.460, B + 0.280, za).bevel(0.004, 1))), TARN, "riegel")
+  add(beide(um_z([[0, za - 0.002], [0.040, za - 0.002], [0.040, za + 0.010], [0.030, za + 0.018], [0, za + 0.018]], 14, 35).move(0.390, B + 0.200, 0)), F.LAPPEN, "puffer")
+  // ---- die zwei Portale über dem Motordeck: Füße am Rand des Decks, Beine, der Querbalken mit Auslegern, Rollen unter allen vier Wänden
+  let bl = []
+  let ro = []
+  let bo = []
+  let sch = []
+  let yb = [B - 0.330, B - 0.200]
+  for z in PORTAL {
+    let y = F.deck(z)
+    // (der Balken: in der Mitte unter den Trägern der Schienen, außen hochgezogen)
+    bl.push(geom.extrude([[-0.980, yb[0]], [0.980, yb[0]], [1.610, yb[1] - 0.040], [1.610, yb[1]], [-1.610, yb[1]], [-1.610, yb[1] - 0.040]], 0.130).move(0, 0, z))
+    for s in [1, -1] {
+      let x = s * 0.932
+      bl.push(kiste(x - 0.038, y - 0.010, z - 0.050, x + 0.038, yb[0] + 0.010, z + 0.050).bevel(0.008, 1, "y"))
+      bl.push(kiste(x - 0.046, y - 0.012, z - 0.150, x + 0.046, y + 0.022, z + 0.150).bevel(0.004, 1))
+      for e in [1, -1] { bl.push(zy([[z + e * 0.045, y + 0.014], [z + e * 0.140, y + 0.014], [z + e * 0.045, y + 0.150]], x - 0.007, x + 0.007)); for d in [-0.028, 0.028] { sch.push(schraube(0.011, 0.012).move(x + d, y + 0.021, z + e * 0.122)) } }
+      // das Eckblech zwischen Bein und Balken, eines unter dem Ausleger
+      bl.push(geom.extrude([[s * 0.897, yb[0] + 0.004], [s * 0.897, yb[0] - 0.180], [s * 0.720, yb[0] + 0.004]], 0.016).move(0, 0, z))
+      bl.push(geom.extrude([[s * 0.967, yb[0] + 0.006], [s * 0.967, yb[0] - 0.150], [s * 1.260, yb[0] + 0.040]], 0.016).move(0, 0, z))
+    }
+    for q in [ROLLE_I, ROLLE_A] { let r = _rolle(q[0], q[1], z, yb[1] - 0.004, fein ? 14 : 10); ro.push(beide(r[0])); bo.push(beide(r[1])) }
+  }
+  add(geom.merge(bl), TARN, "portale")
+  // zwischen den Portalen auf jeder Seite ein Kreuz aus Flachstahl, oben ein Holm
+  let ya = F.deck(PORTAL[0]) + 0.060
+  let yc = F.deck(PORTAL[1]) + 0.060
+  add(beide(geom.merge(_strebe([PORTAL[0] - 0.045, ya], [PORTAL[1] + 0.045, yb[0] - 0.030], 0.050, 0.934, 0.946), _strebe([PORTAL[0] - 0.045, yb[0] - 0.030], [PORTAL[1] + 0.045, yc], 0.050, 0.920, 0.932), kiste(0.908, yb[0] + 0.010, PORTAL[1] + 0.055, 0.956, yb[0] + 0.064, PORTAL[0] - 0.055).bevel(0.006, 1))), GRUEN, "portalstreben")
+  // ---- vorn: der offene Rahmen.  Ein Pfosten vom Bugdach zur Schiene, eine Strebe von seinem Fuß zum Kopf des Mastes, zwei von der Bugkante an den Mast
+  let f1 = 2.420
+  let f2 = 2.840
+  let r = [_strebe([f1, F.deck(f1) - 0.020], [f1, B - 0.190], 0.110, 0.462, 0.530), _strebe([f1 + 0.050, F.deck(f1) + 0.030], mastpunkt(1.840, -0.240), 0.090, 0.464, 0.528), _strebe([f2 - 0.010, F.deck(f2) - 0.010], mastpunkt(0.640, -0.230), 0.100, 0.462, 0.530), _strebe([f2 + 0.020, F.deck(f2) + 0.050], mastpunkt(1.300, -0.230), 0.070, 0.468, 0.524)]
+  // (die Fußplatten auf dem Bug, mit je vier Schrauben)
+  for f in [[f1, 0.100], [f2, 0.110]] {
+    r.push(F.auf_bug(kiste(-0.075, -0.004, -f[1], 0.075, 0.022, f[1]).bevel(0.004, 1), 0.496, f[0]))
+    for x in [-0.054, 0.054] { for z in [-0.075, 0.075] { sch.push(F.auf_bug(schraube(0.013, 0.012).move(x, 0.020, z), 0.496, f[0])); sch.push(F.auf_bug(schraube(0.013, 0.012).move(x, 0.020, z), -0.496, f[0])) } }
+  }
+  let amkopf = fn(m) { return schraeg(m).move(0, B, ZV) }
+  // außen am Mast, hinter ihm hinab, der Gurt, an dem die Streben enden
+  r.push(amkopf(kiste(0.450, -ML + 0.120, -0.262, 0.530, -0.030, -0.150).bevel(0.008, 1, "y")))
+  add(beide(geom.merge(r)), TARN, "bugrahmen")
+  // der Mast und seine Zahnstangen.  Zwischen seinen Wangen sitzt kein Riegel: wenn die Brücke liegt, fährt die Zunge dort heim.  Die Riegel und das
+  // Kreuz verbinden die unteren Streben, tiefer als ihr Weg
+  add(beide(geom.difference(geom.intersection(amkopf(kiste(0.340, -ML, -0.300, 0.454, -0.004, 0.160)), kiste(-1.0, FUSS, 2.0, 1.0, 3.0, 5.0)), amkopf(kiste(0.300, -ML - 0.500, -0.264, 0.426, 0.500, 0.124)))), TARN, "mast")
+  let p0 = [f2 - 0.010, F.deck(f2) - 0.010]
+  let p1 = mastpunkt(0.640, -0.230)
+  let w = math.atan2(p0[1] - p1[1], p1[0] - p0[0]) * 180 / math.pi
+  let eb = fn(m) { return m.rotate_x(w).move(0, (p0[1] + p1[1]) / 2, (p0[0] + p1[0]) / 2) }
+  add(eb(geom.merge([kiste(-0.470, -0.045, z - 0.035, 0.470, 0.040, z + 0.035).bevel(0.008, 1, "x") for z in [-0.150, 0.180]] + [geom.prism([[s * 0.468, -0.140], [s * 0.420, -0.140], [-s * 0.468, 0.170], [-s * 0.420, 0.170]], 0.020).move(0, -0.010, 0) for s in [1, -1]])), TARN, "bugrahmen riegel")
+  add(beide(amkopf(zahnstange(0.394, 0.427, -ML + 0.020, -0.008, -0.085))), BLANK, "zahnstange")
+  // am Kopf des Mastes auf Konsolen das vorderste Rollenpaar, darunter je ein Arbeitsscheinwerfer für die Stelle, an die die Brücke kommt
+  let k = _rolle(ROLLE_I[0], ROLLE_I[1], ZV + 0.040, B - 0.185)
+  ro.push(beide(k[0]))
+  bo.push(beide(geom.merge(k[1], kiste(0.526, B - 0.205, ZV - 0.060, 0.748, B - 0.178, ZV + 0.140).bevel(0.005, 1), kiste(0.470, B - 0.200, ZV - 0.060, 0.534, B - 0.140, ZV + 0.100).bevel(0.005, 1))))
+  add(geom.merge(ro), BLANK, "rollen")
+  add(geom.merge(bo), GRUEN, "rollenboecke")
+  // Schraubenköpfe am Mast und an den Trägern
+  for y in [-1.700, -1.250, -0.800, -0.350] { for z in [-0.110, 0.110] { for s in [1, -1] { sch.push(amkopf(schraube(0.014, 0.012).rotate_z(-90 * s).move(s * 0.4535, y, z))) } } }
+  for z in [-3.260, -2.200, -1.720, 1.980, 2.460, 2.940] { for s in [1, -1] { sch.push(schraube(0.012, 0.010).rotate_z(-90 * s).move(s * 0.5295, B - 0.176, z)) } }
+  add(geom.merge(sch), STAHL, "rahmen schrauben")
+  // am Ende der Schienen die Warntafel für den Überstand, rot und weiß schraffiert, daneben zwei Schlusslichter
+  let ta = za - 0.016
+  add(geom.merge(kiste(-0.420, B - 0.360, ta - 0.004, 0.420, B - 0.090, ta + 0.010).bevel(0.003, 1), kiste(-0.300, B - 0.110, ta + 0.004, -0.270, B - 0.040, ta + 0.022), kiste(0.270, B - 0.110, ta + 0.004, 0.300, B - 0.040, ta + 0.022)), "panzer_weiss", "warntafel")
+  let st = []
+  for s in [1, -1] { for i in 0..3 {
+    let x = 0.075 + i * 0.135
+    let k = geom.intersection(geom.extrude([[x - 0.100, -0.135], [x - 0.030, -0.135], [x + 0.190, 0.135], [x + 0.120, 0.135]], 0.004), kiste(0.004, -0.131, -0.01, 0.412, 0.131, 0.01))
+    st.push((s > 0 ? k : k.mirror("x")).move(0, B - 0.225, ta - 0.005))
+  } }
+  add(geom.merge(st), F.ROT, "warntafel streifen")
+  add(beide(kiste(0.440, B - 0.060, ta - 0.030, 0.520, B + 0.020, ta + 0.002).bevel(0.008, 1)), GRUEN, "schlusslichter")
+  add(beide(kiste(0.450, B - 0.050, ta - 0.035, 0.510, B + 0.010, ta - 0.028)), "panzer_rot", "schlusslichter glas")
+  // ---- die Stützen: außen am Mast je eine Hülse auf einer Konsole, darin steckt der Stempel; zwei Schläuche
+  let z0 = ORT["stuetzen"].ort[2]
+  add(beide(geom.merge(kiste(0.526, 0.720, z0 - 0.070, STUETZE_X - 0.043, 0.860, z0 + 0.070).bevel(0.008, 1), zy([[z0 - 0.300, 0.640], [z0 + 0.050, 0.640], [z0 + 0.050, 0.940], [z0 - 0.140, 0.940]], 0.450, 0.532).bevel(0.008, 1),
+    geom.lathe([[0.041, 0.560], [0.064, 0.560], [0.064, 0.610], [0.056, 0.620], [0.056, 0.990], [0.064, 1.000], [0.064, 1.050], [0.050, 1.066], [0, 1.066], [0, 1.045], [0.041, 1.045], [0.041, 0.560]], fein ? 18 : 12, 32).move(STUETZE_X, 0, z0))), GRUEN, "stuetzen huelse")
+  add(beide(geom.merge(rohr_durch(0.010, W.rund([[STUETZE_X, 1.030, z0 - 0.050], [STUETZE_X, 1.050, z0 - 0.140], [0.600, 1.010, 3.240], [0.590, 1.080, 2.900], [0.590, F.deck(2.700) + 0.030, 2.700], [0.590, F.deck(2.600) - 0.004, 2.600]], 0.07, 3), 6), rohr_durch(0.010, W.rund([[STUETZE_X, 0.640, z0 - 0.050], [STUETZE_X, 0.660, z0 - 0.130], [0.632, 0.820, 3.260], [0.625, 1.030, 2.880], [0.625, F.deck(2.700) + 0.030, 2.700], [0.625, F.deck(2.600) - 0.004, 2.600]], 0.07, 3), 6))), SCHLAUCH, "stuetzen schlaeuche")
+  return t
+}
+
+// ---- die Stützen: y = 0 die Sohle; ganz unten stehen sie auf dem Boden
+
+fn stuetze() {
+  let x = STUETZE_X
+  return [teil(geom.merge(geom.lathe([[0, 0.0], [0.135, 0.0], [0.145, 0.012], [0.145, 0.024], [0.060, 0.044], [0, 0.044]], 22, 30).move(x, 0, 0), geom.merge([kiste(-0.007, 0.020, 0.030, 0.007, 0.090, 0.105).rotate_y(45 + 90 * k).move(x, 0, 0) for k in 0..4])), GRUEN, "teller"),
+    teil(geom.cylinder(0.0385, 0.616, 16).move(x, 0.030, 0), KOLBEN, "stempel"),
+    teil(geom.lathe([[0, 0.040], [0.054, 0.040], [0.054, 0.100], [0.040, 0.112], [0, 0.112]], 16, 32).move(x, 0, 0), STAHL, "kugel")]
+}
+fn stuetzen() { return [teil(beide(p.m), p.mat, "gelenk stuetzen ${p.name}") for p in stuetze()] }
+
+// ---- der Schlitten: zwei Backen, hinten das Joch mit den Fahrmotoren; y = 0 die Unterkante der Brücke
+
+fn schlitten() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk schlitten ${name}")) }
+  add(beide(schraeg(_backe(0.420).move(0, 0.004, 0))), TARN, "backen")
+  add(beide(schraeg(zahnstange(0.394, 0.427, 0.010, 0.416, -0.085))), BLANK, "zahnstange")
+  add(schraeg(geom.merge(kiste(-0.454, 0.140, -0.370, 0.454, 0.235, -0.296).bevel(0.010, 1, "x"), kiste(-0.454, 0.330, -0.370, 0.454, 0.430, -0.296).bevel(0.010, 1, "x"), kiste(-0.180, 0.225, -0.362, -0.150, 0.340, -0.304), kiste(0.150, 0.225, -0.362, 0.180, 0.340, -0.304))), TARN, "joch")
+  let r = []
+  for z in [-0.235, 0.080] { r.push(um_x([[0, 0.4535], [0.026, 0.4535], [0.026, 0.466], [0.056, 0.466], [0.060, 0.472], [0.060, 0.512], [0.054, 0.518], [0, 0.518]], 16, 35).move(0, 0.0565, z)) }
+  add(beide(geom.merge(r)), BLANK, "rollen")
+  add(schraeg(geom.merge([um_x([[0, s * 0.177], [0.046, s * 0.177], [0.046, s * 0.330], [0.036, s * 0.342], [0.036, s * 0.395], [0, s * 0.395]], 14, 35).move(0, 0.283, -0.333) for s in [1, -1]] + [kiste(-0.110, 0.232, -0.362, 0.110, 0.332, -0.306).bevel(0.006, 1)])), GRUEN, "motoren")
+  add(schraeg(geom.merge([rohr_durch(0.008, W.rund([[s * 0.060, 0.300, -0.340], [s * 0.060, 0.330, -0.384], [s * 0.230, 0.330, -0.384], [s * 0.250, 0.300, -0.360]], 0.03, 2), 6) for s in [1, -1]])), SCHLAUCH, "schlaeuche")
+  add(beide(schraeg(geom.merge(um_x([[0, 0.452], [0.030, 0.452], [0.030, 0.470], [0, 0.470]], 10).move(0, 0.300, 0.040), kiste(0.454, 0.270, 0.026, 0.466, 0.370, 0.054)))), GELB, "sicherung")
+  return t
+}
+
+// ---- die Verlegezunge: der Schuh um z = 0, davor die zwei Holme; y = 0 die Unterkante der Brücke
+
+let ROLLEN_Z = [4.900, 6.100]
+let ROLLEN_Y = 0.2065
+fn zunge(fein = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk senken ${name}")) }
+  // der Schuh: zwei Ständer, zwei Querstücke, schräg wie der Mast
+  add(beide(schraeg(kiste(0.215, 0.070, -0.105, 0.320, 0.425, 0.085).bevel(0.010, 1))), TARN, "schuh")
+  add(schraeg(geom.merge(kiste(-0.222, 0.080, -0.085, 0.222, 0.180, 0.065).bevel(0.010, 1, "x"), kiste(-0.222, 0.320, -0.075, 0.222, 0.415, 0.055).bevel(0.010, 1, "x"), geom.extrude([[-0.222, 0.170], [-0.165, 0.170], [0.222, 0.330], [0.165, 0.330]], 0.026).move(0, 0, -0.010), geom.extrude([[0.222, 0.170], [0.165, 0.170], [-0.222, 0.330], [-0.165, 0.330]], 0.026).move(0, 0, -0.010))), TARN, "schuh querstuecke")
+  // die Holme: hinten hoch, nach vorn flacher, mit Fenstern; dazwischen Riegel und Streben
+  let um = [[-0.040, 0.040], [0.500, 0.034], [4.000, 0.070], [6.210, 0.116], [6.290, 0.150], [6.290, 0.262], [6.210, 0.292], [4.000, 0.366], [0.500, 0.424], [-0.140, 0.424]]
+  let lo = []
+  for i in 0..9 { let z = 0.650 + 0.420 * i; let h = 0.200 - i * 0.009; lo.push(wz.runde(z, 0.230 - h / 2, z + 0.270, 0.230 + h / 2, 0.060, fein ? 3 : 2)) }
+  add(beide(geom.merge(geom.region([um] + lo, 0.090, {bevel: fein ? 0.006 : 0.0}).rotate_y(-90).move(0.312, 0, 0), zy([[0.300, 0.408], [4.000, 0.352], [6.150, 0.280], [6.150, 0.294], [4.000, 0.370], [0.300, 0.428]], 0.205, 0.318), zy([[0.300, 0.030], [4.000, 0.066], [6.150, 0.110], [6.150, 0.124], [4.000, 0.080], [0.300, 0.044]], 0.205, 0.318))), TARN, "holme")
+  let ri = [kiste(-0.226, q[1], q[0] - 0.050, 0.226, q[2], q[0] + 0.050).bevel(0.008, 1, "x") for q in [[1.000, 0.090, 0.380], [2.300, 0.110, 0.360], [3.600, 0.120, 0.340], [4.900, 0.130, 0.300], [6.210, 0.150, 0.262]]]
+  for q in [[0.180, 0.940], [1.060, 2.240], [2.360, 3.540], [3.660, 4.840], [4.960, 6.150]] { ri.push(geom.prism([[-0.226, q[0]], [-0.165, q[0]], [0.226, q[1]], [0.165, q[1]]], 0.026).move(0, 0.200, 0)); ri.push(geom.prism([[0.226, q[0]], [0.165, q[0]], [-0.226, q[1]], [-0.165, q[1]]], 0.026).move(0, 0.200, 0)) }
+  add(geom.merge(ri), TARN, "holme riegel")
+  // die Rollen, die in den Schienen der Brücke laufen, auf ihren Achsen; hinter dem Bund am Holm die Verriegelung
+  let ro = []
+  let bu = []
+  for z in ROLLEN_Z {
+    ro.push(um_x([[0, 0.300], [0.026, 0.300], [0.026, 0.566], [0.036, 0.566], [0.0385, 0.572], [0.0385, 0.596], [0.034, 0.601], [0, 0.601]], 16, 35).move(0, ROLLEN_Y, z))
+    bu.push(um_x([[0.026, 0.310], [0.052, 0.310], [0.052, 0.340], [0.044, 0.350], [0.026, 0.350], [0.026, 0.310]], 16, 35).move(0, ROLLEN_Y, z))
+    bu.push(um_x([[0, 0.060], [0.036, 0.060], [0.036, 0.224], [0, 0.224]], 12, 35).move(0, ROLLEN_Y, z))
+  }
+  add(beide(geom.merge(ro)), BLANK, "laufrollen")
+  add(beide(geom.merge(bu)), GRUEN, "laufrollen lager")
+  // an jedem Ständer zwei Ritzel mit ihrer Welle; die Motoren innen am Querstück
+  let rz = []
+  for y in [0.130, 0.360] {
+    let p = []
+    for k in 0..26 { let r = k % 2 == 0 ? 0.056 : 0.044; let a = 360.0 * k / 26; p.push([r * math.cos_deg(a), r * math.sin_deg(a)]) }
+    rz.push(geom.region([p], 0.034, {}).rotate_y(90).move(0.390, y, 0.022))
+    rz.push(um_x([[0, 0.300], [0.022, 0.300], [0.022, 0.392], [0, 0.392]], 10).move(0, y, 0.022))
+  }
+  add(beide(schraeg(geom.merge(rz))), BLANK, "ritzel")
+  add(beide(schraeg(um_x([[0, 0.060], [0.050, 0.060], [0.050, 0.150], [0.058, 0.158], [0.058, 0.218], [0, 0.218]], 16, 35).move(0, 0.250, 0.115))), GRUEN, "motoren")
+  add(beide(schraeg(kiste(0.320, 0.090, -0.090, 0.336, 0.405, -0.040))), BLANK, "gleitleisten")
+  add(geom.merge([rohr_durch(0.009, W.rund([[s * 0.070, 0.300, 0.080], [s * 0.070, 0.310, 0.300], [s * 0.120, 0.392, 0.700], [s * 0.140, 0.372, 2.300], [s * 0.140, 0.350, 3.700], [s * 0.140, ROLLEN_Y + 0.030, s > 0 ? 4.780 : 5.980]], 0.10, 3), 6) for s in [1, -1]]), SCHLAUCH, "schlaeuche")
+  return t
+}
+
+fn gelenk(n) { return n == "stuetzen" ? stuetzen() : n == "schlitten" ? schlitten() : zunge() }

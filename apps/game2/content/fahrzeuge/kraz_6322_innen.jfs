@@ -1,0 +1,74 @@
+// (Munster) Das Innere des Fahrerhauses des KrAZ-6322: Brett mit Uhren und Schaltern, Lenkung, Pedale, zwei Hebel, Sitze, hinten die Ablage mit dem Funk.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("kraz_6322_masse.jfs")
+let K = import("kraz_6322_kabine.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_z = wz.um_z
+let seiten = W.seiten
+let rohr = K.rohr
+
+let _FB = [2.400, 1.880, 0.1951]
+fn _am_brett(m, x, y) { return W.zum_fahrer(m, x, y, _FB[0] + (y - _FB[1]) * _FB[2], 11.0) }
+fn brett() { return geom.intersection(zy([[2.700, 1.750], [2.700, 2.050], [2.560, 2.110], [2.470, 2.105], [2.438, 2.075], [2.400, 1.880], [2.480, 1.750]], -1.02, 1.02), K.huelle(0.052, 1.0)) }
+/// der Tunnel über dem Getriebe
+fn tunnel() { return geom.extrude([[-0.300, K.BODEN - 0.004], [0.300, K.BODEN - 0.004], [0.270, K.BODEN + 0.150], [0.210, K.BODEN + 0.190], [-0.210, K.BODEN + 0.190], [-0.270, K.BODEN + 0.150]], 0.860).bevel(0.016, 1, "z").move(0, 0, 2.230) }
+fn lenkung() {
+  let f = M.INSASSEN[0]
+  let l = W.lenkrad(0.235, 0.430)
+  let hin = fn(m) { return m.rotate_x(-52).move(f[0], f[1] + 0.300, f[2] + 0.430) }
+  return [teil(hin(l[0]), K.GUMMI, "lenkrad"), teil(geom.merge(hin(l[1]), zy([[2.330, 1.790], [2.520, 1.790], [2.520, 1.930], [2.410, 2.050], [2.360, 2.020]], f[0] - 0.060, f[0] + 0.060).bevel(0.010, 1)), K.SCHWARZ, "lenksaeule")]
+}
+fn sitze() {
+  let t = []
+  for q in [[M.INSASSEN[0], "fahrer"], [M.INSASSEN[1], "beifahrer"]] {
+    let s = W.sitz(q[0], 0.480, K.BODEN, 0.52, 11, false)
+    t += [teil(s[0], K.SCHWARZ, "sitz ${q[1]} gestell"), teil(s[1], K.SITZ, "sitz ${q[1]}"), teil(s[2], K.SITZ, "sitz ${q[1]} naehte")]
+  }
+  return t
+}
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  add(brett(), K.BRETT, "brett")
+  let ring = []
+  let blatt = []
+  let zeiger = []
+  for q in [[0.650, 1.985, 0.052, 75], [0.430, 1.985, 0.052, 45], [0.540, 2.025, 0.022, 20], [0.540, 1.950, 0.022, -30], [0.330, 1.985, 0.026, 60], [0.750, 1.985, 0.026, -10]] {
+    let r = q[2]
+    let u = [um_z([[r - 0.004, 0.0], [r + 0.005, 0.0], [r + 0.005, 0.009], [r - 0.004, 0.009]], r > 0.04 ? 16 : 12, 30), um_z([[0, -0.002], [r - 0.003, -0.002], [r - 0.003, 0.004], [0, 0.004]], r > 0.04 ? 16 : 12, 30),
+      geom.merge([kiste(-0.0016, -r * 0.15, 0.0042, 0.0016, r * 0.72, 0.0056).rotate_z(q[3])] + [kiste(-0.0012, r * 0.72, 0.0035, 0.0012, r * 0.90, 0.0050).rotate_z(-120.0 + 60.0 * k) for k in 0..5])]
+    ring.push(_am_brett(u[0], q[0], q[1]))
+    blatt.push(_am_brett(u[1], q[0], q[1]))
+    zeiger.push(_am_brett(u[2], q[0], q[1]))
+  }
+  add(geom.merge(ring), K.STAHL, "uhren ringe")
+  add(geom.merge(blatt), K.DUNKEL, "uhren")
+  add(geom.merge(zeiger), K.WEISS, "uhren zeiger")
+  let s = []
+  for k in 0..7 { s.push(_am_brett(kiste(-0.014, -0.012, -0.004, 0.014, 0.012, 0.009), 0.200 - 0.050 * k, 1.990)) }
+  for x in [0.220, -0.180, -0.900] { s.push(_am_brett(geom.merge(um_z([[0.028, 0.0], [0.036, 0.0], [0.036, 0.008], [0.028, 0.008]], 8, 50), kiste(-0.029, -0.0025, -0.002, 0.029, 0.0025, 0.006)), x, 1.925)) }
+  // rechts das Handschuhfach und der Haltegriff
+  s.push(_am_brett(geom.merge(geom.region([wz.runde(-0.170, -0.062, 0.170, 0.062, 0.015, 2)], 0.010, {bevel: 0.004}), kiste(-0.030, 0.036, 0.008, 0.030, 0.048, 0.018)), -0.560, 1.975))
+  s.push(rohr(0.012, [[-0.780, 2.080, 2.500], [-0.780, 2.150, 2.480], [-0.360, 2.150, 2.480], [-0.360, 2.080, 2.500]], 0.03, 8))
+  // die Pedale, die zwei Schalthebel auf dem Tunnel, die Handbremse
+  let f = M.INSASSEN[0][0]
+  for q in [[f + 0.140, 0.034], [f - 0.010, 0.034], [f - 0.150, 0.026]] { s.push(wz.rohr_durch(0.009, [[q[0], 1.765, 2.610], [q[0], 1.530, 2.610], [q[0], 1.440, 2.560]], 5)); s.push(kiste(-q[1], -0.032, -0.008, q[1], 0.040, 0.006).rotate_x(-28).move(q[0], 1.435, 2.557)) }
+  for q in [[0.110, 2.080, 0.150, 1.960, 1.980], [-0.090, 2.160, -0.090, 1.800, 2.120]] { s.push(geom.merge(geom.lathe([[0, 1.476], [0.055, 1.476], [0.046, 1.505], [0.016, 1.560], [0, 1.562]], 10, 40).move(q[0], 0, q[1]), wz.rohr_durch(0.009, [[q[0], 1.530, q[1]], [q[2], q[3], q[4]]], 7), geom.sphere(0.026, 8, 6).move(q[2], q[3] - 0.016, q[4]))) }
+  add(geom.merge(s), K.SCHWARZ, "schalter")
+  for p in lenkung() { add(p.m, p.mat, p.name) }
+  add(seiten(geom.merge(geom.prism([[0.320, 1.950], [0.980, 1.950], [0.980, 2.520], [0.320, 2.520]], 0.010).move(0, K.BODEN - 0.002, 0))), K.BODEN_M, "matten")
+  add(tunnel(), K.INNEN, "tunnel")
+  for p in sitze() { add(p.m, p.mat, p.name) }
+  // hinter den Sitzen die Ablage, darauf der Funk, daneben ein Kasten; an der Decke die Sonnenblenden
+  add(kiste(-0.960, K.BODEN - 0.001, K.HINTEN + 0.052, 0.960, 1.600, 1.440).bevel(0.008, 1), K.INNEN, "ablage")
+  add(geom.merge(kiste(-0.900, 1.598, K.HINTEN + 0.070, -0.560, 1.780, 1.420).bevel(0.008, 1), kiste(-0.530, 1.598, K.HINTEN + 0.070, -0.240, 1.730, 1.420).bevel(0.008, 1), kiste(0.360, 1.598, K.HINTEN + 0.080, 0.800, 1.760, 1.410).bevel(0.008, 1)), K.GRUEN, "funk")
+  add(geom.merge([um_z([[0, 1.418], [0.016, 1.418], [0.014, 1.436], [0, 1.438]], 12, 40).move(-0.840 + 0.075 * k, 1.710, 0) for k in 0..4] + [um_z([[0, 1.418], [0.014, 1.418], [0.013, 1.434], [0, 1.435]], 10, 40).move(-0.480 + 0.065 * k, 1.670, 0) for k in 0..4]), K.GUMMI, "funk knoepfe")
+  add(seiten(kiste(0.180, 0, -0.008, 0.760, 0.140, 0.008).bevel(0.005, 1).rotate_x(28).move(0, 2.720, 2.470)), K.SCHWARZ, "sonnenblenden")
+  return t
+}
