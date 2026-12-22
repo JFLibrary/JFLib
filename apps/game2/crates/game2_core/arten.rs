@@ -627,6 +627,17 @@ const A400M: Werte = Werte {
     ..EUROFIGHTER
 };
 
+/// (Munster) the reconnaissance plane: a big business jet, light for its thrust, no weapon (what it finds: aufklaerung.rs)
+const PEGASUS: Werte = Werte {
+    masse: 40_000.0,
+    vor: 250.0,
+    anzug: 3.4,
+    kraft: 130.0,
+    drehzahl: [3000.0, 8200.0],
+    waffen: &[],
+    ..EUROFIGHTER
+};
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -691,6 +702,7 @@ arten! {
     Feldhaubitze "feldhaubitze" "Feldhaubitze" "An die Feldhaubitze treten" 0 FELDHAUBITZE;
     Eurofighter "eurofighter" "Eurofighter" "In den Eurofighter steigen" 0 EUROFIGHTER;
     A400M "a400m" "A400M" "In die A400M steigen" 0 A400M;
+    Pegasus "pegasus" "Pegasus" "In den Pegasus steigen" 0 PEGASUS;
 }
 
 impl Art {
@@ -739,6 +751,7 @@ impl Art {
         match self {
             Self::Eurofighter => Some(crate::jet::EUROFIGHTER),
             Self::A400M => Some(crate::jet::A400M),
+            Self::Pegasus => Some(crate::jet::PEGASUS),
             _ => None,
         }
     }

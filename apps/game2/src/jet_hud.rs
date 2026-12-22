@@ -180,11 +180,15 @@ pub fn zeichnen(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, st: &Stand, 
     if j.anflug {
         lampen.push((t("Anflughilfe"), GRUEN));
     }
+    crate::pegasus_hud::lampen(p, &mut lampen);
     for (i, (name, farbe)) in lampen.iter().enumerate() {
         wort(&mut z, cx - seite - 52.0 * e, cy + halb + (20.0 + 16.0 * i as f64) * e, name, 12.0, *farbe, true);
     }
     if let Some((x, farbe)) = warnung(s, p, j) {
         wort(&mut z, cx, cy - 0.20 * h as f64, &t(x), 18.0, farbe, true);
+    }
+    if j.kabine.is_some() {
+        crate::pegasus_hud::zeichnen(ui, w, h, s, p, e);
     }
     kompass(ui, w, h, e, sicht);
 }
@@ -338,10 +342,10 @@ fn warnung(s: &Spiel, p: &Panzer, j: &Jet) -> Option<(&'static str, u32)> {
         return Some(("Hochziehen!", ROT));
     }
     if links(true) && links(false) && !j.boden {
-        return Some(("Beide Triebwerke aus! Gleiten und landen, oder zweimal E.", ROT));
+        return Some((if j.kabine.is_some() { "Beide Triebwerke aus! Gleiten und landen." } else { "Beide Triebwerke aus! Gleiten und landen, oder zweimal E." }, ROT));
     }
     if !j.boden && p.teil(|t| t == Teil::Fluegel) <= 0.0 {
-        return Some(("Flügel verloren! Zweimal E: Schleudersitz.", ROT));
+        return Some((if j.kabine.is_some() { "Flügel verloren!" } else { "Flügel verloren! Zweimal E: Schleudersitz." }, ROT));
     }
     if j.umkehr {
         return Some(("Rand des Luftraums: Das Flugzeug dreht um.", WARM));

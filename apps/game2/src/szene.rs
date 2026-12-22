@@ -324,13 +324,15 @@ pub struct LebenBild {
     /// (Munster) the tanks
     pub gefecht: crate::bild_panzer::Gefechtsbild,
     pub munster: crate::bild_munster::Stand,
+    /// (the Pegasus) what its desks show, while somebody is there
+    pub lage: Option<alloc::sync::Arc<crate::schirme::Lage>>,
     /// (military wave 2) the player's weapon on foot
     pub waffe: crate::bild_handwaffe::Stand,
 }
 
 impl LebenBild {
     pub fn von(s: &game2_core::spiel::Spiel) -> LebenBild {
-        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), gefecht: crate::bild_panzer::Gefechtsbild::von(s), munster: crate::bild_munster::Stand::von(s), waffe: crate::bild_handwaffe::Stand::von(s) }
+        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), gefecht: crate::bild_panzer::Gefechtsbild::von(s), munster: crate::bild_munster::Stand::von(s), lage: crate::schirme::Lage::von(s).map(alloc::sync::Arc::new), waffe: crate::bild_handwaffe::Stand::von(s) }
     }
 
     /// between two ticks (k: 0 the first, 1 the second)
@@ -342,6 +344,7 @@ impl LebenBild {
             bank: crate::bild_bank::Stand::zwischen(&a.bank, &b.bank, k),
             gefecht: crate::bild_panzer::Gefechtsbild::zwischen(&a.gefecht, &b.gefecht, k),
             munster: crate::bild_munster::Stand::zwischen(&a.munster, &b.munster, k),
+            lage: b.lage.clone(),
             waffe: crate::bild_handwaffe::Stand::zwischen(&a.waffe, &b.waffe, k),
         }
     }
@@ -601,6 +604,8 @@ impl Soldatfigur {
 struct Gpu {
     /// (Munster) the training area
     munster: Option<crate::bild_munster::Teile>,
+    /// (Munster) the living screens of the Pegasus (made when somebody comes near)
+    schirme: Option<crate::schirme::Teile>,
     r: Renderer,
     s: Scene,
     q: Quality,
@@ -809,7 +814,7 @@ fn libm_pow(x: f32, y: f32) -> f32 {
 }
 
 /// so many of the crews' men are seen at once
-const BESATZUNG: usize = 6;
+const BESATZUNG: usize = 8;
 
 /// a figure sits: its hips at a place, turned as that is, its hands where a steering wheel's turn puts them
 fn sitzen(f: &mut Figur3, fahrer: &Fahrer, sk: &anim::Skeleton, basis: Quat, s: &mut Scene, platz: &Iso, lenkung: f64) -> gpu::Result<()> {
@@ -1138,7 +1143,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { munster: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
+            return Ok(Gpu { munster: None, schirme: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1353,7 +1358,7 @@ impl Szene {
         // (a jet goes a long way between two pictures: the origin of the land around it moves in larger steps, for with each of them every
         // instance goes up anew and the smoke in the air is gone)
         let origin = if heide { Origin::new(2048.0) } else { Origin::default() };
-        let mut g = Gpu { munster, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, handwaffen, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
+        let mut g = Gpu { munster, schirme: None, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, handwaffen, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1637,10 +1642,15 @@ impl Szene {
             }
         }
         if let Some(p) = g.panzer.as_mut() {
+            if let Some(st) = leben.lage.as_deref().and_then(|l| leben.gefecht.panzer.get(l.nr)) {
+                p.rauch().eigene.extend(crate::schirme::licht(&st.lage, self.bild.ansicht.eye));
+            }
             p.setzen(&mut g.s, &leben.gefecht, leben.takt, self.bild.im_panzer, self.bild.ansicht.eye)?;
             // ((L1, L2 R2: --mip-strom) the vehicles' textures as large as they are seen)
             let (sn, cs) = physics::math::sincos(0.5 * self.bild.fov);
             p.mip_strom(&mut g.r, &leben.gefecht, self.bild.ansicht.eye, 0.5 * h as f64 * cs / sn.max(1e-6))?;
+            let kabine = leben.lage.as_deref().and_then(|l| leben.gefecht.panzer.get(l.nr).and_then(|st| Some((&st.lage, p.zentrale(st.art)?, l))));
+            crate::schirme::Teile::setzen(&mut g.schirme, &mut g.r, &mut g.s, kabine, self.gelaende.as_ref(), self.bild.ansicht.eye, !matches!(self.laden, Loading::Background))?;
         }
         if let Some(r) = g.stadtrauch.as_mut() {
             r.setzen(&mut g.s, leben.takt, self.bild.ansicht.eye, &leben.verkehr.wagen, &self.bild.auto)?;

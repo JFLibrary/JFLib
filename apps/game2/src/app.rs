@@ -101,6 +101,8 @@ pub const CMD_AUFTRAG: u32 = 15;
 pub const CMD_PANZER: u32 = 16;
 /// (Munster) the jet, the player in it, as t_jet_bilder::stellen puts it
 pub const CMD_JET: u32 = 20;
+/// (Munster) the Pegasus and the player, as t_pegasus_bilder::stellen puts them
+pub const CMD_PEGASUS: u32 = 71;
 /// (military wave 2) on foot on the range's firing line before its target of that number (munster.rs scheiben; 5 m beside it: the lane's sign
 /// stands before it), the eye on it; the main weapon is the one of that number (handwaffen.rs DATEIEN), full, in no hand yet
 pub const CMD_BAHN: u32 = 24;
@@ -254,7 +256,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let frei = |s: &Spiel, x: f64, z: f64| s.karte.as_ref().map_or([x, z], |m| m.gelaende.freier_platz(x, z));
     let mut mehr: Vec<(Art, usize)> = Vec::new();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && *a != Art::Feldhaubitze) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !matches!(a, Art::Feldhaubitze | Art::Pegasus)) {
         // Each aircraft waits in front of its hangar, also while the others fight.
         if art.jet().is_some() {
             let [x, z, gier] = game2_core::flugplatz::STAND;
@@ -322,6 +324,12 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
                 p.hinstellen(bereit);
             }
         }
+    }
+    // the reconnaissance plane, last: so the others keep their numbers (a fight without it is the same as before)
+    if hat(Art::Pegasus) {
+        let [x, _, gier] = game2_core::flugplatz::STAND;
+        let o = (Vec3::new(x, y, game2_core::pegasus::STAND_Z), gier);
+        s.panzer_dazu(Art::Pegasus, o, o);
     }
 }
 
@@ -1833,6 +1841,10 @@ impl App for App2 {
         if karte_offen && self.spielerkarte.offen {
             let p = self.pad;
             self.spielerkarte.eingabe(&inp, p.rechts, p.zoom, p.benutzen, p.schublade, dt, ui.dp(100) as f64 / 100.0);
+            // (the Pegasus: the autopilot's way laid on the map)
+            if let (Some((o, form)), Some(s)) = (self.spielerkarte.bahn.take(), self.spiel.as_mut()) {
+                s.bahn_legen(o, form);
+            }
             (self.pad.benutzen, self.pad.schublade, self.pad.zoom, self.pad.feuer, self.pad.mg, self.pad.rechts) = (false, false, 0, false, false, (0.0, 0.0));
         }
         if self.zustand == Zustand::Spielen && self.pad.benutzen {
@@ -2035,6 +2047,14 @@ impl App for App2 {
             CMD_JET if self.scripted => {
                 if let Some(s) = self.spiel.as_mut() {
                     crate::t_jet_bilder::stellen(s, arg as usize);
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+                ui.focus(ID_VIEW);
+            }
+            CMD_PEGASUS if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    crate::t_pegasus_bilder::stellen(s, arg as usize);
                     self.vorher = Some(Moment::von(s));
                     self.jetzt = self.vorher;
                 }

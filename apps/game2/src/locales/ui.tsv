@@ -605,3 +605,104 @@ Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart	Le
 Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.	Page Down: straight into a vehicle, again: into the next one.  Or walk there and get in with E.
 Mausrad: anderes Visier  ·  M: Karte	Mouse wheel: other sight  ·  M: map
 1 2 3, Mausrad: Waffe  ·  F1 F3: Sicht  ·  M: Karte	1 2 3, mouse wheel: weapon  ·  F1 F3: view  ·  M: map
+In den Pegasus steigen	Board the Pegasus
+Pegasus	Pegasus
+Ins Cockpit setzen	Sit down in the cockpit
+An das Pult setzen	Sit down at the desk
+An den Platz der Leitung setzen	Sit down in the leader's place
+Autopilot ein.	Autopilot on.
+Autopilot vorgewählt: Er übernimmt nach dem Abheben.	Autopilot armed: it takes over after take-off.
+Autopilot aus: Sie fliegen selbst.	Autopilot off: you are flying.
+Autopilot aus: Landehilfe ein.	Autopilot off: landing aid on.
+Der Copilot übernimmt: Autopilot ein.	The copilot takes over: autopilot on.
+Der Autopilot fliegt dorthin.	The autopilot flies there.
+Die neue Bahn gilt nach dem Abheben.	The new path counts after take-off.
+Der Pilot fliegt jetzt einen Kreis.	The pilot now flies a circle.
+Der Pilot fliegt jetzt eine Rennbahn.	The pilot now flies a racetrack.
+Pegasus: neuer Fund auf der Karte (M).	Pegasus: new contact on the map (M).
+Richtig erkannt. Der Fund steht mit Namen auf der Karte.	Correct. The contact is on the map with its name.
+Das passt nicht zur Aufnahme.	That does not match the recording.
+Der Fund steht auf der Karte.	The contact is on the map.
+Noch kein Signal gewählt.	No signal chosen yet.
+Unbekanntes Signal	Unknown signal
+Kettenfahrzeug	Tracked vehicle
+Radfahrzeug	Wheeled vehicle
+Hubschrauber	Helicopter
+Nordwest	Northwest
+Nordost	Northeast
+Südost	Southeast
+Südwest	Southwest
+jetzt	now
+vor {} s	{} s ago
+vor {} min	{} min ago
+Lage	Situation
+Gefecht	Fight
+Übung	Exercise
+am Boden: kein Empfang	on the ground: no reception
+Noch nichts gehört.	Nothing heard yet.
+Die Antennen suchen.	The aerials are searching.
+Hier erscheinen die Funde.	Contacts appear here.
+Fund {}	Contact {}
+Planquadrat	Grid square
+Genauigkeit	Accuracy
+Peilungen	Bearings
+Quelle	Source
+Funk	Radio
+Radar	Radar
+Bewegung	Movement
+fährt	moving
+steht	stationary
+gehört	heard
+Sicherheit	Certainty
+Aufnahme	Recording
+wird abgehört	listening
+1 2 3: nach dem Klangbild benennen	1 2 3: name it by its sound
+linke Maustaste: länger zuhören	left mouse button: listen longer
+steht auf der Karte	is on the map
+B: auf die Karte	B: onto the map
+Funde	Contacts
+W S: wählen	W S: choose
+noch keine	none yet
+auf der Karte	on the map
+Klangbild	Sound picture
+Noch zu undeutlich.	Still too faint.
+Signale	Signals
+Autopilot: Kreis	Autopilot: circle
+Autopilot: Rennbahn	Autopilot: racetrack
+Autopilot wartet	Autopilot armed
+am Boden	on the ground
+von Hand	by hand
+Höhe	Height
+Tempo	Speed
+Kurs	Heading
+hört Funk bis	hears radio up to
+Suche	Search
+Funk und Radar	radio and radar
+nur Funk	radio only
+nur Radar	radar only
+ganzer Platz	whole area
+{}, davon {} erkannt	{}, {} identified
+Kreis	Circle
+Rennbahn	Racetrack
+Klick: Dort fliegt der Autopilot	Click: the autopilot flies there
+Pult	Desk
+Pult {}	Desk {}
+Platz der Leitung	Leader's place
+Radius {} m	Radius {} m
+Höhe {} m	Height {} m
+X: Täuschkörper ({})	X: flares ({})
+{} km	{} km
+Beide Triebwerke aus! Gleiten und landen.	Both engines out! Glide and land.
+Flügel verloren!	Wing lost!
+W S: Fund wählen  ·  linke Maustaste halten: abhören  ·  1 2 3: benennen  ·  B: auf die Karte  ·  T: Funk, Radar  ·  A D: Himmelsviertel  ·  V: Kreis, Rennbahn  ·  F2: nächstes Pult	W S: choose a contact  ·  hold the left mouse button: listen  ·  1 2 3: name it  ·  B: onto the map  ·  T: radio, radar  ·  A D: quarter  ·  V: circle, racetrack  ·  F2: next desk
+Autopilot  ·  W S: Höhe  ·  A D: Radius  ·  Maus: umsehen  ·  V: selbst fliegen  ·  F2: ans Pult  ·  M: Kreis auf die Karte setzen	Autopilot  ·  W S: height  ·  A D: radius  ·  mouse: look round  ·  V: fly it yourself  ·  F2: to the desk  ·  M: lay the circle on the map
+Maus: wohin es fliegt  ·  W S: Schub  ·  A D: rollen  ·  Leertaste: bremsen  ·  T: Fahrwerk, am Boden Tür und Treppe  ·  V: Autopilot  ·  B: Anflughilfe  ·  E: aufstehen	Mouse: where it flies  ·  W S: throttle  ·  A D: roll  ·  Space: brake  ·  T: gear, on the ground door and stairs  ·  V: autopilot  ·  B: landing aid  ·  E: get up
+Am Boden hören die Antennen nichts: erst starten, dann übernimmt der Autopilot (V).	On the ground the aerials hear nothing: take off first, then the autopilot takes over (V).
+Die Antennen suchen. Ein Kreis um das Gelände bringt Peilungen aus vielen Richtungen.	The aerials are searching. A circle round the area brings bearings from many directions.
+{} Funde auf der Karte (M). Schneller geht es selbst am Pult: F2.	{} contacts on the map (M). It goes faster at the desk yourself: F2.
+Fund {} ist erkannt und steht auf der Karte. W S: der nächste.	Contact {} is identified and on the map. W S: the next one.
+Fund {}: Welcher Name passt zum Klangbild rechts?	Contact {}: which name fits the sound picture on the right?
+Fund {} schweigt gerade. W S: einen anderen wählen.	Contact {} is silent just now. W S: choose another.
+Fund {} wird abgehört …	Listening to contact {} …
+Fund {}: linke Maustaste halten, um ihn abzuhören.	Contact {}: hold the left mouse button to listen to it.
+1 bis {}: auf einen Fund des Pegasus richten	1 to {}: aim at a contact of the Pegasus

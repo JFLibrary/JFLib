@@ -216,7 +216,10 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
     };
     if p.flug.is_some() {
         if !p.zerstoert() {
-            if p.jet().is_some() {
+            crate::pegasus_hud::im_blick(&mut Stift { ui, e }, w, h, s, p, sicht, &punkt);
+            if p.am_pult().is_some() {
+                crate::pegasus_hud::zeichnen(ui, w, h, s, p, e);
+            } else if p.jet().is_some() {
                 crate::jet_hud::zeichnen(ui, w, h, s, p, st, platz, sicht, k, e);
             } else {
                 crate::flug_hud::zeichnen(ui, w, h, s, p, st, platz, sicht, k, e);
@@ -231,6 +234,9 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
         tafel(ui, w, h, s, p, platz);
         zustand(ui, w, h, s, p, st);
         return;
+    }
+    if !p.zerstoert() {
+        crate::pegasus_hud::im_blick(&mut Stift { ui, e }, w, h, s, p, sicht, &punkt);
     }
     match platz {
         Platz::Richtschuetze => {
@@ -378,6 +384,7 @@ fn feuerleitkarte(ui: &mut Ui, w: i32, h: i32, e: f64, s: &Spiel, p: &Panzer, zi
                 z.linie([o[0], o[1] + r], [o[0] - r, o[1] - r], breit, f);
             }
         }
+        crate::pegasus_hud::ziele(&mut z, w, h, s, ziel.y, punkt);
         for x in g.geschosse.iter().filter(|x| x.von == p.nr) {
             if let Some(o) = punkt(Vec3::new(x.ort.x, ziel.y, x.ort.z)) {
                 z.kreis(o, 4.0 * e, 0.0, 0xF0FF_D060);
@@ -478,9 +485,10 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     let x = w - rand - b;
     let mut y = h - rand - 3 * (hoch + ui.dp(3));
     let jet = p.jet().is_some();
-    for (i, (q, name)) in Platz::ALLE.into_iter().zip(if p.flug.is_some() { ["Pilot", "Waffenoffizier", "Von außen"] } else if p.zug.is_some() { ["Geschützführer", "Richtschütze", "Von außen"] } else { ["Fahrer", "Richtschütze", "Kommandant"] }).enumerate() {
+    let pegasus = p.pegasus().is_some();
+    for (i, (q, name)) in Platz::ALLE.into_iter().zip(if pegasus { crate::pegasus_hud::PLAETZE } else if p.flug.is_some() { ["Pilot", "Waffenoffizier", "Von außen"] } else if p.zug.is_some() { ["Geschützführer", "Richtschütze", "Von außen"] } else { ["Fahrer", "Richtschütze", "Kommandant"] }).enumerate() {
         // (a jet has one seat; where the second one's plate would be, its flares)
-        if jet && q == Platz::Richtschuetze {
+        if jet && q == Platz::Richtschuetze && !pegasus {
             zeile(ui, [x, y + i as i32 * (hoch + ui.dp(3)), b, hoch], &format!("X  {}", t("Täuschkörper")), &format!("{}", p.nebel), false);
             continue;
         }
@@ -574,10 +582,13 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     if auf && platz != Platz::Richtschuetze && !jet {
         hilfe = format!("{hilfe}  ·  {}", t("T: Türen und Luken"));
     }
-    let hilfe = crate::geschuetz_hud::hilfe(p).unwrap_or(hilfe);
+    let hilfe = crate::geschuetz_hud::hilfe(p).or_else(|| crate::pegasus_hud::hilfe(s, p, platz)).unwrap_or(hilfe);
     let mut zeilen = [fuell(&t("{} km/h"), &[format!("{kmh}")]), hilfe];
     if let Some(stand) = crate::geschuetz_hud::stand(p) {
         zeilen[0] = if kmh > 0 { format!("{stand}  ·  {}", zeilen[0]) } else { stand };
+    }
+    if let Some(stand) = crate::pegasus_hud::stand(p, &zeilen[0]) {
+        zeilen[0] = stand;
     }
     let aussen = platz == Platz::Kommandant;
     let breit = ui.dp(if aussen { 560 } else { 300 }).min(w - 3 * rand - b);

@@ -230,6 +230,8 @@ pub struct Luftteile {
     pub rolle_r_b: f64,
     /// it has wings instead of a rotor (jet.rs)
     pub jet: Option<crate::jet::Jetteile>,
+    /// desks in its cabin (pegasus.rs)
+    pub zentrale: Option<crate::pegasus::Zentrale>,
 }
 
 #[derive(Clone, Debug)]
@@ -667,6 +669,7 @@ impl Bauart {
                 sinn: if starr { 1.0 } else { z("ROTOR_SINN")? },
                 neigung: if starr { 0.0 } else { z("ROTOR_NEIGUNG")? * GRAD },
                 jet,
+                zentrale: crate::pegasus::Zentrale::lesen(&d)?,
                 rotor_2: nabe("ROTOR_2"),
                 heckrotor: d.get("HECKROTOR").and_then(|v| v.zahlen::<3>()).map(v3),
                 heckrotor_r: sonst("HECKROTOR_R", 1.0),
