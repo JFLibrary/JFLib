@@ -913,6 +913,9 @@ const VIKING: Werte = Werte { masse: 5_600.0, vor: 18.0, zurueck: 4.5, anzug: 2.
 /// its rear car
 const VIKING_HINTEN: Werte = Werte { masse: 4_400.0, ..VERSORGUNGSANHAENGER };
 
+/// the Russian one: eight wheels, long sloping walls, the BMP-3's thin barrel on a small turret, one water jet in the stern
+const BTR_82A: Werte = Werte { masse: 15_400.0, vor: 22.2, zurueck: 4.5, anzug: 2.9, kraft: 19.0, wenden: 0.5, drehzahl: [750.0, 2600.0], rohr: [-5.0 * GRAD, 60.0 * GRAD], waffen: &[A72_30], gurt: 300, ..BMP_3 };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -1039,6 +1042,7 @@ arten! {
     Acv "acv" "ACV" "In das ACV steigen" 0 ACV;
     Viking "viking" "BvS10 Viking" "In den Viking steigen" 0 VIKING;
     VikingHinten "viking_hinten" "BvS10 Viking, hinterer Wagen" "In den Viking steigen" 0 VIKING_HINTEN;
+    Btr82A "btr_82a" "BTR-82A" "In den BTR-82A steigen" 1 BTR_82A;
 }
 
 impl Art {

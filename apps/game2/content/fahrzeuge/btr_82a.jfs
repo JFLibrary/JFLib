@@ -1,0 +1,27 @@
+// (Munster) Der Schützenpanzerwagen BTR-82A: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr, gelenk_NAME, auf,
+// lenkung); dazu wasser=1: bereit zum Schwimmen; bild=a,b: nur diese Kameras.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let bm = import("boxer_fahrmodul_material.jfs")
+let rm = import("bmp_3_material.jfs")
+let hm = import("hmmwv_material.jfs")
+let tm = import("tigr_m_material.jfs")
+let am = import("btr_82a_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let SB = import("schwimmer_bau.jfs")
+let M = import("btr_82a_masse.jfs")
+let f = import("btr_82a_fahrwerk.jfs")
+let wa = import("btr_82a_wanne.jfs")
+let ra = import("btr_82a_raum.jfs")
+let ge = import("btr_82a_gelenke.jfs")
+let tu = import("btr_82a_turm.jfs")
+let wr = import("btr_82a_wrack.jfs")
+
+for m in [mat, pm, bm, rm, hm, tm, am] { m.all() }
+
+model.allow("luke *", "wanne *", 0.03)
+let T = {wanne: fn() { return wa.aussen() + ra.teile() }, antenne: wa.antenne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: ge.luke, gelenk: ge.gelenk,
+  laufrad: f.laufrad, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "BTR-82A", {antrieb: "rad", luke_an: "wanne", stellung: SB.stellung})
+SB.kameras(M, 7.6)
+model.budget(700000)

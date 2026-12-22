@@ -526,3 +526,6 @@ viking_wrack2 fahrzeuge/viking.jfs teile=1 zustand=ausgebrannt
 viking_hinten fahrzeuge/viking_hinten.jfs teile=1
 viking_hinten_wrack1 fahrzeuge/viking_hinten.jfs teile=1 zustand=beschaedigt
 viking_hinten_wrack2 fahrzeuge/viking_hinten.jfs teile=1 zustand=ausgebrannt
+btr_82a fahrzeuge/btr_82a.jfs teile=1
+btr_82a_wrack1 fahrzeuge/btr_82a.jfs teile=1 zustand=beschaedigt
+btr_82a_wrack2 fahrzeuge/btr_82a.jfs teile=1 zustand=ausgebrannt

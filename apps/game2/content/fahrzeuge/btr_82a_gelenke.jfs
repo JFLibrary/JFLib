@@ -1,0 +1,127 @@
+// (Munster) Was sich am BTR-82A bewegt (btr_82a_masse.jfs, GELENKE): die Hälften der Seitentüren, aus der Haut des Körpers geschnitten, die Luken, und fürs
+// Wasser das Schwallbrett mit seinen Streben, die Lenzrohre, am Heck die Deckel des Wasserstrahls, seine Ruder und seine Schraube.
+let M = import("btr_82a_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let L = import("schwimmer_luken.jfs")
+let P = import("puma_form.jfs")
+let F = import("btr_82a_form.jfs")
+let wa = import("btr_82a_wanne.jfs")
+
+let teil = S.teil
+let kiste = S.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let griff = wz.griff
+let runde = wz.runde
+let platte = wz.platte
+let rohr_durch = wz.rohr_durch
+let C = F.C
+let YD = F.YD
+let H = F.H
+
+// ---- die Türen
+
+/// die obere Hälfte: das Blatt in der Schräge, außen eine Scharte, ein Griff und der Winkelspiegel, vorn die Scharniere
+fn tuer(s) {
+  let g = "tuer ${S.lr(s)}"
+  let n = "gelenk " + g
+  let h = L.heim(M, g)
+  let sp = fn(m) { return h(S.seite(s, m)) }
+  let u = fn(e) { return S.von_der_seite([[-0.330 + e, F.TEIL_Y + e], [0.330 - e, F.TEIL_Y + e], [0.330 - e, 1.800 - e], [-0.330 + e, 1.800 - e]], s, 0.70) }
+  let q = wa.scharte()
+  let ax = fn(z) { return geom.cylinder(0.014, 0.120, 10).move(0, -0.060, 0).rotate_z(s * F.FW).move(0, 0, z) }
+  let sch = []
+  for e in [-0.130, 0.130] { sch.push(S.seite(s, S.seite(s, ax(0.0)).move(-e * math.sin_deg(F.FW), e * math.cos_deg(F.FW), 0))); sch.push(h(S.seite(s, F.an_wand(kiste(0.0, -0.030, -0.006, 0.130, 0.030, 0.012).bevel(0.004, 1), 1.576 + e * math.cos_deg(F.FW), 0.352)))) }
+  return [teil(h(geom.intersection(S.schale(F.K, 0.0, H - 0.010), u(0.007))), C.tarn, n + " blatt"), teil(h(geom.intersection(S.schale(F.K, H - 0.012, H + 0.012), u(0.040))), C.innen, n + " innen"),
+    teil(h(geom.intersection(S.schale(F.K, -0.012, 0.004), S.von_der_seite([[-0.358, F.TEIL_Y + 0.003], [0.358, F.TEIL_Y + 0.003], [0.358, 1.828], [-0.358, 1.828]], s, 0.70))), C.tarn, n + " rand"),
+    teil(sp(F.an_wand(q[0], 1.590, 0.030)), C.tarn, n + " scharte"), teil(sp(F.an_wand(q[1], 1.590, 0.030)), C.gruen, n + " scharte klappe"),
+    teil(geom.merge(sch + [sp(F.an_wand(q[2], 1.590, 0.030)), sp(F.an_wand(griff(0.160, 0.040).rotate_z(90), 1.560, -0.240, 0.010))]), C.stahl, n + " beschlag")]
+}
+/// die untere: sie klappt als Tritt herab, innen mit Riffelblech; oben an ihr das Stück der Kante
+fn tritt(s) {
+  let g = "tritt ${S.lr(s)}"
+  let n = "gelenk " + g
+  let h = L.heim(M, g)
+  let sp = fn(m) { return h(S.seite(s, m)) }
+  let x = F.TX
+  return [teil(sp(zy([[-0.322, 0.808], [0.322, 0.808], [0.322, F.TEIL_Y - 0.008], [-0.322, F.TEIL_Y - 0.008]], x - 0.034, x).bevel(0.004, 1)), C.tarn, n + " blatt"),
+    teil(sp(kiste(x - 0.046, 0.850, -0.290, x - 0.032, 1.290, 0.290).bevel(0.004, 1)), C.boden, n + " innen"),
+    teil(sp(geom.merge(kiste(x - 0.004, F.YS - 0.066, -0.330, F.B + 0.018, F.YS + 0.012, 0.330).bevel(0.005, 1), kiste(x - 0.004, 0.880, -0.250, x + 0.010, 1.180, 0.250).bevel(0.005, 1))), C.tarn, n + " kante"),
+    teil(geom.merge([geom.merge(S.scharnier_z(0.120, 0.014).move(0, 0, z), S.seite(s, kiste(-0.014, -0.006, z - 0.050, -0.002, 0.090, z + 0.050).bevel(0.003, 1))) for z in [-0.210, 0.210]] + [sp(wz.griff(0.160, 0.040).rotate_x(90).rotate_y(90).move(x + 0.008, 1.080, 0.0))]), C.stahl, n + " beschlag")]
+}
+
+// ---- die Luken
+
+fn fahrerluke() {
+  let g = "fahrerluke"
+  let h = L.heim(M, g)
+  let o = fn(m) { return h(m.move(F.FAHRER[0], YD, F.FAHRER[1])) }
+  return L.rund(C, g, o, F.FAHRER[2], 0.0345, [S.scharnier_z(0.150, 0.012), kiste(-0.090, -0.010, -0.060, 0.0, 0.004, 0.060).bevel(0.004, 1), o(griff(0.120, 0.034).rotate_y(90).move(-0.130, 0.072, 0))], 0.050)
+}
+fn dachluke(s) {
+  let g = "dachluke ${S.lr(s)}"
+  let r = []
+  for q in [-0.200, 0.200] { r.push(geom.cylinder(0.011, 0.090, 10).rotate_x(90).move(0, 0.006, q - 0.045)); r.push(S.seite(s, kiste(-0.110, 0.010, q - 0.032, 0.006, 0.022, q + 0.032).bevel(0.004, 1))) }
+  return L.eckig(C, g, L.heim(M, g), fn(e) { return F.dachluke(s, e) }, YD, r, griff(0.150, 0.034).rotate_y(90).move(s * 0.400, YD + 0.045, -0.480))
+}
+
+// ---- fürs Wasser
+
+// das Schwallbrett: halbe Breite, Länge, Dicke.  Es liegt auf der Haube, seine Unterseite ist gerippt
+let SB = [0.980, 0.660, 0.030]
+fn schwallbrett() {
+  let n = "gelenk schwallbrett"
+  let l = fn(m) { return m.move(0, 0.004, -0.010).rotate_x(F.BUGW) }
+  let u = [[-SB[0] + 0.02, -0.024], [SB[0] - 0.02, -0.024], [SB[0], -0.16], [SB[0], -SB[1] + 0.08], [SB[0] - 0.09, -SB[1]], [-SB[0] + 0.09, -SB[1]], [-SB[0], -SB[1] + 0.08], [-SB[0], -0.16]]
+  let ri = []
+  for x in [-0.86, -0.29, 0.29, 0.86] { ri.push(kiste(x - 0.006, -0.010, -SB[1] + 0.05, x + 0.006, SB[2] - 0.018, -0.050)) }
+  for z in [-0.150, -SB[1] + 0.090] { ri.push(kiste(-0.88, -0.010, z - 0.006, 0.88, SB[2] - 0.018, z + 0.006)) }
+  let sch = []
+  for x in [-0.620, 0.620] { sch.push(geom.merge(S.scharnier_x(0.150, 0.014).move(x, 0, 0), l(kiste(x - 0.060, SB[2] - 0.030, -0.130, x + 0.060, SB[2] + 0.007, 0.010).bevel(0.005, 1)))) }
+  let o = M.GELENKE[8].ort
+  return [teil(l(geom.merge(platte([u], SB[2] - 0.020, 0.020, 0.005), geom.merge(ri))), C.tarn, n + " tafel"),
+    teil(geom.merge(sch + [kiste(s * 0.760 - 0.018, o[1] - 0.060, o[2] - 0.022, s * 0.760 + 0.018, o[1] - 0.010, o[2] + 0.022).bevel(0.004, 1) for s in [1, -1]] + [l(griff(0.150, 0.030).move(x, SB[2] - 0.002, -0.560)) for x in [-0.50, 0.50]]), C.stahl, n + " beschlag")]
+}
+fn streben() {
+  let l = []
+  for s in [1, -1] { l.push(geom.merge(rohr_durch(0.011, [[s * 0.795, 0.0, 0.0], [s * 0.795, 0.0, -0.430]], 8), S.scharnier_x(0.110, 0.012).move(s * 0.775, 0, 0)).rotate_x(F.BUGW)) }
+  return [teil(geom.merge(l), C.stahl, "gelenk streben stangen")]
+}
+fn lenzrohre() {
+  let n = "gelenk lenzrohre"
+  let m = S.lenzrohr(0.050)
+  let r = geom.cylinder(0.032, 0.150, 14).move(0, -0.155, 0)
+  let h = fn(q, s) { return S.seite(s, q.move(0.850, 0, 0)) }
+  return [teil(geom.merge(h(geom.merge(m[0], r), 1), h(geom.merge(m[0], r), -1)), C.gruen, n + " rohr"), teil(geom.merge(h(m[1], 1), h(m[1], -1)), C.dunkel, n + " loch")]
+}
+fn strahldeckel(s) {
+  let n = "gelenk strahldeckel ${S.lr(s)}"
+  let sp = fn(m) { return S.seite(s, m) }
+  let u = runde(-0.249, -0.235, -0.006, 0.235, 0.03, 3)
+  return [teil(sp(geom.region([u], 0.018, {bevel: 0.004}).move(0, 0, -0.014)), C.tarn, n + " blatt"),
+    teil(sp(geom.merge([kiste(-0.220, y - 0.012, -0.030, -0.030, y + 0.012, -0.010).bevel(0.004, 1) for y in [-0.170, 0.170]] + [geom.merge(geom.cylinder(0.013, 0.060, 10).move(0, y - 0.030, -0.006), kiste(-0.060, y - 0.026, -0.022, 0.0, y + 0.026, -0.010).bevel(0.003, 1)) for y in [-0.120, 0.120]])), C.stahl, n + " beschlag")]
+}
+fn ruder() {
+  let l = [geom.cylinder(0.013, 0.386, 12).move(0, -0.193, 0), kiste(-0.090, -0.010, -0.006, 0.090, 0.010, 0.012)]
+  for q in [[-0.085, 0.140], [0.0, 0.176], [0.085, 0.140]] { l.push(kiste(q[0] - 0.005, -q[1], -0.072, q[0] + 0.005, q[1], 0.055).bevel(0.003, 1)) }
+  return [teil(geom.merge(l), C.gruen, "gelenk ruder blaetter")]
+}
+fn propeller() { return [teil(geom.merge(S.propeller(F.JET.r - 0.012, 5), geom.cylinder(0.024, 0.060, 12).rotate_x(90).move(0, 0, 0.030)), "hmmwv_messing", "gelenk propeller schraube")] }
+
+fn gelenk(n) {
+  let s = n.ends_with(" r") ? -1 : 1
+  if n.starts_with("tuer") { return tuer(s) }
+  if n.starts_with("tritt") { return tritt(s) }
+  if n.starts_with("dachluke") { return dachluke(s) }
+  if n.starts_with("strahldeckel") { return strahldeckel(s) }
+  return {"fahrerluke": fahrerluke, "schwallbrett": schwallbrett, "streben": streben, "lenzrohre": lenzrohre, "ruder": ruder, "propeller": propeller}[n]()
+}
+
+/// der Deckel des Kommandanten, geschlossen: das Scharnier (entlang x) im Ursprung; er reicht nach +z (LUKE dreht ihn nach innen)
+fn luke() {
+  let y0 = 0.0345 - M.LUKE[1]
+  let z = M.KUPPEL[0] - M.LUKE[0]
+  let l = L.rund(C, "luke", fn(m) { return m.move(0, 0, z) }, F.KOMMANDANT[2], y0, [S.scharnier_x(0.150, 0.012), kiste(-0.060, -0.010, 0.0, 0.060, 0.004, 0.090).bevel(0.004, 1), griff(0.120, 0.034).move(0, y0 + 0.038, z + 0.130)], 0.050)
+  return [teil(p.m, p.mat, p.name.replace("gelenk luke", "luke")) for p in l]
+}

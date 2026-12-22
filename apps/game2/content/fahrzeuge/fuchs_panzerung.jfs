@@ -6,7 +6,8 @@ let KOERPER = [
   // ---- das Band über den Rädern
   {gruppe: "wanne", art: "zy", von: -1.470, bis: 1.470, punkte: [[-3.320, 1.120], [3.290, 1.120], [3.470, 1.400], [3.500, 1.500], [3.095, 1.660], [-3.234, 1.660]], platten: ["Unterseite", "Bug", "Bug", "Bugplatte", "offen", "Heck"], dicke: [6, 9, 9, 8, 0.1, 8], seite: 9, seitenname: "Seitenwand"},
   // ---- die Schräge
-  {gruppe: "wanne", art: "zy", von: -1.360, bis: 1.360, punkte: [[-3.234, 1.660], [3.095, 1.660], [2.880, 1.745], [2.677, 1.980], [-3.195, 1.980]], platten: ["offen", "Bugplatte", "Frontscheibe", "offen", "Hecktür"], dicke: [0.1, 8, 8, 0.1, 8], seite: 9, seitenname: "Obere Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -1.360, bis: 1.360, punkte: [[-3.234, 1.660], [2.953, 1.660], [2.677, 1.980], [-3.195, 1.980]], platten: ["offen", "Frontscheibe", "offen", "Hecktür"], dicke: [0.1, 8, 0.1, 8], seite: 9, seitenname: "Obere Seitenwand"},
+  {gruppe: "wanne", art: "zy", von: -1.360, bis: 1.360, punkte: [[2.880, 1.660], [3.095, 1.660], [2.880, 1.745]], platten: ["offen", "Bugplatte", "offen"], dicke: [0.1, 8, 0.1], seite: 9, seitenname: "Obere Seitenwand"},
   {gruppe: "wanne", art: "zy", von: -1.120, bis: 1.120, punkte: [[-3.195, 1.980], [2.677, 1.980], [2.400, 2.300], [-3.140, 2.300]], platten: ["offen", "Frontscheibe", "Dach", "Hecktür"], dicke: [0.1, 8, 6, 8], seite: 9, seitenname: "Obere Seitenwand"},
   // ---- der Ring der Luke, das MG mit seiner Trommel
   {gruppe: "turm", art: "xz", von: 0.000, bis: 0.048, punkte: [[-0.187, -0.452], [0.187, -0.452], [0.452, -0.187], [0.452, 0.187], [0.187, 0.452], [-0.187, 0.452], [-0.452, 0.187], [-0.452, -0.187]],
