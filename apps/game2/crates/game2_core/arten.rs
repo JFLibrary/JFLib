@@ -868,6 +868,18 @@ const KRAZ_6322: Werte = Werte { masse: 17_000.0, vor: 22.2, zurueck: 2.8, anzug
 /// the T-55's hull with a bridge of 20 m whose ends lie folded on it; under the bridge its machine gun has little room
 const MTU_20: Werte = Werte { masse: 37_000.0, vor: 13.9, zurueck: 1.8, anzug: 2.0, kraft: 14.0, wenden: 0.60, rohr: [-5.0 * GRAD, 8.0 * GRAD], waffen: &[PKM], ..DIENST };
 
+/// the big British one: three engines, five blades, slower to turn than the NH90
+const MERLIN: Werte = Werte { masse: 12_500.0, vor: 80.0, zurueck: 14.0, anzug: 5.5, kraft: 9.8, wenden: 0.80, ..NH90 };
+
+/// a small one on skids, its tail rotor in a ring: light and quick
+const H145M: Werte = Werte { masse: 3_300.0, vor: 72.0, zurueck: 16.0, anzug: 6.5, kraft: 11.5, wenden: 1.25, ..NH90 };
+
+/// the American one: long and low, on a tail wheel, two sliding doors and no ramp
+const UH_60M: Werte = Werte { masse: 8_000.0, vor: 81.7, zurueck: 15.0, anzug: 6.0, kraft: 10.8, wenden: 1.0, ..NH90 };
+
+/// the Russian ones: round, heavy, slower than the western transports (the rocket pods are only to look at)
+const MI_8: Werte = Werte { masse: 10_500.0, vor: 69.4, zurueck: 13.0, anzug: 5.0, kraft: 9.5, wenden: 0.80, ..NH90 };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -983,6 +995,11 @@ arten! {
     Sprat "sprat" "SPRAT" "In den SPRAT steigen" 0 SPRAT;
     Kraz6322 "kraz_6322" "KrAZ-6322" "In den KrAZ-6322 steigen" 0 KRAZ_6322;
     Mtu20 "mtu_20" "MTU-20" "In den MTU-20 steigen" 0 MTU_20;
+    Merlin "merlin_hc4" "Merlin HC4" "In den Merlin steigen" 0 MERLIN;
+    H145m "h145m" "H145M" "In die H145M steigen" 0 H145M;
+    Uh60m "uh_60m_black_hawk" "UH-60M Black Hawk" "In den Black Hawk steigen" 0 UH_60M;
+    Mi8Amtsch "mi_8amtsch" "Mi-8AMTSch" "In den Mi-8AMTSch steigen" 1 MI_8;
+    Mi8 "mi_8" "Mi-8" "In den Mi-8 steigen" 0 MI_8;
 }
 
 impl Art {

@@ -71,6 +71,9 @@ fn zahlen(c: &mut Ctx, b: &Bauart) {
         if t == Teil::Geschuetz && b.w.waffen.is_empty() { continue; }
         c.check(b.module.iter().any(|m| m.teil == t), || format!("{n}: {t:?} fehlt"));
     }
+    // (it turns about one axle that stays where it is, tilted as its data say)
+    let achse = |w: f64| game2_core::flug::heckrotor_iso(b, w).map(|i| i.rot.rotate(Vec3::X));
+    c.check(achse(0.0).is_none_or(|a| achse(0.7).is_some_and(|d| (d - a).length() < 1e-9) && (a.x - physics::math::cos(f.heckrotor_neigung)).abs() < 1e-9 && a.z.abs() < 1e-9), || format!("{n}: der Heckrotor taumelt: {:?} {:?}", achse(0.0), achse(0.7)));
     c.check(f.heckrotor.is_some() == b.module.iter().any(|m| m.teil == Teil::Heckrotor), || format!("{n}: der Heckrotor in den Maßen und in der Panzerung"));
     c.check(!f.behaelter.is_empty() || !b.w.waffen.iter().any(|w| w.flug == game2_core::waffen::Flug::Rakete), || format!("{n}: Raketen ohne Behälter"));
     c.check(!b.raketen.is_empty() || !b.w.waffen.iter().any(|w| w.flug == game2_core::waffen::Flug::Lenk), || format!("{n}: Lenkflugkörper ohne Starter"));

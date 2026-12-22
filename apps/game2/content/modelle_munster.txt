@@ -411,3 +411,18 @@ kraz_6322_wrack2 fahrzeuge/kraz_6322.jfs teile=1 zustand=ausgebrannt
 mtu_20 fahrzeuge/mtu_20.jfs teile=1
 mtu_20_wrack1 fahrzeuge/mtu_20.jfs teile=1 zustand=beschaedigt
 mtu_20_wrack2 fahrzeuge/mtu_20.jfs teile=1 zustand=ausgebrannt
+merlin_hc4 fahrzeuge/merlin_hc4.jfs teile=1
+merlin_hc4_wrack1 fahrzeuge/merlin_hc4.jfs teile=1 zustand=beschaedigt
+merlin_hc4_wrack2 fahrzeuge/merlin_hc4.jfs teile=1 zustand=ausgebrannt
+h145m fahrzeuge/h145m.jfs teile=1
+h145m_wrack1 fahrzeuge/h145m.jfs teile=1 zustand=beschaedigt
+h145m_wrack2 fahrzeuge/h145m.jfs teile=1 zustand=ausgebrannt
+uh_60m_black_hawk fahrzeuge/uh_60m_black_hawk.jfs teile=1
+uh_60m_black_hawk_wrack1 fahrzeuge/uh_60m_black_hawk.jfs teile=1 zustand=beschaedigt
+uh_60m_black_hawk_wrack2 fahrzeuge/uh_60m_black_hawk.jfs teile=1 zustand=ausgebrannt
+mi_8amtsch fahrzeuge/mi_8amtsch.jfs teile=1
+mi_8amtsch_wrack1 fahrzeuge/mi_8amtsch.jfs teile=1 zustand=beschaedigt
+mi_8amtsch_wrack2 fahrzeuge/mi_8amtsch.jfs teile=1 zustand=ausgebrannt
+mi_8 fahrzeuge/mi_8.jfs teile=1
+mi_8_wrack1 fahrzeuge/mi_8.jfs teile=1 zustand=beschaedigt
+mi_8_wrack2 fahrzeuge/mi_8.jfs teile=1 zustand=ausgebrannt

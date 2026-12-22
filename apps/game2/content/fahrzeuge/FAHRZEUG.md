@@ -130,6 +130,7 @@ let ROTOR_NEIGUNG = 3            // der Mast nach vorn geneigt (Grad)
 let ROTOR_2 = [3.1, 0.0]         // oder nil
 let HECKROTOR = [0.35, 2.9, -7.4]     // die Nabe, oder nil
 let HECKROTOR_R = 1.35
+let HECKROTOR_NEIGUNG = 0        // freiwillig: seine Achse liegt so viele Grad schräg (die Scheibe oben nach links; UH-60M: 20)
 let ACHSEN_Z = [0.9, -6.1]       // die Achsen des Fahrwerks; SPUR_JE: 0 für ein einzelnes Rad in der Mitte
 let SPUR_JE = [1.0, 0.0]
 let ROLLEN_ART = ["a", "b"]      // ein einzelnes Rad in der Mitte wird nur einmal gesetzt

@@ -344,8 +344,8 @@ pub fn rotor_iso(b: &Bauart, welcher: usize, winkel: f64) -> Iso {
     Iso::new(ort, Quat::from_axis_angle(Vec3::X, f.neigung).mul(Quat::from_axis_angle(Vec3::Y, w)))
 }
 
-/// the tail rotor turns faster, about x
+/// the tail rotor turns faster, about x or an axle tilted from it
 pub fn heckrotor_iso(b: &Bauart, winkel: f64) -> Option<Iso> {
-    let o = b.luft.as_ref()?.heckrotor?;
-    Some(Iso::new(o, Quat::from_axis_angle(Vec3::X, winkel * 5.0)))
+    let f = b.luft.as_ref()?;
+    Some(Iso::new(f.heckrotor?, Quat::from_axis_angle(Vec3::Z, -f.heckrotor_neigung).mul(Quat::from_axis_angle(Vec3::X, winkel * 5.0))))
 }

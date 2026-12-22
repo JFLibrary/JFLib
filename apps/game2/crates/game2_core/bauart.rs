@@ -253,6 +253,8 @@ pub struct Luftteile {
     pub rotor_2: Option<Vec3>,
     pub heckrotor: Option<Vec3>,
     pub heckrotor_r: f64,
+    /// how far its axle is tilted (its upper end to the left)
+    pub heckrotor_neigung: f64,
     pub pilot: Vec3,
     pub schuetze: Vec3,
     /// the rocket pods: the front of each, how many are in it
@@ -739,6 +741,7 @@ impl Bauart {
                 rotor_2: nabe("ROTOR_2"),
                 heckrotor: d.get("HECKROTOR").and_then(|v| v.zahlen::<3>()).map(v3),
                 heckrotor_r: sonst("HECKROTOR_R", 1.0),
+                heckrotor_neigung: sonst("HECKROTOR_NEIGUNG", 0.0) * GRAD,
                 pilot: z3("PILOT")?,
                 schuetze: z3("SCHUETZE")?,
                 behaelter: reihe("BEHAELTER", 4)?.iter().map(|v| (Vec3::new(v[0], v[1], v[2]), v[3] as u32)).collect(),
