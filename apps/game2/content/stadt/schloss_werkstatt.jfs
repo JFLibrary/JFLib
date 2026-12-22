@@ -18,7 +18,7 @@ let S = turm.STUHL
 let BODEN = Y + 0.012
 
 model.allow(["fig *"], ["schloss dielen", "schloss tuch"], 0.2)
-model.allow(["schloss tuch"], ["schloss tuch", "schloss dielen", "fig *", "schloss mauer", "dachraum", "schloss haufen"])
+model.allow(["schloss tuch"], ["schloss tuch", "schloss dielen", "fig *", "schloss mauer", "schloss ringmauer", "dachraum", "schloss haufen"])
 model.allow(["schloss haufen"], ["schloss dielen", "schloss haufen"])
 model.allow(["schloss kram"], ["schloss dielen", "dachraum", "schloss balken", "schloss bretter", "innen *"], 0.03)
 model.allow(["schloss tuer *"], ["schloss tuer *", "schloss bretter", "schloss dielen"], 0.03)
@@ -165,8 +165,11 @@ fn fest() {
   li.push(strich(0, 0.26, 0.05, 0.33))
   li.push(strich(0, 0.26, -0.03, 0.35, 0.004))
   t.push(ht.teil(geom.merge(li), "schrift_dunkel", "schloss kram"))
-  // die Lampe über dem Stuhl hängt an einem Kehlbalken
-  alle(innen.lampe(LAMPE[0], LAMPE[2], Y + W.h - 0.19))
+  // die Lampe über dem Stuhl hängt kurz unter einem Kehlbalken (die Kamera der Filmszene sieht bis 1,8 m Höhe frei)
+  let yl = Y + W.h - 0.2
+  t.push(ht.teil(geom.cylinder(0.01, 0.39, 8).move(LAMPE[0], yl - 0.37, LAMPE[2]), "messing", "innen lampe"))
+  t.push(ht.teil(geom.cone(0.25, 0.14, 20, 0.05).move(LAMPE[0], yl - 0.47, LAMPE[2]), "messing", "innen lampe"))
+  t.push(ht.teil(geom.sphere(0.09, 14).move(LAMPE[0], yl - 0.61, LAMPE[2]), "laternenglas", "innen lampe glas"))
   // die Figuren: der Bäcker steht der Tür am nächsten
   for a in aufstellung() { alle(fig.stellen(a.f, a.x, BODEN + a.y, a.z, a.dreh)) }
   // für die Füße: ein Kasten um sie alle (das Tuch selbst hat keine Kollision)
@@ -174,7 +177,7 @@ fn fest() {
   return t
 }
 /// die Lampe der Werkstatt [x, y der Flamme, z] und die der Uhrkammer: das Spiel stellt ihr Licht dorthin
-let LAMPE = [-23.35, Y + 1.95, turm.GAUBE.z + turm.GAUBE.w / 2 + 0.2]
+let LAMPE = [-23.35, Y + 2.2, turm.GAUBE.z + turm.GAUBE.w / 2 + 0.2]
 let LAMPE_KAMMER = [-24.3, Y + 2.35, 14.0]
 
 /// wo die Figuren stehen: [{f, x, y, z, dreh, hoch}]
@@ -206,7 +209,7 @@ fn bewegt() {
   t.push({m: geom.merge([ht.kiste(w.x0 + w.w - 0.2, Y + 1.0, z - 0.03, w.x0 + w.w - 0.01, Y + 1.035, z + 0.001), geom.sphere(0.02, 12).move(w.x0 + w.w - 0.17, Y + 1.0, z - 0.045)]).uv(1), mat: "eisen", name: "schloss tuer bretter", ort: ort, um: [0, 1, 0]})
   // das Tuch über den Figuren, dasselbe zu Boden gezogen
   let g = []
-  for a in aufstellung() { g.push([a.x, a.z, a.y + a.hoch + 0.13]) }
+  for a in aufstellung() { g.push([a.x, a.z, a.y + a.hoch + 0.19]) }
   // (die Hüte und was sie in den Händen halten, das Pferd der Länge nach)
   g.push([ZUG.x, ZUG.z + 1.45, 0.98])
   g.push([ZUG.x, ZUG.z + 0.8, 0.72])

@@ -30,6 +30,8 @@ ORTE = {
     "schloss": ("schloss_szene.jfs", [(i, k) for k in (-4, -3, -2) for i in (2, 3, 4)]),
     "gut": ("gut_szene.jfs", [(i, k) for k in (-7, -6, -5) for i in (-8, -7, -6)]),
 }
+# the heights one walks on there, the ground outside first (modeltool --kollteil --boden)
+BODEN = {"schloss": "20,40.03", "gut": "23"}
 
 
 def junction(dst, src):
@@ -78,7 +80,9 @@ def main():
     b = w.Backen(exe, v, l, w.arg("--tex", "1024"), w.arg("--bc7", "normal"), "--neu" in sys.argv, w.kennung_im_vorrat(v, w.kennungen(exe)))
     b.zeiten_lesen()
     try:
-        teile = teile_backen(b, ort, w.optionen(16))
+        opt = w.optionen(16)
+        opt["koll"] += ["--boden", BODEN[ort]]
+        teile = teile_backen(b, ort, opt)
         out.mkdir(parents=True, exist_ok=True)
         (out / "welt.txt").unlink(missing_ok=True)
         for x in w.WELTEN:

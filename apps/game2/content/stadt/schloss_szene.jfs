@@ -3,19 +3,24 @@
 //   --param ort=stadt     an seinem Platz in der Stadt (x, z der Stadt, 20 m über dem Markt) statt im eigenen Bezug
 //   --param huegel=0      ohne den Hügel
 //   --param weit=M        so weit reicht der Hügel (150)
-let F = import("farben.jfs")
+let F = import("schloss_farben.jfs")
 let ht = import("../stilprobe/haus_teile.jfs")
 let M = import("schloss_masse.jfs")
 let schloss = import("schloss.jfs")
 let huegel = import("schloss_huegel.jfs")
+let pf = import("../pflanzen/pflanzen.jfs")
 
 model.name("Schloss Hohenkalm")
 F.all()
 let stadt = str(params.get("ort", "schloss")) == "stadt"
 let ort = stadt ? [M.ORT[0], M.HOEHE, M.ORT[1]] : [0, 0, 0]
 let hin = fn(m) { return stadt ? m.move(ort[0], ort[1], ort[2]) : m }
-let s = schloss.bauen()
+let s = schloss.bauen(stadt)
 ht.add(s.teile, hin)
+if int(params.get("baeume", 1)) != 0 {
+  pf.materialien()
+  ht.add(schloss.baeume(), hin)
+}
 if int(params.get("huegel", 1)) != 0 {
   ht.add(huegel.bauen(float(params.get("weit", 150))), hin)
 }
@@ -29,6 +34,8 @@ kam("rampe", [6, -4.3, 60], [-6, 4, 20], 60)
 kam("tor", [-15.5, 1.7, 29.4], [-15, 3.2, 14], 62)
 kam("innenhof", [5.5, 1.7, 15.5], [-14, 6.5, -4], 70)
 kam("innenhof_ost", [-18.5, 1.7, -6], [6, 5.5, 8], 70)
+kam("turmfuss", [-8, 1.7, 1], [-22, 9, 12], 78)
+kam("garten", [16, 1.7, -39], [0, 7, -18], 72)
 kam("park", [62, -4.0, -78], [0, 8, -10], 50)
 kam("park_west", [-88, -6.0, -30], [-15, 10, 0], 50)
 kam("oben", [-62, 52, 98], [-2, 2, 6], 45)

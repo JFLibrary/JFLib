@@ -34,15 +34,19 @@ fn _ab(x, z, r) {
   return math.sqrt(dx * dx + dz * dz)
 }
 
+/// das Grundstück des Schlosses: hier ist kein Hügel
+let GRUND = {x0: -39.4, x1: 39.4, z0: -40.0, z1: 38.9}
+
 /// die Höhe des Bodens: der Plan; der Vorhof und das Ende der Straße eben, im Grundstück des Schlosses weg
 fn hoehe(x, z) {
   let y = _plan(x, z)
   let v = M.VORHOF
   let k = 1 - _weich(_ab(x, z, {x0: v.x0 - 10, x1: v.x1, z0: v.z0, z1: v.z1}) / 12)
   // (nach Norden steht das Grundstück: der Hang beginnt dort erst neben ihm)
+  // (und vor dem Fuß der Freitreppe, die von Westen beginnt, ist er schon eben)
+  k = math.max(k, 1 - _weich(_ab(x, z, {x0: -46.0, x1: -38.0, z0: 30.6, z1: 42.0}) / 5))
   y = y * (1 - k) + (v.y - 0.06) * k
-  let g = {x0: -39.4, x1: 39.4, z0: -40.0, z1: 38.9}
-  if _ab(x, z, g) == 0 { return M.TIEF + 0.5 }
+  if _ab(x, z, GRUND) == 0 { return M.TIEF + 0.5 }
   return y
 }
 
@@ -74,19 +78,23 @@ fn boden(weit) {
   let xs = achse(M.ORT[0])
   let zs = achse(M.ORT[1])
   let block = fn(v, o) { return math.floor((v + o) / 128.0 + 1e-9) }
-  let teile = fn(p, o) {
-    let out = [[p[0]]]
+  // ein Stück je Block, und die Strecke unter dem Schloss (a bis b) für sich
+  let teile = fn(p, o, a, b) {
+    let innen = fn(k) { return p[k] >= a && p[k + 1] <= b }
+    let out = [{p: [p[0]], innen: innen(0)}]
     for k in 1..len(p) {
-      out[len(out) - 1].push(p[k])
-      if k < len(p) - 1 && block(p[k], o) != block(p[k - 1], o) { out.push([p[k]]) }
+      out[len(out) - 1].p.push(p[k])
+      if k < len(p) - 1 && (block(p[k], o) != block(p[k - 1], o) || innen(k) != innen(k - 1)) { out.push({p: [p[k]], innen: innen(k)}) }
     }
     return out
   }
   let out = []
-  for zt in teile(zs, M.ORT[1]) {
-    for xt in teile(xs, M.ORT[0]) {
+  for zt in teile(zs, M.ORT[1], GRUND.z0, GRUND.z1) {
+    for xt in teile(xs, M.ORT[0], GRUND.x0, GRUND.x1) {
+      // (unter dem Schloss ist kein Boden: es steht auf seinen eigenen Mauern)
+      if zt.innen && xt.innen { continue }
       let ringe = []
-      for z in zt { ringe.push([vec(x, hoehe(x, z), z) for x in xt]) }
+      for z in zt.p { ringe.push([vec(x, hoehe(x, z), z) for x in xt.p]) }
       out.push(cage.loft(ringe, false).flip().mesh(0).smooth(60))
     }
   }

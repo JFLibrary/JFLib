@@ -73,7 +73,17 @@ fn _bauen(name, d) {
   }
   // Knöpfe, ein Kragen
   let kn = []
-  for j in 0..3 { kn.push(_kugel(0, (d.rock != nil ? 0.69 : 0.62) + 0.075 * j + y0, 0.107 * weit * math.sqrt(weit) + (j == 0 ? -0.004 : 0.0), 0.011, 8)) }
+  // (sie sitzen auf dem Leib: sein Halbmesser in ihrer Höhe)
+  let rund = fn(y) {
+    let k = 0
+    while k < len(leib) - 2 && leib[k + 1][1] <= y { k += 1 }
+    let u = (y - leib[k][1]) / math.max(1e-6, leib[k + 1][1] - leib[k][1])
+    return (leib[k][0] + (leib[k + 1][0] - leib[k][0]) * math.min(1.0, u)) * 0.86 * math.sqrt(weit)
+  }
+  for j in 0..3 {
+    let y = (d.rock != nil ? 0.69 : 0.62) + 0.075 * j
+    kn.push(_kugel(0, y + y0, rund(y + 0.005) - 0.002, 0.011, 8))
+  }
   if d.schuerze == nil { dazu("leib", "blattgold", geom.merge(kn)) }
   dazu("leib", d.get("kragen", "schild_hell"), _dreh([[0, 0.875], [0.062, 0.875], [0.056, 0.915], [0, 0.915]], 20).move(0, y0, 0))
   // der Kopf: eine Kugel, eine Nase, gemalte Augen, rote Backen; Haar, Bart, der Hut
@@ -141,7 +151,7 @@ fn figur(k) {
     // der Bürgermeister, mit Kette, vor seinem Sessel
     return _bauen(n, {hoch: 1.18, weit: 1.42, hose: "bemalt_grau", jacke: "schrift_dunkel", hut: "zylinder", bart: "voll", haar: "waesche_weiss", kragen: "schild_hell",
       arm_r: _HAENGT, arm_l: [[0.2, 0.68, 0.03], [0.13, 0.64, 0.19]],
-      dabei: fn() { return [["blattgold", geom.merge(_und([_kugel(0.085 * math.sin_deg(18 * j), 0.79 - 0.09 * math.cos_deg(18 * j), 0.128 - 0.02 * math.abs(j) / 5.0, 0.014, 8) for j in -4..5], [geom.cylinder(0.03, 0.03, 16).rotate_x(90).move(0, 0.695, 0.125)]))],
+      dabei: fn() { return [["blattgold", geom.merge(_und([_kugel(0.085 * math.sin_deg(18 * j), 0.79 - 0.09 * math.cos_deg(18 * j), 0.113 - 0.02 * math.abs(j) / 5.0, 0.014, 8) for j in -4..5], [geom.cylinder(0.03, 0.03, 16).rotate_x(90).move(0, 0.695, 0.110)]))],
         ["eiche", geom.merge(_und([ht.kiste(-0.17, 0.3, -0.38, 0.17, 0.34, -0.12), ht.kiste(-0.17, 0.33, -0.38, 0.17, 0.72, -0.345)], [ht.kiste(sx * 0.15 - 0.018, 0.034, z, sx * 0.15 + 0.018, 0.31, z + 0.035) for sx in [-1, 1] for z in [-0.375, -0.16]]))],
         ["schild_rot", ht.kiste(-0.14, 0.335, -0.34, 0.14, 0.365, -0.13).bevel(0.012, 2)], ["lindenholz", ht.kiste(-0.19, 0.0, -0.4, 0.19, 0.034, -0.1)]] }})
   }

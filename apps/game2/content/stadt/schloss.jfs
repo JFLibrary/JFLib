@@ -2,151 +2,33 @@
 // Bergfried (Mittelalter) mit einer späteren Haube aus Schiefer und der Turmuhr, ein Renaissanceflügel mit Treppengiebeln und
 // Treppenturm, ein schlichter Barockflügel, die Ringmauer mit dem Torhaus, davor die Rampe und die Freitreppe vom Vorhof herauf.
 //
-// Der Bezug und alle Maße der äußeren Form: schloss_masse.jfs (y = 0 der Innenhof; Mauern und Fels gehen 8 m darunter).
+// Der Bezug und alle Maße der äußeren Form: schloss_masse.jfs (y = 0 der Innenhof; Mauern und Fels gehen 8 m darunter).  Die Stücke:
+//   schloss_turm.jfs       der Bergfried mit Treppe und Uhrkammer, der Hohe Bau mit der Werkstatt
+//   schloss_werk.jfs       das Werk der Turmuhr
+//   schloss_werkstatt.jfs  was in der geheimen Werkstatt steht; schloss_figuren.jfs: die Figuren der Rathausuhr
+//   schloss_hof.jfs        Torhaus, Zimmer des Verwalters, Hof, Garten, Rampe, Treppe
+//   schloss_fluegel.jfs    die beiden Flügel und der Treppenturm
+//   schloss_teile.jfs      was sich bewegt, ein Modell für sich
 //
 //   let sl = import("schloss.jfs")
-//   sl.bauen()   -> {teile, ...}
+//   sl.bauen()   -> {teile}      sl.baeume()  -> Teile (die Materialien der Pflanzen: pflanzen.materialien())
 
 let M = import("schloss_masse.jfs")
 let ht = import("../stilprobe/haus_teile.jfs")
-let dach = import("dach.jfs")
+let pf = import("../pflanzen/pflanzen.jfs")
 let turm = import("schloss_turm.jfs")
 let werk = import("schloss_werk.jfs")
 let werkstatt = import("schloss_werkstatt.jfs")
+let hof = import("schloss_hof.jfs")
+let fluegel = import("schloss_fluegel.jfs")
 
-model.allow(["schloss *"], ["schloss *"])
-model.allow(["dachseite", "first", "grat", "dachraum", "ortgang"], ["schloss *"])
-
-/// Schritt 1: die Massen
-fn massen() {
-  let t = []
-  let T = M.TURM
-  let H = M.HOCH
-  let tief = M.TIEF
-  // die Flügel
-  let N = M.NORD
-  let kasten = fn(x0, z0, x1, z1, h) { return ht.kiste(x0, tief, z0, x1, h, z1) }
-  t.push(ht.teil(kasten(N.x0, N.z0, N.x1, N.z1, N.traufe).uv(1), "putz_hell", "schloss nord"))
-  let dn = N.z1 - N.z0
-  let d = dach.dach(N.x1 - N.x0, dn, N.neigung, 0.3, [{art: "giebel", ue: 0}, {art: "giebel", ue: 0}], "schiefer", [0.5, 0.5])
-  let mitte = fn(m) { return m.move((N.x0 + N.x1) / 2, N.traufe, (N.z0 + N.z1) / 2) }
-  for q in d.teile { t.push(ht.teil(mitte(q.m), q.mat, q.name)) }
-  t.push(ht.teil(mitte(d.raum).uv(1), "putz_hell", "dachraum"))
-  // die Treppengiebel an den Enden: Stufen über der Dachlinie
-  let stufengiebel = fn(w, hoch, d, n) {
-    // w breit, die Spitze hoch über der Traufe, d dick, n Stufen je Seite; die Mitte bei x = 0, vorn z = 0
-    let p = [[-w / 2, 0], [w / 2, 0]]
-    let sw = (w / 2 - 0.55) / n
-    for k in 0..n {
-      let yy = 0.9 + (hoch - 0.9) * (k + 0.55) / n
-      p.push([w / 2 - sw * k, yy])
-      p.push([w / 2 - sw * (k + 1), yy])
-    }
-    p.push([0.55, hoch + 0.9])
-    p.push([-0.55, hoch + 0.9])
-    for j in 0..n {
-      let k = n - 1 - j
-      let yy = 0.9 + (hoch - 0.9) * (k + 0.55) / n
-      p.push([-w / 2 + sw * (k + 1), yy])
-      p.push([-w / 2 + sw * k, yy])
-    }
-    return geom.extrude(p, d).move(0, 0, -d / 2)
-  }
-  t.push(ht.teil(stufengiebel(dn, d.first, 0.6, 6).rotate_y(-90).move(N.x0, N.traufe, (N.z0 + N.z1) / 2).uv(1), "putz_hell", "schloss giebel"))
-  t.push(ht.teil(stufengiebel(dn, d.first, 0.6, 6).rotate_y(90).move(N.x1, N.traufe, (N.z0 + N.z1) / 2).uv(1), "putz_hell", "schloss giebel"))
-  // die Zwerchhäuser zum Hof und zum Park
-  for z in [{m: N.zwerch, z: N.z1, g: 0}, {m: N.zwerch_park, z: N.z0, g: 180}] {
-    let zh = 3.2
-    let zd = dach.dach(6.0, z.m.w, N.neigung, 0.15, [{art: "giebel", ue: 0}, {art: "giebel", ue: 0}], "schiefer", [0.5, 0.01])
-    let lege = fn(m) { return m.rotate_y(z.g).move(z.m.x, N.traufe, z.z) }
-    t.push(ht.teil(lege(ht.kiste(-z.m.w / 2, -0.2, -4.5, z.m.w / 2, zh, 0.25)).uv(1), "putz_hell", "schloss nord"))
-    for q in zd.teile { t.push(ht.teil(lege(q.m.rotate_y(90).move(0, zh, -3.2)), q.mat, q.name)) }
-    t.push(ht.teil(lege(zd.raum.rotate_y(90).move(0, zh, -3.2)).uv(1), "putz_hell", "dachraum"))
-    t.push(ht.teil(lege(stufengiebel(z.m.w, zd.first, 0.5, 4).move(0, zh, 0.25)).uv(1), "putz_hell", "schloss giebel"))
-  }
-  let O = M.OST
-  t.push(ht.teil(kasten(O.x0, O.z0 - 0.5, O.x1, O.z1, O.traufe).uv(1), "putz_creme", "schloss ost"))
-  let lo = O.z1 - (N.z0 + N.z1) / 2
-  let wo = O.x1 - O.x0
-  let od = dach.dach(lo, wo, O.neigung, 0.35, [{art: "walm"}, {art: "giebel", ue: 0}], "schiefer")
-  let om = fn(m) { return m.rotate_y(90).move((O.x0 + O.x1) / 2, O.traufe, O.z1 - lo / 2) }
-  for q in od.teile { t.push(ht.teil(om(q.m), q.mat, q.name)) }
-  t.push(ht.teil(om(od.raum).uv(1), "putz_creme", "dachraum"))
-  // der Treppenturm
-  let W = M.WENDEL
-  t.push(ht.teil(geom.cylinder(W.r, W.traufe - tief, 8).rotate_y(22.5).move(W.x, tief, W.z).uv(1), "putz_hell", "schloss wendel"))
-  t.push(ht.teil(geom.lathe([[0, 0], [W.r + 0.4, 0], [W.r, 0.45], [W.r * 0.72, 1.7], [W.r * 0.36, 3.7], [0.12, W.spitze - 0.3], [0, W.spitze]], 8, 60).rotate_y(22.5).move(W.x, W.traufe, W.z).uv(1), "schiefer", "schloss haube"))
-  // die Ringmauer und das Torhaus
-  let R = M.MAUER
-  let G = M.TOR
-  t.push(ht.teil(kasten(T.x, R.sued - R.d, G.x0 + 0.1, R.sued, R.h).uv(1), "schlossquader", "schloss ringmauer"))
-  t.push(ht.teil(kasten(G.x1 - 0.1, R.sued - R.d, O.x0 + 0.1, R.sued, R.h).uv(1), "schlossquader", "schloss ringmauer"))
-  t.push(ht.teil(kasten(R.west, N.z1 - 0.1, R.west + R.d, H.z0 + 0.1, R.h).uv(1), "schlossquader", "schloss ringmauer"))
-  let durch = geom.union(ht.kiste(G.x - G.w / 2, 0, G.z0 - 0.2, G.x + G.w / 2, G.h - G.w / 2, G.z1 + 0.2), geom.cylinder(G.w / 2, G.z1 - G.z0 + 0.4, 32).rotate_x(90).move(G.x, G.h - G.w / 2, G.z0 - 0.2))
-  t.push(ht.teil(geom.difference(kasten(G.x0, G.z0, G.x1, G.z1, G.traufe), durch).uv(1), "schlossquader", "schloss torhaus"))
-  let gd = dach.dach(G.x1 - G.x0, G.z1 - G.z0, G.neigung, 0.3, [{art: "walm"}, {art: "walm"}], "schiefer")
-  let gm = fn(m) { return m.move((G.x0 + G.x1) / 2, G.traufe, (G.z0 + G.z1) / 2) }
-  for q in gd.teile { t.push(ht.teil(gm(q.m), q.mat, q.name)) }
-  t.push(ht.teil(gm(gd.raum).uv(1), "putz_hell", "dachraum"))
-  // ---- der Boden des Hofs und die Mauern des Grundstücks
-  t.push(ht.teil(ht.kiste(R.west + 0.2, -1.0, N.z1 - 0.1, O.x0 + 0.1, 0.0, R.sued - 0.2).uv(1), "kies_weiss", "schloss hofboden"))
-  t.push(ht.teil(geom.prism([[-39.6, 21.0], [-38.0, -42.6], [44.8, -39.8], [41.0, 22.0], [M.RAMPE.xk, 21.9]], 0.6).move(0, -0.62, 0).uv(1), "rasen", "schloss garten"))
-  let ecke = [[-39.75, 30.0], [-37.75, -42.75], [44.75, -39.75], [41.1, 21.7]]
-  for k in 0..3 {
-    let a = ecke[k]
-    let b = ecke[k + 1]
-    let m = geom.sweep([[-0.3, tief], [0.3, tief], [0.3, 1.1], [-0.3, 1.1]], [[a[0], 0, a[1]], [b[0], 0, b[1]]])
-    t.push(ht.teil(m.uv(1), "schlossquader", "schloss gartenmauer"))
-  }
-  for q in aufgang() { t.push(q) }
-  return t
-}
-
-/// die Rampe, die Freitreppe, die Terrasse vor dem Tor: ihre Massen
-fn aufgang() {
-  let t = []
-  let P = M.RAMPE
-  let R = M.MAUER
-  let A = M.TERRASSE
-  let S = M.TREPPE
-  let yv = M.VORHOF.y
-  let tief = M.TIEF
-  // der Weg der Rampe: die Mitte [x, y, z]
-  let weg = [[-41.0, yv, P.zu], [P.xa, yv, P.zu]]
-  weg.push([P.xk, P.yk1, P.zu])
-  let rk = (P.zu - P.zo) / 2
-  let zk = (P.zu + P.zo) / 2
-  let n = 16
-  for k in 1..n {
-    let a = 90 - 180 * k / n
-    weg.push([P.xk + rk * math.cos_deg(a), P.yk1 + (P.yk2 - P.yk1) * k / n, zk + rk * math.sin_deg(a)])
-  }
-  weg.push([P.xk, P.yk2, P.zo])
-  weg.push([P.xt, 0.0, P.zo])
-  let b = P.w / 2
-  let quer = fn(x0, y0, x1, y1) { return geom.sweep([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], weg) }
-  t.push(ht.teil(quer(-b, -0.5, b, 0.0).uv(1), "kleinpflaster", "schloss rampe"))
-  // die äußere Mauer der Rampe mit ihrer Brüstung, die innere
-  let br = M.BRUESTUNG
-  let vorn = [weg[k] for k in 1..len(weg)]
-  let mauer = fn(x0, x1, oben) { return geom.sweep([[x0, -8.0], [x1, -8.0], [x1, oben], [x0, oben]], vorn) }
-  t.push(ht.teil(mauer(-b - br.d, -b, br.h).uv(1), "schlossquader", "schloss rampenmauer"))
-  t.push(ht.teil(mauer(b, b + br.d, br.h).uv(1), "schlossquader", "schloss rampenmauer"))
-  // die Terrasse vor dem Tor, vorn ihre Stützmauer
-  t.push(ht.teil(ht.kiste(A.x0 + 0.3, tief, R.sued - 0.3, A.x1, 0.0, A.z1).uv(1), "schlossquader", "schloss terrasse"))
-  t.push(ht.teil(ht.kiste(S.x1 + 1.8, tief, A.z1, A.x1, br.h, A.z1 + 0.5).uv(1), "schlossquader", "schloss terrasse"))
-  // die Freitreppe an der Mauer hinauf nach Osten, ihr Podest
-  let st = []
-  let auf = -yv / S.stufen
-  let tr = (S.x1 - S.x0) / S.stufen
-  for k in 0..S.stufen {
-    st.push(ht.kiste(S.x0 + tr * k, tief, A.z1 - 0.05, S.x1 + 0.1, yv + auf * (k + 1), S.z1))
-  }
-  st.push(ht.kiste(S.x1, tief, A.z1 - 0.05, S.x1 + 1.8, 0.0, S.z1))
-  t.push(ht.teil(geom.merge(st).uv(1), "granit", "schloss freitreppe"))
-  t.push(ht.teil(ht.kiste(-40.2, tief, A.z1, -28, yv, 39.5).uv(1), "kleinpflaster", "schloss vorplatz"))
-  return t
-}
+// ---- wo die Stücke aneinanderstoßen: Mauern in Mauern, Gesimse, Rinnen und Dächer in den Mauern der Nachbarn
+let _BAU = ["schloss mauer", "schloss ringmauer", "schloss turmwand", "schloss leibung", "schloss gesims", "schloss quader", "schloss giebel", "schloss kern", "schloss krone", "schloss portal", "schloss kies", "schloss pflaster", "schloss rasen", "schloss boden", "schloss platte", "schloss stufe"]
+model.allow(_BAU, _BAU)
+model.allow(["rinne", "fallrohr", "rohrschelle", "dachseite", "dachraum", "first", "grat", "schornstein", "gewaende", "laden", "ladenbeschlag"], _BAU)
+model.allow(["stufe"], ["schloss rasen", "schloss kies", "schloss pflaster"], 0.3)
+model.allow(["* stamm"], ["schloss rasen", "schloss kies", "schloss pflaster", "schloss mauer", "schloss ringmauer"], 0.4)
+model.allow(["* stamm", "* aeste", "* blaetter"], ["* stamm", "* aeste", "* blaetter"])
 
 /// was man nur sieht: keine Kollision (die Namen "belag .." nimmt das Backen nur ins Bild); für die Füße steht ein Kasten da
 fn _nur_bild(teile) {
@@ -154,9 +36,19 @@ fn _nur_bild(teile) {
   return [klein(q.name) ? ht.teil(q.m, q.mat, "belag ${q.name}") : q for q in teile]
 }
 
-/// das ganze Schloss ohne das, was sich bewegt (schloss_teile.jfs)
-fn bauen() {
+/// das ganze Schloss ohne das, was sich bewegt (schloss_teile.jfs); backen: mit den Namen für das Backen der Welt
+fn bauen(backen = false) {
   let t = []
-  for l in [turm.bauen().teile, werk.fest(), werkstatt.fest(), massen()] { for q in _nur_bild(l) { t.push(q) } }
+  for l in [turm.bauen().teile, werk.fest(), werkstatt.fest(), hof.bauen().teile, fluegel.bauen().teile] { for q in (backen ? _nur_bild(l) : l) { t.push(q) } }
   return {teile: t}
+}
+
+/// die Bäume im Garten und die Linde auf der Terrasse [x, z, art, samen, groesse]
+let BAEUME = [[-34.6, 25.4, "linde", 41, 0.62], [-32.0, -8.0, "kastanie", 12, 0.8], [-31.0, -24.0, "linde", 7, 0.85], [-27.0, -36.5, "linde", 18, 0.8], [33.5, 12.0, "linde", 23, 0.8], [34.5, -5.0, "kastanie", 5, 0.85], [36.0, -24.0, "linde", 31, 0.9], [27.0, -36.0, "birne", 9, 0.9]]
+fn baeume() {
+  let t = []
+  for b in BAEUME {
+    for q in pf.baum(b[2], b[3], b[4]) { t.push(ht.teil(q.m.rotate_y(37.0 * b[3]).move(b[0], -0.02, b[1]), q.mat, q.name)) }
+  }
+  return t
 }

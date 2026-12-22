@@ -1,13 +1,15 @@
 // Was sich im Schloss Hohenkalm bewegt (Spiel 2, Welle 5 Teil 2): ein Modell für sich, im Bezug des Schlosses.  Jedes Teil trägt in seinem
 // Namen, worum es sich dreht:  NAME|x,y,z|ax,ay,az  (der Drehpunkt und die Achse; src/schloss_zeigen.rs liest es).
 //   zeiger_stunde, zeiger_minute (je vier Zifferblätter, hier auf zwölf Uhr), werk rad1 .. rad4, werk pendel, werk gewicht1/2,
-//   werk zugseil1/2, werk keil, schloss tuer bretter, schloss tuch, schloss haufen
+//   werk zugseil1/2, werk keil, schloss tuer bretter, schloss tuch, schloss haufen,
+//   schloss torfluegel links, rechts
 //   modeltool schloss_teile.jfs --out DIR
-let F = import("farben.jfs")
+let F = import("schloss_farben.jfs")
 let ht = import("../stilprobe/haus_teile.jfs")
 let M = import("schloss_masse.jfs")
 let werk = import("schloss_werk.jfs")
 let werkstatt = import("schloss_werkstatt.jfs")
+let hof = import("schloss_hof.jfs")
 let T = M.TURM
 
 fn _zahl(v) { return str(math.round(v * 10000) / 10000) }
@@ -32,7 +34,7 @@ fn zeiger() {
 }
 fn alle() {
   let t = []
-  for l in [zeiger(), werk.bewegt(), werkstatt.bewegt()] { for q in l { t.push(q) } }
+  for l in [zeiger(), werk.bewegt(), werkstatt.bewegt(), hof.bewegt()] { for q in l { t.push(q) } }
   return t
 }
 

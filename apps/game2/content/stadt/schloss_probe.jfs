@@ -2,8 +2,8 @@
 // Prüfbögen und zum Ansehen von innen.
 //   modeltool schloss_probe.jfs --param stueck=turm --pruefen --out DIR
 //   modeltool --szene schloss_probe.jfs --param stueck=turm --out DIR [--views kammer,werkstatt]
-//   Stücke: turm (Bergfried und Hoher Bau mit Treppe, Uhrkammer, Werkstatt), werk (das Werk der Turmuhr), figuren (die der Rathausuhr)
-let F = import("farben.jfs")
+//   Stücke: turm (Bergfried und Hoher Bau mit Treppe, Uhrkammer, Werkstatt), hof (Torhaus, Zimmer des Verwalters, Hof, Aufgang, Garten), werk (das Werk der Turmuhr), figuren (die der Rathausuhr)
+let F = import("schloss_farben.jfs")
 let ht = import("../stilprobe/haus_teile.jfs")
 let M = import("schloss_masse.jfs")
 
@@ -45,6 +45,48 @@ if stueck == "turm" {
   kam("bank", [-24.4, Y + 1.6, 6.9], [-26.8, Y + 0.95, 5.2], 60)
   kam("werkstatt_ost", [-25.5, Y + 1.6, 9.6], [-20.5, Y + 0.9, 5.0], 78)
   kam("werkstatt_west", [-20.8, Y + 1.6, 9.6], [-26.6, Y + 1.0, 5.0], 78)
+}
+if stueck == "fluegel" {
+  // die beiden Flügel und der Treppenturm; mit=hof: mit Hof und Torhaus
+  let f = import("schloss_fluegel.jfs")
+  ht.add(f.bauen().teile, fn(m) { return m })
+  if str(params.get("mit", "")) == "hof" { ht.add(import("schloss_hof.jfs").bauen().teile, fn(m) { return m }) }
+  kam("hof_nord", [-6, 1.7, 13], [-5.5, 7, -8], 72)
+  kam("hof_ost", [-15, 1.7, 4], [9, 5.5, 4], 70)
+  kam("wendel", [-1, 1.7, 5], [6.7, 8, -6], 72)
+  kam("park", [3, 1.7, -42], [1, 7, -20], 75)
+  kam("park_ost", [46, 1.7, -40], [10, 7, -8], 60)
+  kam("park_west", [-48, 1.7, -36], [-14, 8, -12], 60)
+  kam("ost", [48, 1.7, 16], [20, 6, 4], 60)
+  kam("sued", [28, 14, 46], [6, 7, 4], 55)
+  kam("kehle", [-14, 30, 18], [10, 13, -8], 50)
+  kam("portal", [-4.6, 1.7, -1.6], [-5.5, 2.4, -8], 62)
+  kam("garten", [4.6, 1.7, -27], [3, 2.4, -20], 62)
+}
+if stueck == "hof" {
+  // das Torhaus mit dem Zimmer des Verwalters, der Hof, der Aufgang; auf=1: die Torflügel offen
+  let h = import("schloss_hof.jfs")
+  ht.add(h.bauen().teile, fn(m) { return m })
+  let auf = float(params.get("auf", 0.0))
+  for q in h.bewegt() {
+    let w = 92 * auf * (q.ort[0] < M.TOR.x ? 1 : -1)
+    model.add(q.m.move(-q.ort[0], 0, -q.ort[2]).rotate_y(w).move(q.ort[0], 0, q.ort[2]), q.mat, q.name)
+  }
+  model.allow(["schloss torfluegel *"], ["*"], 0.03)
+  let Z = h.ZIMMER
+  kam("oben", [-55, 40, 85], [-5, -2, 15], 45)
+  kam("tor", [-15.5, 1.7, 29.4], [-11, 3.0, 20], 62)
+  kam("tor_innen", [-7, 1.7, 6], [-10.9, 2.6, 15], 65)
+  kam("treppe", [-46, -4.3, 40], [-30, -2, 32], 60)
+  kam("podest", [-25.6, 1.7, 32.6], [-36, -3.5, 33], 70)
+  kam("rampe", [-20, -3.0, 36.7], [14, -2, 33], 65)
+  kam("kehre", [14, -0.4, 36.4], [10, -0.5, 24], 75)
+  kam("rampe_oben", [12, 0.3, 24.6], [-20, 1.2, 24], 65)
+  kam("brunnen", [-2, 1.7, 9], [4.6, 1.2, 14.6], 55)
+  kam("hof", [-16, 1.7, -6], [2, 2.0, 14], 70)
+  kam("zimmer", [Z.x0 + 0.5, Z.y + 1.65, Z.z1 - 1.0], [Z.x1 - 1.0, Z.y + 1.0, Z.z0 + 0.6], 78)
+  kam("zimmer_ost", [Z.x0 + 0.4, Z.y + 1.65, Z.z0 + 0.8], [Z.x1, Z.y + 1.1, Z.z1 - 1.8], 78)
+  kam("garten", [30, 1.7, -36], [2, 1, -26], 65)
 }
 if stueck == "figuren" {
   // die Figuren der Rathausuhr in zwei Reihen, das Pferd vor der Droschke; rechts das Tuch als Haufen
