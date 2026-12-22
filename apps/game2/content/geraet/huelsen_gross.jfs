@@ -1,0 +1,100 @@
+// (Munster) Die großen Hülsen (G16) und die Patronen der Maschinenkanonen: art=huelse_25 (die erste), huelse_30, huelse_35, patrone_25, patrone_30,
+// patrone_35, boden_120, boden_125 (was von der verbrennenden Hülse der Panzerkanonen übrig bleibt), huelse_152, treibladung_155 (ein Modul).
+//   modeltool huelsen_gross.jfs --param art=boden_120 --out DIR --cameras --tex 256 --pruefen
+// Leere Hülsen der Maschinenkanonen liegen, die Mündung nach +z; alles andere steht auf seinem Boden (lage=liegend oder stehend kehrt es um).
+// Nichts bewegt sich: eine Gruppe, "koerper".
+let B = import("geraet_bau.jfs")
+let teil = B.teil
+let art = params.get("art", "huelse_25")
+B.materialien()
+
+// die Umrisse in Millimetern wie in patronen.jfs
+let KAL = {
+  "25": {l: 137.0, ganz: 223.0, rand: 38.0, d1: 35.0, hals: 27.4, s: 103.0, h: 113.0, g: 25.0, mat: "geraet_blank", kern: "geraet_schwarz", kopf: "geraet_hell", band: nil},
+  "30": {l: 173.0, ganz: 290.0, rand: 44.3, d1: 41.0, hals: 32.0, s: 132.0, h: 145.0, g: 30.0, mat: "geraet_stahlhuelse", kern: "geraet_oliv", kopf: "geraet_blank", band: "geraet_gelb"},
+  "35": {l: 228.0, ganz: 387.0, rand: 55.0, d1: 48.8, hals: 37.6, s: 170.0, h: 187.0, g: 35.0, mat: "geraet_messing", kern: "geraet_gelb", kopf: "geraet_blank", band: "geraet_rot"},
+}
+
+/// die Hülse, ihr Boden auf y = 0
+fn huelse(k, offen, n = 20) {
+  let r = fn(d) { return d / 2000.0 }
+  let y = fn(q) { return q / 1000.0 }
+  let d = k.rand * 0.085
+  let p = [[0, 0], [r(k.rand) * 0.95, 0], [r(k.rand), y(d * 0.3)], [r(k.rand), y(d)], [r(k.rand) * 0.87, y(d * 1.1)], [r(k.rand) * 0.87, y(d * 1.9)], [r(k.rand) * 0.985, y(d * 2.5)], [r(k.d1), y(k.s)], [r(k.hals) * 1.05, y(k.h)], [r(k.hals), y(k.h + 3)], [r(k.hals), y(k.l)]]
+  if !offen { return B.dreh(p + [[0, y(k.l)]], n) }
+  let i = r(k.hals) - 0.0012
+  let u = y(k.l - k.hals * 1.2)
+  return B.dreh(p + [[i, y(k.l)], [i, u], [0, u]], n)
+}
+fn boden(k, offen) {
+  let a = k.rand / 2000.0
+  let l = [teil(B.dreh([[0, 0.0006], [a * 0.30, 0.0006], [a * 0.30, -0.0004], [0, -0.0004]], 12), "geraet_kupfer", "koerper zuender")]
+  if offen { l.push(teil(B.dreh([[0, 0.0], [a * 0.10, 0.0], [a * 0.10, -0.0006], [0, -0.0006]], 8), "geraet_dunkel", "koerper eindruck")) }
+  return l
+}
+fn leer(k) {
+  let i = k.hals / 2000.0 - 0.0016
+  let u = (k.l - k.hals * 1.2) / 1000
+  return [teil(huelse(k, true, 18), k.mat, "koerper huelse"), teil(B.dreh([[0, u - 0.0003], [i, u - 0.0003], [i, u + 0.0010], [0, u + 0.0010]], 14), "geraet_dunkel", "koerper innen")] + boden(k, true)
+}
+
+/// die ganze Patrone: im Hals das Geschoss mit dem kupfernen Führungsband, dem Farbring und dem Zünder
+fn patrone(k) {
+  let R = k.g / 2000.0
+  let u = k.l / 1000.0
+  let l = (k.ganz - k.l) / 1000.0
+  let t = [teil(huelse(k, false), k.mat, "koerper huelse")] + boden(k, false)
+  let bogen = fn(q) { return R * (1 - 0.80 * math.pow(math.max(0.0, (q - 0.34) / 0.66), 1.6)) }
+  t.push(teil(B.dreh([[0, u - 0.004], [R * 0.985, u - 0.004], [R * 0.985, u + l * 0.34], [bogen(0.50), u + l * 0.50], [bogen(0.62), u + l * 0.62], [bogen(0.72), u + l * 0.72], [0, u + l * 0.72]], 20), k.kern, "koerper geschoss"))
+  t.push(teil(B.dreh([[R * 0.9, u + l * 0.030], [R * 1.035, u + l * 0.036], [R * 1.035, u + l * 0.085], [R * 0.9, u + l * 0.095]], 20), "geraet_kupfer", "koerper fuehrungsband"))
+  if k.band != nil { t.push(teil(B.dreh([[R * 0.9, u + l * 0.24], [R * 1.005, u + l * 0.24], [R * 1.005, u + l * 0.31], [R * 0.9, u + l * 0.31]], 20), k.band, "koerper farbring")) }
+  t.push(teil(B.dreh([[0, u + l * 0.715], [bogen(0.72) * 1.02, u + l * 0.715], [bogen(0.75) * 1.02, u + l * 0.75], [bogen(0.86), u + l * 0.86], [bogen(0.97), u + l * 0.98], [bogen(1.0) * 0.7, u + l], [0, u + l]], 16), k.kopf, "koerper zuender spitze"))
+  t.push(teil(B.schrift_rund(k.g < 27 ? "25 AP" : k.g < 33 ? "30 HE" : "35 HE", k.rand * 0.00020, k.rand / 2000.0 * 0.962, k.s * 0.00055, 35), k.mat == "geraet_messing" || k.mat == "geraet_blank" ? "geraet_schrift_dunkel" : "geraet_schrift", "koerper schrift"))
+  return t
+}
+
+/// was nach dem Schuss einer Panzerkanone herausfällt: der Hülsenboden, ein Napf aus Stahl, oben die schwarze Dichtung und der verkohlte Rest der Hülse
+fn napf(R, h, mat, nr) {
+  let w = 0.0045
+  let t = [teil(B.dreh([[0, 0], [R - 0.0030, 0], [R, 0.0030], [R, 0.0110], [R - 0.0045, 0.0125], [R - 0.0045, 0.0190], [R - 0.0022, 0.0230], [R - 0.0036, h - 0.014], [R - 0.0036 - w, h - 0.014], [R - 0.0036 - w, 0.0200], [R * 0.42, 0.0160], [R * 0.20, 0.0160], [R * 0.17, 0.0300], [0, 0.0300]], 24), mat, "koerper napf")]
+  t.push(teil(B.dreh([[R - 0.0085, h - 0.0165], [R - 0.0022, h - 0.0165], [R - 0.0016, h - 0.0140], [R - 0.0016, h - 0.0070], [R - 0.0030, h - 0.0050], [R - 0.0085, h - 0.0050]], 24), "geraet_gummi", "koerper dichtung"))
+  t.push(teil(B.dreh([[R - 0.0036 - w - 0.0006, h * 0.45], [R - 0.0034 - w, h * 0.42], [R - 0.0034 - w, h - 0.0145], [R - 0.0036 - w - 0.0006, h - 0.0145]], 24), "geraet_brueniert", "koerper russ"))
+  // der Rest der Hülse: ein Saum mit ungleicher Kante
+  let saum = []
+  let hoch = [0.0, 0.004, 0.0015, 0.0055, 0.002, 0.0, 0.0035, 0.001, 0.005, 0.0025, 0.0, 0.0045]
+  for i in 0..12 { saum.push(geom.box(R * 0.500, 0.0050 + hoch[i], 0.0022).move(0, h - 0.0062, R - 0.0066).rotate_y(30 * i)) }
+  t.push(teil(geom.merge(saum), "geraet_dunkel", "koerper saum"))
+  t.push(teil(geom.merge(B.dreh([[0, 0.0008], [R * 0.13, 0.0008], [R * 0.13, -0.0006], [0, -0.0006]], 14), B.dreh([[0, 0.0285], [R * 0.07, 0.0285], [R * 0.07, 0.0345], [0, 0.0345]], 10)), "geraet_messing", "koerper zuender"))
+  t.push(teil(B.schrift_rund(nr, 0.0120, R - 0.0028, h * 0.46, 25), "geraet_schrift", "koerper schrift"))
+  return t
+}
+
+/// die Hülse der 152-mm-Haubitze: hoch, leicht kegelig, oben offen
+fn huelse_152() {
+  let h = 0.547
+  let t = [teil(B.dreh([[0, 0], [0.0860, 0], [0.0890, 0.0030], [0.0890, 0.0080], [0.0828, 0.0095], [0.0822, 0.0200], [0.0800, h * 0.80], [0.0786, h - 0.0060], [0.0796, h], [0.0770, h], [0.0766, h - 0.0060], [0.0766, 0.200], [0, 0.200]], 32), "geraet_messing", "koerper huelse")]
+  t.push(teil(B.dreh([[0, 0.1995], [0.0750, 0.1995], [0.0750, 0.2010], [0, 0.2010]], 24), "geraet_dunkel", "koerper innen"))
+  t.push(teil(B.dreh([[0, 0.0010], [0.0150, 0.0010], [0.0150, -0.0008], [0, -0.0008]], 14), "geraet_stahl", "koerper zuender"))
+  t.push(teil(geom.merge(B.schrift_rund("152", 0.030, 0.0812, 0.330, 35), B.schrift_rund("LADUNG 2", 0.014, 0.0815, 0.285, 35), B.schrift_rund("08-26", 0.014, 0.0817, 0.255, 35)), "geraet_schrift_dunkel", "koerper schrift"))
+  return t
+}
+
+/// ein Modul der Treibladung 155 mm: eine helle Walze aus Pappe, unten der Falz, in den das nächste greift, oben sein Gegenstück
+fn treibladung() {
+  let R = 0.0780
+  let t = [teil(B.dreh([[0, 0], [R * 0.70, 0], [R * 0.72, 0.0040], [R - 0.0050, 0.0040], [R, 0.0090], [R, 0.0440], [R - 0.0012, 0.0452], [R - 0.0012, 0.0472], [R, 0.0484], [R, 0.1430], [R - 0.0050, 0.1480], [R * 0.72, 0.1480], [R * 0.70, 0.1520], [R * 0.30, 0.1520], [R * 0.27, 0.1470], [0, 0.1470]], 32), "geraet_hell", "koerper modul")]
+  t.push(teil(B.dreh([[R - 0.0030, 0.1200], [R + 0.0004, 0.1200], [R + 0.0004, 0.1330], [R - 0.0030, 0.1330]], 32), "geraet_gruen", "koerper farbring"))
+  t.push(teil(B.dreh([[0, 0.1465], [R * 0.255, 0.1465], [R * 0.255, 0.1478], [0, 0.1478]], 20), "geraet_rot", "koerper anzuendung"))
+  t.push(teil(geom.merge(B.schrift_rund("155", 0.026, R, 0.0930, 35), B.schrift_rund("MODUL 3", 0.0110, R, 0.0660, 35), B.schrift_rund("05-26", 0.0090, R, 0.0250, 35)), "geraet_schrift_dunkel", "koerper schrift"))
+  return t
+}
+
+let w = art.split("_")
+let t = art == "boden_120" ? napf(0.0815, 0.0980, "geraet_blank", "120 L") : art == "boden_125" ? napf(0.0815, 0.1350, "geraet_stahlhuelse", "125 D") : art == "huelse_152" ? huelse_152() : art == "treibladung_155" ? treibladung() : w[0] == "huelse" ? leer(KAL[w[1]]) : patrone(KAL[w[1]])
+let lage = params.get("lage", art == "huelse_25" || art == "huelse_30" || art == "huelse_35" ? "liegend" : "stehend")
+if lage == "liegend" {
+  // auf Rand und Schulter, um den Kegel der Hülse geneigt
+  let k = KAL.get(w[1], nil)
+  t = B.hin(t, fn(m) { return m.rotate_x(90 + (k == nil ? 0 : math.atan((k.rand - k.d1) / 2 / k.s) * 180 / math.pi)) })
+}
+B.fertig("Munition ${art}", t, {budget: 2500, blick: lage == "liegend" ? [1.0, 0.75, 0.75] : [0.6, 0.55, 1.0]})

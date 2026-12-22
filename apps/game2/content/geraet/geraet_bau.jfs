@@ -32,9 +32,10 @@ let _defs = [
   ["geraet_rot", {texture: "paint", color: "#a8301f", tile: 0.16, wear: 0.16, seed: 710}],
   ["geraet_orange", {texture: "paint", color: "#d2641e", tile: 0.16, wear: 0.12, seed: 711}],
   ["geraet_blau", {texture: "paint", color: "#2f5f86", tile: 0.16, wear: 0.16, seed: 712}],
-  ["geraet_stahl", {texture: "cast_iron", color: "#6c6c68", tile: 0.07, wear: 0.05, seed: 713}],
+  ["geraet_stahl", {texture: "zinc", color: "#6e6f6a", tile: 0.12, wear: 0.20, seed: 713}],
+  ["geraet_brueniert", {texture: "zinc", color: "#3b3c3a", tile: 0.12, wear: 0.15, seed: 718}],
   ["geraet_blank", {texture: "zinc", color: "#a9aba6", tile: 0.20, wear: 0.25, seed: 714}],
-  ["geraet_messing", {texture: "brass", color: "#c79a4a", tile: 0.08, wear: 0.25, seed: 715}],
+  ["geraet_messing", {texture: "brass", color: "#cfa552", tile: 0.08, wear: 0.25, seed: 715}],
   ["geraet_kupfer", {texture: "brass", color: "#a5653f", tile: 0.08, wear: 0.22, seed: 716}],
   ["geraet_stahlhuelse", {texture: "paint", color: "#5b5f4b", tile: 0.08, wear: 0.14, seed: 717}],       // lackierter Stahl: die Hülsen des Ostens
   // ---- Stoff, Gummi, Papier
@@ -125,20 +126,21 @@ fn riefen(r, y0, y1, n = 16, b = 0.0012, h = 0.0006) { return geom.merge([kiste(
 
 /// Schablonenschrift, die Mitte im Ursprung, in der xy-Ebene, nach +z; h die Versalhöhe
 fn schrift(s, h, d = 0.0003) {
-  let t = geom.text(s, "Inter SemiBold", h, d, {tracking: 60, tolerance: h / 45})
+  let t = geom.text(s, "Inter SemiBold", h, d, {tracking: 60, tolerance: h / 25})
   return t.m.move(-t.w / 2, -h / 2, -d / 2)
 }
 /// dieselbe auf einer Fläche, die nach oben zeigt (gelesen von +z her), auf der Höhe y
 fn schrift_oben(s, h, x, y, z, w = 0) { return schrift(s, h).rotate_x(-90).rotate_y(w).move(x, y, z) }
 /// dieselbe um eine senkrechte Walze vom Halbmesser r gelegt (jedes Zeichen für sich), die Mitte in Richtung w (0: +z)
 fn schrift_rund(s, h, r, y, w = 0) {
+  let breit = [c == " " ? h * 0.42 : geom.text_size(c, "Inter SemiBold", h).w + h * 0.07 for c in [s[i] for i in 0..len(s)]]
+  let ganz = 0.0
+  for b in breit { ganz += b }
   let l = []
-  let ab = h * 0.86
-  let n = len(s)
-  for i in 0..n {
-    let c = s[i]
-    if c == " " { continue }
-    l.push(schrift(c, h).move(0, y, r).rotate_y(w + (i - (n - 1) / 2.0) * ab / r * 180 / math.pi))
+  let x = -ganz / 2
+  for i in 0..len(s) {
+    if s[i] != " " { l.push(schrift(s[i], h).move(0, y, r + h * 0.012).rotate_y(w + (x + breit[i] / 2) / r * 180 / math.pi)) }
+    x += breit[i]
   }
   return geom.merge(l)
 }
@@ -184,8 +186,9 @@ fn fertig(name, teile, o = {}) {
   let c = [(a[0] + b[0]) / 2 + v[0], h / 2, (a[2] + b[2]) / 2 + v[2]]
   let r = vec.len([b[0] - a[0], h, b[2] - a[2]]) / 2
   let kam = fn(n, x, y, z) {
-    let d = vec.mul(vec.norm([x, y, z]), r / math.sin_deg(15) * 1.02)
-    model.camera(n, vec.add(c, d), c, 30, 800, 600)
+    // (die nahe Ebene der Bilder liegt 5 cm vor dem Auge: sehr kleine Dinge aus mehr Abstand mit engerem Feld)
+    let ab = math.max(r / math.sin_deg(15) * 1.02, 0.12)
+    model.camera(n, vec.add(c, vec.mul(vec.norm([x, y, z]), ab)), c, 2.04 * math.asin(r / ab) * 180 / math.pi, 800, 600)
   }
   let q = o.get("blick", [0.8, 0.62, 1.0])
   kam("schraeg", q[0], q[1], q[2])
