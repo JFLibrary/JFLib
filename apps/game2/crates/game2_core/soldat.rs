@@ -31,8 +31,11 @@ use crate::haltung::{weich, Haltung, Stand, KRIECHEN};
 pub const HALTUNGEN_JFS: &str = include_str!("../../content/militaer/haltungen.jfs");
 pub const WAFFENHALTUNG_JFS: &str = include_str!("../../content/militaer/waffenhaltung.jfs");
 
-/// the weapons the soldier can hold, in the order of the files (content/militaer/ausruestung.txt)
-pub const WAFFEN: [&str; 9] = ["g95", "g36", "m4a1", "mp7a2", "mg5", "g28", "hk69a1", "panzerfaust_3", "fim_92_stinger"];
+/// the weapons the soldier can hold, in the order of the files (tools/soldat_posen.py WAFFEN)
+pub const WAFFEN: [&str; 16] = [
+    "g95", "g36", "m4a1", "mp7a2", "mg5", "g28", "hk69a1", "panzerfaust_3", "fim_92_stinger", // the model list
+    "ak_12", "pkp_petscheneg", "m870", "m1014", "g95sd", "mp7sd", "p8",
+];
 /// the stances' clips: kneeling, walking crouched, lying, crawling, lying down from standing and from kneeling
 const CLIPS: [&str; 6] = ["hocken", "hockgang", "liegen", "kriechen", "hinlegen", "hocken_liegen"];
 const SCHLEIFE: [bool; 6] = [true, true, true, true, false, false];

@@ -369,7 +369,7 @@ fn skelett() -> anim::Skeleton {
 }
 
 /// the weapons' scripts, for their shape (in the order of soldat::WAFFEN)
-const GESTALTEN: [&str; 9] = [
+const GESTALTEN: [&str; 16] = [
     include_str!("../content/waffen/g95.jfs"),
     include_str!("../content/waffen/g36.jfs"),
     include_str!("../content/waffen/m4a1.jfs"),
@@ -379,6 +379,13 @@ const GESTALTEN: [&str; 9] = [
     include_str!("../content/waffen/hk69a1.jfs"),
     include_str!("../content/waffen/panzerfaust_3.jfs"),
     include_str!("../content/waffen/fim_92_stinger.jfs"),
+    include_str!("../content/waffen/ak_12.jfs"),
+    include_str!("../content/waffen/pkp_petscheneg.jfs"),
+    include_str!("../content/waffen/m870.jfs"),
+    include_str!("../content/waffen/m1014.jfs"),
+    include_str!("../content/waffen/g95sd.jfs"),
+    include_str!("../content/waffen/mp7sd.jfs"),
+    include_str!("../content/waffen/p8.jfs"),
 ];
 
 /// a weapon's script as a number: FNV-1a of its lines without comments (tools/soldat_posen.py: gestalt)
@@ -493,7 +500,8 @@ fn posen(c: &mut Ctx) {
                     let d = (z - a).normalize_or_zero();
                     let e = m[kopf].pos + m[kopf].rot.rotate(auge) - a;
                     let (vor, quer) = (e.dot(d), (e - d * e.dot(d)).length());
-                    if quer > 0.015 || vor > 0.01 || vor < -0.15 {
+                    // (a pistol's eye point lies at arm's length: nearer to it with the arms bent)
+                    if quer > 0.015 || vor > if w.ohne_schaft { 0.24 } else { 0.01 } || vor < -0.15 {
                         blind = alloc::format!("{name} {haltung:?}: das Auge {:.0} mm neben der Visierlinie, {:.0} mm vor dem Augpunkt", quer * 1000.0, vor * 1000.0);
                     }
                     neben = neben.max(quer);
