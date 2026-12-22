@@ -1,0 +1,6 @@
+#!args --check --teil wege
+#!timeout 900
+#!independent
+# game2 --check, the part "wege" (main.rs TEILE), in the console -- the story and what is beside it: the chapters played through, errands, taxi, the shift on the tram.
+# What needs the baked training area (game2-munster beside the program) or the baked town says SKIP without it.
+# Groups: kapitel fahrten

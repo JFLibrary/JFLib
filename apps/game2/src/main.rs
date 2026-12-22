@@ -30,7 +30,8 @@
 //                                  (its pause menu changes them; also with --munster-bilder) (src/luft.rs)
 //   game2 --belichtung X           (engine wave 1) this exposure instead of the light's own (src/luft.rs, Licht::stufe)
 //   game2 --lade-bremse N          (2026-12-22) a slow machine, played: only every Nth picture looks for new cells (offscreen, for tests)
-//   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
+//   game2 --check [--quick]        every test group without a window; exit code 1 on a failure.  --teil NAME: the groups of one part
+//                                  (TEILE; tests/check.uis, check_*.uis: the suite runs them side by side)
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
 //                                  (wave 5) verkehr passanten reparatur klang leben (--ganz: longer), boden auto takt
 //                                  (Munster) panzer flug jet munster anhaenger, (military wave 1) militaer, (military round 3) schiessbahn, (wave 5, part 2) fahrten
@@ -271,6 +272,16 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
 pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "nebel", "raeumen", "kaserne", "visiere", "hud"];
+/// the parts of --check that the suite runs side by side (tests/check*.uis: each with its script's text); every group is in one of them (t_daten.rs)
+pub const TEILE: &[(&str, &str, &[&str])] = &[
+    ("stadt", include_str!("../tests/check.uis"), &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "schloss"]),
+    ("wege", include_str!("../tests/check_wege.uis"), &["kapitel", "fahrten"]),
+    ("platz", include_str!("../tests/check_platz.uis"), &["munster", "kaserne"]),
+    ("raeumen", include_str!("../tests/check_raeumen.uis"), &["raeumen", "nebel", "schiessbahn"]),
+    ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "visiere", "hud"]),
+    ("luft", include_str!("../tests/check_luft.uis"), &["flug", "jet", "pegasus", "abwurf", "lasten", "c5", "ladung", "versorgung"]),
+    ("radar", include_str!("../tests/check_radar.uis"), &["kabine", "aufklaerung", "awacs", "luftlage"]),
+];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -463,7 +474,12 @@ fn run() -> i32 {
         return run_groups(&names, quick);
     }
     if flag("--check") {
-        return run_groups(ALL, quick);
+        let Some(teil) = arg("--teil") else { return run_groups(ALL, quick) };
+        let Some(t) = TEILE.iter().find(|t| t.0 == teil) else {
+            out(&format!("game2: unknown part {teil} (parts: {})\n", TEILE.iter().map(|t| t.0).collect::<Vec<_>>().join(" ")));
+            return 2;
+        };
+        return run_groups(t.2, quick);
     }
     // (a misspelt option opens no window: what is left here starts the game, with its sound)
     if let Some(x) = plat::args().iter().skip(1).filter(|_| !flag("--script")).find(|a| a.starts_with("--") && !FENSTER.contains(&a.as_str())) {
