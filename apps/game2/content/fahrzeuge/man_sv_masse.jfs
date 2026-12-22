@@ -1,0 +1,79 @@
+// (Munster) Die Maße des MAN SV (HX60) der britischen Armee (4x4, 6 t Nutzlast, Pritsche mit Bordwänden und Plane, MG auf dem Dachring): was
+// PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.
+// Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte des Wagens (7,90 m).  Kabine, Räder und Rahmenteile sind die des Lkw der HX-Reihe
+// (lkw_man_hx_*.jfs), um 0,29 m nach hinten, das Heck um 0,29 m nach vorn (man_sv_kabine.jfs, DZ und HZ).
+let NAME = "MAN SV"
+let ANTRIEB = "rad"
+
+// ---- zwei angetriebene Achsen, die vordere lenkt; Radstand 4,20 m, einzelne Reifen 14.00 R 20
+let ACHSEN_Z = [2.510, -1.690]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.630
+let ROLLE_Y = 0.630
+let AUS = 0.18
+let EIN = 0.17
+let SPUR = 1.035
+let SPUR_JE = [1.035, 1.035]
+let REIFEN = 0.380
+let KETTENBREITE = 0.380
+let LENKEN = [1.0, 0.0]
+let EINSCHLAG = 32
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Ring auf dem Dach der Kabine: turm der Ring mit der Gabel, rohr die Wiege mit MG und Kasten, lauf das Rohr
+let DACH = 3.000
+let TURM_X = 0.0
+let TURM_Z = 2.350
+let ZAPFEN = [0.320, 0.420]
+let MUENDUNG = 0.940
+let MUENDUNGEN = [[0.0, 0.0, 0.940]]
+let RUECKLAUF = 0.012
+let TURM_MG = nil
+let BUG_MG = nil
+// das Auge hinter der Kimme, so hoch wie die Spitze des Korns: sie steht in der Mitte des Bildes, wo der Schuss hingeht
+let OPTIK = [0.0, 0.1175, -0.220]
+let NEBEL = []
+
+// ---- der Schütze steht in der Dachluke auf dem Podest zwischen den Sitzen; die zwei Deckel liegen immer offen auf dem Dach
+let KUPPEL = [0.0, -0.180]
+let KUPPEL_Y = 0.070
+let LUKE = nil
+
+let ANTENNEN = [[-1.000, 2.900, 1.270]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt, mit denselben Namen wie am Lkw der HX-Reihe.  Die Plane: drei Stücke auf Schienen, jedes über das davor geschoben;
+// alle drei hängen aneinander an "plane" (ohne "plane" ist der Wagen ganz ohne Verdeck)
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.238, 1.480, 3.625], achse: [0, -1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.238, 1.480, 3.625], achse: [0, 1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "heckklappe", an: "wanne", ort: [0.0, 1.545, -3.932], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "bordwand l", an: "wanne", ort: [1.222, 1.545, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "bordwand r", an: "wanne", ort: [-1.222, 1.545, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "plane", an: "wanne", ort: [0.0, 2.100, 0.910], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.030, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+  {name: "plane 2", an: "plane", ort: [0.0, 0.0, -1.590], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.570, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+  {name: "plane 3", an: "plane 2", ort: [0.0, 0.0, -1.590], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.570, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- die Ladefläche: Höhe, von z bis z (vorn an der Stirnwand stehen Kisten), halbe Breite zwischen den Rungen.  Nicht PRITSCHE (ladung.rs):
+// was darauf steht, trägt das Spiel nur auf einem Anhänger; ein Lkw, der mit offenen Bordwänden losfährt, ließe es in der Luft stehen
+let LADEFLAECHE = [1.560, -3.840, 0.480, 1.160]
+
+// ---- die Hüften: der Fahrer (rechts), der Beifahrer (links); der Boden 0,46 m darunter
+let INSASSEN = [[-0.660, 1.888, 2.860, 0], [0.660, 1.888, 2.860, 0]]
+
+// das Auge des Fahrers, 0,75 m über seiner Hüfte: über das Lenkrad durch die rechte Frontscheibe
+let SEHSCHLITZ = [-0.660, 2.638, 2.810]
+
+// ---- der Bolzen der Anhängerkupplung: daran hängt eine Öse (FAHRZEUG.md, „Anhänger“)
+let HAKEN = [0.0, 0.968, -3.942]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.880, 0.0]
+let WANNE_HALB = [1.250, 1.080, 3.945]
+let TURM_MITTE = [0.0, 0.300, 0.330]
+let TURM_HALB = [0.440, 0.260, 0.770]

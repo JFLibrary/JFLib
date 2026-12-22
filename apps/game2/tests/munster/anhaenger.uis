@@ -1,8 +1,8 @@
 #!args --welt build/game2-stadt
 #!timeout 600
 # (Munster) the gun behind the lorry (`cmd 16 14`: the lorry's number in arten.rs): the way to the eye is told, back to it, the key hooks it on,
-# off it goes and is let go again; then the other gun, which stands ready in the heath (page down, page up): its map, a shot, the crew turns
-# it, it is made fit to travel
+# off it goes and is let go again; then the other gun, which stands ready in the heath (`cmd 16 125`: 100 more is the last of its kind): its
+# map, a shot, the crew turns it, it is made fit to travel
 click "Militär"
 wait 300
 click "Starten"
@@ -21,7 +21,7 @@ keydown space
 wait 900
 keyup space
 wait 300
-expect text:"[V]  Geschütz anhängen" exists
+expect text:"V: Geschütz anhängen" exists
 key v
 wait 1800
 shot build/anhaenger_haengt.png
@@ -35,37 +35,12 @@ keyup space
 key v
 wait 700
 expect text:"Abgehängt." exists
-# (the lorry is the fifteenth: fifteen back is the last of all, the gun that stands ready)
-key pgup
-wait 150
-key pgup
-wait 150
-key pgup
-wait 150
-key pgup
-wait 150
-key pgup
-wait 150
-key pgup
-wait 150
-key pgup
-wait 150
-key pgup
-wait 150
-key pgup
-wait 150
-key pgup
-wait 150
-key pgup
-wait 150
-key pgup
-wait 150
-key pgup
-wait 150
-key pgup
-wait 150
-key pgup
-wait 150
+key e
+wait 800
+cmd 16 125
+wait 800
+expect text:"[E]  An die Feldhaubitze treten" exists
+key e
 wait 1200
 expect text:"in Stellung" exists
 shot build/anhaenger_stellung.png

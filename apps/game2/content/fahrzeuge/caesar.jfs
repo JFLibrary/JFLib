@@ -1,0 +1,87 @@
+// (Munster) Der CAESAR (155-mm-Kanone, offen auf einem Lkw 6x6) als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile,
+// zustand, turm, rohr, gelenk_NAME, auf, lenkung); dazu besatzung=N: die Figur des Spiels auf Platz N.  Steht die Rohrstütze (gelenk_rohrstuetze=0, so
+// wie beim Fahren), liegt das Rohr darin; zum Richten legt sie sich zwischen die Munitionskästen.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fh = import("kamaz_fahrerhaus.jfs")
+let km = import("kamaz_5350_material.jfs")
+let tm = import("tigr_m_material.jfs")
+let lm = import("leclerc_material.jfs")
+let vm = import("vbci_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("caesar_masse.jfs")
+let ka = import("caesar_kabine.jfs")
+let inn = import("caesar_innen.jfs")
+let fg = import("caesar_fahrgestell.jfs")
+let gs = import("caesar_geschuetz.jfs")
+let ge = import("caesar_gelenke.jfs")
+let wr = import("caesar_wrack.jfs")
+
+// (nur, was ein Netz wirklich benutzt, kommt in das Modell; die Farben teilt er mit VBCI, VBL und den Lkw)
+mat.all()
+pm.all()
+fh.all()
+km.all()
+tm.all()
+lm.all()
+vm.all()
+
+fn wanne() { return ka.teile() + inn.teile() + inn.motor() + fg.teile() }
+
+let T = {wanne: wanne, turm: gs.turm, rohr: gs.rohr, lauf: gs.lauf, antenne: fg.antenne, laufrad: fg.laufrad, schwinge: fg.schwinge, gelenk: ge.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "CAESAR", {antrieb: "rad"})
+bau.kameras(M, 9.9)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("flanke", [15.5, 1.9, 0.0], [0.0, 1.7, 0.0], 40)
+kam("flanke_r", [-15.5, 1.9, 0.0], [0.0, 1.7, 0.0], 40)
+kam("auge5", [5.6, 1.7, 7.2], [0.2, 1.7, 1.6], 62)
+kam("auge5_r", [-5.6, 1.7, 7.2], [-0.2, 1.7, 1.6], 62)
+kam("front", [0.0, 1.9, 11.0], [0.0, 1.75, 4.0], 32)
+kam("hinten", [0.0, 2.1, -11.0], [0.0, 1.75, -4.0], 32)
+kam("kabine_l", [4.2, 2.3, 6.3], [0.4, 1.75, 3.4], 46)
+kam("kabine_r", [-4.4, 2.8, 5.4], [-0.4, 1.9, 2.8], 46)
+kam("innen", [0.10, 2.50, 2.15], [0.15, 1.85, 4.2], 80)
+kam("innen_hinten", [0.0, 2.45, 4.10], [0.0, 1.85, 2.4], 80)
+kam("zwischen", [3.6, 3.4, 2.6], [0.2, 1.8, 1.4], 46)
+kam("zwischen_r", [-3.6, 3.2, 2.6], [-0.2, 1.8, 1.4], 46)
+kam("kasten", [4.4, 2.1, 0.6], [0.8, 1.6, 0.1], 46)
+kam("kasten_r", [-4.4, 2.1, 0.6], [-0.8, 1.6, 0.1], 46)
+kam("geschuetz_l", [3.4, 3.6, -5.2], [0.0, 2.3, -2.6], 46)
+kam("geschuetz_r", [-3.4, 3.6, -5.2], [0.0, 2.3, -2.6], 46)
+kam("geschuetz_v", [3.4, 3.8, 0.4], [0.0, 2.3, -2.6], 46)
+kam("heck", [-3.4, 2.0, -8.0], [0.0, 1.5, -3.6], 44)
+kam("heck_l", [3.4, 2.4, -8.0], [0.0, 1.5, -3.6], 44)
+kam("oben_drauf", [5.2, 6.8, -4.0], [0.0, 1.9, 0.3], 58)
+kam("unten", [3.6, 0.20, 6.8], [0.0, 0.9, 1.6], 56)
+kam("unten_h", [3.4, 0.20, -6.0], [0.0, 0.9, -2.0], 56)
+kam("rad", [3.4, 0.9, 4.2], [1.0, 0.65, 2.9], 42)
+kam("mundung", [1.6, 3.3, 6.4], [0.0, 2.9, 4.5], 34)
+kam("daneben", [8.4, 2.2, 1.6], [4.8, 0.5, -1.0], 44)
+// die Augen des Spiels, zum Prüfen: die Zieloptik (mit turm und rohr), der Fahrer, der Geschützführer
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let im_turm = fn(q) { return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z] }
+let punkt = fn(p) { return im_turm([p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]) }
+kam("auge_optik", punkt(M.OPTIK), punkt([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 40)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.5, M.SEHSCHLITZ[2] + 12.0], 65)
+kam("auge_kommandant", im_turm([M.KUPPEL[0], M.KUPPEL_Y + 0.60, M.KUPPEL[1]]), im_turm([M.KUPPEL[0], M.KUPPEL_Y + 0.30, 14.0]), 60)
+model.budget(700000)
+
+// ---- die Figur des Spiels auf einem Platz (besatzung=1 bis 4), wie das Spiel sie setzt (szene.rs, sitzen): die Hüfte auf INSASSEN, die Pose aus
+// ../spiel/fahrer.jfs.  Nur für die Bilder
+let nr = int(params.get("besatzung", 0))
+if nr > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[nr - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m.rotate_y(p[3]), t.mat, t.name) }
+  let sk = f.skelett.rotate_y(p[3])
+  fig.skin(sk, "figur")
+  // (in dieser Pose liegt die Hüfte 0,9195 m über der Wurzel und 0,1954 m hinter ihr; die Wurzel zählt im Bezug der gedrehten Figur)
+  let si = math.sin_deg(p[3])
+  let co = math.cos_deg(p[3])
+  model.pose(sk, D.sitz.keys[2].pose, [p[0] * co - p[2] * si, p[1] - 0.9195, p[0] * si + p[2] * co + 0.1954])
+  model.camera("platz", [p[0] < 0.0 ? 0.55 : -0.55, p[1] + 0.50, p[2] - 0.25], [p[0], p[1] + 0.10, p[2] + 0.15], 74, 1600, 1000)
+  model.camera("platz_aussen", [p[0] < 0.0 ? -2.9 : 2.9, p[1] + 0.40, p[2] + 0.10], [p[0], p[1] + 0.10, p[2] + 0.15], 44, 1600, 1000)
+}

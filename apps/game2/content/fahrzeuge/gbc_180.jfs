@@ -1,0 +1,83 @@
+// (Munster) Der GBC 180 des französischen Heeres (6x6, 5 t, kurze Haube, Kabine mit Verdeck, Pritsche mit Bordwänden und Plane, 7,62-mm-MG auf dem Ring):
+// FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr, gelenk_..., auf, lenkung); dazu besatzung=1: die Figur
+// des Spiels auf dem Platz des Fahrers.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fh = import("kamaz_fahrerhaus.jfs")
+let km = import("kamaz_5350_material.jfs")
+let tm = import("tigr_m_material.jfs")
+let lm = import("leclerc_material.jfs")
+let vm = import("vbci_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("gbc_180_masse.jfs")
+let ka = import("gbc_180_kabine.jfs")
+let inn = import("gbc_180_innen.jfs")
+let fw = import("gbc_180_fahrwerk.jfs")
+let pr = import("gbc_180_pritsche.jfs")
+let ge = import("gbc_180_gelenke.jfs")
+let wa = import("gbc_180_waffe.jfs")
+let wr = import("gbc_180_wrack.jfs")
+
+// (nur, was ein Netz wirklich benutzt, kommt in das Modell; die Farben teilt er mit VBCI, VBL, CAESAR und den Lkw)
+mat.all()
+pm.all()
+fh.all()
+km.all()
+tm.all()
+lm.all()
+vm.all()
+
+fn wanne() { return ka.teile() + inn.teile() + fw.teile() + pr.teile() }
+
+let T = {wanne: wanne, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, antenne: fw.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: ge.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "GBC 180", {antrieb: "rad"})
+bau.kameras(M, 7.3)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("flanke", [11.6, 1.7, 0.0], [0.0, 1.5, 0.0], 40)
+kam("flanke_r", [-11.6, 1.7, 0.0], [0.0, 1.5, 0.0], 40)
+kam("front", [0.0, 1.9, 9.6], [0.0, 1.55, 3.3], 32)
+kam("kabine", [3.6, 2.4, 5.6], [0.2, 1.6, 2.2], 44)
+kam("kabine_r", [-3.9, 2.6, 5.2], [-0.2, 1.7, 2.0], 46)
+kam("tuer", [3.9, 1.9, 1.9], [1.0, 1.7, 1.6], 46)
+kam("haube", [1.7, 2.7, 4.9], [0.0, 1.5, 2.9], 46)
+kam("innen", [0.02, 2.46, 1.10], [0.05, 1.75, 2.3], 80)
+kam("innen_hinten", [0.0, 2.50, 2.05], [0.0, 1.75, 1.0], 80)
+kam("zwischen", [3.8, 1.3, 0.5], [0.3, 1.1, 0.5], 46)
+kam("zwischen_r", [-3.8, 1.3, 0.5], [-0.3, 1.1, 0.5], 46)
+kam("heck", [-2.6, 2.1, -6.9], [0.0, 1.5, -3.2], 46)
+kam("heck_l", [3.2, 1.6, -6.0], [0.4, 1.2, -3.0], 44)
+kam("licht", [1.7, 1.3, -5.2], [0.6, 1.05, -3.5], 40)
+kam("pritsche", [0.0, 2.75, -4.9], [0.0, 1.8, -0.8], 58)
+kam("pritsche_oben", [3.6, 5.0, -4.6], [0.0, 1.7, -1.2], 50)
+kam("waffe", [1.05, 3.70, 3.2], [-0.5, 2.95, 1.7], 40)
+kam("waffe_r", [-2.05, 3.70, 0.2], [-0.5, 2.90, 1.6], 42)
+kam("dach", [2.3, 4.7, 4.4], [-0.1, 2.5, 1.7], 40)
+kam("unten", [3.4, 0.22, 5.8], [0.0, 0.85, 1.1], 52)
+kam("unten_h", [3.0, 0.20, -5.0], [0.0, 0.85, -1.4], 52)
+kam("rad", [3.2, 0.85, 3.4], [1.0, 0.60, 2.3], 42)
+kam("auge5", [4.7, 1.7, 5.4], [0.1, 1.50, 0.9], 58)
+kam("daneben", [7.0, 1.9, 1.6], [4.2, 0.3, -0.6], 30)
+// die Augen des Spiels, zum Prüfen: die Zieloptik (mit turm und rohr), der Fahrer
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let im_turm = fn(q) { return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z] }
+let punkt = fn(p) { return im_turm([p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]) }
+kam("auge_optik", punkt(M.OPTIK), punkt([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 40)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.5, M.SEHSCHLITZ[2] + 12.0], 65)
+model.budget(700000)
+
+// ---- die Figur des Spiels auf dem Platz des Fahrers (besatzung=1), wie das Spiel sie setzt (szene.rs, sitzen): die Hüfte auf INSASSEN, die Pose aus
+// ../spiel/fahrer.jfs.  Nur für die Bilder
+let platz = int(params.get("besatzung", 0))
+if platz > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[platz - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m, t.mat, t.name) }
+  fig.skin(f.skelett, "figur")
+  // (in dieser Pose liegt die Hüfte 0,9195 m über der Wurzel und 0,1954 m hinter ihr)
+  model.pose(f.skelett, D.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+  model.camera("platz_vorn", [p[0] + 0.95, p[1] + 0.5, p[2] + 1.65], [p[0], p[1] + 0.1, p[2]], 46, 1600, 1000)
+  model.camera("platz", [p[0] + 2.2, p[1] + 0.45, p[2] + 0.35], [p[0], p[1] + 0.05, p[2] + 0.25], 40, 1600, 1000)
+}

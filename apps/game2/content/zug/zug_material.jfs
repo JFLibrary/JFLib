@@ -1,0 +1,17 @@
+// Die Materialien des Personenzugs (Spiel 2, Welle 5) neben denen der Stilprobe und der Fahrzeuge, in derselben Art.
+let _defs = [
+  // die Lokomotive: schwarz lackiert, Rahmen und Räder rotbraun, der Kessel etwas heller als das Führerhaus
+  ["lok_schwarz", {texture: "lacquer", color: "#1d2321", tile: 1.0, wear: 0.35, seed: 51}],
+  ["lok_gruen", {texture: "lacquer", color: "#28402f", tile: 1.0, wear: 0.3, seed: 52}],
+  ["lok_rot", {texture: "lacquer", color: "#7a2c20", tile: 1.0, wear: 0.45, seed: 53}],
+  ["lok_stahl", {texture: "zinc", color: "#a7abaa", tile: 0.5, wear: 0.35, roughness: 0.35, seed: 54}],
+  ["kohle", {texture: "granite", color: "#1a1a1c", tile: 0.4, seed: 55}],
+  // die Wagen: braun die dritte, grün die zweite Klasse; das Dach aus geteertem Segeltuch
+  ["wagen_braun", {texture: "lacquer", color: "#6b4125", tile: 1.0, wear: 0.35, seed: 56}],
+  ["wagen_gruen", {texture: "lacquer", color: "#3d5a3a", tile: 1.0, wear: 0.35, seed: 57}],
+  ["wagen_dach", {texture: "linen", color: "#6f706c", tile: 0.5, wear: 0.5, count: 64, seed: 58}],
+  ["wagen_polster", {texture: "wool", color: "#7c6a4a", tile: 0.3, wear: 0.3, seed: 59}],
+]
+fn all() {
+  for d in _defs { model.material(d[0], d[1]) }
+}

@@ -1,0 +1,135 @@
+// (Munster) Die Maße des fliegenden Radars E-3A: was FAHRZEUG.md für ein Flugzeug mit festen Flügeln verlangt, dazu die Pulte und Bildschirme der
+// Kommandozentrale.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 nahe dem
+// Schwerpunkt.  Das Vorbild (öffentliche Angaben): 46,60 m lang, 44,40 m Spannweite, 13,00 m hoch, der Rumpf 3,76 m breit und 4,33 m hoch; die Kuppel
+// 9,1 m weit und 1,8 m dick, 3,3 m über dem Rücken.  Die Scharniere sind aus den Flächen in e3a_form.jfs gerechnet.
+let NAME = "E-3A"
+let ANTRIEB = "luft"
+// was erst aufgeht, wenn alles andere offen ist, und zuerst wieder zu
+let FOLGT = ["treppe oben", "treppe unten"]
+
+// ---- was nur ein Flugzeug hat: die Düsen der vier Triebwerke, die linke Flügelspitze; kein Bremsschirm, nichts darunter
+let JET = {duesen: [[8.300, 1.800, -0.750], [14.350, 2.560, -5.250], [-8.300, 1.800, -0.750], [-14.350, 2.560, -5.250]], duese_r: 0.330, blaetter: 0, spitze: [22.200, 4.690, -10.200], schirm: [0.0, 4.900, -22.100], lasten: []}
+let TRIEBWERK = [[8.300, 1.800, -0.950], [14.350, 2.560, -5.450], [-8.300, 1.800, -0.950], [-14.350, 2.560, -5.450]]
+
+// ---- das Fahrwerk: zwei Räder unter dem Bug, je vier an den Beinen im Flügel; die Räder hängen an ihren Beinen (GELENKE)
+let ACHSEN_Z = [16.800, -0.490, -1.910]
+let ROLLEN_ART = ["b", "a", "a"]
+let SPUR_JE = [0.0, 3.365, 3.365]
+let LENKEN = [1.0, 0.0, 0.0]
+let ANGETRIEBEN = [0, 0, 0]
+let ROLLE_R = 0.580
+let ROLLE_Y = 0.580
+let ROLLE_R_B = 0.490
+let REIFEN = 0.360
+let AUS = 0.20
+let EIN = 0.24
+
+// ---- die Augen: der Pilot links; der zweite Platz ist der am ersten Pult
+let PILOT = [0.550, 4.580, 18.740]
+let SCHUETZE = [0.510, 4.440, 10.680]
+let OPTIK = [0.0, 2.300, 21.300]
+// die Hüften, wer dort sitzt: zwei Piloten, neun an den Pulten, die Leitung und wer neben ihr sitzt, der Flugingenieur, der Funker, einer in der Ruheecke
+let INSASSEN = [[0.550, 3.860, 18.520, 0], [-0.550, 3.860, 18.520, 0], [0.510, 3.720, 10.650, 0], [-0.310, 3.720, 10.650, 0], [-1.130, 3.720, 10.650, 0], [0.510, 3.720, 8.700, 0], [-0.310, 3.720, 8.700, 0], [-1.130, 3.720, 8.700, 0], [0.510, 3.720, 6.750, 0], [-0.310, 3.720, 6.750, 0], [-1.130, 3.720, 6.750, 0], [-0.250, 3.720, 3.900, 0], [-1.140, 3.720, 3.900, 0], [-0.640, 3.720, 17.200, -90], [-0.460, 3.720, 13.560, -90], [-1.040, 3.690, -3.420, 0]]
+
+// ---- die Pulte, drei Reihen zu dreien, alle nach vorn: wo die Hüfte ist und wohin sie schaut (Grad), das Auge über ihr, welche Schirme
+let PULTE = [
+  {sitz: [0.510, 3.720, 10.650, 0], art: "pult"},
+  {sitz: [-0.310, 3.720, 10.650, 0], art: "pult"},
+  {sitz: [-1.130, 3.720, 10.650, 0], art: "pult"},
+  {sitz: [0.510, 3.720, 8.700, 0], art: "pult"},
+  {sitz: [-0.310, 3.720, 8.700, 0], art: "pult"},
+  {sitz: [-1.130, 3.720, 8.700, 0], art: "pult"},
+  {sitz: [0.510, 3.720, 6.750, 0], art: "pult"},
+  {sitz: [-0.310, 3.720, 6.750, 0], art: "pult"},
+  {sitz: [-1.130, 3.720, 6.750, 0], art: "pult"},
+  {sitz: [-0.250, 3.720, 3.900, 0], art: "leitung"},
+]
+let PULT_AUGE = [0.0, 0.720, 0.030]
+// wo man aufsteht: der Gang links
+let GANG_X = 1.220
+// die Schirme im Bezug des Sitzes (vorn +z): die Mitte, Gier und Neigung in Grad, Breite und Höhe des Bilds; der erste ist der große mit der Karte,
+// zwei liegen schräg in der Platte, zwei stehen darüber
+let SCHIRME_PULT = [
+  [0.0, 0.575, 0.700, 0, 6, 0.560, 0.350],
+  [0.262, 0.318, 0.560, 0, 48, 0.230, 0.230],
+  [-0.262, 0.318, 0.560, 0, 48, 0.230, 0.230],
+  [0.194, 0.905, 0.640, 0, -14, 0.360, 0.2025],
+  [-0.194, 0.905, 0.640, 0, -14, 0.360, 0.2025],
+]
+let SCHIRME_LEITUNG = [
+  [-0.100, 0.830, 1.690, 0, 0, 1.360, 0.850],
+  [0.235, 0.370, 0.660, 12, 14, 0.380, 0.2375],
+  [-0.235, 0.370, 0.660, -12, 14, 0.380, 0.2375],
+]
+
+// ---- keine Waffe
+let TURM_X = 0
+let TURM_Z = 0
+let DACH = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "rumpf"
+let BEHAELTER = []
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let LUKE = nil
+// ---- die Werfer der Täuschkörper hinten am Bauch: x, y, z, Gier und Höhe in Grad
+let NEBEL = [[1.350, 2.300, -12.400, 150, -38], [-1.350, 2.300, -12.400, -150, -38], [1.350, 2.300, -12.400, 128, -55], [-1.350, 2.300, -12.400, -128, -55]]
+
+// ---- was sich bewegt (nutzen "jet": das Spiel stellt es nach dem Flug; "tuer": Taste T am Boden)
+let GELENKE = [
+  // die Tür links vorn schwenkt nach vorn vor den Rumpf; darunter fährt die Treppe aus ihrem Schacht unter dem Boden, kippt und zieht sich aus
+  {name: "tuer vorn", an: "rumpf", ort: [1.9, 0, 15.8], achse: [0, -1, 0], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 120, nutzen: "tuer"},
+  {name: "klappe treppe", an: "rumpf", ort: [1.636, 2.618, 15.35], achse: [0, 0, -1], art: "dreh", von: 0, bis: 126, ruhe: 0, tempo: 240, nutzen: "tuer"},
+  {name: "treppe", an: "rumpf", ort: [-0.56, 2.96, 15.35], achse: [1, 0, 0], art: "schub", von: 0, bis: 2.4, ruhe: 0, tempo: 0.7, nutzen: "tuer"},
+  {name: "treppe oben", an: "treppe", ort: [0, 0, 0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 47, ruhe: 0, tempo: 16, nutzen: "tuer"},
+  {name: "treppe unten", an: "treppe oben", ort: [2.03, -0.12, 0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  // die Kuppel mit der Antenne: einmal herum in zehn Sekunden, solange Strom da ist
+  {name: "kuppel", an: "rumpf", ort: [0, 10.1, -6], achse: [0, 1, 0], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 36, nutzen: "jet"},
+  {name: "propeller innen links", an: "rumpf", ort: [8.3, 1.8, 3.72], achse: [0, 0, -1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1300, nutzen: "jet"},
+  {name: "propeller innen rechts", an: "rumpf", ort: [-8.3, 1.8, 3.72], achse: [0, 0, -1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1300, nutzen: "jet"},
+  {name: "propeller aussen links", an: "rumpf", ort: [14.35, 2.56, -0.78], achse: [0, 0, -1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1300, nutzen: "jet"},
+  {name: "propeller aussen rechts", an: "rumpf", ort: [-14.35, 2.56, -0.78], achse: [0, 0, -1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1300, nutzen: "jet"},
+  {name: "landeklappe innen links", an: "rumpf", ort: [2.56, 2.31473, -1.8969], achse: [-0.970219716, -0.117519571, 0.211808530], art: "dreh", von: 0, bis: 40, ruhe: 0, tempo: 20, nutzen: "jet"},
+  {name: "landeklappe innen rechts", an: "rumpf", ort: [-2.56, 2.31473, -1.8969], achse: [-0.970219716, 0.117519571, -0.211808530], art: "dreh", von: 0, bis: 40, ruhe: 0, tempo: 20, nutzen: "jet"},
+  {name: "landeklappe aussen links", an: "rumpf", ort: [9.26, 3.12647, -3.68647], achse: [-0.868088545, -0.105319566, 0.485108305], art: "dreh", von: 0, bis: 40, ruhe: 0, tempo: 20, nutzen: "jet"},
+  {name: "landeklappe aussen rechts", an: "rumpf", ort: [-9.26, 3.12647, -3.68647], achse: [-0.868088545, 0.105319566, -0.485108305], art: "dreh", von: 0, bis: 40, ruhe: 0, tempo: 20, nutzen: "jet"},
+  {name: "querruder links", an: "rumpf", ort: [14.52, 3.76463, -6.62588], achse: [-0.868088545, -0.105319566, 0.485108305], art: "dreh", von: -20, bis: 20, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "querruder rechts", an: "rumpf", ort: [-14.52, 3.76463, -6.62588], achse: [-0.868088545, 0.105319566, -0.485108305], art: "dreh", von: -20, bis: 20, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "luftbremse innen links", an: "rumpf", ort: [3.7, 2.79026, -1.21577], achse: [0.971322891, 0.107549565, -0.212049364], art: "dreh", von: 0, bis: 48, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "luftbremse innen rechts", an: "rumpf", ort: [-3.7, 2.79026, -1.21577], achse: [0.971322891, -0.107549565, 0.212049364], art: "dreh", von: 0, bis: 48, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "luftbremse aussen links", an: "rumpf", ort: [9.4, 3.40152, -3.09471], achse: [0.868796028, 0.097363525, -0.485503663], art: "dreh", von: 0, bis: 48, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "luftbremse aussen rechts", an: "rumpf", ort: [-9.4, 3.40152, -3.09471], achse: [0.868796028, -0.097363525, 0.485503663], art: "dreh", von: 0, bis: 48, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "hoehenruder links", an: "rumpf", ort: [1.08, 4.71341, -20.40284], achse: [-0.883510547, -0.105809646, 0.456304100], art: "dreh", von: -20, bis: 20, ruhe: 0, tempo: 45, nutzen: "jet"},
+  {name: "hoehenruder rechts", an: "rumpf", ort: [-1.08, 4.71341, -20.40284], achse: [-0.883510547, 0.105809646, -0.456304100], art: "dreh", von: -20, bis: 20, ruhe: 0, tempo: 45, nutzen: "jet"},
+  {name: "seitenruder", an: "rumpf", ort: [0, 6.06, -19.73886], achse: [0, -0.934759170, 0.355281991], art: "dreh", von: -22, bis: 22, ruhe: 0, tempo: 45, nutzen: "jet"},
+  // das Bugbein klappt nach vorn, die Hauptbeine nach innen; ihr Kolben fährt dabei aus wie bei jedem Federbein, das nichts mehr trägt
+  {name: "bein bug", an: "rumpf", ort: [0, 2.05, 16.8], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 98, ruhe: 0, tempo: 40, nutzen: "jet"},
+  {name: "rad bug", an: "bein bug", ort: [0, -1.56, 0], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "klappe bug links", an: "rumpf", ort: [0.424, 1.649, 17.72], achse: [0, -0.065090718, -0.997879351], art: "dreh", von: 0, bis: 94, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "klappe bug rechts", an: "rumpf", ort: [-0.424, 1.649, 17.72], achse: [0, 0.065090718, 0.997879351], art: "dreh", von: 0, bis: 94, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "bein links", an: "rumpf", ort: [3.365, 2.42, -1.2], achse: [0, 0, -1], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 40, nutzen: "jet"},
+  {name: "bein rechts", an: "rumpf", ort: [-3.365, 2.42, -1.2], achse: [0, 0, 1], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 40, nutzen: "jet"},
+  {name: "kolben links", an: "bein links", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.5, ruhe: 0, tempo: 0.2, nutzen: "jet"},
+  {name: "rad vorn links", an: "kolben links", ort: [0, -1.84, 0.71], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "rad hinten links", an: "kolben links", ort: [0, -1.84, -0.71], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "kolben rechts", an: "bein rechts", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.5, ruhe: 0, tempo: 0.2, nutzen: "jet"},
+  {name: "rad vorn rechts", an: "kolben rechts", ort: [0, -1.84, 0.71], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  {name: "rad hinten rechts", an: "kolben rechts", ort: [0, -1.84, -0.71], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
+  // die großen Klappen unter den Rädern: nur offen, solange die Beine sich bewegen (jet.rs: "klappe haupt")
+  {name: "klappe haupt links", an: "rumpf", ort: [0.1, 1.404, -1.2], achse: [0, 0, -1], art: "dreh", von: 0, bis: 86, ruhe: 0, tempo: 60, nutzen: "jet"},
+  {name: "klappe haupt rechts", an: "rumpf", ort: [-0.1, 1.404, -1.2], achse: [0, 0, 1], art: "dreh", von: 0, bis: 86, ruhe: 0, tempo: 60, nutzen: "jet"},
+]
+
+// ---- womit es zusammenstößt: der Rumpf (hinten nicht bis zum Heck: es hebt die Nase), das Leitwerk
+let WANNE_MITTE = [0.0, 3.640, 6.200]
+let WANNE_HALB = [1.880, 2.160, 14.200]
+let HECK_MITTE = [0.0, 8.400, -19.200]
+let HECK_HALB = [0.320, 4.300, 3.900]
+// im ausgebrannten Wrack liegt es für sich (Mitte, halbe Größe)
+let WRACK_HECK = [[0.000, 7.250, -18.420], [6.900, 5.636, 5.700]]

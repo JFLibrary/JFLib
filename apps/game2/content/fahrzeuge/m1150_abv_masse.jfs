@@ -1,0 +1,103 @@
+// (Munster) Die Maße des amerikanischen Minenräumpanzers M1150 ABV (auf der Wanne des Abrams): was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar
+// Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die
+// Mitte der aufliegenden Kette.  Wirklich: die Wanne 7,9 m lang, 3,66 m breit, der Aufbau flach (2,3 m, mit dem MG 2,9 m); mit dem hoch getragenen
+// Pflug 9,8 m lang, der Pflug mit seinen Wangen 4,0 m breit.
+let NAME = "M1150 ABV"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk des Abrams (abrams_masse.jfs: dieselben Zahlen)
+let ACHSEN_Z = [2.2875, 1.525, 0.7625, 0.0, -0.7625, -1.525, -2.2875]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.3175
+let ROLLE_Y = 0.4125
+let AUS = 0.12
+let EIN = 0.22
+let SPUR = 1.4225
+let ARM = 0.460
+let ARM_X = 1.155
+let ARM_Y = 0.600
+let ARM_NACH = [1, 1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 78 Glieder zu 194 mm, 635 mm breit
+let GLIEDER = 78
+let TEILUNG = 0.194
+let KETTENBREITE = 0.635
+let BOLZEN_Y = 0.065
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.012
+let ZAEHNE = 11
+let TRIEB = [-3.240, 0.740]
+let LEIT = [3.180, 0.750]
+let LEIT_R = 0.3175
+let STUETZROLLEN = [[1.150, 0.930, 0.100], [-1.150, 0.930, 0.100]]
+
+// ---- die Kuppel des Kommandanten rechts vorn auf dem Dach des Aufbaus, sie dreht sich mit dem 12,7-mm-MG: turm der Ring mit Winkelspiegeln und Bock,
+// rohr die Wiege mit der Waffe, lauf ihr Rohr
+let DACH = 2.300
+let TURM_X = -0.620
+let TURM_Z = 0.080
+let ZAPFEN = [0.405, 0.500]
+let MUENDUNG = 1.180
+let MUENDUNGEN = [[0.0, 0.0, 1.180]]
+let RUECKLAUF = 0.020
+let TURM_MG = nil
+let BUG_MG = nil
+// über der Waffe: neben ihr füllte der Laufmantel ein Drittel des Bildes
+// das Fenster im Gehäuse des Visiers rechts neben der Waffe
+let OPTIK = [-0.155, 0.018, 0.165]
+let KUPPEL = [0.0, 0.0]
+let KUPPEL_Y = 0.112
+let LUKE = [0.0, 0.119, -0.372, 0, 105]
+
+// zwei Antennen hinten auf den Ecken des Aufbaus
+let ANTENNEN = [[1.390, 2.300, -2.690], [-1.390, 2.300, -2.690]]
+let ANTENNEN_AM_TURM = false
+
+// ---- die Nebelwerfer: sechs Becher an jeder vorderen Ecke des Aufbaus; ihre Zahlen im Bezug der Kuppel, wenn sie nach vorn steht
+let NEBEL = [[2.270, -0.250, 0.300, 28, 28], [2.330, -0.250, 0.180, 42, 28], [2.390, -0.250, 0.060, 56, 28], [2.270, -0.130, 0.300, 28, 28], [2.330, -0.130, 0.180, 42, 28], [2.390, -0.130, 0.060, 56, 28],
+  [-1.030, -0.250, 0.300, -28, 28], [-1.090, -0.250, 0.180, -42, 28], [-1.150, -0.250, 0.060, -56, 28], [-1.030, -0.130, 0.300, -28, 28], [-1.090, -0.130, 0.180, -42, 28], [-1.150, -0.130, 0.060, -56, 28]]
+
+// ---- was sich sonst bewegt.  Der Minenräumpflug: bei 0 hoch getragen, bei 27 in der Arbeit (die Streichbleche 6 cm, die Zinken 30 cm im Boden, die
+// Tastkufen auf ihm).  Die Deckel der zwei Räumleinen klappen nach außen auf, dann steigen die Starter; dann läuft die Rakete ihre Schiene entlang und
+// zieht die Leine hinter sich her (raeumschnur.rs: nutzen "schnur"; die Leine und das Seil auf der Schiene sind dann fort, ihr Gelenk sagt nur das)
+let GELENKE = [
+  {name: "schild", an: "wanne", ort: [0.0, 0.600, 3.660], achse: [1, 0, 0], art: "dreh", von: 0, bis: 27, ruhe: 0, tempo: 11, nutzen: "arm"},
+  {name: "fahrerluke", an: "wanne", ort: [0.0, 1.4861, 1.7759], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 95, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "dachluke", an: "wanne", ort: [0.640, 2.330, -0.255], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "deckel links", an: "wanne", ort: [1.345, 2.330, -1.5525], achse: [0, 0, -1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 38, nutzen: "schnur"},
+  {name: "deckel rechts", an: "wanne", ort: [-1.345, 2.330, -1.5525], achse: [0, 0, 1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 38, nutzen: "schnur"},
+  {name: "starter links", an: "wanne", ort: [0.700, 1.965, -2.415], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 46, ruhe: 0, tempo: 18, nutzen: "schnur"},
+  {name: "starter rechts", an: "wanne", ort: [-0.700, 1.965, -2.415], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 46, ruhe: 0, tempo: 18, nutzen: "schnur"},
+  {name: "rakete links", an: "starter links", ort: [0.0, 0.175, 0.0], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.850, ruhe: 0, tempo: 6, nutzen: "schnur"},
+  {name: "rakete rechts", an: "starter rechts", ort: [0.0, 0.175, 0.0], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.850, ruhe: 0, tempo: 6, nutzen: "schnur"},
+  {name: "seil links", an: "starter links", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.001, ruhe: 0, tempo: 1, nutzen: "schnur"},
+  {name: "seil rechts", an: "starter rechts", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.001, ruhe: 0, tempo: 1, nutzen: "schnur"},
+  {name: "leine links", an: "wanne", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.001, ruhe: 0, tempo: 1, nutzen: "schnur"},
+  {name: "leine rechts", an: "wanne", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.001, ruhe: 0, tempo: 1, nutzen: "schnur"},
+]
+// die zwei Werfer: was nacheinander aufgeht (folge), die Rakete, was mit ihr fort ist (leine), wo das Seil an ihr sitzt (heck, im Bezug der Rakete),
+// wo die Leine aus ihrem Schacht kommt (austritt, im Bezug der Wanne)
+let RAEUMSCHNUR = [
+  {folge: ["deckel links", "starter links"], rakete: "rakete links", leine: ["leine links", "seil links"], heck: [0.0, 0.0, 0.136], austritt: [0.700, 2.420, -0.900]},
+  {folge: ["deckel rechts", "starter rechts"], rakete: "rakete rechts", leine: ["leine rechts", "seil rechts"], heck: [0.0, 0.0, 0.136], austritt: [-0.700, 2.420, -0.900]},
+]
+let FOLGT = []
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+let INSASSEN = []
+
+// ---- was Erde bewegt: die Schar des Pflugs (im Bezug ihres Gelenks bei Wert 0)
+let WERKZEUGE = [
+  {gelenk: "schild", kante: [0.0, -0.130, 1.280], breite: 3.800, art: "schild"},
+]
+
+// das Auge des Fahrers: vor seinen Winkelspiegeln steht das Räumgerät, er fährt mit dem Kopf aus seiner Luke
+let FAHRERSICHT = "luke"
+let SEHSCHLITZ = [0.0, 1.850, 2.050]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.420, -0.060]
+let WANNE_HALB = [1.830, 0.880, 3.860]
+let TURM_MITTE = [0.0, 0.330, 0.150]
+let TURM_HALB = [0.460, 0.290, 0.620]

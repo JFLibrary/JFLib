@@ -1,0 +1,53 @@
+// (Munster) Panzerung und innere Teile des Räumpanzers IMR-3 (PANZER.md), in Millimetern: die Wanne des T-90 aus gewalztem und gegossenem Stahl ohne
+// Reaktivkästen, die Kabine gegen schwere Maschinengewehre.  Sie dreht sich, darum steht hier das Achteck, das sie in jeder Stellung ausfüllt.  Schild,
+// Arm und Minenpflug zählen nicht.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.
+let KOERPER = [
+  // ---- die Wanne zwischen den Ketten (so für jedes Fahrzeug auf t90_wanne.jfs)
+  {gruppe: "wanne", art: "zy", von: -1.060, bis: 1.060, punkte: [[-3.360, 0.800], [-3.060, 0.480], [2.600, 0.480], [3.300, 0.880], [1.960, 1.426], [-1.500, 1.400], [-3.360, 1.300], [-3.420, 1.200]],
+   platten: ["Heck unten", "Wannenboden", "Unterbug", "Oberbug", "Wannendach", "Motordeck", "Heck", "Heck"], dicke: [20, 20, 80, 130, 20, 15, 40, 40], seite: 70, seitenname: "Wannenseite"},
+  // die Schürzen vor den Ketten
+  {gruppe: "wanne", art: "zy", von: 1.060, bis: 1.790, punkte: [[-3.200, 0.720], [2.600, 0.720], [2.960, 0.760], [3.240, 0.960], [2.700, 1.163], [-3.200, 1.163]],
+   platten: ["Kettenraum", "Kettenraum", "Kettenraum", "Kettenblech", "Kettenblech", "Kettenraum"], dicke: [3, 3, 3, 3, 3, 3], seite: 4, seitenname: "Schürze"},
+  {gruppe: "wanne", art: "zy", von: -1.790, bis: -1.060, punkte: [[-3.200, 0.720], [2.600, 0.720], [2.960, 0.760], [3.240, 0.960], [2.700, 1.163], [-3.200, 1.163]],
+   platten: ["Kettenraum", "Kettenraum", "Kettenraum", "Kettenblech", "Kettenblech", "Kettenraum"], dicke: [3, 3, 3, 3, 3, 3], seite: 4, seitenname: "Schürze"},
+  // ---- die Kabine mit dem Mast auf ihrer Drehbühne
+  {gruppe: "wanne", art: "xz", von: 1.385, bis: 2.800, punkte: [[-0.340, -0.570], [0.340, -0.570], [0.820, -0.090], [0.820, 0.590], [0.340, 1.070], [-0.340, 1.070], [-0.820, 0.590], [-0.820, -0.090]],
+   platten: ["Kabine", "Kabine", "Kabine", "Kabine", "Kabine", "Kabine", "Kabine", "Kabine"], dicke: [30, 30, 30, 30, 30, 30, 30, 30], seite: 20, seitenname: "Kabinendach"},
+  // ---- links: die Staukästen, dahinter der Auspuff und ein Tank
+  {gruppe: "wanne", art: "zy", von: 1.110, bis: 1.724, punkte: [[-1.420, 1.163], [2.200, 1.163], [2.200, 1.500], [-1.420, 1.500]],
+   platten: ["Kettenblech", "Staukasten", "Staukasten", "Staukasten"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: 1.060, bis: 1.715, punkte: [[-2.220, 1.163], [-1.470, 1.163], [-1.470, 1.345], [-2.220, 1.335]],
+   platten: ["Kettenblech", "Auspuff", "Auspuff", "Auspuff"], dicke: [4, 5, 5, 5], seite: 5, seitenname: "Auspuff"},
+  {gruppe: "wanne", art: "zy", von: 1.110, bis: 1.724, punkte: [[-3.190, 1.163], [-2.280, 1.163], [-2.280, 1.360], [-3.190, 1.360]],
+   platten: ["Kettenblech", "Kraftstofftank", "Kraftstofftank", "Kraftstofftank"], dicke: [4, 5, 5, 5], seite: 5, seitenname: "Kraftstofftank"},
+  // ---- rechts: Kästen und Tanks im Wechsel
+  {gruppe: "wanne", art: "zy", von: -1.724, bis: -1.110, punkte: [[1.660, 1.163], [2.200, 1.163], [2.200, 1.500], [1.660, 1.500]],
+   platten: ["Kettenblech", "Staukasten", "Staukasten", "Staukasten"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: -1.724, bis: -1.110, punkte: [[-0.440, 1.163], [1.620, 1.163], [1.620, 1.490], [-0.440, 1.490]],
+   platten: ["Kettenblech", "Kraftstofftank", "Kraftstofftank", "Kraftstofftank"], dicke: [4, 5, 5, 5], seite: 5, seitenname: "Kraftstofftank"},
+  {gruppe: "wanne", art: "zy", von: -1.724, bis: -1.110, punkte: [[-1.420, 1.163], [-0.480, 1.163], [-0.480, 1.500], [-1.420, 1.500]],
+   platten: ["Kettenblech", "Staukasten", "Staukasten", "Staukasten"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: -1.724, bis: -1.110, punkte: [[-3.190, 1.163], [-1.470, 1.163], [-1.470, 1.600], [-3.190, 1.600]],
+   platten: ["Kettenblech", "Kraftstofftank", "Kraftstofftank", "Kraftstofftank"], dicke: [4, 5, 5, 5], seite: 5, seitenname: "Kraftstofftank"},
+  // ---- der Ring auf der Kabine mit seinem Deckel, das MG auf dem Bock
+  {gruppe: "turm", art: "xz", von: -0.020, bis: 0.140, punkte: [[-0.178, -0.430], [0.178, -0.430], [0.430, -0.178], [0.430, 0.178], [0.178, 0.430], [-0.178, 0.430], [-0.430, 0.178], [-0.430, -0.178]],
+   platten: ["Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel"], dicke: [25, 25, 25, 25, 25, 25, 25, 25], seite: 20, seitenname: "Kuppel"},
+  {gruppe: "rohr", art: "zy", von: -0.110, bis: 0.230, punkte: [[-0.340, -0.100], [-0.130, -0.170], [0.240, -0.170], [0.340, -0.050], [0.340, 0.050], [0.240, 0.074], [-0.340, 0.074]],
+   platten: ["Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr"], dicke: [4, 4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Maschinengewehr"},
+]
+let MODULE = [
+  // ---- in der Wanne und auf den Kettenblechen
+  {name: "motor", gruppe: "wanne", lo: [-0.850, 0.560, -2.450], hi: [0.850, 1.280, -1.550]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.980, 0.560, -3.050], hi: [0.980, 1.080, -2.560]},
+  {name: "tank", gruppe: "wanne", lo: [-1.000, 0.540, 1.600], hi: [-0.450, 1.160, 2.400]},
+  {name: "tank", gruppe: "wanne", lo: [1.130, 1.180, -3.170], hi: [1.690, 1.345, -2.300]},
+  {name: "tank", gruppe: "wanne", lo: [-1.690, 1.180, -3.170], hi: [-1.130, 1.585, -2.360]},
+  {name: "tank", gruppe: "wanne", lo: [-1.690, 1.180, -2.280], hi: [-1.130, 1.585, -1.490]},
+  {name: "tank", gruppe: "wanne", lo: [-1.690, 1.180, -0.420], hi: [-1.130, 1.475, 0.500]},
+  {name: "tank", gruppe: "wanne", lo: [-1.690, 1.180, 0.580], hi: [-1.130, 1.475, 1.600]},
+  {name: "optik", gruppe: "wanne", lo: [-0.290, 1.310, 1.800], hi: [0.290, 1.420, 1.940]},
+  // ---- in der Kabine: die Gurtkästen des MGs; der Ring, das MG
+  {name: "munition", gruppe: "wanne", lo: [-0.520, 1.650, 0.520], hi: [-0.120, 1.950, 0.780], abblasen: true},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.290, -0.015, -0.290], hi: [0.290, 0.050, 0.290]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.040, -0.080, -0.300], hi: [0.040, 0.050, 0.310]},
+]

@@ -1,0 +1,132 @@
+// (Munster) Der Räum- und Ankerschild des M88A2 Hercules: die Gruppe "gelenk schild" im Bezug seines Drehpunkts vor dem Bug (bei Wert 0 hoch getragen,
+// zurückgelehnt; bei 35,5 Grad steht die Schneide 0,15 m unter dem Boden: so verankert er den Panzer, wenn die Winde zieht) und das, was dafür an der
+// Wanne sitzt (halter).  Eine breite, wenig gewölbte Schar mit Wangen, hinten ein Kastenträger auf zwei kurzen Armen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let F = import("m88a2_hercules_form.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let beide = wz.beide
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let TARN = F.TARN
+let STAHL = F.STAHL
+
+// die Schneide bei Wert 0 (z, y im Bezug des Gelenks), so weit lehnt die Schar dann nach hinten; ihre Höhe, die halbe Breite
+let SCHNEIDE = [1.060, -0.240]
+let LEHNE = 30.0
+let H = 0.950
+let B = 1.708
+
+/// ein Punkt der Schar: h die Höhe entlang der Sehne, d der Abstand davor -> [z, y]
+fn p(h, d) {
+  let s = math.sin_deg(LEHNE)
+  let c = math.cos_deg(LEHNE)
+  return [SCHNEIDE[0] - s * h + c * d, SCHNEIDE[1] + c * h + s * d]
+}
+/// wie tief die Schar bei h hohl ist
+let TIEFE = 0.062
+fn hohl(h) { let u = (h - H / 2) / (H / 2); return -TIEFE * (1.0 - u * u) }
+fn _profil(h0, h1, d0, d1, n = 6) {
+  let l = []
+  for k in 0..n + 1 { let h = h0 + (h1 - h0) * k / n; l.push(p(h, hohl(h) + d1)) }
+  for k in 0..n + 1 { let h = h1 - (h1 - h0) * k / n; l.push(p(h, hohl(h) + d0)) }
+  return l
+}
+fn q(x, h, d) { let a = p(h, d); return [x, a[1], a[0]] }
+/// etwas aus der xy-Ebene (nach +z) auf die Vorderseite bei x, h
+fn auf(m, x, h, d = 0.0) {
+  let u = (h - H / 2) / (H / 2)
+  let w = math.atan2(2 * TIEFE * u / (H / 2), 1.0) * 180 / math.pi
+  let a = p(h, hohl(h) + d)
+  return m.rotate_x(-LEHNE + w).move(x, a[1], a[0])
+}
+
+// wo die Kolbenstangen angreifen: ihr Kreis um den Drehpunkt, der Winkel des Querrohrs bei Wert 0, der Mündung der Zylinder; ihr x
+let R = 0.500
+let W0 = -5.0
+let WM = 48.0
+let XZ = 0.400
+let AUF = 35.5
+
+fn gelenk() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk schild ${name}")) }
+  add(zy(_profil(0.020, H, -0.026, 0.0), -B, B), F.SCHILD, "schar")
+  // die Oberkante als Rohr, die Wangen an den Enden
+  add(rohr_durch(0.026, [q(B - 0.004, H - 0.004, -0.014), q(-B + 0.004, H - 0.004, -0.014)], 10), F.SCHILD, "rand")
+  let w = [p(0.02, 0.020), p(H - 0.16, 0.030), p(H + 0.01, -0.004)] + [p(H * (6 - i) / 6.0, hohl(H * (6 - i) / 6.0) - 0.060) for i in 0..7]
+  add(beide(zy(w, B - 0.004, B + 0.022)), F.SCHILD, "wangen")
+  // fünf Messer unten, an den Ecken zwei höhere
+  let l = []
+  let b = []
+  let n = 5
+  let br = (2 * B + 0.030) / n
+  for i in 0..n {
+    let x0 = -B - 0.015 + br * i + 0.004
+    l.push(zy([p(-0.012, -0.004), p(0.018, 0.012), p(0.160, hohl(0.160) + 0.020), p(0.160, hohl(0.160) - 0.004), p(0.010, -0.034)], x0, x0 + br - 0.008))
+    for j in 0..3 { b.push(auf(schraube(0.020, 0.012).rotate_x(90), x0 + br * (0.18 + 0.32 * j), 0.100, 0.018)) }
+  }
+  let eck = zy([p(-0.014, -0.006), p(0.010, 0.028), p(0.270, hohl(0.270) + 0.034), p(0.270, hohl(0.270) - 0.004), p(0.010, -0.030)], B - 0.150, B + 0.024)
+  add(geom.merge([beide(eck)] + l), F.BLANK, "schneide")
+  add(geom.merge(b), STAHL, "schneide schrauben")
+  // hinten: der Kastenträger, die Rippen, oben ein Winkel
+  let h0 = 0.200
+  let tr = zy([p(h0 - 0.060, hohl(h0) - 0.150), p(h0 - 0.100, hohl(h0 - 0.10) - 0.016), p(h0 + 0.110, hohl(h0 + 0.11) - 0.016), p(h0 + 0.070, hohl(h0) - 0.150)], -B + 0.030, B - 0.030)
+  add(geom.merge(tr, zy([p(0.760, hohl(0.760) - 0.016), p(0.830, hohl(0.830) - 0.016), p(0.810, hohl(0.810) - 0.075), p(0.780, hohl(0.780) - 0.075)], -B + 0.030, B - 0.030)), TARN, "traeger")
+  let ri = []
+  for x in [0.300, 0.620, 1.060, 1.360, 1.650] { ri.push(zy([p(0.270 + 0.520 * j / 5, hohl(0.270 + 0.520 * j / 5) - 0.016) for j in 0..6] + [p(0.790, hohl(0.790) - 0.060), p(0.270, hohl(0.270) - 0.130)], x - 0.011, x + 0.011)) }
+  add(beide(geom.merge(ri)), TARN, "rippen")
+  // die Arme: vom Lager vor dem Bug zum Träger, vorn oben eine Strebe zur Schar
+  let a = p(0.120, hohl(0.120) - 0.050)
+  let c = p(0.310, hohl(0.310) - 0.040)
+  let arm = geom.merge(zy([[-0.050, -0.066], [0.050, -0.086], a, c, [-0.030, 0.074]], 0.785, 0.895).bevel(0.010, 1),
+    zy([[0.480, 0.020], [0.620, 0.010], p(0.700, hohl(0.700) - 0.030), p(0.780, hohl(0.780) - 0.030)], 0.815, 0.865),
+    um_x([[0, 0.775], [0.084, 0.775], [0.084, 0.905], [0, 0.905]], 22, 35))
+  add(beide(arm), TARN, "arme")
+  add(beide(geom.merge(um_x([[0, 0.728], [0.044, 0.728], [0.044, 0.952], [0.034, 0.960], [0, 0.960]], 14, 35), wz.kranz_x(6, 0.064, 0.903, 0.010, 0.010))), STAHL, "bolzen")
+  // das Querrohr mit den Laschen; die Kolbenstangen stecken in Faltenbälgen, Bögen um den Drehpunkt: so gleiten sie in jeder Stellung in ihre Zylinder
+  let m0 = [R * math.cos_deg(W0), R * math.sin_deg(W0)]
+  add(um_x([[0, -0.790], [0.052, -0.790], [0.052, 0.790], [0, 0.790]], 16, 35).move(0, m0[1], m0[0]), TARN, "querrohr")
+  let st = []
+  let u0 = W0 + 6.0
+  let nf = 15
+  let du = (WM + AUF + 4.0 - u0) / (nf - 1)
+  let hf = R * math.sin_deg(du) / 2 + 0.002
+  let falte = um_z([[0, -hf], [0.034, -hf], [0.050, 0.0], [0.034, hf], [0, hf]], 11, 25)
+  for x in [XZ, -XZ] { for i in 0..nf { let u = u0 + du * i; st.push(falte.rotate_x(-(u + 90.0)).move(x, R * math.sin_deg(u), R * math.cos_deg(u))) } }
+  add(geom.merge(st), F.GUMMI, "faltenbaelge")
+  add(beide(geom.merge(um_x([[0.053, XZ - 0.036], [0.078, XZ - 0.036], [0.078, XZ + 0.036], [0.053, XZ + 0.036], [0.053, XZ - 0.036]], 16, 35).move(0, m0[1], m0[0]), um_z([[0, 0.030], [0.042, 0.030], [0.042, 0.066], [0.030, 0.074], [0, 0.074]], 12, 35).rotate_x(-(90.0 + W0)).move(XZ, m0[1], m0[0]))), TARN, "laschen")
+  // vorn zwei Zugösen, an den Ecken die Peilstangen des Fahrers
+  let oese = geom.region([[[-0.075, 0.0], [0.075, 0.0], [0.055, 0.110], [0.025, 0.135], [-0.025, 0.135], [-0.055, 0.110]], wz.kreis(0, 0.078, 0.032, 12)], 0.036, {bevel: 0.004})
+  add(geom.merge([auf(oese.rotate_y(90).move(-0.018, 0, 0).rotate_x(90), x, 0.460, -0.004) for x in [-0.900, 0.900]]), F.SCHILD, "zugoesen")
+  let z = []
+  for s in [1, -1] { let e = p(H, -0.014); z.push(rohr_durch(0.009, [[s * (B - 0.040), e[1] - 0.010, e[0]], [s * (B - 0.040), e[1] + 0.260, e[0]]], 8)) }
+  add(geom.merge(z), "panzer_weiss", "peilstangen")
+  let sr = []
+  for s in [1, -1] { for i in 0..4 { let h = 0.340 + 0.130 * i; sr.push(auf(geom.region([[[-0.055, -0.035], [0.055, 0.015], [0.055, 0.075], [-0.055, 0.025]]], 0.003), s * (B - 0.066), h, -0.0008)) } }
+  add(geom.merge(sr), F.GELB, "streifen")
+  return t
+}
+
+/// an der Wanne: die Lagerböcke am Bug, die Zylinder der zwei Kolbenstangen (Namen ohne "wanne"); O der Ort des Gelenks
+fn halter(O) {
+  let t = []
+  let hin = fn(m) { return m.move(O[0], O[1], O[2]) }
+  let bock = fn(x0, x1) { return zy([[-0.260, -0.030], [-0.060, -0.074], [0.050, -0.070], [0.082, 0.0], [0.074, 0.080], [0.060, 0.190], [-0.040, 0.190]], x0, x1).bevel(0.006, 1) }
+  t.push(teil(hin(beide(geom.merge(bock(0.742, 0.771), bock(0.909, 0.938)))), TARN, "schild boecke"))
+  let z = []
+  for x in [XZ, -XZ] {
+    // (ein kurzer Zylinder, seine Mündung vor dem Bug, entlang der Tangente hinein)
+    let m = um_z([[0.0515, 0.0], [0.074, 0.0], [0.082, 0.014], [0.082, 0.050], [0.068, 0.062], [0.068, 0.300], [0, 0.300], [0, 0.060], [0.0515, 0.060], [0.0515, 0.0]], 18, 35)
+    z.push(m.rotate_x(-(WM + 90.0)).move(x, R * math.sin_deg(WM), R * math.cos_deg(WM)))
+  }
+  t.push(teil(hin(geom.merge(z)), TARN, "schild zylinder"))
+  t.push(teil(beide(kiste(XZ - 0.110, 1.080, 3.440, XZ + 0.110, 1.270, 3.500).bevel(0.010, 1)), TARN, "schild zylinder bock"))
+  return t
+}

@@ -67,6 +67,10 @@ pub struct Waffe {
     pub sucht: Sucht,
     pub naehe: f64,
     pub gleitet: bool,
+    /// (military wave 2) it arms so far from the muzzle (m; 0: at once): nearer it meets what it meets and does not burst; what it pushes
+    /// where it meets something (N s; 0: as much as a shell of its calibre, which is a fast one: the player's rounds are slow)
+    pub scharf: f64,
+    pub wucht: f64,
 }
 
 /// what a guided weapon's eye takes for a target
@@ -143,7 +147,7 @@ impl WaffenStand {
     }
 }
 
-const LEER: Waffe = Waffe {
+pub(crate) const LEER: Waffe = Waffe {
     name: "",
     munition: Munition::Voll,
     flug: Flug::Geschoss,
@@ -168,6 +172,8 @@ const LEER: Waffe = Waffe {
     sucht: Sucht::Alles,
     naehe: 0.0,
     gleitet: false,
+    scharf: 0.0,
+    wucht: 0.0,
 };
 
 // ---- the tanks' guns
@@ -191,6 +197,8 @@ pub const M242: Waffe = Waffe { name: "25-mm-Maschinenkanone", kaliber: 25.0, du
 pub const A72_30: Waffe = Waffe { name: "30-mm-Maschinenkanone", munition: Munition::Voll, durchschlag: 60.0, abfall: 22.0, v0: 1120.0, tempo: 5.5, magazin: 100, nachladen: 5.0, vorrat: 500, rueckstoss: 800.0, wirkung: 0.22, ..MK30 };
 pub const A70_100: Waffe = Waffe { name: "100-mm-Kanone", munition: Munition::Spreng, kaliber: 100.0, durchschlag: 40.0, abfall: 0.0, v0: 355.0, nachladen: 6.0, vorrat: 40, rueckstoss: 8_000.0, splitter: 1.0, wirkung: 0.9, spreng: 7.5, ladung: 2.0, muendung: 1, ..LEER };
 pub const KDA_35: Waffe = Waffe { name: "2 x 35-mm-Flak", munition: Munition::Spreng, kaliber: 35.0, durchschlag: 40.0, abfall: 14.0, v0: 1175.0, tempo: 18.0, magazin: 120, nachladen: 6.0, vorrat: 680, rueckstoss: 700.0, streut: 0.0022, splitter: 0.3, wirkung: 0.10, spreng: 2.4, ladung: 0.11, rohre: 2, ..LEER };
+/// the towed twin gun: a magazine of drums on each side of its platform
+pub const GDF_35: Waffe = Waffe { magazin: 112, nachladen: 7.0, vorrat: 448, streut: 0.0020, ..KDA_35 };
 pub const KDG_35: Waffe = Waffe { name: "35-mm-Flak", tempo: 16.0, magazin: 60, nachladen: 5.0, vorrat: 252, streut: 0.0016, spreng: 2.8, rohre: 1, ..KDA_35 };
 /// the helicopters' cannons
 pub const M230: Waffe = Waffe { name: "30-mm-Bordkanone", munition: Munition::Hohl, kaliber: 30.0, durchschlag: 50.0, abfall: 0.0, v0: 805.0, tempo: 10.4, magazin: 60, nachladen: 3.0, vorrat: 1200, rueckstoss: 200.0, streut: 0.0040, splitter: 0.3, wirkung: 0.16, spreng: 1.8, ladung: 0.03, ..LEER };
@@ -202,6 +210,106 @@ pub const YAKB_127: Waffe = Waffe { name: "12,7-mm-Bordkanone", munition: Muniti
 
 pub const M2_127: Waffe = Waffe { name: "12,7-mm-MG", munition: Munition::Voll, kaliber: 12.7, durchschlag: 22.0, abfall: 13.0, v0: 890.0, tempo: 9.0, magazin: 100, nachladen: 5.0, vorrat: 800, rueckstoss: 40.0, streut: 0.0016, splitter: 0.08, wirkung: 0.05, ..LEER };
 pub const MG5: Waffe = Waffe { name: "MG5", kaliber: 7.62, durchschlag: 9.0, abfall: 9.0, v0: 840.0, tempo: 12.0, magazin: 120, nachladen: 4.5, vorrat: 1200, rueckstoss: 12.0, wirkung: 0.02, ..M2_127 };
+
+// ---- (the model list, 2026-12-22)
+pub const MSTA_152: Waffe = Waffe { name: "152-mm-Haubitze", kaliber: 152.0, durchschlag: 68.0, v0: 810.0, nachladen: 8.0, vorrat: 50, rueckstoss: 40_000.0, ..PZH_155 };
+
+/// the F-35A's gun; its bays hold two missiles and two bombs
+pub const GAU_22: Waffe = Waffe { name: "25-mm-Bordkanone", kaliber: 25.0, durchschlag: 52.0, v0: 1040.0, tempo: 50.0, magazin: 180, vorrat: 180, ..BK_27 };
+
+pub const METEOR_2: Waffe = Waffe { magazin: 2, vorrat: 2, ..METEOR };
+pub const LENKBOMBE_2: Waffe = Waffe { magazin: 2, vorrat: 2, ..LENKBOMBE };
+
+pub const L30_120: Waffe = Waffe { durchschlag: 690.0, abfall: 58.0, v0: 1650.0, nachladen: 6.0, vorrat: 35, ..L55_120 };
+
+/// on a tripod: one in the tube, the next ones lie beside it
+pub const SPIKE_1: Waffe = Waffe { name: "Spike LR2", magazin: 1, nachladen: 14.0, vorrat: 4, ..SPIKE };
+
+pub const KORNET: Waffe = Waffe { name: "Kornet", kaliber: 152.0, durchschlag: 1000.0, v0: 300.0, magazin: 1, nachladen: 15.0, vorrat: 4, ..LENK };
+
+/// from the shoulder: a light shaped charge on a flat arc; a heavy one on a rocket
+pub const RGW_90: Waffe = Waffe { name: "RGW 90", flug: Flug::Geschoss, kaliber: 90.0, durchschlag: 500.0, v0: 250.0, wirkung: 0.8, wucht: 600.0, ..PANZERFAUST_3 };
+
+pub const RPG_29: Waffe = Waffe { name: "RPG-29", kaliber: 105.0, durchschlag: 740.0, v0: 280.0, wucht: 900.0, ..PANZERFAUST_3 };
+
+pub const IGLA_S: Waffe = Waffe { name: "Igla-S", kaliber: 72.0, v0: 600.0, wirkung: 1.2, ladung: 1.2, reichweite: 6_000.0, ..STINGER };
+
+pub const MOERSER_120: Waffe = Waffe { name: "120-mm-Mörser", kaliber: 120.0, durchschlag: 40.0, v0: 320.0, nachladen: 6.0, vorrat: 40, rueckstoss: 200.0, wirkung: 1.0, spreng: 13.0, ladung: 3.5, ..PZH_155 };
+
+/// the Warrior's gun: two clips of three
+pub const RARDEN_30: Waffe = Waffe { kaliber: 30.0, durchschlag: 100.0, abfall: 22.0, v0: 1175.0, tempo: 1.5, magazin: 6, nachladen: 3.5, vorrat: 250, streut: 0.0008, ..A72_30 };
+
+/// the AS90's gun: 39 calibres long
+pub const AS90_155: Waffe = Waffe { v0: 827.0, nachladen: 8.5, vorrat: 48, rueckstoss: 40_000.0, ..PZH_155 };
+
+/// the M109A7's gun: 39 calibres long, loaded with some help
+pub const M284_155: Waffe = Waffe { v0: 827.0, nachladen: 11.0, vorrat: 39, rueckstoss: 40_000.0, ..PZH_155 };
+
+/// the BMP-2's gun: faster than the BMP-3's, the round the same
+pub const A42_BMP: Waffe = Waffe { v0: 970.0, tempo: 7.0, magazin: 160, nachladen: 6.0, vorrat: 500, ..A72_30 };
+
+/// one tube on the roof, the next one put on by hand
+pub const KONKURS: Waffe = Waffe { name: "Konkurs", kaliber: 135.0, durchschlag: 750.0, v0: 208.0, magazin: 1, nachladen: 16.0, vorrat: 4, ..LENK };
+
+/// the Panzir's guns: two twin barrels, a cloud of small rounds
+pub const A38_30: Waffe = Waffe { name: "4 x 30-mm-Flak", kaliber: 30.0, durchschlag: 34.0, abfall: 17.0, v0: 960.0, tempo: 32.0, magazin: 240, vorrat: 1400, streut: 0.0030, wirkung: 0.08, spreng: 1.8, ladung: 0.05, rohre: 4, ..KDA_35 };
+
+/// its missiles: twelve in their tubes, fast, against what flies
+pub const E6_57: Waffe = Waffe { name: "Flugabwehrrakete", kaliber: 90.0, durchschlag: 40.0, v0: 900.0, magazin: 12, nachladen: 40.0, vorrat: 12, wirkung: 1.3, spreng: 7.0, ladung: 4.0, reichweite: 9_000.0, kegel: 0.90, naehe: 5.0, ..IRIS_T };
+
+/// the British machine gun of the same calibre
+pub const L7A2: Waffe = Waffe { name: "L7A2", ..MG5 };
+
+/// the Leclerc's gun, 52 calibres long, loaded by a machine
+pub const CN120_26: Waffe = Waffe { durchschlag: 740.0, v0: 1790.0, nachladen: 6.0, vorrat: 40, ..L55_120 };
+
+/// the French machine gun of the same calibre
+pub const MAG_58: Waffe = Waffe { name: "MAG 58", ..MG5 };
+
+/// the Russian machine guns: the one with a fixed barrel, the heavy one
+pub const PKP: Waffe = Waffe { name: "PKP", v0: 825.0, tempo: 11.0, magazin: 250, ..MG5 };
+
+pub const KORD: Waffe = Waffe { v0: 840.0, tempo: 11.0, magazin: 50, nachladen: 4.0, vorrat: 600, ..M2_127 };
+
+/// eight in their tubes, faster than anything else that is guided
+pub const STARSTREAK: Waffe = Waffe { name: "Starstreak", kaliber: 130.0, durchschlag: 60.0, v0: 1000.0, magazin: 8, nachladen: 45.0, vorrat: 16, wirkung: 1.2, spreng: 4.0, ladung: 2.0, reichweite: 6_500.0, kegel: 0.96, naehe: 3.0, ..IRIS_T };
+
+/// the French 25 mm gun, faster than the American one
+pub const M811: Waffe = Waffe { tempo: 6.7, magazin: 75, vorrat: 450, ..M242 };
+
+/// the American machine gun of the same calibre
+pub const M240B: Waffe = Waffe { name: "M240B", v0: 853.0, tempo: 10.8, magazin: 200, ..MG5 };
+
+/// the M-SHORAD's gun: slow, small rounds that burst near what flies
+pub const XM914: Waffe = Waffe { name: "30-mm-Kanone", kaliber: 30.0, durchschlag: 45.0, abfall: 0.0, v0: 805.0, tempo: 3.4, magazin: 115, nachladen: 12.0, vorrat: 460, streut: 0.0016, wirkung: 0.14, spreng: 2.4, ladung: 0.06, rohre: 1, ..KDA_35 };
+
+/// its four small missiles
+pub const STINGER_4: Waffe = Waffe { magazin: 4, nachladen: 30.0, vorrat: 8, kegel: 0.96, naehe: 2.5, ..STINGER };
+
+/// the CAESAR's: loaded by hand from the boxes behind the cab, its spade takes most of the kick
+pub const CAESAR_155: Waffe = Waffe { nachladen: 10.0, vorrat: 18, rueckstoss: 12_000.0, ..PZH_155 };
+
+/// the Serval's two missiles, four more inside
+pub const MISTRAL_2: Waffe = Waffe { name: "Mistral", kaliber: 90.0, durchschlag: 30.0, v0: 860.0, magazin: 2, nachladen: 25.0, vorrat: 6, wirkung: 1.2, spreng: 6.0, ladung: 3.0, reichweite: 6_000.0, kegel: 0.96, naehe: 3.0, ..STINGER };
+
+/// the Bohdana's: an arm brings the shells, five to six rounds a minute
+pub const BOHDANA_155: Waffe = Waffe { nachladen: 11.0, vorrat: 20, ..CAESAR_155 };
+
+/// the older one of that calibre
+pub const PKM: Waffe = Waffe { name: "PKM", v0: 825.0, tempo: 10.8, magazin: 100, ..MG5 };
+
+// ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
+// A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
+
+pub const PATRONE_556: Waffe = Waffe { name: "5,56 × 45 mm", munition: Munition::Voll, kaliber: 5.56, durchschlag: 7.0, abfall: 5.0, v0: 900.0, splitter: 0.05, wirkung: 0.015, ..LEER };
+pub const PATRONE_46: Waffe = Waffe { name: "4,6 × 30 mm", kaliber: 4.6, durchschlag: 5.0, abfall: 8.0, v0: 720.0, wirkung: 0.01, ..PATRONE_556 };
+pub const PATRONE_762: Waffe = Waffe { name: "7,62 × 51 mm", kaliber: 7.62, durchschlag: 9.0, abfall: 6.0, v0: 820.0, splitter: 0.08, wirkung: 0.02, ..PATRONE_556 };
+// (the model list)
+pub const PATRONE_545: Waffe = Waffe { name: "5,45 × 39 mm", kaliber: 5.45, v0: 900.0, ..PATRONE_556 };
+pub const PATRONE_762R: Waffe = Waffe { name: "7,62 × 54 mm R", v0: 825.0, ..PATRONE_762 };
+pub const PATRONE_9: Waffe = Waffe { name: "9 × 19 mm", kaliber: 9.0, durchschlag: 2.0, abfall: 10.0, v0: 350.0, wirkung: 0.01, ..PATRONE_556 };
+/// one ball of a buckshot cartridge
+pub const SCHROT_12: Waffe = Waffe { name: "12/70", kaliber: 8.4, durchschlag: 1.0, abfall: 20.0, v0: 400.0, splitter: 0.02, wirkung: 0.004, ..PATRONE_556 };
 
 // ---- rockets and guided missiles
 
@@ -226,3 +334,15 @@ pub const METEOR: Waffe = Waffe { name: "Meteor", munition: Munition::Spreng, ka
 /// against what drives: a missile, a bomb that finds its target by itself
 pub const BRIMSTONE: Waffe = Waffe { name: "Brimstone", kaliber: 178.0, durchschlag: 950.0, v0: 380.0, magazin: 6, nachladen: 8.0, vorrat: 6, ladung: 6.0, reichweite: 7_000.0, kegel: 0.94, sucht: Sucht::Boden, ..LENK };
 pub const LENKBOMBE: Waffe = Waffe { name: "Lenkbombe 227 kg", munition: Munition::Spreng, kaliber: 273.0, durchschlag: 120.0, v0: 0.0, magazin: 4, nachladen: 8.0, vorrat: 4, wirkung: 1.9, spreng: 22.0, ladung: 100.0, reichweite: 9_000.0, kegel: 0.92, sucht: Sucht::Boden, gleitet: true, ..LENK };
+
+// ---- (military wave 2) what the player's launchers fire on foot (werfer.rs; the speed at the muzzle is the weapon file's V0).  Slow rounds: each
+// pushes what it meets by its own momentum (wucht), not by its calibre, and arms only some way from the muzzle (scharf)
+
+/// the HK69A1's grenade: a high, slow arc; a small blast that goes through the thin steel of a lorry or a jeep, not through armour.  Its charge
+/// is too small for a crater of its own: on the ground it digs the smallest there is (munster.rs, Karte::granate)
+pub const GRANATE_40: Waffe = Waffe { name: "40-mm-Granate", munition: Munition::Spreng, kaliber: 40.0, durchschlag: 18.0, v0: 76.0, splitter: 0.4, wirkung: 0.22, spreng: 3.5, ladung: 0.04, scharf: 20.0, wucht: 17.0, ..LEER };
+/// the Panzerfaust 3's warhead: a shaped charge on a rocket that flies nearly flat and fast, the same through steel at any distance
+pub const PANZERFAUST_3: Waffe = Waffe { name: "Panzerfaust 3", munition: Munition::Hohl, flug: Flug::Rakete, kaliber: 110.0, durchschlag: 700.0, v0: 160.0, splitter: 0.5, wirkung: 0.95, spreng: 3.0, ladung: 1.0, scharf: 15.0, wucht: 480.0, ..LEER };
+/// the Stinger's missile: it follows the heat its seeker locked on to (schuetze.rs), flares may lure it, it bursts beside what it reaches.  Its
+/// seeker sees within the cone `kegel` (the cosine of 2.5 degrees)
+pub const STINGER: Waffe = Waffe { name: "Stinger", munition: Munition::Spreng, kaliber: 70.0, durchschlag: 20.0, v0: 750.0, wirkung: 1.1, spreng: 5.0, ladung: 1.0, reichweite: 4_800.0, kegel: 0.999_048, sucht: Sucht::Luft, naehe: 1.5, scharf: 100.0, wucht: 200.0, ..LENK };

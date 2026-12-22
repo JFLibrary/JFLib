@@ -1,0 +1,148 @@
+// Was die Figur des Spielers in den Händen hält (Spiel 2, Welle 5 Teil 2): die Sachen der Botengänge (waren_bau.jfs) und
+// die beiden Kurbeln auf dem Perron der Straßenbahn (bahn_bau.jfs).  Das Skript rechnet je Haltung die Pose der Arme aus
+// den Maßen (der Arm als Scharnier: fahrer_bau.jfs, arm) und vergleicht sie mit griffe.jfs: das sind nur Daten (das Spiel
+// liest sie: game2_core griffe.rs), Euler-Winkel je Knochen wie gang.jfs.  Passt griffe.jfs nicht mehr (auf 0,01 Grad), bricht der Bau mit
+// den Zeilen ab, die dorthin gehören.  Gezeigt und geprüft wird die Pose aus griffe.jfs mit dem Ding an seinem Platz.
+//
+//   modeltool griffe_probe.jfs --pruefen --bewegung --no-images      Passung und Bewegung aller Haltungen (nebeneinander)
+//   modeltool griffe_probe.jfs --param nur=korb --cameras             eine davon, Bilder
+//
+// Der Bezug: die Figur schaut nach +z, der Ursprung zwischen ihren Füßen (auf der Bahn: ihr Platz als Wagenführer, bahn_masse.jfs)
+let mat = import("../stilprobe/material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let fig = import("../stilprobe/figur_bau.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let fahrer = import("fahrer_bau.jfs")
+let waren = import("waren_bau.jfs")
+let P = import("pose_teile.jfs")
+let G = import("griffe.jfs")
+let H = import("hebel.jfs")
+model.name("Was die Figur in den Händen hält")
+mat.all()
+fm.all()
+waren.material()
+
+let sk = fig.skelett()
+let kn = P.knochen(sk)
+
+// ---- die Haltungen: wo das Ding steht, wo die Fäuste es fassen, wohin die Ellbogen zeigen, wie weit die Finger gebeugt sind
+let FAUST = [[54, 66, 40], [56, 70, 42], [58, 72, 44], [58, 70, 44]]
+let FLACH = [[22, 26, 14], [22, 28, 14], [22, 28, 14], [22, 28, 14]]
+let TRAGEN = [
+  {name: "kiste", ort: [0, 0.85, 0.345], gier: 0, l: [0.246, 1.012, 0.345], r: [-0.246, 1.012, 0.345], aus: [0.45, -1.0, -0.65], finger: FAUST},
+  {name: "sack", ort: [0, 0.92, 0.325], gier: 0, l: [0.222, 0.960, 0.335], r: [-0.222, 0.960, 0.335], aus: [0.8, -0.9, -0.5], finger: FLACH},
+  {name: "uhr", ort: [0, 0.93, 0.265], gier: 0, l: [0.150, 0.950, 0.285], r: [-0.150, 0.950, 0.285], aus: [0.6, -1.0, -0.6], finger: FLACH},
+  {name: "korb", ort: [-0.375, 0.490, 0.025], gier: 90, l: nil, r: [-0.375, 0.835, 0.025], aus: [0.6, -0.6, -0.7], finger: FAUST},
+]
+
+fn arme(l, r, aus, finger) {
+  let p = {}
+  if l != nil {
+    fahrer.arm(p, 1, l, aus)
+    fahrer.griff(p, 1, sk, finger)
+  }
+  if r != nil {
+    fahrer.arm(p, -1, r, aus)
+    fahrer.griff(p, -1, sk, finger)
+  }
+  return p
+}
+
+// alle Posen: {name, keys: [{wert, pose}], ort, gier}
+let soll = []
+for t in TRAGEN { soll.push({name: t.name, ort: t.ort, gier: t.gier, keys: [{wert: 0, pose: arme(t.l, t.r, t.aus, t.finger)}]}) }
+// die Kurbeln: je Stellung (Grad, wie das Spiel sie dreht) die Hand am Griff
+let fahr = []
+for w in H.FAHR.stellungen { fahr.push({wert: w, pose: arme(H.faust(H.FAHR, w), nil, [0.55, -1.0, -0.35], FAUST)}) }
+soll.push({name: "fahren", ort: nil, gier: 0, keys: fahr})
+let brems = []
+for w in H.BREMSE.stellungen { brems.push({wert: w, pose: arme(nil, H.faust(H.BREMSE, w), [0.55, -1.0, -0.35], FAUST)}) }
+soll.push({name: "bremsen", ort: nil, gier: 0, keys: brems})
+
+// ---- gegen griffe.jfs
+fn r4(x) { return math.round(x * 10000) / 10000 }
+let fehler = []
+let zeilen = []
+for h in soll {
+  let da = G.haltungen.get(h.name, nil)
+  let platz = h.ort == nil ? "" : "ort: [${r4(h.ort[0])}, ${r4(h.ort[1])}, ${r4(h.ort[2])}], gier: ${h.gier}, "
+  zeilen.push("  ${h.name}: {${platz}keys: [")
+  if da != nil && h.ort != nil && (vec(da.ort) - vec(h.ort)).length() + math.abs(da.gier - h.gier) > 1e-4 { fehler.push("${h.name}: ort") }
+  let k = 0
+  for q in h.keys {
+    let e = P.als_euler(kn, q.pose)
+    let teile = []
+    let dk = da != nil && k < len(da.keys) ? da.keys[k] : nil
+    if dk == nil || math.abs(dk.wert - q.wert) > 1e-9 { fehler.push("${h.name} ${q.wert}: fehlt") }
+    for b in kn {
+      let v = e.get(b.name, nil)
+      if v != nil {
+        teile.push("${b.name}: [${r4(v[0])}, ${r4(v[1])}, ${r4(v[2])}]")
+        if dk != nil {
+          let dv = dk.pose.get(b.name, nil)
+          if dv == nil || math.max(math.abs(v[0] - dv[0]), math.max(math.abs(v[1] - dv[1]), math.abs(v[2] - dv[2]))) > 0.01 { fehler.push("${h.name} ${q.wert}: ${b.name}") }
+        }
+      }
+    }
+    zeilen.push("    {wert: ${q.wert}, pose: {${teile.join(", ")}}},")
+    k += 1
+  }
+  zeilen.push("  ]},")
+}
+if len(fehler) > 0 {
+  for f in fehler { print("griffe.jfs: ${f}") }
+  print("---- griffe.jfs, haltungen:")
+  for z in zeilen { print(z) }
+}
+assert(len(fehler) == 0 || params.get("schreiben", "") != "", "griffe.jfs passt nicht (die Zeilen oben)")
+
+// ---- bauen: je Haltung eine Figur mit ihrem Ding, 1,6 m nebeneinander
+let nur = params.get("nur", "")
+let reihe = 0
+if params.get("schreiben", "") != "" { model.add(geom.box(0.1, 0.1, 0.1), "messing", "leer") }
+if params.get("schreiben", "") == "" {
+  for h in soll {
+    let dh = G.haltungen[h.name]
+    let k = 0
+    for q in dh.keys {
+      if nur == "" || nur == h.name || nur == "${h.name}${k}" {
+        let dx = reihe * 1.6
+        let name = "figur ${reihe}"
+        let f = fig.bauen(name)
+        ht.add(f.teile, fn(m) { return m.move(dx, 0, 0) })
+        let skf = f.skelett.move(dx, 0, 0)
+        fig.skin(skf, name)
+        model.surface(["${name} haut", "${name} hemd", "${name} weste", "${name} hose", "${name} nagel"])
+        model.pose(skf, q.pose, [0, 0, 0])
+        model.motion_pose("${h.name}_${k}", skf, q.pose, [0, 0, 0])
+        if h.ort != nil {
+          for t in waren.bauen(h.name) { model.add(t.m.rotate_y(h.gier).move(h.ort[0] + dx, h.ort[1], h.ort[2]), t.mat, "${t.name} ${reihe}") }
+          let D = "${h.name} *"
+          // (die Hand am Ding: ein Sack gibt nach; die Weste an ihm und an der Kiste)
+          model.allow(["${name} haut", "${name} nagel"], D, h.name == "sack" ? 0.025 : 0.018)
+          model.allow(["${name} hemd", "${name} weste", "${name} hose"], D, 0.012)
+        } else {
+          let was = h.name == "fahren" ? H.FAHR : H.BREMSE
+          for t in H.kurbel(was, q.wert) { model.add(t.m.move(dx - was.platz[0], -was.platz[1], -was.platz[2]), t.mat, "${t.name} ${reihe}") }
+          model.allow(["${name} haut", "${name} nagel"], "hebel *", 0.018)
+        }
+        reihe += 1
+      }
+      k += 1
+    }
+  }
+  waren.passung()
+  model.allow("hebel *", "hebel *")
+  // (die Kurbeln ohne ihre Säulen)
+  model.exempt("hebel *", ["floats", "free_end", "hidden"])
+  // (die Ellbogen stark gebeugt: wie in fahrer_bau.jfs)
+  model.motion_allow(["upperarm_*", "hand_*", "clavicle_*", "spine_02", "spine_03"], "lag", 0.021)
+  model.budget(900000)
+  model.expect_fit()
+  model.expect_motion()
+  let mx = (reihe - 1) * 0.8
+  model.camera("alle", [mx + 0.6, 1.7, 2.2 + reihe * 0.9], [mx, 0.95, 0.0], 50, 2000, 1000)
+  model.camera("vorn", [0.75, 1.45, 1.5], [0.0, 1.0, 0.1], 42)
+  model.camera("seite", [1.7, 1.25, 0.25], [0.0, 1.0, 0.15], 40)
+  model.camera("rechts", [-1.5, 1.25, 0.9], [-0.1, 0.95, 0.1], 40)
+}

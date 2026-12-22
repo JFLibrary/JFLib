@@ -1,0 +1,193 @@
+// (Munster) Das Innere des Tigr-M: links der Fahrer, rechts der Kommandant, zwischen ihnen der Tunnel mit dem Funk, dahinter das Podest des Schützen
+// zwischen den Sitzen der zweiten Reihe, hinten zwei Bänke über den Rädern; unter der Haube der Reihenvierzylinder mit seinem Kühler.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("tigr_m_masse.jfs")
+let K = import("tigr_m_karosse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr = W.rohr
+let seiten = W.seiten
+let flanke = W.flanke
+let INNEN = K.INNEN
+let SCHWARZ = K.SCHWARZ
+let GRUEN = K.GRUEN
+let GUMMI = K.GUMMI
+let GURT = K.GURT
+let BRETT = "kamaz_brett"
+let SITZ = "kamaz_sitz"
+let MATTE = "kamaz_boden"
+let STAHL = W.STAHL
+let DUNKEL = W.DUNKEL
+let BODEN = K.BODEN
+let BODEN_H = K.BODEN_H
+let PODEST = K.PODEST
+let FAHRER = M.INSASSEN[0]
+// das Lenkrad: 0,315 m über und 0,40 m vor der Hüfte, 55 Grad gegen die Waagerechte (so greifen die Hände der Figur, ../spiel/fahrer.jfs)
+let RAD = [FAHRER[0], FAHRER[1] + 0.315, FAHRER[2] + 0.400]
+
+/// Böden, Tunnel, Podest, Radkästen, die Verkleidung der Wände und der Decke
+fn _raum(add) {
+  let l = [kiste(-1.070, BODEN - 0.024, -0.960, 1.070, BODEN, 1.030), kiste(-0.500, BODEN_H - 0.024, -2.704, 0.500, BODEN_H, -0.960), kiste(-1.070, BODEN - 0.024, -0.984, 1.070, BODEN_H, -0.960), seiten(kiste(0.490, BODEN_H - 0.024, -1.012, 1.110, BODEN_H, -0.960)), seiten(kiste(0.490, BODEN_H - 0.024, -2.704, 1.110, BODEN_H, -2.288))]
+  l.push(kiste(-0.280, BODEN - 0.010, -0.230, 0.280, 1.010, 1.030).bevel(0.012, 1))
+  l.push(zy([[0.620, 0.990], [1.030, 0.990], [1.030, 1.270], [0.840, 1.270], [0.660, 1.100]], -0.300, 0.300).bevel(0.020, 1, "x"))
+  l.push(kiste(-0.260, BODEN - 0.010, -0.830, 0.260, PODEST - 0.012, -0.230).bevel(0.010, 1))
+  add(geom.merge(l), INNEN, "raum boden")
+  add(seiten(geom.merge(kiste(0.488, BODEN_H - 0.01, -2.290, 0.504, 1.224, -1.012), kiste(0.488, 1.2185, -2.290, 1.136, 1.2245, -1.012), kiste(0.488, BODEN_H - 0.01, -1.026, 1.136, 1.224, -1.010), kiste(0.488, BODEN_H - 0.01, -2.292, 1.136, 1.224, -2.276))), INNEN, "raum radkasten")
+  add(seiten(geom.merge(flanke([[[-0.890, BODEN_H - 0.02], [-0.890, 1.556], [-2.702, 1.556], [-2.702, BODEN_H - 0.02], [-2.280, BODEN_H - 0.02], [-2.280, 1.220], [-1.020, 1.220], [-1.020, BODEN_H - 0.02]]], 1.108, 0.020, 0.0), K.oben(flanke([[[-0.890, -0.004], [-0.890, 0.760], [-2.702, 0.760], [-2.702, -0.004]], K.hinterfenster(-0.004)], -0.062, 0.022, 0.0)), flanke([[[1.028, BODEN - 0.01], [1.028, 1.540], [0.962, 1.540], [0.962, BODEN - 0.01]]], 1.108, 0.034, 0.0))), INNEN, "raum wand")
+  add(wz.platte([[[-0.996, -2.700], [0.996, -2.700], [0.996, 0.800], [-0.996, 0.800]], wz.kreis(0, M.TURM_Z, K.LUKE_R, 40)], 2.322, 0.024, 0.0), INNEN, "raum decke")
+  add(kiste(-1.140, BODEN - 0.01, 1.014, 1.140, 1.540, 1.030), INNEN, "raum stirnwand")
+  // Riffelbleche und Matten
+  add(geom.merge([kiste(-0.252, PODEST - 0.013, -0.822, 0.252, PODEST - 0.004, -0.238)] + [kiste(-0.240, PODEST - 0.006, -0.810 + 0.080 * k, 0.240, PODEST, -0.780 + 0.080 * k) for k in 0..8] + [kiste(-0.470, BODEN_H - 0.002, -2.690, 0.470, BODEN_H + 0.006, -0.980), seiten(kiste(0.300, BODEN - 0.002, -0.940, 1.060, BODEN + 0.008, 1.000))]), MATTE, "matten")
+}
+
+fn _brett(add) {
+  let z = 0.745
+  // links die Tafel des Fahrers mit ihrer Haube gegen das Licht, in der Mitte das Feld der Schalter, rechts Ablage und Haltegriff
+  add(geom.merge(zy([[1.026, 1.140], [1.026, 1.585], [0.850, 1.585], [0.770, 1.560], [z, 1.510], [z + 0.030, 1.200], [0.860, 1.140]], 0.250, 1.060).bevel(0.010, 1, "x"), zy([[1.026, 1.190], [1.026, 1.582], [0.870, 1.582], [0.795, 1.545], [0.795, 1.220], [0.840, 1.190]], -1.060, 0.255).bevel(0.010, 1, "x"), zy([[0.900, 1.575], [0.900, 1.618], [0.760, 1.610], [0.730, 1.600], [0.740, 1.550]], 0.320, 0.900).bevel(0.008, 1, "x")), BRETT, "brett")
+  let ring = []
+  let blatt = []
+  let zeiger = []
+  let hin = fn(m, x, y) { return W.zum_fahrer(m, x, y, z + 0.0030 + (1.510 - y) * 0.097, -5.5) }
+  for q in [[0.500, 1.435, 0.052, 40], [0.700, 1.435, 0.052, 70], [0.850, 1.465, 0.030, 60], [0.850, 1.390, 0.030, 10]] {
+    let u = W.uhr(q[2], q[3])
+    ring.push(hin(u[0], q[0], q[1]))
+    blatt.push(hin(u[1], q[0], q[1]))
+    zeiger.push(hin(u[2], q[0], q[1]))
+  }
+  add(geom.merge(ring), STAHL, "uhren ringe")
+  add(geom.merge(blatt), DUNKEL, "uhren")
+  add(geom.merge(zeiger), "panzer_weiss", "uhren zeiger")
+  let mitte = fn(m, x, y) { return m.rotate_y(180).move(x, y, 0.7940) }
+  let s = []
+  for k in 0..5 { for i in 0..2 { s.push(mitte(geom.merge(kiste(-0.015, -0.020, -0.002, 0.015, 0.020, 0.006).bevel(0.002, 1), kiste(-0.005, -0.012, 0.004, 0.005, 0.012, 0.016)), 0.150 - 0.060 * k, 1.470 - 0.060 * i)) } }
+  s.push(rohr(0.011, [[-0.940, 1.430, 0.800], [-0.940, 1.430, 0.745], [-0.520, 1.430, 0.745], [-0.520, 1.430, 0.800]], 0.03, 7))
+  add(geom.merge(s), GUMMI, "schalter")
+  add(geom.merge([mitte(kiste(-0.150, -0.004, -0.002, 0.150, 0.004, 0.008), 0.0, 1.250 + 0.022 * k) for k in 0..5]), DUNKEL, "heizung")
+  // vor dem Kommandanten ein Bildschirm auf seinem Arm, daneben der Handlauf
+  add(geom.merge(kiste(-0.150, -0.100, -0.018, 0.150, 0.100, 0.018).bevel(0.010, 1).rotate_x(-6).move(-0.440, 1.590, 0.740), rohr(0.012, [[-0.440, 1.580, 0.755], [-0.440, 1.580, 0.840], [-0.440, 1.500, 0.870]], 0.03, 7)), GRUEN, "bildschirm")
+  add(kiste(-0.122, -0.074, -0.021, 0.122, 0.080, -0.017).rotate_x(-6).move(-0.440, 1.590, 0.740), "panzer_optik", "bildschirm glas")
+}
+
+fn lenkung() {
+  let l = W.lenkrad(0.200, 0.400)
+  let hin = fn(m) { return m.rotate_x(-55).move(RAD[0], RAD[1], RAD[2]) }
+  return [teil(hin(l[0]), GUMMI, "lenkrad"), teil(geom.merge(hin(l[1]), hin(geom.merge([wz.rohr_durch(0.006, [[s * 0.030, -0.110, 0], [s * 0.155, -0.085, 0.02]], 5) for s in [1, -1]]))), SCHWARZ, "lenksaeule")]
+}
+
+fn _bedienung(add) {
+  for p in lenkung() { add(p.m, p.mat, p.name) }
+  let p = []
+  for q in [[0.760, 0.040], [0.600, 0.050], [0.440, 0.030]] {
+    p.push(wz.rohr_durch(0.009, [[q[0], 1.220, 0.980], [q[0], 1.050, 0.960], [q[0], 0.985, 0.915]], 6))
+    p.push(kiste(-q[1], -0.040, -0.008, q[1], 0.045, 0.006).bevel(0.004, 1).rotate_x(-28).move(q[0], 0.970, 0.910))
+  }
+  add(geom.merge(p), SCHWARZ, "pedale")
+  // auf dem Tunnel: der Schalthebel, der des Verteilers, die Handbremse
+  add(geom.merge(kiste(0.030, 1.000, 0.400, 0.190, 1.036, 0.600).bevel(0.008, 1), wz.rohr_durch(0.010, [[0.110, 1.030, 0.520], [0.115, 1.180, 0.500], [0.120, 1.300, 0.440]], 8), geom.sphere(0.026, 10, 6).move(0.120, 1.300, 0.440), wz.rohr_durch(0.008, [[0.060, 1.030, 0.440], [0.055, 1.170, 0.400]], 7), geom.sphere(0.018, 10, 7).move(0.055, 1.172, 0.399), wz.rohr_durch(0.012, [[0.230, 1.005, 0.330], [0.230, 1.110, 0.200]], 7)), SCHWARZ, "hebel")
+  add(geom.lathe([[0, 0], [0.050, 0.0], [0.055, 0.010], [0.055, 0.260], [0.036, 0.294], [0.016, 0.306], [0, 0.308]], 12, 35).move(-0.980, BODEN + 0.004, -0.170), "tigr_m_rot_lack", "loescher")
+  add(geom.merge(geom.cylinder(0.015, 0.046, 8).move(-0.980, BODEN + 0.306, -0.170), kiste(-1.030, BODEN + 0.344, -0.178, -0.945, BODEN + 0.357, -0.162), kiste(-1.040, BODEN + 0.140, -0.232, -0.920, BODEN + 0.160, -0.110)), SCHWARZ, "loescher ventil")
+}
+
+/// der Gurt über der Lehne eines Sitzes
+fn _gurte(h) {
+  let g = []
+  for q in [-0.12, 0.12] { g.push(geom.sweep(profile.rect(0.042, 0.004), [[h[0] + q * 0.9, h[1] - 0.070, h[2] - 0.114], [h[0] + q, h[1] + 0.170, h[2] - 0.150], [h[0] + q, h[1] + 0.436, h[2] - 0.221], [h[0] + q, h[1] + 0.474, h[2] - 0.268]], false, 60)) }
+  return geom.merge(g)
+}
+fn _sitze(add) {
+  for k in 0..4 {
+    let h = M.INSASSEN[k]
+    let n = ["fahrer", "kommandant", "hinten l", "hinten r"][k]
+    let s = W.sitz(h, 0.440, BODEN, 0.54, 12, true)
+    add(s[0], SCHWARZ, "sitz ${n} gestell")
+    add(s[1], SITZ, "sitz ${n}")
+    add(s[2], SITZ, "sitz ${n} naehte")
+    add(_gurte(h), GURT, "sitz ${n} gurt")
+  }
+  // hinten je zwei Plätze auf den Radkästen: Kissen, Lehne auf Rohren vor der Wand, Gurte
+  let c = []
+  let r = []
+  let g = []
+  for z in [M.INSASSEN[4][2], M.INSASSEN[6][2]] {
+    c.push(kiste(0.585, 1.222, z - 0.225, 0.930, 1.266, z + 0.225).bevel(0.016, 2))
+    c.push(zy([[z - 0.215, 0.0], [z + 0.215, 0.0], [z + 0.215, 0.440], [z - 0.215, 0.440]], 0.0, 0.055).bevel(0.016, 2).rotate_z(-3).move(0.870, 1.270, 0))
+    for q in [-0.12, 0.12] { r.push(geom.sweep(profile.rect(0.004, 0.040), [[0.720, 1.269, z + q * 0.9], [0.866, 1.275, z + q], [0.883, 1.500, z + q], [0.896, 1.711, z + q], [0.932, 1.730, z + q]], false, 60)) }
+    for y in [1.360, 1.640] { g.push(wz.rohr_durch(0.0110, [[0.915 + (y - 1.27) * 0.05, y, z - 0.150], [1.112 - math.max(0.0, y - 1.56) * 0.2, y, z - 0.150]], 7)); g.push(wz.rohr_durch(0.0110, [[0.915 + (y - 1.27) * 0.05, y, z + 0.150], [1.112 - math.max(0.0, y - 1.56) * 0.2, y, z + 0.150]], 7)) }
+  }
+  add(seiten(geom.merge(c)), SITZ, "sitz bank")
+  add(seiten(geom.merge(r)), GURT, "sitz bank gurt")
+  add(seiten(geom.merge(g)), SCHWARZ, "sitz bank rohre")
+}
+
+fn _ausruestung(add) {
+  // auf dem Tunnel zwischen den Sitzen zwei Funkgeräte in ihrem Träger, das Kabel zum Hörer
+  let z = 0.030
+  let y = 1.010
+  add(geom.merge(kiste(-0.268, y - 0.004, z - 0.230, 0.268, y + 0.012, z + 0.220).bevel(0.004, 1), kiste(-0.272, y, z - 0.210, -0.260, y + 0.200, z + 0.200), kiste(0.260, y, z - 0.210, 0.272, y + 0.200, z + 0.200)), SCHWARZ, "funk traeger")
+  add(geom.merge(kiste(-0.252, y + 0.010, z - 0.190, -0.010, y + 0.170, z + 0.190).bevel(0.008, 1), kiste(0.010, y + 0.010, z - 0.190, 0.252, y + 0.170, z + 0.190).bevel(0.008, 1)), GRUEN, "funk")
+  let hin = fn(m, x, h) { return m.move(x, y + h, z + 0.189) }
+  let f = []
+  for s in [-0.131, 0.131] { for k in 0..3 { f.push(hin(um_z([[0, 0], [0.017, 0], [0.015, 0.016], [0, 0.018]], 8, 40), s - 0.065 + 0.065 * k, 0.055)) } f.push(hin(kiste(-0.085, -0.022, 0.0, 0.085, 0.022, 0.003), s, 0.120)) }
+  f.push(rohr(0.007, [[-0.200, y + 0.125, z + 0.190], [-0.235, y + 0.105, z + 0.260], [-0.280, y + 0.230, z + 0.170], [-0.245, y + 0.175, z + 0.050]], 0.05, 5))
+  add(geom.merge(f), GUMMI, "funk knoepfe")
+  // Gurtkästen neben dem Podest und hinten, Taschen, hinten Kisten bis zur Bank
+  let kas = fn(x, h, q, w) { return geom.merge(kiste(-0.070, 0, -0.140, 0.070, 0.190, 0.140).bevel(0.006, 1), kiste(-0.075, 0.172, -0.146, 0.075, 0.208, 0.146).bevel(0.005, 1), rohr(0.005, [[0, 0.206, -0.060], [0, 0.230, -0.060], [0, 0.230, 0.060], [0, 0.206, 0.060]], 0.012, 5)).rotate_y(w).move(x, h, q) }
+  add(geom.merge(kas(-0.345, BODEN + 0.006, -0.400, 0), kas(0.345, BODEN + 0.006, -0.390, 0), kas(-0.340, BODEN_H + 0.005, -1.180, 0), kas(-0.340, BODEN_H + 0.005, -1.490, 3)), GRUEN, "munitionskaesten")
+  let holz = fn(x, h, q, b, t, w) { return geom.merge(kiste(-b / 2, 0.0, -t / 2, b / 2, 0.230, t / 2).bevel(0.005, 1), kiste(-b / 2 - 0.006, 0.030, -t / 2 - 0.006, -b / 2 + 0.050, 0.200, t / 2 + 0.006).bevel(0.003, 1), kiste(b / 2 - 0.050, 0.030, -t / 2 - 0.006, b / 2 + 0.006, 0.200, t / 2 + 0.006).bevel(0.003, 1)).rotate_y(w).move(x, h, q) }
+  add(geom.merge(holz(0.840, BODEN_H - 0.001, -2.500, 0.460, 0.340, 0), holz(0.845, BODEN_H + 0.229, -2.500, 0.440, 0.320, 2)), GRUEN, "kisten")
+  add(geom.merge(K.sack(0.300, 0.420, 0.300, 2).move(-0.860, BODEN_H - 0.004, -2.500), K.sack(0.300, 0.300, 0.420, 6).move(0.330, BODEN_H + 0.002, -1.900)), K.RUCK, "taschen")
+}
+
+// ---- unter der Haube
+
+fn motorraum() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  let MOTOR = "kamaz_motor"
+  let ALU = K.ALU
+  // der Reihenvierzylinder: Wanne, Block, Kopf mit seinem Deckel, die Lager auf dem Rahmen
+  add(geom.merge(kiste(-0.150, 0.700, 1.300, 0.150, 0.840, 1.980).bevel(0.030, 1), kiste(-0.180, 0.820, 1.240, 0.180, 1.150, 2.020).bevel(0.016, 1), kiste(-0.145, 1.140, 1.270, 0.145, 1.240, 2.000).bevel(0.010, 1), geom.merge([kiste(0.176, 0.880, 1.300 + 0.168 * k, 0.194, 1.090, 1.400 + 0.168 * k).bevel(0.006, 1) for k in 0..4])), MOTOR, "motor block")
+  add(seiten(geom.merge([kiste(0.160, 0.690, z - 0.040, 0.372, 0.740, z + 0.040).bevel(0.006, 1) for z in [1.420, 1.880]])), SCHWARZ, "motor lager")
+  add(geom.merge(kiste(-0.122, 1.236, 1.290, 0.122, 1.320, 1.980).bevel(0.026, 2), geom.merge([kiste(-0.080, 1.314, 1.330 + 0.160 * k, 0.080, 1.332, 1.420 + 0.160 * k).bevel(0.005, 1) for k in 0..4])), ALU, "motor deckel")
+  // rechts der Krümmer mit dem Turbolader, links das Saugrohr mit dem Filter des Öls
+  add(geom.merge([wz.rohr_durch(0.023, [[-0.175, 1.090, 1.340 + 0.170 * k], [-0.262, 1.075, 1.340 + 0.170 * k], [-0.285, 1.015, 1.390 + 0.140 * k]], 8) for k in 0..4] + [um_z([[0, 1.330], [0.037, 1.330], [0.037, 1.880], [0, 1.880]], 10).move(-0.290, 1.005, 0), um_x([[0, -0.060], [0.066, -0.060], [0.090, -0.030], [0.090, 0.024], [0.054, 0.066], [0, 0.066]], 18, 35).move(-0.320, 0.920, 1.620)]), "kamaz_auspuff", "motor kruemmer")
+  add(geom.merge(um_z([[0, 1.300], [0.054, 1.300], [0.054, 1.950], [0, 1.950]], 12).move(0.265, 1.130, 0), geom.merge([wz.rohr_durch(0.025, [[0.170, 1.120, 1.350 + 0.168 * k], [0.265, 1.130, 1.350 + 0.168 * k]], 8) for k in 0..4]), um_z([[0, 1.400], [0.062, 1.400], [0.066, 1.420], [0.066, 1.560], [0, 1.570]], 16, 35).move(0.268, 0.930, 0), kiste(0.176, 0.900, 1.455, 0.220, 0.960, 1.515)), K.INNEN, "motor ansaugung")
+  add(geom.merge(rohr(0.044, [[0.265, 1.130, 1.930], [0.265, 1.150, 2.060], [0.060, 1.250, 2.100], [-0.200, 1.250, 2.040], [-0.350, 1.130, 1.880], [-0.350, 0.960, 1.700]], 0.08, 8), rohr(0.027, [[0.100, 1.170, 2.010], [0.140, 1.220, 2.100], [0.280, 1.230, 2.250], [0.300, 1.230, 2.340]], 0.05, 8), rohr(0.027, [[-0.100, 0.780, 1.970], [-0.160, 0.800, 2.120], [-0.300, 0.860, 2.340]], 0.05, 8)), GUMMI, "motor schlaeuche")
+  let l = []
+  for k in 0..4 { l.push(wz.rohr_durch(0.0045, [[0.070, 1.326, 1.375 + 0.160 * k], [0.165, 1.280, 1.390 + 0.160 * k], [0.215, 1.190, 1.410 + 0.150 * k]], 5)) }
+  l.push(wz.rohr_durch(0.010, [[0.215, 1.190, 1.390], [0.215, 1.190, 1.880]], 6))
+  add(geom.merge(l), STAHL, "motor leitungen")
+  // vorn die Scheiben mit dem Riemen, der Lüfter, der Kühler mit seinem Schlot
+  add(geom.merge(um_z([[0, 2.015], [0.096, 2.015], [0.096, 2.040], [0, 2.042]], 20, 30).move(0, 0.850, 0), um_z([[0, 1.900], [0.068, 1.900], [0.072, 1.920], [0.072, 2.015], [0.042, 2.020], [0.042, 2.042], [0, 2.042]], 16, 35).move(0.250, 0.950, 0), um_z([[0, 2.015], [0.054, 2.015], [0.054, 2.090], [0, 2.090]], 14, 30).move(0, 1.060, 0), kiste(0.150, 0.920, 1.940, 0.240, 0.980, 1.990)), ALU, "motor scheiben")
+  add(geom.sweep(profile.rect(0.014, 0.006), [[0.096, 0.840, 2.030], [0.292, 0.930, 2.030], [0.288, 0.980, 2.030], [0.220, 0.985, 2.030], [0.040, 1.104, 2.030], [-0.048, 1.088, 2.030], [-0.094, 0.860, 2.030], [-0.054, 0.768, 2.030], [0.042, 0.762, 2.030], [0.096, 0.840, 2.030]], false, 60), GUMMI, "keilriemen")
+  let fl = []
+  for k in 0..8 { fl.push(kiste(-0.034, 0.036, -0.003, 0.034, 0.200, 0.003).rotate_y(30).rotate_z(45.0 * k)) }
+  fl.push(um_z([[0, -0.036], [0.050, -0.036], [0.050, 0.008], [0.038, 0.018], [0, 0.020]], 14, 35))
+  add(geom.merge(fl).move(0, 1.080, 2.120), SCHWARZ, "luefter")
+  add(geom.merge(kiste(-0.440, 0.830, 2.320, 0.440, 1.330, 2.390), kiste(-0.470, 0.820, 2.312, -0.425, 1.340, 2.398).bevel(0.008, 1), kiste(0.425, 0.820, 2.312, 0.470, 1.340, 2.398).bevel(0.008, 1), geom.region([wz.runde(-0.430, 0.840, 0.430, 1.325, 0.02), wz.kreis(0, 1.080, 0.222, 26)], 0.050, {}).move(0, 0, 2.270), kiste(-0.504, 0.800, 2.330, 0.504, 0.832, 2.380).bevel(0.005, 1)), SCHWARZ, "kuehler")
+  // links hinten der Luftfilter, rechts zwei Batterien, der Ausgleichsbehälter
+  add(geom.merge(um_z([[0, 1.120], [0.110, 1.120], [0.116, 1.135], [0.116, 1.470], [0.102, 1.485], [0, 1.488]], 20, 35).move(0.375, 1.390, 0), rohr(0.040, [[0.375, 1.300, 1.440], [0.330, 1.220, 1.440], [0.270, 1.170, 1.480]], 0.03, 8), kiste(0.360, 1.268, 1.180, 0.504, 1.284, 1.400)), SCHWARZ, "luftfilter")
+  add(geom.merge([kiste(-0.480, 1.196, 1.110 + 0.200 * k, -0.330, 1.400, 1.290 + 0.200 * k).bevel(0.008, 1) for k in 0..2] + [kiste(-0.504, 1.184, 1.090, -0.310, 1.200, 1.510)]), DUNKEL, "batterien")
+  add(geom.merge(kiste(-0.250, 1.340, 1.070, 0.080, 1.490, 1.200).bevel(0.014, 1), geom.cylinder(0.026, 0.026, 10).move(-0.080, 1.488, 1.135)), "panzer_weiss", "behaelter")
+  add(geom.merge([wz.rohr_durch(0.009, [[-0.400, 1.398, 1.200], [-0.400, 1.430, 1.250], [-0.400, 1.430, 1.350], [-0.400, 1.398, 1.400]], 6), kiste(-0.440, 1.398, 1.180, -0.410, 1.410, 1.220), kiste(-0.440, 1.398, 1.380, -0.410, 1.410, 1.420)]), K.ORANGE, "batteriekabel")
+  add(geom.merge(kiste(-0.500, 1.300, 2.402, 0.500, 1.330, 2.470).bevel(0.005, 1), seiten(kiste(0.440, 1.290, 1.060, 0.504, 1.306, 2.320))), GRUEN, "motor rahmen")
+  return t
+}
+
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  _raum(add)
+  _brett(add)
+  _bedienung(add)
+  _sitze(add)
+  _ausruestung(add)
+  return t + motorraum()
+}

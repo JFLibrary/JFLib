@@ -27,7 +27,7 @@ let EIN = 0.05
 // ---- die Augen: der Pilot vorn und tief, der Schütze hinten und höher; das Visier auf dem Dach zwischen dem Cockpit und dem Rotor
 let PILOT = [0.0, 2.080, 3.480]
 let SCHUETZE = [0.0, 2.540, 1.960]
-let OPTIK = [0.050, 3.085, 1.640]
+let OPTIK = [0.050, 2.980, 2.950]
 let INSASSEN = [[0.0, 1.300, 3.450, 0], [0.0, 1.745, 1.930, 0]]
 
 // ---- die Bordkanone (30 mm) im Turm unter der Nase

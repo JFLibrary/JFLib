@@ -11,6 +11,8 @@ let FEUER = ["sicher", "einzel"]
 let KADENZ = 0                    // ein Schuss, dann ein neues Rohr
 let V0 = 160
 let NACHLADEN = [8.0, 8.0]        // s: Rohr ab, das nächste an
+let VORRAT = 1                    // Rohre mit Geschoss am Mann außer dem in der Waffe
+let STREUUNG = 1.5                // mrad: so weit streut die Waffe selbst, eingespannt
 let REICHWEITE = 600
 
 // ---- die Punkte (im Bezug der Waffe)
@@ -22,7 +24,9 @@ let MUENDUNG = [0.0, 0.100, 0.360]  // vorn am Rohr auf seiner Achse: dort verl�
 let RUECKSTRAHL = [0.0, 0.100, -0.555] // hinten am Rohr: dort tritt die Gegenmasse aus
 let AUSWURF = [0.0, 0.100, -0.100]  // das leere Rohr fällt nach dem Abnehmen
 let AUSWURF_RICHTUNG = [0.0, -1.0, 0.0]
-let VISIERE = [{name: "Visier", auge: [0.080, 0.120, -0.135], ziel: [0.080, 0.120, 0.075], vergroesserung: 2.5}]
+// (11 cm neben der Achse: der Helm des Schützen geht am Rohr vorbei)
+// marken: die Entfernungsstriche im Absehen unter der Mitte (das Spiel zeichnet sie nach der Flugbahn des Geschosses)
+let VISIERE = [{name: "Visier", auge: [0.110, 0.120, -0.135], ziel: [0.110, 0.120, 0.075], vergroesserung: 2.5, marken: [100, 200, 300, 400, 500]}]
 let HALTEN = [-0.150, -0.190, 0.250]
 
 // ---- was sich bewegt (WAFFE.md); das Geschoss hängt am Rohr

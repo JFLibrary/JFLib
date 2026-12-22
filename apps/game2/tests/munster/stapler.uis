@@ -1,0 +1,152 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (Munster) the forklift beside the heavy apron (`cmd 16 31`, the C-5 `cmd 16 29`: their numbers in arten.rs): a large box out of the row, by its
+# hints, into the open C-5 (`cmd 32 12`: 12 m behind its ramp), set down, lashed when the ramps shut, taken out again
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 16 29
+wait 800
+key e
+wait 800
+key t
+wait 26000
+expect text:"Rampe offen  ·  Bild ab: nächstes Fahrzeug" exists
+key e
+wait 800
+cmd 16 31
+wait 800
+expect text:"[E]  In den Geländestapler steigen" exists
+key e
+wait 1200
+# ---- the forks down, then towards the box ahead
+key b
+wait 300
+keydown s
+wait 4000
+keyup s
+wait 200
+key b
+wait 300
+keydown w
+wait 2400
+keyup w
+keydown space
+wait 1500
+keyup space
+shot build/stapler_davor.png
+expect text:"Große Kiste, 420 kg  ·  noch 1,0 m" exists
+keydown w
+wait 1850
+keyup w
+keydown space
+wait 1000
+keyup space
+shot build/stapler_drin.png
+expect text:"B: anheben" exists
+key b
+wait 300
+expect text:"1 W: anheben" exists
+keydown w
+wait 900
+keyup w
+wait 300
+expect text:"Auf der Gabel: 420 kg  ·  1 S: absetzen  ·  B: fahren" exists
+shot build/stapler_hebt.png
+key b
+wait 300
+expect text:"Auf der Gabel: 420 kg  ·  B: absetzen" exists
+keydown s
+wait 2500
+keyup s
+keydown space
+wait 1200
+keyup space
+# ---- up the ramp into the hold
+cmd 32 12
+wait 1500
+keydown w
+wait 5000
+shot build/stapler_rampe.png
+wait 4500
+keyup w
+keydown space
+wait 1500
+keyup space
+shot build/stapler_laderaum.png
+key b
+wait 300
+keydown s
+wait 4500
+keyup s
+wait 300
+expect text:"1 W: anheben" exists
+key b
+wait 300
+keydown s
+wait 9000
+keyup s
+keydown space
+wait 1500
+keyup space
+shot build/stapler_abgesetzt.png
+# ---- the pilot (three back in the list) is told of it and shuts the ramps: it is lashed; open again, it stands there for the forks
+key pgup
+wait 200
+key pgup
+wait 200
+key pgup
+wait 800
+expect text:"Im Laderaum: 420 kg  ·  T: schließen und sichern" exists
+key t
+wait 28000
+expect text:"Gesichert: 420 kg  ·  T: Rampe" exists
+shot build/stapler_gesichert.png
+key t
+wait 26000
+expect text:"Im Laderaum: 420 kg  ·  T: schließen und sichern" exists
+key pgdn
+wait 200
+key pgdn
+wait 200
+key pgdn
+wait 800
+keydown w
+wait 9000
+keyup w
+keydown space
+wait 1500
+keyup space
+# (on the ramp they rose by themselves: down again)
+key b
+wait 200
+keydown s
+wait 1500
+keyup s
+key b
+wait 200
+keydown w
+wait 1550
+keyup w
+keydown space
+wait 1000
+keyup space
+expect text:"B: anheben" exists
+key b
+wait 300
+keydown w
+wait 1500
+keyup w
+key b
+wait 300
+expect text:"Auf der Gabel: 420 kg  ·  B: absetzen" exists
+keydown s
+wait 9500
+keyup s
+keydown space
+wait 1500
+keyup space
+expect text:"Auf der Gabel: 420 kg  ·  B: absetzen" exists
+shot build/stapler_draussen.png
+expect_nowarn

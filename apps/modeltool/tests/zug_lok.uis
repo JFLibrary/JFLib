@@ -1,0 +1,5 @@
+#!args apps/game2/content/zug/lok.jfs --out build/modeltool-zug-lok --pruefen --no-images --force
+#!timeout 900
+# (GAME2 wave 5, the story) the small tank engine of the arrival (apps/game2/content/zug/lok_bau.jfs: frame, wheels and rods, boiler,
+# tanks, cab, buffers), built from its file and fit-checked with the inspection sheet (--pruefen): exit 3 on a finding, the sheet then
+# in build/modeltool-zug-lok/pruefbogen_N.png.

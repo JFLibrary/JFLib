@@ -1,0 +1,14 @@
+// (Munster) Die Materialien nur des Brückenlegers Titan; sein Anstrich ist der der Challenger-Familie (challenger_material.jfs), das Übrige: panzer_material.jfs.
+let _defs = [
+  ["titan_fahrbahn", {texture: "armor_paint", color: "#6f7063", tile: 1.6, wear: 0.95, seed: 481}],            // die Fahrbahnplatten: graugrün, von Ketten blank gescheuert
+  ["titan_rippen", {texture: "cast_iron", color: "#6b6a64", tile: 0.4, wear: 0.60, seed: 482}],               // die Querleisten darauf
+  ["titan_schild_lack", {texture: "armor_paint", color: "#4d5139", tile: 1.2, wear: 0.90, seed: 483}],        // das Stützschild
+  ["titan_blank", {texture: "cast_iron", color: "#8a8780", tile: 0.5, wear: 0.35, seed: 484}],                // Bolzen, Wellen, Spitzen der Rampen
+  ["titan_kolben", {texture: "zinc", color: "#9da09d", tile: 0.4, wear: 0.15, seed: 485}],                    // verchromte Kolbenstangen
+  ["titan_gelb_lack", {texture: "armor_paint", color: "#a07f2c", tile: 0.7, wear: 0.65, seed: 486}],          // Riegel, Warnstreifen, Peilstangen
+  ["titan_schlauch", {texture: "rubber", color: "#1d1d1b", tile: 0.3, wear: 0.3, seed: 487}],
+  ["titan_fahrbahn_brand", {texture: "burnt", color: "#77706a", color2: "#4b4038", tile: 1.8, wear: 0.80, seed: 488}],   // die Platten: ausgeglüht, fleckig
+  ["titan_schmelze", {texture: "plaster", color: "#75736d", tile: 0.7, wear: 0.8, seed: 489}],                          // geschmolzenes und wieder erstarrtes Leichtmetall
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

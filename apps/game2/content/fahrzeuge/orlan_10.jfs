@@ -1,0 +1,67 @@
+// (Munster) Die kleine Aufklärungsdrohne Orlan-10 auf ihrer Startschiene.  Gruppen: rumpf und die Gelenke (Bezug der Drohne), start (die Schiene, Bezug
+// des Bodens); die Maße: orlan_10_masse.jfs.  Parameter: start=0 die Drohne allein in ihrem Bezug (wie im Flug), teile=1 jede Gruppe in ihrem Bezug,
+// gelenk_NAME=WERT ein Gelenk gestellt (Leerzeichen als _), zustand=beschaedigt zerbrochen am Boden.  Ohne Parameter liegt sie zum Start bereit.
+let pm = import("panzer_material.jfs")
+let pb = import("panzer_bau.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let om = import("orlan_10_material.jfs")
+let M = import("orlan_10_masse.jfs")
+let te = import("orlan_10_teile.jfs")
+let wr = import("orlan_10_wrack.jfs")
+
+pm.all()
+om.all()
+model.name("Orlan-10")
+
+// ---- die Passung: jede Gruppe in sich; ein Gelenk sitzt in dem, woran es hängt; die Drohne liegt in den Polstern des Schlittens
+pb.passung()
+let alle = ["rumpf *", "start *"]
+for g in M.GELENKE { alle.push("gelenk ${g.name} *") }
+for a in alle { model.allow(a, a) }
+for g in M.GELENKE { model.allow("gelenk ${g.name} *", g.an == "rumpf" ? "rumpf *" : "gelenk ${g.an} *", 0.004) }
+model.allow("start *", "rumpf *", 0.002)
+model.exempt(alle, ["free_end", "hidden", "coincident", "open"])
+
+let teile = int(params.get("teile", 0)) == 1
+let auf_schiene = int(params.get("start", 1)) == 1
+let zustand = params.get("zustand", "heil")
+let setze = fn(liste, f) { for t in liste { model.add(f(t.m), t.mat, t.name) } }
+let hier = fn(m) { return m }
+let lage = teile || !auf_schiene ? hier : fn(m) { return m.rotate_x(-M.START_NEIGUNG).move(M.START[0], M.START[1], M.START[2]) }
+if zustand != "heil" {
+  assert(zustand == "beschaedigt", "zustand: die Orlan-10 gibt es nur heil und beschaedigt")
+  setze(wr.wrack(), hier)
+} else {
+  setze(te.rumpf(), lage)
+  for g in M.GELENKE {
+    let q = g
+    let kette = [g]
+    while q.an != "rumpf" { q = [k for k in M.GELENKE if k.name == q.an][0]; kette.push(q) }
+    setze(te.gelenk(g.name), fn(m) {
+      if teile { return m }
+      let r = m
+      for k in kette { let w = float(params.get("gelenk_${k.name.replace(" ", "_")}", k.ruhe)); r = r.rotate(w, vec(k.achse)).move(k.ort[0], k.ort[1], k.ort[2]) }
+      return lage(r)
+    })
+  }
+  if auf_schiene { setze(te.start(), hier) }
+}
+
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+let hoehe = auf_schiene && zustand == "heil" ? 0.0 : zustand == "heil" ? -0.63 : -0.40
+let k2 = fn(n, a, z, fov) { kam(n, [a[0], a[1] + hoehe, a[2]], [z[0], z[1] + hoehe, z[2]], fov) }
+k2("schraeg", [2.9, 1.9, 3.3], [0.0, 0.55, 0.10], 36)
+kam("spieler", [3.4, 1.7, 3.6], [0.0, 0.62 + hoehe * 0.6, 0.1], 40)
+k2("seite", [9.0, 0.9, 0.35], [0.0, 0.60, 0.35], 18)
+k2("vorn", [0.0, 1.0, 7.0], [0.0, 0.62, 0.0], 28)
+k2("oben", [0.01, 7.0, 0.2], [0.0, 0.0, 0.2], 30)
+k2("hinten", [-2.6, 1.8, -2.9], [0.0, 0.55, -0.1], 38)
+k2("nase", [-0.95, 0.95, 1.30], [-0.02, 0.70, 0.40], 34)
+k2("kamera", [0.72, 0.42, 0.98], [0.0, 0.55, 0.12], 32)
+k2("ruecken", [0.62, 1.42, -0.95], [0.0, 0.68, -0.25], 36)
+k2("leitwerk", [0.85, 0.85, -1.85], [0.0, 0.46, -1.02], 34)
+k2("ende", [1.95, 1.25, 0.95], [1.30, 0.80, 0.0], 36)
+k2("schlitten", [1.05, 0.62, 0.55], [0.0, 0.42, 0.05], 40)
+k2("winde", [0.75, 0.85, -1.35], [0.0, 0.22, -0.60], 36)
+k2("schienenkopf", [1.05, 1.15, 2.35], [0.0, 0.62, 1.50], 40)
+model.budget(90000)

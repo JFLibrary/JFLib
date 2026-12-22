@@ -248,7 +248,7 @@ impl Viewmodel {
     }
 
     /// the camera of the viewmodel's view: the scene's eye and axes, its own lens (always perspective)
-    fn camera(&self, c: &Camera) -> Camera {
+    pub(crate) fn camera(&self, c: &Camera) -> Camera {
         Camera { fov_y: self.fov_y, near: self.near, far: self.far, ortho: None, ..*c }
     }
 }
@@ -648,6 +648,9 @@ pub struct Scene {
     exposure: f32,
     /// (engine wave 1) the wind, along x and z (m/s)
     wind: [f32; 2],
+    /// (2026-12-22) how restless it is, what stirs the smoke
+    gusts: Option<crate::smoke::Gusts>,
+    stirs: Vec<crate::smoke::Stir>,
     /// (GAME2 engine wave 1) heather, grass, flowers as fields (plants.rs); counts the terrains (their textures are others)
     pub(crate) plants: Option<alloc::boxed::Box<crate::plants::Plants>>,
     terrain_gen: u64,
@@ -938,6 +941,8 @@ impl Scene {
             punctual_up: 0,
             exposure: 1.0,
             wind: [0.0; 2],
+            gusts: None,
+            stirs: Vec::new(),
             plants: None,
             terrain_gen: 0,
             far: None,
@@ -1416,6 +1421,7 @@ impl Scene {
         let era = s.era;
         if vm {
             self.vm_slots.push(slot);
+            self.temporal.arms();
         }
         self.live += 1;
         self.mark(slot);
@@ -1441,6 +1447,7 @@ impl Scene {
         s.era = s.era.wrapping_add(1);
         if s.vm {
             self.vm_slots.retain(|&x| x != id.slot);
+            self.temporal.arms();
         }
         self.free.push(id.slot);
         self.live -= 1;
@@ -1534,6 +1541,39 @@ impl Scene {
 
     pub fn wind(&self) -> [f32; 2] {
         self.wind
+    }
+
+    /// (2026-12-22) how restless the wind is for puffs of smoke and dust born from now on (Emitter::puff; None, as at first: it blows evenly, as
+    /// strongly high up as at the ground).  Invalid for values out of range
+    pub fn set_gusts(&mut self, g: Option<&crate::smoke::Gusts>) -> Result<()> {
+        if let Some(g) = g {
+            g.check()?;
+        }
+        self.gusts = g.copied();
+        Ok(())
+    }
+
+    pub fn gusts(&self) -> Option<crate::smoke::Gusts> {
+        self.gusts
+    }
+
+    /// (2026-12-22) what stirs the puffs in the next frames, at most smoke::STIRS_MAX (none at first).  A puff is where it would be without them,
+    /// driven apart by what is there now: one that grows and fades softly is seen as air that blows and calms down.  Invalid for values out of
+    /// range and for too many
+    pub fn set_stirs(&mut self, v: &[crate::smoke::Stir]) -> Result<()> {
+        if v.len() > crate::smoke::STIRS_MAX {
+            return Err(GpuError::Invalid("Scene::set_stirs: at most smoke::STIRS_MAX"));
+        }
+        for s in v {
+            s.check()?;
+        }
+        self.stirs.clear();
+        self.stirs.extend_from_slice(v);
+        Ok(())
+    }
+
+    pub fn stirs(&self) -> &[crate::smoke::Stir] {
+        &self.stirs
     }
 
     /// Tonemap::Neutral at first
@@ -2000,7 +2040,9 @@ impl Scene {
             p.origin = origin;
         }
         let o = p.origin;
-        let b = crate::smoke::Birth { emitter: &e, puff, aim: particles::Aim::new(&e, m.dir), emission: m, at: math::sub(m.at, o), to: math::sub(m.to.unwrap_or(m.at), o),
+        let g = self.gusts.unwrap_or(crate::smoke::Gusts { strength: 0.0, rise: 0.0, clock: 0.0 });
+        let gust_at = if g.strength > 0.0 { crate::smoke::gust_at(&g, self.wind, m.at, p.ring.epoch) } else { 0 };
+        let b = crate::smoke::Birth { gusts: [g.strength, g.rise], gust_at, emitter: &e, puff, aim: particles::Aim::new(&e, m.dir), emission: m, at: math::sub(m.at, o), to: math::sub(m.to.unwrap_or(m.at), o),
                                       ground: m.ground.map(|g| g - o[1]), wind: self.wind, time };
         p.ring.births(m.count, time, until, &mut |j, birth| crate::smoke::spawn(&b, serial.wrapping_add(j), j, birth));
         Ok(())
@@ -2755,14 +2797,14 @@ impl Scene {
         {
             let mut block = self.camera.view_block(self.origin, depth);
             block[51] *= self.lod_bias;
-            let fr = crate::temporal::Frame { block, size, viewmodel: self.viewmodel.is_some(), exposure: self.exposure };
+            let fr = crate::temporal::Frame { block, size, viewmodel: self.viewmodel, exposure: self.exposure };
             self.prepare_temporal(r, slot, &fr)?;
             // (engine wave 1) smoke, dust and fire: the renderer's part with the first emitter that wants it, then this frame's
             let hdr = self.look.variant.is_some_and(|v| v != crate::look::Variant::Plain);
             r.smoke_ready(&self.smoke_set, hdr)?;
             if let Some(p) = &mut self.smoke {
                 let s = &self.sun;
-                let fr = crate::smoke::Frame { settings: self.smoke_set, time: self.time, camera: &self.camera, origin: self.origin, sun: math::norm(s.direction), ambient: s.ambient, sky: self.look.sky,
+                let fr = crate::smoke::Frame { stirs: &self.stirs, settings: self.smoke_set, time: self.time, camera: &self.camera, origin: self.origin, sun: math::norm(s.direction), ambient: s.ambient, sky: self.look.sky,
                                                block: &block, shift, before: self.temporal.before_now, size, viewmodel: self.viewmodel.is_some(), air: self.look.air.is_some(), lights: &self.lights,
                                                punctual: (&self.punctual_buf, self.punctual_cap) };
                 self.upload.bytes += p.prepare(r, slot, &fr)?;
@@ -3048,21 +3090,22 @@ impl Scene {
         self.frame
     }
 
-    /// a live instance of the world that writes depth: its transform, mesh, sphere and the scale of its detail levels
+    /// a live instance that is drawn and writes depth: its transform, mesh, sphere and the scale of its detail levels, whether it is the viewmodel's
     pub(crate) fn seen_as(&self, r: &Renderer, id: InstanceId) -> Option<crate::temporal::SeenAs> {
         let i = self.get(id).ok()?;
         let s = &self.slots[i];
-        if s.vm || !crate::temporal::writes_depth(r.kind_of(s.material).class) {
+        if s.vm && self.viewmodel.is_none() || !crate::temporal::writes_depth(r.kind_of(s.material).class) {
             return None;
         }
         let (sphere, _) = records(s, r, self.origin, &self.camera);
         let mesh = slot(s.mesh);
         let levels = r.lods.get(mesh).is_some_and(|l| !l.is_empty());
-        let scale = match self.camera.ortho {
+        let camera = self.viewmodel.filter(|_| s.vm).map_or(self.camera, |v| v.camera(&self.camera));
+        let scale = match camera.ortho {
             Some(h) => 2.0 / h,
-            None => 1.0 / math::tan(self.camera.fov_y * 0.5),
+            None => 1.0 / math::tan(camera.fov_y * 0.5),
         };
-        Some(crate::temporal::SeenAs { transform: s.t, mesh, sphere, lod_scale: if levels { scale * self.lod_bias as f64 } else { 0.0 } })
+        Some(crate::temporal::SeenAs { transform: s.t, arms: s.vm, mesh, sphere, lod_scale: if levels { scale * self.lod_bias as f64 } else { 0.0 } })
     }
 }
 

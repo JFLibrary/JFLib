@@ -1,0 +1,4 @@
+#!args apps/game2/content/zug/koffer.jfs --out build/modeltool-zug-koffer --pruefen --no-images --force
+#!timeout 300
+# (GAME2 wave 5, the story) the player's suitcase (apps/game2/content/zug/koffer.jfs), fit-checked with the inspection sheet
+# (--pruefen): exit 3 on a finding, the sheet then in build/modeltool-zug-koffer/pruefbogen_N.png.

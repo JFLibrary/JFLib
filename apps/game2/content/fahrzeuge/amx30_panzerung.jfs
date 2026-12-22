@@ -1,0 +1,22 @@
+// (Munster) Panzerung und innere Teile des Fahrgestells des AMX-30 (amx30_wanne.jfs), in Millimetern: gewalzter Stahl, vorn flach geneigt, sonst dünn.
+// Zum Abschreiben in NAME_panzerung.jfs des Fahrzeugs, das darauf fährt (das Spiel liest nur dessen Datei, dort stehen nur Literale).
+let KOERPER = [
+  // die Wanne zwischen den Ketten: vorn, dahinter der Motorraum
+  {gruppe: "wanne", art: "zy", von: -0.945, bis: 0.945, punkte: [[-0.640, 0.440], [2.600, 0.440], [3.260, 0.960], [1.900, 1.500], [-0.640, 1.500]],
+   platten: ["Wannenboden", "Unterbug", "Bugplatte", "Wannendach", "Zwischenwand"], dicke: [15, 60, 80, 15, 5], seite: 35, seitenname: "untere Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -0.945, bis: 0.945, punkte: [[-3.300, 0.780], [-2.980, 0.440], [-0.640, 0.440], [-0.640, 1.500], [-3.240, 1.500], [-3.300, 1.440]],
+   platten: ["Heck unten", "Wannenboden", "Zwischenwand", "Motordeck", "Heck", "Heck"], dicke: [20, 15, 5, 12, 25, 30], seite: 30, seitenname: "untere Wannenseite"},
+  // die Kästen über den Ketten: die senkrechte Wand, darüber die Schräge zum Dach
+  {gruppe: "wanne", art: "zy", von: -1.150, bis: 1.150, punkte: [[-0.640, 1.100], [2.907, 1.100], [2.353, 1.320], [-0.640, 1.320]],
+   platten: ["Kettenraum", "Bugplatte", "Wannenseite", "Zwischenwand"], dicke: [12, 80, 5, 5], seite: 45, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.150, bis: 1.150, punkte: [[-3.300, 1.100], [-0.640, 1.100], [-0.640, 1.320], [-3.300, 1.320]],
+   platten: ["Kettenraum", "Zwischenwand", "Wannenseite", "Heck"], dicke: [12, 5, 5, 30], seite: 30, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.085, bis: 1.085, punkte: [[-3.300, 1.320], [2.353, 1.320], [1.900, 1.500], [-3.240, 1.500], [-3.300, 1.440]],
+   platten: ["Wannenseite", "Bugplatte", "Wannendach", "Heck", "Heck"], dicke: [5, 80, 14, 25, 30], seite: 40, seitenname: "Wannenseite"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.620, 0.520, -2.050], hi: [0.620, 1.400, -0.760]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.840, 0.620, -3.120], hi: [0.840, 1.340, -2.200]},
+  {name: "tank", gruppe: "wanne", lo: [0.960, 1.115, -2.950], hi: [1.135, 1.310, -0.760]},
+  {name: "tank", gruppe: "wanne", lo: [-1.135, 1.115, -2.950], hi: [-0.960, 1.310, -0.760]},
+]

@@ -1,0 +1,10 @@
+// (Munster) Was der Stormer HVM außer den Materialien der britischen Fahrzeuge (challenger_material.jfs) braucht: Startrohre, Flugkörper, das Fenster des
+// Wärmebildgeräts.
+let _defs = [
+  ["stormer_hvm_rohr", {texture: "armor_paint", color: "#565c42", tile: 1.2, wear: 0.45, seed: 441}],
+  ["stormer_hvm_flugkoerper", {texture: "armor_paint", color: "#777a60", tile: 0.8, wear: 0.15, seed: 442}],
+  ["stormer_hvm_pfeil", {color: "#8f9292", roughness: 0.35}],
+  ["stormer_hvm_fenster", {color: "#3a2b3f", roughness: 0.05}],
+  ["stormer_hvm_gelb", {color: "#b79a35", roughness: 0.5}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

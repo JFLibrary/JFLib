@@ -1,0 +1,78 @@
+// (Munster) Die Maße der Panzerhaubitze M109A7 Paladin: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
+// Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// Das Vorbild: 9,70 m lang mit dem Rohr nach vorn (die Wanne 6,19), 3,25 m breit über den Ketten, das Turmdach auf 2,88 m; Rohr 155 mm L/39.
+let NAME = "M109A7 Paladin"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk des Bradley (m2a3_bradley_fahrwerk.jfs; die Form prüft, dass es dieselben Zahlen sind): sechs Doppelrollen je Seite, das
+// Triebrad vorn, keine Stützrollen: oben liegt die Kette auf den Laufrollen
+let ACHSEN_Z = [2.025, 1.215, 0.405, -0.405, -1.215, -2.025]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.305
+let ROLLE_Y = 0.380
+let AUS = 0.13
+let EIN = 0.19
+let SPUR = 1.360
+let ARM = 0.360
+let ARM_X = 1.112
+let ARM_Y = 0.560
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 85 Glieder zu 152 mm, 533 mm breit, mit Gummipolstern
+let GLIEDER = 85
+let TEILUNG = 0.1524
+let KETTENBREITE = 0.533
+let BOLZEN_Y = 0.045
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.012
+let ZAEHNE = 11
+let TRIEB = [2.755, 0.760]
+let LEIT = [-2.710, 0.640]
+let LEIT_R = 0.245
+let STUETZROLLEN = []
+
+// ---- Wanne, Turm, Rohr: der Turm sitzt weit hinten, die Schildzapfen liegen dicht hinter seiner Stirn
+let DACH = 1.860
+let TURM_X = 0.0
+let TURM_Z = -1.050
+let ZAPFEN = [0.500, 0.900]
+let MUENDUNG = 6.200
+let MUENDUNGEN = [[0.0, 0.0, 6.200]]
+let RUECKLAUF = 0.600
+let KUPPEL = [-0.760, -0.060]
+let KUPPEL_Y = 1.140
+let LUKE = [-0.760, 1.144, -0.400, 0, 105]
+let ANTENNEN = [[1.240, 1.032, -1.950], [-1.240, 1.032, -1.950]]
+let ANTENNEN_AM_TURM = true
+// vor den Winkelspiegeln des Fahrers (links vorn), vor dem Fenster des Direktzielfernrohrs links an der Wiege
+let SEHSCHLITZ = [0.800, 1.985, 1.790]
+let OPTIK = [0.450, 0.090, 1.170]
+// das 12,7-mm-MG auf der Kuppel des Kommandanten, hinter seinem Schild: seine Mündung bei Höhe 0 des Rohrs
+let TURM_MG = [-0.760, 1.050, 0.760]
+let BUG_MG = nil
+let NEBEL = []
+let INSASSEN = []
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- was sich sonst bewegt: die Rohrstütze klappt nach vorn auf den Bug; die Hecktür der Wanne; hinten am Turm über dem Korb die Ladeklappe,
+// sie öffnet nach oben; die Türen in den Seiten des Turms, die Luken
+let GELENKE = [
+  {name: "rohrstuetze", an: "wanne", ort: [0.0, 1.480, 2.450], achse: [1, 0, 0], art: "dreh", von: 0, bis: 86, ruhe: 0, tempo: 50, nutzen: "rohrstuetze"},
+  {name: "hecktuer", an: "wanne", ort: [0.480, 0.600, -3.066], achse: [0, -1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 60, nutzen: "tuer"},
+  {name: "ladeklappe", an: "turm", ort: [0.0, 0.870, -2.172], achse: [1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 70, nutzen: "haube"},
+  {name: "turmtuer links", an: "turm", ort: [1.490, 0.190, -0.100], achse: [0, -1, 0], art: "dreh", von: 0, bis: 95, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "turmtuer rechts", an: "turm", ort: [-1.490, 0.190, -0.100], achse: [0, 1, 0], art: "dreh", von: 0, bis: 95, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "luke richtschuetze", an: "turm", ort: [0.740, 1.092, -0.420], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "luke fahrer", an: "wanne", ort: [1.090, 1.895, 1.330], achse: [0, 0, -1], art: "dreh", von: 0, bis: 110, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.150, 0.020]
+let WANNE_HALB = [1.640, 0.700, 3.130]
+let TURM_MITTE = [0.0, 0.550, -0.420]
+let TURM_HALB = [1.600, 0.480, 2.120]
+
+// ---- nur für das Modell: die Mitte der beiden Zahnkränze neben der Mitte der Kette
+let KRANZ = 0.133

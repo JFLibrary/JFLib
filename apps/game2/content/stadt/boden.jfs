@@ -33,6 +33,11 @@ let BETT = -3.4           // die Sohle
 let MAUER = 0.6           // die Ufermauer
 let UEBER = 0.0005        // (Welle 5) so weit liegt der Belag über seiner Platte
 let GLEIS = 1.75          // der Streifen der Straßenbahn auf einem Platz: halbe Breite
+// (22.12.2026) Wo zwei Beläge aneinander stoßen, passen ihre Ränder nur auf einen Zentimeter: jeder rückt seine Ecken für sich
+// zurecht (pflaster.rs, THIN).  Unter der Naht war nichts, und beim Umsehen wanderten dort schwarze Punkte.  Nun liegt
+// darunter noch einmal Pflaster, auf jeder Seite so weit, so viel tiefer
+let NAHT = 0.04
+let NAHT_TIEF = 0.002
 
 // die Regeln der Passung: alle Böden liegen an- und ineinander wie die Platten von strassen.jfs; die Ufermauer steht im
 // Boden an ihrer Seite, das Wasser an ihr, die Sohle unter ihr
@@ -197,6 +202,9 @@ fn belag_teile(a, ringe, wege, w) {
     if len(gl) > 0 {
       let m = geom.paving(ringe, gl, y, {tile: 3.2, rows: true, only: true})
       if m.tris > 0 { t.push(ht.teil(m, "strassenpflaster", "belag gleis")) }
+      let n = geom.paving(ringe, von("gleis", fn(w) { return GLEIS + NAHT }), y - NAHT_TIEF,
+                          {tile: 3.2, rows: true, only: true, without: von("gleis", fn(w) { return GLEIS - NAHT })})
+      if n.tris > 0 { t.push(ht.teil(n, "strassenpflaster", "belag naht")) }
     }
     t.push(ht.teil(geom.paving(ringe, [{points: platz.punkte, half: 1000.0, on: true}], y, {tile: 2.8, rows: true, without: gl}), "kleinpflaster", "belag platz"))
     return t

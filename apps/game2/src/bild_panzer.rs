@@ -11,7 +11,7 @@
 // (gefecht.rs: Vorfall) is seen once: a spark for every blow, a mark in the armour where it came (Marke), flames and smoke for as long as
 // something burns.  The wreck takes the tank's place in the flash that hides the change.
 // Smoke, dust and fire are render3d's ready-made effects (engine wave 1; bild_rauch.rs), by the scene's clock, which only goes on while there
-// is a tank; szene.rs keeps the automatic exposure where its first picture put it, as it is without that clock.
+// is a tank.
 
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -19,9 +19,11 @@ use alloc::vec::Vec;
 
 use game2_core::anhaenger::Mann;
 use game2_core::bauart::{Antrieb, Art, Bauart, Gruppe, Teil};
+use game2_core::fallschirm::{Abwurf, Wer};
 use game2_core::flug::{heckrotor_iso, rotor_iso};
 use game2_core::gefecht::{Vorfall, Was};
 use game2_core::munster::Gelaende;
+use game2_core::nebel::{self, Nebelwolke, Wirbel};
 use game2_core::panzer::{self, an_iso, bug_iso, gelenk_iso, kettenweg, rohr_iso, turm_iso, Ende, Stand};
 use game2_core::spiel::{Modus, Spiel, DT};
 use game2_core::waffen::Flug;
@@ -38,7 +40,7 @@ use crate::welt::Welt;
 const GRUPPEN: [&str; 21] = ["rumpf", "rotor 1", "rotor 2", "heckrotor", "rakete", "wrack wanne", "wrack turm", "wanne", "bugmg", "turm", "rohr", "laufrad a", "laufrad b", "lauf", "luke", "antenne", "treibrad", "leitrad", "stuetzrolle", "kette", "schwinge"];
 
 /// a kind's own: its joints besides ("gelenk NAME")
-fn gruppierung(b: &Bauart) -> crate::fuhrpark::Gruppierung {
+pub(crate) fn gruppierung(b: &Bauart) -> crate::fuhrpark::Gruppierung {
     let mut namen: Vec<String> = b.gelenke.iter().map(|g| alloc::format!("gelenk {}", g.name)).collect();
     // (the longer names first: "bein links" before "bein")
     namen.sort_by_key(|n| core::cmp::Reverse(n.len()));
@@ -79,6 +81,8 @@ pub struct Flieger {
     pub art: usize,
     pub last: Option<usize>,
     pub gleitet: bool,
+    /// (military wave 2) its streak is seen (of the player's bullets only the tracers)
+    pub leucht: bool,
 }
 
 /// what a picture needs of the tanks
@@ -87,8 +91,10 @@ pub struct Gefechtsbild {
     pub panzer: Vec<Stand>,
     pub geschosse: Vec<Flieger>,
     pub vorfaelle: Vec<Vorfall>,
-    /// the clouds of smoke: where, since when
-    pub nebel: Vec<(Vec3, f64)>,
+    /// the clouds of smoke, what stirs the smoke, the clock of the fight (s; nebel.rs)
+    pub nebel: Vec<Nebelwolke>,
+    pub wirbel: Vec<Wirbel>,
+    pub uhr: f64,
     /// the bridges that lie, piece by piece: which kind's, which joint's group, where; a rope: its two ends
     pub bruecken: Vec<(usize, usize, Iso)>,
     pub seil: Option<(Vec3, Vec3)>,
@@ -96,9 +102,16 @@ pub struct Gefechtsbild {
     pub leute: Vec<(usize, usize, Mann)>,
     /// the tank the player sits in
     pub mein: Option<usize>,
+    /// (the Pegasus) the desk he sits at
+    pub pult: Option<usize>,
     /// the jets' flares; a jet's pilot under his parachute, the kind he left
     pub fackeln: Vec<game2_core::gefecht::Fackel>,
     pub schirm: Option<(game2_core::schleudersitz::Schirm, usize)>,
+    /// the loads on their way down; those tied down in a plane that flies (they stand on their platforms), half their size
+    pub abwuerfe: Vec<Abwurf>,
+    pub verzurrt: Vec<(Wer, Vec3)>,
+    /// the rockets that pull a clearing line (bild_raeumen.rs)
+    pub raketen: Vec<crate::bild_raeumen::Rakete>,
 }
 
 impl Gefechtsbild {
@@ -106,15 +119,21 @@ impl Gefechtsbild {
         let Some(g) = &s.gefecht else { return Gefechtsbild::default() };
         Gefechtsbild {
             panzer: g.panzer.iter().map(|p| p.stand(&s.sim)).collect(),
-            geschosse: g.geschosse.iter().map(|x| Flieger { nr: x.nr, ort: x.ort, v: x.v, kaliber: x.waffe.kaliber, flug: x.waffe.flug, art: g.panzer.get(x.von).map_or(0, |p| p.bau.art.nr()), last: g.panzer.get(x.von).filter(|p| p.jet().is_some()).and_then(|p| p.bau.w.waffen.iter().position(|w| w.name == x.waffe.name)), gleitet: x.waffe.gleitet }).collect(),
+            geschosse: g.geschosse.iter().map(|x| Flieger { nr: x.nr, ort: x.ort, v: x.v, kaliber: x.waffe.kaliber, flug: x.waffe.flug, art: g.panzer.get(x.von).map_or(0, |p| p.bau.art.nr()), last: g.panzer.get(x.von).filter(|p| p.jet().is_some()).and_then(|p| p.bau.w.waffen.iter().position(|w| w.name == x.waffe.name)), gleitet: x.waffe.gleitet, leucht: x.leucht }).collect(),
             vorfaelle: g.vorfaelle.clone(),
             nebel: g.nebel.clone(),
+            wirbel: g.wirbel.liste.clone(),
+            uhr: g.uhr as f64 * DT,
             bruecken: g.bruecken.iter().flat_map(|b| b.teile.iter().map(|t| (b.art, t.0, t.1))).collect(),
             seil: g.seil_enden(&s.sim),
             leute: g.panzer.iter().enumerate().flat_map(|(i, p)| p.zug.iter().flat_map(move |z| z.leute.iter().enumerate().map(move |(n, m)| (i, n, *m)))).collect(),
             mein: (s.modus == Modus::ImPanzer).then_some(g.mein),
+            pult: s.panzer().filter(|_| s.modus == Modus::ImPanzer).and_then(|p| p.am_pult()),
             fackeln: g.fackeln.clone(),
             schirm: s.schirm.map(|p| (p, g.panzer.get(p.jet).map_or(0, |x| x.bau.art.nr()))),
+            abwuerfe: g.schirme.abwuerfe.clone(),
+            verzurrt: g.palettiert(),
+            raketen: crate::bild_raeumen::Rakete::alle(s),
         }
     }
 
@@ -124,6 +143,8 @@ impl Gefechtsbild {
             geschosse: b.geschosse.iter().map(|g| Flieger { ort: g.ort - g.v * (DT * (1.0 - k)), ..*g }).collect(),
             vorfaelle: b.vorfaelle.clone(),
             nebel: b.nebel.clone(),
+            wirbel: b.wirbel.iter().map(|y| a.wirbel.iter().find(|x| x.nr == y.nr).map_or(*y, |x| Wirbel::zwischen(x, y, k))).collect(),
+            uhr: b.uhr - clamp(b.uhr - a.uhr, 0.0, DT) * (1.0 - k),
             bruecken: b.bruecken.clone(),
             seil: match (a.seil, b.seil) {
                 (Some(x), Some(y)) => Some((x.0.lerp(y.0, k), x.1.lerp(y.1, k))),
@@ -135,6 +156,7 @@ impl Gefechtsbild {
                 (y.0, y.1, Mann { ort: x.ort.lerp(y.2.ort, k), gier: x.gier + game::camera::wrap_angle(y.2.gier - x.gier) * k, tempo: m(x.tempo, y.2.tempo), weg: m(x.weg, y.2.weg), fort: y.2.fort })
             }).collect(),
             mein: b.mein,
+            pult: b.pult,
             fackeln: b.fackeln.iter().map(|f| game2_core::gefecht::Fackel { ort: f.ort - f.v * (DT * (1.0 - k)), ..*f }).collect(),
             schirm: b.schirm.map(|(y, art)| {
                 let zurueck = |p: Vec3, q: Vec3| if (p - q).length() < 8.0 { q.lerp(p, k) } else { p };
@@ -144,6 +166,9 @@ impl Gefechtsbild {
                 z.seit = x.seit + (y.seit - x.seit) * k;
                 (z, art)
             }),
+            abwuerfe: b.abwuerfe.iter().map(|y| a.abwuerfe.iter().find(|x| x.nr == y.nr).map_or_else(|| y.clone(), |x| Abwurf::zwischen(x, y, k))).collect(),
+            verzurrt: b.verzurrt.clone(),
+            raketen: crate::bild_raeumen::Rakete::zwischen(&a.raketen, &b.raketen, k),
         }
     }
 
@@ -153,8 +178,10 @@ impl Gefechtsbild {
     }
 }
 
-/// room for the particles that live at once
-const TEILCHEN: u32 = 16_384;
+/// room for the particles that live at once: the oldest go when it is full.  A large battle makes 2000 to 3000 a second, in its thickest moments
+/// 6600 (counted 2026-12-22), a wreck's column lives up to 19 s, a smoke screen's cloud 12: with room for less a column would end in mid air, and
+/// what hides by the rules (nebel.rs) would be gone from the picture.  384 bytes each on the GPU; a smaller class makes and holds its share
+const TEILCHEN: f32 = 98_304.0;
 
 /// the instances of one copy of a group (one per material)
 type Stueck = Vec<InstanceId>;
@@ -167,8 +194,8 @@ struct Streifen {
 }
 
 /// the effects of the training area
-const EFFEKTE: [Effect; 17] = [Effect::Fire, Effect::Smoke, Effect::Steam, Effect::Dust, Effect::Exhaust, Effect::Screen, Effect::Trail, Effect::Jet, Effect::Wash, Effect::Flare,
-                               Effect::Explosion, Effect::Muzzle, Effect::Shot, Effect::Earth, Effect::Steel, Effect::Blow, Effect::Chip];
+const EFFEKTE: [Effect; 21] = [Effect::Fire, Effect::Smoke, Effect::Steam, Effect::Dust, Effect::Exhaust, Effect::Wall, Effect::Trail, Effect::Jet, Effect::Wash, Effect::Flare,
+                               Effect::Explosion, Effect::Muzzle, Effect::Shot, Effect::Earth, Effect::Steel, Effect::Blow, Effect::Chip, Effect::Pyre, Effect::Pall, Effect::Fume, Effect::Wake];
 
 /// the lives of tracers (s): the next shorter one of what a bullet flies (it must not come out behind the wall it meets)
 const LEUCHTSPUR: [f32; 5] = [0.03, 0.08, 0.2, 0.5, 1.2];
@@ -238,6 +265,9 @@ struct Eins {
 struct Quellen {
     auspuff: [Source; 2],
     staub: [Source; 2],
+    /// the dust that hangs on behind it, the column over its wreck (since it burns)
+    fahne: [Source; 2],
+    saeule: Option<Source>,
     feuer: [Source; 2],
     rauch: [Source; 2],
     strahl: [Source; 2],
@@ -248,6 +278,8 @@ impl Quellen {
     const NEU: Quellen = Quellen {
         auspuff: [Source::new(Effect::Exhaust); 2],
         staub: [Source::new(Effect::Dust); 2],
+        fahne: [Source::new(Effect::Wake); 2],
+        saeule: None,
         feuer: [Source::new(Effect::Fire); 2],
         rauch: [Source::new(Effect::Smoke); 2],
         strahl: [Source::new(Effect::Flare); 2],
@@ -284,7 +316,7 @@ pub struct Teile {
     arten: Vec<Option<Artteile>>,
     eins: Vec<Eins>,
     plaetze: Vec<[f64; 3]>,
-    rauch: Rauch,
+    pub rauch: Rauch,
     streifen: Streifen,
     gelaende: Arc<Gelaende>,
     /// the last thing that happened it has seen
@@ -297,8 +329,11 @@ pub struct Teile {
     /// and its smoke
     flieger: Vec<((usize, Option<usize>), Stueck)>,
     schweife: Vec<(u32, Vec3, [Source; 2])>,
+    schnurraketen: crate::bild_raeumen::Schweife,
     /// what the jets share
     jet: crate::bild_jet::Teile,
+    /// the canopies and platforms of dropped loads
+    abwurf: crate::bild_fallschirm::Fallschirme,
     /// a rotor at speed: a disc one sees through
     scheibe: Netz,
     /// the clouds of the smoke launchers
@@ -501,7 +536,8 @@ impl Teile {
         let mut arten: Vec<Option<Artteile>> = (0..Art::ALLE.len()).map(|_| None).collect();
         // (game2 --speicher: what the wrecks bring of textures and meshes)
         let mut wracks = (0u64, 0u64);
-        for (art, k, name) in &namen {
+        for (i, (art, k, name)) in namen.iter().enumerate() {
+            crate::fuhrpark::platz(r, i, namen.len()).map_err(e)?;
             let Some(mut f) = l.naechstes()? else { return Err(alloc::format!("{name}: das Modell fehlt")) };
             f.spiegeln("schwinge", "schwinge vor");
             let vorher = (v.texel, crate::ledger::netze(r));
@@ -534,7 +570,7 @@ impl Teile {
             }
         }
         crate::ledger::zeile(&alloc::format!("  # davon die Wracks: {:.1} MB Texturen, {:.1} MB Netze", wracks.0 as f64 / 1e6, wracks.1 as f64 / 1e6));
-        let rauch = Rauch::neu(s, TEILCHEN, fein, &EFFEKTE).map_err(e)?;
+        let rauch = Rauch::neu(s, (TEILCHEN * fein.map_or(0.6, |d| d.share)) as u32, fein, &EFFEKTE).map_err(e)?;
         let streifen = streifen(s, fein.is_some()).map_err(e)?;
         {
             crate::out(&alloc::format!("  die Panzer: {} Modelle, {} Dreiecke in den Gruppen, {:.1} MB Texturen, {:.1} s\n", namen.len(), v.dreiecke, v.texel as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6));
@@ -553,9 +589,11 @@ impl Teile {
             flecken: flecken(r).map_err(e)?,
             flieger: Vec::new(),
             schweife: Vec::new(),
+            schnurraketen: Default::default(),
             scheibe: scheibe(r).map_err(e)?,
             schirme: Vec::new(),
             jet: crate::bild_jet::Teile::neu(r, s).map_err(e)?,
+            abwurf: crate::bild_fallschirm::Fallschirme::neu(r).map_err(e)?,
             tau: tau(r).map_err(e)?,
             bruecken: Vec::new(),
             seile: Vec::new(),
@@ -763,10 +801,17 @@ impl Teile {
             return Ok(());
         }
         for (i, st) in g.panzer.iter().enumerate() {
-            // (through the sight the barrel beside it would stand as a dark wedge in the picture: it is left out there)
-            let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze;
             let b = self.bau[st.art].clone();
+            // (through the sight the barrel beside it would stand as a dark wedge in the picture: it is left out there; over iron sights it
+            // carries the front one)
+            let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze && b.zielart() != game2_core::sicht::Zielart::Kimme;
             self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze, takt)?;
+        }
+        // (a clearing line's rocket in the air: its joint's model, there)
+        for r in &g.raketen {
+            if let Some(t) = self.eins.get(r.von).filter(|e| !e.fort).and_then(|e| e.gelenke.get(r.gelenk)) {
+                leg(s, t, &r.lage)?;
+            }
         }
         // ---- the bridges that lie
         while self.bruecken.len() > g.bruecken.len() || self.bruecken.iter().zip(&g.bruecken).any(|(a, b)| (a.0, a.1) != (b.0, b.1)) {
@@ -874,6 +919,7 @@ impl Teile {
             self.vorfall = g.vorfaelle.last().map_or(0, |v| v.nr);
         }
         let (lang, dt) = self.rauch.weiter(s, takt);
+        self.rauch.wetter(s, g.uhr, &g.wirbel)?;
         let gel = self.gelaende.clone();
         // ---- what happened
         for v in g.vorfaelle.iter().filter(|v| v.nr > self.vorfall).copied().collect::<Vec<_>>() {
@@ -907,7 +953,9 @@ impl Teile {
         for f in &g.geschosse {
             let r = f.v.normalize_or_zero();
             if f.flug == Flug::Geschoss {
-                s.emit(if f.kaliber < 60.0 { self.streifen.kleine } else { self.streifen.granate }, (f.ort - r * 4.0).to_array(), r.to_array(), 1)?;
+                if f.leucht {
+                    s.emit(if f.kaliber < 60.0 { self.streifen.kleine } else { self.streifen.granate }, (f.ort - r * 4.0).to_array(), r.to_array(), 1)?;
+                }
                 continue;
             }
             // (a bomb falls without a motor)
@@ -935,23 +983,25 @@ impl Teile {
             }
         }
         self.schweife.retain(|x| g.geschosse.iter().any(|f| f.nr == x.0));
+        self.schnurraketen.setzen(s, &mut self.rauch, &g.raketen, dt)?;
         // ---- the smoke
-        self.schirme.retain(|x| g.nebel.iter().any(|n| n.0 == x.0));
-        for (o, t) in &g.nebel {
-            let k = match self.schirme.iter().position(|x| x.0 == *o) {
-                Some(k) => k,
+        self.schirme.retain(|x| g.nebel.iter().any(|n| n.ort == x.0));
+        for w in &g.nebel {
+            let (k, lang) = match self.schirme.iter().position(|x| x.0 == w.ort) {
+                Some(k) => (k, lang.min(w.seit)),
                 None => {
-                    // (it bursts some metres up)
-                    self.rauch.fx.once(s, Effect::Steel, &Dose::towards((*o + Vec3::new(0.0, 5.0, 0.0)).to_array(), [0.0, -1.0, 0.0]).strong(0.5))?;
-                    self.schirme.push((*o, Source::new(Effect::Screen)));
-                    self.schirme.len() - 1
+                    // (it bursts some metres up; one that burns already when the picture begins has its smoke too)
+                    if w.seit < 0.5 {
+                        self.rauch.fx.once(s, Effect::Steel, &Dose::towards((w.ort + Vec3::new(0.0, 5.0, 0.0)).to_array(), [0.0, -1.0, 0.0]).strong(0.5))?;
+                    }
+                    self.schirme.push((w.ort, Source::new(Effect::Wall)));
+                    (self.schirme.len() - 1, w.seit)
                 }
             };
-            // (a burst at first, then it stands and thins out; as wide as what it hides by the rules: nebel_radius, 7 m)
-            if *t < game2_core::gefecht::NEBEL_DAUER - 4.0 {
-                let d = Dose::new((*o + Vec3::new(0.0, 1.8, 0.0)).to_array()).over_ground(o.y).sized(if *t < 1.0 { 0.85 } else { 1.2 }).strong(if *t < 0.8 { 2.0 } else { 1.0 });
-                self.rauch.fx.run(s, &mut self.schirme[k].1, &d, if *t < 0.8 { 2.5 * dt } else { dt })?;
-            }
+            // (as much of it, where and how large as the rule has it that hides the vehicles: nebel.rs)
+            let mut d = Dose::new((w.ort + Vec3::new(0.0, nebel::QUELLE, 0.0)).to_array()).over_ground(w.ort.y).sized(nebel::GROSS).strong(nebel::staerke(w.ort, w.seit - 0.5 * lang));
+            d.slope = w.hang.unwrap_or_default().map(|v| v as f32);
+            self.rauch.fx.run(s, &mut self.schirme[k].1, &d, lang)?;
         }
         // ---- the missiles' models
         let lenk: Vec<&Flieger> = g.geschosse.iter().filter(|f| f.flug == Flug::Lenk).collect();
@@ -982,13 +1032,14 @@ impl Teile {
             let b = self.bau[st.art].clone();
             let optik = innen && g.mein == Some(i) && st.platz == panzer::Platz::Richtschuetze;
             let weit = (st.lage.pos - auge).length();
-            self.eins[i].wolken(s, &mut self.rauch, &self.streifen, &gel, &b, st, Blick { dt, optik, weit })?;
+            self.eins[i].wolken(s, &mut self.rauch, &self.streifen, &gel, &b, st, Blick { dt, lang, optik, weit })?;
             if let Some(j) = self.eins[i].jet.as_mut() {
                 j.wolken(s, &mut self.rauch, &b, st, dt)?;
             }
         }
         let arten = &self.arten;
         self.jet.frei(s, &mut self.rauch, &g.fackeln, g.schirm, dt, &|k, n| arten.get(k).and_then(|a| a.as_ref()).map_or(Vec::new(), |a| a.gruppe(n).to_vec()))?;
+        self.abwurf.setzen(s, &mut self.rauch, &gel, g)?;
         self.rauch.lichter(s, lang, auge.to_array())
     }
 
@@ -1002,26 +1053,45 @@ impl Teile {
         let nah = |d: Dose| if v.ort.y - unten < 2.5 { d.over_ground(unten).tinted(ton) } else { d };
         let mass = v.mass.clamp(0.1, 1.5);
         let fx = &mut self.rauch.fx;
+        // ((military wave 2) a rifle's bullet: a puff and splinters where it meets the ground or a trunk, a few sparks on steel, as the
+        // machine guns' bullets)
+        if v.mass * 88.0 < game2_core::gefecht::GEWEHR {
+            return match v.was {
+                Was::Einschlag => {
+                    let ton = if v.ort.y - unten > 0.4 { [0.62, 0.50, 0.40] } else { ton };
+                    fx.once(s, Effect::Chip, &Dose::towards(o, n).tinted(ton))
+                }
+                Was::Abpraller | Was::Gestoppt | Was::Durchschlag | Was::Austritt => fx.once(s, Effect::Steel, &Dose::towards(o, n).sized(0.30).strong(0.16).smoky(0.3)),
+                _ => Ok(()),
+            };
+        }
         match v.was {
             Was::Einschlag => {
                 // (less of it where it comes in close by: its dust would be as large in the picture as the house)
                 let weit = (v.ort - auge).length();
-                fx.once(s, Effect::Earth, &nah(Dose::towards(o, n)).sized(0.55 + 0.75 * mass).smoky(clamp(weit / 30.0, 0.3, 1.0)))
+                let d = nah(Dose::towards(o, n)).smoky(clamp(weit / 30.0, 0.3, 1.0));
+                fx.once(s, Effect::Earth, &d.sized(0.65 + 0.85 * mass))?;
+                // (its dust stands on for a while)
+                fx.once(s, Effect::Pall, &d.sized(0.30 + 0.42 * mass).strong(0.6).tinted(ton.map(|v| 1.75 * v)))
             }
             Was::Sprengung => {
                 // (a blast of 7 m is a tank's high explosive shell)
                 let gross = clamp(0.95 * sqrt(sqrt(v.mass / 7.0)) * sqrt(v.mass / 7.0), 0.25, 2.0);
                 // (in the ground the earth it digs out goes up in a sheaf as wide as its crater and hides most of the fire: munster.rs,
-                // Karte::krater)
-                let (r, _) = game2_core::munster::krater_mass(v.ladung);
-                let erde = v.ladung >= game2_core::munster::LADUNG_MIN && v.panzer.is_none() && v.ort.y - unten < 0.6 * r && !gel.beton_da(v.ort.x, v.ort.z);
+                // Karte::krater; (military wave 2) the player's grenade digs the smallest one, Karte::granate)
+                let granate = v.zu_fuss && v.ladung < game2_core::munster::LADUNG_MIN;
+                let (r, _) = game2_core::munster::krater_mass(if granate { game2_core::munster::LADUNG_MIN } else { v.ladung });
+                let erde = (granate || v.ladung >= game2_core::munster::LADUNG_MIN) && v.panzer.is_none() && v.ort.y - unten < 0.6 * r && !gel.beton_da(v.ort.x, v.ort.z);
                 if erde {
                     fx.once(s, Effect::Explosion, &nah(Dose::new(o)).sized(0.5 * gross).smoky(0.6))?;
-                    fx.once(s, Effect::Earth, &Dose::new(o).over_ground(unten).tinted(ton).sized(1.6 * r))
+                    fx.once(s, Effect::Pall, &Dose::new(o).over_ground(unten).tinted(ton.map(|v| 1.6 * v)).sized(1.1 * r))?;
+                    fx.once(s, Effect::Earth, &Dose::new(o).over_ground(unten).tinted(ton).sized(1.75 * r))
                 } else {
+                    fx.once(s, Effect::Pall, &nah(Dose::new(o)).sized(1.05 * gross))?;
                     fx.once(s, Effect::Explosion, &nah(Dose::new(o)).sized(gross))
                 }
             }
+            Was::Raeumung => crate::bild_raeumen::zuendung(s, &mut self.rauch, v.ort, unten, ton, v.nr),
             Was::Abpraller => fx.once(s, Effect::Steel, &Dose::towards(o, r).sized(0.9).strong(0.7 + 0.5 * mass)),
             Was::Gestoppt => fx.once(s, Effect::Steel, &Dose::towards(o, n).strong(0.9 + 0.6 * mass)),
             Was::Durchschlag => fx.once(s, Effect::Steel, &Dose::towards(o, n).sized(1.25).strong(1.0 + 0.6 * mass)),
@@ -1033,8 +1103,14 @@ impl Teile {
             Was::KetteGanz(_) | Was::Geflickt | Was::Brand | Was::Geloescht => Ok(()),
             Was::Abblasen => fx.once(s, Effect::Explosion, &Dose::new(o).sized(0.5).smoky(0.5)),
             Was::Stichflamme => fx.once(s, Effect::Steel, &Dose::new(o).strong(1.5)),
-            Was::Explosion => fx.once(s, Effect::Explosion, &Dose::new(o).sized(1.9).over_ground(unten).tinted(ton)),
-            Was::Verpuffung => fx.once(s, Effect::Explosion, &Dose::new(o).sized(1.25).over_ground(unten).tinted(ton)),
+            Was::Explosion => {
+                fx.once(s, Effect::Pall, &Dose::new(o).sized(1.9).strong(1.4).over_ground(unten).tinted([0.55; 3]))?;
+                fx.once(s, Effect::Explosion, &Dose::new(o).sized(1.9).over_ground(unten).tinted(ton))
+            }
+            Was::Verpuffung => {
+                fx.once(s, Effect::Pall, &Dose::new(o).sized(1.3).over_ground(unten).tinted([0.65; 3]))?;
+                fx.once(s, Effect::Explosion, &Dose::new(o).sized(1.25).over_ground(unten).tinted(ton))
+            }
             Was::Aus => {
                 fx.once(s, Effect::Explosion, &Dose::new(o).sized(0.7).strong(0.8).over_ground(unten).tinted(ton))?;
                 fx.once(s, Effect::Steel, &Dose::new(o))
@@ -1042,6 +1118,7 @@ impl Teile {
             Was::Aufschlag => {
                 fx.once(s, Effect::Earth, &nah(Dose::new(o)).sized(1.3))?;
                 fx.once(s, Effect::Blow, &nah(Dose::new(o)).sized(2.2))?;
+                fx.once(s, Effect::Pall, &nah(Dose::new(o)).sized(1.2).tinted(ton.map(|v| 1.7 * v)))?;
                 fx.once(s, Effect::Steel, &Dose::new(o).strong(0.6))
             }
         }
@@ -1052,6 +1129,7 @@ impl Teile {
 #[derive(Clone, Copy)]
 struct Blick {
     dt: f64,
+    lang: f64,
     optik: bool,
     weit: f64,
 }
@@ -1168,9 +1246,12 @@ impl Eins {
         leg(s, &self.bugmg, &bug_iso(b, &l, st.bug))?;
         let turm = rahmen(b, st, Gruppe::Turm);
         let rohr = turm.mul(&rohr_iso(b, st.rohr));
-        leg(s, &self.turm, &turm)?;
-        leg(s, &self.rohr, &rohr)?;
-        leg(s, &self.lauf, &if optik { Iso::at(Vec3::new(0.0, -60.0, 0.0)) } else { rohr.mul(&Iso::at(Vec3::new(0.0, 0.0, -st.zurueck))) })?;
+        // (the round turret under an aircraft's nose hangs right beside its sight: it is left out as well)
+        let weg = Iso::at(Vec3::new(0.0, -60.0, 0.0));
+        let nase = optik && b.luft.is_some();
+        leg(s, &self.turm, if nase { &weg } else { &turm })?;
+        leg(s, &self.rohr, if nase { &weg } else { &rohr })?;
+        leg(s, &self.lauf, &if optik { weg } else { rohr.mul(&Iso::at(Vec3::new(0.0, 0.0, -st.zurueck))) })?;
         // (the lid swings up over its hinge)
         let u = st.luke * st.luke * (3.0 - 2.0 * st.luke);
         let (angel, gier, auf) = b.luke;
@@ -1183,7 +1264,7 @@ impl Eins {
         // ---- what moves on joints, the missiles that still hang there
         for (k, t) in self.gelenke.iter().enumerate() {
             // (the pilot of a jet has gone with its canopy and his seat)
-            let fort = st.bruecke_weg && b.teil_der_bruecke(k) || st.jet.is_some_and(|j| j.leer) && matches!(b.gelenke[k].name.as_str(), "haube" | "sitz");
+            let fort = st.bruecke_weg && b.teil_der_bruecke(k) || b.schnur_fort(k, st.gelenke[k]) || st.jet.is_some_and(|j| j.leer) && matches!(b.gelenke[k].name.as_str(), "haube" | "sitz");
             leg(s, t, &if fort { Iso::at(Vec3::new(0.0, -60.0, 0.0)) } else { gelenk_iso(b, &l, st.turm, st.rohr, &st.gelenke, k) })?;
         }
         if !self.raketen.is_empty() {
@@ -1271,8 +1352,9 @@ impl Eins {
             return Ok(());
         }
         if st.ende.is_some() {
-            return self.untergang(s, &mut rauch.fx, b, st, blick.dt);
+            return self.untergang(s, &mut rauch.fx, b, st, blick);
         }
+        self.quellen.saeule = None;
         self.schaden(s, &mut rauch.fx, b, st, blick)?;
         if st.jet.is_some() {
             // (bild_jet.rs)
@@ -1298,24 +1380,29 @@ impl Eins {
                 if x.flug != Flug::Geschoss {
                     // a rocket leaves its pod, a missile its rail: fire and smoke behind it
                     fx.once(s, Effect::Muzzle, &Dose::towards(m, (-r).to_array()).sized(0.45).smoky(0.4 + 0.6 * sicht))?;
+                    fx.once(s, Effect::Fume, &Dose::towards(m, (-r).to_array()).sized(0.75).strong(0.7).smoky(sicht))?;
                 } else if x.kaliber < 60.0 {
                     fx.once(s, Effect::Muzzle, &Dose::towards(m, r.to_array()).sized(clamp(x.kaliber / 100.0, 0.13, 0.5)).strong(0.5).smoky(0.35 * sicht))?;
+                    fx.once(s, Effect::Fume, &Dose::towards(m, r.to_array()).sized(clamp(x.kaliber / 100.0, 0.13, 0.5)).strong(0.3).smoky(sicht))?;
                 } else {
                     let gross = clamp(x.kaliber / 100.0, 0.7, 1.6) * if optik { 0.8 } else { 1.0 };
                     fx.once(s, Effect::Muzzle, &Dose::towards(m, r.to_array()).sized(gross).smoky(sicht))?;
+                    // (what hangs before the gun and drifts off)
+                    fx.once(s, Effect::Fume, &Dose::towards(m, r.to_array()).sized(gross).smoky(sicht))?;
                     // (a muzzle brake throws a good part of it to the sides)
-                    if !b.w.waffen[0].pfeil() && b.luft.is_none() {
+                    if b.luft.is_none() && b.w.waffen.first().is_some_and(|w| !w.pfeil()) {
                         let quer = rahmen(b, st, Gruppe::Rohr).rot.rotate(Vec3::X);
                         for q in [quer, -quer] {
                             let o = (x.muendung - r * 0.25 + q * 0.15).to_array();
                             fx.once(s, Effect::Muzzle, &Dose::towards(o, (q - r * 0.35).to_array()).sized(0.6 * gross).strong(0.7).smoky(0.7 * sicht))?;
+                            fx.once(s, Effect::Fume, &Dose::towards(o, (q - r * 0.35).to_array()).sized(0.5 * gross).strong(0.6).smoky(sicht))?;
                         }
                     }
                     let unten = gel.hoehe(x.muendung.x, x.muendung.z);
                     let (ton, viel) = boden_staub(gel, x.muendung.x, x.muendung.z);
                     let nah = clamp(1.0 - (x.muendung.y - unten - 1.2) / 2.5, 0.0, 1.0);
                     let o = Vec3::new(x.muendung.x, unten + 0.15, x.muendung.z) + r * 0.6;
-                    fx.once(s, Effect::Blow, &Dose::new(o.to_array()).sized(1.5 * gross).strong(0.4 + 0.8 * viel).smoky(nah * sicht).over_ground(unten).tinted(ton))?;
+                    fx.once(s, Effect::Blow, &Dose::new(o.to_array()).sized(1.9 * gross).strong(0.6 + 1.1 * viel).smoky(nah * sicht).over_ground(unten).tinted(ton))?;
                 }
             }
         }
@@ -1349,11 +1436,17 @@ impl Eins {
     }
 
     /// the end: the jets out of the hatches, then the burning wreck, its smoke for a while
-    fn untergang(&mut self, s: &mut Scene, fx: &mut Effects, b: &Bauart, st: &Stand, dt: f64) -> gpu::Result<()> {
+    fn untergang(&mut self, s: &mut Scene, fx: &mut Effects, b: &Bauart, st: &Stand, blick: Blick) -> gpu::Result<()> {
         let Some(e) = st.ende else { return Ok(()) };
         self.abblasen = None;
         self.kurz.clear();
-        let q = &mut self.quellen;
+        let (q, dt) = (&mut self.quellen, blick.dt);
+        // (the thick column over what burns out: nebel.rs, it hides too)
+        if let Some(x) = nebel::saeule(b, &st.lage, st.ende.as_ref()) {
+            let lang = if q.saeule.is_some() { blick.lang.min(x.seit) } else { x.seit.min(20.0) };
+            let quelle = q.saeule.get_or_insert(Source::new(Effect::Pyre));
+            fx.run(s, quelle, &Dose::new(x.ort.to_array()).sized(x.gross).strong(nebel::saeule_stark(x.seit)), lang)?;
+        }
         let turm = rahmen(b, st, Gruppe::Turm);
         let auf_deck = st.lage.transform_point(deck(b));
         if b.luft.is_some() && !e.wrack {
@@ -1362,8 +1455,8 @@ impl Eins {
         if e.ende != Ende::Ausgebrannt {
             let r = clamp(1.0 - (e.seit - 20.0) / 70.0, 0.0, 1.0);
             let o = turm.transform_point(Vec3::new(b.kuppel[0], b.kuppel_y, b.kuppel[1]));
-            fx.run(s, &mut q.rauch[0], &Dose::new(o.to_array()).sized(0.9).strong(0.7 * r), dt)?;
-            return fx.run(s, &mut q.rauch[1], &Dose::new(auf_deck.to_array()).sized(0.8).strong(0.5 * r).tinted([3.5; 3]), dt);
+            fx.run(s, &mut q.rauch[0], &Dose::new(o.to_array()).sized(1.15).strong(0.9 * r), dt)?;
+            return fx.run(s, &mut q.rauch[1], &Dose::new(auf_deck.to_array()).sized(1.0).strong(0.7 * r).tinted([3.5; 3]), dt);
         }
         if !e.wrack {
             let d = turm.rot.rotate(Vec3::Y).to_array();
@@ -1373,14 +1466,12 @@ impl Eins {
             }
             return fx.run(s, &mut q.feuer[0], &Dose::new(auf_deck.to_array()).sized(1.1).smoky(0.5), dt);
         }
-        // (it burns out within a minute and a half, its smoke stands longer)
+        // (it burns out within a minute and a half, its smoke stands longer: the column's)
         let f = clamp(1.0 - (e.seit - 12.0) / 80.0, 0.0, 1.0);
-        let r = clamp(1.0 - (e.seit - 60.0) / 170.0, 0.0, 1.0);
         let mitte = if st.turm_ab.is_some() { st.lage.transform_point(Vec3::new(0.0, b.dach - 0.3, b.turm_z)) } else { turm.transform_point(Vec3::new(b.kuppel[0], b.kuppel_y - 0.2, b.kuppel[1])) };
         for (k, (o, gross)) in [(mitte, 1.35), (auf_deck, 1.1)].into_iter().enumerate() {
-            // (the flames sink with the fire; what they no longer send up smoulders on)
-            fx.run(s, &mut q.feuer[k], &Dose::new(o.to_array()).sized(gross * (0.35 + 0.65 * f)).strong(if f > 0.02 { 0.5 + 0.5 * f } else { 0.0 }), dt)?;
-            fx.run(s, &mut q.rauch[k], &Dose::new((o + Vec3::new(0.0, 0.3, 0.0)).to_array()).sized(1.1 * gross).strong(r * (1.0 - 0.8 * f)), dt)?;
+            // (the flames sink with the fire)
+            fx.run(s, &mut q.feuer[k], &Dose::new(o.to_array()).sized(gross * (0.35 + 0.65 * f)).strong(if f > 0.02 { 0.5 + 0.5 * f } else { 0.0 }).smoky(0.35), dt)?;
         }
         Ok(())
     }
@@ -1393,11 +1484,11 @@ impl Eins {
         if st.brennt && st.jet.as_ref().is_some_and(|j| !j.boden) {
             // (in the air it trails behind it: bild_jet)
         } else if st.brennt {
-            fx.run(s, &mut q.feuer[0], &d, dt)?;
+            fx.run(s, &mut q.feuer[0], &d.sized(1.15).strong(1.2), dt)?;
         } else if st.motor <= 0.0 {
-            fx.run(s, &mut q.rauch[0], &d.sized(0.9).strong(0.9), dt)?;
+            fx.run(s, &mut q.rauch[0], &d.sized(1.2).strong(1.1), dt)?;
         } else if st.motor < 0.65 {
-            fx.run(s, &mut q.rauch[0], &d.sized(0.6).strong(0.9 * (1.0 - st.motor)).tinted([4.5; 3]), dt)?;
+            fx.run(s, &mut q.rauch[0], &d.sized(0.8).strong(1.2 * (1.0 - st.motor)).tinted([4.5; 3]), dt)?;
         }
         if let Some((t, p)) = self.abblasen.as_mut() {
             let o = rahmen(b, st, Gruppe::Turm).transform_point(*p);
@@ -1424,7 +1515,7 @@ impl Eins {
     fn schwebt(&mut self, s: &mut Scene, rauch: &mut Rauch, gel: &Gelaende, b: &Bauart, st: &Stand, blick: Blick) -> gpu::Result<()> {
         let Some(f) = &b.luft else { return Ok(()) };
         let (l, q, uhr) = (st.lage, &mut self.quellen, rauch.uhr);
-        let k = clamp(1.0 - st.ueber / 16.0, 0.0, 1.0) * clamp((st.rotor[1] - 0.55) / 0.4, 0.0, 1.0) * if st.luft { 1.0 } else { 0.35 };
+        let k = clamp(1.0 - st.ueber / 20.0, 0.0, 1.0) * clamp((st.rotor[1] - 0.55) / 0.4, 0.0, 1.0) * if st.luft { 1.0 } else { 0.35 };
         let (ton, viel) = boden_staub(gel, l.pos.x, l.pos.z);
         let n = q.wirbel.len();
         for (i, quelle) in q.wirbel.iter_mut().enumerate() {
@@ -1433,7 +1524,7 @@ impl Eins {
             let r = (0.72 + 0.16 * sin(uhr * 2.1 + 1.7 * i as f64)) * f.rotor_r;
             let (x, z) = (l.pos.x + co * r, l.pos.z + si * r);
             let y = gel.hoehe(x, z);
-            let d = Dose::towards([x, y + 0.3, z], [co, 0.10, si]).strong(k * (0.10 + 0.55 * viel)).over_ground(y).tinted(ton);
+            let d = Dose::towards([x, y + 0.3, z], [co, 0.10, si]).sized(1.25).strong(k * (0.20 + 0.95 * viel)).over_ground(y).tinted(ton);
             rauch.fx.run(s, quelle, &d, blick.dt)?;
         }
         if st.laeuft && blick.weit < AUSPUFF_WEIT {
@@ -1468,8 +1559,12 @@ impl Eins {
                 let o = l.transform_point(Vec3::new(x, 0.34, z));
                 let (ton, viel) = boden_staub(gel, o.x, o.z);
                 let schnell = clamp((v - 0.6) / 8.0, 0.0, 1.0);
-                let dose = Dose::towards(o.to_array(), d.to_array()).sized(0.8 + 0.5 * schnell).strong(1.9 * viel * (0.25 + 0.75 * schnell)).over_ground(gel.hoehe(o.x, o.z)).tinted(ton);
-                fx.run(s, quelle, &dose, dt)?;
+                let dose = Dose::towards(o.to_array(), d.to_array()).over_ground(gel.hoehe(o.x, o.z)).tinted(ton);
+                fx.run(s, quelle, &dose.sized(0.9 + 0.6 * schnell).strong(2.4 * viel * (0.25 + 0.75 * schnell)), dt)?;
+                // (what hangs on behind it, far longer the faster it goes)
+                if schnell > 0.05 {
+                    fx.run(s, &mut q.fahne[k], &dose.sized(0.85 + 0.85 * schnell).strong(3.0 * viel * (0.10 + 0.90 * schnell)), dt)?;
+                }
             }
         }
         Ok(())
@@ -1482,6 +1577,11 @@ fn deck(b: &Bauart) -> Vec3 {
 }
 
 impl Teile {
+    /// (military wave 2) the smoke and its effects: the player's weapon on foot fires with them too (bild_handwaffe.rs)
+    pub fn rauch(&mut self) -> &mut Rauch {
+        &mut self.rauch
+    }
+
     /// where the player sits in a vehicle one can look into (not while one looks out of it), how far its wheel is turned (-1 .. 1)
     pub fn sitz(&self, g: &Gefechtsbild) -> Option<(Iso, f64)> {
         let st = g.meiner().filter(|st| st.platz == panzer::Platz::Kommandant && st.ende.is_none())?;
@@ -1490,16 +1590,26 @@ impl Teile {
         Some((st.lage.mul(&Iso::new(o, Quat::from_axis_angle(Vec3::Y, gier))), if b.einschlag > 0.0 && b.luft.is_none() { st.lenk / b.einschlag } else { 0.0 }))
     }
 
+    /// (the Pegasus) its desks and their screens
+    pub fn zentrale(&self, art: usize) -> Option<&game2_core::pegasus::Zentrale> {
+        self.bau[art].luft.as_ref()?.zentrale.as_ref()
+    }
+
     /// where the others sit: in the vehicles near by whose motor runs, the player's own place left out
     pub fn sitze(&self, g: &Gefechtsbild, auge: Vec3) -> Vec<Iso> {
         let mut v: Vec<(f64, Iso)> = Vec::new();
         for (i, st) in g.panzer.iter().enumerate() {
             let weit = (st.lage.pos - auge).length();
-            if weit > 80.0 || st.ende.is_some() || !st.laeuft && g.mein != Some(i) || st.jet.is_some_and(|j| j.leer) {
+            // (the Pegasus' crew sits at its desks also while its engines rest; only the player's own seat is his)
+            let kabine = self.zentrale(st.art).is_some();
+            // (in a car one sees who sits beside the driver from every seat)
+            let luft = self.bau[st.art].luft.is_some();
+            if weit > 80.0 || st.ende.is_some() || !st.laeuft && !kabine && g.mein != Some(i) || st.jet.is_some_and(|j| j.leer) {
                 continue;
             }
+            let eigener = g.pult.map_or(0, |n| 2 + n);
             for (k, &(o, gier)) in self.bau[st.art].insassen.iter().enumerate() {
-                if g.mein == Some(i) && (k == 0 || st.platz != panzer::Platz::Kommandant) {
+                if g.mein == Some(i) && if kabine { k == eigener } else if luft { k == 0 || st.platz != panzer::Platz::Kommandant } else { k == 0 && !matches!(st.platz, panzer::Platz::Richtschuetze | panzer::Platz::Beobachter) } {
                     continue;
                 }
                 v.push((weit, st.lage.mul(&Iso::new(o, Quat::from_axis_angle(Vec3::Y, gier)))));
@@ -1525,13 +1635,14 @@ impl Teile {
 
     /// where the figure stands in the hatch of the player's tank
     pub fn in_der_luke(&self, g: &Gefechtsbild) -> Option<(Vec3, f64)> {
-        g.meiner().and_then(|st| kommandant(&self.bau[st.art], st))
+        g.meiner().filter(|st| st.platz == panzer::Platz::Kommandant).and_then(|st| kommandant(&self.bau[st.art], st))
     }
 }
 
 /// where the figure stands in the hatch (its feet, its yaw); None while the lid is shut
 fn kommandant(b: &Bauart, st: &Stand) -> Option<(Vec3, f64)> {
-    if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() || b.gezogen.is_some() {
+    // (a forklift has no hatch: its driver sits in his cab, `sitz`)
+    if st.luke < 0.35 || st.ende.is_some() || b.luft.is_some() || b.gezogen.is_some() || b.gabel.is_some() {
         return None;
     }
     let t = turm_iso(b, &st.lage, if b.luke_fest { 0.0 } else { st.turm });

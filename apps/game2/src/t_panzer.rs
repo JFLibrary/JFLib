@@ -26,7 +26,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use game2_core::bauart::{Antrieb, Art, Bauart, Teil};
+use game2_core::bauart::{Antrieb, Art, Bauart, Nutzen, Teil};
 use game2_core::gefecht::Was;
 use game2_core::panzer::{self, kettenweg, Panzer, Platz, ACHSEN};
 use game2_core::spiel::{Eingabe, Modus, Spiel, DT};
@@ -106,6 +106,9 @@ pub fn run(c: &mut Ctx) {
         for b in bau.iter().filter(|b| b.antrieb != Antrieb::Luft && b.gezogen.is_none()) {
             steht(c, b.art)?;
             fahren(c, b.art)?;
+            if b.gelenke.iter().any(|g| g.nutzen == Nutzen::Sporn) {
+                sporn(c, b.art)?;
+            }
             if b.antrieb == Antrieb::Kette {
                 wenden(c, b.art)?;
             } else {
@@ -137,7 +140,7 @@ fn arten(c: &mut Ctx, b: &Bauart) {
     // (an aircraft has no turret, its missiles hang in places of their own: t_jet.rs)
     let jet = b.art.jet().is_some();
     for (g, wort) in [(game2_core::bauart::Gruppe::Wanne, "Wanne"), (game2_core::bauart::Gruppe::Turm, "Turm")] {
-        c.check(jet || b.koerper.iter().any(|k| k.gruppe == g), || format!("{n}: {wort} ohne Panzerung"));
+        c.check(jet || b.w.waffen.is_empty() && wort != "Wanne" || b.koerper.iter().any(|k| k.gruppe == g), || format!("{n}: {wort} ohne Panzerung"));
     }
     // every part in some body of its group (its corners a hand's breadth outside at most)
     for m in &b.module {
@@ -157,9 +160,12 @@ fn arten(c: &mut Ctx, b: &Bauart) {
     // (a trailer drives with nothing, its ammunition stands beside it)
     let gezogen = b.gezogen.is_some();
     for t in [Teil::Motor, Teil::Getriebe, Teil::Tank, Teil::Turmkranz, Teil::Geschuetz, Teil::Optik] {
-        c.check(b.module.iter().any(|m| m.teil == t) || gezogen && t == Teil::Getriebe || jet && matches!(t, Teil::Getriebe | Teil::Turmkranz), || format!("{n}: {t:?} fehlt"));
+        if t == Teil::Geschuetz && b.w.waffen.is_empty() { continue; }
+        // (a vehicle without any weapon has no turret and no sight)
+        if matches!(t, Teil::Turmkranz | Teil::Optik) && b.w.waffen.is_empty() && !jet { continue; }
+        c.check(b.module.iter().any(|m| m.teil == t) || gezogen && t == Teil::Getriebe || b.lastanhaenger() || b.gezogen.as_ref().is_some_and(|g| g.tragbar()) && matches!(t, Teil::Motor | Teil::Tank) || jet && matches!(t, Teil::Getriebe | Teil::Turmkranz), || format!("{n}: {t:?} fehlt"));
     }
-    c.check(b.module.iter().any(|m| matches!(m.teil, Teil::Munition(_))) || gezogen, || format!("{n}: keine Munition"));
+    c.check(b.module.iter().any(|m| matches!(m.teil, Teil::Munition(_))) || gezogen || b.w.waffen.is_empty(), || format!("{n}: keine Munition"));
     let dick = b.koerper.iter().flat_map(|k| &k.platten).map(|p| p.1).fold(0.0, f64::max);
     c.note(&format!("{n}: {} Körper, {} Teile darin, die dickste Platte {dick:.0} mm, {} Glieder", b.koerper.len(), b.module.len(), b.glieder));
     // (glass counts as half a millimetre of steel, the open top of a car as nothing)
@@ -224,6 +230,34 @@ fn lenken(c: &mut Ctx, art: Art) -> Result<(), String> {
     Ok(())
 }
 
+/// a gun's spade: up without a crew, on the ground when the manned vehicle has stood for a while, up again on the way
+fn sporn(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let n = art.name();
+    // (the share of its way each of its joints has gone, the least and the most)
+    let weg = |s: &Spiel| {
+        let g = p(s);
+        g.bau.gelenke.iter().zip(&g.gelenke).filter(|(g, _)| g.nutzen == Nutzen::Sporn)
+            .map(|(g, w)| (w - g.ruhe) / (g.bis - g.ruhe)).fold((f64::MAX, f64::MIN), |a, x| (a.0.min(x), a.1.max(x)))
+    };
+    let mut s = ebene()?;
+    let o = (Vec3::new(X, 0.0, 0.0), 0.0);
+    s.panzer_dazu(art, o, o);
+    lauf(&mut s, 60 * 10, &Eingabe::default());
+    let leer = s.gefecht.as_ref().map(|g| {
+        let v = &g.panzer[0];
+        v.bau.gelenke.iter().zip(&v.gelenke).filter(|(g, _)| g.nutzen == Nutzen::Sporn).all(|(g, w)| *w == g.ruhe)
+    });
+    c.check(leer == Some(true), || format!("{n}: ohne Besatzung steht der Sporn nicht oben"));
+    s.benutzen("panzer:0");
+    lauf(&mut s, 60 * 8, &Eingabe::default());
+    let unten = weg(&s);
+    c.check(unten == (1.0, 1.0), || format!("{n}: im Stand ist der Sporn nicht am Boden: {unten:?}"));
+    lauf(&mut s, 60 * 8, &Eingabe { vor: 1.0, ..Eingabe::default() });
+    let oben = weg(&s);
+    c.check(oben == (0.0, 0.0), || format!("{n}: in der Fahrt hängt der Sporn herunter: {oben:?}"));
+    Ok(())
+}
+
 /// once round with these keys after it has settled into the circle: how far across the ways of these points of it go
 fn runde<const N: usize>(s: &mut Spiel, e: &Eingabe, punkte: [Vec3; N]) -> [f64; N] {
     lauf(s, 60 * 8, e);
@@ -253,6 +287,8 @@ fn wendekreis(art: Art) -> Option<f64> {
         Art::Hmmwv => Some(15.24),
         // (estimated from the G-Class)
         Art::Jeep => Some(11.5),
+        // General Dynamics: 12 m
+        Art::Foxhound => Some(12.0),
         // KNDS: the front two axles steer
         Art::Boxer | Art::Skyranger35 => Some(21.0),
         // (estimated from the HX 4x4 and the Zetros 6x6)
@@ -644,8 +680,8 @@ fn gewehre(c: &mut Ctx) -> Result<(), String> {
     c.check(zahl == w.gurt && (rate - w.mg_tempo).abs() < 0.4 && weit < 0.45 && gurt == 1, || format!("gewehre: {zahl} Schuss, {rate:.2} je Sekunde, {weit:.2} m, {gurt} Gurte"));
     lauf(&mut s, (panzer::GURTZEIT / DT) as u32 + 2, &Eingabe::default());
     c.check(p(&s).mg[0].gurt == w.gurt && p(&s).mg[0].vorrat == w.mg_vorrat - w.gurt, || format!("gewehre: nach dem Laden {:?}", p(&s).mg[0]));
-    // ---- the driver's: where he looks, as far as the ball goes
-    for (seite, hoch, drin) in [(10.0, 5.0, true), (-18.0, -2.0, true), (17.5, 1.0, true), (25.0, 0.0, false), (0.0, 11.0, true)] {
+    // ---- the driver's: where he looks (his head stops at the slit's edge, the ball goes further)
+    for (seite, hoch) in [(9.0, 4.0), (-9.5, -2.0), (25.0, 1.0), (0.0, 11.0)] {
         let mut s = besetzt()?;
         welt::kiste(&mut s.sim, Vec3::new(X - 200.0, 0.0, -102.0), Vec3::new(X + 200.0, 60.0, -100.0));
         auf_platz(&mut s, 0);
@@ -655,7 +691,8 @@ fn gewehre(c: &mut Ctx) -> Result<(), String> {
         let Some((_, h)) = s.sim.world().ray_cast(v.eye, v.forward, 500.0, &physics::Filter::mask(welt::EBENE_WELT)) else { return Err(String::from("gewehre: keine Mauer vor dem Fahrer")) };
         let (q, im) = p(&s).bug_ziel(&s.sim, &[]);
         let d = (q - h.point).length();
-        c.check(im == drin && (d < 0.1) == drin, || format!("gewehre: Blick {seite} {hoch}: das Bug-MG zeigt {d:.2} m daneben, im Bereich: {im}"));
+        c.check(p(&s).kopf[0].abs() <= 10.0 * GRAD + 1e-9 && p(&s).kopf[1].abs() <= 5.0 * GRAD + 1e-9, || format!("gewehre: der Kopf steht auf {:?}", p(&s).kopf));
+        c.check(im && d < 0.1, || format!("gewehre: Blick {seite} {hoch}: das Bug-MG zeigt {d:.2} m daneben, im Bereich: {im}"));
         c.check(p(&s).bug[0].abs() <= panzer::BUG_SEITE + 1e-9, || format!("gewehre: die Kugel steht auf {:.1} Grad", p(&s).bug[0] / GRAD));
         lauf(&mut s, 30, &Eingabe { mg: true, ..Eingabe::default() });
         // ---- the same through its telescope: its middle is where the bullets go, within the ball's reach

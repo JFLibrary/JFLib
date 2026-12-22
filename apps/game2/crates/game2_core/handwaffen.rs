@@ -15,8 +15,8 @@ use physics::Vec3;
 
 use crate::daten::{Daten, Wert};
 
-/// the files, in the order of the inventory (W01, W02, W03, W14, W21, W27, W42, W48, W59)
-pub const DATEIEN: [(&str, &str); 9] = [
+/// the files, in the order of the inventory (W01, W02, W03, W14, W21, W27, W42, W48, W59; then those of the model list as they came)
+pub const DATEIEN: &[(&str, &str)] = &[
     ("g95", include_str!("../../content/waffen/g95_masse.jfs")),
     ("g36", include_str!("../../content/waffen/g36_masse.jfs")),
     ("m4a1", include_str!("../../content/waffen/m4a1_masse.jfs")),
@@ -26,6 +26,16 @@ pub const DATEIEN: [(&str, &str); 9] = [
     ("hk69a1", include_str!("../../content/waffen/hk69a1_masse.jfs")),
     ("panzerfaust_3", include_str!("../../content/waffen/panzerfaust_3_masse.jfs")),
     ("fim_92_stinger", include_str!("../../content/waffen/fim_92_stinger_masse.jfs")),
+    ("ak_12", include_str!("../../content/waffen/ak_12_masse.jfs")),
+    ("pkp_petscheneg", include_str!("../../content/waffen/pkp_petscheneg_masse.jfs")),
+    ("p8", include_str!("../../content/waffen/p8_masse.jfs")),
+    ("m870", include_str!("../../content/waffen/m870_masse.jfs")),
+    ("m1014", include_str!("../../content/waffen/m1014_masse.jfs")),
+    ("g95sd", include_str!("../../content/waffen/g95sd_masse.jfs")),
+    ("mp7sd", include_str!("../../content/waffen/mp7sd_masse.jfs")),
+    ("rgw_90", include_str!("../../content/waffen/rgw_90_masse.jfs")),
+    ("rpg_29", include_str!("../../content/waffen/rpg_29_masse.jfs")),
+    ("9k338_igla_s", include_str!("../../content/waffen/9k338_igla_s_masse.jfs")),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,6 +71,9 @@ pub struct Visier {
     pub ziel: Vec3,
     /// the game's field of view is divided by this
     pub vergroesserung: f64,
+    /// (military wave 2) its range marks (m, rising): a leaf sight is set to one of them (the HK69A1's), a magnifying sight shows them in its
+    /// reticle under the middle (the Panzerfaust's)
+    pub marken: Vec<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -83,6 +96,10 @@ pub struct Handwaffe {
     pub kadenz: f64,
     pub v0: f64,
     pub nachladen: [f64; 2],
+    /// (military wave 2) magazines (belts, grenades, tubes) carried besides the one in the weapon; how far the weapon itself scatters,
+    /// clamped in a rest (rad; the file says mrad)
+    pub vorrat: u32,
+    pub streuung: f64,
     pub griff_neigung: f64,
     pub hand_l: Vec3,
     pub schulter: Vec3,
@@ -93,6 +110,19 @@ pub struct Handwaffe {
     /// the weapon's origin in the eye's frame when not aimed
     pub halten: Vec3,
     pub gelenke: Vec<Gelenk>,
+    /// (military wave 2) the launchers: how far they reach (m; 0 where the file names none), where the back blast leaves a tube, the seconds the
+    /// Stinger's seeker needs to hold its target (0: it has none)
+    pub reichweite: f64,
+    pub rueckstrahl: Option<Vec3>,
+    pub aufschalten: f64,
+    /// (the model list) a shotgun: the balls of a shot (0: one bullet), how far they spread about its middle (rad), the seconds one cartridge
+    /// takes into the tube (0: a magazine is changed as a whole); a pistol has no stock at the shoulder
+    pub schrot: u32,
+    pub schrot_streuung: f64,
+    pub je_patrone: f64,
+    pub ohne_schaft: bool,
+    /// a suppressor at the muzzle: a dull, quiet shot, no flash
+    pub gedaempft: bool,
 }
 
 fn v3(a: [f64; 3]) -> Vec3 {
@@ -142,9 +172,16 @@ impl Handwaffe {
         let mut visiere = Vec::new();
         for v in wert("VISIERE")?.liste().ok_or("VISIERE: eine Liste erwartet")? {
             let feld = |n: &str| v.get(n).ok_or_else(|| format!("VISIERE: {n} fehlt"));
-            let s = Visier { name: feld("name")?.text().map(String::from).ok_or("VISIERE: name ist kein Text")?, auge: punkt(feld("auge")?, "auge")?, ziel: punkt(feld("ziel")?, "ziel")?, vergroesserung: feld("vergroesserung")?.zahl().ok_or("VISIERE: vergroesserung ist keine Zahl")? };
+            let marken: Vec<f64> = match v.get("marken") {
+                Some(m) => m.liste().ok_or("VISIERE: marken ist keine Liste")?.iter().map(|x| x.zahl().ok_or("VISIERE: marken: nur Zahlen")).collect::<Result<_, _>>()?,
+                None => Vec::new(),
+            };
+            let s = Visier { name: feld("name")?.text().map(String::from).ok_or("VISIERE: name ist kein Text")?, auge: punkt(feld("auge")?, "auge")?, ziel: punkt(feld("ziel")?, "ziel")?, vergroesserung: feld("vergroesserung")?.zahl().ok_or("VISIERE: vergroesserung ist keine Zahl")?, marken };
             if s.ziel.z <= s.auge.z + 0.05 || s.vergroesserung < 1.0 {
                 return Err(format!("{}: das Ziel liegt nicht vor dem Auge, oder es verkleinert", s.name));
+            }
+            if s.marken.first().is_some_and(|&m| m <= 0.0) || s.marken.windows(2).any(|p| p[1] <= p[0]) {
+                return Err(format!("{}: die Marken steigen nicht", s.name));
             }
             visiere.push(s);
         }
@@ -170,6 +207,8 @@ impl Handwaffe {
             kadenz: z("KADENZ")?,
             v0: z("V0")?,
             nachladen: [*nachladen.first().ok_or("NACHLADEN: zwei Zahlen")?, *nachladen.get(1).ok_or("NACHLADEN: zwei Zahlen")?],
+            vorrat: z("VORRAT")? as u32,
+            streuung: z("STREUUNG")? * 1e-3,
             griff_neigung: z("GRIFF_NEIGUNG")?,
             hand_l: p("HAND_L")?,
             schulter: p("SCHULTER")?,
@@ -179,23 +218,39 @@ impl Handwaffe {
             visiere,
             halten: p("HALTEN")?,
             gelenke,
+            reichweite: if d.get("REICHWEITE").is_some() { z("REICHWEITE")? } else { 0.0 },
+            rueckstrahl: if d.get("RUECKSTRAHL").is_some() { Some(p("RUECKSTRAHL")?) } else { None },
+            aufschalten: if d.get("AUFSCHALTEN").is_some() { z("AUFSCHALTEN")? } else { 0.0 },
+            schrot: if d.get("SCHROT").is_some() { z("SCHROT")? as u32 } else { 0 },
+            schrot_streuung: if d.get("SCHROT_STREUUNG").is_some() { z("SCHROT_STREUUNG")? * 1e-3 } else { 0.0 },
+            je_patrone: if d.get("JE_PATRONE").is_some() { z("JE_PATRONE")? } else { 0.0 },
+            ohne_schaft: matches!(d.get("OHNE_SCHAFT"), Some(Wert::Bool(true))),
+            gedaempft: matches!(d.get("SCHALLDAEMPFER"), Some(Wert::Bool(true))),
         };
+        // (a leaf sight is set no farther than the weapon reaches; the back blast leaves behind the shoulder)
+        if w.visiere.iter().any(|v| v.marken.last().is_some_and(|&m| w.reichweite > 0.0 && m > w.reichweite)) || w.rueckstrahl.is_some_and(|r| r.z >= w.schulter.z) || w.aufschalten < 0.0 {
+            return Err(String::from("VISIERE marken, REICHWEITE, RUECKSTRAHL oder AUFSCHALTEN passen nicht"));
+        }
         if p("HAND_R")? != Vec3::ZERO {
             return Err(String::from("HAND_R: die rechte Hand ist der Ursprung"));
         }
         // (the muzzle ahead of the hand, the shoulder behind it, both within the length; a tube on the shoulder reaches well behind it, its
         // warhead ahead of the muzzle)
         let spanne = w.muendung.z - w.schulter.z;
-        if !(0.3..=2.0).contains(&w.laenge) || w.muendung.z <= 0.0 || w.schulter.z >= 0.0 || spanne > w.laenge + 0.01 || spanne < w.laenge * 0.4 {
+        let kurz = if w.ohne_schaft { 0.1 } else { 0.3 };
+        if w.schrot > 24 || !(0.0..0.05).contains(&w.schrot_streuung) || !(0.0..5.0).contains(&w.je_patrone) {
+            return Err(String::from("SCHROT, SCHROT_STREUUNG oder JE_PATRONE unmöglich"));
+        }
+        if !(kurz..=2.0).contains(&w.laenge) || w.muendung.z <= 0.0 || w.schulter.z >= 0.0 || spanne > w.laenge + 0.01 || spanne < w.laenge * 0.4 {
             return Err(format!("LAENGE {}, MUENDUNG und SCHULTER passen nicht zueinander", w.laenge));
         }
-        if w.masse <= 0.0 || w.magazin == 0 || w.v0 <= 0.0 || w.kadenz < 0.0 || w.nachladen.iter().any(|&s| s <= 0.0) || w.visiere.is_empty() || w.halten.z <= 0.0 || w.halten.y >= 0.0 {
-            return Err(String::from("MASSE, MAGAZIN, V0, KADENZ, NACHLADEN, VISIERE oder HALTEN unmöglich"));
+        if w.masse <= 0.0 || w.magazin == 0 || w.v0 <= 0.0 || w.kadenz < 0.0 || w.nachladen.iter().any(|&s| s <= 0.0) || w.visiere.is_empty() || w.halten.z <= 0.0 || w.halten.y >= 0.0 || !(w.streuung > 0.0 && w.streuung < 0.01) || w.vorrat > 99 {
+            return Err(String::from("MASSE, MAGAZIN, V0, KADENZ, NACHLADEN, VORRAT, STREUUNG, VISIERE oder HALTEN unmöglich"));
         }
         Ok(w)
     }
 
-    /// all nine
+    /// all of them
     pub fn alle() -> Result<Vec<Handwaffe>, String> {
         DATEIEN.iter().map(|&(datei, text)| Handwaffe::aus(datei, text).map_err(|e| format!("waffen/{datei}_masse.jfs: {e}"))).collect()
     }

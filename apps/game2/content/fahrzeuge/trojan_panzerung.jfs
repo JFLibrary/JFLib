@@ -1,0 +1,51 @@
+// (Munster) Panzerung und innere Teile des Pionierpanzers Trojan (PANZER.md), in Millimetern: die Wanne ist die des Challenger 2 (abgeschrieben aus
+// challenger_panzerung.jfs), der Aufbau darauf dick genug gegen Maschinenkanonen von vorn und von der Seite, dazu die aufgesetzten Module.  Baggerarm
+// und Pflug bewegen sich und zählen nicht, die Kunststoffrohre der Faschine halten nichts auf.
+let KOERPER = [
+  // ---- die Wanne des Challenger: zwischen den Ketten
+  {gruppe: "wanne", art: "zy", von: -1.015, bis: 1.015, punkte: [[-3.450, 0.500], [3.020, 0.500], [3.560, 0.660], [3.920, 1.000], [2.050, 1.600], [-1.720, 1.640], [-3.250, 1.640], [-3.880, 1.560], [-3.900, 1.160], [-3.800, 0.820]],
+   platten: ["Wannenboden", "Unterbug", "Unterbug", "Bugplatte", "Wannendach", "Motordeck", "Motordeck", "Heck", "Heck", "Heck unten"], dicke: [30, 90, 330, 200, 40, 20, 20, 30, 25, 20], seite: 60, seitenname: "untere Wannenseite"},
+  // die Kästen über den Ketten: die senkrechte Wand, darüber die Schräge zum Dach
+  {gruppe: "wanne", art: "zy", von: -1.715, bis: 1.715, punkte: [[-3.880, 1.270], [3.078, 1.270], [2.362, 1.500], [-3.880, 1.500]],
+   platten: ["Kettenraum", "Bugplatte", "Wannenseite", "Heck"], dicke: [15, 160, 5, 25], seite: 75, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.650, bis: 1.650, punkte: [[-3.880, 1.500], [2.362, 1.500], [2.050, 1.600], [-1.720, 1.640], [-3.250, 1.640], [-3.880, 1.560]],
+   platten: ["Wannenseite", "Bugplatte", "Wannendach", "Motordeck", "Motordeck", "Heck"], dicke: [5, 160, 40, 20, 20, 25], seite: 60, seitenname: "Wannenseite"},
+  // ---- der Aufbau in Scheiben: vorn links läuft seine Ecke zurück, die linke Wand neigt sich nach innen
+  {gruppe: "wanne", art: "zy", von: -0.550, bis: 1.060, punkte: [[-1.420, 1.560], [1.920, 1.560], [1.470, 2.420], [-1.360, 2.420]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaudach", "Aufbauheck"], dicke: [20, 90, 25, 30], seite: 50, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 1.060, bis: 1.250, punkte: [[-1.420, 1.560], [1.865, 1.560], [1.364, 2.420], [-1.360, 2.420]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaudach", "Aufbauheck"], dicke: [20, 85, 25, 30], seite: 50, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 1.250, bis: 1.440, punkte: [[-1.420, 1.560], [1.675, 1.560], [1.174, 2.420], [-1.360, 2.420]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaudach", "Aufbauheck"], dicke: [20, 85, 25, 30], seite: 50, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 1.440, bis: 1.560, punkte: [[-1.420, 1.560], [1.520, 1.560], [1.260, 2.010], [-1.390, 2.010]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbauseite", "Aufbauheck"], dicke: [20, 85, 50, 30], seite: 50, seitenname: "Aufbauseite"},
+  // die aufgesetzten Module: drei vor der Front, drei an der linken Seite
+  {gruppe: "wanne", art: "zy", von: -0.562, bis: 0.966, punkte: [[1.868, 1.670], [1.947, 1.713], [1.717, 2.133], [1.638, 2.090]],
+   platten: ["Panzermodul", "Panzermodul", "Panzermodul", "Panzermodul"], dicke: [60, 150, 60, 10], seite: 60, seitenname: "Panzermodul"},
+  {gruppe: "wanne", art: "zy", von: 1.500, bis: 1.610, punkte: [[-1.010, 1.850], [1.310, 1.850], [1.310, 2.320], [-1.010, 2.320]],
+   platten: ["Panzermodul", "Panzermodul", "Panzermodul", "Panzermodul"], dicke: [60, 60, 60, 60], seite: 110, seitenname: "Panzermodul"},
+  // ---- rechts: die Säule des Baggers, dahinter der Staukasten vor der Wand des Aufbaus
+  {gruppe: "wanne", art: "xz", von: 1.600, bis: 2.520, punkte: [[-1.300, 0.990], [-0.960, 0.990], [-0.720, 1.230], [-0.720, 1.570], [-0.960, 1.810], [-1.300, 1.810], [-1.540, 1.570], [-1.540, 1.230]],
+   platten: ["Baggersäule", "Baggersäule", "Baggersäule", "Baggersäule", "Baggersäule", "Baggersäule", "Baggersäule", "Baggersäule"], dicke: [35, 35, 35, 35, 35, 35, 35, 35], seite: 20, seitenname: "Baggersäule"},
+  {gruppe: "wanne", art: "zy", von: -1.590, bis: -0.630, punkte: [[-1.510, 1.592], [-0.610, 1.592], [-0.610, 2.030], [-1.510, 2.030]],
+   platten: ["Wannendach", "Staukasten", "Staukasten", "Staukasten"], dicke: [20, 5, 5, 5], seite: 5, seitenname: "Staukasten"},
+  // ---- die Waffenstation: ihr Fuß mit der Gabel, das verkleidete MG mit Munitionskasten und Sensorkasten
+  {gruppe: "turm", art: "xz", von: -0.010, bis: 0.120, punkte: [[-0.110, -0.260], [0.110, -0.260], [0.260, -0.110], [0.260, 0.110], [0.110, 0.260], [-0.110, 0.260], [-0.260, 0.110], [-0.260, -0.110]],
+   platten: ["Waffenstation", "Waffenstation", "Waffenstation", "Waffenstation", "Waffenstation", "Waffenstation", "Waffenstation", "Waffenstation"], dicke: [15, 15, 15, 15, 15, 15, 15, 15], seite: 15, seitenname: "Waffenstation"},
+  {gruppe: "turm", art: "zy", von: -0.116, bis: 0.236, punkte: [[-0.140, 0.112], [0.150, 0.112], [0.102, 0.442], [0.000, 0.442]],
+   platten: ["Waffenstation", "Waffenstation", "Waffenstation", "Waffenstation"], dicke: [10, 10, 10, 10], seite: 10, seitenname: "Waffenstation"},
+  {gruppe: "rohr", art: "zy", von: -0.350, bis: 0.175, punkte: [[-0.400, -0.150], [0.200, -0.150], [0.200, 0.110], [-0.400, 0.110]],
+   platten: ["Waffenstation", "Waffenstation", "Waffenstation", "Waffenstation"], dicke: [6, 6, 6, 6], seite: 6, seitenname: "Waffenstation"},
+]
+let MODULE = [
+  // ---- in der Wanne
+  {name: "motor", gruppe: "wanne", lo: [-0.600, 0.600, -2.800], hi: [0.600, 1.520, -1.450]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.850, 0.620, -3.480], hi: [0.850, 1.400, -2.860]},
+  {name: "tank", gruppe: "wanne", lo: [1.060, 1.300, -3.000], hi: [1.660, 1.480, -0.900]},
+  {name: "tank", gruppe: "wanne", lo: [-1.660, 1.300, -3.000], hi: [-1.060, 1.480, -0.900]},
+  // ---- im Aufbau: die Kisten mit den Gurten des MGs und den Nebelwurfkörpern, die Sichtblöcke in der Front; auf dem Dach die Waffenstation
+  {name: "munition", gruppe: "wanne", lo: [0.980, 1.660, -0.300], hi: [1.400, 1.980, 0.200], abblasen: true},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.200, 0.000, -0.200], hi: [0.200, 0.100, 0.200]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.050, -0.050, -0.380], hi: [0.050, 0.070, 0.180]},
+  {name: "optik", gruppe: "wanne", lo: [-0.360, 2.212, 1.400], hi: [0.930, 2.312, 1.520]},
+]

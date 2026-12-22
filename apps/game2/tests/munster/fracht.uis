@@ -1,0 +1,50 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# Load the Wolf on the apron through the rear ramp and return to it from the cockpit.
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 16 27
+wait 800
+key e
+wait 700
+key t
+wait 6000
+expect text:"Rampe offen  ·  Bild ab: nächstes Fahrzeug" exists
+key pgdn
+wait 800
+keydown w
+wait 4050
+shot build/a400m_auffahrt.png
+wait 3350
+keyup w
+keydown space
+wait 1200
+keyup space
+shot build/a400m_verladen.png
+expect text:"V: Fahrzeug sichern und ins Cockpit wechseln" exists
+key e
+wait 1000
+shot build/a400m_zu_fuss.png
+expect text:"[E]  In den Wolf steigen" exists
+key e
+wait 800
+key v
+wait 1000
+expect text:"V: Wolf zum Ausladen übernehmen" exists
+key t
+wait 6000
+expect text:"Gesichert: 2350 kg  ·  T: Rampe" exists
+key t
+wait 6000
+key v
+wait 700
+keydown s
+wait 8000
+keyup s
+keydown space
+wait 1200
+keyup space
+shot build/a400m_entladen.png
+expect_nowarn

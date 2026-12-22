@@ -1,0 +1,76 @@
+// (Munster) Die Maße des Serval Mistral (Flugabwehr des französischen Heeres auf dem leichten Radpanzer Serval): was PANZER.md und FAHRZEUG.md
+// verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0,
+// vorn +z, +x links, z = 0 die Mitte zwischen den Achsen.  Wirklich: 6,50 m lang, 2,53 m breit, das Dach 2,46 m hoch, 17 t.
+let NAME = "Serval Mistral"
+let ANTRIEB = "rad"
+
+// ---- zwei angetriebene Achsen, die vordere lenkt; Radstand 3,85 m, Reifen 14.00 R 20
+let ACHSEN_Z = [1.925, -1.925]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.620
+let ROLLE_Y = 0.620
+let AUS = 0.18
+let EIN = 0.14
+let SPUR = 1.050
+let SPUR_JE = [1.050, 1.050]
+let REIFEN = 0.372
+let KETTENBREITE = 0.372
+// (Wendekreis etwa 20 m von Bordstein zu Bordstein, nach dem Fahrgestell desselben Herstellers mit demselben Radstand; die Geometrie allein verlangt
+// 23 Grad.  Die Reifen rutschen, darum weiter eingeschlagen, im selben Verhältnis wie beim HMMWV)
+let LENKEN = [1.0, 0]
+let EINSCHLAG = 30
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der unbemannte Werfer hinten auf dem Dach: turm der Sockel mit zwei Wangen, rohr hebt sich um die Zapfen: in der Mitte der Kasten der Optik,
+// rechts zwei Startrohre, links das 12,7-mm-MG mit seinem Kasten; lauf sein Rohr
+let DACH = 2.460
+let TURM_X = 0.000
+let TURM_Z = -1.150
+let ZAPFEN = [0.660, 0.000]
+let MUENDUNG = 1.250
+let MUENDUNGEN = [[0.500, 0.000, 1.250]]
+let RUECKLAUF = 0.025
+let TURM_MG = nil
+let BUG_MG = nil
+// vor dem großen Fenster der Wärmebildkamera
+let OPTIK = [0.085, 0.050, 0.395]
+let ZIELART = "station"
+// vorn am Sockel vier Becher je Seite
+let NEBEL = [[0.400, 0.255, 0.420, 14, 38], [0.490, 0.255, 0.385, 32, 38], [0.565, 0.255, 0.325, 50, 38], [0.620, 0.255, 0.245, 68, 38],
+  [-0.400, 0.255, 0.420, -14, 38], [-0.490, 0.255, 0.385, -32, 38], [-0.565, 0.255, 0.325, -50, 38], [-0.620, 0.255, 0.245, -68, 38]]
+
+// ---- die Luke des Kommandanten rechts vorn im Dach, außen angeschlagen.  Sie dreht sich nicht mit (LUKE_AN); ihre Zahlen stehen trotzdem im Bezug
+// des Turms, wie er in Ruhe steht
+let LUKE_AN = "wanne"
+let KUPPEL = [-0.500, 1.650]
+let KUPPEL_Y = 0.030
+let LUKE = [-0.810, 0.032, 1.650, 90, 98]
+
+let ANTENNEN = [[0.900, 2.460, -3.080], [-0.900, 2.460, -3.080]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt: zwei Türen (vorn angeschlagen), die Hecktür (links angeschlagen), die Haube (sie klappt nach vorn), die hintere Dachluke
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.266, 0.920, 1.154], achse: [0, -1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 60, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.266, 0.920, 1.154], achse: [0, 1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 60, nutzen: "tuer"},
+  {name: "hecktuer", an: "wanne", ort: [0.486, 1.000, -3.317], achse: [0, -1, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 60, nutzen: "tuer"},
+  {name: "motorhaube", an: "wanne", ort: [0.000, 1.490, 2.922], achse: [1, 0, 0], art: "dreh", von: 0, bis: 60, ruhe: 0, tempo: 40, nutzen: "haube"},
+  {name: "dachluke", an: "wanne", ort: [0.000, 2.488, -2.975], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "luke"},
+]
+// ---- zwei Flugkörper in ihren Startrohren: ihre Mitte
+let RAKETEN = [[-0.480, 0.000, 0.370], [-0.700, 0.000, 0.370]]
+let RAKETEN_AN = "rohr"
+
+// ---- die Hüften: links der Fahrer, rechts der Kommandant, dahinter zwei an den Bildschirmen des Werfers; der Boden 0,46 m darunter
+let INSASSEN = [[0.580, 1.410, 0.360, 0], [-0.580, 1.410, 0.360, 0], [0.560, 1.410, -0.720, 0], [-0.560, 1.410, -0.720, 0]]
+
+// das Auge des Fahrers, 0,78 m über seiner Hüfte, hinter der linken Frontscheibe
+let SEHSCHLITZ = [0.580, 2.190, 0.500]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.510, -0.170]
+let WANNE_HALB = [1.250, 0.950, 3.240]
+let TURM_MITTE = [0.0, 0.450, 0.330]
+let TURM_HALB = [0.820, 0.430, 1.030]

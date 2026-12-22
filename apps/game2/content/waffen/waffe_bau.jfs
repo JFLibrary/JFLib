@@ -7,6 +7,16 @@
 // Parameter des Skripts:
 //   teile=1          so, wie das Spiel es liest: jede Gruppe einmal in ihrem eigenen Bezug
 //   gelenk_NAME=WERT ein Gelenk gestellt (Grad oder Meter), sonst steht es auf 0; auf=1: alle auf ihrem "bis", halb=1: alle auf der Mitte
+//
+// (Militär-Welle 2) In der Hand des Soldaten (../militaer/soldat.jfs, eine Pose mit Waffe): er ruft in_die_hand() und lädt dann NAME.jfs;
+// bauen, kameras und budget setzen danach nichts ins Modell, er nimmt die Teile aus zusammen() und legt sie an seine rechte Hand.
+
+/// die Waffe liegt in der Hand des Soldaten: ihr Skript setzt nichts selbst (in_die_hand)
+let _in_hand = false
+fn in_die_hand() { _in_hand = true }
+
+/// was die Prüfung an den Teilen einer Waffe nicht sucht (auch in der Hand des Soldaten nicht: ../militaer/soldat.jfs)
+let AUSNAHMEN = ["free_end", "hidden", "coincident", "open"]
 
 /// die Passung, die für jede Waffe gilt (modeltool --pruefen): was eine Gruppe in sich tut, ist gewollt; ein Gelenk steckt in dem, woran
 /// es hängt, so tief, wie seine Zeile sagt (tief, sonst 1 cm): ein Verschluss im Gehäuse, ein Magazin im Schacht, ein Abzug in seinem Lager
@@ -19,7 +29,7 @@ fn passung(gelenke) {
     model.allow(n, "${g.an} *", g.get("tief", 0.01))
     alle.push(n)
   }
-  model.exempt(alle, ["free_end", "hidden", "coincident", "open"])
+  model.exempt(alle, AUSNAHMEN)
 }
 
 /// was ein Gelenk bei einem Wert mit seinen Teilen tut, im Bezug dessen, woran es hängt
@@ -53,31 +63,47 @@ fn in_waffe(gelenke, name, m) {
   return q
 }
 
-fn bauen(M, T) {
-  model.name(M.NAME)
-  passung(M.GELENKE)
-  let teile = int(params.get("teile", 0)) == 1
-  let setze = fn(liste, f) { for t in liste { model.add(f(t.m), t.mat, t.name) } }
+/// die Teile der Gruppen ({m, mat, name}); zusammen: jedes Gelenk auf seinem Wert im Bezug der Waffe, sonst jede Gruppe in ihrem eigenen
+fn _gruppen(M, T, zusammen) {
+  let out = []
   let pruefe = fn(liste, g) { for t in liste { assert(t.name.starts_with("${g} "), "${t.name}: jedes Teil der Gruppe ${g} heißt ${g} ...") } }
   let w = T.waffe()
   pruefe(w, "waffe")
-  setze(w, fn(m) { return m })
-  let ruhe = true
+  out += w
   for g in M.GELENKE {
     assert(g.von <= 0 && 0 <= g.bis, "${g.name}: 0 liegt zwischen von und bis")
     let l = T.gelenk(g.name)
     pruefe(l, g.name)
-    setze(l, teile ? fn(m) { return m } : fn(m) { return in_waffe(M.GELENKE, g.name, m) })
-    ruhe = ruhe && wert(g) == 0
+    for t in l { out.push(zusammen ? {m: in_waffe(M.GELENKE, g.name, t.m), mat: t.mat, name: t.name} : t) }
   }
+  return out
+}
+
+/// die Waffe zusammengesetzt im Bezug der Waffe, jedes Gelenk auf seinem Wert: eine Liste {m, mat, name} (der Soldat legt sie in die Hand)
+fn zusammen(M, T) { return _gruppen(M, T, true) }
+
+fn bauen(M, T) {
+  if _in_hand { return nil }
+  model.name(M.NAME)
+  passung(M.GELENKE)
+  let teile = int(params.get("teile", 0)) == 1
+  for t in _gruppen(M, T, !teile) { model.add(t.m, t.mat, t.name) }
   // (zusammengesetzt und in Ruhe ist sie so lang, wie ihre Datei sagt)
+  let ruhe = true
+  for g in M.GELENKE { ruhe = ruhe && wert(g) == 0 }
   if !teile && ruhe { model.expect_size(nil, nil, M.LAENGE, 0.006) }
   return nil
+}
+
+/// das Budget der Dreiecke (in der Hand des Soldaten gilt seins)
+fn budget(n) {
+  if !_in_hand { model.budget(n) }
 }
 
 /// die Kameras jeder Waffe: von links und rechts (die Mitte auf halber Länge), schräg, aus der Hand (HALTEN) und beim Zielen (das erste der
 /// VISIERE, der Blick durch AUGE und ZIEL)
 fn kameras(M) {
+  if _in_hand { return nil }
   let L = M.LAENGE
   let z = M.MUENDUNG[2] - L / 2
   let y = M.MUENDUNG[1] * 0.5

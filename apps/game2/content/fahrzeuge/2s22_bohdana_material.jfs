@@ -1,0 +1,64 @@
+// (Munster) Die Farben der 2S22 Bohdana: Flecken in zwei Grün, matt und etwas abgenutzt; das Übrige: panzer_material.jfs
+let _defs = [
+  ["2s22_bohdana_tarn", {texture: "camo_nato", color: "#5d6143", color2: "#454d35", tile: 5.2, wear: 0.75, count: 2, seed: 402}],
+  ["2s22_bohdana_gruen_lack", {texture: "armor_paint", color: "#525a3d", tile: 2.0, wear: 0.36, seed: 403}],
+  ["2s22_bohdana_dunkel_lack", {texture: "armor_paint", color: "#424a33", tile: 2.0, wear: 0.32, seed: 404}],
+  ["2s22_bohdana_schwarz_lack", {texture: "armor_paint", color: "#22231f", tile: 1.8, wear: 0.35, seed: 405}],
+  ["2s22_bohdana_innen_lack", {texture: "paint", color: "#6e7464", tile: 1.4, wear: 0.20, seed: 406}],
+  ["2s22_bohdana_boden", {texture: "rubber", color: "#34332e", tile: 0.5, wear: 0.65, seed: 407}],
+  ["2s22_bohdana_brett", {texture: "paint", color: "#26282a", tile: 0.6, wear: 0.25, seed: 408}],
+  ["2s22_bohdana_sitz", {texture: "linen", color: "#35372c", tile: 0.4, wear: 0.35, count: 64, seed: 409}],
+  ["2s22_bohdana_reifen", {texture: "plaster", color: "#2b2a27", tile: 0.6, wear: 0.35, seed: 410}],
+  ["2s22_bohdana_gummi", {color: "#1c1c1a", roughness: 0.92}],
+  ["2s22_bohdana_auspuff", {texture: "cast_iron", color: "#4f423b", tile: 0.5, wear: 0.75, seed: 411}],
+  ["2s22_bohdana_motor", {texture: "cast_iron", color: "#5e625e", tile: 0.4, wear: 0.45, seed: 412}],
+  ["2s22_bohdana_blank", {texture: "zinc", color: "#6b6f6b", tile: 0.6, wear: 0.4, seed: 413}],
+  ["2s22_bohdana_geschoss", {texture: "armor_paint", color: "#6a6f48", tile: 0.8, wear: 0.15, seed: 414}],
+  ["2s22_bohdana_ladung", {texture: "linen", color: "#b0a077", tile: 0.4, wear: 0.4, count: 48, seed: 415}],
+  ["2s22_bohdana_scheibe", {color: "#9fb3ab", roughness: 0.05, alpha: 0.26}],
+  ["2s22_bohdana_sprung", {color: "#dfe8e8", roughness: 0.5, alpha: 0.60}],
+  ["2s22_bohdana_licht", {color: "#dfe6e6", roughness: 0.10}],
+  ["2s22_bohdana_spiegel", {color: "#b4c2c8", roughness: 0.04}],
+  ["2s22_bohdana_orange", {color: "#c96a1e", roughness: 0.3}],
+  // ---- die Wracks
+  ["2s22_bohdana_verkohlt_tarn", {texture: "burnt", color: "#4b4e3c", color2: "#4a3a2c", tile: 2.8, wear: 0.62, seed: 416}],
+  ["2s22_bohdana_rost_brand", {texture: "burnt", color: "#735440", color2: "#5f4431", tile: 2.2, wear: 1.0, seed: 417}],
+  ["2s22_bohdana_angesengt", {texture: "burnt", color: "#302821", color2: "#241f1a", tile: 0.9, wear: 0.0, seed: 418}],
+  ["2s22_bohdana_asche", {texture: "burnt", color: "#4b4844", color2: "#35322f", tile: 0.7, wear: 0.0, seed: 419}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
+
+let TARN = "2s22_bohdana_tarn"
+let GRUEN = "2s22_bohdana_gruen_lack"
+let MATT = "2s22_bohdana_dunkel_lack"
+let SCHWARZ = "2s22_bohdana_schwarz_lack"
+let INNEN = "2s22_bohdana_innen_lack"
+let BODEN = "2s22_bohdana_boden"
+let BRETT = "2s22_bohdana_brett"
+let SITZ = "2s22_bohdana_sitz"
+let REIFEN = "2s22_bohdana_reifen"
+let GUMMI = "2s22_bohdana_gummi"
+let AUSPUFF = "2s22_bohdana_auspuff"
+let MOTOR = "2s22_bohdana_motor"
+let BLANK = "2s22_bohdana_blank"
+let GESCHOSS = "2s22_bohdana_geschoss"
+let LADUNG = "2s22_bohdana_ladung"
+let GLAS = "2s22_bohdana_scheibe"
+let SPRUNG = "2s22_bohdana_sprung"
+let LICHT = "2s22_bohdana_licht"
+let SPIEGEL = "2s22_bohdana_spiegel"
+let ORANGE = "2s22_bohdana_orange"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let WEISS = "panzer_weiss"
+let ROT = "panzer_rot"
+let OPTIK = "panzer_optik"
+let HOLZ = "panzer_holz"
+let PLANE = "panzer_plane"
+// ---- verbrannt
+let VERKOHLT = "2s22_bohdana_verkohlt_tarn"
+let ROST = "2s22_bohdana_rost_brand"
+let SENG = "2s22_bohdana_angesengt"
+let ASCHE = "2s22_bohdana_asche"
+let STAHLB = "panzer_stahl_brand"
+let RUSS = "panzer_russ"

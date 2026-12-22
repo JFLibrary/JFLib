@@ -1,0 +1,56 @@
+// (Munster) Die Materialien nur der A400M: ein mattes Grau in drei Tönen, die sich kaum unterscheiden (Blech für Blech ein anderer), der Bauch etwas
+// heller, Radom, Vorderkanten und Laufwege dunkler; Fahrwerk und Schächte hell, der Laderaum in seinem eigenen Hellgrau; und was nach dem Absturz davon
+// bleibt.  Ohne Hoheitszeichen, ohne Namen, eine neutrale Nummer und die üblichen Warnungen.
+let _defs = [
+  ["a400m_lack", {texture: "paint", color: "#8a9396", tile: 2.8, wear: 0.18, seed: 941}],
+  ["a400m_b_lack", {texture: "paint", color: "#8f989a", tile: 2.6, wear: 0.22, seed: 942}],
+  ["a400m_c_lack", {texture: "paint", color: "#848d91", tile: 2.7, wear: 0.24, seed: 943}],
+  ["a400m_bauch_lack", {texture: "paint", color: "#959c9c", tile: 2.6, wear: 0.34, seed: 944}],
+  ["a400m_radom", {texture: "paint", color: "#757e82", tile: 1.6, wear: 0.20, seed: 945}],
+  ["a400m_kante", {texture: "paint", color: "#6d7578", tile: 1.2, wear: 0.30, seed: 946}],                     // Vorderkanten: Enteisung, blank geflogen
+  ["a400m_feld", {texture: "paint", color: "#7b8380", tile: 1.2, wear: 0.26, seed: 947}],                      // Klappen, Antennen, Wartungsfelder
+  ["a400m_steg", {texture: "paint", color: "#5d6466", tile: 0.8, wear: 0.40, relief: 2.0, seed: 948}],         // rauer Laufweg auf dem Flügel
+  ["a400m_fuge", {color: "#5b6265", roughness: 0.78}],
+  ["a400m_dunkel", {color: "#17191a", roughness: 0.90}],
+  ["a400m_schmutz_lack", {texture: "paint", color: "#6f7473", tile: 2.2, wear: 0.60, seed: 949}],              // die Fahne hinter den Auslässen
+  ["a400m_zeichen", {texture: "paint", color: "#5c6467", tile: 0.8, wear: 0.35, seed: 950}],
+  ["a400m_weiss", {texture: "paint", color: "#dcdcd4", tile: 0.7, wear: 0.30, seed: 951}],                     // Fahrwerk
+  ["a400m_schacht", {texture: "paint", color: "#b4b7ab", tile: 0.8, wear: 0.40, seed: 952}],
+  ["a400m_innen", {texture: "paint", color: "#b3b8b2", tile: 1.1, wear: 0.24, seed: 953}],                     // die Verkleidung im Laderaum
+  ["a400m_spant", {texture: "paint", color: "#98a094", tile: 0.9, wear: 0.34, seed: 954}],                     // Spanten: grünliche Grundierung
+  ["a400m_boden", {texture: "paint", color: "#5f676a", tile: 1.0, wear: 0.62, relief: 1.6, seed: 955}],
+  ["a400m_cockpit", {texture: "paint", color: "#6a7174", tile: 0.7, wear: 0.24, seed: 956}],
+  ["a400m_tafel", {texture: "paint", color: "#33383a", tile: 0.6, wear: 0.22, seed: 957}],
+  ["a400m_schirm", {color: "#0c1718", roughness: 0.10}],
+  ["a400m_bild", {color: "#7fd6a0", roughness: 0.50}],
+  ["a400m_alu", {texture: "zinc", color: "#a7adb0", tile: 0.5, wear: 0.40, roughness: 0.34, seed: 958}],
+  ["a400m_stahl", {texture: "cast_iron", color: "#54595b", tile: 0.4, wear: 0.36, seed: 959}],
+  ["a400m_hitze", {texture: "cast_iron", color: "#4a423c", tile: 0.6, wear: 0.50, seed: 960}],                 // die Auslässe
+  ["a400m_blatt", {texture: "paint", color: "#2c3032", tile: 0.6, wear: 0.26, seed: 961}],                     // Propellerblätter
+  ["a400m_gummi", {color: "#1c1c1c", roughness: 0.92}],
+  ["a400m_leitung", {color: "#2b2d2c", roughness: 0.70}],
+  ["a400m_kabel", {color: "#a8672f", roughness: 0.70}],
+  ["a400m_gelb", {texture: "paint", color: "#d3aa3a", tile: 0.6, wear: 0.40, seed: 962}],
+  ["a400m_rot", {texture: "paint", color: "#a53a2c", tile: 0.5, wear: 0.32, seed: 963}],
+  ["a400m_blattspitze", {texture: "paint", color: "#d9d6c8", tile: 0.5, wear: 0.35, seed: 964}],
+  ["a400m_sitz", {texture: "linen", color: "#4d5447", tile: 0.3, wear: 0.40, count: 48, seed: 965}],
+  ["a400m_netz", {texture: "linen", color: "#8d3f33", tile: 0.2, wear: 0.40, count: 40, seed: 966}],           // die Klappsitze an der Bordwand: rotes Gurtband
+  ["a400m_gurt", {texture: "linen", color: "#8c8565", tile: 0.2, wear: 0.30, count: 40, seed: 967}],
+  ["a400m_decke", {texture: "linen", color: "#9da39a", tile: 0.5, wear: 0.45, count: 30, seed: 968}],          // gesteppte Matten zwischen den Spanten
+  ["a400m_scheibe", {color: "#93a6a8", roughness: 0.04, alpha: 0.13}],
+  ["a400m_sprung", {color: "#e4ecec", roughness: 0.5, alpha: 0.55}],
+  ["a400m_licht", {color: "#a3ae93", roughness: 0.60}],                                                          // die Streifen fürs Fliegen im Verband
+  ["a400m_lampe", {color: "#f2eed8", roughness: 0.35}],
+  ["a400m_linse", {color: "#dfe8ea", roughness: 0.08}],
+  ["a400m_rotlicht", {color: "#a3241c", roughness: 0.25}],
+  ["a400m_gruenlicht", {color: "#2f8a4a", roughness: 0.20}],
+  // ---- nach dem Absturz
+  ["a400m_blech", {texture: "zinc", color: "#777a7c", tile: 0.6, wear: 0.9, roughness: 0.5, seed: 971}],
+  ["a400m_grundierung", {texture: "paint", color: "#7f886a", tile: 0.9, wear: 0.45, seed: 972}],
+  ["a400m_angebrannt_lack", {texture: "burnt", color: "#6f7678", color2: "#5f5a52", tile: 4.2, wear: 0.24, seed: 973}],
+  ["a400m_verkohlt_lack", {texture: "burnt", color: "#4b4d4c", color2: "#3b362f", tile: 2.1, wear: 0.30, seed: 974}],
+  ["a400m_gerippe_brand", {texture: "burnt", color: "#7a766d", color2: "#67635a", tile: 1.0, wear: 0.06, seed: 975}],
+  ["a400m_alu_brand", {texture: "zinc", color: "#7b7974", tile: 0.6, wear: 1.0, roughness: 0.6, seed: 976}],
+  ["a400m_kohle", {texture: "burnt", color: "#1c1a18", color2: "#100f0e", tile: 0.8, wear: 0.0, seed: 977}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

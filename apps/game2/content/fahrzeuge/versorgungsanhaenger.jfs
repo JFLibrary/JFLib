@@ -1,0 +1,32 @@
+// (Munster) Der Versorgungsanhänger: zwei Achsen, eine offene Pritsche mit klappbaren Bordwänden, hinter dem Lkw an der Zugöse.  Was darauf steht, sind
+// die Paletten und Kisten von game2_core/ladung.rs (content/militaer/ladung.jfs), nicht dieses Modell.  FAHRZEUG.md und fahrzeug_bau.jfs sagen,
+// welche Parameter es gibt (teile, zustand, gelenk_..., auf); so wie er gezogen wird, steht das Bein oben: ohne Parameter.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let vm = import("versorgungsanhaenger_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("versorgungsanhaenger_masse.jfs")
+let au = import("versorgungsanhaenger_aufbau.jfs")
+let fw = import("versorgungsanhaenger_fahrwerk.jfs")
+let wr = import("versorgungsanhaenger_wrack.jfs")
+
+mat.all()
+pm.all()
+vm.all()
+
+let T = {wanne: au.teile, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: au.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Versorgungsanhänger", {antrieb: "rad"})
+// bild=NAME,NAME: nur diese Bilder
+let bild = params.get("bild", "")
+if bild == "" { bau.kameras(M, 7.6) }
+let kam = fn(n, a, z, fov) { if bild == "" || bild.split(",").contains(n) { model.camera(n, a, z, fov, 1600, 1000) } }
+kam("vorn_links", [5.6, 3.4, -9.6], [0.0, 1.0, -1.9], 40)
+kam("hinten_rechts", [-5.4, 3.3, 8.0], [0.0, 0.9, 0.6], 40)
+kam("von_links", [14.5, 1.7, -1.2], [0.0, 1.05, -1.2], 38)
+kam("deichsel", [2.6, 2.2, -7.2], [0.0, 1.1, -4.6], 44)
+kam("stirn", [-2.6, 2.6, -6.4], [-0.2, 1.7, -3.6], 44)
+kam("raeder", [3.6, 1.0, 1.9], [0.8, 0.7, 0.2], 44)
+kam("heck", [1.7, 1.5, 6.0], [0.0, 1.0, 3.4], 44)
+kam("pritsche", [2.9, 3.6, 4.6], [0.0, 1.3, 0.8], 50)
+kam("unten", [3.0, 0.35, -5.4], [0.0, 0.95, -1.6], 50)
+model.budget(400000)

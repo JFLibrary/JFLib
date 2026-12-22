@@ -1,0 +1,68 @@
+// (Munster) Die Maße des VBCI: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen:
+// das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte zwischen der ersten und letzten Achse.
+// Das Vorbild: 7,60 x 2,98 m, das Wannendach auf 2,26 m, das Turmdach auf knapp 2,90 m, der Lukenrand auf 3,00 m.
+let NAME = "VBCI"
+let ANTRIEB = "rad"
+
+// ---- vier angetriebene Achsen, die vorderen zwei lenken; Reifen 14.00 R 20
+let ACHSEN_Z = [2.400, 0.900, -0.900, -2.400]
+let ROLLEN_ART = ["a", "a", "a", "a"]
+let ROLLE_R = 0.620
+let ROLLE_Y = 0.620
+let AUS = 0.18
+let EIN = 0.18
+let SPUR = 1.225
+let SPUR_JE = [1.225, 1.225, 1.225, 1.225]
+let REIFEN = 0.375
+let KETTENBREITE = 0.375
+let LENKEN = [1.0, 0.68, 0.0, 0.0]
+let EINSCHLAG = 35.0
+let ANGETRIEBEN = [1, 1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Einmannturm, etwas rechts der Mitte: turm, rohr (Wiege, MG links, Optik des Richtschützen rechts), lauf (25 mm)
+let DACH = 2.260
+let TURM_X = -0.280
+let TURM_Z = 0.050
+let ZAPFEN = [0.430, 0.420]
+let MUENDUNG = 2.600
+let MUENDUNGEN = [[0.0, 0.0, 2.600]]
+let RUECKLAUF = 0.040
+let TURM_MG = [0.158, 0.010, 0.800]
+let BUG_MG = nil
+let OPTIK = [-0.455, 0.020, 0.300]
+let KUPPEL = [0.340, -0.400]
+let KUPPEL_Y = 0.720
+let LUKE = [0.635, 0.724, -0.400, -90, 105]
+let ANTENNEN = [[1.060, 2.260, -3.180], [-1.060, 2.260, -3.180]]
+let ANTENNEN_AM_TURM = false
+// vier Rohre je Seite in ihrem Kasten hinten am Turm
+let NEBEL = [[0.900, 0.250, -0.470, 40, 35], [0.900, 0.400, -0.470, 40, 35], [0.900, 0.250, -0.640, 70, 35], [0.900, 0.400, -0.640, 70, 35],
+  [-0.900, 0.250, -0.470, -40, 35], [-0.900, 0.400, -0.470, -40, 35], [-0.900, 0.250, -0.640, -70, 35], [-0.900, 0.400, -0.640, -70, 35]]
+
+// ---- die Augen: der Fahrer vor seinem mittleren Winkelspiegel (links vorn, der Motor rechts neben ihm)
+let SEHSCHLITZ = [0.820, 2.325, 2.020]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.360, 0.140]
+let WANNE_HALB = [1.490, 0.900, 3.790]
+let TURM_MITTE = [0.0, 0.360, -0.100]
+let TURM_HALB = [0.840, 0.310, 1.150]
+
+// ---- was sich sonst bewegt
+let GELENKE = [
+  {name: "rampe", an: "wanne", ort: [0.0, 0.800, -3.455], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 123, ruhe: 0, tempo: 32, nutzen: "rampe"},
+  {name: "luke fahrer", an: "wanne", ort: [1.115, 2.286, 1.585], achse: [0, 0, -1], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "luke kommandant", an: "wanne", ort: [1.170, 2.292, 0.920], achse: [0, 0, -1], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "dachluke l", an: "wanne", ort: [0.740, 2.286, -2.480], achse: [0, 0, -1], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "dachluke r", an: "wanne", ort: [-0.740, 2.286, -2.480], achse: [0, 0, 1], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let INSASSEN = []
+
+// ---- nur für das Modell und fürs Absitzen: die acht Plätze an den Wänden (Hüfte x, y, z, Gier), der Innenraum (zwei Ecken)
+let SITZE = [[0.560, 1.230, -1.300, -90], [0.560, 1.230, -1.830, -90], [0.560, 1.230, -2.360, -90], [0.560, 1.230, -2.890, -90],
+  [-0.560, 1.230, -1.300, 90], [-0.560, 1.230, -1.830, 90], [-0.560, 1.230, -2.360, 90], [-0.560, 1.230, -2.890, 90]]
+let RAUM = [[-0.780, 0.815, -3.400], [0.780, 2.200, -0.950]]

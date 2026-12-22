@@ -19,20 +19,27 @@
 //   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py; (L2) fertig.cell,
 //                                  a fertig.bin of a bake from before made into one; --fertig-bin: a fertig.bin as before)
 //   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (Munster) the training area (src/t_munster.rs)
+//   game2 --munster-bilder DIR --nur soldat[_WAFFE] [--uniform ru_mg]   (military wave 2) the soldier with each weapon (src/t_soldat_bilder.rs)
+//   game2 --visiere FILE [--nur NAME,..]   (military round 3) every seat's view and every weapon against its sight as a table (src/t_visiere.rs)
+//   game2 --munster-bilder DIR --nur schiessbahn[_NN_NAME] [--zeit daemmerung]   (military round 3) the infantry's range (src/t_schiessbahn_bilder.rs)
 //   game2 --rauch-bilder DIR [--nur NAME,..]   (engine wave 1) smoke, dust and fire over time, twelve moments a sheet (src/t_rauch.rs)
 //   game2 --schornsteine FILE       (engine wave 1) where the chimneys' tops are in the baked town (src/stadtrauch.rs)
 //   game2 --abend                  the evening light instead of the morning's
 //   game2 --klasse hoch|mittel|niedrig|software   (engine wave 1) drawn as on a GPU of that class
 //   game2 --zeit morgen|mittag|abend|daemmerung, --wetter klar|dunstig|nebel   (engine wave 1) the training area's time of day and weather
 //                                  (its pause menu changes them; also with --munster-bilder) (src/luft.rs)
-//   game2 --check [--quick]        every test group without a window (tests/check.uis); exit code 1 on a failure
+//   game2 --belichtung X           (engine wave 1) this exposure instead of the light's own (src/luft.rs, Licht::stufe)
+//   game2 --lade-bremse N          (2026-12-22) a slow machine, played: only every Nth picture looks for new cells (offscreen, for tests)
+//   game2 --check [--quick]        every test group without a window; exit code 1 on a failure.  --teil NAME: the groups of one part
+//                                  (TEILE; tests/check.uis, check_*.uis: the suite runs them side by side)
 //   game2 --test NAME[,NAME]       groups: daten gang spiel kamera speichern welt menu bild grenzen tausch
 //                                  (wave 5) verkehr passanten reparatur klang leben (--ganz: longer), boden auto takt
-//                                  (Munster) panzer flug jet munster anhaenger, (military wave 1) militaer
+//                                  (Munster) panzer flug jet munster anhaenger, (military wave 1) militaer, (military round 3) schiessbahn, (wave 5, part 2) fahrten
 //   game2 --sums                   the checksums of the scripted play: "game2 sums nachbau=.. values=.." (the replica
 //                                  of the market) and, with the baked world, "game2 sums welt=.."; the same on every target
 //   game2 --bilder DIR             pictures of the scripted play offscreen (third person on the market, the workshop
 //                                  inside, the car; morning and evening) (src/bilder.rs)
+//   game2 --fahrten-bilder DIR [--nur NAME,..]   (wave 5, part 2) the errands, the taxi, the tram shift (src/bilder_fahrten.rs)
 //   game2 --verkehr-bilder DIR [--nur NAME,..]   (wave 5) pictures of the tram and the traffic offscreen (src/bilder_verkehr.rs)
 //   game2 --bench                  the frame's time offscreen at 1920 x 1080 (src/messung.rs): the quarter loading as in the
 //                                  window (with and without the textures' budget), three views, the scripted play; CPU and
@@ -52,6 +59,8 @@
 //   game2 --speicher [--ohne-gpu]  (S35) what the game holds in memory and on the GPU, loaded at the market (src/ledger.rs)
 //   game2 --munster-bilder DIR --nur zeichnen, --bench --bench-teil stadt --bench-detail   (L1) what a frame spends pass by pass
 //                                  (src/im_bild.rs); with --bench-kaskaden-wechsel A,B,C,D the cascades' rhythm against every frame
+//   game2 --fahrwerk NAME|alle     (military wave 3) how a wheeled vehicle ("jeep") drives, in numbers: bends, slalom, braking, obstacles, slopes,
+//                                  the heath under random keys, as Markdown (src/t_fahrwerk.rs)
 //   game2 --mip-strom              (L1; L2, R2) Munster's vehicle textures only as large as they are seen (fuhrpark.rs MipStrom); off by
 //                                  default (docs/ENGINE_LEISTUNG.md "Umsetzung L2: Speicher")
 //   game2 --kaskaden-takt A,B,C,D   (L1, a prototype) cascade k drawn every k-th number's frame (render3d's set_cascade_every)
@@ -68,24 +77,45 @@ extern crate alloc;
 
 mod ansichten;
 mod app;
+mod belichtung;
 mod bild_bank;
+mod bild_fahrten;
 mod bild_leute;
 mod bild_munster;
 mod bild_krater;
+mod bild_kaserne;
+mod bild_ladung;
+mod bild_raeumen;
 mod bild_flugplatz;
+mod bild_fallschirm;
 mod bild_jet;
 mod bild_weite;
 mod jet_hud;
+mod kapitel_bilder;
+mod kapitel_text;
+mod bild_zug;
+mod zwischen;
 mod bild_panzer;
+mod bild_handwaffe;
+mod bild_fernglas;
+mod fernglas_hud;
+mod handwaffe_hud;
+mod bild_schiessbahn;
+mod schiessbahn_hud;
 mod bild_rauch;
 mod bild_verkehr;
 mod bilder;
+mod bilder_fahrten;
 mod bilder_verkehr;
+mod ecken;
 mod frisch;
 mod im_bild;
 mod flug_hud;
+mod fahrten_hud;
 mod fuhrpark;
 mod geschuetz_hud;
+mod hud;
+mod hud_mini;
 mod klang;
 mod kraut;
 mod ledger;
@@ -96,17 +126,42 @@ mod militaer;
 mod panzer_hud;
 mod ruhe;
 mod ruhe_fenster;
+mod ruhe_maus;
+mod schloss_bilder;
+mod schloss_zeigen;
+mod pegasus_hud;
+mod schirme;
 mod spielerkarte;
 mod stadtrauch;
+mod stadtplan;
 mod szene;
+mod tasten;
+mod abwurf_hud;
+mod raeum_hud;
+mod raeumplatz;
+mod t_raeumen;
+mod t_abwurf;
+mod t_abwurf_bilder;
+mod t_raeumen_bilder;
 mod t_anhaenger;
+mod t_c5;
+mod t_ladung;
+mod t_lasten;
+mod t_versorgung;
 mod takt;
 mod taktfenster;
 mod t_auto;
 mod t_boden;
+mod t_schloss;
 mod t_daten;
+mod t_fahrten;
+mod t_schicht;
+mod t_tag;
 mod t_grenzen;
+mod t_hud;
 mod t_kamera;
+mod t_kapitel;
+mod t_kapitel_stadt;
 mod t_klang;
 mod t_leben;
 mod t_menu;
@@ -114,10 +169,23 @@ mod t_militaer;
 mod t_flug;
 mod t_jet;
 mod t_jet_bilder;
+/// (Munster) the reconnaissance plane: its flight, its cabin, its desks
+mod t_aufklaerung;
+mod t_awacs;
+mod t_awacs_bilder;
+mod t_pegasus;
+mod t_pegasus_bilder;
 mod t_krater;
 mod t_gefecht;
+mod t_handwaffen;
 mod t_munster;
+mod t_kaserne;
+mod t_schiessbahn;
+mod t_schiessbahn_bilder;
+mod t_nebel;
 mod t_panzer;
+mod t_fahrwerk;
+mod t_fernglas;
 mod t_passanten;
 mod t_rauch;
 mod t_reparatur;
@@ -125,7 +193,12 @@ mod t_spiel;
 mod t_takt;
 mod t_tausch;
 mod t_verkehr;
+mod t_visiere;
+mod visier;
+mod t_soldat;
+mod t_soldat_bilder;
 mod t_waffen;
+mod t_werfer;
 mod texte;
 mod tiefe;
 mod wegebau;
@@ -193,12 +266,22 @@ impl Ctx {
 }
 
 /// the options of a run with the window (the others are handled before it)
-const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--stumm", "--ao-voll", "--behalten", "--nah", "--zeit", "--wetter", "--klasse", "--rate", "--zeiten", "--kanten", "--anisotropie", "--leute", "--autos",
+const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", "--kapitel", "--stumm", "--ao-voll", "--behalten", "--nah", "--zeit", "--wetter", "--klasse", "--rate", "--zeiten", "--kanten", "--anisotropie", "--leute", "--autos",
     // the UI library's own (lib/ui)
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "anhaenger", "militaer", "waffen"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "kapitel", "fahrten", "schloss", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "nebel", "raeumen", "kaserne", "visiere", "hud"];
+/// the parts of --check that the suite runs side by side (tests/check*.uis: each with its script's text); every group is in one of them (t_daten.rs)
+pub const TEILE: &[(&str, &str, &[&str])] = &[
+    ("stadt", include_str!("../tests/check.uis"), &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "schloss"]),
+    ("wege", include_str!("../tests/check_wege.uis"), &["kapitel", "fahrten"]),
+    ("platz", include_str!("../tests/check_platz.uis"), &["munster", "kaserne"]),
+    ("raeumen", include_str!("../tests/check_raeumen.uis"), &["raeumen", "nebel", "schiessbahn"]),
+    ("heer", include_str!("../tests/check_heer.uis"), &["panzer", "fahrwerk", "fernglas", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "visiere", "hud"]),
+    ("luft", include_str!("../tests/check_luft.uis"), &["flug", "jet", "pegasus", "abwurf", "lasten", "c5", "ladung", "versorgung"]),
+    ("radar", include_str!("../tests/check_radar.uis"), &["kabine", "aufklaerung", "awacs", "luftlage"]),
+];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -233,14 +316,52 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "leben" => t_leben::run(&mut c),
             // (Munster)
             "panzer" => t_panzer::run(&mut c),
+            "fahrwerk" => t_fahrwerk::run(&mut c),
+            "fernglas" => t_fernglas::run(&mut c),
             "flug" => t_flug::run(&mut c),
             "jet" => t_jet::run(&mut c),
             "munster" => t_munster::run(&mut c),
+            // (military round 3) the back of the barracks
+            "kaserne" => t_kaserne::run(&mut c),
+            "pegasus" => t_pegasus::run(&mut c),
+            "kabine" => t_pegasus::run_kabine(&mut c),
+            "aufklaerung" => t_aufklaerung::run(&mut c),
+            "awacs" => t_awacs::run(&mut c),
+            "luftlage" => t_awacs::run_luftlage(&mut c),
             "anhaenger" => t_anhaenger::run(&mut c),
             // (military wave 1) the home screen's choice, the places, the player's map
             "militaer" => t_militaer::run(&mut c),
+            "schiessbahn" => t_schiessbahn::run(&mut c),
+            "raeumen" => t_raeumen::run(&mut c),
             // (military wave 1) the player's weapons
             "waffen" => t_waffen::run(&mut c),
+            // (wave 5, the story) the six chapters
+            "kapitel" => {
+                t_kapitel::run(&mut c);
+                t_kapitel_stadt::run(&mut c);
+            }
+            // (wave 5, part 2) errands, taxi rides
+            "fahrten" => t_fahrten::run(&mut c),
+            // (wave 5 part 2) castle Hohenkalm
+            "schloss" => t_schloss::run(&mut c),
+            // (military wave 2) carrying, aiming, firing and reloading them on foot
+            "handwaffen" => t_handwaffen::run(&mut c),
+            "soldat" => t_soldat::run(&mut c),
+            // (military wave 2) the launchers fire
+            "werfer" => t_werfer::run(&mut c),
+            // (the transport planes) loads dropped by parachute
+            "abwurf" => t_abwurf::run(&mut c),
+            "lasten" => t_lasten::run(&mut c),
+            // (Munster) the largest transport: rolling, flying, loading
+            "c5" => t_c5::run(&mut c),
+            "ladung" => t_ladung::run(&mut c),
+            "versorgung" => t_versorgung::run(&mut c),
+            // (Munster) the display: its measure, its keys, what the corners say
+            "hud" => t_hud::run(&mut c),
+            // (military round 3) every seat's view, every weapon against its sight
+            "visiere" => t_visiere::run(&mut c),
+            // (2026-12-22) the smoke hides as it looks
+            "nebel" => t_nebel::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -280,6 +401,12 @@ fn run() -> i32 {
     if let Some(dir) = arg("--munster-bilder") {
         return t_munster::bilder(&dir);
     }
+    if let Some(datei) = arg("--visiere") {
+        return t_visiere::tabelle(&datei);
+    }
+    if let Some(datei) = arg("--schussfeld") {
+        return t_visiere::schussfelder(&datei);
+    }
     if let Some(datei) = arg("--schornsteine") {
         return stadtrauch::suchen(&datei);
     }
@@ -288,6 +415,14 @@ fn run() -> i32 {
     }
     if flag("--munster-schlacht") {
         return t_munster::schlacht();
+    }
+    // ((military wave 3) how the wheeled vehicles drive, in numbers)
+    if let Some(name) = arg("--fahrwerk") {
+        return t_fahrwerk::messen(&name);
+    }
+    // (wave 5, part 2) the errands, the taxi, the tram shift
+    if let Some(dir) = arg("--fahrten-bilder") {
+        return bilder_fahrten::run(&dir);
     }
     // (wave 5) pictures of the town's people, their measurement
     if let Some(dir) = arg("--leute-bilder") {
@@ -305,8 +440,18 @@ fn run() -> i32 {
     if let Some(dir) = arg("--ruhe") {
         return ruhe::run(&dir);
     }
+    if let Some(datei) = arg("--kapitel-text") {
+        return kapitel_text::run(&datei);
+    }
+    if let Some(dir) = arg("--kapitel-bilder") {
+        return kapitel_bilder::run(&dir);
+    }
     if let Some(dir) = arg("--ansichten") {
         return ansichten::run(&dir);
+    }
+    // (wave 5 part 2) castle Hohenkalm from fixed places
+    if let Some(dir) = arg("--schloss-bilder") {
+        return schloss_bilder::run(&dir);
     }
     if flag("--speicher") {
         return ledger::run();
@@ -329,7 +474,12 @@ fn run() -> i32 {
         return run_groups(&names, quick);
     }
     if flag("--check") {
-        return run_groups(ALL, quick);
+        let Some(teil) = arg("--teil") else { return run_groups(ALL, quick) };
+        let Some(t) = TEILE.iter().find(|t| t.0 == teil) else {
+            out(&format!("game2: unknown part {teil} (parts: {})\n", TEILE.iter().map(|t| t.0).collect::<Vec<_>>().join(" ")));
+            return 2;
+        };
+        return run_groups(t.2, quick);
     }
     // (a misspelt option opens no window: what is left here starts the game, with its sound)
     if let Some(x) = plat::args().iter().skip(1).filter(|_| !flag("--script")).find(|a| a.starts_with("--") && !FENSTER.contains(&a.as_str())) {

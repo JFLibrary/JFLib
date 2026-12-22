@@ -1,0 +1,32 @@
+// (Munster) Der schwere 120-mm-Mörser auf seiner runden Bodenplatte: PANZER.md, FAHRZEUG.md („Anhänger“) und fahrzeug_bau.jfs sagen, welche Parameter
+// es gibt (teile, zustand, turm, rohr, gelenk_NAME).  Mit rohr=45 bis rohr=80 stellt sich das Zweibein selbst auf den Boden, wie es das Spiel tut.
+let pm = import("panzer_material.jfs")
+let rt = import("rohr_teile.jfs")
+let bm = import("bodenwaffe_material.jfs")
+let B = import("bodenwaffe_teile.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("moerser_120_masse.jfs")
+let te = import("moerser_120_teile.jfs")
+let wr = import("moerser_120_wrack.jfs")
+
+pm.all()
+rt.material()
+bm.all()
+
+// ohne rohr=... steht es auf SCHWENK_ROHR (60 Grad), das Zweibein beim Wert 0: flach (rohr=0) steht so ein Rohr nie
+let ohne = params.get("rohr", "") == "" && int(params.get("teile", 0)) != 1
+let hoch = ohne ? 0.0 : float(params.get("rohr", 0))
+let stellung = fn(g) { return ohne ? 0.0 : hoch < M.ROHR_VON - 0.01 ? nil : te.steht(hoch) }
+let o = M.GELENKE[0].ort
+let gehoben = fn(l, p) { return ohne ? B.bewegt(l, fn(m) { return m.move(p[0], p[1], p[2]).rotate_x(-M.SCHWENK_ROHR).move(-p[0], -p[1], -p[2]) }) : l }
+let T = {wanne: te.wanne, turm: te.turm, rohr: fn() { return gehoben(te.rohr(), [0.0, 0.0, 0.0]) }, gelenk: fn(n) { return gehoben(te.gelenk(n), o) }, wrack: wr.wrack}
+bau.bauen(M, T, "Mörser 120 mm", {antrieb: "rad", stellung: stellung})
+bau.kameras(M, 1.8)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("profil", [7.0, 0.9, 0.45], [0.0, 0.58, 0.45], 14)
+kam("links_hinten", [1.75, 1.45, -1.35], [0.0, 0.55, 0.35], 40)
+kam("rechts_vorn", [-1.60, 1.30, 2.40], [0.0, 0.50, 0.45], 38)
+kam("schuetze", [0.80, 1.55, -0.40], [0.08, 0.75, 0.42], 46)
+kam("nah", [0.95, 1.15, 1.10], [0.05, 0.75, 0.45], 40)
+kam("platte", [0.85, 0.60, -0.75], [0.0, 0.10, 0.0], 40)
+model.budget(90000)

@@ -1,0 +1,102 @@
+// (Munster) Die zweite Bauform der Unterkünfte, 40 x 12 m wie kaserne.jfs, aber aus Klinker, mit einem Dach aus Pfannen und Gauben, 10,9 m hoch;
+// die beiden Eingänge an derselben Stelle.  nummer: die des Blocks; art=1: das obere Geschoss verputzt, das Dach rot (2: ganz aus Klinker, das
+// Dach dunkel).  Der Kasten in masse.jfs.
+//   modeltool unterkunft_b.jfs [--param nummer=2 --param art=2] --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let k = import("kasernenbau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+let nummer = int(params.get("nummer", 0))
+let art = int(params.get("art", 1))
+let ziegel = art == 1 ? "dachziegel" : "dachziegel_dunkel"
+let oben = art == 1 ? "putz_gelb" : "klinker"
+model.name("Unterkunft, zweite Bauform")
+mat.nimm(["klinker", "klinker_sockel", "putz_gelb", "putz_grau", "sichtbeton", "dachziegel", "dachziegel_dunkel", "zink", "stahl", "stahl_weiss", "stahl_dunkel", "fensterrahmen", "fensterglas", "tuer", "leuchte", "farbe_weiss",
+  "farbe_schwarz", "holz"])
+let s = b.neu()
+let G = 3.55      // da liegt das obere Geschoss
+let TR = 6.35
+let achse = fn(i) { return -18.15 + 3.3 * i }
+let unten = {vorn: [], hinten: [], links: [], rechts: []}
+let obere = {vorn: [], hinten: [], links: [], rechts: []}
+for i in 0..12 {
+  let ein = i == 3 || i == 8
+  if !ein { unten.vorn.push({x: achse(i), y: 1.35, b: 1.6, h: 1.45, fl: 2}) }
+  unten.hinten.push({x: achse(i), y: 1.35, b: 1.6, h: 1.45, fl: 2})
+  obere.vorn.push(ein ? {x: achse(i), y: 3.95, b: 1.4, h: 1.95, fl: 2, spr: 3, name: "treppenhaus"} : {x: achse(i), y: 4.25, b: 1.6, h: 1.45, fl: 2})
+  obere.hinten.push({x: achse(i), y: 4.25, b: 1.6, h: 1.45, fl: 2})
+}
+for q in ["links", "rechts"] {
+  // (am linken Giebel der zweiten Farbe steht unten der Anbau)
+  if art != 2 || q == "rechts" { unten[q].push({x: 0.0, y: 1.35, b: 1.2, h: 1.45, fl: 2}) }
+  obere[q].push({x: 0.0, y: 4.25, b: 1.2, h: 1.45, fl: 2})
+  obere[q].push({x: 0.0, y: 7.35, b: 1.2, h: 1.35, fl: 2})
+}
+let tueren = {vorn: [{x: achse(3), y: 0.54, b: 1.7, h: 2.35, fl: 2, glas: true}, {x: achse(8), y: 0.54, b: 1.7, h: 2.35, fl: 2, glas: true}]}
+k.haus(s, 40.0, 12.0, -0.4, G, tueren, unten, "klinker", "wand unten")
+let first = TR + 6.0 * math.tan_deg(38)
+k.haus(s, 40.0, 12.0, G, TR, {}, obere, oben, "wand", first)
+k.sturz(s, b.vorn(6), unten.vorn, "klinker_sockel", 0.20)
+k.sturz(s, b.hinten(-6), unten.hinten, "klinker_sockel", 0.20)
+k.band(s, 40.0, 12.0, -0.4, 0.54, 0.03, "klinker_sockel", "sockel", [[achse(3) - 0.85, achse(3) + 0.85], [achse(8) - 0.85, achse(8) + 0.85]])
+k.band(s, 40.0, 12.0, G - 0.09, G + 0.09, 0.04, art == 1 ? "sichtbeton" : "klinker_sockel", "gesims")
+k.satteldach(s, 40.0, 12.0, TR, 38, 0.5, 0.35, ziegel, [-19.6, -6.6, 6.6, 19.6])
+// ---- Gauben: vorn fünf, hinten fünf, mit flachem Dach aus Blech
+let dachh = fn(z) { return TR + (6.0 - z) * math.tan_deg(38) }
+for q in [-1, 1] {
+  for i in 0..5 {
+    let x = -13.2 + 6.6 * i
+    let um = fn(m) { return (q > 0 ? m : m.rotate_y(180)).move(x, 0, 0) }
+    let y = dachh(4.5)
+    b.dazu(s, "gaube", "stahl_weiss", um(kasten(-1.0, y - 0.4, 2.0, 1.0, y + 1.45, 4.5)))
+    b.fenster(s, fn(m) { return um(m.move(0, 0, 4.60)) }, "gaubenfenster", {x: 0.0, y: y + 0.32, b: 1.5, h: 1.0, fl: 2, sims: false}, 0.10)
+    b.dazu(s, "gaube dach", "zink", um(kasten(-1.2, 0.0, -2.9, 1.2, 0.07, 0.30).rotate_x(4).move(0, y + 1.51, 4.6)))
+  }
+}
+for x in [-9.9, 3.3, 9.9] {
+  b.dazu(s, "schornstein", "klinker", kasten(x - 0.45, first - 0.7, 0.4, x + 0.45, first + 1.0, 1.0))
+  b.dazu(s, "schornstein kopf", "sichtbeton", kasten(x - 0.55, first + 1.0, 0.3, x + 0.55, first + 1.12, 1.1))
+}
+// ---- die Eingänge: Stufen, ein kleines Vordach auf Streben, Lampe, Nummer, Fahrplankasten
+for i in [3, 8] {
+  let x = achse(i)
+  k.stufen(s, x, 6.0, 2.9, 0.54, 3)
+  b.dazu(s, "vordach", "zink", geom.extrude([[6.0, 3.20], [7.5, 3.00], [7.5, 3.07], [6.0, 3.27]], 2.7).rotate_y(-90).move(x, 0, 0))
+  for q in [-1, 1] { b.dazu(s, "vordach strebe", "stahl_dunkel", geom.sweep(profile.rect(0.05, 0.05), [[x + q * 1.15, 2.35, 6.02], [x + q * 1.15, 3.00, 7.2]])) }
+  b.wandlampe(s, b.vorn(6), x - 1.35, 2.35)
+  b.dazu(s, "kaesten", "stahl_weiss", kasten(x + 1.15, 1.5, 6.0, x + 1.65, 2.05, 6.11))
+  if nummer > 0 {
+    b.dazu(s, "nummer tafel", "farbe_weiss", kasten(x - 1.62, 1.72, 6.0, x - 1.12, 2.18, 6.015))
+    b.dazu(s, "nummer", "farbe_schwarz", b.ziffer("${nummer}", 0.30, 0.006).move(x - 1.37, 1.80, 6.015))
+  }
+}
+if nummer > 0 {
+  for q in [-1, 1] {
+    let um = q > 0 ? b.links(20) : b.rechts(-20)
+    b.dazu(s, "nummer tafel", "farbe_weiss", um(kasten(2.5, 4.4, 0.0, 3.8, 5.4, 0.02)))
+    b.dazu(s, "nummer", "farbe_schwarz", um(b.ziffer("${nummer}", 0.7, 0.008).move(3.15, 4.55, 0.02)))
+  }
+}
+// art 2: an einem Giebel ein Trockenboden aus Holz (ein Anbau unter einem Pultdach)
+if art == 2 {
+  b.dazu(s, "anbau", "holz", kasten(20.0, 0.0, -4.0, 22.6, 2.5, 2.2))
+  b.dazu(s, "anbau dach", "zink", geom.extrude([[20.03, 2.95], [22.95, 2.42], [22.95, 2.49], [20.03, 3.02]], 6.6).move(0, 0, -0.9))
+  b.dazu(s, "anbau keil", "holz", geom.extrude([[20.0, 2.5], [22.6, 2.5], [20.0, 2.95]], 6.2).move(0, 0, -0.9))
+  b.dazu(s, "anbau tuer", "tuer", kasten(22.6, 0.05, -1.5, 22.63, 2.1, -0.5))
+}
+b.fertig(s)
+b.regeln()
+k.regeln()
+k.hausregeln()
+model.allow("wand*", ["wand*", "gesims", "sockel", "sturz", "stufen", "traufkasten", "treppenhaus*", "vordach*"], 0.35)
+model.allow("dach", ["wand*", "gaube*", "schornstein"], 2.6)
+model.allow(["gaube*"], ["gaube*", "dach", "first"], 1.8)
+model.allow("fallrohr", ["wand*", "gesims", "kaesten"], 0.12)
+model.allow("anbau*", ["anbau*", "wand*", "sockel", "gesims"], 0.1)
+model.allow("vordach*", ["vordach*"], 0.1)
+model.exempt(["vordach*", "gaube dach", "anbau*"], ["free_end", "floats"])
+model.expect_fit()
+model.budget(26000)
+model.camera("vorn", [7, 1.75, 30], [0, 4.4, 0], 62, 1800, 900)
+model.camera("schraeg", [32, 10, 26], [3, 4, 0], 48, 1600, 900)

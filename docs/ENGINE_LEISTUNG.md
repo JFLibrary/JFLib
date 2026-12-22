@@ -62,9 +62,10 @@ Bereiche; hier, was erreicht ist und was nicht.
 
 Geprüft auf dem zusammengeführten Stand: Munster, alle 270 Bilder, gegen das alte Programm 159 gleich, die übrigen in höchstens 262 Pixeln um höchstens 8
 Stufen anders (zwei Läufe des alten Programms: 241 gleich, bis 19 Pixel, bis 17 Stufen; die Baum-Stellvertreter lassen bei genau gleicher Tiefe zweier
-Flächen die andere durch); die Stadt, 32 Ansichten, 28 gleich, die übrigen vier in höchstens 48 Pixeln um höchstens 6 Stufen anders (zwei Läufe des alten Programms: 30 gleich, bis 1128 Pixel, bis 11 Stufen). `--ansichten` kennt zwei Belichtungen:
-unter starker Last der Grafikkarte kommt bei jedem Programm, auch dem alten, eine um etwa 9 Stufen dunklere heraus (offen, vermutlich hängt die Anpassung der Belichtung
-an der gemessenen Bildzeit). Prüfsummen von game2 und modeltool unverändert.
+Flächen die andere durch); die Stadt, 32 Ansichten, 28 gleich, die übrigen vier in höchstens 48 Pixeln um höchstens 6 Stufen anders (zwei Läufe des alten Programms: 30 gleich, bis 1128 Pixel, bis 11 Stufen). `--ansichten` kannte zwei Belichtungen:
+unter starker Last kam bei jedem Programm, auch dem alten, eine um etwa 9 Stufen dunklere heraus. Mit der Bildzeit hatte das nichts zu tun: Die Belichtung wurde
+am ersten Bild gemessen und blieb dann, und wie viele Häuser darin schon standen, hing davon ab, wie schnell der Rechner lud. Seit dem 22.12.2026 ist sie eine
+feste Zahl je Ort, Tageszeit und Wetter (docs/GAME2.md, „Fehlerrunde nach L2: Flimmern beim Umsehen“). Prüfsummen von game2 und modeltool unverändert.
 
 ## Auf der Platte
 
@@ -1145,6 +1146,38 @@ Belichtung: das Grundprogramm hat diese Streuung auch, sie ist nicht untersucht)
 
 **Nicht gemacht**: R2 an (s. o.), R6 (die Stadt), feste Pools je Klasse mit Budget, der Upload-Ring in Stücken für Metal. Die Figur in Munster lädt für die
 vier Uniform-Werkstoffe ihre Texturen ein zweites Mal hoch (`material_getoent`), in der Stadt für jede Weste; das kostet wenige MB.
+
+### Nach der Modellliste: Detailstufen ohne eigene Ecken (2026-12-22)
+
+Mit 65 Fahrzeugarten (195 Modelle mit ihren Wracks) nahm Munster 4,1 GB auf der Grafikkarte, davon 1,95 GB Netze. Gemessen über alle
+Modelle: 26,3 Millionen Ecken der vollen Stufen (841 MB) und **24,5 Millionen Ecken der Detailstufen (784 MB), jede einzelne Bit für Bit eine
+Ecke der vollen Stufe**; `geom::simplify` zieht nur auf Ecken zusammen, die es gibt. In der Datei (`fertig.cell`) waren die Stufen darum schon
+seit L2 Listen von Dreiecken über den vollen Ecken; erst beim Laden bekam jede wieder ihre eigene Kopie.
+
+- **`Renderer::add_mesh_level(of, &MeshData)`** legt nur die Indizes einer Stufe ab, ihre Ecken sind die des vollen Netzes. Sie ist sonst ein Netz
+  wie jedes andere (`set_lods`, Instanzen, `remove_mesh` in jeder Reihenfolge: Die Ecken werden mit dem letzten Netz frei, das sie nimmt).
+- **Die Reihenfolge der Ecken** (`fuhrpark.rs` `FertigTeil::ordnen`): die der gröbsten Stufe zuerst. Dann liegen die Ecken einer Stufe
+  beisammen, und eine Stufe mit weniger als 65536 Ecken behält Indizes von 16 Bit, auch wenn das volle Netz 32 braucht. Die Dreiecke
+  behalten ihre Reihenfolge, an den gebackenen Dateien ändert sich nichts.
+
+| Munster, 195 Modelle, 1080p | vorher | jetzt |
+| --- | ---: | ---: |
+| Netze in Gebrauch / Platz | 1 949 / 2 193 MB | **1 153 / 1 297 MB** |
+| davon die Wracks | 1 360 MB | 785 MB |
+| Grafikkarte zusammen | 4 126 MB | **3 213 MB** |
+| private Bytes des Prozesses | 4 760 bis 4 819 MB | 3 835 bis 3 846 MB |
+| geladen in | 11,0 bis 12,0 s | 9,0 bis 11,6 s |
+| ein Bild am Markt (Grafikkarte), bester von neun Läufen | 9,7 ms | 9,1 ms |
+
+Die Bildzeiten sind auf einem von anderen Läufen belegten Rechner gemessen (abwechselnd alt und neu, Ausreißer bis 50 ms auf beiden Seiten); darum zählt nur
+der beste Lauf, und er sagt: nicht langsamer, nicht: schneller.
+
+**Das Bild**: 47 Bilder (Übersichten mit fernen Fahrzeugen, vier Fahrzeuge aus der Nähe und von jedem Sitz, Wracks, Hubschrauber) **alle Byte
+für Byte gleich** mit denen des alten Programms. render3dtest `remove` (`shared_levels`) prüft es für jede Entfernung, für 32-Bit-Netze, das
+Entfernen und falsche Angaben, auf Voll und Basis.
+
+**Was noch ginge**: Ecken in 16 statt 32 Byte (rund 420 MB weniger) ändern Kanten und Schattierung um einzelne Stufen, darum nicht gemacht. Ganze
+Netze, die zwei Modelle gleich haben (Laufrollen, Türme), sind 50 MB.
 
 ## Im Bild
 

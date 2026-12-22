@@ -1,0 +1,361 @@
+// Die Tenderlokomotive (Spiel 2, Welle 5, Geschichte): eine kleine dreifach gekuppelte Lokomotive einer Nebenbahn um 1890, erfunden:
+// außen liegende Zylinder, ein kurzer Kessel mit Schornstein, Sandkasten und Dampfdom, Wasserkästen an den Seiten, ein Führerhaus mit
+// Kohlenkasten.  Schwarz und dunkelgrün mit Messing, Rahmen und Räder rotbraun.  bauen() gibt die Teile.
+//
+// Der Bezug steht in zug_masse.jfs: y = 0 die Oberkante der Schienen, +z vorn, die mittlere Achse im Ursprung.
+//
+// Die Namen sagen dem Spiel, was sich bewegt (src/bild_zug.rs): "satz 1 *" bis "satz 3 *" (die Radsätze von vorn), "kuppel l *", "kuppel r *"
+// (die Kuppelstangen: sie gehen mit den Kurbelzapfen im Kreis, ohne sich zu drehen), "treib l *", "treib r *" (die Treibstangen vom Zapfen
+// der mittleren Achse zum Kreuzkopf), "kolben l *", "kolben r *" (Kreuzkopf und Kolbenstange); alles Übrige ist die Lokomotive.  Sie
+// stehen mit den linken Kurbeln vorn (+z), den rechten unten.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let zm = import("zug_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let M = zm.lok
+let R = M.rad
+let KY = 2.12           // die Mitte des Kessels
+let KR = 0.60           // sein Halbmesser mit Verkleidung
+let KV = 3.52           // die Stirn der Rauchkammer
+let KH = -1.25          // die Vorderwand des Führerhauses
+let FH = -2.95          // seine Rückwand
+let FD = 3.42           // die Traufe des Dachs
+
+let FEST = ["rahmen *", "kessel *", "kasten *", "haus *", "puffer *", "zylinder *", "leitung *", "lampe *", "kohle", "schild *"]
+model.allow(FEST, FEST)
+model.exempt(FEST, ["free_end", "hidden"])
+// (die Fenster an den Seiten des Führerhauses sind offen, die Kesselbänder Ringe um den Kessel)
+model.exempt(["haus wand", "kessel baender"], ["open"])
+for k in ["satz 1 *", "satz 2 *", "satz 3 *", "kuppel l *", "kuppel r *", "treib l *", "treib r *", "kolben l *", "kolben r *"] { model.allow(k, k) }
+model.allow(["satz *"], ["rahmen *"])
+model.allow(["kuppel *", "treib *"], ["satz *"])
+model.allow(["kuppel *"], ["treib *"], 0.05)
+model.allow(["treib *"], ["kolben *"])
+model.allow(["kolben *"], ["zylinder *", "rahmen *"])
+model.exempt(["satz *", "kuppel *", "treib *", "kolben *"], ["free_end"])
+model.exempt("fenster *", ["free_end"])
+model.allow("fenster *", ["haus *", "fenster *"])
+
+fn rohr(r, pfad, n = 10) { return geom.sweep(profile.circle(r, n), pfad, false, 40) }
+/// eine Walze entlang z von z0 bis z1 um (0, y)
+fn walze(r, z0, z1, y, n = 40) { return geom.cylinder(r, z1 - z0, n).rotate_x(90).move(0, y, z0) }
+fn spiegel(m) { return geom.merge(m, m.mirror("x")) }
+
+/// ein Rad mit Speichen, Laufkranz, Spurkranz innen; seine Ebene x = 0, der Spurkranz bei -x; kurbel: der Zapfen (Richtung [y, z])
+fn _rad(r, speichen, kurbel) {
+  let kranz = geom.lathe([[r - 0.09, -0.035], [r + 0.025, -0.035], [r + 0.028, -0.02], [r + 0.004, 0.0], [r, 0.02], [r - 0.004, 0.10], [r - 0.09, 0.10], [r - 0.09, -0.035]], 44, 30)
+  let sp = geom.sweep(profile.ellipse(0.045, 0.026, 8), [[0.10, 0.035, 0], [r - 0.07, 0.035, 0]], false, 40)
+  let nabe = geom.lathe([[0, -0.05], [0.13, -0.05], [0.13, 0.12], [0.10, 0.135], [0, 0.135]], 24, 35)
+  let m = geom.merge(kranz, sp.radial(speichen), nabe)
+  return m.rotate_z(-90)
+}
+
+fn _raeder(t) {
+  let innen = zm.spur / 2
+  for k in 0..3 {
+    let z = M.achsen[k]
+    let rot = []
+    let stahl = [geom.cylinder(0.075, 1.9, 16).rotate_z(90).move(0.95, R, z)]
+    // links: die Kurbel nach vorn, rechts: nach unten
+    for s in [1, -1] {
+      let q = _rad(R, 11, nil)
+      rot.push((s > 0 ? q : q.rotate_y(180)).move(s * innen, R, z))
+      let ky = s > 0 ? 0.0 : -M.kurbel
+      let kz = s > 0 ? M.kurbel : 0.0
+      // der Kurbelarm: eine Platte von der Nabe zum Zapfen, gegenüber das Gegengewicht
+      let arm = geom.box(0.05, M.kurbel + 0.20, 0.17).bevel(0.02, 2).move(0, -0.10, 0)
+      let gg = geom.box(0.06, 0.26, 0.44).bevel(0.02, 2).move(0, -R + 0.10, 0)
+      let an = fn(m, x) { return m.rotate_x(s > 0 ? 90 : 180).move(x, R, z) }
+      rot.push(an(arm, s * (innen + 0.145)))
+      rot.push(an(gg, s * (innen + 0.075)))
+      stahl.push(geom.cylinder(0.045, k == 1 ? 0.30 : 0.17, 14).rotate_z(s > 0 ? -90 : 90).move(s * (innen + 0.14), R + ky, z + kz))
+    }
+    t.push(teil(geom.merge(rot).uv(0.6), "lok_rot", "satz ${k + 1} raeder"))
+    t.push(teil(geom.merge(stahl), "lok_stahl", "satz ${k + 1} achse"))
+  }
+}
+
+/// die Stangen einer Seite (s 1 links, -1 rechts)
+fn _stangen(t, s) {
+  let n = s > 0 ? "l" : "r"
+  let ky = s > 0 ? 0.0 : -M.kurbel
+  let kz = s > 0 ? M.kurbel : 0.0
+  let y = R + ky
+  // die Kuppelstange: von der ersten zur letzten Achse, an jedem Zapfen ein Kopf
+  let ku = [geom.box(0.035, 0.09, 3.0).move(s * M.stange_x, y - 0.045, kz)]
+  for z in M.achsen { ku.push(geom.lathe([[0, 0], [0.085, 0], [0.085, 0.06], [0, 0.06]], 20, 30).rotate_z(s > 0 ? -90 : 90).move(s * (M.stange_x - 0.03), y, z + kz)) }
+  t.push(teil(geom.merge(ku).uv(0.5), "lok_stahl", "kuppel ${n} stange"))
+  // die Treibstange: vom Zapfen der mittleren Achse zum Kreuzkopf
+  let a = vec(s * M.treib_x, y, kz)
+  let kreuz_z = kz + math.sqrt(M.treib * M.treib - (R - y) * (R - y))
+  let b = vec(s * M.treib_x, R, kreuz_z)
+  let tr = [geom.sweep(profile.rounded(0.035, 0.085, 0.01, 2), [a, b], false, 30)]
+  for p in [[a, 0.09], [b, 0.065]] { tr.push(geom.cylinder(p[1], 0.055, 20).rotate_z(s > 0 ? -90 : 90).move(p[0].x - s * 0.0275, p[0].y, p[0].z)) }
+  t.push(teil(geom.merge(tr).uv(0.5), "lok_stahl", "treib ${n} stange"))
+  // der Kreuzkopf auf seinen zwei Gleitbahnen, die Kolbenstange in den Zylinder
+  let kk = [geom.box(0.10, 0.17, 0.24).bevel(0.012, 2).move(s * M.zylinder[0], R - 0.085, kreuz_z)]
+  kk.push(geom.cylinder(0.028, 0.75, 12).rotate_x(90).move(s * M.zylinder[0], R, kreuz_z + 0.05))
+  t.push(teil(geom.merge(kk), "lok_stahl", "kolben ${n} kreuzkopf"))
+}
+
+/// Rahmen, Umlauf, Pufferbohlen, Zylinder, Tritte, Bremsen
+fn _rahmen(t) {
+  let rot = []
+  for s in [1, -1] { rot.push(kiste(s * 0.58 - 0.02, 0.42, -3.8, s * 0.58 + 0.02, 1.16, 3.95)) }
+  for z in [-3.2, -0.75, 0.75, 2.4] { rot.push(kiste(-0.59, 0.55, z - 0.02, 0.59, 1.10, z + 0.02)) }
+  // die Pufferbohlen
+  rot.push(kiste(-1.30, 0.80, 3.88, 1.30, 1.30, 3.98).bevel(0.012, 1))
+  rot.push(kiste(-1.30, 0.80, -3.86, 1.30, 1.30, -3.76).bevel(0.012, 1))
+  t.push(teil(geom.merge(rot).uv(0.8), "lok_rot", "rahmen rot"))
+  let sw = []
+  // der Umlauf: das Blech über den Rädern, sein Rand
+  for s in [1, -1] {
+    sw.push(kiste(math.min(s * 0.56, s * 1.36), 1.22, -3.8, math.max(s * 0.56, s * 1.36), 1.26, 3.9))
+    sw.push(kiste(math.min(s * 1.33, s * 1.36), 1.12, -3.8, math.max(s * 1.33, s * 1.36), 1.24, 3.9))
+    // die Tritte: zum Führerhaus zwei, vorn einer
+    for q in [[-3.05, -2.65], [3.46, 3.80]] {
+      for y in [0.42, 0.80] { sw.push(kiste(math.min(s * 1.10, s * 1.40), y, q[0], math.max(s * 1.10, s * 1.40), y + 0.03, q[1]).bevel(0.006, 1)) }
+      for z in [q[0], q[1] - 0.02] { sw.push(kiste(math.min(s * 1.10, s * 1.13), 0.42, z, math.max(s * 1.10, s * 1.13), 1.24, z + 0.02)) }
+      sw.push(kiste(math.min(s * 1.095, s * 1.11), 0.44, q[0] + 0.005, math.max(s * 1.095, s * 1.11), 1.24, q[1] - 0.005))
+    }
+    // die Bremsklötze hinter den Rädern und ihr Gestänge
+    for z in M.achsen {
+      sw.push(kiste(s * 0.76 - 0.04, R - 0.17, z - R - 0.10, s * 0.76 + 0.04, R + 0.17, z - R - 0.035).bevel(0.01, 1))
+      sw.push(kiste(s * 0.76 - 0.015, R + 0.10, z - R - 0.09, s * 0.76 + 0.015, 1.22, z - R - 0.06))
+    }
+  }
+  sw.push(kiste(-0.58, 1.215, 2.0, 0.58, 1.255, 3.9))
+  // der Bahnräumer: zwei Eisen vor den ersten und hinter den letzten Rädern
+  for z in [3.75, -3.72] { for s in [1, -1] { sw.push(kiste(s * 0.72 - 0.03, 0.09, z - 0.015, s * 0.72 + 0.03, 1.23, z + 0.015)) } }
+  t.push(teil(geom.merge(sw).uv(0.8), "lok_schwarz", "rahmen umlauf"))
+  // die Puffer: Hülse, Stößel, Teller; die Schraubenkupplung am Haken
+  let pu = []
+  for e in [[3.96, M.vorn, 1], [-3.84, -M.hinten, -1]] {
+    for s in [1, -1] {
+      let l = math.abs(e[1] - e[0])
+      let p = geom.lathe([[0, 0], [0.13, 0], [0.13, 0.03], [0.095, 0.05], [0.08, 0.20], [0.05, 0.21], [0.05, l - 0.05], [0.19, l - 0.045], [0.19, l - 0.015], [0.12, l], [0, l]], 24, 35).rotate_x(e[2] > 0 ? 90 : -90)
+      pu.push(p.move(s * zm.puffer_x, zm.puffer_hoch, e[0]))
+    }
+    pu.push(kiste(-0.025, zm.puffer_hoch - 0.05, math.min(e[0], e[0] + e[2] * 0.22), 0.025, zm.puffer_hoch + 0.05, math.max(e[0], e[0] + e[2] * 0.22)))
+    let z = e[0] + e[2] * 0.17
+    pu.push(rohr(0.016, [[-0.036, zm.puffer_hoch, z], [-0.05, zm.puffer_hoch - 0.30, z + e[2] * 0.03], [0.05, zm.puffer_hoch - 0.30, z + e[2] * 0.03], [0.036, zm.puffer_hoch, z]], 8))
+    // der Bremsschlauch
+    pu.push(rohr(0.025, [[0.32, 0.92, e[0]], [0.32, 0.92, e[0] + e[2] * 0.10], [0.32, 0.70, e[0] + e[2] * 0.16], [0.30, 0.52, e[0] + e[2] * 0.10]], 10))
+  }
+  t.push(teil(geom.merge(pu).uv(0.4), "eisen", "puffer eisen"))
+  // die Zylinder: außen am Rahmen, verkleidet, vorn und hinten ein Deckel; darüber der Schieberkasten; die Gleitbahnen dahinter
+  let zy = []
+  let gl = []
+  let me = []
+  for s in [1, -1] {
+    let x = s * M.zylinder[0]
+    zy.push(geom.cylinder(0.25, 0.60, 28).rotate_x(90).move(x, R, 2.78))
+    zy.push(kiste(math.min(s * 0.60, x), R - 0.16, 2.84, math.max(s * 0.60, x), R + 0.18, 3.32))
+    zy.push(kiste(x - 0.17, R + 0.18, 2.86, x + 0.17, R + 0.42, 3.30).bevel(0.02, 2))
+    zy.push(kiste(math.min(s * 0.58, x), R + 0.22, 2.92, math.max(s * 0.58, x), R + 0.36, 3.24))
+    for z in [2.76, 3.36] { me.push(geom.lathe([[0, 0], [0.235, 0], [0.235, 0.03], [0.12, 0.05], [0, 0.05]], 28, 35).rotate_x(z > 3 ? 90 : -90).move(x, R, z > 3 ? 3.36 : 2.80)) }
+    // die Gleitbahnen, hinten an einem Träger vom Rahmen
+    for y in [R + 0.088, R - 0.128] { gl.push(kiste(x - 0.045, y, 2.09, x + 0.045, y + 0.04, 2.80)) }
+    gl.push(kiste(math.min(s * 0.58, s * 1.19), R + 0.12, 2.09, math.max(s * 0.58, s * 1.205), R + 0.30, 2.15))
+    gl.push(kiste(math.min(s * 1.17, s * 1.205), R - 0.128, 2.09, math.max(s * 1.17, s * 1.205), R - 0.088, 2.15))
+    gl.push(kiste(math.min(s * 1.184, s * 1.205), R - 0.128, 2.09, math.max(s * 1.184, s * 1.205), R + 0.30, 2.15))
+  }
+  t.push(teil(geom.merge(zy).uv(0.6), "lok_schwarz", "zylinder mantel"))
+  t.push(teil(geom.merge(gl), "lok_stahl", "zylinder gleitbahn"))
+  t.push(teil(geom.merge(me), "messing", "zylinder deckel"))
+}
+
+/// der Kessel mit Rauchkammer, Schornstein, Sandkasten, Dom, Ventil, Pfeife, Handstangen
+fn _kessel(t) {
+  t.push(teil(walze(KR, KH - 0.2, 2.62, KY).uv(1), "lok_gruen", "kessel mantel"))
+  let ba = []
+  for z in [-0.65, 0.35, 1.35, 2.56] { ba.push(geom.lathe([[KR - 0.02, 0], [KR + 0.012, 0], [KR + 0.012, 0.05], [KR - 0.02, 0.05]], 44, 20).rotate_x(90).move(0, KY, z)) }
+  t.push(teil(geom.merge(ba), "messing", "kessel baender"))
+  // die Rauchkammer: etwas weiter als der Kessel, vorn die runde Tür mit Bändern und Handrad, der Sattel auf dem Rahmen
+  let rk = [walze(KR + 0.03, 2.60, KV, KY)]
+  rk.push(geom.lathe([[0, 0], [KR - 0.05, 0], [KR - 0.06, 0.035], [KR * 0.55, 0.085], [0, 0.10]], 40, 40).rotate_x(90).move(0, KY, KV - 0.005))
+  rk.push(kiste(-0.50, 1.24, 2.70, 0.50, KY - 0.35, KV - 0.06))
+  for y in [-0.24, 0.24] { rk.push(kiste(-KR + 0.02, KY + y - 0.03, KV + 0.0, 0.22, KY + y + 0.03, KV + 0.095)) }
+  // der Schornstein: ein leicht geweiteter Schlot mit Fuß und Krone
+  let sy = KY + KR - 0.05
+  let sh = M.schornstein[1] - sy
+  rk.push(geom.lathe([[0, 0], [0.30, 0], [0.24, 0.10], [0.165, 0.20], [0.185, sh - 0.20], [0.205, sh - 0.14], [0.255, sh - 0.12], [0.255, sh - 0.05], [0.215, sh], [0.15, sh], [0.15, sh - 0.25], [0, sh - 0.25]], 32, 35).move(0, sy, M.schornstein[2]))
+  t.push(teil(geom.merge(rk).uv(0.8), "lok_schwarz", "kessel rauchkammer"))
+  let me = [geom.lathe([[0.205, 0], [0.262, 0], [0.262, 0.06], [0.205, 0.06]], 32, 20).move(0, M.schornstein[1] - 0.115, M.schornstein[2])]
+  me.push(geom.torus(0.10, 0.014, 22, 8).rotate_x(90).move(0, KY - 0.014 + 0.0, KV + 0.16))
+  me.push(geom.cylinder(0.02, 0.10, 10).rotate_x(90).move(0, KY, KV + 0.08))
+  for q in [0, 90] { me.push(kiste(-0.10, -0.008, -0.008, 0.10, 0.008, 0.008).rotate_z(q).move(0, KY, KV + 0.16)) }
+  // der Dom in der Mitte: Messinghaube
+  let dy = KY + KR - 0.06
+  me.push(geom.lathe([[0, 0], [0.38, 0], [0.31, 0.10], [0.29, 0.16], [0.29, 0.52], [0.26, 0.63], [0.17, 0.71], [0, 0.74]], 36, 35).move(0, dy, 1.05))
+  // die Sicherheitsventile hinter ihm und die Pfeife
+  for x in [-0.07, 0.07] { me.push(geom.lathe([[0, 0], [0.045, 0], [0.045, 0.05], [0.03, 0.07], [0.03, 0.30], [0.045, 0.32], [0.045, 0.36], [0, 0.36]], 14, 35).move(x, dy + 0.04, 0.15)) }
+  me.push(geom.cylinder(0.16, 0.06, 20).move(0, dy + 0.005, 0.15))
+  me.push(geom.lathe([[0, 0], [0.02, 0], [0.02, 0.16], [0.045, 0.17], [0.045, 0.30], [0.02, 0.33], [0, 0.34]], 14, 35).move(0.30, FD + 0.17, KH + 0.12))
+  t.push(teil(geom.merge(me), "messing", "kessel messing"))
+  // der Sandkasten zwischen Schornstein und Dom
+  let sa = [geom.box(0.52, 0.42, 0.52).bevel(0.08, 4).move(0, dy - 0.02, 2.02)]
+  for s in [1, -1] { sa.push(rohr(0.022, [[s * 0.22, dy + 0.10, 2.02], [s * 0.46, dy + 0.02, 2.02], [s * 0.66, KY + 0.10, 2.02], [s * 0.70, 1.24, 2.02], [s * 0.74, 0.35, 1.5 + R + 0.12]], 8)) }
+  t.push(teil(geom.merge(sa).uv(0.6), "lok_gruen", "kessel sandkasten"))
+  // die Handstangen am Kessel entlang auf Haltern
+  let ha = []
+  for s in [1, -1] {
+    ha.push(rohr(0.014, [[s * 0.56, KY + 0.40, 1.58], [s * 0.56, KY + 0.40, 3.40]], 8))
+    for z in [1.70, 2.45, 3.30] { ha.push(rohr(0.012, [[s * 0.42, KY + 0.36, z], [s * 0.56, KY + 0.40, z]], 6)) }
+  }
+  t.push(teil(geom.merge(ha), "lok_stahl", "kessel handstange"))
+}
+
+/// die Wasserkästen an den Seiten: Blech mit Nieten und einer Zierlinie, oben die Deckel
+fn _kaesten(t) {
+  let k = []
+  let li = []
+  let ni = []
+  for s in [1, -1] {
+    let w = fn(x0, y0, z0, x1, y1, z1) { return s > 0 ? kiste(x0, y0, z0, x1, y1, z1) : kiste(-x1, y0, z0, -x0, y1, z1) }
+    k.push(w(0.62, 1.25, KH - 0.01, 1.34, 2.28, 1.52).bevel(0.025, 2))
+    k.push(w(0.80, 2.27, 0.75, 1.16, 2.33, 1.15).bevel(0.012, 2))
+    for q in [[1.33, 1.36, 0.012]] {
+      let x0 = 1.335
+      let x1 = 1.343
+      let z0 = KH + 0.10
+      let z1 = 1.42
+      li.push(w(x0, q[0], z0, x1, q[0] + 0.014, z1))
+      li.push(w(x0, 2.18, z0, x1, 2.194, z1))
+      li.push(w(x0, q[0], z0, x1, 2.194, z0 + 0.014))
+      li.push(w(x0, q[0], z1 - 0.014, x1, 2.194, z1))
+    }
+    let z = KH + 0.05
+    while z < 1.50 {
+      for y in [1.29, 2.24] { ni.push(geom.sphere(0.011, 6).move(s * 1.341, y - 0.011, z)) }
+      z += 0.115
+    }
+  }
+  t.push(teil(geom.merge(k).uv(1), "lok_gruen", "kasten wasser"))
+  t.push(teil(geom.merge(li), "gold", "kasten linie"))
+  t.push(teil(geom.merge(ni), "lok_gruen", "kasten nieten"))
+  // das Schild mit der Nummer an beiden Seiten
+  let nr = geom.text("KALME", "DejaVu Serif Bold", 0.20, 0.012, {tracking: 80})
+  let b = nr.m.bounds()
+  let z = nr.m.move(-(b.min.x + b.max.x) / 2, 0, 0)
+  let pl = []
+  let sc = []
+  for s in [1, -1] {
+    pl.push(kiste(s > 0 ? 1.335 : -1.352, 1.64, -0.58, s > 0 ? 1.352 : -1.335, 1.92, 0.98).bevel(0.004, 1))
+    sc.push(z.rotate_y(s * 90).move(s * 1.350, 1.71, 0.20))
+  }
+  t.push(teil(geom.merge(pl), "lok_schwarz", "schild grund"))
+  t.push(teil(geom.merge(sc), "messing", "schild name"))
+}
+
+/// das Führerhaus mit Fenstern, Dach und Kohlenkasten
+fn _haus(t) {
+  let wand = []
+  let dunkel = []
+  let glas = []
+  let me = []
+  let W = 1.36
+  // die Vorder- und die Rückwand mit je zwei runden Fenstern
+  for q in [[KH, 1], [FH, -1]] {
+    let z = q[0]
+    let w = kiste(-W + 0.02, 1.25, z - 0.02, W - 0.02, FD + 0.05, z + 0.02)
+    let l = []
+    for x in [-0.86, 0.86] { l.push(geom.cylinder(0.20, 0.2, 28).rotate_x(90).move(x, 2.88, z - 0.1)) }
+    wand.push(geom.difference([w, l[0], l[1]]))
+    for x in [-0.86, 0.86] {
+      me.push(geom.lathe([[0.185, -0.03], [0.235, -0.03], [0.235, 0.03], [0.185, 0.03], [0.185, -0.03]], 28, 20).rotate_x(90).move(x, 2.88, z))
+      glas.push(geom.cylinder(0.19, 0.006, 28).rotate_x(90).move(x, 2.88, z - 0.003))
+    }
+  }
+  // die Seitenwände: unten geschlossen bis zur Brüstung, vorn ein Fenster, hinten der Einstieg
+  for s in [1, -1] {
+    let w = fn(x0, y0, z0, x1, y1, z1) { return s > 0 ? kiste(x0, y0, z0, x1, y1, z1) : kiste(-x1, y0, z0, -x0, y1, z1) }
+    let platte = w(W - 0.04, 1.25, FH - 0.02, W, FD + 0.03, KH + 0.02)
+    let fenster = w(W - 0.2, 2.38, -2.02, W + 0.2, 3.12, KH - 0.18)
+    let tuer = w(W - 0.2, 1.32, FH + 0.16, W + 0.2, 3.12, -2.18)
+    wand.push(geom.difference([platte, fenster, tuer]))
+    // der Rahmen um das Fenster, die Brüstung aus Holz, die Griffstangen
+    dunkel.push(w(W - 0.05, 2.35, -2.06, W + 0.03, 2.40, KH - 0.14).bevel(0.008, 1))
+    for z in [FH + 0.12, -2.14] { me.push(rohr(0.014, [[s * (W - 0.01), 1.62, z], [s * (W + 0.05), 1.62, z], [s * (W + 0.05), 2.9, z], [s * (W - 0.01), 2.9, z]], 8)) }
+    // die niedrige Tür im Einstieg
+    wand.push(w(W - 0.035, 1.32, FH + 0.15, W - 0.015, 2.05, -2.17))
+  }
+  t.push(teil(geom.merge(wand).uv(1), "lok_gruen", "haus wand"))
+  t.push(teil(geom.merge(dunkel).uv(0.5), "eiche", "haus brett"))
+  t.push(teil(geom.merge(me), "messing", "haus messing"))
+  t.push(teil(geom.merge(glas), "glas", "fenster rund"))
+  // der Boden, die Kesselrückwand mit Feuertür, Handrad, zwei Manometern
+  let bo = [kiste(-W + 0.03, 1.24, FH, W - 0.03, 1.32, KH)]
+  t.push(teil(geom.merge(bo).uv(1), "eiche", "haus boden"))
+  let ruck = [walze(KR + 0.02, KH - 0.22, KH - 0.02, KY)]
+  ruck.push(kiste(-0.26, 1.62, KH - 0.26, 0.26, 2.0, KH - 0.20).bevel(0.02, 2))
+  ruck.push(kiste(-0.55, 1.31, KH - 0.21, 0.55, KY, KH - 0.03))
+  t.push(teil(geom.merge(ruck).uv(0.6), "lok_schwarz", "haus stehkessel"))
+  let ma = []
+  for x in [-0.22, 0.22] { ma.push(geom.lathe([[0, 0], [0.08, 0], [0.08, 0.05], [0, 0.05]], 20, 30).rotate_x(-90).move(x, 2.50, KH - 0.20)) }
+  ma.push(rohr(0.014, [[-0.34, 2.30, KH - 0.30], [0.34, 2.30, KH - 0.30]], 8))
+  ma.push(geom.cylinder(0.02, 0.12, 8).rotate_x(90).move(0, 2.30, KH - 0.31))
+  t.push(teil(geom.merge(ma), "messing", "haus armaturen"))
+  // das Dach: gewölbt, mit einem Lüfter
+  let sp = []
+  for z in [KH + 0.22, FH - 0.22] {
+    let p = []
+    for k in 0..13 {
+      let u = -1.0 + 2.0 * k / 12
+      p.push([(W + 0.10) * u, FD + 0.02 + 0.20 * (1.0 - u * u), z])
+    }
+    sp.push(p)
+  }
+  let dach = [cage.loft(sp, false).solidify(0.035, 8).mesh(0)]
+  dach.push(kiste(-0.30, FD + 0.17, -2.45, 0.30, FD + 0.29, -1.75).bevel(0.02, 2))
+  t.push(teil(geom.merge(dach).uv(1), "lok_schwarz", "haus dach"))
+  // der Kohlenkasten hinter dem Führerhaus und die Kohle darin
+  let kk = [kiste(-W + 0.02, 1.25, -3.80, W - 0.02, 2.30, -3.76), kiste(-W, 1.25, -3.80, -W + 0.04, 2.30, FH), kiste(W - 0.04, 1.25, -3.80, W, 2.30, FH)]
+  kk.push(kiste(-W + 0.02, 1.25, -3.79, W - 0.02, 1.95, FH))
+  kk.push(kiste(-W - 0.012, 2.27, -3.815, W + 0.012, 2.31, -3.745).bevel(0.01, 1))
+  for s in [1, -1] { kk.push(kiste(math.min(s * (W - 0.055), s * (W + 0.012)), 2.27, -3.80, math.max(s * (W - 0.055), s * (W + 0.012)), 2.31, FH).bevel(0.01, 1)) }
+  t.push(teil(geom.merge(kk).uv(1), "lok_gruen", "kasten kohle"))
+  let br = []
+  let n = 0
+  while n < 150 {
+    let x = -1.24 + 2.48 * ((n * 37) % 150) / 150.0
+    let z = -3.70 + 0.68 * ((n * 53) % 149) / 149.0
+    let h = 2.10 + 0.24 * (1.0 - math.pow(x / 1.3, 2)) - 0.16 * math.abs(z + 3.38) / 0.36
+    let g = 0.09 + 0.05 * ((n * 29) % 7) / 7.0
+    br.push(geom.box(g, g * 0.8, g * 1.1).bevel(g * 0.2, 1).rotate_y(n * 47).rotate_x((n * 31) % 50 - 25).move(x, h - 0.12, z))
+    n += 1
+  }
+  br.push(kiste(-1.31, 1.90, -3.75, 1.31, 2.04, FH - 0.03))
+  t.push(teil(geom.merge(br).uv(0.4), "kohle", "kohle"))
+}
+
+/// die drei Laternen vorn, eine hinten
+fn _lampen(t) {
+  let g = []
+  let gl = []
+  for q in [[-0.98, 1.30, 3.72, 1], [0.98, 1.30, 3.72, 1], [0.0, 3.0, 3.38, 1], [0.0, 2.31, -3.78, -1]] {
+    let k = geom.lathe([[0, 0], [0.10, 0], [0.12, 0.03], [0.12, 0.17], [0.09, 0.20], [0.05, 0.26], [0.05, 0.30], [0, 0.30]], 20, 35)
+    g.push(k.move(q[0], q[1] - 0.045 + 0.0, q[2]))
+    g.push(geom.lathe([[0.055, 0], [0.09, 0], [0.09, 0.05], [0.055, 0.05], [0.055, 0]], 20, 30).rotate_x(q[3] * 90).move(q[0], q[1] + 0.055, q[2] + q[3] * 0.09))
+    gl.push(geom.lathe([[0, 0.0], [0.065, 0.0], [0.05, 0.02], [0, 0.03]], 18, 40).rotate_x(q[3] * 90).move(q[0], q[1] + 0.055, q[2] + q[3] * 0.115))
+  }
+  // (die Laterne vor dem Schornstein steht auf einer Konsole der Rauchkammer)
+  g.push(kiste(-0.05, KY + KR - 0.10, 3.33, 0.05, 2.97, 3.43))
+  t.push(teil(geom.merge(g).uv(0.3), "lok_schwarz", "lampe gehaeuse"))
+  t.push(teil(geom.merge(gl), "gluehstrumpf", "lampe glas"))
+}
+
+fn bauen() {
+  let t = []
+  _raeder(t)
+  _stangen(t, 1)
+  _stangen(t, -1)
+  _rahmen(t)
+  _kessel(t)
+  _kaesten(t)
+  _haus(t)
+  _lampen(t)
+  return t
+}

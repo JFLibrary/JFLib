@@ -1,0 +1,53 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (Munster) pallets out of the C-5 in the air (`cmd 28 3`: it flies with a stack, two aluminium pallets and a car in it): what the pilot reads, the
+# stack leaves first and lands, all of the rest with the key held; then the forklift (`cmd 28 4`: its tines under the pallet that came down last) lifts it
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 28 3
+wait 600
+expect text:"Als Nächstes: Palette mit Kisten +2" exists
+expect text:"1238 kg" exists
+key v
+wait 14500
+expect text:"waagerecht" exists
+shot build/lasten_rampe.png
+down 640,360
+wait 60
+up 640,360
+wait 5000
+expect text:"Als Nächstes: Luftpalette mit Kisten" exists
+shot build/lasten_ausgeklinkt.png
+key m
+wait 1200
+shot build/lasten_karte.png
+key m
+wait 38500
+expect text:"Die Last ist gelandet." exists
+cmd 28 4
+wait 900
+shot build/lasten_stapler.png
+expect text:"B: anheben" exists
+key b
+wait 300
+keydown w
+wait 1500
+keyup w
+wait 300
+expect text:"Auf der Gabel: 1238 kg  ·  1 S: absetzen  ·  B: fahren" exists
+shot build/lasten_hebt.png
+# ---- once more, all of them
+cmd 28 3
+wait 600
+key v
+wait 14500
+expect text:"waagerecht" exists
+down 640,360
+wait 6500
+up 640,360
+wait 300
+expect text:"Laderaum leer" exists
+shot build/lasten_alle.png
+expect_nowarn

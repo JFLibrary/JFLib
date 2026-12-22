@@ -1,0 +1,392 @@
+// (Munster) Die Kaserne: was in ihren Hallen und an ihren Wänden steht, für mehrere Modelle.  Jedes Stück mit seinem Fuß auf y = 0 an der Stelle
+// (x, z), seine Vorderseite nach +z, um grad Grad nach links gedreht.
+//
+//   werkbank, schrank, regal, motorbock, werkzeugwagen, kompressor, hebesaeule, reifenstapel, faesser, schweisswagen, leiter, kisten, schrott
+//   ihre Grundflächen (Breite x Tiefe): werkbank 2,4 x 0,8; schrank 1,0 x 0,5; regal 2,6 x 0,75; motorbock 2,2 x 1,5; werkzeugwagen 0,8 x 0,5;
+//   kompressor 1,4 x 0,5; hebesaeule 1,0 x 1,1; reifenstapel 1,1 x 1,1; faesser 1,9 x 0,9; schweisswagen 0,7 x 0,9; leiter 0,7 x 1,3;
+//   kisten 1,3 x 1,3; schrott 1,5 x 1,0
+//   regeln()                             was davon ineinander sitzen darf; darunter Mauern und Dächer (hausregeln)
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let kasten = w.kasten
+let dazu = b.dazu
+
+fn ort(x, z, grad = 0) { return fn(m) { return (grad == 0 ? m : m.rotate_y(grad)).move(x, 0, z) } }
+
+fn werkbank(s, x, z, grad = 0) {
+  let u = ort(x, z, grad)
+  dazu(s, "bank platte", "holz", u(kasten(-1.2, 0.86, -0.38, 1.2, 0.92, 0.38)))
+  dazu(s, "bank gestell", "stahl", u(geom.merge(kasten(-1.15, 0.0, -0.33, -1.09, 0.86, 0.33), kasten(1.09, 0.0, -0.33, 1.15, 0.86, 0.33), kasten(-1.09, 0.22, -0.28, 1.09, 0.26, 0.28))))
+  for k in 0..3 { dazu(s, "bank schub", "stahl_dunkel", u(kasten(0.45, 0.28 + 0.19 * k, -0.28, 1.09, 0.45 + 0.19 * k, 0.31))) }
+  dazu(s, "bank zeug", "stahl_dunkel", u(geom.merge(kasten(-0.9, 0.92, 0.06, -0.72, 1.0, 0.32), kasten(-0.93, 1.0, 0.12, -0.69, 1.11, 0.20), kasten(-0.93, 1.0, 0.23, -0.69, 1.11, 0.31), geom.cylinder(0.018, 0.3, 8).rotate_x(90).move(-0.81, 1.04, 0.12))))
+  dazu(s, "bank kanister", "stahl_rot", u(kasten(0.6, 0.92, -0.23, 0.92, 1.24, -0.06, 0.02)))
+  dazu(s, "bank schale", "stahl_blau", u(kasten(-0.3, 0.92, -0.2, 0.25, 0.99, 0.12)))
+  dazu(s, "bank rueckwand", "stahl_weiss", u(kasten(-1.15, 0.92, -0.38, 1.15, 1.98, -0.35)))
+  let wz = []
+  for k in 0..7 { wz.push(kasten(-0.95 + 0.28 * k, 1.32 + 0.04 * (k % 3), -0.35, -0.91 + 0.28 * k + 0.012 * (k % 2), 1.84 - 0.05 * (k % 2), -0.335)) }
+  dazu(s, "bank werkzeug", "stahl_dunkel", u(geom.merge(wz)))
+}
+
+fn schrank(s, x, z, grad = 0, farbe = "stahl") {
+  let u = ort(x, z, grad)
+  dazu(s, "schrank ${farbe}", farbe, u(geom.merge(kasten(-0.5, 0.10, -0.24, 0.5, 1.95, 0.24, 0.012), kasten(-0.46, 0.0, -0.20, 0.46, 0.10, 0.18))))
+  dazu(s, "schrank griff", "stahl_dunkel", u(geom.merge(kasten(-0.06, 0.95, 0.24, -0.035, 1.13, 0.265), kasten(0.035, 0.95, 0.24, 0.06, 1.13, 0.265), kasten(-0.006, 0.14, 0.24, 0.006, 1.91, 0.243))))
+}
+
+/// ein Regal mit vier Böden, darauf Kisten, Rollen, Dosen
+fn regal(s, x, z, grad = 0) {
+  let u = ort(x, z, grad)
+  let g = []
+  for a in [-1, 1] {
+    for c in [-1, 1] { g.push(kasten(a * 1.27 - 0.03, 0.0, c * 0.33 - 0.03, a * 1.27 + 0.03, 2.4, c * 0.33 + 0.03)) }
+    g.push(kasten(a * 1.27 - 0.015, 2.30, -0.30, a * 1.27 + 0.015, 2.35, 0.30))
+  }
+  for k in 0..4 { g.push(kasten(-1.24, 0.12 + 0.62 * k, -0.33, 1.24, 0.17 + 0.62 * k, 0.33)) }
+  dazu(s, "regal", "stahl_gelb", u(geom.merge(g)))
+  let kisten = [[-0.95, 0, 0.5, 0.36, 0.5, "karton"], [-0.35, 0, 0.55, 0.30, 0.52, "holz"], [0.45, 0, 0.75, 0.42, 0.5, "stahl_blau"], [-0.8, 1, 0.75, 0.32, 0.48, "stahl_rot"], [0.05, 1, 0.5, 0.40, 0.45, "karton"],
+    [0.75, 1, 0.55, 0.28, 0.5, "karton"], [-0.95, 2, 0.4, 0.25, 0.4, "stahl_dunkel"], [-0.4, 2, 0.5, 0.38, 0.5, "karton"], [0.35, 2, 0.6, 0.24, 0.42, "holz"], [0.95, 2, 0.4, 0.36, 0.45, "stahl_blau"], [-0.6, 3, 1.0, 0.30, 0.5, "karton"], [0.6, 3, 0.8, 0.22, 0.5, "holz"]]
+  for q in kisten { dazu(s, "regal ware ${q[5]}", q[5], u(kasten(q[0] - q[2] / 2, 0.17 + 0.62 * q[1], -q[4] / 2, q[0] + q[2] / 2, 0.17 + 0.62 * q[1] + q[3], q[4] / 2, 0.01))) }
+}
+
+/// ein Triebwerk auf seinem Bock: ein Zwölfzylinder in V-Form mit Getriebe, der Bock auf Rollen
+fn motorbock(s, x, z, grad = 0) {
+  let u = ort(x, z, grad)
+  let g = []
+  for a in [-1, 1] {
+    g.push(kasten(-1.10, 0.175, a * 0.48 - 0.05, 1.10, 0.30, a * 0.48 + 0.05))
+    for c in [-0.7, 0.35] { g.push(kasten(c - 0.045, 0.30, a * 0.48 - 0.045, c + 0.045, 0.62, a * 0.48 + 0.045)) }
+  }
+  for c in [-1.0, -0.7, 0.35, 1.0] { g.push(kasten(c - 0.05, 0.19, -0.43, c + 0.05, 0.29, 0.43)) }
+  dazu(s, "bock", "stahl_gelb", u(geom.merge(g)))
+  for a in [-1, 1] {
+    for c in [-0.95, 0.95] { dazu(s, "bock rad", "gummi", u(geom.cylinder(0.092, 0.06, 16).rotate_x(90).move(c, 0.09, a * 0.48 - 0.03))) }
+  }
+  // Kurbelgehäuse, Ölwanne, zwei Reihen Zylinder, das Getriebe, Lader, Leitungen
+  dazu(s, "motor block", "motor", u(geom.merge(kasten(-0.85, 0.52, -0.34, 0.45, 0.98, 0.34, 0.03), kasten(-0.75, 0.38, -0.24, 0.35, 0.52, 0.24, 0.03), kasten(0.45, 0.42, -0.42, 1.05, 1.05, 0.42, 0.05))))
+  for a in [-1, 1] {
+    let v = []
+    for i in 0..6 { v.push(kasten(-0.80 + 0.205 * i, 0.0, -0.15, -0.63 + 0.205 * i, 0.40, 0.15, 0.015)) }
+    dazu(s, "motor zylinder", "stahl_dunkel", u(geom.merge(v).rotate_x(a * 42).move(0, 0.88, a * 0.12)))
+    dazu(s, "motor deckel", "stahl_rot", u(kasten(-0.82, 0.40, -0.13, 0.43, 0.48, 0.13, 0.02).rotate_x(a * 42).move(0, 0.88, a * 0.12)))
+    dazu(s, "motor rohr", "zink", u(geom.sweep(profile.circle(0.055, 10), [[-0.75, 1.02, a * 0.60], [0.10, 1.02, a * 0.60], [0.34, 1.08, a * 0.56], [0.52, 1.20, a * 0.34]], false, 60)))
+  }
+  dazu(s, "motor lader", "zink", u(geom.merge(geom.cylinder(0.17, 0.16, 18).rotate_z(90).move(0.70, 1.21, 0.24), geom.cylinder(0.17, 0.16, 18).rotate_z(90).move(0.70, 1.21, -0.24))))
+  dazu(s, "motor luft", "stahl_dunkel", u(kasten(-0.60, 1.00, -0.13, 0.42, 1.18, 0.13, 0.03)))
+  dazu(s, "motor scheibe", "stahl_dunkel", u(geom.merge(geom.cylinder(0.20, 0.06, 20).rotate_z(90).move(-0.85, 0.72, 0), geom.cylinder(0.09, 0.05, 14).rotate_z(90).move(-0.85, 0.99, 0.15))))
+}
+
+fn _rolle(u, x, z, r = 0.055) { return u(geom.cylinder(r, 0.035, 12).rotate_z(90).move(x + 0.0175, r, z)) }
+
+fn werkzeugwagen(s, x, z, farbe, grad = 0) {
+  let u = ort(x, z, grad)
+  dazu(s, "wagen ${farbe}", farbe, u(kasten(-0.38, 0.14, -0.23, 0.38, 0.92, 0.23, 0.015)))
+  let g = []
+  for k in 0..5 { g.push(kasten(-0.34, 0.20 + 0.14 * k, 0.23, 0.34, 0.315 + 0.14 * k, 0.236)) }
+  g.push(kasten(0.38, 0.80, -0.20, 0.44, 0.83, 0.20))
+  g.push(kasten(-0.36, 0.92, -0.21, 0.36, 0.93, 0.21))
+  dazu(s, "wagen blende", "stahl_dunkel", u(geom.merge(g)))
+  dazu(s, "wagen werkzeug", "zink", u(geom.merge(kasten(-0.26, 0.93, -0.12, 0.04, 0.955, -0.08), kasten(-0.20, 0.93, 0.02, 0.10, 0.950, 0.05), geom.cylinder(0.035, 0.12, 10).move(0.24, 0.93, 0.06))))
+  for a in [-1, 1] {
+    for c in [-1, 1] {
+      dazu(s, "wagen rad", "gummi", _rolle(u, a * 0.31, c * 0.17))
+      dazu(s, "wagen gabel", "stahl_dunkel", u(kasten(a * 0.31 - 0.03, 0.09, c * 0.17 - 0.025, a * 0.31 + 0.03, 0.145, c * 0.17 + 0.025)))
+    }
+  }
+}
+
+fn kompressor(s, x, z, grad = 0) {
+  let u = ort(x, z, grad)
+  dazu(s, "kompressor", "stahl_blau", u(geom.merge(geom.cylinder(0.23, 1.3, 16).rotate_z(90).move(0.65, 0.42, 0), kasten(-0.30, 0.60, -0.20, 0.20, 1.0, 0.20))))
+  dazu(s, "kompressor fuss", "stahl_dunkel", u(geom.merge(kasten(-0.5, 0.0, -0.16, -0.4, 0.22, 0.16), kasten(0.4, 0.0, -0.16, 0.5, 0.22, 0.16), geom.cylinder(0.14, 0.06, 14).rotate_x(90).move(-0.05, 0.82, 0.19))))
+}
+
+/// eine Säule einer fahrbaren Hebebühne: der Fuß mit Rollen, die Gabel ruht unten
+fn hebesaeule(s, x, z, zu = 1) {
+  let u = ort(x, z, zu > 0 ? 0 : 180)
+  dazu(s, "hebebuehne", "stahl_blau", u(geom.merge(kasten(-0.14, 0.08, -0.38, 0.14, 2.55, -0.12, 0.01), kasten(-0.46, 0.06, -0.46, -0.34, 0.18, 0.50), kasten(0.34, 0.06, -0.46, 0.46, 0.18, 0.50), kasten(-0.34, 0.06, -0.46, 0.34, 0.20, -0.38), kasten(-0.18, 0.95, -0.50, 0.18, 1.45, -0.38, 0.01))))
+  dazu(s, "hebebuehne gabel", "stahl_gelb", u(geom.merge(kasten(-0.30, 0.22, -0.12, 0.30, 0.80, -0.06), kasten(-0.28, 0.22, -0.06, -0.18, 0.27, 0.42), kasten(0.18, 0.22, -0.06, 0.28, 0.27, 0.42))))
+  dazu(s, "hebebuehne tafel", "farbe_schwarz", u(kasten(-0.12, 1.15, -0.508, 0.12, 1.38, -0.50)))
+  for a in [-1, 1] { dazu(s, "hebebuehne rad", "gummi", u(geom.merge(geom.cylinder(0.085, 0.05, 14).rotate_z(90).move(a * 0.40 + 0.025, 0.085, 0.42), geom.cylinder(0.085, 0.05, 14).rotate_z(90).move(a * 0.40 + 0.025, 0.085, -0.40)))) }
+}
+
+fn _reifen(r, h) {
+  return geom.lathe([[r * 0.52, -h * 0.46], [r * 0.84, -h * 0.5], [r * 0.97, -h * 0.38], [r, -h * 0.1], [r, h * 0.1], [r * 0.97, h * 0.38], [r * 0.84, h * 0.5], [r * 0.52, h * 0.46], [r * 0.52, -h * 0.46]], 24)
+}
+
+fn reifenstapel(s, x, z, n = 4) {
+  for k in 0..n {
+    dazu(s, "reifen", "gummi", _reifen(0.54, 0.34).move(x + 0.02 * ((k * 7) % 3 - 1), 0.17 + 0.341 * k, z + 0.02 * ((k * 5) % 3 - 1)))
+  }
+}
+
+fn _fass() { return geom.lathe([[0, 0], [0.285, 0], [0.295, 0.02], [0.285, 0.05], [0.285, 0.29], [0.298, 0.30], [0.285, 0.32], [0.285, 0.57], [0.298, 0.58], [0.285, 0.60], [0.285, 0.85], [0.295, 0.88], [0.27, 0.88], [0.27, 0.865], [0, 0.865]], 16) }
+
+/// drei Ölfässer auf ihrer Wanne, auf einem die Pumpe
+fn faesser(s, x, z, grad = 0) {
+  let u = ort(x, z, grad)
+  dazu(s, "fass wanne", "stahl_gelb", u(kasten(-0.95, 0.0, -0.42, 0.95, 0.14, 0.42)))
+  for k in 0..3 { dazu(s, k == 1 ? "fass rot" : "fass", k == 1 ? "stahl_rot" : "stahl_dunkel", u(_fass().move(-0.62 + 0.62 * k, 0.14, 0))) }
+  dazu(s, "fass pumpe", "zink", u(geom.merge(geom.cylinder(0.03, 0.42, 10).move(0.62, 1.005, 0), kasten(0.46, 1.40, -0.03, 0.74, 1.45, 0.03), kasten(0.46, 1.18, -0.018, 0.496, 1.40, 0.018))))
+}
+
+fn schweisswagen(s, x, z, grad = 0) {
+  let u = ort(x, z, grad)
+  dazu(s, "schweisswagen", "stahl_dunkel", u(geom.merge(kasten(-0.31, 0.12, -0.24, 0.31, 0.16, 0.24), kasten(-0.28, 0.16, -0.24, -0.24, 1.25, -0.20), kasten(0.24, 0.16, -0.24, 0.28, 1.25, -0.20), kasten(-0.28, 1.21, -0.24, 0.28, 1.25, -0.20), kasten(-0.28, 0.75, -0.24, 0.28, 0.79, -0.20))))
+  let fl = fn(r, h) { return geom.lathe([[0, 0], [r, 0], [r, h - 0.12], [r * 0.75, h - 0.03], [0.05, h], [0.05, h + 0.05], [0, h + 0.05]], 16) }
+  dazu(s, "gasflasche blau", "stahl_blau", u(fl(0.115, 1.35).move(-0.14, 0.16, -0.05)))
+  dazu(s, "gasflasche rot", "stahl_rot", u(fl(0.125, 1.15).move(0.14, 0.16, -0.05)))
+  dazu(s, "gasflasche kopf", "zink", u(geom.merge(kasten(-0.17, 1.55, -0.08, -0.11, 1.66, -0.02), kasten(0.11, 1.35, -0.08, 0.17, 1.46, -0.02))))
+  for a in [-1, 1] { dazu(s, "schweisswagen rad", "gummi", u(geom.cylinder(0.13, 0.05, 14).rotate_z(90).move(a * 0.335 + 0.025, 0.13, -0.18))) }
+  dazu(s, "schweisswagen schlauch", "schlauch", u(geom.torus(0.15, 0.022, 20, 8).rotate_x(90).move(0, 0.76, -0.162)))
+}
+
+/// eine Stehleiter mit Podest auf Rollen
+fn leiter(s, x, z, grad = 0) {
+  let u = ort(x, z, grad)
+  let g = []
+  for a in [-1, 1] {
+    g.push(geom.sweep(profile.rect(0.04, 0.05), [[a * 0.30, 0.02, 0.60], [a * 0.30, 2.02, -0.10], [a * 0.30, 2.02, -0.55]]))
+    g.push(kasten(a * 0.30 - 0.02, 0.02, -0.60, a * 0.30 + 0.02, 2.00, -0.55))
+    g.push(kasten(a * 0.30 - 0.02, 0.45, -0.55, a * 0.30 + 0.02, 0.49, 0.44))
+    g.push(geom.sweep(profile.circle(0.018, 8), [[a * 0.30, 2.0, -0.08], [a * 0.30, 2.95, -0.08], [a * 0.30, 2.95, -0.57], [a * 0.30, 2.0, -0.57]]))
+  }
+  for k in 0..7 {
+    let t = (k + 0.6) / 7.6
+    g.push(kasten(-0.29, 0.02 + 2.0 * t - 0.015, 0.60 - 0.70 * t - 0.09, 0.29, 0.02 + 2.0 * t + 0.015, 0.60 - 0.70 * t + 0.09))
+  }
+  g.push(kasten(-0.30, 1.98, -0.57, 0.30, 2.03, -0.06))
+  dazu(s, "leiter", "zink", u(geom.merge(g)))
+}
+
+/// Kisten und Kartons auf einer Palette
+fn kisten(s, x, z, grad = 0) {
+  let u = ort(x, z, grad)
+  let p = []
+  for a in [-0.55, 0.0, 0.55] { p.push(kasten(a - 0.05, 0.0, -0.4, a + 0.05, 0.10, 0.4)) }
+  for k in 0..5 { p.push(kasten(-0.6, 0.10, -0.40 + 0.175 * k, 0.6, 0.125, -0.30 + 0.175 * k)) }
+  dazu(s, "palette", "holz", u(geom.merge(p)))
+  dazu(s, "palette ware karton", "karton", u(geom.merge(kasten(-0.55, 0.125, -0.36, 0.0, 0.60, 0.10, 0.01), kasten(-0.5, 0.60, -0.32, -0.05, 0.92, 0.05, 0.01))))
+  dazu(s, "palette ware oliv", "scheibe_oliv", u(geom.merge(kasten(0.06, 0.125, -0.34, 0.56, 0.45, 0.34, 0.012), kasten(-0.5, 0.125, 0.14, 0.0, 0.42, 0.38, 0.012))))
+}
+
+/// alte Teile in einer Gitterbox: Laufrollen, Rohre, Bleche
+fn schrott(s, x, z, grad = 0) {
+  let u = ort(x, z, grad)
+  let g = []
+  for a in [-1, 1] {
+    for c in [-1, 1] { g.push(kasten(a * 0.70 - 0.03, 0.0, c * 0.45 - 0.03, a * 0.70 + 0.03, 0.95, c * 0.45 + 0.03)) }
+    for y in [0.12, 0.52, 0.91] {
+      g.push(kasten(a * 0.70 - 0.012, y, -0.42, a * 0.70 + 0.012, y + 0.03, 0.42))
+      g.push(kasten(-0.67, y, a * 0.45 - 0.012, 0.67, y + 0.03, a * 0.45 + 0.012))
+    }
+    for k in 0..5 { g.push(kasten(-0.55 + 0.27 * k - 0.006, 0.15, a * 0.45 - 0.006, -0.55 + 0.27 * k + 0.006, 0.91, a * 0.45 + 0.006)) }
+  }
+  g.push(kasten(-0.67, 0.12, -0.42, 0.67, 0.15, 0.42))
+  dazu(s, "gitterbox", "stahl", u(geom.merge(g)))
+  let r = geom.lathe([[0.06, -0.10], [0.30, -0.10], [0.33, -0.08], [0.33, 0.08], [0.30, 0.10], [0.06, 0.10], [0.06, -0.10]], 20)
+  dazu(s, "schrott rollen", "rost", u(geom.merge(r.move(-0.30, 0.25, 0.0), r.move(-0.28, 0.452, 0.02), r.rotate_x(78).move(0.30, 0.48, -0.18))))
+  dazu(s, "schrott rohre", "rost", u(geom.merge(geom.cylinder(0.04, 1.2, 10).rotate_z(82).move(0.62, 0.70, 0.22), geom.cylinder(0.03, 1.1, 10).rotate_z(75).move(0.52, 0.72, 0.31))))
+}
+
+fn regeln() {
+  model.allow("bank *", "bank *", 0.06)
+  model.allow("schrank*", "schrank*", 0.02)
+  model.allow("regal*", "regal*", 0.06)
+  model.allow("bock*", ["bock*", "motor*"], 0.12)
+  model.allow("motor*", "motor*")
+  model.allow("wagen*", "wagen*", 0.06)
+  model.allow("kompressor*", "kompressor*", 0.25)
+  model.allow("hebebuehne*", "hebebuehne*", 0.2)
+  model.exempt(["hebebuehne", "bock"], ["free_end"])
+  model.allow("reifen", "reifen", 0.02)
+  model.allow("fass*", "fass*", 0.04)
+  model.allow("schweisswagen*", ["schweisswagen*", "gasflasche*"], 0.13)
+  model.allow("gasflasche*", "gasflasche*", 0.06)
+  model.allow("leiter", "leiter", 0.08)
+  model.allow("palette*", "palette*", 0.02)
+  model.allow("gitterbox", ["gitterbox", "schrott*"], 0.06)
+  model.allow("schrott*", "schrott*", 0.12)
+  model.allow("loescher*", "loescher*", 0.1)
+  model.exempt(["leiter", "schrott*", "motor*", "fass pumpe", "bank zeug", "gitterbox", "regal", "loescher*"], ["free_end", "floats"])
+}
+
+// ---- Mauern und Dächer
+//   mauer(s, um, l, y0, h, tueren, oeff, mat, name, giebel)   eine Wand, 30 cm dick, von y0 bis h (in der Mitte bis giebel): x von -l/2 bis l/2,
+//                                 außen z = 0, durch um an ihren Ort; tueren: {x, y: Schwelle, b, h, fl, glas, art: "tuer" | "tor"}, ihre Öffnung
+//                                 reicht bis y0; oeff wie bau.jfs fassade
+//   haus(s, l, t, y0, h, tueren, oeff, mat, name, giebel)     vier davon um den Ursprung, je Seite eine Liste: {vorn, hinten, links, rechts}
+//   band(s, l, t, y0, y1, vor, mat, name, luecken)            ein Streifen rings um die Mauern, so weit vor ihnen; vorn frei bei luecken [[x0, x1]]
+//   satteldach(s, l, t, tr, neig, ue, ug, mat)                First entlang x; tr: so hoch steht das Dach über der Außenkante der langen Mauern
+//   walmdach(s, l, t, tr, neig, ue, mat)
+//   flachdach(s, x0, z0, x1, z1, y, ue)                       eine Platte mit Pappe und Blech ringsum
+//   sturz(s, um, oeff, mat)                                   Streifen über Fenstern
+//   stufen(s, x, z, b, y, n)                                  n Stufen vor einer Tür, die oberste (1,2 m tief) auf y; nach +z hinab bis 0
+//   schrift(s, um, x, y, t, hoch)                             eine weiße Tafel mit einem Wort
+
+fn _loch(o) { return [[o.x - o.b / 2, o.y], [o.x + o.b / 2, o.y], [o.x + o.b / 2, o.y + o.h], [o.x - o.b / 2, o.y + o.h]] }
+
+fn mauer(s, um, l, y0, h, tueren, oeff, mat, name = "wand", giebel = nil) {
+  let u = [[-l / 2, y0]]
+  for t in tueren {
+    u.push([t.x - t.b / 2, y0])
+    u.push([t.x - t.b / 2, t.y + t.h])
+    u.push([t.x + t.b / 2, t.y + t.h])
+    u.push([t.x + t.b / 2, y0])
+  }
+  u.push([l / 2, y0])
+  u.push([l / 2, h])
+  if giebel != nil { u.push([0, giebel]) }
+  u.push([-l / 2, h])
+  let c = [u]
+  for o in oeff { c.push(_loch(o)) }
+  dazu(s, name, mat, um(geom.region(c, 0.30).move(0, 0, -0.30)))
+  for o in oeff { b.fenster(s, um, o.get("name", "fenster"), o, 0.30) }
+  for t in tueren {
+    if t.get("art", "tuer") == "tuer" {
+      b.tuer(s, um, t.get("name", "eingang"), {x: t.x, y: t.y + 0.01, b: t.b, h: t.h - 0.01, fl: t.get("fl", t.b > 1.5 ? 2 : 1), glas: t.get("glas", false)}, 0.30)
+    } else if t.art == "tor" {
+      dazu(s, "tor", t.get("mat", "blech_tor"), um(kasten(t.x - t.b / 2, t.y + 0.01, -0.20, t.x + t.b / 2, t.y + t.h, -0.14)))
+      dazu(s, "torrahmen", "stahl_dunkel", um(geom.region([[[t.x - t.b / 2, t.y + 0.01], [t.x + t.b / 2, t.y + 0.01], [t.x + t.b / 2, t.y + t.h], [t.x - t.b / 2, t.y + t.h]],
+        [[t.x - t.b / 2 + 0.09, t.y + 0.01], [t.x + t.b / 2 - 0.09, t.y + 0.01], [t.x + t.b / 2 - 0.09, t.y + t.h - 0.09], [t.x - t.b / 2 + 0.09, t.y + t.h - 0.09]]], 0.10).move(0, 0, -0.14)))
+      dazu(s, "tor griff", "zink", um(kasten(t.x - 0.14, t.y + 0.98, -0.14, t.x + 0.14, t.y + 1.03, -0.09)))
+    }
+  }
+}
+
+fn haus(s, l, t, y0, h, tueren, oeff, mat, name = "wand", giebel = nil) {
+  mauer(s, b.vorn(t / 2), l, y0, h, tueren.get("vorn", []), oeff.get("vorn", []), mat, name)
+  mauer(s, b.hinten(-t / 2), l, y0, h, tueren.get("hinten", []), oeff.get("hinten", []), mat, name)
+  mauer(s, b.links(l / 2), t - 0.6, y0, h, tueren.get("links", []), oeff.get("links", []), mat, name, giebel)
+  mauer(s, b.rechts(-l / 2), t - 0.6, y0, h, tueren.get("rechts", []), oeff.get("rechts", []), mat, name, giebel)
+}
+
+fn band(s, l, t, y0, y1, vor, mat, name, luecken = [], hinten = []) {
+  let zug = fn(um, lang, lue) {
+    let x = -lang / 2
+    for q in lue {
+      dazu(s, name, mat, um(kasten(x, y0, -0.1, q[0], y1, vor)))
+      x = q[1]
+    }
+    dazu(s, name, mat, um(kasten(x, y0, -0.1, lang / 2, y1, vor)))
+  }
+  zug(b.vorn(t / 2), l + 2 * vor, luecken)
+  zug(b.hinten(-t / 2), l + 2 * vor, hinten)
+  zug(b.links(l / 2), t - 0.2, [])
+  zug(b.rechts(-l / 2), t - 0.2, [])
+}
+
+/// eine Dachfläche: das Vieleck [[u, s], ..] (u entlang der Traufe, s hinauf), sie steigt nach -z; die Ziegel laufen mit ihr
+fn _seite(p, neig, dick) { return geom.prism([[q[0], -q[1]] for q in p], dick).uv(1).rotate_x(neig) }
+
+fn _kappe(a, e, r = 0.13) {
+  let bogen = [[r * math.cos_deg(30 * j), r * 0.8 * math.sin_deg(30 * j)] for j in 0..7]
+  bogen.push([-r, -0.05])
+  bogen.push([r, -0.05])
+  return geom.sweep(bogen, [a, e])
+}
+
+/// die Rinnen und Fallrohre der langen Seiten; y, z: die Unterkante des Dachs an der Traufe; wand: z der Mauer; bis: so weit hinab
+fn regenrohre(s, l, y, z, wand, xs, tr, bis = 0.02) {
+  for q in [-1, 1] {
+    b.rinne(s, -l / 2, l / 2, y + 0.055, q * z, q)
+    for x in xs {
+      let zz = q * (wand + 0.058)
+      b.fallrohr(s, x, zz, bis, tr - 0.62)
+      dazu(s, "fallrohr", "zink", geom.sweep(profile.circle(0.05, 10), [[x, y + 0.0, q * (z + 0.076)], [x, y - 0.12, q * (z + 0.05)], [x, tr - 0.50, q * (wand + 0.10)], [x, tr - 0.68, zz]]))
+    }
+  }
+}
+
+fn satteldach(s, l, t, tr, neig, ue, ug, mat, xs = nil) {
+  let cs = math.cos_deg(neig)
+  let tn = math.tan_deg(neig)
+  let sr = (t / 2 + ue) / cs
+  let y0 = tr - ue * tn
+  let first = tr + t / 2 * tn
+  let f = _seite([[-l / 2 - ug, 0], [l / 2 + ug, 0], [l / 2 + ug, sr], [-l / 2 - ug, sr]], neig, 0.10).move(0, y0, t / 2 + ue)
+  dazu(s, "dach", mat, f)
+  dazu(s, "dach", mat, f.rotate_y(180))
+  dazu(s, "first", mat, _kappe([-l / 2 - ug - 0.01, first + 0.10 / cs - 0.02, 0], [l / 2 + ug + 0.01, first + 0.10 / cs - 0.02, 0]))
+  for q in [-1, 1] {
+    // der Ortgang: ein Brett am Giebel; unter der Traufe ein Kasten
+    let x = q * (l / 2 + ug)
+    let g = [[-t / 2 - ue, y0 - 0.12], [0, first - 0.12], [t / 2 + ue, y0 - 0.12], [t / 2 + ue, y0 + 0.06], [0, first + 0.10], [-t / 2 - ue, y0 + 0.06]]
+    dazu(s, "ortgang", "stahl_weiss", geom.extrude(g, 0.04).rotate_y(-90).move(x + q * 0.021, 0, 0))
+    dazu(s, "traufkasten", "stahl_weiss", kasten(-l / 2 - ug, y0 - 0.10, math.min(q * (t / 2 - 0.02), q * (t / 2 + ue - 0.02)), l / 2 + ug, y0 - 0.02, math.max(q * (t / 2 - 0.02), q * (t / 2 + ue - 0.02))))
+  }
+  regenrohre(s, l + 2 * ug, y0, t / 2 + ue, t / 2, xs == nil ? [-l / 2 + 0.4, l / 2 - 0.4] : xs, y0 - 0.02)
+  return first
+}
+
+fn walmdach(s, l, t, tr, neig, ue, mat, xs = nil) {
+  let cs = math.cos_deg(neig)
+  let tn = math.tan_deg(neig)
+  let w = t / 2 + ue
+  let sr = w / cs
+  let y0 = tr - ue * tn
+  let first = tr + t / 2 * tn
+  let e = l / 2 - t / 2
+  let f = _seite([[-l / 2 - ue, 0], [l / 2 + ue, 0], [e, sr], [-e, sr]], neig, 0.10).move(0, y0, w)
+  dazu(s, "dach", mat, f)
+  dazu(s, "dach", mat, f.rotate_y(180))
+  let d = _seite([[-w, 0], [w, 0], [0, sr]], neig, 0.10).move(0, y0, 0)
+  dazu(s, "dach", mat, d.move(0, 0, 0).rotate_y(90).move(l / 2 + ue, 0, 0))
+  dazu(s, "dach", mat, d.rotate_y(-90).move(-l / 2 - ue, 0, 0))
+  let o = 0.10 / cs - 0.02
+  dazu(s, "first", mat, _kappe([-e, first + o, 0], [e, first + o, 0]))
+  for q in [-1, 1] {
+    for r in [-1, 1] { dazu(s, "first", mat, _kappe([q * (l / 2 + ue - 0.02), y0 + 0.08, r * (w - 0.02)], [q * e, first + o - 0.02, 0], 0.12)) }
+  }
+  dazu(s, "traufkasten", "stahl_weiss", geom.region([[[-l / 2 - ue + 0.02, -w + 0.02], [l / 2 + ue - 0.02, -w + 0.02], [l / 2 + ue - 0.02, w - 0.02], [-l / 2 - ue + 0.02, w - 0.02]],
+    [[-l / 2 + 0.02, -t / 2 + 0.02], [l / 2 - 0.02, -t / 2 + 0.02], [l / 2 - 0.02, t / 2 - 0.02], [-l / 2 + 0.02, t / 2 - 0.02]]], 0.10).rotate_x(-90).move(0, y0 - 0.11, 0))
+  regenrohre(s, l + 2 * ue, y0, w, t / 2, xs == nil ? [-l / 2 + 0.4, l / 2 - 0.4] : xs, y0 - 0.02)
+  return first
+}
+
+fn flachdach(s, x0, z0, x1, z1, y, ue = 0.25, d = 0.24) {
+  dazu(s, "dachplatte", "sichtbeton", kasten(x0 - ue, y, z0 - ue, x1 + ue, y + d, z1 + ue))
+  dazu(s, "dachpappe", "dachpappe", kasten(x0 - ue + 0.06, y + d, z0 - ue + 0.06, x1 + ue - 0.06, y + d + 0.02, z1 + ue - 0.06))
+  let a = [x0 - ue - 0.02, -z1 - ue - 0.02, x1 + ue + 0.02, -z0 + ue + 0.02]
+  dazu(s, "dachblech", "zink", geom.region([[[a[0], a[1]], [a[2], a[1]], [a[2], a[3]], [a[0], a[3]]], [[a[0] + 0.08, a[1] + 0.08], [a[2] - 0.08, a[1] + 0.08], [a[2] - 0.08, a[3] - 0.08], [a[0] + 0.08, a[3] - 0.08]]], 0.12).rotate_x(-90).move(0, y + d - 0.06, 0))
+}
+
+fn sturz(s, um, oeff, mat, hoch = 0.22) {
+  for o in oeff { dazu(s, "sturz", mat, um(kasten(o.x - o.b / 2 - 0.12, o.y + o.h, -0.05, o.x + o.b / 2 + 0.12, o.y + o.h + hoch, 0.012))) }
+}
+
+fn stufen(s, x, z, breit, y, n) {
+  for i in 0..n {
+    let h = y * (n - i) / n
+    let z0 = i == 0 ? z : z + 1.2 + 0.32 * (i - 1)
+    dazu(s, "stufen", "sichtbeton", kasten(x - breit / 2, -0.4, z0, x + breit / 2, h, z + 1.2 + 0.32 * i))
+  }
+}
+
+fn schrift(s, um, x, y, t, hoch) {
+  let m = b.ziffer(t, hoch, 0.008)
+  let l = m.bounds().size.x
+  dazu(s, "schild", "farbe_weiss", um(kasten(x - l / 2 - hoch * 0.45, y - hoch * 0.38, 0.0, x + l / 2 + hoch * 0.45, y + hoch * 1.12, 0.025)))
+  dazu(s, "schild schrift", "farbe_schwarz", um(m.move(x, y, 0.025)))
+}
+
+fn hausregeln() {
+  model.allow("dach", ["dach", "wand", "first", "rinne", "traufkasten", "ortgang", "schornstein", "luefter", "gaube*", "gauben*", "giebel*"], 1.2)
+  model.allow("first", ["first", "dach", "wand", "ortgang", "schornstein", "gaube*"], 0.4)
+  model.allow("ortgang", ["ortgang", "dach", "traufkasten", "wand", "first", "rinne"], 0.4)
+  model.allow("traufkasten", ["wand", "fallrohr", "rinne", "ortgang", "dach", "first", "giebel*"], 0.4)
+  model.allow("rinne", ["dach", "traufkasten", "ortgang", "fallrohr", "first"], 0.15)
+  model.allow("fallrohr", ["wand", "sockel", "band", "traufkasten", "sturz", "gesims", "dachblech", "dachplatte", "stufen"], 0.12)
+  model.allow("wand", ["wand", "sockel", "band", "sturz", "gesims", "stufen", "dachplatte"], 0.35)
+  model.allow("sockel", ["sockel", "band", "stufen", "tor*", "eingang*"], 0.35)
+  model.allow("band", ["band", "sturz"], 0.12)
+  model.allow("gesims", ["gesims", "sturz"], 0.12)
+  model.allow("tor*", "tor*", 0.1)
+  model.allow("dachplatte", ["dachpappe", "dachblech", "dachplatte"], 0.1)
+  model.allow("dachblech", ["dachpappe", "dachblech"], 0.1)
+  model.allow("stufen", ["stufen", "eingang*", "tor*"], 0.5)
+  model.allow("gauben*", ["gauben*", "gaube*"], 0.6)
+  model.allow("schornstein*", ["schornstein*", "first"], 0.4)
+  model.allow("luefter", "luefter", 0.2)
+  model.exempt(["dach", "first", "ortgang", "rinne", "traufkasten", "fallrohr", "dachblech", "band", "sockel", "gesims", "sturz"], ["free_end", "floats", "hidden"])
+  model.exempt("traufkasten", ["open"])
+}

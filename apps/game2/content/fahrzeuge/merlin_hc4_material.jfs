@@ -1,0 +1,17 @@
+// (Munster) Die Materialien nur des Merlin: der matte dunkle Seegrau-Anstrich mit einem Stich ins Grüne, die Kappe der Nase, die Zahlen, der helle Laderaum mit
+// grauen Matten und rotbraunen Sitzen.  Scheiben, Cockpit, Blätter, Beschläge und was nach einem Absturz bleibt, teilt er mit den anderen Hubschraubern
+// (uh_tiger_material.jfs), die Ausstattung der Kabine mit dem NH90 (nh90_material.jfs).
+let _defs = [
+  ["merlin_hc4_tarn", {texture: "armor_paint", color: "#5b6462", tile: 2.6, wear: 0.30, seed: 1801}],
+  ["merlin_hc4_lack", {texture: "armor_paint", color: "#505957", tile: 1.6, wear: 0.30, seed: 1802}],              // Kleinteile, Kanten, Leisten
+  ["merlin_hc4_radom", {texture: "paint", color: "#434b4b", tile: 0.9, wear: 0.25, seed: 1803}],                   // die Kappe der Nase, Antennen
+  ["merlin_hc4_angebrannt_tarn", {texture: "burnt", color: "#5b6462", color2: "#4d5453", tile: 2.8, wear: 0.26, seed: 1804}],
+  ["merlin_hc4_verkohlt_lack", {texture: "burnt", color: "#4a504e", color2: "#3b3d3b", tile: 1.9, wear: 0.34, seed: 1805}],
+  ["merlin_hc4_zahl", {texture: "paint", color: "#a3aaa7", tile: 0.6, wear: 0.42, seed: 1806}],                    // die Nummer, die Schablonen
+  ["merlin_hc4_innen", {texture: "paint", color: "#969b98", tile: 1.1, wear: 0.28, seed: 1807}],
+  ["merlin_hc4_matte", {texture: "linen", color: "#6d7270", tile: 0.6, wear: 0.4, count: 30, seed: 1808}],
+  ["merlin_hc4_sitz", {texture: "linen", color: "#5a3a2c", tile: 0.3, wear: 0.4, count: 46, seed: 1809}],
+  ["merlin_hc4_schacht", {texture: "paint", color: "#c3c6be", tile: 0.9, wear: 0.4, seed: 1810}],                 // Beine und Schächte des Fahrwerks
+  ["merlin_hc4_trittbelag", {texture: "paint", color: "#3b4140", tile: 0.8, wear: 0.55, seed: 1811}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

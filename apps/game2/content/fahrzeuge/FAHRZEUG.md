@@ -24,6 +24,7 @@ let RAKETEN = []               // wo Lenkflugkörper stecken oder hängen: die M
 let RAKETEN_AN = "turm"        // woran: "rumpf", "turm" oder der Name eines Gelenks (des Starters)
 let NEBEL = [[0.9, 0.4, 0.8, 25, 45], ...]   // die Nebelwurfbecher im Bezug des Turms: x, y, z, Gier und Höhe in Grad; [] ohne
 let INSASSEN = [[0.55, 1.35, 0.6, 0], ...]    // wo man jemanden sitzen sieht (offene Fahrzeuge, Cockpits): Hüfte x, y, z, Gier; [] sonst
+let BEOBACHTER = [-0.34, 2.215, -1.15]          // nur wenn jemand darin stehen und sich umsehen kann (vierter Platz, F4): seine Augen; sonst weglassen
 ```
 
 ## Gelenke
@@ -41,12 +42,13 @@ let GELENKE = [
 
 - `an`: `wanne` (beim Hubschrauber `rumpf`), `turm`, `rohr` oder ein anderes Gelenk; `ort` steht in dessen Bezug. So entstehen Ketten: Ausleger, Stiel,
   Löffel.
-- `achse`: `[1,0,0]`, `[0,1,0]`, `[0,0,1]` oder eine davon mit −1. `art`: `"dreh"` (Grad), `"schub"` (Meter, ein Ausleger oder Stempel fährt aus), `"dauer"`
+- `achse` ist ein Einheitsvektor wie `[1,0,0]` oder `[0,-1,0]`. Bei gepfeilten Flügeln folgt er dem schrägen Scharnier.
+  `art`: `"dreh"` (Grad), `"schub"` (Meter, ein Ausleger oder Stempel fährt aus), `"dauer"`
   (dreht ohne Ende, `tempo` Grad je Sekunde: ein Radar).
 - `von`, `bis`: die Anschläge; `ruhe`: so fährt das Fahrzeug; `tempo`: Grad oder Meter je Sekunde.
 - `nutzen`: wer es bewegt. `tuer`, `rampe`, `plane`, `bordwand`, `haube`, `luke`: auf und zu mit einer Taste; `arm`: der Arbeitsplatz, Gelenk für Gelenk in der
   Reihenfolge der Liste (Schild, Bagger, Kran, Stütze, Winde, Brücke); `werfer`: klappt aus, wenn Lenkflugkörper gewählt sind; `radar`: von selbst;
-  `fahrwerk`: ein beim Fliegen; `rohrstuetze`: weg vor dem Richten; `legen`: eine Brücke fährt von selbst aus und ein (unten, `BRUECKE`); `spreizen`, `senken`, `stuetzrad`: ein Anhänger (unten).
+  `fahrwerk`: ein beim Fliegen; `rohrstuetze`: weg vor dem Richten; `sporn`: am Boden, solange das bemannte Fahrzeug steht, oben, sobald es fährt; `legen`: eine Brücke fährt von selbst aus und ein (unten, `BRUECKE`); `spreizen`, `senken`, `stuetzrad`: ein Anhänger (unten).
 - Namen: klein, ohne Umlaute, mit Leerzeichen erlaubt. Kolben und Gestänge, die zwei Teile verbinden, gehören als kurze Stücke zu einem davon (das Spiel
   streckt nichts); ihre Enden liegen so in Buchsen, dass es bei jeder Stellung gut aussieht.
 
@@ -102,6 +104,14 @@ let ANGETRIEBEN = [1, 1, 1, 1]
 let KETTENBREITE = 0.36                       // gleich REIFEN (die Panzerung liest es)
 ```
 
+**Wie es fährt**, rechnet `game2_core/fahrwerk.rs` aus diesen Zahlen selbst: Reifen, Stabilisator, Lenkung bei Tempo und die Höhe des Schwerpunkts (höchstens
+`SPUR_JE[0]` / 1,05 über dem Boden) folgen aus Masse, Spur und Radstand. Dafür gibt es keine eigenen Angaben, auch `RUHE`, `AUS`, `EIN`, `EINSCHLAG`, `FEDER_JE` und
+`BEOBACHTER` dürfen fehlen. `LENKEN` darf es nicht: ohne es steht jede Achse starr.
+
+`game2 --test fahrwerk` nimmt jedes Fahrzeug mit `antrieb: "rad"`, das nicht gezogen wird, von selbst auf, sobald es in `arten.rs` steht. Rot ist es, wenn es auf ebenem
+Boden durch Lenken oder Bremsen allein kippt, eine Seite hebt, mehr als 5 Grad wankt oder sein Heck wegrutscht. Dann stimmt meist eine der Zahlen oben nicht (Spur, Achsen,
+`LENKEN`, Masse). `game2 --fahrwerk NAME` (der Dateiname ohne `.jfs`) schreibt die Tabelle dazu; gebacken sein muss dafür nichts.
+
 Von Platz zu Platz: der Radkasten lässt dem Rad Raum, bei vollem Einschlag und ganz eingefedert (`--param lenkung=32`). Offene Wagen haben Sitze, Lenkrad,
 Armaturen; Glas heißt `panzer_glas`. Ein Geländewagen und ein Lkw haben dünne Bleche (2 bis 6 mm) in `NAME_panzerung.jfs`: `KOERPER` für Motorhaube, Kabine,
 Pritsche; `MODULE` `motor`, `getriebe`, `tank`, dazu `geschuetz` und `optik` am MG, `turmkranz` am Ring, `munition` eine kleine Kiste.
@@ -129,6 +139,7 @@ let ROTOR_NEIGUNG = 3            // der Mast nach vorn geneigt (Grad)
 let ROTOR_2 = [3.1, 0.0]         // oder nil
 let HECKROTOR = [0.35, 2.9, -7.4]     // die Nabe, oder nil
 let HECKROTOR_R = 1.35
+let HECKROTOR_NEIGUNG = 0        // freiwillig: seine Achse liegt so viele Grad schräg (die Scheibe oben nach links; UH-60M: 20)
 let ACHSEN_Z = [0.9, -6.1]       // die Achsen des Fahrwerks; SPUR_JE: 0 für ein einzelnes Rad in der Mitte
 let SPUR_JE = [1.0, 0.0]
 let ROLLEN_ART = ["a", "b"]      // ein einzelnes Rad in der Mitte wird nur einmal gesetzt
@@ -141,6 +152,9 @@ let OPTIK = [0.0, 1.35, 4.9]     // das Visier in der Nase (im Bezug des Rumpfs,
 let BEHAELTER = [[2.0, 1.35, 0.6, 19], ...]   // ungelenkte Raketen: die Vorderseite jedes Behälters x, y, z und wie viele darin sind
 let WANNE_MITTE / WANNE_HALB     // der Quader des Rumpfs bis zum Ende der Kabine (ohne Heckausleger)
 let HECK_MITTE / HECK_HALB       // der Quader des Auslegers mit Leitwerk
+let FEDER_JE = [0.227, 1.2, 1.573] // freiwillig: wie steif jede Achse gefedert ist (1 = alle gleich); so steht ein Flugzeug gerade, dessen Last nicht mitten
+                                 // zwischen den Achsen liegt
+let WRACK_HECK = [[mitte], [halb]] // freiwillig: das abgerissene Heck als Quader, wie `wrack turm …` im ausgebrannten Wrack liegt (sonst HECK_MITTE, HECK_HALB)
 let TRIEBWERK = [[0.9, 3.0, -1.6], [-0.9, 3.0, -1.6]]   // wo das Abgas austritt
 ```
 
@@ -169,8 +183,8 @@ Rotorkopf als Klumpen darin, Blätter als verkohlte Streifen.
 
 ## Flugzeuge mit festen Flügeln (`antrieb: "luft"`, mit `JET`)
 
-Alles wie bei den Hubschraubern, nur ohne `ROTOR` und seine Verwandten; dafür steht in `NAME_masse.jfs` ein `JET`. Daran erkennt das Spiel, dass es ein Jet
-ist (`game2_core/jet.rs`). Das Vorbild im Ordner ist `eurofighter*.jfs`.
+Bei festen Flügeln steht in `NAME_masse.jfs` ein `JET`. Das Spiel verwendet dafür `game2_core/jet.rs`.
+Die Beispiele im Ordner sind der Eurofighter (`eurofighter*.jfs`), die A400M (`a400m*.jfs`) und die Transall C-160 (`c160*.jfs`).
 
 ```js
 let JET = {
@@ -196,7 +210,7 @@ Was der Flug stellt, hat `nutzen: "jet"`; das Spiel kennt es am Anfang des Namen
 | `canard …`, `flaperon …`, `seitenruder` | -1 bis 1 mal `bis`: Nicken, Rollen, Gieren; im Langsamflug hängen die Flaperons |
 | `luftbremse` | 0 bis `bis` |
 | `bein …` | `ruhe` ausgefahren, `bis` eingefahren |
-| `klappe …` | die Klappen der Schächte: `ruhe` zu, `bis` offen; sie gehen vor den Beinen auf |
+| `klappe …` | `ruhe` bei ausgefahrenem Fahrwerk, `bis` bei eingefahrenem Fahrwerk. Beim Einziehen fahren erst die Beine und dann die Klappen |
 | `rad …` | dreht sich mit dem Weg |
 | `sitz` | steht still; er ist ein Gelenk, weil er mit dem Piloten hinausfliegt |
 
@@ -209,6 +223,76 @@ sonst). So zeigt `--param fahrwerk=0.4` Beine und Klappen so, wie das Spiel sie 
 Geprüft wird es ausgefahren, eingefahren und auf dem Weg dazwischen (`fahrwerk=1`, `0.9` … `0`: dort streifen Räder gern ihren Schacht), mit offener Haube (`auf=1`), mit den
 Rudern an beiden Anschlägen und als Wrack.
 Im Wrack ist `turm` das Leitwerk; das Spiel legt es für sich.
+
+### A400M (L19)
+
+Der Transporter hat vier feste Auslässe (`blaetter: 0`), leere Listen für Waffen und Lasten und vier Gelenke `propeller …` mit `art: "dauer"`.
+Die Reihenfolge der Propeller entspricht der Reihenfolge der Motoren in `a400m_panzerung.jfs`. Die Achsen geben die gegensinnige Drehrichtung vor.
+Fällt ein Motor aus, bleibt sein Propeller stehen. `landeklappe …` hängt von Fahrwerk und Geschwindigkeit ab, `querruder …` vom Rollen und `hoehenruder …` vom Nicken.
+
+Am Boden öffnet T die Rampe, das obere Hecktor und beide hinteren Seitentüren. In der Luft schaltet T das Fahrwerk.
+Zu Fuß öffnet T am Heck des stehenden Flugzeugs die Rampe. Der Ladeboden beginnt am Scharnier bei z = −7,70 m und liegt 1,50 m über dem Boden.
+Die Rampe wird 6 m lang und 4,092 m breit in `game2_core/fracht.rs` abgebildet. Bei Änderungen am Modell die Kontaktflächen dort mit anpassen.
+
+Mit Bild ab kommt man von der A400M zum Wolf auf dem Vorfeld. Gerade über die offene Rampe fahren und auf dem ebenen Boden anhalten.
+V sichert das Fahrzeug und wechselt ins Cockpit. Auch beim Aussteigen oder Fahrzeugwechsel werden vollständig eingeparkte Fahrzeuge gesichert.
+Die Nutzlast im Spiel beträgt insgesamt 37 t. Die Fahrzeuge müssen mit Wanne und Mündung zwischen Rampe und Schott passen. Gespanne vorher trennen.
+Nach dem Landen anhalten, mit T öffnen und mit V das hinterste Fahrzeug übernehmen. Mit S rückwärts ausladen.
+Der Gehtest und der Transportflug laufen in `--test jet`, das Ein- und Ausladen auf dem Vorfeld in `tests/munster/fracht.uis`.
+
+Im Modellwerkzeug zeigt `--param auf=1 --cameras` den offenen Frachtraum in den Ansichten `rampe` und `laderaum`.
+Mit `--param klappen=1` sind die Landeklappen voll ausgefahren. `--param propeller=20` dreht die Propeller um jeweils 20 Grad um ihre Achse.
+
+Seine Dateien: `a400m_form.jfs` hat alle Formen als Tabellen (Rumpf, Heck mit der Öffnung, Heckkonus, Sattel über dem Flügel, Fahrwerkswulst, Gondel,
+die drei Flächen) und die Helfer dazu; `a400m_zelle.jfs` schneidet daraus die Bleche mit ihren Fugen, Nieten, Klappen, Lichtern, Antennen und
+Aufschriften; `a400m_cockpit.jfs`, `a400m_fluegel.jfs` (auch das Leitwerk), `a400m_triebwerk.jfs`, `a400m_fahrwerk.jfs` und `a400m_laderaum.jfs`
+haben je ihren Teil; `a400m_wrack.jfs` baut beide Wracks aus denselben Blechen (`ohne`, `nur`, `getauscht` aus `luft_wrack.jfs`).
+Eine Form ändert man in ihrer Tabelle: Bleche, Fugen, Spanten und Verkleidung innen gehen mit.
+Fest sind nur die Maße, die `fracht.rs` hält: der Ladeboden 1,50 m hoch von z = −7,70 bis 9,88 m, die Rampe, die Wände innen bei x = ±2,06 m.
+
+Das Hecktor hängt an seiner Hinterkante (z = −18,20 m) und klappt 20 Grad nach oben in den Rumpf; seine Träger sind zugleich die Arme.
+`a400m_masse.jfs` und `a400m_panzerung.jfs` übersetzt das Spiel mit: Nach einer Änderung dort auch das Spiel neu bauen, nicht nur neu backen.
+
+Das Budget ist 220 000 Dreiecke heil und 230 000 als Wrack statt 110 000 und 170 000: Das Flugzeug ist 45 m lang, man geht hinein, und innen wie
+außen steht man davor. Gemessen: 214 178 heil, 174 470 beschädigt, 80 542 ausgebrannt. Was das im Bild kostet, steht in `docs/GAME2.md`.
+Weitere Ansichten: `auge`, `unten`, `nachhinten`, `antrieb`, `fahrwerk`, `bug`, `pilot`, `tafel` (`--cameras`, mit `--param bild=…` nur einige).
+
+### Transall C-160
+
+Der kleinere Transporter: 32,4 m lang, 40 m Spannweite, 11,65 m hoch, zwei Propellerturbinen. Bedient wird er wie die A400M, dieselben Tasten.
+
+| Datei | was darin steht |
+|---|---|
+| `c160_masse.jfs`, `c160_panzerung.jfs` | Maße, 29 Gelenke; Hülle und Module. Das Spiel liest sie selbst, darum nur Werte: kein `fn`, kein Aufruf |
+| `c160_form.jfs`, `c160_material.jfs` | die Form von Rumpf, Flügel und Leitwerk, die Fugen; die Farben |
+| `c160_zelle.jfs` | Bleche, Fenster, Cockpit, Türen, alles Kleine außen |
+| `c160_laderaum.jfs` | Wände, Boden, Schott, Sitze und Netze, Decke, Rampe, oberes Tor mit seinen Armen und Lagern im Heckkegel |
+| `c160_fluegel.jfs`, `c160_triebwerk.jfs`, `c160_fahrwerk.jfs` | Flügel, Klappen und Leitwerk; Gondel und Propeller; Verkleidungen, Beine, Räder, Klappen |
+| `c160_wrack.jfs` | beide Wracks |
+
+Der Laderaum beginnt am Scharnier der Rampe bei z = −5,90 m, endet am Schott bei 7,60 m und liegt 1,20 m über dem Boden. Die Rampe ist 4,2 m lang und
+3,15 m breit. Diese Maße stehen noch einmal in `game2_core/fracht.rs` (`C160`): wer das Modell ändert, passt sie dort mit an. Es dürfen 16 t hinein,
+höchstens 3,15 m breit und 2,95 m hoch, also Wolf und HMMWV, auch beide zusammen. Wer mit einem anderen Fahrzeug vor der offenen Rampe steht, liest, woran es liegt.
+
+**Ein weiterer Transporter** braucht: ein `Laderaum` in `fracht.rs` (mit einer eigenen Ebene für seine Sperren, `welt.rs`), seine Zeile in `Art::laderaum()`,
+Flugwerte in `jet.rs`, Gelenke mit `nutzen: "rampe"` und `nutzen: "tuer"`, einen Platz in `munster_hinstellen` (`app.rs`).
+
+`modeltool c160.jfs --cameras --param bild=ganz,rampe,cockpit` zeigt einzelne Ansichten (17 gibt es), dazu `auf=1`, `klappen=1`, `propeller=20`,
+`fahrwerk=0…0.9` (0 ausgefahren), `gelenk_NAME=WERT` (jedes Gelenk einzeln, Leerzeichen als `_`: `gelenk_rampe=15`) und `zustand=beschaedigt|ausgebrannt`.
+
+### Pegasus
+
+`pegasus_masse.jfs` sagt dem Spiel mehr als die eines Jets: `PULTE` (je Pult `sitz: [x, y, z, Grad]`, die Hüfte dessen, der dort sitzt; `art: "leitung"` für den Platz der
+Leitung), `PULT_AUGE` (das Auge über der Hüfte) und `SCHIRME_PULT`, `SCHIRME_LEITUNG` (je Bildschirm sieben Zahlen im Rahmen des Sitzes: Ort, Drehung, Neigung, Breite,
+Höhe; der erste zeigt die Karte). Das Spiel malt die Bilder selbst (`src/schirme.rs`), im Modell sind die Schirme dunkel.
+Der Laufboden, die Wände, die Tür und die Treppe stehen je Art als `Raum` im Kern: `game2_core/pegasus.rs` (`PEGASUS`, `KASTEN`), `game2_core/awacs.rs` (`RAUM`, `KASTEN`; E-3A).
+Der letzte Kasten ist immer die geschlossene Tür. Bei Änderungen an der Kabine dort mit anpassen; `--test kabine` und `--test awacs` gehen einmal durch und setzen sich auf die Plätze.
+
+### E-3A AWACS
+
+Dieselben Schlüssel wie beim Pegasus. Neue Namen von Gelenken, die `jet.rs` von selbst bewegt: `kuppel` (dreht sich dauernd, solange die Triebwerke laufen), `kolben …` (ein Federbein, das ohne Last ausfährt),
+`klappe haupt …` (Klappen unter dem Hauptfahrwerk: nur offen, während sich die Beine bewegen).
+Die Treppe ist mit 47 Grad zu steil für eine Schräge: im Spiel sind es Stufen (`Treppe::Stufen`).
 
 ## Prüfen
 
@@ -230,10 +314,61 @@ let WERKZEUGE = [                // was Erde bewegt: das Gelenk, die Mitte der S
 ]
 ```
 
+```js
+let KNIET = 1.15                 // ein Transportflugzeug: so tief kniet es zum Laden (m); der Laderaum selbst steht in game2_core/fracht.rs
+let FOLGT = ["bugrampe", "heckrampe"]   // Gelenke, die erst aufgehen, wenn alles andere offen ist, und zuerst wieder zugehen
+let GABEL = {oben: -0.610, dick: 0.058, von: 0.345, bis: 2.195, halb: 0.085, traegt: 6000, weit: 1.20, kopf: 2.100}
+                                 // ein Stapler: die Zinken im Bezug des Trägers, wie sie auf dem Boden liegen: Oberkante, Dicke, Anfang und Ende (z), halbe Breite;
+                                 // was sie tragen (kg), mit dem Schwerpunkt so weit vor ihrem Rücken; der Kopf des inneren Masts über dessen Bezug
+let PRITSCHE = [1.320, -3.500, 3.420, 1.160]   // ein Anhänger für Lasten: Höhe der Ladefläche, von z bis z, halbe Breite
+```
+
+Ein Gelenk mit `nutzen: "mit"` bewegt niemand: `wie: "heben"` nennt das Gelenk, dem es folgt (der innere Mast dem Gabelträger, der zweite Zinken dem ersten).
+Drehen sich beide, läuft es im selben Verhältnis: Ist das andere auf halbem Weg, ist es das auch (die Flügel des Pflugs vom Keiler).
+
+Ein Minenräumpanzer hat Werfer für Räumschnüre. Alles daran sind Gelenke mit `nutzen: "schnur"`, die das Spiel bewegt (`raeumschnur.rs`):
+
+```js
+let RAEUMSCHNUR = [
+  {folge: ["klappe links", "werfer links"], // was nacheinander aufgeht, bevor die Rakete geht, und rückwärts wieder zu
+   rakete: "rakete links",                  // sie läuft auf ihrer Schiene davon (schub) und ist dann fort
+   leine: "leine links",                    // die gefaltete Schnur im Kasten: ist sie fort, zeichnet das Bild sie nicht (auch eine Liste von Namen)
+   heck: [0, 0, 0.02],                      // wo die Schnur an der Rakete sitzt, im Bezug der Rakete
+   austritt: [0.590, 2.440, -1.300]},       // wo sie aus dem Kasten kommt, im Bezug der Wanne
+]
+```
+Die Wände eines Anhängers mit `PRITSCHE` sind Gelenke mit `nutzen: "bordwand"`; ein Anhänger ohne Waffe lässt `MARSCH_TURM`, `MARSCH_ROHR` und
+`SCHWENK_ROHR` weg (das Vorbild ist `versorgungsanhaenger*.jfs`).
+
 Die Gelenke mit `nutzen: "arm"` bewegt der Spieler in der Reihenfolge der Liste (Tasten 1 bis 9, W S); das erste, dessen Achse senkrecht steht, dreht
 er mit A D.
 
 Eine Brücke (`nutzen: "legen"`) besteht aus ihren Stücken, die am Gelenk `BRUECKE.gelenk` hängen (zwei Hälften), und aus dem, was sie trägt. Die Taste V fährt ein
 Gelenk nach dem anderen von `ruhe` nach `bis`: zuerst die Stücke (die vordere Hälfte schiebt sich vor, die hintere senkt sich in ihre Linie), dann die übrigen in der
 Reihenfolge der Liste (der Schlitten fährt hinaus, **als letztes** senkt ein Gelenk die Brücke, bis ein Ende aufliegt). Dann liegt sie: das Spiel legt beide Enden auf
-den Boden, die Stücke bleiben dort, der Träger fährt allein heim. Aufgenommen wird sie von jedem der beiden Enden aus; darum sieht sie von beiden gleich aus.
+den Boden, die Stücke bleiben dort, der Träger fährt allein heim: ein Gelenk nach dem anderen, umgekehrt wie hinaus (eine Stütze, an der nichts hängt, sofort). Aufgenommen wird sie von jedem der beiden Enden aus; darum sieht sie von beiden gleich aus.
+
+## Blick und Zielen (`game2_core/sicht.rs`, `src/visier.rs`)
+
+Was ein Fahrer und ein Richtschütze sehen, leitet das Spiel aus den Maßen ab; beides lässt sich nennen, wenn das nicht passt:
+
+```js
+let FAHRERSICHT = "weit"         // "schlitz" (Tiger), "winkelspiegel" (Kette: drei schmale Spiegel, Kopf ±12 Grad), "weit" (gepanzertes Radfahrzeug: drei breite,
+                                 // Kopf ±28 Grad), "kabine" (Rad mit INSASSEN oder GABEL: die eigenen Augen, ringsum, ohne Rahmen),
+                                 // "luke" (steht der eigene Schild vor den Spiegeln: der Fahrer sieht mit dem Kopf aus der offenen Luke, Gelenk "fahrerluke")
+let ZIELART = "kimme"            // "fernrohr" (Strichbild mit Fallmarken), "rechner" (die Kanone hält selbst vor), "kimme" (offenes MG über Kimme und Korn),
+                                 // "station" (Kamera einer Waffenstation auf dem Bildschirm)
+```
+
+- `SEHSCHLITZ` ist beim Winkelspiegel dessen Glas; das Auge sitzt von selbst 25 cm dahinter im Fahrzeug. In einer Kabine ist es das Auge des Fahrers: 0,78 m
+  über seiner Hüfte (`INSASSEN[0]`), etwa 6 cm vor dem Kopf; bei "luke" das Auge über dem offenen Rand. Nichts Eigenes darf in der Mitte des Bildes stehen.
+- `OPTIK` eines offenen MGs liegt **hinter der Kimme auf der Höhe der Kornspitze** (x = 0; daran erkennt das Spiel die `kimme`): dann steht die Spitze in der Mitte
+  des Bildes, und dorthin geht der Schuss. Die Kimme bleibt mit dem Grund ihrer Kerbe 5 bis 10 mm darunter, der Deckel und das Gehäuse tiefer. Eine Station oder
+  Turmoptik sitzt daneben (|x| über 0,04), knapp vor ihrem Fenster.
+- Was am eigenen Fahrzeug vor das Rohr kommen kann (Kran, Brücke, Plane, Luke), steht in `schussfeld.txt`, ausgerechnet aus den gebackenen Modellen:
+  `game2 --schussfeld DATEI --munster WELT [--nur NAME,..]`. Dort hebt sich das Rohr von selbst darüber, sodass Schuss und Sichtlinie frei sind; wo keine Höhe frei ist, schießt es nicht. Nach einer Änderung an solchen Teilen neu rechnen.
+- `MUENDUNGEN`, `TURM_MG` und `BUG_MG` liegen am Ende ihres Rohrs, höchstens 15 cm vom Rand des Modells. Der Schuss geht von dort ins Fadenkreuz.
+- Eine neue Art mit Kanone oder MG bekommt ihre Zeile in `schussfeld.txt` (keine Ausgabe heißt: ringsum frei, dann keine Zeile). Ein Hubschrauber braucht keine;
+  hängt seine Kanone neben dem Rumpf (`TURM_X` über 0,5 m), dreht sie von selbst kaum zum Rumpf hin.
+- Geprüft wird alles in `game2 --test visiere --munster WELT`; `game2 --visiere DATEI --munster WELT --nur NAME` schreibt die Zahlen eines Fahrzeugs: ob jede Waffe in
+  14 bis 1200 m ihr Visier trifft, ob der Schuss durchs eigene Fahrzeug geht, was das Bild verdeckt.

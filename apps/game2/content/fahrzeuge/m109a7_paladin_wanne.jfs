@@ -1,0 +1,317 @@
+// (Munster) Die Wanne der M109A7 Paladin mit allem, was auf ihr sitzt, samt Kampfraum unter dem Turm und Platz des Fahrers, und die Antenne
+// (PANZER.md sagt, in welchem Bezug): der lange, flache Bug mit dem Fahrer links und dem Motor rechts, glatte Kästen über den Ketten ohne
+// Schürzen, hinten die Tür zwischen zwei Staukästen.  Was an beiden Seiten sitzt, heißt " l" (links, +x) und " r".
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("m109a7_paladin_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let F = import("m109a7_paladin_form.jfs")
+let lw = import("m2a3_bradley_fahrwerk.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let beide = wz.beide
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let naht = wz.naht
+let griff = wz.griff
+let kreis = wz.kreis
+let runde = wz.runde
+let platte = wz.platte
+let blech = wz.blech
+let TARN = F.TARN
+let PLATTE = F.PLATTE
+let SAND = F.SAND
+let STAHL = F.STAHL
+let DUNKEL = F.DUNKEL
+let LAPPEN = F.LAPPEN
+let OPTIK = F.OPTIK
+let INNEN = F.INNEN
+
+let dach = F.dach
+let auf_bug = F.auf_bug
+let an_seite = F.an_seite
+let YD = F.YD
+let WU = F.WU
+let WO = F.WO
+let HZ = F.HZ
+
+fn _seite(s) { return fn(m) { return s > 0 ? m : m.mirror("x") } }
+
+// ---- der Körper
+
+/// der Umriss der Fahrerluke, um e größer
+fn fahrerumriss(e) { let q = F.FAHRER; return runde(q[0] - q[2] / 2 - e, q[1] - q[3] / 2 - e, q[0] + q[2] / 2 + e, q[1] + q[3] / 2 + e, 0.09 + e * 0.5, 3) }
+fn _fahrerloch() { return geom.prism(fahrerumriss(0.0065), 1.2).move(0, 1.120, 0) }
+fn _raum(e = 0.0) { let r = F.RAUM; return kiste(-r[0] - e, r[1] - e, r[3] - e, r[0] + e, r[2] + e, r[4] + e) }
+fn _ringloch(e = 0.0) { return geom.cylinder(F.RING - e, 0.4, 44).move(0, 1.700, M.TURM_Z) }
+fn torloch(e = 0.0) { let t = F.TOR; return kiste(-t[0] - e, t[1] - e, -4.0, t[0] + e, t[2] + e, F.RAUM[3] + 0.05) }
+/// der Wannenkörper: zwischen den Ketten mit dem Unterbug, die Kästen darüber; offen sind der Kampfraum, der Drehkranz, die Tür, die Fahrerluke
+/// (und im Wrack noch andere Löcher)
+fn koerper(loecher = []) {
+  let mitte = zy([[-2.820, F.YU], [2.640, F.YU], [3.070, 0.880], [3.096, 0.960], [3.096, 1.180], [2.600, 1.300], [HZ, 1.300], [HZ, 0.560]], -WU, WU)
+  let oben = zy([[HZ, F.YS], [3.030, F.YS], F.NASE, [F.KNICK, YD], [HZ, YD]], -WO, WO)
+  let h = F.HAUS
+  let haus = zy([[h[2], 1.700], [h[4], 1.300], [h[4], dach(h[4]) - 0.012], [h[3], h[5]], [h[2], h[5]]], h[0], h[1])
+  return geom.difference([geom.union(mitte, oben, haus), _raum(), _ringloch(), torloch(), _fahrerloch()] + loecher)
+}
+
+fn _innen(add) {
+  let r = F.RAUM
+  // die helle Auskleidung, der Boden mit Riffelstegen
+  add(geom.difference([_raum(0.0005), _raum(-0.012), _ringloch(0.010), torloch(0.004)]), INNEN, "innen waende")
+  add(kiste(-r[0] + 0.02, r[1] + 0.010, r[3] + 0.02, r[0] - 0.02, r[1] + 0.034, r[4] - 0.02), "bradley_boden", "innen boden")
+  // links und rechts des Gangs die Fächer mit Geschossen, davor Riegel
+  let g = []
+  let f = []
+  for s in [1, -1] {
+    for i in 0..1 { for k in 0..4 { for y in [0.590, 1.174] { g.push(geom.lathe([[0, 0], [0.074, 0], [0.0775, 0.040], [0.0775, 0.300], [0.052, 0.440], [0, 0.520]], 6, 50).move(s * (0.690 + 0.180 * i), y, -2.800 + 0.185 * k)) } } }
+    f.push(kiste(math.min(s * 0.590, s * 0.970), 1.150, -2.900, math.max(s * 0.590, s * 0.970), 1.178, -2.140))
+    f.push(kiste(math.min(s * 0.590, s * 0.970), 1.700, -2.900, math.max(s * 0.590, s * 0.970), 1.722, -2.140))
+    for z in [-2.900, -2.166] { f.push(kiste(math.min(s * 0.590, s * 0.616), 0.590, z, math.max(s * 0.590, s * 0.616), 1.722, z + 0.026)) }
+    for y in [0.780, 1.350] { f.push(kiste(math.min(s * 0.584, s * 0.598), y, -2.900, math.max(s * 0.584, s * 0.598), y + 0.034, -2.140)) }
+  }
+  add(geom.merge(g), F.GRUEN, "innen geschosse")
+  add(geom.merge(f), INNEN, "innen fach")
+  add(geom.merge(kiste(-0.30, 1.770, -2.760, -0.12, 1.792, -2.600), kiste(0.12, 1.770, -2.760, 0.30, 1.792, -2.600)), "panzer_glas", "innen lampen")
+}
+
+// ---- der Fahrer links vorn in seinem flachen Aufbau
+
+fn _fahrer(add) {
+  let q = F.FAHRER
+  let yd = F.HAUS[5]
+  let hin = fn(m) { return m.move(q[0], yd, q[1]) }
+  add(platte([fahrerumriss(0.040), fahrerumriss(0.0)], yd - 0.010, 0.026, 0.006), TARN, "fahrer lukenrahmen")
+  add(geom.merge(platte([fahrerumriss(0.006), fahrerumriss(0.0)], yd - 0.780, 0.774, 0.001), platte([fahrerumriss(0.006)], yd - 0.786, 0.008, 0.001)), INNEN, "fahrer schacht")
+  add(hin(geom.merge(kiste(-0.180, -0.480, -0.205, 0.180, -0.160, -0.140).bevel(0.020, 1), kiste(-0.190, -0.580, -0.215, 0.190, -0.510, 0.140).bevel(0.020, 1))), F.SITZ, "fahrer sitz")
+  add(hin(geom.merge(kiste(-0.130, -0.781, -0.222, 0.130, -0.110, -0.196).bevel(0.006, 1), rohr_durch(0.013, [[-0.140, -0.280, 0.110], [-0.140, -0.340, 0.160], [0.140, -0.340, 0.160], [0.140, -0.280, 0.110]], 8), rohr_durch(0.020, [[0, -0.350, 0.165], [0, -0.785, 0.200]], 8))), F.WAFFE, "fahrer gestell")
+  // drei Winkelspiegel vor der Luke
+  let w = F.winkelspiegel(0.190, 0.078, 0.10)
+  let v = F.winkelspiegel(0.165, 0.074, 0.10)
+  let o = fn(m, dx, z, g) { return m.rotate_y(g).move(q[0] + dx, yd, z) }
+  let wo = fn(k) { return geom.merge(o(w[k], 0, 1.660, 0), o(v[k], 0.232, 1.630, 28), o(v[k], -0.232, 1.630, -28)) }
+  add(wo(0), SAND, "fahrer winkelspiegel")
+  add(wo(1), OPTIK, "fahrer winkelspiegel glas")
+  // das Scharnier der Luke links am Rahmen, die Nähte des Aufbaus
+  let g = M.GELENKE[6].ort
+  add(geom.merge([geom.merge(um_z([[0, z - 0.034], [0.017, z - 0.034], [0.017, z + 0.034], [0, z + 0.034]], 12, 30).move(g[0], g[1], 0), kiste(g[0] - 0.008, yd - 0.004, z - 0.030, g[0] + 0.044, g[1] + 0.006, z + 0.030).bevel(0.004, 1)) for z in [q[1] - 0.115, q[1] + 0.115]]), STAHL, "fahrer lukenscharnier")
+  let h = F.HAUS
+  add(geom.merge([naht([[x, h[5] - 0.002, h[2] + 0.02], [x, h[5] - 0.002, h[3]], [x, dach(h[4]) - 0.006, h[4]]], 0.008) for x in [h[0], h[1]]] + [naht([[h[0], h[5] - 0.002, h[3]], [h[1], h[5] - 0.002, h[3]]], 0.007), naht([[h[0], dach(h[4]) - 0.002, h[4]], [h[1], dach(h[4]) - 0.002, h[4]]], 0.009)]), TARN, "fahrer naehte")
+}
+
+// ---- der Bug
+
+/// eine Platte auf dem Bug von x0, z0 bis x1, z1
+fn bugplatte(x0, z0, x1, z1, dick, fase = 0.010) { return F.tafel([[x0, dach(z1), z1], [x1, dach(z1), z1], [x1, dach(z0), z0], [x0, dach(z0), z0]], dick, fase, 0.0) }
+let MOTOR = [-1.430, 1.180, -0.330, 2.396]
+let BUGPLATTEN = [[-0.300, 1.240, 0.420, 2.220], [0.480, 1.900, 1.500, 2.440]]
+
+/// ein Scheinwerferblock: zwei Lampen, Blinker, davor der Bügel; auf y = 0, s: die Seite -> Teile
+fn scheinwerfer(s) {
+  let t = []
+  let topf = um_z([[0, -0.060], [0.056, -0.052], [0.072, -0.010], [0.072, 0.020], [0.066, 0.022], [0.060, 0.004], [0, 0.0]], 20, 35)
+  t.push(teil(geom.merge(kiste(-0.170, -0.04, -0.090, 0.170, 0.018, 0.070).bevel(0.008, 1), kiste(-0.160, 0.0, -0.085, 0.160, 0.150, -0.050).bevel(0.008, 1), topf.move(-0.082 * s, 0.090, 0), topf.move(0.070 * s, 0.090, 0)), SAND, "gehaeuse"))
+  t.push(teil(geom.merge([um_z([[0, 0.0], [0.062, 0.002], [0.058, 0.014], [0.034, 0.024], [0, 0.028]], 18, 40).move(x * s, 0.090, 0) for x in [-0.082, 0.070]]), "panzer_glas", "glas"))
+  t.push(teil(kiste(-0.018, 0.022, -0.040, 0.018, 0.060, 0.026).bevel(0.006, 1).move(0.148 * s, 0, 0.02), F.ORANGE, "blinker"))
+  let b = []
+  for x in [-0.200, 0.200] { b.push(rohr_durch(0.010, [[x, -0.02, 0.130], [x, 0.160, 0.120], [x, 0.200, 0.070], [x, 0.200, -0.060], [x, 0.120, -0.130], [x, -0.02, -0.150]], 7)) }
+  for p in [[0.160, 0.120], [0.200, 0.055], [0.200, -0.050], [0.060, 0.127]] { b.push(rohr_durch(0.009, [[-0.200, p[0], p[1]], [0.200, p[0], p[1]]], 7)) }
+  t.push(teil(geom.merge(b), SAND, "buegel"))
+  return t
+}
+let LAMPE = [1.270, 2.780]
+
+/// rechts die große Klappe über dem Motor mit dem Gitter der Ansaugung und zwei Deckeln; dahinter im Dach der Auslass des Kühlers
+fn _motor(add) {
+  let k = MOTOR
+  add(bugplatte(k[0], k[1], k[2], k[3], 0.030, 0.008), TARN, "motorklappe")
+  let hin = fn(m, x, z) { return auf_bug(m.move(0, 0.030, 0), x, z) }
+  let g = F.gitter(0.900, 0.560, 13, -42)
+  add(hin(g[0], -0.900, 1.560), TARN, "motorgitter rahmen")
+  add(hin(g[1], -0.900, 1.560), SAND, "motorgitter lamellen")
+  add(hin(g[2], -0.900, 1.560), DUNKEL, "motorgitter grund")
+  add(geom.merge(hin(platte([runde(-0.230, -0.200, 0.230, 0.200, 0.04)], -0.004, 0.018, 0.006), -1.130, 2.140), hin(platte([runde(-0.200, -0.200, 0.200, 0.200, 0.04)], -0.004, 0.018, 0.006), -0.630, 2.140)), PLATTE, "motordeckel")
+  let b = []
+  for x in [-1.38, -0.88, -0.38] { for z in [1.23, 2.352] { b.push(hin(schraube(0.015, 0.011), x, z)) } }
+  for p in [[-1.32, 1.97], [-0.94, 1.97], [-1.32, 2.30], [-0.94, 2.30], [-0.79, 1.97], [-0.47, 1.97], [-0.79, 2.30], [-0.47, 2.30]] { b.push(hin(schraube(0.012, 0.010).move(0, 0.012, 0), p[0], p[1])) }
+  for x in [-1.130, -0.630] { b.push(hin(griff(0.14, 0.040).move(0, 0.012, 0), x, 2.140)) }
+  for z in [1.45, 2.15] { b.push(auf_bug(geom.merge(um_z([[0, -0.070], [0.020, -0.070], [0.020, 0.070], [0, 0.070]], 10, 30).move(-0.012, 0.026, 0), kiste(0.0, 0.020, -0.060, 0.090, 0.040, 0.060).bevel(0.004, 1)), k[0], z)) }
+  add(geom.merge(b), STAHL, "motorklappe beschlag")
+  // rechts vorn in der Seite der Auspuff: dicke Lamellen nach außen
+  let a = F.gitter(0.860, 0.330, 6, 40, 0.030)
+  let da = fn(m) { return m.rotate_x(90).rotate_y(-90).move(-WO, 1.400, 1.640) }
+  add(da(a[0]), TARN, "auspuff rahmen")
+  add(da(a[1]), "panzer_auspuff", "auspuff lamellen")
+  add(da(a[2]), DUNKEL, "auspuff grund")
+}
+
+fn _bug(add) {
+  _fahrer(add)
+  _motor(add)
+  for s in [1, -1] { for p in scheinwerfer(s) { add(auf_bug(p.m, s * LAMPE[0], LAMPE[1]), p.mat, "scheinwerfer ${p.name} ${s > 0 ? "l" : "r"}") } }
+  let b = []
+  for i in 0..2 {
+    let p = BUGPLATTEN[i]
+    add(bugplatte(p[0], p[1], p[2], p[3], 0.026), PLATTE, "bugplatte ${i}")
+    let nx = i == 0 ? 3 : 4
+    for k in 0..nx { for z in [p[1] + 0.06, p[3] - 0.06] { b.push(auf_bug(F.bolzen(0.019).move(0, 0.025, 0), p[0] + 0.07 + (p[2] - p[0] - 0.14) * k / (nx - 1), z)) } }
+  }
+  add(geom.merge(b), PLATTE, "bugplatten bolzen")
+  // die Böcke der Rohrstütze auf ihrer Fußplatte, die Bolzen
+  let o = M.GELENKE[0].ort
+  let ohr = fn(x) { return geom.region([[[-0.110, -0.130], [0.120, -0.110], [0.075, 0.022], [0.030, 0.050], [-0.030, 0.050], [-0.075, 0.022]], kreis(0, 0.0, 0.024, 12)], 0.032, {bevel: 0.005}).rotate_y(90).move(x, o[1], o[2]) }
+  add(geom.merge(beide(ohr(0.366)), beide(ohr(0.231)), beide(auf_bug(kiste(0.200, -0.004, -0.130, 0.430, 0.026, 0.130).bevel(0.006, 1), 0, o[2]))), SAND, "stuetze boecke")
+  add(beide(geom.merge(um_x([[0, 0.220], [0.022, 0.220], [0.022, 0.406], [0.032, 0.406], [0.032, 0.420], [0, 0.420]], 14, 30).move(0, o[1], o[2]), auf_bug(geom.merge([schraube(0.014, 0.012).move(x, 0.024, z) for x in [0.216, 0.414] for z in [-0.108, 0.108]]), 0, o[2]))), STAHL, "stuetze bolzen")
+  // unten am Bug eine Platte mit Bolzen, die Zughaken mit Schäkeln, zwei Ersatzglieder in ihrem Halter
+  let w = math.atan2(0.450, 0.430) * 180 / math.pi
+  let ub = fn(m, x, z) { return m.rotate_x(180 - w).move(x, F.YU + (z - 2.640) * 0.450 / 0.430, z) }
+  let auge = geom.region([[[2.700, 0.520], [2.92, 0.590], [3.080, 0.680], [3.170, 0.760], [3.175, 0.840], [3.120, 0.890], [2.980, 0.900], [2.700, 0.740]], kreis(3.115, 0.805, 0.028, 12)], 0.054, {bevel: 0.006}).rotate_y(-90)
+  add(geom.merge(auge.move(0.820, 0, 0), auge.mirror("x").move(-0.820, 0, 0)), TARN, "zughaken")
+  add(geom.merge(F.schaekel(0.793, 0.791, 3.115), F.schaekel(-0.793, 0.791, 3.115)), STAHL, "schaekel vorn")
+  let ke = []
+  let bz = []
+  let gu = []
+  for k in 0..3 { for p in lw.glied(true, false) { (p.mat == lw.KETTE ? ke : p.mat == lw.GUMMI ? gu : bz).push(ub(p.m.rotate_y(90).move(-0.310 + 0.0, 0.050, 0.0).move(0.155 * k, 0, 0), 0, 2.860)) } }
+  add(geom.merge(ke), lw.KETTE, "ersatzglieder")
+  add(geom.merge(gu), lw.GUMMI, "ersatzglieder polster")
+  add(geom.merge(bz), STAHL, "ersatzglieder bolzen")
+  add(geom.merge([ub(kiste(-0.420, 0.0, z - 0.016, 0.260, 0.060, z + 0.016).bevel(0.005, 1), 0, 2.860) for z in [-0.150, 0.150]]), SAND, "ersatzglieder leiste")
+  // Hebeösen, das Abschleppseil quer über den Bug, der Rand vorn, die Lappen vor den Ketten
+  add(beide(auf_bug(F.hebeoese(), 1.500, 2.560)), TARN, "hebeoesen vorn")
+  let p = []
+  for k in 0..17 { let u = -1.0 + k / 8.0; p.push([0.960 * u, dach(2.920 - 0.100 * u * u) + 0.022, 2.920 - 0.100 * u * u]) }
+  add(rohr_durch(0.015, p, 8), STAHL, "seil")
+  add(geom.merge([auf_bug(kiste(-0.024, -0.004, -0.030, 0.024, 0.044, 0.030).bevel(0.006, 1), x, 2.920 - 0.100 * x * x / 0.92) for x in [-0.66, 0.0, 0.66]]), SAND, "seil klammern")
+  add(geom.merge([auf_bug(geom.torus(0.042, 0.015, 14, 7).move(0, 0.018, 0), x, 2.800) for x in [1.000, -1.000]]), STAHL, "seil oesen")
+  add(geom.merge(naht([[-WO + 0.01, F.NASE[1], F.NASE[0]], [WO - 0.01, F.NASE[1], F.NASE[0]]], 0.009), naht([[-WU + 0.01, 0.880, 3.070], [WU - 0.01, 0.880, 3.070]], 0.008), naht([[-WO + 0.01, YD, F.KNICK], [0.440, YD, F.KNICK]], 0.007), beide(naht([[WO, YD - 0.002, F.KNICK], [WO, F.NASE[1], F.NASE[0]]], 0.008))), TARN, "naehte vorn")
+  for s in [1, -1] { add(_seite(s)(geom.merge(blech([[3.080, 1.125], [3.115, 0.980], [3.100, 0.700]], 0.016, 1.090, 1.625), kiste(1.085, 1.085, 3.030, 1.630, 1.125, 3.122).bevel(0.006, 1))), LAPPEN, "lappen vorn ${s > 0 ? "l" : "r"}") }
+}
+
+// ---- die Seiten: vier angeschraubte Platten je Seite, unten die Leiste über der Kette, Werkzeug
+
+let FUGEN = [2.900, 2.140, 0.640, -0.880, -2.400, -3.020]
+/// die Platte k der linken Seite; die vordersten folgen der Schräge des Bugs
+fn seitenplatte(k) {
+  let z1 = FUGEN[k] - 0.008
+  let z0 = FUGEN[k + 1] + 0.008
+  let o = fn(z) { return math.min(dach(z), YD) - 0.034 }
+  let p = [[WO, 1.160, z1], [WO, 1.160, z0], [WO, o(z0), z0]]
+  if z1 > F.KNICK && z0 < F.KNICK { p.push([WO, o(F.KNICK), F.KNICK]) }
+  p.push([WO, o(z1), z1])
+  return p
+}
+fn _seiten(add) {
+  for s in [1, -1] {
+    let n = s > 0 ? "l" : "r"
+    let sp = _seite(s)
+    for k in 0..5 {
+      // (rechts sitzt vorn der Auspuff)
+      if s < 0 && k == 1 { continue }
+      let p = seitenplatte(k)
+      add(sp(F.tafel(p, 0.024, 0.008, 0.0)), PLATTE, "seitenplatte ${n}${k}")
+      let b = []
+      let z1 = FUGEN[k]
+      let z0 = FUGEN[k + 1]
+      let m = k == 0 || k == 4 ? 2 : 4
+      for i in 0..m {
+        let z = z1 - 0.080 + (z0 - z1 + 0.160) * i / (m - 1)
+        for y in [1.215, math.min(dach(z), YD) - 0.090] { if y < 1.3 || y - 1.215 > 0.10 { b.push(an_seite(F.bolzen_z(0.019), y, z, WO + 0.023)) } }
+      }
+      add(sp(geom.merge(b)), PLATTE, "seitenplatte ${n}${k} bolzen")
+    }
+    // die Leiste über der Kette, hinten der Lappen
+    add(sp(geom.merge(kiste(WO - 0.02, 1.114, -3.020, 1.645, 1.130, 3.030).bevel(0.004, 1), kiste(1.633, 1.084, -3.020, 1.645, 1.128, 3.030).bevel(0.003, 1))), TARN, "kettenleiste ${n}")
+    add(sp(geom.merge(blech([[-3.050, 1.125], [-3.080, 0.960], [-3.066, 0.680]], 0.016, 1.090, 1.625), kiste(1.085, 1.085, -3.090, 1.630, 1.125, -3.010).bevel(0.006, 1))), LAPPEN, "lappen hinten ${n}")
+    add(sp(rohr_durch(0.012, [[WO + 0.020, 1.500, 0.36], [WO + 0.075, 1.492, 0.36], [WO + 0.075, 1.492, 0.08], [WO + 0.020, 1.500, 0.08]], 7)), STAHL, "tritt ${n}")
+  }
+  // links Spaten und Axt in ihren Klammern, die Brechstange; rechts der flache Kasten mit Werkzeug, der Feuerlöscher am Bug
+  let x = WO + 0.056
+  let sp = W.spaten(x, 1.640, -2.260, -1.240)
+  let ax = W.axt(x, 1.430, -2.200, -1.420)
+  add(geom.merge(sp[0], ax[0]), F.HOLZ, "stiele")
+  add(geom.merge(sp[1], ax[1], um_z([[0, -0.700], [0.014, -0.690], [0.014, 0.480], [0, 0.500]], 8, 35).move(x, 1.720, 0)), STAHL, "koepfe")
+  add(geom.merge([W.klammer(x, q[0], q[1], WO + 0.024) for q in [[1.640, -1.930], [1.640, -1.420], [1.430, -2.080], [1.430, -1.620], [1.720, -0.540], [1.720, 0.300]]]), SAND, "klammern")
+  add(geom.merge(kiste(-WO - 0.150, 1.300, -2.200, -WO - 0.020, 1.700, -1.120).bevel(0.012, 1), kiste(-WO - 0.158, 1.690, -2.208, -WO - 0.020, 1.706, -1.112).bevel(0.004, 1), kiste(-WO - 0.160, 1.340, -2.160, -WO - 0.146, 1.670, -1.160).bevel(0.005, 1)), TARN, "werkzeugkasten")
+  add(geom.merge([geom.cylinder(0.010, 0.10, 8).rotate_x(90).move(-WO - 0.156, 1.694, z - 0.05) for z in [-1.94, -1.38]] + [kiste(-WO - 0.172, 1.352, z - 0.022, -WO - 0.154, 1.414, z + 0.022).bevel(0.004, 1) for z in [-1.94, -1.38]]), STAHL, "werkzeugkasten beschlag")
+}
+
+// ---- das Dach
+
+fn _dach(add) {
+  // der Ring um den Turm, der Geschosse abweist
+  add(geom.lathe([[F.RING - 0.002, -0.050], [1.140, -0.010], [1.140, 0.006], [1.131, 0.015], [1.102, 0.015], [F.RING - 0.002, 0.004]], 44, 30).move(0, YD, M.TURM_Z), STAHL, "turmkranz")
+  add(beide(geom.merge(platte([runde(1.180, 0.180, 1.540, 0.920, 0.03, 2)], YD - 0.004, 0.014), platte([runde(1.200, -2.960, 1.540, -2.160, 0.03, 2)], YD - 0.004, 0.014))), PLATTE, "dachplatten")
+  let b = []
+  for p in [[1.215, 0.225], [1.505, 0.225], [1.215, 0.875], [1.505, 0.875], [1.235, -2.915], [1.505, -2.915], [1.235, -2.205], [1.505, -2.205]] { b.push(schraube(0.012, 0.010).move(p[0], YD + 0.008, p[1])) }
+  b.push(griff(0.12, 0.034).rotate_y(90).move(1.360, YD + 0.008, 0.540))
+  add(beide(geom.merge(b)), STAHL, "dach beschlag")
+  add(beide(geom.merge(geom.lathe([[0, 0], [0.085, 0], [0.085, 0.012], [0.062, 0.024], [0, 0.026]], 22, 30).move(1.370, YD + 0.008, -2.480), F.hebeoese().move(1.480, YD, -2.060))), TARN, "tankdeckel")
+  add(geom.merge(beide(naht([[WO, YD, F.KNICK], [WO, YD, HZ + 0.01]], 0.007)), naht([[-WO + 0.01, YD, HZ], [WO - 0.01, YD, HZ]], 0.007)), TARN, "dach naehte")
+}
+
+// ---- das Heck: der Rahmen der Tür, die Staukästen zu beiden Seiten, Leuchten, Haken, Kupplung
+
+fn _hinten(add) {
+  let t = F.TOR
+  let um = fn(e, u = 0.0) { return [[-t[0] - e, t[1] - e], [t[0] + e, t[1] - e], [t[0] + e, t[2] + e], [-t[0] - e, t[2] + e]] }
+  add(geom.region([um(0.050), um(0.0)], 0.014, {bevel: 0.004}).rotate_y(180).move(0, 0, HZ + 0.001), TARN, "torrahmen")
+  let o = M.GELENKE[1].ort
+  add(geom.merge([geom.merge(geom.cylinder(0.022, 0.110, 14).move(o[0], o[1] + y, o[2]), kiste(o[0] - 0.010, o[1] + y + 0.010, o[2] - 0.014, o[0] + 0.070, o[1] + y + 0.100, HZ + 0.004).bevel(0.005, 1)) for y in [0.160, 0.770]]), STAHL, "tuerscharnier")
+  add(kiste(-0.400, 0.470, HZ - 0.200, 0.400, 0.494, HZ + 0.01).bevel(0.005, 1), SAND, "tritt")
+  add(geom.merge([kiste(-0.380, 0.490, HZ - 0.180 + 0.045 * k, 0.380, 0.500, HZ - 0.164 + 0.045 * k) for k in 0..4] + [kiste(x - 0.012, 0.400, HZ - 0.160, x + 0.012, 0.480, HZ + 0.06) for x in [-0.340, 0.340]]), STAHL, "tritt riffel")
+  for s in [1, -1] {
+    let n = s > 0 ? "l" : "r"
+    let sp = _seite(s)
+    add(sp(geom.merge(zy([[HZ + 0.01, 1.190], [HZ - 0.300, 1.190], [HZ - 0.320, 1.215], [HZ - 0.320, 1.700], [HZ - 0.260, 1.790], [HZ + 0.01, 1.790]], 0.640, 1.560).bevel(0.012, 1), kiste(0.670, 1.225, HZ - 0.334, 1.530, 1.690, HZ - 0.314).bevel(0.005, 1))), TARN, "heckkasten ${n}")
+    add(sp(geom.merge([um_x([[0, x - 0.05], [0.011, x - 0.05], [0.011, x + 0.05], [0, x + 0.05]], 8, 30).move(0, 1.694, HZ - 0.330) for x in [0.82, 1.38]] + [kiste(x - 0.024, 1.240, HZ - 0.348, x + 0.024, 1.302, HZ - 0.328).bevel(0.004, 1) for x in [0.82, 1.38]] + [griff(0.14, 0.036, 0.008).rotate_x(-90).move(1.100, 1.450, HZ - 0.332)])), STAHL, "heckkasten beschlag ${n}")
+    // darunter die Leuchten mit ihrem Bügel, innen neben der Tür die Haken mit Schäkeln
+    add(sp(kiste(1.330, 1.000, HZ - 0.064, 1.560, 1.100, HZ + 0.03).bevel(0.010, 1)), SAND, "schlusslicht ${n}")
+    add(sp(geom.merge([kiste(x - 0.032, 1.018, HZ - 0.072, x + 0.032, 1.082, HZ - 0.058) for x in [1.380, 1.450]])), "panzer_rot", "schlusslicht glas ${n}")
+    add(sp(um_z([[0, 0.0], [0.030, 0.0], [0.026, 0.012], [0, 0.016]], 14, 40).rotate_y(180).move(1.520, 1.050, HZ - 0.060)), F.ORANGE, "blinker hinten ${n}")
+    let auge = geom.region([[[-2.880, 0.600], [-2.880, 0.840], [-3.06, 0.860], [-3.150, 0.810], [-3.155, 0.720], [-3.090, 0.640]], kreis(-3.098, 0.752, 0.028, 12)], 0.054, {bevel: 0.006}).rotate_y(-90)
+    add(sp(auge.move(0.840, 0, 0)), TARN, "haken ${n}")
+    add(sp(F.schaekel(0.813, 0.738, -3.098)), STAHL, "schaekel hinten ${n}")
+  }
+  // das Feldtelefon links neben der Tür, unten die Kupplung
+  add(kiste(0.590, 0.920, HZ - 0.080, 0.740, 1.140, HZ + 0.01).bevel(0.012, 1), F.GRUEN, "telefon")
+  add(geom.merge(kiste(0.612, 1.064, HZ - 0.090, 0.718, 1.110, HZ - 0.076).bevel(0.004, 1), griff(0.07, 0.022, 0.006).rotate_x(-90).move(0.665, 0.990, HZ - 0.078)), STAHL, "telefon beschlag")
+  add(geom.merge(kiste(-0.130, 0.360, -2.900, 0.130, 0.470, -2.780).bevel(0.010, 1), kiste(-0.075, 0.370, HZ - 0.110, 0.075, 0.392, -2.840).bevel(0.007, 1), kiste(-0.075, 0.436, HZ - 0.110, 0.075, 0.458, -2.840).bevel(0.007, 1), geom.cylinder(0.018, 0.14, 12).move(0, 0.344, HZ - 0.075)), SAND, "kupplung")
+}
+
+/// an der Wanne zwischen den Rädern: die Lager von Triebrad, Leitrad und Schwingarmen, die Endanschläge, die Stoßdämpfer
+fn _laufwerk(add) {
+  let l = [um_x([[0, WU - 0.02], [0.220, WU - 0.02], [0.220, WU + 0.020], [0.190, WU + 0.034], [0.140, WU + 0.040], [0, WU + 0.040]], 28, 35).move(0, M.TRIEB[1], M.TRIEB[0]),
+    um_x([[0, WU - 0.02], [0.120, WU - 0.02], [0.106, WU + 0.060], [0, WU + 0.070]], 20, 35).move(0, M.LEIT[1], M.LEIT[0])]
+  add(beide(geom.merge(l)), SAND, "lager")
+  add(beide(geom.merge([kiste(WU - 0.01, 0.760, z - 0.09, WU + 0.032, 0.840, z + 0.03).bevel(0.010, 1) for z in M.ACHSEN_Z])), LAPPEN, "anschlaege")
+  let d = []
+  for i in [0, 1, 5] {
+    let z = M.ACHSEN_Z[i]
+    d.push(geom.merge(rohr_durch(0.023, [[WU + 0.010, 0.880, z - 0.235], [WU + 0.010, 0.680, z - 0.150]], 8), rohr_durch(0.013, [[WU + 0.010, 0.700, z - 0.158], [WU + 0.010, 0.500, z - 0.073]], 6), um_x([[0, WU - 0.01], [0.027, WU - 0.01], [0.027, WU + 0.034], [0, WU + 0.034]], 10, 30).move(0, 0.885, z - 0.237)))
+  }
+  add(beide(geom.merge(d)), STAHL, "daempfer")
+}
+
+fn wanne() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  add(koerper(), TARN, "koerper")
+  _innen(add)
+  _laufwerk(add)
+  _bug(add)
+  _dach(add)
+  _seiten(add)
+  _hinten(add)
+  return t
+}
+
+/// die Antenne: der Fuß mit seiner Feder, ein Stab; ihr Fuß im Ursprung
+fn antenne() {
+  let a = W.antenne(1.9)
+  return [teil(a[0], LAPPEN, "antenne fuss"), teil(a[1], STAHL, "antenne stab")]
+}

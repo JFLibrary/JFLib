@@ -1,0 +1,25 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (Munster) board the A400M at the second hangar, open its cargo doors and step out again
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 16 27
+wait 800
+expect text:"[E]  In die A400M steigen" exists
+key e
+wait 800
+expect text:"F3  Von außen" exists
+key f1
+wait 1500
+shot build/a400m_cockpit.png
+key f3
+key t
+wait 6000
+shot build/a400m_rampe.png
+key e
+wait 1500
+expect text:"[E]  In die A400M steigen" exists
+shot build/a400m_ausstieg.png
+expect_nowarn

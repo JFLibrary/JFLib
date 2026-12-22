@@ -23293,7 +23293,7 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
   - `indices: u32`
   - `base_vertex: u32`
   - `vertices: u32`
-  - `wide: bool` -- its indices are 32 bits wide: more than 65536 vertices
+  - `wide: bool` -- its indices are 32 bits wide: more than 65536 vertices (a level that shares them: an index beyond 65535)
   - `center: [f64; 3]`
   - `radius: f64`
 
@@ -23380,6 +23380,14 @@ FS_SHADOW_SPV: &[u32] = spv::FS_SHADOW
 - **`fn add_mesh(&mut self, m: &MeshData) -> Result<MeshId>`**
   a mesh into the pools (they grow; nothing waits).  The vertices must be there in equal numbers, the
   indices in threes and in range, positions finite.
+- **`fn add_mesh_level(&mut self, of: MeshId, level: &MeshData) -> Result<MeshId>`**
+  (game 2's model list) a coarser mesh over the vertices of one that is there: only its indices take room in the pools.
+  `level` has `of`'s positions, normals and uvs as add_mesh got them (the bounding sphere is worked out from those its
+  triangles use; nothing of them is copied) and its own indices.  Else a mesh like any other: for set_lods, for
+  instances, for remove_mesh, in any order (the vertices come free with the last mesh that uses them).  Its indices are
+  16 bits wide when the highest is below 65536, whatever `of`'s are: vertices in an order that begins with the coarsest
+  level's make them so and lie together when it is drawn.  Invalid for a mesh the renderer does not have, a posed mesh
+  (its vertices are its instance's), another number of vertices, indices not in threes or out of range
 - **`fn add_impostor(&mut self, b: &impostor::ImpostorBake) -> Result<MeshId>`**
   (GAME2 wave 4b) an impostor (impostor::bake) as a mesh: its two atlases as textures (albedo sRGB, normals linear, trilinear),
   a quad of four vertices that carry the impostor (draw.wgsl: the sphere's centre and radius, the corner, the frames a
@@ -23758,10 +23766,16 @@ same calls give the same particles.  Without puffs (Quality::smoke None) the lay
   - `Steel` -- once: a blow on steel: sparks along its direction, a flash, a wisp of smoke
   - `Blow` -- once: a ring of dust that a blow of air drives off over the ground (a metre; Dose::tint: the ground's colour)
   - `Chip` -- once: a small blow on stone or wood: a puff of dust, splinters (a bullet's; Dose::tint: the colour)
+  - `Pyre` -- (2026-12-22) the thick black column over a burning wreck, of oil and rubber: it shoots up, bends over and trails off far downwind (a tank's;
+    Fire beside it for its flames).  With Scene::set_gusts it sways
+  - `Pall` -- (2026-12-22) once: what a blast leaves standing in the air, thinning out for ten seconds (3 m across; Dose::tint: smoke's or dust's colour)
+  - `Fume` -- (2026-12-22) once: the thick smoke of a gun that hangs before it and drifts off, along its direction (a calibre of 0.1 m; Muzzle for its flash)
+  - `Wake` -- (2026-12-22) the cloud of dust a vehicle leaves hanging behind it (a track; Dust for what it throws up; Dose::tint: the ground's colour)
+  - `Wall` -- (2026-12-22) a smoke screen's cloud that goes with the wind and tears as its source weakens (a grenade's, about 8 m across)
 
 **`impl Effect`**
 
-- **`const ALL: [Effect; 19] = [Effect::Chimney, Effect::Fire, Effect::Smoke, Effect::St ...`**
+- **`const ALL: [Effect; 24] = [Effect::Chimney, Effect::Fire, Effect::Smoke, Effect::St ...`**
 
 - **`struct Dose`**
   (engine wave 1) where and how much of an effect.  Made with `new` and changed field by field (it may grow)
@@ -24911,6 +24925,15 @@ cuts it into blocks of one number of vertices (blend_k, block_vertices below), o
   (engine wave 1) the wind along x and z in metres a second (none at first; not finite: none, at most 100 m/s): what
   moves with the air -- clouds, plants, smoke -- takes it from here.  Nothing else changes by it
 - **`fn wind(&self) -> [f32; 2]`**
+- **`fn set_gusts(&mut self, g: Option<&crate::smoke::Gusts>) -> Result<()>`**
+  (2026-12-22) how restless the wind is for puffs of smoke and dust born from now on (Emitter::puff; None, as at first: it blows evenly, as
+  strongly high up as at the ground).  Invalid for values out of range
+- **`fn gusts(&self) -> Option<crate::smoke::Gusts>`**
+- **`fn set_stirs(&mut self, v: &[crate::smoke::Stir]) -> Result<()>`**
+  (2026-12-22) what stirs the puffs in the next frames, at most smoke::STIRS_MAX (none at first).  A puff is where it would be without them,
+  driven apart by what is there now: one that grows and fades softly is seen as air that blows and calms down.  Invalid for values out of
+  range and for too many
+- **`fn stirs(&self) -> &[crate::smoke::Stir]`**
 - **`fn set_tonemap(&mut self, t: Tonemap)`**
   Tonemap::Neutral at first
 - **`fn set_shadows(&mut self, s: Option<&Shadows>) -> Result<()>`**
@@ -25323,11 +25346,56 @@ sheets, and per depth attachment (Node) the layer's images.
     other go much the same way, so the cloud curls
   - `shade: f32` -- how much its cloud shades it (0 ..= 1): those on the side away from the sun, seen from where it was born, are darker
   - `through: f32` -- how much brighter it is before the sun, as light comes through it (0: as from every side)
+  - `stirred: bool` -- what stirs the air stirs it too (Scene::set_stirs); false for what that air blew up itself (the dust under a rotor)
 
 **`impl Puff`**
 
 - **`const fn new(sheet: Sheet) -> Puff`**
   evenly growing, coming over the first tenth of its life and going from half of it on, at random turns, with the whole wind
+
+- **`struct Gusts`**
+  (2026-12-22) how restless the scene's wind is (Scene::set_gusts).  Puffs with a drag feel it by their share of the wind (Puff::wind); a
+  column of smoke bends over, sways and trails off in a long banner, a wall of it goes along unevenly and leans.  Made with `new` and changed
+  field by field (it may grow)
+  - `strength: f32` -- how far the gusts go beside the mean wind (0: none, 1: as over open land, at most 4).  They travel with the wind: places near each
+    other feel the same one, a little later downwind
+  - `rise: f32` -- how much more wind there is a metre higher up than where a puff was born, as a share of it (0 ..= 1; 0.03 over open land)
+  - `clock: f64` -- what the gusts' clock is ahead of the scene's (s): a game whose rules know the wind too (`gusts`) gives its own clock less the scene's
+
+**`impl Gusts`**
+
+- **`const fn new() -> Gusts`**
+  as over open land, by the scene's clock
+
+- **`struct Stir`**
+  (2026-12-22) something that stirs the smoke about it (Scene::set_stirs): the air under a rotor, a vehicle that drives through.  It drives
+  the puffs apart, so that a hole opens over its place and what was in it piles up round the rim (none is lost: where it was thin it stays
+  thin).  Made with `new` and changed field by field (it may grow)
+  - `at: [f64; 3]` -- its foot on the ground
+  - `radius: f32` -- the hole's radius, how high it reaches (world units): it closes towards its top
+  - `height: f32`
+  - `spin: f32` -- how far it turns the smoke about itself (radians, at the foot), how far it lifts it, how far it takes it along (x, z; world units)
+  - `lift: f32`
+  - `along: [f32; 2]`
+
+```rust
+/// the most of them at once
+STIRS_MAX: usize = 24
+```
+
+**`impl Stir`**
+
+- **`const fn new(at: [f64; 3], radius: f32) -> Stir`**
+  a hole of this radius, half as high again
+- **`fn drives(&self, p: V3) -> V3`**
+  (tests, tools, a game's rules) where it drives what is at p: smoke.wgsl's `stirred` for one of them, in f64
+
+- **`fn gusts(t: f64) -> [f64; 2]`**
+  (2026-12-22; tests, tools, a game's rules) how far the gusts have carried what goes with a wind of 1 m/s until the moment t of their clock
+  (s): along the wind, across it (to the left as one looks along it from above, x to z), in m.  From one moment to another: the difference
+
+- **`fn gust_delay(wind: [f64; 2], at: V3) -> f64`**
+  (tests, tools, a game's rules) how much later than at the origin the gusts of this wind come to a place (s): they travel with it
 
 - **`struct Emission`**
   (engine wave 1) one birth of particles (Scene::emit_as).  Made with `new` and changed field by field (it may grow)
@@ -25365,7 +25433,12 @@ sheets, and per depth attachment (Node) the layer's images.
 - **`fn place(rec: &[u32], age: f64) -> V3`**
   (tests and tools) where a record is at this age (s), relative to what it was made with (Scene::smoke_origin), as smoke.wgsl's `place` computes it, in f64: gravity along
   -y and a linear drag towards the wind, v' = -k (v - w) + g, in closed form; the swirl, four waves of its phases each across its own
-  direction, that grows in with 1 - e^(-rate t); lifted off the ground by a smooth maximum
+  direction, that grows in with 1 - e^(-rate t); lifted off the ground by a smooth maximum.  (2026-12-22) With Gusts: the wind grows evenly with
+  the height over its birth, w (1 + rise (y - y0)), which has a closed form too; the gusts carry it from where they were at its birth to where
+  they are, as soon as its drag lets them
+
+- **`fn place_among(rec: &[u32], age: f64, stirs: &[Stir], origin: V3) -> V3`**
+  (tests and tools) `place` where these stir the air (Scene::set_stirs; origin: Scene::smoke_origin)
 
 **`impl Renderer`**
 
@@ -25408,15 +25481,16 @@ Kantenglättung"): Scene::set_antialias(Antialias::Temporal).  The scene is draw
 Split), each frame shifted by a part of a pixel; after its passes and before the exposure, the bloom and the last pass:
 
   motion     the instances that moved since the last frame once more: where each point was (their transform of the last frame,
-             a posed mesh's vertices of the last frame) minus where it is, into an Rg16Float image
+             a posed mesh's vertices of the last frame) minus where it is, into an Rgba16Float image (z: whether smoke says it)
   resolve    the frame averaged with the history, which is taken where the pixel's surface was (from the depth and the last
-             camera, or from the motion image), drawn towards the colours around the pixel where it does not belong
+             camera, or from the motion image), drawn towards the colours around the pixel where it does not belong; and how far
+             away the nearest of the 3 x 3 pixels is, into an R16Float image: the next frame's resolve sees by it what was uncovered
   sharpen    into the scene's image, which the passes after it read as before
 
 The scene keeps (SceneTemporal): the last frame's camera, the transforms of what moved (set_transform notes the old one of an
 instance that takes another), whose joints changed (set_joints), a copy of the posed meshes' vertices of the last frame (copied
 at the start of the frame, before the skinning pass writes the new ones).  The renderer keeps the pipelines (Post) and per
-depth attachment the images (Set, in hdr.rs's node): two histories that take turns, the motion.  A history belongs to one
+depth attachment the images (Set, in hdr.rs's node): two histories and two distances that take turns, the motion.  A history belongs to one
 scene and its frame before: another scene, a frame that never went out, another size, set_temporal_cut start a new one.
 ```
 
@@ -25452,7 +25526,7 @@ scene and its frame before: another scene, a frame that never went out, another 
 - **`fn temporal(&self) -> Temporal`**
 - **`fn set_temporal_cut(&mut self)`**
   (GAME2 wave 5) the next frame shows something else (the camera jumped, another place): it starts a new history instead of
-  blending out of the old picture
+  blending out of the old picture, from the first of its phases on: the same frames after it give the same picture whatever was drawn before
 - **`fn temporal_stats(&self) -> TemporalStats`**
   (GAME2 wave 5; tests and measurements) what the last prepare gave the temporal anti-aliasing
 - **`fn set_subpixel(&mut self, p: Option<[f64; 2]>)`**

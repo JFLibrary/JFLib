@@ -1,0 +1,126 @@
+// (Munster) Hubmast und Gabel des Geländestaplers, jedes Stück im Bezug seines Gelenks (stapler_masse.jfs, GELENKE).  Der gemeinsame Ursprung: das
+// Lager des Masts, Boden bei y = -0,70.  neigen: der äußere Mast; mast innen: der innere, von zwei Kolben gehoben; heben: der Gabelträger an den
+// Ketten; seitenschub: das Gitter; die Zinken.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("stapler_masse.jfs")
+let F = import("stapler_fahrgestell.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let seiten = W.seiten
+let rohr = W.rohr
+let SCHWARZ = F.SCHWARZ
+let GELB = F.GELB
+let GUMMI = F.GUMMI
+let STAHL = W.STAHL
+let BLANK = "stapler_blank"
+
+/// eine senkrechte Schiene: ihr Querschnitt [[x, z], ...] von y0 bis y1
+fn schiene(q, y0, y1) { return geom.prism(q, y1 - y0).move(0, y0, 0) }
+
+fn neigen(add) {
+  let u = [[0.420, -0.090], [0.540, -0.090], [0.540, 0.090], [0.420, 0.090], [0.420, 0.070], [0.514, 0.070], [0.514, -0.070], [0.420, -0.070]]
+  add(seiten(schiene(u, -0.340, 2.150)), SCHWARZ, "schienen")
+  add(seiten(geom.merge(kiste(0.421, -0.338, 0.0695, 0.512, 2.148, 0.0705), kiste(0.512, -0.338, -0.069, 0.5145, 2.148, 0.069))), BLANK, "laufflaechen")
+  // hinten drei Querträger, oben gelb die Ecken
+  let q = []
+  for y in [[-0.338, -0.250], [0.760, 0.860], [1.780, 1.900]] { q.push(kiste(-0.540, y[0], -0.170, 0.540, y[1], -0.100).bevel(0.008, 1)); q.push(seiten(kiste(0.440, y[0], -0.110, 0.538, y[1], -0.086))) }
+  add(geom.merge(q), SCHWARZ, "querträger")
+  add(seiten(geom.merge(kiste(0.5395, 1.840, -0.0905, 0.5425, 2.140, 0.0905), kiste(0.421, 1.840, 0.0900, 0.5400, 2.140, 0.0925))), GELB, "ecken")
+  // die Lager am Rahmen: ein Auge außen an jeder Schiene, von Blechen gehalten
+  add(seiten(geom.merge(um_x([[0.0475, 0.538], [0.112, 0.538], [0.112, 0.596], [0.0475, 0.596], [0.0475, 0.538]], 26, 30), zy([[-0.086, -0.260], [0.086, -0.260], [0.086, 0.260], [-0.086, 0.260]], 0.538, 0.547))), SCHWARZ, "augen")
+  // die Hubzylinder: oben offen, darin die Kolbenstange
+  let z = geom.lathe([[0.030, 0.050], [0.030, 2.280], [0.050, 2.280], [0.054, 2.260], [0.054, 2.200], [0.043, 2.190], [0.043, 0.0], [0, 0.0], [0, 0.050], [0.030, 0.050]], 20, 30)
+  add(seiten(z.move(0.300, -0.340, -0.130)), SCHWARZ, "hubzylinder")
+  add(seiten(geom.merge(rohr(0.010, [[0.300, -0.300, -0.170], [0.300, -0.300, -0.215], [0.240, -0.180, -0.215], [0.200, 0.300, -0.190], [0.200, 0.740, -0.185]], 0.05, 7), kiste(0.180, 0.720, -0.200, 0.220, 0.800, -0.168).bevel(0.005, 1))), GUMMI, "schlaeuche")
+  // wo die Zylinder angreifen, die ihn neigen: das Auge und die Stange, die in stapler_fahrgestell.jfs taucht
+  add(seiten(geom.merge(kiste(0.400, 0.360, -0.120, 0.460, 0.480, -0.086).bevel(0.006, 1), um_x([[0, 0.396], [0.040, 0.396], [0.040, 0.464], [0, 0.464]], 16, 30).move(0, 0.420, -0.140))), SCHWARZ, "neigeauge")
+  add(seiten(um_z([[0, -0.300], [0.024, -0.300], [0.024, -0.150], [0, -0.150]], 14, 30).move(0.430, 0.420, 0)), BLANK, "neigestange")
+  // das Tragkraftschild
+  add(kiste(-0.110, 1.800, -0.1735, 0.110, 1.880, -0.1690), F.HELL, "schild")
+}
+
+fn mast_innen(add) {
+  let u = [[0.305, -0.070], [0.408, -0.070], [0.408, 0.068], [0.305, 0.068], [0.305, 0.050], [0.388, 0.050], [0.388, -0.052], [0.305, -0.052]]
+  add(seiten(schiene(u, -0.340, 2.100)), SCHWARZ, "schienen")
+  add(seiten(geom.merge(kiste(0.306, -0.338, 0.0675, 0.407, 2.098, 0.0687), kiste(0.306, -0.338, 0.0474, 0.386, 2.098, 0.0503))), BLANK, "laufflaechen")
+  // der Kopf über den Kolben, zwei Querträger, die Rollen in den äußeren Schienen
+  add(geom.merge(kiste(-0.408, 1.980, -0.168, 0.408, 2.100, -0.068).bevel(0.010, 1), kiste(-0.310, -0.338, -0.070, 0.310, -0.255, -0.030), kiste(-0.310, 0.700, -0.070, 0.310, 0.780, -0.035)), SCHWARZ, "querträger")
+  add(seiten(geom.merge(W.walze(0.066, 0.424, 0.505, -0.265, 0.0, 18), W.walze(0.030, 0.400, 0.430, -0.265, 0.0, 12))), STAHL, "rollen")
+  add(seiten(geom.cylinder(0.0255, 2.080, 16).move(0.300, -0.090, -0.130)), BLANK, "kolbenstangen")
+  // die Ketten: zwei Stränge über die Räder am Kopf
+  let r = []
+  let k = []
+  for x in [0.120] {
+    r.push(um_x([[0.014, x - 0.022], [0.064, x - 0.022], [0.064, x - 0.016], [0.048, x - 0.014], [0.048, x + 0.014], [0.064, x + 0.016], [0.064, x + 0.022], [0.014, x + 0.022], [0.014, x - 0.022]], 22, 30).move(0, 2.040, -0.020))
+    r.push(um_x([[0, x - 0.034], [0.0135, x - 0.034], [0.0135, x + 0.034], [0, x + 0.034]], 10).move(0, 2.040, -0.020))
+    r.push(geom.merge(kiste(x - 0.034, 1.975, -0.070, x - 0.027, 2.070, 0.010), kiste(x + 0.027, 1.975, -0.070, x + 0.034, 2.070, 0.010)))
+    let glied = geom.merge(kiste(x - 0.012, -0.0185, -0.0060, x - 0.008, 0.0185, 0.0060), kiste(x + 0.008, -0.0185, -0.0060, x + 0.012, 0.0185, 0.0060), kiste(x - 0.0035, -0.0010, -0.0060, x + 0.0035, 0.0400, 0.0060))
+    for j in 0..61 { k.push(glied.move(0, -0.3215 + 0.0385 * j, 0.0333)); k.push(glied.move(0, -0.3215 + 0.0385 * j, -0.0733)) }
+    for j in 0..5 { k.push(glied.move(0, 0, 0.0533).rotate_x(-18.0 - 36.0 * j).move(0, 2.040, -0.020)) }
+  }
+  add(seiten(geom.merge(r)), STAHL, "kettenraeder")
+  add(seiten(geom.merge(k)), "stapler_kette", "ketten")
+  // Schläuche zum Gabelträger
+  add(geom.merge([kiste(-0.222, 2.000, -0.070, -0.186, 2.030, -0.012)] + [rohr(0.009, [[-0.215 + 0.022 * i, -0.260, -0.020], [-0.215 + 0.022 * i, 1.940, -0.020], [-0.215 + 0.022 * i, 2.040, 0.010], [-0.215 + 0.022 * i, 1.940, 0.036], [-0.215 + 0.022 * i, 0.150, 0.036]], 0.04, 6) for i in 0..2]), GUMMI, "schlaeuche")
+}
+
+fn heben(add) {
+  // zwei Wangen mit Rollen in den inneren Schienen, davor die zwei Balken
+  add(seiten(zy([[-0.045, -0.360], [0.060, -0.360], [0.072, -0.560], [0.146, -0.560], [0.146, 0.035], [-0.045, 0.035]], 0.236, 0.296)), SCHWARZ, "wangen")
+  add(seiten(geom.merge([W.walze(0.0485, 0.300, 0.380, y, -0.001, 18) for y in [-0.280, -0.020]])), STAHL, "rollen")
+  add(geom.merge(kiste(-0.620, -0.070, 0.140, 0.620, 0.030, 0.184).bevel(0.005, 1), kiste(-0.620, -0.565, 0.140, 0.620, -0.465, 0.184).bevel(0.005, 1), kiste(-0.300, -0.470, 0.140, -0.230, -0.065, 0.160), kiste(0.230, -0.470, 0.140, 0.300, -0.065, 0.160)), SCHWARZ, "balken")
+  // hier enden die Ketten; der Zylinder des Seitenschubs, an beiden Enden offen
+  add(seiten(geom.merge(kiste(0.092, 0.000, 0.022, 0.148, 0.060, 0.142).bevel(0.005, 1), geom.cylinder(0.011, 0.050, 8).move(0.120, 0.055, 0.0345))), STAHL, "kettenanker")
+  add(geom.merge(um_x([[0.021, -0.450], [0.034, -0.450], [0.034, 0.050], [0.021, 0.050], [0.021, -0.450]], 16, 30).move(0, -0.250, 0.166), kiste(-0.300, -0.275, 0.120, -0.230, -0.225, 0.150), kiste(-0.080, -0.470, 0.140, -0.030, -0.270, 0.156)), SCHWARZ, "schubzylinder")
+}
+
+fn seitenschub(add) {
+  // zwei Balken mit Haken über denen des Trägers, außen verbunden, darauf das Gitter
+  let z0 = 0.190
+  let z1 = 0.240
+  let b = [kiste(-0.920, -0.050, z0, 0.920, 0.068, z1).bevel(0.005, 1), kiste(-0.920, -0.590, z0, 0.920, -0.470, z1).bevel(0.005, 1), kiste(-0.920, 0.034, 0.142, 0.920, 0.066, z0 + 0.004)]
+  b.push(seiten(kiste(0.850, -0.475, z0, 0.918, -0.045, z1 - 0.004)))
+  add(geom.merge(b), SCHWARZ, "balken")
+  let g = [kiste(-0.920, 0.730, z0 + 0.004, 0.920, 0.780, z1).bevel(0.005, 1)]
+  for k in 0..9 { let x = -0.892 + 0.223 * k; g.push(kiste(x - 0.018, 0.060, z0 + 0.008, x + 0.018, 0.740, z1 - 0.006).bevel(0.003, 1)) }
+  add(geom.merge(g), SCHWARZ, "gitter")
+  add(seiten(geom.merge(kiste(0.9195, -0.590, z0 + 0.001, 0.9225, 0.068, z1 - 0.001), kiste(0.760, 0.732, z1 - 0.001, 0.918, 0.778, z1 + 0.0015))), GELB, "ecken")
+  // die Rasten für die Zinken, die Stange des Seitenschubs, die Zylinder, die die Zinken auseinanderschieben
+  let r = []
+  for k in 0..23 { let x = -0.880 + 0.080 * k; r.push(kiste(x - 0.007, 0.0675, z0 + 0.006, x + 0.007, 0.0740, z1 - 0.006)) }
+  add(geom.merge(r), STAHL, "rasten")
+  add(geom.merge(W.walze(0.0175, -0.250, 0.600, -0.250, 0.166, 12), kiste(0.560, -0.280, 0.145, 0.610, -0.220, 0.215).bevel(0.006, 1), kiste(0.560, -0.475, 0.196, 0.610, -0.225, 0.236)), BLANK, "schubstange")
+  let t = um_x([[0.0195, -0.300], [0.030, -0.300], [0.030, 0.190], [0, 0.190], [0, 0.180], [0.0195, 0.180], [0.0195, -0.300]], 16, 30)
+  add(geom.merge(t.mirror("x").move(0, -0.170, 0.222), t.move(0, -0.380, 0.222), kiste(-0.150, -0.475, 0.196, -0.110, -0.050, 0.214), kiste(0.110, -0.475, 0.196, 0.150, -0.050, 0.214)), SCHWARZ, "stellzylinder")
+}
+
+/// ein Zinken, sein Ursprung in der Mitte seiner Breite; s: 1 links, -1 rechts (die Stange zu seinem Zylinder)
+fn zinken(add, s) {
+  let g = M.GABEL
+  let l = [[0.262, g.oben - g.dick], [1.900, g.oben - 0.046], [2.160, g.oben - 0.020], [g.bis, g.oben - 0.008], [2.170, g.oben], [0.380, g.oben], [0.352, g.oben + 0.012], [0.334, g.oben + 0.050], [0.316, 0.090], [0.250, 0.090], [0.250, g.oben - g.dick + 0.012]]
+  add(seiten(W.flanke([l], 0.0, g.halb, 0.006)), "stapler_zinken", "zinken")
+  // der Haken über dem Balken, der Riegel, unten der Haken darunter
+  add(geom.merge(kiste(-g.halb, 0.0755, 0.186, g.halb, 0.112, 0.262).bevel(0.005, 1), geom.cylinder(0.014, 0.050, 10).move(0, 0.108, 0.216), kiste(-g.halb, -0.625, 0.196, g.halb, -0.594, 0.262).bevel(0.004, 1)), "stapler_zinken", "haken")
+  let y = s > 0 ? -0.170 : -0.380
+  add(geom.merge(W.walze(0.015, -0.560, -0.070, 0, 0, 10).scale(1.0, 1, 1), kiste(-0.084, -0.030, -0.018, -0.046, 0.030, 0.034).bevel(0.005, 1)).move(0, y, 0.222), BLANK, "stange")
+  add(geom.merge(kiste(-g.halb, g.oben + 0.001, 0.900, g.halb, g.oben + 0.0025, 0.930), kiste(-g.halb, g.oben + 0.001, 1.500, g.halb, g.oben + 0.0025, 1.530)), GELB, "marken")
+}
+
+fn gelenk(name) {
+  let t = []
+  let add = fn(m, mat, n) { t.push(teil(m, mat, "gelenk ${name} ${n}")) }
+  if name == "neigen" { neigen(add) }
+  if name == "mast innen" { mast_innen(add) }
+  if name == "heben" { heben(add) }
+  if name == "seitenschub" { seitenschub(add) }
+  if name == "zinken links" { zinken(add, 1) }
+  if name == "zinken rechts" { zinken(fn(m, mat, n) { add(m.mirror("x"), mat, n) }, -1) }
+  return t
+}

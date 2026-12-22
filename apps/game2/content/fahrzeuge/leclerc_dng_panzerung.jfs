@@ -1,0 +1,60 @@
+// (Munster) Panzerung und innere Teile des Bergepanzers Leclerc DNG (PANZER.md), in Millimetern: die lange Wanne des Leclerc aus Stahl, ohne die dicke
+// Verbundpanzerung des Kampfpanzers, darauf das Deckhaus gegen Maschinengewehre und Splitter.  Ausleger und Schild bewegen sich und zählen nicht.
+let KOERPER = [
+  // die Wanne zwischen den Ketten: vorn, dahinter der Motorraum
+  {gruppe: "wanne", art: "zy", von: -1.030, bis: 1.030, punkte: [[0.230, 0.500], [3.000, 0.500], [3.500, 0.680], [3.800, 1.020], [2.160, 1.500], [0.230, 1.500]],
+   platten: ["Wannenboden", "Unterbug", "Unterbug", "Bugplatte", "Wannendach", "Zwischenwand"], dicke: [30, 80, 180, 110, 35, 5], seite: 80, seitenname: "untere Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.030, bis: 1.030, punkte: [[-3.900, 1.080], [-3.770, 0.740], [-3.580, 0.500], [0.230, 0.500], [0.230, 1.500], [-3.840, 1.500], [-3.900, 1.440]],
+   platten: ["Heck unten", "Heck unten", "Wannenboden", "Zwischenwand", "Motordeck", "Heck", "Heck"], dicke: [25, 25, 25, 5, 20, 25, 30], seite: 60, seitenname: "untere Wannenseite"},
+  // die Kästen über den Ketten: die senkrechte Wand, darüber die Schräge zum Dach
+  {gruppe: "wanne", art: "zy", von: -1.700, bis: 1.700, punkte: [[0.230, 1.180], [3.253, 1.180], [2.433, 1.420], [0.230, 1.420]],
+   platten: ["Kettenraum", "Bugplatte", "Wannenseite", "Zwischenwand"], dicke: [15, 90, 5, 5], seite: 80, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.700, bis: 1.700, punkte: [[-3.900, 1.180], [0.230, 1.180], [0.230, 1.420], [-3.900, 1.420]],
+   platten: ["Kettenraum", "Zwischenwand", "Wannenseite", "Heck"], dicke: [15, 5, 5, 25], seite: 60, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.640, bis: 1.640, punkte: [[-3.900, 1.420], [2.433, 1.420], [2.160, 1.500], [-3.840, 1.500], [-3.900, 1.440]],
+   platten: ["Wannenseite", "Bugplatte", "Wannendach", "Motordeck", "Heck"], dicke: [5, 90, 30, 20, 25], seite: 60, seitenname: "Wannenseite"},
+  // ---- das Deckhaus in Scheiben: vorn links läuft seine Ecke zurück, die linke Wand neigt sich oben nach innen; darunter der Keil über dem Bugdach
+  {gruppe: "wanne", art: "zy", von: -0.555, bis: 0.985, punkte: [[-1.300, 1.500], [2.943, 1.500], [2.860, 1.800], [2.280, 2.360], [-1.230, 2.360], [-1.300, 2.290]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaufront", "Aufbaudach", "Aufbauheck", "Aufbauheck"], dicke: [20, 45, 35, 18, 20, 25], seite: 28, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: -0.555, bis: 0.985, punkte: [[2.160, 1.500], [3.010, 1.255], [2.943, 1.500]],
+   platten: ["Bugplatte", "Aufbaufront", "Zwischenwand"], dicke: [5, 45, 5], seite: 28, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 0.985, bis: 1.210, punkte: [[-1.300, 1.500], [2.857, 1.500], [2.857, 1.803], [2.280, 2.360], [-1.230, 2.360], [-1.300, 2.290]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaufront", "Aufbaudach", "Aufbauheck", "Aufbauheck"], dicke: [20, 40, 35, 18, 20, 25], seite: 28, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 1.210, bis: 1.440, punkte: [[-1.300, 1.500], [2.553, 1.500], [2.553, 2.096], [2.280, 2.360], [-1.230, 2.360], [-1.300, 2.290]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaufront", "Aufbaudach", "Aufbauheck", "Aufbauheck"], dicke: [20, 40, 35, 18, 20, 25], seite: 28, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 1.440, bis: 1.600, punkte: [[-1.300, 1.500], [2.289, 1.500], [2.289, 2.250], [-1.260, 2.250]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbauseite", "Aufbauheck"], dicke: [20, 40, 28, 25], seite: 28, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 1.600, bis: 1.660, punkte: [[-1.300, 1.500], [2.140, 1.500], [2.140, 1.990], [-1.300, 1.990]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbauseite", "Aufbauheck"], dicke: [20, 40, 28, 25], seite: 28, seitenname: "Aufbauseite"},
+  // ---- rechts: der Sockel des Krans, der Keil darunter, dahinter die zwei Kästen vor der Wand des Deckhauses, die Säule mit den Wangen
+  {gruppe: "wanne", art: "zy", von: -1.640, bis: -0.555, punkte: [[1.340, 1.500], [2.784, 1.500], [2.620, 1.910], [1.400, 1.910], [1.340, 1.850]],
+   platten: ["Wannendach", "Kransockel", "Kransockel", "Kransockel", "Kransockel"], dicke: [20, 45, 20, 25, 25], seite: 30, seitenname: "Kransockel"},
+  {gruppe: "wanne", art: "zy", von: -1.640, bis: -0.555, punkte: [[2.160, 1.500], [2.880, 1.290], [2.784, 1.500]],
+   platten: ["Bugplatte", "Kransockel", "Zwischenwand"], dicke: [5, 45, 5], seite: 30, seitenname: "Kransockel"},
+  {gruppe: "wanne", art: "zy", von: -1.590, bis: -0.555, punkte: [[0.155, 1.500], [1.285, 1.500], [1.285, 2.125], [0.155, 2.125]],
+   platten: ["Wannendach", "Kransockel", "Staukasten", "Staukasten"], dicke: [20, 5, 4, 4], seite: 30, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: -1.590, bis: -0.555, punkte: [[-1.225, 1.500], [0.085, 1.500], [0.085, 1.925], [-1.225, 1.925]],
+   platten: ["Wannendach", "Staukasten", "Staukasten", "Staukasten"], dicke: [20, 4, 4, 4], seite: 30, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "xz", von: 1.910, bis: 2.850, punkte: [[-1.320, 1.620], [-1.000, 1.620], [-0.850, 1.780], [-0.850, 2.220], [-1.000, 2.380], [-1.320, 2.380], [-1.470, 2.220], [-1.470, 1.780]],
+   platten: ["Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule", "Kransäule"], dicke: [30, 30, 30, 30, 30, 30, 30, 30], seite: 20, seitenname: "Kransäule"},
+  // das Seilfenster der Hauptwinde auf dem Bug
+  {gruppe: "wanne", art: "zy", von: -0.260, bis: 0.260, punkte: [[3.240, 1.184], [3.800, 1.020], [3.800, 1.320], [3.680, 1.370], [3.400, 1.370]],
+   platten: ["Bugplatte", "Seilfenster", "Seilfenster", "Seilfenster", "Seilfenster"], dicke: [5, 50, 30, 25, 30], seite: 35, seitenname: "Seilfenster"},
+  // ---- der Ring des Kommandanten mit seinem Deckel, das MG in seiner Wiege
+  {gruppe: "turm", art: "xz", von: -0.020, bis: 0.105, punkte: [[-0.180, -0.435], [0.180, -0.435], [0.435, -0.180], [0.435, 0.180], [0.180, 0.435], [-0.180, 0.435], [-0.435, 0.180], [-0.435, -0.180]],
+   platten: ["Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel"], dicke: [25, 25, 25, 25, 25, 25, 25, 25], seite: 18, seitenname: "Kuppel"},
+  {gruppe: "rohr", art: "zy", von: -0.060, bis: 0.200, punkte: [[-0.300, -0.150], [0.240, -0.150], [0.240, 0.070], [-0.300, 0.070]],
+   platten: ["Maschinengewehr", "Maschinengewehr", "Maschinengewehr", "Maschinengewehr"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Maschinengewehr"},
+]
+let MODULE = [
+  // ---- in der Wanne
+  {name: "motor", gruppe: "wanne", lo: [-0.800, 0.580, -2.790], hi: [0.800, 1.430, -1.890]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.900, 0.640, -3.640], hi: [0.900, 1.380, -2.890]},
+  {name: "tank", gruppe: "wanne", lo: [1.060, 1.220, -3.440], hi: [1.640, 1.410, -1.340]},
+  {name: "tank", gruppe: "wanne", lo: [-1.640, 1.220, -3.440], hi: [-1.060, 1.410, -1.340]},
+  // ---- im Deckhaus: die Kisten mit den Gurten des MGs, die Winkelspiegel des Fahrers unter der Dachkante; im Ring das MG
+  {name: "munition", gruppe: "wanne", lo: [1.000, 1.620, -0.700], hi: [1.420, 1.940, -0.200], abblasen: true},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.300, -0.015, -0.300], hi: [0.300, 0.050, 0.300]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.040, -0.080, -0.200], hi: [0.040, 0.060, 0.220]},
+  {name: "optik", gruppe: "wanne", lo: [-0.250, 2.260, 2.060], hi: [0.370, 2.350, 2.270]},
+]

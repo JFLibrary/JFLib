@@ -1,0 +1,37 @@
+# Die Bretterwand im Turm (der Ort turm_werkstatt): dahinter die geheime Werkstatt.  Was man sagt, steht im Brief der Ankunft.
+dialog k_wand
+speaker wand "Die Bretterwand"
+speaker stimme "Eine Stimme"
+speaker du "Sie"
+
+node start
+  if flag(onkel.gefunden) -> offen
+  if not flag(turmuhr.heil) -> still
+  wand: "Tock. Tock. Tock. Genau im Takt der Uhr."
+  -> frage
+
+node still
+  wand: "Bretter, sauber gefugt. Es riecht nach Leim und nach Suppe."
+  -> end
+
+node frage
+  answer "Zurückklopfen." -> geklopft
+  answer "Rufen: Ist da jemand?" -> gerufen
+  answer "Gehen." -> end
+
+node gerufen
+  stimme: "Nein."
+  -> frage
+
+node geklopft
+  stimme: "Der Verwalter klopft nicht, der stellt Suppe hin. Wer ist da?"
+  answer "Ihr Großneffe. Ich bin mit den Uhren fertig." do set onkel.gefunden; play onkel -> end
+  answer "Hagedorn, von der Darlehenskasse." -> scherz
+
+node scherz
+  stimme: "Hagedorn zählt beim Treppensteigen mit. Das hätte ich gehört. Also?"
+  answer "Ihr Großneffe. Ich bin mit den Uhren fertig." do set onkel.gefunden; play onkel -> end
+
+node offen
+  wand: "Die Tür in der Wand steht offen."
+  -> end

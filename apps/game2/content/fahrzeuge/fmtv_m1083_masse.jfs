@@ -1,0 +1,78 @@
+// (Munster) Die Maße des FMTV M1083 (6x6, 5 t Nutzlast, Pritsche mit Bordwänden und Plane, MG auf dem Dachring): was PANZER.md und FAHRZEUG.md
+// verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0,
+// vorn +z, +x links, z = 0 die Mitte des Wagens (6,93 m lang, 2,44 m breit, das Dach der Kabine 2,64 m hoch).
+let NAME = "FMTV M1083"
+let ANTRIEB = "rad"
+
+// ---- drei angetriebene Achsen, die vordere lenkt; Radstand 4,10 m bis zur Mitte des Doppelachsaggregats, einzelne Reifen 395/85 R 20
+let ACHSEN_Z = [2.185, -1.215, -2.615]
+let ROLLEN_ART = ["a", "a", "a"]
+let ROLLE_R = 0.590
+let ROLLE_Y = 0.590
+let AUS = 0.17
+let EIN = 0.15
+let SPUR = 1.020
+let SPUR_JE = [1.020, 1.020, 1.020]
+let REIFEN = 0.390
+let KETTENBREITE = 0.390
+let LENKEN = [1.0, 0.0, 0.0]
+// (der Einschlag des Vorbilds, 35 Grad; Wendekreis etwa 19,7 m von Bordstein zu Bordstein: zwischen dem M1080 mit 3,90 m Radstand, 18,8 m, und
+// dem M1085 mit 4,50 m, 21,5 m)
+let EINSCHLAG = 35
+let ANGETRIEBEN = [1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Ring auf dem Dach, rechts neben dem Fahrer: turm der Ring mit der Gabel, rohr die Wiege mit MG und Kasten, lauf das Rohr
+let DACH = 2.660
+let TURM_X = -0.220
+let TURM_Z = 2.150
+let ZAPFEN = [0.320, 0.420]
+let MUENDUNG = 0.940
+let MUENDUNGEN = [[0.0, 0.0, 0.940]]
+let RUECKLAUF = 0.012
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.0, 0.135, -0.230]
+let NEBEL = []
+
+// ---- der Schütze steht in der Dachluke auf dem Podest zwischen den Sitzen; der Deckel liegt immer offen links daneben auf dem Dach
+let KUPPEL = [0.0, -0.180]
+let KUPPEL_Y = 0.070
+let LUKE = nil
+
+let ANTENNEN = [[0.930, 2.360, 1.405]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt, mit denselben Namen wie am Lkw der HX-Reihe.  Die Plane: drei Stücke, jedes über das davor geschoben; alle drei hängen
+// aneinander an "plane" (ohne "plane" ist der Wagen ganz ohne Verdeck)
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.150, 1.200, 3.238], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.150, 1.200, 3.238], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "heckklappe", an: "wanne", ort: [0.0, 1.480, -3.452], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 158, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "bordwand l", an: "wanne", ort: [1.218, 1.480, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "bordwand r", an: "wanne", ort: [-1.218, 1.480, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 172, ruhe: 0, tempo: 110, nutzen: "bordwand"},
+  {name: "plane", an: "wanne", ort: [0.0, 2.080, 0.775], achse: [0, 0, 1], art: "schub", von: 0, bis: 0.020, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+  {name: "plane 2", an: "plane", ort: [0.0, 0.0, -1.400], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.380, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+  {name: "plane 3", an: "plane 2", ort: [0.0, 0.0, -1.400], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.380, ruhe: 0, tempo: 0.9, nutzen: "bordwand"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- die Ladefläche: Höhe, von z bis z (vorn an der Stirnwand steht eine Palette), halbe Breite zwischen den Rungen
+let LADEFLAECHE = [1.500, -3.380, -0.180, 1.150]
+
+// ---- die Hüften: der Fahrer (links), der Beifahrer; der Boden 0,46 m darunter
+let INSASSEN = [[0.620, 1.600, 2.420, 0], [-0.700, 1.600, 2.420, 0]]
+
+// das Auge des Fahrers, 0,75 m über seiner Hüfte: über das Lenkrad durch die linke Frontscheibe
+let SEHSCHLITZ = [0.620, 2.340, 2.400]
+
+// ---- der Bolzen der Anhängerkupplung: daran hängt eine Öse (FAHRZEUG.md, „Anhänger“)
+let HAKEN = [0.0, 0.925, -3.515]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.700, 0.0]
+let WANNE_HALB = [1.220, 0.940, 3.465]
+let TURM_MITTE = [0.0, 0.300, 0.330]
+let TURM_HALB = [0.440, 0.260, 0.770]

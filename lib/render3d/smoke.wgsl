@@ -46,6 +46,17 @@ struct Smoke {
     first: array<vec4u, 8>,
     // from the scene's origin to the one the records were made with (the origin follows the camera, what lives stays where it is)
     moved: vec4f,
+    // (2026-12-22) what stirs the smoke: how many now, how many in the last frame; those of now, those of then
+    stirs_n: vec4u,
+    stirs: array<Stir, 48>,
+}
+
+// smoke.rs Stir: its foot (relative to the origin), the hole's radius squared; one over its height, how far it turns and lifts; how far it takes
+// along (x, z)
+struct Stir {
+    at: vec4f,
+    how: vec4f,
+    along: vec4f,
 }
 
 // draw.wgsl's
@@ -108,12 +119,12 @@ struct Puff {
     // the ground under it: its height below the origin's (f32), its slopes along x and z
     floor: f32,
     slope: u32,
-    // where it lies in its cloud (a direction, octahedral snorm16 x 2), how much the cloud shades it, how much of its size it fades over
+    // where it lies in its cloud (a direction, octahedral snorm16 x 2), how much the cloud shades it, how much more wind there is a metre higher
     side: u32,
-    shade_soft: u32,
-    // how much more light comes through it towards the sun; unused
+    shade_rise: u32,
+    // how much more light comes through it towards the sun, how restless the wind is
     through: u32,
-    // where it begins in the swirl's waves (radians, three halves)
+    // where it begins in the swirl's waves (radians, three halves); what the gusts' clock is ahead there (16 bits, of 2^32 microseconds)
     q_xy: u32,
     q_z: u32,
 }
@@ -123,6 +134,7 @@ const STREAK: u32 = 2u;
 const UPRIGHT: u32 = 8u;
 const MIRROR: u32 = 16u;
 const FLOOR: u32 = 32u;
+const STEADY: u32 = 64u;
 
 // a puff of this frame
 struct Ready {
@@ -217,8 +229,39 @@ fn size_at(p: Puff, t: f32) -> f32 {
     return mix(s.x, s.y, pow(clamp(t, 0.0, 1.0), unpack2x16float(p.grow_thin).x));
 }
 
-// where a puff is at this age (s): gravity and drag towards the wind as in particles.wgsl, then the swirl, then not below the ground
-fn place(p: Puff, age: f32) -> vec3f {
+// how far the gusts have carried what goes with a wind of 1 m/s until a moment of their clock: along the wind, across it (smoke.rs gusts)
+fn gusts(t: u32) -> vec2f {
+    let a = vec3f(vec3i(t * vec3u(204u, 380u, 704u))) * (PI / 2147483648.0) + vec3f(0.0, 1.9, 4.1);
+    let b = vec3f(vec3i(t * vec3u(253u, 494u, 877u))) * (PI / 2147483648.0) + vec3f(0.7, 3.0, 5.2);
+    // (their share of the wind over 2 pi times how often a second)
+    return vec2f(dot(sin(a), vec3f(0.670167, 0.269827, 0.097097)), dot(sin(b), vec3f(0.540371, 0.207561, 0.0701496)));
+}
+
+// where the things that stir the air drive a place of the scene (smoke.rs Stir::drives); before: those of the last frame
+fn stirred(where_at: vec3f, before: bool) -> vec3f {
+    var p = where_at;
+    let n = select(smoke.stirs_n.x, smoke.stirs_n.y, before);
+    let first = select(0u, 24u, before);
+    for (var k = 0u; k < n; k++) {
+        let s = smoke.stirs[first + k];
+        let d = p - s.at.xyz;
+        let h = clamp(d.y * s.how.x, 0.0, 1.0);
+        let r2 = s.at.w * (1.0 - h * h) * (1.0 - h * h);
+        let far2 = d.x * d.x + d.z * d.z + 1e-6;
+        let w = r2 / (far2 + r2);
+        if w >= 1e-4 {
+            let wide = sqrt(1.0 + r2 / far2);
+            let si = sin(s.how.y * w);
+            let co = cos(s.how.y * w);
+            p = vec3f(s.at.x + (d.x * co - d.z * si) * wide + s.along.x * w, p.y + s.how.z * w, s.at.z + (d.x * si + d.z * co) * wide + s.along.y * w);
+        }
+    }
+    return p;
+}
+
+// where a puff is at this age (s): gravity and drag towards the wind as in particles.wgsl, more of it higher up, with its gusts; then the swirl,
+// what stirs it (before: what did in the last frame), then not below the ground
+fn place(p: Puff, age: f32, before: bool) -> vec3f {
     let gd = unpack2x16float(p.motion);
     let wind = unpack2x16float(p.wind);
     let k = gd.y;
@@ -227,6 +270,19 @@ fn place(p: Puff, age: f32) -> vec3f {
         let e = exp(-k * age);
         let a = vec3f(wind.x, -gd.x / k, wind.y);
         at += a * age + (p.vel - a) * ((1.0 - e) / k);
+        let rise = unpack2x16float(p.shade_rise).y;
+        let restless = unpack2x16float(p.through).y;
+        if rise > 0.0 {
+            let u = (1.0 - e) / k;
+            let b = (p.vel.y - a.y) / k;
+            let higher = rise * (a.y * (0.5 * age * age - age / k + u / k) + b * (age - 2.0 * u + age * e));
+            at += vec3f(wind.x, 0.0, wind.y) * max(higher, 0.0);
+        }
+        if restless > 0.0 {
+            let born = p.birth + (p.q_z & 0xffff0000u);
+            let by = (gusts(born + u32(i32(age * 1e6))) - gusts(born)) * (restless * (1.0 - e));
+            at += vec3f(wind.x * by.x - wind.y * by.y, 0.0, wind.y * by.x + wind.x * by.y);
+        }
     } else {
         at += p.vel * age + vec3f(0.0, -0.5 * gd.x * age * age, 0.0);
     }
@@ -234,6 +290,9 @@ fn place(p: Puff, age: f32) -> vec3f {
     if s.x > 0.0 {
         let q = vec3f(unpack2x16float(p.q_xy), unpack2x16float(p.q_z).x) + vec3f(0.31, 0.5, 0.23) * (s.y * age);
         at += swirl(q) * (s.x * (1.0 - exp(-s.y * max(age, 0.0))));
+    }
+    if smoke.stirs_n.x + smoke.stirs_n.y != 0u && (p.flags & STEADY) == 0u {
+        at = stirred(at + smoke.moved.xyz, before) - smoke.moved.xyz;
     }
     if (p.flags & FLOOR) != 0u {
         let half = 0.5 * size_at(p, age / p.life);
@@ -303,7 +362,7 @@ fn cs_smoke(@builtin(global_invocation_id) gid: vec3u) {
         return;
     }
     let t = age / p.life;
-    let now = place(p, age);
+    let now = place(p, age, false);
     let half = 0.5 * size_at(p, t);
     let d = now - smoke.eye.xyz;
     let along = dot(d, smoke.fwd.xyz);
@@ -324,9 +383,18 @@ fn cs_smoke(@builtin(global_invocation_id) gid: vec3u) {
     let ortho = smoke.lens.z != 0.0;
     var reach = 1.42 * half;
     let age0 = age - f32(smoke.time.z) * 1e-6;
-    let was = place(p, age0);
+    let was = place(p, age0, true);
     // (its speed over the last hundredth of a second)
-    let dir = (now - place(p, age - 0.01)) * 100.0;
+    let dir = (now - place(p, age - 0.01, false)) * 100.0;
+    // (Gusts::rise) the wind higher up has carried its top ahead of its foot by so much a metre: it leans and is drawn out
+    let shade = unpack2x16float(p.shade_rise);
+    var lean = vec2f(0.0);
+    if shade.y > 0.0 && !streak && (p.flags & UPRIGHT) == 0u {
+        let k = max(unpack2x16float(p.motion).y, 1e-3);
+        lean = unpack2x16float(p.wind) * (shade.y * (age - (1.0 - exp(-k * age)) / k));
+        lean = lean / max(1.0, length(lean) / 1.2);
+        reach = reach * (1.0 + 0.7 * length(lean));
+    }
     let stretch = unpack2x16float(p.flags).y;
     if streak {
         reach += 0.5 * length(dir) * stretch;
@@ -390,7 +458,6 @@ fn cs_smoke(@builtin(global_invocation_id) gid: vec3u) {
     // ---- the light on it.  The sun: how it looks through its cloud, brighter where it stands before the sun
     let sun = lights.sun_dir.xyz;
     let side = octahedral(unpack2x16snorm(p.side));
-    let shade = unpack2x16float(p.shade_soft);
     let away = clamp(0.5 - 0.5 * dot(side, sun), 0.0, 1.0);
     let before_sun = max(-dot(to_eye, sun), 0.0);
     let phase = 1.0 + unpack2x16float(p.through).x * before_sun * before_sun * before_sun * before_sun;
@@ -465,6 +532,13 @@ fn cs_smoke(@builtin(global_invocation_id) gid: vec3u) {
         let thin = unpack2x16float(p.grow_thin).y;
         r.ax = vec4f(ax, opacity);
         r.ay = vec4f(ay, thin * t);
+        if any(lean != vec2f(0.0)) {
+            // (its picture stays before the eye: what goes towards it is not seen)
+            let to = vec3f(lean.x, 0.0, lean.y);
+            let across = to - to_eye * dot(to, to_eye);
+            r.ax = vec4f(ax + across * ax.y, opacity);
+            r.ay = vec4f(ay + across * ay.y, thin * t);
+        }
         // (a level where a texel is about a pixel of the layer)
         let pixels = 2.0 * half * smoke.limits.w / select(max(along, half), 1.0, ortho);
         r.to_sun = vec4f(dot(sun, ax), dot(sun, ay), dot(sun, to_eye), clamp(log2(smoke.limits.y / max(pixels, 1.0)), 0.0, 5.0) + 3.0 * inside);
@@ -485,9 +559,13 @@ fn cs_smoke(@builtin(global_invocation_id) gid: vec3u) {
         r.move_by = vec4f(0.0, 0.0, f32(first) + f, f32(p.sheet >> 16u) / 65536.0 + 2.0 * floor(large * 255.0));
     }
     // ---- its motion on the screen
-    let b = smoke.before * vec4f(was, 1.0);
-    if b.w > 0.0 && clip.w > 0.0 {
-        let m = (b.xy / b.w - clip.xy / clip.w) * vec2f(0.5, -0.5);
+    // (that of its middle; with the eye in it or close by, that of what is seen of it, about its radius ahead: a middle just before the eye
+    // crosses the whole picture in a frame, and the history of the anti-aliasing would come from anywhere)
+    let ahead = smoke.fwd.xyz * select(max(half - along, 0.0), 0.0, ortho || streak);
+    let b = smoke.before * vec4f(was + ahead, 1.0);
+    let c1 = smoke.plain * vec4f(now + ahead, 1.0);
+    if b.w > 0.0 && c1.w > 0.0 {
+        let m = (b.xy / b.w - c1.xy / c1.w) * vec2f(0.5, -0.5);
         r.move_by = vec4f(clamp(m, vec2f(-1.0), vec2f(1.0)), r.move_by.zw);
     }
     ready_out[i] = r;
@@ -772,7 +850,7 @@ fn fs_over(@builtin(position) at: vec4f) -> @location(0) vec4f {
 
 // the motion of the puffs where they are more than a veil, as temporal.wgsl's fs_motion gives a mover's.  What stands before them at their
 // edge says its own motion too, the camera's: the pixels beside it take theirs from the nearest one around them, and what has none of its
-// own there is drawn into its history only slowly
+// own there is drawn into its history only slowly.  z 1: smoke's own motion (what stands behind it shows through and goes another way)
 @fragment
 fn fs_moved(@builtin(position) at: vec4f) -> @location(0) vec4f {
     let k = smoke.size.z / smoke.size.x;
@@ -782,12 +860,15 @@ fn fs_moved(@builtin(position) at: vec4f) -> @location(0) vec4f {
     for (var i = 0; i < 4; i++) {
         v += textureLoad(with_it, clamp(q + vec2i(i & 1, i >> 1u), vec2i(0), top), 0);
     }
-    if v.w < 0.16 {
+    // (what stands behind a veil stays sharp only as long as it goes its own way there.  Where the smoke takes over every pixel decides for
+    // itself: no line where the ground's pattern goes soft)
+    let turn = fract(52.9829189 * fract(dot(floor(at.xy), vec2f(0.06711056, 0.00583715))));
+    if v.w < 0.30 + 0.45 * turn {
         discard;
     }
     let z = along_of(textureLoad(depth, vec2i(at.xy), 0));
     if z >= 0.9 * v.z / v.w {
-        return vec4f(v.xy / v.w, 0.0, 1.0);
+        return vec4f(v.xy / v.w, 1.0, 1.0);
     }
     if z <= 0.0 {
         // the viewmodel goes with the camera

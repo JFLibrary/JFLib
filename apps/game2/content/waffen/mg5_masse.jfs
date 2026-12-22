@@ -12,12 +12,14 @@ let SICHERUNG = [0, 90]
 let KADENZ = 800
 let V0 = 820
 let NACHLADEN = [7.0, 7.0]        // s: Deckel auf, Gurt einlegen, Deckel zu
+let VORRAT = 2                    // Gurte am Mann außer dem in der Waffe
+let STREUUNG = 0.9                // mrad: so weit streut die Waffe selbst, eingespannt
 let LAUFWECHSEL = 6.0             // s, ein heißer Lauf gegen den zweiten
 
 // ---- die Punkte (im Bezug der Waffe)
 let HAND_R = [0.0, 0.0, 0.0]
 let GRIFF_NEIGUNG = 20
-let HAND_L = [0.0, -0.012, 0.330] // unten am Handschutz
+let HAND_L = [0.0, -0.012, 0.235] // unten am Handschutz, gleich vor dem Gehäuse: weiter vorn reicht der Arm nicht, wenn der Schaft in der Schulter liegt
 let SCHULTER = [0.0, 0.020, -0.418]
 let MUENDUNG = [0.0, 0.055, 0.770]
 let AUSWURF = [0.0, 0.002, 0.075]

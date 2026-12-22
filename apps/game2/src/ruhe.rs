@@ -29,6 +29,10 @@
 //     zeit       the frame's GPU time with and without each part (medians)
 //     fenster    (2026-12-18) the picture as the window draws it: the game's camera, ticks shown at 72 and 80 pictures a second, the clock,
 //                clouds, smoke, people, traffic and tram (ruhe_fenster.rs); fenster-ursachen: the same with one part off at a time
+//                (2026-12-21) fenster-schritte: how even the camera goes from picture to picture under a mouse (ruhe_maus.rs)
+//     figur      (2026-12-22) the player's figure, which goes with the camera: inside, its edge, just outside, the strip beside it
+//     belichtung (2026-12-22) what the automatic exposure would say to the pictures (belichtung.rs); belichtung-munster (alone): on
+//                the training area
 //   --blick "x,y,z,x,y,z"     a view of your own in place of the places (several: "NAME=x,..;NAME=x,..")
 //   --proben N                samples of the reference a side (6: 36 a pixel)
 //   --ruhe-lager DIR          the references kept there and taken from there (170 MB each: trials of the same world)
@@ -493,6 +497,16 @@ pub fn run(dir: &str) -> i32 {
     let dir = String::from(dir.trim_end_matches(['/', '\\']));
     let (w, h) = aufloesung();
     let teile = crate::arg("--ruhe-teil").unwrap_or_else(|| String::from("kamera,orte"));
+    // (the training area has its own world: not the town first)
+    if teile == "belichtung-munster" {
+        return match crate::belichtung::munster() {
+            Ok(()) => 0,
+            Err(e) => {
+                out(&format!("game2 --ruhe {teile}: {e}\n"));
+                1
+            }
+        };
+    }
     let mut st = match Studio::neu(w, h) {
         Ok(s) => s,
         Err(e) => {
@@ -515,8 +529,11 @@ pub fn run(dir: &str) -> i32 {
             "zeit" => zeit(&mut st),
             "ansehen" => ansehen(&mut st, &dir, w, h),
             "fenster" => crate::ruhe_fenster::fenster(&mut st, &dir),
+            "figur" => crate::ruhe_fenster::figur(&mut st, &dir),
             "fenster-ursachen" => crate::ruhe_fenster::ursachen(&mut st, &dir),
             "fenster-verlauf" => crate::ruhe_fenster::verlauf(&mut st),
+            "fenster-schritte" => crate::ruhe_maus::schritte(&mut st, &crate::ruhe_fenster::raten()),
+            "belichtung" => crate::belichtung::run(&mut st),
             x => Err(format!("unbekannter Teil {x}")),
         };
         if let Err(e) = r {

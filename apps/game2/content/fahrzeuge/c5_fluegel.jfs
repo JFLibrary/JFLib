@@ -1,0 +1,184 @@
+// (Munster) Die Tragfläche der C-5 (gepfeilt, nach außen fallend), ihre Klappen, Querruder und Störklappen, die Verkleidung auf dem Rücken, die Finne
+// und das Höhenleitwerk obenauf.  Die Schnitte stehen in c5_form.jfs; beide Seiten entstehen aus demselben Profil.
+
+let M = import("c5_masse.jfs")
+let F = import("c5_form.jfs")
+let l = import("luft_werkzeug.jfs")
+let w = import("panzer_werkzeug.jfs")
+let teil = l.teil
+let kiste = l.kiste
+let rohr = w.rohr_durch
+fn zwei(m) { return geom.merge(m, m.mirror("x")) }
+
+/// der feste Teil: von der Nase bis zum Scharnier; ein Schnitt ist [x, y, Nase, Scharnier, Hinterkante, Dicke]
+fn _fest(schnitte, glatt = 42) {
+  let ringe = []
+  for s in schnitte {
+    let f = (s[2] - s[3]) / (s[2] - s[4])
+    let r = []
+    for q in [1.0, 0.80, 0.58, 0.38, 0.20, 0.10, 0.04, 0.009, 0.0, -0.009, -0.04, -0.10, -0.20, -0.38, -0.58, -0.80, -1.0] {
+      let c = math.abs(q) * f
+      r.push([s[0], s[1] + (q > 0 ? 1 : q < 0 ? -1 : 0) * s[5] * l.profildicke(c), s[2] + c * (s[4] - s[2])])
+    }
+    ringe.push(r)
+  }
+  return F.ringe_zu(ringe, glatt)
+}
+/// das ganze Profil bis zur Hinterkante (zwischen den Rudern)
+fn _voll(schnitte) { return l.fluegel([[[s[0], s[1], s[2]], [s[0], s[1], s[4]], s[5], [0, 1, 0]] for s in schnitte], 8, 42, 0.05) }
+/// was sich hinter dem Scharnier bewegt: seine runde Nase dreht sich in der Kehle des festen Teils
+fn _ruder(schnitte) {
+  let ringe = []
+  for s in schnitte {
+    let d = s[5] * l.profildicke((s[2] - s[3]) / (s[2] - s[4]))
+    let r = []
+    for p in [[0.0, 0.0], [0.42, 0.62], [1.05, 0.88], [1.60, 0.86]] { r.push([s[0], s[1] + d * p[1], s[3] - 0.035 - d * p[0]]) }
+    r.push([s[0], s[1] + 0.020, s[4]])
+    r.push([s[0], s[1] - 0.020, s[4]])
+    for p in [[1.60, -0.86], [1.05, -0.88], [0.42, -0.62]] { r.push([s[0], s[1] + d * p[1], s[3] - 0.035 - d * p[0]]) }
+    ringe.push(r)
+  }
+  return F.ringe_zu(ringe, 50)
+}
+fn _nase(schnitte, c = 0.075, d = 0.010) { return l.nasenleiste([[[s[0], s[1], s[2]], [s[0], s[1], s[4]], s[5], [0, 1, 0]] for s in schnitte], c, d) }
+/// Zwischenstücke liegen einen Hauch über der Fläche (sonst flimmern beide ineinander)
+fn _dicker(schnitte) { return [[s[0], s[1], s[2] + 0.02, s[3], s[4], s[5] * 1.045] for s in schnitte] }
+/// der Kasten einer Klappenschiene bei x; hinten: das Stück, das an der Klappe hängt und mit ihr schwenkt
+fn _schiene(x, hinten) {
+  let s = F.schnitt(x)
+  let d = s[5] * l.profildicke((s[2] - s[3]) / (s[2] - s[4]))
+  let oben = fn(dz) { return hinten ? s[1] - (0.90 * d + (0.02 - 0.90 * d) * -dz / (s[3] - s[4])) + 0.04 : F.auf_fluegel(x, (s[2] - s[3] - dz) / (s[2] - s[4]), -1).y + 0.04 }
+  let v = -0.63 * d - 0.03
+  let ringe = []
+  for q in (hinten ? [[-2.20, 0.02, 0.05, 0.0], [-1.75, 0.07, 0.20, 0.0], [-1.10, 0.13, 0.33, 0.0], [v, 0.165, 0.42, -0.30]] : [[0.12, 0.165, 0.42, 0.0], [0.80, 0.155, 0.36, 0.0], [1.50, 0.10, 0.20, 0.0], [2.00, 0.03, 0.06, 0.0]]) {
+    let y = oben(q[0])
+    ringe.push([[x + q[1] * p[0], y - q[2] * p[1], s[3] + q[0] + q[3] * p[1]] for p in [[1.0, 0.0], [1.0, 0.60], [0.50, 1.0], [-0.50, 1.0], [-1.0, 0.60], [-1.0, 0.0]]])
+  }
+  return F.ringe_zu(ringe, 35)
+}
+fn _angel(p) { return kiste(-0.07, -0.05, -0.058, 0.07, 0.05, 0.05).move(p) }
+fn _s(xs) { return [F.schnitt(x) for x in xs] }
+
+/// links; bis: so weit reicht sie (ein Wrack verliert ihre Spitze)
+fn flaeche(bis = 33.1, wrack = false) {
+  let t = []
+  // zwischen den Klappen läuft das Profil durch
+  let ganz = bis > 30
+  let xs = ganz ? [0.0, 3.30, 3.95, 8.2, 12.45, 12.60, 12.75, 17.6, 22.65] : [0.0, 3.30, 3.95, 8.2, 12.45, 12.60, 12.75, bis]
+  t.push(teil(_fest(_s(xs)), "c5_lack", "tragflaeche"))
+  if ganz {
+    t.push(teil(_fest(_s([22.655, 22.70, 27.8, 32.65])), "c5_lack3", "aussenflaeche"))
+    t.push(teil(_voll(_s([32.645, 33.10]) + [[33.55, 6.09, -7.25, -10.4, -11.62, 0.34], [33.86, 6.06, -7.95, -10.6, -11.60, 0.12]]), "c5_lack3", "randbogen"))
+    t.push(teil(_voll(_dicker(_s([22.64, 22.96]))), "c5_lack2", "zwischenstueck"))
+  }
+  t.push(teil(_voll(_dicker(_s([2.6, 3.95]))), "c5_lack3", "wurzel"))
+  t.push(teil(_voll(_dicker(_s([12.44, 12.76]))), "c5_lack2", "zwischenstueck"))
+  // die Nase: Vorflügel in Stücken
+  for q in [[3.6, 10.9], [13.9, 17.5], [20.4, 26.4], [26.5, 32.6]] { if q[1] < bis + 0.1 { t.push(teil(_nase(_s([q[0], q[1]])), "c5_alu", "vorfluegel")) } }
+  // Stöße der Beplankung, oben und unten
+  let fu = []
+  for x in [6.0, 9.4, 15.2, 19.6, 24.6, 28.4, 31.0] { if x < bis { for s in [1, -1] { fu.push(rohr(0.012, [F.auf_fluegel(x, c, s, 0.001) for c in [0.10, 0.20, 0.30, 0.40, 0.48, x > 23 ? 0.62 : 0.485]], 3)) } } }
+  for c in [0.12, 0.46] { for s in [1, -1] { let p = ganz ? [3.7, 12.6, 22.7, 32.5] : [3.7, 12.6, bis - 0.1]; fu.push(rohr(0.012, [F.auf_fluegel(x, c, s, 0.001) for x in p], 3)) } }
+  t.push(teil(geom.merge(fu), "c5_fuge", "stoesse"))
+  // Wartungsdeckel unter der Fläche, die Schienen der Klappen in ihren Verkleidungen
+  let de = []
+  for x in [7.4, 10.6, 15.6, 20.8, 24.0, 26.6, 29.2] { if x < bis { let p = F.auf_fluegel(x, 0.30, -1); de.push(kiste(-0.30, -0.012, -0.19, 0.30, 0.05, 0.19).bevel(0.01, 1).rotate_z(-5.5).move(p)) } }
+  t.push(teil(geom.merge(de), "c5_feld", "deckel"))
+  for x in [5.4, 8.3, 11.3, 14.6, 17.7, 21.4] {
+    if x < bis { t.push(teil(_schiene(x, false), "c5_lack2", "klappenschiene")) }
+  }
+  let an = []
+  let aa = []
+  for q in [[5.2, 12.3], [12.9, 22.4]] { if q[1] < bis { for i in 0..4 { an.push(kiste(-0.05, -0.03, -0.12, 0.05, 0.044, 0.03).move(F.auf_fluegel(q[0] + (q[1] - q[0]) * (i + 0.5) / 4, 0.50, 1, 0.010))) } } }
+  for x in [5.4, 8.3, 11.3, 14.6, 17.7, 21.4, 24.4, 27.8, 31.4] { if x < bis { let s = F.schnitt(x); (x > 23 ? aa : an).push(_angel(vec(x, s[1], s[3]))) } }
+  if len(aa) > 0 { t.push(teil(geom.merge(aa), "c5_stahl", "aussenangeln")) }
+  t.push(teil(geom.merge(an), "c5_stahl", "angeln"))
+  if ganz { t.push(teil(geom.merge(kiste(33.55, 6.02, -7.62, 33.80, 6.16, -7.36).bevel(0.03, 1)), "c5_stahl", "lampensockel")) }
+  return t
+}
+/// die Verkleidung, mit der die Fläche auf dem Rücken sitzt
+fn ruecken() {
+  let ring = fn(z, b, y) { return [[b * p[0], 8.60 + (y - 8.60) * p[1], z] for p in [[1.0, 0.0], [0.97, 0.42], [0.82, 0.76], [0.52, 0.95], [0.0, 1.0], [-0.52, 0.95], [-0.82, 0.76], [-0.97, 0.42], [-1.0, 0.0]]] }
+  let t = [teil(F.ringe_zu([ring(13.1, 0.9, 9.30), ring(12.1, 1.75, 9.60), ring(10.4, 2.55, 9.92), ring(7.0, 2.95, 10.10), ring(1.5, 2.95, 10.10), ring(-3.4, 2.70, 9.92), ring(-6.6, 2.05, 9.62), ring(-9.0, 1.0, 9.30)], 48), "c5_lack3", "fluegelverkleidung")]
+  t.push(teil(geom.merge([kiste(-0.6, 10.06, z - 0.42, 0.6, 10.115, z + 0.42).bevel(0.02, 1) for z in [6.0, 4.4, 2.8]]), "c5_feld", "rueckenluken"))
+  return t
+}
+fn fluegel() {
+  let links = flaeche()
+  let t = links + l.rechts(links) + ruecken()
+  for s in [1, -1] { t.push(teil(geom.sphere(0.085, 12, 8).move(s * 33.72, 6.00, -7.38), s > 0 ? "c5_lampe_rot" : "c5_lampe_gruen", "positionslicht")) }
+  return t
+}
+
+// ---- das Leitwerk
+fn _senkrecht(m) { return m.rotate_z(90) }
+fn _finne(ys) {
+  // (dieselben Schnitte, y und x vertauscht)
+  let bei = fn(y) {
+    let T = F.FINNE
+    let i = 0
+    while i < len(T) - 2 && y > T[i + 1][0] { i += 1 }
+    let f = (y - T[i][0]) / (T[i + 1][0] - T[i][0])
+    return [T[i][k] + (T[i + 1][k] - T[i][k]) * f for k in 0..6]
+  }
+  return [bei(y) for y in ys]
+}
+fn _oben(xs) {
+  let T = F.OBEN
+  let bei = fn(x) { let i = x > T[1][0] ? 1 : 0; let f = (x - T[i][0]) / (T[i + 1][0] - T[i][0]); return [T[i][k] + (T[i + 1][k] - T[i][k]) * f for k in 0..6] }
+  return [bei(x) for x in xs]
+}
+fn leitwerk() {
+  let t = [teil(_senkrecht(_fest(_finne([8.7, 9.6, 13.5, 18.55]))), "c5_lack", "finne")]
+  t.push(teil(_senkrecht(_voll(_dicker(_finne([8.70, 9.80])))), "c5_lack2", "finnenfuss"))
+  t.push(teil(_senkrecht(_voll(_dicker(_finne([18.15, 18.75])))), "c5_lack2", "finnenkopf"))
+  t.push(teil(geom.merge([_angel(vec(0, _finne([y])[0][0], _finne([y])[0][3])) for y in [11.4, 14.0, 16.6]]), "c5_stahl", "finnenangeln"))
+  t.push(teil(_senkrecht(_nase(_finne([10.4, 18.1]), 0.06)), "c5_alu", "finnennase"))
+  let fu = []
+  for y in [11.6, 13.5, 15.4, 17.2] { let s = _finne([y])[0]; for d in [1, -1] { fu.push(rohr(0.012, [[d * (s[5] * l.profildicke(c) + 0.001), y, s[2] + c * (s[4] - s[2])] for c in [0.10, 0.22, 0.38, 0.55, 0.68]], 3)) } }
+  t.push(teil(geom.merge(fu), "c5_fuge", "finnenstoesse"))
+  // eine Rückenflosse führt zur Finne, der Körper auf ihrer Spitze trägt das Höhenleitwerk
+  t.push(teil(F.ringe_zu([[[0.10, 9.20, -26.6], [0.0, 9.32, -26.6], [-0.10, 9.20, -26.6]], [[0.34, 9.10, -29.4], [0.0, 10.05, -29.4], [-0.34, 9.10, -29.4]], [[0.46, 9.00, -31.2], [0.0, 10.7, -31.2], [-0.46, 9.00, -31.2]]], 30), "c5_lack3", "rueckenflosse"))
+  t.push(teil(w.um_z([[0, -5.20], [0.16, -4.70], [0.42, -3.40], [0.60, -1.50], [0.62, 0.60], [0.55, 2.10], [0.34, 3.30], [0.12, 3.95], [0, 4.05]], 22, 45).move(0, 19.05, -39.4), "c5_lack3", "leitwerkskopf"))
+  t.push(teil(geom.merge(geom.lathe([[0, -0.06], [0.13, -0.06], [0.13, 0.02], [0.10, 0.08], [0.05, 0.11], [0, 0.12]], 12, 45).move(0, 19.70, -39.2)), "c5_lampe_rot", "leitwerkslampe"))
+  let h = [teil(_fest(_oben([0.34, 5.0, 10.30])), "c5_lack", "hoehenflosse"), teil(_nase(_oben([0.9, 10.1]), 0.07), "c5_alu", "hoehennase")]
+  h.push(teil(_voll([F.OBEN[2], [10.42, 18.37, -43.4, -45.6, -46.66, 0.16]]), "c5_lack3", "hoehenrand"))
+  h.push(teil(geom.merge([_angel(vec(x, _oben([x])[0][1], _oben([x])[0][3])) for x in [1.8, 5.4, 9.0]]), "c5_stahl", "hoehenangeln"))
+  let g = []
+  for x in [3.0, 5.0, 7.5] { let s = _oben([x])[0]; for d in [1, -1] { g.push(rohr(0.010, [[x, s[1] + d * (s[5] * l.profildicke(c) + 0.001), s[2] + c * (s[4] - s[2])] for c in [0.10, 0.25, 0.45, 0.64]], 3)) } }
+  h.push(teil(geom.merge(g), "c5_fuge", "hoehenstoesse"))
+  return t + h + l.rechts(h)
+}
+
+// ---- was sich bewegt
+fn stoerklappe(g) {
+  let innen = g.name.starts_with("luftbremse innen")
+  let grenzen = innen ? [5.2, 8.72, 12.3] : [12.9, 17.6, 22.4]
+  let t = []
+  let ri = []
+  for i in 0..2 {
+    let a = grenzen[i] + 0.02
+    let b = grenzen[i + 1] - 0.02
+    t.push(F.blech([[F.auf_fluegel(x, c, 1, 0.016) for x in [a, b]] for c in [0.672, 0.60, 0.505]], 0.022, 30))
+    for x in [a + 0.25, (a + b) / 2, b - 0.25] { ri.push(kiste(-0.05, -0.024, -0.10, 0.05, 0.014, 0.10).move(F.auf_fluegel(x, 0.53, 1, 0.020))) }
+  }
+  let o = vec(math.abs(g.ort[0]), g.ort[1], g.ort[2])
+  let r = [teil(geom.merge(t).move(-o), "c5_lack2", "bleche"), teil(geom.merge(ri).move(-o), "c5_stahl", "baender")]
+  return g.ort[0] > 0 ? r : l.rechts(r)
+}
+fn gelenk(g) {
+  let n = g.name
+  if n.starts_with("luftbremse") { return stoerklappe(g) }
+  let m = nil
+  if n == "seitenruder" { m = _senkrecht(_ruder(_finne([9.90, 13.5, 18.05]))) }
+  else if n.starts_with("hoehenruder") { m = _ruder(_oben([0.72, 5.0, 10.24])) }
+  else { m = _ruder(_s(n.starts_with("querruder") ? [23.0, 27.8, 32.6] : n.starts_with("landeklappe innen") ? [4.0, 8.2, 12.4] : [12.8, 17.6, 22.6])) }
+  let o = vec(math.abs(g.ort[0]), g.ort[1], g.ort[2])
+  let q = m.move(-o)
+  let r = [teil(g.ort[0] < 0 ? q.mirror("x") : q, n.starts_with("landeklappe") ? "c5_lack2" : "c5_lack3", "ruder")]
+  if n.starts_with("landeklappe") {
+    let k = geom.merge([_schiene(x, true) for x in (n.starts_with("landeklappe innen") ? [5.4, 8.3, 11.3] : [14.6, 17.7, 21.4])]).move(-o)
+    r.push(teil(g.ort[0] < 0 ? k.mirror("x") : k, "c5_lack2", "schienen"))
+  }
+  return r
+}

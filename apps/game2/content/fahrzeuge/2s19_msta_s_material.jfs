@@ -1,0 +1,26 @@
+// (Munster) Die Materialien nur der 2S19 Msta-S: das russische Grün (das der BMP-3 und des T-90M), heil und angebrannt, der helle Anstrich innen,
+// Geschosse und Kartuschen; das Übrige: panzer_material.jfs
+let _defs = [
+  ["msta_tarn", {texture: "armor_paint", color: "#4e553a", tile: 4.0, wear: 1.0, seed: 171}],
+  ["msta_gruen_lack", {texture: "armor_paint", color: "#474d34", tile: 2.0, wear: 0.42, seed: 172}],
+  ["msta_auspuff", {texture: "cast_iron", color: "#4c3a2d", tile: 0.5, wear: 0.9, seed: 186}],
+  ["msta_schwarz_lack", {texture: "armor_paint", color: "#1b1b18", tile: 2.0, wear: 0.30, seed: 173}],
+  ["msta_kette", {texture: "cast_iron", color: "#443d36", tile: 0.4, wear: 0.6, seed: 174}],
+  ["msta_gummi", {texture: "armor_paint", color: "#2a2926", tile: 1.6, wear: 0.6, roughness: 0.95, seed: 184}],   // Schürzen, Lappen, Kappen
+  ["msta_plane", {texture: "linen", color: "#565a40", tile: 0.5, wear: 0.5, count: 48, seed: 175}],
+  ["msta_holz", {texture: "oak", color: "#6d5c44", tile: 0.7, wear: 0.7, seed: 176}],
+  ["msta_innen_lack", {texture: "armor_paint", color: "#868d7c", tile: 1.6, wear: 0.18, seed: 177}],   // Kampfraum
+  ["msta_sitz", {texture: "linen", color: "#2a2b22", tile: 0.4, wear: 0.4, count: 48, seed: 178}],
+  ["msta_geschoss", {texture: "armor_paint", color: "#5c6340", tile: 0.8, wear: 0.15, seed: 179}],
+  ["msta_kartusche", {texture: "brass", color: "#80683c", tile: 0.3, wear: 0.4, seed: 185}],        // die Hülsen: Messing
+  ["msta_orange", {color: "#b9641f", roughness: 0.3}],                                            // Blinker
+  // ---- nach dem Treffer, nach dem Brand
+  ["msta_angebrannt_tarn", {texture: "burnt", color: "#4b4d3a", color2: "#5a4a36", tile: 3.2, wear: 0.42, seed: 180}],
+  ["msta_ausgebrannt_tarn", {texture: "burnt", color: "#3d3e30", color2: "#4a3b2e", tile: 2.6, wear: 0.74, seed: 181}],
+  ["msta_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 182}],
+  ["msta_schmauch1", {texture: "armor_paint", color: "#464a33", tile: 1.0, wear: 0.4, seed: 187}],   // Schmauch auf dem Anstrich, zwei Stufen
+  ["msta_schmauch2", {texture: "armor_paint", color: "#393a2b", tile: 1.0, wear: 0.3, seed: 188}],
+  ["msta_asche", {texture: "plaster", color: "#3e3b37", tile: 0.4, wear: 0.9, seed: 183}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

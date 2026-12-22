@@ -1,0 +1,17 @@
+// (Munster) Der Kran des Leclerc DNG: sein Bergegerät ist wie beim Vorbild das gleiche wie auf dem Büffel, also dieselben Teile
+// (bergepanzer_bueffel_kran.jfs: dort stehen die vier Gelenke drehkranz, ausleger, teleskop, haken und ihr Bezug) in den Farben des Leclerc.
+let ht = import("../stilprobe/haus_teile.jfs")
+let f = import("leclerc_fahrwerk.jfs")
+let F = import("leopard2_fahrwerk.jfs")
+let bk = import("bergepanzer_bueffel_kran.jfs")
+
+let _farben = {bueffel_gelb_lack: "crarrv_gelb_lack", bueffel_seil: f.SEIL, bueffel_rohr: "crarrv_rohr", leopard_schwarz_lack: f.SCHWARZ}
+fn _farbe(m) { return m == F.TARN ? f.TARN : m == F.GRUEN ? f.GRUEN : _farben.get(m, m) }
+fn _um(liste) { return [ht.teil(t.m, _farbe(t.mat), t.name) for t in liste] }
+
+/// die halbe Breite des Auslegers, seine Unterseite, seine Länge
+let AB = bk.AB
+let AU = bk.AU
+let AL = bk.AL
+fn gelenk(n) { return _um(bk.gelenk(n)) }
+fn haken(lang = 0.130) { return _um(bk.haken(lang)) }

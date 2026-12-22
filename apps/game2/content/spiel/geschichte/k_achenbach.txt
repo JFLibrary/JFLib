@@ -1,0 +1,67 @@
+# Frau Achenbach, Verwalterin des Guts Lindenhof, auf dem Vorwerk in Erlenried (Welle 5 Teil 2, Kapitel 3 und 5).  Wie sie spricht: kurz, in
+# Anweisungen, sie arbeitet dabei weiter.  Was sie will: dass die letzte Kiste endlich aus der Scheune kommt, und dass jemand zugibt, dass
+# man so eine Welle nicht für eine Mühle braucht.
+dialog k_achenbach
+speaker achenbach "Frau Achenbach"
+speaker du "Sie"
+
+node start
+  if done(kapitel6) -> danach
+  if flag(onkel.plan) and not flag(teil.welle) -> kiste
+  if flag(achenbach.gefragt) -> wieder
+  if not flag(fahrt.lindenhof) and counter(fahrten.zahl) < 1 -> fremd
+  if not done(kapitel2) -> bringer
+  achenbach: "Sie bringen, Sie laden ab, Sie stehen nicht herum. Das ist mehr, als ich von Ihrer Familie gewohnt bin."
+  -> frage
+
+node fremd
+  achenbach: "Gut Lindenhof, Vorwerk. Sie stehen im Weg."
+  achenbach: "Wenn Sie wiederkommen, dann mit einer Fuhre. An Ihrer Tafel hängt, was wir brauchen."
+  -> end
+
+node bringer
+  achenbach: "Haberland. Schon wieder einer. Der letzte schuldet mir noch eine Erklärung."
+  -> end
+
+node frage
+  answer "Was hat mein Großonkel hier geholt?" -> geholt
+  answer "Ich will nicht im Weg stehen." -> end
+
+node geholt
+  achenbach: "Lindenholz, zwei Festmeter. Und eine Welle aus unserer alten Göpelanlage, Eisen, gut zwei Meter. Für eine Mühle, hat er gesagt."
+  achenbach: "Ich leite seit vierzehn Jahren ein Gut. Ich weiß, wie eine Mühle aussieht. Das war keine."
+  answer "Was war es dann?" -> was
+  answer "Wohin ging es?" -> wohin
+
+node was
+  achenbach: "Etwas, das sich langsam dreht und viel trägt. Mehr sagt eine Welle nicht."
+  answer "Wohin ging es?" -> wohin
+
+node wohin
+  achenbach: "Nach Hohenkalm. Der Verwalter dort, Thiele, ist ein anständiger Mensch. Er hat nur Angst, allein zu sein, und sagt es keinem."
+  achenbach: "Eine Kiste steht noch in meiner Scheune. Er wollte sie im Mai holen. Er kam nicht. Er kommt sonst immer."
+  do set achenbach.gefragt
+  -> end
+
+node wieder
+  achenbach: "Die Kiste steht noch da. Ich gehe jeden Morgen um sie herum."
+  -> end
+
+node kiste
+  achenbach: "Sie kommen wegen der Kiste. Wo ist er?"
+  answer "In guten Händen. Er hat sich ein Bein gebrochen." do set teil.welle; give welle; counter teile += 1 -> kiste_ja
+  answer "Das darf ich nicht sagen." do set teil.welle; give welle; counter teile += 1 -> kiste_nein
+
+node kiste_ja
+  achenbach: "Mit siebzig auf eine Leiter. Männer."
+  achenbach: "Zwei Mann laden sie Ihnen auf. Sagen Sie ihm, ich nehme keine Lagermiete. Ich nehme die Erklärung."
+  -> end
+
+node kiste_nein
+  achenbach: "Dann lebt er. Wer tot ist, über den darf man reden."
+  achenbach: "Zwei Mann laden sie Ihnen auf. Sagen Sie ihm, ich nehme keine Lagermiete. Ich nehme die Erklärung."
+  -> end
+
+node danach
+  achenbach: "Eine Mühle. Eine Mühle, die Leute mahlt, jeden Mittag um zwölf. Das hätte er doch sagen können."
+  -> end

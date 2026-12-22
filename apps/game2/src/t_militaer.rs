@@ -43,9 +43,11 @@ pub fn run(c: &mut Ctx) {
 fn liste(c: &mut Ctx) {
     let w = militaer::waffen();
     let ids: Vec<&str> = w.iter().map(|x| x.id).collect();
-    c.check(ids == ["g95", "g36", "m4a1", "mp7a2", "mg5", "g28", "hk69a1", "panzerfaust_3", "fim_92_stinger"], || format!("die Waffen: {ids:?}"));
+    // (all the weapons there are, in the inventory's order)
+    let alle: Vec<&str> = game2_core::handwaffen::DATEIEN.iter().map(|d| d.0).collect();
+    c.check(ids == alle && ids[..3] == ["g95", "g36", "m4a1"], || format!("die Waffen: {ids:?}"));
     for x in &w {
-        c.check(!x.name.is_empty() && !x.art.is_empty() && !x.munition.is_empty() && x.laenge.contains(','), || format!("{}: {x:?}", x.id));
+        c.check(!x.name.is_empty() && !x.art.is_empty() && !x.munition.is_empty() && x.laenge > if x.art == "Pistole" { 0.15 } else { 0.3 }, || format!("{}: {x:?}", x.id));
     }
     let neu = Wahl::default();
     c.check(neu.haupt == "g95" && neu.zweit == "panzerfaust_3" && neu.standort == Standort::Hof, || format!("ein neuer Spieler: {neu:?}"));
@@ -53,7 +55,7 @@ fn liste(c: &mut Ctx) {
 
 fn wahl(c: &mut Ctx) {
     for (k, o) in Standort::ALLE.into_iter().enumerate() {
-        let w = Wahl { haupt: String::from(["g36", "mg5", "fim_92_stinger"][k % 3]), zweit: if k % 2 == 0 { String::new() } else { String::from("mp7a2") }, karte: String::from("munster"), standort: o, fahrzeug: String::from(Art::ALLE[k * 3].datei()) };
+        let w = Wahl { rolle: String::from(crate::militaer::ROLLEN[k % 7].0), haupt: String::from(["g36", "mg5", "fim_92_stinger"][k % 3]), zweit: if k % 2 == 0 { String::new() } else { String::from("mp7a2") }, karte: String::from("munster"), standort: o, fahrzeug: String::from(Art::ALLE[k * 3].datei()) };
         let zurueck = Wahl::lesen(&w.schreiben());
         c.check(zurueck == w, || format!("{o:?}: {:?} statt {w:?}", zurueck));
     }
@@ -97,7 +99,7 @@ fn steht_dort(s: &Spiel, w: &Wahl, g: &Gelaende, weit: f64) -> Result<(), String
 }
 
 fn orte(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    for (o, fz) in [(Standort::Hof, ""), (Standort::Flugplatz, ""), (Standort::Heliport, ""), (Standort::Waldrand, ""), (Standort::Fahrzeug, "leopard"), (Standort::Fahrzeug, "t_90m"), (Standort::Fahrzeug, "eurofighter"), (Standort::Fahrzeug, "ka_52"), (Standort::Fahrzeug, "feldhaubitze"), (Standort::Gegenseite, "")] {
+    for (o, fz) in [(Standort::Hof, ""), (Standort::Flugplatz, ""), (Standort::Heliport, ""), (Standort::Waldrand, ""), (Standort::Fahrzeug, "leopard"), (Standort::Fahrzeug, "t_90m"), (Standort::Fahrzeug, "eurofighter"), (Standort::Fahrzeug, "a400m"), (Standort::Fahrzeug, "c160"), (Standort::Fahrzeug, "ka_52"), (Standort::Fahrzeug, "feldhaubitze"), (Standort::Gegenseite, ""), (Standort::Raeumbahn, "")] {
         let (mut s, w) = spiel_bei(g, o, fz)?;
         let r = steht_dort(&s, &w, g, 1.0);
         c.check(r.is_ok(), || format!("gleich nach dem Beginn: {}", r.clone().err().unwrap_or_default()));
@@ -123,6 +125,18 @@ fn orte(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
                 c.check(baeume >= 8 && frei && munster::wald(f.x, f.z) < 0.1, || format!("am Waldrand: {baeume} Kiefern vor ihm, frei {frei}, Wald {:.2}", munster::wald(f.x, f.z)));
                 c.note(&format!("der Waldrand: ({:.0}, {:.0}), {baeume} Kiefern 30 m vor ihm", f.x, f.z));
             }
+            Standort::Raeumbahn => {
+                // (the last of the list: the arrows and the pad reach it, its line fits its row)
+                c.check((0..Standort::ALLE.len() as u32).all(|i| militaer::REIHE.contains(&(militaer::ID_ORT + i))), || String::from("nicht jeder Standort hat seine Zeile in der Reihe der Pfeiltasten"));
+                for o in Standort::ALLE {
+                    let n = o.text().chars().count();
+                    c.check(n <= 52, || format!("{}: seine Zeile hat {n} Zeichen, 52 passen", o.name()));
+                }
+                let g = s.gefecht.as_ref();
+                let da = |n: &str| g.is_some_and(|gf| gf.panzer.iter().any(|p| p.bau.art.datei() == n && (p.lage(&s.sim).pos - f).length() < 20.0));
+                let minen = g.map_or(0, |gf| gf.raeumen.minen.len());
+                c.check(da("keiler") && da("m1150_abv") && minen > 100, || format!("an der Räumbahn: Keiler {}, M1150 {}, {minen} Minen", da("keiler"), da("m1150_abv")));
+            }
             _ => {}
         }
     }
@@ -134,6 +148,8 @@ fn rot(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     lauf(&mut s, 30, &Eingabe::default());
     let n = s.gefecht.as_ref().map_or(0, |gf| gf.panzer.len());
     let rote = s.gefecht.as_ref().map_or(0, |gf| gf.panzer.iter().filter(|p| p.seite == 1).count());
+    // (the Pegasus and the E-3A fly for whoever sits in them: the red player gets into them too, and they are his then)
+    let pegasus: Vec<usize> = s.gefecht.as_ref().map_or(Vec::new(), |gf| gf.panzer.iter().filter(|p| p.pegasus().is_some() && p.seite != 1).map(|p| p.nr).collect());
     let mut da = Vec::new();
     let mut fremd = 0;
     for _ in 0..n {
@@ -145,6 +161,8 @@ fn rot(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     }
     da.sort_unstable();
     da.dedup();
+    c.check(!pegasus.is_empty() && pegasus.iter().all(|k| da.contains(k)), || String::from("Rot kommt nicht in den Pegasus oder die E-3A"));
+    da.retain(|k| !pegasus.contains(k));
     c.check(fremd == 0 && da.len() == rote && rote >= 10, || format!("Rot vor dem Gefecht: {} von {rote} roten erreicht, {fremd}-mal ein blaues", da.len()));
     s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });
     let mut fremd = 0;

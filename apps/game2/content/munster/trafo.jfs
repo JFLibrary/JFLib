@@ -1,0 +1,28 @@
+// (Munster) Das Trafohaus der Kaserne, 3,6 x 3 m, 3,1 m hoch: Klinker, ein flaches Dach, zwei Türen mit Lamellen, ein Warnzeichen.
+//   modeltool trafo.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Trafohaus")
+mat.nimm(["klinker", "klinker_sockel", "sichtbeton", "dachpappe", "zink", "stahl_gruen", "stahl_dunkel", "farbe_gelb", "farbe_schwarz"])
+let s = b.neu()
+b.dazu(s, "sockel", "klinker_sockel", kasten(-1.82, -0.4, -1.52, 1.82, 0.25, 1.52))
+b.dazu(s, "wand", "klinker", kasten(-1.8, 0.25, -1.5, 1.8, 2.85, 1.5))
+b.dazu(s, "dach", "sichtbeton", kasten(-2.0, 2.85, -1.7, 2.0, 3.03, 1.7, 0.02))
+b.dazu(s, "pappe", "dachpappe", kasten(-1.94, 3.03, -1.64, 1.94, 3.06, 1.64))
+for q in [-1, 1] {
+  let x = q * 0.62
+  b.dazu(s, "tuer", "stahl_gruen", kasten(x - 0.60, 0.27, 1.5, x + 0.60, 2.35, 1.54))
+  b.dazu(s, "lamellen", "stahl_dunkel", geom.merge([kasten(x - 0.42, 0.50 + 0.075 * i, 1.54, x + 0.42, 0.54 + 0.075 * i, 1.56) for i in 0..7] + [kasten(x - 0.42, 1.75 + 0.075 * i, 1.54, x + 0.42, 1.79 + 0.075 * i, 1.56) for i in 0..5]))
+  b.dazu(s, "gitter", "stahl_dunkel", geom.merge([kasten(math.min(q * 1.8, q * 1.82), 1.9 + 0.09 * i, -0.8, math.max(q * 1.8, q * 1.82), 1.95 + 0.09 * i, 0.8) for i in 0..6]))
+}
+b.dazu(s, "zeichen", "farbe_gelb", geom.extrude([[-0.21, 0.0], [0.21, 0.0], [0.0, 0.36]], 0.008).move(-0.62, 1.22, 1.544))
+b.dazu(s, "blitz", "farbe_schwarz", geom.extrude([[-0.01, 0.05], [0.045, 0.16], [0.0, 0.155], [0.02, 0.25], [-0.045, 0.135], [0.0, 0.14]], 0.004).move(-0.62, 1.22, 1.55))
+b.fertig(s)
+b.regeln()
+model.allow("*", "*", 0.03)
+model.exempt(["lamellen", "gitter"], ["free_end", "floats"])
+model.expect_fit()
+model.budget(1200)
+model.camera("vorn", [3.4, 1.7, 6.5], [0, 1.5, 0], 50, 1200, 1000)

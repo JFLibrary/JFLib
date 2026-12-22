@@ -13,15 +13,19 @@
 //   platz       on the training area: from its place over the taxiway to the runway, up, round, down again, back; the runway is level, its way in free
 //   rand        the edge of the air turns it back, gently; the land beyond; the woods there
 //   flak        the radar's guns see it and fire
+//   schweben    (the F-35B) out of its flight to a stand in the air, about, down onto its wheels, straight up again and away; the others do not
 
 use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
+use alloc::vec::Vec;
 
 use game2_core::bauart::{Art, Bauart, Teil};
+use game2_core::fracht::{Grund, Laderaum};
 use game2_core::flugplatz::{self, BAHN_X, BAHN_Z, LUFTRAUM, PLATZ_Y, STAND};
 use game2_core::jet::Jet;
 use game2_core::munster::Gelaende;
+use game2_core::panzer::VORN;
 use game2_core::spiel::{Eingabe, Modus, Spiel, DT};
 use game2_core::waffen::Sucht;
 use game2_core::welt;
@@ -32,15 +36,31 @@ use crate::t_panzer::{lage, lauf, neigung, p, GRAD};
 use crate::Ctx;
 
 /// where the plain is, half its side
-const XJ: f64 = 60_000.0;
+pub const XJ: f64 = 60_000.0;
 const WEIT: f64 = 24_000.0;
 
 pub fn run(c: &mut Ctx) {
     let mut alle = || -> Result<(), String> {
-        for art in Art::ALLE.into_iter().filter(|a| a.jet().is_some()) {
+        // (one that cannot be read leaves them all away: which one, why)
+        for art in Art::ALLE {
+            Bauart::lesen(art).map_err(|e| format!("{}: {e}", art.name()))?;
+        }
+        // (the C-5 has a group of its own: t_c5.rs; --art NAME: only that one)
+        for art in Art::ALLE.into_iter().filter(|a| a.jet().is_some() && *a != Art::C5 && crate::arg("--art").is_none_or(|n| n == a.datei())) {
             let b = Bauart::lesen(art)?;
             zahlen(c, &b);
             rollen(c, art)?;
+            // (their flight, their cabin: t_pegasus.rs, t_awacs.rs)
+            if matches!(art, Art::Pegasus | Art::E3A) {
+                continue;
+            }
+            if let Some(raum) = art.laderaum() {
+                transporter(c, art)?;
+                verladen(c, art, raum)?;
+                ladetest(c, art, raum)?;
+                flugwerte(c, art)?;
+                continue;
+            }
             start(c, art)?;
             steigen(c, art)?;
             kurve(c, art)?;
@@ -50,24 +70,28 @@ pub fn run(c: &mut Ctx) {
             schaden(c, art)?;
             ausstieg(c, art)?;
             flak(c, art)?;
+            schweben(c, art)?;
             let g = crate::app::munster_gelaende();
             platz(c, art, &g)?;
             rand(c, art, &g)?;
         }
-        Ok(())
+        nebeneinander(c)?;
+        ausstoss(c)?;
+        heck(c)
     };
     if let Err(e) = alle() {
         c.check(false, || e);
     }
 }
 
-fn zahlen(c: &mut Ctx, b: &Bauart) {
+pub fn zahlen(c: &mut Ctx, b: &Bauart) {
     let n = b.art.name();
     let Some(t) = b.luft.as_ref().and_then(|f| f.jet.as_ref()) else {
         c.check(false, || format!("{n}: JET fehlt in seinen Maßen"));
         return;
     };
     for (was, zahl) in [(Teil::Motor, t.duesen.len()), (Teil::Fluegel, 2), (Teil::Ruder, 1), (Teil::Tank, 1), (Teil::Cockpit, 1), (Teil::Geschuetz, 1)] {
+        if was == Teil::Geschuetz && b.w.waffen.is_empty() { continue; }
         let da = b.module.iter().filter(|m| m.teil == was).count();
         c.check(da >= zahl, || format!("{n}: {da} mal {was:?}"));
     }
@@ -79,7 +103,7 @@ fn zahlen(c: &mut Ctx, b: &Bauart) {
 }
 
 /// a wide plain with the jet on it facing -z, the player in it
-fn ebene(art: Art) -> Result<Spiel, String> {
+pub(crate) fn ebene(art: Art) -> Result<Spiel, String> {
     let mut s = crate::t_spiel::nachbau_spiel()?;
     welt::kiste(&mut s.sim, Vec3::new(XJ - WEIT, -1.0, -WEIT), Vec3::new(XJ + WEIT, 0.0, WEIT));
     let o = (Vec3::new(XJ, 0.0, 0.0), 0.0);
@@ -90,11 +114,11 @@ fn ebene(art: Art) -> Result<Spiel, String> {
     Ok(s)
 }
 
-fn j(s: &Spiel) -> &Jet {
+pub(crate) fn j(s: &Spiel) -> &Jet {
     p(s).jet().unwrap_or_else(|| unreachable!())
 }
 
-fn mit(s: &mut Spiel, f: impl FnOnce(&mut Jet)) {
+pub(crate) fn mit(s: &mut Spiel, f: impl FnOnce(&mut Jet)) {
     let n = s.gefecht.as_ref().map_or(0, |g| g.mein);
     if let Some(j) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(n)).and_then(|p| p.flug.as_mut()).and_then(|f| f.jet.as_mut()) {
         f(j);
@@ -107,7 +131,7 @@ fn richtung(kurs: f64, hoch: f64) -> Vec3 {
     Vec3::new(s * ch, sh, -c * ch)
 }
 
-fn zeigen(s: &mut Spiel, kurs: f64, hoch: f64) {
+pub(crate) fn zeigen(s: &mut Spiel, kurs: f64, hoch: f64) {
     let d = richtung(kurs, hoch);
     mit(s, |j| {
         j.ziel = d;
@@ -115,12 +139,12 @@ fn zeigen(s: &mut Spiel, kurs: f64, hoch: f64) {
     });
 }
 
-fn v(s: &Spiel) -> Vec3 {
+pub(crate) fn v(s: &Spiel) -> Vec3 {
     s.sim.velocity(p(s).koerper).map_or(Vec3::ZERO, |v| v.0)
 }
 
 /// its nose: degrees to the right of north, up; its bank (degrees, to the right)
-fn haltung(l: &Iso) -> [f64; 3] {
+pub(crate) fn haltung(l: &Iso) -> [f64; 3] {
     let f = l.rot.rotate(Vec3::new(0.0, 0.0, 1.0));
     let u = l.rot.rotate(Vec3::Y);
     let flach = Vec3::new(f.x, 0.0, f.z).normalize_or_zero();
@@ -129,7 +153,7 @@ fn haltung(l: &Iso) -> [f64; 3] {
 }
 
 /// it flies north at a height and a speed, its throttle there
-fn oben(art: Art, h: f64, tempo: f64, hebel: f64) -> Result<Spiel, String> {
+pub(crate) fn oben(art: Art, h: f64, tempo: f64, hebel: f64) -> Result<Spiel, String> {
     let mut s = ebene(art)?;
     let (k, m) = (p(&s).koerper, p(&s).bau.mitte);
     let rot = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
@@ -147,7 +171,7 @@ fn oben(art: Art, h: f64, tempo: f64, hebel: f64) -> Result<Spiel, String> {
     Ok(s)
 }
 
-const NICHTS: Eingabe = Eingabe { vor: 0.0, seite: 0.0, laufen: false, blick_x: 0.0, blick_y: 0.0, umsehen: false, zoom: 0.0, benutzen: false, antwort: None, weiter: false, bremse: false, springen: false, hupe: false, bank: LEERE_BANK, feuer: false, mg: false, platz: None, gefecht: false, zuruecksetzen: false, wechsel: 0, halten: false, waffe: None, auf: false, sinken: false, nebel: false, arbeit: false, kuppeln: false };
+pub(crate) const NICHTS: Eingabe = Eingabe { vor: 0.0, seite: 0.0, laufen: false, blick_x: 0.0, blick_y: 0.0, umsehen: false, zoom: 0.0, benutzen: false, antwort: None, weiter: false, bremse: false, springen: false, hupe: false, bank: LEERE_BANK, feuer: false, mg: false, platz: None, gefecht: false, zuruecksetzen: false, wechsel: 0, halten: false, waffe: None, auf: false, sinken: false, nebel: false, arbeit: false, kuppeln: false, schnur: false, nachladen: false, ducken: false, hinlegen: false, fernglas: false };
 const LEERE_BANK: game2_core::reparatur::Bankeingabe = game2_core::reparatur::Bankeingabe { zeiger: None, weiter: 0, werkzeug: None, tun: false, schublade: false, aufziehen: false, drehen: [0.0; 2], verlassen: false };
 
 fn rollen(c: &mut Ctx, art: Art) -> Result<(), String> {
@@ -189,7 +213,7 @@ fn rollen(c: &mut Ctx, art: Art) -> Result<(), String> {
 }
 
 /// full push from a stand -> the run, the speed it left the ground with, the seconds
-fn anlauf(s: &mut Spiel, nb: bool) -> (f64, f64, f64) {
+pub(crate) fn anlauf(s: &mut Spiel, nb: bool) -> (f64, f64, f64) {
     let o = lage(s).pos;
     let (mut k, mut weg, mut tempo) = (0, 0.0, 0.0);
     while k < 60 * 60 {
@@ -206,6 +230,326 @@ fn anlauf(s: &mut Spiel, nb: bool) -> (f64, f64, f64) {
         }
     }
     (weg, tempo, k as f64 * DT)
+}
+
+/// Same apron manoeuvre with wheels, tracks and vehicles over the limits of the hold: these stay outside, their driver reads why.
+fn ladetest(c: &mut Ctx, trager: Art, raum: &Laderaum) -> Result<(), String> {
+    let n = trager.name();
+    let klein = trager == Art::C160;
+    let alle: &[(Art, Option<&str>)] = if klein {
+        &[(Art::Jeep, None), (Art::Hmmwv, None), (Art::LkwHx, Some("Schwer")), (Art::Boxer, Some("Schwer")), (Art::Bmp3, Some("Schwer")), (Art::Leopard, Some("Schwer"))]
+    } else {
+        &[(Art::Hmmwv, None), (Art::LkwHx, None), (Art::Boxer, None), (Art::Bmp3, None), (Art::Bradley, None), (Art::Sherman, None), (Art::Leopard, Some("Schwer"))]
+    };
+    for &(art, zu) in alle {
+        let mut s = ebene(trager)?;
+        let t = lage(&s);
+        let o = (Vec3::new(XJ, 0.05, 21.0), 0.0);
+        s.panzer_dazu(art, o, o);
+        s.tick(&Eingabe { auf: true, ..NICHTS });
+        lauf(&mut s, 340, &NICHTS);
+        s.tick(&Eingabe { wechsel: 1, ..NICHTS });
+        for _ in 0..800 {
+            if t.inverse_transform_point(lage(&s).pos).z > 0.0 { break; }
+            s.tick(&Eingabe { vor: 1.0, ..NICHTS });
+        }
+        lauf(&mut s, 90, &Eingabe { bremse: true, ..NICHTS });
+        let hier = t.inverse_transform_point(lage(&s).pos);
+        let ok = s.gefecht.as_ref().and_then(|g| g.ladewechsel(&s.sim)) == Some(0);
+        c.note(&format!("{n}: {} bei {:.2}/{:.2}/{:.2}, bereit {ok}", art.name(), hier.x, hier.y, hier.z));
+        let grund = s.gefecht.as_ref().and_then(|g| g.zu_gross(&s.sim)).map(|(k, g)| (k, format!("{g:?}")));
+        if let Some(zu) = zu {
+            c.check(!ok && hier.z < if klein { raum.heck - 4.0 } else { -13.5 }, || format!("{n}: {} kommt hinein, bei {:.1}", art.name(), hier.z));
+            c.check(grund.as_ref().is_some_and(|(k, g)| *k == 0 && g.starts_with(zu)), || format!("{n}: warum {} draußen bleibt: {grund:?} statt {zu}", art.name()));
+            // (and what its driver would read were it as light as that)
+            let mut leicht = (*p(&s).bau).clone();
+            leicht.w.masse = 0.5 * raum.nutzlast;
+            let zweiter = raum.grund(&leicht, 0.0);
+            c.check(!klein || matches!(zweiter, Some(Grund::Breit(..) | Grund::Hoch(..))), || format!("{n}: {} wäre es leichter: {zweiter:?}", art.name()));
+            c.check(crate::panzer_hud::laden(&s).map(|g| crate::hud::satz(&g, false)).is_some_and(|z| z.contains(&crate::texte::t(n)) && !z.contains("{}")), || format!("{n}: der Hinweis für {}: {:?}", art.name(), crate::panzer_hud::laden(&s)));
+            continue;
+        }
+        c.check(grund.is_none(), || format!("{n}: {} passt hinein und liest {grund:?}", art.name()));
+        c.check(ok, || format!("{n}: {} bleibt bei {hier:?} hängen", art.name()));
+        if !ok { continue; }
+        s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+        c.check(p(&s).zuladung == art.werte().masse, || format!("{n}: {} fehlt", art.name()));
+        s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+        lauf(&mut s, 780, &Eingabe { vor: -1.0, ..NICHTS });
+        let ab = t.inverse_transform_point(lage(&s).pos);
+        c.check(ab.z < -18.0 && ab.y.abs() < 0.35, || format!("{n}: {} beim Ausladen {ab:?}", art.name()));
+    }
+    // Which of all the kinds may go in at all.
+    let mut hinein = Vec::new();
+    for art in Art::ALLE {
+        let b = game2_core::bauart::Bauart::lesen(art).map_err(|e| format!("{}: {e}", art.name()))?;
+        if raum.passt(&b) { hinein.push(art); }
+    }
+    c.note(&format!("{n}: hinein passen {:?}", hinein.iter().map(|a| a.name()).collect::<Vec<_>>()));
+    c.check(if klein { hinein.contains(&Art::Jeep) && hinein.contains(&Art::Hmmwv) && !hinein.contains(&Art::Bmp2) && !hinein.contains(&Art::Boxer) } else { hinein.contains(&Art::Boxer) && !hinein.contains(&Art::Leopard) }, || format!("{n}: was hineinpasst: {hinein:?}"));
+    // Two vehicles share a deck. Unloading begins at the tail.
+    let mut s = ebene(trager)?;
+    let t = lage(&s);
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 340, &NICHTS);
+    for (i, art, z) in [(1, Art::Jeep, if klein { 3.1 } else { 4.0 }), (2, Art::Hmmwv, -3.2)] {
+        let o = (Vec3::new(XJ, 0.05, 21.0), 0.0);
+        s.panzer_dazu(art, o, o);
+        s.benutzen(&format!("panzer:{i}"));
+        for _ in 0..800 {
+            if t.inverse_transform_point(lage(&s).pos).z > z { break; }
+            s.tick(&Eingabe { vor: 1.0, ..NICHTS });
+        }
+        lauf(&mut s, 60, &Eingabe { bremse: true, ..NICHTS });
+        s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+    }
+    c.check(p(&s).zuladung == 7050.0 && s.gefecht.as_ref().and_then(|g| g.ladewechsel(&s.sim)) == Some(2), || format!("{n}: zwei Fahrzeuge, {} kg", p(&s).zuladung));
+    if klein {
+        // (what is in there counts: two are no hindrance, a third one as heavy as the rest allows would be too much)
+        let bau = s.gefecht.as_ref().map(|g| g.panzer[2].bau.clone()).ok_or("gefecht")?;
+        c.check(raum.grund(&bau, 7050.0).is_none() && matches!(raum.grund(&bau, 11_400.0), Some(Grund::Voll(_, frei)) if frei == 4600.0), || format!("{n}: Ladung wird nicht zusammengezählt"));
+    }
+    s.panzer_zuruecksetzen();
+    c.check(s.gefecht.as_ref().is_some_and(|g| g.panzer.iter().all(|p| p.zuladung == 0.0)), || format!("{n}: Ladung nach R"));
+    Ok(())
+}
+
+/// The C-160's way out in the air: the ramp stands level (`zu` of its way `weg`), the tail door open, the side doors shut.  Every kind that goes in
+/// rolls straight out over the ramp's edge, on a platform 0.1 m wider on each side: under the door, between the edges of the opening.  The points
+/// are the model's (c160_form.jfs); the joints turn them as the game does.
+fn ausstoss(c: &mut Ctx) -> Result<(), String> {
+    let (n, raum) = (Art::C160.name(), Art::C160.laderaum().ok_or("C-160 ohne Laderaum")?);
+    let b = Bauart::lesen(Art::C160)?;
+    let dreh = |name: &str, teil: f64, p: Vec3| {
+        let g = b.gelenke.iter().find(|g| g.name == name).ok_or(format!("{name} fehlt"))?;
+        Ok::<Vec3, String>(g.ort + Quat::from_axis_angle(g.achse, g.von + teil * (g.bis - g.von)).rotate(p - g.ort))
+    };
+    // the deck's end, 4.2 m behind the hinge, closed 14 degrees up
+    let (si, co) = sincos(14.0_f64.to_radians());
+    let ende = dreh("rampe", 14.0 / 29.9, Vec3::new(0.0, raum.boden + 4.2 * si, raum.heck - 4.2 * co))?;
+    c.check((ende.y - raum.boden).abs() < 0.01 && (ende.z - raum.heck + 4.2).abs() < 0.01, || format!("{n}: eben endet die Rampe bei {ende:?}"));
+    let (vorn, hinten) = (dreh("hecktor", 1.0, Vec3::new(0.0, 2.157, -10.03))?, dreh("hecktor", 1.0, Vec3::new(0.0, 3.124, -14.37))?);
+    let tor = |z: f64| vorn.y + (hinten.y - vorn.y) * (z - vorn.z) / (hinten.z - vorn.z);
+    // (half its width between the edges)
+    let weit = |z: f64| if z > -12.2 { 1.59 + 0.10 * (z + 10.0) } else { 1.37 + 0.141 * (z + 12.2) };
+    let mut arten = 0;
+    for w in Bauart::alle()?.iter().filter(|w| raum.passt(w)) {
+        arten += 1;
+        let hoch = raum.boden + (w.mitte.y + w.halb.y).max(w.dach + w.turm_mitte.y + w.turm_halb.y);
+        // (level until its middle is over the edge, and as good as level a metre further; what is highest stands within 0.9 m of the middle)
+        let luft = tor(ende.z - 1.0 - 0.9) - hoch;
+        let seite = weit(ende.z - 0.5 - w.halb.z + w.mitte.z) - w.halb.x - 0.1;
+        c.note(&format!("{n}: {} rollt hinaus, {luft:.2} m unter dem Tor, {seite:.2} m neben der Plattform", w.art.name()));
+        c.check(luft > 0.1, || format!("{n}: {} streift das Tor: {luft:.2} m", w.art.name()));
+        c.check(seite > 0.03, || format!("{n}: {} streift die Kante der Öffnung: {seite:.2} m", w.art.name()));
+    }
+    c.check(arten >= 2, || format!("{n}: {arten} Arten passen hinein"));
+    Ok(())
+}
+
+/// Both transports side by side, a vehicle in each: what is tied down in one is no matter of the other's.
+fn nebeneinander(c: &mut Ctx) -> Result<(), String> {
+    let mut s = ebene(Art::A400M)?;
+    let platz = |x: f64, z: f64| (Vec3::new(XJ + x, 0.05, z), 0.0);
+    for (art, x, z) in [(Art::C160, 46.0, 0.0), (Art::Jeep, 0.0, 21.0), (Art::Hmmwv, 46.0, 21.0)] {
+        s.panzer_dazu(art, platz(x, z), platz(x, z));
+    }
+    lauf(&mut s, 60, &NICHTS);
+    let nr = |g: &game2_core::gefecht::Gefecht, k: usize| g.panzer[k].bau.art.name();
+    let steht = |s: &Spiel, k: usize| s.gefecht.as_ref().map_or(Iso::IDENTITY, |g| g.panzer[k].lage(&s.sim));
+    for k in [0, 1] {
+        s.benutzen(&format!("panzer:{k}"));
+        s.tick(&Eingabe { auf: true, ..NICHTS });
+        lauf(&mut s, 340, &NICHTS);
+    }
+    for (trager, wagen) in [(0, 2), (1, 3)] {
+        let t = steht(&s, trager);
+        s.benutzen(&format!("panzer:{wagen}"));
+        for _ in 0..800 {
+            if t.inverse_transform_point(lage(&s).pos).z > -1.0 { break; }
+            s.tick(&Eingabe { vor: 1.0, ..NICHTS });
+        }
+        lauf(&mut s, 90, &Eingabe { bremse: true, ..NICHTS });
+        let da = s.gefecht.as_ref().and_then(|g| g.ladewechsel(&s.sim));
+        c.check(da == Some(trager), || format!("zwei Transporter: Fahrzeug {wagen} steht in {da:?} statt in {trager}"));
+        s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+    }
+    let g = s.gefecht.as_ref().ok_or("gefecht")?;
+    let (a, b) = (g.panzer[0].zuladung, g.panzer[1].zuladung);
+    c.check(a == Art::Jeep.werte().masse && b == Art::Hmmwv.werte().masse, || format!("zwei Transporter: {a} kg in der {}, {b} kg in der {}", nr(g, 0), nr(g, 1)));
+    // the small one closes and leaves; the other's Wolf stays where it is, its own HMMWV comes along
+    let (wolf, hummer) = (steht(&s, 2), steht(&s, 1).inv_mul(&steht(&s, 3)));
+    s.benutzen("panzer:1");
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 350, &NICHTS);
+    let (weg, _, _) = anlauf(&mut s, false);
+    lauf(&mut s, 240, &NICHTS);
+    let (wolf2, hummer2) = (steht(&s, 2), steht(&s, 1).inv_mul(&steht(&s, 3)));
+    c.check(weg > 0.0 && !j(&s).boden && (hummer2.pos - hummer.pos).length() < 0.001, || format!("zwei Transporter: die C-160 startet nach {weg:.0} m, ihr HMMWV {:.3} m verrutscht", (hummer2.pos - hummer.pos).length()));
+    c.check((wolf2.pos - wolf.pos).length() < 0.02, || format!("zwei Transporter: der Wolf in der A400M {:.2} m weiter", (wolf2.pos - wolf.pos).length()));
+    c.note(&format!("zwei Transporter: {a:.0} kg und {b:.0} kg, die C-160 hebt nach {weg:.0} m ab"));
+    Ok(())
+}
+
+/// It burns out and bursts: the tail that breaks off comes to rest on the ground, as its wreck's model has it lying, not in it.
+fn heck(c: &mut Ctx) -> Result<(), String> {
+    let mut s = ebene(Art::C160)?;
+    if let Some(g) = s.gefecht.as_mut() {
+        g.beenden(&mut s.sim, 0, game2_core::panzer::Ende::Ausgebrannt, true);
+    }
+    lauf(&mut s, 60 * 20, &NICHTS);
+    let ab = p(&s).stand(&s.sim).turm_ab.ok_or_else(|| format!("C-160: ihr Heck reißt nicht ab: {:?}", p(&s).schaden.ende))?;
+    // (where the tail lies in the model of the wreck, measured there: not what the game was told)
+    let (mitte, h) = (Vec3::new(1.35, 1.29, -17.10), Vec3::new(1.60, 1.50, 4.40));
+    let tief = (0..8).map(|k| {
+        let seite = |b: usize| if k >> b & 1 == 0 { 1.0 } else { -1.0 };
+        ab.transform_point(mitte + Vec3::new(seite(0) * h.x, seite(1) * h.y, seite(2) * h.z) * 0.88).y
+    }).fold(f64::MAX, f64::min);
+    c.check(tief > -0.15 && tief < 0.25, || format!("C-160: das abgerissene Heck liegt {tief:.2} m über dem Boden"));
+    c.note(&format!("C-160: ausgebrannt, ihr Heck bei {:.1?}, sein tiefster Punkt {tief:.2} m über dem Boden", ab.transform_point(mitte)));
+    Ok(())
+}
+
+/// How fast it is, how it climbs and flies on with one side's engine dead, without any.
+fn flugwerte(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let (n, klein) = (art.name(), art == Art::C160);
+    let mut s = oben(art, 300.0, if klein { 130.0 } else { 160.0 }, 1.0)?;
+    lauf(&mut s, 60 * 60, &NICHTS);
+    let tempo = v(&s).length();
+    let (von, bis) = if klein { (130.0, 144.0) } else { (150.0, 230.0) };
+    c.check(tempo > von && tempo < bis && (lage(&s).pos.y - 300.0).abs() < 40.0, || format!("{n}: {:.0} km/h auf {:.0} m", tempo * 3.6, lage(&s).pos.y));
+    // the left side's engines die one after the other: its propellers stop one by one, the others turn on
+    let prop: Vec<usize> = p(&s).bau.gelenke.iter().enumerate().filter(|(_, g)| g.name.starts_with("propeller ")).map(|(k, _)| k).collect();
+    let je = prop.len() / 2;
+    for aus in 1..=je {
+        let k = core::cell::Cell::new(0);
+        kaputt(&mut s, |t, x| { let hin = t == Teil::Motor && x > 0.0; k.set(k.get() + usize::from(hin)); hin && k.get() <= aus }, 0.0);
+        let vorher = p(&s).gelenke.clone();
+        s.tick(&NICHTS);
+        let steht = prop.iter().filter(|&&k| vorher[k] == p(&s).gelenke[k]).count();
+        c.check(steht == aus, || format!("{n}: {aus} Triebwerke aus, {steht} Propeller stehen"));
+    }
+    lauf(&mut s, 60 * 40, &NICHTS);
+    let halb = v(&s).length();
+    c.check(halb > if klein { 85.0 } else { 100.0 } && halb < 0.95 * tempo && lage(&s).pos.y > 250.0, || format!("{n}: halber Schub: {:.0} km/h auf {:.0} m", halb * 3.6, lage(&s).pos.y));
+    // the climb with everything
+    let mut s = oben(art, 200.0, if klein { 80.0 } else { 100.0 }, 1.0)?;
+    zeigen(&mut s, 0.0, 5.0);
+    lauf(&mut s, 60 * 30, &NICHTS);
+    let steigt = (lage(&s).pos.y - 200.0) / 30.0;
+    c.check(steigt > 5.0 && steigt < 20.0 && !p(&s).zerstoert(), || format!("{n}: steigt {steigt:.1} m/s"));
+    c.note(&format!("{n}: {:.0} km/h, mit den Triebwerken einer Seite {:.0} km/h, steigt {steigt:.1} m/s", tempo * 3.6, halb * 3.6));
+    Ok(())
+}
+
+/// Start behind the open tail. Walk to the bulkhead, then drive the same route.
+fn verladen(c: &mut Ctx, trager: Art, raum: &Laderaum) -> Result<(), String> {
+    let n = trager.name();
+    let klein = trager == Art::C160;
+    let mut s = ebene(trager)?;
+    let t = lage(&s);
+    s.panzer_aussteigen();
+    s.figur = physics::CharacterState::new(t.transform_point(Vec3::new(0.0, 0.1, if klein { -12.5 } else { -16.0 })));
+    s.kamera.yaw = 0.0;
+    s.kamera_setzen();
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 340, &NICHTS);
+    c.check(p(&s).ladebereit(&s.sim), || format!("{n}: Rampe vom Heck aus öffnen"));
+    lauf(&mut s, 1140, &Eingabe { vor: 1.0, ..NICHTS });
+    let fuss = t.inverse_transform_point(s.figur.position);
+    c.check(fuss.z > raum.schott - 1.38 && fuss.z < raum.schott + 0.02 && (fuss.y - raum.boden).abs() < 0.12, || format!("{n}: zu Fuß am Schott {fuss:?}"));
+    lauf(&mut s, 1140, &Eingabe { vor: -1.0, ..NICHTS });
+    let unten = t.inverse_transform_point(s.figur.position);
+    c.check(unten.z < if klein { raum.heck - 5.0 } else { -14.0 } && unten.y.abs() < 0.15, || format!("{n}: von der Rampe herunter {unten:?}"));
+    let o = (Vec3::new(XJ, 0.05, 21.0), 0.0);
+    s.panzer_dazu(Art::Jeep, o, o);
+    s.benutzen("panzer:1");
+    lauf(&mut s, 60, &NICHTS);
+    // Leave the Wolf half way up and try to close the ramp from the cockpit.
+    for k in 0..600 {
+        if if klein { t.inverse_transform_point(lage(&s).pos).z > raum.heck - 2.6 } else { k >= 210 } { break; }
+        s.tick(&Eingabe { vor: 1.0, ..NICHTS });
+    }
+    lauf(&mut s, 45, &Eingabe { bremse: true, ..NICHTS });
+    s.tick(&Eingabe { wechsel: -1, ..NICHTS });
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 100, &Eingabe { vor: 1.0, ..NICHTS });
+    c.check(p(&s).ladebereit(&s.sim) && p(&s).zuladung == 0.0 && j(&s).hebel == 0.0, || format!("{n}: Rampe belegt, trotzdem abgefahren"));
+    s.tick(&Eingabe { wechsel: 1, ..NICHTS });
+    for _ in 0..900 {
+        if t.inverse_transform_point(lage(&s).pos).z > -1.0 { break; }
+        let gas = if p(&s).tempo(&s.sim) < 3.2 { 1.0 } else { 0.0 };
+        s.tick(&Eingabe { vor: gas, ..NICHTS });
+    }
+    lauf(&mut s, 90, &Eingabe { bremse: true, ..NICHTS });
+    let hier = t.inverse_transform_point(lage(&s).pos);
+    c.note(&format!("{n}: zu Fuß {fuss:?}, Wolf {hier:?}"));
+    if s.gefecht.as_ref().and_then(|g| g.ladewechsel(&s.sim)) != Some(0) {
+        return Err(format!("Wolf kann nicht gesichert werden bei {hier:?}, v={:?}", v(&s)));
+    }
+    s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+    c.check(p(&s).bau.art == trager && p(&s).zuladung == Art::Jeep.werte().masse, || format!("{n}: Wolf fehlt"));
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 350, &NICHTS);
+    s.tick(&Eingabe { wechsel: 1, ..NICHTS });
+    if p(&s).bau.art != trager { return Err(format!("{n}: Wechsel bei geschlossener Rampe")); }
+    let fracht = |s: &Spiel| s.gefecht.as_ref().map_or(Iso::IDENTITY, |g| g.panzer[0].lage(&s.sim).inv_mul(&g.panzer[1].lage(&s.sim)));
+    let start = fracht(&s);
+    let (weg, _, _) = anlauf(&mut s, false);
+    lauf(&mut s, 450, &NICHTS);
+    c.check(weg > 0.0 && !j(&s).boden && (fracht(&s).pos - start.pos).length() < 0.001, || format!("{n}: Start mit Wolf {weg} m"));
+    s.tick(&Eingabe { arbeit: true, ..NICHTS });
+    for _ in 0..5400 {
+        if j(&s).boden { break; }
+        let winkel = (lage(&s).pos.y * 0.13).clamp(0.7, 3.0);
+        zeigen(&mut s, 0.0, -winkel);
+        s.tick(&NICHTS);
+    }
+    for _ in 0..2700 {
+        if v(&s).length() < 0.25 { break; }
+        zeigen(&mut s, 0.0, 0.0);
+        s.tick(&Eingabe { bremse: true, vor: -1.0, ..NICHTS });
+    }
+    let ziel = lage(&s);
+    c.note(&format!("{n}: nach Flug {:?}, v={:?}, Boden {}, Struktur {}", ziel.pos, v(&s), j(&s).boden, p(&s).schaden.struktur));
+    if p(&s).zerstoert() || !j(&s).boden { return Err(format!("{n}: Landung mit Wolf")); }
+    c.check((fracht(&s).pos - start.pos).length() < 0.001 && (ziel.pos - t.pos).length() > 900.0, || format!("{n}: Fahrzeug verrutscht"));
+    s.tick(&Eingabe { auf: true, ..NICHTS });
+    lauf(&mut s, 350, &NICHTS);
+    s.tick(&Eingabe { kuppeln: true, ..NICHTS });
+    if p(&s).bau.art != Art::Jeep { return Err(format!("{n}: V löst den Wolf nicht")); }
+    lauf(&mut s, 390, &Eingabe { vor: -1.0, ..NICHTS });
+    let entladen = ziel.inverse_transform_point(lage(&s).pos);
+    c.check(entladen.z < -16.0 && entladen.y.abs() < 0.3 && !p(&s).zerstoert(), || format!("{n}: Entladen {entladen:?}"));
+    Ok(())
+}
+
+fn transporter(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let mut s = ebene(art)?;
+    let bau = p(&s).bau.clone();
+    let n = art.name();
+    if art == Art::C160 {
+        // (level on all its wheels, so that the ramp's foot meets the ground)
+        let schief = haltung(&lage(&s))[1];
+        c.check(schief.abs() < 0.12, || format!("{n}: steht {schief:.2} Grad schief"));
+    }
+    let prop: Vec<_> = bau.gelenke.iter().enumerate().filter(|(_, g)| g.name.starts_with("propeller ")).collect();
+    // (the A400M's turn against each other in pairs; the C-160's two the same way round)
+    c.check(if art == Art::A400M { prop.len() == 4 && prop.chunks_exact(2).all(|paar| paar[0].1.achse.z == -paar[1].1.achse.z) } else { prop.len() == 2 }, || format!("{n}: {} Propeller", prop.len()));
+    c.check(p(&s).waffen.is_empty(), || format!("{n} bewaffnet"));
+    let vorher = p(&s).gelenke.clone();
+    s.tick(&Eingabe { auf: true, feuer: true, ..NICHTS });
+    c.check(prop.iter().all(|(k, _)| vorher[*k] != p(&s).gelenke[*k]), || format!("{n}: Propeller steht"));
+    lauf(&mut s, 360, &NICHTS);
+    for (k, g) in bau.gelenke.iter().enumerate().filter(|(_, g)| g.nutzen == game2_core::bauart::Nutzen::Auf) {
+        c.check(p(&s).gelenke[k] == g.bis, || format!("{n}: {} bleibt zu", g.name));
+    }
+    let (weg, tempo, zeit) = anlauf(&mut s, false);
+    c.note(&format!("{n}: Start nach {weg:.0} m in {zeit:.1} s mit {tempo:.1} m/s"));
+    c.check(weg > 0.0 && weg < if art == Art::A400M { 1800.0 } else { 1100.0 } && !p(&s).offen, || format!("{n}: Start nach {weg:.0} m, Türen offen: {}", p(&s).offen));
+    lauf(&mut s, 720, &Eingabe { vor: 1.0, ..NICHTS });
+    c.check(!j(&s).boden && j(&s).fahrwerk == 0.0 && j(&s).nb == [0.0; 2], || format!("{n}: Fahrwerk {}, Höhe {:.1} m", j(&s).fahrwerk, lage(&s).pos.y));
+    Ok(())
 }
 
 fn start(c: &mut Ctx, art: Art) -> Result<(), String> {
@@ -378,6 +722,8 @@ fn landung(c: &mut Ctx, art: Art) -> Result<(), String> {
     let n = art.name();
     let mut notiz = String::new();
     for (hilfe, schirm) in [(true, true), (true, false), (false, true)] {
+        // (one that hovers has none)
+        let schirm = schirm && art.jet().is_some_and(|w| w.schirm > 0.0);
         let mut s = im_anflug(art, 4200.0)?;
         let z0 = lage(&s).pos.z - 4200.0;
         if hilfe {
@@ -457,6 +803,32 @@ fn gegner(s: &Spiel) -> (Vec3, f64, bool) {
     s.gefecht.as_ref().map_or((Vec3::ZERO, 0.0, false), |g| (g.panzer[1].lage(&s.sim).pos, g.panzer[1].schaden.struktur, g.panzer[1].zerstoert()))
 }
 
+/// the gun: the nose on a helicopter that stands in the air
+fn kanone(c: &mut Ctx, art: Art, heli: Art) -> Result<(), String> {
+    let (n, w) = (art.name(), art.werte().waffen);
+    let mut s = gegen(art, heli, 420.0, 2400.0, 420.0)?;
+    s.tick(&Eingabe { waffe: Some(0), ..NICHTS });
+    let voll = p(&s).waffen[0].drin;
+    for _ in 0..60 * 9 {
+        let (z, _, tot) = gegner(&s);
+        let o = p(&s).bohrung(&s.sim).0;
+        let d = z + Vec3::new(0.0, 1.9, 0.0) - o;
+        let weit = d.length();
+        let t = weit / (w[0].v0 + 230.0);
+        let hoch = atan2(d.y + 4.9 * t * t, sqrt(d.x * d.x + d.z * d.z)) / GRAD;
+        zeigen(&mut s, atan2(d.x, -d.z) / GRAD, hoch);
+        s.tick(&Eingabe { halten: weit < 1100.0 && weit > 250.0 && !tot, ..NICHTS });
+        if tot || weit < 250.0 {
+            break;
+        }
+    }
+    let (_, ganz, tot) = gegner(&s);
+    let schuss = voll - p(&s).waffen[0].drin;
+    c.check(schuss > 20 && (tot || ganz < 0.8), || format!("{n}: {schuss} Schuss der Kanone, das Ziel ist noch zu {:.0} % ganz", 100.0 * ganz));
+    c.note(&format!("{n}: die Kanone: {schuss} Schuss, Ziel noch {:.0} %", if tot { 0.0 } else { 100.0 * ganz }));
+    Ok(())
+}
+
 fn waffen(c: &mut Ctx, art: Art) -> Result<(), String> {
     let n = art.name();
     let w = art.werte().waffen;
@@ -485,6 +857,14 @@ fn waffen(c: &mut Ctx, art: Art) -> Result<(), String> {
                 feuer = t;
             }
             s.tick(&Eingabe { feuer: los, ..NICHTS });
+            // (weapon bays: their doors are open when something falls out, shut again two and a half seconds later)
+            let tore = p(&s).bau.gelenke.iter().zip(&p(&s).gelenke).filter(|(g, _)| g.name.starts_with("schachttor")).map(|(g, w)| *w / g.bis).fold((1.0f64, 0.0f64), |a, x| (a.0.min(x), a.1.max(x)));
+            if los {
+                c.check(tore.0 > 0.7, || format!("{n}: {} fällt durch die Schachttore ({:.0} % offen)", w.name, 100.0 * tore.0));
+            }
+            if feuer > 0 && t == feuer + 180 && p(&s).fang.is_none() {
+                c.check(tore.1 == 0.0, || format!("{n}: die Schachttore bleiben offen ({:.0} %)", 100.0 * tore.1));
+            }
             if tot {
                 break;
             }
@@ -495,27 +875,9 @@ fn waffen(c: &mut Ctx, art: Art) -> Result<(), String> {
         c.check(tot || ganz < 0.55, || format!("{n}: {} trifft nicht: das Ziel ist noch zu {:.0} % ganz", w.name, 100.0 * ganz));
         c.note(&format!("{n}: {} auf {weit:.0} m: Ziel {}", w.name, if tot { String::from("zerstört") } else { format!("noch {:.0} %", 100.0 * ganz) }));
     }
-    // ---- the gun: the nose on a helicopter that stands in the air
-    let mut s = gegen(art, heli, 420.0, 2400.0, 420.0)?;
-    s.tick(&Eingabe { waffe: Some(0), ..NICHTS });
-    let voll = p(&s).waffen[0].drin;
-    for _ in 0..60 * 9 {
-        let (z, _, tot) = gegner(&s);
-        let o = p(&s).bohrung(&s.sim).0;
-        let d = z + Vec3::new(0.0, 1.9, 0.0) - o;
-        let weit = d.length();
-        let t = weit / (w[0].v0 + 230.0);
-        let hoch = atan2(d.y + 4.9 * t * t, sqrt(d.x * d.x + d.z * d.z)) / GRAD;
-        zeigen(&mut s, atan2(d.x, -d.z) / GRAD, hoch);
-        s.tick(&Eingabe { halten: weit < 1100.0 && weit > 250.0 && !tot, ..NICHTS });
-        if tot || weit < 250.0 {
-            break;
-        }
+    if w.first().is_some_and(|w| w.rohrwaffe()) {
+        kanone(c, art, heli)?;
     }
-    let (_, ganz, tot) = gegner(&s);
-    let schuss = voll - p(&s).waffen[0].drin;
-    c.check(schuss > 20 && (tot || ganz < 0.8), || format!("{n}: {schuss} Schuss der Kanone, das Ziel ist noch zu {:.0} % ganz", 100.0 * ganz));
-    c.note(&format!("{n}: die Kanone: {schuss} Schuss, Ziel noch {:.0} %", if tot { 0.0 } else { 100.0 * ganz }));
     // ---- a lorry beside it fills it up
     let mut s = ebene(art)?;
     let q = (Vec3::new(XJ + 7.0, 0.0, 3.0), 0.0);
@@ -574,7 +936,9 @@ fn schaden(c: &mut Ctx, art: Art) -> Result<(), String> {
     kaputt(&mut s, |t, x| t == Teil::Motor && x > 0.0, 0.0);
     lauf(&mut s, 60 * 40, &NICHTS);
     let t = v(&s).length();
-    c.check(t > 150.0 && t < 290.0 && lage(&s).pos.y > 700.0, || format!("{n}: auf einem Triebwerk {t:.0} m/s auf {:.0} m", lage(&s).pos.y));
+    // (with a single engine nothing is broken here)
+    let zwei = p(&s).bau.module.iter().filter(|m| m.teil == Teil::Motor).count() > 1;
+    c.check(!zwei || t > 150.0 && t < 290.0 && lage(&s).pos.y > 700.0, || format!("{n}: auf einem Triebwerk {t:.0} m/s auf {:.0} m", lage(&s).pos.y));
     // no engine: it glides, and can be put down
     let mut s = oben(art, 900.0, 180.0, 0.0)?;
     kaputt(&mut s, |t, _| t == Teil::Motor, 0.0);
@@ -660,10 +1024,100 @@ fn ausstieg(c: &mut Ctx, art: Art) -> Result<(), String> {
     Ok(())
 }
 
+fn schweben(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let n = art.name();
+    let v_taste = Eingabe { kuppeln: true, ..NICHTS };
+    if !j_werte(art) {
+        let mut s = oben(art, 200.0, 95.0, 0.6)?;
+        s.tick(&v_taste);
+        lauf(&mut s, 120, &NICHTS);
+        c.check(!j(&s).schweben && j(&s).senkrecht == 0.0, || format!("{n}: es will schweben"));
+        return Ok(());
+    }
+    // ---- too fast: it says so
+    let mut s = oben(art, 300.0, 180.0, 0.6)?;
+    s.tick(&v_taste);
+    c.check(!j(&s).schweben, || format!("{n}: bei 180 m/s schwenkt die Düse"));
+    // ---- out of its flight: slower and slower, about as high as it was
+    let mut s = oben(art, 120.0, 95.0, 0.6)?;
+    let h0 = lage(&s).pos.y;
+    s.tick(&v_taste);
+    let (mut t, mut tief, mut hoch, mut neigt) = (0, 0.0f64, 0.0f64, 1.0f64);
+    while t < 60 * 60 && (v(&s).length() > 0.4 || j(&s).senkrecht < 1.0) {
+        zeigen(&mut s, 0.0, 0.0);
+        s.tick(&NICHTS);
+        t += 1;
+        let l = lage(&s);
+        (tief, hoch) = (tief.max(h0 - l.pos.y), hoch.max(l.pos.y - h0));
+        neigt = neigt.min(l.rot.rotate(Vec3::Y).y);
+    }
+    let umbau = t as f64 * DT;
+    c.check(umbau < 40.0 && tief < 15.0 && hoch < 30.0 && neigt > 0.9, || format!("{n}: bis es steht {umbau:.1} s, {tief:.1} m tiefer, {hoch:.1} m höher, Neigung {neigt:.2}"));
+    // ---- it stands still by itself; the nose goes to the mark; W, A and D
+    let o = lage(&s).pos;
+    lauf(&mut s, 60 * 10, &NICHTS);
+    let weg = (lage(&s).pos - o).length();
+    c.check(weg < 1.0, || format!("{n}: es treibt {weg:.2} m in zehn Sekunden"));
+    let vorher = lage(&s).rot.rotate(VORN);
+    for _ in 0..60 * 5 {
+        zeigen(&mut s, 90.0, 0.0);
+        s.tick(&NICHTS);
+    }
+    let um = lage(&s).rot.rotate(VORN).dot(vorher).clamp(-1.0, 1.0);
+    c.check(um < 0.12, || format!("{n}: die Nase dreht nicht zur Marke ({um:.2})"));
+    let mut tempo = [0.0; 3];
+    for (k, e) in [Eingabe { vor: 1.0, ..NICHTS }, Eingabe { seite: 1.0, ..NICHTS }, Eingabe { vor: -1.0, ..NICHTS }].into_iter().enumerate() {
+        lauf(&mut s, 60 * 9, &e);
+        let (l, v) = (lage(&s), v(&s));
+        tempo[k] = if k == 1 { -v.dot(l.rot.rotate(Vec3::X)) } else { v.dot(l.rot.rotate(VORN)) };
+        lauf(&mut s, 60 * 9, &NICHTS);
+    }
+    c.check((tempo[0] - 26.0).abs() < 2.0 && (tempo[1] - 9.0).abs() < 1.5 && (tempo[2] + 9.0).abs() < 1.5, || format!("{n}: vor, seitwärts, zurück {tempo:.1?} m/s"));
+    // ---- down with Shift onto its wheels
+    let (mut t, mut auf) = (0, 0.0);
+    while !j(&s).boden && t < 60 * 90 {
+        auf = v(&s).y;
+        s.tick(&Eingabe { sinken: true, ..NICHTS });
+        t += 1;
+    }
+    lauf(&mut s, 120, &NICHTS);
+    c.check(j(&s).boden && j(&s).fahrwerk > 0.95 && auf > -2.2 && p(&s).schaden.struktur > 0.99, || format!("{n}: es setzt mit {auf:.1} m/s auf, {:.0} % ganz, Fahrwerk {:.2}", 100.0 * p(&s).schaden.struktur, j(&s).fahrwerk));
+    let o = lage(&s).pos;
+    lauf(&mut s, 60 * 5, &NICHTS);
+    c.check((lage(&s).pos - o).length() < 0.1 && j(&s).boden, || format!("{n}: es steht nicht still"));
+    // ---- straight up with Space, and away with V
+    lauf(&mut s, 60 * 9, &Eingabe { bremse: true, ..NICHTS });
+    let hoch = lage(&s).pos - o;
+    c.check(hoch.y > 20.0 && Vec3::new(hoch.x, 0.0, hoch.z).length() < 1.5, || format!("{n}: senkrecht hinauf {hoch:?}"));
+    lauf(&mut s, 60 * 2, &NICHTS);
+    s.tick(&v_taste);
+    let (h0, mut t, mut tief) = (lage(&s).pos.y, 0, 0.0f64);
+    while t < 60 * 60 && j(&s).senkrecht > 0.0 {
+        zeigen(&mut s, 0.0, 4.0);
+        s.tick(&NICHTS);
+        t += 1;
+        tief = tief.max(h0 - lage(&s).pos.y);
+    }
+    let los = t as f64 * DT;
+    for _ in 0..60 * 10 {
+        zeigen(&mut s, 0.0, 4.0);
+        s.tick(&Eingabe { vor: 1.0, ..NICHTS });
+        tief = tief.max(h0 - lage(&s).pos.y);
+    }
+    c.check(los < 45.0 && tief < 3.0 && v(&s).length() > 90.0 && p(&s).schaden.struktur > 0.99, || format!("{n}: weiter nach {los:.1} s, {tief:.1} m tiefer, {:.0} m/s", v(&s).length()));
+    c.note(&format!("{n}: aus 95 m/s steht es nach {umbau:.1} s in der Luft ({tief:.1} m tiefer), setzt mit {:.1} m/s auf, fliegt {los:.1} s nach V wieder auf den Flügeln", -auf));
+    Ok(())
+}
+
+/// whether this kind can stand in the air
+fn j_werte(art: Art) -> bool {
+    art.jet().is_some_and(|w| w.schwebt)
+}
+
 /// a gun with a radar, the jet flies past 900 m away, 350 m up; what it does about it
 fn flak(c: &mut Ctx, art: Art) -> Result<(), String> {
     let n = art.name();
-    for kanone in Art::ALLE.into_iter().filter(|a| a.werte().radar) {
+    for kanone in Art::ALLE.into_iter().filter(|a| a.werte().radar && !a.wartet()) {
         let mut s = oben(art, 350.0, 170.0, 0.6)?;
         let o = lage(&s).pos;
         let q = (Vec3::new(XJ + 700.0, 0.0, o.z - 2600.0), core::f64::consts::PI);
@@ -745,10 +1199,16 @@ fn platz(c: &mut Ctx, art: Art, g: &Arc<Gelaende>) -> Result<(), String> {
     c.check(nah == 0, || format!("{nah} Bäume an der Startbahn"));
     // ---- from its place to the runway's south end
     let mut s = am_platz(art, g)?;
-    c.check((lage(&s).pos - Vec3::new(STAND[0], PLATZ_Y, STAND[1])).length() < 0.6, || format!("{n} steht nicht auf seinem Platz"));
+    // (on its stand on the apron, or on the flight line north of it)
+    let linie = art.aus_der_liste();
+    let da = lage(&s).pos;
+    let auf_linie = (da.x - flugplatz::LINIE_X).abs() < 0.6 && da.z > flugplatz::LINIE[1] && da.z < flugplatz::LINIE[3];
+    c.check(if linie { auf_linie } else { (da - Vec3::new(STAND[0], PLATZ_Y, STAND[1])).length() < 0.6 }, || format!("{n} steht nicht auf seinem Platz"));
     lauf(&mut s, 60 * 6, &NICHTS);
+    // (from the flight line: out of its row onto the taxiway, past the apron)
+    let [z1, z2] = if linie { [da.z + 6.0, da.z + 44.0] } else { [432.0, 470.0] };
     let mut da = true;
-    for (x, z, tempo, nah) in [(-1012.0, 432.0, 6.0, 8.0), (-1030.0, 470.0, 7.0, 9.0), (-1030.0, 740.0, 14.0, 12.0), (-1046.0, 786.0, 6.0, 9.0), (-1104.0, 784.0, 7.0, 9.0), (BAHN_X, 730.0, 6.0, 8.0)] {
+    for (x, z, tempo, nah) in [(-1012.0, z1, 6.0, 8.0), (-1030.0, z2, 7.0, 9.0), (-1030.0, 740.0, 14.0, 12.0), (-1046.0, 786.0, 6.0, 9.0), (-1104.0, 784.0, 7.0, 9.0), (BAHN_X, 730.0, 6.0, 8.0)] {
         da &= rollen_nach(&mut s, x, z, tempo, nah);
     }
     let l = lage(&s).pos;
@@ -807,7 +1267,7 @@ fn platz(c: &mut Ctx, art: Art, g: &Arc<Gelaende>) -> Result<(), String> {
     for i in 0..60 * 40 {
         let o = lage(&s).pos;
         zeigen(&mut s, ((BAHN_X - o.x) * 0.3).clamp(-4.0, 4.0), 0.0);
-        s.tick(&Eingabe { kuppeln: i == 15, bremse: true, vor: -1.0, ..NICHTS });
+        s.tick(&Eingabe { kuppeln: i == 15 && art.jet().is_some_and(|w| w.schirm > 0.0), bremse: true, vor: -1.0, ..NICHTS });
         if v(&s).length() < 0.3 {
             break;
         }
@@ -838,15 +1298,16 @@ fn rand(c: &mut Ctx, art: Art, g: &Arc<Gelaende>) -> Result<(), String> {
         s.sim.set_velocity(k, d * 330.0, Vec3::ZERO);
         mit(&mut s, |j| (j.hebel, j.fahrwerk, j.unten, j.boden) = (1.4, 0.0, false, false));
         zeigen(&mut s, kurs, 0.0);
-        let mut grob = 0.0f64;
+        let (mut grob, mut heim) = (0.0f64, f64::MIN);
         for _ in 0..60 * 75 {
             s.tick(&NICHTS);
             let o = lage(&s).pos;
             weitest = weitest.max(sqrt(o.x * o.x + o.z * o.z));
             grob = grob.max(j(&s).last);
+            // (it came round once; a fast one is at the next edge again before the time is up)
+            heim = heim.max(v(&s).dot(Vec3::new(-o.x, 0.0, -o.z).normalize_or_zero()));
         }
         let o = lage(&s).pos;
-        let heim = v(&s).dot(Vec3::new(-o.x, 0.0, -o.z).normalize_or_zero());
         c.check(heim > 50.0 || sqrt(o.x * o.x + o.z * o.z) < LUFTRAUM.umkehr + 900.0, || format!("{n}: am Rand dreht es nicht um ({:.0}, {:.0})", o.x, o.z));
         c.check(grob < 7.0, || format!("{n}: am Rand wird es mit {grob:.1} g herumgerissen"));
     }

@@ -1,0 +1,386 @@
+// (Munster) Die Zelle des NH90: die Haut aus Schalen über der Form (nh90_form.jfs) mit den Spanten dahinter, die runde Nase mit Radarkuppel und
+// Wärmebildkugel, die großen Scheiben, die Türen (Gelenke: zwei Schiebetüren an der Kabine, zwei Türen am Cockpit) und das Cockpit mit zwei Plätzen
+// nebeneinander.  Alles im Bezug des Rumpfs, die Türen im Bezug ihrer Gelenke.  Die Kabine dahinter: nh90_kabine.jfs; was außen sitzt: nh90_anbau.jfs.
+
+let M = import("nh90_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let mi = import("mi_werk.jfs")
+let fo = import("nh90_form.jfs")
+
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let haut = lw.haut
+let punkt = lw.punkt
+let unter = lw.unter
+let auflegen = lw.auflegen
+let rohr_durch = wz.rohr_durch
+let zwei = fo.zwei
+let tarn = fo.tarn
+let F = fo.RUMPF
+let L = fo.L
+let K = fo.K
+let STAHL = fo.STAHL
+let BLANK = fo.BLANK
+let DUNKEL = fo.DUNKEL
+let GUMMI = fo.GUMMI
+let GLAS = fo.GLAS
+let RADOM = fo.RADOM
+let TAFEL = fo.TAFEL
+let COCKPIT = "uh_tiger_innen"
+let IN = "nh90_innen"
+let SP = "nh90_spant"
+let ALU = "nh90_alu"
+let WARN = "nh90_warn"
+
+// ---- die Schalen (Name, z vorn, z hinten, t unten, t oben, "m" | "s", Farbe); wo Fenster und Türen sind, stehen Rahmen: RAHMEN
+let BRUCH = -5.560          // hier beginnt der Ausleger
+let BLECHE = [
+  ["bug unten", 5.12, 4.72, -3, 3, "m", L],
+  ["bug oben", 5.12, 4.72, 3, 11, "m", L],
+  ["bauch schacht", 4.72, 3.42, 0.42, 1, "s", L],
+  ["bauch cockpit", 3.42, 2.50, -1, 1, "m", L],
+  ["bauch vorn", 2.50, 0.80, -1, 1, "m", L],
+  ["bauch mitte", 0.80, -0.84, -1, 1, "m", L],
+  ["bauch hinten", -0.84, -2.90, -1, 1, "m", L],
+  ["wange unten", 4.72, 3.76, 1, 2, "s", L],
+  ["schwelle cockpit", 3.76, 2.50, 1, 2.05, "s", L],
+  ["schwelle vorn", 2.50, 0.80, 1, 2, "s", L],
+  ["schwelle mitte", 0.80, -0.84, 1, 2, "s", L],
+  ["schwelle hinten", -0.84, -2.90, 1, 2, "s", L],
+  ["seite geraete", 2.878, 2.50, 2.05, 5, "s", L],
+  ["seite mitte", -0.84, -2.02, 2, 5, "s", L],
+  ["dach cockpit", 3.76, 2.50, 5, 9, "m", L],
+  ["dach vorn", 2.50, 0.80, 5, 9, "m", L],
+  ["dach mitte", 0.80, -0.84, 5, 9, "m", L],
+  ["dach hinten", -0.84, -2.90, 5, 9, "m", L],
+  ["heck seite unten", -2.90, -4.66, 1, 3, "s", L],
+  ["heck seite oben", -2.90, -4.66, 3, 5, "s", L],
+  ["heck dach", -2.90, -4.66, 5, 9, "m", L],
+  ["heck ende seite", -4.66, -5.56, 1, 5, "s", L],
+  ["heck ende dach", -4.66, -5.56, 5, 9, "m", L],
+  ["ausleger unten vorn", -5.56, -7.00, -3, 3, "m", L],
+  ["ausleger oben vorn", -5.56, -7.00, 3, 11, "m", L],
+  ["ausleger unten hinten", -7.00, -8.45, -3, 3, "m", L],
+  ["ausleger oben hinten", -7.00, -8.45, 3, 11, "m", L],
+  ["ausleger ende", -8.45, -9.30, -7, 7, "m", L],
+]
+/// Bleche mit einem Fenster: Name, Blech [z0, z1, t0, t1], Öffnung [z0, z1, t0, t1], Radius der Ecken in Metern und in t
+let RAHMEN = [
+  ["front", [4.718, 3.762, 6.0, 6.985], [4.640, 3.840, 6.09, 6.92], 0.07, 0.10],
+  ["ecke", [4.718, 3.762, 4.0, 6.0], [4.600, 3.830, 4.17, 5.84], 0.09, 0.30],
+  ["wange", [4.718, 3.762, 2.0, 4.0], [4.470, 3.960, 2.30, 3.42], 0.12, 0.30],
+  ["seite vorn", [2.498, 0.802, 2.0, 5.0], [2.170, 1.670, 4.08, 4.80], 0.07, 0.10],
+  ["seite fenster", [-2.022, -2.898, 2.0, 5.0], [-2.210, -2.650, 4.08, 4.80], 0.07, 0.10],
+]
+/// die Öffnung der Schiebetür mit ihrem Blech, die Tür selbst (sie liegt außen auf), ihr Fenster
+let OEFFNUNG = [[0.798, -0.838, 2.0, 5.0], [0.760, -0.800, 2.085, 4.935], 0.09, 0.12]
+let TUER = [0.845, -0.885, 2.030, 5.020]
+let TUERFENSTER = [0.550, 0.050, 4.08, 4.80]
+/// die Tür des Cockpits: ihr Blech, ihr Fenster
+let CTUER = [[3.722, 2.880, 2.054, 4.985], [3.640, 2.965, 4.05, 4.86], 0.08, 0.14]
+
+fn in_teil(wo, z) { return wo == "alles" || (wo == "heck") == (z < BRUCH) }
+/// ein Blech a mit dem Fenster i darin; liegt das Fenster ganz über der Kante t = 4, ist das Blech darunter ein eigenes Stück (ein Rahmen allein ginge
+/// geradeaus über die Kimm hinweg)
+fn fensterblech(a, i, rz, rt, d, tief) {
+  if i[2] < 4 || a[2] >= 4 { return fo.rahmen(F, a, i, rz, rt, d, tief, 24) }
+  return geom.merge(haut(F, a[0], a[1], a[2], 4.0, d, tief, 99.0, 1.0, 24), fo.rahmen(F, [a[0], a[1], 4.0, a[3]], i, rz, rt, d, tief, 24))
+}
+/// die Laibung eines Fensters: ein Rohr mit seinem Umriss von der Tiefe t0 bis t1
+fn laibung(a, i, rz, rt, t0, t1, d = 0.006) {
+  let u = lw.umriss_fenster(F, a, i, rz, rt)
+  let m = cage.loft([[unter(F, p[0], p[1], q) for p in u] for q in [t0, t1]], true).solidify(d).mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(40)
+}
+fn bleche(wo = "alles", sz = 0.80, st = 1.0) {
+  let t = []
+  for b in BLECHE { if in_teil(wo, b[1] - 0.01) { t += fo.blech(F, b, sz, st) } }
+  return t
+}
+fn rahmenbleche() {
+  let t = []
+  for r in RAHMEN {
+    let m = tarn(fensterblech(r[1], r[2], r[3], r[4], 0.009, 0.0))
+    t.push(teil(m, L, "${r[0]} blech links"))
+    t.push(teil(tarn(m.mirror("x")), L, "${r[0]} blech rechts"))
+  }
+  let m = tarn(fensterblech(OEFFNUNG[0], OEFFNUNG[1], OEFFNUNG[2], OEFFNUNG[3], 0.009, 0.0))
+  return t + [teil(m, L, "tuerrahmen links"), teil(tarn(m.mirror("x")), L, "tuerrahmen rechts")]
+}
+/// das Glas eines Fensters
+fn scheibe(i, tief = 0.0095) { return haut(F, i[0] + 0.022, i[1] - 0.022, i[2] - 0.04, i[3] + 0.04, 0.008, tief, 99.0, 0.5, 60) }
+/// Glas und Dichtungen; ohne: die Namen, die fehlen (in den Wracks)
+fn scheiben() {
+  let t = []
+  for r in RAHMEN {
+    let g = scheibe(r[2])
+    let d = lw.dichtung(F, r[1], r[2], r[3], r[4], 0.009, 0.001)
+    t += [teil(g, GLAS, "${r[0]} scheibe links"), teil(g.mirror("x"), GLAS, "${r[0]} scheibe rechts"), teil(d, GUMMI, "${r[0]} dichtung links"), teil(d.mirror("x"), GUMMI, "${r[0]} dichtung rechts")]
+  }
+  t.push(teil(haut(F, 4.728, 3.764, 6.925, 7.075, 0.022, -0.0040), K, "mittelpfosten"))
+  // innen das Futter der Rahmen im Cockpit
+  t.push(teil(zwei(geom.merge(fensterblech(RAHMEN[0][1], RAHMEN[0][2], 0.07, 0.10, 0.030, 0.0100), fensterblech(RAHMEN[1][1], RAHMEN[1][2], 0.09, 0.30, 0.030, 0.0100), fensterblech(RAHMEN[2][1], RAHMEN[2][2], 0.12, 0.30, 0.020, 0.0100))), COCKPIT, "fensterfutter"))
+  return t
+}
+fn wischer() {
+  let t = []
+  let g = []
+  for s in [1, -1] {
+    let m = 7 - s * 0.30
+    let auf = fn(z, q, h) { return unter(F, z, 7 - s * (7 - q), -h) }
+    t.push(rohr_durch(0.009, [auf(4.690, 6.62, 0.012), auf(4.560, 6.58, 0.038), auf(4.300, 6.368, 0.017)], 8))
+    t.push(rohr_durch(0.006, [auf(4.690, 6.70, 0.012), auf(4.560, 6.66, 0.036), auf(4.370, 6.342, 0.017)], 6))
+    t.push(lw.richten(geom.cylinder(0.030, 0.030, 12), lw.normale(F, 4.690, 7 - s * 0.34)).move(auf(4.695, 6.66, -0.004)))
+    g.push(rohr_durch(0.007, [auf(4.600, 6.24, 0.014), auf(4.000, 6.50, 0.016)], 6))
+  }
+  return [teil(geom.merge(t), STAHL, "wischer"), teil(geom.merge(g), GUMMI, "wischer gummi")]
+}
+
+// ---- das Gerippe hinter den Fugen
+let SPANTEN = [[5.100, -7, 7], [4.72, 0.45, 13.55], [3.76, 1, 13], [2.50, 5, 9], [2.50, -2, 2], [0.80, -2, 2], [-0.84, -2, 2], [-2.02, 1, 5], [-2.90, 1.02, 12.98], [-4.66, 1.02, 12.98], [-5.560, -7, 7], [-7.00, -7, 7], [-8.45, -7, 7], [-9.280, -7, 7]]
+fn gerippe(wo = "alles") {
+  let l = [mi.spant(F, s[0], s[1], s[2], 0.024, 0.030) for s in SPANTEN if in_teil(wo, s[0] - 0.0001)]
+  let s = []
+  if wo != "heck" { for q in [[1, 4.69, 3.44], [1, 3.40, -2.62], [2, 4.69, 3.79], [2.000, 3.73, 2.53], [2, 2.47, -2.87], [4, 4.65, 3.79], [6, 4.65, 3.79], [5.045, 3.70, 2.86], [5, 2.84, -2.87], [3, -2.93, -4.63], [5, -2.93, -5.53]] { s.push(haut(F, q[1], q[2], q[0] - 0.06, q[0] + 0.06, 0.022, 0.0092)) } }
+  if wo != "rumpf" { s.push(haut(F, -5.59, -8.42, 2.92, 3.08, 0.020, 0.0082)) }
+  return [teil(geom.merge(l), SP, "spanten"), teil(zwei(geom.merge(s)), SP, "stringer")]
+}
+
+// ---- die Nase: rund, vorn dunkel; darunter die Kuppel des Wetterradars, davor die Kugel des Wärmebildgeräts
+let NASE = 0.500
+fn _bugring(s, zu = 0.0, fein = 2) {
+  let q = math.pow(math.max(0.0, 1.0 - math.pow(s, 2.5)), 0.50) + zu
+  let l = []
+  for k in 0..14 * fein {
+    let p = punkt(F, 5.12, k * 1.0 / fein)
+    // (die Mitten der Seiten wölben sich nach vorn hin heraus: aus dem Vieleck wird eine Rundung)
+    let r = q * (k % fein == 0 ? 1.0 : 1.001 + 0.040 * math.min(1.0, s * 2.5))
+    l.push([p.x * r, 1.240 - 0.040 * s + (p.y - 1.240) * r, 5.12 + NASE * s])
+  }
+  return l
+}
+fn _huelle(r, glatt = 50, vorn = "ngon", hinten = "ngon") { return mi.huelle(r, glatt, vorn, hinten) }
+fn nase() {
+  let t = []
+  let st = 0.30
+  t.push(teil(tarn(_huelle([_bugring(q) for q in [0.004, 0.10, 0.20, st - 0.004]])), L, "nase"))
+  t.push(teil(_huelle([_bugring(q) for q in [st, 0.42, 0.54, 0.66, 0.76, 0.85, 0.92, 0.97]], 50, "ngon", "pole"), RADOM, "nase kappe"))
+  t.push(teil(_huelle([_bugring(st - 0.05, -0.012, 1), _bugring(st + 0.05, -0.012, 1)], 40), GUMMI, "nase fuge"))
+  // die Radarkuppel unter dem Kinn
+  let vor = [0, 0, 1]
+  t.push(teil(_huelle([mi.ring([0, 0.830, 4.735], vor, 0.300, 0.200, 2.4), mi.ring([0, 0.800, 4.800], vor, 0.345, 0.265, 2.4), mi.ring([0, 0.795, 4.960], vor, 0.365, 0.300, 2.4), mi.ring([0, 0.795, 5.160], vor, 0.360, 0.298, 2.4), mi.ring([0, 0.800, 5.330], vor, 0.320, 0.265, 2.3), mi.ring([0, 0.812, 5.450], vor, 0.240, 0.205, 2.2), mi.ring([0, 0.822, 5.520], vor, 0.140, 0.120, 2.1), mi.ring([0, 0.825, 5.545], vor, 0.050, 0.045, 2.0)]), RADOM, "radarkuppel"))
+  t.push(teil(_huelle([mi.ring([0, 0.795, 5.022], vor, 0.369, 0.304, 2.4), mi.ring([0, 0.795, 5.040], vor, 0.369, 0.304, 2.4)], 40), GUMMI, "radarkuppel ring"))
+  return t
+}
+/// die Kugel des Wärmebildgeräts vorn in der Nase (unter dem Fuß hängend gebaut, dann nach vorn gekippt)
+fn bugkugel() {
+  let k = lw.visierkugel(0.165, RADOM, STAHL, fo.OPTIK, [[0, 0, 0.078], [38, 8, 0.036, 0.004]], 26)
+  // (die Kugel hängt um 0,237 unter ihrem Fuß)
+  return [teil(t.m.move(0, 0.237, 0).rotate_x(-72).rotate_x(72).move(M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] - 0.150), t.mat, "bugsicht ${t.name}") for t in k if t.name != "kugelfuss"] + [
+    teil(um_z([[0, -0.260], [0.120, -0.260], [0.175, -0.080], [0.186, -0.020], [0.172, 0.020], [0.150, 0.026], [0, 0.026]], 26, 35).move(M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] - 0.180), STAHL, "bugsicht kragen")]
+}
+
+// ---- die Schiebetür (links gebaut): sie liegt außen auf der Haut, ihre Rollen laufen in den Schienen
+fn _streifen(a, b, d, tief) {
+  // vier Leisten um das Rechteck a, b breit (in Metern längs, in t quer)
+  return geom.merge(haut(F, a[0], a[0] - b, a[2], a[3], d, tief), haut(F, a[1] + b, a[1], a[2], a[3], d, tief), haut(F, a[0] - b, a[1] + b, a[3] - b * 1.4, a[3], d, tief), haut(F, a[0] - b, a[1] + b, a[2], a[2] + b * 1.6, d, tief))
+}
+fn schiebetuer(glas = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let i = TUERFENSTER
+  add(tarn(fensterblech(TUER, i, 0.07, 0.10, 0.008, -0.048)), L, "blech")
+  add(_streifen(TUER, 0.030, 0.030, -0.0395), K, "rand")
+  let in_a = [TUER[0] - 0.032, TUER[1] + 0.032, TUER[2] + 0.050, TUER[3] - 0.045]
+  add(fensterblech(in_a, i, 0.07, 0.10, 0.006, -0.0195), IN, "innenblech")
+  add(laibung(in_a, i, 0.07, 0.10, -0.0400, -0.0135), GUMMI, "laibung")
+  if glas { add(scheibe(i, -0.0385), GLAS, "scheibe") }
+  add(lw.dichtung(F, TUER, i, 0.07, 0.10, 0.009, -0.048), GUMMI, "dichtung")
+  // außen: eine Sicke, der Griff in seiner Mulde, der Notabwurf des Fensters, zwei Tritte
+  let hin = fn(z, q, m) { return auflegen(F, z, q, m, 0.048) }
+  let hi = fn(z, q, m) { return auflegen(F, z, q, m, 0.0135) }
+  add(geom.merge(hin(0.560, 3.30, geom.region([wz.runde(-0.130, -0.052, 0.130, 0.052, 0.024, 3), wz.runde(-0.112, -0.036, 0.112, 0.036, 0.018, 3)], 0.008, {bevel: 0.002}).move(0, 0, -0.002)), hin(0.540, 3.30, kiste(-0.075, -0.013, 0.004, 0.075, 0.013, 0.024).bevel(0.006, 1)), hin(0.470, 3.30, um_z([[0, -0.002], [0.020, -0.002], [0.020, 0.012], [0, 0.012]], 12))), STAHL, "griff")
+  add(hin(0.560, 3.30, kiste(-0.113, -0.037, -0.002, 0.113, 0.037, 0.0025)), DUNKEL, "griffmulde")
+  add(tarn(geom.merge(_sicke(-0.180, -0.760, 3.22, 3.72), _sicke(-0.180, -0.760, 4.18, 4.84), _sicke(0.700, -0.760, 2.24, 2.78))), L, "sicken")
+  add(hin(0.300, 3.80, kiste(-0.110, -0.012, -0.002, 0.110, 0.012, 0.0025)), WARN, "notgriff streifen")
+  // die Rollen oben und unten an ihren Haltern
+  let ro = []
+  for z in [0.640, -0.680] { ro.push(haut(F, z + 0.060, z - 0.060, 4.96, 5.140, 0.012, -0.0600)); ro.push(haut(F, z + 0.050, z - 0.050, 1.880, 2.060, 0.012, -0.0600)) }
+  // (die Rollen greifen in die Schienen: schienen())
+  for z in [0.640, -0.680] { for q in [5.088, 1.938] { for d in [-0.034, 0.034] { ro.push(auflegen(F, z + d, q, um_z([[0, 0.0305], [0.014, 0.0305], [0.014, 0.052], [0, 0.052]], 10))) } } }
+  add(geom.merge(ro), STAHL, "halter")
+  let sr = []
+  for z in [0.640, -0.680] { for q in [5.00, 2.03] { for d in [-0.036, 0.036] { sr.push(auflegen(F, z + d, q, wz.schraube(0.011, 0.007).rotate_x(90), 0.0595)) } } }
+  add(geom.merge(sr), BLANK, "schrauben")
+  // innen: der gelb-schwarze Rand des Notausstiegs, der Hebel, eine Matte, der rote Griff
+  let g = []
+  let du = []
+  let u = [i[0] + 0.085, i[1] - 0.085, i[2] - 0.115, i[3] + 0.065]
+  add(fensterblech(u, [i[0] + 0.030, i[1] - 0.030, i[2] - 0.045, i[3] + 0.035], 0.08, 0.11, 0.0030, -0.0143), WARN, "ausstieg rand")
+  add(hi(0.300, 3.72, kiste(-0.090, -0.014, -0.0100, 0.090, 0.014, 0.0010).bevel(0.003, 1)), "nh90_rot", "notgriff")
+  add(geom.merge(hi(0.540, 3.10, kiste(-0.060, -0.060, -0.0060, 0.060, 0.060, 0.0010).bevel(0.002, 1)), hi(0.500, 3.10, kiste(-0.100, -0.012, -0.0105, 0.050, 0.012, -0.0050).bevel(0.002, 1))), STAHL, "hebel")
+  add(haut(F, -0.100, -0.765, 3.10, 4.80, 0.008, -0.0140), "nh90_matte", "matte")
+  add(geom.merge(haut(F, 0.725, -0.765, 2.98, 3.05, 0.008, -0.0140), haut(F, 0.020, -0.020, 3.06, 3.96, 0.008, -0.0140)), SP, "rippen")
+  return t
+}
+/// eine aufgesetzte Sicke auf der Tür: ein flacher Rahmen
+fn _sicke(z0, z1, t0, t1) { return fo.rahmen(F, [z0, z1, t0, t1], [z0 - 0.016, z1 + 0.016, t0 + 0.024, t1 - 0.024], 0.04, 0.05, 0.006, -0.0510) }
+/// die Schienen der Schiebetüren an der Haut, oben und unten
+fn schienen() {
+  let s = [haut(F, 2.560, -0.900, 5.045, 5.130, 0.034, -0.0330), haut(F, 2.560, -0.900, 1.890, 1.985, 0.034, -0.0330)]
+  for z in [2.545, -0.885] { s.push(haut(F, z + 0.015, z - 0.015, 5.03, 5.150, 0.046, -0.0450)); s.push(haut(F, z + 0.015, z - 0.015, 1.875, 2.000, 0.046, -0.0450)) }
+  return [teil(zwei(geom.merge(s)), STAHL, "tuerschienen")]
+}
+
+// ---- die Tür des Cockpits (links gebaut)
+fn cockpittuer(glas = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let a = CTUER[0]
+  let i = CTUER[1]
+  let rz = CTUER[2]
+  let rt = CTUER[3]
+  add(tarn(fensterblech(a, i, rz, rt, 0.009, 0.0)), L, "blech")
+  add(fensterblech([a[0] - 0.012, a[1] + 0.012, a[2] + 0.03, a[3] - 0.03], i, rz, rt, 0.024, 0.0105), COCKPIT, "futter")
+  if glas { add(scheibe(i), GLAS, "scheibe") }
+  add(lw.dichtung(F, a, i, rz, rt, 0.009, 0.001), GUMMI, "dichtung")
+  // das Schiebefenster: seine Leiste, der Griff
+  add(geom.merge(haut(F, i[0] + 0.01, i[1] - 0.01, 4.345, 4.385, 0.022, -0.006), haut(F, 3.315, 3.290, 4.03, 4.36, 0.020, -0.004)), STAHL, "fensterleiste")
+  add(geom.merge(auflegen(F, 3.060, 3.45, kiste(-0.080, -0.020, -0.002, 0.080, 0.020, 0.010).bevel(0.005, 1)), auflegen(F, 3.060, 3.45, wz.griff(0.11, 0.030, 0.008).rotate_x(90))), STAHL, "griff")
+  add(rohr_durch(0.012, [unter(F, 3.52, 3.60, 0.032), unter(F, 3.52, 3.60, 0.078), unter(F, 3.12, 3.60, 0.078), unter(F, 3.12, 3.60, 0.032)], 8), TAFEL, "griff innen")
+  add(haut(F, 3.620, 2.960, 2.40, 3.40, 0.014, 0.0350), "nh90_matte", "tasche")
+  // zwei Scharniere an der vorderen Kante
+  let s = []
+  let g = fo.zahl("tuer cockpit links").ort
+  for q in SCHARNIERE {
+    let p = unter(F, 3.680, q, 0.0)
+    s.push(geom.prism([[p.x - 0.008, 3.714], [p.x - 0.008, 3.620], [g[0] + 0.010, 3.684], [g[0] + 0.015, 3.700], [g[0], 3.714]], 0.044).move(0, p.y - 0.022, 0))
+  }
+  add(geom.merge(s), STAHL, "scharniere")
+  return t
+}
+/// die Scharniere der Cockpittüren an der Zelle: je zwei Laschen vor der Tür und ein Bolzen in der Drehachse
+let SCHARNIERE = [2.76, 3.74]
+fn scharniere() {
+  let s = []
+  let g = fo.zahl("tuer cockpit links").ort
+  for q in SCHARNIERE {
+    let y = unter(F, 3.680, q, 0.0).y
+    let x = unter(F, 3.752, q, 0.0).x
+    for d in [-0.034, 0.024] { s.push(geom.prism([[x - 0.010, 3.790], [x - 0.010, 3.750], [g[0] - 0.004, 3.687], [g[0] + 0.012, 3.691], [g[0] + 0.014, 3.708], [x + 0.012, 3.780]], 0.010).move(0, y + d, 0)) }
+    s.push(geom.cylinder(0.008, 0.088, 8).move(g[0], y - 0.044, 3.700))
+  }
+  return [teil(zwei(geom.merge(s)), STAHL, "cockpit scharniere")]
+}
+
+/// die Tür eines Gelenks in seinem Bezug
+fn tuer(name, glas = true) {
+  let l = name.starts_with("tuer cockpit") ? cockpittuer(glas) : schiebetuer(glas)
+  let g = fo.zahl(name)
+  if name.ends_with("rechts") { l = lw.rechts(l) }
+  return lw.teile(l, "gelenk ${name}", fn(m) { return m.move(-g.ort[0], -g.ort[1], -g.ort[2]) })
+}
+
+// ---- das Cockpit
+let BODEN = 0.950
+/// ein Umriss quer durch den Rumpf bei z, tief unter der Haut, links von t0 bis t1 und gespiegelt zurück (geschlossen von selbst)
+fn querschnitt(z, t0, t1, tief, n = 14) {
+  let l = [unter(F, z, t0 + (t1 - t0) * k * 1.0 / n, tief) for k in 0..n + 1]
+  let u = [[p.x, p.y] for p in l]
+  for k in 0..n + 1 { let p = l[n - k]; if p.x > 0.001 { u.push([-p.x, p.y]) } }
+  return u
+}
+fn cockpit() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // der Boden, vorn die Wand unter dem Bug, die Innenhaut
+  // (in der Mitte die Öffnung für den Schacht des Bugfahrwerks: nh90_fahrwerk.jfs)
+  add(wz.platte([[[1.022, 2.31], [1.022, 2.90], [1.002, 3.72], [0.850, 4.55], [-0.850, 4.55], [-1.002, 3.72], [-1.022, 2.90], [-1.022, 2.31]], [[0.290, 3.405], [0.290, 4.535], [-0.290, 4.535], [-0.290, 3.405]]], BODEN - 0.030, 0.030, 0.002), TAFEL, "cockpit boden")
+  add(geom.region([querschnitt(4.600, 1.9, 5.2, 0.050)], 0.012, {}).move(0, 0, 4.594), COCKPIT, "cockpit bugwand")
+  add(zwei(geom.merge(haut(F, 4.590, 3.780, 1.90, 2.26, 0.006, 0.040), haut(F, 4.590, 3.780, 3.46, 3.96, 0.006, 0.040), haut(F, 3.940, 3.780, 2.26, 3.46, 0.006, 0.040), haut(F, 2.840, 2.330, 1.80, 5.10, 0.006, 0.040))), COCKPIT, "cockpit innenhaut")
+  add(haut(F, 3.752, 2.330, 4.96, 9.04, 0.006, 0.045), COCKPIT, "cockpit himmel")
+  // vorn unter der Scheibe: die Innenseite des Bugs, der Deckel über dem Schacht des Bugrads
+  add(haut(F, 5.080, 4.712, 3.3, 10.7, 0.004, 0.0095), TAFEL, "cockpit bughaut")
+  add(geom.merge(kiste(-0.294, 1.066, 3.402, 0.294, 1.075, 4.536), zwei(kiste(0.286, BODEN - 0.004, 3.402, 0.294, 1.070, 4.536)), kiste(-0.290, BODEN - 0.004, 3.400, 0.290, 1.070, 3.410)), TAFEL, "cockpit schachtdeckel")
+  // die Zargen der Türen
+  add(zwei(geom.merge(haut(F, 3.756, 3.728, 1.90, 5.00, 0.046, 0.0100), haut(F, 2.874, 2.846, 1.90, 5.00, 0.046, 0.0100), haut(F, 3.72, 2.88, 1.900, 2.040, 0.046, 0.0100), haut(F, 3.756, 2.846, 5.000, 5.100, 0.046, 0.0100))), GUMMI, "cockpit zargen")
+  // die gepanzerten Sitze auf ihren Stützen
+  let sm = {panzer: TAFEL, polster: "uh_tiger_polster", gurt: "uh_tiger_gurt", stahl: STAHL}
+  for k in 0..2 {
+    let p = M.INSASSEN[k]
+    let wort = k == 0 ? "rechts" : "links"
+    t += lw.teile(lw.panzersitz(sm), "cockpit ${wort}", fn(m) { return m.move(p[0], p[1], p[2]) })
+    let s = []
+    for x in [-0.15, 0.15] { s.push(rohr_durch(0.018, [[p[0] + x, BODEN - 0.004, p[2] + 0.18], [p[0] + x, p[1] - 0.165, p[2] + 0.06]], 8)); s.push(rohr_durch(0.018, [[p[0] + x, BODEN - 0.004, p[2] - 0.22], [p[0] + x, p[1] - 0.165, p[2] - 0.08]], 8)) }
+    s.push(kiste(p[0] - 0.20, BODEN - 0.002, p[2] - 0.26, p[0] + 0.20, BODEN + 0.022, p[2] + 0.22).bevel(0.006, 1))
+    add(geom.merge(s), STAHL, "cockpit stuetzen ${wort}")
+    t += lw.teile(lw.knueppel(0.50, STAHL, GUMMI, "panzer_rot"), "cockpit ${wort}", fn(q) { return q.move(p[0], BODEN - 0.002, p[2] + 0.440) })
+    // der Blattverstellhebel links vom Sitz, die Pedale
+    let c = p[0] + 0.300
+    let y = BODEN
+    add(geom.merge(rohr_durch(0.013, [[c, y + 0.02, p[2] - 0.10], [c, p[1] - 0.06, p[2] + 0.02], [c, p[1] + 0.05, p[2] + 0.24]], 8), rohr_durch(0.021, [[c, p[1] + 0.048, p[2] + 0.235], [c, p[1] + 0.090, p[2] + 0.34]], 10), kiste(c - 0.018, y - 0.004, p[2] - 0.16, c + 0.018, y + 0.045, p[2] - 0.04).bevel(0.006, 1)), GUMMI, "cockpit hebel ${wort}")
+    let pe = []
+    for d in [-0.120, 0.120] { pe.push(kiste(p[0] + d - 0.052, y + 0.100, 4.270, p[0] + d + 0.052, y + 0.250, 4.292).bevel(0.006, 1)); pe.push(rohr_durch(0.011, [[p[0] + d, y + 0.175, 4.285], [p[0] + d, y + 0.02, 4.400]], 6)) }
+    pe.push(kiste(p[0] - 0.20, y - 0.002, 4.350, p[0] + 0.20, y + 0.050, 4.440).bevel(0.008, 1))
+    add(geom.merge(pe), STAHL, "cockpit pedale ${wort}")
+  }
+  // die Mittelkonsole (darunter der Schacht des Bugrads) mit Tasten und Hebeln, vorn schräg hinauf zum Instrumententräger
+  add(wz.zy([[3.020, BODEN - 0.01], [3.395, BODEN - 0.01], [3.395, 1.075], [4.300, 1.075], [4.300, 1.560], [4.060, 1.480], [3.860, 1.340], [3.060, 1.300], [3.020, 1.260]], -0.160, 0.160), TAFEL, "cockpit konsole")
+  let ta = []
+  for j in 0..6 { for i in 0..4 { ta.push(kiste(-0.128 + 0.066 * i, 1.300 + 0.050 * j * 0.13, 3.160 + 0.105 * j, -0.076 + 0.066 * i, 1.318 + 0.050 * j * 0.13, 3.235 + 0.105 * j)) } }
+  for j in 0..3 { for i in 0..5 { ta.push(kiste(-0.130 + 0.054 * i, 0, -0.022, -0.086 + 0.054 * i, 0.014, 0.022).rotate_x(-35).move(0, 1.372 + 0.050 * j, 3.905 + 0.071 * j)) } }
+  add(geom.merge(ta), COCKPIT, "cockpit konsole tasten")
+  add(geom.merge([geom.merge(rohr_durch(0.010, [[x, 1.305, 3.640], [x, 1.400, 3.660]], 6), geom.sphere(0.022, 10, 6).move(x, 1.392, 3.662)) for x in [-0.055, 0.055]]), GUMMI, "cockpit triebwerkshebel")
+  // der Instrumententräger über die ganze Breite: fünf Schirme, Reserveuhren, Tastenfelder
+  let m = {tafel: TAFEL, rahmen: COCKPIT, schirm: "uh_tiger_schirm", bild: "uh_tiger_bild"}
+  let v = lw.instrumente([[-0.930, 0.0], [0.930, 0.0], [0.930, 0.200], [0.800, 0.340], [-0.800, 0.340], [-0.930, 0.200]],
+    [[0.690, 0.165, 0.225, 0.225], [0.430, 0.165, 0.225, 0.225], [0.0, 0.190, 0.225, 0.225], [-0.430, 0.165, 0.225, 0.225], [-0.690, 0.165, 0.225, 0.225]],
+    [[0.215, 0.245, 0.040], [0.215, 0.140, 0.040], [-0.215, 0.245, 0.040], [-0.215, 0.140, 0.040]], [[0.320, 0.014, 0.800, 0.042, 14, 1], [-0.800, 0.014, -0.320, 0.042, 14, 1], [-0.110, 0.012, 0.110, 0.062, 6, 2]], m)
+  t += lw.teile(v, "cockpit", fn(q) { return q.rotate_x(10).move(0, 1.400, 4.240) })
+  add(geom.prism([[0.860, 4.100], [0.850, 4.330], [0.700, 4.560], [-0.700, 4.560], [-0.850, 4.330], [-0.860, 4.100]], 0.018).bevel(0.005, 1).rotate_x(3).move(0, 1.985, 0.005), TAFEL, "cockpit blende")
+  add(zwei(geom.merge(kiste(0.760, 0.93, 4.300, 0.800, 1.420, 4.340), kiste(0.295, 0.93, 4.300, 0.330, 1.420, 4.340))), STAHL, "cockpit traegerstuetzen")
+  // die Tafel über den Köpfen
+  add(wz.zy([[3.060, 2.480], [3.560, 2.440], [3.600, 2.500], [3.560, 2.640], [3.060, 2.650]], -0.215, 0.215).bevel(0.008, 1), TAFEL, "cockpit dachtafel")
+  let dt = []
+  for j in 0..6 { for i in 0..7 { dt.push(kiste(-0.170 + 0.052 * i, 2.444 - 0.0, 0, -0.138 + 0.052 * i, 2.462, 0.034).move(0, 0.026 - 0.0062 * j, 3.105 + 0.072 * j)) } }
+  add(geom.merge(dt), COCKPIT, "cockpit dachtafel tasten")
+  // Haltegriffe an den vorderen Pfosten, die Standby-Kompassdose am Mittelpfosten
+  add(zwei(rohr_durch(0.011, [unter(F, 3.80, 5.55, 0.036), unter(F, 3.82, 5.45, 0.090), unter(F, 3.98, 5.10, 0.090), unter(F, 4.00, 5.02, 0.036)], 8)), GUMMI, "cockpit griffe")
+  add(geom.merge(kiste(-0.040, 0, -0.035, 0.040, 0.072, 0.035).bevel(0.012, 1).move(0, 2.395, 3.930), kiste(-0.012, 2.45, 3.915, 0.012, 2.60, 3.940)), GUMMI, "cockpit kompass")
+  return t
+}
+/// die Geräteschränke zwischen Cockpit und Kabine zu beiden Seiten des Durchgangs, vorn und hinten ihre Wände
+fn schraenke() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let gang = [[-0.330, BODEN - 0.02], [0.330, BODEN - 0.02], [0.330, 2.220], [0.260, 2.290], [-0.260, 2.290], [-0.330, 2.220]]
+  let hinten = [[-0.330, M.BODEN], [0.330, M.BODEN], [0.330, 2.220], [0.260, 2.290], [-0.260, 2.290], [-0.330, 2.220]]
+  let h = M.KABINE_VORN
+  add(geom.region([querschnitt(2.80, 1.75, 6.9, 0.052), gang], 0.020, {}).move(0, 0, 2.800), COCKPIT, "schrank vorn")
+  add(geom.region([querschnitt(h, 1.70, 6.9, 0.052), hinten], 0.022, {}).move(0, 0, h), IN, "schrank hinten")
+  add(zwei(geom.merge(kiste(0.318, BODEN - 0.02, h + 0.020, 0.332, 2.225, 2.802), kiste(0.0, 2.290, h + 0.020, 0.262, 2.304, 2.802))), COCKPIT, "schrank wangen")
+  // die Stufe im Durchgang, Deckel, Lüftungsgitter und Sicherungen auf der Seite zur Kabine
+  add(kiste(-0.330, M.BODEN - 0.002, h - 0.002, 0.330, BODEN, h + 0.030), ALU, "stufe")
+  let d = []
+  let sr = []
+  let gi = []
+  for s in [1, -1] { for q in [[0.390, 0.930, 0.900, 1.500], [0.390, 1.540, 0.980, 1.960]] {
+    d.push(kiste(math.min(s * q[0], s * q[2]), q[1], h - 0.012, math.max(s * q[0], s * q[2]), q[3], h + 0.004).bevel(0.004, 1))
+    for x in [q[0] + 0.03, q[2] - 0.03] { for y in [q[1] + 0.03, q[3] - 0.03] { sr.push(geom.cone(0.012, 0.006, 6, 0.008).rotate_x(-90).move(s * x, y, h - 0.011)) } }
+    for j in 0..5 { gi.push(kiste(s * (q[0] + q[2]) / 2 - 0.130, q[1] + 0.10 + 0.034 * j, h - 0.018, s * (q[0] + q[2]) / 2 + 0.130, q[1] + 0.112 + 0.034 * j, h - 0.008)) }
+  } }
+  add(geom.merge(d), SP, "schrank deckel")
+  add(geom.merge(sr), ALU, "schrank schrauben")
+  add(geom.merge(gi), DUNKEL, "schrank gitter")
+  add(geom.lathe([[0, 0], [0.062, 0], [0.062, 0.330], [0.036, 0.380], [0.018, 0.386], [0.018, 0.425], [0, 0.425]], 14, 40).move(0.640, 1.990, h - 0.080), "nh90_rot", "feuerloescher")
+  add(geom.merge(kiste(0.560, 2.040, h - 0.150, 0.720, 2.062, h + 0.004), kiste(0.560, 2.260, h - 0.150, 0.720, 2.282, h + 0.004), kiste(0.560, 1.975, h - 0.150, 0.720, 1.992, h + 0.004)), ALU, "feuerloescher halter")
+  add(kiste(-0.780, 2.020, h - 0.090, -0.480, 2.240, h + 0.004).bevel(0.010, 1), "uh_tiger_weiss", "verbandkasten")
+  add(geom.merge(kiste(-0.660, 2.080, h - 0.094, -0.600, 2.180, h - 0.088), kiste(-0.680, 2.115, h - 0.094, -0.580, 2.145, h - 0.088)), "uh_tiger_gruen", "verbandkasten zeichen")
+  return t
+}
+
+/// die Teile der Zelle ohne das, was an ihr sitzt; die Namen ohne "rumpf"
+fn zellenteile() { return bleche() + rahmenbleche() + scheiben() + gerippe() + nase() + bugkugel() + wischer() + scharniere() + schienen() + cockpit() + schraenke() }

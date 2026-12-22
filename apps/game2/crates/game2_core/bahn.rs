@@ -324,6 +324,8 @@ const ABFAHRT: u32 = 70;
 /// the gates fold in this time, the driver walks through the car in this time (ticks)
 pub const GITTER_TAKTE: u32 = 54;
 pub const WECHSEL_TAKTE: u32 = 9 * TAKTE;
+/// the player's car brakes by itself when it would need more than this to stand before something (m/s2)
+const SCHUTZ: f64 = 1.25;
 /// the car keeps so far from what stands on the rails (m)
 const ABSTAND: f64 = 1.6;
 /// beside the car's side something is in its way within this distance (m)
@@ -403,7 +405,8 @@ impl Bahn {
     /// the state of the collision the car has now
     fn form(&self) -> usize {
         let offen = if self.gitter[0] > 0.0 { 1 } else if self.gitter[1] > 0.0 { 2 } else { 0 };
-        let fahrer = if self.platz >= 1.0 { 1 } else if self.platz <= -1.0 { 2 } else { 0 };
+        // (the player at the controls is no block: he has the figure's body)
+        let fahrer = if self.fahrer == Fahrer::Spieler { 0 } else if self.platz >= 1.0 { 1 } else if self.platz <= -1.0 { 2 } else { 0 };
         offen * 3 + fahrer
     }
 
@@ -424,7 +427,8 @@ impl Bahn {
     fn im_weg_des_fahrers(&self, nach: f64, lage: &Iso, hs: &[Hindernis]) -> bool {
         let m = &self.masse;
         hs.iter().any(|h| {
-            if !matches!(h.art, Art::Figur | Art::Passant) {
+            // (the player's figure when he drives himself: it is the one who walks)
+            if !matches!(h.art, Art::Figur | Art::Passant) || self.fahrer == Fahrer::Spieler && h.art == Art::Figur && h.nr == 0 {
                 return false;
             }
             let q = lage.inverse_transform_point(h.ort);
@@ -511,6 +515,18 @@ impl Bahn {
             let (frei, _) = self.voraus(&u);
             if frei < 4.0 {
                 aus += &format!("; {frei:.1} m vor {:?} {} bei ({:.1}, {:.1}) mit {:.1} m/s", h.art, h.nr, h.ort.x, h.ort.z, h.tempo.length());
+            }
+        }
+        // (at a stop: its gates, the driver's way, who stands in either)
+        let lage = self.lage(self.s);
+        if self.gitter != [0.0; 2] || self.platz.abs() < 1.0 {
+            aus += &format!("; Gitter {:?}, der Fahrer bei {:.2}", self.gitter, self.platz);
+            for h in hindernisse {
+                let hs = core::slice::from_ref(h);
+                if self.im_einstieg(0, &lage, hs) || self.im_einstieg(1, &lage, hs) || self.im_weg_des_fahrers(-self.richtung as f64, &lage, hs) {
+                    let q = lage.inverse_transform_point(h.ort);
+                    aus += &format!(", im Weg {:?} {} bei ({:.2}, {:.2}, {:.2})", h.art, h.nr, q.x, q.y, q.z);
+                }
             }
         }
         let u = Umfeld { takt: 0, fokus: Vec3::ZERO, figur: None, hindernisse: &[], absichten };
@@ -624,6 +640,28 @@ impl Bahn {
         f
     }
 
+    /// the player's hand at the controls with what keeps the town whole: the car brakes by itself for what stands on the rails when he
+    /// does not, does not start against it, does not race through a bend, and stands before the rails' end
+    fn schutz(&mut self, u: &Umfeld<'_>) -> Fuehrung {
+        let mut f = self.fuehrung;
+        let (frei, _) = self.voraus(u);
+        let h = 0.5 * self.masse.radstand + 0.3;
+        let schiene = if self.richtung > 0 { self.linie.weg.laenge() - h - self.s } else { self.s - h };
+        let luecke = (frei - ABSTAND).min(schiene - 0.4).max(0.0);
+        let muss = self.v * self.v / (2.0 * luecke.max(0.05));
+        let zuviel = self.v - (self.linie.erlaubt(self.s) * 1.25 + 0.4);
+        if luecke < 0.4 && self.v < 0.3 {
+            (f.stufe, f.bremse) = (0, 1.0);
+        } else if muss > SCHUTZ {
+            (f.stufe, f.bremse) = (0, f.bremse.max(muss / BREMSE_MAX).min(1.0));
+        } else if zuviel > 0.0 {
+            (f.stufe, f.bremse) = (0, f.bremse.max((0.25 + zuviel * 0.8).min(0.7)));
+        }
+        // (he stands before something: said, and rung for by his own foot)
+        self.gewartet = if frei < ABSTAND + 0.6 && self.v < 0.3 { self.gewartet.saturating_add(1) } else { 0 };
+        f
+    }
+
     /// the car obeys its controls for a tick
     fn fahren(&mut self, u: &Umfeld<'_>, laute: &mut Vec<Laut>) {
         let f = self.fuehrung;
@@ -734,6 +772,25 @@ impl Bahn {
         if self.richtung > 0 { &h[h.len() - 1].name } else { &h[0].name }
     }
 
+    /// the car stands at a stop with its gates open and the player at the controls of its front platform (schicht.rs)
+    pub fn bereitstellen(&mut self, k: usize, sim: &mut physics::Simulation) {
+        let k = k.min(self.linie.halte.len() - 1);
+        self.richtung = if k == 0 { 1 } else { -1 };
+        self.s = self.halt_s(k);
+        (self.s_vor, self.v, self.a) = (self.s, 0.0, 0.0);
+        (self.phase, self.ziel) = (Phase::Halt(0), k);
+        self.platz = self.richtung as f64;
+        self.stange = if self.richtung > 0 { 0.0 } else { 1.0 };
+        self.gitter = [0.0; 2];
+        self.gitter[self.rechts()] = 1.0;
+        self.fahrer = Fahrer::Spieler;
+        self.fuehrung = Fuehrung { bremse: 0.6, tueren: true, ..Fuehrung::default() };
+        (self.klingel_pause, self.gewartet) = (0, 0);
+        if let Some((k, _)) = self.koerper.take() {
+            sim.remove(k);
+        }
+    }
+
     /// whose hand is on the controller from now on
     pub fn setze_fahrer(&mut self, f: Fahrer) {
         self.fahrer = f;
@@ -743,7 +800,10 @@ impl Bahn {
             let h = &self.linie.halte;
             let weiter = if self.richtung > 0 { h.iter().position(|x| x.s > self.s - 0.1) } else { h.iter().rposition(|x| x.s < self.s + 0.1) };
             self.ziel = weiter.unwrap_or(if r > 0.0 { h.len() - 1 } else { 0 });
-            self.phase = Phase::Fahrt;
+            // (a car that stands at its stop is there, however near the player brought it to the sign: from half a metre before it he
+            // would start and brake for the sign at once, for ever)
+            let da = self.v < 0.02 && (self.halt_s(self.ziel) - self.s).abs() < 4.0;
+            self.phase = if da { Phase::Halt(0) } else { Phase::Fahrt };
         }
     }
 }
@@ -813,9 +873,13 @@ impl Teil for Bahn {
         if self.fahrer == Fahrer::Fahrplan {
             self.fuehrung = self.fahrplan(u);
         }
+        let hand = self.fuehrung;
+        if self.fahrer == Fahrer::Spieler {
+            self.fuehrung = self.schutz(u);
+        }
         self.fahren(u, h.laute);
         // (a press of the bell rings once)
-        self.fuehrung.klingel = false;
+        self.fuehrung = Fuehrung { klingel: false, ..hand };
         self.koerper_setzen(u.fokus, h);
     }
 

@@ -9,13 +9,17 @@
 
 let sa = import("../stadt/stadt_auftrag.jfs")
 let F = import("../stadt/farben.jfs")
+let gleise = import("gleise.jfs")
 
 model.name("Spiel 2: eine Zelle der Stadt zum Backen")
 F.all()
 
 let i = int(params.get("i", -3))
 let k = int(params.get("k", -1))
-let s = sa.ausfuehren(model.read_data("zelle"))
+let auftrag = model.read_data("zelle")
+let s = sa.ausfuehren(auftrag)
+// (Welle 5, Geschichte) ihr Stück der Bahnlinie
+for q in auftrag.gleise ?? [] { sa.setze(gleise.bauen(q), fn(m) { return m }, q.mitte[0], q.mitte[1], "gleise") }
 print("Zelle ${i},${k}: ${s.haeuser} Häuser, ${s.zwickel} Zwickel, ${s.moebel} Möbel, ${s.baeume} Bäume")
 for a in s.anker {
   print("Anker ${a.name}: ${math.round(a.at[0] * 100) / 100} ${math.round(a.at[1] * 100) / 100} ${math.round(a.at[2] * 100) / 100} Gier ${math.round(a.gier * 10) / 10}")

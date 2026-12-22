@@ -882,7 +882,7 @@ impl Renderer {
                 Variant::Split => vec![t(Format::Rgba16Float); 2],
             };
             if moved {
-                targets.push(t(Format::Rg16Float));
+                targets.push(t(crate::temporal::MOTION));
             }
             *at = Some(dev.create_render_pipeline(&RenderPipelineDesc {
                 layout: &pl.draw_pl,

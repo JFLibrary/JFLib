@@ -1,0 +1,38 @@
+// (Munster) Das 7,62-mm-MG des KrAZ-6322 auf dem Ring über der Dachluke: Ring, Gabel, Wiege, Waffe und Lauf wie am KamAZ-5350; eigen ist nur, was im Dach
+// sitzt: der Rand der Luke und der runde Deckel, der offen links daneben liegt (beides gehört zur wanne).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("kraz_6322_masse.jfs")
+let K = import("kraz_6322_kabine.jfs")
+let A = import("kamaz_5350_waffe.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+
+/// der offene Deckel: das Scharnier im Ursprung entlang z, er liegt nach +x, das Polster oben -> [Blech, Polster, Beschlag]
+fn deckel() {
+  let q = 0.350
+  return [geom.merge(geom.lathe([[0, 0.002], [0.328, 0.002], [0.336, 0.006], [0.336, 0.024], [0.326, 0.024], [0.322, 0.012], [0, 0.012]], 30, 30).move(q, 0, 0), geom.merge([kiste(-0.018, 0.000, z - 0.030, 0.050, 0.022, z + 0.030).bevel(0.004, 1) for z in [-0.150, 0.150]])),
+    geom.lathe([[0, 0.0115], [0.296, 0.0115], [0.296, 0.026], [0.286, 0.032], [0, 0.034]], 28, 40).move(q, 0, 0),
+    geom.merge([W.walze_z(0.0095, z - 0.042, z + 0.042, -0.006, 0.014, 8) for z in [-0.150, 0.150]] + [wz.griff(0.120, 0.030, 0.007).rotate_y(90).move(q + 0.120, 0.032, 0), geom.sphere(0.014, 8, 6).move(q - 0.150, 0.030, 0)])]
+}
+fn rand() {
+  let o = [M.TURM_X, K.DACH, M.TURM_Z]
+  let r = K.LUKE_R
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne luke ${name}")) }
+  add(geom.lathe([[r - 0.002, -0.052], [r - 0.002, 0.018], [r + 0.022, 0.018], [r + 0.082, 0.010], [r + 0.082, -0.006], [r + 0.010, -0.006], [r + 0.010, -0.052], [r - 0.002, -0.052]], 32, 30).move(o[0], o[1], o[2]), K.GRUEN, "rand")
+  let d = deckel()
+  let hin = fn(m) { return m.move(o[0] + 0.408, o[1], o[2]) }
+  add(hin(d[0]), K.TARN, "deckel")
+  add(hin(d[1]), K.GUMMI, "deckel polster")
+  add(hin(d[2]), K.STAHL, "deckel beschlag")
+  return t
+}
+/// die Teile vom KamAZ in den Farben des KrAZ
+fn _eigen(l) { let f = {kamaz_gruen_lack: K.GRUEN, kamaz_tarn: K.TARN, kamaz_5350_plane: K.PLANE}; return [teil(p.m, f.get(p.mat, p.mat), p.name) for p in l] }
+fn turm() { return _eigen(A.turm()) }
+fn rohr() { return _eigen(A.rohr()) }
+fn lauf() { return _eigen(A.lauf()) }

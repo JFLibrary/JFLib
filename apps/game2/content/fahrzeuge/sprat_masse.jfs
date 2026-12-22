@@ -1,0 +1,78 @@
+// (Munster) Die Maße des SPRAT (französischer Brückenleger auf fünf Achsen, 10x10, alle Achsen angetrieben und gelenkt; vorn eine flache gepanzerte
+// Kabine, darüber die Brücke in zwei Hälften übereinander): was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
+// Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 etwa die Mitte des Wagens ohne
+// Brücke (14,3 m lang, 3,10 m breit; mit der Brücke 17,3 m lang, 4,00 m breit, 3,99 m hoch).
+let NAME = "SPRAT"
+let ANTRIEB = "rad"
+
+// ---- fünf angetriebene Achsen, zwei vorn, drei hinten; einzelne Reifen 16.00 R 25
+let ACHSEN_Z = [4.250, 2.300, -1.750, -3.700, -5.650]
+let ROLLEN_ART = ["a", "a", "a", "a", "a"]
+let ROLLE_R = 0.690
+let ROLLE_Y = 0.690
+let AUS = 0.16
+let EIN = 0.15
+let SPUR = 1.335
+let SPUR_JE = [1.335, 1.335, 1.335, 1.335, 1.335]
+let REIFEN = 0.420
+let KETTENBREITE = 0.420
+// alle Achsen lenken, die hinteren drei gegen die vorderen: der Drehpunkt liegt 0,85 m hinter der Mitte
+let LENKEN = [1.0, 0.64, -0.19, -0.58, -0.93]
+// (geschätzt: Wendekreis damit etwa 25 m von Bordstein zu Bordstein)
+let EINSCHLAG = 28
+let ANGETRIEBEN = [1, 1, 1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Ring auf dem Stand des Schützen, hinter dem Ende der Brücke: turm der Ring mit der Gabel, rohr die Wiege mit MG und Kasten, lauf das Rohr.
+// Das MG dreht sich rundum frei zwischen dem Schlitten vorn und dem Motorraum hinten; nach vorn steht ihm die verladene Brücke im Weg
+let DACH = 2.930
+let TURM_X = 0.0
+let TURM_Z = -4.660
+let ZAPFEN = [0.320, 0.420]
+let MUENDUNG = 0.940
+let MUENDUNGEN = [[0.0, 0.0, 0.940]]
+let RUECKLAUF = 0.012
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.0, 0.118, -0.330]
+let NEBEL = []
+
+// ---- der Schütze steht im Ring auf dem Podest des Stands; die zwei Deckel der Luke liegen immer offen auf dem Dach
+let KUPPEL = [0.0, -0.180]
+let KUPPEL_Y = 0.070
+let LUKE = nil
+
+let ANTENNEN = [[1.180, 2.742, -5.700]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich bewegt.  Die Brücke geht in dieser Reihe hinaus: die vordere (untere) Hälfte schiebt sich vor, die hintere senkt sich in ihre Linie,
+// die zwei Stützen setzen neben dem Mast auf dem Boden auf, der Schlitten fährt auf den Schienen über die Kabine nach vorn, die Verlegezunge (senken)
+// klettert mit der Brücke am Mast hinunter.  Bei senken = 2.58 liegt sie auf dem Boden, auf dem das Fahrzeug steht; es kann 0,5 m tiefer.  Im Bezug
+// von senken: y = 0 die Unterkante der Brücke, z = 0 die Mitte des Mastes, das hintere Ende der Brücke bei z = 0.150
+let GELENKE = [
+  {name: "stuetzen", an: "wanne", ort: [0.0, 0.450, 6.630], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.45, ruhe: 0, tempo: 0.30, nutzen: "legen"},
+  {name: "schlitten", an: "wanne", ort: [0.0, 2.580, -3.100], achse: [0, 0, 1], art: "schub", von: 0, bis: 10.0, ruhe: 0, tempo: 1.4, nutzen: "legen"},
+  {name: "senken", an: "schlitten", ort: [0.0, 0.0, 0.0], achse: [0, -1, 0], art: "schub", von: 0, bis: 3.10, ruhe: 0, tempo: 0.4, nutzen: "legen"},
+  {name: "haelfte vorn", an: "senken", ort: [0.0, 0.0, 0.150], achse: [0, 0, 1], art: "schub", von: 0, bis: 13.0, ruhe: 0, tempo: 2.0, nutzen: "legen"},
+  {name: "haelfte hinten", an: "senken", ort: [0.0, 0.690, 13.150], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.690, ruhe: 0, tempo: 0.35, nutzen: "legen"},
+  {name: "tuer l", an: "wanne", ort: [1.565, 0.860, 6.360], achse: [0, -1, 0], art: "dreh", von: 0, bis: 75, ruhe: 0, tempo: 90, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.565, 0.860, 6.360], achse: [0, 1, 0], art: "dreh", von: 0, bis: 75, ruhe: 0, tempo: 90, nutzen: "tuer"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+
+// die Fahrbahn der ganzen Brücke im Bezug von senken: 26 m, die Rampen 4,1 m lang (9 Grad)
+let BRUECKE = {breite: 4.0, gelenk: "senken", profil: [[26.150, 0.030], [22.050, 0.688], [4.250, 0.688], [0.150, 0.030]]}
+
+// ---- die Hüfte des Fahrers (links) und des Kommandanten (rechts), zu beiden Seiten des Mastes; der Boden 0,44 m darunter
+let INSASSEN = [[1.100, 1.240, 5.900, 0], [-1.100, 1.240, 5.900, 0]]
+
+// das Auge des Fahrers, 0,78 m über seiner Hüfte: durch seine Frontscheibe
+let SEHSCHLITZ = [1.100, 2.020, 6.080]
+
+// ---- womit es zusammenstößt: der Wagen mit Kabine, Stand und Motorraum (die Brücke ragt darüber hinaus: sie liegt höher als 2.5 m)
+let WANNE_MITTE = [0.0, 1.700, -0.100]
+let WANNE_HALB = [1.580, 1.200, 7.150]
+let TURM_MITTE = [0.0, 0.300, 0.330]
+let TURM_HALB = [0.440, 0.260, 0.770]

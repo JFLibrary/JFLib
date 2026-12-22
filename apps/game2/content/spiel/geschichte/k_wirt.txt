@@ -1,0 +1,30 @@
+# Der Hirschwirt vor dem Goldenen Hirsch (Welle 5 Teil 2): laut, damit man die leeren Stühle nicht hört.
+dialog k_wirt
+speaker wirt "Der Hirschwirt"
+speaker du "Sie"
+
+node start
+  if done(kapitel6) -> danach
+  if flag(onkel.plan) and not flag(teil.winde) -> winde
+  if flag(hinweis.wirt) -> bekannt
+  wirt: "Hereinspaziert! Ach, Sie sind’s, der Uhrmacher. Mein Kuckuck pfeift auf dem letzten Loch! Auf dem vorletzten eigentlich, eins geht noch."
+  -> end
+
+node bekannt
+  wirt: "Der Kuckuck ruft wieder! Gestern waren vier Gäste da! Zwei davon wollten nur wissen, wo der Bahnhof ist."
+  -> end
+
+node winde
+  wirt: "Eine Winde? Für Fässer hab ich eine, im Hof, mit vier Rollen! Die zieht einen Ochsen aufs Dach! Was wollen Sie denn hochziehen?"
+  answer "Etwas, das leere Stühle voll macht." do set teil.winde; give winde; counter teile += 1 -> winde_ja
+  answer "Das sage ich Ihnen später." -> end
+
+node winde_ja
+  wirt: "Leise. Bitte."
+  wirt: "Dass die Stühle leer sind, das weiß keiner. Das hab ich nur dem Emil erzählt, im Winter. Nehmen Sie die Winde. Behalten Sie sie, solange Sie wollen."
+  -> end
+
+node danach
+  wirt: "Kein Stuhl frei! Um zwölf steht der ganze Markt mit dem Glas in der Hand und schaut nach oben! Nach oben! Und danach haben sie Durst!"
+  wirt: "Und der mit dem Krug, der dreimal trinkt? Das bin ich! Er hat gesagt, zweimal hätte keiner geglaubt!"
+  -> end

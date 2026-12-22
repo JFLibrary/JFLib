@@ -1,0 +1,42 @@
+// Die Einträge des Kassenbuchs (Welle 5 Teil 2): je Doppelseite der Monat und seine Zeilen.  Nur Daten (game2_core, erzaehlung.rs).
+//   tag    was in der Spalte des Tages steht; text: der Eintrag; aus, ein: Ausgabe und Einnahme in Pfennig
+//   nachts eine Fuhre in der Nacht: am Rand steht der kleine Turm, dasselbe Zeichen wie in den Uhren (zeichen.jfs, derselbe Tag)
+let seiten = [
+  {monat: "", zeilen: []},
+  {monat: "Februar 1912", zeilen: [
+    {tag: "3.", text: "Regulator Rathaus gereinigt", ein: 350},
+    {tag: "6.", text: "Drei Bier, Goldener Hirsch, Fensterplatz", aus: 45},
+    {tag: "10.", text: "Ratsuhr geölt", ein: 220},
+    {tag: "10.", text: "Nachts: Leiter. Nische 2,40 breit, 1,90 hoch", nachts: true},
+    {tag: "15.", text: "Schach. Hagedorn eröffnet wie immer"},
+    {tag: "17.", text: "Blattgold bei Wendt, 12 Heftchen", aus: 1920},
+    {tag: "17.", text: "Nachts: 1 Kiste nach H.", nachts: true},
+    {tag: "28.", text: "Rate an die Kasse", aus: 2000},
+  ]},
+  {monat: "März 1912", zeilen: [
+    {tag: "2.", text: "Spieluhr Sommer, Kamm gestimmt", ein: 180},
+    {tag: "2.", text: "Nachts: Stahlband und Messing nach H.", nachts: true},
+    {tag: "9.", text: "Pferd und Wagen von Lindner", aus: 150},
+    {tag: "9.", text: "Nachts: 3 Kisten nach H. Lotte war brav", nachts: true},
+    {tag: "16.", text: "Liesel gemessen: 1,14. Karussell umsonst"},
+    {tag: "23.", text: "Grabow, Erlenried: 22 Stück, Linde", aus: 3300},
+    {tag: "23.", text: "Nachts: 2 Kisten nach H.", nachts: true},
+    {tag: "30.", text: "Lindenhof: die Welle. Sie glaubt mir nicht", aus: 4000},
+    {tag: "30.", text: "Nachts: 1 Kiste nach H., sehr lang", nachts: true},
+  ]},
+  {monat: "April 1912", zeilen: [
+    {tag: "4.", text: "Schach. Remis. Er behauptet, gewonnen"},
+    {tag: "12.", text: "Fracht: vier Glocken", aus: 21200},
+    {tag: "12.", text: "Nachts: 4 Kisten nach H.", nachts: true},
+    {tag: "18.", text: "Kuckuck Hirschwirt, Balg geflickt", ein: 240},
+    {tag: "25.", text: "Rate an die Kasse: keine. Kein Geld"},
+    {tag: "27.", text: "Brief an den Großneffen angefangen"},
+    {tag: "29.", text: "Brief an den Großneffen weggeworfen"},
+  ]},
+  {monat: "Mai 1912", zeilen: [
+    {tag: "2.", text: "Schach. Vertagt. Ich bin am Zug"},
+    {tag: "3.", text: "Alle Uhren aufgezogen"},
+    {tag: "3.", text: "Bäcker Kraus, alles bezahlt", aus: 1130},
+    {tag: "3.", text: "Von hier an gehe ich selbst nach H.", strich: true},
+  ]},
+]

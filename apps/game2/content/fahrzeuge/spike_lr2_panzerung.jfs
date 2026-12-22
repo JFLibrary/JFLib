@@ -1,0 +1,17 @@
+// (Munster) Bleche und innere Teile der Spike LR2 (PANZER.md), in Millimetern, als einfache Kästen.  Nichts daran hält etwas auf.  Sie hat weder Motor
+// noch Tank; ihr einziger Flugkörper steckt im Rohr und zählt nicht als Munition im Fahrzeug.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.085, bis: 0.085, punkte: [[-0.085, 0.205], [0.085, 0.205], [0.085, 0.340], [-0.085, 0.340]],
+   platten: ["Dreibein", "Dreibein", "Dreibein", "Dreibein"], dicke: [6, 6, 6, 6], seite: 6, seitenname: "Dreibein"},
+  {gruppe: "turm", art: "zy", von: -0.126, bis: 0.126, punkte: [[-0.050, 0.000], [0.050, 0.000], [0.050, 0.130], [-0.050, 0.130]],
+   platten: ["Gabel", "Gabel", "Gabel", "Gabel"], dicke: [5, 5, 5, 5], seite: 5, seitenname: "Gabel"},
+  {gruppe: "rohr", art: "zy", von: -0.085, bis: 0.085, punkte: [[-0.700, -0.085], [0.700, -0.085], [0.700, 0.085], [-0.700, 0.085]],
+   platten: ["Startrohr", "Startrohr", "Startrohr", "Startrohr"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Startrohr"},
+  {gruppe: "rohr", art: "zy", von: 0.136, bis: 0.262, punkte: [[-0.380, -0.130], [-0.005, -0.130], [-0.005, 0.085], [-0.380, 0.085]],
+   platten: ["Visiergerät", "Visiergerät", "Visiergerät", "Visiergerät"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Visiergerät"},
+]
+let MODULE = [
+  {name: "turmkranz", gruppe: "turm", lo: [-0.080, -0.030, -0.080], hi: [0.080, 0.044, 0.080]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.070, -0.070, -0.600], hi: [0.070, 0.070, 0.600]},
+  {name: "optik", gruppe: "rohr", lo: [0.145, -0.110, -0.360], hi: [0.255, 0.075, -0.015]},
+]

@@ -1630,6 +1630,8 @@ def script_timeout(uis):
 #  * apps/NAME/tests/jobs.txt "independent": its scripts share nothing, each runs on its own beside the others; the same
 #    script on the two targets still one after the other (its pictures; lock script:NAME/FILE.uis).  "independent
 #    targets": not even that (scripts that write no files, such as the GPU tests' --test runs)
+#  * "#!independent" among a script's first five lines: this one script shares nothing with the app's others and runs beside
+#    them, as if jobs.txt said it of the app
 #  * "#!lock NAME..." among a script's first five lines (or "lock NAME..." in apps/NAME/tests/jobs.txt for each script):
 #    scripts with a lock in common never run at the same time -- desktop: real windows on the screen, one at a time
 #    per target (Windows' desktop and WSLg's; a test sees the other's windows as it sees anybody's), audio: the real
@@ -1647,7 +1649,7 @@ def script_timeout(uis):
 #  * Linux scripts from Windows: each thread keeps one WSL process that starts its programs (tools/host_exec.py
 #    LinuxRunner, linux_task.py serve) instead of a wsl.exe and two Pythons per script (0.4 s on a quiet machine,
 #    2-3 s on a busy one)
-TEST_MARKERS = ("#!args", "#!timeout", "#!serial", "#!lock", "#!only")
+TEST_MARKERS = ("#!args", "#!timeout", "#!serial", "#!lock", "#!only", "#!independent")
 # build_rs.py's targets as the names of "#!only" (and of a script's "only OS: COMMAND" lines): target_os
 SCRIPT_OS = {"win": "windows", "linux": "linux", "web": "wasm32", "android": "android", "mac": "macos", "ios": "ios"}
 TEST_LOCKS = ("desktop", "audio")
@@ -1709,6 +1711,11 @@ def script_markers(uis):
         elif line.startswith("#!lock"):
             locks.update(line[len("#!lock"):].split())
     return serial, locks
+
+
+def script_independent(uis):
+    """section "test-jobs": has a script the line "#!independent" among its first five?"""
+    return any(line.startswith("#!independent") for line in uis.read_text(encoding="utf-8").splitlines()[:5])
 
 
 def script_only(uis):
@@ -1806,11 +1813,12 @@ def test_units(runs, jobs):
                 continue
             serial, locks = script_markers(script)
             serial = (serial or rules["serial"]) and jobs > 1
+            alone = rules["independent"] or script_independent(script)
             locks = {f"{lk}:{folder}" if lk in TEST_TARGET_LOCKS else lk for lk in locks | rules["locks"]}
             locks.add(f"script:{folder}/{name}/{script.name}" if rules["targets"] else
-                      f"script:{name}/{script.name}" if rules["independent"] else f"app:{name}")
+                      f"script:{name}/{script.name}" if alone else f"app:{name}")
             u = TestUnit(folder, target, name, script, exe, serial, locks, len(units))
-            if not serial and not rules["independent"]:
+            if not serial and not alone:
                 u.prev, prev = prev, u
             units.append(u)
     return units, skipped, only

@@ -40,8 +40,8 @@ let MUENDUNGEN = [[0.000, 0.000, 0.800]]
 let RUECKLAUF = 0.012
 let TURM_MG = nil
 let BUG_MG = nil
-// hinter der Kimme, über dem Korn
-let OPTIK = [0.000, 0.124, -0.235]
+// das Auge hinter der Kimme, so hoch wie die Spitze des Korns: sie steht in der Mitte des Bildes, wo der Schuss hingeht
+let OPTIK = [0.0, 0.1175, -0.390]
 // sechs Becher in zwei Reihen vorn an der linken Wand des Aufbaus (sie stehen fest; die Zahlen im Bezug des Rings in Ruhe)
 let NEBEL = [[0.889, -0.315, 1.315, 25, 45], [0.889, -0.315, 1.145, 45, 45], [0.889, -0.315, 0.975, 65, 45], [0.889, -0.485, 1.315, 25, 45], [0.889, -0.485, 1.145, 45, 45], [0.889, -0.485, 0.975, 65, 45]]
 

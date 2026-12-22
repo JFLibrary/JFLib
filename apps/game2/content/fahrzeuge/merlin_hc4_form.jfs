@@ -1,0 +1,117 @@
+// (Munster) Die Form des Merlin: die Querschnitte des Rumpfs, der langen Verkleidung über Getriebe und Triebwerken und der Fahrwerkskästen, und was alle Dateien
+// des Hubschraubers davon brauchen.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem Hauptrotor.  Das Vorbild ist ein tiefer, rundum gewölbter Rumpf
+// mit steiler Scheibe, dessen Bauch hinter der Kabine zum Ausleger ansteigt; obenauf liegt fast über die ganze Länge der Buckel der Triebwerke.
+
+let M = import("merlin_hc4_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let mi = import("mi_werk.jfs")
+let teil = lw.teil
+let punkt = lw.punkt
+
+let L = "merlin_hc4_tarn"
+let K = "merlin_hc4_lack"
+let STAHL = "uh_tiger_kopf"
+let BLANK = "uh_tiger_blank"
+let DUNKEL = "panzer_dunkel"
+let GUMMI = "uh_tiger_gummi"
+let GLAS = "uh_tiger_scheibe"
+let RADOM = "merlin_hc4_radom"
+let TAFEL = "uh_tiger_tafel"
+let OPTIK = "panzer_optik"
+
+/// die Zahlen eines Gelenks
+fn zahl(name) { for g in M.GELENKE { if g.name == name { return g } }; return nil }
+fn zwei(m) { return geom.merge(m, m.mirror("x")) }
+let tarn = mi.tarn
+
+/// ein Querschnitt mit doppelt so vielen Punkten, die neuen auf einer runden Linie durch die alten; unten, oben: dort schließt die Form in der Mitte (gespiegelt)
+fn fein(l, unten = true, oben = true) {
+  let n = len(l)
+  let p = fn(i) {
+    if i < 0 { return unten ? [-l[1][0], l[1][1]] : [2 * l[0][0] - l[1][0], 2 * l[0][1] - l[1][1]] }
+    if i >= n { return oben ? [-l[n - 2][0], l[n - 2][1]] : [2 * l[n - 1][0] - l[n - 2][0], 2 * l[n - 1][1] - l[n - 2][1]] }
+    return l[i]
+  }
+  let t = []
+  for i in 0..n {
+    t.push(l[i])
+    if i < n - 1 { t.push([(9 * (p(i)[k] + p(i + 1)[k]) - p(i - 1)[k] - p(i + 2)[k]) / 16.0 for k in 0..2]) }
+  }
+  return t
+}
+fn _mitten(l) { let t = []; for i in 0..len(l) { t.push(l[i]); if i < len(l) - 1 { t.push((l[i] + l[i + 1]) / 2.0) } }; return t }
+fn _form(l, unten = true, oben = true) { return [len(s) > 2 ? [s[0], fein(s[1], unten, oben), _mitten(s[2])] : [s[0], fein(s[1], unten, oben)] for s in l] }
+
+// ---- der Rumpf: t = 0 unten in der Mitte, 2 die Kante des flachen Bauchs, 6 die Schwelle der Türen, 10 die breiteste Stelle, 14 die Oberkante der Türen,
+// 16 die Schulter, 20 oben in der Mitte.  Zwischen z = 3.50 und -2.30 bleibt der Querschnitt gleich: dort liegt die Kabine
+let KABINE = [[0, 0.620], [0.780, 0.630], [1.110, 0.760], [1.290, 1.010], [1.385, 1.400], [1.400, 1.800], [1.360, 2.250], [1.245, 2.640], [1.030, 2.900], [0.640, 3.030], [0, 3.060]]
+let RUMPF = _form([
+  [6.450, [[0, 0.905], [0.420, 0.920], [0.690, 1.015], [0.850, 1.180], [0.930, 1.400], [0.920, 1.590], [0.865, 1.730], [0.770, 1.835], [0.620, 1.915], [0.360, 1.970], [0, 1.990]]],
+  [6.100, [[0, 0.790], [0.540, 0.805], [0.840, 0.915], [1.005, 1.105], [1.095, 1.390], [1.090, 1.640], [1.035, 1.840], [0.945, 1.960], [0.800, 2.050], [0.450, 2.115], [0, 2.135]], [0, 0, 0, 0, 0, 0, -0.05, -0.13, -0.17, -0.06, 0]],
+  [5.100, [[0, 0.680], [0.690, 0.690], [1.010, 0.815], [1.190, 1.050], [1.285, 1.395], [1.290, 1.760], [1.235, 2.175], [1.090, 2.565], [0.830, 2.835], [0.475, 2.935], [0, 2.965]]],
+  [4.200, [[0, 0.630], [0.765, 0.640], [1.090, 0.770], [1.270, 1.020], [1.366, 1.400], [1.380, 1.795], [1.336, 2.242], [1.214, 2.630], [0.990, 2.888], [0.605, 3.014], [0, 3.045]]],
+  [3.500, KABINE],
+  [-2.300, KABINE],
+  [-2.600, [[0, 0.640], [1.010, 0.642], [1.170, 0.765], [1.292, 1.012], [1.384, 1.402], [1.398, 1.800], [1.358, 2.250], [1.243, 2.640], [1.028, 2.900], [0.638, 3.030], [0, 3.060]]],
+  [-4.750, [[0, 1.520], [0.960, 1.520], [1.065, 1.590], [1.125, 1.720], [1.155, 1.900], [1.150, 2.060], [1.105, 2.330], [1.005, 2.620], [0.825, 2.850], [0.505, 2.975], [0, 3.010]]],
+  [-6.150, [[0, 2.000], [0.520, 2.000], [0.618, 2.050], [0.680, 2.145], [0.712, 2.270], [0.707, 2.410], [0.679, 2.570], [0.612, 2.745], [0.488, 2.870], [0.292, 2.945], [0, 2.970]]],
+  [-6.900, [[0, 2.015], [0.340, 2.025], [0.485, 2.085], [0.562, 2.178], [0.594, 2.300], [0.589, 2.435], [0.562, 2.585], [0.503, 2.742], [0.393, 2.858], [0.234, 2.922], [0, 2.942]]],
+  [-10.000, [[0, 2.120], [0.190, 2.128], [0.283, 2.170], [0.334, 2.245], [0.355, 2.338], [0.352, 2.438], [0.333, 2.552], [0.296, 2.675], [0.230, 2.766], [0.134, 2.817], [0, 2.834]]],
+  [-11.300, [[0, 2.260], [0.110, 2.306], [0.166, 2.330], [0.196, 2.374], [0.209, 2.430], [0.208, 2.488], [0.197, 2.552], [0.175, 2.620], [0.136, 2.674], [0.080, 2.706], [0, 2.716]]],
+])
+/// dieselbe Form mit halb so vielen Punkten (t zählt halb): für das, was man hinter der Haut kaum sieht
+let GROB = [len(s) > 2 ? [s[0], [s[1][2 * k] for k in 0..11], [s[2][2 * k] for k in 0..11]] : [s[0], [s[1][2 * k] for k in 0..11]] for s in RUMPF]
+// ---- die Verkleidung über Getriebe und Triebwerken: t = 0 an der Seite unten, 12 oben in der Mitte
+let HAUBE = _form([
+  [4.950, [[0.480, 2.905], [0.440, 2.940], [0.370, 2.965], [0.290, 2.982], [0.200, 2.994], [0.100, 3.001], [0, 3.004]]],
+  [4.050, [[0.800, 2.925], [0.775, 3.060], [0.700, 3.165], [0.575, 3.240], [0.410, 3.285], [0.210, 3.307], [0, 3.314]]],
+  [2.700, [[1.010, 2.870], [1.000, 3.140], [0.940, 3.375], [0.800, 3.565], [0.580, 3.690], [0.300, 3.750], [0, 3.768]]],
+  [1.300, [[1.085, 2.820], [1.095, 3.160], [1.045, 3.500], [0.900, 3.775], [0.660, 3.955], [0.340, 4.040], [0, 4.064]]],
+  [0.500, [[1.095, 2.815], [1.108, 3.170], [1.060, 3.530], [0.915, 3.820], [0.672, 4.010], [0.348, 4.100], [0, 4.126]]],
+  [-1.200, [[1.092, 2.815], [1.104, 3.165], [1.054, 3.515], [0.908, 3.800], [0.666, 3.985], [0.345, 4.073], [0, 4.098]]],
+  [-2.700, [[1.030, 2.850], [1.030, 3.140], [0.972, 3.440], [0.826, 3.680], [0.602, 3.835], [0.312, 3.908], [0, 3.930]]],
+  [-4.300, [[0.800, 2.890], [0.792, 3.075], [0.735, 3.250], [0.615, 3.385], [0.445, 3.472], [0.230, 3.514], [0, 3.526]]],
+  [-5.700, [[0.480, 2.880], [0.472, 2.965], [0.432, 3.045], [0.360, 3.105], [0.260, 3.143], [0.134, 3.161], [0, 3.167]]],
+  [-6.700, [[0.250, 2.890], [0.244, 2.925], [0.222, 2.957], [0.184, 2.981], [0.132, 2.996], [0.068, 3.003], [0, 3.006]]],
+], false, true)
+// ---- der Kasten des Hauptfahrwerks (links): t = 0 am Bauch innen, 4 unten außen, 6 und 8 außen, 10 oben außen, 12 oben an der Seite des Rumpfs
+let KASTEN = _form([
+  [-0.780, [[1.300, 1.030], [1.345, 1.012], [1.385, 1.024], [1.402, 1.056], [1.392, 1.090], [1.370, 1.108], [1.338, 1.114]]],
+  [-0.800, [[1.180, 0.960], [1.330, 0.930], [1.440, 0.960], [1.490, 1.050], [1.460, 1.150], [1.400, 1.210], [1.335, 1.230]]],
+  [-0.920, [[1.080, 0.800], [1.420, 0.750], [1.640, 0.800], [1.735, 0.990], [1.690, 1.220], [1.560, 1.360], [1.375, 1.420]]],
+  [-1.140, [[1.030, 0.745], [1.530, 0.665], [1.910, 0.710], [2.050, 0.960], [1.995, 1.290], [1.790, 1.495], [1.388, 1.580]]],
+  [-1.480, [[1.020, 0.740], [1.580, 0.645], [2.130, 0.670], [2.290, 0.960], [2.235, 1.360], [1.970, 1.600], [1.388, 1.680]]],
+  [-3.100, [[1.020, 0.880], [1.580, 0.690], [2.130, 0.690], [2.290, 0.970], [2.235, 1.360], [1.970, 1.600], [1.325, 1.680]]],
+  [-4.000, [[1.020, 1.260], [1.450, 1.080], [1.810, 1.050], [1.940, 1.180], [1.890, 1.390], [1.670, 1.530], [1.215, 1.610]]],
+  [-4.650, [[1.000, 1.560], [1.230, 1.460], [1.420, 1.430], [1.490, 1.475], [1.465, 1.545], [1.340, 1.600], [1.085, 1.640]]],
+  [-4.960, [[1.040, 1.668], [1.110, 1.638], [1.170, 1.630], [1.200, 1.644], [1.192, 1.668], [1.150, 1.688], [1.070, 1.700]]],
+], false, false)
+
+/// ein Blech a mit einem Fenster i, seine Außenseite tief unter der Fläche, die Dicke nach innen (lw.rahmen legt sie je nach Umriss nach innen oder nach
+/// außen: gewählt ist, was zum vollen Blech passt)
+fn rahmen(F, a, i, rz, rt, d, tief, glatt = 32, zk = []) {
+  let voll = lw.haut(F, a[0], a[1], a[2], a[3], d, tief).bounds().center
+  let m = lw.rahmen(F, a, i, rz, rt, d, tief, glatt, zk)
+  let n = lw.rahmen(F, a, i, rz, rt, d, tief + d, glatt, zk)
+  return m.bounds().center.distance(voll) <= n.bounds().center.distance(voll) ? m : n
+}
+/// die Dichtung um ein Fenster wie lw.dichtung, sparsamer (ein kantiger Wulst)
+fn dichtung(F, a, i, rz, rt, r = 0.010, tief = -0.002, zk = []) { return geom.sweep(profile.circle(r, 4), [lw.unter(F, p[0], p[1], tief) for p in lw.umriss_fenster(F, a, i, rz, rt, zk)], true, 60) }
+/// ein Deckel mit vier Schrauben in der xy-Ebene -> [Deckel, Köpfe]
+fn deckel(b, h) {
+  let v = []
+  for x in [-b / 2 + 0.028, b / 2 - 0.028] { for y in [-h / 2 + 0.028, h / 2 - 0.028] { v.push(geom.cone(0.012, 0.006, 4).rotate_x(90).move(x, y, 0.0035)) } }
+  return [geom.region([wz.runde(-b / 2, -h / 2, b / 2, h / 2, 0.03, 1)], 0.005, {bevel: 0.002}), geom.merge(v)]
+}
+let FUGE = 0.0018      // so weit endet jede Schale vor ihrer Grenze: die Fuge zwischen zweien
+/// eine Schale: [Name, z vorn, z hinten, t unten, t oben, "m" (geht über die Mitte), "s" (links und rechts), "l" oder "r", Farbe]
+fn blech(F, b, sz = 0.80, st = 1.0, glatt = 34) {
+  let ft = FUGE * 4.0
+  let m = lw.haut(F, b[1] - FUGE, b[2] + FUGE, b[3] + ft, b[4] - ft, 0.008, 0.0, sz, st, glatt)
+  if b[5] == "m" { return [teil(tarn(m), b[6], b[0])] }
+  let l = []
+  if b[5] != "r" { l.push(teil(tarn(m), b[6], "${b[0]} links")) }
+  if b[5] != "l" { l.push(teil(tarn(m.mirror("x")), b[6], "${b[0]} rechts")) }
+  return l
+}

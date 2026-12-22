@@ -1,0 +1,24 @@
+// Die Maße des Personenzugs (Spiel 2, Welle 5, Geschichte): die Modelle (lok_bau.jfs, wagen_bau.jfs) und das Spiel
+// (game2_core/zug.rs) nehmen sie von hier.  Nur Zahlen (das Spiel liest die Datei selbst, daten.rs).
+//
+// Der Bezug jedes Fahrzeugs: die Räder auf y = 0 (der Oberkante der Schienen, 33 cm über dem Schotter), die Mitte zwischen den äußeren
+// Achsen im Ursprung, +z die Fahrtrichtung, +x links davon.  Am Bahnhof fährt der Zug nach Süden: links (+x) liegt der Bahnsteig.
+
+let schiene = 0.33           // die Oberkante der Schienen über dem Boden
+let spur = 1.435
+let puffer_hoch = 1.05       // die Mitte der Puffer
+let puffer_x = 0.875
+// die Tenderlokomotive: drei gekuppelte Achsen, ihr Halbmesser, der Kurbelhalbmesser; die Pufferteller vorn und hinten
+let lok = {
+  achsen: [1.5, 0.0, -1.5], rad: 0.55, kurbel: 0.22, halb: 1.42, vorn: 4.35, hinten: 4.2,
+  // die Kuppelstange und die Treibstange laufen auf dieser Höhe außen (x); der Kreuzkopf fährt auf z = kreuz +- kurbel
+  stange_x: 1.0, treib_x: 1.09, kreuz: 2.35, treib: 2.35,
+  schornstein: [0.0, 3.86, 2.95], ventil: [0.0, 3.35, 0.15], zylinder: [1.13, 0.62, 3.05],
+}
+// der Abteilwagen: zwei Achsen, sechs Abteile von abteil Metern, die Türen in ihrer Mitte
+let wagen = {
+  achsen: [3.05, -3.05], rad: 0.48, halb: 1.34, kasten: 4.92, puffer: 5.62, abteil: 1.62, abteile: 6,
+  boden: 1.20, tritte: [0.42, 0.80], tritt_x: [1.36, 1.62], tuer: [0.68, 1.86], dach: 3.52,
+}
+// zwischen den Pufferteller zweier Fahrzeuge (sie berühren sich)
+let luecke = 0.0

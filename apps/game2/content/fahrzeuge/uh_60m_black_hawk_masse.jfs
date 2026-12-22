@@ -1,0 +1,87 @@
+// (Munster) Die Maße des Transporthubschraubers UH-60M Black Hawk: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das Modell.
+// Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem Hauptrotor.
+// Das Vorbild: Rumpf 15,43 m, über beide drehenden Rotoren 19,76 m, Höhe 5,13 m über dem Heckrotor und 3,76 m über dem Rotorkopf, Hauptrotor 16,36 m,
+// Heckrotor 3,35 m, Breite des Rumpfs 2,36 m, Höhenflosse 4,38 m, Spur 2,71 m, Radstand 8,83 m; die Kabine 3,84 x 2,21 x 1,37 m.
+let NAME = "UH-60M Black Hawk"
+let ANTRIEB = "luft"
+
+// ---- die Rotoren: von oben gesehen gegen den Uhrzeiger, vier Blätter; der Heckrotor (vier Blätter) sitzt rechts an der Finne.  Beim Vorbild liegt seine Ebene um
+// HECKROTOR_NEIGUNG Grad schräg (oben nach links, unten nach rechts); so dreht ihn auch das Spiel
+let ROTOR = [3.500, 0.0]
+let ROTOR_R = 8.180
+let ROTOR_SINN = 1
+let ROTOR_NEIGUNG = 3
+let ROTOR_2 = nil
+let HECKROTOR = [-0.420, 3.560, -9.960]
+let HECKROTOR_R = 1.675
+let HECKROTOR_NEIGUNG = 20
+
+// ---- das feste Fahrwerk: zwei Haupträder an gezogenen Schwingen unter dem Fenster des Bordschützen, ein Spornrad weit hinten unter dem Ausleger
+let ACHSEN_Z = [1.120, -7.710]
+let ROLLEN_ART = ["a", "b"]
+let SPUR_JE = [1.350, 0.0]
+let LENKEN = [0.0, 0.0]
+let ROLLE_R = 0.330
+let ROLLE_Y = 0.330
+let ROLLE_R_B = 0.190
+let AUS = 0.03
+let EIN = 0.05
+
+// ---- die Augen: der Pilot rechts, der Kopilot links; die kleine Kugel mit der Wärmebildkamera unter der Nase; die Plätze der zwei im Cockpit
+let PILOT = [-0.500, 1.930, 2.770]
+let SCHUETZE = [0.500, 1.930, 2.770]
+let OPTIK = [0.0, 0.560, 4.420]
+let INSASSEN = [[-0.500, 1.150, 2.740, 0], [0.500, 1.150, 2.740, 0]]
+
+// ---- unbewaffnet
+let TURM_X = 0
+let TURM_Z = 0
+let DACH = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "rumpf"
+let BEHAELTER = []
+// die Werfer der Täuschkörper hinten zu beiden Seiten des Auslegers: x, y, z, Gier und Höhe in Grad
+let NEBEL = [[0.620, 1.560, -5.300, 80, 5], [-0.620, 1.560, -5.300, -80, 5]]
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let LUKE = nil
+
+// ---- wo das Abgas austritt: seitlich aus den Kästen der Abgaskühler
+let TRIEBWERK = [[1.560, 2.700, -2.620], [-1.560, 2.700, -2.620]]
+
+// ---- die Kabine: der Boden, ihre Enden (vorn offen zum Cockpit, hinten die Wand vor den Tanks), halbe Breite zwischen den Wänden, Decke.  Einen Laderaum mit Rampe hat er
+// nicht: RAMPE und RAMPE_ZU sind 0, in GELENKE steht keine; hinein geht es durch die zwei Schiebetüren (Schwelle auf BODEN, von z = 0,87 bis -0,87)
+let BODEN = 0.760
+let KABINE_VORN = 2.300
+let KABINE_HINTEN = -1.440
+let KABINE_HALB = 1.060
+let KABINE_DECKE = 2.150
+let RAMPE = 0
+let RAMPE_ZU = 0
+// die Sitze (x, y der Sitzfläche, z, Blickrichtung in Grad: 0 nach vorn, 90 nach links): hinten vier vor der Wand, vorn vier mit dem Rücken zum Cockpit, dahinter die zwei
+// der Bordschützen an ihren Fenstern
+let KLAPPSITZE = [
+  [0.780, 1.170, -1.080, 0], [0.260, 1.170, -1.080, 0], [-0.260, 1.170, -1.080, 0], [-0.780, 1.170, -1.080, 0],
+  [0.780, 1.170, 0.900, 180], [0.260, 1.170, 0.900, 180], [-0.260, 1.170, 0.900, 180], [-0.780, 1.170, 0.900, 180],
+  [0.420, 1.170, 1.760, 90], [-0.420, 1.170, 1.760, -90],
+]
+
+// ---- was sich bewegt: die Schiebetüren laufen auf Schienen nach hinten, die Cockpittüren schwingen vorn an ihren Scharnieren
+let GELENKE = [
+  {name: "tuer links", an: "rumpf", ort: [1.180, 1.400, 0.0], achse: [0, 0, -1], art: "schub", von: 0, bis: 1.740, ruhe: 0, tempo: 1.2, nutzen: "tuer"},
+  {name: "tuer rechts", an: "rumpf", ort: [-1.180, 1.400, 0.0], achse: [0, 0, -1], art: "schub", von: 0, bis: 1.740, ruhe: 0, tempo: 1.2, nutzen: "tuer"},
+  {name: "tuer cockpit links", an: "rumpf", ort: [0.985, 1.300, 3.480], achse: [0, -1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 60, nutzen: "tuer"},
+  {name: "tuer cockpit rechts", an: "rumpf", ort: [-0.985, 1.300, 3.480], achse: [0, 1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 60, nutzen: "tuer"},
+]
+
+// ---- womit er zusammenstößt: der Rumpf mit den Triebwerken, der Heckausleger mit dem Leitwerk
+let WANNE_MITTE = [0.0, 1.700, 0.700]
+let WANNE_HALB = [1.180, 1.300, 3.900]
+let HECK_MITTE = [0.0, 2.050, -6.800]
+let HECK_HALB = [0.450, 0.950, 3.600]

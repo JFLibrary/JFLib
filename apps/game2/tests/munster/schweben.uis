@@ -1,0 +1,44 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (Munster) the training area's display, headless: the hand grenades' rows, the one thrown large in the corner; the F-35B on its nozzle: what it
+# does, how it flies on, no word of being too slow.  Pictures build/anzeige_granate.png, build/anzeige_schwebt.png
+size 1280 720
+wait 100
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+# ---- a hand grenade: its row; while it is thrown it is what he has in his hand
+cmd 24 1
+wait 300
+key 1
+wait 1200
+expect text:"4  Handgranate" exists
+expect text:"5  Nebelhandgranate" exists
+key 4
+wait 400
+expect text:"Handgranate" exists
+expect text:"4  Handgranate" missing
+shot build/anzeige_granate.png
+wait 2500
+expect text:"4  Handgranate" exists
+# ---- the F-35B (`cmd 16 37`: its place in arten.rs) on its nozzle: what it does, how it flies on
+cmd 16 37
+wait 800
+key e
+wait 9000
+key v
+wait 1000
+expect text:"Die Düse schwenkt nach unten …" exists
+wait 5000
+expect text:"Leertaste: senkrecht steigen  ·  V: Düse nach hinten" exists
+keydown space
+wait 4000
+keyup space
+wait 300
+expect text:"Es schwebt.  ·  V: weiterfliegen" exists
+expect text:"Zu langsam! Schub geben, Nase senken." missing
+shot build/anzeige_schwebt.png
+key v
+wait 200
+expect text:"Es schwebt.  ·  V: weiterfliegen" missing

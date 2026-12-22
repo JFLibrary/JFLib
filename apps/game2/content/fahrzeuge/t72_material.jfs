@@ -1,0 +1,27 @@
+// (Munster) Die Farben der Fahrzeuge auf dem Fahrgestell des T-72 (Bergepanzer BREM-1, Räumpanzer IMR-2): neutrales Olivgrün wie bei T-64BV und BMP-2.
+// Gebaut wird mit den Namen des T-90 (t90_wanne.jfs, t90_wanne_schaden.jfs: ihre Werkzeuge kennen nur die), erst ganz am Ende gibt um() jedem Teil
+// seine Farbe hier.  Was blank, schwarz oder verbrannt ist, bleibt das des T-90 (t90_wanne_material.jfs, t_90m_material.jfs, panzer_material.jfs).
+let _defs = [
+  ["t72_tarn", {texture: "armor_paint", color: "#5a5f43", tile: 4.0, wear: 0.95, seed: 641}],
+  ["t72_gruen_lack", {texture: "armor_paint", color: "#4f553b", tile: 2.0, wear: 0.50, seed: 642}],
+  ["t72_schar_lack", {texture: "armor_paint", color: "#62664b", tile: 1.1, wear: 1.0, seed: 643}],          // Schild, Haken, Greifer: zerkratzt
+  ["t72_kette", {texture: "cast_iron", color: "#463f37", tile: 0.4, wear: 0.7, seed: 644}],
+  ["t72_plane", {texture: "linen", color: "#6a6549", tile: 0.5, wear: 0.5, count: 48, seed: 645}],
+  // ---- nach dem Treffer, nach dem Brand
+  ["t72_angebrannt_tarn", {texture: "burnt", color: "#545840", color2: "#5f5340", tile: 3.2, wear: 0.44, seed: 646}],
+  ["t72_ausgebrannt_tarn", {texture: "burnt", color: "#444734", color2: "#5c4c3b", tile: 2.6, wear: 0.74, seed: 647}],
+  ["t72_schmauch1", {texture: "armor_paint", color: "#4e523a", tile: 1.0, wear: 0.4, seed: 648}],
+  ["t72_schmauch2", {texture: "armor_paint", color: "#3d3e2e", tile: 1.0, wear: 0.3, seed: 649}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
+
+let NACH = {t90_tarn: "t72_tarn", t_90m_tarn: "t72_tarn", t90_gruen_lack: "t72_gruen_lack", t_90m_gruen_lack: "t72_gruen_lack", t90_schar_lack: "t72_schar_lack", t90_gelb_lack: "t72_schar_lack", t_90m_kette: "t72_kette", t90_plane: "t72_plane",
+  t90_angebrannt_tarn: "t72_angebrannt_tarn", t90_ausgebrannt_tarn: "t72_ausgebrannt_tarn", t90_schmauch1: "t72_schmauch1", t90_schmauch2: "t72_schmauch2"}
+/// Teile mit den Namen des T-90 in den Farben hier
+fn um(liste) { return [{m: t.m, mat: NACH.get(t.mat, t.mat), name: t.name} for t in liste] }
+/// die Gruppen eines Modells (T von fahrzeug_bau.jfs), jede am Ende umgefärbt
+fn gruppen(T) {
+  return {wanne: fn() { return um(T.wanne()) }, turm: fn() { return um(T.turm()) }, rohr: fn() { return um(T.rohr()) }, lauf: fn() { return um(T.lauf()) }, luke: fn() { return um(T.luke()) }, antenne: fn() { return um(T.antenne()) },
+    laufrad: fn(a) { return um(T.laufrad(a)) }, treibrad: fn() { return um(T.treibrad()) }, leitrad: fn() { return um(T.leitrad()) }, stuetzrolle: fn() { return um(T.stuetzrolle()) }, glied: fn() { return um(T.glied()) }, schwinge: fn() { return um(T.schwinge()) },
+    gelenk: fn(n) { return um(T.gelenk(n)) }, wrack: fn(z) { let w = T.wrack(z); return {wanne: um(w.wanne), turm: um(w.turm)} }}
+}

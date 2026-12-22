@@ -1,0 +1,70 @@
+// (Munster) Die Maße des Geländestaplers, eines schweren Staplers mit großen Reifen, geschlossener Kabine und zweistufigem Hubmast: was PANZER.md und
+// FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden
+// y = 0, vorn (die Gabel) +z, +x links, z = 0 die Mitte zwischen den Achsen.
+let NAME = "Geländestapler"
+let ANTRIEB = "rad"
+
+// ---- zwei Achsen, beide angetrieben und gelenkt: er dreht um seine Mitte
+let ACHSEN_Z = [1.400, -1.400]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.740
+let ROLLE_Y = 0.740
+let AUS = 0.08
+let EIN = 0.09
+let SPUR = 1.080
+let SPUR_JE = [1.080, 1.080]
+let REIFEN = 0.480
+let KETTENBREITE = 0.480
+let LENKEN = [1.0, -1.0]
+let EINSCHLAG = 25
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+// (ohne Federung: nur die Reifen geben nach)
+let RUHE = 0.035
+
+// ---- unbewaffnet
+let DACH = 2.950
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = [[-0.560, 2.950, -0.420]]
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- was sich bewegt.  neigen: der Mast um sein Lager am Rahmen (nach hinten +); mast innen fährt mit dem Gabelträger, halb so hoch wie dieser über
+// dem Boden steht (wie: es steht, wie das andere Gelenk steht); seitenschub: Gitter und Zinken nach links und rechts; die Zinken auseinander
+let GELENKE = [
+  {name: "heben", an: "mast innen", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "schub", von: 0, bis: 1.750, ruhe: 0.090, tempo: 0.26, nutzen: "arm"},
+  {name: "neigen", an: "wanne", ort: [0.0, 0.700, 2.300], achse: [-1, 0, 0], art: "dreh", von: -6, bis: 10, ruhe: 0, tempo: 6, nutzen: "arm"},
+  {name: "zinken links", an: "seitenschub", ort: [0.300, 0.0, 0.0], achse: [1, 0, 0], art: "schub", von: 0, bis: 0.500, ruhe: 0, tempo: 0.16, nutzen: "arm"},
+  {name: "seitenschub", an: "heben", ort: [0.0, 0.0, 0.0], achse: [1, 0, 0], art: "schub", von: -0.300, bis: 0.300, ruhe: 0, tempo: 0.18, nutzen: "arm"},
+  {name: "mast innen", an: "neigen", ort: [0.0, 0.0, 0.0], achse: [0, 1, 0], art: "schub", von: 0, bis: 1.750, ruhe: 0.090, tempo: 0.26, nutzen: "mit", wie: "heben"},
+  {name: "zinken rechts", an: "seitenschub", ort: [-0.300, 0.0, 0.0], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.500, ruhe: 0, tempo: 0.16, nutzen: "mit", wie: "zinken links"},
+  {name: "tuer l", an: "wanne", ort: [0.752, 1.240, -0.580], achse: [0, 1, 0], art: "dreh", von: 0, bis: 95, ruhe: 0, tempo: 100, nutzen: "tuer"},
+]
+
+// ---- die Gabel im Bezug des Trägers (seitenschub), wie sie auf dem Boden liegt: Oberkante und Dicke der Zinken, wo sie beginnen und enden, ihre halbe
+// Breite; so viel trägt sie (kg), mit dem Schwerpunkt so weit vor ihrem Rücken; der Kopf des inneren Masts über dessen Bezug
+let GABEL = {oben: -0.610, dick: 0.058, von: 0.345, bis: 2.195, halb: 0.085, traegt: 6000, weit: 1.20, kopf: 2.100}
+
+// ---- der Fahrer mitten in der Kabine; sein Auge
+let INSASSEN = [[0.0, 1.750, -0.060, 0]]
+let SEHSCHLITZ = [0.0, 2.500, -0.110]
+
+// ---- womit er zusammenstößt: Fahrgestell, Kabine und Gegengewicht (die Gabel hat ihren eigenen Körper: ladung.rs)
+let WANNE_MITTE = [0.0, 1.750, -0.300]
+let WANNE_HALB = [1.320, 1.190, 2.550]

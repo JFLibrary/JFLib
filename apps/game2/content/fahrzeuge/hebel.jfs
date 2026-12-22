@@ -1,0 +1,41 @@
+// Die beiden Kurbeln auf dem Perron der Straßenbahn (Spiel 2, Welle 5 Teil 2): der Fahrschalter links, die Handbremse rechts, beweglich um
+// ihre Säulen.  bahn_bau.jfs baut sie an jedes Ende des Wagens, griffe_probe.jfs legt die Hände des Spielers daran, das Spiel dreht
+// sie (src/bild_fahrten.rs, game2_core griffe.rs: NULL und STUFE wie hier).
+//
+//   mitte        die Achse der Kurbel und die Höhe ihres Arms im Bezug des Wagens am vorderen Ende (+z)
+//   null         wohin der Griff in der Ruhe zeigt (Grad um y, 0: nach +z, positiv: nach +x)
+//   bau          die Stellung, in der der Wagen sie zeigt, wenn sie keiner dreht: dort liegen die Hände seines Wagenführers (fahrer_bau.jfs)
+//   stellungen   die Winkel (Grad), für die griffe.jfs eine Pose hat: Fahrschalter je Stufe 20 Grad, Bremse 0 (los) bis 100 (fest)
+//   platz        wo der Fahrer steht (bahn_masse.jfs)
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("bahn_masse.jfs")
+let teil = ht.teil
+
+let _s = M.schalter
+let _b = M.bremse
+let FAHR = {name: "fahr", mitte: [(_s[0] + _s[2]) / 2, _s[4] - 0.05, (_s[1] + _s[3]) / 2], null: 250, bau: 35, arm: 0.155, stellungen: [0, 20, 40, 60, 80, 100, 120], platz: [M.fahrer[0], M.perron, M.fahrer[1]]}
+let BREMSE = {name: "brems", mitte: [(_b[0] + _b[2]) / 2, _b[4] - 0.03, (_b[1] + _b[3]) / 2], null: 145, bau: 2, arm: 0.150, stellungen: [0, 25, 50, 75, 100], platz: [M.fahrer[0], M.perron, M.fahrer[1]]}
+
+/// die Richtung des Arms bei einer Stellung: der Fahrschalter dreht im Uhrzeigersinn (von oben), die Bremse dagegen
+fn richtung(k, wert) {
+  let w = k.null + (k.name == "fahr" ? -wert : wert)
+  return vec(math.sin_deg(w), 0, math.cos_deg(w))
+}
+
+/// die Mitte des Griffs (dort liegt die Faust) im Bezug des Fahrers
+fn faust(k, wert) {
+  let p = vec(k.mitte) + richtung(k, wert) * k.arm + vec(0, 0.050, 0) - vec(k.platz)
+  return [p.x, p.y, p.z]
+}
+
+/// die Kurbel in einer Stellung, im Bezug des Wagens
+fn kurbel(k, wert) {
+  let a = richtung(k, wert)
+  let m = vec(k.mitte)
+  let mess = [geom.sweep(profile.rounded(0.03, 0.016, 0.005, 2), [m - a * 0.05, m + a * (k.arm + 0.015)], false, 30), geom.lathe([[0, -0.012], [0.020, -0.012], [0.022, 0.010], [0.012, 0.016], [0, 0.018]], 16, 40).move(m.x, m.y, m.z)]
+  let g = m + a * k.arm
+  return [
+    teil(geom.merge(mess), "messing", "hebel ${k.name}"),
+    teil(geom.lathe([[0, 0], [0.016, 0], [0.02, 0.03], [0.022, 0.07], [0.012, 0.095], [0, 0.1]], 14, 40).move(g.x, g.y + 0.004, g.z).uv(0.2), "eiche", "hebel ${k.name}"),
+  ]
+}

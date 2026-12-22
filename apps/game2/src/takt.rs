@@ -18,7 +18,8 @@
 //   Takt::anzeige(..)     the display: its refresh (us), the moment of one of them (0: not known), from plat
 //   Takt::grenze(hz)      never more than so many pictures a second (0: as many as the display shows).  The window has GENUG: at
 //                         144 Hz 72 pictures, each shown twice, evenly; a fast graphics card that draws all it can works at four
-//                         fifths of its power for pictures nobody sees (S35)
+//                         fifths of its power for pictures nobody sees (S35).  A display whose half or third lies a hair above the
+//                         bound (EBEN) gets it: 82.5 pictures at 165 Hz, not 55
 //
 // (The group `takt` of the tests plays the display, the window's loop and the costs on 60, 120, 144 and 165 Hz and compares both
 // ways; game2 --takt-fenster measures a real window, taktfenster.rs.  Where nobody knows the moments of the refreshes, on Linux, the
@@ -35,6 +36,9 @@ const LUFT_HOECHSTENS: f64 = 0.45;
 const VOLL: f64 = 0.88;
 /// (S35) above this many a second a picture more is not worth its work (game2 --rate N: another number, 0: no bound)
 pub const GENUG: f64 = 80.0;
+/// (2026-12-22) so far above the bound a rate still counts as within it.  165 Hz can show 82.5 or 55 pictures evenly, nothing between; with 80 as
+/// a wall it was 55, a third fewer than every other display's 60 to 80, for 2.5 a second too many
+const EBEN: f64 = 0.035;
 /// the most refreshes a picture may take (20 pictures a second at 60 Hz)
 const MEHR: u32 = 12;
 
@@ -101,12 +105,12 @@ impl Takt {
         (self.teiler, self.seit) = (1, 0);
     }
 
-    /// the least refreshes between two pictures that keep to the bound (a display that says 59.94 or 60.02 is one of 60)
+    /// the least refreshes between two pictures that keep to the bound, or are over it by no more than EBEN
     fn mindestens(&self) -> u32 {
         if self.grenze == 0.0 {
             return 1;
         }
-        let n = 1e6 / self.periode / self.grenze - 0.01;
+        let n = 1e6 / self.periode / (self.grenze * (1.0 + EBEN));
         (n as u32 + (n > n as u32 as f64) as u32).clamp(1, MEHR)
     }
 

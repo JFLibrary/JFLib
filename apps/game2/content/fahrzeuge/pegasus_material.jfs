@@ -1,0 +1,50 @@
+// (Munster) Die Materialien nur des Pegasus: ein mattes Grau, unten heller, die Verkleidungen der Antennen etwas dunkler und wärmer; Scheiben, Triebwerke,
+// Fahrwerk, die Kabine in kühlem Hellgrau mit blaugrauem Licht; und was nach dem Absturz davon bleibt.  Ohne Hoheitszeichen und ohne Schriftzüge.
+let _defs = [
+  ["pegasus_lack", {texture: "paint", color: "#8d969b", tile: 3.0, wear: 0.17, seed: 1101}],
+  ["pegasus_unten_lack", {texture: "paint", color: "#9ea6a9", tile: 3.0, wear: 0.22, seed: 1102}],
+  ["pegasus_radom", {texture: "paint", color: "#737b7e", tile: 1.8, wear: 0.18, seed: 1103}],                 // Verkleidungen der Empfänger, die Nase
+  ["pegasus_feld", {texture: "paint", color: "#7f8886", tile: 1.4, wear: 0.22, seed: 1104}],                  // Klappen, Vorderkanten, zugesetzte Fenster
+  ["pegasus_fuge", {color: "#5c6467", roughness: 0.78}],
+  ["pegasus_zeichen", {texture: "paint", color: "#5f676b", tile: 0.8, wear: 0.35, seed: 1105}],
+  ["pegasus_blank", {texture: "zinc", color: "#a9adaf", tile: 0.5, wear: 0.3, roughness: 0.32, seed: 1106}],  // Nasen der Triebwerke und Flügel
+  ["pegasus_stahl", {texture: "cast_iron", color: "#585d5f", tile: 0.4, wear: 0.35, seed: 1107}],
+  ["pegasus_heiss", {texture: "cast_iron", color: "#6a6058", tile: 0.6, wear: 0.45, seed: 1108}],             // die Düsen
+  ["pegasus_weiss", {texture: "paint", color: "#dcdcd5", tile: 0.7, wear: 0.25, seed: 1109}],                 // Fahrwerk
+  ["pegasus_schacht", {texture: "paint", color: "#b4b6a9", tile: 0.8, wear: 0.35, seed: 1110}],
+  ["pegasus_gummi", {color: "#1d1d1d", roughness: 0.92}],
+  ["pegasus_scheibe", {color: "#a3b0ae", roughness: 0.05, alpha: 0.12}],
+  ["pegasus_rot", {color: "#a3241c", roughness: 0.35}],
+  ["pegasus_gruen", {color: "#2f8a4a", roughness: 0.3}],
+  ["pegasus_warn", {texture: "paint", color: "#a63a2c", tile: 0.6, wear: 0.35, seed: 1111}],
+  ["pegasus_gelb", {texture: "paint", color: "#cfa53c", tile: 0.6, wear: 0.35, seed: 1112}],
+  ["pegasus_russ", {color: "#5b5b57", roughness: 0.95, alpha: 0.35}],
+  // ---- die Kabine
+  ["pegasus_wand", {texture: "paint", color: "#b9c0c4", tile: 1.6, wear: 0.06, seed: 1121}],
+  ["pegasus_decke", {texture: "paint", color: "#c9ced1", tile: 1.6, wear: 0.05, seed: 1122}],
+  ["pegasus_boden", {texture: "linen", color: "#4a535b", tile: 0.5, wear: 0.25, count: 44, seed: 1123}],
+  ["pegasus_pult", {texture: "paint", color: "#5c666d", tile: 0.9, wear: 0.14, seed: 1124}],
+  ["pegasus_platte", {texture: "paint", color: "#7d868c", tile: 0.9, wear: 0.12, seed: 1125}],
+  ["pegasus_geraet", {texture: "paint", color: "#33393d", tile: 0.6, wear: 0.16, seed: 1126}],
+  ["pegasus_tafel", {texture: "paint", color: "#25292b", tile: 0.6, wear: 0.2, seed: 1127}],
+  ["pegasus_schirm", {color: "#0b1519", roughness: 0.18}],
+  ["pegasus_bild", {color: "#6fc3d6", roughness: 0.5}],
+  ["pegasus_lampe", {color: "#d5e6f2", roughness: 0.4}],
+  ["pegasus_led", {color: "#59c98a", roughness: 0.4}],
+  ["pegasus_led_gelb", {color: "#d9b14a", roughness: 0.4}],
+  ["pegasus_griff", {color: "#858c91", roughness: 0.42}],
+  ["pegasus_polster", {texture: "linen", color: "#46505a", tile: 0.3, wear: 0.35, count: 48, seed: 1128}],
+  ["pegasus_leder", {texture: "linen", color: "#5d5348", tile: 0.24, wear: 0.25, count: 60, seed: 1129}],
+  ["pegasus_gurt", {texture: "linen", color: "#7d7a68", tile: 0.2, wear: 0.3, count: 40, seed: 1130}],
+  ["pegasus_holz", {color: "#8a6a48", roughness: 0.6}],
+  ["pegasus_porzellan", {color: "#e6e5df", roughness: 0.35}],
+  // ---- nach dem Absturz
+  ["pegasus_blech", {texture: "zinc", color: "#74777a", tile: 0.6, wear: 0.9, roughness: 0.5, seed: 1141}],
+  ["pegasus_grundierung", {texture: "paint", color: "#7c8468", tile: 0.9, wear: 0.4, seed: 1142}],
+  ["pegasus_angebrannt_lack", {texture: "burnt", color: "#858d91", color2: "#6b665c", tile: 2.8, wear: 0.22, seed: 1143}],
+  ["pegasus_verkohlt_lack", {texture: "burnt", color: "#4a4c4b", color2: "#3a352e", tile: 2.0, wear: 0.30, seed: 1144}],
+  ["pegasus_gerippe_brand", {texture: "burnt", color: "#7c786f", color2: "#69645b", tile: 1.0, wear: 0.06, seed: 1145}],
+  ["pegasus_alu", {texture: "zinc", color: "#7b7974", tile: 0.6, wear: 1.0, roughness: 0.6, seed: 1146}],
+  ["pegasus_kohle", {texture: "burnt", color: "#1c1a18", color2: "#100f0e", tile: 0.8, wear: 0.0, seed: 1147}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

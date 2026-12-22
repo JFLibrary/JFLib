@@ -144,6 +144,17 @@ impl Summe {
         if let Some(b) = &s.werkbank {
             b.summe(self);
         }
+        // (and while the story is not told)
+        if let Some(k) = &s.kapitel {
+            k.summe(self);
+        }
+        // (and before the first errand or ride)
+        if let Some(f) = &s.fahrten {
+            f.summe(self);
+        }
+        if let Some(h) = &s.schloss {
+            h.summe(self);
+        }
     }
 }
 

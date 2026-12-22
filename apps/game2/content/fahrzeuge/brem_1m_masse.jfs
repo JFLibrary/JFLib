@@ -1,0 +1,85 @@
+// (Munster) Die Maße des Bergepanzers BREM-1M: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen,
+// Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// Das Vorbild: 7,98 m lang mit Schild, 3,58 m breit, 2,42 m hoch ohne MG; Kran bis 5,30 m Ausladung und 5,98 m Hakenhöhe, Schild 3,10 m breit.
+let NAME = "BREM-1M"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk des T-90M (t90_wanne.jfs prüft, dass es dieselben Zahlen sind)
+let ACHSEN_Z = [2.135, 1.170, 0.365, -0.440, -1.290, -2.135]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.375
+let ROLLE_Y = 0.450
+let AUS = 0.09
+let EIN = 0.20
+let SPUR = 1.395
+let ARM = 0.250
+let ARM_X = 1.120
+let ARM_Y = 0.580
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 82 Glieder zu 164 mm mit zwei Bolzen, 580 mm breit
+let GLIEDER = 82
+let TEILUNG = 0.164
+let KETTENBREITE = 0.580
+let BOLZEN_Y = 0.045
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.010
+let ZAEHNE = 12
+let TRIEB = [-2.845, 0.720]
+let LEIT = [2.850, 0.770]
+let LEIT_R = 0.250
+let STUETZROLLEN = [[1.650, 0.900, 0.100], [-0.040, 0.900, 0.100], [-1.715, 0.900, 0.100]]
+
+// ---- der Ring des Kommandanten rechts im Dach des Aufbaus: turm der Ring mit Winkelspiegeln und Bock, rohr die Wiege mit dem 12,7-mm-MG, lauf
+// sein Rohr
+let DACH = 1.980
+let TURM_X = -0.800
+let TURM_Z = 0.300
+let ZAPFEN = [0.500, 0.600]
+let MUENDUNG = 1.280
+let MUENDUNGEN = [[0.0, 0.0, 1.280]]
+let RUECKLAUF = 0.020
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [-0.085, 0.120, -0.045]
+let KUPPEL = [0.0, -0.040]
+let KUPPEL_Y = 0.120
+let LUKE = [0.0, 0.126, -0.350, 0, 105]
+
+let ANTENNEN = [[-1.100, 1.984, -0.730]]
+let ANTENNEN_AM_TURM = false
+
+// ---- je vier Nebelwurfbecher links und rechts vorn am Aufbau; ihre Zahlen im Bezug des Rings, wenn er nach vorn steht
+let NEBEL = [[1.640, -0.380, 1.560, 38, 40], [1.520, -0.380, 1.560, 28, 40], [1.400, -0.380, 1.560, 18, 40], [1.280, -0.380, 1.560, 8, 40],
+  [-0.360, -0.380, 1.560, -38, 40], [-0.240, -0.380, 1.560, -28, 40], [-0.120, -0.380, 1.560, -18, 40], [0.000, -0.380, 1.560, -8, 40]]
+
+// ---- was sich sonst bewegt.  Der Schild: bei 0 hoch getragen, ganz unten 0,14 m unter dem Boden.  Der Drehkranz des Krans links vorn: bei 0 zeigt
+// der Ausleger nach links, bei 90 (Fahrstellung) nach hinten, bei -90 nach vorn, bei -130 quer über den Bug.  Der Haken hängt am Seil (lot, hubseil:
+// siehe bergepanzer_bueffel_masse.jfs)
+let GELENKE = [
+  {name: "schild", an: "wanne", ort: [0.0, 0.470, 2.800], achse: [1, 0, 0], art: "dreh", von: 0, bis: 40, ruhe: 0, tempo: 12, nutzen: "arm"},
+  {name: "drehkranz", an: "wanne", ort: [1.335, 1.620, 1.460], achse: [0, 1, 0], art: "dreh", von: -130, bis: 90, ruhe: 90, tempo: 15, nutzen: "arm"},
+  {name: "ausleger", an: "drehkranz", ort: [-0.220, 0.420, 0.0], achse: [0, 0, 1], art: "dreh", von: 0, bis: 60, ruhe: 0, tempo: 7, nutzen: "arm"},
+  {name: "teleskop", an: "ausleger", ort: [3.550, 0.020, 0.0], achse: [1, 0, 0], art: "schub", von: 0, bis: 1.42, ruhe: 0, tempo: 0.3, nutzen: "arm"},
+  {name: "haken", an: "teleskop", ort: [0.550, -0.050, 0.0], achse: [0, -1, 0], art: "schub", von: 0, bis: 6.0, ruhe: 0, tempo: 0.5, nutzen: "arm", lot: true, hubseil: [[-0.115, -0.040], [0.115, -0.040], [-0.115, 0.040], [0.115, 0.040]]},
+  {name: "bordwand", an: "wanne", ort: [0.0, 1.650, -2.412], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 60, nutzen: "bordwand"},
+  {name: "fahrerluke", an: "wanne", ort: [0.300, 2.004, 0.740], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "dachluke", an: "wanne", ort: [0.440, 2.004, -0.480], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+let INSASSEN = []
+
+// ---- wo das Seil der Hauptwinde vorn aus dem Seilfenster läuft, und was Erde schiebt
+let SEIL = [0.0, 1.430, 2.470]
+let WERKZEUGE = [{gelenk: "schild", kante: [0.0, 0.048, 1.022], breite: 3.10, art: "schild"}]
+
+// das Auge des Fahrers: vor seinem mittleren Winkelspiegel
+let SEHSCHLITZ = [0.300, 2.030, 1.420]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.200, 0.000]
+let WANNE_HALB = [1.790, 0.780, 3.940]
+let TURM_MITTE = [0.0, 0.300, 0.350]
+let TURM_HALB = [0.440, 0.300, 0.800]

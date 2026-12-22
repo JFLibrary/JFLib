@@ -1,0 +1,89 @@
+// (Munster) Die Maße des britischen Transporthubschraubers Merlin HC4: was FAHRZEUG.md für einen Hubschrauber verlangt, dazu ein paar Zahlen nur für das
+// Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 unter dem Hauptrotor.
+// Das Vorbild: Rumpf 19,53 m, über beide drehenden Rotoren 22,80 m, Höhe 6,62 m über dem Heckrotor, Hauptrotor 18,59 m, Heckrotor 4,00 m, Radstand 6,98 m,
+// Breite über die Fahrwerkskästen 4,60 m; der Laderaum 6,50 x 2,30 x 1,85 m, die Schiebetür rechts 1,83 x 1,55 m.
+let NAME = "Merlin HC4"
+let ANTRIEB = "luft"
+
+// ---- die Rotoren: von oben gesehen gegen den Uhrzeiger, fünf Blätter; der Heckrotor (vier Blätter) sitzt links an der geneigten Finne
+let ROTOR = [4.850, 0.0]
+let ROTOR_R = 9.295
+let ROTOR_SINN = 1
+let ROTOR_NEIGUNG = 4
+let ROTOR_2 = nil
+let HECKROTOR = [0.720, 4.620, -11.500]
+let HECKROTOR_R = 2.000
+
+// ---- das Fahrwerk: alle Räder gehören zu Gelenken (Zwillingsräder)
+let ACHSEN_Z = []
+let ROLLEN_ART = []
+let SPUR_JE = []
+let LENKEN = []
+let ROLLE_R = 0.360
+let ROLLE_Y = 0.360
+let ROLLE_R_B = 0.270
+let AUS = 0.03
+let EIN = 0.05
+
+// ---- die Augen: der Pilot rechts, der Kopilot links; die Kugel mit dem Wärmebildgerät hängt unter dem Bug; die Plätze der zwei im Cockpit
+// (vier Zentimeter zur Mitte: der abgelegte Wischer steht sonst genau in der Mitte des Blicks)
+let PILOT = [-0.520, 2.280, 4.900]
+let SCHUETZE = [0.560, 2.280, 4.900]
+let OPTIK = [0.0, 0.690, 6.620]
+let INSASSEN = [[-0.560, 1.500, 4.850, 0], [0.560, 1.500, 4.850, 0]]
+
+// ---- unbewaffnet
+let TURM_X = 0
+let TURM_Z = 0
+let DACH = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "rumpf"
+let BEHAELTER = []
+// die Werfer der Täuschkörper hinten an den Seiten über den Fahrwerkskästen: x, y, z, Gier und Höhe in Grad
+let NEBEL = [[1.440, 2.090, -3.310, 96, 6], [-1.440, 2.090, -3.310, -96, 6]]
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let LUKE = nil
+
+// ---- wo das Abgas austritt: zu beiden Seiten hinter dem Mast und hinten oben (drei Triebwerke)
+let TRIEBWERK = [[1.420, 3.620, -2.190], [-1.420, 3.620, -2.190], [0.0, 3.950, -4.170]]
+
+// ---- die Kabine: der Boden, seine Enden (vorn die Wand mit dem Durchgang ins Cockpit, hinten das Scharnier der Rampe), halbe Breite zwischen den Wänden, Decke;
+// die Rampe: so lang ist ihr Deck, so steil liegt es geschlossen (Grad)
+let BODEN = 0.980
+let KABINE_VORN = 3.900
+let KABINE_HINTEN = -2.600
+let KABINE_HALB = 1.150
+let KABINE_DECKE = 2.800
+// die Klappsitze an den Wänden (hochgeklappt gebaut): x, y der heruntergeklappten Sitzfläche, z, die Blickrichtung zur Mitte in Grad
+let KLAPPSITZE = [
+  [1.020, 1.420, 2.100, -90], [1.020, 1.420, 1.600, -90], [1.020, 1.420, 1.100, -90], [1.020, 1.420, 0.600, -90], [1.020, 1.420, 0.100, -90], [1.020, 1.420, -0.400, -90], [1.020, 1.420, -0.900, -90],
+  [1.020, 1.420, -1.400, -90], [1.020, 1.420, -1.900, -90],
+  [-1.020, 1.420, 3.420, 90], [-1.020, 1.420, 2.920, 90], [-1.020, 1.420, 2.420, 90], [-1.020, 1.420, 1.920, 90], [-1.020, 1.420, -1.080, 90], [-1.020, 1.420, -1.580, 90], [-1.020, 1.420, -2.080, 90],
+]
+let RAMPE = 2.210
+let RAMPE_ZU = 15.6
+
+// ---- was sich bewegt: links vorn die Tür mit den Stufen, sie klappt um ihre Schwelle nach außen hinab; rechts läuft die große Schiebetür nach vorn; die Rampe
+// geht zum Boden, die obere Heckklappe nach innen unter die Decke; das Bugbein klappt nach hinten, die Hauptbeine nach hinten oben in ihre Kästen
+let GELENKE = [
+  {name: "tuer links", an: "rumpf", ort: [1.306, 1.006, 3.000], achse: [0, 0, -1], art: "dreh", von: 0, bis: 127, ruhe: 0, tempo: 45, nutzen: "tuer"},
+  {name: "tuer rechts", an: "rumpf", ort: [-1.400, 1.800, 0.285], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.860, ruhe: 0, tempo: 1.1, nutzen: "tuer"},
+  {name: "rampe", an: "rumpf", ort: [0, 0.980, -2.600], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 41.0, ruhe: 0, tempo: 9, nutzen: "rampe"},
+  {name: "hecktor", an: "rumpf", ort: [0, 2.045, -6.050], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 30, ruhe: 0, tempo: 9, nutzen: "rampe"},
+  {name: "bugbein", an: "rumpf", ort: [0, 0.990, 5.010], achse: [1, 0, 0], art: "dreh", von: 0, bis: 86, ruhe: 0, tempo: 26, nutzen: "fahrwerk"},
+  {name: "fahrwerk links", an: "rumpf", ort: [1.900, 1.180, -1.760], achse: [1, 0, 0], art: "dreh", von: 0, bis: 66, ruhe: 0, tempo: 20, nutzen: "fahrwerk"},
+  {name: "fahrwerk rechts", an: "rumpf", ort: [-1.900, 1.180, -1.760], achse: [1, 0, 0], art: "dreh", von: 0, bis: 66, ruhe: 0, tempo: 20, nutzen: "fahrwerk"},
+]
+
+// ---- womit er zusammenstößt: der Rumpf mit den Triebwerken, der Heckausleger mit dem Leitwerk
+let WANNE_MITTE = [0.0, 2.200, 1.200]
+let WANNE_HALB = [1.400, 1.550, 5.800]
+let HECK_MITTE = [0.0, 3.100, -8.500]
+let HECK_HALB = [0.500, 1.050, 3.900]

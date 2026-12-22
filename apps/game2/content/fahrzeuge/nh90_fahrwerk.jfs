@@ -1,0 +1,96 @@
+// (Munster) Das Einziehfahrwerk des NH90, drei Gelenke: vorn ein Bein mit Zwillingsrädern, es klappt nach hinten unter die Mittelkonsole des Cockpits; hinten je
+// eine Schwinge mit einem Rad, sie dreht nach oben in den Radkasten, das Rad bleibt halb zu sehen.  Jede Gruppe im Bezug ihres Gelenks (ausgefahren).
+
+let M = import("nh90_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let fo = import("nh90_form.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let zwei = fo.zwei
+let rohr_durch = wz.rohr_durch
+let LACK = "nh90_schacht"
+let STAHL = fo.STAHL
+let BLANK = fo.BLANK
+let GUMMI = fo.GUMMI
+
+/// wo die Radmitten stehen (im Bezug des Rumpfs)
+let BUGRAD = [0.160, 0.225, 4.450]
+let HAUPTRAD = [1.600, 0.330, -1.630]
+
+fn bugbein(gummi = true) {
+  let r = vec(BUGRAD) - vec(fo.zahl("bugbein").ort)
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // der Querbolzen, der Zylinder, die Kolbenstange, unten die Achse zwischen den Rädern
+  add(geom.merge(um_x([[0, -0.235], [0.030, -0.235], [0.030, 0.235], [0, 0.235]], 12), um_x([[0, -0.110], [0.056, -0.110], [0.056, 0.110], [0, 0.110]], 16)), STAHL, "bolzen")
+  add(geom.lathe([[0, -0.470], [0.050, -0.470], [0.062, -0.455], [0.062, -0.410], [0.053, -0.400], [0.053, -0.060], [0.062, -0.030], [0.062, 0.010], [0, 0.010]], 18, 35), LACK, "zylinder")
+  add(geom.cylinder(0.036, 0.260, 14).move(0, -0.690, 0), BLANK, "kolben")
+  let g = wz.zy([[0.046, -0.640], [-0.046, -0.640], [r.z - 0.050, r.y - 0.010], [r.z, r.y - 0.045], [r.z + 0.050, r.y + 0.010]], -0.050, 0.050).bevel(0.010, 1)
+  add(geom.merge(g, um_x([[0, -0.245], [0.026, -0.245], [0.026, 0.245], [0, 0.245]], 12).move(0, r.y, r.z)), STAHL, "achse")
+  add(geom.merge(rohr_durch(0.013, [[0, -0.420, -0.058], [0, -0.545, -0.140], [0, -0.660, -0.044]], 6), um_x([[0, -0.030], [0.019, -0.030], [0.019, 0.030], [0, 0.030]], 10).move(0, -0.545, -0.140)), STAHL, "schere")
+  // die Strebe des Einziehzylinders, die zwei Landescheinwerfer am Bein, die Leitung
+  add(geom.merge([rohr_durch(0.014, [[s * 0.056, -0.330, 0.010], [s * 0.064, -0.090, -0.070]], 6) for s in [1, -1]] + [um_x([[0, -0.088], [0.019, -0.088], [0.019, 0.088], [0, 0.088]], 10).move(0, -0.090, -0.070)]), STAHL, "strebe")
+  add(geom.merge([wz.um_z([[0, 0.050], [0.030, 0.050], [0.052, 0.090], [0.052, 0.118], [0, 0.118]], 14, 35).move(s * 0.066, -0.350, 0.010) for s in [1, -1]] + [kiste(-0.080, -0.375, 0.030, 0.080, -0.325, 0.064).bevel(0.006, 1)]), STAHL, "scheinwerfer")
+  add(geom.merge([wz.um_z([[0, 0.112], [0.045, 0.112], [0.038, 0.124], [0, 0.127]], 14, 35).move(s * 0.066, -0.350, 0.010) for s in [1, -1]]), "panzer_glas", "scheinwerfer glas")
+  add(rohr_durch(0.006, [[0.048, -0.06, -0.040], [0.066, -0.28, -0.045], [0.046, -0.44, -0.044], [0.056, -0.58, -0.030], [0.046, -0.66, -0.006]], 6), GUMMI, "leitung")
+  for x in lw.rad(M.ROLLE_R_B, 0.140, 0.115, GUMMI, LACK, BLANK, 24) {
+    if !gummi && x.name == "reifen" { continue }
+    t.push(teil(geom.merge(x.m.move(r.x, r.y, r.z), x.m.rotate_y(180).move(-r.x, r.y, r.z)), x.mat, x.name))
+  }
+  return lw.teile(t, "gelenk bugbein")
+}
+/// die Schwinge mit ihrem Rad (links)
+fn schwinge(gummi = true) {
+  let r = vec(HAUPTRAD) - vec(fo.zahl("fahrwerk links").ort)
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // der Drehzapfen, der Arm innen neben dem Rad, die Achse
+  add(geom.merge(um_x([[0, -0.200], [0.052, -0.200], [0.060, -0.190], [0.060, 0.060], [0.052, 0.070], [0, 0.070]], 18, 35), um_x([[0, -0.235], [0.030, -0.235], [0.030, 0.095], [0, 0.095]], 12)), STAHL, "zapfen")
+  let arm = wz.zy([[0.050, 0.030], [0.050, -0.040], [r.z + 0.02, r.y - 0.060], [r.z - 0.050, r.y - 0.040], [r.z - 0.055, r.y + 0.045], [r.z + 0.14, r.y + 0.130], [-0.140, 0.052]], -0.185, -0.130)
+  add(arm, LACK, "arm")
+  add(geom.merge(um_x([[0, -0.200], [0.050, -0.200], [0.050, -0.120], [0.030, -0.110], [0.030, 0.050], [0, 0.050]], 14, 35), um_x([[0.034, -0.122], [0.150, -0.122], [0.158, -0.110], [0.158, -0.068], [0.034, -0.068]], 20, 35)).move(0, r.y, r.z), STAHL, "achse")
+  // das Federbein: vom Arm hinauf in den Kasten
+  let u = vec(-0.158, -0.130, -0.300)
+  let o = vec(-0.158, 0.270, -0.190)
+  let v = (o - u).normalized()
+  let l = (o - u).length()
+  let an = fn(m) { return lw.richten(m, v).move(u) }
+  add(an(geom.lathe([[0, 0.180], [0.044, 0.180], [0.050, 0.194], [0.050, 0.225], [0.042, 0.236], [0.042, l - 0.040], [0.050, l - 0.030], [0.050, l], [0, l]], 16, 35)), LACK, "federbein")
+  add(an(geom.cylinder(0.026, 0.200, 14)), BLANK, "kolben")
+  add(geom.merge(geom.cylinder(0.038, 0.070, 12).rotate_z(90).move(u.x + 0.035, u.y, u.z), geom.cylinder(0.034, 0.090, 12).rotate_z(90).move(o.x + 0.045, o.y, o.z)), STAHL, "federbein augen")
+  add(rohr_durch(0.006, [[-0.120, 0.010, -0.060], [-0.118, -0.080, -0.260], [-0.116, r.y + 0.110, r.z + 0.090]], 6), GUMMI, "leitung")
+  for x in lw.rad(M.ROLLE_R, 0.215, 0.160, GUMMI, LACK, BLANK, 28) { if gummi || x.name != "reifen" { t.push(teil(x.m.move(0, r.y, r.z), x.mat, x.name)) } }
+  return lw.teile(t, "gelenk fahrwerk links")
+}
+fn gelenk(name, gummi = true) {
+  if name == "bugbein" { return bugbein(gummi) }
+  let l = schwinge(gummi)
+  return name.ends_with("links") ? l : [teil(t.m.mirror("x"), t.mat, t.name.replace("links", "rechts")) for t in l]
+}
+
+// ---- die Schächte im Rumpf: vorn ein Kasten bis unter die Mittelkonsole, hinten je einer im Radkasten
+fn schaechte(mat = LACK) {
+  let t = []
+  let o = 1.068
+  let w = [kiste(-0.286, o - 0.010, 3.410, 0.286, o, 4.530), kiste(-0.286, 0.600, 3.410, 0.286, o - 0.010, 3.420), kiste(-0.286, 0.660, 4.520, 0.286, o - 0.010, 4.530)]
+  // (die Seitenwände folgen unten dem Bauch)
+  w.push(zwei(wz.zy([[3.420, 0.598], [3.760, 0.600], [4.520, 0.680], [4.520, o - 0.010], [3.420, o - 0.010]], 0.278, 0.286)))
+  t.push(teil(geom.merge(w), mat, "bugschacht"))
+  t.push(teil(zwei(geom.merge(um_x([[0.030, 0.236], [0.062, 0.236], [0.062, 0.280], [0.030, 0.280]], 14, 35).move(0, 0.960, 4.420), kiste(0.262, 0.780, 3.60, 0.279, 0.800, 4.40), kiste(0.262, 0.940, 3.60, 0.279, 0.960, 4.30))), STAHL, "bugschacht lager"))
+  // hinten: die Wand innen, die Decke, vorn und hinten je eine Wand mit dem Umriss des Kastens
+  let quer = fn(z) {
+    let l = [lw.unter(fo.KASTEN, z, q, 0.011) for q in [1.0, 2.0, 3.0]]
+    let u = [[1.352, l[0].y + 0.004]] + [[p.x, p.y] for p in l]
+    let o = lw.unter(fo.KASTEN, z, 4.0, 0.011)
+    let f = math.min(1.0, (o.y - 1.000) / (o.y - l[2].y))
+    u.push([o.x + (l[2].x - o.x) * f, math.min(1.000, o.y)])
+    u.push([1.352, math.min(1.000, o.y)])
+    return geom.extrude(u, 0.008).move(0, 0, z - 0.004)
+  }
+  let k = [kiste(1.350, 0.500, -2.110, 1.362, 1.004, -1.010), kiste(1.350, 0.994, -2.106, 1.690, 1.002, -1.160), quer(-2.112), quer(-1.012)]
+  t.push(teil(zwei(geom.merge(k)), mat, "radschacht"))
+  t.push(teil(zwei(geom.merge([kiste(1.362, 0.52, z - 0.012, 1.376, 0.996, z + 0.012) for z in [-1.45, -1.78]] + [um_x([[0.030, 1.364], [0.075, 1.364], [0.075, 1.378], [0.030, 1.378]], 14, 35).move(0, 0.620, -1.100)])), STAHL, "radschacht rippen"))
+  return t
+}

@@ -1,0 +1,72 @@
+// (Munster) Die Maße des Kosak-2 (geschütztes Patrouillenfahrzeug auf dem Fahrgestell eines leichten Allrad-Lkw, Drehring mit dem 12,7-mm-MG): was
+// PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.
+// Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte zwischen den Achsen.  Wirklich: 6,44 m lang (mit dem Ersatzrad am Heck 6,80), 2,50 m
+// breit, das Dach 2,65 m hoch (mit dem Ring 2,70).
+let NAME = "Kosak-2"
+let ANTRIEB = "rad"
+
+// ---- zwei angetriebene Achsen, die vordere lenkt; Radstand 3,24 m, Reifen 365/80 R 20
+let ACHSEN_Z = [1.620, -1.620]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.545
+let ROLLE_Y = 0.545
+let AUS = 0.15
+let EIN = 0.09
+let SPUR = 1.000
+let SPUR_JE = [1.000, 1.000]
+let REIFEN = 0.365
+let KETTENBREITE = 0.365
+let LENKEN = [1.0, 0.0]
+// (der Wendekreis ist nicht belegt: so etwa 15 m von Bordstein zu Bordstein, wie Lkw mit diesem Radstand)
+let EINSCHLAG = 34
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Drehring auf dem Dach hinter den Vordersitzen: turm der Ring mit Schild und Lafette, rohr die Wiege mit MG und Kasten, lauf das Rohr
+let DACH = 2.650
+let TURM_X = 0.0
+let TURM_Z = -0.520
+let ZAPFEN = [0.470, 0.690]
+let MUENDUNG = 1.120
+let MUENDUNGEN = [[0.0, 0.0, 1.120]]
+let RUECKLAUF = 0.025
+let TURM_MG = nil
+let BUG_MG = nil
+// hinter der Kimme auf der Höhe der Kornspitze (das Korn 0,118; der Grund der Kimme 7 mm darunter)
+let OPTIK = [0.0, 0.118, -0.430]
+let NEBEL = []
+
+// ---- die Luke sitzt im Ring und dreht sich mit; der Schütze steht auf dem Podest zwischen den Sitzen
+let KUPPEL = [0.0, -0.110]
+let KUPPEL_Y = 0.050
+let LUKE = [0.0, 0.052, -0.395, 0, 102]
+
+let ANTENNEN = [[0.900, 2.650, -2.950], [-0.900, 2.650, -2.950]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt: zwei Türen vorn, zwei Flügel am Heck (am rechten hängt das Ersatzrad), die Haube (sie klappt nach hinten an die
+// Scheibe), die zwei Flügel der Dachluke hinten
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.250, 1.060, 1.262], achse: [0, -1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.250, 1.060, 1.262], achse: [0, 1, 0], art: "dreh", von: 0, bis: 72, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "hecktuer l", an: "wanne", ort: [0.868, 1.120, -3.446], achse: [0, -1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "hecktuer r", an: "wanne", ort: [-0.868, 1.120, -3.446], achse: [0, 1, 0], art: "dreh", von: 0, bis: 73, ruhe: 0, tempo: 50, nutzen: "tuer"},
+  {name: "motorhaube", an: "wanne", ort: [0.0, 1.752, 1.752], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 56, ruhe: 0, tempo: 40, nutzen: "haube"},
+  {name: "dachluke l", an: "wanne", ort: [0.372, 2.674, -2.000], achse: [0, 0, -1], art: "dreh", von: 0, bis: 95, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "dachluke r", an: "wanne", ort: [-0.372, 2.674, -2.000], achse: [0, 0, 1], art: "dreh", von: 0, bis: 95, ruhe: 0, tempo: 80, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- die Hüften: links der Fahrer, rechts der Kommandant, hinten je drei auf den Bänken über den Rädern (sie sehen zur Mitte); der Boden 0,47 m darunter
+let INSASSEN = [[0.600, 1.570, 0.420, 0], [-0.600, 1.570, 0.420, 0], [0.860, 1.570, -1.360, -90], [-0.860, 1.570, -1.360, 90], [0.860, 1.570, -2.000, -90], [-0.860, 1.570, -2.000, 90], [0.860, 1.570, -2.640, -90], [-0.860, 1.570, -2.640, 90]]
+
+// das eigene Auge des Fahrers, 0,78 m über seiner Hüfte: über das Lenkrad durch die linke Frontscheibe
+let SEHSCHLITZ = [0.600, 2.350, 0.570]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.640, -0.460]
+let WANNE_HALB = [1.245, 1.010, 3.400]
+let TURM_MITTE = [0.0, 0.380, 0.170]
+let TURM_HALB = [0.540, 0.370, 0.690]

@@ -1,0 +1,25 @@
+// (Munster) Die Kornet-EM auf ihrem niedrigen Dreibein: PANZER.md, FAHRZEUG.md („Anhänger“) und fahrzeug_bau.jfs sagen, welche Parameter es gibt
+// (teile, zustand, turm, rohr, gelenk_NAME).  Mit gelenk_bein_links=0, gelenk_bein_rechts=0, gelenk_bein_hinten=0 stehen die Füße auf dem Boden.
+let pm = import("panzer_material.jfs")
+let rt = import("rohr_teile.jfs")
+let bm = import("bodenwaffe_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("kornet_em_masse.jfs")
+let te = import("kornet_em_teile.jfs")
+let wr = import("kornet_em_wrack.jfs")
+
+pm.all()
+rt.material()
+bm.all()
+
+let T = {wanne: te.wanne, turm: te.turm, rohr: te.rohr, rakete: te.rakete, gelenk: te.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Kornet-EM", {antrieb: "rad"})
+bau.kameras(M, 1.5)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("profil", [5.0, 0.7, 0.0], [0.0, 0.36, 0.0], 17)
+kam("links_hinten", [1.35, 0.95, -1.35], [0.05, 0.42, -0.02], 40)
+kam("rechts_vorn", [-1.20, 0.85, 1.35], [0.0, 0.40, 0.0], 42)
+kam("schuetze", [0.55, 0.95, -1.05], [0.10, 0.48, -0.10], 44)
+kam("nah", [0.95, 0.72, 0.62], [0.14, 0.50, -0.10], 40)
+kam("fuss", [0.75, 0.35, 0.95], [0.0, 0.15, 0.25], 40)
+model.budget(90000)

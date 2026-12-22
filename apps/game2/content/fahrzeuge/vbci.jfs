@@ -1,0 +1,48 @@
+// (Munster) Der VBCI als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// gelenk_NAME, auf, lenkung).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let vm = import("vbci_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("vbci_masse.jfs")
+let f = import("vbci_fahrwerk.jfs")
+let wa = import("vbci_wanne.jfs")
+let ra = import("vbci_raum.jfs")
+let tu = import("vbci_turm.jfs")
+let ge = import("vbci_gelenke.jfs")
+let wr = import("vbci_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+vm.all()
+
+let T = {wanne: fn() { return wa.aussen() + ra.teile() }, antenne: wa.antenne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: ge.luke, gelenk: ge.gelenk,
+  laufrad: f.laufrad, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "VBCI", {antrieb: "rad"})
+bau.kameras(M, 7.6)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("auge", [4.6, 1.7, 6.0], [0.0, 1.50, 0.6], 58)
+kam("rechts", [-5.8, 2.9, 6.6], [-0.2, 1.4, 0.2], 44)
+kam("rechts_hinten", [-6.4, 3.4, -6.2], [-0.2, 1.4, -0.8], 44)
+kam("rampe", [2.0, 2.3, -7.6], [0.0, 1.30, -3.2], 36)
+kam("raum", [0.10, 1.75, -4.6], [0.0, 1.35, -1.6], 56)
+kam("turm_vorn", [1.6, 3.7, 3.0], [-0.25, 2.65, 0.3], 40)
+kam("turm_heck", [-2.4, 4.2, -2.9], [-0.30, 2.60, -0.2], 40)
+kam("dach", [2.6, 5.6, 1.2], [0.1, 2.2, -1.0], 50)
+kam("fahrer", [2.6, 3.7, 3.6], [0.75, 2.2, 1.4], 34)
+kam("bug", [2.2, 2.2, 6.2], [0.1, 1.35, 3.6], 36)
+kam("flanke", [5.4, 1.5, 0.2], [0.0, 1.35, -0.4], 48)
+kam("unten", [2.9, 0.30, 5.4], [0.0, 0.85, 1.4], 50)
+if int(params.get("daneben", 0)) == 1 { kam("daneben", [7.0, 2.9, -3.0], [4.1, 0.75, -0.3], 46) }
+// die Augen des Spiels, zum Prüfen: die Optik des Richtschützen (mit turm und rohr), der Fahrer, der Mann in der Luke des Turms
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let im_turm = fn(q) { return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z] }
+let punkt = fn(p) { return im_turm([p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]) }
+kam("auge_optik", punkt(M.OPTIK), punkt([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 30)
+kam("auge_optik_weit", punkt(M.OPTIK), punkt([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 60)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.0, M.SEHSCHLITZ[2] + 12.0], 60)
+kam("auge_luke", im_turm([M.KUPPEL[0], M.KUPPEL_Y + 0.45, M.KUPPEL[1]]), im_turm([M.KUPPEL[0], -0.4, 12.0]), 65)
+model.budget(700000)

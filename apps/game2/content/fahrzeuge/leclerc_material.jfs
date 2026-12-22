@@ -1,0 +1,24 @@
+// (Munster) Die Materialien der Fahrzeuge auf dem Fahrgestell des Leclerc (leclerc_*.jfs, leclerc_dng*.jfs): der französische Dreifarb-Tarn aus
+// Grün, Braun und Schwarz in großen Flecken, seine Farben allein (Räder, Kleinteile, das Rohr), die Kette, was nach einem Brand bleibt.  Ruß, Asche
+// und Kachelbruch sind die des Challenger (dieselben Texturen, einmal im Speicher); das Übrige: panzer_material.jfs.
+let cm = import("challenger_material.jfs")
+
+let _defs = [
+  ["leclerc_tarn", {texture: "camo_nato", color: "#4b5338", color2: "#5e4633", tile: 5.4, wear: 0.42, seed: 471}],
+  ["leclerc_gruen_lack", {texture: "armor_paint", color: "#4b5338", tile: 2.0, wear: 0.40, seed: 472}],
+  ["leclerc_braun_lack", {texture: "armor_paint", color: "#5e4633", tile: 2.0, wear: 0.35, seed: 473}],
+  ["leclerc_schwarz_lack", {texture: "armor_paint", color: "#1a1a18", tile: 2.0, wear: 0.30, seed: 474}],
+  ["leclerc_innen_lack", {texture: "armor_paint", color: "#8f9386", tile: 2.0, wear: 0.35, seed: 475}],                        // innen: hell gestrichen
+  ["leclerc_kette", {texture: "cast_iron", color: "#443e38", tile: 0.4, wear: 0.65, seed: 476}],
+  ["leclerc_waffe_lack", {texture: "armor_paint", color: "#2a2b29", tile: 0.8, wear: 0.20, seed: 477}],                        // Maschinengewehre
+  ["leclerc_plane", {texture: "linen", color: "#66684a", tile: 0.4, wear: 0.5, count: 48, seed: 478}],                         // Planen, Rollen
+  ["leclerc_netz", {texture: "linen", color: "#574a35", tile: 0.3, wear: 0.7, count: 30, seed: 479}],                          // Tarnnetz und Säcke
+  // ---- angebrannt und ausgebrannt
+  ["leclerc_angebrannt_tarn", {texture: "burnt", color: "#4b5338", color2: "#5e4633", tile: 3.4, wear: 0.42, seed: 480}],
+  ["leclerc_ausgebrannt_tarn", {texture: "burnt", color: "#3e4432", color2: "#4e3d2e", tile: 2.8, wear: 0.74, seed: 481}],     // fast ganz verbrannt
+]
+
+fn all() {
+  cm.all()          // (nur, was ein Netz wirklich benutzt, kommt in das Modell)
+  for d in _defs { model.material(d[0], d[1]) }
+}

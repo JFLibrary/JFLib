@@ -1,0 +1,24 @@
+// (Munster) Der Kampfpanzer Challenger 2 als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile,
+// zustand, daneben, turm, rohr, gelenk_NAME, auf).  Wanne, Laufwerk, Farben und Wrack der Wanne sind das Fahrgestell challenger_*.jfs.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let cm = import("challenger_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("challenger_2_masse.jfs")
+let f = import("challenger_fahrwerk.jfs")
+let wa = import("challenger_wanne.jfs")
+let tu = import("challenger_2_turm.jfs")
+let wr = import("challenger_2_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+cm.all()
+f.pruefe(M)
+
+let T = {wanne: fn() { return wa.teile({ring: [M.TURM_Z, 1.040]}) }, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke, antenne: tu.antenne, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad,
+  stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge, gelenk: tu.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Challenger 2", {antrieb: "kette"})
+bau.kameras(M, 8.3)
+model.budget(700000)

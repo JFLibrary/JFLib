@@ -1,0 +1,100 @@
+// (Munster) Die Form des VBCI: die Umrisse der Wanne und was Wanne, Raum, Turm, Gelenke und Wracks teilen.  Das kleine Werkzeug (Tafeln, Winkelspiegel,
+// Kameras, Gitter, Schäkel) ist das des Puma (puma_form.jfs), Gepäck kommt vom Warrior (fv510_warrior_form.jfs), Reifen und Kanister vom Jeep.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("vbci_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let P = import("puma_form.jfs")
+let V = import("fv510_warrior_form.jfs")
+let W = import("jeep_werkzeug.jfs")
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+
+let zwischen = P.zwischen
+let tafel = P.tafel
+let auf_flaeche = P.auf_flaeche
+let punkt = P.punkt
+let winkelspiegel = P.winkelspiegel
+let schaekel = P.schaekel
+let hebeoese = P.hebeoese
+let gitter = P.gitter
+let bolzen_z = V.bolzen_z
+
+let TARN = "vbci_tarn"
+let GRUEN = "vbci_gruen_lack"
+let BRAUN = "vbci_braun_lack"
+let SCHWARZ = "vbci_schwarz_lack"
+let INNEN = "vbci_innen_lack"
+let BODEN = "vbci_boden"
+let SITZ = "vbci_sitz"
+let PLANE = "vbci_plane"
+let LAPPEN = "vbci_gummi"
+let ORANGE = "vbci_orange"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let WEISS = "panzer_weiss"
+let OPTIK = "panzer_optik"
+
+// ---- die Wanne: halbe Breite des Stahls bis zum Knick der Seitenwand, am Dach; der Kiel zwischen den Rädern; die Höhen
+let B = 1.420
+let BD = 1.270
+let YK = 1.520
+let YD = M.DACH
+let RU = 0.700
+let UNTEN = 0.470
+let YB = 0.800         // dort sitzt der breite Oberbau auf dem Kiel, darüber liegt der Boden des Raums
+let HZ = -3.420        // die Heckwand; die Kästen neben der Rampe reichen bis HK
+let HK = -3.650
+let BUG_Z = 3.930
+let KANTE = [3.930, 1.360]
+let KNICK = [1.950, 2.260]
+let NEIGUNG = math.atan2(KNICK[1] - KANTE[1], KANTE[0] - KNICK[0]) * 180 / math.pi
+// vorn laufen die Ecken ab ZE schräg nach innen bis auf BN
+let ZE = 3.300
+let BN = 1.150
+let ECKE = math.atan2(B - BN, BUG_Z - ZE) * 180 / math.pi
+// die Radkästen: halbe Länge, Scheitel; so weit nach innen reichen sie bei den gelenkten und den anderen Achsen
+let RK = 0.720
+let YR = 1.460
+let RI = [0.740, 0.740, 0.850, 0.850]
+// die aufgeschraubten Platten der Flanke: ihre Dicke
+let D = 0.060
+// der Raum hinten: halbe Breite im Trog und oben, Boden, Decke, von z bis z; die Öffnung im Heck: halbe Breite, Schwelle, Sturz
+let RAUM = [0.785, 1.350, 0.815, 2.205, -3.500, -0.950]
+let TOR = [0.680, 0.820, 2.060]
+// der Platz von Fahrer und Kommandant links vorn: x von bis (unten zwischen den Radkästen), oben bis, Boden, z von bis
+let VORN = [0.440, 0.720, 1.180, 0.900, 0.640, 2.330]
+// die Luken: die des Fahrers (Mitte x, z, Breite, Länge), die des Kommandanten (x, z, Halbmesser), die hinten im Dach (x0, z0, x1, z1 links)
+let FAHRER = [0.820, 1.585, 0.540, 0.440]
+let KOMMANDANT = [0.880, 0.920, 0.255]
+let HINTEN = [0.090, -2.960, 0.690, -2.000]
+
+/// die Höhe von Dach und Bug bei z
+fn dach(z) { return z <= KNICK[0] ? YD : YD - (z - KNICK[0]) * (YD - KANTE[1]) / (KANTE[0] - KNICK[0]) }
+/// auf den Bug: m steht auf y = 0, vorn +z
+fn auf_bug(m, x, z) { return m.rotate_x(NEIGUNG).move(x, dach(z), z) }
+/// die halbe Breite des Bugs bei z
+fn halb(z) { return z <= ZE ? B : B - (z - ZE) * (B - BN) / (BUG_Z - ZE) }
+/// an die schräge Ecke des Bugs, links: m steht in der xy-Ebene, die Rückseite auf z = 0
+fn an_ecke(m, y, z) { return m.rotate_y(90 - ECKE).move(halb(z), y, z) }
+
+/// die Seitenwand: unten senkrecht, über YK nach innen geneigt
+let FW = math.atan2(B - BD, YD - YK) * 180 / math.pi
+fn wand_x(y) { return y <= YK ? B : B - (y - YK) * (B - BD) / (YD - YK) }
+/// an die geneigte Wand links: m steht in der xy-Ebene, die Rückseite auf z = 0 (sein x läuft nach hinten), seine Mitte kommt auf die Höhe y bei z
+fn an_wand(m, y, z, ab = 0.0) { return m.rotate_x(-FW).rotate_y(90).move(wand_x(y) + ab / math.cos_deg(FW), y, z) }
+/// an eine senkrechte Fläche links bei x; an die Heckwand (x wie im Wagen)
+fn an_seite(m, y, z, x = 1.420) { return m.rotate_y(90).move(x, y, z) }
+fn am_heck(m, x, y, z = -3.420) { return m.rotate_y(180).move(x, y, z) }
+
+/// der Radkasten der Achse bei z als Umriss [z, y], um e weiter
+fn radkasten(z, e = 0.0) { return [[z - RK - e, 0.30], [z + RK + e, 0.30], [z + RK + e, 0.900], [z + 0.640 + e, 1.200], [z + 0.400 + e * 0.6, YR + e], [z - 0.400 - e * 0.6, YR + e], [z - 0.640 - e, 1.200], [z - RK - e, 0.900]] }
+
+/// eine Platte an der linken Flanke: ihr Umriss [[z, y], ...] (auch einspringend), von x bis x + d, die Kante außen gefast
+fn flanke(pts, x, d, fase = 0.008) { return geom.region([[[-p[0], p[1]] for p in pts]], d, {bevel: fase}).rotate_y(90).move(x, 0, 0) }
+/// ein großer Bolzen der Schutzplatten mit seiner Scheibe, nach +z auf z = 0
+fn grosser_bolzen(r = 0.030) { return wz.um_z([[0, -0.004], [r, -0.004], [r, 0.006], [r * 0.68, 0.008], [r * 0.60, 0.024], [0, 0.025]], 8, 30) }
+
+/// der Umriss der Fahrerluke um den Ursprung, um e weiter
+fn lukenumriss(e = 0.0) { return wz.runde(-FAHRER[2] / 2 - e, -FAHRER[3] / 2 - e, FAHRER[2] / 2 + e, FAHRER[3] / 2 + e, 0.12 + e * 0.5, 5) }

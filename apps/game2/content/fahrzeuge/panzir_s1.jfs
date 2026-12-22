@@ -1,0 +1,66 @@
+// (Munster) Der Panzir-S1 auf dem vierachsigen KamAZ als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm,
+// rohr, gelenk_..., auf, lenkung).  Das Fahrerhaus, das Rad und seine Achse kommen aus kamaz_fahrerhaus.jfs, alles andere aus panzir_s1_*.jfs.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("panzir_s1_masse.jfs")
+let K = import("kamaz_fahrerhaus.jfs")
+let sm = import("panzir_s1_material.jfs")
+let fg = import("panzir_s1_fahrgestell.jfs")
+let au = import("panzir_s1_aufbau.jfs")
+let tu = import("panzir_s1_turm.jfs")
+let wa = import("panzir_s1_waffe.jfs")
+let ge = import("panzir_s1_gelenke.jfs")
+let wr = import("panzir_s1_wrack.jfs")
+
+mat.all()
+pm.all()
+K.all()
+sm.all()
+
+fn wanne() { return fg.vorn(K.teile() + K.motor()) + fg.teile() + au.teile() }
+fn luke() { return K.deckel() }
+
+// der Deckel der Dachluke liegt auf ihrem Ring im Dach des Fahrerhauses
+model.allow("luke *", "wanne *", 0.03)
+
+let T = {wanne: wanne, turm: tu.turm, rohr: wa.rohr, lauf: wa.lauf, rakete: wa.rakete, luke: luke, antenne: fg.antenne, laufrad: K.laufrad, schwinge: K.schwinge, gelenk: ge.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Panzir-S1", {antrieb: "rad", luke_an: "wanne"})
+bau.kameras(M, 9.6)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("flanke", [13.5, 2.0, 0.1], [0.0, 2.1, 0.1], 42)
+kam("flanke_r", [-13.5, 2.0, 0.1], [0.0, 2.1, 0.1], 42)
+kam("spieler", [4.9, 1.7, 7.2], [0.2, 2.0, 2.0], 60)
+kam("front", [0.0, 1.9, 11.5], [0.0, 1.9, 4.0], 32)
+kam("kabine", [3.8, 2.5, 8.4], [0.2, 1.80, 4.0], 42)
+kam("kabine_r", [-4.6, 2.8, 5.6], [-0.4, 1.9, 3.6], 46)
+kam("innen", [0.10, 2.70, 2.90], [0.15, 1.95, 4.7], 78)
+kam("innen_l", [2.3, 2.6, 3.4], [0.2, 2.0, 4.1], 60)
+kam("zwischen", [4.2, 3.0, 2.6], [0.0, 1.9, 2.3], 44)
+kam("zwischen_r", [-4.2, 3.0, 2.6], [0.0, 1.9, 2.3], 44)
+kam("seite_l", [4.4, 1.6, -0.2], [0.6, 1.3, -0.2], 46)
+kam("seite_r", [-4.4, 1.6, -0.2], [-0.6, 1.3, -0.2], 46)
+kam("bedienung", [2.6, 1.9, -0.1], [0.4, 1.6, 0.45], 46)
+kam("heck", [-2.8, 2.6, -8.6], [0.0, 1.7, -4.4], 42)
+kam("turm_l", [4.2, 4.2, 1.6], [0.0, 3.1, -0.8], 46)
+kam("turm_r", [-4.2, 4.2, 1.6], [0.0, 3.1, -0.8], 46)
+kam("turm_vorn", [1.4, 3.9, 3.9], [0.0, 3.1, -0.6], 40)
+kam("turm_heck", [-2.6, 4.6, -5.4], [0.0, 3.1, -1.6], 40)
+kam("turm_oben", [0.6, 9.0, -1.4], [0.0, 3.0, -0.9], 40)
+kam("muendungen", [2.0, 3.5, 3.2], [0.7, 3.05, 1.2], 40)
+kam("dach", [2.6, 5.0, 6.4], [0.0, 2.9, 3.6], 40)
+kam("unten", [4.4, 0.25, 6.8], [0.0, 1.0, 0.4], 52)
+kam("rad", [3.4, 0.9, 4.6], [1.0, 0.65, 3.57], 42)
+kam("daneben", [7.4, 2.4, 1.6], [4.2, 0.8, -0.6], 40)
+// die Augen des Spiels, zum Prüfen: die Zieloptik (mit turm und rohr), der Fahrer, der Beifahrer in seiner Luke
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let auge = fn(p) {
+  let q = [p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]
+  return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z]
+}
+kam("auge_optik", auge(M.OPTIK), auge([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 30)
+kam("auge_optik_weit", auge(M.OPTIK), auge([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 60)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.5, M.SEHSCHLITZ[2] + 12.0], 60)
+kam("auge_luke", [M.KUPPEL[0], M.DACH + M.KUPPEL_Y + 0.45, M.TURM_Z + M.KUPPEL[1]], [M.KUPPEL[0], M.DACH + 0.3, 14.0], 60)
+model.budget(700000)

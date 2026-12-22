@@ -1,0 +1,536 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (military wave 2) the player's weapons on foot, headless: on the range's firing line before the round target at 200 m (`cmd 24 1`); each weapon
+# (`cmd 25 K`: the main weapon K of handwaffen.rs DATEIEN) drawn with 1, from the hip, aimed with the right button, fired with the left; the
+# bar counts; R reloads (the G95's magazine, the MG5's cover and belt); B the next way to fire, "sicher" fires nothing; 3 the empty hands;
+# F3 over the shoulder, F1 back; a hit on the target counts on the range's plate.  Pictures build/waffen_*.png (eight shots before each one
+# judged: the anti-aliasing over time)
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 24 1
+wait 300
+expect text:"3  Hände" exists
+expect text:"1  G95  ·  Einzelfeuer" exists
+expect text:"30 / 180" exists
+key 1
+wait 1200
+expect text:"rechte Maustaste: zielen  ·  R: nachladen  ·  B: Feuerart" exists
+shot build/waffen_g95_huefte.png
+wait 16
+shot build/waffen_g95_huefte.png
+wait 16
+shot build/waffen_g95_huefte.png
+wait 16
+shot build/waffen_g95_huefte.png
+wait 16
+shot build/waffen_g95_huefte.png
+wait 16
+shot build/waffen_g95_huefte.png
+wait 16
+shot build/waffen_g95_huefte.png
+wait 16
+shot build/waffen_g95_huefte.png
+down 640,360 r
+wait 600
+shot build/waffen_g95_ziel.png
+wait 16
+shot build/waffen_g95_ziel.png
+wait 16
+shot build/waffen_g95_ziel.png
+wait 16
+shot build/waffen_g95_ziel.png
+wait 16
+shot build/waffen_g95_ziel.png
+wait 16
+shot build/waffen_g95_ziel.png
+wait 16
+shot build/waffen_g95_ziel.png
+wait 16
+shot build/waffen_g95_ziel.png
+# a shot at the target: it folds, the plate counts
+down 640,360
+wait 60
+up 640,360
+wait 40
+shot build/waffen_g95_schuss.png
+wait 16
+shot build/waffen_g95_schuss.png
+wait 16
+shot build/waffen_g95_schuss.png
+wait 600
+expect text:"29 / 180" exists
+expect text:"1 Treffer  ·  2 Punkte" exists
+shot build/waffen_g95_treffer.png
+wait 16
+shot build/waffen_g95_treffer.png
+wait 16
+shot build/waffen_g95_treffer.png
+wait 16
+shot build/waffen_g95_treffer.png
+wait 16
+shot build/waffen_g95_treffer.png
+wait 16
+shot build/waffen_g95_treffer.png
+wait 16
+shot build/waffen_g95_treffer.png
+wait 16
+shot build/waffen_g95_treffer.png
+up 640,360 r
+# R reloads: the magazine out and in
+key r
+wait 600
+expect text:"G95  ·  lädt nach …" exists
+shot build/waffen_g95_laden.png
+wait 16
+shot build/waffen_g95_laden.png
+wait 16
+shot build/waffen_g95_laden.png
+wait 16
+shot build/waffen_g95_laden.png
+wait 16
+shot build/waffen_g95_laden.png
+wait 16
+shot build/waffen_g95_laden.png
+wait 16
+shot build/waffen_g95_laden.png
+wait 16
+shot build/waffen_g95_laden.png
+wait 2300
+expect text:"31 / 178" exists
+# B: automatic, a burst; once more: safe, nothing fires
+key b
+wait 100
+expect text:"G95  ·  Dauerfeuer" exists
+down 640,360
+wait 400
+shot build/waffen_g95_dauer.png
+wait 16
+shot build/waffen_g95_dauer.png
+up 640,360
+wait 300
+key b
+wait 100
+expect text:"G95  ·  gesichert" exists
+down 640,360
+wait 300
+up 640,360
+expect text:"G95  ·  gesichert" exists
+# F3: over the shoulder, the weapon at the figure's hand; F1 back
+key f3
+wait 1600
+expect text:"Kamera: hinter der Figur" exists
+shot build/waffen_schulter.png
+wait 16
+shot build/waffen_schulter.png
+wait 16
+shot build/waffen_schulter.png
+wait 16
+shot build/waffen_schulter.png
+wait 16
+shot build/waffen_schulter.png
+wait 16
+shot build/waffen_schulter.png
+wait 16
+shot build/waffen_schulter.png
+wait 16
+shot build/waffen_schulter.png
+key f1
+wait 300
+expect text:"Kamera: nah" exists
+# g36
+key 3
+wait 900
+cmd 25 1
+wait 50
+key 1
+wait 1500
+shot build/waffen_g36_huefte.png
+wait 16
+shot build/waffen_g36_huefte.png
+wait 16
+shot build/waffen_g36_huefte.png
+wait 16
+shot build/waffen_g36_huefte.png
+wait 16
+shot build/waffen_g36_huefte.png
+wait 16
+shot build/waffen_g36_huefte.png
+wait 16
+shot build/waffen_g36_huefte.png
+wait 16
+shot build/waffen_g36_huefte.png
+down 640,360 r
+wait 700
+shot build/waffen_g36_ziel.png
+wait 16
+shot build/waffen_g36_ziel.png
+wait 16
+shot build/waffen_g36_ziel.png
+wait 16
+shot build/waffen_g36_ziel.png
+wait 16
+shot build/waffen_g36_ziel.png
+wait 16
+shot build/waffen_g36_ziel.png
+wait 16
+shot build/waffen_g36_ziel.png
+wait 16
+shot build/waffen_g36_ziel.png
+down 640,360
+wait 30
+shot build/waffen_g36_feuer.png
+wait 16
+shot build/waffen_g36_feuer.png
+up 640,360
+wait 200
+up 640,360 r
+wait 400
+# m4a1
+key 3
+wait 900
+cmd 25 2
+wait 50
+key 1
+wait 1500
+shot build/waffen_m4a1_huefte.png
+wait 16
+shot build/waffen_m4a1_huefte.png
+wait 16
+shot build/waffen_m4a1_huefte.png
+wait 16
+shot build/waffen_m4a1_huefte.png
+wait 16
+shot build/waffen_m4a1_huefte.png
+wait 16
+shot build/waffen_m4a1_huefte.png
+wait 16
+shot build/waffen_m4a1_huefte.png
+wait 16
+shot build/waffen_m4a1_huefte.png
+down 640,360 r
+wait 700
+shot build/waffen_m4a1_ziel.png
+wait 16
+shot build/waffen_m4a1_ziel.png
+wait 16
+shot build/waffen_m4a1_ziel.png
+wait 16
+shot build/waffen_m4a1_ziel.png
+wait 16
+shot build/waffen_m4a1_ziel.png
+wait 16
+shot build/waffen_m4a1_ziel.png
+wait 16
+shot build/waffen_m4a1_ziel.png
+wait 16
+shot build/waffen_m4a1_ziel.png
+down 640,360
+wait 30
+shot build/waffen_m4a1_feuer.png
+wait 16
+shot build/waffen_m4a1_feuer.png
+up 640,360
+wait 200
+up 640,360 r
+wait 400
+# mp7a2
+key 3
+wait 900
+cmd 25 3
+wait 50
+key 1
+wait 1500
+shot build/waffen_mp7a2_huefte.png
+wait 16
+shot build/waffen_mp7a2_huefte.png
+wait 16
+shot build/waffen_mp7a2_huefte.png
+wait 16
+shot build/waffen_mp7a2_huefte.png
+wait 16
+shot build/waffen_mp7a2_huefte.png
+wait 16
+shot build/waffen_mp7a2_huefte.png
+wait 16
+shot build/waffen_mp7a2_huefte.png
+wait 16
+shot build/waffen_mp7a2_huefte.png
+down 640,360 r
+wait 700
+shot build/waffen_mp7a2_ziel.png
+wait 16
+shot build/waffen_mp7a2_ziel.png
+wait 16
+shot build/waffen_mp7a2_ziel.png
+wait 16
+shot build/waffen_mp7a2_ziel.png
+wait 16
+shot build/waffen_mp7a2_ziel.png
+wait 16
+shot build/waffen_mp7a2_ziel.png
+wait 16
+shot build/waffen_mp7a2_ziel.png
+wait 16
+shot build/waffen_mp7a2_ziel.png
+down 640,360
+wait 30
+shot build/waffen_mp7a2_feuer.png
+wait 16
+shot build/waffen_mp7a2_feuer.png
+up 640,360
+wait 200
+up 640,360 r
+wait 400
+# mg5
+key 3
+wait 900
+cmd 25 4
+wait 50
+key 1
+wait 1500
+shot build/waffen_mg5_huefte.png
+wait 16
+shot build/waffen_mg5_huefte.png
+wait 16
+shot build/waffen_mg5_huefte.png
+wait 16
+shot build/waffen_mg5_huefte.png
+wait 16
+shot build/waffen_mg5_huefte.png
+wait 16
+shot build/waffen_mg5_huefte.png
+wait 16
+shot build/waffen_mg5_huefte.png
+wait 16
+shot build/waffen_mg5_huefte.png
+down 640,360 r
+wait 700
+shot build/waffen_mg5_ziel.png
+wait 16
+shot build/waffen_mg5_ziel.png
+wait 16
+shot build/waffen_mg5_ziel.png
+wait 16
+shot build/waffen_mg5_ziel.png
+wait 16
+shot build/waffen_mg5_ziel.png
+wait 16
+shot build/waffen_mg5_ziel.png
+wait 16
+shot build/waffen_mg5_ziel.png
+wait 16
+shot build/waffen_mg5_ziel.png
+down 640,360
+wait 30
+shot build/waffen_mg5_feuer.png
+wait 16
+shot build/waffen_mg5_feuer.png
+up 640,360
+wait 200
+up 640,360 r
+wait 400
+# the MG5 from the hip: a burst with its tracers, then its belt: the cover up, the belt out and in, the cover down
+down 640,360
+wait 700
+shot build/waffen_mg5_garbe.png
+wait 16
+shot build/waffen_mg5_garbe.png
+wait 16
+shot build/waffen_mg5_garbe.png
+up 640,360
+key r
+wait 2200
+shot build/waffen_mg5_gurt.png
+wait 16
+shot build/waffen_mg5_gurt.png
+wait 16
+shot build/waffen_mg5_gurt.png
+wait 16
+shot build/waffen_mg5_gurt.png
+wait 16
+shot build/waffen_mg5_gurt.png
+wait 16
+shot build/waffen_mg5_gurt.png
+wait 16
+shot build/waffen_mg5_gurt.png
+wait 16
+shot build/waffen_mg5_gurt.png
+wait 5000
+# g28
+key 3
+wait 900
+cmd 25 5
+wait 50
+key 1
+wait 1500
+shot build/waffen_g28_huefte.png
+wait 16
+shot build/waffen_g28_huefte.png
+wait 16
+shot build/waffen_g28_huefte.png
+wait 16
+shot build/waffen_g28_huefte.png
+wait 16
+shot build/waffen_g28_huefte.png
+wait 16
+shot build/waffen_g28_huefte.png
+wait 16
+shot build/waffen_g28_huefte.png
+wait 16
+shot build/waffen_g28_huefte.png
+down 640,360 r
+wait 700
+shot build/waffen_g28_ziel.png
+wait 16
+shot build/waffen_g28_ziel.png
+wait 16
+shot build/waffen_g28_ziel.png
+wait 16
+shot build/waffen_g28_ziel.png
+wait 16
+shot build/waffen_g28_ziel.png
+wait 16
+shot build/waffen_g28_ziel.png
+wait 16
+shot build/waffen_g28_ziel.png
+wait 16
+shot build/waffen_g28_ziel.png
+down 640,360
+wait 30
+shot build/waffen_g28_feuer.png
+wait 16
+shot build/waffen_g28_feuer.png
+up 640,360
+wait 200
+up 640,360 r
+wait 400
+# hk69a1
+key 3
+wait 900
+cmd 25 6
+wait 50
+key 1
+wait 1500
+shot build/waffen_hk69a1_huefte.png
+wait 16
+shot build/waffen_hk69a1_huefte.png
+wait 16
+shot build/waffen_hk69a1_huefte.png
+wait 16
+shot build/waffen_hk69a1_huefte.png
+wait 16
+shot build/waffen_hk69a1_huefte.png
+wait 16
+shot build/waffen_hk69a1_huefte.png
+wait 16
+shot build/waffen_hk69a1_huefte.png
+wait 16
+shot build/waffen_hk69a1_huefte.png
+down 640,360 r
+wait 700
+shot build/waffen_hk69a1_ziel.png
+wait 16
+shot build/waffen_hk69a1_ziel.png
+wait 16
+shot build/waffen_hk69a1_ziel.png
+wait 16
+shot build/waffen_hk69a1_ziel.png
+wait 16
+shot build/waffen_hk69a1_ziel.png
+wait 16
+shot build/waffen_hk69a1_ziel.png
+wait 16
+shot build/waffen_hk69a1_ziel.png
+wait 16
+shot build/waffen_hk69a1_ziel.png
+up 640,360 r
+wait 400
+# panzerfaust_3
+key 3
+wait 900
+cmd 25 7
+wait 50
+key 1
+wait 1500
+shot build/waffen_panzerfaust_3_huefte.png
+wait 16
+shot build/waffen_panzerfaust_3_huefte.png
+wait 16
+shot build/waffen_panzerfaust_3_huefte.png
+wait 16
+shot build/waffen_panzerfaust_3_huefte.png
+wait 16
+shot build/waffen_panzerfaust_3_huefte.png
+wait 16
+shot build/waffen_panzerfaust_3_huefte.png
+wait 16
+shot build/waffen_panzerfaust_3_huefte.png
+wait 16
+shot build/waffen_panzerfaust_3_huefte.png
+down 640,360 r
+wait 700
+shot build/waffen_panzerfaust_3_ziel.png
+wait 16
+shot build/waffen_panzerfaust_3_ziel.png
+wait 16
+shot build/waffen_panzerfaust_3_ziel.png
+wait 16
+shot build/waffen_panzerfaust_3_ziel.png
+wait 16
+shot build/waffen_panzerfaust_3_ziel.png
+wait 16
+shot build/waffen_panzerfaust_3_ziel.png
+wait 16
+shot build/waffen_panzerfaust_3_ziel.png
+wait 16
+shot build/waffen_panzerfaust_3_ziel.png
+up 640,360 r
+wait 400
+# fim_92_stinger
+key 3
+wait 900
+cmd 25 8
+wait 50
+key 1
+wait 1500
+shot build/waffen_fim_92_stinger_huefte.png
+wait 16
+shot build/waffen_fim_92_stinger_huefte.png
+wait 16
+shot build/waffen_fim_92_stinger_huefte.png
+wait 16
+shot build/waffen_fim_92_stinger_huefte.png
+wait 16
+shot build/waffen_fim_92_stinger_huefte.png
+wait 16
+shot build/waffen_fim_92_stinger_huefte.png
+wait 16
+shot build/waffen_fim_92_stinger_huefte.png
+wait 16
+shot build/waffen_fim_92_stinger_huefte.png
+down 640,360 r
+wait 700
+shot build/waffen_fim_92_stinger_ziel.png
+wait 16
+shot build/waffen_fim_92_stinger_ziel.png
+wait 16
+shot build/waffen_fim_92_stinger_ziel.png
+wait 16
+shot build/waffen_fim_92_stinger_ziel.png
+wait 16
+shot build/waffen_fim_92_stinger_ziel.png
+wait 16
+shot build/waffen_fim_92_stinger_ziel.png
+wait 16
+shot build/waffen_fim_92_stinger_ziel.png
+wait 16
+shot build/waffen_fim_92_stinger_ziel.png
+up 640,360 r
+wait 400
+# 3: the empty hands, the camera over the shoulder again
+key 3
+wait 1500
+expect text:"Kamera: nah" missing
+expect_nowarn

@@ -1,0 +1,288 @@
+// (Munster) Handgerät und Anbauteile: art=klappspaten (der erste, G25), rotpunkt, rotpunkt_kasten (G26), zielfernrohr (G27), lasermodul (G28),
+// nachtsichtgeraet (G29), entfernungsmesser (G30), handfunkgeraet (G31), drohnensteuerung (G32), feldflasche (G34).
+//   modeltool ausruestung.jfs --param art=handfunkgeraet --out DIR --cameras --tex 256 --pruefen
+// Alles steht oder liegt wie auf dem Tisch, vorn +z.  zustand=...
+//   klappspaten: offen (sonst), gefaltet     nachtsichtgeraet: unten (sonst: vor den Augen), oben (hochgeklappt)     zielfernrohr: offen (sonst), geschlossen
+//
+// Gruppen und ihre Gelenke (Orte im Bezug der Funktion; dazu der Versatz, den der Lauf ausgibt):
+//   klappspaten       koerper der mittlere Stiel; blatt dreht um x durch [0, 0.0125, 0.108], 0 offen bis -180 gefaltet; griff dreht um x durch
+//                     [0, -0.0125, -0.108], 0 offen bis -180 gefaltet
+//   rotpunkt          schalter dreht um x (die Achse des Knopfs links), 0 bis 300 Grad in Stufen von 30
+//   zielfernrohr      hoehe dreht um y, seite um x (je 0 bis 360); deckel1 (vorn) dreht um x durch die Oberkante des Objektivs, 0 geschlossen bis -115 offen;
+//                     deckel2 (hinten) ebenso, 0 bis 115
+//   lasermodul        schalter dreht um z, 0 bis 180 Grad
+//   nachtsichtgeraet  koerper der Halter; brille dreht um x durch [0, 0.052, 0.036], 0 unten bis -100 oben
+//   entfernungsmesser taste1, taste2 Schub entlang -y, 0 bis 0,0015 m
+//   handfunkgeraet    antenne Schub entlang +y (abgeschraubt, 0 bis 0,012 m); taste (Sprechtaste links) Schub entlang -x, 0 bis 0,0015 m; knopf dreht um y,
+//                     0 bis 300 Grad
+//   drohnensteuerung  hebel1 (links), hebel2 (rechts) drehen um x und z durch ihre Kugel, je -25 bis 25 Grad; antenne1, antenne2 drehen um x durch ihr
+//                     Scharnier hinten, 0 aufgestellt bis -90 angelegt
+//   feldflasche       deckel dreht um y und Schub entlang +y, 0 zu bis 0,020 m offen
+let B = import("geraet_bau.jfs")
+let ww = import("../waffen/waffe_werkzeug.jfs")
+let teil = B.teil
+let kiste = B.kiste
+let block = B.block
+let art = params.get("art", "klappspaten")
+let zustand = params.get("zustand", "")
+B.materialien()
+let dz = B.dreh_z
+
+/// um x durch einen Punkt [0, y, z] gedreht
+fn um(m, w, y, z) { return m.move(0, -y, -z).rotate_x(w).move(0, y, z) }
+
+// ---- Klappspaten: der Stiel aus zwei Rohren, vorn das gewölbte Blatt, hinten der dreieckige Griff
+
+/// das Blatt als Blech: Querschnitte bei z mit der halben Breite b und der Wölbung w
+fn _blech(schnitte, d, mehr) {
+  let ringe = []
+  for [z, b, w] in schnitte {
+    let oben = []
+    let unten = []
+    for i in 0..7 {
+      let q = -1 + 2.0 * i / 6
+      let y = w * q * q
+      oben.push([(b + mehr) * q, y + d / 2, z])
+      unten.push([(b + mehr) * q, y - d / 2, z])
+    }
+    ringe.push(oben + [unten[6 - i] for i in 0..7])
+  }
+  return B.huelle(ringe, 40)
+}
+fn klappspaten() {
+  let zu = zustand == "gefaltet"
+  let t = [teil(geom.merge(B.walze_z(0.0095, -0.092, 0.092, 0, 0, 14, 0.001), B.walze_z(0.0120, 0.040, 0.086, 0, 0, 14, 0.0012), B.walze_z(0.0112, -0.086, -0.062, 0, 0, 14, 0.0012)), "geraet_schwarz", "koerper stiel")]
+  t.push(teil(geom.merge([geom.box(0.0022, 0.0016, 0.040).move(0, 0.0116, 0.063).rotate_z(30.0 * i) for i in 0..12]), "geraet_schwarz", "koerper riffel"))
+  // die Laschen der zwei Gelenke mit ihren Bolzen
+  t.push(teil(geom.merge([geom.merge(block(s * 0.0098 - 0.0022, -0.0085, 0.084, s * 0.0098 + 0.0022, 0.0185, 0.116, 0.0012), block(s * 0.0098 - 0.0022, -0.0185, -0.116, s * 0.0098 + 0.0022, 0.0085, -0.084, 0.0012)) for s in [-1, 1]] + [B.walze_x(0.0042, -0.0140, 0.0140, 0.0125, 0.108, 10), B.walze_x(0.0042, -0.0140, 0.0140, -0.0125, -0.108, 10)]), "geraet_stahl", "koerper gelenke"))
+  let blatt = []
+  let s = [[0.126, 0.0700, 0.0100], [0.140, 0.0745, 0.0120], [0.220, 0.0760, 0.0120], [0.262, 0.0690, 0.0100], [0.296, 0.0480, 0.0070], [0.318, 0.0220, 0.0030], [0.326, 0.0060, 0.0005]]
+  blatt.push(teil(_blech(s, 0.0022, 0), "geraet_oliv", "blatt blech"))
+  blatt.push(teil(_blech([[p[0] + (p[0] > 0.25 ? 0.0022 : 0), p[1], p[2]] for p in s if p[0] > 0.13], 0.0010, 0.0016), "geraet_blank", "blatt schneide"))
+  // die Tülle mit der Sicke auf dem Blatt, das Auge im Gelenk, rechts die Zähne
+  blatt.push(teil(geom.merge(B.huelle([[[0.0065 * p[0], 0.0065 * p[1] + 0.001, 0.112] for p in B.kreis(0, 0, 1, 10)], [[0.0085 * p[0], 0.0080 * p[1] + 0.0010, 0.140] for p in B.kreis(0, 0, 1, 10)], [[0.0070 * p[0], 0.0050 * p[1] + 0.0005, 0.190] for p in B.kreis(0, 0, 1, 10)], [[0.0020 * p[0], 0.0010 * p[1], 0.232] for p in B.kreis(0, 0, 1, 10)]]), block(-0.0068, -0.0050, 0.100, 0.0068, 0.0170, 0.118, 0.0015)), "geraet_oliv", "blatt tuelle"))
+  blatt.push(teil(geom.merge([geom.prism([[-0.0035, -0.0040], [-0.0035, 0.0040], [0.0030, 0.0]], 0.0014).move(-0.0775, 0.0106, 0.152 + 0.0095 * i).rotate_z(0) for i in 0..8]), "geraet_blank", "blatt zaehne"))
+  blatt.push(teil(geom.merge([geom.merge(B.walze(0.0032, 0.0, 0.0042, q * 0.0125, 0.135, 8), B.walze(0.0032, 0.0, 0.0030, q * 0.0125, 0.150, 8)) for q in [-1, 1]]), "geraet_stahl", "blatt nieten"))
+  // der Griff: das zweite Rohr, das Dreieck mit dem gummierten Steg
+  let griff = [teil(geom.merge(block(-0.0068, -0.0170, -0.118, 0.0068, 0.0050, -0.100, 0.0015), B.walze_z(0.0090, -0.206, -0.112, 0, 0, 14, 0.001), B.draht(0.0062, [[0, 0, -0.200], [-0.020, 0, -0.218], [-0.052, 0, -0.286], [0.052, 0, -0.286], [0.020, 0, -0.218], [0, 0, -0.200]], 0.012, 8, 3)), "geraet_schwarz", "griff rohr"),
+    teil(geom.merge([B.walze_x(0.0088, -0.036, 0.036, 0, -0.286, 12, 0.0015)] + [B.walze_x(0.0095, -0.032 + 0.0096 * i, -0.0272 + 0.0096 * i, 0, -0.286, 12, 0.0008) for i in 0..7]), "geraet_gummi", "griff steg")]
+  t += B.hin(blatt, fn(m) { return zu ? um(m, -180, 0.0125, 0.108) : m })
+  return t + B.hin(griff, fn(m) { return zu ? um(m, -180, -0.0125, -0.108) : m })
+}
+
+// ---- Optik
+
+/// eine Klemme auf einer Schiene: der Fuß von z0 bis z1, unten die zwei Backen, links die Schraube
+fn _fuss(z0, z1, h, b) {
+  let m = (z0 + z1) / 2
+  return [teil(geom.merge(block(-b, 0.0060, z0, b, h, z1, 0.0015), block(b * 0.55, 0.0, z0 + 0.002, b + 0.0020, 0.0090, z1 - 0.002, 0.0012), block(-b - 0.0020, 0.0, z0 + 0.002, -b * 0.55, 0.0090, z1 - 0.002, 0.0012)), "geraet_schwarz", "koerper fuss"),
+    teil(geom.merge(B.walze_x(0.0042, b + 0.0015, b + 0.0070, 0.0048, m, 6, 0.0006), B.walze_x(0.0030, -b - 0.0035, -b - 0.0015, 0.0048, m, 8, 0.0004)), "geraet_stahl", "koerper klemmschraube")]
+}
+
+/// ein Rotpunktvisier als Rohr: 0,085 lang, die Linse vorn schimmert rot, links der Knopf für die Helligkeit
+fn rotpunkt() {
+  let c = 0.0400
+  let r = 0.0180
+  let t = _fuss(0.018, 0.062, 0.0255, 0.0130)
+  t.push(teil(dz([[r * 0.80, 0.0], [r * 1.06, 0.0], [r * 1.12, 0.0020], [r * 1.12, 0.0100], [r * 0.99, 0.0125], [r * 0.99, 0.0660], [r * 1.14, 0.0690], [r * 1.14, 0.0830], [r * 1.08, 0.0850], [r * 0.82, 0.0850], [r * 0.82, 0.0760], [r * 0.80, 0.0100]], c, 24), "geraet_schwarz", "koerper rohr"))
+  t.push(teil(dz([[0, 0.0075], [r * 0.815, 0.0075], [r * 0.815, 0.0090], [0, 0.0090]], c, 20), "geraet_scheibe", "koerper okular"))
+  t.push(teil(dz([[0, 0.0755], [r * 0.835, 0.0755], [r * 0.835, 0.0765], [r * 0.5, 0.0780], [0, 0.0784]], c, 20, 0, 60), "geraet_linse_rot", "koerper linse"))
+  // die Kappen für Höhe und Seite, rechts das Fach der Batterie
+  t.push(teil(geom.merge(B.walze(0.0072, c + r * 0.86, c + r + 0.0068, 0, 0.0400, 12, 0.0010), B.walze_x(0.0072, -r - 0.0068, -r * 0.86, c, 0.0400, 12, 0.0010), block(0.0100, c - 0.0090, 0.0270, 0.0185, c + 0.0090, 0.0530, 0.0020)), "geraet_schwarz", "koerper kappen"))
+  t.push(teil(geom.merge(geom.box(0.0100, 0.0010, 0.0014).move(0, c + r + 0.0062, 0.0400), geom.box(0.0010, 0.0014, 0.0100).move(-r - 0.0064, c - 0.0007, 0.0400)), "geraet_dunkel", "koerper schlitze"))
+  let knopf = geom.merge([B.walze_x(0.0088, 0.0175, 0.0262, c, 0.0400, 14, 0.0010)] + [geom.box(0.0070, 0.0016, 0.0020).move(0.0220, 0.0080, 0).rotate_x(36 * i).move(0, c, 0.0400) for i in 0..10])
+  t.push(teil(knopf, "geraet_kunststoff", "schalter knopf"))
+  t.push(teil(geom.merge([B.schrift("${i}", 0.0024).move(0, 0.0058, 0).rotate_z(-72.0 * i).rotate_y(90).move(0.0263, c, 0.0400) for i in 0..5]), "geraet_schrift", "schalter ziffern"))
+  return t
+}
+
+/// ein Rotpunktvisier mit Fenster, wie es auf den Gewehren sitzt
+fn rotpunkt_kasten() {
+  let t = [teil(m.m.move(0, 0.0050, -0.046), m.mat == "panzer_gummi" ? "geraet_gummi" : m.mat, m.name.replace("koerper rotpunkt", "koerper")) for m in ww.rotpunkt_kasten(0.0, 0.0, 0.0400, "geraet_schwarz", "geraet_scheibe", "koerper")]
+  t.push(teil(B.draht(0.0032, [[0.0150, 0.0070, -0.030], [0.0215, 0.0070, -0.030], [0.0215, 0.0080, -0.006]], 0.004, 8), "geraet_stahl", "schalter hebel"))
+  t.push(teil(B.schrift("1x", 0.0060).rotate_y(90).move(0.0202, 0.0460, 0.018), "geraet_schrift", "koerper schrift"))
+  return t
+}
+
+/// ein Zielfernrohr: das Rohr mit der Glocke vorn, dem Okular hinten, drei Türmen in der Mitte und zwei Ringen auf einem Block
+fn zielfernrohr() {
+  let c = 0.0560
+  let offen = zustand != "geschlossen"
+  let t = [teil(dz([[0.0225, -0.160], [0.0245, -0.160], [0.0252, -0.157], [0.0252, -0.128], [0.0236, -0.124], [0.0236, -0.106], [0.0170, -0.088], [0.0170, 0.062], [0.0190, 0.072], [0.0290, 0.108], [0.0308, 0.114], [0.0308, 0.160], [0.0300, 0.163], [0.0278, 0.163], [0.0278, 0.140], [0, 0.140], [0, -0.148], [0.0225, -0.148]], c, 28), "geraet_schwarz", "koerper rohr")]
+  t.push(teil(dz([[0, -0.1485], [0.0222, -0.1485], [0.0180, -0.1515], [0, -0.1530]], c, 22, 0, 60), "geraet_linse", "koerper okular"))
+  t.push(teil(dz([[0, 0.1395], [0.0276, 0.1395], [0.0220, 0.1440], [0, 0.1465]], c, 24, 0, 60), "geraet_linse", "koerper objektiv"))
+  // der Ring für die Vergrößerung mit seinem Stift, das Mittelstück unter den Türmen
+  t.push(teil(geom.merge(dz([[0.0230, -0.1225], [0.0250, -0.1215], [0.0250, -0.1085], [0.0230, -0.1075]], c, 24), B.riefen(0.0248, -0.1210, -0.1090, 20, 0.0032, 0.0009).rotate_x(90).mirror("y").move(0, c, 0), B.walze(0.0028, 0.020, 0.0320, 0, -0.115, 8).rotate_z(-50).move(0, c, 0)), "geraet_gummi", "koerper stellring"))
+  t.push(teil(B.block(-0.0190, c - 0.0180, -0.0240, 0.0190, c + 0.0190, 0.0240, 0.0050), "geraet_schwarz", "koerper mittelstueck"))
+  let turm = fn(l) { return geom.merge([geom.lathe([[0, 0], [0.0125, 0], [0.0125, 0.0040], [0.0140, 0.0050], [0.0140, l - 0.0014], [0.0126, l], [0, l]], 20, 35)] + [B.riefen(0.0139, 0.0068, l - 0.0030, 16, 0.0026, 0.0008)]) }
+  t.push(teil(turm(0.0210).move(0, c + 0.0180, 0), "geraet_schwarz", "hoehe turm"))
+  t.push(teil(turm(0.0180).rotate_z(90).move(-0.0180, c, 0), "geraet_schwarz", "seite turm"))
+  t.push(teil(turm(0.0150).rotate_z(-90).move(0.0180, c, 0), "geraet_schwarz", "koerper turm links"))
+  t.push(teil(geom.merge([geom.box(0.0006, 0.0014 + (i % 4 == 0 ? 0.0012 : 0), 0.0006).move(0, c + 0.0192, 0.0127).rotate_y(22.5 * i) for i in 0..16]), "geraet_schrift", "koerper striche"))
+  t.push(teil(B.schrift_oben("H", 0.0070, 0, c + 0.0391, 0), "geraet_schrift", "hoehe schrift"))
+  t.push(teil(B.schrift("S", 0.0070).rotate_y(-90).move(-0.0361, c, 0), "geraet_schrift", "seite schrift"))
+  // der Block mit den zwei Ringen und ihren Schrauben
+  let r = []
+  let k = []
+  for z in [-0.056, 0.044] {
+    r.push(dz([[0.0168, z - 0.010], [0.0212, z - 0.010], [0.0220, z - 0.009], [0.0220, z + 0.009], [0.0212, z + 0.010], [0.0168, z + 0.010]], c, 24))
+    r.push(block(-0.0145, 0.0160, z - 0.010, 0.0145, c - 0.0150, z + 0.010, 0.0015))
+    r.push(geom.merge(block(0.0190, c - 0.0060, z - 0.009, 0.0268, c + 0.0060, z + 0.009, 0.0012), block(-0.0268, c - 0.0060, z - 0.009, -0.0190, c + 0.0060, z + 0.009, 0.0012)))
+    for [x, d] in [[0.0232, -0.005], [0.0232, 0.005], [-0.0232, -0.005], [-0.0232, 0.005]] { k.push(B.walze(0.0024, c + 0.0050, c + 0.0074, x, z + d, 8, 0.0004)) }
+  }
+  t.push(teil(geom.merge(r + [block(-0.0145, 0.0080, -0.072, 0.0145, 0.0180, 0.062, 0.0020), block(0.0080, 0.0, -0.070, 0.0165, 0.0110, 0.060, 0.0014), block(-0.0165, 0.0, -0.070, -0.0080, 0.0110, 0.060, 0.0014)]), "geraet_schwarz", "koerper montage"))
+  for z in [-0.045, 0.035] { k.push(B.walze_x(0.0052, 0.0160, 0.0225, 0.0055, z, 6, 0.0008)) }
+  t.push(teil(geom.merge(k), "geraet_stahl", "koerper schrauben"))
+  // die Klappdeckel mit ihren Ringen
+  t.push(teil(geom.merge(dz([[0.0300, 0.150], [0.0328, 0.150], [0.0328, 0.1640], [0.0300, 0.1640]], c, 28), dz([[0.0240, -0.1610], [0.0272, -0.1610], [0.0272, -0.148], [0.0240, -0.148]], c, 26), block(-0.0060, c + 0.0310, 0.152, 0.0060, c + 0.0355, 0.1645, 0.0010), block(-0.0060, c + 0.0255, -0.1615, 0.0060, c + 0.0300, -0.150, 0.0010)), "geraet_kunststoff", "koerper deckelringe"))
+  let vorn = geom.merge(dz([[0, 0.1640], [0.0322, 0.1640], [0.0328, 0.1650], [0.0322, 0.1672], [0.0200, 0.1684], [0, 0.1684]], c, 28), block(-0.0045, c + 0.0300, 0.1630, 0.0045, c + 0.0350, 0.1672, 0.0008), block(-0.0060, c - 0.0365, 0.1642, 0.0060, c - 0.0300, 0.1668, 0.0008))
+  let hinten = geom.merge(dz([[0, -0.1654], [0.0170, -0.1654], [0.0266, -0.1642], [0.0272, -0.1620], [0.0266, -0.1610], [0, -0.1610]], c, 26), block(-0.0045, c + 0.0245, -0.1642, 0.0045, c + 0.0295, -0.1600, 0.0008), block(-0.0060, c - 0.0305, -0.1638, 0.0060, c - 0.0245, -0.1612, 0.0008))
+  t.push(teil(offen ? um(vorn, -112, c + 0.0345, 0.1636) : vorn, "geraet_kunststoff", "deckel1 klappe"))
+  t.push(teil(offen ? um(hinten, 112, c + 0.0290, -0.1606) : hinten, "geraet_kunststoff", "deckel2 klappe"))
+  return t
+}
+
+/// das Laser- und Lichtmodul: ein flacher Kasten auf der Schiene, vorn drei Fenster, die Lampe daneben, oben Tasten, hinten der Drehschalter, ein Kabel zum
+/// Druckschalter
+fn lasermodul() {
+  let t = _fuss(-0.030, 0.026, 0.0110, 0.0125)
+  t.push(teil(geom.merge(block(-0.0360, 0.0095, -0.0560, 0.0250, 0.0400, 0.0480, 0.0040), block(-0.0330, 0.0385, -0.0440, 0.0080, 0.0445, 0.0300, 0.0025)), "geraet_sand", "koerper gehaeuse"))
+  // links die Lampe
+  t.push(teil(dz([[0, -0.0400], [0.0110, -0.0400], [0.0120, -0.0385], [0.0120, 0.0260], [0.0148, 0.0360], [0.0148, 0.0610], [0.0140, 0.0625], [0.0122, 0.0625], [0.0122, 0.0570], [0, 0.0570]], 0.0245, 20, 0.0300), "geraet_sand", "koerper lampe"))
+  t.push(teil(B.riefen(0.0118, -0.0360, -0.0180, 16, 0.0020, 0.0008).rotate_x(90).mirror("y").move(0.0300, 0.0245, 0), "geraet_sand", "koerper lampe riefen"))
+  t.push(teil(dz([[0, 0.0565], [0.0121, 0.0565], [0.0121, 0.0582], [0, 0.0590]], 0.0245, 18, 0.0300), "geraet_scheibe", "koerper lampenglas"))
+  t.push(teil(dz([[0, 0.0566], [0.0050, 0.0566], [0.0050, 0.0574], [0, 0.0574]], 0.0245, 12, 0.0300), "geraet_gelb", "koerper leuchte"))
+  // vorn die drei Fenster in ihren Kragen, ein Warnaufkleber
+  let f = [[-0.0250, 0.0290, 0.0068], [-0.0250, 0.0165, 0.0042], [-0.0070, 0.0260, 0.0082]]
+  t.push(teil(geom.merge([dz([[o[2] * 0.72, 0.0470], [o[2], 0.0470], [o[2], 0.0520], [o[2] * 0.92, 0.0530], [o[2] * 0.72, 0.0530]], o[1], 16, o[0]) for o in f]), "geraet_schwarz", "koerper kragen"))
+  t.push(teil(geom.merge([dz([[0, 0.0478], [o[2] * 0.74, 0.0478], [o[2] * 0.74, 0.0500], [0, 0.0506]], o[1], 14, o[0]) for o in f]), "geraet_linse_rot", "koerper fenster"))
+  t.push(teil(block(-0.0364, 0.0190, -0.0300, -0.0356, 0.0340, 0.0060, 0.0003), "geraet_schrift_gelb", "koerper aufkleber"))
+  t.push(teil(B.schrift("LASER", 0.0062).rotate_y(-90).move(-0.0365, 0.0265, -0.0120), "geraet_schrift_dunkel", "koerper schrift"))
+  t.push(teil(geom.merge(block(-0.0270, 0.0440, 0.0060, -0.0150, 0.0462, 0.0200, 0.0010), block(-0.0100, 0.0440, 0.0060, 0.0020, 0.0462, 0.0200, 0.0010)), "geraet_gummi", "koerper tasten"))
+  // hinten der Drehschalter mit seiner Fahne, die Batteriekappe
+  t.push(teil(geom.merge(dz([[0, -0.0660], [0.0080, -0.0660], [0.0088, -0.0648], [0.0088, -0.0550], [0, -0.0550]], 0.0270, 16, -0.0220), block(-0.0235, 0.0270, -0.0700, -0.0205, 0.0400, -0.0590, 0.0008)), "geraet_schwarz", "schalter knopf"))
+  t.push(teil(geom.merge(dz([[0, -0.0630], [0.0092, -0.0630], [0.0100, -0.0618], [0.0100, -0.0550], [0, -0.0550]], 0.0250, 18, 0.0070), B.riefen(0.0099, 0.0552, 0.0612, 16, 0.0020, 0.0007).rotate_x(-90).move(0.0070, 0.0250, 0)), "geraet_schwarz", "koerper batteriekappe"))
+  // das Kabel nach hinten zum Druckschalter
+  t.push(teil(B.draht(0.0017, [[-0.0050, 0.0150, -0.0540], [-0.0050, 0.0140, -0.0700], [-0.0180, 0.0017, -0.0880], [-0.0480, 0.0017, -0.0860], [-0.0560, 0.0017, -0.0560], [-0.0520, 0.0040, -0.0420]], 0.014, 6, 4), "geraet_gummi", "koerper kabel"))
+  t.push(teil(geom.merge(block(-0.0610, 0.0, -0.0440, -0.0440, 0.0065, 0.0180, 0.0018), block(-0.0580, 0.0060, -0.0340, -0.0470, 0.0088, 0.0100, 0.0014)), "geraet_gummi", "koerper druckschalter"))
+  return t
+}
+
+/// das Nachtsichtgerät: zwei Röhren an einer Brücke, die am Halter des Helms hochklappt
+fn nachtsichtgeraet() {
+  let Y = 0.052
+  let Z = 0.036
+  let t = [teil(geom.merge(block(-0.0200, 0.0300, -0.0060, 0.0200, 0.0800, 0.0040, 0.0030), block(-0.0140, 0.0360, 0.0030, 0.0140, 0.0660, 0.0230, 0.0030), block(-0.0165, Y - 0.0085, 0.0200, -0.0095, Y + 0.0085, 0.0440, 0.0025), block(0.0095, Y - 0.0085, 0.0200, 0.0165, Y + 0.0085, 0.0440, 0.0025)), "geraet_schwarz", "koerper halter"),
+    teil(geom.merge(B.walze_x(0.0050, -0.0205, 0.0205, Y, Z, 12, 0.0008), B.walze_x(0.0075, 0.0165, 0.0215, Y, Z, 12, 0.0010)), "geraet_stahl", "koerper bolzen"),
+    teil(block(-0.0080, 0.0660, 0.0030, 0.0080, 0.0750, 0.0095, 0.0014), "geraet_rot", "koerper riegel")]
+  let b = [teil(geom.merge(block(-0.0090, Y - 0.0090, Z - 0.0075, 0.0090, Y + 0.0070, Z + 0.0090, 0.0020), block(-0.0085, 0.0100, 0.0330, 0.0085, Y - 0.0040, 0.0470, 0.0025), block(-0.0240, 0.0020, 0.0330, 0.0240, 0.0190, 0.0680, 0.0045), block(-0.0110, 0.0120, 0.0640, 0.0110, 0.0230, 0.0860, 0.0030)), "geraet_kunststoff", "brille bruecke")]
+  for s in [-1, 1] {
+    let x = s * 0.0335
+    b.push(teil(dz([[0, 0.0170], [0.0165, 0.0170], [0.0175, 0.0185], [0.0175, 0.0320], [0.0190, 0.0340], [0.0190, 0.0720], [0.0178, 0.0740], [0.0178, 0.0800], [0, 0.0800]], 0, 22, x), "geraet_kunststoff", "brille roehre"))
+    b.push(teil(dz([[0.0150, 0.0020], [0.0190, -0.0060], [0.0200, -0.0050], [0.0178, 0.0060], [0.0178, 0.0180], [0.0150, 0.0180]], 0, 20, x), "geraet_gummi", "brille augenmuschel"))
+    b.push(teil(dz([[0, 0.0160], [0.0155, 0.0160], [0.0155, 0.0120], [0, 0.0095]].map(fn(p) { return p }), 0, 18, x, 60), "geraet_leucht", "brille okular"))
+    b.push(teil(geom.merge(dz([[0.0172, 0.0790], [0.0204, 0.0800], [0.0208, 0.0815], [0.0208, 0.0990], [0.0200, 0.1005], [0.0160, 0.1005], [0.0160, 0.0940], [0.0172, 0.0940]], 0, 22, x), B.riefen(0.0206, 0.0825, 0.0980, 22, 0.0026, 0.0010).rotate_x(90).mirror("y").move(x, 0, 0)), "geraet_schwarz", "brille schaerfering"))
+    b.push(teil(dz([[0, 0.0930], [0.0172, 0.0930], [0.0172, 0.0950], [0.0120, 0.0978], [0, 0.0990]], 0, 20, x, 60), "geraet_linse", "brille objektiv"))
+    b.push(teil(dz([[0.0182, 0.0500], [0.0193, 0.0500], [0.0193, 0.0520], [0.0182, 0.0520]], 0, 22, x), "geraet_dunkel", "brille fuge"))
+  }
+  b.push(teil(geom.merge(B.walze(0.0060, 0.0180, 0.0255, 0, 0.0565, 12, 0.0010), geom.box(0.0030, 0.0040, 0.0110).move(0, 0.0245, 0.0565)), "geraet_gummi", "brille schalter"))
+  b.push(teil(dz([[0, 0.0850], [0.0030, 0.0850], [0.0030, 0.0868], [0, 0.0868]], 0.0175, 10), "geraet_linse_rot", "brille leuchte"))
+  return t + B.hin(b, fn(m) { return zustand == "oben" ? um(m, -100, Y, Z) : m })
+}
+
+/// der Laser-Entfernungsmesser: ein kurzes, kantiges Doppelglas, oben zwei Tasten
+fn entfernungsmesser() {
+  let t = [teil(geom.merge(B.huelle([[[p[0] * k, 0.0310 + p[1] * k, z] for p in B.runde(-0.0700, -0.0310, 0.0700, 0.0310, 0.0160, 3)] for [z, k] in [[-0.0500, 0.90], [-0.0460, 0.965], [0.0480, 1.0], [0.0540, 0.96]]]), block(-0.0200, 0.0580, -0.0400, 0.0200, 0.0650, 0.0420, 0.0030)), "geraet_gruen", "koerper gehaeuse")]
+  t.push(teil(geom.merge([block(s * 0.0665 - 0.0070, 0.0090, -0.0330, s * 0.0665 + 0.0070, 0.0530, 0.0340, 0.0040) for s in [-1, 1]]), "geraet_gummi", "koerper griffe"))
+  for s in [-1, 1] {
+    let x = s * 0.0335
+    t.push(teil(dz([[0.0215, 0.0520], [0.0250, 0.0520], [0.0255, 0.0535], [0.0255, 0.0640], [0.0245, 0.0655], [0.0215, 0.0655]], 0.0310, 22, x), "geraet_schwarz", "koerper objektivring"))
+    t.push(teil(dz([[0, 0.0535], [0.0218, 0.0535], [0.0218, 0.0560], [0.0140, 0.0590], [0, 0.0605]], 0.0310, 20, x, 60), s > 0 ? "geraet_linse" : "geraet_linse_rot", "koerper objektiv"))
+    t.push(teil(dz([[0.0125, -0.0760], [0.0165, -0.0760], [0.0172, -0.0745], [0.0160, -0.0640], [0.0180, -0.0600], [0.0180, -0.0480], [0.0125, -0.0480]], 0.0330, 18, x), "geraet_gummi", "koerper okularmuschel"))
+    t.push(teil(dz([[0, -0.0690], [0.0128, -0.0690], [0.0128, -0.0650], [0, -0.0650]], 0.0330, 16, x), "geraet_linse", "koerper okular"))
+    t.push(teil(geom.merge(B.walze(0.0090, 0.0605, 0.0625, x, -0.0050, 14, 0.0004)), "geraet_schwarz", "koerper tastenrand"))
+    t.push(teil(B.walze(0.0072, 0.0600, 0.0655, x, -0.0050, 14, 0.0012), s > 0 ? "geraet_rot" : "geraet_gummi", s > 0 ? "taste1 kappe" : "taste2 kappe"))
+  }
+  t.push(teil(geom.merge(B.schrift_oben("LASER", 0.0070, 0, 0.0651, 0.0090, 180), B.schrift_oben("4000 m", 0.0050, 0, 0.0651, -0.0040, 180)), "geraet_schrift", "koerper schrift"))
+  t.push(teil(geom.merge([B.schlaufe([[-0.0150, 0.0420], [-0.0150, 0.0560], [-0.0070, 0.0560], [-0.0070, 0.0420]], 0.0030, 0.0020, s * 0.0735) for s in [-1, 1]]), "geraet_gurt", "koerper riemenoesen"))
+  return t
+}
+
+// ---- Funk
+
+/// das Handfunkgerät: steht, vorn Anzeige, Tasten und Lautsprecher, oben Antenne und zwei Knöpfe, links die Sprechtaste, hinten der Clip
+fn handfunkgeraet() {
+  let u = B.runde(-0.0310, -0.0170, 0.0310, 0.0170, 0.0060, 3)
+  let t = [teil(geom.merge(B.turm(u, [[0.95, 0.0], [1.0, 0.0020], [1.0, 0.0540], [0.985, 0.0548]]), B.turm(u, [[0.985, 0.0556], [1.0, 0.0564], [1.0, 0.1260], [0.94, 0.1300]])), "geraet_kunststoff", "koerper gehaeuse")]
+  t.push(teil(B.turm(u, [[0.97, 0.0530], [0.97, 0.0570]]), "geraet_dunkel", "koerper fuge"))
+  t.push(teil(block(-0.0255, 0.0600, 0.0160, 0.0255, 0.1230, 0.0184, 0.0009), "geraet_oliv", "koerper blende"))
+  t.push(teil(block(-0.0190, 0.0975, 0.0180, 0.0190, 0.1175, 0.0188, 0.0003), "geraet_anzeige", "koerper anzeige"))
+  t.push(teil(geom.merge(B.schrift("K 14", 0.0070).move(-0.0055, 0.1100, 0.0189), B.schrift("46.250", 0.0045).move(0.0, 0.1015, 0.0189)), "geraet_schrift_dunkel", "koerper anzeige schrift"))
+  let tasten = []
+  for i in 0..3 { for j in 0..3 { tasten.push(block(-0.0190 + 0.0135 * i, 0.0630 + 0.0108 * j, 0.0178, -0.0080 + 0.0135 * i, 0.0712 + 0.0108 * j, 0.0200, 0.0008)) } }
+  t.push(teil(geom.merge(tasten), "geraet_gummi", "koerper tasten"))
+  t.push(teil(geom.merge([B.schrift("${7 - 3 * j + i}", 0.0042).move(-0.0135 + 0.0135 * i, 0.0671 + 0.0108 * (2 - j) - 0.0216 + 0.0108 * j + 0.0108 * j, 0.0201) for i in 0..3 for j in 0..3]), "geraet_schrift", "koerper ziffern"))
+  t.push(teil(geom.merge([geom.box(0.0360 - math.abs(i - 3) * 0.0030, 0.0022, 0.0012).move(0, 0.0120 + 0.0056 * i, 0.0168) for i in 0..7]), "geraet_dunkel", "koerper lautsprecher"))
+  // oben: der Fuß der Antenne, zwei Knöpfe, die Buchse
+  t.push(teil(B.walze(0.0085, 0.1280, 0.1345, -0.0190, 0, 14, 0.0010), "geraet_stahl", "koerper buchse"))
+  t.push(teil(B.dreh([[0, 0.1340], [0.0078, 0.1340], [0.0082, 0.1360], [0.0082, 0.1530], [0.0060, 0.1600], [0.0052, 0.2920], [0.0044, 0.2950], [0, 0.2950]], 12, -0.0190), "geraet_gummi", "antenne stab"))
+  t.push(teil(geom.merge(B.walze(0.0080, 0.1290, 0.1420, 0.0180, 0, 16, 0.0012), B.riefen(0.0080, 0.1310, 0.1405, 12, 0.0020, 0.0008).move(0.0180, 0, 0)), "geraet_kunststoff", "knopf lautstaerke"))
+  t.push(teil(geom.box(0.0014, 0.0008, 0.0060).move(0.0180, 0.1418, 0.0040), "geraet_schrift", "knopf strich"))
+  t.push(teil(B.walze(0.0050, 0.1290, 0.1350, 0.0010, 0, 12, 0.0010), "geraet_orange", "koerper notruf"))
+  t.push(teil(block(0.0300, 0.0780, -0.0080, 0.0332, 0.1080, 0.0080, 0.0012), "geraet_gummi", "taste sprechen"))
+  t.push(teil(geom.merge([geom.box(0.0010, 0.0012, 0.0110).move(0.0332, 0.0850 + 0.0050 * i, 0) for i in 0..4]), "geraet_gummi", "taste riefen"))
+  t.push(teil(geom.merge(block(-0.0120, 0.1000, -0.0225, 0.0120, 0.1160, -0.0160, 0.0012), block(-0.0110, 0.0420, -0.0245, 0.0110, 0.1160, -0.0220, 0.0009)), "geraet_stahl", "koerper clip"))
+  return t
+}
+
+/// die Fernsteuerung für Drohnen: Griffe links und rechts, ein Bildschirm, zwei Hebel, zwei Antennen
+fn drohnensteuerung() {
+  let ring = fn(b, t0, t1, y) { return [[p[0], y, p[1]] for p in B.runde(-b, t0, b, t1, 0.0200, 4)] }
+  let t = [teil(geom.merge(B.huelle([ring(0.128, -0.060, 0.060, 0.0060), ring(0.134, -0.066, 0.066, 0.0110), ring(0.134, -0.066, 0.066, 0.0290), ring(0.129, -0.061, 0.061, 0.0340)]), B.huelle([[[0.1120 + p[0] * 0.5, 0.0, 0.028 + p[1] * 0.9] for p in B.runde(-0.030, -0.040, 0.030, 0.040, 0.012, 3)], [[0.1140 + p[0] * 0.62, 0.0160, 0.028 + p[1]] for p in B.runde(-0.030, -0.040, 0.030, 0.040, 0.012, 3)]]), B.huelle([[[-0.1120 + p[0] * 0.5, 0.0, 0.028 + p[1] * 0.9] for p in B.runde(-0.030, -0.040, 0.030, 0.040, 0.012, 3)], [[-0.1140 + p[0] * 0.62, 0.0160, 0.028 + p[1]] for p in B.runde(-0.030, -0.040, 0.030, 0.040, 0.012, 3)]])), "geraet_grau", "koerper gehaeuse")]
+  t.push(teil(geom.merge([block(s * 0.128 - 0.0085, 0.0090, -0.0300, s * 0.128 + 0.0085, 0.0310, 0.0560, 0.0050) for s in [-1, 1]]), "geraet_gummi", "koerper griffe"))
+  t.push(teil(block(-0.0790, 0.0325, -0.0510, 0.0790, 0.0372, 0.0470, 0.0018), "geraet_schwarz", "koerper rahmen"))
+  t.push(teil(block(-0.0730, 0.0365, -0.0455, 0.0730, 0.0378, 0.0415, 0.0004), "geraet_linse", "koerper bildschirm"))
+  // das Bild: Horizont, Rahmen in der Mitte, zwei Balken
+  t.push(teil(geom.merge([kiste(x0, 0.0376, z0, x1, 0.0381, z1) for [x0, z0, x1, z1] in [[-0.060, -0.0030, -0.018, -0.0018], [0.018, -0.0030, 0.060, -0.0018], [-0.010, -0.0120, -0.0088, 0.0080], [0.0088, -0.0120, 0.010, 0.0080], [-0.010, -0.0132, 0.010, -0.0120], [-0.010, 0.0080, 0.010, 0.0092], [-0.066, 0.0300, -0.040, 0.0335], [0.046, 0.0300, 0.066, 0.0335]]]), "geraet_leucht", "koerper bild"))
+  t.push(teil(geom.merge([dz([[0.0125, -0.0345], [0.0165, -0.0345], [0.0165, -0.0372], [0.0150, -0.0385], [0.0125, -0.0385]].map(fn(p) { return [p[0], -p[1]] }), 0, 20).rotate_x(-90).move(s * 0.1010, 0, -0.0200) for s in [-1, 1]]), "geraet_schwarz", "koerper mulden"))
+  for s in [-1, 1] {
+    let n = s > 0 ? "hebel1" : "hebel2"
+    t.push(teil(geom.sphere(0.0128, 16, 8).move(s * 0.1010, 0.0235, -0.0200), "geraet_kunststoff", "${n} kugel"))
+    t.push(teil(geom.merge(B.walze(0.0030, 0.0450, 0.0600, s * 0.1010, -0.0200, 10), B.dreh([[0, 0.0590], [0.0060, 0.0590], [0.0085, 0.0620], [0.0085, 0.0640], [0.0070, 0.0650], [0.0045, 0.0640], [0, 0.0640]], 14, s * 0.1010, -0.0200)), "geraet_blank", "${n} stift"))
+    let a = s > 0 ? "antenne1" : "antenne2"
+    t.push(teil(geom.merge(B.walze_x(0.0050, s * 0.0700 - 0.0100, s * 0.0700 + 0.0100, 0.0230, -0.0690, 10, 0.0008), block(s * 0.0700 - 0.0085, 0.0210, -0.0735, s * 0.0700 + 0.0085, 0.1180, -0.0655, 0.0020)), "geraet_kunststoff", "${a} blatt"))
+  }
+  t.push(teil(geom.merge([block(s * 0.0700 - 0.0150, 0.0160, -0.0710, s * 0.0700 - 0.0095, 0.0290, -0.0600, 0.0010) for s in [-1, 1]] + [block(s * 0.0700 + 0.0095, 0.0160, -0.0710, s * 0.0700 + 0.0150, 0.0290, -0.0600, 0.0010) for s in [-1, 1]]), "geraet_schwarz", "koerper scharniere"))
+  t.push(teil(geom.merge([B.walze(0.0050, 0.0335, 0.0362, s * 0.1010 + d, 0.0170, 12, 0.0006) for [s, d] in [[-1, -0.008], [-1, 0.008], [1, 0.008]]]), "geraet_gummi", "koerper tasten"))
+  t.push(teil(B.walze(0.0050, 0.0335, 0.0365, 0.0930, 0.0170, 12, 0.0006), "geraet_rot", "koerper taste halt"))
+  return t
+}
+
+/// die Feldflasche in ihrer Hülle: unten der Trinkbecher aus Aluminium, Druckknöpfe, der Deckel am Riemen
+fn feldflasche() {
+  let form = fn(bx, bz) {
+    // nierenförmig: hinten leicht eingezogen, am Körper
+    let l = []
+    for i in 0..24 { let w = 15.0 * i; let c = math.cos_deg(w); let s = math.sin_deg(w); l.push([bx * c, bz * s + (s < 0 ? 0.30 * bz * (1 - c * c) : 0)]) }
+    return l
+  }
+  let u = form(0.0640, 0.0370)
+  let t = [teil(B.turm(form(0.0625, 0.0355), [[0.88, 0.0], [0.97, 0.0030], [1.0, 0.0080], [1.0, 0.0700], [1.03, 0.0715], [1.03, 0.0740], [0.98, 0.0750]]), "geraet_blank", "koerper becher")]
+  t.push(teil(B.turm(u, [[0.99, 0.0560], [1.045, 0.0580], [1.055, 0.0900], [1.050, 0.1300], [0.97, 0.1520], [0.80, 0.1660], [0.72, 0.1680]]), "geraet_stoff", "koerper huelle"))
+  t.push(teil(B.turm(u, [[0.70, 0.1640], [0.62, 0.1730], [0.42, 0.1800], [0.30, 0.1820]]), "geraet_oliv", "koerper flasche"))
+  t.push(teil(B.walze(0.0150, 0.1790, 0.1900, 0, 0.0030, 18, 0.0008), "geraet_oliv", "koerper hals"))
+  // die Laschen der Hülle mit den Druckknöpfen, die Naht, hinten die Gürtelschlaufe
+  t.push(teil(geom.merge([B.band([[0.0380, 0.1080], [0.0398, 0.1300], [0.0372, 0.1520], [0.0290, 0.1690], [0.0180, 0.1760]], 0.0200, 0.0018, s * 0.0230) for s in [-1, 1]]), "geraet_gurt", "koerper laschen"))
+  t.push(teil(geom.merge([geom.lathe([[0, 0], [0.0052, 0], [0.0052, 0.0012], [0.0036, 0.0022], [0, 0.0024]], 12, 35).rotate_x(90).move(s * 0.0230, 0.1170, 0.0385) for s in [-1, 1]]), "geraet_messing", "koerper druckknoepfe"))
+  t.push(teil(geom.merge([geom.sweep(profile.rect(0.0030, 0.0016), [[p[0] * 1.054, y, p[1] * 1.054] for p in u], true, 40) for y in [0.0620, 0.0850]]), "geraet_gurt", "koerper naehte"))
+  t.push(teil(B.schrift("1 L", 0.0110).move(0, 0.1000, 0.0393), "geraet_schrift", "koerper schrift"))
+  // der Deckel, sein Riemen am Hals
+  t.push(teil(geom.merge(B.walze(0.0185, 0.1880, 0.2060, 0, 0.0030, 20, 0.0018), B.riefen(0.0184, 0.1895, 0.2030, 20, 0.0024, 0.0010).move(0, 0, 0.0030)), "geraet_kunststoff", "deckel kappe"))
+  t.push(teil(geom.merge(geom.torus(0.0160, 0.0018, 18, 6).move(0, 0.1840, 0.0030), B.draht(0.0022, [[-0.0165, 0.1858, 0.0030], [-0.0300, 0.1880, 0.0030], [-0.0330, 0.2050, 0.0030], [-0.0190, 0.2105, 0.0030], [0, 0.2068, 0.0030]], 0.008, 6, 3)), "geraet_kunststoff", "deckel riemen"))
+  return t
+}
+
+let ARTEN = {klappspaten: klappspaten, rotpunkt: rotpunkt, rotpunkt_kasten: rotpunkt_kasten, zielfernrohr: zielfernrohr, lasermodul: lasermodul, nachtsichtgeraet: nachtsichtgeraet,
+  entfernungsmesser: entfernungsmesser, handfunkgeraet: handfunkgeraet, drohnensteuerung: drohnensteuerung, feldflasche: feldflasche}
+B.fertig("Handgerät ${art}", ARTEN[art](), {budget: 6000, blick: art == "klappspaten" || art == "zielfernrohr" ? [1.0, 0.75, 0.55] : [0.65, 0.60, 1.0],
+  tief: {blatt: 0.012, griff: 0.012, schalter: 0.012, hoehe: 0.004, seite: 0.004, deckel1: 0.006, deckel2: 0.006, brille: 0.012, taste1: 0.006, taste2: 0.006, taste: 0.004, antenne: 0.004, antenne1: 0.006, antenne2: 0.006, hebel1: 0.014, hebel2: 0.014, knopf: 0.004, deckel: 0.004}})

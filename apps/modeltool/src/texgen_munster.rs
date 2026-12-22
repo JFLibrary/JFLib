@@ -22,6 +22,10 @@ pub const KINDS: &[(&str, &str)] = &[
     ("heathsand", "Heidesand, zertreten und befahren, mit kleinen Steinen; wear: wie viele"),
     ("forestfloor", "Waldboden unter Kiefern: Nadeln (color2), Zapfen, Moos, Reisig auf dunkler Erde (color)"),
     ("roadslab", "Betonplatten einer Panzerstraße, 2 x 2 je Kachel: Fugen, Reifenspuren, Risse, Flecken (wear)"),
+    ("asphalt", "Asphalt einer Straße, v läuft mit ihr: Splitt, zwei Spuren, Flicken, vergossene Risse (wear)"),
+    ("paver", "Verbundpflaster im Fischgrät, Steine 1 zu 2 (color, einzelne color2); count: halbe Steine je Kachel (32, durch 4 teilbar)"),
+    ("clinker", "Norddeutscher Klinker im Verband aus zwei Läufern und einem Binder (color), dunkle Fugen (color2); count: Schichten je Kachel (26, gerade)"),
+    ("pantile", "Dachpfannen: Reihen entlang u, jede Pfanne eine Welle, unten die Kante auf der nächsten Reihe; count: Pfannen je Kachel und Richtung (8)"),
     ("pinebark", "Kiefernrinde, v die Höhe des Stamms: unten grau und gefurcht (color), oben fuchsrot und dünn (color2)"),
     ("birchbark", "Birkenrinde, v die Höhe des Stamms: unten dunkel und rissig, darüber weiß (color) mit schwarzen Malen, die obersten 12 % braune Zweige"),
     ("pineneedles", "Kiefernnadeln als Masse: Sterne aus Nadeln übereinander (color) über dunklem Grund (color2); count: Sterne je Seite (8)"),
@@ -39,7 +43,7 @@ pub const KINDS: &[(&str, &str)] = &[
     ("shotmarks", "Einschläge im Beton, ausgeschnitten: dunkle Löcher in abgeplatzten Rändern; count: so dicht (6)"),
     ("wiremesh", "Maschendraht, ausgeschnitten; count: Maschen je Kachel (12)"),
     ("camo", "gespritzter Tarnanstrich: breite Bänder in color2 und Rotbraun auf color, Staub und abgestoßene Stellen"),
-    ("camo_nato", "Dreifarb-Fleckentarn mit klaren Rändern: color die Grundfarbe, color2 die zweite, dazu Schwarz"),
+    ("camo_nato", "Dreifarb-Fleckentarn mit klaren Rändern: color die Grundfarbe, color2 die zweite, dazu Schwarz (count 2: nur die beiden Farben)"),
     ("armor_paint", "einfarbiger Anstrich auf gewalztem oder gegossenem Panzerstahl, mit Staub und weichen dunkleren Stellen"),
     ("burnt", "ausgebrannter Panzerstahl: Rost, Asche, Ruß; wear 1 ganz verbrannt, 0.3 noch viel Farbe (color, color2 als Flecken) unter Ruß"),
 ];
@@ -398,6 +402,165 @@ pub fn forestfloor(s: &TexSpec, u: f64, v: f64) -> Px {
         }
     }
     Px { c, h, r: 0.94, m: 0.0, a: 1.0 }
+}
+
+/// a road of asphalt, the way it goes along v: chippings in the bitumen, two lanes worn lighter, patches, cracks filled with tar
+pub fn asphalt(s: &TexSpec, u: f64, v: f64) -> Px {
+    let seed = s.seed;
+    let grau = s.color.unwrap_or([0.36, 0.36, 0.355]);
+    let gross = fbm(u, v, 3, 2, 3, seed ^ 1);
+    let mittel = fbm(u, v, 14, 14, 3, seed ^ 2);
+    let korn = vnoise(u * 512.0, v * 512.0, 512, 512, seed ^ 3);
+    let mut c = scale(grau, 0.92 + 0.16 * (gross - 0.5) + 0.12 * (mittel - 0.5));
+    c = tint(c, 1.0, 1.0, 0.012 * (gross - 0.5));
+    let mut h = 0.70 + 0.10 * (korn - 0.5) + 0.05 * (mittel - 0.5);
+    // the chippings: light and dark ones, more of them where the tyres took the bitumen off
+    let spur = |m: f64| smoothstep(0.15, 0.03, abs(u - m + 0.025 * (gross - 0.5)));
+    let bahn = (spur(0.27) + spur(0.73)).min(1.0);
+    let (d, _, kid, _) = worley(u, v, 200, 0.95, seed ^ 5);
+    let stein = smoothstep(0.42, 0.20, d) * (0.35 + 0.45 * bahn);
+    let kf = if rnd_id(kid, 1) < 0.55 { scale(grau, 1.45) } else { scale(grau, 0.70) };
+    c = mix(c, kf, 0.60 * stein);
+    h += 0.06 * stein;
+    c = scale(c, 0.94 + 0.05 * bahn + 0.10 * korn);
+    // ---- patches: rectangles of a newer, darker coat, their seam sealed
+    for k in 0..3u64 {
+        let id = h2(k as i64, 17, seed);
+        if rnd_id(id, 1) > 0.25 + 0.6 * s.wear {
+            continue;
+        }
+        let q = |a: f64, m: f64| { let d = a - m; d - floor(d + 0.5) };
+        let (hu, hv) = (0.05 + 0.11 * rnd_id(id, 2), 0.05 + 0.13 * rnd_id(id, 3));
+        let rand = 0.004 * (fbm(u, v, 20, 20, 2, seed ^ id) - 0.5);
+        let innen = (hu - abs(q(u, rnd_id(id, 4)))).min(hv - abs(q(v, rnd_id(id, 5)))) + rand;
+        c = mix(c, scale(grau, 0.74 + 0.10 * korn), 0.75 * smoothstep(-0.0010, 0.0010, innen));
+        let naht = smoothstep(0.0045, 0.0020, abs(innen));
+        c = mix(c, scale(grau, 0.42), 0.85 * naht);
+        h += 0.10 * smoothstep(-0.001, 0.001, innen);
+    }
+    // ---- cracks: one along the way, two across, filled with tar in a wavering band
+    let mut r = 0.0f64;
+    for k in 0..3u64 {
+        let id = h2(k as i64, 31, seed);
+        if rnd_id(id, 1) > 0.15 + 0.8 * s.wear {
+            continue;
+        }
+        let (p, w) = if k == 0 { (v, u) } else { (u, v) };
+        let zack = 0.05 * (vnoise(p * 4.0, 0.5, 4, 1, id) - 0.5) + 0.022 * (vnoise(p * 16.0, 0.5, 16, 1, id ^ 1) - 0.5) + 0.006 * (vnoise(p * 64.0, 0.5, 64, 1, id ^ 2) - 0.5);
+        let m = (if k == 0 { 0.5 } else { rnd_id(id, 2) }) + zack;
+        let q = { let d = w - m; d - floor(d + 0.5) };
+        let da = smoothstep(0.35, 0.50, fbm(p, 0.5, 5, 1, 2, id ^ 3));
+        r = r.max(da * smoothstep(0.0060, 0.0030, abs(q)));
+    }
+    c = mix(c, scale(grau, 0.40), 0.85 * r);
+    h += 0.10 * r;
+    // ---- oil, dust and sand along the edges
+    let (d, _, id, _) = worley(u + 0.03 * (mittel - 0.5), v, 6, 0.9, seed ^ 21);
+    if rnd_id(id, 1) < 0.25 {
+        c = mix(c, scale(grau, 0.45), 0.55 * s.wear * smoothstep(0.26 * (0.4 + 0.6 * rnd_id(id, 2)), 0.05, d));
+    }
+    let staub = smoothstep(0.10, 0.0, u.min(1.0 - u)) * smoothstep(0.30, 0.65, mittel);
+    c = mix(c, [0.52, 0.49, 0.43], 0.45 * s.wear * staub);
+    Px { c, h, r: 0.88 + 0.08 * korn - 0.30 * r, m: 0.0, a: 1.0 }
+}
+
+/// concrete pavers laid in a herringbone, a stone twice as long as it is wide, their edges broken, sand and moss in the joints
+pub fn paver(s: &TexSpec, u: f64, v: f64) -> Px {
+    let seed = s.seed;
+    let n = (if s.count > 0 { s.count as i64 } else { 32 }).max(4) / 4 * 4;
+    let grau = s.color.unwrap_or([0.60, 0.585, 0.55]);
+    let zwei = s.color2.unwrap_or(tint(grau, 0.92, 1.4, 0.03));
+    let (x, y) = (u * n as f64, v * n as f64);
+    let (i, k) = (floor(x) as i64, floor(y) as i64);
+    // which half of which stone: (i - k) mod 4: 0, 1 the two halves of one that lies along u, 3, 2 of one along v
+    let (a, b, lx, ly) = match wrap(i - k, 4) {
+        0 => (i, k, 2.0, 1.0),
+        1 => (i - 1, k, 2.0, 1.0),
+        3 => (i, k, 1.0, 2.0),
+        _ => (i, k - 1, 1.0, 2.0),
+    };
+    let id = h2(wrap(a, n), wrap(b, n), seed);
+    let (p, q) = (x - a as f64, y - b as f64);
+    let gross = fbm(u, v, 3, 3, 3, seed ^ 1);
+    let mittel = fbm(u, v, 24, 24, 3, seed ^ 2);
+    let korn = vnoise(u * 512.0, v * 512.0, 512, 512, seed ^ 3);
+    let kante = (p.min(lx - p)).min(q.min(ly - q)) + 0.02 * (mittel - 0.5);
+    let fuge = smoothstep(0.050, 0.025, kante);
+    let fase = smoothstep(0.13, 0.05, kante);
+    let farbe = if rnd_id(id, 1) < 0.16 { zwei } else { grau };
+    let mut c = scale(farbe, 0.90 + 0.18 * (rnd_id(id, 2) - 0.5) + 0.12 * (gross - 0.5) + 0.14 * (mittel - 0.5) + 0.10 * (korn - 0.5));
+    c = scale(c, 1.0 - 0.10 * fase);
+    let moos = smoothstep(0.56, 0.72, fbm(u, v, 5, 5, 3, seed ^ 7)) * s.wear;
+    c = mix(c, mix([0.44, 0.40, 0.33], [0.30, 0.33, 0.20], moos), 0.85 * fuge);
+    c = mix(c, scale(grau, 0.72), 0.35 * s.wear * smoothstep(0.55, 0.80, gross));
+    Px { c, h: 0.75 + 0.06 * (rnd_id(id, 3) - 0.5) + 0.05 * (korn - 0.5) - 0.45 * fuge - 0.12 * fase, r: 0.90 + 0.05 * korn, m: 0.0, a: 1.0 }
+}
+
+/// hard-fired bricks of the north, two stretchers to a header: brown and violet ones among the red, none far from its neighbours (a wall of them is
+/// large: no single stone may catch the eye again every two metres), narrow dark joints; the soot and the rain of the years
+pub fn clinker(s: &TexSpec, u: f64, v: f64) -> Px {
+    let seed = s.seed;
+    let rows = (if s.count > 0 { s.count as i64 } else { 26 }).max(2) / 2 * 2;
+    // (three courses of stretcher, stretcher, header, 5 half stones, in two metres 16 of them: 15 and one more header)
+    let halbe = 16i64;
+    let rot = s.color.unwrap_or([0.44, 0.27, 0.22]);
+    let mortel = s.color2.unwrap_or([0.45, 0.42, 0.38]);
+    let y = v * rows as f64;
+    let row = floor(y) as i64;
+    let fy = y - row as f64;
+    let versatz = if row % 2 == 1 { 2.5 } else { 0.0 } + if row % 4 >= 2 { 5.0 } else { 0.0 };
+    let x = u * halbe as f64 + versatz;
+    let x = x - floor(x / halbe as f64) * halbe as f64;
+    let (block, im) = (floor(x / 5.0) as i64, x - floor(x / 5.0) * 5.0);
+    let (nr, a, l) = if block == 3 { (15, im, 1.0) } else if im < 2.0 { (block * 5, im, 2.0) } else if im < 4.0 { (block * 5 + 2, im - 2.0, 2.0) } else { (block * 5 + 4, im - 4.0, 1.0) };
+    // the joints: 1 cm of a half stone of 12.5 cm, of a course of 7.7 cm
+    let ex = a.min(l - a) / 0.050;
+    let ey = fy.min(1.0 - fy) / 0.085;
+    let e = ex.min(ey) + 0.25 * (vnoise(u * 256.0, v * 256.0, 256, 256, seed ^ 4) - 0.5);
+    let stein = smoothstep(0.75, 1.25, e);
+    let id = h2(nr, wrap(row, rows), seed);
+    let ton = rnd_id(id, 1);
+    let c0 = if ton < 0.18 { tint(rot, 0.84, 0.72, 0.012) } else if ton < 0.34 { tint(rot, 0.93, 0.80, -0.012) } else if ton < 0.48 { tint(rot, 1.09, 1.08, 0.008) } else { rot };
+    let blot = fbm(u, v, 40, 40, 3, seed ^ 11);
+    let korn = vnoise(u * 512.0, v * 512.0, 512, 512, seed ^ 3);
+    let gross = fbm(u, v, 2, 2, 3, seed ^ 9);
+    let c1 = scale(c0, 0.94 + 0.10 * (rnd_id(id, 2) - 0.5) + 0.20 * (blot - 0.5) + 0.08 * (korn - 0.5) + 0.05 * fy);
+    let m = scale(mortel, 0.90 + 0.18 * (korn - 0.5) + 0.14 * (gross - 0.5));
+    let mut c = mix(m, c1, stein);
+    c = scale(c, 1.0 - 0.16 * s.wear * smoothstep(0.45, 0.75, gross));
+    // a breath of lime where the rain ran
+    c = mix(c, [0.62, 0.59, 0.54], 0.16 * s.wear * smoothstep(0.60, 0.85, fbm(u, v, 9, 3, 3, seed ^ 13)));
+    let h = 0.40 + 0.42 * stein + 0.06 * (blot - 0.5) * stein + 0.04 * (rnd_id(id, 3) - 0.5) * stein;
+    Px { c, h, r: 0.88 - 0.16 * stein, m: 0.0, a: 1.0 }
+}
+/// roof tiles of concrete or clay: a wave from tile to tile, the lower edge of a row on the next one, moss and soot (wear); v runs up the roof
+pub fn pantile(s: &TexSpec, u: f64, v: f64) -> Px {
+    let seed = s.seed;
+    let n = (if s.count > 0 { s.count as i64 } else { 8 }).max(2);
+    let farbe = s.color.unwrap_or([0.55, 0.29, 0.21]);
+    let (x, y) = (u * n as f64, v * n as f64);
+    let (i, k) = (floor(x) as i64, floor(y) as i64);
+    let (fx, fy) = (x - i as f64, y - k as f64);
+    let id = h2(wrap(i, n), wrap(k, n), seed);
+    let korn = vnoise(u * 512.0, v * 512.0, 512, 512, seed ^ 3);
+    let mittel = fbm(u, v, 20, 20, 3, seed ^ 2);
+    let gross = fbm(u, v, 2, 3, 3, seed ^ 1);
+    // the wave: a round back over two thirds, a trough beside it, the rebate where the next tile takes hold
+    let welle = if fx < 0.62 { let t = (fx - 0.31) / 0.31; 1.0 - t * t } else { let t = (fx - 0.81) / 0.19; -0.25 * (1.0 - t * t) };
+    let falz = smoothstep(0.035, 0.012, fx.min(1.0 - fx));
+    // (v up the roof: a tile's lower edge at fy = 0 stands over the row below)
+    let kante = smoothstep(0.0, 0.05, fy);
+    let schatten = smoothstep(0.90, 1.0, fy);
+    let mut c = scale(farbe, 0.93 + 0.12 * (rnd_id(id, 1) - 0.5) + 0.12 * (mittel - 0.5) + 0.08 * (korn - 0.5));
+    c = tint(c, 1.0, 0.94 + 0.12 * rnd_id(id, 2), 0.0);
+    c = scale(c, 0.90 + 0.12 * welle.max(0.0));
+    let russ = s.wear * smoothstep(0.42, 0.72, gross);
+    c = scale(c, 1.0 - 0.20 * russ);
+    let moos = s.wear * smoothstep(0.58, 0.74, fbm(u, v, 9, 9, 3, seed ^ 7)) * (0.35 + 0.65 * smoothstep(0.35, 0.0, fy));
+    c = mix(c, [0.29, 0.31, 0.21], 0.55 * moos);
+    c = scale(c, 1.0 - 0.45 * schatten - 0.30 * falz);
+    let h = 0.35 + 0.34 * welle + 0.16 * (1.0 - fy) * kante - 0.10 * falz + 0.02 * (korn - 0.5) + 0.05 * moos;
+    Px { c, h, r: 0.86 + 0.06 * moos, m: 0.0, a: 1.0 }
 }
 
 pub fn roadslab(s: &TexSpec, u: f64, v: f64) -> Px {
@@ -1130,14 +1293,14 @@ fn armor_paint(s: &TexSpec, u: f64, v: f64) -> Px {
     stahlanstrich(s, u, v, s.color.unwrap_or([0.30, 0.31, 0.20]))
 }
 
-/// large patches with clear edges: the ground colour, the second, black
+/// large patches with clear edges: the ground colour, the second, black (`count` 2: without the black)
 fn camo_nato(s: &TexSpec, u: f64, v: f64) -> Px {
     let seed = s.seed;
     let grund = s.color.unwrap_or([0.27, 0.32, 0.22]);
     let zwei = s.color2.unwrap_or([0.35, 0.24, 0.18]);
     let z = 0.012 * (vnoise(u * 40.0, v * 40.0, 40, 40, seed ^ 7) - 0.5);
     let a = smoothstep(0.540, 0.552, fbm(u, v, 3, 3, 2, seed ^ 11) + z);
-    let b = smoothstep(0.575, 0.587, fbm(u, v, 4, 4, 2, seed ^ 12) + z);
+    let b = if s.count == 2 { 0.0 } else { smoothstep(0.575, 0.587, fbm(u, v, 4, 4, 2, seed ^ 12) + z) };
     let c = mix(mix(grund, zwei, a), [0.085, 0.085, 0.08], b);
     stahlanstrich(s, u, v, c)
 }
@@ -1184,6 +1347,10 @@ pub fn texel(s: &TexSpec, u: f64, v: f64) -> Option<Px> {
         "heathsand" => heathsand(s, u, v),
         "forestfloor" => forestfloor(s, u, v),
         "roadslab" => roadslab(s, u, v),
+        "asphalt" => asphalt(s, u, v),
+        "paver" => paver(s, u, v),
+        "clinker" => clinker(s, u, v),
+        "pantile" => pantile(s, u, v),
         "pinebark" => pinebark(s, u, v),
         "birchbark" => birchbark(s, u, v),
         "pineneedles" => pineneedles(s, u, v),
@@ -1212,6 +1379,10 @@ pub fn look(kind: &str) -> Option<[f64; 4]> {
         "heathsand" => [0.030, 1.0, 0.35, 0.05],
         "forestfloor" => [0.030, 1.3, 0.45, 0.03],
         "roadslab" => [0.012, 0.9, 0.30, 0.03],
+        "asphalt" => [0.006, 0.8, 0.25, 0.02],
+        "paver" => [0.010, 1.1, 0.45, 0.012],
+        "clinker" => [0.008, 1.2, 0.45, 0.012],
+        "pantile" => [0.050, 1.0, 0.55, 0.05],
         "pinebark" => [0.022, 1.4, 0.45, 0.03],
         "birchbark" => [0.006, 1.0, 0.30, 0.02],
         "pineneedles" | "juniper" | "heather" => [0.020, 1.3, 0.40, 0.02],

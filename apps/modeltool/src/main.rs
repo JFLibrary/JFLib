@@ -179,6 +179,8 @@ mod pflaster;
 mod texgen_pflaster;
 // (Munster) the heath of the second map: its ground, its plants, its concrete
 mod texgen_munster;
+// (GAME2 wave 5 part 2) the masonry of castle Hohenkalm
+mod texgen_schloss;
 // (game 2 after wave 4, S16) bare walls seen from public space (--waende)
 mod walls;
 // (GAME2 wave 4b) several ways to draw a scene measured in turns (--szene --bench --vergleich)

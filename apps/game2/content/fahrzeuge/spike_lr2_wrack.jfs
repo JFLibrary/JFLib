@@ -1,0 +1,63 @@
+// (Munster) Die zwei Wracks der Spike LR2 (PANZER.md, „Die Wracks“): aus den Teilen der heilen.  Beschädigt: das linke Bein ist weggeschlagen, sie ist
+// nach links hinten umgesunken, Löcher, blinde Linsen.  Ausgebrannt: das Startrohr vom eigenen Flugkörper aufgerissen, alles Rost und Ruß.
+let W = import("jeep_werkzeug.jfs")
+let B = import("bodenwaffe_teile.jfs")
+let rt = import("rohr_teile.jfs")
+let M = import("spike_lr2_masse.jfs")
+let T = import("spike_lr2_teile.jfs")
+
+let teil = B.teil
+let bewegt = B.bewegt
+
+fn _bein(name, w) { return B.am_gelenk(B.finde(M, name), w, T.gelenk(name)) }
+/// aus dem Bezug des Rohrs in den des Turms (hoch), des Turms in den der wanne (gier) und zurück
+fn _rohr(teile, hoch) { return bewegt(teile, fn(m) { return m.rotate_x(-hoch).move(0, M.ZAPFEN[0], M.ZAPFEN[1]) }) }
+fn _hin(teile, gier) { return bewegt(teile, fn(m) { return m.rotate_y(gier).move(M.TURM_X, M.DACH, M.TURM_Z) }) }
+fn _zurueck(teile) { return bewegt(teile, fn(m) { return m.move(-M.TURM_X, -M.DACH, -M.TURM_Z) }) }
+
+fn _beschaedigt() {
+  let unten = B.angesengt(T.wanne(), false) + _bein("bein vorn", 0.0) + _bein("bein rechts", 0.0)
+  let oben = B.angesengt(T.turm(), false)
+  oben += _rohr(B.angesengt(T.rohr()) + [q for q in B.angesengt(T.rakete())], -4.0)
+  oben += _rohr(W.an_seite(W.durchschuss(0.010, 11, "loch startrohr", B.SENG), -1, T.R + 0.0005, 0.010, 0.250) + W.an_seite(W.durchschuss(0.009, 12, "loch startrohr", B.SENG), -1, T.R + 0.0005, -0.012, -0.420) + W.an_seite(W.durchschuss(0.008, 13, "loch geraet", B.SENG), 1, T.X + 0.0670, -0.010, -0.285), -4.0)
+  oben = _hin(oben, 14.0)
+  // um die Linie durch die Füße vorn und rechts nach links hinten gesunken, bis etwas aufliegt
+  let lage = B.kippt([q for q in unten if !q.name.starts_with("gelenk")] + oben, [0.0, 0.0, 0.600], [0.3214, 0.0, 0.9469], -70.0)
+  unten = B.gestell_kippt(unten, lage)
+  oben = bewegt(oben, lage)
+  // das Bein links liegt daneben, der Tragegurt, Splitter
+  unten += B.liegt(T.gelenk("bein links"), 0.245, 0.535, 143.130, 48.0, 0.620, 0.020)
+  unten.push(teil(B.splitter(18, 0.60, 0.15, -0.10, 21), B.STAHL, "splitter"))
+  return {wanne: unten, turm: _zurueck(oben)}
+}
+
+fn _ausgebrannt() {
+  // das rechte Bein ist eingeknickt, sie liegt auf dem Ende des Rohrs
+  let unten = B.verbrannt(T.wanne()) + B.verbrannt(_bein("bein vorn", 0.0)) + B.verbrannt(_bein("bein links", 0.0))
+  let heil = ["rohr startrohr", "rohr baender", "rohr ring", "rohr striche", "rohr tragegriff", "rohr endringe", "rohr okular", "rohr griffe", "rohr kabel"]
+  let r = B.verbrannt(W.ohne(T.rohr(), heil))
+  // das Startrohr: hinten noch da, vor der vorderen Schelle zerrissen
+  r.push(teil(rt.mantel(T.R, T.RI, -0.6900, 0.1700, 32), B.BRAND, "startrohr"))
+  r.push(teil(B.zacken(T.R, 0.0045, 0.1690, 13, 31, 0.085), B.BRAND, "startrohr riss"))
+  r.push(teil(geom.merge(rt.band(T.R, -0.6210, -0.5860, 0.0070, 32), rt.band(T.R, -0.3640, -0.3500, 0.0030, 32)), B.STAHLB, "startrohr baender"))
+  r.push(teil(rt.dreh([[0, -0.3000], [T.RI + 0.0010, -0.3000], [T.RI + 0.0010, -0.2900], [0, -0.2900]], 0.0, 24), B.RUSS, "startrohr russ"))
+  let oben = _hin(B.verbrannt(T.turm()) + _rohr(r, 16.0), -22.0)
+  let lage = B.kippt([q for q in unten if !q.name.starts_with("gelenk")] + oben, [0.0, 0.0, 0.600], [-0.3214, 0.0, 0.9469], 70.0)
+  unten = B.gestell_kippt(unten, lage)
+  oben = bewegt(oben, lage)
+  unten += B.liegt(B.verbrannt(T.gelenk("bein rechts")), 0.245, 0.535, -143.130, -28.0, -0.560, 0.160)
+  // das vordere Stück des Rohrs, aufgeplatzt, davor am Boden, die Trümmer des Flugkörpers
+  let stueck = [teil(geom.merge(rt.mantel(T.R, T.RI, 0.0, 0.2700, 28), rt.band(T.R, 0.1700, 0.2050, 0.0070, 28), B.zacken(T.R, 0.0045, 0.0010, 12, 51, 0.070).mirror("z")), B.BRAND, "startrohr stueck")]
+  unten += B.auf_boden(bewegt(stueck, fn(m) { return m.rotate_y(63.0).move(0.420, 0.0, 1.050) }))
+  let motor = [teil(geom.merge(rt.mantel(0.0560, 0.0510, 0.0, 0.2400, 22), rt.dreh([[0, 0.0100], [0.0520, 0.0100], [0.0520, 0.0180], [0, 0.0180]], 0.0, 18), B.zacken(0.0560, 0.0050, 0.2390, 9, 71, 0.050)), B.STAHLB, "motor des flugkoerpers")]
+  unten += B.auf_boden(bewegt(motor, fn(m) { return m.rotate_y(-118.0).move(-0.420, 0.0, 0.900) }))
+  unten.push(W.asche(0.24, 0.020, 91, 0.120, 0.0, 0.420, B.ASCHE))
+  unten.push(W.asche(0.17, 0.018, 92, 0.460, 0.0, 0.930, B.ASCHE))
+  unten.push(teil(B.splitter(34, 1.00, 0.10, 0.30, 113), B.STAHLB, "splitter"))
+  return {wanne: unten, turm: _zurueck(oben)}
+}
+
+fn wrack(zustand) {
+  let w = zustand == "beschaedigt" ? _beschaedigt() : _ausgebrannt()
+  return {wanne: W.umbenannt(w.wanne, "wanne"), turm: W.umbenannt(w.turm, "turm")}
+}

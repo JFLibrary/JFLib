@@ -1,0 +1,72 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (Munster) board the C-5 on the heavy apron (`cmd 16 29`: its number in arten.rs), open it at both ends, load the two Wolves that wait behind it
+# side by side, shut it, open it again, drive one out through the nose
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 16 29
+wait 800
+expect text:"[E]  In die C-5 steigen" exists
+key e
+wait 800
+expect text:"F3  Von außen" exists
+key f1
+wait 1500
+shot build/c5_cockpit.png
+key f3
+wait 600
+key t
+wait 26000
+shot build/c5_offen.png
+expect text:"Rampe offen  ·  Bild ab: nächstes Fahrzeug" exists
+key pgdn
+wait 800
+keydown w
+wait 5200
+shot build/c5_auffahrt.png
+wait 2300
+keyup w
+keydown space
+wait 1500
+keyup space
+shot build/c5_verladen.png
+expect text:"V: Fahrzeug sichern und ins Cockpit wechseln" exists
+key v
+wait 1200
+expect text:"V: Wolf zum Ausladen übernehmen" exists
+# ---- the second beside it (the first is next in the list as long as the ramps are open)
+key pgdn
+wait 300
+key pgdn
+wait 800
+keydown w
+wait 7100
+keyup w
+keydown space
+wait 1500
+keyup space
+shot build/c5_zu_zweit.png
+expect text:"V: Fahrzeug sichern und ins Cockpit wechseln" exists
+key v
+wait 1200
+expect text:"V: Wolf zum Ausladen übernehmen" exists
+# ---- shut, open again, one of them out through the nose
+key t
+wait 28000
+shot build/c5_zu.png
+expect text:"Gesichert: 4700 kg  ·  T: Rampe" exists
+key t
+wait 26000
+expect text:"V: Wolf zum Ausladen übernehmen" exists
+key v
+wait 800
+keydown w
+wait 6500
+keyup w
+keydown space
+wait 1500
+keyup space
+shot build/c5_bug.png
+expect_nowarn

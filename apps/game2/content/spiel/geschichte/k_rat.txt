@@ -1,0 +1,36 @@
+# Bürgermeister Overbeck vor dem Rathaus (Welle 5 Teil 2, Kapitel 6).  Wie er spricht: als stünde er am Pult, bis er es vergisst.  Was er
+# will: ein Fest, über das keiner lacht; er hat vor zwölf Jahren am lautesten gelacht und es nie vergessen.
+dialog k_rat
+speaker rat "Bürgermeister Overbeck"
+speaker du "Sie"
+
+node start
+  if done(kapitel6) -> danach
+  if flag(fest.reif) -> sonntag
+  rat: "Mitbürger! Verzeihung. Ich übe. Am Sonntag sechshundert Jahre Stadtrechte, und ich habe eine Blaskapelle, eine Rede und Kartoffelsalat."
+  rat: "Und seit heute Nacht tickt mein Rathaus. Dachdecker ticken nicht, Herr Haberland."
+  answer "Es ist die Uhr, über die der Rat gelacht hat." -> gelacht
+  answer "Lassen Sie das Tuch bis Sonntag hängen." -> tuch
+
+node tuch
+  rat: "Ich bin seit neunzehn Jahren Bürgermeister. Ich habe noch nie ein Tuch hängen lassen, ohne zu wissen, was dahinter ist."
+  answer "Es ist die Uhr, über die der Rat gelacht hat." -> gelacht
+
+node gelacht
+  rat: "Zwölfter Mai neunzehnhundert. Zehn Minuten lang. Ich musste mich setzen."
+  rat: "Dann hat er die Zeichnung zusammengerollt und gesagt: Guten Tag, die Herren. Ich habe ihn seither jeden Morgen gegrüßt und jedes Mal daran gedacht."
+  answer "Er steht am Sonntag am Brunnen. Hören Sie sie sich an." do set fest.reif -> ja
+
+node ja
+  rat: "Am Sonntag um zwölf. Ich kürze die Rede. Das haben die Leute sich schon immer gewünscht."
+  rat: "Was kostet so eine Uhr? Nein, sagen Sie es nicht hier. Sagen Sie es, wenn ich sitze."
+  -> end
+
+node sonntag
+  rat: "Mitbürger! Sechshundert Jahre. Kurz: Schauen Sie nach oben. So geht es, nicht wahr? So geht es."
+  -> end
+
+node danach
+  rat: "Haben Sie gesehen, wie ich mich setze? Jeden Mittag. Die ganze Stadt lacht."
+  rat: "Es ist ein sehr gutes Lachen. Ich hätte es früher haben können."
+  -> end

@@ -1,0 +1,231 @@
+// (Munster) Der Teleskoparm der IMR-3 in fünf Gelenken, jedes im Bezug seiner Achse; bei Drehkranz 0 zeigt der Arm nach vorn (+z):
+//   drehkranz   die Drehbühne mit der Kabine (imr_3_kabine.jfs) und rechts neben ihr der Mast: zwei tiefe Wangen, zwischen denen der Arm sitzt
+//   ausleger    der äußere Kastenträger mit zwei Hubzylindern (sie enden zwischen den Wangen, dicht am Drehpunkt) und dem Teleskopzylinder obenauf
+//   teleskop    der innere Träger mit dem Kopf
+//   loeffel     das Arbeitsgerät: Drehwerk, Rahmen und eine Schale mit fünf Zähnen
+//   greifer     die Kralle, die sich gegen die Schale schließt: zu ist es ein Greifer, offen ein Löffel
+
+let F = import("t90_wanne.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("imr_3_masse.jfs")
+
+let teil = wz.teil
+let kiste = wz.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let beide = wz.beide
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let runde = wz.runde
+let naht = wz.naht
+let TARN = F.TARN
+let GRUEN = F.GRUEN
+let STAHL = F.STAHL
+let SCHWARZ = F.SCHWARZ
+let CHROM = F.CHROM
+let BLANK = F.SCHNEIDE
+let SCHAR = F.SCHAR
+
+let A = M.GELENKE[4].ort          // die Achse des Auslegers im Bezug des Drehkranzes
+let L = M.GELENKE[5].ort[2]       // das Ende des äußeren Trägers
+let K = M.GELENKE[6].ort          // die Achse des Geräts am inneren
+let G = M.GELENKE[7].ort          // die Achse der Kralle
+
+/// eine Platte links von x0 um d nach außen, die Kante dort gefast (nicht konvexe Umrisse [z, y])
+fn wand(pts, x0, d, fase = 0.005) { return F.w.aussen(pts, x0, d, fase) }
+
+// ---- der Mast auf der Drehbühne
+
+let WANGE = [[-1.240, 0.070], [-0.080, 0.070], [-0.080, 0.370], [-0.470, 0.970], [-0.590, 1.150], [-0.660, 1.290], [-0.780, 1.390], [-0.950, 1.430], [-1.110, 1.390], [-1.215, 1.270], [-1.240, 1.100]]
+/// der Mast -> Teile ohne Gruppe
+fn mast() {
+  let t = []
+  let hin = fn(m) { return m.move(A[0], 0, 0) }
+  let add = fn(m, mat, name) { t.push(teil(hin(m), mat, name)) }
+  let i = 0.290
+  add(beide(wand(WANGE, i, 0.026)), TARN, "mast wangen")
+  // Fuß, Rückwand, der Block unter dem Arm
+  add(geom.merge(kiste(-0.330, 0.066, -1.262, 0.330, 0.110, 0.020).bevel(0.008, 1), kiste(-i - 0.002, 0.100, -1.232, i + 0.002, 0.930, -1.208), kiste(-0.230, 0.100, -0.900, 0.230, 0.300, -0.200).bevel(0.014, 1)), TARN, "mast fuss")
+  // außen auf den Wangen Rippen, das Lager der Achse
+  let r = geom.merge(zy([[-1.215, 0.110], [-1.180, 0.110], [-1.180, 1.080], [-1.215, 1.080]], i + 0.022, i + 0.052), zy([[-0.160, 0.110], [-0.110, 0.110], [-0.560, 0.860], [-0.590, 0.825]], i + 0.022, i + 0.052), zy([[-0.720, 0.110], [-0.690, 0.110], [-0.830, 0.960], [-0.860, 0.960]], i + 0.022, i + 0.046),
+    um_x([[0, i + 0.020], [0.170, i + 0.020], [0.170, i + 0.044], [0.154, i + 0.058], [0, i + 0.058]], 28, 32).move(0, A[1], A[2]))
+  add(beide(r), TARN, "mast rippen")
+  add(beide(geom.merge(um_x([[0, i + 0.05], [0.074, i + 0.05], [0.074, i + 0.076], [0.062, i + 0.086], [0, i + 0.086]], 20, 35), wz.kranz_x(8, 0.122, i + 0.057, 0.010, 0.010))).move(0, A[1], A[2]), STAHL, "mast bolzen")
+  add(geom.merge([schraube(0.014, 0.012).move(x, 0.109, z) for x in [-0.310, 0.310] for z in [-1.200, -0.900, -0.600, -0.300, -0.030]]), STAHL, "mast schrauben")
+  // außen (von der Kabine weg) der Schwenkmotor und der Ventilblock mit Schläuchen zur Achse
+  add(geom.merge(geom.lathe([[0, 0.066], [0.076, 0.066], [0.076, 0.150], [0.060, 0.160], [0.060, 0.330], [0.044, 0.350], [0, 0.350]], 18, 32).move(0.200, 0, 0.100), kiste(-0.100, 0.066, 0.040, 0.110, 0.230, 0.200).bevel(0.010, 1)), GRUEN, "schwenkmotor")
+  let s = []
+  for k in 0..4 { let x = -0.070 + 0.045 * k; s.push(W.rohr(0.0115, [[x, 0.222, 0.120], [x, 0.330, 0.120], [x, 0.360, 0.000], [x * 0.9, 0.350, -0.260], [x * 0.9, 0.680, -0.560], [x * 0.9, 0.870, -0.780]], 0.06, 7)) }
+  add(geom.merge(s), SCHWARZ, "mast schlaeuche")
+  add(geom.merge(beide(naht([[i + 0.028, 0.112, -1.236], [i + 0.028, 0.112, -0.086]], 0.007)), naht([[-i, 0.932, -1.221], [i, 0.932, -1.221]], 0.007)), TARN, "mast naehte")
+  return t
+}
+
+// ---- der äußere Träger: Ursprung seine Achse, er läuft nach +z
+
+let AB = 0.185
+let AH = 0.205
+let AW = 0.028
+fn _band(e, z0, z1, innen = 0.002) { return geom.region([runde(-AB - e, -AH - e, AB + e, AH + e, 0.032, 1), runde(-AB + innen, -AH + innen, AB - innen, AH - innen, 0.026, 1)], z1 - z0, {bevel: 0.004}).move(0, 0, z0) }
+/// der Kasten als Rohr mit seiner Wurzel um die Achse -> Mesh; bis: kürzer für die Wracks
+fn traeger(bis = L) {
+  let rohr = geom.region([runde(-AB, -AH, AB, AH, 0.032, 1), runde(-AB + AW, -AH + AW, AB - AW, AH - AW, 0.018, 1)], bis - 0.080, {}).move(0, 0, 0.080)
+  let wurzel = zy([[-0.170, -0.060], [-0.110, -0.150], [0.000, -0.190], [0.100, -AH], [0.100, AH], [0.000, 0.190], [-0.110, 0.150], [-0.170, 0.060]], -AB, AB)
+  return geom.merge(rohr, wurzel)
+}
+// die Hubzylinder: x, das Ende am Mast [z, y], die Lasche am Träger
+let HX = 0.238
+let HE = [0.100, -0.265]
+let HL = [1.560, -0.170]
+fn hubzylinder() {
+  let w = math.atan2(HL[1] - HE[1], HL[0] - HE[0]) * 180 / math.pi
+  let lang = math.hypot(HL[0] - HE[0], HL[1] - HE[1])
+  let hin = fn(m) { return m.rotate_x(-w).move(HX, HE[1], HE[0]) }
+  let zyl = hin(geom.merge(um_z([[0, 0.026], [0.044, 0.026], [0.050, 0.036], [0.050, 0.840], [0.056, 0.846], [0.056, 0.910], [0.044, 0.918], [0, 0.918]], 18, 35), um_x([[0, -0.030], [0.046, -0.030], [0.046, 0.030], [0, 0.030]], 16, 35)))
+  let st = hin(um_z([[0, 0.90], [0.029, 0.90], [0.029, lang - 0.026], [0, lang - 0.026]], 14, 35))
+  let z = HL[0]
+  let y = HL[1]
+  let la = geom.merge(hin(um_x([[0, -0.028], [0.044, -0.028], [0.044, 0.028], [0, 0.028]], 16, 35).move(0, 0, lang)), zy([[z - 0.130, y + 0.120], [z - 0.050, y - 0.060], [z + 0.050, y - 0.060], [z + 0.130, y + 0.120]], AB - 0.004, AB + 0.016), zy([[z - 0.120, y + 0.110], [z - 0.050, y - 0.060], [z + 0.050, y - 0.060], [z + 0.120, y + 0.110]], HX + 0.034, HX + 0.052), kiste(AB - 0.004, y + 0.086, z - 0.110, HX + 0.050, y + 0.112, z + 0.110), um_x([[0, AB], [0.021, AB], [0.021, HX + 0.066], [0, HX + 0.066]], 12, 35).move(0, y, z))
+  return [zyl, st, la]
+}
+// der Teleskopzylinder obenauf
+let TY = AH + 0.074
+fn ausleger() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk ausleger ${name}")) }
+  add(traeger(), TARN, "traeger")
+  add(geom.merge(_band(0.012, 1.940, 1.990), _band(0.012, 2.680, 2.730), _band(0.030, L - 0.170, L - 0.008), _band(0.016, L - 0.230, L - 0.170)), TARN, "baender")
+  add(beide(geom.merge(zy([[0.180, -0.150], [0.760, -0.175], [1.420, -0.060], [1.420, 0.060], [0.760, 0.175], [0.180, 0.150]], AB - 0.002, AB + 0.009), um_x([[0, AB - 0.004], [0.130, AB - 0.004], [0.130, 0.270], [0.116, 0.284], [0, 0.284]], 24, 32))), TARN, "verstaerkung")
+  // vorn die Gleitbacken, ihre Stellschrauben
+  let ba = []
+  for s in [1, -1] {
+    ba.push(kiste(s > 0 ? 0.1355 : -0.1585, -0.090, L - 0.150, s > 0 ? 0.1585 : -0.1355, 0.090, L + 0.004))
+    ba.push(kiste(-0.080, s > 0 ? 0.1555 : -0.1785, L - 0.150, 0.080, s > 0 ? 0.1785 : -0.1555, L + 0.004))
+  }
+  add(geom.merge(ba), SCHWARZ, "gleitbacken")
+  let s = []
+  for z in [L - 0.050, L - 0.130] { for y in [-0.120, 0.0, 0.120] { s.push(beide(schraube(0.012, 0.011).rotate_z(-90).move(AB + 0.028, y, z))) }; for x in [-0.100, 0.100] { s.push(schraube(0.012, 0.011).move(x, AH + 0.028, z)) } }
+  add(geom.merge(s), STAHL, "stellschrauben")
+  let h = hubzylinder()
+  add(beide(h[0]), GRUEN, "hubzylinder")
+  add(beide(h[1]), CHROM, "hubstange")
+  add(beide(h[2]), TARN, "hublasche")
+  // der hohle Teleskopzylinder in drei Böcken; die Stange gehört zum inneren Träger
+  add(um_z([[0.032, 0.300], [0.050, 0.300], [0.058, 0.310], [0.058, 0.360], [0.050, 0.370], [0.050, L - 0.130], [0.058, L - 0.120], [0.058, L - 0.050], [0.050, L - 0.040], [0.0315, L - 0.040], [0.0315, 0.300], [0.032, 0.300]], 20, 32).move(0, TY, 0), GRUEN, "teleskopzylinder")
+  add(geom.merge([um_z([[0, 0.284], [0.046, 0.284], [0.046, 0.304], [0, 0.304]], 18).move(0, TY, 0)] + [zy([[z - 0.050, AH - 0.004], [z + 0.050, AH - 0.004], [z + 0.030, TY - 0.030], [z - 0.030, TY - 0.030]], -0.060, 0.060) for z in [0.350, 1.350, 2.400, L - 0.090]] + [_schelle(z) for z in [1.350, 2.400]]), GRUEN, "teleskopzylinder bock")
+  // links oben die Schläuche in Schellen bis zum Kopf; vorn der Ventilblock; rechts vorn der Arbeitsscheinwerfer
+  add(geom.merge([rohr_durch(0.0105, [[-0.060 - i * 0.027, 0.130, -0.130], [-0.090 - i * 0.027, AH + 0.012, 0.020], [-0.090 - i * 0.027, AH + 0.012, 2.960]], 7) for i in 0..3]), SCHWARZ, "schlaeuche")
+  add(geom.merge([kiste(-0.166, AH - 0.004, z - 0.014, -0.076, AH + 0.028, z + 0.014).bevel(0.004, 1) for z in [0.500, 1.100, 1.700, 2.300]] + [kiste(-0.172, AH - 0.004, 2.940, -0.070, AH + 0.060, 3.120).bevel(0.008, 1)]), GRUEN, "schlauchschellen")
+  add(geom.merge(um_z([[0, 3.000], [0.036, 3.003], [0.062, 3.030], [0.070, 3.066], [0.070, 3.092], [0.058, 3.096], [0, 3.090]], 18, 40).move(0.275, 0.120, 0), kiste(0.180, 0.112, 3.030, 0.260, 0.128, 3.070)), GRUEN, "leuchte")
+  add(um_z([[0, 3.088], [0.060, 3.094], [0.050, 3.104], [0, 3.108]], 16, 40).move(0.275, 0.120, 0), "panzer_glas", "leuchte glas")
+  add(geom.merge(beide(naht([[AB - 0.030, -AH - 0.001, 0.12], [AB - 0.030, -AH - 0.001, L - 0.24]], 0.006))), TARN, "naehte")
+  return t
+}
+fn _schelle(z) { return um_z([[0.049, z - 0.020], [0.060, z - 0.020], [0.060, z + 0.020], [0.049, z + 0.020], [0.049, z - 0.020]], 18, 35).move(0, TY, 0) }
+
+// ---- der innere Träger mit dem Kopf: Ursprung das vordere Ende des äußeren
+
+let IB = 0.135
+let IH = 0.155
+let KOPF = [[0.060, -IH + 0.012], [0.060, IH - 0.012], [0.560, IH - 0.012], [0.780, 0.090], [1.020, 0.010], [1.090, -0.060], [1.100, -0.120], [1.060, -0.180], [0.980, -0.200], [0.880, -0.185], [0.700, -IH + 0.006]]
+fn teleskop() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk teleskop ${name}")) }
+  add(geom.extrude(runde(-IB, -IH, IB, IH, 0.022, 1), 4.200).move(0, 0, -1.360), GRUEN, "traeger")
+  add(geom.merge([kiste(s * IB - 0.0012, -0.075, -3.400, s * IB + 0.0012, 0.075, 0.050) for s in [1, -1]] + [kiste(-0.070, s * IH - 0.0012, -3.400, 0.070, s * IH + 0.0012, 0.050) for s in [1, -1]]), BLANK, "laufflaechen")
+  add(beide(wand(KOPF, IB - 0.004, 0.034)), TARN, "kopf")
+  add(geom.merge(kiste(-IB, -0.130, 0.735, IB, 0.130, 0.762), beide(kiste(IB + 0.026, -0.070, 0.140, IB + 0.040, 0.070, 0.560).bevel(0.005, 1))), TARN, "kopf platte")
+  // die Achse mit dem Drehmotor, davor sein Zylinder
+  add(um_x([[0, -IB + 0.002], [0.088, -IB + 0.002], [0.088, -0.100], [0.100, -0.092], [0.100, 0.092], [0.088, 0.100], [0.088, IB - 0.002], [0, IB - 0.002]], 26, 32).move(0, K[1], K[2]), GRUEN, "drehmotor")
+  add(um_x([[0, -0.236], [0.044, -0.236], [0.044, 0.236], [0, 0.236]], 18).move(0, K[1], K[2]), STAHL, "achse")
+  add(beide(wz.kranz_x(6, 0.066, IB + 0.029, 0.009, 0.009)).move(0, K[1], K[2]), STAHL, "kopf schrauben")
+  add(geom.merge(rohr_durch(0.042, [[0, 0.050, 0.750], [0, -0.010, 0.900]], 16), rohr_durch(0.024, [[0, -0.005, 0.880], [0, -0.060, 0.960]], 12)), GRUEN, "geraetezylinder")
+  // die Stange des Teleskopzylinders und ihr Bock
+  add(um_z([[0, -3.180], [0.0280, -3.180], [0.0280, 0.150], [0, 0.150]], 16).move(0, TY, 0), CHROM, "stange")
+  add(geom.merge(kiste(-0.042, TY - 0.042, 0.130, 0.042, TY + 0.042, 0.226).bevel(0.010, 1), beide(zy([[0.070, IH - 0.006], [0.320, IH - 0.006], [0.250, TY + 0.036], [0.150, TY + 0.036]], 0.044, 0.062)), kiste(-0.095, IH - 0.006, 0.055, 0.095, IH + 0.012, 0.335)), TARN, "stange bock")
+  add(um_x([[0, -0.078], [0.022, -0.078], [0.022, 0.078], [0, 0.078]], 12).move(0, TY, 0.190), STAHL, "stange bolzen")
+  add(geom.merge([rohr_durch(0.0105, [[x, IH + 0.010, 0.180], [x, IH + 0.024, 0.300], [x, IH + 0.012, 0.520], [x, 0.110, 0.800], [x, 0.010, K[2] - 0.030]], 7) for x in [-0.100, -0.074]]), SCHWARZ, "schlaeuche")
+  return t
+}
+
+// ---- das Gerät: Ursprung seine Achse; bei 0 hängt es, die Öffnung der Schale zur Maschine (-z), die Zähne unten
+
+// die Schale vom Rahmen über den Rücken zur Schneide: z, y
+let SCHALE = [[0.060, -0.420], [0.290, -0.430], [0.390, -0.490], [0.450, -0.580], [0.470, -0.690], [0.450, -0.810], [0.390, -0.920], [0.300, -1.010], [0.180, -1.080], [0.050, -1.130]]
+let N = 9
+let LB = 0.500
+fn schalenband(a, i, v = 0, n = N) {
+  let aus = []
+  let inn = []
+  for k in v..n + 1 {
+    let p = SCHALE[math.max(k - 1, 0)]
+    let q = SCHALE[math.min(k + 1, N)]
+    let l = math.hypot(q[0] - p[0], q[1] - p[1])
+    let e = [-(q[1] - p[1]) / l, (q[0] - p[0]) / l]
+    let s = SCHALE[k]
+    aus.push([s[0] + e[0] * a, s[1] + e[1] * a])
+    inn.push([s[0] - e[0] * i, s[1] - e[1] * i])
+  }
+  return aus + [inn[len(inn) - 1 - k] for k in 0..len(inn)]
+}
+/// ein Zahn mit seinem Halter an der Schneide um x -> [Halter, Zahn]
+fn zahn(x) {
+  let e = [-0.8240, -0.5665]
+  let q = [0.5665, -0.8240]
+  let s = SCHALE[N]
+  let p = fn(t, n) { return [s[0] + e[0] * t + q[0] * n, s[1] + e[1] * t + q[1] * n] }
+  let halter = zy([p(-0.140, -0.004), p(-0.140, 0.028), p(0.040, 0.032), p(0.070, 0.012), p(0.070, -0.028), p(-0.050, -0.046)], x - 0.036, x + 0.036)
+  let ring = fn(t, b, o, u) { return [[x - b, p(t, o)[1], p(t, o)[0]], [x + b, p(t, o)[1], p(t, o)[0]], [x + b, p(t, u)[1], p(t, u)[0]], [x - b, p(t, u)[1], p(t, u)[0]]] }
+  let m = cage.loft([ring(0.010, 0.032, -0.032, 0.032), ring(0.140, 0.027, -0.014, 0.020), ring(0.232, 0.022, -0.003, 0.004)], true, "ngon", "ngon").mesh(0).flat()
+  return [halter, m.check().outward ? m : m.flip()]
+}
+fn loeffel() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk loeffel ${name}")) }
+  // die Gabel um die Achse, darunter das Drehwerk, der Rahmen
+  let a = [[0.106 * math.cos_deg(w), 0.106 * math.sin_deg(w)] for w in [-10, 15, 40, 65, 90, 115, 140, 165, 190]]
+  add(beide(wand([[-0.106, -0.190], [0.106, -0.190]] + a, 0.176, 0.034)), TARN, "gabel")
+  add(geom.merge(kiste(-0.212, -0.222, -0.130, 0.212, -0.184, 0.130).bevel(0.008, 1), geom.lathe([[0, -0.345], [0.200, -0.345], [0.200, -0.315], [0.150, -0.306], [0.150, -0.246], [0.190, -0.236], [0.190, -0.216], [0, -0.216]], 28, 32)), GRUEN, "drehwerk")
+  add(wz.kranz_y(10, 0.172, -0.317, 0.011, 0.011), STAHL, "drehwerk schrauben")
+  add(geom.merge(kiste(-0.440, -0.440, -0.130, 0.440, -0.340, 0.180).bevel(0.012, 1), beide(zy([[0.150, -0.350], [-0.120, -0.350], [-0.225, -0.400], [-0.225, -0.462], [-0.120, -0.480], [0.150, -0.440]], 0.440, 0.476))), TARN, "rahmen")
+  // die Schale: außen, die Wände, innen blank
+  add(zy(schalenband(0.004, 0.012), -LB, LB), SCHAR, "schale")
+  let wd = schalenband(0.004, 0.0).slice(0, N + 1) + [[-0.010, -1.060], [-0.020, -0.480], [0.020, -0.430]]
+  add(beide(zy(wd, LB - 0.020, LB + 0.002)), SCHAR, "waende")
+  add(geom.merge(zy(schalenband(-0.0115, 0.017, 1), -LB + 0.022, LB - 0.022)), BLANK, "innen")
+  add(geom.merge(zy(schalenband(0.016, 0.018, N - 1, N), -LB - 0.004, LB + 0.004), beide(zy([[-0.034, -0.500], [0.030, -0.500], [0.060, -1.120], [-0.020, -1.070]], LB, LB + 0.014))), BLANK, "schneide")
+  let h = []
+  let z = []
+  for i in 0..5 { let q = zahn(-0.440 + 0.220 * i); h.push(q[0]); z.push(q[1]) }
+  add(geom.merge(h), STAHL, "zahnhalter")
+  add(geom.merge(z), BLANK, "zaehne")
+  add(geom.merge([zy(schalenband(0.015, -0.002, 1, N - 2), x - 0.032, x + 0.032) for x in [-0.360, 0.0, 0.360]]), SCHAR, "leisten")
+  add(beide(geom.merge([um_x([[0, LB], [0.012, LB], [0.012, LB + 0.022], [0, LB + 0.022]], 6).move(0, y, 0.004) for y in [-0.600, -0.780, -0.960]])), STAHL, "schrauben")
+  // zwei Schläuche von der Achse zum Drehwerk
+  add(geom.merge([W.rohr(0.011, [[x, -0.060, -0.090], [x, -0.130, -0.160], [x, -0.230, -0.170], [x, -0.300, -0.140]], 0.04, 7) for x in [-0.050, 0.050]]), SCHWARZ, "schlaeuche")
+  return t
+}
+
+/// die Kralle: Ursprung ihre Achse; vier gebogene Finger mit zwei Querrohren und einem Blech, ihre Spitzen treffen die Zähne
+fn greifer() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "gelenk greifer ${name}")) }
+  // außen und innen entlang des Fingers [z, y]
+  let aus = [[-0.040, 0.070], [-0.150, 0.030], [-0.260, -0.080], [-0.320, -0.230], [-0.325, -0.390], [-0.280, -0.540], [-0.190, -0.690], [-0.060, -0.800], [0.010, -0.846]]
+  let inn = [[0.060, 0.030], [-0.010, -0.066], [-0.120, -0.130], [-0.190, -0.260], [-0.200, -0.390], [-0.165, -0.510], [-0.090, -0.630], [-0.010, -0.730], [0.024, -0.818]]
+  let u = [inn[k] for k in 0..len(inn)] + [aus[len(aus) - 1 - k] for k in 0..len(aus)]
+  let f = []
+  // (sie stehen zwischen den Zähnen)
+  for x in [-0.330, -0.110, 0.110, 0.330] { f.push(wand(u, x - 0.018, 0.036, 0.004)) }
+  add(geom.merge(f), SCHAR, "finger")
+  add(geom.merge([zy([[-0.200, -0.700], [0.016, -0.850], [0.030, -0.822], [-0.104, -0.646]], x - 0.024, x + 0.024) for x in [-0.330, -0.110, 0.110, 0.330]]), BLANK, "spitzen")
+  add(um_x([[0, -0.436], [0.058, -0.436], [0.058, 0.436], [0, 0.436]], 18, 35), GRUEN, "nabe")
+  add(beide(geom.merge(um_x([[0, 0.424], [0.030, 0.424], [0.030, 0.492], [0, 0.492]], 14, 35), um_x([[0, 0.476], [0.050, 0.476], [0.050, 0.492], [0.040, 0.500], [0, 0.500]], 14, 35))), STAHL, "bolzen")
+  add(geom.merge(um_x([[0, -0.350], [0.030, -0.350], [0.030, 0.350], [0, 0.350]], 12, 35).move(0, -0.170, -0.215), um_x([[0, -0.350], [0.030, -0.350], [0.030, 0.350], [0, 0.350]], 12, 35).move(0, -0.500, -0.235)), TARN, "querrohre")
+  add(zy([[-0.330, -0.240], [-0.318, -0.240], [-0.323, -0.390], [-0.279, -0.530], [-0.290, -0.534], [-0.336, -0.390]], -0.350, 0.350), SCHAR, "blech")
+  return t
+}
+
+fn gelenk(n) { return n == "ausleger" ? ausleger() : n == "teleskop" ? teleskop() : n == "loeffel" ? loeffel() : greifer() }

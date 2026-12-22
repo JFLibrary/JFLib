@@ -1,0 +1,103 @@
+// (Munster) Was sich am Stormer HVM an Gelenken bewegt (FAHRZEUG.md): die Hecktür, die Luke des Fahrers im schrägen Bug, die Luke des Schützen; dazu der
+// Deckel des Kommandanten (die Gruppe luke).  Jedes Teil im Bezug seines Gelenks, so wie es bei 0 steht.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("stormer_hvm_masse.jfs")
+let f = import("stormer_hvm_fahrwerk.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let F = import("stormer_hvm_form.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let griff = wz.griff
+let runde = wz.runde
+let platte = wz.platte
+let TARN = f.TARN
+let GRUEN = f.GRUEN
+let STAHL = f.STAHL
+let LAPPEN = f.LAPPEN
+let OPTIK = f.OPTIK
+let INNEN = f.INNEN
+
+/// die Hecktür, geschlossen: ihr Scharnier senkrecht im Ursprung, sie reicht nach +x, außen ist -z
+let TUER = [0.026, 0.0, 0.990, 1.160]       // x0, y0, x1, y1 des Blatts
+fn hecktuer() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let q = TUER
+  let mx = (q[0] + q[2]) / 2
+  // aussen(m, x, y): m steht in der xy-Ebene, die Rückseite auf z = 0, seine Vorderseite schaut nach hinten hinaus
+  let aussen = fn(m, x, y, z = -0.040) { return m.rotate_y(180).move(x, y, z) }
+  add(aussen(geom.region([runde(-(q[2] - q[0]) / 2, 0, (q[2] - q[0]) / 2, q[3], 0.05, 4)], 0.060, {bevel: 0.012}), mx, 0, 0.022), TARN, "blatt")
+  // zwei gepresste Felder, oben der Sehblock unter seinem Regendach
+  add(geom.merge(aussen(geom.region([runde(-0.390, 0.090, 0.390, 0.480, 0.05, 4)], 0.018, {bevel: 0.009}), mx, 0, -0.034), aussen(geom.region([runde(-0.390, 0.540, 0.390, 0.930, 0.05, 4)], 0.018, {bevel: 0.009}), mx, 0, -0.034)), TARN, "felder")
+  add(geom.merge(kiste(mx - 0.130, 0.985, -0.088, mx + 0.130, 1.080, -0.030).bevel(0.010, 1), kiste(mx - 0.142, 1.076, -0.100, mx + 0.142, 1.089, -0.030).bevel(0.004, 1)), TARN, "sehblock")
+  add(kiste(mx - 0.108, 1.002, -0.094, mx + 0.108, 1.060, -0.084), OPTIK, "sehblock glas")
+  add(geom.merge([kiste(-0.006, y + 0.018, -0.046, 0.180, y + 0.240, -0.020).bevel(0.005, 1) for y in [0.098, 0.778]]), TARN, "scharnierband")
+  add(geom.merge([geom.cylinder(0.024, 0.146, 14).move(0, y, 0) for y in [0.192, 0.872]] + [schraube(0.010, 0.008).rotate_x(-90).move(x, y + z, -0.045) for y in [0.098, 0.778] for x in [0.070, 0.145] for z in [0.050, 0.205]]), STAHL, "scharnier")
+  add(geom.merge(aussen(um_z([[0, -0.004], [0.036, -0.004], [0.036, 0.010], [0.020, 0.014], [0.020, 0.028], [0, 0.028]], 14, 30), 0.900, 0.560, -0.036), kiste(0.770, 0.548, -0.076, 0.914, 0.572, -0.062).bevel(0.005, 1),
+    griff(0.20, 0.036, 0.009).rotate_x(-90).move(mx, 0.735, -0.050), griff(0.20, 0.036, 0.009).rotate_z(90).rotate_y(90).move(0.946, 0.800, -0.036)), STAHL, "beschlag")
+  // außen ein Wasserkanister im Halter
+  let kx = 0.500
+  add(F.kanister().rotate_y(90).move(kx, 0.130, -0.135), GRUEN, "kanister")
+  add(geom.merge(kiste(kx - 0.176, 0.106, -0.226, kx + 0.176, 0.126, -0.036).bevel(0.004, 1), kiste(kx - 0.176, 0.106, -0.232, kx + 0.176, 0.190, -0.222).bevel(0.003, 1), kiste(kx - 0.182, 0.106, -0.232, kx - 0.170, 0.190, -0.036), kiste(kx + 0.170, 0.106, -0.232, kx + 0.182, 0.190, -0.036)), GRUEN, "halter")
+  add(geom.merge(kiste(kx - 0.176, 0.400, -0.221, kx + 0.176, 0.430, -0.216), kiste(kx - 0.176, 0.400, -0.220, kx - 0.170, 0.430, -0.045), kiste(kx + 0.170, 0.400, -0.220, kx + 0.176, 0.430, -0.045)), LAPPEN, "riemen")
+  // innen: der Stopfen füllt die Öffnung, Dichtung, Polster, der große Hebel
+  add(geom.region([runde(0.070, 0.040, 0.946, 1.120, 0.03, 3)], 0.048, {bevel: 0.008}).move(0, 0, 0.020), INNEN, "innen")
+  add(geom.region([runde(0.040, 0.012, 0.976, 1.148, 0.05, 3), runde(0.068, 0.038, 0.948, 1.122, 0.03, 3)], 0.008).move(0, 0, 0.021), LAPPEN, "dichtung")
+  add(geom.region([runde(0.160, 0.140, 0.800, 0.860, 0.05, 3)], 0.014, {bevel: 0.006}).move(0, 0, 0.066), "challenger_plane", "polster")
+  add(geom.merge(kiste(0.850, 0.420, 0.066, 0.906, 0.700, 0.086).bevel(0.006, 1), rohr_durch(0.012, [[0.878, 0.560, 0.080], [0.878, 0.560, 0.112], [0.740, 0.500, 0.112]], 8), griff(0.20, 0.034, 0.009).rotate_x(90).move(mx, 0.950, 0.066)), STAHL, "hebel")
+  return t
+}
+
+/// der Deckel des Fahrers liegt schräg im Bug; das Scharnier links außen entlang der Schräge, er reicht nach -x
+fn _fahrerluke() {
+  let x = F.FAHRER[0] - M.GELENKE[1].ort[0]
+  let a = F.FAHRER[2] + 0.050
+  let b = F.FAHRER[3] + 0.050
+  let u = fn(e) { return runde(x - a / 2 + e, -b / 2 + e, x + a / 2 - e, b / 2 - e, 0.115 - e * 0.5, 5) }
+  let q = geom.merge(griff(0.13, 0.026, 0.007).rotate_y(90).move(x - 0.16, 0.026, 0), geom.cylinder(0.013, 0.24, 12).rotate_x(90).move(0, 0.010, -0.12),
+    kiste(-0.090, 0.004, -0.090, 0.0, 0.030, -0.048).bevel(0.005, 1), kiste(-0.090, 0.004, 0.048, 0.0, 0.030, 0.090).bevel(0.005, 1), geom.merge([schraube(0.009, 0.008).move(x + p[0], 0.026, p[1]) for p in [[-0.18, -0.16], [0.15, -0.16], [-0.18, 0.16], [0.15, 0.16]]]))
+  let l = [teil(platte([u(0.0)], 0.0, 0.028, 0.010), TARN, "deckel"), teil(platte([u(0.045)], -0.022, 0.024), "leder_schwarz", "polster"), teil(q, STAHL, "beschlag")]
+  return [teil(p.m.rotate_x(F.NEIGUNG), p.mat, p.name) for p in l]
+}
+
+/// der Deckel des Schützen, rechteckig: das Scharnier hinten entlang x, er reicht nach +z
+fn _schuetzenluke() {
+  let l = F.SCHUETZE
+  let o = M.GELENKE[2].ort
+  let z0 = 0.004
+  let z1 = l[3] - o[2] + 0.030
+  let b = l[2] + 0.030
+  let mz = (z0 + z1) / 2
+  let t = []
+  t.push(teil(platte([runde(-b, z0, b, z1, 0.035, 3)], -0.006, 0.024, 0.008), TARN, "deckel"))
+  t.push(teil(platte([runde(-b + 0.065, z0 + 0.065, b - 0.065, z1 - 0.065, 0.04, 3)], 0.017, 0.010, 0.005), TARN, "tafel"))
+  t.push(teil(platte([runde(-b + 0.045, z0 + 0.038, b - 0.045, z1 - 0.045, 0.03, 3)], -0.034, 0.030), INNEN, "innen"))
+  t.push(teil(geom.merge([geom.merge(um_x([[0, x - 0.040], [0.0165, x - 0.040], [0.0165, x + 0.040], [0, x + 0.040]], 12, 30), kiste(x - 0.030, 0.006, 0.0, x + 0.030, 0.024, 0.100).bevel(0.004, 1)) for x in [-0.250, -0.090, 0.090, 0.250]]
+    + [griff(0.13, 0.026, 0.007).move(0, 0.026, mz + 0.080)] + [schraube(0.009, 0.008).move(x, 0.017, z) for x in [-b + 0.032, b - 0.032] for z in [z0 + 0.050, z1 - 0.032]]), STAHL, "beschlag"))
+  return t
+}
+
+/// der runde Deckel des Kommandanten: das Scharnier im Ursprung, er reicht nach +z
+fn luke() {
+  let r = 0.265
+  let z = 0.325
+  return [teil(geom.lathe([[0, 0.0], [r + 0.022, 0.0], [r + 0.022, 0.012], [r + 0.004, 0.026], [r * 0.62, 0.030], [r * 0.54, 0.040], [0, 0.042]], 36, 32).move(0, -0.002, z), TARN, "luke deckel"),
+    teil(geom.lathe([[0, -0.024], [r - 0.048, -0.024], [r - 0.028, -0.016], [r - 0.028, 0.001], [0, 0.001]], 26, 35).move(0, -0.002, z), "leder_schwarz", "luke polster"),
+    teil(geom.merge(geom.cylinder(0.014, 0.22, 12).rotate_z(-90).move(-0.110, 0.0, 0), kiste(-0.046, -0.006, -0.004, 0.046, 0.024, 0.110).bevel(0.005, 1), griff(0.13, 0.030, 0.007).move(0, 0.038, z + r * 0.36), schraube(0.012, 0.010).move(0, 0.039, z)), STAHL, "luke beschlag")]
+}
+
+/// die Teile eines Gelenks
+fn gelenk(name) {
+  let t = []
+  if name == "hecktuer" { t = hecktuer() }
+  if name == "luke fahrer" { t = _fahrerluke() }
+  if name == "luke schuetze" { t = _schuetzenluke() }
+  assert(len(t) > 0, "kein Gelenk ${name}")
+  return [teil(p.m, p.mat, "gelenk ${name} ${p.name}") for p in t]
+}

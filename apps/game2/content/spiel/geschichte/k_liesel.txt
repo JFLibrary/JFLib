@@ -1,0 +1,32 @@
+# Liesel an der Webergasse, neun Jahre alt (Welle 5 Teil 2): zählt alles und fragt geradeheraus.
+dialog k_liesel
+speaker liesel "Liesel"
+speaker du "Sie"
+
+node start
+  if done(kapitel6) -> danach
+  if flag(onkel.plan) and not flag(teil.kindermass) -> mass
+  if flag(hinweis.liesel) -> bekannt
+  liesel: "Sie sind der Neue. Ich bin die Liesel. Von hier bis zum Brunnen sind es zweihundertelf Schritte, wenn man nicht hüpft."
+  liesel: "Können Sie auch Karusselle? Nur, damit ich es weiß."
+  -> end
+
+node bekannt
+  liesel: "Es dreht sich immer noch! Gestern neunundvierzig Mal, dann musste ich ins Bett."
+  -> end
+
+node mass
+  answer "Darf ich dich noch einmal messen, Liesel?" do set teil.kindermass; give kindermass; counter teile += 1 -> mass_ja
+  answer "Guten Tag, Liesel." -> bekannt
+
+node mass_ja
+  liesel: "Mit dem Zollstock? Das ist seiner! Da steht noch mein Strich. Eins vierzehn. Und jetzt?"
+  du: "Ein Meter und einundzwanzig."
+  liesel: "Sieben Zentimeter! Sagen Sie ihm, das Mädchen muss man größer machen. Und dass sie eine Schleife hat. Und dass ich nichts verrate."
+  liesel: "Ich weiß ja gar nicht, was. Aber das verrate ich auch nicht."
+  -> end
+
+node danach
+  liesel: "Das bin ich! Die mit dem Reifen! Um zwölf komme ich als Letzte heraus und gehe als Erste wieder hinein. Das ist ungerecht."
+  liesel: "Aber ich wachse weiter und sie nicht. Das ist auch ungerecht. Dann ist es wieder gleich."
+  -> end

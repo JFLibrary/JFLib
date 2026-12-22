@@ -24,6 +24,7 @@ let ROLLE_R_B = 0.200
 
 // ---- die Augen: der Pilot links, der Waffenoffizier rechts; das Visier in der Kugel unter dem Bug
 let PILOT = [0.430, 2.460, 2.300]
+let KOPF_VOR = 0.130                      // geht die Nase hinunter, beugt er sich nur halb so weit vor wie die anderen: seine Scheibe reicht höher (weiter vorn sähe er durch die Fuge am Dach)
 let SCHUETZE = [-0.430, 2.460, 2.300]
 let OPTIK = [0.0, 0.765, 4.030]
 let INSASSEN = [[0.430, 1.660, 2.360, 0], [-0.430, 1.660, 2.360, 0]]

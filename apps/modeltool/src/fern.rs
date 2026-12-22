@@ -37,7 +37,7 @@ use crate::zellkern::{ONLY_COLLISION, ausschnitt, only_picture, stueck_von};
 use crate::zellstufe::texturliste;
 
 /// the shell of the far stand-in
-pub const MASSE: Masse = Masse { auf: 0.20, kleinst: 0.50, loch: 14.0, schwelle: -1.0, frei: 14.0, fehler: 0.03, weit: 0.08 };
+pub const MASSE: Masse = Masse { auf: 0.20, kleinst: 0.50, loch: 14.0, schwelle: -1.0, boeden: [f32::INFINITY; 4], frei: 14.0, fehler: 0.03, weit: 0.08 };
 /// how far before the shell a ray begins (as far as a thin thing may lie before it and not be a body of its own, huelle::liegt_auf: the
 /// boards of a gate in its archway), and how deep behind it it still finds something (a room behind a closed opening)
 const DAVOR: f32 = 2.2 * MASSE.auf + 0.02;

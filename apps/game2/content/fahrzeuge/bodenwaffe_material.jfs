@@ -1,0 +1,24 @@
+// (Munster) Die Materialien der Waffen, die ein Mann auf ihrem Gestell bedient (Spike LR2, Kornet-EM, der 120-mm-Mörser): fein gekachelt, man steht
+// daneben.  Die Farben sind die der Schulterwaffen (waffen/waffe_material.jfs; von dort dürfen die Fahrzeuge nichts laden), dazu der Staub an den
+// Füßen, abgenutztes Metall und ihre Wracks.  Der gelbe Ring und die weißen Marken: rohr_teile.jfs.
+let _defs = [
+  ["boden_oliv", {texture: "armor_paint", color: "#4f5636", tile: 1.2, wear: 0.05, seed: 551}],             // die Rohre
+  ["boden_gruen", {texture: "armor_paint", color: "#3b4130", tile: 1.0, wear: 0.06, seed: 552}],            // Gestell, Geräte
+  ["boden_ost", {texture: "armor_paint", color: "#48533a", tile: 1.1, wear: 0.07, seed: 558}],              // Startrohr und Wiege der Kornet: kühler
+  ["boden_schwarz", {texture: "paint", color: "#2c2d2a", tile: 0.40, wear: 0.08, seed: 553}],
+  ["boden_kunststoff", {texture: "paint", color: "#262724", tile: 0.30, wear: 0.08, seed: 554}],
+  ["boden_stahl", {texture: "cast_iron", color: "#383936", tile: 0.50, wear: 0.0, seed: 555}],
+  ["boden_griff", {texture: "rubber", color: "#262724", tile: 0.25, wear: 0.05, seed: 556}],
+  ["boden_band", {texture: "linen", color: "#3f4231", tile: 0.10, wear: 0.30, count: 32, seed: 557}],
+  ["boden_erde", {texture: "armor_paint", color: "#5b543f", tile: 0.8, wear: 0.30, seed: 541}],            // Füße, Sporne: staubig
+  ["boden_blank", {texture: "cast_iron", color: "#605e58", tile: 0.4, wear: 0.12, seed: 542}],              // Spindeln, Gleitflächen
+  ["boden_guss", {texture: "cast_iron", color: "#43453d", tile: 0.6, wear: 0.25, seed: 543}],               // Gehäuse der Getriebe
+  // ---- die Wracks
+  ["boden_angebrannt", {texture: "burnt", color: "#474c33", color2: "#3a3426", tile: 0.9, wear: 0.42, seed: 544}],
+  ["boden_ausgebrannt", {texture: "burnt", color: "#5a4a39", color2: "#3f2f24", tile: 0.8, wear: 0.88, seed: 545}],
+  ["boden_angesengt", {texture: "burnt", color: "#33291f", color2: "#241d17", tile: 0.5, wear: 0.0, seed: 546}],
+  ["boden_stahl_brand", {texture: "burnt", color: "#4c4037", tile: 0.6, wear: 0.92, seed: 547}],
+  ["boden_asche", {texture: "plaster", color: "#45413c", tile: 0.4, wear: 0.9, seed: 548}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
