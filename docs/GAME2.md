@@ -5033,3 +5033,27 @@ Liegt die Brücke, gilt die Tabelle nicht.
 Schuss auf eine Wand quer zur Blickrichtung muss das Visier treffen (2,5 Strich und die Streuung), gerade aus dem Rohr kommen und an allen eigenen Flächen
 vorbei; jede Mündung liegt am Rohr des Modells; vom Bild darf nur ein Teil und nie die Mitte verdeckt sein, das Auge nicht im Festen stehen; der Abzug gehalten kommen so viele Schüsse, wie Tempo und
 Nachladen hergeben, ohne dass das Bild springt. `--visiere DATEI [--nur NAME,..]` schreibt dieselben Zahlen als Tabelle.
+
+## Munster: Der Blick des Hubschrauberpiloten (Stand 22.12.2026)
+
+Wer im Hubschrauber vorn saß (F1) und Fahrt aufnahm, sah statt des Horizonts das Dach. Um schneller zu werden, neigt sich der Rumpf bis zu 37 Grad nach vorn, der Blick
+bleibt dabei fast waagerecht. Vom Sitz aus endet die Frontscheibe aber je nach Typ schon 26 bis 35 Grad über den Augen. Eine andere Blickrichtung hätte also nichts geholfen: Der
+Horizont lag wirklich hinter der Dachkante.
+
+Der Pilot beugt sich jetzt mit der Nase vor (`flug::pilotenauge`): höchstens 16 cm nach vorn und 5 cm nach unten, ohne Sprung und ohne Taste. Wohin er blickt, ist geblieben, die Maus dreht
+seinen Kopf wie bisher. `KOPF_VOR` in den `_masse.jfs` stellt das je Typ ein (sonst 0,27 m mal Sinus der Neigung). Die Ka-52 hat 0,13, ihre Scheibe reicht höher; weiter vorn sähe man durch eine
+Fuge zwischen Dach und Frontrahmen ins Freie (hinter ihr fehlt im Modell ein Spant). Visier (F2), Blick von außen (F3), Flugzeuge und das Bremsen mit hoher Nase sind unverändert.
+
+**Prüfen:** `game2 --test flug` (`pilotenblick`) fliegt jeden Hubschrauber 11 s voraus und zum Stand. Steht eine gebackene Welt bereit (`--munster`), gehen Strahlen vom Auge zum Horizont und
+3 Grad darüber durch das Modell selbst, nur Scheiben dürfen im Weg sein. Ohne Welt zählt, wie weit der Kopf vorgeht. Dazu: kein Sprung von einem Takt zum nächsten, und die Maus dreht mit
+gesenkter Nase genauso weit wie im Schweben. Die Gruppe hat 355 Prüfungen. Bleibt der Kopf am Sitz wie zuvor, scheitern 12 davon mit Welt und 6 ohne.
+
+| Hubschrauber | Nase unten | Kopf vor | Horizont frei |
+|---|---|---|---|
+| Ka-52 | 34° | 7 cm | 67 % |
+| UH Tiger, Tigre HAD | 37° | 16 cm | 94 % |
+| AH-64E Apache | 36° | 16 cm | 94 % |
+| Mi-24 | 34° | 15 cm | 100 % |
+| Mi-28N | 35° | 15 cm | 100 % |
+
+„Frei“ ist der schlechteste Augenblick des Flugs. Verlangt sind 60 %, denn die Streben der Scheiben stehen weiter im Bild.

@@ -511,6 +511,8 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **cas:** The lock of a repository on a server (`cas::remote::lock`: S3, WebDAV, SFTP) is renewed when a renewal is due, not whenever its thread wakes: Windows' WaitOnAddress returns for no reason on a machine with more threads ready than processors, and each such wake-up sent a renewal nobody needed (a listing and a write of the lock object; where it failed, the next write had to renew first). The lock held all the same
 - **Tests:** coretest `cas`: a refresher that wakes for no reason does not renew (many locks on more threads than processors), and a fault of sftpsrv meant for a file's WRITE never hits a lock object's (once under load "a file stored by half is refused" failed: a renewal had taken the fault, the file was stored whole)
 - **game2:** no key stays held when another window gets the keyboard while the map is open, nor after both Shifts; on macOS the wheel changes the weapon with Shift held too (it comes sideways there)
+- **game2:** (training area Munster) on planes with four engines the display spoke of "both engines" out when one on each side was; it counts them now
+- **game2:** (training area Munster) A helicopter's pilot (F1) sees the horizon through the windscreen while the nose is down to gather speed: his head bends forward under the edge of the roof (`flug::pilotenauge`), in all six kinds; the gunner's sight and the view from outside are as before. Group flug sends rays through the baked cockpit
 
 ### Security
 

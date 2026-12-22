@@ -742,10 +742,11 @@ impl Panzer {
                 let up = einheit(Vec3::Y - f * f.y, l.rot.rotate(Vec3::Y));
                 return Some(View { eye: l.transform_point(self.bau.optik), forward: f, up });
             }
-            // (a pilot keeps his eyes on the horizon while the helicopter leans under him; he leans half as far as it into a turn)
+            // (a pilot keeps his eyes on the horizon while the helicopter leans under him, his head forward under the edge of the roof where the
+            // nose goes down; he leans half as far as it into a turn)
             Platz::Fahrer if self.bau.luft.is_some() => {
-                let eye = l.transform_point(self.bau.luft.as_ref().map_or(Vec3::ZERO, |f| f.pilot));
                 let v = l.rot.rotate(VORN);
+                let eye = l.transform_point(crate::flug::pilotenauge(&self.bau, -v.y));
                 let flach = einheit(Vec3::new(v.x, 0.0, v.z), VORN);
                 let nick = atan2(v.y, sqrt(v.x * v.x + v.z * v.z));
                 let gier = Quat::from_axis_angle(Vec3::Y, atan2(flach.x, flach.z) + self.kopf[0]);

@@ -254,6 +254,8 @@ pub struct Luftteile {
     pub heckrotor: Option<Vec3>,
     pub heckrotor_r: f64,
     pub pilot: Vec3,
+    /// how far the pilot bends forward (m) for the sine of how far the nose is down (flug::pilotenauge)
+    pub kopf_vor: f64,
     pub schuetze: Vec3,
     /// the rocket pods: the front of each, how many are in it
     pub behaelter: Vec<(Vec3, u32)>,
@@ -746,6 +748,7 @@ impl Bauart {
                 heckrotor: d.get("HECKROTOR").and_then(|v| v.zahlen::<3>()).map(v3),
                 heckrotor_r: sonst("HECKROTOR_R", 1.0),
                 pilot: z3("PILOT")?,
+                kopf_vor: sonst("KOPF_VOR", 0.27),
                 schuetze: z3("SCHUETZE")?,
                 behaelter: reihe("BEHAELTER", 4)?.iter().map(|v| (Vec3::new(v[0], v[1], v[2]), v[3] as u32)).collect(),
                 triebwerk: reihe("TRIEBWERK", 3)?.iter().map(|v| Vec3::new(v[0], v[1], v[2])).collect(),
