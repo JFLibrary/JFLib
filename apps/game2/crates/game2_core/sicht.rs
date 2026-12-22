@@ -202,9 +202,13 @@ impl Bauart {
         let u = clamp(x - k as f64, 0.0, 1.0);
         let bei = |k: i64| self.schussfeld[k.rem_euclid(FELDER as i64) as usize];
         let (a, b) = (bei(k), bei(k + 1));
-        if a[0] > a[1] || b[0] > b[1] {
-            return None;
-        }
+        // (a place holds for half a step to either side of it)
+        let (a, b) = match (a[0] > a[1], b[0] > b[1]) {
+            (false, false) => (a, b),
+            (false, true) if u < 0.5 => (a, a),
+            (true, false) if u >= 0.5 => (b, b),
+            _ => return None,
+        };
         let q = [(a[0] + (b[0] - a[0]) * u).max(ganz[0]), (a[1] + (b[1] - a[1]) * u).min(ganz[1])];
         (q[0] <= q[1]).then_some(q)
     }

@@ -77,6 +77,12 @@ pub const WEIT: f64 = 2000.0;
 /// would leave it askew); an aircraft's weapons hang wide apart
 const NAECHSTES: f64 = 7.0;
 const NAECHSTES_LUFT: f64 = 30.0;
+/// a direction as far as a rocket pod gives (to each side, up and down)
+fn behaelter(l: &Iso, d: Vec3, seite: f64, hoch: f64) -> Vec3 {
+    let q = im_rumpf(l, d);
+    l.rot.rotate(dreh([clamp(q[0], -seite, seite), clamp(q[1], -hoch, hoch)]).rotate(VORN))
+}
+
 /// so far off its rail (a cosine) a guided missile still turns to where the sight looks
 const SCHIENE: f64 = 0.80;
 
@@ -934,7 +940,7 @@ impl Panzer {
         let (zu, reicht) = (self.versperrt(), b.is_none() || self.reicht(sim));
         let frei = !zu && reicht;
         if druck && b.is_some() && !frei {
-            self.sagt = Some(if zu { "Das eigene Fahrzeug steht vor dem Rohr" } else { "So weit zur Seite reicht die Waffe nicht" });
+            self.sagt = Some(if zu { "Das eigene Fahrzeug steht vor dem Rohr" } else { "Dorthin reicht die Waffe nicht" });
         }
         if gerichtet && frei && self.steht_fest() && (self.kanone_ganz() || !w.rohrwaffe()) && self.waffen.get_mut(self.wahl).is_some_and(|s| s.schuss(w, druck, halten)) {
             self.feuern(sim, ziele, b.is_some());
@@ -1433,8 +1439,7 @@ impl Panzer {
 
     /// which way the rockets leave when somebody looks there: the pods give a little
     pub fn raketen_richtung(&self, l: &Iso, d: Vec3) -> Vec3 {
-        let q = im_rumpf(l, d);
-        l.rot.rotate(dreh([clamp(q[0], -5.0 * GRAD, 5.0 * GRAD), clamp(q[1], -16.0 * GRAD, 16.0 * GRAD)]).rotate(VORN))
+        behaelter(l, d, 5.0 * GRAD, 16.0 * GRAD)
     }
 
     /// a rocket or a missile leaves its pod or its rail
@@ -1470,7 +1475,11 @@ impl Panzer {
         };
         // (to the point its sight shows)
         let d = match self.zielblick(sim).filter(|_| spieler) {
-            Some(v) => {
+            Some(mut v) => {
+                // (a rocket goes to the display's mark)
+                if w.flug != Flugart::Lenk {
+                    v.forward = self.raketen_richtung(&l, v.forward);
+                }
                 let mut p = self.blickpunkt(sim, ziele, &v, WEIT);
                 // (an unguided one sinks a little on its way: the sight has reckoned with it)
                 if w.flug != Flugart::Lenk {
@@ -1486,6 +1495,8 @@ impl Panzer {
         // (a pod's rockets leave it nearly straight, a missile has to see its target)
         let d = match (w.flug, self.flug.is_some()) {
             (Flugart::Lenk, _) => if d.dot(r) > SCHIENE { d } else { r },
+            // (the pods hang metres beside the sight: near by they look inwards a little more)
+            _ if spieler => behaelter(&l, d, 11.0 * GRAD, 22.0 * GRAD),
             _ => self.raketen_richtung(&l, d),
         };
         let d = streuen(d, self.schuss.map_or(0, |s| s.nr) + 977, w.streut);

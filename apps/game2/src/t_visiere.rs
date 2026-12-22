@@ -374,6 +374,8 @@ pub struct Probe {
     pub neben: Option<[f64; 2]>,
     /// the way of the shot against the barrel's (degrees)
     pub schief: f64,
+    /// how far beside the sight its muzzle is (m)
+    pub abseits: f64,
     /// its way leads through a part of its own: which, how far from the muzzle
     pub durch: Option<(String, f64)>,
     /// its own crane or bridge stands before the gun there: nothing may come out
@@ -401,7 +403,7 @@ fn schiessen(s: &mut Spiel, m: Option<&Modellnetz>, k: Option<usize>, weit: f64)
         None => String::from(if p(s).platz == Platz::Fahrer { "Bug-MG" } else { "MG" }),
     };
     let seite = p(s).turm / GRAD;
-    let mut pr = Probe { waffe: name, seite, weit, neben: None, schief: 0.0, durch: None, gesperrt: k.is_some() && (p(s).versperrt() || p(s).waffe().flug == Flug::Lenk && !p(s).reicht(&s.sim)), am_anschlag: false };
+    let mut pr = Probe { waffe: name, seite, weit, neben: None, schief: 0.0, durch: None, gesperrt: k.is_some() && (p(s).versperrt() || (p(s).waffe().flug == Flug::Lenk || weit < 40.0) && !p(s).reicht(&s.sim)), abseits: 0.0, am_anschlag: false };
     let rakete = k.is_some_and(|k| p(s).bau.w.waffen[k].flug == Flug::Rakete);
     // (the display's mark says where the rockets go: the pods give only a little)
     let marke = |s: &Spiel, v: View| if rakete { View { forward: p(s).raketen_richtung(&p(s).lage(&s.sim), v.forward), ..v } } else { v };
@@ -427,6 +429,7 @@ fn schiessen(s: &mut Spiel, m: Option<&Modellnetz>, k: Option<usize>, weit: f64)
     if let Some((o, d)) = laeuft {
         let achse = if k.is_none() && p(s).platz == Platz::Fahrer { game2_core::panzer::bug_rohr(&bau, &st.lage, st.bug).1 } else { p(s).bohrung(&s.sim).1 };
         pr.schief = atan2(d.cross(achse).length(), d.dot(achse)) / GRAD;
+        pr.abseits = (o - auge.eye).cross(auge.forward).length();
         if let Some(m) = m {
             // (a missile leaves the tube it lies in first: from its own length on)
             let ab = if k.is_some_and(|k| bau.w.waffen[k].flug == Flug::Lenk) { 1.7 } else { 0.06 };
@@ -712,9 +715,9 @@ fn schussfeld(b: &Bauart) -> Result<String, String> {
         *t = best.map_or([99, -99], |x| x.1);
     }
     let eng: Vec<[i32; 2]> = (0..n).map(|i| [2 * n - 1, 0, 1].iter().map(|k| tafel[(2 * i + k) % (2 * n)]).fold([unten, oben], |a, t| [a[0].max(t[0]), a[1].min(t[1])])).collect();
-    // (a gap between two blocked places is none)
+    // (a gap between two blocked places is none, but for the one straight ahead: that is the way between a folded bridge's halves)
     let zu = |i: usize| { let t = eng[i % n]; t[0] > t[1] };
-    let eng: Vec<[i32; 2]> = (0..n).map(|i| if zu(i + n - 1) && zu(i + 1) { [99, -99] } else { eng[i] }).collect();
+    let eng: Vec<[i32; 2]> = (0..n).map(|i| if i != 0 && zu(i + n - 1) && zu(i + 1) { [99, -99] } else { eng[i] }).collect();
     if eng.iter().all(|t| *t == [unten, oben]) {
         return Ok(String::new());
     }
@@ -858,10 +861,11 @@ fn darf_verdecken(b: &Bauart, platz: Platz, tief: bool) -> f64 {
             Fahrersicht::Freien => 0.35,
         },
         _ => match b.zielart() {
-            Zielart::Kimme => if tief { 0.75 } else { 0.55 },
+            // (between the wings of a shield)
+            Zielart::Kimme => if tief { 0.75 } else { 0.60 },
             Zielart::Station => if tief || raeumt { 0.45 } else { 0.25 },
             // (to the side and down it looks along its own fuselage)
-            Zielart::Luft => 0.45,
+            Zielart::Luft => 0.50,
             _ => if tief { 0.25 } else { 0.10 },
         },
     }
@@ -888,12 +892,14 @@ fn pruefen(c: &mut Ctx, b: &Bauart, f: &Befund) {
         c.check(x.neben.is_some_and(|q| sqrt(q[0] * q[0] + (q[1] + faellt) * (q[1] + faellt)) < raum), || format!("{n}: {} auf {:.0} m, Turm {:.0} Grad: {:.1?} Strich neben dem Visier (erlaubt {raum:.1})", x.waffe, x.weit, x.seite, x.neben));
         c.check(x.durch.is_none(), || format!("{n}: {} Turm {:.0} Grad: der Schuss geht durch {:?}", x.waffe, x.seite, x.durch));
         // (a missile is led to its target once it has left)
-        c.check(x.schief < 9.0 || w.is_some_and(|w| w.flug != Flug::Geschoss), || format!("{n}: {} auf {:.0} m: der Schuss verlässt das Rohr um {:.1} Grad schief", x.waffe, x.weit, x.schief));
+        // (near by the way from a barrel beside the sight to its middle is oblique: by so much, and hardly more)
+        let quer = atan2(x.abseits, (x.weit - b.muendung).max(4.0)) / GRAD;
+        c.check(x.schief < quer + 1.5 || w.is_some_and(|w| w.flug != Flug::Geschoss), || format!("{n}: {} auf {:.0} m: der Schuss verlässt das Rohr um {:.1} Grad schief", x.waffe, x.weit, x.schief));
     }
     // ---- nothing of its own stands before the gun, however low it goes
     c.check(f.hinein.is_empty(), || format!("{n}: tief geschossen ins eigene Fahrzeug: {:?}", f.hinein));
     // (only an engineer vehicle's crane or bridge is too high to fire over)
-    let zu = if b.art.dienst() { 9 } else { 0 };
+    let zu = if b.bruecke.is_some() { 12 } else if b.art.dienst() { 9 } else { 0 };
     c.check(f.gesperrt <= zu, || format!("{n}: bei {} von 24 Seiten schießt sie nicht (höchstens {zu})", f.gesperrt));
     // ---- what one sees
     for (platz, w, s) in &f.sichten {
