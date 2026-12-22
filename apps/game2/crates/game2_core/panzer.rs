@@ -1345,6 +1345,9 @@ impl Panzer {
             let p = l.transform_point(meine.get(k.wrapping_sub(1) % meine.len().max(1)).copied().unwrap_or(self.bau.mitte));
             self.ruhig = 0;
             self.seit = 1.0e6;
+            if let Some(j) = self.flug.as_mut().and_then(|f| f.jet.as_mut()) {
+                j.schacht = 1.5;
+            }
             self.abschuss = Some((p - l.rot.rotate(Vec3::Y) * 0.4, voraus, self.fang.filter(|f| f.1 >= FANG).map(|f| f.0)));
             self.schuss = Some(Schuss { nr: self.schuss.map_or(0, |s| s.nr) + 1, muendung: p, richtung: voraus, kaliber: w.kaliber, flug: w.flug });
             self.laute.push(Laut { art: if w.gleitet { LautArt::Gurt } else { LautArt::Raketenstart }, ort: p });

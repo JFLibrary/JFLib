@@ -851,6 +851,14 @@ fn waffen(c: &mut Ctx, art: Art) -> Result<(), String> {
                 feuer = t;
             }
             s.tick(&Eingabe { feuer: los, ..NICHTS });
+            // (weapon bays: their doors are open when something falls out, shut again two and a half seconds later)
+            let tore = p(&s).bau.gelenke.iter().zip(&p(&s).gelenke).filter(|(g, _)| g.name.starts_with("schachttor")).map(|(g, w)| *w / g.bis).fold((1.0f64, 0.0f64), |a, x| (a.0.min(x), a.1.max(x)));
+            if los {
+                c.check(tore.0 > 0.7, || format!("{n}: {} fällt durch die Schachttore ({:.0} % offen)", w.name, 100.0 * tore.0));
+            }
+            if feuer > 0 && t == feuer + 180 && p(&s).fang.is_none() {
+                c.check(tore.1 == 0.0, || format!("{n}: die Schachttore bleiben offen ({:.0} %)", 100.0 * tore.1));
+            }
             if tot {
                 break;
             }

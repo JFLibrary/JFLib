@@ -246,6 +246,8 @@ pub struct Jet {
     pub umkehr: bool,
     /// the gun's nose is wanted on the mark (0 .. 1): it fires, or somebody is before it
     pub zielt: f64,
+    /// (the model list) the bay doors stay open for so long after something fell out (s)
+    pub schacht: f64,
     /// it has touched down and shall stay there: its wings carry no more
     gelandet: bool,
     /// its pilot has left it with his seat; it lies where no body carries it
@@ -301,6 +303,7 @@ impl Jet {
             raum: None,
             umkehr: false,
             zielt: 0.0,
+            schacht: 0.0,
             gelandet: false,
             leer: false,
             liegt: false,
@@ -833,6 +836,7 @@ impl Panzer {
         });
         let will = starr && !j.boden && (feuert || seit < 1.2 || davor());
         j.zielt = hin(j.zielt, if will { 1.0 } else { 0.0 }, 1.6 * DT);
+        j.schacht = (j.schacht - DT).max(0.0);
     }
 
     pub(crate) fn fluegel_schaden(&mut self, seite: usize, s: f64) {
@@ -873,6 +877,8 @@ impl Panzer {
         let dreht = self.flug.as_ref().map_or(0.0, |f| f.dreht);
         let gas = self.jet().map_or([0.0; 2], |j| j.gas);
         let mut motoren = bau.module.iter().zip(&self.schaden.teile).filter(|(m, _)| m.teil == Teil::Motor);
+        // (weapon bays: their doors open while the seeker takes its target, and for the moment after something fell out of them)
+        let schacht = !self.waffen.is_empty() && !self.waffe().rohrwaffe() && self.flug.as_ref().is_some_and(|f| f.luft) && (self.jet().is_some_and(|j| j.schacht > 0.0) || self.fang.is_some_and(|f| f.1 >= 0.2 * crate::panzer::FANG));
         for (g, w) in bau.gelenke.iter().zip(self.gelenke.iter_mut()).filter(|(g, _)| g.nutzen == crate::bauart::Nutzen::Jet) {
             let links = if g.name.ends_with("links") { 1.0 } else { -1.0 };
             let n = g.name.as_str();
@@ -906,6 +912,8 @@ impl Panzer {
                 g.bis * gier
             } else if n.starts_with("luftbremse") {
                 g.bis * klappe
+            } else if n.starts_with("schachttor ") {
+                hin(*w, if schacht { g.bis } else { g.ruhe }, g.tempo * DT)
             } else {
                 continue;
             };
