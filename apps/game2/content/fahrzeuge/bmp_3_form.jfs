@@ -50,7 +50,12 @@ fn stuecke() {
     geom.intersection(zy([[HZ + 0.001, 1.450], [-0.680, 1.450], [-0.680, 1.577], [-0.900, YM], [HZ + 0.001, YM]], -WO, WO), q)]
 }
 /// der Rumpf mit Gang, Hecköffnung und Dachöffnung; loecher: was ihm noch fehlt (die Wracks)
-fn rumpf(loecher = []) { return geom.difference([geom.union(stuecke())] + _kasten(0.0) + [_tor(), _dachloch()] + loecher) }
+fn rumpf(loecher = []) { return geom.difference([geom.union(stuecke())] + _kasten(0.0) + [_tor(), _dachloch()] + [_strahlloch(s) for s in [1, -1]] + loecher) }
+/// die zwei Wasserstrahlen im Heck: ihre Mitte, der Halbmesser der Öffnung, ihre Tiefe
+let STRAHL = [0.775, 0.835]
+let STRAHL_R = 0.158
+let STRAHL_T = 0.300
+fn _strahlloch(s) { return geom.cylinder(STRAHL_R, STRAHL_T + 0.2, 28).rotate_x(90).move(s * STRAHL[0], STRAHL[1], HZ - 0.2) }
 /// die Auskleidung von Gang und Raum: 12 mm dicke helle Wände
 fn auskleidung(loecher = []) { return geom.difference([geom.union(_kasten(0.0))] + _kasten(0.012) + [_dachloch()] + loecher) }
 

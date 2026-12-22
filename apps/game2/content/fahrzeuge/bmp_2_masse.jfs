@@ -66,7 +66,20 @@ let GELENKE = [
   {name: "luke schuetze", an: "wanne", ort: [1.202, 1.684, 0.535], achse: [0, 0, -1], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 90, nutzen: "luke"},
   {name: "luke richtschuetze", an: "turm", ort: [0.450, 0.524, -0.545], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 90, nutzen: "luke"},
   {name: "starter", an: "turm", ort: [0.0, 0.650, -0.230], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 8, ruhe: 0, tempo: 12, nutzen: "werfer"},
+  // (fürs Wasser; immer am Ende: der Turm zählt die Gelenke davor)
+  {name: "schwallbrett", an: "wanne", ort: [0.0, 1.2060, 3.3105], achse: [1, 0, 0], art: "dreh", von: 0, bis: 118, ruhe: 0, tempo: 45, nutzen: "schwimmen"},
 ]
+
+// ---- im Wasser: die Ketten paddeln, die Bleche hinten über ihnen lenken das Wasser nach hinten (die Kästen über den Ketten sind gefüllt und tragen mit;
+// auge: der Kopf des Fahrers in der offenen Luke, solange das Schwallbrett steht)
+let WASSER = {
+  watet: 1.1,
+  rumpf: [[-1.060, 0.420, -3.090, 1.060, 1.100, 2.180], [-1.000, 0.600, 2.180, 1.000, 1.100, 3.250, 0.50], [-1.400, 1.100, -3.225, 1.400, 1.380, 2.700], [-1.300, 1.380, -3.225, 1.300, 1.660, 1.420],
+    [1.060, 0.100, -2.800, 1.560, 1.000, 2.800, 0.34], [-1.560, 0.100, -2.800, -1.060, 1.000, 2.800, 0.34]],
+  antrieb: "kette", tempo: [2.0, 0.8],
+  lenz: [[1.225, 1.735, 0.120], [-1.225, 1.735, 0.120]],
+  auge: [0.620, 1.870, 1.010],
+}
 let RAKETEN = [[0.0, 0.085, 0.060]]
 let RAKETEN_AN = "starter"
 let NEBEL = [[0.785, 0.400, 0.813, 44, 40], [0.902, 0.400, 0.680, 53, 40], [0.998, 0.400, 0.531, 62, 40], [-0.785, 0.400, 0.813, -44, 40], [-0.902, 0.400, 0.680, -53, 40], [-0.998, 0.400, 0.531, -62, 40]]

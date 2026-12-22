@@ -88,7 +88,7 @@ fn _beschaedigt_wanne() {
   let sb = wa.schwallbrett()
   let g = F.bugpunkt(0, 1.944, 0.030)
   add(sb[0].move(0, -g[1], -g[2]).rotate_x(24).rotate_z(-1.4).move(0.0, g[1] + 0.010, g[2]), TARN, "schwallbrett")
-  add(sb[1], STAHL, "schwallbrett beschlag")
+  add(geom.merge(sb[1], sb[2].move(0, -g[1], -g[2]).rotate_x(24).rotate_z(-1.4).move(0.0, g[1] + 0.010, g[2])), STAHL, "schwallbrett beschlag")
   for s in [1, -1] { for p in wa.lampe() {
     if s < 0 && p.name == "lampe glas" { add(F.auf_bug(um_z([[0, 0.028], [0.063, 0.028], [0.063, 0.034], [0, 0.032]], 16).move(0, 0.088, 0), -wa.LAMPE[0], wa.LAMPE[1]), DUNKEL, "lampe innen"); continue }
     add(F.auf_bug(s < 0 && p.name == "lampe buegel" ? p.m.soft_move([0.0, 0.17, 0.05], 0.22, [0.04, -0.07, -0.06]) : p.m, s * wa.LAMPE[0], wa.LAMPE[1]), p.mat, p.name)

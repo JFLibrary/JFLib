@@ -61,7 +61,25 @@ let GELENKE = [
   {name: "tuer rechts", an: "wanne", ort: [-0.478, 1.030, -3.268], achse: [0, 1, 0], art: "dreh", von: 0, bis: 112, ruhe: 0, tempo: 90, nutzen: "tuer"},
   {name: "luke links", an: "wanne", ort: [0.482, 1.782, -2.225], achse: [0, 0, -1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 75, nutzen: "luke"},
   {name: "luke rechts", an: "wanne", ort: [-0.482, 1.782, -2.225], achse: [0, 0, 1], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 75, nutzen: "luke"},
+  // die Luke des Fahrers; fürs Wasser: das Schwallbrett, die Deckel vor den zwei Wasserstrahlen, ihre Räder, der Ansaugmast
+  {name: "luke fahrer", an: "wanne", ort: [0.258, 1.682, 1.830], achse: [0, 0, -1], art: "dreh", von: 0, bis: 112, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "schwallbrett", an: "wanne", ort: [0.0, 1.2175, 3.3392], achse: [1, 0, 0], art: "dreh", von: 0, bis: 121, ruhe: 0, tempo: 45, nutzen: "schwimmen"},
+  {name: "strahldeckel l", an: "wanne", ort: [0.775, 1.029, -3.260], achse: [1, 0, 0], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 50, nutzen: "schwimmen"},
+  {name: "strahldeckel r", an: "wanne", ort: [-0.775, 1.029, -3.260], achse: [1, 0, 0], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 50, nutzen: "schwimmen"},
+  {name: "ansaugmast", an: "wanne", ort: [-1.085, 1.834, -3.090], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 88, ruhe: 0, tempo: 28, nutzen: "schwimmen"},
+  {name: "propeller l", an: "wanne", ort: [0.775, 0.835, -3.080], achse: [0, 0, 1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1500, nutzen: "propeller"},
+  {name: "propeller r", an: "wanne", ort: [-0.775, 0.835, -3.080], achse: [0, 0, -1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1500, nutzen: "propeller"},
 ]
+
+// ---- im Wasser: zwei Wasserstrahlen im Heck, er lenkt mit ihrem Unterschied (die unteren Kästen rechnen Laufrollen und Ketten mit; auge: der Kopf des
+// Fahrers in der offenen Luke, solange das Schwallbrett steht, unter dem Rohr und links von ihm)
+let WASSER = {
+  watet: 1.2,
+  rumpf: [[-1.350, 0.450, -3.060, 1.350, 1.080, 2.450], [-1.100, 0.600, 2.450, 1.100, 1.080, 3.330, 0.60], [-1.550, 1.080, -3.240, 1.550, 1.330, 2.900], [-1.420, 1.330, -3.240, 1.420, 1.660, 2.300], [-1.185, 1.660, -3.240, 1.185, 1.760, -0.900]],
+  antrieb: "strahl", tempo: [2.8, 1.0],
+  schub: [[0.775, 0.835, -3.260], [-0.775, 0.835, -3.260]], lenz: [[1.245, 1.735, -0.550], [-1.245, 1.735, -0.550]],
+  auge: [0.150, 1.800, 1.830],
+}
 // (die Lenkflugkörper kommen aus dem Rohr der 100 mm)
 let RAKETEN = []
 let RAKETEN_AN = "turm"

@@ -163,6 +163,21 @@ fn an_ecke(m) { return m.rotate_x(12.6).rotate_y(52.4).move(0.966, 0.800, 1.847)
 /// links: die Ecke neben dem Band, das Blech darunter bis zum Radkasten
 fn frontecke() { return zwischen([[0.928, 0.660, BUG - 0.105], [B, 0.660, BUG - 0.205], [B - 0.022, 0.660, BUG - 0.215], [0.914, 0.660, BUG - 0.129]], [[0.928, 0.9485, BUG], [B, 0.9725, BUG - 0.100], [B - 0.022, 0.9725, BUG - 0.110], [0.914, 0.9485, BUG - 0.024]]) }
 fn frontunten() { return zwischen([[0.466, 0.661, 1.728], [B - 0.024, 0.661, 1.728], [B - 0.024, 0.661, 1.742], [0.916, 0.661, 1.826], [0.466, 0.661, 1.826]], [[0.466, 0.673, 1.728], [B - 0.024, 0.673, 1.728], [B - 0.024, 0.673, 1.742], [0.916, 0.673, 1.826], [0.466, 0.673, 1.826]]) }
+/// das Schwallblech, wie es auf dem Bugdach liegt: eine Tafel mit Sicken, an der Vorderkante angeschlagen -> [Tafel, Lappen]
+fn schwallblech() {
+  let v = [wz.platte([runde(-0.735, 0.688, 0.735, 1.025, 0.020, 2)], 0.012, 0.012, 0.004)]
+  for x in [-0.500, -0.250, 0.0, 0.250, 0.500] { v.push(kiste(x - 0.014, 0.022, 0.705, x + 0.014, 0.034, 1.008).bevel(0.005, 1)) }
+  v.push(kiste(-0.715, 0.022, 0.700, 0.715, 0.032, 0.716).bevel(0.003, 1))
+  return [an_bug(geom.merge(v)), an_bug(geom.merge([kiste(x - 0.036, 0.018, 1.002, x + 0.036, 0.028, 1.039).bevel(0.003, 1) for x in [-0.620, -0.375, -0.125, 0.125, 0.375, 0.620]]))]
+}
+/// die Schraube zum Schwimmen: drei Blätter auf ihrer Nabe, die Mitte im Ursprung
+fn schraube() {
+  let sch = []
+  for k in 0..3 { sch.push(zwischen([[-0.012, 0.018, -0.004], [0.012, 0.018, 0.004], [0.012, 0.020, 0.010], [-0.012, 0.020, 0.002]], [[-0.034, 0.112, -0.016], [0.030, 0.104, 0.012], [0.030, 0.106, 0.018], [-0.034, 0.114, -0.010]]).rotate_z(120.0 * k)) }
+  sch.push(um_z([[0, -0.040], [0.016, -0.032], [0.022, 0.0], [0.022, 0.030], [0.012, 0.034], [0.012, 0.150], [0, 0.150]], 12, 35))
+  return geom.merge(sch)
+}
+
 fn _front(add) {
   let la = fn(s, e) { return runde(s * LAMPE[0] - LAMPE[2] - e, LAMPE[1] - LAMPE[3] - e, s * LAMPE[0] + LAMPE[2] + e, LAMPE[1] + LAMPE[3] + e, 0.024, 2) }
   add(kipp(stirn([[[-0.930, 0.640], [0.930, 0.640], [0.930, 0.948], [-0.930, 0.948]], la(1, 0.0), la(-1, 0.0)], BUG - 0.024, 0.024, 0.005)), TARN, "front")
@@ -201,13 +216,8 @@ fn _front(add) {
   add(seiten(an(geom.sweep(profile.circle(0.0105, 6), [[0.254, 0.020, 0.034], [0.250, -0.030, 0.050], [0.268, -0.076, 0.060], [0.332, -0.076, 0.060], [0.350, -0.030, 0.050], [0.346, 0.020, 0.034]], false, 60))), STAHL, "schaekel vorn")
   add(an(geom.merge([um_z([[0, -0.002], [0.010, -0.002], [0.008, 0.008], [0, 0.009]], 7, 40).move(x, y, 0) for x in [-0.430, -0.150, 0.0, 0.150, 0.430] for y in [-0.180, 0.200]])), STAHL, "bug schrauben")
   add(an(geom.merge(kiste(-0.110, -0.060, -0.004, 0.110, 0.080, 0.010).bevel(0.004, 1), W.walze(0.014, -0.085, 0.085, 0.052, 0.022, 10), W.walze(0.014, -0.085, 0.085, -0.032, 0.022, 10), seiten(kiste(0.082, -0.052, 0.006, 0.096, 0.072, 0.040).bevel(0.003, 1)))), GRUEN, "seilfenster")
-  // ---- auf dem Bugdach vorn das angelegte Schwallblech: zwei Tafeln mit Sicken, an der Vorderkante angeschlagen
-  let v = [wz.platte([runde(-0.735, 0.688, 0.735, 1.025, 0.020, 2)], 0.012, 0.012, 0.004)]
-  for x in [-0.500, -0.250, 0.0, 0.250, 0.500] { v.push(kiste(x - 0.014, 0.022, 0.705, x + 0.014, 0.034, 1.008).bevel(0.005, 1)) }
-  v.push(kiste(-0.715, 0.022, 0.700, 0.715, 0.032, 0.716).bevel(0.003, 1))
-  add(an_bug(geom.merge(v)), TARN, "schwallblech")
-  let sb = []
-  for x in [-0.620, -0.375, -0.125, 0.125, 0.375, 0.620] { sb.push(W.walze(0.011, x - 0.045, x + 0.045, 0.012, 1.037, 10)); sb.push(kiste(x - 0.036, 0.018, 1.002, x + 0.036, 0.028, 1.039).bevel(0.003, 1)) }
+  // ---- auf dem Bugdach vorn liegt das Schwallblech (ein Gelenk): hier seine Bolzen und Riegel
+  let sb = [W.walze(0.011, x - 0.045, x + 0.045, 0.012, 1.037, 10) for x in [-0.620, -0.375, -0.125, 0.125, 0.375, 0.620]]
   for x in [-0.690, 0.690] { sb.push(kiste(x - 0.020, -0.002, 0.655, x + 0.020, 0.016, 0.700).bevel(0.003, 1)); sb.push(kiste(x - 0.011, 0.012, 0.668, x + 0.011, 0.032, 0.720).bevel(0.003, 1)) }
   add(an_bug(geom.merge(sb)), SCHWARZ, "schwallblech beschlag")
   // links und rechts der Klappe Tritte aus Riffelblech, vorn an den Ecken die Peilstäbe
@@ -375,11 +385,8 @@ fn _heck(add) {
   add(geom.merge(kiste(-0.080, y - 0.060, kz - 0.010, 0.080, y + 0.058, HECK + 0.034).bevel(0.006, 1), kiste(-0.036, y - 0.044, M.HAKEN[2] - 0.034, 0.036, y - 0.024, kz).bevel(0.006, 1), kiste(-0.036, y + 0.022, M.HAKEN[2] - 0.034, 0.036, y + 0.042, kz).bevel(0.006, 1), geom.cylinder(0.013, 0.112, 10).move(0, y - 0.056, M.HAKEN[2]), geom.torus(0.018, 0.006, 10, 5).rotate_x(90).move(0, y + 0.070, M.HAKEN[2])), STAHL, "kupplung")
   add(seiten(geom.merge(kiste(0.400, 0.572, HECK - 0.010, 0.480, 0.636, HECK + 0.004).bevel(0.003, 1), geom.torus(0.030, 0.0100, 12, 5).rotate_x(90).rotate_y(90).move(0.440, 0.600, HECK - 0.026))), STAHL, "zugoesen")
   add(geom.merge(um_z([[0, -0.012], [0.032, -0.012], [0.032, 0.024], [0, 0.026]], 14).rotate_y(180).move(0.220, 0.560, HECK), W.walze(0.007, 0.190, 0.250, 0.596, HECK - 0.016, 6)), SCHWARZ, "steckdose")
-  // die Schraube zum Schwimmen unter der Heckschräge in ihrem Schutzring
-  let sch = []
-  for k in 0..3 { sch.push(zwischen([[-0.012, 0.018, -0.004], [0.012, 0.018, 0.004], [0.012, 0.020, 0.010], [-0.012, 0.020, 0.002]], [[-0.034, 0.112, -0.016], [0.030, 0.104, 0.012], [0.030, 0.106, 0.018], [-0.034, 0.114, -0.010]]).rotate_z(120.0 * k)) }
-  sch.push(um_z([[0, -0.040], [0.016, -0.032], [0.022, 0.0], [0.022, 0.030], [0.012, 0.034], [0.012, 0.150], [0, 0.150]], 12, 35))
-  add(geom.merge(sch).move(-0.290, 0.470, HECK - 0.010), STAHL, "schraube")
+  // die Schraube zum Schwimmen (ein Gelenk) sitzt unter der Heckschräge in ihrem Schutzring; an den Seiten die Stutzen der Lenzpumpen
+  add(seiten(geom.merge(um_x([[0, B - 0.006], [0.042, B - 0.006], [0.042, B + 0.008], [0.030, B + 0.014], [0, B + 0.014]], 16, 35), um_x([[0, B], [0.022, B], [0.022, 1.088], [0.018, 1.090], [0.018, 1.070], [0, 1.070]], 12, 35)).move(0, 1.060, -1.090)), SCHWARZ, "lenzstutzen")
   add(geom.merge(um_z([[0.124, -0.030], [0.130, -0.030], [0.130, 0.030], [0.124, 0.030], [0.124, -0.030]], 24, 35), geom.merge([kiste(-0.004, 0.022, 0.012, 0.004, 0.126, 0.024).rotate_z(60 + 120.0 * k) for k in 0..3]), kiste(-0.030, 0.090, -0.010, 0.030, 0.130, 0.026)).move(-0.290, 0.470, HECK - 0.010), GRUEN, "schraube ring")
   // die festen Lappen der Heckscharniere, die Rinne darüber, die Arbeitsleuchte
   let hs = []

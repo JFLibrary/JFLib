@@ -5,6 +5,7 @@ let pm = import("panzer_material.jfs")
 let fm = import("material_fahrzeuge.jfs")
 let bm = import("bmp_3_material.jfs")
 let bau = import("fahrzeug_bau.jfs")
+let SB = import("schwimmer_bau.jfs")
 let M = import("bmp_3_masse.jfs")
 let f = import("bmp_3_fahrwerk.jfs")
 let wa = import("bmp_3_wanne.jfs")
@@ -19,7 +20,7 @@ bm.all()
 
 let T = {wanne: wa.wanne, bugmg: wa.bugmg, antenne: wa.antenne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke, gelenk: ge.gelenk,
   laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge, wrack: wr.wrack}
-bau.bauen(M, T, "BMP-3", {antrieb: "kette"})
+bau.bauen(M, T, "BMP-3", {antrieb: "kette", stellung: SB.stellung})
 bau.kameras(M, 6.7)
 // dazu: das Heck mit den Türen, von oben in den Gang, die Schulter mit dem Bug-MG, die Wiege mit den drei Rohren, die rechte Seite; beim
 // ausgebrannten der Schacht unter dem Turm und der Turm, der daneben auf dem Dach liegt

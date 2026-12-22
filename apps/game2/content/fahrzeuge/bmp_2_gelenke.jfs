@@ -1,11 +1,12 @@
 // (Munster) Was sich am BMP-2 an Gelenken bewegt (FAHRZEUG.md): die zwei gewölbten Türen im Heck, die zwei langen Dachluken über dem Kampfraum, die
-// Luken von Fahrer, Schütze und Richtschütze, der Starter auf dem Turm; dazu ein Lenkflugkörper in seinem Startrohr.  Jedes Teil im Bezug seines
+// Luken von Fahrer, Schütze und Richtschütze, der Starter auf dem Turm, das Schwallbrett; dazu ein Lenkflugkörper in seinem Startrohr.  Jedes Teil im Bezug seines
 // Gelenks, so wie es bei 0 steht (geschlossen).
 
 let M = import("bmp_2_masse.jfs")
 let f = import("bmp_2_fahrwerk.jfs")
 let F = import("bmp_2_form.jfs")
 let tu = import("bmp_2_turm.jfs")
+let wa = import("bmp_2_wanne.jfs")
 let wz = import("panzer_werkzeug.jfs")
 
 let teil = wz.teil
@@ -100,6 +101,7 @@ fn gelenk(name) {
   if name == "luke schuetze" { t = luke(0.420, 0.380) }
   if name == "luke richtschuetze" { t = tu.deckel(tu.RICHT[1] - M.GELENKE[6].ort[2], 0.246) }
   if name == "starter" { t = starter() }
+  if name == "schwallbrett" { let b = wa.schwallbrett(); let o = [g for g in M.GELENKE if g.name == name][0].ort; t = [teil(b[0].move(0, -o[1], -o[2]), TARN, "tafel"), teil(b[2].move(0, -o[1], -o[2]), STAHL, "lappen")] }
   assert(len(t) > 0, "kein Gelenk ${name}")
   return [teil(s ? p.m.mirror("x") : p.m, p.mat, "gelenk ${name} ${p.name}") for p in t]
 }

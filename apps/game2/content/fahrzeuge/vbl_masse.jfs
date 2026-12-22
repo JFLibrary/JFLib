@@ -55,7 +55,20 @@ let GELENKE = [
   {name: "motorklappe", an: "wanne", ort: [0.0, 1.214, 0.898], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 56, ruhe: 0, tempo: 40, nutzen: "haube"},
   {name: "dachluke l", an: "wanne", ort: [0.652, 1.732, 0.236], achse: [0, 0, -1], art: "dreh", von: 0, bis: 150, ruhe: 0, tempo: 90, nutzen: "luke"},
   {name: "dachluke r", an: "wanne", ort: [-0.652, 1.732, 0.236], achse: [0, 0, 1], art: "dreh", von: 0, bis: 150, ruhe: 0, tempo: 90, nutzen: "luke"},
+  // (fürs Wasser: das Schwallblech vorn auf dem Bugdach, die Schraube unter der Hecktür)
+  {name: "schwallblech", an: "wanne", ort: [0.0, 0.9801, 1.8690], achse: [1, 0, 0], art: "dreh", von: 0, bis: 104, ruhe: 0, tempo: 50, nutzen: "schwimmen"},
+  {name: "propeller", an: "wanne", ort: [-0.290, 0.470, -1.850], achse: [0, 0, 1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1400, nutzen: "propeller"},
 ]
+
+// ---- im Wasser: der Rumpf ist dicht, eine kleine Schraube schiebt ihn, die Vorderräder helfen lenken (die Kästen: die Mitte zwischen den Rädern, die
+// Schweller, die Räder selbst, darüber die volle Breite, die Kabine)
+let WASSER = {
+  watet: 0.9,
+  rumpf: [[-0.478, 0.360, -1.600, 0.478, 0.920, 1.620, 0.93], [0.478, 0.450, -0.690, 0.960, 0.920, 0.660, 0.90], [-0.960, 0.450, -0.690, -0.478, 0.920, 0.660, 0.90], [-1.000, 0.920, -1.840, 1.000, 1.120, 1.880, 0.95], [-0.950, 1.120, -1.840, 0.950, 1.420, 0.700],
+    [0.735, 0.0, 0.850, 0.955, 0.890, 1.600, 0.70], [-0.955, 0.0, 0.850, -0.735, 0.890, 1.600, 0.70], [0.735, 0.0, -1.600, 0.955, 0.890, -0.850, 0.70], [-0.955, 0.0, -1.600, -0.735, 0.890, -0.850, 0.70]],
+  antrieb: "schraube", tempo: [1.6, 0.6],
+  schub: [[-0.290, 0.470, -1.900]], lenz: [[1.090, 1.060, -1.090], [-1.090, 1.060, -1.090]],
+}
 let RAKETEN = []
 let RAKETEN_AN = "turm"
 

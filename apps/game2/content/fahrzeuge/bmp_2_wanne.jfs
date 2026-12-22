@@ -78,22 +78,26 @@ fn rippenplatte() {
   return [geom.merge(zy(p, r[0] + 0.045, r[1] - 0.045), kiste(r[0], -0.004, r[2], r[0] + 0.050, 0.026, r[3]).bevel(0.005, 1), kiste(r[1] - 0.050, -0.004, r[2], r[1], 0.026, r[3]).bevel(0.005, 1)), geom.merge(s)]
 }
 
-/// das Schwallbrett, flach auf den Bug gelegt: ein flacher, gefüllter Kasten mit Sicken; die Scharniere an der Nase, zwei Riegel -> [Tafel, Beschlag]
+/// das Schwallbrett, flach auf den Bug gelegt: ein flacher, gefüllter Kasten mit Sicken; die Scharniere an der Nase, zwei Riegel -> [Tafel, Beschlag, die
+/// Lappen der Tafel]
 fn schwallbrett() {
   let u = [[-1.130, 1.270], [1.130, 1.270], [1.180, 1.330], [1.180, 1.520], [0.950, 1.930], [-0.950, 1.930], [-1.180, 1.520], [-1.180, 1.330]]
   let t = [platte([u], 0.014, 0.046, 0.010)]
   for x in [-0.90, -0.54, -0.18, 0.18, 0.54, 0.90] { t.push(kiste(x - 0.024, 0.055, 1.310, x + 0.024, 0.070, math.abs(x) > 0.8 ? 1.780 : 1.890).bevel(0.006, 1)) }
   t.push(kiste(-1.090, 0.056, 1.290, 1.090, 0.068, 1.318).bevel(0.004, 1))
   let s = []
+  let l = []
   for x in [-0.72, -0.24, 0.24, 0.72] {
     s.push(um_x([[0, x - 0.055], [0.015, x - 0.055], [0.015, x + 0.055], [0, x + 0.055]], 8).move(0, 0.030, 1.944))
     s.push(kiste(x - 0.045, -0.006, 1.930, x + 0.045, 0.026, 1.968).bevel(0.005, 1))
-    s.push(kiste(x - 0.045, 0.054, 1.880, x + 0.045, 0.066, 1.935).bevel(0.004, 1))
+    l.push(kiste(x - 0.045, 0.054, 1.880, x + 0.045, 0.066, 1.935).bevel(0.004, 1))
   }
   for x in [-0.60, 0.60] { s.push(kiste(x - 0.035, -0.006, 1.222, x + 0.035, 0.072, 1.276).bevel(0.007, 1)); s.push(kiste(x - 0.012, 0.066, 1.225, x + 0.012, 0.078, 1.310).bevel(0.003, 1)) }
   for x in [-0.95, 0.95] { s.push(kiste(x - 0.030, -0.006, 1.44, x + 0.030, 0.020, 1.50)) }
-  return [F.auf_bug(geom.merge(t), 0, 0), F.auf_bug(geom.merge(s), 0, 0)]
+  return [F.auf_bug(geom.merge(t), 0, 0), F.auf_bug(geom.merge(s), 0, 0), F.auf_bug(geom.merge(l), 0, 0)]
 }
+/// die Stutzen der Lenzpumpen am Rand des Dachs: im Kragen ein Rohr nach außen
+fn _lenzstutzen(add) { add(beide(geom.merge(geom.lathe([[0, -0.004], [0.052, -0.004], [0.052, 0.010], [0.040, 0.020], [0, 0.020]], 16, 35), rohr_durch(0.026, [[0, 0.0, 0], [0, 0.052, 0], [0.018, 0.074, 0], [0.075, 0.075, 0]], 10)).move(1.150, YD, 0.120)), GRUEN, "lenzstutzen") }
 
 /// ein Scheinwerfer im Schutzbügel, auf y = 0, nach vorn -> Teile (Namen ohne Gruppe)
 fn lampe() {
@@ -116,8 +120,8 @@ fn _bug(add) {
   add(F.auf_bug(geom.merge(platte(u, -0.004, 0.018, 0.005), geom.lathe([[0, 0.010], [0.095, 0.010], [0.095, 0.026], [0.080, 0.036], [0, 0.038]], 24, 35).move(0.705, 0, 0.440)), 0, 0), TARN, "bugdeckel")
   add(F.auf_bug(geom.merge(F.schrauben(0.69, 0.94, 5, 6, 0.010, 0.009).move(0.705, 0.013, 0.670), griff(0.13, 0.036).move(0.705, 0.012, 0.860), griff(0.13, 0.036).rotate_y(90).move(0.450, 0.012, 0.560), wz.kranz_y(6, 0.072, 0.034, 0.008, 0.008).move(0.705, 0, 0.440)), 0, 0), STAHL, "bugdeckel beschlag")
   let sb = schwallbrett()
-  add(sb[0], TARN, "schwallbrett")
   add(sb[1], STAHL, "schwallbrett beschlag")
+  _lenzstutzen(add)
   for s in [1, -1] { for p in lampe() { add(F.auf_bug(p.m, s * LAMPE[0], LAMPE[1]), p.mat, p.name) } }
   add(beide(rohr_durch(0.007, [F.bugpunkt(1.190, 0.825, 0.006), F.bugpunkt(1.180, 0.640, 0.008), F.bugpunkt(1.190, 0.300, 0.008), F.bugpunkt(1.170, 0.050, 0.008)], 6)), GUMMI, "kabel")
   // die Hupe rechts, links das Standlicht
