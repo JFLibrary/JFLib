@@ -1,0 +1,20 @@
+// (Munster) Die Materialien nur der Orlan-10 und ihrer Startschiene: ein mattes Grauweiß, die Unterseite etwas dunkler, Kohlefaser, blanker Zylinder,
+// das Aluminium der Schiene, Gummi.  Das Übrige: panzer_material.jfs
+let _defs = [
+  ["orlan_10_weiss_lack", {texture: "paint", color: "#b4b8b4", tile: 0.8, wear: 0.16, seed: 801}],
+  ["orlan_10_grau_lack", {texture: "paint", color: "#989e9e", tile: 0.7, wear: 0.18, seed: 802}],
+  ["orlan_10_dunkel_lack", {texture: "armor_paint", color: "#3b3e40", tile: 0.6, wear: 0.25, seed: 803}],
+  ["orlan_10_kohle", {color: "#1f2122", roughness: 0.55}],
+  ["orlan_10_schrift", {color: "#33383a", roughness: 0.9}],
+  ["orlan_10_warn", {texture: "paint", color: "#a8402c", tile: 0.3, wear: 0.3, seed: 804}],
+  ["orlan_10_zylinder", {texture: "cast_iron", color: "#8c8d8a", tile: 0.2, wear: 0.2, seed: 805}],
+  ["orlan_10_rohr", {texture: "cast_iron", color: "#6d5a4b", tile: 0.2, wear: 0.5, seed: 806}],
+  ["orlan_10_schirm", {texture: "linen", color: "#c98a3c", tile: 0.25, wear: 0.2, count: 64, seed: 807}],
+  // ---- die Schiene
+  ["orlan_10_alu_lack", {texture: "paint", color: "#858a87", tile: 0.5, wear: 0.30, seed: 811}],
+  ["orlan_10_gruen_lack", {texture: "armor_paint", color: "#4d5340", tile: 0.9, wear: 0.35, seed: 812}],
+  ["orlan_10_gummi", {color: "#1c1c1b", roughness: 0.92}],
+  ["orlan_10_seil", {texture: "linen", color: "#8f8566", tile: 0.1, wear: 0.4, count: 32, seed: 813}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
