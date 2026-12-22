@@ -53,6 +53,8 @@ pub struct Schwimmwerk {
     /// the throttle, how hard it pushes at full throttle ahead and astern (N)
     gas: f64,
     voll: [f64; 2],
+    /// how far ahead of its weight its hull carries it (m)
+    trimm: f64,
 }
 
 /// so long the lids, pipes and pumps of one without joints for the water take (s)
@@ -79,7 +81,7 @@ const WELLE: f64 = 0.022;
 
 impl Schwimmwerk {
     pub fn neu(bau: &Bauart) -> Schwimmwerk {
-        Schwimmwerk { bereit: false, stand: 0.0, schub: [0.0; 2], ruder: 0.0, pumpt: 0.0, loecher: Vec::new(), wellen: 0.0, uhr: 0.0, trocken: 0.0, vor_wasser: false, gas: 0.0, voll: voll(bau) }
+        Schwimmwerk { bereit: false, stand: 0.0, schub: [0.0; 2], ruder: 0.0, pumpt: 0.0, loecher: Vec::new(), wellen: 0.0, uhr: 0.0, trocken: 0.0, vor_wasser: false, gas: 0.0, voll: voll(bau), trimm: trimm(bau) }
     }
 
     /// everything stands where it belongs, the pumps run
@@ -93,6 +95,34 @@ impl Schwimmwerk {
     }
 }
 
+/// the height (its frame) at which it floats level: there the hull carries what it weighs
+fn schwimmlinie(bau: &Bauart) -> f64 {
+    let a = &bau.wasser;
+    let traegt = |s: f64| a.rumpf.iter().map(|k| DICHTE * k.raum() * taucht(k, s)).sum::<f64>();
+    let (mut lo, mut hi) = a.rumpf.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), k| (l.min(k.mitte.y - k.halb.y), h.max(k.mitte.y + k.halb.y)));
+    for _ in 0..40 {
+        let m = 0.5 * (lo + hi);
+        if traegt(m) < bau.w.masse { lo = m } else { hi = m }
+    }
+    hi
+}
+
+/// how much of a box is under water up to that height
+fn taucht(k: &crate::wasser::Kasten, s: f64) -> f64 {
+    clamp((s - k.mitte.y + k.halb.y) / (2.0 * k.halb.y), 0.0, 1.0)
+}
+
+/// how far ahead of its weight the hull carries it when it floats level (m).  The game knows a vehicle's weight only as the middle of its box; the
+/// real one is loaded so that it floats level, and so is this one while it does (`antreiben`)
+fn trimm(bau: &Bauart) -> f64 {
+    if !bau.wasser.schwimmt() {
+        return 0.0;
+    }
+    let s = schwimmlinie(bau);
+    let (m, z) = bau.wasser.rumpf.iter().map(|k| (k.raum() * taucht(k, s), k.mitte.z)).fold((0.0, 0.0), |(m, z), (v, o)| (m + v, z + v * o));
+    z / max(m, 1e-6) - bau.mitte.z
+}
+
 /// how hard its drive pushes at full throttle ahead and astern (N): as hard as the water holds the hull back at the speeds its measures say,
 /// floating level in still water
 fn voll(bau: &Bauart) -> [f64; 2] {
@@ -100,13 +130,7 @@ fn voll(bau: &Bauart) -> [f64; 2] {
     if !a.schwimmt() {
         return [0.0; 2];
     }
-    let taucht = |k: &crate::wasser::Kasten, s: f64| clamp((s - k.mitte.y + k.halb.y) / (2.0 * k.halb.y), 0.0, 1.0);
-    let traegt = |s: f64| a.rumpf.iter().map(|k| DICHTE * k.raum() * taucht(k, s)).sum::<f64>();
-    let (mut lo, mut hi) = a.rumpf.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), k| (l.min(k.mitte.y - k.halb.y), h.max(k.mitte.y + k.halb.y)));
-    for _ in 0..40 {
-        let m = 0.5 * (lo + hi);
-        if traegt(m) < bau.w.masse { lo = m } else { hi = m }
-    }
+    let hi = schwimmlinie(bau);
     let flaeche = a.rumpf.iter().map(|k| 4.0 * k.halb.x * k.halb.y * taucht(k, hi)).sum::<f64>();
     a.tempo.map(|v| (0.5 * DICHTE * WIDERSTAND[2] * flaeche * v + WELLEN[2] * bau.w.masse) * v)
 }
@@ -133,6 +157,10 @@ fn punkte(bau: &Bauart) -> Vec<(Vec3, usize)> {
     if a.punkte.is_empty() {
         // (tracks: the lower run, a little behind the middle)
         return [bau.spur, -bau.spur].map(|x| (Vec3::new(x, 0.30, -0.25 * bau.halb.z), usize::from(x < 0.0))).to_vec();
+    }
+    // (a single one pushes along the middle wherever it sits: its driver would hold against it all the way)
+    if let [p] = a.punkte[..] {
+        return alloc::vec![(Vec3::new(0.0, p.y, p.z), 2)];
     }
     a.punkte.iter().map(|p| (*p, if p.x > 0.05 { 0 } else if p.x < -0.05 { 1 } else { 2 })).collect()
 }
@@ -269,6 +297,8 @@ pub(crate) fn antreiben(p: &mut Panzer, sim: &mut Simulation, b: Option<&Befehl>
         s.schub = [0.0; 2];
         return;
     };
+    // ---- its weight where the hull carries it
+    sim.apply_torque(p.koerper, ahead.cross(Vec3::new(0.0, 9.81 * nass.verdraengt, 0.0)) * -s.trimm);
     let art = lenkung(&bau);
     let (gas, ruder) = (s.gas, s.ruder);
     // (its drive ready and running, or only what turns in the water anyhow)

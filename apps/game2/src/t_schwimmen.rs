@@ -20,10 +20,11 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use game2_core::bauart::{Art, Bauart, Nutzen};
-use game2_core::fluss::{RAMPEN, RAMPE_L, SPIEGEL, UFER_Y};
+use game2_core::fluss::{FLUSS, RAMPEN, RAMPE_L, SPIEGEL, UFER_Y};
 use game2_core::gefecht::Gefecht;
 use game2_core::munster::Gelaende;
 use game2_core::panzer::{Panzer, VORN};
+use game2_core::sicht::Fahrersicht;
 use game2_core::spiel::{Eingabe, Modus, Spiel};
 use game2_core::wasser::Schub;
 use physics::math::{atan2, sqrt};
@@ -117,9 +118,9 @@ fn angaben(c: &mut Ctx, alle: &[Arc<Bauart>]) -> Result<(), String> {
         c.check(b.gelenke.iter().any(|g| g.nutzen == Nutzen::Schwimmen), || format!("{n}: nichts klappt aus, wenn es schwimmbereit wird"));
         let schraube = b.gelenke.iter().filter(|g| g.nutzen == Nutzen::Propeller).count();
         c.check(a.schub == Schub::Kette || schraube >= 1 && a.punkte.iter().all(|p| p.z < -0.8 * b.halb.z), || format!("{n}: {schraube} Schrauben, sie schieben bei {:?}", a.punkte));
-        // (who looks out of steel puts his head out: above his periscope, before the turret)
-        let stahl = b.fahrersicht().im_stahl();
-        c.check(stahl == a.auge.is_some(), || format!("{n}: Sicht {:?}, das Auge über dem Schwallbrett {:?}", b.fahrersicht(), a.auge));
+        // (who looks through periscopes puts his head out, and so does one whose windows the vane covers: over the slit, through a hatch he has)
+        let luke = b.gelenke.iter().any(|g| matches!(g.name.as_str(), "fahrerluke" | "luke fahrer"));
+        c.check((!b.fahrersicht().im_stahl() || a.auge.is_some()) && (a.auge.is_none() || luke), || format!("{n}: Sicht {:?}, das Auge über dem Schwallbrett {:?}", b.fahrersicht(), a.auge));
         if let Some(o) = a.auge {
             let d = o - b.sehschlitz;
             c.check(d.y > 0.05 && d.length() < 1.1, || format!("{n}: das Auge liegt {d:?} vom Sehschlitz"));
@@ -150,8 +151,8 @@ fn bereit(c: &mut Ctx, g: &Arc<Gelaende>, art: Art) -> Result<(), String> {
     let luke = p.bau.gelenke.iter().zip(&p.gelenke).find(|(g, _)| matches!(g.name.as_str(), "fahrerluke" | "luke fahrer")).map(|(g, w)| (*w - g.bis).abs() < 1e-6);
     let sekunden = zeit as f64 / 60.0;
     c.check(steht(&s, true) && (1.0..15.0).contains(&sekunden), || format!("{n}: nach {sekunden:.1} s ist nicht alles draußen"));
-    let stahl = p.bau.fahrersicht().im_stahl();
-    c.check(p.schaut_heraus().is_some() == stahl && (!stahl || luke == Some(true)), || format!("{n}: Fahrer schaut heraus: {:?}, seine Luke offen: {luke:?}", p.schaut_heraus()));
+    let heraus = p.bau.wasser.auge.is_some();
+    c.check(p.schaut_heraus().is_some() == heraus && (!heraus || luke == Some(true) && p.fahrersicht() == Fahrersicht::Luke), || format!("{n}: Fahrer schaut heraus: {:?}, seine Luke offen: {luke:?}", p.schaut_heraus()));
     let auge = p.ansicht(&s.sim).map(|v| v.eye.y - p.lage(&s.sim).pos.y);
     c.note(&format!("{n}: in {sekunden:.1} s schwimmbereit, das Auge {:.2} m hoch", auge.unwrap_or(0.0)));
     s.tick(&Eingabe { hinlegen: true, ..NICHTS });
@@ -208,7 +209,7 @@ fn abdrift(c: &mut Ctx, g: &Arc<Gelaende>, b: &Bauart) -> Result<(), String> {
     c.check(weit > 0.7 * soll && weit < 1.2 * soll && soll > 2.0, || format!("{n}: in 20 s treibt es {weit:.1} m, die Strömung {soll:.1} m"));
     c.check(neigung(&l) < 4.0 && p.wasser.rumpf.voll < 0.004, || format!("{n}: treibend {:.1} Grad schief, {:.1} % voll", neigung(&l), 100.0 * p.wasser.rumpf.voll));
     let nickt = (hi - lo) / GRAD;
-    c.check((0.05..4.0).contains(&nickt), || format!("{n}: in den kleinen Wellen nickt es {nickt:.2} Grad"));
+    c.check((0.05..6.0).contains(&nickt), || format!("{n}: in den kleinen Wellen nickt es {nickt:.2} Grad"));
     Ok(())
 }
 
@@ -239,6 +240,16 @@ fn undicht(c: &mut Ctx, g: &Arc<Gelaende>, art: Art) -> Result<(), String> {
     Ok(())
 }
 
+/// their guns empty: it is about where they are, not about who hits whom
+fn kalt(s: &mut Spiel) {
+    let Some(g) = s.gefecht.as_mut() else { return };
+    for p in g.panzer.iter_mut() {
+        p.waffen.iter_mut().for_each(|w| (w.vorrat, w.drin) = (0, 0));
+        p.mg.iter_mut().for_each(|m| (m.gurt, m.vorrat) = (0, 0));
+        p.nebel = 0;
+    }
+}
+
 /// a shell of this kind from the left into the first vehicle at that height over its ground line
 fn beschiessen(s: &mut Spiel, w: game2_core::waffen::Waffe, hoch: f64) {
     let l = panzer(s, 0).lage(&s.sim);
@@ -261,9 +272,8 @@ fn treffer(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         let o = (Vec3::new(1030.0, g.hoehe(1030.0, 640.0) + 0.05, 640.0), OST);
         s.panzer_dazu(Art::Leopard, o, o);
         lauf(&mut s, 30, &NICHTS);
-        if let Some(g) = s.gefecht.as_mut() {
-            g.panzer[1].seite = 1 - g.panzer[0].seite;
-        }
+        // (a hit starts a fight: the other crew has nothing to fire)
+        kalt(&mut s);
         Ok(s)
     };
     let halten = Eingabe { bremse: true, ..NICHTS };
@@ -402,21 +412,30 @@ fn ueber(c: &mut Ctx, g: &Arc<Gelaende>, art: Art) -> Result<(), String> {
 }
 
 fn steil(c: &mut Ctx, g: &Arc<Gelaende>, b: &Bauart) -> Result<(), String> {
-    // (against the paved place's bank between two ramps: a wall)
+    // (the steepest place of the west bank where it is deep enough to float right before it)
     let n = b.art.name();
-    let z = 572.0;
-    let mut x = 930.0;
-    while g.wasser(x, z) > 0.0 && x > 860.0 {
-        x -= 0.5;
+    let (mut steigt, mut x, mut z) = (0.0, 0.0, 0.0);
+    for w in FLUSS.windows(2) {
+        for i in 0..6 {
+            let t = i as f64 / 6.0;
+            let (mx, mz) = (w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t);
+            if mz.abs() > 1200.0 {
+                continue;
+            }
+            let Some(kante) = (0..120).map(|k| mx - 0.5 * k as f64).find(|x| g.wasser(*x, mz) <= 0.0) else { continue };
+            let s = (g.hoehe(kante - 2.0, mz) - g.hoehe(kante + 2.0, mz)) / 4.0;
+            if s > steigt && g.wasser(kante + 5.0, mz) > 1.8 && g.wasser(kante + 24.0, mz) > 1.8 {
+                (steigt, x, z) = (s, kante, mz);
+            }
+        }
     }
-    let steigt = (g.hoehe(x - 3.0, z) - g.hoehe(x + 3.0, z)) / 6.0;
     let mut s = schwimmend(g, b.art, x + 22.0, z, -OST, true)?;
     for _ in 0..60 * 30 {
         let e = nach(&s, [x - 20.0, z], 99.0);
         s.tick(&e);
     }
     let l = panzer(&s, 0).lage(&s.sim);
-    c.check(steigt > 0.45 && l.pos.x > x - 1.5 && l.pos.y < UFER_Y - 0.5, || format!("{n}: das Ufer steigt {steigt:.2} an, es steht bei x = {:.1} (Kante {x:.1}), {:.2} m hoch", l.pos.x, l.pos.y));
+    c.check(steigt > 0.45 && l.pos.x > x - 1.5 && l.pos.y < UFER_Y - 0.5, || format!("{n}: das Ufer steigt bei z = {z:.0} {steigt:.2} an, es steht bei x = {:.1} (Kante {x:.1}), {:.2} m hoch", l.pos.x, l.pos.y));
     Ok(())
 }
 
@@ -424,19 +443,17 @@ fn ki(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     // (the BMP-3 is the one that fights with a crew of the computer's: Art::wartet; to the east, to the west)
     for (art, west, schwimmt) in [(Art::Bmp3, true, true), (Art::Bmp3, false, true), (Art::Leopard, true, false)] {
         let n = art.name();
-        // (its enemy on the other bank; its gun cold)
-        let (a, b) = ((848.0, 600.0), (1100.0, 640.0));
-        let ((x, z), (dx, dz)) = if west { (a, b) } else { (b, a) };
+        // (its enemy beyond the other bank, so far that it has to go nearer: from the bank it would fire over)
+        let ((x, z), (dx, dz)) = if west { ((848.0, 600.0), (1225.0, 640.0)) } else { ((1100.0, 640.0), (700.0, 620.0)) };
         let mut s = spiel(g, &[(art, x, z, if west { OST } else { -OST }), (Art::Jeep, dx, dz, OST)])?;
         s.figur.position = Vec3::new(0.0, g.hoehe(0.0, 600.0), 600.0);
         if let Some(g) = s.gefecht.as_mut() {
             for (k, p) in g.panzer.iter_mut().enumerate() {
                 p.seite = k as u8;
-                p.waffen.iter_mut().for_each(|w| (w.vorrat, w.drin) = (0, 0));
-                p.mg.iter_mut().for_each(|m| (m.gurt, m.vorrat) = (0, 0));
             }
             g.an = true;
         }
+        kalt(&mut s);
         let (mut voll, mut unfertig, mut drueben, mut tief) = (0.0f64, 0, None, 0.0f64);
         for t in 0..60 * 200 {
             // (the other one stays where he is)

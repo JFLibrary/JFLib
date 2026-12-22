@@ -26,6 +26,8 @@ const FASST: [f64; 2] = [0.60, 0.45];
 /// how fast the rear car goes to its angle (1/s), at most (rad/s)
 const FOLGT: f64 = 1.8;
 const FOLGT_MAX: f64 = 0.6;
+/// what the cylinders at the joint add: Nm for each rad it is off, for each rad/s it goes too fast, at most (they steer; the tracks go along)
+const ZYLINDER: [f64; 3] = [120_000.0, 22_000.0, 30_000.0];
 
 fn gier(l: &Iso) -> f64 {
     let v = l.rot.rotate(VORN);
@@ -57,7 +59,7 @@ impl Gefecht {
         if self.panzer.get(k).is_some_and(|p| p.bau.nachlaeufer()) && k > 0 && self.hinterer(k - 1) == Some(k) { k - 1 } else { k }
     }
 
-    pub(crate) fn gliedern(&mut self, sim: &Simulation) {
+    pub(crate) fn gliedern(&mut self, sim: &mut Simulation) {
         for i in 0..self.panzer.len() {
             let Some(k) = self.hinterer(i) else { continue };
             let an = self.panzer[k].zug.as_ref().is_some_and(|z| z.an == Some(i));
@@ -84,6 +86,14 @@ impl Gefecht {
             let wende = dreht - clamp(FOLGT * (soll - ist), -FOLGT_MAX, FOLGT_MAX);
             let wende = if vorn.fahrt.abs() > 0.08 { wende } else { 0.0 };
             let zieht = [1.0, -1.0].map(|x| vorn.fahrt - wende * x * hinten.bau.spur * SCHLUPF);
+            // ---- the cylinders press the two to that angle, one against the other
+            if vorn.ruhig <= 60 && hinten.zug.as_ref().is_some_and(|z| z.hebt_an.is_none()) {
+                let knickt = dreht - sim.velocity(hinten.koerper).map_or(0.0, |v| v.1.y);
+                let m = clamp(ZYLINDER[0] * (soll - ist) - ZYLINDER[1] * knickt, -ZYLINDER[2], ZYLINDER[2]);
+                let (a, b) = (vorn.koerper, hinten.koerper);
+                sim.apply_torque(a, Vec3::new(0.0, m, 0.0));
+                sim.apply_torque(b, Vec3::new(0.0, -m, 0.0));
+            }
             let (ruht, schleppt, offen) = (vorn.ruhig > 60, vorn.geschleppt, vorn.offen);
             // (in the water: schwimmen.rs)
             let (vor, nach) = self.panzer.split_at_mut(k);
