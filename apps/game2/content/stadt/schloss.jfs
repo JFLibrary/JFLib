@@ -10,46 +10,19 @@
 let M = import("schloss_masse.jfs")
 let ht = import("../stilprobe/haus_teile.jfs")
 let dach = import("dach.jfs")
+let turm = import("schloss_turm.jfs")
+let werk = import("schloss_werk.jfs")
+let werkstatt = import("schloss_werkstatt.jfs")
 
 model.allow(["schloss *"], ["schloss *"])
 model.allow(["dachseite", "first", "grat", "dachraum", "ortgang"], ["schloss *"])
-
-/// ein Drehkörper am Platz des Bergfrieds
-fn _rund(profil, seg = 64) { return geom.lathe(profil, seg, 40).move(M.TURM.x, 0, M.TURM.z) }
 
 /// Schritt 1: die Massen
 fn massen() {
   let t = []
   let T = M.TURM
-  let tief = M.TIEF
-  // der Bergfried
-  t.push(ht.teil(_rund([[0, tief], [T.r0, tief], [T.r1, T.y1], [T.r1, T.kragen], [T.rk, T.kranz], [T.rk, T.traufe], [0, T.traufe]]).uv(1), "schlossquader", "schloss turm"))
-  t.push(ht.teil(_rund([[T.r1 - 0.1, T.kragen - 0.35], [T.r1 + 0.16, T.kragen - 0.35], [T.r1 + 0.16, T.kragen], [T.r1 - 0.1, T.kragen]]).uv(1), "sandstein", "schloss gesims"))
-  t.push(ht.teil(_rund([[T.rk - 0.1, T.kranz], [T.rk + 0.16, T.kranz], [T.rk + 0.16, T.kranz + 0.3], [T.rk - 0.1, T.kranz + 0.3]]).uv(1), "sandstein", "schloss gesims"))
-  t.push(ht.teil(_rund([[T.rk - 0.1, T.traufe - 0.35], [T.rk + 0.12, T.traufe - 0.35], [T.rk + 0.34, T.traufe], [T.rk - 0.1, T.traufe]]).uv(1), "sandstein", "schloss gesims"))
-  let y = T.traufe
-  let haube = [[0, y], [T.rk + 0.55, y], [T.rk + 0.5, y + 0.12], [T.rk + 0.1, y + 0.5], [5.35, y + 1.2], [4.95, y + 2.3], [4.35, y + 3.4], [3.5, y + 4.4], [2.6, y + 5.2], [1.9, y + 5.9], [1.6, y + 6.6], [0, y + 6.6]]
-  t.push(ht.teil(_rund(haube, 32).uv(1), "schiefer", "schloss haube"))
-  let la = [geom.cylinder(1.7, 0.25, 8).move(T.x, y + 6.6, T.z), geom.cylinder(1.6, 0.25, 8).move(T.x, y + 8.95, T.z)]
-  for k in 0..8 { la.push(geom.box(0.2, 2.1, 0.2).move(T.x + 1.35 * math.cos_deg(45 * k + 22.5), y + 6.85, T.z + 1.35 * math.sin_deg(45 * k + 22.5))) }
-  t.push(ht.teil(geom.merge(la).uv(1), "eiche_dunkel", "schloss laterne"))
-  t.push(ht.teil(_rund([[0, y + 9.2], [1.95, y + 9.2], [1.8, y + 9.45], [1.35, y + 10.0], [1.38, y + 10.6], [1.05, y + 11.3], [0.5, y + 11.9], [0.2, y + 12.8], [0, y + 13.0]], 16).uv(1), "schiefer", "schloss haube"))
-  t.push(ht.teil(geom.sphere(0.3, 16).move(T.x, y + 12.8, T.z), "gold", "schloss knauf"))
-  t.push(ht.teil(geom.cylinder(0.035, 2.2, 8).move(T.x, y + 13.3, T.z), "eisen", "schloss fahne"))
-  for g in [0, 90, 180, 270] {
-    let lege = fn(m) { return m.move(0, T.zifferblatt, T.rk).rotate_y(g).move(T.x, 0, T.z) }
-    t.push(ht.teil(lege(ht.kiste(-1.8, -1.75, -0.8, 1.8, 1.9, 0.1)).uv(1), "sandstein", "schloss uhrtafel"))
-    t.push(ht.teil(lege(geom.cylinder(T.rz, 0.1, 48).rotate_x(90).move(0, 0, 0.08)), "emaille_weiss", "schloss zifferblatt"))
-    t.push(ht.teil(lege(geom.merge(ht.kiste(-0.07, -0.2, 0.19, 0.07, 1.3, 0.22), ht.kiste(-0.09, -0.2, 0.19, 0.09, 0.85, 0.22).rotate_z(-125))), "schrift_dunkel", "schloss zeiger"))
-  }
-  // der Hohe Bau
   let H = M.HOCH
-  t.push(ht.teil(ht.kiste(H.x0, tief, H.z0, H.x1, H.traufe, H.z1).uv(1), "putz_hell", "schloss hoch"))
-  let hl = H.z1 - H.z0
-  let hd = dach.dach(hl, H.x1 - H.x0, H.neigung, 0.3, [{art: "giebel", ue: 0}, {art: "giebel", ue: 0}], "schiefer", [0.01, 0.5])
-  let hm = fn(m) { return m.rotate_y(90).move((H.x0 + H.x1) / 2, H.traufe, (H.z0 + H.z1) / 2) }
-  for q in hd.teile { t.push(ht.teil(hm(q.m), q.mat, q.name)) }
-  t.push(ht.teil(hm(hd.raum).uv(1), "putz_hell", "dachraum"))
+  let tief = M.TIEF
   // die Flügel
   let N = M.NORD
   let kasten = fn(x0, z0, x1, z1, h) { return ht.kiste(x0, tief, z0, x1, h, z1) }
@@ -79,7 +52,6 @@ fn massen() {
     }
     return geom.extrude(p, d).move(0, 0, -d / 2)
   }
-  t.push(ht.teil(stufengiebel(H.x1 - H.x0, hd.first, 0.6, 5).rotate_y(180).move((H.x0 + H.x1) / 2, H.traufe, H.z0).uv(1), "putz_hell", "schloss giebel"))
   t.push(ht.teil(stufengiebel(dn, d.first, 0.6, 6).rotate_y(-90).move(N.x0, N.traufe, (N.z0 + N.z1) / 2).uv(1), "putz_hell", "schloss giebel"))
   t.push(ht.teil(stufengiebel(dn, d.first, 0.6, 6).rotate_y(90).move(N.x1, N.traufe, (N.z0 + N.z1) / 2).uv(1), "putz_hell", "schloss giebel"))
   // die Zwerchhäuser zum Hof und zum Park
@@ -176,6 +148,15 @@ fn aufgang() {
   return t
 }
 
+/// was man nur sieht: keine Kollision (die Namen "belag .." nimmt das Backen nur ins Bild); für die Füße steht ein Kasten da
+fn _nur_bild(teile) {
+  let klein = fn(n) { return n.starts_with("fig ") || n.starts_with("werk ") || n.starts_with("schloss ziffer") || n.starts_with("schloss knauf") || n.starts_with("schloss fahne") }
+  return [klein(q.name) ? ht.teil(q.m, q.mat, "belag ${q.name}") : q for q in teile]
+}
+
+/// das ganze Schloss ohne das, was sich bewegt (schloss_teile.jfs)
 fn bauen() {
-  return {teile: massen()}
+  let t = []
+  for l in [turm.bauen().teile, werk.fest(), werkstatt.fest(), massen()] { for q in _nur_bild(l) { t.push(q) } }
+  return {teile: t}
 }

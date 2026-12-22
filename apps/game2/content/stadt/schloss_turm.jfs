@@ -1,0 +1,811 @@
+// Der Bergfried von Schloss Hohenkalm und der Hohe Bau (Spiel 2, Welle 5 Teil 2): was man von innen betritt.  Im Bergfried die Wendeltreppe
+// (112 Stufen an der Mauer entlang um einen offenen Schacht, auf der 90. ein Stuhl mit einem leeren Teller), oben die Uhrkammer; auf ihrem
+// Boden nebenan, unter dem Dach des Hohen Baus und durch eine Bretterwand von ihr getrennt, die Werkstatt des Großonkels.
+//
+// Alles im Bezug des Schlosses (schloss_masse.jfs).  Am Bergfried zählen Winkel von Osten nach Süden (0 Osten, 90 Süden, 180 Westen).
+// Beweglich und darum nicht hier, sondern in schloss_teile.jfs: das Uhrwerk mit Gewichten und Pendel, die Zeiger, die Tür in der
+// Bretterwand, das Tuch.
+//
+//   bauen()  -> {teile, schacht}   Mauern, Treppe, Kammer, Werkstatt mit ihrer Einrichtung
+//   MAUERWERK, KAMMER, WERKSTATT, STUHL ...   die Maße für die Orte und die beweglichen Teile
+
+let M = import("schloss_masse.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let fas = import("fassade.jfs")
+let dach = import("dach.jfs")
+let innen = import("innen.jfs")
+
+let T = M.TURM
+let H = M.HOCH
+let Y = T.uhr                      // der Boden der Uhrkammer und der Werkstatt
+
+// ---- die Regeln der Passung
+let _MAUER = ["schloss mauer", "schloss turmwand", "schloss leibung", "schloss gesims", "schloss quader", "schloss giebel", "schloss boden", "schloss stufe", "schloss gewoelbe"]
+model.allow(_MAUER, _MAUER)
+model.allow(["gewaende", "verdachung", "fensterbank", "zarge", "stufe", "sockel", "ladenbeschlag", "schlussstein"], _MAUER)
+model.allow(["dachseite", "first", "grat", "dachraum", "ortgang", "gaube *"], _MAUER)
+// Holz im Mauerwerk: Balken liegen auf ihm und in ihm, Dielen reichen bis in den Putz; die Bretterwand steht in ihrer Nut
+let _HOLZ = ["schloss balken", "schloss dielen", "schloss bretter"]
+model.allow(_HOLZ, _HOLZ)
+model.allow(_HOLZ, _MAUER)
+model.allow(_HOLZ, ["dachraum"])
+// das Eisen des Geländers steckt in den Stufen, seine Stäbe im Handlauf
+model.allow(["schloss gelaender"], ["schloss gelaender", "schloss stufe", "schloss dielen", "schloss balken", "schloss boden"])
+model.allow(["innen *"], ["schloss dielen", "schloss boden", "schloss mauer", "schloss stufe", "dachraum", "schloss balken"], 0.021)
+model.allow(["schloss kram"], ["schloss kram", "innen *"], 0.021)
+model.allow(["schloss gelaender"], _MAUER)
+model.allow(["schloss kram"], ["schloss kram"])
+model.allow(["schloss kram"], _MAUER, 0.03)
+model.exempt(["schloss gelaender", "schloss balken", "schloss kram", "schloss bretter", "gewaende"], "free_end")
+// (die Gesimse laufen als Ringe um den Turm, die Dielen haben die Öffnung für die Gewichte)
+model.exempt(["schloss gesims", "schloss dielen"], "open")
+// die Haube: Schiefer auf dem Gesims, Grate in ihm, die Laterne auf der Haube, Knauf und Fahne auf der Spitze; die Zifferblätter
+let _OBEN = ["schloss haube", "schloss laterne", "schloss knauf", "schloss fahne", "schloss glocke"]
+model.allow(_OBEN, _OBEN)
+model.allow(_OBEN, _MAUER)
+let _UHR = ["schloss zifferblatt", "schloss zifferrand", "schloss ziffern"]
+model.allow(_UHR, _UHR)
+model.allow(_UHR, _MAUER)
+model.allow(["gewaende"], ["dachraum", "gaube *", "gaube"])
+model.allow(["gaube *"], ["schloss balken"])
+model.allow(["innen stuhl"], ["schloss leibung"], 0.01)
+// (was nur den Fuß hält, ist unsichtbar und darf überall durch)
+model.allow(["schloss stoss"], ["*"])
+
+// ---- die Uhrkammer und die Bretterwand
+let KAMMER = {hoch: 3.5, loch: [81.0, 144.0]}     // das Loch im Boden, in dem die Treppe ankommt (Grad)
+let WAND = {z: 11.86, d: 0.04, x0: -23.45, w: 0.96, h: 2.05}   // die Bretterwand: ihre Seite zur Kammer; die Tür darin
+/// der Durchgang hinter der Bretterwand durch die Mauer
+let DURCH = {x0: -23.7, x1: -22.3, h: 2.25}
+// ---- die Werkstatt: der Boden, die Kniestöcke, die Decke; der Stuhl des Großonkels steht bei STUHL und schaut nach Süden (+z)
+let WERK = {x0: H.x0 + 0.55, x1: H.x1 - 0.55, z0: H.z0 + 0.6, z1: H.z1 - 0.5, h: 3.0}
+let STUHL = [-23.0, 5.6]
+let GAUBE = {z: 5.4, w: 1.9, fw: 1.3, y0: Y + 0.92, y1: Y + 2.32}   // das Fenster der Werkstatt: eine Gaube nach Westen, bündig auf der Mauer
+
+/// die Treppe: der Winkel, bei dem Stufe k beginnt (k = 0 die unterste)
+let STUFE_GRAD = 4.5
+let TREPPE_R = 3.0                  // so weit reicht sie nach innen
+fn stufe_grad(k) { return STUFE_GRAD * k }
+
+fn _pol(r, a) { return [T.x + r * math.cos_deg(a), T.z + r * math.sin_deg(a)] }
+fn _kreis(r, n = 96, a0 = 0.0, a1 = 360.0) { return [[T.x + r * math.cos_deg(a0 + (a1 - a0) * k / n), T.z + r * math.sin_deg(a0 + (a1 - a0) * k / n)] for k in 0..(n + 1)] }
+
+/// ein Drehkörper um die Achse des Bergfrieds (profil [[r, y], ..])
+fn rund_box(profil, seg = 48, glatt = 40) { return geom.lathe(profil, seg, glatt).move(T.x, 0, T.z).uv(1) }
+
+/// ein Bauteil einer Fassade (x nach rechts, z nach außen) an die Mauer des Bergfrieds bei a, die Außenseite im Abstand r
+fn _an_turm(teile, a, y, r) {
+  return ht.platz(teile, fn(m) { return m.move(0, y, 0).rotate_y(90 - a).move(T.x + r * math.cos_deg(a), 0, T.z + r * math.sin_deg(a)) })
+}
+
+/// ein Fenster ohne das Dunkel des Raums dahinter: man sieht hinein und hinaus
+fn fenster_offen(x, y, w, h, o = {}) {
+  let f = fas.fenster_leicht(x, y, w, h, o)
+  return {teile: [p for p in f.teile if p.name != "raum"], schnitt: f.schnitt}
+}
+
+/// ein Rundstab entlang einer Folge von Punkten
+fn _rohr(punkte, r, seg = 8) {
+  return geom.sweep([[r * math.cos_deg(360 * k / seg), r * math.sin_deg(360 * k / seg)] for k in 0..seg], punkte)
+}
+
+/// der Halbmesser der Mauer außen auf der Höhe y
+fn aussen_r(y) {
+  if y < T.y1 { return T.r0 + (T.r1 - T.r0) * (y - M.TIEF) / (T.y1 - M.TIEF) }
+  if y <= T.kragen { return T.r1 }
+  if y < T.kranz { return T.r1 + (T.rk - T.r1) * (y - T.kragen) / (T.kranz - T.kragen) }
+  return T.rk
+}
+
+/// Die Öffnungen der Mauer: a der Winkel ihrer Mitte; außen und innen je ihre Breite und ihre Höhen [w, y0, y1].  Die Leibung weitet sich
+/// nach innen; nische: so weit (Abstand von der Achse) reicht eine Nische mit den inneren Maßen, dahinter das Fenster.  Keine liegt im
+/// Norden (dort steht der Hohe Bau), alle folgen der Treppe
+let _YN = T.boden + 90 * T.stufe
+let NISCHE = {a: 47.0, tief: 4.98, y: _YN}
+let OEFFNUNGEN = [
+  {name: "tuer", a: 360.0 + T.tuer, aussen: [1.24, T.boden, T.boden + 2.2], innen: [1.24, T.boden, T.boden + 2.2]},
+  {name: "schlitz", a: 100.0, aussen: [0.42, 5.2, 6.5], innen: [1.1, 4.7, 6.7]},
+  {name: "schlitz", a: 178.0, aussen: [0.42, 8.7, 10.0], innen: [1.1, 8.2, 10.2]},
+  {name: "schlitz", a: 0.0, aussen: [0.42, 12.5, 13.8], innen: [1.1, 12.0, 14.0]},
+  {name: "nische", a: NISCHE.a, aussen: [0.6, _YN + 0.95, _YN + 1.9], innen: [1.4, _YN, _YN + 2.05]},
+  {name: "kammer", a: 100.0, aussen: [0.75, Y + 1.0, Y + 2.3], innen: [1.3, Y + 0.85, Y + 2.45]},
+  {name: "kammer", a: 200.0, aussen: [0.75, Y + 1.0, Y + 2.3], innen: [1.3, Y + 0.85, Y + 2.45]},
+  {name: "kammer", a: 22.0, aussen: [0.75, Y + 1.0, Y + 2.3], innen: [1.3, Y + 0.85, Y + 2.45]},
+  {name: "durchgang", a: 270.0, aussen: [1.62, Y, Y + DURCH.h], innen: [1.46, Y, Y + DURCH.h]},
+]
+
+/// sortierte Paare [außen, innen]; was näher als eng beieinander liegt, fällt zusammen
+fn _paare(l, eng) {
+  let q = l
+  q.sort(fn(a, b) { return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0) })
+  let r = []
+  for p in q {
+    if len(r) == 0 || p[0] - r[len(r) - 1][0] > eng { r.push(p) }
+  }
+  for k in 1..len(r) { assert(r[k][1] > r[k - 1][1], "Öffnungen des Bergfrieds: innen kreuzen sich die Linien bei ${r[k][0]} / ${r[k][1]}") }
+  return r
+}
+fn _stelle(l, wert) {
+  for k in 0..len(l) { if math.abs(l[k][0] - wert) < 1e-6 { return k } }
+  assert(false, "keine Linie bei ${wert}")
+}
+fn _runde(a) {
+  let w = a
+  while w >= 350.0 - 1e-9 { w -= 360.0 }
+  while w < -10.0 - 1e-9 { w += 360.0 }
+  return w
+}
+
+/// Die Mauer des Bergfrieds als eine geschlossene Fläche: außen und innen ein Netz aus Winkeln und Höhen, in dem die Felder der Öffnungen
+/// fehlen, dazwischen ihre Leibungen.  (Boolesche Operationen an einem Zylinder dieser Größe zerlegen ihn in zu viele Stücke.)
+fn _rundmauer() {
+  let grad = fn(w, r) { return w / r * 180 / math.pi }
+  let yo = Y + KAMMER.hoch
+  let wl = []
+  let hl = [[T.y1, T.y1]]
+  let tabu = []
+  let fm = []
+  for o in OEFFNUNGEN {
+    let da = grad(o.aussen[0], aussen_r(o.aussen[1])) / 2
+    let di = grad(o.innen[0], T.ri) / 2
+    for k in 0..5 { wl.push([_runde(o.a - da + da * k / 2), _runde(o.a - di + di * k / 2)]) }
+    tabu.push([o.a - math.max(da, di) - 1.2, o.a + math.max(da, di) + 1.2])
+    hl.push([o.aussen[1], o.innen[1]])
+    hl.push([o.aussen[2], o.innen[2]])
+    fm.push([_runde(o.a - da), _runde(o.a + da)])
+  }
+  for k in 0..72 {
+    let a = -10.0 + 5.0 * k
+    let frei = true
+    for t in tabu { for d in [0.0, 360.0] { if a + d > t[0] && a + d < t[1] { frei = false } } }
+    if frei { wl.push([a, a]) }
+  }
+  let W = _paare(wl, 0.02)
+  let Hm = _paare(hl, 1e-6)
+  // die Höhen außen und innen: die gemeinsamen, dazu Fuß und Kopf jeder Seite
+  let ho = [M.TIEF]
+  let hi = []
+  if Hm[0][1] > T.boden + 1e-6 { hi.push(T.boden) }
+  let v_o = len(ho)
+  let v_i = len(hi)
+  for p in Hm {
+    ho.push(p[0])
+    hi.push(p[1])
+  }
+  for y in [T.kragen, T.kranz, T.traufe] { ho.push(y) }
+  hi.push(yo)
+  let P = fn(r, a, y) { return vec(T.x + r * math.cos_deg(a), y, T.z + r * math.sin_deg(a)) }
+  let n = len(W)
+  let netz = fn(hoehen, versatz, sp, r) {
+    let ringe = [[P(r(y), w[sp], y) for w in W] for y in hoehen]
+    let c = cage.loft(ringe, true, "ngon", "ngon")
+    let loch = {}
+    for k in 0..len(OEFFNUNGEN) {
+      let o = OEFFNUNGEN[k]
+      let c0 = _stelle(W, fm[k][0])
+      let c1 = _stelle(W, fm[k][1])
+      let j0 = _stelle(Hm, o.aussen[1]) + versatz
+      let j1 = _stelle(Hm, o.aussen[2]) + versatz
+      for j in j0..j1 { for i in c0..c1 { loch[str(j * n + i)] = true } }
+    }
+    return c.keep([f for f in 0..((len(hoehen) - 1) * n + 2) if loch[str(f)] == nil])
+  }
+  let stuecke = [netz(ho, v_o, 0, aussen_r), netz(hi, v_i, 1, fn(y) { return T.ri }).flip()]
+  for k in 0..len(OEFFNUNGEN) {
+    let o = OEFFNUNGEN[k]
+    let c0 = _stelle(W, fm[k][0])
+    let c1 = _stelle(W, fm[k][1])
+    let j0 = _stelle(Hm, o.aussen[1])
+    let j1 = _stelle(Hm, o.aussen[2])
+    // der Rand der Öffnung im Netz: unten hin, rechts hinauf, oben zurück, links hinunter: [Winkel, Höhe] je Seite
+    let rand = []
+    for i in c0..c1 { rand.push([i, j0]) }
+    for j in j0..j1 { rand.push([c1, j]) }
+    for i in 0..(c1 - c0) { rand.push([c1 - i, j1]) }
+    for j in 0..(j1 - j0) { rand.push([c0, j1 - j]) }
+    let ringe = [[P(aussen_r(Hm[q[1]][0]), W[q[0]][0], Hm[q[1]][0]) for q in rand]]
+    // (hinter dem Fensterrahmen 13 cm gerade, dann weitet sich die Leibung)
+    let gerade = fn(r, sp) { return [P(r, W[q[0]][sp], Hm[q[1]][sp]) for q in rand] }
+    if o.name != "tuer" && o.name != "durchgang" {
+      let f = aussen_r(o.aussen[1]) / (aussen_r(o.aussen[1]) - 0.14)
+      ringe.push([P(aussen_r(Hm[q[1]][0]) - 0.14, o.a + (_runde(W[q[0]][0] - o.a)) * f, Hm[q[1]][0]) for q in rand])
+    }
+    if o.name == "nische" {
+      ringe.push(gerade(NISCHE.tief, 0))
+      ringe.push(gerade(NISCHE.tief, 1))
+    }
+    ringe.push(gerade(T.ri, 1))
+    stuecke.push(cage.loft(ringe, true).flip())
+  }
+  // (die Leibungen sind ein eigenes Teil: ihre Steine laufen in die Tiefe, die der Wand um den Turm; zusammen sind sie geschlossen)
+  let flaechen = cage.merge([stuecke[0], stuecke[1]]).mesh(0).smooth(24)
+  let leibung = cage.merge([stuecke[k] for k in 2..len(stuecke)]).mesh(0).smooth(24)
+  return [flaechen.uv_path(_kreis(5.35, 96), {tile: 3.2}), leibung.uv(1)]
+}
+model.surface(["schloss turmwand", "schloss leibung"])
+
+/// der Bergfried: Mauer, Fenster, Gewände, Gesimse, Kragsteine, der alte Hocheingang
+fn _mauer(t) {
+  let rm = _rundmauer()
+  t.push(ht.teil(rm[0], "bruchstein", "schloss turmwand"))
+  t.push(ht.teil(rm[1], "bruchstein", "schloss leibung"))
+  let quader = []
+  for o in OEFFNUNGEN {
+    let r = aussen_r(o.aussen[1])
+    let w = o.aussen[0]
+    let h = o.aussen[2] - o.aussen[1]
+    if o.name == "durchgang" { continue }
+    if o.name == "tuer" {
+      let g = [ht.kiste(-w / 2 - 0.26, -0.15, -0.1, -w / 2, h, 0.06), ht.kiste(w / 2, -0.15, -0.1, w / 2 + 0.26, h, 0.06), ht.kiste(-w / 2 - 0.26, h, -0.1, w / 2 + 0.26, h + 0.3, 0.06), ht.kiste(-w / 2 - 0.34, h + 0.3, -0.1, w / 2 + 0.34, h + 0.4, 0.14)]
+      for q in _an_turm([ht.teil(geom.merge([m.bevel(0.015, 1) for m in g]).uv(1), "sandstein", "gewaende")], o.a, o.aussen[1], r) { t.push(q) }
+      // die Stufe davor
+      for q in _an_turm([ht.teil(ht.kiste(-w / 2 - 0.1, -0.4, -0.3, w / 2 + 0.1, 0.0, 0.3).bevel(0.01, 1).uv(1), "sandstein", "stufe")], o.a, T.boden, r) { t.push(q) }
+      continue
+    }
+    let q = fenster_offen(-w / 2, 0, w, h, {stein: "sandstein", rahmen: "rahmen"})
+    for p in _an_turm(q.teile, o.a, o.aussen[1], r) { t.push(p) }
+  }
+  // die Gesimse aus rotem Sandstein: über dem Fuß, auf halber Höhe, unter und über der Auskragung, unter der Traufe
+  let ring = fn(r, y, p) { return [[r + q[0], y + q[1]] for q in p] }
+  let band = [[-0.12, 0], [0.09, 0.03], [0.09, 0.17], [0.0, 0.27], [-0.12, 0.27]]
+  for g in [
+    ring(T.r1, T.y1, band),
+    ring(T.r1, 15.1, band),
+    ring(T.r1, T.kragen - 0.3, [[-0.12, 0], [0.08, 0], [0.16, 0.14], [0.16, 0.3], [-0.12, 0.3]]),
+    ring(T.rk, T.kranz, [[-0.12, 0], [0.16, 0], [0.16, 0.2], [0.04, 0.3], [-0.12, 0.3]]),
+    ring(T.rk, T.traufe - 0.4, [[-0.12, 0], [0.08, 0], [0.18, 0.18], [0.36, 0.28], [0.36, 0.4], [-0.12, 0.4]]),
+  ] { t.push(ht.teil(geom.lathe(_zu(g), 72, 30).move(T.x, 0, T.z).uv_path(_kreis(5.35, 96), {tile: 1.0}), "sandstein", "schloss gesims")) }
+  // die Kragsteine unter dem Uhrgeschoss, dazwischen kleine Bögen
+  let ks = []
+  let n = 28
+  for k in 0..n {
+    let a = 360.0 * k / n
+    let p = geom.extrude([[-0.3, 0.0], [-0.3, -0.95], [0.0, -0.95], [0.1, -0.9], [0.18, -0.62], [0.24, -0.6], [0.38, -0.3], [0.46, -0.28], [0.46, 0.0]], 0.34)
+    ks.push(p.move(T.r1, T.kranz + 0.02, 0).rotate_y(-a).move(T.x, 0, T.z))
+    let l = 2 * (T.r1 + 0.25) * math.tan_deg(180.0 / n)
+    let b = geom.difference(ht.kiste(-l / 2, -0.55, -0.35, l / 2, 0.02, 0.42), geom.cylinder(l / 2 - 0.17, 1.2, 16).rotate_x(90).move(0, -0.55, -0.6))
+    ks.push(b.rotate_y(90).move(T.r1, T.kranz, 0).rotate_y(-a - 180.0 / n).move(T.x, 0, T.z))
+  }
+  t.push(ht.teil(geom.merge(ks).uv(1), "schlossquader", "schloss gesims"))
+  // der Hocheingang, durch den man vor Jahrhunderten über eine Leiter kam: zugemauert, seine Gewände und zwei Kragsteine sind geblieben
+  let a = 36.0
+  let y = 8.3
+  let r = T.r1
+  let bogen = [[0.62 * math.cos_deg(15 * k), 1.55 + 0.62 * math.sin_deg(15 * k)] for k in 0..13]
+  let feld = [[-0.62, 0.0], [0.62, 0.0]]
+  for q in bogen { feld.push(q) }
+  let alt = [ht.teil(geom.extrude(feld, 0.2).move(0, 0, -0.075).uv(1), "ziegel_gelb", "schloss mauer")]
+  let gw = []
+  for k in 0..4 { for sx in [-1, 1] {
+    let br = k % 2 == 0 ? 0.42 : 0.26
+    gw.push(ht.kiste(math.min(sx * 0.62, sx * (0.62 + br)), 0.39 * k + 0.005, -0.2, math.max(sx * 0.62, sx * (0.62 + br)), 0.39 * (k + 1) - 0.005, 0.07).bevel(0.012, 1))
+  } }
+  for k in 0..9 {
+    let w0 = 20.0 * k + 0.6
+    let w1 = 20.0 * (k + 1) - 0.6
+    let p = fn(rr, w) { return [rr * math.cos_deg(w), 1.55 + rr * math.sin_deg(w)] }
+    gw.push(geom.extrude([p(0.62, w0), p(1.0, w0), p(1.0, w1), p(0.62, w1)], 0.27).move(0, 0, -0.065))
+  }
+  gw.push(ht.kiste(-0.95, -0.22, -0.2, 0.95, -0.005, 0.12).bevel(0.012, 1))
+  for sx in [-1, 1] { gw.push(ht.kiste(sx * 0.6 - 0.16, -0.62, -0.2, sx * 0.6 + 0.16, -0.225, 0.42).bevel(0.03, 1)) }
+  alt.push(ht.teil(geom.merge(gw).uv(1), "schlossquader", "gewaende"))
+  for q in _an_turm(alt, a, y, r) { t.push(q) }
+}
+/// ein Profil als geschlossene Linie (für geom.lathe: ein Ring ohne Körper bis zur Achse)
+fn _zu(p) {
+  let q = [x for x in p]
+  q.push(p[0])
+  return q
+}
+
+/// die Haube: eine welsche Haube mit acht Seiten, der Schiefer in Reihen, Grate aus Blech; darauf eine offene Laterne mit ihrer eigenen
+/// kleinen Haube, Knauf und Wetterfahne
+fn _haube(t) {
+  let y = T.traufe
+  // der Umriss: der Abstand der Seiten von der Achse, die Höhe über der Traufe
+  let gross = [[6.5, -0.02], [6.12, 0.2], [5.72, 0.55], [5.45, 1.0], [5.3, 1.5], [5.2, 2.0], [5.02, 2.6], [4.7, 3.25], [4.2, 3.9], [3.5, 4.5], [2.75, 5.0], [2.15, 5.45], [1.8, 5.95], [1.62, 6.6]]
+  let klein = [[2.05, 9.16], [1.75, 9.36], [1.5, 9.65], [1.42, 10.0], [1.4, 10.35], [1.22, 10.8], [0.88, 11.2], [0.55, 11.5], [0.32, 12.0], [0.2, 12.6], [0.14, 12.9]]
+  for h in [gross, klein] {
+    let zu = [[q[0] / math.cos_deg(22.5), q[1]] for q in h]
+    t.push(ht.teil(_schieferreihen(zu, h[0][0] > 3 ? 0.27 : 0.2).rotate_y(22.5).move(T.x, y, T.z).uv(1), "schiefer", "schloss haube"))
+    let g = []
+    for k in 0..8 {
+      let a = 45.0 * k + 22.5
+      let pfad = [[T.x + (q[0] + 0.03) * math.cos_deg(a), y + q[1] + 0.03, T.z + (q[0] + 0.03) * math.sin_deg(a)] for q in zu]
+      g.push(_rohr(pfad, h[0][0] > 3 ? 0.075 : 0.05, 6))
+    }
+    t.push(ht.teil(geom.merge(g).uv(1), "zink", "schloss haube"))
+  }
+  // die Untersicht der Traufe: Bretter
+  t.push(ht.teil(geom.cylinder(6.46 / math.cos_deg(22.5), 0.05, 8).rotate_y(22.5).move(T.x, y - 0.045, T.z).uv(1), "eiche_dunkel", "schloss haube"))
+  let la = [geom.cylinder(1.9, 0.12, 8).rotate_y(22.5).move(T.x, y + 6.52, T.z), geom.cylinder(1.72, 0.2, 8).rotate_y(22.5).move(T.x, y + 6.63, T.z), geom.cylinder(1.75, 0.3, 8).rotate_y(22.5).move(T.x, y + 8.9, T.z)]
+  let bm = 2 * 1.45 * math.sin_deg(22.5)
+  for k in 0..8 {
+    let a = 45 * k + 22.5
+    la.push(geom.box(0.2, 2.15, 0.2).rotate_y(-a).move(T.x + 1.45 * math.cos_deg(a), y + 6.8, T.z + 1.45 * math.sin_deg(a)))
+    // zwischen den Pfosten eine Brüstung und oben ein Bogen
+    let b = 45 * k
+    let seite = fn(m) { return m.rotate_y(90 - b).move(T.x + 1.45 * math.cos_deg(22.5) * math.cos_deg(b), y, T.z + 1.45 * math.cos_deg(22.5) * math.sin_deg(b)) }
+    la.push(seite(ht.kiste(-bm / 2, 7.3, -0.05, bm / 2, 7.42, 0.05)))
+    for j in 0..3 { la.push(seite(ht.kiste(-0.25 + 0.25 * j - 0.025, 6.8, -0.025, -0.25 + 0.25 * j + 0.025, 7.31, 0.025))) }
+    la.push(seite(geom.difference(ht.kiste(-bm / 2, 8.35, -0.06, bm / 2, 8.92, 0.06), geom.cylinder(bm / 2 - 0.1, 0.4, 20).rotate_x(90).move(0, 8.33, -0.2))))
+  }
+  t.push(ht.teil(geom.merge(la).uv(1), "eiche_dunkel", "schloss laterne"))
+  // in der Laterne hängt die Stundenglocke
+  t.push(ht.teil(geom.lathe([[0, 0.72], [0.12, 0.72], [0.2, 0.66], [0.25, 0.45], [0.32, 0.2], [0.44, 0.02], [0.44, 0.0], [0.0, 0.0]], 28, 40).move(T.x, y + 8.1, T.z), "bronze", "schloss glocke"))
+  t.push(ht.teil(ht.kiste(T.x - 1.36, y + 8.8, T.z - 0.08, T.x + 1.36, y + 8.95, T.z + 0.08).uv(1), "eiche_dunkel", "schloss laterne"))
+  t.push(ht.teil(geom.sphere(0.3, 20).move(T.x, y + 12.8, T.z), "gold", "schloss knauf"))
+  // die Wetterfahne: eine Stange, ein Wimpel mit Schwalbenschwanz, die Richtungen
+  let f = [geom.cylinder(0.035, 2.4, 8).move(T.x, y + 13.3, T.z)]
+  f.push(geom.extrude([[0, 0], [1.1, 0.05], [0.85, 0.28], [1.1, 0.5], [0, 0.55]], 0.03).move(0.03, y + 14.7, 0).rotate_y(35).move(T.x, 0, T.z))
+  f.push(ht.kiste(-0.5, y + 14.2, -0.02, 0.5, y + 14.24, 0.02).move(T.x, 0, T.z))
+  f.push(ht.kiste(-0.02, y + 14.2, -0.5, 0.02, y + 14.24, 0.5).move(T.x, 0, T.z))
+  t.push(ht.teil(geom.merge(f), "eisen", "schloss fahne"))
+}
+
+/// ein achtseitiger Körper mit dem Umriss p [[Halbmesser der Ecken, y], ..] von unten nach oben, seine Flächen in Schieferreihen von
+/// der Höhe reihe: jede steht unten 2,5 cm über die nächste vor
+fn _schieferreihen(p, reihe) {
+  // den Umriss in gleiche Stücke
+  let l = [0.0]
+  for k in 1..len(p) { l.push(l[k - 1] + math.sqrt((p[k][0] - p[k - 1][0]) * (p[k][0] - p[k - 1][0]) + (p[k][1] - p[k - 1][1]) * (p[k][1] - p[k - 1][1]))) }
+  let ges = l[len(l) - 1]
+  let n = int(math.max(2, math.round(ges / reihe)))
+  let bei = fn(s) {
+    for k in 1..len(l) {
+      if s <= l[k] + 1e-9 {
+        let f = (s - l[k - 1]) / (l[k] - l[k - 1])
+        return [p[k - 1][0] + (p[k][0] - p[k - 1][0]) * f, p[k - 1][1] + (p[k][1] - p[k - 1][1]) * f]
+      }
+    }
+    return p[len(p) - 1]
+  }
+  let q = [[0.0, p[0][1]]]
+  for k in 0..n {
+    let a = bei(ges * k / n)
+    let b = bei(ges * (k + 1) / n)
+    let dx = b[0] - a[0]
+    let dy = b[1] - a[1]
+    let d = math.sqrt(dx * dx + dy * dy)
+    q.push([a[0] + 0.027 * dy / d, a[1] - 0.027 * dx / d * 0.0])
+    q.push([b[0], b[1]])
+  }
+  q.push([0.0, p[len(p) - 1][1]])
+  return geom.lathe(q, 8, 5)
+}
+
+/// die Zifferblätter: eine Tafel aus rotem Sandstein, das helle Blatt, ein goldener Rand und goldene Ziffern (die Zeiger: schloss_teile.jfs)
+fn _zifferblaetter(t) {
+  let tafel = []
+  let blatt = []
+  let gold = []
+  let zahl = []
+  for g in [0, 90, 180, 270] {
+    let lege = fn(m) { return m.move(0, T.zifferblatt, T.rk).rotate_y(g).move(T.x, 0, T.z) }
+    tafel.push(lege(geom.union(ht.kiste(-1.78, -1.8, -0.9, 1.78, 1.78, 0.1), ht.kiste(-1.98, -2.05, -0.9, 1.98, -1.8, 0.2), geom.extrude([[-1.98, 1.78], [1.98, 1.78], [1.98, 1.92], [0.0, 2.3], [-1.98, 1.92]], 1.1).move(0, 0, -0.35))))
+    blatt.push(lege(geom.cylinder(T.rz, 0.1, 64).rotate_x(90).move(0, 0, 0.05)))
+    gold.push(lege(geom.torus(T.rz, 0.055, 64, 8).rotate_x(90).move(0, 0, 0.13)))
+    for k in 0..60 {
+      let gross = k % 5 == 0
+      if !gross { zahl.push(lege(ht.kiste(-0.012, T.rz - 0.17, 0.149, 0.012, T.rz - 0.09, 0.156).rotate_z(-6 * k))) }
+    }
+    for k in 1..13 { zahl.push(lege(_ziffer(ROEMISCH[k - 1]).move(0, T.rz - 0.5, 0.149).rotate_z(-30 * k))) }
+  }
+  t.push(ht.teil(geom.merge(tafel).uv(1), "sandstein", "schloss gesims"))
+  t.push(ht.teil(geom.merge(blatt), "emaille_weiss", "schloss zifferblatt"))
+  t.push(ht.teil(geom.merge(gold), "blattgold", "schloss zifferrand"))
+  t.push(ht.teil(geom.merge(zahl), "schrift_dunkel", "schloss ziffern"))
+}
+let ROEMISCH = ["I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
+/// eine römische Ziffer aus Balken, 0,3 m hoch, mittig, die Unterseite bei y = 0 (nach innen zur Mitte des Blatts), von z = 0 bis 7 mm
+fn _ziffer(s) {
+  let h = 0.3
+  let b = []
+  let breit = {"I": 0.075, "V": 0.2, "X": 0.2}
+  let ges = 0.0
+  for c in s { ges += breit[c] }
+  let x = -ges / 2
+  let strich = fn(x0, x1, d) {
+    // ein Strich von (x0, 0) nach (x1, h), d breit
+    b.push(geom.extrude([[x0 - d / 2, 0], [x0 + d / 2, 0], [x1 + d / 2, h], [x1 - d / 2, h]], 0.007).move(0, 0, 0.0035))
+  }
+  for c in s {
+    let w = breit[c]
+    let m = x + w / 2
+    if c == "I" { strich(m, m, 0.04) }
+    if c == "V" {
+      strich(m, m - 0.07, 0.045)
+      strich(m, m + 0.07, 0.026)
+    }
+    if c == "X" {
+      strich(m + 0.07, m - 0.07, 0.045)
+      strich(m - 0.07, m + 0.07, 0.026)
+    }
+    x += w
+  }
+  return geom.merge(b)
+}
+
+/// die Treppe: 112 Stufen aus Stein in der Mauer, frei über dem Schacht, ein Geländer aus Eisen innen
+fn _treppe(t) {
+  let st = []
+  let ri = TREPPE_R
+  let ra = T.ri + 0.08
+  for k in 0..T.stufen {
+    let a0 = stufe_grad(k) - 0.6
+    let a1 = stufe_grad(k + 1)
+    let p = [_pol(ri, a0), _pol(ra, a0), _pol(ra, (a0 + a1) / 2), _pol(ra, a1), _pol(ri, a1), _pol(ri, (a0 + a1) / 2)]
+    let oben = T.boden + T.stufe * (k + 1)
+    let unten = k < 2 ? T.boden - 0.05 : oben - T.stufe - 0.07
+    st.push(geom.prism(p, oben - unten).move(0, unten, 0))
+  }
+  t.push(ht.teil(geom.merge(st).uv(1), "schlossquader", "schloss stufe"))
+  // das Geländer: ein Stab je Stufe am inneren Rand, oben ein Handlauf, in der Mitte eine Leiste
+  let rg = ri + 0.05
+  let ei = []
+  for k in 0..T.stufen {
+    let a = stufe_grad(k) + STUFE_GRAD / 2
+    let q = _pol(rg, a)
+    ei.push(geom.cylinder(0.011, 0.98, 6).move(q[0], T.boden + T.stufe * (k + 1) - 0.03, q[1]))
+  }
+  let lauf = fn(h) { return [[_pol(rg, a)[0], T.boden + T.stufe * (a / STUFE_GRAD + 0.5) + h, _pol(rg, a)[1]] for a in _winkel(2.25, 501.75, 6.0)] }
+  let handlauf = _rohr(lauf(0.98), 0.026)
+  ei.push(_rohr(lauf(0.16), 0.012, 6))
+  t.push(ht.teil(geom.merge(ei), "eisen", "schloss gelaender"))
+  t.push(ht.teil(handlauf.uv(1), "eiche", "schloss gelaender"))
+  // der Pfosten am Anfang
+  let q = _pol(rg, 0.5)
+  t.push(ht.teil(geom.lathe([[0, 0], [0.07, 0], [0.07, 0.12], [0.045, 0.2], [0.045, 1.0], [0.075, 1.05], [0.075, 1.12], [0.05, 1.2], [0, 1.24]], 12, 40).move(q[0], T.boden, q[1]).uv(1), "eiche", "schloss gelaender"))
+  // was den Fuß hält (nur Kollision): eine dünne Wand im Geländer
+  let ko = []
+  let w = lauf(0.0)
+  for k in 1..len(w) {
+    let a = w[k - 1]
+    let b = w[k]
+    ko.push(geom.sweep([[-0.015, -0.2], [0.015, -0.2], [0.015, 1.0], [-0.015, 1.0]], [a, b]))
+  }
+  t.push(ht.teil(geom.merge(ko), "nur_stoss", "schloss stoss"))
+}
+fn _winkel(a, b, d) {
+  let n = int(math.ceil((b - a) / d))
+  return [a + (b - a) * k / n for k in 0..(n + 1)]
+}
+
+/// der Boden der Uhrkammer: Dielen auf Balken, das Loch der Treppe, die Öffnung für die Gewichte; das Geländer um beide
+fn _kammerboden(t) {
+  let loch = _sektor(TREPPE_R - 0.02, T.ri + 0.2, KAMMER.loch[0], KAMMER.loch[1])
+  let sch = SCHACHT
+  let o = ht.kiste(sch.x0, Y - 1.0, sch.z0, sch.x1, Y + 1.0, sch.z1)
+  let platte = geom.cylinder(T.ri + 0.06, 0.05, 72).move(T.x, Y - 0.05, T.z)
+  t.push(ht.teil(geom.difference(platte, geom.union(loch.move(0, Y - 1.0, 0), o)).uv(1), "dielen", "schloss dielen"))
+  // die Balken darunter, von Mauer zu Mauer, die am Loch und an der Öffnung ausgewechselt sind
+  let b = []
+  for k in 0..7 {
+    let x = T.x - 3.3 + 1.1 * k
+    let l = math.sqrt(T.ri * T.ri - (x - T.x) * (x - T.x)) + 0.12
+    b.push(ht.kiste(x - 0.1, Y - 0.3, T.z - l, x + 0.1, Y - 0.05, T.z + l))
+  }
+  let aus = geom.union(loch.move(0, Y - 1.0, 0), o)
+  let balken = geom.merge([geom.difference(m, aus) for m in b])
+  t.push(ht.teil(balken.uv(1), "eiche_dunkel", "schloss balken"))
+  // die Wechsel: Rahmen um die beiden Öffnungen
+  let r = []
+  let bogen = [[_pol(TREPPE_R - 0.09, a)[0], Y - 0.3, _pol(TREPPE_R - 0.09, a)[1]] for a in _winkel(KAMMER.loch[0] - 3, KAMMER.loch[1] + 3, 7.0)]
+  r.push(geom.sweep([[-0.07, 0], [0.07, 0], [0.07, 0.251], [-0.07, 0.251]], bogen))
+  for e in [[sch.x0 - 0.12, sch.z0 - 0.12, sch.x1 + 0.12, sch.z0], [sch.x0 - 0.12, sch.z1, sch.x1 + 0.12, sch.z1 + 0.12], [sch.x0 - 0.12, sch.z0, sch.x0, sch.z1], [sch.x1, sch.z0, sch.x1 + 0.12, sch.z1]] {
+    r.push(ht.kiste(e[0], Y - 0.301, e[1], e[2], Y + 0.03, e[3]))
+  }
+  t.push(ht.teil(geom.merge(r).uv(1), "eiche_dunkel", "schloss balken"))
+  // die Geländer: um das Loch (innen herum und am Kopf bei seinem Anfang; am Ende steigt man aus), um die Öffnung
+  let rg = TREPPE_R - 0.09
+  let linie = [_pol(rg, a) for a in _winkel(KAMMER.loch[0] - 1.6, KAMMER.loch[1], 6.0)]
+  linie.insert(0, _pol(T.ri - 0.04, KAMMER.loch[0] - 1.2))
+  _gelaender(t, linie, Y, 0.98)
+  let s = 0.06
+  _gelaender(t, [[sch.x0 - s, sch.z0 - s], [sch.x1 + s, sch.z0 - s], [sch.x1 + s, sch.z1 + s], [sch.x0 - s, sch.z1 + s], [sch.x0 - s, sch.z0 - s]], Y + 0.03, 0.9)
+}
+/// die Öffnung im Boden, durch die die Gewichte sinken: mitten im Schacht
+let SCHACHT = {x0: T.x - 0.95, x1: T.x + 0.95, z0: T.z - 0.62, z1: T.z + 0.18}
+
+fn _sektor(r0, r1, a0, a1) {
+  // (ein Keil bis zur Achse, konvex, ohne den inneren Zylinder)
+  let p = [_pol(r1, a) for a in _winkel(a0, a1, 4.0)]
+  p.push([T.x, T.z])
+  return geom.difference(geom.prism(p, 2.0), geom.cylinder(r0, 3.0, 72).move(T.x, -0.5, T.z))
+}
+
+/// ein Geländer aus Holz entlang der Linie [[x, z], ..] auf dem Boden y, h hoch: Pfosten an den Ecken, Stäbe, ein Handlauf; dazu die Kollision
+fn _gelaender(t, linie, y, h) {
+  let p = []
+  let lauf = [[q[0], y + h, q[1]] for q in linie]
+  p.push(geom.sweep([[-0.035, -0.03], [0.035, -0.03], [0.035, 0.02], [-0.035, 0.02]], lauf))
+  p.push(geom.sweep([[-0.02, 0.1], [0.02, 0.1], [0.02, 0.14], [-0.02, 0.14]], [[q[0], y, q[1]] for q in linie]))
+  for k in 0..len(linie) {
+    let q = linie[k]
+    if k + 1 < len(linie) {
+      let n = linie[k + 1]
+      let dx = n[0] - q[0]
+      let dz = n[1] - q[1]
+      let l = math.sqrt(dx * dx + dz * dz)
+      let m = int(math.max(1, math.round(l / 0.14)))
+      for j in 0..m {
+        let f = j / float(m)
+        let dick = j == 0 && l > 0.5 ? 0.04 : 0.014
+        p.push(ht.kiste(q[0] + dx * f - dick, y - 0.01, q[1] + dz * f - dick, q[0] + dx * f + dick, y + h - 0.02, q[1] + dz * f + dick))
+      }
+    }
+  }
+  let e = linie[len(linie) - 1]
+  p.push(ht.kiste(e[0] - 0.04, y - 0.01, e[1] - 0.04, e[0] + 0.04, y + h - 0.02, e[1] + 0.04))
+  t.push(ht.teil(geom.merge(p).uv(1), "eiche", "schloss gelaender"))
+  t.push(ht.teil(geom.sweep([[-0.03, 0], [0.03, 0], [0.03, h], [-0.03, h]], [[q[0], y, q[1]] for q in linie]), "nur_stoss", "schloss stoss"))
+}
+
+/// die Decke der Uhrkammer: Balken und Bretter; das Loch für die Stange zu den Zeigern
+fn _kammerdecke(t) {
+  let yo = Y + KAMMER.hoch
+  let b = []
+  for k in 0..5 {
+    let z = T.z - 3.0 + 1.5 * k
+    let l = math.sqrt(T.ri * T.ri - (z - T.z) * (z - T.z)) + 0.1
+    b.push(ht.kiste(T.x - l, yo - 0.28, z - 0.11, T.x + l, yo - 0.03, z + 0.11))
+  }
+  t.push(ht.teil(geom.merge(b).uv(1), "eiche_dunkel", "schloss balken"))
+  t.push(ht.teil(geom.cylinder(T.ri + 0.05, 0.04, 72).move(T.x, yo - 0.04, T.z).uv(1), "dielen", "schloss dielen"))
+}
+
+/// die Bretterwand in der Kammer: senkrechte Bretter, sauber gefugt, ohne Rahmen; die Tür darin ist ein Stück von ihr (schloss_teile.jfs).
+/// Dahinter der Durchgang.  Hinten halten zwei Riegel die Bretter.
+let BRETT = 0.16
+fn _bretterwand(t) {
+  let d = T.z - WAND.z
+  let halb = math.sqrt(T.ri * T.ri - d * d) + 0.05
+  let yo = Y + KAMMER.hoch - 0.03
+  // die Fugen liegen auf einem Raster, in das die Tür mit ihren Rändern passt
+  let b = []
+  let n0 = int(math.floor((-halb - (WAND.x0 - T.x)) / BRETT))
+  let k = n0
+  while true {
+    let x0 = WAND.x0 + BRETT * k
+    let x1 = x0 + BRETT
+    if x0 - T.x > halb { break }
+    let a = math.max(x0, T.x - halb)
+    let e = math.min(x1, T.x + halb)
+    if e - a > 0.02 {
+      let tuer = x0 > WAND.x0 - 0.01 && x1 < WAND.x0 + WAND.w + 0.01
+      b.push(ht.latte(a + 0.0015, tuer ? Y + WAND.h : Y, WAND.z - WAND.d, e - 0.0015, yo, WAND.z, true))
+    }
+    k += 1
+  }
+  t.push(ht.teil(geom.merge(b), "eiche", "schloss bretter"))
+  // die Riegel dahinter, neben der Tür unterbrochen, und ihr Sturz
+  let r = []
+  for y in [0.35, 1.25, 2.6] {
+    if y > WAND.h {
+      r.push(ht.kiste(T.x - halb + 0.05, Y + y, WAND.z - WAND.d - 0.06, T.x + halb - 0.05, Y + y + 0.12, WAND.z - WAND.d + 0.002))
+    } else {
+      r.push(ht.kiste(T.x - halb + 0.05, Y + y, WAND.z - WAND.d - 0.06, WAND.x0 - 0.02, Y + y + 0.12, WAND.z - WAND.d + 0.002))
+      r.push(ht.kiste(WAND.x0 + WAND.w + 0.02, Y + y, WAND.z - WAND.d - 0.06, T.x + halb - 0.05, Y + y + 0.12, WAND.z - WAND.d + 0.002))
+    }
+  }
+  t.push(ht.teil(geom.merge(r).uv(1), "eiche", "schloss bretter"))
+}
+
+/// der Hohe Bau: Mauern mit Fenstern, der Raum der Werkstatt unter dem Dach ausgespart, das Dach, der Giebel
+fn _hoch(t) {
+  let R = WERK
+  let hl = H.z1 - H.z0
+  let mx = (H.x0 + H.x1) / 2
+  let mz = (H.z0 + H.z1) / 2
+  let tn = math.tan_deg(H.neigung)
+  let hd = dach.dach(hl, H.x1 - H.x0, H.neigung, 0.3, [{art: "giebel", ue: 0}, {art: "giebel", ue: 0}], "schiefer", [0.01, 0.5])
+  let hm = fn(m) { return m.rotate_y(90).move(mx, H.traufe, mz) }
+  // der Raum: unten senkrechte Kniestöcke bis unter die Schräge (0,26 m unter den Reihen), oben die Decke
+  let innen_x = fn(y) { return math.max(R.x0, H.x0 + (y - H.traufe) / tn + 0.26 / math.sin_deg(H.neigung)) }
+  let yk = H.traufe + (R.x0 - H.x0 - 0.26 / math.sin_deg(H.neigung)) * tn
+  let yo = Y + R.h
+  let xo = innen_x(yo)
+  let prof = [[R.x0, Y], [2 * mx - R.x0, Y], [2 * mx - R.x0, yk], [2 * mx - xo, yo], [xo, yo], [R.x0, yk]]
+  let raum = geom.extrude(prof, R.z1 - R.z0).move(0, 0, (R.z0 + R.z1) / 2)
+  // die Gaube: ihr Inneres öffnet die Schräge nach Westen
+  let g = GAUBE
+  let gx = H.x0
+  let hohl = geom.union([raum, ht.kiste(gx + 0.2, g.y0 - 0.08, g.z - g.w / 2 + 0.14, R.x0 + 1.6, g.y1, g.z + g.w / 2 - 0.14), ht.kiste(gx - 0.5, g.y0, g.z - g.fw / 2, gx + 0.6, g.y1 - 0.12, g.z + g.fw / 2)])
+  let durch = ht.kiste(DURCH.x0, Y, R.z1 - 0.1, DURCH.x1, Y + DURCH.h, H.z1 + 0.2)
+  // die Mauern unter der Traufe mit ihren Fenstern
+  // (sein südliches Ende steckt in der Mauer des Bergfrieds; in dessen Schacht darf es nicht ragen)
+  let schnitt = [hohl, durch, ht.kiste(T.x - 1.4, M.TIEF - 1, H.z1 - 0.25, T.x + 1.4, H.traufe + 1, H.z1 + 0.5)]
+  let fe = []
+  let wand = fn(x0, y0, w, h, gier, px, pz, laden) {
+    let q = fas.fenster(-w / 2, 0, w, h, {stein: "sandstein", laden: laden, rahmen: "rahmen_creme"})
+    let lege = fn(m) { return m.move(x0, y0, 0).rotate_y(gier).move(px, 0, pz) }
+    for p in q.teile { fe.push(ht.teil(lege(p.m), p.mat, p.name)) }
+    for s in q.schnitt { schnitt.push(lege(s)) }
+  }
+  // zum Hof (Osten): der Wehrgang läuft unten vorbei; je zwei Achsen, die Fenster des Rittersaals im zweiten Geschoss größer
+  for z in [-2.6, 1.4] {
+    wand(z, 5.7, 1.0, 1.5, 90, H.x1, mz, "laden_gruen")
+    wand(z, 9.6, 1.1, 2.0, 90, H.x1, mz, "laden_gruen")
+    wand(z, 14.0, 1.0, 1.6, 90, H.x1, mz, "laden_gruen")
+    wand(z, 17.4, 0.8, 1.1, 90, H.x1, mz, nil)
+    wand(z, 5.7, 1.0, 1.5, -90, H.x0, mz, "laden_gruen")
+    wand(-z, 9.6, 1.1, 2.0, -90, H.x0, mz, "laden_gruen")
+    wand(-z, 14.0, 1.0, 1.6, -90, H.x0, mz, "laden_gruen")
+    wand(-z, 17.4, 0.8, 1.1, -90, H.x0, mz, nil)
+  }
+  for x in [-2.4, 2.4] {
+    wand(x, 9.6, 1.1, 2.0, 180, mx, H.z0, "laden_gruen")
+    wand(x, 14.0, 1.0, 1.6, 180, mx, H.z0, "laden_gruen")
+    wand(x, 17.4, 0.8, 1.1, 180, mx, H.z0, nil)
+  }
+  wand(0.0, 1.4, 1.0, 1.5, 90, H.x1, mz + 0.0, nil)
+  let koerper = ht.kiste(H.x0, M.TIEF, H.z0, H.x1, H.traufe, H.z1)
+  t.push(ht.teil(geom.difference(koerper, geom.union(schnitt)).uv(1), "putz_hell", "schloss mauer"))
+  for q in fe { t.push(q) }
+  // die Ecken aus Quadern, ein Sockel
+  t.push(ht.teil(geom.merge([_quaderecke(H.x0, H.z0, 1, 1, M.TIEF + 6.0, H.traufe - 0.3), _quaderecke(H.x1, H.z0, -1, 1, M.TIEF + 6.0, H.traufe - 0.3)]).uv(1), "schlossquader", "schloss quader"))
+  // das Dach: die Reihen, in der Gaube und am Bergfried ausgeschnitten; der Körper darunter ohne den Raum
+  // (dach() gibt die Ostseite, die Westseite, den First; die Westseite entsteht hier noch einmal in drei Feldern um die Gaube)
+  let nr = 0
+  for q in hd.teile {
+    if q.name == "dachseite" {
+      nr += 1
+      if nr == 2 { continue }
+    }
+    t.push(ht.teil(hm(q.m), q.mat, q.name))
+  }
+  let ue = 0.3
+  let cs = math.cos_deg(H.neigung)
+  let bei_x = fn(x) { return (x - (H.x0 - ue)) / cs }
+  let smax = bei_x(mx)
+  let ug0 = mz - (g.z + g.w / 2) + 0.03
+  let ug1 = mz - (g.z - g.w / 2) - 0.03
+  let s_o = bei_x(gx + 1.55)
+  let felder = [[[-hl / 2, 0], [ug0, 0], [ug0, smax], [-hl / 2, smax]], [[ug1, 0], [hl / 2, 0], [hl / 2, smax], [ug1, smax]], [[ug0, s_o], [ug1, s_o], [ug1, smax], [ug0, smax]]]
+  let west = geom.merge([dach.reihen(p, H.neigung) for p in felder]).move(0, -ue * tn + dach.HEBEN, (H.x1 - H.x0) / 2 + ue).mirror("z")
+  t.push(ht.teil(hm(west), "schiefer", "dachseite"))
+  let koerper_dach = geom.difference(hm(hd.raum), geom.union(hohl, durch))
+  t.push(ht.teil(koerper_dach.uv(1), "putz_hell", "dachraum"))
+  _gaube(t, gx)
+  // der Treppengiebel nach Norden
+  t.push(ht.teil(stufengiebel(H.x1 - H.x0, hd.first, 0.6, 6).rotate_y(180).move(mx, H.traufe, H.z0 + 0.3).uv(1), "putz_hell", "schloss giebel"))
+  t.push(ht.teil(stufen_decken(H.x1 - H.x0, hd.first, 0.6, 6).rotate_y(180).move(mx, H.traufe, H.z0 + 0.3).uv(1), "sandstein", "schloss gesims"))
+  // die Traufgesimse
+  // (im Westen läuft es bis an die Gaube)
+  for s in [[H.x0, -1, H.z0, g.z - g.w / 2], [H.x0, -1, g.z + g.w / 2, H.z1], [H.x1, 1, H.z0, H.z1]] {
+    let gs = geom.extrude([[-0.02, 0], [0.1, 0], [0.22, 0.2], [0.22, 0.3], [-0.02, 0.3]], s[3] - s[2]).move(0, H.traufe - 0.42, 0)
+    t.push(ht.teil((s[1] > 0 ? gs : gs.mirror("x")).move(s[0], 0, (s[2] + s[3]) / 2).uv(1), "sandstein", "schloss gesims"))
+  }
+}
+
+/// ein Treppengiebel: w breit, die Spitze des Dachs hoch über der Traufe, d dick, n Stufen je Seite; die Mitte bei x = 0, z = 0
+fn _stufen(w, hoch, n) {
+  let p = []
+  let sw = (w / 2 - 0.55) / n
+  for k in 0..n {
+    let yy = 0.9 + (hoch - 0.9) * (k + 0.55) / n
+    p.push([w / 2 - sw * k, w / 2 - sw * (k + 1), yy])
+  }
+  p.push([0.55, -0.55, hoch + 0.9])
+  return p
+}
+fn stufengiebel(w, hoch, d, n) {
+  let s = _stufen(w, hoch, n)
+  let p = [[-w / 2, 0], [w / 2, 0]]
+  for q in s {
+    p.push([q[0], q[2]])
+    p.push([q[1], q[2]])
+  }
+  let k = n - 1
+  while k >= 0 {
+    p.push([-s[k][1], s[k][2]])
+    p.push([-s[k][0], s[k][2]])
+    k -= 1
+  }
+  return geom.extrude(p, d)
+}
+/// die Abdeckplatten auf den Stufen eines solchen Giebels
+fn stufen_decken(w, hoch, d, n) {
+  let s = _stufen(w, hoch, n)
+  let m = []
+  for k in 0..len(s) {
+    let q = s[k]
+    if k == n {
+      m.push(ht.kiste(-0.65, q[2] - 0.01, -d / 2 - 0.07, 0.65, q[2] + 0.13, d / 2 + 0.07).bevel(0.02, 1))
+      m.push(geom.sphere(0.17, 14).move(0, q[2] + 0.3, 0))
+      m.push(geom.cone(0.13, 0.2, 14, 0.08).move(0, q[2] + 0.12, 0))
+    } else {
+      for sx in [1, -1] {
+        let a = math.min(sx * (q[1] - 0.0), sx * (q[0] + 0.08))
+        let b = math.max(sx * (q[1] - 0.0), sx * (q[0] + 0.08))
+        m.push(ht.kiste(a, q[2] - 0.01, -d / 2 - 0.07, b, q[2] + 0.11, d / 2 + 0.07).bevel(0.02, 1))
+      }
+    }
+  }
+  return geom.merge(m)
+}
+
+/// Quader an einer senkrechten Ecke bei (x, z), sx/sz: nach innen (wohin die Wände laufen): abwechselnd lang und kurz, 3 cm vor dem Putz
+fn _quaderecke(x, z, sx, sz, y0, y1) {
+  let m = []
+  let y = y0
+  let k = 0
+  while y < y1 - 0.2 {
+    let h = math.min(0.42, y1 - y)
+    let a = k % 2 == 0 ? 0.7 : 0.42
+    let b = k % 2 == 0 ? 0.42 : 0.7
+    let x0 = x - sx * 0.03
+    let x1 = x + sx * a
+    let z0 = z - sz * 0.03
+    let z1 = z + sz * b
+    m.push(ht.kiste(math.min(x0, x1), y + 0.006, math.min(z0, z1), math.max(x0, x1), y + h - 0.006, math.max(z0, z1)).bevel(0.01, 1))
+    y += h
+    k += 1
+  }
+  return geom.merge(m)
+}
+
+/// die Gaube der Werkstatt nach Westen: ihre Front steht bündig auf der Mauer; Wangen aus Putz, ein breites Fenster, ein Schleppdach
+fn _gaube(t, gx) {
+  let g = GAUBE
+  let z0 = g.z - g.w / 2
+  let z1 = g.z + g.w / 2
+  let tief = 2.0
+  let tn = math.tan_deg(H.neigung)
+  // die Hülle über der Mauerkrone; was unter der Dachhaut läge, bleibt weg: sie endet innen an der Schräge
+  let yo = g.y1 + 0.14
+  let huelle = ht.kiste(gx, H.traufe, z0, gx + tief, yo, z1)
+  let hohl = geom.union(ht.kiste(gx + 0.2, H.traufe - 0.5, z0 + 0.14, gx + tief + 0.1, g.y1, z1 - 0.14), ht.kiste(gx - 0.5, g.y0, g.z - g.fw / 2, gx + 0.6, g.y1 - 0.12, g.z + g.fw / 2))
+  let schraege = fn(x) { return H.traufe + (x - H.x0) * tn }
+  let ueber = geom.extrude([[gx - 0.5, schraege(gx - 0.5) - 0.2], [gx + tief + 0.5, schraege(gx + tief + 0.5) - 0.2], [gx + tief + 0.5, 40], [gx - 0.5, 40]], 4.0).move(0, 0, g.z)
+  t.push(ht.teil(geom.intersection(geom.difference(huelle, hohl), ueber).uv(1), "putz_hell", "gaube"))
+  // das Fenster: seine Gewände, der Rahmen (ohne das Dunkel dahinter)
+  let f = fenster_offen(-g.fw / 2, 0, g.fw, g.y1 - 0.12 - g.y0, {stein: "sandstein", rahmen: "rahmen_creme"})
+  for p in f.teile { t.push(ht.teil(p.m.rotate_y(-90).move(gx, g.y0, g.z), p.mat, p.name)) }
+  // innen eine Bank aus Holz
+  t.push(ht.teil(ht.kiste(gx + 0.12, g.y0 - 0.085, z0 + 0.14, WERK.x0 + 0.1, g.y0 - 0.04, z1 - 0.14).bevel(0.006, 1).uv(1), "eiche", "schloss bretter"))
+  // das Schleppdach aus Schiefer, vorn und an den Seiten über; darunter das Dreieck zwischen ihm und der Hülle
+  let st = 0.42
+  t.push(ht.teil(geom.extrude([[gx - 0.3, yo - 0.3 * st], [gx - 0.3, yo + 0.07 - 0.3 * st], [gx + 1.95, yo + 0.07 + 1.95 * st], [gx + 1.95, yo + 1.95 * st]], g.w + 0.4).move(0, 0, g.z).uv(1), "schiefer", "gaube dachseite"))
+  t.push(ht.teil(geom.extrude([[gx, yo - 0.02], [gx + 1.7, yo - 0.02], [gx + 1.7, yo + 1.7 * st + 0.01], [gx, yo + 0.01]], g.w).move(0, 0, g.z).uv(1), "putz_hell", "gaube"))
+}
+
+/// was in der Kammer und der Werkstatt steht
+fn _einrichtung(t) {
+  // die Dielen der Werkstatt und des Durchgangs
+  let R = WERK
+  t.push(ht.teil(geom.difference(geom.union(ht.kiste(R.x0 - 0.02, Y - 0.04, R.z0 - 0.02, R.x1 + 0.02, Y + 0.012, R.z1 + 0.02), ht.kiste(DURCH.x0 - 0.13, Y - 0.04, R.z1 - 0.9, DURCH.x1 + 0.13, Y + 0.012, WAND.z - WAND.d + 0.01)), geom.difference(geom.cylinder(T.r1 - 0.01, 1.0, 72).move(T.x, Y - 0.5, T.z), ht.kiste(DURCH.x0 - 0.13, Y - 1, 9.0, DURCH.x1 + 0.13, Y + 1, 12.5))).uv(1), "dielen", "schloss dielen"))
+  // Kehlbalken unter der Decke und Sparren an den Schrägen
+  let b = []
+  let tn = math.tan_deg(H.neigung)
+  let mx = (H.x0 + H.x1) / 2
+  let yo = Y + R.h
+  // (keiner in den Wangen der Gaube)
+  for z in [R.z0 + 0.6, GAUBE.z - GAUBE.w / 2 - 0.2, GAUBE.z + GAUBE.w / 2 + 0.2, R.z1 - 2.6, R.z1 - 1.1] {
+    let xo = H.x0 + (yo - 0.2 - H.traufe) / tn + 0.26 / math.sin_deg(H.neigung)
+    b.push(ht.kiste(xo - 0.05, yo - 0.2, z - 0.09, 2 * mx - xo + 0.05, yo + 0.02, z + 0.09))
+  }
+  t.push(ht.teil(geom.merge(b).uv(1), "eiche_dunkel", "schloss balken"))
+  // auf der 90. Stufe, in der Nische am Fenster: ein Stuhl, daneben auf der Bank ein leerer Teller mit einem Löffel
+  let ni = fn(m) { return m.rotate_y(-90 - NISCHE.a).move(T.x + 4.52 * math.cos_deg(NISCHE.a), NISCHE.y, T.z + 4.52 * math.sin_deg(NISCHE.a)) }
+  for q in innen.stuhl(-0.22, -0.12, 0.0, 1) { t.push(ht.teil(ni(q.m), q.mat, q.name)) }
+  t.push(ht.teil(ni(ht.kiste(0.14, -0.002, -0.32, 0.5, 0.42, 0.04).bevel(0.01, 1)).uv(1), "schlossquader", "schloss stufe"))
+  t.push(ht.teil(ni(geom.lathe([[0, 0], [0.06, 0], [0.062, 0.006], [0.085, 0.024], [0.12, 0.032], [0.119, 0.037], [0.08, 0.03], [0.055, 0.012], [0, 0.011]], 28, 40).move(0.32, 0.417, -0.14)), "porzellan", "schloss kram"))
+  t.push(ht.teil(ni(geom.merge([ht.kiste(-0.004, 0, -0.1, 0.004, 0.004, 0.05), geom.sphere(0.016, 10).scale(1, 0.3, 1.5).move(0, 0, 0.065)]).rotate_x(-7).rotate_y(60).move(0.36, 0.444, -0.14)), "stahl", "schloss kram"))
+}
+
+fn bauen() {
+  let t = []
+  _mauer(t)
+  _haube(t)
+  _zifferblaetter(t)
+  _treppe(t)
+  _kammerboden(t)
+  _kammerdecke(t)
+  _bretterwand(t)
+  _hoch(t)
+  _einrichtung(t)
+  // der Boden unten: Steinplatten
+  t.push(ht.teil(geom.cylinder(T.ri + 0.05, 0.1, 72).move(T.x, T.boden - 0.09, T.z).uv(1), "gehwegplatten", "schloss boden"))
+  return {teile: t}
+}

@@ -13,6 +13,7 @@ The game plays in it as in any other world: game2 --test schloss --schloss build
 with --welt.  The scene is content/stadt/schloss_szene.jfs (gut_szene.jfs) with --param ort=stadt; one run of it, cut into the blocks of
 128 m it touches (--ausschnitt, as the market quarter's)."""
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -22,6 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import welt as w  # noqa: E402 (beside this file)
 from vorrat import Abbruch, Laeufe, Vorrat, kerne, kurz, nebeneinander, speicher  # noqa: E402
 
+# what moves there, a model of its own (as content/modelle.txt's: NAME, script)
+MODELLE = {"schloss": [("schloss_teile", "schloss_teile.jfs")], "gut": []}
 # the scene of each place, the blocks (i, k) of 128 m it touches with its hill
 ORTE = {
     "schloss": ("schloss_szene.jfs", [(i, k) for k in (-4, -3, -2) for i in (2, 3, 4)]),
@@ -92,9 +95,19 @@ def main():
                     if "ACHTUNG" in z:
                         print("  " + z.strip())
         print("  Dreiecke: " + ", ".join(f"{x} {n}" for x, n in summe.items()))
-        for n in ("werkstatt", "figur", "auto", "modelle", "texturen"):
+        for n in ("werkstatt", "figur", "auto", "texturen"):
             if (stadt / n).is_dir():
                 junction(out / n, stadt / n)
+        # the town's models beside the place's own
+        if (out / "modelle").is_symlink() or (out / "modelle").exists() and (out / "modelle").resolve() == (stadt / "modelle").resolve():
+            (out / "modelle").rmdir() if sys.platform == "win32" else (out / "modelle").unlink()
+        (out / "modelle").mkdir(exist_ok=True)
+        for p in sorted((stadt / "modelle").iterdir()):
+            junction(out / "modelle" / p.name, p)
+        for n, skript in MODELLE[ort]:
+            g, _ = b.glb(f"modelle/{n}", w.CONTENT / "stadt" / skript)
+            (out / "modelle" / n).mkdir(exist_ok=True)
+            shutil.copyfile(g / "model.glb", out / "modelle" / n / "model.glb")
         h, files, size = w.hash_dir(out / "welt")
         # (the anchors of the town: where the story's places of the town are does not change here)
         rest = [z for z in (stadt / "welt.txt").read_text(encoding="utf-8").splitlines() if not re.match(r"#|zellen |stempel ", z)]

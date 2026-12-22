@@ -1,0 +1,44 @@
+// Was sich im Schloss Hohenkalm bewegt (Spiel 2, Welle 5 Teil 2): ein Modell für sich, im Bezug des Schlosses.  Jedes Teil trägt in seinem
+// Namen, worum es sich dreht:  NAME|x,y,z|ax,ay,az  (der Drehpunkt und die Achse; src/schloss_zeigen.rs liest es).
+//   zeiger_stunde, zeiger_minute (je vier Zifferblätter, hier auf zwölf Uhr), werk rad1 .. rad4, werk pendel, werk gewicht1/2,
+//   werk zugseil1/2, werk keil, schloss tuer bretter, schloss tuch, schloss haufen
+//   modeltool schloss_teile.jfs --out DIR
+let F = import("farben.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("schloss_masse.jfs")
+let werk = import("schloss_werk.jfs")
+let werkstatt = import("schloss_werkstatt.jfs")
+let T = M.TURM
+
+fn _zahl(v) { return str(math.round(v * 10000) / 10000) }
+fn _name(q) { return "${q.name}|${_zahl(q.ort[0])},${_zahl(q.ort[1])},${_zahl(q.ort[2])}|${_zahl(q.um[0])},${_zahl(q.um[1])},${_zahl(q.um[2])}" }
+
+/// die Zeiger: Eisen, der große reicht bis an die Striche, der kleine bis an die Ziffern; je Zifferblatt auf der eigenen Achse
+fn zeiger() {
+  let t = []
+  let k = 0
+  for g in [0, 90, 180, 270] {
+    let lege = fn(m) { return m.move(0, T.zifferblatt, T.rk).rotate_y(g).move(T.x, 0, T.z) }
+    let um = [math.sin_deg(g), 0.0, math.cos_deg(g)]
+    let ort = [T.x + T.rk * um[0], T.zifferblatt, T.z + T.rk * um[2]]
+    let rz = T.rz
+    let std = [[-0.05, -0.26], [0.05, -0.26], [0.035, 0.0], [0.045, 0.42], [0.12, 0.56], [0.03, 0.7], [0.0, 0.84], [-0.03, 0.7], [-0.12, 0.56], [-0.045, 0.42], [-0.035, 0.0]]
+    let mi = [[-0.045, -0.36], [0.045, -0.36], [0.03, 0.0], [0.032, 0.9], [0.0, rz - 0.13], [-0.032, 0.9], [-0.03, 0.0]]
+    t.push({m: lege(geom.merge([geom.extrude(std, 0.014).move(0, 0, 0.17), geom.cylinder(0.075, 0.03, 20).rotate_x(90).move(0, 0, 0.148)])), mat: "schrift_dunkel", name: "zeiger_stunde ${k}", ort: ort, um: um})
+    t.push({m: lege(geom.merge([geom.extrude(mi, 0.014).move(0, 0, 0.196), geom.cylinder(0.05, 0.05, 20).rotate_x(90).move(0, 0, 0.176)])), mat: "schrift_dunkel", name: "zeiger_minute ${k}", ort: ort, um: um})
+    k += 1
+  }
+  return t
+}
+fn alle() {
+  let t = []
+  for l in [zeiger(), werk.bewegt(), werkstatt.bewegt()] { for q in l { t.push(q) } }
+  return t
+}
+
+if params.get("allein", true) != false {
+  model.name("Schloss Hohenkalm: was sich bewegt")
+  F.all()
+  model.allow(["*"], ["*"])
+  for q in alle() { model.add(q.m, q.mat, _name(q)) }
+}

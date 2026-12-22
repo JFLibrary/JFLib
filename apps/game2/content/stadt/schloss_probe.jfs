@@ -1,0 +1,80 @@
+// Ein Stück von Schloss Hohenkalm allein (Spiel 2, Welle 5 Teil 2), im Bezug des Schlosses: für die Prüfung der Passung mit ihren
+// Prüfbögen und zum Ansehen von innen.
+//   modeltool schloss_probe.jfs --param stueck=turm --pruefen --out DIR
+//   modeltool --szene schloss_probe.jfs --param stueck=turm --out DIR [--views kammer,werkstatt]
+//   Stücke: turm (Bergfried und Hoher Bau mit Treppe, Uhrkammer, Werkstatt), werk (das Werk der Turmuhr), figuren (die der Rathausuhr)
+let F = import("farben.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("schloss_masse.jfs")
+
+fn _drin(liste, name) {
+  for w in liste.split(",") { if name.find(w) != nil && name.find(w) != -1 { return true } }
+  return false
+}
+let stueck = str(params.get("stueck", "turm"))
+model.name("Schloss Hohenkalm: ${stueck}")
+F.all()
+let kam = fn(name, a, b, fov) { model.camera(name, a, b, fov, 1920, 1080) }
+if stueck == "turm" {
+  let turm = import("schloss_turm.jfs")
+  ht.add(turm.bauen().teile, fn(m) { return m })
+  let we = import("schloss_werk.jfs")
+  let ws = import("schloss_werkstatt.jfs")
+  ht.add(we.fest(), fn(m) { return m })
+  ht.add(ws.fest(), fn(m) { return m })
+  // (dazu, was sich bewegt; ohne=tuch,haufen lässt Teile weg)
+  let ohne = str(params.get("ohne", "haufen"))
+  for l in [we.bewegt(), ws.bewegt()] { for q in l { if ohne == "" || !_drin(ohne, q.name) { model.add(q.m, q.mat, q.name) } } }
+  let Y = turm.Y
+  kam("aussen", [-8, 1.7, 42], [-23, 20, 14], 60)
+  kam("hof", [6, 1.7, 4], [-23, 15, 8], 70)
+  kam("tuer", [-14, 1.7, 9.5], [-20, 1.5, 14.5], 60)
+  kam("unten", [-20.3, 1.8, 14.6], [-25, 4.0, 17.5], 75)
+  kam("treppe", [-23 + 3.5 * math.cos_deg(170), 8.6, 15.5 + 3.5 * math.sin_deg(170)], [-22, 11.0, 12.5], 75)
+  kam("stuhl", [-23 + 3.5 * math.cos_deg(15), 16.2, 15.5 + 3.5 * math.sin_deg(15)], [-23 + 4.6 * math.cos_deg(47), 16.6, 15.5 + 4.6 * math.sin_deg(47)], 70)
+  kam("kammer", [-24.9, Y + 1.7, 17.6], [-22, Y + 1.3, 12.5], 78)
+  kam("kammer_wand", [-23.2, Y + 1.7, 17.0], [-23.0, Y + 1.3, 11.8], 75)
+  kam("werkstatt", [-23.0, Y + 1.25, 5.8], [-23.0, Y + 1.2, 11.0], 80)
+  // die Kameras der zweiten Zwischensequenz: vom Stuhl aus, dessen Blick (-z) hier nach +z geht
+  let film = fn(e) { return [-23.0 - e[0], Y + e[1], 5.6 - e[2]] }
+  kam("film_1", film([1.4, 1.5, -0.6]), film([0.0, 1.4, -5.0]), 50)
+  kam("film_2", film([-0.6, 1.35, -2.2]), film([0.0, 1.05, 0.0]), 42)
+  kam("film_3", film([1.2, 1.6, -2.6]), film([-2.4, 1.0, -1.0]), 55)
+  kam("film_4", film([0.4, 1.5, -2.8]), film([-2.8, 0.9, -1.2]), 55)
+  kam("film_5", film([2.6, 1.8, -4.4]), film([-0.2, 1.0, -0.8]), 55)
+  kam("bank", [-24.4, Y + 1.6, 6.9], [-26.8, Y + 0.95, 5.2], 60)
+  kam("werkstatt_ost", [-25.5, Y + 1.6, 9.6], [-20.5, Y + 0.9, 5.0], 78)
+  kam("werkstatt_west", [-20.8, Y + 1.6, 9.6], [-26.6, Y + 1.0, 5.0], 78)
+}
+if stueck == "figuren" {
+  // die Figuren der Rathausuhr in zwei Reihen, das Pferd vor der Droschke; rechts das Tuch als Haufen
+  let f = import("schloss_figuren.jfs")
+  model.add(ht.kiste(-3.6, -0.05, -1.2, 4.2, 0, 2.2), "dielen", "schloss dielen")
+  model.allow(["fig *"], ["schloss dielen"], 0.002)
+  for k in 0..11 {
+    if k == 9 { continue }
+    let i = k < 9 ? k : 9
+    ht.add(f.stellen(f.figur(k), -2.2 + 0.95 * (i % 5), 0, i < 5 ? 0.0 : 1.2, 0), fn(m) { return m })
+  }
+  ht.add(f.stellen(f.lotte(), 3.0, 0, 1.2, 0), fn(m) { return m })
+  ht.add(f.stellen(f.droschke(), 3.0, 0, 0.0, 0), fn(m) { return m })
+  ht.add(f.stellen(f.figur(9), 3.0, f.BOCK.y - 0.2, f.BOCK.z - 0.05, 0), fn(m) { return m })
+  kam("reihe", [0.3, 1.5, 5.6], [0.3, 0.55, 0], 50)
+  kam("vorn", [-1.4, 1.1, 3.1], [-1.4, 0.62, 0], 50)
+  kam("rechts", [1.4, 1.1, 3.4], [1.2, 0.62, 0.4], 50)
+  kam("wagen", [4.6, 1.2, 3.0], [3.0, 0.5, 0.5], 50)
+}
+if stueck == "werk" {
+  let w = import("schloss_werk.jfs")
+  ht.add(w.fest(), fn(m) { return m })
+  ht.add(w.bewegt(), fn(m) { return m })
+  model.add(geom.cylinder(4.1, 0.05, 48).move(-23, w.Y - 0.05, 15.5), "dielen", "schloss dielen")
+  let Y = w.Y
+  let auge = fn(p) { return [p[0], p[1], p[2]] }
+  kam("vorn", auge(w.P(0, 1.5, 3.4)), auge(w.P(0, 1.2, 0)), 60)
+  kam("schraeg", auge(w.P(-2.4, 1.7, 2.6)), auge(w.P(0.1, 1.2, 0)), 60)
+  kam("keil", auge(w.P(0.9, 1.75, 1.3)), auge(w.P(0.3, 1.6, 0.3)), 50)
+}
+model.budget(8000000)
+model.expect_fit()
+model.sun([-0.5, 0.55, 0.67], 1.0, 1.0)

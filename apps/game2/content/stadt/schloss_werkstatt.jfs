@@ -1,0 +1,217 @@
+// Die geheime Werkstatt im Turm von Schloss Hohenkalm (Spiel 2, Welle 5 Teil 2), hinter der Bretterwand der Uhrkammer unter dem Dach des
+// Hohen Baus: der Stuhl des Großonkels, die Kiste für sein Bein, die Bank am Fenster mit vier Glocken und den Suppentellern, sein Bett,
+// der Ofen; an der anderen Seite elf Figuren und ein Pferd unter einem Tuch.
+//
+//   fest()       was steht
+//   bewegt()     was sich bewegt oder verschwindet: [{m, mat, name, ort, um}] (wie schloss_werk.jfs): die Tür in der Bretterwand, das Tuch
+//                über den Figuren, dasselbe Tuch am Boden
+//
+// Vor dem Stuhl (nach Süden, zur Tür) bleibt es frei: dort steht die Kamera der zweiten Zwischensequenz.
+let turm = import("schloss_turm.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let innen = import("innen.jfs")
+let fig = import("schloss_figuren.jfs")
+
+let Y = turm.Y
+let W = turm.WERK
+let S = turm.STUHL
+let BODEN = Y + 0.012
+
+model.allow(["fig *"], ["schloss dielen", "schloss tuch"], 0.2)
+model.allow(["schloss tuch"], ["schloss tuch", "schloss dielen", "fig *", "schloss mauer", "dachraum", "schloss haufen"])
+model.allow(["schloss haufen"], ["schloss dielen", "schloss haufen"])
+model.allow(["schloss kram"], ["schloss dielen", "dachraum", "schloss balken", "schloss bretter", "innen *"], 0.03)
+model.allow(["schloss tuer *"], ["schloss tuer *", "schloss bretter", "schloss dielen"], 0.03)
+model.exempt(["schloss tuer *"], "free_end")
+// (sie hängt an verdeckten Zapfen, ringsum 3 mm Fuge)
+model.exempt(["schloss tuer *"], "floats")
+
+/// zwei Listen hintereinander
+fn _und(a, b) {
+  let r = [x for x in a]
+  for x in b { r.push(x) }
+  return r
+}
+/// eine Kiste aus Brettern: Mitte (x, z), w x h x d, um w Grad gedreht
+fn kiste(x, z, b, h, d, w, y = BODEN) {
+  let m = []
+  let n = int(math.max(2, math.round(h / 0.13)))
+  for k in 0..n {
+    let y0 = h * k / n + 0.002
+    let y1 = h * (k + 1) / n - 0.002
+    for s in [-1, 1] {
+      m.push(ht.kiste(-b / 2, y0, math.min(s * d / 2, s * (d / 2 - 0.016)), b / 2, y1, math.max(s * d / 2, s * (d / 2 - 0.016))))
+      m.push(ht.kiste(math.min(s * b / 2, s * (b / 2 - 0.016)), y0, -d / 2 + 0.0165, math.max(s * b / 2, s * (b / 2 - 0.016)), y1, d / 2 - 0.0165))
+    }
+  }
+  for sx in [-1, 1] { for sz in [-1, 1] { m.push(ht.kiste(math.min(sx * (b / 2 - 0.016), sx * (b / 2 - 0.05)), 0, math.min(sz * (d / 2 - 0.016), sz * (d / 2 - 0.05)), math.max(sx * (b / 2 - 0.016), sx * (b / 2 - 0.05)), h - 0.002, math.max(sz * (d / 2 - 0.016), sz * (d / 2 - 0.05)))) } }
+  for k in 0..3 { m.push(ht.kiste(-b / 2 - 0.006, h - 0.002, -d / 2 - 0.006 + (d + 0.012) * k / 3 + 0.001, b / 2 + 0.006, h + 0.016, -d / 2 - 0.006 + (d + 0.012) * (k + 1) / 3 - 0.001)) }
+  return geom.merge(m).uv(1).rotate_y(w).move(x, y, z)
+}
+/// eine Glocke: r unten, um 1,05 r hoch, mit Krone; sie steht auf y
+fn glocke(x, y, z, r) {
+  let p = [[0, 1.02], [0.2, 1.02], [0.42, 0.97], [0.5, 0.86], [0.56, 0.55], [0.7, 0.26], [0.94, 0.08], [1.0, 0.0], [0.93, 0.0], [0.62, 0.24], [0.48, 0.55], [0.42, 0.84], [0, 0.9]]
+  return geom.merge([geom.lathe([[q[0] * r, q[1] * r] for q in p], 30, 40).move(x, y, z), geom.torus(0.13 * r, 0.045 * r, 16, 8).rotate_x(90).move(x, y + 0.98 * r, z)])
+}
+
+/// der Lehnstuhl: Sitz und Lehne gepolstert, er sieht nach +z
+fn lehnstuhl(x, z) {
+  let holz = []
+  for sx in [-1, 1] {
+    holz.push(ht.kiste(sx * 0.3 - 0.03, 0, 0.2, sx * 0.3 + 0.03, 0.66, 0.26).bevel(0.006, 1))
+    holz.push(ht.kiste(sx * 0.3 - 0.03, 0, -0.32, sx * 0.3 + 0.03, 1.14, -0.26).bevel(0.006, 1))
+    holz.push(ht.kiste(sx * 0.3 - 0.045, 0.655, -0.27, sx * 0.3 + 0.045, 0.695, 0.3).bevel(0.01, 1))
+    holz.push(ht.kiste(sx * 0.3 - 0.018, 0.3, -0.27, sx * 0.3 + 0.018, 0.36, 0.21))
+  }
+  holz.push(ht.kiste(-0.28, 0.3, 0.21, 0.28, 0.37, 0.25))
+  holz.push(ht.kiste(-0.28, 0.3, -0.31, 0.28, 0.37, -0.27))
+  holz.push(ht.kiste(-0.33, 1.06, -0.325, 0.33, 1.15, -0.255).bevel(0.015, 1))
+  let p = [ht.kiste(-0.268, 0.36, -0.26, 0.268, 0.47, 0.24).bevel(0.035, 3), ht.kiste(-0.262, 0.5, -0.3, 0.262, 1.05, -0.22).bevel(0.03, 3)]
+  let o = fn(m) { return m.move(x, BODEN, z) }
+  return [ht.teil(o(geom.merge(holz)).uv(1), "eiche_dunkel", "schloss kram"), ht.teil(o(geom.merge(p)).uv(1), "tuch_rot", "schloss kram")]
+}
+
+fn fest() {
+  let t = []
+  let kram = fn(m, mat) { t.push(ht.teil(m.uv(1), mat, "schloss kram")) }
+  let alle = fn(l) { for q in l { t.push(q) } }
+  alle(lehnstuhl(S[0], S[1]))
+  // die Kiste für das Bein, darauf ein Kissen; zwei zum Sitzen (in einer liegt der Bürgermeister)
+  kram(kiste(S[0] + 0.1, S[1] + 0.78, 0.5, 0.34, 0.38, 4), "schuppen_holz")
+  kram(ht.kiste(-0.2, 0, -0.15, 0.2, 0.09, 0.15).bevel(0.04, 3).rotate_y(4).move(S[0] + 0.1, BODEN + 0.35, S[1] + 0.78), "tuch_blau")
+  kram(kiste(-24.55, 4.55, 0.7, 0.46, 0.45, -8), "schuppen_holz")
+  kram(kiste(-24.75, 3.75, 0.95, 0.42, 0.46, 6), "schuppen_grau")
+  // die Bank am Fenster: eine dicke Platte auf Böcken, eine Zange, Werkzeug, Späne
+  let bx0 = W.x0 + 0.03
+  let bx1 = W.x0 + 0.72
+  let bz0 = 3.85
+  let bz1 = 7.25
+  let by = BODEN + 0.84
+  let holz = [ht.kiste(bx0, by - 0.08, bz0, bx1, by, bz1).bevel(0.008, 1), ht.kiste(bx0 + 0.02, BODEN + 0.2, bz0 + 0.1, bx1 - 0.08, BODEN + 0.24, bz1 - 0.1)]
+  for z in [bz0 + 0.12, (bz0 + bz1) / 2, bz1 - 0.12] { for x in [bx0 + 0.07, bx1 - 0.12] { holz.push(ht.kiste(x - 0.045, BODEN - 0.002, z - 0.045, x + 0.045, by - 0.078, z + 0.045)) } }
+  kram(geom.merge(holz), "eiche")
+  // vier Glocken, die kleinste wie ein Apfel
+  kram(geom.merge([glocke(bx0 + 0.36, by - 0.001, 4.15, 0.17), glocke(bx0 + 0.34, by - 0.001, 4.5, 0.135), glocke(bx0 + 0.36, by - 0.001, 4.78, 0.1), glocke(bx0 + 0.38, by - 0.001, 4.97, 0.048)]), "bronze")
+  // ein Schraubstock, Stecheisen, ein Klüpfel, ein Leimtopf, ein halbfertiger Kopf und zwei Arme
+  kram(geom.merge([ht.kiste(bx1 - 0.14, by - 0.001, 5.5, bx1 + 0.02, by + 0.11, 5.55), ht.kiste(bx1 - 0.14, by - 0.001, 5.61, bx1 + 0.02, by + 0.11, 5.66), geom.cylinder(0.014, 0.3, 10).rotate_x(90).move(bx1 - 0.06, by + 0.05, 5.48), ht.kiste(bx1 - 0.16, by - 0.001, 5.49, bx1 - 0.02, by + 0.02, 5.67)]), "eisen")
+  let griffe = []
+  let klingen = []
+  for k in 0..5 {
+    let m = fn(q) { return q.rotate_x(90).rotate_y(90 + 6 * (k % 3) - 5).move(bx0 + 0.5, by + 0.012, 5.85 + 0.055 * k) }
+    griffe.push(m(geom.cylinder(0.0125, 0.11, 10)))
+    klingen.push(m(ht.kiste(-0.007, 0.105, -0.002, 0.007, 0.21, 0.002)))
+  }
+  griffe.push(geom.cylinder(0.045, 0.13, 14, ).rotate_z(90).move(bx0 + 0.3, by + 0.044, 6.0))
+  griffe.push(geom.cylinder(0.014, 0.16, 10).rotate_x(90).move(bx0 + 0.24, by + 0.044, 6.03))
+  kram(geom.merge(griffe), "eiche")
+  kram(geom.merge(klingen), "stahl")
+  let kopf = [geom.sphere(0.098, 24).scale(1, 1.08, 1).move(0, 0.05, 0), geom.sphere(0.02, 12).move(0, 0.13, 0.105), geom.cylinder(0.04, 0.08, 14)]
+  kram(geom.merge([geom.merge(kopf).rotate_y(70).move(bx0 + 0.33, by - 0.001, 6.45), fig.rundholz([bx0 + 0.18, by + 0.04, 6.68], [bx0 + 0.36, by + 0.038, 6.74], 0.04, 0.036), fig.rundholz([bx0 + 0.36, by + 0.038, 6.74], [bx0 + 0.5, by + 0.036, 6.66], 0.036, 0.032)]), "lindenholz")
+  let spaene = []
+  for k in 0..26 {
+    let a = 2.399 * k
+    let r = 0.09 * math.sqrt(k)
+    spaene.push(geom.torus(0.012 + 0.002 * (k % 4), 0.0035, 8, 5).rotate_x(35 * (k % 5)).rotate_y(47 * k).move(bx1 - 0.05 + 0.5 * r * math.cos(a) + 0.35, BODEN - 0.003, 6.4 + 1.4 * r * math.sin(a)))
+  }
+  kram(geom.merge(spaene), "lindenholz")
+  // die Suppenteller von sieben Wochen: ein Stoß auf dem Ende der Bank, ein Löffel im obersten
+  let te = []
+  for k in 0..7 { te.push(geom.lathe([[0, 0], [0.06, 0], [0.062, 0.006], [0.085, 0.024], [0.12, 0.032], [0.119, 0.037], [0.08, 0.03], [0.055, 0.012], [0, 0.011]], 28, 40).rotate_y(20 * k).move(bx0 + 0.32 + 0.004 * (k % 3), by - 0.001 + 0.0115 * k, 7.05 + 0.003 * (k % 2))) }
+  kram(geom.merge(te), "porzellan")
+  kram(fig.rundholz([bx0 + 0.36, by + 0.092, 7.05], [bx0 + 0.47, by + 0.13, 6.95], 0.006, 0.005, 8), "stahl")
+  // das Bett an der hinteren Wand
+  let b0 = -24.0
+  let b1 = -22.05
+  let z0 = W.z0 + 0.02
+  let bett = [ht.kiste(b0, BODEN + 0.22, z0, b1, BODEN + 0.34, z0 + 0.03), ht.kiste(b0, BODEN + 0.22, z0 + 0.8, b1, BODEN + 0.34, z0 + 0.83), ht.kiste(b0, BODEN + 0.24, z0 + 0.02, b1, BODEN + 0.27, z0 + 0.81)]
+  for q in [[b0, 0.95], [b1 - 0.04, 0.6]] {
+    bett.push(ht.kiste(q[0], BODEN + 0.16, z0 + 0.04, q[0] + 0.04, BODEN + q[1], z0 + 0.79).bevel(0.008, 1))
+    for z in [z0, z0 + 0.78] { bett.push(ht.kiste(q[0] - 0.01, BODEN - 0.002, z, q[0] + 0.05, BODEN + q[1] + 0.04, z + 0.05)) }
+  }
+  kram(geom.merge(bett), "eiche_dunkel")
+  kram(ht.kiste(b0 + 0.05, BODEN + 0.265, z0 + 0.04, b1 - 0.05, BODEN + 0.42, z0 + 0.79).bevel(0.04, 3), "waesche_weiss")
+  kram(ht.kiste(b0 + 0.62, BODEN + 0.36, z0 + 0.02, b1 - 0.07, BODEN + 0.47, z0 + 0.82).bevel(0.045, 3), "tuch_blau")
+  kram(ht.kiste(b0 + 0.08, BODEN + 0.4, z0 + 0.1, b0 + 0.48, BODEN + 0.53, z0 + 0.73).bevel(0.05, 3), "waesche_weiss")
+  // der Ofen in der Ecke (er zieht): ein Zylinder aus Eisen auf einem Blech, sein Rohr geht durch das Dach
+  let ox = -26.25
+  let oz = 2.85
+  kram(ht.kiste(ox - 0.42, BODEN - 0.001, oz - 0.42, ox + 0.42, BODEN + 0.012, oz + 0.42), "zink")
+  let ofen = [geom.lathe([[0, 0.16], [0.24, 0.16], [0.26, 0.2], [0.23, 0.24], [0.23, 0.84], [0.26, 0.88], [0.26, 0.92], [0.12, 0.96], [0, 0.965]], 26, 30).move(ox, BODEN, oz), geom.cylinder(0.065, 1.5, 16).move(ox, BODEN + 0.95, oz), geom.torus(0.066, 0.014, 18, 8).move(ox, BODEN + 1.4, oz)]
+  for a in [45, 135, 225, 315] { ofen.push(geom.cylinder(0.022, 0.17, 10).move(ox + 0.18 * math.cos_deg(a), BODEN + 0.01, oz + 0.18 * math.sin_deg(a))) }
+  ofen.push(ht.kiste(-0.1, 0.34, 0.205, 0.1, 0.56, 0.245).bevel(0.012, 1).rotate_y(35).move(ox, BODEN, oz))
+  kram(geom.merge(ofen), "eisen")
+  kram(geom.merge([geom.sphere(0.018, 12).move(0.07, 0.44, 0.255).rotate_y(35).move(ox, BODEN, oz), geom.cylinder(0.075, 0.1, 18).move(ox + 0.04, BODEN + 0.96, oz + 0.09).move(0.02, 0, 0)]), "kupfer")
+  // Bretter aus Linde, an die Wand gelehnt, ein Stoß Klötze
+  let bretter = []
+  for k in 0..4 { bretter.push(ht.kiste(-0.09, 0, -0.015, 0.09, 1.55 + 0.05 * (k % 3), 0.015).rotate_z(1.5 * (k % 2) - 0.7).rotate_x(9).move(-26.6 + 0.19 * k, BODEN - 0.002, W.z1 - 0.33 - 0.02 * (k % 2))) }
+  for k in 0..6 { bretter.push(ht.kiste(-0.2, 0, -0.07, 0.2, 0.14, 0.07).rotate_y(4 * (k % 3) - 4).move(-26.6 + 0.02 * (k % 2), BODEN - 0.001 + 0.14 * int(k / 2), 9.35 + 0.16 * (k % 2))) }
+  kram(geom.merge(bretter), "lindenholz")
+  // die Zeichnung der Rathausuhr über dem Bett: ein großer Bogen, darauf Nische, Kranz, Zifferblatt
+  let zx = -23.0
+  let zy = BODEN + 1.55
+  let zz = W.z0 + 0.004
+  kram(ht.kiste(zx - 0.62, zy - 0.42, zz - 0.02, zx + 0.62, zy + 0.42, zz), "schild_hell")
+  let strich = fn(x0, y0, x1, y1, d = 0.005) {
+    let l = math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0))
+    return ht.kiste(0, -d / 2, -0.001, l, d / 2, 0.002).rotate_z(math.atan2(y1 - y0, x1 - x0) * 180 / math.pi).move(zx + x0, zy + y0, zz)
+  }
+  let li = [strich(-0.4, -0.24, 0.4, -0.24), strich(-0.4, 0.12, 0.4, 0.12), strich(-0.4, -0.24, -0.4, 0.12), strich(0.4, -0.24, 0.4, 0.12), strich(-0.46, -0.28, 0.46, -0.28), strich(-0.34, -0.16, 0.34, -0.16, 0.003), strich(-0.55, -0.37, 0.1, -0.37, 0.003), strich(-0.55, -0.34, -0.1, -0.34, 0.003)]
+  li.push(geom.torus(0.13, 0.003, 30, 6).rotate_x(90).move(zx, zy + 0.26, zz - 0.001))
+  for k in 0..7 {
+    let x = -0.3 + 0.1 * k
+    li.push(strich(x, -0.16, x, -0.03, 0.022))
+    li.push(geom.cylinder(0.013, 0.003, 10).rotate_x(90).move(zx + x, zy - 0.012, zz - 0.001))
+  }
+  li.push(strich(0, 0.26, 0.05, 0.33))
+  li.push(strich(0, 0.26, -0.03, 0.35, 0.004))
+  t.push(ht.teil(geom.merge(li), "schrift_dunkel", "schloss kram"))
+  // die Lampe über dem Stuhl hängt an einem Kehlbalken
+  alle(innen.lampe(LAMPE[0], LAMPE[2], Y + W.h - 0.19))
+  // die Figuren: der Bäcker steht der Tür am nächsten
+  for a in aufstellung() { alle(fig.stellen(a.f, a.x, BODEN + a.y, a.z, a.dreh)) }
+  // für die Füße: ein Kasten um sie alle (das Tuch selbst hat keine Kollision)
+  t.push(ht.teil(ht.kiste(-21.35, Y, 3.65, W.x1, Y + 1.1, 9.3), "nur_stoss", "schloss stoss"))
+  return t
+}
+/// die Lampe der Werkstatt [x, y der Flamme, z] und die der Uhrkammer: das Spiel stellt ihr Licht dorthin
+let LAMPE = [-23.35, Y + 1.95, turm.GAUBE.z + turm.GAUBE.w / 2 + 0.2]
+let LAMPE_KAMMER = [-24.3, Y + 2.35, 14.0]
+
+/// wo die Figuren stehen: [{f, x, y, z, dreh, hoch}]
+let ZUG = {x: -20.35, z: 7.5}
+let _PLAETZE = [[0, -21.0, 6.45, -78], [1, -20.35, 5.6, -92], [2, -21.0, 4.0, -70], [3, -20.98, 4.85, -100], [4, -20.3, 4.78, -84], [5, -19.68, 5.75, -96], [6, -19.65, 4.9, -80], [7, -21.0, 5.65, -90], [8, -19.95, 4.0, -88], [10, -20.05, 6.5, -100]]
+fn aufstellung() {
+  let r = []
+  for q in _PLAETZE {
+    let f = fig.figur(q[0])
+    r.push({f: f, x: q[1], y: 0.0, z: q[2], dreh: q[3], hoch: f.hoch})
+  }
+  r.push({f: fig.droschke(), x: ZUG.x, y: 0.0, z: ZUG.z, dreh: 0, hoch: 0.6})
+  r.push({f: fig.figur(9), x: ZUG.x, y: fig.BOCK.y - 0.2, z: ZUG.z + fig.BOCK.z - 0.05, dreh: 0, hoch: 0.98})
+  r.push({f: fig.lotte(), x: ZUG.x, y: 0.0, z: ZUG.z + 1.15, dreh: 0, hoch: 0.92})
+  return r
+}
+
+fn bewegt() {
+  let t = []
+  // die Tür in der Bretterwand: sechs Bretter in ihrem Raster, dahinter zwei Riegel und eine Strebe; die Angel links, sie geht nach hinten auf
+  let w = turm.WAND
+  let b = []
+  for k in 0..6 { b.push(ht.latte(w.x0 + turm.BRETT * k + 0.0015, Y + 0.018, w.z - w.d, w.x0 + turm.BRETT * (k + 1) - 0.0015, Y + w.h - 0.003, w.z, true)) }
+  let ort = [w.x0, Y, w.z - w.d]
+  t.push({m: geom.merge(b), mat: "eiche", name: "schloss tuer bretter", ort: ort, um: [0, 1, 0]})
+  let z = w.z - w.d
+  let r = [ht.kiste(w.x0 + 0.03, Y + 0.35, z - 0.05, w.x0 + w.w - 0.03, Y + 0.47, z + 0.002), ht.kiste(w.x0 + 0.03, Y + 1.25 + 0.4, z - 0.05, w.x0 + w.w - 0.03, Y + 1.77, z + 0.002)]
+  t.push({m: geom.merge(r).uv(1), mat: "eiche", name: "schloss tuer bretter", ort: ort, um: [0, 1, 0]})
+  t.push({m: geom.merge([ht.kiste(w.x0 + w.w - 0.2, Y + 1.0, z - 0.03, w.x0 + w.w - 0.01, Y + 1.035, z + 0.001), geom.sphere(0.02, 12).move(w.x0 + w.w - 0.17, Y + 1.0, z - 0.045)]).uv(1), mat: "eisen", name: "schloss tuer bretter", ort: ort, um: [0, 1, 0]})
+  // das Tuch über den Figuren, dasselbe zu Boden gezogen
+  let g = []
+  for a in aufstellung() { g.push([a.x, a.z, a.y + a.hoch + 0.13]) }
+  // (die Hüte und was sie in den Händen halten, das Pferd der Länge nach)
+  g.push([ZUG.x, ZUG.z + 1.45, 0.98])
+  g.push([ZUG.x, ZUG.z + 0.8, 0.72])
+  g.push([ZUG.x, ZUG.z - 0.3, 0.66])
+  t.push({m: fig.tuch(g, -21.95, 3.3, W.x1 - 0.03, 9.75, BODEN - 0.004).uv(1), mat: "leinentuch", name: "schloss tuch", ort: [-20.5, BODEN, 6.5], um: [0, 1, 0]})
+  t.push({m: fig.tuch_haufen(-20.35, 10.0, BODEN - 0.006).uv(1), mat: "leinentuch", name: "schloss haufen", ort: [-20.35, BODEN, 10.0], um: [0, 1, 0]})
+  return t
+}

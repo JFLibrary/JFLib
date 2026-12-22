@@ -112,9 +112,19 @@ let _defs = [
   ["wagenrad", {texture: "oak", color: "#5a3f28", tile: 0.6, wear: 0.5, seed: 53}],
   // (nach Welle 4) der Weiler: Mist mit Stroh
   ["mist", {texture: "wool", color: "#5a4630", color2: "#8a7448", tile: 0.8, wear: 0.7, seed: 54}],
-  // (Welle 5 Teil 2) Schloss Hohenkalm: die hellen Quader seiner Mauern, der weiße Kies seines Innenhofs
+  // (Welle 5 Teil 2) Schloss Hohenkalm: die hellen Quader seiner Ecken und Bögen, der Bruchstein seiner alten Mauern, der weiße Kies seines Innenhofs
   ["schlossquader", {texture: "ashlar", color: "#d8cbb0", color2: "#c3b79d", tile: 2.4, count: 6, wear: 0.4, seed: 72}],
-  ["kies_weiss", {texture: "granite", color: "#d9d5ca", tile: 0.6, seed: 71}],
+  ["bruchstein", {texture: "rubble", color: "#cfc09f", color2: "#d6ccb5", tile: 3.2, count: 14, wear: 0.5, seed: 73}],
+  // (die Figuren der Rathausuhr: rohes und bemaltes Lindenholz)
+  ["lindenholz", {texture: "oak", color: "#cdaa78", tile: 0.6, wear: 0.15, seed: 74}],
+  ["bemalt_haut", {texture: "paint", color: "#e2b18c", tile: 0.5, wear: 0.12, seed: 75}],
+  ["bemalt_rot", {texture: "paint", color: "#c25a48", tile: 0.5, wear: 0.12, seed: 76}],
+  ["bemalt_gruen", {texture: "paint", color: "#3f6044", tile: 0.5, wear: 0.15, seed: 77}],
+  ["bemalt_braun", {texture: "paint", color: "#7a4c2c", tile: 0.5, wear: 0.15, seed: 78}],
+  ["bemalt_grau", {texture: "paint", color: "#6f7076", tile: 0.5, wear: 0.15, seed: 79}],
+  ["bemalt_violett", {texture: "paint", color: "#6b4468", tile: 0.5, wear: 0.15, seed: 80}],
+  ["leinentuch", {texture: "linen", color: "#cfc4a8", tile: 0.7, wear: 0.3, seed: 81}],
+  ["kies_weiss", {texture: "granite", color: "#eadfc6", tile: 0.6, seed: 71}],
 ]
 
 /// alle Materialien der Stilprobe und der Stadt festlegen
