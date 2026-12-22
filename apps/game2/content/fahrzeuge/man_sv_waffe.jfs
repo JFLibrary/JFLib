@@ -1,0 +1,10 @@
+// (Munster) Der Ring auf dem Dach des MAN SV: turm der Ring mit der Gabel vom Lkw der HX-Reihe (lkw_man_hx_waffe.jfs), rohr die Wiege mit dem
+// 7,62-mm-MG L7A2 und seinem Kasten, lauf das Rohr, beide vom Foxhound (foxhound_waffe.jfs; PANZER.md sagt, in welchem Bezug).
+
+let R = import("lkw_man_hx_waffe.jfs")
+let F = import("foxhound_waffe.jfs")
+let K = import("man_sv_kabine.jfs")
+
+fn turm() { return K.her(R.turm()) }
+fn rohr() { return F.rohr() }
+fn lauf() { return F.lauf() }

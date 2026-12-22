@@ -1,0 +1,33 @@
+// (Munster) Was sich am MAN SV an Gelenken bewegt (man_sv_masse.jfs, GELENKE): die zwei Türen des Lkw der HX-Reihe (lkw_man_hx_gelenke.jfs) mit
+// eigener Nummer, Heckklappe, zwei Bordwände, das Verdeck in drei Stücken.  Jedes im Bezug seines Gelenks, geschlossen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("man_sv_masse.jfs")
+let K = import("man_sv_kabine.jfs")
+let P = import("man_sv_pritsche.jfs")
+let H = import("lkw_man_hx_gelenke.jfs")
+
+let teil = ht.teil
+
+/// eine Tür im Bezug der Wanne, s = 1 links, -1 rechts; scheibe = false: ohne Glas
+fn tuer(s, scheibe = true) {
+  let t = [p for p in K.her(H.tuer(scheibe), K.DZ) if p.name != "nummer"]
+  if s < 0 { t = K.gespiegelt(t) }
+  t.push(teil(K.nummer(0.185).rotate_y(s * 90).move(s * (K.H.B - 0.0008), 1.707, 3.440 + K.DZ), K.WEISS, "nummer"))
+  return t
+}
+/// die Teile eines Gelenks
+fn gelenk(name) {
+  let t = []
+  let ab = fn(o, l) { return [teil(p.m.move(-o[0], -o[1], -o[2]), p.mat, p.name) for p in l] }
+  if name == "tuer l" { t = ab(M.GELENKE[0].ort, tuer(1)) }
+  if name == "tuer r" { t = ab(M.GELENKE[1].ort, tuer(-1)) }
+  if name == "heckklappe" { t = P.heckklappe() }
+  if name == "bordwand l" { t = P.seitenwand(1) }
+  if name == "bordwand r" { t = P.seitenwand(-1) }
+  if name == "plane" { t = P.verdeck(0) }
+  if name == "plane 2" { t = P.verdeck(1) }
+  if name == "plane 3" { t = P.verdeck(2) }
+  assert(len(t) > 0, "kein Gelenk ${name}")
+  return [teil(p.m, p.mat, "gelenk ${name} ${p.name}") for p in t]
+}

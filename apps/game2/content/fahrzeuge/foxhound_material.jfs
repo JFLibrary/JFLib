@@ -1,0 +1,15 @@
+// (Munster) Was der Foxhound außer den Materialien der Challenger-Familie (challenger_material.jfs: das britische Grün mit Schwarz, Innenanstrich,
+// Planen, Waffe, angebrannt und ausgebrannt) braucht: Reifen, das dicke Glas, Sitze, der Motor.
+let _defs = [
+  ["foxhound_reifen", {texture: "plaster", color: "#2d2a26", tile: 0.5, wear: 0.45, seed: 431}],
+  ["foxhound_scheibe", {color: "#8aa59b", roughness: 0.05, alpha: 0.28}],
+  ["foxhound_sprung", {color: "#dce8e4", roughness: 0.5, alpha: 0.60}],
+  ["foxhound_licht", {color: "#dfe6e6", roughness: 0.10}],
+  ["foxhound_spiegel", {color: "#b4c2c8", roughness: 0.04}],
+  ["foxhound_alu", {texture: "zinc", color: "#96999a", tile: 0.4, wear: 0.4, seed: 432}],
+  ["foxhound_motor", {texture: "cast_iron", color: "#626a66", tile: 0.4, wear: 0.5, seed: 433}],
+  ["foxhound_sitz", {texture: "linen", color: "#3b4034", tile: 0.4, wear: 0.4, count: 64, seed: 434}],
+  ["foxhound_gurt", {texture: "linen", color: "#7d7a58", tile: 0.2, wear: 0.3, count: 40, seed: 435}],
+  ["foxhound_boden", {texture: "rubber", color: "#33332f", tile: 0.4, wear: 0.7, seed: 436}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

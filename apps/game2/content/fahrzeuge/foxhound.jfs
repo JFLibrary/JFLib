@@ -1,0 +1,66 @@
+// (Munster) Der Foxhound, das leichte geschützte Patrouillenfahrzeug der britischen Armee, mit dem 7,62-mm-MG im Drehring: FAHRZEUG.md und
+// fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr, gelenk_..., auf, lenkung); dazu luke=GRAD: der Deckel offen,
+// besatzung=N: die Figur des Spiels auf Platz N, beides nur für die Bilder.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let cm = import("challenger_material.jfs")
+let fm = import("foxhound_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("foxhound_masse.jfs")
+let ka = import("foxhound_karosse.jfs")
+let inn = import("foxhound_innen.jfs")
+let fw = import("foxhound_fahrwerk.jfs")
+let ge = import("foxhound_gelenke.jfs")
+let wa = import("foxhound_waffe.jfs")
+let wr = import("foxhound_wrack.jfs")
+
+mat.all()
+pm.all()
+cm.all()
+fm.all()
+
+let T = {wanne: wr.wanne, turm: wa.turm, rohr: wa.rohr, lauf: wa.lauf, luke: luke, antenne: ka.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: ge.gelenk, wrack: wr.wrack}
+/// der Deckel, um luke=GRAD geöffnet (nur fürs Ansehen und die Passung; mit teile=1 bleibt er zu, wie das Spiel ihn liest)
+let offen = float(params.get("luke", 0))
+fn luke() { return [{m: t.m.rotate_x(-offen), mat: t.mat, name: t.name} for t in wa.luke()] }
+
+bau.bauen(M, T, "Foxhound", {antrieb: "rad"})
+bau.kameras(M, 5.4)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("flanke", [9.5, 1.5, 0.0], [0.0, 1.35, 0.0], 32)
+kam("flanke_r", [-9.5, 1.5, 0.0], [0.0, 1.35, 0.0], 32)
+kam("innen", [2.7, 2.1, 1.1], [0.0, 1.35, 0.1], 42)
+kam("innen_r", [-2.7, 2.1, 0.9], [0.0, 1.35, 0.3], 42)
+kam("raum", [0.40, 1.95, -3.3], [0.0, 1.40, -1.2], 46)
+kam("fahrer", [-0.56, 1.97, 0.25], [-0.50, 1.80, 1.6], 70)
+kam("motor", [1.9, 2.7, 0.9], [0.0, 1.0, 1.85], 42)
+kam("heck", [2.4, 2.1, -5.6], [0.0, 1.30, -2.0], 42)
+kam("heck_r", [-2.9, 2.4, -5.2], [-0.1, 1.30, -1.8], 42)
+kam("dach", [2.6, 4.7, -3.6], [0.0, 2.2, -0.9], 40)
+kam("waffe", [1.7, 3.3, 1.5], [0.0, 2.65, -0.3], 36)
+kam("waffe_r", [-1.6, 3.4, -2.0], [0.0, 2.65, -0.3], 36)
+kam("visier", [0.0, 2.885, -0.370], [0.0, 2.86, 3.0], 50)
+kam("unten", [3.0, 0.22, 4.4], [0.0, 0.75, 0.6], 46)
+kam("rad", [2.6, 0.9, 3.3], [0.95, 0.65, 1.7], 34)
+kam("auge5", [3.9, 1.7, 4.4], [0.1, 1.35, 0.2], 50)
+kam("daneben", [6.6, 2.0, 1.8], [4.2, 0.35, -0.6], 34)
+model.budget(700000)
+
+// ---- die Figur des Spiels auf einem Platz (besatzung=1 bis 6), wie das Spiel sie setzt (szene.rs, sitzen): die Hüfte auf INSASSEN, die Pose aus
+// ../spiel/fahrer.jfs.  Nur für die Bilder
+let nr = int(params.get("besatzung", 0))
+if nr > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[nr - 1]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m.rotate_y(p[3]), t.mat, t.name) }
+  let sk = f.skelett.rotate_y(p[3])
+  fig.skin(sk, "figur")
+  // (in dieser Pose liegt die Hüfte 0,9195 m über der Wurzel und 0,1954 m hinter ihr; die Wurzel zählt im Bezug der gedrehten Figur)
+  let si = math.sin_deg(p[3])
+  let co = math.cos_deg(p[3])
+  model.pose(sk, D.sitz.keys[2].pose, [p[0] * co - p[2] * si, p[1] - 0.9195, p[0] * si + p[2] * co + 0.1954])
+  model.camera("platz", [p[0] + 2.2, p[1] + 0.45, p[2] + 0.35], [p[0], p[1] + 0.05, p[2] + 0.25], 40, 1600, 1000)
+  model.camera("platz_oben", [p[0] - 0.9, p[1] + 1.6, p[2] - 0.9], [p[0], p[1] + 0.1, p[2] + 0.3], 40, 1600, 1000)
+}
