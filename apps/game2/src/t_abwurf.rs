@@ -79,21 +79,30 @@ fn reihe(art: Art, was: &[Art]) -> Result<Vec<(Art, f64)>, String> {
     Ok(aus)
 }
 
-/// one more plane flies north over `o`, the vehicles tied down in it, the player at its controls -> its number (theirs follow)
-pub fn beladen(s: &mut Spiel, art: Art, was: &[Art], o: Vec3, tempo: f64) -> Result<usize, String> {
-    let nr = s.gefecht.as_ref().map_or(0, |g| g.panzer.len());
-    let boden = (Vec3::new(o.x, 0.0, o.z), 0.0);
-    s.panzer_dazu(art, boden, boden);
-    let steht = reihe(art, was)?;
-    for (i, (a, _)) in steht.iter().enumerate() {
-        let q = (Vec3::new(o.x + 60.0 + 20.0 * i as f64, 0.0, o.z), 0.0);
-        s.panzer_dazu(*a, q, q);
+/// a plane flies north over `o`, the vehicles tied down in it, the player at its controls; who is there already is taken, the others are
+/// added -> its number, theirs
+pub fn beladen(s: &mut Spiel, art: Art, was: &[Art], o: Vec3, tempo: f64) -> Result<(usize, Vec<usize>), String> {
+    let mut wer: Vec<usize> = Vec::new();
+    for (i, a) in core::iter::once(&art).chain(was).enumerate() {
+        let da = s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.bau.art == *a && !p.zerstoert() && !wer.contains(&p.nr) && !g.schirme.haelt(p.koerper)));
+        wer.push(match da {
+            Some(k) => k,
+            None => {
+                let q = (Vec3::new(o.x + 60.0 * i as f64, 0.0, o.z), 0.0);
+                s.panzer_dazu(*a, q, q);
+                s.gefecht.as_ref().map_or(0, |g| g.panzer.len() - 1)
+            }
+        });
     }
-    s.benutzen(&format!("panzer:{nr}"));
+    let (nr, wer) = (wer[0], wer[1..].to_vec());
+    let steht = reihe(art, was)?;
+    if s.gefecht.as_ref().is_none_or(|g| g.mein != nr) || s.platz().is_none() {
+        s.benutzen(&format!("panzer:{nr}"));
+    }
     let rot = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
     let g = s.gefecht.as_mut().ok_or("kein Gefecht")?;
-    for (i, (_, z)) in steht.iter().enumerate() {
-        g.verzurren(&mut s.sim, nr + 1 + i, nr, *z);
+    for (i, (_, z)) in wer.iter().zip(&steht) {
+        g.verzurren(&mut s.sim, *i, nr, *z);
     }
     let t = &mut g.panzer[nr];
     s.sim.set_iso(t.koerper, Iso::new(o + rot.rotate(t.bau.mitte), rot));
@@ -101,13 +110,13 @@ pub fn beladen(s: &mut Spiel, art: Art, was: &[Art], o: Vec3, tempo: f64) -> Res
     if let Some(f) = t.flug.as_mut() {
         (f.luft, f.dreht) = (true, 1.0);
         if let Some(j) = f.jet.as_mut() {
-            (j.hebel, j.fahrwerk, j.unten, j.boden) = (0.5, 0.0, false, false);
+            (j.hebel, j.fahrwerk, j.unten, j.boden, j.heck) = (0.5, 0.0, false, false, false);
             j.gas = [0.5; 2];
         }
     }
     kurs(s, 0.0, 0.0);
     s.tick(&Eingabe::default());
-    Ok(nr)
+    Ok((nr, wer))
 }
 
 /// the mark: so many degrees to the right of north, up
@@ -127,17 +136,17 @@ fn ueber(art: Art, was: &[Art], h: f64, tempo: f64) -> Result<Spiel, String> {
 }
 
 /// how fast one flies to drop something: a little under what is allowed
-fn reise(art: Art) -> f64 {
+pub fn reise(art: Art) -> f64 {
     art.jet().map_or(90.0, |w| 1.25 * w.anflug)
 }
 
 /// the throttle for that speed
-fn halten(s: &Spiel, tempo: f64) -> f64 {
+pub fn halten(s: &Spiel, tempo: f64) -> f64 {
     ((tempo - j(s).tempo) * 0.4).clamp(-1.0, 1.0)
 }
 
 /// the key, then until the ramp is level
-fn auf(s: &mut Spiel) -> bool {
+pub fn auf(s: &mut Spiel) -> bool {
     s.tick(&Eingabe { kuppeln: true, ..Eingabe::default() });
     for _ in 0..60 * 12 {
         if p(s).heck_offen().is_some_and(|a| a >= 0.999) {
@@ -442,7 +451,7 @@ fn platz(c: &mut Ctx, art: Art) -> Result<(), String> {
     for (i, [x, z]) in [[-300.0, 700.0], [350.0, 500.0], [-700.0, 100.0], [500.0, -200.0], [-150.0, -400.0]].into_iter().enumerate() {
         let mut s = crate::t_munster::spiel(&g)?;
         let boden = g.hoehe(x, z);
-        let k = beladen(&mut s, art, &[was[i % was.len()]], Vec3::new(x, boden + 260.0, z), reise(art))?;
+        let (_, wer) = beladen(&mut s, art, &[was[i % was.len()]], Vec3::new(x, boden + 260.0, z), reise(art))?;
         c.check(auf(&mut s), || format!("{n}: Rampe über dem Übungsplatz: {:?}", s.meldung));
         let v0 = s.gefecht.as_ref().and_then(|g| g.schirme.vorschau).ok_or("keine Vorhersage")?;
         s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
@@ -450,7 +459,7 @@ fn platz(c: &mut Ctx, art: Art) -> Result<(), String> {
             let vor = halten(&s, reise(art));
             s.tick(&Eingabe { vor, ..Eingabe::default() });
         }
-        let f = &s.gefecht.as_ref().ok_or("weg")?.panzer[k + 1];
+        let f = &s.gefecht.as_ref().ok_or("weg")?.panzer[wer[0]];
         let l = f.lage(&s.sim);
         let weg = Vec3::new(l.pos.x - v0.ort.x, 0.0, l.pos.z - v0.ort.z).length();
         let ueber = l.pos.y - g.hoehe(l.pos.x, l.pos.z);

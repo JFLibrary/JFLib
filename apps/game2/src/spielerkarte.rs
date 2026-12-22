@@ -843,6 +843,7 @@ impl Spielerkarte {
         let (selbst, andere): (Vec<Einheit>, Vec<Einheit>) = alle.into_iter().partition(|u| u.meiner);
         for (schicht, liste) in [andere, selbst].iter().enumerate() {
             if schicht == 1 {
+                crate::abwurf_hud::karte(ui, &|o| self.punkt(o), f, s, e);
                 for mk in &self.marken {
                     let p = self.punkt(mk.ort);
                     marke(ui, p, mk.art, e);

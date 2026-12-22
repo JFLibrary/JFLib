@@ -107,7 +107,7 @@ fn licht(r: &mut Renderer, farbe: [f32; 3], deckt: f32) -> gpu::Result<MaterialI
 }
 
 /// a round parachute: gores that bulge between the cords, a hole in the middle
-fn fallschirm(r: &mut Renderer) -> gpu::Result<Netz> {
+pub(crate) fn fallschirm(r: &mut Renderer) -> gpu::Result<Netz> {
     const N: usize = 24;
     const RINGE: usize = 7;
     let mut stoff = |c: [f32; 3]| {

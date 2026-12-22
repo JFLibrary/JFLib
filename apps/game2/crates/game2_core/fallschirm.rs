@@ -28,7 +28,7 @@ use crate::flugplatz;
 use crate::gefecht::Gefecht;
 use crate::jet::Jet;
 use crate::munster::stufe;
-use crate::panzer::{einheit, hin, Befehl, Panzer};
+use crate::panzer::{einheit, hin, Befehl, Panzer, VORN};
 use crate::spiel::DT;
 use crate::umfeld::{Laut, LautArt};
 use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
@@ -38,7 +38,7 @@ const G: f64 = 9.81;
 /// the ramp opens in the air no faster than this share of the speed of the approach, no lower than this (m); it shuts by itself a little
 /// faster, much lower
 const SCHNELL: f64 = 1.4;
-const TIEF: f64 = 40.0;
+pub const TIEF: f64 = 40.0;
 const ZU_SCHNELL: f64 = 1.12;
 const ZU_TIEF: f64 = 14.0;
 /// from this height on the canopies have the time they need
@@ -69,6 +69,8 @@ pub const SCHIRME: usize = 10;
 const LUFTIG: f64 = 1.0;
 /// what is under the load gives way over this height (m)
 pub const POLSTER: f64 = 0.5;
+/// slower than this it comes down unharmed (m/s)
+const HART: f64 = 8.5;
 /// met harder than this the platform does nothing more (m/s)
 const BRICHT: f64 = 12.0;
 /// canopies and platform lie so long, sink into the ground in (s)
@@ -277,7 +279,7 @@ pub struct Vorschau {
 
 impl Vorschau {
     pub fn sicher(&self) -> bool {
-        self.tempo < 8.5
+        self.tempo < HART
     }
 }
 
@@ -361,6 +363,9 @@ impl Gefecht {
             if matches!(a.phase, Phase::Faellt | Phase::SetztAuf) && a.fallen(sim) {
                 laute.push(Laut { art: LautArt::Aufschlag, ort: a.lage.pos });
                 unten.push((a.wer, a.tempo));
+                if a.aus == self.mein && spieler.is_some() {
+                    self.ansage = Some(if a.tempo < HART { "Die Last ist gelandet." } else { "Die Last ist hart aufgeschlagen: zu tief abgeworfen." });
+                }
             }
         }
         for (wer, tempo) in unten {
@@ -399,7 +404,7 @@ impl Gefecht {
                 self.panzer[k].heck(true);
             }
         }
-        let hinten = self.verzurrt(k).into_iter().min_by(|a, b| a.hinten().total_cmp(&b.hinten()));
+        let hinten = self.ladeliste(k).into_iter().next();
         if auf {
             self.schirme.vorschau = hinten.as_ref().and_then(|v| self.vorschau(sim, k, v));
         }
@@ -439,6 +444,13 @@ impl Gefecht {
             return Some("Hier nicht: Die Last käme außerhalb des Übungsplatzes herunter.");
         }
         None
+    }
+
+    /// what is in plane `k`, in the order it leaves
+    pub fn ladeliste(&self, k: usize) -> Vec<Verzurrt> {
+        let mut v = self.verzurrt(k);
+        v.sort_by(|a, b| a.hinten().total_cmp(&b.hinten()));
+        v
     }
 
     /// this one goes
@@ -549,6 +561,24 @@ impl Verzurrt {
 }
 
 impl Abwurf {
+    /// between two ticks (k: 0 the first, 1 the second)
+    pub fn zwischen(a: &Abwurf, b: &Abwurf, k: f64) -> Abwurf {
+        let mut z = b.clone();
+        if a.phase == b.phase && (a.lage.pos - b.lage.pos).length() < 14.0 {
+            z.lage = Iso::new(a.lage.pos.lerp(b.lage.pos, k), game::nlerp(a.lage.rot, b.lage.rot, k));
+            z.v = a.v.lerp(b.v, k);
+            z.polster = a.polster + (b.polster - a.polster) * k;
+        }
+        z.zeit = (b.zeit - DT * (1.0 - k)).max(0.0);
+        z.frei = (b.frei - if b.phase == Phase::Faellt { DT * (1.0 - k) } else { 0.0 }).max(0.0);
+        z
+    }
+
+    /// it stands with its front to the plane's tail
+    pub fn rueckwaerts(&self) -> bool {
+        self.rollen.dreht.rotate(VORN).z < 0.0
+    }
+
     /// what holds it now: the ends of its canopies' lines (the body's upper face)
     pub fn oben(&self) -> Vec3 {
         self.lage.transform_point(Vec3::new(0.0, self.ladung.halb.y, 0.0))
@@ -657,7 +687,7 @@ impl Abwurf {
         self.liegen = (0..n).map(|i| {
             let w = mitte + (i as f64 - 0.5 * (n as f64 - 1.0)) * 0.42;
             let (s, c) = sincos(w);
-            let weit = l.halb.z + r * if i % 2 == 0 { 0.85 } else { 1.75 };
+            let weit = l.halb.z + r * if i % 2 == 0 { 1.05 } else { 1.95 };
             let o = unten + Vec3::new(s, 0.0, c) * weit;
             Vec3::new(o.x, darunter(sim, o + Vec3::new(0.0, 12.0, 0.0), 60.0, l.koerper).map_or(unten.y, |h| h.0), o.z)
         }).collect();
@@ -680,6 +710,12 @@ impl Gefecht {
             let (_, rel) = p.fracht.filter(|f| f.0 == k)?;
             Some(Verzurrt { wer: Wer::Fahrzeug(p.nr), ladung: p.als_ladung(), rel })
         }).collect()
+    }
+
+    /// what stands on a drop platform in a plane that flies, half its size
+    pub fn palettiert(&self) -> Vec<(Wer, Vec3)> {
+        let fliegt = |k: &usize| self.panzer[*k].laderaum().is_some() && self.panzer[*k].fliegt_hoch().is_some();
+        (0..self.panzer.len()).filter(fliegt).flat_map(|k| self.verzurrt(k)).filter(|v| v.ladung.plattform).map(|v| (v.wer, v.ladung.halb)).collect()
     }
 
     /// vehicle `i` stands tied down in plane `k` at once, its middle `z` along the hold (for what begins in the air: tests, pictures)

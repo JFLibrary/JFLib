@@ -151,7 +151,7 @@ pub fn stellen(s: &mut Spiel, wie: usize) -> bool {
 }
 
 /// the time of day of the pictures (`--zeit`)
-fn zeit() -> Tageszeit {
+pub(crate) fn zeit() -> Tageszeit {
     crate::arg("--zeit").and_then(|s| Tageszeit::aus(&s)).unwrap_or(Tageszeit::Morgen)
 }
 
@@ -176,21 +176,21 @@ pub fn bilder(dir: &str) -> Option<i32> {
     Some(r.min(1))
 }
 
-struct Foto<'a> {
-    dir: &'a str,
-    nur: Option<&'a [String]>,
-    w: u32,
-    h: u32,
-    fehler: u32,
+pub(crate) struct Foto<'a> {
+    pub(crate) dir: &'a str,
+    pub(crate) nur: Option<&'a [String]>,
+    pub(crate) w: u32,
+    pub(crate) h: u32,
+    pub(crate) fehler: u32,
 }
 
 impl Foto<'_> {
-    fn will(&self, name: &str) -> bool {
+    pub(crate) fn will(&self, name: &str) -> bool {
         self.nur.is_none_or(|l| l.iter().any(|x| name.starts_with(x.as_str())))
     }
 
     /// a picture from a place in the world, after the last `bewegt` ticks have been drawn (what trails needs them)
-    fn von(&mut self, st: &mut Studio, name: &str, auge: Vec3, ziel: Vec3, fov: f64) -> Result<(), String> {
+    pub(crate) fn von(&mut self, st: &mut Studio, name: &str, auge: Vec3, ziel: Vec3, fov: f64) -> Result<(), String> {
         if !self.will(name) {
             return Ok(());
         }
@@ -206,7 +206,7 @@ impl Foto<'_> {
     }
 
     /// the game's own view from a seat
-    fn sitz(&mut self, st: &mut Studio, name: &str, platz: usize) -> Result<(), String> {
+    pub(crate) fn sitz(&mut self, st: &mut Studio, name: &str, platz: usize) -> Result<(), String> {
         if !self.will(name) {
             return Ok(());
         }
