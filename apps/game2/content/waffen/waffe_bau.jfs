@@ -15,6 +15,9 @@
 let _in_hand = false
 fn in_die_hand() { _in_hand = true }
 
+/// was die Prüfung an den Teilen einer Waffe nicht sucht (auch in der Hand des Soldaten nicht: ../militaer/soldat.jfs)
+let AUSNAHMEN = ["free_end", "hidden", "coincident", "open"]
+
 /// die Passung, die für jede Waffe gilt (modeltool --pruefen): was eine Gruppe in sich tut, ist gewollt; ein Gelenk steckt in dem, woran
 /// es hängt, so tief, wie seine Zeile sagt (tief, sonst 1 cm): ein Verschluss im Gehäuse, ein Magazin im Schacht, ein Abzug in seinem Lager
 fn passung(gelenke) {
@@ -26,7 +29,7 @@ fn passung(gelenke) {
     model.allow(n, "${g.an} *", g.get("tief", 0.01))
     alle.push(n)
   }
-  model.exempt(alle, ["free_end", "hidden", "coincident", "open"])
+  model.exempt(alle, AUSNAHMEN)
 }
 
 /// was ein Gelenk bei einem Wert mit seinen Teilen tut, im Bezug dessen, woran es hängt
