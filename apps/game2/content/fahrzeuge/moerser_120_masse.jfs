@@ -9,7 +9,8 @@ let ANTRIEB = "gezogen"
 let ACHSEN_Z = [0.0]
 let ROLLEN_ART = ["a"]
 let ROLLE_R = 0.050
-let ROLLE_Y = 0.050
+// (um AUF_ROLLE höher als ROLLE_R: die Federn heben ihn um knapp 1 cm, so liegt die Platte trotzdem auf)
+let ROLLE_Y = 0.059
 let AUS = 0.120
 let EIN = 0.140
 let SPUR = 0.350
@@ -20,7 +21,7 @@ let LENKEN = [0.0]
 let EINSCHLAG = 0
 let ANGETRIEBEN = [0]
 let BOLZEN_Y = 0
-let AUF_ROLLE = 0
+let AUF_ROLLE = 0.009
 
 // ---- turm: die Pfanne auf der Bodenplatte, sie dreht sich samt Rohr und Zweibein ein wenig; rohr: das Rohr mit seiner Kugel im Ursprung, Schelle,
 // Puffer, Richtgerät.  Das Rohr steht nie flacher als ROHR_VON: rohr = 0 gibt es nur als Bezug
@@ -47,9 +48,10 @@ let SEHSCHLITZ = [0.550, 1.450, -1.300]
 let INSASSEN = []
 
 // ---- die Schlüssel eines Anhängers
-let OESE = [0.0, 0.300, -0.800]
+// (die Öse vorn, wie an der Mündung eines echten: so liegt der Schwerpunkt zwischen Platte und Zweibein, und er lehnt sich nicht nach hinten)
+let OESE = [0.0, 0.300, 0.800]
 let KNICK = 60
-let STUETZLAST = 0.30
+let STUETZLAST = 0.04
 // die zwei Füße des Zweibeins: sein Gelenk und der Punkt darin, der auf den Boden kommt (er setzt es bei jeder Erhöhung neu auf)
 let STUETZEN = [["zweibein", 0.360, -0.92862, -0.34316], ["zweibein", -0.360, -0.92862, -0.34316]]
 let MARSCH_TURM = 0

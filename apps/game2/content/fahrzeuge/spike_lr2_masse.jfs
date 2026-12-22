@@ -46,7 +46,8 @@ let INSASSEN = []
 // ---- die Schlüssel eines Anhängers
 let OESE = [0.0, 0.300, -0.800]
 let KNICK = 60
-let STUETZLAST = 0.10
+// (0: der Schwerpunkt liegt genau unter der Säule, sonst lehnt sie sich auf ihren Federn nach hinten)
+let STUETZLAST = 0.0
 // die drei Füße: ein Gelenk und der Punkt darin, der auf den Boden kommt
 let STUETZEN = [["bein vorn", 0.0, -0.245, 0.515], ["bein links", 0.321, -0.245, -0.428], ["bein rechts", -0.321, -0.245, -0.428]]
 let MARSCH_TURM = 0
@@ -66,7 +67,8 @@ let RAKETEN = [[0.0, 0.0, 0.010]]
 let RAKETEN_AN = "rohr"
 
 // ---- womit sie zusammenstößt: Kopf und Beine des Dreibeins; Rohr und Visiergerät
-let WANNE_MITTE = [0.0, 0.250, 0.0]
+// (der Schwerpunkt liegt 12 cm unter der Mitte dieses Kastens: tief, damit sie am Hang nicht kippelt)
+let WANNE_MITTE = [0.0, 0.170, 0.0]
 let WANNE_HALB = [0.240, 0.110, 0.280]
 let TURM_MITTE = [0.060, 0.220, 0.0]
 let TURM_HALB = [0.200, 0.140, 0.600]
