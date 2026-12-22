@@ -73,7 +73,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [wgsl](#wgsl) -- the WGSL compiler: lexer, parser, semantic checker, constant evaluation, the typed IR, the SPIR-V back end, pipeline constants and checks, the benchmark shaders as WGSL
   <br>[lib.rs](#wgsl-crate-root) · [ast.rs](#wgslastrs) · [bench.rs](#wgslbenchrs) · [check.rs](#wgslcheckrs) · [ir.rs](#wgslirrs) · [lex.rs](#wgsllexrs) · [parse.rs](#wgslparsers) · [pipeline.rs](#wgslpipeliners) · [print.rs](#wgslprintrs) · [spirv.rs](#wgslspirvrs) · [xid.rs](#wgslxidrs)
 - [plat](#plat) -- the platform layer: windows, input, files, threads, network, processes, desktop services
-  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
+  <br>[lib.rs](#plat-crate-root) · [process.rs](#platprocessrs) · [process_win.rs (Windows)](#platprocess_winrs-windows) · [process_linux.rs (Linux)](#platprocess_linuxrs-linux) · [process_apple.rs (Apple)](#platprocess_applers-apple) · [process_android.rs](#platprocess_androidrs) · [sync.rs](#platsyncrs) · [net.rs](#platnetrs) · [web_net.rs](#platweb_netrs) · [fs.rs](#platfsrs) · [service.rs](#platservicers) · [watch.rs](#platwatchrs) · [certs.rs](#platcertsrs) · [rand.rs](#platrandrs) · [pid.rs](#platpidrs) · [hosted.rs](#plathostedrs) · [cpu.rs](#platcpurs) · [capabilities.rs](#platcapabilitiesrs) · [policy.rs](#platpolicyrs) · [sandbox.rs](#platsandboxrs) · [boot.rs](#platbootrs) · [vfs.rs](#platvfsrs) · [content.rs](#platcontentrs) · [secret.rs](#platsecretrs) · [instance.rs](#platinstancers) · [spell.rs](#platspellrs) · [tray.rs](#plattrayrs) · [sysmenu.rs](#platsysmenurs) · [power.rs](#platpowerrs) · [apple_power_ios.rs](#platapple_power_iosrs) · [scan.rs](#platscanrs) · [share.rs](#platsharers) · [win_share.rs (Windows)](#platwin_sharers-windows) · [sensors.rs](#platsensorsrs) · [autostart.rs](#platautostartrs) · [pkg.rs](#platpkgrs) · [linux_flatpak.rs (Linux)](#platlinux_flatpakrs-linux) · [taskbar.rs](#plattaskbarrs) · [assoc.rs](#platassocrs) · [recent.rs](#platrecentrs) · [audio.rs](#plataudiors) · [audio_capture.rs](#plataudio_capturers) · [screen.rs](#platscreenrs) · [frameclock.rs](#platframeclockrs) · [hotkey.rs](#plathotkeyrs) · [log.rs](#platlogrs) · [a11y.rs](#plata11yrs) · [a11y_wire.rs](#plata11y_wirers) · [settings.rs](#platsettingsrs) · [locale.rs](#platlocalers) · [guarded.rs](#platguardedrs) · [dirs.rs](#platdirsrs) · [control_stream.rs](#platcontrol_streamrs) · [control_ipc_win.rs (Windows)](#platcontrol_ipc_winrs-windows) · [control_ipc_linux.rs (Linux)](#platcontrol_ipc_linuxrs-linux) · [control_ipc_apple.rs (Apple)](#platcontrol_ipc_applers-apple) · [pool.rs](#platpoolrs) · [task.rs](#plattaskrs) · [aio.rs](#plataiors) · [win.rs (Windows)](#platwinrs-windows) · [win_api.rs (Windows)](#platwin_apirs-windows) · [win_clip.rs (Windows)](#platwin_cliprs-windows) · [win_filedlg.rs (Windows)](#platwin_filedlgrs-windows) · [win_pen.rs (Windows)](#platwin_penrs-windows) · [win_touch.rs (Windows)](#platwin_touchrs-windows) · [win_popup.rs (Windows)](#platwin_popuprs-windows) · [win_gpuout.rs (Windows)](#platwin_gpuoutrs-windows) · [win_plock.rs (Windows)](#platwin_plockrs-windows) · [win_shell.rs (Windows)](#platwin_shellrs-windows) · [win_test.rs (Windows)](#platwin_testrs-windows) · [win_inst.rs (Windows)](#platwin_instrs-windows) · [win_screen.rs (Windows)](#platwin_screenrs-windows) · [win_hotkey.rs (Windows)](#platwin_hotkeyrs-windows) · [win_uia.rs (Windows)](#platwin_uiars-windows) · [win_dnd.rs (Windows)](#platwin_dndrs-windows) · [win_sys.rs (Windows)](#platwin_sysrs-windows) · [win_thread.rs (Windows)](#platwin_threadrs-windows) · [win_print.rs (Windows)](#platwin_printrs-windows) · [win_lib.rs (Windows)](#platwin_librs-windows) · [win_pad.rs (Windows)](#platwin_padrs-windows) · [win_clr.rs (Windows)](#platwin_clrrs-windows) · [linux.rs (Linux)](#platlinuxrs-linux) · [linux_disp.rs (Linux)](#platlinux_disprs-linux) · [linux_wl.rs (Linux)](#platlinux_wlrs-linux) · [linux_xkb.rs (Linux)](#platlinux_xkbrs-linux) · [linux_x11.rs (Linux)](#platlinux_x11rs-linux) · [linux_portal.rs (Linux)](#platlinux_portalrs-linux) · [linux_ibus.rs (Linux)](#platlinux_ibusrs-linux) · [linux_life.rs (Linux)](#platlinux_lifers-linux) · [linux_pad.rs (Linux)](#platlinux_padrs-linux) · [linux_sys.rs (Linux)](#platlinux_sysrs-linux) · [linux_thread.rs (Linux)](#platlinux_threadrs-linux) · [linux_print.rs (Linux)](#platlinux_printrs-linux) · [linux_elfload.rs (Linux)](#platlinux_elfloadrs-linux) · [linux_glibc.rs (Linux)](#platlinux_glibcrs-linux) · [linux_gpuout.rs (Linux)](#platlinux_gpuoutrs-linux) · [apple.rs (Apple)](#platapplers-apple) · [apple_sys.rs (Apple)](#platapple_sysrs-apple) · [apple_thread.rs (Apple)](#platapple_threadrs-apple) · [apple_disp.rs (Apple)](#platapple_disprs-apple) · [apple_ios_services.rs (Apple)](#platapple_ios_servicesrs-apple) · [apple_ios_share.rs (Apple)](#platapple_ios_sharers-apple) · [apple_ios_a11y.rs (Apple)](#platapple_ios_a11yrs-apple) · [apple_ios_pad.rs (Apple)](#platapple_ios_padrs-apple) · [apple_mac.rs (Apple)](#platapple_macrs-apple) · [apple_mac_test.rs (Apple)](#platapple_mac_testrs-apple) · [apple_mac_dnd.rs (Apple)](#platapple_mac_dndrs-apple) · [apple_mac_app.rs (Apple)](#platapple_mac_apprs-apple) · [apple_mac_pad.rs (Apple)](#platapple_mac_padrs-apple) · [apple_mac_gpu.rs (Apple)](#platapple_mac_gpurs-apple) · [apple_mac_scan.rs (Apple)](#platapple_mac_scanrs-apple) · [apple_mac_screen.rs (Apple)](#platapple_mac_screenrs-apple) · [apple_mac_share.rs (Apple)](#platapple_mac_sharers-apple) · [apple_mac_a11y.rs (Apple)](#platapple_mac_a11yrs-apple) · [web.rs](#platwebrs) · [android_files.rs](#platandroid_filesrs) · [web_files.rs](#platweb_filesrs) · [android_host.rs](#platandroid_hostrs) · [web_windows.rs](#platweb_windowsrs) · [web_screen.rs](#platweb_screenrs) · [web_system.rs](#platweb_systemrs) · [web_sensors.rs](#platweb_sensorsrs) · [android_gpu.rs](#platandroid_gpurs) · [apple_ios_gpu.rs](#platapple_ios_gpurs) · [web_gpu.rs](#platweb_gpurs) · [android_ime.rs](#platandroid_imers) · [android_edges.rs](#platandroid_edgesrs) · [web_threads.rs](#platweb_threadsrs) · [android_thread.rs](#platandroid_threadrs) · [android_print.rs](#platandroid_printrs) · [clipdrop.rs](#platclipdroprs) · [dnd.rs](#platdndrs) · [cliprich.rs](#platcliprichrs) · [consts.rs](#platconstsrs) · [evq.rs](#platevqrs) · [keycode.rs](#platkeycoders) · [plock.rs](#platplockrs) · [pad.rs](#platpadrs) · [ime.rs](#platimers) · [icc.rs](#platiccrs) · [pwin0.rs](#platpwin0rs) · [plib.rs](#platplibrs) · [print.rs](#platprintrs) · [modhost.rs](#platmodhostrs) · [modabi.rs](#platmodabirs)
 - [base](#base) -- UTF-8, command line, settings files, numbers and text
   <br>[lib.rs](#base-crate-root) · [ini.rs](#baseinirs) · [num.rs](#basenumrs) · [settings.rs](#basesettingsrs) · [rng.rs](#baserngrs) · [metrics.rs](#basemetricsrs) · [cmdtree.rs](#basecmdtreers) · [hashring.rs](#basehashringrs) · [lru.rs](#baselrurs) · [pattern.rs](#basepatternrs)
 - [formats](#formats) -- bounded JSON with exact numbers, typed JSON records, an XML subset, the text encodings of the web
@@ -32294,13 +32294,15 @@ start-up, then checked by the public file, process, shell, plugin and print func
   active() -> bool
   fs_allowed(path, FS_READ | FS_WRITE) / process_allowed(program) / url_allowed(url) /
   plugin_allowed(path) / print_allowed() / secrets_allowed(service) / autostart_allowed() /
-  audio_allowed()                        -> bool
+  audio_allowed() / audio_input_allowed()   -> bool
   input_global_allowed() / screen_capture_allowed() / location_allowed() / sensors_allowed() /
   gamepad_allowed()                      -> bool
                                          a refusal is recorded (denials) and printed once
                                          per target to stderr: "PERMDENY kind target"
   audio_granted() -> bool                sound is allowed now, without asking or recording a
                                          refusal (ui's dialog sounds stay silent without it)
+  audio_input_granted() -> bool          the microphone is allowed now, the same way
+                                         (plat::audio::capture_available)
   gamepad_granted() -> bool              game pads are allowed now, the same way (ui.gamepads
                                          starts watching once an ask line was answered yes)
   net_connect_allowed(addr) / net_listen_allowed(addr) / net_name_allowed(host) -> bool
@@ -32368,6 +32370,8 @@ Manifest: one rule per line, '#' starts a comment, a key may repeat:
   secrets               plat::secret (the system's store for passwords, tokens and keys)
   autostart             plat::autostart_set (start the app at login; reading is free)
   audio.output          plat::audio: streams, play / play_file, the system's sounds (sound)
+  audio.input           plat::audio::Capture (what the microphone hears; the system may ask
+                        the user as well: the browser, Android, macOS, iOS)
   input.global          plat::hotkey_register (global shortcuts: chords pressed while
                         another program has the keyboard)
   screen.capture        plat::screen::capture_start (pictures of the screen; picking one
@@ -32442,11 +32446,11 @@ STORE: &str = "config://permission-decisions.txt"
 - **`struct Denial`**
   one refused access
   - `kind: &'static str` -- "fs.read", "fs.write", "process", "url", "plugins", "print", "secrets", "autostart",
-    "audio.output", "net.connect", "net.listen", "net.mdns", "agent", "input.global",
+    "audio.output", "audio.input", "net.connect", "net.listen", "net.mdns", "agent", "input.global",
     "screen.capture", "location", "sensors" or "gamepad"
   - `target: String` -- the path, program, URL, address, the service of a secret, the agent's action, the
     chord of a shortcut, "query" / "announce" (net.mdns) or "" (print, autostart, audio.output,
-    screen.capture, location, sensors, gamepad)
+    audio.input, screen.capture, location, sensors, gamepad)
   - `plugin: String` -- the plugin the call was made for ("" = the app itself)
 
 - **`enum Answer`**
@@ -32547,6 +32551,12 @@ STORE: &str = "config://permission-decisions.txt"
 - **`fn audio_granted() -> bool`**
   whether sound is allowed now without a question or a recorded refusal: no manifest, a plain
   `audio.output` line or an ask line already answered with yes (ui's dialog sounds)
+
+- **`fn audio_input_allowed() -> bool`**
+  whether plat::audio may listen to a microphone (`audio.input`): Capture::open
+
+- **`fn audio_input_granted() -> bool`**
+  whether the microphone is allowed now, without a question or a recorded refusal (as [`audio_granted`])
 
 - **`fn input_global_allowed() -> bool`**
   whether plat::hotkey_register may register global shortcuts (`input.global`)
@@ -34583,7 +34593,7 @@ Source: [`lib/plat/audio.rs`](../../../lib/plat/audio.rs)
 
 ```text
 audio -- sound output: streams the app fills, short sounds from memory or files, the
-system's own sounds
+system's own sounds; sound input: what the microphone hears
 
   Stream::open(&Config) -> Result<Stream, AudioError>   the app pushes samples into the
                           stream's ring (write / write_i16; never blocks, takes what fits),
@@ -34602,6 +34612,7 @@ system's own sounds
   sound(SOUND_*) -> bool  the system's own sound for an event (dialog_sounds(): whether the
                           platform plays one when a message dialog opens)
   available() -> bool     an output device / sound service exists here
+  Capture::open(&CaptureConfig)   the microphone, read from a ring as it records (audio_capture.rs)
 
 Samples are f32 in -1 ..= 1, interleaved frames (WAVE channel order: 1 mono, 2 left / right,
 6 = 5.1); the device side always runs in f32 at the stream's rate (the system converts the
@@ -34637,7 +34648,7 @@ SystemQuestion, .Default, Notification.Default), Linux the freedesktop sound the
 as .oga / .ogg / .wav, the theme of org.gnome.desktop.sound, only while its event-sounds
 are on), Android the notification sound and ToneGenerator beeps, the browser short generated
 tones (as Linux without a theme).  jfgui_AUDIO_DRYRUN=1 / set_dry_run: sound() only prints
-"sound: NAME".
+"sound: NAME", a Capture opens no microphone.
 
 Permissions: an app with a manifest needs `audio.output` (policy.rs, docs/PERMISSIONS.md) for
 every sound: open / open_fill / play / play_file give AudioError::Denied, sound() false
@@ -34662,12 +34673,13 @@ SOUND_NOTIFY: u32 = 5
 
 - **`enum AudioError`**
   why audio is not possible
-  - `Unavailable` -- no output device or sound service here
+  - `Unavailable` -- no output device, microphone or sound service here
   - `Invalid` -- a rate or channel count out of range
   - `Format` -- not a sound file read here (WAV PCM / float, Ogg Vorbis) or a damaged one
   - `Io` -- the file could not be read
   - `Failed(i32)` -- the system refused (its code: an HRESULT, a PulseAudio error, an AAudio result)
-  - `Denied` -- the app's permissions lack `audio.output`
+  - `Denied` -- the app's permissions lack `audio.output` (a microphone: `audio.input`, or the system's settings
+    refuse it)
 
 - **`enum State`**
   what a stream does
@@ -34792,7 +34804,8 @@ SOUND_NOTIFY: u32 = 5
   play a WAV or Ogg Vorbis file once (see play; without `audio.output` the file is not read)
 
 - **`fn set_dry_run(on: bool)`**
-  true: sound() only prints "sound: NAME" (headless runs; also jfgui_AUDIO_DRYRUN=1)
+  true: sound() only prints "sound: NAME" and a Capture hears silence, no microphone is opened
+  (headless runs; also jfgui_AUDIO_DRYRUN=1)
 
 - **`fn sound_name(kind: u32) -> &'static str`**
   the name of a SOUND_\* kind ("default", "information", "warning", "error", "question",
@@ -34809,6 +34822,119 @@ SOUND_NOTIFY: u32 = 5
 - **`fn available() -> bool`**
   an output device / sound service exists here (a quick probe; false without `audio.output`,
   nothing recorded)
+
+### `plat/audio_capture.rs`
+
+Source: [`lib/plat/audio_capture.rs`](../../../lib/plat/audio_capture.rs)
+
+```text
+audio_capture -- (audio.rs) sound input: a stream the app reads what the microphone hears from
+
+  Capture::open(&CaptureConfig) -> Result<Capture, AudioError>   the system's default microphone,
+                          recording at once (some systems ask the user first: CaptureState::Asking)
+  c.read(&mut [f32]) -> frames     what has been recorded since the last read (never blocks)
+  c.readable(), c.clear() (drops it), c.start() / c.pause() (the device stands still meanwhile)
+  c.state() -> CaptureState, c.level() (a meter), c.latency_ms(), c.captured(), c.overruns(),
+  c.device(), c.device_changes()
+  capture_available() -> bool      a microphone may be here and the app may use it
+
+The model is Stream's with the ends swapped: the platform's audio thread writes into a ring, the
+app reads from it when it likes, interleaved f32 at the rate and the channels it asked for.  The
+ring holds half a second at least; what comes while it is full is lost and counted (overruns), so an app
+that was busy calls clear() rather than hear the past.
+
+The microphone is open only while a Capture records: pause() and drop close or stop the device,
+and the system's own sign for a microphone in use goes out with it.
+
+CaptureConfig::voice asks the system to treat the sound as speech for a call, where it can: it
+takes the echo of the loudspeakers out, quietens noise and evens the level.  What that means is
+the system's affair (see "Platforms"); without it the sound comes as the device gives it.
+
+Platforms: Windows WASAPI shared mode (win_capture.rs), `voice` the communications category and
+the default communications device; Linux a record stream of the PulseAudio server
+(linux_capture.rs), `voice` asks for its echo canceller; the browser getUserMedia
+(web_capture.rs, web/audio.js), `voice` its echo canceller, noise suppression and gain control;
+Android AAudio with the runtime permission RECORD_AUDIO (android_capture.rs), `voice` the preset
+VoiceCommunication; macOS and iOS Core Audio (apple_capture.rs), `voice` Apple's voice-processing
+unit.  No microphone or service: AudioError::Unavailable.
+
+Permissions: an app with a manifest needs `audio.input` (policy.rs, docs/PERMISSIONS.md); open
+gives AudioError::Denied without it ("PERMDENY audio.input").  The system asks the user itself
+where it does that (the browser, Android, macOS, iOS).  Where its no shows:
+  browser       open gives Ok, the no is CaptureState::Denied a moment later, also one remembered from before
+                (and a page without https, which has no microphone)
+  Android       while an activity is there open asks and gives Ok (Asking); the no is CaptureState::Denied, also
+                one Android remembers.  Without an activity (the app is in the background) AudioError::Denied
+  macOS, iOS    not decided yet: Ok (Asking), then CaptureState::Denied; refused before: AudioError::Denied
+  Windows, Linux  AudioError::Denied; Windows, switched off while it records: CaptureState::Denied
+
+Tests never open a microphone: with jfgui_AUDIO_DRYRUN=1 (or set_dry_run) a Capture hears
+silence, and jfgui_AUDIO_INPUT names what it hears instead of the device, dry run or not:
+silence, tone or tone:HZ, a WAV file (a path or app://..., repeated), none (Unavailable), asking,
+denied.
+```
+
+- **`enum CaptureState`**
+  what a capture does
+  - `Starting` -- the device is being opened
+  - `Asking` -- the system asks the user for the microphone; nothing is recorded yet
+  - `Running`
+  - `Paused`
+  - `Denied` -- the user or the system's settings refused the microphone (open a new Capture to try again).  Some systems say
+    so already in open, with AudioError::Denied: an app looks at both (audio_capture.rs, "Permissions")
+  - `Lost` -- no microphone right now (it was unplugged); the capture goes on when one appears
+
+- **`struct CaptureConfig<'a>`**
+  what a capture records
+  - `rate: u32` -- frames per second (8000 ..= 192000); the system or this module converts
+  - `channels: u16` -- interleaved channels (1 ..= 8)
+  - `latency_ms: u32` -- the device's buffer aimed for (10 ..= 200 ms); the app reads that much later at least
+  - `voice: bool` -- speech for a call: the system's echo cancellation and what belongs to it, where it has that
+  - `name: &'a str` -- the stream's name in the system's mixer ("" = the app's name)
+
+**`impl CaptureConfig<'static>`**
+
+- **`const fn new(rate: u32, channels: u16) -> CaptureConfig<'static>`**
+  rate and channels, 20 ms, the sound as the device gives it, the app's name
+
+- **`struct Capture`**
+  a microphone being recorded
+
+**`impl Capture`**
+
+- **`fn open(cfg: &CaptureConfig) -> Result<Capture, AudioError>`**
+  record from the system's default microphone.  Ok does not mean that the user allowed it: where the system asks,
+  the answer comes later, in state() (CaptureState::Asking, Denied)
+- **`fn rate(&self) -> u32`**
+  frames per second
+- **`fn channels(&self) -> u16`**
+- **`fn read(&mut self, out: &mut [f32]) -> usize`**
+  the recorded frames, the oldest first -> whole frames written to out (0: nothing yet)
+- **`fn readable(&self) -> usize`**
+  frames read() has now
+- **`fn clear(&mut self)`**
+  drop what has been recorded and not read
+- **`fn start(&self)`**
+  record again after pause() (from the time of the call on)
+- **`fn pause(&self)`**
+  stop recording: the device stands still; what was recorded can still be read
+- **`fn state(&self) -> CaptureState`**
+- **`fn level(&self) -> f32`**
+  how loud it is: the highest sample of the last moments (0 ..= 1, falling slowly), for a meter
+- **`fn latency_ms(&self) -> f32`**
+  how old the oldest frame read() gives is, about (the ring and the device's own latency; ms)
+- **`fn captured(&self) -> u64`**
+  frames recorded so far
+- **`fn overruns(&self) -> u64`**
+  frames lost because the app did not read for half a second
+- **`fn device(&self) -> String`**
+  the microphone's name ("" not known)
+- **`fn device_changes(&self) -> u32`**
+  how often the capture followed a new default microphone
+
+- **`fn capture_available() -> bool`**
+  a microphone may be here and the app may use it (a quick probe: nothing is opened, the user is not
+  asked, nothing is recorded as refused); false without `audio.input`
 
 ### `plat/screen.rs`
 

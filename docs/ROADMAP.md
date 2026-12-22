@@ -140,7 +140,10 @@ Host bietet (13 `CAP_*`-Bits). Seit Paket 1 und 2 (2026-10-16) gibt es das Manif
   `location` und `sensors` im Manifest (auch mit `ask`, `PERMDENY`), `plat::sensors`
   ([GUIDE §36](GUIDE.md)), Androids `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` aus einer
   Nutzeraktion gefragt, abgelehnt und zurückgenommen behandelt, `tools/android.py` verweigert ein
-  Manifest ohne sie. Es fehlen: Kamera und Mikrofon; Windows und Linux melden „nicht verfügbar“.
+  Manifest ohne sie. Das Mikrofon ist für alle Systeme gebaut (2026-12-17): das Recht `audio.input` (auch mit
+  `ask`), `plat::audio::Capture` ([GUIDE §33](GUIDE.md#the-microphone)), Androids `RECORD_AUDIO`, die Fragen von
+  Browser, macOS und iOS, MSIX- und Flatpak-Rechte; an einem echten Mikrofon gehört ist es noch nicht. Es fehlt:
+  die Kamera; beim Standort melden Windows und Linux „nicht verfügbar“.
   Eine native Version nähme unter Windows `Windows.Devices.Sensors` und
   `Windows.Devices.Geolocation` (über `win_winrt.rs`; MSIX: `DeviceCapability location`), unter
   Linux iio-sensor-proxy (`net.hadess.SensorProxy` auf dem Systembus) und GeoClue
@@ -523,7 +526,7 @@ Vorhanden: [`plat/vfs.rs`](../lib/plat/vfs.rs) ([VFS.md](VFS.md)) seit 2026-10-1
   `permprompt/tests/sound.uis` (Rückfrage, stiller Dialog), `audiotest` (mit Recht),
   `plattest --test policy` / `permask`. Es fehlen: Ausgabe ohne Soundserver unter
   Linux (ALSA direkt), Wahl des Ausgabegeräts, der Stream-Name im Windows-Lautstärkemixer,
-  Floor 0 von Vorbis; später Video, Kamera, Mikrofon.
+  Floor 0 von Vorbis, Wahl des Mikrofons; später Video, Kamera. Das Mikrofon (`Capture`) kam 2026-12-17 dazu.
 - **P3** · *fehlt* · WebView einbetten (WebView2, WebKitGTK); ohne libc schwierig, bewusst
   zu entscheiden.
 
