@@ -1,0 +1,139 @@
+// (Munster) Die Form des M88A2 Hercules: die Umrisse von Wanne und Aufbau und was Wanne, Gelenke und Wracks teilen.  Das kleine Werkzeug (Tafeln,
+// Winkelspiegel, Gitter, Schäkel) ist das des Puma (puma_form.jfs), unverändert.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let P = import("puma_form.jfs")
+let M = import("m88a2_hercules_masse.jfs")
+let kiste = ht.kiste
+let zy = wz.zy
+
+let zwischen = P.zwischen
+let normale = P.normale
+let enger = P.enger
+let tafel = P.tafel
+let auf_flaeche = P.auf_flaeche
+let punkt = P.punkt
+let winkelspiegel = P.winkelspiegel
+let schaekel = P.schaekel
+let gitter = P.gitter
+/// ein Bolzen mit Scheibe auf y = 0
+fn bolzen(r = 0.022, n = 6) { return geom.lathe([[r, -0.004], [r, 0.005], [r * 0.56, 0.017], [0, 0.017], [0, -0.004]], n, 30) }
+
+let TARN = "abrams_tarn"
+let PLATTE = "m88a2_platte_lack"
+let RAD = "m88a2_rad_lack"
+let GRUEN = "m88a2_gruen_lack"
+let SCHILD = "m88a2_schild_lack"
+let BLANK = "m88a2_blank"
+let GELB = "m88a2_gelb_lack"
+let KOLBEN = "m88a2_kolben"
+let SEIL = "m88a2_seil"
+let RAUH = "m88a2_rutschfest"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let KETTE = "panzer_kette"
+let GUMMI = "panzer_gummi"
+let OPTIK = "panzer_optik"
+let HOLZ = "panzer_holz"
+
+// ---- die Wanne: halbe Breite zwischen den Ketten, der Kotflügel über ihnen (seine Unterseite, seine Oberseite), die Heckwand
+let WU = 0.970
+let WK = 1.710
+let KU = 1.235
+let KO = 1.270
+let HZ = -3.700
+let UNTEN = [[-3.700, 0.780], [-3.380, 0.480], [2.560, 0.460], [3.140, 0.620], [3.450, 0.930], [3.450, 1.180], [3.300, 1.290], [-3.700, 1.290]]
+
+// ---- der Aufbau: der Umriss am Kotflügel [x, z], vorn links beginnend, im Uhrzeigersinn; die Kanten: 0 Ecke links, 1 Seite links, 2 Rückwand,
+// 3 Seite rechts, 4 Ecke rechts, 5 Front; auf jeder Höhe rücken sie nach innen, jede für sich: so bleiben alle Flächen eben
+let YD = M.DACH
+let GURT = [[0.720, 3.260], [1.320, 2.500], [1.320, -1.100], [-1.320, -1.100], [-1.320, 2.500], [-0.720, 3.260]]
+let STUFEN = [[1.262, 0.000, 0.000, 0.000, 0.000], [2.060, 0.360, 0.020, 0.020, 0.460], [2.340, 0.500, 0.030, 0.030, 0.660], [M.DACH, 0.700, 0.400, 0.080, 0.920]]      // [y, Ecken, Seiten, Rückwand, Front]
+// das Motordeck dahinter: der Umriss unten, seine Höhe
+let DECK = [[1.320, -1.050], [1.320, -3.700], [-1.320, -3.700], [-1.320, -1.050]]
+let YM = 1.680
+
+/// ein Umriss [[x, z], ...] (im Uhrzeigersinn von oben), jede Kante i um s[i] nach innen gerückt
+fn rueck(p, s) {
+  let n = len(p)
+  let g = []
+  for i in 0..n {
+    let a = p[i]
+    let b = p[(i + 1) % n]
+    let l = math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]))
+    let d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    g.push([a[0] + d[1] * s[i], a[1] - d[0] * s[i], d[0], d[1]])
+  }
+  let r = []
+  for i in 0..n {
+    let q = g[(i + n - 1) % n]
+    let w = g[i]
+    let k = q[2] * w[3] - q[3] * w[2]
+    let t = ((w[0] - q[0]) * w[3] - (w[1] - q[1]) * w[2]) / k
+    r.push([q[0] + q[2] * t, q[1] + q[3] * t])
+  }
+  return r
+}
+/// so weit stehen Ecken, Seiten, Rückwand, Front auf der Höhe y zurück
+fn _rand(y) {
+  let k = y < STUFEN[1][0] ? 0 : y < STUFEN[2][0] ? 1 : 2
+  let a = STUFEN[k]
+  let b = STUFEN[k + 1]
+  let u = (y - a[0]) / (b[0] - a[0])
+  return [a[j] + (b[j] - a[j]) * u for j in 1..5]
+}
+/// der Umriss des Aufbaus auf der Höhe y, rundum um e kleiner
+fn umriss(y, e = 0.0) { let q = _rand(y); return rueck(GURT, [q[0] + e, q[1] + e, q[2] + e, q[1] + e, q[0] + e, q[3] + e]) }
+fn hoch(r, y) { return [[p[0], y, p[1]] for p in r] }
+/// der Aufbau; loecher: was aus ihm geschnitten wird (Wracks)
+fn aufbau(loecher = []) {
+  let m = zwischen([hoch(umriss(s[0]), s[0]) for s in STUFEN])
+  for l in loecher { m = geom.difference(m, l) }
+  return m
+}
+fn deck(loecher = []) {
+  let m = zwischen([hoch(DECK, 1.262), hoch(rueck(DECK, [0.020, 0.030, 0.020, 0.0]), 1.560), hoch(rueck(DECK, [0.120, 0.130, 0.120, 0.0]), YM)])
+  for l in loecher { m = geom.difference(m, l) }
+  return m
+}
+/// ein Feld in der Fläche an der Kante i des Aufbaus zwischen den Höhen y0 und y1 (in einer Stufe), u0 bis u1 entlang der Kante; von außen gesehen
+/// gegen den Uhrzeigersinn
+fn feld(i, y0, y1, u0 = 0.0, u1 = 1.0) {
+  let a = umriss(y0)
+  let b = umriss(y1)
+  let j = (i + 1) % 6
+  let v = [[a[i][0], y0, a[i][1]], [a[j][0], y0, a[j][1]], [b[j][0], y1, b[j][1]], [b[i][0], y1, b[i][1]]]
+  return [punkt(v, u0, 0.0), punkt(v, u1, 0.0), punkt(v, u1, 1.0), punkt(v, u0, 1.0)]
+}
+/// m (es steht in der xy-Ebene, die Rückseite auf z = 0, oben +y) auf die Fläche i des Aufbaus, sein Ursprung auf die Höhe y, u entlang der Kante
+fn an_wand(m, i, y, u, ab = 0.0) {
+  let k = y < STUFEN[1][0] ? 0 : y < STUFEN[2][0] ? 1 : 2
+  let y0 = STUFEN[k][0]
+  let y1 = STUFEN[k + 1][0] - 0.001
+  let p = feld(i, y0, y1)
+  let N = normale(p)
+  let nick = math.asin(math.clamp(N.y, -1, 1)) * 180 / math.pi
+  let gier = math.atan2(N.x, N.z) * 180 / math.pi
+  let o = punkt(p, u, (y - y0) / (y1 - y0))
+  return m.rotate_x(-nick).rotate_y(gier).move(o[0] + N.x * ab, o[1] + N.y * ab, o[2] + N.z * ab)
+}
+/// u auf der Kante i (Höhe y), wo z (Seiten) oder x (Front, Rückwand) den Wert w hat
+fn bei(i, y, w) {
+  let a = umriss(y)
+  let j = (i + 1) % 6
+  let k = i == 2 || i == 5 ? 0 : 1
+  return (w - a[i][k]) / (a[j][k] - a[i][k])
+}
+
+// ---- die Luken von Fahrer (links) und Mechaniker (rechts): Mitte, Halbmesser des Lochs; das Loch unter der Kuppel
+let LUKE = [0.520, 1.310]
+let LUKE_R = 0.250
+let KUPPEL_R = 0.285
+
+// ---- der Ausleger: im Bezug seines Gelenks bei 0 (er liegt nach hinten): x der Lager, die Achse der Rollen im Kopf, halbe Höhe und Breite der Beine
+let AX = 1.360
+let KOPF = M.GELENKE[2].ort
+let KX = 0.215
+let BH = 0.076
+let BB = 0.068

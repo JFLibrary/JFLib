@@ -1,0 +1,18 @@
+// (Munster) Die Materialien nur des Bergepanzers M88A2 Hercules; sein Anstrich ist der Sandton des Abrams (abrams_material.jfs), das Übrige:
+// panzer_material.jfs.
+let _defs = [
+  ["m88a2_platte_lack", {texture: "armor_paint", color: "#b29c76", tile: 2.6, wear: 0.70, seed: 881}],         // die aufgesetzten Platten: eine andere Dose Farbe
+  ["m88a2_rad_lack", {texture: "armor_paint", color: "#ae9871", tile: 1.0, wear: 0.80, seed: 882}],            // Laufrollen
+  ["m88a2_gruen_lack", {texture: "armor_paint", color: "#565a3e", tile: 2.0, wear: 0.60, seed: 883}],          // Olivgrün: was aus dem Depot kam, wie es war
+  ["m88a2_schild_lack", {texture: "armor_paint", color: "#ab9670", tile: 1.1, wear: 0.95, seed: 884}],         // die Schar: bis auf den Stahl zerkratzt
+  ["m88a2_blank", {texture: "cast_iron", color: "#8a8780", tile: 0.5, wear: 0.35, seed: 885}],                 // Schneide, Seilrollen: blank geschliffen
+  ["m88a2_gelb_lack", {texture: "armor_paint", color: "#a07f2c", tile: 0.7, wear: 0.65, seed: 886}],           // Hakenflasche, Umlenkrollen, Warnkanten
+  ["m88a2_kolben", {texture: "zinc", color: "#9da09d", tile: 0.4, wear: 0.15, seed: 887}],                     // Kolbenstangen
+  ["m88a2_seil", {texture: "cast_iron", color: "#77736a", tile: 0.12, wear: 0.4, seed: 888}],                  // Drahtseile
+  ["m88a2_rutschfest", {texture: "plaster", color: "#8f7d5f", tile: 0.4, wear: 0.7, seed: 889}],               // rauhe Trittflächen
+  ["m88a2_flasche_lack", {texture: "armor_paint", color: "#5d3a30", tile: 0.8, wear: 0.6, seed: 890}],         // die Gasflasche des Schneidbrenners
+  ["m88a2_nummer", {texture: "paint", color: "#2a2926", tile: 0.5, wear: 0.5, seed: 892}],                      // die Nummer
+  ["m88a2_schild_brand", {texture: "burnt", color: "#86705a", color2: "#5d4e40", tile: 1.6, wear: 0.95, seed: 891}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
