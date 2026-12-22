@@ -795,7 +795,7 @@ pub const FENSTER: &[&str] = &[
     "Räumbahn",
     "Zwischen den Minenräumpanzern, vor sich zwei Felder mit Übungsminen",
     "Räumschnur",
-    "Die Räumschnur fällt über das Feld …",
+    "Die Räumschnur fliegt über das Feld …",
     "Räumschnur zündet in {} s",
     "Räumschnur zündet",
     "W: Pflug senken  ·  S: Pflug heben  ·  B: wieder fahren",

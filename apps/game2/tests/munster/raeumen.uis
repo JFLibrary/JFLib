@@ -92,7 +92,7 @@ shot build/raeumen_flug.png
 wait 16
 shot build/raeumen_flug.png
 wait 16
-expect text:"Die Räumschnur fällt über das Feld …" exists
+expect text:"Die Räumschnur fliegt über das Feld …" exists
 wait 6000
 expect text:"Räumschnur zündet in" exists
 shot build/raeumen_liegen.png

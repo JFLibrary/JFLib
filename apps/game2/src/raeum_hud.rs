@@ -34,7 +34,7 @@ pub fn hinweis(s: &Spiel) -> Option<String> {
     let p = meiner(s)?;
     if let Some(l) = seine(s, p) {
         return Some(match l.phase {
-            Phase::Flug => t("Die Räumschnur fällt über das Feld …"),
+            Phase::Flug => t("Die Räumschnur fliegt über das Feld …"),
             Phase::Liegt(rest) => fuell(&t("Räumschnur zündet in {} s"), &[format!("{}", rest as i64 + 1)]),
             Phase::Zuendung(_) => t("Räumschnur zündet"),
         });
