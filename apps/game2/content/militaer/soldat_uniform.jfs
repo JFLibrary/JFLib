@@ -55,12 +55,65 @@ let _nation = {
     ["lack", {texture: "armor_paint", color: "#47513a", tile: 0.3, wear: 0.3, relief: 0.3, seed: 729}],
     ["overall", {texture: "linen", color: "#3a3d3a", tile: 0.14, wear: 0.25, count: 48, seed: 730}],
   ],
+  // kleine Flecken in Oliv und Braun auf Sandgrün; Taschen, Gurte und Stiefel in Sandbraun
+  us: [
+    ["tarn", {texture: "boulder", color: "#978f68", color2: "#61583a", tile: 0.36, wear: 0.9, relief: 0.05, roughness: 0.92, seed: 751}],
+    ["weste", {texture: "boulder", color: "#8c855f", color2: "#564e32", tile: 0.32, wear: 0.9, relief: 0.05, roughness: 0.92, seed: 752}],
+    ["tasche", {texture: "linen", color: "#8f7c56", tile: 0.10, wear: 0.2, count: 40, seed: 753}],
+    ["gurt", {texture: "linen", color: "#7a6846", tile: 0.06, wear: 0.2, count: 24, seed: 754}],
+    ["polster", {texture: "rubber", color: "#5f543c", tile: 0.2, wear: 0.15, seed: 756}],
+    ["stiefel", {texture: "leather", color: "#93764c", tile: 0.2, wear: 0.25, seed: 757}],
+    ["handschuh", {texture: "leather", color: "#7d6a47", tile: 0.12, wear: 0.1, seed: 758}],
+    ["lack", {texture: "armor_paint", color: "#7f7050", tile: 0.3, wear: 0.3, relief: 0.3, seed: 759}],
+    ["overall", {texture: "linen", color: "#8b8159", tile: 0.14, wear: 0.25, count: 48, seed: 760}],
+    ["naht", {color: "#4d4430", roughness: 0.95}],
+  ],
+  // eckige Punkte wie auf einem Bildschirm in Oliv und Braun: "wool" so weit gekachelt, dass ein Bildpunkt 8 mm groß ist und von seinem Gewebe nur
+  // Stufen und Haken bleiben (gezeichnet für 512 Texel); Weste und Taschen in dunklem Oliv
+  ua: [
+    ["tarn", {texture: "wool", color: "#7d7c54", color2: "#3a3120", tile: 4.1, wear: 1.0, count: 317, relief: 0.0, roughness: 0.92, seed: 50}],
+    ["weste", {texture: "linen", color: "#4d5439", tile: 0.12, wear: 0.15, count: 40, seed: 762}],
+    ["tasche", {texture: "linen", color: "#454b32", tile: 0.10, wear: 0.2, count: 40, seed: 763}],
+    ["gurt", {texture: "linen", color: "#363b28", tile: 0.06, wear: 0.2, count: 24, seed: 764}],
+    ["polster", {texture: "rubber", color: "#2b2d27", tile: 0.2, wear: 0.15, seed: 766}],
+    ["stiefel", {texture: "leather", color: "#6a5136", tile: 0.2, wear: 0.25, seed: 767}],
+    ["handschuh", {texture: "leather", color: "#3a3b30", tile: 0.12, wear: 0.1, seed: 768}],
+    ["lack", {texture: "armor_paint", color: "#4a5037", tile: 0.3, wear: 0.3, relief: 0.3, seed: 769}],
+    ["overall", {texture: "linen", color: "#5f6345", tile: 0.14, wear: 0.25, count: 48, seed: 770}],
+  ],
+  // Pinselstriche quer in Grün, Braun und Sand (das Muster der Findlinge, fünfmal so breit gezogen wie hoch); Weste und Magazintaschen im selben
+  // Muster, die Gurte in Olivbraun
+  gb: [
+    ["tarn", {texture: "boulder", color: "#88885a", color2: "#52412c", tile: [1.4, 0.28], wear: 1.0, relief: 0.0, roughness: 0.92, seed: 43}],
+    ["weste", {texture: "boulder", color: "#7c7d52", color2: "#4a3a27", tile: [1.2, 0.24], wear: 1.0, relief: 0.0, roughness: 0.92, seed: 49}],
+    ["tasche", {texture: "linen", color: "#6c6846", tile: 0.10, wear: 0.2, count: 40, seed: 773}],
+    ["gurt", {texture: "linen", color: "#565139", tile: 0.06, wear: 0.2, count: 24, seed: 774}],
+    ["polster", {texture: "rubber", color: "#3c3b2e", tile: 0.2, wear: 0.15, seed: 776}],
+    ["stiefel", {texture: "leather", color: "#4d3422", tile: 0.2, wear: 0.25, seed: 777}],
+    ["handschuh", {texture: "leather", color: "#6a6146", tile: 0.12, wear: 0.1, seed: 778}],
+    ["lack", {texture: "armor_paint", color: "#525a3b", tile: 0.3, wear: 0.3, relief: 0.3, seed: 779}],
+    ["overall", {texture: "linen", color: "#48523c", tile: 0.14, wear: 0.25, count: 48, seed: 780}],
+  ],
+  // große Flecken in Braun, Oliv und Dunkelgrün auf Sand; Weste und Taschen in Erdbraun
+  fr: [
+    ["tarn", {texture: "boulder", color: "#92825a", color2: "#454128", tile: 0.64, wear: 1.0, relief: 0.05, roughness: 0.92, seed: 41}],
+    ["weste", {texture: "linen", color: "#6d5a3c", tile: 0.12, wear: 0.15, count: 40, seed: 782}],
+    ["tasche", {texture: "linen", color: "#614f35", tile: 0.10, wear: 0.2, count: 40, seed: 783}],
+    ["gurt", {texture: "linen", color: "#4b3e2b", tile: 0.06, wear: 0.2, count: 24, seed: 784}],
+    ["polster", {texture: "rubber", color: "#302d26", tile: 0.2, wear: 0.15, seed: 786}],
+    ["stiefel", {texture: "leather", color: "#3b2a1d", tile: 0.2, wear: 0.25, seed: 787}],
+    ["handschuh", {texture: "leather", color: "#2e2b26", tile: 0.12, wear: 0.1, seed: 788}],
+    ["lack", {texture: "armor_paint", color: "#5c573d", tile: 0.3, wear: 0.3, relief: 0.3, seed: 789}],
+    ["overall", {texture: "linen", color: "#5b5a40", tile: 0.14, wear: 0.25, count: 48, seed: 790}],
+  ],
 }
-/// nur die Stoffe, die ein Teil trägt (jeder kostet im Spiel seine Bilder)
+/// nur die Stoffe, die ein Teil trägt (jeder kostet im Spiel seine Bilder); was die Nation selbst nennt, geht dem für alle vor
 fn stoffe(nation, g) {
   let da = {}
   for t in g.teile { da[t.mat] = true }
-  for d in _alle + _nation[nation] { if da.get(d[0], false) { model.material(d[0], d[1]) } }
+  let eigen = {}
+  for d in _nation[nation] { eigen[d[0]] = true }
+  for d in [d for d in _alle if !eigen.get(d[0], false)] + _nation[nation] { if da.get(d[0], false) { model.material(d[0], d[1]) } }
 }
 
 // ================================================================== Bluse, Hose, Kombination
