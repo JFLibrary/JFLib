@@ -1,0 +1,50 @@
+// (Munster) Der Stormer HVM als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// gelenk_NAME, auf).  Seine Farben sind die der britischen Fahrzeuge (challenger_material.jfs).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let cm = import("challenger_material.jfs")
+let sm = import("stormer_hvm_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("stormer_hvm_masse.jfs")
+let f = import("stormer_hvm_fahrwerk.jfs")
+let wa = import("stormer_hvm_wanne.jfs")
+let we = import("stormer_hvm_werfer.jfs")
+let ge = import("stormer_hvm_gelenke.jfs")
+let wr = import("stormer_hvm_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+cm.all()
+sm.all()
+
+// der Deckel des Kommandanten liegt auf seinem Ring im Wannendach
+model.allow("luke *", "wanne *", 0.03)
+
+let T = {wanne: wa.wanne, antenne: wa.antenne, turm: we.turm, rohr: we.rohr, rakete: we.rakete, luke: ge.luke, gelenk: ge.gelenk,
+  laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "Stormer HVM", {antrieb: "kette", luke_an: "wanne"})
+bau.kameras(M, 5.6)
+let kam = fn(n, a, z, fov) { model.camera(n, a, z, fov, 1600, 1000) }
+kam("auge", [3.9, 1.7, 5.2], [0.0, 1.45, 0.2], 58)
+kam("rechts", [-4.9, 2.7, 5.6], [-0.2, 1.2, -0.1], 44)
+kam("rechts_hinten", [-5.4, 3.0, -4.8], [-0.3, 1.2, -0.8], 44)
+kam("tuer", [1.5, 1.9, -6.2], [-0.1, 1.20, -2.4], 34)
+kam("raum", [0.10, 1.55, -3.6], [0.0, 1.05, -1.0], 60)
+kam("werfer_vorn", [1.7, 3.3, 1.9], [0.0, 2.65, -0.9], 40)
+kam("werfer_heck", [-1.9, 3.7, -3.3], [0.0, 2.55, -1.1], 42)
+kam("dach", [2.4, 5.2, 0.4], [0.0, 2.0, -0.6], 46)
+if int(params.get("daneben", 0)) == 1 { kam("daneben", [6.8, 2.9, -3.6], [4.1, 0.75, -0.5], 46) }
+// die Augen des Spiels, zum Prüfen: die Zieloptik (mit turm und rohr), der Fahrer, der Kommandant in seiner Luke
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let punkt = fn(p) {
+  let q = [p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]
+  return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z]
+}
+kam("auge_optik", punkt(M.OPTIK), punkt([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 30)
+kam("auge_optik_weit", punkt(M.OPTIK), punkt([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 60)
+kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.0, M.SEHSCHLITZ[2] + 12.0], 60)
+kam("auge_luke", [M.KUPPEL[0], M.DACH + M.KUPPEL_Y + 0.45, M.TURM_Z + M.KUPPEL[1]], [M.KUPPEL[0], M.DACH - 0.6, 12.0], 65)
+model.budget(700000)
