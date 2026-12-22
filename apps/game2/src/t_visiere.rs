@@ -953,7 +953,7 @@ fn pruefen(c: &mut Ctx, b: &Bauart, f: &Befund) {
     }
     // ---- every muzzle is a barrel's end
     for (was, d) in &f.rohre {
-        c.check(*d < 0.35, || format!("{n}: die Mündung ({was}) ist {d:.2} m vom Rohr entfernt"));
+        c.check(*d < 0.15, || format!("{n}: die Mündung ({was}) ist {d:.2} m vom Rohr entfernt"));
     }
     // ---- the driver's head
     let stahl = b.fahrersicht().im_stahl();
