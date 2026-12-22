@@ -7,7 +7,7 @@ let T = import("soldat_werkzeug.jfs")
 
 /// aus dem aufrechten Bezug des Helms an seinen Platz: 12 Grad nach hinten geneigt wie dort, in die Maße des Mannes
 fn _an(m) { return M.ans(S.MASSE, m.move(0, -1.74, 0).rotate_x(-12).move(0, 1.74, 0.004)) }
-fn _alle(s) {
+fn geneigt(s) {
   let o = T.satz()
   for k in s.keys() { for m in s[k] { T.rein(o, k, _an(m)) } }
   return o
@@ -29,7 +29,7 @@ fn _schale(aussen, form, stufe = 1) {
 }
 /// der Kinnriemen: vorn von der Schläfe, hinten vom Rand, unter dem Ohr zusammen, die Kinnschale; ein Polster im Nacken.  o.vorn, o.hinten: wo
 /// er am Helm beginnt (für x = +): statt des ersten Punkts
-fn _riemen(g, stueck, o = {}) {
+fn riemen(g, stueck, o = {}) {
   let an = fn(e, p) { return [[e * q[0], q[1], q[2]] for q in p] }
   for e in [1, -1] {
     let sd = e > 0 ? "l" : "r"
@@ -116,8 +116,8 @@ fn helm(g, nation) {
   // die Polster innen, am Rand zu sehen
   T.rein(s, "polster", _dreh([[0.098, 1.69], [0.1115, 1.688], [0.1115, 1.712], [0.099, 1.714], [0.098, 1.69]], 24).mesh(0))
   _halter(s)
-  T.teile(g, "helm", _alle(s), "kopf")
-  _riemen(g, "helm")
+  T.teile(g, "helm", geneigt(s), "kopf")
+  riemen(g, "helm")
 }
 
 // ---- die Helme von US, UA, GB und FR: am Umriss zu unterscheiden (US Schienen und Klettflächen, UA über den Ohren hoch ausgeschnitten mit Hörern,
@@ -131,7 +131,7 @@ fn _zug(p, x) {
 /// eine Schale mit geschwungenem Rand, 8 mm stark: profil [[y, Halbmesser], ...] von unten zum Scheitel; rand [[Winkel, y], ...] wie tief sie vorn (0),
 /// am Ohr (90) und im Nacken (180) reicht; o.weit [[Winkel, m], ...]: wie weit der Rand ausgestellt ist.  {m: das Mesh, am: fn(w, y, vor) ein Punkt
 /// `vor` über ihr in Richtung w (Grad, 90 ist links) und Höhe y, rand: fn(w) die Höhe des Rands}
-fn _glocke(profil, rand, o = {}) {
+fn glocke(profil, rand, o = {}) {
   let oben = profil[len(profil) - 1][0]
   let ru = fn(w) { let a = math.abs(w) % 360; return a > 180 ? 360 - a : a }
   let yr = fn(w) { return _zug(rand, ru(w)) }
@@ -157,9 +157,9 @@ fn _glocke(profil, rand, o = {}) {
   return {m: m, am: am, rand: yr}
 }
 /// eine Schnur rund um den Rand
-fn _randschnur(k, r, hoch = 0.001) { return geom.sweep(profile.circle(r, 6), [k.am(15.0 * i, k.rand(15.0 * i) + hoch, 0.0002) for i in 0..24], true, 60) }
+fn randschnur(k, r, hoch = 0.001) { return geom.sweep(profile.circle(r, 6), [k.am(15.0 * i, k.rand(15.0 * i) + hoch, 0.0002) for i in 0..24], true, 60) }
 /// ein flaches Stück auf der Schale: b breit, h hoch, d dick, um seine Mitte bei (w, y); kipp: ein Ende so viel Grad von ihr weg
-fn _fleck(k, w, y, b, h, d, roll = 0.0, f = 0.0, kipp = 0.0) {
+fn fleck(k, w, y, b, h, d, roll = 0.0, f = 0.0, kipp = 0.0) {
   let p = k.am(w, y, 0.0)
   let q = k.am(w, y, 0.01)
   let n = (q - p).normalized()
@@ -168,7 +168,7 @@ fn _fleck(k, w, y, b, h, d, roll = 0.0, f = 0.0, kipp = 0.0) {
   return T.kl(b, h, d, f).rotate_y(kipp).rotate_z(roll).move(0, 0, d / 2 - 0.0012).rotate_x(nick).rotate_y(gier).move(p)
 }
 /// die Polster innen, am Rand zu sehen
-fn _innen(s, k) {
+fn innen(s, k) {
   let p = fn(r, y) { return [[r(w) * math.sin_deg(w), k.rand(w) + y, 1.12 * r(w) * math.cos_deg(w)] for w in [18.0 * i for i in 0..20]] }
   let a = fn(d) { return fn(w) { return 0.111 - d } }
   T.rein(s, "polster", cage.loft([p(a(0.0), 0.005), p(a(0.0125), 0.006), p(a(0.013), 0.024), p(a(0.0), 0.026)], true, "none", "none").solidify(0.002, 0.5).mesh(0))
@@ -178,73 +178,77 @@ let _PROFIL = [[1.64, 0.1192], [1.7, 0.1188], [1.725, 0.1186], [1.765, 0.1142], 
 /// US: der Bezug mit gekreuzten Nähten, Klettflächen auf Scheitel, Seiten und Nacken, die Schienen in Sandbraun, hinten zwei helle Streifen
 fn _helm_us(g) {
   let s = T.satz()
-  let k = _glocke(_PROFIL, [[0, 1.676], [40, 1.673], [68, 1.684], [90, 1.698], [112, 1.694], [138, 1.672], [180, 1.66]])
+  let k = glocke(_PROFIL, [[0, 1.676], [40, 1.673], [68, 1.684], [90, 1.698], [112, 1.694], [138, 1.672], [180, 1.66]])
   T.rein(s, "tarn", k.m)
-  T.rein(s, "tasche", _randschnur(k, 0.0034))
+  T.rein(s, "tasche", randschnur(k, 0.0034))
   // (die Nähte: von der Platte vorn in den Nacken, von Ohr zu Ohr)
   let ueber = fn(x, z) { return k.m.closest([[x, 1.7235 + math.sqrt(math.max(0.0, 0.0146 - x * x - z * z * 0.8)), z]])[0].point }
   T.rein(s, "naht", T.schnur([ueber(0, 0.13 * math.cos_deg(w)) for w in list.linspace(48, 150, 11)], 0.0015, 5))
   T.rein(s, "naht", T.schnur([ueber(0.112 * math.cos_deg(w), -0.012) for w in list.linspace(24, 156, 13)], 0.0015, 5))
   for e in [1, -1] {
     // (Klett an den Seiten über der Schiene)
-    T.rein(s, "tasche", _fleck(k, e * 88, 1.778, 0.056, 0.03, 0.004))
+    T.rein(s, "tasche", fleck(k, e * 88, 1.778, 0.056, 0.03, 0.004))
     // die Laschen des Bezugs am Rand
-    for w in [28, 152] { T.rein(s, "gurt", _fleck(k, e * w, k.rand(w) + 0.012, 0.018, 0.024, 0.004)) }
+    for w in [28, 152] { T.rein(s, "gurt", fleck(k, e * w, k.rand(w) + 0.012, 0.018, 0.024, 0.004)) }
   }
-  T.rein(s, "tasche", _fleck(k, 180, 1.829, 0.05, 0.05, 0.004))
-  T.rein(s, "tasche", _fleck(k, 180, 1.752, 0.07, 0.032, 0.004))
-  for x in [168, 192] { T.rein(s, "karte", _fleck(k, x, 1.712, 0.022, 0.009, 0.005)) }
-  T.rein(s, "gurt", _fleck(k, 180, 1.712, 0.086, 0.018, 0.0035))
+  T.rein(s, "tasche", fleck(k, 180, 1.829, 0.05, 0.05, 0.004))
+  T.rein(s, "tasche", fleck(k, 180, 1.752, 0.07, 0.032, 0.004))
+  for x in [168, 192] { T.rein(s, "karte", fleck(k, x, 1.712, 0.022, 0.009, 0.005)) }
+  T.rein(s, "gurt", fleck(k, 180, 1.712, 0.086, 0.018, 0.0035))
   _schienen(s, 1.7345, -0.002, 0.118, "lack")
-  _innen(s, k)
+  innen(s, k)
   _halter(s)
-  T.teile(g, "helm", _alle(s), "kopf")
-  _riemen(g, "helm", {vorn: [[0.1115, 1.702, 0.008]], hinten: [[0.0885, 1.683, -0.08]]})
+  T.teile(g, "helm", geneigt(s), "kopf")
+  riemen(g, "helm", {vorn: [[0.1115, 1.702, 0.008]], hinten: [[0.0885, 1.683, -0.08]]})
 }
 
 /// UA: über den Ohren hoch ausgeschnitten, an den Schienen die Hörer mit dem Arm des Mikrofons; Klettflächen in Oliv
 fn _helm_ua(g) {
   let s = T.satz()
-  let k = _glocke(_PROFIL, [[0, 1.682], [36, 1.682], [58, 1.706], [74, 1.732], [106, 1.734], [122, 1.712], [142, 1.68], [180, 1.668]])
+  let k = glocke(_PROFIL, [[0, 1.682], [36, 1.682], [58, 1.706], [74, 1.732], [106, 1.734], [122, 1.712], [142, 1.68], [180, 1.668]])
   T.rein(s, "tarn", k.m)
-  T.rein(s, "schnalle", _randschnur(k, 0.003))
-  T.rein(s, "tasche", _fleck(k, 180, 1.826, 0.06, 0.056, 0.004))
-  T.rein(s, "tasche", _fleck(k, 180, 1.744, 0.084, 0.036, 0.004))
+  T.rein(s, "schnalle", randschnur(k, 0.003))
+  T.rein(s, "tasche", fleck(k, 180, 1.826, 0.06, 0.056, 0.004))
+  T.rein(s, "tasche", fleck(k, 180, 1.744, 0.084, 0.036, 0.004))
   for e in [1, -1] {
-    T.rein(s, "tasche", _fleck(k, e * 88, 1.786, 0.07, 0.024, 0.004))
-    T.rein(s, "tasche", _fleck(k, e * 44, 1.752, 0.03, 0.05, 0.004, e * 8))
+    T.rein(s, "tasche", fleck(k, e * 88, 1.786, 0.07, 0.024, 0.004))
+    T.rein(s, "tasche", fleck(k, e * 44, 1.752, 0.03, 0.05, 0.004, e * 8))
   }
   _schienen(s, 1.7545, -0.004, 0.124)
   // das Rad des Riemens im Nacken
-  T.rein(s, "schnalle", _fleck(k, 180, 1.69, 0.034, 0.024, 0.01, 0.0, 0.003))
-  _innen(s, k)
+  T.rein(s, "schnalle", fleck(k, 180, 1.69, 0.034, 0.024, 0.01, 0.0, 0.003))
+  innen(s, k)
   _halter(s)
-  let a = _alle(s)
+  let a = geneigt(s)
   // die Hörer unter der Schiene: Muschel mit Polster und Deckel, der Arm hinauf zu ihr
   let h = T.satz()
+  let rechts = T.satz()
   for e in [1, -1] {
     let m = T.satz()
-    T.rein(m, "polster", geom.lathe([[0, 0], [0.035, 0], [0.0395, 0.006], [0.0385, 0.013], [0, 0.013]], 14))
-    T.rein(m, "lack", geom.lathe([[0, 0.012], [0.037, 0.012], [0.037, 0.022], [0.032, 0.0295], [0, 0.0305]], 14))
-    T.rein(m, "polster", T.kl(0.034, 0.005, 0.022, 0.0015).move(0, 0.0315, 0.006))
-    T.legen(m, [["rotate_z", -90 * e], ["scale", 1, 1.14, 0.94], ["move", e * 0.0855, 1.644, -0.008]], h)
-    T.rein(h, "schnalle", T.gurt([[e * 0.108, 1.675, -0.01], [e * 0.1165, 1.692, -0.014], [e * 0.1175, 1.72, -0.02], [e * 0.1165, 1.7445, -0.024]], 0.012, 0.0045))
+    T.rein(m, "polster", geom.lathe([[0, 0], [0.035, 0], [0.0395, 0.004], [0.0385, 0.009], [0, 0.009]], 14))
+    T.rein(m, "lack", geom.lathe([[0, 0.008], [0.037, 0.008], [0.037, 0.0135], [0.031, 0.0178], [0, 0.0186]], 14))
+    T.rein(m, "polster", T.kl(0.034, 0.0035, 0.022, 0.0012).move(0, 0.0184, 0.006))
+    // (flach und knapp: rechts liegen ein Rohr und der Schaft eines Maschinengewehrs an; der rechte heißt für sich, er gibt nach: WEICH)
+    T.legen(m, [["rotate_z", -90 * e], ["scale", 1, 1.04, 0.94], ["move", e * 0.0785, 1.65, -0.008]], e > 0 ? h : rechts)
+    T.rein(h, "schnalle", T.gurt([[e * 0.0955, 1.672, -0.01], [e * 0.1115, 1.696, -0.014], [e * 0.1175, 1.72, -0.02], [e * 0.1165, 1.7445, -0.024]], 0.012, 0.0045))
   }
-  let arm = [[0.108, 1.63, 0.018], [0.104, 1.616, 0.048], [0.088, 1.601, 0.082], [0.062, 1.592, 0.106]]
+  let arm = [[0.0985, 1.634, 0.018], [0.098, 1.618, 0.048], [0.087, 1.601, 0.082], [0.062, 1.592, 0.106]]
   T.rein(h, "schnalle", T.schnur(arm, 0.0026, 6))
-  T.rein(h, "schnalle", T.kl(0.011, 0.018, 0.02, 0.003).move(0.107, 1.632, 0.013))
+  T.rein(h, "schnalle", T.kl(0.011, 0.018, 0.02, 0.003).move(0.0965, 1.636, 0.013))
   T.rein(h, "polster", geom.sphere(0.0095, 8).scale(1.25, 0.9, 0.9).move(0.053, 1.5905, 0.111))
   for n in h.keys() { for m in h[n] { T.rein(a, n, M.ans(S.MASSE, m)) } }
   T.teile(g, "helm", a, "kopf")
-  _riemen(g, "helm", {vorn: [[0.1115, 1.728, 0.032], [0.1035, 1.68, 0.03]], hinten: [[0.094, 1.7, -0.074], [0.0845, 1.662, -0.066]]})
+  for n in rechts.keys() { rechts[n] = [M.ans(S.MASSE, m) for m in rechts[n]] }
+  T.teile(g, "helm", rechts, "kopf", "hoerer_r")
+  riemen(g, "helm", {vorn: [[0.1115, 1.728, 0.032], [0.1035, 1.68, 0.03]], hinten: [[0.094, 1.7, -0.074], [0.0845, 1.662, -0.066]]})
 }
 
 /// GB: der Bezug unter einem Netz, darin Streifen aus Stoff, die den Umriss auflösen; Schienen
 fn _helm_gb(g) {
   let s = T.satz()
-  let k = _glocke(_PROFIL, [[0, 1.68], [45, 1.675], [75, 1.686], [105, 1.687], [138, 1.668], [180, 1.656]])
+  let k = glocke(_PROFIL, [[0, 1.68], [45, 1.675], [75, 1.686], [105, 1.687], [138, 1.668], [180, 1.656]])
   T.rein(s, "tarn", k.m)
-  T.rein(s, "gurt", _randschnur(k, 0.0036))
+  T.rein(s, "gurt", randschnur(k, 0.0036))
   // das Netz: Schnüre schräg von links und von rechts über die Schale
   for e in [1, -1] {
     for i in 0..8 {
@@ -267,23 +271,23 @@ fn _helm_gb(g) {
       if seite || math.abs((w + 180) % 360 - 180) < 14 && q[0] > 1.73 { continue }
       // (auf dem runden Scheitel kürzer und flacher angelegt)
       let kurz = q[0] > 1.78 ? 0.68 : 1.0
-      T.rein(s, stoffe[n % 5], _fleck(k, w, q[0], (0.034 + 0.005 * (n % 4)) * kurz, 0.011 + 0.002 * (n % 3), 0.0045, 24.0 * (n % 7 - 3), 0.0, (kurz < 1.0 ? 4.0 : 9.0) * (n % 5 - 2)))
+      T.rein(s, stoffe[n % 5], fleck(k, w, q[0], (0.034 + 0.005 * (n % 4)) * kurz, 0.011 + 0.002 * (n % 3), 0.0045, 24.0 * (n % 7 - 3), 0.0, (kurz < 1.0 ? 4.0 : 9.0) * (n % 5 - 2)))
     }
   }
   _schienen(s, 1.7365, -0.004, 0.1)
-  _innen(s, k)
+  innen(s, k)
   _halter(s)
-  T.teile(g, "helm", _alle(s), "kopf")
-  _riemen(g, "helm", {vorn: [[0.1115, 1.692, 0.005]], hinten: [[0.0885, 1.673, -0.08]]})
+  T.teile(g, "helm", geneigt(s), "kopf")
+  riemen(g, "helm", {vorn: [[0.1115, 1.692, 0.005]], hinten: [[0.0885, 1.673, -0.08]]})
 }
 
 /// FR: glatt und tief, der Rand ringsum ein wenig ausgestellt, der Bezug mit zwei Nähten und einem Zug am Rand, ohne Schienen
 fn _helm_fr(g) {
   let s = T.satz()
-  let k = _glocke([[1.63, 0.1196], [1.7, 0.1192], [1.725, 0.1188], [1.765, 0.1158], [1.8, 0.1032], [1.826, 0.0775], [1.8395, 0.039], [1.8425, 0.0]],
-                  [[0, 1.672], [40, 1.667], [70, 1.67], [100, 1.67], [130, 1.656], [180, 1.644]], {weit: [[0, 0.008], [45, 0.005], [75, 0.0008], [105, 0.0008], [135, 0.006], [180, 0.009]]})
+  let k = glocke([[1.63, 0.1196], [1.7, 0.1192], [1.725, 0.1188], [1.765, 0.1158], [1.8, 0.1032], [1.826, 0.0775], [1.8395, 0.039], [1.8425, 0.0]],
+                  [[0, 1.675], [40, 1.669], [70, 1.67], [100, 1.67], [130, 1.656], [180, 1.644]], {weit: [[0, 0.005], [45, 0.004], [75, 0.0008], [105, 0.0008], [135, 0.006], [180, 0.009]]})
   T.rein(s, "tarn", k.m)
-  T.rein(s, "naht", _randschnur(k, 0.0024, 0.0))
+  T.rein(s, "naht", randschnur(k, 0.0024, 0.0))
   // der Zug des Bezugs, zwei Finger über dem Rand; zwei Nähte von vorn nach hinten
   let ueber = fn(x, w) {
     let q = k.m.closest([[x, 1.7235 + 0.112 * math.sin_deg(w), 0.13 * math.cos_deg(w)]])[0]
@@ -292,10 +296,10 @@ fn _helm_fr(g) {
   T.rein(s, "naht", geom.sweep(profile.circle(0.0014, 5), [k.am(15.0 * i, k.rand(15.0 * i) + 0.024, 0.0002) for i in 0..24], true, 60))
   for x in [-0.05, 0.05] { T.rein(s, "naht", T.schnur([ueber(x, w) for w in list.linspace(-16, 208, 20)], 0.0016, 3)) }
   T.rein(s, "schnalle", T.kl(0.014, 0.016, 0.01, 0.003).move(k.am(180, 1.668, 0.003)))
-  _innen(s, k)
+  innen(s, k)
   _halter(s)
-  T.teile(g, "helm", _alle(s), "kopf")
-  _riemen(g, "helm")
+  T.teile(g, "helm", geneigt(s), "kopf")
+  riemen(g, "helm")
 }
 let _HELME = {us: _helm_us, ua: _helm_ua, gb: _helm_gb, fr: _helm_fr}
 
@@ -328,15 +332,15 @@ fn nachtsicht(g, nation) {
   let p = []
   for w in list.linspace(56, 164, 12) { p.push([0.012 * math.sin_deg((w - 56) * 1.6), 1.7255 + 0.1175 * math.sin_deg(w), 0.1225 * 1.125 * math.cos_deg(w)]) }
   T.rein(s, "schnalle", T.schnur(p, 0.0024, 6))
-  T.teile(g, "nachtsicht", _alle(s), "kopf")
+  T.teile(g, "nachtsicht", geneigt(s), "kopf")
 }
 
 /// die Schutzbrille: DE, US, UA, GB vor den Augen (eine Scheibe um das Gesicht, Bügel zu den Ohren); RU, FR auf dem Helm, mit Band und Rahmen
 fn brille(g, nation) {
   let s = T.satz()
   if nation != "ru" && nation != "fr" {
-    // (bei US, UA und GB 4 mm näher am Gesicht: liegend kommt die Muschel eines Visiers bis dicht davor)
-    let rz = nation == "de" ? 0.1045 : 0.1005
+    // (bei US, UA und GB 5 mm näher am Gesicht: liegend kommt die Muschel eines Visiers bis dicht davor)
+    let rz = nation == "de" ? 0.1045 : 0.0992
     let reihe = fn(y, vor) { return [[(0.079 + vor * 0.3) * math.sin_deg(w), y - 0.004 * math.pow(math.abs(w) / 70, 2.0), 0.008 + (rz + vor) * math.cos_deg(w)] for w in list.linspace(-72, 72, 13)] }
     let glas = cage.loft([reihe(1.6475, -0.002), reihe(1.6585, 0.0015), reihe(1.672, 0.0015), reihe(1.685, -0.001)], false, "none", "none").solidify(0.003, 1)
     // (über der Nase ausgeschnitten)
@@ -359,7 +363,7 @@ fn brille(g, nation) {
   // das Band um den Helm
   let b = fn(y, vor) { return [[(ra + vor) * math.sin_deg(w), y - 0.004 * math.cos_deg(w), (ra + vor) * 1.12 * math.cos_deg(w)] for w in list.linspace(42, 318, 25)] }
   T.rein(s, "gurt", cage.loft([b(1.733, 0.0006), b(1.754, -0.0012)], false, "none", "none").solidify(0.003, 1).mesh(0))
-  T.teile(g, "brille", _alle(s), "kopf")
+  T.teile(g, "brille", geneigt(s), "kopf")
 }
 
 /// was die harte Schale von US, GB und FR von der von DE unterscheidet, auf ihrer Fläche m
@@ -418,7 +422,7 @@ fn sprechhaube(g, nation) {
     }
     T.rein(s, "haube", T.schnur([[0.0995 * math.sin_deg(w), 1.7035 + 0.006 * math.cos_deg(w), 0.1062 * math.cos_deg(w)] for w in list.linspace(-60, 60, 13)], 0.0115, 8))
   }
-  let a = _alle(s)
+  let a = geneigt(s)
   // die Hörer: Muscheln über den Ohren, mit Polster; vorn an der linken der Arm des Mikrofons
   let h = T.satz()
   for e in [1, -1] {
@@ -436,5 +440,5 @@ fn sprechhaube(g, nation) {
   T.rein(h, "schnalle", T.schnur([[0.103, 1.612, -0.018], [0.1015, 1.602, -0.0205], [0.099, 1.5945, -0.024]], 0.0032, 6))
   for k in h.keys() { for m in h[k] { T.rein(a, k, M.ans(S.MASSE, m)) } }
   T.teile(g, "sprechhaube", a, "kopf")
-  _riemen(g, "sprechhaube")
+  riemen(g, "sprechhaube")
 }
