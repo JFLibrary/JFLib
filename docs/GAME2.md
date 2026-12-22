@@ -4059,7 +4059,7 @@ Runde am Licht den Boden. Die letzte Runde maß bei 72 und 80 Bildern je Sekunde
 Bildschirm hat 165 Hz, das Spiel zeigte dort 55 Bilder je Sekunde, und die Sicht folgt der Maus. Genau das wird jetzt gemessen.
 Bilder und Messungen: `C:\Users\jakob\Documents\JFLib-wip-archiv\g2-flimmern\`.
 
-**Vorweg**: Der Boden der Stadt muss neu gebacken werden (`python -u apps/game2/tools/welt.py --stadt --release`), sonst bleiben die schwarzen Punkte an
+**Vorweg**: Wer eine Stadt von vorher hat, muss ihren Boden neu backen (`python -u apps/game2/tools/welt.py --stadt --release`), sonst bleiben die schwarzen Punkte an
 den Nähten des Pflasters (unten). Alles andere wirkt ohne neues Backen.
 
 ### Was neu gemessen wird
@@ -4184,7 +4184,8 @@ Bewiesen: `--ansichten` (Markt, morgens und abends) und `--munster-bilder` (Heid
 
 ### Offen
 
-- **Der Boden der Stadt ist hier nicht neu gebacken** (oben); gemessen sind die Nähte am Viertel.
+- (erledigt) Die ganze Stadt ist seit dem 22.12.2026 neu gebacken: nur die zwei nahen Zellen am Markt sind anders, alle Prüfsummen gleich, 32 Ansichten außerhalb des Pflasters gleich.
+  Löcher im Boden in der ganzen Stadt bei 82,5 Bildern je Sekunde: am Markt beim Drehen 448 → 15 Pixel, der Boden am Markt 223 → 32.
 - **Die Maus selbst**: Ein Bild zeigt ganze Zählschritte (je 1,4 Pixel) und je nach Augenblick eine Meldung mehr oder weniger: 0,6 Pixel Unruhe bei 1000 Meldungen je Sekunde, 2 Pixel (bei schnellem Drehen 6 bis 7) mit einer
   Maus von 125. Das ließe sich nur mit Zeitstempeln der Meldungen glätten (lib/ui) und ist nicht geändert.
 - Was der Rand eines nahen, sich bewegenden Dings freigibt, ist im ersten Bild danach so rau wie vorher (eine Probe je Pixel); es ist nach wenigen Bildern ruhig.
