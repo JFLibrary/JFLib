@@ -12,6 +12,9 @@
 //   o.ring      [z, r]      Mitte und Halbmesser des Turmkranzes: ein Abweisring um ihn; ohne ring: ein geschlossenes Dach
 //   o.fahrer    true        der Fahrerplatz vorn links; dazu gehört das Gelenk "fahrerluke" (Zeile FAHRERLUKE) und SEHSCHLITZ
 //   o.loecher   [Meshes]    was außerdem aus dem Wannenkörper geschnitten wird
+//   o.lang      true        die lange Wanne mit sieben Rollen (MASSE_LANG): bei z = SCHNITT aufgetrennt, vorn und hinten um je LANG weiter hinaus, dazwischen
+//                           je Seite ein Modul mehr (l3, r3).  Alles, was sonst bei z sitzt, sitzt dann vorn bei z + LANG, hinten bei z - LANG;
+//                           ring und loecher zählen schon im Bezug der langen Wanne
 //   o.ohne      [Anfänge]   Teile weglassen, deren Name (ohne "wanne ") so beginnt: "fass", "staudeckel l0", "trommeldeckel", "scheinwerfer", ...
 //               (scheinwerfer, spritzblech, trommeldeckel, hebeoesen, zughaken, ersatzglieder, schaekel vorn/hinten, kotfluegel, lappen vorn/hinten, spiegel, loescher,
 //               modul l0..l2 r0..r2, schuerze l0..l2 r0..r2, schiene, staudeckel l0..l2 r0..r2, seil, werkzeug, motorklappe, einlass, kuehler,
@@ -75,6 +78,9 @@ let MX = 1.850                 // die Außenseite der Module, der Schürzen
 let SX = 1.792
 let SCH_O = 1.380              // Oberkante und Unterkante der Schürzen
 let SCH_U = 0.740
+// die lange Wanne: hier ist sie aufgetrennt, um so viel gehen beide Hälften auseinander
+let SCHNITT = 0.223
+let LANG = 0.440
 
 // der Fahrer vorn links: die Mitte seiner Luke, die Gelenkzeile für NAME_masse.jfs (wörtlich), sein Blick vor dem mittleren Winkelspiegel
 let FX = 0.560
@@ -110,11 +116,12 @@ fn fahrerschacht(e = 0.0) { return auf_bug(geom.prism(_lukenumriss(0.030 + e), 0
 /// die Wanne zwischen den Ketten und die Kästen darüber -> Mesh; o.fahrer, o.loecher wie oben
 fn koerper(o = {}) {
   let quer = geom.extrude([[-WO, 0.300], [WO, 0.300], [WO, YK], [WO - 0.1575, 1.600], [-WO + 0.1575, 1.600], [-WO, YK]], 9)
-  let rumpf = geom.intersection(zy([[-3.140, YU], [2.560, YU], [3.060, 0.680], BUG, [KNICK, YD], [-3.400, YD], [HECK, 1.440], [HECK, 1.080], [-3.330, 0.740]], -1.8, 1.8), quer)
+  let v = o.get("lang", false) ? LANG : 0.0
+  let rumpf = geom.intersection(zy([[p[0] > 0 ? p[0] + v : p[0] - v, p[1]] for p in [[-3.140, YU], [2.560, YU], [3.060, 0.680], BUG, [KNICK, YD], [-3.400, YD], [HECK, 1.440], [HECK, 1.080], [-3.330, 0.740]]], -1.8, 1.8), quer)
   let kette = kiste(WU, 0.200, -4.5, 2.0, YS, 4.5)
   let m = geom.difference(geom.difference(rumpf, kette), kette.mirror("x"))
   let ab = [] + o.get("loecher", [])
-  if o.get("fahrer", true) { ab.push(fahrerschacht()) }
+  if o.get("fahrer", true) { ab.push(fahrerschacht().move(0, 0, v)) }
   for a in ab { m = geom.difference(m, a) }
   return m
 }
@@ -145,7 +152,7 @@ fn scheinwerfer(s) {
 }
 
 /// ein Außenspiegel an der Kante des Kotflügels (links), sein Fuß bei y = 0
-fn _spiegel() {
+fn spiegel() {
   return [teil(geom.merge(kiste(-0.030, -0.008, -0.030, 0.030, 0.012, 0.030).bevel(0.004, 1), rohr_durch(0.009, [[0, 0.004, 0], [0, 0.300, 0], [0.045, 0.380, 0.010]], 8), kiste(-0.010, 0.330, -0.006, 0.120, 0.520, 0.020).bevel(0.012, 1)), GRUEN, "spiegel"),
     teil(kiste(0.000, 0.342, -0.011, 0.110, 0.508, -0.004), "panzer_glas", "spiegel glas")]
 }
@@ -186,7 +193,7 @@ fn _bug(add) {
       zy([[2.985, 1.140], [3.110, 1.115], [3.288, 1.066], [3.384, 0.986], [3.418, 0.860], [3.380, 0.900], [3.260, 1.000], [2.985, 1.060]], 1.754, 1.770))), TARN, "kotfluegel ${n}")
     add(seite(s, geom.merge([auf_bug(geom.merge(geom.cylinder(0.012, 0.13, 8).rotate_z(-90).move(-0.065, 0.012, 0), kiste(-0.055, -0.004, -0.045, 0.055, 0.012, 0.045).bevel(0.003, 1)), x, 2.840) for x in [1.16, 1.58]])), STAHL, "kotfluegel scharniere ${n}")
     add(seite(s, wz.blech([[3.432, 0.870], [3.440, 0.720], [3.424, 0.520]], 0.016, 1.055, 1.752)), LAPPEN, "lappen vorn ${n}")
-    for p in _spiegel() { add(seite(s, auf_bug(p.m.rotate_x(-NEIGUNG), 1.665, 2.330)), p.mat, "${p.name} ${n}") }
+    for p in spiegel() { add(seite(s, auf_bug(p.m.rotate_x(-NEIGUNG), 1.665, 2.330)), p.mat, "${p.name} ${n}") }
   }
   // rechts außen (links schwenkt der Deckel des Fahrers) der Kasten mit dem Griff der Löschanlage
   add(auf_bug(geom.merge(kiste(-0.070, -0.012, -0.050, 0.070, 0.070, 0.050).bevel(0.007, 1), kiste(-0.078, 0.064, -0.058, 0.078, 0.076, 0.062).bevel(0.003, 1)), -1.420, 2.130), GRUEN, "loescher")
@@ -305,6 +312,9 @@ fn werkzeug() {
   return t
 }
 
+/// die Stöße der Seitenwand links, die Kante zur Schräge; v: LANG bei der langen Wanne
+fn _seitennaehte(v) { return geom.merge([naht([[WO, YK, HECK - v + 0.02], [WO, YK, 1.985 + v]], 0.006)] + [naht([[WO, YK, z], [WD, YD, z]], 0.006) for z in [1.640 + v, 0.860 + v, -1.420 - v, -2.280 - v]]) }
+
 fn _seiten(add) {
   for s in [1, -1] {
     let n = s > 0 ? "l" : "r"
@@ -331,8 +341,7 @@ fn _seiten(add) {
     }
     // hinten der Lappen hinter der Kette
     add(seite(s, wz.blech([[HECK + 0.040, 1.190], [HECK - 0.012, 1.150], [HECK - 0.022, 1.040], [HECK - 0.012, 0.720]], 0.016, 1.060, 1.740)), LAPPEN, "lappen hinten ${n}")
-    // die Stöße der Seitenwand, die Kante zur Schräge, die Kante des Bugdachs am Rand
-    add(seite(s, geom.merge([naht([[WO, YK, HECK + 0.02], [WO, YK, dach(0) > YK ? 1.985 : 0]], 0.006)] + [naht([[WO, YK, z], [WD, YD, z]], 0.006) for z in [1.640, 0.860, -1.420, -2.280]])), TARN, "seiten naehte ${n}")
+    add(seite(s, _seitennaehte(0.0)), TARN, "seiten naehte ${n}")
   }
   // links am Rand des Motordecks innen neben den Staufächern das Abschleppseil in einer langen Schleife, beide Augen hinten
   let p = []
@@ -464,13 +473,41 @@ fn _hinten(add) {
 }
 
 /// die Lager von Triebrad und Leitrad, die Endanschläge der Schwingarme
-fn _lager(add) {
-  let M = f.MASSE
+fn _lager(add, M) {
   let l = [
     um_x([[0, WU - 0.02], [0.240, WU - 0.02], [0.240, WU + 0.020], [0.200, WU + 0.040], [0.140, WU + 0.064], [0, WU + 0.064]], 28, 35).move(0, M.TRIEB[1], M.TRIEB[0]),
     um_x([[0, WU - 0.02], [0.130, WU - 0.02], [0.115, WU + 0.040], [0, WU + 0.055]], 20, 35).move(0, M.LEIT[1], M.LEIT[0])]
   add(beide(geom.merge(l)), GRUEN, "lager")
   add(beide(geom.merge([kiste(WU - 0.01, 0.800, z + 0.04, WU + 0.046, 0.870, z + 0.12).bevel(0.008, 1) for z in M.ACHSEN_Z])), GRUEN, "anschlaege")
+}
+
+/// was bei der langen Wanne neu gebaut ist, weil es über den Schnitt reicht: Lager und Anschläge, die Nähte der Seiten, je Seite das Modul dazwischen
+fn lange_teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  _lager(add, f.MASSE_LANG)
+  let z0 = SCHNITT - 0.007 - LANG
+  let z1 = MOD_Z[3] + LANG
+  let m = [q.move(0, 0, -MOD_Z[2]).scale(1, 1, (z1 - z0) / (MOD_Z[2] - MOD_Z[3])).move(0, 0, z1) for q in modul(2)]
+  for s in [1, -1] {
+    let n = s > 0 ? "l" : "r"
+    add(seite(s, _seitennaehte(LANG)), TARN, "seiten naehte ${n}")
+    add(seite(s, m[0]), TARN, "modul ${n}3")
+    add(seite(s, m[1]), STAHL, "modul ${n}3 beschlag")
+    add(seite(s, m[2]), GRUEN, "band ${n}3")
+  }
+  return t
+}
+/// die Teile einer kurzen Wanne (Namen mit oder ohne "wanne ") an ihre Plätze an der langen: jedes ganze Teil rückt mit seiner Hälfte; der Körper
+/// bleibt, wie er ist (koerper mit lang baut ihn), die Teile über dem Schnitt sind neu; wie: ein Weg, diese zu färben (Wrack)
+fn gedehnt(liste, wie = nil) {
+  let t = []
+  for p in liste {
+    if p.name.starts_with("wanne lager") || p.name.starts_with("wanne anschlaege") || p.name.starts_with("wanne seiten naehte") { continue }
+    if p.name == "koerper" || p.name == "wanne koerper" { t.push(p); continue }
+    t.push(teil(p.m.move(0, 0, p.m.bounds().center.z > SCHNITT ? LANG : -LANG), p.mat, p.name))
+  }
+  return t + (wie == nil ? lange_teile() : wie(lange_teile()))
 }
 
 /// alles, was fest an der Wanne sitzt -> Teile "wanne ..."; o: die Schnittstelle oben
@@ -482,12 +519,13 @@ fn teile(o = {}) {
     t.push(teil(m, mat, "wanne ${name}"))
   }
   add(koerper(o), TARN, "koerper")
-  _lager(add)
+  _lager(add, f.MASSE)
   _bug(add)
   if o.get("fahrer", true) { _fahrer(add) }
   _seiten(add)
   _deck(add)
   _hinten(add)
+  if o.get("lang", false) { t = gedehnt(t) }
   let ring = o.get("ring", nil)
   if ring != nil { add(geom.lathe([[ring[1] + 0.040, -0.004], [ring[1] + 0.075, -0.004], [ring[1] + 0.075, 0.012], [ring[1] + 0.060, 0.028], [ring[1] + 0.040, 0.028]], 56, 30).move(0, YD, ring[0]), TARN, "schutzring") }
   return t

@@ -39,14 +39,23 @@ let MASSE = {
   TRIEB: [-2.930, 0.765], LEIT: [2.952, 0.745], LEIT_R: 0.285,
   STUETZROLLEN: [[1.728, 0.960, 0.090], [0.0, 0.960, 0.090], [-1.728, 0.960, 0.090]],
 }
+/// dieselben für die lange Wanne (Bergepanzer DNG): 88 cm mehr, eine Rolle mehr je Seite, elf Glieder mehr
+let MASSE_LANG = {
+  ACHSEN_Z: [2.600, 1.733, 0.867, 0.0, -0.867, -1.733, -2.600], ROLLE_R: 0.345, ROLLE_Y: 0.435, AUS: 0.15, EIN: 0.20, SPUR: 1.3975,
+  ARM: 0.420, ARM_X: 1.090, ARM_Y: 0.620, ARM_NACH: [1, 1, 1, 1, 1, 1, 1],
+  GLIEDER: 98, TEILUNG: 0.160, KETTENBREITE: 0.635, BOLZEN_Y: 0.055, AUF_ROLLE: 0.035, DURCHHANG: 0.012, ZAEHNE: 12,
+  TRIEB: [-3.370, 0.765], LEIT: [3.392, 0.745], LEIT_R: 0.285,
+  STUETZROLLEN: [[2.168, 0.960, 0.090], [0.723, 0.960, 0.090], [-0.723, 0.960, 0.090], [-2.168, 0.960, 0.090]],
+}
 /// die Mitte der beiden Zahnkränze neben der Mitte der Kette
 let KRANZ = 0.284
 
-/// prüft, dass NAME_masse.jfs dieselben Zahlen nennt
-fn pruefe(M) {
+/// prüft, dass NAME_masse.jfs dieselben Zahlen nennt; lang: die der langen Wanne
+fn pruefe(M, lang = false) {
+  let soll = lang ? MASSE_LANG : MASSE
   let W = {ACHSEN_Z: M.ACHSEN_Z, ROLLE_R: M.ROLLE_R, ROLLE_Y: M.ROLLE_Y, AUS: M.AUS, EIN: M.EIN, SPUR: M.SPUR, ARM: M.ARM, ARM_X: M.ARM_X, ARM_Y: M.ARM_Y, ARM_NACH: M.ARM_NACH, GLIEDER: M.GLIEDER, TEILUNG: M.TEILUNG,
     KETTENBREITE: M.KETTENBREITE, BOLZEN_Y: M.BOLZEN_Y, AUF_ROLLE: M.AUF_ROLLE, DURCHHANG: M.DURCHHANG, ZAEHNE: M.ZAEHNE, TRIEB: M.TRIEB, LEIT: M.LEIT, LEIT_R: M.LEIT_R, STUETZROLLEN: M.STUETZROLLEN}
-  for k in MASSE.keys() { assert("${W.get(k, nil)}" == "${MASSE[k]}", "${k}: in NAME_masse.jfs ${W.get(k, nil)}, das Laufwerk des Leclerc hat ${MASSE[k]}") }
+  for k in soll.keys() { assert("${W.get(k, nil)}" == "${soll[k]}", "${k}: in NAME_masse.jfs ${W.get(k, nil)}, das Laufwerk des Leclerc hat ${soll[k]}") }
 }
 
 /// eine Doppelrolle vom Halbmesser r: zwei Scheiben aus Aluminium mit dickem Gummireifen, dazwischen laufen die Führungszähne; außen die flache
