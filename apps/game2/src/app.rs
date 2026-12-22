@@ -641,6 +641,10 @@ impl App2 {
             Ok(d) => s.einrichten(Arc::new(d)),
             Err(e) => panic!("{e}"),
         }
+        // (wave 5 part 2) castle Hohenkalm where the world has it
+        if self.welt.as_ref().is_some_and(|w| w.hat_modell("schloss_teile")) {
+            s.schloss_dazu(Arc::new(game2_core::schloss::Daten::eingebaut().expect("schloss_orte.jfs")));
+        }
         // (wave 5) the town's life where the whole town is, with its models (a world baked before them would have a tram nobody sees)
         if self.welt.as_ref().is_some_and(|w| w.ganze_stadt(&self.orte) && w.hat_modell("bahn")) && !crate::flag("--ohne-leben") {
             s.beleben_mit(crate::bild_leute::zahlen());

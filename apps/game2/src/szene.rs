@@ -321,11 +321,13 @@ pub struct LebenBild {
     /// (Munster) the tanks
     pub gefecht: crate::bild_panzer::Gefechtsbild,
     pub munster: crate::bild_munster::Stand,
+    /// (wave 5 part 2) castle Hohenkalm
+    pub schloss: crate::schloss_zeigen::Stand,
 }
 
 impl LebenBild {
     pub fn von(s: &game2_core::spiel::Spiel) -> LebenBild {
-        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), gefecht: crate::bild_panzer::Gefechtsbild::von(s), munster: crate::bild_munster::Stand::von(s) }
+        LebenBild { takt: s.takt as f64, verkehr: crate::bild_verkehr::Stand::von(s), leute: crate::bild_leute::Stand::von(s), bank: crate::bild_bank::Stand::von(s), gefecht: crate::bild_panzer::Gefechtsbild::von(s), munster: crate::bild_munster::Stand::von(s), schloss: crate::schloss_zeigen::Stand::von(s) }
     }
 
     /// between two ticks (k: 0 the first, 1 the second)
@@ -337,6 +339,7 @@ impl LebenBild {
             bank: crate::bild_bank::Stand::zwischen(&a.bank, &b.bank, k),
             gefecht: crate::bild_panzer::Gefechtsbild::zwischen(&a.gefecht, &b.gefecht, k),
             munster: crate::bild_munster::Stand::zwischen(&a.munster, &b.munster, k),
+            schloss: crate::schloss_zeigen::Stand::zwischen(&a.schloss, &b.schloss, k),
         }
     }
 }
@@ -546,6 +549,8 @@ struct Gpu {
     zeit: Option<(Tageszeit, Wetter)>,
     /// (wave 5; None in the replica)
     verkehr: Option<crate::bild_verkehr::Teile>,
+    /// (wave 5 part 2) what moves in castle Hohenkalm
+    schloss: Option<crate::schloss_zeigen::Teile>,
     stadtleute: Option<crate::bild_leute::Teile>,
     /// (None in the replica, and in a world baked without the devices)
     bank: Option<crate::bild_bank::Teile>,
@@ -672,13 +677,13 @@ pub fn auto_koerper() -> Iso {
 }
 
 /// an Iso as render3d's Transform with a scale
-fn transform(i: &Iso, scale: [f32; 3]) -> Transform {
+pub(crate) fn transform(i: &Iso, scale: [f32; 3]) -> Transform {
     let q = i.rot;
     Transform { pos: i.pos.to_array(), rot: [q.x as f32, q.y as f32, q.z as f32, q.w as f32], scale }
 }
 
 /// a column-major matrix's translation, rotation and scale (glTF's TRS of a node's world matrix)
-fn zerlegen(m: &[f64; 16]) -> (Iso, [f32; 3]) {
+pub(crate) fn zerlegen(m: &[f64; 16]) -> (Iso, [f32; 3]) {
     let t = gltf::decompose(m);
     let r = t.rotation;
     (Iso::new(Vec3::new(t.translation[0], t.translation[1], t.translation[2]), Quat::new(r[0], r[1], r[2], r[3])), [t.scale[0] as f32, t.scale[1] as f32, t.scale[2] as f32])
@@ -1056,7 +1061,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { munster: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, stadtrauch: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
+            return Ok(Gpu { munster: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, stadtrauch: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1212,7 +1217,7 @@ impl Szene {
         // render3d's lights know no shadow)
         if let Some(innen) = self.innen.as_ref().filter(|_| !heide) {
             let unten = [0.0, -1.0, 0.0];
-            let lights: Vec<Light> = innen
+            let mut lights: Vec<Light> = innen
                 .lampen
                 .iter()
                 .flat_map(|p| {
@@ -1222,8 +1227,13 @@ impl Szene {
                     [kegel, boden]
                 })
                 .collect();
+            // (wave 5 part 2) castle Hohenkalm's rooms
+            if welt.hat_modell("schloss_teile") {
+                lights.extend(crate::schloss_zeigen::Teile::lampen(&game2_core::schloss::Daten::eingebaut()?, w.licht_farbe, w.licht_staerke));
+            }
             s.set_lights(&lights).map_err(|x| e("Licht", x))?;
         }
+        let schloss = if heide { None } else { crate::schloss_zeigen::Teile::neu(&mut r, &mut s, &welt)? };
         // (wave 5) the town's life
         // (only where the town's life is: the quarter of the tests starts without loading them)
         let verkehr = if !heide && welt.ganze_stadt(&self.orte) && !crate::flag("--ohne-leben") || self.fuhrpark { Some(crate::bild_verkehr::Teile::neu(&mut r, &mut s, &welt)?) } else { None };
@@ -1251,7 +1261,7 @@ impl Szene {
         // (a jet goes a long way between two pictures: the origin of the land around it moves in larger steps, for with each of them every
         // instance goes up anew and the smoke in the air is gone)
         let origin = if heide { Origin::new(2048.0) } else { Origin::default() };
-        let mut g = Gpu { munster, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
+        let mut g = Gpu { munster, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1491,6 +1501,9 @@ impl Szene {
         }
         // (wave 5) the town's life
         let leben = &self.bild.leben;
+        if let Some(h) = g.schloss.as_mut() {
+            h.setzen(&mut g.s, &leben.schloss, self.bild.zeit, leben.takt)?;
+        }
         if let Some(v) = g.verkehr.as_mut() {
             v.setzen(&mut g.r, &mut g.s, &leben.verkehr, leben.takt)?;
         }

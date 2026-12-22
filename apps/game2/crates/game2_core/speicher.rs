@@ -282,6 +282,9 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     if let Some(w) = s.werkbank.as_mut() {
         w.uebernehmen(bank, g.takt, &s.story);
     }
+    if let Some(h) = s.schloss.as_mut() {
+        h.frisch();
+    }
     s.meldung = g.meldung;
     s.gespraech = g.gespraech.map(|mut gs| {
         gs.anzeige = anzeige_jetzt(s, &gs).unwrap_or(gs.anzeige);

@@ -443,5 +443,7 @@ pub fn sums() -> i32 {
     if let Some(z) = crate::t_reparatur::summe() {
         out(&z);
     }
+    // (wave 5 part 2) castle Hohenkalm's doors and its clock
+    out(&crate::t_schloss::sums());
     0
 }

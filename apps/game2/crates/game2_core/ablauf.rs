@@ -144,6 +144,9 @@ impl Summe {
         if let Some(b) = &s.werkbank {
             b.summe(self);
         }
+        if let Some(h) = &s.schloss {
+            h.summe(self);
+        }
     }
 }
 
