@@ -161,7 +161,7 @@ fn beschaedigt() {
   // daneben: der abgebrochene Flügel, ein Blatt, das Tor, Bleche, das Radom, ein Rad
   let hier = fn(liste, wort) { return _namen(wr.auf_boden(liste, -0.040), wort) }
   t += hier(bewegt(lw.rechts(fl.aussen(9.85, 20.0) + [teil(_holme(10.4, 17, -1.2).m, BLECH, "bruch holme")]), fn(m) { return m.move(14.5, -5.4, 0).rotate_z(-3.5).rotate_y(-24).move(-16.8, 0, -3.4) }), "boden fluegel")
-  t += hier(bewegt(la.tor(), fn(m) { return m.rotate_x(-14).rotate_z(5).rotate_y(38).move(5.2, 0, -10.6) }), "boden tor")
+  t += hier(bewegt(la.tor(), fn(m) { return m.move(0, 0.45, -1.15).rotate_x(-14).rotate_z(5).rotate_y(38).move(5.2, 0, -10.6) }), "boden tor")
   t += hier(bewegt(fw.gelenk("rad bug") + [_achse(0.040, 0.20)], fn(m) { return m.rotate_z(84).move(2.4, 0, 13.4) }), "boden bugrad")
   t += hier([teil(wr.fetzen(R, 12.95, 12.15, fn(z) { return -9.0 }, fn(z) { return 6.0 + 2.0 * math.sin_deg(z * 400) }, 6, 12, 33, 0.02, 0.012).center().rotate_x(64).rotate_y(30).move(-1.7, 0, 15.2), ze.RADOM, "radom")], "boden")
   let bl = tr.blattstueck()

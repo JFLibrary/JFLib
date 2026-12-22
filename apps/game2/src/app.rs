@@ -326,10 +326,10 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     // ---- the second transport between the jet and the A400M, an HMMWV behind its ramp (last, so that the numbers of the others stay)
     if hat(Art::C160) {
         let [x, z, gier] = game2_core::flugplatz::STAND;
-        let o = (Vec3::new(x, y, z + 40.0), gier);
+        let o = (Vec3::new(x, y, z + 55.0), gier);
         s.panzer_dazu(Art::C160, o, o);
         if hat(Art::Hmmwv) {
-            let stand = (Vec3::new(x + 21.0, y, z + 40.0), gier);
+            let stand = (Vec3::new(x + 21.0, y, z + 55.0), gier);
             s.panzer_dazu(Art::Hmmwv, stand, stand);
         }
     }

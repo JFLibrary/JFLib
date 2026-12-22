@@ -24,7 +24,7 @@ let MATTE = "c160_matte"
 
 /// wo die Spanten stehen: neben den Fenstern, nicht in den Türen
 let SPANTEN = [7.30, 6.30, 5.20, 3.45, 2.75, 1.35, 0.35, -0.65, -1.65, -3.42]
-let SPANTEN_HECK = [-6.70, -7.70, -8.80, -9.95, -11.30, -12.80]
+let SPANTEN_HECK = [-6.70, -7.70, -8.70, -9.70, -11.30, -12.80]
 let FELDER = [[7.277, 6.323], [6.277, 5.223], [3.427, 2.773], [1.327, 0.373], [0.327, -0.627], [-0.673, -1.627]]
 let FENSTERFELDER = [[5.177, 3.473, 4.30], [2.727, 1.373, 2.10], [-1.673, -3.397, -2.75]]
 
@@ -69,7 +69,7 @@ fn boden(brand = false) {
   // Zurrösen: eine dunkle Mulde, darin der Bügel
   let mu = []
   let bu = []
-  for k in 0..9 { for x in [0.42, 1.16] { let z = 6.85 - 1.50 * k; mu.push(geom.cylinder(0.062, 0.006, 6).move(x, B - 0.002, z)); bu.push(kiste(x - 0.046, B + 0.002, z - 0.010, x + 0.046, B + 0.012, z + 0.010)) } }
+  for k in 0..9 { for x in [0.42, 1.16] { let z = 6.85 - 1.50 * k; mu.push(kiste(x - 0.066, B - 0.005, z - 0.048, x + 0.066, B + 0.001, z + 0.048)); bu.push(kiste(x - 0.046, B + 0.002, z - 0.010, x + 0.046, B + 0.012, z + 0.010)) } }
   t.push(teil(zwei(geom.merge(mu)), "panzer_dunkel", "zurrmulden"))
   t.push(teil(zwei(geom.merge(bu)), ALU, "zurroesen"))
   // das Riffelblech an der Schwelle
@@ -90,7 +90,7 @@ fn schott(brand = false) {
   t.push(teil(geom.merge(r), SP, "schott rahmen"))
   if brand { return t }
   t.push(teil(geom.merge([rohr_durch(0.017, [[s * 0.230, B + 0.01, 7.556], [s * 0.230, 2.420, 7.556]], 8) for s in [1, -1]] + [rohr_durch(0.013, [[-0.225, 1.46 + 0.27 * k, 7.556], [0.225, 1.46 + 0.27 * k, 7.556]], 6) for k in 0..4]), "c160_gelb", "leiter"))
-  t.push(teil(geom.lathe([[0, 0], [0.070, 0], [0.070, 0.400], [0.040, 0.455], [0.020, 0.460], [0.020, 0.500], [0, 0.500]], 14, 40).move(0.760, 1.50, 7.540), "c160_rot", "feuerloescher"))
+  t.push(teil(geom.lathe([[0, 0], [0.070, 0], [0.070, 0.400], [0.040, 0.455], [0.020, 0.460], [0.020, 0.500], [0, 0.500]], 10, 40).move(0.760, 1.50, 7.540), "c160_rot", "feuerloescher"))
   t.push(teil(geom.merge(kiste(-0.960, 2.62, 7.490, -0.600, 2.90, 7.606).bevel(0.012, 1)), "c160_weiss", "sanitaetskasten"))
   t.push(teil(geom.merge(kiste(0.580, 2.62, 7.500, 0.980, 3.24, 7.606).bevel(0.012, 1)), ze.PULT, "schaltkasten"))
   t.push(teil(geom.merge([kiste(0.630 + 0.10 * a, 2.74 + 0.10 * b, 7.486, 0.662 + 0.10 * a, 2.79 + 0.10 * b, 7.502) for a in 0..4 for b in 0..4]), ze.TAFEL, "schalter"))
@@ -130,7 +130,7 @@ fn decke() {
   for z in [2.19, -2.99] { let p = [lw.unter(R, z, 12.6 + 3.4 * k / 7, 0.030) for k in 0..8]; let um = [[1.290, 4.42]] + [[q.x, q.y] for q in p if q.x < 1.29 && q.y > 4.44]; let ga = []; for q in um { ga.push(q) }; for k in 0..len(um) { let q = um[len(um) - 1 - k]; if q[0] > 0.001 { ga.push([-q[0], q[1]]) } }; w.push(geom.extrude(ga, 0.030).move(0, 0, z)) }
   t.push(teil(geom.merge(w), IN, "fluegelkasten wand"))
   t.push(teil(zwei(geom.merge([kiste(0.30 + 0.62 * a, 4.386, -2.70 + 1.30 * b, 0.82 + 0.40 * a, 4.400, -1.62 + 1.30 * b).bevel(0.004, 1) for a in 0..2 for b in 0..4])), SP, "kastendeckel"))
-  t.push(teil(zwei(geom.merge(rohr_durch(0.075, [[1.16, 4.36, 7.55], [1.16, 4.36, 2.90], [1.16, 4.318, 2.35], [1.16, 4.318, -3.10], [1.16, 4.36, -3.60], [1.16, 4.36, -5.80]], 10))), ALU, "heizkanal"))
+  t.push(teil(zwei(geom.merge(rohr_durch(0.075, [[1.16, 4.36, 7.55], [1.16, 4.36, 2.90], [1.16, 4.318, 2.35], [1.16, 4.318, -3.10], [1.16, 4.36, -3.60], [1.16, 4.36, -5.80]], 8))), ALU, "heizkanal"))
   t.push(teil(zwei(geom.merge([rohr_durch(0.013, [[1.56 + 0.030 * k, 4.02 - 0.036 * k, 7.55], [1.56 + 0.030 * k, 4.02 - 0.036 * k, -5.80], [1.52 + 0.030 * k, 4.02 - 0.036 * k, -9.90]], 5) for k in 0..4])), "c160_blatt", "kabel"))
   t.push(teil(zwei(geom.merge([kiste(1.535, 3.89, z - 0.016, 1.710, 4.04, z + 0.016) for z in [7.30, 5.20, 3.45, 1.35, -0.65, -3.42, -5.62]])), ST, "kabelschellen"))
   let la = []
@@ -145,11 +145,37 @@ fn decke() {
   t.push(teil(zwei(um_x([[0, 1.880], [0.026, 1.880], [0.030, 1.902], [0, 1.902]], 10).move(0, 3.415, -4.12)), "c160_licht_gruen", "sprunglicht gruen"))
   t.push(teil(geom.merge(kiste(1.850, 2.62, -5.80, 2.020, 3.06, -5.63).bevel(0.010, 1)), "c160_gelb", "rampenbedienung"))
   // die Zylinder der Rampe an den Wangen
-  t.push(teil(zwei(geom.merge(rohr_durch(0.045, [[1.745, 3.30, -6.25], [1.690, 2.75, -7.55]], 10), um_x([[0, 1.70], [0.055, 1.70], [0.055, 2.045], [0, 2.045]], 10).move(0, 3.32, -6.20))), SP, "rampenzylinder"))
+  t.push(teil(zwei(geom.merge(rohr_durch(0.045, [[1.745, 3.30, -6.25], [1.690, 2.75, -7.55]], 8), um_x([[0, 1.70], [0.055, 1.70], [0.055, 2.045], [0, 2.045]], 8).move(0, 3.32, -6.20))), SP, "rampenzylinder"))
   t.push(teil(zwei(rohr_durch(0.026, [[1.695, 2.80, -7.43], [1.640, 2.28, -8.70]], 8)), ALU, "rampenkolben"))
   return t
 }
-fn laderaum() { return waende() + boden() + schott() + sitze() + decke() }
+/// die Böcke im Heckkegel, in denen die Arme des oberen Tors drehen, auf ihrem Spant
+let ARM_X = 0.62
+fn torlager() {
+  let y = M.TOR[0]
+  let z = M.TOR[1]
+  let u = lw.unter(R, z, 1.5, 0.050).y
+  let t = [teil(geom.merge([haut(R, z + 0.030, z - 0.030, -5.0, 5.0, 0.070, 0.010, 99.0, 1.0, 40)] + [wz.zy([[z - 0.110, u], [z + 0.110, u], [z + 0.045, y + 0.045], [z - 0.045, y + 0.045]], x + s * 0.046 - 0.007, x + s * 0.046 + 0.007) for x in [ARM_X, -ARM_X] for s in [1, -1]]), SP, "torlager")]
+  // die Verkleidung dahinter: Seiten und Boden, eine Decke unter dem Höhenleitwerk, vorn darüber und hinten eine Wand
+  let d = 4.24
+  let v = -14.382
+  let h = -15.780
+  let um = fn(z, a, b) {
+    let l = [lw.unter(R, z, a + (b - a) * k / 9.0, 0.026) for k in 0..10]
+    return [[q.x, q.y] for q in l] + [[-l[9 - k].x, l[9 - k].y] for k in 0..10 if l[9 - k].x > 0.001]
+  }
+  let a = lw.unter(R, v, fo.t_bei(v, d), 0.020).x
+  let b = lw.unter(R, h, fo.t_bei(h, d), 0.020).x
+  t.push(teil(geom.merge([
+    zwei(haut(R, v, h, 0.0, fo.t_bei(h, d), 0.005, 0.024)),
+    geom.extrude(um(v, fo.t_bei(v, d), 16.0), 0.010).move(0, 0, v - 0.005),
+    geom.extrude(um(h, 0.001, fo.t_bei(h, d)), 0.010).move(0, 0, h),
+    geom.prism([[-a, v], [a, v], [b, h], [-b, h]], 0.010).move(0, d, 0),
+  ]), IN, "heckverkleidung"))
+  t.push(teil(zwei(um_x([[0, ARM_X - 0.068], [0.020, ARM_X - 0.068], [0.020, ARM_X + 0.068], [0, ARM_X + 0.068]], 6).move(0, y, z)), ST, "torlager bolzen"))
+  return t
+}
+fn laderaum() { return waende() + boden() + schott() + sitze() + decke() + torlager() }
 
 // ---- die Rampe: der Boden geht 4,2 m weiter, geschlossen 14 Grad hinauf; unten die Haut des Rumpfs
 fn rampe() {
@@ -179,12 +205,13 @@ fn rampe() {
   t.push(teil(auf(geom.merge(zwei(kiste(1.500, -0.004, -l + 0.02, 1.545, 0.040, -0.06).bevel(0.008, 1)))), "c160_gelb", "kante"))
   let mu = []
   let bu = []
-  for z in [-0.72, -2.16, -3.24] { for x in [0.10, 1.38] { mu.push(geom.cylinder(0.062, 0.006, 6).move(x, -0.002, z)); bu.push(kiste(x - 0.046, 0.002, z - 0.010, x + 0.046, 0.012, z + 0.010)) } }
+  for z in [-0.72, -2.16, -3.24] { for x in [0.10, 1.38] { mu.push(kiste(x - 0.066, -0.005, z - 0.048, x + 0.066, 0.001, z + 0.048)); bu.push(kiste(x - 0.046, 0.002, z - 0.010, x + 0.046, 0.012, z + 0.010)) } }
   t.push(teil(auf(zwei(geom.merge(mu))), "panzer_dunkel", "zurrmulden"))
   t.push(teil(auf(zwei(geom.merge(bu))), ALU, "zurroesen"))
   return lw.teile(t, "gelenk rampe")
 }
-/// das obere Tor: es klappt nach innen unter die Decke
+/// das obere Tor: es geht an zwei gekröpften Armen nach innen unter die Decke, vorn und hinten.  So bleibt auch über einem HMMWV mit seinem Schild Luft,
+/// wenn er im Flug über die Kante der Rampe rollt
 fn tor() {
   let g = fo.zahl("hecktor")
   let hin = fn(m) { return m.move(-g.ort[0], -g.ort[1], -g.ort[2]) }
@@ -194,7 +221,9 @@ fn tor() {
   for q in [[-1.82, -1.66], [-0.70, -0.60], [0.60, 0.70], [1.66, 1.82]] { r.push(haut(R, -10.06, -14.20, q[0], q[1], 0.060, 0.013)) }
   t.push(teil(hin(geom.merge(r)), SP, "rippen"))
   t.push(teil(hin(haut(R, -10.05, -14.25, -1.72, 1.72, 0.004, 0.084)), IN, "innenblech"))
-  t.push(teil(geom.merge([um_x([[0, x - 0.09], [0.040, x - 0.09], [0.040, x + 0.09], [0, x + 0.09]], 10).move(0, 0, 0) for x in [-0.80, 0.0, 0.80]] + [kiste(x - 0.05, -0.050, -0.010, x + 0.05, 0.020, 0.140) for x in [-0.80, 0.0, 0.80]]), ST, "scharnier"))
+  let y = fn(z) { return lw.punkt(R, z, 0).y }
+  let arm = hin(wz.zy([[-13.55, y(-13.55) + 0.060], [-14.22, y(-14.22) + 0.060], [-14.60, 3.400], [-15.10, 3.565], [-15.50, 3.575], [-15.60, 3.605], [-15.60, 3.655], [-15.50, 3.685], [-15.06, 3.685], [-14.50, 3.530], [-14.10, y(-14.10) + 0.190], [-13.55, y(-13.55) + 0.120]], ARM_X - 0.036, ARM_X + 0.036))
+  t.push(teil(zwei(arm), ST, "scharnier"))
   t.push(teil(hin(geom.merge([lw.auflegen(R, -10.35, q, wz.griff(0.16, 0.045, 0.010).rotate_x(90), 0.0) for q in [-1.1, 1.1]])), ST, "griffe"))
   return lw.teile(t, "gelenk hecktor")
 }

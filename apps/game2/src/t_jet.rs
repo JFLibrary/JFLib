@@ -68,6 +68,7 @@ pub fn run(c: &mut Ctx) {
             rand(c, art, &g)?;
         }
         nebeneinander(c)?;
+        ausstoss(c)?;
         heck(c)
     };
     if let Err(e) = alle() {
@@ -302,6 +303,39 @@ fn ladetest(c: &mut Ctx, trager: Art, raum: &Laderaum) -> Result<(), String> {
     }
     s.panzer_zuruecksetzen();
     c.check(s.gefecht.as_ref().is_some_and(|g| g.panzer.iter().all(|p| p.zuladung == 0.0)), || format!("{n}: Ladung nach R"));
+    Ok(())
+}
+
+/// The C-160's way out in the air: the ramp stands level (`zu` of its way `weg`), the tail door open, the side doors shut.  Every kind that goes in
+/// rolls straight out over the ramp's edge, on a platform 0.1 m wider on each side: under the door, between the edges of the opening.  The points
+/// are the model's (c160_form.jfs); the joints turn them as the game does.
+fn ausstoss(c: &mut Ctx) -> Result<(), String> {
+    let (n, raum) = (Art::C160.name(), Art::C160.laderaum().ok_or("C-160 ohne Laderaum")?);
+    let b = Bauart::lesen(Art::C160)?;
+    let dreh = |name: &str, teil: f64, p: Vec3| {
+        let g = b.gelenke.iter().find(|g| g.name == name).ok_or(format!("{name} fehlt"))?;
+        Ok::<Vec3, String>(g.ort + Quat::from_axis_angle(g.achse, g.von + teil * (g.bis - g.von)).rotate(p - g.ort))
+    };
+    // the deck's end, 4.2 m behind the hinge, closed 14 degrees up
+    let (si, co) = sincos(14.0_f64.to_radians());
+    let ende = dreh("rampe", 14.0 / 29.9, Vec3::new(0.0, raum.boden + 4.2 * si, raum.heck - 4.2 * co))?;
+    c.check((ende.y - raum.boden).abs() < 0.01 && (ende.z - raum.heck + 4.2).abs() < 0.01, || format!("{n}: eben endet die Rampe bei {ende:?}"));
+    let (vorn, hinten) = (dreh("hecktor", 1.0, Vec3::new(0.0, 2.157, -10.03))?, dreh("hecktor", 1.0, Vec3::new(0.0, 3.124, -14.37))?);
+    let tor = |z: f64| vorn.y + (hinten.y - vorn.y) * (z - vorn.z) / (hinten.z - vorn.z);
+    // (half its width between the edges)
+    let weit = |z: f64| if z > -12.2 { 1.59 + 0.10 * (z + 10.0) } else { 1.37 + 0.141 * (z + 12.2) };
+    let mut arten = 0;
+    for w in Bauart::alle()?.iter().filter(|w| raum.passt(w)) {
+        arten += 1;
+        let hoch = raum.boden + (w.mitte.y + w.halb.y).max(w.dach + w.turm_mitte.y + w.turm_halb.y);
+        // (level until its middle is over the edge, and as good as level a metre further; what is highest stands within 0.9 m of the middle)
+        let luft = tor(ende.z - 1.0 - 0.9) - hoch;
+        let seite = weit(ende.z - 0.5 - w.halb.z + w.mitte.z) - w.halb.x - 0.1;
+        c.note(&format!("{n}: {} rollt hinaus, {luft:.2} m unter dem Tor, {seite:.2} m neben der Plattform", w.art.name()));
+        c.check(luft > 0.1, || format!("{n}: {} streift das Tor: {luft:.2} m", w.art.name()));
+        c.check(seite > 0.03, || format!("{n}: {} streift die Kante der Öffnung: {seite:.2} m", w.art.name()));
+    }
+    c.check(arten == 2, || format!("{n}: {arten} Arten passen hinein"));
     Ok(())
 }
 

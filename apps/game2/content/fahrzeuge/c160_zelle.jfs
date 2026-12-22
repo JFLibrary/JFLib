@@ -199,6 +199,8 @@ fn oeffnung(bis = -14.36) {
   }
   l.push(haut(R, z0 + 0.03, z1 - 0.03, TUER[3] + 0.08, TUER[3] + 0.34, 0.085, 0.014))
   t.push(teil(zwei(geom.merge(l)), SPANT, "tuer laibung"))
+  // (das Blech darüber: es reicht als Anschlag hinter die Oberkante der Tür)
+  t.push(teil(zwei(haut(R, z0 + 0.03, z1 - 0.03, TUER[3] - 0.07, 9.42, 0.005, 0.034)), INNEN, "tuer sturz"))
   // die festen Augen der Scharniere über den Bändern der Tür
   t.push(teil(zwei(geom.merge([kiste(2.060, y + 0.056, -4.374, 2.143, y + 0.086, -4.290) for y in [2.10, 2.66]])), STAHL, "tuer augen"))
   t.push(teil(zwei(geom.merge(kiste(1.560, 1.110, z1 + 0.01, 1.900, 1.196, z0 - 0.01).bevel(0.008, 1))), ALU, "tuer schwelle blech"))
@@ -208,7 +210,7 @@ fn oeffnung(bis = -14.36) {
 fn tuer() {
   let g = fo.zahl("tuer links")
   let hin = fn(m) { return m.move(-g.ort[0], -g.ort[1], -g.ort[2]) }
-  let a = [TUER[0] - 0.014, TUER[1] + 0.014, TUER[2] + 0.05, TUER[3] - 0.04]
+  let a = [TUER[0] - 0.014, TUER[1] + 0.014, TUER[2] + 0.05, TUER[3] - 0.015]
   let i = rund(-4.82, 0.135)
   let rt = (i[3] - i[2]) / 2
   let t = []

@@ -11,7 +11,7 @@ let HECK = -5.90
 let HALB = 1.575             // die halbe Breite des Laderaums und der Rampe
 let RAMPE = 4.20             // ihre Länge
 let RAMPE_ZU = 14.0          // so steil steht sie geschlossen (Grad), geöffnet liegt sie 15,9 Grad unter der Waagerechten
-let TOR = [3.18, -14.40]     // das Scharnier des oberen Tors: y, z
+let TOR = [3.63, -15.55]     // die Achse des oberen Tors, an Armen hinter der Öffnung: y, z
 let GONDEL = [5.60, 4.55]    // die Achse des Triebwerks: x, y
 let NABE = 4.98              // die Ebene des Propellers
 
@@ -72,7 +72,7 @@ let LUKE = nil
 // ---- was sich bewegt.  Die Klappen und Ruder drehen um ihre Scharnierlinien, außen laufen sie mit dem Flügel nach vorn und nach oben
 let GELENKE = [
   {name: "rampe", an: "rumpf", ort: [0, 1.20, -5.90], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 29.9, ruhe: 0, tempo: 6, nutzen: "rampe"},
-  {name: "hecktor", an: "rumpf", ort: [0, 3.18, -14.40], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 23, ruhe: 0, tempo: 9, nutzen: "rampe"},
+  {name: "hecktor", an: "rumpf", ort: [0, 3.63, -15.55], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 22, ruhe: 0, tempo: 9, nutzen: "rampe"},
   {name: "tuer links", an: "rumpf", ort: [2.13, 0, -4.36], achse: [0, -1, 0], art: "dreh", von: 0, bis: 99, ruhe: 0, tempo: 32, nutzen: "tuer"},
   {name: "propeller links", an: "rumpf", ort: [5.60, 4.55, 4.98], achse: [0, 0, 1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 700, nutzen: "jet"},
   {name: "landeklappe innen links", an: "rumpf", ort: [2.30, 4.95, -1.40], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 34, ruhe: 0, tempo: 30, nutzen: "jet"},

@@ -199,7 +199,7 @@ fn linien(y: f64) -> Netz {
             }
         }
     }
-    for z in [STAND[1], STAND[1] + 40.0, STAND[1] + 80.0] {
+    for z in [STAND[1], STAND[1] + 55.0, STAND[1] + 80.0] {
         g.band(&[[STAND[0] + 22.0, z], [VORFELD[0] + 6.0, z], [ROLLWEG_X + 2.5, z + 10.0], [ROLLWEG_X, z + 18.0]], 0.2, y);
         g.kasten(STAND[0] - 4.9, z - 1.6, STAND[0] - 4.6, z + 1.6, y);
     }
