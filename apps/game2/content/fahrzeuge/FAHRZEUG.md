@@ -325,17 +325,18 @@ Was ein Fahrer und ein Richtschütze sehen, leitet das Spiel aus den Maßen ab; 
 
 ```js
 let FAHRERSICHT = "weit"         // "schlitz" (Tiger), "winkelspiegel" (Kette: drei schmale Spiegel, Kopf ±12 Grad), "weit" (gepanzertes Radfahrzeug: drei breite,
-                                 // Kopf ±28 Grad), "kabine" (Rad mit INSASSEN oder GABEL: die eigenen Augen, ringsum, ohne Rahmen)
+                                 // Kopf ±28 Grad), "kabine" (Rad mit INSASSEN oder GABEL: die eigenen Augen, ringsum, ohne Rahmen),
+                                 // "luke" (steht der eigene Schild vor den Spiegeln: der Fahrer sieht mit dem Kopf aus der offenen Luke, Gelenk "fahrerluke")
 let ZIELART = "kimme"            // "fernrohr" (Strichbild mit Fallmarken), "rechner" (die Kanone hält selbst vor), "kimme" (offenes MG über Kimme und Korn),
                                  // "station" (Kamera einer Waffenstation auf dem Bildschirm)
 ```
 
 - `SEHSCHLITZ` ist beim Winkelspiegel dessen Glas; das Auge sitzt von selbst 25 cm dahinter im Fahrzeug. In einer Kabine ist es das Auge des Fahrers: 0,78 m
-  über seiner Hüfte (`INSASSEN[0]`), etwa 6 cm vor dem Kopf. Nichts Eigenes darf in der Mitte des Bildes stehen.
+  über seiner Hüfte (`INSASSEN[0]`), etwa 6 cm vor dem Kopf; bei "luke" das Auge über dem offenen Rand. Nichts Eigenes darf in der Mitte des Bildes stehen.
 - `OPTIK` eines offenen MGs liegt **hinter der Kimme auf der Höhe der Kornspitze** (x = 0; daran erkennt das Spiel die `kimme`): dann steht die Spitze in der Mitte
   des Bildes, und dorthin geht der Schuss. Die Kimme bleibt mit dem Grund ihrer Kerbe 5 bis 10 mm darunter, der Deckel und das Gehäuse tiefer. Eine Station oder
   Turmoptik sitzt daneben (|x| über 0,04), knapp vor ihrem Fenster.
 - Was am eigenen Fahrzeug vor das Rohr kommen kann (Kran, Brücke, Plane, Luke), steht in `schussfeld.txt`, ausgerechnet aus den gebackenen Modellen:
-  `game2 --schussfeld DATEI --munster WELT [--nur NAME,..]`. Dort hebt sich das Rohr von selbst darüber. Nach einer Änderung an solchen Teilen neu rechnen.
+  `game2 --schussfeld DATEI --munster WELT [--nur NAME,..]`. Dort hebt sich das Rohr von selbst darüber; wo keine Höhe frei ist, schießt es nicht. Nach einer Änderung an solchen Teilen neu rechnen.
 - Geprüft wird alles in `game2 --test visiere --munster WELT`; `game2 --visiere DATEI --munster WELT --nur NAME` schreibt die Zahlen eines Fahrzeugs: ob jede Waffe in
   14 bis 1200 m ihr Visier trifft, ob der Schuss durchs eigene Fahrzeug geht, was das Bild verdeckt.

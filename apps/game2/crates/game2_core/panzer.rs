@@ -1218,16 +1218,13 @@ impl Panzer {
         if w.schwenk < core::f64::consts::PI {
             self.turm = clamp(self.turm, -w.schwenk, w.schwenk);
         }
-        // (its own crane or bridge in the way: the gun climbs over it first, the turret waits; where nothing is free it does not get in)
+        // (its own crane or bridge in the way: the gun climbs over it first, the turret waits; where no height is free it turns past and holds
+        // its fire: `versperrt`)
         let steigt = w.rohr_tempo * DT;
-        if self.schussfeld_gilt() && self.turm != vorher && self.bau.frei(vorher).is_some() {
-            match self.bau.frei(self.turm) {
-                None => (self.turm, self.turm_tempo) = (vorher, 0.0),
-                Some(q) if self.rohr + 0.5 * steigt < q[0] || self.rohr - 0.5 * steigt > q[1] => {
-                    (self.turm, self.turm_tempo) = (vorher, 0.0);
-                    self.rohr = hin(self.rohr, clamp(self.rohr, q[0], q[1]), steigt);
-                }
-                _ => {}
+        if let Some(q) = self.bau.frei(self.turm).filter(|_| self.schussfeld_gilt() && self.turm != vorher) {
+            if self.rohr + 0.5 * steigt < q[0] || self.rohr - 0.5 * steigt > q[1] {
+                (self.turm, self.turm_tempo) = (vorher, 0.0);
+                self.rohr = hin(self.rohr, clamp(self.rohr, q[0], q[1]), steigt);
             }
         }
         // (a gun knocked off its trunnions sinks)
