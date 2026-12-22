@@ -225,6 +225,8 @@ impl Burg {
             let z = <game::cells::Cell as game::Asset>::decode(&b, &mut |_| None).map_err(|e| format!("{q}: {e}"))?;
             zk.zeigen(x.id, &z.bodies, &mut s.sim);
         }
+        // (the meadows round the estate are the valley's)
+        self.welt.raender(&mut s.sim, &s.orte);
         Ok(s)
     }
 }
