@@ -1,0 +1,153 @@
+// (Munster) Oberlafette, Wiege und Rohr des CAESAR, ihre äußere Form (PANZER.md sagt, in welchem Bezug): turm, was sich auf dem Drehkranz dreht (zwei
+// Wangen, die Zylinder der Ausgleicher, die Anzeige des Richtschützen); rohr, was sich mit dem Rohr hebt (Wiege, Rohrbremse, Vorholer, Zielfernrohr,
+// der Arm der Ladehilfe); lauf, was beim Schuss zurückläuft (Rohr, Verschluss, Mündungsbremse).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let P = import("puma_form.jfs")
+let M = import("caesar_masse.jfs")
+let K = import("caesar_kabine.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let kreis = wz.kreis
+let seiten = W.seiten
+let flanke = W.flanke
+let walze = W.walze
+let TARN = K.TARN
+let GRUEN = K.GRUEN
+let BRAUN = K.BRAUN
+let SCHWARZ = K.SCHWARZ
+let GUMMI = K.GUMMI
+let STAHL = K.STAHL
+let DUNKEL = K.DUNKEL
+let BLANK = "kamaz_alu"
+let OPTIK = "panzer_optik"
+
+// ---- die Oberlafette
+
+let Z = M.ZAPFEN
+/// der Umriss einer Wange [[z, y], ...] und ihr Loch
+let WANGE = [[0.460, 0.070], [0.460, 0.340], [0.220, 0.640], [-0.030, 1.300], [-0.120, 1.560], [-0.240, 1.665], [-0.460, 1.665], [-0.570, 1.560], [-0.600, 1.200], [-0.650, 0.520], [-0.660, 0.340], [-0.660, 0.070]]
+let LOCH = [[0.080, 0.420], [-0.500, 0.420], [-0.470, 0.980], [-0.400, 1.080], [-0.200, 1.080], [-0.120, 0.980]]
+fn sockel() { return flanke([[[0.460, 0.070], [0.460, 0.340], [0.050, 0.340], [-0.420, 0.150], [-0.660, 0.150], [-0.660, 0.070]]], -0.320, 0.640, 0.008) }
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  add(geom.lathe([[0, 0.002], [0.500, 0.002], [0.500, 0.050], [0.480, 0.074], [0, 0.074]], 40, 30), GRUEN, "teller")
+  add(wz.kranz_y(20, 0.462, 0.072, 0.013, 0.012), STAHL, "teller schrauben")
+  add(sockel(), TARN, "sockel")
+  add(seiten(flanke([WANGE, LOCH], 0.330, 0.070, 0.008)), TARN, "wangen")
+  // außen die Gurte am Rand der Wangen, eine Rippe über dem Loch
+  add(seiten(geom.merge(wz.blech([[0.452, 0.110], [0.452, 0.336], [0.213, 0.634], [-0.036, 1.295], [-0.090, 1.430]], 0.022, 0.398, 0.440), wz.blech([[-0.652, 0.110], [-0.642, 0.520], [-0.592, 1.200], [-0.575, 1.430]], 0.022, 0.398, 0.440), kiste(0.396, 1.110, -0.590, 0.436, 1.140, 0.010))), GRUEN, "wangen gurte")
+  // die Querträger vorn und unter der Wiege
+  add(geom.merge(kiste(-0.335, 0.300, 0.300, 0.335, 0.480, 0.360).bevel(0.008, 1), walze(0.036, -0.335, 0.335, 0.660, 0.060, 14)), GRUEN, "quertraeger")
+  // die Lager der Schildzapfen
+  add(seiten(um_x([[0.080, 0.396], [0.150, 0.396], [0.150, 0.424], [0.138, 0.436], [0.080, 0.436], [0.080, 0.396]], 28, 35).move(0, Z[0], Z[1])), GRUEN, "lagerdeckel")
+  add(seiten(wz.kranz_x(10, 0.116, 0.434, 0.010, 0.010).move(0, Z[0], Z[1])), STAHL, "lagerdeckel schrauben")
+  // die Ausgleicher: zwei stehende Zylinder hinten an den Wangen; ihre Stangen ziehen über ein Band am Bogen der Wiege, bei jeder Höhe an derselben Stelle
+  add(seiten(geom.merge(geom.lathe([[0, 0.240], [0.050, 0.240], [0.060, 0.256], [0.060, 0.320], [0.054, 0.326], [0.054, 1.140], [0.060, 1.146], [0.060, 1.220], [0.046, 1.236], [0, 1.238]], 18, 35).move(0.505, 0, -0.716), kiste(0.396, 0.170, -0.690, 0.560, 0.250, -0.560).bevel(0.008, 1), kiste(0.470, 0.170, -0.760, 0.540, 0.250, -0.600).bevel(0.008, 1), kiste(0.396, 1.060, -0.690, 0.500, 1.110, -0.590))), TARN, "ausgleicher")
+  add(seiten(geom.merge(geom.cylinder(0.020, 0.290, 12).move(0.505, 1.230, -0.716), kiste(0.481, 1.500, -0.728, 0.529, 1.560, -0.700).bevel(0.004, 1))), BLANK, "ausgleicher stangen")
+  // rechts der Motor der Höhe, links das Handrad für den Notfall
+  add(geom.merge(um_x([[0, -0.560], [0.070, -0.560], [0.078, -0.548], [0.078, -0.440], [0.090, -0.436], [0.090, -0.396], [0, -0.396]], 18, 35).move(0, 0.860, 0.030), kiste(-0.480, 0.760, -0.060, -0.396, 0.960, 0.110).bevel(0.010, 1)), GRUEN, "hoehenmotor")
+  add(geom.merge(kiste(0.396, 0.780, -0.040, 0.470, 0.930, 0.100).bevel(0.010, 1), um_x([[0, 0.466], [0.030, 0.466], [0.030, 0.520], [0, 0.520]], 12).move(0, 0.855, 0.030)), GRUEN, "richtgetriebe")
+  add(geom.merge([geom.torus(0.120, 0.011, 22, 7).rotate_z(90), um_x([[0, -0.040], [0.016, -0.040], [0.016, 0.012], [0, 0.014]], 10, 35)] + [kiste(-0.004, 0.012, -0.009, 0.006, 0.120, 0.009).rotate_x(120.0 * k) for k in 0..3] + [um_x([[0, 0.0], [0.012, 0.0], [0.015, 0.040], [0.012, 0.085], [0, 0.090]], 9, 40).move(0.004, 0.096, 0)]).move(0.545, 0.855, 0.030), STAHL, "handrad")
+  // der Platz des Richtschützen links vorn: der Bildschirm auf seinem Arm, zwei Griffe, das Kabel
+  add(geom.merge(kiste(0.396, 1.000, 0.030, 0.620, 1.050, 0.090).bevel(0.006, 1), kiste(0.560, 0.960, 0.020, 0.900, 1.210, 0.080).bevel(0.012, 1), kiste(0.548, 1.204, -0.040, 0.912, 1.216, 0.084).bevel(0.004, 1), seiten(rohr_durch(0.012, [[0.140, 1.000, 0.030], [0.140, 1.000, -0.060], [0.140, 1.080, -0.080]], 8)).move(0.730, 0, 0)), SCHWARZ, "richtanzeige")
+  add(kiste(0.590, 1.045, 0.013, 0.870, 1.185, 0.022), OPTIK, "richtanzeige schirm")
+  add(geom.merge([kiste(0.610 + 0.048 * k, 0.985, 0.012, 0.634 + 0.048 * k, 1.012, 0.022).bevel(0.003, 1) for k in 0..5]), GUMMI, "richtanzeige tasten")
+  add(rohr_durch(0.010, W.rund([[0.700, 0.965, 0.050], [0.700, 0.560, 0.080], [0.520, 0.360, 0.180], [0.420, 0.300, 0.180], [0.390, 0.300, 0.180]], 0.08, 3), 6), GUMMI, "kabel")
+  // die Schläuche der Hydraulik rechts
+  add(geom.merge([rohr_durch(0.013, W.rund([[-0.520, 0.900 - 0.030 * k, 0.060 + 0.034 * k], [-0.560, 0.640, 0.150 + 0.034 * k], [-0.500, 0.400, 0.200 + 0.034 * k], [-0.390, 0.260, 0.200 + 0.034 * k]], 0.08, 3), 6) for k in 0..3]), GUMMI, "schlaeuche")
+  return t
+}
+
+// ---- die Wiege
+
+let BOGEN_R = 0.340
+/// der Bogen der Ausgleicher links: ein Ausschnitt einer Scheibe um die Schildzapfen, [[z, y], ...]
+fn bogen(r, a0, a1, n) { return [[r * math.cos_deg(a0 + (a1 - a0) * k / n), r * math.sin_deg(a0 + (a1 - a0) * k / n)] for k in 0..n + 1] }
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  add(seiten(um_x([[0, 0.200], [0.150, 0.200], [0.150, 0.318], [0.079, 0.322], [0.079, 0.545], [0, 0.545]], 24, 35)), BLANK, "zapfen")
+  let u = [[-0.175, -0.340], [0.175, -0.340], [0.226, -0.285], [0.226, 0.050], [0.188, 0.050], [0.188, -0.215], [-0.188, -0.215], [-0.188, 0.050], [-0.226, 0.050], [-0.226, -0.285]]
+  add(geom.extrude(u, 2.980).move(0, 0, 0.960), TARN, "wiege")
+  add(geom.merge([geom.extrude([[-0.182, -0.353], [0.182, -0.353], [0.238, -0.292], [0.238, 0.040], [0.212, 0.040], [0.212, -0.265], [-0.212, -0.265], [-0.212, 0.040], [-0.238, 0.040], [-0.238, -0.292]], 0.060).move(0, 0, z) for z in [-0.480, 0.420, 1.180, 1.900, 2.400]]), GRUEN, "wiege baender")
+  add(seiten(kiste(0.168, 0.030, -0.530, 0.210, 0.062, 2.440)), BLANK, "gleitbahnen")
+  // über dem Rohr die Rohrbremse (zwei Zylinder), zwischen ihnen der Vorholer, in vier Jochen
+  add(geom.merge([um_z([[0, -0.500], [0.056, -0.500], [0.064, -0.488], [0.064, 2.080], [0.056, 2.092], [0.028, 2.096], [0.028, 2.150], [0, 2.150]], 18, 35).move(x, 0.262, 0) for x in [-0.160, 0.160]]), GRUEN, "rohrbremse")
+  add(um_z([[0, -0.400], [0.066, -0.400], [0.076, -0.384], [0.076, 2.250], [0.066, 2.266], [0.032, 2.272], [0.032, 2.320], [0, 2.320]], 20, 35).move(0, 0.300, 0), BRAUN, "vorholer")
+  let joch = geom.difference(geom.extrude([[-0.245, -0.030], [0.245, -0.030], [0.245, 0.290], [0.180, 0.350], [0.085, 0.392], [-0.085, 0.392], [-0.180, 0.350], [-0.245, 0.290]], 0.075), geom.cylinder(0.190, 0.4, 28).rotate_x(90).move(0, 0, -0.2))
+  add(geom.merge([joch.move(0, 0, z) for z in [-0.260, 0.560, 1.300, 1.980]]), TARN, "joche")
+  add(geom.merge([schraube(0.010, 0.010).rotate_z(s * -90).move(s * 0.244, y, z) for s in [1, -1] for y in [0.080, 0.220] for z in [-0.260, 0.560, 1.300, 1.980]]), STAHL, "joche schrauben")
+  // außen an den Schildzapfen die Bögen, über die das Band der Ausgleicher läuft
+  let b = bogen(BOGEN_R, 100, 192, 12)
+  let nabe = bogen(0.125, 192, 460, 14)
+  add(seiten(geom.merge(flanke([b + nabe], 0.476, 0.058, 0.004), um_x([[0, 0.470], [0.105, 0.470], [0.105, 0.546], [0.090, 0.556], [0, 0.558]], 20, 35))), GRUEN, "boegen")
+  let band = bogen(BOGEN_R + 0.0095, 104, 183, 12)
+  add(seiten(wz.blech(band, 0.010, 0.488, 0.522)), STAHL, "boegen band")
+  // links das Zielfernrohr für den direkten Schuss auf seinem Arm: ein Kasten mit Schirm und Okular (OPTIK steht vor seinem Glas)
+  let o = M.OPTIK
+  let zo = o[2]
+  add(geom.merge(kiste(o[0] - 0.062, o[1] - 0.070, zo - 0.440, o[0] + 0.062, o[1] + 0.068, zo - 0.040).bevel(0.012, 1), kiste(o[0] - 0.066, o[1] + 0.064, zo - 0.420, o[0] + 0.066, o[1] + 0.076, zo + 0.030).bevel(0.004, 1), um_z([[0, zo - 0.580], [0.022, zo - 0.580], [0.028, zo - 0.560], [0.028, zo - 0.430], [0, zo - 0.430]], 14, 35).move(o[0], o[1], 0)), SCHWARZ, "zielfernrohr")
+  add(geom.merge(zy([[zo - 0.380, o[1] - 0.105], [zo - 0.100, o[1] - 0.105], [zo - 0.100, o[1] - 0.068], [zo - 0.380, o[1] - 0.068]], 0.224, o[0] + 0.040).bevel(0.006, 1), kiste(0.222, -0.080, zo - 0.360, 0.254, o[1] - 0.070, zo - 0.120).bevel(0.006, 1), geom.merge([W.stirn([[[0.250, -0.070], [0.430, o[1] - 0.125], [0.430, o[1] - 0.100], [0.250, o[1] - 0.100]]], z, 0.018, 0.0) for z in [zo - 0.330, zo - 0.170]])), GRUEN, "zielfernrohr arm")
+  add(geom.merge(kiste(o[0] - 0.045, o[1] - 0.048, zo - 0.048, o[0] + 0.045, o[1] + 0.048, zo - 0.036), um_z([[0, zo - 0.586], [0.018, zo - 0.586], [0.018, zo - 0.576], [0, zo - 0.576]], 12).move(o[0], o[1], 0)), OPTIK, "zielfernrohr glas")
+  // rechts hinten der Arm, an dem die Ladehilfe schwenkt
+  let g = M.GELENKE[6].ort
+  add(geom.merge(flanke([[[-0.420, -0.260], [-0.420, 0.020], [-0.700, 0.000], [g[2] + 0.070, g[1] + 0.030], [g[2] + 0.070, g[1] - 0.085], [-0.700, -0.160]]], -0.300, 0.038, 0.004), kiste(-0.302, -0.250, -0.520, -0.222, -0.050, -0.430), geom.cylinder(0.044, 0.030, 16).move(g[0], g[1] - 0.080, g[2]), kiste(g[0] - 0.002, g[1] - 0.080, g[2] - 0.040, -0.264, g[1] - 0.050, g[2] + 0.110).bevel(0.005, 1), geom.cylinder(0.018, 0.110, 12).move(g[0], g[1] - 0.060, g[2])), GRUEN, "ladehilfe lager")
+  return t
+}
+
+// ---- das Rohr
+
+/// seine Stücke als Kegelstümpfe [z0, r0, z1, r1] vor der Wiege bis zur Mündungsbremse
+let ROHRE = [[2.380, 0.164, 3.300, 0.154], [3.300, 0.154, 5.100, 0.136], [5.100, 0.136, 7.060, 0.116]]
+let FARBEN = [GRUEN, SCHWARZ, BRAUN]
+fn _achteck(b) { return [[b, -0.080], [b, 0.080], [b - 0.085, 0.150], [-b + 0.085, 0.150], [-b, 0.080], [-b, -0.080], [-b + 0.085, -0.150], [b - 0.085, -0.150]] }
+
+/// das Rohr mit Verschluss und Mündungsbremse; mats: seine drei Farben, schräg geschnitten (die Texturen der anderen Flächen hätten hier Nähte längs)
+fn lauf(mats = FARBEN) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "lauf ${name}")) }
+  let E = M.MUENDUNG
+  let fb = [[2.95, 1.1, 0.8, 0], [3.65, -1.0, 0.7, 2], [4.35, 1.0, -0.6, 1], [5.05, 0.9, 0.6, 0], [5.80, -1.2, 0.6, 2], [6.45, 0.9, 0.8, 1], [9.0, 0, 0, 0]]
+  let von = [-9.0, 0.0, 0.0]
+  let stuecke = [[], [], []]
+  for c in fb {
+    let eb = fn(q, x, y) { return [x, y, q[0] + q[1] * x + q[2] * y] }
+    let ecken = [[-0.2, -0.2], [0.2, -0.2], [0.2, 0.2], [-0.2, 0.2]]
+    let block = P.zwischen([[eb(von, e[0], e[1]) for e in ecken], [eb(c, e[0], e[1]) for e in ecken]])
+    for k in ROHRE {
+      let r = math.min(k[1], k[3]) * 0.98
+      let weit = fn(q) { return r * math.sqrt(q[1] * q[1] + q[2] * q[2]) }
+      if k[2] < von[0] - weit(von) + 0.002 || k[0] > c[0] + weit(c) - 0.002 { continue }
+      stuecke[c[3]].push(geom.intersection(geom.cone(k[1], k[2] - k[0], 28, k[3]).rotate_x(90).move(0, 0, k[0]), block))
+    }
+    von = c
+  }
+  let wie = ["gruen", "schwarz", "braun"]
+  for k in 0..3 { if len(stuecke[k]) > 0 { add(geom.merge(stuecke[k]).smooth(25), mats[k], "rohr ${wie[k]}") } }
+  // der Teil in der Wiege, blank; hinten der Ring, an dem Bremse und Vorholer ziehen
+  add(um_z([[0, -0.660], [0.170, -0.660], [0.170, 0.100], [0.166, 0.130], [0.166, 2.390], [0, 2.390]], 32, 30), mats[0], "rohr hinten")
+  add(geom.difference(geom.extrude([[-0.214, -0.175], [-0.170, -0.205], [0.170, -0.205], [0.214, -0.175], [0.214, 0.270], [0.130, 0.372], [-0.130, 0.372], [-0.214, 0.270]], 0.120), geom.cylinder(0.130, 0.3, 24).rotate_x(90).move(0, 0, -0.15)).move(0, 0, -0.580), GRUEN, "ring")
+  // der Verschluss: der Block, dahinter die runde Verschlussschraube in ihrem Rahmen, rechts ihr Hebel
+  add(geom.merge(kiste(-0.205, -0.225, -0.985, 0.205, 0.215, -0.625).bevel(0.030, 2), seiten(geom.merge(kiste(0.198, -0.150, -0.945, 0.214, 0.150, -0.690).bevel(0.005, 1), kiste(0.080, 0.208, -0.960, 0.110, 0.226, -0.640).bevel(0.005, 1)))), mats[0], "verschluss")
+  add(geom.merge(seiten(geom.merge([um_x([[0, 0.213], [0.013, 0.213], [0.011, 0.220], [0, 0.221]], 8, 40).move(0, y, z) for y in [-0.120, 0.120] for z in [-0.910, -0.725]])), geom.region([kreis(0, -0.010, 0.172, 28), kreis(0, -0.010, 0.140, 28)], 0.014, {bevel: 0.004}).rotate_y(180).move(0, 0, -0.990), kiste(-0.050, 0.212, -0.900, 0.050, 0.248, -0.740).bevel(0.008, 1)), STAHL, "verschluss beschlag")
+  add(geom.merge(um_z([[0, -1.060], [0.090, -1.060], [0.128, -1.040], [0.128, -0.980], [0, -0.980]], 28, 35), kiste(-0.196, -0.055, -1.032, -0.080, 0.055, -0.980).bevel(0.010, 1), um_x([[0, -0.204], [0.022, -0.204], [0.022, -0.150], [0, -0.150]], 12).move(0, 0, -1.012)), BLANK, "verschlussschraube")
+  add(geom.merge(wz.rohr_durch(0.013, [[0.060, 0.030, -1.055], [0.120, 0.060, -1.080], [0.190, 0.060, -1.080]], 8), geom.sphere(0.024, 9, 7).move(0.196, 0.060, -1.080), wz.kranz_x(8, 0.108, 1.040, 0.008, 0.010).rotate_y(90)), STAHL, "verschluss hebel")
+  // die Mündungsbremse: zwei breite Töpfe hintereinander, an den Seiten dunkle Fenster
+  let topf = fn(z0, z1, b, c = 0.030) { let a = _achteck(b); return P.zwischen([[[p[0] * 0.66, p[1] * 0.90, z0] for p in a], [[p[0], p[1], z0 + 0.090] for p in a], [[p[0], p[1], z1 - c] for p in a]] + (c > 0.0 ? [[[p[0] * 0.92, p[1] * 0.94, z1] for p in a]] : [])) }
+  add(geom.merge(topf(E - 0.760, E - 0.345, 0.225), topf(E - 0.360, E - 0.130, 0.215, 0.0), geom.region([_achteck(0.215), kreis(0, 0, 0.082, 26)], 0.118, {bevel: 0.014}).move(0, 0, E - 0.130)), mats[0], "bremse")
+  add(seiten(geom.merge([kiste(0.180, -0.058, z, 0.2262, 0.058, z + 0.070) for z in [E - 0.640, E - 0.545, E - 0.450]] + [kiste(0.170, -0.058, z, 0.2162, 0.058, z + 0.070) for z in [E - 0.235, E - 0.140]])), DUNKEL, "bremse fenster")
+  add(um_z([[0, E - 0.830], [0.128, E - 0.830], [0.138, E - 0.815], [0.138, E - 0.730], [0, E - 0.730]], 30, 25), mats[0], "bremse hals")
+  add(geom.merge(um_z([[0.080, E - 0.016], [0.122, E - 0.016], [0.116, E], [0.085, E], [0.080, E - 0.016]], 26, 30), wz.kranz_x(8, 0.133, E - 0.785, 0.007, 0.010).rotate_y(-90)), STAHL, "muendung")
+  add(um_z([[0, E - 0.134], [0.0825, E - 0.134], [0.0825, E - 0.014], [0.0775, E - 0.014], [0.0775, E - 0.126], [0, E - 0.126]], 26, 30), DUNKEL, "seele")
+  return t
+}
