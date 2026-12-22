@@ -429,7 +429,4 @@ fn gelenk(name) {
 }
 
 /// eine Stabantenne auf ihrer Feder, 2,3 m hoch
-fn antenne() {
-  return [teil(geom.lathe([[0, 0.0], [0.030, 0.0], [0.034, 0.012], [0.026, 0.060], [0.030, 0.070], [0.024, 0.130], [0.012, 0.160], [0, 0.160]], 14, 35), SCHWARZ, "antenne fuss"),
-    teil(geom.lathe([[0, 0.150], [0.0075, 0.150], [0.0055, 1.10], [0.0085, 1.105], [0.0085, 1.140], [0.0050, 1.145], [0.0035, 2.300], [0, 2.302]], 8, 60), SCHWARZ, "antenne stab")]
-}
+fn antenne() { return wa.antenne() }

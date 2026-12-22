@@ -16,6 +16,7 @@
 //               (die Namen: scheinwerfer, spritzblech, stehbolzen, hebeoesen, zughaken, schaekel vorn/hinten, kotfluegel, lappen vorn/hinten, spiegel,
 //               schuerze l0..l5 r0..r5, schiene, staudeckel l0..l2 r0..r2, seil, werkzeug, motorklappe, einlass, kuehler, tankdeckel, getriebedeckel,
 //               auspuff, schlusslicht, fasshalter, sprechstelle, leitlicht, kupplung, haken, ersatzglied; " l" links, " r" rechts; das Wrack lässt dieselben weg)
+//   antenne()                  die Gruppe antenne
 //   fahrerluke()               die Gruppe "gelenk fahrerluke"; dazu in NAME_masse.jfs die Zeile FAHRERLUKE (der Deckel schwenkt flach auf dem Bugdach nach
 //                              rechts; dort, x -1.20 bis 0.33 und z 2.08 bis 3.02, steht sonst nichts höher als 1,5 cm) und SEHSCHLITZ
 // challenger_panzerung.jfs     KOERPER und MODULE der Wanne zum Abschreiben in NAME_panzerung.jfs (dort stehen nur Literale)
@@ -74,7 +75,7 @@ let SCH_O = 1.345              // die Oberkante der Schürzen
 let SCH_U = 0.745              // ihre Unterkante (darunter der Gummistreifen)
 
 // die Gelenkzeile der Fahrerluke für NAME_masse.jfs (wörtlich), der Blick des Fahrers vor seinem Winkelspiegel
-let FAHRERLUKE = {name: "fahrerluke", an: "wanne", ort: [-0.365, 1.4152, 2.6382], achse: [0, 0.952187, 0.305516], art: "dreh", von: 0, bis: 150, ruhe: 0, tempo: 80, nutzen: "luke"}
+let FAHRERLUKE = {name: "fahrerluke", an: "wanne", ort: [-0.365, 1.4152, 2.6382], achse: [0, 0.952187, 0.305516], art: "dreh", von: 0, bis: 145, ruhe: 0, tempo: 80, nutzen: "luke"}
 let SEHSCHLITZ = [0.0, 1.408, 2.905]
 let LUKE_Z = 2.420             // die Mitte der Luke
 
@@ -145,6 +146,12 @@ fn gitter(x0, z0, x1, z1, n, draht = true) {
 fn zwischen(ringe) {
   let m = cage.loft([[[p[0], p[1], p[2]] for p in r] for r in ringe], true, "ngon", "ngon").mesh(0).flat()
   return m.check().outward ? m : m.flip()
+}
+
+/// eine Stabantenne auf y = 0, die Gruppe antenne für jedes Fahrzeug darauf -> Teile
+fn antenne() {
+  return [teil(geom.lathe([[0, 0.0], [0.030, 0.0], [0.034, 0.012], [0.026, 0.060], [0.030, 0.070], [0.024, 0.130], [0.012, 0.160], [0, 0.160]], 14, 35), SCHWARZ, "antenne fuss"),
+    teil(geom.lathe([[0, 0.150], [0.0075, 0.150], [0.0055, 1.10], [0.0085, 1.105], [0.0085, 1.140], [0.0050, 1.145], [0.0035, 2.300], [0, 2.302]], 8, 60), SCHWARZ, "antenne stab")]
 }
 
 // ---- der Wannenkörper
@@ -456,7 +463,7 @@ fn _hinten(add) {
   add(am_heck(kiste(-0.060, 0.034, 0.070, 0.060, 0.080, 0.082), 0, 1.360), "panzer_gruen", "leitlicht glas")
   add(am_heck(kiste(-0.080, -0.110, -0.002, 0.080, 0.005, 0.006), 0, 1.360), "panzer_weiss", "leitlicht tafel")
   add(am_heck(geom.merge(kiste(-0.105, -0.150, -0.012, 0.105, 0.130, 0.095).bevel(0.012, 1), kiste(-0.115, 0.122, -0.01, 0.115, 0.138, 0.112).bevel(0.004, 1), griff(0.09, 0.024, 0.006).rotate_x(90).rotate_z(90).move(0.070, -0.010, 0.094)), -0.840, 1.030), GRUEN, "sprechstelle")
-  add(am_heck(geom.merge(geom.cylinder(0.052, 0.075, 16).rotate_x(90), geom.cylinder(0.062, 0.016, 16).rotate_x(90).move(0, 0, 0.070), rohr_durch(0.008, [[0.03, -0.045, 0.02], [0.03, -0.130, 0.03], [0.09, -0.170, 0.012]], 6)), 0.830, 1.060), GRUEN, "steckdose")
+  add(am_heck(geom.merge(geom.cylinder(0.052, 0.105, 16).rotate_x(90).move(0, 0, -0.030), geom.cylinder(0.062, 0.016, 16).rotate_x(90).move(0, 0, 0.070), rohr_durch(0.008, [[0.03, -0.045, 0.02], [0.03, -0.130, 0.03], [0.09, -0.170, 0.012]], 6)), 0.830, 1.060), GRUEN, "steckdose")
   // die Anhängerkupplung, zwei Haken mit Schäkeln
   add(geom.merge(kiste(-0.180, 0.700, -3.905, 0.180, 0.880, -3.700).bevel(0.016, 1), kiste(-0.100, 0.725, -4.040, 0.100, 0.755, -3.85).bevel(0.010, 1), kiste(-0.100, 0.830, -4.040, 0.100, 0.860, -3.85).bevel(0.010, 1), geom.cylinder(0.022, 0.23, 12).move(0, 0.685, -3.990)), GRUEN, "kupplung")
   let auge = geom.region([[[-3.58, 0.600], [-3.80, 0.900], [-3.92, 0.905], [-4.02, 0.850], [-4.035, 0.780], [-3.99, 0.710], [-3.80, 0.640]], kreis(-3.950, 0.790, 0.034, 14)], 0.064, {bevel: 0.007}).rotate_y(-90)

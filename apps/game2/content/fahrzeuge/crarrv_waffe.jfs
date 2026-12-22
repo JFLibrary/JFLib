@@ -1,0 +1,59 @@
+// (Munster) Der Ring des Kommandanten im Dach des CRARRV: turm der drehende Ring mit Winkelspiegeln und Bock, rohr die Wiege mit dem 7,62-mm-MG
+// (challenger_waffe.jfs, hinten mit zwei Griffen statt der Schulterstütze), lauf das Rohr, luke der Deckel (PANZER.md sagt, in welchem Bezug).
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let f = import("challenger_fahrwerk.jfs")
+let wa = import("challenger_wanne.jfs")
+let mg = import("challenger_waffe.jfs")
+let M = import("crarrv_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let rohr_durch = wz.rohr_durch
+let ZY = M.ZAPFEN[0]
+let ZZ = M.ZAPFEN[1]
+
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  // der Ring: außen achteckig verstärkt, darin die Winkelspiegel in ihren Kästen
+  add(geom.lathe([[0.318, -0.020], [0.318, 0.084], [0.328, 0.096], [0.352, 0.096], [0.362, 0.086], [0.430, 0.052], [0.436, 0.042], [0.436, -0.020], [0.318, -0.020]], 40, 30), f.TARN, "ring")
+  add(geom.cylinder(0.320, 0.004, 32).move(0, 0.004, 0), f.DUNKEL, "ring grund")
+  let w = wa.winkelspiegel(0.160, 0.074, 0.074)
+  let a = [48, 90, 132, -48, -90, -132]
+  add(geom.merge([w[0].move(0, 0.036, 0.402).rotate_y(q) for q in a]), f.GRUEN, "winkelspiegel")
+  add(geom.merge([w[1].move(0, 0.036, 0.402).rotate_y(q) for q in a]), "panzer_optik", "winkelspiegel glas")
+  add(wz.kranz_y(12, 0.341, 0.094, 0.008, 0.008, 15), f.STAHL, "ring schrauben")
+  // der Ausleger vorn am Ring, darauf die Säule; rechts daran der Arm, der die Wiege hält
+  let fuss = zy([[0.350, 0.024], [ZZ + 0.075, 0.024], [ZZ + 0.075, 0.070], [ZZ + 0.040, 0.100], [0.380, 0.098]], -0.095, 0.095).bevel(0.008, 1)
+  let saeule = geom.lathe([[0, 0.080], [0.078, 0.080], [0.070, 0.112], [0.048, 0.128], [0.044, ZY - 0.190], [0.060, ZY - 0.180], [0.060, ZY - 0.150], [0, ZY - 0.150]], 20, 32).move(0, 0, ZZ)
+  let arm = geom.merge(kiste(-0.092, ZY - 0.176, ZZ - 0.045, 0.020, ZY - 0.150, ZZ + 0.045).bevel(0.005, 1), zy([[ZZ - 0.045, ZY - 0.176], [ZZ + 0.045, ZY - 0.176], [ZZ + 0.034, ZY + 0.022], [ZZ + 0.016, ZY + 0.036], [ZZ - 0.016, ZY + 0.036], [ZZ - 0.034, ZY + 0.022]], -0.092, -0.074).bevel(0.004, 1),
+    um_x([[0, -0.118], [0.022, -0.118], [0.030, -0.110], [0.030, -0.070], [0, -0.070]], 16, 35).move(0, ZY, ZZ))
+  add(geom.merge(fuss, saeule, arm), f.GRUEN, "bock")
+  add(geom.merge(wz.kranz_y(6, 0.054, ZY - 0.151, 0.007, 0.006).move(0, 0, ZZ), wz.kranz_x(5, 0.018, -0.124, 0.005, 0.007).move(0, ZY, ZZ), rohr_durch(0.009, [[-0.084, ZY - 0.120, ZZ - 0.040], [-0.120, ZY - 0.120, ZZ - 0.060], [-0.120, ZY - 0.120, ZZ - 0.150]], 8)), f.STAHL, "bock schrauben")
+  // hinten die Augen des Deckels
+  add(geom.merge([kiste(x - 0.012, 0.050, -0.410, x + 0.012, 0.130, -0.345).bevel(0.004, 1) for x in [-0.130, -0.075, 0.075, 0.130]]), f.GRUEN, "scharnieraugen")
+  return t
+}
+
+/// der Deckel: das Scharnier hinten im Ursprung, er liegt auf dem Ring
+fn luke() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "luke ${name}")) }
+  add(geom.merge(geom.lathe([[0, -0.006], [0.300, -0.006], [0.326, -0.012], [0.334, -0.004], [0.326, 0.008], [0.250, 0.024], [0, 0.030]], 36, 30).move(0, 0, 0.375), geom.lathe([[0, 0.020], [0.150, 0.020], [0.140, 0.036], [0, 0.040]], 24, 30).move(0, 0, 0.375)), f.TARN, "deckel")
+  add(geom.merge([geom.merge(um_x([[0, x - 0.026], [0.013, x - 0.026], [0.013, x + 0.026], [0, x + 0.026]], 10, 35), zy([[-0.010, -0.006], [0.130, 0.000], [0.130, 0.022], [0.010, 0.016]], x - 0.020, x + 0.020)) for x in [-0.1025, 0.1025]]), f.GRUEN, "scharnier")
+  add(geom.merge(wz.griff(0.13, 0.032, 0.007).move(0, 0.014, 0.600), wz.kranz_y(8, 0.215, 0.026, 0.007, 0.007).move(0, 0, 0.375)), f.STAHL, "griff")
+  add(geom.lathe([[0, -0.030], [0.230, -0.030], [0.244, -0.020], [0.244, -0.004], [0, -0.004]], 28, 35).move(0, 0, 0.375), f.LAPPEN, "polster")
+  return t
+}
+
+fn _um(liste, davor) { return [teil(p.m, p.mat, davor + (p.name.starts_with("mg ") ? p.name.slice(3, len(p.name)) : p.name)) for p in liste] }
+fn rohr() {
+  // (der Zapfen der Wiege geht rechts in den Arm)
+  let za = um_x([[0, -0.076], [0.018, -0.076], [0.018, -0.044], [0, -0.044]], 14, 30)
+  return [teil(za, f.STAHL, "rohr zapfen")] + _um(mg.gehaeuse(false) + mg.kasten() + mg.wiege(), "rohr ")
+}
+fn lauf() { return _um(mg.rohr(), "lauf ") }

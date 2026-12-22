@@ -16,7 +16,8 @@ let rohr_durch = wz.rohr_durch
 let WAFFE = "challenger_waffe_lack"
 let LAENGE = 0.780
 
-fn gehaeuse() {
+/// stuetze: mit der Schulterstütze (an der Ladeluke); sonst zwei Griffe am Bodenstück, wie auf einem Ring
+fn gehaeuse(stuetze = true) {
   let g = [
     // das Gehäuse, der Deckel der Zuführung mit der Kimme, das Bodenstück
     kiste(-0.030, -0.062, -0.300, 0.030, 0.034, 0.150).bevel(0.006, 1), kiste(-0.034, 0.030, -0.190, 0.034, 0.060, 0.110).bevel(0.008, 1), zy([[-0.120, 0.056], [-0.040, 0.056], [-0.060, 0.086], [-0.110, 0.074]], -0.012, 0.012).bevel(0.003, 1),
@@ -24,10 +25,15 @@ fn gehaeuse() {
     // das Pistolengriffstück mit dem Bügel, der Spannhebel rechts, die Zuführungen
     zy([[-0.215, -0.058], [-0.160, -0.058], [-0.178, -0.168], [-0.230, -0.160]], -0.016, 0.016).bevel(0.007, 1), rohr_durch(0.0045, [[0, -0.058, -0.162], [0, -0.100, -0.146], [0, -0.100, -0.104], [0, -0.058, -0.098]], 6),
     kiste(-0.052, -0.012, 0.010, -0.028, 0.004, 0.036).bevel(0.003, 1), kiste(0.028, 0.000, -0.070, 0.050, 0.042, 0.050).bevel(0.004, 1), kiste(-0.046, 0.000, -0.060, -0.028, 0.036, 0.040).bevel(0.004, 1),
-    // die Schulterstütze
-    zy([[-0.560, -0.110], [-0.560, 0.012], [-0.520, 0.022], [-0.350, 0.018], [-0.336, 0.006], [-0.336, -0.030], [-0.540, -0.114]], -0.018, 0.018).bevel(0.007, 1), zy([[-0.572, -0.114], [-0.572, 0.016], [-0.558, 0.014], [-0.558, -0.112]], -0.020, 0.020),
     // der Gaszylinder unter dem Rohr
     um_z([[0, 0.140], [0.017, 0.140], [0.017, 0.430], [0.024, 0.436], [0.024, 0.470], [0, 0.470]], 12, 30).move(0, -0.040, 0)]
+  if stuetze {
+    g += [zy([[-0.560, -0.110], [-0.560, 0.012], [-0.520, 0.022], [-0.350, 0.018], [-0.336, 0.006], [-0.336, -0.030], [-0.540, -0.114]], -0.018, 0.018).bevel(0.007, 1), zy([[-0.572, -0.114], [-0.572, 0.016], [-0.558, 0.014], [-0.558, -0.112]], -0.020, 0.020)]
+  } else {
+    // (die Griffe stehen hinten am Bodenstück, dazwischen der Abzug)
+    g += [kiste(-0.075, -0.030, -0.366, 0.075, 0.000, -0.336).bevel(0.005, 1), kiste(-0.012, -0.012, -0.392, 0.012, 0.022, -0.362).bevel(0.004, 1)]
+    for x in [-0.066, 0.066] { g.push(rohr_durch(0.013, [[x, -0.040, -0.356], [x, 0.020, -0.372], [x, 0.085, -0.392]], 8)) }
+  }
   return [teil(geom.merge(g), WAFFE, "mg gehaeuse")]
 }
 
