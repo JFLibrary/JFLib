@@ -4139,8 +4139,8 @@ Liesel als Letzte kommt und als Erste geht, kann er nicht.
 | Werkstatt | 4,1 ms | 4,0 bis 5,2 ms |
 | Markt der Stadt, vier Richtungen, zum Vergleich | 4,9 bis 5,6 ms | 5,4 bis 6,9 ms |
 
-- **Der Gang durch die Stadt** (`--bench --bench-teil stadt --nur gehen`, abwechselnd mit dem Stand davor, drei Paare): GPU 7,4 / 6,4 / 6,3 ms davor, 7,2 / 6,3 / 6,2 ms jetzt. Die CPU
-  schwankte unter der Last der anderen Sitzungen zu stark für einen Vergleich auf 0,2 ms (davor 2,5 bis 4,1 ms, jetzt 3,3 bis 4,2 ms).
+- **Der Gang durch die Stadt** (`--bench --bench-teil stadt --nur gehen`, abwechselnd mit dem Stand davor, Median je Lauf): GPU 6,2 bis 7,4 ms davor (sieben Läufe), 6,2 bis 7,2 ms
+  jetzt (fünf). CPU in den ruhigeren Läufen 2,4 / 2,4 / 2,5 / 2,6 / 2,6 ms davor, 2,5 / 2,5 ms jetzt; fünf Läufe, in denen andere Sitzungen die CPU belegten (2,8 bis 4,2 ms, beide Stände), sagen dazu nichts.
 - **Nicht geprüft**: das Schloss zusammen mit Leuten, Verkehr und Straßenbahn; das geht erst, wenn es in der Stadt liegt.
 
 ### Offen
