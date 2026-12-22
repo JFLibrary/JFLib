@@ -2,6 +2,7 @@
 //
 //   abladen      a lorry on land keeps its link; down the ramp it slides off, floats, unfolds; askew it is not taken up; folded and up again
 //   boot         a boat takes hold of a link, pushes it, couples it to another, lets one go again, goes itself
+//   aussteigen   out of the boat at its mooring, in again: from the water, from the bank; the lorry the same; nobody gets into a link
 //   faehrbau     the crews build a ferry of three links at the ramp; a battle tank drives onto it, over the river, off on the other bank; back,
 //                and the crews take it away: every lorry with a link in its place, the boat at its mooring
 //
@@ -16,9 +17,9 @@ use game2_core::faltbruecke::{self, Zug, GLIEDER, ZUEGE};
 use game2_core::fluss;
 use game2_core::munster::Gelaende;
 use game2_core::panzer::GRAD;
-use game2_core::spiel::{Eingabe, Spiel};
+use game2_core::spiel::{Eingabe, Modus, Spiel};
 use physics::math::sqrt;
-use physics::Vec3;
+use physics::{CharacterState, Vec3};
 
 use crate::t_schwimmbruecke::{ansage, aufs_wasser, bis, einsteigen, fahren, gier, glied, lauf, panzer, spiel, wo, OST};
 use crate::Ctx;
@@ -33,6 +34,7 @@ type Teil<'a> = &'a mut dyn FnMut(&mut Ctx, &Arc<Gelaende>) -> Result<(), String
 pub(crate) fn teile(lauf: &mut dyn FnMut(&str, Teil)) {
     lauf("abladen", &mut |c, g| zuege().try_for_each(|z| abladen(c, g, z)));
     lauf("boot", &mut |c, g| zuege().try_for_each(|z| boot(c, g, z)));
+    lauf("aussteigen", &mut |c, g| zuege().try_for_each(|z| aussteigen(c, g, z)));
     lauf("faehrbau", &mut |c, g| zuege().try_for_each(|z| faehrbau(c, g, z)));
 }
 
@@ -217,6 +219,53 @@ fn boot(c: &mut Ctx, g: &Arc<Gelaende>, z: &Zug) -> Result<(), String> {
     lauf(&mut s, 25 * 60, &NICHTS);
     let tief = fluss::SPIEGEL - wo(&s, 1).y;
     c.check(tief > 1.8 && glied(&s, 2).schwimmt && glied(&s, 0).schwimmt, || format!("{name}: das getroffene Glied sinkt nicht: {tief:.1} m"));
+    Ok(())
+}
+
+/// what the one on foot is told now
+fn zettel(s: &Spiel) -> String {
+    s.hinweis.as_ref().map_or(String::new(), |h| h.text.clone())
+}
+
+fn aussteigen(c: &mut Ctx, g: &Arc<Gelaende>, z: &Zug) -> Result<(), String> {
+    let mut s = zug(g, z)?;
+    let (laster, glieder, boot) = wer(z, &s);
+    for k in [boot, laster[0]] {
+        let (n, soll) = (panzer(&s, k).bau.art.name(), panzer(&s, k).bau.art.hinweis());
+        einsteigen(&mut s, k);
+        lauf(&mut s, 30, &NICHTS);
+        let raus = s.panzer_aussteigen();
+        lauf(&mut s, 120, &NICHTS);
+        let zu = zettel(&s);
+        let bei = panzer(&s, k).lage(&s.sim).inverse_transform_point(s.figur.position);
+        s.tick(&Eingabe { benutzen: true, ..NICHTS });
+        c.note(&format!("{n}: ausgestiegen bei {bei:.1?}, die Füße {:.1} m hoch: „{zu}“", s.figur.position.y));
+        c.check(raus && zu == soll && s.modus == Modus::ImPanzer && s.gefecht.as_ref().is_some_and(|g| g.mein == k), || format!("{n}: neben ihm bei {bei:.1?} heißt es „{zu}“"));
+        s.panzer_aussteigen();
+    }
+    // ---- from the bank through the shallow water to the boat's side
+    let n = z.boot.name();
+    let b = wo(&s, boot);
+    s.figur = CharacterState::new(Vec3::new(b.x - 9.0, g.hoehe(b.x - 9.0, b.z) + 0.05, b.z));
+    s.gier = OST;
+    // (he looks at it: a little down)
+    s.kamera.yaw = OST;
+    s.kamera.pitch = -0.2;
+    s.kamera_setzen();
+    lauf(&mut s, 10, &NICHTS);
+    let fern = zettel(&s);
+    let nah = bis(&mut s, 20.0, &Eingabe { vor: 1.0, ..NICHTS }, |s| zettel(s) == z.boot.hinweis());
+    c.note(&format!("{n}: vom Ufer her nach {:.1} s, die Füße {:.2} m unter dem Wasser", nah.unwrap_or(99.0), fluss::SPIEGEL - s.figur.position.y));
+    c.check(fern.is_empty() && nah.is_some(), || format!("{n}: vom Ufer her heißt es erst „{fern}“, dann „{}“ bei x = {:.1} (das Boot liegt bei {:.1})", zettel(&s), s.figur.position.x, b.x));
+    // ---- the keys that go from one vehicle to the next leave the links out
+    einsteigen(&mut s, boot);
+    let anzahl = s.gefecht.as_ref().map_or(0, |g| g.panzer.len());
+    let mut war = Vec::new();
+    for _ in 0..2 * anzahl {
+        s.panzer_wechseln(1);
+        war.extend(s.gefecht.as_ref().map(|g| g.mein));
+    }
+    c.check(laster.iter().all(|k| war.contains(k)) && !glieder.iter().any(|k| war.contains(k)), || format!("{n}: beim Wechseln kommt man in {war:?}; die Glieder sind {glieder:?}"));
     Ok(())
 }
 

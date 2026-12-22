@@ -77,8 +77,8 @@ const HOCH: f64 = 0.65;
 const TIEF_HECK: f64 = 0.45;
 const TIEF: f64 = 0.85;
 /// so near its place behind the lorry it can be taken up (m, radians)
-const NAH: f64 = 2.8;
-const GERADE: f64 = 17.0 * GRAD;
+pub const NAH: f64 = 2.8;
+pub const GERADE: f64 = 17.0 * GRAD;
 
 /// how deep a folded link lies in the water (m)
 fn tiefgang(b: &Bauart) -> f64 {
@@ -226,6 +226,22 @@ impl Gefecht {
     pub fn traegt_glied(&self, laster: usize) -> Option<usize> {
         self.panzer[laster].bau.ladegestell.as_ref()?;
         self.panzer.iter().position(|p| p.fracht.is_some_and(|f| f.0 == laster))
+    }
+
+    /// what the crew of such a lorry or boat is at by itself: a ferry (true: they take it apart)
+    pub fn faehrt_faehre(&self, i: usize) -> Option<bool> {
+        self.schwimm.faehren.iter().find(|f| f.beschaeftigt(i) && f.hand != Some(i)).map(|f| f.abbau)
+    }
+
+    /// whoever looks at a link that lies on its lorry looks at the lorry: the packet hides much of it
+    pub(crate) fn glied_zeigt_laster(&self, dinge: &mut game::World) {
+        for p in &self.panzer {
+            let Some((k, _)) = p.fracht.filter(|(k, _)| p.bau.antriebslos() && self.panzer[*k].bau.ladegestell.is_some()) else { continue };
+            let Some((an, text, aktion)) = dinge.get::<game::interact::Usable>(self.panzer[k].ding).map(|u| (u.enabled, u.prompt.clone(), u.action.clone())) else { continue };
+            if let Some(mut u) = dinge.get_mut::<game::interact::Usable>(p.ding) {
+                (u.enabled, u.prompt, u.action) = (an, text, aktion);
+            }
+        }
     }
 
     /// what stands in the list right after such a lorry is what it carries (at the beginning, after a fight)

@@ -542,3 +542,21 @@ efa_wrack2 fahrzeuge/efa.jfs teile=1 zustand=ausgebrannt
 pmm_2m fahrzeuge/pmm_2m.jfs teile=1
 pmm_2m_wrack1 fahrzeuge/pmm_2m.jfs teile=1 zustand=beschaedigt
 pmm_2m_wrack2 fahrzeuge/pmm_2m.jfs teile=1 zustand=ausgebrannt
+m1977_cbt fahrzeuge/m1977_cbt.jfs teile=1
+m1977_cbt_wrack1 fahrzeuge/m1977_cbt.jfs teile=1 zustand=beschaedigt
+m1977_cbt_wrack2 fahrzeuge/m1977_cbt.jfs teile=1 zustand=ausgebrannt
+irb fahrzeuge/irb.jfs teile=1
+irb_wrack1 fahrzeuge/irb.jfs teile=1 zustand=beschaedigt
+irb_wrack2 fahrzeuge/irb.jfs teile=1 zustand=ausgebrannt
+m30_beb fahrzeuge/m30_beb.jfs teile=1
+m30_beb_wrack1 fahrzeuge/m30_beb.jfs teile=1 zustand=beschaedigt
+m30_beb_wrack2 fahrzeuge/m30_beb.jfs teile=1 zustand=ausgebrannt
+kraz_pmp fahrzeuge/kraz_pmp.jfs teile=1
+kraz_pmp_wrack1 fahrzeuge/kraz_pmp.jfs teile=1 zustand=beschaedigt
+kraz_pmp_wrack2 fahrzeuge/kraz_pmp.jfs teile=1 zustand=ausgebrannt
+pmp fahrzeuge/pmp.jfs teile=1
+pmp_wrack1 fahrzeuge/pmp.jfs teile=1 zustand=beschaedigt
+pmp_wrack2 fahrzeuge/pmp.jfs teile=1 zustand=ausgebrannt
+bmk_130 fahrzeuge/bmk_130.jfs teile=1
+bmk_130_wrack1 fahrzeuge/bmk_130.jfs teile=1 zustand=beschaedigt
+bmk_130_wrack2 fahrzeuge/bmk_130.jfs teile=1 zustand=ausgebrannt

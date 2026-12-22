@@ -1306,6 +1306,7 @@ impl Gefecht {
             let ich = drin && i == self.mein;
             p.nach_schritt(sim, dinge, ich, ich || self.an);
         }
+        self.glied_zeigt_laster(dinge);
         self.mannschaften(sim);
         for p in &mut self.panzer {
             p.frachtboden(sim);

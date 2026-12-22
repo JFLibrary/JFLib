@@ -3,7 +3,7 @@
 # (Munster, water) the floating bridges, headless: the start screen's place "Uferplatz"; the M3 before the ramp (`cmd 89 0`) drives in, B unfolds
 # its floats; two of them (`cmd 89 1`): the hint says how far they are apart, V couples, V lets go; the ferry with the Leopard 2 on it (`cmd 89 3`):
 # T lifts the ramps, Shift and D take it over the river; the crews' bridge (`cmd 89 2`), the tank before it drives onto it; the PMM-2M's ferry
-# with its ramps upright (`cmd 89 23`).  Pictures build/schwimmbruecke_*.png (eight shots before each one judged: the anti-aliasing over time)
+# with its ramps upright (`cmd 89 23`); the ribbon bridge's lorry, boat and ferry (`cmd 89 30` to `33`).  Pictures build/schwimmbruecke_*.png (eight shots before each one judged: the anti-aliasing over time)
 click "Militär"
 wait 300
 click "Uferplatz"
@@ -55,7 +55,7 @@ wait 16
 shot build/schwimmbruecke_auf.png
 wait 16
 wait 12000
-expect text:"Die Schwimmkörper klappen aus …" gone
+expect text:"Die Schwimmkörper klappen aus …" missing
 shot build/schwimmbruecke_offen.png
 wait 16
 shot build/schwimmbruecke_offen.png
@@ -94,7 +94,7 @@ shot build/schwimmbruecke_nah.png
 wait 16
 key v
 wait 9000
-expect text:"V: koppeln" gone
+expect text:"V: koppeln" missing
 shot build/schwimmbruecke_gekoppelt.png
 wait 16
 shot build/schwimmbruecke_gekoppelt.png
@@ -215,4 +215,113 @@ wait 16
 shot build/schwimmbruecke_pmm.png
 wait 16
 shot build/schwimmbruecke_pmm.png
+wait 16
+# ---- the ribbon bridge: a lorry on its place, down at the water, B: the link slides off and unfolds; the boat takes hold of it; the ferry
+cmd 89 30
+wait 1200
+expect text:"1: Fähre bauen lassen  ·  selbst: rückwärts die Rampe hinunter" exists
+shot build/schwimmbruecke_falt_laster.png
+wait 16
+shot build/schwimmbruecke_falt_laster.png
+wait 16
+shot build/schwimmbruecke_falt_laster.png
+wait 16
+shot build/schwimmbruecke_falt_laster.png
+wait 16
+shot build/schwimmbruecke_falt_laster.png
+wait 16
+shot build/schwimmbruecke_falt_laster.png
+wait 16
+shot build/schwimmbruecke_falt_laster.png
+wait 16
+shot build/schwimmbruecke_falt_laster.png
+wait 16
+cmd 89 31
+wait 1500
+expect text:"B: Glied abladen" exists
+key b
+wait 2500
+expect text:"Das Glied gleitet ins Wasser …" exists
+shot build/schwimmbruecke_falt_ab.png
+wait 16
+shot build/schwimmbruecke_falt_ab.png
+wait 16
+shot build/schwimmbruecke_falt_ab.png
+wait 16
+shot build/schwimmbruecke_falt_ab.png
+wait 16
+shot build/schwimmbruecke_falt_ab.png
+wait 16
+shot build/schwimmbruecke_falt_ab.png
+wait 16
+shot build/schwimmbruecke_falt_ab.png
+wait 16
+shot build/schwimmbruecke_falt_ab.png
+wait 16
+wait 24000
+expect text:"Das Glied gleitet ins Wasser …" missing
+shot build/schwimmbruecke_falt_offen.png
+wait 16
+shot build/schwimmbruecke_falt_offen.png
+wait 16
+shot build/schwimmbruecke_falt_offen.png
+wait 16
+shot build/schwimmbruecke_falt_offen.png
+wait 16
+shot build/schwimmbruecke_falt_offen.png
+wait 16
+shot build/schwimmbruecke_falt_offen.png
+wait 16
+shot build/schwimmbruecke_falt_offen.png
+wait 16
+shot build/schwimmbruecke_falt_offen.png
+wait 16
+cmd 89 32
+wait 1500
+expect text:"V: Glied fassen" exists
+key v
+wait 9000
+expect text:"V: Glied fassen" missing
+shot build/schwimmbruecke_falt_boot.png
+wait 16
+shot build/schwimmbruecke_falt_boot.png
+wait 16
+shot build/schwimmbruecke_falt_boot.png
+wait 16
+shot build/schwimmbruecke_falt_boot.png
+wait 16
+shot build/schwimmbruecke_falt_boot.png
+wait 16
+shot build/schwimmbruecke_falt_boot.png
+wait 16
+shot build/schwimmbruecke_falt_boot.png
+wait 16
+shot build/schwimmbruecke_falt_boot.png
+wait 16
+cmd 89 33
+wait 1500
+expect text:"T: Rampen heben" exists
+key t
+wait 9000
+keydown shift
+keydown d
+wait 14000
+keyup d
+keyup shift
+wait 1500
+shot build/schwimmbruecke_falt_faehre.png
+wait 16
+shot build/schwimmbruecke_falt_faehre.png
+wait 16
+shot build/schwimmbruecke_falt_faehre.png
+wait 16
+shot build/schwimmbruecke_falt_faehre.png
+wait 16
+shot build/schwimmbruecke_falt_faehre.png
+wait 16
+shot build/schwimmbruecke_falt_faehre.png
+wait 16
+shot build/schwimmbruecke_falt_faehre.png
+wait 16
+shot build/schwimmbruecke_falt_faehre.png
 wait 16

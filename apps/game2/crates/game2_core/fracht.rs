@@ -351,7 +351,8 @@ impl Panzer {
 
 impl Gefecht {
     pub(crate) fn zugang(&self, sim: &Simulation, i: usize) -> bool {
-        self.panzer[i].fracht.is_none_or(|(k, _)| self.panzer[k].ladebereit(sim)) && !self.schirme.haelt(self.panzer[i].koerper)
+        // (nobody sits in a bay of a floating bridge)
+        !self.panzer[i].bau.antriebslos() && self.panzer[i].fracht.is_none_or(|(k, _)| self.panzer[k].ladebereit(sim)) && !self.schirme.haelt(self.panzer[i].koerper)
     }
 
     /// Whether a vehicle can be tied down where it is: a lorry and what it pulls only together, a forklift without anything on its forks.

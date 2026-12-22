@@ -2,7 +2,7 @@
 //
 //   stellen     puts the player where something begins (the window script: app.rs, `cmd 89 N`): N 0 in a link at the head of the ramp, 1 afloat beside
 //               another one, close enough to couple, 2 in a Leopard 2 before the finished bridge, 3 in a link of a ferry with the Leopard 2 on it;
-//               10 more: the second kind of brueckenbau::STEHEN, and so on
+//               10 more: the second kind of brueckenbau::STEHEN, and so on; behind them the ribbon bridges (t_faltbruecke_bilder.rs)
 //   bilder      the pictures without the window: the row on the bank, down the ramp, the floats folding out, two coupling, the ferry, the bridge while
 //               it is built, whole, with the tank on it: from above, from the bank, from the eye of one who stands on it, from the tank
 
@@ -28,11 +28,11 @@ fn alle(s: &Spiel, art: Art) -> Vec<usize> {
     s.gefecht.as_ref().map_or(Vec::new(), |g| (0..g.panzer.len()).filter(|&k| g.panzer[k].bau.art == art).collect())
 }
 
-fn leopard(s: &Spiel) -> Result<usize, String> {
+pub(crate) fn leopard(s: &Spiel) -> Result<usize, String> {
     alle(s, Art::Leopard).first().copied().ok_or_else(|| String::from("kein Leopard 2"))
 }
 
-fn hin(s: &mut Spiel, k: usize, x: f64, z: f64, gier: f64) {
+pub(crate) fn hin(s: &mut Spiel, k: usize, x: f64, z: f64, gier: f64) {
     let y = s.karte.as_ref().map_or(fluss::UFER_Y, |k| k.hoehe(x, z)) + 0.05;
     if let Some(g) = s.gefecht.as_mut() {
         g.umsetzen(&mut s.sim, k, Vec3::new(x, y, z), gier);
@@ -50,6 +50,9 @@ fn gekoppelt(s: &Spiel) -> bool {
 }
 
 pub fn stellen(s: &mut Spiel, wie: usize) -> Result<(), String> {
+    if wie >= 10 * STEHEN.len() {
+        return crate::t_faltbruecke_bilder::stellen(s, wie - 10 * STEHEN.len());
+    }
     let art = STEHEN.get(wie / 10).ok_or("so viele Arten gibt es nicht")?.0;
     let m = alle(s, art);
     let (Some(&a), Some(&b)) = (m.first(), m.get(1)) else { return Err(format!("{} steht nicht am Ufer", art.datei())) };
@@ -119,7 +122,7 @@ pub fn bilder(dir: &str) -> Option<i32> {
 }
 
 /// the game goes on so long, its last second drawn: the spray and the ripples are there
-fn weiter(st: &mut Studio, sekunden: f64, e: &Eingabe) -> Result<(), String> {
+pub(crate) fn weiter(st: &mut Studio, sekunden: f64, e: &Eingabe) -> Result<(), String> {
     let n = (sekunden * 60.0) as u32;
     lauf(&mut st.s, n.saturating_sub(60), e);
     for _ in 0..n.min(60) {

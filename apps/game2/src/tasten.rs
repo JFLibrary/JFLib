@@ -299,9 +299,20 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         if ponton.is_some_and(|q| q.schwimmt) {
             art = " schwimmt";
             kurz = alloc::vec![Griff::neu("W A S D", "RT LT LS", "fahren, drehen"), Griff::neu("Umschalt A D", "", "seitwärts"), Griff::neu("B", "", "Schwimmkörper"), Griff::neu("V", "Y", "koppeln, lösen"), Griff::neu("T", "LS_drücken", "Rampen")];
+            if p.bau.ponton.as_ref().is_some_and(|a| a.boot) {
+                art = " boot";
+                kurz.remove(2);
+                kurz[2] = Griff::neu("V", "Y", "Glied fassen, lösen");
+            }
             alle.splice(..1, kurz.iter().cloned());
         }
-        if ponton.is_some() {
+        if p.bau.ladegestell.is_some() {
+            kurz.insert(1, Griff::neu("B", "", "Glied ab- und aufladen"));
+            alle.push(Griff::neu("B", "", "Glied ab- und aufladen"));
+        }
+        if p.bau.ladegestell.is_some() || p.bau.ponton.as_ref().is_some_and(|a| a.boot) {
+            alle.extend([Griff::neu("1", "", "Fähre bauen lassen"), Griff::neu("2", "", "Fähre abbauen lassen")]);
+        } else if ponton.is_some() {
             alle.extend([Griff::neu("1", "", "Brücke bauen lassen"), Griff::neu("2", "", "Brücke abbauen lassen")]);
         }
         if p.raeumt() {

@@ -471,6 +471,8 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
         s.panzer_dazu(Art::E3A, o, o);
     }
     schwimmbruecken_hinstellen(s, &hat);
+    // the ribbon bridges: each bay on its lorry, each boat afloat
+    game2_core::faltbruecke::hinstellen(s, &hat);
 }
 
 /// (Munster, water) the floating bridges' vehicles on the river's bank, as many of a kind as reach over it, and one for the player; the

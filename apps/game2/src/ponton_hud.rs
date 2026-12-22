@@ -23,7 +23,7 @@ const DUNKEL: u32 = 0x7000_0000;
 /// a link with less water under the edge of its road (m) is loaded hard, with less than the second it goes under
 const KNAPP: [f64; 2] = [0.45, 0.20];
 
-/// the player's vehicle, if it is a link and no wreck
+/// the player's vehicle, if it is a link or a boat and no wreck
 fn meiner(s: &Spiel) -> Option<&Panzer> {
     s.panzer().filter(|p| p.ponton.is_some() && !p.zerstoert() && p.platz != Platz::Richtschuetze)
 }
@@ -41,10 +41,65 @@ fn tut(p: Schritt) -> Option<&'static str> {
     })
 }
 
+/// a crew of the ribbon bridges at work: what it does, how one takes over
+fn faehrt_selbst(s: &Spiel) -> Option<Vec<Griff>> {
+    let g = s.gefecht.as_ref()?;
+    let ab = g.faehrt_faehre(g.mein)?;
+    Some(alloc::vec![Griff::wort(t(if ab { "Die Besatzung baut die Fähre ab" } else { "Die Besatzung baut die Fähre" })), Griff::neu("W A S D", "LS", "selbst fahren")])
+}
+
+/// the order the crews of the ribbon bridges wait for
+fn faehre(s: &Spiel) -> Option<Griff> {
+    let g = s.gefecht.as_ref()?;
+    match g.schwimm.faehren.first() {
+        None => Some(Griff::neu("1", "", "Fähre bauen lassen")),
+        Some(f) if f.fertig => Some(Griff::neu("2", "", "Fähre abbauen lassen")),
+        Some(_) => None,
+    }
+}
+
+/// in a lorry that carries a bay of a ribbon bridge: off with it, up with it, what is missing
+fn am_laster(s: &Spiel) -> Option<Vec<Griff>> {
+    let p = s.panzer().filter(|p| p.bau.ladegestell.is_some() && !p.zerstoert() && p.platz != Platz::Richtschuetze)?;
+    let g = s.gefecht.as_ref()?;
+    if let Some(v) = faehrt_selbst(s) {
+        return Some(v);
+    }
+    if let Some(x) = g.schwimm.gleiten.iter().find(|x| x.laster == g.mein) {
+        return Some(alloc::vec![Griff::wort(t(if x.auf { "Die Winde zieht das Glied herauf …" } else { "Das Glied gleitet ins Wasser …" }))]);
+    }
+    if g.traegt_glied(g.mein).is_some() {
+        if g.wurf_bereit(&s.sim, g.mein) {
+            return Some(alloc::vec![Griff::neu("B", "", "Glied abladen")]);
+        }
+        let selbst = Griff::wort(t(if p.wasser.tiefe > 0.0 { "Rückwärts weiter ins Wasser" } else { "selbst: rückwärts die Rampe hinunter" }));
+        return (p.fahrt.abs() < 0.3).then(|| faehre(s).into_iter().chain([selbst]).collect());
+    }
+    match g.holbar(&s.sim, g.mein) {
+        Some((_, _, w, _)) if w > game2_core::faltbruecke::GERADE => Some(alloc::vec![Griff::wort(t("Gerade mit dem Heck davor stellen."))]),
+        Some((_, d, ..)) if d > game2_core::faltbruecke::NAH => Some(alloc::vec![Griff::wort(fuell(&t("Mit dem Heck noch {} m heran"), &[komma((d - game2_core::faltbruecke::NAH).max(0.1), 1)]))]),
+        Some(_) => Some(alloc::vec![Griff::neu("B", "", "Glied aufladen")]),
+        None if p.fahrt.abs() < 0.3 => faehre(s).filter(|_| g.schwimm.faehren.iter().any(|f| f.fertig)).map(|x| alloc::vec![x]),
+        None => None,
+    }
+}
+
 /// what the keys do now, what is missing
 pub fn hinweis(s: &Spiel) -> Option<Vec<Griff>> {
+    if let Some(v) = am_laster(s) {
+        return Some(v);
+    }
     let p = meiner(s)?;
     let g = s.gefecht.as_ref()?;
+    let boot = p.bau.ponton.as_ref().is_some_and(|a| a.boot);
+    if boot {
+        if let Some(v) = faehrt_selbst(s) {
+            return Some(v);
+        }
+        if !p.ponton.as_ref()?.schwimmt {
+            return None;
+        }
+    }
     let q = p.ponton.as_ref()?;
     if let Some(z) = tut(q.schritt) {
         return Some(alloc::vec![Griff::wort(t(z)), Griff::neu("W A S D", "LS", "selbst fahren")]);
@@ -61,14 +116,22 @@ pub fn hinweis(s: &Spiel) -> Option<Vec<Griff>> {
         return Some(alloc::vec![Griff::wort(t("Die Schwimmkörper klappen ein …"))]);
     }
     let mut v = Vec::new();
+    // (a boat: the row of the link it holds)
+    let haelt = if boot { g.geschoben(g.mein) } else { Some(g.mein) };
     match g.kandidat(&s.sim, g.mein).map(|k| k.2) {
-        Some(Lage::Bereit) => v.push(Griff::neu("V", "Y", "koppeln")),
+        Some(Lage::Bereit) => v.push(Griff::neu("V", "Y", if haelt.is_none() { "Glied fassen" } else { "koppeln" })),
         Some(Lage::Weit(w)) => v.push(Griff::wort(fuell(&t("Zum Koppeln noch {} m heran"), &[komma((w - NAH).max(0.1), 1)]))),
         Some(Lage::Schraeg(w)) => v.push(Griff::wort(fuell(&t("Zum Koppeln gerade legen: {} Grad schief"), &[format!("{w:.0}")]))),
         Some(Lage::Verkehrt) => v.push(Griff::wort(t("Der Bug muss in dieselbe Richtung zeigen."))),
         None => {}
     }
-    let reihe = g.reihe(g.mein);
+    let Some(haelt) = haelt else {
+        if v.is_empty() {
+            v.extend(faehre(s));
+        }
+        return (!v.is_empty()).then_some(v);
+    };
+    let reihe = g.reihe(haelt);
     let glied = |k: usize| g.panzer[k].ponton.as_ref();
     if reihe.iter().any(|x| glied(x.0).is_some_and(|q| q.rampen.iter().any(|r| r.soll && !r.angehoben))) {
         v.push(Griff::neu("T", "LS_drücken", "Rampen heben"));
@@ -98,13 +161,15 @@ pub fn reihe(s: &Spiel) -> Option<Vec<Glied>> {
         return None;
     }
     let g = s.gefecht.as_ref()?;
-    let r = g.reihe(g.mein);
+    // (a boat: the link it holds is his)
+    let mein = if p.bau.ponton.as_ref()?.boot { g.geschoben(g.mein)? } else { g.mein };
+    let r = g.reihe(mein);
     let mut v: Vec<Glied> = r
         .iter()
         .filter_map(|&(k, links)| {
             let q = g.panzer[k].ponton.as_ref()?;
             let an = |e: usize| (q.rampen[e].soll && q.rampen[e].ausgelegt()).then(|| q.rampen[e].liegt());
-            Some(Glied { mein: k == g.mein, rampe: [an(links), an(1 - links)], last: q.last, frei: q.frei })
+            Some(Glied { mein: k == mein, rampe: [an(links), an(1 - links)], last: q.last, frei: q.frei })
         })
         .collect();
     // (west on the left, north on the left)
@@ -198,9 +263,10 @@ pub fn marke(h: &mut Hud, s: &Spiel, blick: &Blick) {
         let p = &g.panzer[k];
         let a = p.bau.ponton.as_ref()?;
         let l = p.lage(&s.sim);
-        let m = a.bahn(e, 0.5 * a.teilung);
+        let m = a.bahn(e, a.weit(e));
         let r = a.raus(e);
-        let quer = Vec3::new(r.z, 0.0, -r.x) * a.halb;
+        // (at a link's side, at a boat's bow: as wide as the boat)
+        let quer = Vec3::new(r.z, 0.0, -r.x) * if e > 1 || a.boot { 1.2 } else { a.halb };
         Some([l.transform_point(m + quer), l.transform_point(m - quer)])
     };
     let (Some(u), Some(v)) = (ecken(a), ecken(b)) else { return };
