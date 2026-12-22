@@ -4924,7 +4924,8 @@ wankte in der Kurve um 19° und stand danach quer.
 
 Neue Radfahrzeuge brauchen dafür keine neuen Zahlen; alles folgt aus Masse, Achsen, Spur und Federn ihrer Datei. Die Gruppe `fahrwerk` nimmt jedes, das
 auf eigenen Rädern fährt, von selbst auf und wird rot, wenn es auf ebenem Boden durch Lenken oder Bremsen kippt, eine Seite hebt, mehr als 5° wankt oder hinten
-mehr als 9° wegrutscht, vorwärts wie rückwärts. Auf der Heide darf eines von acht Rennen mit einem Überschlag enden, wenn es schneller als 80 km/h war.
+mehr als 9° wegrutscht, vorwärts wie rückwärts. Unter 13 km/h zählt statt des Winkels, wie schnell das Heck zur Seite geht (`SCHRITT`): Ein Vierachser dreht
+beim Bremsen um die Achse, auf der sein Gewicht liegt, die Mitte der hinteren wandert dabei langsam, ohne dass er rutscht. Auf der Heide darf eines von acht Rennen mit einem Überschlag enden, wenn es schneller als 80 km/h war.
 
 **Der Beobachter** (`Platz::Beobachter`, F4): ein vierter Platz für Fahrzeuge, deren Datei `BEOBACHTER = [x, y, z]` nennt, den Ort seiner Augen; bisher der
 Wolf. Er steht hinten, sieht sich ganz um, die Besatzung fährt nach seinen Tasten (W A S D) wie beim Kommandanten.

@@ -104,6 +104,14 @@ let ANGETRIEBEN = [1, 1, 1, 1]
 let KETTENBREITE = 0.36                       // gleich REIFEN (die Panzerung liest es)
 ```
 
+**Wie es fährt**, rechnet `game2_core/fahrwerk.rs` aus diesen Zahlen selbst: Reifen, Stabilisator, Lenkung bei Tempo und die Höhe des Schwerpunkts (höchstens
+`SPUR_JE[0]` / 1,05 über dem Boden) folgen aus Masse, Spur und Radstand. Dafür gibt es keine eigenen Angaben, auch `RUHE`, `AUS`, `EIN`, `EINSCHLAG`, `FEDER_JE` und
+`BEOBACHTER` dürfen fehlen. `LENKEN` darf es nicht: ohne es steht jede Achse starr.
+
+`game2 --test fahrwerk` nimmt jedes Fahrzeug mit `antrieb: "rad"`, das nicht gezogen wird, von selbst auf, sobald es in `arten.rs` steht. Rot ist es, wenn es auf ebenem
+Boden durch Lenken oder Bremsen allein kippt, eine Seite hebt, mehr als 5 Grad wankt oder sein Heck wegrutscht. Dann stimmt meist eine der Zahlen oben nicht (Spur, Achsen,
+`LENKEN`, Masse). `game2 --fahrwerk NAME` (der Dateiname ohne `.jfs`) schreibt die Tabelle dazu; gebacken sein muss dafür nichts.
+
 Von Platz zu Platz: der Radkasten lässt dem Rad Raum, bei vollem Einschlag und ganz eingefedert (`--param lenkung=32`). Offene Wagen haben Sitze, Lenkrad,
 Armaturen; Glas heißt `panzer_glas`. Ein Geländewagen und ein Lkw haben dünne Bleche (2 bis 6 mm) in `NAME_panzerung.jfs`: `KOERPER` für Motorhaube, Kabine,
 Pritsche; `MODULE` `motor`, `getriebe`, `tank`, dazu `geschuetz` und `optik` am MG, `turmkranz` am Ring, `munition` eine kleine Kiste.

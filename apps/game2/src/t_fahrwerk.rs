@@ -25,12 +25,14 @@ use game2_core::munster::{Gelaende, Kollision};
 use game2_core::panzer::{Befehl, Hand, Panzer};
 use game2_core::spiel::DT;
 use game2_core::welt;
-use physics::math::atan2;
+use physics::math::{atan2, sin, sqrt};
 use physics::{Iso, Quat, RigidBody, Shape, Simulation, Vec3};
 
 use crate::Ctx;
 
 const GRAD: f64 = core::f64::consts::PI / 180.0;
+/// slower than this a tail's slide counts by how fast it goes sideways, against this speed (m/s: 13 km/h)
+const SCHRITT: f64 = 3.6;
 
 /// a vehicle alone on a plain
 pub struct Wagen {
@@ -104,7 +106,16 @@ impl Wagen {
         let v = self.sim.velocity_at(self.p.koerper, hinten).unwrap_or(Vec3::ZERO);
         let (vor, seit) = (v.dot(l.rot.rotate(Vec3::new(0.0, 0.0, 1.0))), v.dot(links));
         // (rear wheels that are steered roll their own way: against that)
-        let quer = if vor * vor + seit * seit < 4.0 { 0.0 } else { atan2(if vor < 0.0 { -seit } else { seit }, vor.abs()) / GRAD - self.p.lenk * b.lenken[b.n() - 1] / GRAD };
+        // (at a walk the angle alone says nothing: with the brake on, a vehicle on four axles turns about the one its weight is on, and the
+        // middle between the rear ones creeps sideways.  There it counts how fast its tail goes sideways, against SCHRITT)
+        let quer = if vor * vor + seit * seit < 4.0 {
+            0.0
+        } else {
+            let rollt = self.p.lenk * b.lenken[b.n() - 1];
+            let schraeg = atan2(if vor < 0.0 { -seit } else { seit }, vor.abs()) - rollt;
+            let v = sqrt(vor * vor + seit * seit);
+            if v < SCHRITT && schraeg.abs() < 90.0 * GRAD { atan2(v * sin(schraeg), SCHRITT) / GRAD } else { schraeg / GRAD }
+        };
         (wank, quer, self.sim.velocity(self.p.koerper).map_or(0.0, |v| v.1.y))
     }
 
