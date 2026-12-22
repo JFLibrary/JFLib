@@ -72,9 +72,10 @@ fn kimme(o, linie, umgelegt = false) {
   if umgelegt {
     return [teil(fuss, o.schwarz, "waffe kimme sockel"), teil(geom.merge(kiste(-0.0095, y + 0.0040, z - 0.0040, 0.0095, y + 0.0080, z + 0.0290).bevel(0.0010, 1), walze_x(0.0030, -0.0155, 0.0155, y + 0.0070, z, 10)), STAHL, "waffe kimme blatt")]
   }
-  let leiter = geom.region([[[-0.0105, y + 0.0030], [0.0105, y + 0.0030], [0.0105, linie + 0.0004], [0.0026, linie + 0.0004], [0.0017, linie - 0.0044], [-0.0017, linie - 0.0044], [-0.0026, linie + 0.0004], [-0.0105, linie + 0.0004]]], 0.0032, {bevel: 0.0005}).move(0, 0, z - 0.0016)
+  let h = 0.0078
+  let leiter = geom.region([[[-h, y + 0.0030], [h, y + 0.0030], [h, linie + 0.0004], [0.0026, linie + 0.0004], [0.0017, linie - 0.0044], [-0.0017, linie - 0.0044], [-0.0026, linie + 0.0004], [-h, linie + 0.0004]], [[-0.0046, y + 0.0150], [0.0046, y + 0.0150], [0.0046, linie - 0.0085], [-0.0046, linie - 0.0085]]], 0.0032, {bevel: 0.0005}).move(0, 0, z - 0.0016)
   return [teil(fuss, o.schwarz, "waffe kimme sockel"), teil(geom.merge(leiter, walze_x(0.0030, -0.0155, 0.0155, y + 0.0070, z, 10)), STAHL, "waffe kimme blatt"),
-    teil(geom.merge(kiste(-0.0125, y + 0.0130, z - 0.0032, 0.0125, y + 0.0180, z + 0.0032).bevel(0.0009, 1), walze_x(0.0036, 0.0120, 0.0160, y + 0.0155, z, 10)), o.schwarz, "waffe kimme schieber")]
+    teil(geom.merge(kiste(-0.0098, y + 0.0120, z - 0.0032, 0.0098, y + 0.0165, z + 0.0032).bevel(0.0009, 1), walze_x(0.0034, 0.0092, 0.0130, y + 0.0142, z, 10)), o.schwarz, "waffe kimme schieber")]
 }
 
 /// ein voller Schaft aus seinem Umriss [[z, y], ...] (die vordere Kante bei z = -0,100), b breit; hinten die Platte (von oben y1 bis unten y0 bei z)
