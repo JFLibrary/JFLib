@@ -120,9 +120,10 @@ fn sicherung() {
   return [teil(walze_x(0.0044, -B - 0.0006, B + 0.0052, 0, 0, 12).bevel(0.0006, 1), STAHL, "sicherung knopf")]
 }
 
-/// der Gurt: die erste Patrone liegt auf der Zuführung (ihr Boden im Ursprung), der Gurt läuft nach links hinaus und hängt herab
+/// der Gurt: die erste Patrone liegt auf der Zuführung (ihr Boden im Ursprung), der Gurt läuft nach links hinaus und hängt herab (acht Patronen:
+/// länger hängt er im linken Ärmel des Schützen)
 fn gurt() {
-  let g = jw.gurt([[0.0, 0.0], [0.026, 0.0], [0.041, -0.005], [0.051, -0.017], [0.055, -0.035], [0.055, -0.062], [0.050, -0.092], [0.043, -0.124]], 14, 0.0060, 0.064, 0.0)
+  let g = jw.gurt([[0.0, 0.0], [0.026, 0.0], [0.041, -0.005], [0.051, -0.017], [0.055, -0.035], [0.055, -0.049]], 8, 0.0060, 0.064, 0.0)
   return [teil(g[0], "waffe_messing", "gurt huelsen"), teil(g[1], "waffe_kupfer", "gurt geschosse"), teil(g[2], STAHL, "gurt glieder")]
 }
 
