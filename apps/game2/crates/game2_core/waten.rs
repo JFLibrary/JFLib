@@ -105,11 +105,17 @@ pub fn tick(p: &mut Panzer, sim: &mut Simulation, w: &dyn Gewaesser) {
         return;
     }
     // ---- a fire goes out where the water comes to the hull's middle, however it lies
-    let m = l.transform_point(bau.mitte);
-    if p.schaden.brennt > 0.0 && w.spiegel(m.x, m.z).is_some_and(|s| s > m.y) {
+    if p.schaden.brennt > 0.0 && geloescht(w, &bau, &l) {
         p.schaden.brennt = 0.0;
     }
     p.wasser.nass = wirken(sim, p.koerper, -bau.mitte, &p.wasser.rumpf, w, DT);
+}
+
+/// its middle lies under water, whichever way up it is (one that swims has it there anyway: nearly all of it): nothing on it burns or smokes
+pub fn geloescht(w: &dyn Gewaesser, b: &crate::bauart::Bauart, l: &physics::Iso) -> bool {
+    let m = l.transform_point(b.mitte);
+    let auf = if b.wasser.schwimmt() { 0.8 * b.halb.y } else { 0.0 };
+    w.spiegel(m.x, m.z).is_some_and(|s| s > m.y + auf)
 }
 
 /// how fast it can drive in the water it stands in (m/s): up to its hull's middle it pushes a wave before it, deeper it crawls

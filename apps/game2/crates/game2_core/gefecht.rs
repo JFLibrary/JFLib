@@ -436,7 +436,7 @@ impl Gefecht {
             }
         }
         self.wirbel.tick(&ruehrt);
-        let saeulen: Vec<Saeule> = self.panzer.iter().zip(ziele).filter(|(p, _)| p.wasser.tiefe < p.bau.mitte.y).filter_map(|(p, z)| crate::nebel::saeule(&p.bau, &z.lage, p.schaden.ende.as_ref())).collect();
+        let saeulen: Vec<Saeule> = self.panzer.iter().zip(ziele).filter(|(p, z)| !self.wasser.as_ref().is_some_and(|w| crate::waten::geloescht(&**w, &p.bau, &z.lage))).filter_map(|(p, z)| crate::nebel::saeule(&p.bau, &z.lage, p.schaden.ende.as_ref())).collect();
         if !(self.nebel.is_empty() && saeulen.is_empty() && self.nebelbild.ballen.is_empty()) {
             self.nebelbild = Arc::new(Nebelbild::neu(&self.nebel, &saeulen, self.uhr as f64 * DT, &self.wirbel.liste));
         }
