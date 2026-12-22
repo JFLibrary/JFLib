@@ -982,8 +982,7 @@ impl App2 {
             kam.yaw -= self.kam_rest[0] * (1.0 - k);
             kam.pitch -= self.kam_rest[1] * (1.0 - k);
             kam.look(self.blick.0, self.blick.1);
-            let (forward, _, up) = game::camera::basis(kam.yaw, kam.pitch);
-            bild.ansicht = game::View { eye: a.ziel.lerp(b.ziel, k) - forward * (a.arm + (b.arm - a.arm) * k), forward, up };
+            bild.ansicht = Moment::blick(&a, &b, k, kam.yaw, kam.pitch).0;
         }
         // (Munster) a shot shakes the picture for a moment, a blow on the armour and an explosion near by too
         let mut stoss = 0.0f64;

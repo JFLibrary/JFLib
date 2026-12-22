@@ -377,8 +377,10 @@ pub struct Moment {
     pub raeder: [Iso; 4],
     pub lenkrad: f64,
     pub tuer: f64,
-    /// (S36) what the camera turns about and its arm: the window turns the view with the mouse between two ticks
-    pub ziel: Vec3,
+    /// (S36) what the camera turns about and its arm: the window turns the view with the mouse between two ticks.  (2026-12-22) On foot
+    /// that is the figure's shoulder and goes round it with the view: here the point over its head, and how far right of it (Moment::blick)
+    pub kopf: Vec3,
+    pub schulter: f64,
     pub arm: f64,
     /// (wave 5) the field of view: the bench has its own
     pub feld: f64,
@@ -395,6 +397,7 @@ impl Moment {
     pub fn von(s: &game2_core::spiel::Spiel) -> Moment {
         let v = s.ansicht();
         let l = s.auto_lage();
+        let schulter = if s.modus == game2_core::spiel::Modus::ZuFuss { s.kamera_seite } else { 0.0 };
         let mut raeder = [l; 4];
         if let Some(f) = s.sim.vehicle(s.wagen.fahrzeug) {
             for (k, r) in raeder.iter_mut().enumerate() {
@@ -403,7 +406,19 @@ impl Moment {
                 }
             }
         }
-        Moment { ziel: s.kamera.target, arm: s.kamera_abstand, figur: s.figur.position, gier: s.gier, auge: v.eye, blick: v.forward, hoch: v.up, auto: l, raeder, lenkrad: s.wagen.lenkrad, tuer: s.tuer.auf, feld: s.blickfeld(FELD), am_werk: s.werkbank.as_ref().is_some_and(|b| b.blende > 0.25) }
+        Moment { kopf: s.kamera.target - game::camera::basis(s.kamera.yaw, 0.0).1 * schulter, schulter, arm: s.kamera_abstand, figur: s.figur.position, gier: s.gier, auge: v.eye, blick: v.forward, hoch: v.up, auto: l, raeder, lenkrad: s.wagen.lenkrad, tuer: s.tuer.auf, feld: s.blickfeld(FELD), am_werk: s.werkbank.as_ref().is_some_and(|b| b.blende > 0.25) }
+    }
+}
+
+impl Moment {
+    /// (S36) what the camera sees between two ticks (k: the share of the second) with the view turned to (yaw, pitch), and the point it
+    /// turns about.  (2026-12-22) That point is the shoulder of this very view: taken from the ticks' views it stood where the shoulder was up
+    /// to a tick ago, and as pictures and ticks do not go together (55 pictures of 60 ticks) by another way in each picture: turning by 90
+    /// degrees a second the ground before the feet jumped by up to three pixels
+    pub fn blick(a: &Moment, b: &Moment, k: f64, yaw: f64, pitch: f64) -> (View, Vec3) {
+        let (forward, _, up) = game::camera::basis(yaw, pitch);
+        let punkt = a.kopf.lerp(b.kopf, k) + game::camera::basis(yaw, 0.0).1 * (a.schulter + (b.schulter - a.schulter) * k);
+        (View { eye: punkt - forward * (a.arm + (b.arm - a.arm) * k), forward, up }, punkt)
     }
 }
 

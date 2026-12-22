@@ -40,6 +40,7 @@
 //   --nur NAME,..          some of the places, or umsehen, gehen, bahn (fenster: alle; fenster-ursachen: umsehen)
 //   --ruhe-lupe X,Y;..     crops of 72 x 54 pixels, four times as large, that go with the point at the pixel X,Y of the middle picture through
 //                          the measured pictures: the game's two rows, the reference's two (fenster-ursachen: every variant's)
+//   --ruhe-schnell         every fifth point of the middle picture only
 //   --ruhe-hz N            the mouse's reports a second (1000)
 //   --versuch "N:a=1,b=2;N2:.."   fenster-ursachen: settings of the anti-aliasing over time to try instead of the list
 
@@ -241,9 +242,7 @@ impl Fenster {
         kam.yaw -= self.rest[0] * (1.0 - k);
         kam.pitch -= self.rest[1] * (1.0 - k);
         kam.look(self.blick.0, self.blick.1);
-        let (forward, _, up) = basis(kam.yaw, kam.pitch);
-        self.punkt = a.ziel.lerp(b.ziel, k);
-        bild.ansicht = View { eye: self.punkt - forward * (a.arm + (b.arm - a.arm) * k), forward, up };
+        (bild.ansicht, self.punkt) = Moment::blick(&a, &b, k, kam.yaw, kam.pitch);
     }
 
     /// the point the last picture's camera turned around
@@ -257,7 +256,9 @@ fn spiel_mit_leben(st: &Studio, abend: bool) -> Result<Spiel, String> {
     let w = st.sz.welt.clone().ok_or("keine gebackene Welt")?;
     let orte = st.s.orte.clone();
     if !w.ganze_stadt(&orte) || !w.hat_modell("bahn") {
-        return Err(String::from("das Leben der Stadt braucht die ganze Stadt (--welt build/game2-stadt)"));
+        // (the quarter: its ground and houses, nobody in it)
+        out("  (ohne das Leben der Stadt, das braucht die ganze: --welt build/game2-stadt)\n");
+        return Ok(crate::t_spiel::welt_spiel(&w)?.0);
     }
     let innen = crate::welt::Innen::aus(&w.werkstatt, &orte)?;
     let mut s = Spiel::neu(orte.clone(), Arc::new(game2_core::inhalt::Inhalt::eingebaut()?), &innen.nutz);
@@ -533,7 +534,7 @@ fn laufen(st: &mut Studio, p: &Platz, rate: f64, streifen: bool) -> Result<Lauf,
     let zeiten = bildzeiten(rate, melde, vorspiel + n);
     let mut maus = Maus::neu(p.hand, melde);
     let dreht = p.hand.grad != 0.0;
-    let punkt = blickpunkt(st, &f, &p.hand);
+    let punkt = blickpunkt(st, &p.hand);
     for (j, z) in zeiten.iter().enumerate() {
         let dt = if j == 0 { 0.0 } else { z.zeigt - zeiten[j - 1].zeigt };
         f.bild(st, dt, if dreht { maus.bis(z.beginn) } else { (0.0, 0.0) }, &eingabe);
@@ -571,12 +572,12 @@ fn laufen(st: &mut Studio, p: &Platz, rate: f64, streifen: bool) -> Result<Lauf,
 }
 
 /// the point the strip of a place goes with: 14 m along the view the hand turns onto (a little below the middle: ground and facade)
-fn blickpunkt(st: &Studio, f: &Fenster, hand: &Hand) -> Option<Vec3> {
+fn blickpunkt(st: &Studio, hand: &Hand) -> Option<Vec3> {
     let w = hand.winkel(0.1 + (VORLAUF + MITTE) as f64 / 55.0);
     let mut kam = st.s.kamera;
     kam.look(w[0], w[1] + 0.05);
     let (vorn, _, _) = basis(kam.yaw, kam.pitch);
-    Some(f.jetzt.ziel + vorn * 14.0)
+    Some(st.s.kamera.target + vorn * 14.0)
 }
 
 /// a picture of a kept state drawn again (the scene's clock as then, or `uhr`)
@@ -738,12 +739,16 @@ fn wege(lauf: &Lauf, tiefen: &[Vec<f32>], fenster: Vec<bool>, wh: (usize, usize)
     let bahn: Vec<Option<Iso>> = bilder.iter().map(|z| bahn_lage(&z.bild)).collect();
     let mut boden = vec![false; w * h];
     let mut wo = vec![[FORT; REIHE]; w * h];
+    let schnell = crate::flag("--ruhe-schnell");
     for y in 0..h {
         for x in 0..w {
             let i = y * w + x;
             let d = tiefen[MITTE][i];
             let p = augen[MITTE].punkt(x, y, d, w, h);
             boden[i] = d > 0.0 && p.y < lauf.boden + 0.25;
+            if schnell && (x + 2 * y) % 5 != 0 {
+                continue;
+            }
             // (a point in the tram's box (bahn_masse.jfs, the pole up to the wire) goes with it)
             let auf_bahn = bahn[MITTE].filter(|_| d > 0.0).map(|a| a.inverse_transform_point(p)).filter(|l| l.x.abs() < 1.3 && l.y > -0.3 && l.y < 6.0 && l.z.abs() < 4.6);
             for j in 0..REIHE {
@@ -863,6 +868,44 @@ fn zahlen(f: &[Option<[f32; 3]>], w: &Wege) -> Zahlen {
     Zahlen { alles, boden: klasse(&|i| w.boden[i]), fenster: klasse(&|i| w.fenster[i]), gueltig: alles.n as f64 / f.len() as f64 * 100.0 }
 }
 
+/// holes in the ground: pixels of a measured frame that see something more than 10 cm under the ground on both sides of them (two pixels
+/// up and down, or left and right) -> how many, and how many of them lie along which line of the world (x or z, to 5 cm: the most
+/// frequent), with the depth under it
+fn loecher(lauf: &Lauf, tiefe: &[f32], z: usize, wh: (usize, usize)) -> (usize, Vec<(String, usize)>) {
+    let (w, h) = wh;
+    let a = Auge::von(&lauf.zustaende[VORLAUF + z].bild, w, h);
+    let boden = |x: usize, y: usize| {
+        let d = tiefe[y * w + x];
+        let p = a.punkt(x, y, d, w, h);
+        (d > 0.0 && (p.y - lauf.boden).abs() < 0.3).then_some(p)
+    };
+    let mut n = 0;
+    let mut linien: alloc::collections::BTreeMap<(char, i64), (usize, f64)> = alloc::collections::BTreeMap::new();
+    for y in 2..h - 2 {
+        for x in 2..w - 2 {
+            let hier = a.punkt(x, y, tiefe[y * w + x], w, h);
+            let tief = |p: Vec3, q: Vec3| tiefe[y * w + x] == 0.0 || hier.y < p.y.min(q.y) - 0.1;
+            let paar = [((x, y - 2), (x, y + 2)), ((x - 2, y), (x + 2, y))].into_iter().filter_map(|(p, q)| Some((boden(p.0, p.1)?, boden(q.0, q.1)?))).find(|(p, q)| (*p - *q).length() < 1.0 && tief(*p, *q));
+            if let Some((p, q)) = paar {
+                n += 1;
+                let m = p.lerp(q, 0.5);
+                for (c, v) in [('x', m.x), ('z', m.z)] {
+                    let e = linien.entry((c, runden(v * 20.0))).or_insert((0, 0.0));
+                    e.0 += 1;
+                    e.1 += m.y - hier.y;
+                }
+            }
+        }
+    }
+    let mut l: Vec<((char, i64), (usize, f64))> = linien.into_iter().collect();
+    l.sort_by_key(|x| core::cmp::Reverse(x.1.0));
+    (n, l.into_iter().take(4).map(|((c, v), (n, t))| (format!("{c} = {:.2} ({:.2} m tief)", v as f64 / 20.0, t / n as f64), n)).collect())
+}
+
+fn runden(x: f64) -> i64 {
+    if x >= 0.0 { (x + 0.5) as i64 } else { -((0.5 - x) as i64) }
+}
+
 /// the windows' pixels of a run's middle frame: the frames, the bars and the shutters (the materials of those names; near pieces and
 /// stand-ins), where the picture without anti-aliasing changes when they glow, and a pixel around
 fn fenster_maske(st: &mut Studio, lauf: &Lauf) -> Result<Vec<bool>, String> {
@@ -888,6 +931,34 @@ fn fenster_maske(st: &mut Studio, lauf: &Lauf) -> Result<Vec<bool>, String> {
         }
     }
     Ok(o)
+}
+
+/// the pictures beside their references, over all of them, the ground's and the windows' points: the mean error (steps), and how much fine
+/// detail (what a blur of a pixel takes away) they have, in percent of the reference's (less than 100: softer)
+fn treue(a: &[Vec<f32>], r: &[Vec<f32>], wg: &Wege, wh: (usize, usize)) -> [[f64; 2]; 3] {
+    let (w, h) = wh;
+    let mut s = [[0.0f64; 4]; 3];
+    for (k, (a, r)) in a.iter().zip(r).enumerate() {
+        let (wa, wr) = (ruhe::weich(a, w, h, ruhe::WEICH), ruhe::weich(r, w, h, ruhe::WEICH));
+        for (i, wo) in wg.wo.iter().enumerate() {
+            let q = wo[k];
+            if q[0] < 0.0 || q[1] < 0.0 {
+                continue;
+            }
+            let j = ((q[1] + 0.5) as usize).min(h - 1) * w + ((q[0] + 0.5) as usize).min(w - 1);
+            // (the last class: a point that was not to be seen one or two pictures before)
+            let frisch = k > 1 && (wo[k - 1][0] < 0.0 || wo[k - 2][0] < 0.0) && q[0] > 60.0 && q[0] < w as f32 - 60.0;
+            for (s, m) in s.iter_mut().zip([wg.boden[i], wg.fenster[i], frisch]) {
+                if m {
+                    s[0] += (a[j] - r[j]).abs() as f64;
+                    s[1] += (a[j] - wa[j]).abs() as f64;
+                    s[2] += (r[j] - wr[j]).abs() as f64;
+                    s[3] += 1.0;
+                }
+            }
+        }
+    }
+    s.map(|s| [s[0] / s[3].max(1.0), s[1] / s[2].max(1e-9) * 100.0])
 }
 
 fn karte(f: &[Option<[f32; 3]>]) -> Vec<u8> {
@@ -972,18 +1043,7 @@ pub fn fenster(st: &mut Studio, dir: &str) -> Result<(), String> {
             let fl = flimmern(&ohne, &wg, wh);
             let flr = flimmern(&fehler, &wg, wh);
             let gegen = zahlen(&flr, &wg);
-            // (the mean error of the ground's and the windows' pixels too: what gets softer or smears shows there)
-            let mittlerer = |gehoert: &dyn Fn(usize) -> bool| {
-                let (mut s, mut n) = (0.0f64, 0usize);
-                for e in &fehler[MITTE..=MITTE] {
-                    for (i, x) in e.iter().enumerate().filter(|(i, _)| gehoert(*i)) {
-                        let _ = i;
-                        s += x.abs() as f64;
-                        n += 1;
-                    }
-                }
-                s / n.max(1) as f64
-            };
+            let tr = treue(&ohne, &r, &wg, wh);
             let name = name(&p, lauf.rate);
             out(&format!("  {name} neben der Referenz: {gegen}\n"));
             out(&format!("  {name} auf der Fläche: {}\n", zahlen(&fl, &wg)));
@@ -991,7 +1051,9 @@ pub fn fenster(st: &mut Studio, dir: &str) -> Result<(), String> {
             if lauf.grau.iter().zip(&ohne).any(|(a, b)| a != b) {
                 out(&format!("  {name} mit Rauch: {}\n", zahlen(&flimmern(&lauf.grau, &wg, wh), &wg)));
             }
-            out(&format!("  {name} Fehler: alles {:.3}, Boden {:.3}, Fenster {:.3}; gezählt {:.1} % der Pixel (Boden {}, Fenster {})\n", mittlerer(&|_| true), mittlerer(&|i| wg.boden[i]), mittlerer(&|i| wg.fenster[i]), gegen.gueltig, gegen.boden.n, gegen.fenster.n));
+            out(&format!("  {name} Fehler neben der Referenz: Boden {:.3}, Fenster {:.3}; Schärfe: Boden {:.1} %, Fenster {:.1} %; frisch aufgedeckt {:.2}; gezählt {:.1} % der Pixel (Boden {}, Fenster {})\n", tr[0][0], tr[1][0], tr[0][1], tr[1][1], tr[2][0], gegen.gueltig, gegen.boden.n, gegen.fenster.n));
+            let (n, linien) = loecher(&lauf, &tiefen[MITTE], MITTE, wh);
+            out(&format!("  {name} Löcher im Boden: {n} Pixel{}\n", linien.iter().map(|(l, n)| format!("; {l}: {n}")).collect::<String>()));
             speichern(dir, &format!("f_{name}"), &lauf.bild, w, h);
             speichern(dir, &format!("f_{name}_referenz"), &rbild[MITTE], w, h);
             lupen(dir, &format!("f_{name}"), &[&lauf.voll, &rbild], &wg, wh);
@@ -1137,10 +1199,13 @@ pub fn ursachen(st: &mut Studio, dir: &str) -> Result<(), String> {
             let maske = fenster_maske(st, &lauf)?;
             // (with --gegen the reference too: the flicker beside it, the error)
             let gegen = crate::flag("--gegen-referenz");
-            let (r, tiefen, _) = referenz(st, &t, &lauf, &Aus::default(), !gegen)?;
+            let (r, tiefen, rbild) = referenz(st, &t, &lauf, &Aus::default(), !gegen)?;
             let wg = wege(&lauf, &tiefen, maske, wh);
             let name = name(&p, lauf.rate);
             out(&format!("  {name}, im Fenster (mit Rauch): {}\n", zahlen(&flimmern(&lauf.grau, &wg, wh), &wg)));
+            if gegen {
+                lupen(dir, &format!("u_{name}_ref"), &[&rbild], &wg, wh);
+            }
             for (k, v) in versuche().iter().enumerate() {
                 st.werte = v.werte;
                 let mut voll = Vec::new();
@@ -1152,8 +1217,8 @@ pub fn ursachen(st: &mut Studio, dir: &str) -> Result<(), String> {
                 lupen(dir, &format!("u_{name}_{k:02}"), &[&voll], &wg, wh);
                 if gegen {
                     let fehler: Vec<Vec<f32>> = grau.iter().zip(&r).map(|(a, b)| a.iter().zip(b).map(|(x, y)| x - y).collect()).collect();
-                    let e = |m: &[bool]| { let n = m.iter().filter(|x| **x).count().max(1) as f64; fehler[MITTE].iter().zip(m).filter(|x| *x.1).map(|x| x.0.abs() as f64).sum::<f64>() / n };
-                    out(&format!("  {name}, {} neben der Referenz: {}; Fehler Boden {:.3}, Fenster {:.3}\n", v.name, zahlen(&flimmern(&fehler, &wg, wh), &wg), e(&wg.boden), e(&wg.fenster)));
+                    let tr = treue(&grau, &r, &wg, wh);
+                    out(&format!("  {name}, {} neben der Referenz: {}; Fehler Boden {:.3}, Fenster {:.3}; Schärfe Boden {:.1} %, Fenster {:.1} %; frisch aufgedeckt {:.2}\n", v.name, zahlen(&flimmern(&fehler, &wg, wh), &wg), tr[0][0], tr[1][0], tr[0][1], tr[1][1], tr[2][0]));
                 }
                 if crate::flag("--ruhe-karten") {
                     speichern(dir, &format!("u_{name}_{k:02}_flimmern"), &karte(&fl), w, h);
