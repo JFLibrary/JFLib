@@ -71,8 +71,9 @@ fn _achse(i, s) { return bewegt(F.schwinge(), fn(m) { let q = m.move(M.SPUR, M.R
 fn _seil(p, n = 5) { return wz.rohr_durch(0.010, W.weich(p, n), 5) }
 /// eines, das unten auf dem Boden liegt
 fn _seil_am_boden(p, n = 5) { return wz.rohr_durch(0.010, [[q[0], math.max(q[1], 0.0105), q[2]] for q in W.weich(p, n)], 5) }
-/// ein Kasten aus vielen Vierecken, der sich verbiegen lässt
-fn _blechkasten(x0, y0, z0, x1, y1, z1, nx = 5, ny = 4, nz = 8) { return cage.box(x1 - x0, y1 - y0, z1 - z0, nx, ny, nz).mesh(0).move((x0 + x1) / 2, y0, (z0 + z1) / 2) }
+/// ein Kasten aus vielen Vierecken, der sich verbiegen lässt; uv(1): sein Fleckentarn liegt wie der der Teile, die so an ihrem Platz stehen
+fn _blechkasten(x0, y0, z0, x1, y1, z1, nx = 5, ny = 4, nz = 8) { return cage.box(x1 - x0, y1 - y0, z1 - z0, nx, ny, nz).mesh(0).move((x0 + x1) / 2, y0, (z0 + z1) / 2).uv(1) }
+
 /// wohin eine Lage den Punkt p bringt
 fn _punkt(lage, p) { let b = lage(kiste(p[0] - 0.001, p[1] - 0.001, p[2] - 0.001, p[0] + 0.001, p[1] + 0.001, p[2] + 0.001)).bounds(); return (b.min + b.max) * 0.5 }
 fn _eins(liste, name) { return [q for q in liste if q.name == name][0].m }
@@ -134,7 +135,7 @@ fn _beschaedigt_wanne() {
   // (ihr Blech unter dem Fenster neu, aus vielen Vierecken: mit einer tiefen Beule und einer umgeschlagenen Ecke)
   let tl = ohne(K.tuer(o, false), ["blatt", "innen"]) + [K.nummer(1)]
   let oben = kiste(1.0, 1.712, 3.0, 1.6, 2.6, 4.2)
-  for q in nur(K.tuer(o, false), ["blatt", "innen"]) { tl.push(teil(geom.intersection(q.m, oben), q.mat, q.name + " oben")) }
+  for q in nur(K.tuer(o, false), ["blatt", "innen"]) { tl.push(teil(geom.intersection(q.m, oben).uv(1), q.mat, q.name + " oben")) }
   tl.push(teil(_blechkasten(K.B - 0.032, 1.150, 3.165, K.B - 0.0004, 1.714, 3.988, 1, 12, 18), K.TARN, "blatt"))
   tl = bewegt(tl, fn(m) { return m.soft_move([1.29, 2.415, 3.160], 0.80, [0.230, -0.045, 0.040]).soft_move([1.345, 1.330, 3.330], 0.30, [-0.085, 0, 0]).soft_move([1.345, 1.145, 3.160], 0.34, [0.130, 0.050, 0.020]).smooth(50).move(-o[0], -o[1], -o[2]).rotate_z(-3.2).rotate_x(1.6) })
   t += _gelenk("tuer l", [teil(q.m, q.mat, "gelenk tuer l ${q.name}") for q in tl], {"tuer l": 51})

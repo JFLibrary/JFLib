@@ -63,10 +63,16 @@ fn _brett(add) {
   add(rohr(0.010, [[-0.900, 1.782, 3.960], [-0.900, 1.836, 3.930], [-0.560, 1.836, 3.930], [-0.560, 1.782, 3.960]], 0.03, 8), SCHWARZ, "haltegriff")
 }
 
+/// Nabe, Säule und drei Speichen des Lenkrads: nach links, rechts und unten; über der Nabe bleibt der Blick auf Uhren und Straße frei
+fn nabe(r, saeule) {
+  let sp = [geom.lathe([[0, -0.045], [0.030, -0.045], [0.046, -0.012], [0.046, 0.006], [0.030, 0.014], [0, 0.015]], 16, 35), geom.cylinder(0.020, saeule, 10).move(0, -0.03 - saeule, 0), geom.lathe([[0, -0.030 - saeule * 0.75], [0.036, -0.030 - saeule * 0.75], [0.036, -0.075], [0, -0.070]], 12, 35)]
+  for a in [20, 90, 160] { sp.push(geom.sweep(profile.rect(0.030, 0.008), [[0.030, -0.010, 0], [r * 0.5, -0.018, 0], [r, 0.0, 0]], false, 50).rotate_y(a)) }
+  return geom.merge(sp)
+}
 fn lenkung() {
   let l = W.lenkrad(0.225, 0.420)
   let hin = fn(m) { return m.rotate_x(-55).move(RAD[0], RAD[1], RAD[2]) }
-  return [teil(hin(l[0]), GUMMI, "lenkrad"), teil(geom.merge(hin(l[1].rotate_y(180)), hin(geom.merge(wz.rohr_durch(0.006, [[0.030, -0.110, 0], [0.165, -0.085, 0.02]], 6), geom.sphere(0.012, 8, 6).move(0.165, -0.097, 0.02))), zy([[3.800, 1.480], [3.950, 1.420], [3.950, 1.600], [3.870, 1.700], [3.810, 1.680]], RAD[0] - 0.055, RAD[0] + 0.055).bevel(0.010, 1)), SCHWARZ, "lenksaeule")]
+  return [teil(hin(l[0]), GUMMI, "lenkrad"), teil(geom.merge(hin(nabe(0.225, 0.420)), hin(geom.merge(wz.rohr_durch(0.006, [[0.030, -0.110, 0], [0.165, -0.085, 0.02]], 6), geom.sphere(0.012, 8, 6).move(0.165, -0.097, 0.02))), zy([[3.800, 1.480], [3.950, 1.420], [3.950, 1.600], [3.870, 1.700], [3.810, 1.680]], RAD[0] - 0.055, RAD[0] + 0.055).bevel(0.010, 1)), SCHWARZ, "lenksaeule")]
 }
 
 fn _bedienung(add) {
