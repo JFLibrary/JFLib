@@ -143,6 +143,7 @@ mod t_raeumen;
 mod t_abwurf;
 mod t_abwurf_bilder;
 mod t_raeumen_bilder;
+mod t_fluss_bilder;
 mod t_anhaenger;
 mod t_c5;
 mod t_ladung;

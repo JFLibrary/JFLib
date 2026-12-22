@@ -145,12 +145,15 @@ fn boden(c: &mut Ctx, g: &Gelaende, s: &Spiel) -> Result<(), String> {
     let m = 0.5 * (gx0 + gx1);
     let t = g.hoehe(m, gz - 10.0) - g.hoehe(m, gz);
     c.check((t - gt).abs() < 0.2 && g.steil(m, gz - 3.0) > 0.8, || format!("der Graben ist {t:.2} m tief"));
-    let mut falsch = 0;
+    let (mut falsch, mut wo) = (0, None);
     for b in &g.baeume {
         let bahn = (b.ort.x - BAHN_X).abs() < 140.0 && b.ort.z < BAHN_Z + 40.0 && b.ort.z > munster::BAHN_ENDE;
-        falsch += usize::from(g.beton_da(b.ort.x, b.ort.z) || bahn || (b.ort.y - g.hoehe(b.ort.x, b.ort.z)).abs() > 0.01);
+        if g.beton_da(b.ort.x, b.ort.z) || bahn || (b.ort.y - g.hoehe(b.ort.x, b.ort.z)).abs() > 0.01 {
+            falsch += 1;
+            wo = Some(b.ort);
+        }
     }
-    c.check(falsch == 0 && g.baeume.len() > 2000, || format!("{falsch} von {} Bäumen stehen falsch", g.baeume.len()));
+    c.check(falsch == 0 && g.baeume.len() > 2000, || format!("{falsch} von {} Bäumen stehen falsch, zuletzt {wo:?}", g.baeume.len()));
     // (the heather is there, the sand too)
     let mut art = [0usize; 4];
     for i in -60..60 {
@@ -909,7 +912,7 @@ fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 
 pub fn bilder(dir: &str) -> i32 {
     // (the jet's are in their own file)
-    crate::t_schiessbahn_bilder::bilder(dir).or_else(|| crate::t_pegasus_bilder::bilder(dir)).or_else(|| crate::t_awacs_bilder::bilder(dir)).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_raeumen_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
+    crate::t_schiessbahn_bilder::bilder(dir).or_else(|| crate::t_pegasus_bilder::bilder(dir)).or_else(|| crate::t_awacs_bilder::bilder(dir)).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_raeumen_bilder::bilder(dir)).or_else(|| crate::t_fluss_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
 }
 
 pub fn uebrige(dir: &str) -> i32 {

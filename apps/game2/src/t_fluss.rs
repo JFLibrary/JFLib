@@ -635,6 +635,13 @@ fn bruecken(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     Ok(())
 }
 
+/// how far ahead of a bridge layer its bridge's middle comes to lie (the pictures)
+pub fn bruecke_vorn(b: &Bauart) -> Option<f64> {
+    let (_, profil, an) = b.bruecke.as_ref()?;
+    let aus: Vec<f64> = b.gelenke.iter().map(|g| if g.nutzen == game2_core::bauart::Nutzen::Legen { g.bis } else { g.ruhe }).collect();
+    Some(munster_z(b, &aus, *an) + 0.5 * (profil[0][0] + profil[profil.len() - 1][0]))
+}
+
 /// how far ahead of a vehicle's middle its bridge's own middle lies once all its joints are out
 fn munster_z(b: &Bauart, aus: &[f64], an: usize) -> f64 {
     game2_core::panzer::gelenk_iso(b, &Iso::IDENTITY, 0.0, 0.0, aus, an).pos.z
