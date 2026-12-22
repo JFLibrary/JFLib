@@ -308,6 +308,7 @@ let KANONE_HOEHE = [-37, 3]
 let SEIL = [0.0, 0.9, -4.1]      // ein Bergepanzer: wo das Seil der Winde austritt (Bezug der Wanne); V hängt an und ab
 let BRUECKE = {breite: 4.0, gelenk: "senken", profil: [[19.5, 0.05], [16.5, 0.9], [-3.5, 0.9], [-6.5, 0.05]]}
                                  // ein Brückenleger: die Fahrbahn der ganzen, ausgefahrenen Brücke im Bezug des genannten Gelenks: [z, y] von vorn nach hinten
+let WASSER = {watet: 1.2}        // so tief (m) fährt es durchs Wasser, tiefer läuft es voll und sinkt; mehr dazu unten, „Wasser"
 let WERKZEUGE = [                // was Erde bewegt: das Gelenk, die Mitte der Schneide in seinem Bezug (bei Wert 0), ihre Breite entlang x
   {gelenk: "schild", kante: [0.0, 0.02, 0.3], breite: 3.7, art: "schild"},     // schiebt beim Vorwärtsfahren
   {gelenk: "loeffel", kante: [0.0, -0.9, 0.5], breite: 1.2, art: "loeffel"},   // gräbt, fasst gut einen Kubikmeter, schüttet woanders aus
@@ -347,6 +348,22 @@ Eine Brücke (`nutzen: "legen"`) besteht aus ihren Stücken, die am Gelenk `BRUE
 Gelenk nach dem anderen von `ruhe` nach `bis`: zuerst die Stücke (die vordere Hälfte schiebt sich vor, die hintere senkt sich in ihre Linie), dann die übrigen in der
 Reihenfolge der Liste (der Schlitten fährt hinaus, **als letztes** senkt ein Gelenk die Brücke, bis ein Ende aufliegt). Dann liegt sie: das Spiel legt beide Enden auf
 den Boden, die Stücke bleiben dort, der Träger fährt allein heim: ein Gelenk nach dem anderen, umgekehrt wie hinaus (eine Stütze, an der nichts hängt, sofort). Aufgenommen wird sie von jedem der beiden Enden aus; darum sieht sie von beiden gleich aus.
+
+## Wasser (`game2_core/wasser.rs`)
+
+```js
+let WASSER = {
+  watet: 1.2,                                       // so tief fährt es durchs Wasser (m über dem Boden, auf dem es steht)
+  rumpf: [[-1.5, 0.45, -3.2, 1.5, 1.55, 3.1],       // nur wer schwimmt: was von ihm Wasser verdrängt, als Kästen [x0, y0, z0, x1, y1, z1] im Bezug des Modells,
+          [-1.2, 0.60, 3.1, 1.2, 1.40, 3.9, 0.5]],  //   mit einer siebten Zahl: wie viel des Kastens dicht ist (0 bis 1; ein schräger Bug etwa die Hälfte)
+  antrieb: "schraube",                              // "schraube", "strahl" oder "kette" (sie paddelt); ohne Angabe: Ketten paddeln, Räder haben eine Schraube
+  tempo: [2.8, 1.2],                                // so schnell schwimmt es vor und zurück (m/s); eine Zahl allein: zurück 0,45 davon
+}
+```
+
+Alles ist freiwillig. Ohne `WASSER` watet ein Kampfpanzer (Kette, über 30 t) 1,2 m tief, eine leichtere Kette 1,0 m, ein Lastwagen (über 5,5 t) 0,8 m, ein leichter Wagen und ein Anhänger 0,6 m.
+Ohne `rumpf` schwimmt es nicht: Tiefer als `watet` läuft es voll. Mit `rumpf` muss er mehr als das 1,1-fache des Gewichts tragen (Prüfgruppe `fluss`, Teil `angaben`): Raum aller Kästen in m³ mal 1000 kg.
+Wie tief es liegt, folgt daraus: Eintauchtiefe = Gewicht / (1000 kg/m³ × Fläche der Kästen von oben). Liegt der Schwerpunkt der Kästen nicht über dem des Fahrzeugs, schwimmt es vorn oder hinten tiefer.
 
 ## Blick und Zielen (`game2_core/sicht.rs`, `src/visier.rs`)
 
