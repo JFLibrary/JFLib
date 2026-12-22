@@ -1,0 +1,25 @@
+// (Munster) Die Materialien der Fahrzeuge auf dem Fahrgestell des T-90, die kein Kampfpanzer sind (Bergepanzer BREM-1M, später Räumpanzer und
+// Brückenleger): einfarbig russisches Grün, heil und angebrannt.  Räder und Kette haben die des T-90M (t_90m_material.jfs), das Übrige:
+// panzer_material.jfs
+let _defs = [
+  ["t90_tarn", {texture: "armor_paint", color: "#4e553a", tile: 4.0, wear: 1.0, seed: 401}],
+  ["t90_gruen_lack", {texture: "armor_paint", color: "#474d34", tile: 2.0, wear: 0.42, seed: 402}],
+  ["t90_schar_lack", {texture: "armor_paint", color: "#565c40", tile: 1.1, wear: 1.0, seed: 403}],          // Schild und Haken: zerkratzt
+  ["t90_schneide", {texture: "cast_iron", color: "#8b8882", tile: 0.5, wear: 0.35, seed: 404}],             // blank geschliffen
+  ["t90_chrom", {texture: "zinc", color: "#9da09d", tile: 0.4, wear: 0.15, seed: 405}],                     // Kolbenstangen
+  ["t90_seil", {texture: "cast_iron", color: "#6b6862", tile: 0.2, wear: 0.5, seed: 406}],
+  ["t90_gelb_lack", {texture: "armor_paint", color: "#a8842c", tile: 0.7, wear: 0.60, seed: 407}],
+  ["t90_schwarz_lack", {texture: "armor_paint", color: "#1b1b18", tile: 2.0, wear: 0.30, seed: 408}],
+  ["t90_rot_lack", {texture: "paint", color: "#8d2a20", tile: 0.5, wear: 0.4, seed: 409}],                  // der Feuerlöscher
+  ["t90_blech", {texture: "armor_paint", color: "#5a5a4c", tile: 0.9, wear: 1.0, seed: 410}],                      // begangenes Riffelblech
+  ["t90_plane", {texture: "linen", color: "#5a5e43", tile: 0.5, wear: 0.5, count: 48, seed: 411}],
+  // ---- nach dem Treffer, nach dem Brand
+  ["t90_angebrannt_tarn", {texture: "burnt", color: "#514d38", color2: "#5a4a36", tile: 3.2, wear: 0.42, seed: 412}],
+  ["t90_ausgebrannt_tarn", {texture: "burnt", color: "#423e2f", color2: "#4a3b2e", tile: 2.6, wear: 0.74, seed: 413}],
+  ["t90_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 414}],
+  ["t90_schmauch1", {texture: "armor_paint", color: "#464a33", tile: 1.0, wear: 0.4, seed: 415}],           // Schmauch auf dem Anstrich, zwei Stufen
+  ["t90_schmauch2", {texture: "armor_paint", color: "#393a2b", tile: 1.0, wear: 0.3, seed: 416}],
+  ["t90_asche", {texture: "plaster", color: "#3e3b37", tile: 0.4, wear: 0.9, seed: 417}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
