@@ -149,26 +149,50 @@ impl Resampler {
                 real += src(&mut self.chunk);
                 self.hist.extend_from_slice(&self.chunk);
             }
-            o.fill(0.0);
-            let first = base + 1 - self.half;
-            for j in first..=base + self.half {
-                let k = self.kernel(self.pos - j as f64);
-                if k != 0.0 {
-                    let f = &self.hist[j * ch..j * ch + ch];
-                    for (o, &s) in o.iter_mut().zip(f) {
-                        *o += s * k;
-                    }
-                }
-            }
+            self.frame(o);
             self.pos += self.step;
         }
-        // drop the frames no later output needs
-        let keep_from = (self.pos as usize + 1).saturating_sub(self.half);
+        self.forget();
+        real
+    }
+
+    /// the other way round (a microphone gives its frames when it has them): every target frame the source
+    /// frames so far are enough for, appended to out
+    pub(crate) fn feed(&mut self, src: &[f32], out: &mut Vec<f32>) {
+        let ch = self.ch;
+        self.hist.extend_from_slice(src);
+        while self.hist.len() / ch > self.pos as usize + self.half {
+            let at = out.len();
+            out.resize(at + ch, 0.0);
+            self.frame(&mut out[at..]);
+            self.pos += self.step;
+        }
+        self.forget();
+    }
+
+    // the target frame at pos (the history reaches half a kernel past it)
+    fn frame(&self, o: &mut [f32]) {
+        let (ch, base) = (self.ch, self.pos as usize);
+        o.fill(0.0);
+        let first = base + 1 - self.half;
+        for j in first..=base + self.half {
+            let k = self.kernel(self.pos - j as f64);
+            if k != 0.0 {
+                let f = &self.hist[j * ch..j * ch + ch];
+                for (o, &s) in o.iter_mut().zip(f) {
+                    *o += s * k;
+                }
+            }
+        }
+    }
+
+    // drop the frames no later output needs
+    fn forget(&mut self) {
+        let keep_from = (self.pos as usize + 1).saturating_sub(self.half).min(self.hist.len() / self.ch);
         if keep_from > 0 {
-            self.hist.drain(..keep_from * ch);
+            self.hist.drain(..keep_from * self.ch);
             self.pos -= keep_from as f64;
         }
-        real
     }
 }
 

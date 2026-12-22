@@ -40,6 +40,7 @@ use crate::{Sem, Thread, thread_spawn};
 #[path = "linux_pulse.rs"]
 pub(crate) mod pulse;
 use pulse::{Conn, Packet};
+pub(crate) use super::capture::none as input;
 
 
 struct Ctl {

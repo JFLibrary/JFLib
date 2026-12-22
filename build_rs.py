@@ -1677,7 +1677,8 @@ def user_env(name):
 
 def test_desktop_env(monitor=None):
     """section "test-jobs": the real windows of the scripts ("#!lock desktop") leave the user's keyboard alone
-    (jfgui_TEST_NOACTIVATE=1: shown without activation; the Linux programs in WSL get it through WSLENV) and on
+    (jfgui_TEST_NOACTIVATE=1: shown without activation; the Linux programs in WSL get it through WSLENV), no
+    script opens a microphone (jfgui_AUDIO_INPUT: a script's capture hears silence unless it names more), and on
     Windows open on another monitor than the primary one when one is named: --test-monitor N, else
     jfgui_SUITE_MONITOR (the environment, else the user's environment in the registry: a standing choice that
     only this tool reads -- jfgui_TEST_MONITOR itself in the user's environment would move every app's windows),
@@ -1685,13 +1686,16 @@ def test_desktop_env(monitor=None):
     (plat::screen::test_monitor).  WSLg places the Linux windows itself (on the primary monitor) and activates
     them: jfgui_TEST_MONITOR stays on Windows -> the monitor or None"""
     os.environ.setdefault("jfgui_TEST_NOACTIVATE", "1")
+    if not os.environ.get("jfgui_AUDIO_INPUT"):                # (plat::audio::Capture; an empty one would be the device)
+        os.environ["jfgui_AUDIO_INPUT"] = "silence"
     mon = (monitor or os.environ.get("jfgui_SUITE_MONITOR") or user_env("jfgui_SUITE_MONITOR")
            or os.environ.get("jfgui_TEST_MONITOR"))
     if mon:
         os.environ["jfgui_TEST_MONITOR"] = str(mon)
     wsl = [v for v in os.environ.get("WSLENV", "").split(":") if v]
-    if not any(v.split("/")[0] == "jfgui_TEST_NOACTIVATE" for v in wsl):
-        wsl.append("jfgui_TEST_NOACTIVATE")
+    for name in ("jfgui_TEST_NOACTIVATE", "jfgui_AUDIO_INPUT"):
+        if not any(v.split("/")[0] == name for v in wsl):
+            wsl.append(name)
     os.environ["WSLENV"] = ":".join(wsl)
     return mon
 

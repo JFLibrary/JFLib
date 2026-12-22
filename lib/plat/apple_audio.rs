@@ -31,6 +31,7 @@ use core::ffi::c_void;
 use core::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, AtomicUsize, Ordering};
 
 use super::{AudioError, Core, D_LOST, D_RUNNING, Feed, W_PLAY};
+pub(crate) use super::capture::none as input;
 use crate::{Sem, Thread, thread_spawn};
 
 /// a four-character code as Core Audio writes it ('auou')
