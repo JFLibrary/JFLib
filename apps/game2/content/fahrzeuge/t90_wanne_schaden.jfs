@@ -1,5 +1,6 @@
 // (Munster) Werkzeug für die Wracks der Fahrzeuge auf t90_wanne.jfs, nach dem der 2S19: Teile auswählen, umfärben und hinlegen, Ruß, Durchschüsse,
 // Schrammen, Asche, aufgerissene Bleche; dazu das Laufwerk des T-90 beschädigt und ausgebrannt, die Schürzen, der offene Motorraum.
+// Ein Verwandter mit eigener Kette (T-72: t72_fahrwerk.jfs) gibt den Funktionen des Laufwerks seine Zahlen (L) und seine Gruppen (g) mit.
 
 let ht = import("../stilprobe/haus_teile.jfs")
 let M = import("t_90m_masse.jfs")
@@ -173,10 +174,10 @@ fn lamellen(a, b, n, w = 46, rand = 0.035) {
   return geom.merge(l)
 }
 /// so viele Glieder passen auf einen Weg [[z, y], ...]
-fn glieder(weg) {
+fn glieder(weg, teilung = M.TEILUNG) {
   let l = 0.0
   for i in 1..len(weg) { l += vec.dist(weg[i - 1], weg[i]) }
-  return int(math.round(l / M.TEILUNG))
+  return int(math.round(l / teilung))
 }
 
 
@@ -204,7 +205,7 @@ fn weich(p, n = 4) {
 fn seite(s) { return fn(m) { return s > 0 ? m.move(M.SPUR, 0, 0) : m.move(M.SPUR, 0, 0).mirror("x") } }
 
 /// die Räder und Arme einer Seite; y: die Höhe der Achsen, fehlt: diese Räder, schief: {"Nummer": Grad}; hang: so viel tiefer liegt der Drehpunkt
-fn raeder(s, gummi, y, fehlt, schief, hang = 0.0) {
+fn raeder(s, gummi, y, fehlt, schief, hang = 0.0, g = f) {
   let t = []
   let hin = seite(s)
   let w = math.asin((y - (M.ARM_Y - hang)) / M.ARM) * 180 / math.pi
@@ -214,31 +215,31 @@ fn raeder(s, gummi, y, fehlt, schief, hang = 0.0) {
       t.push(teil(hin(um_x([[0, -0.270], [0.050, -0.270], [0.050, -0.170], [0.040, -0.170], [0.040, -0.040], [0, -0.040]], 14).move(0, y, z)), f.STAHL, "achsstummel"))
     } else {
       let n = schief.get("${i}", 0.0)
-      t += bewegt(f.laufrad("a", gummi), fn(m) { return hin(m.rotate_x(i * 37).rotate_z(n).move(0, y, z)) })
+      t += bewegt(g.laufrad("a", gummi), fn(m) { return hin(m.rotate_x(i * 37).rotate_z(n).move(0, y, z)) })
     }
-    t += bewegt(f.schwinge(), fn(m) { return hin(m.rotate_x(w).move(M.ARM_X - M.SPUR, M.ARM_Y - hang, z + M.ARM * math.cos_deg(w))) })
+    t += bewegt(g.schwinge(), fn(m) { return hin(m.rotate_x(w).move(M.ARM_X - M.SPUR, M.ARM_Y - hang, z + M.ARM * math.cos_deg(w))) })
   }
   return t
 }
 /// eine abgerissene Laufrolle, ihre Achse abgebrochen
-fn loses_rad(gummi) { return ohne(f.laufrad("a", gummi), ["laufrad a achse"]) + [teil(um_x([[0, -0.180], [0.050, -0.180], [0.050, 0.090], [0, 0.090]], 14, 30), f.STAHL, "laufrad a nabe innen")] }
+fn loses_rad(gummi, g = f) { return ohne(g.laufrad("a", gummi), ["laufrad a achse"]) + [teil(um_x([[0, -0.180], [0.050, -0.180], [0.050, 0.090], [0, 0.090]], 14, 30), f.STAHL, "laufrad a nabe innen")] }
 /// Triebrad, Leitrad, Stützrollen einer Seite (sie hängen fest an der Wanne)
-fn fest(s, gummi) {
+fn fest(s, gummi, g = f, L = M) {
   let hin = seite(s)
-  let t = bewegt(f.treibrad(), fn(m) { return hin(m.move(0, M.TRIEB[1], M.TRIEB[0])) }) + bewegt(f.leitrad(gummi), fn(m) { return hin(m.move(0, M.LEIT[1], M.LEIT[0])) })
-  for r in M.STUETZROLLEN { t += bewegt(f.stuetzrolle(gummi), fn(m) { return hin(m.move(0, r[1], r[0])) }) }
+  let t = bewegt(g.treibrad(), fn(m) { return hin(m.move(0, L.TRIEB[1], L.TRIEB[0])) }) + bewegt(g.leitrad(gummi), fn(m) { return hin(m.move(0, L.LEIT[1], L.LEIT[0])) })
+  for r in L.STUETZROLLEN { t += bewegt(g.stuetzrolle(gummi), fn(m) { return hin(m.move(0, r[1], r[0])) }) }
   return t
 }
 
 /// das Laufwerk, beschädigt: rechts heil, links die Kette gerissen: ein Stück liegt unter den Rollen und dahinter, das andere daneben; eine Rolle ab
-fn laufwerk_beschaedigt() {
-  let t = fest(1, true) + fest(-1, true) + raeder(-1, true, M.ROLLE_Y, [], {}) + raeder(1, true, M.ROLLE_Y, [1], {"2": -7.0})
-  let gl = f.glied()
-  t += bewegt(kt.kette(M, gl), seite(-1))
+fn laufwerk_beschaedigt(L = M, g = f) {
+  let t = fest(1, true, g, L) + fest(-1, true, g, L) + raeder(-1, true, M.ROLLE_Y, [], {}, 0.0, g) + raeder(1, true, M.ROLLE_Y, [1], {"2": -7.0}, 0.0, g)
+  let gl = g.glied()
+  t += bewegt(kt.kette(L, gl), seite(-1))
   let by = M.BOLZEN_Y + 0.004
-  t += pw.liegend(M, gl, [[1.395, by, 2.60], [1.395, by, -2.60], [1.470, by, -3.60], [1.680, by, -4.70], [2.000, by, -5.70]])
-  t += pw.liegend(M, gl, [[2.560, by, 3.30], [2.400, by, 2.10], [2.400, by, 0.80], [2.540, by, -0.80], [2.480, by, -1.80], [2.420, by, -2.50]])
-  return t + auf_boden(bewegt(loses_rad(true), fn(m) { return m.rotate_z(88).rotate_x(4).move(3.20, 0, 3.55) }))
+  t += pw.liegend(L, gl, [[1.395, by, 2.60], [1.395, by, -2.60], [1.470, by, -3.60], [1.680, by, -4.70], [2.000, by, -5.70]])
+  t += pw.liegend(L, gl, [[2.560, by, 3.30], [2.400, by, 2.10], [2.400, by, 0.80], [2.540, by, -0.80], [2.480, by, -1.80], [2.420, by, -2.50]])
+  return t + auf_boden(bewegt(loses_rad(true, g), fn(m) { return m.rotate_z(88).rotate_x(4).move(3.20, 0, 3.55) }))
 }
 
 // ---- ausgebrannt
@@ -249,23 +250,23 @@ fn gesackt(m) { return m.rotate_z(1.1).rotate_x(0.8).move(0, -TIEF, 0) }
 
 /// das Laufwerk nach dem Brand, schon auf dem Boden (nicht noch einmal gesackt), dazu was fest an der Wanne hängt: die Räder stehen auf der Felge, einzelne
 /// schief, eins fehlt; rechts liegt die Kette schlaff um sie, links ist sie zerfallen
-fn laufwerk_ausgebrannt() {
-  let t = bewegt(verbrannt(fest(1, false) + fest(-1, false)), gesackt)
+fn laufwerk_ausgebrannt(L = M, g = f) {
+  let t = bewegt(verbrannt(fest(1, false, g, L) + fest(-1, false, g, L)), gesackt)
   let fr = 0.320
   let yb = 0.049
   let y = yb + 0.030 + fr
-  t += verbrannt(raeder(1, false, y, [4], {"1": 6.0, "3": -8.0, "5": 5.0}, TIEF - 0.026))
-  t += verbrannt(raeder(-1, false, y, [], {"0": -5.0, "2": 7.0, "4": -6.0}, TIEF + 0.026))
-  let gl = f.glied()
+  t += verbrannt(raeder(1, false, y, [4], {"1": 6.0, "3": -8.0, "5": 5.0}, TIEF - 0.026, g))
+  t += verbrannt(raeder(-1, false, y, [], {"0": -5.0, "2": 7.0, "4": -6.0}, TIEF + 0.026, g))
+  let gl = g.glied()
   let tief_bei = fn(y0, z) { return y0 - TIEF - 0.026 - 0.01396 * z }
-  let MB = {ACHSEN_Z: M.ACHSEN_Z, ROLLE_Y: y, ROLLE_R: fr, AUF_ROLLE: 0.030, DURCHHANG: 0.050, ZAEHNE: M.ZAEHNE, TEILUNG: M.TEILUNG, TRIEB: [M.TRIEB[0] + 0.010, tief_bei(M.TRIEB[1], M.TRIEB[0])], LEIT: [M.LEIT[0] + 0.010, tief_bei(M.LEIT[1], M.LEIT[0])], LEIT_R: M.LEIT_R,
-    STUETZROLLEN: [[r[0] + 0.012, tief_bei(r[1], r[0]), r[2] - 0.020] for r in M.STUETZROLLEN]}
+  let MB = {ACHSEN_Z: M.ACHSEN_Z, ROLLE_Y: y, ROLLE_R: fr, AUF_ROLLE: 0.030, DURCHHANG: 0.050, ZAEHNE: L.ZAEHNE, TEILUNG: L.TEILUNG, TRIEB: [L.TRIEB[0] + 0.010, tief_bei(L.TRIEB[1], L.TRIEB[0])], LEIT: [L.LEIT[0] + 0.010, tief_bei(L.LEIT[1], L.LEIT[0])], LEIT_R: L.LEIT_R,
+    STUETZROLLEN: [[r[0] + 0.012, tief_bei(r[1], r[0]), r[2] - 0.020] for r in L.STUETZROLLEN]}
   let weg = kt.kettenweg(MB)
-  t += bewegt(verbrannt(kt.auf_weg(gl, weg, glieder(weg))), seite(-1))
-  t += verbrannt(pw.liegend(M, gl, [[1.395, yb, 2.70], [1.395, yb, -2.70], [1.470, yb, -3.80], [1.690, yb, -4.90]]))
-  t += verbrannt(pw.liegend(M, gl, [[2.420, yb, 2.00], [2.340, yb, 0.70], [2.480, yb, -0.90], [2.420, yb, -2.50]]))
-  t += verbrannt(pw.liegend(M, gl, [[1.540, yb, 5.70], [1.440, yb, 4.90], [1.420, yb, 4.30]]))
-  t += auf_boden(bewegt(verbrannt(loses_rad(false)), fn(m) { return m.rotate_z(88).rotate_x(-5).move(3.00, 0, -3.65) }))
+  t += bewegt(verbrannt(kt.auf_weg(gl, weg, glieder(weg, L.TEILUNG))), seite(-1))
+  t += verbrannt(pw.liegend(L, gl, [[1.395, yb, 2.70], [1.395, yb, -2.70], [1.470, yb, -3.80], [1.690, yb, -4.90]]))
+  t += verbrannt(pw.liegend(L, gl, [[2.420, yb, 2.00], [2.340, yb, 0.70], [2.480, yb, -0.90], [2.420, yb, -2.50]]))
+  t += verbrannt(pw.liegend(L, gl, [[1.540, yb, 5.70], [1.440, yb, 4.90], [1.420, yb, 4.30]]))
+  t += auf_boden(bewegt(verbrannt(loses_rad(false, g)), fn(m) { return m.rotate_z(88).rotate_x(-5).move(3.00, 0, -3.65) }))
   // die Asche der Reifen
   for e in [[0.36, 0.036, 1.95, 2.45, 51], [0.30, 0.030, 1.92, -1.42, 52], [0.34, 0.034, -1.95, 0.52, 53], [0.30, 0.030, -1.95, -2.45, 54]] { t.push(teil(haufen(e[0], e[1], e[4]).move(e[2], 0.004, e[3]), ASCHE, "asche am boden")) }
   return t
