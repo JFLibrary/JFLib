@@ -1,0 +1,46 @@
+// Was an Schloss Hohenkalm und am Gut Lindenhof grün ist und nicht frei steht (Spiel 2, Welle 5 Teil 2): Buchs, zu Kugeln geschnitten,
+// niedrige Hecken um die Beete.  Alles mit den Blättern der Pflanzen (../pflanzen/): eine Masse und Karten darauf; die Materialien sind
+// die der Pflanzen (pflanzen.materialien()).
+//
+//   kugel(r, samen)                     eine Buchskugel, r ihr Halbmesser, die Mitte bei 0
+//   hecke(a, b, samen, hoehe, tiefe)    eine Hecke von [x, z] nach [x, z] auf y = 0
+let ht = import("../stilprobe/haus_teile.jfs")
+let zufall = import("../pflanzen/zufall.jfs")
+let baum = import("../pflanzen/baum.jfs")
+let busch = import("../pflanzen/busch.jfs")
+
+model.allow(["buchs *"], ["buchs *", "schloss kuebel", "schloss rasen", "schloss kies", "gut rasen", "gut hecke"])
+model.allow(["hecke *"], ["hecke *", "buchs *", "schloss rasen", "schloss kies", "gut rasen"])
+model.exempt(["buchs blaetter"], ["hidden"])
+
+fn kugel(r, samen) {
+  let z = zufall.neu(zufall.samen("buchs ${samen}"))
+  let lm = geom.sphere(r, 16).move(0, -r, 0).uv(1)
+  let ziele = []
+  let n = int(520 * r * r)
+  for k in 0..n {
+    // (gleichmäßig über die Kugel, je eine gewürfelt daneben)
+    let y = 1 - 2 * (k + 0.5) / n
+    let a = 137.508 * k + zufall.zw(z, -14, 14)
+    let q = math.sqrt(math.max(0.0, 1 - y * y))
+    ziele.push(vec(q * math.cos_deg(a), y, q * math.sin_deg(a)))
+  }
+  let karten = []
+  for nn in ziele {
+    let quer = vec.cross(nn, vec(zufall.zw(z, -1, 1), zufall.zw(z, -1, 1), zufall.zw(z, -1, 1)))
+    if quer.length() < 1e-2 { continue }
+    quer = quer.normalized()
+    let achse = (nn + vec.cross(quer, nn) * zufall.zw(z, -1.3, 1.3)).normalized()
+    let l = zufall.zw(z, 0.13, 0.19)
+    karten.push(baum.karte_achse(nn * (r * 0.985) + achse * (l / 5.0), achse, quer, l * 0.9, l).normals_from(vec(0, 0, 0), 0.8))
+  }
+  return [ht.teil(lm, "laub_hecke", "buchs laub"), ht.teil(geom.merge(karten), "blatt_hecke", "buchs blaetter")]
+}
+
+fn hecke(a, b, samen, hoehe = 0.55, tiefe = 0.6) {
+  let dx = b[0] - a[0]
+  let dz = b[1] - a[1]
+  let l = math.sqrt(dx * dx + dz * dz)
+  let g = math.atan2(-dz, dx) * 180.0 / math.pi
+  return [ht.teil(q.m.rotate_y(g).move((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2), q.mat, q.name) for q in busch.hecke(l, samen, hoehe, tiefe)]
+}

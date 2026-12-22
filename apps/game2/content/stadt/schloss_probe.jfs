@@ -64,6 +64,7 @@ if stueck == "fluegel" {
   kam("garten", [4.6, 1.7, -27], [3, 2.4, -20], 62)
 }
 if stueck == "hof" {
+  import("../pflanzen/pflanzen.jfs").materialien()
   // das Torhaus mit dem Zimmer des Verwalters, der Hof, der Aufgang; auf=1: die Torflügel offen
   let h = import("schloss_hof.jfs")
   ht.add(h.bauen().teile, fn(m) { return m })

@@ -39,7 +39,7 @@ const ORTE: [(&str, [f64; 3], [f64; 3]); 22] = [
     ("vorhof", [-16.0, -4.3, 78.0], [-8.0, 8.0, 8.0]),
     ("rampe", [6.0, -4.3, 60.0], [-6.0, 4.0, 20.0]),
     ("tor", [-9.5, 1.7, 29.8], [-11.5, 3.2, 14.0]),
-    ("innenhof", [5.5, 1.7, 15.5], [-14.0, 6.5, -4.0]),
+    ("innenhof", [1.5, 1.7, 13.0], [-14.0, 6.5, -4.0]),
     ("innenhof_ost", [-16.5, 1.7, -5.5], [6.0, 5.5, 8.0]),
     ("innenhof_turm", [4.0, 1.7, -2.0], [-20.0, 13.0, 9.0]),
     ("park", [62.0, -3.5, -78.0], [0.0, 8.0, -10.0]),
@@ -50,8 +50,8 @@ const ORTE: [(&str, [f64; 3], [f64; 3]); 22] = [
     // the rooms: the steward's, the stair's foot, the chair on the 90th step, the clock chamber, the wall with the hidden door, the
     // workshop from that door, from the chair, the figures' side
     ("zimmer", [-3.5, 1.78, 19.9], [-8.2, 1.0, 15.4]),
-    ("treppe", [-18.9, 1.75, 13.6], [-20.2, 2.6, 19.0]),
-    ("stufe_90", [-19.4, 16.0, 15.2], [-20.5, 16.6, 18.3]),
+    ("treppe", [-26.4, 1.75, 17.2], [-19.4, 3.4, 16.4]),
+    ("stufe_90", [-19.7, 16.9, 16.3], [-20.05, 16.4, 18.8]),
     ("uhrkammer", [-25.7, 21.65, 17.5], [-20.8, 21.3, 14.1]),
     ("uhrkammer_wand", [-22.3, 21.65, 17.6], [-23.2, 21.1, 11.9]),
     ("werkstatt", [-22.97, 21.65, 11.2], [-23.0, 20.9, 5.0]),
@@ -97,7 +97,7 @@ fn laufen(dir: &str) -> Result<(), String> {
         let hin = |p: [f64; 3]| Vec3::new(p[0] + bezug[0], p[1] + bezug[1], p[2] + bezug[2]);
         for (zeit, z) in [(Tageszeit::Morgen, "morgen"), (Tageszeit::Mittag, "mittag"), (Tageszeit::Abend, "abend")] {
             // (noon only when it is asked for)
-            if zeiten.as_ref().map_or(z == "mittag", |x| x != z) {
+            if zeiten.as_ref().map_or(z == "mittag", |x| x.split(',').all(|x| x != z)) {
                 continue;
             }
             sz.bild.zeit = zeit;

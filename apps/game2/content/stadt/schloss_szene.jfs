@@ -12,13 +12,13 @@ let pf = import("../pflanzen/pflanzen.jfs")
 
 model.name("Schloss Hohenkalm")
 F.all()
+pf.materialien()
 let stadt = str(params.get("ort", "schloss")) == "stadt"
 let ort = stadt ? [M.ORT[0], M.HOEHE, M.ORT[1]] : [0, 0, 0]
 let hin = fn(m) { return stadt ? m.move(ort[0], ort[1], ort[2]) : m }
 let s = schloss.bauen(stadt)
 ht.add(s.teile, hin)
 if int(params.get("baeume", 1)) != 0 {
-  pf.materialien()
   ht.add(schloss.baeume(), hin)
 }
 if int(params.get("huegel", 1)) != 0 {

@@ -11,6 +11,7 @@ let fas = import("fassade.jfs")
 let dach = import("dach.jfs")
 let innen = import("innen.jfs")
 let turm = import("schloss_turm.jfs")
+let gruen = import("schloss_gruen.jfs")
 
 let R = M.MAUER
 let G = M.TOR
@@ -463,7 +464,7 @@ fn _kuebel(t, x, z) {
   t.push(_t(geom.merge([geom.torus(0.262 + 0.03 * k, 0.012, 20, 6).move(x, y + 0.09 + 0.24 * k, z) for k in 0..2]), "eisen", "schloss kuebel"))
   t.push(_t(geom.cylinder(0.27, 0.02, 18).move(x, y + 0.455, z).uv(1), "beet_erde", "schloss kuebel"))
   t.push(_t(geom.cylinder(0.026, 0.85, 8).move(x, y + 0.45, z), "eiche_grau", "schloss kuebel"))
-  t.push(_t(geom.sphere(0.4, 18).scale(1, 0.94, 1).move(x, y + 1.1, z).uv(1), "gemuese", "schloss kuebel"))
+  for q in gruen.kugel(0.38, "kuebel ${x} ${z}") { t.push(_t(q.m.move(x, y + 1.45, z), q.mat, q.name)) }
 }
 
 /// der Ziehbrunnen: ein Kranz aus Quadern auf einer Stufe, zwei Pfosten, eine Welle mit Kurbel und Seil, ein Dach aus Schiefer, ein Eimer
@@ -517,8 +518,6 @@ fn _garten(t) {
   t.push(_t(geom.cylinder(5.2, 0.3, 48).move(gx, -0.288, -31.4).uv(1), "kies_weiss", "schloss kies"))
   t.push(_t(geom.cylinder(2.6, 0.32, 40).move(gx, -0.3, -31.4).uv(1), "rasen", "schloss rasen"))
   // Buchs: niedrige Hecken um die Beete zu beiden Seiten, Kugeln an den Ecken
-  let hecke = []
-  let kugel = []
   for s in [-1, 1] { for j in 0..2 {
     let x0 = gx + s * (2.2 + 9.2 * j)
     let x1 = gx + s * (10.4 + 9.2 * j)
@@ -526,13 +525,12 @@ fn _garten(t) {
     let b = math.max(x0, x1)
     for q in [[a, -25.6, b, -25.0], [a, -28.8, b, -28.2], [a, -28.2, a + 0.6, -25.6], [b - 0.6, -28.2, b, -25.6]] {
       if j == 0 && q[1] < -28.5 { continue }
-      hecke.push(ht.kiste(q[0], -0.05, q[1], q[2], 0.55, q[3]).bevel(0.08, 2))
+      let laengs = q[2] - q[0] > q[3] - q[1]
+      let m = laengs ? [[q[0], (q[1] + q[3]) / 2], [q[2], (q[1] + q[3]) / 2]] : [[(q[0] + q[2]) / 2, q[1] - 0.1], [(q[0] + q[2]) / 2, q[3] + 0.1]]
+      for w in gruen.hecke(m[0], m[1], "beet ${s} ${j} ${q[0]} ${q[1]}") { t.push(_t(w.m.move(0, -0.021, 0), w.mat, w.name)) }
     }
-    if j == 1 { hecke.push(ht.kiste(a, -0.05, -28.8, b, 0.55, -28.2).bevel(0.08, 2)) }
-    for q in [[a + 0.3, -25.3], [b - 0.3, -25.3]] { kugel.push(geom.sphere(0.5, 18).move(q[0], 0.35, q[1])) }
+    for q in [[a + 0.3, -25.3], [b - 0.3, -25.3]] { for w in gruen.kugel(0.5, "beet ${q[0]}") { t.push(_t(w.m.move(q[0], 0.8, q[1]), w.mat, w.name)) } }
   } }
-  t.push(_t(geom.merge(hecke).uv(1), "gemuese", "schloss kuebel"))
-  t.push(_t(geom.merge(kugel).uv(1), "gemuese", "schloss kuebel"))
 }
 model.allow(["schloss kuebel"], ["schloss rasen", "schloss kies"], 0.12)
 

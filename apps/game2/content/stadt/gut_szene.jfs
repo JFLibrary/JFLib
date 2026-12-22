@@ -9,11 +9,11 @@ let pf = import("../pflanzen/pflanzen.jfs")
 
 model.name("Gut Lindenhof")
 F.all()
+pf.materialien()
 let o = str(params.get("ort", "gut")) == "stadt" ? [gut.ORT[0], gut.HOEHE, gut.ORT[1]] : [0, 0, 0]
 let hin = fn(m) { return m.move(o[0], o[1], o[2]) }
 ht.add(gut.bauen().teile, hin)
 if int(params.get("baeume", 1)) != 0 {
-  pf.materialien()
   ht.add(gut.baeume(), hin)
 }
 if int(params.get("land", 1)) != 0 { ht.add(gut.land(), hin) }

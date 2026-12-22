@@ -254,30 +254,61 @@ fn droschke() {
 /// die Teile einer Figur an ihren Platz: gedreht um die Höhe, nach (x, y, z)
 fn stellen(f, x, y, z, dreh) { return [ht.teil(q.m.rotate_y(dreh).move(x, y, z), q.mat, q.name) for q in f.teile] }
 
-/// Das Tuch: ein Netz über den Gipfeln [[x, z, Höhe], ..] im Rechteck (x0, z0) bis (x1, z1) auf dem Boden y, das zwischen ihnen
-/// durchhängt und unten in Falten auf dem Boden ausläuft
-fn tuch(gipfel, x0, z0, x1, z1, y, fein = 0.09) {
+/// Das Tuch: ein Netz über den Gipfeln [[x, z, Höhe], ..] im Rechteck (x0, z0) bis (x1, z1) auf dem Boden y.  Es liegt auf Köpfen und
+/// Schultern, spannt sich dazwischen und hängt ein wenig durch (eine Haut unter ihrem Gewicht, die nirgends unter ihre Stützen sinkt);
+/// außen fällt es in Falten steil zum Boden und läuft dort aus
+fn tuch(gipfel, x0, z0, x1, z1, y, fein = 0.075) {
   let nx = int(math.round((x1 - x0) / fein))
   let nz = int(math.round((z1 - z0) / fein))
-  let h = fn(x, z) {
-    // über jedem Gipfel ein kleiner Kreis, von dort fällt es steil, dann flacher; dazwischen das Höchste, weich verbunden
-    let s = 0.0
+  let dx = (x1 - x0) / nx
+  let dz = (z1 - z0) / nz
+  let n = nx + 1
+  // je Knoten: die Stütze unter ihm; der Saum am Boden (nil: das Tuch hängt frei)
+  let stuetze = []
+  let saum = []
+  let h = []
+  for j in 0..(nz + 1) { for i in 0..n {
+    let x = x0 + dx * i
+    let z = z0 + dz * j
+    let o = 0.0
+    let aus = 9.0
+    let hoch = 0.0
     for g in gipfel {
-      let d = math.max(0.0, math.sqrt((x - g[0]) * (x - g[0]) + (z - g[1]) * (z - g[1])) - 0.16)
-      let e = g[2] * math.exp(-d * 0.95) - 0.12 * math.min(1.0, d * 3.0)
-      s += math.exp(e * 14.0)
+      let ex = x - g[0]
+      let ez = z - g[1]
+      let d = math.sqrt(ex * ex + ez * ez)
+      // der Kopf mit dem Hut, die Schultern, die Arme
+      let v = g[2] - (d < 0.13 ? 0.6 * d * d : (d < 0.36 ? 0.01 + 1.35 * (d - 0.13) : 0.32 + 3.4 * (d - 0.36)))
+      if d < 0.5 && v > o { o = v }
+      // (die Falten: nach allen Seiten steht der Saum um jede Figur verschieden weit ab)
+      let a = math.atan2(ez, ex)
+      let w = d - 0.57 - 0.055 * math.sin(9 * a + 3.1 * g[0]) - 0.03 * math.sin(17 * a + 5.0 * g[1])
+      if w < aus { aus = w }
+      hoch = math.max(hoch, g[2] * math.exp(-d))
     }
-    let v = math.log(s) / 14.0
-    // der Rand: es fällt zum Boden, mit Falten
-    let rand = math.min(math.min(x - x0, x1 - x), math.min(z - z0, z1 - z))
-    let falte = 0.5 + 0.5 * math.sin(x * 13.0 + 1.7 * math.sin(z * 5.0)) * math.sin(z * 11.0 + 1.3 * math.sin(x * 7.0))
-    let f = math.min(1.0, rand / 0.42)
-    f = f * f * (3 - 2 * f)
-    return math.max(0.012 + 0.03 * falte, (v + 0.02 * falte) * f + 0.03 * falte * (1 - f))
+    let falte = math.sin(x * 9.0 + 1.7 * math.sin(z * 4.0)) * math.sin(z * 8.0 + 1.3 * math.sin(x * 5.0))
+    let am_rand = i == 0 || j == 0 || i == nx || j == nz
+    let boden = am_rand ? 0.008 : 0.012 + 0.03 * math.max(0.0, falte) * math.max(0.0, 1 - 3 * math.max(0.0, aus - 0.1))
+    stuetze.push(math.max(o, boden))
+    saum.push(aus > 0 || am_rand ? boden : nil)
+    h.push(aus > 0 || am_rand ? boden : math.max(o, hoch))
+  } }
+  for lauf in 0..90 {
+    for j in 1..nz { for i in 1..nx {
+      let k = j * n + i
+      if saum[k] != nil { continue }
+      let v = (h[k - 1] + h[k + 1] + h[k - n] + h[k + n]) * 0.25 - 0.0019
+      h[k] = math.max(stuetze[k], h[k] + 1.6 * (v - h[k]))
+    } }
   }
   let reihen = []
-  for j in 0..(nz + 1) { reihen.push([vec(x0 + (x1 - x0) * i / nx, y + h(x0 + (x1 - x0) * i / nx, z0 + (z1 - z0) * j / nz), z0 + (z1 - z0) * j / nz) for i in 0..(nx + 1)]) }
-  return cage.loft(reihen, false).flip().solidify(0.012).mesh(0).smooth(60)
+  // (der Rand liegt nicht gerade: er ist an den Seiten, an denen Platz ist, bis zu 12 cm eingezogen)
+  let ein = fn(k, s) { return math.max(0.0, 1 - k / 5.0) * (0.06 + 0.04 * math.sin(3.1 * s) + 0.02 * math.sin(8.3 * s + 1.0)) }
+  for j in 0..(nz + 1) {
+    let z = z0 + dz * j
+    reihen.push([vec(x0 + dx * i + ein(i, z), y + h[j * n + i], z + ein(j, x0 + dx * i) - ein(nz - j, x0 + dx * i + 2)) for i in 0..n])
+  }
+  return cage.loft(reihen, false).flip().solidify(0.012).mesh(0).smooth(45)
 }
 /// dasselbe Tuch, zu Boden gezogen: ein Haufen mit Falten, Mitte (x, z), rund 1,3 m weit
 fn tuch_haufen(x, z, y) {
