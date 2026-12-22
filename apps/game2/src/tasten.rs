@@ -57,6 +57,13 @@ fn drei(p: &Panzer) -> [&'static str; 3] {
     ["Fahrer", "Richtschütze", "Kommandant"]
 }
 
+/// the pad's Y in a vehicle that swims makes it ready for the water, unless there is something at its hook or right behind it: then it is V
+pub fn schwimmknopf(s: &Spiel) -> bool {
+    let (Some(p), Some(g)) = (s.panzer(), s.gefecht.as_ref()) else { return false };
+    let haengt = || g.panzer.iter().any(|q| !q.bau.nachlaeufer() && q.zug.as_ref().is_some_and(|z| z.an == Some(g.mein)));
+    p.bau.wasser.schwimmt() && !haengt() && g.kuppelhinweis(&s.sim, None).is_none()
+}
+
 pub fn blatt(s: &Spiel) -> Blatt {
     let mut b = match s.panzer().filter(|_| s.modus == Modus::ImPanzer) {
         Some(p) => im_fahrzeug(s, p),
@@ -291,7 +298,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
                 kurz[0] = Griff::neu("W A S D", "RT LT LS", "schwimmen");
             }
             if !p.schwimmen.bereit || !treibt {
-                kurz.push(Griff::neu("Z", "Y", if p.schwimmen.bereit { "wieder fahrbereit machen" } else { "schwimmbereit machen" }));
+                kurz.push(Griff::neu("Z", if schwimmknopf(s) { "Y" } else { "" }, if p.schwimmen.bereit { "wieder fahrbereit machen" } else { "schwimmbereit machen" }));
             }
         }
         kurz.push(raus);
@@ -310,7 +317,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
             alle.push(Griff::neu("V", "Y", "halten: Räumschnur"));
         }
         if p.bau.seil.is_some() || p.bau.haken.is_some() {
-            alle.push(Griff::neu("V", "Y", "anhängen, abhängen"));
+            alle.push(Griff::neu("V", if schwimmknopf(s) { "" } else { "Y" }, "anhängen, abhängen"));
         }
         if p.bau.bruecke.is_some() {
             alle.push(Griff::neu("V", "Y", "Brücke ablegen, aufnehmen"));

@@ -2188,7 +2188,7 @@ impl App for App2 {
             }
             if let Some(p) = self.spiel.as_ref().filter(|s| s.modus == Modus::ImPanzer).and_then(|s| s.panzer()) {
                 // (Y in one that swims: ready for the water, unless there is something at its hook)
-                if p.bau.wasser.schwimmt() && self.spiel.as_ref().is_some_and(|s| crate::geschuetz_hud::kuppeln(s).is_none()) {
+                if self.spiel.as_ref().is_some_and(crate::tasten::schwimmknopf) {
                     self.hinlegen |= self.pad.hupe;
                 } else {
                     self.kuppeln |= self.pad.hupe;
