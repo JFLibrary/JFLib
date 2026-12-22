@@ -1,0 +1,91 @@
+// (Munster) Die Maße des Räumpanzers IMR-2 auf dem Fahrgestell des T-72: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das
+// Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der
+// aufliegenden Kette.  Das Vorbild: 44,3 t, in Fahrstellung um 9,5 m lang, 3,5 m breit, 3,6 m hoch; Schild 4,15 m breit gerade, 3,56 m als Keil.
+let NAME = "IMR-2"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk (t72_fahrwerk.jfs prüft, dass es seine Zahlen sind)
+let ACHSEN_Z = [2.135, 1.170, 0.365, -0.440, -1.290, -2.135]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.375
+let ROLLE_Y = 0.450
+let AUS = 0.09
+let EIN = 0.20
+let SPUR = 1.395
+let ARM = 0.250
+let ARM_X = 1.120
+let ARM_Y = 0.580
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 98 Glieder zu 137 mm mit einem Bolzen, 580 mm breit
+let GLIEDER = 98
+let TEILUNG = 0.137
+let KETTENBREITE = 0.580
+let BOLZEN_Y = 0.045
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.010
+let ZAEHNE = 14
+let TRIEB = [-2.845, 0.720]
+let LEIT = [2.850, 0.770]
+let LEIT_R = 0.250
+let STUETZROLLEN = [[1.650, 0.900, 0.100], [-0.040, 0.900, 0.100], [-1.715, 0.900, 0.100]]
+
+// ---- die Kuppel des Kommandanten auf dem Dach der Kabine (t72_kuppel.jfs), genau über der Achse des Drehkranzes: darum passt sie in jeder Stellung
+// auf sie.  turm der Ring mit Winkelspiegeln und Gabel, rohr die Wiege mit dem 7,62-mm-MG, lauf sein Lauf
+let DACH = 2.950
+let TURM_X = 0.0
+let TURM_Z = 0.250
+let ZAPFEN = [0.500, 0.590]
+let MUENDUNG = 0.605
+let MUENDUNGEN = [[0.0, 0.0, 0.605]]
+let RUECKLAUF = 0.008
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.0, 0.118, -0.330]
+let KUPPEL = [0.0, -0.020]
+let KUPPEL_Y = 0.120
+let LUKE = [0.0, 0.122, -0.330, 0, 100]
+
+// die Antenne rechts hinten auf dem Tank, nach hinten gebunden: der Arm schwenkt über sie hinweg
+let ANTENNEN = [[-1.420, 1.480, -1.580]]
+let ANTENNEN_AM_TURM = false
+
+// ---- Nebelwurfbecher trägt er keine
+let NEBEL = []
+
+// ---- was sich sonst bewegt.  Schild, Flügel, Ausleger und Teleskop sind die der IMR-3 (imr_3_masse.jfs, dieselben Zahlen).  Der Schild: bei 0 hoch
+// getragen, bei 60 die Schneide 0,12 m unter dem Boden, in Fahrstellung bei 40: der Fahrer sieht über ihn hinweg.  Seine Flügel: 0 gerade, 31 nach
+// hinten (beide: der Keil), -25 nach vorn (einer vor, einer zurück: schräg).  Der Drehkranz trägt Kabine und Arm: bei 0 zeigt der Arm nach vorn, bei 180
+// (Fahrstellung) liegt er über dem Heck.  Der Greifkopf nickt, seine zwei Backen gehen miteinander auf und zu.  Vor dem gesenkten Schild greift er am
+// Boden mit drehkranz 0, ausleger -16, teleskop 2.6, greifkopf 16, backe vorn 50; neben dem Fahrzeug mit drehkranz 90, ausleger -18, teleskop 1.6
+let GELENKE = [
+  {name: "schild", an: "wanne", ort: [0.0, 0.800, 3.360], achse: [1, 0, 0], art: "dreh", von: 0, bis: 60, ruhe: 40, tempo: 15, nutzen: "arm"},
+  {name: "fluegel links", an: "schild", ort: [0.0, 0.916980, 1.591743], achse: [0, 0.5, -0.866025], art: "dreh", von: -25, bis: 31, ruhe: 31, tempo: 12, nutzen: "arm"},
+  {name: "fluegel rechts", an: "schild", ort: [0.0, 0.916980, 1.591743], achse: [0, -0.5, 0.866025], art: "dreh", von: -25, bis: 31, ruhe: 31, tempo: 12, nutzen: "arm"},
+  {name: "drehkranz", an: "wanne", ort: [0.0, 1.704, 0.250], achse: [0, 1, 0], art: "dreh", von: -180, bis: 180, ruhe: 180, tempo: 20, nutzen: "arm"},
+  {name: "ausleger", an: "drehkranz", ort: [-0.860, 1.150, -0.950], achse: [-1, 0, 0], art: "dreh", von: -18, bis: 60, ruhe: 2, tempo: 10, nutzen: "arm"},
+  {name: "teleskop", an: "ausleger", ort: [0.0, 0.0, 3.550], achse: [0, 0, 1], art: "schub", von: 0, bis: 3.000, ruhe: 0, tempo: 0.45, nutzen: "arm"},
+  {name: "greifkopf", an: "teleskop", ort: [0.0, -0.100, 1.000], achse: [1, 0, 0], art: "dreh", von: -110, bis: 18, ruhe: -45, tempo: 40, nutzen: "arm"},
+  {name: "backe vorn", an: "greifkopf", ort: [0.0, -0.500, 0.130], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 50, ruhe: 0, tempo: 40, nutzen: "arm"},
+  {name: "backe hinten", an: "greifkopf", ort: [0.0, -0.500, -0.130], achse: [1, 0, 0], art: "dreh", von: 0, bis: 50, ruhe: 0, tempo: 40, nutzen: "mit", wie: "backe vorn"},
+  {name: "fahrerluke", an: "wanne", ort: [0.0, 1.680, 1.535], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.580, ruhe: 0, tempo: 0.8, nutzen: "luke"},
+  {name: "kabinentuer", an: "drehkranz", ort: [0.8514, 0.1904, 0.300], achse: [0.20328, -0.97912, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+// was Erde bewegt: die Schneide des Schilds, die Spitzen der vorderen Backe (beide im Bezug ihres Gelenks bei Wert 0)
+let WERKZEUGE = [
+  {gelenk: "schild", kante: [0.0, 0.978, 1.627], breite: 3.560, art: "schild"},
+  {gelenk: "backe vorn", kante: [0.0, -0.780, -0.150], breite: 0.700, art: "loeffel"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+let INSASSEN = []
+
+// das Auge des Fahrers: vor seinem mittleren Winkelspiegel, über den Schild hinweg
+let SEHSCHLITZ = [0.0, 1.712, 1.930]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.500, 0.300]
+let WANNE_HALB = [1.780, 1.080, 3.740]
+let TURM_MITTE = [0.0, 0.300, 0.300]
+let TURM_HALB = [0.430, 0.300, 0.780]
