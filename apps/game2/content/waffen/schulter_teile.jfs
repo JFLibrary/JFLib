@@ -1,6 +1,6 @@
-// (Munster) Was die Rohre auf der Schulter der Modellliste teilen (AT4 CS, Javelin, RPG-7W, NLAW, Starstreak), über ../fahrzeuge/rohr_teile.jfs hinaus: der
-// Griff mit Fuß und Bügel, die gewölbte Schulterstütze mit Polster, Okular und Objektiv, Griffmulden.  Nur das Äußere, wie überall hier; die Namen
-// der Teile gibt, wer sie nimmt.  Der Bezug ist der der Waffe (WAFFE.md), der Ursprung am Abzugsgriff.
+// (Munster) Was die Rohre auf der Schulter der Modellliste teilen (AT4 CS, Javelin, RPG-7W, NLAW, Starstreak), über ../fahrzeuge/rohr_teile.jfs
+// hinaus: der Griff mit Fuß und Bügel, die gewölbte Schulterstütze, das Polster am Rohr, Okular und Objektiv, der Ring mit Rippen.  Nur das Äußere, wie
+// überall hier; die Namen der Teile gibt, wer sie nimmt.  Der Bezug ist der der Waffe (WAFFE.md), der Ursprung am Abzugsgriff.
 let ww = import("waffe_werkzeug.jfs")
 let rt = import("../fahrzeuge/rohr_teile.jfs")
 
@@ -47,4 +47,10 @@ fn objektiv(x, y, z0, z1, r) {
 /// ein Ring mit Rippen längs um das Rohr r (ein Stoßfänger, ein Griffring): das Band d hoch von z0 bis z1, darauf n Rippen h hoch und w breit
 fn rippenring(r, z0, z1, d, n, h, w) {
   return geom.merge([rt.band(r, z0, z1, d)] + [kiste(-w / 2, r + d - 0.0010, z0 + 0.0030, w / 2, r + d + h, z1 - 0.0030).bevel(math.min(h * 0.45, w * 0.3), 1).rotate_z(360.0 * i / n) for i in 0..n])
+}
+
+/// das Schulterpolster unter einem Rohr r: eine Schale halb um das Rohr von z0 an, n Felder zu 30 mm mit 4 mm Fuge dazwischen, 13 mm dick
+fn polster(r, z0, n) {
+  let schale = fn(d, a, b) { return geom.extrude([[(r - 0.0010) * math.sin_deg(-62.0 + 12.4 * i), -(r - 0.0010) * math.cos_deg(-62.0 + 12.4 * i)] for i in 0..11] + [[(r + d) * math.sin_deg(62.0 - 12.4 * i), -(r + d) * math.cos_deg(62.0 - 12.4 * i)] for i in 0..11], b - a).move(0, 0, (a + b) / 2) }
+  return geom.merge([schale(0.0130, z0 + 0.0340 * i, z0 + 0.0300 + 0.0340 * i) for i in 0..n] + [schale(0.0090, z0 + 0.0020, z0 + 0.0340 * n - 0.0060)])
 }
