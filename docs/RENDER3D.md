@@ -1134,7 +1134,7 @@ scene.set_ripples(&[Ripple::new([x, z], 1.2, 0.8).foaming(1.0)])?;      // je Bi
 - **Keine Reihen aus der Luft**: eine Störung, die nie wiederkehrt (`wave_drift`, Zellen von 90 m), verschiebt die Kacheln um bis zu 8 m, dieselbe Kachel liegt größer und gedreht noch einmal darunter, und der Wind greift an manchen Stellen stärker als an anderen.
 - **Ringe**: ein Feld von 512 × 512 Zellen zu 0,2 m geht mit dem Auge mit und rechnet sechzigmal in der Sekunde die Wellengleichung (2,3 m/s, neun Punkte). `Ripple` drückt die Fläche und macht
   Schaum; höchstens 128 je Bild, die nächsten zählen.
-- **Schaum**: aus der Karte (`WaterCell::foam`), aus den Ringen und am Rand, mit der Strömung.
+- **Schaum**: aus der Karte (`WaterCell::foam`), aus den Ringen und am Rand, mit der Strömung. Wenig davon liegt in Fäden um Löcher, viel als Decke mit Löchern; in der Ferne bleibt das Mittel davon.
 - **Unter Wasser**: Liegt das Auge unter dem Spiegel seiner Zelle, kommt der Dunst des Wassers über das Bild, und die Fläche zeigt von unten die Welt darüber.
 - **Bewegung**: Das Wasser schreibt sich mit seiner Strömung in das Bewegungsbild der [zeitlichen Kantenglättung](#zeitliche-kantenglättung-game2-welle-5), wo der Grund nicht mehr durchscheint.
 - **Qualität** (`WaterDetail::for_class`): High 24 Schritte und 512 Zellen, Medium 16 und 512, Low 10 und 256, Software weder Schritte noch Ringe.
