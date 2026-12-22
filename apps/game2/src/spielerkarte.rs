@@ -418,7 +418,7 @@ pub fn zeichen(a: Art) -> Option<Zeichen> {
         "skyranger_35" | "flakpanzer_gepard" => Zeichen::Flugabwehr,
         "pzh_2000" | "feldhaubitze" | "2s19_msta_s" => Zeichen::Artillerie,
         "pionierpanzer_dachs" | "brueckenleger_leguan" => Zeichen::Pionier,
-        "bergepanzer_bueffel" => Zeichen::Bergung,
+        "bergepanzer_bueffel" | "brem_1m" => Zeichen::Bergung,
         "lkw_man_hx" => Zeichen::Versorgung,
         _ if a.jet().is_some() => Zeichen::Flugzeug,
         _ if a.fliegt() => Zeichen::Hubschrauber,

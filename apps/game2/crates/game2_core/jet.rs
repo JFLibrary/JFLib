@@ -81,20 +81,19 @@ pub const EUROFIGHTER: Jetwerte = Jetwerte {
     fahrwerk: 150.0,
 };
 
-/// (the model list) one engine of 125 kN, 191 kN with the afterburner (half of it on each side here), 43 m² of wing; it stops with its brakes alone
+/// (the model list) one engine of 125 kN, 191 kN with the afterburner (half of it on each side here), 43 m² of wing; a braking parachute in the hump between its fins
 pub const F_35A: Jetwerte = Jetwerte {
     flaeche: 42.7,
     auftrieb: [3.3, 2.2],
     alpha: 30.0 * GRAD,
     induziert: 0.15,
-    cw: 0.0205,
-    schirm: 0.0,
-    schub: 62_500.0,
-    schub_nb: 95_500.0,
+    cw: 0.0240,
+    schub: 59_000.0,
+    schub_nb: 91_000.0,
     rollen: 3.3,
     nicken: 0.90,
-    abheben: 72.0,
-    anflug: 80.0,
+    abheben: 68.0,
+    anflug: 76.0,
     ..EUROFIGHTER
 };
 
@@ -417,9 +416,12 @@ impl Panzer {
         let mut h = [0.0; 2];
         let mut anzahl = [0u32; 2];
         for (m, t) in self.bau.module.iter().zip(&self.schaden.teile).filter(|(m, _)| m.teil == Teil::Motor) {
-            let k = usize::from(m.lo.x + m.hi.x < 0.0);
-            anzahl[k] += 1;
-            h[k] += if *t > 0.0 { 0.35 + 0.65 * *t } else { 0.0 };
+            // (the only engine, in the middle, pushes on both sides)
+            let x = m.lo.x + m.hi.x;
+            for k in (0..2).filter(|&k| x.abs() < 0.1 || (x < 0.0) == (k == 1)) {
+                anzahl[k] += 1;
+                h[k] += if *t > 0.0 { 0.35 + 0.65 * *t } else { 0.0 };
+            }
         }
         core::array::from_fn(|k| h[k] / anzahl[k].max(1) as f64)
     }
@@ -684,7 +686,8 @@ impl Panzer {
             let a_wing = q_frei * j.ca(w.alpha) * ganz.max(0.1) / masse;
             let a_max = (w.g * G).min(a_wing + schub / masse * 0.4);
             let g_quer = g_welt - kommt * g_welt.dot(kommt);
-            let dreh = (2.1 * weit).min(0.97 * a_max / tempo.max(40.0));
+            // (aiming the gun it follows more closely: the way lies below the nose, so the mark wanders up as it comes near)
+            let dreh = ((2.1 + 1.9 * j.zielt) * weit).min(0.97 * a_max / tempo.max(40.0));
             let voll = sqrt((0.92 * a_max * a_max - g_quer.dot(g_quer)).max(0.0));
             let wunsch = hin_zu * (dreh * tempo).min(voll.max(0.25 * G)) - g_quer;
             let al = wunsch.length();

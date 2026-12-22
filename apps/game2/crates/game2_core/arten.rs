@@ -662,7 +662,7 @@ const NH90: Werte = Werte {
     masse: 8_800.0,
     vor: 83.0,
     zurueck: 15.0,
-    anzug: 5.4,
+    anzug: 5.8,
     kraft: 10.5,
     wenden: 0.95,
     waffen: &[],
@@ -670,7 +670,13 @@ const NH90: Werte = Werte {
 };
 
 /// one engine, everything in two bays: a gun in its shoulder, two missiles against what flies, two bombs
-const F_35A: Werte = Werte { masse: 21_500.0, vor: 390.0, anzug: 9.0, waffen: &[GAU_22, METEOR_2, LENKBOMBE_2], ..EUROFIGHTER };
+const F_35A: Werte = Werte { masse: 18_500.0, vor: 390.0, anzug: 9.0, waffen: &[GAU_22, METEOR_2, LENKBOMBE_2], ..EUROFIGHTER };
+
+/// its sister with the lift fan: heavier, no gun aboard
+const F_35B: Werte = Werte { masse: 18_900.0, waffen: &[METEOR_2, LENKBOMBE_2], ..F_35A };
+
+/// (the model list) the recovery vehicle on the T-90's chassis: a crane, a blade that props it, a winch
+const BREM_1M: Werte = Werte { masse: 45_000.0, vor: 16.7, zurueck: 1.6, anzug: 2.4, kraft: 14.0, wenden: 0.66, waffen: &[M2_127], ..BUEFFEL };
 
 struct Eintrag {
     datei: &'static str,
@@ -742,6 +748,8 @@ arten! {
     Nh90 "nh90" "NH90" "In den NH90 steigen" 0 NH90;
     Caiman "nh90_caiman" "NH90 Caïman" "In den NH90 Caïman steigen" 0 NH90;
     F35A "f_35a" "F-35A" "In die F-35A steigen" 0 F_35A;
+    F35B "f_35b" "F-35B" "In die F-35B steigen" 0 F_35B;
+    Brem1M "brem_1m" "BREM-1M" "In die BREM-1M steigen" 1 BREM_1M;
 }
 
 impl Art {
@@ -768,7 +776,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        matches!(self.datei(), "lkw_man_hx" | "pionierpanzer_dachs" | "bergepanzer_bueffel" | "brueckenleger_leguan")
+        self.repariert() || matches!(self.datei(), "lkw_man_hx" | "pionierpanzer_dachs" | "brueckenleger_leguan")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
@@ -788,7 +796,7 @@ impl Art {
     }
 
     pub fn repariert(self) -> bool {
-        self.datei() == "bergepanzer_bueffel"
+        matches!(self.datei(), "bergepanzer_bueffel" | "brem_1m")
     }
 
     /// a helicopter, a jet
@@ -802,7 +810,7 @@ impl Art {
             Self::Eurofighter => Some(crate::jet::EUROFIGHTER),
             Self::A400M => Some(crate::jet::A400M),
             Self::C160 => Some(crate::jet::C160),
-            Self::F35A => Some(crate::jet::F_35A),
+            Self::F35A | Self::F35B => Some(crate::jet::F_35A),
             Self::Pegasus => Some(crate::jet::PEGASUS),
             _ => None,
         }

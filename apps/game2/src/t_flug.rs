@@ -35,11 +35,16 @@ pub fn run(c: &mut Ctx) {
             start(c, art)?;
             flug(c, art)?;
             landung(c, art)?;
-            kanone(c, art)?;
+            if !b.w.waffen.is_empty() {
+                kanone(c, art)?;
+            }
             ausfall(c, art)?;
             mauer(c, art)?;
             grenze(c, art)?;
-            gefecht(c, art)?;
+            // (what only waits on the park has no crew of its own)
+            if !art.wartet() {
+                gefecht(c, art)?;
+            }
         }
         for art in Art::ALLE.into_iter().filter(|a| a.werte().radar) {
             flak(c, art)?;
@@ -59,6 +64,8 @@ fn zahlen(c: &mut Ctx, b: &Bauart) {
     let (n, Some(f)) = (b.art.name(), b.luft.as_ref()) else { return };
     c.check(f.rotor.y > b.mitte.y + b.halb.y - 0.5 && f.rotor_r > 4.0, || format!("{n}: der Rotor liegt auf {:.2} m und misst {:.2} m", f.rotor.y, f.rotor_r));
     for t in [Teil::Motor, Teil::Getriebe, Teil::Rotor, Teil::Tank, Teil::Cockpit, Teil::Optik, Teil::Geschuetz] {
+        // (a transport helicopter has no gun)
+        if t == Teil::Geschuetz && b.w.waffen.is_empty() { continue; }
         c.check(b.module.iter().any(|m| m.teil == t), || format!("{n}: {t:?} fehlt"));
     }
     c.check(f.heckrotor.is_some() == b.module.iter().any(|m| m.teil == Teil::Heckrotor), || format!("{n}: der Heckrotor in den Maßen und in der Panzerung"));

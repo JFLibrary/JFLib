@@ -797,6 +797,32 @@ fn gegner(s: &Spiel) -> (Vec3, f64, bool) {
     s.gefecht.as_ref().map_or((Vec3::ZERO, 0.0, false), |g| (g.panzer[1].lage(&s.sim).pos, g.panzer[1].schaden.struktur, g.panzer[1].zerstoert()))
 }
 
+/// the gun: the nose on a helicopter that stands in the air
+fn kanone(c: &mut Ctx, art: Art, heli: Art) -> Result<(), String> {
+    let (n, w) = (art.name(), art.werte().waffen);
+    let mut s = gegen(art, heli, 420.0, 2400.0, 420.0)?;
+    s.tick(&Eingabe { waffe: Some(0), ..NICHTS });
+    let voll = p(&s).waffen[0].drin;
+    for _ in 0..60 * 9 {
+        let (z, _, tot) = gegner(&s);
+        let o = p(&s).bohrung(&s.sim).0;
+        let d = z + Vec3::new(0.0, 1.9, 0.0) - o;
+        let weit = d.length();
+        let t = weit / (w[0].v0 + 230.0);
+        let hoch = atan2(d.y + 4.9 * t * t, sqrt(d.x * d.x + d.z * d.z)) / GRAD;
+        zeigen(&mut s, atan2(d.x, -d.z) / GRAD, hoch);
+        s.tick(&Eingabe { halten: weit < 1100.0 && weit > 250.0 && !tot, ..NICHTS });
+        if tot || weit < 250.0 {
+            break;
+        }
+    }
+    let (_, ganz, tot) = gegner(&s);
+    let schuss = voll - p(&s).waffen[0].drin;
+    c.check(schuss > 20 && (tot || ganz < 0.8), || format!("{n}: {schuss} Schuss der Kanone, das Ziel ist noch zu {:.0} % ganz", 100.0 * ganz));
+    c.note(&format!("{n}: die Kanone: {schuss} Schuss, Ziel noch {:.0} %", if tot { 0.0 } else { 100.0 * ganz }));
+    Ok(())
+}
+
 fn waffen(c: &mut Ctx, art: Art) -> Result<(), String> {
     let n = art.name();
     let w = art.werte().waffen;
@@ -835,27 +861,9 @@ fn waffen(c: &mut Ctx, art: Art) -> Result<(), String> {
         c.check(tot || ganz < 0.55, || format!("{n}: {} trifft nicht: das Ziel ist noch zu {:.0} % ganz", w.name, 100.0 * ganz));
         c.note(&format!("{n}: {} auf {weit:.0} m: Ziel {}", w.name, if tot { String::from("zerstört") } else { format!("noch {:.0} %", 100.0 * ganz) }));
     }
-    // ---- the gun: the nose on a helicopter that stands in the air
-    let mut s = gegen(art, heli, 420.0, 2400.0, 420.0)?;
-    s.tick(&Eingabe { waffe: Some(0), ..NICHTS });
-    let voll = p(&s).waffen[0].drin;
-    for _ in 0..60 * 9 {
-        let (z, _, tot) = gegner(&s);
-        let o = p(&s).bohrung(&s.sim).0;
-        let d = z + Vec3::new(0.0, 1.9, 0.0) - o;
-        let weit = d.length();
-        let t = weit / (w[0].v0 + 230.0);
-        let hoch = atan2(d.y + 4.9 * t * t, sqrt(d.x * d.x + d.z * d.z)) / GRAD;
-        zeigen(&mut s, atan2(d.x, -d.z) / GRAD, hoch);
-        s.tick(&Eingabe { halten: weit < 1100.0 && weit > 250.0 && !tot, ..NICHTS });
-        if tot || weit < 250.0 {
-            break;
-        }
+    if w.first().is_some_and(|w| w.rohrwaffe()) {
+        kanone(c, art, heli)?;
     }
-    let (_, ganz, tot) = gegner(&s);
-    let schuss = voll - p(&s).waffen[0].drin;
-    c.check(schuss > 20 && (tot || ganz < 0.8), || format!("{n}: {schuss} Schuss der Kanone, das Ziel ist noch zu {:.0} % ganz", 100.0 * ganz));
-    c.note(&format!("{n}: die Kanone: {schuss} Schuss, Ziel noch {:.0} %", if tot { 0.0 } else { 100.0 * ganz }));
     // ---- a lorry beside it fills it up
     let mut s = ebene(art)?;
     let q = (Vec3::new(XJ + 7.0, 0.0, 3.0), 0.0);
@@ -914,7 +922,9 @@ fn schaden(c: &mut Ctx, art: Art) -> Result<(), String> {
     kaputt(&mut s, |t, x| t == Teil::Motor && x > 0.0, 0.0);
     lauf(&mut s, 60 * 40, &NICHTS);
     let t = v(&s).length();
-    c.check(t > 150.0 && t < 290.0 && lage(&s).pos.y > 700.0, || format!("{n}: auf einem Triebwerk {t:.0} m/s auf {:.0} m", lage(&s).pos.y));
+    // (with a single engine nothing is broken here)
+    let zwei = p(&s).bau.module.iter().filter(|m| m.teil == Teil::Motor).count() > 1;
+    c.check(!zwei || t > 150.0 && t < 290.0 && lage(&s).pos.y > 700.0, || format!("{n}: auf einem Triebwerk {t:.0} m/s auf {:.0} m", lage(&s).pos.y));
     // no engine: it glides, and can be put down
     let mut s = oben(art, 900.0, 180.0, 0.0)?;
     kaputt(&mut s, |t, _| t == Teil::Motor, 0.0);
@@ -1085,10 +1095,16 @@ fn platz(c: &mut Ctx, art: Art, g: &Arc<Gelaende>) -> Result<(), String> {
     c.check(nah == 0, || format!("{nah} Bäume an der Startbahn"));
     // ---- from its place to the runway's south end
     let mut s = am_platz(art, g)?;
-    c.check((lage(&s).pos - Vec3::new(STAND[0], PLATZ_Y, STAND[1])).length() < 0.6, || format!("{n} steht nicht auf seinem Platz"));
+    // (on its stand on the apron, or on the flight line north of it)
+    let linie = art.aus_der_liste();
+    let da = lage(&s).pos;
+    let auf_linie = (da.x - flugplatz::LINIE_X).abs() < 0.6 && da.z > flugplatz::LINIE[1] && da.z < flugplatz::LINIE[3];
+    c.check(if linie { auf_linie } else { (da - Vec3::new(STAND[0], PLATZ_Y, STAND[1])).length() < 0.6 }, || format!("{n} steht nicht auf seinem Platz"));
     lauf(&mut s, 60 * 6, &NICHTS);
+    // (from the flight line: out of its row onto the taxiway, past the apron)
+    let [z1, z2] = if linie { [da.z + 6.0, da.z + 44.0] } else { [432.0, 470.0] };
     let mut da = true;
-    for (x, z, tempo, nah) in [(-1012.0, 432.0, 6.0, 8.0), (-1030.0, 470.0, 7.0, 9.0), (-1030.0, 740.0, 14.0, 12.0), (-1046.0, 786.0, 6.0, 9.0), (-1104.0, 784.0, 7.0, 9.0), (BAHN_X, 730.0, 6.0, 8.0)] {
+    for (x, z, tempo, nah) in [(-1012.0, z1, 6.0, 8.0), (-1030.0, z2, 7.0, 9.0), (-1030.0, 740.0, 14.0, 12.0), (-1046.0, 786.0, 6.0, 9.0), (-1104.0, 784.0, 7.0, 9.0), (BAHN_X, 730.0, 6.0, 8.0)] {
         da &= rollen_nach(&mut s, x, z, tempo, nah);
     }
     let l = lage(&s).pos;
@@ -1178,15 +1194,16 @@ fn rand(c: &mut Ctx, art: Art, g: &Arc<Gelaende>) -> Result<(), String> {
         s.sim.set_velocity(k, d * 330.0, Vec3::ZERO);
         mit(&mut s, |j| (j.hebel, j.fahrwerk, j.unten, j.boden) = (1.4, 0.0, false, false));
         zeigen(&mut s, kurs, 0.0);
-        let mut grob = 0.0f64;
+        let (mut grob, mut heim) = (0.0f64, f64::MIN);
         for _ in 0..60 * 75 {
             s.tick(&NICHTS);
             let o = lage(&s).pos;
             weitest = weitest.max(sqrt(o.x * o.x + o.z * o.z));
             grob = grob.max(j(&s).last);
+            // (it came round once; a fast one is at the next edge again before the time is up)
+            heim = heim.max(v(&s).dot(Vec3::new(-o.x, 0.0, -o.z).normalize_or_zero()));
         }
         let o = lage(&s).pos;
-        let heim = v(&s).dot(Vec3::new(-o.x, 0.0, -o.z).normalize_or_zero());
         c.check(heim > 50.0 || sqrt(o.x * o.x + o.z * o.z) < LUFTRAUM.umkehr + 900.0, || format!("{n}: am Rand dreht es nicht um ({:.0}, {:.0})", o.x, o.z));
         c.check(grob < 7.0, || format!("{n}: am Rand wird es mit {grob:.1} g herumgerissen"));
     }

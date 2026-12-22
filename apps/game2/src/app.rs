@@ -366,7 +366,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste()) {
         // (a jet on the flight line, beside the one before it)
         if art.jet().is_some() {
-            let halb = s.gefecht_bau(art).and_then(|b| b.luft.as_ref().and_then(|f| f.jet.as_ref()).map(|j| j.spitze.x.abs())).unwrap_or(6.0);
+            let halb = s.gefecht.as_ref().and_then(|g| g.bau[art.nr()].luft.as_ref().and_then(|f| f.jet.as_ref()).map(|j| j.spitze.x.abs())).unwrap_or(6.0);
             let o = (Vec3::new(game2_core::flugplatz::LINIE_X, y, linie - halb), game2_core::flugplatz::STAND[2]);
             linie -= 2.0 * halb + game2_core::flugplatz::LINIE_LUECKE;
             s.panzer_dazu(art, o, o);

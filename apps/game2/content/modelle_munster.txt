@@ -161,3 +161,9 @@ nh90_caiman_wrack2 fahrzeuge/nh90_caiman.jfs teile=1 zustand=ausgebrannt
 f_35a fahrzeuge/f_35a.jfs teile=1
 f_35a_wrack1 fahrzeuge/f_35a.jfs teile=1 zustand=beschaedigt
 f_35a_wrack2 fahrzeuge/f_35a.jfs teile=1 zustand=ausgebrannt
+f_35b fahrzeuge/f_35b.jfs teile=1
+f_35b_wrack1 fahrzeuge/f_35b.jfs teile=1 zustand=beschaedigt
+f_35b_wrack2 fahrzeuge/f_35b.jfs teile=1 zustand=ausgebrannt
+brem_1m fahrzeuge/brem_1m.jfs teile=1
+brem_1m_wrack1 fahrzeuge/brem_1m.jfs teile=1 zustand=beschaedigt
+brem_1m_wrack2 fahrzeuge/brem_1m.jfs teile=1 zustand=ausgebrannt
