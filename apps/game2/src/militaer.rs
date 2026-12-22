@@ -876,5 +876,5 @@ impl Heim {
 
 /// the vehicles' kinds the player can begin in: those there are, the jet too
 pub fn fahrzeuge(hat: impl Fn(Art) -> bool) -> Vec<Art> {
-    Art::ALLE.into_iter().filter(|a| hat(*a)).collect()
+    Art::ALLE.into_iter().filter(|a| hat(*a) && !a.nachlaeufer()).collect()
 }

@@ -1,0 +1,71 @@
+// (Munster) Der Innenraum des vorderen Wagens (viking_form.jfs, raum): die helle Verkleidung, vorn der Platz des Fahrers mit Brett und Lenkrad, daneben der
+// Kommandant, in der Mitte das Podest des Schützen unter dem Drehring, hinten zwei Sitze.
+let M = import("viking_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let F = import("viking_form.jfs")
+let teil = S.teil
+let kiste = S.kiste
+let zy = wz.zy
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let C = F.C
+
+/// die helle Verkleidung: eine dünne Schale, offen an Türen, Ring und Scheiben
+fn verkleidung(loecher = [], dach = []) {
+  return geom.merge(F.dachplatte(F.YD - F.H - 0.007, 0.011, -0.001, dach), geom.difference([F.raum(-0.004), F.raum(0.007), F.dachausschnitt(0.007)] + F.oeffnungen(-0.001) + loecher))
+}
+
+fn _vorn(add) {
+  let y0 = F.RAUM[2]
+  add(kiste(-1.040, y0 - 0.004, F.RAUM[0] + 0.006, 1.040, y0 + 0.012, 0.980), C.boden, "raum boden")
+  for i in 0..2 {
+    let h = M.INSASSEN[i]
+    let n = ["fahrer", "kommandant"][i]
+    let t = W.sitz([h[0], h[1], h[2]], 0.420, y0 + 0.010, 0.50, 10, true)
+    add(t[0], C.gruen, "${n} sitz gestell")
+    add(geom.merge(t[1], t[2]), C.sitz, "${n} sitz")
+  }
+  for i in 0..2 {
+    let h = M.SITZE[i]
+    let t = W.sitz([h[0], h[1], h[2]], 0.400, y0 + 0.010, 0.46, 8, false)
+    add(t[0], C.gruen, "raum sitz ${i} gestell")
+    add(geom.merge(t[1], t[2]), C.sitz, "raum sitz ${i}")
+  }
+  // in der Mitte der Motortunnel mit den Hebeln, dahinter das Podest des Schützen
+  add(geom.merge(kiste(-0.215, y0 + 0.008, 0.020, 0.215, 1.300, 0.940).bevel(0.030, 1), kiste(-0.260, y0 + 0.008, -0.900, 0.260, 1.110, -0.340).bevel(0.016, 1)), C.innen, "tunnel")
+  add(kiste(-0.240, 1.106, -0.880, 0.240, 1.118, -0.360), C.boden, "podest")
+  add(geom.merge(rohr_durch(0.010, [[0.130, 1.290, 0.420], [0.150, 1.450, 0.450]], 8), geom.sphere(0.024, 12, 8).move(0.150, 1.432, 0.452), rohr_durch(0.010, [[0.060, 1.290, 0.300], [0.060, 1.400, 0.280]], 8), kiste(0.040, 1.390, 0.266, 0.080, 1.412, 0.294).bevel(0.005, 1)), C.schwarz, "hebel")
+  // das Brett unter den Scheiben: vor dem Fahrer die Instrumente, rechts die Anzeige des Kommandanten
+  add(zy([[0.600, 1.340], [0.800, 1.260], [1.016, 1.260], [1.016, 1.430], [0.860, 1.535], [0.750, 1.555], [0.625, 1.460]], -1.020, 1.020).bevel(0.012, 1), C.innen, "brett")
+  let br = fn(m, x, y) { return W.zum_fahrer(m, x, y, 0.620 + (y - 1.42) * 0.60, 36) }
+  add(geom.merge(br(kiste(-0.300, -0.056, -0.012, 0.300, 0.056, 0.006).bevel(0.004, 1), 0.500, 1.470), br(kiste(-0.190, -0.056, -0.012, 0.190, 0.056, 0.006).bevel(0.004, 1), -0.500, 1.470)), C.schwarz, "brett tafel")
+  let r = []
+  let b = []
+  let z = []
+  for q in [[0.390, 1.470, 0.040, -40], [0.500, 1.474, 0.046, 20], [0.610, 1.470, 0.040, 70]] { let u = W.uhr(q[2], q[3]); let hin = fn(m) { return br(m.move(0, 0, 0.005), q[0], q[1]) }; r.push(hin(u[0])); b.push(hin(u[1])); z.push(hin(u[2])) }
+  add(geom.merge(r), C.stahl, "uhren ringe")
+  add(geom.merge(b), C.dunkel, "uhren")
+  add(geom.merge(z), C.weiss, "uhren zeiger")
+  add(geom.merge([br(um_z([[0, 0.0], [0.008, 0.0], [0.008, 0.016], [0, 0.018]], 8), 0.690 + 0.030 * (k % 3), 1.455 + 0.028 * int(k / 3)) for k in 0..6]), C.weiss, "schalter")
+  add(br(kiste(-0.140, -0.040, 0.004, 0.140, 0.040, 0.010), -0.500, 1.470), C.optik, "brett anzeige")
+  let l = W.lenkrad(0.200, 0.43)
+  let hin = fn(m) { return m.rotate_x(-34).move(M.INSASSEN[0][0], 1.580, 0.385) }
+  add(hin(l[0]), C.schwarz, "lenkrad")
+  add(hin(l[1]), C.schwarz, "lenksaeule")
+  add(kiste(M.INSASSEN[0][0] - 0.045, 1.350, 0.560, M.INSASSEN[0][0] + 0.045, 1.420, 0.650).bevel(0.008, 1), C.gruen, "lenksaeule bock")
+  add(geom.merge([kiste(x - 0.045, 0.0, -0.008, x + 0.045, 0.130, 0.008).bevel(0.004, 1).rotate_x(38).move(0, y0 + 0.002, 0.640) for x in [0.420, 0.600]]), C.gummi, "pedale")
+  // hinten an der Wand das Funkgerät, ein Löscher
+  add(kiste(-0.300, 1.560, F.RAUM[0] + 0.006, 0.300, 1.900, -1.480).bevel(0.012, 1), C.gruen, "geraete")
+  add(kiste(-0.250, 1.640, -1.484, 0.050, 1.860, -1.476), C.optik, "geraete anzeige")
+  add(geom.merge(geom.cylinder(0.050, 0.32, 14).move(0.0, y0 + 0.010, -1.560), geom.cylinder(0.018, 0.05, 8).move(0.0, y0 + 0.325, -1.560)), C.rot, "loescher")
+}
+
+fn teile(hohl = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  if hohl { add(verkleidung(), C.innen, "raum waende") }
+  _vorn(add)
+  return t
+}

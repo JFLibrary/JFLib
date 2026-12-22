@@ -57,7 +57,7 @@ const AUSROLLEN: f64 = 1.3;
 const KURVE: f64 = 3.6;
 const WENDEN_AUF: f64 = 1.6;
 /// the tracks go this much faster against each other than the hull turns: they scrub
-const SCHLUPF: f64 = 1.1;
+pub(crate) const SCHLUPF: f64 = 1.1;
 /// how far a tyre holds across (its share of the weight)
 const RAD_QUER: f64 = 0.80;
 
@@ -468,14 +468,14 @@ fn drehkoerper(b: &Bauart, iso: &Iso) -> RigidBody {
     let mut o = *iso;
     o.pos = iso.transform_point(b.mitte);
     // (a trailer is as long as from its eye to its axle)
-    let (h, l, m) = (2.0 * b.halb.y + 0.96, b.gezogen.as_ref().map_or(2.0 * b.halb.z, |g| 1.1 * g.oese.z.abs()), 2.0 * b.halb.x - 0.2);
+    let (h, l, m) = (2.0 * b.halb.y + 0.96, b.gezogen.as_ref().filter(|g| !g.glied).map_or(2.0 * b.halb.z, |g| 1.1 * g.oese.z.abs()), 2.0 * b.halb.x - 0.2);
     let k = b.w.masse / 12.0;
     // (a helicopter's weight hangs under its rotor, between its wheels)
     // (and what stands on wheels has its weight so low that its tyres slide before it falls over)
     let tief = if b.antrieb == Antrieb::Rad { crate::fahrwerk::schwerpunkt(b) } else { -0.12 };
     let mut schwer = Vec3::new(0.0, tief, b.luft.as_ref().map_or(0.0, |f| f.rotor.z - b.mitte.z));
     let mut form = Shape::cuboid(b.halb);
-    if let Some(g) = &b.gezogen {
+    if let Some(g) = b.gezogen.as_ref().filter(|g| !g.glied) {
         // (a little of it rests on the hook; its legs are in the way of others, up to the eye)
         let achse = b.achsen.iter().sum::<f64>() / b.n() as f64;
         schwer.z = achse + g.last * (g.oese.z - achse) - b.mitte.z;
@@ -966,7 +966,7 @@ impl Panzer {
             self.feuern(sim, ziele, b.is_some());
         }
         self.maschinengewehre(sim, ziele, &l, &hand);
-        if self.bau.gezogen.is_some() {
+        if self.bau.gezogen.is_some() && !self.bau.nachlaeufer() {
             self.rollen(sim, &l);
             return;
         }
@@ -1081,6 +1081,16 @@ impl Panzer {
             // (its wheels only roll out; the motor is the rotor's)
             self.drehzahl = f.dreht * w.drehzahl[1];
             self.gas = hin(self.gas, if f.luft { 0.5 + 0.5 * b.map_or(0.0, |b| b.vor.abs().max(f64::from(u8::from(b.bremse)))) } else { 0.1 * f.dreht }, 2.0 * DT);
+            return;
+        }
+        if let Some(z) = self.zug.as_ref().filter(|_| self.bau.nachlaeufer()) {
+            // (the front one's motor drives them: glied.rs; torn they stand)
+            let t = if self.schaden.kette == [0.0; 2] { z.zieht } else { [0.0; 2] };
+            (self.fahrt, self.wende, self.drehzahl, self.gas) = (0.5 * (t[0] + t[1]), 0.0, 0.0, 0.0);
+            for (k, t) in self.ketten.iter_mut().zip(t) {
+                k.tempo = t;
+                k.weg += t * DT;
+            }
             return;
         }
         let leer = Befehl { bremse: true, ..Befehl::default() };
@@ -1632,7 +1642,7 @@ impl Panzer {
         if let Some(mut u) = dinge.get_mut::<Usable>(self.ding) {
             // Inside a transport the aircraft's use box surrounds the vehicle.
             u.priority = i32::from(self.fracht.is_some());
-            u.enabled = !ich && !self.zerstoert() && self.fahrt.abs() < 1.5 && !self.flug.as_ref().is_some_and(|f| f.luft);
+            u.enabled = !ich && !self.zerstoert() && (!self.bau.nachlaeufer() || self.zug.as_ref().is_some_and(|z| z.an.is_some())) && self.fahrt.abs() < 1.5 && !self.flug.as_ref().is_some_and(|f| f.luft);
         }
         let (v, _) = sim.velocity(self.koerper).unwrap_or((Vec3::ZERO, Vec3::ZERO));
         if let Some(f) = self.flug.as_mut() {

@@ -1,0 +1,24 @@
+// (Munster) Der BvS10 Viking, vorderer Wagen: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr, gelenk_NAME, auf);
+// dazu wasser=1: bereit zum Schwimmen; bild=a,b: nur diese Kameras.  Der hintere Wagen ist ein eigenes Modell: viking_hinten.jfs.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let cm = import("challenger_material.jfs")
+let fm = import("foxhound_material.jfs")
+let vm = import("viking_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let SB = import("schwimmer_bau.jfs")
+let M = import("viking_masse.jfs")
+let f = import("viking_fahrwerk.jfs")
+let wa = import("viking_wanne.jfs")
+let ra = import("viking_raum.jfs")
+let ge = import("viking_gelenke.jfs")
+let mg = import("viking_waffe.jfs")
+let wr = import("viking_wrack.jfs")
+
+for m in [mat, pm, cm, fm, vm] { m.all() }
+
+let T = {wanne: fn() { return wa.aussen() + ra.teile() }, antenne: wa.antenne, turm: mg.turm, rohr: mg.rohr, lauf: mg.lauf, luke: mg.luke, gelenk: ge.gelenk,
+  laufrad: f.laufrad, leitrad: f.leitrad, treibrad: f.treibrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "BvS10 Viking", {antrieb: "kette", stellung: SB.stellung})
+SB.kameras(M, 5.0)
+model.budget(700000)

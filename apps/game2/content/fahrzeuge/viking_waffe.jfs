@@ -1,0 +1,8 @@
+// (Munster) Der Drehring mit Schild und MG auf dem Dach des Viking: die Teile des Foxhound (foxhound_waffe.jfs, dieselben Maße), im Grün des Viking.
+let S = import("schwimmer_werkzeug.jfs")
+let X = import("foxhound_waffe.jfs")
+fn _gruen(l) { return [S.teil(t.m, t.mat == "challenger_tarn" ? "viking_tarn" : t.mat, t.name) for t in l] }
+fn turm() { return _gruen(X.turm()) }
+fn rohr() { return _gruen(X.rohr()) }
+fn lauf() { return _gruen(X.lauf()) }
+fn luke() { return _gruen(X.luke()) }

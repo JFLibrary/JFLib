@@ -906,6 +906,13 @@ const FUCHS: Werte = Werte { masse: 16_800.0, vor: 26.7, zurueck: 5.0, anzug: 2.
 /// the American one: eight wheels under a ship's bow, two screws in nozzles, a heavy machine gun in a remote station
 const ACV: Werte = Werte { masse: 29_500.0, vor: 29.0, zurueck: 5.5, anzug: 2.6, kraft: 16.0, drehzahl: [650.0, 2300.0], rohr: [-12.0 * GRAD, 50.0 * GRAD], waffen: &[M2_127], ..HMMWV };
 
+/// the British one: two cars on rubber tracks with a joint between them (glied.rs), which swim by their tracks; the front one has the motor, and pulls as if
+/// it were alone: the rear one runs by itself
+const VIKING: Werte = Werte { masse: 5_600.0, vor: 18.0, zurueck: 4.5, anzug: 2.2, kraft: 13.0, wenden: 0.75, gegenlauf: true, kreis: 8.0, drehzahl: [700.0, 2600.0], waffen: &[L7A2], ..HMMWV };
+
+/// its rear car
+const VIKING_HINTEN: Werte = Werte { masse: 4_400.0, ..VERSORGUNGSANHAENGER };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -1030,6 +1037,8 @@ arten! {
     E3A "e3a" "E-3A AWACS" "In die E-3A steigen" 0 E_3A;
     Fuchs "fuchs" "Fuchs" "In den Fuchs steigen" 0 FUCHS;
     Acv "acv" "ACV" "In das ACV steigen" 0 ACV;
+    Viking "viking" "BvS10 Viking" "In den Viking steigen" 0 VIKING;
+    VikingHinten "viking_hinten" "BvS10 Viking, hinterer Wagen" "In den Viking steigen" 0 VIKING_HINTEN;
 }
 
 impl Art {
@@ -1077,7 +1086,12 @@ impl Art {
 
     /// a gun or a missile on the ground: it has no engine, men or a lorry move it
     pub fn gezogen(self) -> bool {
-        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120")
+        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120" | "viking_hinten")
+    }
+
+    /// it only stands behind the one it belongs to, which brings it along (glied.rs)
+    pub fn nachlaeufer(self) -> bool {
+        self.datei() == "viking_hinten"
     }
 
     pub fn repariert(self) -> bool {

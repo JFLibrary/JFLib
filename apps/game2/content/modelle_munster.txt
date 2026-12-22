@@ -520,3 +520,9 @@ fuchs_wrack2 fahrzeuge/fuchs.jfs teile=1 zustand=ausgebrannt
 acv fahrzeuge/acv.jfs teile=1
 acv_wrack1 fahrzeuge/acv.jfs teile=1 zustand=beschaedigt
 acv_wrack2 fahrzeuge/acv.jfs teile=1 zustand=ausgebrannt
+viking fahrzeuge/viking.jfs teile=1
+viking_wrack1 fahrzeuge/viking.jfs teile=1 zustand=beschaedigt
+viking_wrack2 fahrzeuge/viking.jfs teile=1 zustand=ausgebrannt
+viking_hinten fahrzeuge/viking_hinten.jfs teile=1
+viking_hinten_wrack1 fahrzeuge/viking_hinten.jfs teile=1 zustand=beschaedigt
+viking_hinten_wrack2 fahrzeuge/viking_hinten.jfs teile=1 zustand=ausgebrannt

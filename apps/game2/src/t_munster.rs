@@ -177,7 +177,8 @@ fn aufstellung(c: &mut Ctx, s: &mut Spiel) -> Result<(), String> {
         c.check(ab < 0.25, || format!("{n} steht {ab:.2} m neben seinem Platz"));
         for q in &g.panzer[..i] {
             let d = (q.lage(&s.sim).pos - l.pos).length();
-            c.check(d > 6.0, || format!("{n} und {} stehen {d:.1} m auseinander", q.bau.art.name()));
+            // (two cars with a joint between them stand as one)
+            c.check(d > 6.0 || g.vorderer(p.nr) == q.nr, || format!("{n} und {} stehen {d:.1} m auseinander", q.bau.art.name()));
         }
     }
     c.check(s.modus == Modus::ZuFuss && (s.figur.position.y - LAGER_Y).abs() < 0.1, || format!("die Figur steht auf {:.2} m", s.figur.position.y));

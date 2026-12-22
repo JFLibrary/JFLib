@@ -201,6 +201,8 @@ pub enum Grund {
     Breit(f64, f64),
     Hoch(f64, f64),
     Lang(f64, f64),
+    /// two cars with a joint between them (glied.rs)
+    Gelenk,
 }
 
 /// what a vehicle needs beside it on each side to roll in and out (a BMP-2 of 3 m went into the C-160's 3.15 m and scraped its opening)
@@ -223,7 +225,9 @@ impl Laderaum {
     pub fn grund(&self, b: &Bauart, drin: f64) -> Option<Grund> {
         let hoch = hoehe(b);
         let (lang, platz) = (2.0 * b.halb.z, self.schott - self.heck);
-        if b.w.masse > self.nutzlast {
+        if b.glied.is_some() || b.nachlaeufer() {
+            Some(Grund::Gelenk)
+        } else if b.w.masse > self.nutzlast {
             Some(Grund::Schwer(b.w.masse, self.nutzlast))
         } else if b.halb.x + LUFT_SEITE >= self.breite {
             Some(Grund::Breit(2.0 * b.halb.x, 2.0 * (self.breite - LUFT_SEITE)))

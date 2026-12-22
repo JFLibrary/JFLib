@@ -85,6 +85,7 @@ pub mod verkehr;
 /// (Munster) the tanks: their kinds, one of them, what a shell does to it, all of them against each other, their crews
 pub mod anhaenger;
 pub mod arten;
+pub mod glied;
 pub mod bauart;
 pub mod beschuss;
 pub mod flug;

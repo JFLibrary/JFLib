@@ -1,0 +1,7 @@
+// (Munster) Die eigenen Materialien des Viking: das einfache britische Grün ohne Flecken, das Gummiband seiner Ketten.  Alles andere kommt aus
+// challenger_material.jfs und foxhound_material.jfs.
+let _defs = [
+  ["viking_tarn", {texture: "armor_paint", color: "#454b36", tile: 2.0, wear: 0.50, seed: 441}],
+  ["viking_band", {texture: "plaster", color: "#2b2926", tile: 0.4, wear: 0.55, seed: 442}],
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

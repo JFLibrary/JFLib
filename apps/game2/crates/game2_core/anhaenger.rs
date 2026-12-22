@@ -44,6 +44,8 @@ pub struct Gezogen {
     /// how the turret and the gun lie while it travels, how high the gun is while it goes about
     pub marsch: [f64; 2],
     pub schwenk: f64,
+    /// the rear one of two cars (glied.rs): its eye is ahead of it, its tracks go with the front one's
+    pub glied: bool,
     /// the crew: where each stands beside it (x, z), where he looks (to the left of ahead)
     pub stehen: Vec<([f64; 2], f64)>,
 }
@@ -51,12 +53,15 @@ pub struct Gezogen {
 impl Gezogen {
     /// men carry it (a tripod, a mortar): it goes on no hook
     pub fn tragbar(&self) -> bool {
-        self.oese.z > -2.0
+        self.oese.z > -2.0 && !self.glied
     }
 
     pub fn lesen(d: &Daten, gelenke: &[Gelenk]) -> Result<Gezogen, String> {
         let z = |n: &str| d.get(n).and_then(|v| v.zahl()).ok_or_else(|| format!("{n} fehlt oder ist keine Zahl"));
         let o = d.get("OESE").and_then(|v| v.zahlen::<3>()).ok_or("OESE: [x, y, z] erwartet")?;
+        if d.get("ANTRIEB").and_then(|v| v.text()) == Some("glied") {
+            return Ok(Gezogen { oese: Vec3::new(o[0], o[1], o[2]), knick: z("KNICK")? * GRAD, last: 0.0, stuetzen: Vec::new(), marsch: [0.0; 2], schwenk: 0.0, glied: true, stehen: Vec::new() });
+        }
         let mut stuetzen = Vec::new();
         for s in d.get("STUETZEN").and_then(|v| v.liste()).ok_or("STUETZEN fehlt")? {
             let l = s.liste().unwrap_or(&[]);
@@ -74,7 +79,7 @@ impl Gezogen {
             stehen.push(([x, z], g * GRAD));
         }
         let sonst = |n: &str| d.get(n).and_then(|v| v.zahl()).unwrap_or(0.0) * GRAD;
-        Ok(Gezogen { oese: Vec3::new(o[0], o[1], o[2]), knick: z("KNICK")? * GRAD, last: z("STUETZLAST")?, stuetzen, marsch: [sonst("MARSCH_TURM"), sonst("MARSCH_ROHR")], schwenk: sonst("SCHWENK_ROHR"), stehen })
+        Ok(Gezogen { oese: Vec3::new(o[0], o[1], o[2]), knick: z("KNICK")? * GRAD, last: z("STUETZLAST")?, stuetzen, marsch: [sonst("MARSCH_TURM"), sonst("MARSCH_ROHR")], schwenk: sonst("SCHWENK_ROHR"), glied: false, stehen })
     }
 }
 
@@ -112,7 +117,9 @@ pub struct Anhaenger {
     pub an: Option<usize>,
     gelenk: Option<JointId>,
     /// the eye on its way to the hook: where it was beside it (in the frame of who pulls), how much of that is left (1 .. 0)
-    hebt_an: Option<(Vec3, f64)>,
+    pub(crate) hebt_an: Option<(Vec3, f64)>,
+    /// the rear one of two cars: how fast its tracks are to run (glied.rs)
+    pub(crate) zieht: [f64; 2],
     /// how hard its wheels brake with the lorry's (m/s²)
     bremse: f64,
     /// the crew turns it (rad/s, to the left); it lifts the legs for that; the map's place lies beside its swing
@@ -131,7 +138,7 @@ pub struct Anhaenger {
 
 impl Anhaenger {
     fn neu() -> Anhaenger {
-        Anhaenger { stellung: Stellung::Fahrt, bereit: false, von_anfang: false, fest: false, an: None, gelenk: None, hebt_an: None, bremse: 0.0, wende: 0.0, hebt: false, daneben: false, leute: Vec::new(), schreck: 0.0, weiss: 0, klirrt: false, steht: None }
+        Anhaenger { stellung: Stellung::Fahrt, bereit: false, von_anfang: false, fest: false, an: None, gelenk: None, hebt_an: None, zieht: [0.0; 2], bremse: 0.0, wende: 0.0, hebt: false, daneben: false, leute: Vec::new(), schreck: 0.0, weiss: 0, klirrt: false, steht: None }
     }
 
     /// the eye is on the hook
@@ -226,6 +233,9 @@ impl Panzer {
     /// before the physics' step: its crew makes it ready or fit to travel, turns the whole of it
     pub(crate) fn stellung_tick(&mut self, sim: &Simulation, hand: &Hand, l: &Iso) {
         let b = self.bau.clone();
+        if b.nachlaeufer() {
+            return;
+        }
         let (Some(g), Some(mut z)) = (&b.gezogen, self.zug.take()) else { return };
         if matches!(hand, Hand::Besatzung(_)) && z.an.is_none() && !b.lastanhaenger() {
             z.bereit = true;
@@ -479,7 +489,8 @@ impl Gefecht {
     pub fn oese_ort(&self, sim: &Simulation, k: usize) -> Option<(Vec3, Vec3)> {
         let p = self.panzer.get(k).filter(|p| !p.zerstoert())?;
         let l = p.lage(sim);
-        Some((l.transform_point(p.bau.gezogen.as_ref()?.oese), l.rot.rotate(VORN)))
+        let g = p.bau.gezogen.as_ref()?;
+        Some((l.transform_point(g.oese), l.rot.rotate(if g.glied { -VORN } else { VORN })))
     }
 
     /// what hangs on one's hook
@@ -493,7 +504,7 @@ impl Gefecht {
     }
 
     /// how far the eye of a trailer is from a hook: over the ground, in height; None: the two do not go together
-    fn abstand_haken(&self, sim: &Simulation, i: usize, k: usize) -> Option<[f64; 2]> {
+    pub(crate) fn abstand_haken(&self, sim: &Simulation, i: usize, k: usize) -> Option<[f64; 2]> {
         if i == k || self.gespann(i).is_some() || self.gespann(k).is_some() {
             return None;
         }
@@ -508,11 +519,11 @@ impl Gefecht {
     fn naechstes_paar(&self, sim: &Simulation, wer: Option<usize>, fuss: Option<Vec3>) -> Option<(usize, usize, [f64; 2])> {
         let n = self.panzer.len();
         let mut best: Option<(usize, usize, [f64; 2])> = None;
-        for k in (0..n).filter(|&k| self.panzer[k].zug.is_some() && self.panzer[k].bau.gezogen.as_ref().is_some_and(|g| !g.tragbar())) {
+        for k in (0..n).filter(|&k| self.panzer[k].zug.is_some() && self.panzer[k].bau.gezogen.as_ref().is_some_and(|g| !g.tragbar() && !g.glied)) {
             if fuss.is_some_and(|f| self.oese_ort(sim, k).is_none_or(|o| (o.0 - f).length() > 2.6)) {
                 continue;
             }
-            for i in (0..n).filter(|&i| self.panzer[i].bau.haken.is_some()) {
+            for i in (0..n).filter(|&i| self.panzer[i].bau.haken.is_some() && self.panzer[i].bau.glied.is_none()) {
                 if wer.is_some_and(|w| w != i && w != k) {
                     continue;
                 }
@@ -574,8 +585,10 @@ impl Gefecht {
     /// the trailer this one pulls or is, or the one whose eye is at somebody's feet
     fn angehaengt(&self, sim: &Simulation, wer: Option<usize>, fuss: Option<Vec3>) -> Option<usize> {
         match (wer, fuss) {
+            // (two cars with a joint between them stay together)
+            (Some(i), _) if self.panzer.get(i)?.bau.glied.is_some() || self.panzer[i].bau.nachlaeufer() => None,
             (Some(i), _) => if self.panzer.get(i)?.zug.as_ref().is_some_and(|z| z.an.is_some()) { Some(i) } else { self.am_haken(i) },
-            (None, Some(f)) => (0..self.panzer.len()).find(|&k| self.panzer[k].zug.as_ref().is_some_and(|z| z.an.is_some()) && self.oese_ort(sim, k).is_some_and(|o| (o.0 - f).length() < 2.6)),
+            (None, Some(f)) => (0..self.panzer.len()).find(|&k| !self.panzer[k].bau.nachlaeufer() && self.panzer[k].zug.as_ref().is_some_and(|z| z.an.is_some()) && self.oese_ort(sim, k).is_some_and(|o| (o.0 - f).length() < 2.6)),
             _ => None,
         }
     }
@@ -621,7 +634,7 @@ impl Gefecht {
             if let Some(j) = z.gelenk.take() {
                 sim.remove_joint(j);
             }
-            (z.an, z.hebt_an, z.bremse, z.klirrt) = (None, None, 0.0, true);
+            (z.an, z.hebt_an, z.bremse, z.klirrt, z.zieht) = (None, None, 0.0, true, [0.0; 2]);
         }
     }
 
@@ -630,6 +643,7 @@ impl Gefecht {
         for p in self.panzer.iter_mut() {
             p.last = 0.0;
         }
+        self.gliedern(sim);
         for k in 0..self.panzer.len() {
             let Some((i, hebt)) = self.panzer[k].zug.as_ref().and_then(|z| z.an.map(|i| (i, z.hebt_an))) else { continue };
             let (Some((a, _)), Some((b, _))) = (self.haken_ort(sim, i), self.oese_ort(sim, k)) else {
@@ -640,14 +654,16 @@ impl Gefecht {
             let weit = (b - a).length();
             if weit > REICH[0] + REICH[1] + 0.6 {
                 self.loesen(sim, k);
-                self.ansage = Some("Der Anhänger hat sich gelöst.");
+                self.ansage = Some(if self.panzer[k].bau.nachlaeufer() { "Der hintere Wagen hat sich gelöst." } else { "Der Anhänger hat sich gelöst." });
                 continue;
             }
             let (koerper, mitte, haken) = (self.panzer[i].koerper, self.panzer[i].bau.mitte, self.panzer[i].bau.haken.unwrap_or(Vec3::ZERO));
             let (v, fahrt) = (self.panzer[i].tempo(sim), self.panzer[i].fahrt);
-            self.panzer[i].last = self.panzer[k].gewicht();
+            // (a rear car runs by itself, and rests with the front one)
+            let glied = self.panzer[k].bau.nachlaeufer();
+            self.panzer[i].last = if glied { 0.0 } else { self.panzer[k].gewicht() };
             let q = &mut self.panzer[k];
-            q.ruhig = 0;
+            q.ruhig = if glied { q.ruhig } else { 0 };
             let (Some(g), Some(z)) = (&q.bau.gezogen, q.zug.as_mut()) else { continue };
             // (its brakes take hold as the lorry's do: with what its wheels are slower than the ground)
             z.bremse = clamp((v.abs() - fahrt.abs() - 0.06) * 9.0, 0.0, 6.0);
@@ -661,7 +677,7 @@ impl Gefecht {
             }
             let viertel = |s: f64| Quat::from_axis_angle(Vec3::Y, s * core::f64::consts::FRAC_PI_2);
             let frame_a = Iso::new(haken + von * (u * u * (3.0 - 2.0 * u)) - mitte, viertel(1.0));
-            let frame_b = Iso::new(g.oese - q.bau.mitte, viertel(-1.0));
+            let frame_b = Iso::new(g.oese - q.bau.mitte, viertel(if g.glied { 1.0 } else { -1.0 }));
             let kind = if u > 0.0 { JointKind::BALL } else { JointKind::Ball { cone: Some(g.knick), twist: Some((-40.0 * GRAD, 40.0 * GRAD)) } };
             z.gelenk = sim.add_joint_local(Joint { a: koerper, b: q.koerper, frame_a, frame_b, kind, collide_connected: false, user: 0 }).ok();
         }

@@ -359,6 +359,7 @@ pub fn laden(s: &Spiel) -> Option<Vec<Griff>> {
             Grund::Voll(hat, frei) => fuell(&t("Kein Platz mehr in der {}: noch {} t frei, dieses Fahrzeug wiegt {} t."), &[name, tonnen(frei), tonnen(hat)]),
             Grund::Breit(hat, darf) => fuell(&t("Zu breit für die {}: {} m, höchstens {} m."), &[name, meter(hat), meter(darf)]),
             Grund::Hoch(hat, darf) => fuell(&t("Zu hoch für die {}: {} m, höchstens {} m."), &[name, meter(hat), meter(darf)]),
+            Grund::Gelenk => t("Zwei Wagen mit Gelenk lassen sich hier nicht verzurren."),
             Grund::Lang(hat, darf) => fuell(&t("Zu lang für die {}: {} m, höchstens {} m."), &[name, meter(hat), meter(darf)]),
         })]);
     }

@@ -83,6 +83,21 @@ von einem Anhänger Gewicht, Schwenkbereich (`schwenk`) und wie schnell ihn die 
 In `NAME_panzerung.jfs` entfallen `getriebe` und `munition`. Die zwei Wracks stehen mit gespreizten Holmen; ihr Rohr bleibt so hoch, dass es in jeder Richtung über ihnen frei
 steht, denn zerstört werden kann er auch auf dem Marsch.
 
+## Zwei Wagen (`let ANTRIEB = "glied"`)
+
+Ein Kettenfahrzeug aus zwei Wagen mit einem Gelenk dazwischen (`game2_core/glied.rs`; das Vorbild ist `viking*.jfs`). Jeder Wagen ist ein eigenes Modell mit
+eigenen Dateien, Wracks und einer eigenen Zeile in `arten.rs`. Beide zeigen nach **vorn** (+z).
+
+- Der vordere nennt wie jeder andere sein Laufwerk (`ANTRIEB = "kette"`), dazu den Bolzen und den hinteren: `let HAKEN = [0.0, 0.700, -2.050]`,
+  `let GLIED = "viking_hinten"`. In `arten.rs` sagt `kreis`, wie eng er wendet; auf der Stelle dreht er nicht.
+- Der hintere nennt `ANTRIEB = "glied"`, alle Schlüssel des Laufwerks, `let OESE = [0.0, 0.700, 2.050]` (sie liegt auf dem Bolzen) und `let KNICK = 32`. Er hat weder
+  Motor noch Sitze noch Waffe; seine Ketten laufen so schnell wie die des vorderen und drehen ihn, bis beide auf demselben Kreis fahren.
+- `kreis` und `KNICK` gehören zusammen: Auf einem Kreis vom Radius r knickt das Gelenk um 2·atan(Abstand Bolzen–Mitte / r), das muss unter `KNICK` bleiben, und
+  bei `KNICK` dürfen sich die Ecken der beiden Kästen nicht berühren.
+- Was über das Gelenk geht (Schläuche), endet in beiden Modellen auf der Achse des Bolzens: So schließt es bei jedem Knick.
+
+Wer den vorderen aufstellt, bekommt den hinteren dazu. Beide lassen sich nicht abkuppeln und nicht verladen; wird einer zum Wrack, bleibt der andere übrig.
+
 ## Räder (`antrieb: "rad"`)
 
 Keine Kette: `treibrad`, `leitrad`, `glied`, `stuetzrolle` und ihre Zahlen entfallen; **`BOLZEN_Y = 0`, `AUF_ROLLE = 0`** stehen trotzdem da. `laufrad a` ist ein ganzes

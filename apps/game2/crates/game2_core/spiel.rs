@@ -1012,7 +1012,7 @@ impl Spiel {
         let von = if drin { i64::from(vor) } else { 0 };
         let neu = (0..n).map(|k| ((hier + von + k * i64::from(vor)) % n + n) % n).find(|&k| {
             let p = &g.panzer[k as usize];
-            !p.zerstoert() && (!g.an && g.seite == 0 || p.seite == seite || p.pegasus().is_some()) && g.zugang(&self.sim, k as usize)
+            !p.zerstoert() && (!g.an && g.seite == 0 || p.seite == seite || p.pegasus().is_some()) && g.zugang(&self.sim, k as usize) && !p.bau.nachlaeufer()
         });
         let Some(k) = neu.filter(|&k| !drin || k != hier) else { return };
         if let Some(g) = self.gefecht.as_mut() {
@@ -1491,6 +1491,8 @@ impl Spiel {
         } else if aktion == "auto" {
             self.einsteigen();
         } else if let Some(n) = aktion.strip_prefix("panzer:").and_then(|n| n.parse::<usize>().ok()) {
+            // (a rear car has no seat for the player: he gets into the front one)
+            let n = self.gefecht.as_ref().map_or(n, |g| g.vorderer(n));
             let sitz = self.sitz_in_der_kabine(n);
             if let Some(g) = self.gefecht.as_mut().filter(|g| n < g.panzer.len() && g.zugang(&self.sim, n)) {
                 g.mein = n;

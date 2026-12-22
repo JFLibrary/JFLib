@@ -1,0 +1,82 @@
+// (Munster) Die Maße des BvS10 Viking, hinterer Wagen: ein eigener Kettenwagen, den das Gelenk und die Welle vom vorderen (viking_masse.jfs) treiben und führen
+// (ANTRIEB "glied": FAHRZEUG.md, „Zwei Wagen“).  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links,
+// z = 0 die Mitte der aufliegenden Kette; das Gelenk sitzt vorn.  Das Laufwerk ist das des vorderen: viking_fahrwerk.jfs baut beide.
+let NAME = "BvS10 Viking, hinterer Wagen"
+let ANTRIEB = "glied"
+
+let ACHSEN_Z = [0.860, 0.430, 0.0, -0.430, -0.860]
+let ROLLEN_ART = ["a", "a", "a", "a", "a"]
+let ROLLE_R = 0.200
+let ROLLE_Y = 0.262
+let AUS = 0.10
+let EIN = 0.12
+let SPUR = 0.790
+let ARM = 0.260
+let ARM_X = 0.560
+let ARM_Y = 0.420
+let ARM_NACH = [1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+let GLIEDER = 56
+let TEILUNG = 0.130
+let KETTENBREITE = 0.620
+let BOLZEN_Y = 0.040
+let AUF_ROLLE = 0.022
+let DURCHHANG = 0.010
+let ZAEHNE = 11
+let KRANZ = 0.190
+let TRIEB = [1.420, 0.610]
+let LEIT = [-1.360, 0.390]
+let LEIT_R = 0.270
+let STUETZROLLEN = [[0.250, 0.735, 0.055]]
+
+// ---- unbewaffnet
+let DACH = 2.240
+let TURM_X = 0
+let TURM_Z = 0
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = []
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let SEHSCHLITZ = [0.0, 2.900, 0.600]
+let INSASSEN = []
+
+// ---- das Gelenk vorn: hier sitzt der Bolzen des vorderen (sein HAKEN); so weit knickt es (Grad)
+let OESE = [0.0, 0.700, 2.050]
+let KNICK = 32
+
+// ---- womit er zusammenstößt
+let WANNE_MITTE = [0.0, 1.330, -0.015]
+let WANNE_HALB = [1.100, 0.910, 1.735]
+
+// ---- was sich bewegt: die Hecktür, zwei Luken im Dach
+let GELENKE = [
+  {name: "hecktuer", an: "wanne", ort: [0.432, 0.985, -1.764], achse: [0, -1, 0], art: "dreh", von: 0, bis: 106, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "dachluke l", an: "wanne", ort: [0.780, 2.266, -0.780], achse: [0, 0, -1], art: "dreh", von: 0, bis: 106, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "dachluke r", an: "wanne", ort: [-0.780, 2.266, -0.780], achse: [0, 0, 1], art: "dreh", von: 0, bis: 106, ruhe: 0, tempo: 80, nutzen: "luke"},
+]
+let WASSER = {
+  watet: 1.5,
+  rumpf: [[-0.440, 0.420, -1.600, 0.440, 0.930, 1.600, 0.96], [-1.100, 0.930, -1.750, 1.100, 1.420, 1.720, 0.96], [-1.040, 1.420, -1.750, 1.040, 2.240, 1.650, 0.96],
+    [0.480, 0.0, -1.600, 1.100, 0.900, 1.600, 0.22], [-1.100, 0.0, -1.600, -0.480, 0.900, 1.600, 0.22]],
+  antrieb: "kette", tempo: [1.5, 0.6],
+  lenz: [[1.130, 1.300, -1.500], [-1.130, 1.300, -1.500]],
+}
+// (zum Abschleppen)
+let HAKEN = [0.0, 0.700, -1.900]
+
+// ---- nur für das Modell: die acht Plätze an den Wänden (Hüfte x, y, z, Gier)
+let SITZE = [[0.660, 1.270, 1.150, -90], [0.660, 1.270, 0.590, -90], [0.660, 1.270, 0.030, -90], [0.660, 1.270, -0.530, -90],
+  [-0.660, 1.270, 1.150, 90], [-0.660, 1.270, 0.590, 90], [-0.660, 1.270, 0.030, 90], [-0.660, 1.270, -0.530, 90]]

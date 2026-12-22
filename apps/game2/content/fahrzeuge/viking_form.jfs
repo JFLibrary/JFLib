@@ -1,0 +1,78 @@
+// (Munster) Die Form des Viking: der vordere Wagen, und was beide Wagen teilen (Querschnitt, Farben, wie etwas an Wand und Heck kommt).  Der hintere:
+// viking_hinten_form.jfs.  Das Werkzeug ist schwimmer_werkzeug.jfs.
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("viking_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let S = import("schwimmer_werkzeug.jfs")
+let kiste = ht.kiste
+let runde = wz.runde
+
+// die Farben: das schlichte Grün, sonst die der Challenger-Familie
+let C = {tarn: "viking_tarn", gruen: "challenger_gruen_lack", schwarz: "challenger_schwarz_lack", innen: "challenger_innen_lack", boden: "foxhound_boden", sitz: "foxhound_sitz", plane: "challenger_plane",
+  reifen: "viking_band", gummi: "challenger_gummi", orange: "challenger_orange", stahl: "panzer_stahl", dunkel: "panzer_dunkel", glas: "foxhound_scheibe", licht: "panzer_glas", rot: "panzer_rot", optik: "panzer_optik",
+  weiss: "panzer_weiss", holz: "panzer_holz", auspuff: "panzer_auspuff", angebrannt: "challenger_angebrannt_tarn", verkohlt: "challenger_ausgebrannt_tarn", seng: "challenger_angesengt", asche: "challenger_asche", sprung: "foxhound_sprung"}
+
+// ---- der Querschnitt beider Wagen: zwischen den Ketten der schmale Boden (RU), darüber die breiten Kästen: senkrecht bis YK, dann leicht nach innen
+let RU = 0.440
+let UNTEN = 0.420
+let YB = 0.930
+let B = 1.100
+let YK = 1.420
+let BD = 0.985
+let YD = M.DACH
+let QUER = [[-B, YB], [B, YB], [B, YK], [BD, YD], [-BD, YD], [-B, YK]]
+let DAZU = [[[-RU, UNTEN], [RU, UNTEN], [RU, 1.20], [-RU, 1.20]]]
+let H = 0.040                  // die Dicke der Wand
+
+// ---- der vordere: Heck, Scheibe, Haube, Nase
+let HZ = -1.720
+let STIRN = [0.520, YD]
+let FUSS = [0.980, 1.520]
+let NASE = [1.950, 1.290]
+let KINN = [1.950, 0.960]
+fn scheibe_z(y) { return FUSS[0] - (y - FUSS[1]) * (FUSS[0] - STIRN[0]) / (STIRN[1] - FUSS[1]) }
+fn haube(z) { return NASE[1] + (NASE[0] - z) * (FUSS[1] - NASE[1]) / (NASE[0] - FUSS[0]) }
+let K = {laengs: [[[HZ, 0.640], [-1.520, UNTEN], [1.100, UNTEN], [1.300, 0.700], [scheibe_z(1.05), 1.05], STIRN, [HZ, YD]],
+    [[0.0, UNTEN], [1.100, UNTEN], [1.850, 0.880], KINN, NASE, [0.700, haube(0.700)], [0.0, haube(0.700)]]],
+  quer: QUER, dazu: DAZU, grund: [[-B, HZ], [B, HZ], [B, 1.640], [1.030, 1.950], [-1.030, 1.950], [-B, 1.640]]}
+
+// ---- wohin etwas kommt
+let FW = math.atan2(B - BD, YD - YK) * 180 / math.pi
+fn wand_x(y) { return y <= YK ? B : B - (y - YK) * (B - BD) / (YD - YK) }
+/// an die linke Wand: m steht in der xy-Ebene, die Rückseite auf z = 0 (sein x läuft nach hinten); über YK leicht geneigt
+fn an_wand(m, y, z, ab = 0.0) { return y > YK ? m.rotate_x(-FW).rotate_y(90).move(wand_x(y) + ab / math.cos_deg(FW), y, z) : m.rotate_y(90).move(B + ab, y, z) }
+let BUGW = math.atan2(FUSS[1] - NASE[1], NASE[0] - FUSS[0]) * 180 / math.pi
+/// auf die Haube: m steht auf y = 0, vorn +z
+fn auf_bug(m, x, z) { return m.rotate_x(BUGW).move(x, haube(z), z) }
+let SW = math.atan2(FUSS[0] - STIRN[0], STIRN[1] - FUSS[1]) * 180 / math.pi
+let SL = math.hypot(FUSS[0] - STIRN[0], STIRN[1] - FUSS[1])
+/// auf die Scheibe: m in der xy-Ebene, y ab ihrem Fuß die Schräge hinauf, nach vorn +z
+fn an_scheibe(m) { return m.rotate_x(-SW).move(0, FUSS[1], FUSS[0]) }
+/// an die senkrechte Rückwand (x wie im Wagen, y die Höhe): m in der xy-Ebene, nach außen +z
+fn am_heck(m, x, y, ab = 0.0) { return m.rotate_y(180).move(x, y, HZ - ab) }
+
+// ---- der Raum: [von z, bis z, Boden]
+let RAUM = [-1.680, 1.020, 0.975]
+fn raum(e = 0.0) { return geom.intersection(S.voll(K, H + e), kiste(-2, RAUM[2] + e, RAUM[0] + e, 2, 3, RAUM[1] - e)) }
+
+// ---- die Öffnungen (als Schneider; e: so viel enger)
+let TUER = [[-0.140, 0.985], [0.800, 0.985], [0.800, 1.500], [0.440, 2.150], [-0.140, 2.150]]
+let TFENSTER = [[0.000, 1.560], [0.700, 1.560], [0.400, 2.060], [0.000, 2.060]]
+let HTUER = [[-1.180, 0.985], [-0.260, 0.985], [-0.260, 2.150], [-1.180, 2.150]]
+fn tuer(e = 0.0) { return S.enger(TUER, e) }
+fn tuerfenster(e = 0.0) { return S.enger(TFENSTER, e) }
+fn hintertuer(e = 0.0) { return S.enger(HTUER, e) }
+// zwei Scheiben, dazwischen der Steg mit der Luftleitung
+let SCHEIBE = [[0.110, 0.110], [0.955, 0.110], [0.880, 0.750], [0.110, 0.750]]
+fn scheibe_u(s, e = 0.0) { return S.enger([[s * p[0], p[1]] for p in SCHEIBE], e) }
+fn scheibe(s, e = 0.0) { return an_scheibe(S.von_vorn(scheibe_u(s, e), -0.2, 0.2)) }
+fn oeffnungen(e = 0.0) {
+  let l = []
+  for s in [1, -1] { l += [scheibe(s, e), S.von_der_seite(tuer(e), s, 0.86), S.von_der_seite(hintertuer(e), s, 0.86)] }
+  return l
+}
+// das Dach ist eine eigene Platte in einem rechteckigen Ausschnitt (das runde Loch unter dem Drehring in den Körper zu schneiden, dauerte ein Vielfaches)
+let RING = 0.400
+let DP = [-0.900, -1.600, 0.900, 0.440]
+fn dachausschnitt(t = 0.0) { return kiste(DP[0], YD - H - t, DP[1], DP[2], YD + 0.2, DP[3]) }
+fn dachplatte(y0, h, e = 0.0, mehr = []) { return wz.platte([[[DP[0], DP[1]], [DP[2], DP[1]], [DP[2], DP[3]], [DP[0], DP[3]]], wz.kreis(M.TURM_X, M.TURM_Z, RING - e, 40)] + mehr, y0, h) }

@@ -296,11 +296,20 @@ impl Gefecht {
         self.panzer.push(Panzer::neu(sim, dinge, &self.bau[art.nr()], nr, steht.0, steht.1));
         self.ki.push(Ki::neu(nr));
         self.faellt.push(0.0);
+        if let Some(h) = self.mit_glied(art) {
+            // (its rear car right after it: glied.rs)
+            let [steht, kaempft] = [steht, kaempft].map(|(o, g)| (crate::glied::dahinter(&self.bau[art.nr()], &self.bau[h.nr()], o, g), g));
+            self.dazu(sim, dinge, h, steht, kaempft);
+        }
     }
 
     /// the last one put up fights for this side
     pub fn partei(&mut self, seite: u8) {
         if let Some(p) = self.panzer.last_mut() {
+            p.seite = seite;
+        }
+        let i = self.vorderer(self.panzer.len().saturating_sub(1));
+        if let Some(p) = self.panzer.get_mut(i) {
             p.seite = seite;
         }
     }
@@ -550,7 +559,7 @@ impl Gefecht {
     /// the key at a recovery vehicle: the rope to the next one or off again; at a bridge layer: the bridge down or up
     fn kuppeln(&mut self, sim: &mut Simulation) {
         let Some(i) = self.panzer.iter().position(|p| p.kuppelt && !p.zerstoert() && p.laderaum().is_none()) else { return };
-        if self.panzer[i].bau.haken.is_some() || self.panzer[i].zug.is_some() {
+        if self.panzer[i].bau.haken.is_some() && self.panzer[i].bau.glied.is_none() || self.panzer[i].zug.is_some() {
             if !self.kuppeln_anhaenger(sim, Some(i), None) {
                 self.ansage = Some("Hier ist nichts zum Anhängen.");
             }

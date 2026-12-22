@@ -299,6 +299,11 @@ pub const FENSTER: &[&str] = &[
     "Fund {}: Welcher Name passt zum Klangbild rechts?",
     "Fund {} wird abgehört …",
     // (Munster) the vehicles that swim (schwimmen.rs)
+    "Der hintere Wagen hat sich gelöst.",
+    "Zwei Wagen mit Gelenk lassen sich hier nicht verzurren.",
+    "In den Viking steigen",
+    "BvS10 Viking",
+    "BvS10 Viking, hinterer Wagen",
     "In das ACV steigen",
     "ACV",
     "In den Fuchs steigen",

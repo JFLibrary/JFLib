@@ -369,6 +369,8 @@ pub struct Bauart {
     /// the pin a trailer's eye hangs on; what only a trailer has
     pub haken: Option<Vec3>,
     pub gezogen: Option<crate::anhaenger::Gezogen>,
+    /// the kind of the rear car that belongs to it (glied.rs)
+    pub glied: Option<Art>,
     /// a forklift's forks; a trailer's bed for pallets: how high, from z to z, half its width
     pub gabel: Option<Gabel>,
     /// an engineers' tank's clearing lines: its launchers (raeumschnur.rs)
@@ -455,7 +457,7 @@ fn jetteile(j: &Wert) -> Result<crate::jet::Jetteile, String> {
 impl Bauart {
     /// a trailer that carries (a bed with sides that fold down) instead of a gun
     pub fn lastanhaenger(&self) -> bool {
-        self.gezogen.is_some() && self.w.waffen.is_empty()
+        self.gezogen.as_ref().is_some_and(|g| !g.glied) && self.w.waffen.is_empty()
     }
 
     /// the joints of a bridge in the order they go out (back in the other one): first what puts its pieces together, then what carries
@@ -507,9 +509,11 @@ impl Bauart {
         let z3 = |n: &str| d.get(n).and_then(|v| v.zahlen::<3>()).map(v3).ok_or_else(|| format!("{n}: [x, y, z] erwartet"));
         let zahlen = |n: &str| -> Result<Vec<f64>, String> { l(n)?.iter().map(|v| v.zahl().ok_or_else(|| format!("{n}: nur Zahlen"))).collect() };
         // (a tank's file names no drive: a track)
-        let gezogen = d.get("ANTRIEB").and_then(|v| v.text()) == Some("gezogen");
+        // (the rear one of two cars has tracks and an eye: glied.rs)
+        let nachlaeufer = d.get("ANTRIEB").and_then(|v| v.text()) == Some("glied");
+        let gezogen = nachlaeufer || d.get("ANTRIEB").and_then(|v| v.text()) == Some("gezogen");
         let antrieb = match d.get("ANTRIEB").and_then(|v| v.text()) {
-            None | Some("kette") => Antrieb::Kette,
+            None | Some("kette" | "glied") => Antrieb::Kette,
             // (a trailer stands on wheels like the others, one axle may do)
             Some("rad" | "gezogen") => Antrieb::Rad,
             Some("luft") => Antrieb::Luft,
@@ -786,7 +790,7 @@ impl Bauart {
         let daempfer = 0.758 * sqrt(feder * w.masse / (2.0 * n));
         let mut feder_je = [1.0; ACHSEN];
         // (a trailer's hook carries what its axles do not)
-        if antrieb != Antrieb::Luft && achsen.len() > 1 && !gezogen {
+        if antrieb != Antrieb::Luft && achsen.len() > 1 && (!gezogen || nachlaeufer) {
             let z = &achsen[..n as usize];
             let m = z.iter().sum::<f64>() / n;
             let k = n * (z3("WANNE_MITTE")?.z - m) / z.iter().map(|z| (z - m) * (z - m)).sum::<f64>();
@@ -866,6 +870,7 @@ impl Bauart {
             werkzeuge,
             haken: d.get("HAKEN").and_then(|v| v.zahlen::<3>()).map(v3),
             gezogen,
+            glied: d.get("GLIED").and_then(|v| v.text()).map(|n| Art::ALLE.into_iter().find(|a| a.datei() == n).ok_or_else(|| format!("GLIED: {n} gibt es nicht"))).transpose()?,
             gabel,
             schnur,
             pritsche: d.get("PRITSCHE").map(|v| v.zahlen::<4>().ok_or("PRITSCHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?,
