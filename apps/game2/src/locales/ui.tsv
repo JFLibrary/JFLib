@@ -42,7 +42,7 @@ Erst anhalten.	Stop first.
 Hier kann man nicht aussteigen.	You cannot get out here.
 Hier ist kein Platz zum Aufstehen.	There is no room to stand up here.
 Hier ist kein Platz zum Hinlegen.	There is no room to lie down here.
-Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.	Hold Shift: kneel.  Z: lie down, again: get up.  Ctrl: run.
+Strg halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Umschalt: laufen.	Hold Ctrl: kneel.  Z: lie down, again: get up.  Shift: run.
 Pad: rechten Stick drücken: knien und wieder auf.  Kreuz unten: hinlegen, noch einmal: aufstehen.	Pad: press the right stick: kneel and up again.  Cross down: lie down, again: get up.
 Das geht nicht.	That does not work.
 Neuer Auftrag: {}	New job: {}
@@ -746,7 +746,7 @@ Klappvisier {} m	Leaf sight {} m
 Aufgeschaltet	Locked on
 Suchkopf erfasst …	Seeker acquiring …
 Suchkopf: kein Ziel	Seeker: no target
-Liegend geht das nicht: Der Rückstrahl ginge über die Beine. Knien (Umschalt) oder stehen.	Not lying down: the back blast would go over your legs. Kneel (Shift) or stand.
+Liegend geht das nicht: Der Rückstrahl ginge über die Beine. Knien (Strg) oder stehen.	Not lying down: the back blast would go over your legs. Kneel (Ctrl) or stand.
 Kein Ziel aufgeschaltet: einen Hubschrauber oder ein Flugzeug in die Mitte nehmen und halten, bis „Aufgeschaltet“ steht.	No lock: put a helicopter or an aircraft in the middle and hold it until “Locked on” shows.
 Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart	Left mouse button: fire  ·  right: aim  ·  R: reload  ·  B: fire mode
 Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.	Page Down: straight into a vehicle, again: into the next one.  Or walk there and get in with E.

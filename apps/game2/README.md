@@ -145,7 +145,7 @@ same offscreen: a picture, a wait for a bake of WORLD, the picture after the swa
 
 **Controls.** The camera looks over the figure's right shoulder (S14; `game2_core/kamera.rs`): the figure a little left of the
 picture's middle, the eye 0.45 m right of and 0.3 m above the head, 2.1 m behind (the wheel: 1 to 4.5 m). W A S D walk along
-the camera's ground direction, Shift runs; the figure turns towards where it walks, so starting to walk forward turns it into
+the camera's ground direction, Shift runs (on the training area Ctrl held kneels, Z lies down); the figure turns towards where it walks, so starting to walk forward turns it into
 the view. The mouse turns the view around the figure (S36): the game holds the pointer (`ui.pointer_lock`) while it plays in the
 window in front; in every menu, in a dialog and at the bench it is free, and Esc or another window in front frees it at once and
 pauses the game. How fast the view follows is a slider in the pause menu (kept in `config://maus.ini`). Where the platform cannot

@@ -1,7 +1,7 @@
 #!args --welt build/game2-stadt
 #!timeout 900
-# (military wave 2) the soldier on the training area: standing at the barracks, Shift held kneels, with W walks crouched, Z lies down,
-# W crawls, the view goes round him lying, Z gets him up, Strg runs; Shift and Z do nothing in the town (game2 --test soldat).  The
+# (military wave 2) the soldier on the training area: standing at the barracks, Ctrl held kneels, with W walks crouched, Z lies down,
+# W crawls, the view goes round him lying, Z gets him up, Shift runs; Ctrl and Z do nothing in the town (game2 --test soldat).  The
 # shots show each stance from behind over the shoulder and from the side.  Then the pad kneels and lies (its right stick, the cross
 # down), and the G95 in his hands over the shoulder (F3) standing, kneeling, lying
 click "Militär"
@@ -46,7 +46,7 @@ shot build/soldat_stehen_seite.png
 wait 16
 shot build/soldat_stehen_seite.png
 wait 16
-keydown shift
+keydown ctrl
 wait 800
 shot build/soldat_hocken.png
 wait 16
@@ -83,7 +83,7 @@ wait 16
 shot build/soldat_hockgang.png
 wait 16
 keyup w
-keyup shift
+keyup ctrl
 wait 700
 key z
 wait 1600
@@ -161,7 +161,7 @@ shot build/soldat_aufgestanden.png
 wait 16
 shot build/soldat_aufgestanden.png
 wait 16
-keydown ctrl
+keydown shift
 keydown w
 wait 1500
 shot build/soldat_rennen.png
@@ -181,7 +181,7 @@ wait 16
 shot build/soldat_rennen.png
 wait 16
 keyup w
-keyup ctrl
+keyup shift
 wait 300
 # (military wave 2, the poses) the pad: the right stick kneels and stands up again, the cross down lies down and gets up
 pad connect 0 xbox Testpad
@@ -236,7 +236,7 @@ pad release 0 down
 wait 1800
 pad disconnect 0
 wait 100
-# the weapon in his hands over the shoulder: 1 draws the G95, F3 over the shoulder; standing, kneeling (Shift held), lying (Z)
+# the weapon in his hands over the shoulder: 1 draws the G95, F3 over the shoulder; standing, kneeling (Ctrl held), lying (Z)
 key 1
 wait 1500
 # (the pad's line for its stances stands over the weapons' bar too, only while a pad is there)
@@ -280,7 +280,7 @@ shot build/soldat_waffe_stehen.png
 wait 16
 shot build/soldat_waffe_stehen.png
 wait 16
-keydown shift
+keydown ctrl
 wait 800
 shot build/soldat_waffe_hocken.png
 wait 16
@@ -298,7 +298,7 @@ shot build/soldat_waffe_hocken.png
 wait 16
 shot build/soldat_waffe_hocken.png
 wait 16
-keyup shift
+keyup ctrl
 wait 700
 key z
 wait 1600

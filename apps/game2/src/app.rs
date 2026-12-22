@@ -201,6 +201,12 @@ fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
     }
 }
 
+/// what Shift and Ctrl held do on foot -> (run, crouch): in the town Shift runs; on the training area (`heide`) it runs too and Ctrl
+/// crouches (both: he crouches, haltung.rs)
+pub(crate) fn lauf_tasten(heide: bool, umschalt: bool, strg: bool) -> (bool, bool) {
+    (umschalt, heide && strg)
+}
+
 /// (military wave 2) the pad's stances on foot: the right stick pressed (`stick`), the cross down pressed (`runter`), whether he lies and
 /// whether the pad kneels now -> (the pad kneels, Z's press: lie down or get up).  The stick kneels and stands up; lying it gets him up onto
 /// the knee; the cross lies down and gets up, standing
@@ -552,6 +558,8 @@ pub struct App2 {
     /// (engine wave 1) the training area's own time of day and weather, chosen in its pause menu (`--zeit`, `--wetter`)
     heide_zeit: (Tageszeit, Wetter),
     scripted: bool,
+    /// (scripts) Ctrl+Q ended the game (a script goes on after ui.quit)
+    beendet: bool,
     datei: &'static str,
     /// (wave 5, klang) where the volumes are kept
     klangdatei: &'static str,
@@ -673,6 +681,7 @@ impl App2 {
             zeit,
             heide_zeit: (zeit_arg, wetter_arg),
             scripted,
+            beendet: false,
             datei: if scripted { "mem://game2/spielstand.sav" } else { "data://spielstand_tiger.sav" },
             klangdatei: if scripted { "mem://game2/klang.ini" } else { "config://klang_tiger.ini" },
             hinweis_menu,
@@ -1017,10 +1026,10 @@ impl App2 {
         let ry = p.rechts.1 * p.rechts.1.abs();
         let dx = ax(self.halt(plat::KC_RIGHT), self.halt(plat::KC_LEFT)) * DREH_TASTEN * dt + rx * DREH_PAD * dt + self.blick.0;
         let dy = ax(self.halt(plat::KC_DOWN), self.halt(plat::KC_UP)) * DREH_TASTEN * dt + ry * DREH_PAD * dt + self.blick.1;
-        // ((military wave 2) on the training area Strg runs and Shift crouches; in the town Shift runs)
         let umschalt = self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_SHIFT_RIGHT);
         let strg = self.halt(plat::KC_CONTROL_LEFT) || self.halt(plat::KC_CONTROL_RIGHT);
-        let laufen = (if self.heide { strg } else { umschalt }) || (!im_auto && (p.links.0 * p.links.0 + p.links.1 * p.links.1) > 0.9);
+        let (rennt, duckt) = lauf_tasten(self.heide, umschalt, strg);
+        let laufen = rennt || (!im_auto && (p.links.0 * p.links.0 + p.links.1 * p.links.1) > 0.9);
         // the view held: the right mouse button, the arrows, the right stick (in the car the camera does not swing back)
         let umsehen = self.maus.is_some() || p.rechts != (0.0, 0.0) || [plat::KC_LEFT, plat::KC_RIGHT, plat::KC_UP, plat::KC_DOWN].iter().any(|&k| self.halt(k));
         let bremse = self.halt(plat::KC_SPACE) || p.handbremse;
@@ -1028,7 +1037,7 @@ impl App2 {
         let transporter = self.spiel.as_ref().and_then(|s| s.panzer()).is_some_and(|p| p.laderaum().is_some());
         let halten = (self.gedrueckt || !im_auto && p.gas > 0.5 || transporter && p.haelt) && self.zustand == Zustand::Spielen;
         let mg = self.mg || !im_auto && p.bremse > 0.5 && self.zustand == Zustand::Spielen;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, nachladen: self.nachladen, bank: Bankeingabe::default(), ducken: self.heide && (umschalt || self.pad_knien), hinlegen: self.heide && self.hinlegen };
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, nachladen: self.nachladen, bank: Bankeingabe::default(), ducken: duckt || self.heide && self.pad_knien, hinlegen: self.heide && self.hinlegen };
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
@@ -1511,7 +1520,7 @@ impl App2 {
                 // (Munster) the training area is wide, its vehicles many
                 // ((military wave 2) and how he kneels, lies and runs)
                 // (with a weapon in his hands its bar names its keys: here only the pad's stances, above it)
-                let mut zeilen = if s.schuetze.is_some() { Vec::new() } else { vec![t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte."), t("Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.")] };
+                let mut zeilen = if s.schuetze.is_some() { Vec::new() } else { vec![t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte."), t("Strg halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Umschalt: laufen.")] };
                 if self.pad_da {
                     zeilen.push(t("Pad: rechten Stick drücken: knien und wieder auf.  Kreuz unten: hinlegen, noch einmal: aufstehen."));
                 }
@@ -1686,6 +1695,22 @@ impl App2 {
             }
         }
         ui.box_end();
+    }
+}
+
+/// (scripts) the soldier's stance and how fast he goes
+fn soldat_lage(s: &Spiel) -> &'static str {
+    use game2_core::haltung::Haltung;
+    let v = s.figur.velocity;
+    let tempo = Vec3::new(v.x, 0.0, v.z).length();
+    match s.haltung() {
+        _ if s.modus != Modus::ZuFuss => "Soldat: sitzt",
+        Haltung::Stehen if tempo > 3.0 => "Soldat: rennt",
+        Haltung::Stehen if tempo > 0.5 => "Soldat: geht",
+        Haltung::Stehen => "Soldat: steht",
+        Haltung::Hocken if tempo > 0.5 => "Soldat: geht geduckt",
+        Haltung::Hocken => "Soldat: kniet",
+        Haltung::Liegen => "Soldat: liegt",
     }
 }
 
@@ -1928,7 +1953,9 @@ impl App for App2 {
                         }
                     }
                 } else {
-                    self.tasten.retain(|&c| c != code);
+                    // (Windows tells nothing of the first of two Shifts let go: with the second both are up)
+                    let shift = [plat::KC_SHIFT_LEFT, plat::KC_SHIFT_RIGHT];
+                    self.tasten.retain(|c| *c != code && !(shift.contains(&code) && shift.contains(c)));
                 }
             }
         } else {
@@ -1948,8 +1975,11 @@ impl App for App2 {
         } else {
             self.maus = None;
         }
-        if inp.wheel_y != 0 && !karte_offen {
-            self.zoom += inp.wheel_y as f64 / 120.0;
+        // (macOS turns the wheel sideways while Shift is held, up is left there: who runs changes his weapon with it all the same)
+        let seitwaerts = inp.wheel_y == 0 && (self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_SHIFT_RIGHT));
+        let rad = if seitwaerts { -inp.wheel_x } else { inp.wheel_y };
+        if rad != 0 && !karte_offen {
+            self.zoom += rad as f64 / 120.0;
         }
         // the first pad (synthetic in a script's run: `pad ...`): A uses or goes on, Start pauses, the rest in eingabe()
         self.pad = pad_lesen(ui.gamepads());
@@ -2078,6 +2108,16 @@ impl App for App2 {
                 self.menu_pause(ui, w, h);
             }
         }
+        // (a script's run only, tests/munster/tasten.uis: the soldier's stance and pace, the weapon in his hand, whether Ctrl+Q ended the
+        // game; told without a word in the picture)
+        if self.scripted && self.heide {
+            if let Some(s) = &self.spiel {
+                let hand = s.schuetze.as_ref().and_then(|x| x.waffe()).map_or("leer", |w| w.datei);
+                ui.sem_rect(K_TEXT, 0, [0, 0, w, h], Some(soldat_lage(s)), 0);
+                ui.sem_rect(K_TEXT, 0, [0, 0, w, h], Some(&format!("Hand: {hand}")), 0);
+                ui.sem_rect(K_TEXT, 0, [0, 0, w, h], Some(if self.beendet { "Spiel: beendet" } else { "Spiel: läuft" }), 0);
+            }
+        }
         // a menu that opens takes the focus (Tab and Enter work), back in the game the view
         if self.zustand != self.shown {
             self.shown = self.zustand;
@@ -2096,7 +2136,14 @@ impl App for App2 {
 
     fn command(&mut self, ui: &mut Ui, id: u32, arg: u32) -> bool {
         match id {
-            CMD_QUIT => ui.quit(),
+            // (Ctrl crouches, and Q is beside W: while it plays Ctrl+Q ends nothing, wherever the focus is; in the menus it does)
+            CMD_QUIT if self.zustand == Zustand::Spielen => {}
+            CMD_QUIT => {
+                self.beendet = true;
+                ui.quit();
+            }
+            // (another window has the keyboard and gets the key's release: nothing stays held; with the map open the game goes on meanwhile)
+            UIC_ACTIVE if arg == 0 => self.tasten.clear(),
             CMD_LINDNER | CMD_TUER | CMD_AUTO | CMD_WERKBANK | CMD_PANZER if self.scripted => {
                 if self.spiel.is_none() {
                     self.neues_spiel();

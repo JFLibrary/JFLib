@@ -691,7 +691,7 @@ pub const FENSTER: &[&str] = &[
     // (military wave 2) the soldier's stances
     "Hier ist kein Platz zum Aufstehen.",
     "Hier ist kein Platz zum Hinlegen.",
-    "Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.",
+    "Strg halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Umschalt: laufen.",
     "Pad: rechten Stick drücken: knien und wieder auf.  Kreuz unten: hinlegen, noch einmal: aufstehen.",
     "Das geht nicht.",
     "Neuer Auftrag: {}",
@@ -757,7 +757,7 @@ pub const FENSTER: &[&str] = &[
     "Aufgeschaltet",
     "Suchkopf erfasst …",
     "Suchkopf: kein Ziel",
-    "Liegend geht das nicht: Der Rückstrahl ginge über die Beine. Knien (Umschalt) oder stehen.",
+    "Liegend geht das nicht: Der Rückstrahl ginge über die Beine. Knien (Strg) oder stehen.",
     "Kein Ziel aufgeschaltet: einen Hubschrauber oder ein Flugzeug in die Mitte nehmen und halten, bis „Aufgeschaltet“ steht.",
     // (loads by parachute: abwurf_hud.rs, fallschirm.rs)
     "waagerecht",
