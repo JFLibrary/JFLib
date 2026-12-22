@@ -88,6 +88,9 @@ fn misch(v: [f64; 2], u: f64) -> f64 {
     v[0] + (v[1] - v[0]) * u
 }
 
+/// how far below its hook a hull's rear edge lies at least (m; a drawbar's eye is 0.12 thick to each side of its middle)
+const UNTER_HAKEN: f64 = 0.26;
+
 /// how far below the middle of its box the weight of what stands on wheels lies: so low that its tyres slide before it falls over
 pub(crate) fn schwerpunkt(b: &Bauart) -> f64 {
     (b.spur_je[0] / 1.05 - b.mitte.y).min(-0.12)
@@ -101,7 +104,11 @@ pub(crate) fn wanne(b: &Bauart) -> Option<Shape> {
     let mut p = alloc::vec::Vec::with_capacity(12);
     for x in [h.x, -h.x] {
         for (achse, ende) in [(vorn.min(h.z), h.z), (hinten.max(-h.z), -h.z)] {
-            let hebt = (BUG * (ende - achse).abs()).min(0.8 * h.y);
+            let mut hebt = (BUG * (ende - achse).abs()).min(0.8 * h.y);
+            if let Some(q) = b.haken.filter(|_| ende < 0.0) {
+                // (behind a hook the edge stays below it: the eye of what it backs up to meets the tail and does not slide in under it)
+                hebt = hebt.min((q.y - UNTER_HAKEN - (b.mitte.y - h.y)).max(0.0));
+            }
             p.extend([Vec3::new(x, h.y, ende), Vec3::new(x, hebt - h.y, ende), Vec3::new(x, -h.y, achse)]);
         }
     }

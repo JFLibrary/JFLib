@@ -4919,7 +4919,8 @@ wankte in der Kurve um 19° und stand danach quer.
 - Die Tasten kennen nur ganz oder gar nicht. `einschlagen` lenkt so weit, wie es das Tempo erlaubt (`ZUG`), braucht dafür ein Drittel einer Sekunde und mehr,
   geht schneller zurück als hinaus und lenkt gegen, wenn das Heck kommt.
 - Mit Absicht rutscht es weiter: die Leertaste (Handbremse) bei eingeschlagenen Rädern.
-- Die Unterseite der Wanne steigt vor der ersten und hinter der letzten Achse an (`wanne`): Ein Trichterrand hält ihn nicht mehr mit der Kante auf.
+- Die Unterseite der Wanne steigt vor der ersten und hinter der letzten Achse an (`wanne`): Ein Trichterrand hält ihn nicht mehr mit der Kante auf. Hinter einem Haken
+  (`HAKEN`) bleibt sie unter ihm, sonst rutscht eine Zugöse unter das Heck, statt anzustoßen.
 
 Neue Radfahrzeuge brauchen dafür keine neuen Zahlen; alles folgt aus Masse, Achsen, Spur und Federn ihrer Datei. Die Gruppe `fahrwerk` nimmt jedes, das
 auf eigenen Rädern fährt, von selbst auf und wird rot, wenn es auf ebenem Boden durch Lenken oder Bremsen kippt, eine Seite hebt, mehr als 5° wankt oder hinten

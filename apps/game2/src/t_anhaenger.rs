@@ -248,6 +248,14 @@ fn ankuppeln(c: &mut Ctx) -> Result<(), String> {
     c.check(g(&s).gespann(0).is_none() && text(&s) == "Abgehängt.", || format!("nicht abgehängt: {}", text(&s)));
     lauf(&mut s, 300, &Eingabe { vor: 0.5, ..Eingabe::default() });
     c.check((lage(&s, 1).pos - o.pos).length() < 0.15 && neigung(&lage(&s, 1)) < 1.5, || format!("abgehängt rollt sie {:.2} m, {:.1} Grad schief", (lage(&s, 1).pos - o.pos).length(), neigung(&lage(&s, 1))));
+    // ---- full back into it from 3.5 m as a player does it (tests/munster/anhaenger.uis): the eye meets the tail and stays at the hook (it
+    // does not slide in under the hull, which would throw the gun back)
+    let mut s = hof(3.5, 0.0)?;
+    lauf(&mut s, 138, &Eingabe { vor: -1.0, ..Eingabe::default() });
+    lauf(&mut s, 54, &Eingabe { bremse: true, ..Eingabe::default() });
+    lauf(&mut s, 18, &Eingabe::default());
+    let h = g(&s).kuppelhinweis(&s.sim, None);
+    c.check(h == Some(Kuppel::Anhaengen), || format!("mit vollem Gas rückwärts daran gestoßen: {h:?}, {:.2} m", spalt(&s)));
     // ---- a little aside, and on foot beside the eye
     let mut s = hof(0.6, 0.7)?;
     s.tick(&Eingabe { benutzen: true, ..Eingabe::default() });
