@@ -174,8 +174,10 @@ impl Gefechtsbild {
     }
 }
 
-/// room for the particles that live at once
-const TEILCHEN: u32 = 16_384;
+/// room for the particles that live at once: the oldest go when it is full.  A large battle makes 2000 to 3000 a second, in its thickest moments
+/// 6600 (counted 2026-12-22), a wreck's column lives up to 19 s, a smoke screen's cloud 12: with room for less a column would end in mid air, and
+/// what hides by the rules (nebel.rs) would be gone from the picture.  384 bytes each on the GPU; a smaller class makes and holds its share
+const TEILCHEN: f32 = 98_304.0;
 
 /// the instances of one copy of a group (one per material)
 type Stueck = Vec<InstanceId>;
@@ -562,7 +564,7 @@ impl Teile {
             }
         }
         crate::ledger::zeile(&alloc::format!("  # davon die Wracks: {:.1} MB Texturen, {:.1} MB Netze", wracks.0 as f64 / 1e6, wracks.1 as f64 / 1e6));
-        let rauch = Rauch::neu(s, TEILCHEN, fein, &EFFEKTE).map_err(e)?;
+        let rauch = Rauch::neu(s, (TEILCHEN * fein.map_or(0.6, |d| d.share)) as u32, fein, &EFFEKTE).map_err(e)?;
         let streifen = streifen(s, fein.is_some()).map_err(e)?;
         {
             crate::out(&alloc::format!("  die Panzer: {} Modelle, {} Dreiecke in den Gruppen, {:.1} MB Texturen, {:.1} s\n", namen.len(), v.dreiecke, v.texel as f64 / 1e6, (plat::time_us() - t0) as f64 / 1e6));
