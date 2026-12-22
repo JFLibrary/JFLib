@@ -685,28 +685,42 @@ pub(crate) struct Strasse {
     hs: Vec<Hindernis>,
     takt: u64,
     pub(crate) fokus: Vec3,
+    /// the tram runs (else its rails are empty)
+    pub(crate) bahn_da: bool,
 }
 
 impl Strasse {
     pub(crate) fn neu() -> Result<Strasse, String> {
-        let orte = game2_core::orte::Orte::eingebaut()?;
+        Strasse::auf(None)
+    }
+
+    /// ... on another ground than the town's
+    pub(crate) fn auf(boden: Option<&alloc::sync::Arc<game2_core::gelaende::Gelaende>>) -> Result<Strasse, String> {
+        let mut orte = game2_core::orte::Orte::eingebaut()?;
+        if let Some(g) = boden {
+            orte.gelaende = g.clone();
+        }
         let (mut sim, mut dinge, mut laute) = (Simulation::new(), ::game::World::new(), Vec::new());
         let mut h = Hand { sim: &mut sim, dinge: &mut dinge, laute: &mut laute };
         let bahn = <Bahn as Teil>::neu(&orte, &mut h);
         let v = <Verkehr as Teil>::neu(&orte, &mut h);
-        Ok(Strasse { bahn, v, sim, dinge, laute, hs: Vec::new(), takt: 0, fokus: orte.start.ort })
+        Ok(Strasse { bahn, v, sim, dinge, laute, hs: Vec::new(), takt: 0, fokus: orte.start.ort, bahn_da: true })
     }
 
     pub(crate) fn tick(&mut self, dazu: &[Hindernis]) {
         self.hs.clear();
         self.hs.extend_from_slice(dazu);
         self.v.hindernisse(&mut self.hs);
-        self.bahn.hindernisse(&mut self.hs);
+        if self.bahn_da {
+            self.bahn.hindernisse(&mut self.hs);
+        }
         self.laute.clear();
         let u = Umfeld { takt: self.takt, fokus: self.fokus, figur: None, hindernisse: &self.hs, absichten: &[] };
         let mut h = Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute };
         self.v.tick(&u, &mut h);
-        self.bahn.tick(&u, &mut h);
+        if self.bahn_da {
+            self.bahn.tick(&u, &mut h);
+        }
         self.sim.step(DT);
         self.takt += 1;
     }

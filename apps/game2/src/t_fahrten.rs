@@ -531,6 +531,9 @@ impl Bot<'_> {
             if anfahrt {
                 // (on the way to the road)
             } else if rest <= vorher + 0.5 && v.abs() < 0.2 || rest < 0.5 && v.abs() < 0.3 {
+                // (at the place, not somewhere behind it: a car left standing at a lane's end is in everybody's way)
+                let vorbei = weit(Vec3::new(e[0], 0.0, e[1]), Vec3::new(l.pos.x, 0.0, l.pos.z));
+                self.c.check(vorbei < vorher + 3.0, || format!("der Wagen steht {vorbei:.1} m vom Ende seines Wegs bei ({:.1}, {:.1}), er steht bei ({:.1}, {:.1})", e[0], e[1], l.pos.x, l.pos.z));
                 if t > 240 * 60 {
                     self.c.note(&format!("({:.0}, {:.0}) nach ({:.0}, {:.0}): {} s, {weg:.0} m, davon {} s im Stehen", von.x, von.z, ziel.x, ziel.z, t / 60, stand / 60));
                 }

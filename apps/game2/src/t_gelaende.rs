@@ -6,6 +6,8 @@
 //   strecken   the tram's line rises at most 5.8 %, the railway's 1 %; how sharply a crest or a dip bends the way
 //   bahn       a round of the tram: every wheel on its rail, no roll back, how hard it starts and stops
 //   verkehr    the wheels of everything that drives, for minutes: on the roadway; what stands does not move
+//   parken     a car left in a lane: every kind of vehicle goes round it on a slope as it does without the hills, also when it had to stop
+//              first for somebody who came the other way; [--minuten N]: the whole traffic behind it, with the hills and without
 //   leute      the people's feet over the ground of their ways, near and far; benches, doors
 //   wagen      the player's car on the steepest streets: the handbrake holds it, the foot brake too, it starts uphill
 //   stand      a save from before the hills: the figure and the car stand on the ground
@@ -17,10 +19,11 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use game2_core::bahn::{Fahrer, Fuehrung, Phase};
-use game2_core::gelaende::Gelaende;
-use game2_core::spiel::{auto_auf, Eingabe, Modus, Spiel, AUTO_HOCH, DT, RAD_ACHSE, RAD_SPUR};
+use game2_core::gelaende::{Gelaende, Raster};
+use game2_core::spiel::{auto_auf, Eingabe, Modus, Spiel, AUTO_HALB, AUTO_HOCH, DT, RAD_ACHSE, RAD_SPUR};
 use game2_core::umfeld::{Art, Hindernis};
-use game2_core::verkehr::FAHRBAHN;
+use game2_core::netz::{Netz, Stueck};
+use game2_core::verkehr::{Sorte, FAHRBAHN};
 use game2_core::welt;
 use physics::math::{atan2, sqrt};
 use physics::{CharacterState, Filter, Iso, Simulation, Vec3};
@@ -67,6 +70,7 @@ pub fn run(c: &mut Ctx) {
     messe("strecken", &mut |c| strecken(c, &g));
     messe("bahn", &mut |c| bahn(c, &g));
     messe("verkehr", &mut |c| verkehr(c, &g));
+    messe("parken", &mut |c| parken(c, &g));
     messe("leute", &mut |c| leute(c, &g));
     messe("wagen", &mut |c| wagen(c, &g));
     messe("stand", &mut |c| stand(c, &g));
@@ -351,6 +355,126 @@ fn verkehr(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     c.check(rad.0 < 0.05, || format!("ein Rad liegt {:.3} m neben der Fahrbahn: {}", rad.0, rad.1));
     c.check(rueck >= -1e-9, || format!("ein Fahrzeug rollt zurück: {rueck:.5} m"));
     c.check(rueckt < 1e-9, || format!("ein stehendes Fahrzeug bewegt sich: {rueckt:.5} m"));
+    Ok(())
+}
+
+/// the town without its hills
+fn ohne_huegel(g: &Gelaende) -> Result<Arc<Gelaende>, String> {
+    let mut e = g.clone();
+    let feld = geom::height::Heightfield::new(3, 3, 2048.0, [-2048.0, -2048.0], 0).map_err(|e| String::from(e.message()))?;
+    e.raster = alloc::vec![Raster { name: String::from("eben"), feld, bereich: [-2048.0, -2048.0, 2048.0, 2048.0] }];
+    Ok(Arc::new(e))
+}
+
+/// the player's car left in the middle of a lane, its middle at s
+fn geparkt(n: &Netz, spur: usize, s: f64) -> Hindernis {
+    let (p, d) = n.spuren[spur].weg.bei(s);
+    Hindernis { art: Art::Wagen, nr: 0, ort: n.gelaende.welt(Vec3::new(p[0], FAHRBAHN, p[1])), gier: atan2(-d[0], -d[1]), halb: [AUTO_HALB.x, AUTO_HALB.z], tempo: Vec3::ZERO }
+}
+
+/// one vehicle comes upon a parked car while another stands in the lane beside it for 45 s: how far its nose is from the car then,
+/// how long it takes from there until it is past (None: a minute was not enough)
+fn an_geparktem(s: &mut crate::t_verkehr::Strasse, sorte: Sorte, [spur, gegen]: [usize; 2], [start, park]: [f64; 2]) -> (f64, Option<u32>) {
+    const HALT: u32 = 45 * 60;
+    let n = s.v.netz.clone();
+    let auto = geparkt(&n, spur, park);
+    s.v.nur_einer(Sorte::Karren, gegen as u16, n.spuren[gegen].weg.naechster([auto.ort.x, auto.ort.z]).s);
+    let dort = s.v.wagen[0].clone();
+    s.v.nur_einer(sorte, spur as u16, start);
+    let w = sorte.werte();
+    let mut nase = f64::NAN;
+    for t in 0..HALT + 60 * 60 {
+        s.v.wagen.truncate(1);
+        if t < HALT {
+            s.v.wagen.push(dort.clone());
+        }
+        s.tick(&[auto]);
+        let Some(f) = s.v.wagen.first() else { return (nase, Some(t - HALT)) };
+        if t == HALT - 1 {
+            nase = park - auto.halb[1] - f.s - w.vorn;
+        }
+        if f.route[f.i] != Stueck::Spur(spur as u16) || f.s - w.hinten > park + auto.halb[1] {
+            return (nase, Some(t.saturating_sub(HALT)));
+        }
+    }
+    (nase, None)
+}
+
+fn parken(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
+    let eben = ohne_huegel(g)?;
+    let (mut hang, mut flach) = (crate::t_verkehr::Strasse::auf(Some(g))?, crate::t_verkehr::Strasse::auf(Some(&eben))?);
+    let n = hang.v.netz.clone();
+    for s in [&mut hang, &mut flach] {
+        s.bahn_da = false;
+        s.fokus = Vec3::new(1e5, 0.0, 1e5);
+    }
+    // the lanes with room for the swing before the car and behind it, beside it another lane; how steep they are where one brakes
+    let mut spuren: Vec<(f64, [usize; 2], [f64; 2])> = Vec::new();
+    for (i, sp) in n.spuren.iter().enumerate() {
+        let park = sp.weg.laenge() - 20.0;
+        let start = park - 37.0;
+        if start < 3.0 || sp.quer + 0.5 * sp.breite - 0.35 < 3.0 {
+            continue;
+        }
+        let (p, _) = sp.weg.bei(park);
+        let Some(j) = n.spuren.iter().position(|x| x.von == sp.nach && x.nach == sp.von && x.weg.naechster(p).abstand < 9.0) else { continue };
+        let h = |s: f64| {
+            let (p, _) = sp.weg.bei(s);
+            g.hoehe(p[0], p[1])
+        };
+        spuren.push(((h(park - 10.0) - h(park - 30.0)) / 20.0, [i, j], [start, park]));
+    }
+    spuren.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let da = spuren.len();
+    c.check(da > 12 && spuren[0].0 < -0.03 && spuren[da - 1].0 > 0.03, || format!("nur {da} Spuren zum Parken, keine steil genug"));
+    let je = if c.quick { 2 } else { 6 };
+    let wahl: Vec<_> = (0..da).filter(|k| *k < je || *k + je >= da).map(|k| spuren[k]).collect();
+    let (mut anders, mut lange, mut faelle, mut knapp) = ((0.0f64, String::new()), [0u32; 2], 0, f64::INFINITY);
+    for (steigung, paar, orte) in &wahl {
+        for sorte in Sorte::ALLE {
+            let (a, b) = (an_geparktem(&mut hang, sorte, *paar, *orte), an_geparktem(&mut flach, sorte, *paar, *orte));
+            let wo = || format!("{sorte:?} in der {} bei {:.1} %", n.spuren[paar[0]].strasse, steigung * 100.0);
+            faelle += 1;
+            c.check(a.1.is_some(), || format!("{} kommt an einem geparkten Wagen nicht vorbei: es steht {:.1} m davor, ohne Hügel {:.1} m und nach {:?} Takten vorbei", wo(), a.0, b.0, b.1));
+            c.check(a.0 > 0.0 && b.0 > 0.0, || format!("{} hält nicht hinter dem Wagen, solange ihm jemand entgegen kommt: {:.1} m, ohne Hügel {:.1} m", wo(), a.0, b.0));
+            c.check(b.1.is_some(), || format!("{} kommt ohne Hügel an einem geparkten Wagen nicht vorbei: es steht {:.1} m davor", wo(), b.0));
+            for (l, x) in lange.iter_mut().zip([a.1, b.1]) {
+                *l = (*l).max(x.unwrap_or(0));
+            }
+            knapp = knapp.min(a.0);
+            if (a.0 - b.0).abs() > anders.0 {
+                anders = ((a.0 - b.0).abs(), wo());
+            }
+        }
+    }
+    c.note(&format!("ein geparkter Wagen in {} Spuren von {:.1} bis {:.1} %, {faelle} Fälle: alle halten mindestens {knapp:.1} m davor, am Hang höchstens {:.0} cm anders als ohne Hügel ({}); ist der Gegenverkehr fort, sind sie nach höchstens {} s vorbei, ohne Hügel nach {} s", wahl.len(), wahl[0].0 * 100.0, wahl[wahl.len() - 1].0 * 100.0, anders.0 * 100.0, anders.1, lange[0] / 60, lange[1] / 60));
+    // the whole traffic with the tram behind the car, where the day's player leaves it (t_tag.rs), and at the end of that lane
+    let q = [-617.31, 13.25];
+    let spur = (0..n.spuren.len()).min_by(|&a, &b| n.spuren[a].weg.naechster(q).abstand.total_cmp(&n.spuren[b].weg.naechster(q).abstand)).ok_or("keine Spur")?;
+    let (mitte, ende) = (n.spuren[spur].weg.naechster(q).s, n.spuren[spur].weg.laenge() - 0.9);
+    let minuten = crate::arg("--minuten").and_then(|m| m.parse::<u32>().ok());
+    let laeufe = if minuten.is_some() { alloc::vec![(mitte, true), (mitte, false), (ende, true), (ende, false)] } else { alloc::vec![(mitte, true)] };
+    for (park, huegel) in laeufe {
+        let mut s = crate::t_verkehr::Strasse::auf(Some(if huegel { g } else { &eben }))?;
+        let auto = geparkt(&s.v.netz.clone(), spur, park);
+        let (mut steht, mut wer, mut dahinter) = (0u32, String::new(), 0usize);
+        for _ in 0..minuten.unwrap_or(if c.quick { 2 } else { 6 }) * 3600 {
+            s.tick(&[auto]);
+            for (k, f) in s.v.wagen.iter().enumerate() {
+                if f.gewartet <= steht {
+                    continue;
+                }
+                steht = f.gewartet;
+                if steht % 600 == 0 {
+                    wer = format!("{:?} {} bei ({:.1}, {:.1}): {}", f.sorte, f.nr, f.ort().x, f.ort().z, s.v.steht_weil(k, &[auto]));
+                }
+            }
+            dahinter = dahinter.max(s.v.wagen.iter().filter(|f| f.gewartet > 3600 && f.route[f.i] == Stueck::Spur(spur as u16) && f.s < park).count());
+        }
+        c.note(&format!("der ganze Verkehr, ein Wagen in der {} bei {park:.0} von {:.0} m geparkt, {}: das längste Stehen {} s, {dahinter} länger als eine Minute dahinter; {wer}", n.spuren[spur].strasse, n.spuren[spur].weg.laenge(), if huegel { "auf den Hügeln" } else { "ohne Hügel" }, steht / 60));
+        // (at the lane's end nobody gets past by the rules, with the hills or without)
+        c.check(park == ende || steht < 240 * 60, || format!("hinter einem geparkten Wagen steht jemand {} s: {wer}", steht / 60));
+    }
     Ok(())
 }
 
