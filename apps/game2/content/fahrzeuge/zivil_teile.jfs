@@ -33,7 +33,7 @@
 //               brett(add, o)        Armaturenbrett mit Uhren, Mitte, Handschuhfach, Konsole, Hebeln, Pedalen; neu (Bildschirm) oder alt (Blech, Radio)
 //   Lampen      lampe(add, F, ecken, o)   Scheinwerfer in der Haut mit Linsen, Lichtleiste, Blinker; rundlampe, eckenlampe(add, hin, ...)
 //               heckleuchte(add, F, u0, u1, v0, v1, felder)
-//   Außen       schild (Kennzeichen ohne Schrift), griff, spiegel, wischer, schmutzfaenger, radhaus
+//   Außen       stange (die Form einer Stoßstange), schild (Kennzeichen ohne Schrift), griff, spiegel, wischer, schmutzfaenger, radhaus
 //   Türen       tuer(add, F, o)      eine ganze Tür mit Verkleidung, Fenster, Griffen
 //   Technik     motor(add, o)        Motor, Kühler, Batterie, Leitungen; unterbau(add, o)  Leiterrahmen, Getriebe, Wellen, Tank, Auspuff, Ersatzrad
 //   Wracks      brandkarte(lack), verbrannt(liste, karte, weg), umgefaerbt(liste, von, nach, namen)
@@ -476,7 +476,7 @@ fn achse(o) {
   add(um_x([[0, -s], [0.120 * d, -s], [0.115 * d, -s + 0.10], [0.080 * d, -s + 0.16], [0.042 * d, -s + 0.21], [0.040 * d, -0.175], [0.060 * d, -0.165], [0.066 * d, -0.050], [0, -0.050]], 20, 35), "zivil_schwarz_lack", "achsrohr")
   if o.get("bremse", "scheibe") == "scheibe" {
     add(geom.merge(um_x([[0, -0.055], [0.142, -0.055], [0.142, -0.030], [0.085, -0.030], [0.074, 0.018], [0, 0.018]], 30, 35), geom.region([wz.kreis(0, 0, 0.150, 24)], 0.050, {bevel: 0.006}).scale(0.55, 1, 1).move(-0.085, 0, 0).rotate_y(90).move(-0.068, 0, 0)), "panzer_stahl", "bremse")
-  } else { add(um_x([[0, -0.110], [0.090, -0.110], [0.142, -0.085], [0.146, -0.030], [0.138, -0.012], [0, -0.012]], 28, 35), "zivil_schwarz_lack", "bremse") }
+  } else { add(um_x([[0, -0.110], [0.090, -0.110], [0.142, -0.085], [0.146, -0.030], [0.138, -0.012], [0.060, -0.012], [0.056, -0.004], [0, -0.004]], 28, 35), "zivil_schwarz_lack", "bremse") }
   let h = o.get("hoch", 0.30)
   if o.get("feder", "schraube") == "schraube" {
     let wi = []
@@ -487,6 +487,7 @@ fn achse(o) {
     let l = o.get("lang", 0.46)
     let b = []
     for k in 0..4 { let e = l * (1.0 - 0.21 * k); b.push(zy([[-e, 0.070 - 0.010 * k + 0.055 * (e / l) * (e / l)], [-e * 0.5, 0.082 - 0.010 * k - 0.004], [0, 0.076 - 0.010 * k], [e * 0.5, 0.082 - 0.010 * k - 0.004], [e, 0.070 - 0.010 * k + 0.055 * (e / l) * (e / l)], [e, 0.079 - 0.010 * k + 0.055 * (e / l) * (e / l)], [0, 0.0845 - 0.010 * k], [-e, 0.079 - 0.010 * k + 0.055 * (e / l) * (e / l)]], xf - 0.030, xf + 0.030)) }
+    b.push(kiste(xf - 0.036, 0.030, -0.045, xf + 0.036, 0.0545, 0.045))
     for z in [-0.055, 0.055] { b.push(rohr([[xf - 0.040, -0.055, z], [xf - 0.040, 0.095, z], [xf + 0.040, 0.095, z], [xf + 0.040, -0.055, z]], 0.007)) }
     add(geom.merge(b), "zivil_schwarz_lack", "feder")
   }
@@ -666,7 +667,7 @@ fn brett(add, o) {
   let p = []
   let zp = o.get("pedale", H + 0.090)
   for k in (o.get("automatik", false) ? [[-0.020, 0.055], [-0.115, 0.026]] : [[0.085, 0.034], [-0.015, 0.034], [-0.115, 0.024]]) {
-    p.push(wz.rohr_durch(0.008, [[xf + k[0], U + 0.04, zp + 0.055], [xf + k[0], B + 0.260, zp + 0.050], [xf + k[0], B + 0.160, zp + 0.002]], 6))
+    p.push(wz.rohr_durch(0.008, [[xf + k[0], neu ? U + 0.04 : O - 0.185, zp + 0.055], [xf + k[0], B + 0.260, zp + 0.050], [xf + k[0], B + 0.160, zp + 0.002]], 6))
     p.push(klotz(k[1] * 2, 0.062, 0.014, 0, 0, 0, 0.004).rotate_x(-28).move(xf + k[0], B + 0.150, zp))
   }
   add(geom.merge(p), "zivil_gummi", "pedale")
@@ -683,9 +684,11 @@ fn brett(add, o) {
     add(geom.merge(W.rohr(0.010, [[0.070, by - 0.02, zh - 0.330], [0.070, by + 0.050, zh - 0.250], [0.070, by + 0.090, zh - 0.110]], 0.03, 8), W.rohr(0.0145, [[0.070, by + 0.065, zh - 0.198], [0.070, by + 0.092, zh - 0.103]], 0.02, 8)), "zivil_kunststoff", "handbremse")
   } else {
     let b = o.get("konsole", [-0.300, 0.150])
-    add(zy([[V - 0.04, B - 0.004], [V - 0.04, B + 0.230], [H + 0.050, B + 0.200], [H - 0.150, B + 0.120], [b[0], B + 0.075], [b[0], B - 0.004]], -b[1], b[1]).bevel(0.030, 2).smooth(40), "zivil_teppich", "tunnel")
+    let tq = fn(z, h, e = 0.0) { return [[q[0] * (b[1] - e), B + (q[1] < 0 ? -0.004 - e : (h - e) * q[1]), z] for q in [[-1.0, -1.0], [-0.97, 0.45], [-0.84, 0.82], [-0.55, 1.0], [0.55, 1.0], [0.84, 0.82], [0.97, 0.45], [1.0, -1.0]]] }
+    add(stab([tq(b[0], 0.075), tq(H - 0.150, 0.120), tq(H + 0.050, 0.200), tq(V - 0.04, 0.230)], 40), "zivil_teppich", "tunnel")
+    add(stab([tq(b[0] - 0.004, 0.075, 0.005), tq(H - 0.150, 0.120, 0.005), tq(H + 0.050, 0.200, 0.005), tq(V - 0.02, 0.230, 0.005)], 40), o.get("blech", "zivil_brett"), "tunnel blech")
     let y0 = B + 0.095
-    add(geom.merge(geom.cone(0.062, 0.070, 14, 0.016).move(0, y0, zh), W.rohr(0.0085, [[0, y0 + 0.05, zh], [0, y0 + 0.220, zh + 0.012], [0.020, y0 + 0.400, zh - 0.060]], 0.10, 8), W.rohr(0.010, [[0.085, y0 - 0.02, zh - 0.300], [0.085, y0 + 0.040, zh - 0.240], [0.085, y0 + 0.120, zh - 0.080]], 0.03, 8)), "zivil_schwarz_lack", "schalthebel")
+    add(geom.merge(geom.cone(0.062, 0.070, 14, 0.016).move(0, y0, zh), W.rohr(0.0085, [[0, y0 + 0.05, zh], [0, y0 + 0.220, zh + 0.012], [0.0205, y0 + 0.414, zh - 0.065]], 0.10, 8), W.rohr(0.010, [[0.085, y0 - 0.02, zh - 0.300], [0.085, y0 + 0.040, zh - 0.240], [0.085, y0 + 0.120, zh - 0.080]], 0.03, 8)), "zivil_schwarz_lack", "schalthebel")
     add(geom.merge(geom.sphere(0.023, 14, 10).move(0.0205, y0 + 0.412, zh - 0.064), W.rohr(0.0145, [[0.085, y0 + 0.078, zh - 0.164], [0.085, y0 + 0.124, zh - 0.072]], 0.02, 8)), "zivil_gummi", "schaltknauf")
   }
 }
@@ -694,6 +697,21 @@ fn brett(add, o) {
 
 /// ein Punkt über der Form
 fn punkt(F, u, v, vor = 0.0, mitte = nil) { return vec(F(u, v)) + normale(F, u, v, mitte) * vor }
+
+/// eine Stoßstange als Form: plan ihr Grundriss [[x, z], ...] von der Mitte nach außen, zwischen y0 und y1 um w gewölbt -> {f, l}: ein Blech ist
+/// stueck(S.f, -S.l, S.l, y0, y1, n, 5, d)
+fn stange(plan, y0, y1, w) {
+  let b = bahn(plan)
+  let s = plan[0][1] > 0 ? 1.0 : -1.0
+  return {l: b.l, f: fn(u, y) {
+    let a = math.abs(u)
+    let q = quer(b, a)
+    let k = 2.0 * (y - (y0 + y1) / 2) / (y1 - y0)
+    let d = w * (1.0 - k * k) * s
+    let x = b.x(a) - q[0] * d
+    return [u < 0 ? -x : x, y, b.z(a) - q[1] * d]
+  }}
+}
 
 /// ein Kennzeichen ohne Schrift: das Blech, der Rahmen; b breit, h hoch
 fn schild(add, hin, name = "kennzeichen", b = 0.520, h = 0.112) {
@@ -781,7 +799,7 @@ fn rundlampe(add, hin, r, name = "lampe", ring = "zivil_chrom") {
 /// ein Scheinwerfer mit runden Ecken (b x h) in der xy-Ebene
 fn eckenlampe(add, hin, b, h, name = "lampe", ring = "zivil_chrom") {
   let r = math.min(b, h) * 0.26
-  add(hin(geom.region([wz.runde(-b / 2 - 0.012, -h / 2 - 0.012, b / 2 + 0.012, h / 2 + 0.012, r + 0.010, 5), wz.runde(-b / 2, -h / 2, b / 2, h / 2, r, 5)], 0.034, {bevel: 0.006}).move(0, 0, -0.022)), ring, "${name} ring")
+  add(hin(geom.region([wz.runde(-b / 2 - 0.012, -h / 2 - 0.012, b / 2 + 0.012, h / 2 + 0.012, r + 0.010, 5), wz.runde(-b / 2, -h / 2, b / 2, h / 2, r, 5)], 0.034, {bevel: 0.004}).move(0, 0, -0.022)), ring, "${name} ring")
   add(hin(tafel(b + 0.004, h + 0.004, 0.006, r, 0.0).move(0, 0, -0.024)), "zivil_reflektor", "${name} spiegel")
   // (gewölbtes Glas mit senkrechten Rillen)
   let q = fn(s, z) { return [[p[0], p[1], z] for p in wz.runde(-b / 2 * s, -h / 2 * s, b / 2 * s, h / 2 * s, r * s, 5)] }

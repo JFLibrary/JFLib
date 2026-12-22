@@ -242,8 +242,8 @@ fn frontscheibe(add, K, lack, o = {}) {
   add(geom.merge(m(Z.tafel(0.250, 0.070, 0.020, 0.024, 0.006).move(0, 0, -0.012)), W.rohr(0.008, [[0, p.y, p.z], [0, p.y - 0.020, p.z - 0.040], [0, p.y - 0.045, p.z - 0.062]], 0.02, 6), Z.auf(K.scheibe, 0.0, 0.88, Z.klotz(0.050, 0.070, 0.016, 0, 0, 0, 0.005), {vor: -0.014})), "zivil_kunststoff", "innenspiegel")
   add(m(Z.tafel(0.236, 0.056, 0.003, 0.020, 0.0008).move(0, 0, 0.0075)), "zivil_spiegel", "innenspiegel glas")
   // die Sonnenblenden
-  let zs = K.dach_vorn(0.0) - 0.110
-  add(geom.merge([Z.auf(K.dach, s * 0.48, zs, Z.tafel(0.360, 0.130, 0.012, 0.020, 0.004), {vor: -0.044}) for s in [1, -1]]), "zivil_himmel", "sonnenblenden")
+  let zs = K.dach_vorn(0.0) - 0.150
+  add(geom.merge([Z.auf(K.dach, s * 0.48, zs, Z.tafel(0.360, 0.130, 0.012, 0.020, 0.004), {vor: -0.046}) for s in [1, -1]]), "zivil_himmel", "sonnenblenden")
 }
 
 /// das Dach: außen, der Himmel innen, die Holme über den Türen
