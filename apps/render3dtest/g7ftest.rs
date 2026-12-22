@@ -20,7 +20,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use gpu::*;
-use render3d::{AlphaClass, Camera, Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshId, Renderer, Scene, Sun, TextureData, TextureId, TextureRef,
+use render3d::{AlphaClass, Camera, Instance, InstanceId, Lod, Material, MaterialDesc, MaterialId, MeshData, MeshId, Renderer, Scene, Sun, TextureData, TextureId, TextureRef,
                Transform};
 
 use crate::common::*;
@@ -597,6 +597,7 @@ pub fn remove(t: &mut T) {
     on_levels(t, &mut |t, dev, level| {
         let _ = grown_records(t, dev, level);
         let _ = remove_basics(t, dev, level);
+        let _ = shared_levels(t, dev, level);
         let _ = churn_on(t, dev, level);
         let _ = random_on(t, dev, level);
     });
@@ -641,6 +642,105 @@ fn grown_records(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let drawn = got.chunks_exact(4).filter(|p| p[0..3] != CLEAR8).count();
     t.ok(n == 0 && drawn > 500 && s.lists().len() > 16,
          &format!("{level}: detail levels grew list_first first, then {} lists: against a fresh scene {n} pixels differ (largest {mx}), {drawn} pixels drawn", s.lists().len()));
+    Some(())
+}
+
+/// (game 2's model list) levels over the full mesh's vertices (add_mesh_level): the picture of levels with vertices of their
+/// own, byte for byte, at every distance and with indices of 32 bits; the room they take; removed in every order; what is refused
+fn shared_levels(t: &mut T, dev: &Device, level: &str) -> Option<()> {
+    // a ball and two levels: every second and every fourth of its triangles (full and coarse look different on purpose)
+    let mut full = ball(24, 32);
+    // (the largest one: more than 65536 vertices, its first level uses the last of them, its second one only the first)
+    let wide = ball(256, 300);
+    let part = |g: &Geo, k: usize, from: usize, to: usize| -> Vec<u32> { g.idx.chunks_exact(3).enumerate().filter(|(i, _)| i % k == 0 && (from..to).contains(i)).flat_map(|(_, x)| [x[0], x[1], x[2]]).collect() };
+    // a level's own copy: only the vertices it uses
+    let own = |g: &Geo, ix: &[u32]| -> Geo {
+        let mut used = ix.to_vec();
+        used.sort_unstable();
+        used.dedup();
+        let at = |i: &u32| *i as usize;
+        Geo { pos: used.iter().map(|i| g.pos[at(i)]).collect(), nrm: used.iter().map(|i| g.nrm[at(i)]).collect(), uv: used.iter().map(|i| g.uv[at(i)]).collect(),
+              idx: ix.iter().map(|i| used.binary_search(i).unwrap_or(0) as u32).collect() }
+    };
+    full.pos.iter_mut().for_each(|p| p[0] *= 1.5);
+    let n = wide.idx.len() / 3;
+    let sets = [(&full, [part(&full, 2, 0, usize::MAX), part(&full, 4, 0, usize::MAX)]), (&wide, [part(&wide, 3, 0, usize::MAX), part(&wide, 5, 0, n / 2)])];
+    let build = |t: &mut T, shared: bool| -> Option<(Renderer, Scene, Vec<[MeshId; 3]>)> {
+        let mut r = t.res(Renderer::new(dev, &linear_desc(Format::Rgba8Unorm)), "Renderer::new")?;
+        let m = t.res(r.add_material(&Material::color(0.8, 0.5, 0.3)), "add_material")?;
+        let mut ids = Vec::new();
+        for (g, lv) in &sets {
+            let base = t.res(r.add_mesh(&g.data()), "add_mesh")?;
+            let mut l = [base; 3];
+            for (k, ix) in lv.iter().enumerate() {
+                let d = MeshData { positions: &g.pos, normals: &g.nrm, uvs: &g.uv, indices: ix };
+                l[k + 1] = t.res(if shared { r.add_mesh_level(base, &d) } else { r.add_mesh(&own(g, ix).data()) }, "a level")?;
+            }
+            t.res(r.set_lods(base, &[Lod { mesh: Some(l[1]), below: 0.3 }, Lod { mesh: Some(l[2]), below: 0.1 }]), "set_lods")?;
+            ids.push(l);
+        }
+        let mut s = t.res(Scene::new(&r), "Scene::new")?;
+        s.set_camera(&Camera::look_at([0.0, 0.0, 8.0], [0.0; 3], [0.0, 1.0, 0.0], 1.0, 16.0 / 9.0, 0.1, f64::INFINITY));
+        for (k, l) in ids.iter().enumerate() {
+            for (i, z) in [2.0, -6.0, -16.0, -40.0].into_iter().enumerate() {
+                let wide = 8.0 - z;
+                t.res(s.add(Instance { mesh: l[0], material: m, transform: Transform::at([(i as f64 - 1.5) * 0.4 * wide * 0.5, (k as f64 - 0.5) * 0.5 * wide, z]) }), "add")?;
+            }
+        }
+        Some((r, s, ids))
+    };
+    let (mut ra, mut sa, ia) = build(t, false)?;
+    let (mut rb, mut sb, ib) = build(t, true)?;
+    let mut off = t.res(Off::new(dev, 320, 180, Format::Rgba8Unorm), "target")?;
+    let a = shot(t, dev, &mut off, &mut ra, &mut sa, "levels with vertices of their own")?;
+    let b = shot(t, dev, &mut off, &mut rb, &mut sb, "levels that share")?;
+    let ((n, mx), drawn) = (diff(&a, &b), a.chunks_exact(4).filter(|p| p[0..3] != CLEAR8).count());
+    t.ok(n == 0 && drawn > 2000, &format!("{level}: levels over the full mesh's vertices: {n} pixels differ from levels with their own (largest {mx}), {drawn} drawn"));
+    let same = ia.iter().flatten().zip(ib.iter().flatten()).all(|(x, y)| match (ra.mesh_info(*x), rb.mesh_info(*y)) {
+        (Some(x), Some(y)) => x.center == y.center && x.radius == y.radius && x.indices == y.indices,
+        _ => false,
+    });
+    t.ok(same, &format!("{level}: their spheres are those of the vertices they use"));
+    let (ua, ub) = (ra.pool_use(), rb.pool_use());
+    let of_full: u32 = sets.iter().map(|x| x.0.pos.len() as u32).sum();
+    t.ok(ub[0].0 == of_full && ua[0].0 > of_full, &format!("{level}: {} vertices in the pool (the full meshes' {of_full}), with their own {}", ub[0].0, ua[0].0));
+    let w = |k: usize| rb.mesh_info(ib[1][k]).map(|i| i.wide);
+    t.ok(w(0) == Some(true) && w(1) == Some(true) && w(2) == Some(false), &format!("{level}: 32-bit indices only where one is beyond 65535: {:?} {:?} {:?}", w(0), w(1), w(2)));
+    // what is refused
+    let d = MeshData { positions: &full.pos, normals: &full.nrm, uvs: &full.uv, indices: &sets[0].1[0] };
+    let base = ib[0][0];
+    t.ok(inv(rb.add_mesh_level(ib[1][0], &d)), &format!("{level}: another mesh's vertices: Invalid"));
+    t.ok(inv(rb.add_mesh_level(base, &MeshData { indices: &[0, 1, full.pos.len() as u32], ..d })), &format!("{level}: an index out of range: Invalid"));
+    t.ok(inv(rb.add_mesh_level(base, &MeshData { indices: &[0, 1], ..d })) && inv(rb.add_mesh_level(base, &MeshData { indices: &[], ..d })), &format!("{level}: indices not in threes, none: Invalid"));
+    t.ok(inv(rb.add_mesh_level(MeshId(4000), &d)), &format!("{level}: a mesh the renderer does not have: Invalid"));
+    // removed in every order: the vertices stay until the last one goes, then the next mesh gets them
+    drop(sb);
+    for l in ib.iter() {
+        for m in l {
+            t.res(rb.remove_mesh(*m), "remove_mesh")?;
+        }
+    }
+    t.res(dev.wait_idle(), "wait_idle")?;
+    for order in [[0usize, 1, 2], [0, 2, 1]] {
+        let base = t.res(rb.add_mesh(&full.data()), "add_mesh")?;
+        let at = rb.mesh_info(base)?.base_vertex;
+        let one = t.res(rb.add_mesh_level(base, &d), "add_mesh_level")?;
+        // (a level of a level: the same vertices)
+        let two = t.res(rb.add_mesh_level(one, &d), "add_mesh_level")?;
+        let ids = [base, one, two];
+        for (k, i) in order.into_iter().enumerate() {
+            t.res(rb.remove_mesh(ids[i]), "remove_mesh")?;
+            t.res(dev.wait_idle(), "wait_idle")?;
+            let probe = t.res(rb.add_mesh(&full.data()), "add_mesh")?;
+            let got = rb.mesh_info(probe)?.base_vertex;
+            t.ok((got == at) == (k == 2), &format!("{level}: removed {} of 3 in the order {order:?}: a new mesh's vertices from {got}, theirs from {at}", k + 1));
+            t.res(rb.remove_mesh(probe), "remove_mesh")?;
+            t.res(dev.wait_idle(), "wait_idle")?;
+        }
+    }
+    let u = rb.pool_use();
+    let left = t.res(rb.add_mesh(&prism(3, 0.5).data()), "add_mesh")?;
+    t.ok(rb.mesh_info(left)?.base_vertex == 0 && rb.mesh_count() == 1, &format!("{level}: all gone: the next mesh begins at 0 (the pools' ends before it: {} {} {})", u[0].0, u[1].0, u[2].0));
     Some(())
 }
 
