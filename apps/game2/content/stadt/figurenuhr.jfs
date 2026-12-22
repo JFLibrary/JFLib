@@ -89,13 +89,13 @@ fn fest() {
     // Kugeln auf den Ecken des Simses
     stein.push(geom.sphere(0.085, 18).move(s * (hw + 0.5), N.y - 0.06, 0.24))
   }
-  stein.push(ht.kiste(-hw - 0.45, N.y + N.h, -N.tief, hw + 0.45, N.y + N.h + 0.13, 0.2).bevel(0.012, 1))
+  stein.push(ht.kiste(-hw - 0.6, N.y + N.h, -N.tief, hw + 0.6, N.y + N.h + 0.13, 0.2).bevel(0.012, 1))
   // das Feld des Spruchs mit seinem Rahmen, das Gesims darüber
   let y0 = N.y + N.h + 0.12
   let y1 = 8.68
-  stein.push(ht.kiste(-hw - 0.45, y0, -0.02, hw + 0.45, y1, 0.1))
-  for s in [-1, 1] { stein.push(ht.kiste(s * (hw + 0.36) - 0.09, y0, -0.02, s * (hw + 0.36) + 0.09, y1, 0.16).bevel(0.01, 1)) }
-  stein.push(_gesims(hw + 0.45, y1 - 0.01, 0.12, _LEISTE))
+  stein.push(ht.kiste(-hw - 0.6, y0, -0.02, hw + 0.6, y1, 0.1))
+  for s in [-1, 1] { stein.push(ht.kiste(s * (hw + 0.52) - 0.08, y0, -0.02, s * (hw + 0.52) + 0.08, y1, 0.16).bevel(0.01, 1)) }
+  stein.push(_gesims(hw + 0.6, y1 - 0.01, 0.12, _LEISTE))
   // das Feld des Zifferblatts zwischen zwei Voluten, sein Gesims auf zwei Kragsteinen
   let y2 = 10.52
   stein.push(ht.kiste(-0.98, y1, -0.02, 0.98, y2, 0.14).bevel(0.01, 1))
@@ -110,13 +110,13 @@ fn fest() {
   stein.push(ht.kiste(-1.12, y2 - 0.01, -0.02, 1.12, y2 + 0.14, 0.62).bevel(0.03, 1))
   t.push(_t(geom.merge(stein).uv(1), "sandstein", "fu stein"))
   // ---- der Spruch: zwei Zeilen Gold auf Blau
-  t.push(_t(ht.kiste(-hw - 0.28, y0 + 0.05, 0.09, hw + 0.28, y1 - 0.06, 0.115).uv(1), "schild_blau", "fu feld"))
+  t.push(_t(ht.kiste(-hw - 0.45, y0 + 0.05, 0.09, hw + 0.45, y1 - 0.06, 0.115).uv(1), "schild_blau", "fu feld"))
   let zeile = fn(s, y, sperr) {
-    let q = geom.text(s, "DejaVu Serif Bold", 0.29, 0.03, {tracking: sperr, tolerance: 0.004, bevel: 0.006})
+    let q = geom.text(s, "DejaVu Serif Bold", 0.345, 0.03, {tracking: sperr, tolerance: 0.004, bevel: 0.006})
     let b = q.m.bounds()
     return q.m.move(-(b.min.x + b.max.x) / 2, y - b.min.y, 0.11)
   }
-  t.push(_t(geom.merge([zeile("TEMPORA", y0 + 0.62, 0.05), zeile("LABUNTUR", y0 + 0.2, 0.02)]).uv(0.5), "blattgold", "fu schrift"))
+  t.push(_t(geom.merge([zeile("TEMPORA", y0 + 0.63, 0.05), zeile("LABUNTUR", y0 + 0.17, 0.02)]).uv(0.5), "blattgold", "fu schrift"))
   // ---- das Zifferblatt
   let zb = fn(m) { return m.move(0, BLATT.y, 0) }
   t.push(_t(zb(geom.cylinder(BLATT.r, BLATT.z - 0.12, 64).rotate_x(90).move(0, 0, 0.12)), "emaille_weiss", "fu blatt"))
