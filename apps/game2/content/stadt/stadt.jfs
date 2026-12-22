@@ -23,10 +23,9 @@ let i0 = int(params.get("i0", -3))
 let k0 = int(params.get("k0", -1))
 let i1 = int(params.get("i1", i0))
 let k1 = int(params.get("k1", k0))
-// der Block liegt in der Stadt oder in einem Weiler (citymap.jfs: town.hamlets)
-let bloecke = [c]
-for h in sp.plan.town.hamlets { bloecke.push(h) }
-assert(len([q for q in bloecke if i0 >= q.i0 && i1 <= q.i1 && k0 >= q.k0 && k1 <= q.k1]) > 0, "Zellen ${i0},${k0} bis ${i1},${k1} liegen nicht in der Stadt (${c.i0},${c.k0} bis ${c.i1},${c.k1}) und in keinem Weiler")
+// der Block liegt in der Stadt, in einem Weiler oder ist die Zelle von Gut Lindenhof
+let bloecke = sp.bloecke()
+assert(len([q for q in bloecke if i0 >= q.i0 && i1 <= q.i1 && k0 >= q.k0 && k1 <= q.k1]) > 0, "Zellen ${i0},${k0} bis ${i1},${k1} liegen nicht in der Stadt (${c.i0},${c.k0} bis ${c.i1},${c.k1}) in keinem Weiler und nicht am Gut")
 let B = sp.zellen_bereich(i0, k0, i1, k1)
 // (der Boden der Zellen daneben dazu: Häuser an der Grenze stehen mit Stufen und Vorsprüngen auf ihm; er zählt dort)
 let rand = params.get("rand", 0.0) * 1.0

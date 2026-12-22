@@ -16,6 +16,7 @@ let bahnhof = import("bahnhof.jfs")
 let bruecke = import("bruecke.jfs")
 let innen = import("innen.jfs")
 let muehle = import("muehle.jfs")
+let SM = import("schloss_masse.jfs")
 
 model.allow(["denkmal *"], ["denkmal *"])
 model.allow("denkmal stufe", ["platz", "gehweg", "hof", "gruen"], 0.021)
@@ -137,6 +138,34 @@ fn _bauen(s, boden, r, m, spiegel) {
   }
   if s.kind == "bridge" {
     return bruecke_bauen(s.bruecke, boden, spiegel)
+  }
+  // (die Welle „Gelände") Schloss Hohenkalm und Gut Lindenhof: jedes in seinem eigenen, nicht gedrehten Bezug auf seiner Höhe.  Auf der
+  // flachen Stadt fehlen sie: der Vorhof liegt 6 m unter dem Innenhof.  Ihre Skripte lädt erst, wer sie baut: ihre Regeln der Passung
+  // gelten so nur in ihren Zellen
+  if s.kind == "castle" && boden != nil {
+    let schloss = import("schloss.jfs")
+    // (seine Mauern stehen im Boden der Stadt, sein Rasen und sein Pflaster schließen an ihn an)
+    model.allow(["schloss ringmauer", "schloss quader", "schloss rasen", "schloss pflaster"], ["gruen", "gehweg", "belag gehweg"])
+    let hin = fn(m) { return m.move(SM.ORT[0], 0, SM.ORT[1]) }
+    let teile = schloss.bauen(s.backen ?? false, fn(x, z) { return boden(SM.ORT[0] + x, SM.ORT[1] + z) - SM.HOEHE }).teile
+    for q in schloss.baeume() { teile.push(q) }
+    return {
+      teile: ht.platz(teile, hin), mitte: SM.ORT, fuss: SM.HOEHE,
+      anker: [{name: o.name, at: [SM.ORT[0] + o.ort[0], o.ort[1], SM.ORT[1] + o.ort[2]], gier: math.atan2(-o.blick[0], -o.blick[1]) * 180 / math.pi} for o in s.orte ?? []],
+    }
+  }
+  if s.kind == "estate" && boden != nil {
+    let gut = import("gut.jfs")
+    // (das Land unter seinen Bäumen zeichnet das Spiel)
+    model.exempt(["* stamm", "* aeste*", "* laub", "* blaetter", "* fruechte"], "floats")
+    let hin = fn(m) { return m.move(gut.ORT[0], 0, gut.ORT[1]) }
+    let um = fn(x, z) { return boden(gut.ORT[0] + x, gut.ORT[1] + z) - gut.HOEHE }
+    let teile = gut.bauen(um).teile
+    for q in gut.baeume(um) { teile.push(q) }
+    return {
+      teile: ht.platz(teile, hin), mitte: gut.ORT, fuss: gut.HOEHE,
+      anker: [{name: "lindenhof_tor", at: [gut.ORT[0] + gut.TOR.x - 3.0, 0.0, gut.ORT[1]], gier: 90.0}],
+    }
   }
   if s.kind == "station" {
     // (vor Welle 5, S30) mit dem Namen der Stadt am Fries und auf den Tafeln am Bahnsteig

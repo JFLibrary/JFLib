@@ -75,3 +75,27 @@ let TERRASSE = {x0: -40.0, x1: -1.5, z1: 31.0}
 let TREPPE = {x0: -39.0, x1: -26.4, z0: 31.6, z1: 34.2, stufen: 36}
 /// die Brüstungen
 let BRUESTUNG = {h: 1.0, d: 0.45}
+
+// ---- (die Welle „Gelände") wo das Schloss den Hang anschneidet.  Der Boden der Stadt fällt von der Höhe des Hofs zum Vorhof über 18 m; dort
+// liegen Rampe, Treppe und Vorplatz, und Stützmauern halten ihn.  Vor der Treppe schneidet der Vorplatz 4 m weit in den Park (x0, z0: die Mitten
+// der Mauern), vor ihm und der Rampe liegt der Gehweg des Vorhofs eben auf dessen Höhe (xw bis x1, zw bis z1)
+let VORPLATZ = {x0: -44.25, z0: 31.0, xw: -50.0, zw: 39.9, x1: 10.25, z1: 42.5}
+
+/// der Umriss dessen, was das Schloss selbst als Boden hat, entlang der Mitten seiner Mauern [[x, z], ..]: der Boden der Stadt lässt ihn frei.
+/// Der erste Punkt liegt mitten in ihm
+fn umriss() {
+  let q = [[41.1, 22.0]]
+  // (die Mitte der äußeren Brüstung der Rampe um ihre Kehre: 0 Grad Osten, 90 Süden)
+  let r = (RAMPE.zu - RAMPE.zo) / 2 + RAMPE.w / 2 + BRUESTUNG.d / 2
+  for a in [-78.0, -65.0, -50.0, -35.0, -20.0, -5.0, 10.0, 25.0, 40.0, 55.0, 70.0, 80.0, 90.0] { q.push([RAMPE.xk + r * math.cos_deg(a), (RAMPE.zu + RAMPE.zo) / 2 + r * math.sin_deg(a)]) }
+  let v = VORPLATZ
+  for p in [[v.x1, (RAMPE.zu + RAMPE.w / 2 + BRUESTUNG.d / 2)], [v.x1, 40.0], [v.xw, 40.0], [v.xw, v.zw], [v.x0, v.zw], [v.x0, v.z0], [-39.75, v.z0], [-37.75, -42.75], [44.75, -39.75]] { q.push(p) }
+  return q
+}
+
+/// der Gehweg vor dem Vorplatz und der Rampe, auf VORHOF.y [[x, z], ..]
+fn gehweg() {
+  let v = VORPLATZ
+  let z = RAMPE.zu + RAMPE.w / 2 + BRUESTUNG.d / 2
+  return [[v.xw, v.z1], [v.x1 - 0.05, v.z1], [v.x1 - 0.05, z], [-21.1, z], [-21.1, 39.55], [v.x0, 39.55], [v.x0, v.zw - 0.1], [v.xw, v.zw - 0.1]]
+}

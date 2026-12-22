@@ -1,8 +1,9 @@
 // Die Farben von Schloss Hohenkalm und Gut Lindenhof (Spiel 2, Welle 5 Teil 2): was die Stadt (farben.jfs) nicht hat.  In einer Datei für
-// sich, solange das Schloss nicht in den Zellen der Stadt steht: deren Materialien, und damit ihre Prüfsumme, bleiben, wie sie sind.
+// sich: nur die Zellen, in denen das Schloss oder das Gut steht, laden sie (stadt_auftrag.jfs).
 //
 //   let F = import("schloss_farben.jfs")
 //   F.all()      die Materialien der Stilprobe, der Stadt und diese
+//   F.eigene()   nur diese
 let stadt = import("farben.jfs")
 
 let _defs = [
@@ -23,5 +24,13 @@ let _defs = [
 
 fn all() {
   stadt.all()
+  eigene()
+}
+
+let _da = {da: false}
+/// nur diese (für eine Zelle der Stadt, in der das Schloss oder das Gut steht); ein zweites Mal geschieht nichts
+fn eigene() {
+  if _da.da { return }
   for d in _defs { model.material(d[0], d[1]) }
+  _da.da = true
 }

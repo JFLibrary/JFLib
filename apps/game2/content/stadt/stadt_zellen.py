@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """stadt_zellen.py MODELTOOL OUT [--zellen I,K;I,K ...] [--rand M] -- the whole town of game 2, one cell per run.
 
-Every cell of the town and of its hamlets (citymap.jfs: town.cells, town.hamlets) is built by stadt.jfs in a run of its
+Every cell of the town, of its hamlets (citymap.jfs: town.cells, town.hamlets) and the estate's (stadtplan.jfs: GUT) is built by stadt.jfs in a run of its
 own (the whole town is more triangles than one run of modeltool may make), with the fit check (stadt.jfs asks for it:
 model.expect_fit) and the check for bare walls (modeltool --waende, the rules of waende.txt), the houses of a margin of
 M metres around the cell as their surroundings (stadt.jfs --param rand=M, default 25; their findings belong to their own
@@ -28,6 +28,10 @@ def blocks():
     out = [('Stadt', tuple(int(x) for x in m.groups()[:4]))]
     for h in re.finditer(r'\{i0: (-?\d+), k0: (-?\d+), i1: (-?\d+), k1: (-?\d+)\}', m.group(5) or ''):
         out.append(('Weiler', tuple(int(x) for x in h.groups())))
+    # (the estate Lindenhof: a cell of its own outside the town)
+    text = open(os.path.join(HERE, 'stadtplan.jfs'), encoding='utf-8').read()
+    m = re.search(r'^let GUT = \{i0: (-?\d+), k0: (-?\d+), i1: (-?\d+), k1: (-?\d+)\}', text, re.M)
+    out.append(('Gut', tuple(int(x) for x in m.groups())))
     return out
 
 

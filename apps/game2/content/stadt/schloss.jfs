@@ -11,7 +11,7 @@
 //   schloss_teile.jfs      was sich bewegt, ein Modell für sich
 //
 //   let sl = import("schloss.jfs")
-//   sl.bauen()   -> {teile}      sl.baeume()  -> Teile (die Materialien der Pflanzen: pflanzen.materialien())
+//   sl.bauen(backen, boden) -> {teile}      sl.baeume()  -> Teile (die Materialien der Pflanzen: pflanzen.materialien())
 
 let M = import("schloss_masse.jfs")
 let ht = import("../stilprobe/haus_teile.jfs")
@@ -36,10 +36,11 @@ fn _nur_bild(teile) {
   return [klein(q.name) ? ht.teil(q.m, q.mat, "belag ${q.name}") : q for q in teile]
 }
 
-/// das ganze Schloss ohne das, was sich bewegt (schloss_teile.jfs); backen: mit den Namen für das Backen der Welt
-fn bauen(backen = false) {
+/// das ganze Schloss ohne das, was sich bewegt (schloss_teile.jfs); backen: mit den Namen für das Backen der Welt; boden: fn(x, z), der
+/// Boden der Stadt um es herum in seinem Bezug
+fn bauen(backen = false, boden = nil) {
   let t = []
-  for l in [turm.bauen().teile, werk.fest(), werkstatt.fest(), hof.bauen().teile, fluegel.bauen().teile] { for q in (backen ? _nur_bild(l) : l) { t.push(q) } }
+  for l in [turm.bauen().teile, werk.fest(), werkstatt.fest(), hof.bauen(boden).teile, fluegel.bauen().teile] { for q in (backen ? _nur_bild(l) : l) { t.push(q) } }
   return {teile: t}
 }
 

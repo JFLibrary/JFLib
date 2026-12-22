@@ -109,8 +109,8 @@ fn rampenweg() {
   return weg
 }
 
-/// die Rampe, die Terrasse, die Freitreppe
-fn _aufgang(t) {
+/// die Rampe, die Terrasse, die Freitreppe; boden: fn(x, z), der Boden der Stadt um das Schloss in seinem Bezug (nil: keiner)
+fn _aufgang(t, boden) {
   let yv = M.VORHOF.y
   let weg = rampenweg()
   let plan = [[p[0], p[2]] for p in weg]
@@ -118,7 +118,14 @@ fn _aufgang(t) {
   t.push(_t(turm.aufrecht([[-b - 0.05, -0.6], [b + 0.05, -0.6], [b + 0.05, 0.0], [-b - 0.05, 0.0]], weg).uv_path(plan, {tile: 2.8}), "kleinpflaster", "schloss pflaster"))
   // die Mauern zu beiden Seiten mit ihren Brüstungen, an den Enden Pfeiler
   let vorn = [weg[k] for k in 1..len(weg)]
-  for s in [-1, 1] { mauerzug(t, versetzt(vorn, s * (b + BR.d / 2)), BR.d, -9.0, BR.h) }
+  let aussen = versetzt(vorn, -(b + BR.d / 2))
+  if boden != nil {
+    // (um die Kehre und an der oberen Bahn liegt der Hang höher als die Rampe: dort steht die äußere Mauer 1 m über ihm)
+    let g = versetzt(vorn, -(b + BR.d + 0.35))
+    for k in 0..len(aussen) { if g[k][0] >= -1.0 { aussen[k][1] = math.max(aussen[k][1], boden(g[k][0], g[k][2])) } }
+  }
+  mauerzug(t, aussen, BR.d, -9.0, BR.h)
+  mauerzug(t, versetzt(vorn, b + BR.d / 2), BR.d, -9.0, BR.h)
   for s in [-1, 1] {
     pfeiler(t, P.xa - 0.2, yv, P.zu + s * (b + BR.d / 2), 0.62, 1.35)
     pfeiler(t, P.xt - 0.1, 0.0, P.zo + s * (b + BR.d / 2), 0.62, 1.35)
@@ -167,14 +174,43 @@ fn _aufgang(t) {
   pfeiler(t, pod.x0 - 0.2, 0, zb, 0.62, 1.35, -1.0)
   pfeiler(t, pod.x1 + 0.2, 0, zb, 0.62, 1.35, -1.0)
   // der Vorplatz am Fuß von Treppe und Rampe
-  t.push(_t(ht.kiste(-40.2, yv - 0.6, A.z1 - 0.1, P.xa + 0.05, yv - 0.012, 39.6).uv(1), "kleinpflaster", "schloss pflaster"))
+  t.push(_t(ht.kiste(boden != nil ? M.VORPLATZ.x0 : -40.2, yv - 0.6, A.z1 - 0.1, P.xa + 0.05, yv - 0.012, 39.6).uv(1), "kleinpflaster", "schloss pflaster"))
   t.push(_t(ht.kiste(P.xa, yv - 0.6, P.zu + b + BR.d, -21.0, yv - 0.012, 39.6).uv(1), "kleinpflaster", "schloss pflaster"))
+  if boden != nil { _stuetzmauern(t, boden) }
   // zwischen den Bahnen der Rampe: ein Hang mit Rasen
   t.push(_t(geom.extrude([[A.x1 + 0.3, -9.0], [P.xk + 6.0, -9.0], [P.xk + 6.0, -2.4], [P.xk, -2.4], [A.x1 + 0.3, -4.6]], 7.0).move(0, 0, (P.zu + P.zo) / 2).uv(1), "rasen", "schloss rasen"))
   // ... und der Graben zwischen der Terrasse und der unteren Bahn: Rasen, so tief wie die Bahn neben ihm
   t.push(_t(geom.extrude([[pod.x1 + 0.3, -9.0], [A.x1 + 0.32, -9.0], [A.x1 + 0.32, -4.6], [pod.x1 + 0.3, -5.9]], P.zu - b - BR.d + 0.12 - A.z1 - 0.4).move(0, 0, (P.zu - b - BR.d + 0.12 + A.z1 + 0.4) / 2).uv(1), "rasen", "schloss rasen"))
   // die Laternen am Fuß und auf der Terrasse
   for q in LATERNEN { laterne(t, q[0], q[1], q[2]) }
+}
+/// (die Welle „Gelände") die Mauern, die den Hang neben dem Aufgang halten: ihre Krone folgt dem Boden dahinter
+fn _stuetzmauern(t, boden) {
+  let v = M.VORPLATZ
+  let yv = M.VORHOF.y
+  // ein Weg in Schritten von höchstens 2 m, y der Boden d neben ihm (links)
+  let zug = fn(ecken, d) {
+    let grob = []
+    for k in 0..(len(ecken) - 1) {
+      let a = ecken[k]
+      let b = ecken[k + 1]
+      let n = int(math.ceil(math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])) / 2.0))
+      for i in 0..n { grob.push([a[0] + (b[0] - a[0]) * i / n, 0.0, a[1] + (b[1] - a[1]) * i / n]) }
+    }
+    let e = ecken[len(ecken) - 1]
+    grob.push([e[0], 0.0, e[1]])
+    let seite = versetzt(grob, d)
+    return [[grob[i][0], math.max(boden(seite[i][0], seite[i][2]), boden(grob[i][0], grob[i][2])), grob[i][2]] for i in 0..len(grob)]
+  }
+  // um den Vorplatz: von der Ecke des Gehwegs nach Osten, nach Norden, an die Ecke der Gartenmauer
+  let um = zug([[v.xw - 0.1, 41.6], [v.xw - 0.1, v.zw], [v.x0, v.zw], [v.x0, v.z0], [-39.9, v.z0]], 0.4)
+  mauerzug(t, um, BR.d, -5.0, BR.h, "bruchstein", true)
+  pfeiler(t, um[0][0], um[0][1], um[0][2], 0.62, 1.35)
+  // östlich des Gehwegs
+  let ost = zug([[v.x1, P.zu + P.w / 2 + BR.d - 0.05], [v.x1, v.z1 + 0.1]], -0.4)
+  mauerzug(t, ost, BR.d, -3.0, BR.h, "bruchstein", true)
+  let o = ost[len(ost) - 1]
+  pfeiler(t, o[0], o[1], o[2], 0.62, 1.35)
 }
 /// die Laternen des Aufgangs und des Hofs [x, y, z] (der Fuß)
 let LATERNEN = [[-27.2, -6.0, 32.6], [-18.6, 0.0, 28.6], [-4.4, 0.0, 28.6], [-16.8, 0.0, 6.2], [6.6, 0.0, 9.6]]
@@ -574,11 +610,12 @@ fn bewegt() {
   return t
 }
 
-fn bauen() {
+/// boden: der Boden der Stadt um das Schloss (nil: keiner, dann fehlen die Mauern, die ihn halten)
+fn bauen(boden = nil) {
   let t = []
   _torhaus(t)
   _hof(t)
   _garten(t)
-  _aufgang(t)
+  _aufgang(t, boden)
   return {teile: t}
 }

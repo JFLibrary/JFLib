@@ -32,3 +32,5 @@ koffer zug/koffer.jfs
 # Botengänge, Droschkendienst, Schicht (Teil 2): die Sachen und die Tafel (src/bild_fahrten.rs), die Landstraße nach Erlenried, wo keine Zelle liegt
 waren fahrzeuge/waren.jfs
 landstrasse spiel/landstrasse.jfs
+# (die Welle „Gelände") was sich im Schloss bewegt: Tor, Tür, das Werk der Turmuhr, das Tuch
+schloss_teile stadt/schloss_teile.jfs

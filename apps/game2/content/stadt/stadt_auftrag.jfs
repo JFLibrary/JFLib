@@ -501,10 +501,12 @@ fn ausfuehren(a) {
   }
   let ergebnis = {haeuser: 0, zwickel: 0, moebel: 0, baeume: 0, anker: [], info: [], kameras: []}
   // die Materialien der Pflanzen (die Bäume der Höfe kommen mit den Häusern, vor den Bäumen des Plans)
-  if a.pflanzen && !_pflanzen_farben.da {
+  let gross = len([s for s in a.sonderbauten ?? [] if s.bau != nil && (s.bau.kind == "castle" || s.bau.kind == "estate")]) > 0 && _gel.da != nil
+  if (a.pflanzen || gross) && !_pflanzen_farben.da {
     pf.materialien()
     _pflanzen_farben.da = true
   }
+  if gross { import("schloss_farben.jfs").eigene() }
   for c in a.boden ?? [] {
     let cx = (c.zelle[0] + 0.5) * bz.ZELLE
     let cz = (c.zelle[1] + 0.5) * bz.ZELLE
@@ -512,6 +514,12 @@ fn ausfuehren(a) {
     if len(fl) > 0 { setze(fl, fn(m) { return m }, cx, cz, "boden") }
     let ka = boden.kanten(c, [], c.weiler)
     if len(ka) > 0 { setze(ka, fn(m) { return m }, cx, cz, "kanten") }
+  }
+  // (die Welle „Gelände") Boden, der nicht dem Gelände folgt, sondern eben auf seiner Höhe y liegt: der Gehweg vor dem Aufgang des Schlosses
+  for c in a.eben ?? [] {
+    let fl = boden.flaechen(c)
+    for q in fl { q.m = q.m.move(0.0, c.y, 0.0) }
+    setze(fl, fn(m) { return m }, c.flaechen[0].rings[0][0][0], c.flaechen[0].rings[0][0][1], "boden", 0.0)
   }
   // (die Welle „Gelände") Mauerfuß, Geländer, Treppen und Stege an den Ufern
   if a.ufer != nil {
