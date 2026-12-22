@@ -1,0 +1,75 @@
+// (Munster) Die Maße des M-SHORAD (Flugabwehr auf dem achträdrigen Stryker A1): was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur
+// für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der
+// Wanne (6,95 m lang, 2,72 m breit, das Dach 2,04 m, mit Turm und Sichtkugel 3,50 m hoch).
+let NAME = "M-SHORAD"
+let ANTRIEB = "rad"
+
+// ---- vier angetriebene Achsen, die vorderen zwei lenken; Reifen 12.00 R 20
+let ACHSEN_Z = [1.950, 0.730, -0.790, -2.010]
+let ROLLEN_ART = ["a", "a", "a", "a"]
+let ROLLE_R = 0.560
+let ROLLE_Y = 0.560
+let AUS = 0.18
+let EIN = 0.15
+let SPUR = 1.170
+let SPUR_JE = [1.170, 1.170, 1.170, 1.170]
+let REIFEN = 0.310
+let KETTENBREITE = 0.310
+// (Wendekreis etwa 16 m von Bordstein zu Bordstein; die Geometrie allein verlangt 28,5 Grad.  Die Reifen rutschen, darum weiter eingeschlagen: im
+// selben Verhältnis wie beim Boxer, wo 37,5 statt 27,5 Grad den richtigen Kreis ergeben)
+let LENKEN = [1.0, 0.67, 0.0, 0.0]
+let EINSCHLAG = 38.5
+let ANGETRIEBEN = [1, 1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der unbemannte Turm hinten auf dem Dach; die Zapfen hoch zwischen zwei Wangen.  Mit der Kanone heben sich das MG rechts neben ihr, die Sichtkugel
+// darüber, außen rechts der Kasten mit den vier kleinen Flugkörpern, links die Schiene mit den zwei großen
+let DACH = 2.040
+let TURM_X = 0.000
+let TURM_Z = -0.950
+let ZAPFEN = [0.800, 0.050]
+let MUENDUNG = 1.720
+let MUENDUNGEN = [[0.0, 0.0, 1.720]]
+let RUECKLAUF = 0.022
+let TURM_MG = [-0.170, 0.010, 0.900]
+let BUG_MG = nil
+// vor dem großen Fenster der Sichtkugel
+let OPTIK = [0.017, 0.510, 0.200]
+// vorn unter jeder Wange vier Becher
+let NEBEL = [[0.335, 0.345, 0.740, 8, 32], [0.430, 0.345, 0.725, 24, 32], [0.335, 0.245, 0.750, 40, 32], [0.430, 0.245, 0.735, 56, 32],
+  [-0.335, 0.345, 0.740, -8, 32], [-0.430, 0.345, 0.725, -24, 32], [-0.335, 0.245, 0.750, -40, 32], [-0.430, 0.245, 0.735, -56, 32]]
+
+// ---- die Luke des Kommandanten links im Dach, vor dem Turm.  Sie dreht sich nicht mit (LUKE_AN); ihre Zahlen stehen trotzdem im Bezug des Turms,
+// wie er in Ruhe steht
+let LUKE_AN = "wanne"
+let KUPPEL = [0.420, 1.780]
+let KUPPEL_Y = 0.080
+let LUKE = [0.420, 0.086, 1.440, 0, 100]
+
+let ANTENNEN = [[0.520, 2.066, -3.260], [-0.520, 2.066, -3.260]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt: die Rampe im Heck, die Luken des Fahrers und des Richtschützen, die hintere Dachluke
+let GELENKE = [
+  {name: "rampe", an: "wanne", ort: [0.000, 0.700, -3.430], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 121, ruhe: 0, tempo: 30, nutzen: "rampe"},
+  {name: "fahrerluke", an: "wanne", ort: [0.945, 2.066, 1.690], achse: [0, 0, -1], art: "dreh", von: 0, bis: 110, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "schuetzenluke", an: "wanne", ort: [-0.420, 2.126, 0.490], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 80, nutzen: "luke"},
+  {name: "dachluke", an: "wanne", ort: [0.000, 2.076, -2.960], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 105, ruhe: 0, tempo: 80, nutzen: "luke"},
+]
+// ---- die vier kleinen Flugkörper in ihren Rohren, zwei über zwei: ihre Mitte
+let RAKETEN = [[-0.830, 0.105, 0.150], [-0.620, 0.105, 0.150], [-0.830, -0.105, 0.150], [-0.620, -0.105, 0.150]]
+let RAKETEN_AN = "rohr"
+let INSASSEN = []
+
+// das Auge des Fahrers, dicht vor seinem mittleren Winkelspiegel auf der Haube
+let SEHSCHLITZ = [0.620, 2.110, 2.130]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.300, 0.0]
+let WANNE_HALB = [1.360, 0.740, 3.475]
+let TURM_MITTE = [0.0, 0.700, 0.120]
+let TURM_HALB = [1.000, 0.680, 0.980]
+
+// ---- nur für das Modell: die zwei Sitze unter den vorderen Luken (Hüfte x, y, z, Gier)
+let SITZE = [[0.420, 1.180, 0.640, 0], [-0.420, 1.180, 0.640, 0]]
