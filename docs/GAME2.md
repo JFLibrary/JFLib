@@ -4917,8 +4917,9 @@ alle Minen neu und glättet den Boden.
 Zerstört wird davon nichts, zu Fuß löst man keine aus. Der gesenkte Pflug schiebt sie zur Seite, sie bleiben am Rand der Furche liegen.
 
 **Die Räumschnur** (`game2_core/raeumschnur.rs`, das Bild `src/bild_raeumen.rs`, die Hinweise `src/raeum_hud.rs`): im Stand V halten. Der Deckel klappt
-auf, der Werfer richtet sich auf, die Rakete zieht die Schnur in einem Bogen nach vorn. Die Schnur ist eine Kette aus Punkten mit einem Meter Abstand: Sie hängt
-durch, fällt und legt sich aufs Gelände. Sechs Sekunden später läuft die Zündung an ihr entlang und räumt eine Gasse von gut fünf Metern. Wer V zu früh loslässt,
+auf, der Werfer richtet sich auf, die Rakete zieht die Schnur in einem Bogen nach vorn. Die Schnur ist eine Reihe von Punkten im Abstand von einem Meter:
+Sie folgen der Bahn der Rakete und hängen bis zum Fahrzeug durch; ist die Rakete unten, fällt jeder für sich und bleibt auf dem Gelände liegen. Die
+Schnur schwenkt vom Werfer an der Seite vor die Mitte des Fahrzeugs, damit die Gasse genau vor ihm liegt. Sechs Sekunden später läuft die Zündung an ihr entlang und räumt eine Gasse von gut fünf Metern. Wer V zu früh loslässt,
 klappt den Werfer wieder ein und verliert nichts. Zwei Schnüre hat jedes Fahrzeug; neben einem Versorgungs-Lkw kommt alle acht Sekunden eine neue. Ein
 Streifen auf dem Boden zeigt vorher, wohin sie fällt, danach die Sekunden bis zur Zündung. Wer daneben steht, nimmt Schaden wie von einer Sprengladung.
 

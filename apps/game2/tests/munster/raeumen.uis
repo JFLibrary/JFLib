@@ -110,7 +110,7 @@ shot build/raeumen_liegen.png
 wait 16
 shot build/raeumen_liegen.png
 wait 16
-wait 4200
+wait 4700
 shot build/raeumen_zuendung.png
 wait 16
 shot build/raeumen_zuendung.png

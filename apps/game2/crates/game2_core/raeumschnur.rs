@@ -9,20 +9,21 @@
 //
 // The key (V, as for everything an engineer's vehicle does) is held: the lids open, the launcher rises, the rocket leaves; let go before that and
 // it all folds up again.  The vehicle stands meanwhile.  The rocket flies a fixed arc, WEIT metres far whatever the ground does, so that the lane
-// falls where the picture showed it.  The line is a chain of points pulled out behind it: each hangs on the one before it, falls, lies where it
-// meets the ground or a vehicle.  Nothing of this is the real thing's measure: it is made to be seen.
+// falls where the picture showed it.  The line is a row of points a metre apart: behind the rocket they follow the way it flew and hang through
+// between it and the vehicle; when it is down each of them falls and lies where it meets the ground or a vehicle.  Nothing of this is the real thing's measure: it is made to be seen.
 
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use physics::math::{clamp, sqrt};
+use physics::math::{clamp, sin, sqrt};
 use physics::{Filter, Iso, Quat, Simulation, Vec3};
 
 use crate::bauart::Gelenk;
 use crate::daten::Daten;
 use crate::gefecht::{Gefecht, Was};
 use crate::minen::Mine;
+use crate::munster::stufe;
 use crate::panzer::{gelenk_iso, Panzer};
 use crate::spiel::DT;
 use crate::umfeld::{Laut, LautArt};
@@ -37,7 +38,11 @@ pub const HALTESEIL: usize = 17;
 pub const PUNKTE: usize = VORLAUF + LADUNG + HALTESEIL + 1;
 /// how far the rocket flies over the ground (a little less than the line is long: it comes down slack), in how many seconds
 pub const WEIT: f64 = 69.0;
-pub const FLUGZEIT: f64 = 2.9;
+pub const FLUGZEIT: f64 = 3.3;
+/// how deep the line hangs through under the way the rocket flew (m), what the air leaves of its fall in a tick, how long it swings to the sides (s)
+const HANG: f64 = 8.0;
+const LUFT: f64 = 0.985;
+const WELLT: f64 = 0.8;
 /// this part of its way it needs to come before the vehicle's middle from its launcher at the side
 const SCHWENK: f64 = 0.22;
 /// how fast it is at the end of its rail (m/s), how hard it is pushed on it (m/s²)
@@ -238,6 +243,8 @@ pub struct Leine {
     steigt: f64,
     ziel_y: f64,
     u: f64,
+    /// seconds since the rocket came down
+    faellt: f64,
     /// the rocket's frame as it left, where the line is tied to it
     rot: Quat,
     d0: Vec3,
@@ -278,10 +285,10 @@ pub fn vorschau(p: &Panzer, sim: &Simulation) -> Option<[Vec3; 2]> {
     Some([ort(NAH), ort(FERN)])
 }
 
-/// the two ends of the charge over the ground from where the line comes out: the rope hangs down over the vehicle, that takes some of its length, and
-/// it lies in small folds (measured on the level, both vehicles within 0.3 m; --test raeumen compares each shot with it)
-pub const NAH: f64 = 15.85;
-pub const FERN: f64 = 66.1;
+/// the two ends of the charge over the ground from where the line comes out: the rope and the way up take some of
+/// its length (measured on the level, both vehicles within 0.3 m; --test raeumen compares each shot with it)
+pub const NAH: f64 = 14.25;
+pub const FERN: f64 = 66.5;
 
 impl Leine {
     fn neu(nr: u32, p: &Panzer, werfer: usize, sim: &Simulation) -> Leine {
@@ -294,8 +301,8 @@ impl Leine {
         let quer = zur_mitte(&l, flach, ab);
         let ziel = l.transform_point(w.austritt) + quer + flach * WEIT;
         let ziel_y = unter(sim, Vec3::new(ziel.x, ab.y, ziel.z), 30.0, 90.0).unwrap_or(ab.y - 2.0);
-        let steigt = clamp(d0.y / sqrt(d0.x * d0.x + d0.z * d0.z).max(0.2), 0.45, 1.25);
-        Leine { nr, von: p.nr, werfer, phase: Phase::Flug, seit: 0.0, rakete, unten: false, punkte: alloc::vec![ab, ab], alt: alloc::vec![ab, ab], ab, richtung: flach, quer, steigt, ziel_y, u: 0.0, rot: rakete.rot, d0, heck: w.heck, geraeumt: 0 }
+        let steigt = clamp(d0.y / sqrt(d0.x * d0.x + d0.z * d0.z).max(0.2), 0.45, 1.0);
+        Leine { nr, von: p.nr, werfer, phase: Phase::Flug, seit: 0.0, rakete, unten: false, punkte: alloc::vec![ab, ab], alt: alloc::vec![ab, ab], ab, richtung: flach, quer, steigt, ziel_y, u: 0.0, faellt: 0.0, rot: rakete.rot, d0, heck: w.heck, geraeumt: 0 }
     }
 
     /// the arc: where the rocket's tail is, where it points
@@ -314,62 +321,67 @@ impl Leine {
         (VORLAUF..=VORLAUF + LADUNG).rev()
     }
 
-    /// a tick in the air
+    /// a tick in the air: behind the rocket the line follows the way it flew and hangs through; when the rocket is down every point falls
     fn fliegen(&mut self, sim: &Simulation, austritt: Vec3) {
         self.seit += DT;
-        if !self.unten {
-            // (its motor still pushes it for a moment after the rail)
-            self.u = (self.u + (0.6 + self.seit).min(1.0) * DT / FLUGZEIT).min(1.0);
-            let (mut q, d) = self.bahn(self.u);
-            let boden = unter(sim, q, 3.0, 3.0).filter(|&y| self.u > 0.15 && y > q.y - 0.05);
-            if let Some(y) = boden {
-                q.y = y + 0.05;
+        if self.unten {
+            let n = self.punkte.len();
+            for i in 1..n - 1 {
+                let (p, a) = (self.punkte[i], self.alt[i]);
+                let v = (p.y - a.y) * LUFT - 9.81 * DT * DT;
+                // (falling it goes a little to both sides: it is longer than the way it lies)
+                let k = i as f64;
+                let seite = if self.faellt < WELLT { (0.20 * sin(0.83 * k + self.nr as f64) + 0.09 * sin(1.9 * k)) * DT / WELLT } else { 0.0 };
+                let mut q = p + Vec3::new(-self.richtung.z * seite, v, self.richtung.x * seite);
+                self.alt[i] = p;
+                if let Some(y) = unter(sim, Vec3::new(q.x, p.y, q.z), 0.6, 0.06 - v.min(0.0)).map(|y| y + 0.05).filter(|&y| y > q.y) {
+                    // (it lies)
+                    q = Vec3::new(p.x, y, p.z);
+                    self.alt[i] = q;
+                }
+                self.punkte[i] = q;
             }
-            self.unten = boden.is_some() || self.u >= 1.0;
-            let rot = drehung(self.d0, if self.unten { self.richtung } else { d }).mul(self.rot);
-            self.rakete = Iso::new(q - rot.rotate(self.heck), rot);
-            self.punkte[0] = q;
-        }
-        // ---- it comes out of its box as far as it is pulled
-        while self.punkte.len() < PUNKTE && (self.punkte[self.punkte.len() - 1] - austritt).length() > GLIED {
-            self.punkte.push(austritt);
-            self.alt.push(austritt);
-        }
-        let n = self.punkte.len();
-        // ---- every point falls, the air holds it
-        let luft = if self.unten { 0.98 } else { 0.992 };
-        for i in 1..n {
-            let v = (self.punkte[i] - self.alt[i]) * luft;
-            self.alt[i] = self.punkte[i];
-            self.punkte[i] = self.punkte[i] + v - Vec3::new(0.0, 9.81 * DT * DT, 0.0);
-        }
-        self.alt[0] = self.punkte[0];
-        // ---- none further from the next than the line between them is long: from the rocket back, then from the vehicle forward
-        let halten = |p: &mut [Vec3], fest: usize, frei: usize| {
-            let d = p[frei] - p[fest];
-            let l = d.length();
-            if l > GLIED {
-                p[frei] = p[fest] + d * (GLIED / l);
-            }
-        };
-        for i in 1..n {
-            halten(&mut self.punkte, i - 1, i);
-        }
-        if n == PUNKTE {
             self.punkte[n - 1] = austritt;
-            for i in (1..n - 1).rev() {
-                halten(&mut self.punkte, i + 1, i);
-            }
+            self.faellt += DT;
+            return;
         }
-        // ---- the ground, a roof
-        for i in 1..n {
-            let (p, a) = (self.punkte[i], self.alt[i]);
-            if let Some(y) = unter(sim, Vec3::new(p.x, p.y.max(a.y), p.z), 0.6, (a.y - p.y).max(0.0) + 0.06).filter(|&y| y + 0.05 > p.y) {
-                self.punkte[i] = Vec3::new(p.x, y + 0.05, p.z);
-                // (it lies and does not slide on by itself)
-                self.alt[i] = self.punkte[i];
-            }
+        // ---- the rocket: its motor still pushes it for a moment after the rail, at the end of the line it is held back
+        let v = (0.6 + self.seit).min(1.0) * (1.0 - 0.55 * stufe(0.85, 1.0, self.u));
+        self.u = (self.u + v * DT / FLUGZEIT).min(1.0);
+        let (mut q, d) = self.bahn(self.u);
+        let boden = unter(sim, q, 3.0, 3.0).filter(|&y| self.u > 0.15 && y > q.y - 0.05);
+        if let Some(y) = boden {
+            q.y = y + 0.05;
         }
+        self.unten = boden.is_some() || self.u >= 1.0;
+        let rot = drehung(self.d0, if self.unten { self.richtung } else { d }).mul(self.rot);
+        self.rakete = Iso::new(q - rot.rotate(self.heck), rot);
+        // ---- the way it flew, from it back: how long it is up to each of its samples
+        const M: usize = 48;
+        let mut weg = [(q, 0.0f64); M + 1];
+        for k in 1..=M {
+            let p = self.bahn(self.u * (M - k) as f64 / M as f64).0;
+            weg[k] = (p, weg[k - 1].1 + (p - weg[k - 1].0).length());
+        }
+        let lang = weg[M].1.clamp(0.01, (PUNKTE - 1) as f64 * GLIED);
+        let n = (lang / GLIED) as usize + 2;
+        let n = n.min(PUNKTE);
+        let (durch, zum_kasten) = (HANG * stufe(0.0, 0.5, self.u), austritt - self.ab);
+        self.punkte.clear();
+        let mut j = 0;
+        for i in 0..n {
+            // (0 at the rocket, 1 where it comes out of its box)
+            let s = if i == n - 1 { 1.0 } else { (i as f64 * GLIED / lang).min(1.0) };
+            let hier = s * weg[M].1;
+            while j < M - 1 && weg[j + 1].1 < hier {
+                j += 1;
+            }
+            let (a, b) = (weg[j], weg[j + 1]);
+            let p = a.0.lerp(b.0, ((hier - a.1) / (b.1 - a.1).max(1e-9)).min(1.0)) + zum_kasten * (s * s * s) - Vec3::new(0.0, durch * 4.0 * s * (1.0 - s), 0.0);
+            // (over the ground, over the vehicle's own roof)
+            self.punkte.push(if i == 0 || i == n - 1 { p } else { unter(sim, p, 6.0, 0.05).map_or(p, |y| Vec3::new(p.x, p.y.max(y + 0.05), p.z)) });
+        }
+        self.alt.clone_from(&self.punkte);
     }
 
     /// all of its charge lies

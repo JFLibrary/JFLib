@@ -379,8 +379,15 @@ fn pflug(c: &mut Ctx, g: &Arc<Gelaende>, n: &str, spur: usize) -> Result<(), Str
     let k = s.karte.as_ref().ok_or("keine Karte")?;
     let schnitt = |q: f64| (0..30).map(|i| k.hoehe(x + q, feld[0] - 6.0 - i as f64) - rb::PLATZ_Y).sum::<f64>() / 30.0;
     let (mitte, links, rechts) = (schnitt(0.0), schnitt(-2.8), schnitt(2.8));
+    // (an even bank, no row of heaps: its crest from metre to metre)
+    let kamm = |i: i32| [-1.0, 1.0].map(|s| (24..42).map(|q| k.hoehe(x + s * 0.1 * q as f64, feld[0] - 6.0 - i as f64) - rb::PLATZ_Y).fold(f64::MIN, f64::max));
+    let (lo_k, hi_k) = (0..30).flat_map(kamm).fold((f64::MAX, f64::MIN), |a, h| (a.0.min(h), a.1.max(h)));
+    c.check(lo_k > 0.12 && hi_k < 0.65, || format!("{n}: der Kamm der Wälle ist {lo_k:.2} bis {hi_k:.2} m hoch"));
+    // (the mines at the side lie on it, none under it)
+    let unter = r(&s).minen.iter().filter(|m| m.neigt > 0.0 && (m.ort.y - k.hoehe(m.ort.x, m.ort.z)).abs() > 0.03).count();
+    c.check(unter == 0, || format!("{n}: {unter} geschobene Minen liegen nicht auf dem Boden"));
     c.check(mitte < -0.10 && mitte > -0.40 && links > 0.04 && rechts > 0.04, || format!("{n}: die Furche ist {mitte:.2} m tief, die Wälle {links:.2} und {rechts:.2} m hoch"));
-    c.note(&format!("{n}: pflügt {:.0} m in {dauer:.0} s; Furche {mitte:.2} m, Wälle {links:.2} und {rechts:.2} m; {} Minen {lo:.1} bis {hi:.1} m neben der Mitte", von[1] - bis[1], r(&s).minen.iter().filter(|m| m.neigt > 0.0).count()));
+    c.note(&format!("{n}: pflügt {:.0} m in {dauer:.0} s; Furche {mitte:.2} m, Wälle {links:.2} und {rechts:.2} m, ihr Kamm {lo_k:.2} bis {hi_k:.2} m; {} Minen {lo:.1} bis {hi:.1} m neben der Mitte", von[1] - bis[1], r(&s).minen.iter().filter(|m| m.neigt > 0.0).count()));
     // ---- the Leopard behind it
     hin(&mut s, 0, x + 60.0, 730.0);
     hin(&mut s, 1, von[0], von[1]);

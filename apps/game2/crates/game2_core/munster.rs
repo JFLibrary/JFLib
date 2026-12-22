@@ -1237,8 +1237,20 @@ impl Karte {
         }
         for (menge, s) in weg.into_iter().zip([1.0, -1.0]) {
             if menge > 0.0 {
-                let a = s * (halb + 0.9);
-                self.kegel(kante.x + quer[0] * a - hin[0] * 0.8, kante.z + quer[1] * a - hin[1] * 0.8, menge, 1.3);
+                // (an even bank, not a row of heaps: what is taken comes in portions, each goes where the last metres of the bank lack most)
+                let mitte = s * (halb + 0.9);
+                let mut wall = Vec::new();
+                for k in mk.saturating_sub(r + 5)..=mk + r + 5 {
+                    for i in mi.saturating_sub(r + 5)..=mi + r + 5 {
+                        let (x, z) = (stelle(i) - kante.x, stelle(k) - kante.z);
+                        let (a, b) = (x * quer[0] + z * quer[1], x * hin[0] + z * hin[1]);
+                        let quer = (a - mitte).abs() / WALL[0];
+                        if quer < 1.0 && b < -0.2 && b > -WALL[1] {
+                            wall.push((i, k, (WALL[2] * (1.0 - quer) - self.erde.an(i, k) as f64).max(1e-3)));
+                        }
+                    }
+                }
+                self.verteilen(&wall, menge);
             }
         }
         weg[0] + weg[1]
@@ -1438,6 +1450,8 @@ impl Karte {
 
 /// how deep a mine plough goes at most (m)
 pub const FURCHE: f64 = 0.28;
+/// the bank beside its furrow: half its width, how far behind the blade it still grows, how high it is to be (m)
+const WALL: [f64; 3] = [1.5, 4.5, 0.42];
 
 /// what a bucket takes (m³): more than a real one, so that one sees what it does
 pub const LOEFFEL: f64 = 2.4;

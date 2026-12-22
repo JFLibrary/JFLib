@@ -575,6 +575,10 @@ impl Spiel {
                         g.raeumen.schieben(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z], v.dot(hin));
                         let m = if p.raeumt() { k.pfluegen(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z]) } else { k.graben(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z], None) };
                         if m > 0.0 {
+                            if p.raeumt() {
+                                // (those at the side lie on the bank, not under it)
+                                g.raeumen.boden_neu(e, 7.0);
+                            }
                             let b = (1.0 - 900.0 * m / p.bau.w.masse * 60.0).clamp(0.90, 1.0);
                             if let Some((v, w)) = self.sim.velocity(p.koerper) {
                                 self.sim.set_velocity(p.koerper, Vec3::new(v.x * b, v.y, v.z * b), w);
