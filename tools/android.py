@@ -145,24 +145,36 @@ def wants_internet(perms):
     return keys is None or bool(keys & {'net.connect', 'net.listen', 'net.mdns'})
 
 
+def manifest_elements(manifest, name):
+    """the attributes of every <name ...> in the manifest as a dict: what stands in a comment is none"""
+    text = re.sub(r'<!--.*?(-->|\Z)', '', manifest, flags=re.S)
+    for tag in re.findall(rf'<{re.escape(name)}\s([^>]*)>', text):
+        yield {k: a or b for k, a, b in re.findall(r'([\w:.-]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')', tag)}
+
+
 def manifest_gaps(perms, manifest):
     """what apps/NAME/PERMISSIONS allows but android/AndroidManifest.xml does not declare (Android
-    would refuse it without a word) -> the message, or None.  The location needs a line, and the
-    network (net.connect, net.listen) INTERNET: motion sensors have no permission, and the other
+    would refuse it without a word) -> the message, or None.  The location and the
+    microphone need a line, and the network (net.connect, net.listen) INTERNET: motion sensors have no permission, and the other
     rules have no Android permission behind them or ask for theirs elsewhere.  An app without
     PERMISSIONS that writes its own manifest may leave INTERNET out (its sockets then say so)"""
     # the UI runs without Vulkan (GalleryActivity, docs/GPU.md "Ausgabe unter Android"): the store must
     # not hide the app from phones without it
-    for tag in re.findall(r'<uses-feature[^>]*android\.hardware\.vulkan[^>]*>', manifest):
-        if 'android:required="false"' not in tag:
-            return f'AndroidManifest.xml requires Vulkan ({tag}): the app must start without it (android:required="false").'
+    for tag in manifest_elements(manifest, 'uses-feature'):
+        feature = tag.get('android:name', '')
+        if feature.startswith('android.hardware.vulkan') and tag.get('android:required') != 'false':
+            return f'AndroidManifest.xml requires Vulkan ({feature}): the app must start without it (android:required="false").'
     keys = permission_keys(perms)
     if keys is None:
         return None
-    if 'location' in keys and 'ACCESS_FINE_LOCATION' not in manifest and 'ACCESS_COARSE_LOCATION' not in manifest:
+    declared = {tag.get('android:name') for name in ('uses-permission', 'uses-permission-sdk-23') for tag in manifest_elements(manifest, name)}
+    if 'location' in keys and not declared & {'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'}:
         return ('PERMISSIONS has `location`: android/AndroidManifest.xml needs <uses-permission> for '
                 'android.permission.ACCESS_FINE_LOCATION and / or ACCESS_COARSE_LOCATION.')
-    if keys & {'net.connect', 'net.listen', 'net.mdns'} and 'android.permission.INTERNET' not in manifest:
+    if 'audio.input' in keys and 'android.permission.RECORD_AUDIO' not in declared:
+        return ('PERMISSIONS has `audio.input`: android/AndroidManifest.xml needs '
+                '<uses-permission android:name="android.permission.RECORD_AUDIO" /> (without it Android refuses without a question).')
+    if keys & {'net.connect', 'net.listen', 'net.mdns'} and 'android.permission.INTERNET' not in declared:
         return ('PERMISSIONS has `net.connect`, `net.listen` or `net.mdns`: android/AndroidManifest.xml needs '
                 '<uses-permission android:name="android.permission.INTERNET" /> (without it Android refuses every socket).')
     return None
