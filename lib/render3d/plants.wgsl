@@ -37,7 +37,7 @@ struct PlantKind {
     // x: 1 / the size of its patches (0: none), y: the share of the land they take, z: the radius of a sphere around the model,
     // w: how far its normals point up (0 as they are .. 1 the ground's)
     patches: vec4f,
-    // x: how dark its foot is (0 .. 1), y: how far it reaches down when it is trodden flat (0 .. 1)
+    // x: how dark its foot is (0 .. 1), y: how far it reaches down when it is trodden flat (0 .. 1), zw: the ground's heights it grows between (relative to the origin)
     foot: vec4f,
 }
 
@@ -361,6 +361,9 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     if !ground.ok {
         return;
     }
+    // (the band of heights it keeps to, thinner towards its edges: the land under it moves by millimetres as the camera comes near)
+    let soft = min(0.1 * (kind.foot.w - kind.foot.z), 0.25);
+    grows *= clamp((ground.h - kind.foot.z) / soft, 0.0, 1.0) * clamp((kind.foot.w - ground.h) / soft, 0.0, 1.0);
     let rise = length(ground.slope);
     grows *= smoothstep(kind.grows.x, kind.grows.y, dot(ground.weights, kind.layers)) * (1.0 - smoothstep(0.75 * kind.grows.z, kind.grows.z, rise));
     if luck >= grows {

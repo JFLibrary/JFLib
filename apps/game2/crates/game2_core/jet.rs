@@ -547,7 +547,9 @@ impl Panzer {
         let Some((v, om)) = sim.velocity(self.koerper) else { return };
         let (motor, fluegel) = (self.triebwerke(), self.fluegel());
         let ruder = 0.22 + 0.78 * self.teil(|t| t == Teil::Ruder);
-        let tot = self.zerstoert();
+        let tot = self.zerstoert() || self.wasser.abgesoffen;
+        let motor = if tot { [0.0; 2] } else { motor };
+        let treibt = self.wasser.nass.is_some_and(|n| n.teil > 0.10);
         let masse = self.bau.w.masse + self.zuladung;
         let hart = self.ketten.iter().any(|k| k.rollen.iter().take(self.bau.n()).enumerate().any(|(i, r)| r.traegt && self.bau.spur_je[i] > 0.0));
         let Some(mut f) = self.flug.take() else { return };
@@ -560,6 +562,16 @@ impl Panzer {
             sim.set_gravity_scale(self.koerper, 0.0);
             sim.set_velocity(self.koerper, Vec3::ZERO, Vec3::ZERO);
             (f.vorher, f.ueber, f.jet) = (Vec3::ZERO, 0.0, Some(j));
+            self.flug = Some(f);
+            return;
+        }
+        // (waten.rs) down in the water it is the water's: no air turns it any more
+        if treibt && v.length() < 20.0 && (tot || b.is_none()) {
+            sim.set_gravity_scale(self.koerper, 1.0);
+            (j.boden, j.gas, j.nb, j.schirm) = (true, [0.0; 2], [0.0; 2], 0.0);
+            f.dreht = hin(f.dreht, 0.0, DT / 2.0);
+            (f.vorher, f.ueber, f.luft) = (v - Vec3::new(0.0, G * DT, 0.0), 0.0, false);
+            f.jet = Some(j);
             self.flug = Some(f);
             return;
         }
@@ -582,6 +594,9 @@ impl Panzer {
             let von = l.transform_point(Vec3::new(0.0, 0.7 + j.kniet * self.bau.luft.as_ref().map_or(0.0, |f| f.kniet), 0.0));
             sim.world().ray_cast(von, -Vec3::Y, 9000.0, &filter).map_or(l.pos.y - 9000.0, |(_, h)| h.point.y)
         };
+        // (over water its surface is what is below)
+        let wasser = self.wasser.spiegel.filter(|s| !aussen && *s > j.grund);
+        j.grund = wasser.unwrap_or(j.grund);
         f.ueber = l.pos.y - j.grund;
         let tempo = v.length();
         j.vorher = (l.pos, v);
@@ -999,6 +1014,12 @@ impl Panzer {
                 }
             }
         }
+        // (water is as hard as the ground at that speed)
+        if let (None, Some(s), true) = (schlaegt, wasser, tempo > 20.0) {
+            if l.pos.y + weg.y < s + 0.2 {
+                schlaegt = Some((Vec3::new(l.pos.x, s, l.pos.z), Vec3::Y));
+            }
+        }
         if let Some((o, n)) = schlaegt {
             self.zerschellen(sim, &mut f, &mut j, o, n, aussen);
             f.jet = Some(j);
@@ -1056,6 +1077,8 @@ impl Panzer {
         if !aussen {
             let von = o + n * 2.0 + Vec3::new(0.0, 3.0, 0.0);
             p.y = sim.world().ray_cast(von, -Vec3::Y, 400.0, &Filter::mask(EBENE_WELT)).map_or(p.y, |(_, h)| h.point.y);
+            // (on the water: it goes down from there)
+            p.y = self.wasser.spiegel.map_or(p.y, |s| p.y.max(s - 0.4));
         }
         let rot = Quat::from_axis_angle(Vec3::Y, atan2(hin.x, hin.z));
         sim.set_iso(self.koerper, Iso::new(p + rot.rotate(self.bau.mitte) + Vec3::new(0.0, 0.05, 0.0), rot));

@@ -55,3 +55,4 @@ let TURM_HALB = [1.030, 0.420, 1.250]
 let ROLLEN_A = [0.300, -0.043, -0.195]
 let ROLLEN_B = [0.210, 0.043, -0.300]
 let KRANZ = 0.249
+let WASSER = {watet: 1.6}    // so tief (m) durch Wasser, ohne Vorbereitung (öffentliche Angabe)

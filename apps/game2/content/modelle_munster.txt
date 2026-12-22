@@ -532,3 +532,22 @@ btr_82a_wrack2 fahrzeuge/btr_82a.jfs teile=1 zustand=ausgebrannt
 btr_4 fahrzeuge/btr_4.jfs teile=1
 btr_4_wrack1 fahrzeuge/btr_4.jfs teile=1 zustand=beschaedigt
 btr_4_wrack2 fahrzeuge/btr_4.jfs teile=1 zustand=ausgebrannt
+# (water) what stands at the river and the test ditch (fluss.rs)
+munster_flusswand munster/fluss.jfs art=wand tex=512
+munster_flussschild8 munster/fluss.jfs art=schild weite=8 tex=256
+munster_flussschild12 munster/fluss.jfs art=schild weite=12 tex=256
+munster_flussschild16 munster/fluss.jfs art=schild weite=16 tex=256
+munster_flussschild21 munster/fluss.jfs art=schild weite=21 tex=256
+munster_flussschild24 munster/fluss.jfs art=schild weite=24 tex=256
+munster_flussschild32 munster/fluss.jfs art=schild weite=32 tex=256
+munster_flussfurt munster/fluss.jfs art=tafel wort=furt tex=256
+munster_flusstief munster/fluss.jfs art=tafel wort=tief tex=256
+munster_flussrampe munster/fluss.jfs art=tafel wort=rampe tex=256
+munster_flussufer munster/fluss.jfs art=tafel wort=ufer tex=256
+munster_flusspegel munster/fluss.jfs art=pegel tex=256
+munster_flussstange munster/fluss.jfs art=stange tex=128
+munster_flussbruecke munster/fluss.jfs art=bruecke tex=512
+munster_flussrohr munster/fluss.jfs art=rohr tex=512
+munster_flusssteine1 munster/fluss.jfs art=steine variante=1 tex=512
+munster_flusssteine2 munster/fluss.jfs art=steine variante=2 tex=512
+munster_flusssteine3 munster/fluss.jfs art=steine variante=3 tex=512
