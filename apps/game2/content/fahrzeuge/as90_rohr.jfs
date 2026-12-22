@@ -1,0 +1,119 @@
+// (Munster) Die Haubitze der AS90, 155 mm L/39, im Bezug der Schildzapfen (PANZER.md).  rohr: was sich mit ihr hebt: Walze, gepanzerte Wiege, das
+// Radar der Mündungsgeschwindigkeit, das Direktzielfernrohr; lauf: was beim Schuss zurückläuft: das Rohr mit Verschluss, Rauchabsauger und der
+// Mündungsbremse mit ihren zwei Prallflächen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("as90_masse.jfs")
+let f = import("as90_fahrwerk.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let F = import("as90_form.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let beide = wz.beide
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let griff = wz.griff
+let kreis = wz.kreis
+let TARN = f.TARN
+let GRUEN = f.GRUEN
+let SCHWARZ = f.SCHWARZ
+let STAHL = f.STAHL
+let DUNKEL = f.DUNKEL
+let LAPPEN = f.LAPPEN
+let OPTIK = f.OPTIK
+
+/// ein Achteck quer zu z: halbe Breite b, oben o, unten u, die Ecken um c gebrochen
+fn _achteck(z, b, o, u, c) { return [[b, u + c, z], [b, o - c, z], [b - c, o, z], [-b + c, o, z], [-b, o - c, z], [-b, u + c, z], [-b + c, u, z], [b - c, u, z]] }
+
+/// der Kasten des Zielfernrohrs rechts an der Wiege -> [Kasten, Glas, Dach]
+fn zielfernrohr() {
+  let r = fn(z, e) { return [[x[0], x[1], z] for x in [[-0.330, -0.085], [-0.330, 0.130], [-0.605 + e, 0.130], [-0.635 + e, 0.100], [-0.635 + e, -0.055], [-0.605 + e, -0.085]]] }
+  return [geom.difference(F.zwischen([r(1.130, 0.080), r(1.220, 0.0), r(1.485, 0.0)]), kiste(-0.613, -0.050, 1.420, -0.425, 0.096, 1.8)),
+    geom.merge(kiste(-0.615, -0.052, 1.414, -0.423, 0.098, 1.426), um_z([[0, 1.425], [0.032, 1.425], [0.028, 1.436], [0, 1.440]], 18, 35).move(-0.566, 0.050, 0)),
+    geom.merge(kiste(-0.645, 0.126, 1.190, -0.340, 0.138, 1.540).bevel(0.004, 1), geom.merge([schraube(0.009, 0.009).rotate_z(90).move(-0.634, y, z) for y in [-0.040, 0.082] for z in [1.245, 1.450]]))]
+}
+
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  // die Walze, die den Schlitz in jeder Höhe schließt
+  add(um_x([[0, -0.418], [0.418, -0.418], [0.430, -0.406], [0.430, 0.406], [0.418, 0.418], [0, 0.418]], 44, 20), TARN, "walze")
+  // die gepanzerte Wiege: ein kantiger Kasten, vorn schmaler; an den Seiten Deckel mit Bolzen, oben Griffe
+  add(F.zwischen([_achteck(0.300, 0.350, 0.250, -0.260, 0.040), _achteck(1.420, 0.345, 0.250, -0.255, 0.040), _achteck(1.760, 0.265, 0.205, -0.205, 0.050), _achteck(1.840, 0.240, 0.185, -0.185, 0.050)]), TARN, "wiege")
+  let b = []
+  for s in [1, -1] { for z in [0.620, 0.820, 1.020] { for y in [-0.140, 0.120] { b.push(schraube(0.012, 0.011).rotate_z(-90 * s).move(s * 0.361, y, z)) } } }
+  add(beide(kiste(0.340, -0.175, 0.570, 0.364, 0.155, 1.070).bevel(0.005, 1)), TARN, "wiege deckel")
+  for z in [0.66, 1.50] { b.push(griff(0.12, z > 1.4 ? 0.016 : 0.032).move(0, z > 1.4 ? 0.240 : 0.246, z)) }
+  add(geom.merge(b), STAHL, "wiege beschlag")
+  add(geom.merge(beide(kiste(0.346, 0.176, 0.560, 0.366, 0.196, 1.420).bevel(0.004, 1)), beide(kiste(0.346, -0.206, 0.560, 0.366, -0.186, 1.420).bevel(0.004, 1))), TARN, "wiege leisten")
+  // vorn der Kragen des Rohrs, die zwei Rohrbremsen und der Vorholer
+  add(um_z([[0, 1.800], [0.206, 1.800], [0.206, 1.900], [0.190, 1.924], [0.184, 2.060], [0.172, 2.080], [0, 2.080]], 32, 35), TARN, "kragen")
+  add(wz.kranz_x(12, 0.190, 1.898, 0.010, 0.012).rotate_y(-90), STAHL, "kragen schrauben")
+  add(geom.merge([um_z([[0, 1.700], [0.054, 1.700], [0.054, 2.050], [0.044, 2.064], [0.044, 2.110], [0.022, 2.122], [0, 2.122]], 18, 35).move(p[0], p[1], 0) for p in [[0.180, 0.160], [-0.180, 0.160]]] + [um_z([[0, 1.700], [0.062, 1.700], [0.062, 1.990], [0.050, 2.006], [0, 2.010]], 18, 35).move(0, -0.235, 0)]), GRUEN, "bremsen")
+  // oben das Radar der Mündungsgeschwindigkeit: ein Kasten auf zwei Füßen, seine Antenne schaut nach vorn
+  add(geom.merge(kiste(-0.150, 0.300, 1.060, 0.150, 0.450, 1.330).bevel(0.014, 1), beide(kiste(0.080, 0.215, 1.090, 0.116, 0.310, 1.300).bevel(0.005, 1)), kiste(-0.160, 0.444, 1.050, 0.160, 0.458, 1.370).bevel(0.004, 1)), TARN, "radar")
+  add(kiste(-0.130, 0.318, 1.324, 0.130, 0.434, 1.342).bevel(0.005, 1), LAPPEN, "radar antenne")
+  add(rohr_durch(0.010, [[0.090, 0.370, 1.066], [0.100, 0.350, 1.000], [0.120, 0.280, 0.960], [0.130, 0.240, 0.950]], 8), SCHWARZ, "radar kabel")
+  let q = zielfernrohr()
+  add(q[0], TARN, "zielfernrohr kasten")
+  add(q[1], OPTIK, "zielfernrohr glas")
+  add(q[2], GRUEN, "zielfernrohr dach")
+  // innen: der hintere Teil der Wiege, die Zylinder, links der Ansetzer
+  add(geom.merge(kiste(-0.215, -0.235, -0.560, 0.215, 0.235, -0.320).bevel(0.014, 1), kiste(-0.290, -0.200, -0.520, -0.205, 0.060, -0.200).bevel(0.010, 1)), GRUEN, "wiege hinten")
+  add(geom.merge([um_z([[0, -0.800], [0.040, -0.800], [0.046, -0.790], [0.046, -0.450], [0, -0.450]], 14, 35).move(p[0], p[1], 0) for p in [[0.130, 0.275], [-0.130, 0.275]]] + [kiste(0.212, -0.140, -0.840, 0.236, -0.050, -0.300).bevel(0.006, 1)]), STAHL, "wiege zylinder")
+  return t
+}
+
+// ---- das Rohr
+
+/// die Rohrstücke als Kegelstümpfe [z0, r0, z1, r1]: der glatte Teil im Kragen, der Rauchabsauger, der lange Teil bis zur Mündungsbremse
+let ROHRE = [[1.780, 0.163, 2.520, 0.163], [2.510, 0.157, 3.420, 0.150], [3.400, 0.156, 3.500, 0.202], [3.500, 0.202, 4.280, 0.202], [4.280, 0.202, 4.400, 0.150], [4.380, 0.143, 5.760, 0.121]]
+// die Farben: bis z, wie schräg der Schnitt ist (z je Meter x und y), welche (0 grün, 1 schwarz)
+let FARBEN = [[2.780, 1.1, 0.8, 0], [3.720, -1.0, 0.7, 1], [4.600, 0.8, -0.5, 0], [5.330, -1.0, 0.5, 1], [9.0, 0, 0, 0]]
+
+/// das Rohr.  Sein Tarn ist aus den zwei Farben geschnitten (schräge Schnitte): die Texturen der anderen Flächen hätten hier Nähte längs
+fn lauf(mats = [f.GRUEN, f.SCHWARZ], fein = true) {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "lauf ${name}")) }
+  let L = M.MUENDUNG
+  let N = fein ? 26 : 18
+  let von = [-9.0, 0.0, 0.0]
+  let teile = [[], []]
+  for c in FARBEN {
+    // (der Block zwischen den zwei schrägen Ebenen z = z0 + a x + b y)
+    let eb = fn(q, x, y) { return [x, y, q[0] + q[1] * x + q[2] * y] }
+    let ecken = [[-0.21, -0.21], [0.21, -0.21], [0.21, 0.21], [-0.21, 0.21]]
+    let block = F.zwischen([[eb(von, e[0], e[1]) for e in ecken], [eb(c, e[0], e[1]) for e in ecken]])
+    for k in ROHRE {
+      // (so weit reicht ein schräger Schnitt auf dem Umfang; ein leerer Schnitt wäre ein Fehler)
+      let r = math.min(k[1], k[3]) * 0.98
+      let weit = fn(q) { return r * math.sqrt(q[1] * q[1] + q[2] * q[2]) }
+      if k[2] < von[0] - weit(von) + 0.002 || k[0] > c[0] + weit(c) - 0.002 { continue }
+      teile[c[3]].push(geom.intersection(geom.cone(k[1], k[2] - k[0], N, k[3]).rotate_x(90).move(0, 0, k[0]), block))
+    }
+    von = c
+  }
+  for k in 0..2 { add(geom.merge(teile[k]).smooth(25), mats[k], "rohr ${k == 0 ? "gruen" : "schwarz"}") }
+  // die Schellen am Rauchabsauger, ein Ring vor der Bremse
+  add(geom.merge([um_z([[0.190, z - 0.022], [0.210, z - 0.022], [0.210, z + 0.022], [0.190, z + 0.022]], N, 30) for z in [3.560, 4.220]] + [um_z([[0.136, 4.412], [0.154, 4.412], [0.154, 4.450], [0.136, 4.450]], N, 30)]), STAHL, "schellen")
+  // die Mündungsbremse: ein kantiger Block mit zwei Paaren schräger Fenster, dahinter die Überwurfmutter, vorn der Ring
+  let ke = fn(z, b, h) { let c = 0.060; return [[b, -h + c, z], [b, h - c, z], [b - c, h, z], [-b + c, h, z], [-b, h - c, z], [-b, -h + c, z], [-b + c, -h, z], [b - c, -h, z]] }
+  let koerper = F.zwischen([ke(L - 0.800, 0.140, 0.138), ke(L - 0.690, 0.205, 0.158), ke(L - 0.040, 0.205, 0.158), ke(L, 0.185, 0.140)])
+  let fenster = []
+  for q in [[L - 0.640, L - 0.420], [L - 0.320, L - 0.100]] {
+    // (die Prallfläche vorn im Fenster steht schräg: sie wirft das Gas nach hinten)
+    for s in [1, -1] { fenster.push(geom.prism(s > 0 ? [[0.0, q[0] + 0.040], [0.0, q[1]], [0.300, q[1] - 0.090], [0.300, q[0] - 0.050]] : [[-0.300, q[0] - 0.050], [-0.300, q[1] - 0.090], [0.0, q[1]], [0.0, q[0] + 0.040]], 0.200).move(0, -0.100, 0)) }
+  }
+  add(geom.difference([koerper, geom.cylinder(0.084, 1.2, 16).rotate_x(90).move(0, 0, L - 0.740)] + fenster).smooth(20), mats[1], "bremse")
+  add(um_z([[0, L - 0.900], [0.132, L - 0.900], [0.148, L - 0.884], [0.148, L - 0.780], [0, L - 0.780]], N, 25), mats[0], "bremse hals")
+  add(geom.merge(um_z([[0.120, L - 0.915], [0.153, L - 0.915], [0.153, L - 0.890], [0.120, L - 0.890]], N, 30), um_z([[0.083, L - 0.006], [0.112, L - 0.006], [0.108, L + 0.004], [0.086, L + 0.004]], 24, 30)), STAHL, "muendung")
+  add(um_z([[0, L - 0.750], [0.0835, L - 0.750], [0.0835, L - 0.740], [0, L - 0.740]], 22, 30), DUNKEL, "seele")
+  // innen: das Rohr hinter den Zapfen, der Verschluss mit Keil, Öffnung und Hebel
+  add(um_z([[0, -0.480], [0.188, -0.480], [0.188, -0.200], [0.168, -0.180], [0.168, 1.800], [0, 1.800]], N, 30), STAHL, "rohr hinten")
+  add(geom.difference(kiste(-0.240, -0.250, -0.920, 0.240, 0.250, -0.450).bevel(0.030, 1), geom.cylinder(0.090, 0.5, 20).rotate_x(90).move(0, 0, -1.220)), GRUEN, "verschluss")
+  add(geom.merge(um_z([[0, -0.732], [0.0895, -0.732], [0.0895, -0.720], [0, -0.720]], 20), geom.region([kreis(0, 0, 0.124, 24), kreis(0, 0, 0.0895, 24)], 0.012, {bevel: 0.003}).rotate_y(180).move(0, 0, -0.918), kiste(-0.255, -0.110, -0.800, -0.236, 0.110, -0.560).bevel(0.005, 1), kiste(0.236, -0.060, -0.780, 0.262, 0.160, -0.700).bevel(0.005, 1)), STAHL, "verschluss keil")
+  return t
+}
