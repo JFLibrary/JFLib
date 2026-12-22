@@ -232,7 +232,7 @@ fn lage0(s: &Spiel) -> Iso {
     p(s).lage(&s.sim)
 }
 
-/// what it carries but is too tall to leave in the air stays in there, and one reads why
+/// what it carries but is too tall or too wide to leave in the air stays in there, and one reads why
 fn zu_hoch(c: &mut Ctx, art: Art) -> Result<(), String> {
     let raum = art.laderaum().ok_or("kein Laderaum")?;
     let mut n = 0;
@@ -245,10 +245,10 @@ fn zu_hoch(c: &mut Ctx, art: Art) -> Result<(), String> {
         let mut s = ueber(art, &[w], 300.0, reise(art))?;
         c.check(auf(&mut s), || format!("{}: Rampe", art.name()));
         s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
-        c.check(s.gefecht.as_ref().is_some_and(|g| g.schirme.abwuerfe.is_empty()), || format!("{}: {} fällt, obwohl es zu hoch ist", art.name(), w.name()));
-        c.check(gesagt(&s, "Zu hoch zum Abwerfen: Es streift das Heck. Landen und ausladen."), || format!("{}, {}: {:?}", art.name(), w.name(), s.meldung));
+        c.check(s.gefecht.as_ref().is_some_and(|g| g.schirme.abwuerfe.is_empty()), || format!("{}: {} fällt, obwohl es zu groß ist", art.name(), w.name()));
+        c.check(gesagt(&s, "Zu groß zum Abwerfen: Es streift das Heck. Landen und ausladen."), || format!("{}, {}: {:?}", art.name(), w.name(), s.meldung));
     }
-    c.check((n > 0) == matches!(art, Art::C5 | Art::Il76), || format!("{}: {n} Arten sind zu hoch zum Abwerfen", art.name()));
+    c.check((n > 0) == matches!(art, Art::C5 | Art::Il76 | Art::C160), || format!("{}: {n} Arten sind zu groß zum Abwerfen", art.name()));
     Ok(())
 }
 
