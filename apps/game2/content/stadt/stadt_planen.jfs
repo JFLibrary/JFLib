@@ -869,9 +869,27 @@ fn _bruecken() {
   return _bruecken_breit
 }
 
-/// ob (x, z) unter einer Brücke liegt (stein: nur die steinernen; r: so viel über ihren Rand)
-fn _unter_bruecke(x, z, stein, r) {
+/// der Kasten um Punkte, r weiter: [x0, z0, x1, z1]
+fn _kasten(p, r) {
+  let k = [1e9, 1e9, -1e9, -1e9]
+  for q in p { k = [math.min(k[0], q[0] - r), math.min(k[1], q[1] - r), math.max(k[2], q[0] + r), math.max(k[3], q[1] + r)] }
+  return k
+}
+
+/// die Brücken, die dem Zug p nahe kommen
+fn _bruecken_an(p) {
+  let k = _kasten(p, 0.0)
+  let out = []
   for q in _bruecken() {
+    let r = q.l.w + 8.0
+    if q.a[0] > k[0] - r && q.a[0] < k[2] + r && q.a[1] > k[1] - r && q.a[1] < k[3] + r { out.push(q) }
+  }
+  return out
+}
+
+/// ob (x, z) unter einer der Brücken bn liegt (stein: nur die steinernen; r: so viel über ihren Rand)
+fn _unter_bruecke(bn, x, z, stein, r) {
+  for q in bn {
     if stein && q.br.kind != "stone" { continue }
     let u = (x - q.a[0]) * q.l.dx + (z - q.a[1]) * q.l.dz
     let w = (x - q.a[0]) * q.l.nx + (z - q.a[1]) * q.l.nz
@@ -907,6 +925,9 @@ fn _ufertreppen(p) {
   return out
 }
 
+// (die Ufer einer Zelle, je Linie einmal für den Lauf: das Backen plant jede Zelle neunmal, für sich und für ihre Nachbarn)
+let _ufer_linien = {}
+
 /// der Boden einer Zelle (boden.geplant) auf dem Gelände: das Wasser des Flusses nur zwischen den Ufermauern, seine Mauern mit ihrer Tiefe und
 /// ohne die Brücken, der Teich des Schlosses als Teich, die Bahn ohne den Tunnel, tal: das Land zeichnet das Spiel
 fn _gelegt(e, tal) {
@@ -931,6 +952,15 @@ fn _gelegt(e, tal) {
       l.tief = 1.75
       continue
     }
+    let name = "${e.zelle[0]},${e.zelle[1]}: ${len(p)} ${p[0]} ${p[len(p) - 1]}"
+    let da = _ufer_linien[name]
+    if da != nil {
+      l.tief = UFERMAUER
+      l.stuecke = da.stuecke
+      l.kronen = da.kronen
+      continue
+    }
+    let bn = _bruecken_an(p)
     l.tief = UFERMAUER
     let im = fn(x, z) { return z >= UFER_Z[0] && z <= UFER_Z[1] }
     let tr = _ufertreppen(p)
@@ -938,8 +968,9 @@ fn _gelegt(e, tal) {
       for t in tr { if (x - t.at[0]) * (x - t.at[0]) + (z - t.at[1]) * (z - t.at[1]) < 0.49 { return true } }
       return false
     }
-    l.stuecke = _stuecke(p, fn(x, z) { return im(x, z) && !_unter_bruecke(x, z, true, -0.1) })
-    l.kronen = _stuecke(p, fn(x, z) { return im(x, z) && !_unter_bruecke(x, z, true, -0.1) && !_unter_bruecke(x, z, false, 0.03) && !zugang(x, z) })
+    l.stuecke = _stuecke(p, fn(x, z) { return im(x, z) && !_unter_bruecke(bn, x, z, true, -0.1) })
+    l.kronen = _stuecke(p, fn(x, z) { return im(x, z) && !_unter_bruecke(bn, x, z, true, -0.1) && !_unter_bruecke(bn, x, z, false, 0.03) && !zugang(x, z) })
+    _ufer_linien[name] = {stuecke: l.stuecke, kronen: l.kronen}
   }
   return e
 }
@@ -953,6 +984,8 @@ fn ufer_plan(b, haeuser) {
     let g = _grund["${h.id}_${h.i}"]
     if g != nil { ringe.push(g.ecken) }
   }
+  // (jeder mit seinem Kasten, 75 cm weiter)
+  ringe = [{ring: r, k: _kasten(r, 0.75)} for r in ringe]
   // (vor dem Rad der Mühle kein Mauerfuß)
   let r = ep.rahmen(muehle)
   let rad = r.ort(r.W + 1.0, 0.0, -r.D / 2)
@@ -965,21 +998,24 @@ fn ufer_plan(b, haeuser) {
       let p = _uferzug(l)
       if grund(p[0][0], p[0][1]) > 0.0 { continue }
       let tr = _ufertreppen(p)
+      let bn = _bruecken_an(p)
       for t in tr { u.treppen.push(t) }
-      let mauer = _stuecke(p, fn(x, z) { return z >= UFER_Z[0] && z <= UFER_Z[1] && !_unter_bruecke(x, z, true, -0.1) })
+      let mauer = _stuecke(p, fn(x, z) { return z >= UFER_Z[0] && z <= UFER_Z[1] && !_unter_bruecke(bn, x, z, true, -0.1) })
       for m in mauer {
         for q in [m[0], m[len(m) - 1]] {
           if math.abs(q[1] - UFER_Z[0]) < 0.01 || math.abs(q[1] - UFER_Z[1]) < 0.01 { u.pfeiler.push([q[0], q[1], 0.0]) }
         }
       }
-      for q in _stuecke(p, fn(x, z) { return z >= UFER_Z[0] && z <= UFER_Z[1] && !_unter_bruecke(x, z, true, -0.1) && (x - rad[0]) * (x - rad[0]) + (z - rad[2]) * (z - rad[2]) > 12.0 }) { u.fuss.push(q) }
+      for q in _stuecke(p, fn(x, z) { return z >= UFER_Z[0] && z <= UFER_Z[1] && !_unter_bruecke(bn, x, z, true, -0.1) && (x - rad[0]) * (x - rad[0]) + (z - rad[2]) * (z - rad[2]) > 12.0 }) { u.fuss.push(q) }
       // das Geländer: auf dem Ufer der Stadt und am Mühlgraben überall, wo kein Haus steht; am Ufer der Wiesen nur an der Brücke
+      let pk = _kasten(p, 0.0)
+      let nah = [q for q in ringe if q.k[0] < pk[2] && q.k[2] > pk[0] && q.k[1] < pk[3] && q.k[3] > pk[1]]
       let gel_ja = fn(x, z) {
         if z < UFER_Z[0] + 0.6 || z > UFER_Z[1] - 0.6 { return false }
         if x > 40.0 && math.abs(z + 46.0) > 17.0 { return false }
-        if _unter_bruecke(x, z, true, 0.05) || _unter_bruecke(x, z, false, 0.1) { return false }
+        if _unter_bruecke(bn, x, z, true, 0.05) || _unter_bruecke(bn, x, z, false, 0.1) { return false }
         for t in tr { if (x - t.at[0]) * (x - t.at[0]) + (z - t.at[1]) * (z - t.at[1]) < 0.64 { return false } }
-        for q in ringe { if _am_ring(q, x, z, 0.75) { return false } }
+        for q in nah { if x > q.k[0] && x < q.k[2] && z > q.k[1] && z < q.k[3] && _am_ring(q.ring, x, z, 0.75) { return false } }
         return true
       }
       for q in _stuecke(p, gel_ja) { u.gelaender.push(q) }

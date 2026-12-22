@@ -28,7 +28,7 @@ for q in bloecke {
   for k in q.k0..(q.k1 + 1) {
     for i in q.i0..(q.i1 + 1) {
       let eigen = sp.zellen_bereich(i, k, i, k)
-      let a = st.auftrag(eigen, {boden_rand: 0.0, gelaende: true})
+      let a = st.auftrag(eigen, {boden_rand: 0.0, gelaende: true, tal: true})
       // (Welle 5, Geschichte) die Bahnlinie legt jede Zelle selbst, nicht der Bahnhof
       for s in a.sonderbauten { if s.bau != nil && s.bau.bahnen != nil { s.bau.bahnen = [] } }
       let g = gleise.auftrag(sp.plan.railways, eigen, gel.bahnhoehen(eigen.z0, eigen.z1))
