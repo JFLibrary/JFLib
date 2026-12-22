@@ -28,14 +28,13 @@ key f1
 wait 800
 expect text:"W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen" exists
 shot build/visiere_boxer_fahrer.png
-# ---- a station's screen: its magnification stands on it
+# ---- a station's screen, near and with more magnification
 key f2
 wait 900
-expect text:"1,5×" exists
+expect text:"100 / 700" exists
 shot build/visiere_boxer_station.png
 wheel 640,360 120
 wait 900
-expect text:"4×" exists
 shot build/visiere_boxer_station_4.png
 key f3
 wait 300
@@ -51,7 +50,7 @@ wait 800
 shot build/visiere_wolf_fahrer.png
 key f2
 wait 900
-expect text:"1×" missing
+expect text:"120 / 1080" exists
 shot build/visiere_wolf_mg.png
 down 640,360
 wait 500

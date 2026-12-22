@@ -287,8 +287,8 @@ pub fn mitte(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, st: &panzer::St
                 z.linie([cx - 4.0 * e, cy + 45.0 * e], [cx + 4.0 * e, cy + 45.0 * e], breit, farbe);
             }
             z.punkt([cx, cy], 2.0, hell);
-            // ---- where the station points against the hull: its outline, the hand over it
-            let (zx, zy, zr) = (cx - 1.16 * cy, cy + 0.66 * cy, 0.10 * cy);
+            // ---- where the station points against the hull: its outline, the hand over it (clear of the corners, they hold the displays)
+            let (zx, zy, zr) = (cx - 0.72 * cy, cy + 0.68 * cy, 0.10 * cy);
             let (a, b) = sincos(st.turm);
             let q = |v: f64, l: f64| [zx + (a * v + b * l) * zr, zy - (b * v - a * l) * zr];
             for (u, n) in [([1.0, 0.0], [0.55, -0.5]), ([0.55, -0.5], [-0.95, -0.5]), ([-0.95, -0.5], [-0.95, 0.5]), ([-0.95, 0.5], [0.55, 0.5]), ([0.55, 0.5], [1.0, 0.0])] {
@@ -298,9 +298,9 @@ pub fn mitte(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, st: &panzer::St
             let ziele = s.gefecht.as_ref().map_or(Vec::new(), |g| g.ziele(&s.sim));
             let zahl = strahl(&s.sim, &ziele, Some(p.nr), sicht.eye, sicht.forward, panzer::WEIT).map_or(String::from("- - -"), |x| format!("{} m", (x.t / 5.0 + 0.5) as i64 * 5));
             let px = (17.0 * e) as i32;
-            text(z.ui, cx as i32 - text_w(&zahl, px) / 2, (cy + 0.72 * cy) as i32, &zahl, px, true, hell);
             let zoom = format!("{}×", p.bau.w.zoom[p.stufe]).replace('.', if ui::i18n::language_code() == "de" { "," } else { "." });
-            text(z.ui, (cx + 1.20 * cy) as i32 - text_w(&zoom, px), (cy + 0.72 * cy) as i32, &zoom, px, true, hell);
+            let zeile = format!("{zahl}    {zoom}");
+            text(z.ui, cx as i32 - text_w(&zeile, px) / 2, (cy + 0.72 * cy) as i32, &zeile, px, true, hell);
         }
         _ => return false,
     }
