@@ -1,0 +1,19 @@
+// (Munster) Was der Serval Mistral außer den Materialien des VBCI (vbci_material.jfs: der französische Dreifarbtarn, Innenanstrich, Planen, angebrannt
+// und ausgebrannt) braucht: das dicke Glas, Lampen, der Motor, Gurte, Waffe, Startrohre und Flugkörper.
+let _defs = [
+  ["serval_scheibe", {color: "#8aa59b", roughness: 0.05, alpha: 0.28}],
+  ["serval_sprung", {color: "#dce8e4", roughness: 0.5, alpha: 0.60}],
+  ["serval_licht", {color: "#b4bebe", roughness: 0.10}],
+  ["serval_spiegel", {color: "#b4c2c8", roughness: 0.04}],
+  ["serval_alu", {texture: "zinc", color: "#96999a", tile: 0.4, wear: 0.4, seed: 632}],
+  ["serval_motor", {texture: "cast_iron", color: "#5f6664", tile: 0.4, wear: 0.5, seed: 633}],
+  ["serval_gurt", {texture: "linen", color: "#6d6a50", tile: 0.2, wear: 0.3, count: 40, seed: 634}],
+  ["serval_waffe", {texture: "armor_paint", color: "#2b2b2a", tile: 0.8, wear: 0.25, seed: 635}],
+  ["serval_messing", {color: "#a8843f", roughness: 0.35}],
+  ["serval_rohr", {texture: "armor_paint", color: "#4a5138", tile: 1.2, wear: 0.22, seed: 636}],            // die Startrohre
+  ["serval_flugkoerper", {texture: "armor_paint", color: "#c9cac2", tile: 1.0, wear: 0.12, seed: 637}],
+  ["serval_suchkopf", {color: "#2a3340", roughness: 0.06}],
+  ["serval_fenster", {color: "#5a3b2e", roughness: 0.05}],                                                  // das vergütete Glas der Wärmebildkamera
+  ["serval_gelb", {texture: "armor_paint", color: "#b08a2c", tile: 1.0, wear: 0.25, seed: 638}],           // Ringe an Startrohr und Flugkörper
+]
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
