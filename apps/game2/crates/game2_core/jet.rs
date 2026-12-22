@@ -216,6 +216,31 @@ pub const PEGASUS: Jetwerte = Jetwerte {
     schwebt: false,
 };
 
+/// (the flying radar) four slim jet engines under a long swept wing: as heavy as a large airliner, slow to turn, a long run on the ground
+pub const E_3A: Jetwerte = Jetwerte {
+    flaeche: 283.0,
+    auftrieb: [5.4, 2.0],
+    alpha: 15.5 * GRAD,
+    induziert: 0.052,
+    cw: 0.025,
+    cw_fahrwerk: 0.022,
+    cw_klappe: 0.060,
+    schirm: 0.0,
+    schub: 187_000.0,
+    schub_nb: 187_000.0,
+    propeller: None,
+    g: 2.2,
+    rollen: 0.50,
+    nicken: 0.30,
+    abheben: 70.0,
+    anflug: 76.0,
+    fahrwerk: 125.0,
+    kreis: 14.0,
+    heck: 10.5 * GRAD,
+    umkehr: 80_000.0,
+    schwebt: false,
+};
+
 /// something that hangs under it: which weapon of Werte::waffen, where, the model's group
 #[derive(Clone, Debug, PartialEq)]
 pub struct Last {
@@ -542,6 +567,7 @@ impl Panzer {
         // (the Pegasus on its autopilot: it flies with nobody at its controls, and nobody's keys move them)
         let bahn = j.kabine.map(|k| k.bahn).filter(|b| b.an && !tot && !j.leer && !j.boden && (f.ueber > crate::pegasus::FREI || j.selbst));
         j.selbst = bahn.is_some();
+        let reise = self.raum().reise;
         let leer = Befehl { blick: b.map_or([0.0; 2], |b| b.blick), ..Befehl::default() };
         let da = b.is_some() || j.selbst;
         let c = b.filter(|_| !j.selbst).unwrap_or(&leer);
@@ -567,7 +593,7 @@ impl Panzer {
             j.schauen(if self.platz == Platz::Richtschuetze { [0.0; 2] } else { c.blick }, true, vorn);
             (j.ziel, j.oben, j.anflug) = (b.kurs(l.pos, v), Vec3::Y, false);
             j.schau = einheit(j.schau + (j.ziel - j.schau) * (1.6 * DT), j.ziel);
-            j.hebel = hin(j.hebel.min(VOLL), clamp(0.40 + 0.055 * (crate::pegasus::REISE - tempo) - 0.09 * j.laengs, 0.0, VOLL), 0.7 * DT);
+            j.hebel = hin(j.hebel.min(VOLL), clamp(0.40 + 0.055 * (reise - tempo) - 0.09 * j.laengs, 0.0, VOLL), 0.7 * DT);
         } else if da {
             j.schauen(c.blick, c.mg && self.platz != Platz::Richtschuetze, vorn);
             j.schau = j.ziel;
@@ -1081,6 +1107,15 @@ impl Panzer {
                 // (a leg of several tubes: each goes its share)
                 let ganz = if n.contains("bug") { bein("bein bug") } else { g.bis };
                 g.bis * (1.0 - stufe(0.28, 1.0, fahrwerk)).max(kniet / ganz.max(1e-6))
+            } else if n.starts_with("kolben") {
+                // (a strut that carries nothing any more goes out)
+                g.bis * (2.2 * (1.0 - stufe(0.28, 1.0, fahrwerk))).min(1.0)
+            } else if n.starts_with("klappe haupt") {
+                // (the large doors under the wheels: open only while the legs move)
+                g.bis * stufe(0.0, 0.22, fahrwerk) * (1.0 - stufe(0.84, 1.0, fahrwerk))
+            } else if n == "kuppel" {
+                // (the dome with the aerial, by the generators of its engines)
+                game::camera::wrap_angle(*w + g.tempo * dreht * DT)
             } else if n.starts_with("klappe") {
                 g.bis + (g.ruhe - g.bis) * stufe(0.0, 0.30, fahrwerk)
             } else if n.starts_with("umkehr ") {

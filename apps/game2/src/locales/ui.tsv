@@ -841,6 +841,25 @@ Die Antennen suchen. Ein Kreis um das Gelände bringt Peilungen aus vielen Richt
 {} Funde auf der Karte (M). Schneller geht es selbst am Pult: F2.	{} contacts on the map (M). It goes faster at the desk yourself: F2.
 Fund {}: Welcher Name passt zum Klangbild rechts?	Contact {}: which name fits the sound picture on the right?
 Fund {} wird abgehört …	Listening to contact {} …
+In die E-3A steigen	Board the E-3A
+E-3A AWACS	E-3A AWACS
+E-3A: neuer Fund auf der Karte (M).	E-3A: new contact on the map (M).
+E-3A: Luftziel auf dem Radar, es steht auf der Karte (M).	E-3A: aircraft on the radar, it is on the map (M).
+Flugzeug	Aircraft
+Radarkontakt	Radar contact
+{} m	{} m
+Luftlage	Air picture
+Radar ein	Radar on
+Radar gestört	Radar out of order
+am Boden: Radar aus	on the ground: radar off
+Gegner	Other side
+Eigene	Own side
+kein Flugzeug zu sehen	no aircraft in sight
+Boden und Luft	ground and air
+nur Luftziele	aircraft only
+Funk, Radar, Luftziele	radio, radar, aircraft
+Fund {} ist auf dem Radar: alle zehn Sekunden ein neues Echo.	Contact {} is on the radar: a new echo every ten seconds.
+Das Radar sieht, was fliegt; wer am Boden funkt, wird angepeilt.	The radar sees what flies; whoever sends on the ground is located by direction.
 An den Versorgungsanhänger treten	Step up to the supply trailer
 Versorgungsanhänger	Supply trailer
 Anhänger anhängen	Hitch the trailer

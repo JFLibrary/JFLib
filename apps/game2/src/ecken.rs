@@ -430,7 +430,7 @@ fn karte_ecke(h: &mut Hud, karte: &mut Spielerkarte, s: &Spiel, sicht: &View, wa
     let punkt = move |o: [f64; 2]| [mitte[0] + (o[0] - hier.x) / mpp, mitte[1] + (o[1] - hier.z) / mpp];
     let einheit = move |o: [f64; 2]| punkt(o).map(|v| v / m.s);
     h.ui.draw_clip(f[0], f[1], f[2], f[3]);
-    // ---- the way he looks, one's own, what the Pegasus found, the markers, where a load would come down
+    // ---- the way he looks, one's own, what the scouting planes found, the markers, where a load would come down
     let blick = atan2(sicht.forward.x, -sicht.forward.z);
     let c = mitte.map(|v| v / m.s);
     for a in [-0.42, 0.42] {

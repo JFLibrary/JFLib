@@ -1,0 +1,363 @@
+// (Munster) Die Zelle der E-3A: die Haut des Rumpfs als Bleche über ihrer Form, die Fenster des Cockpits, die Rahmen der Tür und des Treppenschachts, Fugen
+// und Nieten, die Verkleidung um die Wurzel des Flügels mit den Schächten der Hauptbeine, die langen Wannen der Empfänger, Antennen, Fühler, Lichter.
+// Alles im Bezug des Rumpfs.
+
+let M = import("e3a_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let pf = import("pegasus_form.jfs")
+let pz = import("pegasus_zelle.jfs")
+let fo = import("e3a_form.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_z = wz.um_z
+let haut = lw.haut
+let rohr_durch = wz.rohr_durch
+let zwei = pf.zwei
+let blech_frei = pz.blech_frei
+let t_bei_x = pz.t_bei_x
+let R = fo.RUMPF
+let B = fo.BAUCH
+
+let L = "e3a_lack"
+let U = "e3a_unten_lack"
+let RADOM = "e3a_radom"
+let FELD = "e3a_feld"
+let FUGE = "e3a_fuge"
+let WEISS = "pegasus_weiss"
+let SCHACHT = "pegasus_schacht"
+let BLANK = "pegasus_blank"
+let STAHL = "pegasus_stahl"
+let GUMMI = "pegasus_gummi"
+let GLAS = "pegasus_scheibe"
+let DUNKEL = "panzer_dunkel"
+
+/// was ein Gelenk in den Maßen sagt
+fn zahl(name) { for g in M.GELENKE { if g.name == name { return g } }; assert(false, "${name}: kein Gelenk") }
+
+// ---- die Bleche: Name, z vorn, z hinten, t unten, t oben, "m" (geht über die Mitte) oder "s" (links und rechts), Farbe
+let BLECHE = [
+  ["nase", 22.400, 20.920, -18, 18, "m", RADOM],
+  ["bug seite", 20.920, 20.300, 6, 9.5, "s", L],
+  ["bug oben", 20.920, 20.300, 9.5, 26.5, "m", L],
+  ["cockpit seite vorn", 20.300, 19.350, 6, 9.5, "s", L],
+  ["cockpit seite hinten", 19.350, 18.300, 6, 9.5, "s", L],
+  ["cockpit dach", 18.300, 17.200, 13.2, 22.8, "m", L],
+  ["cockpit wand", 18.300, 17.200, 6, 13.2, "s", L],
+  ["hals dach", 17.200, 16.000, 13.2, 22.8, "m", L],
+  ["hals seite", 17.200, 16.000, 6, 13.2, "s", L],
+  ["hals unten", 16.420, 16.000, -6, 6, "m", U],
+  ["tuer dach", 16.000, 14.700, 13.8, 22.2, "m", L],
+  ["tuer unten", 16.000, 14.700, -5.6, 5.6, "m", U],
+  ["vorn unten", 14.700, 11.400, -5.4, 5.4, "m", U],
+  ["vorn seite", 14.700, 11.400, 5.4, 12.6, "s", L],
+  ["vorn dach", 14.700, 11.400, 12.6, 23.4, "m", L],
+  ["pulte unten", 11.400, 7.200, -5.4, 5.4, "m", U],
+  ["pulte seite", 11.400, 8.000, 5.4, 12.6, "s", L],
+  ["pulte dach", 11.400, 8.000, 12.6, 23.4, "m", L],
+  ["mitte seite", 8.000, 4.600, 5.4, 12.6, "s", L],
+  ["mitte dach", 8.000, 4.600, 12.6, 23.4, "m", L],
+  ["fluegel seite vorn", 4.600, 1.200, 6.3, 12.6, "s", L],
+  ["fluegel dach vorn", 4.600, 1.200, 12.6, 23.4, "m", L],
+  ["fluegel seite", 1.200, -2.900, 6.3, 12.6, "s", L],
+  ["fluegel dach", 1.200, -2.900, 12.6, 23.4, "m", L],
+  ["kuppel seite", -2.900, -5.600, 5.4, 12.6, "s", L],
+  ["kuppel dach", -2.900, -5.600, 12.6, 23.4, "m", L],
+  ["hinten unten", -5.600, -8.000, -5.4, 5.4, "m", U],
+  ["hinten seite", -5.600, -8.000, 5.4, 12.6, "s", L],
+  ["hinten dach", -5.600, -8.000, 12.6, 23.4, "m", L],
+  ["heck a unten", -8.000, -10.500, -9, 9, "m", U],
+  ["heck a oben", -8.000, -10.500, 9, 27, "m", L],
+  ["heck b unten", -10.500, -13.000, -9, 9, "m", U],
+  ["heck b oben", -10.500, -13.000, 9, 27, "m", L],
+  ["heck c unten", -13.000, -15.500, -9, 9, "m", U],
+  ["heck c oben", -13.000, -15.500, 9, 27, "m", L],
+  ["heck d unten", -15.500, -18.000, -9, 9, "m", U],
+  ["heck d oben", -15.500, -18.000, 9, 27, "m", L],
+  ["heck e", -18.000, -20.000, -18, 18, "m", L],
+  ["heck f", -20.000, -22.100, -18, 18, "m", L],
+]
+// die Tür links vorn und der Schacht der Treppe unter ihr: Fenster in eigenen Blechen [z vorn, z hinten, t unten, t oben]
+let TUER = [15.780, 14.920, 7.420, 12.580]
+let TUER_BLECH = [16.000, 14.700, 7.300, 13.800]
+let LUKE = [15.740, 14.960, 5.930, 7.200]
+let LUKE_BLECH = [16.000, 14.700, 5.600, 7.300]
+// der Schacht des Bugrads: halbe Breite, z vorn, z hinten
+let BUGSCHACHT = [0.428, 19.020, 16.420]
+// die Scheiben des Cockpits: das Blech darum, das Fenster darin, die Rundung der Ecken; die letzten zwei die kleinen über den Augen
+let SCHEIBEN = [
+  [[20.300, 19.350, 13.2, 18.0], [20.180, 19.450, 13.70, 17.74], 0.08, 0.28],
+  [[20.300, 19.350, 9.5, 13.2], [20.030, 19.430, 10.45, 12.90], 0.10, 0.42],
+  [[19.350, 18.300, 9.5, 13.2], [19.270, 18.680, 10.60, 12.90], 0.10, 0.42],
+  [[19.350, 18.300, 13.2, 15.6], [19.200, 18.860, 13.75, 15.20], 0.08, 0.26],
+  [[19.350, 18.300, 15.6, 18.0], [19.200, 18.900, 16.05, 17.62], 0.08, 0.26],
+]
+fn verzogen(F, q, sz = 99.0, st = 1.0, d = 0.012) {
+  let m = haut(F, q[1] - 0.002, q[2] + 0.002, q[3] + 0.005, q[4] - 0.005, d, 0.0, sz, st, 40)
+  return teil(q[5] == "m" ? m : zwei(m), q[6], q[0])
+}
+fn bleche(ohne = []) { return [verzogen(R, q) for q in BLECHE if !ohne.contains(q[0])] }
+/// der Bug unten: neben den Klappen des Bugrads und davor
+fn bugunten() {
+  let b = fn(z) { return 5.995 }
+  let a = fn(z) { return t_bei_x(R, z, BUGSCHACHT[0]) }
+  let l = [zwei(blech_frei(R, BUGSCHACHT[1] - 0.002, 16.422, a, b, 0.012, 0.0, 6, 0.50))]
+  l.push(haut(R, 20.918, BUGSCHACHT[1] + 0.002, -5.995, 5.995, 0.012, 0.0, 99.0, 1.0, 40))
+  return teil(geom.merge(l), U, "bug unten")
+}
+/// die Bleche mit Öffnungen: Scheiben, Tür, Treppenschacht
+fn fensterbleche(glas = true) {
+  let t = []
+  let l = []
+  let g = []
+  let d = []
+  for s in SCHEIBEN {
+    let a = [s[0][0] - 0.002, s[0][1] + 0.002, s[0][2] + 0.005, s[0][3] - 0.005]
+    l.push(zwei(lw.rahmen(R, a, s[1], s[2], s[3], 0.016, 0.0, 34)))
+    d.push(zwei(pf.dichtung(R, a, s[1], s[2], s[3], 0.011, -0.001)))
+    let i = s[1]
+    g.push(zwei(haut(R, i[0] + 0.014, i[1] - 0.014, i[2] - 0.08, i[3] + 0.08, 0.010, 0.008, 0.24, 1.0, 45)))
+  }
+  t.push(teil(geom.merge(l), L, "cockpit fensterrahmen"))
+  let k = []
+  let tb = [TUER_BLECH[0] - 0.002, TUER_BLECH[1] + 0.002, TUER_BLECH[2] + 0.005, TUER_BLECH[3] - 0.005]
+  k.push(lw.rahmen(R, tb, TUER, 0.11, 0.50, 0.012, 0.0, 38))
+  let lb = [LUKE_BLECH[0] - 0.002, LUKE_BLECH[1] + 0.002, LUKE_BLECH[2] + 0.005, LUKE_BLECH[3] - 0.005]
+  k.push(lw.rahmen(R, lb, LUKE, 0.03, 0.09, 0.012, 0.0, 38))
+  // rechts gegenüber die Tür der Küche, zu; ihr kleines Fenster
+  let nf = [15.440, 15.260, 10.75, 11.55]
+  k.push(lw.rahmen(R, [15.600, 15.100, 10.2, 12.1], nf, 0.07, 0.30, 0.012, 0.0, 38).mirror("x"))
+  for q in [[tb[0], 15.602, 10.2, 12.1], [15.098, tb[1], 10.2, 12.1], [tb[0], tb[1], 5.605, 10.198], [tb[0], tb[1], 12.102, 13.795]] { k.push(haut(R, q[0], q[1], q[2], q[3], 0.012, 0.0, 99.0, 1.0, 40).mirror("x")) }
+  d.push(pf.dichtung(R, TUER_BLECH, nf, 0.07, 0.30, 0.009, -0.001).mirror("x"))
+  g.push(haut(R, nf[0] + 0.012, nf[1] - 0.012, nf[2] - 0.05, nf[3] + 0.05, 0.006, 0.008, 0.4, 1.0, 45).mirror("x"))
+  t.push(teil(geom.merge(k), L, "tuer rahmen"))
+  t.push(teil(geom.merge(d), GUMMI, "dichtungen"))
+  if glas { t.push(teil(geom.merge(g), GLAS, "scheiben")) }
+  return t
+}
+/// der Falz der Tür und der des Treppenschachts: Rahmen nach innen
+fn falze() {
+  let falz = fn(a, i, rz, rt, von, bis, d) {
+    let u = lw.umriss_fenster(R, a, i, rz, rt)
+    let ring = fn(tief) { return [lw.unter(R, p[0], p[1], tief) for p in u] }
+    let m = cage.loft([ring(von), ring(bis)], true).solidify(d).mesh(0)
+    return (m.check().outward ? m : m.flip()).smooth(35)
+  }
+  return [teil(falz(TUER_BLECH, TUER, 0.11, 0.50, 0.012, 0.132, 0.014), "pegasus_wand", "tuerfalz"), teil(falz(LUKE_BLECH, LUKE, 0.03, 0.09, 0.012, 0.060, 0.010), SCHACHT, "treppenfalz")]
+}
+fn fugen() {
+  let l = []
+  for q in BLECHE {
+    let f = [[[q[2], q[3]], [q[2], q[4]]], [[q[1], q[3]], [q[2], q[3]]]]
+    for p in f { if (q[0] == "nase" || q[0] == "heck e" || q[0] == "heck f") && p[0][1] == p[1][1] { continue }; let m = pf.fuge(R, p, 0.0040); l.push(q[5] == "m" && !(p[0][1] == p[1][1] && q[3] > -17) ? m : zwei(m)) }
+  }
+  // die Türen, die nur aufgemalt sind: links hinten, rechts vorn; die Notausstiege über dem Flügel
+  let tuer = fn(z0, z1, t0, t1) { return pf.fuge(R, [[z1 + 0.08, t0], [z0 - 0.08, t0], [z0, t0 + 0.4], [z0, t1 - 0.4], [z0 - 0.08, t1], [z1 + 0.08, t1], [z1, t1 - 0.4], [z1, t0 + 0.4], [z1 + 0.08, t0]], 0.0050) }
+  l.push(tuer(15.780, 14.920, 7.420, 12.580))
+  l.push(tuer(15.780, 14.920, 7.900, 12.580).mirror("x"))
+  l.push(zwei(tuer(-9.300, -10.080, 7.900, 12.500)))
+  l.push(zwei(tuer(3.000, 2.480, 8.700, 11.300)))
+  // Wartungsklappen: links und rechts dieselben, zwei größere unten
+  let feld = fn(z0, z1, t0, t1) { l.push(zwei(pf.fuge(R, [[z0, t0], [z1, t0], [z1, t1], [z0, t1], [z0, t0]], 0.0032))) }
+  feld(20.70, 20.42, 7.0, 8.8)
+  feld(19.85, 19.45, 6.8, 8.6)
+  feld(17.80, 17.40, 6.8, 8.6)
+  feld(12.90, 12.10, 6.6, 8.0)
+  feld(10.60, 9.70, 6.6, 7.8)
+  feld(-6.10, -7.30, 6.0, 7.8)
+  feld(-11.10, -12.40, 5.4, 7.6)
+  feld(-13.80, -14.80, 6.0, 8.4)
+  feld(-16.10, -17.20, 9.6, 11.4)
+  return teil(geom.merge(l), FUGE, "fugen")
+}
+fn nieten() {
+  let l = []
+  for z in [18.300, 17.200, 14.700, 11.400, 8.000, 4.600, 1.200, -2.900, -5.600, -8.000, -10.500, -13.000, -15.500] { for d in [0.055, -0.055] { l.push(zwei(pf.nieten(R, [z + d, 6.6], [z + d, 17.6], 1.10, 0.0095, 0.0034))) } }
+  for q in [[14.62, 11.48, 12.7], [11.32, 8.08, 12.7], [7.92, 4.68, 12.7], [4.52, 1.28, 12.7], [1.12, -2.82, 12.7], [-2.98, -5.52, 12.7], [-5.68, -7.92, 12.7], [-8.08, -10.42, 9.1], [-10.58, -12.92, 9.1], [-13.08, -15.42, 9.1]] { l.push(zwei(pf.nieten(R, [q[0], q[2]], [q[1], q[2]], 1.30, 0.0095, 0.0034))) }
+  return teil(geom.merge(l), L, "nieten")
+}
+
+// ---- die Verkleidung um die Wurzel des Flügels: über den Schächten offen, ein Steg in der Mitte bleibt; nach außen der Schlitz für das Bein
+/// x innen und außen, z vorn und hinten, die halbe Breite des Schlitzes für das Bein, bis zu welchem t die Klappe ihn schließt (darüber liegt der Flügel)
+let SCHACHT_ORT = [0.100, 2.000, 0.300, -2.700, 0.290, 7.700]
+fn bauch() {
+  let l = []
+  let oben = fn(z) { return z > 5.6 || z < -4.2 ? 14.6 : 13.4 }
+  let s = SCHACHT_ORT
+  for q in [[8.400, 6.000], [6.000, 3.200], [3.200, s[2]], [s[3], -4.200], [-4.200, -7.000]] { l.push(haut(B, q[0] - 0.002, q[1] + 0.002, -oben(q[0] - 0.2), oben(q[1] + 0.2), 0.014, 0.0, 99.0, 1.0, 40)) }
+  let null = fn(z) { return 0.0 }
+  let innen = fn(z) { return t_bei_x(B, z, s[0]) }
+  let aussen = fn(z) { return t_bei_x(B, z, s[1]) }
+  let c = -1.200
+  let w = s[4]
+  l.push(blech_frei(B, s[2] - 0.002, s[3] + 0.002, fn(z) { return -innen(z) }, innen, 0.014, 0.0, 2, 1.0))
+  for q in [[s[2] - 0.002, c + w], [c - w, s[3] + 0.002]] {
+    l.push(zwei(blech_frei(B, q[0], q[1], aussen, fn(z) { return 7.0 }, 0.014, 0.0, 3, 1.0)))
+    l.push(zwei(haut(B, q[0], q[1], 7.0, 13.4, 0.014, 0.0, 99.0, 1.0, 40)))
+  }
+  l.push(zwei(haut(B, c + w - 0.001, c - w + 0.001, 12.7, 13.4, 0.014, 0.0, 99.0, 1.0, 40)))
+  let t = [teil(geom.merge(l), U, "bauch")]
+  let f = []
+  for z in [6.000, 3.200, s[2], s[3], -4.200] { f.push(pf.fuge(B, [[z, -12.6], [z, 12.6]], 0.0040)) }
+  for q in [[5.6, 4.0, 1.2, 4.6], [2.7, 1.0, 0.8, 2.6], [2.7, 1.0, 3.2, 5.0], [-4.4, -5.5, 1.0, 4.0]] { f.push(zwei(pf.fuge(B, [[q[0], q[2]], [q[1], q[2]], [q[1], q[3]], [q[0], q[3]], [q[0], q[2]]], 0.0032))) }
+  t.push(teil(geom.merge(f), FUGE, "bauch fugen"))
+  return t
+}
+/// die Schächte: Kästen mit Spanten und Leitungen; vorn der des Bugrads, unter der Kabine die der Haupträder, unter der Tür der der Treppe
+fn schaechte() {
+  let l = []
+  let d = 0.016
+  let b = BUGSCHACHT
+  let z0 = b[1] + 0.004
+  let z1 = b[2] - 0.004
+  // vorn: hinten flach unter dem Boden, vorn hoch für die liegenden Räder; unten folgen die Wände dem Bauch
+  let unten = fn(z) { return lw.punkt(R, z, t_bei_x(R, z, b[0])).y + 0.004 }
+  for s in [1, -1] {
+    let x0 = math.min(s * b[0], s * (b[0] + d))
+    let p = [[z1, unten(z1)]] + [[z1 + (z0 - z1) * k / 6, unten(z1 + (z0 - z1) * k / 6)] for k in 1..7] + [[z0, 2.900], [17.600, 2.900], [17.600, 2.500], [z1, 2.500]]
+    l.push(wz.zy(p, x0, x0 + d))
+  }
+  let bx = b[0] + d
+  l.push(kiste(-bx, 2.500, z1, bx, 2.500 + d, 17.600))
+  l.push(kiste(-bx, 2.500, 17.600 - d, bx, 2.900, 17.600))
+  l.push(kiste(-bx, 2.900, 17.600 - d, bx, 2.900 + d, z0))
+  l.push(kiste(-bx, unten(z1), z1 - d, bx, 2.500 + d, z1))
+  l.push(kiste(-bx, unten(z0) + 0.010, z0, bx, 2.900 + d, z0 + d))
+  // die Haupträder: eine Decke unter dem Boden der Kabine, vorn und hinten Wände, der Steg in der Mitte
+  let q = SCHACHT_ORT
+  let xw = 1.640
+  l.push(kiste(-xw, 3.110, q[3], xw, 3.110 + d, q[2]))
+  for z in [q[2] - d, q[3]] { l.push(kiste(-xw, 1.420, z, xw, 3.110, z + d)); l.push(zwei(kiste(xw, 1.490, z, 2.010, 2.440, z + d))) }
+  l.push(kiste(-0.050, 1.416, q[3] + d, 0.050, 3.110, q[2] - d))
+  // die Treppe: ein flacher Kasten quer unter dem Boden
+  let a = LUKE
+  for z in [a[0] - 0.004, a[1] - d + 0.004] { l.push(kiste(-0.760, 2.560, z, 1.560, 3.120, z + d)) }
+  l.push(kiste(-0.760, 2.544, a[1] - 0.008, 1.560, 2.560, a[0] + 0.008))
+  l.push(kiste(-0.776, 2.544, a[1] - 0.008, -0.760, 3.120, a[0] + 0.008))
+  // (darin die Schienen, auf denen sie läuft)
+  for s in [1, -1] { let zm = (a[0] + a[1]) / 2; l.push(kiste(-0.750, 2.896, math.min(zm + s * 0.352, zm + s * 0.390), 1.690, 2.917, math.max(zm + s * 0.352, zm + s * 0.390))) }
+  let t = [teil(geom.merge(l), SCHACHT, "schacht waende")]
+  let r = []
+  for z in [16.80, 17.20] { r.push(kiste(-b[0], 2.470, z - 0.020, b[0], 2.500, z + 0.020)) }
+  for z in [17.95, 18.35, 18.75] { r.push(kiste(-b[0], 2.870, z - 0.020, b[0], 2.900, z + 0.020)) }
+  for z in [16.80, 17.20, 17.95, 18.35, 18.75] { let y = z < 17.6 ? 2.48 : 2.88; r.push(zwei(kiste(b[0] - 0.024, 1.76, z - 0.016, b[0], y, z + 0.016))) }
+  for x in [0.30, 0.70, 1.10, 1.50] { r.push(zwei(kiste(x - 0.020, 3.080, q[3] + d, x + 0.020, 3.112, q[2] - d))) }
+  for x in [0.45, 1.00, 1.50] { for z in [q[2] - d - 0.026, q[3] + d] { r.push(zwei(kiste(x - 0.020, 1.50, z, x + 0.020, 3.08, z + 0.026))) } }
+  for z in [-0.30, -1.20, -2.10] { r.push(zwei(kiste(0.050, 1.55, z - 0.020, 0.072, 3.080, z + 0.020))) }
+  t.push(teil(geom.merge(r), SCHACHT, "schacht spanten"))
+  let k = []
+  for u in [0.0, 0.036] { k.push(rohr_durch(0.011, [[-0.360 + u, 1.70, 16.424], [-0.360 + u, 2.42, 16.424], [-0.360 + u, 2.446, 16.56], [-0.360 + u, 2.446, 17.56]], 6)) }
+  k.push(zwei(rohr_durch(0.014, [[0.22, 1.56, q[2] - 0.028], [0.22, 3.00, q[2] - 0.028], [0.26, 3.056, q[2] - 0.08], [0.26, 3.056, -2.56]], 6)))
+  k.push(zwei(rohr_durch(0.011, [[0.100, 1.50, -0.64], [0.100, 2.98, -0.64], [0.14, 3.050, -0.64], [1.60, 3.050, -0.64]], 6)))
+  k.push(zwei(rohr_durch(0.011, [[0.100, 1.50, -1.76], [0.100, 2.98, -1.76], [0.14, 3.050, -1.76], [1.60, 3.050, -1.76]], 6)))
+  t.push(teil(geom.merge(k), STAHL, "schacht leitungen"))
+  return t
+}
+
+// ---- was sie zum Horcher macht: die lange Wanne an jeder Seite des Vorderrumpfs mit ihren runden Fenstern, der Wulst unter dem Bug, am Heckkonus
+/// die Wanne: z vorn, z hinten, t ihrer Mitte, halb so breit (t), wie hoch; vorn und hinten läuft sie in Höhe und Breite rund zu
+let WANNE = [18.450, 12.250, 4.200, 1.300, 0.215]
+/// wie voll sie bei z ist (0..1)
+fn _voll(z) { let c = math.clamp(math.min((WANNE[0] - z) / 1.35, (z - WANNE[1]) / 1.80), 0, 1); return math.sqrt(math.max(0.0, 1 - (1 - c) * (1 - c))) }
+fn wanne() {
+  let zs = [WANNE[0] - 1.35 * (1 - math.cos_deg(90.0 * k / 7)) for k in 0..8] + [16.2, 15.2] + [WANNE[1] + 1.80 * (1 - math.cos_deg(90.0 * (8 - k) / 8)) for k in 0..9]
+  let reihen = []
+  for i in 0..len(zs) {
+    let z = zs[len(zs) - 1 - i]
+    let w = _voll(z)
+    let r = []
+    for k in 0..15 {
+      let v = -math.cos_deg(180.0 * k / 14)
+      r.push(lw.unter(R, z, WANNE[2] + WANNE[3] * v * (0.22 + 0.78 * w), 0.012 - (WANNE[4] + 0.012) * w * math.pow(math.max(0.0, 1 - math.pow(math.abs(v), 2.8)), 0.55)))
+    }
+    reihen.push(r)
+  }
+  let m = cage.loft(reihen, false).solidify(0.010).mesh(0)
+  return (m.check().outward ? m : m.flip()).smooth(50)
+}
+fn empfaenger() {
+  let t = []
+  t.push(teil(zwei(wanne()), RADOM, "wannen"))
+  // die runden Fenster in einer Reihe, um jedes ein Ring
+  let s = []
+  let r = []
+  let oben = fn(z) { return (WANNE[4] + 0.012) * _voll(z) - 0.012 }
+  for k in 0..9 {
+    let z = 16.900 - 0.340 * k
+    s.push(zwei(lw.auflegen(R, z, 4.30, um_z([[0, -0.02], [0.078, -0.02], [0.078, 0.006], [0, 0.012]], 16, 40), oben(z) - 0.004)))
+    r.push(zwei(lw.auflegen(R, z, 4.30, um_z([[0.078, -0.01], [0.100, -0.01], [0.096, 0.008], [0.078, 0.008]], 14, 40), oben(z) - 0.004)))
+  }
+  t.push(teil(geom.merge(s), DUNKEL, "wannen fenster"))
+  t.push(teil(geom.merge(r), FELD, "wannen ringe"))
+  // die Schrauben an ihrem Rand
+  let n = []
+  for q in [2.86, 5.49] { n.push(zwei(pf.nieten(R, [17.6, q], [13.2, q], 0.75, 0.013, 0.005))) }
+  t.push(teil(geom.merge(n), STAHL, "wannen schrauben"))
+  // der Wulst unter der Nase, zwei kleine an ihren Seiten, zwei Kapseln am Heck
+  t.push(teil(pf.aufsatz(R, 21.500, 19.950, -2.6, 2.6, 0.170, 0.50, 0.70, 1.5, 12, 10), RADOM, "kinn"))
+  t.push(teil(zwei(pf.aufsatz(R, -18.400, -20.300, 7.6, 11.0, 0.090, 0.45, 0.70, 1.2, 10, 8)), RADOM, "wuelste heck"))
+  // auf dem Rücken der flache Buckel der Satellitenantenne
+  t.push(teil(pf.aufsatz(R, 13.900, 11.900, 16.30, 19.70, 0.230, 0.80, 1.10, 1.2, 12, 8), RADOM, "buckel"))
+  return t
+}
+let blatt = pz.blatt
+fn antennen() {
+  let l = []
+  let oben = fn(z, h, b) { let q = lw.punkt(R, z, 18.0); l.push(blatt(h, b, 0.036).move(0, q.y, z)) }
+  let unten = fn(F, z, h, b, x = 0.0) { l.push(blatt(h, b, 0.034).rotate_z(180).move(x, lw.punkt(F, z, x == 0.0 ? 0.0 : t_bei_x(F, z, math.abs(x))).y + (x == 0.0 ? 0.0 : 0.008), z)) }
+  for q in [[17.60, 0.22, 0.32], [15.90, 0.36, 0.46], [10.80, 0.40, 0.50], [8.60, 0.28, 0.36], [6.40, 0.40, 0.50], [4.10, 0.28, 0.36], [1.60, 0.40, 0.50], [-0.80, 0.28, 0.36], [-10.90, 0.40, 0.50], [-12.60, 0.28, 0.36]] { oben(q[0], q[1], q[2]) }
+  // unter dem Bauch die lange Reihe kurzer Blätter, dazwischen zwei längere
+  for z in [14.90, 13.90, 12.90, 11.90, 10.90, 9.90, 8.90] { unten(R, z, z == 11.90 ? 0.34 : 0.20, z == 11.90 ? 0.44 : 0.28) }
+  for z in [13.40, 11.40, 9.40] { for x in [0.55, -0.55] { unten(R, z, 0.16, 0.24, x) } }
+  for z in [5.60, 4.40, 2.00, -3.60, -5.00] { unten(B, z, 0.20, 0.28) }
+  for z in [-8.60, -9.90, -11.30] { unten(R, z, z == -9.90 ? 0.38 : 0.22, z == -9.90 ? 0.48 : 0.30) }
+  let t = [teil(geom.merge(l), FELD, "blattantennen")]
+  let s = []
+  for z in [9.70, 7.50, 5.25, 2.80, 0.40, -9.60] { let q = lw.punkt(R, z, 18.0); s.push(geom.lathe([[0, -0.02], [0.150, -0.02], [0.150, 0.014], [0.112, 0.036], [0, 0.044]], 20, 40).move(0, q.y, z)) }
+  t.push(teil(geom.merge(s), RADOM, "scheibenantennen"))
+  return t
+}
+fn kleinteile() {
+  let t = []
+  // die Fühler am Bug
+  let f = []
+  for q in [[20.62, 7.3], [20.50, 9.0]] { f.push(zwei(geom.merge(lw.auflegen(R, q[0], q[1], geom.merge(um_z([[0, -0.01], [0.042, -0.01], [0.042, 0.007], [0, 0.007]], 12), rohr_durch(0.012, [[0, 0, 0], [0, 0, 0.115]], 8))), rohr_durch(0.012, [lw.unter(R, q[0], q[1], -0.108), lw.unter(R, q[0] + 0.24, q[1], -0.135)], 8)))) }
+  f.push(zwei(lw.auflegen(R, 19.70, 7.7, geom.merge(um_z([[0, -0.01], [0.055, -0.01], [0.055, 0.005], [0, 0.005]], 14), kiste(-0.065, -0.008, 0.0, 0.026, 0.008, 0.075)))))
+  t.push(teil(geom.merge(f), STAHL, "fuehler"))
+  // die Böcke der Tür, an denen sie schwenkt
+  t.push(teil(geom.merge([kiste(1.800, y - 0.045, 15.806, 1.916, y + 0.045, 15.846).bevel(0.006, 1) for y in [3.62, 4.42]]), STAHL, "tuerboecke"))
+  t.push(teil(geom.sphere(0.052, 14, 8).move(0, 2.930, 22.392), RADOM, "nasenspitze"))
+  // die Wischer vor den Frontscheiben
+  let w = [zwei(geom.merge(rohr_durch(0.009, [lw.unter(R, 20.24, 17.50, -0.014), lw.unter(R, 20.17, 17.38, -0.032), lw.unter(R, 19.72, 15.9, -0.022)], 6), rohr_durch(0.007, [lw.unter(R, 19.96, 16.66, -0.012), lw.unter(R, 19.54, 15.36, -0.012)], 6)))]
+  t.push(teil(geom.merge(w), DUNKEL, "wischer"))
+  // die roten Blitzlichter oben und unten
+  let blitz = geom.lathe([[0, -0.01], [0.075, -0.01], [0.070, 0.060], [0.044, 0.104], [0, 0.116]], 16, 40)
+  t.push(teil(geom.merge(blitz.move(0, lw.punkt(R, 2.20, 18.0).y, 2.20), blitz.rotate_z(180).move(0, lw.punkt(B, 3.60, 0.0).y, 3.60)), "pegasus_rot", "blitzlichter"))
+  // der Heckkonus: ein Deckel, darin der Auslass des kleinen Triebwerks, das Hecklicht
+  t.push(teil(geom.extrude([[p.x, p.y] for p in [lw.punkt(R, -22.06, k) * 0.985 + vec(0, 4.900, -22.06) * 0.015 for k in 0..36]], 0.020).move(0, 0, -22.082), L, "heckdeckel"))
+  t.push(teil(um_z([[0.080, -22.20], [0.104, -22.18], [0.114, -22.04], [0.100, -22.00], [0.080, -22.02]], 20, 40).move(0, 4.940, 0), "pegasus_heiss", "heckauslass"))
+  t.push(teil(um_z([[0, -22.098], [0.088, -22.098], [0.088, -22.06], [0, -22.06]], 20).move(0, 4.940, 0), DUNKEL, "heckauslass innen"))
+  // die Werfer der Täuschkörper: Kästen mit Kammern, hinten unten an den Seiten
+  let ka = []
+  let du = []
+  for i in 0..5 { for j in 0..3 { du.push(lw.auflegen(R, -12.26 - 0.090 * i, 6.10 + 0.27 * j, kiste(-0.034, -0.032, -0.004, 0.034, 0.032, 0.0055))) } }
+  ka.push(haut(R, -12.18, -12.70, 5.86, 6.88, 0.012, -0.003, 0.2, 0.4))
+  t.push(teil(zwei(geom.merge(ka)), FELD, "werfer"))
+  t.push(teil(zwei(geom.merge(du)), DUNKEL, "werfer kammern"))
+  // Einlässe der Klimaanlage unter der Wurzel, Gitter am Heck, die Hutzen der Kühlung unter der Kuppel
+  let g = []
+  for i in 0..7 { g.push(haut(R, -8.70 - 0.090 * i, -8.75 - 0.090 * i, 12.9, 14.1, 0.005, -0.0045, 0.2)) }
+  t.push(teil(zwei(geom.merge(g)), FUGE, "gitter"))
+  t.push(teil(zwei(geom.merge(pf.aufsatz(R, -8.90, -9.90, 14.8, 16.2, 0.100, 0.14, 0.80, 0.5, 8, 5), pf.aufsatz(B, 7.60, 6.10, 3.4, 5.4, 0.110, 0.20, 1.20, 0.7, 8, 6))), L, "hutzen"))
+  // eine neutrale Nummer am Bug, Warnrahmen um die Tür, die Trittstreifen stehen bei den Flächen
+  let nr = geom.text("90", "Inter SemiBold", 0.44, 0.004, {tolerance: 0.004})
+  let n = []
+  for s in [1, -1] {
+    let m = nr.m.move(-nr.w / 2, -0.22, 0)
+    n.push(s > 0 ? lw.auflegen(R, 17.45, 10.7, m, 0.001) : lw.auflegen(R, 17.45, 36 - 10.7, m.rotate_z(180), 0.001))
+  }
+  t.push(teil(geom.merge(n), "e3a_zeichen", "nummer"))
+  return t
+}
+
+fn zellenteile() { return bleche() + [bugunten(), fugen(), nieten()] + falze() + fensterbleche() + bauch() + schaechte() + empfaenger() + antennen() + kleinteile() }

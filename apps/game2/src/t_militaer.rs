@@ -148,8 +148,8 @@ fn rot(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     lauf(&mut s, 30, &Eingabe::default());
     let n = s.gefecht.as_ref().map_or(0, |gf| gf.panzer.len());
     let rote = s.gefecht.as_ref().map_or(0, |gf| gf.panzer.iter().filter(|p| p.seite == 1).count());
-    // (the Pegasus flies for whoever sits in it: the red player gets into it too, and it is his then)
-    let pegasus = s.gefecht.as_ref().and_then(|gf| gf.panzer.iter().find(|p| p.pegasus().is_some() && p.seite != 1)).map(|p| p.nr);
+    // (the Pegasus and the E-3A fly for whoever sits in them: the red player gets into them too, and they are his then)
+    let pegasus: Vec<usize> = s.gefecht.as_ref().map_or(Vec::new(), |gf| gf.panzer.iter().filter(|p| p.pegasus().is_some() && p.seite != 1).map(|p| p.nr).collect());
     let mut da = Vec::new();
     let mut fremd = 0;
     for _ in 0..n {
@@ -161,8 +161,8 @@ fn rot(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     }
     da.sort_unstable();
     da.dedup();
-    c.check(pegasus.is_some_and(|k| da.contains(&k)), || String::from("Rot kommt nicht in den Pegasus"));
-    da.retain(|k| Some(*k) != pegasus);
+    c.check(!pegasus.is_empty() && pegasus.iter().all(|k| da.contains(k)), || String::from("Rot kommt nicht in den Pegasus oder die E-3A"));
+    da.retain(|k| !pegasus.contains(k));
     c.check(fremd == 0 && da.len() == rote && rote >= 10, || format!("Rot vor dem Gefecht: {} von {rote} roten erreicht, {fremd}-mal ein blaues", da.len()));
     s.tick(&Eingabe { gefecht: true, ..Eingabe::default() });
     let mut fremd = 0;

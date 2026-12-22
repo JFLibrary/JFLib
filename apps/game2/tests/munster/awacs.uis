@@ -1,0 +1,65 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (Munster) the flying radar E-3A: on foot to its door, the steps down, in, a desk on the ground; then in the air (`cmd 71 N`, N from 20:
+# t_awacs_bilder::stellen) the air picture at the desk, the aircraft on the player's map, the leader's place, the pilot's seat with the autopilot
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 71 20
+wait 600
+expect text:"T: Tür und Treppe öffnen" exists
+shot build/awacs_tuer.png
+key t
+wait 9000
+expect text:"T: Tür und Treppe schließen" exists
+shot build/awacs_treppe.png
+keydown w
+wait 4200
+keyup w
+wait 300
+expect text:"Kamera: nah" exists
+shot build/awacs_innen.png
+# beside the first desks, looking to the rear
+cmd 71 21
+wait 900
+expect text:"[E]  An das Pult setzen" exists
+shot build/awacs_kabine.png
+key e
+wait 800
+expect text:"E-3A: Pult 1" exists
+expect text:"Autopilot: aus" exists
+shot build/awacs_pult_boden.png
+# in the air, some minutes over the area
+cmd 71 22
+wait 600
+expect text:"Autopilot: Rennbahn" exists
+shot build/awacs_pult.png
+key t
+wait 100
+key t
+wait 100
+key t
+wait 700
+shot build/awacs_pult_luft.png
+key m
+wait 900
+expect text:"Karte: fremde 0" exists
+expect text:"Karte: Funde 0" missing
+shot build/awacs_karte.png
+key m
+wait 300
+key f1
+wait 800
+expect text:"E-3A: Pilot" exists
+shot build/awacs_cockpit.png
+key f3
+wait 1200
+shot build/awacs_aussen.png
+cmd 71 23
+wait 500
+shot build/awacs_leitung.png
+cmd 71 26
+wait 600
+shot build/awacs_anflug.png
+expect_nowarn

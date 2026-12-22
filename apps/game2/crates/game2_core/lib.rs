@@ -85,6 +85,8 @@ pub mod fahrwerk;
 pub mod aufklaerung;
 /// (Munster) the reconnaissance plane Pegasus: its cabin and its autopilot
 pub mod pegasus;
+/// (Munster) the flying radar E-3A: its cabin, its ears, its radar
+pub mod awacs;
 pub mod gefecht;
 pub mod handwaffen;
 /// (military round 3) the infantry's range beside the fuel depot

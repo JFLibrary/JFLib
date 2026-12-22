@@ -603,7 +603,7 @@ struct Gpu {
     /// (Munster) the training area
     munster: Option<crate::bild_munster::Teile>,
     /// (Munster) the living screens of the Pegasus (made when somebody comes near)
-    schirme: Option<crate::schirme::Teile>,
+    schirme: Vec<crate::schirme::Teile>,
     r: Renderer,
     s: Scene,
     q: Quality,
@@ -1143,7 +1143,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { munster: None, schirme: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
+            return Ok(Gpu { munster: None, schirme: Vec::new(), r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0 });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1364,7 +1364,7 @@ impl Szene {
         // (a jet goes a long way between two pictures: the origin of the land around it moves in larger steps, for with each of them every
         // instance goes up anew and the smoke in the air is gone)
         let origin = if heide { Origin::new(2048.0) } else { Origin::default() };
-        let mut g = Gpu { munster, schirme: None, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, handwaffen, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
+        let mut g = Gpu { munster, schirme: Vec::new(), r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, bank, panzer, handwaffen, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0 };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1649,7 +1649,7 @@ impl Szene {
         }
         if let Some(p) = g.panzer.as_mut() {
             if let Some(st) = leben.lage.as_deref().and_then(|l| leben.gefecht.panzer.get(l.nr)) {
-                p.rauch().eigene.extend(crate::schirme::licht(&st.lage, self.bild.ansicht.eye));
+                p.rauch().eigene.extend(crate::schirme::licht(game2_core::bauart::Art::ALLE[st.art], &st.lage, self.bild.ansicht.eye));
             }
             if let Some(gel) = self.gelaende.as_deref() {
                 p.rauch().eigene.extend(crate::bild_kaserne::lichter(gel, self.bild.ansicht.eye, self.bild.zeit == Tageszeit::Daemmerung));

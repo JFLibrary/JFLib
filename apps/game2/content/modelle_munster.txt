@@ -496,3 +496,6 @@ munster_raeummine geraet/pioniergeraet.jfs art=landmine tex=256
 keiler fahrzeuge/keiler.jfs teile=1
 keiler_wrack1 fahrzeuge/keiler.jfs teile=1 zustand=beschaedigt
 keiler_wrack2 fahrzeuge/keiler.jfs teile=1 zustand=ausgebrannt
+e3a fahrzeuge/e3a.jfs teile=1
+e3a_wrack1 fahrzeuge/e3a.jfs teile=1 zustand=beschaedigt
+e3a_wrack2 fahrzeuge/e3a.jfs teile=1 zustand=ausgebrannt

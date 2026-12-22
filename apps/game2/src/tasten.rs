@@ -138,7 +138,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         if platz == Platz::Richtschuetze {
             kurz = alloc::vec![Griff::neu("W S", "", "Fund wählen"), Griff::neu("maus-l", "RB", "halten: abhören"), Griff::neu("1 2 3", "", "benennen"), Griff::neu("B", "", "auf die Karte")];
             alle.extend(kurz.iter().cloned());
-            alle.extend([Griff::neu("T", "LS_drücken", "Funk, Radar"), Griff::neu("A D", "", "Himmelsviertel"), Griff::neu("V", "Y", "Kreis, Rennbahn"), Griff::neu("F2", "", "nächstes Pult")]);
+            alle.extend([Griff::neu("T", "LS_drücken", if game2_core::awacs::gehoer(p.bau.art).radar { "Funk, Radar, Luftziele" } else { "Funk, Radar" }), Griff::neu("A D", "", "Himmelsviertel"), Griff::neu("V", "Y", "Kreis, Rennbahn"), Griff::neu("F2", "", "nächstes Pult")]);
         } else if p.kreist() {
             art = " kreist";
             titel = t("Autopilot");
@@ -353,7 +353,7 @@ fn geschuetz(p: &Panzer) -> Vec<Griff> {
     ]
 }
 
-/// (over the map) the digits lay it on what the Pegasus found
+/// (over the map) the digits lay it on what the scouting planes found
 fn auf_fund(s: &Spiel, p: &Panzer) -> Option<Griff> {
     let n = crate::pegasus_hud::ziffern(s);
     (p.feuerleit.is_some() && n > 0).then(|| Griff::neu(ziffern(n), "", "auf einen Fund richten"))

@@ -24,18 +24,18 @@ fn nr(s: &Spiel) -> Option<usize> {
     s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.pegasus().is_some()))
 }
 
-fn iso(s: &Spiel, i: usize) -> Iso {
+pub fn iso(s: &Spiel, i: usize) -> Iso {
     s.gefecht.as_ref().map_or(Iso::IDENTITY, |g| g.panzer[i].lage(&s.sim))
 }
 
-fn lauf(s: &mut Spiel, n: u32) {
+pub fn lauf(s: &mut Spiel, n: u32) {
     for _ in 0..n {
         s.tick(&Eingabe::default());
     }
 }
 
 /// on foot at a place of the aircraft's frame, looking along (x, z) of it
-fn hin(s: &mut Spiel, i: usize, ort: Vec3, blick: [f64; 2]) {
+pub fn hin(s: &mut Spiel, i: usize, ort: Vec3, blick: [f64; 2]) {
     if s.modus == Modus::ImPanzer {
         s.panzer_aussteigen();
     }
@@ -51,11 +51,18 @@ fn kreist(s: &mut Spiel, i: usize, grad: f64) {
     if s.modus != Modus::ImPanzer || s.gefecht.as_ref().is_none_or(|g| g.mein != i) {
         s.benutzen(&format!("panzer:{i}"));
     }
-    let b = Bahn { an: true, ..Bahn::default() };
+    let b = Bahn::default();
     let (sn, cs) = sincos(grad * GRAD);
     let ort = Vec3::new(b.mitte[0] + sn * b.radius, b.hoehe, b.mitte[1] + cs * b.radius);
     // (left round seen from above: at the south it flies east)
     let rot = Quat::from_axis_angle(Vec3::Y, (grad + 90.0) * GRAD).mul(Quat::from_axis_angle(Vec3::Z, 27.0 * GRAD));
+    in_die_luft(s, i, b, ort, rot);
+}
+
+/// it flies here, its gear in, its crew aboard, its autopilot on this way
+pub fn in_die_luft(s: &mut Spiel, i: usize, b: Bahn, ort: Vec3, rot: Quat) {
+    let b = Bahn { an: true, ..b };
+    let reise = s.gefecht.as_ref().map_or(game2_core::pegasus::REISE, |g| g.panzer[i].raum().reise);
     let Some((k, m)) = s.gefecht.as_ref().map(|g| (g.panzer[i].koerper, g.panzer[i].bau.mitte)) else { return };
     let vorn = rot.rotate(Vec3::Z);
     if let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(i)) {
@@ -73,13 +80,16 @@ fn kreist(s: &mut Spiel, i: usize, grad: f64) {
         }
     }
     s.sim.set_iso(k, Iso::new(ort + rot.rotate(m), rot));
-    s.sim.set_velocity(k, vorn * game2_core::pegasus::REISE, Vec3::ZERO);
+    s.sim.set_velocity(k, vorn * reise, Vec3::ZERO);
 }
 
 /// the player: 0 on foot before its door, 1 in its cabin at the door looking to the rear, 2 at the first desk, four minutes round the area,
 /// 3 in the leader's place, 4 in the pilot's seat, 5 from outside, 6 on the glide path with the landing help, 7 in the howitzer while it circles
-/// over him -> there is one
+/// over him; from 20 on the same in the E-3A (t_awacs_bilder.rs) -> there is one
 pub fn stellen(s: &mut Spiel, wie: usize) -> bool {
+    if wie >= 20 {
+        return crate::t_awacs_bilder::stellen(s, wie - 20);
+    }
     let Some(i) = nr(s) else { return false };
     match wie {
         0 => {
@@ -137,7 +147,7 @@ pub fn stellen(s: &mut Spiel, wie: usize) -> bool {
     true
 }
 
-fn zeit() -> Tageszeit {
+pub fn zeit() -> Tageszeit {
     crate::arg("--zeit").and_then(|s| Tageszeit::aus(&s)).unwrap_or(Tageszeit::Morgen)
 }
 
@@ -156,15 +166,15 @@ pub fn bilder(dir: &str) -> Option<i32> {
     })
 }
 
-struct Foto<'a> {
-    dir: &'a str,
-    nur: &'a [String],
-    gross: (u32, u32),
-    fehler: u32,
+pub struct Foto<'a> {
+    pub dir: &'a str,
+    pub nur: &'a [String],
+    pub gross: (u32, u32),
+    pub fehler: u32,
 }
 
 impl Foto<'_> {
-    fn will(&self, name: &str) -> bool {
+    pub fn will(&self, name: &str) -> bool {
         self.nur.iter().any(|x| name.starts_with(x.as_str()) || x.starts_with(name))
     }
 
@@ -174,7 +184,7 @@ impl Foto<'_> {
         Ok(())
     }
 
-    fn von(&mut self, st: &mut Studio, name: &str, auge: Vec3, ziel: Vec3, fov: f64) -> Result<(), String> {
+    pub fn von(&mut self, st: &mut Studio, name: &str, auge: Vec3, ziel: Vec3, fov: f64) -> Result<(), String> {
         if !self.nur.iter().any(|x| name.starts_with(x.as_str())) {
             return Ok(());
         }
@@ -189,7 +199,7 @@ impl Foto<'_> {
     }
 
     /// the game's own view now, the head turned by so much (degrees to the left, up)
-    fn spiel(&mut self, st: &mut Studio, name: &str, kopf: [f64; 2], nah: f64) -> Result<(), String> {
+    pub fn spiel(&mut self, st: &mut Studio, name: &str, kopf: [f64; 2], nah: f64) -> Result<(), String> {
         if !self.nur.iter().any(|x| name.starts_with(x.as_str())) {
             return Ok(());
         }

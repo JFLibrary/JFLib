@@ -166,11 +166,11 @@ fn kueche() {
   return t
 }
 
-// ---- Gestelle mit Geräten: die Fronten zum Gang
-fn _gestell(s, x0, y0, y1, z0, z1, saat, t) {
+// ---- Gestelle mit Geräten: die Fronten zum Gang; kasten(s, x0, y0, y1, z0, z1): was dahinter steht (nil: ein Schrank bis an diese Wand)
+fn gestell(s, x0, y0, y1, z0, z1, saat, t, kasten = nil) {
   let rnd = lw_zufall(saat)
   let h = []
-  h.push(_wandkasten(s, x0 + 0.030, y0, y1, z0, z1))
+  h.push((kasten == nil ? _wandkasten : kasten)(s, x0 + 0.030, y0, y1, z0, z1))
   t.kasten.push(geom.merge(h))
   let spalten = math.max(1, int(math.round((z0 - z1) / 0.60)))
   let b = (z0 - z1) / spalten
@@ -215,11 +215,11 @@ fn lw_zufall(saat) {
 }
 fn gestelle() {
   let t = {kasten: [], holm: [], front: [], hell: [], griff: [], dunkel: [], schirm: [], led: [], gelb: []}
-  _gestell(1, 0.470, Y, 3.300, 9.420, 8.200, 3, t)
-  _gestell(-1, 0.470, Y, 3.300, 9.420, 8.220, 5, t)
-  _gestell(1, 0.800, Y, 3.180, 8.180, 5.060, 7, t)
-  _gestell(-1, 0.800, Y, 3.180, 4.940, 1.960, 11, t)
-  _gestell(-1, 0.760, 2.620, 3.200, 1.600, -0.640, 17, t)
+  gestell(1, 0.470, Y, 3.300, 9.420, 8.200, 3, t)
+  gestell(-1, 0.470, Y, 3.300, 9.420, 8.220, 5, t)
+  gestell(1, 0.800, Y, 3.180, 8.180, 5.060, 7, t)
+  gestell(-1, 0.800, Y, 3.180, 4.940, 1.960, 11, t)
+  gestell(-1, 0.760, 2.620, 3.200, 1.600, -0.640, 17, t)
   let l = []
   let n = {kasten: PULT, holm: PLATTE, front: GERAET, hell: PULT, griff: STAHL, dunkel: TAFEL, schirm: SCHIRM, led: "pegasus_led", gelb: "pegasus_led_gelb"}
   for k in ["kasten", "holm", "front", "hell", "griff", "dunkel", "schirm", "led", "gelb"] { l.push(teil(geom.merge(t[k]), n[k], "gestell ${k}")) }
@@ -268,7 +268,7 @@ fn stuhl(neigung = 8, fuss = true, arm = true) {
   for s in [1, -1] { t.gurt.push(neig(geom.sweep(profile.rect(0.044, 0.005), [[s * 0.080, 0.535, -0.190], [s * 0.085, 0.520, -0.146], [s * 0.090, 0.200, -0.146], [s * 0.120, -0.060, -0.146]], false, 50))) }
   return t
 }
-fn _stuehle(l, polster, name) {
+fn stuehle(l, polster, name) {
   let t = {polster: [], gestell: [], gurt: []}
   for q in l {
     let s = stuhl(q[4], q[5], q[6])
@@ -280,7 +280,7 @@ fn _stuehle(l, polster, name) {
 
 // ---- die Pulte
 /// ein Schirm: das Gehäuse und die dunkle Fläche; s wie in den Maßen
-fn _schirm(s, t, arm = true) {
+fn bildschirm(s, t, arm = true) {
   let b = s[5] / 2
   let h = s[6] / 2
   let hin = fn(m) { return m.rotate_x(s[4]).rotate_y(s[3]).move(s[0], s[1], s[2]) }
@@ -302,7 +302,7 @@ fn _pult(hell) {
   t.pult.push(kiste(-0.420, 0.300, 0.705, 0.420, 0.800, 0.760).bevel(0.008, 1))
   t.pult.push(kiste(-0.430, 0.800, 0.530, 0.430, 1.030, 0.640).bevel(0.008, 1))
   for s in [1, -1] { t.stahl.push(rohr_durch(0.015, [[s * 0.38, 0.560, 0.735], [s * 0.455, 0.555, 0.660], [s * 0.470, 0.555, 0.605]], 6)) }
-  for s in M.SCHIRME_PULT { _schirm(s, t) }
+  for s in M.SCHIRME_PULT { bildschirm(s, t) }
   // Tastatur, Rollkugel, das Funkbedienfeld links, die Lampe am Schwanenhals, der Becher
   t.geraet.push(kiste(-0.210, 0.230, 0.330, 0.210, 0.246, 0.480).bevel(0.004, 1))
   for j in 0..4 { t.taste.push(kiste(-0.196, 0.244, 0.342 + 0.034 * j, 0.196, 0.251, 0.368 + 0.034 * j)) }
@@ -337,9 +337,9 @@ fn pulte() {
   let hin = fn(m) { return m.rotate_y(q[3]).move(q[0], q[1], q[2]) }
   let l = {geraet: [], schirm: [], platte: [], pult: [], taste: [], stahl: [], lampe: [], weiss: []}
   let s = M.SCHIRME_LEITUNG
-  _schirm(s[0], l, false)
-  _schirm(s[1], l)
-  _schirm(s[2], l)
+  bildschirm(s[0], l, false)
+  bildschirm(s[1], l)
+  bildschirm(s[2], l)
   l.stahl.push(rohr_durch(0.014, [[0.225, 0.225, 0.720], [0.225, 0.340, 0.700]], 6))
   l.stahl.push(rohr_durch(0.014, [[-0.225, 0.225, 0.720], [-0.225, 0.340, 0.700]], 6))
   for x in [0.225, -0.225] { l.geraet.push(kiste(x - 0.090, 0.226, 0.640, x + 0.090, 0.238, 0.780)) }
@@ -442,13 +442,13 @@ fn kabinenteile() {
   let l = huelle() + waende() + kueche() + gestelle() + faecher() + pulte() + ruheecke() + cockpit()
   let s = []
   for i in 0..2 { let q = M.INSASSEN[i]; s.push([q[0], q[1], q[2], q[3], 8, false, false]) }
-  l += _stuehle(s, "pegasus_leder", "pilotensitze")
+  l += stuehle(s, "pegasus_leder", "pilotensitze")
   // (die Pilotensitze stehen auf Schienen)
   l.push(teil(geom.merge([kiste(x + d - 0.020, Y, 11.60, x + d + 0.020, 2.180, 12.14) for x in [0.500, -0.500] for d in [-0.150, 0.150]]), STAHL, "pilotensitze schienen"))
   let p = []
   for i in 2..7 { let q = M.INSASSEN[i]; p.push([q[0], q[1], q[2], q[3], 8, true, true]) }
-  l += _stuehle(p, POLSTER, "pultstuehle")
-  l += _stuehle([[0.660, 2.290, -3.020, 0, 14, false, true], [0.660, 2.290, -1.430, 180, 14, false, true]], "pegasus_leder", "sessel")
+  l += stuehle(p, POLSTER, "pultstuehle")
+  l += stuehle([[0.660, 2.290, -3.020, 0, 14, false, true], [0.660, 2.290, -1.430, 180, 14, false, true]], "pegasus_leder", "sessel")
   l.push(teil(geom.merge([kiste(0.460, Y, z - 0.170, 0.860, 2.086, z + 0.200) for z in [-3.020, -1.460]]), PULT, "sessel kasten"))
   return l
 }

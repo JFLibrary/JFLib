@@ -14,6 +14,9 @@
 //   Übung     without a fight the other side's vehicles that stand out on the area send now and then, some drive a small round (none there: the
 //             parked ones send), only while a Pegasus listens
 //
+// The flying radar E-3A (awacs.rs) listens by the same rule, each plane with its own ears (Gehoer); with both in the air their directions cross.
+// What its radar sees in the air is a find too, with a height and a course (Fund::spur).
+//
 // Everything is worked out in the fixed tick with physics::math and Pcg32 streams of its own: the same on every system, and without a Pegasus in
 // the air nothing here runs and nothing else changes.  What it finds belongs to the player's side (Gefecht::seite).
 
@@ -23,7 +26,8 @@ use base::rng::Pcg32;
 use physics::math::{atan2, clamp, sincos, sqrt};
 use physics::{Simulation, Vec3};
 
-use crate::bauart::{Antrieb, Art};
+use crate::awacs::{gehoer, Gehoer, Spur, VERLOREN};
+use crate::bauart::{Antrieb, Art, Teil};
 use crate::gefecht::{weite, Gefecht};
 use crate::munster::{wald, Gelaende, HALB};
 use crate::panzer::{im_rumpf, Auftrag, Befehl, Panzer};
@@ -58,6 +62,8 @@ const MELDEN_NACH: f64 = 14.0;
 pub enum Band {
     Funk,
     Radar,
+    /// nothing it sent: the E-3A's own radar saw it in the air
+    Luft,
 }
 
 /// what kind of vehicle it sounds like
@@ -66,11 +72,14 @@ pub enum Klasse {
     Kette,
     Rad,
     Hubschrauber,
+    Flugzeug,
 }
 
 impl Klasse {
     pub fn von(a: Art) -> Klasse {
-        if a.fliegt() {
+        if a.jet().is_some() {
+            Klasse::Flugzeug
+        } else if a.fliegt() {
             Klasse::Hubschrauber
         } else if a.texte()[0].contains("let ANTRIEB = \"rad\"") {
             Klasse::Rad
@@ -84,6 +93,7 @@ impl Klasse {
             Klasse::Kette => "Kettenfahrzeug",
             Klasse::Rad => "Radfahrzeug",
             Klasse::Hubschrauber => "Hubschrauber",
+            Klasse::Flugzeug => "Flugzeug",
         }
     }
 }
@@ -116,7 +126,7 @@ pub struct Fund {
     art: Art,
     /// where it probably is (x, z), its variances (xx, xz, zz; m²)
     pub ort: [f64; 2],
-    streu: [f64; 3],
+    pub(crate) streu: [f64; 3],
     /// how sure its kind is (0 .. 1); the player named it right
     pub wissen: f64,
     pub benannt: bool,
@@ -133,9 +143,22 @@ pub struct Fund {
     pub aufnahme: f64,
     /// which of the three names were wrong (bits)
     pub falsch: u8,
+    /// (the E-3A's radar) it flies: its height, its speed
+    pub spur: Option<Spur>,
 }
 
 impl Fund {
+    fn neu(nr: u32, panzer: usize, art: Art, band: Band, ort: [f64; 2], streu: [f64; 3]) -> Fund {
+        Fund { nr, panzer, art, ort, streu, wissen: 0.0, benannt: false, band, faehrt: false, alter: 0.0, seit: 0.0, peilungen: 0, gemeldet: false, aufnahme: 0.0, falsch: 0, spur: None }
+    }
+
+    /// the beam met it: the echo is worked through like a message
+    pub(crate) fn gesehen(&mut self, tempo: f64) {
+        self.peilungen += 1;
+        (self.alter, self.faehrt, self.band) = (0.0, tempo > 0.8, Band::Luft);
+        self.aufnahme = (self.aufnahme + 1.8).min(BAND_LANG);
+    }
+
     pub fn kenntnis(&self) -> Kenntnis {
         if self.benannt || self.wissen >= ART_AB {
             Kenntnis::Art(self.art)
@@ -180,7 +203,7 @@ impl Fund {
     pub fn namen(&self) -> [Art; 3] {
         let k = Klasse::von(self.art);
         let mut w = Pcg32::derive(0x6E61_6D65, u64::from(self.nr));
-        let mut andere: Vec<Art> = Art::ALLE.into_iter().filter(|a| *a != self.art && !a.gezogen() && a.jet().is_none() && Klasse::von(*a) == k).collect();
+        let mut andere: Vec<Art> = Art::ALLE.into_iter().filter(|a| *a != self.art && !a.gezogen() && Klasse::von(*a) == k).collect();
         let mut n = [self.art; 3];
         let am = (w.f64() * 3.0) as usize % 3;
         for (i, x) in n.iter_mut().enumerate().filter(|(i, _)| *i != am) {
@@ -287,6 +310,8 @@ struct Sender {
     ecke: usize,
     klemmt: f64,
     fest: bool,
+    /// (practice) a helicopter that took off for the E-3A's radar
+    oben: bool,
 }
 
 /// the desks' orders
@@ -299,7 +324,7 @@ pub struct Suche {
 
 impl Suche {
     /// how it changes what is heard of a sender: better where one looks for it, worse elsewhere
-    fn passt(&self, band: Band, x: f64, z: f64) -> Option<bool> {
+    pub(crate) fn passt(&self, band: Band, x: f64, z: f64) -> Option<bool> {
         if self.band.is_none() && self.viertel.is_none() {
             return None;
         }
@@ -322,6 +347,9 @@ pub const VIERTEL: [&str; 4] = ["Nordwest", "Nordost", "Südost", "Südwest"];
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Wort {
     Neu,
+    /// the same from the E-3A; an aircraft on its radar
+    NeuE3A,
+    Luft,
     Richtig,
     Falsch,
     Gemeldet,
@@ -332,6 +360,8 @@ impl Wort {
     pub fn text(self) -> &'static str {
         match self {
             Wort::Neu => "Pegasus: neuer Fund auf der Karte (M).",
+            Wort::NeuE3A => "E-3A: neuer Fund auf der Karte (M).",
+            Wort::Luft => "E-3A: Luftziel auf dem Radar, es steht auf der Karte (M).",
             Wort::Richtig => "Richtig erkannt. Der Fund steht mit Namen auf der Karte.",
             Wort::Falsch => "Das passt nicht zur Aufnahme.",
             Wort::Gemeldet => "Der Fund steht auf der Karte.",
@@ -340,7 +370,7 @@ impl Wort {
     }
 }
 
-/// all of it
+/// all of it (the Pegasus' and the E-3A's together)
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Aufklaerung {
     pub funde: Vec<Fund>,
@@ -353,6 +383,9 @@ pub struct Aufklaerung {
     /// a Pegasus listens in this tick; it is the practice
     pub an: bool,
     pub uebung: bool,
+    /// an E-3A's radar looks in this tick; where its beam points (0 north, clockwise; radians)
+    pub radar: bool,
+    pub strahl: f64,
     sender: Vec<Sender>,
     zaehler: u32,
     /// a key held repeats after this (s); the last word on a new find (s ago)
@@ -360,13 +393,28 @@ pub struct Aufklaerung {
     gesagt: f64,
 }
 
-/// what the crews on the ground know of it: (whose vehicle, where it probably is)
+/// what the crews on the ground know of it: (whose vehicle, where it probably is; its height only when a radar follows it in the air, else 0)
 pub type Hinweise = Vec<(usize, Vec3)>;
 
 impl Aufklaerung {
+    /// a vehicle's find, a new one with this place where there is none
+    pub(crate) fn fund_von(&mut self, i: usize, art: Art, band: Band, ort: [f64; 2], streu: [f64; 3]) -> usize {
+        if let Some(k) = self.funde.iter().position(|f| f.panzer == i) {
+            return k;
+        }
+        self.zaehler += 1;
+        self.funde.push(Fund::neu(self.zaehler, i, art, band, ort, streu));
+        self.funde.len() - 1
+    }
+
     /// the finds on the map, the surest first
     pub fn gemeldet(&self) -> impl Iterator<Item = &Fund> {
         self.funde.iter().filter(|f| f.gemeldet)
+    }
+
+    /// those of them that stand or drive on the ground: what a howitzer can fire at
+    pub fn am_boden(&self) -> impl Iterator<Item = &Fund> {
+        self.gemeldet().filter(|f| f.spur.is_none())
     }
 
     pub fn wahl(&self) -> Option<&Fund> {
@@ -385,7 +433,7 @@ impl Aufklaerung {
             Some(k) => k,
             None => {
                 self.zaehler += 1;
-                self.funde.push(Fund { nr: self.zaehler, panzer, art, ort, streu: [GESEHEN, 0.0, GESEHEN], wissen: 0.0, benannt: false, band: Band::Funk, faehrt, alter: 0.0, seit: 0.0, peilungen: 0, gemeldet: false, aufnahme: 0.0, falsch: 0 });
+                self.funde.push(Fund { faehrt, ..Fund::neu(self.zaehler, panzer, art, Band::Funk, ort, [GESEHEN, 0.0, GESEHEN]) });
                 self.funde.len() - 1
             }
         };
@@ -422,7 +470,8 @@ impl Aufklaerung {
             self.suche.band = match self.suche.band {
                 None => Some(Band::Funk),
                 Some(Band::Funk) => Some(Band::Radar),
-                Some(Band::Radar) => None,
+                Some(Band::Radar) if self.radar => Some(Band::Luft),
+                Some(Band::Radar | Band::Luft) => None,
             };
         }
         self.hoert = b.feuer || b.halten;
@@ -451,7 +500,7 @@ impl Aufklaerung {
 }
 
 /// how freely a sender is heard from the plane: woods round it and hills between take up to two thirds
-fn freie_bahn(g: Option<&Gelaende>, q: Vec3, ohr: Vec3) -> f64 {
+pub(crate) fn freie_bahn(g: Option<&Gelaende>, q: Vec3, ohr: Vec3) -> f64 {
     let Some(g) = g else { return 1.0 };
     let d = ohr - q;
     let weit = sqrt(d.x * d.x + d.z * d.z).max(1.0);
@@ -504,6 +553,17 @@ impl Gefecht {
 
     /// (practice) a slow round beside its place, every other one of those out there
     pub(crate) fn uebungsfahrt(&mut self, sim: &Simulation, i: usize) -> Option<Auftrag> {
+        // ---- (an E-3A looks) the helicopters that stand out there fly; when it is gone they land where they are
+        if self.panzer[i].bau.art.fliegt() && self.panzer[i].jet().is_none() && i < self.aufklaerung.sender.len() {
+            let such = self.aufklaerung.uebung && self.aufklaerung.radar;
+            let dort = such && self.uebt(i) && self.aufstellung[i].1 .0.z < 300.0;
+            let p = &self.panzer[i];
+            let x = &mut self.aufklaerung.sender[i];
+            x.oben = !p.zerstoert() && (dort || x.oben && p.flug.as_ref().is_some_and(|f| f.luft));
+            if x.oben {
+                return Some(if dort { crate::awacs::uebung(p, &p.lage(sim), self.aufstellung[i].1 .0 + Vec3::new(0.0, 0.0, 420.0)) } else { Auftrag { hoch: -1, ..Auftrag::default() } });
+            }
+        }
         if !self.aufklaerung.uebung || !i.is_multiple_of(2) || !self.uebt(i) {
             return None;
         }
@@ -548,14 +608,26 @@ impl Gefecht {
         if !self.aufklaerung.an {
             return Vec::new();
         }
-        self.aufklaerung.gemeldet().filter(|f| f.genau() && f.alter < 60.0 && !self.panzer[f.panzer].zerstoert()).map(|f| (f.panzer, Vec3::new(f.ort[0], 0.0, f.ort[1]))).collect()
+        self.aufklaerung.gemeldet().filter(|f| f.genau() && f.alter < 60.0 && !self.panzer[f.panzer].zerstoert()).map(|f| (f.panzer, Vec3::new(f.ort[0], f.spur.as_ref().map_or(0.0, |s| s.hoehe.max(1.0)), f.ort[1]))).collect()
     }
 
     /// a tick of it, after the vehicles' own; `pult`: the player's keys while he sits at a desk
     pub(crate) fn aufklaeren(&mut self, sim: &Simulation, g: Option<&Gelaende>, pult: Option<&Befehl>) -> Option<Wort> {
-        let ohr = self.panzer.iter().find(|p| p.seite == self.seite && !p.zerstoert() && p.hoch_genug() && p.pegasus().is_some_and(|k| k.1.besetzt)).map(|p| (p.lage(sim).pos, p.flug.as_ref().map_or(0.0, |f| f.ueber)));
+        // (each plane with its crew aboard: where it is, how high, its ears)
+        let ohren: Vec<(Vec3, f64, &'static Gehoer)> = self
+            .panzer
+            .iter()
+            .filter(|p| p.seite == self.seite && !p.zerstoert() && p.hoch_genug() && p.pegasus().is_some_and(|k| k.1.besetzt))
+            .map(|p| (p.lage(sim).pos, p.flug.as_ref().map_or(0.0, |f| f.ueber), gehoer(p.bau.art)))
+            .collect();
+        // (the one whose radar is whole: its aerial is what the optics are to a tank)
+        let schaut = self.panzer.iter().find(|p| p.seite == self.seite && !p.zerstoert() && p.hoch_genug() && p.pegasus().is_some_and(|k| k.1.besetzt) && gehoer(p.bau.art).radar && p.teil(|t| t == Teil::Optik) > 0.0).map(|p| p.lage(sim).pos);
         let mut a = core::mem::take(&mut self.aufklaerung);
-        a.an = ohr.is_some();
+        a.an = !ohren.is_empty();
+        a.radar = schaut.is_some();
+        if !a.radar && a.suche.band == Some(Band::Luft) {
+            a.suche.band = None;
+        }
         a.uebung = a.an && !self.an;
         if a.sender.len() != self.panzer.len() {
             a.sender.resize(self.panzer.len(), Sender::default());
@@ -576,11 +648,23 @@ impl Gefecht {
         for f in &mut a.funde {
             f.alter += DT;
             f.seit += DT;
-            f.verwischen(if f.faehrt { 240.0 } else { 5.0 } * DT);
+            match f.spur.as_mut().map(Spur::weiter) {
+                // (on its course until the beam comes round again)
+                Some(um) => {
+                    f.ort = [f.ort[0] + um[0], f.ort[1] + um[1]];
+                    f.verwischen(420.0 * DT);
+                }
+                None => f.verwischen(if f.faehrt { 240.0 } else { 5.0 } * DT),
+            }
         }
-        a.funde.retain(|f| f.alter < VERGISST);
+        a.funde.retain(|f| f.alter < if f.spur.is_some() { VERLOREN } else { VERGISST });
+        // (it landed, but still talks: a sender on the ground like the others, somewhere about there)
+        for f in a.funde.iter_mut().filter(|f| f.spur.as_ref().is_some_and(|s| s.seit > VERLOREN)) {
+            f.spur = None;
+            f.verwischen(120.0 * 120.0);
+        }
         // ---- who talks, and what of it is heard
-        if let Some((ohr, ueber)) = ohr {
+        if a.an {
             for (i, p) in self.panzer.iter().enumerate() {
                 let kampf = self.an && p.seite != self.seite && !p.bau.art.wartet() && p.zug.is_none();
                 if p.zerstoert() || !(kampf || uebt[i]) {
@@ -603,75 +687,68 @@ impl Gefecht {
                     x.bis = uhr + 120 + (w.f64() * 120.0) as u64;
                     (x.drang, x.schwelle) = (0.0, 0.6 + 0.8 * w.f64());
                 }
-                // ---- once a second a direction
-                if !(uhr + 7 * i as u64).is_multiple_of(60) {
-                    continue;
-                }
-                let q = p.lage(sim).pos;
-                let d = [q.x - ohr.x, q.z - ohr.z];
-                let weit = (q - ohr).length();
-                let passt = a.suche.passt(band, q.x, q.z);
-                let (besser, fein) = match passt {
-                    Some(true) => (1.2, 0.72),
-                    Some(false) => (0.8, 1.3),
-                    None => (1.0, 1.0),
-                };
-                let reicht = REICHWEITE[usize::from(band == Band::Radar)] * clamp(0.30 + ueber / 850.0, 0.30, 1.0) * besser;
-                let frei = freie_bahn(g, q, ohr);
-                let staerke = clamp(1.25 * (1.0 - weit / reicht), 0.0, 1.0) * frei;
-                if staerke < 0.05 {
-                    continue;
-                }
-                let mut w = Pcg32::derive(0x7065_696C + i as u64, uhr);
-                let fehler = PEILFEHLER * (0.7 + 0.25 * weit / 1000.0) * fein * (1.35 - 0.35 * frei);
-                let winkel = atan2(d[0], -d[1]) + fehler * 2.0 * (w.f64() + w.f64() + w.f64() - 1.5);
-                let von = [ohr.x, ohr.z];
-                let k = match a.funde.iter().position(|f| f.panzer == i) {
-                    Some(k) => k,
-                    None => {
-                        a.zaehler += 1;
-                        // (how loud it is says roughly how far it is)
-                        let l = sqrt(d[0] * d[0] + d[1] * d[1]).max(200.0) * (0.68 + 0.74 * w.f64());
-                        let (s, c) = sincos(winkel);
-                        let (lang, quer) = (0.42 * l, 1.4 * fehler * l);
-                        let (l2, q2) = (lang * lang, quer * quer);
-                        let ort = [clamp(ohr.x + s * l, -HALB, HALB), clamp(ohr.z - c * l, -HALB, HALB)];
-                        a.funde.push(Fund {
-                            nr: a.zaehler,
-                            panzer: i,
-                            art: p.bau.art,
-                            ort,
-                            streu: [l2 * s * s + q2 * c * c, (q2 - l2) * s * c, l2 * c * c + q2 * s * s],
-                            wissen: 0.0,
-                            benannt: false,
-                            band,
-                            faehrt: tempo > 0.8,
-                            alter: 0.0,
-                            seit: 0.0,
-                            peilungen: 0,
-                            gemeldet: false,
-                            aufnahme: 0.0,
-                            falsch: 0,
-                        });
-                        a.funde.len() - 1
+                // ---- once a second a direction, from each plane that hears it
+                for &(ohr, ueber, hoert) in &ohren {
+                    if !(uhr + 7 * i as u64 + hoert.versatz).is_multiple_of(60) {
+                        continue;
                     }
-                };
-                let f = &mut a.funde[k];
-                if f.peilungen > 0 {
-                    f.peilen(von, winkel, fehler, sqrt(d[0] * d[0] + d[1] * d[1]));
-                }
-                f.verwischen(40.0);
-                f.peilungen += 1;
-                (f.alter, f.faehrt, f.band) = (0.0, tempo > 0.8, band);
-                f.aufnahme = (f.aufnahme + 0.4 + 0.6 * staerke).min(BAND_LANG);
-                let nr = f.nr;
-                a.peilungen.push(Peilung { von, winkel, fund: nr, seit: 0.0 });
-                match a.signale.iter_mut().rev().find(|s| s.fund == nr && s.bis + 90 > uhr) {
-                    Some(s) => (s.bis, s.staerke) = (uhr + 60, s.staerke.max(staerke)),
-                    None => {
-                        let ton = Pcg32::derive(0x746F_6E00 + u64::from(nr), 1).f64();
-                        a.signale.push(Signal { von: uhr, bis: uhr + 60, ton: if band == Band::Radar { 0.72 + 0.24 * ton } else { 0.04 + 0.60 * ton }, staerke, band, fund: nr });
+                    let am = usize::from(band == Band::Radar);
+                    let q = p.lage(sim).pos;
+                    let d = [q.x - ohr.x, q.z - ohr.z];
+                    let weit = (q - ohr).length();
+                    let passt = a.suche.passt(band, q.x, q.z);
+                    let (besser, fein) = match passt {
+                        Some(true) => (1.2, 0.72),
+                        Some(false) => (0.8, 1.3),
+                        None => (1.0, 1.0),
+                    };
+                    let reicht = hoert.reichweite[am] * clamp(0.30 + ueber / 850.0, 0.30, 1.0) * besser;
+                    let frei = freie_bahn(g, q, ohr);
+                    let staerke = clamp(1.25 * (1.0 - weit / reicht), 0.0, 1.0) * frei;
+                    if staerke < 0.05 {
+                        continue;
                     }
+                    let mut w = Pcg32::derive(hoert.strom + i as u64, uhr);
+                    let fehler = PEILFEHLER * hoert.fehler[am] * (0.7 + 0.25 * weit / 1000.0) * fein * (1.35 - 0.35 * frei);
+                    let winkel = atan2(d[0], -d[1]) + fehler * 2.0 * (w.f64() + w.f64() + w.f64() - 1.5);
+                    let von = [ohr.x, ohr.z];
+                    let k = match a.funde.iter().position(|f| f.panzer == i) {
+                        Some(k) => k,
+                        None => {
+                            // (how loud it is says roughly how far it is)
+                            let l = sqrt(d[0] * d[0] + d[1] * d[1]).max(200.0) * (0.68 + 0.74 * w.f64());
+                            let (s, c) = sincos(winkel);
+                            let (lang, quer) = (0.42 * l, 1.4 * fehler * l);
+                            let (l2, q2) = (lang * lang, quer * quer);
+                            let ort = [clamp(ohr.x + s * l, -HALB, HALB), clamp(ohr.z - c * l, -HALB, HALB)];
+                            a.fund_von(i, p.bau.art, band, ort, [l2 * s * s + q2 * c * c, (q2 - l2) * s * c, l2 * c * c + q2 * s * s])
+                        }
+                    };
+                    let f = &mut a.funde[k];
+                    // (one on the radar is where the radar has it: its radio only says who it is)
+                    if f.peilungen > 0 && f.spur.is_none() {
+                        f.peilen(von, winkel, fehler, sqrt(d[0] * d[0] + d[1] * d[1]));
+                    }
+                    // (so much a second: two planes that hear it in the same second do not blur it twice)
+                    f.verwischen(if f.peilungen == 0 || f.alter > 0.9 { 40.0 } else { 40.0 * f.alter });
+                    f.peilungen += 1;
+                    (f.alter, f.faehrt, f.band) = (0.0, tempo > 0.8, band);
+                    f.aufnahme = (f.aufnahme + 0.4 + 0.6 * staerke).min(BAND_LANG);
+                    let nr = f.nr;
+                    a.peilungen.push(Peilung { von, winkel, fund: nr, seit: 0.0 });
+                    match a.signale.iter_mut().rev().find(|s| s.fund == nr && s.bis + 90 > uhr) {
+                        Some(s) => (s.bis, s.staerke) = (uhr + 60, s.staerke.max(staerke)),
+                        None => {
+                            let ton = Pcg32::derive(0x746F_6E00 + u64::from(nr), 1).f64();
+                            a.signale.push(Signal { von: uhr, bis: uhr + 60, ton: if band == Band::Radar { 0.72 + 0.24 * ton } else { 0.04 + 0.60 * ton }, staerke, band, fund: nr });
+                        }
+                    }
+                }
+            }
+            // ---- the beam of the E-3A
+            if let Some(ohr) = schaut {
+                if crate::awacs::abtasten(a, &self.panzer, sim, g, ohr, self.seite, uhr) && a.gesagt > 25.0 && wort.is_none() {
+                    (a.gesagt, wort) = (0.0, Some(Wort::Luft));
                 }
             }
             // ---- the desks work through the recordings: the player on his signal, the operators where most lies (what is looked for first)
@@ -682,14 +759,14 @@ impl Gefecht {
             let mut folge: Vec<usize> = (0..a.funde.len()).filter(|&k| a.funde[k].aufnahme > 0.0 && a.funde[k].wissen < 1.0).collect();
             let rang = |f: &Fund| f.aufnahme + if suche.passt(f.band, f.ort[0], f.ort[1]) == Some(true) { 100.0 } else { 0.0 };
             folge.sort_by(|&x, &y| rang(&a.funde[y]).total_cmp(&rang(&a.funde[x])).then(x.cmp(&y)));
-            for k in folge.into_iter().take(4) {
+            for k in folge.into_iter().take(ohren.iter().map(|o| o.2.bediener).sum()) {
                 a.funde[k].auswerten(OPERATOR * DT, 1.0);
             }
             // ---- onto the map
             for f in a.funde.iter_mut().filter(|f| !f.gemeldet && f.seit > MELDEN_NACH && f.peilungen > 2) {
                 f.gemeldet = true;
                 if a.gesagt > 25.0 && wort.is_none() {
-                    (a.gesagt, wort) = (0.0, Some(Wort::Neu));
+                    (a.gesagt, wort) = (0.0, Some(if ohren[0].2.radar { Wort::NeuE3A } else { Wort::Neu }));
                 }
             }
         }

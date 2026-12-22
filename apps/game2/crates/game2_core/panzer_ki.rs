@@ -326,16 +326,17 @@ impl Ki {
         sim.world().ray_cast(a, w * (1.0 / l), l - luft, &Filter::mask(EBENE_WELT | EBENE_TUER)).is_none()
     }
 
-    /// the nearest find of the Pegasus within so many metres (aufklaerung.rs)
-    fn hinweis(&self, b: &Lagebild, hier: Vec3, weit: f64) -> Option<Vec3> {
-        b.hinweise.iter().map(|h| h.1).filter(|q| weite(*q, hier) < weit).min_by(|x, y| weite(*x, hier).total_cmp(&weite(*y, hier)))
+    /// the nearest find of the Pegasus within so many metres (aufklaerung.rs); `luft`: of those that the E-3A's radar sees in the air
+    /// (their height is known: awacs.rs)
+    fn hinweis(&self, b: &Lagebild, hier: Vec3, weit: f64, luft: bool) -> Option<Vec3> {
+        b.hinweise.iter().map(|h| h.1).filter(|q| (q.y > 0.0) == luft && weite(*q, hier) < weit).min_by(|x, y| weite(*x, hier).total_cmp(&weite(*y, hier)))
     }
 
     /// whom it sees best: the one it already fights, else the nearest
     fn suchen(&self, b: &Lagebild, auge: Vec3, seite: u8) -> Option<usize> {
         let mut best: Option<(f64, usize)> = None;
         for (i, z) in b.ziele.iter().enumerate() {
-            if z.wrack || z.seite == seite {
+            if z.wrack || z.geparkt || z.seite == seite {
                 continue;
             }
             let d = weite(z.lage.pos, auge);
@@ -458,7 +459,7 @@ impl Ki {
                 // (it keeps the place in its sight for a while)
                 (None, Some(q)) if self.weg_seit < 6.0 => Some([im_rumpf(&l, q - l.pos)[0], 0.01]),
                 // (the gun waits where the Pegasus heard one of them)
-                _ => match self.hinweis(b, l.pos, 900.0) {
+                _ => match self.hinweis(b, l.pos, 2400.0, true).filter(|_| p.bau.w.radar).or(self.hinweis(b, l.pos, 900.0, false)) {
                     Some(q) => Some([im_rumpf(&l, q - l.pos)[0], 0.01]),
                     None => Some([0.0, 0.02]),
                 },
@@ -533,7 +534,7 @@ impl Ki {
     fn haubitze(&mut self, b: &Lagebild, p: &Panzer, l: &physics::Iso, nebel: bool) -> Auftrag {
         let mut a = Auftrag { bremse: true, nebel, ..Auftrag::default() };
         self.tun = Tun::Steht;
-        let neu = b.ziele.iter().enumerate().filter(|(_, z)| !z.wrack && !z.luft && z.seite != p.seite && weite(z.lage.pos, l.pos) > 120.0).min_by(|x, y| weite(x.1.lage.pos, l.pos).total_cmp(&weite(y.1.lage.pos, l.pos))).map(|x| x.0);
+        let neu = b.ziele.iter().enumerate().filter(|(_, z)| !z.wrack && !z.geparkt && !z.luft && z.seite != p.seite && weite(z.lage.pos, l.pos) > 120.0).min_by(|x, y| weite(x.1.lage.pos, l.pos).total_cmp(&weite(y.1.lage.pos, l.pos))).map(|x| x.0);
         if neu != self.ziel || self.schuesse as u64 != p.schuss.map_or(0, |s| s.nr as u64) {
             // (another place for every shell)
             self.ziel = neu;
@@ -563,7 +564,7 @@ impl Ki {
         // whom: the nearest of the others, those in the air last
         if (b.uhr + 3 * self.nr as u64).is_multiple_of(30) || self.ziel.is_some_and(|i| b.ziele[i].wrack) {
             let wert = |z: &Ziel| weite(z.lage.pos, l.pos) + if z.luft { 400.0 } else { 0.0 };
-            let neu = b.ziele.iter().enumerate().filter(|(_, z)| !z.wrack && z.seite != p.seite).min_by(|x, y| wert(x.1).total_cmp(&wert(y.1))).map(|x| x.0);
+            let neu = b.ziele.iter().enumerate().filter(|(_, z)| !z.wrack && !z.geparkt && z.seite != p.seite).min_by(|x, y| wert(x.1).total_cmp(&wert(y.1))).map(|x| x.0);
             if neu != self.ziel {
                 (self.ziel, self.gesehen, self.dort) = (neu, 0.0, 0.0);
                 self.punkt = neu.map_or(self.punkt, |i| (Gruppe::Wanne, b.ziele[i].bau.mitte));
@@ -682,9 +683,9 @@ impl Ki {
         self.neu -= DT;
         if self.neu <= 0.0 {
             self.neu = 9.0;
-            let ziel = b.ziele.iter().filter(|z| !z.wrack && z.seite != seite).min_by(|x, y| weite(x.lage.pos, l.pos).total_cmp(&weite(y.lage.pos, l.pos)));
+            let ziel = b.ziele.iter().filter(|z| !z.wrack && !z.geparkt && z.seite != seite).min_by(|x, y| weite(x.lage.pos, l.pos).total_cmp(&weite(y.lage.pos, l.pos)));
             // (a find of the Pegasus not too far off goes before)
-            let ziel = self.hinweis(b, l.pos, 1400.0).or(ziel.map(|z| z.lage.pos));
+            let ziel = self.hinweis(b, l.pos, 1400.0, false).or(ziel.map(|z| z.lage.pos));
             match ziel {
                 Some(z) => {
                     self.weg = b.strassen.weg(hier, [z.x, z.z], &self.meiden);
