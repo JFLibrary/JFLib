@@ -82,6 +82,31 @@ von einem Anhänger Gewicht, Schwenkbereich (`schwenk`) und wie schnell ihn die 
 In `NAME_panzerung.jfs` entfallen `getriebe` und `munition`. Die zwei Wracks stehen mit gespreizten Holmen; ihr Rohr bleibt so hoch, dass es in jeder Richtung über ihnen frei
 steht, denn zerstört werden kann er auch auf dem Marsch.
 
+### Der Tieflader (`TIEFBETT`)
+
+Ein Anhänger, auf den andere Fahrzeuge fahren oder gezogen werden (`game2_core/tieflader.rs`; das Vorbild ist `slt_tieflader*.jfs`, die Zugmaschine `slt_mammut*.jfs`). Es gilt
+alles aus „Anhänger“; `OESE` ist die Mitte seines Königszapfens. Das Spiel kennt kein bestimmtes Fahrzeug: Wessen Datei ein `TIEFBETT` hat, der trägt, wessen Datei
+`WINDEN` hat, der zieht.
+
+```js
+let SATTEL = true                // auf beiden Seiten: ein Sattel trägt nur, was einen Königszapfen hat, und umgekehrt; nichts sonst hängt sich daran
+let TIEFBETT = {hoehe: 1.220, von: -4.950, bis: 4.760, halb: 1.650, traegt: 70000, sinkt: 0.180}
+                                 // das Deck: Höhe, von z bis z, halbe Breite, Traglast (kg); so viel tiefer liegt es als Wrack
+let RAMPEN = {lang: 2.700, fuss: 2.300, von: 0.550, bis: 1.650, dick: 0.100}
+                                 // je Seite: vom Deck bis zum Knick, der Fuß dahinter, von x bis x, die Dicke
+let ZURR = {x: 1.560, y: 1.225}  // die Ösen im Rand des Decks: so weit außen, so hoch, dazu ihre z
+let ZURR_Z = [4.560, 3.400, 2.040, 0.680, -0.680, -2.040, -3.400, -4.720]
+let ROLLEN_SEIL = [[0.400, 2.080, -6.300], [-0.400, 2.080, -6.300]]   // worüber die Seile der Winden laufen
+let HALS = {hoehe: 2.000, von: -9.900, bis: -5.100, halb: 1.050, unten: 1.600}   // der Schwanenhals, ein eigener Körper
+let WINDEN = [[0.400, 2.040, -0.640], [-0.400, 2.040, -0.640]]        // an der Zugmaschine: wo ihre Seile herauskommen
+```
+
+- Vier Gelenke mit `nutzen: "auffahrt"`: `rampe l`, `rampe r` und an ihnen `fuss l`, `fuss r`. Bei 0 stehen die Rampen; `bis` ist der Wert auf ebenem Boden, das Spiel dreht
+  weiter oder weniger weit, bis der Fuß aufliegt. Zwei Stützen mit `nutzen: "stuetzrad"`.
+- `LENKEN` rechnet das Spiel mit dem Tangens des Knicks: der Anteil einer Achse ist ihr Abstand hinter der festen, geteilt durch den Weg vom Zapfen bis zur festen. So rollen
+  alle auf Kreisen um denselben Punkt.
+- Rundumleuchten sind Gelenke mit `art: "dauer"` und `nutzen: "leuchte"`; ihr Licht setzt das Spiel an ihren Ort.
+
 ## Räder (`antrieb: "rad"`)
 
 Keine Kette: `treibrad`, `leitrad`, `glied`, `stuetzrolle` und ihre Zahlen entfallen; **`BOLZEN_Y = 0`, `AUF_ROLLE = 0`** stehen trotzdem da. `laufrad a` ist ein ganzes

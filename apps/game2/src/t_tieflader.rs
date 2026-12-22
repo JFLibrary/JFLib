@@ -920,9 +920,15 @@ fn schaden(c: &mut Ctx) -> Result<(), String> {
     // ---- a blow against the load is one against the trailer: the train rocks, the chains hold
     let mut s = beladen(Art::Leopard)?;
     let a = auf(&s, LAST).pos;
-    let (k, m) = (p(&s, LAST).koerper, s.sim.state(p(&s, LAST).koerper).map_or(Vec3::ZERO, |x| x.center));
     lauf(&mut s, 60, &gas(0.3));
+    let (k, m) = (p(&s, LAST).koerper, s.sim.state(p(&s, LAST).koerper).map_or(Vec3::ZERO, |x| x.center));
     s.sim.apply_impulse(k, Vec3::new(120_000.0, 0.0, 0.0), m + Vec3::new(0.0, 1.0, 0.0));
+    lauf(&mut s, 1, &ruhe());
+    // (120 kNs against some 100 t in all: a good metre a second to the side, on both of them alike, the tyres hold it soon after)
+    let ort = s.sim.state(k).map_or(m, |x| x.center);
+    let quer = |k: usize| s.sim.velocity_at(p(&s, k).koerper, ort).map_or(0.0, |v| v.x);
+    let (v, l) = (quer(TIEF), quer(LAST));
+    c.check(v > 0.6 && v < 3.0 && (v - l).abs() < 0.05, || format!("nach dem Schlag gegen die Ladung: der Tieflader {v:.2} m/s zur Seite, die Ladung {l:.2}"));
     let mut f = Fahrt::default();
     beobachten(&mut s, 60 * 3, &mut f, |_, _| ruhe());
     c.check(f.neigung[1] > 0.3 && f.neigung[1] < 10.0 && (auf(&s, LAST).pos - a).length() < 1e-6, || format!("ein Schlag gegen die Ladung: {f}"));
