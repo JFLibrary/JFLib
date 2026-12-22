@@ -88,6 +88,8 @@ pub struct Ladung {
     pub halb: Vec3,
     /// how high the body's origin is over what the load stands on (a vehicle: over its wheels' foot; a box: halb.y)
     pub hoch: f64,
+    /// how high over the body's origin the slings run up its sides before they lean inwards (a stack: narrower things may stand above that)
+    pub schulter: f64,
     /// it stands on a drop platform (what has wheels or tracks); a pallet is its own
     pub plattform: bool,
     /// the layers and the mask the body has on the ground
@@ -324,7 +326,7 @@ impl Panzer {
     /// it as a load
     fn als_ladung(&self) -> Ladung {
         let b = &self.bau;
-        Ladung { koerper: self.koerper, masse: self.gewicht(), halb: b.halb, hoch: b.mitte.y, plattform: true, ebenen: (EBENE_PANZER, crate::fracht::maske(b)) }
+        Ladung { koerper: self.koerper, masse: self.gewicht(), halb: b.halb, hoch: b.mitte.y, schulter: b.halb.y, plattform: true, ebenen: (EBENE_PANZER, crate::fracht::maske(b)) }
     }
 
     /// its tail in the air (None: it has no hold): 0 shut .. 1 the ramp level and everything else of it out of the way

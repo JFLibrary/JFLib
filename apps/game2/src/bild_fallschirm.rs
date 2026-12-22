@@ -336,7 +336,8 @@ impl Fallschirme {
         Ok(Eins {
             haupt: (0..if faellt { schirme(masse) } else { 0 }).map(|_| Ok([hin(s, &self.kuppel)?, hin(s, &self.leinen)?, hin(s, &self.tuch)?])).collect::<gpu::Result<Vec<_>>>()?,
             klein: if faellt { [hin(s, &self.klein)?, hin(s, &self.gurt)?] } else { [Vec::new(), Vec::new()] },
-            gurte: n(s, &self.gurt, if faellt { 4 } else { 0 })?,
+            // (a pallet: up its sides, then to the point; a platform: straight to it)
+            gurte: n(s, &self.gurt, if !faellt { 0 } else if plattform { 4 } else { 8 })?,
             // (the plate of wood; the rails, the beams across)
             platte: if plattform {
                 let mut v = n(s, &self.holz, 1)?;
@@ -476,7 +477,7 @@ impl Eins {
         let hinauf = if a.phase == Phase::SetztAuf { Vec3::Y } else { hinauf };
         let r = schirm_r(l.masse);
         let n = self.haupt.len();
-        // ---- the slings: from the platform's corners to one point, which comes down beside it at last
+        // ---- the slings: from the platform's corners to one point, which comes down beside it at last; at a pallet up its sides first
         let dach = l.hoch + l.halb.y;
         let heraus = if a.phase == Phase::Rollt { 0.0 } else { stufe(HERAUS, HERAUS + 0.5, a.frei) };
         let hoch = dach + 0.3 + (3.0 + 0.75 * l.halb.z) * heraus;
@@ -486,9 +487,12 @@ impl Eins {
         let knoten = knoten_oben.lerp(platte.pos + seite * (l.halb.z + 1.0) + Vec3::new(0.0, 0.08 - weg, 0.0), faellt);
         let knoten = if unten && faellt < 1.0 { knoten + Vec3::new(0.0, 1.2 * sin(core::f64::consts::PI * faellt), 0.0) } else { knoten };
         for (k, t) in self.gurte.iter().enumerate() {
-            let e = Vec3::new(if k & 1 == 0 { l.halb.x + 0.08 } else { -l.halb.x - 0.08 }, 0.12, if k & 2 == 0 { 0.86 * l.halb.z } else { -0.86 * l.halb.z });
+            let (raus, dick) = if l.plattform { (0.08, 0.055) } else { (0.015, 0.035) };
+            let e = Vec3::new(if k & 1 == 0 { l.halb.x + raus } else { -l.halb.x - raus }, 0.12, if k & 2 == 0 { 0.86 * l.halb.z } else { -0.86 * l.halb.z });
+            let schulter = fuss.transform_point(Vec3::new(e.x, l.hoch + l.schulter, e.z));
             let an = heraus > 0.02 && !(unten && faellt >= 0.55);
-            leg(s, t, &if an { stange(fuss.transform_point(e), knoten, 0.055) } else { UNTEN })?;
+            let (von, nach) = if l.plattform { (fuss.transform_point(e), knoten) } else if k < 4 { (schulter, knoten) } else { (fuss.transform_point(e), schulter) };
+            leg(s, t, &if an { stange(von, nach, dick) } else { UNTEN })?;
         }
         // ---- the main canopies
         let mut spitze = None;

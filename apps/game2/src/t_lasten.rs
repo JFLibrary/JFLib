@@ -132,7 +132,7 @@ fn einzeln(c: &mut Ctx) -> Result<(), String> {
             let weg = Vec3::new(i.pos.x - v0.ort.x, 0.0, i.pos.z - v0.ort.z).length();
             c.check(x.halt == Halt::Frei && !x.platt && !s.sim.is_awake(x.koerper), || format!("{w}: unten {:?}, zerdrückt {}", x.halt, x.platt));
             c.check(i.pos.y.abs() < 0.03 && schief(&i) < 1.0, || format!("{w}: es steht bei {:.2} m, {:.1} Grad schief", i.pos.y, schief(&i)));
-            c.check(weg < 15.0, || format!("{w}: {weg:.1} m neben der Vorhersage"));
+            c.check(weg < 8.0, || format!("{w}: {weg:.1} m neben der Vorhersage"));
             c.check(frei > 0.07 && frei < 50.0, || format!("{w}: {frei:.2} m Luft im Laderaum und unter dem Heck"));
             c.check(pendelt < 14.0, || format!("{w}: es pendelt {pendelt:.1} Grad"));
             c.check(p(&s).zuladung == 0.0 && gesagt(&s, "Die Last ist gelandet."), || format!("{w}: danach {:.0} kg an Bord, {:?}", p(&s).zuladung, s.meldung));
@@ -147,7 +147,7 @@ fn einzeln(c: &mut Ctx) -> Result<(), String> {
 const TURM: [(&str, f64, f64, f64); 4] = [("ladung_palette", 0.0, 0.0, 0.0), ("ladung_palette_kanister", 0.03, 0.0, 0.05), ("ladung_kiste_mittel", 0.04, -0.05, 0.0), ("ladung_kiste_klein", -0.10, 0.02, 0.5)];
 
 /// these on one another at this place of the hold's floor
-fn turm(s: &mut Spiel, x: f64, z: f64, was: &[(&str, f64, f64, f64)]) -> Result<Vec<usize>, String> {
+pub fn turm(s: &mut Spiel, x: f64, z: f64, was: &[(&str, f64, f64, f64)]) -> Result<Vec<usize>, String> {
     let (mut y, mut v) = (0.0, Vec::new());
     for (w, dx, dz, gier) in was {
         v.push(hinein(s, w, Vec3::new(x + dx, y, z + dz), *gier)?);
@@ -174,6 +174,9 @@ fn stapel(c: &mut Ctx) -> Result<(), String> {
     c.check(wer == [(Wer::Stueck(v[0] as u32), masse), (Wer::Stueck(neben as u32), 780.0)], || format!("im Laderaum stehen {wer:?}"));
     let hoch: f64 = TURM.iter().map(|w| 2.0 * SORTEN[nr(w.0)].halb.y).sum();
     c.check(liste.first().is_some_and(|l| (l.ladung.halb.y + l.ladung.hoch - hoch).abs() < 0.01), || format!("der Stapel ist {hoch:.2} m hoch, gerechnet wird mit {:?}", liste.first().map(|l| l.ladung)));
+    // (the slings run up beside all that reaches out to the pallet's edge; over that, beside the small box, they lean inwards)
+    let schulter: f64 = TURM.iter().take(3).map(|w| 2.0 * SORTEN[nr(w.0)].halb.y).sum();
+    c.check(liste.first().is_some_and(|l| (l.ladung.schulter + l.ladung.hoch - schulter).abs() < 0.02), || format!("die Gurte knicken auf {:?} statt {schulter:.2} m", liste.first().map(|l| l.ladung.schulter + l.ladung.hoch)));
     // ---- what the pilot reads
     let z = crate::abwurf_hud::zeilen(&s, p(&s));
     let t = crate::texte::t;
@@ -436,4 +439,4 @@ fn gleich(c: &mut Ctx) -> Result<(), String> {
 }
 
 /// the way of all of them, tick by tick: the same on Windows and Linux
-const SUMME: u64 = 0xB07A_3914_B275_8B75;
+const SUMME: u64 = 0xB2F6_D353_713F_47E4;

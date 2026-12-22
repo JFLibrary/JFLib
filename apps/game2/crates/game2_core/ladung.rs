@@ -315,7 +315,8 @@ impl Ladung {
         RigidBody::dynamic(form, wo)
             .with_mass(m)
             .with_friction(0.6)
-            .with_damping(0.02, 0.15)
+            // (nothing brakes it along its way: under its canopies it comes down where the pilot was told)
+            .with_damping(0.0, 0.15)
             .with_rolling_resistance(if s.rund { 0.02 } else { 0.0 })
             .with_layers(EBENE_LADUNG, FREI | EBENE_ZINKEN)
     }
@@ -462,15 +463,18 @@ impl Ladung {
             let Halt::Flugzeug { rel, .. } = s.halt else { return None };
             let mut halb = s.halb();
             let hoch = halb.y;
-            let mut masse = 0.0;
+            let (mut masse, mut schulter, breit) = (0.0, halb.y, halb.x);
             for m in stapel.iter().filter(|(_, u)| *u == n).map(|(m, _)| &self.stuecke[*m]) {
                 let Halt::Flugzeug { rel: r, .. } = m.halt else { continue };
                 let (q, h) = (rel.inv_mul(&r), m.halb());
                 let h = ausmass(q.rot, h);
+                if q.pos.x.abs() + h.x > breit - 0.10 {
+                    schulter = f64::max(schulter, q.pos.y + h.y);
+                }
                 halb = Vec3::new(halb.x.max(q.pos.x.abs() + h.x), halb.y.max(q.pos.y + h.y), halb.z.max(q.pos.z.abs() + h.z));
                 masse += SORTEN[m.sorte].masse;
             }
-            Some(Verzurrt { wer: Wer::Stueck(n as u32), ladung: Last { koerper: s.koerper, masse, halb, hoch, plattform: false, ebenen: (EBENE_LADUNG, FREI | EBENE_ZINKEN) }, rel })
+            Some(Verzurrt { wer: Wer::Stueck(n as u32), ladung: Last { koerper: s.koerper, masse, halb, hoch, schulter, plattform: false, ebenen: (EBENE_LADUNG, FREI | EBENE_ZINKEN) }, rel })
         }).collect()
     }
 
