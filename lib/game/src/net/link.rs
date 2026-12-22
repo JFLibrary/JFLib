@@ -8,6 +8,10 @@
 //                                 both, flush() sends what the game queued, leave() ends it cleanly (LEAVE,
 //                                 then netchan's DISCONNECT: the server removes the figure at once)
 //
+// An app with messages of its own on the same connections (lib/voice's, a lobby's) calls serve_with and pump_with:
+// its closure sees netchan's events first and keeps its messages; NetLink::send and send_reliable send them.  Byte 0
+// tells them apart: the netcode's are 1 ..= 8 and 0x81 ..= 0x88 (bit 7 is proto::EXT), any other is the app's.
+//
 // A server's loop: serve(..) then server.wait(ms to the next tick) (never plat::sleep_ms(1) on Windows:
 // docs/TRANSPORT.md).  A client's frame: link.pump(map, now), n = link.game.advance(now), n times
 // link.game.step(map, input), link.flush().
@@ -23,8 +27,24 @@ use super::predict::Movement;
 /// one round of a server's loop (see the module header) -> the ticks run
 #[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
 pub fn serve<S: super::server::RoomSim>(server: &mut netchan::Server, game: &mut super::server::NetServer<S>, now_ns: u64) -> u32 {
+    serve_with(server, game, now_ns, |_| false)
+}
+
+/// serve for an app that has messages of its own on these connections: `own` sees every event first, and a message
+/// (Message, Reliable) it returns true for is the app's, the game does not get it.  The app sends its own with
+/// netchan's Server::send and send_reliable
+#[cfg(any(windows, target_os = "linux", target_vendor = "apple"))]
+pub fn serve_with<S: super::server::RoomSim>(
+    server: &mut netchan::Server,
+    game: &mut super::server::NetServer<S>,
+    now_ns: u64,
+    mut own: impl FnMut(&netchan::ServerEvent) -> bool,
+) -> u32 {
+    use netchan::ServerEvent::{Message, Reliable};
     while let Some(e) = server.poll() {
-        game.on_event(&e);
+        if !own(&e) || !matches!(e, Message { .. } | Reliable { .. }) {
+            game.on_event(&e);
+        }
     }
     let n = game.advance(now_ns);
     while let Some((id, b)) = game.take_out() {
@@ -67,8 +87,17 @@ impl<M: Movement> NetLink<M> {
 
     /// read the channels, feed the game, open the fetch when asked
     pub fn pump(&mut self, map: &physics::World, now_ns: u64) {
+        self.pump_with(map, now_ns, |_| false);
+    }
+
+    /// pump for an app that has messages of its own on the main channel: `own` sees its every event first, and a
+    /// message (Message, Reliable) it returns true for is the app's, the game does not get it
+    pub fn pump_with(&mut self, map: &physics::World, now_ns: u64, mut own: impl FnMut(&netchan::ClientEvent) -> bool) {
+        use netchan::ClientEvent::{Message, Reliable};
         while let Some(e) = self.chan.poll() {
-            self.game.on_event(map, &e, now_ns);
+            if !own(&e) || !matches!(e, Message { .. } | Reliable(_)) {
+                self.game.on_event(map, &e, now_ns);
+            }
         }
         if let Some((port, _)) = self.game.fetch_request() {
             if let Some(h) = &self.host {
@@ -107,6 +136,17 @@ impl<M: Movement> NetLink<M> {
                 None => self.send_errors += 1,
             }
         }
+    }
+
+    /// send a message of the app's own over the main channel (netchan's Client::send); byte 0 must not be one of the
+    /// netcode's (see the module header)
+    pub fn send(&mut self, payload: &[u8]) -> Result<u16, netchan::Error> {
+        self.chan.send(payload)
+    }
+
+    /// the same over the channel's reliable one (netchan's Client::send_reliable), which the netcode does not use
+    pub fn send_reliable(&mut self, payload: &[u8]) -> Result<(), netchan::Error> {
+        self.chan.send_reliable(payload)
     }
 
     /// leave the room: LEAVE (the server removes the figure at once), then netchan's DISCONNECT (over UDP three
