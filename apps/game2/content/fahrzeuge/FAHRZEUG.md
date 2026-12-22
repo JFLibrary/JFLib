@@ -374,12 +374,26 @@ let WASSER = {
           [-1.2, 0.60, 3.1, 1.2, 1.40, 3.9, 0.5]],  //   mit einer siebten Zahl: wie viel des Kastens dicht ist (0 bis 1; ein schräger Bug etwa die Hälfte)
   antrieb: "schraube",                              // "schraube", "strahl" oder "kette" (sie paddelt); ohne Angabe: Ketten paddeln, Räder haben eine Schraube
   tempo: [2.8, 1.2],                                // so schnell schwimmt es vor und zurück (m/s); eine Zahl allein: zurück 0,45 davon
+  schub: [[1.06, 0.83, -3.08], [-1.06, 0.83, -3.08]],  // wo die Propeller oder Strahlen schieben (Pflicht für "schraube" und "strahl"; zwei: sie lenken mit ihrem Unterschied)
+  lenz: [[1.01, 2.52, -0.20], [-1.01, 2.52, -0.20]],   // wo die Lenzpumpen das Wasser hinauswerfen, zur Seite, auf der das Rohr liegt
+  auge: [0.52, 2.80, 1.95],                         // wer durch Stahl blickt: der Kopf des Fahrers in seiner offenen Luke, solange das Schwallbrett steht und ihm die Sicht nimmt
 }
 ```
 
 Alles ist freiwillig. Ohne `WASSER` watet ein Kampfpanzer (Kette, über 30 t) 1,2 m tief, eine leichtere Kette 1,0 m, ein Lastwagen (über 5,5 t) 0,8 m, ein leichter Wagen und ein Anhänger 0,6 m.
 Ohne `rumpf` schwimmt es nicht: Tiefer als `watet` läuft es voll. Mit `rumpf` muss er mehr als das 1,1-fache des Gewichts tragen (Prüfgruppe `fluss`, Teil `angaben`): Raum aller Kästen in m³ mal 1000 kg.
 Wie tief es liegt, folgt daraus: Eintauchtiefe = Gewicht / (1000 kg/m³ × Fläche der Kästen von oben). Liegt der Schwerpunkt der Kästen nicht über dem des Fahrzeugs, schwimmt es vorn oder hinten tiefer.
+
+**Was sich fürs Wasser bewegt**, sind Gelenke mit eigenem `nutzen` (`game2_core/schwimmen.rs`):
+
+| `nutzen` | tut |
+|---|---|
+| `"schwimmen"` | steht an Land auf `ruhe`, schwimmbereit (Z) auf `bis`: Schwallbrett und Streben, Strahldeckel, Ansaugmast, Lenzrohre. Bereit ist es, wenn alle dort sind |
+| `"propeller"` | dreht sich mit dem Schub, Art `"dauer"`; `tempo` in Grad je Sekunde bei voller Fahrt |
+| `"ruder"` | folgt dem Lenken und dreht den Schub mit; ohne Ruder lenken zwei Schubpunkte mit ihrem Unterschied, bei einem allein die Vorderräder |
+
+Die Luke des Fahrers (`fahrerluke` oder `luke fahrer`) geht dabei auf, wenn `auge` dasteht. Ein Fahrzeug aus zwei Wagen (`GLIED`) gibt beiden ihr `WASSER`; bereit gemacht
+und gelenkt wird der vordere. Bilder mit allem draußen: `modeltool ..._heil.jfs --param wasser=1`, geprüft wird es auch so (`--pruefen`). Prüfgruppe: `schwimmen`.
 
 ## Blick und Zielen (`game2_core/sicht.rs`, `src/visier.rs`)
 

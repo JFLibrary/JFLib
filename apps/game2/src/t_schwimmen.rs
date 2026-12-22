@@ -421,10 +421,13 @@ fn steil(c: &mut Ctx, g: &Arc<Gelaende>, b: &Bauart) -> Result<(), String> {
 }
 
 fn ki(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    for (art, schwimmt) in [(Art::Bmp3, true), (Art::Bmp2, true), (Art::Vbl, true), (Art::Leopard, false)] {
+    // (the BMP-3 is the one that fights with a crew of the computer's: Art::wartet; to the east, to the west)
+    for (art, west, schwimmt) in [(Art::Bmp3, true, true), (Art::Bmp3, false, true), (Art::Leopard, true, false)] {
         let n = art.name();
-        // (its enemy on the east bank, behind the crest so that they do not see each other; its gun cold)
-        let mut s = spiel(g, &[(art, 848.0, 600.0, OST), (Art::Jeep, 1100.0, 640.0, OST)])?;
+        // (its enemy on the other bank; its gun cold)
+        let (a, b) = ((848.0, 600.0), (1100.0, 640.0));
+        let ((x, z), (dx, dz)) = if west { (a, b) } else { (b, a) };
+        let mut s = spiel(g, &[(art, x, z, if west { OST } else { -OST }), (Art::Jeep, dx, dz, OST)])?;
         s.figur.position = Vec3::new(0.0, g.hoehe(0.0, 600.0), 600.0);
         if let Some(g) = s.gefecht.as_mut() {
             for (k, p) in g.panzer.iter_mut().enumerate() {
@@ -447,7 +450,7 @@ fn ki(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
             tief = tief.max(p.wasser.tiefe);
             unfertig += u32::from(p.treibt() && !p.schwimmen.fertig());
             let l = p.lage(&s.sim);
-            if l.pos.x > 1000.0 && p.wasser.tiefe <= 0.0 && drueben.is_none() {
+            if (if west { l.pos.x > 1000.0 } else { l.pos.x < 893.0 }) && p.wasser.tiefe <= 0.0 && drueben.is_none() {
                 drueben = Some(t);
             }
             if drueben.is_some_and(|d| t > d + 60 * 18) {

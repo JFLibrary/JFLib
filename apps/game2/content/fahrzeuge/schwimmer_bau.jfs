@@ -38,6 +38,9 @@ fn kameras(M, l, mehr = []) {
   let gier = float(params.get("turm", 0))
   let im_turm = fn(q) { return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z] }
   let punkt = fn(p) { return im_turm([p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]) }
+  // (sein Kopf in der offenen Luke, mit wasser=1: über das Schwallbrett)
+  let kopf = M.WASSER.get("auge", [])
+  if len(kopf) == 3 { kam("auge_luke", kopf, [kopf[0], kopf[1] - 2.0, kopf[2] + 20.0], 62) }
   kam("auge_optik", punkt(M.OPTIK), punkt([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 50)
   kam("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.0, M.SEHSCHLITZ[2] + 12.0], 62)
   kam("auge_fahrer_l", M.SEHSCHLITZ, [M.SEHSCHLITZ[0] + 9.0, M.SEHSCHLITZ[1] - 1.6, M.SEHSCHLITZ[2] + 6.0], 62)
