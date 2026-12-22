@@ -623,8 +623,6 @@ impl Spiel {
     pub fn fahrten_an(&mut self, daten: Arc<Daten>, netz: Arc<Netz>) {
         if self.fahrten.is_none() {
             let orte = self.orte.clone();
-            // (the road over land where the town has no cell)
-            crate::landstrasse::boden(&mut self.sim);
             // (the board on its two posts)
             let w = &orte.werkstatt;
             let platz = Iso::new(w.welt(Vec3::new(daten.tafel.x, 0.95, daten.tafel.z)), w.drehung());

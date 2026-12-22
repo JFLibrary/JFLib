@@ -87,7 +87,7 @@ impl TerrainSource for Quelle {
     }
 }
 
-type Netz = Vec<(MeshId, MaterialId)>;
+pub(crate) type Netz = Vec<(MeshId, MaterialId)>;
 
 /// the dry grass a little warmer and greener than it was made
 const STROH: [f32; 3] = [0.94, 0.93, 0.80];
@@ -303,7 +303,7 @@ pub fn fern_schreiben(ordner: &str, name: &str) -> Result<usize, String> {
     if plat::write_file(&format!("{ordner}/{FERN}"), &o) { Ok(o.len()) } else { Err(format!("{ordner}: lässt sich nicht schreiben")) }
 }
 
-fn fern_lesen(ordner: &str) -> Option<render3d::impostor::ImpostorBake> {
+pub(crate) fn fern_lesen(ordner: &str) -> Option<render3d::impostor::ImpostorBake> {
     let b = plat::read_file(&format!("{ordner}/{FERN}"))?;
     let u = |k: usize| b.get(k..k + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
     let f = |k: usize| u(k).map(f32::from_bits);
@@ -316,7 +316,7 @@ fn fern_lesen(ordner: &str) -> Option<render3d::impostor::ImpostorBake> {
 }
 
 /// the far pictures of a model
-fn fernbild(doc: &gltf::Document, dunkel: [f32; 3]) -> Option<render3d::impostor::ImpostorBake> {
+pub(crate) fn fernbild(doc: &gltf::Document, dunkel: [f32; 3]) -> Option<render3d::impostor::ImpostorBake> {
     let mut parts: Vec<ImpostorPart> = Vec::new();
     for p in doc.meshes.iter().flat_map(|m| &m.primitives) {
         let mat = p.material.and_then(|k| doc.materials.get(k));

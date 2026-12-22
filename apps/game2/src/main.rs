@@ -78,6 +78,7 @@ mod bild_bank;
 mod bild_fahrten;
 mod bild_leute;
 mod bild_munster;
+mod bild_tal;
 mod bild_krater;
 mod bild_ladung;
 mod bild_flugplatz;

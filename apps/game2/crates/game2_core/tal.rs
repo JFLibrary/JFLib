@@ -24,6 +24,7 @@ use physics::{BodyId, Iso, RigidBody, Shape, Simulation, TriMesh, Vec3};
 use crate::gelaende::Gelaende;
 use crate::munster::{rausch, stufe, wurf};
 use crate::welt::EBENE_WELT;
+use rt::sync::SpinLock;
 
 type P = [f64; 2];
 
@@ -138,7 +139,18 @@ const WEGE: &[Linie] = &[
 const KALME: [([f64; 2], f64); 12] = [([150.0, -1536.0], 28.0), ([130.0, -1100.0], 28.0), ([90.0, -700.0], 30.0), ([55.0, -450.0], 32.0), ([40.0, -250.0], 34.0), ([30.0, -100.0], 34.0),
     ([35.0, 50.0], 34.0), ([60.0, 250.0], 36.0), ([110.0, 500.0], 38.0), ([200.0, 900.0], 40.0), ([260.0, 1200.0], 40.0), ([300.0, 1536.0], 40.0)];
 
-/// a tunnel's mouth: where its wall stands (z), which way it looks (+1: south); the railway's height and middle there
+/// the middles of the two tracks east of the line, their middle, how high the rails' upper edge lies over the ground (content/welt/gleise.jfs)
+pub const GLEISE: [f64; 2] = [3.3, -1.2];
+pub const GLEISMITTE: f64 = 1.05;
+pub const SCHIENE: f64 = 0.33;
+/// half the width of the ballast
+pub const SCHOTTER: f64 = 5.0;
+/// a road's surface lies so much below the approved height (the town's streets do), the ground under it, under the ballast deeper still
+pub const FAHRBAHN_TIEF: f64 = 0.15;
+const UNTER_STRASSE: f64 = 0.24;
+const UNTER_SCHOTTER: f64 = 0.10;
+
+/// a tunnel's mouth: where its wall stands (z), which way it looks (+1: south); the middle between its tracks, its rails' height
 #[derive(Clone, Copy, Debug)]
 pub struct Portal {
     pub x: f64,
@@ -222,6 +234,11 @@ pub struct Reihe {
     baeume: Vec<Gewaechs>,
 }
 
+/// the land beyond the valley, worked out once: its steps (m), half the steps it reaches
+const FERN: [(i64, i64); 2] = [(16, 352), (64, 288)];
+/// the colour (Boden::ton) that makes a wood's floor its crowns as one sees them from afar
+const KRONEN: [f64; 4] = [58.0, 92.0, 62.0, 128.0];
+
 struct LandBlock {
     x0: i64,
     z0: i64,
@@ -276,32 +293,37 @@ fn im_ring(r: &[P], x: f64, z: f64) -> f64 {
     if innen { d } else { -d }
 }
 
-/// a line with its corners rounded (Chaikin, three times), a point about every 3 m
-fn runden(p: &[P]) -> Vec<P> {
-    let mut v = p.to_vec();
-    for _ in 0..3 {
-        let mut n = vec![v[0]];
-        for w in v.windows(2) {
-            for t in [0.25, 0.75] {
-                n.push([mische(w[0][0], w[1][0], t), mische(w[0][1], w[1][1], t)]);
-            }
-        }
-        n.push(v[v.len() - 1]);
-        v = n;
-    }
-    let mut out = vec![v[0]];
-    for w in v.windows(2) {
-        let l = laenge(w[0], w[1]);
-        let n = ((l / 3.0) as usize).max(1);
+/// a line with its corners rounded as the town's streets are (a bend begins `bogen` before the corner), a point about every 3 m
+fn runden(p: &[P], bogen: f64) -> Vec<P> {
+    let hin = |a: P, b: P, l: f64| {
+        let g = laenge(a, b);
+        [mische(a[0], b[0], l / g), mische(a[1], b[1], l / g)]
+    };
+    let mut v = vec![p[0]];
+    let strecke = |v: &mut Vec<P>, b: P| {
+        let a = v[v.len() - 1];
+        let l = laenge(a, b);
         if l < 1e-6 {
-            continue;
+            return;
         }
-        for i in 1..=n {
-            let t = i as f64 / n as f64;
-            out.push([mische(w[0][0], w[1][0], t), mische(w[0][1], w[1][1], t)]);
+        let n = ((l / 3.0) as usize).max(1);
+        for k in 1..=n {
+            let t = k as f64 / n as f64;
+            v.push([mische(a[0], b[0], t), mische(a[1], b[1], t)]);
+        }
+    };
+    for i in 1..p.len() - 1 {
+        let e = p[i];
+        let (von, nach) = (hin(e, p[i - 1], bogen.min(0.45 * laenge(e, p[i - 1]))), hin(e, p[i + 1], bogen.min(0.45 * laenge(e, p[i + 1]))));
+        strecke(&mut v, von);
+        for k in 1..=8 {
+            let t = k as f64 / 8.0;
+            let u = 1.0 - t;
+            v.push([0, 1].map(|i| u * u * von[i] + 2.0 * u * t * e[i] + t * t * nach[i]));
         }
     }
-    out
+    strecke(&mut v, p[p.len() - 1]);
+    v
 }
 
 fn laenge(a: P, b: P) -> f64 {
@@ -362,7 +384,7 @@ fn stelle(k: usize) -> f64 {
 
 impl Werk {
     pub fn neu(g: Arc<Gelaende>) -> Werk {
-        let wege: Vec<Weg> = WEGE.iter().map(|w| Weg { name: w.0, art: w.1, halb: w.2, allee: w.3, punkte: runden(w.4) }).collect();
+        let wege: Vec<Weg> = WEGE.iter().map(|w| Weg { name: w.0, art: w.1, halb: w.2, allee: w.3, punkte: runden(w.4, if w.1 == Wegart::Strasse { 14.0 } else { 26.0 }) }).collect();
         let mut strasse = vec![99.0f32; N * N];
         let mut feldweg = vec![99.0f32; N * N];
         for w in &wege {
@@ -385,7 +407,7 @@ impl Werk {
         let mut w = Werk { land: land_lesen(LAND_BIN), wege, strasse, feldweg, gewanne: Vec::new(), portale: Vec::new(), g };
         w.portale = PORTAL_Z.iter().map(|&(z, hin)| {
             let (x, y) = w.gleis(z);
-            Portal { x, z, hin, y, schraeg: (w.gleis(z + 8.0).0 - w.gleis(z - 8.0).0) / 16.0 }
+            Portal { x: x + GLEISMITTE, z, hin, y: y + SCHIENE, schraeg: (w.gleis(z + 8.0).0 - w.gleis(z - 8.0).0) / 16.0 }
         }).collect();
         w.gewanne = (0..GN * GN).map(|n| w.gewann(n % GN, n / GN)).collect();
         w
@@ -539,7 +561,7 @@ impl Werk {
             return None;
         }
         if tief < PORTAL_TIEF + 1.0 && q < 5.6 {
-            return Some(p.y - 0.6);
+            return Some(p.y - SCHIENE - UNTER_SCHOTTER - 0.3);
         }
         let kamm = p.y + PORTAL_HOCH - 0.47 * (q - PORTAL_HALB).max(0.0) - 0.20 * (tief - 14.0).max(0.0);
         let n = 0.5 * (rausch(x, z, 9.0, 406) - 0.5) * stufe(8.0, 16.0, tief);
@@ -714,6 +736,9 @@ impl Werk {
                 let (f, rand, nr) = self.streifen(x, z);
                 g[f.schicht] = 1.0;
                 ton = f.ton;
+                if f.ton == BRACHE.ton {
+                    kraut *= 0.3;
+                }
                 let l = wurf(nr.0, nr.1, 452) - 0.5;
                 mal(&mut ton, [1.0 + 0.16 * l, 1.0 + 0.12 * l, 1.0 + 0.10 * l], 1.0);
                 // (thin places, laid corn, the edge of grass between two strips)
@@ -817,8 +842,59 @@ impl Werk {
         (g.map(|v| b8(v / s)), [t8(ton[0]), t8(ton[1]), t8(ton[2]), 128], b8(kraut))
     }
 
-    /// row k of the N (each for itself: on as many threads as there are)
+    /// how much deeper the ground lies under the roads and the ballast the valley builds itself (not in the cells); `s`: the picture's step
+    /// there: the coarser it is, the wider and deeper, for between two of its samples it must not stand out of them
+    fn mulde(&self, x: f64, z: f64, ds: f64, s: f64) -> f64 {
+        let (rand, mehr) = if s > 1.5 { (0.7 * s, 0.05 * s) } else { (0.6, 0.0) };
+        if ds > rand && (x - self.gleis(z).0).abs() > SCHOTTER + 1.0 + rand || ZELLEN.iter().any(|k| vom_kasten(k, x, z) < 0.0) {
+            return 0.0;
+        }
+        if ds <= rand {
+            return UNTER_STRASSE + mehr;
+        }
+        if Self::offen(z) && (x - self.gleis(z).0).abs() < SCHOTTER + 0.3 + rand { UNTER_SCHOTTER + mehr } else { 0.0 }
+    }
+
+    /// how many rows there are: the grid's, then those of the land beyond (FERN)
+    pub const REIHEN: usize = N + 2 * FERN[0].1 as usize + 1 + 2 * FERN[1].1 as usize + 1;
+
+    /// a row of the land beyond
+    fn fern_reihe(&self, stufe: usize, k: i64) -> Vec<Boden> {
+        let (schritt, halb) = FERN[stufe];
+        let z = ((k - halb) * schritt) as f64;
+        (0..=2 * halb).map(|i| {
+            let x = ((i - halb) * schritt) as f64;
+            if x.abs() < HALB && z.abs() < HALB {
+                return Boden::default();
+            }
+            let mut b = self.weit(x, z);
+            if stufe > 0 {
+                // (a sample here stands for four fields: their mean; a wood for its crowns, no tree stands there any more)
+                let mut s = [0u32; 8];
+                for (a, c) in [(-15.0, -17.0), (17.0, -15.0), (-17.0, 15.0), (15.0, 17.0)] {
+                    let (g, ton, _) = self.decke(x + a, z + c, self.fern(x + a, z + c), 99.0, 99.0);
+                    for k in 0..4 {
+                        s[k] += g[k] as u32;
+                        s[4 + k] += ton[k] as u32;
+                    }
+                }
+                let w = s[3] as f64 / 1020.0;
+                for k in 0..4 {
+                    b.g[k] = (s[k] / 4) as u8;
+                    b.ton[k] = mische(s[4 + k] as f64 / 4.0, KRONEN[k], w) as u8;
+                }
+            }
+            b
+        }).collect()
+    }
+
+    /// row k of the REIHEN (each for itself: on as many threads as there are)
     pub fn reihe(&self, k: usize) -> Reihe {
+        if k >= N {
+            let (k, n) = ((k - N) as i64, 2 * FERN[0].1 + 1);
+            let b = if k < n { self.fern_reihe(0, k) } else { self.fern_reihe(1, k - n) };
+            return Reihe { b, kraut: Vec::new(), baeume: Vec::new() };
+        }
         let z = stelle(k);
         let mut r = Reihe { b: Vec::with_capacity(N), kraut: Vec::with_capacity(N), baeume: Vec::new() };
         for j in 0..N {
@@ -826,6 +902,7 @@ impl Werk {
             let (ds, dw) = (self.strasse[k * N + j] as f64, self.feldweg[k * N + j] as f64);
             let h = self.hoehe_tal(x, z, ds, dw);
             let (g, ton, kraut) = self.decke(x, z, h, ds, dw);
+            let h = h - self.mulde(x, z, ds, 1.0);
             r.b.push(Boden { h: h as f32, g, ton });
             r.kraut.push(kraut);
         }
@@ -1115,19 +1192,38 @@ pub struct Tal {
     pub gewaechse: Vec<Gewaechs>,
     /// coarser looks at the layers and colours: the k-th every 2^(k + 1) m (the first is the grid's)
     grob: Vec<(usize, Vec<[u8; 8]>)>,
+    /// the land beyond (FERN)
+    fern: [Vec<Boden>; 2],
+    /// the ground's collision, made once
+    netz: SpinLock<Option<Shape>>,
+}
+
+static DAS_TAL: SpinLock<Option<Arc<Tal>>> = SpinLock::new(None);
+
+/// the valley, worked out once: by whom it was done (on all its threads: src/bild_tal.rs) or here
+pub fn das_tal(rechnen: impl FnOnce() -> Option<Arc<Tal>>) -> Option<Arc<Tal>> {
+    if let Some(t) = DAS_TAL.lock().as_ref() {
+        return Some(t.clone());
+    }
+    let t = rechnen()?;
+    Some(DAS_TAL.lock().get_or_insert(t).clone())
 }
 
 impl Tal {
     /// alone on this thread
     pub fn neu(g: Arc<Gelaende>) -> Tal {
         let w = Werk::neu(g);
-        let r = (0..N).map(|k| w.reihe(k)).collect();
+        let r = (0..Werk::REIHEN).map(|k| w.reihe(k)).collect();
         Tal::aus(w, r)
     }
 
     pub fn aus(werk: Werk, reihen: Vec<Reihe>) -> Tal {
-        let mut t = Tal { werk, b: Vec::with_capacity(N * N), kraut: Vec::with_capacity(N * N), gewaechse: Vec::new(), grob: Vec::new() };
-        for r in reihen {
+        let mut t = Tal { werk, b: Vec::with_capacity(N * N), kraut: Vec::with_capacity(N * N), gewaechse: Vec::new(), grob: Vec::new(), fern: [Vec::new(), Vec::new()], netz: SpinLock::new(None) };
+        for (k, r) in reihen.into_iter().enumerate() {
+            if k >= N {
+                t.fern[(k - N > 2 * FERN[0].1 as usize) as usize].extend(r.b);
+                continue;
+            }
             t.b.extend(r.b);
             t.kraut.extend(r.kraut);
             t.gewaechse.extend(r.baeume);
@@ -1182,6 +1278,12 @@ impl Tal {
     pub fn bild(&self, l: u32, x: i64, z: i64) -> Boden {
         let r = HALB as i64;
         if x.abs() > r || z.abs() > r {
+            for (k, (s, halb)) in FERN.iter().enumerate().skip((l > 5) as usize) {
+                let (i, j) = (x / s + halb, z / s + halb);
+                if (x | z) & (s - 1) == 0 && (0..=2 * halb).contains(&i) && (0..=2 * halb).contains(&j) {
+                    return self.fern[k][(j * (2 * halb + 1) + i) as usize];
+                }
+            }
             return self.werk.weit(x as f64, z as f64);
         }
         let mut b = self.b[(((z + r) / 2) as usize).min(N - 1) * N + (((x + r) / 2) as usize).min(N - 1)];
@@ -1204,6 +1306,15 @@ impl Tal {
         }
         if ZELLEN.iter().any(|k| vom_kasten(k, x as f64, z as f64) <= 0.0) {
             b.h += self.unter_stadt(1i64 << l, x, z) as f32;
+        } else if l >= 1 {
+            // (the roads, the ballast and the river lie over the coarser ground too)
+            let (w, s, fx, fz) = (&self.werk, (1i64 << l) as f64, x as f64, z as f64);
+            let n = (((z + r) / 2) as usize).min(N - 1) * N + (((x + r) / 2) as usize).min(N - 1);
+            let ds = w.strasse[n] as f64;
+            b.h -= (w.mulde(fx, fz, ds, s) - w.mulde(fx, fz, ds, 1.0)) as f32;
+            if l >= 2 && w.ufer(fx, fz).0 < 0.6 * s {
+                b.h = b.h.min((w.g.wasser(fz) - 1.0) as f32);
+            }
         }
         b
     }
@@ -1255,10 +1366,9 @@ impl Tal {
         [a as f64, b as f64]
     }
 
-    /// the collision of the valley -> its ground
-    pub fn koerper(&self, sim: &mut Simulation) -> Option<BodyId> {
+    /// the ground's triangles as a shape; in the cells their own ground counts (the earth over the tunnel's mouth is the valley's)
+    fn bodennetz(&self) -> Option<Shape> {
         let w = &self.werk;
-        // ---- the ground; in the cells their own counts (the earth over the tunnel's mouth is the valley's)
         let mut h: Vec<f32> = self.b.iter().map(|b| b.h).collect();
         for k in 0..N {
             for i in 0..N {
@@ -1268,8 +1378,127 @@ impl Tal {
                 }
             }
         }
-        let boden = TriMesh::from_heights(N, N, RASTER, h).ok()
-            .and_then(|m| sim.add(RigidBody::fixed(Shape::mesh(m), Iso::at(Vec3::new(-HALB, 0.0, -HALB))).with_layers(EBENE_WELT, u32::MAX)).ok());
+        TriMesh::from_heights(N, N, RASTER, h).ok().map(Shape::mesh)
+    }
+
+    /// what lies on the ground in bands: the roads, the railway's ballast, the river outside the town.  Each a strip of rows of `breit` points
+    pub fn baender(&self) -> Vec<Band> {
+        let w = &self.werk;
+        let mut aus = Vec::new();
+        // ---- the roads: the surface as the town's streets have it, shoulders that run out on the ground.  Into the cells they go on for a
+        // few metres under the town's own
+        for weg in w.wege.iter().filter(|w| w.art == Wegart::Strasse) {
+            let p = &weg.punkte;
+            let da = |q: P| ZELLEN.iter().all(|k| vom_kasten(k, q[0], q[1]) > -5.0);
+            let mut band = Band { stoff: Bandstoff::Kies, breit: 9, punkte: Vec::new() };
+            let mut s = 0.0;
+            for i in 0..p.len() {
+                if i > 0 {
+                    s += laenge(p[i - 1], p[i]);
+                }
+                if !da(p[i]) {
+                    if band.punkte.len() > band.breit {
+                        aus.push(core::mem::replace(&mut band, Band { stoff: Bandstoff::Kies, breit: 9, punkte: Vec::new() }));
+                    }
+                    band.punkte.clear();
+                    continue;
+                }
+                let (a, b) = (p[i.saturating_sub(1)], p[(i + 1).min(p.len() - 1)]);
+                let l = laenge(a, b);
+                let (dx, dz) = ((b[0] - a[0]) / l, (b[1] - a[1]) / l);
+                let b = weg.halb;
+                for (k, v) in [-b - 1.5, -b - 0.7, -b, -0.5 * b, 0.0, 0.5 * b, b, b + 0.7, b + 1.5].into_iter().enumerate() {
+                    // (its edge is no line)
+                    let v = if k.abs_diff(4) >= 3 { v + 0.45 * (rausch(s + 100.0 * k as f64, weg.halb * 40.0, 4.0, 591) - 0.5) } else { v };
+                    let (x, z) = (p[i][0] - dz * v, p[i][1] + dx * v);
+                    let innen = ZELLEN.iter().any(|k| vom_kasten(k, x, z) < 0.0);
+                    let fahrbahn = w.g.hoehe(x, z) - FAHRBAHN_TIEF - if innen { 0.015 } else { 0.0 };
+                    let y = match k {
+                        0 | 8 => self.hoehe(x, z) - 0.10,
+                        1 | 7 => (self.hoehe(x, z) + 0.015).max(fahrbahn),
+                        2 | 6 if !innen => fahrbahn.max(self.hoehe(x, z) + 0.01),
+                        _ => fahrbahn,
+                    };
+                    band.punkte.push((Vec3::new(x, if innen { y.min(fahrbahn) } else { y }, z), [v, s]));
+                }
+            }
+            if band.punkte.len() > band.breit {
+                aus.push(band);
+            }
+        }
+        // ---- the ballast: from the town's edges into the tunnels
+        let [nord, sued] = PORTAL_Z.map(|p| p.0);
+        for (von, bis) in [(nord - PORTAL_TIEF - 0.5, -404.0), (ZELLEN[0][3] - 1.0, sued + PORTAL_TIEF + 0.5)] {
+            let n = ((bis - von) / 4.0) as usize + 1;
+            let mut band = Band { stoff: Bandstoff::Schotter, breit: 9, punkte: Vec::new() };
+            for i in 0..=n {
+                let z = mische(von, bis, i as f64 / n as f64);
+                let innen = z < ZELLEN[0][3] && z > -411.0;
+                let tunnel = z < nord || z > sued;
+                for (k, v) in [-6.6, -5.7, -SCHOTTER, -2.5, 0.0, 2.5, SCHOTTER, 5.7, 6.6].into_iter().enumerate() {
+                    let v = if tunnel { v.clamp(-3.4, 5.5) } else if k.abs_diff(4) >= 3 { v + 0.4 * (rausch(z + 60.0 * k as f64, 7.0, 3.0, 592) - 0.5) } else { v };
+                    let (gx, gy) = w.gleis(z);
+                    let (x, bett) = (gx + v, gy - if innen { 0.015 } else { 0.0 });
+                    let y = match k {
+                        _ if tunnel || innen => bett,
+                        0 | 8 => self.hoehe(x, z) - 0.10,
+                        1 | 7 => self.hoehe(x, z) + 0.02,
+                        _ => bett,
+                    };
+                    band.punkte.push((Vec3::new(x, y, z), [v, z]));
+                }
+            }
+            aus.push(band);
+        }
+        // ---- the river: level across, on to where nobody sees it any more
+        let [ua, ub] = w.g.stadtufer;
+        for (von, bis) in [(-9000.0, ua), (ub, 9000.0)] {
+            let mut band = Band { stoff: Bandstoff::Fluss, breit: 5, punkte: Vec::new() };
+            let mut z = von;
+            loop {
+                let (x, halb, schraeg) = w.fluss(z);
+                let l = sqrt(1.0 + schraeg * schraeg);
+                let y = w.g.wasser(z);
+                let nah = z.abs() <= HALB;
+                for v in [-1.0, -0.5, 0.0, 0.5, 1.0] {
+                    let v = v * (halb + if (z - ua).abs() < 1.0 || (z - ub).abs() < 1.0 { 0.0 } else if nah { 3.5 } else { 6.0 });
+                    band.punkte.push((Vec3::new(x + v * l, y, z), [v, z]));
+                }
+                if z >= bis {
+                    break;
+                }
+                // (its corners are the plan's: a row on each of them)
+                let schritt = if nah { 16.0 } else { 64.0 };
+                let ecke = KALME.iter().map(|p| p.0[1]).chain([-HALB, HALB, ua, ub]).filter(|e| *e > z + 1e-6).fold(bis, f64::min);
+                z = (z + schritt).min(ecke).min(bis);
+            }
+            aus.push(band);
+        }
+        aus
+    }
+
+    /// the collision of the valley -> its ground
+    pub fn koerper(&self, sim: &mut Simulation) -> Option<BodyId> {
+        let w = &self.werk;
+        let mut form = self.netz.lock().clone();
+        if form.is_none() {
+            form = self.bodennetz();
+            *self.netz.lock() = form.clone();
+        }
+        let boden = form.and_then(|f| sim.add(RigidBody::fixed(f, Iso::at(Vec3::new(-HALB, 0.0, -HALB))).with_layers(EBENE_WELT, u32::MAX)).ok());
+        // ---- the roads and the ballast on it
+        let (mut pos, mut idx) = (Vec::new(), Vec::new());
+        for b in self.baender().iter().filter(|b| b.stoff != Bandstoff::Fluss) {
+            let (n, o) = (b.breit as u32, pos.len() as u32);
+            pos.extend(b.punkte.iter().map(|p| [p.0.x as f32, p.0.y as f32, p.0.z as f32]));
+            for i in 0..(b.punkte.len() / b.breit) as u32 - 1 {
+                for k in 0..n - 1 {
+                    let (a, b, c, d) = (o + i * n + k, o + i * n + k + 1, o + (i + 1) * n + k, o + (i + 1) * n + k + 1);
+                    idx.extend([a, b, c, b, d, c]);
+                }
+            }
+        }
+        crate::welt::statisch(sim, &pos, &idx);
         // ---- the trunks: one net of square posts
         let (mut pos, mut idx) = (Vec::new(), Vec::new());
         for g in &self.gewaechse {
@@ -1320,6 +1549,21 @@ impl Tal {
     }
 }
 
+/// a strip that lies on the ground
+pub struct Band {
+    pub stoff: Bandstoff,
+    /// points a row; each its place, how far across and along it lies (m)
+    pub breit: usize,
+    pub punkte: Vec<(Vec3, [f64; 2])>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Bandstoff {
+    Kies,
+    Schotter,
+    Fluss,
+}
+
 /// a tunnel's mouth as boxes: the wall beside and over the opening, its wings in steps, the dark behind
 pub fn portal_koerper(p: &Portal) -> Vec<(Vec3, Vec3)> {
     let mut v = Vec::new();
@@ -1339,7 +1583,8 @@ pub fn portal_koerper(p: &Portal) -> Vec<(Vec3, Vec3)> {
         let (a, b) = q(4.4, 5.4);
         kiste(a, b, -1.0, PORTAL_HOCH - 0.3, PORTAL_DICK, PORTAL_TIEF + 0.4);
     }
-    kiste(-4.4, 4.4, 6.2, PORTAL_HOCH + 0.9, 0.0, PORTAL_TIEF + 2.4);
+    kiste(-4.4, 4.4, 6.2, PORTAL_HOCH + 0.9, 0.0, PORTAL_DICK);
+    kiste(-4.4, 4.4, 6.2, PORTAL_HOCH + 0.05, PORTAL_DICK, PORTAL_TIEF + 2.4);
     kiste(-5.4, 5.4, -1.0, PORTAL_HOCH - 0.3, PORTAL_TIEF, PORTAL_TIEF + 0.4);
     v
 }

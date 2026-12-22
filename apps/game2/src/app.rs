@@ -762,17 +762,9 @@ impl App2 {
             if let Some((p, i)) = &self.innen {
                 welt::statisch(&mut s.sim, p, i);
             }
-            // ((before wave 5, S22) in a world of the whole town its edge, else the quarter's bounds)
+            // (the whole town's valley as far as one can go, else the quarter's bounds)
             match &self.welt {
-                Some(w) => {
-                    welt::grenzen_bei(&mut s.sim, w.grenze(&self.orte));
-                    // (and a floor where the extent has no cell, at the ground plate's height: szene.rs)
-                    if w.ganze_stadt(&self.orte) {
-                        for [x0, z0, x1, z1] in w.luecken() {
-                            welt::kiste(&mut s.sim, Vec3::new(x0, -1.3, z0), Vec3::new(x1, -0.3, z1));
-                        }
-                    }
-                }
+                Some(w) => w.raender(&mut s.sim, &self.orte),
                 None => welt::grenzen(&mut s.sim, &self.orte),
             }
         } else {

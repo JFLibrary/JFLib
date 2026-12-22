@@ -50,10 +50,7 @@ pub fn stadt_spiel(w: &crate::welt::Welt, leben: bool) -> Result<Spiel, String> 
         let z = <game::cells::Cell as game::Asset>::decode(&b, &mut |_| None).map_err(|e| format!("{p}: {e}"))?;
         zk.zeigen(c.id, &z.bodies, &mut s.sim);
     }
-    welt::grenzen_bei(&mut s.sim, w.grenze(&orte));
-    for [x0, z0, x1, z1] in w.luecken() {
-        welt::kiste(&mut s.sim, Vec3::new(x0, -1.3, z0), Vec3::new(x1, -0.3, z1));
-    }
+    w.raender(&mut s.sim, &orte);
     if leben {
         s.beleben_mit(crate::bild_leute::zahlen());
     }

@@ -631,6 +631,8 @@ impl Soldatfigur {
 struct Gpu {
     /// (Munster) the training area
     munster: Option<crate::bild_munster::Teile>,
+    /// (the terrain wave) the valley round the whole town
+    tal: Option<crate::bild_tal::Teile>,
     /// (Munster) the living screens of the Pegasus (made when somebody comes near)
     schirme: Option<crate::schirme::Teile>,
     r: Renderer,
@@ -1160,7 +1162,9 @@ impl Szene {
         // ground (Spiel::munster_orte), and the room of the town's meshes is not reserved.  (L1's prototype --schlank also left the
         // wrecks out: bild_panzer)
         let schlank = heide;
-        if !heide {
+        // (the terrain wave) the whole town lies in its valley: no plate
+        let tal = self.welt.as_ref().filter(|w| !heide && w.ganze_stadt(&self.orte)).and_then(|_| crate::bild_tal::das_tal());
+        if !heide && tal.is_none() {
             s.add(Instance { mesh: gmesh, material: gm, transform: Transform::at([0.5 * (gr[0] + gr[2]), 0.0, 0.5 * (gr[1] + gr[3])]) }).map_err(|x| e("Boden", x))?;
         }
         let Some(welt) = self.welt.clone() else {
@@ -1181,7 +1185,7 @@ impl Szene {
                 leute.push(s.add(Instance { mesh: wm, material: lm, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Leute", x))?);
             }
             let auto = vec![AutoTeil { inst: s.add(Instance { mesh: wm, material: am, transform: Transform::at([0.0; 3]) }).map_err(|x| e("Auto", x))?, rad: None, lenkrad: false, tuer: None, lokal: Iso::IDENTITY, skala: [1.6, 1.0, 4.16] }];
-            return Ok(Gpu { munster: None, schirme: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
+            return Ok(Gpu { munster: None, tal: None, schirme: None, r, s, q, stadt: None, origin: Origin::default(), tuer: Vec::new(), tuer_stuecke: Vec::new(), figuren: None, platzhalter: Some((fig, leute)), auto, zeit: None, verkehr: None, stadtleute: None, fahrten: None, bank: None, panzer: None, handwaffen: None, stadtrauch: None, zug: None, uhr: None, laeuft: [None; MESSPLAETZE], platz: 0, schloss: None });
         };
         // ((S35) the town near and far: every live cell again (a new device))
         let mut nah = CellScene::new(&welt.nah, &welt.ordner("nah"), self.laden, &r);
@@ -1200,7 +1204,7 @@ impl Szene {
         nah.set_hold(true);
         // ((engine wave 1) the stand-ins throw the far shadows, whoever stands in their place near by)
         if !heide {
-            let hoehen = welt.fern.cells.iter().fold([f64::MAX, f64::MIN], |h, c| [h[0].min(c.bounds.0[1] as f64), h[1].max(c.bounds.1[1] as f64)]);
+            let hoehen = welt.fern.cells.iter().fold(tal.as_ref().map_or([f64::MAX, f64::MIN], |t| crate::bild_tal::hoehen(t)), |h, c| [h[0].min(c.bounds.0[1] as f64), h[1].max(c.bounds.1[1] as f64)]);
             if hoehen[0] < hoehen[1] {
                 let d = ferne_schatten(hoehen[0] - 1.0, hoehen[1] + 1.0, &q);
                 s.set_far_shadows(d.as_ref()).map_err(|x| format!("{x}"))?;
@@ -1408,12 +1412,22 @@ impl Szene {
             }
             None => (None, None, None),
         };
+        // (the terrain wave) the valley: its ground, woods, fields, ways, the river outside the town
+        let tal = match &tal {
+            Some(t) => {
+                let t = crate::bild_tal::Teile::neu(&mut r, &mut s, &welt, t, &q)?;
+                crate::ledger::posten(&r, "Tal");
+                Some(t)
+            }
+            None => None,
+        };
         // (engine wave 1) smoke and dust where the town's life is
         let stadtrauch = if !heide && verkehr.is_some() && !self.fuhrpark { Some(crate::stadtrauch::Stadtrauch::neu(&mut s, q.smoke.as_ref()).map_err(|x| e("Rauch", x))?) } else { None };
         // (a jet goes a long way between two pictures: the origin of the land around it moves in larger steps, for with each of them every
         // instance goes up anew and the smoke in the air is gone)
-        let origin = if heide { Origin::new(2048.0) } else { Origin::default() };
-        let mut g = Gpu { munster, schirme: None, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
+        // (the terrain wave: the valley's woods are as many)
+        let origin = if heide || tal.is_some() { Origin::new(2048.0) } else { Origin::default() };
+        let mut g = Gpu { munster, tal, schirme: None, r, s, q, stadt, origin, tuer: Vec::new(), tuer_stuecke: self.tuer_stuecke(), figuren: Some(figuren), platzhalter: None, auto, zeit: None, verkehr, stadtleute, fahrten, bank, panzer, handwaffen, zug: if stadtrauch.is_some() { Some(crate::bild_zug::Teile::neu(&welt)?) } else { None }, stadtrauch, uhr: dev.create_timestamps(2 * MESSPLAETZE as u32).ok(), laeuft: [None; MESSPLAETZE], platz: 0, schloss };
         Szene::budgets(&mut g, self.budget, self.eilig);
         Ok(g)
     }
@@ -1773,6 +1787,9 @@ impl Szene {
         game_render3d::cells::follow(&g.origin, &mut g.s);
         g.r.set_size(w, h)?;
         g.s.set_camera(&cam);
+        if let Some(t) = g.tal.as_mut() {
+            t.boden(&mut g.s)?;
+        }
         if let Some(m) = g.munster.as_mut() {
             m.boden(&mut g.s)?;
         }
