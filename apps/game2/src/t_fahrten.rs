@@ -488,7 +488,8 @@ impl Bot<'_> {
             let v = self.s.auto_tempo();
             stand += u32::from(v.abs() < 0.2);
             weg += v.abs() / 60.0;
-            if t % 600 == 0 || linie.is_empty() || anfahrt && t % 10 == 0 {
+            // (not on the last metres: a step past the place would be a way round the whole block)
+            if t % 600 == 0 && linie.len() > hier + 12 || linie.is_empty() || anfahrt && t % 10 == 0 {
                 match strecke(&n, &l, ziel) {
                     Some(x) => {
                         // (a turning missed: worth a line)

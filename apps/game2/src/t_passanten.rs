@@ -149,7 +149,9 @@ fn wege(c: &mut Ctx, n: &Netz) {
         c.check(p.ort == n.knoten[k.a as usize].ort && q.ort == n.knoten[k.b as usize].ort, || format!("Weg {i} beginnt oder endet nicht an seinen Knoten"));
         for w in k.von as usize..k.bis as usize - 1 {
             let (a, b) = (&n.punkte[w], &n.punkte[w + 1]);
-            let eben = (a.ort.y - b.ort.y).abs() < 0.035 || k.art == Wegart::Bruecke;
+            // (or slants down over a step's length: the verge of the country road)
+            let d = b.ort - a.ort;
+            let eben = d.y.abs() < (0.2 * sqrt(d.x * d.x + d.z * d.z)).max(0.035) || k.art == Wegart::Bruecke;
             c.check(eben || a.marken & STUFE != 0, || format!("Weg {i}, Punkt {w}: {:.2} auf {:.2} ohne Bordstein bei {:.1} {:.1}", a.ort.y, b.ort.y, a.ort.x, a.ort.z));
             if a.marken & AUF_FAHRBAHN != 0 {
                 c.check(k.art == Wegart::Uebergang || n.strecke[w + 1] - n.strecke[w] < 1.5, || format!("Weg {i} ({:?}) auf der Fahrbahn bei {:.1} {:.1}", k.art, a.ort.x, a.ort.z));
@@ -325,7 +327,8 @@ fn kollision(c: &mut Ctx, n: &Netz) {
                     if l.frei > 0.05 {
                         for r in 0..8 {
                             let (a, b) = sincos(core::f64::consts::FRAC_PI_4 * r as f64);
-                            frei(c, l.ort + Vec3::new(a * l.frei, 0.0, b * l.frei), &|| format!("Weg {i}, {q:.1} m, {:.2} m daneben", l.frei));
+                            // (beside the way the ground may rise with the hill)
+                            frei(c, n.auf(l.ort.x + a * l.frei, l.ort.z + b * l.frei, l.hoch), &|| format!("Weg {i}, {q:.1} m, {:.2} m daneben", l.frei));
                         }
                     }
                 }
