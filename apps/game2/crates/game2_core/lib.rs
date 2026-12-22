@@ -76,6 +76,10 @@ pub mod flugplatz;
 pub mod jet;
 pub mod fracht;
 pub mod fallschirm;
+/// (Munster) what the Pegasus finds: directions, finds, the desks
+pub mod aufklaerung;
+/// (Munster) the reconnaissance plane Pegasus: its cabin and its autopilot
+pub mod pegasus;
 pub mod gefecht;
 pub mod handwaffen;
 /// (military wave 2) the player's weapons on foot

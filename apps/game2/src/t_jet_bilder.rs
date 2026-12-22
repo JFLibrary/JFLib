@@ -42,7 +42,7 @@ fn richtung(kurs: f64, hoch: f64) -> Vec3 {
 }
 
 /// a vehicle to a place: where its model stands, which way (degrees to the right of north, up, bank), how fast
-fn setzen(s: &mut Spiel, i: usize, ort: Vec3, [kurs, hoch, quer]: [f64; 3], tempo: f64) {
+pub(crate) fn setzen(s: &mut Spiel, i: usize, ort: Vec3, [kurs, hoch, quer]: [f64; 3], tempo: f64) {
     let Some((k, m)) = s.gefecht.as_ref().map(|g| (g.panzer[i].koerper, g.panzer[i].bau.mitte)) else { return };
     // (the model's front is +z: half a turn to the north; its right is -x)
     let rot = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI - kurs * GRAD).mul(Quat::from_axis_angle(Vec3::X, -hoch * GRAD)).mul(Quat::from_axis_angle(Vec3::Z, quer * GRAD));

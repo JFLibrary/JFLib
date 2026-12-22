@@ -45,7 +45,8 @@ pub struct Schirm {
 impl Spiel {
     /// the key to get out, pressed in a jet in the air: the second press within two seconds does it -> whether it was for the seat
     pub(crate) fn notausstieg(&mut self) -> bool {
-        let Some(j) = self.panzer().and_then(|p| p.jet()) else { return false };
+        // (the Pegasus has none)
+        let Some(j) = self.panzer().and_then(|p| p.jet()).filter(|j| j.kabine.is_none()) else { return false };
         if j.boden && j.tempo < 30.0 {
             return false;
         }

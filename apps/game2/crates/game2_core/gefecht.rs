@@ -190,6 +190,8 @@ pub struct Gefecht {
     pub zielflug: Option<crate::werfer::Zielflug>,
     /// loads on their way down out of a transport plane
     pub schirme: crate::fallschirm::Fallschirme,
+    /// what a Pegasus in the air found for the player's side (aufklaerung.rs)
+    pub aufklaerung: crate::aufklaerung::Aufklaerung,
     /// the crews are awake
     pub an: bool,
     /// the side that is left over
@@ -261,6 +263,7 @@ impl Gefecht {
             luftraum: None,
             zielflug: None,
             schirme: Default::default(),
+            aufklaerung: Default::default(),
             an: false,
             sieger: None,
             aufstellung: Vec::new(),
@@ -294,7 +297,8 @@ impl Gefecht {
         // (what hangs on the player's hook stays there)
         let mit = ausser.and_then(|i| self.gespann(i));
         for i in 0..self.panzer.len() {
-            if Some(i) == ausser || Some(i) == mit || self.panzer[i].fracht.is_some_and(|(k, _)| Some(k) == ausser) {
+            // (a Pegasus that circles on its autopilot goes on)
+            if kampf && self.panzer[i].kreist() || Some(i) == ausser || Some(i) == mit || self.panzer[i].fracht.is_some_and(|(k, _)| Some(k) == ausser) {
                 continue;
             }
             self.panzer[i].weg(sim, dinge);
@@ -327,6 +331,7 @@ impl Gefecht {
         self.fackeln.clear();
         self.zielflug = None;
         self.schirme = Default::default();
+        self.aufklaerung = Default::default();
         self.seil = None;
         for b in self.bruecken.drain(..) {
             sim.remove(b.koerper);
@@ -385,6 +390,7 @@ impl Gefecht {
         }
         self.nebel.retain(|w| w.1 < NEBEL_DAUER);
         let wolken: Vec<(Vec3, f64)> = self.nebel.iter().map(|w| (w.0 + Vec3::new(0.0, 2.2, 0.0), nebel_radius(w.1))).collect();
+        let hinweise = self.hinweise();
         for i in 0..self.panzer.len() {
             if self.panzer[i].fracht.is_some() || self.schirme.haelt(self.panzer[i].koerper) { continue; }
             let ich = spieler.filter(|_| i == self.mein);
@@ -397,9 +403,10 @@ impl Gefecht {
                 }
                 // (no crew of its own flies a jet)
                 None if self.an && !self.panzer[i].zerstoert() && self.panzer[i].jet().is_none() => {
-                    let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: &self.strassen, wolken: &wolken, uhr: self.uhr };
+                    let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: &self.strassen, wolken: &wolken, uhr: self.uhr, hinweise: if self.panzer[i].seite == self.seite { &hinweise } else { &[] } };
                     Some(self.ki[i].tick(&bild))
                 }
+                None if !self.an => self.uebungsfahrt(sim, i),
                 None => None,
             };
             let hand = match (ich, &auftrag) {
@@ -448,7 +455,11 @@ impl Gefecht {
                 let mit = if p.jet().is_some() { sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0) } else { Vec3::ZERO };
                 self.geschosse.push(Geschoss { nr: self.geschoss, waffe: w, von: i, ort: von, v: d * v0 + mit, weit, durchschlag: w.durchschlag, prall: 0, ziel, koeder: None, leucht: true });
             }
-            self.zustand(sim, i, ich.is_some() || auftrag.is_some(), laute);
+            if ich.is_some() && self.panzer[i].sagt.is_some() {
+                self.ansage = self.panzer[i].sagt.take();
+            }
+            let bemannt = ich.is_some() || auftrag.is_some() || self.panzer[i].kreist();
+            self.zustand(sim, i, bemannt, laute);
         }
         self.kuppeln(sim);
         self.legen(sim);
@@ -1171,6 +1182,7 @@ impl Gefecht {
         self.mannschaften(sim);
         for p in &mut self.panzer {
             p.frachtboden(sim);
+            if p.pegasus().is_some() { p.kabine_boden(sim); }
         }
     }
 }

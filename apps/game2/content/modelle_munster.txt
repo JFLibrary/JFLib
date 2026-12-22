@@ -146,3 +146,6 @@ a400m_wrack2 fahrzeuge/a400m.jfs teile=1 zustand=ausgebrannt
 c160 fahrzeuge/c160.jfs teile=1
 c160_wrack1 fahrzeuge/c160.jfs teile=1 zustand=beschaedigt
 c160_wrack2 fahrzeuge/c160.jfs teile=1 zustand=ausgebrannt
+pegasus fahrzeuge/pegasus.jfs teile=1
+pegasus_wrack1 fahrzeuge/pegasus.jfs teile=1 zustand=beschaedigt
+pegasus_wrack2 fahrzeuge/pegasus.jfs teile=1 zustand=ausgebrannt

@@ -47,6 +47,10 @@ pub fn run(c: &mut Ctx) {
             let b = Bauart::lesen(art)?;
             zahlen(c, &b);
             rollen(c, art)?;
+            // (its flight, its cabin: t_pegasus.rs)
+            if art == Art::Pegasus {
+                continue;
+            }
             if let Some(raum) = art.laderaum() {
                 transporter(c, art)?;
                 verladen(c, art, raum)?;
@@ -95,7 +99,7 @@ fn zahlen(c: &mut Ctx, b: &Bauart) {
 }
 
 /// a wide plain with the jet on it facing -z, the player in it
-fn ebene(art: Art) -> Result<Spiel, String> {
+pub(crate) fn ebene(art: Art) -> Result<Spiel, String> {
     let mut s = crate::t_spiel::nachbau_spiel()?;
     welt::kiste(&mut s.sim, Vec3::new(XJ - WEIT, -1.0, -WEIT), Vec3::new(XJ + WEIT, 0.0, WEIT));
     let o = (Vec3::new(XJ, 0.0, 0.0), 0.0);
@@ -106,11 +110,11 @@ fn ebene(art: Art) -> Result<Spiel, String> {
     Ok(s)
 }
 
-fn j(s: &Spiel) -> &Jet {
+pub(crate) fn j(s: &Spiel) -> &Jet {
     p(s).jet().unwrap_or_else(|| unreachable!())
 }
 
-fn mit(s: &mut Spiel, f: impl FnOnce(&mut Jet)) {
+pub(crate) fn mit(s: &mut Spiel, f: impl FnOnce(&mut Jet)) {
     let n = s.gefecht.as_ref().map_or(0, |g| g.mein);
     if let Some(j) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(n)).and_then(|p| p.flug.as_mut()).and_then(|f| f.jet.as_mut()) {
         f(j);
@@ -123,7 +127,7 @@ fn richtung(kurs: f64, hoch: f64) -> Vec3 {
     Vec3::new(s * ch, sh, -c * ch)
 }
 
-fn zeigen(s: &mut Spiel, kurs: f64, hoch: f64) {
+pub(crate) fn zeigen(s: &mut Spiel, kurs: f64, hoch: f64) {
     let d = richtung(kurs, hoch);
     mit(s, |j| {
         j.ziel = d;
@@ -131,12 +135,12 @@ fn zeigen(s: &mut Spiel, kurs: f64, hoch: f64) {
     });
 }
 
-fn v(s: &Spiel) -> Vec3 {
+pub(crate) fn v(s: &Spiel) -> Vec3 {
     s.sim.velocity(p(s).koerper).map_or(Vec3::ZERO, |v| v.0)
 }
 
 /// its nose: degrees to the right of north, up; its bank (degrees, to the right)
-fn haltung(l: &Iso) -> [f64; 3] {
+pub(crate) fn haltung(l: &Iso) -> [f64; 3] {
     let f = l.rot.rotate(Vec3::new(0.0, 0.0, 1.0));
     let u = l.rot.rotate(Vec3::Y);
     let flach = Vec3::new(f.x, 0.0, f.z).normalize_or_zero();
@@ -145,7 +149,7 @@ fn haltung(l: &Iso) -> [f64; 3] {
 }
 
 /// it flies north at a height and a speed, its throttle there
-fn oben(art: Art, h: f64, tempo: f64, hebel: f64) -> Result<Spiel, String> {
+pub(crate) fn oben(art: Art, h: f64, tempo: f64, hebel: f64) -> Result<Spiel, String> {
     let mut s = ebene(art)?;
     let (k, m) = (p(&s).koerper, p(&s).bau.mitte);
     let rot = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
@@ -163,7 +167,7 @@ fn oben(art: Art, h: f64, tempo: f64, hebel: f64) -> Result<Spiel, String> {
     Ok(s)
 }
 
-const NICHTS: Eingabe = Eingabe { vor: 0.0, seite: 0.0, laufen: false, blick_x: 0.0, blick_y: 0.0, umsehen: false, zoom: 0.0, benutzen: false, antwort: None, weiter: false, bremse: false, springen: false, hupe: false, bank: LEERE_BANK, feuer: false, mg: false, platz: None, gefecht: false, zuruecksetzen: false, wechsel: 0, halten: false, waffe: None, auf: false, sinken: false, nebel: false, arbeit: false, kuppeln: false, nachladen: false, ducken: false, hinlegen: false };
+pub(crate) const NICHTS: Eingabe = Eingabe { vor: 0.0, seite: 0.0, laufen: false, blick_x: 0.0, blick_y: 0.0, umsehen: false, zoom: 0.0, benutzen: false, antwort: None, weiter: false, bremse: false, springen: false, hupe: false, bank: LEERE_BANK, feuer: false, mg: false, platz: None, gefecht: false, zuruecksetzen: false, wechsel: 0, halten: false, waffe: None, auf: false, sinken: false, nebel: false, arbeit: false, kuppeln: false, nachladen: false, ducken: false, hinlegen: false };
 const LEERE_BANK: game2_core::reparatur::Bankeingabe = game2_core::reparatur::Bankeingabe { zeiger: None, weiter: 0, werkzeug: None, tun: false, schublade: false, aufziehen: false, drehen: [0.0; 2], verlassen: false };
 
 fn rollen(c: &mut Ctx, art: Art) -> Result<(), String> {
@@ -205,7 +209,7 @@ fn rollen(c: &mut Ctx, art: Art) -> Result<(), String> {
 }
 
 /// full push from a stand -> the run, the speed it left the ground with, the seconds
-fn anlauf(s: &mut Spiel, nb: bool) -> (f64, f64, f64) {
+pub(crate) fn anlauf(s: &mut Spiel, nb: bool) -> (f64, f64, f64) {
     let o = lage(s).pos;
     let (mut k, mut weg, mut tempo) = (0, 0.0, 0.0);
     while k < 60 * 60 {

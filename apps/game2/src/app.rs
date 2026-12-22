@@ -101,6 +101,8 @@ pub const CMD_AUFTRAG: u32 = 15;
 pub const CMD_PANZER: u32 = 16;
 /// (Munster) the jet, the player in it, as t_jet_bilder::stellen puts it
 pub const CMD_JET: u32 = 20;
+/// (Munster) the Pegasus and the player, as t_pegasus_bilder::stellen puts them
+pub const CMD_PEGASUS: u32 = 71;
 /// (military wave 2) on foot on the range's firing line before its target of that number (munster.rs scheiben; 5 m beside it: the lane's sign
 /// stands before it), the eye on it; the main weapon is the one of that number (handwaffen.rs DATEIEN), full, in no hand yet
 pub const CMD_BAHN: u32 = 24;
@@ -259,7 +261,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let frei = |s: &Spiel, x: f64, z: f64| s.karte.as_ref().map_or([x, z], |m| m.gelaende.freier_platz(x, z));
     let mut mehr: Vec<(Art, usize)> = Vec::new();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !matches!(a, Art::Feldhaubitze | Art::C160)) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !matches!(a, Art::Feldhaubitze | Art::C160 | Art::Pegasus)) {
         // Each aircraft waits in front of its hangar, also while the others fight.
         if art.jet().is_some() {
             let [x, z, gier] = game2_core::flugplatz::STAND;
@@ -337,6 +339,12 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             let stand = (Vec3::new(x + 21.0, y, z + 55.0), gier);
             s.panzer_dazu(Art::Hmmwv, stand, stand);
         }
+    }
+    // the reconnaissance plane, last: so the others keep their numbers (a fight without it is the same as before)
+    if hat(Art::Pegasus) {
+        let [x, _, gier] = game2_core::flugplatz::STAND;
+        let o = (Vec3::new(x, y, game2_core::pegasus::STAND_Z), gier);
+        s.panzer_dazu(Art::Pegasus, o, o);
     }
 }
 
@@ -1406,7 +1414,7 @@ impl App2 {
                 }
             }
             // (Munster) the hook of a lorry, the eye of what it pulls
-            if let Some(z) = s.karte.as_ref().and_then(|_| crate::panzer_hud::laden(s).or_else(|| crate::geschuetz_hud::kuppeln(s))) {
+            if let Some(z) = s.karte.as_ref().and_then(|_| crate::panzer_hud::laden(s).or_else(|| crate::pegasus_hud::tuer(s)).or_else(|| crate::geschuetz_hud::kuppeln(s))) {
                 App2::block(ui, w / 2, unten - ui.dp(if s.modus == Modus::ZuFuss { 44 } else { 100 }), 1, &[z], true);
             }
         }
@@ -1418,6 +1426,7 @@ impl App2 {
         if self.scripted {
             let zeiger = if ui.cursor_at(self.zeiger.0, self.zeiger.1) == CUR_NONE || self.gefangen { "Zeiger: verborgen" } else { "Zeiger: sichtbar" };
             App2::block(ui, w - m, unten, 2, &[String::from(kamera_lage(s)), String::from(zeiger)], false);
+            App2::block(ui, w - m, m + ui.dp(120), 2, &crate::pegasus_hud::skript(s), false);
         }
     }
 
@@ -1852,6 +1861,10 @@ impl App for App2 {
         if karte_offen && self.spielerkarte.offen {
             let p = self.pad;
             self.spielerkarte.eingabe(&inp, p.rechts, p.zoom, p.benutzen, p.schublade, dt, ui.dp(100) as f64 / 100.0);
+            // (the Pegasus: the autopilot's way laid on the map)
+            if let (Some((o, form)), Some(s)) = (self.spielerkarte.bahn.take(), self.spiel.as_mut()) {
+                s.bahn_legen(o, form);
+            }
             (self.pad.benutzen, self.pad.schublade, self.pad.zoom, self.pad.feuer, self.pad.mg, self.pad.rechts) = (false, false, 0, false, false, (0.0, 0.0));
         }
         if self.zustand == Zustand::Spielen && self.pad.benutzen {
@@ -2066,6 +2079,14 @@ impl App for App2 {
                     if let Err(e) = crate::t_abwurf_bilder::stellen(s, arg as usize) {
                         panic!("cmd {id} {arg}: {e}");
                     }
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+                ui.focus(ID_VIEW);
+            }
+            CMD_PEGASUS if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    crate::t_pegasus_bilder::stellen(s, arg as usize);
                     self.vorher = Some(Moment::von(s));
                     self.jetzt = self.vorher;
                 }

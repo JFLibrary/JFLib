@@ -270,6 +270,14 @@ Flugwerte in `jet.rs`, Gelenke mit `nutzen: "rampe"` und `nutzen: "tuer"`, einen
 `modeltool c160.jfs --cameras --param bild=ganz,rampe,cockpit` zeigt einzelne Ansichten (17 gibt es), dazu `auf=1`, `klappen=1`, `propeller=20`,
 `fahrwerk=0…0.9` (0 ausgefahren), `gelenk_NAME=WERT` (jedes Gelenk einzeln, Leerzeichen als `_`: `gelenk_rampe=15`) und `zustand=beschaedigt|ausgebrannt`.
 
+### Pegasus
+
+`pegasus_masse.jfs` sagt dem Spiel mehr als die eines Jets: `PULTE` (je Pult `sitz: [x, y, z, Grad]`, die Hüfte dessen, der dort sitzt; `art: "leitung"` für den Platz der
+Leitung), `PULT_AUGE` (das Auge über der Hüfte) und `SCHIRME_PULT`, `SCHIRME_LEITUNG` (je Bildschirm sieben Zahlen im Rahmen des Sitzes: Ort, Drehung, Neigung, Breite,
+Höhe; der erste zeigt die Karte). Das Spiel malt die Bilder selbst (`src/schirme.rs`), im Modell sind die Schirme dunkel.
+Der Laufboden, die Wände, die Tür und die Treppe stehen als Kästen in `game2_core/pegasus.rs` (`KASTEN`, `TUER`, `TREPPE_LANG`, `TREPPE_WINKEL`). Bei Änderungen an der Kabine dort mit anpassen;
+`--test kabine` geht einmal durch und setzt sich auf jeden Platz.
+
 ## Prüfen
 
 Wie in `PANZER.md`; dazu jedes Gelenk an beiden Anschlägen und in der Mitte, die Räder bei vollem Einschlag (`--param lenkung=1` mal `EINSCHLAG`), der Rotor über dem
