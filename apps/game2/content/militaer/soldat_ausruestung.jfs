@@ -306,7 +306,7 @@ fn granattaschen(g, nation) {
   T.teile(g, "granattaschen", s, T.anker(g, "granattaschen", "tasche", HUELLE, "v", 0, 1.205))
 }
 
-/// die Taschen des Sanitäters vorn: breit, mit Zug und dem weißen Feld mit grünem Kreuz; daneben eine Schere, Abbinder am Kummerbund
+/// die Taschen des Sanitäters vorn: breit, mit Zug und dem grünen Feld mit weißem Kreuz; daneben eine Schere, Abbinder am Kummerbund
 fn sanitaetstaschen(g, nation) {
   let s = T.satz()
   let t = T.tasche(0.118, 0.112, 0.036, {klappe: 0.0, riemen: 0, fuss: 0.98})

@@ -18,7 +18,7 @@ let _alle = [
   ["glas", {color: "#333c3b", roughness: 0.2}],
   ["auge", {color: "#f1ede4", roughness: 0.25}],
   ["weiss", {color: "#e8e6dc", roughness: 0.85}],
-  ["zeichen", {color: "#2f8a4a", roughness: 0.8}],            // das grüne Kreuz des Sanitäters
+  ["zeichen", {color: "#2f8a4a", roughness: 0.8}],            // das grüne Feld im Zeichen des Sanitäters, sein Kreuz ist weiß
   ["schirm", {color: "#4f8f86", roughness: 0.2}],             // der Bildschirm des Steuergeräts
   ["karte", {color: "#d9d2ac", roughness: 0.8}],
   ["karte_wald", {color: "#7f9a62", roughness: 0.8}],
