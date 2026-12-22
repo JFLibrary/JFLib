@@ -1,0 +1,38 @@
+// (Munster) Der Schützenpanzer BMP-2 als Modell: PANZER.md, FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand,
+// turm, rohr, daneben, gelenk_NAME, auf).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let bm = import("bmp_2_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("bmp_2_masse.jfs")
+let f = import("bmp_2_fahrwerk.jfs")
+let wa = import("bmp_2_wanne.jfs")
+let tu = import("bmp_2_turm.jfs")
+let ge = import("bmp_2_gelenke.jfs")
+let wr = import("bmp_2_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+bm.all()
+
+let T = {wanne: wa.wanne, antenne: wa.antenne, turm: tu.turm, rohr: tu.rohr, lauf: tu.lauf, luke: tu.luke, gelenk: ge.gelenk, rakete: ge.rakete,
+  laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge, wrack: wr.wrack}
+bau.bauen(M, T, "BMP-2", {antrieb: "kette"})
+bau.kameras(M, 6.7)
+// dazu: das Heck mit den Türen, von oben in den Kampfraum, der Bug, die Wiege mit dem Rohr, die rechte Seite; beim ausgebrannten der Schacht unter
+// dem Turm und der Turm, der daneben auf dem Dach liegt
+model.camera("heck", [2.1, 2.5, -6.4], [0.0, 1.10, -2.9], 38)
+model.camera("raum", [0.5, 4.3, -4.9], [0.0, 1.1, -2.2], 42)
+model.camera("bug", [1.7, 3.0, 5.6], [0.1, 1.3, 1.8], 42)
+model.camera("wiege", [-1.7, 2.7, 3.4], [-0.05, 1.95, 0.4], 36)
+model.camera("turmdach", [1.6, 3.7, -2.6], [0.0, 2.1, -0.5], 40)
+model.camera("rechts", [-12.5, 1.9, 0.0], [0.0, 1.15, 0.0], 36, 1800, 900)
+model.camera("schacht", [0.6, 4.4, -2.3], [0.0, 1.0, -0.5], 42)
+model.camera("turm_liegt", [8.6, 3.2, -5.2], [3.4, 0.5, 0.0], 44)
+// die Augen: der Fahrer, der Richtschütze (Rohr waagerecht), der Kommandant; und auf Augenhöhe in 5 m
+model.camera("auge_fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 1.0, M.SEHSCHLITZ[2] + 10.0], 60)
+model.camera("auge_optik", [M.OPTIK[0], M.DACH + M.ZAPFEN[0] + M.OPTIK[1], M.TURM_Z + M.ZAPFEN[1] + M.OPTIK[2]], [M.OPTIK[0], M.DACH + M.ZAPFEN[0] + M.OPTIK[1], 50.0], 45)
+model.camera("spieler", [4.4, 1.7, 5.2], [0.0, 1.2, 0.4], 62)
+model.budget(700000)

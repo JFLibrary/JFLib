@@ -1,0 +1,51 @@
+// (Munster) Der Kampfraum des BMP-2, wie man ihn durch die Hecktüren und die Dachluken sieht: helle Wände, in der Mitte der Kasten mit Batterien und
+// Kraftstoff, auf ihm die zwei Bänke Rücken an Rücken, an den Wänden die Kugeln der Schießscharten, Gurtkästen, Gepäck; vorn der Schirm um den Drehkorb.
+
+let M = import("bmp_2_masse.jfs")
+let f = import("bmp_2_fahrwerk.jfs")
+let F = import("bmp_2_form.jfs")
+let wz = import("panzer_werkzeug.jfs")
+
+let kiste = wz.kiste
+let rohr_durch = wz.rohr_durch
+let beide = wz.beide
+let SITZ = "bmp_2_sitz"
+let PLANE = "bmp_2_plane"
+
+fn raum(add) {
+  let r = F.RAUM
+  let B = r[2] + 0.012
+  let h = r[5]
+  let v = r[6] - 0.012
+  add(F.auskleidung(), f.INNEN, "raum waende")
+  // der Boden mit Riffelstegen
+  add(beide(kiste(0.330, B - 0.002, h + 0.02, r[0] - 0.02, B + 0.008, v - 0.01)), f.GRUEN, "raum boden")
+  add(beide(geom.merge([kiste(0.360, B + 0.004, h + 0.06 + 0.115 * k, r[0] - 0.05, B + 0.016, h + 0.085 + 0.115 * k) for k in 0..12])), f.STAHL, "raum stege")
+  // in der Mitte der Kasten mit seinen Klappen, darauf die Polster, zwischen ihnen die Lehne
+  add(kiste(-0.310, B, h + 0.030, 0.310, 0.930, v - 0.02).bevel(0.012, 1), f.INNEN, "raum kasten")
+  add(geom.merge(beide(kiste(0.030, B + 0.05, h + 0.022, 0.285, 0.900, h + 0.036).bevel(0.005, 1)), beide(geom.merge([kiste(0.302, B + 0.06, z - 0.19, 0.316, 0.890, z + 0.19).bevel(0.005, 1) for z in [-1.93, -2.38, -2.83]]))), f.INNEN, "raum klappen")
+  add(beide(geom.merge([wz.griff(0.07, 0.022, 0.006).rotate_x(-90).move(0.160, 0.80, h + 0.024)] + [wz.griff(0.07, 0.022, 0.006).rotate_x(90).rotate_y(90).move(0.314, 0.80, z) for z in [-1.93, -2.38, -2.83]])), f.STAHL, "raum griffe")
+  let p = []
+  for z in [-1.935, -2.385, -2.835] {
+    p.push(kiste(0.085, 0.928, z - 0.210, 0.400, 0.990, z + 0.210).bevel(0.020, 1))
+    p.push(kiste(0.018, 1.020, z - 0.205, 0.090, 1.404, z + 0.205).bevel(0.018, 1))
+  }
+  add(beide(geom.merge(p)), SITZ, "raum sitze")
+  let g = []
+  for z in [-1.715, -2.160, -2.610, -3.060] { g.push(kiste(-0.036, 0.925, z - 0.014, 0.036, 1.400, z + 0.014)) }
+  g.push(kiste(-0.036, 1.385, -3.074, 0.036, 1.405, -1.700))
+  add(geom.merge(g), f.GRUEN, "raum lehne")
+  // an der Wand über den Ketten: je Scharte die Kugel mit ihrem Griff, darunter eine Leiste mit Gurtkästen und Taschen
+  let ku = []
+  for z in F.SCHARTEN { ku.push(geom.merge(geom.lathe([[0, 0], [0.070, 0], [0.070, 0.016], [0.046, 0.026], [0.040, 0.052], [0, 0.056]], 18, 35).rotate_z(90).move(r[1] - 0.010, F.SCHARTE_Y, z), kiste(r[1] - 0.120, F.SCHARTE_Y - 0.012, z - 0.012, r[1] - 0.050, F.SCHARTE_Y + 0.012, z + 0.012).bevel(0.004, 1))) }
+  add(beide(geom.merge(ku)), f.GRUEN, "raum scharten")
+  add(beide(geom.merge([kiste(r[1] - 0.170, r[3] + 0.012, z - 0.130, r[1] - 0.030, r[3] + 0.120, z + 0.130).bevel(0.010, 1) for z in [-1.900, -2.350]])), f.GRUEN, "raum gurtkaesten")
+  add(geom.merge(kiste(0.980, r[3] + 0.012, -2.980, 1.170, r[3] + 0.150, -2.620).bevel(0.030, 1), kiste(-1.170, r[3] + 0.012, -3.020, -0.985, r[3] + 0.170, -2.640).bevel(0.034, 1)), PLANE, "raum gepaeck")
+  // unter der Decke Leitungen und Lampen, der Feuerlöscher rechts neben der Tür
+  add(beide(geom.merge([rohr_durch(0.010, [[r[1] - 0.030, y, h + 0.05], [r[1] - 0.030, y, v]], 6) for y in [1.520, 1.552, 1.584]])), f.GRUEN, "raum leitungen")
+  add(beide(kiste(0.860, 1.592, -2.42, 0.950, 1.612, -2.24).bevel(0.006, 1)), "panzer_glas", "raum lampen")
+  add(geom.lathe([[0, B], [0.052, B + 0.004], [0.056, B + 0.02], [0.056, B + 0.29], [0.044, B + 0.32], [0.018, B + 0.335], [0.018, B + 0.36], [0, B + 0.36]], 14, 35).move(-0.930, 0, -3.060), "panzer_rot", "raum loescher")
+  // vorn der gewölbte Schirm um den Drehkorb, daneben Kästen
+  add(geom.intersection(geom.cylinder(1.040, 1.03, 52).move(M.TURM_X, B + 0.01, M.TURM_Z), kiste(-0.900, B, -1.750, 0.900, 1.61, -1.440)), f.INNEN, "raum turmschirm")
+  add(geom.merge(kiste(0.780, B + 0.30, v - 0.110, 0.990, 1.120, v + 0.003).bevel(0.010, 1), kiste(-0.990, B + 0.10, v - 0.130, -0.760, 0.980, v + 0.003).bevel(0.010, 1)), f.GRUEN, "raum schaltkasten")
+}
