@@ -386,6 +386,16 @@ fn alle_fenster(c: &mut Ctx, b: &mut Buehne, mut was: impl FnMut(&mut Ctx, &mut 
     ui::i18n::set_language_code("de");
 }
 
+/// a vehicle that swims in the river, not ready, leaking and half full (`false`: on land again) -> whether it can
+fn im_wasser(s: &mut Spiel, an: bool) -> bool {
+    let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(g.mein)).filter(|p| p.bau.wasser.schwimmt()) else { return false };
+    let nass = game2_core::wasser::Nass { teil: 1.0, verdraengt: p.bau.w.masse, spiegel: 0.0, mitte: Vec3::ZERO, fahrt: Vec3::ZERO };
+    (p.wasser.nass, p.wasser.tiefe) = if an { (Some(nass), p.bau.wasser.watet + 1.0) } else { (None, 0.0) };
+    p.wasser.rumpf.voll = if an { 0.48 } else { 0.0 };
+    p.schwimmen.loecher = (0..if an { 12 } else { 0 }).map(|_| game2_core::schwimmen::Loch { ort: Vec3::ZERO, weit: 0.01 }).collect();
+    true
+}
+
 const LANG: &str = "Zum Anhängen rückwärts näher heran: Der Haken des Lkw muss an die Zugöse des Geschützes.";
 
 fn platz(c: &mut Ctx, b: &mut Buehne) {
@@ -416,6 +426,14 @@ fn platz(c: &mut Ctx, b: &mut Buehne) {
                 ordentlich(c, b, &format!("{n}, schwebt, Tasten"), 1);
                 b.da.borrow_mut().tab = false;
                 schwebt(&mut b.da.borrow_mut().s, false, true);
+            }
+            let kann = im_wasser(&mut b.da.borrow_mut().s, true);
+            if kann {
+                ordentlich(c, b, &format!("{n}, im Wasser"), 4);
+                b.da.borrow_mut().tab = true;
+                ordentlich(c, b, &format!("{n}, im Wasser, Tasten"), 1);
+                b.da.borrow_mut().tab = false;
+                im_wasser(&mut b.da.borrow_mut().s, false);
             }
             // ---- everything at once: hurt all over, on fire, hit, a fight, a long message; then lost
             let Some(vorher) = b.da.borrow().s.panzer().map(|p| p.schaden.clone()) else { continue };
