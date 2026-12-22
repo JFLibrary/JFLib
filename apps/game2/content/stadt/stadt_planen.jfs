@@ -15,6 +15,7 @@ let einzel = import("einzel.jfs")
 let ep = import("einzel_plan.jfs")
 let pf = import("../pflanzen/pflanzen.jfs")
 let weiler = import("weiler.jfs")
+let gel = import("gelaende.jfs")
 
 let plan = sp.plan
 
@@ -777,6 +778,8 @@ fn auftrag(b, o = {}) {
   let br = rand > 0 ? {x0: b.x0 - rand, z0: b.z0 - rand, x1: b.x1 + rand, z1: b.z1 + rand} : b
   let hoefe = o.hoefe ?? true
   let a = {pflanzen: hoefe || (o.baeume ?? true), anker: []}
+  // (die Welle „Gelände") der Boden unter dem Bereich: ohne ihn ist die Stadt flach
+  if o.gelaende ?? false { a.hoehen = gel.ausschnitt(b, (o.boden_rand ?? 0.0) > 0 ? sp.ZELLE + 64.0 : 64.0) }
   if o.boden ?? true {
     // (o.boden_rand: auch der Boden der Zellen daneben, auf dem die Häuser an der Grenze mit Stufen und Vorsprüngen stehen)
     let r = o.boden_rand ?? 0.0

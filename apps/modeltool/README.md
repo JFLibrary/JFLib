@@ -370,6 +370,7 @@ builds by hand, Ctrl+Q ends.
 | `src/motionreport.rs`, `src/motionrun.rs`, `src/motionsheet.rs`, `src/host/motion_api.rs` | (game 2) its report, `--bewegung`, the inspection sheet, the script's `model.expect_motion`, `motion_pose`, `joint_range`, `motion_allow` |
 | `tests/motion.uis`, `src/selftest_motion.rs` | (game 2) the motion check's tests (group `motion`) |
 | `src/host/paving.rs`, `src/pflaster.rs`, `src/texgen_pflaster.rs`, `src/selftest_pflaster.rs`, `tests/pflaster.uis` | (game 2, wave 5) `geom.paving`, `m.uv_path`: ground paved along its ways, and the texture kinds for it; their checks (group `pflaster`) |
+| `src/host/terrain.rs` | (game 2, the terrain wave) `geom.terrain` and what is laid on it; checked in group `script` |
 | `src/host/lettering.rs`, `src/selftest_schrift.rs`, `tests/schrift.uis` | (game 2) `geom.text`, `geom.text_size`, `geom.region`: text from font outlines and regions with holes as solids; their checks (group `schrift`) |
 | `tests/watch.uis`, `tests/watch_fehler.uis`, `tests/kaputt.jfs` | the window headless: the views, dragging, building again; a script with a warning and an error |
 | `tests/web.mjs` | the WebAssembly builds in Node |
@@ -457,6 +458,22 @@ boxes along strokes:
   kerning and tracking; the sample of every kind (`schilder.jfs`) fits with strict tolerances (0.5 mm), its broken
   variant (`--param fehler=1`) is found at every kind, a text that does not fit stops the build with a message.
 
+
+## Models laid on a terrain (game 2, the terrain wave)
+
+- **`geom.terrain(data)`** (`src/host/terrain.rs`): a ground of heights on a grid, lib/geom's `Heightfield`. `data` is `{x0, z0, step, nx, nz,
+  unit, rows}`: `nz` rows (from north to south) of `nx` whole numbers (from west to east), each by how many steps of `unit` metres the
+  point lies higher than its predecessors say (left + above - above left; 0 outside the grid). Its surface is that of the grid's
+  triangles, every cell cut from (i, j) to (i + 1, j + 1).
+- `t.height(x, z)`, `t.slope(x, z)` (metres a metre along x and z, without steps between the triangles), `t.range(points)` (`[lowest, highest]`),
+  `t.x0`, `t.z0`, `t.x1`, `t.z1` (its area).
+- **`t.drape(m)`** lays a model built on y = 0 on it: cut along the grid's triangles, every point raised by the ground below it (streets,
+  kerbs, rails). Vertical faces stay vertical, a closed model stays closed, neighbours with a common edge still share it.
+  **`t.raise(m)`** raises the points without cutting: for short things and for wires between their masts. What stands as a whole
+  (a house, a lamp) is moved by `t.height` at its place instead.
+- `t.cut(x0, z0, x1, z1)`: the part under a box as data again, so a run that reads the whole ground hands each other run its own piece
+  (`model.write_data`; game 2's `content/welt/planen.jfs`).
+- What lies outside the grid stops the script with both areas in the message: the border's height would be a silent mistake.
 
 ## Ground paved along its ways (game 2, wave 5)
 

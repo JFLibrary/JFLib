@@ -31,7 +31,13 @@ let B = sp.zellen_bereich(i0, k0, i1, k1)
 // (der Boden der Zellen daneben dazu: Häuser an der Grenze stehen mit Stufen und Vorsprüngen auf ihm; er zählt dort)
 let rand = params.get("rand", 0.0) * 1.0
 // (--param hoefe=0: ohne die Höfe hinter den Häusern)
-let s = sb.bauen(B, {boden_rand: 8.0, rand: rand, hoefe: params.get("hoefe", 1) == 1})
+// (die Welle „Gelände": --param gelaende=1 legt den Block auf sein Gelände wie das Backen der Welt; ohne ist er flach)
+let s = sb.bauen(B, {boden_rand: 8.0, rand: rand, hoefe: params.get("hoefe", 1) == 1, gelaende: params.get("gelaende", 0) == 1})
+/// eine Kamera, deren Orte über dem flachen Plan gegeben sind, auf dem Gelände: Auge und Ziel um den Boden unter dem Ziel gehoben
+fn kamera(name, auge, ziel, fov, w, h) {
+  let y = sb.hoch(ziel[0], ziel[2])
+  model.camera(name, [auge[0], auge[1] + y, auge[2]], [ziel[0], ziel[1] + y, ziel[2]], fov, w, h)
+}
 
 // die Budgets je Zelle (Welle 3a: die Zelle mit den Häusern der Stilprobe hat 86 000 Dreiecke; die Stadt ist dichter)
 let BUDGET_DREIECKE = 3500000
@@ -71,8 +77,8 @@ let mx = (B.x0 + B.x1) / 2
 let mz = (B.z0 + B.z1) / 2
 let ww = B.x1 - B.x0
 // (oben: senkrecht über den Zellen, Norden oben, das Bild so groß wie der Ausschnitt des Plans: gamecad --png --view)
-model.camera("oben", [mx, ww * 1.1, mz + 0.05], [mx, 0, mz], 50, 1200, 1200)
-model.camera("schraeg", [mx - ww * 0.5, ww * 0.45, mz + ww * 0.7], [mx, 0, mz], 50, 1920, 1080)
+kamera("oben", [mx, ww * 1.1, mz + 0.05], [mx, 0, mz], 50, 1200, 1200)
+kamera("schraeg", [mx - ww * 0.5, ww * 0.45, mz + ww * 0.7], [mx, 0, mz], 50, 1920, 1080)
 // Ansichten mit Bäumen (Welle 4b): je eine, wenn ihr Auge im Block liegt
 let ANSICHTEN = [
   // vom Nordrand des Markts zum Kirchplatz mit seinen Linden, in Augenhöhe, und von oben
@@ -88,13 +94,13 @@ let ANSICHTEN = [
   {name: "park", eye: [400.0, 1.7, -400.0], target: [440.0, 6.0, -470.0], fov: 60},
 ]
 for v in ANSICHTEN {
-  if sp.im(B, v.eye[0], v.eye[2]) { model.camera(v.name, v.eye, v.target, v.fov, 1920, 1080) }
+  if sp.im(B, v.eye[0], v.eye[2]) { kamera(v.name, v.eye, v.target, v.fov, 1920, 1080) }
 }
 // die Brücken im Block: von der Seite über dem Wasser, schräg vom Ufer, über die Fahrbahn (mit der Straßenbahn)
 for br in sp.plan.bridges {
   if sp.im(B, (br.a[0] + br.b[0]) / 2, (br.a[1] + br.b[1]) / 2) {
     let ks = einzel.bruecken_kameras(br)
-    for name in ks.keys() { model.camera("bruecke_${br.id}_${name}", ks[name][0], ks[name][1], ks[name][2], 1920, 1080) }
+    for name in ks.keys() { kamera("bruecke_${br.id}_${name}", ks[name][0], ks[name][1], ks[name][2], 1920, 1080) }
   }
 }
 model.sun([-0.5, 0.55, 0.67], 1.0, 1.0)

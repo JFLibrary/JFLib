@@ -349,6 +349,9 @@ Add entries with `python build_rs.py changelog "What changed" --type added|chang
 - **game2:** (military transport) a rough-terrain forklift for 6 t and 41 pallets, boxes, drums and a generator set as bodies of their own (`ladung.rs`): the tines take a load by its pockets, on the ground, on a trailer or in the hold of an aircraft; shut in, loads are strapped down and fly with it
 - **game2:** (military transport) a supply trailer with pallets under their nets, drawn by the lorry forwards and backwards; its sides let down for the forklift
 - **Tests:** (military transport) game2 groups `c5`, `ladung`, `versorgung`; tests/munster/c5.uis and stapler.uis; `--munster-bilder DIR --nur kosten` tells the airfield's frame time
+- **geom:** (GAME2, the terrain wave) A model laid on a heightfield: `Heightfield::drape` (cut along the grid's triangles, every point raised by the ground below it; closed stays closed, neighbours still meet), `raise` (without cuts), `slope` (without steps between triangles), `range`, `level`; the heights as whole steps for a file (`to_steps`, `set_steps`) and a part of them (`cut`)
+- **modeltool:** (GAME2, the terrain wave) geom.terrain: a ground of heights the script lays its models on (`height`, `slope`, `range`, `drape`, `raise`, `cut`)
+- **game2:** (GAME2, the terrain wave) The ground of Gerbersheim: heights from the approved plan as grids every 4 and 8 m (tools/gelaende.py), read by the content's scripts and by the game alike; the bake lays streets, kerbs and rails on it and raises houses and trees to their place
 
 ### Changed
 

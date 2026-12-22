@@ -26,7 +26,9 @@
 //                  characteristic, components; json()
 //   height         (GAME2 wave 1c) Heightfield: a grid of f32 heights with spacing and origin, bilinear height and
 //                  normal, the surface of its triangles, a mesh of a region, material weights in layers, halving with a
-//                  tent filter, checksum; Landscape: game 2's deterministic test landscape (a river valley, a hill,
+//                  tent filter, checksum; (the terrain wave) its heights as whole steps for a file, a part of it; a model
+//                  built on flat ground laid on it (drape: cut along the grid's triangles, raise: without cuts), its slope
+//                  without steps, the range and the one height of a box; Landscape: game 2's deterministic test landscape (a river valley, a hill,
 //                  fields, roads) from an integer hash
 //   subdiv         (GAME2 wave 2c) Cage: polygons with a UV per corner, a tag per face and creases; Catmull-Clark
 //                  with sharp and semi-sharp creases and boundaries, limit positions, triangle meshes per tag;
@@ -71,6 +73,8 @@ pub mod plan;
 pub mod region;
 /// (GAME2 wave 1c) heightfields and the test landscape
 pub mod height;
+/// (GAME2, the terrain wave) a flat model laid on a heightfield
+mod drape;
 mod bvh;
 /// (GAME2 wave 2c) subdivision surfaces: cages, Catmull-Clark with creases, the builders of shaped forms
 pub mod subdiv;

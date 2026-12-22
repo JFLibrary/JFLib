@@ -20,3 +20,4 @@ base.workspace = true
 physics.workspace = true
 game.workspace = true
 anim.workspace = true
+geom.workspace = true

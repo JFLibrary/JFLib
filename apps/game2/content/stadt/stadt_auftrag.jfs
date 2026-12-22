@@ -52,10 +52,32 @@ fn _eintrag(x, z) {
   return e
 }
 
-/// Teile an ihren Platz ins Modell, als eine Instanz einer Art bei (x, z); die Dreiecke in die Zelle ihrer Mitte
+// ---- (die Welle „Gelände", S38) die Stadt ist auf y = 0 entworfen; hier kommt sie auf ihren Boden.  Ein Auftrag mit hoehen
+// (gelaende.ausschnitt) legt den Ausschnitt unter allem, was er baut; ohne ist der Boden flach
+let _gel = {da: nil}
+/// was sich dem Boden anlegt, an seinem Raster geschnitten: die Platten, die Bordsteine und Rinnen, die Schienen im Pflaster
+let GELEGT = {boden: true, kanten: true, schienen: true}
+/// was ihm Punkt für Punkt folgt: der Fahrdraht zwischen seinen Masten, die Zäune, Mauern und Dinge eines Hofs
+let GEFOLGT = {fahrdraht: true, hof: true}
+
+/// der Boden bei (x, z) über dem Pflaster des Marktplatzes (ohne Gelände 0)
+fn hoch(x, z) { return _gel.da == nil ? 0.0 : _gel.da.height(x, z) }
+
+/// Teile an ihren Platz ins Modell, als eine Instanz einer Art bei (x, z); die Dreiecke in die Zelle ihrer Mitte.  Auf dem Gelände: den
+/// Boden gelegt, alles andere als Ganzes auf die Höhe bei (x, z) gehoben
 let _teile = 0
 fn setze(teile, f, x, z, art) {
   let pl = ht.platz(teile, f)
+  if _gel.da != nil && art != "gleise" {
+    if GELEGT[art] ?? false {
+      for p in pl { p.m = _gel.da.drape(p.m) }
+    } else if GEFOLGT[art] ?? false {
+      for p in pl { p.m = _gel.da.raise(p.m) }
+    } else {
+      let y = hoch(x, z)
+      if y != 0.0 { for p in pl { p.m = p.m.move(0.0, y, 0.0) } }
+    }
+  }
   ht.add(pl, fn(m) { return m })
   if params.get("teile", 0) == 1 { print("Teile ${_teile} bis ${_teile + len(pl) - 1}: ${art} bei ${math.round(x * 10) / 10}, ${math.round(z * 10) / 10}") }
   _teile += len(pl)
@@ -303,7 +325,7 @@ fn haeuser(liste) {
     if raumart != nil && pl.D >= 5.5 {
       teile = innen.raum_haus(teile, pl, raumart)
       let r = innen.raum_von(pl)
-      let ort = fn(x, y, z) { return [lot.a[0] + l.dx * (x0 + x) + l.nx * z, y, lot.a[1] + l.dz * (x0 + x) + l.nz * z] }
+      let ort = fn(x, y, z) { return [lot.a[0] + l.dx * (x0 + x) + l.nx * z, y + hoch(l.mx, l.mz), lot.a[1] + l.dz * (x0 + x) + l.nz * z] }
       let tu = len(h.info.tueren) > 0 ? h.info.tueren[0] : {x: pl.W / 2, w: 0}
       innen_anker.push({name: "${raumart}_tuer", text: a.raum.text, at: ort(tu.x + tu.w / 2, pl.s, 0.0), gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi})
       innen_anker.push({name: "${raumart}_raum", text: a.raum.text, at: ort((r.x0 + r.x1) / 2, r.y0 + 0.03, (r.z0 + r.z1) / 2), gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi})
@@ -326,8 +348,9 @@ fn haeuser(liste) {
       let tx = len(h.info.tueren) > 0 && h.info.tueren[0].seite == "vorn" ? h.info.tueren[0].x + h.info.tueren[0].w / 2 : pl.W / 2
       let ox = lot.a[0] + l.dx * tx
       let oz = lot.a[1] + l.dz * tx
-      kameras.push({name: "haus_${a.id}_${a.i}", eye: [l.mx + l.nx * 9.0 + l.dx * 1.5, 1.7, l.mz + l.nz * 9.0 + l.dz * 1.5], target: [l.mx, h.info.traufe * 0.55, l.mz], fov: 62})
-      kameras.push({name: "nah_${a.id}_${a.i}", eye: [ox + l.nx * 4.5 + l.dx * 1.2, 1.7, oz + l.nz * 4.5 + l.dz * 1.2], target: [ox, 1.9, oz], fov: 24})
+      let y = hoch(l.mx, l.mz)
+      kameras.push({name: "haus_${a.id}_${a.i}", eye: [l.mx + l.nx * 9.0 + l.dx * 1.5, y + 1.7, l.mz + l.nz * 9.0 + l.dz * 1.5], target: [l.mx, y + h.info.traufe * 0.55, l.mz], fov: 62})
+      kameras.push({name: "nah_${a.id}_${a.i}", eye: [ox + l.nx * 4.5 + l.dx * 1.2, y + 1.7, oz + l.nz * 4.5 + l.dz * 1.2], target: [ox, y + 1.9, oz], fov: 24})
     }
   }
   // die Zwickel: zu jedem rechten Ende das linke Ende eines anderen Hauses höchstens 2,5 m daneben
@@ -411,8 +434,15 @@ let _pflanzen_farben = {da: false}
 
 // ---------------------------------------------------------------- der Auftrag
 
+/// ein Anker auf der Höhe dessen, wozu er gehört (es steht bei x, z)
+fn _gehoben(q, x, z) {
+  q.at = [q.at[0], q.at[1] + hoch(x, z), q.at[2]]
+  return q
+}
+
 /// Baut einen Auftrag (stadt_planen.auftrag).  Gibt {haeuser, zwickel, moebel, baeume, anker, info, kameras, stilprobe}
 fn ausfuehren(a) {
+  _gel.da = a.hoehen != nil ? geom.terrain(a.hoehen) : nil
   let ergebnis = {haeuser: 0, zwickel: 0, moebel: 0, baeume: 0, anker: [], info: [], kameras: []}
   // die Materialien der Pflanzen (die Bäume der Höfe kommen mit den Häusern, vor den Bäumen des Plans)
   if a.pflanzen && !_pflanzen_farben.da {
@@ -433,7 +463,7 @@ fn ausfuehren(a) {
     } else {
       let st = stilprobe(a.stilprobe)
       setze(st.teile, st.welt, st.mitte[0], st.mitte[2], "stilprobe")
-      for q in st.anker { ergebnis.anker.push(q) }
+      for q in st.anker { ergebnis.anker.push(_gehoben(q, st.mitte[0], st.mitte[2])) }
       ergebnis.stilprobe = st
       ergebnis.haeuser += 4
     }
@@ -454,7 +484,7 @@ fn ausfuehren(a) {
       let r = einzel.bauen(s.bau)
       if r != nil {
         setze(r.teile, fn(m) { return m }, r.mitte[0], r.mitte[1], s.bau.kind)
-        for q in r.anker { ergebnis.anker.push(q) }
+        for q in r.anker { ergebnis.anker.push(_gehoben(q, r.mitte[0], r.mitte[1])) }
       }
     }
   }
@@ -468,7 +498,7 @@ fn ausfuehren(a) {
     setze(baum(b.t, b.art, b.s), fn(m) { return m.move(b.t.at[0], b.y, b.t.at[1]) }, b.t.at[0], b.t.at[1], "baum")
     ergebnis.baeume += 1
   }
-  for q in a.anker { ergebnis.anker.push(q) }
+  for q in a.anker { ergebnis.anker.push(_gehoben(q, q.at[0], q.at[2])) }
   return ergebnis
 }
 

@@ -726,6 +726,41 @@ fn bounds(c: &mut Ctx) {
 // ---------------------------------------------------------------- the script host
 
 /// run a script given as text; (run, problems as the console shows them)
+/// (GAME2, the terrain wave) a ground of heights: its surface, a plate and a kerb laid on it, a part of it as data for another run
+fn terrain(c: &mut Ctx) {
+    let data = "let t = geom.terrain({x0: -4, z0: 0, step: 4, nx: 4, nz: 3, unit: 0.01, rows: [[0, 40, 0, -10], [20, 10, 0, 0], [-5, 0, 3, 0]]})\n";
+    let (r, text) = script_run(
+        &format!(
+            "{data}\
+             assert(math.abs(t.height(0, 0) - 0.4) < 0.000001 && math.abs(t.height(0, 4) - 0.7) < 0.000001 && t.x1 == 8 && t.z1 == 8, \"heights\")\n\
+             // (a cell is cut from its north-west to its south-east corner: the middle lies on that line)\n\
+             assert(math.abs(t.height(-2, 2) - (t.height(-4, 0) + t.height(0, 4)) / 2) < 0.000001, \"diagonal\")\n\
+             let r = t.range([[-4, 0], [0, 4], [8, 8]])\n\
+             assert(r[0] == 0 && r[1] > 0.699 && len(t.slope(1, 1)) == 2, \"range\")\n\
+             let p = geom.box(9, 0.2, 5).move(1.3, 0, 4)\n\
+             let q = t.drape(p)\n\
+             assert(q.tris > p.tris && q.check().closed && math.abs(q.volume() - p.volume()) < 0.00001, \"drape\")\n\
+             for o in q.closest([[1, 1, 3], [-2, 1, 5]]) {{ assert(math.abs(o.point.y - t.height(o.point.x, o.point.z) - 0.2) < 0.0001, \"on the ground\") }}\n\
+             let w = t.raise(geom.box(0.2, 1, 0.2).move(0, 0, 4))\n\
+             assert(w.tris == 12 && math.abs(w.bounds().max.y - 1.7) < 0.03, \"raise\")\n\
+             let u = geom.terrain(t.cut(-1, 1, 5, 7))\n\
+             assert(u.x0 == -4 && u.x1 == 8 && u.z0 == 0 && u.height(1.5, 2.5) == t.height(1.5, 2.5), \"cut\")\n\
+             model.add(q)\n"
+        ),
+        &[],
+    );
+    c.check(r.ok(), || format!("terrain: {text}"));
+    for (src, msg) in [
+        ("t.height(9, 0)\n", "liegt außerhalb des Geländes"),
+        ("t.drape(geom.box(1, 1, 1).move(8, 0, 0))\n", "liegt außerhalb des Geländes"),
+        ("geom.terrain({x0: 0, z0: 0, step: 4, nx: 3, nz: 2, unit: 0.01, rows: [[1, 2, 3], [1, 2]]})\n", "data.rows muss 2 Listen von je 3 ganzen Zahlen haben"),
+        ("geom.terrain({x0: 0, z0: 0, nx: 3, nz: 2, unit: 0.01, rows: []})\n", "data.step muss eine Zahl sein"),
+    ] {
+        let (r, text) = script_run(&format!("{data}{src}"), &[]);
+        c.check(!r.ok() && text.contains(msg), || format!("{src:?}: wanted {msg}, got: {text}"));
+    }
+}
+
 fn script_run(src: &str, params: &[(&str, &str)]) -> (run::Run, String) {
     let params: Vec<(String, String)> = params.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
     let mut loader = |p: &str| -> Result<String, String> {
@@ -1027,8 +1062,9 @@ fn script(c: &mut Ctx) {
     // (S3: 65 with 82 forms; GAME2 wave 2c: 50 more with 54 forms, the cage, the skeleton, model.skin/pose/camera/sun/surface,
     // geom.along, profile.ellipse, four methods of a mesh; GAME2 quality round: model.allow, exempt, expect_fit; round 2:
     // model.expect_motion, motion_pose, joint_range, motion_allow; GAME2 lettering: geom.text, text_size, region; GAME2 wave
-    // 4b: m.normals_from, m.closest; before wave 5: m.transform, S33: model.write_data, read_data; wave 5: geom.paving, m.uv_path, model.sheet)
-    c.check(sigs.len() == 133 && forms == 154, || format!("{} functions and methods, {} forms", sigs.len(), forms));
+    // 4b: m.normals_from, m.closest; before wave 5: m.transform, S33: model.write_data, read_data; wave 5: geom.paving, m.uv_path, model.sheet;
+    // the terrain wave: geom.terrain and its six methods)
+    c.check(sigs.len() == 140 && forms == 161, || format!("{} functions and methods, {} forms", sigs.len(), forms));
     for (name, forms) in &sigs {
         for sig in forms {
             let params = sig.params.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ");
@@ -1064,6 +1100,7 @@ fn script(c: &mut Ctx) {
     c.check(r.ok(), || format!("queries: {text}"));
     host_objects(c);
     named_args(c);
+    terrain(c);
     // Boolean operations and bevels from a script: a wall with a window (a ring: Euler 0), the result turned and
     // cut again (its cells go along), a rounded block
     let (r, text) = script_run(

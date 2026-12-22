@@ -131,7 +131,7 @@ Not listed here: `simd` (the SSE2 / AVX2 kernel layer, see `lib/simd/README.md`)
 - [game_render3d](#game_render3d) -- The bridge from the game core to render3d: entities with a mesh as scene instances
   <br>[lib.rs](#game_render3d-crate-root) · [src/cells.rs](#game_render3dsrccellsrs) · [src/horizon.rs](#game_render3dsrchorizonrs) · [src/figure.rs](#game_render3dsrcfigurers) · [src/models.rs](#game_render3dsrcmodelsrs) · [src/skinned.rs](#game_render3dsrcskinnedrs)
 - [geom](#geom) -- Deterministic modelling kernel: meshes from primitives, profiles and operations, with checks
-  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/plan.rs](#geomsrcplanrs) · [src/plan/area.rs](#geomsrcplanarears) · [src/plan/blocks.rs](#geomsrcplanblocksrs) · [src/plan/net.rs](#geomsrcplannetrs) · [src/plan/parcels.rs](#geomsrcplanparcelsrs) · [src/plan/util.rs](#geomsrcplanutilrs) · [src/plan/water.rs](#geomsrcplanwaterrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/bvh.rs](#geomsrcbvhrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers) · [src/fill.rs](#geomsrcfillrs) · [src/simplify.rs](#geomsrcsimplifyrs)
+  <br>[lib.rs](#geom-crate-root) · [src/build.rs](#geomsrcbuildrs) · [src/check.rs](#geomsrccheckrs) · [src/csg.rs](#geomsrccsgrs) · [src/exact.rs](#geomsrcexactrs) · [src/math.rs](#geomsrcmathrs) · [src/mesh.rs](#geomsrcmeshrs) · [src/normals.rs](#geomsrcnormalsrs) · [src/poly.rs](#geomsrcpolyrs) · [src/plan.rs](#geomsrcplanrs) · [src/plan/area.rs](#geomsrcplanarears) · [src/plan/blocks.rs](#geomsrcplanblocksrs) · [src/plan/net.rs](#geomsrcplannetrs) · [src/plan/parcels.rs](#geomsrcplanparcelsrs) · [src/plan/util.rs](#geomsrcplanutilrs) · [src/plan/water.rs](#geomsrcplanwaterrs) · [src/region.rs](#geomsrcregionrs) · [src/height.rs](#geomsrcheightrs) · [src/drape.rs](#geomsrcdrapers) · [src/bvh.rs](#geomsrcbvhrs) · [src/subdiv.rs](#geomsrcsubdivrs) · [src/skin.rs](#geomsrcskinrs) · [src/shape.rs](#geomsrcshapers) · [src/fill.rs](#geomsrcfillrs) · [src/simplify.rs](#geomsrcsimplifyrs)
 - [netchan](#netchan) -- Message channels for games: UDP with sequence numbers and acks, WebSocket, the browser's network
   <br>[lib.rs](#netchan-crate-root) · [src/cc.rs](#netchansrcccrs) · [src/client.rs](#netchansrcclientrs) · [src/conn.rs](#netchansrcconnrs) · [src/endpoint.rs](#netchansrcendpointrs) · [src/frag.rs](#netchansrcfragrs) · [src/packet.rs](#netchansrcpacketrs) · [src/reliable.rs](#netchansrcreliablers) · [src/rendezvous.rs](#netchansrcrendezvousrs) · [src/seal.rs](#netchansrcsealrs) · [src/host.rs](#netchansrchostrs) · [src/server.rs](#netchansrcserverrs) · [src/ws.rs](#netchansrcwsrs)
 - [sheet_io](#sheet_io) -- XLSX and CSV import: workbooks and delimited text as typed tables
@@ -91127,7 +91127,9 @@ built from primitives, profiles and operations, checked, the same bits on every 
                  characteristic, components; json()
   height         (GAME2 wave 1c) Heightfield: a grid of f32 heights with spacing and origin, bilinear height and
                  normal, the surface of its triangles, a mesh of a region, material weights in layers, halving with a
-                 tent filter, checksum; Landscape: game 2's deterministic test landscape (a river valley, a hill,
+                 tent filter, checksum; (the terrain wave) its heights as whole steps for a file, a part of it; a model
+                 built on flat ground laid on it (drape: cut along the grid's triangles, raise: without cuts), its slope
+                 without steps, the range and the one height of a box; Landscape: game 2's deterministic test landscape (a river valley, a hill,
                  fields, roads) from an integer hash
   subdiv         (GAME2 wave 2c) Cage: polygons with a UV per corner, a tag per face and creases; Catmull-Clark
                  with sharp and semi-sharp creases and boundaries, limit positions, triangle meshes per tag;
@@ -92584,6 +92586,13 @@ MAX_SAMPLES: usize = 1 << 28
   Half the resolution: (nx - 1) / 2 + 1 by (nz - 1) / 2 + 1 samples (rounded up), twice the spacing, the same
   origin; sample (i, j) is the tent filter [1 2 1] / 4 in both directions around sample (2i, 2j) (clamped at the
   border), the weights too.  The coarser levels of a clipmap; None when it is 2 samples wide or deep already
+- **`fn to_steps(&self, unit: f64) -> Vec<i64>`**
+  the heights as whole steps of `unit` metres, row by row, each as the difference to what the three samples before it say
+  (left + above - above left; outside the grid 0): small numbers on a smooth ground, for a file
+- **`fn set_steps(&mut self, unit: f64, steps: &[i64]) -> Result<(), Error>`**
+  the heights from what `to_steps` gave: exactly nx \* nz numbers
+- **`fn cut(&self, i0: usize, j0: usize, i1: usize, j1: usize) -> Result<Heightfield, Error>`**
+  the samples (i0, j0) ..= (i1, j1) alone (clamped to the grid), each at its place
 - **`fn checksum(&self) -> u64`**
   FNV-1a over the sizes, the spacing and origin's bits, every height's f32 bits and every weight (the same on
   every target for the same calls)
@@ -92634,6 +92643,47 @@ ROCK: usize = 3
 
 - **`fn noise2(x: f64, z: f64, seed: u32) -> f64`**
   value noise on the integer lattice, -1 .. 1, faded between the four corners
+
+### `geom/src/drape.rs`
+
+Source: [`lib/geom/src/drape.rs`](../lib/geom/src/drape.rs)
+
+```text
+drape -- (GAME2, the terrain wave) a flat model laid on a heightfield: ground plates, kerbs, rails, wires that were built
+on y = 0 follow the ground's surface (docs/GEOM.md "Höhenfelder").
+
+  Heightfield::drape     cut along the grid (its lines and its cells' diagonals), then every vertex raised by the ground's
+                         height at its place: a plate on y = 0 lies exactly on the surface Heightfield::surface gives
+  Heightfield::raise     the same without the cuts: for what is short against a cell of the grid, or hangs
+  Heightfield::slope     the ground's slope at a point, without a step from cell to cell (what shades the ground)
+  Heightfield::level     the one height of a box where the ground is flat
+  Heightfield::range     the lowest and the highest ground of a box
+
+The cuts keep the topology: the two triangles at an edge get the same new points on it, so a closed plate stays closed.  Two
+meshes that share an edge (a street's plate beside the next cell's) get the same points there too: a cut is computed from the
+edge's ends in one order, wherever the edge runs.  Every polygon lies in one triangle of the grid at the end, where the ground is a
+plane, so what was plane stays plane, and vertical faces stay vertical.
+
+Deterministic as the rest of the crate: + - * / and square roots.
+```
+
+**`impl Heightfield`**
+
+- **`fn range(&self, b: [f64; 4]) -> [f64; 2]`**
+  the lowest and the highest sample of the cells a box [x0, z0, x1, z1] touches
+- **`fn level(&self, b: [f64; 4]) -> Option<f64>`**
+  the height of the ground in a box [x0, z0, x1, z1] where it is the same everywhere (None: it is not)
+- **`fn slope(&self, x: f64, z: f64) -> [f64; 2]`**
+  the ground's slope at (x, z), (along x, along z), metres a metre: the samples' central differences, bilinear between them, so
+  it has no step where two triangles meet (what a smooth ground is shaded by; Heightfield::surface has the triangle's own)
+- **`fn drape(&self, m: &Mesh) -> Result<Mesh, Error>`**
+  A mesh built over flat ground (y = 0) laid on this ground: cut along the grid's lines and diagonals, every vertex raised by the
+  height below it (Heightfield::surface), the normals tilted with the ground's slope (Heightfield::slope); UV and which vertices share a
+  point stay.  Where the ground under the whole mesh is flat nothing is cut (at height 0 the same mesh comes back).  Outside the grid
+  the border's height counts, as in Heightfield::height.  Err for a mesh that is not valid or too many triangles
+- **`fn raise(&self, m: &Mesh) -> Mesh`**
+  Heightfield::drape without the cuts: every vertex raised by the height below it.  For what is short against a cell (a stone, a step),
+  and for what hangs between its points (a wire)
 
 ### `geom/src/bvh.rs`
 

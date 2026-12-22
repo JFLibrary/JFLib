@@ -48,6 +48,8 @@ mod motion_api;
 mod lettering;
 /// (GAME2 wave 5) geom.paving, m.uv_path
 mod paving;
+/// (GAME2, the terrain wave) geom.terrain and what is laid on it
+mod terrain;
 /// (GAME2 lettering) the fonts geom.text knows: name and file (the checks of group schrift)
 pub fn lettering_fonts() -> &'static [(&'static str, &'static [u8])] {
     lettering::FONTS
@@ -139,6 +141,8 @@ pub fn api() -> Api {
         // (GAME2 lettering) host/lettering.rs
         .func("geom.text(text: str, font: str, cap: float, depth: float, options: map = {}): map", "eine Zeile Text als Körper aus den Umrissen einer Schrift (font \"DejaVu Serif Bold\" oder \"Inter SemiBold\"), gesetzt mit Unterschneidung, gleichmäßig so skaliert, dass die Versalhöhe cap Meter ist: die Grundlinie auf y = 0, der Anfang der Zeile bei x = 0, die Rückseite auf z = 0, die Vorderseite bei z = depth; options {tracking: Sperrung in Tausendstel des Gevierts (0), tolerance: so weit weichen die Kanten höchstens von den Kurven ab (Meter, cap / 400), bevel: Fase an der Vorderkante (Meter, 0), smooth: Grad (35)}; gibt {m, w (Vorschub der Zeile), cap, xh (x-Höhe), asc, desc, ink {x0, y0, x1, y1} (die Box der Umrisse), glyphs, bevel (die genommene Fase: kleiner, wo die gewünschte nicht passt)}")
         .func("geom.text_size(text: str, font: str, cap: float, tracking: float = 0): map", "die Maße einer Zeile wie geom.text, ohne Körper: {w, cap, xh, asc, desc, ink, glyphs}")
+        // (GAME2, the terrain wave) host/terrain.rs
+        .func("geom.terrain(data: map): terrain", "ein Gelände aus Höhen in einem Raster {x0, z0, step, nx, nz, unit, rows}: nz Reihen von je nx ganzen Zahlen, jede um wie viele Stufen von unit Metern der Punkt höher liegt, als seine Vorgänger sagen (links + darüber - links darüber); seine Fläche sind die Dreiecke des Rasters, jede Masche von (i, j) nach (i + 1, j + 1) geteilt")
         .func("geom.region(contours: list, depth: float, options: map = {}): mesh", "eine Fläche aus Umrissen [[[x, y], ...], ...] (Ansicht von vorn; äußere Umrisse und Löcher in beliebiger Richtung) als Körper von z = 0 bis depth: ein Rahmen, ein Ring, eine Platte mit Öffnungen; options {rule: \"evenodd\" (ein Umriss in einem anderen ist ein Loch) oder \"nonzero\", bevel: Fase an der Vorderkante (Meter, 0), smooth: Grad (35)}")
         // (GAME2 wave 5) host/paving.rs
         .func("geom.paving(contours: list, ways: list, y: float, options: map = {}): mesh", "eine Fläche des Bodens [[[x, z], ...], ...] (gerade oder ungerade: ein Umriss in einem anderen ist ein Loch) als Pflaster auf der Höhe y, nur die Oberseite: ihre UV laufen mit den Wegen ways, einer Liste von {points: [[x, z], ...], half: halbe Breite, on: true: über die Enden hinaus gerade weiter}; jeder Weg nimmt seinen Streifen, der erste zuerst (an einer Kreuzung läuft er durch), der letzte auch, was übrig bleibt; an jeder Biegung drehen sich die Reihen mit; options {tile: Meter je Wiederholung des Materials (1), rows: true: u quer zum Weg (Reihen von Bordstein zu Bordstein), sonst längs, across, along: Meter Boden je Meter Textur quer und längs (1), without: Wege, deren Streifen frei bleibt (dort liegt ein anderer Stein), only: true: nur die Streifen der Wege}")
@@ -249,6 +253,19 @@ pub fn api() -> Api {
                 .method("tail(name: str): vec", "das Ende des Knochens in der Welt")
                 .method("has(name: str): bool", "ob es den Knochen gibt")
                 .method("names(): list<str>", "die Namen der Knochen"),
+        )
+        .typ(
+            Type::new("terrain", "Ein Gelände (geom.terrain), unveränderlich: was auf y = 0 gebaut ist, legt es auf seine Höhen. Was außerhalb liegt, ist ein Fehler.")
+                .prop("readonly x0: float", "sein westlicher Rand")
+                .prop("readonly z0: float", "sein nördlicher Rand")
+                .prop("readonly x1: float", "sein östlicher Rand")
+                .prop("readonly z1: float", "sein südlicher Rand")
+                .method("height(x: float, z: float): float", "die Höhe des Bodens")
+                .method("slope(x: float, z: float): list<float>", "wie der Boden steigt, Meter je Meter nach x und nach z, ohne Stufen zwischen den Maschen")
+                .method("range(points: list): list<float>", "[tiefster, höchster] Boden an den Punkten [[x, z], ...]")
+                .method("drape(m: mesh): mesh", "das Mesh auf den Boden gelegt: an den Linien des Rasters geschnitten, jeder Punkt um den Boden unter ihm gehoben (Straßen, Bordsteine, Gleise); senkrechte Flächen bleiben senkrecht")
+                .method("raise(m: mesh): mesh", "wie drape, ohne Schnitte: für Kurzes und für Drähte zwischen ihren Masten")
+                .method("cut(x0: float, z0: float, x1: float, z1: float): map", "der Teil unter dem Rechteck wieder als Daten für geom.terrain (model.write_data)"),
         )
         .typ(
             Type::new("vec", "Ein Vektor oder Punkt (x, y, z) in Metern, unveränderlich: + und - zwischen Vektoren, * und / mit einer Zahl, -v; == vergleicht die Zahlen genau. Statt v[0] heißt es v.x. Wo ein Punkt oder Vektor verlangt ist, geht ein vec wie eine Liste [x, y, z].")
@@ -426,6 +443,8 @@ pub struct ModelHost<'a> {
     cage_free: Vec<usize>,
     cage_faces: usize,
     skels: Vec<SkelObj>,
+    /// (GAME2, the terrain wave) the terrains by id
+    grounds: Vec<terrain::Ground>,
     tags: Vec<String>,
     /// (GAME2 lettering) the fonts of geom.text, opened when first used
     fonts: lettering::Fonts,
@@ -461,6 +480,7 @@ impl<'a> ModelHost<'a> {
             cage_free: Vec::new(),
             cage_faces: 0,
             skels: Vec::new(),
+            grounds: Vec::new(),
             tags: Vec::new(),
             fonts: lettering::Fonts::default(),
             given: &[],
@@ -515,6 +535,7 @@ impl Host for ModelHost<'_> {
             ("cage", "points") => Ok(Value::Int(self.cages.get(obj.id as usize).map_or(0, |c| c.points.len()) as i64)),
             ("skeleton", "bones") => Ok(Value::Int(self.skels.get(obj.id as usize).map_or(0, |s| s.local.bones.len()) as i64)),
             ("cage" | "skeleton", _) => Err(self.no_member(cx, obj.ty, name, false)),
+            ("terrain", _) if (obj.id as usize) < self.grounds.len() => self.terrain_get(cx, obj.id as usize, name),
             ("vec", "x" | "y" | "z") => {
                 let i = match name {
                     "x" => 0,
@@ -545,6 +566,7 @@ impl Host for ModelHost<'_> {
                 "vec" => h.vec_method(cx, obj.value, name, args),
                 "cage" => h.cage_method(cx, obj.id as usize, name, args),
                 "skeleton" if (obj.id as usize) < h.skels.len() => h.skel_method(cx, obj.id as usize, name, args),
+                "terrain" if (obj.id as usize) < h.grounds.len() => h.terrain_method(cx, obj.id as usize, name, args),
                 _ => Err(Fail::Unknown),
             };
             if r.is_ok() {
@@ -593,6 +615,7 @@ impl Host for ModelHost<'_> {
         match obj.ty {
             "mesh" => Some(format!("mesh({} Dreiecke)", self.meshes.get(obj.id as usize).map_or(0, |m| m.triangle_count()))),
             "cage" => Some(format!("cage({} Flächen)", self.cages.get(obj.id as usize).map_or(0, |c| c.face_count()))),
+            "terrain" => self.grounds.get(obj.id as usize).map(|g| format!("terrain({} x {})", g.field.nx(), g.field.nz())),
             "skeleton" => Some(format!("skeleton({} Knochen)", self.skels.get(obj.id as usize).map_or(0, |s| s.local.bones.len()))),
             _ => None,
         }
@@ -1020,6 +1043,7 @@ impl ModelHost<'_> {
         let (ns, f) = name.split_once('.').unwrap_or(("", name));
         match ns {
             "geom" => match f {
+                "terrain" => self.terrain_fn(cx, name, args),
                 "box" | "cylinder" | "cone" | "sphere" | "torus" | "stairs" | "arch" | "extrude" | "prism" | "sweep" | "lathe" => {
                     self.construct(cx, name, f, args)
                 }

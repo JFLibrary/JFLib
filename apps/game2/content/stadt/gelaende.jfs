@@ -1,0 +1,40 @@
+// Der Boden von Gerbersheim (Spiel 2, die Welle „Gelände", S38) für die Skripte des Inhalts: die Höhen aus gelaende_daten.jfs, dieselben
+// Zahlen, die das Spiel liest (game2_core/gelaende.rs).  Die Stadt ist auf dem flachen Plan entworfen (y = 0 ist der Gehweg); beim Bauen
+// legt stadt_auftrag.setze() den Boden, die Kanten und die Gleise auf das Gelände und hebt alles andere auf die Höhe seines Orts.
+//
+//   hoehe(x, z)        der Boden dort, in Metern über dem Pflaster des Marktplatzes (der Gehweg; die Fahrbahn liegt wie im Plan 15 cm tiefer)
+//   ausschnitt(b, r)   der Teil unter dem Bereich b {x0, z0, x1, z1} und r Meter um ihn als Daten für einen Auftrag (geom.terrain nimmt sie)
+//   bahnhoehen(z0, z1) die Höhe des Bodens der Bahnlinie: [[z, y], ...], die Orte um das Stück
+//   spiegel(z)         der Spiegel des Flusses
+//
+// Nur wer den Plan liest, importiert diese Datei (stadt_planen.jfs, planen.jfs): eine Zelle bekommt ihren Ausschnitt mit ihrem Auftrag.
+
+let d = import("gelaende_daten.jfs")
+
+let _raster = [geom.terrain(r) for r in d.raster]
+
+fn _bei(x, z) {
+  for r in _raster { if x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1 { return r } }
+  return _raster[-1]
+}
+
+fn hoehe(x, z) { return _bei(x, z).height(x, z) }
+
+fn ausschnitt(b, r) {
+  // (das feinste Raster, das den Bereich berührt; an seinem Rand ist Schluss, dahinter steht nichts der Stadt)
+  for q in _raster {
+    if b.x0 < q.x1 && b.x1 > q.x0 && b.z0 < q.z1 && b.z1 > q.z0 { return q.cut(b.x0 - r, b.z0 - r, b.x1 + r, b.z1 + r) }
+  }
+  return nil
+}
+
+fn bahnhoehen(z0, z1) {
+  let out = []
+  for p in d.bahn.punkte { if p[1] > z0 - 40.0 && p[1] < z1 + 40.0 { out.push([p[1], p[2]]) } }
+  return out
+}
+
+fn spiegel(z) {
+  let w = d.wasser
+  return w.spiegel[0] + (w.spiegel[1] - w.spiegel[0]) * (z - w.z[0]) / (w.z[1] - w.z[0])
+}

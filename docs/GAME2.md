@@ -4554,6 +4554,49 @@ Liesel als Letzte kommt und als Erste geht, kann er nicht.
 - Eine Figur, die in der Luft gegen eine geneigte überhängende Kante gedrückt wird, gleitet an ihr entlang, statt zu fallen (`lib/physics`). Die glatten Wände der Brüstungen
   umgehen das; der Fehler selbst ist nicht behoben.
 
+## Gelände für die ganze Stadt: das Fundament (Stand 22.12.2026)
+
+Die Stadt ist auf dem flachen Plan entworfen: y = 0 ist der Gehweg, die Fahrbahn liegt 15 cm tiefer. Das bleibt so. **Höhe in der Welt = Höhe
+über dem flachen Plan + `hoehe(x, z)`.** Beim Bauen kommt das Gelände an einer einzigen Stelle dazu, beim Spielen aus derselben Zahlenreihe.
+
+| Datei | Inhalt |
+|---|---|
+| `content/stadt/hoehenpunkte.jfs` | die freigegebenen Höhen (S38), von Hand: 89 Punkte, der ebene Markt, der Fluss, Straßen mit gegebener Höhe (`steigungen`), die Bahnlinie, ebene Flächen (`eben`), die vier Raster |
+| `tools/gelaende.py`, `src/hoehenbau.rs` | rechnen daraus und aus dem Plan die Raster, in 4 Sekunden, auf jedem System dieselbe Datei; `--pruefen`, `--bild ORDNER` (Karten mit Höhenlinien) |
+| `content/stadt/gelaende_daten.jfs` | das Ergebnis: Tal alle 8 m in cm, Stadt, Erlenried und Gut Lindenhof alle 4 m in mm; Spiegel des Flusses, Höhe der Bahnlinie, ihre Tunnel |
+| `content/stadt/gelaende.jfs` | die Höhen für die Skripte: `hoehe`, `ausschnitt`, `bahnhoehen`, `spiegel` |
+| `game2_core/gelaende.rs` | die Höhen für das Spiel: `Gelaende::eingebaut()`, `hoehe`, `neigung`, `wasser`, `bahn`, `tunnel` |
+
+**So entsteht das Raster.** Durch die Punkte läuft eine glatte Fläche (Thin-Plate-Spline). In sie sind das Flussbett außerhalb der Stadt und die
+Einschnitte und Dämme der Bahn geschnitten; wo der Boden mehr als 4,5 m über den Gleisen liegt, bleibt er stehen, dort ist ein Tunnel.
+Dann gibt der Boden so wenig wie möglich nach, bis jede Straße quer waagrecht liegt (beide Gehwege gleich hoch) und längs keine Buckel hat
+(ausgerundet auf 60 m). In den ebenen Flächen stimmt die Höhe genau, an ihren Rändern treffen sich die Raster.
+
+| gemessen | |
+|---|---|
+| Markt, Bahnhof, Schloss, Vorhof, Gut, Dorfplatz | genau auf ihrer Höhe |
+| Straßenbahn, steilste 12 m | 5,7 % (freigegeben 5,8 %) |
+| Straßen | Schloßstraße 5,7 %, alle anderen unter 4,6 %; quer höchstens 4 cm auf 11 m |
+| 919 Häuser, Gefälle entlang der Front | im Median 7 cm, 95 % unter 33 cm, höchstens 57 cm |
+| 890 Parzellen, Gefälle über die ganze | im Median 38 cm, 95 % unter 1,2 m, höchstens 3,1 m |
+| Fluss | Spiegel −9,4 m an der Alten Brücke, 3,6 m unter dem Ufer |
+| Bahn | Tunnel nördlich von z −412 und südlich von z 984 |
+
+**Der Boden ist die Fläche der Dreiecke des Rasters.** `modeltool` schneidet, was sich anlegt, an genau diesen Dreiecken (`geom.terrain`, `t.drape`,
+[GEOM.md](GEOM.md#höhenfelder-game2-welle-1c)). Darum stimmen Bild, Kollision und `hoehe()` überein, ohne Spalt und ohne Schweben.
+
+**Beim Bauen** bekommt jede Zelle mit ihrem Auftrag ihren Ausschnitt des Rasters (`planen.jfs`, `a.hoehen`). `stadt_auftrag.setze()` legt damit Boden,
+Kanten und Schienen an (`GELEGT`), lässt Fahrdraht und Höfe Punkt für Punkt folgen (`GEFOLGT`) und hebt alles andere als Ganzes auf die Höhe
+seines Orts. Ändert sich ein Hügel, bauen nur die Zellen neu, unter denen er liegt. `modeltool stadt.jfs --param gelaende=1` zeigt einen Block
+auf seinem Gelände, ohne ist er flach.
+
+**Roh, und Arbeit der drei Teile dieser Welle**: Häuser stehen als Ganzes auf der Höhe ihrer Front (Sockel und Stufen am Hang fehlen), das Wasser
+liegt noch 2 m unter dem Boden statt auf seinem Spiegel, Schloss und Gut stehen nicht in der Stadt; im Spiel gehen Verkehr, Straßenbahn und
+Leute noch auf y = 0; das Tal ringsum, die Wälder am Rand und die Tunnel fehlen.
+
+**Höhen ändern**: `hoehenpunkte.jfs`, dann `gelaende.py --release`, `welt.py --stadt --release`, `wege.py --release`. In GameCAD lassen sie sich noch nicht
+bearbeiten; das kommt als eigener Schritt (GC5).
+
 ## Militär-Welle 2: die Waffen des Spielers (Stand 21.12.2026)
 
 Der Wunsch des Nutzers: Der Spieler bekommt zu Fuß eine Inventarleiste und seine Waffen, im Stil der Panzer. Dieser Teil der Welle (`claude/mil2-waffen`)

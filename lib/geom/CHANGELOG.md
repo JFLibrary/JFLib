@@ -17,6 +17,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (game 2 wave 4b) `geom::simplify`: levels of detail by quadric-error half-edge collapses -- `simplify(mesh, &Options)` -> `Simplified { mesh, error, dropped, .. }` (`Options`: a triangle target, a largest error, pieces below a size dropped whole, borders and UV seams locked or sliding along themselves), `deviation(a, b)` (how far one surface is from the other, both ways), `lod_chain(mesh, ratios, &Options)`; hard edges, material borders and silhouettes kept (link condition, flip check); the same bits on every target
 - (game 2 wave 4b) `Mesh::closest_points(points)`: for each point the closest point of the surface, the outward normal of its triangle and the distance (one bounding volume hierarchy for all points; ties go to the lower triangle, the same answers on every target)
 - (game 2 before wave 5, S32) `simplify::Options::max_distance`: no point of the surface a collapse takes away ends up farther than this from the surface that stays (default: no limit, the same results as before); `simplify::pieces(mesh)` and `Piece`: a mesh's connected pieces as simplify drops them
+- (GAME2, the terrain wave) A model laid on a heightfield: `Heightfield::drape` (cut along the grid's triangles, every point raised by the ground below it; closed stays closed, neighbours still meet), `raise` (without cuts), `slope` (without steps between triangles), `range`, `level`; the heights as whole steps for a file (`to_steps`, `set_steps`) and a part of them (`cut`)
 
 ### Changed
 

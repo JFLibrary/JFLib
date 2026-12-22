@@ -15,6 +15,7 @@
 //                                  nothing is played (src/klang/dateien.rs)
 //   game2 --leute-bilder DIR       (wave 5) the town's people offscreen: every kind, their walks, the market, a street, a lane
 //                                  (--nur NAME, --messen: what they cost) (src/leute_bilder.rs)
+//   game2 --hoehenbau OUT ..       (the terrain wave) the ground's grids from the approved points and the plan (tools/gelaende.py calls it)
 //   game2 --wegebau OUT ..         (wave 5) the people's ways from the plan and the baked town (tools/wege.py calls it)
 //   game2 --modell-fertig NAME,..   (Munster) vehicles' models made ready to be read fast (tools/munster.py; (L2) fertig.cell,
 //                                  a fertig.bin of a bake from before made into one; --fertig-bin: a fertig.bin as before)
@@ -171,6 +172,7 @@ mod t_waffen;
 mod t_werfer;
 mod texte;
 mod tiefe;
+mod hoehenbau;
 mod wegebau;
 mod welt;
 
@@ -363,6 +365,10 @@ fn run() -> i32 {
     // (wave 5) pictures of the town's people, their measurement
     if let Some(dir) = arg("--leute-bilder") {
         return leute_bilder::run(&dir);
+    }
+    // (the terrain wave) the ground's grids from the points and the plan (tools/gelaende.py)
+    if let Some(datei) = arg("--hoehenbau") {
+        return hoehenbau::run(&datei);
     }
     // (wave 5) the people's ways from the plan and the baked town (tools/wege.py)
     if let Some(datei) = arg("--wegebau") {
