@@ -4810,8 +4810,8 @@ fährt mit den alten Körpern seiner Gabel im Bogen. `tiger.uis` zählte schon v
 Mit den Fahrzeugen der anderen Transporter steht dort jetzt 35 gegen 15; `anhaenger.uis` stellt den Spieler mit `cmd 16 125` (100 + Art: das letzte dieser Art) an seine Haubitze, statt
 die Fahrzeuge bis zu ihr zu zählen.
 
-**Geprüft** (alles zusammen, mit `claude/mil3` und dem Abwurf, auf einer Welt mit allen Modellen): alle 36 Gruppen von `game2 --test` ohne Befund (`tausch` hat ohne Zellen nichts zu
-prüfen), darunter `jet` (10087), `abwurf` (657), `lasten` (295), `ladung` (108), `c5` (70) und `versorgung` (29); alle 22 Fensterskripte des Platzes; `check --quick`; `--sums` der Stadt unverändert;
+**Geprüft** (alles zusammen, mit `claude/mil3` und dem Abwurf, auf einer Welt mit allen Modellen): 35 der 36 Gruppen von `game2 --test` ohne Befund (`tausch` läuft nur
+auf dem Marktviertel und wurde übersprungen), darunter `jet` (10087), `abwurf` (657), `lasten` (295), `ladung` (108), `c5` (70) und `versorgung` (29); alle 22 Fensterskripte des Platzes; `check --quick`; `--sums` der Stadt unverändert;
 unter Linux (WSL) `jet`, `abwurf`, `ladung`, `aufklaerung`, `lasten`, `versorgung` und `c5`. Dabei gefunden und behoben: Neben der Tür der C-160 stand nicht, dass man einsteigen kann.
 
 **Offen**: Niemand ist sie bisher von Hand geflogen oder hat von Hand geladen. Eine Last im Laderaum lässt sich nicht einzeln verzurren, erst T sichert alle.
