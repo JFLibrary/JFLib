@@ -414,7 +414,7 @@ fn orte(c: &mut Ctx, bank: &Arc<Bank>) {
         c.check(k.grund(x, z) == g, || format!("{was} ({x}, {z}): {:?}, nicht {g:?}", k.grund(x, z)));
     }
     c.check(k.wasser(32.0, -80.0) && !k.wasser(-254.0, -20.0), || String::from("der Fluss liegt nicht, wo er liegt"));
-    let (q, d) = k.fluss_bei(Vec3::new(4.25, 0.0, -118.75));
+    let (q, d) = k.fluss_bei(o.gelaende.welt(Vec3::new(4.25, 0.0, -118.75)));
     c.check(d > 3.0 && d < 20.0 && q.x > 8.0, || format!("vom Uferweg zum Fluss {d:.1} m, bei {q:?}"));
     c.check(k.baeume.len() > 300 && k.brunnen.len() == 2 && k.gasthaus.len() == 3, || format!("{} Bäume, {} Brunnen, {} Gasthäuser", k.baeume.len(), k.brunnen.len(), k.gasthaus.len()));
 }

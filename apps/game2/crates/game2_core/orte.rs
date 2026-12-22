@@ -4,18 +4,22 @@
 // from the data file (daten.rs); everything else of the game that depends on the town comes from here, so moving the game
 // onto another town changes that one file (content/spiel/lage.jfs checks it against the plan).
 //
+// The files give their places over the flat plan (y = 0: a pavement); here they are where the ground has them (gelaende.rs).
+//
 // Frames: the town's (x east, y up, z south, metres) and the workshop's house (the front at z = 0, x along the front,
 // the house towards -z; Werkstatt::welt puts a point of it into the town).  A view direction [dx, dz] becomes a yaw in
 // lib/game's and lib/physics' convention (yaw 0 looks along -Z, positive turns left): yaw = atan2(-dx, -dz).
 
 use alloc::format;
 use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use physics::math::atan2;
 use physics::{Iso, Quat, Vec3};
 
 use crate::daten::{Daten, Wert};
+use crate::gelaende::Gelaende;
 
 /// the data file as built in
 pub const ORTE_JFS: &str = include_str!("../../content/spiel/orte.jfs");
@@ -181,6 +185,8 @@ pub struct Orte {
     /// the town's anchors the file names (../stadt/README.md): points [x, y, z] and numbers (a yaw in degrees) by name
     pub anker: Vec<(String, Vec3)>,
     pub anker_zahlen: Vec<(String, f64)>,
+    /// the town's ground: every height of the game's rules comes from it or from the baked collision
+    pub gelaende: Arc<Gelaende>,
 }
 
 /// the yaw of a view direction [dx, dz]
@@ -222,8 +228,10 @@ impl Orte {
 
     /// a data file's text -> the places (an error says what is missing or wrong)
     pub fn lesen(src: &str) -> Result<Orte, String> {
+        let gelaende = Arc::new(Gelaende::eingebaut()?);
         let d = Daten::lesen(src).map_err(|e| format!("orte.jfs: {e}"))?;
         let get = |n: &str| d.get(n).ok_or_else(|| format!("orte.jfs: {n} fehlt"));
+        let ort = |w: &Wert, was: &str| ort(w, was).map(|o| Ort { ort: gelaende.welt(o.ort), ..o });
         let start = ort(get("start")?, "start")?;
         let auto = ort(get("auto")?, "auto")?;
         let w = get("werkstatt")?;
@@ -249,7 +257,7 @@ impl Orte {
         let l = w.get("licht").ok_or("orte.jfs: werkstatt.licht fehlt")?;
         let farbe = l.get("farbe").and_then(|v| v.zahlen::<3>()).ok_or("orte.jfs: licht.farbe fehlt")?;
         let werkstatt = Werkstatt {
-            ursprung: Vec3::new(u[0], u[1], u[2]),
+            ursprung: gelaende.welt(Vec3::new(u[0], u[1], u[2])),
             dreh,
             raum,
             flur,
@@ -275,14 +283,14 @@ impl Orte {
         let (mut anker, mut anker_zahlen) = (Vec::new(), Vec::new());
         for (n, v) in get("anker")?.felder().ok_or("orte.jfs: anker ist kein Feld")? {
             if let Some(p) = v.zahlen::<3>() {
-                anker.push((n.clone(), Vec3::new(p[0], p[1], p[2])));
+                anker.push((n.clone(), gelaende.welt(Vec3::new(p[0], p[1], p[2]))));
             } else if let Some(z) = v.zahl() {
                 anker_zahlen.push((n.clone(), z));
             } else {
                 return Err(format!("orte.jfs: anker.{n}: ein Punkt [x, y, z] oder eine Zahl"));
             }
         }
-        Ok(Orte { start, werkstatt, gasse, auto, leute, grenze, anker, anker_zahlen })
+        Ok(Orte { start, werkstatt, gasse, auto, leute, grenze, anker, anker_zahlen, gelaende })
     }
 
     /// a named anchor of the town (a point)

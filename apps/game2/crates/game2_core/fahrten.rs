@@ -31,6 +31,7 @@ use physics::{BodyId, Iso, Quat, RigidBody, Shape, Simulation, Vec3};
 
 use crate::ablauf::Summe;
 use crate::daten::{Daten as Datei, Wert};
+use crate::gelaende::Gelaende;
 use crate::netz::Netz;
 use crate::orte::{gier_von, Orte};
 use crate::passanten::Art;
@@ -125,11 +126,12 @@ pub fn art_von(name: &str) -> Option<Art> {
 }
 
 impl Daten {
-    pub fn eingebaut() -> Result<Daten, String> {
-        Daten::lesen(ORTE_JFS)
+    pub fn eingebaut(gelaende: &Gelaende) -> Result<Daten, String> {
+        Daten::lesen(ORTE_JFS, gelaende)
     }
 
-    pub fn lesen(src: &str) -> Result<Daten, String> {
+    /// (the file gives heights over the flat plan, here every place lies on the ground)
+    pub fn lesen(src: &str, gelaende: &Gelaende) -> Result<Daten, String> {
         const F: &str = "fahrten_orte.jfs";
         let d = Datei::lesen(src).map_err(|e| format!("{F}: {e}"))?;
         let liste = |n: &str| d.get(n).and_then(|v| v.liste()).ok_or_else(|| format!("{F}: {n} fehlt"));
@@ -152,7 +154,7 @@ impl Daten {
             let wer = text(s, "wer")?;
             let art = art_von(&wer).ok_or_else(|| format!("{F}: {name}: wer „{wer}“"))?;
             let aussehen = s.get("aussehen").and_then(|v| v.zahl()).ok_or_else(|| format!("{F}: {name}: aussehen fehlt"))? as u32;
-            stellen.push(Stelle { schild: text(s, "schild")?, ort: p3(s, "ort")?, gier: gier_von(b[0], b[1]), art, aussehen, land: matches!(s.get("land"), Some(Wert::Bool(true))), name });
+            stellen.push(Stelle { schild: text(s, "schild")?, ort: gelaende.welt(p3(s, "ort")?), gier: gier_von(b[0], b[1]), art, aussehen, land: matches!(s.get("land"), Some(Wert::Bool(true))), name });
         }
         let mut boten: Vec<Botengang> = Vec::new();
         for b in liste("botengaenge")? {
@@ -170,7 +172,7 @@ impl Daten {
             let schild = text(h, "schild")?;
             let p2 = |n: &str| h.get(n).and_then(|v| v.zahlen::<2>()).ok_or_else(|| format!("{F}: {schild}: {n} [x, z] fehlt"));
             let (o, b, t) = (p2("ort")?, p2("blick")?, p2("tuer")?);
-            halte.push(Halt { wunsch: text(h, "wunsch")?, ort: Vec3::new(o[0], 0.0, o[1]), gier: gier_von(b[0], b[1]), tuer: Vec3::new(t[0], 0.0, t[1]), schild });
+            halte.push(Halt { wunsch: text(h, "wunsch")?, ort: gelaende.welt(Vec3::new(o[0], 0.0, o[1])), gier: gier_von(b[0], b[1]), tuer: gelaende.welt(Vec3::new(t[0], 0.0, t[1])), schild });
         }
         if halte.len() > 200 || stellen.len() > 200 || boten.is_empty() || boten.len() > 100 {
             return Err(format!("{F}: zu viele Orte oder keine Botengänge"));
@@ -389,7 +391,8 @@ impl Fahrten {
     pub fn ware_am_boden(&self, b: usize) -> Iso {
         let s = &self.daten.stellen[self.daten.boten[b].von as usize];
         let rot = Quat::from_axis_angle(Vec3::Y, s.gier + core::f64::consts::PI);
-        Iso::new(s.ort + rot.rotate(Vec3::new(-0.52, 0.0, 0.12)), rot)
+        let (p, g) = (s.ort + rot.rotate(Vec3::new(-0.52, 0.0, 0.12)), &self.netz.gelaende);
+        Iso::new(g.welt(Vec3::new(p.x, g.ueber(s.ort), p.z)), rot)
     }
 
     /// the people of this part in the order of their numbers
@@ -525,6 +528,11 @@ impl Fahrten {
         let taxi = Taxi::lesen(r, d)?;
         let schicht = Schicht::lesen(r)?;
         Ok(Gelesen { begonnen, zufall, folge, lauf, leute, taxi, schicht })
+    }
+
+    /// (a save from before the hills) its places from the flat plan onto the ground
+    pub fn heben(g: &mut Gelesen, gelaende: &Gelaende) {
+        Taxi::heben(&mut g.taxi, gelaende);
     }
 
     /// a save's state laid over it; None: as a new game has it

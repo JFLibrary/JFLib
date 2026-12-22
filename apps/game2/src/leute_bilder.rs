@@ -182,6 +182,9 @@ fn bilder(dir: &str) -> Result<(), String> {
         // (the player stands where the camera is: people make room for it)
         let p = Vec3::new(eye.x, if name.contains("oben") { 0.0 } else { -0.15 }, eye.z);
         let p = if name.contains("oben") { Vec3::new(ziel.x, -0.15, ziel.z + 22.0) } else { p };
+        // (the places count over the flat plan)
+        let g = st.s.orte.gelaende.clone();
+        let (eye, ziel, p) = (g.welt(eye), g.welt(ziel), g.welt(p));
         hin(&mut st, p)?;
         leben(&mut st, p, 3000, abend);
         let nah = st.s.leben.as_ref().map_or(0, |l| l.passanten.leute.iter().filter(|m| m.nah && !matches!(m.tun, Tun::Drin { .. })).count());

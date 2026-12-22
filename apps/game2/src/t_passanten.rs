@@ -81,8 +81,12 @@ fn draussen(m: &game2_core::passanten::Passant) -> bool {
 /// the market's middle (beside the fountain)
 pub const MARKT: Vec3 = Vec3::new(-252.0, 0.0, -16.0);
 
+fn netz_eingebaut() -> Result<Netz, String> {
+    Netz::eingebaut(&Arc::new(game2_core::gelaende::Gelaende::eingebaut()?))
+}
+
 pub fn run(c: &mut Ctx) {
-    let netz = match Netz::eingebaut() {
+    let netz = match netz_eingebaut() {
         Ok(n) => Arc::new(n),
         Err(e) => {
             c.check(false, || e);
@@ -102,7 +106,7 @@ pub fn run(c: &mut Ctx) {
 
 /// --sums: a minute of the market in the morning and in the evening with its people, two cars through it
 pub fn sums() -> Result<(u64, u64), String> {
-    let netz = Arc::new(Netz::eingebaut()?);
+    let netz = Arc::new(netz_eingebaut()?);
     let mut s = Summe::default();
     for phase in [Phase::Morgen, Phase::Abend] {
         let mut b = Bude::neu(&netz, ZAHL, MARKT, phase);
@@ -381,7 +385,8 @@ fn pruefen(c: &mut Ctx, b: &Bude, wann: &str) -> f64 {
         c.check(b.p.luft(m) > -0.12, || format!("{wann}: {i} ist {:.2} m neben seinem Weg, bei {:.1} {:.1} ({:?})", -b.p.luft(m), p.x, p.z, m.tun));
     }
     for (i, m) in b.p.leute.iter().enumerate() {
-        c.check(m.ort.is_finite() && m.ort.y > -0.2 && m.ort.y < 0.7, || format!("{wann}: {i} bei {:?}", m.ort));
+        let y = b.p.netz.gelaende.as_ref().map_or(m.ort.y, |g| g.ueber(m.ort));
+        c.check(m.ort.is_finite() && y > -0.2 && y < 0.7, || format!("{wann}: {i} bei {:?}", m.ort));
     }
     eng
 }
@@ -609,9 +614,11 @@ impl Laeufer {
     }
 }
 
-/// a flat floor at a height
-fn boden(b: &mut Bude, y: f64) {
-    let _ = b.sim.add(RigidBody::fixed(Shape::cuboid(Vec3::new(600.0, 0.5, 600.0)), Iso::at(Vec3::new(MARKT.x, y - 0.5, MARKT.z))).with_layers(EBENE_WELT, u32::MAX));
+/// the ground everywhere, `flach` over the flat plan
+fn boden(b: &mut Bude, flach: f64) {
+    if let Some(g) = b.p.netz.gelaende.clone() {
+        game2_core::welt::gelaende_boden(&mut b.sim, &g, flach);
+    }
 }
 
 fn spieler(c: &mut Ctx, netz: &Arc<Netz>) {
@@ -669,7 +676,7 @@ fn spieler(c: &mut Ctx, netz: &Arc<Netz>) {
     for art in ["Platz", "Gehweg", "Tür"] {
         let mitte = match art {
             "Platz" => Some(Vec3::new(MARKT.x, -0.15, MARKT.z)),
-            "Gehweg" => netz.kanten.iter().find(|k| k.art == Wegart::Gehweg && k.laenge > 5.0 && netz.punkte[k.von as usize].frei > 0.2 && netz.punkte[k.von as usize].frei < 0.6).map(|k| netz.punkte[k.von as usize].ort),
+            "Gehweg" => netz.kanten.iter().find(|k| k.art == Wegart::Gehweg && k.laenge > 5.0 && netz.punkte[k.von as usize].frei > 0.2 && netz.punkte[k.von as usize].frei < 0.6).map(|k| netz.punkte[k.von as usize].ort).map(|p| netz.auf(p.x, p.z, p.y)),
             _ => netz.ziele.iter().find(|z| z.art == Zielart::Ladentuer && (z.ort - MARKT).length() < 80.0).map(|z| z.ort),
         };
         let Some(mitte) = mitte else {
@@ -678,7 +685,7 @@ fn spieler(c: &mut Ctx, netz: &Arc<Netz>) {
         };
         for r in 0..8 {
             let mut b = Bude::neu(netz, 8, mitte, Phase::Morgen);
-            boden(&mut b, mitte.y);
+            boden(&mut b, netz.gelaende.as_ref().map_or(0.0, |g| g.ueber(mitte)));
             let (k, s) = naechster_weg(netz, mitte);
             for (i, m) in b.p.leute.iter_mut().enumerate() {
                 let (a, q) = sincos(core::f64::consts::FRAC_PI_4 * (i as f64 + 0.5));
@@ -792,7 +799,7 @@ fn wagen(c: &mut Ctx, netz: &Arc<Netz>) {
             let mut s = -12.0;
             while s < l {
                 s += tempo * DT;
-                let h = Hindernis { art: if halb[1] > 3.0 { Art::Bahn } else { Art::Verkehr }, nr: 0, ort: von + e * s, gier, halb, tempo: e * tempo };
+                let h = Hindernis { art: if halb[1] > 3.0 { Art::Bahn } else { Art::Verkehr }, nr: 0, ort: b.p.netz.gelaende.as_ref().map_or(von + e * s, |g| g.welt(von + e * s)), gier, halb, tempo: e * tempo };
                 b.tick(&[h]);
                 // (it appears out of nothing: who stood there has a moment)
                 if s < -6.0 {

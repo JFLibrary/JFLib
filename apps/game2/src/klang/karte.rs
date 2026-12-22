@@ -4,6 +4,7 @@
 
 use alloc::vec::Vec;
 
+use game2_core::gelaende::Gelaende;
 use physics::Vec3;
 
 use super::synth::Grund;
@@ -34,11 +35,13 @@ pub struct Karte {
     /// the river's middle and its width
     pub fluss: Vec<(Vec3, f64)>,
     pub baeume: Vec<Vec3>,
+    gelaende: Gelaende,
 }
 
 impl Karte {
     /// the built-in files (None: not files of klangkarte.py; the group "klang" reads them)
     pub fn eingebaut() -> Option<Karte> {
+        let gelaende = Gelaende::eingebaut().ok()?;
         let h = BODEN.get(..12)?;
         if &h[..4] != b"GBK1" {
             return None;
@@ -60,11 +63,16 @@ impl Karte {
             }
         }
         let o = Vec3::ZERO;
-        let mut k = Karte { x0, z0, b, zeilen, kirche: o, schmiede: o, muehle: o, wehr: o, schloss: o, bahnhof: o, bruecke: o, markt: o, gleis: Vec::new(), brunnen: Vec::new(), gasthaus: Vec::new(), fluss: Vec::new(), baeume: Vec::new() };
+        let mut k = Karte { gelaende, x0, z0, b, zeilen, kirche: o, schmiede: o, muehle: o, wehr: o, schloss: o, bahnhof: o, bruecke: o, markt: o, gleis: Vec::new(), brunnen: Vec::new(), gasthaus: Vec::new(), fluss: Vec::new(), baeume: Vec::new() };
         for z in ORTE.lines() {
             let mut w = z.split_whitespace();
             let (Some(art), Some(x), Some(zz)) = (w.next(), w.next().and_then(|v| v.parse::<f64>().ok()), w.next().and_then(|v| v.parse::<f64>().ok())) else { continue };
-            let q = Vec3::new(x, 0.0, zz);
+            // (what sounds stands on the ground, the rails lie on their line, the river has its own height)
+            let q = Vec3::new(x, match art {
+                "gleis" => k.gelaende.gleis(zz),
+                "fluss" | "wehr" => k.gelaende.wasser(zz),
+                _ => k.gelaende.hoehe(x, zz),
+            }, zz);
             match art {
                 "kirche" => k.kirche = q,
                 "schmiede" => k.schmiede = q,
@@ -131,7 +139,7 @@ impl Karte {
             let rand = (l - halb).max(0.0);
             if rand < best.1 {
                 // (its bank on this side; on the bridge the water right below)
-                best = (if l > halb { q + d * (halb / l) } else { Vec3::new(p.x, 0.0, p.z) }, rand);
+                best = (if l > halb { q + d * (halb / l) } else { Vec3::new(p.x, q.y, p.z) }, rand);
             }
         }
         best
@@ -145,6 +153,6 @@ impl Karte {
                 return w[0].lerp(w[1], (z - w[0].z) / (w[1].z - w[0].z).max(1e-9));
             }
         }
-        Vec3::new(self.bahnhof.x, 0.0, z)
+        Vec3::new(self.bahnhof.x, self.gelaende.gleis(z), z)
     }
 }

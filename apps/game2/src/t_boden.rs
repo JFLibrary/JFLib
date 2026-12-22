@@ -68,7 +68,7 @@ fn eine(c: &mut Ctx, welt: Arc<crate::welt::Welt>) {
             n += 1;
             match boden(x, z) {
                 None => ohne.push((x, z)),
-                Some(y) if y < -0.35 => tief.push((x, z, y)),
+                Some(y) if y - s.orte.gelaende.hoehe(x, z) < -0.35 => tief.push((x, z, y)),
                 _ => {}
             }
             x += 0.5;
@@ -87,7 +87,7 @@ fn eine(c: &mut Ctx, welt: Arc<crate::welt::Welt>) {
         let mut x = x0 + 1.0;
         while x < x1 {
             // (from 2 m over the pavement: streets and squares, not the roofs)
-            let von = Vec3::new(x, 2.0, z);
+            let von = s.orte.gelaende.welt(Vec3::new(x, 2.0, z));
             if let Some((_, h)) = s.sim.world().ray_cast(von, Vec3::new(0.0, -1.0, 0.0), 6.0, &f) {
                 let fuss = h.point + Vec3::new(0.0, 0.02, 0.0);
                 let mut st = CharacterState::new(fuss);
@@ -169,6 +169,7 @@ fn fenster(c: &mut Ctx, welt: &Arc<crate::welt::Welt>) -> Result<(), String> {
 /// (foundation round, S35) the whole town, not only the quarter: a ray down every two metres over every block finds ground no deeper
 /// than the river's bed, and nothing is missing between two blocks
 fn ueberall(c: &mut Ctx, welt: &crate::welt::Welt) -> Result<(), String> {
+    let gelaende = Orte::eingebaut()?.gelaende;
     let mut sim = physics::Simulation::new();
     let mut zk = Zellkoerper::neu();
     let (mut bytes, mut dreiecke) = (0usize, 0u64);
@@ -192,7 +193,7 @@ fn ueberall(c: &mut Ctx, welt: &crate::welt::Welt) -> Result<(), String> {
                 let (x, z) = (ox + bei(i), oz + bei(k));
                 n += 1;
                 let y = sim.world().ray_cast(Vec3::new(x, 60.0, z), Vec3::new(0.0, -1.0, 0.0), 200.0, &f).map(|(_, h)| h.point.y);
-                if y.is_none_or(|y| y < -4.0) {
+                if y.is_none_or(|y| y - gelaende.hoehe(x, z) < -4.0) {
                     fehlt.push((x, z, y));
                 }
             }

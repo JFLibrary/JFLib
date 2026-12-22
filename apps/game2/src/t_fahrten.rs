@@ -57,7 +57,7 @@ pub fn stadt_spiel(w: &crate::welt::Welt, leben: bool) -> Result<Spiel, String> 
     if leben {
         s.beleben_mit(crate::bild_leute::zahlen());
     }
-    s.fahrten_an(Arc::new(Daten::eingebaut()?), Arc::new(Netz::eingebaut()?));
+    s.fahrten_an(Arc::new(Daten::eingebaut(&orte.gelaende)?), Arc::new(Netz::eingebaut(&orte.gelaende)?));
     Ok(s)
 }
 
@@ -100,7 +100,8 @@ pub fn run(c: &mut Ctx) {
 }
 
 fn daten(c: &mut Ctx) -> Result<(), String> {
-    let d = Daten::eingebaut()?;
+    let gelaende = Arc::new(game2_core::gelaende::Gelaende::eingebaut()?);
+    let d = Daten::eingebaut(&gelaende)?;
     let inhalt = Inhalt::eingebaut()?;
     let (_, dialog) = inhalt.dialog("fahrten").ok_or("der Dialog fahrten fehlt")?;
     let texte: Vec<String> = dialog.texts().iter().map(|t| t.text.clone()).collect();
@@ -128,7 +129,7 @@ fn daten(c: &mut Ctx) -> Result<(), String> {
     let _ = texte;
     // ---- two hours of errands, each the first note of the board: how soon does one come again
     let mut s = crate::t_spiel::nachbau_spiel()?;
-    s.fahrten_an(Arc::new(d.clone()), Arc::new(Netz::eingebaut()?));
+    s.fahrten_an(Arc::new(d.clone()), Arc::new(Netz::eingebaut(&gelaende)?));
     let mut letzte: Vec<u8> = Vec::new();
     let mut abstand = usize::MAX;
     for k in 0..60usize {
@@ -171,9 +172,10 @@ fn steht_in(s: &Spiel, p: Vec3, r: f64) -> bool {
 
 fn plaetze(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
     let s = stadt_spiel(w, false)?;
-    let d = Daten::eingebaut()?;
-    let n = Netz::eingebaut()?;
-    let bahn = game2_core::bahn::Linie::eingebaut()?;
+    let g = s.orte.gelaende.clone();
+    let d = Daten::eingebaut(&g)?;
+    let n = Netz::eingebaut(&g)?;
+    let bahn = game2_core::bahn::Linie::eingebaut(&g)?;
     // (the roadway: how near a lane's middle)
     let fahrbahn = |p: Vec3| n.spuren.iter().map(|sp| {
         let q = sp.weg.naechster([p.x, p.z]);
@@ -227,7 +229,7 @@ fn plaetze(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
                 for k in 0..24 {
                     let (si, co) = sincos(k as f64 * core::f64::consts::PI / 12.0);
                     let p = st.ort + Vec3::new(si, 0.0, co) * (r as f64 * 0.1);
-                    if grund(&s, p).is_some_and(|y| (y - st.ort.y).abs() < 0.04) && !steht_in(&s, p, 0.36) && fahrbahn(p) > 0.5 && quer(p) > 1.9 && gleis(p) > 1.9 {
+                    if grund(&s, p).is_some_and(|y| (y - g.hoehe(p.x, p.z) - g.ueber(st.ort)).abs() < 0.04) && !steht_in(&s, p, 0.36) && fahrbahn(p) > 0.5 && quer(p) > 1.9 && gleis(p) > 1.9 {
                         statt = format!(" (frei: {:.2}, {:.2})", p.x, p.z);
                         break 'suche;
                     }
@@ -247,11 +249,11 @@ fn plaetze(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
         let mut f: Vec<String> = Vec::new();
         for (was, p) in [("die Kante", h.ort), ("die Stufe", h.tuer)] {
             match grund(&s, p) {
-                Some(y) if y > -0.03 && y < 0.5 => {}
+                Some(y) if (-0.03..0.5).contains(&(y - g.hoehe(p.x, p.z))) => {}
                 y => f.push(format!("{was}: Boden {y:?}")),
             }
         }
-        if steht_in(&s, Vec3::new(h.ort.x, 0.02, h.ort.z), 0.26) {
+        if steht_in(&s, g.welt(Vec3::new(h.ort.x, 0.02, h.ort.z)), 0.26) {
             f.push(String::from("an der Kante steht etwas"));
         }
         // the car beside them in its lane, its door's step
@@ -264,14 +266,14 @@ fn plaetze(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
         if seite < 1.0 {
             f.push(format!("der Gehweg liegt nicht rechts der Spur ({seite:.2} m)"));
         }
-        let wagen = Iso::new(Vec3::new(p[0], -0.15 + AUTO_HOCH + 0.1, p[1]), physics::Quat::from_axis_angle(Vec3::Y, gier));
+        let wagen = game2_core::spiel::auto_auf(&g, p[0], p[1], gier, -0.05);
         let mut im = Vec::new();
         s.sim.world().overlap(&Shape::cuboid(Vec3::new(0.85, 0.45, 2.3)), &wagen, &Filter::mask(welt::EBENE_WELT), &mut im);
         if !im.is_empty() {
             f.push(String::from("der Wagen steht dort in etwas"));
         }
         let tuer = wagen.transform_point(Vec3::new(1.26, 0.0, 0.6));
-        if steht_in(&s, Vec3::new(tuer.x, 0.02, tuer.z), 0.24) {
+        if steht_in(&s, g.welt(Vec3::new(tuer.x, 0.02, tuer.z)), 0.24) {
             f.push(String::from("neben der Wagentür steht etwas"));
         }
         c.check(f.is_empty(), || format!("Halt {}: {}", h.schild, f.join("; ")));
@@ -658,9 +660,10 @@ impl Bot<'_> {
         self.warte(30);
     }
 
+    /// the car somewhere, at rest (`ort` over the flat plan)
     fn stelle_wagen(&mut self, ort: Vec3, gier: f64) {
         let k = self.s.wagen.koerper;
-        self.s.sim.set_iso(k, Iso::new(ort + Vec3::new(0.0, AUTO_HOCH, 0.0), physics::Quat::from_axis_angle(Vec3::Y, gier)));
+        self.s.sim.set_iso(k, game2_core::spiel::auto_auf(&self.s.orte.gelaende, ort.x, ort.z, gier, ort.y));
         self.s.sim.set_velocity(k, Vec3::ZERO, Vec3::ZERO);
         self.warte(60);
     }
@@ -811,11 +814,12 @@ pub(crate) fn bot<'a>(c: &'a mut Ctx, w: &crate::welt::Welt) -> Result<Bot<'a>, 
 pub(crate) fn bot_mit<'a>(c: &'a mut Ctx, w: &crate::welt::Welt, geschichte: bool) -> Result<Bot<'a>, String> {
     let mut s = stadt_spiel(w, !crate::flag("--ohne-leben"))?;
     if geschichte {
-        s.erzaehlen(Arc::new(game2_core::erzaehlung::Erzaehlung::eingebaut()?));
+        s.erzaehlen(Arc::new(game2_core::erzaehlung::Erzaehlung::eingebaut(&s.orte.gelaende)?));
         s.am_markt();
     }
     let _ = s.story.apply(&game::story::Effects { list: alloc::vec![game::story::Effect::Set(String::from("fahrten.frei"))] });
-    Ok(Bot { s, netz: Arc::new(Netz::eingebaut()?), c, spur: Vec::new(), wache: None, mit: None })
+    let netz = Arc::new(Netz::eingebaut(&s.orte.gelaende)?);
+    Ok(Bot { s, netz, c, spur: Vec::new(), wache: None, mit: None })
 }
 
 fn zu_fuss(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {

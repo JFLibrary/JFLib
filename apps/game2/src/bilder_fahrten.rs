@@ -11,7 +11,7 @@ use game2_core::fahrten::{Lauf, Wo};
 use game2_core::spiel::{Eingabe, Modus, Spiel, AUTO_HOCH};
 use game2_core::taxi;
 use physics::math::sincos;
-use physics::{Iso, Quat, Vec3};
+use physics::{Iso, Vec3};
 
 use crate::bilder::{ansicht, aufloesung, speichern, Studio};
 use crate::out;
@@ -21,10 +21,10 @@ fn gewaehlt(name: &str) -> bool {
     crate::arg("--nur").is_none_or(|n| n.split(',').any(|x| name.starts_with(x)))
 }
 
-/// the car somewhere, at rest
+/// the car somewhere, at rest (`ort` over the flat plan)
 pub fn wagen_hin(s: &mut Spiel, ort: Vec3, gier: f64) {
     let k = s.wagen.koerper;
-    s.sim.set_iso(k, Iso::new(ort + Vec3::new(0.0, AUTO_HOCH, 0.0), Quat::from_axis_angle(Vec3::Y, gier)));
+    s.sim.set_iso(k, game2_core::spiel::auto_auf(&s.orte.gelaende, ort.x, ort.z, gier, ort.y));
     s.sim.set_velocity(k, Vec3::ZERO, Vec3::ZERO);
 }
 
