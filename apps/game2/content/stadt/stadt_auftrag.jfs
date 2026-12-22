@@ -452,19 +452,39 @@ fn baum(t, art, s) {
   return ht.platz(pf.baum(art, t.seed, s), fn(m) { return m.rotate_y(dreh) })
 }
 
+/// der Boden rund um (x, z) im Abstand r: {tief, hoch}
+fn _rundum(x, z, r) {
+  let lo = hoch(x, z)
+  let hi = lo
+  for k in 0..8 {
+    let y = hoch(x + r * math.cos_deg(k * 45), z + r * math.sin_deg(k * 45))
+    lo = math.min(lo, y)
+    hi = math.max(hi, y)
+  }
+  return {tief: lo, hoch: hi}
+}
+
 /// die Straßenmöbel eines Auftrags: Brunnen, Denkmäler, Laternen, Bänke, Litfaßsäulen (die Haltestellen baut bahn_bauen, die
 /// Bäume ausfuehren); grad: die Drehung aus der Richtung des Punkts im Plan (das Möbel blickt mit +z dorthin)
 fn moebel_bauen(liste) {
   let n = 0
   for q in liste {
     let teile = nil
-    if q.art == "fountain" { teile = moebel.brunnen() }
+    // (die Welle „Gelände") auf schrägem Boden steht ein Mast oder eine Säule auf dem tiefsten Boden um ihren Fuß; der Brunnen auf dem
+    // höchsten, dort schaut seine Stufe noch 9 cm heraus, auf der anderen Seite steht sie höher
+    let u = _rundum(q.at[0], q.at[1], q.art == "fountain" ? 3.05 : (q.art == "column" ? 0.6 : 0.2))
+    let y = u.tief
+    let schraeg = u.hoch - u.tief > 0.004
+    if q.art == "fountain" {
+      teile = moebel.brunnen(schraeg ? u.hoch - u.tief + 0.02 : 0.02)
+      y = schraeg ? u.hoch - 0.06 : u.tief
+    }
     if q.art == "bench" { teile = moebel.bank() }
     if q.art == "lamp" { teile = moebel.gaslaterne() }
     if q.art == "lamp_electric" { teile = moebel.bogenlampe() }
     if q.art == "column" { teile = moebel.litfass() }
     if q.art == "monument" { teile = einzel.denkmal(q.name) }
-    setze(teile, fn(m) { return m.rotate_y(q.grad).move(q.at[0], q.y, q.at[1]) }, q.at[0], q.at[1], q.art)
+    setze(teile, fn(m) { return m.rotate_y(q.grad).move(q.at[0], q.y, q.at[1]) }, q.at[0], q.at[1], q.art, y)
     n += 1
   }
   return n
@@ -488,6 +508,7 @@ fn _hangregeln() {
   _regeln.da = true
   model.allow(["mast fuss", "fuss", "haltestelle pfosten", "* stamm", "bogenlampe fuss", "brunnen *", "litfass fuss", "pumpe sockel", "bank gestell", "denkmal *", "laterne *",
                "zwickel tor", "grenzstein"], hang.BODEN, 0.07)
+  model.allow("brunnen stufe", hang.BODEN, 0.4)
   return nil
 }
 
