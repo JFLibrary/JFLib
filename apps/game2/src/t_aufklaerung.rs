@@ -307,7 +307,7 @@ fn seiten(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 
 fn gefecht(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     // ---- without it: nothing is found, nobody knows anything
-    let andere = [(Art::T90M, 60.0, -900.0), (Art::Bmp3, 160.0, -900.0)];
+    let andere = [(Art::T90M, 60.0, -900.0), (Art::Bmp3, 160.0, -900.0), (Art::Gepard, 260.0, -900.0)];
     let bau = |fliegt: bool| -> Result<Spiel, String> {
         let mut s = spiel(g, &andere)?;
         for (x, a) in [(0.0, Art::Leopard), (120.0, Art::Puma)] {
@@ -329,6 +329,10 @@ fn gefecht(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let mut ohne = bau(false)?;
     let mut mit = bau(true)?;
     let mut hatte = 0;
+    // (the one with the radar is a wreck from the start: nobody hears it, in a fight neither)
+    if let Some(g) = mit.gefecht.as_mut() {
+        g.panzer[3].schaden.ende = Some(game2_core::panzer::Untergang { ende: game2_core::panzer::Ende::Ausgebrannt, seit: 0.0, knall: false, wrack: true, turm_ab: None, stuerzt: false });
+    }
     for _ in 0..60 * 45 {
         ohne.tick(&NICHTS);
         mit.tick(&NICHTS);
@@ -336,6 +340,7 @@ fn gefecht(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     }
     c.check(a(&ohne).funde.is_empty() && !a(&ohne).an && a(&ohne).signale.is_empty(), || String::from("ohne Pegasus in der Luft wird etwas gefunden"));
     c.check(a(&mit).an && !a(&mit).uebung && !a(&mit).funde.is_empty() && hatte > 0, || format!("im Gefecht findet es {} Fahrzeuge", a(&mit).funde.len()));
+    c.check(a(&mit).funde.iter().all(|f| f.wessen() != 3), || String::from("im Gefecht wird ein Wrack gehört"));
     c.check(mit.gefecht.as_ref().is_some_and(|g| g.panzer[0].kreist() && g.an), || String::from("im Gefecht kreist es nicht weiter"));
     Ok(())
 }
@@ -379,7 +384,7 @@ fn karte(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 }
 
 fn schirme(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    use crate::schirme::{probe, Lage, Maler};
+    use crate::schirme::{dauer, probe, Lage, Maler, Werk};
     // the same flight twice: once with a silent vehicle more
     let mut bilder = Vec::new();
     let mut maler = Maler::neu();
@@ -406,10 +411,34 @@ fn schirme(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
             let (f, m) = probe(&b);
             c.check(f <= 110 && m < 1.5, || format!("Bildschirm {n}: die schnellen Blöcke liegen um höchstens {f} von 255 daneben, im Mittel {m:.2}"));
             bilder.push(b);
+            if stumm {
+                // (the best of three: others work on this machine too)
+                let z = (0..3).map(|_| dauer(&mut maler, n, &voll, Some(g))).min_by(|a, b| (a[0] + a[1]).total_cmp(&(b[0] + b[1]))).unwrap_or_default();
+                c.note(&format!("Bildschirm {n} neu: gemalt {:.2} ms, gepackt {:.2} ms", z[0], z[1]));
+            }
         }
     }
     for n in 0..5 {
         c.check(bilder[n].px == bilder[n + 5].px, || format!("Bildschirm {n} verrät ein Fahrzeug, das nicht gefunden ist"));
+    }
+    // (the thread's pictures are the same as those painted at once, and it gives its painter back)
+    let mut s = spiel(g, &[(Art::Leopard, 150.0, -450.0)])?;
+    rund(&mut s, [0.0, 0.0], 2200.0, 900.0, 30.0, &NICHTS);
+    let l = Lage::von(&s).ok_or("die Bildschirme haben keinen Stand")?;
+    let (mut faden, mut gleich) = (Werk::default(), Werk::default());
+    for n in 0..5 {
+        faden.beginnen(n, &l, Some(g), true);
+        let ab = plat::time_us();
+        let da = loop {
+            if let Some(x) = faden.holen() {
+                break Some(x);
+            }
+            if plat::time_us() - ab > 20_000_000 {
+                break None;
+            }
+            plat::sleep_ms(1);
+        };
+        c.check(da == Some((n, l.uhr, gleich.sofort(n, &l, Some(g), true))) && faden.frei(), || format!("Bildschirm {n} vom Faden ist ein anderer oder kommt nicht"));
     }
     // (nobody near it: nothing is worked out)
     let mut s = crate::t_munster::spiel(g)?;

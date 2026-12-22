@@ -4414,3 +4414,67 @@ lösten das (beides nicht gebaut: das Gelenk `zweibein` stellt `Schuetze::gelenk
 Mustersuchen aus wenigen Starts, kein globales Optimum; das Körpermodell aus Ellipsoiden ist grob, die Wahrheit sagt die Prüfung mit der Waffe.
 Die Zeile mit den Tasten des Pads erscheint nur mit leeren Händen: die Leiste der Waffen (`handwaffe_hud.rs`) nennt sie nicht. Die Besatzungen
 tragen weiter die olivgrüne Figur; liegend stoßen Arme und Waffe weiter nicht an.
+
+## Das Aufklärungsflugzeug Pegasus (Stand 22.12.2026)
+
+Der Wunsch: „Und den Pegasus-Aufklärungsflieger. Mit Kommandozentrale im Inneren. Das Flugzeug soll dann auch wirklich aufklären können.“ Vorbild ist
+ein zweistrahliges Geschäftsreiseflugzeug mit Antennenverkleidungen, das Funk und Radar anhört. Es steht auf dem alten Vorfeld (x = -981, z = 365).
+
+**Das Flugzeug** (`content/fahrzeuge/pegasus*.jfs`): 30,3 m lang, 28,7 m Spannweite, 7,8 m hoch; gepfeilter Tiefdecker mit Winglets, T-Leitwerk, zwei
+Triebwerke am Heck, Fahrwerk zum Einziehen, die lange flache Verkleidung unter dem Rumpf, Wülste an den Seiten, Blattantennen auf Rücken und Bauch.
+Mattes Grau mit Platten und Gebrauchsspuren, nur eine Nummer. Die Tür klappt mit ihrer Treppe herunter. Zwei Wracks (beschädigt, ausgebrannt).
+
+**Innen** (Kabine etwa 13 m lang): Cockpit mit zwei Piloten, Teeküche an der Tür, vier Pulte an den Wänden, Gestelle mit Geräten, der Platz der Leitung
+mit dem großen Lagebild, eine Ruheecke, Lampen in kühlem Licht (`schirme::licht`: fünf Punktlichter ohne Schatten, nur wenn das Auge nah ist). Die Pulte,
+ihre Augen und Bildschirme stehen als Zahlen in `pegasus_masse.jfs` (`PULTE`, `PULT_AUGE`, `SCHIRME_PULT`, `SCHIRME_LEITUNG`); der Laufboden und
+seine Wände sind Kästen in `pegasus.rs` (`KASTEN`): wer das Modell ändert, passt sie an. Zu Fuß schaut man in der Kabine aus den eigenen Augen: hinter
+der Figur ist dort nur Wand.
+
+**Die Bildschirme leben** (`src/schirme.rs`): fünf Bilder (Lage, Funde, Klangbild, Signale, Flug), gemalt aus dem Zustand des Spiels, höchstens alle
+sieben Bilder des Spiels eines davon, gemalt und nach BC7 gepackt (eigener schneller Packer, nur Modus 6) von einem Faden im Hintergrund.
+
+**Die Regel der Aufklärung** (`game2_core/aufklaerung.rs`, ohne Bild): eine Spielregel, keine Nachbildung echter Technik.
+- Wer spricht, kann gefunden werden. Fahrzeuge der anderen Seite senden ab und zu Funk, fahrend öfter, im Gefecht noch öfter; wer ein Radar hat, auch damit.
+  Ein stilles Fahrzeug und ein Wrack hört niemand.
+- Jede Sekunde einer Sendung gibt eine **Peilung**: eine Richtung mit Fehler, keine Entfernung (nur grob, wie laut es ist). Peilungen von verschiedenen Orten
+  kreuzen sich. 150 s um einen stehenden Panzer: Ellipse 165 m, 30 m daneben. Dieselbe Zeit gerade auf ihn zu: 1402 m, 1302 m daneben.
+- Ein **Fund** wächst von „Signal“ über „Kettenfahrzeug“ zum Fahrzeug, geht mit ihm mit, solange man ihn hört, wird mit dem Alter größer und blasser und
+  ist nach 180 s vergessen. Höhe hilft, Wald und Hügel dazwischen dämpfen.
+- Die Besatzung arbeitet allein (erster Name nach etwa 65 s), der Spieler am Pult schneller (35 s). Nach vier Minuten um den Platz sind 11 von 11
+  gefunden und erkannt, in der Mitte 22 m daneben.
+- **Übung** ohne Gefecht: Die Fahrzeuge der anderen Seite, die auf dem Platz stehen, senden ab und zu, einige fahren eine kleine Runde.
+- Die Funde gehören der Seite des Spielers, auch der roten. Der Pegasus fliegt für den, der einsteigt.
+
+**Am Pult** (F2, noch einmal F2: das nächste): W S Fund wählen, linke Maustaste halten: abhören, 1 2 3 den Namen nach dem Klangbild, B auf die Karte,
+T Funk oder Radar, A D ein Himmelsviertel, V Kreis oder Rennbahn. E: aufstehen (nur am Boden). **Fliegen** (F1): wie der Jet, sanfter; V schaltet den
+Autopiloten (W S Höhe, A D Radius), B die Anflughilfe, T am Boden Tür und Treppe, in der Luft das Fahrwerk, X Täuschkörper im Gefecht. Verlässt der
+Spieler das Flugzeug mit Bild ab in der Luft, kreist die Besatzung weiter und findet weiter.
+
+**Wo man die Funde sieht**: auf der Karte (M) mit Ellipse, Raute, Zeichen, Sicherheit und Alter; ein Klick nahe einem Fund setzt die Marke darauf. Aus dem
+Pegasus geht sie mit dem ganzen Platz auf und hat zwei Knöpfe mehr: Kreis und Rennbahn legen die Bahn des Autopiloten. In den anderen
+Fahrzeugen stehen die sechs nächsten Funde klein im Bild und als Striche am Kompass. Auf der Karte der Haubitzen richtet eine Ziffer das Rohr auf den Fund.
+Im Gefecht drehen Besatzungen ohne Ziel den Turm zu einem Fund in 900 m, und wer einen neuen Weg sucht, nimmt einen Fund in 1400 m zuerst
+(`panzer_ki.rs`, `hinweis`). Fliegt kein Pegasus, gibt es keine Funde, und die Schlacht (`--munster-schlacht`) läuft Zahl für Zahl wie vorher.
+
+**Neue Marken auf der Karte**: `spielerkarte.rs` hat `MARKEN` (für alle) und `BAHNEN` (nur im Pegasus), `arten()` zählt, was jetzt geht. Eine weitere Art von
+Marke kommt als eigene Liste daneben; gezeichnet wird, was ein Flugzeug weiß, in seiner eigenen Datei (`pegasus_hud::karte`).
+
+```sh
+build/win/game2.exe --test pegasus       # weiter, kreisen, Start, Landung (dazu kabine, aufklaerung)
+build/win/game2.exe --munster-bilder DIR --nur peg_kabine,peg_pult --welt build/game2-stadt   # auch peg_stand, peg_leitung, peg_flug, peg_landung
+python apps/game2/tools/munster.py --skripte pegasus --spiel build/win/game2.exe
+python apps/game2/tools/munster.py pegasus                # das Flugzeug und seine Wracks backen
+```
+
+**Geprüft**: `modeltool pegasus.jfs --pruefen` 0 Befunde in 17 Stellungen (Ruhe, Fahrwerk in zehn Stufen, Tür und Treppe, Ruder an beiden Anschlägen) und in beiden
+Wracks (intakt 111 744 Dreiecke). `--test pegasus` 22, `kabine` 49 (Start nach 651 m, Kreis 40 m daneben, Landung mit 0,1 m/s Sinken; über die Treppe
+hinein, auf jeden Platz, hinaus), `aufklaerung` 73, dazu `jet`, `flug`, `panzer`, `munster`, `anhaenger`, `militaer`, `menu`, `daten` ohne Befund; unter Linux
+(WSL) `jet`, `pegasus`, `kabine`, `aufklaerung` mit derselben Summe der Funde (`0xf72ad4cf419c9913`). Fensterskripte `pegasus`, `karte`, `haubitze`,
+`a400m`, `fracht`, `jet`, `militaer`, `munster`. `--sums` der Stadt unverändert, `check --quick`. Absichtlich gebrochen und gefunden: Kreis 400 m daneben,
+kein Vergessen, der Spieler langsamer als die Besatzung, Funde für die falsche Seite, ein Wrack, das im Gefecht sendet, Marken, die nicht einrasten, die Kamera in
+der Kabine hinter der Figur. Ein Bildschirm neu kostet den Faden 6 bis 50 ms (Entwicklungsbau), das Bild des Spiels nur das Hochladen.
+
+**Offen**: Von Hand geflogen und gespielt hat es noch niemand. Die Karte der Haubitzen zeigt wie bisher auch ohne Pegasus alle Fahrzeuge als Dreiecke; damit der
+Pegasus dort gebraucht wird, müsste sie nur Gesehenes zeigen (nicht geändert). Auf der Übersicht liegen dicht stehende Funde übereinander, ihre Namen
+erscheinen erst näher heran. Die beiden Bildschirme am Tisch der Leitung sind breiter als ihr Bild. In der Luft kann man in der Kabine nicht umhergehen, nur
+die Plätze wechseln.

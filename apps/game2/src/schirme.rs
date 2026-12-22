@@ -4,11 +4,13 @@
 //   Lage       what they show, taken of the game while somebody is in the Pegasus
 //   Maler      the pictures: a dark ground, a calm blue and grey, amber for what is chosen; 0 the map with directions and finds, beside it
 //              the find chosen; 1 the list; 2 the sound picture with the three names; 3 the moving band of signals; 4 the plane, the search
-//   Teile      the textures and the quads a millimetre before the model's own dark screens.  Made when somebody comes near the first time;
-//              then one picture every few frames, in turn, only while he is there.  Before that they cost nothing
+//   Teile      the textures and the quads a millimetre before the model's own dark screens.  Made dark when somebody comes near the first time;
+//              then one picture every few frames, in turn, only while he is there: a thread paints and packs it (the map takes some
+//              milliseconds), the frame only puts it up.  Before that they cost nothing
 //
 // Nothing of a vehicle that was not found is on them: what is drawn comes from Aufklaerung::funde alone.
 
+use alloc::boxed::Box;
 use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -22,6 +24,7 @@ use gfx::{Dc, Surface, FMT_XRGB};
 use physics::math::{atan2, sincos, sqrt};
 use physics::{Iso, Vec3};
 use render3d::{Instance, InstanceId, Light, Material, MaterialDesc, MeshData, MeshId, Renderer, Sampling, Scene, TexelFormat, TextureId, TextureLevels, TextureRef, Transform, Wrap};
+use rt::sync::SpinLock;
 use ui::Style;
 
 use crate::fuhrpark::transform;
@@ -635,7 +638,7 @@ fn block(px: &[[i32; 3]; 16]) -> [u8; 16] {
 }
 
 /// a picture as a square texture of `n` texels with its levels, the rest under it dark
-fn stufen(sf: &Surface, n: usize, bc7: bool) -> Vec<Vec<u8>> {
+fn stufen(sf: &Surface, n: usize, bc7: bool, faeden: bool) -> Vec<Vec<u8>> {
     let mut rgb: Vec<[i32; 3]> = alloc::vec![[(GRUND >> 16 & 255) as i32, (GRUND >> 8 & 255) as i32, (GRUND & 255) as i32]; n * n];
     for y in 0..(sf.h as usize).min(n) {
         let r = y * sf.stride as usize;
@@ -661,7 +664,7 @@ fn stufen(sf: &Surface, n: usize, bc7: bool) -> Vec<Vec<u8>> {
                 }
                 v
             };
-            if b >= 64 {
+            if b >= 64 && faeden {
                 let teile = 8usize;
                 let _ = plat::parallel_for(teile, &|t, _| {
                     let v: Vec<u8> = (t * b / teile..(t + 1) * b / teile).flat_map(reihe).collect();
@@ -698,9 +701,65 @@ struct Tafelstueck {
     gross: [f64; 2],
 }
 
+/// the picture a thread works at: the painter goes in and comes back, the picture's levels once they are done
+#[derive(Default)]
+struct Fach {
+    maler: Option<Maler>,
+    fertig: Option<Vec<Vec<u8>>>,
+}
+
+/// the pictures' thread: one picture at a time
+#[derive(Default)]
+pub struct Werk {
+    maler: Option<Maler>,
+    /// the picture under way: its number, the clock it shows
+    laeuft: Option<(usize, u64, Arc<SpinLock<Fach>>)>,
+}
+
+impl Werk {
+    pub fn frei(&self) -> bool {
+        self.laeuft.is_none()
+    }
+
+    /// picture number n from now on, beside the main thread
+    pub fn beginnen(&mut self, n: usize, lage: &Lage, g: Option<&Arc<Gelaende>>, bc7: bool) {
+        let fach = Arc::new(SpinLock::new(Fach { maler: self.maler.take(), fertig: None }));
+        self.laeuft = Some((n, lage.uhr, fach.clone()));
+        let (lage, g) = (lage.clone(), g.cloned());
+        let arbeit = move || {
+            let mut m = fach.lock().maler.take().unwrap_or_else(Maler::neu);
+            let sf = m.malen(n, &lage, g.as_ref());
+            let v = stufen(&sf, sf.w as usize, bc7, false);
+            *fach.lock() = Fach { maler: Some(m), fertig: Some(v) };
+        };
+        if plat::thread_spawn(2 << 20, Box::new(arbeit.clone())).is_none() {
+            arbeit();
+        }
+    }
+
+    /// the picture that is done: its number, the clock it shows, its levels
+    pub fn holen(&mut self) -> Option<(usize, u64, Vec<Vec<u8>>)> {
+        let (n, uhr, fach) = self.laeuft.take()?;
+        let mut f = fach.lock();
+        let Some(v) = f.fertig.take() else {
+            drop(f);
+            self.laeuft = Some((n, uhr, fach));
+            return None;
+        };
+        self.maler = f.maler.take();
+        Some((n, uhr, v))
+    }
+
+    /// picture number n at once, on all cores
+    pub fn sofort(&mut self, n: usize, lage: &Lage, g: Option<&Arc<Gelaende>>, bc7: bool) -> Vec<Vec<u8>> {
+        let sf = self.maler.get_or_insert_with(Maler::neu).malen(n, lage, g);
+        stufen(&sf, sf.w as usize, bc7, true)
+    }
+}
+
 /// the screens in the scene
 pub struct Teile {
-    maler: Maler,
+    werk: Werk,
     texturen: Vec<TextureId>,
     stuecke: Vec<Tafelstueck>,
     /// which picture comes next, the frame of the last one; the clock and the state they show
@@ -717,13 +776,13 @@ const AN_DER_LEITUNG: [usize; 3] = [0, 1, 3];
 const JE_BILDER: u64 = 7;
 
 impl Teile {
-    fn neu(r: &mut Renderer, s: &mut Scene, z: &Zentrale, l: &Lage, g: Option<&Arc<Gelaende>>) -> gpu::Result<Teile> {
-        let mut maler = Maler::neu();
+    fn neu(r: &mut Renderer, s: &mut Scene, z: &Zentrale) -> gpu::Result<Teile> {
+        let bc7 = r.compressed_textures();
         let mut texturen = Vec::new();
         let mut stoffe = Vec::new();
         let mut netze: Vec<MeshId> = Vec::new();
-        for (n, gross) in GROSS.iter().enumerate() {
-            let id = hinauf(r, None, &maler.malen(n, l, g))?;
+        for gross in &GROSS {
+            let id = hinauf(r, None, gross[0] as usize, bc7, &leer(gross[0] as usize, bc7))?;
             texturen.push(id);
             // (it shines by itself: a calm light, the picture's own colours; rough, so that no lamp is mirrored in it)
             let mut m = Material::color(0.02, 0.02, 0.02);
@@ -745,10 +804,10 @@ impl Teile {
                 stuecke.push(Tafelstueck { inst, ort: p.iso().mul(&c.iso()).mul(&Iso::at(Vec3::new(0.0, 0.0, -0.0025))), gross: [b, b * form] });
             }
         }
-        Ok(Teile { maler, texturen, stuecke, naechstes: 0, bilder: 0, gezeigt: [Some(l.uhr); 5], da: false })
+        Ok(Teile { werk: Werk::default(), texturen, stuecke, naechstes: 0, bilder: 0, gezeigt: [None; 5], da: false })
     }
 
-    /// once a frame: the quads where the aircraft is, one picture anew (`alle`: every one, for a single still picture)
+    /// once a frame: the quads where the aircraft is, one picture anew (`alle`: every one at once, for a single still picture)
     pub fn setzen(teile: &mut Option<Teile>, r: &mut Renderer, s: &mut Scene, stand: Option<(&Iso, &Zentrale, &Lage)>, g: Option<&Arc<Gelaende>>, auge: Vec3, alle: bool) -> gpu::Result<()> {
         let nah = stand.filter(|(l, ..)| {
             let a = l.inverse_transform_point(auge);
@@ -764,23 +823,37 @@ impl Teile {
             return Ok(());
         };
         if teile.is_none() {
-            *teile = Some(Teile::neu(r, s, z, lage, g)?);
+            *teile = Some(Teile::neu(r, s, z)?);
         }
         let Some(t) = teile else { return Ok(()) };
         t.da = true;
         for x in &t.stuecke {
             s.set_transform(x.inst, &transform(&l.mul(&x.ort), [x.gross[0] as f32, x.gross[1] as f32, 1.0]))?;
         }
-        t.bilder += 1;
-        for n in 0..GROSS.len() {
-            let dran = alle || n == t.naechstes && t.bilder.is_multiple_of(JE_BILDER);
-            if dran && t.gezeigt[n] != Some(lage.uhr) {
-                hinauf(r, Some(t.texturen[n]), &t.maler.malen(n, lage, g))?;
-                t.gezeigt[n] = Some(lage.uhr);
+        let bc7 = r.compressed_textures();
+        if alle {
+            for n in 0..GROSS.len() {
+                if t.gezeigt[n] != Some(lage.uhr) {
+                    hinauf(r, Some(t.texturen[n]), GROSS[n][0] as usize, bc7, &t.werk.sofort(n, lage, g, bc7))?;
+                    t.gezeigt[n] = Some(lage.uhr);
+                }
             }
+            return Ok(());
         }
-        if t.bilder.is_multiple_of(JE_BILDER) {
-            t.naechstes = (t.naechstes + 1) % GROSS.len();
+        // ---- the picture that is done goes up
+        if let Some((n, uhr, v)) = t.werk.holen() {
+            hinauf(r, Some(t.texturen[n]), GROSS[n][0] as usize, bc7, &v)?;
+            t.gezeigt[n] = Some(uhr);
+        }
+        // ---- the next one
+        t.bilder += 1;
+        if !t.werk.frei() || !t.bilder.is_multiple_of(JE_BILDER) {
+            return Ok(());
+        }
+        let n = t.naechstes;
+        t.naechstes = (n + 1) % GROSS.len();
+        if t.gezeigt[n] != Some(lage.uhr) {
+            t.werk.beginnen(n, lage, g, bc7);
         }
         Ok(())
     }
@@ -798,11 +871,23 @@ pub fn licht(l: &Iso, auge: Vec3) -> impl Iterator<Item = Light> {
     [9.6, 6.6, 3.5, 0.3, -2.4].into_iter().filter(move |_| k > 0.0).map(move |z| Light::point(l.transform_point(Vec3::new(0.0, 3.22, z)).to_array(), [0.74, 0.87, 1.0], (LAMPE * k) as f32, Some(4.2)))
 }
 
-/// a picture into a new texture or in the place of an old one
-fn hinauf(r: &mut Renderer, alt: Option<TextureId>, sf: &Surface) -> gpu::Result<TextureId> {
-    let bc7 = r.compressed_textures();
-    let n = sf.w as usize;
-    let v = stufen(sf, n, bc7);
+/// a screen that shows nothing yet: the levels of a dark texture
+fn leer(n: usize, bc7: bool) -> Vec<Vec<u8>> {
+    let c = [(GRUND >> 16 & 255) as i32, (GRUND >> 8 & 255) as i32, (GRUND & 255) as i32];
+    let (b, h) = (block(&[c; 16]), [c[0] as u8, c[1] as u8, c[2] as u8, 255]);
+    let mut v = Vec::new();
+    let mut k = n;
+    loop {
+        v.push(if bc7 { b.repeat(k.div_ceil(4) * k.div_ceil(4)) } else { h.repeat(k * k) });
+        if k == 1 {
+            return v;
+        }
+        k /= 2;
+    }
+}
+
+/// a picture's levels into a new texture or in the place of an old one
+fn hinauf(r: &mut Renderer, alt: Option<TextureId>, n: usize, bc7: bool, v: &[Vec<u8>]) -> gpu::Result<TextureId> {
     let levels: Vec<&[u8]> = v.iter().map(|l| &l[..]).collect();
     let d = TextureLevels { size: n as u32, format: if bc7 { TexelFormat::Bc7 } else { TexelFormat::Rgba8 }, srgb: true, levels: &levels };
     match alt {
@@ -811,11 +896,22 @@ fn hinauf(r: &mut Renderer, alt: Option<TextureId>, sf: &Surface) -> gpu::Result
     }
 }
 
+/// (tests) what a picture takes the thread (ms): painted, packed
+pub fn dauer(m: &mut Maler, n: usize, l: &Lage, g: Option<&Arc<Gelaende>>) -> [f64; 2] {
+    let a = plat::time_us();
+    let sf = m.malen(n, l, g);
+    let b = plat::time_us();
+    let v = stufen(&sf, sf.w as usize, true, false);
+    let c = plat::time_us();
+    assert!(!v.is_empty());
+    [(b - a) as f64 / 1000.0, (c - b) as f64 / 1000.0]
+}
+
 /// (tests) the quick blocks read back: the largest error of a picture's colours, the error on average
 pub fn probe(sf: &Surface) -> (i32, f64) {
     let n = sf.w as usize;
-    let v = stufen(sf, n, true);
-    let roh = stufen(sf, n, false);
+    let v = stufen(sf, n, true, true);
+    let roh = stufen(sf, n, false, true);
     const GEWICHT: [i32; 16] = [0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64];
     let (mut schlimm, mut alle) = (0, 0i64);
     for (k, q) in v[0].chunks_exact(16).enumerate() {
