@@ -177,7 +177,12 @@ fn platz(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     // ---- no tree, no wood, no crew's way, no foreign building on it
     let im_weg = g.baeume.iter().filter(|b| b.art != ZAUN && bahn::abstand(b.ort.x, b.ort.z) < 2.0).count();
     c.check(im_weg == 0, || format!("{im_weg} Bäume auf der Schießbahn"));
-    let im_weg = g.baeume.iter().filter(|b| b.art == ZAUN && (bahn::drin(b.ort.x, b.ort.z) || b.ort.x < -211.0 && b.ort.x > -302.0 && (b.ort.z - 739.0).abs() < 4.0)).count();
+    // (a piece of fence is 2.5 m long: none reaches into the way or stands within half a metre of it)
+    let am_weg = |x: f64, z: f64| {
+        let [x0, z0, x1, z1] = bahn::WEG;
+        x < x0 - 2.0 && x > x1 - 2.0 && (z - z0 - (z1 - z0) * (x - x0) / (x1 - x0)).abs() < bahn::WEG_B + 1.25 + 0.5
+    };
+    let im_weg = g.baeume.iter().filter(|b| b.art == ZAUN && (bahn::drin(b.ort.x, b.ort.z) || am_weg(b.ort.x, b.ort.z))).count();
     c.check(im_weg == 0, || format!("{im_weg} Zaunfelder auf der Schießbahn oder auf ihrem Weg"));
     c.check(wald(-320.0, 900.0) == 0.0 && wald(-390.0, 1000.0) == 0.0, || String::from("Wald auf der Schießbahn"));
     let (knoten, _) = wege(g, 32.0);

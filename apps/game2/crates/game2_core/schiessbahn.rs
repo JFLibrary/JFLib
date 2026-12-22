@@ -51,8 +51,8 @@ pub const FANG_H: f64 = 9.0;
 /// the ground rises to the south by so much from the 50 m on: lying one sees every row over the one before
 const STEIGT: f64 = 1.0;
 /// the way from the vehicle park past the fuel depot [x, z, x, z], half its width
-const WEG: [f64; 4] = [-209.0, 739.0, -300.0, 739.5];
-const WEG_B: f64 = 1.7;
+pub const WEG: [f64; 4] = [-209.0, 739.0, -300.0, 739.5];
+pub const WEG_B: f64 = 1.7;
 
 /// where a game begins there: behind the middle lanes [x, z]
 pub const START: [f64; 2] = [BAHN_1 - 3.5 * BAHN_B, LINIE - 8.5];
