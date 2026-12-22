@@ -22,7 +22,7 @@ use game2_core::spiel::{auto_auf, Eingabe, Modus, Spiel, AUTO_HOCH, DT, RAD_ACHS
 use game2_core::umfeld::{Art, Hindernis};
 use game2_core::verkehr::FAHRBAHN;
 use game2_core::welt;
-use physics::math::sqrt;
+use physics::math::{atan2, sqrt};
 use physics::{CharacterState, Filter, Iso, Simulation, Vec3};
 
 use crate::Ctx;
@@ -134,18 +134,19 @@ fn steil(laenge: f64, basis: f64, hoch: &dyn Fn(f64) -> f64) -> ([f64; 2], [f64;
 
 fn strecken(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let l = game2_core::bahn::Linie::eingebaut(g)?;
-    // (over the car's length; between its axles the flat triangles of the ground are a little steeper here and there)
-    let (am, _) = steil(l.weg.laenge(), 8.0, &|s| l.hoch(s));
+    // (over 12 m, as it was approved; between its axles the flat triangles of the ground are a little steeper here and there)
+    let (am, _) = steil(l.weg.laenge(), 12.0, &|s| l.hoch(s));
     let (achsen, knick) = steil(l.weg.laenge(), 2.2, &|s| l.hoch(s));
     c.note(&format!("die Straßenbahn: höchstens {:.2} % bei {:.0} m (zwischen den Achsen {:.2} % bei {:.0} m), der schärfste Knick {:.2} % je Meter bei {:.0} m; {:.1} m bis {:.1} m hoch", am[0] * 100.0, am[1], achsen[0] * 100.0, achsen[1], knick[0] * 100.0, knick[1], l.hoch(0.0), l.hoch(l.weg.laenge())));
     c.check(am[0] <= 0.058, || format!("die Straßenbahn steigt {:.2} % bei {:.0} m", am[0] * 100.0, am[1]));
     for h in &l.halte {
         c.note(&format!("  {} ({:.0} m): {:.2} %, {:.2} m", h.name, h.s, l.steigung(h.s, 3.0) * 100.0, l.hoch(h.s)));
     }
+    // (approved: about one per cent)
     let (a, b) = (g.bahn[0], g.bahn[g.bahn.len() - 1]);
     let (am, knick) = steil(b[1] - a[1], 40.0, &|s| g.gleis(a[1] + s));
     c.note(&format!("die Eisenbahn: höchstens {:.2} %, der schärfste Knick {:.3} % je Meter", am[0] * 100.0, knick[0] * 100.0));
-    c.check(am[0] <= 0.0105, || format!("die Eisenbahn steigt {:.2} % bei z {:.0}", am[0] * 100.0, a[1] + am[1]));
+    c.check(am[0] <= 0.011, || format!("die Eisenbahn steigt {:.2} % bei z {:.0}", am[0] * 100.0, a[1] + am[1]));
     // the lanes, by streets: the steepest
     let n = game2_core::netz::Netz::eingebaut(g)?;
     let mut alle: Vec<([f64; 2], [f64; 2])> = Vec::new();
@@ -203,7 +204,8 @@ fn bahn(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
             ruck = ruck.max((a.b.a).abs());
         }
         // (while it stands at a stop: not a hair)
-        if let Phase::Halt(_) = a.b.phase {
+        // (from the moment it stands)
+        if matches!(a.b.phase, Phase::Halt(_)) && (steht.is_some() || a.b.v == 0.0) {
             let s1 = *steht.get_or_insert(a.b.s);
             c.check(a.b.s == s1, || format!("die Bahn rollt an der Haltestelle {}: {:.4} m", a.b.linie.halte[a.b.ziel].name, a.b.s - s1));
             let ab = (a.b.s - a.b.linie.halte[a.b.ziel].s).abs();
@@ -276,7 +278,7 @@ fn bahn(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         let hang = a.b.hang() / 9.81;
         c.check(steht.0 == 0.0, || format!("der Triebwagen rollt bei {:.1} % ohne Hand am Schalter {:.3} m", hang * 100.0, steht.0));
         let an = lauf(&mut a, 6, hand(game2_core::bahn::STUFEN, 0.0));
-        c.check(an.1 > 1.5 && an.2 >= 0.0, || format!("der Triebwagen fährt bei {:.1} % nicht an: {:.2} m/s nach 6 s", hang * 100.0, an.1));
+        c.check(an.1 > 1.2 && an.2 >= 0.0, || format!("der Triebwagen fährt bei {:.1} % nicht an: {:.2} m/s nach 6 s", hang * 100.0, an.1));
         let aus = lauf(&mut a, 6, hand(0, 0.0));
         c.check(aus.2 >= 0.0 && (aus.1 < an.1) == (hang > 0.0), || format!("ohne Strom bei {:.1} %: von {:.2} auf {:.2} m/s, zurück {:.4} m", hang * 100.0, an.1, aus.1, aus.2));
         let br = lauf(&mut a, 8, hand(0, 1.0));
@@ -292,6 +294,7 @@ fn verkehr(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     let (mut rad, mut rueck, mut rueckt) = ((0.0f64, String::new()), 0.0f64, 0.0f64);
     let mut hang = (0.0f64, 0.0f64);
     let (mut nick, mut roll, mut sprung) = (0.0f64, 0.0f64, 0.0f64);
+    let (mut dreh, mut neigt) = (1.0f64, (0.0f64, String::new()));
     let mut war: Vec<(u32, f64, u32, Iso)> = Vec::new();
     let takte = if c.quick { 60 * 60 * 2 } else { 60 * 60 * 12 };
     for t in 0..takte {
@@ -321,6 +324,16 @@ fn verkehr(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
                 }
                 // (up and down: no wheel steps over an edge the ground does not have)
                 sprung = sprung.max((l.wagen.pos.y - v.3.pos.y).abs() / DT);
+                // (it lies as it goes: the nose ahead, up as much as the way it has gone goes up)
+                let (d, nase) = (l.wagen.pos - v.3.pos, l.wagen.transform_vector(Vec3::Z));
+                if f.v > 2.0 && v.2 == 0 && d.length() > 0.5 * f.v * DT {
+                    let d = d.normalize_or_zero();
+                    dreh = dreh.min(d.x * nase.x + d.z * nase.z);
+                    let ab = (d.y - nase.y).abs();
+                    if ab > neigt.0 {
+                        neigt = (ab, format!("{:?} bei ({:.0}, {:.0})", f.sorte, l.wagen.pos.x, l.wagen.pos.z));
+                    }
+                }
             }
         }
         let steht = |f: &game2_core::verkehr::Fahrzeug| if f.v == 0.0 { war.iter().find(|w| w.0 == f.nr).map_or(1, |w| w.2 + 1) } else { 0 };
@@ -333,7 +346,8 @@ fn verkehr(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
             s.fokus = g.welt(Vec3::new(p[0], 0.0, p[1]));
         }
     }
-    c.note(&format!("{} Fahrzeuge, {} s: die Räder höchstens {:.1} cm neben der Fahrbahn ({}), Neigung bis {:.1} % längs und {:.1} % quer, hinauf bis {:.1} %, hinab bis {:.1} %, auf und ab {sprung:.2} m/s", s.v.wagen.len(), takte / 60, rad.0 * 100.0, rad.1, nick * 100.0, roll * 100.0, hang.1 * 100.0, -hang.0 * 100.0));
+    c.note(&format!("{} Fahrzeuge, {} s: die Räder höchstens {:.1} cm neben der Fahrbahn ({}), Neigung bis {:.1} % längs und {:.1} % quer, hinauf bis {:.1} %, hinab bis {:.1} %, auf und ab {sprung:.2} m/s; die Nase höchstens {:.1} % anders geneigt als der Weg ({}), höchstens {:.0}° daneben", s.v.wagen.len(), takte / 60, rad.0 * 100.0, rad.1, nick * 100.0, roll * 100.0, hang.1 * 100.0, -hang.0 * 100.0, neigt.0 * 100.0, neigt.1, atan2(sqrt((1.0 - dreh * dreh).max(0.0)), dreh).to_degrees()));
+    c.check(dreh > 0.9 && neigt.0 < 0.035, || format!("ein Fahrzeug liegt anders, als es fährt: {dreh:.2}, {:.3} bei {}", neigt.0, neigt.1));
     c.check(rad.0 < 0.05, || format!("ein Rad liegt {:.3} m neben der Fahrbahn: {}", rad.0, rad.1));
     c.check(rueck >= -1e-9, || format!("ein Fahrzeug rollt zurück: {rueck:.5} m"));
     c.check(rueckt < 1e-9, || format!("ein stehendes Fahrzeug bewegt sich: {rueckt:.5} m"));

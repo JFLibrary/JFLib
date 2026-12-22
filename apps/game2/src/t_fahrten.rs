@@ -250,7 +250,7 @@ fn plaetze(c: &mut Ctx, w: &crate::welt::Welt) -> Result<(), String> {
         for (was, p) in [("die Kante", h.ort), ("die Stufe", h.tuer)] {
             match grund(&s, p) {
                 Some(y) if (-0.03..0.5).contains(&(y - g.hoehe(p.x, p.z))) => {}
-                y => f.push(format!("{was}: Boden {y:?}")),
+                y => f.push(format!("{was}: Boden {:.3} über dem Plan", y.map_or(f64::NAN, |y| y - g.hoehe(p.x, p.z)))),
             }
         }
         if steht_in(&s, g.welt(Vec3::new(h.ort.x, 0.02, h.ort.z)), 0.26) {
@@ -494,6 +494,10 @@ impl Bot<'_> {
             if t % 600 == 0 || linie.is_empty() || anfahrt && t % 10 == 0 {
                 match strecke(&n, &l, ziel) {
                     Some(x) => {
+                        // (a turning missed: worth a line)
+                        if !anfahrt && !linie.is_empty() && x.0.len() > linie.len() - hier + 60 {
+                            self.c.note(&format!("Takt {}: bei ({:.1}, {:.1}) neu geplant: {} statt {} m", self.s.takt, l.pos.x, l.pos.z, x.0.len(), linie.len() - hier));
+                        }
                         anfahrt = false;
                         (linie, tempo) = x;
                         hier = 0;
@@ -548,6 +552,8 @@ impl Bot<'_> {
                 soll = soll.min(sqrt(2.0 * 2.0 * (d - 2.4).max(0.0)));
             }
             let vor = if v > soll + 0.7 { -((v - soll) * 0.35).min(1.0) } else if v < soll - 0.2 { ((soll - v) * 0.5).clamp(0.15, 0.8) } else { 0.0 };
+            // (uphill more of it: what the slope takes)
+            let vor = if vor > 0.0 { (vor + 7.0 * l.transform_vector(Vec3::new(0.0, 0.0, -1.0)).y).clamp(0.05, 1.0) } else { vor };
             let vor = if soll < 0.15 && v < 0.4 { 0.0 } else { vor };
             self.tick(&Eingabe { vor, seite, bremse: soll < 0.15 && v < 0.4, ..Eingabe::default() });
             steht = if v.abs() < 0.2 { steht + 1 } else { 0 };

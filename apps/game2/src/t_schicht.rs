@@ -114,6 +114,8 @@ impl Bot<'_> {
         } else if b.v > soll + 0.15 {
             // (as much brake as takes it down in a second or two)
             let muss = ((b.v - soll) * 0.5 + if halt < 6.0 && b.v > 0.6 * halt { 0.32 } else { 0.0 }).min(0.52);
+            // (downhill the brake holds the car, too; uphill the slope helps)
+            let muss = (muss - b.hang() / game2_core::bahn::BREMSE_MAX).clamp(0.0, 1.0);
             if g.stufe > 0 || g.bremse < muss {
                 e.vor = -1.0;
             } else if g.bremse > muss + 0.05 {
@@ -121,7 +123,7 @@ impl Bot<'_> {
             }
         } else if b.v < soll - 0.5 && (g.bremse > 0.0 || g.stufe < 6) || b.v < 0.3 && g.bremse > 0.0 {
             // (one notch after the other)
-            if g.bremse > 0.0 || h.pause == 0 && (g.stufe as f64) < 2.0 + b.v * 1.4 {
+            if g.bremse > 0.0 || h.pause == 0 && (g.stufe as f64) < 2.0 + b.v * 1.4 + (b.hang() / game2_core::bahn::zug(1, 0.0)).max(0.0) {
                 e.vor = 1.0;
                 h.pause = 20;
             }

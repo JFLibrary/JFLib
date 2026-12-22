@@ -452,6 +452,12 @@ impl Netz {
 
     /// the place s metres along a way (its middle line), from the segment `punkt` on if it is known
     pub fn lage(&self, kante: u16, s: f64) -> Lage {
+        let l = self.lage_flach(kante, s);
+        Lage { ort: self.auf(l.ort.x, l.ort.z, l.hoch), ..l }
+    }
+
+    /// the same on the flat plan (its height the one over it): for whoever asks for the way and not for the ground
+    pub fn lage_flach(&self, kante: u16, s: f64) -> Lage {
         let k = &self.kanten[kante as usize];
         let (von, bis) = (k.von as usize, k.bis as usize);
         // (the last point whose place is not beyond s: halving)
@@ -478,18 +484,18 @@ impl Netz {
         let d = q.ort - p.ort;
         let inv = if l > 0.0 { 1.0 / l } else { 0.0 };
         let o = p.ort + d * t;
-        Lage { ort: self.auf(o.x, o.z, o.y), hoch: o.y, dx: d.x * inv, dz: d.z * inv, frei: p.frei + (q.frei - p.frei) * t, punkt: i as u32 }
+        Lage { ort: o, hoch: o.y, dx: d.x * inv, dz: d.z * inv, frei: p.frei + (q.frei - p.frei) * t, punkt: i as u32 }
     }
 
     /// the ground's height at a point beside the middle line: `s` along the way, `rechts` metres to the right of it (seen from a to b)
     pub fn hoehe(&self, kante: u16, s: f64, rechts: f64) -> f64 {
-        let l = self.lage(kante, s);
+        let l = self.lage_flach(kante, s);
         self.boden(l.ort.x - l.dz * rechts, l.ort.z + l.dx * rechts) + self.flach(kante, s, rechts)
     }
 
     /// ... over the flat plan: a kerb lies at its own slant
     pub fn flach(&self, kante: u16, s: f64, rechts: f64) -> f64 {
-        let l = self.lage(kante, s);
+        let l = self.lage_flach(kante, s);
         let k = &self.kanten[kante as usize];
         let (von, bis) = (k.von as usize, k.bis as usize);
         let mut y = l.hoch;
