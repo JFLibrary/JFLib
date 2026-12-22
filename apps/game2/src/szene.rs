@@ -1152,7 +1152,7 @@ impl Szene {
             }
             None => (self.orte.grenze, 600.0f32, 600.0f32),
         };
-        let boden = [[-hx, -0.3, -hz], [hx, -0.3, -hz], [hx, -0.3, hz], [-hx, -0.3, hz]];
+        let boden = [[-hx, -12.0, -hz], [hx, -12.0, -hz], [hx, -12.0, hz], [-hx, -12.0, hz]];
         let gm = r.add_material(&Material::color(0.42, 0.40, 0.35)).map_err(|x| e("Boden", x))?;
         let gmesh = r.add_mesh(&MeshData { positions: &boden, normals: &[[0.0, 1.0, 0.0]; 4], uvs: &[[0.0, 0.0]; 4], indices: &[0, 2, 1, 0, 3, 2] }).map_err(|x| e("Boden", x))?;
         let heide = self.gelaende.is_some();

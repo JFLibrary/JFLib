@@ -4592,7 +4592,7 @@ auf seinem Gelände, ohne ist er flach.
 
 **Roh, und Arbeit der drei Teile dieser Welle**: Häuser stehen als Ganzes auf der Höhe ihrer Front (Sockel und Stufen am Hang fehlen), das Wasser
 liegt noch 2 m unter dem Boden statt auf seinem Spiegel, Schloss und Gut stehen nicht in der Stadt; im Spiel gehen Verkehr, Straßenbahn und
-Leute noch auf y = 0; das Tal ringsum, die Wälder am Rand und die Tunnel fehlen.
+Leute noch auf y = 0; das Tal ringsum, die Wälder am Rand und die Tunnel fehlen (an ihrer Stelle eine graue Platte 12 m unter dem Markt).
 
 **Höhen ändern**: `hoehenpunkte.jfs`, dann `gelaende.py --release`, `welt.py --stadt --release`, `wege.py --release`. In GameCAD lassen sie sich noch nicht
 bearbeiten; das kommt als eigener Schritt (GC5).
