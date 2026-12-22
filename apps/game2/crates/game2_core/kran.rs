@@ -591,6 +591,7 @@ impl Gefecht {
         let mut s = self.panzer[i].kranlage(kb);
         let mut seil = self.panzer[i].gelenke[kb.haken];
         let h = &bau.gelenke[kb.haken];
+        let war_voll = k.voll;
         (k.voll, k.stoesst) = (false, false);
         // ---- the wishes: the operator's, the crane's own when it folds itself up (up with the hook, in, round, down)
         let mut will = [0.0; 4];
@@ -723,7 +724,8 @@ impl Gefecht {
             if let Some(x) = last.filter(|x| t < 0.0 && !x.frei) {
                 // (slowly tight, and no tighter than the table allows)
                 t = t.max(-if k.zug > 0.0 { STRAFFEN } else { 0.4 });
-                if k.zug - x.masse * SEIL * SEIL * t * DT > kann {
+                // (what is too heavy bounces on its wheels: between two bounces the winch does not go on)
+                if k.zug - x.masse * SEIL * SEIL * t * DT > kann || war_voll && k.zug_ruhig > 0.85 * kann {
                     (k.voll, t) = (true, 0.0);
                 }
             }

@@ -69,10 +69,10 @@ const UEBUNGEN: [Uebung; 3] = [
     Uebung { art: Art::KranLeicht, steil: 50.0, wolf: [4.2, 5.0], schwer: ("ladung_luftpalette", 6.0), still: (6.0, [6.0, 3.0]) },
 ];
 
-/// a plain with the crane in its middle (it looks along z), the player in it
+/// a plain with the crane in its middle (it looks to where z falls, its left is where x falls: a boom turned by a positive angle), the player in it
 fn mit_kran(art: Art) -> Result<Spiel, String> {
     let mut s = crate::t_spiel::nachbau_spiel()?;
-    kiste(&mut s.sim, Vec3::new(X - 400.0, -1.0, -400.0), Vec3::new(X + 400.0, 0.0, 400.0));
+    kiste(&mut s.sim, Vec3::new(X - 900.0, -1.0, -900.0), Vec3::new(X + 900.0, 0.0, 1500.0));
     hinein(&mut s, art, Vec3::new(X, 0.02, 0.0));
     Ok(s)
 }
@@ -92,7 +92,7 @@ fn bruch(was: &str) -> bool {
 
 /// what is wrong with the crane when one asks for it: `lahm` a third of its speed (fahren), `flach` it does not rise on its pads (stuetzen), `schief` its
 /// hook hangs beside the boom (umladen, versetzen), `stark` ten times the table (grenzen), `geist` its boom feels nothing (anstossen); `zittert`
-/// (ruhig) and `anders` (gleich) are in their exercises
+/// (ruhig), `anders` (gleich) and `zugestellt` (platz) are in their exercises
 fn brechen(s: &mut Spiel, k: usize) {
     let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(k)) else { return };
     let mut b = (*p.bau).clone();
@@ -149,17 +149,27 @@ fn tempo(s: &Spiel) -> [f64; 4] {
     p(s).kran.as_ref().map_or([0.0; 4], |k| k.tempo)
 }
 
+/// the same for so many ticks -> whether it was said meanwhile (a hint goes again after a few seconds)
+fn sagt(s: &mut Spiel, n: u32, e: &Eingabe, was: &str) -> bool {
+    let mut da = false;
+    for _ in 0..n {
+        s.tick(e);
+        da |= text(s) == was;
+    }
+    da
+}
+
 fn taste(s: &mut Spiel, e: Eingabe) {
     s.tick(&e);
     lauf(s, 2, &RUHE);
 }
 
-/// out onto its pads, the player in the crane's cab -> s
+/// out onto its pads, the player in the crane's cab -> s (it refuses: at once back)
 pub(crate) fn aufbauen(s: &mut Spiel) -> f64 {
     taste(s, Eingabe { platz: Some(1), ..RUHE });
     taste(s, Eingabe { arbeit: true, ..RUHE });
     let mut n = 0;
-    while !p(s).kran.as_ref().is_some_and(|k| k.bereit()) && n < 60 * 40 {
+    while p(s).kran.as_ref().is_some_and(|k| k.stuetzt && !k.bereit()) && n < 60 * 40 {
         s.tick(&RUHE);
         n += 1;
     }
@@ -366,7 +376,7 @@ fn umladen(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
     aufnehmen(&mut s, von, u.steil, 3.2)?;
     let k = stand(&s);
     let m = SORTEN[nr("ladung_palette")].masse;
-    c.check((k.gewicht - m).abs() < 0.03 * m && k.anteil < 0.1 && schief(&wo(&s, palette)) < 2.0, || format!("am Haken {:.0} statt {m} kg, {:.1} Grad schief", k.gewicht, schief(&wo(&s, palette))));
+    c.check((k.gewicht - m).abs() < 0.03 * m && (k.anteil - m / k.traegt).abs() < 0.03 && schief(&wo(&s, palette)) < 2.0, || format!("am Haken {:.0} statt {m} kg, {:.2} ausgelastet, {:.1} Grad schief", k.gewicht, k.anteil, schief(&wo(&s, palette))));
     let ziel = auf(&s, 0.5 * (bett[1] + bett[2]));
     if !hin(&mut s, ziel, u.steil) {
         return Err(format!("die Palette kommt nicht über den Lkw: {:?} „{}“", stand(&s), text(&s)));
@@ -429,7 +439,7 @@ fn umladen(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
 fn versetzen(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
     let mut s = mit_kran(u.art)?;
     let wolf = wagen(&mut s, Art::Jeep, 8.0, 0.0, 0.4);
-    let wrack = wagen(&mut s, Art::Jeep, -8.0, -4.0, 0.0);
+    let wrack = wagen(&mut s, Art::Jeep, -6.8, -1.6, 0.0);
     aufbauen(&mut s);
     if let Some(g) = s.gefecht.as_mut() {
         g.beenden(&mut s.sim, wrack, Ende::Ausgebrannt, false);
@@ -437,7 +447,8 @@ fn versetzen(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
     lauf(&mut s, 60 * 30, &RUHE);
     let m = der(&s, wolf).gewicht();
     let a = ort(&s, wolf);
-    aufnehmen(&mut s, a.pos, (u.steil - 7.0).max(50.0), 1.5)?;
+    // (high: the boom drawn in on its way lets it down)
+    aufnehmen(&mut s, a.pos, (u.steil - 7.0).max(50.0), 4.5)?;
     let k = stand(&s);
     c.check((k.gewicht - m).abs() < 0.03 * m && neigung(&ort(&s, wolf)) < 3.0, || format!("der Wolf wiegt {m:.0} kg, angezeigt sind {:.0}; er hängt {:.1} Grad schief", k.gewicht, neigung(&ort(&s, wolf))));
     let ziel = Vec3::new(X + u.wolf[0], 0.0, u.wolf[1]);
@@ -491,10 +502,10 @@ fn grenzen(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
     let o = wo(&s, luft).pos;
     aufnehmen(&mut s, o, 45.0, 2.0)?;
     let m = stand(&s).gewicht;
-    lauf(&mut s, 60 * 40, &Eingabe { kran: [1.0, 0.0], ..RUHE });
+    let gesagt = sagt(&mut s, 60 * 40, &Eingabe { kran: [1.0, 0.0], ..RUHE }, "Die Tragkraft ist erreicht: Der Kran hält an.");
     let k = stand(&s);
     c.check(k.anteil > 0.93 && k.anteil <= 1.0 && k.voll && tempo(&s)[AUSFAHREN] == 0.0, || format!("weit draußen: {:.3} ausgelastet bei {:.2} m, hält an: {}", k.anteil, k.weit, k.voll));
-    c.check(text(&s) == "Die Tragkraft ist erreicht: Der Kran hält an.", || format!("an der Grenze: „{}“", text(&s)));
+    c.check(gesagt, || String::from("an der Grenze sagt er nichts"));
     lauf(&mut s, 60 * 10, &Eingabe { vor: -1.0, ..RUHE });
     let n = stand(&s);
     c.check(n.anteil <= 1.0 && neigung(&lage(&s)) < 0.01, || format!("gesenkt: {:.3} ausgelastet, der Wagen {:.2} Grad schief", n.anteil, neigung(&lage(&s))));
@@ -528,32 +539,31 @@ fn anstossen(c: &mut Ctx, u: &Uebung) -> Result<(), String> {
     let kiste_nr = last(&mut s, "ladung_kiste_gross", 8.0, 0.0, -1.75);
     aufbauen(&mut s);
     // (four metres high, ahead of where the load comes round)
-    kiste(&mut s.sim, Vec3::new(X + 4.0, 0.0, 4.0), Vec3::new(X + 12.0, 4.0, 4.4));
+    kiste(&mut s.sim, Vec3::new(X + 4.0, 0.0, -4.4), Vec3::new(X + 12.0, 4.0, -4.0));
     let o = wo(&s, kiste_nr).pos;
     aufnehmen(&mut s, o, u.steil, 1.0)?;
     // ---- round towards the wall with the load as high as a man: it stays on this side
+    let (z, von) = (wo(&s, kiste_nr).pos.z, stand(&s).dreht);
     let mut n = 0;
-    while stand(&s).dreht > 0.6 && n < 60 * 60 {
-        s.tick(&Eingabe { seite: 1.0, ..RUHE });
+    while stand(&s).dreht < von + 0.5 && n < 60 * 20 {
+        s.tick(&Eingabe { seite: -1.0, ..RUHE });
         n += 1;
     }
     lauf(&mut s, 60 * 4, &RUHE);
     let i = wo(&s, kiste_nr);
     let k = stand(&s);
-    c.check(i.pos.z < 4.0 - 0.25 && stand(&s).last.is_some(), || format!("die Kiste ist bei z {:.2}, die Mauer bei 4,00", i.pos.z));
-    c.check(k.dreht < 0.7, || format!("der Ausleger ist erst bei {:.0} Grad", k.dreht / GRAD));
+    c.check(i.pos.z > -4.0 + 0.25 && i.pos.z < z - 0.5 && k.last.is_some(), || format!("die Kiste ist bei z {:.2} (vorher {z:.2}), die Mauer bei -4,00", i.pos.z));
+    c.check(k.dreht > von + 0.2 && k.anteil <= 1.02, || format!("der Ausleger dreht von {:.0} auf {:.0} Grad, {:.2} ausgelastet", von / GRAD, k.dreht / GRAD, k.anteil));
+    c.note(&format!("die Kiste bleibt {:.2} m vor der Mauer, der Ausleger dreht {:.0} Grad weiter, {:.2} ausgelastet", i.pos.z + 4.0, (k.dreht - von) / GRAD, k.anteil));
     // ---- a high wall: the boom does not go through it, and says so
     let mut s = mit_kran(u.art)?;
-    kiste(&mut s.sim, Vec3::new(X + 5.0, 0.0, 4.0), Vec3::new(X + 5.4, 14.0, 12.0));
+    kiste(&mut s.sim, Vec3::new(X - 5.4, 0.0, -12.0), Vec3::new(X - 5.0, 14.0, -4.0));
     aufbauen(&mut s);
     lauf(&mut s, 60 * 6, &Eingabe { vor: 0.5, kran: [1.0, 0.0], ..RUHE });
-    let mut stoss = false;
-    for _ in 0..60 * 20 {
-        s.tick(&Eingabe { seite: -1.0, ..RUHE });
-        stoss |= p(&s).kran.as_ref().is_some_and(|k| k.stoesst);
-    }
-    let d = stand(&s).dreht;
-    c.check(stoss && d > 0.2 && d < 1.0 && tempo(&s)[DREHEN] == 0.0 && text(&s) == "Der Ausleger stößt an.", || format!("an der hohen Mauer steht er bei {:.0} Grad: „{}“", d / GRAD, text(&s)));
+    let gesagt = sagt(&mut s, 60 * 20, &Eingabe { seite: -1.0, ..RUHE }, "Der Ausleger stößt an.");
+    let (k, stoss) = (stand(&s), p(&s).kran.as_ref().is_some_and(|k| k.stoesst));
+    let d = k.dreht;
+    c.check(gesagt && stoss && d > 0.2 && d < 1.0 && tempo(&s)[DREHEN] == 0.0, || format!("an der hohen Mauer steht er bei {:.0} Grad, {:.0} Grad hoch, {:.1} m weit; gesagt: {gesagt}, stößt an: {stoss}", d / GRAD, k.winkel / GRAD, k.weit));
     lauf(&mut s, 60 * 3, &Eingabe { seite: 1.0, ..RUHE });
     c.check(stand(&s).dreht < d - 0.1, || String::from("von der Mauer kommt er nicht wieder weg"));
     Ok(())
@@ -663,6 +673,10 @@ fn platz(c: &mut Ctx) -> Result<(), String> {
         s.panzer_aussteigen();
         s.benutzen(&format!("panzer:{k}"));
         lauf(&mut s, 60, &RUHE);
+        if bruch("zugestellt") {
+            let o = lage(&s).pos;
+            kiste(&mut s.sim, o + Vec3::new(6.0, 0.0, -1.0), o + Vec3::new(6.4, 30.0, 1.0));
+        }
         let dauert = aufbauen(&mut s);
         c.check(stand(&s).hoch == 1.0, || format!("{n} steht an seinem Platz nicht auf den Stützen: „{}“", text(&s)));
         // (up, then once all round)
