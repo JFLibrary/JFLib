@@ -270,6 +270,14 @@ fn ladetest(c: &mut Ctx, trager: Art, raum: &Laderaum) -> Result<(), String> {
         let ab = t.inverse_transform_point(lage(&s).pos);
         c.check(ab.z < -18.0 && ab.y.abs() < 0.35, || format!("{n}: {} beim Ausladen {ab:?}", art.name()));
     }
+    // Which of all the kinds may go in at all.
+    let mut hinein = Vec::new();
+    for art in Art::ALLE {
+        let b = game2_core::bauart::Bauart::lesen(art).map_err(|e| format!("{}: {e}", art.name()))?;
+        if raum.passt(&b) { hinein.push(art); }
+    }
+    c.note(&format!("{n}: hinein passen {:?}", hinein.iter().map(|a| a.name()).collect::<Vec<_>>()));
+    c.check(if klein { hinein == [Art::Jeep, Art::Hmmwv] } else { hinein.contains(&Art::Boxer) && !hinein.contains(&Art::Leopard) }, || format!("{n}: was hineinpasst: {hinein:?}"));
     // Two vehicles share a deck. Unloading begins at the tail.
     let mut s = ebene(trager)?;
     let t = lage(&s);

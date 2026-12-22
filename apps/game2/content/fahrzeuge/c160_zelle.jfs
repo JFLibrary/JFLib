@@ -153,9 +153,11 @@ fn scheiben(glas = true) {
     a.push(lw.rahmen(R, s[0], i, 0.075, rt, 0.026))
     g.push(haut(R, i[0] + 0.022, i[1] - 0.022, i[2] - 0.07, i[3] + 0.07, 0.010, 0.010, 0.7, 1.0, 40))
     d.push(leiste(i, 0.075, rt, 0.012, -0.001))
-    n.push(lw.rahmen(R, [s[0][0] - 0.010, s[0][1] + 0.010, s[0][2] + 0.02, s[0][3] - 0.02], [i[0] - 0.012, i[1] + 0.012, i[2] + 0.03, i[3] - 0.03], 0.066, rt - 0.03, 0.030, 0.028))
+    n.push(lw.rahmen(R, [s[0][0] - 0.002, s[0][1] + 0.002, s[0][2] + 0.004, s[0][3] - 0.004], [i[0] - 0.012, i[1] + 0.012, i[2] + 0.03, i[3] - 0.03], 0.066, rt - 0.03, 0.030, 0.028))
   }
-  let t = [teil(fo.beide_oben(a), L, "scheiben rahmen"), teil(zwei(geom.merge(d)), GUMMI, "scheiben dichtung"), teil(zwei(geom.merge(n)), PULT, "scheiben rahmen innen")]
+  let t = [teil(fo.beide_oben(a), L, "scheiben rahmen"), teil(zwei(geom.merge(d)), GUMMI, "scheiben dichtung"), teil(zwei(geom.merge(n)), INNEN, "scheiben rahmen innen")]
+  // (am Knick des Bugs klaffen die inneren Rahmen: dort eine Strebe darüber)
+  t.push(teil(zwei(geom.sweep(profile.rounded(0.066, 0.018, 0.005, 1), [lw.unter(R, z, 12.15, 0.063) for z in [11.56, 11.36, 11.0, 10.7, 10.44]], false, 60)), SPANT, "scheiben strebe innen"))
   if glas { t.push(teil(zwei(geom.merge(g)), GLAS, "scheiben glas")) }
   return t
 }
@@ -349,7 +351,11 @@ fn kleinteile(heil = true, wo = 0) {
   t.push(teil(zwei(geom.merge([haut(R, q[0] - 0.085 * i, q[0] - 0.05 - 0.085 * i, q[1], q[1] + 1.0, 0.006, -0.0056, 0.4) for q in [[7.90, 10.2], [-13.0, 9.6]] if da(q[0]) for i in 0..5])), FUGE, "auslaesse"))
   t.push(teil(geom.merge([schrift("27", q[0], q[1], q[2]) for q in [[0.62, 6.62, 10.1], [0.34, -16.3, 9.0]] if da(q[1])]), ZEICHEN, "nummer"))
   // das weiße Licht ganz hinten
-  if da(-19.4) { t.push(teil(geom.sphere(0.068, 14, 8).move(0, 4.292, -19.380), "c160_glanz", "hecklicht")) }
+  if da(-19.4) {
+    let ring = fn(z, k) { return [[0.066 * k * math.cos_deg(30 * i), 4.36 + 0.086 * k * math.sin_deg(30 * i), z] for i in 0..12] }
+    t.push(teil(fo.ringe([ring(-19.396, 0.92), ring(-19.388, 1.0), ring(-19.362, 1.0)], 40), FELD, "hecklicht fassung"))
+    t.push(teil(geom.sphere(0.034, 12, 8).rotate_x(-90).move(0, 4.36, -19.360), "c160_glanz", "hecklicht"))
+  }
   if wo == 2 { return t }
   let oben = fn(z) { return lw.punkt(R, z, 16).y }
   let unten = fn(z) { return lw.punkt(R, z, 0).y }
@@ -370,7 +376,7 @@ fn kleinteile(heil = true, wo = 0) {
   t.push(teil(geom.merge(f), ALU, "fuehler"))
   // die Scheibenwischer, ihre Achsen unter den vorderen Scheiben
   let wi = []
-  for q in [[15.0, 14.45], [13.1, 12.5]] { wi.push(rohr_durch(0.010, [lw.unter(R, 11.56, q[0], -0.010), lw.unter(R, 11.52, q[0], -0.040), lw.unter(R, 11.10, (q[0] + q[1]) / 2, -0.034)], 6)); wi.push(geom.sweep(profile.rect(0.014, 0.024), [lw.unter(R, z, (q[0] + q[1]) / 2 + (11.10 - z) * 0.35, -0.020) for z in [11.44, 11.27, 11.10, 10.93, 10.76]], false, 60)) }
+  for q in [[15.0, 14.45], [13.1, 12.5]] { wi.push(rohr_durch(0.006, [lw.unter(R, 11.56, q[0], -0.010), lw.unter(R, 11.52, q[0], -0.040), lw.unter(R, 11.10, (q[0] + q[1]) / 2, -0.034)], 6)); wi.push(geom.sweep(profile.rect(0.009, 0.020), [lw.unter(R, z, (q[0] + q[1]) / 2 + (11.10 - z) * 0.35, -0.022) for z in [11.44, 11.27, 11.10, 10.93, 10.76]], false, 60)) }
   t.push(teil(zwei(geom.merge(wi)), "c160_blatt", "wischer"))
   // der Griff und die Trittstufen am Einstieg, Haltegriffe
   let g = [lw.auflegen(R, 6.78, 5.6, geom.merge(kiste(-0.080, -0.050, -0.004, 0.080, 0.050, 0.006).bevel(0.003, 1), wz.griff(0.12, 0.034, 0.009).rotate_x(90)))]

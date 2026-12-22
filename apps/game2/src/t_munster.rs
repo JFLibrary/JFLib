@@ -979,6 +979,25 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         st.s.tick(&Eingabe { benutzen: true, ..Eingabe::default() });
         lauf(&mut st.s, 60, &Eingabe::default());
     }
+    // ---- (--nur wrack_NAME) a transport plane where it stands: broken, then burnt out, its tail torn off
+    for art in Art::ALLE.into_iter().filter(|a| a.laderaum().is_some()) {
+        let name = format!("wrack_{}", art.datei());
+        if !nur.as_ref().is_some_and(|l| l.iter().any(|x| name.starts_with(x.as_str()))) {
+            continue;
+        }
+        let Some((i, l, lang)) = st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().find(|p| p.bau.art == art).map(|p| (p.nr, p.lage(&st.s.sim), p.bau.halb.z))) else { continue };
+        let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
+        for (k, ende, takte) in [(1, game2_core::panzer::Ende::Beschaedigt, 240), (2, game2_core::panzer::Ende::Ausgebrannt, 60 * 45)] {
+            if let Some(g) = st.s.gefecht.as_mut() {
+                g.panzer[i].schaden.ende = None;
+                g.beenden(&mut st.s.sim, i, ende, k == 2);
+            }
+            lauf(&mut st.s, takte, &Eingabe::default());
+            foto(&mut st, &format!("{name}_{k}"), a(-1.5 * lang, 9.0, 1.7 * lang), a(0.0, 2.2, -2.0), 52.0)?;
+            foto(&mut st, &format!("{name}_{k}_heck"), a(1.2 * lang, 5.0, -1.9 * lang), a(0.0, 2.0, -4.0), 52.0)?;
+            foto(&mut st, &format!("{name}_{k}_nah"), a(-7.5, 1.7, 0.75 * lang), a(-0.5, 1.8, 2.0), 60.0)?;
+        }
+    }
     // ---- the engineers' vehicles with their arms out (the values of the joints in their order, degrees and metres)
     for (n, x, d, werte) in [("pionierpanzer_dachs", 430.0, 1.0, &[31.0, 0.0, -24.0, 1.8, 0.0][..]), ("bergepanzer_bueffel", 470.0, 1.6, &[0.0, 20.0, 42.0, 2.6, 3.2])] {
         let name = format!("arbeit_{n}");

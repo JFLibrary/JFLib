@@ -722,8 +722,10 @@ fn umriss(ui: &mut Ui, x0: i32, y0: i32, b: i32, h: i32, p: &Panzer, st: &Stand)
             stift.linie([q[0] - 4.0 * e, q[1]], [q[0] + 4.0 * e, q[1]], 6.0, farbe(hp));
         }
     }
-    let px = ui.dp(12);
     let name = format!("{}  {} %", p.bau.art.name(), (z.struktur * 100.0 + 0.5) as i64);
+    // (a long name smaller, so that it stays on the plate)
+    let platz = b - ui.dp(8);
+    let px = (ui.dp(8)..=ui.dp(12)).rev().find(|px| text_w(&name, *px) <= platz).unwrap_or(ui.dp(8));
     let tb = text_w(&name, px);
     text(ui, x0 + (b - tb) / 2, y0 + h - ui.dp(9), &name, px, true, farbe(z.struktur.max(0.001)));
 }
