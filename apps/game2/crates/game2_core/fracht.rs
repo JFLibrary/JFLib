@@ -245,7 +245,8 @@ impl Laderaum {
     }
 
     pub fn passt(&self, b: &Bauart) -> bool {
-        b.luft.is_none() && (self.gespann || b.gezogen.is_none()) && self.grund(b, 0.0).is_none()
+        // (what cannot drive in by itself: a bay of a floating bridge, a boat)
+        b.luft.is_none() && !b.antriebslos() && !b.art.boot() && (self.gespann || b.gezogen.is_none()) && self.grund(b, 0.0).is_none()
     }
 
     /// where on its axis one is inside or on a ramp; where the camera stays low

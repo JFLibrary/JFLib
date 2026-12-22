@@ -8,5 +8,6 @@ let KOERPER = [
 ]
 let MODULE = [
   {name: "motor", gruppe: "wanne", lo: [-0.630, 0.200, -3.100], hi: [0.630, 0.870, -1.150]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.500, 0.200, -3.750], hi: [0.500, 0.700, -3.150]},
   {name: "tank", gruppe: "wanne", lo: [-0.630, 0.120, 1.600], hi: [0.630, 0.700, 2.200]},
 ]

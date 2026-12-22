@@ -163,7 +163,8 @@ fn arten(c: &mut Ctx, b: &Bauart) {
         if t == Teil::Geschuetz && b.w.waffen.is_empty() { continue; }
         // (a vehicle without any weapon has no turret and no sight)
         if matches!(t, Teil::Turmkranz | Teil::Optik) && b.w.waffen.is_empty() && !jet { continue; }
-        c.check(b.module.iter().any(|m| m.teil == t) || gezogen && t == Teil::Getriebe || b.lastanhaenger() || b.gezogen.as_ref().is_some_and(|g| g.tragbar()) && matches!(t, Teil::Motor | Teil::Tank) || jet && matches!(t, Teil::Getriebe | Teil::Turmkranz), || format!("{n}: {t:?} fehlt"));
+        // (a bay of a floating bridge: nothing in it)
+        c.check(b.module.iter().any(|m| m.teil == t) || b.antriebslos() || gezogen && t == Teil::Getriebe || b.lastanhaenger() || b.gezogen.as_ref().is_some_and(|g| g.tragbar()) && matches!(t, Teil::Motor | Teil::Tank) || jet && matches!(t, Teil::Getriebe | Teil::Turmkranz), || format!("{n}: {t:?} fehlt"));
     }
     c.check(b.module.iter().any(|m| matches!(m.teil, Teil::Munition(_))) || gezogen || b.w.waffen.is_empty(), || format!("{n}: keine Munition"));
     let dick = b.koerper.iter().flat_map(|k| &k.platten).map(|p| p.1).fold(0.0, f64::max);

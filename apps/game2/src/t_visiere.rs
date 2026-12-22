@@ -770,7 +770,7 @@ fn schussfeld(b: &Bauart) -> Result<String, String> {
 pub fn schussfelder(datei: &str) -> i32 {
     let nur: Option<Vec<String>> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect());
     let mut o = String::new();
-    for b in Bauart::alle().unwrap_or_default().iter().filter(|b| nur.as_ref().is_none_or(|n| n.iter().any(|x| b.art.datei() == x.as_str()))) {
+    for b in Bauart::alle().unwrap_or_default().iter().filter(|b| !b.antriebslos() && nur.as_ref().is_none_or(|n| n.iter().any(|x| b.art.datei() == x.as_str()))) {
         match schussfeld(b) {
             Ok(z) if z.is_empty() => {}
             Ok(z) => o.push_str(&format!("{}: {z}\n", b.art.datei())),
@@ -876,7 +876,8 @@ pub fn run(c: &mut Ctx) {
     };
     // (--nur NAME,..: these kinds; --alles: every failure instead of the group's first twelve)
     let nur: Option<Vec<String>> = crate::arg("--nur").map(|n| n.split(',').map(String::from).collect());
-    for b in bau.iter().filter(|b| nur.as_ref().is_none_or(|n| n.iter().any(|x| b.art.datei() == x.as_str()))) {
+    // (nobody sits in a bay of a floating bridge)
+    for b in bau.iter().filter(|b| !b.antriebslos() && nur.as_ref().is_none_or(|n| n.iter().any(|x| b.art.datei() == x.as_str()))) {
         if crate::flag("--alles") {
             c.shown = 0;
         }

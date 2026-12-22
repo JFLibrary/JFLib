@@ -162,7 +162,7 @@ impl Wagen {
 
 /// those that drive on wheels by themselves
 pub fn auf_raedern(bau: &[Arc<Bauart>]) -> Vec<Arc<Bauart>> {
-    bau.iter().filter(|b| b.antrieb == Antrieb::Rad && b.gezogen.is_none()).cloned().collect()
+    bau.iter().filter(|b| b.antrieb == Antrieb::Rad && b.gezogen.is_none() && !b.art.boot()).cloned().collect()
 }
 
 pub fn tempi(b: &Bauart) -> Vec<f64> {

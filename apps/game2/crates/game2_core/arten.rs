@@ -1085,6 +1085,11 @@ impl Art {
         matches!(self.datei(), "amphibie_m3" | "efa" | "pmm_2m" | "m1977_cbt" | "irb" | "m30_beb" | "kraz_pmp" | "pmp" | "bmk_130")
     }
 
+    /// a boat that pushes such links: it knows no land
+    pub fn boot(self) -> bool {
+        matches!(self.datei(), "m30_beb" | "bmk_130")
+    }
+
     /// everything after the supply trailer in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their numbers)
     pub fn aus_der_liste(self) -> bool {
         self.nr() > Self::Versorgungsanhaenger.nr() && self != Self::E3A
