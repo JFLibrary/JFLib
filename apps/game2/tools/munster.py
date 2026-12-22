@@ -115,6 +115,10 @@ def main():
     exe = ROOT / arg("--modeltool", "build/release/win/modeltool.exe")
     spiel = ROOT / arg("--spiel", "build/release/win/game2.exe")
     schalter = ("--neu", "--nur-kleiner", "--netze", "--link", "--skripte")
+    # (a switch it does not know, --help too, bakes nothing)
+    fremd = [a for a in sys.argv[1:] if a.startswith("--") and a not in (*schalter, "--aus", "--tex", "--modeltool", "--spiel", "--welt")]
+    if fremd:
+        raise SystemExit(__doc__ if fremd[0] == "--help" else f"unknown switch: {' '.join(fremd)} (--help)")
     nur = [a for k, a in enumerate(sys.argv[1:]) if not a.startswith("--") and not (sys.argv[k].startswith("--") and sys.argv[k] not in schalter)]
     if "--skripte" in sys.argv:
         raise SystemExit(skripte(nur, aus, spiel))
