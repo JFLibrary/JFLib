@@ -579,7 +579,9 @@ fn start(state: &Arc<LockState>, keeper: Arc<dyn LockKeeper>, token: String, sta
 }
 
 // the holder's thread: renew every refresh_ms (a quarter of that after a failure) until the
-// guard is dropped or the lock is lost
+// guard is dropped or the lock is lost.  A wake-up alone makes no renewal due: a Condvar may wake
+// for no reason (WaitOnAddress does, on a machine with more threads ready than processors), and
+// a renewal nobody needs is requests to the server and, where it fails, a lock that is unsure
 fn refresher(state: &LockState) {
     let mut wait = state.st.lock().times.refresh_ms;
     loop {
@@ -593,8 +595,13 @@ fn refresher(state: &LockState) {
         }
         {
             let mut st = state.st.lock();
-            if !st.stop {
-                st = state.cv.wait_timeout(st, Some(wait)).0;
+            let began = plat::time_us();
+            let mut left = wait;
+            while !st.stop && !st.lost && left > 0 {
+                let (g, timed_out) = state.cv.wait_timeout(st, Some(left));
+                st = g;
+                let waited_ms = plat::time_us().saturating_sub(began) / 1000;
+                left = if timed_out { 0 } else { u32::try_from(u64::from(wait).saturating_sub(waited_ms)).unwrap_or(0) };
             }
             if st.stop || st.lost {
                 return;

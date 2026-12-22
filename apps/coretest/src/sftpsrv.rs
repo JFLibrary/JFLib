@@ -4,7 +4,8 @@
 // extensions posix-rename, fsync and limits (each can be left out).  It decodes with
 // netfs::sftp::proto itself; the independent server is OpenSSH's.  Faults: the connection
 // closes at a READ or a READDIR, READs answer half of what was asked (legal, the client asks
-// again), a WRITE fails or is stored by half, an answer carries another id, a packet longer
+// again), a WRITE fails or is stored by half (never one of a lock object: a renewal is no write a
+// check means), an answer carries another id, a packet longer
 // than allowed, DATA longer than asked, a RENAME that closes the connection unanswered (before or
 // after it is done) or fails (RenamePass lets one through, so the next fault hits the rename
 // after it), names of a READDIR without their times, a rename or a REMOVE cut off while the lock
@@ -489,7 +490,8 @@ fn answer(st: &Shared, handles: &mut BTreeMap<Vec<u8>, Open>, next: &mut u32, re
             if (wmax > 0 && data.len() as u64 > wmax) || (packet > 0 && 21 + (handle.len() + data.len()) as u64 > packet) {
                 return Some(status(codes::FAILURE));
             }
-            let f = fault_for(st, &[Fault::WriteFail, Fault::ShortStore, Fault::CutWrite, Fault::WriteFailCut, Fault::WriteWrongType]);
+            // (a lock object's WRITE takes no fault: it is left for the file the check means)
+            let f = if path.contains("locks/") { None } else { fault_for(st, &[Fault::WriteFail, Fault::ShortStore, Fault::CutWrite, Fault::WriteFailCut, Fault::WriteWrongType]) };
             if f == Some(Fault::WriteFail) {
                 return Some(status(codes::FAILURE));
             }
