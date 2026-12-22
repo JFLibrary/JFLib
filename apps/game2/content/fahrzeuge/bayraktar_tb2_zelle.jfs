@@ -1,0 +1,192 @@
+// (Munster) Die Bayraktar TB2: der Rumpf mit seinen Deckeln, der Hutze, den Antennen, die zwei Leitwerksträger.  Gruppe rumpf; Bezug des Bodens.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let dw = import("bayraktar_tb2_werkzeug.jfs")
+let O = import("bayraktar_tb2_form.jfs")
+
+let kiste = ht.kiste
+let um_x = dw.um_x
+let um_z = dw.um_z
+let seiten = W.seiten
+let rohr = W.rohr
+let F = O.F
+let H = O.H
+
+let LACK = "bayraktar_tb2_lack"
+let RUDER = "bayraktar_tb2_ruder_lack"
+let NASE = "bayraktar_tb2_nase_lack"
+let DUNKEL = "bayraktar_tb2_dunkel_lack"
+let KOHLE = "bayraktar_tb2_kohle"
+let FUGE = "bayraktar_tb2_fuge"
+let SCHRIFT = "bayraktar_tb2_schrift"
+let WARN = "bayraktar_tb2_warn"
+let METALL = "bayraktar_tb2_metall"
+let STAHL = "panzer_stahl"
+let LOCH = "panzer_dunkel"
+let GLAS = "panzer_optik"
+
+let BUCHT = [1.720, 1.020, 10.6, 17.4]        // die Öffnung unter dem Deckel: z vorn, z hinten, t
+let GRUND = 1.030                              // ihr Boden
+
+fn _zahl_auf(F, z, t, text, hoch, sinn) {
+  // jede Ziffer für sich auf die Form gelegt, damit sie der Wölbung folgt; sinn: +1 links (gelesen von vorn nach hinten ist -z nach rechts)
+  let l = []
+  let q = z
+  for c in text {
+    let g = geom.text(c, "Inter SemiBold", hoch, 0.0030, {tolerance: 0.0042})
+    let b = g.ink.x1 - g.ink.x0
+    l.push(lw.auflegen(F, q - sinn * b / 2, t, g.m.move(-(g.ink.x0 + g.ink.x1) / 2, -hoch / 2, -0.0015).rotate_z(sinn > 0 ? 0 : 180)))
+    q -= sinn * (b + hoch * 0.16)
+  }
+  return geom.merge(l)
+}
+
+fn vorn(add) {
+  add(dw.stueck(F, 3.040, 2.6525), NASE, "vorn nase")
+  add(dw.stueck(F, 2.6475, BUCHT[0] + 0.001), LACK, "vorn koerper")
+  // die Haut um die Öffnung des Deckels, darin eine flache Wanne mit zwei geschlossenen Kästen
+  add(lw.haut(F, BUCHT[0] + 0.001, BUCHT[1] - 0.001, BUCHT[3], BUCHT[2] + 28.0, 0.010), LACK, "vorn bucht haut")
+  add(geom.merge(kiste(-0.250, GRUND - 0.012, 1.022, 0.250, GRUND, 1.718), seiten(kiste(0.236, GRUND - 0.010, 1.022, 0.250, GRUND + 0.110, 1.718)), kiste(-0.240, GRUND - 0.010, 1.021, 0.240, 1.215, 1.029), kiste(-0.240, GRUND - 0.010, 1.711, 0.240, 1.176, 1.7195)), RUDER, "vorn bucht wanne")
+  add(kiste(-0.225, GRUND - 0.002, 1.055, 0.225, GRUND + 0.026, 1.690).bevel(0.006, 1), "bayraktar_tb2_schaum", "vorn bucht einlage")
+  add(geom.merge(kiste(-0.190, GRUND + 0.020, 1.400, 0.060, GRUND + 0.110, 1.640).bevel(0.008, 2), kiste(-0.150, GRUND + 0.020, 1.100, 0.180, GRUND + 0.090, 1.330).bevel(0.008, 2)), DUNKEL, "vorn bucht kaesten")
+  let gr = [wz.griff(0.10, 0.028, 0.005).rotate_y(90).move(-0.065, GRUND + 0.109, 1.520), wz.griff(0.10, 0.028, 0.005).move(0.015, GRUND + 0.089, 1.215)]
+  for q in [[-0.175, 1.415], [0.045, 1.415], [-0.175, 1.625], [0.045, 1.625]] { gr.push(wz.schraube(0.007, 0.005).move(q[0], GRUND + 0.109, q[1])) }
+  for q in [[-0.135, 1.115], [0.165, 1.115], [-0.135, 1.315], [0.165, 1.315]] { gr.push(wz.schraube(0.007, 0.005).move(q[0], GRUND + 0.089, q[1])) }
+  add(geom.merge(gr), METALL, "vorn bucht griffe")
+  add(geom.merge(rohr(0.007, [[0.055, GRUND + 0.070, 1.560], [0.120, GRUND + 0.075, 1.555], [0.135, GRUND + 0.035, 1.500], [0.130, GRUND + 0.036, 1.360], [0.120, GRUND + 0.060, 1.325]], 0.03, 8), kiste(0.056, GRUND + 0.054, 1.543, 0.074, GRUND + 0.086, 1.577).bevel(0.004, 1), kiste(0.104, GRUND + 0.040, 1.326, 0.136, GRUND + 0.074, 1.342).bevel(0.004, 1)), KOHLE, "vorn bucht kabel")
+  add(dw.fuge(F, BUCHT[0] + 0.012, BUCHT[1] - 0.012, BUCHT[2] - 0.12, BUCHT[3] + 0.12, 0.0022, 0.012, 0.2), KOHLE, "vorn bucht dichtung")
+  add(dw.stueck(F, BUCHT[1] - 0.001, -0.4475), LACK, "mitte koerper")
+
+  // die Fugen: Nase, Bugteil, Deckel an den Seiten und unten
+  let fu = [dw.ringfuge(F, 2.650, 0.0032), dw.ringfuge(F, 1.850, 0.0022), dw.ringfuge(F, 0.700, 0.0022), dw.ringfuge(F, -0.450, 0.0030)]
+  let deckel = [[2.480, 2.020, 7.6, 11.2, 4, 2], [1.700, 1.150, 6.2, 9.4, 4, 3], [0.560, 0.030, 5.6, 8.8, 4, 2], [0.940, 0.780, 7.0, 8.6, 2, 2]]
+  let sr = []
+  for d in deckel { for s in [1, -1] {
+    let t0 = s > 0 ? d[2] : 28.0 - d[3]
+    let t1 = s > 0 ? d[3] : 28.0 - d[2]
+    fu.push(dw.fuge(F, d[0], d[1], t0, t1, 0.0020))
+    sr.push(dw.fugenschrauben(F, d[0], d[1], t0, t1, d[4], d[5], 0.0062, 0.022, 0.30))
+  } }
+  // unten: zwei lange Deckel
+  for d in [[1.700, 1.420, -2.6, 2.6], [1.050, 0.250, -2.8, 2.8]] { fu.push(dw.fuge(F, d[0], d[1], d[2], d[3], 0.0020)); sr.push(dw.fugenschrauben(F, d[0], d[1], d[2], d[3], 3, 2, 0.0062, 0.022, 0.30)) }
+  for z in [2.628, 2.672] { for k in 0..11 { sr.push(dw.kopf(F, z, 1.27 + 2.545 * k, 0.0060)) } }
+  add(geom.merge(fu), FUGE, "vorn fugen")
+  add(geom.merge(sr), METALL, "vorn schrauben")
+
+  // die Nase: das kleine Fenster der Flugkamera, zwei Staurohre, zwei statische Öffnungen
+  let li = dw.linse(0.034, 0.045, 3.0425, 0.10, 24)
+  add(li[0].move(0, 0.880, 0), KOHLE, "vorn flugkamera fassung")
+  add(li[1].move(0, 0.880, 0), GLAS, "vorn flugkamera glas")
+  let p = lw.punkt(F, 2.700, 10.0)
+  add(seiten(geom.merge(rohr(0.0085, [[p.x - 0.010, p.y - 0.010, 2.700], [p.x + 0.040, p.y + 0.040, 2.715], [p.x + 0.045, p.y + 0.044, 2.830]], 0.03, 8), um_z([[0, 2.820], [0.0065, 2.820], [0.0065, 2.970], [0.0040, 3.000], [0.0022, 3.000], [0.0022, 2.980], [0, 2.980]], 10, 35).move(p.x + 0.045, p.y + 0.044, 0))), METALL, "vorn staurohre")
+  add(seiten(lw.richten(geom.cylinder(0.024, 0.008, 14), lw.normale(F, 2.700, 10.0)).move(lw.unter(F, 2.700, 10.0, 0.003))), DUNKEL, "vorn staurohre fuss")
+  let st = []
+  for t in [6.4, 21.6] { st.push(lw.richten(geom.cylinder(0.013, 0.005, 14).move(0, -0.003, 0), lw.normale(F, 2.560, t)).move(lw.punkt(F, 2.560, t))) }
+  add(geom.merge(st), METALL, "vorn druckoeffnungen")
+  // rote Ringe um die Öffnungen, ein Warnstreifen vor dem Propeller, Zeichen ohne Text
+  let wa = []
+  for t in [6.4, 21.6] { wa.push(lw.auflegen(F, 2.560, t, geom.region([[[-0.028, -0.028], [0.028, -0.028], [0.028, 0.028], [-0.028, 0.028]], [[-0.022, -0.022], [0.022, -0.022], [0.022, 0.022], [-0.022, 0.022]]], 0.0022, {}), -0.0008)) }
+  for q in [[1.560, 4.6], [1.560, 23.4], [0.860, 6.4], [0.860, 21.6]] { wa.push(lw.auflegen(F, q[0], q[1], dw.dreieck(0.060, 0.0024).rotate_z(q[1] > 14 ? 180 : 0), -0.0010)) }
+  add(geom.merge(wa), WARN, "vorn warnzeichen")
+  add(geom.merge(_zahl_auf(F, 1.128, 7.3, "63", 0.112, 1), _zahl_auf(F, 0.962, 20.7, "63", 0.112, -1)), SCHRIFT, "vorn nummer")
+  // Balken als Schablonen neben den Deckeln
+  let ba = []
+  for q in [[2.250, 6.6], [2.250, 21.4], [0.300, 5.0], [0.300, 23.0], [1.420, 5.5], [1.420, 22.5]] { for k in 0..3 { ba.push(lw.auflegen(F, q[0] - 0.034 * k, q[1], geom.box(0.024, 0.0075, 0.0022).move(0, -0.0037, 0.0006), -0.0006)) } }
+  add(geom.merge(ba), SCHRIFT, "vorn schablonen")
+
+  // links die Steckdose für den Bodenstrom: ein Rahmen, eine offene Klappe
+  let sd = [0.860, 7.8]
+  add(lw.auflegen(F, sd[0], sd[1], geom.region([wz.runde(-0.058, -0.048, 0.058, 0.048, 0.012, 3), wz.runde(-0.046, -0.036, 0.046, 0.036, 0.008, 3)], 0.010, {bevel: 0.002}), -0.004), DUNKEL, "mitte steckdose rahmen")
+  add(lw.auflegen(F, sd[0], sd[1], geom.region([wz.runde(-0.046, -0.036, 0.046, 0.036, 0.008, 3)], 0.003, {}), -0.001), LOCH, "mitte steckdose")
+
+  // auf dem Rücken: zwei Ortungskapseln, eine Schwertantenne; unten drei Antennen und ein Rücklicht
+  let ka = fn(r, h) { return geom.lathe([[0, -0.020], [r, -0.020], [r, h * 0.35], [r * 0.92, h * 0.70], [r * 0.68, h * 0.94], [r * 0.32, h], [0, h]], 14, 40) }
+  let o1 = lw.punkt(F, 2.180, 14.0)
+  let o2 = lw.punkt(F, 0.830, 14.0)
+  add(geom.merge(ka(0.062, 0.030).rotate_x(4).move(0, o1.y, 2.180), ka(0.050, 0.026).move(0.120, lw.punkt(F, 0.830, 12.6).y + 0.002, 0.830), ka(0.050, 0.026).move(-0.120, lw.punkt(F, 0.830, 12.6).y + 0.002, 0.830)), "bayraktar_tb2_licht_weiss", "vorn ortung")
+  let schwert = fn(z, y, h, l, s) { return dw.fluegel([[[0, y, z + l / 2], [0, y, z - l / 2], 0.016, [1, 0, 0]], [[0, y + s * h * 0.80, z + l * 0.12], [0, y + s * h * 0.80, z - l * 0.46], 0.012, [1, 0, 0]], [[0, y + s * h, z - l * 0.02], [0, y + s * h, z - l * 0.44], 0.008, [1, 0, 0]]], 0.0, 1.0, 5) }
+  add(geom.merge(schwert(0.620, lw.punkt(F, 0.620, 14.0).y - 0.006, 0.150, 0.130, 1), schwert(0.780, 0.606, 0.130, 0.140, -1), schwert(0.080, 0.622, 0.150, 0.150, -1)), KOHLE, "mitte antennen")
+  add(geom.merge(geom.lathe([[0, 0.0], [0.030, 0.0], [0.030, -0.012], [0.018, -0.030], [0, -0.034]], 16, 40).move(0, 0.603, 0.520)), WARN, "mitte blitzlicht")
+  // die Stelle, an der man sie anheben darf: vier Balken mit Winkeln unten an der Seite
+  let he = []
+  for z in [1.340, -0.200] { for t in [3.6, 24.4] { he.push(lw.auflegen(F, z, t, geom.region([[[-0.050, -0.020], [0.050, -0.020], [0.050, 0.020], [0.040, 0.020], [0.040, -0.010], [-0.040, -0.010], [-0.040, 0.020], [-0.050, 0.020]]], 0.0024, {}).rotate_z(t > 14 ? 180 : 0), -0.0010)) } }
+  add(geom.merge(he), SCHRIFT, "mitte hebezeichen")
+}
+
+fn hinten(add) {
+  // die Haube des Motors, zwei Längsfugen mit Schnellverschlüssen, Schlitze, darunter die zwei Auspuffrohre
+  add(dw.stueck(F, -0.4525, -1.120), LACK, "heck haube")
+  let fu = [dw.ringfuge(F, -0.985, 0.0022)]
+  let ve = []
+  for t in [8.4, 19.6] { fu.push(lw.linie(F, [[-0.4525 - 0.0533 * k, t] for k in 0..11], 0.0024)); for k in 0..4 { ve.push(dw.kopf(F, -0.520 - 0.135 * k, t + (t < 14 ? 0.55 : -0.55), 0.0105, 8)) } }
+  add(geom.merge(fu), FUGE, "heck fugen")
+  for k in 0..12 { ve.push(dw.kopf(F, -0.475, 1.2 + 2.33 * k, 0.0060)) }
+  add(geom.merge(ve), METALL, "heck verschluesse")
+  let sl = []
+  for s in [1, -1] { for k in 0..7 {
+    let z = -0.600 - 0.046 * k
+    let t = [4.4, 7.4]
+    sl.push(lw.haut(F, z, z - 0.020, s > 0 ? t[0] : 28 - t[1], s > 0 ? t[1] : 28 - t[0], 0.006, -0.0012))
+  } }
+  add(geom.merge(sl), LOCH, "heck schlitze")
+  let la = []
+  for s in [1, -1] { for k in 0..7 {
+    let z = -0.594 - 0.046 * k
+    let t = [4.3, 7.5]
+    let q = [lw.unter(F, z, t[0] + (t[1] - t[0]) * j / 6.0, -0.004) for j in [0, 2, 4, 6]]
+    la.push(geom.sweep(profile.rect(0.010, 0.0035), s > 0 ? q : [[-p.x, p.y, p.z] for p in q], false, 50))
+  } }
+  add(geom.merge(la), RUDER, "heck lamellen")
+  // die Stirnplatte am Ende, die Welle zum Propeller, vier Schrauben
+  add(um_z([[0, -1.1345], [0.110, -1.1345], [0.150, -1.129], [0.150, -1.1180], [0, -1.1180]], 28, 35).move(0, 1.060, 0), DUNKEL, "heck stirnplatte")
+  add(geom.merge(um_z([[0, -1.1750], [0.048, -1.1750], [0.048, -1.150], [0.062, -1.146], [0.062, -1.130], [0, -1.130]], 24, 35).move(0, 1.060, 0), geom.merge([um_z([[0, -1.1410], [0.010, -1.1410], [0.010, -1.1300], [0, -1.1300]], 6).move(0.092 * math.cos_deg(60.0 * k), 1.060 + 0.092 * math.sin_deg(60.0 * k), 0) for k in 0..6])), METALL, "heck welle")
+  let ro = rohr(0.026, [[0.100, 0.830, -0.740], [0.118, 0.735, -0.800], [0.122, 0.700, -0.900], [0.122, 0.690, -1.010]], 0.06, 10)
+  let mu = um_z([[0.021, -1.030], [0.030, -1.030], [0.031, -0.990], [0.026, -0.985], [0.021, -0.990], [0.021, -1.030]], 12, 35).move(0.122, 0.6895, 0)
+  add(seiten(geom.merge(ro, mu)), "bayraktar_tb2_auspuff", "heck auspuff")
+  add(seiten(um_z([[0, -1.0200], [0.0215, -1.0200], [0.0215, -1.012], [0, -1.012]], 16).move(0.122, 0.6895, 0)), LOCH, "heck auspuff loch")
+  add(seiten(lw.richten(geom.lathe([[0.024, -0.012], [0.046, -0.012], [0.046, 0.006], [0.034, 0.012], [0.024, 0.012], [0.024, -0.012]], 16, 35), [0.25, -1, -0.45]).move(0.101, 0.808, -0.754)), DUNKEL, "heck auspuff kragen")
+  add(geom.merge(lw.linie(F, [[-1.060, 1.0 * k] for k in 0..29], 0.0046, 0.0, 5)), WARN, "heck warnring")
+
+  // die Hutze: ein offenes Maul, dahinter dunkel, der Körper läuft in die Haube aus
+  add(lw.haut(H, 0.300, 0.170, 5.0, 23.0, 0.012, 0.0, 99.0, 1.0), LACK, "hutze maul")
+  add(dw.stueck(H, 0.172, -1.060), LACK, "hutze koerper")
+  let mitte = [lw.unter(H, 0.1760, 1.0 * k, 0.010) for k in 5..24]
+  add(geom.region([[[p.x, p.y] for p in mitte]], 0.0030, {}).move(0, 0, 0.1705), LOCH, "hutze schacht")
+  let gi = []
+  for k in 0..5 { gi.push(geom.sweep(profile.rect(0.0030, 0.012), [[-0.140, 1.330 + 0.030 * k, 0.200], [0.140, 1.330 + 0.030 * k, 0.200]], false, 30)) }
+  for k in 0..7 { gi.push(kiste(-0.1215 + 0.040 * k, 1.310, 0.186, -0.1185 + 0.040 * k, 1.470, 0.190)) }
+  add(geom.merge(gi), METALL, "hutze gitter")
+  add(geom.merge(geom.sweep(profile.circle(0.0085, 6), [lw.unter(H, 0.298, 1.0 * k, 0.006) for k in 5..24], false, 60)), RUDER, "hutze lippe")
+  let hs = []
+  for z in [0.120, -0.160, -0.440, -0.720] { for t in [7.8, 20.2] { hs.push(dw.kopf(H, z, t, 0.0055)) } }
+  add(geom.merge(hs), METALL, "hutze schrauben")
+  add(geom.merge(dw.fuge(H, -0.560, -0.860, 10.2, 17.8, 0.0020), lw.linie(H, [[-0.300, 7.5 + 1.0 * k] for k in 0..14], 0.0020, 0.0, 4)), FUGE, "hutze fugen")
+  // darauf ein Blitzlicht
+  add(geom.lathe([[0, -0.010], [0.034, -0.010], [0.034, 0.006], [0, 0.006]], 18, 35).move(0, 1.4915, -0.040), DUNKEL, "hutze licht fuss")
+  add(geom.lathe([[0, 0.004], [0.026, 0.004], [0.026, 0.022], [0.018, 0.036], [0, 0.041]], 18, 45).move(0, 1.4915, -0.040), WARN, "hutze licht")
+}
+
+/// die zwei Leitwerksträger, vom Flügel bis zum Leitwerk
+fn traeger(add) {
+  let b = um_z([[0, 0.560], [0.020, 0.553], [0.040, 0.530], [0.057, 0.480], [0.066, 0.400], [0.070, 0.300], [0.070, -0.700], [0.064, -1.400], [0.056, -2.500], [0.053, -3.240], [0.044, -3.340], [0.026, -3.395], [0, -3.410]], 18, 40)
+  add(seiten(b.move(O.TX, O.TY, 0)), LACK, "traeger rohr")
+  // die Verkleidung zum Flügel, Fugen, Schellen, Schrauben
+  let v = cage.loft([[[O.TX + q[0] * math.cos_deg(30.0 * k), 1.262 + (math.sin_deg(30.0 * k) > 0 ? q[2] : q[1]) * math.sin_deg(30.0 * k), q[3]] for k in 0..12] for q in [[0.030, 0.030, 0.040, 0.520], [0.088, 0.074, 0.084, 0.380], [0.104, 0.086, 0.104, 0.150], [0.104, 0.086, 0.102, -0.300], [0.086, 0.074, 0.076, -0.560], [0.066, 0.060, 0.048, -0.720]]], true, "ngon", "ngon").mesh(0)
+  add(seiten(dw.aussen(v, 50)), LACK, "traeger verkleidung")
+  let ri = fn(z, r, b) { return um_z([[r - 0.003, z - b], [r + 0.0028, z - b], [r + 0.0028, z + b], [r - 0.003, z + b], [r - 0.003, z - b]], 18, 35).move(O.TX, O.TY, 0) }
+  add(seiten(geom.merge(ri(-0.860, 0.0690, 0.010), ri(-2.620, 0.0550, 0.012))), RUDER, "traeger schellen")
+  let sc = []
+  for q in [[-0.860, 0.0715], [-2.620, 0.0578]] { for k in 0..4 { sc.push(dw.kopfform(0.0052).move(0, q[1] - 0.0002, 0).rotate_z(90.0 * k + 45).move(O.TX, O.TY, q[0])) } }
+  for z in [0.260, 0.080, -0.100, -0.280] { for a in [-68, 68] { sc.push(dw.kopfform(0.0062).move(0, 0.0012, 0).rotate_z(a).move(O.TX - math.sin_deg(a) * 0.1035, 1.262 + math.cos_deg(a) * 0.1025, z)) } }
+  add(seiten(geom.merge(sc)), METALL, "traeger schrauben")
+  // außen ein Deckel, unter dem Ende ein kleiner Sporn, eine Drahtantenne, vorn eine dunkle Spitze
+  add(seiten(um_z([[0, 0.5620], [0.021, 0.5545], [0.0412, 0.5310], [0.0482, 0.5120], [0.044, 0.5080], [0, 0.5080]], 20, 45).move(O.TX, O.TY, 0)), DUNKEL, "traeger spitze")
+  add(seiten(geom.sweep(profile.rect(0.010, 0.022), [[O.TX, O.TY - 0.040, -3.180], [O.TX, O.TY - 0.110, -3.260], [O.TX, O.TY - 0.150, -3.360]], false, 50)), KOHLE, "traeger sporn")
+  add(geom.merge(wz.rohr_durch(0.0025, [[O.TX, O.TY - 0.052, -1.900], [O.TX, O.TY - 0.150, -1.990], [O.TX, O.TY - 0.310, -2.020]], 6), wz.rohr_durch(0.0025, [[-O.TX, O.TY - 0.052, -1.900], [-O.TX, O.TY - 0.150, -1.990], [-O.TX, O.TY - 0.310, -2.020]], 6)), KOHLE, "traeger antennen")
+  // die Balken, die vor dem Propeller warnen, innen an jedem Träger
+  let w = []
+  for k in 0..2 { w.push(um_z([[0.0686, -1.110 - 0.090 * k], [0.0703, -1.110 - 0.090 * k], [0.0685, -1.150 - 0.090 * k], [0.0668, -1.150 - 0.090 * k], [0.0686, -1.110 - 0.090 * k]], 16, 35).move(O.TX, O.TY, 0)) }
+  add(seiten(geom.merge(w)), WARN, "traeger warnringe")
+}

@@ -1,0 +1,209 @@
+// (Munster) Werkzeug für die vier Drohnen bayraktar_tb2, mavic_3, lancet_3, fpv_drohne: glatte Rümpfe aus wenigen Zahlen, Flügel mit gewölbtem Profil,
+// Ruder mit runder Nase, verwundene Propellerblätter, Schrauben, Fugen und Deckel auf einer Form.  Die Form F ist die aus luft_werkzeug.jfs.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+
+fn aussen(m, glatt = 38) { return (m.check().outward ? m : m.flip()).smooth(glatt) }
+/// Drehkörper um die z- und die x-Achse, das Profil darf in beiden Richtungen laufen
+fn um_z(p, n = 32, glatt = 30) { let m = wz.um_z(p, n, glatt); return m.check().outward ? m : m.flip() }
+fn um_x(p, n = 32, glatt = 30) { let m = wz.um_x(p, n, glatt); return m.check().outward ? m : m.flip() }
+
+// ---- Formen
+
+/// die Werte einer Tabelle [[z, a, b, ...], ...] (z fallend) bei z: weich verbunden, ohne über die Werte hinauszuschwingen -> [a, b, ...]
+fn kurve(K, z) {
+  let i = 0
+  while i < len(K) - 2 && z < K[i + 1][0] { i += 1 }
+  let h = K[i + 1][0] - K[i][0]
+  let t = (z - K[i][0]) / h
+  let steigung = fn(j, s) {
+    if j == 0 { return (K[1][s] - K[0][s]) / (K[1][0] - K[0][0]) }
+    let n = len(K) - 1
+    if j == n { return (K[n][s] - K[n - 1][s]) / (K[n][0] - K[n - 1][0]) }
+    let a = (K[j][s] - K[j - 1][s]) / (K[j][0] - K[j - 1][0])
+    let b = (K[j + 1][s] - K[j][s]) / (K[j + 1][0] - K[j][0])
+    return a * b <= 0 ? 0.0 : 2.0 * a * b / (a + b)
+  }
+  let l = []
+  for s in 1..len(K[0]) {
+    let a = K[i][s]
+    let b = K[i + 1][s]
+    let ma = steigung(i, s) * h
+    let mb = steigung(i + 1, s) * h
+    l.push(a * (1 - 3 * t * t + 2 * t * t * t) + b * (3 * t * t - 2 * t * t * t) + ma * (t - 2 * t * t + t * t * t) + mb * (t * t * t - t * t))
+  }
+  return l
+}
+/// ein Querschnitt: halbe Breite b (bei ym), unten y0, oben y1; eu, eo: 2 eine Ellipse, mehr: kastiger; n Schritte je Viertel (t = 0 unten, n außen, 2 n oben)
+fn oval(z, b, y0, y1, ym, eu = 2.0, eo = 2.0, n = 7) {
+  let p = []
+  for k in 0..2 * n + 1 {
+    let a = -90.0 + 90.0 * k / n
+    let e = 2.0 / (k < n ? eu : eo)
+    let c = math.pow(math.max(0.0, math.cos_deg(a)), e)
+    let s = math.pow(math.abs(math.sin_deg(a)), e)
+    p.push([k == 0 || k == 2 * n ? 0.0 : b * c, k < n ? ym - (ym - y0) * s : ym + (y1 - ym) * s])
+  }
+  return [z, p]
+}
+/// ein volles Stück der Form F von z0 (vorn) bis z1, an beiden Enden zu
+fn stueck(F, z0, z1, glatt = 38) {
+  let n = 2 * (len(F[0][1]) - 1)
+  let zs = [z0]
+  for s in F { if s[0] < z0 - 0.0005 && s[0] > z1 + 0.0005 { zs.push(s[0]) } }
+  zs.push(z1)
+  return aussen(cage.loft([[lw.punkt(F, z, t) for t in 0..n] for z in zs], true, "ngon", "ngon").mesh(0), glatt)
+}
+/// ein Schraubenkopf (es genügt ein flacher Kegelstumpf ohne Boden; der Fuß steckt in der Haut) auf y = 0; große haben einen Schlitz
+fn kopfform(r, n = 5) {
+  let ring = fn(q, y) { return [[q * math.cos_deg(-360.0 * k / n), y, q * math.sin_deg(-360.0 * k / n)] for k in 0..n] }
+  let k = aussen(cage.loft([ring(r * 1.08, -0.0020), ring(r * 0.88, 0.0016)], true, "ngon", "ngon").mesh(0), 30)
+  return r < 0.009 ? k : geom.merge(k, geom.box(r * 1.4, 0.0010, r * 0.3).move(0, 0.0014, 0))
+}
+/// einer in der Fläche der Form
+fn kopf(F, z, t, r = 0.006, n = 5) { return lw.richten(kopfform(r, n), lw.normale(F, z, t)).move(lw.punkt(F, z, t)) }
+/// der Weg um ein Feld der Form (z0 vorn, z1 hinten, t0 bis t1), mit abgeschrägten Ecken e (Meter, et in t): er knickt, wo die Form knickt, so liegt er überall an
+fn feld(F, z0, z1, t0, t1, e = 0.02, et = 0.4) {
+  let l = []
+  let p = [[z0 - e, t0], [z1 + e, t0], [z1, t0 + et], [z1, t1 - et], [z1 + e, t1], [z0 - e, t1], [z0, t1 - et], [z0, t0 + et], [z0 - e, t0]]
+  for i in 0..len(p) - 1 {
+    let a = p[i]
+    let b = p[i + 1]
+    l.push(a)
+    let f = []
+    if math.abs(a[1] - b[1]) < 0.0001 { for s in F { let q = (s[0] - a[0]) / (b[0] - a[0]); if q > 0.002 && q < 0.998 { f.push(q) } } }
+    if math.abs(a[0] - b[0]) < 0.0001 { for k in int(math.floor(math.min(a[1], b[1])))..int(math.ceil(math.max(a[1], b[1]))) + 1 { let q = (k - a[1]) * 1.0 / (b[1] - a[1]); if q > 0.002 && q < 0.998 { f.push(q) } } }
+    while len(f) > 0 {
+      let m = f[0]
+      for q in f { if q < m { m = q } }
+      l.push([a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m])
+      f = [q for q in f if q > m + 0.0001]
+    }
+  }
+  l.push(p[0])
+  return l
+}
+/// ein Deckel als Zeichnung auf der Form: die Fuge ringsum -> Mesh
+fn fuge(F, z0, z1, t0, t1, r = 0.0016, e = 0.02, et = 0.4) { return lw.linie(F, feld(F, z0, z1, t0, t1, e, et), r, 0.0, 4) }
+/// seine Schrauben: in den Ecken und dazwischen, je nz und nt
+fn fugenschrauben(F, z0, z1, t0, t1, nz, nt, r = 0.005, rand = 0.018, rt = 0.35) {
+  let l = []
+  for k in 0..nz { let z = z0 - rand + (z1 + rand - z0 + rand) * 1.0 * k / math.max(1, nz - 1); l.push(kopf(F, z, t0 + rt, r)); l.push(kopf(F, z, t1 - rt, r)) }
+  for k in 1..nt - 1 { let t = t0 + rt + (t1 - t0 - 2 * rt) * 1.0 * k / (nt - 1); l.push(kopf(F, z0 - rand, t, r)); l.push(kopf(F, z1 + rand, t, r)) }
+  return geom.merge(l)
+}
+/// eine Fuge rings um die Form bei z
+fn ringfuge(F, z, r = 0.0018, n = 28) { let q = 2.0 * (len(F[0][1]) - 1); return lw.linie(F, [[z, q * k / n] for k in 0..n + 1], r, 0.0, 4) }
+
+// ---- Flügel: Schnitte [nase, hinterkante, dicke, oben]
+
+/// ein Punkt des Profils bei c (0 die Nase, 1 die Hinterkante), h: 1 oben, -1 unten; w: die Wölbung (Teil der Tiefe)
+fn profilpunkt(s, c, h, w = 0.0) {
+  let nase = vec(s[0])
+  let zu = vec(s[1]) - nase
+  return nase + zu * c + vec(s[3]).normalized() * (w * 4.0 * c * (1.0 - c) * zu.length() + h * math.max(0.035, lw.profildicke(c)) * s[2])
+}
+/// ein Stück eines Flügels durch Schnitte, von c0 bis c1 seiner Tiefe
+fn fluegel(sn, c0 = 0.0, c1 = 1.0, n = 10, w = 0.0, glatt = 40) {
+  let ringe = []
+  for s in sn {
+    let r = []
+    let c_ = fn(q) { return c0 + (c1 - c0) * math.pow(q, c0 == 0.0 ? 1.8 : 1.0) }
+    for k in 0..n + 1 { let q = 1.0 - 1.0 * k / n; r.push(c0 == 0.0 && k == n ? vec(s[0]) : profilpunkt(s, c_(q), 1.0, w)) }
+    for k in (c0 == 0.0 ? 1 : 0)..n + 1 { r.push(profilpunkt(s, c_(1.0 * k / n), -1.0, w)) }
+    ringe.push(r)
+  }
+  return aussen(cage.loft(ringe, true, "ngon", "ngon").mesh(0), glatt)
+}
+/// die halbe Dicke am Scharnier bei ch
+fn ruderhoehe(s, ch) { return lw.profildicke(ch) * s[2] }
+/// so weit vorn (als Teil der Tiefe) endet der feste Flügel vor einem Ruder mit dem Scharnier bei ch
+fn ruderschnitt(s, ch, luft = 0.003) { return ch - (0.68 * ruderhoehe(s, ch) + luft) / (vec(s[1]) - vec(s[0])).length() }
+/// die Mitte des Scharniers in einem Schnitt
+fn scharnier(s, ch, w = 0.0) { return (profilpunkt(s, ch, 1.0, w) + profilpunkt(s, ch, -1.0, w)) / 2 }
+/// ein Ruder: von seinem Scharnier bei ch bis zur Hinterkante, davor eine gerundete Nase, die sich im Spalt dreht
+fn ruder(sn, ch, n = 5, w = 0.0) {
+  let ringe = []
+  for s in sn {
+    let r = []
+    let vor = (vec(s[0]) - vec(s[1])).normalized()
+    let o = vec(s[3]).normalized()
+    let h = ruderhoehe(s, ch)
+    let m = scharnier(s, ch, w)
+    for k in 0..n + 1 { r.push(profilpunkt(s, 1.0 - (1.0 - ch) * k / n, 1.0, w)) }
+    r.push(m + vor * (h * 0.36) + o * (h * 0.84))
+    r.push(m + vor * (h * 0.58) + o * (h * 0.40))
+    r.push(m + vor * (h * 0.58) - o * (h * 0.40))
+    r.push(m + vor * (h * 0.36) - o * (h * 0.84))
+    for k in 0..n + 1 { r.push(profilpunkt(s, ch + (1.0 - ch) * k / n, -1.0, w)) }
+    ringe.push(r)
+  }
+  return aussen(cage.loft(ringe, true, "ngon", "ngon").mesh(0), 42)
+}
+/// die Lager eines Ruders: kurze Zapfen in seinem Spalt, bei den Anteilen fs zwischen den Schnitten a und b
+fn lager(a, b, ch, fs, w = 0.0, lang = 0.030) {
+  let l = []
+  for f in fs {
+    let s = [vec(a[0]).lerp(b[0], f), vec(a[1]).lerp(b[1], f), a[2] + (b[2] - a[2]) * f, a[3]]
+    let m = scharnier(s, ch, w)
+    let vor = (s[0] - s[1]).normalized()
+    let quer = (vec(b[0]) - vec(a[0])).normalized() * (lang / 2)
+    let h = ruderhoehe(s, ch)
+    let o = vec(s[3]).normalized() * (h * 0.30)
+    let ring = fn(p) { return [p - quer - o, p + quer - o, p + quer + o, p - quer + o] }
+    l.push(aussen(cage.loft([ring(m + vor * (h * 0.605)), ring(m + vor * (h * 0.68 + 0.012))], true, "ngon", "ngon").mesh(0), 20))
+  }
+  return geom.merge(l)
+}
+/// eine flache Leiste auf der Haut eines Flügels durch Punkte [schnitt, c], h 1 oben, -1 unten: eine Fuge
+fn fluegelfuge(p, h, w = 0.0, r = 0.0014) { return geom.sweep(profile.circle(r, 4), [profilpunkt(q[0], q[1], h, w) for q in p], false, 60) }
+/// etwas (flach in der xz-Ebene, es steht auf y = 0) auf die Haut bei [schnitt, c] gelegt; h 1 oben, -1 unten
+fn auf_haut(m, s, c, h, w = 0.0, tief = 0.0) {
+  let a = profilpunkt(s, c - 0.02, h, w)
+  let b = profilpunkt(s, c + 0.02, h, w)
+  let laengs = (a - b).normalized()
+  let o = vec(s[3]).normalized()
+  let quer = o.cross(laengs).normalized()
+  let n = laengs.cross(quer).normalized() * h
+  let p = profilpunkt(s, c, h, w) - n * tief
+  return lw.richten(m, n).move(p)
+}
+
+// ---- Propeller: ein Blatt nach +y, die Drehachse z
+
+/// ein Blatt durch Werte [r, tiefe, dicke, winkel (Grad: 90 steht es längs der Achse), vor (die Nase vor der Mittellinie, Teil der Tiefe)]; sinn 1: die Nase geht
+/// nach -x (von +z gesehen gegen den Uhrzeigersinn)
+fn blattschnitt(q, sinn = 1, mehr = 0.0) {
+  let c = math.cos_deg(q[3])
+  let s = math.sin_deg(q[3])
+  let t = q[1] + 2 * mehr
+  let v = q[4] * q[1] + mehr
+  return [[-sinn * v * c, q[0], v * s], [sinn * (t - v) * c, q[0], -(t - v) * s], q[2] + 2 * mehr, [sinn * s, 0, c]]
+}
+fn blatt(l, sinn = 1, n = 6, mehr = 0.0, w = 0.02) { return fluegel([blattschnitt(q, sinn, mehr) for q in l], 0.0, 1.0, n, w, 45) }
+/// die Werte zwischen zweien der Liste (für ein Band oder ein abgebrochenes Blatt)
+fn blattwert(l, r) {
+  let i = 0
+  while i < len(l) - 2 && r > l[i + 1][0] { i += 1 }
+  let f = (r - l[i][0]) / (l[i + 1][0] - l[i][0])
+  return [l[i][s] + (l[i + 1][s] - l[i][s]) * f for s in 0..5]
+}
+
+// ---- Kleines
+
+/// eine Linse, nach +z: Fassung außen r1, Glas r0, die Vorderkante bei z -> [Fassung, Glas]
+fn linse(r0, r1, z, tief = 0.02, n = 24) {
+  return [um_z([[r0 * 0.94, z - tief], [r1, z - tief], [r1, z - r1 * 0.10], [r1 - r1 * 0.06, z], [r0, z], [r0 * 0.94, z - r1 * 0.10], [r0 * 0.94, z - tief]], n, 35),
+    um_z([[0, z - tief], [r0 * 0.97, z - tief], [r0 * 0.97, z - r0 * 0.22], [r0 * 0.70, z - r0 * 0.12], [r0 * 0.35, z - r0 * 0.07], [0, z - r0 * 0.055]], n, 50)]
+}
+/// ein Band (Stoff), das von einem Punkt herabhängt: l lang, b breit, leicht geschwungen; die Fläche quer zu z
+fn faehnchen(l, b, saat = 0.0) {
+  let p = []
+  for k in 0..7 { p.push([0.010 * math.sin_deg(60.0 * k + saat * 90) * k / 6.0, -l * k / 6.0, 0.014 * math.sin_deg(75.0 * k + saat * 50) * k / 6.0]) }
+  return geom.sweep(profile.rect(b, 0.0016), p, false, 60)
+}
+/// ein Klebezeichen ohne Text: ein Dreieck mit Rand, die Spitze nach +y, in der xy-Ebene
+fn dreieck(b, d = 0.0015) { return geom.region([[[-b / 2, -b * 0.29], [b / 2, -b * 0.29], [0.0, b * 0.58]], [[-b * 0.27, -b * 0.155], [0.0, b * 0.31], [b * 0.27, -b * 0.155]]], d, {}) }

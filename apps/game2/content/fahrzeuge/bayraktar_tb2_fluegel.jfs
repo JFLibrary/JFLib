@@ -1,0 +1,191 @@
+// (Munster) Die Bayraktar TB2: der lange, schmale Flügel in drei Stücken, die Klappen und Querruder, die schlichten Lasten an vier Pylonen, das Leitwerk als
+// umgekehrtes V mit seinen Rudern.  Gruppe rumpf und die Gelenke der Ruder; links gebaut, rechts gespiegelt.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let dw = import("bayraktar_tb2_werkzeug.jfs")
+let O = import("bayraktar_tb2_form.jfs")
+let M = import("bayraktar_tb2_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_z = dw.um_z
+let seiten = W.seiten
+let rohr = W.rohr
+let A = O.A
+let S = O.S
+let WO = O.WOELB
+
+let LACK = "bayraktar_tb2_lack"
+let RUDER = "bayraktar_tb2_ruder_lack"
+let NASE = "bayraktar_tb2_nase_lack"
+let DUNKEL = "bayraktar_tb2_dunkel_lack"
+let KOHLE = "bayraktar_tb2_kohle"
+let FUGE = "bayraktar_tb2_fuge"
+let SCHRIFT = "bayraktar_tb2_schrift"
+let WARN = "bayraktar_tb2_warn"
+let METALL = "bayraktar_tb2_metall"
+let LAST = "bayraktar_tb2_last_lack"
+let STAHL = "panzer_stahl"
+
+/// ein Stück des Flügels von x0 bis x1, bis c1 seiner Tiefe
+fn _stueck(x0, x1, c1 = 1.0) { return dw.fluegel([A(x0), A(x1)], 0.0, c1, 10, WO) }
+let _CW = dw.ruderschnitt(A(1.2), O.CH)
+let _CQ = dw.ruderschnitt(A(O.QUER[1]), O.CH)
+
+fn mitte(add) {
+  // das Mittelstück geht durch den Rumpf und über die Träger
+  add(_stueck(-O.KLAPPE[0] + 0.004, O.KLAPPE[0] - 0.004), LACK, "fluegel mitte")
+  add(seiten(geom.merge(_stueck(O.KLAPPE[0] - 0.006, O.KLAPPE[1] + 0.006, _CW), _stueck(O.KLAPPE[1] + 0.004, O.X1 - 0.001))), LACK, "fluegel innen")
+  add(seiten(lw.nasenleiste([A(0.460), A(O.X1 - 0.001)], 0.06, 0.0012)), RUDER, "fluegel innen nase")
+  add(seiten(dw.lager(A(O.KLAPPE[0]), A(O.KLAPPE[1]), O.CH, [0.05, 0.5, 0.95], WO)), METALL, "fluegel innen lager")
+  // die Fugen der Bleche, oben und unten
+  let fu = []
+  for h in [1, -1] {
+    for x in [1.130, 1.750] { fu.push(dw.fluegelfuge([[A(x), c] for c in [0.07, 0.14, 0.24, 0.36, 0.50, 0.62, 0.75]], h, WO)) }
+    fu.push(dw.fluegelfuge([[A(x), 0.30] for x in [0.480, 1.130, 1.750, 2.545]], h, WO))
+  }
+  add(seiten(geom.merge(fu)), "bayraktar_tb2_fuge", "fluegel innen fugen")
+  let sr = []
+  let k_ = dw.kopfform(0.0062)
+  for h in [1, -1] { for x in [1.105, 1.155, 1.725, 1.775, 2.520] { for c in [0.18, 0.58] { sr.push(dw.auf_haut(k_, A(x), c, h, WO)) } } }
+  add(seiten(geom.merge(sr)), METALL, "fluegel innen schrauben")
+  // wo man auftreten darf: eine dunkle, raue Fläche neben dem Rumpf, der Rand gestrichelt
+  let tr = []
+  for k in 0..9 { tr.push(dw.auf_haut(kiste(-0.006, 0, -0.022, 0.006, 0.0018, 0.022), A(0.560), 0.12 + 0.085 * k, 1, WO, 0.0006)) }
+  add(seiten(geom.merge(tr)), SCHRIFT, "fluegel innen trittlinie")
+  // unten die Beschläge der Klappen: je zwei Schienen mit Stange
+  add(seiten(geom.merge([_beschlag(x, _CW) for x in [1.480, 2.180]])), RUDER, "fluegel innen beschlag")
+}
+/// die Verkleidung eines Ruderantriebs unter dem Flügel bei x, vor dem Spalt bei c
+fn _beschlag(x, c) {
+  let p = dw.profilpunkt(A(x), c - 0.10, -1.0, WO)
+  let q = fn(z, b, h) { return [[p.x - b, p.y + 0.012, p.z + z], [p.x - b, p.y - h * 0.6, p.z + z], [p.x - b * 0.5, p.y - h, p.z + z], [p.x + b * 0.5, p.y - h, p.z + z], [p.x + b, p.y - h * 0.6, p.z + z], [p.x + b, p.y + 0.012, p.z + z]] }
+  return dw.aussen(cage.loft([q(0.120, 0.006, 0.002), q(0.070, 0.014, 0.018), q(-0.010, 0.017, 0.026), q(-0.060, 0.012, 0.020)], true, "ngon", "ngon").mesh(0), 30)
+}
+
+/// der äußere Flügel ab X1; nur er heißt "fluegel links ..." und "fluegel rechts ..." (das Wrack nimmt ihn ab)
+fn aussen(s, add) {
+  let n = s > 0 ? "links" : "rechts"
+  let setz = fn(m, mat, name) { add(s > 0 ? m : m.mirror("x"), mat, "fluegel ${n} ${name}") }
+  setz(geom.merge(_stueck(O.X1 + 0.002, O.QUER[0] - 0.005), _stueck(O.QUER[0] - 0.007, O.QUER[1] + 0.007, _CQ), _stueck(O.QUER[1] + 0.005, 5.790)), LACK, "koerper")
+  setz(dw.lager(A(O.QUER[0]), A(O.QUER[1]), O.CH, [0.04, 0.35, 0.65, 0.96], WO), METALL, "lager")
+  setz(lw.nasenleiste([A(O.X1 + 0.002), A(5.790)], 0.06, 0.0012), RUDER, "nase")
+  // die Spitze: abgerundet, eine Spur nach oben gezogen; davor das Positionslicht unter seiner Kappe
+  let sp = []
+  for q in [[5.790, 1.0, 0.0], [5.850, 0.97, 0.002], [5.905, 0.88, 0.006], [5.950, 0.72, 0.012], [5.980, 0.52, 0.018], [6.000, 0.26, 0.024]] {
+    let a = A(5.790)
+    let v = vec(a[0])
+    let z = vec(a[1])
+    let m = v.lerp(z, 0.62)
+    let y = 0.0357 * (q[0] - 5.790) + q[2]
+    let hin = fn(p) { let r = m + (p - m) * q[1]; return [q[0], r.y + y, r.z] }
+    sp.push([hin(v), hin(z), a[2] * (0.25 + 0.75 * q[1]), [-0.0357 - q[2] * 6, 1, 0]])
+  }
+  setz(dw.fluegel(sp, 0.0, 1.0, 10, WO, 50), NASE, "spitze")
+  let l = vec(sp[1][0]).lerp(sp[2][0], 0.3)
+  setz(geom.sphere(0.022, 10, 7).move(0, -0.022, 0).scale(1.0, 0.72, 1.35).move(l.x, l.y + 0.001, l.z - 0.012), s > 0 ? "bayraktar_tb2_licht_rot" : "bayraktar_tb2_licht_gruen", "licht")
+  let e = dw.profilpunkt(sp[2], 0.99, 0.0, 0.0)
+  setz(geom.merge([wz.rohr_durch(0.0018, [[x, A(x)[1][1] + 0.001, A(x)[1][2] + 0.010], [x + 0.004, A(x)[1][1] - 0.004, A(x)[1][2] - 0.110]], 5) for x in [5.520, 5.640, 5.760]]), KOHLE, "entlader")
+  let fu = []
+  for h in [1, -1] {
+    for x in [3.075, 4.260, 5.445] { fu.push(dw.fluegelfuge([[A(x), c] for c in [0.07, 0.14, 0.24, 0.36, 0.50, 0.62, 0.74]], h, WO)) }
+    fu.push(dw.fluegelfuge([[A(x), 0.30] for x in [2.555, 3.075, 3.6, 4.260, 4.9, 5.445, 5.780]], h, WO))
+  }
+  setz(geom.merge(fu), FUGE, "fugen")
+  let sr = []
+  let k_ = dw.kopfform(0.0058)
+  for h in [1, -1] { for x in [2.582, 3.050, 3.100, 4.236, 4.284, 5.420] { for c in [0.18, 0.58] { sr.push(dw.auf_haut(k_, A(x), c, h, WO)) } } }
+  setz(geom.merge(sr), METALL, "schrauben")
+  setz(geom.merge([_beschlag(x, _CQ) for x in [3.560, 4.900]]), RUDER, "beschlag")
+  // Balken: die Marke, an der zwei Leute den Flügel zusammenstecken; oben ein gestrichelter Rand "nicht treten"
+  let ba = []
+  for k in 0..3 { ba.push(dw.auf_haut(kiste(-0.007, 0, -0.030, 0.007, 0.0020, 0.030), A(2.640 + 0.032 * k), 0.40, 1, WO, 0.0006)); ba.push(dw.auf_haut(kiste(-0.007, 0, -0.030, 0.007, 0.0020, 0.030), A(2.640 + 0.032 * k), 0.40, -1, WO, 0.0006)) }
+  for k in 0..12 { ba.push(dw.auf_haut(kiste(-0.045, 0, -0.005, 0.045, 0.0020, 0.005), A(3.150 + 0.205 * k), 0.700, 1, WO, 0.0006)) }
+  setz(geom.merge(ba), SCHRIFT, "marken")
+}
+
+fn _ruderteile(name, s, sn, ch, w, ort, fluegelname) {
+  let t = []
+  let g = "gelenk ${name}"
+  let hin = fn(m) { let q = m.move(-ort[0], -ort[1], -ort[2]); return s > 0 ? q : q.mirror("x") }
+  t.push(teil(hin(dw.ruder(sn, ch, 5, w)), RUDER, "${g} blatt"))
+  let n = len(sn) - 1
+  let hier = fn(f) { let a = sn[0]; let b = sn[n]; return [vec(a[0]).lerp(b[0], f), vec(a[1]).lerp(b[1], f), a[2] + (b[2] - a[2]) * f, a[3]] }
+  let fu = []
+  for h in [1, -1] { for f in [0.06, 0.35, 0.65, 0.94] { fu.push(dw.fluegelfuge([[hier(f), c] for c in [ch + 0.02, ch + 0.08, 0.97]], h, w, 0.0012)) } }
+  t.push(teil(hin(geom.merge(fu)), FUGE, "${g} fugen"))
+  return t
+}
+fn klappe(s) { return _ruderteile(s > 0 ? "landeklappe links" : "landeklappe rechts", s, [A(O.KLAPPE[0]), A(1.8), A(O.KLAPPE[1])], O.CH, WO, M.GELENKE[8].ort, "innen") }
+fn quer(s) {
+  let t = _ruderteile(s > 0 ? "querruder links" : "querruder rechts", s, [A(O.QUER[0]), A(4.26), A(O.QUER[1])], O.CH, WO, M.GELENKE[10].ort, "")
+  let o = M.GELENKE[10].ort
+  let hin = fn(m) { let q = m.move(-o[0], -o[1], -o[2]); return s > 0 ? q : q.mirror("x") }
+  // eine kleine Trimmkante an der Hinterkante
+  let a = A(4.60)[1]
+  let b = A(4.95)[1]
+  t.push(teil(hin(dw.fluegel([[[p[0], p[1], p[2] + 0.004], [p[0], p[1] - 0.001, p[2] - 0.022], 0.0020, [0, 1, 0]] for p in [a, b]], 0.0, 1.0, 2)), WARN, "${s > 0 ? "gelenk querruder links" : "gelenk querruder rechts"} trimmkante"))
+  return t
+}
+
+// ---- die vier Lasten: schlichte, geschlossene Körper unter kurzen Pylonen
+
+let LASTEN = [1.420, 2.020]
+fn lasten(add) {
+  for i in 0..2 {
+    let x = LASTEN[i]
+    let y = dw.profilpunkt(A(x), 0.40, -1.0, WO).y
+    let h = 0.105
+    let u = []
+    for k in 0..9 { let a = 180.0 * k / 8; u.push([0.022 * math.cos_deg(a), 0.120 + 0.100 * math.sin_deg(a)]) }
+    u += [[-0.022, -0.110], [-0.005, -0.205], [0.005, -0.205], [0.022, -0.110]]
+    add(seiten(geom.prism(u, h + 0.030).move(x, y - h, 0.0).smooth(30)), RUDER, "last pylon ${i + 1}")
+    add(seiten(geom.merge(kiste(x - 0.019, y - h - 0.022, -0.200, x + 0.019, y - h + 0.003, 0.150).bevel(0.004, 1), geom.merge([W.walze(0.0065, x - 0.0245, x + 0.0245, y - h * 0.45, z, 8) for z in [0.130, 0.020, -0.120]]), geom.merge([wz.rohr_durch(0.0060, [[x + s * 0.010, y - h - 0.012, z], [x + s * 0.044, y - h - 0.018, z], [x + s * 0.052, y - h - 0.040, z]], 6) for s in [1, -1] for z in [0.100, -0.130]]))), METALL, "last schloss ${i + 1}")
+    let r = 0.080
+    let yl = y - h - 0.018 - r
+    let bau = fn(m) { return seiten(m.move(x, yl, 0.0)) }
+    add(bau(um_z([[0, -0.500], [0.050, -0.500], [0.058, -0.492], [r, -0.400], [r, 0.270], [0.0785, 0.330], [0.070, 0.400], [0.055, 0.455], [0.034, 0.492], [0.014, 0.506], [0, 0.508]], 18, 38)), LAST, "last koerper ${i + 1}")
+    add(bau(geom.merge([um_z([[r - 0.002, z - 0.004], [r + 0.0016, z], [r - 0.002, z + 0.004], [r - 0.002, z - 0.004]], 20, 35) for z in [0.262]])), FUGE, "last fugen ${i + 1}")
+    add(bau(um_z([[r - 0.003, 0.172], [r + 0.0016, 0.172], [r + 0.0016, 0.202], [r - 0.003, 0.202], [r - 0.003, 0.172]], 20, 35)), "bayraktar_tb2_gelb", "last band ${i + 1}")
+    let fl = []
+    for k in 0..4 { fl.push(geom.region([[[0.060, -0.485], [0.150, -0.470], [0.150, -0.405], [0.076, -0.300], [0.060, -0.300]]], 0.006, {bevel: 0.002}).move(0, 0, -0.003).rotate_x(90).rotate_z(45.0 + 90.0 * k)) }
+    add(bau(geom.merge([dw.aussen(m, 30) for m in fl])), LAST, "last flossen ${i + 1}")
+    // der rote Stift mit seinem Band
+    add(seiten(geom.merge(W.walze(0.0040, x + 0.018, x + 0.040, y - h * 0.62, 0.075, 8), geom.torus(0.012, 0.0022, 10, 4).rotate_z(90).move(x + 0.041, y - h * 0.62 - 0.010, 0.075), rohr(0.0016, [[x + 0.0412, y - h * 0.62 - 0.0225, 0.075], [x + 0.070, yl + 0.056, 0.082], [x + 0.090, yl + 0.004, 0.084]], 0.02, 4), dw.faehnchen(0.260, 0.028, 1.0 * i).rotate_y(70).move(x + 0.092, yl + 0.006, 0.084))), "bayraktar_tb2_band", "last sicherung ${i + 1}")
+  }
+}
+
+// ---- das Leitwerk
+
+let _SW = dw.ruderschnitt(S(0.5), O.CS)
+fn leitwerk(add) {
+  let v = O.VRUDER
+  add(seiten(geom.merge(dw.fluegel([S(-0.02), S(v[0] - 0.004)], 0.0, 1.0, 9), dw.fluegel([S(v[0] - 0.006), S(v[1] + 0.006)], 0.0, _SW, 9), dw.fluegel([S(v[1] + 0.004), S(1.0)], 0.0, 1.0, 9))), LACK, "leitwerk flosse")
+  add(seiten(lw.nasenleiste([S(0.03), S(0.985)], 0.07, 0.0012)), RUDER, "leitwerk nase")
+  add(seiten(dw.lager(S(v[0]), S(v[1]), O.CS, [0.06, 0.5, 0.94])), METALL, "leitwerk lager")
+  // der Fuß am Träger, oben die Kappe, in der sich beide treffen, mit dem Rücklicht
+  let fuss = cage.loft([[[O.TX - q[4] + q[0] * math.cos_deg(30.0 * k), O.TY + q[1] + q[2] * math.sin_deg(30.0 * k), q[3]] for k in 0..12] for q in [[0.010, 0.050, 0.008, -2.640, 0.0], [0.040, 0.050, 0.046, -2.740, 0.014], [0.056, 0.050, 0.062, -2.900, 0.022], [0.054, 0.046, 0.060, -3.150, 0.022], [0.034, 0.036, 0.040, -3.360, 0.014], [0.010, 0.030, 0.010, -3.420, 0.006]]], true, "ngon", "ngon").mesh(0)
+  add(seiten(dw.aussen(fuss, 50)), LACK, "leitwerk fuss")
+  let ka = cage.loft([[[q[0] * math.cos_deg(30.0 * k), 2.158 + q[1] * math.sin_deg(30.0 * k) * (math.sin_deg(30.0 * k) > 0 ? 1.0 : 0.8), q[2]] for k in 0..12] for q in [[0.008, 0.006, -2.900], [0.034, 0.022, -2.950], [0.050, 0.034, -3.050], [0.052, 0.038, -3.250], [0.042, 0.032, -3.400], [0.028, 0.022, -3.448]]], true, "ngon", "ngon").mesh(0)
+  add(dw.aussen(ka, 50), NASE, "leitwerk kappe")
+  add(um_z([[0, -3.462], [0.010, -3.461], [0.019, -3.455], [0.021, -3.445], [0, -3.440]], 16, 45).move(0, 2.158, 0), "bayraktar_tb2_licht_weiss", "leitwerk licht")
+  add(geom.lathe([[0, 2.185], [0.020, 2.185], [0.020, 2.192], [0.012, 2.198], [0, 2.200]], 16, 40).move(0, 0, -3.200), WARN, "leitwerk blitzlicht")
+  let fu = []
+  for h in [1, -1] { for f in [0.115, 0.500, 0.880] { fu.push(dw.fluegelfuge([[S(f), c] for c in [0.08, 0.16, 0.28, 0.42, 0.58]], h)) } fu.push(dw.fluegelfuge([[S(f), 0.26] for f in [0.05, 0.5, 0.96]], h)) }
+  add(seiten(geom.merge(fu)), FUGE, "leitwerk fugen")
+  let sr = []
+  let k_ = dw.kopfform(0.0050)
+  for h in [1, -1] { for f in [0.090, 0.475, 0.525, 0.920] { for c in [0.16, 0.50] { sr.push(dw.auf_haut(k_, S(f), c, h)) } } }
+  add(seiten(geom.merge(sr)), METALL, "leitwerk schrauben")
+  // die Nummer außen auf beiden Flossen: links von vorn nach hinten, rechts auch lesbar
+  let g = geom.text("63", "Inter SemiBold", 0.150, 0.0040, {tolerance: 0.0030})
+  let mi = (g.ink.x0 + g.ink.x1) / 2
+  let zahl = g.m.move(-mi, -0.075, 0).rotate_x(-90)
+  // (die Zahl liegt erst flach, dann in der Ebene der linken Flosse; für rechts gespiegelt gebaut, damit sie dort wieder richtig steht)
+  let p = dw.profilpunkt(S(0.300), 0.36, 1.0)
+  let hin = fn(m) { return m.rotate_y(90).rotate_z(-44.0).move(p.x - 0.0011, p.y - 0.0011, p.z) }
+  add(geom.merge(hin(zahl), hin(zahl.mirror("x")).mirror("x")), SCHRIFT, "leitwerk nummer")
+}
+fn vruder(s) { return _ruderteile(s > 0 ? "leitwerk links" : "leitwerk rechts", s, [S(O.VRUDER[0]), S(0.5), S(O.VRUDER[1])], O.CS, 0.0, M.GELENKE[12].ort, "") }

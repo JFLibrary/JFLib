@@ -1,0 +1,264 @@
+// (Munster) Die FPV-Drohne aus ihren Teilen, nur von außen: rumpf() Rahmen aus Platten, Arme, Motoren, Akku mit Gurten, Antennen, darunter eine schlichte
+// geschlossene Walze am Gurt; gelenk(name) die vier Propeller und die Kamera.  Bezug: fpv_drohne_masse.jfs.
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let dw = import("bayraktar_tb2_werkzeug.jfs")
+let mv = import("mavic_3_teile.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let seiten = W.seiten
+let platte = wz.platte
+let runde = wz.runde
+let strang = mv.strang
+let scheibe = mv.scheibe
+let schraube = mv.schraube
+
+let PLATTE = "fpv_drohne_platte"
+let KANTE = "fpv_drohne_kante"
+let GLOCKE = "fpv_drohne_glocke"
+let METALL = "fpv_drohne_metall"
+let SAEULE = "fpv_drohne_saeule"
+let KUPFER = "fpv_drohne_kupfer"
+let BLATT = "fpv_drohne_blatt"
+let GUMMI = "fpv_drohne_gummi"
+let DRUCK = "fpv_drohne_druck"
+let LEITER = "fpv_drohne_leiter"
+let FOLIE = "fpv_drohne_folie"
+let FELD = "fpv_drohne_feld"
+let GURT = "fpv_drohne_gurt"
+let OLIV = "fpv_drohne_gurt_oliv"
+let LAST = "fpv_drohne_last"
+let ROT = "fpv_drohne_rot"
+let SCHWARZ = "fpv_drohne_schwarz"
+let GELB = "fpv_drohne_gelb"
+let WEISS = "fpv_drohne_weiss"
+let WARN = "fpv_drohne_warn"
+let GLAS = "panzer_optik"
+
+/// von der Mitte zum Motor, die Richtung der Arme (Grad um y)
+let L = 0.1680
+let ARME = [["vorn links", -42.0], ["vorn rechts", -138.0], ["hinten links", 42.0], ["hinten rechts", 138.0]]
+
+// ---- Werkzeug
+
+/// ein konvexer Umriss [[x, y], ...] um d nach außen geschoben
+fn versatz(p, d) {
+  let n = len(p)
+  let f = 0.0
+  for i in 0..n { let a = p[i]; let b = p[(i + 1) % n]; f += a[0] * b[1] - b[0] * a[1] }
+  let s = f > 0 ? 1.0 : -1.0
+  let nor = fn(a, b) { let v = vec(b[0] - a[0], b[1] - a[1], 0).normalized(); return vec(v.y * s, -v.x * s, 0) }
+  let r = []
+  for i in 0..n {
+    let u = nor(p[(i + n - 1) % n], p[i])
+    let v = nor(p[i], p[(i + 1) % n])
+    let k = d / (1.0 + u.dot(v))
+    r.push([p[i][0] + (u.x + v.x) * k, p[i][1] + (u.y + v.y) * k])
+  }
+  return r
+}
+/// ein Gurt als geschlossene Schlaufe um einen Umriss in der xy-Ebene: innen um a, außen um a + d daneben, von z - b/2 bis z + b/2
+fn schlaufe(p, z, b, a = 0.0002, d = 0.0012) { return geom.region([versatz(p, a + d), versatz(p, a)], b, {}).move(0, 0, z - b / 2).smooth(40) }
+/// ein flaches Band durch die Punkte P, b breit in die Richtung hoch, t dick
+fn band(P, b, t, hoch = [0, 1, 0]) {
+  let h = vec(hoch)
+  let r = []
+  for i in 0..len(P) {
+    let q = (vec(P[math.min(i + 1, len(P) - 1)]) - vec(P[math.max(i - 1, 0)])).normalized()
+    let n = q.cross(h).normalized()
+    let c = vec(P[i])
+    r.push([c + n * (t / 2) + h * (b / 2), c - n * (t / 2) + h * (b / 2), c - n * (t / 2) - h * (b / 2), c + n * (t / 2) - h * (b / 2)])
+  }
+  return dw.aussen(cage.loft(r, true, "ngon", "ngon").mesh(0), 50)
+}
+/// ein Paar Adern (rot, schwarz) durch die Punkte, dicht nebeneinander -> [rot, schwarz]
+fn adern(p, r, ab, ecke = 0.008, n = 6) { return [W.rohr(r, [[q[0] + ab[0], q[1] + ab[1], q[2] + ab[2]] for q in p], ecke, n), W.rohr(r, [[q[0] - ab[0], q[1] - ab[1], q[2] - ab[2]] for q in p], ecke, n)] }
+
+// ---- der Rahmen
+
+/// Mittelplatte und Deckplatte: schmale Umrisse mit Taillen, dazu ihre Löcher
+fn _umriss(z0, z1, b0, b1, bm) {
+  let r = [[b1 - 0.004, z1], [b1, z1 - 0.004], [b1, z1 - 0.018], [bm, z1 - 0.030], [bm, 0.020], [bm - 0.0035, 0.010], [bm - 0.0035, -0.010], [bm, -0.020], [bm, z0 + 0.034], [b0, z0 + 0.022], [b0, z0 + 0.004], [b0 - 0.004, z0]]
+  return r + [[-r[len(r) - 1 - k][0], r[len(r) - 1 - k][1]] for k in 0..len(r)]
+}
+let SAEULEN = [[0.0155, 0.0760], [0.0205, 0.0300], [0.0205, -0.0300], [0.0155, -0.0900]]
+
+fn _rahmen(add) {
+  add(platte([_umriss(-0.1000, 0.1000, 0.0185, 0.0185, 0.0260), runde(-0.0080, -0.0900, 0.0080, -0.0720, 0.003, 2), runde(-0.0070, 0.0560, 0.0070, 0.0760, 0.003, 2)], 0.0060, 0.0025, 0.0004), PLATTE, "mitte platte")
+  add(platte([_umriss(-0.1000, 0.0880, 0.0185, 0.0185, 0.0245), runde(-0.0100, -0.0960, 0.0100, -0.0860, 0.002, 2), runde(-0.0090, 0.0620, 0.0090, 0.0780, 0.003, 2)], 0.0365, 0.0020, 0.0004), PLATTE, "deck platte")
+  add(platte([runde(-0.0260, -0.0340, 0.0260, 0.0340, 0.0100, 3)], -0.0020, 0.0020, 0.0004), PLATTE, "boden platte")
+  add(seiten(geom.merge([geom.cylinder(0.0026, 0.0282, 8).move(q[0], 0.0084, q[1]) for q in SAEULEN])), SAEULE, "saeulen")
+  add(seiten(geom.merge([schraube(0.0026, 6).move(q[0], 0.0385, q[1]) for q in SAEULEN] + [schraube(0.0026, 6).rotate_x(180).move(x, -0.0020, z) for x in [0.0200] for z in [-0.0260, 0.0260]] + [schraube(0.0024, 6).rotate_x(180).move(q[0], 0.0060, q[1]) for q in [SAEULEN[0], SAEULEN[3]]])), METALL, "schrauben")
+  // die Wangen der Kamera, ein kleiner Bügel davor
+  let u = [[-0.0800, 0.0082], [-0.1000, 0.0082], [-0.1060, 0.0140], [-0.1060, 0.0290], [-0.1000, 0.0350], [-0.0880, 0.0385], [-0.0800, 0.0385]]
+  add(seiten(dw.aussen(geom.region([u], 0.0022, {bevel: 0.0004}).rotate_y(90), 30).move(0.0128, 0, 0)), PLATTE, "kamera wangen")
+  add(seiten(geom.merge(scheibe(0.0030, 0.0, 0.0018, 10).rotate_z(-90).move(0.0148, 0.0225, 0.0940), schraube(0.0016, 6).rotate_z(-90).move(0.0148, 0.0300, 0.0860))), METALL, "kamera wangen schrauben")
+  // zwischen den Platten: zwei schlichte Platinen auf Hülsen, hinten ein Block mit Rippen
+  add(geom.merge([geom.prism(runde(-0.0170, -0.0170, 0.0170, 0.0170, 0.003, 2), 0.0016).move(0, y, 0) for y in [0.0135, 0.0225]]), LEITER, "platinen")
+  add(geom.merge([geom.cylinder(0.0020, 0.0200, 6).move(x, 0.0084, z) for x in [-0.0145, 0.0145] for z in [-0.0145, 0.0145]]), GUMMI, "platinen huelsen")
+  add(geom.merge([kiste(q[0], q[1], q[2], q[0] + q[3], q[1] + 0.0022, q[2] + q[4]) for q in [[-0.0060, 0.0239, -0.0060, 0.0120, 0.0120], [0.0085, 0.0239, 0.0020, 0.0050, 0.0080], [-0.0130, 0.0239, -0.0090, 0.0040, 0.0100], [-0.0120, 0.0149, 0.0080, 0.0240, 0.0060], [-0.0120, 0.0149, -0.0140, 0.0240, 0.0060]]]), SCHWARZ, "platinen kloetze")
+  add(geom.merge(kiste(-0.0130, 0.0225, -0.0560, 0.0130, 0.0367, -0.0420), geom.merge([kiste(-0.0130 + 0.0040 * k, 0.0195, -0.0560, -0.0110 + 0.0040 * k, 0.0227, -0.0420) for k in 0..7])), GLOCKE, "block")
+}
+
+// ---- die Arme mit ihren Motoren
+
+fn _armform() {
+  let o = [[0.0115, 0.0085], [0.0420, 0.0085], [0.0600, 0.0068], [L - 0.0300, 0.0068], [L - 0.0140, 0.0118]]
+  let b = [[L + 0.0178 * math.cos_deg(a), 0.0178 * math.sin_deg(a)] for a in [126, 108, 90, 72, 54, 36, 18, 0, -18, -36, -54, -72, -90, -108, -126]]
+  return o + b + [[o[4 - k][0], -o[4 - k][1]] for k in 0..5]
+}
+fn _arm(add, n, w) {
+  let q = fn(m) { return m.rotate_y(w) }
+  add(q(platte([_armform(), [[p[0], p[1]] for p in runde(0.0720, -0.0026, L - 0.0420, 0.0026, 0.0025, 2)]], 0.0, 0.0060, 0.0005)), PLATTE, "arm ${n} platte")
+  add(q(geom.merge([schraube(0.0021, 6).rotate_x(180).move(L + 0.0080 * math.cos_deg(90.0 * k), 0.0, 0.0080 * math.sin_deg(90.0 * k)) for k in 0..4])), METALL, "arm ${n} schrauben")
+  // der Fuß aus Gummi unter dem Ende
+  add(q(geom.lathe([[0, 0.0002], [0.0040, 0.0002], [0.0046, -0.0040], [0.0040, -0.0075], [0, -0.0075]], 12, 35).move(L + 0.0125, 0, 0)), GUMMI, "arm ${n} fuss")
+  // die drei Adern zum Motor in einem Schlauch, mit Band am Arm
+  add(q(strang([[[L - 0.0130, 0.0078, 0], 0.0036, 0.0012], [[L - 0.0220, 0.0078, 0], 0.0042, 0.0016], [[0.0560, 0.0078, 0], 0.0042, 0.0016], [[0.0420, 0.0104, 0], 0.0040, 0.0015], [[0.0300, 0.0104, 0], 0.0036, 0.0014]], 8, 3.0)), SCHWARZ, "arm ${n} schlauch")
+  let bu = [[-0.0068, 0.0], [-0.0068, 0.0060], [-0.0042, 0.0094], [0.0042, 0.0094], [0.0068, 0.0060], [0.0068, 0.0]]
+  add(q(geom.merge([schlaufe(bu, 0, 0.0100, 0.0001, 0.0005).rotate_y(90).move(x, 0, 0) for x in [0.0660, L - 0.0350]])), GUMMI, "arm ${n} band")
+  // der Motor: Fuß, Ständer mit Wicklung (die Glocke gehört zum Propeller)
+  let m = fn(k) { return q(k.move(L, 0, 0)) }
+  add(m(geom.merge(geom.lathe([[0, 0.0058], [0.0135, 0.0058], [0.0150, 0.0068], [0.0150, 0.0088], [0.0090, 0.0100], [0, 0.0100]], 22, 32))), GLOCKE, "motor ${n} fuss")
+  add(m(scheibe(0.0112, 0.0098, 0.0122, 16)), SCHWARZ, "motor ${n} staender")
+  add(m(geom.merge([kiste(0.0098, 0.0092, -0.0015, 0.0134, 0.0121, 0.0015).rotate_y(30.0 * k) for k in 0..12])), KUPFER, "motor ${n} wicklung")
+}
+
+// ---- der Akku mit seinen Gurten, Kabeln und Stecker; hinten die Antennen
+
+let AK = [0.0225, 0.0402, 0.0800]
+/// ein Akku: ein Block in Schrumpffolie, längs z von -0,068 bis 0,068, unten auf y = 0; die Kabel kommen hinten oben heraus -> Teile (Material der Folie frei)
+fn akku(folie) {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, name)) }
+  let S = [[[0, 0.0199, 0.0680], 0.0195, 0.0168], [[0, 0.0199, 0.0665], 0.0215, 0.0189], [[0, 0.0199, 0.0620], 0.0225, 0.0199], [[0, 0.0199, -0.0620], 0.0225, 0.0199], [[0, 0.0199, -0.0665], 0.0215, 0.0189], [[0, 0.0199, -0.0680], 0.0195, 0.0168]]
+  add(strang(S, 16, 7.0, 40), folie, "koerper")
+  add(seiten(kiste(0.0222, 0.0080, -0.0100, 0.0228, 0.0320, 0.0440)), FELD, "feld")
+  add(seiten(geom.merge([kiste(0.0226, 0.0110 + 0.0052 * k, 0.0060, 0.0230, 0.0126 + 0.0052 * k, 0.0400 - 0.0060 * (k % 2)) for k in 0..4])), SCHWARZ, "feld striche")
+  add(seiten(geom.region([[[-0.0052, -0.0030], [0.0052, -0.0030], [0.0, 0.0060]], [[-0.0028, -0.0016], [0.0, 0.0032], [0.0028, -0.0016]]], 0.0004, {}).rotate_y(90).move(0.0226, 0.0190, -0.0030)), WARN, "feld marke")
+  add(kiste(-0.0140, 0.0240, -0.0690, 0.0140, 0.0330, -0.0668).bevel(0.0005, 1), SCHWARZ, "kappe")
+  return l
+}
+/// ein Stecker, liegend entlang x, 0,030 lang
+fn stecker() {
+  return [teil(geom.merge(kiste(-0.0150, -0.0040, -0.0080, -0.0005, 0.0040, 0.0080).bevel(0.0012, 1), kiste(0.0003, -0.0044, -0.0084, 0.0150, 0.0044, 0.0084).bevel(0.0012, 1), kiste(-0.0010, -0.0030, -0.0068, 0.0010, 0.0030, 0.0068)), GELB, "koerper"), teil(geom.merge([kiste(x, -0.0047, -0.0086 + 0.0030 * k, x + 0.0070, -0.0043, -0.0074 + 0.0030 * k) for k in 0..6 for x in [0.0050]] + [kiste(0.0050, 0.0043, -0.0086 + 0.0030 * k, 0.0120, 0.0047, -0.0074 + 0.0030 * k) for k in 0..6]), SCHWARZ, "rillen")]
+}
+fn _akku(add) {
+  add(geom.prism(runde(-0.0190, -0.0540, 0.0190, 0.0740, 0.003, 2), 0.0018).move(0, 0.0384, 0), GUMMI, "akku unterlage")
+  for t in akku(FOLIE) { add(t.m.move(0, AK[1], 0.0100), t.mat, "akku ${t.name}") }
+  // zwei Gurte um Akku und Deckplatte, ihr Ende oben übergeschlagen, ein Bügel aus Metall
+  let q = AK
+  let u = [[0.0246, 0.0362], [0.0246, 0.0385], [q[0], 0.0440], [q[0], q[2] - 0.0055], [q[0] - 0.0018, q[2] - 0.0018], [q[0] - 0.0055, q[2]]]
+  let um = u + [[-u[5 - k][0], u[5 - k][1]] for k in 0..6]
+  for g in [["vorn", 0.0480], ["hinten", -0.0200]] {
+    add(schlaufe(um, g[1], 0.0160), GURT, "akku gurt ${g[0]}")
+    add(band([[-0.0060, q[2] + 0.0021, g[1]], [0.0140, q[2] + 0.0021, g[1]], [0.0190, q[2] + 0.0014, g[1]], [0.0222, q[2] - 0.0010, g[1]], [0.0245, q[2] - 0.0080, g[1]], [0.0252, q[2] - 0.0200, g[1]], [0.0290, q[2] - 0.0260, g[1]]], 0.0150, 0.0012, [0, 0, 1]), GURT, "akku gurt ${g[0]} ende")
+    add(geom.region([runde(-0.0050, -0.0105, 0.0050, 0.0105, 0.0020, 2), runde(-0.0032, -0.0084, 0.0032, 0.0084, 0.0010, 2)], 0.0014, {}).rotate_x(-90).move(-0.0080, q[2] + 0.0013, g[1]), METALL, "akku gurt ${g[0]} buegel")
+  }
+  // die dicken Adern in einem Bogen zum Stecker auf der Deckplatte, vom Stecker nach innen
+  let a = adern([[0.0050, 0.0690, -0.0570], [0.0060, 0.0690, -0.0720], [0.0200, 0.0640, -0.0790], [0.0290, 0.0530, -0.0790], [0.0260, 0.0436, -0.0790], [0.0130, 0.0436, -0.0790]], 0.0019, [0.0, 0.0, 0.0024], 0.010)
+  let b = adern([[-0.0130, 0.0436, -0.0790], [-0.0240, 0.0436, -0.0790], [-0.0268, 0.0340, -0.0780], [-0.0220, 0.0260, -0.0700], [-0.0100, 0.0200, -0.0640], [-0.0060, 0.0180, -0.0150]], 0.0019, [0.0, 0.0, 0.0024], 0.007)
+  add(geom.merge(a[0], b[0]), ROT, "akku kabel rot")
+  add(geom.merge(a[1], b[1]), SCHWARZ, "akku kabel schwarz")
+  for t in stecker() { add(t.m.move(0, 0.0436, -0.0790), t.mat, "akku stecker ${t.name}") }
+  // der kleine weiße Stecker mit seinen dünnen Adern, unter den Gurt geschoben
+  add(geom.merge([wz.rohr_durch(0.0006, [[-0.0100 + 0.0014 * k, 0.0690, -0.0570], [-0.0106 + 0.0014 * k, 0.0708, -0.0632], [-0.0110 + 0.0014 * k, 0.0764, -0.0646], [-0.0110 + 0.0014 * k, 0.0820, -0.0590], [-0.0110 + 0.0014 * k, 0.0826, -0.0420]], 4) for k in 0..5]), ROT, "akku fuehler")
+  add(kiste(-0.0126, 0.0800, -0.0440, -0.0038, 0.0850, -0.0320).bevel(0.0006, 1), WEISS, "akku fuehler stecker")
+}
+fn _antennen(add) {
+  // der Halter hinten auf der Deckplatte, darin die Antenne mit rundem Kopf, nach hinten geneigt
+  add(geom.merge(kiste(-0.0130, 0.0383, -0.1080, 0.0130, 0.0425, -0.0905).bevel(0.0010, 1), seiten(kiste(0.0045, 0.0400, -0.1080, 0.0125, 0.0500, -0.0960).bevel(0.0010, 1))), DRUCK, "antenne halter")
+  let k = fn(m) { return m.rotate_x(-22).move(0, 0.0440, -0.1020) }
+  add(k(geom.merge(geom.lathe([[0, -0.0030], [0.0040, -0.0030], [0.0040, 0.0060], [0.0032, 0.0070], [0, 0.0070]], 6, 25), geom.lathe([[0, 0.0065], [0.0026, 0.0065], [0.0026, 0.0140], [0, 0.0140]], 10, 30))), GELB, "antenne buchse")
+  add(k(geom.cylinder(0.0017, 0.0720, 8).move(0, 0.0130, 0)), SCHWARZ, "antenne stab")
+  add(k(geom.lathe([[0, 0.0800], [0.0060, 0.0800], [0.0120, 0.0830], [0.0132, 0.0880], [0.0122, 0.0950], [0.0080, 0.1000], [0, 0.1015]], 20, 40)), DRUCK, "antenne kopf")
+  // zwei dünne Antennen in Röhrchen, im V nach hinten
+  add(geom.merge([wz.rohr_durch(0.0015, [[s * 0.0085, 0.0465, -0.1000], [s * 0.0170, 0.0720, -0.1740]], 6) for s in [1, -1]]), WEISS, "antenne draehte")
+  add(geom.merge([wz.rohr_durch(0.0019, [[s * 0.0163, 0.0699, -0.1679], [s * 0.0173, 0.0729, -0.1766]], 6) for s in [1, -1]]), GUMMI, "antenne draehte kappen")
+}
+
+// ---- darunter: eine schlichte geschlossene Walze, von zwei Gurten an den Platten gehalten, dazwischen eine Lage Schaumstoff
+
+let WY = -0.0360
+let WR = 0.0290
+fn walze() {
+  let l = []
+  l.push(teil(dw.um_z([[0, 0.1050], [0.0170, 0.1050], [0.0235, 0.1025], [0.0275, 0.0965], [WR, 0.0880], [WR, -0.0880], [0.0275, -0.0965], [0.0235, -0.1025], [0.0170, -0.1050], [0, -0.1050]], 30, 36), LAST, "koerper"))
+  l.push(teil(dw.um_z([[WR - 0.0004, 0.0830], [WR + 0.0003, 0.0830], [WR + 0.0003, 0.0780], [WR - 0.0004, 0.0780], [WR - 0.0004, 0.0830]], 30, 30), WARN, "band"))
+  return l
+}
+fn _walze(add) {
+  for t in walze() { add(t.m.move(0, WY, 0), t.mat, "walze ${t.name}") }
+  let bo = [[0.0288 * math.sin_deg(a), WY + 0.0288 * math.cos_deg(a)] for a in [-34, -22, -11, 0, 11, 22, 34]]
+  add(geom.region([[[0.0165, -0.0018], [-0.0165, -0.0018]] + bo], 0.0640, {}).move(0, 0, -0.0320), GUMMI, "walze unterlage")
+  // die Gurte: unter der Walze durch, an ihr hinauf und über die Mittelplatte
+  let u = [[0.0186, 0.0085], [0.0192, 0.0060]] + [[WR * math.cos_deg(a), WY + WR * math.sin_deg(a)] for a in [14, 0, -15, -30, -45, -60, -75, -90]]
+  let um = u + [[-u[8 - k][0], u[8 - k][1]] for k in 0..9]
+  for g in [["vorn", 0.0620], ["hinten", -0.0640]] {
+    let ul = g[1] > 0 ? um : [[p[0] * (p[1] > 0.0 ? 1.06 : 1.0), p[1]] for p in um]
+    add(schlaufe(ul, g[1], 0.0150), OLIV, "walze gurt ${g[0]}")
+    let ri = fn(a, r) { return [r * math.cos_deg(a), WY + r * math.sin_deg(a), g[1]] }
+    add(band([ri(-62, WR + 0.0021), ri(-45, WR + 0.0021), ri(-28, WR + 0.0021), ri(-14, WR + 0.0021), ri(-6, WR + 0.0030), ri(2, WR + 0.0060)], 0.0140, 0.0012, [0, 0, 1]), OLIV, "walze gurt ${g[0]} ende")
+    add(geom.region([runde(-0.0048, -0.0098, 0.0048, 0.0098, 0.0020, 2), runde(-0.0030, -0.0078, 0.0030, 0.0078, 0.0010, 2)], 0.0014, {}).rotate_y(90).rotate_x(90).move(WR + 0.0013, 0, 0).rotate_z(-68).move(0, WY, g[1]), METALL, "walze gurt ${g[0]} buegel")
+  }
+}
+
+fn rumpf() {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, "rumpf ${name}")) }
+  _rahmen(add)
+  for a in ARME { _arm(add, a[0], a[1]) }
+  _akku(add)
+  _antennen(add)
+  _walze(add)
+  return l
+}
+
+// ---- ein Propeller mit der Glocke seines Motors: drei verwundene Blätter um y; b1..b3 ihre Länge (am Wrack gebrochen)
+
+let PB = [[0.0070, 0.0100, 0.0024, 36.0, 0.50], [0.0200, 0.0150, 0.0019, 32.0, 0.44], [0.0400, 0.0205, 0.0014, 26.0, 0.40], [0.0620, 0.0205, 0.0011, 20.5, 0.40], [0.0820, 0.0170, 0.0008, 16.5, 0.44], [0.0950, 0.0115, 0.0006, 14.0, 0.54], [0.1016, 0.0045, 0.0004, 13.0, 0.80]]
+fn _blatt(sinn, r0, r1, n = 5) {
+  let l = [q for q in PB if q[0] > r0 + 0.001 && q[0] < r1 - 0.001]
+  if r0 > 0.0071 { l = [dw.blattwert(PB, r0)] + l } else { l = [PB[0]] + l }
+  l.push(r1 < 0.1010 ? dw.blattwert(PB, r1) : PB[len(PB) - 1])
+  return dw.blatt(l, sinn, n, 0.0, 0.03).rotate_x(-90).rotate_y(-90)
+}
+/// drei Blätter und die Nabe; der Fuß der Nabe auf y = 0
+fn blaetter(sinn, b = [0.1016, 0.1016, 0.1016], n = 5) {
+  return [teil(geom.merge([_blatt(sinn, 0.0070, b[k], n).rotate_y(120.0 * k).move(0, 0.0045, 0) for k in 0..3]), BLATT, "blaetter"),
+    teil(geom.lathe([[0.0024, 0.0], [0.0082, 0.0], [0.0088, 0.0012], [0.0088, 0.0076], [0.0080, 0.0086], [0.0024, 0.0086], [0.0024, 0.0]], 18, 32), BLATT, "nabe")]
+}
+fn blattstueck(sinn, r0) { return _blatt(sinn, r0, 0.1016) }
+fn propeller(sinn, b = [0.1016, 0.1016, 0.1016]) {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, name)) }
+  add(geom.lathe([[0, 0.0], [0.0162, 0.0], [0.0166, 0.0006], [0.0166, 0.0118], [0.0150, 0.0140], [0.0070, 0.0160], [0, 0.0160]], 26, 32), GLOCKE, "glocke")
+  add(geom.lathe([[0.0160, 0.0016], [0.0169, 0.0016], [0.0169, 0.0032], [0.0160, 0.0032], [0.0160, 0.0016]], 26, 30), SAEULE, "glocke ring")
+  add(geom.merge([geom.box(0.0052, 0.0016, 0.0024).move(0.0112, -0.0008, 0).rotate_z(-14).move(0, 0.0180, 0).rotate_y(40.0 * k) for k in 0..9]), KANTE, "glocke fenster")
+  for t in blaetter(sinn, b) { add(t.m.move(0, 0.0158, 0), t.mat, t.name) }
+  // die Mutter mit ihrem Bund, das Ende der Welle
+  add(geom.lathe([[0, 0.0238], [0.0062, 0.0238], [0.0062, 0.0250], [0.0046, 0.0254], [0.0046, 0.0288], [0.0038, 0.0294], [0, 0.0294]], 6, 25), METALL, "mutter")
+  add(geom.lathe([[0, 0.0285], [0.0022, 0.0285], [0.0022, 0.0318], [0.0017, 0.0324], [0, 0.0324]], 10, 30), METALL, "welle")
+  return l
+}
+
+// ---- die Kamera: ein kleiner Würfel zwischen den Wangen, sein Objektiv nach +z
+
+fn _kamera() {
+  let l = []
+  let add = fn(m, mat, name) { l.push(teil(m, mat, name)) }
+  add(kiste(-0.0095, -0.0095, -0.0085, 0.0095, 0.0095, 0.0090).bevel(0.0012, 2), SCHWARZ, "gehaeuse")
+  add(dw.um_z([[0, 0.0085], [0.0070, 0.0085], [0.0070, 0.0110], [0.0062, 0.0114], [0.0062, 0.0150], [0.0074, 0.0154], [0.0074, 0.0200], [0.0066, 0.0205], [0.0052, 0.0190], [0, 0.0190]], 20, 32), KANTE, "objektiv")
+  add(dw.um_z([[0, 0.0186], [0.0053, 0.0186], [0.0053, 0.0194], [0.0036, 0.0202], [0.0018, 0.0206], [0, 0.0207]], 18, 50), GLAS, "glas")
+  add(dw.um_z([[0.0060, 0.0122], [0.0068, 0.0122], [0.0068, 0.0136], [0.0060, 0.0136], [0.0060, 0.0122]], 18, 30), SAEULE, "ring")
+  add(seiten(W.walze(0.0024, 0.0092, 0.0129, 0, 0, 10)), METALL, "lager")
+  add(geom.merge([schraube(0.0009, 6).rotate_x(90).move(x, y, 0.0090) for x in [-0.0074, 0.0074] for y in [-0.0074, 0.0074]]), METALL, "schrauben")
+  add(kiste(-0.0050, -0.0040, -0.0100, 0.0050, 0.0000, -0.0083), WEISS, "buchse")
+  return l
+}
+fn gelenk(name) {
+  let l = name == "kamera neigung" ? _kamera() : propeller(["propeller vorn links", "propeller hinten rechts"].contains(name) ? -1 : 1)
+  return [teil(t.m, t.mat, "gelenk ${name} ${t.name}") for t in l]
+}

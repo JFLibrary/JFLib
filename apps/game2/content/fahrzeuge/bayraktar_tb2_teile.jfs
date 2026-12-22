@@ -1,0 +1,30 @@
+// (Munster) Die Bayraktar TB2 aus ihren Teilen: rumpf() alles, was fest ist, gelenk(name) jedes Gelenk in seinem Bezug.
+let ht = import("../stilprobe/haus_teile.jfs")
+let ze = import("bayraktar_tb2_zelle.jfs")
+let fl = import("bayraktar_tb2_fluegel.jfs")
+let fw = import("bayraktar_tb2_fahrwerk.jfs")
+let teil = ht.teil
+/// alles der Drohne, was sich nicht bewegt
+fn rumpf() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rumpf ${name}")) }
+  ze.vorn(add)
+  ze.hinten(add)
+  ze.traeger(add)
+  fl.mitte(add)
+  fl.aussen(1, add)
+  fl.aussen(-1, add)
+  fl.lasten(add)
+  fl.leitwerk(add)
+  fw.fest(add)
+  return t
+}
+fn gelenk(name) {
+  if name == "landeklappe links" { return fl.klappe(1) }
+  if name == "landeklappe rechts" { return fl.klappe(-1) }
+  if name == "querruder links" { return fl.quer(1) }
+  if name == "querruder rechts" { return fl.quer(-1) }
+  if name == "leitwerk links" { return fl.vruder(1) }
+  if name == "leitwerk rechts" { return fl.vruder(-1) }
+  return fw.gelenk(name)
+}
