@@ -12,7 +12,7 @@ let nur = W.nur
 let auf_boden = W.auf_boden
 
 fn wrack() {
-  let r = T.rumpf()
+  let r = W.ohne(T.rumpf(), ["rumpf fluegel links huelle", "rumpf fluegel rechts huelle", "rumpf vorn haken"])
   let t = []
   // ---- der Rumpf liegt auf dem Bauch und auf der linken Flügelspitze
   let v = nur(r, ["rumpf vorn", "rumpf heck", "rumpf leitwerk", "rumpf flosse links", "rumpf fluegel links", "rumpf fluegel rechts stumpf"])
@@ -21,7 +21,7 @@ fn wrack() {
   v += dw.an(M, "querruder links", T.gelenk("querruder links"), 19.0) + dw.an(M, "ruder links", T.gelenk("ruder links"), -20.0)
   v.push(teil(geom.merge(dw.fasern_rumpf(T.F, 0.3420, 1.0, 5), dw.fasern(T.A, T.NAHT - 0.002, 1.0, 21, 8).mirror("x"), dw.fasern(dw.quer(T.VL), 0.0480, 1.0, 61, 6).mirror("x")), T.KOHLE, "rumpf vorn bruch"))
   v.push(teil(geom.merge(W.walze(0.0055, 0.270, 0.345, 0.061, 0.012, 8), W.walze(0.0040, 0.270, 0.322, 0.060, -0.070, 8)).mirror("x"), T.KOHLE, "rumpf vorn holm"))
-  t += auf_boden(bewegt(v, fn(m) { return m.rotate_x(1.5).rotate_z(-11.6).rotate_y(12) }))
+  t += auf_boden(bewegt(v, fn(m) { return m.rotate_x(1.5).rotate_z(-10.6).rotate_y(12) }))
   // ---- der Bug mit seiner Kamera liegt auf der Seite davor
   let b = bewegt(T.gelenk("kamera schwenk") + dw.an(M, "kamera neigung", T.gelenk("kamera neigung"), 48.0), fn(m) { return m })
   t += auf_boden(bewegt(b, fn(m) { return m.rotate_z(74).rotate_x(4.0).rotate_y(63).move(0.200, 0, 0.590) }))

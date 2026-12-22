@@ -14,7 +14,7 @@ let ohne = W.ohne
 let auf_boden = W.auf_boden
 
 fn wrack() {
-  let r = T.rumpf()
+  let r = ohne(T.rumpf(), ["rumpf fluegel links huelle"])
   let t = []
   // ---- der Rumpf liegt auf Wulst, Fuß und rechter Flügelspitze
   let v = ohne(nur(r, ["rumpf vorn", "rumpf mast", "rumpf fluegel rechts", "rumpf fluegel links stumpf"]), ["rumpf mast antenne", "rumpf vorn antenne", "rumpf fluegel links stumpf riegel"])
@@ -30,7 +30,7 @@ fn wrack() {
   let h = nur(r, ["rumpf heck", "rumpf leitwerk"])
   h += dw.an(M, "hoehenruder", T.gelenk("hoehenruder"), 20.0) + dw.an(M, "seitenruder", T.gelenk("seitenruder"), -21.0)
   h.push(teil(geom.merge(dw.fasern_rumpf(T.F, T.KNICK - 0.004, 1.0, 31), dw.bruchflaeche(T.F, T.KNICK - 0.0020)), T.KOHLE, "rumpf heck bruch"))
-  t += auf_boden(bewegt(h, fn(m) { return m.move(0, 0, 0.900).rotate_z(-130).rotate_x(9.4).rotate_y(41).move(-0.420, 0, -1.120) }))
+  t += auf_boden(bewegt(h, fn(m) { return m.move(0, 0, 0.900).rotate_z(-142.4).rotate_x(13.3).rotate_y(41).move(-0.420, 0, -1.120) }))
   // ---- der linke Flügel für sich, das Querruder hängt
   let l = ohne(nur(r, ["rumpf fluegel links"]), ["rumpf fluegel links stumpf"]) + dw.an(M, "querruder links", T.gelenk("querruder links"), 21.0)
   l.push(teil(dw.fasern(T.A, T.NAHT + 0.002, -1.0, 47, 10), T.KOHLE, "rumpf fluegel links bruch"))

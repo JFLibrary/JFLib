@@ -28,7 +28,7 @@ fn wrack() {
   let h = nur(r, ["rumpf heck", "rumpf leitwerk"])
   h += dw.an(M, "hoehenruder", T.gelenk("hoehenruder"), 18.0) + dw.an(M, "seitenruder", T.gelenk("seitenruder"), 19.0)
   h.push(teil(geom.merge(dw.fasern_rumpf(T.F, T.KNICK - 0.004, 1.0, 31), dw.bruchflaeche(T.F, T.KNICK - 0.0020)), T.KOHLE, "rumpf heck bruch"))
-  t += auf_boden(bewegt(h, fn(m) { return m.move(0, 0, 0.600).rotate_z(118).rotate_x(23.0).rotate_y(-38).move(0.200, 0, -0.720) }))
+  t += auf_boden(bewegt(h, fn(m) { return m.move(0, 0, 0.600).rotate_z(118).rotate_x(23.9).rotate_y(-38).move(0.200, 0, -0.720) }))
   // ---- das linke Außenstück für sich
   let l = nur(r, ["rumpf fluegel links"])
   l.push(teil(dw.fasern(T.A, T.NAHT + 0.002, -1.0, 47, 9), T.KOHLE, "rumpf fluegel links bruch"))

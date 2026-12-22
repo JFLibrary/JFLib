@@ -255,9 +255,11 @@ fn kugel(r, fenster, mat, zapfen = 0.0025, n = 26) {
   let ir = []
   let fe = []
   for f in fenster {
-    let z = math.sqrt(r * r - f[0] * f[0] - f[1] * f[1])
+    // (so weit vorn, dass die Kugel auch an dem Rand der Fassung, der ihrer Mitte am nächsten ist, nicht durch das Glas kommt)
+    let d = math.max(0.0, math.sqrt(f[0] * f[0] + f[1] * f[1]) - f[2] * 1.10)
+    let z = math.sqrt(r * r - d * d) + 0.0017
     let o = objektiv(f[2], r * 0.55, 0.0020)
-    let hin = fn(m) { return m.move(f[0], f[1], z - 0.0005) }
+    let hin = fn(m) { return m.move(f[0], f[1], z) }
     ra.push(hin(o[0]))
     if f[3] == "ir" { ir.push(hin(o[1])) } else { gl.push(hin(o[1])) }
     fe.push(hin(o[2]))
@@ -444,4 +446,9 @@ fn kameras(M, l, liste) {
   kam("oben", [x + 0.01, y + 2.4 * l, u], [x, y, u], 28)
   kam("hinten", [x - 0.80 * l, y + 0.42 * l, u - 0.92 * l], [x, y * 0.9, u - 0.02 * l], 38)
   if heil && steht { for k in liste { kam(k[0], k[1], k[2], k[3]) } }
+  // das Wrack von vier Seiten aus der Hocke: ob jedes Stück auf dem Boden liegt
+  if !heil {
+    let g = steht ? [M.WRACK[0], M.WRACK[1]] : [0.0, 0.0]
+    for k in [["nah_vl", 1.0, 0.8], ["nah_vr", -1.0, 0.7], ["nah_hr", -0.8, -1.0], ["nah_hl", 1.0, -0.8]] { kam(k[0], [g[0] + k[1] * l * 0.75, 0.10 * l + 0.06, g[1] + k[2] * l * 0.75], [g[0], 0.10, g[1]], 40) }
+  }
 }
