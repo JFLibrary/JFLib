@@ -765,7 +765,8 @@ impl Panzer {
             let (s, c) = sincos(hoch);
             Vec3::new(d.x / weit * c, s, d.z / weit * c)
         };
-        let mut hoch = (54.0 * GRAD).min(ganz);
+        // (a mortar steeper still)
+        let mut hoch = if self.bau.w.rohr[0] > 0.6 { 66.0 * GRAD } else { 54.0 * GRAD }.min(ganz);
         for _ in 0..3 {
             let zu_hoch = im_rumpf(l, hin(hoch))[1] - ganz;
             if zu_hoch <= 0.0 {

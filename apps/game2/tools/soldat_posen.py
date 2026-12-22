@@ -331,13 +331,16 @@ def faust():
 
 FAUST = faust()
 WAFFEN = ["g95", "g36", "m4a1", "mp7a2", "mg5", "g28", "hk69a1", "panzerfaust_3", "fim_92_stinger",
-          # (the model list; the P8 waits for a case without a stock at the shoulder)
-          "ak_12", "pkp_petscheneg", "m870", "m1014", "g95sd", "mp7sd"]
+          # (the model list)
+          "ak_12", "pkp_petscheneg", "m870", "m1014", "g95sd", "mp7sd", "p8"]
 ZIEL_W = ROOT / "apps/game2/content/militaer/waffenhaltung.jfs"
 AUGE_R = np.array([-0.034, 1.664 - DK, 0.095])
 ROHRE = ("panzerfaust_3", "fim_92_stinger")
 # (the left hand round a grip that stands down from the weapon, not under a handguard)
 SENKRECHT = ("mp7a2", "mp7sd", "panzerfaust_3")
+# (no stock: before the eye with the arms stretched, both hands round the grip; not aimed before the belly, the muzzle down)
+PISTOLEN = ("p8",)
+VORM_BAUCH = np.array([-0.01, 1.20, 0.29])
 # aiming the stock's pad lies here, on the vest before the right shoulder's joint; a tube's support on top of the shoulder (spine_03)
 TASCHE = np.array([-0.115, 1.425, 0.095])
 SCHULTER_OBEN = np.array([-0.165, 1.49, -0.005])
@@ -860,11 +863,15 @@ def parameter(name, haltung, zielt, zahm=0):
         nick0 = 0.0
     if zielt:
         p += [("nick", nick0 + 8.0, nick0 - 10.0, nick0 + 24.0, 0.012), ("roll", 0.0, -20.0, 10.0, 0.004) if rohr else ("roll", 12.0, 0.0, 26.0, 0.004), ("gier", 0.0, -12.0, 20.0 if name in ("mg5", "g28") else 12.0, 0.01), ("vor", 10.0, 0.0, 20.0, 0.003),
-              ("hinten", 0.02, 0.0, 0.05, 0.0) if m["fernrohr"] else ("hinten", 0.05, 0.0, 0.14, 0.0)]
+              ("hinten", -0.07, -0.22 if haltung == "liegen" else -0.085, -0.06, 0.0) if name in PISTOLEN else ("hinten", 0.02, 0.0, 0.05, 0.0) if m["fernrohr"] else ("hinten", 0.05, 0.0, 0.14, 0.0)]
     else:
         p += [("nick", nick0 + 4.0, nick0 - 5.0, nick0 + 12.0, 0.01), ("roll", 0.0, 0.0, 0.0, 0.0)]
         if rohr:
             p += [("senken", -10.0, -16.0, -4.0, 0.0)]
+        elif name in PISTOLEN:
+            liegt = haltung == "liegen"
+            p += [("senken", 5.0 if liegt else 40.0, -5.0 if liegt else 30.0, 12.0 if liegt else 50.0, 0.001), ("seitlich", 0.0, -8.0, 12.0, 0.001),
+                  ("tief", -0.35 if liegt else 0.0, -0.55 if liegt else -0.06, 0.06, 0.0), ("vorn", -0.10 if liegt else 0.0, -0.30 if liegt else -0.06, 0.20 if liegt else 0.10, 0.0)]
         else:
             # (lying, the muzzle ahead or a little up: the magazine stays off the ground)
             liegt = haltung == "liegen"
@@ -911,6 +918,9 @@ def versuch(name, haltung, zielt, x, mehr=False, eng=0):
     elif rohr:
         r_w = rot([1, 0, 0], x["senken"])
         o = k["spine_03"] + w["spine_03"] @ (SCHULTER_OBEN - KOPF["spine_03"]) - r_w @ m["schulter"]
+    elif name in PISTOLEN:
+        r_w = rot([0, 1, 0], x["seitlich"]) @ rot([1, 0, 0], x["senken"])
+        o = k["spine_03"] + w["spine_03"] @ (VORM_BAUCH + np.array([0.0, -x["tief"], x["vorn"]]) - KOPF["spine_03"])
     else:
         r_w = rot([0, 1, 0], x["seitlich"]) @ rot([1, 0, 0], x["senken"])
         o = k["spine_03"] + w["spine_03"] @ (TASCHE + np.array([0.02, -x["tief"], x["vorn"] - 0.01]) - KOPF["spine_03"]) - r_w @ m["schulter"]
@@ -918,7 +928,7 @@ def versuch(name, haltung, zielt, x, mehr=False, eng=0):
     teile = {}
     # (aiming: the pad against the pocket, or a tube's support on the shoulder, in the chest's frame: a little to the side or up, pressed
     # in or off by a centimetre is a matter of the clothes)
-    if zielt:
+    if zielt and name not in PISTOLEN:
         polster = (o + r_w @ m["schulter"] - k["spine_03"]) @ w["spine_03"] + KOPF["spine_03"]
         soll = SCHULTER_OBEN if rohr else TASCHE
         dx, dy, dz = polster - soll
@@ -934,7 +944,10 @@ def versuch(name, haltung, zielt, x, mehr=False, eng=0):
     # the left hand: its palm at HAND_L; under a handguard from the left, the fingers round it to the right; round a grip that stands down,
     # the palm to the right; turned about the weapon's axis by `links`
     z = r_w @ np.array([0, 0, 1.0])
-    if name in SENKRECHT:
+    if name in PISTOLEN:
+        # (its palm on the right hand's fingers from the left, its own fingers round them)
+        lu, ln = np.array([-0.45, -0.15, 0.88]), np.array([0.88, 0.0, 0.45])
+    elif name in SENKRECHT:
         lu, ln = np.array([-0.45, -0.25, 0.85]), np.array([0.85, 0.0, 0.45])
     else:
         lu, ln = np.array([-0.4, 0.1, 0.9]), np.array([0.8, -0.6, 0.0])
@@ -954,8 +967,8 @@ def versuch(name, haltung, zielt, x, mehr=False, eng=0):
     rein = np.where(rein > 0.0, rein + 0.002 * eng, 0.0)
     haut, frei = KOERPER[0].gestellt(w, k, welt.min(axis=0), welt.max(axis=0))
     nah = np.maximum(wf.tiefen((haut - o) @ r_w) - np.maximum(frei - 0.002 * eng, 0.0), 0.0)
-    kosten += 5.0e4 * float(np.sum(nah ** 2)) + 3.0e5 * float(nah.max()) ** 2
-    teile["haut"] = float(nah.max())
+    kosten += 5.0e4 * float(np.sum(nah ** 2)) + 3.0e5 * float(nah.max(initial=0.0)) ** 2
+    teile["haut"] = float(nah.max(initial=0.0))
     # (lying and kneeling: above the ground, which the lowest point that can touch it gives)
     if haltung != "stehen":
         boden = min((k[b] + w[b] @ (np.array(p) - KOPF[b]))[1] for b, pts in AUFLAGE.items() for p in pts)
@@ -1163,7 +1176,7 @@ def argument(name, sonst):
 
 
 def schreiben_waffen(schreiben_ok):
-    """the file of the weapons' poses: the 54 searches side by side (--jobs N, default 6); then modeltool's checks, and the poses they find
+    """the file of the weapons' poses: the searches side by side (--jobs N, default 6); then modeltool's checks, and the poses they find
     something in searched again, at most three times each: tamer where the skin suffers, further from the body where the weapon is in it.
     --nur NAME,NAME: only these weapons, the others as the last run left them (build/soldat_posen/stand.json)"""
     import json
@@ -1204,7 +1217,7 @@ def schreiben_waffen(schreiben_ok):
 def main():
     if "--pruefen" in sys.argv:
         _, _, texte = pruefen(alle_posen(), int(argument("--jobs", "6")))
-        print("\n".join(texte + [f"{len(texte)} Befunde in 54 Posen"]))
+        print("\n".join(texte + [f"{len(texte)} Befunde in {len(alle_posen())} Posen"]))
         sys.exit(1 if texte else 0)
     for name, dauer, schritt, keys in CLIPS:
         for i, (t, pose, dreh) in enumerate(keys):

@@ -189,3 +189,6 @@ spike_lr2_wrack2 fahrzeuge/spike_lr2.jfs teile=1 zustand=ausgebrannt
 kornet_em fahrzeuge/kornet_em.jfs teile=1
 kornet_em_wrack1 fahrzeuge/kornet_em.jfs teile=1 zustand=beschaedigt
 kornet_em_wrack2 fahrzeuge/kornet_em.jfs teile=1 zustand=ausgebrannt
+moerser_120 fahrzeuge/moerser_120.jfs teile=1
+moerser_120_wrack1 fahrzeuge/moerser_120.jfs teile=1 zustand=beschaedigt
+moerser_120_wrack2 fahrzeuge/moerser_120.jfs teile=1 zustand=ausgebrannt

@@ -323,6 +323,7 @@ Kornet	Kornet
 RGW 90	RGW 90
 RPG-29	RPG-29
 Igla-S	Igla-S
+120-mm-Mörser	120 mm mortar
 155-mm-Haubitze	155 mm howitzer
 30-mm-Maschinenkanone	30 mm autocannon
 25-mm-Maschinenkanone	25 mm autocannon
@@ -496,6 +497,7 @@ In den IMR-3 steigen	Get into the IMR-3
 In den Challenger 2 steigen	Get into the Challenger 2
 An die Spike LR2 treten	Step up to the Spike LR2
 An die Kornet-EM treten	Step up to the Kornet-EM
+An den Mörser treten	Step up to the mortar
 In den Eurofighter steigen	Get into the Eurofighter
 In die A400M steigen	Get into the A400M
 A400M	A400M
@@ -526,6 +528,7 @@ IMR-3	IMR-3
 Challenger 2	Challenger 2
 Spike LR2	Spike LR2
 Kornet-EM	Kornet-EM
+Mörser 120 mm	120 mm mortar
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.

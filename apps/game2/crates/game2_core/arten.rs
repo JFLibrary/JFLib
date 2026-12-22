@@ -700,6 +700,16 @@ const SPIKE_LR2: Werte = Werte {
 
 const KORNET_EM: Werte = Werte { waffen: &[KORNET], ..SPIKE_LR2 };
 
+/// (the model list) the mortar on its base plate: laid on the map like a howitzer, only steep; two men turn it on its plate
+const MOERSER: Werte = Werte {
+    masse: 260.0,
+    turm_tempo: 12.0 * GRAD,
+    schwenk: 10.0 * GRAD,
+    rohr: [45.0 * GRAD, 80.0 * GRAD],
+    waffen: &[MOERSER_120],
+    ..FELDHAUBITZE
+};
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -776,6 +786,7 @@ arten! {
     Challenger2 "challenger_2" "Challenger 2" "In den Challenger 2 steigen" 0 CHALLENGER_2;
     SpikeLr2 "spike_lr2" "Spike LR2" "An die Spike LR2 treten" 0 SPIKE_LR2;
     Kornet "kornet_em" "Kornet-EM" "An die Kornet-EM treten" 1 KORNET_EM;
+    Moerser120 "moerser_120" "Mörser 120 mm" "An den Mörser treten" 0 MOERSER;
 }
 
 impl Art {

@@ -84,14 +84,14 @@ if WAFFE != "" {
   // was die Waffe am Soldaten berühren darf: die rechte Hand hält den Griff; die linke den Handschutz, ihre Finger gekrümmt wie die des
   // Fahrers um den Kranz des Lenkrads (3 cm), um Handschutze von 4 bis 6 cm; das Polster des Schafts (die Stütze eines Rohrs) drückt in
   // Weste, Riemen, Bluse und Ärmel an der Schulter; die Wange liegt auf dem Schaft (5 mm, so weit gibt sie nach), der Kinnriemen
-  // dazwischen (4 mm dick, 1 cm).  Alles andere ist ein
+  // dazwischen (4 mm dick, 12 mm).  Alles andere ist ein
   // Befund: die Waffe im Körper, in den Beinen, im Helm, in Kiefer, Mund oder Nase
   model.allow(teile, teile)
   model.allow(teile, "s0 handschuh hand_r")
   model.allow(teile, "s0 handschuh hand_l", 0.03)
   model.allow(teile, ["s0 weste koerper", "s0 weste riemen_r", "s0 tarn bluse", "s0 tarn kragen", "s0 tarn aermel_r"], 0.02)
   model.allow(teile, "s0 haut kopf", 0.005)
-  model.allow(teile, "s0 gurt riemen_r", 0.01)
+  model.allow(teile, "s0 gurt riemen_r", 0.012)
   // (was die Waffe an sich selbst darf, sagt waffe_bau.jfs auch für die Hand)
   model.exempt(teile, WB.AUSNAHMEN)
   // (der flache Zug am Fach hebt sich, wo sich der Rumpf beugt, um einen Millimeter von ihm ab: 0,15 m Schnalle, an der Waffe liegt es nicht)

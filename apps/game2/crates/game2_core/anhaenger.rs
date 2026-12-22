@@ -414,15 +414,23 @@ impl Panzer {
             let anteil = z.hebt_an.map_or(1.0, |(_, u)| u);
             let m = b.w.masse * 9.81;
             // (a tripod stands on them alone: they give a centimetre and a half under all of it)
+            let traegt = g.stuetzen.len() + if g.tragbar() { 2 * n } else { 0 };
             let (feder, daempfer) = if g.tragbar() {
-                let f = m / (0.015 * g.stuetzen.len() as f64);
+                let f = m / (0.015 * traegt as f64);
                 (f, 0.022 * f)
             } else {
                 let f = m * (g.last + 0.06) / (0.02 * g.stuetzen.len() as f64);
                 (f, 0.13 * f)
             };
-            for &(k, p) in &g.stuetzen {
-                let o = l.inverse_transform_point(gelenk_iso(&b, l, self.turm, self.rohr, &self.gelenke, k).transform_point(p));
+            for i in 0..traegt {
+                let o = match g.stuetzen.get(i) {
+                    Some(&(k, p)) => l.inverse_transform_point(gelenk_iso(&b, l, self.turm, self.rohr, &self.gelenke, k).transform_point(p)),
+                    // (what men carry stands besides on its middle: a mortar's plate, a tripod's foot, where its file has the axle)
+                    None => {
+                        let j = i - g.stuetzen.len();
+                        Vec3::new(if j % 2 == 0 { b.spur_je[j / 2] } else { -b.spur_je[j / 2] }, 0.0, b.achsen[j / 2])
+                    }
+                };
                 let o = l.transform_point(Vec3::new(o.x, 0.0, o.z));
                 let Some((_, h)) = sim.world().ray_cast(o + up * 0.8, -up, 1.1, &filter) else { continue };
                 let v = sim.velocity_at(self.koerper, o).unwrap_or(Vec3::ZERO);

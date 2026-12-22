@@ -173,7 +173,7 @@ fn daten(c: &mut Ctx) -> Result<(), String> {
     for b in Bauart::alle()?.iter().filter(|b| b.gezogen.is_some()) {
         let n = b.art.name();
         let z = b.gezogen.as_ref().ok_or("gezogen")?;
-        c.check(z.knick > 30.0 * GRAD && z.knick < 90.0 * GRAD && z.last > 0.0 && z.last < 0.3, || format!("{n}: Knick {:.0} Grad, Stützlast {:.2}", z.knick / GRAD, z.last));
+        c.check(z.knick > 30.0 * GRAD && z.knick < 90.0 * GRAD && (z.last > 0.0 || z.tragbar()) && z.last < 0.3, || format!("{n}: Knick {:.0} Grad, Stützlast {:.2}", z.knick / GRAD, z.last));
         // (what men carry: one behind it is enough, a missile on its tripod turns all round)
         if z.tragbar() {
             c.check(!z.stehen.is_empty() && b.w.masse < 1000.0 && b.w.waffen.iter().all(|w| w.vorrat > 0), || format!("{n}: {} Mann, {:.0} kg", z.stehen.len(), b.w.masse));
