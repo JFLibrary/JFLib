@@ -16,6 +16,7 @@ let ep = import("einzel_plan.jfs")
 let pf = import("../pflanzen/pflanzen.jfs")
 let weiler = import("weiler.jfs")
 let gel = import("gelaende.jfs")
+let hang = import("hang.jfs")
 
 let plan = sp.plan
 
@@ -76,23 +77,34 @@ fn namen() {
 
 // ---------------------------------------------------------------- was die Seiten eines Hauses deckt (nach Welle 4, S16)
 
+/// (die Welle „Gelände", S38) ob der Auftrag, der gerade entsteht, auf dem Gelände liegt (auftrag: o.gelaende)
+let _lauf = {gelaende: false}
+/// der Boden bei (x, z), auf dem dieser Auftrag baut (ohne Gelände 0)
+fn grund(x, z) { return _lauf.gelaende ? gel.hoehe(x, z) : 0.0 }
+
 /// je Bauplatz ("PARZELLE_I") der Grundriss seines Hauses und seine Maße, ohne es zu bauen: {ecken [vorn links, vorn
-/// rechts, hinten rechts, hinten links] ([x, z]), l (stadtplan.lage), ms (haus.masse), W, D, dach}
+/// rechts, hinten rechts, hinten links] ([x, z]), l (stadtplan.lage), ms (haus.masse), W, D, dach, hang (das Profil des Bodens um
+/// ihn, hang.jfs; nil: eben auf der Höhe 0), y0 (der Fuß seines Erdgeschosses in der Welt)}
 let _grund = {}
 fn _grundriss(p, i, vergeben) {
-  let key = "${p.id}_${i}"
+  let key = "${p.id}_${i}${_lauf.gelaende ? "" : "_flach"}"
   let g = _grund[key]
   if g != nil { return g }
   let hp = sp.haus(p, i, vergeben)
   let lot = sp.versetzt(p.lots[i], hp.rueck)
   let pl = haus.plan(hp)
-  let ms = haus.masse(pl)
   let l = sp.lage(lot)
   let a = [lot.a[0] + l.dx * hp.x0, lot.a[1] + l.dz * hp.x0]
+  if _lauf.gelaende {
+    let h = hang.profil(pl, haus.elemente(pl), fn(x, z) { return gel.hoehe(a[0] + l.dx * x + l.nx * z, a[1] + l.dz * x + l.nz * z) })
+    // (eben auf der Höhe des Markts: nichts zu sagen, das Haus ist das des flachen Plans)
+    if h.vorn != nil || h.y0 != 0.0 { pl.hang = h }
+  }
+  let ms = haus.masse(pl)
   let b = [a[0] + l.dx * pl.W, a[1] + l.dz * pl.W]
   let D = pl.D
   // (vor Welle 5: auch der versetzte Bauplatz, für die Suche nach dem Nachbarn eines Zwickels wie in haeuser())
-  g = {ecken: [a, b, [b[0] - l.nx * D, b[1] - l.nz * D], [a[0] - l.nx * D, a[1] - l.nz * D]], l: l, ms: ms, W: pl.W, D: D, dach: pl.dach, lot: lot}
+  g = {ecken: [a, b, [b[0] - l.nx * D, b[1] - l.nz * D], [a[0] - l.nx * D, a[1] - l.nz * D]], l: l, ms: ms, W: pl.W, D: D, dach: pl.dach, lot: lot, hang: pl.hang, y0: hang.fuss(pl)}
   _grund[key] = g
   return g
 }
@@ -126,6 +138,17 @@ fn _bauplaetze_bei(x, z) {
 /// die Sonderbauten, die gebaut werden, mit der Höhe, bis zu der sie eine Wand neben sich decken (der Ring als Grundriss;
 /// Schloss, Post, Schule, Kapelle, Gut und Tore stehen noch nicht)
 let _GEBAUT = {church: 11.0, town_hall: 10.0, station: 9.0, mill: 7.0, clock_workshop: 10.5}
+
+/// die Höhe, auf der ein Sonderbau steht: der Boden unter der Mitte seines Rings
+fn _fuss_sonderbau(s) {
+  let x = 0.0
+  let z = 0.0
+  for q in s.ring {
+    x += q[0] / len(s.ring)
+    z += q[1] / len(s.ring)
+  }
+  return grund(x, z)
+}
 
 /// ein konvexes Vieleck [[u, w], ..] auf den Streifen w0 <= w <= w1 beschnitten: [u_min, u_max] oder nil
 fn _streifen(poly, w0, w1) {
@@ -203,15 +226,17 @@ fn deckung(g, seite, eigen, vergeben, fuge) {
     biegung = math.abs(fuge.winkel) > 2.0
     // (vor Welle 5, S23: wie zwickel() auch, wenn die Häuser vorn aneinanderstoßen und erst hinten auseinanderlaufen; vorher
     // fehlte dieser Zwickel hier, und Fenster und Läden standen hinter ihm)
+    // (die Höhen des Nachbarn über dem Fuß dieses Hauses: am Hang steht er höher oder tiefer)
+    let krone = math.min(g.ms.T, o.ms.T + o.y0 - g.y0)
     let d = math.min(g.D, o.D) - 0.4
     let a2 = uw([ec[0] - o.l.nx * d, ec[1] - o.l.nz * d])
     let hinten = math.sqrt((a2[0] - d) * (a2[0] - d) + a2[1] * a2[1])
-    if (biegung || spalt >= 0.06 || hinten >= 0.06) && d >= 1.0 && math.min(g.ms.T, o.ms.T) - 0.35 >= 2.5 {
+    if (biegung || spalt >= 0.06 || hinten >= 0.06) && d >= 1.0 && krone - 0.35 >= 2.5 {
       // (vor Welle 5, S23) seine Rückseite läuft vom Ende an dieser Wand schräg zur Wand des Nachbarn: 12 cm vor der Wand (wo
       // die Läden der Fenster liegen) reicht er an einer Biegung weiter nach hinten als an ihr
       let u1 = d
       if a2[0] > d { u1 = a2[1] > 0.12 ? d + (a2[0] - d) * 0.12 / a2[1] : a2[0] }
-      decken.push({u0: 0.0, u1: u1, h: math.min(g.ms.T, o.ms.T) - 0.35, giebel: nil})
+      decken.push({u0: 0.0, u1: u1, h: krone - 0.35, giebel: nil})
     }
   }
   for e in _bauplaetze_bei(F[0], F[1]) {
@@ -239,7 +264,7 @@ fn deckung(g, seite, eigen, vergeben, fuge) {
     // (ein Nachbar in derselben Richtung: vorn und hinten reicht seine Traufe 0,6 m über seine Wände, so weit keine Fenster,
     // die an ihr anstießen; einer, der nur mit einer Ecke anstößt, deckt nur dort)
     let ue = gleich ? 0.6 : 0.0
-    decken.push({u0: r[0] - ue, u1: r[1] + ue, h: o.ms.T, giebel: gb})
+    decken.push({u0: r[0] - ue, u1: r[1] + ue, h: o.ms.T + o.y0 - g.y0, giebel: gb})
   }
   for s in plan.specials {
     let hs = _GEBAUT[s.kind]
@@ -256,7 +281,7 @@ fn deckung(g, seite, eigen, vergeben, fuge) {
     if wmax < 0.2 || wmin < -0.6 || wmin > 1.1 { continue }
     let r = _streifen(poly, -0.3, 1.1)
     if r == nil || r[1] < -1.0 || r[0] > g.D + 0.5 { continue }
-    decken.push({u0: r[0], u1: r[1], h: hs, giebel: nil})
+    decken.push({u0: r[0], u1: r[1], h: hs + _fuss_sonderbau(s) - g.y0, giebel: nil})
   }
   return decken
 }
@@ -374,6 +399,7 @@ fn haeuser(b, wege = nil, nah = nil, kern = nil, hoefe = true) {
       }
       // (nach Welle 4, S16) was seine Seiten deckt: die Nachbarn, Häuser dicht vor ihnen, Sonderbauten
       let gr = _grundriss(p, i, vergeben)
+      if gr.hang != nil { hp.hang = gr.hang }
       let fu = sp.fugen()["${p.id}_${i}"]
       let e = {
         id: p.id, i: i, weg: p.front.way, lot: lot,
@@ -778,8 +804,9 @@ fn auftrag(b, o = {}) {
   let br = rand > 0 ? {x0: b.x0 - rand, z0: b.z0 - rand, x1: b.x1 + rand, z1: b.z1 + rand} : b
   let hoefe = o.hoefe ?? true
   let a = {pflanzen: hoefe || (o.baeume ?? true), anker: []}
+  _lauf.gelaende = o.gelaende ?? false
   // (die Welle „Gelände") der Boden unter dem Bereich: ohne ihn ist die Stadt flach
-  if o.gelaende ?? false { a.hoehen = gel.ausschnitt(b, (o.boden_rand ?? 0.0) > 0 ? sp.ZELLE + 64.0 : 64.0) }
+  if _lauf.gelaende { a.hoehen = gel.ausschnitt(b, (o.boden_rand ?? 0.0) > 0 ? sp.ZELLE + 64.0 : 64.0) }
   if o.boden ?? true {
     // (o.boden_rand: auch der Boden der Zellen daneben, auf dem die Häuser an der Grenze mit Stufen und Vorsprüngen stehen)
     let r = o.boden_rand ?? 0.0

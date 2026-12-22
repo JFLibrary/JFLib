@@ -2,11 +2,13 @@
 // für Nahbilder.  Ohne Parameter ein Fachwerkhaus von 8 m mit Nachbarn an beiden Seiten (die Nachbarn fehlen hier: an
 // ihren Seiten bleibt die Wand ohne Fenster).
 //   modeltool haus_einzeln.jfs --param samen=17 --param breite=9.5 --param ecke=rechts --beauty
-//   Parameter: samen, breite, tiefe, links, rechts (0/1), ecke (links/rechts), nummer, art, dach, eg, og, name
+//   Parameter: samen, breite, tiefe, links, rechts (0/1), ecke (links/rechts), nummer, art, dach, eg, og, name;
+//   am Hang (hang.jfs): quer, laengs: um so viele Zentimeter fällt der Boden über die Breite (nach rechts) und je 10 m Tiefe (nach hinten)
 
 let F = import("farben.jfs")
 let ht = import("../stilprobe/haus_teile.jfs")
 let haus = import("haus.jfs")
+let hang = import("hang.jfs")
 
 model.name("Ein Haus der Stadt")
 F.all()
@@ -17,7 +19,7 @@ for k in ["art", "dach", "eg", "name"] {
 }
 if params.get("og", nil) != nil { v.og = int(params.get("og", 2)) }
 let ecke = params.get("ecke", nil)
-let pl = haus.plan({
+let hp = {
   breite: float(params.get("breite", 8.0)),
   tiefe: params.get("tiefe", nil),
   samen: int(params.get("samen", 1)),
@@ -26,12 +28,30 @@ let pl = haus.plan({
   ecke: ecke == nil ? nil : str(ecke),
   nummer: int(params.get("nummer", 7)),
   vorgaben: v,
-})
+}
+// der Boden im Bezug des Hauses, in der Welt (auf einer Höhe von 5 m, damit sein Fuß nicht bei 0 liegt)
+let quer = params.get("quer", 0.0) / 100.0
+let laengs = params.get("laengs", 0.0) / 100.0
+let am_hang = quer != 0.0 || laengs != 0.0
+let g = fn(x, z) { return 5.0 - quer * x / hp.breite + laengs * z / 10.0 }
+if am_hang {
+  let p0 = haus.plan(hp)
+  hp.hang = hang.profil(p0, haus.elemente(p0), g)
+}
+let pl = haus.plan(hp)
 let h = haus.bauen(pl)
 ht.add(h.teile, fn(m) { return m.move(-pl.W / 2, 0, 0) })
+if am_hang { print("Hang: der Fuß ${hang.fuss(pl)}, der Boden ${pl.hang.min} bis ${pl.hang.max}, Türen ${[[d.art, d.y, d.boden] for d in h.info.tueren]}, Fenster unten ${[[f.fassade, f.y, f.vor] for f in h.info.fenster if f.geschoss == 0]}") }
 print("Haus: ${pl.art}, ${pl.og + 1} Geschosse, Dach ${pl.dach}, Erdgeschoss ${pl.eg}, ${pl.W} x ${pl.D} m, Traufe ${h.info.traufe}, First ${h.info.hoehe}, ${len(h.info.tueren)} Türen, ${len(h.info.fenster)} Fenster")
 // der Gehweg davor und der Hof dahinter, damit das Haus auf etwas steht (wie in der Stadt)
-model.add(ht.kiste(-pl.W / 2 - 1.0, -0.15, -pl.D - 4.0, pl.W / 2 + 1.0, 0.0, 3.0).uv(1), "gehweg", "gehweg")
+let platte = ht.kiste(-pl.W / 2 - 1.0, -0.15, -pl.D - 4.0, pl.W / 2 + 1.0, 0.0, 3.0).uv(1)
+if am_hang {
+  // (die Ebene als Raster aus vier Punkten: gelaende_daten.jfs sagt, wie seine Zeilen zählen)
+  let R = 32.0
+  let y = fn(x, z) { return int(math.round((g(x + pl.W / 2, z) - hang.fuss(pl)) * 1000)) }
+  platte = geom.terrain({x0: -R, z0: -R, step: 2 * R, nx: 2, nz: 2, unit: 0.001, rows: [[y(-R, -R), y(R, -R) - y(-R, -R)], [y(-R, R) - y(-R, -R), 0]]}).drape(platte)
+}
+model.add(platte, "gehweg", "gehweg")
 // die unterste Stufe und die Prellsteine stehen 2 cm im Boden (wie in der Stadt im Gehweg)
 model.allow(["stufe", "prellstein"], "gehweg", 0.021)
 model.budget(80000)

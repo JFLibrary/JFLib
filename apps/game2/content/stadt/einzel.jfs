@@ -11,6 +11,7 @@ let ht = import("../stilprobe/haus_teile.jfs")
 let bz = import("bezug.jfs")
 let rh = import("rathaus.jfs")
 let kirche = import("kirche.jfs")
+let hang = import("hang.jfs")
 let bahnhof = import("bahnhof.jfs")
 let bruecke = import("bruecke.jfs")
 let innen = import("innen.jfs")
@@ -82,10 +83,17 @@ fn rahmen(s) {
 }
 
 /// Ein Sonderbau des Plans in der Stadt: {teile (an ihrem Platz), mitte [x, z], anker [{name, at, gier}], innen}; nil:
-/// (noch) kein Einzelstück dieser Art
-fn bauen(s) {
+/// (noch) kein Einzelstück dieser Art.  boden (die Welle „Gelände"): fn(x, z), der Boden der Stadt; ohne ihn liegt er auf 0.  fuss: so
+/// hoch steht sein Boden y = 0 in der Welt (an den Teilen und Ankern noch nicht eingerechnet)
+fn bauen(s, boden = nil) {
   let r = rahmen(s)
   let m = r.ort(r.W / 2, 0, -r.D / 2)
+  let e = _bauen(s, boden, r, m)
+  if e != nil && e.fuss == nil { e.fuss = boden != nil ? boden(e.mitte[0], e.mitte[1]) : 0.0 }
+  return e
+}
+
+fn _bauen(s, boden, r, m) {
   if s.kind == "town_hall" {
     let b = rh.bauen(r.W, r.D - 0.05)
     let h = b.halle
@@ -100,9 +108,19 @@ fn bauen(s) {
     }
   }
   if s.kind == "church" {
-    let b = kirche.bauen(r.W, r.D)
+    // (die Welle „Gelände") am Hang steht sie auf der Höhe vor ihrem Turm; der Sockel reicht unter den tiefsten Boden, die Stufen
+    // der Portale bis auf den Platz
+    let g = nil
+    if boden != nil {
+      let hoehe = fn(x, z) {
+        let q = r.ort(x, 0.0, z)
+        return boden(q[0], q[2])
+      }
+      g = hang.um(hoehe, r.W, r.D, hoehe(0.0, -r.D / 2))
+    }
+    let b = kirche.bauen(r.W, r.D, g)
     return {
-      teile: ht.platz(b.teile, r.welt), mitte: [m[0], m[2]],
+      teile: ht.platz(b.teile, r.welt), mitte: [m[0], m[2]], fuss: g != nil ? g.y0 : 0.0,
       anker: [
         {name: "kirche_suedportal", at: r.ort(b.tuer.x, b.tuer.y, b.tuer.z), gier: r.gier},
         {name: "kirche_westportal", at: r.ort(b.westtuer.x, 0.6, b.westtuer.z), gier: r.gier + 90},

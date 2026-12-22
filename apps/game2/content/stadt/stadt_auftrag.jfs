@@ -17,6 +17,7 @@ let gieb = import("../stilprobe/giebelhaus_bau.jfs")
 let laden = import("../stilprobe/ladenhaus_bau.jfs")
 let bz = import("bezug.jfs")
 let haus = import("haus.jfs")
+let hang = import("hang.jfs")
 let boden = import("boden.jfs")
 let moebel = import("moebel.jfs")
 let bahn = import("bahn.jfs")
@@ -64,12 +65,14 @@ let GEFOLGT = {fahrdraht: true, hof: true}
 fn hoch(x, z) { return _gel.da == nil ? 0.0 : _gel.da.height(x, z) }
 
 /// Teile an ihren Platz ins Modell, als eine Instanz einer Art bei (x, z); die Dreiecke in die Zelle ihrer Mitte.  Auf dem Gelände: den
-/// Boden gelegt, alles andere als Ganzes auf die Höhe bei (x, z) gehoben
+/// Boden gelegt, alles andere als Ganzes auf die Höhe bei (x, z) gehoben, auf fuss, wenn es seine eigene hat (ein Haus am Hang)
 let _teile = 0
-fn setze(teile, f, x, z, art) {
+fn setze(teile, f, x, z, art, fuss = nil) {
   let pl = ht.platz(teile, f)
   if _gel.da != nil && art != "gleise" {
-    if GELEGT[art] ?? false {
+    if fuss != nil {
+      if fuss != 0.0 { for p in pl { p.m = p.m.move(0.0, fuss, 0.0) } }
+    } else if GELEGT[art] ?? false {
       for p in pl { p.m = _gel.da.drape(p.m) }
     } else if GEFOLGT[art] ?? false {
       for p in pl { p.m = _gel.da.raise(p.m) }
@@ -155,7 +158,8 @@ fn stilprobe(s) {
 
 /// der Zwickel zwischen zwei Häusern, deren Bauplätze einander an der Seite gegenüberliegen (r: das rechte Ende des
 /// einen, l: das linke des anderen; je {ecke [x, z], innen [nx, nz] (die Richtung der Seite nach hinten), tiefe, hoehe}):
-/// ein Körper vom Gehweg bis unter die niedrigere Traufe, so tief wie das flachere Haus.  Teile (oder [])
+/// ein Körper vom Gehweg bis unter die niedrigere Traufe, so tief wie das flachere Haus.  (Am Hang: hoehe in der Welt, der Körper
+/// von unter dem Boden an, sein Tor auf dem höchsten Boden der Front.)  Teile (oder [])
 fn zwickel(r, l) {
   let dx = l.ecke[0] - r.ecke[0]
   let dz = l.ecke[1] - r.ecke[1]
@@ -172,10 +176,16 @@ fn zwickel(r, l) {
   if spalt < 0.03 { ring = [r.ecke, a2, a1] }
   if hinten < 0.03 { ring = [r.ecke, l.ecke, a1] }
   let h = math.min(r.hoehe, l.hoehe) - 0.35
-  if h < 2.5 { return [] }
+  let boeden = [hoch(p[0], p[1]) for p in ring]
+  let y0 = math.max(hoch(r.ecke[0], r.ecke[1]), hoch(l.ecke[0], l.ecke[1]))
+  let unten = _gel.da == nil ? 0.0 : boeden[0]
+  for q in boeden { unten = math.min(unten, q) }
+  // (auf ebenem Boden steht er auf ihm)
+  if unten < y0 - 0.002 { unten -= 0.3 }
+  if h - y0 < 2.5 { return [] }
   let fl = [[p[0], p[1]] for p in ring]
   // (für die Fenster und das Tor ein Körper, den Boolesche Operationen nehmen: ein Viereck als zwei Dreiecke vereint)
-  let koerper = len(fl) == 4 ? geom.union([platte_hoch([fl[0], fl[1], fl[2]], 0.0, h), platte_hoch([fl[0], fl[2], fl[3]], 0.0, h)]) : platte_hoch(fl, 0.0, h)
+  let koerper = len(fl) == 4 ? geom.union([platte_hoch([fl[0], fl[1], fl[2]], unten, h - unten), platte_hoch([fl[0], fl[2], fl[3]], unten, h - unten)]) : platte_hoch(fl, unten, h - unten)
   let t = []
   // (nach Welle 4, S16) ein Zwickel, den man von der Straße sieht und der mindestens 1,8 m breit ist, ist eine schmale
   // Fassade: unten ein Hoftor, darüber je Geschoss ein Fenster in der Mitte
@@ -198,9 +208,9 @@ fn zwickel(r, l) {
     let schnitt = [koerper]
     let tb = math.min(1.3, spalt - 0.5)
     let tx = (spalt - tb) / 2
-    t.push(ht.teil(an(ht.kiste(tx, 0.0, -0.08, tx + tb, 2.2, -0.04)).uv(1), "tor", "zwickel tor"))
-    schnitt.push(an(ht.kiste(tx, 0.0, -0.5, tx + tb, 2.2, 0.3)))
-    let y = 3.1
+    t.push(ht.teil(an(ht.kiste(tx, y0, -0.08, tx + tb, y0 + 2.2, -0.04)).uv(1), "tor", "zwickel tor"))
+    schnitt.push(an(ht.kiste(tx, y0, -0.5, tx + tb, y0 + 2.2, 0.3)))
+    let y = y0 + 3.1
     while y + 1.0 <= h - 0.45 {
       // (eine flache Nische, 12 cm: der Zwickel ist ein Keil, dahinter liegen die Häuser; das Dunkel des Raums darin; vor
       // Welle 5, S23: man sieht ihn von der Straße, das Fenster der Stilprobe ohne Läden)
@@ -314,6 +324,8 @@ fn haeuser(liste) {
     // (nach Welle 4, S16) was seine Seiten deckt: die Nachbarn, Häuser dicht vor ihnen, Sonderbauten
     pl.deckung = a.deckung
     let l = bz.lage(lot)
+    // (die Welle „Gelände") der Fuß des Erdgeschosses in der Welt (hang.jfs)
+    let fuss = hang.fuss(pl)
     let x0 = hp.x0
     // am Rand (nur die Umgebung der Prüfung der Wände): die Hülle des Hauses statt des Hauses
     let am_rand = a.rand
@@ -325,7 +337,7 @@ fn haeuser(liste) {
     if raumart != nil && pl.D >= 5.5 {
       teile = innen.raum_haus(teile, pl, raumart)
       let r = innen.raum_von(pl)
-      let ort = fn(x, y, z) { return [lot.a[0] + l.dx * (x0 + x) + l.nx * z, y + hoch(l.mx, l.mz), lot.a[1] + l.dz * (x0 + x) + l.nz * z] }
+      let ort = fn(x, y, z) { return [lot.a[0] + l.dx * (x0 + x) + l.nx * z, y + fuss, lot.a[1] + l.dz * (x0 + x) + l.nz * z] }
       let tu = len(h.info.tueren) > 0 ? h.info.tueren[0] : {x: pl.W / 2, w: 0}
       innen_anker.push({name: "${raumart}_tuer", text: a.raum.text, at: ort(tu.x + tu.w / 2, pl.s, 0.0), gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi})
       innen_anker.push({name: "${raumart}_raum", text: a.raum.text, at: ort((r.x0 + r.x1) / 2, r.y0 + 0.03, (r.z0 + r.z1) / 2), gier: math.atan2(-l.nx, -l.nz) * 180 / math.pi})
@@ -334,7 +346,7 @@ fn haeuser(liste) {
     // Kopie je Teil statt zweier, die Punkte wie mit rotate_y(..).move(..))
     let whs = [["rotate_y", l.grad], ["move", lot.a[0] + l.dx * x0, 0, lot.a[1] + l.dz * x0]]
     let wh = fn(m) { return m.transform(whs) }
-    setze(teile, wh, l.mx, l.mz, am_rand ? "huelle" : "haus")
+    setze(teile, wh, l.mx, l.mz, am_rand ? "huelle" : "haus", fuss)
     if !am_rand { n += 1 }
     // (nach Welle 4, S16) der Hof dahinter, nach der Nutzung der Parzelle (der erste Bauplatz trägt sie), mit seinen
     // Obstbäumen
@@ -342,14 +354,14 @@ fn haeuser(liste) {
     // die Ecken für die Zwickel: die Ecken des Hauses an der Front, die Seiten nach hinten (-n)
     let ea = [lot.a[0] + l.dx * x0, lot.a[1] + l.dz * x0]
     let eb = [lot.a[0] + l.dx * (x0 + pl.W), lot.a[1] + l.dz * (x0 + pl.W)]
-    ecken.push({lot: lot, l: l, D: pl.D, traufe: h.info.traufe, a: ea, b: eb, rand: am_rand})
+    ecken.push({lot: lot, l: l, D: pl.D, traufe: fuss + h.info.traufe, a: ea, b: eb, rand: am_rand})
     info.push({id: a.id, nummer: pl.nummer, art: pl.art, dach: pl.dach, eg: pl.eg, W: pl.W, D: pl.D, hoehe: h.info.hoehe, name: pl.name, weg: a.weg, rand: am_rand})
     if len(kameras) < 400 && !am_rand {
       let tx = len(h.info.tueren) > 0 && h.info.tueren[0].seite == "vorn" ? h.info.tueren[0].x + h.info.tueren[0].w / 2 : pl.W / 2
       let ox = lot.a[0] + l.dx * tx
       let oz = lot.a[1] + l.dz * tx
-      let y = hoch(l.mx, l.mz)
-      kameras.push({name: "haus_${a.id}_${a.i}", eye: [l.mx + l.nx * 9.0 + l.dx * 1.5, y + 1.7, l.mz + l.nz * 9.0 + l.dz * 1.5], target: [l.mx, y + h.info.traufe * 0.55, l.mz], fov: 62})
+      let y = hoch(l.mx + l.nx * 9.0, l.mz + l.nz * 9.0)
+      kameras.push({name: "haus_${a.id}_${a.i}", eye: [l.mx + l.nx * 9.0 + l.dx * 1.5, y + 1.7, l.mz + l.nz * 9.0 + l.dz * 1.5], target: [l.mx, fuss + h.info.traufe * 0.55, l.mz], fov: 62})
       kameras.push({name: "nah_${a.id}_${a.i}", eye: [ox + l.nx * 4.5 + l.dx * 1.2, y + 1.7, oz + l.nz * 4.5 + l.dz * 1.2], target: [ox, y + 1.9, oz], fov: 24})
     }
   }
@@ -366,7 +378,7 @@ fn haeuser(liste) {
           let li = {ecke: o.a, innen: [-o.l.nx, -o.l.nz], tiefe: o.D, hoehe: o.traufe}
           let t = zwickel(r, li)
           if len(t) > 0 {
-            setze(t, fn(m) { return m }, (e.lot.b[0] + o.lot.a[0]) / 2, (e.lot.b[1] + o.lot.a[1]) / 2, "zwickel")
+            setze(t, fn(m) { return m }, (e.lot.b[0] + o.lot.a[0]) / 2, (e.lot.b[1] + o.lot.a[1]) / 2, "zwickel", 0.0)
             zw += 1
           }
         }
@@ -481,10 +493,13 @@ fn ausfuehren(a) {
     if s.huelle != nil {
       _huelle_sonderbau(s, s.huelle)
     } else {
-      let r = einzel.bauen(s.bau)
+      let r = einzel.bauen(s.bau, _gel.da != nil ? hoch : nil)
       if r != nil {
-        setze(r.teile, fn(m) { return m }, r.mitte[0], r.mitte[1], s.bau.kind)
-        for q in r.anker { ergebnis.anker.push(_gehoben(q, r.mitte[0], r.mitte[1])) }
+        setze(r.teile, fn(m) { return m }, r.mitte[0], r.mitte[1], s.bau.kind, r.fuss)
+        for q in r.anker {
+          q.at = [q.at[0], q.at[1] + r.fuss, q.at[2]]
+          ergebnis.anker.push(q)
+        }
       }
     }
   }

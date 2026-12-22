@@ -1,0 +1,176 @@
+// Ein Haus am Hang (Spiel 2, die Welle „Gelände", S38): der Boden um seinen Grundriss und die Höhe, auf der sein Erdgeschoss liegt.
+// Die Häuser der Grammatik sind auf ebenem Boden entworfen (y = 0 vor der Front).  Am Hang bleiben ihre Geschosse waagrecht, und das
+// Erdgeschoss richtet sich nach dem Gehweg vor der Front: es liegt auf ihrem höchsten Boden (an keiner Stelle steht die Wand im Pflaster),
+// bis zu 20 cm tiefer, wenn sonst die Haustür mehr als zwei Stufen bräuchte.  Was der Boden daneben weiter fällt, gleicht der Sockel
+// aus (er reicht unter den tiefsten Punkt), jede Tür hat ihre eigenen Stufen, jedes Tor seine eigene Höhe.
+//
+// Ein Profil sagt den Boden um das Haus: {y0 (der Fuß des Erdgeschosses in der Welt), min, max, vorn, hinten, links, rechts}; je Seite
+// eine Liste von Höhen über y0, gleich weit auseinander, im Bezug ihrer Fassade (x von außen gesehen nach rechts).  Auf ebenem Boden
+// stehen nur y0 darin, und das Haus ist das des flachen Plans, Punkt für Punkt.  Nur Zahlen: ein Auftrag trägt sie (stadt_planen.jfs).
+//
+//   profil(pl, el, g)            das Profil eines Hauses: pl sein Plan (haus.plan), el die Elemente seines Erdgeschosses vorn
+//                                (haus.elemente), g(x, z) der Boden im Bezug des Hauses, in der Welt
+//   spanne(h, seite, x0, x1)     der Boden vor einem Stück einer Seite: {tief, mitte, hoch}; ohne Profil 0
+//   bei(h, seite, x)             der Boden an einer Stelle einer Seite
+
+let zf = import("zufall.jfs")
+
+let SCHRITT = 0.5          // so weit liegen die Orte eines Profils höchstens auseinander
+let VOR = [0.3, -0.1]      // gemessen wird 30 cm vor der Wand und 10 cm in ihr (wo ein Torblatt steht): der höhere Boden zählt
+let EBEN = 0.002           // was weniger abweicht, ist eben
+let NACH = 0.2             // so viel tiefer als der höchste Boden der Front darf das Erdgeschoss liegen
+let STUFEN = 0.36          // bis zu dieser Höhe hat eine Haustür zwei Stufen
+let SCHWELLE = 0.12        // so hoch liegt eine Schwelle mindestens über dem Boden vor ihr
+
+let HINTERTUER = 2.42      // Schwelle über dem Boden, lichte Tür (haus_teile.TUER_LICHT), Zarge und Sturz bis zur Balkenlage
+
+/// der Boden vor einer Tür, die in der Welt von p nach q ([x, z]) reicht, über y0: {tief, mitte, hoch}; hoch_(x, z) der Boden
+fn vor_tuer(hoch_, p, q, y0) {
+  let lo = 1e9
+  let hi = -1e9
+  for k in 0..5 {
+    let h = hoch_(p[0] + (q[0] - p[0]) * k / 4, p[1] + (q[1] - p[1]) * k / 4) - y0
+    lo = math.min(lo, h)
+    hi = math.max(hi, h)
+  }
+  return {tief: lo, mitte: hoch_((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) - y0, hoch: hi}
+}
+
+/// der Boden um ein Einzelstück W x D (einzel.jfs), das auf y0 steht: {y0, tief (sein tiefster Boden über y0), an (fn(x0, x1, z0, z1):
+/// der Boden vor einer Tür von (x0, z0) nach (x1, z1) im Bezug des Bauwerks)}; hoehe(x, z) der Boden der Welt in diesem Bezug
+fn um(hoehe, W, D, y0) {
+  let lo = 1e9
+  for k in 0..21 {
+    for p in [[W * k / 20, 0.0], [W * k / 20, -D], [0.0, -D * k / 20], [W, -D * k / 20]] { lo = math.min(lo, hoehe(p[0], p[1])) }
+  }
+  return {y0: y0, tief: lo - y0, an: fn(x0, z0, x1, z1) { return vor_tuer(hoehe, [x0, z0], [x1, z1], y0) }}
+}
+
+/// Die Regeln der Passung für Häuser am Hang, erst wenn eines gebaut wird (auf ebenem Boden bleiben die strengen): Sockel und
+/// Erdgeschoss stehen im Boden, die Stufen einer Tür reichen unter seinen tiefsten Punkt vor ihr
+let _regeln = {da: false}
+let BODEN = ["gehweg", "bordstein", "fahrbahn", "rinne", "gully", "hof", "gasse", "pfad", "platz", "gruen", "land", "bankett", "hof belag", "hof erde", "hof beet", "hof weg",
+             "hof wiese", "bauplatz *"]
+fn regeln() {
+  if _regeln.da { return nil }
+  _regeln.da = true
+  model.allow(["sockel", "erdgeschoss"], BODEN)
+  model.allow("stufe", BODEN, 0.45)
+  model.allow("prellstein", BODEN, 0.2)
+  return nil
+}
+
+fn _reihe(L, f) {
+  let n = int(math.max(2, math.ceil(L / SCHRITT)))
+  return [f(L * q / n) for q in 0..(n + 1)]
+}
+
+/// die Türen des Erdgeschosses vorn, zu denen Stufen führen (Haustür, Ladentür): [[x0, x1], ..]; ein Tor liegt auf dem Boden
+fn tueren(el) {
+  let out = []
+  for e in el {
+    if e.art == "tuer" { out.push([e.x, e.x + e.w]) }
+    if e.art == "laden" {
+      let x = e.x + 0.26
+      for f in e.oe {
+        if f.art == "tuer" { out.push([x, x + f.w]) }
+        x += f.w + 0.26
+      }
+    }
+  }
+  return out
+}
+
+fn profil(pl, el, g) {
+  let W = pl.W
+  let D = pl.D
+  let vorn = _reihe(W, fn(x) { return math.max(g(x, VOR[0]), g(x, VOR[1])) })
+  let hinten = _reihe(W, fn(x) { return math.max(g(W - x, -D - VOR[0]), g(W - x, -D - VOR[1])) })
+  let links = _reihe(D, fn(x) { return math.max(g(-VOR[0], x - D), g(-VOR[1], x - D)) })
+  let rechts = _reihe(D, fn(x) { return math.max(g(W + VOR[0], -x), g(W + VOR[1], -x)) })
+  let hoch = -1e9
+  for q in vorn { hoch = math.max(hoch, q) }
+  let y0 = hoch
+  for t in tueren(el) {
+    let b = _spanne(vorn, W, t[0], t[1])
+    // die tiefste Tür zwei Stufen über dem Boden, aber keine unter ihm
+    y0 = math.min(y0, b.mitte + STUFEN - pl.s)
+  }
+  y0 = math.max(y0, hoch - NACH)
+  for t in tueren(el) { y0 = math.max(y0, _spanne(vorn, W, t[0], t[1]).hoch + SCHWELLE - pl.s) }
+  y0 = math.min(y0, hoch)
+  // steigt der Hang hinter dem Haus hoch an, liegt es so viel höher, dass seine Hintertür auf dem Boden dort noch unter die Decke passt
+  let ruecken = -1e9
+  for q in hinten { ruecken = math.max(ruecken, q) }
+  y0 = zf.raster(math.max(y0, ruecken - (pl.h0 - HINTERTUER)), 0.001)
+  let p = {y0: y0, vorn: vorn, hinten: hinten, links: links, rechts: rechts}
+  let lo = 1e9
+  let hi = -1e9
+  for s in ["vorn", "hinten", "links", "rechts"] {
+    p[s] = [zf.raster(q - y0, 0.001) for q in p[s]]
+    for q in p[s] {
+      lo = math.min(lo, q)
+      hi = math.max(hi, q)
+    }
+  }
+  if lo > -EBEN && hi < EBEN { return {y0: y0} }
+  p.min = lo
+  p.max = hi
+  return p
+}
+
+fn _bei(liste, L, x) {
+  let n = len(liste) - 1
+  let t = math.max(0.0, math.min(1.0, x / L)) * n
+  let i = int(math.min(n - 1, math.floor(t)))
+  return liste[i] + (liste[i + 1] - liste[i]) * (t - i)
+}
+
+fn _spanne(liste, L, x0, x1) {
+  let n = len(liste) - 1
+  let a = _bei(liste, L, x0)
+  let b = _bei(liste, L, x1)
+  let lo = math.min(a, b)
+  let hi = math.max(a, b)
+  for q in 0..(n + 1) {
+    let x = L * q / n
+    if x > x0 && x < x1 {
+      lo = math.min(lo, liste[q])
+      hi = math.max(hi, liste[q])
+    }
+  }
+  return {tief: lo, mitte: _bei(liste, L, (x0 + x1) / 2), hoch: hi}
+}
+
+/// ob das Haus am Hang steht (sein Profil mehr sagt als y0)
+fn schraeg(pl) { return pl.hang != nil && pl.hang.vorn != nil }
+
+/// der Fuß des Erdgeschosses in der Welt
+fn fuss(pl) { return pl.hang != nil ? pl.hang.y0 : 0.0 }
+
+fn spanne(pl, seite, x0, x1) {
+  if !schraeg(pl) { return {tief: 0.0, mitte: 0.0, hoch: 0.0} }
+  return _spanne(pl.hang[seite], seite == "vorn" || seite == "hinten" ? pl.W : pl.D, x0, x1)
+}
+
+fn bei(pl, seite, x) {
+  if !schraeg(pl) { return 0.0 }
+  return _bei(pl.hang[seite], seite == "vorn" || seite == "hinten" ? pl.W : pl.D, x)
+}
+
+/// die Schwelle einer Tür: s, wenn sie so liegen kann, sonst höchstens drei Stufen (54 cm) über dem Boden vor ihr und mindestens
+/// 12 cm über seinem höchsten Punkt
+fn schwelle(pl, seite, x0, x1, s) {
+  if !schraeg(pl) { return s }
+  let b = spanne(pl, seite, x0, x1)
+  return zf.raster(math.max(math.min(s, b.mitte + 0.54), b.hoch + SCHWELLE), 0.01)
+}
+
+/// ein Fenster des Erdgeschosses ab der Höhe y, h hoch: über Boden, der höher liegt, beginnt es 60 cm über ihm (die Oberkante bleibt,
+/// es wird höchstens auf 80 cm kürzer).  {y, h, vor (der höchste Boden vor ihm)}
+fn fenster(pl, seite, x0, x1, y, h) {
+  if !schraeg(pl) { return {y: y, h: h, vor: 0.0} }
+  let vor = spanne(pl, seite, x0, x1).hoch
+  let u = math.min(zf.raster(math.max(y, vor + 0.6), 0.01), y + h - 0.8)
+  return {y: u, h: y + h - u, vor: vor}
+}

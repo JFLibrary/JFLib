@@ -20,6 +20,11 @@ let laden = import("../stilprobe/ladenhaus_bau.jfs")
 
 model.allow(["kirche *"], ["kirche *"])
 model.allow(["kirche sockel", "kirche strebe"], ["hof", "gehweg", "platz", "gruen", "land"], 0.021)
+/// (die Welle „Gelände") am Hang steht der Sockel tiefer im Boden (bauen ruft es dann)
+fn _hangregeln() {
+  model.allow(["kirche sockel", "kirche strebe", "stufe"], ["hof", "gehweg", "platz", "gruen", "land", "gasse"])
+  return nil
+}
 model.allow(["dachseite", "first", "dachraum", "ortgang", "grat"], ["kirche *"])
 // (nach Welle 4) die Dachräume heißen "kirche dachraum": die Prüfung der kahlen Wände nimmt die Kirche aus (waende.txt)
 model.allow("kirche dachraum", ["dachseite", "first", "ortgang", "grat", "dachraum"])
@@ -135,8 +140,17 @@ fn _fenster_reihe(xs, w, hk, y0, d, lege) {
   return {teile: t, schnitt: c}
 }
 
-/// Die Kirche über W x D.  {teile, tuer: {x, y, z, w, h}, hoehe}
-fn bauen(W, D) {
+/// die zwei Strebepfeiler an einer Ecke c des Turms ([x, z, Richtung x, Richtung z]), um ue breiter: [[x0, z0, x1, z1], ..]
+fn _turmstreben(c, ue) {
+  let xa = [math.min(c[0], c[0] + c[2] * (1.2 + ue)), math.max(c[0], c[0] + c[2] * (1.2 + ue))]
+  let za = [math.min(c[1] - c[3] * (0.6 + ue), c[1] + c[3] * ue), math.max(c[1] - c[3] * (0.6 + ue), c[1] + c[3] * ue)]
+  let xb = [math.min(c[0] - c[2] * (0.6 + ue), c[0] + c[2] * ue), math.max(c[0] - c[2] * (0.6 + ue), c[0] + c[2] * ue)]
+  let zb = [math.min(c[1], c[1] + c[3] * (1.2 + ue)), math.max(c[1], c[1] + c[3] * (1.2 + ue))]
+  return [[xa[0], za[0], xa[1], za[1]], [xb[0], zb[0], xb[1], zb[1]]]
+}
+
+/// Die Kirche über W x D.  {teile, tuer: {x, y, z, w, h}, hoehe}.  b (die Welle „Gelände"): der Boden um sie (hang.um; nil: eben)
+fn bauen(W, D, b = nil) {
   let t = []
   let zs = -1.0                        // die Südwand des Schiffs
   let zn = -D + 1.0                    // die Nordwand
@@ -148,8 +162,19 @@ fn bauen(W, D) {
   let HS = 13.0                        // die Mauern des Schiffs
   let d = 1.2                          // so stark
   // ---- der Sockel unter allem
-  let so = [ht.kiste(xs0 - 0.2, -0.02, zn - 0.25, xs1 + 0.2, 0.6, zs + 0.25), ht.kiste(0.3, -0.02, tz0 - 0.2, tb + 0.2, 0.6, tz1 + 0.2)]
-  so.push(ht.kiste(xs1, -0.02, zn + 5.0 - 0.2, W - 0.3, 0.6, zs - 5.0 + 0.2))
+  let u = b != nil && b.tief < -0.02 ? b.tief - 0.3 : -0.02
+  if u < -0.02 { _hangregeln() }
+  let so = [ht.kiste(xs0 - 0.2, u, zn - 0.25, xs1 + 0.2, 0.6, zs + 0.25), ht.kiste(0.3, u, tz0 - 0.2, tb + 0.2, 0.6, tz1 + 0.2)]
+  so.push(ht.kiste(xs1, u, zn + 5.0 - 0.2, W - 0.3, 0.6, zs - 5.0 + 0.2))
+  // (die Welle „Gelände") auch unter den Strebepfeilern (sie begannen 60 cm über dem Boden in der Luft)
+  for k in 1..6 {
+    let x = xs0 + (xs1 - xs0) / 5 * k
+    so.push(ht.kiste(x - 0.55, u, zs, x + 0.55, 0.6, zs + 1.7))
+    so.push(ht.kiste(x - 0.55, u, zn - 1.7, x + 0.55, 0.6, zn))
+  }
+  for c in [[0.5, tz0, -1, -1], [tb, tz0, 1, -1], [0.5, tz1, -1, 1], [tb, tz1, 1, 1]] {
+    for q in _turmstreben(c, 0.1) { so.push(ht.kiste(q[0], u, q[1], q[2], 0.6, q[3])) }
+  }
   t.push(ht.teil(geom.union(so).uv(1), "granit", "kirche sockel"))
   // ---- das Schiff: ein Körper mit fünf Fenstern je Seite, das Südportal im mittleren Joch
   let joch = (xs1 - xs0) / 5
@@ -176,7 +201,8 @@ fn bauen(W, D) {
   // das Südportal: ein Spitzbogen mit zwei Flügeln, Stufen zum Platz
   let pw = 2.2
   let px = xs0 + joch * 2.5 - pw / 2
-  let portal = fs.tuer(px, 0.6, pw, 2.8, {stein: SANDSTEIN, fluegel: 2, holz: "eiche_dunkel", zarge: "eiche_dunkel", flur: 1.4, stufe: "sandstein"})
+  let portal = fs.tuer(px, 0.6, pw, 2.8, {stein: SANDSTEIN, fluegel: 2, holz: "eiche_dunkel", zarge: "eiche_dunkel", flur: 1.4, stufe: "sandstein",
+                       boden: b != nil ? b.an(px - 0.2, zs + 0.3, px + pw + 0.2, zs + 0.3) : nil})
   for q in portal.teile {
     if q.name != "raum" { t.push(ht.teil(q.m.move(0, 0, zs), q.mat, q.name)) }
   }
@@ -209,8 +235,8 @@ fn bauen(W, D) {
       let zm1 = seite == 1 ? zw + 0.9 : zw
       sp.push(ht.kiste(x - 0.45, 0.6, z0, x + 0.45, 6.5, z1))
       sp.push(ht.kiste(x - 0.42, 6.5, zm0, x + 0.42, 10.8, zm1))
-      // die Wasserschläge: schräge Kappen
-      sp.push(geom.extrude([[-0.45, 0], [0.45, 0], [0, 0.55]], 1.6).rotate_y(90).move(x, 6.5 - 0.15, (z0 + z1) / 2).scale(1.0, 1.0, 1.0))
+      // die Wasserschläge: Kappen mit einem First quer zur Wand (sie lagen bis zur Welle „Gelände" quer über dem Pfeiler)
+      sp.push(geom.extrude([[-0.5, 0], [0.5, 0], [0, 0.55]], 1.65).move(x, 6.5 - 0.02, seite == 1 ? (z0 + z1) / 2 + 0.025 : (z0 + z1) / 2 - 0.025))
     }
   }
   t.push(ht.teil(geom.merge(sp).uv(1), SANDSTEIN, "kirche strebe"))
@@ -351,7 +377,8 @@ fn bauen(W, D) {
   // das Westportal (außen -x): im Bezug der Fassade gedreht
   let wp = 2.4
   let west = fn(m) { return m.rotate_y(-90).move(0.5, 0, tz0) }
-  let wportal = fs.tuer((tz1 - tz0) / 2 - wp / 2, 0.6, wp, 2.8, {stein: SANDSTEIN, fluegel: 2, holz: "eiche_dunkel", zarge: "eiche_dunkel", flur: 1.6, stufe: "sandstein"})
+  let wportal = fs.tuer((tz1 - tz0) / 2 - wp / 2, 0.6, wp, 2.8, {stein: SANDSTEIN, fluegel: 2, holz: "eiche_dunkel", zarge: "eiche_dunkel", flur: 1.6, stufe: "sandstein",
+                        boden: b != nil ? b.an(0.2, (tz0 + tz1) / 2 - wp / 2, 0.2, (tz0 + tz1) / 2 + wp / 2) : nil})
   for q in wportal.teile {
     if q.name != "raum" { t.push(ht.teil(west(q.m), q.mat, q.name)) }
   }
@@ -426,8 +453,7 @@ fn bauen(W, D) {
   // Strebepfeiler an den Ecken des Turms (über Eck), Gesimse
   let ts = []
   for c in [[0.5, tz0, -1, -1], [tb, tz0, 1, -1], [0.5, tz1, -1, 1], [tb, tz1, 1, 1]] {
-    ts.push(ht.kiste(math.min(c[0], c[0] + c[2] * 1.2), 0.6, math.min(c[1] - c[3] * 0.6, c[1] - c[3] * 0.0), math.max(c[0], c[0] + c[2] * 1.2), 14.0, math.max(c[1] - c[3] * 0.6, c[1])))
-    ts.push(ht.kiste(math.min(c[0] - c[2] * 0.6, c[0]), 0.6, math.min(c[1], c[1] + c[3] * 1.2), math.max(c[0] - c[2] * 0.6, c[0]), 14.0, math.max(c[1], c[1] + c[3] * 1.2)))
+    for q in _turmstreben(c, 0.0) { ts.push(ht.kiste(q[0], 0.6, q[1], q[2], 14.0, q[3])) }
   }
   t.push(ht.teil(geom.merge(ts).uv(1), SANDSTEIN, "kirche strebe"))
   let gs = []
