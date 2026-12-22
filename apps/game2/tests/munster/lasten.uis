@@ -36,7 +36,7 @@ keydown w
 wait 1500
 keyup w
 wait 300
-expect text:"Auf der Gabel: 1238 kg  ·  1, dann S: absetzen  ·  B: fahren" exists
+expect text:"Auf der Gabel: 1238 kg  ·  1 S: absetzen  ·  B: fahren" exists
 shot build/lasten_hebt.png
 # ---- once more, all of them
 cmd 28 3

@@ -40,6 +40,9 @@ pub const WAFFEN: [&str; 58] = [
     "m110a1", "swdm", "uar_10", "l129a1", "scar_h_pr", "saiga_12k", "m17", "mp_443_gratsch", "fort_17", "l131a1", "glock_17_fr",
     "m320_glm", "l123a3", "hk269_f", "gp_34", "gp_25", "at4_cs", "fgm_148_javelin", "rpg_7w", "nlaw", "piorun", "starstreak_hvm",
 ];
+/// (military wave 3) his field glasses, held as a weapon is (fernglas.rs): their number after the weapons'
+pub const GLAS: usize = WAFFEN.len();
+pub const GLASHALTUNG_JFS: &str = include_str!("../../content/militaer/glashaltung.jfs");
 /// the stances' clips: kneeling, walking crouched, lying, crawling, lying down from standing and from kneeling
 const CLIPS: [&str; 6] = ["hocken", "hockgang", "liegen", "kriechen", "hinlegen", "hocken_liegen"];
 const SCHLEIFE: [bool; 6] = [true, true, true, true, false, false];
@@ -84,7 +87,7 @@ pub struct SoldatDaten {
     pub ablaeufe: Vec<Ablauf>,
     /// bone, point at rest
     pub auflage: Vec<(String, Vec3)>,
-    /// per weapon: the origin and turn (Euler degrees) in the right hand's frame; per stance held and aimed
+    /// per weapon, then the field glasses (GLAS): the origin and turn (Euler degrees) in the right hand's frame; per stance held and aimed
     pub griffe: Vec<(Vec3, [f64; 3])>,
     pub fuer: Vec<Fuer>,
     pub posen: Vec<[[Knochen; 2]; 3]>,
@@ -92,7 +95,23 @@ pub struct SoldatDaten {
 
 impl SoldatDaten {
     pub fn eingebaut() -> Result<SoldatDaten, String> {
-        SoldatDaten::lesen(HALTUNGEN_JFS, WAFFENHALTUNG_JFS)
+        let mut d = SoldatDaten::lesen(HALTUNGEN_JFS, WAFFENHALTUNG_JFS)?;
+        d.glas_dazu(GLASHALTUNG_JFS)?;
+        Ok(d)
+    }
+
+    /// the field glasses after the weapons (GLAS): where they sit in the right hand, per stance before the chest and at the eyes
+    fn glas_dazu(&mut self, text: &str) -> Result<(), String> {
+        let d = Daten::lesen(text).map_err(|e| format!("glashaltung.jfs: {e}"))?;
+        let punkt = |k: &str| d.get("griff").and_then(|g| g.get(k)).and_then(|v| v.zahlen::<3>()).ok_or_else(|| format!("glashaltung.jfs: griff.{k} fehlt"));
+        let (ort, dreh) = (punkt("ort")?, punkt("dreh")?);
+        let je = |h: &str, art: &str| -> Result<Knochen, String> {
+            knochen(d.get("posen").and_then(|p| p.get(h)).and_then(|x| x.get(art)).ok_or_else(|| format!("glashaltung.jfs: posen.{h}.{art} fehlt"))?, "glashaltung.jfs")
+        };
+        let haltung = |h: &str| -> Result<[Knochen; 2], String> { Ok([je(h, "brust")?, je(h, "augen")?]) };
+        self.griffe.push((Vec3::new(ort[0], ort[1], ort[2]), dreh));
+        self.posen.push([haltung("stehen")?, haltung("hocken")?, haltung("liegen")?]);
+        Ok(())
     }
 
     pub fn lesen(haltungen: &str, waffen: &str) -> Result<SoldatDaten, String> {
@@ -259,7 +278,7 @@ pub struct Soldatwerk {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Soldatbild {
     pub stand: Stand,
-    /// an index of WAFFEN
+    /// an index of WAFFEN, or GLAS
     pub waffe: Option<usize>,
     pub zielt: bool,
     /// the aim's pitch (rad, positive: up)

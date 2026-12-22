@@ -14,6 +14,7 @@
 
 let sp = import("../stadt/stadtplan.jfs")
 let st = import("../stadt/stadt_planen.jfs")
+let gleise = import("gleise.jfs")
 
 let NUR_BODEN = {boden: true, boden_rand: 0.0, belag: false, bruecken: true, bahn: true, haeuser: false, stilprobe: false, moebel: false, baeume: false,
                  sonderbauten: false, weiler: false, hoefe: false}
@@ -25,7 +26,13 @@ let n = 0
 for q in bloecke {
   for k in q.k0..(q.k1 + 1) {
     for i in q.i0..(q.i1 + 1) {
-      model.write_data("zelle_${i}_${k}", st.auftrag(sp.zellen_bereich(i, k, i, k), {boden_rand: 0.0}))
+      let eigen = sp.zellen_bereich(i, k, i, k)
+      let a = st.auftrag(eigen, {boden_rand: 0.0})
+      // (Welle 5, Geschichte) die Bahnlinie legt jede Zelle selbst, nicht der Bahnhof
+      for s in a.sonderbauten { if s.bau != nil && s.bau.bahnen != nil { s.bau.bahnen = [] } }
+      let g = gleise.auftrag(sp.plan.railways, eigen)
+      if len(g) > 0 { a.gleise = g }
+      model.write_data("zelle_${i}_${k}", a)
       // die Reihe darüber, links, rechts, die Reihe darunter
       model.write_data("umgebung_${i}_${k}", [st.auftrag(b, NUR_BODEN) for b in [
         sp.zellen_bereich(i - 1, k - 1, i + 1, k - 1), sp.zellen_bereich(i - 1, k, i - 1, k), sp.zellen_bereich(i + 1, k, i + 1, k),

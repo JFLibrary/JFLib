@@ -170,11 +170,15 @@ pub struct Eingabe {
     pub nebel: bool,
     pub arbeit: bool,
     pub kuppeln: bool,
+    /// (military round 3) the same key held: an engineers' tank's clearing line (raeumschnur.rs)
+    pub schnur: bool,
     /// (military wave 2) reload, and nothing else (the pad's X on foot; R reloads too while a weapon is in the hands)
     pub nachladen: bool,
-    /// (military wave 2, on foot on the training area only: haltung.rs) crouch while held (Shift); lie down or get up (Z, a press)
+    /// (military wave 2, on foot on the training area only: haltung.rs) crouch while held (Ctrl); lie down or get up (Z, a press)
     pub ducken: bool,
     pub hinlegen: bool,
+    /// (military wave 3: fernglas.rs) the field glasses to the eyes, or down again (N, a press)
+    pub fernglas: bool,
 }
 
 /// on foot or in the car
@@ -285,6 +289,8 @@ pub struct Spiel {
     /// (military wave 2) the weapon in the soldier's hands (an index of soldat::WAFFEN) and whether he aims: the picture's pose and
     /// soldat::waffe_iso (the inventory and the trigger set them)
     pub soldat_waffe: Option<usize>,
+    /// (military wave 3) his field glasses (fernglas.rs)
+    pub glas: crate::fernglas::Fernglas,
     pub soldat_zielt: bool,
     /// ticks the figure has been in the air (0 on the ground; the picture's, the sound's)
     pub luft: u32,
@@ -310,7 +316,7 @@ pub struct Spiel {
     /// the things that can be used (lib/game's World of Usable)
     pub dinge: World,
     e_tuer: Entity,
-    e_auto: Entity,
+    pub(crate) e_auto: Entity,
     pub story: Story,
     pub gespraech: Option<Gespraech>,
     pub meldung: Option<Meldung>,
@@ -324,6 +330,8 @@ pub struct Spiel {
     /// (wave 5, klang) the workshop's bench and its customers (reparatur.rs; None: the bench acts by benutzen.txt as before;
     /// einrichten turns it on)
     pub werkbank: Option<Werkbank>,
+    /// (wave 5, part 2) the errands and the taxi rides (fahrten.rs; None: there are none; fahrten_an turns them on)
+    pub fahrten: Option<crate::fahrten::Fahrten>,
     /// (Munster) the tanks (None: there are none; panzer_dazu puts one up)
     pub gefecht: Option<Gefecht>,
     sieg_gemeldet: bool,
@@ -334,6 +342,10 @@ pub struct Spiel {
     /// (Munster) the pilot on his way down under his parachute; the tick the key for the seat was pressed first
     pub schirm: Option<crate::schleudersitz::Schirm>,
     pub(crate) notaus: u64,
+    /// (wave 5, the story) the chapters (kapitel.rs; None: the game plays without them, erzaehlen turns them on)
+    pub kapitel: Option<crate::kapitel::Kapitel>,
+    /// (wave 5 part 2) castle Hohenkalm (schloss.rs; None: the world has none; schloss_dazu puts it up)
+    pub schloss: Option<crate::schloss::Schloss>,
     /// (military wave 2) the player's weapons on foot (None: in the town, and before Spiel::bewaffnen)
     pub schuetze: Option<crate::schuetze::Schuetze>,
 }
@@ -473,6 +485,7 @@ impl Spiel {
             figur: CharacterState::new(s.ort),
             haltung: crate::haltung::Stand::default(),
             soldat_waffe: None,
+            glas: Default::default(),
             soldat_zielt: false,
             ctl_liegen: CharacterController::new(crate::haltung::liege_params()),
             luft: 0,
@@ -500,12 +513,15 @@ impl Spiel {
             hindernisse: Vec::new(),
             laute: Vec::new(),
             werkbank: None,
+            fahrten: None,
             gefecht: None,
             zieht: false,
             sieg_gemeldet: false,
             karte: None,
             schirm: None,
             notaus: 0,
+            kapitel: None,
+            schloss: None,
             schuetze: None,
             orte,
             inhalt,
@@ -524,6 +540,13 @@ impl Spiel {
         if self.leben.is_none() {
             let orte = self.orte.clone();
             self.leben = Some(Leben::mit(&orte, &mut Hand { sim: &mut self.sim, dinge: &mut self.dinge, laute: &mut self.laute }, z));
+        }
+    }
+
+    /// (wave 5 part 2) castle Hohenkalm's doors and its clock from now on
+    pub fn schloss_dazu(&mut self, d: Arc<crate::schloss::Daten>) {
+        if self.schloss.is_none() {
+            self.schloss = Some(crate::schloss::Schloss::neu(d, &mut self.sim));
         }
     }
 
@@ -549,6 +572,7 @@ impl Spiel {
         let a = s.orte.auto.ort;
         crate::welt::kiste(&mut s.sim, a - Vec3::new(8.0, 1.0, 8.0), a + Vec3::new(8.0, 0.0, 8.0));
         s.karte = Some(crate::munster::Karte::neu(&mut s.sim, gelaende)?);
+        s.schiessbahn_einrichten();
         Ok(s)
     }
 
@@ -563,14 +587,31 @@ impl Spiel {
             let v = self.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
             for &(gelenk, ort, breite, schild) in &p.bau.clone().werkzeuge {
                 let i = panzer::gelenk_iso(&p.bau, &l, p.turm, p.rohr, &p.gelenke, gelenk);
-                let e = i.transform_point(ort);
+                let mut e = i.transform_point(ort);
                 let q = i.rot.rotate(Vec3::X);
                 let boden = k.hoehe(e.x, e.z);
+                // (a mine plough that is down rides on its skids: it keeps its depth when the hull rises on starting or over a bump, and it
+                // holds the vehicle at a walking pace; down means low on the vehicle, however far its nose is up just now)
+                let unten = (e - l.pos).dot(l.rot.rotate(Vec3::Y)) < crate::munster::GLEITER && e.y < boden + 1.2;
+                if schild && p.raeumt() && unten {
+                    e.y = e.y.min(k.gelaende.hoehe(e.x, e.z) - 0.75 * crate::munster::FURCHE);
+                    let zu_viel = clamp((v.dot(hin) - crate::munster::PFLUGTEMPO) / 0.8, 0.0, 2.0);
+                    if let (true, Some((v, w))) = (zu_viel > 0.0, self.sim.velocity(p.koerper)) {
+                        let b = 1.0 - 0.03 * zu_viel;
+                        self.sim.set_velocity(p.koerper, Vec3::new(v.x * b, v.y, v.z * b), w);
+                    }
+                }
                 if schild {
                     // (it works while the vehicle pushes it forwards)
                     if e.y < boden + 0.05 && v.dot(hin) > 0.15 {
-                        let m = k.graben(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z], None);
+                        // (the mines before it go to the side; a mine plough leaves a furrow with a bank on both sides)
+                        g.raeumen.schieben(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z], v.dot(hin));
+                        let m = if p.raeumt() { k.pfluegen(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z]) } else { k.graben(e, [q.x, q.z], 0.5 * breite, [hin.x, hin.z], None) };
                         if m > 0.0 {
+                            if p.raeumt() {
+                                // (those at the side lie on the bank, not under it)
+                                g.raeumen.boden_neu(e, 7.0);
+                            }
                             let b = (1.0 - 900.0 * m / p.bau.w.masse * 60.0).clamp(0.90, 1.0);
                             if let Some((v, w)) = self.sim.velocity(p.koerper) {
                                 self.sim.set_velocity(p.koerper, Vec3::new(v.x * b, v.y, v.z * b), w);
@@ -636,6 +677,11 @@ impl Spiel {
                 }
                 crate::gefecht::Was::Sprengung => {
                     k.einschlag(&mut self.sim, v.ort, v.ladung, v.nr, v.panzer.is_none());
+                    g.raeumen.boden_neu(v.ort, 5.0);
+                }
+                crate::gefecht::Was::Raeumung => {
+                    k.raeumen(&mut self.sim, v.ort, v.nr);
+                    g.raeumen.boden_neu(v.ort, 6.0);
                 }
                 crate::gefecht::Was::Explosion => {
                     k.umwerfen(&mut self.sim, v.ort.x, v.ort.z, 0.35 * v.mass.max(6.0));
@@ -647,6 +693,7 @@ impl Spiel {
                 _ => {}
             }
         }
+        g.raeumen.aufsetzen(k);
         // ---- the range ((military wave 2) what the player fires on foot counts as his, from where he stands)
         let mein = g.mein;
         let figur = self.figur.position;
@@ -678,6 +725,11 @@ impl Spiel {
         for (p, _) in blaetter {
             self.laute.push(Laut { art: LautArt::Abpraller, ort: p });
         }
+        // ---- the infantry's range
+        let neu: Vec<_> = g.vorfaelle.iter().filter(|v| v.nr > vorher).copied().collect();
+        for ort in k.schiessbahn.verfolgen(&g.geschosse, &neu, self.takt) {
+            self.laute.push(Laut { art: LautArt::Abpraller, ort });
+        }
     }
 
     /// a Tiger on the ground at a place, its front where `gier` says
@@ -703,6 +755,9 @@ impl Spiel {
         let Ok(bau) = Bauart::alle() else { return };
         let mut g = Gefecht::neu(bau, Arc::new(netz));
         g.luftraum = self.karte.is_some().then_some(crate::flugplatz::LUFTRAUM);
+        if self.karte.is_some() {
+            g.raeumen = crate::raeumschnur::Raeumen::neu(crate::raeumbahn::minen());
+        }
         self.gefecht = Some(g);
     }
 
@@ -788,6 +843,7 @@ impl Spiel {
             arbeit: e.arbeit,
             kuppeln: e.kuppeln,
             auf: e.auf,
+            schnur: e.schnur,
         };
         if let Some(j) = g.panzer.get_mut(g.mein).filter(|_| jet).and_then(|p| p.flug.as_mut()).and_then(|f| f.jet.as_mut()) {
             j.abstand = self.kamera.distance;
@@ -828,6 +884,9 @@ impl Spiel {
         // (the howitzer's map: a digit lays the gun on a find of the Pegasus)
         if drin && b.waffe.is_some_and(|n| g.auf_fund_richten(n, self.karte.as_ref().map(|k| &*k.gelaende))) {
             b.waffe = None;
+        }
+        if let Some(k) = &self.karte {
+            g.panzer.iter_mut().filter(|p| p.bau.antrieb == crate::bauart::Antrieb::Rad).for_each(|p| crate::fahrwerk::am_boden(p, &k.gelaende, p.lage(&self.sim).pos));
         }
         g.vor_schritt(&mut self.sim, drin.then_some(&b), &self.hindernisse, &mut self.laute);
         let am_pult = drin && g.mein().is_some_and(|p| p.am_pult().is_some());
@@ -1064,8 +1123,14 @@ impl Spiel {
 
     /// the camera's field of view (radians) when the window's own is `feld`: the bench has another
     pub fn blickfeld(&self, feld: f64) -> f64 {
+        // ((military wave 3) through the field glasses; where they are up there is no other sight)
+        let feld = feld / self.glas.vergroesserung();
         if let Some(p) = self.panzer().filter(|_| self.modus == Modus::ImPanzer) {
             return p.blickfeld(feld);
+        }
+        // (wave 5, the story) a cutscene's own
+        if let Some(f) = self.film_feld() {
+            return f;
         }
         // ((military wave 2) through a weapon's sight)
         if self.bewaffnet() {
@@ -1078,6 +1143,9 @@ impl Spiel {
     pub fn dauerlaute(&self, out: &mut Vec<Dauerlaut>) {
         if let Some(l) = &self.leben {
             l.dauerlaute(out);
+        }
+        if let Some(k) = &self.kapitel {
+            k.dauerlaute(out);
         }
         // (Munster)
         for p in self.gefecht.iter().flat_map(|g| &g.panzer).filter(|p| p.drehzahl > 100.0) {
@@ -1124,6 +1192,10 @@ impl Spiel {
             let v = if v.length() < 0.05 { Vec3::ZERO } else { v };
             hs.push(Hindernis { art: Hinderart::Wagen, nr: 1 + p.nr as u32, ort: l.pos, gier: gier_von_iso(&l) + core::f64::consts::PI, halb: [p.bau.halb.x + 0.1, p.bau.halb.z + 0.2], tempo: v });
         }
+        self.kapitel_hindernisse(&mut hs);
+        if let Some(f) = &self.fahrten {
+            f.hindernisse(&mut hs);
+        }
         hs.extend_from_slice(&l.sammlung.hindernisse);
         let absichten = core::mem::take(&mut l.sammlung.absichten);
         let u = Umfeld { takt: self.takt, fokus, figur, hindernisse: &hs, absichten: &absichten };
@@ -1163,6 +1235,10 @@ impl Spiel {
 
     /// where the camera looks from (after the pull in front of walls; at the bench, or on the way there, from over it)
     pub fn ansicht(&self) -> View {
+        // (wave 5, the story) a cutscene's camera
+        if let Some(v) = self.film_ansicht() {
+            return v;
+        }
         let raum = self.ansicht_raum();
         self.werkbank.as_ref().map_or(raum, |b| b.ansicht(&self.orte, raum, 1.0).0)
     }
@@ -1170,12 +1246,12 @@ impl Spiel {
     fn ansicht_raum(&self) -> View {
         // (Munster) the eye of the tank's driver or gunner
         if let Some(v) = self.panzer().filter(|_| self.modus == Modus::ImPanzer).and_then(|p| p.ansicht(&self.sim)) {
-            return v;
+            return self.fernglas_blick(v);
         }
         // ((military wave 2) the weapon in the hands throws the view up with each shot, and through the sight it sways)
         let v = self.blick_versatz();
         let (forward, _, up) = game::camera::basis(self.kamera.yaw - v[0], self.kamera.pitch + v[1]);
-        View { eye: self.kamera.target - forward * self.kamera_abstand, forward, up }
+        self.fernglas_blick(View { eye: self.kamera.target - forward * self.kamera_abstand, forward, up })
     }
 
     /// where the game's focus is (the cells load around it): the figure, or the car while driving
@@ -1203,9 +1279,14 @@ impl Spiel {
         if self.gespraech.is_some() {
             self.gespraech_tick(e);
         }
+        // (1b, military wave 3) the field glasses take the keys that are theirs
+        let glas = self.fernglas_tick(e);
+        let e = &glas;
         // (3b, wave 5) the bench: its hands, the customers; the figure stands while the player sits there
         self.werkbank_tick(e);
-        let reden = self.gespraech.is_some() || self.werkbank.as_ref().is_some_and(|b| b.an || b.blende > 0.0);
+        // (1b, wave 5, the story) a cutscene has the figure and the camera
+        let film = self.film_tick(e.bremse);
+        let reden = film || self.gespraech.is_some() || self.werkbank.as_ref().is_some_and(|b| b.an || b.blende > 0.0);
         // (2) the camera (not in the Tiger's seats inside: there the mouse is theirs)
         if !reden && !self.platz().is_some_and(|p| p != Platz::Kommandant) {
             self.kamera.look(e.blick_x, e.blick_y);
@@ -1218,6 +1299,7 @@ impl Spiel {
         let leer = Eingabe::default();
         let e = if reden { &leer } else { e };
         match self.modus {
+            _ if film => {}
             Modus::ZuFuss => self.gehen(e),
             Modus::ImAuto => self.fahren(e),
             Modus::ImPanzer => {}
@@ -1235,10 +1317,23 @@ impl Spiel {
             let iso = fluegel_iso(&self.orte, k, auf);
             self.sim.move_kinematic(self.tuer.koerper[k], iso, DT);
         }
-        // (4b) the town's life
+        // (4a, wave 5 part 2) the errands, the rides (fahrten.rs)
+        self.fahrten_tick();
+        // (wave 5 part 2) the castle's doors and its clock
+        if let Some(h) = self.schloss.as_mut() {
+            let flags = &self.story.state.flags;
+            if h.tick(&mut self.sim, &|n| flags.contains(n)).tuer.is_some() {
+                self.ereignisse.push(Ereignis::TuerAuf);
+            }
+        }
+        // (4b) the town's life (before it, wave 5, the story: its people, its train)
+        self.kapitel_tick();
         self.leben_tick();
+        self.schicht_folgen();
         // (4c)
         self.panzer_tick(e);
+        self.fernglas_schauen();
+        self.schiessbahn_tick();
         // (5) the physics; the steering wheel follows the vehicle's steering
         self.sim.step(DT);
         let lenkung = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.input().steer);
@@ -1275,6 +1370,7 @@ impl Spiel {
         }
         if !reden {
             match self.modus {
+                Modus::ZuFuss if self.in_schicht() => self.hinweis = self.schicht_hinweis(),
                 Modus::ZuFuss => {
                     let kopf = self.figur.position + Vec3::new(0.0, self.kopf(), 0.0);
                     let gaze = Gaze::third_person(self.ansicht(), kopf);
@@ -1320,12 +1416,16 @@ impl Spiel {
         if self.schirm.is_some() {
             return self.schirm_tick(e);
         }
+        // (wave 5, part 2) at the tram's controls (schicht.rs)
+        if self.in_schicht() {
+            return self.schicht_fahren(e);
+        }
         // (military wave 2) the training area's soldier crouches, lies and crawls (haltung.rs); the town walks as it did
         if self.karte.is_some() {
             return self.soldat_gehen(e);
         }
         let wish = game::camera::walk_dir(self.kamera.yaw, clamp(e.vor, -1.0, 1.0), clamp(e.seite, -1.0, 1.0));
-        let input = CharacterInput { wish, run: e.laufen, jump: e.springen && self.luft == 0, crouch: false };
+        let input = CharacterInput { wish, run: e.laufen && !self.haende_voll(), jump: e.springen && self.luft == 0 && !self.haende_voll(), crouch: false };
         let filter = Filter::mask(panzer::IM_WEG);
         let (st, ev) = self.ctl.step(&self.figur, self.sim.world(), &filter, &input, DT);
         self.figur = st;
@@ -1353,6 +1453,9 @@ impl Spiel {
         let jetzt = self.sim.vehicle(self.wagen.fahrzeug).map_or(0.0, |v| v.input().steer);
         let tempo = if ziel * jetzt < 0.0 || ziel.abs() < jetzt.abs() { ZURUECKLENKEN } else { EINLENKEN };
         let steer = jetzt + clamp(ziel - jetzt, -tempo * DT, tempo * DT);
+        // (nobody drives off while somebody gets in or out)
+        let steht = self.fahrten.as_ref().is_some_and(|f| !f.taxi.tuer_frei());
+        let e = if steht { &Eingabe { bremse: true, ..Eingabe::default() } } else { e };
         let mut ein = VehicleInput { throttle: 0.0, brake: 0.0, steer, gear: self.wagen.gang, handbrake: if e.bremse { 1.0 } else { 0.0 } };
         if e.vor > 0.0 {
             if self.wagen.gang < 1 {
@@ -1398,6 +1501,10 @@ impl Spiel {
             }
         } else if let Some(name) = aktion.strip_prefix("rede:") {
             self.reden(name);
+        } else if let Some(was) = aktion.strip_prefix("schiessbahn:") {
+            self.schiessbahn_benutzen(was);
+        } else if let Some(was) = aktion.strip_prefix("fahrten:") {
+            self.fahrten_benutzen(was);
         } else if let Some(m) = self.leben.as_mut().and_then(|l| l.benutzen(aktion, &mut self.story)) {
             if let Some(t) = m {
                 self.melde(&t, Vec::new());
@@ -1490,8 +1597,11 @@ impl Spiel {
         false
     }
 
-    fn reden(&mut self, name: &str) {
-        let Some((i, _)) = self.inhalt.dialog(name) else { return };
+    pub(crate) fn reden(&mut self, name: &str) {
+        // (wave 5, the story) who says something else while the chapters run, and where he stands
+        let k = self.kapitel_rede(name);
+        let (gespraech, dort) = k.as_ref().map_or((name, None), |(d, o)| (d.as_str(), *o));
+        let Some((i, _)) = self.inhalt.dialog(gespraech) else { return };
         self.gespraech = Some(Gespraech { dialog: i, laeufer: DialogRunner::new(), anzeige: Anzeige::Wahl(Vec::new()) });
         self.gespraech_weiter();
         // the figure stands, faces the one it talks to
@@ -1499,7 +1609,15 @@ impl Spiel {
         if let Some(p) = self.leute.iter().find(|p| p.name == name) {
             let d = p.ort - self.figur.position;
             self.gier = atan2(-d.x, -d.z);
+        } else if let Some(p) = dort {
+            let d = p - self.figur.position;
+            self.gier = atan2(-d.x, -d.z);
         }
+    }
+
+    /// (wave 5, the story) the obstacles the last tick gathered
+    pub(crate) fn hindernisse_jetzt(&self) -> &[Hindernis] {
+        &self.hindernisse
     }
 
     /// the runner to the next line or choice; the dialog ends at its end
@@ -1550,6 +1668,10 @@ impl Spiel {
         // (wave 5) the new bench takes the old one's place: one sits down at it, the spare parts come with it
         if let Some(b) = self.werkbank.as_mut() {
             match ding {
+                "werkbank" if self.fahrten.as_ref().is_some_and(|f| f.in_haenden().is_some()) => {
+                    self.melde("Sie haben die Hände voll.", Vec::new());
+                    return;
+                }
                 "werkbank" => {
                     self.figur.velocity = Vec3::ZERO;
                     if let Some(t) = b.hinsetzen(&self.story) {
@@ -1574,6 +1696,11 @@ impl Spiel {
             "schubladen" => self.ereignisse.push(Ereignis::Schublade),
             "kassenbuch" => self.ereignisse.push(Ereignis::Buch),
             _ => {}
+        }
+        // (wave 5, the story) the cash book is there to leaf through
+        if ding == "kassenbuch" && self.story.state.flags.contains("kapitel.an") && self.kapitel.is_some() {
+            self.reden("kassenbuch");
+            return;
         }
         let inhalt = self.inhalt.clone();
         for r in inhalt.regeln.iter().filter(|r| r.ding == ding) {
@@ -1610,6 +1737,10 @@ impl Spiel {
     fn geschichte(&mut self) {
         let ev = self.story.take_events();
         for e in ev {
+            // (wave 5, the story) a chapter's title instead of a message, a cutscene, the train
+            if self.kapitel_ereignis(&e) {
+                continue;
+            }
             match e {
                 StoryEvent::QuestStarted(q) => {
                     self.ereignisse.push(Ereignis::AuftragNeu);
@@ -1629,6 +1760,7 @@ impl Spiel {
                         self.melde("Sie zahlen {}.", alloc::vec![format!("{} M", geld(from - to))]);
                     }
                 }
+                StoryEvent::Event(name) => self.fahrten_ereignis(&name),
                 StoryEvent::Items { item, from, to } if to > from && self.meldung.is_none() => {
                     let t = self.inhalt.dinge.get(&item).map(|d| d.name.text.clone()).unwrap_or(item);
                     self.melde("Erhalten: {}", alloc::vec![t]);

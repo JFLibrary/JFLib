@@ -259,6 +259,8 @@ pub struct Werkbank {
     pub(crate) e_theke: Option<game::Entity>,
     /// messages for the game (key, values) after its own
     pub(crate) meldung: Option<(String, Vec<String>)>,
+    /// (wave 5, the story) the customers fetch their devices themselves (kapitel.rs): the shelf waits for the flag kunde.holt
+    pub(crate) persoenlich: bool,
 }
 
 /// the device without faults and dirt, everything in its place
@@ -358,6 +360,7 @@ impl Werkbank {
             zufall: 0x1912_0717_5EED_0001,
             e_theke: None,
             meldung: None,
+            persoenlich: false,
         }
     }
 
@@ -1078,7 +1081,8 @@ impl Werkbank {
             }
             Laden::Bank => {}
             Laden::Regal(bis) => {
-                if takt >= bis && !self.an {
+                let holt = !self.persoenlich || self.kunde as usize == letzter || story.state.flags.contains("kunde.holt");
+                if takt >= bis && !self.an && holt {
                     let k = &d.kunden[self.kunde as usize];
                     if (self.kunde as usize) < letzter {
                         // (the quest is done with it; the money two seconds later, so both can be read)
@@ -1380,9 +1384,9 @@ impl Werkbank {
     /// a save's state laid over the bench: the player stands beside it (None: a save from before it)
     pub fn uebernehmen(&mut self, st: Option<Bankstand>, takt: u64, story: &Story) {
         let d = self.daten.clone();
-        let e = self.e_theke;
+        let (e, p) = (self.e_theke, self.persoenlich);
         *self = Werkbank::neu(d);
-        self.e_theke = e;
+        (self.e_theke, self.persoenlich) = (e, p);
         match st {
             Some(s) => {
                 self.zufall = s.zufall;

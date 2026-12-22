@@ -16,6 +16,8 @@ use anim::{blend, Clip, Interp, Pose, Skeleton, Track, Transform, Wrap};
 use physics::{Quat, Vec3};
 
 use crate::daten::Daten;
+use game::nlerp;
+
 use crate::gang::{euler, GangDaten};
 use crate::passanten::{Art, Haltung};
 
@@ -42,6 +44,9 @@ pub struct Gesten {
     kopf: usize,
     /// the hip over the ground at rest
     huefte: f64,
+    /// thighs, shins, feet; the right upper arm and forearm
+    bein: [[usize; 2]; 3],
+    arm: [usize; 2],
     /// the fingers, loosely bent
     hand: Vec<(usize, Quat)>,
 }
@@ -58,10 +63,12 @@ pub struct Geste {
     pub halt: f64,
     /// 0 it listens .. 1 it speaks
     pub redet: f64,
-    /// 0 stands .. 1 sits
+    /// 0 stands .. 1 sits; (wave 5, part 2) up to 2: in a car, the seat 27 cm over the floor, the knees up
     pub sitzt: f64,
     /// seconds since a greeting began (None: none)
     pub gruss: Option<f64>,
+    /// (wave 5, part 2) the right arm up, for a car to stop: 0 .. 1
+    pub winkt: f64,
     /// the head turned by this much more (radians, to the left)
     pub blick: f64,
 }
@@ -148,7 +155,7 @@ impl Gesten {
             let i = sk.find(b).ok_or_else(|| format!("das Skelett hat keinen Knochen {b}"))?;
             hand.push((i, euler(v.zahlen::<3>().ok_or_else(|| format!("bewegungen.jfs: hand.{b} ist kein [x, y, z]"))?)));
         }
-        Ok(Gesten { clips, hand, gehen, stehen, schritt: schritt * bein, sohle, becken: kopf_von("pelvis")?.0, kopf: kopf_von("head")?.0, huefte: h.y })
+        Ok(Gesten { clips, hand, gehen, stehen, schritt: schritt * bein, sohle, becken: kopf_von("pelvis")?.0, kopf: kopf_von("head")?.0, huefte: h.y, bein: [[kopf_von("thigh_l")?.0, kopf_von("thigh_r")?.0], [kopf_von("calf_l")?.0, kopf_von("calf_r")?.0], [kopf_von("foot_l")?.0, kopf_von("foot_r")?.0]], arm: [kopf_von("upperarm_r")?.0, kopf_von("forearm_r")?.0] })
     }
 
     /// the pose of a person into `out` (`tmp`: room for two) and its bones in the figure's frame into `model` -> how much higher
@@ -193,6 +200,23 @@ impl Gesten {
         let r = ((g.tempo - 1.9) / 1.5).clamp(0.0, 1.0);
         mische(LAUFEN, phase * self.clips[LAUFEN].duration(), r, out);
         mische(7, t, g.sitzt, out);
+        // (low in a car: the thighs up, the shins forward, the soles flat on its floor)
+        if g.sitzt > 1.0 {
+            let k = (g.sitzt - 1.0).min(1.0) * (core::f64::consts::PI / 180.0);
+            for (b, q) in self.bein.iter().zip([-31.0, 9.0, 22.0]) {
+                for &b in b {
+                    out.local[b].rot = Quat::from_axis_angle(Vec3::X, q * k).mul(out.local[b].rot);
+                }
+            }
+        }
+        // (hailing: the arm straight up beside the head, the hand to and fro)
+        if g.winkt > 0.001 {
+            let w = g.winkt.min(1.0);
+            let hin = physics::math::sincos(t * 5.0).0 * 9.0;
+            for (b, e) in self.arm.iter().zip([[-20.0, 0.0, 128.0 + 0.4 * hin], [-14.0, 0.0, 14.0 + hin]]) {
+                out.local[*b].rot = nlerp(out.local[*b].rot, euler(e), w);
+            }
+        }
         for (b, q) in &self.hand {
             out.local[*b].rot = *q;
         }
@@ -204,7 +228,7 @@ impl Gesten {
         let tief = self.sohle.iter().fold(f64::INFINITY, |a, &(b, p)| a.min(model[b].transform_point(p).y));
         // (sitting: the hip 7 cm over the seat, the seat 45 cm over the ground)
         let sitz = 0.52 - self.huefte - (model[self.becken].pos.y - self.rest_becken(sk));
-        -tief + (sitz + tief) * g.sitzt
+        -tief + (sitz + tief) * g.sitzt.min(1.0)
     }
 
     fn rest_becken(&self, sk: &Skeleton) -> f64 {

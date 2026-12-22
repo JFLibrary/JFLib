@@ -64,6 +64,11 @@ pub struct Flug {
 }
 
 impl Flug {
+    /// the sight there at once, at rest
+    pub fn richten(&mut self, visier: [f64; 2]) {
+        (self.visier, self.visier_tempo, self.halten) = (visier, [0.0; 2], None);
+    }
+
     pub fn neu() -> Flug {
         Flug {
             dreht: 0.0,
@@ -294,6 +299,12 @@ impl Panzer {
             _ => None,
         };
         let drehkranz = l.transform_point(Vec3::new(self.bau.turm_x, self.bau.dach, self.bau.turm_z));
+        // (the sight stands a few metres from the gun: near by the two do not look the same way)
+        let punkt = match hand {
+            Hand::Spieler(_) if blick.is_none() => self.zielblick(sim).map(|v| self.blickpunkt(sim, ziele, &v, crate::panzer::WEIT)),
+            _ => None,
+        };
+        let zapfen = drehkranz + l.rot.rotate(Vec3::Y) * self.bau.zapfen[0];
         let Some(mut f) = self.flug.take() else { return };
         match hand {
             Hand::Niemand => f.visier = [hin(f.visier[0], 0.0, DT), hin(f.visier[1], 0.0, DT)],
@@ -326,12 +337,23 @@ impl Panzer {
         // (near the ground no lower than its muzzle stays out of the earth)
         let (hoch, lang) = ((self.bau.dach + self.bau.zapfen[0] + f.ueber.max(0.0) - 0.22).max(0.0), self.bau.muendung);
         let tief = if hoch < lang { w.rohr[0].max(-atan2(hoch, sqrt(lang * lang - hoch * hoch))) } else { w.rohr[0] };
-        let soll = [clamp(f.visier[0], -w.schwenk, w.schwenk), clamp(f.visier[1], tief, w.rohr[1])];
-        self.turm = clamp(hin(self.turm, soll[0], w.turm_tempo * k * DT), -w.schwenk, w.schwenk);
+        let ziel = punkt.map_or(f.visier, |p| im_rumpf(l, einheit(p - zapfen, VORN)));
+        let [rechts, links] = self.bau.kanone_seiten();
+        let soll = [clamp(ziel[0], rechts, links), clamp(ziel[1], tief, w.rohr[1])];
+        self.turm = clamp(hin(self.turm, soll[0], w.turm_tempo * k * DT), rechts, links);
         self.rohr = if self.kanone_ganz() { hin(self.rohr, soll[1], w.rohr_tempo * k * DT) } else { hin(self.rohr, tief, 0.5 * DT) };
-        f.folgt = (self.turm - f.visier[0]).abs() < 0.035 && (self.rohr - f.visier[1]).abs() < 0.035;
+        f.folgt = (self.turm - ziel[0]).abs() < 0.035 && (self.rohr - ziel[1]).abs() < 0.035;
         self.flug = Some(f);
     }
+}
+
+/// where the pilot's eye is in the hull, its nose this far down (the sine).  The hull leans up to 37 degrees to gather speed, but from his seat
+/// the windscreen ends 26 to 35 degrees above his eyes: the horizon would be behind the edge of the roof.  So he bends forward (and a little
+/// down) with it, 16 cm at the most
+pub fn pilotenauge(b: &Bauart, unten: f64) -> Vec3 {
+    let Some(f) = b.luft.as_ref() else { return Vec3::ZERO };
+    let vor = f.kopf_vor * clamp(unten, 0.0, 0.6);
+    f.pilot + Vec3::new(0.0, -0.3 * vor, vor)
 }
 
 /// a rotor's turn about its own axis in the hull: its mast leans forward

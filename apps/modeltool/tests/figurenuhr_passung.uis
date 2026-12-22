@@ -1,0 +1,5 @@
+#!args apps/game2/content/stadt/figurenuhr_szene.jfs --param dreh=160 --param geste=1 --out build/modeltool-figurenuhr --pruefen --no-images --force
+#!timeout 600
+# (GAME2 wave 5 part 2) the town hall's great figure clock (apps/game2/content/stadt/figurenuhr.jfs) with its ring turned and every
+# figure at the end of its gesture, the cloth before it: no figure touches another, the case or the cloth.  Fit-checked with the
+# inspection sheet: exit 3 on a finding, the sheet then in build/modeltool-figurenuhr/pruefbogen_N.png.

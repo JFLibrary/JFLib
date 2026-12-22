@@ -174,7 +174,12 @@ fn grenzen(liste) {
 
 /// setzt die Teile ins Modell: auf y = 0, die Mitte ihrer Box über den Ursprung (o.mitte = false: die Achse bleibt, wo sie ist); die Passung (o.tief: so tief
 /// steckt eine Gruppe in einer anderen, {gruppe: Meter}, sonst 3 mm); vier Kameras, eine davon ein halber Meter vom Auge wie am Tisch
+/// (Militär-Welle 3) das Gerät liegt in der Hand des Soldaten (../militaer/soldat.jfs): sein Skript setzt nichts selbst
+let _in_hand = false
+fn in_die_hand() { _in_hand = true }
+
 fn fertig(name, teile, o = {}) {
+  if _in_hand { return nil }
   model.name(name)
   let g = grenzen(teile)
   let a = g[0]

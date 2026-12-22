@@ -1,0 +1,14 @@
+# Die Nachtfuhre (Welle 5 Teil 2, Kapitel 6): vom Schloss zum Rathaus.  Man sieht sie nicht, man liest sie: Das Bild bleibt schwarz (filme:
+# schwarz), man hört nur die Stadt.
+timeline nachtfuhre
+rate 60
+length 1200
+figure held
+bars 0 1
+camera 0 eye -246 2.0 -24 target -233 5.0 -47
+path held 0
+  point -238.0 -0.15 -40.5 wait 1200
+text 60 260 "Halb drei. Ein Pferd mit Säcken um die Hufe, dreizehn Kisten, kein Wort."
+text 360 300 "Am Schlossberg bleibt ein Rad im Kies stecken. Lotte wartet, bis es ihr zu dumm wird, und zieht."
+text 700 260 "Um vier steht die letzte Kiste hinter der Nische. Unten geht der Nachtwächter vorbei und grüßt das Pferd."
+text 1000 160 "Dann wird es hell."

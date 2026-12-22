@@ -1,0 +1,109 @@
+# Herr Hagedorn von der Darlehenskasse in den Kapiteln (Welle 5 Teil 2; das alte Gespräch hagedorn.txt bleibt für das Spiel ohne Kapitel).
+# Wie er spricht: genau, in Zahlen, der letzte Satz ist der kürzeste.  Was er will: die Rate im Buch und seinen Gegner am Schachbrett
+# zurück; das Zweite sagt er nicht.
+dialog k_hagedorn
+speaker hagedorn "Herr Hagedorn"
+speaker du "Sie"
+
+node start
+  if done(kapitel6) -> danach
+  if flag(hagedorn.kennt) -> wieder
+  hagedorn: "Der Zug hatte vier Minuten Verspätung. Ich habe also vier Minuten länger gewartet."
+  hagedorn: "Hagedorn, von der Darlehenskasse. Sie sind der Großneffe. Man sieht es an den Händen."
+  hagedorn: "Hier ist der Schlüssel zur Werkstatt. Und hier ist ein Brief, der leider dazugehört."
+  do set hagedorn.kennt; give schluessel; give schuldbrief
+  hagedorn: "Zwölfhundert Mark, geliehen vor zwei Jahren. Wofür? Für Messing, hat er gesagt. Mit so viel Messing deckt man ein Dach."
+  -> frage
+
+node wieder
+  if flag(onkel.zug) and not flag(zug.gesagt) -> am_zug
+  if active(kapitel6) -> vor_dem_fest
+  hagedorn: "Herr Haberland. Sie kommen zur rechten Zeit. Das tun wenige." if counter(raten) >= 2
+  hagedorn: "Herr Haberland. Sie wünschen?" if counter(raten) < 2
+  -> frage
+
+node frage
+  answer "Wo ist mein Großonkel?" if not flag(onkel.gefragt) do set onkel.gefragt -> onkel
+  answer "So viel Geld habe ich nicht." if not flag(hagedorn.raten) do set hagedorn.raten -> raten
+  answer "Hier sind zwanzig Mark." if money >= 2000 and counter(schulden) >= 2000 do pay 2000; counter schulden -= 2000; counter raten += 1 -> rate
+  answer "Sie waren sein Freund?" if flag(hagedorn.bild) and not flag(hagedorn.schach) do set hagedorn.schach -> schach
+  answer "Im Kassenbuch steht: Nachts, Kisten nach H." if flag(buch.nachts) and not flag(hinweis.hagedorn) do set hinweis.hagedorn; counter hinweise += 1 -> h
+  answer "Guten Tag, Herr Hagedorn." -> end
+
+node onkel
+  hagedorn: "Seit Anfang Mai fort. Die Läden zu, jede Uhr aufgezogen, beim Bäcker alles bezahlt."
+  hagedorn: "Wer vorher seinen Bäcker bezahlt, den sucht man nicht. Der ist verreist. Nur mich hat er vergessen."
+  -> frage
+
+node raten
+  hagedorn: "Das hat niemand, der eine Uhrmacherei bekommt. Darum gibt es die Rate: zwanzig Mark, wann immer Sie zwanzig Mark haben."
+  hagedorn: "Ich zähle keine Tage. Ich zähle nur das Geld."
+  -> frage
+
+node rate
+  if counter(raten) == 1 -> rate_1
+  if counter(raten) == 2 -> rate_2
+  if counter(raten) == 3 -> rate_3
+  if counter(raten) == 4 -> rate_4
+  hagedorn: "Zwanzig Mark. Danke. Ich habe die Quittung schon geschrieben, als ich Sie über den Platz kommen sah."
+  -> frage
+
+node rate_1
+  hagedorn: "Zwanzig Mark. Das ist eine Rate mehr, als ich diese Woche erwartet habe."
+  hagedorn: "Seine Lupe lag bei mir als Pfand. Nehmen Sie sie mit. Ich sehe auch ohne sie genug."
+  do give lupe
+  -> frage
+
+node rate_2
+  hagedorn: "Und wieder zwanzig. Beim Pfand lag noch dieses Bild: zwei Herren vor dem Rathaus. Der mit den Haaren bin ich."
+  do give fotografie; set hagedorn.bild
+  -> frage
+
+node rate_3
+  hagedorn: "Sechzig Mark im Ganzen. Ich habe heute Nacht unsere Satzung gelesen. Paragraf neun: Pünktlichen Schuldnern erlässt man Zinsen."
+  hagedorn: "Zehn Mark. Sagen Sie es nicht weiter, sonst werden alle pünktlich."
+  do counter schulden -= 1000
+  -> frage
+
+node rate_4
+  hagedorn: "Achtzig. Hier, das ist kein Pfand, das ist meins. Ein Springer. Er fehlt in seinem Spiel, nicht in meinem."
+  do give springer
+  -> frage
+
+node schach
+  hagedorn: "Freund ist kein Wort, das man in ein Buch einträgt. Donnerstags um acht haben wir Schach gespielt. Elf Jahre."
+  hagedorn: "Es steht noch eine Partie auf dem Brett hinten in der Werkstatt. Er ist am Zug. Seit acht Donnerstagen."
+  -> frage
+
+node h
+  hagedorn: "Nach H. wie Hagedorn? Mir bringt man keine Kisten, Herr Haberland. Mir bringt man Ausreden."
+  hagedorn: "Aber ich wohne gegenüber. Im März brannte hier Licht bis zwei, dann hörte ich ein Pferd. Bergauf ging es, nicht bergab."
+  -> frage
+
+node am_zug
+  hagedorn: "Sie haben etwas zu sagen. Sie stehen so da."
+  answer "Springer nach f6." if has(springer) do set zug.gesagt; take springer 1 -> zug
+  answer "Springer nach f6. Von wem, darf ich nicht sagen." do set zug.gesagt -> zug
+  answer "Ein andermal." -> end
+
+node zug
+  hagedorn: "Springer nach f6."
+  hagedorn: "Fragte ich jetzt, woher Sie das haben, müsste ich morgen etwas unternehmen. Also frage ich nicht."
+  hagedorn: "Läufer nach g5. Falls Sie jemanden treffen, den es angeht."
+  -> frage
+
+node vor_dem_fest
+  hagedorn: "Über dem Portal des Rathauses hängt seit heute früh ein Tuch. Darunter tickt es. Ich habe eine Vermutung und zwölfhundert Mark."
+  hagedorn: "Bis Sonntag habe ich nichts gesehen. Danach sehe ich genau hin."
+  -> frage
+
+node danach
+  if not flag(hagedorn.schluss) -> schluss
+  hagedorn: "Donnerstag, acht Uhr. Ich bringe den Wein. Er bringt die Ausreden."
+  -> end
+
+node schluss
+  do set hagedorn.schluss
+  hagedorn: "Zwölfhundert Mark, bar, vom Rat der Stadt. Ich habe den Strich mit dem Lineal gezogen."
+  hagedorn: "Was Sie schon bezahlt hatten, haben Sie zurück. So steht es in der Satzung. Und wenn es nicht darin stand, dann jetzt."
+  -> end

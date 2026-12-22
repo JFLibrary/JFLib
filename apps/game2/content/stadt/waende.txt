@@ -16,8 +16,12 @@ wand erdgeschoss geschoss gefach dachraum giebel zwickel kastenerker gaube erker
 wand "kirche schiff" "kirche turm" "kirche chor" "kirche giebel" "kirche glockenstube" "kirche wichhaus" "kirche dachraum"
 wand "bahnhof erdgeschoss" "bahnhof geschoss" "bahnhof giebel" "bahnhof halle"
 wand "hof *wand" "weiler *wand" "weiler giebel" "weiler gefach"
+# (Welle 5 Teil 2) Schloss Hohenkalm: Türme, Flügel, Torhaus.  Seine Ring- und Stützmauern ("schloss ringmauer") sind keine Fassaden:
+# Mauerwerk mit Abdeckung, wie die Ufermauern des Flusses
+wand "schloss mauer" "schloss turmwand"
 
 # der Boden: öffentlich (von dort sieht man hin) und privat (Höfe).  (Welle 5: "belag *", das Pflaster über den Platten)
+oeffentlich "schloss kies" "schloss pflaster" "schloss rasen"
 oeffentlich "belag *" fahrbahn platz gehweg gasse pfad gruen land gleisbett "wasser fluss" flussbett bordstein rinne gully ufermauer uferkante weg bankett
 privat hof "hof *boden"
 

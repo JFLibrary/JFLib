@@ -1,0 +1,44 @@
+# Die Turmuhr von Schloss Hohenkalm und die Bretterwand dahinter (Welle 5 Teil 2, Kapitel 4 und 5; die Orte turm_uhr und turm_werkstatt).
+# Der Fehler ist keiner: Der Großonkel hat die Uhr selbst angehalten, mit einem Keil aus Lindenholz und seinem Zeichen darauf.
+dialog k_turmuhr
+speaker uhr "Die Turmuhr"
+speaker du "Sie"
+
+node start
+  if flag(turmuhr.heil) -> geht
+  if not flag(thiele.auftrag) -> fremd
+  uhr: "Vier Räder, jedes so groß wie ein Tisch, und kein Staub darauf. Die Zeiger stehen auf zehn nach vier."
+  -> frage
+
+node fremd
+  uhr: "Zehn nach vier. Sie steht."
+  -> end
+
+node frage
+  answer "Die Gewichte ansehen." if not flag(turmuhr.gewicht) do set turmuhr.gewicht -> gewicht
+  answer "Das Pendel anstoßen." if not flag(turmuhr.pendel) do set turmuhr.pendel -> pendel
+  answer "In die Hemmung leuchten." if flag(turmuhr.gewicht) and flag(turmuhr.pendel) -> hemmung
+  answer "Später weitermachen." -> end
+
+node gewicht
+  uhr: "Beide Gewichte hängen oben, frisch aufgezogen. Jemand kümmert sich um eine Uhr, die nicht geht."
+  -> frage
+
+node pendel
+  uhr: "Das Pendel schwingt, einmal, zweimal. Beim dritten Mal hält etwas den Anker fest. Es klingt nach Holz."
+  -> frage
+
+node hemmung
+  uhr: "Zwischen Anker und Rad steckt ein Keil aus Lindenholz, sauber gehobelt. Darauf ein Turm, ein Tag, 4. Mai, und zwei Buchstaben: E. H."
+  answer "Den Keil herausziehen." do give keil; set turmuhr.heil -> gang
+  answer "Noch nicht." -> frage
+
+node gang
+  uhr: "Tick. Und tack. Vier Räder, jedes so groß wie ein Tisch, und alle gehen."
+  uhr: "Hinter der Bretterwand hört das Feilen auf. Dann klopft jemand gegen das Holz, genau im Takt."
+  -> end
+
+node geht
+  uhr: "Sie geht. Das Klopfen hinter der Bretterwand geht mit." if not flag(onkel.gefunden)
+  uhr: "Sie geht. Eine Minute in der Woche geht sie nach, und das ist Absicht." if flag(onkel.gefunden)
+  -> end

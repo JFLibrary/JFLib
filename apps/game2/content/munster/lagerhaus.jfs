@@ -1,0 +1,107 @@
+// (Munster) Das Lagerhaus der Kaserne, 36 x 17 m, dazu vorn (+z) eine Laderampe von 3 m Tiefe und 1,15 m Höhe unter einem Vordach: unten Klinker,
+// darüber Blech, ein flaches Satteldach, vier Schiebetore (zu), an der Rampe Puffer, an beiden Enden Stufen.  Die Kästen in masse.jfs.
+//   modeltool lagerhaus.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let k = import("kasernenbau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Lagerhaus")
+mat.nimm(["klinker", "klinker_sockel", "blech", "blech_dach", "blech_tor", "sichtbeton", "zink", "stahl", "stahl_gelb", "stahl_weiss", "stahl_dunkel", "fensterrahmen", "fensterglas", "tuer", "leuchte", "farbe_weiss", "farbe_schwarz", "farbe_gelb", "gummi", "holz",
+  "karton", "scheibe_oliv"])
+let s = b.neu()
+let R = 1.15          // die Rampe
+let TR = 6.2
+let Z0 = -10.0
+let Z1 = 7.0
+let ZM = (Z0 + Z1) / 2
+let um = fn(m) { return m.move(0, 0, ZM) }
+let T = Z1 - Z0
+let XT = [-12.6, -4.2, 4.2, 12.6]
+let first = TR + T / 2 * math.tan_deg(9)
+// ---- unten Klinker bis 2,6 m, darüber Blech mit einem Band aus Fenstern
+k.mauer(s, fn(m) { return um(b.vorn(T / 2)(m)) }, 36.0, -0.4, 4.6, [{x: x, y: R, b: 3.6, h: 3.2, art: "tor"} for x in XT], [], "klinker", "wand")
+k.mauer(s, fn(m) { return um(b.hinten(-T / 2)(m)) }, 36.0, -0.4, 2.6, [{x: 9.0, y: 0.3, b: 1.1, h: 2.1}], [], "klinker", "wand")
+for q in [-1, 1] { k.mauer(s, fn(m) { return um((q > 0 ? b.links(18) : b.rechts(-18))(m)) }, T - 0.6, -0.4, 2.6, [], [], "klinker", "wand") }
+b.dazu(s, "blech", "blech", um(kasten(-18.0, 4.6, T / 2 - 0.12, 18.0, TR + 0.05, T / 2 - 0.02)))
+let hf = [{x: -13.5 + 9.0 * i, y: 1.6, b: 6.0, h: 0.9, art: "fenster", fl: 5, sims: false} for i in 0..4]
+b.fassade(s, fn(m) { return um(b.hinten(-T / 2 + 0.02)(m)).move(0, 2.6, 0) }, 36.0, TR + 0.05 - 2.6, 0.10, "blech", hf, "blech")
+for q in [-1, 1] {
+  let ug = fn(m) { return um((q > 0 ? b.links(17.98) : b.rechts(-17.98))(m)) }
+  let l = T / 2 - 0.14
+  b.dazu(s, "blech", "blech", ug(geom.region([[[-l, 2.6], [l, 2.6], [l, TR + 0.02], [0, first], [-l, TR + 0.02]]], 0.10).move(0, 0, -0.10)))
+  k.schrift(s, ug, 0.0, 4.9, "LAGER", 0.62)
+}
+b.dazu(s, "sockel kante", "zink", geom.merge(um(kasten(-18.02, 2.6, -T / 2 - 0.02, 18.02, 2.63, -T / 2 + 0.05)), um(kasten(-18.02, 4.6, T / 2 - 0.05, 18.02, 4.63, T / 2 + 0.02))))
+// ---- das Dach
+let sr = (T / 2 + 0.4) / math.cos_deg(9)
+let y0 = TR - 0.4 * math.tan_deg(9) + 0.02
+let df = geom.prism([[-18.5, 0], [18.5, 0], [18.5, -sr], [-18.5, -sr]], 0.08).uv(1).rotate_x(9).move(0, y0, T / 2 + 0.4)
+b.dazu(s, "dach", "blech_dach", um(df))
+b.dazu(s, "dach", "blech_dach", um(df.rotate_y(180)))
+b.dazu(s, "first", "zink", um(geom.extrude([[-0.3, first + 0.06], [0, first + 0.105], [0.3, first + 0.06], [0.3, first + 0.10], [0, first + 0.145], [-0.3, first + 0.10]], 37.04).rotate_y(-90)))
+for q in [-1, 1] {
+  b.dazu(s, "ortgang", "blech_tor", um(geom.extrude([[-T / 2 - 0.4, y0 - 0.10], [0, first - 0.10], [T / 2 + 0.4, y0 - 0.10], [T / 2 + 0.4, y0 + 0.12], [0, first + 0.12], [-T / 2 - 0.4, y0 + 0.12]], 0.04).rotate_y(-90).move(q * 18.52, 0, 0)))
+}
+b.rinne(s, -18.5, 18.5, y0 + 0.05, Z1 + 0.4, 1)
+b.rinne(s, -18.5, 18.5, y0 + 0.05, Z0 - 0.4, -1)
+for x in [-17.6, 17.6] {
+  b.fallrohr(s, x, Z0 - 0.058, 0.02, TR - 0.62)
+  b.dazu(s, "fallrohr", "zink", geom.sweep(profile.circle(0.05, 10), [[x, y0, Z0 - 0.476], [x, y0 - 0.12, Z0 - 0.45], [x, TR - 0.50, Z0 - 0.10], [x, TR - 0.68, Z0 - 0.058]]))
+}
+// ---- die Rampe: Beton mit Stahlkante, Puffer, Stufen an beiden Enden, Geländer; das Vordach an Zugstangen
+b.dazu(s, "rampe", "sichtbeton", kasten(-18.0, -0.45, Z1, 18.0, R, 10.0))
+b.dazu(s, "rampe kante", "stahl_gelb", kasten(-18.0, R - 0.12, 9.98, 18.0, R + 0.01, 10.02))
+for x in XT { for a in [-1.5, 1.5] { b.dazu(s, "puffer", "gummi", kasten(x + a - 0.14, 0.45, 10.0, x + a + 0.14, 0.98, 10.14, 0.02)) } }
+for q in [-1, 1] {
+  for i in 0..6 {
+    let h = R * (6 - i) / 7.0
+    b.dazu(s, "stufen", "sichtbeton", kasten(math.min(q * (18.0 + 0.30 * i), q * (18.3 + 0.30 * i)), -0.4, 7.4, math.max(q * (18.0 + 0.30 * i), q * (18.3 + 0.30 * i)), h, 8.7))
+  }
+  b.dazu(s, "gelaender", "stahl_gelb", geom.merge(geom.sweep(profile.circle(0.024, 8), [[q * 17.9, R - 0.01, 9.9], [q * 17.9, R + 1.0, 9.9], [q * 17.9, R + 1.0, 8.8], [q * 17.9, R - 0.01, 8.8]]), geom.sweep(profile.circle(0.024, 8), [[q * 18.02, R - 0.01, 8.62], [q * 18.02, R + 0.95, 8.62], [q * 19.65, 0.98, 8.62], [q * 19.65, 0.12, 8.62]])))
+}
+b.dazu(s, "vordach", "blech_dach", geom.extrude([[7.0, 5.05], [10.3, 4.72], [10.3, 4.79], [7.0, 5.12]], 36.0).rotate_y(-90))
+b.dazu(s, "vordach rand", "stahl_weiss", kasten(-18.02, 4.60, 10.3, 18.02, 4.86, 10.34))
+for x in [-17.4, -8.4, 0.0, 8.4, 17.4] {
+  b.dazu(s, "vordach traeger", "stahl", geom.extrude([[7.0, 4.93], [10.28, 4.60], [10.28, 4.72], [7.0, 5.05]], 0.10).rotate_y(-90).move(x, 0, 0))
+  b.dazu(s, "vordach stange", "stahl", geom.sweep(profile.circle(0.018, 8), [[x, 5.95, 6.95], [x, 4.78, 9.9]]))
+}
+for x in XT {
+  b.leuchte(s, x, 4.885, 8.6, 1.4, true)
+  // die Schiene der Schiebetore, ihre Nummer
+  b.dazu(s, "torschiene", "stahl_dunkel", kasten(x - 2.0, R + 3.24, 7.0, x + 3.7, R + 3.36, 7.10))
+  let n = int((12.6 - x) / 8.4 + 1.5)
+  b.dazu(s, "nummer tafel", "farbe_weiss", kasten(x + 2.35, 3.3, 7.0, x + 2.95, 3.9, 7.02))
+  b.dazu(s, "nummer", "farbe_schwarz", b.ziffer("${n}", 0.42, 0.006).move(x + 2.65, 3.40, 7.02))
+}
+model.allow("leuchte wanne", ["vordach*"], 0.2)
+// ---- auf der Rampe: Paletten, ein Hubwagen
+let pal = fn(x, z, was, h) {
+  b.dazu(s, "palette", "holz", geom.merge([kasten(x + a - 0.05, R, z - 0.4, x + a + 0.05, R + 0.10, z + 0.4) for a in [-0.55, 0.0, 0.55]] + [kasten(x - 0.6, R + 0.10, z - 0.40 + 0.175 * i, x + 0.6, R + 0.125, z - 0.30 + 0.175 * i) for i in 0..5]))
+  b.dazu(s, "ware ${was}", was, kasten(x - 0.55, R + 0.125, z - 0.36, x + 0.55, R + 0.125 + h, z + 0.36, 0.015))
+}
+pal(-8.4, 7.7, "karton", 0.9)
+pal(-9.8, 7.7, "scheibe_oliv", 0.6)
+pal(8.4, 7.7, "scheibe_oliv", 0.75)
+pal(0.2, 7.7, "karton", 0.55)
+b.dazu(s, "hubwagen", "stahl_gelb", geom.merge(kasten(16.0, R + 0.06, 7.6, 16.18, R + 0.12, 8.6), kasten(16.42, R + 0.06, 7.6, 16.6, R + 0.12, 8.6), kasten(16.0, R + 0.06, 8.6, 16.6, R + 0.42, 8.85), kasten(16.27, R + 0.42, 8.70, 16.33, R + 1.15, 8.76), kasten(16.1, R + 1.15, 8.69, 16.5, R + 1.20, 8.77)))
+b.dazu(s, "hubwagen rad", "gummi", geom.merge(geom.cylinder(0.08, 0.10, 14).rotate_z(90).move(16.35, R + 0.08, 8.73), geom.cylinder(0.04, 0.12, 12).rotate_z(90).move(16.15, R + 0.04, 7.7), geom.cylinder(0.04, 0.12, 12).rotate_z(90).move(16.57, R + 0.04, 7.7)))
+b.dazu(s, "stufen", "sichtbeton", kasten(-9.8, -0.4, Z0 - 1.1, -8.2, 0.30, Z0))
+b.wandlampe(s, fn(m) { return um(b.hinten(-T / 2)(m)) }, 9.0, 2.45)
+b.fertig(s)
+b.regeln()
+k.hausregeln()
+model.allow("blech", ["blech", "wand", "dach", "sockel kante", "schild*", "ortgang", "first", "vordach*", "rinne", "fallrohr"], 0.2)
+model.allow("dach", "ortgang", 0.2)
+model.allow("rampe*", ["rampe*", "wand", "stufen", "tor*", "puffer"], 0.4)
+model.allow("vordach*", ["vordach*", "wand", "sockel kante"], 0.2)
+model.allow("hubwagen*", "hubwagen*", 0.15)
+model.allow("palette", ["palette", "ware*"], 0.02)
+model.allow("gelaender", ["rampe*", "stufen"], 0.12)
+model.allow("torschiene", ["torrahmen", "wand"], 0.1)
+model.allow("sockel kante", ["wand", "sockel kante", "fallrohr"], 0.1)
+model.exempt(["vordach*", "gelaender", "hubwagen*", "sockel kante", "torschiene", "ortgang"], ["free_end", "floats"])
+model.expect_fit()
+model.budget(24000)
+model.camera("vorn", [9, 1.75, 30], [0, 3.0, 0], 62, 1800, 900)
+model.camera("schraeg", [30, 9, 26], [2, 2.6, 0], 48, 1600, 900)

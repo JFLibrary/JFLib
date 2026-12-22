@@ -1,0 +1,27 @@
+// Die Farben von Schloss Hohenkalm und Gut Lindenhof (Spiel 2, Welle 5 Teil 2): was die Stadt (farben.jfs) nicht hat.  In einer Datei für
+// sich, solange das Schloss nicht in den Zellen der Stadt steht: deren Materialien, und damit ihre Prüfsumme, bleiben, wie sie sind.
+//
+//   let F = import("schloss_farben.jfs")
+//   F.all()      die Materialien der Stilprobe, der Stadt und diese
+let stadt = import("farben.jfs")
+
+let _defs = [
+  // die hellen Quader seiner Ecken und Bögen, der Bruchstein seiner alten Mauern, der weiße Kies seines Innenhofs
+  ["schlossquader", {texture: "ashlar", color: "#d8cbb0", color2: "#c3b79d", tile: 2.4, count: 6, wear: 0.4, seed: 72}],
+  ["bruchstein", {texture: "rubble", color: "#cfc09f", color2: "#d6ccb5", tile: 3.2, count: 14, wear: 0.5, seed: 73}],
+  // (die Figuren der Rathausuhr: rohes und bemaltes Lindenholz)
+  ["lindenholz", {texture: "oak", color: "#cdaa78", tile: 0.6, wear: 0.15, seed: 74}],
+  ["bemalt_haut", {texture: "paint", color: "#e2b18c", tile: 0.5, wear: 0.12, seed: 75}],
+  ["bemalt_rot", {texture: "paint", color: "#c25a48", tile: 0.5, wear: 0.12, seed: 76}],
+  ["bemalt_gruen", {texture: "paint", color: "#3f6044", tile: 0.5, wear: 0.15, seed: 77}],
+  ["bemalt_braun", {texture: "paint", color: "#7a4c2c", tile: 0.5, wear: 0.15, seed: 78}],
+  ["bemalt_grau", {texture: "paint", color: "#6f7076", tile: 0.5, wear: 0.15, seed: 79}],
+  ["bemalt_violett", {texture: "paint", color: "#6b4468", tile: 0.5, wear: 0.15, seed: 80}],
+  ["leinentuch", {texture: "linen", color: "#cfc4a8", tile: 0.7, wear: 0.3, seed: 81}],
+  ["kies_weiss", {texture: "gravel", color: "#f2e8d3", color2: "#d9c8a4", tile: 1.2, count: 46, wear: 0.4, seed: 71}],
+]
+
+fn all() {
+  stadt.all()
+  for d in _defs { model.material(d[0], d[1]) }
+}

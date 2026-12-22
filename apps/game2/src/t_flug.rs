@@ -3,6 +3,8 @@
 //   zahlen      its files can be read; its rotor is over its hull, the parts that keep it up are there
 //   start       nobody in it: it stands; the rotor needs its time to run up, then it rises and, without a key, keeps its height
 //   flug        ahead: near its top speed, nose down, level in height; without a key it comes to a stand; back and round about as asked
+//   pilotenblick  ahead, nose down: the pilot sees the horizon through the glass and not the roof (with the baked training area: rays through
+//               the model itself), nothing jumps, the mouse turns his head as far as in a hover
 //   landung     down to the ground: softly, unharmed; only there one may get out
 //   kanone      the gunner's sight stays on its place in the world, the gun follows as far as it can; its shell meets what the sight shows
 //   ausfall     without a motor it goes down fast, with the flare it can be survived; without its tail rotor it turns round itself; without a
@@ -16,9 +18,11 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use game2_core::bauart::{Art, Bauart, Teil};
+use game2_core::panzer::gelenk_iso;
 use game2_core::spiel::{Eingabe, Modus, Spiel, DT};
 use game2_core::welt;
-use physics::Vec3;
+use physics::math::{atan2, clamp, sincos, sqrt};
+use physics::{Iso, Vec3};
 
 use crate::t_panzer::{ebene, gier, lage, lauf, neigung, p, GRAD, X};
 use crate::Ctx;
@@ -34,6 +38,7 @@ pub fn run(c: &mut Ctx) {
             zahlen(c, &b);
             start(c, art)?;
             flug(c, art)?;
+            pilotenblick(c, art)?;
             landung(c, art)?;
             if !b.w.waffen.is_empty() {
                 kanone(c, art)?;
@@ -204,6 +209,120 @@ fn flug(c: &mut Ctx, art: Art) -> Result<(), String> {
     Ok(())
 }
 
+/// what one cannot see through of the helicopter's model near the pilot's head, in the hull (None: no baked training area here)
+fn cockpit(b: &Bauart, auge: Vec3) -> Option<Result<Vec<[Vec3; 3]>, String>> {
+    let ordner = format!("{}/{}", crate::welt::munster()?, b.art.datei());
+    let f = match crate::fuhrpark::Lader::neu(alloc::vec![(ordner, Some(crate::bild_panzer::gruppierung(b)))]).naechstes() {
+        Ok(Some(f)) => f,
+        Ok(None) => return Some(Err(format!("{}: kein Modell", b.art.name()))),
+        Err(e) => return Some(Err(e)),
+    };
+    let mut o = Vec::new();
+    let mut dazu = |g: &str, i: &Iso| {
+        f.je_dreieck(Some(g), &mut |stoff, p, _| {
+            let p = p.map(|a| i.transform_point(Vec3::new(f64::from(a[0]), f64::from(a[1]), f64::from(a[2]))));
+            let nah = |k: fn(&Vec3) -> f64, von: f64, bis: f64| p.iter().any(|q| k(q) > von) && p.iter().any(|q| k(q) < bis);
+            if !stoff.contains("scheibe") && nah(|q| q.z, auge.z - 0.5, auge.z + 3.0) && nah(|q| q.y, auge.y - 1.5, auge.y + 1.5) {
+                o.push(p);
+            }
+        });
+    };
+    dazu("rumpf", &Iso::IDENTITY);
+    for (k, g) in b.gelenke.iter().enumerate() {
+        dazu(&format!("gelenk {}", g.name), &gelenk_iso(b, &Iso::IDENTITY, 0.0, 0.0, &[], k));
+    }
+    Some(if o.is_empty() { Err(format!("{}: um den Piloten ist nichts", b.art.name())) } else { Ok(o) })
+}
+
+/// a ray meets one of the triangles beyond the picture's near plane
+fn verdeckt(d: &[[Vec3; 3]], von: Vec3, r: Vec3) -> bool {
+    d.iter().any(|p| {
+        let (a, b) = (p[1] - p[0], p[2] - p[0]);
+        let h = r.cross(b);
+        let det = a.dot(h);
+        if det.abs() < 1e-12 {
+            return false;
+        }
+        let s = von - p[0];
+        let u = s.dot(h) / det;
+        let q = s.cross(a);
+        let v = r.dot(q) / det;
+        u >= 0.0 && v >= 0.0 && u + v <= 1.0 && b.dot(q) / det > 0.10
+    })
+}
+
+/// a view's heading and how far it looks up (degrees)
+fn richtung(v: &game::View) -> [f64; 2] {
+    let f = v.forward;
+    [atan2(-f.x, -f.z) / GRAD, atan2(f.y, sqrt(f.x * f.x + f.z * f.z)) / GRAD]
+}
+
+fn pilotenblick(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let n = art.name();
+    let mut s = oben(art, 60.0)?;
+    s.tick(&Eingabe { platz: Some(0), ..Eingabe::default() });
+    let b = p(&s).bau.clone();
+    let sitz = b.luft.as_ref().map_or(Vec3::ZERO, |f| f.pilot);
+    let kopf = |s: &Spiel| lage(s).inverse_transform_point(s.ansicht().eye);
+    c.check((kopf(&s) - sitz).length() < 0.02 && richtung(&s.ansicht())[1].abs() < 1.0, || format!("{n}: im Schweben sitzt der Pilot nicht gerade: {:?}, Blick {:?}", kopf(&s) - sitz, richtung(&s.ansicht())));
+    let modell = cockpit(&b, sitz).transpose()?;
+    // ahead until it is fast and level again, then to a stand: seat, view, the ray's way
+    let (mut nase, mut vor, mut blick, mut ruck) = (0.0f64, 0.0f64, 0.0f64, [0.0f64; 2]);
+    let (mut frei, mut strahlen) = (1.0f64, 0);
+    let mut alt = (kopf(&s), richtung(&s.ansicht()));
+    for k in 0..60 * 14 {
+        s.tick(&Eingabe { vor: if k < 60 * 11 { 1.0 } else { 0.0 }, ..Eingabe::default() });
+        let (l, v) = (lage(&s), s.ansicht());
+        let jetzt = (kopf(&s), richtung(&v));
+        ruck = [ruck[0].max((jetzt.0 - alt.0).length()), ruck[1].max((jetzt.1[1] - alt.1[1]).abs())];
+        alt = jetzt;
+        if k >= 60 * 11 {
+            continue;
+        }
+        let u = l.rot.rotate(Vec3::new(0.0, 0.0, 1.0));
+        let unten = -atan2(u.y, sqrt(u.x * u.x + u.z * u.z)) / GRAD;
+        (nase, vor, blick) = (nase.max(unten), vor.max(jetzt.0.z - sitz.z), blick.max(jetzt.1[1].abs()));
+        // (the horizon and a little sky over it, as wide as the pane)
+        if let Some(d) = modell.as_ref().filter(|_| k % 20 == 0) {
+            let mut offen = 0;
+            for i in 0..18 {
+                let (sn, cs) = sincos(f64::from(i % 9 - 4) * 3.0 * GRAD);
+                let (hs, hc) = sincos(f64::from(i / 9) * 3.0 * GRAD);
+                let flach = Vec3::new(v.forward.x, 0.0, v.forward.z).normalize_or_zero();
+                let r = Vec3::new((flach.x * cs + flach.z * sn) * hc, hs, (flach.z * cs - flach.x * sn) * hc);
+                offen += i32::from(!verdeckt(d, jetzt.0, l.rot.inverse_rotate(r)));
+            }
+            strahlen += 1;
+            frei = frei.min(f64::from(offen) / 18.0);
+        }
+    }
+    c.check(nase > 28.0, || format!("{n}: die Nase geht nur {nase:.0} Grad hinunter, die Prüfung sagt nichts"));
+    c.check(vor > 0.05 && vor < 0.25, || format!("{n}: die Nase {nase:.0} Grad unten, der Kopf des Piloten geht {:.0} cm vor: vor dem Horizont steht die Dachkante", 100.0 * vor));
+    c.check(blick < 16.0, || format!("{n}: der Horizont liegt bis {blick:.0} Grad neben der Mitte des Bilds"));
+    c.check(modell.is_none() || strahlen > 20 && frei > 0.6, || format!("{n}: der Pilot sieht den Horizont im Vorwärtsflug nur zu {:.0} % durch die Scheibe", 100.0 * frei));
+    c.check(ruck[0] < 0.012 && ruck[1] < 1.0, || format!("{n}: der Blick des Piloten springt: {:.1} cm, {:.2} Grad in einem Takt", 100.0 * ruck[0], ruck[1]));
+    // the mouse: as far round, up and down with the nose down as in a hover, his head where it is without it
+    let vorwaerts = |s: &mut Spiel, x: f64, y: f64| {
+        s.tick(&Eingabe { vor: 1.0, blick_x: x, blick_y: y, ..Eingabe::default() });
+        lauf(s, 90, &Eingabe { vor: 1.0, ..Eingabe::default() });
+        (kopf(s), richtung(&s.ansicht()))
+    };
+    let mut o = Vec::new();
+    for (x, y) in [(0.0, 0.0), (0.7, 0.0), (0.0, -0.4), (0.0, 0.5), (9.0, 0.0), (-9.0, 0.0)] {
+        let mut s = oben(art, 60.0)?;
+        s.tick(&Eingabe { platz: Some(0), ..Eingabe::default() });
+        o.push((x, y, vorwaerts(&mut s, x, y)));
+    }
+    let grund = o[0].2;
+    for (x, y, (auge, r)) in &o[1..] {
+        let seite = game::camera::wrap_angle((r[0] - grund.1[0]) * GRAD) / GRAD;
+        let soll = [clamp(-x / GRAD, -115.0, 115.0), -y / GRAD];
+        c.check((seite - soll[0]).abs() < 0.5 && (r[1] - grund.1[1] - soll[1]).abs() < 0.5 && (*auge - grund.0).length() < 1e-6, || format!("{n}: die Maus ({x}, {y}) dreht den Kopf um {seite:.1} und {:.1} Grad statt {soll:?}", r[1] - grund.1[1]));
+    }
+    c.note(&format!("{n}: Nase {nase:.0} Grad unten, Kopf {:.0} cm vor, Horizont bis {blick:.0} Grad neben der Mitte{}", 100.0 * vor, if modell.is_some() { format!(", zu {:.0} % frei", 100.0 * frei) } else { String::new() }));
+    Ok(())
+}
+
 fn landung(c: &mut Ctx, art: Art) -> Result<(), String> {
     let n = art.name();
     let mut s = oben(art, 40.0)?;
@@ -236,7 +355,7 @@ fn kanone(c: &mut Ctx, art: Art) -> Result<(), String> {
     let a = s.ansicht();
     lauf(&mut s, 90, &Eingabe::default());
     let b = s.ansicht();
-    let d = physics::math::atan2(a.forward.cross(b.forward).length(), a.forward.dot(b.forward)) / GRAD;
+    let d = atan2(a.forward.cross(b.forward).length(), a.forward.dot(b.forward)) / GRAD;
     c.check(d < 0.05, || format!("{n}: das Visier wandert {d:.3} Grad"));
     c.check(a.forward.y < -0.02, || format!("{n}: S senkt das Visier nicht ({:.3})", a.forward.y));
     c.check(p(&s).flug.as_ref().is_some_and(|f| f.folgt), || format!("{n}: die Kanone folgt dem Visier nicht"));

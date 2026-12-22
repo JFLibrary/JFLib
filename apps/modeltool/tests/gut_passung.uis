@@ -1,0 +1,5 @@
+#!args apps/game2/content/stadt/gut_szene.jfs --param baeume=0 --out build/modeltool-gut --pruefen --no-images --force
+#!timeout 600
+# (GAME2 wave 5 part 2) the estate Lindenhof (apps/game2/content/stadt/gut.jfs: the manor house, the barn, the stable, the coach
+# house, the dovecote, the yard with its wall and gate) without its big trees, fit-checked with the inspection sheet: exit 3 on a
+# finding, the sheet then in build/modeltool-gut/pruefbogen_N.png.

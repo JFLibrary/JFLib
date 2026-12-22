@@ -31,7 +31,8 @@ let MUENDUNGEN = [[0.0, 0.0, 0.605]]
 let RUECKLAUF = 0.008
 let TURM_MG = nil
 let BUG_MG = nil
-let OPTIK = [0.0, 0.118, -0.330]
+// das Auge hinter der Kimme, so hoch wie die Spitze des Korns: sie steht in der Mitte des Bildes, wo der Schuss hingeht
+let OPTIK = [0.0, 0.0590, -0.310]
 let NEBEL = []
 
 // ---- der Schütze steht in der Dachluke auf dem Sitz des Beifahrers; die zwei Deckel liegen immer offen auf dem Dach

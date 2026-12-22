@@ -1,0 +1,106 @@
+// (Munster) Die Maße des Minenräumpanzers Keiler NG: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
+// Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+let NAME = "Keiler"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk des Leopard 2 (leopard2_fahrwerk.jfs prüft, dass es dieselben Zahlen sind)
+let ACHSEN_Z = [2.4725, 1.6483, 0.8242, 0.0, -0.8242, -1.6483, -2.4725]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.350
+let ROLLE_Y = 0.440
+let AUS = 0.17
+let EIN = 0.22
+let SPUR = 1.3925
+let ARM = 0.420
+let ARM_X = 1.055
+let ARM_Y = 0.620
+let ARM_NACH = [1, 1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 82 Glieder zu 183 mm, 635 mm breit, mit Gummipolstern
+let GLIEDER = 82
+let TEILUNG = 0.183
+let KETTENBREITE = 0.635
+let BOLZEN_Y = 0.055
+let AUF_ROLLE = 0.035
+let DURCHHANG = 0.010
+let ZAEHNE = 12
+let TRIEB = [-3.200, 0.800]
+let LEIT = [3.100, 0.830]
+let LEIT_R = 0.300
+let STUETZROLLEN = [[2.060, 1.000, 0.100], [0.412, 1.000, 0.100], [-0.412, 1.000, 0.100], [-2.060, 1.000, 0.100]]
+let KRANZ = 0.284
+
+// ---- die ferngerichtete Waffenstation mitten auf dem Dach des Aufbaus: turm der Fuß mit seiner Säule, rohr die Wiege mit dem 12,7-mm-MG, lauf das
+// Rohr.  Ihre Achse liegt so hoch, dass das Rohr über die offenen Luken geht
+let DACH = 2.360
+let TURM_X = 0.0
+let TURM_Z = 0.450
+let ZAPFEN = [0.640, 0.030]
+let MUENDUNG = 1.260
+let MUENDUNGEN = [[0.0, 0.0, 1.260]]
+let RUECKLAUF = 0.020
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [-0.255, 0.040, 0.225]
+
+// ---- die Luke des Kommandanten rechts vorn im Dach; sie dreht sich nicht mit (LUKE_AN), ihre Zahlen stehen im Bezug der Waffenstation in Ruhe
+let LUKE_AN = "wanne"
+let KUPPEL = [-0.620, 0.850]
+let KUPPEL_Y = 0.030
+let LUKE = [-0.620, 0.016, 0.570, 0, 100]
+
+let ANTENNEN = [[1.385, 2.360, -0.735], [-0.740, 2.360, -0.720]]
+let ANTENNEN_AM_TURM = false
+
+// ---- vier Nebelwerfer an jeder Seite oben am Aufbau; ihre Zahlen im Bezug der Waffenstation, wenn sie nach vorn steht
+let NEBEL = [[1.640, -0.170, 1.160, 22, 28], [1.660, -0.170, 1.010, 42, 28], [1.670, -0.170, 0.860, 62, 28], [1.670, -0.170, 0.710, 82, 28],
+  [-1.640, -0.170, 1.160, -22, 28], [-1.660, -0.170, 1.010, -42, 28], [-1.670, -0.170, 0.860, -62, 28], [-1.670, -0.170, 0.710, -82, 28]]
+
+// ---- was sich sonst bewegt.  Der Minenräumpflug: bei 0 hoch getragen, bei 36 in der Arbeit (die Schneiden 6 cm, die Zinken 30 cm im Boden, die drei
+// Gleiter auf ihm); fluegel: seine äußeren Teile, bei 0 nach hinten an die Seiten geklappt, bei 66 gestreckt (5,5 m breit); sie gehen im selben
+// Verhältnis mit dem Pflug (nutzen "mit", wie "schild": Schild 18, Flügel 33).  Der Kran: bei Drehkranz 0 zeigt der Ausleger nach rechts, bei -90
+// (Fahrstellung) nach hinten, bei 80 am Aufbau entlang nach vorn; der Haken hängt am Seil (lot, hubseil wie beim Bergepanzer Büffel).  Die zwei
+// Räumleinen: der Deckel klappt zur Mitte hin auf, dann steigt die Schiene, dann läuft die Rakete auf ihr davon
+let GELENKE = [
+  {name: "schild", an: "wanne", ort: [0.0, 0.550, 3.200], achse: [1, 0, 0], art: "dreh", von: 0, bis: 36, ruhe: 0, tempo: 13, nutzen: "arm"},
+  {name: "drehkranz", an: "wanne", ort: [-1.300, 2.060, -0.440], achse: [0, 1, 0], art: "dreh", von: -90, bis: 80, ruhe: -90, tempo: 20, nutzen: "arm"},
+  {name: "ausleger", an: "drehkranz", ort: [0.150, 0.490, 0.0], achse: [0, 0, -1], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 10, nutzen: "arm"},
+  {name: "teleskop", an: "ausleger", ort: [-2.950, 0.020, 0.0], achse: [-1, 0, 0], art: "schub", von: 0, bis: 1.9, ruhe: 0, tempo: 0.40, nutzen: "arm"},
+  {name: "haken", an: "teleskop", ort: [-0.500, -0.050, 0.0], achse: [0, -1, 0], art: "schub", von: 0, bis: 4.5, ruhe: 0, tempo: 0.6, nutzen: "arm", lot: true, hubseil: [[-0.095, 0.0], [0.095, 0.0]]},
+  {name: "fluegel links", an: "schild", ort: [1.90680, 0.26922, 0.77886], achse: [-0.17861, -0.96245, 0.20442], art: "dreh", von: 0, bis: 66, ruhe: 0, tempo: 22, nutzen: "mit", wie: "schild"},
+  {name: "fluegel rechts", an: "schild", ort: [-1.90680, 0.26922, 0.77886], achse: [-0.17861, 0.96245, -0.20442], art: "dreh", von: 0, bis: 66, ruhe: 0, tempo: 22, nutzen: "mit", wie: "schild"},
+  {name: "fahrerluke", an: "wanne", ort: [0.620, 2.376, 1.020], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "dachluke", an: "wanne", ort: [0.960, 2.376, -0.690], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "klappe links", an: "wanne", ort: [0.120, 2.415, -2.365], achse: [0, 0, 1], art: "dreh", von: 0, bis: 92, ruhe: 0, tempo: 37, nutzen: "schnur"},
+  {name: "klappe rechts", an: "wanne", ort: [-0.120, 2.415, -2.365], achse: [0, 0, -1], art: "dreh", von: 0, bis: 92, ruhe: 0, tempo: 37, nutzen: "schnur"},
+  {name: "werfer links", an: "wanne", ort: [0.590, 2.150, -3.360], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 47, ruhe: 0, tempo: 19, nutzen: "schnur"},
+  {name: "werfer rechts", an: "wanne", ort: [-0.590, 2.150, -3.360], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 47, ruhe: 0, tempo: 19, nutzen: "schnur"},
+  {name: "rakete links", an: "werfer links", ort: [0.0, 0.117, 0.050], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.62, ruhe: 0, tempo: 6, nutzen: "schnur"},
+  {name: "rakete rechts", an: "werfer rechts", ort: [0.0, 0.117, 0.050], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.62, ruhe: 0, tempo: 6, nutzen: "schnur"},
+  {name: "leine links", an: "wanne", ort: [0.590, 1.800, -2.050], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.01, ruhe: 0, tempo: 0.01, nutzen: "schnur"},
+  {name: "leine rechts", an: "wanne", ort: [-0.590, 1.800, -2.050], achse: [0, 1, 0], art: "schub", von: 0, bis: 0.01, ruhe: 0, tempo: 0.01, nutzen: "schnur"},
+]
+// die zwei Werfer: was nacheinander aufgeht (folge), die Rakete, was mit ihr fort ist (leine), wo die Leine an ihr sitzt (heck, im Bezug der Rakete),
+// wo sie aus ihrem Kasten kommt (austritt, im Bezug der Wanne)
+let RAEUMSCHNUR = [
+  {folge: ["klappe links", "werfer links"], rakete: "rakete links", leine: "leine links", heck: [0.0, 0.0, 0.020], austritt: [0.590, 2.440, -1.300]},
+  {folge: ["klappe rechts", "werfer rechts"], rakete: "rakete rechts", leine: "leine rechts", heck: [0.0, 0.0, 0.020], austritt: [-0.590, 2.440, -1.300]},
+]
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+let INSASSEN = []
+
+// ---- was Erde bewegt: die Schar des Pflugs (im Bezug ihres Gelenks bei Wert 0), so breit wie mit gestreckten Flügeln
+let WERKZEUGE = [
+  {gelenk: "schild", kante: [0.0, 0.381, 1.571], breite: 5.500, art: "schild"},
+]
+
+// das Auge des Fahrers: vor seinem mittleren Winkelspiegel in der Kante von Dach und Front
+let SEHSCHLITZ = [0.620, 2.410, 1.880]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.450, -0.080]
+let WANNE_HALB = [1.780, 0.900, 4.080]
+let TURM_MITTE = [0.0, 0.440, 0.150]
+let TURM_HALB = [0.420, 0.360, 0.560]

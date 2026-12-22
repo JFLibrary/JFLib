@@ -47,12 +47,12 @@ shot build/stapler_drin.png
 expect text:"B: anheben" exists
 key b
 wait 300
-expect text:"1, dann W: anheben" exists
+expect text:"1 W: anheben" exists
 keydown w
 wait 900
 keyup w
 wait 300
-expect text:"Auf der Gabel: 420 kg  ·  1, dann S: absetzen  ·  B: fahren" exists
+expect text:"Auf der Gabel: 420 kg  ·  1 S: absetzen  ·  B: fahren" exists
 shot build/stapler_hebt.png
 key b
 wait 300
@@ -81,7 +81,7 @@ keydown s
 wait 4500
 keyup s
 wait 300
-expect text:"1, dann W: anheben" exists
+expect text:"1 W: anheben" exists
 key b
 wait 300
 keydown s

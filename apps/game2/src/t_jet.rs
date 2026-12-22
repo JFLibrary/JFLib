@@ -175,7 +175,7 @@ pub(crate) fn oben(art: Art, h: f64, tempo: f64, hebel: f64) -> Result<Spiel, St
     Ok(s)
 }
 
-pub(crate) const NICHTS: Eingabe = Eingabe { vor: 0.0, seite: 0.0, laufen: false, blick_x: 0.0, blick_y: 0.0, umsehen: false, zoom: 0.0, benutzen: false, antwort: None, weiter: false, bremse: false, springen: false, hupe: false, bank: LEERE_BANK, feuer: false, mg: false, platz: None, gefecht: false, zuruecksetzen: false, wechsel: 0, halten: false, waffe: None, auf: false, sinken: false, nebel: false, arbeit: false, kuppeln: false, nachladen: false, ducken: false, hinlegen: false };
+pub(crate) const NICHTS: Eingabe = Eingabe { vor: 0.0, seite: 0.0, laufen: false, blick_x: 0.0, blick_y: 0.0, umsehen: false, zoom: 0.0, benutzen: false, antwort: None, weiter: false, bremse: false, springen: false, hupe: false, bank: LEERE_BANK, feuer: false, mg: false, platz: None, gefecht: false, zuruecksetzen: false, wechsel: 0, halten: false, waffe: None, auf: false, sinken: false, nebel: false, arbeit: false, kuppeln: false, schnur: false, nachladen: false, ducken: false, hinlegen: false, fernglas: false };
 const LEERE_BANK: game2_core::reparatur::Bankeingabe = game2_core::reparatur::Bankeingabe { zeiger: None, weiter: 0, werkzeug: None, tun: false, schublade: false, aufziehen: false, drehen: [0.0; 2], verlassen: false };
 
 fn rollen(c: &mut Ctx, art: Art) -> Result<(), String> {
@@ -273,7 +273,7 @@ fn ladetest(c: &mut Ctx, trager: Art, raum: &Laderaum) -> Result<(), String> {
             leicht.w.masse = 0.5 * raum.nutzlast;
             let zweiter = raum.grund(&leicht, 0.0);
             c.check(!klein || matches!(zweiter, Some(Grund::Breit(..) | Grund::Hoch(..))), || format!("{n}: {} wäre es leichter: {zweiter:?}", art.name()));
-            c.check(crate::panzer_hud::laden(&s).is_some_and(|z| z.contains(&crate::texte::t(n)) && !z.contains("{}")), || format!("{n}: der Hinweis für {}: {:?}", art.name(), crate::panzer_hud::laden(&s)));
+            c.check(crate::panzer_hud::laden(&s).map(|g| crate::hud::satz(&g, false)).is_some_and(|z| z.contains(&crate::texte::t(n)) && !z.contains("{}")), || format!("{n}: der Hinweis für {}: {:?}", art.name(), crate::panzer_hud::laden(&s)));
             continue;
         }
         c.check(grund.is_none(), || format!("{n}: {} passt hinein und liest {grund:?}", art.name()));

@@ -1,0 +1,77 @@
+// Schloss Hohenkalm (Spiel 2, Welle 5 Teil 2): die Maße der äußeren Form an einer Stelle; wer das Schloss anders haben will, ändert sie hier.
+//
+// Der Bezug des Schlosses: ein eigener, y = 0 ist der Innenhof; x nach Osten, z nach Süden wie in der Stadt, nicht gedreht.  ORT sagt, wo
+// sein Ursprung in der Stadt liegt (Meter; HOEHE über dem Markt).  Der Vorhof (Platz 64 des Plans) liegt 6 m tiefer im Süden.
+//
+//            Norden: Park
+//      +--------------------------------------------+   das Grundstück 73 (GRUND)
+//      |   Garten                                    |
+//      |  +------- Renaissanceflügel ------------+   |
+//      |  |              Hof             Treppen- | O  |
+//      | Hoher                          turm     | st |   Garten
+//      |  Bau         Innenhof                    | fl |
+//      | (Berg-)==[Tor]===== Ringmauer ===========| .  |
+//      | (fried)                                       |
+//      |  Terrasse vor dem Tor  <---- obere Rampe --.   |
+//      |  Freitreppe ->                             )   |
+//      |  Vorplatz ---- untere Rampe -------------->'   |
+//      +--------------------------------------------+
+//            Süden: der Vorhof (Kies), die Straßenbahn im Südwesten
+
+let ORT = [410.0, -345.0]
+let HOEHE = 20.0
+
+// das Grundstück (Parzelle 73 des Plans) und der Vorhof (Platz 64) im Bezug des Schlosses, im Uhrzeigersinn von oben gesehen ab Südwest
+let GRUND = [[-40.0, 39.5], [40.0, 39.5], [45.0, -40.0], [-38.0, -43.0]]
+let VORHOF = {x0: -50.0, x1: 10.0, z0: 40.0, z1: 90.0, y: -6.0}
+/// so tief gehen Mauern und Fels unter den Innenhof
+let TIEF = -8.0
+
+// ---- der Bergfried: rund, unten geböscht, oben ein auskragendes Uhrgeschoss mit vier Zifferblättern, darauf die spätere Haube.
+// Er trägt innen nur Treppe und Uhrkammer; Uhrkammer und Werkstatt zusammen hätten ihn 15 m dick gemacht (bei 30 m Höhe ein
+// Wasserturm).  Die Werkstatt liegt darum auf demselben Boden nebenan, unter dem Dach des Hohen Baus.
+let TURM = {
+  x: -23.0, z: 15.5,
+  r0: 5.95,             // der Fuß bei TIEF
+  r1: 5.35,             // der Schaft ab y1
+  y1: 7.0,
+  ri: 4.1,              // innen
+  boden: 0.15,          // der Boden unten (die Schwelle der Tür)
+  stufen: 112, stufe: 0.1775,
+  uhr: 20.03,           // der Boden der Uhrkammer: boden + stufen * stufe
+  kragen: 26.7,         // hier beginnt die Auskragung des Uhrgeschosses
+  kranz: 27.7,          // darüber sein Halbmesser rk
+  rk: 5.8,
+  traufe: 32.2,         // die Traufe der Haube
+  zifferblatt: 29.75,   // die Mitte der Zifferblätter
+  rz: 1.5,              // ihr Halbmesser
+  tuer: -25.0,          // die Tür zum Hof: Grad von Osten nach Süden
+}
+// ---- der Hohe Bau: ein schmales Wohnhaus des Mittelalters an der Nordseite des Bergfrieds; unter seinem Dach, auf dem Boden der
+// Uhrkammer, liegt die geheime Werkstatt.  Der First läuft von Süden nach Norden
+let HOCH = {x0: -27.5, x1: -18.5, z0: 1.6, z1: 11.5, traufe: 21.6, neigung: 52.0}
+
+// ---- der Renaissanceflügel im Norden (Treppengiebel an beiden Enden, je ein Zwerchhaus zum Hof und zum Park)
+let NORD = {x0: -20.0, x1: 20.5, z0: -20.0, z1: -8.5, traufe: 10.6, neigung: 55.0, zwerch: {x: -5.5, w: 7.2}, zwerch_park: {x: 3.0, w: 7.2}}
+// ---- der schlichte Barockflügel im Osten (Walmdach)
+let OST = {x0: 9.0, x1: 20.5, z0: -8.5, z1: 20.5, traufe: 10.0, neigung: 48.0}
+// ---- der Treppenturm im Winkel der Flügel: achteckig
+let WENDEL = {x: 6.7, z: -6.2, r: 2.7, traufe: 14.6, spitze: 6.2}
+
+// ---- die Ringmauer: im Süden mit dem Torhaus, im Westen zwischen dem Hohen Bau und dem Nordflügel
+let MAUER = {d: 1.5, sued: 20.0, west: -20.0, h: 4.6}
+let TOR = {x0: -14.6, x1: -2.4, z0: 14.3, z1: 21.0, traufe: 7.4, neigung: 52.0, x: -10.9, w: 3.4, h: 4.1}
+
+// ---- der Aufgang: der Vorplatz auf der Höhe des Vorhofs, die Rampe mit einer Kehre, die Freitreppe, die Terrasse vor dem Tor
+let RAMPE = {
+  w: 4.4,               // die Fahrbahn
+  zu: 36.7, zo: 24.6,   // die Mitten der unteren und der oberen Bahn
+  xa: -28.0,            // hier beginnt sie zu steigen
+  xk: 15.5,             // die Mitte der Kehre
+  xt: -1.5,             // hier ist sie oben
+  yk1: -2.6, yk2: -1.4, // die Höhen am Anfang und am Ende der Kehre
+}
+let TERRASSE = {x0: -40.0, x1: -1.5, z1: 31.0}
+let TREPPE = {x0: -39.0, x1: -26.4, z0: 31.6, z1: 34.2, stufen: 36}
+/// die Brüstungen
+let BRUESTUNG = {h: 1.0, d: 0.45}

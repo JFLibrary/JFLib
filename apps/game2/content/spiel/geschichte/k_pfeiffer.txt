@@ -1,0 +1,34 @@
+# Ratsdiener Pfeiffer vor dem Rathaus (Welle 5 Teil 2): flüstert; will einmal etwas gewusst haben, bevor es im Protokoll steht.
+dialog k_pfeiffer
+speaker pfeiffer "Ratsdiener Pfeiffer"
+speaker du "Sie"
+
+node start
+  if done(kapitel6) -> danach
+  if active(kapitel6) and flag(kisten.unten) -> tuch
+  if flag(onkel.plan) and not flag(teil.nischenmass) -> nische
+  if flag(hinweis.pfeiffer) -> bekannt
+  pfeiffer: "Das Rathaus ist geöffnet. Man merkt es nur nicht."
+  -> end
+
+node bekannt
+  pfeiffer: "Die Uhr im Saal schlägt. Gestern endete die Sitzung beim ersten Schlag. Mitten im Wort. Es war ein langes Wort."
+  -> end
+
+node nische
+  answer "Wie breit ist die Nische über dem Portal?" do set teil.nischenmass; give nischenmass; counter teile += 1 -> nische_ja
+  answer "Guten Tag." -> bekannt
+
+node nische_ja
+  pfeiffer: "Leiser. Ich habe im Februar nachgemessen, nachdem er nachgemessen hatte. Damit es stimmt."
+  pfeiffer: "Hier. Und unten steht noch etwas: Hinter der Nische ist eine Kammer. Den Schlüssel dazu habe ich. Sonst weiß keiner, dass es ihn gibt."
+  pfeiffer: "Wenn es so weit ist, lasse ich ihn stecken. Aus Versehen. Mir passiert so etwas nie, darum wird es niemand glauben."
+  -> end
+
+node tuch
+  pfeiffer: "Der Schlüssel steckt. Aus Versehen. Ich habe ein Tuch vor die Nische gehängt und eine Bekanntmachung daran: Dachdeckerarbeiten."
+  -> end
+
+node danach
+  pfeiffer: "Im Protokoll steht: Einstimmig. Ich habe es selbst geschrieben. In Schönschrift."
+  -> end

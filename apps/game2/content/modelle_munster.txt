@@ -59,7 +59,44 @@ uh_tiger_wrack2 fahrzeuge/uh_tiger.jfs teile=1 zustand=ausgebrannt
 tigre_had fahrzeuge/tigre_had.jfs teile=1
 tigre_had_wrack1 fahrzeuge/tigre_had.jfs teile=1 zustand=beschaedigt
 tigre_had_wrack2 fahrzeuge/tigre_had.jfs teile=1 zustand=ausgebrannt
-munster_kaserne munster/kaserne.jfs
+munster_werkstatt munster/werkstatt.jfs
+munster_unterstand_1 munster/unterstand.jfs nummer=1
+munster_unterstand_2 munster/unterstand.jfs nummer=2
+munster_garagen munster/garagen.jfs
+munster_waschplatte munster/waschplatte.jfs
+munster_lagerhaus munster/lagerhaus.jfs
+munster_heizhaus munster/heizhaus.jfs
+munster_trafo munster/trafo.jfs
+munster_stab munster/stab.jfs
+munster_kaserne_1 munster/kaserne.jfs nummer=1
+munster_kaserne_4 munster/kaserne.jfs art=1 nummer=4
+munster_unterkunft_2 munster/unterkunft_b.jfs art=1 nummer=2
+munster_unterkunft_3 munster/unterkunft_b.jfs art=2 nummer=3
+munster_kantine munster/kantine.jfs
+munster_sanitaet munster/sanitaet.jfs
+munster_bunker munster/bunker.jfs
+munster_kasernentor munster/kasernentor.jfs
+munster_k_bank munster/kasernenklein.jfs art=bank
+munster_k_radstand munster/kasernenklein.jfs art=radstand
+munster_k_muell munster/kasernenklein.jfs art=muell
+munster_k_mast munster/kasernenklein.jfs art=mast
+munster_k_hecke munster/kasernenklein.jfs art=hecke
+munster_k_tisch munster/kasernenklein.jfs art=tisch
+munster_k_huette munster/kasernenklein.jfs art=huette
+munster_k_ballkorb munster/kasernenklein.jfs art=ballkorb
+munster_k_wegelampe munster/kasernenklein.jfs art=wegelampe
+munster_k_tafel munster/kasernenklein.jfs art=tafel
+munster_k_hydrant munster/kasernenklein.jfs art=hydrant
+munster_k_huerden munster/kasernenklein.jfs art=huerden
+munster_k_eskaladierwand munster/kasernenklein.jfs art=eskaladierwand
+munster_k_balken munster/kasernenklein.jfs art=balken
+munster_k_kriechbahn munster/kasernenklein.jfs art=kriechbahn
+munster_k_klettergeruest munster/kasernenklein.jfs art=klettergeruest
+munster_k_reifenbahn munster/kasernenklein.jfs art=reifenbahn
+munster_k_wegweiser_1 munster/kasernenklein.jfs art=wegweiser nr=1
+munster_k_wegweiser_2 munster/kasernenklein.jfs art=wegweiser nr=2
+munster_k_wegweiser_3 munster/kasernenklein.jfs art=wegweiser nr=3
+munster_belag munster/belag.jfs
 munster_wache munster/wache.jfs
 munster_tanklager munster/tanklager.jfs
 munster_flugleitung munster/flugleitung.jfs
@@ -89,6 +126,39 @@ munster_bahnschild3 munster/bahnschild.jfs nummer=3
 munster_bahnschild4 munster/bahnschild.jfs nummer=4
 munster_bahnschild5 munster/bahnschild.jfs nummer=5
 munster_bahnschild6 munster/bahnschild.jfs nummer=6
+# (military round 3) the infantry's range: the stand, its targets, the launchers' lane
+munster_schiessstand munster/schiessstand.jfs teil=bahn
+munster_schiesswand munster/schiessstand.jfs teil=wand
+munster_schiesswand1 munster/schiessstand.jfs teil=wand1
+munster_schiessnummer1 munster/schiesstafel.jfs zahl=1 bahn=1
+munster_schiessnummer2 munster/schiesstafel.jfs zahl=2 bahn=1
+munster_schiessnummer3 munster/schiesstafel.jfs zahl=3 bahn=1
+munster_schiessnummer4 munster/schiesstafel.jfs zahl=4 bahn=1
+munster_schiessnummer5 munster/schiesstafel.jfs zahl=5 bahn=1
+munster_schiessnummer6 munster/schiesstafel.jfs zahl=6 bahn=1
+munster_schiessnummer7 munster/schiesstafel.jfs zahl=7 bahn=1
+munster_schiessnummer8 munster/schiesstafel.jfs zahl=8 bahn=1
+munster_schiesstafel25 munster/schiesstafel.jfs zahl=25
+munster_schiesstafel30 munster/schiesstafel.jfs zahl=30
+munster_schiesstafel50 munster/schiesstafel.jfs zahl=50
+munster_schiesstafel60 munster/schiesstafel.jfs zahl=60
+munster_schiesstafel100 munster/schiesstafel.jfs zahl=100
+munster_schiesstafel150 munster/schiesstafel.jfs zahl=150
+munster_schiesstafel200 munster/schiesstafel.jfs zahl=200
+munster_schiesstafel300 munster/schiesstafel.jfs zahl=300
+munster_schiessmunition munster/schiessfeld.jfs art=munition
+munster_schiessfahne munster/schiessfeld.jfs art=fahne
+munster_schiessaufsicht munster/schiessfeld.jfs art=aufsicht
+munster_schiesswerfer munster/schiessfeld.jfs art=werfer
+munster_schiessklotz munster/schiessfeld.jfs art=klotz
+munster_schiesswrack fahrzeuge/kamaz_5350.jfs teile=1 zustand=ausgebrannt
+munster_schiessschiene munster/schiessschiene.jfs
+munster_ziel_ring25 munster/schiessscheibe.jfs art=ring25
+munster_ziel_ring50 munster/schiessscheibe.jfs art=ring50
+munster_ziel_klein munster/schiessscheibe.jfs art=klein
+munster_ziel_gross munster/schiessscheibe.jfs art=gross
+munster_ziel_laeufer munster/schiessscheibe.jfs art=laeufer
+munster_ziel_tafel munster/schiessscheibe.jfs art=tafel
 jeep fahrzeuge/jeep.jfs teile=1
 jeep_wrack1 fahrzeuge/jeep.jfs teile=1 zustand=beschaedigt
 jeep_wrack2 fahrzeuge/jeep.jfs teile=1 zustand=ausgebrannt
@@ -367,6 +437,8 @@ munster_lag_drahtrolle geraet/pioniergeraet.jfs art=drahtrolle tex=256
 munster_lag_trage geraet/sanitaet.jfs art=trage tex=512
 munster_lag_trage_gefaltet geraet/sanitaet.jfs art=trage zustand=gefaltet tex=512
 munster_lag_drahtrolle_ausgelegt geraet/pioniergeraet.jfs art=drahtrolle zustand=ausgelegt tex=512
+# (military wave 3) the soldier's field glasses, in his hands (bild_fernglas.rs)
+munster_fernglas geraet/fernglas.jfs zustand=hand tex=256
 titan fahrzeuge/titan.jfs teile=1
 titan_wrack1 fahrzeuge/titan.jfs teile=1 zustand=beschaedigt
 titan_wrack2 fahrzeuge/titan.jfs teile=1 zustand=ausgebrannt
@@ -460,6 +532,19 @@ kraz_6322_wrack2 fahrzeuge/kraz_6322.jfs teile=1 zustand=ausgebrannt
 mtu_20 fahrzeuge/mtu_20.jfs teile=1
 mtu_20_wrack1 fahrzeuge/mtu_20.jfs teile=1 zustand=beschaedigt
 mtu_20_wrack2 fahrzeuge/mtu_20.jfs teile=1 zustand=ausgebrannt
+# (military round 3) the clearing lane (raeumbahn.rs) and the two tanks that clear it (the M1150 stands above)
+munster_raeumband munster/raeumbahn.jfs art=band tex=128
+munster_raeumschild munster/raeumbahn.jfs art=schild tex=256
+munster_raeumfahne munster/raeumbahn.jfs art=fahne tex=128
+munster_raeumstart munster/raeumbahn.jfs art=start tex=256
+munster_raeumziel munster/raeumbahn.jfs art=ziel tex=256
+munster_raeumtafel munster/raeumbahn.jfs art=tafel nummer=1 tex=256
+munster_raeumtafel1 munster/raeumbahn.jfs art=tafel nummer=2 tex=256
+munster_raeumlinie munster/raeumbahn.jfs art=linie tex=256
+munster_raeummine geraet/pioniergeraet.jfs art=landmine tex=256
+keiler fahrzeuge/keiler.jfs teile=1
+keiler_wrack1 fahrzeuge/keiler.jfs teile=1 zustand=beschaedigt
+keiler_wrack2 fahrzeuge/keiler.jfs teile=1 zustand=ausgebrannt
 merlin_hc4 fahrzeuge/merlin_hc4.jfs teile=1
 merlin_hc4_wrack1 fahrzeuge/merlin_hc4.jfs teile=1 zustand=beschaedigt
 merlin_hc4_wrack2 fahrzeuge/merlin_hc4.jfs teile=1 zustand=ausgebrannt

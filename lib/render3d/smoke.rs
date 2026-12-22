@@ -62,12 +62,14 @@ pub struct Puff {
     pub shade: f32,
     /// how much brighter it is before the sun, as light comes through it (0: as from every side)
     pub through: f32,
+    /// what stirs the air stirs it too (Scene::set_stirs); false for what that air blew up itself (the dust under a rotor)
+    pub stirred: bool,
 }
 
 impl Puff {
     /// evenly growing, coming over the first tenth of its life and going from half of it on, at random turns, with the whole wind
     pub const fn new(sheet: Sheet) -> Puff {
-        Puff { sheet, glow: [[0.0; 3]; 2], cool: [0.0; 2], grow: 0.5, fade: [0.1, 0.5], thin: 0.3, turn: [0.0, 0.3], upright: false, wind: 1.0, swirl: [0.0, 1.0], shade: 0.5, through: 1.0 }
+        Puff { sheet, glow: [[0.0; 3]; 2], cool: [0.0; 2], grow: 0.5, fade: [0.1, 0.5], thin: 0.3, turn: [0.0, 0.3], upright: false, wind: 1.0, swirl: [0.0, 1.0], shade: 0.5, through: 1.0, stirred: true }
     }
 
     pub(crate) fn check(&self) -> bool {
@@ -79,6 +81,111 @@ impl Puff {
             && unit(self.wind) && fin(&self.swirl) && (0.0..=1000.0).contains(&self.swirl[0]) && (0.0..=100.0).contains(&self.swirl[1])
             && unit(self.shade) && (0.0..=20.0).contains(&self.through)
     }
+}
+
+/// (2026-12-22) how restless the scene's wind is (Scene::set_gusts).  Puffs with a drag feel it by their share of the wind (Puff::wind); a
+/// column of smoke bends over, sways and trails off in a long banner, a wall of it goes along unevenly and leans.  Made with `new` and changed
+/// field by field (it may grow)
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct Gusts {
+    /// how far the gusts go beside the mean wind (0: none, 1: as over open land, at most 4).  They travel with the wind: places near each
+    /// other feel the same one, a little later downwind
+    pub strength: f32,
+    /// how much more wind there is a metre higher up than where a puff was born, as a share of it (0 ..= 1; 0.03 over open land)
+    pub rise: f32,
+    /// what the gusts' clock is ahead of the scene's (s): a game whose rules know the wind too (`gusts`) gives its own clock less the scene's
+    pub clock: f64,
+}
+
+impl Gusts {
+    /// as over open land, by the scene's clock
+    pub const fn new() -> Gusts {
+        Gusts { strength: 1.0, rise: 0.03, clock: 0.0 }
+    }
+
+    pub(crate) fn check(&self) -> Result<()> {
+        let fine = (0.0..=4.0).contains(&self.strength) && (0.0..=1.0).contains(&self.rise) && self.clock.is_finite();
+        if fine { Ok(()) } else { Err(GpuError::Invalid("Gusts: strength 0 ..= 4, rise 0 ..= 1, a finite clock")) }
+    }
+}
+
+impl Default for Gusts {
+    fn default() -> Gusts {
+        Gusts::new()
+    }
+}
+
+/// (2026-12-22) something that stirs the smoke about it (Scene::set_stirs): the air under a rotor, a vehicle that drives through.  It drives
+/// the puffs apart, so that a hole opens over its place and what was in it piles up round the rim (none is lost: where it was thin it stays
+/// thin).  Made with `new` and changed field by field (it may grow)
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[non_exhaustive]
+pub struct Stir {
+    /// its foot on the ground
+    pub at: [f64; 3],
+    /// the hole's radius, how high it reaches (world units): it closes towards its top
+    pub radius: f32,
+    pub height: f32,
+    /// how far it turns the smoke about itself (radians, at the foot), how far it lifts it, how far it takes it along (x, z; world units)
+    pub spin: f32,
+    pub lift: f32,
+    pub along: [f32; 2],
+}
+
+/// the most of them at once
+pub const STIRS_MAX: usize = 24;
+
+impl Stir {
+    /// a hole of this radius, half as high again
+    pub const fn new(at: [f64; 3], radius: f32) -> Stir {
+        Stir { at, radius, height: 1.5 * radius, spin: 0.0, lift: 0.0, along: [0.0; 2] }
+    }
+
+    pub(crate) fn check(&self) -> Result<()> {
+        let fin = |v: &[f32]| v.iter().all(|x| x.is_finite() && x.abs() <= 1000.0);
+        let fine = self.at.iter().all(|x| x.is_finite()) && (0.0..=1000.0).contains(&self.radius) && self.height > 0.0 && fin(&[self.height, self.spin, self.lift]) && fin(&self.along);
+        if fine { Ok(()) } else { Err(GpuError::Invalid("Stir: finite values, radius 0 ..= 1000, height above 0, all at most 1000")) }
+    }
+
+    /// (tests, tools, a game's rules) where it drives what is at p: smoke.wgsl's `stirred` for one of them, in f64
+    pub fn drives(&self, p: V3) -> V3 {
+        let d = math::sub(p, self.at);
+        let h = (d[1] / self.height as f64).clamp(0.0, 1.0);
+        let r2 = self.radius as f64 * self.radius as f64 * (1.0 - h * h) * (1.0 - h * h);
+        let far2 = d[0] * d[0] + d[2] * d[2] + 1e-6;
+        let w = r2 / (far2 + r2);
+        if w < 1e-4 {
+            return p;
+        }
+        let out = math::sqrt(1.0 + r2 / far2);
+        let (si, co) = math::sincos(self.spin as f64 * w);
+        [self.at[0] + (d[0] * co - d[2] * si) * out + self.along[0] as f64 * w, p[1] + self.lift as f64 * w, self.at[2] + (d[0] * si + d[2] * co) * out + self.along[1] as f64 * w]
+    }
+}
+
+/// the gusts' waves: how often in 2^32 microseconds (whole numbers: the clock may wrap), which share of the wind, where they begin; along the
+/// wind, across it.  smoke.wgsl has the same
+const GUST_ALONG: [(u32, f64, f64); 3] = [(204, 0.20, 0.0), (380, 0.15, 1.9), (704, 0.10, 4.1)];
+const GUST_ACROSS: [(u32, f64, f64); 3] = [(253, 0.20, 0.7), (494, 0.15, 3.0), (877, 0.09, 5.2)];
+/// 2^32 microseconds
+const GUST_ROUND: f64 = 4294.967296;
+
+/// (2026-12-22; tests, tools, a game's rules) how far the gusts have carried what goes with a wind of 1 m/s until the moment t of their clock
+/// (s): along the wind, across it (to the left as one looks along it from above, x to z), in m.  From one moment to another: the difference
+pub fn gusts(t: f64) -> [f64; 2] {
+    let wave = |v: &[(u32, f64, f64); 3]| v.iter().map(|&(n, share, at)| {
+        let w = core::f64::consts::TAU * n as f64 / GUST_ROUND;
+        let turns = n as f64 * (t / GUST_ROUND);
+        share / w * math::sincos(core::f64::consts::TAU * (turns - math::floor(turns)) + at).0
+    }).sum::<f64>();
+    [wave(&GUST_ALONG), wave(&GUST_ACROSS)]
+}
+
+/// (tests, tools, a game's rules) how much later than at the origin the gusts of this wind come to a place (s): they travel with it
+pub fn gust_delay(wind: [f64; 2], at: V3) -> f64 {
+    let v2 = wind[0] * wind[0] + wind[1] * wind[1];
+    if v2 < 1e-6 { 0.0 } else { (at[0] * wind[0] + at[2] * wind[1] + 0.6 * (at[2] * wind[0] - at[0] * wind[1])) / v2 }
 }
 
 /// (engine wave 1) one birth of particles (Scene::emit_as).  Made with `new` and changed field by field (it may grow)
@@ -162,6 +269,7 @@ pub(crate) const WORDS: usize = 32;
 const FLAG_UPRIGHT: u32 = 8;
 const FLAG_MIRROR: u32 = 16;
 const FLAG_FLOOR: u32 = 32;
+const FLAG_STEADY: u32 = 64;
 
 /// a unit vector on the octahedron as two snorm16
 fn octahedral(n: V3) -> u32 {
@@ -188,6 +296,15 @@ pub(crate) struct Birth<'a> {
     pub wind: [f32; 2],
     /// the scene's time (s)
     pub time: f64,
+    /// how restless the wind is, what the ring's clock is behind the gusts' there (in 2^16ths of its round)
+    pub gusts: [f32; 2],
+    pub gust_at: u32,
+}
+
+/// the gusts' clock at a place against the ring's (whose epoch is the scene's time `epoch`), in 2^16ths of 2^32 microseconds
+pub(crate) fn gust_at(g: &Gusts, wind: [f32; 2], at: V3, epoch: f64) -> u32 {
+    let turns = (epoch + g.clock - gust_delay([wind[0] as f64, wind[1] as f64], at)) / GUST_ROUND;
+    math::floor((turns - math::floor(turns)) * 65536.0 + 0.5) as u32 & 0xFFFF
 }
 
 /// particle `serial` of an emitter, number j of its emission, born at most `birth` (the ring's microseconds)
@@ -225,6 +342,9 @@ pub(crate) fn spawn(b: &Birth, serial: u32, j: u32, birth: u32) -> [u32; WORDS] 
     if b.ground.is_some() {
         flags |= FLAG_FLOOR;
     }
+    if !p.stirred {
+        flags |= FLAG_STEADY;
+    }
     let (turn, spin) = if p.upright { (0.0, 0.0) } else { (turn * core::f64::consts::TAU, spin) };
     let rank = (s.next() * 65535.0) as u32;
     // where it lies in its cloud: off the middle of its birth, and the way it goes off its axis
@@ -251,13 +371,20 @@ pub(crate) fn spawn(b: &Birth, serial: u32, j: u32, birth: u32) -> [u32; WORDS] 
      halves(glow[0][0], glow[0][1]), halves(glow[0][2], p.cool[0]), halves(glow[1][0], glow[1][1]), halves(glow[1][2], p.cool[1]),
      halves(b.wind[0] * p.wind, b.wind[1] * p.wind), halves(p.grow, p.thin), halves(p.fade[0], p.fade[1]), halves(turn as f32, spin as f32),
      halves(p.swirl[0] * m.size, p.swirl[1]), f(b.ground.unwrap_or(0.0)), halves(m.slope[0], m.slope[1]), octahedral(side),
-     halves(p.shade, 0.0), halves(p.through, 0.0), halves(q[0], q[1]), halves(q[2], 0.0)]
+     halves(p.shade, b.gusts[1]), halves(p.through, b.gusts[0]), halves(q[0], q[1]), halves(q[2], 0.0) | b.gust_at << 16]
 }
 
 /// (tests and tools) where a record is at this age (s), relative to what it was made with (Scene::smoke_origin), as smoke.wgsl's `place` computes it, in f64: gravity along
 /// -y and a linear drag towards the wind, v' = -k (v - w) + g, in closed form; the swirl, four waves of its phases each across its own
-/// direction, that grows in with 1 - e^(-rate t); lifted off the ground by a smooth maximum
+/// direction, that grows in with 1 - e^(-rate t); lifted off the ground by a smooth maximum.  (2026-12-22) With Gusts: the wind grows evenly with
+/// the height over its birth, w (1 + rise (y - y0)), which has a closed form too; the gusts carry it from where they were at its birth to where
+/// they are, as soon as its drag lets them
 pub fn place(rec: &[u32], age: f64) -> V3 {
+    place_among(rec, age, &[], [0.0; 3])
+}
+
+/// (tests and tools) `place` where these stir the air (Scene::set_stirs; origin: Scene::smoke_origin)
+pub fn place_among(rec: &[u32], age: f64, stirs: &[Stir], origin: V3) -> V3 {
     let g = |i: usize| f32::from_bits(rec[i]) as f64;
     let half = |i: usize, hi: bool| crate::from_half(if hi { (rec[i] >> 16) as u16 } else { rec[i] as u16 }) as f64;
     let (p0, v0) = ([g(0), g(1), g(2)], [g(4), g(5), g(6)]);
@@ -267,6 +394,19 @@ pub fn place(rec: &[u32], age: f64) -> V3 {
         let e = math::exp(-k * age);
         let a = [half(20, false), -grav / k, half(20, true)];
         at = math::add(at, math::add(math::mul(a, age), math::mul(math::sub(v0, a), (1.0 - e) / k)));
+        let (rise, strength) = (half(28, true), half(29, true));
+        let u = (1.0 - e) / k;
+        if rise > 0.0 {
+            let b = (v0[1] - a[1]) / k;
+            let higher = rise * (a[1] * (0.5 * age * age - age / k + u / k) + b * (age - 2.0 * u + age * e));
+            at = math::add(at, math::mul([a[0], 0.0, a[2]], higher.max(0.0)));
+        }
+        if strength > 0.0 {
+            let born = rec[3].wrapping_add(rec[31] & 0xFFFF_0000) as f64 * 1e-6;
+            let (from, to) = (gusts(born), gusts(born + age));
+            let (l, q) = (strength * (1.0 - e) * (to[0] - from[0]), strength * (1.0 - e) * (to[1] - from[1]));
+            at = math::add(at, [a[0] * l - a[2] * q, 0.0, a[2] * l + a[0] * q]);
+        }
     } else {
         at = math::add(at, math::add(math::mul(v0, age), [0.0, -0.5 * grav * age * age, 0.0]));
     }
@@ -278,6 +418,11 @@ pub fn place(rec: &[u32], age: f64) -> V3 {
         let (a, b, c) = (sin(q[0] + 2.0 * q[1]), sin(q[1] + 2.0 * q[2] + 1.3), sin(2.0 * q[0] + q[2] + 2.1));
         let (d, e) = (0.35 * sin(q[1] - q[0] + 3.0 * q[2] + 4.2), 0.35 * sin(3.0 * q[0] - q[1] + q[2] + 0.7));
         at = math::add(at, math::mul([b + d, c + d + e, a + e], far * (1.0 - math::exp(-rate * age.max(0.0)))));
+    }
+    if rec[14] & FLAG_STEADY == 0 {
+        for s in stirs {
+            at = math::sub(s.drives(math::add(at, origin)), origin);
+        }
     }
     if rec[14] & FLAG_FLOOR != 0 {
         let t = (age / g(7)).clamp(0.0, 1.0);
@@ -364,7 +509,7 @@ impl Post {
         let plain = |format| ColorTarget { format, blend: None, write_mask: 0xF };
         let distance = draw(&depth_pl, 1, 2, &[plain(Format::R32Float)])?;
         let puffs = draw(&puff_pl, 3, 4, &[over(LAYER), over(LAYER)])?;
-        let moved = draw(&over_pl, 1, 6, &[plain(Format::Rg16Float)])?;
+        let moved = draw(&over_pl, 1, 6, &[plain(crate::temporal::MOTION)])?;
         let smp = dev.create_sampler(&SamplerDesc::LINEAR)?;
         let shadow_smp = dev.create_sampler(&SamplerDesc { compare: Some(Compare::GreaterEqual), mip: Filter::Nearest, ..SamplerDesc::LINEAR })?;
         Ok(Post { m, cs_layout, draw_layout, depth_layout, sheet_layout, over_layout, over_pl, cs, distance, puffs, moved, plain: None, hdr: None, smp, shadow_smp, sheet_modules, sheets: None,
@@ -499,7 +644,10 @@ pub(crate) struct RendererSmoke {
 // ---------------------------------------------------------------- the scene's part
 
 /// bytes of smoke.wgsl's Smoke, of a Ready
-const BLOCK_BYTES: u64 = 528;
+const BLOCK_BYTES: u64 = 4 * (STIRS_AT + 2 * STIRS_MAX * STIR_WORDS) as u64;
+/// where the stirs stand in it (words): how many now and in the last frame, then those of now, those of then
+const STIRS_AT: usize = 136;
+const STIR_WORDS: usize = 12;
 const READY_BYTES: u64 = 160;
 /// the list's head (a VkDrawIndirectCommand)
 const HEAD_BYTES: u64 = 16;
@@ -532,6 +680,8 @@ pub(crate) struct SceneSmoke {
     /// the time of the last frame that went out, of the one prepared
     seen: Option<f64>,
     now: f64,
+    /// what stirred it in that frame, in this one
+    stirred: [Vec<Stir>; 2],
     /// what the records' places are relative to: the scene's origin when something was born and nothing lived
     pub origin: V3,
 }
@@ -584,6 +734,8 @@ pub(crate) struct Frame<'a> {
     pub air: bool,
     pub lights: &'a Buffer,
     pub punctual: (&'a Buffer, u32),
+    /// what stirs it
+    pub stirs: &'a [Stir],
 }
 
 impl SceneSmoke {
@@ -607,6 +759,7 @@ impl SceneSmoke {
             streaks: false,
             seen: None,
             now,
+            stirred: Default::default(),
             origin: [0.0; 3],
         })
     }
@@ -617,6 +770,7 @@ impl SceneSmoke {
             self.ring.submitted();
         }
         self.seen = Some(self.now);
+        self.stirred.swap(0, 1);
     }
 
     /// (tests, tools) the frame's list: a VkDrawIndirectCommand, then per puff 4 u32 (key, place in the ring, 1 for a streak, 0), sorted
@@ -632,6 +786,8 @@ impl SceneSmoke {
     pub(crate) fn prepare(&mut self, r: &Renderer, slot: usize, fr: &Frame) -> Result<u64> {
         self.now = fr.time;
         self.on = false;
+        self.stirred[1].clear();
+        self.stirred[1].extend_from_slice(fr.stirs);
         let Some(d) = fr.settings.detail.filter(|_| self.ring.alive(fr.time)) else { return Ok(0) };
         if fr.size.0 == 0 || fr.size.1 == 0 {
             return Err(GpuError::Invalid("Scene::prepare: an emitter's Puff needs the target's size (Renderer::set_size)"));
@@ -696,6 +852,15 @@ impl SceneSmoke {
             w[96 + 4 * k] = f32::from_bits(*f);
         }
         w[128..132].copy_from_slice(&v4(math::sub(self.origin, fr.origin), 0.0));
+        // (what stirred it in the last frame: a puff's motion on the screen is between the two)
+        for (k, stirs) in [&self.stirred[1], if since > 0.0 { &self.stirred[0] } else { &self.stirred[1] }].into_iter().enumerate() {
+            w[132 + k] = f32::from_bits(stirs.len() as u32);
+            for (j, s) in stirs.iter().enumerate() {
+                let at = STIRS_AT + (k * STIRS_MAX + j) * STIR_WORDS;
+                w[at..at + 4].copy_from_slice(&v4(math::sub(s.at, fr.origin), s.radius as f64 * s.radius as f64));
+                w[at + 4..at + 10].copy_from_slice(&[1.0 / s.height, s.spin, s.lift, 0.0, s.along[0], s.along[1]]);
+            }
+        }
         let st = match &self.stage[slot] {
             Some(b) => b,
             None => self.stage[slot].insert(dev.create_buffer(&BufferDesc { size: BLOCK_BYTES + HEAD_BYTES + ARGS_BYTES, usage: BufferUsage::NONE, memory: MemoryKind::Upload })?),

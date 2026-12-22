@@ -1,0 +1,57 @@
+# Stationsvorsteher Brandes am Bahnhof (Welle 5 Teil 2).  Wie er spricht: „dienstlich“ und „außerdienstlich“, in ganzen Sätzen, mit
+# Uhrzeiten.  Was er will: dass einmal am Tag etwas auf die Minute stimmt; und jemanden für die Kurbel der Linie 1.
+dialog k_brandes
+speaker brandes "Stationsvorsteher Brandes"
+speaker du "Sie"
+
+node start
+  if done(kapitel6) -> danach
+  if done(kapitel3) and not flag(schicht.frei) -> dienst
+  if flag(onkel.gefunden) -> spaeter
+  if flag(schicht.frei) -> im_dienst
+  if done(kapitel1) -> bekannt
+  brandes: "Ankunft neun Uhr vier statt neun Uhr. Ich werde das begründen müssen."
+  brandes: "Die Linie 1 steht vor dem Bahnhof. Zum Markt steigen Sie an der Haltestelle Markt aus. Das sagt man so, weil es manche nicht tun."
+  -> end
+
+node bekannt
+  brandes: "Herr Haberland. Dienstlich: Der nächste Zug kommt pünktlich. Außerdienstlich: Ich glaube es auch nicht."
+  answer "Hat mein Großonkel hier etwas abgeholt?" if flag(buch.nachts) and not flag(hinweis.brandes) do set hinweis.brandes; counter hinweise += 1 -> fracht
+  answer "Gute Fahrt." -> end
+
+node fracht
+  brandes: "Vier Kisten, am zwölften April. Absender: eine Glockengießerei. Ich kenne den Frachtbrief, nicht den Inhalt."
+  brandes: "Abgeholt um halb elf am Abend. Um diese Zeit holt niemand Kisten. Man lässt sie bis zum Morgen stehen."
+  -> end
+
+node dienst
+  brandes: "Sie kommen wie gerufen. Dienstlich: Der Fahrer Krüger hat Mumps. Mit vierundfünfzig."
+  brandes: "Es fehlt ein Mann an der Kurbel der Linie 1. Wer Uhren repariert, kann auch pünktlich halten, sage ich mir."
+  answer "Fährt sie bis zum Schloss?" -> dienst_schloss
+  answer "Ich mache es." do set schicht.frei -> dienst_ja
+  answer "Heute nicht." -> end
+
+node dienst_schloss
+  brandes: "Jede Fahrt. Oben ist Endstation, neun Sekunden Aufenthalt, dann zurück. Oben steigt selten jemand ein. Meistens nur der Wind."
+  answer "Ich mache es." do set schicht.frei -> dienst_ja
+  answer "Heute nicht." -> end
+
+node dienst_ja
+  brandes: "Gut. Der Wagen steht an der Haltestelle. Links ist Fahrt, rechts ist Bremse, und die Glocke ist für die anderen."
+  brandes: "Außerdienstlich: Fahren Sie ihn wie eine Uhr. Nicht schnell. Gleichmäßig."
+  -> end
+
+node im_dienst
+  brandes: "Die Linie 1 hatte heute drei Minuten Verspätung. Vor Ihnen waren es sieben. Das wird vermerkt." if counter(schicht.zahl) >= 1
+  brandes: "Die Linie 1 steht vor der Tür. Sie wartet auf Sie, und das tut sie nicht gern." if counter(schicht.zahl) < 1
+  -> end
+
+node spaeter
+  brandes: "Vom Schloss schlägt es wieder. Eine Minute vor meiner Bahnhofsuhr. Ich habe meine gestellt."
+  brandes: "Außerdienstlich: Das habe ich in dreißig Jahren noch für keinen getan."
+  -> end
+
+node danach
+  brandes: "Dienstlich: Sonntag, zwölf Uhr, elf Züge mit Leuten, die ein Rathaus sehen wollen. Ein Rathaus!"
+  brandes: "Außerdienstlich: Ich stehe jeden Mittag mit der Taschenuhr davor. Sie geht genau. Ihre auch."
+  -> end

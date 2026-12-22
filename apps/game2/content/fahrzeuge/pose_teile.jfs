@@ -1,0 +1,92 @@
+// Lagen und Winkel der Knochen in einer Pose (Spiel 2, Welle 5 Teil 2): die Rechnung aus fahrer_probe.jfs als Modul, für die Posen, die
+// griffe_probe.jfs baut (dort ist sie Teil des Skripts und lässt sich nicht importieren).
+//   lage(knochen(sk), pose) -> je Knochen {rot, kopf, ruhe};  als_euler(kn, pose) -> je Knochen [x, y, z] in Grad wie gang.jfs
+
+let _I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+fn mm(a, b) { return [[a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j] for j in 0..3] for i in 0..3] }
+fn mt(m) { return [[m[j][i] for j in 0..3] for i in 0..3] }
+fn mv(m, v) { return vec(m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z, m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z, m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z) }
+fn rot(a, grad) {
+  let n = a.normalized()
+  let c = math.cos_deg(grad)
+  let s = math.sin_deg(grad)
+  let t = 1 - c
+  return [[t * n.x * n.x + c, t * n.x * n.y - s * n.z, t * n.x * n.z + s * n.y],
+          [t * n.x * n.y + s * n.z, t * n.y * n.y + c, t * n.y * n.z - s * n.x],
+          [t * n.x * n.z - s * n.y, t * n.y * n.z + s * n.x, t * n.z * n.z + c]]
+}
+fn euler(e) { return mm(rot(vec(0, 0, 1), e[2]), mm(rot(vec(0, 1, 0), e[1]), rot(vec(1, 0, 0), e[0]))) }
+fn euler_von(R) {
+  let b = math.asin(math.clamp(-R[2][0], -1, 1))
+  let a = math.atan2(R[2][1], R[2][2])
+  let c = math.atan2(R[1][0], R[0][0])
+  return [a * 180 / math.pi, b * 180 / math.pi, c * 180 / math.pi]
+}
+fn bogen(a, b) {
+  let ax = a.cross(b)
+  let l = ax.length()
+  if l < 1e-12 { return _I }
+  return rot(ax / l, math.atan2(l, a.dot(b)) * 180 / math.pi)
+}
+fn drall(ruhe, seite, ziel, soll) {
+  let a = vec(ziel).normalized()
+  let p1 = mv(bogen(vec(ruhe).normalized(), a), vec(seite))
+  p1 = (p1 - a * p1.dot(a)).normalized()
+  let q = vec(soll)
+  q = (q - a * q.dot(a)).normalized()
+  return math.atan2(p1.cross(q).dot(a), p1.dot(q)) * 180 / math.pi
+}
+// der Elternknochen nach dem Namen (figur_bau.jfs, _knochen: Rumpf, Kopf, je Seite Schlüsselbein, Arm, Hand mit Fingern,
+// Bein mit Fuß und Zehen)
+fn eltern(n) {
+  let fest = {root: nil, pelvis: "root", spine_01: "pelvis", spine_02: "spine_01", spine_03: "spine_02", neck: "spine_03", head: "neck", jaw: "head"}
+  if fest.has(n) { return fest[n] }
+  let sd = n.ends_with("_l") ? "_l" : "_r"
+  let stamm = n.slice(0, len(n) - 2)
+  let kette = {eye: "head", clavicle: "spine_03", upperarm: "clavicle", forearm: "upperarm", hand: "forearm", thigh: "pelvis", calf: "thigh", foot: "calf", toe: "foot"}
+  if kette.has(stamm) {
+    let p = kette[stamm]
+    return p == "head" || p == "spine_03" || p == "pelvis" ? p : "${p}${sd}"
+  }
+  // die Finger: X_01 an der Hand, X_02 an X_01, X_03 an X_02
+  let glied = stamm.slice(len(stamm) - 2, len(stamm))
+  let finger = stamm.slice(0, len(stamm) - 3)
+  if glied == "01" { return "hand${sd}" }
+  return glied == "02" ? "${finger}_01${sd}" : "${finger}_02${sd}"
+}
+// alle Knochen der Figur: Name, Eltern, Kopf und Ende in der Ruhe, Eltern vor Kindern (die Reihenfolge des Skeletts)
+fn knochen(sk) {
+  return [{name: n, parent: eltern(n), head: sk.head(n), tail: sk.tail(n)} for n in sk.names()]
+}
+fn lage(kn, pose) {
+  let welt = {}
+  for b in kn {
+    let par = b.parent
+    let pr = par == nil ? _I : welt[par].rot
+    let e = pose.get(b.name, nil)
+    let r = pr
+    if e != nil {
+      if type(e) == "list" {
+        r = mm(pr, euler(e))
+      } else {
+        let to = vec(e.aim).normalized()
+        r = mm(rot(to, e.get("twist", 0)), bogen((vec(b.tail) - vec(b.head)).normalized(), to))
+      }
+    }
+    let kopf = par == nil ? vec(b.head) : welt[par].kopf + mv(welt[par].rot, vec(b.head) - welt[par].ruhe)
+    welt[b.name] = {rot: r, kopf: kopf, ruhe: vec(b.head)}
+  }
+  return welt
+}
+// die Pose als Euler-Winkel relativ zum Elternknochen (wie gang.jfs, das Spiel liest nur sie)
+fn als_euler(kn, pose) {
+  let welt = lage(kn, pose)
+  let out = {}
+  for b in kn {
+    if pose.get(b.name, nil) != nil {
+      let pr = b.parent == nil ? _I : welt[b.parent].rot
+      out[b.name] = euler_von(mm(mt(pr), welt[b.name].rot))
+    }
+  }
+  return out
+}

@@ -18,7 +18,8 @@ expect text:"W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen" exists
 shot build/leopard_fahrer.png
 key f2
 wait 1200
-expect text:"1  120-mm-Kanone" exists
+expect text:"120-mm-Kanone  ·  bereit" exists
+expect text:"2  Sprenggranate" exists
 shot build/leopard_optik_1.png
 keydown a
 wait 5900

@@ -1,0 +1,101 @@
+// (Munster) Das Stabsgebäude der Kaserne, 44 x 11,5 m, zwei Geschosse aus dunklem Klinker unter einem Walmdach: in der Mitte ein Vorbau mit
+// Giebel und dem Eingang, elf Achsen, Gauben, zwei Schornsteine, auf dem First Antennen.  Kein Wappen, keine Flagge.  Der Kasten in masse.jfs.
+//   modeltool stab.jfs --out DIR --cameras --tex 1024
+let w = import("werkzeug.jfs")
+let b = import("bau.jfs")
+let k = import("kasernenbau.jfs")
+let mat = import("material.jfs")
+let kasten = w.kasten
+model.name("Stabsgebäude")
+mat.nimm(["klinker", "klinker_dunkel", "klinker_sockel", "sichtbeton", "dachziegel_dunkel", "zink", "stahl", "stahl_weiss", "stahl_dunkel", "fensterrahmen", "fensterglas", "tuer", "leuchte", "farbe_weiss", "farbe_schwarz"])
+let s = b.neu()
+let TR = 6.9
+let achse = fn(i) { return -18.5 + 3.7 * i }
+let of = {vorn: [], hinten: [], links: [], rechts: []}
+for i in 0..11 {
+  for y in [1.35, 4.35] {
+    if i < 4 || i > 6 { of.vorn.push({x: achse(i), y: y, b: 1.35, h: 1.7, fl: 2, spr: 2}) }
+    if !(i == 5 && y < 2) { of.hinten.push({x: achse(i), y: y, b: 1.35, h: 1.7, fl: 2, spr: 2}) }
+  }
+}
+for y in [1.35, 4.35] {
+  for x in [-2.6, 2.6] {
+    of.links.push({x: x, y: y, b: 1.35, h: 1.7, fl: 2, spr: 2})
+    of.rechts.push({x: x, y: y, b: 1.35, h: 1.7, fl: 2, spr: 2})
+  }
+}
+k.haus(s, 44.0, 11.5, -0.4, TR, {hinten: [{x: 0.0, y: 0.75, b: 1.2, h: 2.25, glas: true}]}, of, "klinker_dunkel")
+k.sturz(s, b.vorn(5.75), of.vorn, "klinker")
+k.sturz(s, b.hinten(-5.75), of.hinten, "klinker")
+k.sturz(s, b.links(22), of.links, "klinker")
+k.sturz(s, b.rechts(-22), of.rechts, "klinker")
+k.band(s, 44.0, 11.5, -0.4, 0.75, 0.03, "klinker_sockel", "sockel", [[-5.0, 5.0]], [[-0.6, 0.6]])
+k.band(s, 44.0, 11.5, 6.55, 6.80, 0.10, "sichtbeton", "gesims", [[-5.0, 5.0]])
+k.walmdach(s, 44.0, 11.5, TR, 38, 0.55, "dachziegel_dunkel", [-21.4, -6.0, 6.0, 21.4])
+// ---- der Vorbau: 10 m breit, 1,1 m vor der Front, sein Giebel über der Traufe
+let vb = fn(m) { return m.move(0, 0, 6.85) }
+let GF = 10.6
+k.mauer(s, vb, 10.0, -0.4, TR + 0.3, [{x: 0.0, y: 0.75, b: 2.2, h: 2.7, fl: 2, glas: true}], [{x: -3.3, y: 1.35, b: 1.35, h: 1.7, fl: 2, spr: 2}, {x: 3.3, y: 1.35, b: 1.35, h: 1.7, fl: 2, spr: 2},
+  {x: -3.3, y: 4.35, b: 1.35, h: 1.7, fl: 2, spr: 2}, {x: 0.0, y: 4.35, b: 2.2, h: 1.7, fl: 3, spr: 2}, {x: 3.3, y: 4.35, b: 1.35, h: 1.7, fl: 2, spr: 2}, {x: 0.0, y: 7.7, b: 1.1, h: 1.2, fl: 2, spr: 2, name: "giebelfenster"}], "klinker_dunkel", "wand", GF)
+k.sturz(s, vb, [{x: -3.3, y: 1.35, b: 1.35, h: 1.7}, {x: 3.3, y: 1.35, b: 1.35, h: 1.7}, {x: -3.3, y: 4.35, b: 1.35, h: 1.7}, {x: 0.0, y: 4.35, b: 2.2, h: 1.7}, {x: 3.3, y: 4.35, b: 1.35, h: 1.7}, {x: 0.0, y: 7.7, b: 1.1, h: 1.2}], "klinker")
+for q in [-1, 1] { b.dazu(s, "wand", "klinker_dunkel", kasten(math.min(q * 5.0, q * 4.7), -0.4, 5.7, math.max(q * 5.0, q * 4.7), TR + 0.3, 6.55)) }
+b.dazu(s, "sockel", "klinker_sockel", geom.merge(kasten(-5.03, -0.4, 6.75, -1.1, 0.75, 6.88), kasten(1.1, -0.4, 6.75, 5.03, 0.75, 6.88)))
+// sein Dach: zwei Flächen, die in das Walmdach laufen
+let gn = math.atan2(GF - TR - 0.3, 5.0) * 180 / math.pi
+for q in [-1, 1] {
+  let sl = 5.35 / math.cos_deg(gn)
+  let p = geom.prism([[0, 0], [0, -6.6], [sl, -6.6], [sl, 0]], 0.10).uv(1).rotate_z(-gn).move(0, GF, 7.15)
+  b.dazu(s, "giebeldach", "dachziegel_dunkel", q > 0 ? p : p.mirror("x"))
+}
+b.dazu(s, "giebeldach first", "dachziegel_dunkel", geom.sweep([[0.13, 0], [0.09, 0.08], [0, 0.11], [-0.09, 0.08], [-0.13, 0], [-0.13, -0.05], [0.13, -0.05]], [[0, GF + 0.11, 7.17], [0, GF + 0.11, 0.7]]))
+b.dazu(s, "giebelbrett", "stahl_weiss", geom.extrude([[-5.35, TR + 0.05 - 0.14], [0, GF - 0.10], [5.35, TR + 0.05 - 0.14], [5.35, TR + 0.05 + 0.08], [0, GF + 0.12], [-5.35, TR + 0.05 + 0.08]], 0.04).move(0, 0, 7.17))
+// ---- der Eingang: Stufen, Vordach, Schild, Lampen
+k.stufen(s, 0.0, 6.85, 4.4, 0.75, 4)
+for q in [-1, 1] { b.dazu(s, "gelaender", "stahl", geom.sweep(profile.circle(0.022, 8), [[q * 2.05, 0.74, 7.1], [q * 2.05, 1.66, 7.1], [q * 2.05, 1.66, 7.95], [q * 2.05, 0.94, 9.06], [q * 2.05, 0.02, 9.06]])) }
+b.dazu(s, "vordach", "sichtbeton", kasten(-2.4, 3.55, 6.85, 2.4, 3.75, 8.3))
+b.dazu(s, "vordach blech", "zink", kasten(-2.44, 3.75, 6.85, 2.44, 3.79, 8.34))
+b.dazu(s, "lampe", "leuchte", kasten(-0.5, 3.50, 7.5, 0.5, 3.55, 7.7))
+k.schrift(s, vb, 0.0, 3.90, "STABSGEBÄUDE", 0.26)
+b.wandlampe(s, b.hinten(-5.75), 0.0, 3.2)
+k.stufen(s, 0.0, 5.75, 1.8, 0.75, 4)
+let hs = s.teile["stufen"].l
+for i in 4..8 { hs[i] = hs[i].mirror("z") }
+// ---- Gauben vorn und hinten, Schornsteine, Antennen
+let ghoch = fn(z) { return TR + (5.75 - z) * math.tan_deg(38) }
+for q in [-1, 1] {
+  for x in q > 0 ? [-14.8, -9.2, 9.2, 14.8] : [-14.8, -5.5, 5.5, 14.8] {
+    let um = fn(m) { return (q > 0 ? m : m.rotate_y(180)).move(x, 0, 0) }
+    let y = ghoch(4.35)
+    b.dazu(s, "gaube", "klinker_dunkel", um(kasten(-0.85, y - 0.4, 2.2, 0.85, y + 1.30, 4.35)))
+    b.fenster(s, fn(m) { return um(m.move(0, 0, 4.45)) }, "gaubenfenster", {x: 0.0, y: y + 0.25, b: 1.2, h: 0.95, fl: 2, sims: false}, 0.10)
+    b.dazu(s, "gaube dach", "zink", um(kasten(-1.05, 0.0, -2.9, 1.05, 0.07, 0.30).rotate_x(4).move(0, y + 1.36, 4.45)))
+  }
+}
+for x in [-7.4, 7.4] {
+  b.dazu(s, "schornstein", "klinker_dunkel", kasten(x - 0.45, 10.2, -0.95, x + 0.45, 12.9, -0.35))
+  b.dazu(s, "schornstein kopf", "sichtbeton", kasten(x - 0.55, 12.9, -1.05, x + 0.55, 13.02, -0.25))
+}
+let ay = ghoch(0) + 0.1
+b.dazu(s, "antenne", "stahl", geom.merge(geom.cylinder(0.035, 4.6, 10).move(3.0, ay - 0.15, 0), kasten(2.98, ay + 3.7, -0.9, 3.02, ay + 3.74, 0.9), kasten(2.98, ay + 2.9, -0.6, 3.02, ay + 2.94, 0.6)))
+for z in [-0.8, -0.4, 0.4, 0.8] { b.dazu(s, "antenne", "stahl", kasten(2.7, ay + 3.71, z - 0.012, 3.3, ay + 3.735, z + 0.012)) }
+b.dazu(s, "antenne", "stahl", geom.merge(geom.cylinder(0.025, 3.2, 8).move(-3.0, ay - 0.15, 0), geom.cylinder(0.05, 0.3, 10).move(-3.0, ay + 2.0, 0)))
+b.fertig(s)
+b.regeln()
+k.regeln()
+k.hausregeln()
+model.allow("giebeldach*", ["giebeldach*", "dach", "wand", "giebelbrett", "rinne", "traufkasten", "first", "gesims", "fallrohr"], 2.5)
+model.allow("giebelbrett", ["wand", "giebeldach*", "rinne", "traufkasten", "dach"], 0.5)
+model.allow(["gaube*"], ["gaube*", "dach", "first"], 1.8)
+model.allow("dach", ["wand", "antenne", "gesims", "giebelfenster*"], 2.5)
+model.allow("first", "antenne", 0.3)
+model.allow("wand", ["traufkasten", "rinne", "giebelfenster*", "vordach*", "fallrohr"], 0.6)
+model.allow("gesims", ["wand", "traufkasten", "fallrohr"], 0.4)
+model.allow("vordach*", ["vordach*", "lampe", "schild*"], 0.1)
+model.allow("antenne", "antenne", 0.1)
+model.allow("gelaender", "stufen", 0.03)
+model.exempt(["gelaender", "antenne", "giebeldach*", "giebelbrett", "gaube dach"], ["free_end", "floats"])
+model.expect_fit()
+model.budget(30000)
+model.camera("vorn", [-9, 1.75, 34], [0, 4.4, 0], 62, 1800, 900)
+model.camera("schraeg", [32, 12, 28], [2, 4, 0], 48, 1600, 900)
+model.camera("hinten", [-28, 6, -24], [0, 4, 0], 52, 1600, 900)

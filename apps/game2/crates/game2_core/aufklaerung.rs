@@ -53,6 +53,8 @@ const BAND_LANG: f64 = 14.0;
 pub const KLASSE_AB: f64 = 0.25;
 pub const NENNEN_AB: f64 = 0.34;
 pub const ART_AB: f64 = 0.68;
+/// how exactly a place is known that somebody sees (its variance, m²)
+const GESEHEN: f64 = 60.0;
 /// the operators put a find on the map by themselves after so long (s)
 const MELDEN_NACH: f64 = 14.0;
 
@@ -423,6 +425,22 @@ impl Aufklaerung {
     pub fn bei(&self, x: f64, z: f64, weit: f64) -> Option<&Fund> {
         let d = |f: &Fund| (f.ort[0] - x) * (f.ort[0] - x) + (f.ort[1] - z) * (f.ort[1] - z);
         self.gemeldet().filter(|f| d(f) < weit * weit).min_by(|a, b| d(a).total_cmp(&d(b)))
+    }
+
+    /// (military wave 3, fernglas.rs) somebody saw it with his own eyes: where it is and what it is are known -> it was not, until now
+    pub(crate) fn gesehen(&mut self, panzer: usize, art: Art, ort: [f64; 2], faehrt: bool) -> bool {
+        let k = match self.funde.iter().position(|f| f.panzer == panzer) {
+            Some(k) => k,
+            None => {
+                self.zaehler += 1;
+                self.funde.push(Fund { faehrt, ..Fund::neu(self.zaehler, panzer, art, Band::Funk, ort, [GESEHEN, 0.0, GESEHEN]) });
+                self.funde.len() - 1
+            }
+        };
+        let f = &mut self.funde[k];
+        let neu = !(f.gemeldet && f.erkannt() && f.genau());
+        (f.ort, f.streu, f.wissen, f.gemeldet, f.faehrt, f.alter) = (ort, [GESEHEN, 0.0, GESEHEN], 1.0, true, faehrt, 0.0);
+        neu
     }
 
     /// what the player does at his desk -> what he is told

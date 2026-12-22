@@ -190,6 +190,8 @@ pub enum Nutzen {
     Jet,
     /// it goes along with another one (Gelenk::wie)
     Mit,
+    /// a clearing line's launcher, its rocket, its folded line (raeumschnur.rs)
+    Schnur,
 }
 
 /// a part that moves on a joint (FAHRZEUG.md)
@@ -256,6 +258,8 @@ pub struct Luftteile {
     /// how far its axle is tilted (its upper end to the left)
     pub heckrotor_neigung: f64,
     pub pilot: Vec3,
+    /// how far the pilot bends forward (m) for the sine of how far the nose is down (flug::pilotenauge)
+    pub kopf_vor: f64,
     pub schuetze: Vec3,
     /// the rocket pods: the front of each, how many are in it
     pub behaelter: Vec<(Vec3, u32)>,
@@ -331,6 +335,10 @@ pub struct Bauart {
     pub antennen: Vec<Vec3>,
     pub antennen_am_turm: bool,
     pub sehschlitz: Vec3,
+    /// (sicht.rs) through what its driver and its gunner look, where the measures say it
+    pub sichten: (Option<crate::sicht::Fahrersicht>, Option<crate::sicht::Zielart>),
+    /// (sicht.rs) what its own hull leaves its gun free
+    pub schussfeld: Vec<[f64; 2]>,
     pub optik: Vec3,
     pub turm_mg: Vec3,
     pub bug_mg: Option<Vec3>,
@@ -345,6 +353,8 @@ pub struct Bauart {
     pub raketen_an: An,
     pub nebel: Vec<(Vec3, f64, f64)>,
     pub insassen: Vec<(Vec3, f64)>,
+    /// the eyes of somebody who stands in it and looks round (BEOBACHTER; panzer.rs: Platz::Beobachter)
+    pub beobachter: Option<Vec3>,
     /// where a recovery vehicle's rope comes out
     pub seil: Option<Vec3>,
     /// what moves earth: the joint, the middle of its edge in that joint's frame, how wide it is, a blade (else a bucket)
@@ -356,6 +366,8 @@ pub struct Bauart {
     pub gezogen: Option<crate::anhaenger::Gezogen>,
     /// a forklift's forks; a trailer's bed for pallets: how high, from z to z, half its width
     pub gabel: Option<Gabel>,
+    /// an engineers' tank's clearing lines: its launchers (raeumschnur.rs)
+    pub schnur: Vec<crate::raeumschnur::Werfer>,
     pub pritsche: Option<[f64; 4]>,
     pub luft: Option<Luftteile>,
     // ---- the armour, the parts inside, a box around each track (its group is the hull's; left, right)
@@ -670,6 +682,7 @@ impl Bauart {
                 "stuetzrad" => Nutzen::Stuetzrad,
                 "jet" => Nutzen::Jet,
                 "mit" => Nutzen::Mit,
+                "schnur" => Nutzen::Schnur,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
@@ -743,6 +756,7 @@ impl Bauart {
                 heckrotor_r: sonst("HECKROTOR_R", 1.0),
                 heckrotor_neigung: sonst("HECKROTOR_NEIGUNG", 0.0) * GRAD,
                 pilot: z3("PILOT")?,
+                kopf_vor: sonst("KOPF_VOR", 0.27),
                 schuetze: z3("SCHUETZE")?,
                 behaelter: reihe("BEHAELTER", 4)?.iter().map(|v| (Vec3::new(v[0], v[1], v[2]), v[3] as u32)).collect(),
                 triebwerk: reihe("TRIEBWERK", 3)?.iter().map(|v| Vec3::new(v[0], v[1], v[2])).collect(),
@@ -779,6 +793,7 @@ impl Bauart {
         }
         let gezogen = if gezogen { Some(crate::anhaenger::Gezogen::lesen(&d, &gelenke)?) } else { None };
         let gabel = d.get("GABEL").map(|g| Gabel::lesen(g, &gelenke)).transpose()?;
+        let schnur = crate::raeumschnur::Werfer::lesen(&d, &gelenke)?;
         let b = Bauart {
             art,
             w,
@@ -825,6 +840,8 @@ impl Bauart {
             antennen,
             antennen_am_turm: ja("ANTENNEN_AM_TURM").unwrap_or(false),
             sehschlitz: if antrieb == Antrieb::Luft { z3("PILOT")? } else { z3("SEHSCHLITZ")? },
+            sichten: crate::sicht::lesen(d.get("FAHRERSICHT").and_then(|v| v.text()), d.get("ZIELART").and_then(|v| v.text()))?,
+            schussfeld: crate::sicht::schussfeld(art.datei())?,
             optik: z3("OPTIK")?,
             turm_mg: d.get("TURM_MG").and_then(|v| v.zahlen::<3>()).map(v3).unwrap_or(Vec3::new(0.0, 0.0, muendung)),
             bug_mg,
@@ -837,10 +854,12 @@ impl Bauart {
             raketen_an,
             nebel,
             insassen,
+            beobachter: d.get("BEOBACHTER").and_then(|v| v.zahlen::<3>()).map(v3),
             werkzeuge,
             haken: d.get("HAKEN").and_then(|v| v.zahlen::<3>()).map(v3),
             gezogen,
             gabel,
+            schnur,
             pritsche: d.get("PRITSCHE").map(|v| v.zahlen::<4>().ok_or("PRITSCHE: [Höhe, z, z, halbe Breite] erwartet")).transpose()?,
             seil: d.get("SEIL").and_then(|v| v.zahlen::<3>()).map(v3),
             bruecke: d.get("BRUECKE").map(|b| -> Result<(f64, Vec<[f64; 2]>, usize), String> {

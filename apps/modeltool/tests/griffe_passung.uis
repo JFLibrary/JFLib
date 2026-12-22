@@ -1,0 +1,7 @@
+#!args apps/game2/content/fahrzeuge/griffe_probe.jfs --out build/modeltool-griffe --pruefen --no-images --force
+#!timeout 900
+# (GAME2 wave 5, part 2) the style sample's figure with the errands' goods in its hands and at the tram's controls
+# (apps/game2/content/fahrzeuge/griffe_probe.jfs): its arms computed for each of the goods and each position of the two cranks, compared with the game's data file griffe.jfs (the build stops with the
+# lines that belong there when they differ), then the figure with the thing in each pose through the fit check (the hands on
+# it, nothing in the body) and the motion check; exit 3 on a finding, the inspection sheet then in
+# build/modeltool-griffe/pruefbogen_N.png.

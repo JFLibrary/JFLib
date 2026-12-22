@@ -64,7 +64,7 @@ let INSASSEN = [[0.455, 0.835, -0.085, 0], [-0.455, 0.835, -0.085, 0], [0.230, 0
 
 // das Auge des Fahrers, eine Handbreit vor dem Kopf: 0,70 m über seiner Hüfte wie die Augen der Figur (bei 0,78 m deckt der niedrige Dachrahmen den
 // Horizont zu)
-let SEHSCHLITZ = [0.455, 1.535, -0.025]
+let SEHSCHLITZ = [0.455, 1.560, 0.075]
 
 // der Bolzen der Kupplung hinten
 let HAKEN = [0.0, 0.545, -1.900]

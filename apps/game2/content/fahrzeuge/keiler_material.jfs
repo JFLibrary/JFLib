@@ -1,0 +1,19 @@
+// (Munster) Die Materialien nur des Minenräumpanzers Keiler NG; sein Anstrich ist der des Leopard 2 (leopard_material.jfs), das Übrige: panzer_material.jfs.
+let _defs = [
+  ["keiler_pflug_lack", {texture: "armor_paint", color: "#525a44", tile: 1.1, wear: 0.95, seed: 601}],       // die Streichbleche: bis auf den Stahl zerkratzt
+  ["keiler_blank", {texture: "cast_iron", color: "#8d8a83", tile: 0.5, wear: 0.35, seed: 602}],               // Messer, Zinken, Gleiter: blank geschliffen
+  ["keiler_gelb_lack", {texture: "armor_paint", color: "#b08a2a", tile: 0.7, wear: 0.60, seed: 603}],         // Warnstreifen, die Hakenflasche
+  ["keiler_kolben", {texture: "zinc", color: "#9da09d", tile: 0.4, wear: 0.15, seed: 604}],                    // verchromte Kolbenstangen
+  ["keiler_seil", {texture: "cast_iron", color: "#6b6862", tile: 0.2, wear: 0.5, seed: 605}],
+  ["keiler_waffe", {texture: "armor_paint", color: "#2b2c28", tile: 0.8, wear: 0.20, seed: 606}],              // das MG
+  ["keiler_kasten_lack", {texture: "armor_paint", color: "#c2bfae", tile: 1.2, wear: 0.45, seed: 607}],       // das Innere der Leinenkästen: heller Schutzanstrich
+  ["keiler_schiene", {texture: "zinc", color: "#a3a5a0", tile: 0.6, wear: 0.45, seed: 608}],                   // die Startschienen: blankes Aluminium
+  ["keiler_rakete_lack", {texture: "paint", color: "#6f7350", tile: 0.6, wear: 0.25, seed: 609}],              // die Rakete: helles Oliv
+  ["keiler_leine", {texture: "linen", color: "#d2c69f", tile: 0.25, wear: 0.4, count: 60, seed: 610}],         // die gefaltete Leine: ein heller Schlauch aus Gewebe
+  ["keiler_orange_lack", {texture: "paint", color: "#c9641f", tile: 0.5, wear: 0.35, seed: 611}],              // die Köpfe der Markierungsstäbe
+  ["keiler_rot_lack", {texture: "paint", color: "#8d2a20", tile: 0.5, wear: 0.4, seed: 612}],                   // Feuerlöscher
+  ["keiler_pflug_brand", {texture: "burnt", color: "#6f5c48", color2: "#57493c", tile: 1.6, wear: 0.95, seed: 613}],
+  ["keiler_schmelze", {texture: "burnt", color: "#2b2927", color2: "#1a1918", tile: 0.9, wear: 0.2, seed: 614}],  // was von Leine und Kunststoff blieb
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

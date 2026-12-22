@@ -22,6 +22,7 @@
 //   wege       (wave 5) the people's ways: pavements, crossings, lanes, squares as a graph, the places to go to
 //   gesten     (wave 5) how the people of the town move: their walks and gestures as lib/anim clips, a pose from a state
 //   reparatur  (wave 5) repairs at the workshop's bench, the customers; geraete their devices and data
+//   schloss    (wave 5 part 2) castle Hohenkalm: its places, what the story's flags open there, its tower clock
 //   speicher   a saved game as bytes (lib/game's save)
 //   ablauf     a scripted play (steps -> each tick's input), the checksum
 #![no_std]
@@ -35,8 +36,19 @@ pub mod ablauf;
 pub mod bahn;
 /// the data files' subset of JFScript
 pub mod daten;
+/// (wave 5) the story's data; the six chapters; the train of the arrival
+pub mod erzaehlung;
+pub mod kapitel;
+pub mod zug;
 /// the figure at the wheel
 pub mod fahrer;
+/// (wave 5, part 2) the errands, the taxi rides, the way through the roads
+pub mod fahrten;
+pub mod griffe;
+pub mod landstrasse;
+pub mod schicht;
+pub mod taxi;
+pub mod wegweiser;
 /// the figure's gait
 pub mod gang;
 /// the devices on the bench, the customers
@@ -51,11 +63,15 @@ pub mod leben;
 pub mod orte;
 /// the roads the traffic drives on
 pub mod munster;
+/// the barracks of the training area
+pub mod kaserne;
 pub mod netz;
 /// the people of the town
 pub mod passanten;
 /// repairs at the bench
 pub mod reparatur;
+/// (wave 5 part 2) castle Hohenkalm: its doors, its tower clock
+pub mod schloss;
 /// how the people of the town move
 pub mod gesten;
 /// saved games
@@ -77,6 +93,8 @@ pub mod jet;
 pub mod fracht;
 pub mod ladung;
 pub mod fallschirm;
+pub mod fernglas;
+pub mod fahrwerk;
 /// (Munster) what the Pegasus finds: directions, finds, the desks
 pub mod aufklaerung;
 /// (Munster) the reconnaissance plane Pegasus: its cabin and its autopilot
@@ -84,13 +102,18 @@ pub mod pegasus;
 /// (Munster) the flying radar E-3A: its cabin, its ears, its radar
 pub mod awacs;
 pub mod gefecht;
+/// (Munster) the smoke that hides: the clouds of the smoke grenades, for the crews' eyes and for the picture
+pub mod nebel;
 pub mod handwaffen;
+/// (military round 3) the infantry's range beside the fuel depot
+pub mod schiessbahn;
 /// (military wave 2) the player's weapons on foot
 pub mod schuetze;
 pub mod haltung;
 pub mod panzer;
 pub mod panzer_ki;
 pub mod schleudersitz;
+pub mod sicht;
 pub mod soldat;
 pub mod waffen;
 /// (Munster, the model list) the shelter where the hand weapons and the gear lie
@@ -104,6 +127,10 @@ pub mod wege;
 /// the static world
 pub mod welt;
 pub mod wurf;
+/// (military round 3) the clearing line, the practice mines, the lane they lie on
+pub mod minen;
+pub mod raeumbahn;
+pub mod raeumschnur;
 
 /// the game's working name (docs/GAME2.md: the user picks the real one)
 pub const NAME: &str = "Spiel 2";

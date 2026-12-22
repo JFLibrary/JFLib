@@ -789,6 +789,8 @@ impl Regie {
                 LautArt::Maschinenkanone => Ton::Maschinenkanone,
                 LautArt::Raketenstart => Ton::Raketenstart,
                 LautArt::Sprengung => Ton::Einschlag,
+                // (the story) the arrival's train
+                LautArt::Lokpfiff => Ton::Lokpfiff,
             };
             self.spiel(h, post, Wurf::neu(t, l.ort + Vec3::new(0.0, 1.2, 0.0)));
         }
@@ -1081,6 +1083,8 @@ impl Regie {
                 DauerArt::Rotor { dreht, last, doppelt } => dazu(id, Art::Rotor { schlaege: dreht * if doppelt { 25.0 } else { 18.5 }, last }, ort, (0.34 + 0.26 * last) * dreht, inv(16.0, 1400.0), false, G, OFFEN),
                 // (a jet is heard from very far)
                 DauerArt::Strahl { dreht, schub, nb } => dazu(id, Art::Strahl { dreht, schub, nb }, ort, (0.16 + 0.52 * schub + 0.34 * nb) * dreht.max(0.1), inv(26.0, 5200.0), false, G, OFFEN),
+                // (the story) the arrival's train: near enough to hear its steam
+                DauerArt::Lok { tempo, dampf } => dazu(id, Art::Lok { tempo, dampf }, ort + Vec3::new(0.0, 1.0, 0.0), 0.5, inv(12.0, 900.0), false, U, OFFEN),
                 DauerArt::Gespann { tempo } => dazu(id, Art::Gespann { tempo }, ort, 0.4, inv(5.0, 120.0), false, U, OFFEN),
                 DauerArt::Gemurmel { leute } => {
                     menge = true;

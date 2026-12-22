@@ -44,7 +44,8 @@ let MUENDUNGEN = [[0.0, 0.0, 0.920]]
 let RUECKLAUF = 0.012
 let TURM_MG = nil
 let BUG_MG = nil
-let OPTIK = [0.0, 0.124, -0.115]
+// das Auge hinter der Kimme, so hoch wie die Spitze des Korns: sie steht in der Mitte des Bildes, wo der Schuss hingeht
+let OPTIK = [0.0, 0.1175, -0.270]
 let KUPPEL = [0.0, -0.030]
 let KUPPEL_Y = 0.100
 let LUKE = [0.0, 0.112, -0.375, 0, 100]

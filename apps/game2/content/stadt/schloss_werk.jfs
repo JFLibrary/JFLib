@@ -1,0 +1,230 @@
+// Das Werk der Turmuhr von Schloss Hohenkalm (Spiel 2, Welle 5 Teil 2): ein Gestell aus Eisen auf zwei Schwellen, vier Räder, jedes so
+// groß wie ein Tisch, zwei Trommeln mit Seilen, die unter der Decke über Rollen zu den Gewichten über der Öffnung im Boden laufen, ein
+// Pendel, der Anker, die Stange zu den Zeigern.
+//
+//   fest()       was steht: Gestell, Wellen in ihren Lagern, Rollen, die waagrechten Seile
+//   bewegt()     was sich bewegt: [{m, mat, name, ort, um}], jedes im Bezug des Schlosses, ort sein Drehpunkt, um seine Achse
+//
+// Alles ist im Bezug des Werks gebaut (x entlang des Gestells, y hoch, z nach vorn, zur Mitte der Kammer) und kommt mit L() an seinen
+// Platz: rechts neben die Bretterwand.
+let M = import("schloss_masse.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let T = M.TURM
+let Y = T.uhr
+
+let A = -32.0                        // der Winkel des Werks um die Achse des Bergfrieds
+let R = 2.62                         // der Abstand seiner Mitte von ihr
+let G = -90.0 - A
+let CX = T.x + R * math.cos_deg(A)
+let CZ = T.z + R * math.sin_deg(A)
+fn L(m) { return m.rotate_y(G).move(CX, Y, CZ) }
+/// ein Punkt des Werks im Bezug des Schlosses, eine Richtung ebenso
+fn P(x, y, z) { return [CX + x * math.cos_deg(G) + z * math.sin_deg(G), Y + y, CZ - x * math.sin_deg(G) + z * math.cos_deg(G)] }
+let UM = [math.sin_deg(G), 0.0, math.cos_deg(G)]
+
+// die Räder: Mitte, Halbmesser, Zähne, Ebene
+let RAEDER = [
+  {name: "rad1", x: -0.95, y: 1.05, r: 0.55, n: 84, z: 0.2, speichen: 5, mat: "messing"},
+  {name: "rad2", x: -0.42, y: 1.47, r: 0.5, n: 72, z: -0.03, speichen: 5, mat: "messing"},
+  {name: "rad3", x: 0.14, y: 1.18, r: 0.5, n: 40, z: 0.3, speichen: 5, mat: "messing", steig: true},
+  {name: "rad4", x: 0.95, y: 1.05, r: 0.55, n: 84, z: 0.13, speichen: 5, mat: "messing"},
+]
+let ANKER = {x: 0.14, y: 1.9}
+let PENDEL = {l: 1.42, z: 0.5}
+let HOCH = 2.12                      // die Oberkante des Gestells
+let TIEF = 0.42                      // seine halbe Tiefe
+let LANG = 1.58                      // seine halbe Länge
+let SEIL_Y = 3.14                    // so hoch laufen die Seile unter der Decke
+/// wo die Gewichte hängen (im Bezug des Schlosses, [x, z]): über der Öffnung im Boden
+let GEWICHTE = [[T.x - 0.46, T.z - 0.22], [T.x + 0.46, T.z - 0.22]]
+let GEWICHT = {r: 0.19, h: 0.72, oben: 2.05}
+
+model.allow(["werk *"], ["werk *"])
+model.allow(["werk *"], ["schloss dielen", "schloss balken", "schloss turmwand"], 0.05)
+// (die Achsen und Zapfen enden frei, die Räder haben offene Felder)
+model.exempt(["werk *"], "free_end")
+model.exempt(["werk *"], "open")
+// (was nur den Fuß hält, ist unsichtbar und darf überall durch)
+model.allow(["schloss stoss"], ["*"])
+
+fn _t(m, mat, name) { return ht.teil(m, mat, name) }
+
+/// ein Zahnrad um den Ursprung in der Ebene z = 0, d dick: Kranz mit n Zähnen (r außen), Speichen, Nabe; steig: spitze, schräge Zähne
+fn zahnrad(r, n, d, speichen, steig = false) {
+  let zahn = steig ? 0.055 : math.min(0.03, 2 * math.pi * r / n * 0.6)
+  let p = []
+  for k in 0..n {
+    let a = 360.0 * k / n
+    let s = 360.0 / n
+    let q = fn(rr, w) { return [rr * math.cos_deg(w), rr * math.sin_deg(w)] }
+    if steig {
+      p.push(q(r - zahn, a))
+      p.push(q(r, a + 0.14 * s))
+      p.push(q(r - 0.004, a + 0.24 * s))
+      p.push(q(r - zahn, a + 0.6 * s))
+    } else {
+      p.push(q(r - zahn, a + 0.08 * s))
+      p.push(q(r, a + 0.2 * s))
+      p.push(q(r, a + 0.46 * s))
+      p.push(q(r - zahn, a + 0.58 * s))
+    }
+  }
+  let ri = r - zahn - math.max(0.03, r * 0.1)
+  let rn = r * 0.2
+  let um = [p]
+  for k in 0..speichen {
+    // das Feld zwischen zwei Speichen: außen und innen ein Bogen, die Speichen werden zur Nabe hin breiter
+    let a0 = 360.0 * k / speichen
+    let a1 = 360.0 * (k + 1) / speichen
+    let f = []
+    let ha = math.asin(0.022 / ri) * 180 / math.pi
+    let hi = math.asin(math.min(0.9, 0.03 / rn)) * 180 / math.pi
+    for j in 0..13 {
+      let w = a0 + ha + (a1 - a0 - 2 * ha) * j / 12
+      f.push([ri * math.cos_deg(w), ri * math.sin_deg(w)])
+    }
+    for j in 0..5 {
+      let w = a1 - hi - (a1 - a0 - 2 * hi) * j / 4
+      f.push([rn * math.cos_deg(w), rn * math.sin_deg(w)])
+    }
+    um.push(f)
+  }
+  return geom.region(um, d).move(0, 0, -d / 2)
+}
+/// ein Zylinder entlang z von z0 bis z1
+fn _achse(x, y, r, z0, z1, seg = 14) { return geom.cylinder(r, z1 - z0, seg).rotate_x(90).move(x, y, z0) }
+
+/// ein Rad mit Nabe, Welle, Trieb und was auf seiner Welle sitzt, um seine Mitte (x = y = 0)
+fn _rad(q, k) {
+  let t = [_t(zahnrad(q.r, q.n, 0.045, q.speichen, q.steig == true).move(0, 0, q.z).uv(1), q.mat, "werk ${q.name}")]
+  let e = [_achse(0, 0, 0.022, -TIEF - 0.06, TIEF + 0.05), _achse(0, 0, 0.06, q.z - 0.05, q.z + 0.05, 20)]
+  if k == 1 || k == 2 {
+    // sein Trieb greift in das Rad davor
+    let vor = RAEDER[k - 1]
+    let d = math.sqrt((q.x - vor.x) * (q.x - vor.x) + (q.y - vor.y) * (q.y - vor.y))
+    let rt = d - vor.r + 0.02
+    let p = []
+    for j in 0..40 { p.push([(j % 4 < 2 ? rt : rt - 0.028) * math.cos_deg(9.0 * j), (j % 4 < 2 ? rt : rt - 0.028) * math.sin_deg(9.0 * j)]) }
+    e.push(geom.extrude(p, 0.09).move(0, 0, vor.z))
+  }
+  t.push(_t(geom.merge(e).uv(1), "stahl", "werk ${q.name}"))
+  if k == 0 || k == 3 {
+    // die Trommel mit dem Seil darauf, vorn der Vierkant für die Kurbel
+    let z1 = q.z - 0.06
+    t.push(_t(geom.merge([geom.lathe([[0, 0], [0.24, 0], [0.24, 0.03], [0.17, 0.03], [0.17, 0.4], [0.24, 0.4], [0.24, 0.43], [0, 0.43]], 28, 30).rotate_x(-90).move(0, 0, z1)]).uv(1), "eiche", "werk ${q.name}"))
+    let s = []
+    for j in 0..9 { s.push(geom.torus(0.185, 0.019, 28, 6).rotate_x(90).move(0, 0, z1 - 0.045 - 0.039 * j - 0.019)) }
+    t.push(_t(geom.merge(s), "leine", "werk ${q.name}"))
+    t.push(_t(ht.kiste(-0.018, -0.018, TIEF + 0.04, 0.018, 0.018, TIEF + 0.14), "stahl", "werk ${q.name}"))
+  }
+  return t
+}
+
+/// wo das Seil der Trommel k (0: Gehwerk, 1: Schlagwerk) nach oben geht, im Bezug des Werks
+fn _ab(k) { return k == 0 ? [RAEDER[0].x - 0.185, RAEDER[0].y, 0.0] : [RAEDER[3].x + 0.185, RAEDER[3].y, -0.07] }
+
+fn fest() {
+  let t = []
+  let l = fn(m, mat, name) { t.push(_t(L(m), mat, name)) }
+  // die Schwellen, das Gestell: Pfosten mit Knäufen, oben und unten umlaufende Schienen, Streben für die Lager
+  l(geom.merge([ht.kiste(-LANG - 0.12, 0, s * TIEF - 0.08, LANG + 0.12, 0.16, s * TIEF + 0.08).bevel(0.012, 1) for s in [-1, 1]]).uv(1), "eiche_dunkel", "werk schwelle")
+  let e = []
+  for sx in [-1, 1] { for sz in [-1, 1] {
+    e.push(ht.kiste(sx * LANG - 0.03, 0.15, sz * TIEF - 0.03, sx * LANG + 0.03, HOCH, sz * TIEF + 0.03).bevel(0.006, 1))
+    e.push(geom.lathe([[0, 0], [0.045, 0], [0.045, 0.03], [0.02, 0.05], [0.045, 0.09], [0.05, 0.115], [0.035, 0.15], [0, 0.165]], 16, 50).move(sx * LANG, HOCH - 0.002, sz * TIEF))
+  } }
+  for y in [0.36, HOCH - 0.07] {
+    for sz in [-1, 1] { e.push(ht.kiste(-LANG, y, sz * TIEF - 0.012, LANG, y + 0.06, sz * TIEF + 0.012)) }
+    for sx in [-1, 1] { e.push(ht.kiste(sx * LANG - 0.012, y, -TIEF, sx * LANG + 0.012, y + 0.06, TIEF)) }
+  }
+  for q in RAEDER { for sz in [-1, 1] {
+    e.push(ht.kiste(q.x - 0.028, 0.37, sz * TIEF - 0.014, q.x + 0.028, HOCH - 0.02, sz * TIEF + 0.014))
+    // das Lager: eine Scheibe aus Messing kommt darüber
+    e.push(_achse(q.x, q.y, 0.05, sz * TIEF - 0.02, sz * TIEF + 0.02, 18))
+  } }
+  l(geom.merge(e).uv(1), "eisen", "werk gestell")
+  let b = []
+  for q in RAEDER { b.push(_achse(q.x, q.y, 0.034, TIEF + 0.018, TIEF + 0.03, 18)) }
+  // die Säule des Ankers: ein Bock auf der Schiene, der seine Achse trägt
+  l(geom.merge(b).uv(1), "messing", "werk gestell")
+  // das Schild des Meisters
+  l(ht.kiste(-0.16, HOCH - 0.075, TIEF + 0.01, 0.14, HOCH - 0.005, TIEF + 0.018).move(-0.6, 0, 0).uv(1), "messing", "werk gestell")
+  // die Stange zu den Zeigern: von der Welle des zweiten Rads hinauf durch die Decke
+  let s = RAEDER[1]
+  l(geom.merge([geom.cylinder(0.018, 3.5 - s.y, 10).move(s.x, s.y + 0.03, -0.27), geom.cone(0.09, 0.05, 20, 0.05).move(s.x, s.y + 0.08, -0.27), geom.cone(0.09, 0.05, 20, 0.05).rotate_x(90).move(s.x, s.y, -0.4)]).uv(1), "stahl", "werk gestell")
+  // die Rollen unter der Decke, die Seile waagrecht darüber
+  let rollen = []
+  let halter = []
+  let seile = []
+  for k in 0..2 {
+    let ab = _ab(k)
+    let p = P(ab[0], 0, ab[2])
+    let g = GEWICHTE[k]
+    let dx = g[0] - p[0]
+    let dz = g[1] - p[2]
+    let d = math.sqrt(dx * dx + dz * dz)
+    let ux = dx / d
+    let uz = dz / d
+    let w = math.atan2(-uz, ux) * 180 / math.pi
+    let y = Y + SEIL_Y
+    for e in [[p[0] + 0.1 * ux, p[2] + 0.1 * uz], [g[0] - 0.1 * ux, g[1] - 0.1 * uz]] {
+      let o = fn(m) { return m.rotate_y(w).move(e[0], y - 0.1, e[1]) }
+      rollen.push(o(geom.lathe([[0, -0.03], [0.115, -0.03], [0.115, -0.018], [0.092, -0.008], [0.092, 0.008], [0.115, 0.018], [0.115, 0.03], [0, 0.03]], 24, 30).rotate_x(90)))
+      halter.push(o(geom.merge([ht.kiste(-0.02, -0.03, -0.055, 0.02, 0.46, -0.043), ht.kiste(-0.02, -0.03, 0.043, 0.02, 0.46, 0.055), _achse(0, 0, 0.012, -0.065, 0.065), ht.kiste(-0.05, 0.3, -0.055, 0.05, 0.46, 0.055)])))
+    }
+    let s = 0.014
+    let v = fn(a, b) { return _seil(a, b, s) }
+    seile.push(v([p[0], Y + ab[1], p[2]], [p[0], y - 0.1, p[2]]))
+    seile.push(v([p[0] + 0.03 * ux, y - 0.03, p[2] + 0.03 * uz], [p[0] + 0.1 * ux, y, p[2] + 0.1 * uz]))
+    seile.push(v([p[0], y - 0.1, p[2]], [p[0] + 0.03 * ux, y - 0.03, p[2] + 0.03 * uz]))
+    seile.push(v([p[0] + 0.1 * ux, y, p[2] + 0.1 * uz], [g[0] - 0.1 * ux, y, g[1] - 0.1 * uz]))
+    seile.push(v([g[0] - 0.1 * ux, y, g[1] - 0.1 * uz], [g[0] - 0.03 * ux, y - 0.03, g[1] - 0.03 * uz]))
+    seile.push(v([g[0] - 0.03 * ux, y - 0.03, g[1] - 0.03 * uz], [g[0], y - 0.1, g[1]]))
+  }
+  t.push(_t(geom.merge(rollen).uv(1), "eiche", "werk rolle"))
+  t.push(_t(geom.merge(halter).uv(1), "eisen", "werk rolle"))
+  t.push(_t(geom.merge(seile), "leine", "werk seil"))
+  // für die Füße: ein Kasten um das ganze Werk
+  t.push(_t(L(ht.kiste(-LANG - 0.1, 0, -TIEF - 0.08, LANG + 0.1, 2.1, TIEF + 0.08)), "nur_stoss", "schloss stoss"))
+  return t
+}
+fn _seil(a, b, r) { return geom.sweep([[r * math.cos_deg(60 * k), r * math.sin_deg(60 * k)] for k in 0..6], [a, b]) }
+
+fn bewegt() {
+  let t = []
+  let dazu = fn(name, ort, um, teile) { for q in teile { t.push({m: q.m, mat: q.mat, name: name, ort: ort, um: um}) } }
+  for k in 0..4 {
+    let q = RAEDER[k]
+    dazu("werk ${q.name}", P(q.x, q.y, 0), UM, [_t(L(p.m.move(q.x, q.y, 0)), p.mat, p.name) for p in _rad(q, k)])
+  }
+  // der Anker auf seiner Achse, mit ihm das Pendel
+  let a = ANKER
+  let rs = RAEDER[2]
+  let dy = a.y - rs.y
+  let kl = fn(w, r) { return [r * math.sin_deg(w), r * math.cos_deg(w) - dy] }
+  let f = [[-0.05, 0.05], [0.05, 0.05], kl(24, 0.62), kl(29, 0.505), kl(25, 0.5), kl(21, 0.565), [0.045, -0.06], [-0.045, -0.06], kl(-21, 0.565), kl(-25, 0.5), kl(-29, 0.505), kl(-24, 0.62)]
+  let pe = [
+    _t(geom.extrude(_rueck(f), 0.05).move(0, 0, rs.z).uv(1), "stahl", "werk pendel"),
+    _t(geom.merge([_achse(0, 0, 0.02, -TIEF - 0.03, PENDEL.z + 0.03), ht.kiste(-0.035, -0.2, PENDEL.z - 0.012, 0.035, 0.05, PENDEL.z + 0.012)]).uv(1), "stahl", "werk pendel"),
+    _t(ht.kiste(-0.014, -PENDEL.l + 0.05, PENDEL.z - 0.008, 0.014, -0.05, PENDEL.z + 0.008).uv(1), "eiche", "werk pendel"),
+    _t(geom.merge([geom.lathe([[0, 0], [0.08, 0.004], [0.16, 0.022], [0.175, 0.036], [0.16, 0.05], [0.08, 0.068], [0, 0.072]], 40, 40).rotate_x(90).move(0, -PENDEL.l, PENDEL.z - 0.036), ht.kiste(-0.01, -PENDEL.l - 0.24, PENDEL.z - 0.006, 0.01, -PENDEL.l - 0.16, PENDEL.z + 0.006)]).uv(1), "messing", "werk pendel"),
+  ]
+  dazu("werk pendel", P(a.x, a.y, 0), UM, [_t(L(p.m.move(a.x, a.y, 0)), p.mat, p.name) for p in pe])
+  // die Gewichte: Eisen, oben eine Öse; ihr Seil, das sich mit ihnen streckt
+  for k in 0..2 {
+    let g = GEWICHTE[k]
+    let w = GEWICHT
+    let ort = [g[0], Y + w.oben, g[1]]
+    let m = geom.lathe([[0, 0], [w.r - 0.03, 0], [w.r, 0.03], [w.r, 0.2], [w.r + 0.012, 0.21], [w.r + 0.012, 0.25], [w.r, 0.26], [w.r, w.h - 0.05], [w.r - 0.05, w.h], [0, w.h]], 28, 30)
+    dazu("werk gewicht${k + 1}", ort, [0, 1, 0], [_t(geom.merge([m.move(g[0], Y + w.oben - w.h - 0.1, g[1]), geom.torus(0.04, 0.012, 16, 8).rotate_x(90).move(g[0], Y + w.oben - 0.055, g[1]), geom.cylinder(0.02, 0.06, 10).move(g[0], Y + w.oben - 0.12, g[1])]).uv(1), "eisen", "werk gewicht")])
+    dazu("werk zugseil${k + 1}", [g[0], Y + SEIL_Y - 0.1, g[1]], [0, 1, 0], [_t(_seil([g[0], Y + w.oben - 0.02, g[1]], [g[0], Y + SEIL_Y - 0.1, g[1]], 0.014), "leine", "werk seil")])
+  }
+  // der Keil aus Lindenholz, der zwischen dem Anker und dem Steigrad klemmt; auf ihm steht mit Bleistift, wer ihn hineingesteckt hat
+  let kx = rs.x + 0.505 * math.sin_deg(33)
+  let ky = rs.y + 0.505 * math.cos_deg(33)
+  let keil = geom.extrude([[-0.075, -0.004], [0.075, -0.022], [0.075, 0.022], [-0.075, 0.004]], 0.05)
+  let ke = [_t(keil.rotate_y(90).move(0, 0, 0.075).uv(1), "lindenholz", "werk keil")]
+  dazu("werk keil", P(kx, ky, rs.z), [0, 1, 0], [_t(L(p.m.rotate_z(-33).move(kx, ky, rs.z - 0.02)), p.mat, p.name) for p in ke])
+  return t
+}
+fn _rueck(p) { return [p[len(p) - 1 - k] for k in 0..len(p)] }

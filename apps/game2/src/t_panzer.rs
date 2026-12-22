@@ -680,8 +680,8 @@ fn gewehre(c: &mut Ctx) -> Result<(), String> {
     c.check(zahl == w.gurt && (rate - w.mg_tempo).abs() < 0.4 && weit < 0.45 && gurt == 1, || format!("gewehre: {zahl} Schuss, {rate:.2} je Sekunde, {weit:.2} m, {gurt} Gurte"));
     lauf(&mut s, (panzer::GURTZEIT / DT) as u32 + 2, &Eingabe::default());
     c.check(p(&s).mg[0].gurt == w.gurt && p(&s).mg[0].vorrat == w.mg_vorrat - w.gurt, || format!("gewehre: nach dem Laden {:?}", p(&s).mg[0]));
-    // ---- the driver's: where he looks, as far as the ball goes
-    for (seite, hoch, drin) in [(10.0, 5.0, true), (-18.0, -2.0, true), (17.5, 1.0, true), (25.0, 0.0, false), (0.0, 11.0, true)] {
+    // ---- the driver's: where he looks (his head stops at the slit's edge, the ball goes further)
+    for (seite, hoch) in [(9.0, 4.0), (-9.5, -2.0), (25.0, 1.0), (0.0, 11.0)] {
         let mut s = besetzt()?;
         welt::kiste(&mut s.sim, Vec3::new(X - 200.0, 0.0, -102.0), Vec3::new(X + 200.0, 60.0, -100.0));
         auf_platz(&mut s, 0);
@@ -691,7 +691,8 @@ fn gewehre(c: &mut Ctx) -> Result<(), String> {
         let Some((_, h)) = s.sim.world().ray_cast(v.eye, v.forward, 500.0, &physics::Filter::mask(welt::EBENE_WELT)) else { return Err(String::from("gewehre: keine Mauer vor dem Fahrer")) };
         let (q, im) = p(&s).bug_ziel(&s.sim, &[]);
         let d = (q - h.point).length();
-        c.check(im == drin && (d < 0.1) == drin, || format!("gewehre: Blick {seite} {hoch}: das Bug-MG zeigt {d:.2} m daneben, im Bereich: {im}"));
+        c.check(p(&s).kopf[0].abs() <= 10.0 * GRAD + 1e-9 && p(&s).kopf[1].abs() <= 5.0 * GRAD + 1e-9, || format!("gewehre: der Kopf steht auf {:?}", p(&s).kopf));
+        c.check(im && d < 0.1, || format!("gewehre: Blick {seite} {hoch}: das Bug-MG zeigt {d:.2} m daneben, im Bereich: {im}"));
         c.check(p(&s).bug[0].abs() <= panzer::BUG_SEITE + 1e-9, || format!("gewehre: die Kugel steht auf {:.1} Grad", p(&s).bug[0] / GRAD));
         lauf(&mut s, 30, &Eingabe { mg: true, ..Eingabe::default() });
         // ---- the same through its telescope: its middle is where the bullets go, within the ball's reach

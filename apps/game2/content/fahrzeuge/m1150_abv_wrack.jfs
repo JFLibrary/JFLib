@@ -99,6 +99,9 @@ fn _unveraendert(m) { return m }
 /// ein loser Stab der Gassenmarkierung entlang x, um den Ursprung
 fn _stange() { return [q.move(0, -0.40, 0).rotate_z(90) for q in au.stab(0, 0, 0.80, 0)] }
 
+/// die Rakete auf der Schiene ihres Starters
+fn _rakete(seite) { return bewegt(au.gelenk("rakete ${seite}"), fn(m) { return m.move(0, 0.175, 0) }) }
+
 // ---- beschädigt
 
 fn _beschaedigt_wanne() {
@@ -106,7 +109,7 @@ fn _beschaedigt_wanne() {
   let t = aw.beschaedigt({seite: 1, vorn: false, ohne: au.OHNE, loecher: o.wanne})
   let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
   let fort = ["v 1 1", "sl 2 1", "sr 4 1", "sr 4 0", "el 1 1"]
-  let w = au.teile(o.aufbau, {kacheln: _uebrig(fort), zu: true})
+  let w = au.teile(o.aufbau, {kacheln: _uebrig(fort), zu: true, leine: true})
   t += ohne(w, GRUND + ["wanne markierung", "wanne gepaeck planen", "wanne gepaeck riemen", "wanne kamera glas 0", "wanne winkelspiegel dach glas", "wanne arbeitslicht glas 0", "wanne nebelwerfer kappen"])
   t += o.teile
   t += gefaerbt(nur(w, ["wanne kamera glas 0", "wanne winkelspiegel dach glas", "wanne arbeitslicht glas 0"]), DUNKEL)
@@ -116,7 +119,7 @@ fn _beschaedigt_wanne() {
   t += bewegt(au.gelenk("fahrerluke"), _an("fahrerluke", 95))
   t += bewegt(au.gelenk("dachluke"), _an("dachluke", 105))
   t += bewegt(au.gelenk("deckel links"), _an("deckel links", 104))
-  t += bewegt(au.gelenk("starter links"), _an("starter links", 17))
+  t += bewegt(au.gelenk("starter links") + _rakete("links") + au.gelenk("seil links"), _an("starter links", 17))
   t += bewegt(au.gelenk("deckel rechts"), _an("deckel rechts", 0))
   // ---- die Kacheln: fünf sind fort, vier davon liegen am Boden
   t += _reste(fort, "abrams_schmauch1", STAHL)
@@ -181,7 +184,7 @@ fn _ausgebrannt_wanne() {
   let fort = ["v 3 1", "v 0 0", "er 0 1", "er 1 1", "sl 1 1", "sl 5 1", "sl 6 1", "sl 6 0", "sr 3 1", "sr 3 0", "sr 7 1", "sr 2 0"]
   let vorn = _uebrig(fort).filter(fn(n) { return !n.starts_with("s") || n.contains(" 0 ") || n.contains(" 1 ") })
   let hinten = _uebrig(fort).filter(fn(n) { return !vorn.contains(n) })
-  let w = au.teile(o.aufbau, {kacheln: vorn})
+  let w = au.teile(o.aufbau, {kacheln: vorn, leine: true})
   e += verbrannt(ohne(w, GRUND + ["wanne aufbau", "wanne markierung", "wanne gepaeck", "wanne korb", "wanne kamera", "wanne winkelspiegel dach glas", "wanne arbeitslicht", "wanne schacht dichtung", "wanne heckklappe", "wanne luefter lamellen", "wanne nummer", "wanne nebelwerfer", "wanne kabelkanal", "wanne dach griffe"]),
     [["wanne kacheln", ANGEBRANNT], ["wanne luke rahmen", ANGEBRANNT], ["wanne staufach", ANGEBRANNT], ["wanne pflug boecke", ANGEBRANNT], ["wanne winkelspiegel dach", ANGEBRANNT]])
   e += verbrannt(nur(w, ["wanne aufbau naehte"])) + o.teile
@@ -199,8 +202,8 @@ fn _ausgebrannt_wanne() {
     add(s > 0 ? q : q.mirror("x"), RUSS, "schacht russ")
   }
   add(geom.merge(aw.haufen(0.40, 0.070, 4).move(0.640, au.SB + 0.004, -1.150), aw.haufen(0.34, 0.090, 9).move(0.820, au.SB + 0.004, -1.980), aw.haufen(0.42, 0.080, 6).move(-0.700, au.SB + 0.004, -1.500), aw.haufen(0.26, 0.050, 7).move(-0.480, au.SB + 0.004, -0.900)), ASCHE, "asche schacht")
-  let sl = ohne(verbrannt(au.gelenk("starter links")), ["gelenk starter links rakete", "gelenk starter links seil"])
-  let sr = ohne(verbrannt(au.gelenk("starter rechts")), ["gelenk starter rechts seil", "gelenk starter rechts rakete ringe"])
+  let sl = verbrannt(au.gelenk("starter links"))
+  let sr = ohne(verbrannt(au.gelenk("starter rechts") + _rakete("rechts")), ["gelenk rakete rechts rakete ringe"])
   // (die linke steht leer und schief heraus; rechts liegt die Hülle der ausgebrannten Rakete noch in ihren Schuhen)
   e += bewegt(sl, fn(m) { return _an("starter links", 21)(m.rotate_z(-7)) })
   e += bewegt(sr, fn(m) { return _an("starter rechts", 0)(m) })
