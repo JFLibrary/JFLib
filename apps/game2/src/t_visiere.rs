@@ -444,7 +444,7 @@ fn schiessen(s: &mut Spiel, m: Option<&Modellnetz>, k: Option<usize>, weit: f64)
         g.geschosse.clear();
     }
     // (the hull comes to rest again)
-    lauf(s, if bau.w.rueckstoss > 0.0 && k.is_some() { 90 } else { 5 }, &Eingabe::default());
+    lauf(s, if k.is_some_and(|k| bau.w.waffen[k].rueckstoss > 0.0) { 90 } else { 5 }, &Eingabe::default());
     Some(pr)
 }
 
