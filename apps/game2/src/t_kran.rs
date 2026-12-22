@@ -677,18 +677,27 @@ fn platz(c: &mut Ctx) -> Result<(), String> {
         lauf(&mut s, 60, &RUHE);
         if bruch("zugestellt") {
             let o = lage(&s).pos;
-            kiste(&mut s.sim, o + Vec3::new(6.0, 0.0, -1.0), o + Vec3::new(6.4, 30.0, 1.0));
+            kiste(&mut s.sim, o + Vec3::new(5.0, 0.0, -1.0), o + Vec3::new(5.4, 30.0, 1.0));
         }
         let dauert = aufbauen(&mut s);
         c.check(stand(&s).hoch == 1.0, || format!("{n} steht an seinem Platz nicht auf den Stützen: „{}“", text(&s)));
-        // (up, then once all round)
-        lauf(&mut s, 60 * 16, &Eingabe { vor: 1.0, ..RUHE });
-        let mut stoesst = false;
-        for _ in 0..60 * 50 {
-            s.tick(&Eingabe { seite: 1.0, ..RUHE });
-            stoesst |= p(&s).kran.as_ref().is_some_and(|k| k.stoesst);
+        // (up as far as one needs it for the loads beside it, then once all round)
+        let mut t = 0;
+        while stand(&s).winkel < 28.0 * GRAD && t < 60 * 30 {
+            s.tick(&Eingabe { vor: 1.0, ..RUHE });
+            t += 1;
         }
-        c.check(!stoesst, || format!("{n} stößt an seinem Platz an, bei {:.0} Grad", stand(&s).dreht / GRAD));
+        lauf(&mut s, 60, &RUHE);
+        let (mut stoesst, mut herum, mut vor, mut t) = (false, 0.0, stand(&s).dreht, 0);
+        while herum < 360.0 * GRAD && !stoesst && t < 60 * 120 {
+            s.tick(&Eingabe { seite: 1.0, ..RUHE });
+            let jetzt = stand(&s).dreht;
+            herum += game::camera::wrap_angle(jetzt - vor).abs();
+            vor = jetzt;
+            stoesst = p(&s).kran.as_ref().is_some_and(|k| k.stoesst);
+            t += 1;
+        }
+        c.check(!stoesst && herum >= 360.0 * GRAD, || format!("{n} kommt an seinem Platz mit {:.0} Grad Ausleger ({:.1} m weit) nicht ganz herum: {:.0} Grad", stand(&s).winkel / GRAD, stand(&s).weit, herum / GRAD));
         taste(&mut s, Eingabe { arbeit: true, ..RUHE });
         let mut t = 0;
         while p(&s).kran_haelt() && t < 60 * 90 {
