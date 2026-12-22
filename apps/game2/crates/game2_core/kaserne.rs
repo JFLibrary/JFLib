@@ -10,7 +10,7 @@
 
 use alloc::vec::Vec;
 
-use physics::math::{clamp, sqrt};
+use physics::math::sqrt;
 
 use crate::munster::{stufe, HOF};
 
@@ -358,7 +358,9 @@ pub const BAEUME: [(u8, f64, f64, f64); 169] = [
 ];
 
 /// where one gets through the fence on foot and in a light vehicle: the sandy way from the yard to the infantry's range (z)
-const PFORTE: f64 = 739.0;
+pub const PFORTE: f64 = 739.0;
+/// the western gate's outer posts (z): the fence ends there
+const TOR: [f64; 2] = [891.8, 912.2];
 /// the fence round the barracks, from corner to corner (closed); open where a street goes through
 pub const ZAUN: [[f64; 2]; 5] = [[-272.0, 688.0], [322.0, 688.0], [322.0, 1112.0], [-272.0, 1112.0], [-272.0, 688.0]];
 
@@ -390,7 +392,8 @@ pub fn belag(x: f64, z: f64) -> Option<Belag> {
 
 /// slabs lie there or a building stands there: nothing grows, nobody digs, the picture's ground lies a little lower
 pub fn platte(x: f64, z: f64) -> bool {
-    belag(x, z).is_some() || HAEUSER.iter().any(|h| in_kasten(&h.boden(), x, z, 0.0))
+    // (the gate has no floor: grass under its fence, and the fence goes up to it)
+    belag(x, z).is_some() || HAEUSER.iter().any(|h| h.art != "kasernentor" && in_kasten(&h.boden(), x, z, 0.0))
 }
 
 /// so much deeper than elsewhere under slabs lies the picture's ground (the pit of the workshop)
@@ -440,16 +443,18 @@ pub fn bauten() -> impl Iterator<Item = (&'static str, f64, f64, f64)> {
     HAEUSER.iter().map(|h| (h.art, h.ort[0], h.ort[1], h.grad)).chain(KLEIN.iter().copied())
 }
 
-/// the fence piece by piece: the middle of each (of `lang` metres), its yaw
+/// the fence piece by piece: the middle of each (of `lang` metres; they move together by millimetres so that the corners close), its yaw
 pub fn zaun(lang: f64) -> Vec<([f64; 2], f64)> {
     let mut out = Vec::new();
-    for w in ZAUN.windows(2) {
+    let [nw, no, so, sw, _] = ZAUN;
+    for w in [[nw, no], [no, so], [so, sw], [sw, [sw[0], TOR[1]]], [[nw[0], TOR[0]], nw]] {
         let (dx, dz) = (w[1][0] - w[0][0], w[1][1] - w[0][1]);
         let l = dx.abs() + dz.abs();
         // (its arm with the barbed wire to the outside)
         let gier = core::f64::consts::FRAC_PI_2 * if dx > 0.0 { 2.0 } else if dx < 0.0 { 0.0 } else if dz > 0.0 { 1.0 } else { 3.0 };
-        for k in 0..(l / lang + 0.01) as usize {
-            let t = clamp((k as f64 + 0.5) * lang / l, 0.0, 1.0);
+        let n = (l / lang + 0.99) as usize;
+        for k in 0..n {
+            let t = (k as f64 + 0.5) / n as f64;
             let p = [w[0][0] + dx * t, w[0][1] + dz * t];
             if !(p[0] < BEREICH[0] + 1.0 && (p[1] - PFORTE).abs() < 0.5 * lang + 2.0) {
                 out.push((p, gier));

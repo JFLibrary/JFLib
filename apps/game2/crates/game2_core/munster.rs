@@ -651,8 +651,9 @@ impl Gelaende {
     fn zaun(&mut self) {
         const L: f64 = 2.5;
         for ([x, z], gier) in kaserne::zaun(L) {
-            let offen = [(0.0, 0.0), (4.0, 0.0), (-4.0, 0.0), (0.0, 4.0), (0.0, -4.0)].iter().any(|d| self.beton_da(x + d.0, z + d.1));
-            if !offen {
+            // (only along the fence: a street that runs beside it leaves it closed)
+            let (s, c) = sincos(gier);
+            if ![-4.0, 0.0, 4.0].iter().any(|d| self.beton_da(x + d * c, z + d * s)) {
                 self.baeume.push(Baum { art: ZAUN, ort: self.ort(x, z), gier, gross: 1.0 });
             }
         }

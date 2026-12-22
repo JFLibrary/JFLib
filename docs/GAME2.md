@@ -4932,7 +4932,7 @@ Bergepanzer: `panzer.rs` `reparieren`). Ein Wrack bleibt ein Wrack.
 weich ein- und ausgeblendet. Die Bauten teilen sich zwei Bibliotheken: `kasernenbau.jfs` (Einrichtung, Mauern, Dächer) und `kasernenklein.jfs` (alle
 Kleinteile, `art=`). Neu im `modeltool` sind die Texturen `clinker`, `pantile`, `asphalt` und `paver`.
 
-**Prüfen:** `--test kaserne` (`src/t_kaserne.rs`, `--teil lage,fahren,hallen,gehen,werkstatt`): nichts steht ineinander, auf einer Straße oder schwebt, kein Bordstein kreuzt eine Straße; ein Leopard und ein
+**Prüfen:** `--test kaserne` (`src/t_kaserne.rs`, `--teil lage,fahren,hallen,gehen,werkstatt`): nichts steht ineinander, auf einer Straße oder schwebt, kein Bordstein kreuzt eine Straße, der Zaun ist nur an Straßen, Tor und Pforte offen; ein Leopard und ein
 Lkw mit Anhänger fahren durch alle Straßen, in die Hallen hinein und wieder heraus, ohne etwas zu berühren; zu Fuß ist alles zu erreichen und man bleibt nirgends
 hängen; die Werkstatt repariert, daneben nicht. Jeder Prüfung wird auch etwas Falsches gezeigt, das sie finden muss. Bilder: `--munster-bilder ORDNER --nur kaserne`.
 

@@ -169,6 +169,50 @@ fn gekreuzt(ecken: &[[f64; 5]]) -> Vec<P> {
     out
 }
 
+/// the openings of the fence: [x, z] from and to, each on one of its sides (a piece is 2.5 m)
+fn luecken(stuecke: &[P]) -> Vec<(P, P)> {
+    let mut out = Vec::new();
+    for w in kaserne::ZAUN.windows(2) {
+        let l = abstand(w[0], w[1]);
+        let r = [(w[1][0] - w[0][0]) / l, (w[1][1] - w[0][1]) / l];
+        let hin = |p: P| ((p[0] - w[0][0]) * r[0] + (p[1] - w[0][1]) * r[1], (p[0] - w[0][0]) * r[1] - (p[1] - w[0][1]) * r[0]);
+        let mut t: Vec<f64> = stuecke.iter().map(|&p| hin(p)).filter(|q| q.1.abs() < 0.1 && q.0 > -0.1 && q.0 < l + 0.1).map(|q| q.0).collect();
+        t.sort_by(f64::total_cmp);
+        t.insert(0, -1.25);
+        t.push(l + 1.25);
+        for a in t.windows(2).filter(|a| a[1] - a[0] > 2.6) {
+            let punkt = |t: f64| [w[0][0] + r[0] * t, w[0][1] + r[1] * t];
+            out.push((punkt(a[0] + 1.25), punkt(a[1] - 1.25)));
+        }
+    }
+    out
+}
+
+/// what is wrong with the fence: a piece in the gate, an opening where no street goes through and no way to the range, one much wider than a street, a gate that does
+/// not close it (`tor`: from z to z)
+fn fehler_im_zaun(g: &Gelaende, stuecke: &[P], tor: [f64; 2]) -> Vec<String> {
+    let mut f = Vec::new();
+    for p in stuecke.iter().filter(|p| p[0] < BEREICH[0] + 0.1 && p[1] > tor[0] - 1.0 && p[1] < tor[1] + 1.0) {
+        f.push(format!("ein Zaunfeld steht im Tor (z {:.1})", p[1]));
+    }
+    for (a, b) in luecken(stuecke) {
+        let (l, name) = (abstand(a, b), format!("({:.0}, {:.0}) bis ({:.0}, {:.0})", a[0], a[1], b[0], b[1]));
+        let west = a[0] < BEREICH[0] + 0.1 && b[0] < BEREICH[0] + 0.1;
+        let (z0, z1) = (a[1].min(b[1]), a[1].max(b[1]));
+        let strasse = (0..=20).any(|i| { let t = f64::from(i) / 20.0; g.beton_da(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) });
+        if !strasse && !(west && z0 < kaserne::PFORTE - 1.7 && z1 > kaserne::PFORTE + 2.1) {
+            f.push(format!("Loch im Zaun {name}"));
+        }
+        if l > 24.0 {
+            f.push(format!("Zaun {l:.0} m weit offen {name}"));
+        }
+        if west && z1 > tor[0] && z0 < tor[1] && (z0 < tor[0] - 0.3 || z1 > tor[1] + 0.3) {
+            f.push(format!("neben dem Tor offen {name}"));
+        }
+    }
+    f
+}
+
 fn lage(c: &mut Ctx, g: &Gelaende, k: &Kollision) {
     let d = dinge(g);
     let wild: Vec<(u8, f64, f64, f64)> = g.baeume.iter().filter(|b| b.art != ZAUN && b.ort.z > 866.0 && b.ort.z < BEREICH[3] && b.ort.x > BEREICH[0] && b.ort.x < BEREICH[2]).map(|b| (b.art, b.ort.x, b.ort.z, b.gross)).collect();
@@ -206,6 +250,22 @@ fn lage(c: &mut Ctx, g: &Gelaende, k: &Kollision) {
     }
     let e = gekreuzt(&weit);
     c.check(e.len() == 2, || format!("Gegenprobe Bögen: {e:?}"));
+    // ---- the fence is closed but where a street goes through, at the gate, on the way to the range
+    let z: Vec<P> = g.baeume.iter().filter(|b| b.art == ZAUN).map(|b| [b.ort.x, b.ort.z]).collect();
+    let tor = d.iter().filter(|d| d.0 == "kasernentor").flat_map(|d| kaesten(k, d)).filter(|q| q[0] > BEREICH[0] - 0.4 && q[3] < BEREICH[0] + 0.4).fold([f64::MAX, f64::MIN], |t, q| [t[0].min(q[2]), t[1].max(q[5])]);
+    let f = fehler_im_zaun(g, &z, tor);
+    c.check(f.is_empty(), || f.join("; "));
+    let l = luecken(&z);
+    c.note(&format!("Zaun: {} Felder, offen {}", z.len(), l.iter().map(|(a, b)| format!("({:.1}, {:.1}) bis ({:.1}, {:.1})", a[0], a[1], b[0], b[1])).collect::<Vec<_>>().join(", ")));
+    c.check(l.iter().any(|(a, b)| a[0] == b[0] && (a[1] - kaserne::PFORTE).abs() < 6.0) && l.iter().any(|(a, b)| a[1].max(b[1]) > tor[0] && a[1].min(b[1]) < tor[0] + 2.0), || format!("Pforte oder Tor zu: {l:?}"));
+    // (what the street outside once did to it; one piece in the south; a corner)
+    let ohne = |weg: &dyn Fn(&P) -> bool| fehler_im_zaun(g, &z.iter().filter(|p| !weg(p)).copied().collect::<Vec<_>>(), tor);
+    let f = ohne(&|p| p[0] < BEREICH[0] + 0.1 && p[1] > 742.0 && p[1] < 912.0);
+    c.check(f.len() == 2 && f[0].contains("weit offen") && f[1].contains("neben dem Tor"), || format!("Gegenprobe Zaun an der Straße: {f:?}"));
+    let f = ohne(&|p| p[1] > BEREICH[3] - 0.1 && p[0] > 0.0 && p[0] < 2.6);
+    c.check(f.len() == 1 && f[0].contains("Loch"), || format!("Gegenprobe Zaunfeld: {f:?}"));
+    let f = fehler_im_zaun(g, &z.iter().copied().chain([[BEREICH[0], tor[0] + 2.0]]).collect::<Vec<_>>(), tor);
+    c.check(f.iter().any(|f| f.contains("im Tor")), || format!("Gegenprobe Tor: {f:?}"));
 }
 
 // ---- driving
