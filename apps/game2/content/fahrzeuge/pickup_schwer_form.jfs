@@ -1,0 +1,76 @@
+// (Munster) Die Form des schweren Pickups: die Tabellen für zivil_kabine.jfs, dazu die Zahlen des Werkstattaufbaus.  Karosserie, Aufbau, Türen, Innenraum
+// und Wracks nehmen dieselben Zahlen.
+
+let Z = import("zivil_teile.jfs")
+let ZK = import("zivil_kabine.jfs")
+let M = import("pickup_schwer_masse.jfs")
+
+let AV = M.ACHSEN_Z[0]
+let AH = M.ACHSEN_Z[1]
+let LACK = "pickup_schwer_lack"
+let KOT_V = 2.830              // so weit nach vorn reicht der Kotflügel
+let SCHWELLER = 0.500          // die Unterkante der Kabine
+let TUER_U = 0.590             // die Unterkante der Türen
+let TUER_V = [1.420, 0.328]    // die vordere Tür von z bis z, die hintere
+let TUER_H = [0.322, -0.550]
+let BODEN = 0.615              // der Boden des Innenraums (Oberseite)
+
+let K = ZK.form({
+  breite: [[0.45, 0.890], [0.53, 0.945], [0.64, 0.970], [0.74, 0.977], [0.90, 0.985], [1.06, 0.996], [1.17, 1.007], [1.205, 1.006], [1.26, 0.991], [1.39, 0.977], [1.46, 0.948], [1.65, 0.868], [1.82, 0.797], [1.94, 0.743], [2.03, 0.700]],
+  einzug: [[2.30, 0.0], [2.54, 0.004], [2.64, 0.014], [2.73, 0.039], [2.805, 0.099], [2.850, 0.180]],
+  gurt: [[-0.68, 1.427], [0.0, 1.413], [1.42, 1.393]],
+  rinne: [[-0.645, 1.913], [-0.165, 1.932], [0.335, 1.931], [0.670, 1.908]],
+  // (steil und breit)
+  bug: [[0.0, 2.930], [0.30, 2.925], [0.60, 2.900], [0.78, 2.862], [0.885, 2.805], [0.945, 2.730], [0.970, 2.640], [0.980, 2.540], [0.983, 2.440]],
+  bug_breite: 0.985,
+  bug_neig: [[0.40, 0.080], [0.54, 0.020], [0.68, 0.0], [1.08, 0.0], [1.22, 0.012], [1.30, 0.035], [1.38, 0.070]],
+  rand_y: [[1.34, 1.425], [1.90, 1.405], [2.30, 1.378], [2.60, 1.338], [2.75, 1.308], [2.85, 1.284]],
+  rand_x: [[1.34, 0.865], [2.20, 0.860], [2.45, 0.845], [2.62, 0.815], [2.75, 0.765], [2.85, 0.700]],
+  // (in der Mitte ein hoher Buckel)
+  ruecken: [[0.0, 0.070], [0.43, 0.066], [0.54, 0.058], [0.64, 0.028], [0.80, 0.018], [1.0, 0.0]],
+  haube: [1.527, 1.439, 1.262, 0.034, 1.402],
+  scheibe_u: [0.870, 1.425, 1.465, 0.012, 0.135],
+  scheibe_o: [0.684, 1.967, 0.787, 0.095],
+  scheibe_b: 0.018,
+  saeule: [[1.335, 1.395], [0.670, 1.908]],
+  first: [[-0.665, 2.003], [-0.465, 2.027], [-0.065, 2.046], [0.285, 2.046], [0.635, 2.011], [0.795, 1.977]],
+  heck: [[0.0, -0.643], [0.45, -0.642], [0.77, -0.635], [0.895, -0.620], [0.953, -0.590], [0.972, -0.550], [0.975, -0.495], [0.975, -0.350]],
+  heck_neig: [[0.60, 0.0], [1.405, 0.0], [1.965, 0.030]],
+  heck_breite: 0.975,
+  heck_ecke: [0.66, 0.26],
+  lauf: [0.500, 0.950, 2.5],
+  lauf_u: 0.400,
+})
+
+/// der Fensterrahmen der vorderen und der hinteren Tür: die Ecken [z, y] (vorn unten, vorn oben, hinten oben, hinten unten)
+let FENSTER_V = [[1.335, 1.397], [0.670, 1.908], [0.328, 1.929], [0.328, 1.412]]
+let FENSTER_H = [[0.322, 1.412], [0.322, 1.929], [-0.397, 1.921], [-0.550, 1.427]]
+/// wo die Bänder der Haube sitzen: x, und [y, z] für zivil_kabine.haubenband
+let BAND_X = 0.760
+let BAND = [K.haube(BAND_X, 1.535)[1] + 0.047, 1.439]
+
+// ---- der Aufbau: zwei Reihen Kästen, dazwischen die Ladefläche
+let XA = 1.197                 // die Haut der Klappen
+let XB = 1.190                 // das Blech um die Klappen
+let XI = 0.606                 // die Innenwand der Kästen, zur Ladefläche hin
+let OBEN = 1.470
+let UNTEN = 0.560
+let ZV = -0.690                // vorn, hinten
+let ZH = -3.310
+let TEIL = [-1.545, -2.555]    // die Wände vor und hinter dem Rad
+let TOR = -3.268               // die Innenseite der geschlossenen Heckklappe
+/// die Öffnungen: [z vorn, z hinten, y unten, y oben]; die Klappen sind ringsum 5 mm kleiner
+let KASTEN = {v: [-0.730, -1.505, 0.605, 1.410], m: [-1.585, -2.515, 1.015, 1.410], h: [-2.595, -3.270, 0.605, 1.410]}
+/// die Form der Seite und des Hecks für die Bleche und für die Wracks
+let P = {seite: fn(z, y) { return [XB, y, z] }, heck: fn(s, y) { return [s, y, ZH - 0.004] }}
+/// der Ausschnitt über den Zwillingen, [[z, y], ...] von vorn nach hinten; e: so viel weiter, u: nicht tiefer
+fn bogen(e, u, n) {
+  let l = []
+  for k in 0..n + 1 {
+    let c = math.cos_deg(180.0 * k / n)
+    let s = math.max(math.sin_deg(180.0 * k / n), 0.0)
+    let r = math.pow(math.pow(math.abs(c), 2.5) + math.pow(s, 2.5), -0.4)
+    l.push([AH + (0.465 + e) * c * r, math.max(u, 0.400 + (0.540 + e) * s * r)])
+  }
+  return l
+}

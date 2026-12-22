@@ -532,6 +532,10 @@ In die F-16AM steigen	Get into the F-16AM
 An die Stugna-P treten	Step up to the Stugna-P
 An die Akeron MP treten	Step up to the Akeron MP
 An die Mistral 3 treten	Step up to the Mistral 3
+In den Pickup steigen	Get into the pickup
+In den Kastenwagen steigen	Get into the panel van
+In den Kleinbus steigen	Get into the minibus
+In den Geländebus steigen	Get into the off-road bus
 In den Eurofighter steigen	Get into the Eurofighter
 In die A400M steigen	Get into the A400M
 A400M	A400M
@@ -638,6 +642,12 @@ F-16AM	F-16AM
 Stugna-P	Stugna-P
 Akeron MP	Akeron MP
 Mistral 3	Mistral 3
+Pickup, Doppelkabine	Pickup, crew cab
+Pickup, Einzelkabine	Pickup, single cab
+Schwerer Pickup	Heavy pickup
+Kastenwagen	Panel van
+Kleinbus	Minibus
+Geländebus	Off-road bus
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.
@@ -696,6 +706,15 @@ Führer	Leader
 Funkgerät mit Antenne, Kartentasche	Radio with aerial, map case
 Panzerbesatzung	Tank crew
 Kombination, Sprechhaube	Overall, crew helmet
+Hubschrauberpilot	Helicopter pilot
+Fliegerkombination, Kniebrett	Flight overall, kneeboard
+Jetpilot	Jet pilot
+Helm mit Visier, Sauerstoffmaske	Helmet with a visor, oxygen mask
+USA	USA
+Großbritannien	Great Britain
+Frankreich	France
+Ukraine	Ukraine
+Uniform	Uniform
 Deutschland	Germany
 Russland	Russia
 Karte	Map
@@ -1996,3 +2015,94 @@ Eine Übungsmine: Ein Reifen ist platt.	A practice mine: a tyre is flat.
 Keiler	Keiler
 In den Keiler steigen	Get into the Keiler
 halten: Räumschnur	hold: clearing line
+Mavic 3 aufheben	Pick up the Mavic 3
+FPV-Drohne aufheben	Pick up the FPV drone
+Desert Hawk III aufheben	Pick up the Desert Hawk III
+Leleka-100 aufheben	Pick up the Leleka-100
+RQ-20 Puma aufheben	Pick up the RQ-20 Puma
+Lancet-3 aufheben	Pick up the Lancet-3
+Orlan-10 aufheben	Pick up the Orlan-10
+Spy'Ranger 330 aufheben	Pick up the Spy'Ranger 330
+Mavic 3	Mavic 3
+FPV-Drohne	FPV drone
+Desert Hawk III	Desert Hawk III
+Leleka-100	Leleka-100
+RQ-20 Puma	RQ-20 Puma
+Lancet-3	Lancet-3
+Orlan-10	Orlan-10
+Spy'Ranger 330	Spy'Ranger 330
+Drohnenkiste Mavic 3	Drone box Mavic 3
+Drohnenkiste FPV-Drohne	Drone box FPV drone
+Drohnenkiste Desert Hawk III	Drone box Desert Hawk III
+Drohnenkiste Leleka-100	Drone box Leleka-100
+Drohnenkiste RQ-20 Puma	Drone box RQ-20 Puma
+Drohnenkiste Lancet-3	Drone box Lancet-3
+Drohnenkiste Orlan-10	Drone box Orlan-10
+Drohnenkiste Spy'Ranger 330	Drone box Spy'Ranger 330
+Eine neue Kiste holen	Get another box
+Drohne einpacken	Pack the drone
+Drohne aufstellen	Set up the drone
+Klappe schließen	Shut the tailgate
+Klappe öffnen	Open the tailgate
+Kiste ausladen	Unload a box
+Kiste einladen	Load the box
+Kiste abstellen	Put the box down
+Umriss weg	Hide the outline
+Erst aufstehen.	Get up first.
+Hier ist kein Platz für die Kiste.	There is no room for the box here.
+Hier ist kein ebener Boden.	The ground is not level here.
+Nicht im Wasser.	Not in the water.
+Hier ist es zu steil.	It is too steep here.
+Hier ist kein Platz.	There is no room here.
+Dort ist kein Platz mehr.	There is no room left there.
+aufstellen	set up
+Platz zeigen	show the place
+abstellen, einladen	put down, load
+Mit der Kiste in den Händen geht kein Rennen und keine Waffe.	With the box in both hands there is no running and no weapon.
+Drohne auflegen	Put the drone on its stand
+Drohne starten	Start the drone
+Drohne steuern	Take the drone's controls
+Drohne holen und auflegen	Fetch the drone and put it on its stand
+Neue Drohne auflegen	Put a new drone on the stand
+LUNA	LUNA
+Bayraktar TB2	Bayraktar TB2
+rollt zur Startbahn	rolls to the runway
+rollt an ihren Platz	rolls back to its place
+startet	taking off
+kreist	circling
+schwebt	hovering
+fliegt	flying
+kommt zurück	coming back
+landet	landing
+gelandet	landed
+stürzt ab	crashing
+kein Bild	no picture
+Kein Signal	No signal
+Akku	Battery
+bis zum Platz	to its stand
+Funk schwach: höher oder näher an den Platz	Weak signal: higher, or nearer to the stand
+Steuerung abgeben	give the controls back
+steigen, sinken	up, down
+zurückholen	call it back
+fliegen	fly
+drehen, Kamera neigen	turn, tilt the camera
+dort kreisen	circle there
+schneller, langsamer	faster, slower
+von Hand kurven	turn by hand
+Ohne Tasten kreist sie von selbst.	Without a key it circles by itself.
+{} startet.	{} takes off.
+{} ist getroffen.	{} has been hit.
+{}: Der Akku ist leer.	{}: the battery is empty.
+{}: Signal weg, sie kommt von selbst zurück.	{}: signal lost, it comes back by itself.
+{}: Der Akku reicht gerade noch für den Heimweg.	{}: the battery is just enough for the way back.
+{} kommt zurück.	{} is coming back.
+{} ist abgestürzt.	{} has crashed.
+{} ist gelandet.	{} has landed.
+{} liegt neben ihrem Platz.	{} lies beside its stand.
+{} steht wieder an ihrem Platz.	{} is back at its place.
+Dort ist kein Boden im Bild.	There is no ground in the picture there.
+Diese Drohne ist verloren. Im Regal tauschen Sie die leere Kiste.	This drone is lost. Change the empty box at the shelf.
+Die Drohne ist noch in der Luft.	The drone is still in the air.
+Die Kiste ist leer. Im Regal tauschen Sie sie gegen eine volle.	The box is empty. Change it for a full one at the shelf.
+Getauscht: In der Kiste liegt wieder eine Drohne.	Changed: there is a drone in the box again.
+Leere Kiste gegen eine volle tauschen	Change the empty box for a full one

@@ -106,6 +106,23 @@ fn zu_fuss(s: &Spiel) -> Blatt {
         alle.push(Griff::neu("F1 F3", "", "Sicht: Auge, Schulter"));
     }
     let (mut rolle, mut kurz) = (rolle, kurz);
+    // (the hand control of a drone: its keys only)
+    if let Some(g) = s.gesteuerte() {
+        let (kurz, alle) = crate::drohnen_hud::griffe(g);
+        return Blatt { rolle: format!("drohne {}", g.art().name), titel: t(g.art().name), kurz, alle };
+    }
+    // (both hands on a box: what they do with it, nothing else)
+    if let Some(d) = s.getragene() {
+        let kurz = if s.drohnen.vorschau.is_some() {
+            alloc::vec![Griff::neu("maus-l", "RT", "aufstellen"), Griff::neu("maus-rad", "", "drehen"), Griff::neu("maus-r", "LT", "Umriss weg")]
+        } else {
+            alloc::vec![Griff::neu("maus-l", "RT", "Platz zeigen"), Griff::neu("E", "A", "abstellen, einladen")]
+        };
+        let mut alle = alloc::vec![Griff::neu("W A S D", "LS", "gehen"), Griff::neu("maus", "RS", "umsehen"), Griff::neu("Strg", "RS_drücken", "knien")];
+        alle.extend(kurz.iter().cloned());
+        alle.push(Griff::wort(t("Mit der Kiste in den Händen geht kein Rennen und keine Waffe.")));
+        return Blatt { rolle: format!("kiste {}", s.drohnen.vorschau.is_some()), titel: t(d.name), kurz, alle };
+    }
     if s.glas.gewollt {
         (rolle, kurz) = (String::from("fernglas"), am_glas());
         alle.extend(kurz.iter().cloned());

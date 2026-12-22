@@ -130,6 +130,8 @@ pub const CMD_ANZEIGE: u32 = 33;
 pub const CMD_SCHIESSBAHN: u32 = 95;
 pub const CMD_SCHEIBE: u32 = 96;
 pub const CMD_TAGESZEIT: u32 = 97;
+/// (Munster) for a drone's box: before the shelf, on the yard, behind a lorry (t_drohnen_bilder.rs)
+pub const CMD_KISTE: u32 = 140;
 pub const CMD_UEBUNG: u32 = 98;
 /// (military round 3) t_raeumen_bilder::stellen: a tank that clears mines on its lane, the player in it
 pub const CMD_RAEUMEN: u32 = 90;
@@ -292,7 +294,7 @@ pub fn munster_gelaende() -> Arc<game2_core::munster::Gelaende> {
 
 /// what stands in the two rows on the park's concrete: what drives by itself
 fn auf_dem_hof(a: Art) -> bool {
-    !a.gezogen() && a != Art::Stapler && a.jet().is_none() && !a.fliegt() && !crate::raeumplatz::nur_dort(a)
+    !a.gezogen() && a != Art::Stapler && a.jet().is_none() && !a.fliegt() && !crate::raeumplatz::nur_dort(a) && !a.zivil()
 }
 
 /// the k-th of n places on the park: two rows, always as wide as they were for ten vehicles forty metres apart. More vehicles stand closer
@@ -392,6 +394,13 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     if hat(Art::Versorgungsanhaenger) {
         versorgung_hinstellen(s, hat(Art::LkwHx));
     }
+    // (the drones' boxes last of the loads: what is numbered before them keeps its number)
+    if hat(Art::Stapler) {
+        // (and they fly: drohnenflug.rs)
+        if let Err(x) = s.kisten_einrichten().and_then(|_| s.drohnen_einrichten()) {
+            crate::out(&format!("game2: {x}\n"));
+        }
+    }
     // ---- the guns a lorry pulls: one on the park, its eye three and a half metres behind the lorry's hook (back to it, V), one ready in the
     // heath south of the driving ground
     if hat(Art::Feldhaubitze) {
@@ -424,6 +433,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     // ---- the model list (2026-12-22), after all the others for the same reason: they stay where they stand, also in the fight
     let mut linie = game2_core::flugplatz::LINIE[3] - 4.0;
     let mut stellung = 0.0;
+    let mut halle = 0usize;
     for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste() && !crate::raeumplatz::nur_dort(*a)) {
         // (a jet on the flight line, beside the one before it)
         if art.jet().is_some() {
@@ -452,11 +462,20 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             let p = PADS[luft % PADS.len()];
             luft += 1;
             [p[0], p[1]]
+        } else if art.zivil() {
+            [0.0; 2]
         } else {
             am_boden += 1;
             stellplatz(am_boden - 1, boden)
         };
-        let o = (Vec3::new(o[0], y, o[1]), 0.0);
+        // (the civilian cars in the barracks' west shelter, their fronts to the street)
+        let r = game2_core::kaserne::REIHEN[1];
+        let o = if art.zivil() {
+            halle += 1;
+            (Vec3::new(r.ort[0] + r.schritt * (halle - 1) as f64, y + 0.03, r.ort[1]), (r.grad - 180.0).to_radians())
+        } else {
+            (Vec3::new(o[0], y, o[1]), 0.0)
+        };
         s.panzer_dazu(art, o, o);
         if let Some(g) = s.gefecht.as_mut() {
             // (all that stands on the park is blue, militaer.rs `seite`)
@@ -1302,7 +1321,8 @@ impl App2 {
         // ((S36) the view turns with the mouse at once, not a tick later: what the next tick will take is in this frame's picture
         // already; not at the bench and on the way there, its camera is its own)
         let jet = s.modus == Modus::ImPanzer && s.panzer().is_some_and(|p| p.jet().is_some());
-        let innen = s.platz().is_some_and(|p| p != game2_core::panzer::Platz::Kommandant) || jet;
+        // (a drone's camera turns with its head, in its own time: drohnenflug.rs)
+        let innen = s.platz().is_some_and(|p| p != game2_core::panzer::Platz::Kommandant) || jet || s.drohnen.steuert.is_some();
         if s.werkbank.as_ref().is_none_or(|w| !w.an && w.blende <= 0.0) && s.gespraech.is_none() && !innen && !s.im_film() {
             let mut kam = s.kamera;
             kam.yaw -= self.kam_rest[0] * (1.0 - k);
@@ -2484,6 +2504,16 @@ impl App for App2 {
             CMD_ABWURF if self.scripted => {
                 if let Some(s) = self.spiel.as_mut() {
                     if let Err(e) = crate::t_abwurf_bilder::stellen(s, arg as usize) {
+                        panic!("cmd {id} {arg}: {e}");
+                    }
+                    self.vorher = Some(Moment::von(s));
+                    self.jetzt = self.vorher;
+                }
+                ui.focus(ID_VIEW);
+            }
+            CMD_KISTE if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    if let Err(e) = crate::t_drohnen_bilder::stellen(s, arg as usize) {
                         panic!("cmd {id} {arg}: {e}");
                     }
                     self.vorher = Some(Moment::von(s));

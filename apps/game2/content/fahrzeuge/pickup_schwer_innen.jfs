@@ -1,0 +1,24 @@
+// (Munster) Das Innere des schweren Pickups: Armaturenbrett, Lenkrad, Sitze, Rückbank, Gurte; unter der Haube der große Motor.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let Z = import("zivil_teile.jfs")
+let F = import("pickup_schwer_form.jfs")
+let M = import("pickup_schwer_masse.jfs")
+let teil = ht.teil
+let H = M.INSASSEN
+
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  Z.brett(add, {halb: 0.860, vorn: 1.417, hinten: 1.095, oben: 1.365, fahrer: H[0][0], boden: F.BODEN, konsole: [0.095, 0.140], automatik: true})
+  Z.lenkrad(add, {ort: [H[0][0], H[0][1] + 0.315, H[0][2] + 0.400], r: 0.196, saeule: 0.44})
+  for k in 0..2 {
+    let n = k == 0 ? "fahrer" : "beifahrer"
+    let s = k == 0 ? 1.0 : -1.0
+    Z.sitz(add, {h: H[k], b: 0.520, l: 0.600, boden: F.BODEN, name: "sitz ${n}"})
+    Z.gurt(add, [s * 0.788, 1.685, 0.320], [s * 0.886, 0.765, 0.320], [s * 0.192, 1.035, 0.305], "gurt ${n}")
+  }
+  Z.bank(add, {x0: -0.765, x1: 0.765, h: [H[2][1], H[2][2]], boden: F.BODEN, l: 0.56, w: 9, name: "rueckbank"})
+  return t
+}
+fn motor(add) { Z.motor(add, {z: [1.439, 2.680], y: 0.660, h: 1.345, b: 0.805, ablage: 0.990, fahrer: 1}) }

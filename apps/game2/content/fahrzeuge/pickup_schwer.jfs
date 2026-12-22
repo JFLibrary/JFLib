@@ -1,0 +1,34 @@
+// (Munster) Der schwere Pickup mit Werkstattaufbau, unbewaffnet: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_..., auf,
+// lenkung); dazu besatzung=N: die Figur des Spiels auf Platz N, kisten=N: Kisten auf der Ladefläche.  Nur für die Bilder.
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let zm = import("pickup_schwer_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("pickup_schwer_masse.jfs")
+let ka = import("pickup_schwer_karosse.jfs")
+let auf = import("pickup_schwer_aufbau.jfs")
+let inn = import("pickup_schwer_innen.jfs")
+let fw = import("pickup_schwer_fahrwerk.jfs")
+let ge = import("pickup_schwer_gelenke.jfs")
+let wr = import("pickup_schwer_wrack.jfs")
+let zb = import("zivil_bilder.jfs")
+
+mat.all()
+pm.all()
+zm.all()
+
+fn wanne() {
+  let t = []
+  let add = fn(m, mat, name) { t.push({m: m, mat: mat, name: "wanne ${name}"}) }
+  fw.unten(add)
+  inn.motor(add)
+  return ka.teile() + auf.teile() + inn.teile() + t
+}
+
+let T = {wanne: wanne, antenne: ka.antenne, laufrad: fw.laufrad, schwinge: fw.schwinge, gelenk: ge.gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "Schwerer Pickup", {antrieb: "rad"})
+bau.kameras(M, 6.40)
+zb.kameras(M, 6.40, 2.05)
+model.budget(700000)
+zb.besatzung(M, int(params.get("besatzung", 0)))
+zb.kisten(M, int(params.get("kisten", 0)))

@@ -411,6 +411,8 @@ pub struct Panzer {
     /// where every joint stands (Bauart::gelenke), whether doors, ramp and hatches are open
     pub gelenke: Vec<f64>,
     pub offen: bool,
+    /// (drohnenkiste.rs) only its tail gate is open, for what is loaded there on foot
+    pub klappe: bool,
     /// Carrier and pose of this tied-down vehicle's physics body in the hold.
     pub(crate) fracht: Option<(usize, Iso)>,
     pub zuladung: f64,
@@ -553,6 +555,7 @@ impl Panzer {
             schraeg: 0.0,
             gelenke: bau.gelenke.iter().map(|g| g.ruhe).collect(),
             offen: false,
+            klappe: false,
             fracht: None,
             zuladung: 0.0,
             beladen: 0.0,
@@ -1677,8 +1680,13 @@ impl Panzer {
                 self.ruhig = 0;
             }
         }
-        for (g, w) in self.bau.gelenke.iter().zip(self.gelenke.iter_mut()) {
-            if g.nutzen == Nutzen::Auf && (if g.folgt { auf && !frei } else { !auf && !zu }) {
+        // (the tail gate alone; it shuts when the car drives off)
+        self.klappe &= self.fahrt.abs() < 0.8 && !self.zerstoert();
+        let tore = self.bau.ladeflaeche.filter(|_| self.klappe).map_or([None; 2], |f| f.tore);
+        // (of a pair of doors the one with the strip over the gap waits for the other, as with all doors open)
+        let erste = tore.iter().flatten().all(|&k| self.bau.gelenke[k].folgt || self.gelenke[k] == self.bau.gelenke[k].bis);
+        for (k, (g, w)) in self.bau.gelenke.iter().zip(self.gelenke.iter_mut()).enumerate() {
+            if g.nutzen == Nutzen::Auf && (if g.folgt { auf && !frei || !auf && tore.contains(&Some(k)) && !erste } else { !auf && !zu }) {
                 continue;
             }
             let soll = match (g.art, g.nutzen) {
@@ -1690,6 +1698,7 @@ impl Panzer {
                     continue;
                 }
                 (_, Nutzen::Auf) if draussen && g.name == "fahrerluke" => g.bis,
+                (_, Nutzen::Auf) if tore.contains(&Some(k)) => g.bis,
                 (_, Nutzen::Auf) => wohin(g),
                 // (the launcher is up while its missiles are chosen)
                 (_, Nutzen::Werfer) => if lenkt { g.bis } else { g.ruhe },
@@ -1707,6 +1716,12 @@ impl Panzer {
         for (l, k) in self.schaden.liegt.iter_mut().zip(self.schaden.kette) {
             *l = hin(*l, if k > 0.0 { 1.0 } else { 0.0 }, DT / KETTE_FAELLT);
         }
+    }
+
+    /// how far its tail gate is open (0 .. 1; a bed without one is always open)
+    pub fn tor(&self) -> f64 {
+        let Some(f) = self.bau.ladeflaeche else { return 0.0 };
+        f.tore.iter().flatten().filter_map(|&k| Some(self.gelenke.get(k)? / self.bau.gelenke.get(k)?.bis)).fold(1.0, f64::min)
     }
 
     /// a second beside a lorry with ammunition -> whether something was missing

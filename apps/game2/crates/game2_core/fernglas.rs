@@ -46,8 +46,9 @@ pub const MISST: f64 = 6000.0;
 /// a vehicle is made out at so many metres for each metre of its half length and each time of the magnification
 const ERKENNT: f64 = 62.0;
 /// it is looked for so often (ticks), and named after so long in the picture: near, at the limit (s)
-const SUCHT: u64 = 6;
+pub(crate) const SUCHT: u64 = 6;
 const ZEIT: [f64; 2] = [0.6, 2.2];
+pub(crate) const ERKANNT: f64 = ZEIT[1];
 /// so much wood between hides it (m)
 const WALD: f64 = 36.0;
 
@@ -226,10 +227,20 @@ impl Spiel {
         // (the vehicles as a shell meets them, with their turrets: the physics' own bodies are the hulls alone)
         let ziele = self.gefecht.as_ref().map_or_else(Vec::new, |g| g.ziele(&self.sim));
         self.glas.weite = strahl(&self.sim, &ziele, eigen, v.eye, v.forward, MISST).map(|h| h.t);
-        // ---- the vehicles in the round picture (fernglas_hud.rs: a little less than its height)
         let mal = self.glas.vergroesserung();
+        let alt = core::mem::take(&mut self.glas.sieht);
+        let (neu, gefunden) = self.absuchen(&v, mal, alt, eigen);
+        self.glas.sieht = neu;
+        if let Some((art, weit)) = gefunden {
+            self.melde("Entdeckt und auf der Karte: {} in {} m.", alloc::vec![String::from(art.name()), alloc::format!("{}", rund(weit))]);
+        }
+    }
+
+    /// the vehicles of the other side in a picture that is `mal` times nearer (the glasses', a drone's camera: drohnenflug.rs), `alt`: those it saw a
+    /// moment ago -> those it sees now and for how long, the last one that was made out just now: its kind, how far
+    pub(crate) fn absuchen(&mut self, v: &View, mal: f64, mut alt: Vec<(usize, f64)>, eigen: Option<usize>) -> (Vec<(usize, f64)>, Option<(crate::bauart::Art, f64)>) {
+        // ---- in the round picture (fernglas_hud.rs: a little less than its height)
         let rand = cos(0.42 * FELD / mal);
-        let mut alt = core::mem::take(&mut self.glas.sieht);
         let mut neu: Vec<(usize, f64)> = Vec::new();
         let mut gefunden = None;
         if let Some(g) = self.gefecht.as_mut() {
@@ -266,10 +277,7 @@ impl Spiel {
                 neu.push((i, jetzt.min(2.0 * ZEIT[1])));
             }
         }
-        self.glas.sieht = neu;
-        if let Some((art, weit)) = gefunden {
-            self.melde("Entdeckt und auf der Karte: {} in {} m.", alloc::vec![String::from(art.name()), alloc::format!("{}", rund(weit))]);
-        }
+        (neu, gefunden)
     }
 
     /// the view trembles as the hands do (nothing while the glasses are down)

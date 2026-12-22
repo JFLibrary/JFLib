@@ -1,0 +1,61 @@
+// (Munster) Was sich am Kastenwagen an Gelenken bewegt (kastenwagen_masse.jfs, GELENKE), jedes im Bezug seines Gelenks, geschlossen: zwei Vordertüren, die
+// Schiebetür (Laufwagen und Blatt), die Motorhaube, zwei Hecktüren.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+let Z = import("zivil_teile.jfs")
+let ZK = import("zivil_kabine.jfs")
+let B = import("zivil_bus_teile.jfs")
+let F = import("kastenwagen_form.jfs")
+let M = import("kastenwagen_masse.jfs")
+let teil = ht.teil
+let K = F.K
+let LACK = F.LACK
+let ARM = 1.220                // die Höhe der mittleren Schiene
+
+/// die linke Vordertür in den Maßen des Wagens
+fn _tuer(add) {
+  Z.tuer(add, K.flanke, {z: F.TUER_V, u: F.TUER_U, gurt: K.gurt, lack: LACK, ein: 0.014, rahmen: F.FENSTER, breiten: F.FENSTER_B, griff: [0.520, 1.120], griff_farbe: "zivil_kunststoff"})
+  add(Z.leiste(K.flanke, [[0.381, 0.700], [0.870, 0.700], [1.369, 0.700]], 0.090, 0.012), "zivil_kunststoff", "schutzleiste")
+  B.tuerbolzen(add, M.GELENKE[0].ort[0] - 0.002, M.GELENKE[0].ort[2], [0.640, 1.060])
+  Z.spiegel(add, {ort: [0.976, 1.330, 1.285], b: 0.205, h: 0.300, t: 0.110, arm: 0.050, hoch: 0.120, w: 12})
+}
+/// die linke Hecktür: glatt, mit zwei Sicken; an der linken das Kennzeichen, an der rechten der Griff
+fn _hecktuer(add, links) {
+  let s = F.HTUER_S
+  B.flugtuer(add, K.hinten, {u: [0.003, s], v: [F.HTUER_U, F.HTUER_O], dick: 0.055, lack: LACK, ein: [0.014, 0.008, 0.004, 0.008], sicken: [[0.090, 1.360, s - 0.080, 2.200], [0.090, 0.720, s - 0.080, 1.270]], sicke_r: 0.05})
+  B.baender(add, 0.822, -3.066, [0.820, 1.680, 2.180], fn(y) { return [0.760, K.hinten(s - 0.045, y)[2] - 0.002] }, false, "baender", LACK)
+  if links {
+    Z.schild(add, fn(m) { return Z.auf(K.hinten, s / 2 + 0.005, 1.000, m, {vor: 0.001}) }, "kennzeichen hinten")
+    add(Z.auf(K.hinten, s / 2 + 0.005, 1.095, Z.klotz(0.300, 0.034, 0.030, 0, 0, 0.012, 0.008)), "zivil_kunststoff", "kennzeichenleuchte")
+  } else { Z.griff(add, fn(m) { return Z.auf(K.hinten, 0.115, 1.315, m) }, "griff", {farbe: "zivil_kunststoff", l: 0.200}) }
+  add(Z.auf(K.hinten, 0.110, 1.300, geom.merge(Z.tafel(0.060, 0.240, 0.016, 0.012, 0.004), Z.klotz(0.120, 0.026, 0.018, 0.030, 0.040, 0.026, 0.005)).rotate_y(180), {vor: -0.0555}), "zivil_kunststoff", "schloss")
+}
+fn _motorhaube(add) {
+  ZK.haube(add, K, LACK, F.KOT_V)
+  B.haubenband(add, 0.740, F.HAUBE)
+}
+fn _blatt(add) {
+  B.schiebetuer(add, K, {z: F.SCHIEB, u: F.SCHIEB_U, o: F.SCHIEB_O, lack: LACK, griff: [0.188, 1.120], griff_innen: [0.236, 1.120], arm: ARM, stufe: 0.460, leiste: 0.700})
+  let S = F.SCHIEB
+  add(B.sicke(K.flanke, [[S[0] - 0.100, 1.400], [S[0] - 0.100, 2.060], [S[1] + 0.090, 2.060], [S[1] + 0.090, 1.400]], 0.026, 0.006, 0.07), LACK, "sicken")
+}
+
+/// die Teile eines Gelenks im Bezug des Wagens, geschlossen
+fn am_wagen(name) {
+  let t = []
+  let add = fn(m, mat, n) { t.push(teil(m, mat, n)) }
+  if name == "motorhaube" { _motorhaube(add); return t }
+  if name == "tuer l" || name == "tuer r" { _tuer(add) }
+  if name == "laufwagen" { B.laufwagen(add, K, F.SCHIEB[1], ARM) }
+  if name == "schiebetuer" { _blatt(add) }
+  if name == "hecktuer l" { _hecktuer(add, true) }
+  if name == "hecktuer r" { _hecktuer(add, false) }
+  return name.ends_with(" l") ? t : W.bewegt(t, fn(m) { return m.mirror("x") })
+}
+fn gelenk(name) {
+  let g = [g for g in M.GELENKE if g.name == name][0]
+  // (das Blatt hängt am Laufwagen: dessen Ort dazu)
+  let o = g.an == "laufwagen" ? M.GELENKE[2].ort : g.ort
+  return [teil(t.m.move(-o[0], -o[1], -o[2]), t.mat, "gelenk ${name} ${t.name}") for t in am_wagen(name)]
+}
