@@ -1,0 +1,195 @@
+// (Munster) Die zwei Wracks des EFA (PANZER.md, "Die Wracks"), ohne Turm: alles in der Gruppe wanne.  Beschädigt: links die Reifen platt und der lange
+// Schlauch zerfetzt, er hängt leer an seiner Klappe; das vordere Paket ist halb aufgegangen und stehen geblieben, Treffer in Kabine und Paketen.
+// Ausgebrannt: auf den Felgen, alles Gummi verbrannt, die Kabine leer; die äußere Hälfte vorn ist abgerutscht und lehnt rechts am Wagen.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let pw = import("panzer_wrack.jfs")
+let M = import("efa_masse.jfs")
+let R = import("efa_rumpf.jfs")
+let K = import("efa_kabine.jfs")
+let P = import("efa_rampen.jfs")
+let F = import("amphibie_m3_fahrwerk.jfs")
+let X = import("schwimm_wrack.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let bewegt = W.bewegt
+let auf_boden = W.auf_boden
+let um = W.um
+let zufall = W.zufall
+let links = R.links
+let STAHL = R.STAHL
+let DUNKEL = R.DUNKEL
+let STAHLB = W.STAHLB
+let RUSS = W.RUSS
+let BRAND = "panzer_brand"
+let ROST = "lkw_man_hx_rost_brand"
+let VERKOHLT = "efa_verkohlt_tarn"
+let SENG = X.SENG
+let ASCHE = X.ASCHE
+let SPRUNG = "lkw_man_hx_sprung"
+
+fn _g(name) { return [q for q in M.GELENKE if q.name == name][0] }
+fn _an(m, g, wert) { let a = g.achse; return m.rotate(wert, vec(a)).move(g.ort[0], g.ort[1], g.ort[2]) }
+fn _tuer(teile, s, grad, schief) {
+  let o = _g("tuer l").ort
+  return bewegt(teile, fn(m) { return links(m.move(-o[0], -o[1], -o[2]).rotate_z(schief).rotate_y(-grad).move(o[0], o[1], o[2]), s) })
+}
+fn _rad(teile, i, s, y, w, dreh) { return bewegt(teile, fn(m) { let q = m.rotate_x(dreh); return (s > 0 ? q : q.rotate_y(180)).rotate_y(w).move(s * M.SPUR, y, M.ACHSEN_Z[i]) }) }
+fn _achse(i, s, y) { return bewegt(F.schwinge(false), fn(m) { let q = m.move(M.SPUR, y, M.ACHSEN_Z[i]); return s > 0 ? q : q.mirror("x") }) }
+
+/// ein Paket, vorn (z = 1) oder hinten: um w Grad aufgeklappt, die äußere Hälfte um q, die Klappen links und rechts um kl, kr -> Teile; ohne: was fehlt
+fn paket(z, w, q, kl, kr, ohne = [], teil_ab = fn(l) { return l }) {
+  let gf = _g("fluegel v")
+  let hin = fn(m) { return z > 0 ? _an(m, gf, w) : _an(m, gf, w).mirror("z") }
+  let t = bewegt(teil_ab(X.ausser(P.fluegel(false), ["schlaeuche"])), fn(m) { return hin(P.zu_fluegel(m)) })
+  if !ohne.contains("rampe") { t += bewegt(teil_ab(P.rampe(false)), fn(m) { return hin(_an(P.zu_rampe(m), _g("rampe v"), q)) }) }
+  let s = teil_ab(P.schlauch(false))
+  if !ohne.contains("klappe l") { t += bewegt(s, fn(m) { return hin(_an(P.zu_schlauch(m), _g("schlauch vl"), kl)) }) }
+  if !ohne.contains("klappe r") { t += bewegt(s, fn(m) { return hin(_an(P.zu_schlauch(m), _g("schlauch vl"), kr)).mirror("x") }) }
+  return t
+}
+
+/// der lange Schlauch ohne Luft: er hängt schmal, faltig und unten ausgebeult an seinem Steg, die Enden sind zusammengefallen
+fn _schlaff() {
+  let q = R.ROHR
+  let l = q[4] - q[3]
+  let n = 40
+  let m = cage.box(0.300, 1.200, l, 3, 7, n).mesh(0).move(0, -1.20, (q[3] + q[4]) / 2)
+  for i in 0..9 {
+    let z = q[3] + l * (i + 0.5) / 9
+    let e = i == 0 || i == 8 ? 0.42 : 0.0
+    m = m.soft_move([0, -1.20, z], 0.90, [zufall(300 + i, -0.05, 0.10), e + zufall(320 + i, -0.12, 0.26), zufall(340 + i, -0.12, 0.12)])
+    m = m.soft_move([0.15, -0.70, z + 0.3], 0.60, [(i % 2 == 0 ? 0.15 : -0.10), 0, 0])
+  }
+  return m.jitter(0.016, 5).smooth(50).move(q[0], q[1] + q[2] - 0.016, 0)
+}
+
+// ---- beschädigt
+
+let PLATT = 0.560
+fn _haengt(m) { return m.rotate_z(-4.6).move(-0.050, -0.092, 0) }
+let _FORT = ["schalter", "uhren", "uhren ringe", "uhren zeiger", "strahlring"]
+
+fn _beschaedigt() {
+  let e = K.SCHEIBEN[0]
+  let t = X.ohne_wanne(K.teile(), _FORT + ["frontscheiben", "spiegel arme", "spiegel", "spiegel glas"])
+  t += X.ohne_wanne(R.teile(false), _FORT)
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // ---- die Schläuche: rechts prall, links leer, zwei Risse, darüber Ruß an der Klappe
+  let s = R.schlaeuche(false)
+  t += bewegt(s, fn(m) { return m.mirror("x") })
+  t += X.ausser(s, ["schlauch", "schlauchnaht", "schlauchventil"])
+  add(_schlaff(), R.SCHLAUCH, "schlauch leer")
+  for q in [[1.75, -2.6, 0.52, 3], [1.60, 1.4, 0.38, 9]] { t += bewegt([teil(geom.extrude(X.zacken(q[2] * 0.22, q[2], q[3]), 0.120), DUNKEL, "riss schlauch")], fn(m) { return m.rotate_y(90).move(R.ROHR[0] + 0.130, q[0], q[1]) }) }
+  // ---- vorn hat sich das Paket halb gehoben, die linke Klappe steht ab; hinten liegt es, links durchlöchert
+  t += paket(1, 19, 9, 24, 0)
+  t += paket(-1, 0, 0, 0, 0)
+  for q in [[3.050, -1.700, 81], [3.350, -3.100, 83], [2.950, -4.700, 86]] { t += X.loch(0.021, q[2], 1, R.BAHN + 0.0445, q[0], q[1], "loch paket") }
+  t += W.an_seite(W.russ(0.460, 6, "russ paket", SENG, 1.1), 1, R.BAHN + 0.0452, 3.120, -3.000)
+  // ---- die Kabine: links die Scheibe voller Sprünge, rechts ist sie heraus; Einschläge am Bug
+  add(K.scheibe(e), K.GLAS, "scheibe l")
+  add(K.an_front(geom.merge(W.spruenge(e[0], e[1], e[2], e[3], 1.060, 0.420, 3, 17).move(0, 0, -0.0175), W.spruenge(e[0], e[1], e[2], e[3], 1.370, 0.300, 11, 11).move(0, 0, -0.0172))), SPRUNG, "spruenge")
+  for q in [[1.060, 0.420, 0.020, 4], [1.370, 0.300, 0.016, 9]] { t += bewegt(X.schuss(q[2], q[3], "einschlag front"), fn(m) { return K.an_front(m.move(q[0], q[1], -0.0170)) }) }
+  let c = K.SCHEIBEN[1]
+  add(K.an_front(W.scherben(c[0] + 0.004, c[1] + 0.004, c[2] - 0.004, c[3] - 0.004, 21, 0.005, 26).move(0, 0, -0.018)), K.GLAS, "scherben")
+  for q in [[1.690, 0.560, 0.018, 31], [-0.560, 0.740, 0.017, 33], [-1.660, 0.320, 0.017, 35]] { t += bewegt(X.schuss(q[2], q[3], "einschlag kabine"), fn(m) { return K.an_front(m.move(q[0], q[1], 0.0010)) }) }
+  let sp = K.spiegel()
+  add(um(geom.merge(sp[0], sp[1]), [1.800, 1.760, 6.140], 6, -18, -34), R.SCHWARZ, "spiegel l")
+  t += _tuer(K.tuer(), 1, 62, -2.0)
+  t += _tuer(K.tuer(), -1, 0, 0)
+  for q in [[1.300, 4.560], [1.900, 5.700], [1.620, 5.800]] { t += X.loch(0.0170, int(q[0] * 100), 1, R.KB + 0.0006, q[0], q[1], "loch seite") }
+  t = bewegt(t, _haengt)
+  // ---- die Räder: links platt, vorn eingeschlagen
+  let platt = F.laufrad("a", true, PLATT, false)
+  let rund = F.laufrad("a", true, 0.0, false)
+  for i in 0..2 { for s2 in [1, -1] {
+    t += bewegt(_achse(i, s2, M.ROLLE_Y), _haengt)
+    t += auf_boden(bewegt(_rad(s2 > 0 ? platt : rund, i, s2, 0.0, 11.0 * M.LENKEN[i], s2 > 0 ? 0.0 : 31.0 + 50 * i), fn(m) { return m.rotate_z(s2 > 0 ? -1.4 : -2.6) }))
+  } }
+  // ---- am Boden: eine Lache unter dem Motor, Splitter, Fetzen
+  add(pw.fleck(0.70, 3, 0.0020).rotate_x(-90).scale(0.95, 1, 1.40).move(0.500, 0.001, 2.300), DUNKEL, "lache")
+  add(W.truemmer(24, 0.60, -1.100, 7.000, 3), SPRUNG, "splitter glas")
+  add(W.truemmer(26, 0.90, 3.000, -2.500, 13), R.SCHLAUCH, "fetzen")
+  add(W.truemmer(18, 0.90, 3.100, 1.700, 5), STAHL, "splitter")
+  return t
+}
+
+// ---- ausgebrannt
+
+let FELGE = 0.366
+let TIEF = M.ROLLE_Y - FELGE
+fn _gesackt(m) { return m.rotate_x(0.25).rotate_z(-0.7).move(0, -TIEF, 0) }
+/// was bei dem Brand aus jedem Material wird; was fehlt, ist verbrannt (Gummi, Sitze, Glas, Schläuche, Leuchten)
+let _BRAND = {efa_tarn: ROST, efa_gruen_lack: BRAND, efa_belag: ROST, lkw_man_hx_tarn: ROST, lkw_man_hx_gruen_lack: BRAND, lkw_man_hx_schwarz_lack: STAHLB, lkw_man_hx_innen_lack: RUSS, lkw_man_hx_brett: RUSS, lkw_man_hx_boden: RUSS, panzer_stahl: STAHLB, panzer_dunkel: RUSS, panzer_auspuff: STAHLB,
+  m3_deck: VERKOHLT, m3_boden_nass: VERKOHLT, leguan_gelb_lack: STAHLB, leguan_kolben: STAHLB}
+fn _verbrannt(liste, eigen = {}) { return X.verbrannt(liste, _BRAND, eigen) }
+/// verkohltes Gummi, das vom Schlauch gefallen ist: flache, krumme Haufen in einer Reihe
+fn _rest(b, z0, z1, x, saat) {
+  let l = []
+  let n = int((z1 - z0) / 0.75)
+  for i in 0..n { l.push(pw.haufen(b * zufall(saat + i, 0.40, 0.72), zufall(saat + i + 20, 0.05, 0.13), saat + i).scale(1, 1, zufall(saat + i + 40, 1.0, 1.7)).rotate_y(zufall(saat + i + 60, -35.0, 35.0)).move(x + zufall(saat + i + 80, -0.18, 0.18), 0.012, z0 + 0.75 * (i + 0.5))) }
+  return geom.merge(l)
+}
+
+fn _ausgebrannt() {
+  let t = _verbrannt(X.ohne_wanne(K.teile(), ["schalter", "uhren", "uhren ringe", "uhren zeiger", "gurte", "handapparat", "funk", "lenkrad", "spiegel", "spiegel arme", "wischer", "brett", "sitz fahrer gestell", "sitz kommandant gestell", "griffe dach", "funk knoepfe", "sitz fahrer naehte", "sitz kommandant naehte", "pult hydraulik"]), {"wanne rumpf": VERKOHLT})
+  t += _verbrannt(X.ohne_wanne(R.teile(false), ["hydraulik"]))
+  // die Klappen über den verbrannten Schläuchen; links ist sie heruntergebogen
+  let s = _verbrannt(X.ausser(R.schlaeuche(false), ["schlauch", "schlauchnaht", "schlauchventil"]), {klappe: ROST, klappenbelag: VERKOHLT})
+  t += bewegt(s, fn(m) { return m.mirror("x") })
+  t += s
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // ---- in der Kabine Gestelle, Federn, das zusammengesunkene Brett, der Draht des Lenkrads
+  for x in [1.100, -1.100] { add(W.hart(cage.box(1.264, 0.130, 0.220, 8, 2, 3).mesh(0).move(x > 0 ? 1.1025 : -1.1025, 1.560, 5.900).soft_move([x + 0.2, 1.62, 5.80], 0.6, [0, -0.090, -0.03])), RUSS, "brett") }
+  let L = K.RAD
+  add(wz.rohr_durch(0.0055, [[0.210 * math.cos_deg(q * 15.0), 0, 0.210 * math.sin_deg(q * 15.0)] for q in 0..22], 6).rotate_x(-52).move(L[0], L[1] - 0.011, L[2] - 0.008).soft_move([L[0], L[1] - 0.14, L[2] - 0.10], 0.20, [0, -0.02, -0.04]), STAHLB, "lenkrad draht")
+  for q in [[M.INSASSEN[0], "fahrer", 0.0], [M.INSASSEN[1], "kommandant", -9.0]] {
+    let h = [q[0][0], q[0][1], q[0][2]]
+    let z = fn(m) { return m.soft_move([h[0], h[1] + 0.45, h[2] - 0.28], 0.45, [0.02, -0.020, q[2] * 0.004]).smooth(40) }
+    add(z(W.sitz(h, 0.460, K.BODEN, 0.56, 10, false)[0]), STAHLB, "sitz ${q[1]} gestell")
+    add(z(W.sitzfedern(h, 0.460, 0.56, 10)), STAHLB, "sitz ${q[1]} federn")
+  }
+  add(cage.box(0.700, 0.190, 0.300, 5, 3, 3).mesh(0).move(0, 1.346, 4.760).soft_move([0.1, 1.54, 4.7], 0.30, [0.02, -0.070, 0.02]).smooth(28), RUSS, "funk")
+  // ---- die Pakete: hinten liegt alles, rechts fehlt die Klappe; vorn ist nur die innere Hälfte noch da
+  let ab = fn(l) { return _verbrannt(X.ausser(l, ["schlauch", "naht", "striche"]), {kasten: VERKOHLT, klappe: ROST, schild: VERKOHLT, wangen: VERKOHLT, platte: ROST}) }
+  t += paket(-1, 1.2, 0, 0, 0, ["klappe r"], ab)
+  t += paket(1, 0, 0, 11, 0, ["rampe"], ab)
+  // ---- Durchschüsse, Asche
+  for q in [[1.250, 4.560, 1], [1.700, 5.740, 1], [2.000, 4.600, -1]] { t += X.loch(0.020, int(q[0] * 100) + 7, q[2], R.KB + 0.0006, q[0], q[1], "loch seite", true) }
+  for q in [[3.100, -2.200, 1], [3.300, -4.300, 1]] { t += X.loch(0.022, int(q[0] * 100) + 5, q[2], R.BAHN + 0.0445, q[0], q[1], "loch paket", true) }
+  for q in [[-1.660, 0.350, 3], [0.560, 0.500, 5], [1.690, 0.220, 8]] { t += bewegt(X.schuss(0.020, q[2], "einschlag kabine", true), fn(m) { return K.an_front(m.move(q[0], q[1], 0.0010)) }) }
+  t.push(W.asche(0.30, 0.050, 95, 1.000, K.BODEN + 0.012, 5.250, ASCHE))
+  t.push(W.asche(0.28, 0.045, 96, -1.000, K.BODEN + 0.012, 5.200, ASCHE))
+  t = bewegt(t, _gesackt)
+  // die äußere Hälfte vorn ist nach rechts abgerutscht: sie lehnt mit einer Kante am Wagen
+  t += auf_boden(bewegt(ab(P.rampe(false)), fn(m) { return m.move(0, -P.D, -P.E - 2.75).rotate_z(-126).rotate_y(3.0).move(-3.720, 0, 1.500) }))
+  // ---- die Türen: rechts hängt sie schief, links liegt sie am Boden
+  let tuer = fn(s2) { return _verbrannt(X.genau(K.tuer(), ["blatt", "innen", "sicken", "band"]), {blatt: s2 > 0 ? VERKOHLT : ROST, sicken: s2 > 0 ? VERKOHLT : ROST, band: STAHLB}) }
+  t += bewegt(_tuer(tuer(-1), -1, 24, 3.0), _gesackt)
+  t += auf_boden(bewegt(tuer(1), fn(m) { return m.move(-1.78, -1.88, -5.14).rotate_z(91).rotate_y(-34).move(3.000, 0, 6.000) }))
+  // ---- die Felgen auf dem Boden, schief; von den Reifen Drahtringe und Asche
+  let felge = _verbrannt(F.laufrad("a", false, 0.0, false), {"laufrad a felge": STAHLB})
+  for j in 0..2 { for s2 in [1, -1] {
+    let q = j * 2 + (s2 > 0 ? 0 : 1)
+    let kipp = [-4.0, 5.0, -5.0, 3.0][q]
+    t += auf_boden(_rad(bewegt(felge, fn(m) { return m.rotate_z(kipp) }), j, s2, 0.0, j < 1 ? -9.0 : 0.0, q * 37.0))
+    t += bewegt(_verbrannt(_achse(j, s2, FELGE + TIEF)), _gesackt)
+    for x in X.reifen_verbrannt(M.ROLLE_R, q * 13 + 3) { t.push(teil(x.m.move(s2 * (M.SPUR + 0.05), x.name == "asche am boden" ? 0.002 : 0.0, M.ACHSEN_Z[j]), x.mat, x.name)) }
+  } }
+  // ---- am Boden: was von den Schläuchen blieb, Asche, Splitter
+  add(_rest(0.90, -5.600, -0.600, 2.120, 11), "efa_schlauch_verbrannt", "schlauch rest")
+  add(_rest(0.80, 0.300, 3.900, 2.250, 57), "efa_schlauch_verbrannt", "schlauch rest")
+  add(_rest(0.80, -5.500, -2.000, -2.200, 91), "efa_schlauch_verbrannt", "schlauch rest")
+  t.push(W.asche(0.60, 0.050, 102, 0.100, 0.002, -7.200, ASCHE))
+  add(W.truemmer(26, 1.0, 3.200, 1.000, 113), STAHLB, "splitter")
+  add(W.truemmer(24, 1.1, 3.100, -4.300, 117), STAHLB, "splitter")
+  return t
+}
+
+fn wrack(zustand) {
+  let l = zustand == "beschaedigt" ? _beschaedigt() : _ausgebrannt()
+  return {wanne: W.umbenannt(l, "wanne"), turm: []}
+}

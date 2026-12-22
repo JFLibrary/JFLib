@@ -1,0 +1,126 @@
+// (Munster) Die Maße der Schwimmbrücke EFA (Engin de Franchissement de l'Avant, Frankreich; 4x4; an beiden Seiten lange Schläuche voll Luft, auf dem
+// Rücken zwei gefaltete Rampen, die vorn und hinten nach außen klappen): was PANZER.md und FAHRZEUG.md verlangen, dazu PONTON (FAHRZEUG.md) und ein
+// paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links,
+// z = 0 die Mitte zwischen den Achsen (12,6 m lang, 5,5 m breit mit den Schläuchen, 3,98 m hoch; ausgeklappt 23,6 m, mit beiden Rampen 34,6 m lang).
+let NAME = "EFA"
+let ANTRIEB = "rad"
+
+// ---- zwei Achsen, beide angetrieben und gelenkt: der Drehpunkt liegt in der Mitte
+let ACHSEN_Z = [3.350, -3.350]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.750
+let ROLLE_Y = 0.750
+let AUS = 0.13
+let EIN = 0.11
+let SPUR = 1.040
+let SPUR_JE = [1.040, 1.040]
+let REIFEN = 0.500
+let KETTENBREITE = 0.500
+let LENKEN = [1.0, -1.0]
+let EINSCHLAG = 18
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- unbewaffnet
+let DACH = 2.650
+let TURM_X = 0
+let TURM_Z = 5.300
+let ZAPFEN = [0, 0]
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let KUPPEL_Y = 0
+let LUKE = nil
+let ANTENNEN = [[2.420, 2.598, 4.050]]
+let ANTENNEN_AM_TURM = false
+let TURM_MITTE = [0, 0, 0]
+let TURM_HALB = [0, 0, 0]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- was sich bewegt.  fluegel v, h: die innere Hälfte einer Rampe, um die Oberkante am Ende der Wanne nach außen; ausgeklappt ist sie Fahrbahn und
+// schwimmt mit.  schlauch: an ihren Seiten die Klappen mit den Schläuchen, zusammengeklappt die Seitenwand des Pakets.  rampe v, h: die äußere Hälfte, unter
+// der inneren gefaltet (auf der Straße liegt sie oben); erst wenn die innere hochsteht, klappt sie nach außen, dann senken sich beide.  stand: das
+// Steuerpult für das Wasser, es liegt zwischen den Paketen auf der linken Klappe.  strahl: die zwei Wasserstrahlantriebe unter dem Boden
+let GELENKE = [
+  {name: "fluegel v", an: "wanne", ort: [0.0, 2.665, 6.300], achse: [1, 0, 0], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 14, nutzen: "ponton"},
+  {name: "fluegel h", an: "wanne", ort: [0.0, 2.665, -6.300], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 14, nutzen: "ponton"},
+  {name: "schlauch vl", an: "fluegel v", ort: [2.050, 0.065, -0.040], achse: [0, 0, -1], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 20, nutzen: "ponton"},
+  {name: "schlauch vr", an: "fluegel v", ort: [-2.050, 0.065, -0.040], achse: [0, 0, 1], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 20, nutzen: "ponton"},
+  {name: "schlauch hl", an: "fluegel h", ort: [2.050, 0.065, 0.040], achse: [0, 0, -1], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 20, nutzen: "ponton"},
+  {name: "schlauch hr", an: "fluegel h", ort: [-2.050, 0.065, 0.040], achse: [0, 0, 1], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 20, nutzen: "ponton"},
+  {name: "rampe v", an: "fluegel v", ort: [0.0, 0.665, -5.500], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 190, ruhe: 0, tempo: 20, nutzen: "ponton"},
+  {name: "rampe h", an: "fluegel h", ort: [0.0, 0.665, 5.500], achse: [1, 0, 0], art: "dreh", von: 0, bis: 190, ruhe: 0, tempo: 20, nutzen: "ponton"},
+  {name: "stand", an: "wanne", ort: [2.390, 2.632, -0.560], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, ruhe: 0, tempo: 40, nutzen: "ponton"},
+  {name: "strahl v", an: "wanne", ort: [0.0, 0.760, 1.500], achse: [0, 1, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 90, nutzen: "ponton"},
+  {name: "strahl h", an: "wanne", ort: [0.0, 0.760, -1.500], achse: [0, 1, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 90, nutzen: "ponton"},
+  {name: "tuer l", an: "wanne", ort: [1.808, 1.350, 5.560], achse: [0, -1, 0], art: "dreh", von: 0, bis: 75, ruhe: 0, tempo: 90, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.808, 1.350, 5.560], achse: [0, 1, 0], art: "dreh", von: 0, bis: 75, ruhe: 0, tempo: 90, nutzen: "tuer"},
+]
+
+// ---- die Hüfte des Fahrers (links) und des Kommandanten (rechts); der Boden 0,43 m darunter; das Auge des Fahrers hinter seiner Frontscheibe
+let INSASSEN = [[1.100, 1.390, 5.080, 0], [-1.100, 1.390, 5.080, 0]]
+let SEHSCHLITZ = [1.100, 2.170, 5.300]
+
+// ---- womit er zusammenstößt: die Wanne mit den Schläuchen und den Paketen darauf
+let WANNE_MITTE = [0.0, 2.450, 0.0]
+let WANNE_HALB = [2.700, 1.500, 6.250]
+
+// ---- das Wasser: Wanne und Schläuche tragen ihn schon eingeklappt; zwei Wasserstrahlantriebe
+let WASSER = {
+  watet: 1.300,
+  rumpf: [
+    [-1.300, 0.760, -6.100, 1.300, 2.500, 4.440, 0.96], [-1.780, 0.950, 4.440, 1.780, 2.500, 6.200, 0.90],
+    [1.440, 1.080, -5.850, 2.680, 2.320, 4.150, 1.0], [-2.680, 1.080, -5.850, -1.440, 2.320, 4.150, 1.0],
+  ],
+  antrieb: "strahl",
+  tempo: [3.300, 1.700],
+}
+
+// ---- ein Glied einer schwimmenden Brücke (FAHRZEUG.md, "Schwimmbrücken"): die Fahrbahn läuft längs über das Fahrzeug, gekoppelt liegen sie hintereinander
+let PONTON = {
+  bauart: "efa",
+  quer: 0,
+  gleich: 0,
+  teilung: 23.600,
+  hoehe: 2.650,
+  mitte: 0.0,
+  // worauf man fährt und geht: die Wanne, daneben die Klappen über den Schläuchen; an beiden Enden die ausgeklappte Hälfte der Rampe mit den ihren
+  deck: [
+    [-2.050, 2.300, -6.310, 2.050, 2.650, 6.310],
+    [2.050, 2.250, -6.050, 2.740, 2.600, 4.380], [-2.740, 2.250, -6.050, -2.050, 2.600, 4.380],
+  ],
+  deck_enden: [
+    [[-2.050, 2.300, 6.310, 2.050, 2.650, 11.800], [2.050, 2.290, 6.900, 2.940, 2.640, 11.620], [-2.940, 2.290, 6.900, -2.050, 2.640, 11.620]],
+    [[-2.050, 2.300, -11.800, 2.050, 2.650, -6.310], [2.050, 2.290, -11.620, 2.940, 2.640, -6.900], [-2.940, 2.290, -11.620, -2.050, 2.640, -6.900]],
+  ],
+  schwimmer: ["fluegel v", "fluegel h", "schlauch vl", "schlauch vr", "schlauch hl", "schlauch hr", "stand"],
+  // was ausgeklappt trägt: der Kasten in der Mitte, die Schläuche; unter ihm die äußere Hälfte, solange sie gefaltet ist
+  auf: [
+    {gelenk: "fluegel v", kasten: [-0.900, 2.000, 6.760, 0.900, 2.600, 11.700, 0.96]},
+    {gelenk: "fluegel h", kasten: [-0.900, 2.000, -11.700, 0.900, 2.600, -6.760, 0.96]},
+    {gelenk: "fluegel v", ohne: "rampe v", kasten: [-0.900, 1.390, 6.900, 0.900, 2.000, 11.700, 0.90]},
+    {gelenk: "fluegel h", ohne: "rampe h", kasten: [-0.900, 1.390, -11.700, 0.900, 2.000, -6.900, 0.90]},
+    {gelenk: "schlauch vl", kasten: [2.182, 1.552, 7.000, 2.998, 2.368, 11.520, 1.0]}, {gelenk: "schlauch vr", kasten: [-2.998, 1.552, 7.000, -2.182, 2.368, 11.520, 1.0]},
+    {gelenk: "schlauch hl", kasten: [2.182, 1.552, -11.520, 2.998, 2.368, -7.000, 1.0]}, {gelenk: "schlauch hr", kasten: [-2.998, 1.552, -11.520, -2.182, 2.368, -7.000, 1.0]},
+  ],
+  strahlen: ["strahl v", "strahl h"],
+  riegel: [],
+  // die äußeren Hälften als Rampen, eingehängt am Ende der inneren; vorher hebt sich die innere
+  scharnier: 11.800,
+  lang: 5.480,
+  halb: 2.000,
+  klappen: [
+    {ende: 0, gelenk: "rampe v", eben: 180, sinn: -1, hebt: "fluegel v", hoch: 92},
+    {ende: 1, gelenk: "rampe h", eben: 180, sinn: -1, hebt: "fluegel h", hoch: 92},
+  ],
+  tempo: [2.600, 1.900, 1.300],
+  traegt: 70000,
+  umriss: [3.000, 11.780, 0.0],
+}
