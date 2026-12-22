@@ -266,6 +266,14 @@ pub const CN120_26: Waffe = Waffe { durchschlag: 740.0, v0: 1790.0, nachladen: 6
 /// the French machine gun of the same calibre
 pub const MAG_58: Waffe = Waffe { name: "MAG 58", ..MG5 };
 
+/// the Russian machine guns: the one with a fixed barrel, the heavy one
+pub const PKP: Waffe = Waffe { name: "PKP", v0: 825.0, tempo: 11.0, magazin: 250, ..MG5 };
+
+pub const KORD: Waffe = Waffe { v0: 840.0, tempo: 11.0, magazin: 50, nachladen: 4.0, vorrat: 600, ..M2_127 };
+
+/// eight in their tubes, faster than anything else that is guided
+pub const STARSTREAK: Waffe = Waffe { name: "Starstreak", kaliber: 130.0, durchschlag: 60.0, v0: 1000.0, magazin: 8, nachladen: 45.0, vorrat: 16, wirkung: 1.2, spreng: 4.0, ladung: 2.0, reichweite: 6_500.0, kegel: 0.96, naehe: 3.0, ..IRIS_T };
+
 // ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
 // A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
 

@@ -357,3 +357,12 @@ leclerc_wrack2 fahrzeuge/leclerc.jfs teile=1 zustand=ausgebrannt
 leclerc_dng fahrzeuge/leclerc_dng.jfs teile=1
 leclerc_dng_wrack1 fahrzeuge/leclerc_dng.jfs teile=1 zustand=beschaedigt
 leclerc_dng_wrack2 fahrzeuge/leclerc_dng.jfs teile=1 zustand=ausgebrannt
+kamaz_5350 fahrzeuge/kamaz_5350.jfs teile=1
+kamaz_5350_wrack1 fahrzeuge/kamaz_5350.jfs teile=1 zustand=beschaedigt
+kamaz_5350_wrack2 fahrzeuge/kamaz_5350.jfs teile=1 zustand=ausgebrannt
+tigr_m fahrzeuge/tigr_m.jfs teile=1
+tigr_m_wrack1 fahrzeuge/tigr_m.jfs teile=1 zustand=beschaedigt
+tigr_m_wrack2 fahrzeuge/tigr_m.jfs teile=1 zustand=ausgebrannt
+stormer_hvm fahrzeuge/stormer_hvm.jfs teile=1
+stormer_hvm_wrack1 fahrzeuge/stormer_hvm.jfs teile=1 zustand=beschaedigt
+stormer_hvm_wrack2 fahrzeuge/stormer_hvm.jfs teile=1 zustand=ausgebrannt

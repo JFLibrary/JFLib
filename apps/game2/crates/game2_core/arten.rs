@@ -810,6 +810,15 @@ const LECLERC: Werte = Werte { masse: 56_000.0, vor: 19.7, zurueck: 10.5, anzug:
 /// the Leclerc's recovery vehicle, one road wheel longer
 const LECLERC_DNG: Werte = Werte { masse: 59_000.0, vor: 18.5, zurueck: 10.0, anzug: 2.9, kraft: 21.5, wenden: 0.62, waffen: &[MAG_58], ..BUEFFEL };
 
+/// the Russian lorry: three axles, benches on its bed
+const KAMAZ_5350: Werte = Werte { masse: 14_000.0, vor: 26.0, anzug: 2.7, kraft: 15.0, waffen: &[PKP], ..LKW_HX };
+
+/// the Russian one: high on its wheels, a heavy machine gun in a ring on its roof
+const TIGR_M: Werte = Werte { masse: 7_800.0, vor: 33.0, anzug: 3.3, kraft: 19.0, rohr: [-10.0 * GRAD, 60.0 * GRAD], waffen: &[KORD], ..HMMWV };
+
+/// eight fast missiles on a small tracked carrier: no radar, its gunner looks for himself
+const STORMER_HVM: Werte = Werte { masse: 13_500.0, vor: 22.0, zurueck: 6.0, anzug: 3.2, kraft: 14.0, wenden: 0.95, turm_tempo: 60.0 * GRAD, rohr_tempo: 40.0 * GRAD, rohr: [-5.0 * GRAD, 60.0 * GRAD], waffen: &[STARSTREAK], gurt: 0, mg_vorrat: 0, ..WARRIOR };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -907,6 +916,9 @@ arten! {
     ManSv "man_sv" "MAN SV" "In den MAN SV steigen" 0 MAN_SV;
     Leclerc "leclerc" "Leclerc" "In den Leclerc steigen" 0 LECLERC;
     LeclercDng "leclerc_dng" "Leclerc DNG" "In den Leclerc DNG steigen" 0 LECLERC_DNG;
+    Kamaz5350 "kamaz_5350" "KamAZ-5350" "In den KamAZ steigen" 1 KAMAZ_5350;
+    TigrM "tigr_m" "Tigr-M" "In den Tigr steigen" 1 TIGR_M;
+    StormerHvm "stormer_hvm" "Stormer HVM" "In den Stormer steigen" 0 STORMER_HVM;
 }
 
 impl Art {
@@ -949,7 +961,7 @@ impl Art {
 
     /// who stops beside it gets ammunition; is mended
     pub fn bringt_munition(self) -> bool {
-        matches!(self.datei(), "lkw_man_hx" | "man_sv")
+        matches!(self.datei(), "lkw_man_hx" | "man_sv" | "kamaz_5350")
     }
 
     /// a gun or a missile on the ground: it has no engine, men or a lorry move it
