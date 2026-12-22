@@ -274,6 +274,9 @@ pub const KORD: Waffe = Waffe { v0: 840.0, tempo: 11.0, magazin: 50, nachladen: 
 /// eight in their tubes, faster than anything else that is guided
 pub const STARSTREAK: Waffe = Waffe { name: "Starstreak", kaliber: 130.0, durchschlag: 60.0, v0: 1000.0, magazin: 8, nachladen: 45.0, vorrat: 16, wirkung: 1.2, spreng: 4.0, ladung: 2.0, reichweite: 6_500.0, kegel: 0.96, naehe: 3.0, ..IRIS_T };
 
+/// the French 25 mm gun, faster than the American one
+pub const M811: Waffe = Waffe { tempo: 6.7, magazin: 75, vorrat: 450, ..M242 };
+
 // ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
 // A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
 

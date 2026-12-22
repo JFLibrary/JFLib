@@ -4847,6 +4847,7 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | Leclerc | `leclerc` | Kampfpanzer: leicht und schnell, 120-mm-Kanone mit Ladeautomat, zwei Mann im Turm |
 | FV510 Warrior | `fv510_warrior` | Schützenpanzer: 30-mm-Kanone mit zwei Ladestreifen zu drei Schuss, langsam und genau |
 | BMP-2 | `bmp_2` | Schützenpanzer: 30-mm-Kanone, ein Lenkflugkörper auf dem Turmdach |
+| VBCI | `vbci` | Schützenpanzer auf acht Rädern: 25-mm-Kanone, Ein-Mann-Turm, Heckrampe |
 | Panzir-S1 | `panzir_s1` | Flugabwehr auf Rädern: vier 30-mm-Rohre, zwölf Raketen, die nur Fliegendes suchen, zwei Radare |
 | Stormer HVM | `stormer_hvm` | Flugabwehr auf Ketten: acht Starstreak in einem Werfer auf dem Dach, ohne Radar |
 | Foxhound | `foxhound` | leichtes geschütztes Radfahrzeug, L7A2 im Drehring |
