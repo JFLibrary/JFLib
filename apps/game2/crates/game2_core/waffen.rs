@@ -260,6 +260,12 @@ pub const E6_57: Waffe = Waffe { name: "Flugabwehrrakete", kaliber: 90.0, durchs
 /// the British machine gun of the same calibre
 pub const L7A2: Waffe = Waffe { name: "L7A2", ..MG5 };
 
+/// the Leclerc's gun, 52 calibres long, loaded by a machine
+pub const CN120_26: Waffe = Waffe { durchschlag: 740.0, v0: 1790.0, nachladen: 6.0, vorrat: 40, ..L55_120 };
+
+/// the French machine gun of the same calibre
+pub const MAG_58: Waffe = Waffe { name: "MAG 58", ..MG5 };
+
 // ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
 // A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
 

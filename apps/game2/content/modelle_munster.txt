@@ -351,3 +351,9 @@ foxhound_wrack2 fahrzeuge/foxhound.jfs teile=1 zustand=ausgebrannt
 man_sv fahrzeuge/man_sv.jfs teile=1
 man_sv_wrack1 fahrzeuge/man_sv.jfs teile=1 zustand=beschaedigt
 man_sv_wrack2 fahrzeuge/man_sv.jfs teile=1 zustand=ausgebrannt
+leclerc fahrzeuge/leclerc.jfs teile=1
+leclerc_wrack1 fahrzeuge/leclerc.jfs teile=1 zustand=beschaedigt
+leclerc_wrack2 fahrzeuge/leclerc.jfs teile=1 zustand=ausgebrannt
+leclerc_dng fahrzeuge/leclerc_dng.jfs teile=1
+leclerc_dng_wrack1 fahrzeuge/leclerc_dng.jfs teile=1 zustand=beschaedigt
+leclerc_dng_wrack2 fahrzeuge/leclerc_dng.jfs teile=1 zustand=ausgebrannt

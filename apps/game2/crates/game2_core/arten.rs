@@ -804,6 +804,12 @@ const FOXHOUND: Werte = Werte { masse: 7_500.0, vor: 34.0, anzug: 3.4, kraft: 19
 /// the British lorry: two axles, shorter and lighter than the German one
 const MAN_SV: Werte = Werte { masse: 14_000.0, anzug: 2.7, kraft: 15.0, waffen: &[L7A2], ..LKW_HX };
 
+/// the French one: the lightest of the western ones, two men in its turret, a machine loads
+const LECLERC: Werte = Werte { masse: 56_000.0, vor: 19.7, zurueck: 10.5, anzug: 3.6, kraft: 23.5, wenden: 0.68, rohr: [-8.0 * GRAD, 20.0 * GRAD], waffen: &[CN120_26, SPRENG_120], mg_tempo: 12.0, gurt: 200, mg_vorrat: 1100, ..LEOPARD };
+
+/// the Leclerc's recovery vehicle, one road wheel longer
+const LECLERC_DNG: Werte = Werte { masse: 59_000.0, vor: 18.5, zurueck: 10.0, anzug: 2.9, kraft: 21.5, wenden: 0.62, waffen: &[MAG_58], ..BUEFFEL };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -899,6 +905,8 @@ arten! {
     PanzirS1 "panzir_s1" "Panzir-S1" "In den Panzir steigen" 1 PANZIR_S1;
     Foxhound "foxhound" "Foxhound" "In den Foxhound steigen" 0 FOXHOUND;
     ManSv "man_sv" "MAN SV" "In den MAN SV steigen" 0 MAN_SV;
+    Leclerc "leclerc" "Leclerc" "In den Leclerc steigen" 0 LECLERC;
+    LeclercDng "leclerc_dng" "Leclerc DNG" "In den Leclerc DNG steigen" 0 LECLERC_DNG;
 }
 
 impl Art {
@@ -950,7 +958,7 @@ impl Art {
     }
 
     pub fn repariert(self) -> bool {
-        matches!(self.datei(), "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules")
+        matches!(self.datei(), "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" | "leclerc_dng")
     }
 
     /// a helicopter, a jet

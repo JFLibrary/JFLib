@@ -4844,6 +4844,7 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | F-35B | `f_35b` | wie die F-35A, ohne Kanone; schwebt (V) auf Hubgebläse und Schwenkdüse |
 | IMR-3 | `imr_3` | Räumpanzer auf der Wanne des T-90: Schild in zwei Flügeln, Teleskoparm auf drehbarer Kabine |
 | Challenger 2 | `challenger_2` | Kampfpanzer, 120 mm mit gezogenem Rohr, zwei Munitionsarten |
+| Leclerc | `leclerc` | Kampfpanzer: leicht und schnell, 120-mm-Kanone mit Ladeautomat, zwei Mann im Turm |
 | FV510 Warrior | `fv510_warrior` | Schützenpanzer: 30-mm-Kanone mit zwei Ladestreifen zu drei Schuss, langsam und genau |
 | BMP-2 | `bmp_2` | Schützenpanzer: 30-mm-Kanone, ein Lenkflugkörper auf dem Turmdach |
 | Panzir-S1 | `panzir_s1` | Flugabwehr auf Rädern: vier 30-mm-Rohre, zwölf Raketen, die nur Fliegendes suchen, zwei Radare |
@@ -4859,6 +4860,7 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | M1150 ABV | `m1150_abv` | Minenräumer auf der Wanne des Abrams: Pflug über die ganze Breite, zwei Werfer für Räumschnüre unter Klappen (T) |
 | M1074 JAB | `m1074_jab` | Brückenleger auf der Wanne des Abrams: Scherenbrücke von 19 m, klappt in Schritten auf |
 | M88A2 Hercules | `m88a2_hercules` | Bergepanzer: Bockkran, der über den Bug schwenkt, Räumschild, Winde |
+| Leclerc DNG | `leclerc_dng` | Bergepanzer auf der Wanne des Leclerc: Kran, Räumschild, Winde |
 | Orlan-10 | `orlan_10` | kleine Aufklärungsdrohne auf ihrer Startschiene am Rand des Vorfelds; nur zum Ansehen (`munster.rs`, Bau `drohne`) |
 
 Ein Jet mit nur einem Triebwerk in der Mitte bekommt dessen Schub auf beiden Seiten der Rechnung (`jet.rs` `triebwerke`). Die Schachttore gehen auf,
