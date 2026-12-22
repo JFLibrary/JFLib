@@ -535,10 +535,14 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
         }
     }
     // (a transport in the air: its ramp, what is still in it)
+    let eigene = waffen.len();
     waffen.extend(crate::abwurf_hud::zeilen(s, p));
     y -= ui.dp(12);
-    for (name, wert, g, hell) in waffen.iter().rev() {
+    for (n, (name, wert, g, hell)) in waffen.iter().enumerate().rev() {
         y -= hoch + ui.dp(5);
+        // (what a load is called is long: "Als Nächstes: Palette mit Kanistern +3")
+        let mehr = if n >= eigene { ui.dp(66) } else { 0 };
+        let (x, b) = (x - mehr, b + mehr);
         zeile(ui, [x, y, b, hoch], name, wert, *hell);
         // (how far the loading is)
         ui.draw_color(if *g >= 1.0 { 0xFF8F_A860 } else { 0xFFE0_7A3C });
