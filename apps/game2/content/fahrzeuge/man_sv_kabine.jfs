@@ -1,0 +1,91 @@
+// (Munster) Die Kabine des MAN SV (HX60): die des Lkw der HX-Reihe (lkw_man_hx_kabine.jfs, lkw_man_hx_innen.jfs), um DZ versetzt, in den britischen
+// Farben, das Innere gespiegelt (der Fahrer sitzt rechts); dazu das Blinklicht, die Nummer und die Farbtafel.  Hier stehen auch die Farben und Wege,
+// auf denen jedes Teil des deutschen Wagens an diesen kommt.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("man_sv_masse.jfs")
+let H = import("lkw_man_hx_kabine.jfs")
+let I = import("lkw_man_hx_innen.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+
+let TARN = "challenger_tarn"
+let GRUEN = "challenger_gruen_lack"
+let SCHWARZ = "challenger_schwarz_lack"
+let GUMMI = "challenger_gummi"
+let ORANGE = "challenger_orange"
+let PLANE = "man_sv_plane"
+let RUCK = "challenger_ruck"
+let GLAS = H.GLAS
+let LICHT = H.LICHT
+let ALU = H.ALU
+let GURT = H.GURT
+let BODEN_M = H.BODEN_M
+let STAHL = H.STAHL
+let DUNKEL = H.DUNKEL
+let WEISS = "panzer_weiss"
+let NUMMER = "58"
+
+let DZ = -0.290                 // so weit sitzt alles bis zur Stirnwand der Pritsche weiter hinten als am Lkw der HX-Reihe
+let HZ = 0.290                  // und das Heck so viel weiter vorn
+
+let _FARBEN = {lkw_man_hx_tarn: "challenger_tarn", lkw_man_hx_gruen_lack: "challenger_gruen_lack", lkw_man_hx_schwarz_lack: "challenger_schwarz_lack", lkw_man_hx_gummi: "challenger_gummi", lkw_man_hx_waffe: "challenger_waffe_lack", lkw_man_hx_plane: "man_sv_plane", lkw_man_hx_orange: "challenger_orange", lkw_man_hx_messing: "challenger_messing", lkw_man_hx_rot: "challenger_rot_lack"}
+fn farbe(mat) { return _FARBEN.get(mat, mat) }
+/// Teile des Lkw der HX-Reihe in den Farben dieses Wagens, um dz versetzt
+fn her(liste, dz = 0.0) { return [teil(p.m.move(0, 0, dz), farbe(p.mat), p.name) for p in liste] }
+fn gespiegelt(liste) { return [teil(p.m.mirror("x"), p.mat, p.name) for p in liste] }
+/// die Nummer, h hoch, um den Ursprung in der xy-Ebene, nach +z
+fn nummer(h) { let z = geom.text(NUMMER, "Inter SemiBold", h, 0.003, {tracking: 40, tolerance: 0.006}); return z.m.move(-z.w / 2, -h * 0.364, 0) }
+
+// ---- was hier mit weniger Flächen gebaut ist als am Lkw der HX-Reihe (die Form ist dieselbe)
+
+/// was aus der Haut geschnitten ist (lkw_man_hx_kabine.jfs, _oeffnungen): das Loch der Luke und das Rückfenster haben gröbere Rundungen, ihre
+/// Ränder decken sie; g: so viel größer; alles = false: ohne die Öffnungen, die innen keiner sieht
+fn _oeffnungen(g, alles) {
+  let l = [kiste(-2, 0.9, 1.9, 2, H.SCHWELLE - g, H.RAD_Z - g * 2), geom.cylinder(0.406 + g, 0.4, 20).move(0, 2.80, 2.640), geom.region([wz.runde(0.400 - g, 2.180 - g, 0.920 + g, 2.600 + g, 0.040, 2)], 0.3, {}).move(0, 0, H.HINTEN - 0.1)]
+  if alles { l.push(kiste(-H.GRILL[0] - g, H.GRILL[1] - g, 3.9, H.GRILL[0] + g, H.GRILL[2] + g, 4.5)) }
+  for s in [1, -1] {
+    l.push(H.links(wz.zy(H.tuerumriss(-g), 0.95, 1.6), s))
+    l.push(H.links(H.an_scheibe(geom.region([H.scheibenumriss(-g)], 0.4, {}).move(0, 0, -0.2)), s))
+    if alles { l.push(H.links(kiste(1.05, H.TRITT[2] - g, H.TRITT[0] - g, 1.6, H.TRITT[3] + g, H.TRITT[1] + g), s)) }
+  }
+  return l
+}
+fn haut() { return geom.difference([H.huelle(), H.huelle(0.045, 1.0)] + _oeffnungen(0.0, true)) }
+fn innenhaut() { return geom.difference([H.huelle(0.0455, 1.385), H.huelle(0.055, 1.2)] + _oeffnungen(0.004, false)) }
+/// die Griffe an der Kabine, links; die Ösen auf dem Dach, links
+fn _griffe() {
+  let b = H.B
+  let fuss = um_x([[0, -0.004], [0.026, -0.004], [0.024, 0.010], [0, 0.011]], 10, 35)
+  return geom.merge(W.rohr(0.0125, [[b - 0.004, 1.600, 2.740], [b + 0.052, 1.600, 2.740], [b + 0.052, 1.900, 2.740], [b - 0.020, 2.600, 2.740], [b - 0.080, 2.606, 2.740]], 0.035, 6), H.an_flanke(fuss.move(0, 0.680, 2.740)), fuss.move(b, 1.600, 2.740))
+}
+fn _oesen() { let d = H.DACH; return geom.merge([wz.rohr_durch(0.011, [[q[0], d - 0.004, q[1]], [q[0], d + 0.036, q[1]], [q[0], d + 0.050, q[1] + 0.014], [q[0], d + 0.050, q[1] + 0.076], [q[0], d + 0.036, q[1] + 0.090], [q[0], d - 0.004, q[1] + 0.090]], 6) for q in [[0.880, 3.700], [0.950, 2.230]]]) }
+
+/// was fest an der Kabine sitzt
+fn aussen() {
+  let k = H.teile()
+  let quer = ["wanne wischer"]
+  let eigen = [teil(haut(), TARN, "wanne haut"), teil(innenhaut(), H.INNEN, "wanne innenhaut"), teil(W.seiten(_griffe()), SCHWARZ, "wanne griffe"), teil(W.seiten(_oesen()), STAHL, "wanne dachoesen")]
+  let t = her(eigen + W.ohne(k, quer + ["wanne haut", "wanne innenhaut", "wanne griffe", "wanne dachoesen"]) + gespiegelt(W.nur(k, quer)), DZ)
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne ${name}")) }
+  let v = fn(m) { return m.move(0, 0, DZ) }
+  // das orange Blinklicht auf seinem Fuß
+  let d = H.DACH
+  add(v(geom.lathe([[0, d + 0.058], [0.047, d + 0.058], [0.049, d + 0.085], [0.045, d + 0.150], [0.030, d + 0.172], [0, d + 0.178]], 18, 40).move(0.620, 0, 3.180)), ORANGE, "rundumlicht")
+  // die Nummer auf dem linken Feld am Bug, rechts die helle Tafel für die Brückenklasse (leer)
+  add(v(H.an_bug(nummer(0.160).move(0.832, 1.415, 0.0062))), WEISS, "nummer bug")
+  add(v(H.an_bug(um_z([[0, 0.0070], [0.086, 0.0070], [0.086, 0.0105], [0, 0.0105]], 24, 30).move(-0.832, 1.415, 0))), "lkw_man_hx_orange", "tafel bug")
+  return t
+}
+/// das Innere, das Lenkrad rechts; die Knöpfe an den Funkgeräten im Schatten hinter dem Sitz einfacher
+fn innen() {
+  let f = [[0.500 + 0.060 * k, 2.030, 0.016] for k in 0..4] + [[0.830 + 0.070 * k, 1.980, 0.014] for k in 0..4]
+  let kn = teil(geom.merge([um_z([[0, 2.438], [q[2], 2.438], [q[2] - 0.002, 2.456], [0, 2.457]], 8, 40).move(q[0], q[1], 0) for q in f]), H.GUMMI, "wanne funk knoepfe")
+  return her(gespiegelt(W.ohne(I.teile(), ["wanne funk knoepfe"])) + [kn], DZ)
+}
+fn teile() { return aussen() + innen() }
