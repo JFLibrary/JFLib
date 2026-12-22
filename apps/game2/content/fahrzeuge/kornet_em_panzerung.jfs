@@ -1,0 +1,17 @@
+// (Munster) Bleche und innere Teile der Kornet-EM (PANZER.md), in Millimetern, als einfache Kästen.  Nichts daran hält etwas auf.  Sie hat weder
+// Motor noch Tank; ihr einziger Flugkörper steckt im Rohr und zählt nicht als Munition im Fahrzeug.
+let KOERPER = [
+  {gruppe: "wanne", art: "zy", von: -0.085, bis: 0.085, punkte: [[-0.085, 0.215], [0.085, 0.215], [0.085, 0.360], [-0.085, 0.360]],
+   platten: ["Dreibein", "Dreibein", "Dreibein", "Dreibein"], dicke: [8, 8, 8, 8], seite: 8, seitenname: "Dreibein"},
+  {gruppe: "turm", art: "zy", von: -0.062, bis: 0.062, punkte: [[-0.070, 0.000], [0.070, 0.000], [0.060, 0.160], [-0.060, 0.160]],
+   platten: ["Getriebe", "Getriebe", "Getriebe", "Getriebe"], dicke: [8, 8, 8, 8], seite: 8, seitenname: "Getriebe"},
+  {gruppe: "rohr", art: "zy", von: -0.090, bis: 0.090, punkte: [[-0.800, 0.040], [0.700, 0.040], [0.700, 0.220], [-0.800, 0.220]],
+   platten: ["Startrohr", "Startrohr", "Startrohr", "Startrohr"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Startrohr"},
+  {gruppe: "rohr", art: "zy", von: 0.108, bis: 0.224, punkte: [[-0.380, 0.000], [-0.150, 0.000], [-0.040, 0.200], [-0.040, 0.300], [-0.380, 0.300]],
+   platten: ["Zielgerät", "Zielgerät", "Zielgerät", "Zielgerät", "Zielgerät"], dicke: [4, 4, 4, 4, 4], seite: 4, seitenname: "Zielgerät"},
+]
+let MODULE = [
+  {name: "turmkranz", gruppe: "turm", lo: [-0.080, -0.020, -0.080], hi: [0.080, 0.040, 0.080]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.076, 0.054, -0.700], hi: [0.076, 0.206, 0.600]},
+  {name: "optik", gruppe: "rohr", lo: [0.115, 0.020, -0.360], hi: [0.218, 0.290, -0.170]},
+]
