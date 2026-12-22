@@ -29,7 +29,7 @@ use crate::fracht::Laderaum;
 use crate::gefecht::Gefecht;
 use crate::jet::Jet;
 use crate::munster::stufe;
-use crate::panzer::{einheit, hin, Befehl, Panzer, VORN};
+use crate::panzer::{einheit, hin, Befehl, Panzer};
 use crate::spiel::DT;
 use crate::umfeld::{Laut, LautArt};
 use crate::welt::{EBENE_AUTO, EBENE_DECK, EBENE_PANZER, EBENE_TUER, EBENE_WELT};
@@ -323,7 +323,7 @@ impl Panzer {
     /// it as a load
     fn als_ladung(&self) -> Ladung {
         let b = &self.bau;
-        Ladung { koerper: self.koerper, masse: b.w.masse, halb: b.halb, hoch: b.mitte.y, plattform: true, ebenen: (EBENE_PANZER, crate::fracht::maske(b)) }
+        Ladung { koerper: self.koerper, masse: self.gewicht(), halb: b.halb, hoch: b.mitte.y, plattform: true, ebenen: (EBENE_PANZER, crate::fracht::maske(b)) }
     }
 
     /// its tail in the air (None: it has no hold): 0 shut .. 1 the ramp level and everything else of it out of the way
@@ -419,7 +419,7 @@ impl Gefecht {
         match (hinten, nein) {
             (Some(v), None) if self.schirme.pause == 0.0 => {
                 laute.push(Laut { art: LautArt::Bremse, ort: sim.iso(v.ladung.koerper).map_or(Vec3::ZERO, |i| i.pos) });
-                self.los(k, &v);
+                self.los(sim, k, &v);
             }
             (_, Some(x)) if b.feuer => self.ansage = Some(x),
             _ => {}
@@ -458,11 +458,11 @@ impl Gefecht {
     }
 
     /// this one goes
-    fn los(&mut self, k: usize, v: &Verzurrt) {
+    fn los(&mut self, sim: &mut Simulation, k: usize, v: &Verzurrt) {
         let Some(raum) = self.panzer[k].laderaum() else { return };
         self.schirme.nr += 1;
         self.schirme.pause = ABSTAND;
-        self.losbinden(v.wer);
+        self.losbinden(sim, v.wer);
         self.schirme.abwuerfe.push(Abwurf {
             nr: self.schirme.nr,
             wer: v.wer,
@@ -577,9 +577,12 @@ impl Abwurf {
         z
     }
 
-    /// it stands with its front to the plane's tail
-    pub fn rueckwaerts(&self) -> bool {
-        self.rollen.dreht.rotate(VORN).z < 0.0
+    /// where its side is that looks to the plane's tail, in its own frame: as far from its middle as its box goes there (it may have been backed
+    /// in, a pallet stands as the forks brought it)
+    pub fn achtern(&self) -> Vec3 {
+        let (d, h) = (self.rollen.dreht.inverse_rotate(-Vec3::Z), self.ladung.halb);
+        let weit = |d: f64, h: f64| if d.abs() > 1e-6 { h / d.abs() } else { f64::MAX };
+        Vec3::new(d.x, 0.0, d.z) * weit(d.x, h.x).min(weit(d.z, h.z))
     }
 
     /// what holds it now: the ends of its canopies' lines (the body's upper face)
@@ -712,7 +715,7 @@ impl Gefecht {
         self.panzer.iter().filter_map(|p| {
             let (_, rel) = p.fracht.filter(|f| f.0 == k)?;
             Some(Verzurrt { wer: Wer::Fahrzeug(p.nr), ladung: p.als_ladung(), rel })
-        }).collect()
+        }).chain(self.ladung.verzurrt(k)).collect()
     }
 
     /// what stands on a drop platform in a plane that flies, half its size
@@ -731,19 +734,29 @@ impl Gefecht {
     }
 
     /// it is no longer the hold's (its weight the plane loses as it leaves, not here)
-    pub fn losbinden(&mut self, wer: Wer) {
+    pub fn losbinden(&mut self, sim: &mut Simulation, wer: Wer) {
         match wer {
-            Wer::Fahrzeug(i) => self.panzer[i].fracht = None,
-            // (the loose cargo: nobody has any yet)
-            Wer::Stueck(_) => {}
+            Wer::Fahrzeug(i) => {
+                // (a lorry and its trailer leave one after the other)
+                if let Some(k) = self.gespann(i) {
+                    self.loesen(sim, if self.panzer[k].zug.is_some() { k } else { i });
+                }
+                self.panzer[i].fracht = None;
+            }
+            Wer::Stueck(n) => self.ladung.los(n as usize),
         }
     }
 
     /// it is down, `tempo` m/s fast as its platform met the ground (6 to 8 under open canopies)
-    pub fn aufgesetzt(&mut self, _sim: &mut Simulation, wer: Wer, tempo: f64) {
+    pub fn aufgesetzt(&mut self, sim: &mut Simulation, wer: Wer, tempo: f64) {
         match wer {
-            Wer::Fahrzeug(i) => self.panzer[i].hart_gelandet(tempo),
-            Wer::Stueck(_) => {}
+            Wer::Fahrzeug(i) => {
+                self.panzer[i].hart_gelandet(tempo);
+                if tempo >= HART {
+                    self.pritsche_zerdruecken(sim, i);
+                }
+            }
+            Wer::Stueck(n) => self.ladung.gelandet(sim, n as usize, tempo < HART),
         }
     }
 }

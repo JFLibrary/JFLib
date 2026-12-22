@@ -594,7 +594,7 @@ impl Gefecht {
         self.ansage = Some("Angehängt.");
     }
 
-    fn loesen(&mut self, sim: &mut Simulation, k: usize) {
+    pub(crate) fn loesen(&mut self, sim: &mut Simulation, k: usize) {
         let Some(p) = self.panzer.get_mut(k) else { return };
         p.ruhig = 0;
         if let Some(z) = p.zug.as_mut() {

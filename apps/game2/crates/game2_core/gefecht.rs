@@ -305,7 +305,8 @@ impl Gefecht {
         self.ladung.hinstellen(sim, |s| match s.halt {
             crate::ladung::Halt::Frei => kampf,
             crate::ladung::Halt::Gabel { wer: k, .. } | crate::ladung::Halt::Flugzeug { k, .. } | crate::ladung::Halt::Anhaenger { k, .. } => bleibt[k],
-            crate::ladung::Halt::Weg => false,
+            // (one in the air has nothing that carries it down any more)
+            crate::ladung::Halt::Weg | crate::ladung::Halt::Schirm | crate::ladung::Halt::Auf { .. } => false,
         });
         for i in 0..self.panzer.len() {
             // (a Pegasus that circles on its autopilot goes on)

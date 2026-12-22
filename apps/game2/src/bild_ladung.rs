@@ -4,18 +4,18 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use game2_core::ladung::SORTEN;
+use game2_core::ladung::{PLATT, SORTEN};
 use game2_core::spiel::Spiel;
 use physics::{Iso, Quat, Vec3};
 use render3d::{Instance, InstanceId, Material, MaterialId, MeshData, MeshId, Renderer, Scene, Transform};
 
 use crate::fuhrpark::transform;
 
-/// a load: its kind, where the middle of its bottom is (None: lost with the plane that carried it)
-pub type Lage = (u8, Option<Iso>);
+/// a load: its kind, where the middle of its bottom is (None: lost with the plane that carried it), whether it is crushed
+pub type Lage = (u8, Option<Iso>, bool);
 
 pub fn stand(s: &Spiel) -> Vec<Lage> {
-    s.gefecht.as_ref().map_or(Vec::new(), |g| g.ladung.stuecke.iter().map(|x| x.sorte as u8).zip(g.ladung.lagen(&s.sim)).collect())
+    s.gefecht.as_ref().map_or(Vec::new(), |g| g.ladung.stuecke.iter().zip(g.ladung.lagen(&s.sim)).map(|(x, l)| (x.sorte as u8, l, x.platt)).collect())
 }
 
 pub fn zwischen(a: &[Lage], b: &mut [Lage], k: f64) {
@@ -30,6 +30,15 @@ pub fn zwischen(a: &[Lage], b: &mut [Lage], k: f64) {
         let m = |a: f64, b: f64| a * (1.0 - k) + b * v;
         let n = Quat::new(m(r.x, o.x), m(r.y, o.y), m(r.z, o.z), m(r.w, o.w));
         y.1 = Some(Iso::new(p.pos.lerp(q.pos, k), n.normalize()));
+    }
+}
+
+/// where it is drawn: crushed it is lower, a little wider and out of square
+fn wo(l: &Lage) -> Transform {
+    match (l.1, l.2) {
+        (None, _) => FORT,
+        (Some(i), false) => transform(&i, [1.0; 3]),
+        (Some(i), true) => transform(&i.mul(&Iso::new(Vec3::ZERO, Quat::from_axis_angle(Vec3::Z, 0.035))), [1.04, PLATT as f32, 1.05]),
     }
 }
 
@@ -72,7 +81,7 @@ impl Teile {
                 s.remove(id)?;
             }
             for l in st {
-                let t = l.1.map_or(FORT, |i| transform(&i, [1.0; 3]));
+                let t = wo(l);
                 let ids = self.arten[l.0 as usize].iter().map(|&(mesh, material)| s.add(Instance { mesh, material, transform: t })).collect::<gpu::Result<Vec<_>>>()?;
                 self.stuecke.push((*l, ids));
             }
@@ -82,7 +91,7 @@ impl Teile {
                 continue;
             }
             x.0 = *l;
-            let t = l.1.map_or(FORT, |i| transform(&i, [1.0; 3]));
+            let t = wo(l);
             for &id in &x.1 {
                 s.set_transform(id, &t)?;
             }

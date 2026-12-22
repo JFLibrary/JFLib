@@ -665,7 +665,6 @@ pub const FENSTER: &[&str] = &[
     "{} km/h, bis {}",
     "Über Grund",
     "{} m, ab {}",
-    "Palette",
     "Als Nächstes: {}",
     "und {} weitere",
     "Laderaum leer",

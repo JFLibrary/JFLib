@@ -36,7 +36,7 @@ pub fn run(c: &mut Ctx) {
     }
 }
 
-fn nr(n: &str) -> usize {
+pub fn nr(n: &str) -> usize {
     sorte_nr(n).unwrap_or_else(|| unreachable!())
 }
 
@@ -47,7 +47,7 @@ pub fn dazu(s: &mut Spiel, art: &str, x: f64, y: f64, z: f64, gier: f64) -> usiz
     g.ladung.stuecke.len() - 1
 }
 
-fn halt(s: &Spiel, n: usize) -> Halt {
+pub fn halt(s: &Spiel, n: usize) -> Halt {
     s.gefecht.as_ref().map_or(Halt::Weg, |g| g.ladung.stuecke[n].halt)
 }
 
@@ -57,7 +57,7 @@ pub fn wo(s: &Spiel, n: usize) -> Iso {
 }
 
 /// how far it leans (degrees)
-fn schief(i: &Iso) -> f64 {
+pub fn schief(i: &Iso) -> f64 {
     let u = i.rot.rotate(Vec3::Y);
     physics::math::atan2(physics::math::sqrt(u.x * u.x + u.z * u.z), u.y).to_degrees()
 }
@@ -67,7 +67,7 @@ fn wach(s: &Spiel) -> usize {
 }
 
 /// the driver's joint: one of the forklift's by its name
-fn hub(s: &Spiel) -> f64 {
+pub fn hub(s: &Spiel) -> f64 {
     p(s).gelenke[0]
 }
 
@@ -525,4 +525,4 @@ pub fn bilder(st: &mut crate::bilder::Studio, foto: &mut crate::t_anhaenger::Fot
     foto(st, "ladung_c5_heck", l.transform_point(Vec3::new(15.0, 4.5, -47.0)), l.transform_point(Vec3::new(0.0, 4.0, -18.0)), 52.0)?;
     Ok(())
 }
-
+

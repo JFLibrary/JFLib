@@ -102,12 +102,18 @@ pub fn beladen(s: &mut Spiel, art: Art, was: &[Art], o: Vec3, tempo: f64) -> Res
     if s.gefecht.as_ref().is_none_or(|g| g.mein != nr) || s.platz().is_none() {
         s.benutzen(&format!("panzer:{nr}"));
     }
-    let rot = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
     let g = s.gefecht.as_mut().ok_or("kein Gefecht")?;
     for (i, (_, z)) in wer.iter().zip(&steht) {
         g.verzurren(&mut s.sim, *i, nr, *z);
     }
-    let t = &mut g.panzer[nr];
+    in_der_luft(s, nr, o, tempo)?;
+    Ok((nr, wer))
+}
+
+/// plane `nr`, the player at its controls, flies north over `o` from now on
+pub fn in_der_luft(s: &mut Spiel, nr: usize, o: Vec3, tempo: f64) -> Result<(), String> {
+    let rot = Quat::from_axis_angle(Vec3::Y, core::f64::consts::PI);
+    let t = &mut s.gefecht.as_mut().ok_or("kein Gefecht")?.panzer[nr];
     s.sim.set_iso(t.koerper, Iso::new(o + rot.rotate(t.bau.mitte), rot));
     s.sim.set_velocity(t.koerper, Vec3::new(0.0, 0.0, -tempo), Vec3::ZERO);
     if let Some(f) = t.flug.as_mut() {
@@ -119,7 +125,7 @@ pub fn beladen(s: &mut Spiel, art: Art, was: &[Art], o: Vec3, tempo: f64) -> Res
     }
     kurs(s, 0.0, 0.0);
     s.tick(&Eingabe::default());
-    Ok((nr, wer))
+    Ok(())
 }
 
 /// the mark: so many degrees to the right of north, up
@@ -131,7 +137,7 @@ fn kurs(s: &mut Spiel, rechts: f64, hoch: f64) {
     });
 }
 
-fn ueber(art: Art, was: &[Art], h: f64, tempo: f64) -> Result<Spiel, String> {
+pub fn ueber(art: Art, was: &[Art], h: f64, tempo: f64) -> Result<Spiel, String> {
     let mut s = crate::t_spiel::nachbau_spiel()?;
     welt::kiste(&mut s.sim, Vec3::new(XA - WEIT, -1.0, -WEIT), Vec3::new(XA + WEIT, 0.0, WEIT));
     beladen(&mut s, art, was, Vec3::new(XA, h, 6000.0), tempo)?;
@@ -212,7 +218,7 @@ fn heck(c: &mut Ctx, art: Art) -> Result<(), String> {
 }
 
 /// what was said last
-fn gesagt(s: &Spiel, was: &str) -> bool {
+pub fn gesagt(s: &Spiel, was: &str) -> bool {
     s.meldung.as_ref().is_some_and(|m| m.text.contains(was))
 }
 
@@ -320,7 +326,7 @@ fn einer(c: &mut Ctx, art: Art) -> Result<(), String> {
 }
 
 /// a vehicle's hull and its turret as boxes in its body's frame: their middle, half their size
-fn kisten(b: &Bauart) -> [(Vec3, Vec3); 2] {
+pub fn kisten(b: &Bauart) -> [(Vec3, Vec3); 2] {
     [(Vec3::ZERO, b.halb), (Vec3::new(b.turm_x, b.dach, b.turm_z) + b.turm_mitte - b.mitte, b.turm_halb)]
 }
 
@@ -346,7 +352,7 @@ fn dach(d: [f64; 3], z: f64) -> f64 {
 }
 
 /// how much air is over a load behind the hold: under the roof of the opening, behind its end under the tail cone and the tailplane
-fn luft_dahinter(plane: &Bauart, raum: &Laderaum, rel: &Iso, kisten: &[(Vec3, Vec3); 2]) -> f64 {
+pub fn luft_dahinter(plane: &Bauart, raum: &Laderaum, rel: &Iso, kisten: &[(Vec3, Vec3)]) -> f64 {
     let (ende, oben) = oeffnung(plane, raum);
     let mut weit = f64::MAX;
     for (m, halb) in kisten {

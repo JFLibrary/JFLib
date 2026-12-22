@@ -59,7 +59,7 @@ fn anhaenger(s: &mut Spiel, x: f64, z: f64, gier: f64, voll: bool) -> Result<(us
     Ok((k, v))
 }
 
-fn wagen(s: &Spiel, k: usize) -> Iso {
+pub fn wagen(s: &Spiel, k: usize) -> Iso {
     s.gefecht.as_ref().map_or(Iso::IDENTITY, |g| g.panzer[k].lage(&s.sim))
 }
 
@@ -72,12 +72,12 @@ fn text(s: &Spiel) -> String {
 }
 
 /// where the loads are in the trailer's frame
-fn drauf(s: &Spiel, k: usize, v: &[usize]) -> Vec<Vec3> {
+pub fn drauf(s: &Spiel, k: usize, v: &[usize]) -> Vec<Vec3> {
     let l = wagen(s, k);
     v.iter().map(|&n| l.inverse_transform_point(wo(s, n).pos)).collect()
 }
 
-fn verrutscht(a: &[Vec3], b: &[Vec3]) -> f64 {
+pub fn verrutscht(a: &[Vec3], b: &[Vec3]) -> f64 {
     a.iter().zip(b).map(|(a, b)| (*a - *b).length()).fold(0.0, f64::max)
 }
 
@@ -113,7 +113,7 @@ fn steht(c: &mut Ctx) -> Result<(), String> {
 }
 
 /// the lorry with the loaded trailer half a metre behind its hook, hooked on; the player in the lorry
-fn gespann(s: &mut Spiel, z: f64) -> Result<(usize, usize, Vec<usize>), String> {
+pub fn gespann(s: &mut Spiel, z: f64) -> Result<(usize, usize, Vec<usize>), String> {
     let o = (Vec3::new(XJ, 0.02, z), 0.0);
     s.panzer_dazu(Art::LkwHx, o, o);
     let l = s.gefecht.as_ref().map_or(0, |g| g.panzer.len() - 1);

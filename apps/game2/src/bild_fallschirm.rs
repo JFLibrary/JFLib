@@ -557,7 +557,7 @@ impl Eins {
         }
         // ---- the small canopy: behind the load, later over the main ones
         let steht = if a.phase == Phase::Rollt { stufe(0.05, 0.65, a.zeit) } else { 1.0 };
-        let hinten = fuss.transform_point(Vec3::new(0.0, 0.30, if a.phase == Phase::Rollt { heck(a, l.halb.z) } else { -l.halb.z }));
+        let hinten = fuss.transform_point(a.achtern() + Vec3::new(0.0, 0.30, 0.0));
         let (von, d, lang, gross) = match spitze.filter(|_| a.frei > HERAUS + 0.2) {
             Some((o, d)) => (o, (hinauf + d).normalize_or_zero(), 4.5 + (LEINE - 4.5) * clamp(1.0 - (a.frei - HERAUS - 0.2) * 1.2, 0.0, 1.0), 0.72),
             None => (hinten, hinauf, LEINE * (0.18 + 0.82 * steht), steht),
@@ -572,7 +572,3 @@ impl Eins {
     }
 }
 
-/// which end of a load leaves first, in its own frame (it may have been backed in)
-fn heck(a: &Abwurf, halb: f64) -> f64 {
-    if a.rueckwaerts() { halb } else { -halb }
-}
