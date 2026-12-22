@@ -1,0 +1,20 @@
+// (Munster) Die Gelenke des Bison, jedes um seinen eigenen Ursprung (M.GELENKE): Kran und Stützen (bison_kran.jfs), der Hubarm (bison_hubarm.jfs), die
+// zwei Türen (bison_kabine.jfs).
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("bison_masse.jfs")
+let K = import("bison_kabine.jfs")
+let C = import("bison_kran.jfs")
+let H = import("bison_hubarm.jfs")
+
+let teil = ht.teil
+fn finde(name) { for g in M.GELENKE { if g.name == name { return g } }; return nil }
+let TUER = finde("tuer l").ort
+
+fn teile(name) {
+  if name.starts_with("hub") { return H.gelenk(name) }
+  if !name.starts_with("tuer") { return C.gelenk(name) }
+  let l = K.tuer(TUER)
+  let s = name == "tuer l" ? 1 : -1
+  let p = [s > 0 ? q : teil(q.m.mirror("x"), q.mat, q.name) for q in l] + [K.nummer(s)]
+  return [teil(q.m.move(-s * TUER[0], -TUER[1], -TUER[2]), q.mat, "gelenk ${name} ${q.name}") for q in p]
+}

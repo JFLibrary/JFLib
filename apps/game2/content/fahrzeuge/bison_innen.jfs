@@ -1,0 +1,144 @@
+// (Munster) Das Innere der Kabine des Bison: Boden, Armaturenbrett mit Uhren und Schirmen, das Pult für Kran, Winden und Hubarm in der Mitte, Lenkrad,
+// Pedale, zwei Sitze, die Kästen und das Funkgerät an der Rückwand, der Himmel.  Gebaut auf INSASSEN und SEHSCHLITZ aus bison_masse.jfs.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("bison_masse.jfs")
+let K = import("bison_kabine.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr = W.rohr
+let seiten = W.seiten
+let SCHWARZ = K.SCHWARZ
+let INNEN = K.INNEN
+let GUMMI = K.GUMMI
+let LACK = K.LACK
+let STAHL = K.STAHL
+let DUNKEL = K.DUNKEL
+let WEISS = K.WEISS
+let BODEN_M = "bison_boden"
+let BRETT = "bison_brett"
+let SITZ = "bison_sitz"
+let NAHT = "bison_naht"
+let SCHIRM = "bison_schirm"
+let BODEN = 1.668
+let FAHRER = M.INSASSEN[0]
+let BEIFAHRER = M.INSASSEN[1]
+// das Lenkrad: 0,315 m über und 0,40 m vor der Hüfte, 55 Grad gegen die Waagerechte (so greifen die Hände der Figur)
+let RAD = [FAHRER[0], FAHRER[1] + 0.315, FAHRER[2] + 0.400]
+
+/// die Seite des Bretts zum Fahrer: z bei der Höhe y; m nach +z gebaut kommt darauf und sieht nach hinten
+let _FB = [4.6335, 2.250, 0.3387]
+fn _am_brett(m, x, y) { return W.zum_fahrer(m, x, y, _FB[0] + (y - _FB[1]) * _FB[2], 18.7) }
+fn brett() { return geom.intersection(zy([[4.710, 2.060], [5.400, 2.060], [5.400, 2.452], [4.790, 2.462], [4.698, 2.440], [4.612, 2.190]], -1.300, 1.300), K.huelle(0.061, 1.7)) }
+
+fn _brett(add) {
+  add(brett(), BRETT, "brett")
+  add(zy([[4.820, 2.440], [4.820, 2.466], [4.655, 2.492], [4.638, 2.480], [4.700, 2.420]], 0.410, 0.910).bevel(0.008, 1), BRETT, "uhrenhaube")
+  let ring = []
+  let blatt = []
+  let zeiger = []
+  for q in [[0.790, 2.365, 0.052, 62], [0.530, 2.365, 0.052, 28]] {
+    let u = W.uhr(q[2], q[3])
+    ring.push(_am_brett(u[0], q[0], q[1]))
+    blatt.push(_am_brett(u[1], q[0], q[1]))
+    zeiger.push(_am_brett(u[2], q[0], q[1]))
+  }
+  add(geom.merge(ring), STAHL, "uhren ringe")
+  add(geom.merge(blatt), DUNKEL, "uhren")
+  add(geom.merge(zeiger), WEISS, "uhren zeiger")
+  let rahmen = fn(b, h, x, y) { return _am_brett(geom.merge(W.stirn([wz.runde(-b - 0.012, -h - 0.012, b + 0.012, h + 0.012, 0.008, 2), wz.runde(-b, -h, b, h, 0.004, 1)], -0.002, 0.012, 0.003)), x, y) }
+  let sch = [[0.055, 0.045, 0.660, 2.365], [0.130, 0.080, 0.130, 2.335], [0.085, 0.060, -0.620, 2.350]]
+  add(geom.merge([rahmen(q[0], q[1], q[2], q[3]) for q in sch]), SCHWARZ, "schirme rahmen")
+  add(geom.merge([_am_brett(kiste(-q[0] + 0.001, -q[1] + 0.001, -0.002, q[0] - 0.001, q[1] - 0.001, 0.004), q[2], q[3]) for q in sch]), SCHIRM, "schirme")
+  // auf dem großen das Bild der Rückfahrkamera: der Hubarm als zwei Linien mit Marken
+  let z = []
+  for s in [1, -1] { z.push(_am_brett(geom.extrude([[0.030, -0.070], [0.034, -0.070], [0.014, 0.040], [0.010, 0.040]], 0.0025).move(0, 0, 0.0042), 0.130, 2.335)); z.push(_am_brett(geom.extrude([[-0.034, -0.070], [-0.030, -0.070], [-0.010, 0.040], [-0.014, 0.040]], 0.0025).move(0, 0, 0.0042), 0.130, 2.335)) }
+  for k in 0..4 { let b = 0.034 - 0.006 * k; z.push(_am_brett(kiste(-b, -0.050 + 0.026 * k, 0.003, b, -0.047 + 0.026 * k, 0.0055), 0.130, 2.335)) }
+  z.push(_am_brett(kiste(-0.040, -0.004, 0.003, 0.040, 0.000, 0.0055), 0.660, 2.365))
+  for k in 0..3 { z.push(_am_brett(kiste(-0.070, 0.030 - 0.030 * k, 0.003, -0.030 + 0.030 * k, 0.036 - 0.030 * k, 0.0055), -0.620, 2.350)) }
+  add(geom.merge(z), "panzer_gruen", "schirme bild")
+  // Schalter in Reihen, Drehknöpfe, Düsen der Lüftung
+  let s = []
+  for k in 0..8 { s.push(_am_brett(geom.merge(kiste(-0.014, -0.012, -0.002, 0.014, 0.012, 0.008), kiste(-0.007, -0.002, 0.005, 0.007, 0.008, 0.013)), 0.280 - 0.040 * k, 2.225)) }
+  for k in 0..5 { s.push(_am_brett(geom.merge(kiste(-0.014, -0.012, -0.002, 0.014, 0.012, 0.008), kiste(-0.007, -0.002, 0.005, 0.007, 0.008, 0.013)), -0.260 - 0.040 * k, 2.250)) }
+  for p in [[0.310, 2.390], [0.310, 2.330], [0.910, 2.290]] { s.push(_am_brett(um_z([[0, 0], [0.020, 0], [0.018, 0.015], [0, 0.017]], 12, 40), p[0], p[1])) }
+  for x in [0.385, 0.985, -0.390, -0.930] { s.push(_am_brett(geom.merge(um_z([[0.030, 0.0], [0.038, 0.0], [0.038, 0.008], [0.030, 0.008]], 12, 30), kiste(-0.031, -0.0025, 0.0, 0.031, 0.0025, 0.006), kiste(-0.0025, -0.031, 0.0, 0.0025, 0.031, 0.006)), x, 2.385)) }
+  add(geom.merge(s), SCHWARZ, "schalter")
+  add(geom.merge(_am_brett(kiste(-0.020, -0.012, -0.002, 0.020, 0.012, 0.007).bevel(0.003, 1), 0.910, 2.345), _am_brett(um_z([[0, 0], [0.013, 0], [0.012, 0.012], [0, 0.013]], 12, 40), -0.200, 2.320)), "bison_rot", "notschalter")
+  add(rohr(0.011, [[-0.860, 2.452, 4.790], [-0.860, 2.510, 4.760], [-0.460, 2.510, 4.760], [-0.460, 2.452, 4.790]], 0.03, 8), SCHWARZ, "haltegriff")
+}
+
+fn lenkung() {
+  let l = W.lenkrad(0.210, 0.420)
+  let hin = fn(m) { return m.rotate_x(-55).move(RAD[0], RAD[1], RAD[2]) }
+  return [teil(hin(l[0]), GUMMI, "lenkrad"), teil(geom.merge(hin(l[1]), hin(geom.merge(wz.rohr_durch(0.006, [[0.030, -0.110, 0], [0.160, -0.085, 0.02]], 6), geom.sphere(0.012, 8, 6).move(0.160, -0.097, 0.02), wz.rohr_durch(0.006, [[-0.030, -0.110, 0], [-0.155, -0.090, 0.02]], 6))), zy([[4.550, 2.090], [4.730, 2.090], [4.730, 2.230], [4.620, 2.370], [4.550, 2.340]], RAD[0] - 0.060, RAD[0] + 0.060).bevel(0.010, 1)), SCHWARZ, "lenksaeule")]
+}
+
+fn _bedienung(add) {
+  for p in lenkung() { add(p.m, p.mat, p.name) }
+  let p = []
+  for q in [[0.630, 0.042], [0.480, 0.027]] {
+    p.push(wz.rohr_durch(0.009, [[q[0], 2.110, 4.790], [q[0], 1.970, 4.795], [q[0], 1.860, 4.740]], 6))
+    p.push(kiste(-q[1], -0.036, -0.008, q[1], 0.044, 0.006).bevel(0.004, 1).rotate_x(-28).move(q[0], 1.855, 4.736))
+  }
+  p.push(zy([[4.680, BODEN - 0.002], [4.860, BODEN - 0.002], [4.860, 1.800]], 0.790, 0.920))
+  add(geom.merge(p), SCHWARZ, "pedale")
+  add(seiten(geom.intersection(kiste(0.300, BODEN - 0.002, 4.200, 1.240, BODEN + 0.010, 5.300), K.huelle(0.090, 1.5))), BODEN_M, "matten")
+}
+
+/// die Mittelkonsole zwischen den Sitzen: vorn Wahlhebel und Bremse, hinten das Pult für Kran, Winden und Hubarm mit seinen sechs Hebeln
+fn _konsole(add) {
+  add(geom.merge(zy([[3.500, BODEN - 0.002], [4.450, BODEN - 0.002], [4.530, 1.940], [4.450, 2.070], [3.770, 2.160], [3.500, 2.160]], -0.200, 0.200).bevel(0.014, 1), zy([[4.310, BODEN - 0.002], [4.900, BODEN - 0.002], [4.900, 2.100], [4.680, 2.100], [4.390, 2.020]], -0.170, 0.170).bevel(0.012, 1)), BRETT, "konsole")
+  let auf = fn(m, x, z) { return m.rotate_x(7.5).move(x, 2.070 + (4.450 - z) * 0.1324, z) }
+  let s = [auf(geom.merge(kiste(-0.050, -0.004, -0.080, 0.050, 0.010, 0.080).bevel(0.004, 1), wz.rohr_durch(0.008, [[0, 0.004, 0.010], [0, 0.090, 0.024]], 8), geom.sphere(0.021, 9, 6).move(0, 0.082, 0.026)), 0.100, 4.340), auf(geom.merge(kiste(-0.030, -0.004, -0.055, 0.030, 0.012, 0.055).bevel(0.004, 1), wz.rohr_durch(0.009, [[0, 0.004, -0.010], [0, 0.066, -0.030]], 8)), -0.090, 4.340)]
+  for k in 0..6 { s.push(auf(geom.merge(kiste(-0.018, -0.004, -0.032, 0.018, 0.008, 0.032), wz.rohr_durch(0.0055, [[0, 0.004, 0], [0, 0.070, -0.006]], 6), geom.sphere(0.0125, 7, 5).move(0, 0.056, -0.006)), 0.140 - 0.056 * k, 4.110)) }
+  for k in 0..8 { s.push(auf(kiste(-0.014, -0.004, -0.013, 0.014, 0.010, 0.013), 0.120 - 0.042 * (k % 4), 3.960 - 0.045 * int(k / 4))) }
+  add(geom.merge(s), SCHWARZ, "konsole hebel")
+  add(geom.merge(auf(um_x([[0, -0.012], [0.016, -0.012], [0.016, 0.012], [0, 0.012]], 12, 35).rotate_z(90).move(0, 0.004, 0), -0.130, 3.940)), "bison_rot", "konsole not")
+}
+
+fn _sitze(add) {
+  for q in [[FAHRER, "fahrer"], [BEIFAHRER, "beifahrer"]] {
+    let s = W.sitz(q[0], 0.480, BODEN, 0.56)
+    add(s[0], SCHWARZ, "sitz ${q[1]} gestell")
+    add(s[1], SITZ, "sitz ${q[1]}")
+    add(s[2], NAHT, "sitz ${q[1]} naehte")
+  }
+}
+
+fn _hinten(add) {
+  // an der Rückwand eine Bank aus Kästen, darauf links ein Staukasten, rechts der Träger mit den Funkgeräten
+  let z = K.HINTEN + 0.064
+  add(geom.intersection(kiste(-1.28, BODEN - 0.002, z - 0.006, 1.28, 2.110, 3.480), K.huelle(0.059, 1.5)), INNEN, "kasten")
+  add(geom.merge([kiste(x - 0.260, 1.740, 3.476, x + 0.260, 2.040, 3.488).bevel(0.004, 1) for x in [-0.880, -0.300, 0.300, 0.880]]), INNEN, "kasten klappen")
+  add(geom.merge([kiste(x - 0.030, 1.985, 3.484, x + 0.030, 2.010, 3.500).bevel(0.003, 1) for x in [-0.880, -0.300, 0.300, 0.880]]), SCHWARZ, "kasten griffe")
+  add(geom.merge(kiste(0.330, 2.108, z, 1.130, 2.520, 3.400).bevel(0.008, 1), kiste(0.450, 2.300, 3.398, 1.010, 2.320, 3.412)), INNEN, "staukasten")
+  add(geom.merge(kiste(-1.130, 2.108, z + 0.010, -0.330, 2.126, 3.400).bevel(0.004, 1), kiste(-0.346, 2.120, z + 0.020, -0.334, 2.280, 3.390)), SCHWARZ, "funk traeger")
+  add(geom.merge(kiste(-0.690, 2.124, z + 0.020, -0.360, 2.350, 3.380).bevel(0.008, 1), kiste(-1.100, 2.124, z + 0.020, -0.720, 2.310, 3.380).bevel(0.008, 1)), LACK, "funk")
+  let f = [um_z([[0, 3.378], [0.016, 3.378], [0.014, 3.396], [0, 3.398]], 12, 40).move(-0.420 - 0.060 * k, 2.295, 0) for k in 0..4]
+  f += [um_z([[0, 3.378], [0.014, 3.378], [0.013, 3.394], [0, 3.395]], 10, 40).move(-0.780 - 0.070 * k, 2.250, 0) for k in 0..4]
+  add(geom.merge(f), GUMMI, "funk knoepfe")
+  add(geom.merge(kiste(0.360, 2.519, z + 0.020, 0.700, 2.630, 3.320).bevel(0.010, 1)), "bison_gelb", "verbandkasten")
+  add(geom.lathe([[0, 0], [0.050, 0.0], [0.055, 0.010], [0.055, 0.250], [0.040, 0.285], [0.018, 0.300], [0, 0.302]], 18, 35).move(0.100, 2.108, 3.200), "bison_rot", "loescher")
+  add(geom.merge(geom.cylinder(0.016, 0.050, 10).move(0.100, 2.405, 3.200), kiste(0.070, 2.445, 3.190, 0.140, 2.459, 3.280), kiste(0.030, 2.275, z - 0.006, 0.170, 2.295, 3.260)), SCHWARZ, "loescher ventil")
+  // der Himmel: die Leuchte, die Sonnenblenden über den Scheiben, Griffe
+  add(geom.merge(kiste(-0.110, 3.146, 3.900, 0.110, 3.172, 4.050).bevel(0.006, 1), seiten(geom.merge(kiste(0.200, 0, -0.140, 0.780, 0.014, 0).bevel(0.004, 1).rotate_x(4).move(0, 3.110, 4.640), kiste(0.260, 3.112, 4.540, 0.280, 3.174, 4.560), kiste(0.700, 3.112, 4.540, 0.720, 3.174, 4.560), rohr(0.010, [[0.300, 3.174, 4.000], [0.300, 3.110, 4.000], [0.300, 3.110, 4.180], [0.300, 3.174, 4.180]], 0.03, 6)))), SCHWARZ, "himmel")
+  add(kiste(-0.090, 3.141, 3.920, 0.090, 3.149, 4.030), K.LICHT, "himmel leuchte")
+}
+
+fn teile() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "wanne innen ${name}")) }
+  _brett(add)
+  _bedienung(add)
+  _konsole(add)
+  _sitze(add)
+  _hinten(add)
+  return t
+}

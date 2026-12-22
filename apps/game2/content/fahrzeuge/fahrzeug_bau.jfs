@@ -55,8 +55,9 @@ fn bauen(M, T, name, o = {}) {
   _passung(gelenke)
   let teile = int(params.get("teile", 0)) == 1
   let zustand = params.get("zustand", "heil")
-  let gier = float(params.get("turm", 0))
-  let hoch = float(params.get("rohr", 0))
+  // (o.turm, o.rohr: eine andere Vorgabe, etwa der quer liegende Kran des Bison)
+  let gier = float(o.get("turm", params.get("turm", 0)))
+  let hoch = float(o.get("rohr", params.get("rohr", 0)))
   let auf = int(params.get("auf", 0)) == 1
   let setze = fn(liste, f) { for t in liste { model.add(f(t.m), t.mat, t.name) } }
   let hier = fn(m) { return m }

@@ -1,0 +1,107 @@
+// (Munster) Die Maße des Bergewagens Bison (schwerer Bergekranwagen der Bundeswehr, vier Achsen, geschützte Kabine): was PANZER.md und FAHRZEUG.md
+// verlangen, dazu KRAN (game2_core/kran.rs), HUBARM (game2_core/abschleppen.rs) und ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und
+// Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links; der Wagen reicht von z -5,25 (der Hubarm hochgeklappt)
+// bis 5,57, 10,8 m lang, 2,84 m breit, 3,49 m hoch bis zu den Rundumleuchten (das Ersatzrad auf dem Bergeausleger liegt höher).
+let NAME = "Bison"
+let ANTRIEB = "rad"
+
+// ---- vier angetriebene Achsen, die beiden vorderen lenken; 14.00 R 20, vorn einzeln (a), hinten Zwillinge (b)
+let ACHSEN_Z = [3.750, 2.000, -2.150, -3.600]
+let ROLLEN_ART = ["a", "a", "b", "b"]
+let ROLLE_R = 0.630
+let ROLLE_Y = 0.630
+let AUS = 0.18
+let EIN = 0.13
+let SPUR = 1.030
+let SPUR_JE = [1.030, 1.030, 0.855, 0.855]
+let REIFEN = 0.380
+let KETTENBREITE = 0.380
+let LENKEN = [1.0, 0.62, 0.0, 0.0]
+let EINSCHLAG = 38
+let ANGETRIEBEN = [1, 1, 1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Kran hinter der Kabine: seine Säule dreht sich (turm, Ursprung: der Drehkranz auf dem Rahmen, rechts der Mitte), der Ausleger kippt um
+// den Bolzen oben an ihr (rohr, er zeigt nach +z).  Zusammengelegt liegt er quer nach links: turm = 90 (KRAN.ruhe)
+let DACH = 1.500
+let TURM_X = -0.500
+let TURM_Z = 1.720
+let ZAPFEN = [1.420, -0.300]
+
+// ---- er hat keine Waffe
+let MUENDUNG = 0
+let MUENDUNGEN = []
+let RUECKLAUF = 0
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0, 0, 0]
+let NEBEL = []
+let KUPPEL = [0, 0]
+let LUKE = nil
+
+let ANTENNEN = [[-1.080, 3.235, 3.180], [1.080, 3.235, 3.180]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt.  Der Kran: fünf Schüsse, der Haken an seinem Seil, vorn und hinten je zwei Stützen (FAHRZEUG.md, Kranwagen).  Der
+// Hubarm am Heck: der Schlitten fährt am Mast hinab, der Arm klappt um den Bolzen darin nach hinten (-7: hochgeklappt und an den Bergeausleger
+// gelehnt, 90: waagerecht), sein Schuss fährt heraus, vorn trägt er die Hubbrille, die sich unter dem geschleppten Wagen frei um die Senkrechte dreht
+let GELENKE = [
+  {name: "teleskop 1", an: "rohr", ort: [0.0, 0.120, 1.820], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.30, ruhe: 0, tempo: 0.22, nutzen: "kran"},
+  {name: "teleskop 2", an: "teleskop 1", ort: [0.0, 0.0, 0.056], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.30, ruhe: 0, tempo: 0.22, nutzen: "kran", wie: "teleskop 1"},
+  {name: "teleskop 3", an: "teleskop 2", ort: [0.0, 0.0, 0.056], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.30, ruhe: 0, tempo: 0.22, nutzen: "kran", wie: "teleskop 1"},
+  {name: "teleskop 4", an: "teleskop 3", ort: [0.0, 0.0, 0.056], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.30, ruhe: 0, tempo: 0.22, nutzen: "kran", wie: "teleskop 1"},
+  {name: "teleskop 5", an: "teleskop 4", ort: [0.0, 0.0, 0.056], achse: [0, 0, 1], art: "schub", von: 0, bis: 1.30, ruhe: 0, tempo: 0.22, nutzen: "kran", wie: "teleskop 1"},
+  {name: "haken", an: "teleskop 5", ort: [0.0, -0.165, 0.130], achse: [0, -1, 0], art: "schub", von: 0.20, bis: 14.0, ruhe: 0.30, tempo: 0.7, nutzen: "kran", lot: true, hubseil: [[0.0, -0.070], [0.0, 0.070]]},
+  {name: "stuetze vl", an: "wanne", ort: [1.290, 1.390, 1.170], achse: [1, 0, 0], art: "schub", von: 0, bis: 0.90, ruhe: 0, tempo: 0.45, nutzen: "kran"},
+  {name: "stuetze vr", an: "wanne", ort: [-1.290, 1.390, 1.170], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.90, ruhe: 0, tempo: 0.45, nutzen: "kran"},
+  {name: "stuetze hl", an: "wanne", ort: [1.235, 1.060, -4.505], achse: [1, 0, 0], art: "schub", von: 0, bis: 0.65, ruhe: 0, tempo: 0.45, nutzen: "kran"},
+  {name: "stuetze hr", an: "wanne", ort: [-1.235, 1.060, -4.505], achse: [-1, 0, 0], art: "schub", von: 0, bis: 0.65, ruhe: 0, tempo: 0.45, nutzen: "kran"},
+  {name: "stempel vl", an: "stuetze vl", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 1.42, ruhe: 0, tempo: 0.35, nutzen: "kran"},
+  {name: "stempel vr", an: "stuetze vr", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 1.42, ruhe: 0, tempo: 0.35, nutzen: "kran"},
+  {name: "stempel hl", an: "stuetze hl", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 1.02, ruhe: 0, tempo: 0.35, nutzen: "kran"},
+  {name: "stempel hr", an: "stuetze hr", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 1.02, ruhe: 0, tempo: 0.35, nutzen: "kran"},
+  {name: "hubschlitten", an: "wanne", ort: [0.0, 0.920, -5.020], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.620, ruhe: 0, tempo: 0.16, nutzen: "hubarm"},
+  {name: "hubarm", an: "hubschlitten", ort: [0, 0, 0], achse: [-1, 0, 0], art: "dreh", von: -7, bis: 96, ruhe: -7, tempo: 14, nutzen: "hubarm"},
+  {name: "hubschuss", an: "hubarm", ort: [0, 0, 0], achse: [0, 1, 0], art: "schub", von: 0, bis: 1.30, ruhe: 0, tempo: 0.30, nutzen: "hubarm"},
+  {name: "hubbrille", an: "hubschuss", ort: [0.0, 2.420, 0.0], achse: [0, 0, 1], art: "dreh", von: -60, bis: 60, ruhe: 0, tempo: 60, nutzen: "hubarm"},
+  {name: "tuer l", an: "wanne", ort: [1.296, 2.360, 4.890], achse: [0, -1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.296, 2.360, 4.890], achse: [0, 1, 0], art: "dreh", von: 0, bis: 68, ruhe: 0, tempo: 100, nutzen: "tuer"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+
+// ---- der Kran (game2_core/kran.rs, wie beim Kranwagen).  ruhe: so steht er zusammengelegt, [Säule, Ausleger] in Grad; frei: so steil muss der
+// Ausleger wenigstens stehen, wo er über Kabine und Aufbau schwenkt, [Säule von, bis, wenigstens] in Grad
+let KRAN = {
+  stuetzen: [["stuetze vl", "stempel vl"], ["stuetze vr", "stempel vr"], ["stuetze hl", "stempel hl"], ["stuetze hr", "stempel hr"]],
+  fuss: 0.460, teller: 0.145, hebt: 0.080,
+  teleskop: "teleskop 1", haken: "haken", flasche: [0.560, 90],
+  sitz: [0.520, 1.900, -0.150],
+  ausleger: [0.150, 0.200, 0.120, 0.150, 2.270],
+  oberwagen: [[0.0, 0.900, -0.200], [0.260, 0.700, 0.300]],
+  winde: [0.0, 1.800, -0.200], rolle: [0.0, 0.135, 0.100],
+  steigt: 76, tempo: [16.0, 8.0],
+  ruhe: [90, 0], frei: [[-60, 60, 28], [120, 240, 24]],
+  tragkraft: [[2, 7500], [2.5, 6600], [3, 5700], [4, 4300], [5, 3400], [6, 2800], [7, 2300], [8, 1950], [9, 1700]],
+}
+
+// ---- der Hubarm (game2_core/abschleppen.rs).  auflage: so weit über der Mittellinie des Arms liegen die Gabeln an der Achse an; arm: seine halbe
+// Breite und Höhe; heck: so weit hinter dem Ursprung reicht der Wagen mit ausgeklapptem Arm; traegt: höchstens auf der Brille (kg); seil: zwei Ösen
+// für die Ketten, mit denen die Achse auf der Brille gesichert wird (im Bezug der Brille)
+let HUBARM = {schlitten: "hubschlitten", arm: "hubarm", schuss: "hubschuss", brille: "hubbrille", auflage: 0.120, dick: [0.165, 0.115], heck: -5.150, frei: 0.25, traegt: 16000, ketten: [[0.300, -0.140, 0.060], [-0.300, -0.140, 0.060]]}
+
+// ---- hier kommt das Seil der Heckwinde aus dem Seilfenster
+let SEIL = [0.640, 1.140, -4.720]
+
+// ---- die Hüften des Fahrers und des Beifahrers; der Boden 0,46 m darunter
+let INSASSEN = [[0.660, 2.130, 4.050, 0], [-0.660, 2.130, 4.050, 0]]
+
+// das Auge des Fahrers, 0,75 m über seiner Hüfte: über das Lenkrad durch die linke der zwei Frontscheiben
+let SEHSCHLITZ = [0.660, 2.880, 4.100]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.920, 0.200]
+let WANNE_HALB = [1.400, 1.300, 5.350]
+let TURM_MITTE = [0.0, 0.900, 0.200]
+let TURM_HALB = [0.250, 0.850, 0.900]

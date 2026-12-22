@@ -1,0 +1,38 @@
+// (Munster) Die Materialien des Bison: überall derselbe matte Olivlack, etwas grüner als der des Kranwagens, Gummi und Kühler schwarz, die Kolben der
+// Zylinder blank; für die Wracks verkohlt und verrostet.  Das Übrige: panzer_material.jfs.
+let _defs = [
+  ["bison_lack", {texture: "armor_paint", color: "#48543a", tile: 2.4, wear: 0.22, seed: 710}],
+  ["bison_kran_lack", {texture: "armor_paint", color: "#434d38", tile: 1.8, wear: 0.26, seed: 711}],         // Kran, Hubarm, Bergeausleger
+  ["bison_rad_lack", {texture: "armor_paint", color: "#435037", tile: 1.0, wear: 0.40, seed: 712}],          // die Felgen: Lack unter Staub
+  ["bison_deck_lack", {texture: "armor_paint", color: "#454b3b", tile: 1.0, wear: 0.62, seed: 713}],         // Tritte und Deckel, abgetreten
+  ["bison_schwarz_lack", {texture: "armor_paint", color: "#20211f", tile: 1.4, wear: 0.32, seed: 714}],
+  ["bison_kunststoff", {texture: "rubber", color: "#232423", tile: 0.6, wear: 0.35, seed: 715}],             // Kühlergrill, Luftfilter, Batteriekasten
+  ["bison_innen_lack", {texture: "paint", color: "#7b7e74", tile: 1.2, wear: 0.18, seed: 716}],
+  ["bison_brett", {texture: "paint", color: "#2b2d2e", tile: 0.6, wear: 0.22, seed: 717}],
+  ["bison_reifen", {texture: "plaster", color: "#2a2927", tile: 0.6, wear: 0.38, seed: 718}],
+  ["bison_gummi", {color: "#1b1b1a", roughness: 0.92}],
+  ["bison_boden", {texture: "rubber", color: "#33322d", tile: 0.5, wear: 0.65, seed: 719}],
+  ["bison_sitz", {texture: "linen", color: "#343730", tile: 0.4, wear: 0.35, count: 64, seed: 720}],
+  ["bison_naht", {texture: "linen", color: "#4a4d3e", tile: 0.2, wear: 0.3, count: 40, seed: 721}],
+  ["bison_blank", {texture: "zinc", color: "#a5a7a4", tile: 0.7, wear: 0.42, seed: 722}],                    // Kolbenstangen
+  ["bison_alu", {texture: "zinc", color: "#8a8d89", tile: 0.6, wear: 0.5, seed: 723}],
+  ["bison_auspuff", {texture: "cast_iron", color: "#3a3733", tile: 0.5, wear: 0.60, seed: 724}],
+  ["bison_seil", {texture: "cast_iron", color: "#5a5853", tile: 0.12, wear: 0.5, seed: 725}],
+  ["bison_haken", {texture: "cast_iron", color: "#2f2a27", tile: 0.4, wear: 0.6, seed: 726}],
+  ["bison_weiss", {texture: "paint", color: "#e4e0d2", tile: 0.6, wear: 0.35, seed: 727}],
+  ["bison_rot", {texture: "paint", color: "#b02a22", tile: 0.6, wear: 0.35, seed: 728}],
+  ["bison_gelb", {texture: "paint", color: "#d3a522", tile: 0.6, wear: 0.35, seed: 729}],
+  ["bison_scheibe", {color: "#a9bcba", roughness: 0.05, alpha: 0.20}],
+  ["bison_sprung", {color: "#dfe8e8", roughness: 0.5, alpha: 0.60}],
+  ["bison_licht", {color: "#dfe6e6", roughness: 0.10}],
+  ["bison_orange", {color: "#d4701c", roughness: 0.3}],
+  ["bison_spiegel", {color: "#b4c2c8", roughness: 0.04}],
+  ["bison_schirm", {color: "#1d3a44", roughness: 0.12}],
+  // ---- die Wracks
+  ["bison_verkohlt_tarn", {texture: "burnt", color: "#4b4d38", color2: "#54402e", tile: 2.5, wear: 0.86, seed: 735}],
+  ["bison_rost_brand", {texture: "burnt", color: "#7d5a40", color2: "#6b4a34", tile: 2.1, wear: 1.0, seed: 736}],
+  ["bison_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 737}],
+  ["bison_asche", {texture: "burnt", color: "#4b4844", color2: "#35322f", tile: 0.7, wear: 0.0, seed: 738}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

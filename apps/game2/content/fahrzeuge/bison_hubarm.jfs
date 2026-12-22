@@ -1,0 +1,111 @@
+// (Munster) Der Hubarm am Heck des Bison, jedes Teil um seinen eigenen Ursprung (M.GELENKE): der Schlitten im Mast, der Arm (gebaut in seiner Richtung
+// +y; ausgeklappt zeigt er nach hinten und seine Seite +z nach oben), der Schuss darin mit der Gabel vorn, die Hubbrille: ein Querbalken, der sich
+// um den Bolzen der Gabel dreht, mit zwei Sätteln, auf denen die Achse des geschleppten Wagens liegt.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let M = import("bison_masse.jfs")
+let F = import("bison_fahrwerk.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let schraube = wz.schraube
+let rohr = W.rohr
+let walze = W.walze
+let seiten = W.seiten
+let flanke = W.flanke
+let runde = wz.runde
+let kreis = wz.kreis
+let LACK = "bison_kran_lack"
+let SCHWARZ = "bison_schwarz_lack"
+let STAHL = "panzer_stahl"
+let DUNKEL = "panzer_dunkel"
+let BLANK = "bison_blank"
+let GUMMI = "bison_gummi"
+let GELB = "bison_gelb"
+let ROT = "bison_rot"
+let WEISS = "bison_weiss"
+
+let AB = [0.165, 0.115, 0.014]   // der Arm: halbe Breite, halbe Höhe, Blech
+let AS = [0.136, 0.092, 0.012]   // der Schuss darin
+let ENDE = 2.080                 // so weit reicht der Arm
+let KOPF = M.GELENKE[17].ort[1]  // der Bolzen der Brille im Schuss
+
+/// ein hohler Kasten entlang y von y0 bis y1
+fn _kasten(q, y0, y1) { return geom.region([runde(-q[0], -q[1], q[0], q[1], 0.012, 2), runde(-q[0] + q[2], -q[1] + q[2], q[0] - q[2], q[1] - q[2], 0.006, 2)], y1 - y0, {}).rotate_x(-90).move(0, y0, 0) }
+fn _kragen(q, y0, y1, e) { return geom.region([runde(-q[0] - e, -q[1] - e, q[0] + e, q[1] + e, 0.014, 2), runde(-q[0] + 0.002, -q[1] + 0.002, q[0] - 0.002, q[1] - 0.002, 0.010, 2)], y1 - y0, {bevel: 0.004}).rotate_x(-90).move(0, y0, 0) }
+
+fn _schlitten(add) {
+  // die zwei Seiten: außen die Platte hinter der Schiene, in der Schiene der Gleitschuh, dazwischen ein Steg; unten ein Querriegel
+  for s in [1, -1] {
+    let l = fn(m) { return s > 0 ? m : m.mirror("x") }
+    let n = s > 0 ? "l" : "r"
+    add(l(geom.merge(kiste(0.250, -0.180, 0.086, 0.392, 0.820, 0.124).bevel(0.005, 1), kiste(0.252, 0.330, 0.120, 0.286, 0.810, 0.300))), LACK, "platte ${n}")
+    add(l(geom.merge(kiste(0.280, 0.340, 0.158, 0.356, 0.500, 0.330).bevel(0.004, 1), kiste(0.280, 0.640, 0.158, 0.356, 0.800, 0.330).bevel(0.004, 1))), GUMMI, "gleitschuh ${n}")
+    // das Auge des Bolzens
+    add(l(geom.merge(flanke([[[0.110, -0.180], [0.110, 0.220], [-0.020, 0.110], [-0.085, 0.060], [-0.100, 0.0], [-0.085, -0.060], [-0.020, -0.110]], kreis(0, 0, 0.0505, 18)], 0.250, 0.044, 0.004), um_x([[0.0505, 0.292], [0.082, 0.292], [0.078, 0.314], [0.0505, 0.314], [0.0505, 0.292]], 20, 35))), LACK, "auge ${n}")
+    add(l(geom.merge([schraube(0.012, 0.012).rotate_x(-90).move(0.345, y, 0.087) for y in [-0.130, 0.060, 0.250, 0.440, 0.630, 0.770]])), STAHL, "schrauben ${n}")
+  }
+  add(geom.merge(kiste(-0.300, -0.180, 0.120, 0.300, -0.060, 0.190).bevel(0.005, 1), kiste(-0.060, -0.180, 0.180, 0.060, -0.120, 0.350).bevel(0.005, 1)), LACK, "querriegel")
+  add(geom.cylinder(0.0285, 1.050, 14).move(0, -0.130, 0.304), BLANK, "stange")
+  add(um_x([[0, -0.330], [0.050, -0.330], [0.050, 0.330], [0, 0.330]], 20, 35), STAHL, "bolzen")
+}
+
+fn _arm(add) {
+  add(_kasten(AB, 0.060, ENDE), LACK, "kasten")
+  add(geom.merge(kiste(-AB[0] + 0.004, -0.095, -0.090, -AB[0] + 0.034, 0.100, 0.090), kiste(AB[0] - 0.034, -0.095, -0.090, AB[0] - 0.004, 0.100, 0.090), um_x([[0.0505, -0.226], [0.088, -0.226], [0.088, 0.226], [0.0505, 0.226], [0.0505, -0.226]], 20, 35)), LACK, "fuss")
+  add(geom.merge(_kragen(AB, ENDE - 0.050, ENDE + 0.002, 0.018), _kragen(AB, 0.900, 0.940, 0.012), _kragen(AB, 0.180, 0.220, 0.012)), LACK, "kragen")
+  // zwei Zylinder an den Seiten: ihr Fuß nahe am Bolzen, das blanke Ende vorn am Beschlag
+  let z = 0.010
+  add(seiten(geom.merge(wz.rohr_durch(0.033, [[AB[0] + 0.042, 0.420, z], [AB[0] + 0.042, 1.180, z]], 14), wz.rohr_durch(0.037, [[AB[0] + 0.042, 1.150, z], [AB[0] + 0.042, 1.190, z]], 14), kiste(AB[0] - 0.002, 0.410, z - 0.026, AB[0] + 0.070, 0.460, z + 0.026).bevel(0.005, 1), kiste(AB[0] - 0.002, 1.600, z - 0.030, AB[0] + 0.074, 1.670, z + 0.030).bevel(0.006, 1))), LACK, "zylinder rohr")
+  add(seiten(wz.rohr_durch(0.020, [[AB[0] + 0.042, 1.180, z], [AB[0] + 0.042, 1.610, z]], 12)), BLANK, "zylinder stange")
+  // auf dem Rücken die Schläuche in ihrer Klemme, an den Seiten vorn die Warnstreifen
+  add(geom.merge([wz.rohr_durch(0.0095, [[x, 0.240, AB[1] + 0.008], [x, 1.960, AB[1] + 0.008]], 6) for x in [-0.045, -0.015, 0.015, 0.045]] + [kiste(-0.070, y, AB[1] - 0.002, 0.070, y + 0.026, AB[1] + 0.024).bevel(0.003, 1) for y in [0.420, 0.760, 1.200, 1.820]]), SCHWARZ, "schlaeuche")
+  let a = F.streifen(-0.150, -0.060, 0.300, 0.120, 3)
+  add(seiten(a[0].rotate_y(90).rotate_x(90).move(AB[0] - 0.001, 1.850, 0)), WEISS, "streifen weiss")
+  add(seiten(a[1].rotate_y(90).rotate_x(90).move(AB[0] - 0.001, 1.850, 0)), ROT, "streifen rot")
+}
+
+fn _schuss(add) {
+  add(_kasten(AS, 0.440, KOPF - 0.300), LACK, "kasten")
+  add(geom.region([runde(-AB[0] + AB[2] + 0.001, -AB[1] + AB[2] + 0.001, AB[0] - AB[2] - 0.001, AB[1] - AB[2] - 0.001, 0.006, 2), runde(-AS[0] + 0.002, -AS[1] + 0.002, AS[0] - 0.002, AS[1] - 0.002, 0.008, 2)], 0.080, {}).rotate_x(-90).move(0, 0.450, 0), GUMMI, "gleitschuh")
+  add(_kragen(AS, KOPF - 0.172 - 0.150, KOPF - 0.286, 0.010), LACK, "kragen")
+  // die Gabel: zwei Laschen über und unter dem Querbalken der Brille, der Bolzen darin
+  let u = [[-0.130, KOPF - 0.330], [0.130, KOPF - 0.330], [0.118, KOPF - 0.290], [0.076, KOPF - 0.170], [0.076, KOPF + 0.010], [0.052, KOPF + 0.058], [-0.052, KOPF + 0.058], [-0.076, KOPF + 0.010], [-0.076, KOPF - 0.170], [-0.118, KOPF - 0.290]]
+  for q in [[0.0755, "oben"], [-0.0955, "unten"]] { add(geom.region([u, kreis(0, KOPF, 0.0365, 16)], 0.020, {bevel: 0.003}).move(0, 0, q[0]), LACK, "lasche ${q[1]}") }
+  add(kiste(-0.126, KOPF - 0.330, -0.078, 0.126, KOPF - 0.306, 0.078), LACK, "abschluss")
+  add(um_z([[0, -0.106], [0.036, -0.106], [0.036, 0.100], [0, 0.100]], 16, 35).move(0, KOPF, 0), STAHL, "bolzen")
+  add(um_z([[0, -0.118], [0.050, -0.118], [0.050, -0.0965], [0, -0.0965]], 6, 20).move(0, KOPF, 0), STAHL, "bolzen mutter")
+}
+
+/// die Hubbrille, der Ursprung in ihrem Bolzen
+fn _brille(add) {
+  add(geom.merge(geom.difference(kiste(-0.560, -0.074, -0.068, 0.560, 0.074, 0.068).bevel(0.008, 1), um_z([[0, -0.2], [0.0365, -0.2], [0.0365, 0.2], [0, 0.2]], 16)), geom.region([kreis(0, 0, 0.105, 26), kreis(0, 0, 0.0365, 16)], 0.146, {bevel: 0.003}).move(0, 0, -0.073)), LACK, "balken")
+  // die zwei Sättel: Gummi, davor und dahinter eine Klaue, darunter die Hülse
+  let g = [kiste(s * 0.380 - 0.074, -0.064, 0.078, s * 0.380 + 0.074, 0.064, M.HUBARM.auflage).bevel(0.008, 1) for s in [1, -1]]
+  let kl = []
+  for s in [1, -1] { for v in [1, -1] {
+    let u = [[v * 0.070, 0.074], [v * 0.094, 0.074], [v * 0.120, 0.110], [v * 0.120, 0.172], [v * 0.100, 0.172], [v * 0.068, 0.122]]
+    let p = v > 0 ? u : [u[len(u) - 1 - i] for i in 0..len(u)]
+    // [y, z] entlang x gezogen: zy nimmt [z, y], also vertauscht und gespiegelt
+    let m = zy([[p[len(p) - 1 - i][1], p[len(p) - 1 - i][0]] for i in 0..len(p)], s * 0.380 - 0.070, s * 0.380 + 0.070)
+    kl.push(m)
+  } }
+  add(geom.merge([kiste(s * 0.380 - 0.080, -0.094, -0.082, s * 0.380 + 0.080, 0.094, 0.0795).bevel(0.008, 1) for s in [1, -1]]), LACK, "huelsen")
+  add(geom.merge(kl), SCHWARZ, "klauen")
+  add(geom.merge(g), GUMMI, "saettel")
+  // die Endkappen, gelb, die Ösen der Ketten, zwei Steckbolzen
+  add(seiten(kiste(0.556, -0.066, -0.060, 0.566, 0.066, 0.060).bevel(0.004, 1)), GELB, "kappen")
+  add(geom.merge([geom.merge(geom.torus(0.030, 0.010, 10, 6).rotate_x(90).rotate_z(90).move(e[0], e[1], e[2]), kiste(e[0] - 0.012, e[1] + 0.020, e[2] - 0.022, e[0] + 0.012, -0.072, e[2] + 0.010)) for e in M.HUBARM.ketten] + [geom.merge(um_z([[0, -0.100], [0.012, -0.100], [0.012, -0.080], [0, -0.080]], 10).move(s * 0.330, 0, 0), geom.torus(0.018, 0.0035, 10, 5).move(s * 0.330, 0, -0.112)) for s in [1, -1]]), STAHL, "oesen")
+}
+
+fn gelenk(name) {
+  let t = []
+  let add = fn(m, mat, was) { t.push(teil(m, mat, "gelenk ${name} ${was}")) }
+  if name == "hubschlitten" { _schlitten(add) } else if name == "hubarm" { _arm(add) } else if name == "hubschuss" { _schuss(add) } else { _brille(add) }
+  return t
+}

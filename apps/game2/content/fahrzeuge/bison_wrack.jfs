@@ -1,0 +1,2 @@
+// (Munster) Die zwei Wracks des Bison
+fn wrack(zustand) { return {wanne: [], turm: []} }
