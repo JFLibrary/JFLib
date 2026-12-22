@@ -1,0 +1,61 @@
+// (Munster) Die ferngerichtete Waffenstation auf dem Dach des Trojan: turm der drehende Fuß mit seiner Gabel, rohr die Wiege mit dem verkleideten
+// 7,62-mm-MG und links dem Munitionskasten, rechts dem Sensorkasten, lauf das Rohr; dazu luke, der Deckel des Kommandanten, der fest im Dach sitzt.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let f = import("challenger_fahrwerk.jfs")
+let mg = import("challenger_waffe.jfs")
+let M = import("trojan_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let zy = wz.zy
+let um_x = wz.um_x
+let um_z = wz.um_z
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let ZY = M.ZAPFEN[0]
+let ZZ = M.ZAPFEN[1]
+
+fn turm() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "turm ${name}")) }
+  add(geom.lathe([[0, -0.012], [0.262, -0.012], [0.262, 0.030], [0.250, 0.042], [0.226, 0.046], [0.214, 0.104], [0.196, 0.118], [0, 0.118]], 30, 30), f.TARN, "fuss")
+  add(wz.kranz_y(12, 0.240, 0.042, 0.009, 0.009, 15), f.STAHL, "fuss schrauben")
+  // die Gabel: links und rechts eine Wange um die Achse, hinten das Gehäuse der Antriebe
+  let wange = fn(x0, x1) { return zy([[ZZ - 0.120, 0.112], [ZZ + 0.100, 0.112], [ZZ + 0.090, 0.200], [ZZ + 0.052, ZY + 0.022], [ZZ + 0.026, ZY + 0.050], [ZZ - 0.026, ZY + 0.050], [ZZ - 0.052, ZY + 0.022], [ZZ - 0.110, 0.220]], x0, x1).bevel(0.005, 1) }
+  add(geom.merge(wange(0.202, 0.236), wange(-0.116, -0.082), kiste(-0.150, 0.110, -0.130, 0.236, 0.142, 0.150).bevel(0.008, 1), kiste(-0.110, 0.130, -0.190, 0.226, 0.232, -0.076).bevel(0.012, 1)), f.TARN, "gabel")
+  add(geom.merge(wz.kranz_x(5, 0.030, 0.234, 0.007, 0.007).move(0, ZY, ZZ), geom.merge([schraube(0.008, 0.007).move(x, 0.230, z) for x in [-0.085, 0.200] for z in [-0.170, -0.100]])), f.STAHL, "gabel schrauben")
+  add(geom.merge(rohr_durch(0.011, [[-0.060, 0.170, -0.186], [-0.060, 0.170, -0.225], [-0.130, 0.140, -0.225], [-0.150, 0.080, -0.180], [-0.150, 0.040, -0.150]], 8), rohr_durch(0.009, [[-0.090, 0.225, -0.130], [-0.100, 0.330, -0.110], [-0.130, ZY - 0.040, -0.040]], 7)), f.LAPPEN, "kabel")
+  return t
+}
+
+/// der Deckel des Kommandanten: das Scharnier hinten im Ursprung, er liegt auf dem Ring im Dach
+fn luke() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "luke ${name}")) }
+  add(geom.merge(geom.lathe([[0, -0.004], [0.284, -0.004], [0.300, -0.010], [0.308, -0.002], [0.300, 0.012], [0.232, 0.030], [0, 0.036]], 30, 30).move(0, 0, 0.345), geom.lathe([[0, 0.026], [0.140, 0.026], [0.130, 0.044], [0, 0.048]], 24, 30).move(0, 0, 0.345)), f.TARN, "deckel")
+  add(geom.merge([geom.merge(um_x([[0, x - 0.026], [0.013, x - 0.026], [0.013, x + 0.026], [0, x + 0.026]], 10, 35), zy([[-0.010, -0.004], [0.120, 0.004], [0.120, 0.026], [0.010, 0.016]], x - 0.020, x + 0.020)) for x in [-0.1025, 0.1025]]), f.GRUEN, "scharnier")
+  add(geom.merge(wz.griff(0.13, 0.034, 0.007).move(0, 0.016, 0.552), wz.kranz_y(8, 0.196, 0.031, 0.007, 0.007).move(0, 0, 0.345)), f.STAHL, "griff")
+  add(geom.lathe([[0, -0.028], [0.214, -0.028], [0.228, -0.018], [0.228, -0.002], [0, -0.002]], 28, 35).move(0, 0, 0.345), f.LAPPEN, "polster")
+  return t
+}
+
+fn _um(liste, davor) { return [teil(p.m, p.mat, davor + (p.name.starts_with("mg ") ? p.name.slice(3, len(p.name)) : p.name)) for p in liste] }
+fn rohr() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, "rohr ${name}")) }
+  // die Achse; das MG steckt in einer kantigen Verkleidung, vorn sein Kühlschlitz, hinten der Deckel
+  add(um_x([[0, -0.150], [0.022, -0.150], [0.022, 0.216], [0, 0.216]], 16, 30), f.STAHL, "achse")
+  add(zy([[-0.400, -0.052], [0.160, -0.078], [0.200, -0.040], [0.200, 0.030], [0.120, 0.078], [-0.330, 0.092], [-0.400, 0.060]], -0.056, 0.056).bevel(0.010, 1), f.TARN, "verkleidung")
+  add(geom.merge(geom.merge([kiste(s * 0.0555 - 0.003, 0.010, 0.020 + 0.040 * k, s * 0.0555 + 0.003, 0.046, 0.044 + 0.040 * k) for s in [1, -1] for k in 0..3]), kiste(-0.030, -0.020, 0.196, 0.030, 0.022, 0.206)), f.DUNKEL, "verkleidung schlitze")
+  add(geom.merge(wz.griff(0.090, 0.022, 0.006).rotate_y(90).move(0, 0.087, -0.120), geom.merge([schraube(0.006, 0.006).rotate_z(-90 * s).move(s * 0.0555, y, z) for s in [1, -1] for z in [-0.340, -0.200, -0.060] for y in [-0.030, 0.060]])), f.STAHL, "verkleidung beschlag")
+  t += _um(mg.kasten(), "rohr ")
+  // rechts der Sensorkasten: zwei Fenster unter einem Dach
+  let sx = M.OPTIK[0]
+  add(geom.merge(kiste(sx - 0.100, -0.088, -0.150, sx + 0.100, 0.112, 0.170).bevel(0.012, 1), kiste(sx - 0.108, 0.106, -0.130, sx + 0.108, 0.118, 0.205).bevel(0.004, 1), kiste(sx + 0.096, -0.030, -0.030, -0.138, 0.030, 0.030)), f.TARN, "sensor")
+  add(geom.merge(kiste(sx - 0.070, -0.026, 0.166, sx + 0.024, 0.078, 0.177), kiste(sx + 0.040, 0.020, 0.166, sx + 0.082, 0.070, 0.177), um_z([[0, 0.166], [0.020, 0.166], [0.020, 0.176], [0, 0.176]], 14).move(sx + 0.060, -0.022, 0)), "panzer_optik", "sensor glas")
+  add(geom.merge([schraube(0.007, 0.006).rotate_x(90).move(sx + x, y, 0.169) for x in [-0.086, 0.030, 0.090] for y in [-0.074, 0.092]]), f.STAHL, "sensor schrauben")
+  return t
+}
+fn lauf() { return _um(mg.rohr(), "lauf ") }
