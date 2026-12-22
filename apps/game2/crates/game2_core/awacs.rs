@@ -89,6 +89,18 @@ impl Spur {
     }
 }
 
+/// an angle within the first turn (0 .. TAU; it is at most two turns off)
+pub fn rund(w: f64) -> f64 {
+    let mut w = w;
+    while w < 0.0 {
+        w += TAU;
+    }
+    while w >= TAU {
+        w -= TAU;
+    }
+    w
+}
+
 /// how likely the beam finds an aircraft (0 .. 1): how far, how low and slow, what is in the way
 fn sieht(weit: f64, reicht: f64, frei: f64, ueber: f64, tempo: f64) -> f64 {
     clamp(2.2 * (1.0 - weit / reicht), 0.0, 1.0) * frei * frei * (0.40 + 0.60 * clamp(tempo / 12.0, 0.0, 1.0)) * clamp(ueber / 14.0, 0.25, 1.0)
@@ -98,14 +110,14 @@ fn sieht(weit: f64, reicht: f64, frei: f64, ueber: f64, tempo: f64) -> f64 {
 pub(crate) fn abtasten(a: &mut Aufklaerung, panzer: &[Panzer], sim: &Simulation, g: Option<&Gelaende>, ohr: Vec3, seite: u8, uhr: u64) -> bool {
     let schritt = TAU * DT / UMLAUF;
     let vorher = a.strahl;
-    a.strahl = (vorher + schritt) % TAU;
+    a.strahl = rund(vorher + schritt);
     let mut neu = false;
     for (i, p) in panzer.iter().enumerate() {
         let Some(f) = p.flug.as_ref().filter(|f| f.luft && f.ueber > 3.0 && p.seite != seite && !p.zerstoert() && p.fracht.is_none()) else { continue };
         let q = p.lage(sim).pos;
         let d = [q.x - ohr.x, q.z - ohr.z];
         let w = atan2(d[0], -d[1]);
-        if (w - vorher + 2.0 * TAU) % TAU >= schritt {
+        if rund(w - vorher) >= schritt {
             continue;
         }
         let weit = (q - ohr).length();

@@ -439,7 +439,7 @@ fn radar(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     c.check(a(&s).radar && a(&s).an, || String::from("ihr Radar ist in der Luft nicht an"));
     let strahl = a(&s).strahl;
     fliegen(&mut s, 1, &NICHTS);
-    c.check(((a(&s).strahl - strahl + 10.0) % core::f64::consts::TAU - (10.0 % core::f64::consts::TAU) - 0.628).abs() < 0.05, || format!("der Strahl dreht in einer Sekunde um {:.2}", a(&s).strahl - strahl));
+    c.check((game2_core::awacs::rund(a(&s).strahl - strahl) - 0.628).abs() < 0.05, || format!("der Strahl dreht in einer Sekunde um {:.2}", a(&s).strahl - strahl));
     if let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(0)) {
         let bau = p.bau.clone();
         for (k, m) in bau.module.iter().enumerate() {
