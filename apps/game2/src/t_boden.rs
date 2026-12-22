@@ -7,7 +7,7 @@
 //   ladeschirm  the loading screen's way with a GPU offscreen: from nothing until Szene::geladen says the game may begin; its bar
 //               never goes back, and it ends by itself
 //   ueberall    (foundation round, S35) the whole world, wherever there is a block of it: a ray down every two metres and right
-//               beside the blocks' borders
+//               beside the blocks' borders; where the land in the blocks is the valley's (tal.rs), the valley carries
 //   fenster     the same world as the window loads it (on threads): begun while nothing is in yet, while some blocks are, when all
 //               are: once the game may tick, every block of the town has its collision, and it keeps it wherever one goes
 
@@ -20,6 +20,7 @@ use game::cells::CellId;
 use game2_core::inhalt::Inhalt;
 use game2_core::orte::Orte;
 use game2_core::spiel::Spiel;
+use game2_core::tal;
 use game2_core::welt::{Zellkoerper, EBENE_AUTO, EBENE_LEUTE, EBENE_TUER, EBENE_WELT};
 use physics::{CharacterInput, CharacterState, Filter, Vec3};
 
@@ -169,7 +170,16 @@ fn fenster(c: &mut Ctx, welt: &Arc<crate::welt::Welt>) -> Result<(), String> {
 /// (foundation round, S35) the whole town, not only the quarter: a ray down every two metres over every block finds ground no deeper
 /// than the river's bed, and nothing is missing between two blocks
 fn ueberall(c: &mut Ctx, welt: &crate::welt::Welt) -> Result<(), String> {
-    let gelaende = Orte::eingebaut()?.gelaende;
+    let orte = Orte::eingebaut()?;
+    let gelaende = &orte.gelaende;
+    // (the terrain wave: a meadow or a field in a block of the whole town is the valley's; --test tal looks at the ground there)
+    let tal = if welt.ganze_stadt(&orte) { crate::bild_tal::das_tal() } else { None };
+    let traegt = |x: f64, z: f64| {
+        tal.as_ref().is_some_and(|t| {
+            [(0.0, 0.0), (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)].iter().any(|d| matches!(t.werk.stadt(x + d.0, z + d.1), None | Some(tal::LAND | tal::FELD | tal::FLUSS)))
+        })
+    };
+    let mut vom_tal = 0u32;
     let mut sim = physics::Simulation::new();
     let mut zk = Zellkoerper::neu();
     let (mut bytes, mut dreiecke) = (0usize, 0u64);
@@ -193,13 +203,15 @@ fn ueberall(c: &mut Ctx, welt: &crate::welt::Welt) -> Result<(), String> {
                 let (x, z) = (ox + bei(i), oz + bei(k));
                 n += 1;
                 let y = sim.world().ray_cast(Vec3::new(x, 60.0, z), Vec3::new(0.0, -1.0, 0.0), 200.0, &f).map(|(_, h)| h.point.y);
-                if y.is_none_or(|y| y - gelaende.hoehe(x, z) < -4.0) {
+                if y.is_none() && traegt(x, z) {
+                    vom_tal += 1;
+                } else if y.is_none_or(|y| y - gelaende.hoehe(x, z) < -4.0) {
                     fehlt.push((x, z, y));
                 }
             }
         }
     }
-    c.note(&format!("die ganze Welt: {} Blöcke, {dreiecke} Dreiecke, {:.0} MB Kollision; {n} Strahlen, {} ohne Boden", welt.koll.cells.len(), bytes as f64 / 1e6, fehlt.len()));
+    c.note(&format!("die ganze Welt: {} Blöcke, {dreiecke} Dreiecke, {:.0} MB Kollision; {n} Strahlen, {vom_tal} mal trägt das Tal, {} ohne Boden", welt.koll.cells.len(), bytes as f64 / 1e6, fehlt.len()));
     c.check(fehlt.is_empty(), || format!("kein Boden an {} Stellen, zuerst {:?}", fehlt.len(), &fehlt[..fehlt.len().min(8)]));
     Ok(())
 }
