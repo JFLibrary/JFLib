@@ -2,6 +2,7 @@
 //
 //   einzeln     each kind out of each plane from 300 m: through the hold and under the tail without touching, upright, unharmed, at the place foretold
 //   stapel      what stands on a pallet stays on it all the way and stands on it on the ground; its weight and height count; the pilot reads it
+//   obenauf     a box somebody has set on a car in the hold goes with the car and is free when that is down
 //   reihe       eight aluminium pallets two abreast with the key held: one a second, none touches another, the C-5 does not jerk
 //   gabel       nobody takes one that is still in the air; once it is down a forklift lifts it and carries it away
 //   anhaenger   a lorry with its loaded trailer driven into the C-5: the trailer first, all it carries on it, let go from its hook; it is hooked on
@@ -29,7 +30,7 @@ use crate::Ctx;
 const QUER: f64 = core::f64::consts::FRAC_PI_2;
 
 pub fn run(c: &mut Ctx) {
-    for r in [einzeln(c), stapel(c), reihe(c), gabel(c), anhaenger(c), tief(c), gleich(c)] {
+    for r in [einzeln(c), stapel(c), obenauf(c), reihe(c), gabel(c), anhaenger(c), tief(c), gleich(c)] {
         if let Err(e) = r {
             c.check(false, || e);
         }
@@ -188,6 +189,38 @@ fn stapel(c: &mut Ctx) -> Result<(), String> {
     c.check(halte.iter().all(|h| *h == Halt::Frei) && krumm < 1.5 && verrutscht(&vorher, &nachher) < 0.03, || format!("am Boden: {halte:?}, {krumm:.1} Grad schief, verrutscht {:.3} m", verrutscht(&vorher, &nachher)));
     c.check((p(&s).zuladung - 780.0).abs() < 1e-6 && matches!(halt(&s, neben), Halt::Flugzeug { .. }), || format!("die andere Palette: {:?}, {:.0} kg an Bord", halt(&s, neben), p(&s).zuladung));
     c.note(&format!("Stapel aus vier: {masse:.0} kg, {hoch:.2} m hoch, in der Luft {um:.4} m verrutscht, am Boden {:.3} m", verrutscht(&vorher, &nachher)));
+    Ok(())
+}
+
+fn obenauf(c: &mut Ctx) -> Result<(), String> {
+    let mut s = ueber(Art::C5, &[Art::Jeep], 300.0, reise(Art::C5))?;
+    // (over its bonnet, a second one on that; one more far from it on the floor)
+    let (wo_er, oben) = s.gefecht.as_ref().and_then(|g| Some((g.verzurrt(0).first()?.rel, g.panzer[1].bau.halb.y * 2.0))).ok_or("kein Wolf im Laderaum")?;
+    let v = turm(&mut s, wo_er.pos.x, wo_er.pos.z, &[("ladung_kiste_klein", 0.0, 0.0, 0.2)])?;
+    let g = s.gefecht.as_mut().ok_or("weg")?;
+    let boden = g.panzer[0].laderaum().ok_or("kein Laderaum")?.boden;
+    g.verzurren_ladung(&mut s.sim, v[0], 0, Vec3::new(wo_er.pos.x, boden + oben + 0.4, wo_er.pos.z), 0.2);
+    // (put there twice: once is enough for its weight)
+    g.panzer[0].zuladung -= SORTEN[nr("ladung_kiste_klein")].masse;
+    let hinten = hinein(&mut s, "ladung_kiste_klein", Vec3::new(2.0, 0.0, wo_er.pos.z + 1.0), 0.0)?;
+    c.check(auf(&mut s), || String::from("obenauf: die Rampe"));
+    let liste: Vec<(Wer, f64)> = s.gefecht.as_ref().map(|g| g.ladeliste(0).iter().map(|l| (l.wer, l.ladung.masse)).collect()).unwrap_or_default();
+    let jeep = Art::Jeep.werte().masse;
+    c.check(liste == [(Wer::Fahrzeug(1), jeep + 38.0), (Wer::Stueck(hinten as u32), 38.0)] && (p(&s).zuladung - jeep - 76.0).abs() < 1e-6, || format!("obenauf: im Laderaum stehen {liste:?}, zusammen {:.0} kg", p(&s).zuladung));
+    let rel = |s: &Spiel| wagen(s, 1).inverse_transform_point(wo(s, v[0]).pos);
+    let vorher = rel(&s);
+    takt(&mut s, Eingabe { feuer: true, ..NICHTS });
+    let (mut um, mut faellt) = (0.0f64, 0);
+    let unten = bis_unten(&mut s, 90, |s| {
+        if s.gefecht.as_ref().is_some_and(|g| g.schirme.haelt(g.panzer[1].koerper)) {
+            (um, faellt) = (um.max((rel(s) - vorher).length()), faellt + 1);
+        }
+    });
+    c.check(unten && faellt > 1000 && um < 0.004, || format!("obenauf: in {faellt} Takten in der Luft verrutscht sie {um:.3} m"));
+    lauf(&mut s, 60 * 5, &NICHTS);
+    let (a, b) = (wo(&s, v[0]).pos, wagen(&s, 1).pos);
+    c.check(halt(&s, v[0]) == Halt::Frei && (a - b).length() < 5.0 && a.y > -0.02 && !s.gefecht.as_ref().is_some_and(|g| g.ladung.stuecke[v[0]].platt), || format!("obenauf: unten {:?} bei {a:?}, der Wolf bei {b:?}", halt(&s, v[0])));
+    c.check(matches!(halt(&s, hinten), Halt::Flugzeug { .. }) && (p(&s).zuladung - 38.0).abs() < 1e-6, || format!("obenauf: noch {:.0} kg an Bord", p(&s).zuladung));
     Ok(())
 }
 

@@ -28,6 +28,7 @@ use crate::flugplatz;
 use crate::fracht::Laderaum;
 use crate::gefecht::Gefecht;
 use crate::jet::Jet;
+use crate::ladung::SORTEN;
 use crate::munster::stufe;
 use crate::panzer::{einheit, hin, Befehl, Panzer};
 use crate::spiel::DT;
@@ -712,10 +713,13 @@ pub fn schirm_r(masse: f64) -> f64 {
 impl Gefecht {
     /// what stands tied down in the hold of plane `k`
     pub fn verzurrt(&self, k: usize) -> Vec<Verzurrt> {
+        let boden = self.panzer[k].laderaum().map_or(0.0, |r| r.boden);
         self.panzer.iter().filter_map(|p| {
             let (_, rel) = p.fracht.filter(|f| f.0 == k)?;
-            Some(Verzurrt { wer: Wer::Fahrzeug(p.nr), ladung: p.als_ladung(), rel })
-        }).chain(self.ladung.verzurrt(k)).collect()
+            let auf: f64 = self.auf_fahrzeug(k, p.nr).iter().map(|x| SORTEN[self.ladung.stuecke[x.0].sorte].masse).sum();
+            let l = p.als_ladung();
+            Some(Verzurrt { wer: Wer::Fahrzeug(p.nr), ladung: Ladung { masse: l.masse + auf, ..l }, rel })
+        }).chain(self.ladung.verzurrt(k, boden)).collect()
     }
 
     /// what stands on a drop platform in a plane that flies, half its size
@@ -741,6 +745,7 @@ impl Gefecht {
                 if let Some(k) = self.gespann(i) {
                     self.loesen(sim, if self.panzer[k].zug.is_some() { k } else { i });
                 }
+                self.mitnehmen(i);
                 self.panzer[i].fracht = None;
             }
             Wer::Stueck(n) => self.ladung.los(n as usize),
@@ -752,9 +757,7 @@ impl Gefecht {
         match wer {
             Wer::Fahrzeug(i) => {
                 self.panzer[i].hart_gelandet(tempo);
-                if tempo >= HART {
-                    self.pritsche_zerdruecken(sim, i);
-                }
+                self.abladen(sim, i, tempo < HART);
             }
             Wer::Stueck(n) => self.ladung.gelandet(sim, n as usize, tempo < HART),
         }

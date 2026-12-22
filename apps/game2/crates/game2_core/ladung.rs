@@ -448,10 +448,16 @@ impl Ladung {
         }).collect()
     }
 
-    /// the loads in plane `k`: each that stands on its floor, with all that stands on it (which: its number in `stuecke`)
-    pub(crate) fn verzurrt(&self, k: usize) -> Vec<Verzurrt> {
+    /// it stands on the floor of the hold it is tied down in, not on a vehicle in there
+    fn am_boden(&self, n: usize, boden: f64) -> bool {
+        let s = &self.stuecke[n];
+        matches!(s.halt, Halt::Flugzeug { rel, .. } if rel.pos.y - ausmass(rel.rot, s.halb()).y < boden + 0.12)
+    }
+
+    /// the loads in plane `k` with its floor so high: each that stands on that, with all that stands on it (which: its number in `stuecke`)
+    pub(crate) fn verzurrt(&self, k: usize, boden: f64) -> Vec<Verzurrt> {
         let stapel = self.stapel(k);
-        stapel.iter().filter(|(n, u)| n == u).filter_map(|&(n, _)| {
+        stapel.iter().filter(|(n, u)| n == u && self.am_boden(*n, boden)).filter_map(|&(n, _)| {
             let s = &self.stuecke[n];
             let Halt::Flugzeug { rel, .. } = s.halt else { return None };
             let mut halb = s.halb();
@@ -522,12 +528,34 @@ impl Ladung {
 }
 
 impl Gefecht {
-    /// what stands on the bed of a trailer that came down too hard
-    pub(crate) fn pritsche_zerdruecken(&mut self, sim: &mut Simulation, k: usize) {
+    /// a vehicle came down: what stood on it is free; what a trailer has lashed on its bed is only if it was too hard
+    pub(crate) fn abladen(&mut self, sim: &mut Simulation, k: usize, heil: bool) {
+        let bleibt = heil && self.panzer[k].bau.pritsche.is_some();
         for n in 0..self.ladung.stuecke.len() {
-            if matches!(self.ladung.stuecke[n].halt, Halt::Anhaenger { k: w, .. } if w == k) {
-                self.ladung.gelandet(sim, n, false);
+            if !bleibt && matches!(self.ladung.stuecke[n].halt, Halt::Anhaenger { k: w, .. } if w == k) {
+                self.ladung.gelandet(sim, n, heil);
             }
+        }
+    }
+
+    /// what stands on vehicle `i` that is tied down in plane `k`: which, where in its frame
+    pub(crate) fn auf_fahrzeug(&self, k: usize, i: usize) -> Vec<(usize, Iso)> {
+        let (Some(raum), Some((w, wo))) = (self.panzer[k].laderaum(), self.panzer[i].fracht) else { return Vec::new() };
+        let b = &self.panzer[i].bau;
+        // (that is its body's place, its frame is below that)
+        let wo = wo.mul(&Iso::at(-b.mitte));
+        self.ladung.stapel(k).into_iter().filter(|&(_, u)| w == k && !self.ladung.am_boden(u, raum.boden)).filter_map(|(n, u)| {
+            let (Halt::Flugzeug { rel, .. }, Halt::Flugzeug { rel: unten, .. }) = (self.ladung.stuecke[n].halt, self.ladung.stuecke[u].halt) else { return None };
+            let q = wo.inverse_transform_point(unten.pos) - b.mitte;
+            (q.x.abs() < b.halb.x + 0.3 && q.z.abs() < b.halb.z + 0.3).then(|| (n, wo.inv_mul(&rel)))
+        }).collect()
+    }
+
+    /// vehicle `i` leaves plane `k`, what stands on it with it
+    pub(crate) fn mitnehmen(&mut self, i: usize) {
+        let Some((k, _)) = self.panzer[i].fracht else { return };
+        for (n, rel) in self.auf_fahrzeug(k, i) {
+            self.ladung.stuecke[n].halt = Halt::Anhaenger { k: i, rel, gelenk: None };
         }
     }
 
