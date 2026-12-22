@@ -1203,6 +1203,7 @@ pub const FENSTER: &[&str] = &[
     "An das Brückenglied treten",
     "An der Rampe arbeitet schon eine andere Besatzung.",
     "Dafür fehlen beladene Lastwagen in ihrer Reihe oder das Boot.",
+    "Das Boot hat das Glied.",
     "Das Boot ist los.",
     "Das Boot legt sich an …",
     "Das Glied faltet sich, dann zieht die Winde es herauf …",
