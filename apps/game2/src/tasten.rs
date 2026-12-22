@@ -106,6 +106,11 @@ fn zu_fuss(s: &Spiel) -> Blatt {
         alle.push(Griff::neu("F1 F3", "", "Sicht: Auge, Schulter"));
     }
     let (mut rolle, mut kurz) = (rolle, kurz);
+    // (the hand control of a drone: its keys only)
+    if let Some(g) = s.gesteuerte() {
+        let (kurz, alle) = crate::drohnen_hud::griffe(g);
+        return Blatt { rolle: format!("drohne {}", g.art().name), titel: t(g.art().name), kurz, alle };
+    }
     // (both hands on a box: what they do with it, nothing else)
     if let Some(d) = s.getragene() {
         let kurz = if s.drohnen.vorschau.is_some() {

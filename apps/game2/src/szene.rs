@@ -465,13 +465,19 @@ impl Bild {
         let eye = a.auge.lerp(b.auge, k);
         let fwd = a.blick.lerp(b.blick, k).normalize_or_zero();
         // (in a jet that rolls what is up turns too)
-        let jet = s.modus == game2_core::spiel::Modus::ImPanzer && s.panzer().is_some_and(|p| p.jet().is_some());
+        // (and with a drone's camera, which is fast too)
+        let drohne = s.drohnen.steuert.is_some();
+        let jet = drohne || s.modus == game2_core::spiel::Modus::ImPanzer && s.panzer().is_some_and(|p| p.jet().is_some());
         let up = if jet { a.hoch.lerp(b.hoch, k).normalize_or_zero() } else { b.hoch };
         self.ansicht = View { eye, forward: if fwd == Vec3::ZERO { b.blick } else { fwd }, up: if up == Vec3::ZERO { b.hoch } else { up } };
         self.schnell = if jet { (b.auge - a.auge).length() } else { 0.0 };
+        // (the control taken or given back in this tick: the picture changes at once)
+        if (b.auge - a.auge).length() > 20.0 {
+            (self.ansicht, self.schnell) = (View { eye: b.auge, forward: b.blick, up: b.hoch }, 0.0);
+        }
         let gier = a.gier + game::camera::wrap_angle(b.gier - a.gier) * k;
         self.fov = a.feld + (b.feld - a.feld) * k;
-        self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss && !s.kamera_nah && !b.am_werk).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
+        self.figur = (s.modus == game2_core::spiel::Modus::ZuFuss && (!s.kamera_nah || drohne) && !b.am_werk).then_some(Figurbild { ort: a.figur.lerp(b.figur, k), gier, gang });
         self.faehrt = s.modus == game2_core::spiel::Modus::ImAuto;
         self.im_panzer = s.modus == game2_core::spiel::Modus::ImPanzer;
         self.ab = match s.panzer().filter(|_| s.platz() == Some(game2_core::panzer::Platz::Fahrer)) {

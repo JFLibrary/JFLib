@@ -7,6 +7,7 @@
 //   Drohnen    what the player carries, the outline of a place before it is set up, the places that are set up, the shelf and what it has left
 //   Platz      one that is set up: the stand with its drone, the open box beside it
 //   Ladeflaeche  a vehicle's bed or hold for boxes: they go into the next free room there, lashed at once
+//   (they fly: drohnenflug.rs; the box of one that did not come back is empty and is changed for a full one at the shelf)
 //   impl Spiel  kisten_einrichten, kisten_tick (before the figure walks: its keys), kisten_folgen (after the physics' step)
 //
 // The hands are full: no weapon, no running, no jumping, no lying down.  The left button shows the outline of the place before the soldier, the
@@ -187,6 +188,8 @@ pub struct Platz {
 pub enum Arbeit {
     Aufstellen,
     Einpacken(usize),
+    /// a drone (its number) onto its stand again: one that came down beside it, a new one on the airfield
+    Auflegen(u32),
 }
 
 #[derive(Debug)]
@@ -217,6 +220,13 @@ pub struct Drohnen {
     halten: Vec<crate::soldat::Kistenort>,
     /// the tails of the vehicles that take boxes
     hecks: Vec<(usize, Entity)>,
+    /// (drohnenflug.rs) what the drones' own data say; every drone with its stand; whose hand control the player holds; the last number given
+    pub modelle: Vec<crate::drohnenflug::Modell>,
+    pub geraete: Vec<crate::drohnenflug::Geraet>,
+    pub steuert: Option<u32>,
+    pub(crate) nummer: u32,
+    /// the boxes whose drone did not come back
+    pub leer: Vec<usize>,
 }
 
 impl Drohnen {
@@ -389,11 +399,7 @@ impl Spiel {
         }
         g.ladung.frei(&mut self.sim, n);
         g.ladung.mit(&mut self.sim, n, Halt::Hand);
-        if let Some(s) = self.schuetze.as_mut() {
-            self.drohnen.zurueck = s.hand.or(s.soll);
-            (s.soll, s.hand, s.laden, s.zielen, s.gezogen) = (None, None, None, 0.0, 0.0);
-        }
-        self.glas.gewollt = false;
+        self.haende_leeren();
         (self.drohnen.traegt, self.drohnen.zeigt, self.drohnen.dreh, self.drohnen.vorschau) = (Some(n), false, 0.0, None);
         self.kisten_folgen();
         true
@@ -409,8 +415,17 @@ impl Spiel {
         }
     }
 
+    /// both hands are wanted: the weapon goes to its sling, the glasses down
+    pub(crate) fn haende_leeren(&mut self) {
+        if let Some(s) = self.schuetze.as_mut() {
+            self.drohnen.zurueck = s.hand.or(s.soll);
+            (s.soll, s.hand, s.laden, s.zielen, s.gezogen) = (None, None, None, 0.0, 0.0);
+        }
+        self.glas.gewollt = false;
+    }
+
     /// the hands are free again: the weapon comes back
-    fn haende_frei(&mut self) {
+    pub(crate) fn haende_frei(&mut self) {
         let d = &mut self.drohnen;
         (d.traegt, d.zeigt, d.vorschau, d.arbeit) = (None, false, None, None);
         let zurueck = d.zurueck.take();
@@ -581,6 +596,7 @@ impl Spiel {
         self.sim.set_iso(g.ladung.stuecke[n].koerper, offen.mul(&Iso::at(Vec3::Y * h.y)));
         let ding = self.dinge.spawn_with((Pose::at(offen.pos), Usable::boxed(Vec3::Y * 0.35, Vec3::new(h.x.max(h.z), 0.40, h.x.max(h.z)), "Drohne einpacken", &format!("kistenplatz:{n}")).with_reach(2.4)));
         self.drohnen.plaetze.push(Platz { art, kiste: n, lage, offen, koerper, ding });
+        self.drohne_dazu(art, crate::drohnenflug::Platzart::Kiste(n), lage);
         self.haende_frei();
         self.kisten_folgen();
         true
@@ -589,6 +605,10 @@ impl Spiel {
     /// the place of box `n` is gone: its bodies, its thing to use
     fn platz_weg(&mut self, n: usize) -> bool {
         let Some(i) = self.drohnen.plaetze.iter().position(|p| p.kiste == n) else { return false };
+        if !self.drohne_weg(crate::drohnenflug::Platzart::Kiste(n)) {
+            self.melde("Die Drohne ist noch in der Luft.", Vec::new());
+            return false;
+        }
         let p = self.drohnen.plaetze.swap_remove(i);
         for id in p.koerper {
             self.sim.remove(id);
@@ -679,6 +699,7 @@ impl Spiel {
                                 self.drohne_aufstellen(v.lage);
                             }
                         }
+                        Arbeit::Auflegen(nr) => self.drohne_aufgelegt(nr),
                         Arbeit::Einpacken(n) => {
                             if self.platz_weg(n) {
                                 self.kiste_nehmen(n);
@@ -690,6 +711,11 @@ impl Spiel {
             }
         }
         let Some(n) = self.drohnen.traegt else { return a };
+        let leer = self.drohnen.leer.contains(&n);
+        if leer && e.feuer {
+            self.melde("Die Kiste ist leer. Im Regal tauschen Sie sie gegen eine volle.", Vec::new());
+        }
+        let e = &Eingabe { feuer: e.feuer && !leer, ..*e };
         // ---- the outline: shown, turned, set up, away
         let umriss = self.drohnen.zeigt;
         if umriss {
@@ -708,6 +734,10 @@ impl Spiel {
                 Some(Some(w)) => self.melde(w, Vec::new()),
                 None => {}
             }
+        } else if e.benutzen && !umriss && leer && self.am_regal() {
+            // ---- an empty one for a full one
+            self.drohnen.leer.retain(|&k| k != n);
+            self.melde("Getauscht: In der Kiste liegt wieder eine Drohne.", Vec::new());
         } else if e.benutzen && !umriss {
             // ---- into a vehicle whose tail he stands at, or down
             let k = self.gefecht.as_ref().and_then(|g| g.heck_bei(&self.sim, self.figur.position));
@@ -732,6 +762,14 @@ impl Spiel {
         a
     }
 
+    /// he stands before the shelf
+    fn am_regal(&self) -> bool {
+        self.drohnen.regal.iter().any(|r| {
+            let d = r.ort - self.figur.position;
+            d.x * d.x + d.z * d.z < 2.2 * 2.2
+        })
+    }
+
     /// (the hint) what E does with the box in his hands
     pub(crate) fn kisten_hinweis(&self) -> Option<(&'static str, Vec3)> {
         let n = self.drohnen.traegt?;
@@ -742,6 +780,8 @@ impl Spiel {
         let g = self.gefecht.as_ref()?;
         Some((if self.drohnen.zeigt {
             "Umriss weg"
+        } else if self.drohnen.leer.contains(&n) && self.am_regal() {
+            "Leere Kiste gegen eine volle tauschen"
         } else if g.heck_bei(&self.sim, self.figur.position).is_some() {
             "Kiste einladen"
         } else {
@@ -765,6 +805,10 @@ impl Spiel {
             self.gefecht.as_ref().and_then(|g| g.ladung.stuecke.get(n)).is_none_or(|s| s.halt != Halt::Aufgebaut)
         }).collect();
         for n in weg {
+            // (put back with all the others while it flew: it is in its box)
+            if let Some(g) = self.drohnen.geraete.iter_mut().find(|g| g.platz == crate::drohnenflug::Platzart::Kiste(n)) {
+                g.zustand = crate::drohnenflug::Zustand::Weg;
+            }
             self.platz_weg(n);
         }
         let Some(g) = self.gefecht.as_ref() else { return };

@@ -92,6 +92,7 @@ pub mod flugplatz;
 pub mod jet;
 pub mod fracht;
 pub mod ladung;
+pub mod drohnenflug;
 pub mod drohnenkiste;
 pub mod fallschirm;
 pub mod fernglas;

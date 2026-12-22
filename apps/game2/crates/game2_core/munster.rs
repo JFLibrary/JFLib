@@ -1084,6 +1084,20 @@ impl Karte {
         None
     }
 
+    /// a place in a tree's crown, or in its trunk
+    pub fn im_baum(&self, p: Vec3) -> bool {
+        !self.finden(p.x, p.z, 3.4, |b| {
+            let (_, stamm, hoch) = PFLANZEN[b.art as usize];
+            let (hoch, ueber) = (hoch * b.gross, p.y - b.ort.y);
+            // (a pine's crown begins high up, a birch's lower, a juniper's at the ground)
+            let (ab, breit) = [(0.45, 2.0), (0.28, 1.7), (0.0, 0.75), (0.0, 0.0)][b.art as usize];
+            let k = ueber / hoch;
+            let r = if !(0.0..1.0).contains(&k) { 0.0 } else if k < ab { stamm } else { (breit * b.gross * (1.0 - k) / (1.0 - ab) * 1.25).min(breit * b.gross) };
+            let (x, z) = (p.x - b.ort.x, p.z - b.ort.z);
+            x * x + z * z < r * r
+        }).is_empty()
+    }
+
     /// a tick: what falls falls, the targets go up and down and to and fro
     pub fn tick(&mut self, sim: &mut Simulation, dt: f64) {
         self.fliegen(dt);

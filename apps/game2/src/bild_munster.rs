@@ -58,6 +58,7 @@ impl Stand {
         }
         crate::bild_ladung::zwischen(&a.ladung, &mut out.ladung, k);
         crate::bild_ladung::zwischen(&a.wuerfe, &mut out.wuerfe, k);
+        crate::bild_ladung::zwischen(&a.drohnen, &mut out.drohnen, k);
         out.schiessbahn = crate::bild_schiessbahn::Stand::zwischen(&a.schiessbahn, &b.schiessbahn, k);
         crate::bild_raeumen::Stand::zwischen(&a.raeumen, &mut out.raeumen, k);
         // (a clod a part of a tick back on its way)
@@ -191,6 +192,27 @@ struct Holer<'a> {
 impl Holer<'_> {
     fn gruppen(&mut self, name: &str, gruppen: &'static [&'static str]) -> Result<Option<Vec<Netz>>, String> {
         self.gruppen_getoent(name, gruppen, &|_| [1.0; 3])
+    }
+
+    /// a model cut into `n` pieces: which one a part belongs to is told by its name
+    fn stuecke(&mut self, name: &str, n: usize, wohin: impl Fn(&str) -> usize + Send + Sync + 'static) -> Result<Option<Vec<Netz>>, String> {
+        let voll = format!("munster_{name}");
+        if !self.welt.hat_munster(&voll) {
+            return Ok(None);
+        }
+        let g: Gruppierung = Arc::new(move |t: &str| Some(format!("{}", wohin(t))));
+        let mut l = Lader::neu(vec![(self.welt.munster_ordner(&voll), Some(g))]);
+        let Some(f) = l.naechstes()? else { return Ok(None) };
+        crate::fuhrpark::platz(self.r, 1, 1).map_err(|x| format!("{voll}: {x}"))?;
+        let m = Modell::neu(self.r, &mut self.v, &f)?;
+        let mut out = vec![Netz::new(); n];
+        for x in &m.gruppen {
+            let Some(k) = x.name.parse::<usize>().ok().filter(|k| *k < n) else { continue };
+            for &(mesh, s) in &x.teile {
+                out[k].push((mesh, self.v.stoff(self.r, &f.doc.materials[s], [1.0; 3]).map_err(fehler)?));
+            }
+        }
+        Ok(Some(out))
     }
 
     /// the same with a colour on each material (by its name)
@@ -552,6 +574,10 @@ impl Teile {
         let mut haeuser: Vec<(String, Netz)> = Vec::new();
         let mut bahn = 0;
         for b in &g.bauten {
+            // (the drones fly: bild_drohnen.rs)
+            if b.art.starts_with("drohne") {
+                continue;
+            }
             let mut name = String::from(b.art);
             if b.art == "bahnschild" {
                 bahn += 1;
@@ -637,12 +663,32 @@ impl Teile {
         }
         let wuerfe = crate::bild_ladung::Teile::neu(arten);
         let mut arten = Vec::new();
-        for n in crate::bild_drohnen::modelle() {
+        let modelle = game2_core::drohnenflug::Modell::alle()?;
+        let mut fliegt = Vec::new();
+        for (a, m) in game2_core::drohnenflug::ARTEN.iter().zip(&modelle) {
+            // (the stand, the drone, each joint that moves)
+            let n = 2 + m.bewegte().count();
+            let mut st = match h.stuecke(a.bau, n, crate::bild_drohnen::wohin(m))? {
+                Some(st) => st,
+                None => {
+                    let mut st = vec![Netz::new(); n];
+                    st[0] = crate::bild_ladung::ersatz(h.r, Vec3::new(0.4, 0.2, 0.3)).map_err(fehler)?;
+                    st
+                }
+            };
+            for &(mesh, _) in st.iter().take(2).flatten() {
+                h.r.set_far_caster(mesh, true).map_err(fehler)?;
+            }
+            fliegt.extend(st.drain(1..));
+            arten.append(&mut st);
+        }
+        for n in crate::bild_drohnen::kisten() {
             arten.push(match h.gruppen(&n, &[])? {
                 Some(mut g) => g.remove(0),
                 None => crate::bild_ladung::ersatz(h.r, Vec3::new(0.4, 0.2, 0.3)).map_err(fehler)?,
             });
         }
+        arten.append(&mut fliegt);
         let drohnen = crate::bild_ladung::Teile::neu(arten);
         let mine = h.gruppen("raeummine", &[])?.map(|mut g| g.remove(0));
         let raeumen = crate::bild_raeumen::Teile::neu(h.r, mine).map_err(fehler)?;

@@ -1,16 +1,18 @@
-// t_drohnen_bilder -- (Munster) the small drones' boxes in pictures: game2 --munster-bilder DIR --nur kiste..
+// t_drohnen_bilder -- (Munster) the small drones and their boxes in pictures: game2 --munster-bilder DIR --nur kiste..,drohne..
 //
-//   stellen   the player before the shelf, on the free yard, behind a lorry (the window script: app.rs, `cmd 140 N`)
+//   stellen   the player before the shelf, on the free yard, behind a lorry, before a drone on the airfield (the window scripts: app.rs, `cmd 140 N`)
 //   bilder    kiste_regal    the shelf with its eight boxes
 //             kiste_hand_ART    the box in the soldier's hands from outside, over his shoulder (_schulter), with his own eyes (_ich), kneeling (_kniet)
 //             kiste_platz_ART   the drone set up, its open box beside it
 //             kiste_stapel, kiste_lkw    a stack on the ground, eight of them on a lorry
+//             drohne_NAME       one that flies (its model's name) on its stand, in the air from near by (_luft), what its camera shows (_kamera)
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use game2_core::bauart::Art;
+use game2_core::drohnenflug::{self, Platzart, Zustand};
 use game2_core::drohnenkiste::{ARTEN, AUFBAU, REGAL};
 use game2_core::munster::LAGER_Y;
 use game2_core::spiel::{Eingabe, Modus, Spiel, DT};
@@ -25,7 +27,8 @@ use crate::t_jet_bilder::{zeit, Foto};
 /// a free piece of the yard
 const HOF: [f64; 2] = [0.0, 790.0];
 
-/// 0 before the shelf (the Puma's box before him), 1 on the free yard, 2 behind the first lorry that takes boxes
+/// 0 before the shelf (the Puma's box before him), 1 on the free yard, 2 behind the first lorry that takes boxes; on the airfield before the stand
+/// of the Mavic (3), the Orlan (4), the FPV drone (5)
 pub fn stellen(s: &mut Spiel, wie: usize) -> Result<(), String> {
     s.modus = Modus::ZuFuss;
     match wie {
@@ -34,12 +37,23 @@ pub fn stellen(s: &mut Spiel, wie: usize) -> Result<(), String> {
             s.kamera.pitch = -0.1;
         }
         1 => hin(s, HOF[0], HOF[1], 0.4),
+        3..=5 => {
+            // (the noses look to the west: he stands beside it, to the north)
+            let bau = ["drohne_mavic", "drohne", "drohne_fpv"][wie - 3];
+            let o = stand(s, bau).ok_or("die Drohne steht nirgends")?;
+            hin(s, o.x, o.z - 1.9, core::f64::consts::PI);
+            s.kamera.pitch = -0.35;
+        }
         _ => {
             let h = heck(s, Art::ManSv).ok_or("kein Lkw nimmt Kisten")?;
             hin(s, h.x, h.z, 0.0);
         }
     }
     Ok(())
+}
+
+fn stand(s: &Spiel, bau: &str) -> Option<Vec3> {
+    s.drohnen.geraete.iter().find(|g| g.art().bau == bau && matches!(g.platz, Platzart::Fest(_))).map(|g| g.stand.pos)
 }
 
 /// a step behind the bed of a lorry
@@ -52,7 +66,7 @@ fn heck(s: &Spiel, art: Art) -> Option<Vec3> {
 
 pub fn bilder(dir: &str) -> Option<i32> {
     let nur: Vec<String> = crate::arg("--nur")?.split(',').map(String::from).collect();
-    if !nur.iter().all(|n| n.starts_with("kiste")) {
+    if !nur.iter().all(|n| n.starts_with("kiste") || n.starts_with("drohne")) {
         return None;
     }
     Some(match lauf(dir.trim_end_matches(['/', '\\']), &nur) {
@@ -138,6 +152,34 @@ fn lauf(dir: &str, nur: &[String]) -> Result<u32, String> {
         let o = heck(&st.s, Art::ManSv).ok_or("kein Lkw nimmt Kisten")?;
         f.von(&mut st, "kiste_lkw", o + Vec3::new(2.6, 2.9, 4.2), o + Vec3::new(0.0, 1.5, -2.0), 54.0)?;
         f.von(&mut st, "kiste_lkw_hinten", o + Vec3::new(0.4, 2.0, 3.2), o + Vec3::new(0.0, 1.7, -2.0), 54.0)?;
+    }
+    for a in drohnenflug::ARTEN.iter().filter(|a| a.fliegt()) {
+        let name = format!("drohne_{}", a.bau.trim_start_matches("drohne").trim_start_matches('_'));
+        let name = if a.bau == "drohne" { String::from("drohne_orlan") } else { name };
+        if !f.will(&name) {
+            continue;
+        }
+        let (nr, o) = st.s.drohnen.geraete.iter().find(|g| core::ptr::eq(g.art(), a)).map(|g| (g.nr, g.stand.pos)).ok_or("keine Drohne")?;
+        let r = 1.0 + 1.5 * a.halb;
+        hin(&mut st.s, o.x + 5.0, o.z - 3.0, 0.5);
+        f.von(&mut st, &name, o + Vec3::new(-1.6 * r, 0.9 + 0.5 * r, -1.5 * r), o + Vec3::new(0.0, 0.7, 0.0), 50.0)?;
+        st.s.benutzen(&format!("drohne:{nr}"));
+        for _ in 0..200 {
+            if st.s.gesteuerte().is_none_or(|g| g.zustand == Zustand::Fliegt) {
+                break;
+            }
+            ticks(&mut st, 60, &nichts)?;
+        }
+        ticks(&mut st, if a.flaeche() { 1500 } else { 60 }, &Eingabe { bremse: !a.flaeche(), ..nichts })?;
+        ticks(&mut st, 1, &Eingabe { blick_y: 0.35, zoom: 1.0, ..nichts })?;
+        ticks(&mut st, 60, &nichts)?;
+        f.sitz(&mut st, &format!("{name}_kamera"), 0)?;
+        let Some(g) = st.s.gesteuerte() else { return Err(format!("{name}: nicht in der Luft")) };
+        let (p, k) = (g.ort, g.kurs);
+        let (sn, cs) = physics::math::sincos(k + 0.7);
+        f.von(&mut st, &format!("{name}_luft"), p + Vec3::new(sn, -0.25, cs) * (2.2 * r), p, 46.0)?;
+        st.s.panzer_zuruecksetzen();
+        ticks(&mut st, 5, &nichts)?;
     }
     Ok(f.fehler)
 }

@@ -5462,6 +5462,27 @@ Eine Kiste ist eine ganze Drohne mit allem, was dazugehört. Acht Arten: Mavic 3
 Prüfen: `game2 --test drohnenkisten` (Daten, Laderaum, Regal, Hände in jedem Schritt, tragen, stapeln, laden und 14 s Fahrt in Kurven, aufstellen und einpacken, Hang, zurück), Fensterskript `tests/munster/kisten.uis`, Bilder
 `--munster-bilder DIR --nur kiste` (Regal, jede Kiste in der Hand mit allen drei Blicken, jeder Platz, Stapel, Lkw). Gespeichert wird nichts davon: Der Übungsplatz hat keinen Spielstand.
 
+## Munster: Aufklärungsdrohnen (Stand 22.12.2026)
+Acht Drohnen fliegen und sehen nach: Mavic 3, Desert Hawk III, Leleka-100, RQ-20 Puma, Orlan-10, Spy'Ranger 330, LUNA und TB2. **Die FPV-Drohne und die Lancet fliegen nicht** (Entscheidung vom 22.12.2026): Sie
+lassen sich tragen, einladen und aufstellen, mehr nicht (`Form::Steht`).
+
+| Was | Wo |
+|---|---|
+| Regeln: Start, Flug, Heimweg, Landung, Akku, Funk, Kamera, Absturz | `game2_core/drohnenflug.rs` (`ARTEN`: Tempo, Kreis, Höhe, Akku, Funk, Zoom) |
+| Suchen und Erkennen mit der Kamera | `fernglas.rs` `absuchen`, dieselbe Regel wie beim Fernglas; Funde stehen auf der Karte (`aufklaerung.rs`) |
+| Besatzungen bemerken und beschießen sie | `panzer_ki.rs`, `gefecht.rs` `Luftziel` |
+| Bild, Anzeige, Ton | `src/bild_drohnen.rs`, `src/drohnen_hud.rs`, `src/klang/` (`Art::Drohne`) |
+
+- **Starten.** `E` an der aufgestellten Drohne: Er steht still mit der Fernsteuerung, das Bild kommt aus der Kamera. `E` gibt die Steuerung ab, die Drohne macht allein weiter; `E` am Platz nimmt sie wieder.
+- **Die Mavic schwebt.** `W A S D` fliegt, Leertaste und Umschalt steigen und sinken, ohne Tasten steht sie. Vor einer Wand hält sie an.
+- **Die Flächendrohnen kreisen von selbst.** Links ins Bild geklickt: dort kreisen. `W` und `S` ändern das Tempo, `A` und `D` kurven von Hand. Bei hohem Tempo wird der Kreis so weit, wie die Schräglage es verlangt (`Geraet::radius`).
+- **Start.** Die Mavic hebt ab, die sechs Flächendrohnen gehen mit einem Stoß von 0,4 s in Richtung ihres Gestells los und steigen geradeaus. Die TB2 rollt zur Startbahn, startet dort und landet wieder auf ihr.
+- **Heim.** `R` holt sie zurück. Von selbst kommt sie, wenn der Akku gerade noch reicht oder der Funk abreißt. Die Mavic und die TB2 kommen auf ihren Platz, die anderen Flächendrohnen landen daneben und werden geholt.
+- **Verloren.** Abgeschossen oder abgestürzt bleibt sie liegen. Ihre Kiste ist dann leer und wird am Regal getauscht, am Flugplatz wird eine neue aufgelegt.
+
+Prüfen: `game2 --test drohnenflug` (Daten; je Drohne Start, Kreis bei Reise- und Höchsttempo, Erkennen, Heimweg, Landung; Fernsteuerung, Akku, Funk, Wand, Absturz, Kiste, zweimal gleich), Fensterskript
+`tests/munster/drohnenflug.uis`, Bilder `--munster-bilder DIR --nur drohne` (Stand, in der Luft, Kamerabild).
+
 ## Munster: Fahrwerk der Radfahrzeuge, Beobachter und Fernglas (Stand 22.12.2026)
 
 **Warum sie umfielen.** Gemessen auf einer eigenen Ebene (`game2 --fahrwerk NAME|alle` schreibt die Tabelle, `--test fahrwerk` hält sie fest): Die

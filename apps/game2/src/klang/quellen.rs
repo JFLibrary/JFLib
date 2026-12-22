@@ -34,6 +34,8 @@ pub enum Art {
     Bahn { tempo: f64, last: f64 },
     /// (Munster) a helicopter: how many blades go by a second, how hard they pull 0 .. 1
     Rotor { schlaege: f64, last: f64 },
+    /// a small drone's propellers: how many blades go by a second, how hard they pull 0 .. 1
+    Drohne { ton: f64, last: f64 },
     /// a jet's engines: how fast they turn, their push, the afterburner (each 0 .. 1)
     Strahl { dreht: f64, schub: f64, nb: f64 },
     /// hooves and iron tyres: the speed
@@ -193,6 +195,7 @@ fn zahlen(a: &Art) -> (f64, f64) {
         Art::Bahn { tempo, last } => (tempo.abs().min(30.0), last.abs().min(1.0)),
         Art::Gemurmel { leute } => (leute as f64, 0.0),
         Art::Rotor { schlaege, last } => (schlaege.clamp(0.0, 40.0), last.clamp(0.0, 1.0)),
+        Art::Drohne { ton, last } => (ton.clamp(0.0, 900.0), last.clamp(0.0, 1.0)),
         Art::Strahl { dreht, schub, nb } => (dreht.clamp(0.0, 1.0) * (0.34 + 0.66 * schub.clamp(0.0, 1.0)), nb.clamp(0.0, 1.0)),
         Art::Wind { staerke } => (staerke.clamp(0.0, 1.0), 0.0),
         Art::Wasser(_) | Art::Muehlrad => (1.0, 0.0),
@@ -252,6 +255,7 @@ impl Quelle {
             Art::Bahn { .. } => self.bahn(out),
             Art::Gespann { .. } => self.gespann(bank, out),
             Art::Rotor { .. } => self.rotor(out),
+            Art::Drohne { .. } => self.drohne(out),
             Art::Strahl { .. } => self.strahl(out),
             Art::Gemurmel { leute } => self.gemurmel(out, leute),
             Art::Wind { .. } => self.wind(out),
@@ -317,6 +321,24 @@ impl Quelle {
             let luft = self.r[2].band(x, 520.0 + 260.0 * last, 0.45) * (0.10 + 0.34 * schlag);
             let zischen = self.r[3].band(x, 4300.0, 0.6) * 0.035 * schnell;
             *o = (dumpf + luft + zischen + 0.010 * ton * schnell) as f32;
+        }
+    }
+
+    /// three propellers' hum that beats against itself, higher and harder with the load; their wind
+    fn drohne(&mut self, out: &mut [f32; BLOCK]) {
+        let (f, last) = (self.a.max(20.0) * (1.0 + 0.10 * self.b), self.b);
+        let laut = (f / 60.0).min(1.0);
+        for o in out.iter_mut() {
+            let x = self.z.r();
+            let mut t = 0.0;
+            for (p, k) in self.ph.iter_mut().zip([1.0, 1.0137, 0.9871]) {
+                *p += f * k / SR;
+                *p -= (*p >= 1.0) as u8 as f64;
+                t += sinus(*p) + 0.45 * sinus((2.0 * *p) % 1.0) + 0.30 * sinus((3.0 * *p) % 1.0) + 0.16 * sinus((5.0 * *p) % 1.0);
+            }
+            let summt = 0.10 * t * (0.65 + 0.35 * last) * (1.0 + 0.25 * x * last);
+            let luft = self.r[0].band(x, 900.0 + 5.0 * f, 0.6) * (0.10 + 0.16 * last);
+            *o = (laut * (summt + luft)) as f32;
         }
     }
 

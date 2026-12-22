@@ -946,6 +946,7 @@ impl Spiel {
         if let Some(g) = self.gefecht.as_mut() {
             g.zuruecksetzen(&mut self.sim, &mut self.dinge);
         }
+        self.drohnen_neu();
         if drin {
             // (still in it, where it stands now)
             self.panzer_einsteigen();
@@ -1127,6 +1128,10 @@ impl Spiel {
 
     /// the camera's field of view (radians) when the window's own is `feld`: the bench has another
     pub fn blickfeld(&self, feld: f64) -> f64 {
+        // (a drone's camera)
+        if let Some(g) = self.gesteuerte() {
+            return feld / g.zoom;
+        }
         // ((military wave 3) through the field glasses; where they are up there is no other sight)
         let feld = feld / self.glas.vergroesserung();
         if let Some(p) = self.panzer().filter(|_| self.modus == Modus::ImPanzer) {
@@ -1151,7 +1156,11 @@ impl Spiel {
         if let Some(k) = &self.kapitel {
             k.dauerlaute(out);
         }
-        // (Munster)
+        // (Munster) the small drones: electric ones hum high and low, the larger ones have a small engine
+        for g in self.drohnen.geraete.iter().filter(|g| g.dreht > 0.05) {
+            let last = 0.45 + 0.55 * clamp(g.schnell() / g.art().tempo[2], 0.0, 1.0);
+            out.push(Dauerlaut { id: 12 << 32 | u64::from(g.nr), art: crate::umfeld::DauerArt::Drohne { dreht: g.dreht, last, gross: clamp(g.art().laut / 450.0, 0.2, 2.0) }, ort: g.ort, tempo: g.v });
+        }
         for p in self.gefecht.iter().flat_map(|g| &g.panzer).filter(|p| p.drehzahl > 100.0) {
             if let (Some(f), Some(b)) = (&p.flug, &p.bau.luft) {
                 let v = self.sim.velocity(p.koerper).map_or(Vec3::ZERO, |v| v.0);
@@ -1248,6 +1257,10 @@ impl Spiel {
     }
 
     fn ansicht_raum(&self) -> View {
+        // (the model list) what a drone's camera sees (drohnenflug.rs)
+        if let Some(v) = self.drohnen_ansicht() {
+            return v;
+        }
         // (Munster) the eye of the tank's driver or gunner
         if let Some(v) = self.panzer().filter(|_| self.modus == Modus::ImPanzer).and_then(|p| p.ansicht(&self.sim)) {
             return self.fernglas_blick(v);
@@ -1260,6 +1273,9 @@ impl Spiel {
 
     /// where the game's focus is (the cells load around it): the figure, or the car while driving
     pub fn fokus(&self) -> Vec3 {
+        if let Some(g) = self.gesteuerte() {
+            return g.ort;
+        }
         match self.modus {
             Modus::ZuFuss => self.figur.position,
             Modus::ImAuto => self.auto_lage().pos,
@@ -1284,7 +1300,8 @@ impl Spiel {
             self.gespraech_tick(e);
         }
         // (1b, military wave 3) the field glasses take the keys that are theirs
-        let kiste = self.kisten_tick(e);
+        let drohne = self.drohnen_tick(e);
+        let kiste = self.kisten_tick(&drohne);
         let glas = self.fernglas_tick(&kiste);
         let e = &glas;
         // (3b, wave 5) the bench: its hands, the customers; the figure stands while the player sits there
@@ -1338,6 +1355,7 @@ impl Spiel {
         // (4c)
         self.panzer_tick(e);
         self.fernglas_schauen();
+        self.drohnen_danach();
         self.kiste_zeigen();
         self.schiessbahn_tick();
         // (5) the physics; the steering wheel follows the vehicle's steering
@@ -1378,6 +1396,8 @@ impl Spiel {
         if !reden {
             match self.modus {
                 Modus::ZuFuss if self.in_schicht() => self.hinweis = self.schicht_hinweis(),
+                // (a drone's camera is before his eyes)
+                Modus::ZuFuss if self.drohnen.steuert.is_some() => {}
                 Modus::ZuFuss if self.traegt() || self.drohnen.arbeit.is_some() => self.hinweis = self.kisten_hinweis().map(|(t, anker)| Hinweis { text: String::from(t), anker }),
                 Modus::ZuFuss => {
                     let kopf = self.figur.position + Vec3::new(0.0, self.kopf(), 0.0);
@@ -1509,6 +1529,8 @@ impl Spiel {
             }
         } else if let Some(name) = aktion.strip_prefix("rede:") {
             self.reden(name);
+        } else if let Some(nr) = aktion.strip_prefix("drohne:").and_then(|n| n.parse::<u32>().ok()) {
+            self.drohne_benutzen(nr);
         } else if aktion.starts_with("kiste") {
             self.kisten_benutzen(aktion);
         } else if let Some(was) = aktion.strip_prefix("schiessbahn:") {
