@@ -1,0 +1,23 @@
+// (Munster) Die Materialien nur des VBCI: der französische Dreifarb-Fleckentarn (große weiche Flecken in Grün, Braun und Schwarz, etwas wärmer und
+// heller als der der NATO am Leopard), heil und angebrannt; seine Farben allein; der Raum innen; das Übrige: panzer_material.jfs
+let _defs = [
+  ["vbci_tarn", {texture: "camo_nato", color: "#565e3e", color2: "#66513a", tile: 4.0, wear: 0.42, seed: 52}],
+  ["vbci_gruen_lack", {texture: "armor_paint", color: "#565e3e", tile: 2.0, wear: 0.28, seed: 53}],
+  ["vbci_braun_lack", {texture: "armor_paint", color: "#66513a", tile: 2.0, wear: 0.28, seed: 54}],
+  ["vbci_schwarz_lack", {texture: "armor_paint", color: "#1b1b19", tile: 2.0, wear: 0.25, seed: 55}],
+  ["vbci_innen_lack", {texture: "paint", color: "#a7ab9b", tile: 1.0, wear: 0.35, seed: 56}],              // die Räume innen
+  ["vbci_boden", {texture: "cast_iron", color: "#3a3b39", tile: 0.4, wear: 0.5, seed: 57}],                  // Riffelblech, Trittstreifen
+  ["vbci_sitz", {texture: "linen", color: "#454836", tile: 0.4, wear: 0.4, count: 64, seed: 58}],
+  ["vbci_plane", {texture: "linen", color: "#5a5740", tile: 0.3, wear: 0.5, count: 40, seed: 59}],           // Rucksäcke, Planen
+  ["vbci_reifen", {texture: "plaster", color: "#2c2a27", tile: 0.5, wear: 0.35, seed: 60}],                  // Gummi mit dem Staub der Straße
+  ["vbci_gummi", {color: "#1c1c1a", roughness: 0.92}],                                                       // Lappen, Dichtungen
+  ["vbci_orange", {color: "#c96a1e", roughness: 0.3}],                                                       // Blinker
+  // ---- nach dem Treffer, nach dem Brand
+  ["vbci_angebrannt_tarn", {texture: "burnt", color: "#4c5338", color2: "#5b4834", tile: 3.2, wear: 0.42, seed: 61}],
+  ["vbci_ausgebrannt_tarn", {texture: "burnt", color: "#464a33", color2: "#54412e", tile: 2.6, wear: 0.74, seed: 62}],   // fast ganz verbrannt
+  ["vbci_angesengt", {texture: "burnt", color: "#3b2f25", color2: "#2c241d", tile: 0.9, wear: 0.0, seed: 63}],           // der Rand eines Rußflecks
+  ["vbci_asche", {texture: "plaster", color: "#3b3835", tile: 0.4, wear: 0.6, seed: 64}],
+  ["vbci_verbund", {texture: "plaster", color: "#4b4335", tile: 0.4, wear: 0.9, seed: 65}],                  // das Innere aufgerissener Schutzplatten
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }
