@@ -191,6 +191,13 @@ fn stapel(c: &mut Ctx) -> Result<(), String> {
     let (halte, krumm) = (v.iter().map(|&n| halt(&s, n)).collect::<Vec<_>>(), v.iter().map(|&n| schief(&wo(&s, n))).fold(0.0, f64::max));
     c.check(halte.iter().all(|h| *h == Halt::Frei) && krumm < 1.5 && verrutscht(&vorher, &nachher) < 0.03, || format!("am Boden: {halte:?}, {krumm:.1} Grad schief, verrutscht {:.3} m", verrutscht(&vorher, &nachher)));
     c.check((p(&s).zuladung - 780.0).abs() < 1e-6 && matches!(halt(&s, neben), Halt::Flugzeug { .. }), || format!("die andere Palette: {:?}, {:.0} kg an Bord", halt(&s, neben), p(&s).zuladung));
+    // ---- a box across two pallets beside one another goes with the one it stands more on
+    let mut s = ueber(Art::C5, &[], 300.0, reise(Art::C5))?;
+    let links = turm(&mut s, 0.65, -13.0, &[("ladung_palette", 0.0, 0.0, 0.0), ("ladung_kiste_gross", -0.45, 0.0, 0.0)])?;
+    let rechts = hinein(&mut s, "ladung_palette", Vec3::new(-0.65, 0.0, -13.0), 0.0)?;
+    let liste: Vec<(Wer, f64)> = s.gefecht.as_ref().map(|g| g.ladeliste(0).iter().map(|l| (l.wer, l.ladung.masse)).collect()).unwrap_or_default();
+    let hat = |n: usize, m: f64| liste.contains(&(Wer::Stueck(n as u32), m));
+    c.check(liste.len() == 2 && hat(links[0], 1200.0) && hat(rechts, 780.0), || format!("die Kiste über zwei Paletten: {liste:?}, die nähere ist {}", links[0]));
     c.note(&format!("Stapel aus vier: {masse:.0} kg, {hoch:.2} m hoch, in der Luft {um:.4} m verrutscht, am Boden {:.3} m", verrutscht(&vorher, &nachher)));
     Ok(())
 }
