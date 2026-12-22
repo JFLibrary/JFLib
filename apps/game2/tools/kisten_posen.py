@@ -81,7 +81,8 @@ def parameter(art, haltung):
     griff = gx < AM_GRIFF
     kniet = haltung == "hocken"
     tief = (0.62 if griff else 0.60) if kniet else (0.98 if griff else 0.96)
-    return [("hoch", tief, tief - (0.10 if kniet else 0.16), tief + 0.24, 0.0), ("vor", 0.24, 0.18, 0.40, 0.0), ("beugen", 0.0, -9.0, 8.0, 0.004),
+    # (kneeling a small box' feet stay over the kneepad, which the search's body lacks)
+    return [("hoch", tief, tief - (0.16 if not kniet else 0.015 if griff else 0.10), tief + 0.24, 0.0), ("vor", 0.24, 0.18, 0.40, 0.0), ("beugen", 0.0, -9.0, 8.0, 0.004),
             ("ellbogen", 0.0, -60.0, 60.0, 0.0004), ("nick", 12.0, 4.0, 24.0, 0.002)]
 
 
