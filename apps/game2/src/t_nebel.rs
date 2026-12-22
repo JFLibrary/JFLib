@@ -2,7 +2,7 @@
 //
 //   formeln     the way of the smoke by the game's rules against render3d's: the gusts and when they come to a place, a puff's way in the
 //               wind, what stirs it.  The same clouds give the same balls, bit for bit
-//   verwehung   a cloud goes with the wind; a wall tears open downwind and closes again; after its time nothing hides any more
+//   verwehung   a cloud goes with the wind; a wall tears open downwind while it burns; after its time nothing hides any more
 //   salven      each vehicle's launchers close its front, whichever way the wind blows, and it is seen again half a minute later
 //   wirbel      under a rotor the smoke opens, behind a vehicle it is torn apart, and comes together again
 //   saeule      over a wreck that burns out nobody sees through the column; beside it, and after its time, everybody does
@@ -113,7 +113,7 @@ fn verwehung(c: &mut Ctx) {
     c.note(&format!("eine Wolke zieht in zehn Sekunden {:.1} m mit dem Wind, {:.1} m quer dazu, {:.1} m hoch", weg.dot(hin), weg.dot(hin.cross(Vec3::Y)).abs(), weg.y));
     c.check(weg.dot(hin) > 6.0 && weg.dot(hin.cross(Vec3::Y)).abs() < 0.4 * weg.dot(hin), || format!("die Wolke zieht {weg:?}"));
     // ---- the wall, looked at across it: closed where it burns, open here and there downwind, gone in the end
-    let (mut zu, mut alle, mut auf, mut wieder) = (0, 0, 0, 0);
+    let (mut zu, mut alle, mut auf, mut frueh) = (0, 0, 0, 0);
     let linien: Vec<(Vec3, Vec3)> = (0..15).map(|i| { let x = 3.0 * i as f64 - 21.0; (Vec3::new(x, 2.2, 80.0), Vec3::new(x + 3.0, 1.8, -60.0)) }).collect();
     let mut war = alloc::vec![0u8; linien.len()];
     for k in 0..60 * 14 {
@@ -126,15 +126,16 @@ fn verwehung(c: &mut Ctx) {
             // (0: not hidden yet, 1: hidden, 2: open again)
             match (*war, v) {
                 (0, true) => *war = 1,
-                (1, false) => (*war, auf) = (2, auf + 1),
-                (2, true) => (*war, wieder) = (1, wieder + 1),
+                // (while it still burns with all its strength: torn by the wind and the uneven source, not burnt down)
+                (1, false) => (*war, auf, frueh) = (2, auf + 1, frueh + u32::from(seit < 13.0)),
+                (2, true) => *war = 1,
                 _ => {}
             }
         }
     }
     let anteil = zu as f64 / alle as f64;
-    c.note(&format!("eine Wand aus acht Wolken verdeckt 14 s lang {:.0} % der Blicke; {auf}-mal reißt sie vor einem auf, {wieder}-mal schließt sie sich wieder", 100.0 * anteil));
-    c.check(anteil > 0.80 && anteil < 0.995 && auf > 3, || format!("die Wand: {anteil:.2} verdeckt, {auf} auf, {wieder} wieder zu"));
+    c.note(&format!("eine Wand aus acht Wolken verdeckt 14 s lang {:.0} % der Blicke; {auf}-mal reißt sie vor einem auf, {frueh}-mal davon, solange sie voll brennt", 100.0 * anteil));
+    c.check(anteil > 0.80 && anteil < 0.995 && auf > 3 && frueh > 1, || format!("die Wand: {anteil:.2} verdeckt, {auf} auf, {frueh} davon früh"));
     let b = Nebelbild::neu(&wand(Vec3::ZERO, DAUER - 0.5), &[], 300.0, &[]);
     c.check(linien.iter().all(|l| !b.verdeckt(l.0, l.1)), || String::from("die Wand verdeckt nach ihrer Zeit noch"));
 }
