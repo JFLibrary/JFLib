@@ -79,6 +79,17 @@ fn bis(st: &mut Studio, e: Eingabe, mut f: impl FnMut(&Spiel) -> bool) -> Result
     Err(String::from("so weit kommt es nicht"))
 }
 
+/// the same without drawing: where nothing burns or smokes
+fn still(st: &mut Studio, e: Eingabe, mut f: impl FnMut(&Spiel) -> bool) -> Result<(), String> {
+    for _ in 0..60 * 40 {
+        st.s.tick(&e);
+        if f(&st.s) {
+            return Ok(());
+        }
+    }
+    Err(String::from("so weit kommt es nicht"))
+}
+
 fn phase(s: &Spiel) -> Option<(Phase, f64)> {
     s.gefecht.as_ref()?.raeumen.leinen.last().map(|l| (l.phase, l.seit))
 }
@@ -117,6 +128,7 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
             st.s.tick(&Eingabe { platz: Some(2), ..ruhe });
             let halten = Eingabe { schnur: true, ..ruhe };
             // (the seat's own view, what the player reads and sees)
+            still(&mut st, halten, |s| s.panzer().is_some_and(|p| p.schnur_bereit() > 0.93))?;
             bis(&mut st, halten, |s| s.panzer().is_some_and(|p| p.schnur_bereit() > 0.985))?;
             let l = lage(&st.s);
             let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
@@ -127,17 +139,20 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
             f.von(&mut st, &n("3_flug"), a(22.0, 2.4, -17.0), a(0.0, 8.0, 26.0), 66.0)?;
             bis(&mut st, ruhe, |s| phase(s).is_some_and(|p| p.1 > 2.5))?;
             vom_boden(&mut f, &mut st, &n("4_bogen"), [x + 44.0 * aussen, rb::HALT + 2.0, 3.0], [x, rb::SCHNUR[0] - 14.0, 9.0], 74.0)?;
-            bis(&mut st, ruhe, |s| phase(s).is_some_and(|p| matches!(p.0, Phase::Liegt(t) if t > 1.5)))?;
+            still(&mut st, ruhe, |s| phase(s).is_some_and(|p| matches!(p.0, Phase::Liegt(_))))?;
+            bis(&mut st, ruhe, |s| phase(s).is_some_and(|p| matches!(p.0, Phase::Liegt(t) if t < 5.6)))?;
             vom_boden(&mut f, &mut st, &n("5_liegt"), [x + 5.0, rb::SCHNUR[0] + 5.0, 2.6], [x, rb::SCHNUR[0] - 14.0, 0.0], 62.0)?;
+            still(&mut st, ruhe, |s| phase(s).is_some_and(|p| matches!(p.0, Phase::Liegt(t) if t < 0.2)))?;
             bis(&mut st, ruhe, |s| phase(s).is_some_and(|p| matches!(p.0, Phase::Zuendung(t) if t > 26.0)))?;
             vom_boden(&mut f, &mut st, &n("6_zuendung"), [x + 34.0 * aussen, rb::HALT + 16.0, 5.0], [x, rb::SCHNUR[0] - 14.0, 4.0], 70.0)?;
             bis(&mut st, ruhe, |s| phase(s).is_none())?;
             vom_boden(&mut f, &mut st, &n("7_ende"), [x + 34.0 * aussen, rb::HALT + 16.0, 5.0], [x, rb::SCHNUR[0] - 14.0, 4.0], 70.0)?;
-            for _ in 0..60 * 12 {
+            for _ in 0..60 * 7 {
                 st.tick(&ruhe, zeit())?;
             }
             vom_boden(&mut f, &mut st, &n("8_gasse"), [x + 3.0, rb::SCHNUR[0] + 7.0, 4.4], [x, rb::SCHNUR[0] - 22.0, 0.0], 62.0)?;
             stellen(&mut st.s, 20 + k)?;
+            still(&mut st, Eingabe { vor: 0.5, ..ruhe }, |s| lage(s).pos.z < rb::SCHNUR[0] - 18.0)?;
             bis(&mut st, Eingabe { vor: 0.5, ..ruhe }, |s| lage(s).pos.z < rb::SCHNUR[0] - 22.0)?;
             vom_boden(&mut f, &mut st, &n("9_leopard"), [x + 9.0, rb::SCHNUR[1] + 4.0, 2.6], [x, rb::SCHNUR[0] - 20.0, 1.0], 58.0)?;
         }
@@ -146,10 +161,9 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
             let n = |x: &str| format!("{pflug}_{x}");
             stellen(&mut st.s, 10 + k)?;
             st.tick(&Eingabe { arbeit: true, waffe: Some(0), ..ruhe }, zeit())?;
-            for _ in 0..60 * 5 {
-                st.tick(&Eingabe { vor: 1.0, ..ruhe }, zeit())?;
-            }
+            lauf(&mut st.s, 60 * 5, &Eingabe { vor: 1.0, ..ruhe });
             st.tick(&Eingabe { arbeit: true, ..ruhe }, zeit())?;
+            still(&mut st, Eingabe { vor: 0.5, ..ruhe }, |s| lage(s).pos.z < rb::PFLUG[0] - 12.0)?;
             bis(&mut st, Eingabe { vor: 0.5, ..ruhe }, |s| lage(s).pos.z < rb::PFLUG[0] - 17.0)?;
             let l = lage(&st.s);
             let a = |x: f64, y: f64, z: f64| l.transform_point(Vec3::new(x, y, z));
