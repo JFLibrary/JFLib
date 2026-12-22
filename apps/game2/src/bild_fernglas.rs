@@ -67,13 +67,15 @@ impl Stand {
 /// the glasses' frame in the eye's (x left, y up, z ahead) on their way from the chest up
 pub fn im_auge(st: &Stand) -> Iso {
     let k = clamp(st.auf / AM_AUGE, 0.0, 1.0);
-    let k = k * k * (3.0 - 2.0 * k);
-    let unten = Vec3::new(0.0, -0.36, 0.30);
+    // (first up before his face, then up to the eyes: on a straight way they would only be in the picture when it is dark already)
+    let (hoch, heran) = (1.0 - (1.0 - k) * (1.0 - k), k * k);
+    let unten = Vec3::new(0.0, -0.32, 0.40);
     let oben = Vec3::new(0.0, -ACHSE, OKULAR + 0.035);
     // (his steps, the less the nearer they are to his face)
     let gang = clamp(st.tempo / 1.5, 0.0, 1.5) * (1.0 - 0.8 * k);
     let schritt = Vec3::new(0.005 * gang * sin(0.105 * st.takt), 0.005 * gang * sin(0.21 * st.takt), 0.0);
-    Iso::new(unten.lerp(oben, k) + schritt, Quat::from_axis_angle(Vec3::X, 0.75 * (1.0 - k)))
+    let ort = Vec3::new(0.0, unten.y + (oben.y - unten.y) * hoch, unten.z + (oben.z - unten.z) * heran);
+    Iso::new(ort + schritt, Quat::from_axis_angle(Vec3::X, 0.75 * (1.0 - hoch)))
 }
 
 pub struct Teil {

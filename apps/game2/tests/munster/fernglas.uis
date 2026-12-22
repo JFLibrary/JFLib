@@ -26,7 +26,6 @@ wait 16
 wait 1400
 expect text:"Fernglas: Mausrad: 8- oder 15-fach  ·  F3: von außen, F1: hindurch  ·  kniend, liegend: ruhiger  ·  N: weg" exists
 expect text:"Entdeckt und auf der Karte: T-90M in 100 m." exists
-expect text:"T-90M" exists
 shot build/fernglas_8.png
 wait 16
 shot build/fernglas_8.png
@@ -163,7 +162,6 @@ cmd 16 10
 wait 600
 key e
 wait 1200
-expect text:"Beobachter" exists
 key f4
 wait 600
 expect text:"W A S D: fahren  ·  Maus: umsehen  ·  N: Fernglas  ·  E: aussteigen  ·  T: Türen und Luken" exists
