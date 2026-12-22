@@ -29,8 +29,8 @@ let _DEFS = {
   blatt_pappel: {texture: "leaves", color: "#5f7c39", tile: 0.9, count: 111, seed: 25},
   laub_birke: {texture: "foliage", color: "#7b9548", color2: "#2c3d1c", tile: 0.9, count: 112, seed: 26},
   blatt_birke: {texture: "leaves", color: "#7a9447", tile: 0.8, count: 111, seed: 26},
-  nadel_fichte: {texture: "pineneedles", color: "#3f5a3c", color2: "#131f15", tile: 1.1, count: 8, seed: 23},
-  zweig_fichte: {texture: "pinespray", color: "#466243", tile: 1.0, count: 12, seed: 23},
+  nadel_fichte: {texture: "pineneedles", color: "#445c33", color2: "#151f12", tile: 1.1, count: 8, seed: 23},
+  zweig_fichte: {texture: "pinespray", color: "#4b6438", tile: 1.0, count: 12, seed: 23},
   // ---- Stein und Kies
   portal_quader: {texture: "rubble", color: "#9a8468", tile: 1.6, wear: 0.5, seed: 31},
   portal_glatt: {texture: "sandstone", color: "#ab9474", tile: 2.2, wear: 0.4, seed: 32},
@@ -46,6 +46,19 @@ let _DEFS = {
   stein_weiss: {texture: "paint", color: "#dcd8cc", tile: 1.0, wear: 0.7, seed: 34},
   eiche: {texture: "oak", color: "#6a5238", tile: 1.0, wear: 0.6, seed: 35},
   lack_rot: {texture: "paint", color: "#9c3426", tile: 1.0, wear: 0.6, seed: 36},
+  // ---- was auf den Feldern steht (kleines.jfs)
+  heu: {texture: "hair", color: "#c2b27c", tile: 0.8, wear: 0.5, seed: 41},
+  garbe: {texture: "hair", color: "#e0c27c", tile: 0.5, wear: 0.4, seed: 42},
+  garbe_band: {texture: "hair", color: "#a88746", tile: 0.4, wear: 0.4, seed: 43},
+  mastholz: {texture: "oak", color: "#4a3b2d", tile: 1.0, wear: 0.7, seed: 44},
+  porzellan: {color: "#f1eee6", roughness: 0.2},
+  // ---- die Dörfer in der Ferne
+  fern_putz: {texture: "plaster", color: "#e2d9c4", tile: 2.0, wear: 0.4, seed: 51},
+  fern_fachwerk: {texture: "plaster", color: "#c9bda4", tile: 2.0, wear: 0.6, seed: 52},
+  fern_brett: {texture: "boards", color: "#6f5a42", color2: "#574532", tile: 1.5, wear: 0.6, count: 8, seed: 53},
+  fern_ziegel: {color: "#8f4530", roughness: 0.9},
+  fern_schiefer: {color: "#3d434b", roughness: 0.6},
+  fern_dunkel: {color: "#1d2226", roughness: 0.4},
 }
 
 /// diese Materialien festlegen

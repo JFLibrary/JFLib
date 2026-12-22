@@ -4360,8 +4360,8 @@ im Kasten), bringt sie, und an beiden Enden steht jemand und sagt zwei oder drei
   Rückbank; man stellt sie von der Seite hinein und nimmt sie dort wieder heraus.
 - **Über Land** geht es nach Erlenried und zum „Vorwerk des Guts Lindenhof“. Das Gut selbst ist im Plan nur ein Feld: Das Vorwerk ist ein Hof in Erlenried
   gegenüber dem Dorfplatz, bis es das Gut gibt.
-- Zwischen dem Stadtrand und Erlenried hat die gebackene Stadt keine Zelle. Dort liegt jetzt ein eigenes Modell (`content/spiel/landstrasse.jfs`: Kiesband, Bankette,
-  Wiesen, Telegrafenstangen, Kilometersteine, Apfelbäume); das Spiel nimmt für den Boden denselben Querschnitt (`game2_core/landstrasse.rs`). Der Verkehr
+- Zwischen dem Stadtrand und Erlenried hat die gebackene Stadt keine Zelle. Dort lag bis zur Geländewelle ein eigenes Modell (Kiesband, Bankette,
+  Wiesen, Telegrafenstangen, Apfelbäume); seitdem gehört die Straße zum [Tal](#geländewelle-das-tal-um-die-stadt-stand-22122026). Der Verkehr
   fährt bis zum Dorfplatz und wendet dort.
 - Lohn: 3 bis 5,50 Mark in der Stadt, 9 bis 13,50 über Land. Es gibt keine Uhr, die mitläuft, und keinen Abzug.
 
@@ -4422,7 +4422,7 @@ Für die Geschichte: die Zähler `fahrten.zahl`, `taxi.zahl`, `schicht.zahl` und
 in einem eigenen Abschnitt (`FAHR`) und zählt erst in der Prüfsumme, wenn der erste Zettel genommen, der erste Gast gefahren oder die erste Schicht begonnen ist.
 
 ```sh
-python apps/game2/tools/welt.py --stadt --release --ohne-bau --modelle waren,landstrasse,bahn   # nur diese Modelle in die gebackene Stadt
+python apps/game2/tools/welt.py --stadt --release --ohne-bau --modelle waren,bahn   # nur diese Modelle in die gebackene Stadt
 build/win/game2.exe --test fahrten --welt build/game2-stadt [--nur orte,fuss,wagen,land,taxi,schicht,tag]
 build/win/game2.exe --fahrten-bilder DIR --welt build/game2-stadt [--nur land,tafel,sack,korb,kiste,uhr,wagen,taxi,plan,schicht]
 build/win/game2.exe --script apps/game2/tests/stadt/fahrten.uis --welt build/game2-stadt        # ein Botengang und der Anfang einer Schicht im Fenster (ohne sichtbares Fenster)

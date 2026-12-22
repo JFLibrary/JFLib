@@ -552,7 +552,6 @@ dependencies = [
  "jflib-gfx",
  "jflib-gltf",
  "jflib-gpu",
- "jflib-img-dds",
  "jflib-img-png",
  "jflib-physics",
  "jflib-plat",

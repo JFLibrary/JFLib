@@ -732,7 +732,8 @@ impl Textures {
     }
 
     /// (GAME2 wave 4b) room for `layers` textures of a class and colour space at once (one growth now instead of several while
-    /// textures stream in: each copies every layer there is); nothing when the array has the room
+    /// textures stream in: each copies every layer there is); nothing when the array has the room.  (The terrain wave) exactly that
+    /// much, whatever the array has now: one of 330 layers asked for 360 had 660
     pub fn reserve(&mut self, dev: &Device, size: u32, srgb: bool, layers: u32) -> Result<()> {
         if !size.is_power_of_two() || !(CLASS_MIN..=CLASS_MAX).contains(&size) {
             return Err(GpuError::Invalid("reserve_textures: a square of 128, 256, 512, 1024 or 2048 texels"));
@@ -743,12 +744,14 @@ impl Textures {
         if self.arrays[s][c].cap >= want {
             return Ok(());
         }
-        self.grow_to(dev, s, c, size, class + 8, want)
+        self.remake(dev, s, c, size, class + 8, want)
     }
 
     /// twice the layers (4 at first): a new array, the old layers copied across through a buffer
     fn grow(&mut self, dev: &Device, s: usize, c: usize, size: u32, mips: u32) -> Result<()> {
-        self.grow_to(dev, s, c, size, mips, 0)
+        let old_cap = self.arrays[s][c].cap;
+        let cap = if old_cap == 0 { 4 } else { old_cap.saturating_mul(2) }.min(self.max_layers);
+        self.remake(dev, s, c, size, mips, cap)
     }
 
     /// (GAME2 L2) every array that has more room than what it holds and an eighth more (4 layers at least) made that small:
@@ -768,14 +771,7 @@ impl Textures {
         Ok(before.saturating_sub(self.bytes()))
     }
 
-    /// (GAME2 wave 4b) grow: twice the layers or `want`, whichever is more
-    fn grow_to(&mut self, dev: &Device, s: usize, c: usize, size: u32, mips: u32, want: u32) -> Result<()> {
-        let old_cap = self.arrays[s][c].cap;
-        let cap = if old_cap == 0 { 4 } else { old_cap.saturating_mul(2) }.max(want).min(self.max_layers);
-        self.remake(dev, s, c, size, mips, cap)
-    }
-
-    /// (GAME2 L2, from grow_to) the array of a class and colour space anew with `cap` layers (at least those in use), the layers
+    /// (GAME2 L2) the array of a class and colour space anew with `cap` layers (at least those in use), the layers
     /// in use copied across through a buffer
     fn remake(&mut self, dev: &Device, s: usize, c: usize, size: u32, mips: u32, cap: u32) -> Result<()> {
         let used = self.arrays[s][c].used;

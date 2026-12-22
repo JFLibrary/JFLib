@@ -413,9 +413,15 @@ fn cs_plants(@builtin(workgroup_id) wid: vec3u, @builtin(local_invocation_index)
     // (the colour's own number, and a slow drift over the land)
     let drift = plant_noise(vec2f(at) * (spacing * (1.0 / 11.0)), seed + 10u);
     let h3 = plant_hash(at, seed + 4u);
-    let tint = mix(kind.tint0.xyz, kind.tint1.xyz, clamp(0.5 * plant_low(h3) + drift - 0.25, 0.0, 1.0)) * (1.0 + kind.foot.z * ground.tint);
+    var tint = mix(kind.tint0.xyz, kind.tint1.xyz, clamp(0.5 * plant_low(h3) + drift - 0.25, 0.0, 1.0));
+    var under = plant_ground_color(ground.weights);
+    // (a branch: without tints not even the last bit changes)
+    if any(ground.tint != vec3f(0.0)) {
+        tint *= 1.0 + kind.foot.z * ground.tint;
+        under *= 1.0 + ground.tint;
+    }
     // (colours above 1 fit too: an eighth of them, their roots in 8 bits)
-    out.ground = pack4x8unorm(vec4f(sqrt(clamp(plant_ground_color(ground.weights) * (1.0 + ground.tint), vec3f(0.0), vec3f(1.0))), kind.ends.w * smoothstep(0.0, 0.55, out_there)));
+    out.ground = pack4x8unorm(vec4f(sqrt(clamp(under, vec3f(0.0), vec3f(1.0))), kind.ends.w * smoothstep(0.0, 0.55, out_there)));
     // ((far_shadow.rs) how much of the sun the hills and woods beyond the cascades leave it, once for all of it)
     out.state = pack2x16unorm(vec2f(about, 1.0 - clamp(far_dark(pos, normalize(vec3f(-ground.slope.x, 1.0, -ground.slope.y))), 0.0, 1.0)));
     out.clear = cloud_shadow(pos);

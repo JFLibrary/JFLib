@@ -329,5 +329,30 @@ fn impostor_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
         let (same, untouched, tells) = (worst(&shots[0], &shots[1]), worst(&shots[2], &shots[3]), worst(&shots[0], &shots[3]));
         t.ok(same <= 3 && untouched == 0 && tells > 40, &format!("{level}: a tinted impostor{}: {same} of 255 from one baked in that colour, an untinted one the same whatever its material ({untouched}); the test can tell ({tells})", if look { " in the picture of style 1" } else { "" }));
     }
+    // (GAME2, the terrain wave) the levels worked out before: the same impostor
+    let leer = render3d::impostor::ImpostorBake { albedo: Vec::new(), normal: Vec::new(), ..b.clone() };
+    let mut shots = Vec::new();
+    let levels = |c: bool| b.levels(c);
+    let (Some(own), Some(other)) = (levels(r.compressed_textures()), levels(!r.compressed_textures())) else {
+        t.ok(false, &format!("{level}: ImpostorBake::levels gives none"));
+        return None;
+    };
+    let mut meshes = vec![ti];
+    for l in [&own, &other] {
+        meshes.push(t.res(r.add_impostor_levels(&leer, l, true), "add_impostor_levels")?);
+    }
+    for mesh in meshes {
+        let mut s = t.res(Scene::new(&r), "Scene::new")?;
+        s.set_sun(&sun);
+        t.res(s.add(Instance { mesh, material: coloured, transform: Transform::at([0.0; 3]) }), "add")?;
+        s.set_camera(&cam);
+        shots.push(shot(t, dev, &mut off, &mut r, &mut s, "levels")?);
+    }
+    let worst = |a: &[u8], b: &[u8]| a.iter().zip(b).map(|(x, y)| x.abs_diff(*y)).max().unwrap_or(255);
+    // (BC7 moves the coverage a little: a few pixels of the outline come or go)
+    let far = shots[0].chunks_exact(4).zip(shots[2].chunks_exact(4)).filter(|(x, y)| worst(x, y) > 24).count();
+    let (same, all) = (worst(&shots[0], &shots[1]), shots[0].len() / 4);
+    let inv = matches!(r.add_impostor(&leer), Err(gpu::GpuError::Invalid(_)));
+    t.ok(same == 0 && far * 200 < all && inv && levels(true) != levels(false), &format!("{level}: with its levels worked out before the same impostor ({same}), with the other format's {far} of {all} pixels another; without levels an empty bake is refused"));
     Some(())
 }

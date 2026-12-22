@@ -832,9 +832,18 @@ impl Lader {
     }
 }
 
+/// (the terrain wave) a model read with no coarser levels worked out: it brings its own, or a far picture takes over early
+pub fn roh_lesen(ordner: &str, gruppe: &Gruppierung) -> Result<Option<Fertig>, String> {
+    Ok(crate::welt::glb_wenn_da(ordner)?.map(|doc| Fertig { gruppen: Modell::rechnen_mit(&doc, gruppe, false), doc, ordner: String::from(ordner), bilder: SpinLock::new(Vec::new()) }))
+}
+
 impl Modell {
     /// a document's parts grouped by `gruppe`, with their levels of detail
     fn rechnen(doc: &gltf::Document, gruppe: &Gruppierung) -> Vec<(String, Vec<FertigTeil>)> {
+        Modell::rechnen_mit(doc, gruppe, true)
+    }
+
+    fn rechnen_mit(doc: &gltf::Document, gruppe: &Gruppierung, groeber: bool) -> Vec<(String, Vec<FertigTeil>)> {
         let mut roh: Vec<(String, Vec<Roh>)> = Vec::new();
         for i in doc.instances(None) {
             let Some(g) = gruppe(&doc.nodes[i.node].name) else { continue };
@@ -902,7 +911,7 @@ impl Modell {
                 // (Munster: cards of leaves are not joined into fewer: their far picture comes early)
                 let karten = doc.materials.get(z.stoff).is_some_and(|m| ["kiefer_", "birke_", "wacholder_", "heide_", "gras_"].iter().any(|p| m.name.starts_with(p)));
                 for (anteil, fehler, unter) in STUFEN {
-                    if dreiecke < 150 || karten {
+                    if dreiecke < 150 || karten || !groeber {
                         break;
                     }
                     let mut o = geom::simplify::Options::new((dreiecke as f64 * anteil) as usize);

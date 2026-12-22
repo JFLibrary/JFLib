@@ -14,6 +14,8 @@ let arten = import("../pflanzen/arten.jfs")
 let mat = import("material.jfs")
 
 // (ein Zweig ganz im Laub ist unsichtbar, kein Fehler; die Nadelkarten stecken in ihren Ästen)
+model.exempt("m1 *", ["penetrates", "hidden", "coincident", "free_end", "floats"])
+model.exempt("m2 *", ["penetrates", "hidden", "coincident", "free_end", "floats"])
 model.exempt("* aeste", ["hidden", "coincident"])
 model.exempt("* laub", ["hidden", "coincident"])
 model.exempt("* blaetter", ["coincident", "free_end"])
@@ -26,6 +28,9 @@ model.allow("* aeste", ["* stamm", "* aeste"])
 let _ARTEN = {
   buche: {hoehe: 23.0, stamm_h: 5.6, stamm_r: 0.36, krone_r: 5.5, form: "ei", massen: 13, masse_r: 0.46, klumpen: 4, karten: 17, karte: 2.0, kissen: 0.80, steil: 0.8},
   eiche: {hoehe: 18.5, stamm_h: 4.4, stamm_r: 0.44, krone_r: 6.4, form: "kuppel", massen: 14, masse_r: 0.43, klumpen: 4, karten: 17, karte: 2.0, kissen: 0.72, steil: 0.4},
+  // (im Bestand aufgewachsen: ein hoher Schaft, die Krone klein und oben; man kommt ihr nie nahe, also wenige große Karten)
+  hochbuche: {hoehe: 25.0, stamm_h: 12.5, stamm_r: 0.30, krone_r: 4.1, form: "ei", massen: 8, masse_r: 0.50, klumpen: 3, karten: 12, karte: 2.5, kissen: 0.80, steil: 0.9},
+  hocheiche: {hoehe: 22.5, stamm_h: 10.0, stamm_r: 0.34, krone_r: 4.4, form: "kuppel", massen: 8, masse_r: 0.48, klumpen: 3, karten: 12, karte: 2.5, kissen: 0.72, steil: 0.5},
   birke: {hoehe: 15.0, stamm_h: 3.8, stamm_r: 0.15, krone_r: 2.7, form: "hoch", massen: 10, masse_r: 0.40, klumpen: 3, karten: 15, karte: 1.3, kissen: 0.95, steil: 0.9},
   weide: {hoehe: 9.5, stamm_h: 2.2, stamm_r: 0.40, krone_r: 4.4, form: "kuppel", massen: 10, masse_r: 0.38, klumpen: 4, karten: 18, karte: 1.7, kissen: 0.95, steil: 0.6},
   pappel: {hoehe: 23.0, stamm_h: 2.2, stamm_r: 0.32, krone_r: 1.9, form: "hoch", massen: 15, masse_r: 0.60, klumpen: 3, karten: 15, karte: 1.4, kissen: 1.40, steil: 1.0},
@@ -34,14 +39,18 @@ let _ARTEN = {
   birne: {hoehe: 8.2, stamm_h: 1.8, stamm_r: 0.17, krone_r: 2.2, form: "hoch", massen: 8, masse_r: 0.46, klumpen: 3, karten: 16, karte: 1.0, kissen: 0.95, steil: 0.9},
 }
 
+/// wessen Rinde und Laub eine Art trägt
+fn _stoff(art) { return art == "hochbuche" ? "buche" : (art == "hocheiche" ? "eiche" : (art == "hochfichte" ? "fichte" : art)) }
+
 fn materialien(art) {
-  if art == "fichte" {
+  if _stoff(art) == "fichte" {
     mat.nimm(["rinde_fichte", "nadel_fichte", "zweig_fichte"])
   } else if art == "linde" || art == "apfel" || art == "birne" {
     // (dieselben wie in der Stadt; ungenutzte legt modeltool nicht ins Modell)
     arten.materialien()
   } else {
-    mat.nimm(["rinde_${art}", "laub_${art}", "blatt_${art}"])
+    let st = _stoff(art)
+    mat.nimm(["rinde_${st}", "laub_${st}", "blatt_${st}"])
   }
 }
 
@@ -54,6 +63,12 @@ fn _karte() {
 }
 // (Laub: 1,6 Kacheln auf eine Karte, die Blätter bleiben klein; ein Zweig: genau eine, der Fuß unten, die Spitze oben)
 let _KARTE = _karte().scale(1.6, 1.6, 1.0).uv(1.0).scale(1.0 / 1.6, 1.0 / 1.6, 1.0).move(-0.5, -0.01, 0).scale(1.0 / 0.98, 1.0 / 0.98, 1.0)
+// (für die gröberen Stufen: eine Karte f-mal so groß steht für mehrere, ihre Blätter sind so groß wie auf den kleinen)
+fn _gross(f) { return _karte().scale(1.6 * f, 1.6 * f, 1.0).uv(1.0).scale(1.0 / (1.6 * f), 1.0 / (1.6 * f), 1.0).move(-0.5, -0.01, 0).scale(1.0 / 0.98, 1.0 / 0.98, 1.0) }
+let _F1 = 1.6
+let _F2 = 1.9
+let _KARTE1 = _gross(_F1)
+let _KARTE2 = _gross(_F2)
 let _ZWEIG = _karte().uv(1.0).move(-0.5, -0.01, 0).scale(1.0 / 0.98, 1.0 / 0.98, 1.0)
 
 /// die Normalen um wie (0 bis 1) von mitte weg gedreht, so weit keine gegen ihre Fläche zeigt
@@ -66,13 +81,22 @@ fn _weg(m, mitte, wie) {
 }
 
 /// ein grobes Laubkissen um c: ein verbeulter Ballen, die UV in Metern
-fn _kissen(c, r, hoch, z) {
-  let b = geom.sphere(1.0, 8, 5).move(0, -1, 0).jitter(0.12, zufall.ganz(z, 1, 100000)).scale(r * zufall.zw(z, 0.92, 1.12), r * hoch, r * zufall.zw(z, 0.92, 1.12))
-  return b.rotate_y(zufall.zw(z, 0, 360)).move(c).uv(1.0)
+fn _kissen(c, r, hoch, z) { return _kissen2(c, r, hoch, z)[0] }
+
+/// dasselbe Kissen und eines mit halb so vielen Dreiecken an seinem Platz
+fn _kissen2(c, r, hoch, z) {
+  let s = zufall.ganz(z, 1, 100000)
+  let gx = r * zufall.zw(z, 0.92, 1.12)
+  let gz = r * zufall.zw(z, 0.92, 1.12)
+  let w = zufall.zw(z, 0, 360)
+  let hin = fn(b, g) { return b.scale(gx * g, r * hoch * g, gz * g).rotate_y(w).move(c).uv(1.0) }
+  return [hin(geom.sphere(1.0, 8, 5).move(0, -1, 0).jitter(0.12, s), 1.0), hin(geom.sphere(1.0, 6, 4).move(0, -1, 0), 1.05)]
 }
 
+
 /// n Karten auf dem Kissen (c, r, hoch): ein Drittel steht hinaus und bricht den Umriss, die übrigen liegen wie Schindeln schräg darauf
-fn _blaetter(c, r, hoch, n, groesse, z, mitte, raus) {
+/// (grob: [[jede wievielte, Karte, wievielmal so groß, in diese Liste], ..] die gröberen Stufen)
+fn _blaetter(c, r, hoch, n, groesse, z, mitte, raus, grob = []) {
   let zw = zufall.zw
   let out = []
   let a0 = zw(z, 0, 360)
@@ -96,7 +120,11 @@ fn _blaetter(c, r, hoch, n, groesse, z, mitte, raus) {
     if quer.length() < 1e-3 { continue }
     let g = groesse * zw(z, 0.75, 1.15)
     let fuss = c + vec(d.x * r, d.y * r * hoch, d.z * r) * 0.90 - achse * (g * 0.22)
-    out.push(_stellen(_KARTE.scale(g * zw(z, 0.85, 1.1), g, g), fuss, achse, quer.normalized()).normals_from(mitte, 0.9))
+    let gx = g * zw(z, 0.85, 1.1)
+    out.push(_stellen(_KARTE.scale(gx, g, g), fuss, achse, quer.normalized()).normals_from(mitte, 0.9))
+    for s in grob {
+      if k % s[0] == 0 { s[3].push(_stellen(s[1].scale(gx * s[2], g * s[2], g * s[2]), fuss - achse * (0.5 * g * (s[2] - 1.0)), achse, quer.normalized()).normals_from(mitte, 0.9)) }
+    }
   }
   return out
 }
@@ -122,8 +150,9 @@ fn _stellen(k, ort, achse, quer) {
 }
 
 /// ein Laubbaum aus seinen Maßen
-fn laubbaum(art, samen, a, sparsam = false) {
-  let z = zufall.neu(zufall.samen("tal ${art} ${samen}"))
+fn laubbaum(name, samen, a, sparsam = false, stufen = false) {
+  let art = _stoff(name)
+  let z = zufall.neu(zufall.samen("tal ${name} ${samen}"))
   let zw = zufall.zw
   let hoehe = a.hoehe * zw(z, 0.93, 1.07)
   let kr = a.krone_r * zw(z, 0.92, 1.08)
@@ -141,7 +170,15 @@ fn laubbaum(art, samen, a, sparsam = false) {
     pfad.push(vec(neig.x * s * s, y, neig.z * s * s) + schwung * math.sin_deg(180.0 * s))
     radien.push(a.stamm_r * (k == 0 ? 1.45 : (1.0 - 0.80 * s)))
   }
-  let stamm = baum.roehre(pfad, radien, 8, true, _rund).mesh(sparsam ? 0 : 1)
+  // (der Fuß läuft breit in den Boden; er reicht so tief, dass man auch am Hang sein Ende nicht sieht)
+  let hals = (0.25 + 0.42 * (pfad[1].y + 0.05)) / (pfad[1].y + 0.3)
+  let wurzel = [vec(pfad[0].x, -1.5, pfad[0].z), vec(pfad[0].x, -0.05, pfad[0].z), vec.lerp(pfad[0], pfad[1], hals)]
+  let dick = [a.stamm_r * 1.70, a.stamm_r * 1.52, a.stamm_r * 1.06]
+  for k in 1..7 {
+    wurzel.push(pfad[k])
+    dick.push(radien[k])
+  }
+  let stamm = baum.roehre(sparsam ? pfad : wurzel, sparsam ? radien : dick, 8, true, _rund).mesh(sparsam ? 0 : 1)
   // ---- die Massen auf der Hülle, im goldenen Winkel
   let massen = []
   let a0 = zw(z, 0, 360)
@@ -169,6 +206,11 @@ fn laubbaum(art, samen, a, sparsam = false) {
   let mitte = vec(neig.x, unten + kh * 0.42, neig.z)
   let laub = []
   let karten = []
+  // (und dasselbe zweimal gröber, für 50 bis 90 m und bis dorthin, wo das Fernbild beginnt: jede dritte Karte, größer; ein Ballen je Masse)
+  let laub1 = []
+  let karten1 = []
+  let laub2 = []
+  let karten2 = []
   for ms in massen {
     let raus = vec(ms.c.x - mitte.x, 0, ms.c.z - mitte.z)
     raus = raus.length() > 1e-6 ? raus.normalized() : vec(1, 0, 0)
@@ -181,25 +223,38 @@ fn laubbaum(art, samen, a, sparsam = false) {
     }
     let nm = ms.c + (mitte - ms.c) * 0.3
     for k in kl {
-      laub.push(_weg(_kissen(k.c, k.r, a.kissen, z), nm, 0.7))
-      for c in _blaetter(k.c, k.r, a.kissen, sparsam ? 6 : a.karten, sparsam ? a.karte * 1.5 : a.karte, z, nm + (mitte - nm) * 0.3, raus) { karten.push(c) }
+      let ks = _kissen2(k.c, k.r, a.kissen, z)
+      laub.push(_weg(ks[0], nm, 0.7))
+      laub1.push(_weg(ks[1], nm, 0.7))
+      let grob = stufen ? [[3, _KARTE1, _F1, karten1], [4, _KARTE2, _F2, karten2]] : []
+      for c in _blaetter(k.c, k.r, a.kissen, sparsam ? 6 : a.karten, sparsam ? a.karte * 1.5 : a.karte, z, nm + (mitte - nm) * 0.3, raus, grob) { karten.push(c) }
     }
+    laub2.push(_weg(geom.sphere(1.0, 8, 5).move(0, -1, 0).jitter(0.10, int(ms.phi * 100)).scale(ms.r * 1.10, ms.r * 1.04 * a.kissen, ms.r * 1.10).rotate_y(ms.phi).move(ms.c + raus * (ms.r * 0.16)).uv(1.0), nm, 0.7))
   }
   let t = [baum.teil(stamm, "rinde_${art}", "${art} stamm"), baum.teil(geom.merge(laub), "laub_${art}", "${art} laub")]
   if len(aeste) > 0 && !sparsam { t.push(baum.teil(geom.merge(aeste), "rinde_${art}", "${art} aeste")) }
   if len(karten) > 0 { t.push(baum.teil(geom.merge(karten), "blatt_${art}", "${art} blaetter")) }
+  if stufen {
+    t.push(baum.teil(geom.merge(laub1), "laub_${art}", "m1 ${art} laub"))
+    t.push(baum.teil(geom.merge(karten1), "blatt_${art}", "m1 ${art} blaetter"))
+    t.push(baum.teil(baum.roehre(wurzel, dick, 6, true, _rund).mesh(0), "rinde_${art}", "m2 ${art} stamm"))
+    t.push(baum.teil(geom.merge(laub2), "laub_${art}", "m2 ${art} laub"))
+    t.push(baum.teil(geom.merge(karten2), "blatt_${art}", "m2 ${art} blaetter"))
+  }
   return t
 }
 
 /// eine Fichte: ein gerader Stamm, darum Stockwerke hängender Äste, nach oben kürzer: jeder Ast eine liegende Zweigkarte, unter ihr eine
-/// hängende; innen ein dunkler Kegel, damit man nicht hindurchsieht
-fn fichte(samen, sparsam = false) {
-  let z = zufall.neu(zufall.samen("tal fichte ${samen}"))
+/// hängende; innen ein dunkler Kegel, damit man nicht hindurchsieht.  hoch: im Bestand, die Krone erst auf halber Höhe, darunter dürre Aststummel
+fn fichte(samen, sparsam = false, stufen = false, hoch = false) {
+  let z = zufall.neu(zufall.samen(hoch ? "tal hochfichte ${samen}" : "tal fichte ${samen}"))
   let zw = zufall.zw
-  let hoehe = 25.0 * zw(z, 0.92, 1.08)
-  let unten = zw(z, 1.8, 4.2)
-  let kr = 4.1 * zw(z, 0.92, 1.1)
-  let stamm = baum.roehre([vec(0, -0.3, 0), vec(0.02, 0.4, 0), vec(0.03, hoehe * 0.35, 0.02), vec(0, hoehe * 0.7, 0), vec(0, hoehe * 0.96, 0)], [0.40, 0.28, 0.22, 0.13, 0.03], 8, true, _rund).mesh(sparsam ? 0 : 1)
+  let hoehe = (hoch ? 27.0 : 25.0) * zw(z, 0.92, 1.08)
+  let unten = hoch ? hoehe * zw(z, 0.42, 0.50) : zw(z, 1.8, 4.2)
+  let kr = (hoch ? 3.3 : 4.1) * zw(z, 0.92, 1.1)
+  let pfad = [vec(0, -1.5, 0), vec(0, -0.05, 0), vec(0.02, 0.9, 0), vec(0.03, hoehe * 0.35, 0.02), vec(0, hoehe * 0.7, 0), vec(0, hoehe * 0.96, 0)]
+  let dick = [0.46, 0.41, 0.29, 0.22, 0.13, 0.03]
+  let stamm = baum.roehre(pfad, dick, 8, true, _rund).mesh(sparsam ? 0 : 1)
   // der Kern: ein verbeulter Kegel
   let ringe = []
   for k in 0..6 {
@@ -211,7 +266,7 @@ fn fichte(samen, sparsam = false) {
   }
   let kern = cage.loft(ringe, true, "ngon", "ngon").mesh(0).smooth(70).uv(1.0)
   let karten = []
-  let n = sparsam ? 9 : 19
+  let n = sparsam ? 9 : (hoch ? 13 : 19)
   let a0 = zw(z, 0, 360)
   for i in 0..n {
     let u = (i + 0.3) / n
@@ -240,14 +295,53 @@ fn fichte(samen, sparsam = false) {
       }
     }
   }
-  return [baum.teil(stamm, "rinde_fichte", "fichte stamm"), baum.teil(_weg(kern, vec(0, 0, 0), 0.3), "nadel_fichte", "fichte laub"), baum.teil(geom.merge(karten), "zweig_fichte", "fichte blaetter")]
+  let t = [baum.teil(stamm, "rinde_fichte", "fichte stamm"), baum.teil(_weg(kern, vec(0, 0, 0), 0.3), "nadel_fichte", "fichte laub"), baum.teil(geom.merge(karten), "zweig_fichte", "fichte blaetter")]
+  if hoch && !sparsam {
+    let duerr = []
+    for k in 0..14 {
+      let a = 137.5 * k + zw(z, -30, 30)
+      let y = 2.2 + (unten - 1.6) * (k + zw(z, 0, 1)) / 14.0
+      let hin = vec(math.cos_deg(a), zw(z, -0.30, 0.05), math.sin_deg(a))
+      let l = zw(z, 0.5, 1.7)
+      duerr.push(baum.roehre([vec(0.02, y, 0.01) + hin * 0.10, vec(0.02, y, 0.01) + hin * (0.2 + l)], [0.035, 0.012], 4, false, _rund).mesh(0).smooth(60))
+    }
+    t.push(baum.teil(geom.merge(duerr), "rinde_fichte", "fichte aeste"))
+  }
+  if stufen {
+    t.push(baum.teil(baum.roehre(pfad, dick, 6, true, _rund).mesh(0), "rinde_fichte", "m2 fichte stamm"))
+    // (gröber: weniger Stockwerke, nur die liegenden Zweige, breiter; der Kern füllt mehr)
+    for s in [["m1", hoch ? 13 : 18, 8, 1.25, 0.95], ["m2", hoch ? 9 : 13, 8, 1.45, 0.95]] {
+      let grob = []
+      for i in 0..s[1] {
+        let u = (i + 0.3) / s[1]
+        let y = unten + (hoehe * 0.985 - unten) * (0.75 * u + 0.25 * (1.0 - (1.0 - u) * (1.0 - u)))
+        let v = (y - unten) / (hoehe - unten)
+        let r = kr * (1.0 - v) + 0.30
+        for k in 0..s[2] {
+          let a = a0 + 47.0 * i + 360.0 * k / s[2] + zw(z, -9, 9)
+          let l = r * zw(z, 0.92, 1.14)
+          let hin = vec(math.cos_deg(a), 0, math.sin_deg(a))
+          let quer = vec(-hin.z, 0, hin.x)
+          let achse = (hin + vec(0, -0.70 + 1.0 * v + zw(z, -0.10, 0.10), 0)).normalized()
+          let auf = vec.cross(quer, achse)
+          auf = auf.y < 0 ? auf * -1.0 : auf
+          let kipp = (auf + quer * (k % 2 == 0 ? 0.65 : -0.65)).normalized()
+          grob.push(_stellen(_ZWEIG.scale(l * 0.92 * s[3], l, l), vec(0, y + 0.10 * l, 0) + hin * (l * 0.06), achse, kipp).normals_from(vec(0, y - 0.9 * l, 0), 0.85))
+        }
+      }
+      t.push(baum.teil(_weg(kern.move(0, -unten, 0).scale(s[4], 1.0, s[4]).move(0, unten, 0), vec(0, 0, 0), 0.3), "nadel_fichte", "${s[0]} fichte laub"))
+      t.push(baum.teil(geom.merge(grob), "zweig_fichte", "${s[0]} fichte blaetter"))
+    }
+  }
+  return t
 }
 
-fn bauen(art, samen, sparsam = false) {
-  if art == "fichte" { return fichte(samen, sparsam) }
+/// stufen: dazu die gröberen Stufen, Teile „m1 ..“ und „m2 ..“ (nur Laubbäume)
+fn bauen(art, samen, sparsam = false, stufen = false) {
+  if _stoff(art) == "fichte" { return fichte(samen, sparsam, stufen, art == "hochfichte") }
   let a = _ARTEN[art]
   assert(a != nil, "baeume.bauen: keine Baumart \"${art}\"")
-  return laubbaum(art, samen, a, sparsam)
+  return laubbaum(art, samen, a, sparsam, stufen)
 }
 
 let BUSCH_LAUB = ["buche", "birke", "eiche"]

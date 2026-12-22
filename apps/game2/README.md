@@ -136,7 +136,9 @@ build/release/win/game2.exe --zeit abend --wetter nebel    # its time of day (mo
 The errands, the taxi and the tram shift (wave 5, part 2) need the whole town (`welt.py --stadt`):
 
 ```sh
-python apps/game2/tools/welt.py --stadt --release --ohne-bau --modelle waren,landstrasse,bahn   # only these models into the baked town (a minute)
+python apps/game2/tools/welt.py --stadt --release --ohne-bau --modelle waren,tal_schranke,bahn   # only these models into the baked town (a minute)
+build/win/game2.exe --test tal                                             # (the terrain wave) the valley round the town in numbers, its collision, its sum
+build/win/game2.exe --kapitel-bilder DIR --blicke 'NAME:ex,ey,ez,zx,zy,zz[,fov];..' --welt build/game2-stadt [--zeit T] [--wetter W] [--messen N [--teile]]   # any view, what it costs
 build/win/game2.exe --test fahrten --welt build/game2-stadt                # all of it played by the core's input (six minutes; --nur schicht: one part)
 build/win/game2.exe --test gelaende --welt build/game2-stadt               # (the terrain wave) the hills: heights, slopes, tram, traffic, people, car and an old save on them; the baked ground
 build/win/game2.exe --script apps/game2/tests/stadt/fahrten.uis --welt build/game2-stadt   # an errand in the window, without showing one (the suite leaves it out)
@@ -215,6 +217,7 @@ the pause, without the window's focus, in every script and test, and where there
 | `src/szene.rs` | render3d in a ui.gpu_view or offscreen: the cells (lib/game's Streamer, game_render3d's CellScene), the door's leaves found among the cell's instances and turned about their hinges, the workshop's furniture and lamps, the figure and the people skinned on the GPU (their vests in their own colours), the car (body and wheels from the vehicle, the steering wheel turned), the figure seated at the wheel while driving, the light of the style sample at the GPU's Quality, morning or evening; the replica's boxes |
 | `src/frisch.rs` | (before wave 5, S33) `--beobachten`: looks at the world's state (`stand.txt`) twice a second and hands a new bake to the scene |
 | `src/bild_leute.rs` | (wave 5) the town's people in the scene: everybody within 130 m of the focus on a fixed set of posed figures (seven models in three levels of detail, cloths tinted per person, what only some wear), their poses made anew less often far away, a fade in doors |
+| `game2_core`: `tal.rs`; `src/bild_tal.rs`, `src/bild_belag.rs`, `src/t_tal.rs`, `tools/landschaft.py` | (the terrain wave) the valley round the town: its heights and colours every 2 m, woods, fields, river, roads, railway, collision; how it is drawn (render3d's terrain, bands, trees with their levels and far pictures); its models `content/landschaft`, baked as `tal_*`; `landschaft.py` reads from the plan what lies at each metre of the town's cells (`land.bin`, after the plan changed) |
 | `src/hoehenbau.rs`, `tools/gelaende.py` | (the terrain wave) a tool: the ground's grids from the approved heights and the plan (`game2 --hoehenbau`; `python apps/game2/tools/gelaende.py --release [--pruefen] [--bild DIR]` after `content/stadt/hoehenpunkte.jfs`, a street, the river or the railway changed; then bake the town and lay the ways again) |
 | `src/wegebau.rs`, `tools/wege.py` | (wave 5) a tool: the ways from the plan and the baked town (`game2 --wegebau`; `python apps/game2/tools/wege.py --release [--raster DIR]` after the plan or the houses changed) |
 | `src/leute_bilder.rs` | (wave 5) `--leute-bilder DIR --welt build/game2-stadt [--nur NAME]`: every kind of person, their walks and gestures, the market, a street, a lane with their people; `--messen`: what they cost |

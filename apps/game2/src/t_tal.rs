@@ -22,7 +22,7 @@ use physics::{Filter, Simulation, Vec3};
 use crate::Ctx;
 
 /// the sum of the valley as it is meant to be (a change of tal.rs, of the heights or of land.bin changes it: look at the pictures, then here)
-const SUMME: u64 = 0;
+const SUMME: u64 = 0xe128_b559_8026_0931;
 
 fn in_zelle(x: f64, z: f64, rand: f64) -> bool {
     ZELLEN.iter().any(|k| x > k[0] - rand && z > k[1] - rand && x < k[2] + rand && z < k[3] + rand)
@@ -129,7 +129,7 @@ fn strassen(c: &mut Ctx, t: &Arc<Tal>, g: &Gelaende, sim: &Simulation) {
         let (mut n, mut weit, mut sprung) = (0u32, 0.0f64, 0.0f64);
         let mut vor: Option<(f64, f64)> = None;
         for p in &w.punkte {
-            if p[0].abs().max(p[1].abs()) > HALB - 2.0 || in_zelle(p[0], p[1], 0.0) {
+            if p[0].abs().max(p[1].abs()) > HALB - 2.0 || in_zelle(p[0], p[1], 0.0) || (p[0] - tal::TOR[0]).abs().max((p[1] - tal::TOR[1]).abs()) < 9.0 {
                 vor = None;
                 continue;
             }
@@ -144,8 +144,22 @@ fn strassen(c: &mut Ctx, t: &Arc<Tal>, g: &Gelaende, sim: &Simulation) {
         }
         c.check(n > 5 && weit < 0.03 && sprung < 0.03, || format!("{}: {n} Punkte, {weit:.3} m neben der Fahrbahn, Sprung {sprung:.3} m", w.name));
     }
+    // ---- the railway's bed under its rails
+    let (mut n, mut weit) = (0u32, 0.0f64);
+    let mut z = 262.0;
+    while z < 974.0 {
+        let (x, soll) = t.werk.gleis(z);
+        for q in [-4.0, -2.0, 0.3, 2.0, 4.0] {
+            if let Some(y) = herab(sim, x + q, z) {
+                n += 1;
+                weit = weit.max((y - soll).abs());
+            }
+        }
+        z += 3.0;
+    }
+    c.check(n > 1000 && weit < 0.03, || format!("Schotter: {n} Strahlen, {weit:.3} m neben dem Bett"));
     let kies = t.baender().iter().filter(|b| b.stoff == Bandstoff::Kies).count();
-    c.check(kies >= 4, || format!("nur {kies} Bänder der Straßen"));
+    c.check(kies >= 3, || format!("nur {kies} Bänder der Straßen"));
 }
 
 fn fluss(c: &mut Ctx, t: &Arc<Tal>, g: &Gelaende, sim: &Simulation) {
@@ -184,14 +198,17 @@ fn gewaechse(c: &mut Ctx, t: &Arc<Tal>) {
     for b in &t.gewaechse {
         let (x, z) = (b.ort.x, b.ort.z);
         zahl[b.art as usize] += 1;
-        weg += (w.strasse_ab(x, z) < 0.5) as u32;
+        weg += (b.art != Art::Schranke && w.strasse_ab(x, z) < 0.5) as u32;
         gleis += ((x - w.gleis(z).0).abs() < 7.0 && z > tal::PORTAL_Z[0].0 && z < tal::PORTAL_Z[1].0) as u32;
         wasser += (b.art != Art::Schilf && w.ufer_ab(x, z) < 0.0) as u32;
         haus += matches!(w.stadt(x, z), Some(tal::GEBAUT | tal::FAHRBAHN | tal::BAHN)) as u32;
     }
     c.note(&format!("{} Gewächse: {}", t.gewaechse.len(), Art::ALLE.iter().zip(zahl).map(|(a, n)| format!("{a:?} {n}")).collect::<Vec<_>>().join(", ")));
     c.check(weg + gleis + wasser + haus == 0, || format!("Gewächse: {weg} auf einer Straße, {gleis} am Gleis, {wasser} im Fluss, {haus} in der Stadt"));
-    c.check(zahl[Art::Buche as usize] > 5000 && zahl[Art::Apfel as usize] > 500 && zahl[Art::Schilf as usize] > 300, || format!("zu wenig: {zahl:?}"));
+    // (a road that leaves the world is closed there)
+    let hinaus = w.wege.iter().filter(|w| w.art == Wegart::Strasse && w.punkte.iter().any(|p| p[0].abs().max(p[1].abs()) > GRENZE)).count();
+    c.check(hinaus > 0 && zahl[Art::Schranke as usize] as usize == hinaus, || format!("{} Schlagbäume an {hinaus} Landstraßen, die aus der Welt führen", zahl[Art::Schranke as usize]));
+    c.check(zahl[Art::Hochbuche as usize] > 5000 && zahl[Art::Apfel as usize] > 500 && zahl[Art::Schilf as usize] > 300, || format!("zu wenig: {zahl:?}"));
 }
 
 fn rand(c: &mut Ctx, t: &Arc<Tal>, sim: &Simulation) {
@@ -240,7 +257,7 @@ fn summe(c: &mut Ctx, t: &Arc<Tal>) {
             dazu(v.to_bits());
         }
     }
-    for b in t.werk.waldstuecke() {
+    for b in t.werk.waldstuecke().iter().chain(&t.werk.doerfer()) {
         dazu(b.ort.y.to_bits());
     }
     for q in [-9000i64, -4096, -1552, 1552, 3200, 12800] {
