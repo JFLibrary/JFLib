@@ -57,7 +57,7 @@ let GELENKE = [
 ]
 
 // ---- der Laderaum hinter der letzten Reihe: die Höhe seines Bodens, von z bis z, die halbe Breite, die freie Höhe; die Heckklappe muss offen sein
-let LADEFLAECHE = {boden: 0.482, von: -2.460, bis: -1.720, halb: 0.640, hoch: 0.900, tor: "heckklappe"}
+let LADEFLAECHE = {boden: 0.482, von: -2.460, bis: -1.720, halb: 0.660, hoch: 0.840, tor: "heckklappe"}
 
 // ---- die Hüften: der Fahrer, zwei auf der Doppelbank, drei in der Mitte (links, neben dem Durchgang), drei hinten; der Boden 0,46 m darunter
 let INSASSEN = [[0.430, 0.925, 0.520, 0], [-0.115, 0.935, 0.500, 0], [-0.545, 0.935, 0.500, 0],

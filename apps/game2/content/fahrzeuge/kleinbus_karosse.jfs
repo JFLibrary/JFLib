@@ -107,7 +107,7 @@ fn _kasten(add) {
   let lei = fn(z0, z1) { return Z.leiste(K.flanke, [[z0, 0.640], [(z0 + z1) / 2, 0.640], [z1, 0.640]], 0.050, 0.012) }
   add(geom.merge(lei(-1.128, 0.142), lei(ZE, -1.975)), KU, "schutzleiste l")
   re(geom.merge(lei(-1.128, S[1] - 0.010), lei(ZE, -1.975), lei(0.082, 0.142)), KU, "schutzleiste r")
-  Z.radhaus(l, K.laufweg(F.AH, 0.012, F.UNTEN, 22), 0.666, fn(z, y) { return K.breite(y, z) - 0.012 }, "zivil_schwarz_lack", "radhaus hinten")
+  Z.radhaus(l, K.laufweg(F.AH, 0.012, F.UNTEN, 22), 0.691, fn(z, y) { return K.breite(y, z) - 0.012 }, "zivil_schwarz_lack", "radhaus hinten")
   l(Z.leiste(K.flanke, K.laufweg(F.AH, 0.008, F.UNTEN + 0.002, 26), 0.024, 0.007), KU, "radlauf hinten")
   Z.schmutzfaenger(add, 0.710, 0.915, 0.170, 0.420, F.AH - 0.418, "schmutzfaenger hinten")
   add(Z.auf(K.flanke, -2.160, 0.860, Z.tafel(0.150, 0.150, 0.003, 0.020, 0.001)), LACK, "tankdeckel")

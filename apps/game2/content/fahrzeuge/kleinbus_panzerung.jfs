@@ -24,7 +24,7 @@ let KOERPER = [
    platten: ["Radhaus", "offen", "offen", "Heckklappe"], dicke: [1, 0.1, 0.1, 1.2], seite: 1, seitenname: "Seitenwand"},
   {gruppe: "wanne", art: "zy", von: -0.915, bis: 0.915, punkte: [[-2.560, 0.400], [-1.980, 0.320], [-1.900, 0.770], [-2.560, 0.770]],
    platten: ["Ladeboden", "Radhaus", "offen", "Heckklappe"], dicke: [1.2, 1, 0.1, 1.2], seite: 1, seitenname: "Seitenwand"},
-  {gruppe: "wanne", art: "zy", von: -0.640, bis: 0.640, punkte: [[-1.980, 0.446], [-1.140, 0.446], [-1.140, 0.770], [-1.980, 0.770]],
+  {gruppe: "wanne", art: "zy", von: -0.665, bis: 0.665, punkte: [[-1.980, 0.446], [-1.140, 0.446], [-1.140, 0.770], [-1.980, 0.770]],
    platten: ["Boden", "offen", "offen", "offen"], dicke: [1.2, 0.1, 0.1, 0.1], seite: 1, seitenname: "Radkasten"},
   {gruppe: "wanne", art: "zy", von: -0.890, bis: 0.890, punkte: [[-2.625, 0.270], [-2.480, 0.270], [-2.480, 0.400], [-2.560, 0.525], [-2.625, 0.525]],
    platten: ["Stoßfänger", "Stoßfänger", "Stoßfänger", "Stoßfänger", "Stoßfänger"], dicke: [2, 2, 2, 2, 2], seite: 2, seitenname: "Stoßfänger"},

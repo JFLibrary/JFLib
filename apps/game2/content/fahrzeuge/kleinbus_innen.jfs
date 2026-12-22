@@ -13,7 +13,7 @@ let H = M.INSASSEN
 let K = F.K
 let LACK = F.LACK
 let HELL = "zivil_brett_hell"
-let XK = 0.655                 // die Innenseite der Radkästen
+let XK = 0.681                 // die Innenseite der Radkästen
 let ZR = [-1.985, -1.115]
 
 fn _vorn(add) {
