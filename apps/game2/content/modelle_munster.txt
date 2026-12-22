@@ -333,3 +333,12 @@ m1074_jab_wrack2 fahrzeuge/m1074_jab.jfs teile=1 zustand=ausgebrannt
 as90 fahrzeuge/as90.jfs teile=1
 as90_wrack1 fahrzeuge/as90.jfs teile=1 zustand=beschaedigt
 as90_wrack2 fahrzeuge/as90.jfs teile=1 zustand=ausgebrannt
+m109a7_paladin fahrzeuge/m109a7_paladin.jfs teile=1
+m109a7_paladin_wrack1 fahrzeuge/m109a7_paladin.jfs teile=1 zustand=beschaedigt
+m109a7_paladin_wrack2 fahrzeuge/m109a7_paladin.jfs teile=1 zustand=ausgebrannt
+m88a2_hercules fahrzeuge/m88a2_hercules.jfs teile=1
+m88a2_hercules_wrack1 fahrzeuge/m88a2_hercules.jfs teile=1 zustand=beschaedigt
+m88a2_hercules_wrack2 fahrzeuge/m88a2_hercules.jfs teile=1 zustand=ausgebrannt
+bmp_2 fahrzeuge/bmp_2.jfs teile=1
+bmp_2_wrack1 fahrzeuge/bmp_2.jfs teile=1 zustand=beschaedigt
+bmp_2_wrack2 fahrzeuge/bmp_2.jfs teile=1 zustand=ausgebrannt

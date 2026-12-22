@@ -242,6 +242,15 @@ pub const RARDEN_30: Waffe = Waffe { kaliber: 30.0, durchschlag: 100.0, abfall: 
 /// the AS90's gun: 39 calibres long
 pub const AS90_155: Waffe = Waffe { v0: 827.0, nachladen: 8.5, vorrat: 48, rueckstoss: 40_000.0, ..PZH_155 };
 
+/// the M109A7's gun: 39 calibres long, loaded with some help
+pub const M284_155: Waffe = Waffe { v0: 827.0, nachladen: 11.0, vorrat: 39, rueckstoss: 40_000.0, ..PZH_155 };
+
+/// the BMP-2's gun: faster than the BMP-3's, the round the same
+pub const A42_BMP: Waffe = Waffe { v0: 970.0, tempo: 7.0, magazin: 160, nachladen: 6.0, vorrat: 500, ..A72_30 };
+
+/// one tube on the roof, the next one put on by hand
+pub const KONKURS: Waffe = Waffe { name: "Konkurs", kaliber: 135.0, durchschlag: 750.0, v0: 208.0, magazin: 1, nachladen: 16.0, vorrat: 4, ..LENK };
+
 // ---- (military wave 2) the player's cartridges on foot (schuetze.rs: the weapon's file gives the speed at its muzzle, its rate, its magazine).
 // A bullet goes through a few millimetres of steel and stops at any armour; it falls with its way like the shells (gefecht.rs, `GEWEHR`)
 

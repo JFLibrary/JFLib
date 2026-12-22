@@ -414,14 +414,14 @@ pub enum Zeichen {
 pub fn zeichen(a: Art) -> Option<Zeichen> {
     Some(match a.datei() {
         "tiger" | "sherman" | "leopard" | "abrams" | "t_90m" | "t_64bv" | "challenger_2" => Zeichen::Kampfpanzer,
-        "puma" | "bmp_3" | "m2a3_bradley" | "fv510_warrior" => Zeichen::Schuetzenpanzer,
+        "puma" | "bmp_3" | "m2a3_bradley" | "fv510_warrior" | "bmp_2" => Zeichen::Schuetzenpanzer,
         "gtk_boxer" => Zeichen::Radpanzer,
         "jeep" | "hmmwv" => Zeichen::Aufklaerung,
         "skyranger_35" | "flakpanzer_gepard" | "flak_35_gdf" => Zeichen::Flugabwehr,
         "spike_lr2" | "kornet_em" => Zeichen::Panzerabwehr,
-        "pzh_2000" | "feldhaubitze" | "2s19_msta_s" | "moerser_120" | "as90" => Zeichen::Artillerie,
+        "pzh_2000" | "feldhaubitze" | "2s19_msta_s" | "moerser_120" | "as90" | "m109a7_paladin" => Zeichen::Artillerie,
         "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" => Zeichen::Pionier,
-        "bergepanzer_bueffel" | "brem_1m" | "crarrv" => Zeichen::Bergung,
+        "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" => Zeichen::Bergung,
         "lkw_man_hx" | "stapler" | "versorgungsanhaenger" => Zeichen::Versorgung,
         _ if a.jet().is_some() => Zeichen::Flugzeug,
         _ if a.fliegt() => Zeichen::Hubschrauber,

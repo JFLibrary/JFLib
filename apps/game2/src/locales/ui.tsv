@@ -324,6 +324,7 @@ RGW 90	RGW 90
 RPG-29	RPG-29
 Igla-S	Igla-S
 120-mm-Mörser	120 mm mortar
+Konkurs	Konkurs
 155-mm-Haubitze	155 mm howitzer
 30-mm-Maschinenkanone	30 mm autocannon
 25-mm-Maschinenkanone	25 mm autocannon
@@ -508,6 +509,9 @@ In den M1150 ABV steigen	Get into the M1150 ABV
 In den Warrior steigen	Get into the Warrior
 In den M1074 JAB steigen	Get into the M1074 JAB
 In die AS90 steigen	Get into the AS90
+In die M109A7 steigen	Get into the M109A7
+In den M88A2 steigen	Get into the M88A2
+In den BMP-2 steigen	Get into the BMP-2
 In den Eurofighter steigen	Get into the Eurofighter
 In die A400M steigen	Get into the A400M
 A400M	A400M
@@ -584,6 +588,9 @@ M1150 ABV	M1150 ABV
 FV510 Warrior	FV510 Warrior
 M1074 JAB	M1074 JAB
 AS90	AS90
+M109A7 Paladin	M109A7 Paladin
+M88A2 Hercules	M88A2 Hercules
+BMP-2	BMP-2
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.

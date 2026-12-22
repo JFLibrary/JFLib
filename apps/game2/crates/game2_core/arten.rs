@@ -786,6 +786,15 @@ const M1074_JAB: Werte = Werte { masse: 64_000.0, vor: 18.0, zurueck: 8.0, anzug
 /// the British howitzer on tracks: a shorter tube, a turret that turns slowly
 const AS90: Werte = Werte { masse: 45_000.0, vor: 15.3, zurueck: 2.8, anzug: 2.1, kraft: 11.0, wenden: 0.58, turm_tempo: 10.0 * GRAD, rohr_tempo: 10.0 * GRAD, rohr: [-5.0 * GRAD, 70.0 * GRAD], waffen: &[AS90_155], mg_vorrat: 1000, ..PZH_2000 };
 
+/// the American howitzer on the Bradley's running gear
+const M109A7: Werte = Werte { masse: 35_400.0, vor: 16.9, zurueck: 3.0, anzug: 2.4, kraft: 14.0, wenden: 0.66, turm_tempo: 12.0 * GRAD, rohr_tempo: 9.0 * GRAD, rohr: [-3.0 * GRAD, 75.0 * GRAD], waffen: &[M284_155], ..PZH_2000 };
+
+/// the American recovery vehicle: an A-frame that swings over the bow, a blade that props it
+const M88A2: Werte = Werte { masse: 63_500.0, vor: 13.3, zurueck: 4.0, anzug: 2.0, kraft: 14.0, wenden: 0.55, waffen: &[M2_127], ..BUEFFEL };
+
+/// light and low: the same calibre as the BMP-3's thin barrel, a missile on the turret's roof
+const BMP_2: Werte = Werte { masse: 14_300.0, vor: 18.0, zurueck: 2.8, anzug: 3.0, kraft: 17.0, rohr: [-5.0 * GRAD, 74.0 * GRAD], waffen: &[A42_BMP, KONKURS], ..BMP_3 };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -875,6 +884,9 @@ arten! {
     Warrior "fv510_warrior" "FV510 Warrior" "In den Warrior steigen" 0 WARRIOR;
     M1074Jab "m1074_jab" "M1074 JAB" "In den M1074 JAB steigen" 0 M1074_JAB;
     As90 "as90" "AS90" "In die AS90 steigen" 0 AS90;
+    M109A7 "m109a7_paladin" "M109A7 Paladin" "In die M109A7 steigen" 0 M109A7;
+    M88A2 "m88a2_hercules" "M88A2 Hercules" "In den M88A2 steigen" 0 M88A2;
+    Bmp2 "bmp_2" "BMP-2" "In den BMP-2 steigen" 0 BMP_2;
 }
 
 impl Art {
@@ -926,7 +938,7 @@ impl Art {
     }
 
     pub fn repariert(self) -> bool {
-        matches!(self.datei(), "bergepanzer_bueffel" | "brem_1m" | "crarrv")
+        matches!(self.datei(), "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules")
     }
 
     /// a helicopter, a jet
