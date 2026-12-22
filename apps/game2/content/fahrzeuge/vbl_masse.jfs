@@ -1,0 +1,74 @@
+// (Munster) Die Maße des VBL (Véhicule Blindé Léger, der kleine französische Spähwagen, Drehring mit dem 12,7-mm-MG): was PANZER.md und FAHRZEUG.md
+// verlangen, dazu ein paar Zahlen nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0,
+// vorn +z, +x links, z = 0 die Mitte zwischen den Achsen.  Wirklich: der Rumpf 3,80 m lang (mit den Kanistern am Heck 3,9 m), 2,02 m breit, das Dach
+// 1,70 m hoch, 0,35 m Bodenfreiheit.
+let NAME = "VBL"
+let ANTRIEB = "rad"
+
+// ---- zwei angetriebene Achsen, die vordere lenkt; Radstand 2,45 m, Spurweite 1,69 m, Reifen 9.00 x 16
+let ACHSEN_Z = [1.225, -1.225]
+let ROLLEN_ART = ["a", "a"]
+let ROLLE_R = 0.445
+let ROLLE_Y = 0.445
+let AUS = 0.15
+let EIN = 0.09
+let SPUR = 0.845
+let SPUR_JE = [0.845, 0.845]
+let REIFEN = 0.245
+let KETTENBREITE = 0.245
+// (Wendekreis etwa 11,5 m: geschätzt, keine Quelle)
+let LENKEN = [1.0, 0]
+let EINSCHLAG = 32
+let ANGETRIEBEN = [1, 1]
+let BOLZEN_Y = 0
+let AUF_ROLLE = 0
+
+// ---- der Drehring auf dem Dach: turm der Ring mit dem Bock, rohr die Wiege mit MG und Kasten, lauf das Rohr
+let DACH = 1.720
+let TURM_X = 0.0
+let TURM_Z = -0.460
+let ZAPFEN = [0.400, 0.570]
+let MUENDUNG = 1.120
+let MUENDUNGEN = [[0.0, 0.0, 1.120]]
+let RUECKLAUF = 0.025
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [0.0, 0.140, -0.330]
+let NEBEL = []
+
+// ---- die Luke sitzt hinten am Ring und dreht sich mit; der Schütze steht zwischen den Sitzen
+let KUPPEL = [0.0, -0.100]
+let KUPPEL_Y = 0.050
+let LUKE = [0.0, 0.052, -0.395, 0, 102]
+
+// (auf Konsolen an den hinteren Ecken: das Rohr schwenkt an ihnen vorbei)
+let ANTENNEN = [[0.962, 1.150, -1.905], [-0.962, 1.150, -1.905]]
+let ANTENNEN_AM_TURM = false
+
+// ---- was sich sonst bewegt: zwei Seitentüren (vorn angeschlagen), die Hecktür (rechts angeschlagen), die Klappe über dem Motor (an der Scheibe
+// angeschlagen), die zwei kleinen Dachluken über Fahrer und Kommandant (sie klappen nach außen)
+let GELENKE = [
+  {name: "tuer l", an: "wanne", ort: [1.020, 0.540, 0.586], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.020, 0.540, 0.586], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "hecktuer", an: "wanne", ort: [-0.352, 0.650, -1.854], achse: [0, 1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 70, nutzen: "tuer"},
+  {name: "motorklappe", an: "wanne", ort: [0.0, 1.214, 0.898], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 56, ruhe: 0, tempo: 40, nutzen: "haube"},
+  {name: "dachluke l", an: "wanne", ort: [0.652, 1.732, 0.236], achse: [0, 0, -1], art: "dreh", von: 0, bis: 150, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "dachluke r", an: "wanne", ort: [-0.652, 1.732, 0.236], achse: [0, 0, 1], art: "dreh", von: 0, bis: 150, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+
+// ---- die Hüften: links der Fahrer, rechts der Kommandant, hinten der dritte Mann (der Schütze steht im Ring); der Boden 0,45 m darunter
+let INSASSEN = [[0.455, 0.835, -0.085, 0], [-0.455, 0.835, -0.085, 0], [0.230, 0.850, -1.120, 0]]
+
+// das Auge des Fahrers hinter der linken Frontscheibe
+let SEHSCHLITZ = [0.455, 1.520, 0.150]
+
+// der Bolzen der Kupplung hinten
+let HAKEN = [0.0, 0.545, -1.900]
+
+// ---- womit es zusammenstößt
+let WANNE_MITTE = [0.0, 1.060, 0.050]
+let WANNE_HALB = [1.005, 0.660, 1.895]
+let TURM_MITTE = [0.0, 0.300, 0.160]
+let TURM_HALB = [0.470, 0.300, 0.640]
