@@ -152,7 +152,7 @@ impl Optik {
             Platz::Fahrer if p.zug.is_some() => return,
             Platz::Fahrer if p.bau.art == Art::Tiger => (&mut self.schlitz, schlitz),
             Platz::Fahrer => (&mut self.spiegel, spiegel),
-            Platz::Kommandant => return,
+            Platz::Kommandant | Platz::Beobachter => return,
         };
         if !fach.as_ref().is_some_and(|f| (f.0, f.1) == (w, h)) {
             self.ver += 1;
@@ -362,6 +362,7 @@ pub fn zeichnen(ui: &mut Ui, optik: &mut Optik, w: i32, h: i32, s: &Spiel, st: &
             kompass(ui, w, h, e, sicht);
         }
         Platz::Kommandant => {}
+        Platz::Beobachter => kompass(ui, w, h, e, sicht),
     }
     if !p.zerstoert() {
         tafel(ui, w, h, s, p, platz);
@@ -502,10 +503,12 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
     let rand = ui.dp(16);
     let (b, hoch) = (ui.dp(250), ui.dp(28));
     let x = w - rand - b;
-    let mut y = h - rand - 3 * (hoch + ui.dp(3));
+    let mut y = h - rand - (3 + i32::from(p.hat_platz(Platz::Beobachter))) * (hoch + ui.dp(3));
     let jet = p.jet().is_some();
     let pegasus = p.pegasus().is_some();
-    for (i, (q, name)) in Platz::ALLE.into_iter().zip(if pegasus { crate::pegasus_hud::PLAETZE } else if p.flug.is_some() { ["Pilot", "Waffenoffizier", "Von außen"] } else if p.zug.is_some() { ["Geschützführer", "Richtschütze", "Von außen"] } else { ["Fahrer", "Richtschütze", "Kommandant"] }).enumerate() {
+    let namen = if pegasus { crate::pegasus_hud::PLAETZE } else if p.flug.is_some() { ["Pilot", "Waffenoffizier", "Von außen"] } else if p.zug.is_some() { ["Geschützführer", "Richtschütze", "Von außen"] } else { ["Fahrer", "Richtschütze", "Kommandant"] };
+    let beobachter = p.hat_platz(Platz::Beobachter).then_some("Beobachter");
+    for (i, (q, name)) in Platz::ALLE.into_iter().zip(namen.into_iter().chain(beobachter)).enumerate() {
         // (a jet has one seat; where the second one's plate would be, its flares)
         if jet && q == Platz::Richtschuetze && !pegasus {
             zeile(ui, [x, y + i as i32 * (hoch + ui.dp(3)), b, hoch], &format!("X  {}", t("Täuschkörper")), &format!("{}", p.nebel), false);
@@ -578,6 +581,7 @@ fn tafel(ui: &mut Ui, w: i32, h: i32, s: &Spiel, p: &Panzer, platz: Platz) {
         Platz::Richtschuetze if p.feuerleit.is_some() => "W A S D: Ziel verschieben  ·  linke Maustaste: Feuer  ·  Mausrad: Zoom  ·  B: Karte schließen",
         Platz::Richtschuetze => "W A S D: Kanone richten  ·  linke Maustaste: Kanone  ·  rechte Maustaste: Turm-MG  ·  Mausrad: Zoom",
         Platz::Kommandant => "Maus: umsehen  ·  Mausrad: Abstand  ·  W A S D: fahren  ·  E: aussteigen",
+        Platz::Beobachter => "W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen",
     };
     let mut hilfe = t(tasten);
     let aussen_sitz = platz == Platz::Kommandant;

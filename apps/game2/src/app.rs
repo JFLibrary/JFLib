@@ -1760,7 +1760,7 @@ fn taste(k: &KeyEvent) -> u32 {
         VK_CONTROL => plat::KC_CONTROL_LEFT,
         VK_PRIOR => plat::KC_PAGE_UP,
         VK_NEXT => plat::KC_PAGE_DOWN,
-        v if (VK_F1..VK_F1 + 3).contains(&v) => plat::KC_F1 + (v - VK_F1),
+        v if (VK_F1..VK_F1 + 4).contains(&v) => plat::KC_F1 + (v - VK_F1),
         _ => 0,
     }
 }
@@ -1911,6 +1911,7 @@ impl App for App2 {
                             plat::KC_F1 => self.platz = Some(0),
                             plat::KC_F2 => self.platz = Some(1),
                             plat::KC_F3 => self.platz = Some(2),
+                            plat::KC_F4 => self.platz = Some(3),
                             plat::KC_G => self.gefecht = true,
                             plat::KC_PAGE_DOWN => self.wechsel = 1,
                             plat::KC_PAGE_UP => self.wechsel = -1,
@@ -1997,7 +1998,8 @@ impl App for App2 {
         self.mg = self.zustand == Zustand::Spielen && (inp.btn & (1 << BTN_RIGHT) != 0 && !karte_offen || self.pad.mg);
         if let Some(p) = self.spiel.as_ref().and_then(|s| s.platz()) {
             if self.pad.schublade {
-                self.platz = Some((p.nr() as u8 + 1) % 3);
+                let n = 3 + u8::from(self.spiel.as_ref().and_then(|s| s.panzer()).is_some_and(|q| q.hat_platz(game2_core::panzer::Platz::Beobachter)));
+                self.platz = Some((p.nr() as u8 + 1) % n);
             }
             self.zoom += self.pad.zoom as f64;
         }

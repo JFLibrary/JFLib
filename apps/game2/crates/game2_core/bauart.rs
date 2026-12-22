@@ -345,6 +345,8 @@ pub struct Bauart {
     pub raketen_an: An,
     pub nebel: Vec<(Vec3, f64, f64)>,
     pub insassen: Vec<(Vec3, f64)>,
+    /// the eyes of somebody who stands in it and looks round (BEOBACHTER; panzer.rs: Platz::Beobachter)
+    pub beobachter: Option<Vec3>,
     /// where a recovery vehicle's rope comes out
     pub seil: Option<Vec3>,
     /// what moves earth: the joint, the middle of its edge in that joint's frame, how wide it is, a blade (else a bucket)
@@ -837,6 +839,7 @@ impl Bauart {
             raketen_an,
             nebel,
             insassen,
+            beobachter: d.get("BEOBACHTER").and_then(|v| v.zahlen::<3>()).map(v3),
             werkzeuge,
             haken: d.get("HAKEN").and_then(|v| v.zahlen::<3>()).map(v3),
             gezogen,

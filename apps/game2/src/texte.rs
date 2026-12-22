@@ -631,6 +631,7 @@ pub const FENSTER: &[&str] = &[
     "Fahrer",
     "Richtschütze",
     "Kommandant",
+    "Beobachter",
     "8,8-cm-Kanone",
     "Turm-MG",
     "Bug-MG",

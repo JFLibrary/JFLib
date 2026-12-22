@@ -734,7 +734,7 @@ fn bericht(b: &Bauart, f: &Befund) -> String {
     }
     o.push('\n');
     for (pl, w, x) in &f.sichten {
-        let platz = match pl { Platz::Fahrer => "Fahrer", Platz::Richtschuetze => "Richtschuetze", Platz::Kommandant => "Kommandant" };
+        let platz = match pl { Platz::Fahrer => "Fahrer", Platz::Richtschuetze => "Richtschuetze", Platz::Kommandant => "Kommandant", Platz::Beobachter => "Beobachter" };
         let wo = if *w == 999.0 { String::from("ganz tief") } else { format!("{w:.0}") };
         let mitte = x.mitte.as_ref().map_or(String::from("frei"), |m| format!("ZU ({} {:.2} m)", m.0, m.1));
         o.push_str(&format!("- Sicht {platz} {wo}: Feld {:.0}, verdeckt {} ({} ab {:.2} m), Mitte {mitte}, innen {}\n", x.feld / GRAD, prozent(x.verdeckt), x.womit, x.nah, prozent(x.innen)));

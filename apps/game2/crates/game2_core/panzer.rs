@@ -61,6 +61,8 @@ const SCHLUPF: f64 = 1.1;
 /// how far a tyre holds across (its share of the weight)
 const RAD_QUER: f64 = 0.80;
 
+/// how far down and up the observer looks (all the way round to the sides)
+pub const BEOBACHTER_HOCH: [f64; 2] = [-60.0 * GRAD, 60.0 * GRAD];
 /// the bow machine gun's ball; its barrel in front of the ball's middle (how far a driver turns his head: sicht.rs)
 pub const BUG_SEITE: f64 = 19.0 * GRAD;
 pub const BUG_HOCH: [f64; 2] = [-10.0 * GRAD, 15.0 * GRAD];
@@ -147,11 +149,14 @@ pub enum Platz {
     Richtschuetze,
     #[default]
     Kommandant,
+    /// he stands on the bed of a light car and looks round, field glasses in his hand (fernglas.rs); the crew drives as he says.  Only
+    /// where the model's file names the place of his eyes (Bauart::beobachter)
+    Beobachter,
 }
 
 impl Platz {
-    /// in the order of their keys (F1, F2, F3)
-    pub const ALLE: [Platz; 3] = [Platz::Fahrer, Platz::Richtschuetze, Platz::Kommandant];
+    /// in the order of their keys (F1, F2, F3, F4)
+    pub const ALLE: [Platz; 4] = [Platz::Fahrer, Platz::Richtschuetze, Platz::Kommandant, Platz::Beobachter];
 
     pub fn nr(self) -> usize {
         self as usize
@@ -740,14 +745,31 @@ impl Panzer {
                 (s.transform_point(Vec3::new(-0.06, 0.05, 0.10)), s.rot)
             }
             Platz::Fahrer => (l.transform_point(self.bau.fahrerauge(self.kopf[0])), l.rot.mul(dreh(self.kopf))),
+            Platz::Beobachter => return self.ansicht_beobachter(&l),
         };
         Some(View { eye: auge, forward: rot.rotate(VORN), up: rot.rotate(Vec3::Y) })
+    }
+
+    /// whether it has this place
+    pub fn hat_platz(&self, p: Platz) -> bool {
+        p != Platz::Beobachter || self.bau.beobachter.is_some()
+    }
+
+    /// the observer's eyes: he turns with the car and looks where he likes, his legs take half of its leaning
+    fn ansicht_beobachter(&self, l: &Iso) -> Option<View> {
+        let eye = l.transform_point(self.bau.beobachter?);
+        let v = l.rot.rotate(VORN);
+        let flach = einheit(Vec3::new(v.x, 0.0, v.z), VORN);
+        let gier = Quat::from_axis_angle(Vec3::Y, atan2(flach.x, flach.z) + self.kopf[0]);
+        let forward = gier.rotate(dreh([0.0, self.kopf[1]]).rotate(VORN));
+        let oben = einheit(Vec3::Y + l.rot.rotate(Vec3::Y), Vec3::Y);
+        Some(View { eye, forward, up: einheit(oben - forward * oben.dot(forward), Vec3::Y) })
     }
 
     /// the vertical field of view of the seat when the game's own is `feld`
     pub fn blickfeld(&self, feld: f64) -> f64 {
         match self.platz {
-            Platz::Kommandant => feld,
+            Platz::Kommandant | Platz::Beobachter => feld,
             // (a jet's cockpit a little wider: its panel is in the picture)
             // (at a desk of the Pegasus he leans to the screen)
             Platz::Richtschuetze if self.am_pult().is_some() => feld + 0.10 - 0.42 * self.pegasus().map_or(0.0, |p| p.1.nah),
@@ -1108,7 +1130,7 @@ impl Panzer {
         let Some(b) = b else { return };
         // (an aircraft has one seat but for the desks of the Pegasus, a forklift too; beside a trailer one stands)
         let einer = self.jet().is_some_and(|j| j.kabine.is_none()) || self.bau.gabel.is_some();
-        let platz = b.platz.map(|p| if self.bau.lastanhaenger() { Platz::Kommandant } else if p == Platz::Richtschuetze && einer { Platz::Fahrer } else { p });
+        let platz = b.platz.filter(|p| self.hat_platz(*p)).map(|p| if self.bau.lastanhaenger() { Platz::Kommandant } else if p == Platz::Richtschuetze && einer { Platz::Fahrer } else { p });
         if let Some(p) = platz.filter(|p| *p != self.platz) {
             self.platz = p;
             // (the driver looks ahead, out of his visor)
@@ -1117,6 +1139,10 @@ impl Panzer {
         let zoom = self.bau.w.zoom;
         match self.platz {
             Platz::Kommandant => {}
+            Platz::Beobachter => {
+                self.kopf[0] = game::camera::wrap_angle(self.kopf[0] - b.blick[0]);
+                self.kopf[1] = clamp(self.kopf[1] - b.blick[1], BEOBACHTER_HOCH[0], BEOBACHTER_HOCH[1]);
+            }
             Platz::Richtschuetze => {
                 if b.zoom != 0.0 {
                     self.stufe = if b.zoom > 0.0 { (self.stufe + 1).min(zoom.len() - 1) } else { self.stufe.saturating_sub(1) };
