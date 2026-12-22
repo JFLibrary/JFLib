@@ -295,6 +295,15 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         } else if !p.arme().is_empty() && !p.bau.w.haubitze {
             alle.push(Griff::neu("B", "", "am Arm arbeiten"));
         }
+        let ponton = p.ponton.as_ref();
+        if ponton.is_some_and(|q| q.schwimmt) {
+            art = " schwimmt";
+            kurz = alloc::vec![Griff::neu("W A S D", "RT LT LS", "fahren, drehen"), Griff::neu("Umschalt A D", "", "seitwärts"), Griff::neu("B", "", "Schwimmkörper"), Griff::neu("V", "Y", "koppeln, lösen"), Griff::neu("T", "LS_drücken", "Rampen")];
+            alle.splice(..1, kurz.iter().cloned());
+        }
+        if ponton.is_some() {
+            alle.extend([Griff::neu("1", "", "Brücke bauen lassen"), Griff::neu("2", "", "Brücke abbauen lassen")]);
+        }
         if p.raeumt() {
             alle.push(Griff::neu("V", "Y", "halten: Räumschnur"));
         }
@@ -307,7 +316,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         if p.bau.w.haubitze {
             alle.push(Griff::neu("B", "", "Feuerleitkarte"));
         }
-        if p.bau.gelenke.iter().any(|g| g.nutzen == Nutzen::Auf) {
+        if p.bau.gelenke.iter().any(|g| g.nutzen == Nutzen::Auf) && !ponton.is_some_and(|q| q.schwimmt) {
             // (the observer's stick is for the field glasses)
             alle.push(Griff::neu("T", if platz == Platz::Beobachter { "" } else { "LS_drücken" }, "Türen und Luken"));
         }
