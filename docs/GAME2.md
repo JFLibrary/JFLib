@@ -5432,5 +5432,9 @@ Füße springen, Leute 1 m zu hoch, Wagen ohne Bremse, alter Stand ungehoben, Ko
 
 Windows und Linux (WSL) rechnen dieselben Summen; die Gruppen `gelaende`, `verkehr`, `spiel`, `kamera`, `speichern`, `leben`, `auto` und zwei Teile von `fahrten` liefen auf beiden.
 
-**Offen.** Die gebackene Kollision glättet an manchen Knicken des Geländes: dort liegt der Gehweg in der Kollision bis 7 cm neben `hoehe`, das Bild stimmt (gemeldet an den Teil der Stadt).
-Mit dem Übungsplatz hat nichts davon zu tun: seine 18 Gruppen sind wie vorher; die eine Prüfung `munster: Stadt morgen klar` schlägt auch mit dem Programm vor dieser Welle fehl.
+**Offen** (geprüft auf der Stadt a1; Schloss und Gut stehen dort noch nicht):
+- Die gebackene Kollision glättet an manchen Knicken des Geländes, dort liegt sie bis 7 cm neben `hoehe`. Daran scheitern in `gelaende` zwei Prüfungen (37 von 2370 Stellen der Schienen,
+  263 von 10121 der Gehwege), in `passanten` 2103 von 6,17 Millionen (zwei Wege am Schloss) und in `fahrten --nur orte` fünf Halte (3 bis 5 cm). `boden` und `grenzen` finden Lücken an
+  Zellrändern, auch mit dem Programm vor dieser Welle.
+- Steht das Schloss in der Welt: `wege.py --release` noch einmal, dann `gelaende`, `passanten`, `fahrten`, `schloss`, `boden`, `grenzen`, `kapitel` und `--sums`.
+- Der Übungsplatz ist unverändert: 17 seiner 18 Gruppen ohne Befund; in `munster` schlägt `Stadt morgen klar` fehl, auch mit dem Programm vor dieser Welle.
