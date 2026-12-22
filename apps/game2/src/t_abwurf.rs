@@ -34,6 +34,7 @@ pub fn run(c: &mut Ctx) {
         for art in Art::ALLE.into_iter().filter(|a| a.laderaum().is_some() && a.jet().is_some()) {
             heck(c, art)?;
             einer(c, art)?;
+            zu_hoch(c, art)?;
             mehrere(c, art)?;
             nicht(c, art)?;
             anzeige(c, art)?;
@@ -58,10 +59,10 @@ fn mit(s: &mut Spiel, f: impl FnOnce(&mut Jet)) {
     }
 }
 
-/// the vehicles a plane carries, the lightest first
+/// the vehicles a plane carries and drops, the lightest first
 pub fn ladungen(art: Art) -> Vec<Art> {
     let Some(raum) = art.laderaum() else { return Vec::new() };
-    let mut v: Vec<Art> = Art::ALLE.into_iter().filter(|a| game2_core::bauart::Bauart::lesen(*a).is_ok_and(|b| raum.passt(&b))).collect();
+    let mut v: Vec<Art> = Art::ALLE.into_iter().filter(|a| game2_core::bauart::Bauart::lesen(*a).is_ok_and(|b| raum.passt(&b) && game2_core::fracht::hoehe(&b) <= raum.hoch_abwurf)).collect();
     v.sort_by(|a, b| a.werte().masse.total_cmp(&b.werte().masse));
     v
 }
@@ -224,6 +225,26 @@ pub fn gesagt(s: &Spiel, was: &str) -> bool {
 
 fn lage0(s: &Spiel) -> Iso {
     p(s).lage(&s.sim)
+}
+
+/// what it carries but is too tall to leave in the air stays in there, and one reads why
+fn zu_hoch(c: &mut Ctx, art: Art) -> Result<(), String> {
+    let raum = art.laderaum().ok_or("kein Laderaum")?;
+    let mut n = 0;
+    for w in Art::ALLE {
+        let b = game2_core::bauart::Bauart::lesen(w)?;
+        if !raum.passt(&b) || game2_core::fracht::hoehe(&b) <= raum.hoch_abwurf {
+            continue;
+        }
+        n += 1;
+        let mut s = ueber(art, &[w], 300.0, reise(art))?;
+        c.check(auf(&mut s), || format!("{}: Rampe", art.name()));
+        s.tick(&Eingabe { feuer: true, ..Eingabe::default() });
+        c.check(s.gefecht.as_ref().is_some_and(|g| g.schirme.abwuerfe.is_empty()), || format!("{}: {} fällt, obwohl es zu hoch ist", art.name(), w.name()));
+        c.check(gesagt(&s, "Zu hoch zum Abwerfen: Es streift das Heck. Landen und ausladen."), || format!("{}, {}: {:?}", art.name(), w.name(), s.meldung));
+    }
+    c.check((n > 0) == (art == Art::C5), || format!("{}: {n} Arten sind zu hoch zum Abwerfen", art.name()));
+    Ok(())
 }
 
 /// the nearest a load's box and the plane's tail came (the plane's own frame): the load's highest point over the open tail

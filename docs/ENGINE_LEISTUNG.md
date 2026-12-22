@@ -1146,6 +1146,34 @@ Belichtung: das Grundprogramm hat diese Streuung auch, sie ist nicht untersucht)
 **Nicht gemacht**: R2 an (s. o.), R6 (die Stadt), feste Pools je Klasse mit Budget, der Upload-Ring in Stücken für Metal. Die Figur in Munster lädt für die
 vier Uniform-Werkstoffe ihre Texturen ein zweites Mal hoch (`material_getoent`), in der Stadt für jede Weste; das kostet wenige MB.
 
+### Nach der Modellliste: Detailstufen ohne eigene Ecken (2026-12-22)
+
+Mit 65 Fahrzeugarten (195 Modelle mit ihren Wracks) nahm Munster 4,1 GB auf der Grafikkarte, davon 1,95 GB Netze. Gemessen über alle
+Modelle: 26,3 Millionen Ecken der vollen Stufen (841 MB) und **24,5 Millionen Ecken der Detailstufen (784 MB), jede einzelne Bit für Bit eine
+Ecke der vollen Stufe**; `geom::simplify` zieht nur auf Ecken zusammen, die es gibt. In der Datei (`fertig.cell`) waren die Stufen darum schon
+seit L2 Listen von Dreiecken über den vollen Ecken; erst beim Laden bekam jede wieder ihre eigene Kopie.
+
+- **`Renderer::add_mesh_level(of, &MeshData)`** legt nur die Indizes einer Stufe ab, ihre Ecken sind die des vollen Netzes. Sie ist sonst ein Netz
+  wie jedes andere (`set_lods`, Instanzen, `remove_mesh` in jeder Reihenfolge: Die Ecken werden mit dem letzten Netz frei, das sie nimmt).
+- **Die Reihenfolge der Ecken** (`fuhrpark.rs` `FertigTeil::ordnen`): die der gröbsten Stufe zuerst. Dann liegen die Ecken einer Stufe
+  beisammen, und eine Stufe mit weniger als 65536 Ecken behält Indizes von 16 Bit, auch wenn das volle Netz 32 braucht. Die Dreiecke
+  behalten ihre Reihenfolge, an den gebackenen Dateien ändert sich nichts.
+
+| Munster, 195 Modelle, 1080p | vorher | jetzt |
+| --- | ---: | ---: |
+| Netze in Gebrauch / Platz | 1 949 / 2 193 MB | **1 153 / 1 297 MB** |
+| davon die Wracks | 1 360 MB | 785 MB |
+| Grafikkarte zusammen | 4 126 MB | **3 213 MB** |
+| private Bytes des Prozesses | 4 760 bis 4 819 MB | 3 835 bis 3 846 MB |
+| geladen in | 11,0 bis 12,0 s | 9,0 bis 11,6 s |
+
+**Das Bild**: 47 Bilder (Übersichten mit fernen Fahrzeugen, vier Fahrzeuge aus der Nähe und von jedem Sitz, Wracks, Hubschrauber) **alle Byte
+für Byte gleich** mit denen des alten Programms. render3dtest `remove` (`shared_levels`) prüft es für jede Entfernung, für 32-Bit-Netze, das
+Entfernen und falsche Angaben, auf Voll und Basis.
+
+**Was noch ginge**: Ecken in 16 statt 32 Byte (rund 420 MB weniger) ändern Kanten und Schattierung um einzelne Stufen, darum nicht gemacht. Ganze
+Netze, die zwei Modelle gleich haben (Laufrollen, Türme), sind 50 MB.
+
 ## Im Bild
 
 (Agent „zeichnen“, Zweig `claude/l1-zeichnen`; Bilder und Messdateien in `C:\Users\jakob\Documents\JFLib-wip-archiv\l1-zeichnen\`.)

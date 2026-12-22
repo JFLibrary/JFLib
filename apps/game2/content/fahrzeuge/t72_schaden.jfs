@@ -1,0 +1,131 @@
+// (Munster) Was die Wracks der Fahrzeuge auf dem Fahrgestell des T-72 (BREM-1, IMR-2) über t90_wanne_schaden.jfs hinaus gemeinsam haben: Teile an ihren
+// Platz bringen, verbeulte und offene Kästen, geplatzte Tanks, die Kuppel mit dem MG beschädigt und ausgebrannt, das Laufwerk mit seiner Kette (t72_fahrwerk_wrack.jfs).
+// Gebaut wird mit den Farben des T-90 (t72_material.jfs färbt am Ende um).
+
+let wz = import("panzer_werkzeug.jfs")
+let F = import("t90_wanne.jfs")
+let S = import("t90_wanne_schaden.jfs")
+let L = import("brem_1_masse.jfs")
+let g = import("t72_fahrwerk_wrack.jfs")
+let ku = import("t72_kuppel.jfs")
+let w9 = import("t_90m_wanne.jfs")
+let kt = import("panzer_kette.jfs")
+let pw = import("panzer_wrack.jfs")
+
+let teil = wz.teil
+let kiste = wz.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let TARN = F.TARN
+let GRUEN = F.GRUEN
+let STAHL = F.STAHL
+let DUNKEL = F.DUNKEL
+let YF = F.YF
+
+/// wie S.laufwerk_beschaedigt: rechts heil, links die Kette gerissen und eine Rolle ab; die liegenden Glieder ohne die Stollen unter ihnen, die beiden
+/// Stücke zusammen so lang wie eine Kette
+fn laufwerk_beschaedigt() {
+  let y = L.ROLLE_Y
+  let t = S.fest(1, true, g, L) + S.fest(-1, true, g, L) + S.raeder(-1, true, y, [], {}, 0.0, g) + S.raeder(1, true, y, [1], {"2": -7.0}, 0.0, g)
+  t += S.bewegt(kt.kette(L, g.glied()), S.seite(-1))
+  let by = L.BOLZEN_Y + 0.004
+  let liegt = g.glied(true, false)
+  t += pw.liegend(L, liegt, [[1.395, by, 2.60], [1.395, by, -2.60], [1.470, by, -3.60], [1.680, by, -4.70], [2.000, by, -5.70]])
+  t += pw.liegend(L, liegt, [[2.540, by, 3.00], [2.400, by, 1.90], [2.400, by, 0.80], [2.540, by, -0.80], [2.480, by, -1.80], [2.460, by, -2.10]])
+  return t + S.auf_boden(S.bewegt(S.loses_rad(true, g), fn(m) { return m.rotate_z(88).rotate_x(4).move(3.20, 0, 3.55) }))
+}
+fn laufwerk_ausgebrannt() { return S.laufwerk_ausgebrannt(L, g) }
+
+/// die geraden Lamellen eines Gitters auf dem Motordeck (S.gitterlamellen für die verbogenen)
+fn lamellen(i, w = 40) {
+  let q = w9.GITTER[i]
+  let b = q[3] - 0.070
+  let l = [kiste(-q[2] / 2 + 0.030, -0.006, -0.013, q[2] / 2 - 0.030, 0.0, 0.013).rotate_x(w).move(0, 0.013, -b / 2 + b * (k + 0.5) / q[4]) for k in 0..q[4]]
+  let m = int(q[2] / 0.28)
+  for k in 1..m + 1 { let x = -q[2] / 2 + q[2] * k / (m + 1.0); l.push(kiste(x - 0.004, -0.011, -b / 2 - 0.002, x + 0.004, 0.007, b / 2 + 0.002)) }
+  return F.auf_deck(geom.merge(l), q[0], q[1])
+}
+/// die zwei Schleppseile auf dem Deck, sparsam (F.motordeck hat die genauen)
+fn schleppseile() {
+  let se = []
+  for s in [1, -1] {
+    se.push(rohr_durch(0.0150, [[s * (1.022 + 0.010 * math.sin_deg(k * 80)), F.deck(-1.700 - 0.165 * k) + 0.016, -1.700 - 0.165 * k] for k in 0..10], 6))
+    for z in [-1.655, -3.235] { se.push(geom.torus(0.040, 0.0140, 12, 6).move(s * 1.022, F.deck(z) + 0.002, z)) }
+  }
+  return geom.merge(se)
+}
+
+// ---- wohin: aus der xy-Ebene (nach +z) auf den Bug, an die Kästen einer Seite, auf das Deck
+fn am_bug(x, s, ab = 0.0) { return fn(m) { return F.auf_bug(m.rotate_x(-90).move(0, ab, 0), x, s) } }
+fn an_seite(s, y, z, x) { return fn(m) { return m.rotate_y(90 * s).move(s * x, y, z) } }
+fn am_deck(x, z, ab = 0.0) { return fn(m) { return F.auf_deck(m.rotate_x(-90).move(0, ab, 0), x, z) } }
+/// ein weicher Weg für ein Seil, nirgends tiefer als y
+fn seil(y, p, n) { return [vec(q.x, math.max(q.y, y), q.z) for q in S.weich(p, n)] }
+/// ein Gelenk (aus GELENKE), das an der Wanne hängt, auf seinen Wert gestellt
+fn gestellt(gelenke, name, wert) {
+  for e in gelenke { if e.name == name { return fn(m) { return m.rotate(wert, e.achse[0], e.achse[1], e.achse[2]).move(e.ort[0], e.ort[1], e.ort[2]) } } }
+  assert(false, "kein Gelenk ${name}")
+}
+/// was ein Deckel der heilen Gruppe wird: der Name ohne "gelenk "
+fn dreh(liste, f) { return S.bewegt(liste, f) }
+
+// ---- Kästen: q = [z hinten, z vorn, x innen, x außen, oben], s: links 1, rechts -1
+
+/// ein offener Kasten ohne Deckel: die Wand, innen dunkel
+fn offener_kasten(q, s, wand, innen, name) {
+  let o = fn(m) { return s > 0 ? m : m.mirror("x") }
+  return [teil(o(geom.difference(kiste(q[2], YF - 0.004, q[0], q[3], q[4] - 0.050, q[1]).bevel(0.010, 1), kiste(q[2] + 0.014, YF + 0.020, q[0] + 0.014, q[3] - 0.014, q[4] + 0.2, q[1] - 0.014))), wand, name),
+    teil(o(geom.difference(kiste(q[2] + 0.012, YF + 0.018, q[0] + 0.012, q[3] - 0.012, q[4] - 0.056, q[1] - 0.012), kiste(q[2] + 0.018, YF + 0.024, q[0] + 0.018, q[3] - 0.018, q[4] + 0.2, q[1] - 0.018))), innen, name + " innen")]
+}
+/// sein Deckel, verbeult: das Scharnier im Ursprung entlang z, geschlossen reicht er nach +x
+fn kastendeckel(q, saat = 0.40) {
+  let b = q[3] - q[2] + 0.016
+  let l = q[1] - q[0] + 0.016
+  let d = geom.merge(cage.box(b, 0.012, l, 5, 1, 10).mesh(0).move(b / 2, 0.0, 0), cage.box(0.012, 0.050, l, 1, 1, 10).mesh(0).move(b - 0.006, -0.050, 0), cage.box(b, 0.050, 0.012, 5, 1, 1).mesh(0).move(b / 2, -0.050, l / 2 - 0.006), cage.box(b, 0.050, 0.012, 5, 1, 1).mesh(0).move(b / 2, -0.050, -l / 2 + 0.006))
+  return S.hart(d.soft_move([b, 0, saat], 0.55, [-0.02, -0.090, 0]))
+}
+/// ein zugebliebener Kasten, im Feuer verbeult; beulen: [[x von der Mitte, y über dem Blech, z von der Mitte, Weite, dx, dy], ...]
+fn beulkasten(q, s, mat, name, beulen) {
+  let b = q[3] - q[2]
+  let m = cage.box(b, q[4] - YF, q[1] - q[0], 4, 4, 9).mesh(0)
+  for e in beulen { m = m.soft_move([e[0], e[1], e[2]], e[3], [e[4], e[5], 0]) }
+  m = m.move((q[2] + q[3]) / 2, YF - 0.004, (q[0] + q[1]) / 2)
+  return teil(S.hart(s > 0 ? m : m.mirror("x")), mat, name)
+}
+
+// ---- die Kuppel (Gruppe turm): ihr Bezug ist der des Rings
+
+fn _im_ring(grad) { return fn(m) { return m.rotate_x(-grad).move(0, ku.ZAPFEN[0], ku.ZAPFEN[1]) } }
+fn _luke_auf(grad) { return fn(m) { return m.rotate_x(-grad).move(ku.LUKE[0], ku.LUKE[1], ku.LUKE[2]) } }
+/// unten am Ring: der abgerissene Sitz mit seinem Gestänge
+fn _sitz(stahl, polster) {
+  let l = [teil(geom.merge(rohr_durch(0.014, [[0.205, -0.010, 0.196], [0.196, -0.180, 0.130], [0.110, -0.300, 0.060]], 8), rohr_durch(0.014, [[-0.205, -0.010, 0.196], [-0.210, -0.150, 0.130], [-0.170, -0.260, 0.080]], 8), geom.lathe([[0, 0], [0.150, 0], [0.150, 0.014], [0, 0.014]], 18, 35).rotate_z(11).rotate_x(-8).move(0.050, -0.320, 0.010)), stahl, "sitz")]
+  if polster { l.push(teil(geom.lathe([[0, 0.012], [0.140, 0.012], [0.150, 0.030], [0.138, 0.062], [0, 0.066]], 18, 35).rotate_z(11).rotate_x(-8).move(0.050, -0.320, 0.010), "leder_schwarz", "sitz polster")) }
+  return l
+}
+/// beschädigt: das Glas dunkel, der Deckel offen, das MG nach oben gerichtet; quer: so weit ist der Ring gedreht
+fn kuppel_beschaedigt(quer = -34, hoch = 31) {
+  let w = ku.turm()
+  let glas = ["turm winkelspiegel glas", "turm sehkasten glas", "turm scheinwerfer glas"]
+  let t = S.ohne(w, glas) + S.gefaerbt(S.nur(w, glas), DUNKEL)
+  t += _sitz(STAHL, true) + S.bewegt(ku.luke(), _luke_auf(ku.LUKE[4]))
+  t += S.bewegt(S.ohne(ku.rohr(), ["rohr gurt"]) + ku.lauf(), _im_ring(hoch))
+  return S.bewegt(t, fn(m) { return m.rotate_y(quer) })
+}
+/// ausgebrannt: der Bock schief, das MG vornüber, der Deckel fort; sie sitzt mit der Wanne tiefer (gesackt); M: die Maße des Fahrzeugs
+fn kuppel_ausgebrannt(M, quer = 21) {
+  let w = ku.turm()
+  let t = S.verbrannt(S.ohne(w, ["turm winkelspiegel", "turm sehkasten glas", "turm scheinwerfer", "turm bock", "turm gabel", "turm griffe"])) + S.gefaerbt([p for p in w if p.name == "turm winkelspiegel"], S.STAHLB) + _sitz(S.STAHLB, false)
+  let bieg = fn(m) { return m.soft_move([0.0, ku.ZAPFEN[0], ku.ZAPFEN[1]], 0.46, [0.085, -0.050, 0.060]) }
+  t += S.bewegt(S.verbrannt(S.nur(w, ["turm bock", "turm gabel"])), bieg)
+  t += S.bewegt(S.verbrannt(S.ohne(ku.rohr(), ["rohr gurt", "rohr huelsensack"]) + ku.lauf()), fn(m) { return m.rotate_z(-12).rotate_x(12.5).rotate_y(8).move(0.085, ku.ZAPFEN[0] - 0.045, ku.ZAPFEN[1] + 0.060) })
+  t = S.bewegt(t, fn(m) { return m.rotate_y(quer) })
+  return S.bewegt(t, fn(m) { return S.gesackt(m.move(M.TURM_X, M.DACH, M.TURM_Z)).move(-M.TURM_X, -M.DACH, -M.TURM_Z) })
+}
+
+/// aus Listen die Gruppen eines Wracks
+fn gruppen(wanne, turm) {
+  let um = fn(liste, gruppe) { return [teil(t.m, t.mat, "wrack ${gruppe} " + (t.name.starts_with(gruppe + " ") ? t.name.slice(len(gruppe) + 1, len(t.name)) : t.name)) for t in liste] }
+  return {wanne: um(wanne, "wanne"), turm: um(turm, "turm")}
+}
