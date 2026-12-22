@@ -100,7 +100,9 @@ fn alle(c: &mut Ctx) {
             let schief = if v.name == "Klappvisier" { 0.10 } else { 0.02 };
             c.check(d.z > 0.99 && physics::math::sqrt(d.x * d.x + d.y * d.y) <= schief && (v.auge.x - a.muendung.x).abs() < 0.12 && v.auge.y > a.muendung.y, || format!("{name}: das Visier {} sieht nicht nach vorn über den Lauf", v.name));
         }
-        c.check(a.hand_l.z > 0.05 && a.halten.x < 0.0 && a.halten.y < 0.0 && a.halten.z > 0.15, || format!("{name}: die linke Hand liegt nicht vor der rechten, oder sie hält die Waffe nicht unten rechts vor dem Auge"));
+        // (at a pistol the left hand lies around the right one's fingers)
+        let vorn = if a.ohne_schaft { 0.04 } else { 0.05 };
+        c.check(a.hand_l.z > vorn && a.halten.x < 0.0 && a.halten.y < 0.0 && a.halten.z > 0.15, || format!("{name}: die linke Hand liegt nicht vor der rechten, oder sie hält die Waffe nicht unten rechts vor dem Auge"));
         if let Some(m) = a.gelenk("magazin") {
             c.check(m.an == "waffe" && m.bewegung == Bewegung::Schub && m.achse.y < -0.9 && a.magazin > 1, || format!("{name}: das Magazin fällt nicht nach unten heraus"));
         }
