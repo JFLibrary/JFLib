@@ -194,12 +194,16 @@ fn _stossstange(add) {
   let l = um_z([[0, s[3] - 0.040], [LAMPE[2], s[3] - 0.040], [LAMPE[2], s[3] + 0.1], [0, s[3] + 0.1]], 22)
   let m = geom.intersection(zy([[s[2], s[0]], [s[3] - 0.020, s[0]], [s[3], s[0] + 0.030], [s[3], s[1] - 0.012], [s[3] - 0.012, s[1]], [s[2], s[1]]], -1.374, 1.374), geom.extrude([[-1.374, -3.9], [-1.374, -s[3] + 0.050], [-1.320, -s[3] - 0.004], [1.320, -s[3] - 0.004], [1.374, -s[3] + 0.050], [1.374, -3.9]], 1.0).rotate_x(-90).move(0, 1.0, 0))
   add(geom.difference([m, l.move(LAMPE[0], LAMPE[1], 0), l.move(-LAMPE[0], LAMPE[1], 0)]), TARN, "stossstange")
-  let la = fn(p) { return seiten(um_z(p, 22, 40).move(LAMPE[0], LAMPE[1], s[3])) }
-  add(la([[LAMPE[2] - 0.010, -0.042], [LAMPE[2] + 0.010, -0.002], [LAMPE[2] + 0.010, 0.006], [LAMPE[2] - 0.008, 0.008], [LAMPE[2] - 0.010, -0.042]]), SCHWARZ, "lampenring")
-  add(la([[0, -0.042], [LAMPE[2] - 0.004, -0.042], [LAMPE[2] - 0.009, 0.002], [LAMPE[2] * 0.5, 0.012], [0, 0.015]]), LICHT, "lampenglas")
-  // die Blinker auf den Ecken der Stange, seitlich eine kleine Leuchte
-  add(seiten(geom.merge(kiste(1.150, s[1] - 0.004, 4.205, 1.330, s[1] + 0.012, 4.290).bevel(0.003, 1), kiste(1.366, 1.050, 4.120, 1.3775, 1.110, 4.180))), SCHWARZ, "blinker fuss")
-  add(seiten(geom.merge(kiste(1.160, s[1] + 0.010, 4.210, 1.320, s[1] + 0.062, 4.284).bevel(0.010, 1), kiste(1.374, 1.056, 4.126, 1.386, 1.104, 4.174).bevel(0.003, 1))), ORANGE, "blinker")
+  // (je Seite für sich: im Wrack fehlt links alles)
+  for v in [1, -1] {
+    let n = v > 0 ? "l" : "r"
+    let la = fn(p) { return links(um_z(p, 22, 40).move(LAMPE[0], LAMPE[1], s[3]), v) }
+    add(la([[LAMPE[2] - 0.010, -0.042], [LAMPE[2] + 0.010, -0.002], [LAMPE[2] + 0.010, 0.006], [LAMPE[2] - 0.008, 0.008], [LAMPE[2] - 0.010, -0.042]]), SCHWARZ, "lampenring ${n}")
+    add(la([[0, -0.042], [LAMPE[2] - 0.004, -0.042], [LAMPE[2] - 0.009, 0.002], [LAMPE[2] * 0.5, 0.012], [0, 0.015]]), LICHT, "lampenglas ${n}")
+    // die Blinker auf den Ecken der Stange, seitlich eine kleine Leuchte
+    add(links(geom.merge(kiste(1.150, s[1] - 0.004, 4.205, 1.330, s[1] + 0.012, 4.290).bevel(0.003, 1), kiste(1.366, 1.050, 4.120, 1.3775, 1.110, 4.180)), v), SCHWARZ, "blinker fuss ${n}")
+    add(links(geom.merge(kiste(1.160, s[1] + 0.010, 4.210, 1.320, s[1] + 0.062, 4.284).bevel(0.010, 1), kiste(1.374, 1.056, 4.126, 1.386, 1.104, 4.174).bevel(0.003, 1)), v), ORANGE, "blinker ${n}")
+  }
   // in der Mitte das Maul zum Schleppen und der Block, an den der Haken gehängt wird; Zughaken
   add(geom.merge(kiste(-0.330, 0.950, s[3] - 0.004, -0.030, 1.250, s[3] + 0.018).bevel(0.006, 1), kiste(-0.300, s[1] - 0.004, 4.100, -0.060, s[1] + 0.050, 4.280).bevel(0.008, 1), um_z([[0.034, s[3]], [0.068, s[3]], [0.060, s[3] + 0.060], [0.034, s[3] + 0.060], [0.034, s[3]]], 18, 35).move(0.180, 1.080, 0), kiste(0.060, 0.960, s[3] - 0.004, 0.300, 1.200, s[3] + 0.012).bevel(0.004, 1)), SCHWARZ, "schleppmaul")
   let au = flanke([[[s[3] - 0.010, 0.985], [s[3] + 0.050, 0.995], [s[3] + 0.072, 1.030], [s[3] + 0.050, 1.065], [s[3] - 0.010, 1.075]], kreis(s[3] + 0.040, 1.030, 0.017, 10)], -0.015, 0.030, 0.004)

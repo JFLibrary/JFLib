@@ -84,7 +84,7 @@ fn _deck(add) {
   add(geom.merge(bl), DECK, "deckbleche")
   add(geom.merge(sr), STAHL, "deckbleche schrauben")
   // die Kante: ein Winkel mit abgetretener Oberseite
-  add(seiten(geom.merge(kiste(1.300, FLACH - 0.002, e[0] + 0.002, DECK_X - 0.002, FLACH + 0.018, VORN).bevel(0.003, 1), kiste(1.334, 1.500, e[0] + 0.002, DECK_X - 0.004, FLACH + 0.010, VORN))), DECK, "deckkante")
+  for v in [1, -1] { add(links(geom.merge(kiste(1.300, FLACH - 0.002, e[0] + 0.002, DECK_X - 0.002, FLACH + 0.018, VORN).bevel(0.003, 1), kiste(1.334, 1.500, e[0] + 0.002, DECK_X - 0.004, FLACH + 0.010, VORN)), v), DECK, "deckkante ${v > 0 ? "l" : "r"}") }
   // die Kotflügel: über jedem Rad ein Trapez aus Blech, seine Schrägen gehen bis zu den Schürzen hinunter
   let ko = []
   for q in [[[2.640, 1.300], [2.560, 1.500], [2.480, 1.552]], [[1.310, 1.225], [1.450, 1.500], [1.560, 1.552]], [[0.725, 1.255], [0.560, 1.500], [0.460, 1.552]], [[-0.760, 1.040], [-0.440, 1.510], [-0.330, 1.552]], [[-2.260, 1.040], [-2.560, 1.500], [-2.690, 1.552]], [[-3.898, 1.300], [-3.780, 1.505], [-3.700, 1.552]]] { ko.push(wz.blech(q, 0.010, 0.880, 1.366)) }
@@ -134,6 +134,7 @@ fn _seiten(add) {
 
 // ---- auf dem Deck hinter der Kabine: die Haube des Motors, links zwei Kästen und das Luftrohr, rechts ein langer Kasten und der Auspuff
 
+let KAESTEN = [["vorn", 1.640, 2.400, 1.985], ["hinten", 0.960, 1.600, 2.120]]     // die zwei Kästen links: von z bis z, die Höhe
 fn _aufbau(add) {
   let y = FLACH - 0.004
   // die Haube: eine Kiste mit schrägen Kanten, oben und seitlich Gitter
@@ -143,15 +144,16 @@ fn _aufbau(add) {
   add(geom.merge(ob), SCHWARZ, "haube dachgitter")
   add(kiste(-0.356, 2.099, 1.144, 0.356, 2.102, 2.276), DUNKEL, "haube dachgitter grund")
   // links: vorn der niedrige Kasten, dahinter der höhere, jeder mit einem dunklen Deckel
-  let ka = fn(z0, z1, h) { return zy([[z0, y], [z1, y], [z1, h], [z0, h]], 0.560, 1.290).bevel(0.010, 1) }
-  add(ka(1.640, 2.400, 1.985), TARN, "kasten vorn")
-  add(ka(0.960, 1.600, 2.120), TARN, "kasten hinten")
-  let de = fn(z0, z1, h) { return geom.merge(kiste(0.546, h - 0.030, z0 - 0.014, 1.304, h + 0.014, z1 + 0.014).bevel(0.006, 1), geom.merge([kiste(0.600, h + 0.012, z0 + 0.060 + (z1 - z0 - 0.160) * k / 3.0, 1.250, h + 0.020, z0 + 0.100 + (z1 - z0 - 0.160) * k / 3.0).bevel(0.003, 1) for k in 0..4])) }
-  add(geom.merge(de(1.640, 2.400, 1.985), de(0.960, 1.600, 2.120)), "kran_mittel_kopf_lack", "kasten deckel")
-  let b = []
-  for q in [[1.800, 1.940], [2.240, 1.940], [1.080, 2.076], [1.480, 2.076]] { b.push(kiste(1.286, q[1] - 0.080, q[0] - 0.018, 1.304, q[1] + 0.004, q[0] + 0.018).bevel(0.003, 1)) }
-  for q in [[2.020, 1.780], [1.280, 1.850]] { b.push(wz.griff(0.130, 0.034, 0.007).rotate_z(-90).rotate_x(90).move(1.289, q[1], q[0])) }
-  add(geom.merge(b), SCHWARZ, "kasten beschlag")
+  for q in KAESTEN {
+    let z0 = q[1]
+    let z1 = q[2]
+    let h = q[3]
+    add(zy([[z0, y], [z1, y], [z1, h], [z0, h]], 0.560, 1.290).bevel(0.010, 1), TARN, "kasten ${q[0]}")
+    add(geom.merge(kiste(0.546, h - 0.030, z0 - 0.014, 1.304, h + 0.014, z1 + 0.014).bevel(0.006, 1), geom.merge([kiste(0.600, h + 0.012, z0 + 0.060 + (z1 - z0 - 0.160) * k / 3.0, 1.250, h + 0.020, z0 + 0.100 + (z1 - z0 - 0.160) * k / 3.0).bevel(0.003, 1) for k in 0..4])), "kran_mittel_kopf_lack", "kasten ${q[0]} deckel")
+    let b = [kiste(1.286, h - 0.125, z - 0.018, 1.304, h - 0.041, z + 0.018).bevel(0.003, 1) for z in [z0 + 0.140, z1 - 0.140]]
+    b.push(wz.griff(0.130, 0.034, 0.007).rotate_z(-90).rotate_x(90).move(1.289, h - 0.240, (z0 + z1) / 2))
+    add(geom.merge(b), SCHWARZ, "kasten ${q[0]} beschlag")
+  }
   // links gleich hinter der Ecke der Kabine das hohe Luftrohr mit seinem Hut
   let lr = [1.235, 2.560]
   add(geom.merge(geom.lathe([[0, y], [0.078, y], [0.078, y + 0.020], [0.060, y + 0.030], [0.060, 2.330], [0, 2.330]], 20, 32), geom.lathe([[0, 2.310], [0.074, 2.310], [0.078, 2.320], [0.078, 2.410], [0.060, 2.440], [0, 2.446]], 20, 32), geom.lathe([[0.058, 1.980], [0.068, 1.980], [0.068, 2.010], [0.058, 2.010], [0.058, 1.980]], 20, 32)).move(lr[0], 0, lr[1]), GRUEN, "luftrohr")

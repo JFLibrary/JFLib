@@ -517,3 +517,6 @@ e3a_wrack2 fahrzeuge/e3a.jfs teile=1 zustand=ausgebrannt
 kranwagen fahrzeuge/kranwagen.jfs teile=1
 kranwagen_wrack1 fahrzeuge/kranwagen.jfs teile=1 zustand=beschaedigt
 kranwagen_wrack2 fahrzeuge/kranwagen.jfs teile=1 zustand=ausgebrannt
+kran_mittel fahrzeuge/kran_mittel.jfs teile=1
+kran_mittel_wrack1 fahrzeuge/kran_mittel.jfs teile=1 zustand=beschaedigt
+kran_mittel_wrack2 fahrzeuge/kran_mittel.jfs teile=1 zustand=ausgebrannt
