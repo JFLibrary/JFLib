@@ -13,6 +13,7 @@
 //                             (the sink's latency + what the server holds); PLAYBACK_STREAM_MOVED:
 //                             the new device's name, device_changes(); UNDERFLOW counts; a killed
 //                             stream or a lost connection: State::Lost, reconnected every second
+//   input                     the microphone (linux_capture.rs)
 //   system_sound(kind)        org.gnome.desktop.sound from the settings portal: event-sounds off
 //                             -> nothing; theme-name (else freedesktop) with its Inherits=, the
 //                             names dialog-information / -warning / -error / -question, bell,
@@ -40,8 +41,8 @@ use crate::{Sem, Thread, thread_spawn};
 #[path = "linux_pulse.rs"]
 pub(crate) mod pulse;
 use pulse::{Conn, Packet};
-pub(crate) use super::capture::none as input;
-
+#[path = "linux_capture.rs"]
+pub(crate) mod input;
 
 struct Ctl {
     /// kicks: state changes, closing
@@ -82,6 +83,12 @@ pub(crate) struct Dev {
 const NO_SERVER: i32 = -2;
 
 pub(crate) fn open(feed: Feed, name: &str) -> Result<Dev, AudioError> {
+    let name = String::from(name);
+    start(move |c| run(feed, c, name))
+}
+
+// a thread doing work, once it answered through Ctl::result
+fn start(work: impl FnOnce(Arc<Ctl>) + Send + 'static) -> Result<Dev, AudioError> {
     // SAFETY: an eventfd, close-on-exec and non-blocking.
     let efd = unsafe { syscall6(SYS_EVENTFD2, 0, 0x80000 | 0x800, 0, 0, 0, 0) };
     if efd < 0 {
@@ -89,8 +96,8 @@ pub(crate) fn open(feed: Feed, name: &str) -> Result<Dev, AudioError> {
     }
     let ready = Sem::new(0).ok_or(AudioError::Failed(-1))?;
     let ctl = Arc::new(Ctl { efd: efd as i32, closing: AtomicBool::new(false), result: AtomicI32::new(1), ready });
-    let (c, name) = (ctl.clone(), String::from(name));
-    let thread = thread_spawn(256 * 1024, Box::new(move || run(feed, c, name))).ok_or(AudioError::Failed(-1))?;
+    let c = ctl.clone();
+    let thread = thread_spawn(256 * 1024, Box::new(move || work(c))).ok_or(AudioError::Failed(-1))?;
     ctl.ready.wait(10_000);
     match ctl.result.load(Ordering::Acquire) {
         0 => Ok(Dev { ctl, thread: Some(thread) }),

@@ -1,7 +1,8 @@
 // capture -- audiotest --test capture: plat::audio::Capture without a microphone.  Every case names
 // its fake input (jfgui_AUDIO_INPUT, or the dry run's silence), so no device is ever opened: what
 // is tested is all that lies between the platform and the app -- the ring, the conversion to the
-// app's rate, pause, the meter, the states, the refusals.
+// app's rate, pause, the meter, the states, the refusals.  (Linux) --test capture-server is the app's
+// side of tests/pulse_capture.py, a PulseAudio server made up for the test.
 
 use alloc::format;
 use alloc::vec;
@@ -137,6 +138,61 @@ fn wav(t: &mut T) {
     t.check(a > 0.05 && b > 0.05, &format!("capture: app://klang.wav repeated (880 Hz: {a:.3}, {b:.3})"));
     t.check(open("app://none.wav", 16_000, 1).err() == Some(AudioError::Io), "capture: a missing file");
     t.check(open("app://klang.oga", 16_000, 1).err() == Some(AudioError::Format), "capture: a file that is no WAV");
+}
+
+/// (Linux) what linux_capture.rs does with the server of tests/pulse_capture.py, and with no other
+#[cfg(target_os = "linux")]
+pub fn server(t: &mut T) {
+    if !plat::env("PULSE_SERVER").is_some_and(|s| s.starts_with("unix:") && s.ends_with("/fake-pulse") && !s.contains(' ')) {
+        t.skip("capture-server: run by tests/pulse_capture.py");
+        return;
+    }
+    let speech = CaptureConfig { voice: true, ..CaptureConfig::new(16_000, 1) };
+    let mut c = match Capture::open(&speech) {
+        Ok(c) => c,
+        Err(e) => return t.check(false, &format!("capture-server: open ({e})")),
+    };
+    let heard = |c: &mut Capture| audio::level(&hear(c, 300), 1, 0, 16_000, 440.0);
+    let level = heard(&mut c);
+    t.check(c.state() == CaptureState::Running && (level - 0.25).abs() < 0.01, &format!("capture-server: the tone ({level:.3}) from {:?}", c.device()));
+    t.check(c.device() == "fake-mic" && c.latency_ms() >= 5.0, "capture-server: the source's name and latency");
+    c.pause();
+    plat::sleep_ms(100);
+    let captured = c.captured();
+    plat::sleep_ms(100);
+    t.check(c.state() == CaptureState::Paused && c.captured() == captured, "capture-server: paused");
+    c.start();
+    c.clear();
+    let level = heard(&mut c);
+    t.check((level - 0.25).abs() < 0.01, &format!("capture-server: started again ({level:.3})"));
+    let until = |f: &dyn Fn() -> bool| (0..300).any(|_| f() || { plat::sleep_ms(10); false });
+    t.check(until(&|| c.device() == "other-mic") && c.device_changes() == 1, "capture-server: the source moved");
+    t.check(until(&|| c.state() == CaptureState::Lost), "capture-server: the stream was killed");
+    t.check(until(&|| c.state() == CaptureState::Running) && c.device_changes() == 2, "capture-server: a new one");
+    c.clear();
+    let level = heard(&mut c);
+    t.check((level - 0.25).abs() < 0.01, &format!("capture-server: the tone again ({level:.3})"));
+    // paused and started again: now the server moves the stream to what the speakers play, which is louder than the tone
+    c.pause();
+    plat::sleep_ms(100);
+    c.start();
+    let (mut most, mut buf) = (0.0f32, [0.0f32; 4096]);
+    let lost = (0..300).any(|_| {
+        let n = c.read(&mut buf);
+        most = buf[..n].iter().fold(most, |m, x| m.max(x.abs()));
+        plat::sleep_ms(10);
+        c.state() == CaptureState::Lost
+    });
+    let n = c.read(&mut buf);
+    most = buf[..n].iter().fold(most, |m, x| m.max(x.abs()));
+    t.check(lost && most > 0.2 && most < 0.3, &format!("capture-server: moved to a monitor: lost, and nothing of the speakers is heard ({most:.3} at most)"));
+    t.check(c.device_changes() == 2, &format!("capture-server: ... which is no new microphone ({} changes)", c.device_changes()));
+    t.check(until(&|| c.state() == CaptureState::Running) && c.device_changes() == 3 && c.device() == "fake-mic", "capture-server: a microphone again");
+    drop(c);
+    for (what, e) in [("no access", AudioError::Denied), ("no source", AudioError::Unavailable), ("only a monitor", AudioError::Unavailable)] {
+        let r = Capture::open(&speech).err();
+        t.check(r == Some(e), &format!("capture-server: {what}: {r:?}"));
+    }
 }
 
 /// no microphone, a question that is open, a user who refuses, nonsense
