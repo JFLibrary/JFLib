@@ -4848,6 +4848,10 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | Mi-8AMTSch, Mi-8 | `mi_8amtsch`, `mi_8` | Transporthubschrauber mit 18 Sitzen: der eine mit Heckrampe und Raketenbehältern zum Ansehen, der andere mit zwei Hecktoren |
 | C-130J | `c_130j` | viermotoriges Transportflugzeug, sechsblättrige Propeller: Laderaum 12,3 m lang, 3,0 m breit, 2,74 m hoch für leichte Fahrzeuge, Abwurf durch das Heck |
 | An-26 | `an_26` | kleines Transportflugzeug mit zwei Propellern: Laderaum zum Hineingehen, mit 1,85 m zu niedrig für jedes Fahrzeug im Spiel; seine Rampe schwenkt nur (beim Vorbild gleitet sie zum Abwerfen auch unter den Rumpf) |
+| Rafale | `rafale` | zwei Triebwerke, Deltaflügel mit Entenflügeln: Kanone, zwei und vier Flugkörper gegen Luftziele, vier Lenkbomben, Bremsschirm |
+| Il-76MD | `il_76md` | vierstrahliges Transportflugzeug: Laderaum 20 m lang, 3,45 m breit, 3,4 m hoch für 47 t, Rampe mit klappbaren Auffahrten, Schubumkehr, Abwurf durch das Heck |
+| Su-35S | `su_35s` | zwei weit auseinander liegende Triebwerke, Doppelleitwerk: Kanone, sechs Flugkörper gegen Luftziele, vier Lenkbomben; bremst mit beiden Seitenrudern |
+| F-16AM | `f_16am` | ein Triebwerk mit Einlauf unter dem Bauch: Kanone, vier Flugkörper gegen Luftziele, vier Lenkbomben, fester Tank unter dem Rumpf |
 | F-35A | `f_35a` | ein Triebwerk, Kanone, zwei Meteor-ähnliche Flugkörper, zwei Lenkbomben hinter Schachttoren |
 | F-35B | `f_35b` | wie die F-35A, ohne Kanone; schwebt (V) auf Hubgebläse und Schwenkdüse |
 | IMR-3 | `imr_3` | Räumpanzer auf der Wanne des T-90: Schild in zwei Flügeln, Teleskoparm auf drehbarer Kabine |
@@ -4888,6 +4892,7 @@ fliegen kann der Spieler alles, auch im Gefecht.
 | M88A2 Hercules | `m88a2_hercules` | Bergepanzer: Bockkran, der über den Bug schwenkt, Räumschild, Winde |
 | Leclerc DNG | `leclerc_dng` | Bergepanzer auf der Wanne des Leclerc: Kran, Räumschild, Winde |
 | Orlan-10 | `orlan_10` | kleine Aufklärungsdrohne auf ihrer Startschiene am Rand des Vorfelds; nur zum Ansehen (`munster.rs`, Bau `drohne`) |
+| LUNA, Spy'Ranger 330, Leleka-100, RQ-20 Puma, Desert Hawk III, Bayraktar TB2, Mavic 3, Lancet-3, FPV-Drohne | `luna`, `spy_ranger_330`, `leleka_100`, `rq_20_puma`, `desert_hawk_iii`, `bayraktar_tb2`, `mavic_3`, `lancet_3`, `fpv_drohne` | neun weitere Drohnen auf ihren Gestellen in derselben Reihe; nur zum Ansehen (`munster.rs`, `DROHNEN`) |
 
 Ein Jet mit nur einem Triebwerk in der Mitte bekommt dessen Schub auf beiden Seiten der Rechnung (`jet.rs` `triebwerke`). Die Schachttore gehen auf,
 solange der Suchkopf sein Ziel fasst, und schließen anderthalb Sekunden nach dem Abwurf. Die Nase folgt der Kanone beim Zielen jetzt enger.

@@ -2,7 +2,7 @@
 let KOERPER = [
   {gruppe: "wanne", art: "zy", von: -2.3, bis: 2.3, punkte: [[-8.9, 1.7], [-4, 1.15], [12, 1.15], [12, 5.85], [-8.9, 5.85]],
    platten: ["Frachtraum", "Frachtraum", "Frachtraum", "Frachtraum", "Frachtraum"], dicke: [4, 4, 4, 4, 4], seite: 4, seitenname: "Frachtraum"},
-  {gruppe: "wanne", art: "zy", von: -1.95, bis: 1.95, punkte: [[12, 1.15], [15.2, 1.35], [17.5, 2.2], [18.2, 2.95], [18.2, 3.75], [17.0, 4.6], [16.1, 4.9], [14.8, 5.65], [12, 5.85]],
+  {gruppe: "wanne", art: "zy", von: -1.95, bis: 1.95, punkte: [[12, 1.15], [15.2, 1.35], [17.5, 2.2], [18.2, 2.95], [18.2, 3.75], [17.0, 4.6], [16.10, 5.04], [14.8, 5.65], [12, 5.85]],
    platten: ["Bug", "Bug", "Bug", "Bug", "Bug", "Bug", "Bug", "Bug", "Bug"], dicke: [4, 4, 4, 4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Bug"},
   {gruppe: "wanne", art: "zy", von: -1.95, bis: 1.95, punkte: [[-19.2, 4.4], [-8.9, 1.7], [-8.9, 5.85], [-19.2, 5.85]],
    platten: ["Heckrampe", "Heckrampe", "Heckrampe", "Heckrampe"], dicke: [4, 4, 4, 4], seite: 4, seitenname: "Heckrampe"},

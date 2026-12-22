@@ -570,8 +570,10 @@ impl Gelaende {
         for z in [90.0, 190.0, 290.0] {
             self.hin("lampe", flugplatz::SCHWER[2] + 2.5, z, 0.0);
         }
-        // the small reconnaissance drone on its rail, at the apron's edge south of the first hangar: to look at
-        self.hin("drohne", -953.0, 372.0, -90.0);
+        // the small reconnaissance drones on their stands, in a row at the apron's edge south of the first hangar, noses to the runway: to look at
+        for (art, z) in DROHNEN {
+            self.hin(art, -953.0, z, -90.0);
+        }
         // the range: the tower behind the firing line, the posts with the numbers of the lanes
         self.hin("leitstand", BAHN_X + 96.0, BAHN_Z + 62.0, 180.0);
         for k in 0..6 {
@@ -1372,6 +1374,20 @@ pub fn wasserspiegel() -> f64 {
     FURT_RAND - FURT_TIEFE + WASSER
 }
 
+/// the drones to look at beside the apron (models munster_NAME, each with its stand) and their places along it (z)
+pub const DROHNEN: [(&str, f64); 10] = [
+    ("drohne", 372.0),
+    ("drohne_luna", 379.0),
+    ("drohne_spy_ranger", 366.0),
+    ("drohne_leleka", 361.0),
+    ("drohne_puma", 356.5),
+    ("drohne_desert_hawk", 352.5),
+    ("drohne_mavic", 348.5),
+    ("drohne_lancet", 344.8),
+    ("drohne_fpv", 341.5),
+    ("drohne_tb2", 394.0),
+];
+
 /// the ways over the open land: the corners of squares of `je` metres where a vehicle can be, two of them joined where it gets from one to the
 /// other
 pub fn wege(g: &Gelaende, je: f64) -> (Vec<[f64; 2]>, Vec<(usize, usize)>) {
@@ -1384,7 +1400,7 @@ pub fn wege(g: &Gelaende, je: f64) -> (Vec<[f64; 2]>, Vec<(usize, usize)>) {
             && wald(x, z) < 0.55
             && !(x > gx0 - 6.0 && x < gx1 + 6.0 && (z - gz).abs() < gb + 4.0)
             && furt_d(x, z) > 1.2
-            && !g.bauten.iter().any(|b| !matches!(b.art, "findling" | "igel" | "lampe" | "bahnschild" | "windsack" | "drohne") && (b.ort.x - x).abs() < 26.0 && (b.ort.z - z).abs() < 14.0)
+            && !g.bauten.iter().any(|b| !matches!(b.art, "findling" | "igel" | "lampe" | "bahnschild" | "windsack") && !b.art.starts_with("drohne") && (b.ort.x - x).abs() < 26.0 && (b.ort.z - z).abs() < 14.0)
             && !g.bauten.iter().any(|b| (b.ort.x - x).abs() < 4.0 && (b.ort.z - z).abs() < 4.0)
     };
     let mut nummer = alloc::vec![usize::MAX; (n * n) as usize];

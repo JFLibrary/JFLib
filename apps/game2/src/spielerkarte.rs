@@ -109,7 +109,7 @@ impl Grund {
         let masse = munster::Kollision::eingebaut().unwrap_or_default();
         let mut kaesten = Vec::new();
         // (what only stands about is no building)
-        for b in g.bauten.iter().filter(|b| b.art != "drohne") {
+        for b in g.bauten.iter().filter(|b| !b.art.starts_with("drohne")) {
             let rot = Quat::from_axis_angle(Vec3::Y, b.gier);
             let (u, v) = (rot.rotate(Vec3::X), rot.rotate(Vec3::Z));
             for &[x0, _, z0, x1, _, z1] in masse.von(b.art) {

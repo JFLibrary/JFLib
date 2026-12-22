@@ -897,6 +897,18 @@ const C130J: Werte = Werte { masse: 60_000.0, vor: 180.0, anzug: 2.6, ..A400M };
 /// two turboprops, a low hold: no vehicle goes in
 const AN26: Werte = Werte { masse: 21_000.0, vor: 145.0, anzug: 2.4, drehzahl: [500.0, 860.0], ..A400M };
 
+/// two engines, a delta wing with canards: a gun, two and four missiles against what flies, four bombs
+const RAFALE: Werte = Werte { masse: 15_500.0, vor: 395.0, anzug: 9.0, waffen: &[NEXTER_30, MICA, METEOR, LENKBOMBE], ..EUROFIGHTER };
+
+/// four jet engines, a hold 20 m long: 47 t
+const IL_76MD: Werte = Werte { masse: 110_000.0, vor: 230.0, anzug: 3.0, ..C5 };
+
+/// two engines set wide apart, ten stores
+const SU_35S: Werte = Werte { masse: 25_300.0, vor: 400.0, anzug: 9.0, waffen: &[GSCH_30, R_73, R_77, LENKBOMBE], ..EUROFIGHTER };
+
+/// one engine, small and nimble
+const F_16AM: Werte = Werte { masse: 11_500.0, vor: 395.0, anzug: 9.0, waffen: &[M61_20, AIM_9, AIM_120_2, LENKBOMBE], ..EUROFIGHTER };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -1020,6 +1032,10 @@ arten! {
     E3A "e3a" "E-3A AWACS" "In die E-3A steigen" 0 E_3A;
     C130J "c_130j" "C-130J" "In die C-130J steigen" 0 C130J;
     An26 "an_26" "An-26" "In die An-26 steigen" 0 AN26;
+    Rafale "rafale" "Rafale" "In die Rafale steigen" 0 RAFALE;
+    Il76 "il_76md" "Il-76MD" "In die Il-76MD steigen" 0 IL_76MD;
+    Su35S "su_35s" "Su-35S" "In die Su-35S steigen" 1 SU_35S;
+    F16AM "f_16am" "F-16AM" "In die F-16AM steigen" 0 F_16AM;
 }
 
 impl Art {
@@ -1087,6 +1103,10 @@ impl Art {
             Self::C160 => Some(crate::jet::C160),
             Self::C130J => Some(crate::jet::C130J),
             Self::An26 => Some(crate::jet::AN26),
+            Self::Rafale => Some(crate::jet::RAFALE),
+            Self::Il76 => Some(crate::jet::IL_76MD),
+            Self::Su35S => Some(crate::jet::SU_35S),
+            Self::F16AM => Some(crate::jet::F_16AM),
             Self::C5 => Some(crate::jet::C5),
             Self::F35A => Some(crate::jet::F_35A),
             Self::F35B => Some(crate::jet::F_35B),
@@ -1103,6 +1123,7 @@ impl Art {
             Self::C160 => Some(&crate::fracht::C160),
             Self::C130J => Some(&crate::fracht::C130J),
             Self::An26 => Some(&crate::fracht::AN26),
+            Self::Il76 => Some(&crate::fracht::IL_76MD),
             Self::C5 => Some(&crate::fracht::C5),
             _ => None,
         }

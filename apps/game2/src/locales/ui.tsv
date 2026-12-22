@@ -335,13 +335,19 @@ M240B	M240B
 30-mm-Kanone	30 mm gun
 Mistral	Mistral
 PKM	PKM
+MICA	MICA
+R-73	R-73
+R-77	R-77
+20-mm-Bordkanone	20 mm cannon
+AIM-9	AIM-9
+AIM-120	AIM-120
 155-mm-Haubitze	155 mm howitzer
 30-mm-Maschinenkanone	30 mm autocannon
 25-mm-Maschinenkanone	25 mm autocannon
 100-mm-Kanone	100 mm gun
 2 x 35-mm-Flak	2 x 35 mm AA guns
 35-mm-Flak	35 mm AA gun
-30-mm-Bordkanone	30 mm chin gun
+30-mm-Bordkanone	30 mm cannon
 12,7-mm-Bordkanone	12.7 mm chin gun
 12,7-mm-MG	12.7 mm MG
 MG5	MG5
@@ -552,6 +558,10 @@ In den Mi-8AMTSch steigen	Get into the Mi-8AMTSh
 In den Mi-8 steigen	Get into the Mi-8
 In die C-130J steigen	Get into the C-130J
 In die An-26 steigen	Get into the An-26
+In die Rafale steigen	Get into the Rafale
+In die Il-76MD steigen	Get into the Il-76MD
+In die Su-35S steigen	Get into the Su-35S
+In die F-16AM steigen	Get into the F-16AM
 In den Eurofighter steigen	Get into the Eurofighter
 In die A400M steigen	Get into the A400M
 A400M	A400M
@@ -561,6 +571,7 @@ Transall C-160	Transall C-160
 Fahrzeug in der Transall C-160 gesichert.	Vehicle secured in the Transall C-160.
 Fahrzeug in der C-130J gesichert.	Vehicle secured in the C-130J.
 Fahrzeug in der An-26 gesichert.	Vehicle secured in the An-26.
+Fahrzeug in der Il-76 gesichert.	Vehicle secured in the Il-76.
 Zu schwer für die {}: {} t, höchstens {} t.	Too heavy for the {}: {} t, at most {} t.
 Kein Platz mehr in der {}: noch {} t frei, dieses Fahrzeug wiegt {} t.	No room left in the {}: {} t to spare, this vehicle weighs {} t.
 Zu breit für die {}: {} m, höchstens {} m.	Too wide for the {}: {} m, at most {} m.
@@ -663,6 +674,10 @@ Mi-8AMTSch	Mi-8AMTSch
 Mi-8	Mi-8
 C-130J	C-130J
 An-26	An-26
+Rafale	Rafale
+Il-76MD	Il-76MD
+Su-35S	Su-35S
+F-16AM	F-16AM
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.

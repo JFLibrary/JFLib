@@ -67,6 +67,15 @@ munster_leitstand munster/leitstand.jfs
 munster_lampe munster/lampe.jfs
 munster_windsack munster/windsack.jfs
 munster_drohne fahrzeuge/orlan_10.jfs
+munster_drohne_luna fahrzeuge/luna.jfs
+munster_drohne_spy_ranger fahrzeuge/spy_ranger_330.jfs
+munster_drohne_leleka fahrzeuge/leleka_100.jfs
+munster_drohne_puma fahrzeuge/rq_20_puma.jfs
+munster_drohne_desert_hawk fahrzeuge/desert_hawk_iii.jfs
+munster_drohne_tb2 fahrzeuge/bayraktar_tb2.jfs
+munster_drohne_mavic fahrzeuge/mavic_3.jfs
+munster_drohne_lancet fahrzeuge/lancet_3.jfs
+munster_drohne_fpv fahrzeuge/fpv_drohne.jfs
 munster_waffenausgabe munster/waffenausgabe.jfs
 munster_igel munster/igel.jfs
 munster_zaun munster/zaun.jfs
@@ -435,3 +444,15 @@ c_130j_wrack2 fahrzeuge/c_130j.jfs teile=1 zustand=ausgebrannt
 an_26 fahrzeuge/an_26.jfs teile=1
 an_26_wrack1 fahrzeuge/an_26.jfs teile=1 zustand=beschaedigt
 an_26_wrack2 fahrzeuge/an_26.jfs teile=1 zustand=ausgebrannt
+rafale fahrzeuge/rafale.jfs teile=1
+rafale_wrack1 fahrzeuge/rafale.jfs teile=1 zustand=beschaedigt
+rafale_wrack2 fahrzeuge/rafale.jfs teile=1 zustand=ausgebrannt
+il_76md fahrzeuge/il_76md.jfs teile=1
+il_76md_wrack1 fahrzeuge/il_76md.jfs teile=1 zustand=beschaedigt
+il_76md_wrack2 fahrzeuge/il_76md.jfs teile=1 zustand=ausgebrannt
+su_35s fahrzeuge/su_35s.jfs teile=1
+su_35s_wrack1 fahrzeuge/su_35s.jfs teile=1 zustand=beschaedigt
+su_35s_wrack2 fahrzeuge/su_35s.jfs teile=1 zustand=ausgebrannt
+f_16am fahrzeuge/f_16am.jfs teile=1
+f_16am_wrack1 fahrzeuge/f_16am.jfs teile=1 zustand=beschaedigt
+f_16am_wrack2 fahrzeuge/f_16am.jfs teile=1 zustand=ausgebrannt

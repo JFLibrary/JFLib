@@ -393,6 +393,9 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
             let o = (Vec3::new(game2_core::flugplatz::LINIE_X, y, linie - halb), game2_core::flugplatz::STAND[2]);
             linie -= 2.0 * halb + game2_core::flugplatz::LINIE_LUECKE;
             s.panzer_dazu(art, o, o);
+            if let Some(g) = s.gefecht.as_mut() {
+                g.partei(0);
+            }
             continue;
         }
         // (what stands on the ground, ready to fire: in a line behind the first row, on the park's concrete)

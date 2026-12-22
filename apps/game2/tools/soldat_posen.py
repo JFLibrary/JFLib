@@ -332,12 +332,20 @@ def faust():
 FAUST = faust()
 WAFFEN = ["g95", "g36", "m4a1", "mp7a2", "mg5", "g28", "hk69a1", "panzerfaust_3", "fim_92_stinger",
           # (the model list)
-          "ak_12", "pkp_petscheneg", "m870", "m1014", "g95sd", "mp7sd", "p8", "rgw_90", "rpg_29", "9k338_igla_s"]
+          "ak_12", "pkp_petscheneg", "m870", "m1014", "g95sd", "mp7sd", "p8", "rgw_90", "rpg_29", "9k338_igla_s",
+          "hk416_f", "ak_74m", "l85a3", "hk416_f_sd", "m4a1_sd", "ak_12_sd", "l85a3_sd", "maljuk_sd",
+          "mk_18_cqbr", "pp_2000", "aks_74u", "l22a2", "hk416_f_c", "m240b", "pkm", "l7a2_gpmg", "mag_58"]
+# a weapon held like another one: its search begins at that one's poses (one start, near it) instead of the general starts; where all the
+# points of the hold are the same (a suppressor before the same rifle), it takes that one's poses as they are.  The checks are the same for
+# all, and a pose they find something in is searched from the general starts
+WIE = {"hk416_f": "m4a1", "ak_74m": "ak_12", "hk416_f_sd": "hk416_f", "m4a1_sd": "m4a1", "ak_12_sd": "ak_12", "l85a3_sd": "l85a3", "maljuk_sd": "l85a3",
+       "mk_18_cqbr": "m4a1", "pp_2000": "mp7a2", "aks_74u": "ak_74m", "hk416_f_c": "hk416_f", "pkm": "pkp_petscheneg", "l7a2_gpmg": "pkp_petscheneg",
+       "mag_58": "l7a2_gpmg"}
 ZIEL_W = ROOT / "apps/game2/content/militaer/waffenhaltung.jfs"
 AUGE_R = np.array([-0.034, 1.664 - DK, 0.095])
 ROHRE = ("panzerfaust_3", "fim_92_stinger", "rgw_90", "rpg_29", "9k338_igla_s")
 # (the left hand round a grip that stands down from the weapon, not under a handguard)
-SENKRECHT = ("mp7a2", "mp7sd", "panzerfaust_3", "rgw_90")
+SENKRECHT = ("mp7a2", "mp7sd", "panzerfaust_3", "rgw_90", "pp_2000", "l22a2")
 # (no stock: before the eye with the arms stretched, both hands round the grip; not aimed before the belly, the muzzle down)
 PISTOLEN = ("p8",)
 VORM_BAUCH = np.array([-0.01, 1.20, 0.29])
@@ -1007,9 +1015,9 @@ WAFFE_FORM = {}
 KOERPER = []
 
 
-def suchen(name, haltung, zielt, zahm=0, eng=0):
+def suchen(name, haltung, zielt, zahm=0, eng=0, anfang=None):
     """the parameters with the least cost: an evolution strategy (CMA-ES: the spread of the tries follows what helped) from a few starts,
-    its dice from the pose's name: the same poses on every run"""
+    its dice from the pose's name: the same poses on every run.  anfang: the parameters of a sister's pose to begin at"""
     import zlib
     if not KOERPER:
         KOERPER.append(Koerper())
@@ -1027,6 +1035,8 @@ def suchen(name, haltung, zielt, zahm=0, eng=0):
                   {"dreh": 41.0, "beugen": 22.0, "becken": 6.0, "nick": 6.0, "roll": 25.0, "gier": 11.0, "vor": 18.0, "hinten": 0.13}]
     else:
         starts = [{"dreh": 10.0}, {"dreh": 35.0}]
+    if anfang:
+        starts = [anfang]
     los = [p for p in ps if p[3] > p[2]]
     lo, weit = np.array([p[2] for p in los]), np.array([p[3] - p[2] for p in los])
     fest = {p[0]: p[1] for p in ps}
@@ -1042,7 +1052,7 @@ def suchen(name, haltung, zielt, zahm=0, eng=0):
     for nr, s in enumerate(starts):
         wuerfel = np.random.default_rng(zlib.crc32(f"{name} {haltung} {zielt} {zahm} {eng} {nr}".encode()))
         mitte = (np.array([s.get(p[0], p[1]) for p in los]) - lo) / weit
-        v, k = evolution(wert, np.clip(mitte, 0.05, 0.95), 0.2, 130, wuerfel)
+        v, k = evolution(wert, np.clip(mitte, 0.02, 0.98) if anfang else np.clip(mitte, 0.05, 0.95), 0.08 if anfang else 0.2, 130, wuerfel)
         if beste is None or k < beste[0]:
             beste = (k, als_x(v))
     return versuch(name, haltung, zielt, beste[1], True, eng), beste[1]
@@ -1089,9 +1099,10 @@ def feld(name):
 
 
 def aufgabe(a):
-    """one pose of the file (a worker's task): (weapon, stance, way, how tame, how close to the check's limits) -> its lines and what the search reached"""
-    name, haltung, art, zahm, eng = a
-    (_, pose, t), x = suchen(name, haltung, art == "zielen", zahm, eng)
+    """one pose of the file (a worker's task): (weapon, stance, way, how tame, how close to the check's limits, a sister's parameters) -> its
+    lines and what the search reached"""
+    name, haltung, art, zahm, eng, anfang = a
+    (_, pose, t), x = suchen(name, haltung, art == "zielen", zahm, eng, anfang)
     oben = {b: v for b, v in eulers(pose).items() if not b.startswith(("thigh", "calf", "foot", "toe", "root"))}
     zeile = f"      {art}: {{" + ", ".join(f"{b}: [{', '.join(zahl(v) for v in e)}]" for b, e in oben.items()) + "},"
     hw, hk, o, r_w = t["waffe"]
@@ -1160,6 +1171,24 @@ def fuer(name):
     return f"  {feld(name)}: {{hand_l: {v(m['hand_l'])}, schulter: {v(m['schulter'])}, auge: {v(m['auge'])}, ziel: {v(m['ziel'])}, neigung: {m['neig']:g}, gestalt: \"{gestalt(name)}\"}},"
 
 
+def gleich(name):
+    """the weapon whose poses are this one's as they are (WIE, the same points of the hold), or None"""
+    s = WIE.get(name)
+    return s if s and all(np.array_equal(a, b) for a, b in zip(masse(name).values(), masse(s).values())) else None
+
+
+def abschrift(name, von, f):
+    """a sister's pose under this weapon's name"""
+    zeile, griff, bericht, _ = f
+    return zeile, griff.replace(f"  {feld(von)}: ", f"  {feld(name)}: ", 1), bericht.replace(von, f"{name} wie {von}", 1), fuer(name)
+
+
+def werte(bericht):
+    """the parameters a search ended at, from its report"""
+    import re
+    return {k: float(v) for k, v in re.findall(r"(\w+)=(-?[\d.]+(?:e-?\d+)?)", bericht)}
+
+
 def datei(fertig):
     z = ["// (military wave 2) Die Waffe in den Händen des Soldaten: je Waffe, Haltung und Art (halten: nicht gezielt, zielen) der Oberkörper",
          "// (Euler-Grad je Knochen relativ zum Elternknochen wie haltungen.jfs; Beine und Wurzel nimmt das Spiel aus der Haltung), und wo die Waffe",
@@ -1215,9 +1244,24 @@ def schreiben_waffen(schreiben_ok):
         return sum(1.0 + max([float(m) for m in re.findall(r"([\d.]+) mm", t)] or [5.0]) for t in meine)
     while offen:
         with ProcessPoolExecutor(max_workers=jobs) as ex:
-            for a, f in zip(offen, ex.map(aufgabe, [a + stufe[a] for a in offen])):
-                fertig[a] = f
-                print(f[2] + (f"  (zahm {stufe[a][0]}, eng {stufe[a][1]})" if any(stufe[a]) else ""), flush=True)
+            rest = list(offen)
+            while rest:
+                # (a sister's poses first; in the first round only: what the checks find is searched for itself)
+                jetzt = [a for a in rest if any(stufe[a]) or not any((WIE.get(a[0]),) + a[1:] == b for b in rest)]
+                rest = [a for a in rest if a not in jetzt]
+                such = []
+                for a in jetzt:
+                    von = gleich(a[0]) if not any(stufe[a]) else None
+                    if von:
+                        fertig[a] = abschrift(a[0], von, fertig[(von,) + a[1:]])
+                        print(fertig[a][2], flush=True)
+                    else:
+                        s = (WIE.get(a[0]),) + a[1:]
+                        such.append(a + stufe[a] + (werte(fertig[s][2]) if s in fertig and not any(stufe[a]) else None,))
+                for a, f in zip(such, ex.map(aufgabe, such)):
+                    a = a[:3]
+                    fertig[a] = f
+                    print(f[2] + (f"  (zahm {stufe[a][0]}, eng {stufe[a][1]})" if any(stufe[a]) else ""), flush=True)
         if not schreiben_ok:
             break
         ZIEL_W.write_text(datei(fertig), encoding="utf-8", newline="\n")

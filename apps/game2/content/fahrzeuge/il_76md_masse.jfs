@@ -14,6 +14,8 @@ let TRIEBWERK = [[6.35, 4.24, 2.45], [10.60, 4.01, 0.20], [-6.35, 4.24, 2.45], [
 let ACHSEN_Z = [13.24, 0.10, -2.50]
 let ROLLEN_ART = ["b", "a", "a"]
 let SPUR_JE = [0.0, 3.24, 3.24]
+// das Bugrad trägt wenig: so weich ist es gefedert, dass sie auf allen Rädern gerade steht (Summe 3)
+let FEDER_JE = [0.2500, 1.2000, 1.5500]
 let LENKEN = [1.0, 0.0, 0.0]
 let ANGETRIEBEN = [0, 0, 0]
 let ROLLE_R = 0.65
@@ -54,10 +56,10 @@ let ANTENNEN_AM_TURM = false
 let LUKE = nil
 
 let GELENKE = [
-  {name: "rampe", an: "rumpf", ort: [0, 2.05, -8.90], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 30.75, ruhe: 0, tempo: 5, nutzen: "rampe"},
-  {name: "rampe spitze", an: "rampe", ort: [0, 1.021019, -3.867495], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 45, nutzen: "rampe"},
-  {name: "hecktor", an: "rumpf", ort: [0, 4.42, -19.12], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 22.4, ruhe: 0, tempo: 5, nutzen: "rampe"},
-  {name: "heckklappe links", an: "rumpf", ort: [1.76, 2.9728, -12.85], achse: [0.063820342, -0.254734335, 0.964902784], art: "dreh", von: 0, bis: 132, ruhe: 0, tempo: 24, nutzen: "rampe"},
+  {name: "rampe", an: "rumpf", ort: [0, 2.05, -8.90], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 30.75, ruhe: 0, tempo: 9, nutzen: "rampe"},
+  {name: "rampe spitze", an: "rampe", ort: [0, 1.021019, -3.867495], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 180, ruhe: 0, tempo: 95, nutzen: "rampe"},
+  {name: "hecktor", an: "rumpf", ort: [0, 4.42, -19.12], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 22.4, ruhe: 0, tempo: 5.8, nutzen: "rampe"},
+  {name: "heckklappe links", an: "rumpf", ort: [1.76, 2.9728, -12.85], achse: [0.063820342, -0.254734335, 0.964902784], art: "dreh", von: 0, bis: 132, ruhe: 0, tempo: 34, nutzen: "rampe"},
   {name: "tuer links", an: "rumpf", ort: [2.43, 0, 9.61], achse: [0, -1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 40, nutzen: "tuer"},
   {name: "propeller innen links", an: "rumpf", ort: [6.35, 4.24, 6.75], achse: [0, 0, -1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1000, nutzen: "jet"},
   {name: "propeller aussen links", an: "rumpf", ort: [10.60, 4.01, 4.50], achse: [0, 0, -1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1000, nutzen: "jet"},
@@ -84,7 +86,7 @@ let GELENKE = [
   {name: "klappe bug links", an: "rumpf", ort: [0.965, 1.303, 12.38], achse: [0, 0, 1], art: "dreh", von: 0, bis: 0, ruhe: 96, tempo: 60, nutzen: "jet"},
   {name: "bein bug", an: "rumpf", ort: [0, 2.02, 13.24], achse: [1, 0, 0], art: "dreh", von: 0, bis: 89, ruhe: 0, tempo: 30, nutzen: "jet"},
   {name: "rad bug", an: "bein bug", ort: [0, -1.47, 0], achse: [1, 0, 0], art: "dreh", von: -180, bis: 180, ruhe: 0, tempo: 0, nutzen: "jet"},
-  {name: "heckklappe rechts", an: "rumpf", ort: [-1.76, 2.9728, -12.85], achse: [0.063820342, 0.254734335, -0.964902784], art: "dreh", von: 0, bis: 132, ruhe: 0, tempo: 24, nutzen: "rampe"},
+  {name: "heckklappe rechts", an: "rumpf", ort: [-1.76, 2.9728, -12.85], achse: [0.063820342, 0.254734335, -0.964902784], art: "dreh", von: 0, bis: 132, ruhe: 0, tempo: 34, nutzen: "rampe"},
   {name: "tuer rechts", an: "rumpf", ort: [-2.43, 0, 9.61], achse: [0, 1, 0], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 40, nutzen: "tuer"},
   {name: "propeller innen rechts", an: "rumpf", ort: [-6.35, 4.24, 6.75], achse: [0, 0, 1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1000, nutzen: "jet"},
   {name: "propeller aussen rechts", an: "rumpf", ort: [-10.60, 4.01, 4.50], achse: [0, 0, 1], art: "dauer", von: 0, bis: 360, ruhe: 0, tempo: 1000, nutzen: "jet"},

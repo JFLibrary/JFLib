@@ -248,7 +248,7 @@ fn zu_hoch(c: &mut Ctx, art: Art) -> Result<(), String> {
         c.check(s.gefecht.as_ref().is_some_and(|g| g.schirme.abwuerfe.is_empty()), || format!("{}: {} fällt, obwohl es zu hoch ist", art.name(), w.name()));
         c.check(gesagt(&s, "Zu hoch zum Abwerfen: Es streift das Heck. Landen und ausladen."), || format!("{}, {}: {:?}", art.name(), w.name(), s.meldung));
     }
-    c.check((n > 0) == (art == Art::C5), || format!("{}: {n} Arten sind zu hoch zum Abwerfen", art.name()));
+    c.check((n > 0) == matches!(art, Art::C5 | Art::Il76), || format!("{}: {n} Arten sind zu hoch zum Abwerfen", art.name()));
     Ok(())
 }
 
@@ -365,6 +365,10 @@ fn oeffnung(plane: &Bauart, raum: &Laderaum) -> (f64, [f64; 3]) {
     }
     if *raum == fracht::C130J {
         return (-11.50, [-7.88, 4.30, 0.168]);
+    }
+    if *raum == fracht::IL_76MD {
+        // (its upper door turns up about an axis at the opening's end: its lower edge)
+        return (-19.20, [-8.90, 5.70, 0.137]);
     }
     if *raum == fracht::C5 {
         // (its two doors hang along the opening's sides and swing up beside it; the roof falls a little to its end: its frames' lower edge,
@@ -598,8 +602,8 @@ fn platz(c: &mut Ctx, art: Art) -> Result<(), String> {
     for (i, [x, z]) in [[-300.0, 890.0], [350.0, 690.0], [-700.0, 290.0], [500.0, -10.0], [-150.0, -210.0]].into_iter().enumerate() {
         let mut s = crate::t_munster::spiel(&g)?;
         let boden = g.hoehe(x, z);
-        // (the C-5's tail takes longer, and it is a long way aft through its hold: it begins further south)
-        let vorher = if art == Art::C5 { 1300.0 } else { 0.0 };
+        // (the C-5's and the Il-76's tails take longer, and it is a long way aft through their holds: they begin further south)
+        let vorher = match art { Art::C5 => 1300.0, Art::Il76 => 600.0, _ => 0.0 };
         let (_, wer) = beladen(&mut s, art, &[was[i % was.len()]], Vec3::new(x, boden + 260.0, z + vorher), reise(art))?;
         c.check(auf(&mut s), || format!("{n}: Rampe über dem Übungsplatz: {:?}", s.meldung));
         let v0 = s.gefecht.as_ref().and_then(|g| g.schirme.vorschau).ok_or("keine Vorhersage")?;

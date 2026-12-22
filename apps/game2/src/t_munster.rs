@@ -1022,17 +1022,18 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         }
         st.s.benutzen(&format!("panzer:{nr}"));
         lauf(&mut st.s, 60, &Eingabe::default());
-        if matches!(n, "a400m" | "c160" | "c_130j" | "an_26") {
+        if matches!(n, "a400m" | "c160" | "c_130j" | "an_26" | "il_76md") {
             st.s.tick(&Eingabe { auf: true, ..Eingabe::default() });
             lauf(&mut st.s, 360, &Eingabe::default());
             // (the smaller one from nearer)
             let [rampe, blick, innen] = match n {
                 "a400m" => [[3.2, 3.1, -21.2], [0.0, 3.0, -9.0], [0.5, 2.8, -9.1]],
+                "il_76md" => [[3.6, 3.2, -24.5], [0.0, 3.6, -11.0], [0.5, 3.6, -9.6]],
                 "an_26" => [[2.6, 1.9, -15.4], [0.0, 2.1, -6.0], [0.3, 2.6, -5.7]],
                 _ => [[2.9, 2.6, -17.4], [0.0, 2.4, -7.0], [0.4, 2.4, -7.2]],
             };
             foto(&mut st, &format!("{name}_rampe"), a(rampe[0], rampe[1], rampe[2]), a(blick[0], blick[1], blick[2]), 44.0)?;
-            foto(&mut st, &format!("{name}_laderaum"), a(innen[0], innen[1], innen[2]), a(0.0, if n == "a400m" { 3.2 } else { 2.6 }, 3.3), 68.0)?;
+            foto(&mut st, &format!("{name}_laderaum"), a(innen[0], innen[1], innen[2]), a(0.0, match n { "a400m" => 3.2, "il_76md" => 3.5, _ => 2.6 }, 3.3), 68.0)?;
         }
         for platz in 0..3 {
             st.s.tick(&Eingabe { platz: Some(platz), ..Eingabe::default() });
@@ -1053,10 +1054,13 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
             foto(&mut st, &format!("ausgabe{k}"), a(von[0], von[1], von[2]), a(nach[0], nach[1], nach[2]), fov)?;
         }
     }
-    // ---- the drone on its rail at the apron's edge
+    // ---- the drones on their stands at the apron's edge, each and the row
     if will("drohne") {
+        for b in g.bauten.iter().filter(|b| b.art.starts_with("drohne")) {
+            foto(&mut st, b.art, b.ort + Vec3::new(-3.4, 1.7, 3.6), b.ort + Vec3::new(0.0, 0.6, 0.0), 44.0)?;
+        }
         if let Some(b) = g.bauten.iter().find(|b| b.art == "drohne") {
-            foto(&mut st, "drohne", b.ort + Vec3::new(-3.4, 1.7, 3.6), b.ort + Vec3::new(0.0, 0.6, 0.0), 44.0)?;
+            foto(&mut st, "drohnen_reihe", b.ort + Vec3::new(-11.0, 3.2, -24.0), b.ort + Vec3::new(0.0, 0.3, -6.0), 50.0)?;
         }
     }
     // ---- the F-35B in the air on its fan, its doors open, its nozzle down
