@@ -85,6 +85,14 @@ build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil fens
                                                                          # window draws it: the game's camera, ticks shown at 72 and 80 pictures a
                                                                          # second, clock, clouds, smoke, people, traffic, tram; fenster-ursachen: one
                                                                          # part off at a time; fenster-verlauf: a long walk (src/ruhe_fenster.rs)
+build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil fenster --nur umsehen --ruhe-rate 55,82.5   # (2026-12-22) the view
+                                                                         # turning as a hand turns it, by whole counts of a mouse (no real input):
+                                                                         # ground and windows apart, holes in the ground; --ruhe-schnell: few pictures;
+                                                                         # --ruhe-lupe "x,y;..": strips; fenster-ursachen while it turns;
+                                                                         # fenster-schritte: how evenly the camera goes (src/ruhe_maus.rs)
+build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil belichtung   # what the automatic exposure would take for each light
+                                                                         # (src/belichtung.rs; the game's are numbers: src/luft.rs, Licht::stufe);
+                                                                         # --lade-bremse N: only every Nth picture may load
 build/win/game2.exe --test takt                                          # the pacing on 60, 120, 144, 165 Hz, played in numbers
 ```
 
