@@ -1,0 +1,27 @@
+// (Munster) Die ferngerichtete Lafette auf der Kabine der IMR-3: der Ring mit Winkelspiegeln und Bock, das 12,7-mm-MG und der Deckel sind die der
+// BREM-1M (brem_1m_waffe.jfs); dazu die zwei Richtantriebe und die Kabel, mit denen man sie von innen bedient.
+let F = import("t90_wanne.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let W = import("jeep_werkzeug.jfs")
+let w = import("brem_1m_waffe.jfs")
+let B = import("brem_1m_masse.jfs")
+let M = import("imr_3_masse.jfs")
+
+let teil = wz.teil
+let kiste = wz.kiste
+let um_x = wz.um_x
+let ZY = M.ZAPFEN[0]
+let ZZ = M.ZAPFEN[1]
+
+fn pruefe() { for n in ["ZAPFEN", "MUENDUNG", "OPTIK", "KUPPEL", "KUPPEL_Y", "LUKE"] { assert("${M.get(n)}" == "${B.get(n)}", "${n}: nicht wie an der BREM-1M") } }
+
+fn turm() {
+  let t = w.turm()
+  // rechts am Ring der Seitenantrieb, am rechten Zapfen der Höhenantrieb, das Kabel zwischen ihnen
+  t.push(teil(geom.merge(kiste(-0.300, 0.060, 0.330, -0.130, 0.200, 0.450).bevel(0.010, 1), geom.cylinder(0.044, 0.090, 14).move(-0.215, 0.196, 0.390), um_x([[0, -0.200], [0.050, -0.200], [0.056, -0.192], [0.056, -0.110], [0.040, -0.098], [0.040, -0.080], [0, -0.080]], 16, 35).move(0, ZY, ZZ)), F.GRUEN, "turm antrieb"))
+  t.push(teil(geom.merge(W.rohr(0.012, [[-0.215, 0.280, 0.390], [-0.215, 0.340, 0.400], [-0.190, 0.380, 0.500], [-0.160, ZY - 0.050, ZZ - 0.010]], 0.05, 7), wz.kranz_x(6, 0.040, 0.0, 0.007, 0.008).mirror("x").move(-0.199, ZY, ZZ)), F.SCHWARZ, "turm kabel"))
+  return t
+}
+fn rohr() { return w.rohr() }
+fn lauf() { return w.lauf() }
+fn luke() { return w.luke() }
