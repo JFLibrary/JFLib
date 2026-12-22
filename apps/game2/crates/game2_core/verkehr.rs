@@ -1036,8 +1036,12 @@ impl Verkehr {
             }
             let d = h.ort - mitte;
             let r = reich + h.halb[1];
+            if d.x * d.x + d.z * d.z > r * r {
+                continue;
+            }
+            // (the ground only under those that are near: there are five hundred of them for every vehicle)
             let ueber = n.gelaende.ueber(h.ort);
-            if d.x * d.x + d.z * d.z > r * r || ueber > 2.0 + FAHRBAHN {
+            if ueber > 2.0 + FAHRBAHN {
                 continue;
             }
             // (the player goes where he likes; the town's people see where this one goes and stay out of it)
