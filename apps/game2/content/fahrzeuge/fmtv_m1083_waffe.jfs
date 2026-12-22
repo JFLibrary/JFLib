@@ -1,0 +1,33 @@
+// (Munster) Der Ring auf dem Dach des FMTV M1083: turm der Ring mit der Gabel vom Lkw der HX-Reihe (lkw_man_hx_waffe.jfs), rohr die Wiege mit dem
+// 7,62-mm-MG M240B (dasselbe Gewehr wie das L7A2, challenger_waffe.jfs, hier mit dem Hitzeschutz über dem Rohr) und seinem Kasten, lauf das Rohr.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let R = import("lkw_man_hx_waffe.jfs")
+let mg = import("challenger_waffe.jfs")
+let M = import("fmtv_m1083_masse.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let VOR = M.MUENDUNG - mg.LAENGE              // so weit sitzt das MG vor den Zapfen: neben ihnen ist Platz für den Kasten
+
+let _FARBEN = {lkw_man_hx_tarn: "abrams_tarn", lkw_man_hx_gruen_lack: "hmmwv_sand_lack", lkw_man_hx_schwarz_lack: "hmmwv_schwarz_lack", lkw_man_hx_gurt: "hmmwv_gurt", challenger_waffe_lack: "hmmwv_waffe", challenger_gruen_lack: "hmmwv_gruen_lack", challenger_messing: "hmmwv_messing"}
+fn her(liste) { return [teil(p.m, _FARBEN.get(p.mat, p.mat), p.name) for p in liste] }
+fn _um(liste, davor) { return her([teil(p.m.move(0, 0, VOR), p.mat, davor + p.name.slice(3, len(p.name))) for p in liste]) }
+
+fn turm() { return her(R.turm()) }
+fn rohr() {
+  let za = um_x([[0, 0.048], [0.019, 0.048], [0.019, 0.084], [0, 0.084]], 12, 30)
+  let w = geom.merge(kiste(-0.062, -0.090, -0.060, 0.062, -0.066, 0.300).bevel(0.005, 1), kiste(-0.062, -0.090, -0.040, -0.048, 0.024, 0.060).bevel(0.004, 1), kiste(0.048, -0.090, -0.040, 0.062, 0.024, 0.060).bevel(0.004, 1), za, za.mirror("x"))
+  return [teil(w, "hmmwv_sand_lack", "rohr zapfen")] + _um(mg.gehaeuse(false) + mg.kasten() + mg.wiege(), "rohr ")
+}
+fn lauf() {
+  // (der Hitzeschutz: ein gebogenes Blech mit Schlitzen über dem hinteren Drittel des Rohrs)
+  let z0 = VOR + 0.200
+  let u = []
+  for k in 0..7 { let a = 15.0 + 25.0 * k; u.push([0.030 * math.cos_deg(a), 0.030 * math.sin_deg(a)]) }
+  for k in 0..7 { let a = 165.0 - 25.0 * k; u.push([0.027 * math.cos_deg(a), 0.027 * math.sin_deg(a)]) }
+  let bl = geom.merge([geom.extrude(u, 0.062).move(0, 0, z0 + 0.045 + 0.078 * k) for k in 0..4] + [kiste(x - 0.003, 0.012, z0 + 0.014, x + 0.003, 0.018, z0 + 0.310) for x in [-0.024, 0.024]] + [kiste(-0.024, 0.004, z0 + q, 0.024, 0.022, z0 + q + 0.010) for q in [0.020, 0.290]])
+  return _um(mg.rohr(), "lauf ") + [teil(bl, "hmmwv_waffe", "lauf hitzeschutz")]
+}
