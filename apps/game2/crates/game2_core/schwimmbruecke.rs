@@ -253,8 +253,7 @@ impl Angaben {
 
     /// a place on the road's line, so far out of its middle at an end
     pub fn bahn(&self, ende: usize, weit: f64) -> Vec3 {
-        let m = if self.quer { Vec3::new(0.0, self.hoehe, self.mitte) } else { Vec3::new(0.0, self.hoehe, self.mitte) };
-        m + self.raus(ende) * weit
+        Vec3::new(0.0, self.hoehe, self.mitte) + self.raus(ende) * weit
     }
 
     /// how deep it reaches at a place of its outline (the vehicle's frame): one that lies across the stream is shallow at its ends, and an
