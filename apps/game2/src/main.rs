@@ -86,11 +86,14 @@ mod bild_rauch;
 mod bild_verkehr;
 mod bilder;
 mod bilder_verkehr;
+mod ecken;
 mod frisch;
 mod im_bild;
 mod flug_hud;
 mod fuhrpark;
 mod geschuetz_hud;
+mod hud;
+mod hud_mini;
 mod klang;
 mod kraut;
 mod ledger;
@@ -106,6 +109,7 @@ mod schirme;
 mod spielerkarte;
 mod stadtrauch;
 mod szene;
+mod tasten;
 mod abwurf_hud;
 mod t_abwurf;
 mod t_abwurf_bilder;
@@ -120,6 +124,7 @@ mod t_auto;
 mod t_boden;
 mod t_daten;
 mod t_grenzen;
+mod t_hud;
 mod t_kamera;
 mod t_klang;
 mod t_leben;
@@ -220,7 +225,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "pegasus", "kabine", "aufklaerung", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "flug", "jet", "munster", "pegasus", "kabine", "aufklaerung", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "hud"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -278,6 +283,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "c5" => t_c5::run(&mut c),
             "ladung" => t_ladung::run(&mut c),
             "versorgung" => t_versorgung::run(&mut c),
+            // (Munster) the display: its measure, its keys, what the corners say
+            "hud" => t_hud::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

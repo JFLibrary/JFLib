@@ -39,7 +39,7 @@ use crate::welt::Welt;
 const GRUPPEN: [&str; 21] = ["rumpf", "rotor 1", "rotor 2", "heckrotor", "rakete", "wrack wanne", "wrack turm", "wanne", "bugmg", "turm", "rohr", "laufrad a", "laufrad b", "lauf", "luke", "antenne", "treibrad", "leitrad", "stuetzrolle", "kette", "schwinge"];
 
 /// a kind's own: its joints besides ("gelenk NAME")
-fn gruppierung(b: &Bauart) -> crate::fuhrpark::Gruppierung {
+pub(crate) fn gruppierung(b: &Bauart) -> crate::fuhrpark::Gruppierung {
     let mut namen: Vec<String> = b.gelenke.iter().map(|g| alloc::format!("gelenk {}", g.name)).collect();
     // (the longer names first: "bein links" before "bein")
     namen.sort_by_key(|n| core::cmp::Reverse(n.len()));

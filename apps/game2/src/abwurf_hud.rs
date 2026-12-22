@@ -1,4 +1,4 @@
-// abwurf_hud -- (Munster) what a transport's pilot needs to drop his loads: the rows beside the picture (panzer_hud.rs draws them), the mark on
+// abwurf_hud -- (Munster) what a transport's pilot needs to drop his loads: the rows of the corner on the right (ecken.rs draws them), the mark on
 // the ground where a load released now comes down (jet_hud.rs), the same on the player's map (spielerkarte.rs)
 
 use alloc::format;
@@ -13,22 +13,54 @@ use physics::math::sqrt;
 use physics::Vec3;
 use ui::*;
 
-use crate::flug_hud::{wort, GRUEN, ROT, WARM};
-use crate::panzer_hud::Stift;
+use crate::hud::{Blick, Hud, GELB, GRUEN, ROT};
+use crate::hud_mini::Quelle;
 use crate::texte::{fuell, t};
 
-const DUNKEL: u32 = 0x7000_0000;
-
 /// at most so many of what is in the hold
-const ZEILEN: usize = 4;
+pub const ZEILEN: usize = 4;
+
+/// something tied down in the hold, as the display names it
+pub struct Last {
+    pub name: String,
+    pub kg: f64,
+    pub bild: Quelle,
+}
+
+/// what is in the hold, the next one to go first
+pub fn lasten(s: &Spiel, p: &Panzer) -> Vec<Last> {
+    let Some(g) = s.gefecht.as_ref() else { return Vec::new() };
+    let einer = |l: game2_core::fallschirm::Verzurrt| match l.wer {
+        Wer::Fahrzeug(k) => Last { name: t(g.panzer[k].bau.art.name()), kg: l.ladung.masse, bild: Quelle::Fahrzeug(g.panzer[k].bau.clone()) },
+        // (what stands on it is only counted)
+        Wer::Stueck(n) => {
+            let sorte = &SORTEN[g.ladung.stuecke[n as usize].sorte];
+            let name = match g.ladung.darauf_nr(n as usize) {
+                0 => t(sorte.name),
+                k => format!("{} +{k}", t(sorte.name)),
+            };
+            Last { name, kg: l.ladung.masse, bild: Quelle::Ding(sorte.datei) }
+        }
+    };
+    g.ladeliste(p.nr).into_iter().map(einer).collect()
+}
+
+/// how fast and how high it may be to drop now: at most so many km/h, at least so many metres; which of the two it breaks
+pub fn grenzen(p: &Panzer) -> Option<(i64, i64, [bool; 2])> {
+    let (j, f) = (p.jet().filter(|_| p.laderaum().is_some())?, p.flug.as_ref().filter(|f| f.luft)?);
+    let (darf, ab) = (hoechstens(j), if j.heck { SICHER } else { TIEF });
+    Some(((darf * 3.6 + 0.5) as i64, (ab + 0.5) as i64, [j.tempo > darf, f.ueber < ab]))
+}
 
 /// a plane in the air with a hold: the ramp, the speed and the height with what is allowed, what is still in it, the next one first
 /// -> name, value, how full its bar is, lit
 pub fn zeilen(s: &Spiel, p: &Panzer) -> Vec<(String, String, f64, bool)> {
-    let (Some(auf), Some(j), Some(f), Some(g)) = (p.heck_offen(), p.jet(), p.flug.as_ref().filter(|f| f.luft), s.gefecht.as_ref()) else { return Vec::new() };
+    let (Some(auf), Some(j), Some(f), Some((_, ab, _))) = (p.heck_offen(), p.jet(), p.flug.as_ref().filter(|f| f.luft), grenzen(p)) else { return Vec::new() };
+    if s.gefecht.is_none() {
+        return Vec::new();
+    }
     let darf = hoechstens(j);
     let kmh = |v: f64| format!("{}", (v * 3.6 + 0.5) as i64);
-    let ab = if j.heck { SICHER } else { TIEF };
     let mut v = alloc::vec![
         (
             format!("V  {}", t("Rampe")),
@@ -42,22 +74,11 @@ pub fn zeilen(s: &Spiel, p: &Panzer) -> Vec<(String, String, f64, bool)> {
             j.heck,
         ),
         (t("Tempo"), fuell(&t("{} km/h, bis {}"), &[kmh(j.tempo), kmh(darf)]), if j.tempo <= darf { 1.0 } else { darf / j.tempo - 0.02 }, false),
-        (t("Über Grund"), fuell(&t("{} m, ab {}"), &[format!("{:.0}", f.ueber.clamp(0.0, 9999.0)), format!("{ab:.0}")]), (f.ueber / ab).min(1.0), false),
+        (t("Über Grund"), fuell(&t("{} m, ab {}"), &[format!("{:.0}", f.ueber.clamp(0.0, 9999.0)), format!("{ab}")]), (f.ueber / ab as f64).min(1.0), false),
     ];
-    let drin = g.ladeliste(p.nr);
+    let drin = lasten(s, p);
     for (i, l) in drin.iter().take(ZEILEN).enumerate() {
-        let name = match l.wer {
-            Wer::Fahrzeug(k) => t(g.panzer[k].bau.art.name()),
-            // (what stands on it is only counted)
-            Wer::Stueck(n) => {
-                let name = t(SORTEN[g.ladung.stuecke[n as usize].sorte].name);
-                match g.ladung.darauf_nr(n as usize) {
-                    0 => name,
-                    k => format!("{name} +{k}"),
-                }
-            }
-        };
-        v.push((if i == 0 { fuell(&t("Als Nächstes: {}"), &[name]) } else { name }, format!("{:.0} kg", l.ladung.masse), if i == 0 && auf >= 0.999 { 1.0 } else { 0.0 }, false));
+        v.push((if i == 0 { fuell(&t("Als Nächstes: {}"), &[l.name.clone()]) } else { l.name.clone() }, format!("{:.0} kg", l.kg), if i == 0 && auf >= 0.999 { 1.0 } else { 0.0 }, false));
     }
     if drin.len() > ZEILEN {
         v.push((fuell(&t("und {} weitere"), &[format!("{}", drin.len() - ZEILEN)]), String::new(), 0.0, false));
@@ -74,49 +95,44 @@ fn farbe(v: &Vorschau) -> u32 {
     } else if v.sicher() {
         GRUEN
     } else {
-        WARM
+        GELB
     }
 }
 
 /// the mark on the ground: a ring as wide as the canopies come down, seen as it lies there, with a pole; where it is not in the picture an arrow
-/// at its edge.  `punkt`: a place's in the window
-pub fn marke(z: &mut Stift, punkt: &dyn Fn(Vec3) -> Option<[f64; 2]>, gross: [f64; 2], s: &Spiel, p: &Panzer) {
+/// over its lower edge
+pub fn marke(h: &mut Hud, b: &Blick, s: &Spiel, p: &Panzer) {
     let Some(v) = s.gefecht.as_ref().and_then(|g| g.schirme.vorschau) else { return };
-    let e = z.e;
     let f = farbe(&v);
     let d = v.ort - p.lage(&s.sim).pos;
     let weit = sqrt(d.x * d.x + d.z * d.z);
     let text = if !v.drin { t("außerhalb") } else if v.sicher() { format!("{:.0} m", weit) } else { t("zu tief") };
-    let drin = |q: &[f64; 2]| q[0] > 0.0 && q[0] < gross[0] && q[1] > 0.0 && q[1] < gross[1];
-    let strich = |z: &mut Stift, a: [f64; 2], b: [f64; 2], breit: f64| {
-        z.linie(a, b, breit + 2.2, DUNKEL);
-        z.linie(a, b, breit, f);
-    };
-    if let Some(q) = punkt(v.ort).filter(drin) {
+    if let Some(q) = b.punkt(v.ort).filter(|q| b.frei(q)) {
+        let mut l = Vec::new();
         for r in [8.0, 15.0] {
             let mut vor = None;
             for k in 0..=24 {
                 let (sn, cs) = physics::math::sincos(k as f64 * core::f64::consts::TAU / 24.0);
-                let hier = punkt(v.ort + Vec3::new(cs * r, 0.4, sn * r));
+                let hier = b.punkt(v.ort + Vec3::new(cs * r, 0.4, sn * r));
                 if let (Some(a), Some(b)) = (vor, hier) {
-                    strich(z, a, b, 1.8);
+                    l.push((a, b));
                 }
                 vor = hier;
             }
         }
-        if let Some(o) = punkt(v.ort + Vec3::new(0.0, 18.0, 0.0)) {
-            strich(z, q, o, 1.6);
-            wort(z, o[0], o[1] - 6.0 * e, &text, 14.0, f, true);
+        let o = b.punkt(v.ort + Vec3::new(0.0, 18.0, 0.0));
+        l.extend(o.map(|o| (q, o)));
+        h.striche(&l, 2.0, f);
+        if let Some(o) = o {
+            h.schild(o[0], o[1] - 28.0, &text, f);
         }
         return;
     }
     // (under the picture, mostly: he flies towards it and has it below him)
-    let unten = gross[1] - 118.0 * e;
-    let x = punkt(v.ort).map_or(0.5 * gross[0], |q| q[0].clamp(0.40 * gross[0], 0.60 * gross[0]));
-    strich(z, [x, unten - 26.0 * e], [x, unten], 2.4);
-    strich(z, [x - 8.0 * e, unten - 10.0 * e], [x, unten], 2.4);
-    strich(z, [x + 8.0 * e, unten - 10.0 * e], [x, unten], 2.4);
-    wort(z, x, unten - 34.0 * e, &fuell(&t("Abwurfstelle: {}"), &[text]), 14.0, f, true);
+    let unten = b.h - 150.0;
+    let x = b.punkt(v.ort).map_or(0.5 * b.w, |q| q[0].clamp(0.40 * b.w, 0.60 * b.w));
+    h.striche(&[([x, unten - 26.0], [x, unten]), ([x - 8.0, unten - 10.0], [x, unten]), ([x + 8.0, unten - 10.0], [x, unten])], 2.4, f);
+    h.schild(x, unten - 58.0, &fuell(&t("Abwurfstelle: {}"), &[text]), f);
 }
 
 /// on the map: a ring with a cross where the next one would come down (beyond the view an arrow at its edge), a small canopy for each that is in

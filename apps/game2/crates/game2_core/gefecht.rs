@@ -148,6 +148,8 @@ pub struct Treffermeldung {
     pub teile: Vec<Teil>,
     pub kette: bool,
     pub ende: Option<Ende>,
+    /// the way it came from (a unit vector; a blast: from its middle)
+    pub her: Vec3,
 }
 
 /// a bridge that lies
@@ -965,7 +967,7 @@ impl Gefecht {
         }
         // ---- the player reads of it ((military wave 2) also of what he fired on foot)
         if (i == self.mein || g.von == self.mein || g.von == ZU_FUSS) && !gewehr {
-            self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein && g.von != ZU_FUSS, zu_fuss: g.von == ZU_FUSS, art, ausgang: e.ausgang, platte, wirksam, winkel, teile, kette: riss.is_some(), ende: ende.map(|e| e.0) });
+            self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein && g.von != ZU_FUSS, zu_fuss: g.von == ZU_FUSS, art, ausgang: e.ausgang, platte, wirksam, winkel, teile, kette: riss.is_some(), ende: ende.map(|e| e.0), her: d * -1.0 });
         }
     }
 
@@ -1040,7 +1042,7 @@ impl Gefecht {
             }
             if an != Some(i) && (i == self.mein || von == self.mein || von == ZU_FUSS) && (stark > 0.03 || riss) {
                 let ende = aus.then_some(if brennt { Ende::Ausgebrannt } else { Ende::Beschaedigt });
-                self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein && von != ZU_FUSS, zu_fuss: von == ZU_FUSS, art, ausgang: Ausgang::Gesprengt, platte: String::new(), wirksam: 0.0, winkel: 0.0, teile, kette: riss, ende });
+                self.meldung = Some(Treffermeldung { takt: self.uhr, auf_mich: i == self.mein && von != ZU_FUSS, zu_fuss: von == ZU_FUSS, art, ausgang: Ausgang::Gesprengt, platte: String::new(), wirksam: 0.0, winkel: 0.0, teile, kette: riss, ende, her: (ort - l.pos).normalize_or_zero() });
             }
         }
     }

@@ -16,7 +16,7 @@ expect text:"G95" exists
 expect text:"30 / 180" exists
 key 1
 wait 1200
-expect text:"Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart  ·  1 2 3, Mausrad: Waffe  ·  F1 F3: Sicht  ·  M: Karte" exists
+expect text:"rechte Maustaste: zielen  ·  R: nachladen  ·  B: Feuerart" exists
 shot build/waffen_g95_huefte.png
 wait 16
 shot build/waffen_g95_huefte.png

@@ -39,7 +39,7 @@ wait 700
 wheel 640,360 -120
 wait 200
 expect text:"Klappvisier 50 m" exists
-expect text:"Linke Maustaste: Feuer  ·  rechte: zielen  ·  R: nachladen  ·  B: Feuerart  ·  Mausrad: Entfernung  ·  M: Karte" exists
+expect text:"rechte Maustaste: zielen  ·  R: nachladen  ·  B: Feuerart" exists
 shot build/werfer_hk69_ziel.png
 wait 16
 shot build/werfer_hk69_ziel.png

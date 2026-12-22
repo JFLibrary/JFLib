@@ -1,0 +1,463 @@
+// t_hud -- (Munster) game2 --test hud: the training area's display (ecken.rs and what it draws), without a window
+//
+//   mass        the corners never meet and nothing gets too small to read, in every window
+//   tasten      every seat of every vehicle and every weapon on foot: a key is told once, each has a word, the sheet finds room
+//   schaden     each part that is hurt has its row and its place on the vehicle from above; a whole vehicle has neither; where one sits
+//   platz       every vehicle on every seat, whole, hurt with all messages at once, in the air, at its arm, and the sheet of keys; every weapon on
+//               foot; in six windows, German and English: no plate lies on another, none reaches out of the window, no text out of its plate, no
+//               text on another
+//   ruhe        the first keys go after some seconds and are not told for ever; a message goes; a hit on the range takes its row along
+
+use alloc::format;
+use alloc::rc::Rc;
+use alloc::string::String;
+use alloc::sync::Arc;
+use alloc::vec::Vec;
+use core::cell::RefCell;
+
+use game::View;
+use game2_core::bauart::{Antrieb, Art};
+use game2_core::beschuss::Ausgang;
+use game2_core::gefecht::Treffermeldung;
+use game2_core::munster::Gelaende;
+use game2_core::panzer::Platz;
+use game2_core::spiel::{Hinweis, Modus, Spiel, DT};
+use physics::Vec3;
+use ui::{App, AppDesc, Runtime, Ui};
+
+use crate::bild_handwaffe::Stand as Hand;
+use crate::ecken::{self, Ecken, Umfeld};
+use crate::hud::{Gemessen, Masz};
+use crate::spielerkarte::Spielerkarte;
+use crate::tasten::blatt;
+use crate::texte::t;
+use crate::Ctx;
+
+/// the windows (px) and the system's scale; the smallest is the game's own
+const FENSTER: [(i32, i32); 6] = [(1280, 720), (1920, 1080), (1024, 768), (640, 400), (3840, 2160), (2560, 1080)];
+const PLAETZE: [Platz; 3] = [Platz::Fahrer, Platz::Richtschuetze, Platz::Kommandant];
+
+pub fn run(c: &mut Ctx) {
+    masz(c);
+    let g = crate::app::munster_gelaende();
+    let mut alle = || -> Result<(), String> {
+        let s = crate::t_munster::spiel(&g)?;
+        let mut b = Buehne::neu(s, &g)?;
+        tasten(c, &mut b);
+        schaden(c, &mut b);
+        ruhe(c, &mut b);
+        alle_fenster(c, &mut b, platz);
+        let mut b = Buehne::neu(crate::t_handwaffen::spiel(&g, "g95", "panzerfaust_3")?, &g)?;
+        zu_fuss(c, &mut b, &g)
+    };
+    if let Err(e) = alle() {
+        c.check(false, || e);
+    }
+    ui::i18n::set_language_code("de");
+}
+
+fn masz(c: &mut Ctx) {
+    for dp in [1.0, 1.5, 2.0] {
+        for (w, h) in FENSTER {
+            let (w, h) = ((f64::from(w) * dp) as i32, (f64::from(h) * dp) as i32);
+            let m = Masz::neu(w, h, dp);
+            let ecken = 2.0 * (m.rand() + if m.klein { 336.0 } else { 372.0 });
+            c.check(m.w - ecken >= 300.0, || format!("{w} x {h}: zwischen den Ecken bleiben {:.0} Einheiten", m.w - ecken));
+            c.check((m.w * m.s - f64::from(w)).abs() < 1.0 && (m.h * m.s - f64::from(h)).abs() < 1.0, || format!("{w} x {h}: {m:?}"));
+        }
+    }
+    // (twice the window: everything twice as large)
+    let (a, b) = (Masz::neu(1920, 1080, 1.0), Masz::neu(3840, 2160, 1.0));
+    c.check((b.s / a.s - 2.0).abs() < 1e-9 && a.w == b.w && a.klein == b.klein, || format!("doppelt so großes Fenster: {a:?}, {b:?}"));
+}
+
+/// a window's display without a window: the game in it, what it measured
+struct Buehne {
+    da: Rc<RefCell<Innen>>,
+    rt: Runtime,
+    uhr: u32,
+}
+
+struct Innen {
+    s: Spiel,
+    ecken: Ecken,
+    karte: Spielerkarte,
+    fenster: (i32, i32),
+    sicht: View,
+    hand: Hand,
+    meldung: Option<String>,
+    pad: bool,
+    tab: bool,
+    /// how long the pictures took so far (us), how many they were
+    kosten: (u64, u64),
+}
+
+struct Zeichner(Rc<RefCell<Innen>>);
+
+impl App for Zeichner {
+    fn frame(&mut self, ui: &mut Ui) {
+        let mut da = self.0.borrow_mut();
+        let Innen { s, ecken, karte, fenster, sicht, hand, meldung, pad, tab, .. } = &mut *da;
+        let stand = s.panzer().map(|p| p.stand(&s.sim));
+        let u = Umfeld { s, welt: None, karte, sicht, fov: 1.0, stand: stand.as_ref(), hand, meldung: meldung.clone(), pad: *pad, tab: *tab, warten: false };
+        let t0 = plat::time_us();
+        ecken.zeichnen(ui, fenster.0, fenster.1, u);
+        da.kosten.0 += plat::time_us() - t0;
+        da.kosten.1 += 1;
+    }
+}
+
+const DESC: AppDesc = AppDesc { title: "hud", w: 320, h: 200, ..AppDesc::NONE };
+
+impl Buehne {
+    fn neu(s: Spiel, _g: &Arc<Gelaende>) -> Result<Buehne, String> {
+        let eye = s.fokus() + Vec3::new(0.0, 6.0, 12.0);
+        let sicht = View::look_at(eye, s.fokus(), Vec3::Y).ok_or("die Kamera")?;
+        let mut ecken = Ecken::default();
+        ecken.lager.misst = true;
+        let da = Rc::new(RefCell::new(Innen { s, ecken, karte: Spielerkarte::default(), fenster: FENSTER[1], sicht, hand: Hand::default(), meldung: None, pad: false, tab: false, kosten: (0, 0) }));
+        let rt = Runtime::new(&DESC, Zeichner(da.clone()), &style::STYLE).map_err(|e| format!("die Oberfläche: {e}"))?;
+        Ok(Buehne { da, rt, uhr: 0 })
+    }
+
+    /// one picture -> its plates and texts
+    fn bild(&mut self) -> Vec<Gemessen> {
+        self.uhr += 16;
+        self.rt.command(0, 0);
+        self.rt.step(self.uhr, &[]);
+        self.da.borrow().ecken.lager.gemessen.clone()
+    }
+
+    /// the player on a seat of the vehicle with that number, all told anew
+    fn setzen(&mut self, nr: usize, platz: Platz) {
+        let mut da = self.da.borrow_mut();
+        da.s.modus = Modus::ImPanzer;
+        if let Some(g) = da.s.gefecht.as_mut() {
+            g.mein = nr;
+            if let Some(p) = g.panzer.get_mut(nr) {
+                p.platz = platz;
+            }
+        }
+        da.ecken.neues_spiel();
+        let ort = da.s.fokus();
+        if let Some(v) = View::look_at(ort + Vec3::new(0.0, 6.0, 12.0), ort, Vec3::Y) {
+            da.sicht = v;
+        }
+    }
+}
+
+/// every kind on the place once: its number there, its name
+fn arten(s: &Spiel) -> Vec<(usize, Art)> {
+    let mut v: Vec<(usize, Art)> = Vec::new();
+    for (i, p) in s.gefecht.iter().flat_map(|g| g.panzer.iter().enumerate()) {
+        if !v.iter().any(|x| x.1 == p.bau.art) {
+            v.push((i, p.bau.art));
+        }
+    }
+    v
+}
+
+fn tasten(c: &mut Ctx, b: &mut Buehne) {
+    let arten = arten(&b.da.borrow().s);
+    c.check(arten.len() >= 20, || format!("nur {} Arten auf dem Platz", arten.len()));
+    for (nr, art) in arten {
+        for platz in PLAETZE {
+            for (arm, luft) in [(false, false), (true, false), (false, true)] {
+                b.setzen(nr, platz);
+                let mut da = b.da.borrow_mut();
+                if !zustand(&mut da.s, arm, luft) {
+                    continue;
+                }
+                blatt_pruefen(c, &da.s, &format!("{} {platz:?} {}", art.name(), if arm { "am Arm" } else if luft { "in der Luft" } else { "" }));
+                zustand(&mut da.s, false, false);
+            }
+        }
+    }
+}
+
+/// the player's vehicle at its arm or in the air -> it can be that
+fn zustand(s: &mut Spiel, arm: bool, luft: bool) -> bool {
+    let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(g.mein)) else { return false };
+    if arm && p.arme().is_empty() || luft && p.flug.is_none() {
+        return false;
+    }
+    p.arbeitet = arm;
+    if let Some(f) = p.flug.as_mut() {
+        (f.luft, f.ueber) = (luft, if luft { 1234.0 } else { 0.0 });
+        if let Some(j) = f.jet.as_mut() {
+            j.boden = !luft;
+        }
+    }
+    true
+}
+
+fn blatt_pruefen(c: &mut Ctx, s: &Spiel, wer: &str) {
+    let b = blatt(s);
+    c.check(!b.titel.is_empty() && !b.rolle.is_empty(), || format!("{wer}: das Blatt hat keinen Titel"));
+    c.check((3..=26).contains(&b.alle.len()), || format!("{wer}: {} Zeilen im Blatt", b.alle.len()));
+    for (i, g) in b.alle.iter().enumerate() {
+        c.check(!g.wort.is_empty(), || format!("{wer}: {:?} ohne Wort", g.tasten));
+        // (the mouse's wheel and the mouse itself may stand for more: what it does while aiming is told on its own)
+        for (z, n) in [(g.tasten, "Taste"), (g.pad, "Knopf")] {
+            let frei = z.is_empty() || z == "maus" || z == "RS";
+            c.check(frei || !b.alle[..i].iter().any(|x| if n == "Taste" { x.tasten == z } else { x.pad == z }), || format!("{wer}: {n} {z:?} steht zweimal im Blatt, zuletzt bei {:?}", g.wort));
+        }
+    }
+    for g in &b.kurz {
+        c.check(b.alle.iter().any(|x| x.tasten == g.tasten), || format!("{wer}: {:?} steht unten, aber nicht im Blatt", g.wort));
+    }
+}
+
+fn schaden(c: &mut Ctx, b: &mut Buehne) {
+    let da = arten(&b.da.borrow().s);
+    for (nr, art) in da {
+        b.setzen(nr, Platz::Fahrer);
+        let mut da = b.da.borrow_mut();
+        let Some(p) = da.s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(nr)) else { continue };
+        let n = art.name();
+        c.check(ecken::schaden(p).is_empty() && ecken::zonen(p).is_empty(), || format!("{n}: heil, aber {} Zeilen und {} Stellen", ecken::schaden(p).len(), ecken::zonen(p).len()));
+        // ---- each part on its own: hurt, then gone
+        for k in 0..p.schaden.teile.len() {
+            for (wert, aus) in [(0.5, false), (0.0, true)] {
+                p.schaden.teile[k] = wert;
+                let (z, o) = (ecken::schaden(p), ecken::zonen(p));
+                let name = t(p.bau.module[k].teil.name());
+                c.check(z.len() == 1 && z[0].marke == Some(aus) && z[0].text.contains(&name), || format!("{n}: {name} bei {wert}: {:?}", z.iter().map(|z| z.text.clone()).collect::<Vec<_>>()));
+                c.check(o.len() == 1 && o[0].aus == aus, || format!("{n}: {name} bei {wert}: {} Stellen", o.len()));
+                // (on the vehicle, not beside it)
+                // (an aircraft's wings and its tail reach far beyond the box it stands with)
+                let (m, h) = (p.bau.mitte, if p.flug.is_some() { Vec3::new(1.8, 0.0, 2.2) * p.bau.halb.z + Vec3::new(4.5, 0.0, 4.5) } else { p.bau.halb });
+                let drin = o.iter().filter(|o| !o.am_turm).all(|o| o.bis[0] > m.x - h.x - 0.6 && o.von[0] < m.x + h.x + 0.6 && o.bis[1] > m.z - h.z - 0.6 && o.von[1] < m.z + h.z + 0.6);
+                c.check(drin, || format!("{n}: {name} liegt neben dem Fahrzeug: {:?} bis {:?}", o[0].von, o[0].bis));
+                p.schaden.teile[k] = 1.0;
+            }
+        }
+        // ---- a track, the tyres
+        if p.bau.antrieb == Antrieb::Kette {
+            p.schaden.kette[0] = 1.0;
+            let (z, o) = (ecken::schaden(p), ecken::zonen(p));
+            c.check(z.len() == 1 && z[0].text.contains(&t("Linke Kette")), || format!("{n}: linke Kette: {:?}", z.first().map(|z| z.text.clone())));
+            // (x counts to the left)
+            c.check(o.len() == 1 && o[0].von[0] > 0.0, || format!("{n}: die linke Kette liegt rechts: {:?}", o.first().map(|o| o.von)));
+            p.schaden.kette[0] = 0.0;
+        } else if p.bau.antrieb == Antrieb::Rad {
+            p.schaden.reifen = 0b11;
+            let (z, o) = (ecken::schaden(p), ecken::zonen(p));
+            c.check(z.len() == 1 && z[0].text.starts_with('2') && o.len() == 2, || format!("{n}: zwei platte Reifen: {:?}, {} Stellen", z.first().map(|z| z.text.clone()), o.len()));
+            p.schaden.reifen = 0;
+        }
+        // ---- where one sits: on the vehicle
+        for platz in PLAETZE {
+            if let Some(([x, z], turm)) = ecken::sitzplatz(p, platz) {
+                let (m, h) = (p.bau.mitte, p.bau.halb);
+                let (x, z) = if turm { (x + p.bau.turm_x, z + p.bau.turm_z) } else { (x, z) };
+                c.check((x - m.x).abs() < h.x + 0.5 && (z - m.z).abs() < h.z + 0.5, || format!("{n}: {platz:?} sitzt bei ({x:.1}, {z:.1}) neben dem Fahrzeug"));
+            }
+        }
+    }
+}
+
+/// what is told of a picture: `fehler` of its plates and texts
+fn ordnung(l: &[Gemessen], m: &Masz) -> Vec<String> {
+    let mut fehler = Vec::new();
+    let schneidet = |a: &[f64; 4], b: &[f64; 4], luft: f64| a[0] + a[2] > b[0] + luft && b[0] + b[2] > a[0] + luft && a[1] + a[3] > b[1] + luft && b[1] + b[3] > a[1] + luft;
+    let drin = |t: &[f64; 4], p: &[f64; 4]| {
+        let (x, y) = (t[0] + 0.5 * t[2], t[1] + 0.5 * t[3]);
+        x > p[0] && x < p[0] + p[2] && y > p[1] && y < p[1] + p[3]
+    };
+    let mut platten: Vec<([f64; 4], Vec<([f64; 4], &str)>)> = Vec::new();
+    for g in l {
+        match g {
+            Gemessen::Platte(p) => {
+                if p[0] < -0.5 || p[1] < -0.5 || p[0] + p[2] > m.w + 0.5 || p[1] + p[3] > m.h + 0.5 {
+                    fehler.push(format!("eine Platte reicht aus dem Fenster: {p:.0?}"));
+                }
+                for (q, texte) in &platten {
+                    if schneidet(p, q, 1.0) {
+                        fehler.push(format!("eine Platte {p:.0?} liegt auf der mit {:?} {q:.0?}", texte.first().map_or("", |t| t.1)));
+                    }
+                }
+                platten.push((*p, Vec::new()));
+            }
+            Gemessen::Gekuerzt(s) => fehler.push(format!("{s:?} findet keinen Platz")),
+            Gemessen::Schrift(r, s) => {
+                let Some((p, texte)) = platten.iter_mut().rev().find(|(p, _)| drin(r, p)) else { continue };
+                if r[0] < p[0] - 0.5 || r[0] + r[2] > p[0] + p[2] + 0.5 {
+                    fehler.push(format!("{s:?} reicht aus seiner Platte: {r:.0?} in {p:.0?}"));
+                }
+                if let Some((q, z)) = texte.iter().find(|(q, _)| schneidet(r, q, 1.0)) {
+                    fehler.push(format!("{s:?} steht auf {z:?}: {r:.0?}, {q:.0?}"));
+                }
+                texte.push((*r, s));
+            }
+        }
+    }
+    fehler
+}
+
+/// a picture in order
+fn ordentlich(c: &mut Ctx, b: &mut Buehne, wer: &str, mindestens: usize) {
+    b.da.borrow_mut().ecken.neues_spiel();
+    let l = b.bild();
+    let f = b.da.borrow().fenster;
+    let wo = || format!("{wer}, {} x {}, {}", f.0, f.1, ui::i18n::language_code());
+    let platten = l.iter().filter(|g| matches!(g, Gemessen::Platte(_))).count();
+    c.check(platten >= mindestens, || format!("{}: nur {platten} Platten", wo()));
+    let e = ordnung(&l, &Masz::neu(f.0, f.1, 1.0));
+    c.check(e.is_empty(), || format!("{}: {}", wo(), e.join("; ")));
+}
+
+/// in every window, German and English (one after another: what is painted for one serves all its pictures)
+fn alle_fenster(c: &mut Ctx, b: &mut Buehne, mut was: impl FnMut(&mut Ctx, &mut Buehne)) {
+    for sprache in ["de", "en"] {
+        ui::i18n::set_language_code(sprache);
+        for f in FENSTER {
+            b.da.borrow_mut().fenster = f;
+            was(c, b);
+        }
+    }
+    ui::i18n::set_language_code("de");
+}
+
+const LANG: &str = "Zum Anhängen rückwärts näher heran: Der Haken des Lkw muss an die Zugöse des Geschützes.";
+
+fn platz(c: &mut Ctx, b: &mut Buehne) {
+    let da = arten(&b.da.borrow().s);
+    for (nr, art) in da {
+        for platz in PLAETZE {
+            // (a seat it does not have)
+            b.setzen(nr, platz);
+            if crate::tasten::plaetze(b.da.borrow().s.panzer().unwrap_or_else(|| unreachable!()))[platz.nr()].is_empty() {
+                continue;
+            }
+            let n = format!("{} {platz:?}", art.name());
+            ordentlich(c, b, &format!("{n}, heil"), 4);
+            b.da.borrow_mut().tab = true;
+            ordentlich(c, b, &format!("{n}, Tasten"), 1);
+            b.da.borrow_mut().tab = false;
+            for (arm, luft, was) in [(true, false, "am Arm"), (false, true, "in der Luft")] {
+                let geht = zustand(&mut b.da.borrow_mut().s, arm, luft);
+                if geht {
+                    ordentlich(c, b, &format!("{n}, {was}"), 4);
+                }
+                zustand(&mut b.da.borrow_mut().s, false, false);
+            }
+            // ---- everything at once: hurt all over, on fire, hit, a fight, a long message
+            let vorher = {
+                let mut da = b.da.borrow_mut();
+                da.meldung = Some(String::from(LANG));
+                let takt = da.s.takt;
+                let Some(g) = da.s.gefecht.as_mut() else { return };
+                g.an = true;
+                let p = &mut g.panzer[nr];
+                let vorher = p.schaden.clone();
+                p.schaden.teile.iter_mut().for_each(|v| *v = 0.0);
+                (p.schaden.struktur, p.schaden.kette, p.schaden.reifen, p.schaden.brennt, p.schaden.abgeblasen) = (0.31, [1.0; 2], 0xFF, 5.0, true);
+                g.meldung = Some(Treffermeldung { takt, auf_mich: true, zu_fuss: false, art, ausgang: Ausgang::Durchschlagen, platte: String::new(), wirksam: 100.0, winkel: 10.0, teile: p.bau.module.iter().map(|m| m.teil).take(3).collect(), kette: true, ende: None, her: Vec3::new(0.6, 0.0, 0.8) });
+                vorher
+            };
+            ordentlich(c, b, &format!("{n}, getroffen"), 4);
+            let mut da = b.da.borrow_mut();
+            da.meldung = None;
+            if let Some(g) = da.s.gefecht.as_mut() {
+                (g.an, g.meldung, g.panzer[nr].schaden) = (false, None, vorher);
+            }
+        }
+    }
+}
+
+fn zu_fuss(c: &mut Ctx, b: &mut Buehne, g: &Arc<Gelaende>) -> Result<(), String> {
+    let namen: Vec<String> = crate::militaer::waffen().iter().map(|w| String::from(w.id)).collect();
+    let mut spiele: Vec<(String, Spiel)> = Vec::new();
+    for (k, w) in namen.iter().enumerate() {
+        let mut s = crate::t_handwaffen::spiel(g, w, &namen[(k + 1) % namen.len()])?;
+        for hand in [2u8, 0, 1] {
+            crate::t_handwaffen::in_der_hand(&mut s, hand);
+            blatt_pruefen(c, &s, &format!("{w}, Fach {hand}"));
+        }
+        crate::t_handwaffen::in_der_hand(&mut s, 0);
+        spiele.push((w.clone(), s));
+    }
+    alle_fenster(c, b, |c, b| {
+        for (w, s) in &mut spiele {
+            core::mem::swap(&mut b.da.borrow_mut().s, s);
+            // (three plates at least: the map, the range, the weapon)
+            ordentlich(c, b, w, 3);
+            {
+                let mut da = b.da.borrow_mut();
+                da.meldung = Some(String::from(LANG));
+                da.s.hinweis = Some(Hinweis { text: String::from("In die Transall C-160 steigen"), anker: Vec3::ZERO });
+            }
+            ordentlich(c, b, &format!("{w}, Hinweis"), 5);
+            b.da.borrow_mut().tab = true;
+            ordentlich(c, b, &format!("{w}, Tasten"), 1);
+            let mut da = b.da.borrow_mut();
+            (da.tab, da.meldung, da.s.hinweis) = (false, None, None);
+            core::mem::swap(&mut da.s, s);
+        }
+    });
+    Ok(())
+}
+
+/// what goes by itself
+fn ruhe(c: &mut Ctx, b: &mut Buehne) {
+    let da = arten(&b.da.borrow().s);
+    let Some((nr, art)) = da.into_iter().find(|x| x.1 == Art::Leopard) else { return };
+    b.setzen(nr, Platz::Kommandant);
+    b.da.borrow_mut().fenster = FENSTER[1];
+    let hat = |l: &[Gemessen], s: &str| l.iter().any(|g| matches!(g, Gemessen::Schrift(_, x) if x.contains(s)));
+    let vor = |b: &mut Buehne, s: f64| {
+        let mut da = b.da.borrow_mut();
+        da.s.takt += (s / DT) as u64;
+    };
+    let (fahren, tasten) = (t("fahren"), t("Tasten"));
+    let l = b.bild();
+    c.check(hat(&l, &fahren) && !hat(&l, &tasten), || String::from("gleich nach dem Einsteigen stehen die ersten Tasten da"));
+    vor(b, 8.0);
+    let l = b.bild();
+    c.check(!hat(&l, &fahren) && hat(&l, &tasten), || String::from("nach 8 s stehen die ersten Tasten noch da"));
+    // ---- what a picture costs when little changes
+    let vorher = b.da.borrow().kosten;
+    let t0 = plat::time_us();
+    for _ in 0..200 {
+        b.bild();
+    }
+    let ganz = plat::time_us() - t0;
+    let k = b.da.borrow().kosten;
+    c.note(&format!("ein Bild der Anzeige: {:.0} us ({} Aufrufe in 200 Bildern, zusammen mit der Oberfläche {} us)", (k.0 - vorher.0) as f64 / (k.1 - vorher.1).max(1) as f64, k.1 - vorher.1, ganz / 200));
+    // ---- the same seat again and again: not for ever
+    let mut mal = 1;
+    for _ in 0..8 {
+        for platz in [Platz::Fahrer, Platz::Kommandant] {
+            if let Some(p) = b.da.borrow_mut().s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(nr)) {
+                p.platz = platz;
+            }
+            let l = b.bild();
+            mal += usize::from(platz == Platz::Kommandant && hat(&l, &fahren));
+        }
+    }
+    c.check(mal == 3, || format!("die ersten Tasten des Kommandanten kamen {mal} mal"));
+    // ---- a hit of one's own: its row for some seconds
+    {
+        let mut da = b.da.borrow_mut();
+        let takt = da.s.takt;
+        if let Some(g) = da.s.gefecht.as_mut() {
+            g.meldung = Some(Treffermeldung { takt, auf_mich: false, zu_fuss: false, art, ausgang: Ausgang::Abgeprallt, platte: String::new(), wirksam: 100.0, winkel: 10.0, teile: Vec::new(), kette: false, ende: None, her: Vec3::X });
+        }
+    }
+    let ab = t("Abgeprallt");
+    let l = b.bild();
+    c.check(hat(&l, &ab), || String::from("ein Treffer wird nicht gemeldet"));
+    vor(b, 6.0);
+    let l = b.bild();
+    c.check(!hat(&l, &ab), || String::from("ein Treffer steht nach 6 s noch da"));
+    if let Some(g) = b.da.borrow_mut().s.gefecht.as_mut() {
+        g.meldung = None;
+    }
+    // ---- with a pad in the hands: its buttons, not the keys
+    b.setzen(nr, Platz::Kommandant);
+    b.da.borrow_mut().pad = true;
+    let l = b.bild();
+    c.check(hat(&l, "LS") && !hat(&l, "W"), || String::from("mit dem Pad stehen Tasten der Tastatur da"));
+    b.da.borrow_mut().pad = false;
+}
