@@ -93,7 +93,7 @@ fn taste(s: &mut Spiel, e: Eingabe) {
 }
 
 /// out onto its pads, the player in the crane's cab -> s
-fn aufbauen(s: &mut Spiel) -> f64 {
+pub(crate) fn aufbauen(s: &mut Spiel) -> f64 {
     taste(s, Eingabe { platz: Some(1), ..RUHE });
     taste(s, Eingabe { arbeit: true, ..RUHE });
     let mut n = 0;
@@ -102,6 +102,12 @@ fn aufbauen(s: &mut Spiel) -> f64 {
         n += 1;
     }
     n as f64 * DT
+}
+
+/// where the pallet beside the crane's place stands
+pub(crate) fn uebungslast(s: &Spiel) -> Option<Vec3> {
+    let g = s.gefecht.as_ref()?;
+    (0..g.ladung.stuecke.len()).rev().find(|&n| SORTEN[g.ladung.stuecke[n].sorte].datei == "ladung_palette").map(|n| wo(s, n).pos)
 }
 
 /// the levers until the crane stands so: turned towards a place, at this angle, its hook over the place.  false: it did not get there
@@ -150,7 +156,7 @@ fn winde(s: &mut Spiel, hoch: f64) {
 }
 
 /// the hook over a place, down to where one can sling what stands there, slung, tight, up
-fn aufnehmen(s: &mut Spiel, ziel: Vec3, winkel: f64, hoch: f64) -> Result<(), String> {
+pub(crate) fn aufnehmen(s: &mut Spiel, ziel: Vec3, winkel: f64, hoch: f64) -> Result<(), String> {
     if !hin(s, ziel, winkel) {
         return Err(format!("der Haken kommt nicht über die Last: {:?} „{}“", stand(s), text(s)));
     }

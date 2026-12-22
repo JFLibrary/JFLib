@@ -130,7 +130,7 @@ pub fn hinweis(s: &Spiel) -> Option<Vec<Griff>> {
     }
     if let Some((_, frei)) = k.last {
         return Some(if frei && k.ueber > 0.05 {
-            alloc::vec![Griff::neu("A D", "LS", "drehen"), Griff::neu("W S", "LS", "Ausleger"), Griff::neu("Umschalt", "LB", "absetzen")]
+            alloc::vec![Griff::neu("A D", "LS_quer", "drehen"), Griff::neu("W S", "LS_hoch", "Ausleger"), Griff::neu("Umschalt", "LB", "absetzen")]
         } else if frei {
             alloc::vec![Griff::neu("Umschalt", "LB", "absetzen"), Griff::neu("V", "Y", "lösen")]
         } else {
@@ -159,7 +159,7 @@ pub fn tasten(p: &Panzer) -> (&'static str, Vec<Griff>, Vec<Griff>) {
         let v = alloc::vec![stuetzen("Stützen ausfahren")];
         return (" faehrt", v.clone(), v);
     }
-    let mut kurz = alloc::vec![Griff::neu("A D", "LS", "drehen"), Griff::neu("W S", "LS", "Ausleger heben, senken"), Griff::neu("maus-l maus-r", "RT LT", "aus-, einfahren"), Griff::neu("Leertaste Umschalt", "B LB", "Haken hoch, tief")];
+    let mut kurz = alloc::vec![Griff::neu("A D", "LS_quer", "drehen"), Griff::neu("W S", "LS_hoch", "Ausleger heben, senken"), Griff::neu("maus-l maus-r", "RT LT", "aus-, einfahren"), Griff::neu("Leertaste Umschalt", "B LB", "Haken hoch, tief")];
     kurz.push(Griff::neu("V", "Y", if p.kran.as_ref().is_some_and(|k| k.last.is_some()) { "Last lösen" } else { "Last anschlagen" }));
     let mut alle = kurz.clone();
     alle.extend([Griff::neu("1 2", "kreuz-h", "Last drehen"), stuetzen("einpacken"), Griff::wort(t("Nah am Kran hebt er viel, weit draußen wenig."))]);

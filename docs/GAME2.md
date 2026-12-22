@@ -5784,3 +5784,49 @@ Welle 5 Teil 2 der Stadt. Auf dem Platz sind es 86 Arten von Fahrzeugen und Flug
 - **Anzeige:** Ein langer Name (UH-60M Black Hawk) bekommt die Zeile für sich, der Zustand steht dann über der Höhe.
 - **Prüfung `visiere`:** Der Fahrer einer Kabine darf 82 % seines Blicks auf eigenen Teilen haben (kleine Panzerscheiben), ein Richtschütze 88 % (unter der eigenen Brücke).
   Vor jedem Schuss wird das Geschütz geheilt: Granaten, die nah einschlagen, beschädigten es, und ein beschädigtes streut mit Absicht.
+
+## Der Kranwagen (Stand 22.12.2026)
+
+Ein geländegängiger Autokran mit vier Achsen, geschützter Kabine und Teleskopausleger. Anders als die Kräne der Bergepanzer hebt er wirklich: Paletten, Kisten, Fässer,
+Fahrzeuge und Wracks. Er steht im Kasernenbereich hinter der Werkstatt (`kranplatz.rs`), daneben ein MAN SV mit offenen Bordwänden, ein leichter Spähwagen und einige Lasten
+zum Üben. Regeln in `game2_core/kran.rs`, Maße und Tabelle in `content/fahrzeuge/kranwagen_masse.jfs` (`KRAN`), Anzeige in `kran_hud.rs`. Kabine, Oberwagen und Ausleger sind
+eigene Dateien, damit kleinere Kranwagen darauf aufbauen können.
+
+**Bedienen.** Drei Plätze: Fahrer (F1), Kranführer (F2, in der Krankabine), von außen (F3; steht der Kran, wirken die Hebel auch von dort).
+
+| Taste | Pad | |
+|---|---|---|
+| B (auch X) | rechter Stick gedrückt | Stützen ausfahren; noch einmal: Der Kran packt sich selbst ein (Haken hoch, Ausleger ein, herum, ab, Stützen ein) |
+| A D | linker Stick quer | drehen, rundum |
+| W S | linker Stick hoch, tief | Ausleger heben, senken |
+| linke, rechte Maustaste | RT, LT | Ausleger aus-, einfahren |
+| Leertaste, Umschalt | B, LB | Haken hoch, tief |
+| V | Y | Last anschlagen, lösen |
+| 1, 2 | Steuerkreuz quer | die Last am Haken drehen |
+
+**Abstützen** (`abstuetzen`, `ebene`): Die vier Träger fahren aus, die Teller gehen auf den Boden, der Wagen hebt sich 26 cm über seine Lage auf den Rädern und richtet sich
+waagrecht. Danach hält ihn das Spiel genau dort (keine Schwerkraft, keine Federn), gleich was am Haken hängt. Es geht nicht im Fahren, nicht mit Anhänger, nicht ohne Platz
+neben dem Wagen und nicht, wo die Stempel den Hang nicht ausgleichen. Solange etwas draußen oder oben ist, fährt er nicht an, und der Hinweis sagt, was.
+
+**Haken und Seil** (`am_seil`): Der leere Haken ist ein gerechnetes Pendel; er legt sich auf den Boden oder auf die Last. Eine angeschlagene Last bleibt der Körper, der sie
+war. Das Seil ist eine steife Feder, die nur zieht, vom Kopf des Auslegers zu dem Punkt, an dem die Ketten zusammenlaufen. So pendelt sie, dreht sich, setzt auf und stößt an
+nach den Regeln der Physik. Pendeln und Drehen klingen ab; steht der Kran, hängt nach einer Weile alles still. Fahrzeuge hängen an einer Traverse über ihrem Schwerpunkt.
+Lösen geht erst, wenn das Seil schlaff ist.
+
+**Tragkraft** (`Kranbau::traegt`): eine Tabelle nach Ausladung, dazwischen gerade Linien, runde Zahlen des Spiels: 70 t bei 3 m, 25 t bei 8 m, 10 t bei 15 m, 3,2 t bei 30 m, 1,8 t
+bei 40 m. Gewogen wird, was das Seil zieht. Bei 100 % hält jede Bewegung an, die es schlimmer machte, der Rückweg bleibt frei. Er kippt nie. Ausleger und Gegengewicht stoßen
+an Wänden und Fahrzeugen an und halten.
+
+**Die Ladeflächen der Lkw** (`ladung.rs` `lkw_bett`): Die fünf Lkw mit Pritsche (MAN SV, KamAZ-5350, FMTV, GBC 180, KrAZ-6322) lassen sich mit T öffnen und im Stand beladen,
+vom Kran wie vom Stapler. Ihr Rumpf ist für Treffer ein Kasten; solange die Fläche offen ist, bekommen Lasten stattdessen Boden, Fahrerhaus, Schienen und Bänke zu spüren. Beim
+Schließen oder Anfahren ist die Ladung verzurrt.
+
+**Anzeige:** unten rechts Gewicht, erlaubtes Gewicht und Auslastung in Prozent, darunter Ausladung, Ausleger und Höhe über Grund. Im Bild ein Ring auf dem Boden genau unter
+dem Haken mit gestricheltem Lot und Höhe, eine Marke an dem, was sich anschlagen ließe. Unten der nächste Schritt.
+
+**Prüfen:** `--test kran` (fahren und nicht kippen, abstützen am Hang und neben einer Mauer, Palette auf den Lkw und mitfahren, Wolf versetzen, Wrack heben, zu schwer, zu weit, ohne
+Stützen, Last und Ausleger gegen die Mauer, ruhiges Seil, zwei gleiche Läufe), `--test hud` (jeder Platz mit und ohne Last in jedem Fenster), `tests/munster/kran.uis`, Bilder mit
+`--munster-bilder ORDNER --nur kran`.
+
+**Grenzen:** Die Besatzungen des Computers benutzen ihn nicht. Er hebt keine Hubschrauber und Flugzeuge, nichts, in dem noch jemand sitzt oder das auf der Seite liegt. Ein Fahrzeug, das man
+auf die Ladefläche eines Lkw setzt, steht auf dessen Rumpfkasten; Fahrzeuge gehören auf den Tieflader.

@@ -48,6 +48,7 @@ pub fn run(c: &mut Ctx) {
         schaden(c, &mut b);
         ruhe(c, &mut b);
         alle_fenster(c, &mut b, platz);
+        kran(c, &mut Buehne::neu(crate::t_munster::spiel(&g)?, &g)?)?;
         let mut b = Buehne::neu(crate::t_handwaffen::spiel(&g, "g95", "panzerfaust_3")?, &g)?;
         zu_fuss(c, &mut b, &g)
     };
@@ -431,6 +432,41 @@ fn platz(c: &mut Ctx, b: &mut Buehne) {
             }
         }
     }
+}
+
+/// (kran_hud.rs) a crane at work, on each of its seats and in every window: on its pads, its hook over a load, the load on it
+fn kran(c: &mut Ctx, b: &mut Buehne) -> Result<(), String> {
+    let nr = arten(&b.da.borrow().s).into_iter().find(|x| x.1 == Art::Kranwagen).ok_or("kein Kranwagen")?.0;
+    let sagt = |l: &[Gemessen], s: &str| l.iter().any(|g| matches!(g, Gemessen::Schrift(_, x) if x.contains(s)));
+    b.setzen(nr, Platz::Richtschuetze);
+    let l = b.bild();
+    c.check(sagt(&l, "nicht abgestützt") && sagt(&l, "Stützen ausfahren"), || String::from("Kran auf seinen Rädern: es fehlt, dass er auf die Stützen muss"));
+    let last = {
+        let mut da = b.da.borrow_mut();
+        crate::t_kran::aufbauen(&mut da.s);
+        crate::t_kran::uebungslast(&da.s).ok_or("keine Last am Kran")?
+    };
+    for (haengt, was) in [(false, "auf den Stützen"), (true, "mit Last")] {
+        if haengt {
+            crate::t_kran::aufnehmen(&mut b.da.borrow_mut().s, last, 62.0, 2.0)?;
+        }
+        alle_fenster(c, b, |c, b| {
+            for platz in [Platz::Fahrer, Platz::Richtschuetze, Platz::Kommandant] {
+                if let Some(p) = b.da.borrow_mut().s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(nr)) {
+                    p.platz = platz;
+                }
+                ordentlich(c, b, &format!("Kranwagen {platz:?}, {was}"), 5);
+                b.da.borrow_mut().tab = true;
+                ordentlich(c, b, &format!("Kranwagen {platz:?}, {was}, Tasten"), 1);
+                b.da.borrow_mut().tab = false;
+                blatt_pruefen(c, &b.da.borrow().s, &format!("Kranwagen {platz:?}, {was}"));
+            }
+        });
+    }
+    b.da.borrow_mut().fenster = FENSTER[1];
+    let l = b.bild();
+    c.check(sagt(&l, "0,78 t") && sagt(&l, "Last über Grund") && sagt(&l, "%") && sagt(&l, "Ausladung"), || String::from("die Anzeige nennt Gewicht, Ausladung, Auslastung und Höhe der Last nicht"));
+    Ok(())
 }
 
 /// the player's vehicle as the display has to show it (`cmd 33 K` in a script too): 0 whole, 1 some of it hurt, 2 just hit from the right and

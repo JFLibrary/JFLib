@@ -472,6 +472,13 @@ impl Gefecht {
                 self.kran_sagt(i, k, "Erst die Stützen ausfahren (B).");
             }
         }
+        // (the motor drives the pumps: one hears that something moves)
+        let p = &mut self.panzer[i];
+        if b.is_some() && (k.tempo != [0.0; 4] || k.hoch > 0.0 && k.hoch < 1.0 || k.stuetzt && k.hoch == 0.0) {
+            let w = p.bau.w.drehzahl;
+            p.drehzahl = hin(p.drehzahl, w[0] + 0.45 * (w[1] - w[0]), 5200.0 * DT);
+            p.gas = hin(p.gas, 0.5, 6.0 * DT);
+        }
         let l = k.steht.unwrap_or(l);
         self.am_seil(sim, i, bau, kb, k, &l, b);
     }

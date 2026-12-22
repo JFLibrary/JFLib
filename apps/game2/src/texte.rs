@@ -1104,6 +1104,7 @@ pub const FENSTER: &[&str] = &[
     // (the crane, kran.rs, kran_hud.rs)
     "Kran",
     "Kranführer",
+    "LS quer", "LS hoch",
     "packt ein",
     "steht fest",
     "stützt sich ab",
