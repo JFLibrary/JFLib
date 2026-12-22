@@ -4102,7 +4102,7 @@ bringt ein Pfand zurück (Lupe, Fotografie, 10 Mark Zinsen, ein schwarzer Spring
 ```sh
 build/win/game2.exe --test kapitel [--quick] [--welt build/game2-stadt]     # die Geschichte: im Nachbau und in der ganzen Stadt
 build/win/game2.exe --test kapitel --nur-stadt --teil film                  # ein Teil der Stadt: orte, film, wege, kapitel1, besuch
-build/win/game2.exe --test kapitel --nur-stadt --punkte "656.6,793.4"       # wie weit Hindernisse um einen Punkt weg sind
+build/win/game2.exe --test kapitel --nur-stadt --punkte "582.0,803.9"       # wie weit Hindernisse um einen Punkt weg sind
 build/win/game2.exe --kapitel-text geschichte_lesen.md                      # alle Texte zum Lesen
 build/win/game2.exe --kapitel-bilder DIR --blicke "NAME:ex,ey,ez,zx,zy,zz;.." --welt build/game2-stadt   # die Stadt von freien Punkten aus
 build/win/game2.exe --bench --bench-teil stadt --ohne-geschichte            # die Messung in der Stadt ohne die Leute der Geschichte
@@ -4156,7 +4156,7 @@ Sie hört auf die Ereignisse `uhr.zwoelf` (zwölf Schläge, ein Umlauf, 32 s) un
   zwischen den Leuten; Kapitel 1 allein durch Eingaben gespielt (6 bis 7 Minuten mit einem Spieler, der nichts liest); zwei Kunden, die hereinkommen, auch um einen Spieler herum, der im Weg steht.
 - `game2 --check` mit dem Viertel ohne Befund, dazu in der Stadt `spiel`, `speichern`, `welt`, `reparatur`, `klang`, `leben`, `passanten`, `verkehr`, `munster`; die Fensterskripte unter Windows und Linux; `geschichte/ankunft.uis`
   und `anfang.uis` von Hand (Windows).
-- **Prüfsummen** (`--sums --welt build/game2-stadt`, Windows und Linux gleich): die vier Zeilen wie vorher, neu `kapitel=5a5bbc6145c74b03`. `modeltool --checksum` unverändert.
+- **Prüfsummen** (`--sums --welt build/game2-stadt`, Windows und Linux gleich): die vier Zeilen wie vorher, neu `kapitel=28cde248cd63979b`. `modeltool --checksum` unverändert.
 - **Modelle**: Lokomotive (34564 Dreiecke), Abteilwagen (29984), Koffer (1912) bestehen die Passung ohne Befund (`apps/modeltool/tests/zug_*.uis`).
 
 ### Was es kostet
