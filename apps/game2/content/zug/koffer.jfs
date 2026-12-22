@@ -1,0 +1,42 @@
+// Der Reisekoffer des Großneffen (Spiel 2, Welle 5, Geschichte): braunes Leder über Pappe, Ecken aus Messing, zwei Riemen, ein Griff.
+// Er steht auf y = 0, seine Länge entlang z; das Spiel hängt ihn mit der Mitte des Griffs (0, GRIFF, 0) in die Hand.  modeltool koffer.jfs --beauty --pruefen
+let mat = import("../stilprobe/material.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let teil = ht.teil
+let kiste = ht.kiste
+model.name("Reisekoffer")
+mat.all()
+model.material("koffer_leder", {texture: "leather", color: "#7a4a2a", tile: 0.35, wear: 0.5, seed: 61})
+let H = 0.36
+let L = 0.56
+let B = 0.17
+let GRIFF = 0.405
+let t = []
+t.push(teil(geom.merge([
+  kiste(-B / 2, 0.012, -L / 2, B / 2, H * 0.60, L / 2).bevel(0.012, 3),
+  kiste(-B / 2, H * 0.60 - 0.004, -L / 2, B / 2, H, L / 2).bevel(0.012, 3),
+]).uv(0.6), "koffer_leder", "koffer kasten"))
+// die Naht zwischen Deckel und Kasten, die Riemen rundum
+t.push(teil(kiste(-B / 2 - 0.003, H * 0.60 - 0.009, -L / 2 - 0.003, B / 2 + 0.003, H * 0.60 + 0.005, L / 2 + 0.003), "stiefel", "koffer naht"))
+let r = []
+for z in [-0.17, 0.17] {
+  r.push(kiste(-B / 2 - 0.005, 0.008, z - 0.016, B / 2 + 0.005, H + 0.005, z + 0.016).bevel(0.003, 1))
+}
+t.push(teil(geom.merge(r).uv(0.3), "stiefel", "koffer riemen"))
+let m = []
+for x in [-1, 1] { for z in [-1, 1] { for y in [0.010, H - 0.032] {
+  let cx = x * (B / 2 - 0.012)
+  let cz = z * (L / 2 - 0.012)
+  m.push(kiste(cx - 0.015, y, cz - 0.015, cx + 0.015, y + 0.034, cz + 0.015).bevel(0.004, 2))
+} } }
+for z in [-0.17, 0.17] { m.push(kiste(B / 2, H * 0.66, z - 0.022, B / 2 + 0.010, H * 0.66 + 0.035, z + 0.022).bevel(0.002, 1)) }
+for z in [-0.075, 0.075] { m.push(geom.torus(0.012, 0.004, 16, 8).rotate_z(90).move(0, H + 0.004, z)) }
+for z in [-0.10, 0.10] { m.push(kiste(-0.012, H - 0.004, z - 0.03, 0.012, H + 0.004, z + 0.03)) }
+t.push(teil(geom.merge(m), "messing", "koffer messing"))
+t.push(teil(geom.sweep(profile.ellipse(0.013, 0.010, 12), [[0, H + 0.014, -0.078], [0, GRIFF - 0.008, -0.066], [0, GRIFF, -0.045], [0, GRIFF, 0.045], [0, GRIFF - 0.008, 0.066], [0, H + 0.014, 0.078]], false, 40).uv(0.2), "stiefel", "koffer griff"))
+model.allow("koffer *", "koffer *")
+model.exempt("koffer *", ["free_end"])
+ht.add(t, fn(q) { return q })
+model.budget(6000)
+model.expect_fit()
+model.camera("nah", [0.9, 0.75, 0.8], [0, 0.2, 0], 36)

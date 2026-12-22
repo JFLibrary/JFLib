@@ -41,7 +41,16 @@ pub struct BahnBild {
     pub stange: f64,
     pub gesenkt: f64,
     pub zum_schloss: bool,
+    /// (wave 5, part 2) the player drives: then no other driver stands there.  The cranks' turn (degrees): controller and brake of the
+    /// platform towards the castle, of the other
+    pub spieler: bool,
+    pub hebel: [f64; 4],
 }
+
+/// the cranks as they are built, in the hands of the timetable's driver (hebel.jfs, bau)
+const HEBEL_BAU: [f64; 2] = [35.0, 2.0];
+/// ... and at the platform where nobody drives while the player does (schicht.rs: off, the brake on)
+const HEBEL_RUHE: [f64; 2] = [0.0, 60.0];
 
 /// a vehicle of the traffic as a tick shows it
 #[derive(Clone, Copy, Debug)]
@@ -61,7 +70,7 @@ pub struct Stand {
     pub wagen: Vec<WagenBild>,
 }
 
-fn bahn_bild(b: &Bahn) -> BahnBild {
+fn bahn_bild(b: &Bahn, hebel: Option<[f64; 2]>) -> BahnBild {
     let m = &b.masse;
     let lage = b.lage(b.s_vor);
     // the pole: while the car runs its wheel lies on the wire over the rails behind it; at an end it is pulled down and swung round
@@ -82,7 +91,14 @@ fn bahn_bild(b: &Bahn) -> BahnBild {
         let k = b.stange;
         (pi * k, 0.16 * (clamp(k / 0.1, 0.0, 1.0)).min(clamp((1.0 - k) / 0.1, 0.0, 1.0)))
     };
-    BahnBild { lage, rad: b.s_vor / m.rad, gitter: b.gitter, platz: b.platz, stange, gesenkt, zum_schloss: b.richtung > 0 }
+    BahnBild { lage, rad: b.s_vor / m.rad, gitter: b.gitter, platz: b.platz, stange, gesenkt, zum_schloss: b.richtung > 0, spieler: hebel.is_some(), hebel: {
+        let (v, h) = match hebel {
+            None => (HEBEL_BAU, HEBEL_BAU),
+            Some(x) if b.platz > 0.0 => (x, HEBEL_RUHE),
+            Some(x) => (HEBEL_RUHE, x),
+        };
+        [v[0], v[1], h[0], h[1]]
+    } }
 }
 
 fn misch(a: f64, b: f64, k: f64) -> f64 {
@@ -98,7 +114,8 @@ impl Stand {
     pub fn von(s: &Spiel) -> Stand {
         let Some(l) = &s.leben else { return Stand::default() };
         let wagen = l.verkehr.wagen.iter().map(|f| WagenBild { nr: f.nr, sorte: f.sorte, farbe: f.farbe, lage: f.lage_vor(), weg: f.weg, v: f.v }).collect();
-        Stand { bahn: Some(bahn_bild(&l.bahn)), wagen }
+        let hebel = s.fahrten.as_ref().map(|f| &f.schicht).filter(|x| x.dran() && l.bahn.fahrer == game2_core::bahn::Fahrer::Spieler).map(|x| x.hebel);
+        Stand { bahn: Some(bahn_bild(&l.bahn, hebel)), wagen }
     }
 
     /// between two ticks (k: 0 the first, 1 the second)
@@ -112,6 +129,8 @@ impl Stand {
                 stange: x.stange + game::camera::wrap_angle(y.stange - x.stange) * k,
                 gesenkt: misch(x.gesenkt, y.gesenkt, k),
                 zum_schloss: y.zum_schloss,
+                spieler: y.spieler,
+                hebel: core::array::from_fn(|i| if x.spieler == y.spieler && (x.hebel[i] - y.hebel[i]).abs() < 12.0 { misch(x.hebel[i], y.hebel[i], k) } else { y.hebel[i] }),
             }),
             (_, y) => *y,
         };
@@ -138,8 +157,9 @@ impl Stand {
 
 /// the tram's model: which part moves how
 fn bahn_gruppe(name: &str) -> Option<&'static str> {
-    const G: [&str; 9] = ["radsatz v", "radsatz h", "gitter vl", "gitter vr", "gitter hl", "gitter hr", "stange", "tafel schloss", "tafel bahnhof"];
-    Some(G.iter().find(|g| name.starts_with(**g)).copied().unwrap_or("wagen"))
+    const G: [&str; 13] = ["hebel v fahr", "hebel v brems", "hebel h fahr", "hebel h brems", "radsatz v", "radsatz h", "gitter vl", "gitter vr", "gitter hl", "gitter hr", "stange", "tafel schloss", "tafel bahnhof"];
+    // (whole words: the rails with the straps are the "stangen", they do not turn with the pole)
+    Some(G.iter().find(|g| name.strip_prefix(**g).is_some_and(|r| r.is_empty() || r.starts_with(' '))).copied().unwrap_or("wagen"))
 }
 
 /// a vehicle's parts: what moves how
@@ -310,7 +330,17 @@ fn bahn_setzen(s: &mut Scene, t: &mut BahnTeile, b: &BahnBild, m: &game2_core::b
             let k = 1.0 - 0.84 * auf;
             (b.lage.mul(&Iso::at(Vec3::new(0.0, 0.0, z * (1.0 - k)))), [1.0, 1.0, k as f32])
         };
+        // a crank about its shaft (bahn_bau.jfs: over the controller's and the brake's column; the other platform is the same turned round)
+        let hebel = |k: usize| {
+            let r = if k < 2 { 1.0 } else { -1.0 };
+            let (c, dreh) = if k % 2 == 0 { ([0.5 * (m.schalter[0] + m.schalter[2]), 0.5 * (m.schalter[1] + m.schalter[3])], -(b.hebel[k] - HEBEL_BAU[0])) } else { ([0.5 * (m.bremse[0] + m.bremse[2]), 0.5 * (m.bremse[1] + m.bremse[3])], b.hebel[k] - HEBEL_BAU[1]) };
+            (b.lage.mul(&um(Vec3::new(c[0] * r, 0.0, c[1] * r), Quat::from_axis_angle(Vec3::Y, dreh * core::f64::consts::PI / 180.0))), eins)
+        };
         Some(match g {
+            "hebel v fahr" => hebel(0),
+            "hebel v brems" => hebel(1),
+            "hebel h fahr" => hebel(2),
+            "hebel h brems" => hebel(3),
             "radsatz v" => (rad(a), eins),
             "radsatz h" => (rad(-a), eins),
             "gitter vl" => gitter(b.gitter[0], true),
@@ -337,7 +367,8 @@ fn bahn_setzen(s: &mut Scene, t: &mut BahnTeile, b: &BahnBild, m: &game2_core::b
         let vorn = if p.abs() >= 1.0 { p > 0.0 } else { !b.zum_schloss };
         let dreh = Quat::from_axis_angle(Vec3::Y, if vorn { 0.0 } else { core::f64::consts::PI });
         let wo = b.lage.mul(&Iso::new(Vec3::new(m.fahrer[0] * p, y, z), dreh));
-        fg.setzen(s, fm, &mut |_| Some((wo, eins)))?;
+        // (the player drives: his own figure stands there)
+        fg.setzen(s, fm, &mut |_| (!b.spieler).then_some((wo, eins)))?;
     }
     Ok(())
 }

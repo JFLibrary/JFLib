@@ -48,6 +48,8 @@ Vom Nutzer am 05.12.2026:
 | S35 | (15.12.2026, nach dem ersten Spielen der ganzen Stadt) Die Stadt wird **erst beim Start eines Spiels geladen**, hinter einem Ladebildschirm; die Figur **springt**. Speicher und GPU-Last sind für dieses Bild viel zu hoch: **Das Laden und Zeichnen der Welt wird grundlegend neu gebaut**, nicht nachgebessert, zusammen mit einem ruhigen Bild (kein Flimmern) und Straßen, deren Pflaster der Richtung der Straße folgt. Diese Grundlagenrunde kommt vor Teil 2 von Welle 5. |
 | S36 | (15.12.2026, ändert S20) **Die Sicht folgt der Maus.** Das Spiel fängt den Zeiger, solange gespielt wird; in jedem Menü, im Gespräch und an der Werkbank ist er frei. Esc und ein Wechsel des Fensters geben ihn sofort frei, das Spiel macht dann Pause. Wie schnell die Sicht folgt, steht im Pausenmenü. Läufe der Tests fangen nie den echten Zeiger. |
 | S37 | (18.12.2026, nach dem zweiten Spielen) **450 Leute** statt 900 und **30 Fahrzeuge am Tag, 14 am Abend** statt 18 und 8 bleiben der Standard; die Mischung der Fahrzeuge bleibt (von zehn zwei Tourenwagen, ein Lieferwagen, drei Droschken, vier Karren). Zum Ausprobieren `--leute N`, `--autos N[,M]`. Vor jedem neuen Inhalt kommen erst die Fehler und dann die Leistung der Engine (Forschungswelle L1). |
+| S38 | (21.12.2026) **Die ganze Stadt bekommt ein Gelände**, nicht nur einen Hügel unter dem Schloss. Gerbersheim liegt in einem Flusstal: der Markt bleibt auf 0 m, der Bahnhof +7, die Alte Brücke −5, der Vorhof des Schlosses +14, das Schloss +20 bis +22, Gut Lindenhof +23, Erlenried +4; die Straßenbahn steigt höchstens 5,8 %. Der Höhenplan ist freigegeben. Gebaut wird es als eigene Welle (GC5) nach dem Leben und der Geschichte; das Schloss entsteht vorher für sich. |
+| S39 | (22.12.2026, nach der Flimmer-Runde) Bei 165 Hz zeichnet das Fenster **82,5 Bilder je Sekunde** statt 55; die Grenze von 80 (S35) gibt dafür um 3,5 % nach. Die Grafikkarte (RTX 2070 SUPER) ist damit zu etwa 58 % statt 39 % ausgelastet; `--rate 60` gibt wieder 55. |
 
 ## Inhalt
 
@@ -182,7 +184,7 @@ einem Ja. `lib/` wächst dabei mit Ergänzungen; eine Änderung, die bestehende 
 | 2 Stilprobe | **gebaut** (08.12.2026, mit Qualitätsrunde): Skinning auf der GPU in `render3d`; `lib/gltf` liest die Gelenke und Gewichte der Ecken | **gebaut**: das Bild von S10: erzeugte Texturen mit Normalen und Rauheit, Detailtexturen, GTAO, weichere Schatten, HDR mit Farbkorrektur und Bloom | **gebaut**: Modellieren im Ziel-Detail (`lib/geom`, `modeltool`): Unterteilungsflächen, Gewichte aus dem Skelett; die Stilprobe (S12): eine Straßenecke am Markt mit zwei, drei Fachwerkhäusern, Pflaster, Laterne, einer Figur, einem Auto; Bilder für das Ja des Nutzers |
 | 3 Welt | **gebaut** (08.12.2026): Zellen und Nachladen (`lib/game`, `game_render3d`): Bild, Kollision, Ursprung; komprimierte Texturen (BC7, KTX2) | **gebaut**: Stadt 1 in JFScript im Stil der Stilprobe: Straßen, Parzellen, die Grammatik der Häuser, Straßenmöbel; der Markt als erstes Viertel | **gebaut**: Spielsysteme in `lib/game`: Benutzen, Dialoge, Aufträge, Geld und Inventar, Speichern, Zeitleiste für Zwischensequenzen |
 | 4 Spielbar | **gebaut** (09.12.2026, mit der Runde danach): `game2` Teil 1: die Figur in der dritten Person auf dem Markt, die Werkstatt zu betreten, ein Dialog, ein Auftrag, Geld, Speichern, ein Auto fahren; danach die Kamera über der Schulter, Haberland, die Zeit jedes Bildes (der Fahrer am Steuer offen: der Platz im Wagen ist zu eng) | **gebaut**: Vegetation mit Detailstufen und Impostoren, Netze vereinfachen, Verdeckung der Schatten; danach Kronen in Stil 1, Büsche bis zum Boden, kompakte Zellen (Version 2), eine Welt aus mehreren Läufen | **gebaut**: Stadt 2: Kirche, Rathaus, Bahnhof, Schloss, Brücke, Fluss, Innenräume aus Modulen, die Landschaft; danach jede sichtbare Seite ausgearbeitet, Höfe, der Weiler Erlenried, die Markierung `auto_onkel` |
-| 5 Leben (läuft seit dem 15.12.2026 in zwei Teilen, [Zuschnitt](#welle-5-leben-der-zuschnitt-stand-15122026)) | **Vorrunde gebaut** (10.12.2026, S18 bis S20): der Fahrer am Steuer, AO in halber Auflösung, der Zeiger beim Umsehen verborgen; **zweite Vorrunde gebaut** (11.12.2026, S28, S31): die Kamera von `markt_rathaus` und der Daumen am Kranz, die ganze Stadt als Welt des Spiels (Teile je Material zusammengefasst, Detailstufen, die CPU-Kopien freigegeben, offene Zellgrenzen); die Detailstufen nachgebessert (13.12.2026, S32: keine Fläche verschwindet, das Überblenden billig); das Backen (15.12.2026, S33: die Stadt in 10 bis 17 statt 87 Minuten, ein geändertes Haus in unter einer Minute, das laufende Spiel tauscht die Zelle aus). **Teil 1 gebaut** (15. und 16.12.2026): die Straßenbahn mit Haltestellen und der Verkehr; Maussicht, Springen, Ladebildschirm. **Grundlagenrunde gebaut** (16.12.2026, S35): die Stadt nah und fern, das ruhige Bild, Bilder im Takt der Anzeige, Pflaster entlang der Straßen. Offen (Teil 2): Fahrten und Schichten | **Vorrunde gebaut** (S21, S22): dichtere Linde und Kastanie, die ganze Stadt als eine Welt mit verteiltem Hochladen. **Teil 1 gebaut**: 900 Leute mit Wegen, Tagesablauf und Ausweichen. Offen (Teil 2): das Schützenfest mit der Schießbude | **Vorrunde gebaut** (S23 bis S26): Fenster an allen sichtbaren Seiten, Maueranker statt Reklame, Kirche und Bahnhof gegliedert, der Fahrdraht endet am Mast; zweite Vorrunde (S29, S30): Maueranker gemischt je Haus, „Gerbersheim“ am Bahnhof. **Teil 1 gebaut**: der Klang der Stadt, die Werkbank mit den Reparaturen. Offen (Teil 2): die Geschichte in Kapiteln, die drei Zwischensequenzen |
+| 5 Leben (läuft seit dem 15.12.2026 in zwei Teilen, [Zuschnitt](#welle-5-leben-der-zuschnitt-stand-15122026)) | **Vorrunde gebaut** (10.12.2026, S18 bis S20): der Fahrer am Steuer, AO in halber Auflösung, der Zeiger beim Umsehen verborgen; **zweite Vorrunde gebaut** (11.12.2026, S28, S31): die Kamera von `markt_rathaus` und der Daumen am Kranz, die ganze Stadt als Welt des Spiels (Teile je Material zusammengefasst, Detailstufen, die CPU-Kopien freigegeben, offene Zellgrenzen); die Detailstufen nachgebessert (13.12.2026, S32: keine Fläche verschwindet, das Überblenden billig); das Backen (15.12.2026, S33: die Stadt in 10 bis 17 statt 87 Minuten, ein geändertes Haus in unter einer Minute, das laufende Spiel tauscht die Zelle aus). **Teil 1 gebaut** (15. und 16.12.2026): die Straßenbahn mit Haltestellen und der Verkehr; Maussicht, Springen, Ladebildschirm. **Grundlagenrunde gebaut** (16.12.2026, S35): die Stadt nah und fern, das ruhige Bild, Bilder im Takt der Anzeige, Pflaster entlang der Straßen. **Teil 2 gebaut** (22.12.2026): Botengänge, Fahrgäste, Fuhren über Land nach Erlenried, die Schicht auf der Straßenbahn, der Stadtplan | **Vorrunde gebaut** (S21, S22): dichtere Linde und Kastanie, die ganze Stadt als eine Welt mit verteiltem Hochladen. **Teil 1 gebaut**: 900 Leute mit Wegen, Tagesablauf und Ausweichen. **Teil 2, das Schloss gebaut** (22.12.2026): Schloss Hohenkalm, Gut Lindenhof und die Figurenuhr als eigene Welten, bis die Stadt ihr Gelände hat. Offen: das Schützenfest mit der Schießbude, der Umlauf der Figurenuhr | **Vorrunde gebaut** (S23 bis S26): Fenster an allen sichtbaren Seiten, Maueranker statt Reklame, Kirche und Bahnhof gegliedert, der Fahrdraht endet am Mast; zweite Vorrunde (S29, S30): Maueranker gemischt je Haus, „Gerbersheim“ am Bahnhof. **Teil 1 gebaut**: der Klang der Stadt, die Werkbank mit den Reparaturen. **Teil 2 gebaut** (22.12.2026): die Geschichte in Kapiteln (1 bis 3 ganz, 4 bis 6 bis an das Schloss), die Ankunft mit dem Zug, zwei weitere Zwischensequenzen im Kern. Offen: das Fest im Bild |
 | 6 Abend | viele Lichter (Cluster-Shading aus G7k), Dämmerung, Feuerwerk, Luftperspektive | Messungen auf Iris Xe, HD 610, T500 und M2; Budgets je Zelle | Feinschliff nach dem Spielen von Hand |
 
 Danach, je mit einem eigenen Ja: der Browser (S7), Mehrspieler (S5; dafür braucht `game::net` je
@@ -4051,6 +4053,507 @@ fahrenden Scheiben der Schießbahn folgen dem Boden ohne Krater.
 crates.io. Offen wie schon auf `main` sind die vier von jfWord und `render2dtest/window.uis` (Linux). `spelltest/hostile` und `audiotest/silent` (Linux) und
 `updatetest/apply` (Windows) rissen unter der Last ihre Zeitgrenzen und bestehen allein. Die Prüfsummen der Stadt sind unverändert.
 
+## Fehlerrunde nach L2: Flimmern beim Umsehen (Stand 22.12.2026)
+
+Zweig `claude/g2-flimmern` (Basis a62d5a72f). Der Nutzer sieht in der Stadt noch zweierlei flimmern: die Fenster (Sprossen, Rahmen, Läden) und seit der
+Runde am Licht den Boden. Die letzte Runde maß bei 72 und 80 Bildern je Sekunde und geradeaus und fand den Boden ruhig. Der Nutzer spielt anders: Sein
+Bildschirm hat 165 Hz, das Spiel zeigte dort 55 Bilder je Sekunde, und die Sicht folgt der Maus. Genau das wird jetzt gemessen.
+Bilder und Messungen: `C:\Users\jakob\Documents\JFLib-wip-archiv\g2-flimmern\`.
+
+**Vorweg**: Wer eine Stadt von vorher hat, muss ihren Boden neu backen (`python -u apps/game2/tools/welt.py --stadt --release`), sonst bleiben die schwarzen Punkte an
+den Nähten des Pflasters (unten). Alles andere wirkt ohne neues Backen.
+
+### Was neu gemessen wird
+
+`game2 --ruhe DIR --ruhe-teil fenster` ([`ruhe_fenster.rs`](../apps/game2/src/ruhe_fenster.rs), [`ruhe_maus.rs`](../apps/game2/src/ruhe_maus.rs)) dreht die Sicht wie eine
+Hand: 10, 30 und 90 Grad je Sekunde, ungleichmäßig aus einem festen Würfel, als ganze Zählschritte einer Maus mit 125, 500 oder 1000 Meldungen je Sekunde,
+dorthin gegeben, wo auch das Fenster sie nimmt (keine echte Eingabe). Dazu 55 und 82,5 Bilder je Sekunde. Boden und Fenster (die Pixel der Materialien von Rahmen,
+Sprossen und Läden) haben eigene Zahlen. **Flimmern** ist, wie weit ein Punkt der Welt im mittleren von drei Bildern neben dem Mittel der beiden anderen liegt
+(in Stufen von 255), dazu der Anteil der Punkte über 4 und über 16 Stufen. Neu sind auch der Abstand zur Referenz und die Schärfe (feine Zeichnung in Prozent
+der Referenz), **Löcher im Boden**, und `fenster-schritte`: wie gleichmäßig die Kamera von Bild zu Bild geht. `fenster-ursachen` schaltet die Teile ab, während sich die Sicht dreht.
+
+### Die Ursachen
+
+Am Markt, 30 Grad je Sekunde, 55 Bilder je Sekunde, vorher. Punkte über 4 Stufen:
+
+| abgeschaltet | Boden | Fenster |
+| --- | --- | --- |
+| nichts (wie im Spiel) | 0,13 % | 4,91 % |
+| Wolken / ihre Schatten / die Uhr | 0,13 / 0,14 / 0,14 % | 4,65 / 4,71 / 4,86 % |
+| Nebel / die ganze Luft | 0,13 / 0,14 % | 4,70 / 5,14 % |
+| ferne Schatten / weiche Schatten / Schatten der Sonne | 0,15 / 0,13 / 0,09 % | 4,88 / 4,88 / 5,51 % |
+| eine / zwei Kaskaden statt drei | 0,12 / 0,14 % | 4,99 / 5,00 % |
+| Umgebungsverdeckung / in voller Auflösung | 0,14 / 0,12 % | 4,37 / 4,65 % |
+| Normalenkarten / Leute, Wagen, Bahn | 0,14 / 0,09 % | 5,23 / 4,51 % |
+| 16 / 32 statt 8 Bilder in Bewegung | 0,12 / 0,12 % | 3,83 / 3,62 % |
+| FXAA statt der zeitlichen Glättung | 0,93 % | 50,88 % |
+
+Das Licht, die Luft und die Schatten sind es also auch beim Drehen nicht. Gefunden wurden vier andere Dinge:
+
+1. **Die Fenster: die Glättung verwarf beim Drehen ihre Geschichte.** Eine Sprosse ist schmaler als ein Pixel; in manchem Bild trifft die eine Probe des Pixels sie
+   nicht. Im Stehen macht das nichts, weil die gemittelten Bilder davor erst nach mehreren Widersprüchen hintereinander aufgegeben werden. Für alles, was sich um
+   mehr als ein halbes Pixel je Bild bewegt, galt das nicht: Es wurde für „eben erst frei geworden" gehalten. Beim Umsehen wandert aber das ganze Bild (30 Grad je Sekunde sind
+   10 Pixel je Bild). **Jetzt entscheidet die Tiefe**: Die Glättung merkt sich je Pixel, wie weit weg das Nächste war; frei geworden ist nur, wo vorher etwas Näheres stand
+   und seither einen anderen Weg ging (docs/RENDER3D.md, „Zeitliche Kantenglättung"). Dazu tastet sie die alten Bilder etwas schärfer ab, was die feine Zeichnung erhält.
+2. **Der Boden vor den Füßen wippte.** Die Maus dreht die Sicht sofort, der Punkt, um den sich die Kamera dreht (die Schulter), kam aber aus den beiden letzten Takten:
+   60 Takte und 55 Bilder gehen nicht ineinander auf, also lief er in jedem Bild um ein anderes Stück nach. Jetzt gehört er zur Drehung des Bilds (`Moment::blick`).
+   Diese Unruhe ist erst sichtbar, seit die Maus zwischen den Takten dreht (S36).
+3. **Schwarze Punkte im Pflaster.** Der Streifen der Straßenbahn und der Platz daneben werden für sich gepflastert, und ihre Ränder passen nur auf einen Zentimeter. Durch die Fugen
+   sah man 15 cm tief ins Dunkle; beim Umsehen wanderten dort schwarze Punkte an den Schienen entlang. Jetzt liegt unter beiden Nähten, 2 mm tiefer, noch einmal Pflaster (`boden.jfs`, „belag naht").
+4. **55 Bilder je Sekunde** machen jeden Schritt der Bewegung um die Hälfte größer als 82,5 (unten).
+
+### Zahlen
+
+Punkte über 4 und über 16 Stufen, wie im Fenster (mit Rauch), vorher → jetzt. Fehler (Stufen) und Schärfe neben der Referenz (Boden / Fenster) von jetzt:
+
+| Ort | Bilder/s | Boden über 4 | Fenster über 4 | Fenster über 16 | Fehler | Schärfe |
+| --- | --- | --- | --- | --- | --- | --- |
+| Markt, 10 Grad/s | 55 | 0,23 → 0,07 % | 5,03 → 0,21 % | 0,012 → 0,004 % | 5,2 / 7,4 | 92 / 84 % |
+| Markt, 30 Grad/s | 55 | 0,13 → 0,07 % | 4,91 → 0,52 % | 0,023 → 0,007 % | 5,0 / 7,5 | 92 / 83 % |
+| Markt, 90 Grad/s | 55 | 0,31 → 0,19 % | 6,05 → 0,97 % | 0,060 → 0,000 % | 5,1 / 8,2 | 95 / 84 % |
+| Markt im Gehen, 30 Grad/s | 55 | 0,39 → 0,12 % | 4,63 → 0,37 % | 0,001 → 0,000 % | 5,3 / 7,4 | 90 / 82 % |
+| Hohe Straße, 30 Grad/s | 55 | 0,29 → 0,07 % | 3,68 → 0,20 % | 0,023 → 0,001 % | 5,0 / 6,2 | 92 / 82 % |
+| Hohe Straße im Gehen, 30 Grad/s | 55 | 0,20 → 0,10 % | 3,40 → 0,19 % | 0,003 → 0,000 % | 5,3 / 6,1 | 90 / 83 % |
+| Gasse, 30 Grad/s | 55 | 0,05 → 0,00 % | 0,15 → 0,02 % | 0,000 → 0,000 % | 1,9 / 1,3 | 100 / 90 % |
+| Fassaden 10 bis 28 m, 30 Grad/s | 55 | 0,12 → 0,06 % | 0,64 → 0,06 % | 0,000 → 0,000 % | 5,4 / 3,1 | 92 / 88 % |
+| Markt, 10 Grad/s | 82,5 | 0,23 → 0,08 % | 4,98 → 0,19 % | 0,005 → 0,000 % | 5,3 / 7,6 | 92 / 84 % |
+| Markt, 30 Grad/s | 82,5 | 0,15 → 0,09 % | 4,68 → 0,45 % | 0,009 → 0,005 % | 5,1 / 7,6 | 92 / 83 % |
+| Markt, 90 Grad/s | 82,5 | 0,29 → 0,19 % | 6,35 → 1,05 % | 0,030 → 0,002 % | 5,0 / 8,2 | 94 / 85 % |
+| Markt im Gehen, 30 Grad/s | 82,5 | 0,35 → 0,16 % | 4,54 → 0,26 % | 0,015 → 0,003 % | 5,3 / 7,6 | 90 / 83 % |
+| Hohe Straße, 30 Grad/s | 82,5 | 0,27 → 0,07 % | 3,66 → 0,14 % | 0,012 → 0,000 % | 5,1 / 6,1 | 92 / 83 % |
+| Hohe Straße im Gehen, 30 Grad/s | 82,5 | 0,24 → 0,11 % | 3,66 → 0,20 % | 0,004 → 0,000 % | 5,2 / 6,2 | 91 / 83 % |
+| Gasse, 30 Grad/s | 82,5 | 0,04 → 0,00 % | 0,16 → 0,01 % | 0,000 → 0,000 % | 1,9 / 1,3 | 100 / 91 % |
+| Fassaden 10 bis 28 m, 30 Grad/s | 82,5 | 0,10 → 0,07 % | 0,51 → 0,03 % | 0,000 → 0,000 % | 5,4 / 3,1 | 91 / 87 % |
+
+**Die Fenster** flimmern beim Umsehen noch zu einem Fünfundzwanzigstel bis einem Sechstel so oft; über 16 Stufen springt an keinem Ort mehr als vorher. **Der Boden** ist überall ruhiger, an
+elf der sechzehn Zeilen auf der Hälfte oder darunter. Darüber liegen der Markt bei 30 und 90 Grad je Sekunde (0,13 → 0,07 und 0,31 → 0,19 % bei 55, 0,15 → 0,09 und 0,29 → 0,19 % bei 82,5 Bildern) und die Fassaden bei 82,5 (0,10 → 0,07 %).
+Viel weiter herunter geht es nicht: Die Referenz mit 16 Proben je Pixel hat am Markt bei 30 Grad selbst 0,30 und 0,39 % (Fenster: 7,2 und 7,3 %), das Bild ist also schon ruhiger als sie. Was am Boden sonst auffiel, waren
+vermutlich die Punkte 2 und 3 oben; sie stehen nicht in dieser Tabelle, weil sie an der Kamera und am Pflaster liegen.
+
+Weicher ist es nicht geworden: Neben der Referenz liegt das ganze Bild am Markt 4,34 → 4,28 Stufen, seine feine Zeichnung 84,1 → 85,6 % (Hohe Straße im Gehen: 4,23 → 4,25 und 82,4 → 83,3 %).
+Mehr Bilder zu mitteln (12 statt 8 in Bewegung) hätte noch einmal ein Viertel des Flimmerns genommen, aber die feine Zeichnung am Boden von 92 auf 84 % und an den Fenstern von 83 auf 75 % gedrückt: nicht gemacht.
+
+Geradeaus, stehend und mit der Straßenbahn (55 Bilder je Sekunde, Punkte über 4 Stufen): nirgends schlechter.
+
+| Ort | Boden | Fenster |
+| --- | --- | --- |
+| Hohe Straße im Gehen | 0,21 → 0,06 % | 0,76 → 0,11 % |
+| unter den Drähten im Gehen | 0,24 → 0,05 % | 0,22 → 0,05 % |
+| der Boden am Markt | 0,05 → 0,04 % | 0,47 → 0,14 % |
+| nahe Fassaden | 0,12 → 0,05 % | 0,06 → 0,03 % |
+| Bahn in der Haltestelle | 0,00 → 0,00 % | 0,07 → 0,07 % |
+| Bahn, die vorbeifährt | 3,04 → 3,04 % | 0,19 → 0,17 % |
+| in der Bahn mitfahrend | 0,11 → 0,00 % | 0,13 → 0,01 % |
+
+Auf der Hohen Straße geradeaus verliert die obere Bildhälfte dabei zwei Punkte feiner Zeichnung (69,2 → 66,9 %; Fehler 3,87 → 3,94 Stufen); ein Teil davon war das Flimmern selbst.
+
+**Rauch** hat keine Tiefe: Die neue Regel allein hätte ziehenden Rauch einige Bilder lang nachgezogen (`render3dtest smoke`: 1,19 → 2,60 Stufen neben der Referenz). Er sagt der Glättung deshalb jetzt, wo er ist; unter ihm gilt als frei,
+was nicht mit ihm zieht (1,18).
+
+Wie gleichmäßig die Kamera von Bild zu Bild geht (Punkt 2):
+
+| Kamera, Maus mit 1000 Meldungen | 10 Grad/s | 30 Grad/s | 90 Grad/s |
+| --- | --- | --- | --- |
+| Boden vor den Füßen auf und ab, 55 Bilder/s (Pixel im Mittel, größter) | 0,08 (0,30) → 0,00 | 0,22 (0,90) → 0,00 | 0,67 (2,89) → 0,00 |
+| 82,5 Bilder/s | 0,08 (0,25) → 0,00 | 0,16 (0,48) → 0,00 | 0,44 (1,13) → 0,00 |
+
+Löcher im Boden (Pixel eines Bildes, das Viertel, alt und neu gebacken): am Markt beim Drehen 445 → 6, der Boden am Markt 199 → 3.
+
+### Nachtrag: der Umriss der Figur
+
+Der Nutzer fand das Bild danach fast ruhig, nur die eigene Figur flimmerte „jetzt". Die Messung konnte das nicht sehen: Sie folgt Punkten der Stadt, und die Figur geht mit der Kamera. Neu ist
+`--ruhe-teil figur`: der Fehler neben der Referenz, Bild für Bild, innen, am Rand, im Saum (zwei Pixel außerhalb) und im Streifen daneben (bis 24 Pixel). 82,5 Bilder je Sekunde, Stufen, in Klammern
+Pixel über 16 Stufen:
+
+| Saum der Figur | vor der Runde (a62d5a72f) | danach (994662097) | jetzt | die Referenz selbst |
+| --- | --- | --- | --- | --- |
+| sie steht, niemand rührt die Maus an | wie danach | 1,83 (1,54 %) | 0,53 (0,21 %) | 0,19 |
+| Markt, 30 Grad/s | 12,6 (26,6 %) | 12,8 (26,6 %) | 13,4 (28,1 %) | 19,5 |
+| Markt, 90 Grad/s | 15,2 (32,8 %) | 16,5 (35,3 %) | 16,0 (34,4 %) | 31,6 |
+| Markt im Gehen, 30 Grad/s | 13,4 (29,4 %) | 14,4 (31,5 %) | 14,2 (31,0 %) | 23,4 |
+| Streifen daneben, 30 / 90 Grad/s | 5,8 / 7,2 | 5,7 / 7,1 | 5,6 / 6,9 | 17,8 / 29,4 |
+
+Innen ist die Figur ruhig (0,1 bis 1,7 Stufen, jeweils unter der Referenz bis auf das Stehen: 0,10 gegen 0,04). **Der Umriss der stehenden Figur** flimmerte schon immer; aufgefallen ist er, seit der Rest ruhig ist. Sie atmet, um
+Hundertstel eines Pixels je Bild. Am Umriss war das nächste der 3 x 3 Pixel, je nach Versatz des Bilds, einmal die Figur und einmal der Boden, also einmal „bewegt sich selbst" und einmal nicht, und jeder Wechsel warf die gemittelten
+Bilder dieses Pixels weg. Jetzt bewegt sich selbst nur, was gegen die Kamera mehr als ein Viertel Pixel je Bild geht. Damit eine solche Figur beim Drehen trotzdem sauber frei gibt und verdeckt, sagt auch das jetzt die Tiefe; das
+nützt nebenbei jeder Laterne und Hausecke (frisch aufgedeckt am Markt: Fehler 8,74 → 8,48 Stufen). Boden und Fenster sind wie vorher (0,694 → 0,695 und 1,821 → 1,827 Stufen).
+Eine weichere Glättung für frisch aufgedeckte Pixel machte den Streifen schlechter (5,8 → 6,4) und ist wieder draußen.
+`render3dtest temporal` hält es fest: Neben einem Brett, das atmet, ändert sich ein Pixel um 0,14 Stufen je Bild (vorher 0,42), neben einem stillen um 0,13.
+
+### 82,5 Bilder je Sekunde
+
+Mehr als 80 Bilder zeigt das Spiel nicht (S35), und bei 165 Hz geht es nur mit 82,5 oder 55 gleichmäßig. Die Grenze gibt jetzt um 3,5 % nach (`takt.rs`, `EBEN`): 165 Hz bekommt 82,5; 60, 75, 100, 120, 144 und
+240 Hz bleiben bei 60, 75, 50, 60, 72 und 80. Mehr Bilder kosten mehr GPU: Ein Bild auf dem Weg durch die Stadt braucht auf der RTX 2070 SUPER im Mittel (Median) rund 7,0 ms, bei 55 Bildern ist sie also zu 39 % ausgelastet, bei 82,5 zu 58 %. Das Bild selbst kostet kaum mehr als vorher
+(Median von fünf Läufen im Wechsel 6,86 ms, jetzt von vier 7,03, je Paar −1,18, +0,22, +0,53 und −0,16 ms: das ist die Last anderer Programme; der geänderte Durchgang allein 0,40 → 0,45 ms). Wer es ruhiger für die Karte will: `--rate 60` gibt bei 165 Hz wieder 55.
+
+### Die Belichtung
+
+Sie wurde am ersten Bild gemessen und blieb dann stehen. Im Fenster ist dieses erste Bild der Ladeschirm, dahinter leeres Land: Belichtung 0,70 (morgens, in der ganzen Stadt danach; mit einem echten Fenster
+nachgemessen: der Boden am Markt auf eine Zehntelstufe gleich mit 0,70). In den Werkzeugen war es so viel Stadt, wie der Rechner in 40 ms je Bild geschafft hatte: bis 1,2, unter Last weniger; dasselbe Bild kam mit 77 oder
+108 Stufen Helligkeit heraus. Mit der gemessenen Bildzeit hatte das nichts zu tun. Auf dem Übungsplatz hing sie am Ort, an dem man begann (Kasernenhof 0,70, Waldrand 1,36).
+
+Jetzt ist sie eine Zahl je Ort, Tageszeit und Wetter (`luft.rs`, `Licht::stufe`), und zwar die, die das Fenster hatte: Stadt morgens 0,70, abends 0,828; Übungsplatz 0,70, im Nebel 0,40 (mittags 0,474), das sind die
+Werte des Kasernenhofs, mit dem die Startseite beginnt. Das Spiel sieht aus wie bisher; die Bilder von `--ansichten` und `--munster-bilder` sind jetzt so hell wie das Spiel, also dunkler als die alten von einem freien Rechner.
+Bewiesen: `--ansichten` (Markt, morgens und abends) und `--munster-bilder` (Heide, Hof, Luftbild) je zweimal, einmal mit `--lade-bremse 7` (nur jedes siebte Bild darf laden: 182 statt 21 Bilder, bis alles da war): Byte für Byte gleich.
+`--ruhe-teil belichtung` sagt, was die Automatik für ein neues Licht nehmen würde.
+
+### Geprüft
+
+- `render3dtest` Windows 68 von 68 Skripten; Linux: die neun, die der Umbau berührt (Glättung, Rauch, Pflanzen, je auch mit Prüfschicht, dazu sRGB, Pixel, Bild), mit dem Endstand 9 von 9, dazu ein voller Lauf vor der Änderung am Rauch (65 von 68: zweimal der Rauch, der seither
+  stimmt, einmal eine Zeitgrenze unter Last). `temporal` hat eine neue Prüfung: ein Zaun dünner Stäbe, während sich die Sicht dreht (0,44 Stufen neben der Referenz, FXAA 0,67; der Shader vorher 0,53, erlaubt sind 0,7 davon).
+- `game2` Windows 10 von 10 Skripten, Linux 10 von 10; `--test takt` 191 Prüfungen (165 Hz und die krummen 164,83 und 165,08 geben 82,5, 60 bis 240 Hz sonst wie bisher), `--check` und `build_rs.py check` in Ordnung.
+- Unverändert: die vier Prüfsummen der Stadt und die vier von `modeltool --checksum`. Die Form des Bodens (Kollision, ferne Stadt) bleibt; nur zwei nahe Zellen backen anders.
+
+### Offen
+
+- (erledigt) Die ganze Stadt ist seit dem 22.12.2026 neu gebacken: nur die zwei nahen Zellen am Markt sind anders, alle Prüfsummen gleich, 32 Ansichten außerhalb des Pflasters gleich.
+  Löcher im Boden in der ganzen Stadt bei 82,5 Bildern je Sekunde: am Markt beim Drehen 448 → 15 Pixel, der Boden am Markt 223 → 32.
+- **Die Maus selbst**: Ein Bild zeigt ganze Zählschritte (je 1,4 Pixel) und je nach Augenblick eine Meldung mehr oder weniger: 0,6 Pixel Unruhe bei 1000 Meldungen je Sekunde, 2 Pixel (bei schnellem Drehen 6 bis 7) mit einer
+  Maus von 125. Das ließe sich nur mit Zeitstempeln der Meldungen glätten (lib/ui) und ist nicht geändert.
+- Was der Rand eines nahen, sich bewegenden Dings freigibt, ist im ersten Bild danach so rau wie vorher (eine Probe je Pixel); es ist nach wenigen Bildern ruhig.
+- Auf dem Übungsplatz begann ein Spiel an anderen Orten als dem Kasernenhof bisher heller (bis 1,5 statt 0,70). Soll die Heide heller sein, ist es eine Zahl in `luft.rs`.
+
+## Welle 5, Teil 2: die Geschichte (Stand 22.12.2026)
+
+Aus dem Umriss (S34) ist ein spielbarer Anfang geworden: ein Rahmen für Kapitel und Zwischensequenzen, die Kapitel 1 bis 3 ganz, Kapitel 4 bis
+vor das Schloss. Das Schloss ist gebaut (Abschnitt „Schloss Hohenkalm“ unten), steht aber bis zur Welle des Geländes in einer eigenen Welt. Die Gespräche, Dinge und
+Zwischensequenzen der Kapitel 4 bis 6 stehen als Dateien da und laufen im Kern durch; im Fenster beginnen sie, sobald die Orte des Schlosses einen Punkt haben. Die ganze Geschichte zum Lesen schreibt `game2 --kapitel-text DATEI` (rund 7200 Wörter, in der Reihenfolge des Spiels).
+
+### Was man spielt
+
+1. **Ankunft.** „Neues Spiel“ in der ganzen Stadt beginnt mit der ersten Zwischensequenz (57 s): Der Zug mit der Lokomotive KALME fährt ein, Stationsvorsteher Brandes ruft die
+   Station aus, man steigt mit dem Koffer aus der dritten Klasse, liest den Brief des Großonkels und geht zur Straßenbahn. Sie lässt sich mit einer gehaltenen Taste überspringen,
+   danach steht alles wie nach ihr. Man fährt zum Markt, bekommt von Hagedorn den Schlüssel und den Schuldbrief (1200 Mark), schließt auf, nimmt Lindners Taschenuhr an und
+   repariert sie; im Deckel findet die Lupe das erste Zeichen. „Neues Spiel am Markt“ beginnt wie bisher ohne die Ankunft.
+2. **Der Name Haberland.** Sechs Kunden kommen selbst in den Laden, jeder mit einem Gespräch und einer Uhr, in der ein Zeichen steckt: E. H., ein Tag, ein kleiner Turm. Das Notizbuch
+   (N) hält sie fest. Im Kassenbuch auf dem Pult, das man blättert, steht an denselben Tagen „Nachts: … nach H.“, mit demselben Turm am Rand. H. kann Hagedorn sein, der Hirsch, die
+   Hafnergasse; zwei Kunden wissen etwas, das nur zum Schloss passt. Wer es erschlossen hat, sagt es Hagedorn oder Lindner, und es wird einmal ausgesprochen.
+3. **Über Land.** Stellmacher Grabow in Erlenried hat 22 Arme ohne Hände gedrechselt, Frau Achenbach am Vorwerk des Lindenhofs eine Welle aus einem Göpel verkauft: jeder weiß die Hälfte.
+   Sie reden erst mit jemandem, der etwas bringt (die Marken `fahrt.erlenried` und `fahrt.lindenhof` oder irgendeine Fuhre, `fahrten.zahl`): Das Kapitel braucht die Fahrten.
+4. **Linie 1** (bis an das Tor). Brandes sucht jemanden an die Kurbel (`schicht.frei`); die Schicht endet am Schloss (`schicht.schloss`). Verwalter Thiele lässt einen an die Turmuhr. Ihr
+   Fehler ist ein Keil aus Lindenholz mit dem Zeichen.
+5. **Das Schloss** (im Kern). Hinter der Bretterwand klopft jemand im Takt; dahinter sitzt der Großonkel mit gebrochenem Bein (Zwischensequenz 2). Sechs Dinge fehlen seiner Figurenuhr, jedes hat
+   jemand, den man schon kennt.
+6. **Das Stadtfest** (im Kern). Nachts bringt Lindner alles zum Rathaus, man baut die Uhr in der Kammer hinter der Nische ein, die Reihenfolge hat der Großonkel gesagt. Der Bürgermeister, der vor
+   zwölf Jahren am lautesten gelacht hat, hört sie sich an. Um zwölf läuft sie (Zwischensequenz 3); die Stadt zahlt 1200 Mark, der Rest der Schuld ist getilgt, was man schon
+   abgezahlt hatte, bekommt man zurück.
+
+Kein Schritt hängt an einer Uhr, keiner verlangt eine Reihenfolge, die der Text nicht nennt, und was man zu früh erfährt, zählt. Raten von 20 Mark an Hagedorn sind freiwillig; jede
+bringt ein Pfand zurück (Lupe, Fotografie, 10 Mark Zinsen, ein schwarzer Springer) und einen Satz mehr über die Donnerstage der beiden am Schachbrett.
+
+### Der Rahmen
+
+| Was | Wo |
+| --- | --- |
+| Kapitel, Notizbuch, Kassenbuch, Leute, Kunden im Laden, Zwischensequenzen im Takt | `game2_core/kapitel.rs`, ihre Daten gelesen in `erzaehlung.rs` |
+| der Zug auf seinem Gleis (Lage, Tempo, Türen, Räder) | `game2_core/zug.rs` |
+| Balken, Untertitel, Titel, Notizbuch, Kassenbuch, die Lupe | `src/zwischen.rs` |
+| Zug, Koffer, Rauch und Dampf im Bild | `src/bild_zug.rs`, `src/stadtrauch.rs` |
+| Texte, Orte, Zeichen, Kassenbuch, Zwischensequenzen | `content/spiel/geschichte/` (`kapitel.txt`, `kapitel_orte.jfs`, `k_*.txt`, `film_*.txt`, `zeichen.jfs`, `kassenbuch.*`) |
+| Lokomotive, Abteilwagen, Koffer | `content/zug/` |
+| die Bahnlinie durch die ganze Stadt | `content/welt/gleise.jfs` (vorher lag nur südlich des Bahnhofs ein Stück Gleis) |
+
+- **Ein Kapitel ist ein Auftrag** der Geschichte (lib/game), dessen Schritte Marken und Zähler lesen. Ein Schritt ist erledigt, wenn seine Bedingung gilt, gleich in welcher Reihenfolge.
+- **Alte Spielstände** (vor diesem Teil) laufen weiter: Wer Hagedorn und Lindner schon kennt, bekommt die passenden Marken, die Ankunft gilt als gesehen. Der neue Abschnitt `KAPI` des Spielstands und
+  der Anteil an der Prüfsumme entstehen erst, wenn die Geschichte begonnen hat; die vier alten Zeilen von `--sums` sind deshalb unverändert.
+- **Eine Zwischensequenz** ist eine Zeitleiste von lib/game (Kamera, Wege, Untertitel, Ereignisse); die Stadt lebt darin weiter, der Verkehr und die Leute weichen den Figuren aus. In jedem Takt
+  geprüft: keine Figur in einer Wand, die Füße am Boden, die Kamera in keinem Haus, die Räder des Zugs auf der Schiene.
+- **Ein Kunde** kommt von der Straße durch die Tür an die Theke, wartet, bis man mit ihm spricht, und geht wieder. Steht man ihm im Weg, sucht er sich einen Weg um einen herum; ist keiner frei, bittet er darum.
+- **Ein Ort mit Namen ohne Punkt** (`nil` in `kapitel_orte.jfs`) heißt: gibt es noch nicht. Was an ihm steht, fehlt dann, und die Geschichte wartet dort. Wer ihn baut, setzt nur den Punkt ein.
+
+```sh
+build/win/game2.exe --test kapitel [--quick] [--welt build/game2-stadt]     # die Geschichte: im Nachbau und in der ganzen Stadt
+build/win/game2.exe --test kapitel --nur-stadt --teil film                  # ein Teil der Stadt: orte, film, wege, kapitel1, besuch
+build/win/game2.exe --test kapitel --nur-stadt --punkte "582.0,803.9"       # wie weit Hindernisse um einen Punkt weg sind
+build/win/game2.exe --kapitel-text geschichte_lesen.md                      # alle Texte zum Lesen
+build/win/game2.exe --kapitel-bilder DIR --blicke "NAME:ex,ey,ez,zx,zy,zz;.." --welt build/game2-stadt   # die Stadt von freien Punkten aus
+build/win/game2.exe --bench --bench-teil stadt --ohne-geschichte            # die Messung in der Stadt ohne die Leute der Geschichte
+build/win/game2.exe --kapitel 4                                              # ein neues Spiel beginnt am Markt in Kapitel 4 (2 bis 4), zum Ausprobieren
+# in einem Skript: "cmd 17 N" stellt vor eine Person der Geschichte, "cmd 18 N" setzt einen Zustand, "cmd 19 N" stellt an die Orte der Fahrten (src/app.rs)
+```
+
+### Was das Schloss für die Geschichte braucht
+
+Fünf Punkte in `kapitel_orte.jfs`, je Ort und Blick; mehr Code braucht es nicht, bis auf das Tuch und das Bild der Turmuhr. Gebaut ist alles aus der Tabelle; die
+Punkte liegen in `content/spiel/schloss_orte.jfs` bereit und gelten, sobald das Schloss mit dem Gelände in der Stadt steht.
+
+| Ort | Was dort steht | Was man dort tut |
+| --- | --- | --- |
+| `schloss_tor` | Verwalter Thiele vor dem Tor, 2 m Platz für den Spieler vor ihm, in Sichtweite der Endhaltestelle | mit ihm sprechen; ist er einverstanden, steht das Tor offen |
+| `schloss_hof` | der Hof mit weißem Kies (er steckte in Lottes Hufen), eine Droschke muss hinein und wenden können | hindurchgehen |
+| Treppe im Turm | 112 Stufen; auf der neunzigsten ein Stuhl, daneben ein leerer Teller | hinaufgehen (etwa 20 m hoch, begehbar) |
+| `turm_uhr` | die Uhrkammer, etwa 5 × 5 m, 3,5 m hoch: das Uhrwerk mit vier Rädern so groß wie ein Tisch, zwei Gewichte, ein Pendel; die Zeiger außen auf zehn nach vier, bis `turmuhr.heil` gesetzt ist, danach die Zeit | das Uhrwerk benutzen |
+| `turm_wand` | eine Bretterwand neben dem Uhrwerk, sauber gefugt, mit einer Tür, die man nicht als Tür erkennt; offen, sobald `onkel.gefunden` steht | horchen und klopfen |
+| `turm_werkstatt` | dahinter etwa 6 × 7 m, 3 m hoch. Der Punkt ist der Stuhl des Großonkels, sein Blick geht zur Tür, 5 m vor ihm. Vom Stuhl aus links: elf Figuren und ein Pferd unter einem Tuch (`tuch.ab` nimmt es fort); rechts das Fenster und eine Werkbank, vier Glocken, eine Kiste für das Bein, Suppenteller | Zwischensequenz 2, danach mit ihm sprechen und die sechs Dinge bringen |
+
+Die Kamera der Sequenz 2 bewegt sich (vom Stuhl aus) zwischen 0,6 m links und 2,6 m rechts, bis 4,4 m vor ihm und in höchstens 1,8 m Höhe: Dort darf nichts Hohes stehen.
+
+### Die Figurenuhr (für den Modellbau)
+
+Über dem Portal des Rathauses, zum Markt hin: eine Nische 2,40 m breit und 1,90 m hoch, der Sims rund 5,5 m über dem Platz, dahinter eine Kammer. Darin ein Kranz auf einer Welle von
+2,10 m, darüber ein Zifferblatt und der Spruch *Tempora labuntur* in Gold, so groß, dass man ihn vom Brunnen aus liest; vier Glocken, die kleinste wie ein Apfel. Bis zum Fest hängt ein Tuch davor.
+Um zwölf gehen die Figuren aus Lindenholz, so hoch wie ein Kind (1,10 bis 1,25 m), bemalt, mit vergoldeten Hüten, rechts heraus, einmal herum und links hinein:
+
+| Figur | Was sie tut |
+| --- | --- |
+| der Bäcker | verneigt sich als Erster und fällt dabei fast um |
+| Bürgermeister Overbeck | setzt sich, steht auf, setzt sich wieder |
+| Frau Wendt | dreht sich unter einem goldenen Hut |
+| der Hirschwirt | hebt den Krug, dreimal, und trinkt |
+| Lehrer Sommer | hebt den Zeigefinger |
+| Brandes | hebt die Kelle, sieht auf die Uhr |
+| Pfeiffer | läutet seine Schelle |
+| Grabow | hobelt |
+| Hagedorn | zieht einen Springer und zieht ihn zurück |
+| Kutscher Lindner mit Lotte und der Droschke | Lotte nickt, er lüftet den Hut |
+| Liesel mit dem Reifen, 1,21 m, mit Schleife | kommt als Letzte heraus und ist als Erste wieder drin |
+
+Sie hört auf die Ereignisse `uhr.zwoelf` (zwölf Schläge, ein Umlauf, 32 s) und `uhr.halt`. Außerdem fehlen der dritten Sequenz noch ihre Bilder zu `gelaechter`, `abend` und
+`feuerwerk`: Bis dahin läuft sie mit Leuten, Kamera und Text vor dem Rathaus am hellen Tag.
+
+### Geprüft
+
+- **Die Gruppe `kapitel`** (12303 Prüfungen, 67 s; `--ganz` spielt mehr zufällige Spieler): der Inhalt ohne Befund von lib/game; die Geschichte im Nachbau von der Ankunft bis nach
+  dem Fest gespielt, mit einem Spielstand je Kapitel, der neu geladen gleich weiterläuft; sechs (mit `--ganz` 24) Spieler, die tun, was ihnen einfällt, kommen alle ans Ende; Spielstände von vorher.
+  Die Fahrten, die Schicht und die Orte des Schlosses setzt dabei die Prüfung.
+- **In der ganzen Stadt**: jeder Ort und jede Person gegen die gebackene Stadt; die Ankunft Takt für Takt (3447 Takte, der nächste Passant 7,1 m von der Kamera und 0,6 m von einer Figur); die Wege zu Fuß
+  zwischen den Leuten; Kapitel 1 allein durch Eingaben gespielt (6 bis 7 Minuten mit einem Spieler, der nichts liest); zwei Kunden, die hereinkommen, auch um einen Spieler herum, der im Weg steht.
+- `game2 --check` mit dem Viertel ohne Befund, dazu in der Stadt `spiel`, `speichern`, `welt`, `reparatur`, `klang`, `leben`, `passanten`, `verkehr`, `munster`; die Fensterskripte unter Windows und Linux; `geschichte/ankunft.uis`
+  und `anfang.uis` von Hand (Windows).
+- **Prüfsummen** (`--sums --welt build/game2-stadt`, Windows und Linux gleich): die vier Zeilen wie vorher, neu `kapitel=28cde248cd63979b`. `modeltool --checksum` unverändert.
+- **Modelle**: Lokomotive (34564 Dreiecke), Abteilwagen (29984), Koffer (1912) bestehen die Passung ohne Befund (`apps/modeltool/tests/zug_*.uis`).
+
+### Was es kostet
+
+`game2 --bench --bench-teil stadt --nur gehen` (RTX 2070 SUPER, 1920 × 1080, Median; drei Runden abwechselnd, unter der Last anderer Sitzungen; hier je die ruhigste). „Ohne“ ist derselbe Bau mit
+`--ohne-geschichte`, „vorher“ der Bau von `a62d5a72f`.
+
+| ms | mit der Geschichte | ohne | vorher |
+| --- | --- | --- | --- |
+| CPU je Bild | 1,94 | 1,95 | 1,95 |
+| davon der Takt | 0,36 | 0,34 | 0,35 |
+| GPU je Bild | 6,36 | 6,39 | 6,33 |
+
+Der Unterschied liegt unter dem, was die Läufe untereinander streuen.
+
+### Nicht gebaut
+
+- Das Schloss steht noch nicht in der Stadt: Kapitel 4 endet im Fenster nach der Schicht vor seinem Tor. Die Figurenuhr ist als Modell gebaut, hängt aber noch nicht im
+  Rathaus; in der dritten Sequenz fehlen Uhr, Abendlicht, Gelächter und Feuerwerk im Bild und im Ton.
+- Während der Sequenz am Rathaus stehen die Leute, die in ihr vorkommen, nicht zugleich an ihrem Platz, aber Hagedorn und Lindner (Figuren aus Welle 4) stehen weiter vor der Werkstatt und am Brunnen.
+- Die Flügel des Rathausportals sind gebacken und zu: Die Kammer hinter der Nische benutzt man vor ihm. Der Koffer verschwindet, wenn die Werkstatt aufgeschlossen ist.
+- Wie lange ein Mensch braucht, ist nicht gemessen. Der Spieler der Prüfung, der nichts liest und zwischen den Leuten versetzt wird, braucht gut 8 Minuten; dazu kommen das Lesen (7200 Wörter),
+  die Wege, das Basteln an sieben Uhren, die Fuhren und die Schicht.
+
+## Welle 5, Teil 2: Botengänge, Fahrgäste und die Schicht auf der Straßenbahn (Stand 22.12.2026)
+
+Drei Arten Arbeit außerhalb der Werkstatt, jede von Anfang bis Ende spielbar, in der ganzen Stadt mit ihren Leuten, dem Verkehr und der Bahn. Sie öffnen mit den
+Marken der Geschichte: `fahrten.frei` am Ende von Kapitel 1, `schicht.frei` bei Brandes in Kapitel 4. Zum Ausprobieren: `--kapitel 2` und `--kapitel 4`.
+
+### Botengänge
+
+Neben der Tür der Werkstatt steht die Tafel „Botengänge und Fuhren“. An ihr hängen drei Zettel für die Stadt und einer über Land, aus einer gesäten Reihenfolge von
+18 Botengängen; keiner kommt wieder, bevor 14 andere dran waren (`content/spiel/fahrten_orte.jfs`). Man nimmt einen Zettel, holt die Ware (Sack, Korb, Kiste, Uhr
+im Kasten), bringt sie, und an beiden Enden steht jemand und sagt zwei oder drei Sätze dazu (`content/spiel/geschichte/fahrten.txt`).
+
+- **Zu Fuß** liegt die Ware in den Händen. Wer trägt, geht, er rennt und springt nicht und setzt sich nicht ans Werk. **Im Wagen** steht sie links auf der
+  Rückbank; man stellt sie von der Seite hinein und nimmt sie dort wieder heraus.
+- **Über Land** geht es nach Erlenried und zum „Vorwerk des Guts Lindenhof“. Das Gut selbst ist im Plan nur ein Feld: Das Vorwerk ist ein Hof in Erlenried
+  gegenüber dem Dorfplatz, bis es das Gut gibt.
+- Zwischen dem Stadtrand und Erlenried hat die gebackene Stadt keine Zelle. Dort liegt jetzt ein eigenes Modell (`content/spiel/landstrasse.jfs`: Kiesband, Bankette,
+  Wiesen, Telegrafenstangen, Kilometersteine, Apfelbäume); das Spiel nimmt für den Boden denselben Querschnitt (`game2_core/landstrasse.rs`). Der Verkehr
+  fährt bis zum Dorfplatz und wendet dort.
+- Lohn: 3 bis 5,50 Mark in der Stadt, 9 bis 13,50 über Land. Es gibt keine Uhr, die mitläuft, und keinen Abzug.
+
+### Fahrgäste
+
+Solange der Spieler im Wagen sitzt und nichts gefahren wird, hebt ab und zu jemand am Straßenrand den Arm (27 Halte vor Läden). Man hält daneben; der Gast geht zur
+Wagentür auf der Gehwegseite, sie öffnet sich, er setzt sich auf die Rückbank und nennt sein Ziel. Steht dort etwas, bittet er, ein Stück weiter zu fahren. Am Ziel
+steigt er aus, zahlt und geht zur Ladentür. Solange die Tür offen ist, hält die Handbremse.
+
+- Der Fahrpreis folgt dem Weg (1,50 bis 4 Mark), dazu bis zu einer Mark Trinkgeld. Hartes Bremsen, der Bordstein und schnelle Bögen summieren sich zu einer
+  „Unruhe“; gezeigt wird sie nicht, der Gast sagt, was er davon hält („Sachte, bitte.“).
+
+### Der Weg
+
+- **Der Stadtplan** (M, Pad: Zurück): der Plan von 1912 als gefaltetes Blatt, aus denselben Straßen wie die Stadt (`tools/karte.py` →
+  `content/spiel/stadtplan.jfs`), mit der eigenen Stelle und dem Ziel.
+- **Der Hinweis** (`game2_core/wegweiser.rs`): im Wagen steht die Straße, in der man ist, und davor ein Satz wie „Die nächste links, Mühlgasse.“ Sitzt ein Gast im Wagen,
+  sagt er ihn und zeigt in die Richtung.
+
+### Die Schicht
+
+Am Bahnhof und am Schloß steht der Fahrmeister. Er bietet eine ganze Runde an (2 348 m, 14 Halte, etwa 13½ Minuten) oder den halben Weg. Das Bild wird kurz dunkel, dann
+steht der Spieler auf dem vorderen Perron.
+
+| | Tasten | Pad |
+| --- | --- | --- |
+| Kurbel eine Stufe weiter (löst zuerst die Bremse) | W | rechter Trigger |
+| Kurbel zurück, dann Bremse anziehen | S | linker Trigger |
+| schnell bremsen | Leertaste | B |
+| Gitter öffnen und schließen, Stange umlegen, abrechnen | E | A |
+| Glocke | H | Y |
+| den Wagen dem Wagenführer zurückgeben | V | |
+
+- **Die Hände liegen auf den Kurbeln** (`content/fahrzeuge/hebel.jfs`, `griffe.jfs`; Posen je 20 Grad, dazwischen gemischt, von `modeltool --pruefen` geprüft); die
+  Kurbeln drehen sich mit Stufe und Bremse. Der Fahrplanführer hält sie wie bisher.
+- **An der Haltestelle** gilt ein Halt bis 4 m neben dem Schild. Mit offenen Gittern steigen die Leute aus und ein, einer nach dem anderen durch die beiden Gitter der offenen
+  Seite; wer mitfährt, sitzt auf den Bänken. Es sind die 450 der Stadt: 2 bis 5 von ihnen, die gerade weitab zu Hause sind, warten an den nächsten Haltestellen
+  (`game2_core/fahrgaeste.rs`). Am Ende der Linie steigen alle aus.
+- **Am Ende der Linie** geht der Spieler durch den Wagen und schwenkt die Stange herum, wie es der Wagenführer tut.
+- **Eine Hilfe** hält den Wagen vor allem, was auf den Schienen steht, und vor dem Ende der Schienen und bremst, wenn man viel zu schnell in einen Bogen fährt. Mit
+  dieser Bahn lässt sich niemand überfahren.
+- **Der Lohn**: 8 bis 12 Mark die Runde, die Hälfte für den halben Weg, nach Pünktlichkeit und ruhigem Fahren. Beides sagt der Fahrmeister in Worten.
+- **Wer nichts tut**, hört nach 55 s, dass die Leute auf ihre Uhren sehen; nach 150 s übernimmt der Wagenführer. V gibt den Wagen gleich ab, ohne Lohn. Der Verkehr
+  geht in jedem Fall weiter.
+- **Die Kamera** steht hinter und über dem Dach, damit die Schienen voraus immer zu sehen sind; wer sich umsieht, kommt herunter auf die Höhe des Perrons.
+
+### Wo was steht
+
+| Datei | Inhalt |
+| --- | --- |
+| `game2_core/fahrten.rs`, `griffe.rs`, `landstrasse.rs` | die Botengänge, die Leute an ihren Enden, die Posen der Hände, der Boden der Landstraße |
+| `game2_core/taxi.rs`, `wegweiser.rs` | Fahrgäste; der Weg über das Netz und die Sätze |
+| `game2_core/schicht.rs`, `fahrgaeste.rs` | die Schicht; die Leute an den Gittern |
+| `src/bild_fahrten.rs`, `fahrten_hud.rs`, `stadtplan.rs` | das Bild, die Zeilen im Bild, der Plan |
+| `src/t_fahrten.rs`, `t_schicht.rs`, `t_tag.rs`, `bilder_fahrten.rs` | die Prüfungen mit einem Spieler aus Regeln, die Bilder |
+
+Für die Geschichte: die Zähler `fahrten.zahl`, `taxi.zahl`, `schicht.zahl` und die Marken `fahrt.erlenried`, `fahrt.lindenhof`, `schicht.schloss`. Der Zustand steht im Spielstand
+in einem eigenen Abschnitt (`FAHR`) und zählt erst in der Prüfsumme, wenn der erste Zettel genommen, der erste Gast gefahren oder die erste Schicht begonnen ist.
+
+```sh
+python apps/game2/tools/welt.py --stadt --release --ohne-bau --modelle waren,landstrasse,bahn   # nur diese Modelle in die gebackene Stadt
+build/win/game2.exe --test fahrten --welt build/game2-stadt [--nur orte,fuss,wagen,land,taxi,schicht,tag]
+build/win/game2.exe --fahrten-bilder DIR --welt build/game2-stadt [--nur land,tafel,sack,korb,kiste,uhr,wagen,taxi,plan,schicht]
+build/win/game2.exe --script apps/game2/tests/stadt/fahrten.uis --welt build/game2-stadt        # ein Botengang und der Anfang einer Schicht im Fenster (ohne sichtbares Fenster)
+```
+
+### Geprüft (22.12.2026)
+
+- **Botengänge, Fahrgäste, Schicht**, jede von Anfang bis Ende über die Eingabe des Kerns (`--test fahrten`, ein Spieler aus Regeln): Brot zu Fuß in 2:49 min, Mehl
+  im Wagen, ein Korb nach Erlenried, drei Gäste, eine Runde in 13 min 33 s (0,52 m neben dem Schild, längster Halt 30 s, höchstens 8 Fahrgäste, 0 s zu spät), eine
+  halbe Schicht vom Schloß, unterwegs abgegeben. Gespeichert und geladen mitten in jeder: derselbe Zustand. Im Wagen ändert sich dabei das letzte Bit seiner Drehung (sie
+  wird beim Aufstellen neu normiert), und die Federn setzen sich neu; zu Fuß und am Fahrschalter geht es Bit für Bit gleich weiter.
+- **Ein ganzer Tag** mit allem nacheinander, dazu die Leute, der Verkehr und die Bahn: 99 Minuten Spielzeit (der Spieler aus Regeln überholt nie und fährt hinter jedem
+  Karren her). Niemand bleibt hängen, das Geld ist die Summe der Löhne, nichts bleibt liegen. Sieben Fahrzeuge standen länger als eine Minute, das längste 191 s: am Markt mit
+  Nachrang, hinter dem geparkten Wagen des Spielers und vor dem Gleis, wenn die Bahn kommt. Die Prüfung des Verkehrs erlaubt 240 s.
+- **Im Fenster**: `tests/stadt/fahrten.uis` spielt einen Botengang ganz und die ersten Schritte einer Schicht mit den Tasten. Die Reihe lässt es aus (es braucht die ganze Stadt).
+- **Prüfsumme**: `--sums` hat eine Zeile mehr, `fahrten=da3ae38519d68e85` (Brot zu Fuß und eine Schicht bis zur zweiten Haltestelle). Die vier Zeilen davor sind unverändert.
+
+Dabei gefunden und behoben: Leute standen für immer neben dem Wagen, statt einzusteigen; der Fahrplanführer kam nach einer Übergabe 35 bis 50 cm vor dem Schild nicht mehr
+los; die Haltestangen im Wagen drehten sich mit der Stange auf dem Dach (schon vorher so).
+
+### Offen
+
+- Das Gut Lindenhof, das Schloß, die Post und die Schule stehen nicht in der Stadt; die Botengänge meiden sie.
+- Der Spieler ist beim Fahren der Bahn nur zu sehen, wenn man sich umsieht: Die Kamera hält die Schienen frei. Die andere Möglichkeit wäre ein Platz im Wagen hinter ihm.
+- Mit einem Pad ist nichts davon von Hand gespielt.
+
+## Welle 5 Teil 2: Schloss Hohenkalm, Gut Lindenhof, die Figurenuhr (Stand 22.12.2026)
+
+Das Schloss, sein Turm mit der geheimen Werkstatt und das Gut stehen als Modelle fertig und begehbar da, dazu die große Figurenuhr des
+Rathauses mit beweglichen Teilen. **Noch nicht in der Stadt**: Schloss und Gut liegen dort auf Höhen (+20 und +23 m), die erst das Gelände
+bringt. Bis dahin backt ein eigenes Werkzeug beide als kleine Welten, jede auf einem Ersatzhügel, an ihrem Platz im Bezug der Stadt. An der
+Stadt selbst ändert sich keine Zelle.
+
+```sh
+python build_rs.py app modeltool --target win --release
+python apps/game2/tools/schloss_welt.py --release              # das Schloss nach build/game2-schloss (15 bis 45 s)
+python apps/game2/tools/schloss_welt.py --release --ort gut    # das Gut nach build/game2-gut
+build/win/game2.exe --test schloss --schloss build/game2-schloss --gut build/game2-gut
+build/win/game2.exe --schloss-bilder DIR --welt build/game2-schloss [--nur innenhof,werkstatt] [--zeiten morgen,abend] [--stand auf|zu|fest]
+build/win/game2.exe --schloss-bilder DIR --welt build/game2-gut --gut       # DIR muss es schon geben
+build/win/game2.exe --schloss-bilder DIR --welt … --eye X,Y,Z --ziel X,Y,Z  # ein eigener Blick im Bezug des Schlosses
+```
+
+### Das Schloss
+
+Der Bezug ist ein eigener: y = 0 ist der Innenhof, der Vorhof liegt 6 m tiefer, Mauern und Fels reichen 8 m unter den Hof. Alle Maße der äußeren
+Form stehen in `schloss_masse.jfs`; am 22.12.2026 anhand von Bildern abgenommen.
+
+- **Gewachsen, nicht entworfen**: ein runder Bergfried (30 m bis zur Traufe, Bruchstein in unregelmäßigen Lagen, behauen nur Ecken, Öffnungen und
+  Kanten, später eine geschweifte Schieferhaube und vier Zifferblätter), daneben der schmale Hohe Bau, im Norden der Renaissanceflügel mit
+  Treppengiebeln, Zwerchhäusern und Treppenturm, im Osten der schlichte Barockflügel, im Süden Ringmauer und Torhaus. Der Innenhof misst
+  etwa 25 × 25 m und hat weißen Kies.
+- **Der Aufgang**: eine Fahrrampe mit einer Kehre, 4,4 m breit, und eine Freitreppe mit 36 Stufen und Absatz, beide zwischen Brüstungen.
+  Für die Füße ist eine Brüstung eine glatte, unsichtbare Wand bis 1,8 m (an der Treppe 2,4 m): Man fällt nicht aus Versehen 6 m tief.
+- **Der Turm**: 112 Stufen; auf der 90. in einer Nische der Stuhl mit dem leeren Teller; oben die Uhrkammer mit dem Uhrwerk (vier große Räder, zwei
+  Gewichte, Pendel). Hinter der Bretterwand liegt auf demselben Boden, unter dem Dach des Hohen Baus, die **Werkstatt**: der Stuhl mit Blick zur
+  Tür, links elf Figuren und das Pferd unter dem Tuch, rechts Fenster und Werkbank, die vier Glocken, die Kiste für das Bein. Beides in den Bergfried zu
+  legen hätte ihn 15 m dick gemacht.
+- **Das Zimmer des Verwalters** neben dem Tor. Die Halle des Renaissanceflügels ist nicht gebaut; sein Portal ist zu.
+
+**Was sich bewegt**, liegt in einem eigenen Modell (`schloss_teile.jfs`; ein Knoten heißt `NAME|Punkt|Achse`) und folgt den Zeichen der Geschichte;
+einen eigenen Spielstand braucht es nicht:
+
+| Zeichen | Was geschieht |
+| --- | --- |
+| `thiele.auftrag` | die Torflügel gehen auf |
+| `turmuhr.pendel` | das Pendel schwingt zweimal und bleibt hängen |
+| `turmuhr.heil` | der Keil ist fort, Räder, Pendel und die Zeiger draußen gehen; vorher stehen sie auf zehn nach vier |
+| `onkel.gefunden` | die Tür in der Bretterwand steht offen |
+| `tuch.ab` | das Tuch über den Figuren ist fort |
+
+Die Orte der Geschichte mit Blickrichtung stehen in `content/spiel/schloss_orte.jfs` (`schloss_tor`, `schloss_hof`, `turm_uhr`, `turm_wand`, `turm_werkstatt`,
+dazu Zimmer, Stufe 90, Turmtür, Treppe, Vorhof, Portal), im Bezug des Schlosses.
+
+### Gut Lindenhof
+
+`gut.jfs`: ein Gutshaus mit Mittelgiebel und grünen Läden, Scheune, Stall, Remise und Taubenhaus um einen Hof von 60 × 60 m, in der Mitte die Linde mit
+einer Bank rundum; Mauer, Tor mit dem Namen, gepflasterte Fahrt, Brunnen, Trog, Misthaufen, Wagen, hinten der Garten. Die Häuser sind nicht begehbar.
+
+### Die Figurenuhr
+
+`figurenuhr.jfs`: das Gehäuse aus Sandstein mit der Nische von 2,40 × 1,90 m (Sims auf 5,5 m), der Spruch *Tempora labuntur* in Gold, das Zifferblatt und vier Glocken
+unter einem Schieferdach. Auf dem Kranz stehen Bäcker, Overbeck, Frau Wendt, der Hirschwirt, Lehrer Sommer, Brandes, Pfeiffer, Grabow, Hagedorn, Lindner mit Lotte und
+Droschke und Liesel mit dem Reifen. Kranz, Figuren, Köpfe, Arme, Zeiger, Hämmer und das Tuch sind eigene Teile mit Drehpunkt;
+`GESTEN` nennt je Figur, welches Glied sich wie weit dreht, `VORN`, wie nah an der Mitte das geht (`--param geste=1` zeigt es; der Bäcker stieße sonst an Pfeiler und Vorhang). **Es fehlt** der Ablauf selbst (`uhr.zwoelf`,
+32 s, die Gesten) und der Einbau: Sie ersetzt am Rathaus die mittleren Fenster beider Obergeschosse, `schnitt()` nennt die Öffnung. Der Kranz ist starr; dass
+Liesel als Letzte kommt und als Erste geht, kann er nicht.
+
+### Was dafür neu ist
+
+- **modeltool**: die Texturen `rubble` (Bruchstein) und `gravel` (heller Kies); `--boden Y[,Y]` sagt dem Backen, auf welchen Höhen man geht (sonst gelten 0 und die Tiefe der
+  Stadt); die Prüfung der kahlen Wände kennt den Boden eines Hangs. Das Gelände braucht beides.
+- **`turm.aufrecht(profil, weg)`** in `schloss_turm.jfs`: ein Profil entlang eines steigenden Wegs mit Biegung, dessen Querschnitte senkrecht bleiben. `geom.sweep` dreht
+  sie nach einer Kehre um seine Achse, die Rampe lag damit 13° schief.
+- **`schloss_gruen.jfs`**: geschnittene Hecken und Buchskugeln mit Laub.
+
+### Geprüft
+
+- **`game2 --test schloss`** mit beiden Welten: 59 Prüfungen. Gespielt wird allein über die Eingabe des Kerns: von der Haltestelle über die Freitreppe ans Tor (23 s im
+  Laufschritt), die 112 Stufen hinauf (24 s), durch die Tür in der Bretterwand in die Werkstatt und zurück bis zur Haltestelle (58 s); das Auto des Onkels die Rampe hinauf,
+  im Hof herum und hinunter (113 s, höchstens 2,4 m neben der Linie); 408 Läufe mit Sprung über jede Kante, keiner fällt tief; am Gut mit dem Auto hinein, um die
+  Linde und hinaus (67 s). Prüfsumme ohne gebackene Welt `schloss=9fa026d03821427b`, auch in `--sums`; unter Windows und Linux gleich, ebenso alle Zahlen hier.
+- **Passung** ohne Befund: das ganze Schloss (23.776 Stücke, 895.584 Dreiecke, 427.140 nahe Paare), jedes Teil allein, das Gut (6457 Stücke), die Figurenuhr in Ruhe und in 21 Stellungen des Kranzes, jede Figur vorn am
+  Ende ihrer Geste. Drei davon bleiben als Skripte in `apps/modeltool/tests` (`schloss_passung`, `gut_passung`, `figurenuhr_passung`). `--waende`: 0 Befunde für beide Orte.
+- **Die Prüfung der kahlen Wände** kennt jetzt Boden in verschiedener Höhe. Die erste Fassung hielt jede Wand für verdeckt, über der Boden liegt, und die Dachrinnen heißen in den
+  Regeln wie die Straßenrinne: In der Stadtzelle −1,−1 sah sie (mit `seite 1`) 2693 statt 4032 m². Jetzt ist eine Stelle nur verdeckt, wenn unter dem Blick kein Boden liegt, sondern allein
+  darüber. Ohne die Rinnen in den Regeln stimmen alte und neue Fassung überein (je 225 Befunde, 2701 m²); mit ihnen sind es 230 statt 315, weil die alte auch Wände an Höfen zählte, über denen
+  nur eine Dachrinne liegt. Drei Prüfungen in `modeltool --test stadt` halten das fest.
+- **Kosten** (RTX 2070 SUPER, 1920 × 1080, GPU je Bild, Median aus 240 Bildern, ohne Leute und Verkehr, zwei Durchgänge; andere Sitzungen
+  rechneten mit, davon sichtbar gestörte Messungen fehlen hier: einmal 69 ms im Innenhof, 8 ms in der Werkstatt, sechsmal 8 bis 33 ms am Markt):
+
+| Blick | Morgen | Abend |
+| --- | --- | --- |
+| Innenhof, drei Richtungen | 3,9 bis 5,0 ms | 3,4 bis 4,7 ms |
+| Vorhof, Park | 3,6 bis 4,8 ms | 3,8 bis 4,7 ms |
+| Werkstatt | 4,1 ms | 4,0 bis 5,2 ms |
+| Markt der Stadt, vier Richtungen, zum Vergleich | 4,9 bis 5,6 ms | 5,4 bis 6,9 ms |
+
+- **Der Gang durch die Stadt** (`--bench --bench-teil stadt --nur gehen`, abwechselnd mit dem Stand davor, Median je Lauf): GPU 6,2 bis 7,4 ms davor (sieben Läufe), 6,2 bis 7,2 ms
+  jetzt (fünf). CPU in den ruhigeren Läufen 2,4 / 2,4 / 2,5 / 2,6 / 2,6 ms davor, 2,5 / 2,5 ms jetzt; fünf Läufe, in denen andere Sitzungen die CPU belegten (2,8 bis 4,2 ms, beide Stände), sagen dazu nichts.
+- **Nicht geprüft**: das Schloss zusammen mit Leuten, Verkehr und Straßenbahn; das geht erst, wenn es in der Stadt liegt.
+
+### Offen
+
+- Das Gelände, danach beide Orte in die Zellen der Stadt (`content/modelle.txt` braucht dann `schloss_teile stadt/schloss_teile.jfs`).
+- `kapitel_orte.jfs` auf die Orte aus `schloss_orte.jfs` zeigen lassen; der Film muss `tuch.ab` setzen.
+- Der Ablauf der Figurenuhr und ihr Einbau ins Rathaus; die Halle des Renaissanceflügels.
+- Kies und Rasen der Stadt wiederholen sich auf großen Flächen sichtbar (Vorhof, Hof des Guts). Das sind die Texturen der Stadt, hier nicht geändert.
+- Eine Figur, die in der Luft gegen eine geneigte überhängende Kante gedrückt wird, gleitet an ihr entlang, statt zu fallen (`lib/physics`). Die glatten Wände der Brüstungen
+  umgehen das; der Fehler selbst ist nicht behoben.
+
 ## Militär-Welle 2: die Waffen des Spielers (Stand 21.12.2026)
 
 Der Wunsch des Nutzers: Der Spieler bekommt zu Fuß eine Inventarleiste und seine Waffen, im Stil der Panzer. Dieser Teil der Welle (`claude/mil2-waffen`)
@@ -5264,3 +5767,20 @@ wären die Säulen nach wenigen Sekunden abgerissen.
 jede Salve gegen den Blick von vorn; Rotor und Durchfahrt; zwei Besatzungen mit einer Wand dazwischen; und das Bild selbst: Vor einer Schachbrettwand wird gemessen, wie viel an
 12 000 Stellen durch den Rauch kommt, gegen `dichte`. `--werte` schreibt die Messwerte heraus, `--tafel DIR` die Bilder. Bilderserien: `--rauch-bilder` mit `wand`, `heli`, `fern`; Kosten:
 `--kosten --nur schlimm` (zehn Wracks und sechzehn Wolken um die Kamera).
+
+## Militär-Runde 3: zusammengeführt (Stand 22.12.2026)
+
+Visiere und Fahrersichten, Fahrwerk und Fernglas, Rauch, Minenräumen, Schießbahn, Kaserne, Anzeige, E-3A und die Modellliste liegen auf `claude/mil3` beisammen, dazu
+Welle 5 Teil 2 der Stadt. Auf dem Platz sind es 86 Arten von Fahrzeugen und Flugzeugen statt 33.
+
+- **Platz auf der Karte** (`fuhrpark::platz`): Die Netz- und Texturplätze wachsen von selbst durch Verdoppeln und halten dabei kurz den alten und den neuen Platz.
+  Mit 258 Modellen waren das beim Laden 6,1 GB auf der Karte, danach 3,9 GB. Ab einem Viertel der Modelle sagt das Geladene, wie viel es wird, und der Platz wächst
+  einmal auf dieses Maß: 4,9 GB in der Spitze, danach wie vorher 3,9 GB (die Fassung mit 33 Arten: 2,5 und 2,6 GB). Am Bild ändert das nichts. Gemessen je Prozess mit den
+  Leistungszählern von Windows; die Summe der Karte taugt nicht, wenn nebenher andere rechnen.
+- **Was die Arten im Bild kosten** (RTX 2070 SUPER, 1080p, `--munster-bilder … --nur zeichnen`, GPU, Median von 180 Bildern, 33 -> 86 Arten): Heide am Boden
+  7,2 -> 8,2 ms, Heide weit 5,5 -> 6,7, über dem Hof 3,9 -> 6,1 (dreimal so viele Dreiecke), aus der Luft 3,6 -> 5,2, im Gefecht nach 73 s 8,2 -> 12,9. Gut eine halbe
+  Millisekunde davon kommt auch dort, wo kein einziges Fahrzeug mehr zu sehen ist: Jedes Netz hat seinen Zeichenbefehl, auch ohne sichtbare Instanz. Im Gefecht kostet
+  das Hochladen der bewegten Teile 1,3 statt 0,4 ms. Beides ist offen.
+- **Anzeige:** Ein langer Name (UH-60M Black Hawk) bekommt die Zeile für sich, der Zustand steht dann über der Höhe.
+- **Prüfung `visiere`:** Der Fahrer einer Kabine darf 82 % seines Blicks auf eigenen Teilen haben (kleine Panzerscheiben), ein Richtschütze 88 % (unter der eigenen Brücke).
+  Vor jedem Schuss wird das Geschütz geheilt: Granaten, die nah einschlagen, beschädigten es, und ein beschädigtes streut mit Absicht.

@@ -1,0 +1,25 @@
+#!args --welt build/game2-stadt
+#!timeout 1200
+# (wave 5, the story) game2's window headless in the whole town (run by hand: game2 --welt build/game2-stadt --script FILE): the
+# arrival by train to its end.  "Neues Spiel" begins with the cutscene: its place and year, the stationmaster's call, the uncle's
+# letter below the picture, no HUD; after 57 s the player stands at the tram with his case, the chapter's title and the aim show.
+click "Neues Spiel"
+wait 1500
+expect text:"Gerbersheim an der Kalme, im Juni 1912." exists
+expect text:"Ankunft" missing
+wait 3000
+shot build/geschichte_ankunft_gleis.png
+wait 15500
+expect text:"Gerbersheim! Alles aussteigen, wer bleiben will!" exists
+shot build/geschichte_ankunft_bahnsteig.png
+wait 8000
+shot build/geschichte_ankunft_tuer.png
+wait 8000
+expect text:"„Lieber Großneffe, komm im Juni. Die Werkstatt gehört Dir, der Ärger auch.“" exists
+shot build/geschichte_ankunft_brief.png
+wait 24000
+expect text:"Ankunft" exists
+expect text:"Am Bahnhof in die Straßenbahn steigen und bis zum Markt fahren." exists
+expect text:"[N]  Notizbuch" exists
+shot build/geschichte_ankunft_bahn.png
+expect_nowarn

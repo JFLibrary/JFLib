@@ -22,6 +22,7 @@
 //   wege       (wave 5) the people's ways: pavements, crossings, lanes, squares as a graph, the places to go to
 //   gesten     (wave 5) how the people of the town move: their walks and gestures as lib/anim clips, a pose from a state
 //   reparatur  (wave 5) repairs at the workshop's bench, the customers; geraete their devices and data
+//   schloss    (wave 5 part 2) castle Hohenkalm: its places, what the story's flags open there, its tower clock
 //   speicher   a saved game as bytes (lib/game's save)
 //   ablauf     a scripted play (steps -> each tick's input), the checksum
 #![no_std]
@@ -35,8 +36,19 @@ pub mod ablauf;
 pub mod bahn;
 /// the data files' subset of JFScript
 pub mod daten;
+/// (wave 5) the story's data; the six chapters; the train of the arrival
+pub mod erzaehlung;
+pub mod kapitel;
+pub mod zug;
 /// the figure at the wheel
 pub mod fahrer;
+/// (wave 5, part 2) the errands, the taxi rides, the way through the roads
+pub mod fahrten;
+pub mod griffe;
+pub mod landstrasse;
+pub mod schicht;
+pub mod taxi;
+pub mod wegweiser;
 /// the figure's gait
 pub mod gang;
 /// the devices on the bench, the customers
@@ -58,6 +70,8 @@ pub mod netz;
 pub mod passanten;
 /// repairs at the bench
 pub mod reparatur;
+/// (wave 5 part 2) castle Hohenkalm: its doors, its tower clock
+pub mod schloss;
 /// how the people of the town move
 pub mod gesten;
 /// saved games

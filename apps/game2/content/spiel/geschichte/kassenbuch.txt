@@ -1,0 +1,72 @@
+# Das Kassenbuch des Großonkels auf dem Pult der Werkstatt (Welle 5 Teil 2, Kapitel 2).  Der Zähler buch.seite (0 bis 4) sagt, welche
+# Doppelseite aufgeschlagen ist; was darauf steht, sind die Einträge in kassenbuch.jfs, das Fenster zeichnet sie (src/zwischen.rs).  Wer
+# „H.“ ist, sagt das Spiel erst, wenn der Spieler genug gehört hat (drei Hinweise) und es hier selbst entscheidet.
+dialog kassenbuch
+speaker buch "Das Kassenbuch"
+speaker du "Sie"
+
+node start
+  do counter buch.seite = 0
+  -> seite
+
+node seite
+  if counter(buch.seite) == 1 -> februar
+  if counter(buch.seite) == 2 -> maerz
+  if counter(buch.seite) == 3 -> april
+  if counter(buch.seite) == 4 -> mai
+  buch: "Haberland, Uhrmacherei, 1912. Auf dem Deckel ein Tintenfleck in der Form eines Pferdes."
+  -> weiter
+
+node februar
+  buch: "Februar. Eine enge, aufrechte Schrift. Am Rand steht zweimal ein kleiner Turm."
+  -> weiter
+
+node maerz
+  buch: "März. Vier Türme am Rand. Es sind die Tage aus den Uhren." if counter(zeichen) >= 1
+  buch: "März. Vier kleine Türme am Rand." if counter(zeichen) < 1
+  do set buch.maerz
+  -> weiter
+
+node april
+  buch: "April. Noch ein Turm. Und immer dasselbe Wort: nachts. Und immer derselbe Buchstabe: H."
+  do set buch.nachts
+  -> weiter
+
+node mai
+  buch: "Mai. Vier Einträge, dann nichts mehr. Der letzte ist unterstrichen."
+  -> weiter
+
+node weiter
+  answer "Umblättern." if counter(buch.seite) < 4 do counter buch.seite += 1 -> seite
+  answer "Zurückblättern." if counter(buch.seite) >= 1 do counter buch.seite -= 1 -> seite
+  answer "Wer oder was ist „H.“?" if flag(buch.nachts) and active(kapitel2) and counter(hinweise) >= 3 and not flag(schloss.gewusst) -> h
+  answer "Wer oder was ist „H.“?" if flag(buch.nachts) and active(kapitel2) and counter(hinweise) < 3 and not flag(schloss.gewusst) -> h_frueh
+  answer "Zuklappen." -> end
+
+node h_frueh
+  du: "Halb Gerbersheim fängt mit H an. Wer den Großonkel kannte, weiß vielleicht mehr: Lindner, Hagedorn, die Kunden."
+  -> weiter
+
+node h
+  answer "Hagedorn." -> h_hagedorn
+  answer "Der Goldene Hirsch." -> h_hirsch
+  answer "Die Hafnergasse." -> h_gasse
+  answer "Hohenkalm." do set schloss.gewusst -> h_schloss
+  answer "Noch weiß ich es nicht." -> weiter
+
+node h_hagedorn
+  du: "Hagedorn bekam kein Geld und keine Kisten. Und wem man zwölfhundert Mark schuldet, dem bringt man nachts kein Messing."
+  -> h
+
+node h_hirsch
+  du: "Ein Wirt, der nachts seine Stühle zählt, hätte den Wagen gehört. Und in die Gaststube passt keine Welle von zwei Metern."
+  -> h
+
+node h_gasse
+  du: "Die Hafnergasse liegt gleich um die Ecke. Dafür leiht niemand ein Pferd bis vier Uhr früh."
+  -> h
+
+node h_schloss
+  du: "Bergauf, weißer Kies, und eine Turmuhr, die seit Mai steht. „H.“ ist Schloss Hohenkalm."
+  du: "Dorthin hat er die Kisten gebracht, und dort ist er wohl selbst. Aber was war darin? Das wissen die, bei denen er sie geholt hat."
+  -> end

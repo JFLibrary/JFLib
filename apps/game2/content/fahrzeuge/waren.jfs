@@ -1,0 +1,31 @@
+// Die Sachen der Botengänge und ihre Tafel in einem Modell (Spiel 2, Welle 5 Teil 2): waren_bau.jfs, jedes an seinem Platz neben dem
+// anderen (1 m Abstand, die Tafel auf ihren Pfosten; das Spiel zieht das wieder ab: src/bild_fahrten.rs).  Gebacken als modelle/waren (../modelle.txt).
+//   modeltool waren.jfs --pruefen           die Passung mit ihren Bögen;  --cameras: die Bilder
+//   --param nur=uhr                         nur eins davon
+let mat = import("../stilprobe/material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let bau = import("waren_bau.jfs")
+mat.all()
+fm.all()
+bau.material()
+model.name("Die Sachen der Botengänge")
+bau.passung()
+model.allow("zettel *", ["zettel *", "tafel *"], 0.01)
+let ARTEN = ["kiste", "sack", "korb", "uhr", "tafel"]
+let nur = params.get("nur", "")
+let k = 0
+for a in ARTEN {
+  if nur == "" || nur == a {
+    for t in bau.bauen(a) { model.add(nur == "" ? t.m.move(k * 1.0, a == "tafel" ? bau.TAFEL_HOCH : 0.0, 0) : t.m, t.mat, t.name) }
+  }
+  k += 1
+}
+model.budget(60000)
+model.expect_fit()
+let mitte = nur == "" ? 2.0 : 0.0
+if nur == "" {
+  model.camera("alle", [2.0, 1.1, 2.9], [2.0, 0.15, 0.0], 60, 2000, 900)
+}
+model.camera("vorn", [mitte + 0.55, 0.62, 0.95], [mitte, 0.17, 0.0], 40)
+model.camera("hinten", [mitte - 0.5, 0.35, -1.05], [mitte, 0.12, 0.0], 40)
+if nur == "" { model.camera("tafel", [3.4, 1.7, -2.6], [4.0, 0.95, 0.0], 45) }

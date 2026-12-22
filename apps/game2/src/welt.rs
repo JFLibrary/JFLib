@@ -301,7 +301,7 @@ impl Welt {
 
     /// (S35) what a block holds on the ground, [x0, z0, x1, z1]: the content of its near pieces (a courtyard may reach into the next
     /// block); an empty one: its square
-    fn inhalt(&self, id: game::cells::CellId) -> [f64; 4] {
+    pub fn inhalt(&self, id: game::cells::CellId) -> [f64; 4] {
         let (s, t) = (self.koll.cell_size, self.nah.cell_size);
         let n = (s / t) as i32;
         let mut a = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];

@@ -509,7 +509,7 @@ impl Post {
         let plain = |format| ColorTarget { format, blend: None, write_mask: 0xF };
         let distance = draw(&depth_pl, 1, 2, &[plain(Format::R32Float)])?;
         let puffs = draw(&puff_pl, 3, 4, &[over(LAYER), over(LAYER)])?;
-        let moved = draw(&over_pl, 1, 6, &[plain(Format::Rg16Float)])?;
+        let moved = draw(&over_pl, 1, 6, &[plain(crate::temporal::MOTION)])?;
         let smp = dev.create_sampler(&SamplerDesc::LINEAR)?;
         let shadow_smp = dev.create_sampler(&SamplerDesc { compare: Some(Compare::GreaterEqual), mip: Filter::Nearest, ..SamplerDesc::LINEAR })?;
         Ok(Post { m, cs_layout, draw_layout, depth_layout, sheet_layout, over_layout, over_pl, cs, distance, puffs, moved, plain: None, hdr: None, smp, shadow_smp, sheet_modules, sheets: None,

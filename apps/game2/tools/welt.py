@@ -10,6 +10,7 @@ content's JFScript; generated, not checked in (decided in wave 3a: the baked mar
   --gleichzeitig N     so many runs of modeltool side by side (default: from the cores and the free memory), at a low priority;
                        --zuegig: at the usual one (other work keeps all cores busy and the bake would starve)
   --nur "I,K;I,K"      (with --stadt) only these cells, a trial: into build/game2-auswahl unless --out says otherwise
+  --modelle NAME,..    only these models of content/modelle.txt, into a bake that is there (with or without --stadt)
   --neu                everything baked again, whatever the cache has
   --pruefen [N | alle | "I,K;I,K"]   cells of the town (N of them, 3) baked again without the cache and compared with it, nothing
                        written: exit 1 when one differs
@@ -568,6 +569,9 @@ def main():
             k = pruefen(b, b.auftraege(), zellen_wahl(town_cells(), was if re.fullmatch(r"\d+|alle|-?\d+,-?\d+(;-?\d+,-?\d+)*;?", was) else "3"), optionen(16))
             print(f"der Vorrat: {k} Zellen anders als frisch gebacken" if k else f"der Vorrat: die geprüften Zellen wie frisch gebacken ({time.time() - t0:.0f} s)")
             return 1 if k else 0
+        if arg("--modelle"):
+            nur_modelle(b, out, [n for n in arg("--modelle").split(",") if n], t0)
+            return 0
         geaendert = backen(b, out, stadt, zellen, opt, namen, t0)
     except Abbruch as e:
         print(e)
@@ -597,6 +601,35 @@ def modelle():
             raise Abbruch(f"modelle.txt:{nr}: {w[0]} steht zweimal da")
         out.append((w[0], CONTENT / w[1], tuple(w[2:])))
     return out
+
+
+def modell_hin(out, n, g, bilder):
+    """a baked glTF model into the world -> (its model.glb, whether it is another one than lay there)"""
+    data = (g / "model.glb").read_bytes()
+    # ((L2) the world's copy lies there without the glb's pictures and with its textures in texturen/ (teilen.py): what it was made
+    # of is its stamp, quelle.txt; the PNGs the bake leaves in tex/ are not the game's)
+    q = hashlib.sha256(data + b"".join(p.name.encode() + p.read_bytes() for p in sorted(bilder.iterdir()))).hexdigest()
+    if (out / n / "model.glb").exists() and (out / n / "quelle.txt").exists() and (out / n / "quelle.txt").read_text(encoding="utf-8").strip() == q:
+        return data, False
+    shutil.rmtree(out / n, ignore_errors=True)
+    shutil.copytree(g, out / n, ignore=shutil.ignore_patterns("tex"))
+    shutil.copytree(bilder, out / n / "bilder")
+    (out / n / "quelle.txt").write_text(q + "\n", encoding="utf-8", newline="\n")
+    return data, True
+
+
+def nur_modelle(b, out, namen, t0):
+    """--modelle: some models of modelle.txt into a bake that is there, everything else of it as it is (welt.txt keeps the
+    stamp of the whole bake: the next one compares every file)"""
+    alle = {n: (f"modelle/{n}", skript, params) for n, skript, params in modelle()}
+    fehlt = [n for n in namen if n not in alle]
+    if fehlt or not (out / "welt.txt").exists():
+        raise Abbruch(f"--modelle: {', '.join(fehlt)} steht nicht in modelle.txt" if fehlt else f"--modelle: {out} ist keine gebackene Welt")
+    glb = [alle[n] for n in namen]
+    neu = [n for (n, _, _), (g, bilder) in zip(glb, nebeneinander(b.l, [lambda a=a: b.glb(*a) for a in glb])) if modell_hin(out, n, g, bilder)[1]]
+    if neu:
+        teilen(out, b.exe)
+    print(f"{out}: {', '.join(neu) or 'nichts'} neu in {time.time() - t0:.0f} s")
 
 
 def backen(b, out, stadt, zellen, opt, namen, t0):
@@ -677,16 +710,8 @@ def backen(b, out, stadt, zellen, opt, namen, t0):
     if (out / "modelle").is_dir() and not any((out / "modelle").iterdir()):
         (out / "modelle").rmdir()
     for (n, _, _), (g, bilder) in zip(glb, glbs):
-        data = (g / "model.glb").read_bytes()
-        # ((L2) the world's copy lies there without the glb's pictures and with its textures in texturen/ (teilen.py): what it was made
-        # of is its stamp, quelle.txt; the PNGs the bake leaves in tex/ are not the game's)
-        q = hashlib.sha256(data + b"".join(p.name.encode() + p.read_bytes() for p in sorted(bilder.iterdir()))).hexdigest()
-        if not (out / n / "model.glb").exists() or not (out / n / "quelle.txt").exists() or (out / n / "quelle.txt").read_text(encoding="utf-8").strip() != q:
-            dieselbe = False
-            shutil.rmtree(out / n, ignore_errors=True)
-            shutil.copytree(g, out / n, ignore=shutil.ignore_patterns("tex"))
-            shutil.copytree(bilder, out / n / "bilder")
-            (out / n / "quelle.txt").write_text(q + "\n", encoding="utf-8", newline="\n")
+        data, neu = modell_hin(out, n, g, bilder)
+        dieselbe = dieselbe and not neu
         zeile.append(f"{n}/model.glb {len(data)} {hashlib.sha256(data).hexdigest()}")
     # ((L2) every texture of the models once in texturen/, packed with Zstandard, the glb files without their pictures)
     teilen(out, b.exe)

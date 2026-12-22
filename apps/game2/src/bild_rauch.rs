@@ -32,6 +32,8 @@ pub struct Rauch {
     leuchtet: bool,
     /// what else shines in this frame (a jet's burner, flares)
     pub eigene: Vec<Light>,
+    /// (2026-12-22) the part of the scene's exposure that is the light's own number (luft.rs, Licht::stufe)
+    pub stufe: f32,
 }
 
 impl Rauch {
@@ -39,7 +41,7 @@ impl Rauch {
         s.set_particles(teilchen)?;
         // ((2026-12-22) the wind comes in gusts and blows more strongly higher up)
         s.set_gusts(Some(&Gusts::new()))?;
-        Ok(Rauch { fx: Effects::new(s, fein, effekte)?, uhr: 0.0, takt: f64::NAN, lampen: s.lights().to_vec(), leuchtet: false, eigene: Vec::new() })
+        Ok(Rauch { fx: Effects::new(s, fein, effekte)?, uhr: 0.0, takt: f64::NAN, lampen: s.lights().to_vec(), leuchtet: false, eigene: Vec::new(), stufe: 1.0 })
     }
 
     /// the first picture of it is still to come
@@ -70,7 +72,7 @@ impl Rauch {
         let mut l = self.fx.frame(s, lang, auge, LICHTER)?;
         l.append(&mut self.eigene);
         // (at dusk the picture is exposed many times as long: a fire that lights its surroundings by day would wash them out)
-        let k = 1.0 / s.exposure().max(1.0) as f64;
+        let k = 1.0 / (s.exposure() / self.stufe).max(1.0) as f64;
         let k = (sqrt(k) * sqrt(sqrt(k))) as f32;
         for x in &mut l {
             x.intensity *= k;

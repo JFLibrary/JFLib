@@ -27,8 +27,10 @@ build/win/game2.exe --check                      # every test group without a wi
 build/win/game2.exe --sums                       # the checksums of the scripted play
 build/win/game2.exe --bilder DIR [--res WxH]     # pictures of the scripted play offscreen, morning and evening
 build/win/game2.exe --bankbilder DIR [--nur taschenuhr,laden]   # (wave 5) the bench offscreen: every device closed, opened, running
+build/win/game2.exe --schloss-bilder DIR --welt build/game2-schloss [--nur innenhof]   # (wave 5 part 2) the castle (or, with --gut, the estate) from fixed places
 build/win/game2.exe --klang DIR                  # (wave 5) every sound and scenes of the town as WAV files, with a list (liste.txt)
 build/win/game2.exe --stumm                      # the window without sound
+build/win/game2.exe --kapitel-text FILE          # (wave 5) the story to read: every text in the order of play
 build/win/game2.exe --leute 600 --autos 30,20    # (g2fix) so many people in the town, vehicles by day and in the evening (450; 30, 14)
 build/release/win/game2.exe --bench              # every frame's time at 1920 x 1080: the quarter loading, three views, the play
 build/release/win/game2.exe --bench --bench-teil vergleich --bench-bilder DIR   # the picture's settings compared on the play
@@ -50,6 +52,7 @@ python apps/game2/tools/welt.py --stadt --release   # into build/game2-stadt, li
 python build_rs.py app game2 --target win --release
 build/release/win/game2.exe                        # the window plays in the whole town (game2-stadt beside the program), else in the quarter
 build/release/win/game2.exe --welt build/game2-welt   # the quarter in the window
+build/release/win/game2.exe --kapitel 4                # (wave 5) a new game begins on the market in that chapter (2..4), to try the errands (2) or the tram (4)
 build/release/win/game2.exe --welt build/game2-stadt --check            # the test groups in the town (the cells around the quarter)
 build/release/win/game2.exe --bench --bench-teil stadt                  # standing at the market, walking and driving along the tram line
 python apps/game2/tools/welt.py --stadt --link     # only the link (e.g. after a new build folder; python3 in WSL for the Linux build's)
@@ -68,7 +71,7 @@ build/release/win/game2.exe --speicher                     # what the game holds
 build/release/win/game2.exe --ansichten DIR [--gegen DIR2] # sixteen places, morning and evening, offscreen; compared with the pictures of another run
 build/release/win/game2.exe --bench --bench-teil horizont --bench-bilder DIR   # what the exchange of near and far changes in the picture
 build/release/win/game2.exe --nah 120                      # full detail farther out (metres)
-build/release/win/game2.exe --rate 60                      # at most so many pictures a second in the window (src/takt.rs: 80; 0: as many as the display shows)
+build/release/win/game2.exe --rate 60                      # at most so many pictures a second in the window (src/takt.rs: 80, or 82.5 where the display has 165 Hz; 0: as many as the display shows)
 ```
 
 **The calm picture, the even frames** (16.12.2026, docs/GAME2.md "Grundlagenrunde"). The picture is anti-aliased over time and its textures
@@ -85,6 +88,16 @@ build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil fens
                                                                          # window draws it: the game's camera, ticks shown at 72 and 80 pictures a
                                                                          # second, clock, clouds, smoke, people, traffic, tram; fenster-ursachen: one
                                                                          # part off at a time; fenster-verlauf: a long walk (src/ruhe_fenster.rs)
+build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil fenster --nur umsehen --ruhe-rate 55,82.5   # (2026-12-22) the view
+                                                                         # turning as a hand turns it, by whole counts of a mouse (no real input):
+                                                                         # ground and windows apart, holes in the ground; --ruhe-schnell: few pictures;
+                                                                         # --ruhe-lupe "x,y;..": strips; fenster-ursachen while it turns;
+                                                                         # fenster-schritte: how evenly the camera goes (src/ruhe_maus.rs)
+build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil figur   # the player's figure and the strip beside it (it goes with the camera,
+                                                                         # the other parts follow the town)
+build/release/win/game2.exe --ruhe DIR --welt build/game2-stadt --ruhe-teil belichtung   # what the automatic exposure would take for each light
+                                                                         # (src/belichtung.rs; the game's are numbers: src/luft.rs, Licht::stufe);
+                                                                         # --lade-bremse N: only every Nth picture may load
 build/win/game2.exe --test takt                                          # the pacing on 60, 120, 144, 165 Hz, played in numbers
 ```
 
@@ -120,6 +133,15 @@ build/release/win/game2.exe --munster-schlacht            # a fight without a pi
 build/release/win/game2.exe --test jet                    # the jet flown in numbers: run, climb, turn, stall, landing, weapons, damage, the edge of the air
 build/release/win/game2.exe --zeit abend --wetter nebel    # its time of day (morgen, mittag, abend, daemmerung) and weather (klar, dunstig, nebel): also in its
                                                           # pause menu, and with --munster-bilder
+```
+
+The errands, the taxi and the tram shift (wave 5, part 2) need the whole town (`welt.py --stadt`):
+
+```sh
+python apps/game2/tools/welt.py --stadt --release --ohne-bau --modelle waren,landstrasse,bahn   # only these models into the baked town (a minute)
+build/win/game2.exe --test fahrten --welt build/game2-stadt                # all of it played by the core's input (six minutes; --nur schicht: one part)
+build/win/game2.exe --script apps/game2/tests/stadt/fahrten.uis --welt build/game2-stadt   # an errand in the window, without showing one (the suite leaves it out)
+build/win/game2.exe --fahrten-bilder DIR --welt build/game2-stadt          # its pictures
 ```
 
 **Change something in the town and see it in the running game** (before wave 5, S33):
@@ -174,6 +196,14 @@ X the drawers, Y winds, the right stick turns, B gets up. After the coachman's w
 counter while nobody is in the shop; repaired, it stands on the shelf until it is fetched and paid (some pay later, one in honey);
 after the last named customer the passing trade goes on with devices and faults the game's seed picks.
 
+**Errands, guests, the tram** (wave 5, part 2; the whole town only: `--welt build/game2-stadt`). The board beside the workshop's door
+offers errands: take a note, fetch the goods, bring them, on foot in the hands (nobody runs with them) or on the car's back seat
+(put them in from the side). In the car people at the kerb raise an arm: stop beside them, they get in, say where to, pay there; a
+calm ride pays a tip. M (a pad's Back) unfolds the town's map with one's own place and the goal; in the car a line tells the next
+turn, a guest says it. The tramway's man at the station or the castle gives a shift on line 1: W the controller a notch up, S down and
+then the brake, Space brakes hard, E the gates (at the line's end: swing the pole and walk to the other end, then settle up), H the
+bell, V hands the car back to its driver.
+
 **Sound** (wave 5). The pause menu has three volumes (all, the surroundings, the sounds), kept in the settings. The game is silent in
 the pause, without the window's focus, in every script and test, and where there is no sound device.
 
@@ -190,16 +220,22 @@ the pause, without the window's focus, in every script and test, and where there
 | `src/leute_bilder.rs` | (wave 5) `--leute-bilder DIR --welt build/game2-stadt [--nur NAME]`: every kind of person, their walks and gestures, the market, a street, a lane with their people; `--messen`: what they cost |
 | `src/app.rs` | the window: start menu, ticks from the clock (none until the cells around the focus are in), the HUD (text widgets on dark plates), the dialog box, the pause menu with save and load, scripted commands for the tests |
 | `game2_core`: `reparatur.rs`, `geraete.rs` | (wave 5) the bench's state and hands, the customers; the devices' data (`content/spiel/geraete/geraete.jfs`: parts with what lies over them and their tool, wheels with their teeth, faults with their spare parts' notes) and the customers' (`kunden.jfs`) |
+| `game2_core`: `kapitel.rs`, `erzaehlung.rs`, `zug.rs` | (wave 5, the story) the chapters: what starts them, the people of the story and where they stand, customers who come into the shop, the notebook, the cash book, the cutscenes tick by tick, their share of the save and the checksum; the reader of their data; the arrival's train on its track |
+| `src/zwischen.rs`, `src/bild_zug.rs` | (wave 5, the story) the cutscenes' bars, subtitles and titles, the notebook, the cash book's pages, the loupe; the train, the suitcase, smoke and steam |
+| `src/t_kapitel.rs`, `t_kapitel_stadt.rs`, `kapitel_text.rs`, `kapitel_bilder.rs` | (wave 5, the story) its tests in the replica and in the whole town, `--kapitel-text FILE` (every text in the order of play), `--kapitel-bilder DIR --blicke "NAME:ex,ey,ez,zx,zy,zz;.."` (the town from free places) |
 | `src/klang.rs`, `src/klang/` | (wave 5) the sound: `synth.rs` (the bank of computed sounds), `quellen.rs` (what sounds on: motors, wheels, wind, water, clocks, birds, murmur), `misch.rs` (the desk: voices by importance, the room, the ceiling), `karte.rs` (what is under the foot, from `content/klang/boden.karte`; the town's places from `orte.txt`), `regie.rs` (what is to be heard now), `dateien.rs` (`--klang`) |
 | `src/bild_bank.rs` | (wave 5) the bench in the scene: the devices' parts from one baked model (`modelle/geraete`), tools, spare parts, the counter and the shelf |
 | `game2_core`: `munster.rs`, `arten.rs`, `bauart.rs`, `panzer.rs`, `anhaenger.rs`, `flug.rs`, `waffen.rs`, `beschuss.rs`, `gefecht.rs`, `panzer_ki.rs` | the training area: its ground and ranges; the kinds of vehicles with their numbers, what their model's data files say, one of them driving (tracks, wheels, joints) and flying, what a lorry pulls (the hook, the gun, its crew), weapons, what a shell does to armour, the fight, the crews |
 | `src/bild_munster.rs`, `bild_panzer.rs`, `panzer_hud.rs`, `geschuetz_hud.rs`, `flug_hud.rs`, `t_munster.rs`, `t_panzer.rs`, `t_anhaenger.rs`, `t_gefecht.rs`, `t_flug.rs`, `tools/munster.py`, `content/munster/` | its picture, its HUD, its tests and pictures, its bake, the things of its map; the vehicles are in `content/fahrzeuge` beside the town's (`PANZER.md`, `FAHRZEUG.md`) |
 | `game2_core`: `jet.rs`, `flugplatz.rs`, `schleudersitz.rs` | the jet: its wings, engines and controller (where the pilot's mark is, it flies), gear, brakes, landing aid; the airfield, the glide path, how far one may fly, what lies beyond the map; the ejection seat and the parachute |
 | `src/bild_jet.rs`, `bild_weite.rs`, `bild_flugplatz.rs`, `jet_hud.rs`, `t_jet.rs`, `t_jet_bilder.rs`, `tests/munster/jet.uis` | nozzles, flame, stores, parachutes, flares, trails; the land to the horizon (fields, tracks, woods, lakes, roads, villages); runway, markings, lamps; the head-up display; the tests, the pictures, the window script with the head-up display |
+| `game2_core`: `fahrten.rs`, `taxi.rs`, `schicht.rs`, `fahrgaeste.rs`, `wegweiser.rs`, `griffe.rs`, `landstrasse.rs` | (wave 5, part 2) the errands and the people at their ends (`content/spiel/fahrten_orte.jfs`, their talks in `content/spiel/geschichte/fahrten.txt`), the taxi's guests, the shift on the tram, the town's people at its gates, the way over the net in words, the hands' poses (`content/fahrzeuge/griffe.jfs`), the ground of the country road |
+| `src/bild_fahrten.rs`, `fahrten_hud.rs`, `stadtplan.rs`, `bilder_fahrten.rs`, `t_fahrten.rs`, `t_schicht.rs`, `t_tag.rs`, `tests/stadt/fahrten.uis`, `tools/karte.py` | (wave 5, part 2) their picture, the lines in the picture, the town's map (`content/spiel/stadtplan.jfs`, from the plan by `tools/karte.py`), `--fahrten-bilder DIR`, the group `fahrten` (a player made of rules: `--nur orte,fuss,wagen,land,taxi,schicht,tag,summe`), an errand in the window |
 | `game2_core`: `pegasus.rs`, `aufklaerung.rs`; `src/pegasus_hud.rs`, `schirme.rs`, `t_pegasus.rs`, `t_aufklaerung.rs`, `t_pegasus_bilder.rs`, `tests/munster/pegasus.uis` | the reconnaissance plane: its cabin, desks, seats and autopilot; the rule of what it finds (bearings, finds, the operators, the practice); the finds on the map and in the vehicles, the cabin's living screens and lamps |
 | `src/bilder.rs` | `--bilder`, `--bankbilder`, the group `bild` |
 | `crates/game2_core/weg.rs`, `netz.rs`, `bahn.rs`, `verkehr.rs` | (wave 5) lines by their length; the lanes and the ways over the junctions (`content/fahrzeuge/netz.jfs`); the tram on line 1 with a driver's interface and the timetable's driver who uses it; the traffic: vehicles on their routes that keep their distance, give way at the junctions, brake for people and go round what is parked. Each shows where it is about to go (`umfeld.rs`, `Absicht`): the people leave that strip of ground or wait beside it (`passanten.rs`, `vor_der_fahrt`) |
 | `src/fuhrpark.rs`, `src/bild_verkehr.rs`, `src/bilder_verkehr.rs` | (wave 5) the vehicles' models merged by what moves, materials shared by name, levels of detail; the tram, the traffic, the horses (skinned, their steps by the way they go) and the reins in the scene; `--verkehr-bilder` and `--bench-teil verkehr` |
+| `game2_core`: `schloss.rs`; `src/schloss_zeigen.rs`, `schloss_bilder.rs`, `t_schloss.rs`, `tools/schloss_welt.py` | (wave 5 part 2) castle Hohenkalm and Gut Lindenhof: the gate, the hidden door, the tower's clock and the cloth by the story's flags (`content/spiel/schloss_orte.jfs`), their pieces on the GPU, the pictures, the tests, the bake of both beside the town until it has its terrain |
 | `src/messung.rs` | `--bench`: per frame the CPU's parts (tick, streamer, the scene's prepare, the wait) and the GPU's passes (render3d's timestamps), the textures and cells put up; the quarter streamed in as in the window (with and without the textures' budget), three views, the scripted play; the slowest frames; `--bench-teil vergleich`: variants of the picture's settings taking turns over the play's pictures |
 | `src/t_*.rs`, `tests/*.uis` | the test groups and the window's scripts (below) |
 | `src/locales/ui.tsv` | the texts in German and English (the window's and the story's) |
@@ -211,6 +247,8 @@ the pause, without the window's focus, in every script and test, and where there
 | `tools/welt.py` | bakes the world: first `lage.jfs` (orte.jfs against the plan), then the market's cells (`content/stadt/markt.jfs`), the workshop's furniture, the figure in its rest pose, the car; the town's anchors as the bake printed them into `welt.txt` |
 | `content/fahrzeuge/` | (wave 5) the vehicles: the tram (`bahn_bau.jfs`, its measures for the model and the collision in `bahn_masse.jfs`), the open tourer, the delivery van, the cab and the cart (`gespann_bau.jfs`), the horse in its harness (`pferd_bau.jfs`) and its gaits (`pferd_gang.jfs`, computed; `pferd_gang_probe.jfs`: their fit and motion check), the drivers (`fahrer_bau.jfs`); `linie.jfs` and `netz.jfs` from `tools/netz.py` |
 | `content/spiel/` | the game's own content: `orte.jfs` (every place the game needs from the town, one file), `lage.jfs` (the workshop's frame from the plan, checked against orte.jfs), `gang.jfs` (the gait's key poses), `figur_gang.jfs` (their motion check), `werkstatt.jfs` (the workshop inside), `fahrer.jfs` (the seated poses at the wheel per turn of the steering wheel, data the game reads), `fahrer_probe.jfs` (computes them from the car's measures, compares them with fahrer.jfs and checks the figure in the car in every position by fit and motion), `geschichte/` (items, quest, dialogs, use rules), `geraete/` (wave 5: the bench's five devices, their data, the tools, the customers) |
+| `content/spiel/geschichte/` | the story: the first jobs and talks, (wave 5) the six chapters (`kapitel.txt`), their people and places (`kapitel_orte.jfs`; a place that does not exist yet is `nil` and the story waits there), their talks (`k_*.txt`), the cutscenes (`film_*.txt`), the signs in the clocks (`zeichen.jfs`), the cash book (`kassenbuch.jfs`, `.txt`), the things (`dinge.txt`) |
+| `content/zug/` | (wave 5, the story) the arrival's train (`lok_bau.jfs`, `wagen_bau.jfs`, their measures in `zug_masse.jfs`) and the suitcase (`koffer.jfs`) |
 | `content/leute/` | (wave 5) the town's people: `mensch.jfs` (a person from measures: the style sample's head, hands and skeleton, clothes as shells of their own, three levels of detail), `leute.jfs` (a workman, a citizen, a lady, a maid, an old man, a boy, a girl, with what only some wear; `--param art=dame --param stufe=0 --pruefen --bewegung`), `bewegungen.jfs` (the walk in a long skirt, of the old, talking, listening, looking, waiting, sitting, sweeping, greeting: data the game reads), `pruefung.jfs` (which of them each makes, what the motion check lets pass), `tueren.jfs` (where the town's houses have their doors and shop windows), `wege.bin` (the ways, made by `tools/wege.py`) |
 
 The places in the town come from one data file (`content/spiel/orte.jfs`): the start, the workshop's frame in the town (the
@@ -264,13 +302,19 @@ and runs through them and is ringed in, on a square, a pavement, before a door, 
 middle plays on the same; with `--welt build/game2-stadt` every half metre of the ways against the town's baked collision),
 `leben` (wave 5: the traffic, the tram and the people together as in the window, a figure at four places in the morning and the
 evening, five minutes each, `--quick`: one, `--ganz`: twenty: nobody in a vehicle, no vehicle, nobody on foot and no tram waits for minutes; a
-tram left standing before a cart that crosses the rails). The window's
+tram left standing before a cart that crosses the rails), `kapitel` (wave 5, the story: the content without findings; the story
+played from the arrival to its end by a scripted player and by players who take its free parts in random order, a save in
+every chapter, saves from before; with `--welt build/game2-stadt` every person and place against the baked town, every tick of the
+first cutscene, the ways on foot between the people, chapter 1 by inputs alone, customers who walk in, also round a player who
+stands in the way; six random players, `--quick`: two, `--ganz`: 24; `--nur-stadt`, `--teil orte|film|wege|kapitel1|besuch`), `schloss` (wave 5 part 2, with `--schloss build/game2-schloss --gut build/game2-gut`: the
+castle's places, the figure from the tram stop to the workshop and back, the car up the ramp and round the court, no deep fall from any edge; the car and the
+figure at the estate). The window's
 scripts (headless, never a real window, never the pointer): `start.uis` (the menus, a new game, the HUD, save and load),
 `dialog.uis` (the coachman: lines, answers, the quest in the HUD), `werkstatt.uis` (the door, inside, the bench, evening),
 `auto.uis` (in, drive, handbrake, out), `springen.uis` (the menu, the loading
 screen, a jump), `kamera.uis` (the mouse and the pad's right stick turn the view, the view stays, W turns the figure into it, Esc
 frees the pointer and pauses, a dialog frees it, in the car the swing back; a script's run shows where the camera looks and
-whether the game holds the pointer in lines of their own), `werkbank.uis` (wave 5: one whole repair with the keys, the pointer and the pad by turns), `englisch.uis` (`--lang en`: the menu, the HUD's "12.00 M", the dialog with English quotation marks). modeltool checks the content: `apps/modeltool/tests/werkstatt_passung.uis` (the
+whether the game holds the pointer in lines of their own), `geschichte/ankunft.uis` and `geschichte/anfang.uis` (wave 5, by hand, they need the whole town: `game2 --welt build/game2-stadt --script FILE`: the arrival watched, the arrival skipped and the story's beginning), `werkbank.uis` (wave 5: one whole repair with the keys, the pointer and the pad by turns), `englisch.uis` (`--lang en`: the menu, the HUD's "12.00 M", the dialog with English quotation marks). modeltool checks the content: `apps/modeltool/tests/werkstatt_passung.uis` (the
 workshop's fit, with the inspection sheet), `figur_gang.uis` (the gait's key poses through the motion check), `fahrer_passung.uis` (the figure at the wheel in five
 positions of the steering wheel, fit and motion), (wave 5) `geraet_*.uis` (each device of the bench in eight tooth positions, whole and broken
-by turns, and the tools: their fit).
+by turns, and the tools: their fit), `zug_*.uis` (the arrival's engine, carriage and suitcase: their fit).

@@ -17,13 +17,36 @@ use game::story::{Cond, Dialog, Effects, ItemDefs, Known, Problem, QuestDefs, Re
 
 pub const DINGE: &str = include_str!("../../content/spiel/geschichte/dinge.txt");
 pub const AUFTRAEGE: &str = include_str!("../../content/spiel/geschichte/auftraege.txt");
+/// (wave 5, the story) the chapters: a quest each; they begin with the flag kapitel.an
+pub const KAPITEL: &str = include_str!("../../content/spiel/geschichte/kapitel.txt");
 pub const BENUTZEN: &str = include_str!("../../content/spiel/geschichte/benutzen.txt");
 /// the dialogs: (name, text)
 /// (wave 5: the letters on the workshop's counter last: a save keeps a dialog's number)
-pub const DIALOGE: [(&str, &str); 3] = [
+pub const DIALOGE: [(&str, &str); 22] = [
     ("hagedorn", include_str!("../../content/spiel/geschichte/hagedorn.txt")),
     ("lindner", include_str!("../../content/spiel/geschichte/lindner.txt")),
     ("theke", include_str!("../../content/spiel/geschichte/theke.txt")),
+    // (wave 5, part 2) the errands, the taxi, the shift (fahrten.rs)
+    ("fahrten", include_str!("../../content/spiel/geschichte/fahrten.txt")),
+    // (wave 5, the story) the chapters' talks (kapitel.rs)
+    ("k_hagedorn", include_str!("../../content/spiel/geschichte/k_hagedorn.txt")),
+    ("k_lindner", include_str!("../../content/spiel/geschichte/k_lindner.txt")),
+    ("k_kunden", include_str!("../../content/spiel/geschichte/k_kunden.txt")),
+    ("k_brandes", include_str!("../../content/spiel/geschichte/k_brandes.txt")),
+    ("k_wendt", include_str!("../../content/spiel/geschichte/k_wendt.txt")),
+    ("k_sommer", include_str!("../../content/spiel/geschichte/k_sommer.txt")),
+    ("k_liesel", include_str!("../../content/spiel/geschichte/k_liesel.txt")),
+    ("k_wirt", include_str!("../../content/spiel/geschichte/k_wirt.txt")),
+    ("k_pfeiffer", include_str!("../../content/spiel/geschichte/k_pfeiffer.txt")),
+    ("k_grabow", include_str!("../../content/spiel/geschichte/k_grabow.txt")),
+    ("k_achenbach", include_str!("../../content/spiel/geschichte/k_achenbach.txt")),
+    ("k_thiele", include_str!("../../content/spiel/geschichte/k_thiele.txt")),
+    ("k_turmuhr", include_str!("../../content/spiel/geschichte/k_turmuhr.txt")),
+    ("k_wand", include_str!("../../content/spiel/geschichte/k_wand.txt")),
+    ("k_onkel", include_str!("../../content/spiel/geschichte/k_onkel.txt")),
+    ("k_nische", include_str!("../../content/spiel/geschichte/k_nische.txt")),
+    ("k_rat", include_str!("../../content/spiel/geschichte/k_rat.txt")),
+    ("kassenbuch", include_str!("../../content/spiel/geschichte/kassenbuch.txt")),
 ];
 
 /// the story at the start: 12 Mark in the pocket, the key of the workshop, 1200 Mark of the uncle's debts
@@ -92,7 +115,10 @@ impl Inhalt {
     /// the built-in files
     pub fn eingebaut() -> Result<Inhalt, String> {
         let dinge = ItemDefs::parse(DINGE).map_err(|e| format!("dinge.txt: {e}"))?;
-        let auftraege = QuestDefs::parse(AUFTRAEGE).map_err(|e| format!("auftraege.txt: {e}"))?;
+        let mut auftraege = QuestDefs::parse(AUFTRAEGE).map_err(|e| format!("auftraege.txt: {e}"))?;
+        for q in QuestDefs::parse(KAPITEL).map_err(|e| format!("kapitel.txt: {e}"))?.iter() {
+            auftraege.add(q.clone());
+        }
         let mut dialoge = Vec::new();
         for (n, src) in DIALOGE {
             dialoge.push((String::from(n), Dialog::parse(src).map_err(|e| format!("{n}.txt: {e}"))?));

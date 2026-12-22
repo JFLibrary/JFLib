@@ -1,0 +1,56 @@
+// Schloss Hohenkalm im Spiel (Spiel 2, Welle 5 Teil 2): sein Platz in der Stadt, die Orte der Geschichte, die Türen, was sich im Turm
+// bewegt und wo Licht brennt.  Nur Daten, wie orte.jfs: das Spiel liest die Datei selbst (game2_core, schloss.rs); game2 --test schloss
+// vergleicht sie mit den Maßen des Modells (../stadt/schloss_masse.jfs) und mit der gebackenen Welt.
+//
+// Bezug: der des SCHLOSSES: x nach Osten, y nach oben, z nach Süden, Meter; y = 0 ist der Boden des inneren Hofs, der Vorhof liegt bei
+// -6, die Uhrkammer bei 20,03.  In die Stadt kommt ein Punkt p so:  bezug.ort + um y gedreht um bezug.dreh Grad(p).
+
+// wo der Bezug in der Stadt liegt (Grundstück 73 des Plans; die Höhe ist die des Geländes, das eine spätere Welle baut)
+let bezug = {ort: [410.0, 20.0, -345.0], dreh: 0.0}
+
+// Die Orte.  Ein Blick ist eine Richtung [dx, dz].  Die fünf ersten heißen wie in geschichte/kapitel_orte.jfs.
+let orte = {
+  // vor dem Tor neben der rechten Lampe steht der Verwalter Thiele; vor ihm sind 2 m und mehr frei bis an die Treppe
+  schloss_tor: {ort: [-8.35, 0.0, 23.1], blick: [-0.45, 0.89]},
+  // im Hof hinter dem Tor, der Blick zur Tür des Bergfrieds
+  schloss_hof: {ort: [-9.6, 0.0, 9.6], blick: [-0.93, 0.18]},
+  // vor dem Uhrwerk
+  turm_uhr: {ort: [-21.8, 20.03, 14.35], blick: [0.97, -0.23]},
+  // vor der Bretterwand, an der Stelle ihrer Tür
+  turm_wand: {ort: [-22.97, 20.03, 12.75], blick: [0.0, -1.0]},
+  // der Stuhl des Großonkels (seine Füße auf dem Boden der Werkstatt), der Blick zur Tür in der Bretterwand
+  turm_werkstatt: {ort: [-23.0, 20.03, 5.6], blick: [0.0, 1.0]},
+  // ---- weitere
+  // im Zimmer des Verwalters, der Blick zu den Schlüsseln
+  zimmer: {ort: [-7.2, 0.16, 16.95], blick: [1.0, 0.2]},
+  // auf der 90. Stufe, der Blick zum Stuhl mit dem leeren Teller
+  stufe_90: {ort: [-20.47, 16.125, 17.77], blick: [0.68, 0.73]},
+  // vor dem Bergfried, am Fuß der Treppe, auf dem Vorhof
+  turm_tuer: {ort: [-16.3, 0.0, 12.4], blick: [-0.91, 0.42]},
+  treppe_unten: {ort: [-39.7, -6.0, 32.9], blick: [1.0, 0.0]},
+  vorhof: {ort: [-20.0, -6.0, 66.0], blick: [0.2, -0.98]},
+  // die Tür des Portals im Renaissanceflügel (sie ist zu)
+  portal: {ort: [-5.5, 0.0, -6.0], blick: [0.0, -1.0]},
+}
+
+// Die Türen: was sich im Modell schloss_teile bewegt (teil), die Angel, um wie viel Grad es aufgeht (um y), der Kasten, den es
+// geschlossen ausfüllt [x0, y0, z0, x1, y1, z1], in wie vielen Sekunden, und welches Zeichen der Geschichte es öffnet
+let tueren = [
+  {teil: "schloss torfluegel links", angel: [-12.56, 0.0, 19.78], grad: 92.0, kasten: [-12.56, 0.04, 19.68, -10.9, 3.9, 19.86], dauer: 3.2, wenn: "thiele.auftrag"},
+  {teil: "schloss torfluegel rechts", angel: [-9.24, 0.0, 19.78], grad: -92.0, kasten: [-10.9, 0.04, 19.68, -9.24, 3.9, 19.86], dauer: 3.2, wenn: "thiele.auftrag"},
+  {teil: "schloss tuer bretter", angel: [-23.45, 20.03, 11.82], grad: 96.0, kasten: [-23.45, 20.04, 11.77, -22.49, 22.08, 11.86], dauer: 1.6, wenn: "onkel.gefunden"},
+]
+
+// Die Turmuhr: sie steht auf zehn nach vier, bis der Keil heraus ist (gang), dann geht sie nach der Zeit der Stadt; am Pendel
+// angestoßen (stoss) schwingt sie zweimal und bleibt hängen.  ab: das Zeichen, mit dem das Tuch fällt
+let uhr = {steht: [4, 10], gang: "turmuhr.heil", stoss: "turmuhr.pendel", tuch: "tuch.ab"}
+
+// Wo Licht brennt, solange die Räume da sind: [x, y, z], wie weit es reicht (m), wie stark (1 = die Lampe der Werkstatt)
+let lampen = [
+  // das Zimmer des Verwalters
+  {ort: [-5.78, 2.72, 17.55], weit: 6.0, stark: 0.9},
+  // die Uhrkammer
+  {ort: [-24.3, 22.3, 14.0], weit: 6.5, stark: 0.9},
+  // die geheime Werkstatt
+  {ort: [-23.35, 22.15, 6.55], weit: 7.5, stark: 1.15},
+]

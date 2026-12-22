@@ -1,0 +1,13 @@
+// Die Zeichen des Großonkels (Welle 5 Teil 2, Kapitel 2): in welches Teil welcher Uhr er was geritzt hat.  Nur Daten.
+//   kunde  die id aus ../geraete/kunden.jfs; teil: der Name des Teils in geraete.jfs, das bei dieser Reparatur herauskommt
+//   tag    der Tag, wie er im Metall steht; derselbe steht im Kassenbuch mit einem Turm am Rand
+//   notiz  was im Notizbuch steht
+let zeichen = [
+  {kunde: "taschenuhr", teil: "deckel", tag: "9. III. 12", notiz: "In Lindners Taschenuhr, innen im Deckel: E. H., 9. März, ein Turm."},
+  {kunde: "kaminuhr", teil: "platine", tag: "17. II. 12", notiz: "In Frau Wendts Kaminuhr, auf der Platine: E. H., 17. Februar, ein Turm."},
+  {kunde: "spieluhr", teil: "glasdeckel", tag: "2. III. 12", notiz: "In Sommers Spieluhr, am Rahmen des Glasdeckels: E. H., 2. März, ein Turm."},
+  {kunde: "karussell", teil: "blech", tag: "23. III. 12", notiz: "In Liesels Karussell, unter dem Blech: E. H., 23. März, ein Turm."},
+  {kunde: "kuckucksuhr", teil: "rueckwand", tag: "30. III. 12", notiz: "Im Kuckuck des Hirschwirts, auf der Rückwand: E. H., 30. März, ein Turm."},
+  {kunde: "bahnuhr", teil: "raederbruecke", tag: "12. IV. 12", notiz: "In der Uhr des Vorstehers, auf der Räderbrücke: E. H., 12. April, ein Turm."},
+  {kunde: "ratsuhr", teil: "rueckwand", tag: "10. II. 12", notiz: "In der Uhr des Rates, auf der Rückwand: E. H., 10. Februar, ein Turm."},
+]

@@ -1,0 +1,32 @@
+# Lehrer Sommer vor der Lateinschule (Welle 5 Teil 2): fragt zurück, statt zu antworten.  Der Spruch: Tempora labuntur, die Zeiten gleiten
+# dahin (nach Ovid, Fasti 6, 771).
+dialog k_sommer
+speaker sommer "Lehrer Sommer"
+speaker du "Sie"
+
+node start
+  if done(kapitel6) -> danach
+  if flag(onkel.plan) and not flag(teil.spruch) -> spruch
+  if flag(hinweis.sommer) -> bekannt
+  sommer: "Guten Tag. Haberland, nicht wahr? Woran habe ich das erkannt?"
+  sommer: "Sie sind stehen geblieben und haben auf die Schuluhr gesehen. Dann auf Ihre. Dann haben Sie den Kopf geschüttelt. Sie hat recht, übrigens."
+  -> end
+
+node bekannt
+  sommer: "Und? Haben Sie herausgefunden, für welche Uhr er einen Spruch brauchte? Nein, sagen Sie es nicht. Sagen Sie, wie Sie suchen."
+  -> end
+
+node spruch
+  sommer: "Sie haben die Antwort. Man sieht es Ihnen an, Sie stehen gerader. Wie groß müssen die Buchstaben sein?"
+  answer "Eine Handbreit. Man soll sie vom Brunnen aus lesen." do set teil.spruch; give spruch; counter teile += 1 -> spruch_ja
+  answer "Das weiß ich noch nicht." -> end
+
+node spruch_ja
+  sommer: "Eine Handbreit. Dann ist es also die Uhr, über die man vor zwölf Jahren gelacht hat. Ich auch. Leise, aber ich auch."
+  sommer: "Tempora labuntur. Die Zeiten gleiten dahin. Ich habe es ihm im März aufgeschrieben und auf seine Frage gewartet, was es kostet."
+  sommer: "Schreiben Sie ihm: ein Platz am Brunnen, und dass er das U nicht wie ein V schlägt. Die Kinder lesen es sonst falsch."
+  -> end
+
+node danach
+  sommer: "Dreiundzwanzig Schüler, und alle fragen, was labuntur heißt. In dreißig Jahren hat mich das noch keiner von selbst gefragt."
+  -> end

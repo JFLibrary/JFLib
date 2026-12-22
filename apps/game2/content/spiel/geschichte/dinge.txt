@@ -3,3 +3,15 @@ item schluessel "Werkstattschlüssel" weight 40
 item taschenuhr "Taschenuhr des Kutschers" weight 90
 item zugfeder "Zugfeder" stack 10 weight 2
 item honig "Ein Glas Honig" stack 5 weight 500
+# (Welle 5 Teil 2) die Dinge der Kapitel (kapitel.txt)
+item schuldbrief "Der Schuldbrief" weight 10
+item lupe "Haberlands Lupe" weight 30
+item fotografie "Eine Fotografie: zwei Herren vor dem Rathaus" weight 10
+item springer "Ein schwarzer Springer" weight 20
+item keil "Ein Keil aus Lindenholz" weight 30
+item welle "Die letzte Kiste: eine Welle und zwei Räder" weight 24000
+item blattgold "Zwölf Heftchen Blattgold" weight 20
+item spruch "Der Spruch, in Sommers Handschrift" weight 5
+item nischenmass "Ein Zettel mit den Maßen der Nische" weight 5
+item kindermass "Liesels Maß, mit Bleistift auf dem Zollstock" weight 60
+item winde "Die Seilwinde des Hirschwirts" weight 9000

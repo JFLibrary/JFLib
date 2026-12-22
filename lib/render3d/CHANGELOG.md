@@ -42,6 +42,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - `effects`: five more (24): `Effect::Pyre` (the thick column over a wreck), `Pall` (what a blast leaves standing), `Fume` (a gun's hanging smoke), `Wake` (the dust behind a vehicle), `Wall` (a smoke screen's cloud that drifts and tears)
 - (engine wave 1) `Scene::set_air(Option<&Air>)` (docs/RENDER3D.md "Luft"): a physical atmosphere after Hillaire 2020 over a scene: the sky with the sun's disc behind everything that is drawn, haze on everything far, `Fog` that lies on the land in banks (by height, everywhere or along a `FogBand`, shafts of sunlight in it), a layer of `Clouds` whose shadows drift over the land with `Scene::wind`; `Scene::air_light(sun)`: the sun's colour on the ground, the `SkyLight` and an exposure that follow from it; `AirModel` (the tables on the CPU in f64, the sky's radiance), `Air::for_class`; blended instances and particles are seen through the same air (air_over.wgsl); `AIR_WGSL`, `PARTICLES_AIR_WGSL`. Off as before: the same pictures byte for byte
 - (engine wave L2) Impostors of the style-1 picture are drawn as coverage first and then lit once per pixel (0.85 -> 0.35 ms on the heath of game 2's training area); smoke's sort and its passes over the picture run only with a puff in view (0.17 -> 0.03 ms without); `prepare` allocates nothing per posed figure
+- Anti-aliasing over time keeps its history while the view turns: what was uncovered is told by the depths, not by the motion on the screen, so thin bars no longer come and go. Smoke marks its own motion. `Scene::set_temporal_cut` also starts the phases anew
 
 ### Fixed
 
@@ -53,6 +54,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (game 2 before wave 5, S32) the scene's statistics read the GPU's draw records in small lots instead of a new buffer per frame (10 MB in game 2's town)
 - (GAME2 fix round) Temporal antialiasing settles what moves by itself but slowly on the screen (a tram ridden on, one coming into its stop, a figure standing) like what stands: screen motion alone decides whether the history is drawn in at once; thin parts no longer flicker and the noise of shadows and occlusion on them is averaged
 - A scene no longer panics in `prepare` ("range start index ... out of range") when a list that had detail levels takes instances of a mesh without levels again after the scene made its levels anew (more than 1024 of them unused): such a list kept the place of its old levels beyond the new end; a mesh slot used again by `add_mesh` after `remove_mesh` or `set_lods(mesh, &[])` led there
+- The outline of a figure that stands and only breathes no longer flickers: a thing counts as moving by itself from a quarter of a pixel a frame on; what still things uncover starts anew, told by the depths
+- Temporal antialiasing knows the motion of a viewmodel (Scene::add_viewmodel): a weapon in automatic fire is solid instead of half transparent, and it leaves no trail beside it when the view turns
 
 ## [0.2.2] - 2026-12-02
 

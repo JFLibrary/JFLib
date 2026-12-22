@@ -1,0 +1,30 @@
+# Frau Wendt vor ihrer Drogerie am Markt (Welle 5 Teil 2): redet ohne Punkt, verkauft nebenbei.
+dialog k_wendt
+speaker wendt "Frau Wendt"
+speaker du "Sie"
+
+node start
+  if done(kapitel6) -> danach
+  if flag(onkel.plan) and not flag(teil.blattgold) -> gold
+  if flag(hinweis.wendt) -> bekannt
+  wendt: "Der Großneffe! Ich habe Sie gleich gesehen, vom Fenster aus, ich sehe alle gleich. Sie hatten einen Koffer und keinen richtigen Hut."
+  wendt: "Meine Kaminuhr ruckt. Ich bringe sie Ihnen vorbei, wenn Sie einmal nicht da sind. So hält man Leute nicht von der Arbeit ab."
+  -> end
+
+node bekannt
+  wendt: "Seit die Uhr geht, kommt mein Mann pünktlich zum Essen. Ich weiß noch nicht, ob ich Ihnen das danken soll."
+  -> end
+
+node gold
+  wendt: "Noch einmal Blattgold? Zwölf Heftchen? Dann ist es also nichts geworden mit dem ersten, oder es ist sehr viel geworden."
+  answer "Es ist sehr viel geworden. Mehr darf ich nicht sagen." do set teil.blattgold; give blattgold; counter teile += 1 -> gold_ja
+  answer "Ich komme wieder." -> end
+
+node gold_ja
+  wendt: "Sie dürfen nicht. Also gibt es etwas! Sehen Sie, jetzt haben Sie es doch gesagt."
+  wendt: "Ich schreibe es an. Und ich sage es niemandem. Nur meinem Mann, und der hört nicht zu."
+  -> end
+
+node danach
+  wendt: "Die mit dem goldenen Hut bin ich! Zweite von links! Man sagt, ich drehe mich zu schnell. Ich finde, die anderen drehen sich zu langsam."
+  -> end

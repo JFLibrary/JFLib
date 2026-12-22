@@ -11,7 +11,7 @@
 // (gefecht.rs: Vorfall) is seen once: a spark for every blow, a mark in the armour where it came (Marke), flames and smoke for as long as
 // something burns.  The wreck takes the tank's place in the flash that hides the change.
 // Smoke, dust and fire are render3d's ready-made effects (engine wave 1; bild_rauch.rs), by the scene's clock, which only goes on while there
-// is a tank; szene.rs keeps the automatic exposure where its first picture put it, as it is without that clock.
+// is a tank.
 
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -316,7 +316,7 @@ pub struct Teile {
     arten: Vec<Option<Artteile>>,
     eins: Vec<Eins>,
     plaetze: Vec<[f64; 3]>,
-    rauch: Rauch,
+    pub rauch: Rauch,
     streifen: Streifen,
     gelaende: Arc<Gelaende>,
     /// the last thing that happened it has seen

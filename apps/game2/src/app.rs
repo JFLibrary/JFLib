@@ -73,6 +73,8 @@ const ID_LADEN: u32 = 111;
 const ID_MUNSTER: u32 = 109;
 /// (engine wave 1) the training area's time of day and weather
 const ID_TAGESZEIT: u32 = 107;
+/// (wave 5, the story) a new game without the arrival
+const ID_MARKT: u32 = 106;
 const ID_WETTER: u32 = 108;
 const ID_ENDE: u32 = 112;
 const ID_WEITER: u32 = 113;
@@ -99,6 +101,11 @@ pub const CMD_ZEIT: u32 = 14;
 pub const CMD_AUFTRAG: u32 = 15;
 /// (Munster) beside the first vehicle of that number (its place in arten.rs), 100 more: beside the last of that kind
 pub const CMD_PANZER: u32 = 16;
+/// (the story) before the person or thing of that number (zwischen::platz); a state of the story to look at (zwischen::zustand)
+pub const CMD_KAPITEL: u32 = 17;
+pub const CMD_GESCHICHTE: u32 = 18;
+/// (wave 5, part 2) before the errands' board (0), before whoever has the goods (1) or gets them (2), before the tramway's man (3)
+pub const CMD_FAHRT: u32 = 19;
 /// (Munster) the jet, the player in it, as t_jet_bilder::stellen puts it
 pub const CMD_JET: u32 = 20;
 /// (Munster) the Pegasus (from 20 on the E-3A) and the player, as t_pegasus_bilder::stellen puts them
@@ -135,7 +142,7 @@ const DESC: AppDesc = AppDesc { title: NAME, flags: AF_RESIZABLE | AF_GPU_3D | A
 const DREH_TASTEN: f64 = 1.8;
 const DREH_MAUS: f64 = 0.005;
 /// (S36) the caught mouse: rad per count of its own (800 counts an inch: 100 degrees), times the player's setting in percent
-const DREH_ZAEHLER: f64 = 0.0022;
+pub(crate) const DREH_ZAEHLER: f64 = 0.0022;
 /// the pad: the right stick's turn at full deflection (rad/s; the deflection squared, so small moves aim finely), the
 /// sticks' dead zone
 const DREH_PAD: f64 = 2.8;
@@ -257,6 +264,8 @@ enum Zustand {
 /// what the loading screen begins once it is on the screen
 enum Beginn {
     Neu,
+    /// (wave 5, the story) the same, begun at the market's stop: who has seen the arrival
+    Markt,
     /// (Munster) the training area in the heath
     Munster,
     /// a saved game's bytes
@@ -615,6 +624,11 @@ pub struct App2 {
     /// (military wave 1) the military home screen, the player's map on the training area
     heim: crate::militaer::Heim,
     spielerkarte: crate::spielerkarte::Spielerkarte,
+    /// (wave 5, the story) what lies over the picture of it: the cutscenes, the cash book, the notebook
+    zwischen: crate::zwischen::Zwischen,
+    /// (wave 5, part 2) the town's plan (M), what the errands' HUD remembers
+    stadtplan: crate::stadtplan::Stadtplan,
+    fahrten_merk: crate::fahrten_hud::Merk,
 }
 
 /// (S33) how often `--beobachten` looks at the disk, how long its line stays (us)
@@ -731,6 +745,9 @@ impl App2 {
             zeile: (String::new(), 0),
             heim: crate::militaer::Heim::neu(if scripted { "mem://game2/militaer.ini" } else { "config://militaer.ini" }),
             spielerkarte: crate::spielerkarte::Spielerkarte::default(),
+            zwischen: crate::zwischen::Zwischen::default(),
+            stadtplan: crate::stadtplan::Stadtplan::default(),
+            fahrten_merk: crate::fahrten_hud::Merk::default(),
         };
         let mut a = a;
         if crate::flag("--beobachten") {
@@ -827,6 +844,8 @@ impl App2 {
         }
         self.spielerkarte.neues_spiel();
         self.ecken.neues_spiel();
+        self.stadtplan.offen = false;
+        self.fahrten_merk = crate::fahrten_hud::Merk::default();
         self.zk = Zellkoerper::neu();
         self.vorher = Some(Moment::von(&s));
         self.jetzt = self.vorher;
@@ -879,6 +898,10 @@ impl App2 {
             Ok(d) => s.einrichten(Arc::new(d)),
             Err(e) => panic!("{e}"),
         }
+        // (wave 5 part 2) castle Hohenkalm where the world has it
+        if self.welt.as_ref().is_some_and(|w| w.hat_modell("schloss_teile")) {
+            s.schloss_dazu(Arc::new(game2_core::schloss::Daten::eingebaut().expect("schloss_orte.jfs")));
+        }
         // (wave 5) the town's life where the whole town is, with its models (a world baked before them would have a tram nobody sees)
         if self.welt.as_ref().is_some_and(|w| w.ganze_stadt(&self.orte) && w.hat_modell("bahn")) && !crate::flag("--ohne-leben") {
             s.beleben_mit(crate::bild_leute::zahlen());
@@ -887,6 +910,15 @@ impl App2 {
                 l.verkehr.tageszeit(self.zeit == Tageszeit::Abend);
                 l.passanten.phase = if self.zeit == Tageszeit::Abend { game2_core::passanten::Phase::Abend } else { game2_core::passanten::Phase::Morgen };
             }
+            // (part 2) the errands, the taxi rides
+            if let Some(n) = s.leben.as_ref().map(|l| l.verkehr.netz.clone()) {
+                match game2_core::fahrten::Daten::eingebaut() {
+                    Ok(d) => s.fahrten_an(Arc::new(d), n),
+                    Err(e) => panic!("{e}"),
+                }
+            }
+            // (wave 5, the story) its chapters, in the town that has all its places
+            s.erzaehlen(Arc::new(game2_core::erzaehlung::Erzaehlung::eingebaut().unwrap_or_else(|e| panic!("{e}"))));
         }
         // the cells already in (a second game): their collision again
         self.zk = Zellkoerper::neu();
@@ -896,6 +928,19 @@ impl App2 {
         self.leben = [LebenBild::von(&s), LebenBild::von(&s)];
         self.spiel = Some(s);
         self.akku = 0.0;
+    }
+
+    /// (wave 5, the story) a new game's beginning: with the train, or at the market's stop (nothing where the story is not told)
+    fn anfangen(&mut self, zug: bool) {
+        let Some(s) = self.spiel.as_mut() else { return };
+        // (--kapitel N: a chapter further on, to try it out; it begins on the market)
+        let kapitel = crate::arg("--kapitel").and_then(|x| x.parse().ok()).unwrap_or(1u32);
+        if zug && s.kapitel.is_some() && kapitel < 2 { s.ankommen() } else { s.am_markt() }
+        crate::zwischen::vorspulen(s, kapitel);
+        self.vorher = Some(Moment::von(s));
+        self.jetzt = self.vorher;
+        self.leben = [LebenBild::von(s), LebenBild::von(s)];
+        self.zwischen.notizbuch = false;
     }
 
     /// (2026-12-15) the loading screen goes up; what it begins starts with its second frame (the first shows it)
@@ -916,9 +961,16 @@ impl App2 {
             self.lade_seit = now;
             // ((S35) a new game not before the screen could be read: one that only flashes up looks like a fault; a saved game goes on
             // at once where all of it is there)
-            self.lade_frei = if matches!(was, Beginn::Neu | Beginn::Munster) { now + LADEN_MINDESTENS } else { now };
+            self.lade_frei = if matches!(was, Beginn::Neu | Beginn::Markt | Beginn::Munster) { now + LADEN_MINDESTENS } else { now };
             match was {
-                Beginn::Neu => self.neues_spiel(),
+                Beginn::Neu => {
+                    self.neues_spiel();
+                    self.anfangen(true);
+                }
+                Beginn::Markt => {
+                    self.neues_spiel();
+                    self.anfangen(false);
+                }
                 Beginn::Munster => self.munster_spiel(),
                 Beginn::Stand(b) => {
                     let gab = self.spiel.is_some() && !self.heide;
@@ -1240,19 +1292,21 @@ impl App2 {
         bild.soldat_setzen(s, self.soldat);
         (bild.zeit, bild.wetter) = himmel;
         bild.leben = LebenBild::zwischen(&self.leben[0], &self.leben[1], k);
+        // (wave 5, the story) a cutscene: who is not in it is not in the picture
+        if s.kapitel.as_ref().is_some_and(|k| !k.held_sichtbar()) {
+            bild.figur = None;
+        }
         // ((S36) the view turns with the mouse at once, not a tick later: what the next tick will take is in this frame's picture
         // already; not at the bench and on the way there, its camera is its own)
         let jet = s.modus == Modus::ImPanzer && s.panzer().is_some_and(|p| p.jet().is_some());
         let innen = s.platz().is_some_and(|p| p != game2_core::panzer::Platz::Kommandant) || jet;
-        if s.werkbank.as_ref().is_none_or(|w| !w.an && w.blende <= 0.0) && s.gespraech.is_none() && !innen {
+        if s.werkbank.as_ref().is_none_or(|w| !w.an && w.blende <= 0.0) && s.gespraech.is_none() && !innen && !s.im_film() {
             let mut kam = s.kamera;
             kam.yaw -= self.kam_rest[0] * (1.0 - k);
             kam.pitch -= self.kam_rest[1] * (1.0 - k);
             kam.look(self.blick.0, self.blick.1);
-            // ((military wave 2) the weapon in the hands: its recoil, through the sight its sway)
-            let v = [a.versatz[0] + (b.versatz[0] - a.versatz[0]) * k, a.versatz[1] + (b.versatz[1] - a.versatz[1]) * k];
-            let (forward, _, up) = game::camera::basis(kam.yaw - v[0], kam.pitch + v[1]);
-            bild.ansicht = game::View { eye: a.ziel.lerp(b.ziel, k) - forward * (a.arm + (b.arm - a.arm) * k), forward, up };
+            // ((military wave 2) with the weapon in the hands: its recoil, through the sight its sway)
+            bild.ansicht = Moment::blick(&a, &b, k, kam.yaw, kam.pitch).0;
         }
         // (Munster) a shot shakes the picture for a moment, a blow on the armour and an explosion near by too
         let mut stoss = 0.0f64;
@@ -1293,7 +1347,7 @@ impl App2 {
     /// change of the lock lays the window out again); the mouse's way is taken in every pass, it is given once
     fn fangen(&mut self, ui: &mut Ui, aktiv: bool, neu: bool) {
         let frei = self.ohne_fang || self.scripted && !ui.headless();
-        let will = !frei && aktiv && self.zustand == Zustand::Spielen && !self.spielerkarte.offen && self.spiel.as_ref().is_some_and(|s| s.gespraech.is_none() && s.werkbank.as_ref().is_none_or(|w| !w.an));
+        let will = !frei && aktiv && self.zustand == Zustand::Spielen && !self.spielerkarte.offen && !self.zwischen.notizbuch && self.spiel.as_ref().is_some_and(|s| s.gespraech.is_none() && s.werkbank.as_ref().is_none_or(|w| !w.an));
         if !will {
             if self.gefangen {
                 self.gefangen = false;
@@ -1368,7 +1422,7 @@ impl App2 {
         ui.scroll_end();
     }
 
-    fn knopf(ui: &mut Ui, id: u32, label: &str) -> bool {
+    pub(crate) fn knopf(ui: &mut Ui, id: u32, label: &str) -> bool {
         ui.next_size(-1, 0);
         ui.button(id, label) & EV_ACT != 0
     }
@@ -1414,6 +1468,11 @@ impl App2 {
         }
     }
 
+    /// (wave 5, the story) the story is told in this world: the whole town, with its life
+    fn erzaehlt(&self) -> bool {
+        self.welt.as_ref().is_some_and(|w| w.ganze_stadt(&self.orte) && w.hat_modell("bahn")) && !crate::flag("--ohne-leben")
+    }
+
     fn menu_start(&mut self, ui: &mut Ui, w: i32, h: i32) {
         App2::panel(ui, w, h, 440, 500);
         ui.heading(1, TS_TITLE, &t(NAME));
@@ -1421,6 +1480,10 @@ impl App2 {
         ui.spacer(8);
         if self.menueknopf(ui, ID_NEU, &t("Neues Spiel")) {
             self.lade(Beginn::Neu);
+        }
+        // (wave 5, the story) where it is told: the same without the train
+        if self.erzaehlt() && self.menueknopf(ui, ID_MARKT, &t("Neues Spiel ohne die Ankunft")) {
+            self.lade(Beginn::Markt);
         }
         if self.welt.as_ref().is_some_and(|w| w.munster.is_some()) && self.menueknopf(ui, ID_MUNSTER, &t("Militär")) {
             self.militaer_oeffnen();
@@ -1489,7 +1552,7 @@ impl App2 {
         }
         let lh = ui.dp(22);
         let pad = ui.dp(10);
-        let bw = zeilen.iter().map(|z| text_w(z, ui.dp(15))).max().unwrap_or(0) + 2 * pad;
+        let bw = zeilen.iter().enumerate().map(|(i, z)| crate::zwischen::breite(ui, z, ui.dp(15), if i == 0 && stark { ui::FONT_SEMI } else { ui::FONT_REG })).max().unwrap_or(0) + 2 * pad + ui.dp(4);
         let bh = zeilen.len() as i32 * lh + 2 * pad - ui.dp(4);
         let x0 = match ax {
             0 => x,
@@ -1507,6 +1570,10 @@ impl App2 {
     fn hud(&mut self, ui: &mut Ui, w: i32, h: i32) {
         let Some(s) = &self.spiel else { return };
         let m = ui.dp(16);
+        // (wave 5, the story) a cutscene has the picture to itself
+        if self.zwischen.zeichnen(ui, w, h, s) {
+            return;
+        }
         // (at the bench its own: bank_hud)
         if s.am_werk() {
             return;
@@ -1516,16 +1583,28 @@ impl App2 {
             self.munster_hud(ui, w, h);
             return;
         }
+        let mut unter_auftrag = m;
+        if !self.zwischen.liest(s) {
         // the money and the pockets
         let mut links = alloc::vec![geld(s.geld())];
         for (name, n) in s.inventar() {
             links.push(if n > 1 { format!("{} × {}", n, t(&name)) } else { t(&name) });
         }
         App2::block(ui, m, m, 0, &links, true);
-        // the quest
+        // the quest (beside the street's name in the middle)
         if let Some((titel, schritt)) = s.auftrag() {
-            App2::block(ui, w - m, m, 2, &[t(&titel), t(&schritt)], true);
+            let mut z = alloc::vec![t(&titel)];
+            z.extend(crate::zwischen::umbruch(ui, &t(&schritt), ui.dp(15), ui::FONT_REG, w / 2 - m - ui.dp(130)));
+            if s.kapitel.is_some() {
+                z.push(format!("[N]  {}", t("Notizbuch")));
+            }
+            unter_auftrag += z.len() as i32 * ui.dp(22) + ui.dp(24);
+            App2::block(ui, w - m, m, 2, &z, true);
         }
+        }
+        // (wave 5, part 2) the errands, the passenger, the way
+        let plan = self.stadtplan.plan();
+        crate::fahrten_hud::zeichnen(ui, w, h, s, &plan, &mut self.fahrten_merk, unter_auftrag);
         // the car's speed and gear
         let unten = h - m - ui.dp(44);
         if s.modus == Modus::ImAuto {
@@ -1727,6 +1806,8 @@ impl App2 {
                 ui.text(TS_BODY_STRONG, &t(&sprecher));
                 // (the quotation marks of the language: „…“ in German, “…” in English)
                 let (auf, zu) = if ui::i18n::language_code() == "de" { ("„", "“") } else { ("“", "”") };
+                // (what a thing shows is told, not said)
+                let (auf, zu) = if crate::zwischen::erzaehlt(&sprecher) { ("", "") } else { (auf, zu) };
                 ui.text(TS_BODY | TX_WRAP, &format!("{auf}{}{zu}", t(&text)));
                 ui.spacer(4);
                 if App2::knopf(ui, ID_ANTWORT, &format!("{}  [E]", t("Weiter"))) {
@@ -1966,6 +2047,19 @@ impl App for App2 {
                             continue;
                         }
                     }
+                    // (wave 5, the story) the notebook: N, while it is open every key is its own
+                    if self.zustand == Zustand::Spielen && !self.heide && !k.repeat && self.zwischen.taste(code, self.spiel.as_ref()) {
+                        // (one paper at a time)
+                        self.stadtplan.offen &= !self.zwischen.notizbuch;
+                        self.esc = self.ver;
+                        continue;
+                    }
+                    // ((wave 5, part 2) in the town M unfolds the plan, M or Esc folds it)
+                    if !self.heide && self.zustand == Zustand::Spielen && !k.repeat && (code == plat::KC_M || code == plat::KC_ESCAPE && self.stadtplan.offen) {
+                        self.stadtplan.offen = !self.stadtplan.offen;
+                        self.esc = self.ver;
+                        continue;
+                    }
                     if !k.repeat {
                         match code {
                             plat::KC_ESCAPE => {
@@ -2049,6 +2143,18 @@ impl App for App2 {
             self.pad.auf = false;
             self.pad.springen = false;
         }
+        if !self.heide && self.zustand == Zustand::Spielen && self.pad.zurueck {
+            if self.zwischen.notizbuch {
+                self.zwischen.notizbuch = false;
+            } else {
+                self.stadtplan.offen = !self.stadtplan.offen;
+            }
+        }
+        // (wave 5, the story) the cross's upper end: the notebook
+        if !self.heide && self.zustand == Zustand::Spielen && self.pad.kreuz.1 < 0 {
+            self.zwischen.umschalten(self.spiel.as_ref());
+            self.stadtplan.offen &= !self.zwischen.notizbuch;
+        }
         if karte_offen && self.spielerkarte.offen {
             let p = self.pad;
             self.spielerkarte.eingabe(&inp, p.rechts, p.zoom, p.benutzen, p.schublade, dt, ui.dp(100) as f64 / 100.0);
@@ -2123,7 +2229,7 @@ impl App for App2 {
         } else if self.spiel.is_some() && self.zustand != Zustand::Start && faellig {
             self.streamen();
             let bereit = self.szene.borrow().bereit();
-            if self.zustand == Zustand::Spielen && bereit {
+            if self.zustand == Zustand::Spielen && bereit && !self.zwischen.notizbuch {
                 self.akku += dt;
                 let mut n = 0;
                 while self.akku >= DT && n < 8 {
@@ -2140,6 +2246,11 @@ impl App for App2 {
                         self.jetzt = Some(Moment::von(s));
                         self.leben.swap(0, 1);
                         self.leben[1] = LebenBild::von(s);
+                        // (wave 5, the story) the camera jumped: no picture between here and there
+                        if s.kapitel.as_ref().is_some_and(|k| k.schnitt) {
+                            self.vorher = self.jetzt;
+                            self.leben[0] = self.leben[1].clone();
+                        }
                         self.gehoert.nimm(s);
                     }
                     self.akku -= DT;
@@ -2174,6 +2285,9 @@ impl App for App2 {
                 self.hud(ui, w, h);
                 self.bank_hud(ui, w, h);
                 self.gespraech(ui, w, h);
+                if let Some(s) = &self.spiel {
+                    self.zwischen.buch(ui, w, h, s);
+                }
                 if self.spielerkarte.offen && self.heide {
                     if let (Some(s), Some(g)) = (self.spiel.as_ref(), self.gelaende.clone()) {
                         if self.spielerkarte.zeichnen(ui, &mut self.ecken.lager, self.pad_zuletzt, w, h, s, &g, self.scripted) {
@@ -2181,6 +2295,9 @@ impl App for App2 {
                             ui.focus(ID_VIEW);
                         }
                     }
+                }
+                if let Some(s) = self.spiel.as_ref().filter(|s| self.stadtplan.offen && s.karte.is_none()) {
+                    self.stadtplan.zeichnen(ui, w, h, s, crate::fahrten_hud::ziel(s));
                 }
             }
             Zustand::Pause => {
@@ -2265,6 +2382,24 @@ impl App for App2 {
                     }
                 }
                 self.zustand = Zustand::Spielen;
+                ui.focus(ID_VIEW);
+            }
+            CMD_KAPITEL if self.scripted => {
+                if let Some((p, blick)) = self.spiel.as_ref().and_then(|s| crate::zwischen::platz(s, arg as usize)) {
+                    self.stelle(p, blick);
+                }
+                ui.focus(ID_VIEW);
+            }
+            CMD_GESCHICHTE if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    crate::zwischen::zustand(s, arg);
+                }
+                ui.focus(ID_VIEW);
+            }
+            CMD_FAHRT if self.scripted => {
+                if let Some((p, ziel)) = self.spiel.as_mut().and_then(|s| s.fahrten_vor(arg)) {
+                    self.stelle(p, ziel);
+                }
                 ui.focus(ID_VIEW);
             }
             CMD_BAHN if self.scripted => {

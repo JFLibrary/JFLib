@@ -324,11 +324,17 @@ fn sicht(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
     in_der_hand(&mut s, 0);
     let v = s.ansicht();
     c.check(s.ich_sicht() && s.kamera_nah && (v.eye - s.auge()).length() < 1e-9, || format!("mit der Waffe nicht aus dem Auge: {:.3} m daneben", (v.eye - s.auge()).length()));
+    // ((2026-12-22) between two ticks the picture's view turns with the mouse at once: about the eye, not about the shoulder it had before)
+    let m = crate::szene::Moment::von(&s);
+    let (gedreht, um) = crate::szene::Moment::blick(&m, &m, 0.0, s.kamera.yaw + 0.6, s.kamera.pitch);
+    c.check(m.schulter == 0.0 && (gedreht.eye - v.eye).length() < 1e-9 && (um - v.eye).length() < 1e-9, || format!("beim Umsehen mit der Waffe wandert das Auge {:.3} m", (gedreht.eye - v.eye).length()));
     // (F3: over the shoulder; the right button: to the eye all the same)
     s.tick(&Eingabe { platz: Some(2), ..Eingabe::default() });
     lauf(&mut s, 120, &Eingabe::default());
     let weit = (s.ansicht().eye - s.auge()).length();
     c.check(!s.ich_sicht() && weit > 1.0, || format!("F3: {weit:.2} m vom Auge"));
+    let m = crate::szene::Moment::von(&s);
+    c.check(m.schulter > 0.1, || format!("F3: die Schulter {:.2} m neben dem Kopf", m.schulter));
     lauf(&mut s, 30, &Eingabe { mg: true, ..Eingabe::default() });
     c.check(s.ich_sicht() && sch(&s).zielen >= 1.0, || String::from("zielen über die Schulter geht nicht ans Auge"));
     s.tick(&Eingabe { platz: Some(0), ..Eingabe::default() });

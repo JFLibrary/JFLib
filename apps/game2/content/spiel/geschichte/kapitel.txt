@@ -1,0 +1,40 @@
+# Die sechs Kapitel der Geschichte (Spiel 2, Welle 5 Teil 2; der Umriss: S34): je Kapitel ein Auftrag, dessen Schritte das Ziel in einem
+# Satz nennen (das Notizbuch und die Zeile rechts oben).  Sie laufen erst, wenn die Marke "kapitel.an" steht (game2_core, kapitel.rs:
+# ein neues Spiel in der ganzen Stadt, oder ein alter Spielstand, der dort geladen wird).  Ein Schritt ist erledigt, wenn seine
+# Bedingung gilt, egal in welcher Reihenfolge der Spieler die Dinge getan hat; so gibt es keine Sackgasse.
+quest kapitel1 "Ankunft"
+  start when flag(kapitel.an)
+  step ankommen "Am Bahnhof in die Straßenbahn steigen und bis zum Markt fahren." when flag(markt.da)
+  step schluessel "Herr Hagedorn von der Darlehenskasse hat den Schlüssel. Er wartet vor der Werkstatt an der Südseite des Markts." when flag(hagedorn.kennt)
+  step tuer "Die Werkstatt aufschließen." when flag(werkstatt.offen)
+  step kunde "Kutscher Lindner am Marktbrunnen fragt nach einem Uhrmacher." when started(taschenuhr)
+  step uhr "Lindners Taschenuhr an der Werkbank reparieren und sie ihm zurückbringen." when done(taschenuhr)
+  reward set fahrten.frei
+quest kapitel2 "Der Name Haberland"
+  start when done(kapitel1)
+  step zeichen "Kunden bedienen. Der Großonkel hat ein Zeichen in Lindners Uhr geritzt, und vielleicht nicht nur dort." when counter(zeichen) >= 2
+  step buch "Die Zeichen tragen Tage. Im Kassenbuch auf dem Pult der Werkstatt nachsehen, was an diesen Tagen war." when flag(buch.nachts)
+  step h "Herausfinden, wohin die Kisten „nach H.“ gegangen sind. Die Kunden kannten den Großonkel." when flag(schloss.gewusst)
+quest kapitel3 "Über Land"
+  start when done(kapitel2)
+  step land "Auf dem Land fragen, was der Großonkel nachts geholt hat: Eine Fuhre nach Erlenried und eine zum Vorwerk des Lindenhofs führen hin." when flag(grabow.gefragt) or flag(achenbach.gefragt)
+  step beide "Auch den anderen fragen: Stellmacher Grabow in Erlenried und Frau Achenbach vom Lindenhof wissen je die Hälfte." when flag(grabow.gefragt) and flag(achenbach.gefragt)
+quest kapitel4 "Linie 1"
+  start when done(kapitel3)
+  step dienst "Zum Schloss fährt die Linie 1. Stationsvorsteher Brandes am Bahnhof sucht jemanden an die Kurbel." when flag(schicht.frei) or flag(thiele.auftrag)
+  step schicht "Eine Schicht auf der Linie 1 fahren, bis hinauf zum Schloss." when flag(schicht.schloss) or flag(thiele.auftrag)
+  step tor "Am Tor von Schloss Hohenkalm mit dem Verwalter sprechen." when flag(thiele.auftrag)
+  step turmuhr "Oben im Turm nach der Turmuhr sehen, die seit Mai steht." when flag(turmuhr.heil)
+quest kapitel5 "Das Schloss"
+  start when done(kapitel4)
+  step klopfen "Hinter der Bretterwand im Turm klopft jemand, genau im Takt." when flag(onkel.gefunden)
+  step plan "Mit dem Großonkel sprechen." when flag(onkel.plan)
+  step teile "Zusammentragen, was der Figurenuhr noch fehlt. Die Liste steht im Notizbuch." when counter(teile) >= 6
+  step bringen "Alles zum Großonkel in den Turm bringen." when flag(teile.da)
+quest kapitel6 "Das Stadtfest"
+  start when done(kapitel5)
+  step nacht "Kutscher Lindner bitten, die Uhr in der Nacht vom Schloss zum Rathaus zu fahren." when flag(kisten.unten)
+  step einbau "Die Figurenuhr hinter der Nische des Rathauses einbauen." when flag(figurenuhr.steht)
+  step rat "Der Bürgermeister steht vor dem Rathaus und schaut nach oben." when flag(fest.reif)
+  step fest "Am Marktbrunnen wartet der Großonkel in Lindners Droschke. Wenn er nickt, schlägt es." when flag(fest.vorbei)
+  reward event tilgen

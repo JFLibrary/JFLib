@@ -60,6 +60,9 @@ pub struct Stadtrauch {
     brunnen: [Source; 4],
     /// where the eye was
     auge: Option<Vec3>,
+    /// (wave 5, the story) the arrival's train, its engine's smoke and steam
+    pub zug: Option<crate::bild_zug::ZugBild>,
+    dampf: crate::bild_zug::Dampf,
 }
 
 /// a number of a place, the same in every run
@@ -88,7 +91,7 @@ impl Stadtrauch {
             Kamin { ort, gross: 1.0 + 0.6 * k(2), stark: 0.75 + 0.25 * k(3), quelle: Source::new(Effect::Chimney), an: 0.0 }
         }).collect();
         let wege = zeilen(UNGEPFLASTERT).filter(|z| z.len() >= 5).map(|z| (z[0], z[1..].chunks_exact(2).map(|p| [p[0], p[1]]).collect())).collect();
-        Ok(Stadtrauch { rauch: Rauch::neu(s, TEILCHEN, fein, &[Effect::Chimney, Effect::Dust, Effect::Spray])?, kamine, wege, staub: BTreeMap::new(), auto: None, brunnen: [Source::new(Effect::Spray); 4], auge: None })
+        Ok(Stadtrauch { rauch: Rauch::neu(s, TEILCHEN, fein, &[Effect::Chimney, Effect::Dust, Effect::Spray, Effect::Steam])?, kamine, wege, staub: BTreeMap::new(), auto: None, brunnen: [Source::new(Effect::Spray); 4], auge: None, zug: None, dampf: crate::bild_zug::Dampf::neu() })
     }
 
     /// a frame: the game's time (ticks), the eye, the vehicles, the player's car
@@ -104,6 +107,7 @@ impl Stadtrauch {
         self.schornsteine(s, auge, dt, neu || springt || lang > 1.0)?;
         self.strassen(s, auge, dt, wagen, auto)?;
         self.am_brunnen(s, auge, dt)?;
+        self.dampf.setzen(s, &mut self.rauch.fx, self.zug.as_ref(), dt)?;
         self.rauch.lichter(s, lang, auge.to_array())
     }
 
