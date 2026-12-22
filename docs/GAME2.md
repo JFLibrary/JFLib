@@ -4452,6 +4452,60 @@ Anschlägen, Propeller gedreht) und in beiden Wracks. `game2 --test` `jet`, `flu
 Fensterskripte `a400m`, `fracht`, `jet`, `militaer`, `munster`; `check --quick`; `--sums` der Stadt unverändert (`welt=c403816dac1bf0a1`,
 `nachbau=f20f4499a36535d3`, `leute=e09b31bf9af18002`, `werkbank=7ebf31e3e8d20e67`).
 
-**Offen**: Die Wracks sind nur im Modellwerkzeug angesehen, nicht im Spiel. Von Hand geflogen ist das neue Modell nicht. Die Fahrwerkswulst hat keine
-eigene Trefferfläche (wie vorher). In einem Lauf von `fracht` blieb ein Bild leer (nur die Anzeige, kein Gelände), während ein zweites Spiel lief;
-in sechs weiteren Läufen kam es nicht wieder, die Ursache ist nicht gefunden.
+Beide Wracks sind seither auch im Spiel angesehen (`--munster-bilder DIR --nur wrack_a400m`).
+
+**Offen**: Von Hand geflogen ist das neue Modell nicht. Die Fahrwerkswulst hat keine eigene Trefferfläche (wie vorher). In einem Lauf von `fracht`
+blieb das erste Bild leer (nur die Anzeige, kein Gelände), während ein zweites Spiel lief. Der wahrscheinliche Grund: Für ein Bild liest `lib/ui` die Ansicht von der
+Karte zurück und wartet höchstens 5 s (`gpu_view.rs`, `read_back`); danach zeichnet es ohne ein Wort den grauen Grund. Das erste Bild nach dem Laden braucht allein
+rund 0,6 s, alle danach 0,2 s. Mit einer probeweise auf 0,3 s verkürzten Grenze sieht das Bild genauso aus wie das leere von damals; dass damals wirklich 5 s
+vergingen, ist nicht gemessen. An `lib/ui` ist nichts geändert: Ein Skript sollte an dieser Stelle einen Fehler melden, statt ein leeres Bild zu schreiben.
+
+## Transportflugzeuge: Lasten am Fallschirm (Stand 22.12.2026)
+
+Der Wunsch des Nutzers: Paletten und Fahrzeuge sollen aus allen Transportflugzeugen auch am Fallschirm abgeworfen werden können. Es gibt dafür ein
+gemeinsames System (`game2_core/fallschirm.rs`); das erste Flugzeug damit ist der A400M, jedes andere mit einem Laderaum in `fracht.rs` kann es ohne
+weiteren Code.
+
+**So geht es**: In der Luft öffnet **V** (Pad: Y) die Rampe, bis sie waagerecht liegt, nie bis zur Stellung am Boden. Das geht bis zum 1,4-fachen der
+Anfluggeschwindigkeit (A400M: 360 km/h) und ab 40 m über Grund; sonst sagt ein Hinweis, warum nicht. Offen darf sie bleiben, sie bremst etwas; 12 %
+darüber oder unter 14 m schließt sie von selbst. Die **linke Maustaste** (Pad: RB) wirft die hinterste Last ab, gehalten eine nach der anderen im
+Abstand von einer Sekunde. Bei geschlossener oder halb offener Rampe, zu schnell, in Schräglage über 26 Grad, mit leerem Laderaum oder wenn die Last außerhalb
+des Platzes herunterkäme, löst sich nichts, und es steht da, warum.
+
+**Der Weg nach unten**: Ein kleiner Schirm zieht die Last über die Rampe, an der Kante kippt sie und ist frei. Nach 1,2 s öffnen die großen Schirme
+nacheinander, einer je 5 t, höchstens zehn. Sie sind zusammen immer so groß, wie die Last es braucht; darum fällt jede nach demselben Gesetz, egal wie
+schwer sie ist, und der Ort lässt sich vorausrechnen (dieselbe Rechnung ohne die Körper). Fahrzeuge stehen auf einer Plattform mit Luftkissen, die beim
+Aufsetzen nachgeben. Danach sinken die Schirme daneben zusammen, liegen 50 s und verschwinden. Das Fahrzeug steht aufrecht auf dem Boden, wie der gerade
+liegt, und fährt sofort. Unter etwa 80 m füllen sich die Schirme nicht mehr ganz: Dann schlägt es hart auf und nimmt Schaden nach den Regeln
+für harte Landungen. Abgeworfene Fahrzeuge sind leer. Das Flugzeug wird um die Last leichter und steigt ein wenig.
+
+**Was der Pilot sieht** (`abwurf_hud.rs`): rechts die Rampe, Tempo und Höhe mit der erlaubten Grenze, darunter der Laderaum mit der nächsten Last zuerst;
+am Boden ein Ring mit einem Strich darüber, wo eine jetzt abgeworfene Last landet (grün; orange: zu tief; rot: außerhalb), unter dem Bild ein Pfeil dorthin. Auf der
+Karte (M) steht derselbe Ring, außerhalb des Ausschnitts ein Pfeil am Rand, und ein kleiner Schirm für jede Last in der Luft.
+
+**Wie es aussieht** (`bild_fallschirm.rs`): Alles ist gerechnet, nichts gebacken: Kappen aus 28 Bahnen mit 8 Feldern in vier ausgeblichenen Stofftönen und
+Nähten, Leinen, Gurte, der kleine Schirm des Schleudersitzes (Bremsschirm des Eurofighters), die Holzplatte mit Aluminiumschienen, Kissen, Zurrgurte, das
+liegende Tuch in Falten nach dem Boden darunter. Staub beim Aufsetzen, das Heidekraut unter der Plattform liegt flach.
+
+**Für andere Lasten** (Paletten, Kisten): Ein neuer Arm von `Wer` in den drei Funktionen am Ende von `fallschirm.rs` (`verzurrt`, `losbinden`, `aufgesetzt`);
+solange `Fallschirme::haelt(koerper)` wahr ist, fasst niemand sonst den Körper an.
+
+**Geprüft** (`game2 --test abwurf`, 150 Prüfungen, 19 s): jedes Fahrzeug, das hineinpasst, aus 300 m:
+
+| Last | Aufsetzen | neben der Vorhersage | Pendeln | Abstand zum Flugzeug |
+|---|---|---|---|---|
+| Wolf (2,35 t) | 6,5 m/s | unter 1 m | 5 Grad | 0,54 m |
+| HMMWV | 6,5 m/s | unter 1 m | 5 Grad | 0,56 m |
+| BMP-3 | 7,0 m/s | 1 m | 5 Grad | 0,41 m |
+| LKW HX | 7,0 m/s | 1 m | 5 Grad | 0,80 m |
+| Bradley | 7,3 m/s | 1 m | 5 Grad | 0,25 m |
+| Sherman | 7,4 m/s | 1 m | 5 Grad | 0,55 m |
+| Boxer | 7,5 m/s | 1 m | 5 Grad | 0,55 m |
+
+Alle stehen aufrecht, unbeschädigt und fahren; unten sind sie nach etwa 40 s. Drei Lasten nacheinander: 24 m Abstand, das Flugzeug ruckt mit 0,07 g. Aus 45 m
+sind Wolf und Boxer zerstört, aus 100 m heil. Über dem Übungsplatz (Heide und Wald, uneben) höchstens 2,2 m neben der Vorhersage. Zweimal derselbe Abwurf gibt dieselbe Summe.
+Jede Art der Prüfung ist einmal gebrochen worden, zwölf Brüche, alle gefunden. Fensterskript `tests/munster/abwurf.uis` (Rampe, Abwurf, Karte, Landung, Losfahren, dann dasselbe
+mit dem Pad); Bilder: `--munster-bilder DIR --nur abwurf_wolf`, `abwurf_boxer`, `abwurf_drei`.
+
+**Offen**: Von Hand geflogen und abgeworfen hat noch niemand. Die Schirme sind Bilder: Sie bleiben nicht in Bäumen hängen und stoßen nirgends an; nur
+die Last selbst tut das. Wind gibt es nicht. Während eines Gefechts lenkt niemand außer dem Spieler ein Transportflugzeug, die KI wirft nichts ab.

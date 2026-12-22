@@ -190,6 +190,12 @@ fn heck(c: &mut Ctx, art: Art) -> Result<(), String> {
     s.sim.set_velocity(p(&s).koerper, Vec3::new(0.0, 0.0, -schnell), Vec3::ZERO);
     lauf(&mut s, 30, &Eingabe::default());
     c.check(!j(&s).heck, || format!("{n}: bei {:.0} km/h bleibt die Rampe offen", schnell * 3.6));
+    let mut s = ueber(art, &[Art::Jeep], 60.0, reise(art))?;
+    auf(&mut s);
+    let i = s.sim.iso(p(&s).koerper).ok_or("weg")?;
+    s.sim.set_iso(p(&s).koerper, Iso::new(Vec3::new(i.pos.x, i.pos.y - lage0(&s).pos.y + 11.0, i.pos.z), i.rot));
+    lauf(&mut s, 12, &Eingabe::default());
+    c.check(!j(&s).heck && gesagt(&s, "Zu tief: Die Rampe"), || format!("{n}: in {:.0} m bleibt die Rampe offen: {:?}", lage0(&s).pos.y, s.meldung));
     for (h, tempo, was) in [(300.0, 1.1 * darf, "zu schnell"), (25.0, reise(art), "zu tief")] {
         let mut s = ueber(art, &[Art::Jeep], h, tempo)?;
         s.tick(&Eingabe { kuppeln: true, ..Eingabe::default() });
