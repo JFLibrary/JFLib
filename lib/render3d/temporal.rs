@@ -3,7 +3,7 @@
 // Split), each frame shifted by a part of a pixel; after its passes and before the exposure, the bloom and the last pass:
 //
 //   motion     the instances that moved since the last frame once more: where each point was (their transform of the last frame,
-//              a posed mesh's vertices of the last frame) minus where it is, into an Rg16Float image
+//              a posed mesh's vertices of the last frame) minus where it is, into an Rgba16Float image (z: whether smoke says it)
 //   resolve    the frame averaged with the history, which is taken where the pixel's surface was (from the depth and the last
 //              camera, or from the motion image), drawn towards the colours around the pixel where it does not belong; and how far
 //              away the nearest of the 3 x 3 pixels is, into an R16Float image: the next frame's resolve sees by it what was uncovered
@@ -84,6 +84,8 @@ const MOVER_BYTES: u64 = 112;
 const MOVER_WORDS: usize = (MOVER_BYTES / 4) as usize;
 /// the motion image's clear (temporal.wgsl STILL)
 const STILL: f32 = 64.0;
+/// the motion image: where a point was minus where it is (uv), z 1 where smoke says it (smoke.rs writes it, too)
+pub(crate) const MOTION: Format = Format::Rgba16Float;
 /// a history that had to be drawn in from far outside counts this many frames
 const DRAWN_IN: f32 = 4.0;
 
@@ -382,7 +384,7 @@ impl Post {
             targets: &formats.iter().map(|&format| ColorTarget { format, blend: None, write_mask: 0xF }).collect::<Vec<_>>(),
             depth: None,
         });
-        let motion = pipe(&pm, ShaderStage::new(&m[0], ENTRIES[0]), 1, &[Format::Rg16Float])?;
+        let motion = pipe(&pm, ShaderStage::new(&m[0], ENTRIES[0]), 1, &[MOTION])?;
         let full = ShaderStage::new(vs_full, crate::look::HDR_ENTRIES[0]);
         let resolve = pipe(&pi, full, 2, &[Format::Rgba16Float, Format::R16Float])?;
         let sharpen = pipe(&pi, full, 3, &[Format::Rgba16Float])?;
@@ -419,7 +421,7 @@ impl Set {
         let image = |f| dev.create_texture(&TextureDesc::d2(w, h, f, TextureUsage::COLOR_TARGET | TextureUsage::SAMPLED));
         let hist = [image(Format::Rgba16Float)?, image(Format::Rgba16Float)?];
         let stood = [image(Format::R16Float)?, image(Format::R16Float)?];
-        let motion = image(Format::Rg16Float)?;
+        let motion = image(MOTION)?;
         let group = |src: &Texture, old: &Texture, stood: &Texture| {
             // (`old`, `motion` and `stood` of the sharpening are not read, nor the first frame's `old` and `stood`; they are in Layout::Sampled then)
             dev.create_bind_group(&BindGroupDesc { layout: &p.image_layout, entries: &[BindEntry { binding: 0, resource: Resource::Buffer { buffer: &p.ubo, offset: 0, size: 0 } }, tex(4, src),

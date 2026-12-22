@@ -17,7 +17,8 @@
 //   - a wire thinner than a pixel is missed by some frames' samples: the colours around the pixel then say that it is gone.  So the
 //     history is drawn in only when they say so several frames in a row: wires and glazing bars do not shimmer, and a shadow that has
 //     gone is gone after a tenth of a second.  Drawn in at once is what was uncovered: where something nearer stood in the last frame
-//     and went another way since (the second image keeps how far away the nearest around each pixel was).  (GAME2, 2026-12-22) Before, that was guessed from the motion on the
+//     and went another way since (the second image keeps how far away the nearest around each pixel was; smoke has no depth, the motion
+//     image says where it is, and it uncovers what it does not go along with).  (GAME2, 2026-12-22) Before, that was guessed from the motion on the
 //     screen, everything that moved by more than half a pixel a frame counted as uncovered: with the view turning, that is the whole
 //     picture, and the glazing bars came and went.  alpha's fraction keeps both, in sixteenths: how often in a row (0 ..= 7), 8 for a
 //     place uncovered in the last frame
@@ -90,7 +91,8 @@ struct Push {
 @group(1) @binding(2) var<storage, read> expo: ExpoRead;
 var<immediate> pc: Push;
 
-// the motion image's clear: nothing that moved by itself
+// the motion image's clear: nothing that moved by itself.  Its z is 1 where smoke says its motion (smoke.wgsl fs_moved): what stands
+// behind shows through it
 const STILL: f32 = 64.0;
 // the distances kept from frame to frame end here (an R16Float's largest is 65504; the sky is farther)
 const FARTHEST: f32 = 60000.0;
@@ -262,7 +264,8 @@ fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
     let distance = min(along(near), FARTHEST);
     let stands = vec4f(distance, 0.0, 0.0, 1.0);
     // where the nearest of them was
-    var move_by = textureLoad(motion, at_near, 0).xy;
+    let own = textureLoad(motion, at_near, 0).xyz;
+    var move_by = own.xy;
     let moves = move_by.x < 0.5 * STILL;
     let mark = select(1.0, -1.0, moves);
     if pc.x == 0u {
@@ -270,18 +273,24 @@ fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
     }
     // how far away it was in the last frame (what moves by itself: as far as now)
     var stand = distance;
-    if !moves {
-        move_by = vec2f(0.0);
+    // smoke: where the camera alone would have what stands behind it
+    let veil = moves && own.z > 0.5;
+    var behind = move_by;
+    if !moves || veil {
+        behind = vec2f(0.0);
         if !(t.shift.z != 0.0 && near > 0.5) {
             let uv = (vec2f(at_near) + 0.5) * t.size.zw - vec2f(t.shift.x, -t.shift.y) * 0.5;
             let was = t.reproject * vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, near, 1.0);
             // (behind the last frame's eye: nowhere)
-            move_by = vec2f(STILL);
+            behind = vec2f(STILL);
             if was.w > 0.0 {
                 // (was: times 1 / z of now)
                 stand = min(was.w * stand, FARTHEST);
-                move_by = vec2f(was.x, -was.y) / was.w * 0.5 + 0.5 - uv;
+                behind = vec2f(was.x, -was.y) / was.w * 0.5 + 0.5 - uv;
             }
+        }
+        if !veil {
+            move_by = behind;
         }
     }
     let uv = at.xy * t.size.zw + move_by;
@@ -320,6 +329,10 @@ fn fs_resolve(@builtin(position) at: vec4f) -> Resolved {
         let then = t.reproject * vec4f(here.x * 2.0 - 1.0, 1.0 - here.y * 2.0, z, 1.0);
         let gone = (vec2f(then.x, -then.y) / max(then.w, 1e-6) * 0.5 + 0.5 - here - move_by) * t.size.xy;
         bare = clamp(4.0 * length(gone) - 1.0, 0.0, 1.0);
+    }
+    if veil {
+        // (the history goes with the smoke, what shows through it does not)
+        bare = max(bare, clamp(4.0 * length((behind - move_by) * t.size.xy) - 1.0, 0.0, 1.0));
     }
     var outside = 0.0;
     var drawn = 0.0;
