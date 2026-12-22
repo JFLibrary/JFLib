@@ -13,7 +13,7 @@ let ROLLEN_ART = ["a", "a", "a"]
 let ROLLE_R = 0.720
 let ROLLE_Y = 0.720
 let AUS = 0.16
-let EIN = 0.13
+let EIN = 0.11
 let SPUR = 1.135
 let SPUR_JE = [1.135, 1.135, 1.135]
 let REIFEN = 0.440
@@ -25,10 +25,10 @@ let BOLZEN_Y = 0
 let AUF_ROLLE = 0
 
 // ---- der Oberwagen auf dem Drehkranz (turm), der Fuß des Auslegers darin (rohr)
-let DACH = 1.400
+let DACH = 1.580
 let TURM_X = 0.0
 let TURM_Z = -2.000
-let ZAPFEN = [1.450, -1.500]
+let ZAPFEN = [1.220, -1.500]
 
 // ---- er hat keine Waffe
 let MUENDUNG = 0
@@ -41,7 +41,7 @@ let NEBEL = []
 let KUPPEL = [0, 0]
 let LUKE = nil
 
-let ANTENNEN = [[-1.100, 2.700, 2.600]]
+let ANTENNEN = [[-0.960, 2.662, 2.880]]
 let ANTENNEN_AM_TURM = false
 
 // ---- was sich sonst bewegt (kranwagen_masse.jfs sagt mehr dazu): die Schüsse des Auslegers, der Haken, die Stützen, die Türen
@@ -50,16 +50,16 @@ let GELENKE = [
   {name: "teleskop 2", an: "teleskop 1", ort: [0.0, 0.0, 0.110], achse: [0, 0, 1], art: "schub", von: 0, bis: 5.4, ruhe: 0, tempo: 0.4, nutzen: "kran", wie: "teleskop 1"},
   {name: "teleskop 3", an: "teleskop 2", ort: [0.0, 0.0, 0.110], achse: [0, 0, 1], art: "schub", von: 0, bis: 5.4, ruhe: 0, tempo: 0.4, nutzen: "kran", wie: "teleskop 1"},
   {name: "haken", an: "teleskop 3", ort: [0.0, -0.470, 0.450], achse: [0, -1, 0], art: "schub", von: 0.35, bis: 32.0, ruhe: 0.65, tempo: 1.1, nutzen: "kran", lot: true, hubseil: [[-0.090, -0.110], [0.090, -0.110], [-0.090, 0.110], [0.090, 0.110]]},
-  {name: "stuetze vl", an: "wanne", ort: [1.160, 0.950, 2.930], achse: [1, 0, 0], art: "schub", von: 0, bis: 1.55, ruhe: 0, tempo: 0.65, nutzen: "kran"},
-  {name: "stuetze vr", an: "wanne", ort: [-1.160, 0.950, 2.700], achse: [-1, 0, 0], art: "schub", von: 0, bis: 1.55, ruhe: 0, tempo: 0.65, nutzen: "kran"},
+  {name: "stuetze vl", an: "wanne", ort: [1.160, 0.950, 2.990], achse: [1, 0, 0], art: "schub", von: 0, bis: 1.55, ruhe: 0, tempo: 0.65, nutzen: "kran"},
+  {name: "stuetze vr", an: "wanne", ort: [-1.160, 0.950, 2.760], achse: [-1, 0, 0], art: "schub", von: 0, bis: 1.55, ruhe: 0, tempo: 0.65, nutzen: "kran"},
   {name: "stuetze hl", an: "wanne", ort: [1.160, 0.950, -4.030], achse: [1, 0, 0], art: "schub", von: 0, bis: 1.55, ruhe: 0, tempo: 0.65, nutzen: "kran"},
   {name: "stuetze hr", an: "wanne", ort: [-1.160, 0.950, -4.260], achse: [-1, 0, 0], art: "schub", von: 0, bis: 1.55, ruhe: 0, tempo: 0.65, nutzen: "kran"},
   {name: "stempel vl", an: "stuetze vl", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.95, ruhe: 0, tempo: 0.30, nutzen: "kran"},
   {name: "stempel vr", an: "stuetze vr", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.95, ruhe: 0, tempo: 0.30, nutzen: "kran"},
   {name: "stempel hl", an: "stuetze hl", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.95, ruhe: 0, tempo: 0.30, nutzen: "kran"},
   {name: "stempel hr", an: "stuetze hr", ort: [0, 0, 0], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.95, ruhe: 0, tempo: 0.30, nutzen: "kran"},
-  {name: "tuer l", an: "wanne", ort: [1.372, 1.700, 3.700], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
-  {name: "tuer r", an: "wanne", ort: [-1.372, 1.700, 3.700], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer l", an: "wanne", ort: [1.352, 1.700, 4.020], achse: [0, -1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
+  {name: "tuer r", an: "wanne", ort: [-1.352, 1.700, 4.020], achse: [0, 1, 0], art: "dreh", von: 0, bis: 70, ruhe: 0, tempo: 100, nutzen: "tuer"},
   {name: "krantuer", an: "turm", ort: [1.330, 0.850, 1.050], achse: [0, -1, 0], art: "dreh", von: 0, bis: 85, ruhe: 0, tempo: 100, nutzen: "tuer"},
 ]
 let RAKETEN = []
@@ -68,12 +68,12 @@ let RAKETEN_AN = "wanne"
 // ---- der Kran (game2_core/kran.rs; was jede Zahl heißt, steht in kranwagen_masse.jfs)
 let KRAN = {
   stuetzen: [["stuetze vl", "stempel vl"], ["stuetze vr", "stempel vr"], ["stuetze hl", "stempel hl"], ["stuetze hr", "stempel hr"]],
-  fuss: 0.620, teller: 0.200, hebt: 0.250,
+  fuss: 0.620, teller: 0.190, hebt: 0.250,
   teleskop: "teleskop 1", haken: "haken", flasche: [0.850, 240],
-  sitz: [0.930, 1.420, 0.330],
+  sitz: [0.930, 1.300, 0.330],
   ausleger: [0.290, 0.370, 0.290, 0.400, 9.980],
-  oberwagen: [[0.000, 1.000, -1.800], [1.150, 0.500, 0.550]],
-  winde: [0.000, 2.200, -1.950], rolle: [0.000, 0.500, 0.300],
+  oberwagen: [[0.000, 1.050, -2.080], [1.150, 0.700, 0.280]],
+  winde: [0.000, 2.010, -2.200], rolle: [0.000, 0.500, 0.300],
   steigt: 80, tempo: [12.0, 5.5],
   tragkraft: [[3, 20000], [4, 16500], [5, 13500], [6, 11000], [8, 7600], [10, 5400], [12, 4000], [15, 2700], [18, 1900], [21, 1300], [24, 900]],
 }
@@ -85,10 +85,10 @@ let INSASSEN = [[0.720, 1.560, 3.300, 0], [-0.720, 1.560, 3.300, 0]]
 let SEHSCHLITZ = [0.720, 2.310, 3.350]
 
 // ---- der Bolzen der Anhängerkupplung am Heck
-let HAKEN = [0.000, 0.900, -4.410]
+let HAKEN = [0.000, 0.900, -4.440]
 
 // ---- womit es zusammenstößt
 let WANNE_MITTE = [0.000, 1.650, -0.050]
 let WANNE_HALB = [1.375, 1.100, 4.350]
-let TURM_MITTE = [0.000, 1.050, -0.500]
-let TURM_HALB = [1.300, 0.980, 1.800]
+let TURM_MITTE = [0.000, 0.970, -0.600]
+let TURM_HALB = [1.300, 0.900, 1.750]

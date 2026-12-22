@@ -1,0 +1,127 @@
+// (Munster) Der mittlere Kranwagen: ein älterer Autokran mit drei Achsen, einfacher breiter Kabine und einem Ausleger mit drei Schüssen, im
+// Dreifarb-Fleckentarn.
+// FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, gelenk_..., auf, turm, rohr, lenkung); dazu
+//   tele=METER     alle drei Schüsse so weit aus; stuetz=METER: alle Träger; stempel=METER: alle Stempel
+//   haken=METER    so weit hängt die Flasche unter dem Kopf
+//   seil=0         ohne die Seile, die sonst das Spiel zeichnet
+//   besatzung=1    der Fahrer
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let km = import("kranwagen_material.jfs")
+let kt = import("kran_mittel_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let W = import("jeep_werkzeug.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("kran_mittel_masse.jfs")
+let K = import("kran_mittel_kabine.jfs")
+let I = import("kran_mittel_innen.jfs")
+let F = import("kran_mittel_fahrwerk.jfs")
+let O = import("kran_mittel_oberwagen.jfs")
+let A = import("kran_mittel_ausleger.jfs")
+let G = import("kran_mittel_gelenke.jfs")
+let wr = import("kran_mittel_wrack.jfs")
+
+mat.all()
+pm.all()
+km.all()
+kt.all()
+
+let einzeln = int(params.get("teile", 0)) == 1
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let tele = params.get("tele", nil)
+let stuetz = params.get("stuetz", nil)
+let stemp = params.get("stempel", nil)
+let auf = int(params.get("auf", 0)) == 1
+
+fn eigen(g) {
+  if g.name.starts_with("teleskop") && tele != nil { return float(tele) }
+  if g.name.starts_with("stuetze") && stuetz != nil { return float(stuetz) }
+  if g.name.starts_with("stempel") && stemp != nil { return float(stemp) }
+  if g.name == "haken" { return float(params.get("haken", g.ruhe)) }
+  return nil
+}
+fn wert(g) { let e = eigen(g); return float(params.get("gelenk_${g.name.replace(" ", "_")}", e != nil ? e : auf ? g.bis : g.ruhe)) }
+
+fn wanne() { return F.teile() + K.teile(M.GELENKE[12].ort) + I.teile() }
+fn antenne() { let a = W.antenne(1.5); return [ht.teil(a[0], K.SCHWARZ, "antenne fuss"), ht.teil(a[1], K.SCHWARZ, "antenne stab")] }
+/// im zusammengesetzten Bild hängt die Flasche lotrecht (im Spiel stellt sie "lot"): um den Punkt unter dem Kopf zurückgedreht
+fn gelenk(name) {
+  let l = G.teile(name)
+  if name == "haken" && !einzeln { let w = wert(M.GELENKE[3]); return [ht.teil(t.m.move(0, -w, 0).rotate_x(hoch).move(0, w, 0), t.mat, t.name) for t in l] }
+  return l
+}
+/// ein Punkt um die y-Achse gedreht
+fn um_y(p, w) { let q = vec(p); return vec(q.x * math.cos_deg(w) + q.z * math.sin_deg(w), q.y, q.z * math.cos_deg(w) - q.x * math.sin_deg(w)) }
+/// die Seile, die im Spiel das Spiel zeichnet, nur für die Bilder
+fn seile() {
+  if einzeln || int(params.get("seil", 1)) == 0 { return [] }
+  let im_turm = fn(p) { return um_y(p, gier) + vec(M.TURM_X, M.DACH, M.TURM_Z) }
+  let im_rohr = fn(p) { return im_turm(vec(p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1])) }
+  let z = 0.0
+  let y = 0.0
+  for k in 0..3 { let g = M.GELENKE[k]; z += g.ort[2] + wert(g); y += g.ort[1] }
+  let h = M.GELENKE[3]
+  let l = []
+  let w = wert(h)
+  for q in h.hubseil {
+    let o = im_rohr([0, y + h.ort[1], z + h.ort[2]]) + um_y([q[0], 0, q[1]], gier)
+    l.push(wz.rohr_durch(0.010, [o, o - vec(0, w, 0)], 6))
+  }
+  let r = M.KRAN.rolle
+  l.push(wz.rohr_durch(0.010, [im_turm(M.KRAN.winde), im_rohr([r[0], y + r[1], z + r[2]])], 6))
+  model.allow("gelenk haken seile", ["turm *", "rohr *", "gelenk teleskop *"], 0.06)
+  return [ht.teil(geom.merge(l), "kranwagen_seil", "gelenk haken seile")]
+}
+
+let T = {wanne: wanne, turm: O.teile, rohr: A.rohr_teile, antenne: antenne, laufrad: F.laufrad, schwinge: F.schwinge, gelenk: gelenk, wrack: wr.wrack, weitere: seile}
+bau.bauen(M, T, "Kranwagen, mittel", {antrieb: "rad", stellung: eigen})
+
+// bild=NAME,NAME: nur diese Bilder
+let bild = params.get("bild", "")
+if bild == "" { bau.kameras(M, 10.5) }
+let kam = fn(n, a, z, fov, b = 1600, h = 1000) { if bild == "" || bild.split(",").contains(n) { model.camera(n, a, z, fov, b, h) } }
+kam("seite", [17.5, 2.4, 1.0], [0.0, 1.85, 1.0], 27, 1800, 900)
+kam("seite_rechts", [-17.5, 2.4, 1.0], [0.0, 1.85, 1.0], 27, 1800, 900)
+kam("vorn_links", [6.6, 4.4, 10.6], [0.25, 1.75, 1.0], 38)
+kam("vorn_rechts", [-6.2, 2.4, 10.6], [0.1, 1.8, 1.4], 42)
+kam("vorn", [0.6, 1.9, 13.6], [0.0, 1.75, 1.6], 24)
+kam("hinten", [-5.8, 3.4, -9.6], [0.0, 1.8, -1.0], 42)
+kam("hinten_links", [6.0, 3.4, -9.6], [0.0, 1.8, -1.0], 42)
+kam("oben", [-6.5, 11.5, -3.4], [0.0, 1.7, 0.6], 46)
+kam("kabine", [4.0, 2.5, 7.0], [0.3, 1.7, 3.5], 42)
+kam("kabine_seite", [5.6, 2.1, 3.4], [0.6, 1.7, 3.3], 40)
+kam("kabine_vorn", [0.0, 2.1, 9.4], [0.0, 1.75, 3.6], 34)
+kam("kopf", [2.5, 3.1, 7.9], [0.0, 2.9, 5.7], 40)
+kam("kragen", [2.6, 3.9, 6.6], [0.0, 3.2, 4.6], 40)
+kam("ober", [4.6, 3.3, 1.6], [0.6, 2.4, -1.6], 44)
+kam("ober_hinten", [3.6, 4.4, -6.9], [0.0, 2.5, -3.2], 44)
+kam("ober_rechts", [-4.6, 3.7, -1.0], [-0.4, 2.3, -2.0], 46)
+kam("mitte", [4.8, 2.1, 1.2], [0.8, 1.4, 0.6], 54)
+kam("heck", [2.6, 1.7, -7.2], [0.0, 1.1, -4.2], 42)
+kam("rad", [3.2, 1.2, 3.2], [1.1, 0.8, 1.9], 44)
+kam("gestuetzt", [24.0, 5.0, 25.0], [0.0, 12.6, 3.0], 58, 1200, 1500)
+kam("gestuetzt_nah", [7.9, 3.2, 8.2], [0.0, 1.9, 0.0], 48)
+let s = M.SEHSCHLITZ
+kam("fahrer", s, [s[0] - 0.10, s[1] - 0.16, s[2] + 2.0], 74)
+kam("fahrer_mitte", s, [s[0] - 1.6, s[1] - 0.55, s[2] + 1.4], 74)
+let e = M.KRAN.sitz
+let ew = um_y(e, gier) + vec(M.TURM_X, M.DACH, M.TURM_Z)
+let blick = fn(x, y, z) { return ew + um_y([x, y, z], gier) }
+kam("kranfuehrer", ew, blick(-0.10, -0.10, 1.0), 76)
+kam("kranfuehrer_hoch", ew, blick(-0.12, 0.95, 0.62), 76)
+kam("kranfuehrer_unten", ew, blick(0.10, -0.62, 1.0), 76)
+kam("wrack", [7.0, 3.2, 10.2], [0.0, 1.4, 0.9], 44)
+kam("wrack_hinten", [-6.8, 3.8, -9.2], [0.0, 1.5, -1.0], 44)
+model.budget(600000)
+
+if int(params.get("besatzung", 0)) > 0 {
+  let fig = import("../stilprobe/figur_bau.jfs")
+  let D = import("../spiel/fahrer.jfs")
+  let p = M.INSASSEN[0]
+  let f = fig.bauen("figur")
+  for t in f.teile { model.add(t.m, t.mat, t.name) }
+  fig.skin(f.skelett, "figur")
+  model.pose(f.skelett, D.sitz.keys[2].pose, [p[0], p[1] - 0.9195, p[2] + 0.1954])
+}
