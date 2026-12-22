@@ -1,0 +1,270 @@
+# Die Botengänge (Spiel 2, Welle 5 Teil 2): die Tafel an der Tür der Werkstatt und die Leute, bei denen etwas geholt oder
+# gebracht wird.  Was wohin geht und was es bringt, steht in ../fahrten_orte.jfs (botengaenge, in derselben Reihenfolge).
+#
+# Das Spiel (game2_core, fahrten.rs) setzt vor dem Reden den Zähler "bote.rede": 0 die Tafel, 1 die Tafel mit einem Zettel in der
+# Tasche, 2 die Tafel mit der Ware schon in der Hand oder im Wagen, N * 10 + 1 der N-te Botengang wird geholt, N * 10 + 2 gebracht.
+# Die Marken "tafel.NAME" sagen, welche Zettel gerade hängen.  Die Ereignisse: "bote.NAME" nimmt einen Zettel, "bote.zurueck"
+# hängt ihn wieder hin, "bote.hand" gibt die Ware her, "bote.fertig" nimmt sie an (den Lohn zahlt das Spiel).
+dialog fahrten
+speaker tafel "Die Tafel"
+speaker muehle "Der Müllerbursche"
+speaker kraus "Bäcker Kraus"
+speaker vogt "Die Verkäuferin bei Vogt"
+speaker kraemer "Die Verkäuferin bei Krämer"
+speaker huber "Der Lagerist bei Huber"
+speaker lorenz "Schmied Lorenz"
+speaker haas "Weinhändler Haas"
+speaker hirsch "Der Hausknecht vom Goldenen Hirsch"
+speaker hotel "Das Zimmermädchen vom Hotel Bahnhof"
+speaker kolb "Seifensieder Kolb"
+speaker wendt "Frau Wendt"
+speaker bahnhof "Der Lademeister"
+speaker roeder "Buchhändler Röder"
+speaker pohl "Uhrenhändler Pohl"
+speaker kirche "Der Küster"
+speaker rathaus "Der Ratsschreiber"
+speaker hahn "Drogist Hahn"
+speaker laemmle "Frau Lämmle"
+speaker bruecke "Die Wirtin zur Brücke"
+speaker mohr "Schmied Mohr"
+speaker jaeger "Tuchhändler Jäger"
+speaker schuster "Fräulein Schuster"
+speaker kuehn "Herr Kühn"
+speaker erlenried "Die Bäuerin Brandl"
+speaker lindenhof "Der Verwalter vom Vorwerk"
+
+node start
+  if counter(bote.rede) == 1 -> tasche
+  if counter(bote.rede) == 2 -> unterwegs
+  if counter(bote.rede) == 11 -> brot_holen
+  if counter(bote.rede) == 12 -> brot_bringen
+  if counter(bote.rede) == 21 -> ratsbuecher_holen
+  if counter(bote.rede) == 22 -> ratsbuecher_bringen
+  if counter(bote.rede) == 31 -> mehl_holen
+  if counter(bote.rede) == 32 -> mehl_bringen
+  if counter(bote.rede) == 41 -> naegel_holen
+  if counter(bote.rede) == 42 -> naegel_bringen
+  if counter(bote.rede) == 51 -> wein_holen
+  if counter(bote.rede) == 52 -> wein_bringen
+  if counter(bote.rede) == 61 -> semmeln_holen
+  if counter(bote.rede) == 62 -> semmeln_bringen
+  if counter(bote.rede) == 71 -> seife_holen
+  if counter(bote.rede) == 72 -> seife_bringen
+  if counter(bote.rede) == 81 -> schulbuecher_holen
+  if counter(bote.rede) == 82 -> schulbuecher_bringen
+  if counter(bote.rede) == 91 -> regulator_holen
+  if counter(bote.rede) == 92 -> regulator_bringen
+  if counter(bote.rede) == 101 -> ratsuhr_holen
+  if counter(bote.rede) == 102 -> ratsuhr_bringen
+  if counter(bote.rede) == 111 -> waesche_holen
+  if counter(bote.rede) == 112 -> waesche_bringen
+  if counter(bote.rede) == 121 -> geschirr_holen
+  if counter(bote.rede) == 122 -> geschirr_bringen
+  if counter(bote.rede) == 131 -> arznei_holen
+  if counter(bote.rede) == 132 -> arznei_bringen
+  if counter(bote.rede) == 141 -> eier_holen
+  if counter(bote.rede) == 142 -> eier_bringen
+  if counter(bote.rede) == 151 -> kartoffeln_holen
+  if counter(bote.rede) == 152 -> kartoffeln_bringen
+  if counter(bote.rede) == 161 -> hufeisen_holen
+  if counter(bote.rede) == 162 -> hufeisen_bringen
+  if counter(bote.rede) == 171 -> saatkorn_holen
+  if counter(bote.rede) == 172 -> saatkorn_bringen
+  if counter(bote.rede) == 181 -> wolle_holen
+  if counter(bote.rede) == 182 -> wolle_bringen
+  if flag(fahrten.frei) or done(taschenuhr) -> frei
+  tafel: "Botengänge und Fuhren, steht in Haberlands Schrift darüber. Es hängt kein Zettel."
+  end
+
+node frei
+  tafel: "Botengänge und Fuhren, gegen bar."
+  answer "Brot von der Bäckerei Krämer zum Goldenen Hirsch. 3 Mark." if flag(tafel.brot) do event bote.brot -> end
+  answer "Eine Kiste Bücher von Röder zum Rathaus. 3 Mark." if flag(tafel.ratsbuecher) do event bote.ratsbuecher -> end
+  answer "Ein Sack Mehl von der Kalmemühle zum Bäcker Kraus. 4,50 Mark." if flag(tafel.mehl) do event bote.mehl -> end
+  answer "Hufnägel von Eisenwaren Huber zum Schmied Lorenz. 3,50 Mark." if flag(tafel.naegel) do event bote.naegel -> end
+  answer "Wein von Haas zum Goldenen Hirsch. 4 Mark." if flag(tafel.wein) do event bote.wein -> end
+  answer "Semmeln vom Bäcker Vogt zum Hotel Bahnhof. 4 Mark." if flag(tafel.semmeln) do event bote.semmeln -> end
+  answer "Eine Kiste Seife vom Seifensieder Kolb zur Drogerie Wendt. 3,50 Mark." if flag(tafel.seife) do event bote.seife -> end
+  answer "Schulbücher vom Bahnhof zum Buchhändler Röder. 5 Mark." if flag(tafel.schulbuecher) do event bote.schulbuecher -> end
+  answer "Eine Wanduhr im Kasten vom Bahnhof zu Pohl. 5,50 Mark." if flag(tafel.regulator) do event bote.regulator -> end
+  answer "Die alte Ratsuhr vom Rathaus in die Stadtkirche. 3,50 Mark." if flag(tafel.ratsuhr) do event bote.ratsuhr -> end
+  answer "Wäsche von Fräulein Schuster ins Gasthaus zur Brücke. 3,50 Mark." if flag(tafel.waesche) do event bote.waesche -> end
+  answer "Eine Kiste Geschirr vom Bahnhof zu Kühn. 4,50 Mark." if flag(tafel.geschirr) do event bote.geschirr -> end
+  answer "Über Land: Arznei von der Drogerie Hahn nach Erlenried. 9,50 Mark." if flag(tafel.arznei) do event bote.arznei -> end
+  answer "Über Land: Eier aus Erlenried zu Frau Lämmle. 10 Mark." if flag(tafel.eier) do event bote.eier -> end
+  answer "Über Land: Kartoffeln aus Erlenried ins Gasthaus zur Brücke. 9 Mark." if flag(tafel.kartoffeln) do event bote.kartoffeln -> end
+  answer "Über Land: Hufeisen vom Schmied Mohr für Gut Lindenhof. 12 Mark." if flag(tafel.hufeisen) do event bote.hufeisen -> end
+  answer "Über Land: Saatkorn vom Bahnhof für Gut Lindenhof. 13,50 Mark." if flag(tafel.saatkorn) do event bote.saatkorn -> end
+  answer "Über Land: Wolle von Gut Lindenhof zum Tuchhändler Jäger. 12 Mark." if flag(tafel.wolle) do event bote.wolle -> end
+  answer "Heute nicht." -> end
+
+node tasche
+  tafel: "Ein Zettel steckt schon in Ihrer Tasche."
+  answer "Ich führe ihn aus." -> end
+  answer "Den Zettel wieder anhängen." do event bote.zurueck -> end
+
+node unterwegs
+  tafel: "Erst die Ware abliefern, dann den nächsten Zettel."
+  end
+
+node brot_holen
+  kraemer: "Für den Hirsch? Zwölf Laibe, noch warm. Das Tuch bleibt drüber."
+  do event bote.hand
+  kraemer: "Und bringen Sie den Korb wieder mit. Es ist der gute."
+node brot_bringen
+  hirsch: "Na endlich, die Gäste essen schon den Aufschnitt ohne."
+  do event bote.fertig
+  hirsch: "Der Korb? Den behalten wir bis morgen, das weiß die Krämerin."
+
+node ratsbuecher_holen
+  roeder: "Drei Bände Reichsgesetzblatt. Ich bin froh, wenn sie aus dem Laden sind."
+  do event bote.hand
+  roeder: "Es liest sie ja doch keiner. Aber schwer sind sie."
+node ratsbuecher_bringen
+  rathaus: "Die Gesetze! Stellen Sie sie ruhig ab, die laufen nicht weg."
+  do event bote.fertig
+  rathaus: "Hier, bitte. Quittung brauchen wir keine, wir kennen uns ja jetzt."
+
+node mehl_holen
+  muehle: "Zum Kraus? Ein Zentner wäre besser, aber der Kraus zahlt immer nur den halben."
+  do event bote.hand
+  muehle: "Nicht nass werden lassen. Sonst backt er Kleister."
+node mehl_bringen
+  kraus: "Das ist das von der Kalmemühle? Gut. Das andere staubt nur."
+  do event bote.fertig
+  kraus: "Kommen Sie um fünf vorbei, dann sehen Sie, was daraus wird."
+
+node naegel_holen
+  huber: "Hufnägel, zweitausend Stück. Ich habe sie nicht gezählt, das tut der Lorenz schon."
+  do event bote.hand
+  huber: "Von unten fassen, der Boden der Kiste ist nicht der beste."
+node naegel_bringen
+  lorenz: "Her damit. Draußen stehen zwei Gäule auf drei Eisen."
+  do event bote.fertig
+  lorenz: "Der Huber hat sie wieder nicht gezählt, was? Hab ich mir gedacht."
+
+node wein_holen
+  haas: "Der Hirsch bestellt den Sauren. Nun, es ist sein Gasthaus."
+  do event bote.hand
+  haas: "Bitte nicht rütteln. Er wird davon nicht besser, aber trüb."
+node wein_bringen
+  hirsch: "Der Wein vom Haas! In den Keller damit, ich nehme ihn schon."
+  do event bote.fertig
+  hirsch: "Alle Flaschen ganz. Das erleben wir hier nicht jede Woche."
+
+node semmeln_holen
+  vogt: "Achtzig Semmeln fürs Hotel. Die Herrschaften aus dem Nachtzug frühstücken spät."
+  do event bote.hand
+  vogt: "Wenn unterwegs eine fehlt: Ich habe einundachtzig eingepackt."
+node semmeln_bringen
+  hotel: "Dem Himmel sei Dank. Der Herr auf Zimmer vier hat schon zweimal geläutet."
+  do event bote.fertig
+  hotel: "Achtzig, stimmt genau. Vielen Dank auch."
+
+node seife_holen
+  kolb: "Kernseife, vier Dutzend. Riechen Sie mal. Nein? Lavendel ist auch dabei."
+  do event bote.hand
+  kolb: "Die Wendt schreibt immer Kolbs Seife daran. Das freut einen."
+node seife_bringen
+  wendt: "Vom alten Kolb? Man riecht es bis zum Brunnen. Stellen Sie sie nur ab."
+  do event bote.fertig
+  wendt: "Der Großneffe vom Haberland, nicht wahr? Sie tragen wenigstens gerade."
+
+node schulbuecher_holen
+  bahnhof: "Eine Kiste für Röder, Schulbücher. Die Buben werden sich freuen."
+  do event bote.hand
+  bahnhof: "Gezeichnet haben Sie hier. Gut. Nächster."
+node schulbuecher_bringen
+  roeder: "Meine Lesebücher! Am Montag stehen dreißig Mütter im Laden."
+  do event bote.fertig
+  roeder: "Und kein Band gestoßen. Sie haben Hände für so etwas."
+
+node regulator_holen
+  bahnhof: "Eine Uhr im Kasten, aus dem Schwarzwald. Sie tickt nicht, ich habe gehorcht."
+  do event bote.hand
+  bahnhof: "Das Pendel liegt lose daneben, sagt der Frachtbrief. Aufrecht tragen."
+node regulator_bringen
+  pohl: "Ah, der neue Haberland. Bringt mir meine Uhren. So gehört sich das."
+  do event bote.fertig
+  pohl: "Verkaufen tue ich sie. Reparieren dürfen Sie sie dann in zehn Jahren."
+
+node ratsuhr_holen
+  rathaus: "Sie ging immer nach. Im Sitzungssaal hat das nie gestört, aber jetzt haben wir eine neue."
+  do event bote.hand
+  rathaus: "Der Küster will sie für die Sakristei. Dort hat man mehr Zeit."
+node ratsuhr_bringen
+  kirche: "Die Ratsuhr! Zwanzig Jahre habe ich sie vom Fenster aus gehört."
+  do event bote.fertig
+  kirche: "Geht sie nach? Das macht nichts. Ich läute nach der Turmuhr."
+
+node waesche_holen
+  schuster: "Tischtücher und Servietten, gestärkt. Bitte nicht darauf sitzen."
+  do event bote.hand
+  schuster: "Die Wirtin zählt nach. Es sind vierundzwanzig."
+node waesche_bringen
+  bruecke: "Vom Fräulein Schuster? Legen Sie es her. Nein, nicht auf den Senf."
+  do event bote.fertig
+  bruecke: "Vierundzwanzig. Auf die Schuster ist Verlass, und auf Sie auch."
+
+node geschirr_holen
+  bahnhof: "Vorsicht, Glas, steht darauf. Es klirrt aber nur ein bisschen."
+  do event bote.hand
+  bahnhof: "Das hat schon geklirrt, als es ankam. Nur damit Sie es wissen."
+node geschirr_bringen
+  kuehn: "Das Service! Zwölf Personen, Goldrand. Haben Sie etwas gehört unterwegs?"
+  do event bote.fertig
+  kuehn: "Elf Tassen und ein Henkel. Der Henkel war schon ab, das steht im Brief."
+
+node arznei_holen
+  hahn: "Für die Brandl in Erlenried. Salbe, Tropfen und etwas für die Kuh. Es steht daran, was was ist."
+  do event bote.hand
+  hahn: "Verwechselt hat sie es erst einmal. Der Kuh ging es danach ausgezeichnet."
+node arznei_bringen
+  erlenried: "Sind das die Tropfen? Der Mann liegt seit Dienstag, und die Kuh steht seit Mittwoch nicht auf."
+  do event bote.fertig
+  erlenried: "Vergelt es Ihnen Gott. Und das hier ist für die Fahrt."
+
+node eier_holen
+  erlenried: "Zehn Dutzend für die Lämmle. Die Hühner haben sich Mühe gegeben."
+  do event bote.hand
+  erlenried: "Fahren Sie um die Löcher herum. Durch eins bin ich letzte Woche mit dem Leiterwagen."
+node eier_bringen
+  laemmle: "Aus Erlenried! Dann gibt es morgen Biskuit."
+  do event bote.fertig
+  laemmle: "Drei haben einen Sprung. Das ist wenig, glauben Sie mir."
+
+node kartoffeln_holen
+  erlenried: "Ein Sack für die Brücke. Es sind die mehligen, sagen Sie ihr das."
+  do event bote.hand
+  erlenried: "Und sie soll mir den Sack zurückgeben. Sie hat schon vier."
+node kartoffeln_bringen
+  bruecke: "Kartoffeln von der Brandl. Hat sie wieder von den Säcken angefangen?"
+  do event bote.fertig
+  bruecke: "Ich nähe Schürzen daraus. Aber das sagen Sie ihr nicht."
+
+node hufeisen_holen
+  mohr: "Vierzig Eisen für den Lindenhof. Der Verwalter schickt seine Pferde lieber den Eisen entgegen als umgekehrt."
+  do event bote.hand
+  mohr: "Schwer, nicht wahr? Deshalb fahre ich nicht selbst."
+node hufeisen_bringen
+  lindenhof: "Die Hufeisen vom Mohr. Hierher ins Vorwerk, auf dem Gut wird gebaut."
+  do event bote.fertig
+  lindenhof: "Vierzig Stück. Die Pferde wissen es noch nicht, aber sie werden es merken."
+
+node saatkorn_holen
+  bahnhof: "Winterroggen für den Lindenhof, ein Sack zur Probe. Aus Pommern, sagt der Zettel."
+  do event bote.hand
+  bahnhof: "Roggen aus Pommern. Als hätten wir hier keinen."
+node saatkorn_bringen
+  lindenhof: "Der Proberoggen! Den säen wir hinter der Scheune, wo ihn keiner auslacht."
+  do event bote.fertig
+  lindenhof: "Kommen Sie nächstes Jahr wieder, dann wissen wir mehr."
+
+node wolle_holen
+  lindenhof: "Schurwolle vom Gut. Sie wiegt nichts, aber sie braucht Platz."
+  do event bote.hand
+  lindenhof: "Der Jäger handelt immer noch nach. Lassen Sie ihn, ich habe es schon aufgeschlagen."
+node wolle_bringen
+  jaeger: "Vom Lindenhof? Lassen Sie sehen. Nun ja. Nicht schlecht, aber teuer."
+  do event bote.fertig
+  jaeger: "Er schlägt es vorher auf, ich weiß. So hat jeder seine Freude."

@@ -602,7 +602,7 @@ impl Verkehr {
         let mut versuche = 0;
         while self.wagen.len() < self.soll() && versuche < 400 {
             versuche += 1;
-            let spur = self.zufall.bis(n.spuren.len() as u64) as u16;
+            let spur = self.zufall.bis(n.stadt as u64) as u16;
             let sp = &n.spuren[spur as usize];
             let l = sp.weg.laenge();
             if l < 24.0 {
@@ -637,6 +637,12 @@ impl Verkehr {
                 }
                 self.gegangen += 1;
             } else {
+                // (wave 5, part 2: somebody looks on: it drives on into the country, turns in the village, comes back)
+                if let (true, Some((spur, weg))) = (am_ende, n.ueber_land) {
+                    if self.wagen[k].route.last() == Some(&Stueck::Spur(spur)) {
+                        self.wagen[k].route.extend([Stueck::Weg(weg), Stueck::Spur(n.wege[weg as usize].nach)]);
+                    }
+                }
                 k += 1;
             }
         }

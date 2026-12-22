@@ -144,6 +144,10 @@ impl Summe {
         if let Some(b) = &s.werkbank {
             b.summe(self);
         }
+        // (and before the first errand or ride)
+        if let Some(f) = &s.fahrten {
+            f.summe(self);
+        }
     }
 }
 

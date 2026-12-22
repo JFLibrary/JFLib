@@ -197,6 +197,8 @@ impl Stand {
             }
             st.leute.push(e);
         }
+        // (wave 5, part 2: the people of the errands and the taxi's guest, their numbers after all others')
+        st.leute.extend(crate::bild_fahrten::leute(s));
         st
     }
 
@@ -224,6 +226,7 @@ impl Stand {
             h.redet = lerp(g.redet, h.redet);
             h.sitzt = lerp(g.sitzt, h.sitzt);
             h.blick = lerp(g.blick, h.blick);
+            h.winkt = lerp(g.winkt, h.winkt);
             if let (Some(x), Some(y)) = (g.gruss, h.gruss) {
                 h.gruss = Some(lerp(x, y));
             }
@@ -296,7 +299,7 @@ fn eins(p: &game2_core::passanten::Passanten, nr: usize, m: &Passant, takt: f64,
         }
     }
     let zeit = takt / 60.0 + nr as f64 * 1.37;
-    Eins { nr: nr as u32, art: m.wer.art, aussehen: m.wer.aussehen, ort, gier, geste: Geste { tempo, weg, zeit, haltung, halt, redet, sitzt, gruss, blick }, sicht }
+    Eins { nr: nr as u32, art: m.wer.art, aussehen: m.wer.aussehen, ort, gier, geste: Geste { tempo, weg, zeit, haltung, halt, redet, sitzt, gruss, winkt: 0.0, blick }, sicht }
 }
 
 /// a part of a model: the parts of one cloth (and of one of the things only some wear) merged

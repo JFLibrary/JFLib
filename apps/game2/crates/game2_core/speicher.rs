@@ -35,6 +35,9 @@ const TAG_VERSION: u16 = 2;
 /// (wave 5) the workshop's bench (reparatur.rs), when the game has it; a save without it starts the bench anew
 const BANK_TAG: [u8; 4] = *b"BANK";
 const BANK_VERSION: u16 = 1;
+/// (wave 5, part 2) the errands and the taxi rides (fahrten.rs), when the game has them; a save without them starts them anew
+const FAHR_TAG: [u8; 4] = *b"FAHR";
+const FAHR_VERSION: u16 = 1;
 
 fn schreib_strs(w: &mut Writer, v: &[String]) {
     w.u32(v.len() as u32);
@@ -127,6 +130,9 @@ pub fn speichern(s: &Spiel) -> Vec<u8> {
     }
     if let Some(w) = &s.werkbank {
         b.section(BANK_TAG, BANK_VERSION, |o| w.schreiben(o));
+    }
+    if let Some(f) = &s.fahrten {
+        b.section(FAHR_TAG, FAHR_VERSION, |o| f.schreiben(o));
     }
     b.finish()
 }
@@ -241,6 +247,18 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
         }
         _ => None,
     };
+    let fahrten = match (&s.fahrten, f.section(FAHR_TAG)) {
+        (Some(fa), Some(sec)) => {
+            if sec.version > FAHR_VERSION {
+                return Err(format!("ein Spielstand einer neueren Version (Abschnitt {})", sec.version));
+            }
+            let mut r = sec.reader();
+            let st = crate::fahrten::Fahrten::lesen(&mut r, &fa.daten).map_err(|e| format!("{e}"))?;
+            r.end().map_err(|e| format!("{e}"))?;
+            Some(st)
+        }
+        _ => None,
+    };
     // the story first: a refused read leaves it as it was
     let st = f.need(STATE_TAG).map_err(|e| format!("{e}"))?;
     let mut story = s.story.clone();
@@ -282,6 +300,7 @@ pub fn laden(s: &mut Spiel, bytes: &[u8]) -> Result<(), String> {
     if let Some(w) = s.werkbank.as_mut() {
         w.uebernehmen(bank, g.takt, &s.story);
     }
+    s.fahrten_uebernehmen(fahrten);
     s.meldung = g.meldung;
     s.gespraech = g.gespraech.map(|mut gs| {
         gs.anzeige = anzeige_jetzt(s, &gs).unwrap_or(gs.anzeige);

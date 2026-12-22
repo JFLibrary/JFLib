@@ -1995,7 +1995,10 @@ impl Teil for Passanten {
         let mut leute = core::mem::take(&mut self.leute);
         self.am_markt = leute.iter().filter(|m| self.zum_markt(m)).count() as u32;
         let g = gefahren(u);
-        let figur = u.hindernisse.iter().find(|x| x.art == umfeld::Art::Figur).map(|x| (x.ort, x.tempo));
+        let figur = u.hindernisse.iter().find(|x| x.art == umfeld::Art::Figur && x.nr == 0).map(|x| (x.ort, x.tempo));
+        // (wave 5, part 2) the figures somebody keeps clear of: the player's, those of the errands and rides; each sees the nearest
+        let figuren: Vec<(Vec3, Vec3)> = u.hindernisse.iter().filter(|x| x.art == umfeld::Art::Figur).map(|x| (x.ort, x.tempo)).collect();
+        let bei = |p: Vec3| figuren.iter().copied().min_by(|a, b| (a.0 - p).length_sq().total_cmp(&(b.0 - p).length_sq()));
         // ---- nobody comes out of a door somebody stands at (the near ones as the last tick left them)
         let mut zu: Vec<usize> = Vec::new();
         for (i, m) in leute.iter().enumerate() {
@@ -2098,9 +2101,9 @@ impl Teil for Passanten {
                         wartet = m.wartet.saturating_add(DENKEN as u16);
                         [0.0; 2]
                     }
-                    Fahrt::Platz(v) => self.waehlen(m, i, v, &leute, figur, &g),
+                    Fahrt::Platz(v) => self.waehlen(m, i, v, &leute, bei(m.ort), &g),
                     Fahrt::Raus(v) => {
-                        let w = self.waehlen(m, i, v, &leute, figur, &g);
+                        let w = self.waehlen(m, i, v, &leute, bei(m.ort), &g);
                         if w[0] * w[0] + w[1] * w[1] > 0.35 * 0.35 {
                             w
                         } else {
@@ -2141,7 +2144,7 @@ impl Teil for Passanten {
                     [0.0; 2]
                 } else {
                     let v = if m.tun == Tun::Geht { m.wer.tempo } else { m.wer.tempo.min(0.35 + 1.6 * d) };
-                    self.waehlen(m, i, [dx / d * v, dz / d * v], &leute, figur, if matches!(m.tun, Tun::Ein | Tun::Aus) { &[] } else { &g })
+                    self.waehlen(m, i, [dx / d * v, dz / d * v], &leute, bei(m.ort), if matches!(m.tun, Tun::Ein | Tun::Aus) { &[] } else { &g })
                 }
             };
             let m = &mut leute[i as usize];

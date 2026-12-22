@@ -1,0 +1,109 @@
+// Die Botengänge und Fahrten (Spiel 2, Welle 5 Teil 2): die Waren, die Orte, an denen etwas geholt oder gebracht wird, und die
+// Botengänge der Tafel an der Werkstatt.  Nur Daten wie orte.jfs (das Spiel liest sie selbst: game2_core, fahrten.rs); was
+// geredet wird, steht in geschichte/fahrten.txt.  game2 --test fahrten prüft jeden Ort gegen die gebackene Stadt.
+//
+// Bezug: der der Stadt (orte.jfs): x nach Osten, y nach oben, z nach Süden, Meter; ein Blick ist eine Richtung [dx, dz].
+
+// wo die Tafel hängt: im Bezug der Werkstatt (orte.jfs, werkstatt: die Front bei z = 0, x entlang der Front)
+let tafel = {ort: [2.62, 1.55, 0.05]}
+
+// Die Waren: wie die Figur sie trägt ("vorn": vor der Brust auf beiden Unterarmen; "korb": am Henkel in der rechten Hand),
+// Breite, Höhe, Tiefe (Meter).  Das Modell heißt "ware_" und der Name (../modelle.txt)
+let waren = [
+  {name: "kiste", halten: "vorn", masse: [0.46, 0.28, 0.32]},
+  {name: "sack", halten: "vorn", masse: [0.50, 0.30, 0.34]},
+  {name: "korb", halten: "korb", masse: [0.42, 0.40, 0.30]},
+  {name: "uhr", halten: "vorn", masse: [0.34, 0.62, 0.20]},
+]
+
+// Die Orte.  schild: wie der Zettel und die Karte ihn nennen; ort, blick: wo die Person steht (neben der Tür, an der Wand);
+// wer, aussehen: die Person (die Arten der Leute der Stadt, ../leute/leute.jfs); tuer: die Tür, aus der sie kommt.
+// land: über Land, mit dem Wagen
+//
+// Gut Lindenhof steht noch nicht (../stadt/stadt_planen.jfs: Schloss, Post, Schule, Kapelle, Gut und Tore fehlen der Stadt):
+// bis es gebaut ist, nimmt sein Vorwerk in Erlenried die Fuhren an, der Hof gegenüber dem Dorfplatz.  Ein neuer Punkt hier
+// genügt, wenn das Gut steht
+let stellen = [
+  {name: "muehle", schild: "Kalmemühle", ort: [-37.35, 0.0, 112.35], blick: [-0.1, 1.0], wer: "arbeiter", aussehen: 21, land: false},
+  {name: "kraus", schild: "Bäckerei Kraus", ort: [-227.65, 0.0, 15.10], blick: [-0.198, -0.980], wer: "arbeiter", aussehen: 5, land: false},
+  {name: "vogt", schild: "Bäckerei Vogt am Westwall", ort: [-447.03, 0.0, 16.78], blick: [-0.954, -0.300], wer: "magd", aussehen: 8, land: false},
+  {name: "kraemer", schild: "Bäckerei Krämer, Kirchgasse", ort: [-206.61, 0.0, -41.55], blick: [0.868, 0.497], wer: "magd", aussehen: 3, land: false},
+  {name: "huber", schild: "Eisenwaren Huber, Schmiedgasse", ort: [-169.92, 0.0, -78.35], blick: [0.036, -0.999], wer: "arbeiter", aussehen: 40, land: false},
+  {name: "lorenz", schild: "Schmiede Lorenz, Kesslergasse", ort: [-155.12, 0.0, 37.59], blick: [0.303, 0.953], wer: "arbeiter", aussehen: 13, land: false},
+  {name: "haas", schild: "Weinhandlung Haas, Untertorstraße", ort: [-236.88, 0.0, 99.20], blick: [1.0, 0.0], wer: "buerger", aussehen: 9, land: false},
+  {name: "hirsch", schild: "Gasthaus Zum Goldenen Hirsch", ort: [-304.55, 0.0, -30.07], blick: [0.489, 0.873], wer: "arbeiter", aussehen: 33, land: false},
+  {name: "hotel", schild: "Hotel Bahnhof, Rosenstraße", ort: [-683.50, 0.0, -59.65], blick: [0.0, -1.0], wer: "magd", aussehen: 15, land: false},
+  {name: "kolb", schild: "Seifensiederei Kolb, Untertorstraße", ort: [-232.81, 0.0, 164.78], blick: [-1.0, 0.0], wer: "alter", aussehen: 6, land: false},
+  {name: "wendt", schild: "Drogerie Wendt am Markt", ort: [-253.72, 0.0, -45.89], blick: [0.182, 0.983], wer: "dame", aussehen: 4, land: false},
+  {name: "bahnhof", schild: "Bahnhof, Güterannahme", ort: [-762.70, 0.0, 11.60], blick: [1.0, 0.0], wer: "arbeiter", aussehen: 27, land: false},
+  {name: "roeder", schild: "Buchhandlung Röder am Markt", ort: [-311.40, 0.0, -26.08], blick: [0.494, 0.869], wer: "alter", aussehen: 11, land: false},
+  {name: "pohl", schild: "Uhren und Schmuck Pohl, Obertorstraße", ort: [-276.06, 0.0, -46.79], blick: [0.994, 0.109], wer: "buerger", aussehen: 17, land: false},
+  {name: "kirche", schild: "Stadtkirche St. Martin", ort: [-177.26, 0.0, -99.56], blick: [0.2, 1.0], wer: "alter", aussehen: 2, land: false},
+  {name: "rathaus", schild: "Rathaus am Markt", ort: [-229.90, 0.0, -44.60], blick: [-0.1, 1.0], wer: "buerger", aussehen: 30, land: false},
+  {name: "hahn", schild: "Drogerie Hahn, Kirchgasse", ort: [-203.45, 0.0, -78.83], blick: [0.326, -0.945], wer: "buerger", aussehen: 24, land: false},
+  {name: "laemmle", schild: "Konditorei Lämmle am Markt", ort: [-217.86, 0.0, -42.80], blick: [-0.118, 0.993], wer: "dame", aussehen: 19, land: false},
+  {name: "bruecke", schild: "Gasthaus zur Brücke, Brückenstraße", ort: [-58.03, 0.0, -55.03], blick: [0.947, 0.320], wer: "magd", aussehen: 26, land: false},
+  {name: "mohr", schild: "Schmiede Mohr am Westwall", ort: [-446.75, 0.0, -79.03], blick: [0.883, 0.470], wer: "arbeiter", aussehen: 44, land: false},
+  {name: "jaeger", schild: "Tuchhandlung Jäger, Brückenstraße", ort: [-108.49, 0.0, -34.26], blick: [-0.158, -0.988], wer: "buerger", aussehen: 38, land: false},
+  {name: "schuster", schild: "Weißwaren Schuster, Schmiedgasse", ort: [-131.24, 0.0, -88.74], blick: [-0.200, -0.980], wer: "dame", aussehen: 12, land: false},
+  {name: "kuehn", schild: "Haushaltwaren Kühn, Bahnhofstraße", ort: [-480.31, 0.0, -1.65], blick: [-0.278, 0.960], wer: "buerger", aussehen: 7, land: false},
+  {name: "erlenried", schild: "Hof Brandl, Erlenried", ort: [503.0, 0.0, 796.55], blick: [0.0, 1.0], wer: "magd", aussehen: 31, land: true},
+  {name: "lindenhof", schild: "Vorwerk des Guts Lindenhof, Erlenried", ort: [586.0, 0.0, 804.3], blick: [0.0, -1.0], wer: "arbeiter", aussehen: 50, land: true},
+]
+
+// Die Botengänge.  titel: der Zettel; ware, von, nach; lohn: in Pfennig (in der Stadt 3 bis 6 Mark, über Land 8 bis 15).  Der
+// Anschlag der Tafel und die Worte der Leute: geschichte/fahrten.txt, in derselben Reihenfolge (die Nummer ist der Platz in
+// dieser Liste, ab 1: ein Spielstand merkt sie sich, also nur hinten anhängen)
+let botengaenge = [
+  {name: "brot", titel: "Brot für den Goldenen Hirsch", ware: "korb", von: "kraemer", nach: "hirsch", lohn: 300},
+  {name: "ratsbuecher", titel: "Bücher für das Rathaus", ware: "kiste", von: "roeder", nach: "rathaus", lohn: 300},
+  {name: "mehl", titel: "Mehl für den Bäcker Kraus", ware: "sack", von: "muehle", nach: "kraus", lohn: 450},
+  {name: "naegel", titel: "Hufnägel für den Schmied Lorenz", ware: "kiste", von: "huber", nach: "lorenz", lohn: 350},
+  {name: "wein", titel: "Wein für den Goldenen Hirsch", ware: "kiste", von: "haas", nach: "hirsch", lohn: 400},
+  {name: "semmeln", titel: "Semmeln für das Hotel Bahnhof", ware: "korb", von: "vogt", nach: "hotel", lohn: 400},
+  {name: "seife", titel: "Seife für die Drogerie Wendt", ware: "kiste", von: "kolb", nach: "wendt", lohn: 350},
+  {name: "schulbuecher", titel: "Schulbücher vom Bahnhof", ware: "kiste", von: "bahnhof", nach: "roeder", lohn: 500},
+  {name: "regulator", titel: "Ein Regulator für Pohl", ware: "uhr", von: "bahnhof", nach: "pohl", lohn: 550},
+  {name: "ratsuhr", titel: "Die alte Ratsuhr", ware: "uhr", von: "rathaus", nach: "kirche", lohn: 350},
+  {name: "waesche", titel: "Wäsche für die Brücke", ware: "korb", von: "schuster", nach: "bruecke", lohn: 350},
+  {name: "geschirr", titel: "Geschirr für Kühn", ware: "kiste", von: "bahnhof", nach: "kuehn", lohn: 450},
+  {name: "arznei", titel: "Arznei nach Erlenried", ware: "korb", von: "hahn", nach: "erlenried", lohn: 950},
+  {name: "eier", titel: "Eier aus Erlenried", ware: "korb", von: "erlenried", nach: "laemmle", lohn: 1000},
+  {name: "kartoffeln", titel: "Kartoffeln aus Erlenried", ware: "sack", von: "erlenried", nach: "bruecke", lohn: 900},
+  {name: "hufeisen", titel: "Hufeisen für den Lindenhof", ware: "kiste", von: "mohr", nach: "lindenhof", lohn: 1200},
+  {name: "saatkorn", titel: "Saatkorn für den Lindenhof", ware: "sack", von: "bahnhof", nach: "lindenhof", lohn: 1350},
+  {name: "wolle", titel: "Wolle vom Lindenhof", ware: "sack", von: "lindenhof", nach: "jaeger", lohn: 1200},
+]
+
+// Wo jemand am Straßenrand winkt und wo er hin will (taxi.rs): die Kante des Gehwegs vor einem Laden (55 cm von der Fahrbahn),
+// der Blick zur Straße, die Stufe vor der Ladentür, aus der er kommt und in die er geht.  schild: wie der Zettel ihn nennt;
+// wunsch: was der Fahrgast sagt.  (Ein Spielstand merkt sich den Platz in der Liste: nur hinten anhängen)
+let halte = [
+  {schild: "Kolonialwaren Wirth, Akazienstraße", wunsch: "Zu Kolonialwaren Wirth in der Akazienstraße, bitte.", ort: [-490.95, 65.53], blick: [-1.0, 0.0], tuer: [-490.03, 65.53]},
+  {schild: "Schuhwaren Ludwig, Am Bahnhof", wunsch: "Zum Schuhgeschäft Ludwig, gleich am Bahnhof.", ort: [-728.45, 72.88], blick: [-1.0, 0.0], tuer: [-728.03, 72.88]},
+  {schild: "Bäckerei Roth, Bahnhofstraße", wunsch: "In die Bahnhofstraße, zur Bäckerei Roth.", ort: [-617.31, 13.25], blick: [0.0, -1.0], tuer: [-617.31, 14.72]},
+  {schild: "Seifensiederei Elsner, Bahnhofstraße", wunsch: "Zu Elsner in die Bahnhofstraße. Man riecht es von weitem.", ort: [-599.19, 2.2], blick: [0.0, 1.0], tuer: [-599.19, 0.78]},
+  {schild: "Modewaren Winkler, Brückenstraße", wunsch: "Zu Modewaren Winkler, fast an der Brücke.", ort: [-10.31, -51.05], blick: [0.0, 1.0], tuer: [-10.31, -51.72]},
+  {schild: "Eisenwaren Schuster, Brückenstraße", wunsch: "In die Brückenstraße, zum Eisenwaren-Schuster.", ort: [-82.37, -48.88], blick: [0.118, 0.993], tuer: [-82.41, -49.25]},
+  {schild: "Milchhandlung Rieger, Brückenstraße", wunsch: "Zur Milchhandlung Rieger in der Brückenstraße, bitte.", ort: [-109.75, -45.11], blick: [0.153, 0.988], tuer: [-109.81, -45.47]},
+  {schild: "Milchhandlung Weber, Hohe Straße", wunsch: "In die Hohe Straße, zur Milchhandlung Weber.", ort: [-391.23, 2.41], blick: [-0.163, -0.987], tuer: [-390.97, 4.0]},
+  {schild: "Tuchhandlung Winkler, Hohe Straße", wunsch: "Zum Tuch-Winkler in der Hohen Straße, bitte.", ort: [-334.04, -5.01], blick: [-0.074, -0.997], tuer: [-334.0, -4.53]},
+  {schild: "Manufakturwaren Thiel, Lindenstraße", wunsch: "In die Lindenstraße zu Thiel, bitte.", ort: [-689.62, 105.95], blick: [0.0, 1.0], tuer: [-689.62, 105.03]},
+  {schild: "Milchhandlung Günther, Lindenstraße", wunsch: "Zur Milchhandlung Günther. Das ist ganz hinten in der Lindenstraße.", ort: [-538.31, 105.95], blick: [0.0, 1.0], tuer: [-538.31, 105.03]},
+  {schild: "Buchbinderei Graf, Nordwall", wunsch: "Zum Buchbinder Graf am Nordwall, bitte.", ort: [-337.92, -199.45], blick: [-0.535, -0.845], tuer: [-337.75, -199.19]},
+  {schild: "Putzgeschäft Brückner, Nordwall", wunsch: "Zum Putzgeschäft Brückner am Nordwall. Es geht um einen Hut.", ort: [-169.54, -223.1], blick: [0.238, -0.971], tuer: [-169.62, -222.78]},
+  {schild: "Schuhwaren Pohl, Obertorstraße", wunsch: "In die Obertorstraße, zu Schuhwaren Pohl.", ort: [-275.77, -100.87], blick: [-0.997, 0.072], tuer: [-274.75, -100.94]},
+  {schild: "Milchhandlung Kraus, Ostwall", wunsch: "Zur Milchhandlung Kraus am Ostwall, bitte.", ort: [-55.52, -66.74], blick: [0.994, -0.112], tuer: [-56.25, -66.66]},
+  {schild: "Drogerie Hartmann, Ostwall", wunsch: "Zur Drogerie Hartmann am Ostwall. Mein Kopf.", ort: [-89.12, -171.98], blick: [0.796, -0.606], tuer: [-89.38, -171.78]},
+  {schild: "Modewaren Lang, Ostwall", wunsch: "Zu Lang am Ostwall, das Modegeschäft.", ort: [-45.08, 22.7], blick: [-0.999, -0.05], tuer: [-44.75, 22.72]},
+  {schild: "Bäckerei Stark, Ostwall", wunsch: "Zum Bäcker Stark. Den Ostwall ganz hinunter.", ort: [-96.67, 142.13], blick: [0.74, 0.672], tuer: [-97.09, 141.75]},
+  {schild: "Drogerie Neumann, Poststraße", wunsch: "In die Poststraße, zur Drogerie Neumann.", ort: [-645.95, 73.53], blick: [-1.0, 0.0], tuer: [-644.78, 73.53]},
+  {schild: "Hotel Bahnhof, Rosenstraße", wunsch: "Zum Hotel Bahnhof in der Rosenstraße. Ich werde erwartet.", ort: [-691.06, -60.95], blick: [0.0, -1.0], tuer: [-691.06, -60.03]},
+  {schild: "Manufakturwaren Schröder, Rosenstraße", wunsch: "In die Rosenstraße, zu Schröder.", ort: [-602.72, -69.05], blick: [0.0, 1.0], tuer: [-602.72, -69.97]},
+  {schild: "Konditorei Fiedler, Südwall", wunsch: "Zur Konditorei Fiedler am Südwall. Es ist nicht für mich.", ort: [-263.91, 204.28], blick: [-0.165, 0.986], tuer: [-263.78, 203.53]},
+  {schild: "Weinhandlung Sander, Südwall", wunsch: "Zum Wein-Sander am Südwall, bitte.", ort: [-393.36, 155.74], blick: [-0.638, 0.77], tuer: [-393.03, 155.34]},
+  {schild: "Eisenwaren Brückner, Ulmenstraße", wunsch: "In die Ulmenstraße, zu Eisenwaren Brückner.", ort: [-572.05, 80.25], blick: [1.0, 0.0], tuer: [-572.97, 80.25]},
+  {schild: "Seifensiederei Beck, Untertorstraße", wunsch: "Zu Beck in die Untertorstraße, bitte.", ort: [-238.55, 119.82], blick: [0.989, 0.148], tuer: [-239.03, 119.75]},
+  {schild: "Manufakturwaren Berger, Westwall", wunsch: "Zu Berger am Westwall, bitte.", ort: [-434.24, -81.5], blick: [-0.938, -0.348], tuer: [-433.56, -81.25]},
+  {schild: "Milchhandlung Sander, Westwall", wunsch: "Zur Milchhandlung Sander am Westwall.", ort: [-444.87, -41.73], blick: [-0.994, -0.113], tuer: [-444.25, -41.66]},
+]

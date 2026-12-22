@@ -47,7 +47,7 @@ const ORTE: [(&str, [f64; 3], [f64; 3], f64, bool); 15] = [
 ];
 
 fn ruhig(zeit: f64) -> Geste {
-    Geste { tempo: 0.0, weg: 0.0, zeit, haltung: None, halt: 1.0, redet: 0.0, sitzt: 0.0, gruss: None, blick: 0.0 }
+    Geste { tempo: 0.0, weg: 0.0, zeit, haltung: None, halt: 1.0, redet: 0.0, sitzt: 0.0, gruss: None, winkt: 0.0, blick: 0.0 }
 }
 
 fn v(p: [f64; 3]) -> Vec3 {

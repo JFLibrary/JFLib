@@ -37,6 +37,12 @@ pub mod bahn;
 pub mod daten;
 /// the figure at the wheel
 pub mod fahrer;
+/// (wave 5, part 2) the errands, the taxi rides, the way through the roads
+pub mod fahrten;
+pub mod griffe;
+pub mod landstrasse;
+pub mod taxi;
+pub mod wegweiser;
 /// the figure's gait
 pub mod gang;
 /// the devices on the bench, the customers

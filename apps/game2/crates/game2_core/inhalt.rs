@@ -20,10 +20,11 @@ pub const AUFTRAEGE: &str = include_str!("../../content/spiel/geschichte/auftrae
 pub const BENUTZEN: &str = include_str!("../../content/spiel/geschichte/benutzen.txt");
 /// the dialogs: (name, text)
 /// (wave 5: the letters on the workshop's counter last: a save keeps a dialog's number)
-pub const DIALOGE: [(&str, &str); 3] = [
+pub const DIALOGE: [(&str, &str); 4] = [
     ("hagedorn", include_str!("../../content/spiel/geschichte/hagedorn.txt")),
     ("lindner", include_str!("../../content/spiel/geschichte/lindner.txt")),
     ("theke", include_str!("../../content/spiel/geschichte/theke.txt")),
+    ("fahrten", include_str!("../../content/spiel/geschichte/fahrten.txt")),
 ];
 
 /// the story at the start: 12 Mark in the pocket, the key of the workshop, 1200 Mark of the uncle's debts
