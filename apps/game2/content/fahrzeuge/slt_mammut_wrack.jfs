@@ -156,7 +156,7 @@ fn _ausgebrannt() {
   t += verbrannt(nur(au, ["wanne kuehler grund r", "wanne kuehlergitter r", "wanne luefter", "wanne gestell", "wanne ersatzrad halter", "wanne ersatzrad felge", "wanne ersatzrad mutter", "wanne tritte", "wanne geraetekaesten", "wanne haus", "wanne winde", "wanne seil", "wanne buehne rahmen", "wanne buehne tritte", "wanne pult", "wanne auspuff"]).filter(fn(p) { return !p.name.contains("griffe") && !p.name.contains("hebel") }), {"wanne haus r": VERKOHLT, "wanne geraetekaesten": VERKOHLT})
   add([p for p in au if p.name == "wanne buehne"][0].m.soft_move([0.30, 2.15, -1.20], 0.80, [0, -0.080, 0]).smooth(30), RUSS, "buehne")
   t += verbrannt(bewegt(nur(au, ["wanne gelaender"]), fn(m) { return m.soft_move([-1.10, 3.10, -1.60], 1.10, [0.30, -0.42, -0.20]).soft_move([0.9, 3.15, -1.30], 0.70, [0.12, -0.140, 0.10]).smooth(40) }))
-  t += verbrannt(bewegt(nur(au, ["wanne korb", "wanne buegel"]), fn(m) { return m.soft_move([0.40, 3.35, 1.10], 0.90, [0.05, -0.200, 0.06]).soft_move([0.9, 3.40, 0.15], 0.60, [-0.05, -0.150, -0.10]).smooth(40).move(0, -0.012, 0) }))
+  t += verbrannt(nur(au, ["wanne korb"])) + verbrannt(bewegt(nur(au, ["wanne buegel"]), fn(m) { return m.soft_move([0.40, 3.35, 1.10], 0.90, [0.05, -0.200, 0.06]).soft_move([0.9, 3.40, 0.15], 0.60, [-0.05, -0.150, -0.10]).smooth(40) }))
   let e = A.ERSATZ
   add(geom.merge([geom.torus(0.56 - 0.06 * q, 0.0050, 28, 5).rotate_z(90 + zufall(q + 4, -5, 5)).scale(1, zufall(q + 9, 0.86, 0.98), 1).move(e[0] - 0.10 + 0.07 * q, e[1] - 0.05 - 0.04 * q, e[2]) for q in 0..4]), STAHLB, "ersatzrad draht")
   t += _gelenk("tuer r", verbrannt(K.gelenk("tuer r"), {"gelenk tuer r blatt": ROST}), 24, [0, 0, 1.0])
