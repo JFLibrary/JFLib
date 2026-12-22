@@ -14,7 +14,6 @@ use alloc::rc::Rc;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use game2_core::bauart::Art;
 use game2_core::beschuss::strahl;
 use game2_core::ladung::Gabelstand;
 use game2_core::panzer::{self, Panzer, Platz, Stand};
@@ -31,9 +30,9 @@ type Rahmenbild = Option<(i32, i32, Rc<Surface>)>;
 
 #[derive(Default)]
 pub struct Optik {
+    /// (visier.rs) the frames built into a hull, a weapon station's screen
+    visier: crate::visier::Visier,
     rund: Rahmenbild,
-    schlitz: Rahmenbild,
-    spiegel: Rahmenbild,
     ver: u32,
 }
 
@@ -100,59 +99,21 @@ fn rund(w: i32, h: i32) -> Rc<Surface> {
     })
 }
 
-/// the visor: a narrow slit in thick steel, its glass block behind it
-fn schlitz(w: i32, h: i32) -> Rc<Surface> {
-    let fh = h as f64;
-    fenster(w, h, (0.5 * fh).min(0.40 * w as f64), 0.135 * fh, 0.040 * fh)
-}
-
-/// a periscope: higher, its corners nearly square
-fn spiegel(w: i32, h: i32) -> Rc<Surface> {
-    let fh = h as f64;
-    fenster(w, h, (0.56 * fh).min(0.42 * w as f64), 0.175 * fh, 0.018 * fh)
-}
-
-fn fenster(w: i32, h: i32, hx: f64, hy: f64, rad: f64) -> Rc<Surface> {
-    let (fw, fh) = (w as f64, h as f64);
-    let (cx, cy) = (0.5 * fw, 0.5 * fh);
-    malen(w, h, |x, y| {
-        let (px, py) = (x - cx, y - cy);
-        let (qx, qy) = (px.abs() - hx + rad, py.abs() - hy + rad);
-        let (mx, my) = (qx.max(0.0), qy.max(0.0));
-        let d = (sqrt(mx * mx + my * my) + qx.max(qy).min(0.0) - rad) / fh;
-        if d < -0.045 {
-            return ([0.0; 3], 0.0);
-        }
-        let innen = stufe(-0.045, 0.0, d);
-        let a = (0.72 * innen * innen).max(stufe(-0.004, 0.004, d));
-        if d < -0.004 {
-            return ([0.0; 3], a);
-        }
-        // (the sill catches the light from above, the edge over it lies in the dark)
-        let unten = stufe(-0.3, 1.0, py / hy);
-        let kante = buckel(d, 0.022, 0.024) * (0.035 + 0.17 * unten);
-        let grund = 0.050 * (1.0 - 0.55 * stufe(0.02, 0.22, d)) * stufe(0.0, 0.012, d);
-        ([grund + kante, grund * 1.02 + kante * 0.98, grund * 0.95 + kante * 0.82], a)
-    })
-}
-
 impl Optik {
     /// the frame of a seat over the whole window
     pub fn rahmen(&mut self, ui: &mut Ui, w: i32, h: i32, p: &Panzer, platz: Platz) {
-        let (fach, bau): (&mut Rahmenbild, fn(i32, i32) -> Rc<Surface>) = match platz {
-            Platz::Richtschuetze => (&mut self.rund, rund),
-            Platz::Fahrer if p.kzf => (&mut self.rund, rund),
-            // (who leads a gun stands in the open)
-            Platz::Fahrer if p.zug.is_some() => return,
-            Platz::Fahrer if p.bau.art == Art::Tiger => (&mut self.schlitz, schlitz),
-            Platz::Fahrer => (&mut self.spiegel, spiegel),
-            Platz::Kommandant | Platz::Beobachter => return,
-        };
-        if !fach.as_ref().is_some_and(|f| (f.0, f.1) == (w, h)) {
-            self.ver += 1;
-            *fach = Some((w, h, bau(w, h)));
+        if self.visier.zeichnen(ui, w, h, p, platz) {
+            return;
         }
-        if let Some(f) = fach {
+        // (who leads a gun stands in the open)
+        if !(platz == Platz::Richtschuetze || platz == Platz::Fahrer && p.kzf) {
+            return;
+        }
+        if !self.rund.as_ref().is_some_and(|f| (f.0, f.1) == (w, h)) {
+            self.ver += 1;
+            self.rund = Some((w, h, rund(w, h)));
+        }
+        if let Some(f) = &self.rund {
             ui.draw_image(&f.2, self.ver, 0, 0, w, h);
         }
     }
@@ -186,7 +147,9 @@ pub fn mitte(h: &mut Hud, s: &Spiel, p: &Panzer, st: &Stand, platz: Platz, b: &B
         Platz::Richtschuetze => {
             let r = RADIUS * b.h;
             let zoom = format!("{}×", crate::hud::komma(p.bau.w.zoom[p.stufe], 1).trim_end_matches(",0").trim_end_matches(".0"));
-            if p.bau.w.rechner {
+            // (visier.rs) over iron sights one's own eye is all, a weapon station's screen has its marks
+            if crate::visier::mitte(h, s, p, b, &zoom) {
+            } else if p.bau.w.rechner {
                 rechner(h, s, p, b, &zoom);
             } else {
                 strichbild(h, p, st, b);
@@ -274,18 +237,17 @@ fn strichbild(h: &mut Hud, p: &Panzer, st: &Stand, b: &Blick) {
             h.dreieck([cx + v * (4.0 * i as f64 + 1.0) * m, cy + 2.0 * m], 2.0 * m, 2.0 * m);
         }
     }
-    // ---- the drop of the shell: dashes for the distances (from 2.5 times on, below they would lie on each other)
+    // ---- the drop of the shell: dashes for the distances (below 2.5 times every other one, they would lie on each other)
     let stufen = p.bau.w.zoom;
-    if st.zoom > 0.5 * (stufen[0] + stufen[1]) {
-        for (i, weit) in [400.0, 800.0, 1200.0, 1600.0, 2000.0].into_iter().enumerate() {
-            let y = cy + b.k * panzer::fall(p.waffe().v0, weit);
-            let lang = if i % 2 == 1 { 5.0 } else { 3.0 };
-            for v in [-1.0, 1.0] {
-                h.feder([cx + v * 16.0 * m, y], [cx + v * (16.0 + lang) * m, y]);
-            }
-            if i % 2 == 1 {
-                h.text(cx - 22.5 * m, y + 5.0, &format!("{}", weit as i64 / 100), Schrift::neu(15.0, HELL).fett().rechts().rand());
-            }
+    let klein = st.zoom < 0.5 * (stufen[0] + stufen[1]);
+    for (i, weit) in [400.0, 800.0, 1200.0, 1600.0, 2000.0].into_iter().enumerate().filter(|(i, _)| !klein || i % 2 == 1) {
+        let y = cy + b.k * panzer::fall(p.waffe().v0, weit);
+        let lang = if i % 2 == 1 { 5.0 } else { 3.0 };
+        for v in [-1.0, 1.0] {
+            h.feder([cx + v * 16.0 * m, y], [cx + v * (16.0 + lang) * m, y]);
+        }
+        if i % 2 == 1 {
+            h.text(cx - 22.5 * m, y + 5.0, &format!("{}", weit as i64 / 100), Schrift::neu(15.0, HELL).fett().rechts().rand());
         }
     }
 }

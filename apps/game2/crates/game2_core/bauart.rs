@@ -329,6 +329,10 @@ pub struct Bauart {
     pub antennen: Vec<Vec3>,
     pub antennen_am_turm: bool,
     pub sehschlitz: Vec3,
+    /// (sicht.rs) through what its driver and its gunner look, where the measures say it
+    pub sichten: (Option<crate::sicht::Fahrersicht>, Option<crate::sicht::Zielart>),
+    /// (sicht.rs) what its own hull leaves its gun free
+    pub schussfeld: Vec<[f64; 2]>,
     pub optik: Vec3,
     pub turm_mg: Vec3,
     pub bug_mg: Option<Vec3>,
@@ -824,6 +828,8 @@ impl Bauart {
             antennen,
             antennen_am_turm: ja("ANTENNEN_AM_TURM").unwrap_or(false),
             sehschlitz: if antrieb == Antrieb::Luft { z3("PILOT")? } else { z3("SEHSCHLITZ")? },
+            sichten: crate::sicht::lesen(d.get("FAHRERSICHT").and_then(|v| v.text()), d.get("ZIELART").and_then(|v| v.text()))?,
+            schussfeld: crate::sicht::schussfeld(art.datei())?,
             optik: z3("OPTIK")?,
             turm_mg: d.get("TURM_MG").and_then(|v| v.zahlen::<3>()).map(v3).unwrap_or(Vec3::new(0.0, 0.0, muendung)),
             bug_mg,

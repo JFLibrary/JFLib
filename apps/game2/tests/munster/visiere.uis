@@ -1,0 +1,84 @@
+#!args --welt build/game2-stadt
+#!timeout 600
+# (Munster, military round 3) game2's window headless on the training area: what one sees at the seats.  The Leopard 2's driver behind his
+# periscopes, his head to one side; the Boxer's behind wider ones, its roof station's screen with its cross and distance; the Wolf's driver
+# behind wheel and windscreen, its open machine gun over the sights (no telescope's marks there); the lorry's cab; the Trojan's driver with his
+# head out of the hatch.  The numbers behind it are `--test visiere`'s
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+# ---- periscopes
+cmd 16 2
+wait 500
+key e
+wait 1000
+key f1
+wait 800
+expect text:"W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen" exists
+shot build/visiere_leopard_fahrer.png
+key f3
+wait 300
+key e
+wait 700
+cmd 16 5
+wait 500
+key e
+wait 1000
+key f1
+wait 800
+shot build/visiere_boxer_fahrer.png
+# ---- a station's screen, near and with more magnification
+key f2
+wait 900
+expect text:"100 / 700" exists
+shot build/visiere_boxer_station.png
+wheel 640,360 120
+wait 900
+shot build/visiere_boxer_station_4.png
+key f3
+wait 300
+key e
+wait 700
+# ---- an open car: his own eyes, the machine gun over its sights
+cmd 16 10
+wait 500
+key e
+wait 1000
+key f1
+wait 800
+shot build/visiere_wolf_fahrer.png
+key f2
+wait 900
+expect text:"120 / 1080" exists
+shot build/visiere_wolf_mg.png
+down 640,360
+wait 500
+shot build/visiere_wolf_mg_feuer.png
+up 640,360
+wait 300
+expect text:"120 / 1080" missing
+key f3
+wait 300
+key e
+wait 700
+# ---- a cab, a hatch
+cmd 16 14
+wait 500
+key e
+wait 1000
+key f1
+wait 800
+shot build/visiere_lkw_fahrer.png
+key f3
+wait 300
+key e
+wait 700
+cmd 16 47
+wait 500
+key e
+wait 1000
+key f1
+wait 2500
+shot build/visiere_trojan_fahrer.png
+expect_nowarn

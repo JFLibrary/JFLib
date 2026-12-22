@@ -20,6 +20,7 @@
 //                                  a fertig.bin of a bake from before made into one; --fertig-bin: a fertig.bin as before)
 //   game2 --munster-bilder DIR [--nur NAME,..], --munster-schlacht [--sekunden S]   (Munster) the training area (src/t_munster.rs)
 //   game2 --munster-bilder DIR --nur soldat[_WAFFE] [--uniform ru_mg]   (military wave 2) the soldier with each weapon (src/t_soldat_bilder.rs)
+//   game2 --visiere FILE [--nur NAME,..]   (military round 3) every seat's view and every weapon against its sight as a table (src/t_visiere.rs)
 //   game2 --rauch-bilder DIR [--nur NAME,..]   (engine wave 1) smoke, dust and fire over time, twelve moments a sheet (src/t_rauch.rs)
 //   game2 --schornsteine FILE       (engine wave 1) where the chimneys' tops are in the baked town (src/stadtrauch.rs)
 //   game2 --abend                  the evening light instead of the morning's
@@ -155,6 +156,8 @@ mod t_spiel;
 mod t_takt;
 mod t_tausch;
 mod t_verkehr;
+mod t_visiere;
+mod visier;
 mod t_soldat;
 mod t_soldat_bilder;
 mod t_waffen;
@@ -231,7 +234,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "pegasus", "kabine", "aufklaerung", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "hud"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "pegasus", "kabine", "aufklaerung", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "visiere", "hud"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -293,6 +296,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "versorgung" => t_versorgung::run(&mut c),
             // (Munster) the display: its measure, its keys, what the corners say
             "hud" => t_hud::run(&mut c),
+            // (military round 3) every seat's view, every weapon against its sight
+            "visiere" => t_visiere::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;
@@ -331,6 +336,12 @@ fn run() -> i32 {
     }
     if let Some(dir) = arg("--munster-bilder") {
         return t_munster::bilder(&dir);
+    }
+    if let Some(datei) = arg("--visiere") {
+        return t_visiere::tabelle(&datei);
+    }
+    if let Some(datei) = arg("--schussfeld") {
+        return t_visiere::schussfelder(&datei);
     }
     if let Some(datei) = arg("--schornsteine") {
         return stadtrauch::suchen(&datei);

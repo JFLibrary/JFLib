@@ -81,8 +81,9 @@ let WERKZEUGE = [
   {gelenk: "loeffel", kante: [0.0, -1.225, -0.150], breite: 1.000, art: "loeffel"},
 ]
 
-// das Auge des Fahrers vor seinem Winkelspiegel auf dem Bugdach
-let SEHSCHLITZ = [0.0, 1.408, 2.905]
+// das Auge des Fahrers: vor seinem Winkelspiegel steht der Schild, er fährt mit dem Kopf aus seiner Luke
+let FAHRERSICHT = "luke"
+let SEHSCHLITZ = [0.0, 1.850, 2.600]
 
 // ---- womit es zusammenstößt
 let WANNE_MITTE = [0.0, 1.450, 0.050]

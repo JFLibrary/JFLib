@@ -707,6 +707,8 @@ pub const FENSTER: &[&str] = &[
     "Aufgeschaltet",
     "Suchkopf erfasst …",
     "Suchkopf: kein Ziel",
+    "Das eigene Fahrzeug steht vor dem Rohr",
+    "Dorthin reicht die Waffe nicht",
     "Liegend geht das nicht: Der Rückstrahl ginge über die Beine. Knien (Strg) oder stehen.",
     "Kein Ziel aufgeschaltet: einen Hubschrauber oder ein Flugzeug in die Mitte nehmen und halten, bis „Aufgeschaltet“ steht.",
     // (loads by parachute: abwurf_hud.rs, fallschirm.rs)

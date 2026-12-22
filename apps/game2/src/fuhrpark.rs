@@ -627,6 +627,12 @@ impl Fertig {
         }
     }
 
+    /// (military round 3) every group's triangles at full detail by their material: the group's name, the material's number in `doc`
+    pub fn netze(&self) -> Vec<(String, usize, Vec<[[f32; 3]; 3]>)> {
+        let dreieck = |v: &Roh, i: &[u32]| [v.p[i[0] as usize], v.p[i[1] as usize], v.p[i[2] as usize]];
+        self.gruppen.iter().flat_map(|g| g.1.iter().map(move |t| (g.0.clone(), t.voll.stoff, t.voll.ix.chunks_exact(3).map(|i| dreieck(&t.voll, i)).collect()))).collect()
+    }
+
     /// (Munster) another group: one's mirror image, front to back
     pub fn spiegeln(&mut self, von: &str, name: &str) {
         let Some(g) = self.gruppen.iter().find(|g| g.0 == von) else { return };

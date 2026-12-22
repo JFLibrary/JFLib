@@ -44,7 +44,8 @@ let RUECKLAUF = 0.020
 let TURM_MG = nil
 let BUG_MG = nil
 // über der Waffe: neben ihr füllte der Laufmantel ein Drittel des Bildes
-let OPTIK = [0.0, 0.185, -0.150]
+// das Fenster im Gehäuse des Visiers rechts neben der Waffe
+let OPTIK = [-0.155, 0.018, 0.165]
 let KUPPEL = [0.0, 0.0]
 let KUPPEL_Y = 0.112
 let LUKE = [0.0, 0.119, -0.372, 0, 105]
@@ -79,8 +80,9 @@ let WERKZEUGE = [
   {gelenk: "schild", kante: [0.0, -0.130, 1.280], breite: 3.800, art: "schild"},
 ]
 
-// das Auge des Fahrers: in der Mitte vor seinem mittleren Winkelspiegel
-let SEHSCHLITZ = [0.0, 1.445, 2.360]
+// das Auge des Fahrers: vor seinen Winkelspiegeln steht das Räumgerät, er fährt mit dem Kopf aus seiner Luke
+let FAHRERSICHT = "luke"
+let SEHSCHLITZ = [0.0, 1.850, 2.050]
 
 // ---- womit es zusammenstößt
 let WANNE_MITTE = [0.0, 1.420, -0.060]

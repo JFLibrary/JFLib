@@ -5005,3 +5005,31 @@ selbst. `tests/munster/anzeige.uis` prüft im laufenden Spiel Tab, Karte, Pause,
 1 beschädigt, 2 eben getroffen und in Brand, 3 alles ausgefallen, 4 verloren).
 
 **Zeit:** Die ganze Anzeige kostet 20 bis 50 µs CPU je Bild (Prüfgruppe `hud`, Leopard 2, nebenan liefen andere Programme).
+## Militär-Welle 3: Visiere, Fahrersichten und das Zielen (Stand 22.12.2026)
+
+Vorher sah jeder Fahrer durch denselben Panzerspiegel mit einem Kopf, der sich um 26 Grad drehte, auch im Wolf und im Lastwagen; jedes Dach-MG hatte die runde
+Scheibe der Turmoptik; und fast keine Waffe traf auf kurze Entfernung, wohin ihr Visier zeigte. Gemessen (`game2 --visiere`): 239 Befunde an 51 von 64 Arten.
+
+**Durch was man sieht** (`game2_core/sicht.rs`). `Fahrersicht`: der Schlitz des Tigers (Kopf ±10°), die Winkelspiegel der Kettenfahrzeuge (±12°, das Auge 25 cm
+hinter dem Glas in der Wanne), die breiteren der gepanzerten Radfahrzeuge (±28°), die Luke (wo der eigene Schild vor den Spiegeln steht: Trojan, M1150, IMR-3;
+der Deckel geht dafür auf), die Kabine (die eigenen Augen über Lenkrad und Armaturenbrett, ±115°, ohne Rahmen). `Zielart`: Fernrohr mit Strichbild, Rechner,
+Kimme und Korn, Station, Luftfahrzeug. Was eine Art hat, folgt aus ihren Maßen; `FAHRERSICHT` und `ZIELART` nennen eine Ausnahme.
+
+**Die Rahmen** (`src/visier.rs`). Schlitz und Spiegel gehören zur Wanne: dreht der Fahrer den Kopf, wandert das Fenster zur anderen Seite aus dem Bild und der
+nächste Spiegel kommt herein. Die Station hat einen Bildschirm mit Kreuz, gemessener Entfernung, Vergrößerung und dem Umriss der Wanne unter ihr. Über Kimme und
+Korn gibt es nichts als die Waffe: die Kornspitze steht in der Mitte (`OPTIK` hinter der Kimme auf ihrer Höhe), und dorthin geht der Schuss.
+
+**Das Zielen** (`panzer.rs`). Der Schuss geht auf den Punkt, den die Mitte des Bildes zeigt, ab 7 m vor der Mündung (vorher 30 m vom Auge). Der Fall ist überall
+eingerechnet außer beim Fernrohr ohne Rechner (Tiger, Sherman): dort stehen die Fallmarken jetzt auch bei der kleinsten Vergrößerung. Ungelenkte Raketen rechnen
+ihren Fall mit und gehen dorthin, wo ihre Marke steht (die Behälter geben zur Seite nur wenig her). Die Bordkanone eines Hubschraubers und seine Lenkraketen
+schießen nur, solange sie dem Visier folgen können (`Panzer::reicht`), sonst steht da „Dorthin reicht die Waffe nicht“.
+
+**Das eigene Fahrzeug im Weg** (`content/fahrzeuge/schussfeld.txt`, `Bauart::frei`). Für jede fünfte Gradzahl des Turms steht dort, wie tief und wie hoch das
+Rohr stehen darf, damit Schuss und Sichtlinie frei sind; ausgerechnet aus den gebackenen Modellen (`game2 --schussfeld DATEI --munster WELT`). Das Rohr hebt
+sich über Kran, Plane oder Luke, der Turm wartet so lange. Wo keine Höhe frei ist, dreht er vorbei und schießt nicht („Das eigene Fahrzeug steht vor dem Rohr“).
+Liegt die Brücke, gilt die Tabelle nicht.
+
+**Geprüft** in `game2 --test visiere --munster WELT` (`src/t_visiere.rs`): jede Art, jeder Platz, jede Waffe, fünf Entfernungen, vier Seiten des Turms. Ein
+Schuss auf eine Wand quer zur Blickrichtung muss das Visier treffen (2,5 Strich und die Streuung), gerade aus dem Rohr kommen und an allen eigenen Flächen
+vorbei; jede Mündung liegt am Rohr des Modells; vom Bild darf nur ein Teil und nie die Mitte verdeckt sein, das Auge nicht im Festen stehen; der Abzug gehalten kommen so viele Schüsse, wie Tempo und
+Nachladen hergeben, ohne dass das Bild springt. `--visiere DATEI [--nur NAME,..]` schreibt dieselben Zahlen als Tabelle.

@@ -91,6 +91,7 @@ pub mod haltung;
 pub mod panzer;
 pub mod panzer_ki;
 pub mod schleudersitz;
+pub mod sicht;
 pub mod soldat;
 pub mod waffen;
 /// (Munster, the model list) the shelter where the hand weapons and the gear lie

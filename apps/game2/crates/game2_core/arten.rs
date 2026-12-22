@@ -302,6 +302,12 @@ const FELDHAUBITZE: Werte = Werte {
     ..PZH_2000
 };
 
+/// over iron sights one leans in and looks harder, no more; a weapon station's camera (sicht.rs) comes near like a sight
+const KIMME_ZOOM: [f64; 3] = [1.0, 1.5, 2.2];
+const KIMME_TEMPO: [f64; 3] = [0.8, 0.55, 0.35];
+const SCHIRM_ZOOM: [f64; 3] = [1.5, 4.0, 10.0];
+const SCHIRM_TEMPO: [f64; 3] = [0.55, 0.22, 0.08];
+
 /// what the engineers' vehicles have in common: a machine gun on a ring, turned by hand, no sight worth the name
 const DIENST: Werte = Werte {
     turm_tempo: 120.0 * GRAD,
@@ -310,8 +316,8 @@ const DIENST: Werte = Werte {
     rohr_auf: 8.0,
     rohr: [-10.0 * GRAD, 45.0 * GRAD],
     stabil: Stabil::Nichts,
-    zoom: [1.0, 2.0, 4.0],
-    zoom_tempo: [0.8, 0.45, 0.22],
+    zoom: KIMME_ZOOM,
+    zoom_tempo: KIMME_TEMPO,
     rechner: false,
     gurt: 0,
     mg_vorrat: 0,
@@ -437,8 +443,8 @@ const JEEP: Werte = Werte {
     rohr_auf: 8.0,
     rohr: [-10.0 * GRAD, 40.0 * GRAD],
     stabil: Stabil::Nichts,
-    zoom: [1.0, 2.0, 4.0],
-    zoom_tempo: [0.8, 0.45, 0.22],
+    zoom: KIMME_ZOOM,
+    zoom_tempo: KIMME_TEMPO,
     rechner: false,
     waffen: &[MG5],
     loescher: 0,
@@ -715,10 +721,10 @@ const F_35A: Werte = Werte { masse: 18_500.0, vor: 390.0, anzug: 9.0, waffen: &[
 const F_35B: Werte = Werte { masse: 18_900.0, waffen: &[METEOR_2, LENKBOMBE_2], ..F_35A };
 
 /// (the model list) the recovery vehicle on the T-90's chassis: a crane, a blade that props it, a winch
-const BREM_1M: Werte = Werte { masse: 45_000.0, vor: 16.7, zurueck: 1.6, anzug: 2.4, kraft: 14.0, wenden: 0.66, waffen: &[M2_127], ..BUEFFEL };
+const BREM_1M: Werte = Werte { masse: 45_000.0, vor: 16.7, zurueck: 1.6, anzug: 2.4, kraft: 14.0, wenden: 0.66, waffen: &[M2_127], zoom: SCHIRM_ZOOM, zoom_tempo: SCHIRM_TEMPO, ..BUEFFEL };
 
 /// (the model list) the engineers' vehicle on the T-90's hull: a blade in two wings, a telescopic arm on a turning cabin
-const IMR_3: Werte = Werte { masse: 50_800.0, vor: 16.7, zurueck: 1.6, anzug: 2.1, kraft: 14.5, wenden: 0.60, waffen: &[M2_127], ..DIENST };
+const IMR_3: Werte = Werte { masse: 50_800.0, vor: 16.7, zurueck: 1.6, anzug: 2.1, kraft: 14.5, wenden: 0.60, waffen: &[M2_127], zoom: SCHIRM_ZOOM, zoom_tempo: SCHIRM_TEMPO, ..DIENST };
 
 /// the British one: heavy, slower than the Leopard, a rifled barrel
 const CHALLENGER_2: Werte = Werte { masse: 64_000.0, vor: 16.4, zurueck: 8.0, anzug: 2.6, kraft: 18.0, wenden: 0.58, waffen: &[L30_120, SPRENG_120], ..LEOPARD };
@@ -770,22 +776,22 @@ const FLAK_35: Werte = Werte {
 };
 
 /// the T-90's chassis with a bridge of 24 m in three parts; under the bridge its machine gun has little room
-const MTU_90: Werte = Werte { masse: 46_500.0, vor: 16.7, zurueck: 1.6, anzug: 2.3, kraft: 15.0, wenden: 0.64, rohr: [-5.0 * GRAD, 5.0 * GRAD], waffen: &[M2_127], ..DIENST };
+const MTU_90: Werte = Werte { masse: 46_500.0, vor: 16.7, zurueck: 1.6, anzug: 2.3, kraft: 15.0, wenden: 0.64, rohr: [-5.0 * GRAD, 5.0 * GRAD], waffen: &[M2_127], zoom: SCHIRM_ZOOM, zoom_tempo: SCHIRM_TEMPO, ..DIENST };
 
 /// the Challenger 2's hull with a wide plough, an arm that digs, bundles of pipes to fill a ditch
-const TROJAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.3, kraft: 18.0, wenden: 0.60, waffen: &[L7A2], ..DIENST };
+const TROJAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.3, kraft: 18.0, wenden: 0.60, waffen: &[L7A2], zoom: SCHIRM_ZOOM, zoom_tempo: SCHIRM_TEMPO, ..DIENST };
 
 /// the Challenger's chassis with a scissors bridge of 26 m; under the bridge its machine gun has little room
 const TITAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.3, kraft: 18.0, wenden: 0.60, rohr: [-5.0 * GRAD, 3.0 * GRAD], waffen: &[L7A2], ..DIENST };
 
 /// the Abrams's hull with a plough across its whole width and two launchers for clearing lines
-const M1150_ABV: Werte = Werte { masse: 65_000.0, vor: 18.0, zurueck: 8.0, anzug: 2.4, kraft: 19.0, wenden: 0.62, rohr: [-8.0 * GRAD, 30.0 * GRAD], waffen: &[M2_127], ..DIENST };
+const M1150_ABV: Werte = Werte { masse: 65_000.0, vor: 18.0, zurueck: 8.0, anzug: 2.4, kraft: 19.0, wenden: 0.62, rohr: [-8.0 * GRAD, 30.0 * GRAD], waffen: &[M2_127], zoom: SCHIRM_ZOOM, zoom_tempo: SCHIRM_TEMPO, ..DIENST };
 
 /// the British infantry fighting vehicle: a gun loaded by clips of three, slow and exact
 const WARRIOR: Werte = Werte { masse: 28_000.0, vor: 20.8, zurueck: 11.0, anzug: 3.0, kraft: 15.5, wenden: 0.90, turm_tempo: 45.0 * GRAD, rohr_tempo: 35.0 * GRAD, rohr: [-10.0 * GRAD, 45.0 * GRAD], waffen: &[RARDEN_30], mg_vorrat: 2000, ..BRADLEY };
 
 /// the Abrams's hull with a scissors bridge of 19 m
-const M1074_JAB: Werte = Werte { masse: 64_000.0, vor: 18.0, zurueck: 8.0, anzug: 2.4, kraft: 19.0, wenden: 0.60, rohr: [-5.0 * GRAD, 5.0 * GRAD], waffen: &[M2_127], ..DIENST };
+const M1074_JAB: Werte = Werte { masse: 64_000.0, vor: 18.0, zurueck: 8.0, anzug: 2.4, kraft: 19.0, wenden: 0.60, rohr: [-5.0 * GRAD, 5.0 * GRAD], waffen: &[M2_127], zoom: SCHIRM_ZOOM, zoom_tempo: SCHIRM_TEMPO, ..DIENST };
 
 /// the British howitzer on tracks: a shorter tube, a turret that turns slowly
 const AS90: Werte = Werte { masse: 45_000.0, vor: 15.3, zurueck: 2.8, anzug: 2.1, kraft: 11.0, wenden: 0.58, turm_tempo: 10.0 * GRAD, rohr_tempo: 10.0 * GRAD, rohr: [-5.0 * GRAD, 70.0 * GRAD], waffen: &[AS90_155], mg_vorrat: 1000, ..PZH_2000 };
@@ -794,7 +800,7 @@ const AS90: Werte = Werte { masse: 45_000.0, vor: 15.3, zurueck: 2.8, anzug: 2.1
 const M109A7: Werte = Werte { masse: 35_400.0, vor: 16.9, zurueck: 3.0, anzug: 2.4, kraft: 14.0, wenden: 0.66, turm_tempo: 12.0 * GRAD, rohr_tempo: 9.0 * GRAD, rohr: [-3.0 * GRAD, 75.0 * GRAD], waffen: &[M284_155], ..PZH_2000 };
 
 /// the American recovery vehicle: an A-frame that swings over the bow, a blade that props it
-const M88A2: Werte = Werte { masse: 63_500.0, vor: 13.3, zurueck: 4.0, anzug: 2.0, kraft: 14.0, wenden: 0.55, waffen: &[M2_127], ..BUEFFEL };
+const M88A2: Werte = Werte { masse: 63_500.0, vor: 13.3, zurueck: 4.0, anzug: 2.0, kraft: 14.0, wenden: 0.55, waffen: &[M2_127], zoom: SCHIRM_ZOOM, zoom_tempo: SCHIRM_TEMPO, ..BUEFFEL };
 
 /// light and low: the same calibre as the BMP-3's thin barrel, a missile on the turret's roof
 const BMP_2: Werte = Werte { masse: 14_300.0, vor: 18.0, zurueck: 2.8, anzug: 3.0, kraft: 17.0, rohr: [-5.0 * GRAD, 74.0 * GRAD], waffen: &[A42_BMP, KONKURS], ..BMP_3 };
