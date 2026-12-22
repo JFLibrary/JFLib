@@ -614,11 +614,15 @@ fn bruecke(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         let lang = (b - a).length();
         let weg: Vec<[f64; 2]> = [-24.0, -14.0, -4.0].into_iter().chain((0..=(lang / 8.0) as usize).map(|k| 8.0 * k as f64)).chain([lang, lang + 8.0, lang + 14.0, lang + 22.0]).map(|d| ort(d / lang)).collect();
         let t0 = s.takt;
+        // (a crew's look ahead: the bridge carries, no water too deep before it)
+        let mut haelt = 0u32;
         let drueben = fahren(&mut s, 0, &weg, 3.4, 120.0, |s| {
+            haelt += u32::from(panzer(s, 0).wasser.zu_tief[0]);
             for (t, &k) in tief.iter_mut().zip(&p.wer) {
                 *t = t.min(glied(s, k).frei);
             }
         });
+        c.check(haelt == 0, || format!("{}: eine Besatzung hielte auf der Brücke an ({haelt} Takte)", art.name()));
         c.note(&format!("{}: der Leopard 2 ist in {:.0} s drüben; die Fahrbahn liegt leer {:.2} m über dem Wasser, unter ihm {:.2} bis {:.2} m", art.name(), (s.takt - t0) as f64 * DT, leer[1], tief.iter().copied().fold(f64::INFINITY, f64::min), tief.iter().copied().fold(0.0, f64::max)));
         c.check(drueben, || format!("{}: der Leopard 2 kommt nicht hinüber (x = {:.1}, z = {:.1}, Brücke bis {:.1})", art.name(), wo(&s, 0).x, wo(&s, 0).z, b.x));
         c.check(tief.iter().zip(&leer).all(|(t, l)| l - t > 0.12 && *t > 0.05), || format!("{}: nicht jedes Glied gibt nach und trägt: leer {leer:.2?}, am tiefsten {tief:.2?}", art.name()));
