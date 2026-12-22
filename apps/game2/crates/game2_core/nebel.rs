@@ -112,7 +112,7 @@ pub fn salve(rohre: &[(Vec3, f64, f64)]) -> Vec<(Vec3, f64)> {
 }
 
 /// how much smoke comes off a grenade's pieces so long after its burst, against the middle (0: none any more): a burst, then unevenly, each cloud in
-/// its own way
+/// its own way and for its own time (two thirds of BRENNT to all of it), so that a wall tears open here while it still stands there
 pub fn staerke(ort: Vec3, seit: f64) -> f64 {
     if !(0.0..BRENNT).contains(&seit) {
         return 0.0;
@@ -124,12 +124,13 @@ pub fn staerke(ort: Vec3, seit: f64) -> f64 {
         ((h >> 40) as f64) / (1u64 << 24) as f64
     };
     let (a, b, lang) = (zahl(), zahl(), 4.6 + 2.2 * zahl());
-    // (the longer it burns the more unevenly: from the middle of its time on the wall tears open)
-    let reisst = clamp((seit - 4.5) / 5.0, 0.0, 1.0);
-    let uneben = clamp(1.0 + (0.50 + 0.55 * reisst) * sin(TAU * (seit / lang + a)) + 0.32 * sin(TAU * (seit / (0.43 * lang) + b)), 0.04, 1.8);
+    let brennt = BRENNT * (0.64 + 0.36 * zahl());
+    // (the longer it burns the more unevenly)
+    let reisst = clamp((seit - 4.0) / 4.0, 0.0, 1.0);
+    let uneben = clamp(1.0 + (0.50 + 0.70 * reisst) * sin(TAU * (seit / lang + a)) + 0.32 * sin(TAU * (seit / (0.43 * lang) + b)), 0.0, 1.8);
     // (all of it at first: the wall is there at once; at the end it burns down)
     let k = clamp((seit - 1.2) / 1.8, 0.0, 1.0);
-    (2.2 * (1.0 - k) + uneben * k) * clamp((BRENNT - seit) / 2.5, 0.0, 1.0)
+    (2.2 * (1.0 - k) + uneben * k) * clamp((brennt - seit) / 2.5, 0.0, 1.0)
 }
 
 /// a wreck's column of smoke

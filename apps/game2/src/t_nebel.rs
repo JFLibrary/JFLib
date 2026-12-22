@@ -113,29 +113,22 @@ fn verwehung(c: &mut Ctx) {
     c.note(&format!("eine Wolke zieht in zehn Sekunden {:.1} m mit dem Wind, {:.1} m quer dazu, {:.1} m hoch", weg.dot(hin), weg.dot(hin.cross(Vec3::Y)).abs(), weg.y));
     c.check(weg.dot(hin) > 6.0 && weg.dot(hin.cross(Vec3::Y)).abs() < 0.4 * weg.dot(hin), || format!("die Wolke zieht {weg:?}"));
     // ---- the wall, looked at across it: closed where it burns, open here and there downwind, gone in the end
-    let (mut zu, mut alle, mut auf, mut frueh) = (0, 0, 0, 0);
+    let (mut zu, mut alle, mut loch, mut erstes) = (0, 0, 0, f64::MAX);
     let linien: Vec<(Vec3, Vec3)> = (0..15).map(|i| { let x = 3.0 * i as f64 - 21.0; (Vec3::new(x, 2.2, 80.0), Vec3::new(x + 3.0, 1.8, -60.0)) }).collect();
-    let mut war = alloc::vec![0u8; linien.len()];
     for k in 0..60 * 14 {
         let seit = 3.0 + k as f64 * DT;
         let b = Nebelbild::neu(&wand(Vec3::ZERO, seit), &[], 300.0 + seit, &[]);
-        for (l, war) in linien.iter().zip(war.iter_mut()) {
-            let v = b.verdeckt(l.0, l.1);
-            alle += 1;
-            zu += u32::from(v);
-            // (0: not hidden yet, 1: hidden, 2: open again)
-            match (*war, v) {
-                (0, true) => *war = 1,
-                // (while it still burns with all its strength: torn by the wind and the uneven source, not burnt down)
-                (1, false) => (*war, auf, frueh) = (2, auf + 1, frueh + u32::from(seit < 13.0)),
-                (2, true) => *war = 1,
-                _ => {}
-            }
+        let v: Vec<bool> = linien.iter().map(|l| b.verdeckt(l.0, l.1)).collect();
+        (alle, zu) = (alle + v.len(), zu + v.iter().filter(|v| **v).count());
+        // (a hole: open, and hidden to the left and to the right of it)
+        if (1..v.len()).any(|i| !v[i] && v[..i].contains(&true) && v[i..].contains(&true)) {
+            loch += 1;
+            erstes = f64::min(erstes, seit);
         }
     }
     let anteil = zu as f64 / alle as f64;
-    c.note(&format!("eine Wand aus acht Wolken verdeckt 14 s lang {:.0} % der Blicke; {auf}-mal reißt sie vor einem auf, {frueh}-mal davon, solange sie voll brennt", 100.0 * anteil));
-    c.check(anteil > 0.80 && anteil < 0.995 && auf > 3 && frueh > 1, || format!("die Wand: {anteil:.2} verdeckt, {auf} auf, {frueh} davon früh"));
+    c.note(&format!("eine Wand aus acht Wolken verdeckt 14 s lang {:.0} % der Blicke; {:.1} s davon mit Löchern, das erste nach {erstes:.1} s", 100.0 * anteil, loch as f64 * DT));
+    c.check(anteil > 0.80 && anteil < 0.995 && loch > 60 && erstes > 5.0, || format!("die Wand: {anteil:.2} verdeckt, {loch} Takte mit Löchern, das erste nach {erstes:.1} s"));
     let b = Nebelbild::neu(&wand(Vec3::ZERO, DAUER - 0.5), &[], 300.0, &[]);
     c.check(linien.iter().all(|l| !b.verdeckt(l.0, l.1)), || String::from("die Wand verdeckt nach ihrer Zeit noch"));
 }
