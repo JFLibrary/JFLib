@@ -1,0 +1,149 @@
+// (Munster) Das Fahrwerk der F-16AM: das Bugbein mit einem Rad (es klappt nach hinten unter den Einlauf, sein unterer Teil dreht dabei das Rad flach), die
+// Hauptbeine (sie schwingen nach vorn und innen, ihr unterer Teil dreht das Rad, bis es schräg im Bauch liegt), die Räder für sich, die Klappen.  Jede
+// Gruppe im Bezug ihres Gelenks, ausgefahren, so wie sie am Boden steht.
+
+let M = import("f_16am_masse.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let lw = import("luft_werkzeug.jfs")
+let f3 = import("f35_form.jfs")
+let jw = import("su_35s_werkzeug.jfs")
+let ze = import("f_16am_zelle.jfs")
+let teil = lw.teil
+let kiste = lw.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let rohr_durch = wz.rohr_durch
+let W = ze.WEISS
+let S = ze.STAHL
+let BL = ze.BLANK
+let GU = ze.GUMMI
+let FELGE = "f16_felge"
+
+// ---- das Bugbein: oben der Zylinder mit Streben und Scheinwerfern, unten (beindreh) Kolben, Schere und Gabel
+let _nu = vec(ze.zahl("beindreh bug").ort).normalized()
+fn _an(v, m) { return lw.richten(m, [-v.x, -v.y, -v.z]) }
+fn _auf(v, f, x = 0.0, vor = 0.0) { return [v.x * f + x, v.y * f, v.z * f + vor] }
+fn bein_bug() {
+  let v = _nu
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  add(geom.merge(um_x([[0, -0.272], [0.026, -0.272], [0.026, 0.272], [0, 0.272]], 12), um_x([[0, -0.080], [0.054, -0.080], [0.054, 0.080], [0, 0.080]], 18)), S, "bolzen")
+  add(_an(v, geom.lathe([[0, -0.450], [0.044, -0.450], [0.058, -0.440], [0.058, -0.396], [0.049, -0.384], [0.049, -0.090], [0.058, -0.040], [0.058, 0.000], [0, 0.000]], 20, 35)), W, "zylinder")
+  add(geom.merge([rohr_durch(0.015, [_auf(v, 0.360, s * 0.036), [s * 0.205, -0.014, 0.0]], 8) for s in [1, -1]] + [_an(v, geom.lathe([[0.048, -0.386], [0.062, -0.380], [0.062, -0.330], [0.048, -0.322]], 18, 35))]), W, "streben")
+  // vorn zwei Scheinwerfer nebeneinander, die Leitungen
+  let la = []
+  let gl = []
+  for s in [1, -1] {
+    let hin = fn(m) { return m.move(s * 0.062, v.y * 0.215, v.z * 0.215 + 0.010) }
+    la.push(hin(um_z([[0, 0.030], [0.024, 0.034], [0.050, 0.058], [0.054, 0.082], [0.049, 0.082], [0.045, 0.068], [0, 0.060]], 16, 40)))
+    gl.push(hin(um_z([[0, 0.065], [0.045, 0.070], [0.047, 0.079], [0, 0.084]], 16, 40)))
+  }
+  add(geom.merge(la + [kiste(-0.050, -0.018, 0.012, 0.050, 0.018, 0.052).move(0, v.y * 0.215, v.z * 0.215)]), S, "scheinwerfer")
+  add(geom.merge(gl), "panzer_glas", "scheinwerfer glas")
+  for s in [1, -1] { add(rohr_durch(0.0055, [[s * 0.036, -0.06, 0.036], _auf(v, 0.16, s * 0.050, -0.020), _auf(v, 0.36, s * 0.060, -0.022), _auf(v, 0.43, s * 0.052, -0.020)], 6), GU, s > 0 ? "leitung a" : "leitung b") }
+  return t
+}
+fn beindreh_bug() {
+  let v = _nu
+  let r = ze.zahl("rad bug").ort
+  let l = vec(r).length()
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // die Manschette der Lenkung, der Kolben, die Schere hinten
+  add(geom.merge(_an(v, geom.lathe([[0.034, -0.052], [0.056, -0.052], [0.062, -0.040], [0.062, -0.006], [0.034, -0.002]], 18, 35)), kiste(-0.072, -0.040, -0.030, 0.072, -0.012, 0.030).bevel(0.008, 1).move(0, 0, -0.012)), W, "lenkung")
+  add(_an(v, geom.cylinder(0.034, 0.250, 16).move(0, -0.200, 0)), BL, "kolben")
+  add(geom.merge(rohr_durch(0.0095, [_auf(v, 0.030, 0, -0.058), _auf(v, 0.098, 0, -0.112), _auf(v, 0.158, 0, -0.050)], 6), um_x([[0, -0.026], [0.013, -0.026], [0.013, 0.026], [0, 0.026]], 10).move(0, v.y * 0.098, v.z * 0.098 - 0.112)), S, "schere")
+  // die Gabel: ein Joch über dem Rad, ein Arm links, durch die Nabe die Achse
+  let R0 = M.ROLLE_R_B
+  let yo = r[1] + R0 + 0.022
+  let xa = 0.090
+  add(geom.merge(_an(v, geom.lathe([[0, -0.196], [0.040, -0.196], [0.046, -0.184], [0.046, -0.140], [0.036, -0.132], [0, -0.132]], 18, 35)),
+    geom.sweep(profile.rounded(0.016, 0.062, 0.005, 2), [vec(0.0, yo + 0.006, r[2]), vec(0.060, yo - 0.002, r[2]), vec(xa, yo - 0.050, r[2]), vec(xa, r[1] + 0.060, r[2]), vec(xa, r[1] - 0.020, r[2])], false, 50),
+    um_x([[0, -0.078], [0.022, -0.078], [0.024, -0.072], [0.024, 0.081], [0.038, 0.082], [0.038, 0.096], [0.026, 0.100], [0, 0.100]], 14, 35).move(0, r[1], r[2])), W, "gabel")
+  return t
+}
+fn rad_bug() { return lw.rad(M.ROLLE_R_B, 0.145, 0.114, GU, FELGE, BL, 24) }
+
+// ---- das linke Hauptbein: oben der Zylinder mit seiner Strebe, unten (beindreh) Kolben, Gabel, Schere, Bremse
+let _hv = vec(ze.zahl("beindreh links").ort).normalized()
+fn bein_haupt() {
+  let g = ze.zahl("bein links")
+  let v = _hv
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let ach = [-g.achse[0], -g.achse[1], -g.achse[2]]
+  add(geom.merge(lw.richten(geom.cylinder(0.032, 0.360, 14).move(0, -0.180, 0), ach), lw.richten(geom.lathe([[0, -0.085], [0.064, -0.085], [0.064, 0.085], [0, 0.085]], 18, 35), ach)), S, "bolzen")
+  add(_an(v, geom.lathe([[0, -0.602], [0.058, -0.602], [0.074, -0.590], [0.074, -0.530], [0.062, -0.514], [0.062, -0.300], [0.069, -0.292], [0.069, -0.250], [0.062, -0.242], [0.062, -0.120], [0.072, -0.060], [0.072, 0.000], [0, 0.000]], 22, 35)), W, "zylinder")
+  // die Strebe, die es nach vorn abstützt: sie läuft neben dem Bein zum Bolzen
+  let b = vec(ach).normalized()
+  let p = fn(f, q, vor) { let m = v * f + b * q; return [m.x, m.y, m.z + vor] }
+  add(geom.merge(rohr_durch(0.021, [p(0.500, 0.060, 0.020), p(0.260, 0.110, 0.030), p(0.020, 0.140, 0.010)], 8), rohr_durch(0.013, [p(0.560, 0.050, 0.020), p(0.480, 0.064, 0.020)], 8)), BL, "strebe")
+  add(geom.merge(rohr_durch(0.0070, [p(0.080, -0.060, 0.050), p(0.200, -0.030, 0.068), p(0.480, -0.030, 0.070), p(0.560, -0.030, 0.080)], 6), rohr_durch(0.0060, [p(0.080, -0.070, 0.036), p(0.200, -0.050, 0.056), p(0.480, -0.050, 0.058), p(0.560, -0.052, 0.066)], 6)), GU, "leitungen")
+  add(geom.merge(_an(v, geom.lathe([[0.061, -0.180], [0.067, -0.180], [0.067, -0.155], [0.061, -0.155]], 20)), _an(v, wz.kranz_y(8, 0.067, -0.524, 0.007, 0.009))), S, "schellen")
+  return t
+}
+fn beindreh_haupt() {
+  let v = _hv
+  let r = ze.zahl("rad links").ort
+  let l = vec(r).length()
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  // der Kolben zielt auf die Mitte des Rads und endet über ihm; ein Arm führt innen herum zur Achse
+  let k = l - M.ROLLE_R - 0.020
+  add(_an(v, geom.cylinder(0.046, k + 0.062, 18).move(0, -k - 0.010, 0)), BL, "kolben")
+  let xi = r[0] - M.REIFEN / 2 - 0.020
+  let arm = [_auf(v, k - 0.010, -0.010, 0.0), [xi - 0.010, r[1] + M.ROLLE_R * 0.86, r[2] + 0.004], [xi - 0.014, r[1] + 0.140, r[2]], [xi - 0.006, r[1] + 0.060, r[2]], [xi - 0.006, r[1] - 0.030, r[2]]]
+  add(geom.merge(geom.sweep(profile.rounded(0.026, 0.096, 0.008, 2), [vec(q) for q in arm], false, 50), _an(v, geom.lathe([[0, -k - 0.030], [0.052, -k - 0.030], [0.062, -k - 0.016], [0.062, -k + 0.056], [0.048, -k + 0.070], [0, -k + 0.070]], 18, 35)),
+    um_x([[0, r[0] + 0.074], [0.034, r[0] + 0.074], [0.034, xi], [0.062, xi - 0.004], [0.062, xi - 0.018], [0.046, xi - 0.026], [0, xi - 0.026]], 18, 35).move(0, r[1], r[2])), W, "gabel")
+  // die Schere vorn, die Bremse innen in der Felge
+  add(geom.merge(rohr_durch(0.013, [_auf(v, 0.010, 0, 0.076), _auf(v, 0.120, 0, 0.150), _auf(v, k, 0, 0.054)], 8), um_x([[0, -0.032], [0.018, -0.032], [0.018, 0.032], [0, 0.032]], 10).move(v.x * 0.120, v.y * 0.120, v.z * 0.120 + 0.150)), S, "schere")
+  add(um_x([[0.040, r[0] - 0.050], [0.126, r[0] - 0.050], [0.142, r[0] - 0.062], [0.142, r[0] - 0.092], [0.040, r[0] - 0.098]], 22, 35).move(0, r[1], r[2]), S, "bremse")
+  add(rohr_durch(0.0065, [_auf(v, 0.030, 0.0, -0.056), _auf(v, k, -0.020, -0.060), [xi - 0.030, r[1] + 0.220, r[2] - 0.052], [xi - 0.024, r[1] + 0.090, r[2] - 0.050]], 6), GU, "leitung")
+  return t
+}
+fn rad_haupt() { return lw.rad(M.ROLLE_R, M.REIFEN, 0.184, GU, FELGE, BL, 28) }
+
+// ---- die Klappen
+let KL = {haut: ze.U, rippen: ze.WEISS, fuge: ze.U}
+fn _offen(g, l) { return [teil(q.m.move(-g.ort[0], -g.ort[1], -g.ort[2]).rotate(g.bis, [-g.achse[0], -g.achse[1], -g.achse[2]]), q.mat, q.name) for q in l] }
+fn klappe_bug() {
+  let g = ze.zahl("klappe bug links")
+  let t = _offen(g, jw.klappe(ze.G, [0.0, 0.065, 0.130, 0.195, 0.258], ze.BUG_Z[1], ze.BUG_Z[0], 7, KL))
+  t.push(jw.scharniere([-g.achse[0], -g.achse[1], -g.achse[2]], [-0.52, 0.0, 0.52], 0.080, S))
+  return t
+}
+/// die große Klappe des Hauptfahrwerks: sie geht vom Steg in der Mitte um die Kante des Bauchs bis halb die Seite hinauf
+fn klappe_haupt() {
+  let g = ze.zahl("klappe links")
+  let G = ze.G
+  let v = ze.RAD_Z[1] - 0.004
+  let h = ze.RAD_Z[0] + 0.004
+  let ta = fn(zz) { return ze.t_innen(zz) + 0.012 }
+  let tb = fn(zz) { return ze.t_oben(zz) - 0.03 }
+  let q = [0.0, 0.075, 0.18, 0.285, 0.39, 0.495, 0.60, 0.72, 0.84, 1.0]
+  let ein = [0.022] + [q[i] for i in 1..9] + [0.978]
+  let t = [teil(f3.blatt(G, f3.fest(v), f3.fest(h), ta, tb, q, 0.012, 0.0, 0.47, 40), ze.U, "haut")]
+  let r = []
+  for i in 0..7 { let zz = v - 0.040 + (h - v + 0.080) * i / 6.0; r.push(f3.blatt(G, f3.fest(zz + 0.011), f3.fest(zz - 0.011), ta, tb, ein, 0.020, 0.011, 9.0, 40)) }
+  for e in [0.030, 0.460, 0.955] { r.push(f3.blatt(G, f3.fest(v - 0.030), f3.fest(h + 0.030), fn(u) { return ta(u) + (tb(u) - ta(u)) * e }, fn(u) { return ta(u) + (tb(u) - ta(u)) * (e + 0.016) }, [0.0, 1.0], 0.018, 0.011, 0.5, 40)) }
+  t.push(teil(geom.merge(r), ze.WEISS, "rippen"))
+  let w = f3.weg(G, [[v - 0.030, 0.62], [h + 0.030, 0.62], [h + 0.030, 9.30], [v - 0.030, 9.30], [v - 0.030, 0.62]], 0.125)
+  t.push(teil(jw.nieten_auf([[p[0] - p[1] * 0.0024, p[1]] for p in w]), ze.U, "nieten"))
+  // außen ein Feld und der Hinweis
+  t.push(teil(f3.fuge(f3.weg(G, [[0.90, 3.0], [0.10, 3.0], [0.10, 7.6], [0.90, 7.6], [0.90, 3.0]], 0.4), 0.0022), ze.FUGE_U, "fugen"))
+  t = _offen(g, t)
+  t.push(jw.scharniere([-g.achse[0], -g.achse[1], -g.achse[2]], [-0.78, -0.26, 0.26, 0.78], 0.090, S))
+  return t
+}
+fn gelenk(name) {
+  let l = []
+  if name == "bein bug" { l = bein_bug() }
+  else if name == "beindreh bug" { l = beindreh_bug() }
+  else if name == "rad bug" { l = rad_bug() }
+  else if name.starts_with("beindreh") { l = beindreh_haupt() }
+  else if name.starts_with("bein") { l = bein_haupt() }
+  else if name.starts_with("rad") { l = rad_haupt() }
+  else if name.starts_with("klappe bug") { l = klappe_bug() }
+  else { l = klappe_haupt() }
+  return lw.teile(name.ends_with("rechts") ? lw.rechts(l) : l, "gelenk ${name}")
+}

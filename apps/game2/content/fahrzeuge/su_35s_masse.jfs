@@ -95,3 +95,5 @@ let WANNE_MITTE = [0.0, 2.250, 3.200]
 let WANNE_HALB = [1.700, 0.950, 7.400]
 let HECK_MITTE = [0.0, 3.900, -4.500]
 let HECK_HALB = [2.250, 1.350, 2.000]
+// (das linke Seitenleitwerk, wie es im ausgebrannten Wrack steht: so groß ist das Stück, das beim Bersten davonfliegt)
+let WRACK_HECK = [[2.131, 3.068, -4.242], [0.136, 1.738, 2.158]]

@@ -1,0 +1,70 @@
+// (Munster) Haut und innere Teile der F-16AM (PANZER.md, FAHRZEUG.md): dünnes Blech, um das Cockpit etwas mehr; innen das eine Triebwerk, Tanks im Rücken, in den
+// Flügeln und unter dem Bauch, die Trommel der Kanone, das Cockpit, das Radar, dazu die Tragflächen (fluegel) und was es steuert (ruder: Seiten- und
+// Höhenleitwerk).  Das Höhenleitwerk hängt ein wenig nach unten, darum je Seite zwei Stufen.
+let KOERPER = [
+  // die Nase, der Vorderrumpf mit dem Cockpit, darauf die Haube
+  {gruppe: "wanne", art: "zy", von: -0.32, bis: 0.32, punkte: [[4.80, 1.60], [5.35, 1.602], [6.20, 1.62], [7.10, 1.70], [7.90, 1.87], [7.90, 2.07], [7.10, 2.27], [6.20, 2.42], [5.35, 2.51], [4.80, 2.54]],
+   platten: ["Bugunterseite", "Nase", "Nase", "Nase", "Nase", "Nase", "Nase", "Bugoberseite", "Bugoberseite", "Bugspant"], dicke: [4, 5, 5, 5, 5, 5, 5, 4, 4, 4], seite: 5, seitenname: "Nase"},
+  {gruppe: "wanne", art: "zy", von: -0.50, bis: 0.50, punkte: [[2.30, 1.66], [4.80, 1.60], [4.80, 2.54], [2.30, 2.66]],
+   platten: ["Rumpfboden", "Bugspant", "Cockpit", "Rumpf"], dicke: [4, 4, 4, 4], seite: 5, seitenname: "Rumpfseite"},
+  {gruppe: "wanne", art: "zy", von: -0.41, bis: 0.41, punkte: [[1.85, 2.655], [5.30, 2.505], [4.95, 2.70], [4.60, 2.81], [4.05, 2.905], [3.45, 2.915], [2.75, 2.86], [1.85, 2.715]],
+   platten: ["Cockpit", "Kabinenhaube", "Kabinenhaube", "Kabinenhaube", "Kabinenhaube", "Kabinenhaube", "Kabinenhaube", "Rumpfrücken"], dicke: [4, 20, 16, 12, 10, 10, 10, 4], seite: 10, seitenname: "Kabinenhaube"},
+  // der Rücken, der flache Mittelrumpf mit den scharfen Vorderkanten und den Wurzeln der Flügel
+  {gruppe: "wanne", art: "zy", von: -0.62, bis: 0.62, punkte: [[-5.05, 2.10], [2.30, 2.10], [2.30, 2.66], [0.50, 2.70], [-5.05, 2.60]],
+   platten: ["Rumpf", "Cockpit", "Rumpfrücken", "Rumpfrücken", "Heck"], dicke: [4, 4, 4, 4, 4], seite: 4, seitenname: "Rumpfrücken"},
+  {gruppe: "wanne", art: "xz", von: 2.01, bis: 2.21, punkte: [[-1.02, -5.05], [1.02, -5.05], [1.14, -2.20], [1.14, 1.78], [0.58, 3.85], [-0.58, 3.85], [-1.14, 1.78], [-1.14, -2.20]],
+   platten: ["Heck", "Absatz", "Flügelwurzel", "Vorderkante", "Rumpf", "Vorderkante", "Flügelwurzel", "Absatz"], dicke: [4, 4, 4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Mittelrumpf"},
+  // unten der Einlauf und der Bauch, dahinter das Triebwerk mit seiner Düse
+  {gruppe: "wanne", art: "zy", von: -0.70, bis: 0.70, punkte: [[-1.00, 1.09], [2.10, 0.975], [4.10, 0.95], [4.10, 1.50], [2.10, 2.04], [-1.00, 2.10]],
+   platten: ["Rumpfboden", "Rumpfboden", "Lufteinlauf", "Lufteinlauf", "Mittelrumpf", "Rumpf"], dicke: [4, 4, 5, 4, 4, 4], seite: 4, seitenname: "Rumpfseite"},
+  {gruppe: "wanne", art: "zy", von: -0.56, bis: 0.56, punkte: [[-5.45, 1.43], [-2.50, 1.205], [-1.00, 1.095], [-1.00, 2.50], [-5.45, 2.52]],
+   platten: ["Triebwerksklappe", "Triebwerksklappe", "Rumpf", "Triebwerksverkleidung", "Schubdüse"], dicke: [4, 4, 4, 5, 6], seite: 4, seitenname: "Triebwerksverkleidung"},
+  {gruppe: "wanne", art: "zy", von: -0.44, bis: 0.44, punkte: [[-6.40, 1.62], [-5.45, 1.46], [-5.45, 2.54], [-6.40, 2.38]],
+   platten: ["Schubdüse", "Schubdüse", "Schubdüse", "Schubdüse"], dicke: [6, 6, 6, 6], seite: 6, seitenname: "Schubdüse"},
+  // die Absätze mit den Bremsklappen
+  {gruppe: "wanne", art: "zy", von: 0.62, bis: 1.00, punkte: [[-6.00, 2.055], [-5.05, 1.99], [-5.05, 2.16], [-6.00, 2.11]],
+   platten: ["Bremsklappe", "Heck", "Bremsklappe", "Bremsklappe"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Bremsklappe"},
+  {gruppe: "wanne", art: "zy", von: -1.00, bis: -0.62, punkte: [[-6.00, 2.055], [-5.05, 1.99], [-5.05, 2.16], [-6.00, 2.11]],
+   platten: ["Bremsklappe", "Heck", "Bremsklappe", "Bremsklappe"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Bremsklappe"},
+  // der Tank unter dem Bauch
+  {gruppe: "wanne", art: "zy", von: -0.24, bis: 0.24, punkte: [[-2.50, 0.70], [-1.60, 0.47], [-0.90, 0.425], [0.40, 0.426], [1.10, 0.50], [1.95, 0.71], [1.10, 0.93], [0.40, 0.994], [-0.90, 0.995], [-1.60, 0.95], [-2.50, 0.72]],
+   platten: ["Zusatztank", "Zusatztank", "Zusatztank", "Zusatztank", "Zusatztank", "Zusatztank", "Zusatztank", "Zusatztank", "Zusatztank", "Zusatztank", "Zusatztank"], dicke: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], seite: 2, seitenname: "Zusatztank"},
+  // die Flügel
+  {gruppe: "wanne", art: "xz", von: 2.02, bis: 2.14, punkte: [[1.14, -2.20], [4.68, -2.20], [4.68, -1.18], [1.14, 1.76]],
+   platten: ["Flaperon", "Flügelspitze", "Flügelvorderkante", "Flügelwurzel"], dicke: [3, 3, 4, 4], seite: 4, seitenname: "Tragfläche"},
+  {gruppe: "wanne", art: "xz", von: 2.02, bis: 2.14, punkte: [[-1.14, 1.76], [-4.68, -1.18], [-4.68, -2.20], [-1.14, -2.20]],
+   platten: ["Flügelvorderkante", "Flügelspitze", "Flaperon", "Flügelwurzel"], dicke: [4, 3, 3, 4], seite: 4, seitenname: "Tragfläche"},
+  // die Höhenleitwerke, je zwei Stufen
+  {gruppe: "wanne", art: "xz", von: 1.92, bis: 2.08, punkte: [[1.07, -6.40], [1.93, -6.40], [1.93, -4.71], [1.07, -3.99]],
+   platten: ["Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Höhenleitwerk"},
+  {gruppe: "wanne", art: "xz", von: 1.75, bis: 1.92, punkte: [[1.93, -6.40], [2.46, -6.40], [2.79, -5.96], [2.79, -5.43], [1.93, -4.71]],
+   platten: ["Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk"], dicke: [3, 3, 3, 3, 3], seite: 3, seitenname: "Höhenleitwerk"},
+  {gruppe: "wanne", art: "xz", von: 1.92, bis: 2.08, punkte: [[-1.07, -3.99], [-1.93, -4.71], [-1.93, -6.40], [-1.07, -6.40]],
+   platten: ["Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Höhenleitwerk"},
+  {gruppe: "wanne", art: "xz", von: 1.75, bis: 1.92, punkte: [[-1.93, -4.71], [-2.79, -5.43], [-2.79, -5.96], [-2.46, -6.40], [-1.93, -6.40]],
+   platten: ["Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk", "Höhenleitwerk"], dicke: [3, 3, 3, 3, 3], seite: 3, seitenname: "Höhenleitwerk"},
+  // der Wulst mit dem Bremsschirm, darauf das Seitenleitwerk
+  {gruppe: "wanne", art: "zy", von: -0.13, bis: 0.13, punkte: [[-5.96, 2.79], [-5.00, 2.58], [-1.40, 2.58], [-1.40, 2.74], [-3.20, 2.97], [-5.00, 3.02], [-5.96, 2.87]],
+   platten: ["Wulst", "Rumpfrücken", "Wulst", "Wulst", "Wulst", "Wulst", "Wulst"], dicke: [4, 4, 4, 4, 4, 4, 4], seite: 4, seitenname: "Wulst"},
+  {gruppe: "wanne", art: "zy", von: -0.055, bis: 0.055, punkte: [[-5.38, 2.94], [-2.92, 2.94], [-5.26, 5.08], [-6.42, 5.08]],
+   platten: ["Wulst", "Leitwerk", "Leitwerk", "Seitenruder"], dicke: [4, 4, 3, 3], seite: 3, seitenname: "Seitenleitwerk"},
+  // die Kanone in ihrer Hutze auf der linken Wurzel
+  {gruppe: "rohr", art: "zy", von: -0.08, bis: 0.08, punkte: [[1.10, -0.10], [3.08, -0.06], [3.08, 0.02], [2.88, 0.045], [2.10, 0.05], [1.10, 0.01]],
+   platten: ["Kanone", "Kanone", "Kanone", "Kanone", "Kanone", "Kanone"], dicke: [6, 12, 6, 6, 6, 6], seite: 6, seitenname: "Kanone"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.46, 1.50, -5.30], hi: [0.46, 2.40, -1.40]},
+  {name: "tank", gruppe: "wanne", lo: [-0.50, 2.16, -1.00], hi: [0.50, 2.56, 1.60]},
+  {name: "tank", gruppe: "wanne", lo: [1.30, 2.04, -1.20], hi: [2.60, 2.12, 0.30]},
+  {name: "tank", gruppe: "wanne", lo: [-2.60, 2.04, -1.20], hi: [-1.30, 2.12, 0.30]},
+  {name: "tank", gruppe: "wanne", lo: [-0.17, 0.54, -1.40], hi: [0.17, 0.88, 1.00]},
+  {name: "munition", gruppe: "wanne", lo: [-0.35, 2.16, 1.72], hi: [0.35, 2.52, 2.25]},
+  {name: "cockpit", gruppe: "wanne", lo: [-0.40, 1.70, 3.20], hi: [0.40, 2.50, 4.70]},
+  {name: "optik", gruppe: "wanne", lo: [-0.24, 1.80, 5.60], hi: [0.24, 2.25, 6.70]},
+  {name: "fluegel", gruppe: "wanne", lo: [1.40, 2.04, -1.90], hi: [3.20, 2.12, -0.20]},
+  {name: "fluegel", gruppe: "wanne", lo: [-3.20, 2.04, -1.90], hi: [-1.40, 2.12, -0.20]},
+  {name: "ruder", gruppe: "wanne", lo: [-0.045, 3.30, -5.50], hi: [0.045, 4.50, -4.80]},
+  {name: "ruder", gruppe: "wanne", lo: [1.15, 1.95, -6.30], hi: [1.85, 2.05, -4.80]},
+  {name: "ruder", gruppe: "wanne", lo: [-1.85, 1.95, -6.30], hi: [-1.15, 2.05, -4.80]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.06, -0.05, 1.70], hi: [0.06, 0.03, 2.80]},
+]
