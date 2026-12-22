@@ -539,3 +539,6 @@ amphibie_m3_wrack2 fahrzeuge/amphibie_m3.jfs teile=1 zustand=ausgebrannt
 efa fahrzeuge/efa.jfs teile=1
 efa_wrack1 fahrzeuge/efa.jfs teile=1 zustand=beschaedigt
 efa_wrack2 fahrzeuge/efa.jfs teile=1 zustand=ausgebrannt
+pmm_2m fahrzeuge/pmm_2m.jfs teile=1
+pmm_2m_wrack1 fahrzeuge/pmm_2m.jfs teile=1 zustand=beschaedigt
+pmm_2m_wrack2 fahrzeuge/pmm_2m.jfs teile=1 zustand=ausgebrannt
