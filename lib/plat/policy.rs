@@ -6,13 +6,15 @@
 //   active() -> bool
 //   fs_allowed(path, FS_READ | FS_WRITE) / process_allowed(program) / url_allowed(url) /
 //   plugin_allowed(path) / print_allowed() / secrets_allowed(service) / autostart_allowed() /
-//   audio_allowed()                        -> bool
+//   audio_allowed() / audio_input_allowed()   -> bool
 //   input_global_allowed() / screen_capture_allowed() / location_allowed() / sensors_allowed() /
 //   gamepad_allowed()                      -> bool
 //                                          a refusal is recorded (denials) and printed once
 //                                          per target to stderr: "PERMDENY kind target"
 //   audio_granted() -> bool                sound is allowed now, without asking or recording a
 //                                          refusal (ui's dialog sounds stay silent without it)
+//   audio_input_granted() -> bool          the microphone is allowed now, the same way
+//                                          (plat::audio::capture_available)
 //   gamepad_granted() -> bool              game pads are allowed now, the same way (ui.gamepads
 //                                          starts watching once an ask line was answered yes)
 //   net_connect_allowed(addr) / net_listen_allowed(addr) / net_name_allowed(host) -> bool
@@ -80,6 +82,8 @@
 //   secrets               plat::secret (the system's store for passwords, tokens and keys)
 //   autostart             plat::autostart_set (start the app at login; reading is free)
 //   audio.output          plat::audio: streams, play / play_file, the system's sounds (sound)
+//   audio.input           plat::audio::Capture (what the microphone hears; the system may ask
+//                         the user as well: the browser, Android, macOS, iOS)
 //   input.global          plat::hotkey_register (global shortcuts: chords pressed while
 //                         another program has the keyboard)
 //   screen.capture        plat::screen::capture_start (pictures of the screen; picking one
@@ -159,12 +163,12 @@ pub const STORE: &str = "config://permission-decisions.txt";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Denial {
     /// "fs.read", "fs.write", "process", "url", "plugins", "print", "secrets", "autostart",
-    /// "audio.output", "net.connect", "net.listen", "net.mdns", "agent", "input.global",
+    /// "audio.output", "audio.input", "net.connect", "net.listen", "net.mdns", "agent", "input.global",
     /// "screen.capture", "location", "sensors" or "gamepad"
     pub kind: &'static str,
     /// the path, program, URL, address, the service of a secret, the agent's action, the
     /// chord of a shortcut, "query" / "announce" (net.mdns) or "" (print, autostart, audio.output,
-    /// screen.capture, location, sensors, gamepad)
+    /// audio.input, screen.capture, location, sensors, gamepad)
     pub target: String,
     /// the plugin the call was made for ("" = the app itself)
     pub plugin: String,
@@ -261,9 +265,9 @@ pub enum AgentRule {
 }
 
 // the kinds of access (Denial::kind, Question::kind)
-const KINDS: [&str; 18] = [
+const KINDS: [&str; 19] = [
     "fs.read", "fs.write", "process", "url", "plugins", "print", "secrets", "autostart", "audio.output", "net.connect",
-    "net.listen", "agent", "input.global", "screen.capture", "location", "sensors", "gamepad", "net.mdns",
+    "net.listen", "agent", "input.global", "screen.capture", "location", "sensors", "gamepad", "net.mdns", "audio.input",
 ];
 
 fn kind_of(rule: &str) -> &'static str {
@@ -307,6 +311,7 @@ struct Policy {
     secrets: Option<u16>,
     autostart: Option<u16>,
     audio: Option<u16>,
+    audio_input: Option<u16>,
     hotkeys: Option<u16>,
     capture: Option<u16>,
     location: Option<u16>,
@@ -507,6 +512,16 @@ pub fn audio_allowed() -> bool {
 /// `audio.output` line or an ask line already answered with yes (ui's dialog sounds)
 pub fn audio_granted() -> bool {
     granted(&Req::Audio)
+}
+
+/// whether plat::audio may listen to a microphone (`audio.input`): Capture::open
+pub fn audio_input_allowed() -> bool {
+    decide("audio.input", "", &Req::AudioInput, false) == Verdict::Allow
+}
+
+/// whether the microphone is allowed now, without a question or a recorded refusal (as [`audio_granted`])
+pub fn audio_input_granted() -> bool {
+    granted(&Req::AudioInput)
 }
 
 // the quiet form of decide: the plugin scopes of this thread and the app's rules, an ask line
@@ -894,6 +909,7 @@ enum Req<'a> {
     Secrets,
     Autostart,
     Audio,
+    AudioInput,
     Hotkeys,
     Capture,
     Location,
@@ -977,6 +993,7 @@ impl Policy {
             Req::Secrets => flag(self.secrets),
             Req::Autostart => flag(self.autostart),
             Req::Audio => flag(self.audio),
+            Req::AudioInput => flag(self.audio_input),
             Req::Hotkeys => flag(self.hotkeys),
             Req::Capture => flag(self.capture),
             Req::Location => flag(self.location),
@@ -1665,9 +1682,9 @@ fn scope_name() -> String {
 // ---------------------------------------------------------------- the manifest
 
 // the keys an ask line may carry
-const ASK_KEYS: [&str; 17] = [
+const ASK_KEYS: [&str; 18] = [
     "fs.read", "fs.write", "process", "url", "plugins", "print", "secrets", "autostart", "audio.output", "net.connect",
-    "net.listen", "input.global", "screen.capture", "location", "sensors", "gamepad", "net.mdns",
+    "net.listen", "input.global", "screen.capture", "location", "sensors", "gamepad", "net.mdns", "audio.input",
 ];
 
 // a line -> (rule text, reason): the reason is a "quoted text" at the end; '#' outside it
@@ -1782,8 +1799,8 @@ fn parse(text: &str, src: &str, plugin: Option<&str>) -> Result<Policy, String> 
                     p.explicit_read = true;
                 }
             }
-            "fs.user" | "print" | "secrets" | "autostart" | "audio.output" | "input.global" | "screen.capture" | "location"
-            | "sensors" | "gamepad" => {
+            "fs.user" | "print" | "secrets" | "autostart" | "audio.output" | "audio.input" | "input.global" | "screen.capture"
+            | "location" | "sensors" | "gamepad" => {
                 if !args.is_empty() {
                     return Err(at("takes no arguments"));
                 }
@@ -1794,6 +1811,7 @@ fn parse(text: &str, src: &str, plugin: Option<&str>) -> Result<Policy, String> 
                     "secrets" => set(&mut p.secrets),
                     "autostart" => set(&mut p.autostart),
                     "audio.output" => set(&mut p.audio),
+                    "audio.input" => set(&mut p.audio_input),
                     "input.global" => set(&mut p.hotkeys),
                     "screen.capture" => set(&mut p.capture),
                     "location" => set(&mut p.location),
@@ -1901,7 +1919,7 @@ fn parse(text: &str, src: &str, plugin: Option<&str>) -> Result<Policy, String> 
             }
             _ => {
                 return Err(at(
-                    "unknown permission (fs.read, fs.write, fs.user, process, url, plugins, print, secrets, autostart, audio.output, net.connect, net.listen, net.mdns, input.global, screen.capture, location, sensors, gamepad, sandbox, ask, agent.confirm, agent.deny)",
+                    "unknown permission (fs.read, fs.write, fs.user, process, url, plugins, print, secrets, autostart, audio.output, audio.input, net.connect, net.listen, net.mdns, input.global, screen.capture, location, sensors, gamepad, sandbox, ask, agent.confirm, agent.deny)",
                 ))
             }
         }

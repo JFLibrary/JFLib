@@ -22,6 +22,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) as JF
 - (tests) `audio::Stream::renders()` (how often the platform asked a stream for frames) and `audio::mixer_state()` (the state of play()'s mixer stream)
 - `screen::test_monitor()` and `screen::test_place(dx, dy)` (test aids): the monitor `jfgui_TEST_MONITOR` names (a monitor's name; on Windows also N for `\\.\DISPLAYN`) and a test window's place on it; on Windows a top-level `win_create` without a place opens on that monitor, and the colour pick's overlay covers only that monitor without taking the foreground
 - (game 2 wave 5) `frameclock`: `refresh_clock() -> Option<RefreshClock>` (when the display takes its pictures: the compositor's period and the moment of a refresh on `time_us`'s clock; Windows, None elsewhere) and `precise_wait(on)` (the window loop's waits end within about half a millisecond of their deadline, through a high-resolution timer, without changing the system's clock; off by default)
+- The permission `audio.input` (also after `ask`; `policy::audio_input_allowed()`, `audio_input_granted()`): without the line `audio::Capture::open` gives `AudioError::Denied` ("PERMDENY audio.input"); `audio.output` does not include it
 
 ### Changed
 

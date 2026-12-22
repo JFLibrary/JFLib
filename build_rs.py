@@ -422,8 +422,8 @@ def app_targets(name):
 # do everything (as before).  "ask KEY ARGS [\"reason\"]" asks the user at the first access;
 # agent.confirm / agent.deny name agent actions (patterns) the user confirms / an agent may not run.
 PERM_KEYS_ARGS = ("fs.read", "fs.write", "process", "plugins", "url", "net.connect", "net.listen", "net.mdns")
-PERM_KEYS_FLAG = ("fs.user", "print", "secrets", "autostart", "audio.output", "input.global", "screen.capture",
-                  "location", "sensors", "gamepad")
+PERM_KEYS_FLAG = ("fs.user", "print", "secrets", "autostart", "audio.output", "audio.input", "input.global",
+                  "screen.capture", "location", "sensors", "gamepad")
 PERM_KEYS_AGENT = ("agent.confirm", "agent.deny")                  # agent actions: confirmed / refused
 PERM_KEYS_SANDBOX = ("sandbox",)                                   # OS sandbox: "sandbox [strict]"
 PERM_KEYS_PACKAGE = ("recent",)                                    # only the packages read it (Flatpak)
@@ -590,7 +590,9 @@ PERM_CASES = [
     ("fs.read $PLUGIN/x", "unknown variable $PLUGIN"),
     ('audio.output\nask audio.output "Klänge"', None),
     ("audio.output on", "audio.output takes no arguments"),
-    ("ask audio.input", "audio.input cannot be asked for"),
+    ('audio.input\nask audio.input "Mit den anderen sprechen"', None),
+    ("audio.input on", "audio.input takes no arguments"),
+    ("ask audio.volume", "audio.volume cannot be asked for"),
     ('gamepad\nask gamepad "Mit dem Pad spielen"', None),
     ("gamepad 0", "gamepad takes no arguments"),
     ('net.mdns query\nask net.mdns announce "Dienste im Netz anbieten"', None),
