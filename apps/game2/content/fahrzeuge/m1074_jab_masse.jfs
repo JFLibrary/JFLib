@@ -1,0 +1,91 @@
+// (Munster) Die Maße des amerikanischen Brückenlegers M1074 JAB (auf der Wanne des Abrams): was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen
+// nur für das Modell.  Nur Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der
+// aufliegenden Kette.  Wirklich: die Wanne 7,9 m lang, 3,66 m breit; mit der gefalteten Brücke 12,0 m lang, 4,0 m breit, 4,0 m hoch; die Scherenbrücke
+// ausgeklappt 19,2 m lang (18,3 m Spannweite), 4,0 m breit.
+let NAME = "M1074 JAB"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk des Abrams (abrams_masse.jfs: dieselben Zahlen)
+let ACHSEN_Z = [2.2875, 1.525, 0.7625, 0.0, -0.7625, -1.525, -2.2875]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.3175
+let ROLLE_Y = 0.4125
+let AUS = 0.12
+let EIN = 0.22
+let SPUR = 1.4225
+let ARM = 0.460
+let ARM_X = 1.155
+let ARM_Y = 0.600
+let ARM_NACH = [1, 1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: 78 Glieder zu 194 mm, 635 mm breit
+let GLIEDER = 78
+let TEILUNG = 0.194
+let KETTENBREITE = 0.635
+let BOLZEN_Y = 0.065
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.012
+let ZAEHNE = 11
+let TRIEB = [-3.240, 0.740]
+let LEIT = [3.180, 0.750]
+let LEIT_R = 0.3175
+let STUETZROLLEN = [[1.150, 0.930, 0.100], [-1.150, 0.930, 0.100]]
+
+// ---- die Kuppel des Kommandanten in der Mitte des flachen Aufbaus, dieselbe wie auf dem ABV: turm der Ring mit Winkelspiegeln und Bock, rohr die Wiege
+// mit dem M2HB (12,7 mm), lauf ihr Rohr.  Sie sitzt unter dem Spalt zwischen den zwei Fahrbahnen: unter der verladenen Brücke dreht sie sich rundum, die
+// Waffe von -5 bis +5 Grad; liegt die Brücke, von -5 bis +30 (darüber stößt das Gehäuse an den Deckel der Luke)
+let DACH = 1.680
+let TURM_X = 0.0
+let TURM_Z = -1.000
+let ZAPFEN = [0.405, 0.500]
+let MUENDUNG = 1.180
+let MUENDUNGEN = [[0.0, 0.0, 1.180]]
+let RUECKLAUF = 0.020
+let TURM_MG = nil
+let BUG_MG = nil
+let OPTIK = [-0.155, 0.020, 0.175]
+let KUPPEL = [0.0, 0.0]
+let KUPPEL_Y = 0.112
+let LUKE = [0.0, 0.119, -0.372, 0, 105]
+
+// zwei Antennen auf den hinteren Ecken des Motordecks, hinter der Brücke
+let ANTENNEN = [[1.600, 1.620, -3.640], [-1.600, 1.620, -3.640]]
+let ANTENNEN_AM_TURM = false
+
+// ---- vier Nebelwurfbecher auf jeder vorderen Ecke des Dachs: sie werfen zur Seite, unter der Brücke hinaus; im Bezug der Kuppel, wenn sie nach vorn steht
+let NEBEL = [[1.500, -0.010, 2.420, 38, 24], [1.530, -0.010, 2.290, 52, 24], [1.550, -0.010, 2.160, 66, 24], [1.560, -0.010, 2.030, 80, 24],
+  [-1.500, -0.010, 2.420, -38, 24], [-1.530, -0.010, 2.290, -52, 24], [-1.550, -0.010, 2.160, -66, 24], [-1.560, -0.010, 2.030, -80, 24]]
+
+// ---- was sich bewegt.  Gefaltet liegt die Brücke mit den Fahrbahnen nach außen über dem Fahrzeug, ihr Scherengelenk hinten, die Rampen vorn, dort im Kopf
+// des Auslegers.  Sie öffnet sich wie eine Schere, in sechs Schritten, abwechselnd: die nahe Hälfte schwingt um den Kopf des Auslegers hoch und nach vorn (nah 1
+// bis 3), die ferne klappt sich von ihr fort (fern 1 bis 3).  Dann setzt die Stütze am Bug auf, und der Ausleger senkt die gestreckte Brücke nach vorn (heben,
+// das letzte Stück senken), bis ihre Spitzen aufliegen.  Die drei nah drehen um dieselbe Welle, ebenso die drei fern, heben und senken: nah 3 und fern 3 sind die
+// zwei Hälften, die anderen kleine Teile auf der Welle.  Alles auf "bis": die Brücke liegt eben vor dem Fahrzeug
+let GELENKE = [
+  {name: "nah 1", an: "senken", ort: [0.0, -1.5844, 5.5678], achse: [1, 0, 0], art: "dreh", von: -78, bis: 0, ruhe: -78, tempo: 9, nutzen: "legen"},
+  {name: "fern 1", an: "nah 3", ort: [0.0, -0.1156, 8.1016], achse: [-1, 0, 0], art: "dreh", von: -68, bis: 0, ruhe: -68, tempo: 12, nutzen: "legen"},
+  {name: "nah 2", an: "nah 1", ort: [0.0, 0.0, 0.0], achse: [1, 0, 0], art: "dreh", von: -38, bis: 0, ruhe: -38, tempo: 9, nutzen: "legen"},
+  {name: "fern 2", an: "fern 1", ort: [0.0, 0.0, 0.0], achse: [-1, 0, 0], art: "dreh", von: -62, bis: 0, ruhe: -62, tempo: 12, nutzen: "legen"},
+  {name: "nah 3", an: "nah 2", ort: [0.0, 0.0, 0.0], achse: [1, 0, 0], art: "dreh", von: -36.1614, bis: 0, ruhe: -36.1614, tempo: 9, nutzen: "legen"},
+  {name: "fern 3", an: "fern 2", ort: [0.0, 0.0, 0.0], achse: [-1, 0, 0], art: "dreh", von: -48.8063, bis: 0, ruhe: -48.8063, tempo: 12, nutzen: "legen"},
+  {name: "stuetze", an: "wanne", ort: [0.0, 0.580, 3.640], achse: [1, 0, 0], art: "dreh", von: 0, bis: 62, ruhe: 0, tempo: 22, nutzen: "legen"},
+  {name: "heben", an: "wanne", ort: [0.0, 1.800, 0.550], achse: [1, 0, 0], art: "dreh", von: -13.2417, bis: 0, ruhe: -13.2417, tempo: 4.5, nutzen: "legen"},
+  {name: "senken", an: "heben", ort: [0.0, 0.0, 0.0], achse: [1, 0, 0], art: "dreh", von: -14, bis: 0, ruhe: -14, tempo: 4.5, nutzen: "legen"},
+  {name: "fahrerluke", an: "wanne", ort: [0.0, 1.4861, 1.7759], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 95, ruhe: 0, tempo: 80, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "wanne"
+let INSASSEN = []
+
+// die Fahrbahn der ganzen Brücke im Bezug von senken (dem Lager des Auslegers): 19,2 m, in der Mitte 10 cm überhöht, die Rampen 4,1 m lang (11 Grad)
+let BRUECKE = {breite: 4.0, gelenk: "senken", profil: [[23.269, -1.765], [19.178, -0.937], [13.669, -0.880], [8.161, -0.937], [4.070, -1.765]]}
+
+// das Auge des Fahrers: in der Mitte vor seinem mittleren Winkelspiegel; er sieht zwischen den zwei Armen des Auslegers durch
+let SEHSCHLITZ = [0.0, 1.445, 2.430]
+
+// ---- womit es zusammenstößt: die Wanne mit dem flachen Aufbau und der Stütze am Bug (die Brücke ragt darüber hinaus, höher als 2,2 m)
+let WANNE_MITTE = [0.0, 1.170, 0.280]
+let WANNE_HALB = [1.830, 0.630, 4.260]
+let TURM_MITTE = [0.0, 0.330, 0.150]
+let TURM_HALB = [0.460, 0.290, 0.620]

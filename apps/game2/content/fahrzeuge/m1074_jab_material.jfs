@@ -1,0 +1,13 @@
+// (Munster) Die Materialien nur des Brückenlegers M1074 JAB; sein Anstrich ist der Sandton des Abrams (abrams_material.jfs), das Übrige: panzer_material.jfs und
+// was er mit dem ABV gemeinsam hat (m1150_abv_material.jfs: das Olivgrün aus dem Depot, Gelb, Kolbenstangen, Trittflächen).
+let _defs = [
+  ["m1074_jab_bruecke_lack", {texture: "armor_paint", color: "#ab9670", tile: 2.8, wear: 0.80, seed: 611}],         // die Brücke: aus einem anderen Werk, etwas dunkler
+  ["m1074_jab_fahrbahn", {texture: "armor_paint", color: "#7b735f", tile: 1.5, wear: 0.95, seed: 612}],             // die Fahrbahnplatten: von Ketten blank gescheuert
+  ["m1074_jab_rippen", {texture: "cast_iron", color: "#6e6a61", tile: 0.4, wear: 0.60, seed: 613}],                 // die Querleisten darauf
+  ["m1074_jab_blank", {texture: "cast_iron", color: "#8a8780", tile: 0.5, wear: 0.35, seed: 614}],                  // Bolzen, Wellen, Spitzen der Rampen
+  ["m1074_jab_holz", {texture: "oak", color: "#8f7c5a", tile: 0.6, wear: 0.7, seed: 615}],                          // Kanthölzer zum Unterlegen, verwittert
+  ["m1074_jab_schlauch", {texture: "rubber", color: "#1d1d1b", tile: 0.3, wear: 0.3, seed: 616}],
+  ["m1074_jab_fahrbahn_brand", {texture: "burnt", color: "#7a7066", color2: "#4b4038", tile: 1.8, wear: 0.85, seed: 617}],
+]
+
+fn all() { for d in _defs { model.material(d[0], d[1]) } }

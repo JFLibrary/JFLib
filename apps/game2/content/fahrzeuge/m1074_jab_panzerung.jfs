@@ -1,0 +1,38 @@
+// (Munster) Panzerung und innere Teile des Brückenlegers M1074 JAB (PANZER.md), in Millimetern: die Wanne ist die des Abrams (abgeschrieben aus
+// abrams_panzerung.jfs), der flache Aufbau darauf eine Platte aus Panzerstahl ringsum, die Staukästen nur Blech.  Munition für ein Geschütz ist keine an
+// Bord.  Brücke, Ausleger und Stütze bewegen sich und zählen nicht.
+let KOERPER = [
+  // ---- die Wanne: unten zwischen den Ketten mit dem Bug; der Kasten darüber in drei Stücken (vorn hinter den dicken Schürzen, Mitte, Motorraum)
+  {gruppe: "wanne", art: "zy", von: -1.050, bis: 1.050, punkte: [[-3.980, 0.780], [-3.700, 0.500], [3.080, 0.480], [3.500, 0.620], [3.860, 0.980], [3.740, 1.152], [1.550, 1.490], [-3.980, 1.490]],
+   platten: ["Heck unten", "Wannenboden", "Unterbug", "Bug", "Bug", "Bugplatte", "Wannendach", "Heck"], dicke: [30, 25, 120, 440, 510, 50, 30, 30], seite: 65, seitenname: "untere Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.780, bis: 1.780, punkte: [[-0.245, 1.240], [3.100, 1.240], [1.550, 1.490], [-0.245, 1.490]],
+   platten: ["Kettenkasten unten", "Bugplatte", "Wannendach", "Schott"], dicke: [25, 50, 30, 25], seite: 110, seitenname: "Wannenseite vorn"},
+  {gruppe: "wanne", art: "zy", von: -1.750, bis: 1.750, punkte: [[-1.700, 1.240], [-0.245, 1.240], [-0.245, 1.490], [-1.700, 1.490]],
+   platten: ["Kettenkasten unten", "Schott", "Wannendach", "Schott"], dicke: [25, 25, 30, 25], seite: 55, seitenname: "Wannenseite"},
+  {gruppe: "wanne", art: "zy", von: -1.740, bis: 1.740, punkte: [[-3.980, 1.240], [-1.700, 1.240], [-1.700, 1.490], [-1.900, 1.620], [-3.980, 1.620]],
+   platten: ["Kettenkasten unten", "Schott", "Motordeck", "Motordeck", "Heckgitter"], dicke: [25, 25, 25, 20, 25], seite: 45, seitenname: "Motorraumseite"},
+  // ---- der flache Aufbau, zwei Staukästen auf dem Dach daneben
+  {gruppe: "wanne", art: "zy", von: -1.230, bis: 1.230, punkte: [[-1.700, 1.490], [0.800, 1.490], [0.620, 1.680], [-1.660, 1.680]],
+   platten: ["Wannendach", "Aufbaufront", "Aufbaudach", "Aufbauheck"], dicke: [25, 80, 40, 40], seite: 55, seitenname: "Aufbauseite"},
+  {gruppe: "wanne", art: "zy", von: 1.345, bis: 1.705, punkte: [[-1.360, 1.490], [-0.060, 1.490], [-0.060, 1.820], [-1.360, 1.820]],
+   platten: ["Staukasten", "Staukasten", "Staukasten", "Staukasten"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Staukasten"},
+  {gruppe: "wanne", art: "zy", von: -1.705, bis: -1.345, punkte: [[-1.360, 1.490], [-0.060, 1.490], [-0.060, 1.800], [-1.360, 1.800]],
+   platten: ["Staukasten", "Staukasten", "Staukasten", "Staukasten"], dicke: [3, 3, 3, 3], seite: 3, seitenname: "Staukasten"},
+  // ---- die Kuppel des Kommandanten mit dem Bock, das MG mit Munitionskasten und Visier
+  {gruppe: "turm", art: "xz", von: 0.000, bis: 0.155, punkte: [[-0.190, -0.455], [0.190, -0.455], [0.455, -0.190], [0.455, 0.190], [0.190, 0.455], [-0.190, 0.455], [-0.455, 0.190], [-0.455, -0.190]],
+   platten: ["Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel", "Kuppel"], dicke: [40, 40, 40, 40, 40, 40, 40, 40], seite: 25, seitenname: "Kuppel"},
+  {gruppe: "rohr", art: "zy", von: -0.210, bis: 0.280, punkte: [[-0.300, -0.155], [0.200, -0.155], [0.200, 0.085], [-0.300, 0.085]],
+   platten: ["Waffenstation", "Waffenstation", "Waffenstation", "Waffenstation"], dicke: [6, 6, 6, 6], seite: 6, seitenname: "Waffenstation"},
+]
+let MODULE = [
+  {name: "motor", gruppe: "wanne", lo: [-0.620, 0.600, -3.200], hi: [0.620, 1.460, -1.900]},
+  {name: "getriebe", gruppe: "wanne", lo: [-0.950, 0.700, -3.840], hi: [0.950, 1.250, -3.260]},
+  // vorn links und rechts neben dem Fahrer, hinten über den Ketten neben dem Motor
+  {name: "tank", gruppe: "wanne", lo: [0.450, 0.560, 1.700], hi: [1.000, 1.240, 2.950]},
+  {name: "tank", gruppe: "wanne", lo: [-1.000, 0.560, 1.700], hi: [-0.450, 1.240, 2.950]},
+  {name: "tank", gruppe: "wanne", lo: [1.080, 1.270, -3.000], hi: [1.680, 1.580, -1.950]},
+  {name: "tank", gruppe: "wanne", lo: [-1.680, 1.270, -3.000], hi: [-1.080, 1.580, -1.950]},
+  {name: "turmkranz", gruppe: "turm", lo: [-0.400, 0.005, -0.200], hi: [0.400, 0.100, 0.200]},
+  {name: "geschuetz", gruppe: "rohr", lo: [-0.040, -0.070, -0.290], hi: [0.040, 0.060, 0.190]},
+  {name: "optik", gruppe: "rohr", lo: [-0.200, -0.045, -0.105], hi: [-0.110, 0.070, 0.145]},
+]
