@@ -745,6 +745,10 @@ impl Verkehr {
                 out.push(alloc::format!("{weit:.1} m vor Weg {wi}: darf {darf}, bereit {bereit}, ohne die Bahn {ohne_bahn}, vergeben an {vergeben:?}"));
             }
         }
+        // (no room behind the people's crossing ahead: it stays before it)
+        if let Some(g) = bahn.and_then(|b| self.vor_gleis(k, b)).filter(|g| self.vor_uebergang(k, *g) < 0.5 && *g > 0.5) {
+            out.push(alloc::format!("lässt einen Übergang frei, dahinter {g:.1} m bis zum Gleis, die Bahn kommt"));
+        }
         out.push(alloc::format!("will {:.1}, Vordermann {:?}, Übergang {:.1}, vor früheren {:?}, Gleis {:?}", self.wagen[k].will, self.vordermann(k), self.vor_uebergang(k, 50.0), self.vor_frueheren(k), bahn.and_then(|b| self.vor_gleis(k, b))));
         out.join("; ")
     }

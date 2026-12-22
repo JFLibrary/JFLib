@@ -482,6 +482,7 @@ impl Bot<'_> {
         let mut anfahrt = false;
         let mut hier = 0usize;
         // (how long under way, how long of it standing, how far)
+        let mut zurueck = 0;
         let (von, mut stand, mut weg) = (self.s.auto_lage().pos, 0u32, 0.0f64);
         for t in 0..20 * 3600u32 {
             let l = self.s.auto_lage();
@@ -548,11 +549,49 @@ impl Bot<'_> {
             let vor = if soll < 0.15 && v < 0.4 { 0.0 } else { vor };
             self.tick(&Eingabe { vor, seite, bremse: soll < 0.15 && v < 0.4, ..Eingabe::default() });
             steht = if v.abs() < 0.2 { steht + 1 } else { 0 };
+            // (nose to nose with somebody at a junction: back a car's length when there is room behind, as anybody would, and let them go)
+            if steht == 25 * 60 && zurueck < 4 {
+                zurueck += 1;
+                let l = self.s.auto_lage();
+                let hs = crate::t_tag::alles(&self.s);
+                let frei = |r: f64| !hs.iter().any(|h| {
+                    let q = l.inverse_transform_point(h.ort);
+                    (h.art != Hinderart::Wagen || h.nr != 0) && q.x.abs() < 1.9 && q.z > 1.5 && q.z < 2.2 + h.halb[1] + r + 0.6
+                });
+                if let Some(r) = [4.5, 2.2].into_iter().find(|r| frei(*r)) {
+                    self.c.note(&format!("Takt {}: setzt bei ({:.1}, {:.1}) zurück", self.s.takt, l.pos.x, l.pos.z));
+                    for _ in 0..480 {
+                        if weit(self.s.auto_lage().pos, l.pos) > r {
+                            break;
+                        }
+                        self.tick(&Eingabe { vor: -0.4, ..Eingabe::default() });
+                    }
+                    // (until those before it have gone, at most a minute)
+                    for t in 0..60 * 60 {
+                        let l = self.s.auto_lage();
+                        let da = crate::t_tag::alles(&self.s).iter().any(|h| {
+                            let q = l.inverse_transform_point(h.ort);
+                            h.art == Hinderart::Verkehr && q.x.abs() < 5.0 && q.z < 1.0 && q.z > -13.0
+                        });
+                        if t > 5 * 60 && !da {
+                            break;
+                        }
+                        self.tick(&Eingabe { bremse: true, ..Eingabe::default() });
+                    }
+                }
+            }
             if steht == 40 * 60 {
                 self.c.note(&format!("Takt {}: der Wagen steht 40 s bei ({:.1}, {:.1}), soll {soll:.2}, vor ihm {:?}", self.s.takt, l.pos.x, l.pos.z, self.wer_vor_dem_wagen(&l)));
             }
             if steht > 100 * 60 {
                 let wer: Vec<String> = self.s.leben.iter().flat_map(|x| x.passanten.leute.iter().enumerate()).filter(|(_, m)| m.nah && weit(m.ort, l.pos) < 6.0).map(|(i, m)| format!("{i} {:?} bei {:.2?}", m.tun, l.inverse_transform_point(m.ort))).collect();
+                let hs = crate::t_tag::alles(&self.s);
+                for x in self.s.leben.iter() {
+                    for (k, w) in x.verkehr.wagen.iter().enumerate().filter(|(_, w)| weit(w.ort(), l.pos) < 25.0) {
+                        let q = l.inverse_transform_point(w.ort());
+                        self.c.note(&format!("{:?} {} bei ({:.1}, {:.1}) vom Wagen aus, wartet {}: {}", w.sorte, w.nr, q.x, q.z, w.gewartet, x.verkehr.steht_weil(k, &hs)));
+                    }
+                }
                 let warum: Vec<String> = self.s.leben.iter().flat_map(|x| x.passanten.leute.iter().enumerate().filter(|(_, m)| m.nah && weit(m.ort, l.pos) < 3.6).map(|(i, _)| x.passanten.steht_weil(i, &x.sammlung.absichten))).collect();
                 self.c.note(&format!("um den Wagen: {}; {}", wer.join(", "), warum.join(" | ")));
                 return Err(format!("der Wagen steht seit 100 s bei ({:.1}, {:.1}), noch {rest:.0} m; vor ihm {:?}", l.pos.x, l.pos.z, self.vor_dem_wagen(&l, &linie[i..(i + 26).min(linie.len())])));

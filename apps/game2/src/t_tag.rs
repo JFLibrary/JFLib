@@ -1,4 +1,4 @@
-// t_tag -- (wave 5, part 2) a day of half an hour in the whole town in the group fahrten: the player made of rules (t_fahrten.rs) brings
+// t_tag -- (wave 5, part 2) a day in the whole town (an hour and a half of play) in the group fahrten: the player made of rules (t_fahrten.rs) brings
 // the bread on foot, the flour with the car, drives a guest, leaves the car at the station, drives a round of line 1 and takes another
 // guest on the way home, with the town's people, its traffic and the tram around him the whole time, without a picture.
 //
@@ -11,7 +11,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use game2_core::ablauf::Summe;
-use game2_core::spiel::Spiel;
+use game2_core::spiel::{Spiel, AUTO_HALB, AUTO_HOCH};
 use game2_core::umfeld::{Art, Hindernis};
 use physics::Vec3;
 
@@ -21,6 +21,21 @@ use crate::Ctx;
 
 /// a vehicle stands longer than this without a good reason (ticks)
 const STEHT: u32 = 60 * 60;
+
+/// all a vehicle sees: the player and the car, the errands' people beside the town's own
+pub(crate) fn alles(s: &Spiel) -> Vec<Hindernis> {
+    let mut hs = s.leben.as_ref().map_or(Vec::new(), |l| l.sammlung.hindernisse.clone());
+    if let Some(f) = &s.fahrten {
+        f.hindernisse(&mut hs);
+    }
+    let a = s.auto_lage();
+    let gier = game2_core::spiel::gier_von_iso(&a);
+    hs.push(Hindernis { art: Art::Wagen, nr: 0, ort: a.pos - Vec3::new(0.0, AUTO_HOCH, 0.0), gier, halb: [AUTO_HALB.x, AUTO_HALB.z], tempo: Vec3::ZERO });
+    if s.modus == game2_core::spiel::Modus::ZuFuss {
+        hs.push(Hindernis { art: Art::Figur, nr: 0, ort: s.ort(), gier: s.gier, halb: [0.28, 0.28], tempo: Vec3::ZERO });
+    }
+    hs
+}
 
 /// looks at everything after each tick
 #[derive(Default)]
@@ -69,20 +84,9 @@ impl Wache {
         }
         self.gestanden = self.gestanden.max(l.verkehr.wagen.iter().map(|w| w.gewartet).max().unwrap_or(0));
         for (k, w) in l.verkehr.wagen.iter().enumerate().filter(|(_, w)| w.gewartet == STEHT) {
-            // (all it sees: the player and the car, the errands' people beside the town's own)
-            let mut hs = l.sammlung.hindernisse.clone();
-            if let Some(f) = &s.fahrten {
-                f.hindernisse(&mut hs);
-            }
-            let a = s.auto_lage();
-            let gier = game2_core::spiel::gier_von_iso(&a);
-            hs.push(Hindernis { art: Art::Wagen, nr: 0, ort: a.pos, gier, halb: [0.9, 1.9], tempo: Vec3::ZERO });
-            if s.modus == game2_core::spiel::Modus::ZuFuss {
-                hs.push(Hindernis { art: Art::Figur, nr: 0, ort: s.ort(), gier: s.gier, halb: [0.28, 0.28], tempo: Vec3::ZERO });
-            }
-            let warum = l.verkehr.steht_weil(k, &hs);
+            let warum = l.verkehr.steht_weil(k, &alles(s));
             // (the tram at its stop, the player's car before it, or it waits behind one that waits: that one is looked at itself)
-            if warum.contains(" Bahn ") || warum.contains(" Wagen ") || warum.contains(", 0.0)), Übergang") || warum.contains("Gleis Some") {
+            if warum.contains(" Bahn ") || warum.contains("die Bahn kommt") || warum.contains(" Wagen ") || warum.contains(", 0.0)), Übergang") || warum.contains("Gleis Some(0.0") || warum.contains("vergeben an [\"") {
                 self.mit += 1;
                 self.grund.push(format!("Takt {}: {:?} {} bei ({:.1}, {:.1}): {warum}", self.takte, w.sorte, w.nr, w.ort().x, w.ort().z));
             } else if self.ohne.len() < 6 {

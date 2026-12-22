@@ -110,7 +110,7 @@ The errands, the taxi and the tram shift (wave 5, part 2) need the whole town (`
 
 ```sh
 python apps/game2/tools/welt.py --stadt --release --ohne-bau --modelle waren,landstrasse,bahn   # only these models into the baked town (a minute)
-build/win/game2.exe --test fahrten --welt build/game2-stadt                # all of it played by the core's input (three minutes; --nur schicht: one part)
+build/win/game2.exe --test fahrten --welt build/game2-stadt                # all of it played by the core's input (six minutes; --nur schicht: one part)
 build/win/game2.exe --script apps/game2/tests/stadt/fahrten.uis --welt build/game2-stadt   # an errand in the window, without showing one (the suite leaves it out)
 build/win/game2.exe --fahrten-bilder DIR --welt build/game2-stadt          # its pictures
 ```
