@@ -1,0 +1,71 @@
+// (Munster) Der französische Pionierpanzer EBG als Modell: FAHRZEUG.md und fahrzeug_bau.jfs sagen, welche Parameter es gibt (teile, zustand, turm, rohr,
+// gelenk_..., auf); dazu nur=NAME,NAME: nur diese Kameras.  Er fährt auf dem Fahrgestell des AMX-30 (amx30_*.jfs).
+let mat = import("../stilprobe/material.jfs")
+let pm = import("panzer_material.jfs")
+let fm = import("material_fahrzeuge.jfs")
+let lm = import("leclerc_material.jfs")
+let tm = import("trojan_material.jfs")
+let bau = import("fahrzeug_bau.jfs")
+let M = import("ebg_masse.jfs")
+let f = import("amx30_fahrwerk.jfs")
+let wa = import("amx30_wanne.jfs")
+let au = import("ebg_aufbau.jfs")
+let sc = import("ebg_schild.jfs")
+let ar = import("ebg_arm.jfs")
+let wf = import("ebg_waffe.jfs")
+let wr = import("ebg_wrack.jfs")
+
+mat.all()
+fm.all()
+pm.all()
+lm.all()
+tm.all()                // (Schneiden, Kolbenstangen, das Gelb: dieselben Texturen wie beim Trojan, einmal im Speicher)
+f.pruefe(M)
+
+fn gelenk(n) {
+  if n == "schild" { return sc.gelenk() }
+  if n == "fahrerluke" || n == "dachluke" { return au.gelenk(n) }
+  return ar.gelenk(n)
+}
+
+let T = {wanne: au.wanne, turm: wf.turm, rohr: wf.rohr, lauf: wf.lauf, luke: wf.luke, antenne: wa.antenne, laufrad: f.laufrad, treibrad: f.treibrad, leitrad: f.leitrad, stuetzrolle: f.stuetzrolle, glied: f.glied, schwinge: f.schwinge,
+  gelenk: gelenk, wrack: wr.wrack}
+bau.bauen(M, T, "EBG", {antrieb: "kette"})
+let nur = params.get("nur", "")
+if nur == "" { bau.kameras(M, 7.9) }
+let kam = fn(n, a, z, fov) { if nur == "" || nur.split(",").contains(n) { model.camera(n, a, z, fov, 1600, 1000) } }
+kam("ganz", [7.8, 3.5, 9.2], [0.0, 1.2, 0.5], 40)
+kam("ganz_r", [-7.8, 3.5, 9.2], [0.0, 1.2, 0.5], 40)
+kam("profil", [40.0, 1.5, 0.5], [0.0, 1.5, 0.5], 14)
+kam("profil_r", [-40.0, 1.5, 0.5], [0.0, 1.5, 0.5], 14)
+kam("front", [0.0, 1.5, 40.0], [0.0, 1.5, 0.0], 7)
+kam("von_oben", [0.0, 34.0, 0.5], [0.0, 0.0, 0.49], 16)
+kam("spieler", [5.2, 1.65, 5.0], [0.0, 1.3, 0.8], 66)
+kam("spieler_h", [-4.6, 1.65, -6.0], [-0.1, 1.3, -1.0], 60)
+kam("heck_l", [5.4, 3.4, -7.4], [0.2, 1.3, -1.2], 42)
+kam("heck_r", [-5.4, 3.4, -7.4], [-0.2, 1.3, -1.2], 42)
+kam("schild_nah", [3.4, 2.0, 7.8], [0.2, 0.9, 3.8], 42)
+kam("schild_h", [3.6, 2.6, 1.9], [0.4, 0.8, 3.9], 46)
+kam("aufbau", [4.0, 3.6, 4.2], [0.4, 1.8, 0.8], 40)
+kam("dach", [0.9, 5.6, 2.6], [0.1, 2.1, 0.5], 42)
+kam("arm", [-4.6, 3.5, 3.6], [-0.9, 2.0, 0.4], 42)
+kam("arm_h", [-4.6, 3.2, -3.4], [-1.0, 1.9, -0.6], 42)
+kam("waffe", [2.2, 3.4, 2.6], [0.3, 2.45, 0.6], 34)
+kam("rueckwand", [1.6, 3.3, -4.4], [0.3, 1.8, -0.8], 42)
+kam("deck", [2.4, 4.4, -4.6], [0.0, 1.5, -2.0], 42)
+kam("laufwerk_nah", [4.2, 1.0, 0.9], [1.3, 0.7, 0.2], 48)
+kam("unten", [3.6, 0.22, 7.0], [0.0, 0.8, 2.4], 52)
+kam("arbeit", [-12.0, 4.4, 11.5], [-0.6, 1.2, 2.6], 44)
+kam("arbeit_seite", [-19.0, 1.6, 3.0], [0.0, 1.6, 3.0], 36)
+kam("arbeit_links", [11.0, 4.4, 12.0], [0.0, 1.4, 3.0], 44)
+// die Augen des Spiels, zum Prüfen: das MG über Kimme und Korn (mit turm und rohr), der Mann in der Luke, der Fahrer 25 cm hinter seinem Glas
+let hoch = float(params.get("rohr", 0))
+let gier = float(params.get("turm", 0))
+let auge = fn(p) {
+  let q = [p[0], p[1] * math.cos_deg(hoch) + p[2] * math.sin_deg(hoch) + M.ZAPFEN[0], p[2] * math.cos_deg(hoch) - p[1] * math.sin_deg(hoch) + M.ZAPFEN[1]]
+  return [q[0] * math.cos_deg(gier) + q[2] * math.sin_deg(gier) + M.TURM_X, q[1] + M.DACH, q[2] * math.cos_deg(gier) - q[0] * math.sin_deg(gier) + M.TURM_Z]
+}
+kam("visier", auge(M.OPTIK), auge([M.OPTIK[0], M.OPTIK[1], M.OPTIK[2] + 20.0]), 40)
+kam("kommandant", [M.TURM_X + M.KUPPEL[0], M.DACH + M.KUPPEL_Y + 0.45, M.TURM_Z + M.KUPPEL[1]], [M.TURM_X, M.DACH, 9.0], 60)
+kam("fahrer", M.SEHSCHLITZ, [M.SEHSCHLITZ[0], M.SEHSCHLITZ[1] - 0.6, M.SEHSCHLITZ[2] + 12.0], 60)
+model.budget(700000)
