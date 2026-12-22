@@ -864,7 +864,9 @@ fn pruefen(c: &mut Ctx, b: &Bauart, f: &Befund) {
         let wo = if *w == 999.0 { String::from("ganz tief") } else { format!("{w:.0} Grad") };
         let darf = darf_verdecken(b, *platz, *w == 999.0 || w.abs() > 120.0);
         c.check(s.verdeckt <= darf, || format!("{n}: {platz:?} {wo}: {} seines Bildes verdeckt {} (erlaubt {})", prozent(s.verdeckt), s.womit, prozent(darf)));
-        c.check(s.mitte.is_none() || s.gesperrt, || format!("{n}: {platz:?} {wo}: in der Mitte steht {:?}", s.mitte));
+        // (a forklift's driver looks through its mast)
+        let mast = *platz == Platz::Fahrer && b.gabel.is_some();
+        c.check(s.mitte.is_none() || s.gesperrt || mast, || format!("{n}: {platz:?} {wo}: in der Mitte steht {:?}", s.mitte));
         // (behind a periscope he does sit in the hull)
         let im_stahl = *platz == Platz::Fahrer && b.fahrersicht().im_stahl();
         c.check(im_stahl || s.innen < 0.10, || format!("{n}: {platz:?} {wo}: das Auge steht in etwas Festem ({})", prozent(s.innen)));
@@ -881,6 +883,6 @@ fn pruefen(c: &mut Ctx, b: &Bauart, f: &Befund) {
     // ---- the trigger held: every weapon fires as often as it should, the picture does not jump
     for l in &f.leeren {
         c.check(l.schuesse >= l.soll, || format!("{n}: {}: {} Schuss, es müssten {} sein", l.waffe, l.schuesse, l.soll));
-        c.check(l.ruckt < 45.0 && l.springt < 60.0, || format!("{n}: {}: der Blick springt um {:.0} Strich und {:.0} mm in einem Takt", l.waffe, l.ruckt, l.springt));
+        c.check(l.ruckt < 15.0 && l.springt < 45.0, || format!("{n}: {}: der Blick springt um {:.0} Strich und {:.0} mm in einem Takt", l.waffe, l.ruckt, l.springt));
     }
 }
