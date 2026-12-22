@@ -111,13 +111,13 @@ fn rohr_teile() {
   add(geom.merge(walze_z(z1[2], 2.760, 5.000, z1[0], z1[1], 16), walze_z(z1[2] + 0.008, 4.930, 5.020, z1[0], z1[1], 16), walze_z(z1[2] + 0.005, 2.740, 2.800, z1[0], z1[1], 16), walze_z(z2[2], 3.700, 4.600, z2[0], z2[1], 14), walze_z(z2[2] + 0.007, 4.545, 4.615, z2[0], z2[1], 14)), GRUEN, "seitenzylinder")
   add(geom.merge(walze_z(0.026, 5.010, 5.420, z1[0], z1[1], 12), walze_z(0.018, 4.605, 4.960, z2[0], z2[1], 10)), BLANK, "seitenzylinder stangen")
   add(geom.merge([geom.merge(kiste(0.234, z1[1] - 0.050, z, z1[0], z1[1] + 0.050, z + 0.036), walze_z(z1[2] + 0.009, z, z + 0.036, z1[0], z1[1], 14)) for z in [2.900, 3.780, 4.700]] + [geom.merge(kiste(0.234, z2[1] - 0.034, z, z2[0], z2[1] + 0.034, z + 0.032), walze_z(z2[2] + 0.008, z, z + 0.032, z2[0], z2[1], 12)) for z in [3.800, 4.420]] + [kiste(0.234, z1[1] - 0.038, 5.400, 0.346, z1[1] + 0.038, 5.450).bevel(0.006, 1), kiste(0.234, z2[1] - 0.028, 4.945, 0.316, z2[1] + 0.028, 4.985).bevel(0.005, 1)]), SCHWARZ, "seitenzylinder schellen")
-  // vorn der schwarze Block der Hydraulik, aus ihm die Schlauchbögen
-  add(geom.merge(kiste(0.234, 0.150, 6.300, 0.330, 0.400, 6.620).bevel(0.010, 1), kiste(0.326, 0.190, 6.360, 0.356, 0.360, 6.480).bevel(0.006, 1), um_x([[0, 0.328], [0.044, 0.328], [0.044, 0.366], [0.036, 0.374], [0, 0.376]], 16, 35).move(0, 0.275, 6.550)), SCHWARZ, "hydraulik")
-  let sl = []
+  // vorn der schwarze Kasten der Hydraulik, vor ihm eine Schlaufe aus Schlauch, aus ihm die Bögen zum Kragen
+  add(geom.merge(kiste(0.234, 0.170, 6.150, 0.400, 0.430, 6.600).bevel(0.012, 1), kiste(0.396, 0.210, 6.200, 0.412, 0.390, 6.420).bevel(0.005, 1), um_x([[0, 0.398], [0.036, 0.398], [0.036, 0.424], [0.028, 0.432], [0, 0.434]], 14, 35).move(0, 0.330, 6.510)), SCHWARZ, "hydraulik")
+  let sl = [rohr(0.011, [[0.360, 0.400, 6.580], [0.360, 0.480, 6.700], [0.360, 0.300, 6.850], [0.360, 0.080, 6.760], [0.360, 0.140, 6.580], [0.345, 0.220, 6.560]], 0.10, 7)]
   for i in 0..3 {
     let y = 0.205 + 0.050 * i
     sl.push(rohr(0.0105, [[0.300, y, 6.605], [0.300, y, 6.700 + 0.030 * i], [0.300, y + 0.180, 6.840 + 0.030 * i], [0.268, y + 0.180, 7.000], [0.262, y + 0.120, 7.200], [0.262, y + 0.120, 7.352]], 0.09, 7))
-    sl.push(rohr(0.0090, [[0.268, y - 0.030, 6.310], [0.262, 0.150 - 0.024 * i, 6.100], [0.253, 0.150 - 0.024 * i, 5.900], [0.253, 0.150 - 0.024 * i, 1.200]], 0.08, 6))
+    sl.push(rohr(0.0090, [[0.268, y - 0.010, 6.170], [0.262, 0.150 - 0.024 * i, 6.000], [0.253, 0.150 - 0.024 * i, 5.800], [0.253, 0.150 - 0.024 * i, 1.200]], 0.08, 6))
   }
   sl += [kiste(0.236, 0.090, zz - 0.012, 0.266, 0.164, zz + 0.012) for zz in [1.300, 2.600, 3.500, 4.400, 5.300]]
   add(geom.merge(sl), GUMMI, "schlaeuche")
@@ -155,26 +155,26 @@ let OBEN = [M.KRAN.rolle[2], M.KRAN.rolle[1] - 0.160, 0.150]   // die obere Roll
 fn _kopf(n) {
   let t = []
   let add = fn(m, mat, name) { t.push(teil(m, mat, "${n} kopf ${name}")) }
-  // die Wangen: ein Dreieck, oben hinten die große Rolle, unten vorn rund um die kleinen
-  let u = [[0.060, -0.190], [0.190, -0.300]]
-  for i in 0..8 { let a = 200.0 + 21.0 * i; u.push([HO[2] + 0.180 * math.cos_deg(a), HO[1] + 0.180 * math.sin_deg(a)]) }
-  u += [[0.560, -0.200], [0.470, 0.120], [0.400, 0.250], [0.300, 0.300], [0.180, 0.290], [0.070, 0.200]]
-  add(seiten(flanke([u, kreis(0.300, -0.090, 0.060, 16)], 0.138, 0.022, 0.005)), SCHWARZ, "wangen")
-  add(geom.merge(geom.region([runde(-0.180, -0.215, 0.180, 0.218, 0.03)], 0.026, {bevel: 0.004}).move(0, 0, 0.080), kiste(-0.142, -0.245, 0.150, 0.142, -0.224, 0.500), zy([[0.094, 0.010], [0.500, -0.040], [0.500, -0.016], [0.094, 0.034]], -0.140, 0.140)), SCHWARZ, "querbleche")
+  // die Wangen: ein schräger Arm, oben hinten die große Rolle, unten vorn rund um die kleinen
+  let u = [[0.060, -0.190], [0.170, -0.240]]
+  for i in 0..8 { let a = 205.0 + 23.0 * i; u.push([HO[2] + 0.170 * math.cos_deg(a), HO[1] + 0.170 * math.sin_deg(a)]) }
+  u += [[0.590, -0.170], [0.460, 0.140], [0.390, 0.260], [0.300, 0.300], [0.180, 0.290], [0.070, 0.200]]
+  add(seiten(flanke([u, kreis(0.310, -0.110, 0.055, 16)], 0.138, 0.022, 0.005)), SCHWARZ, "wangen")
+  add(geom.merge(geom.region([runde(-0.180, -0.215, 0.180, 0.218, 0.03)], 0.026, {bevel: 0.004}).move(0, 0, 0.080), W.zwischen([[-0.142, -0.212, 0.120], [0.142, -0.212, 0.120], [0.142, -0.190, 0.120], [-0.142, -0.190, 0.120]], [[-0.142, -0.272, 0.330], [0.142, -0.272, 0.330], [0.142, -0.250, 0.330], [-0.142, -0.250, 0.330]]), zy([[0.094, 0.010], [0.490, -0.060], [0.490, -0.036], [0.094, 0.034]], -0.140, 0.140)), SCHWARZ, "querbleche")
   add(geom.merge(walze(0.024, -0.178, 0.178, HO[1], HO[2], 14), walze(0.026, -0.178, 0.178, OBEN[1], OBEN[0], 14)), STAHL, "achsen")
   add(geom.merge(A.rolle(RU, 0.040).move(-RX, HO[1], HO[2]), A.rolle(RU, 0.040).move(RX, HO[1], HO[2]), A.rolle(OBEN[2], 0.046, 20).move(0, OBEN[1], OBEN[0])), STAHL, "rollen")
-  // der Bügel vor der oberen Rolle: hält das Seil in der Rille
-  add(geom.merge([rohr(0.011, [[s * 0.150, 0.235, 0.380], [s * 0.150, 0.215, 0.500], [s * 0.150, 0.060, 0.560], [s * 0.150, -0.060, 0.540]], 0.06, 7) for s in [1, -1]] + [walze(0.010, -0.152, 0.152, 0.180, 0.512, 8), walze(0.010, -0.152, 0.152, 0.060, 0.557, 8)]), SCHWARZ, "buegel")
+  // der Bügel vor der oberen Rolle hält das Seil in der Rille; einer aus Rohr läuft vorn um die unteren und fängt die Flasche ab
+  add(geom.merge([rohr(0.011, [[s * 0.150, 0.235, 0.370], [s * 0.150, 0.215, 0.490], [s * 0.150, 0.080, 0.560], [s * 0.150, -0.040, 0.520]], 0.06, 7) for s in [1, -1]] + [walze(0.010, -0.152, 0.152, 0.180, 0.504, 8), rohr(0.012, [[0.150, -0.290, 0.560], [0.150, -0.330, 0.702], [-0.150, -0.330, 0.702], [-0.150, -0.290, 0.560]], 0.06, 7)] + [rohr(0.012, [[s * 0.150, -0.330, 0.680], [s * 0.150, -0.470, 0.700], [s * 0.150, -0.560, 0.640], [s * 0.150, -0.520, 0.520]], 0.06, 7) for s in [1, -1]]), SCHWARZ, "buegel")
   // das Seil von der oberen Rolle vorn hinab auf die untere
   let bogen = fn(cy, cz, r, a0, a1, x) { return wz.rohr_durch(0.010, [[x, cy + r * math.sin_deg(a0 + (a1 - a0) * i / 10.0), cz + r * math.cos_deg(a0 + (a1 - a0) * i / 10.0)] for i in 0..11], 6) }
   add(geom.merge([wz.rohr_durch(0.010, [[0, OBEN[1] + 0.020, OBEN[0] + OBEN[2] + 0.010], [RX, HO[1], HO[2] + RU]], 6), bogen(OBEN[1], OBEN[0], OBEN[2] + 0.010, 100, 0, 0.0)] + [bogen(HO[1], HO[2], RU, 0, 180, x) for x in [-RX, RX]]), SEIL, "seil")
-  // links vorn schräg die breite Tafel mit den Streifen
-  let hin = fn(m) { return m.rotate_y(28).rotate_z(-8).move(0.230, -0.080, 0.640) }
-  let s = F.streifen(-0.170, -0.210, 0.340, 0.420, 1.6)
-  add(hin(geom.region([runde(-0.175, -0.215, 0.175, 0.215, 0.012)], 0.008, {}).move(0, 0, -0.0085)), SCHWARZ, "tafel grund")
+  // links die lange Tafel mit den Streifen: schräg wie der Arm, halb nach vorn gedreht
+  let hin = fn(m) { return m.rotate_z(-32).rotate_y(52).move(0.330, -0.120, 0.480) }
+  let s = F.streifen(-0.145, -0.290, 0.290, 0.580, 1.5)
+  add(hin(geom.region([runde(-0.150, -0.295, 0.150, 0.295, 0.012)], 0.008, {}).move(0, 0, -0.0085)), SCHWARZ, "tafel grund")
   add(hin(s[0]), "kranwagen_weiss", "tafel weiss")
   add(hin(s[1]), "kranwagen_rot", "tafel rot")
-  add(geom.merge([wz.rohr_durch(0.010, [[0.150, y, 0.440], [0.214, y, 0.636]], 7) for y in [0.030, -0.170]]), SCHWARZ, "tafel halter")
+  add(geom.merge(wz.rohr_durch(0.010, [[0.150, 0.010, 0.390], [0.325, 0.010, 0.476]], 7), wz.rohr_durch(0.010, [[0.150, -0.260, 0.470], [0.325, -0.240, 0.476]], 7)), SCHWARZ, "tafel halter")
   // rechts der Endschalter, links ein Scheinwerfer
   add(geom.merge(kiste(-0.228, -0.040, 0.140, -0.156, 0.120, 0.320).bevel(0.008, 1), kiste(0.156, 0.100, 0.150, 0.212, 0.210, 0.280).bevel(0.007, 1)), GRUEN, "kaesten")
   add(geom.merge(um_z([[0, 0], [0.042, 0.004], [0.052, 0.040], [0.052, 0.056], [0.045, 0.056], [0.042, 0.048], [0, 0.048]], 16, 35).rotate_x(35).move(0.206, -0.110, 0.200), kiste(0.156, -0.124, 0.190, 0.210, -0.100, 0.220), rohr(0.007, [[-0.194, 0.110, 0.240], [-0.194, 0.160, 0.240], [-0.156, 0.200, 0.270]], 0.03, 6)), SCHWARZ, "geraete")

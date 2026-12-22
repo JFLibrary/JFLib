@@ -48,7 +48,7 @@ let ANTENNEN_AM_TURM = false
 let GELENKE = [
   {name: "teleskop 1", an: "rohr", ort: [0.0, 0.260, 7.650], achse: [0, 0, 1], art: "schub", von: 0, bis: 5.0, ruhe: 0, tempo: 0.45, nutzen: "kran"},
   {name: "teleskop 2", an: "teleskop 1", ort: [0.0, 0.0, 0.110], achse: [0, 0, 1], art: "schub", von: 0, bis: 5.0, ruhe: 0, tempo: 0.45, nutzen: "kran", wie: "teleskop 1"},
-  {name: "haken", an: "teleskop 2", ort: [0.0, -0.410, 0.400], achse: [0, -1, 0], art: "schub", von: 0.35, bis: 24.0, ruhe: 0.55, tempo: 1.2, nutzen: "kran", lot: true, hubseil: [[-0.070, -0.095], [0.070, -0.095], [-0.070, 0.095], [0.070, 0.095]]},
+  {name: "haken", an: "teleskop 2", ort: [0.0, -0.410, 0.480], achse: [0, -1, 0], art: "schub", von: 0.35, bis: 24.0, ruhe: 0.55, tempo: 1.2, nutzen: "kran", lot: true, hubseil: [[-0.070, -0.095], [0.070, -0.095], [-0.070, 0.095], [0.070, 0.095]]},
   {name: "stuetze vl", an: "wanne", ort: [1.040, 0.860, 2.420], achse: [1, 0, 0], art: "schub", von: 0, bis: 1.25, ruhe: 0, tempo: 0.65, nutzen: "kran"},
   {name: "stuetze vr", an: "wanne", ort: [-1.040, 0.860, 2.190], achse: [-1, 0, 0], art: "schub", von: 0, bis: 1.25, ruhe: 0, tempo: 0.65, nutzen: "kran"},
   {name: "stuetze hl", an: "wanne", ort: [1.040, 0.860, -3.220], achse: [1, 0, 0], art: "schub", von: 0, bis: 1.25, ruhe: 0, tempo: 0.65, nutzen: "kran"},
@@ -72,7 +72,7 @@ let KRAN = {
   sitz: [0.810, 1.270, 0.120],
   ausleger: [0.240, 0.275, 0.260, 0.350, 8.340],
   oberwagen: [[0.000, 0.880, -1.730], [1.100, 0.680, 0.250]],
-  winde: [0.000, 1.610, -1.860], rolle: [0.000, 0.335, 0.260],
+  winde: [0.000, 1.610, -1.860], rolle: [0.000, 0.330, 0.260],
   steigt: 78, tempo: [15.0, 6.5],
   tragkraft: [[2.5, 10000], [3, 9000], [4, 7000], [5, 5600], [6, 4500], [8, 3000], [10, 2100], [12, 1500], [14, 1100], [16, 800]],
 }
