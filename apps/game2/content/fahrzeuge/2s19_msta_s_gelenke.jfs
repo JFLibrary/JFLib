@@ -1,0 +1,153 @@
+// (Munster) Was sich an der 2S19 Msta-S an Gelenken bewegt (FAHRZEUG.md): die Rohrstütze auf dem Bug, hinten am Turm das Ladeband in zwei Hälften
+// und die Klappe für die Kartuschen, die Türen in den Seiten des Turms, die Luken des Richtschützen und des Fahrers.  Jedes Teil im Bezug seines
+// Gelenks, so wie es bei 0 steht.
+
+let ht = import("../stilprobe/haus_teile.jfs")
+let M = import("2s19_msta_s_masse.jfs")
+let f = import("2s19_msta_s_fahrwerk.jfs")
+let wz = import("panzer_werkzeug.jfs")
+let F = import("2s19_msta_s_form.jfs")
+
+let teil = ht.teil
+let kiste = ht.kiste
+let um_x = wz.um_x
+let um_z = wz.um_z
+let beide = wz.beide
+let schraube = wz.schraube
+let rohr_durch = wz.rohr_durch
+let griff = wz.griff
+let runde = wz.runde
+let platte = wz.platte
+let TARN = f.TARN
+let GRUEN = f.GRUEN
+let STAHL = f.STAHL
+let DUNKEL = f.DUNKEL
+let GUMMI = f.GUMMI
+let INNEN = f.INNEN
+let OPTIK = f.OPTIK
+
+/// die Rohrstütze, aufgerichtet: der Bolzen im Ursprung (entlang x), zwei gespreizte Beine, oben die Gabel, in der das Rohr bei Höhe 0 liegt;
+/// offen nach oben, so klappt sie unter ihm weg
+let GABEL = M.DACH + M.ZAPFEN[0] - M.GELENKE[0].ort[1]
+fn rohrstuetze() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let um = fn(r, hoch) { return [[r, GABEL + hoch]] + [[r * math.cos_deg(-15.0 * k), GABEL + r * math.sin_deg(-15.0 * k)] for k in 0..13] + [[-r, GABEL + hoch]] }
+  let innen = fn(r, hoch) { return [[-r, GABEL + hoch]] + [[-r * math.cos_deg(15.0 * k), GABEL - r * math.sin_deg(15.0 * k)] for k in 0..13] + [[r, GABEL + hoch]] }
+  // (um: außen von rechts unten herum nach links, innen: zurück)
+  add(geom.region([um(0.212, 0.090) + innen(0.1765, 0.090)], 0.130, {bevel: 0.006}).move(0, 0, -0.065), TARN, "gabel")
+  add(geom.region([um(0.1770, 0.070) + innen(0.1648, 0.070)], 0.104, {}).move(0, 0, -0.052), GUMMI, "gabel gummi")
+  add(geom.merge(beide(rohr_durch(0.036, [[0.400, 0.0, 0], [0.392, 0.060, 0], [0.152, GABEL - 0.150, 0]], 14)), rohr_durch(0.022, [[-0.300, 0.265, 0], [0.300, 0.265, 0]], 12)), GRUEN, "beine")
+  add(geom.merge(beide(um_x([[0.0235, 0.362], [0.050, 0.362], [0.050, 0.438], [0.0235, 0.438]], 18, 30)), beide(kiste(0.290, 0.150, -0.046, 0.350, 0.230, 0.046).bevel(0.008, 1))), STAHL, "buchsen")
+  // die Spannbacke: offen hängt sie links an ihrem Bolzen, daneben der Riegel rechts
+  add(geom.merge(um_z([[0, -0.040], [0.012, -0.040], [0.012, 0.040], [0, 0.040]], 12).move(0.220, GABEL + 0.066, 0), kiste(0.210, GABEL - 0.130, -0.026, 0.226, GABEL + 0.076, 0.026).bevel(0.005, 1), kiste(-0.230, GABEL + 0.006, -0.030, -0.208, GABEL + 0.080, 0.030).bevel(0.006, 1)), STAHL, "spannbacke")
+  return t
+}
+
+/// ein Stück des Ladebands: zwei Wangen, dazwischen Rollen, ein Band; es steht aufrecht (y von y0 bis y1), die Tragseite schaut nach +z (s = 1)
+/// oder -z; die Mitte seiner Dicke bei z
+fn _band(add, y0, y1, z, s, b) {
+  // die Wangen, außen gerippt
+  add(beide(geom.merge([kiste(b - 0.022, y0, z - 0.042, b, y1, z + 0.042).bevel(0.005, 1)] + [kiste(b - 0.006, y0 + 0.06 + (y1 - y0 - 0.12) * k / 4.0 - 0.012, z - 0.036, b + 0.010, y0 + 0.06 + (y1 - y0 - 0.12) * k / 4.0 + 0.012, z + 0.036).bevel(0.004, 1) for k in 0..5])), TARN, "wangen")
+  add(kiste(-b + 0.010, y0 + 0.020, z - 0.012 - 0.018 * s, b - 0.010, y1 - 0.020, z + 0.012 - 0.018 * s).bevel(0.003, 1), GRUEN, "boden")
+  let n = int((y1 - y0 - 0.10) / 0.110)
+  add(geom.merge([um_x([[0, -b + 0.020], [0.022, -b + 0.020], [0.022, b - 0.020], [0, b - 0.020]], 8).move(0, y0 + 0.055 + (y1 - y0 - 0.11) * k / n, z + 0.020 * s) for k in 0..n + 1]), STAHL, "rollen")
+  // zwei Gummistreifen über den Rollen, die das Geschoss halten
+  add(beide(kiste(0.070, y0 + 0.050, z + 0.036 * s - 0.004, 0.120, y1 - 0.050, z + 0.036 * s + 0.006)), GUMMI, "band")
+}
+
+/// die obere Hälfte des Ladebands, geschlossen vor der Öffnung im Turmheck: das Lager unten im Ursprung (entlang x), das Band nach oben; offen
+/// liegt sie schräg nach hinten unten
+fn ladeband() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  _band(add, -0.030, 0.985, 0.000, 1, 0.280)
+  // außen die Haube, die das Tor abdeckt, der Motor, unten die Buchsen
+  add(geom.merge(kiste(-0.252, 0.040, -0.058, 0.252, 0.880, -0.030).bevel(0.006, 1), kiste(-0.180, 0.140, -0.072, 0.180, 0.420, -0.052).bevel(0.006, 1), kiste(-0.180, 0.480, -0.072, 0.180, 0.760, -0.052).bevel(0.006, 1)), TARN, "haube")
+  add(geom.merge([beide(um_x([[0.0215, 0.274], [0.042, 0.274], [0.042, 0.312], [0.0215, 0.312]], 18, 30))] + [schraube(0.010, 0.009).rotate_x(-90).move(x, y, -0.057) for x in [-0.225, 0.225] for y in [0.10, 0.45, 0.80]]), STAHL, "buchsen")
+  // oben die Arme zum Lager der unteren Hälfte
+  let o = M.GELENKE[2].ort
+  let arm = geom.region([[[0.040, o[1] - 0.120], [-o[2] - 0.010, o[1] - 0.034], [-o[2] + 0.030, o[1] - 0.012], [-o[2] + 0.030, o[1] + 0.022], [-o[2] - 0.006, o[1] + 0.034], [-0.036, o[1] + 0.010], [-0.036, o[1] - 0.120]], wz.kreis(-o[2], o[1], 0.014, 10)], 0.024, {bevel: 0.004}).rotate_y(90)
+  add(geom.merge(arm.move(0.284, 0, 0), arm.move(-0.308, 0, 0)), GRUEN, "arme")
+  add(beide(um_x([[0, 0.240], [0.0135, 0.240], [0.0135, 0.322], [0, 0.322]], 12)).move(0, o[1], o[2]), STAHL, "bolzen")
+  return t
+}
+
+/// die untere Hälfte, geschlossen außen vor der oberen: das Lager oben im Ursprung, das Band hängt nach unten; aufgeklappt verlängert es sie,
+/// am Ende die Lademulde und zwei Füße
+fn ladeband_unten() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  _band(add, -0.920, 0.030, 0.000, -1, 0.238)
+  add(geom.merge(beide(um_x([[0.0142, 0.236], [0.030, 0.236], [0.030, 0.262], [0.0142, 0.262]], 16, 30)), griff(0.16, 0.040, 0.009).rotate_x(-90).rotate_z(90).move(0.150, -0.46, -0.040), griff(0.16, 0.040, 0.009).rotate_x(-90).rotate_z(90).move(-0.150, -0.46, -0.040)), STAHL, "beschlag")
+  // die Mulde am Ende: zwei schräge Bleche; die eingeklappten Füße an den Wangen
+  add(geom.merge(beide(kiste(-0.006, -0.950, -0.075, 0.006, -0.700, 0.0).rotate_y(-24).move(0.206, 0, -0.040)), kiste(-0.200, -0.944, -0.050, 0.200, -0.918, 0.030).bevel(0.005, 1)), GRUEN, "mulde")
+  add(beide(geom.merge(rohr_durch(0.014, [[0.262, -0.180, 0.0], [0.262, -0.820, 0.0]], 10), kiste(0.236, -0.840, -0.034, 0.276, -0.812, 0.034).bevel(0.005, 1), kiste(0.234, -0.200, -0.018, 0.274, -0.164, 0.018).bevel(0.004, 1))), STAHL, "fuesse")
+  return t
+}
+
+/// die Klappe für die Kartuschen links im Turmheck: das Scharnier außen im Ursprung (entlang y), das Blatt nach -x, außen ist -z
+fn ladeklappe() {
+  let t = []
+  let add = fn(m, mat, name) { t.push(teil(m, mat, name)) }
+  let B = 0.610
+  let H = 0.510
+  add(kiste(-B, 0.006, -0.026, -0.006, H + 0.004, 0.004).bevel(0.008, 1), TARN, "blatt")
+  add(geom.merge(kiste(-B + 0.060, 0.070, -0.040, -0.070, 0.230, -0.022).bevel(0.007, 1), kiste(-B + 0.060, 0.280, -0.040, -0.070, 0.440, -0.022).bevel(0.007, 1)), TARN, "sicken")
+  add(kiste(-B + 0.046, 0.040, 0.002, -0.036, H - 0.036, 0.022).bevel(0.005, 1), INNEN, "innen")
+  add(geom.merge([geom.cylinder(0.016, 0.060, 12).move(0.0, y, -0.004) for y in [0.050, 0.330]] + [kiste(-0.080, y + 0.006, -0.036, 0.004, y + 0.054, -0.014).bevel(0.004, 1) for y in [0.050, 0.330]] + [griff(0.14, 0.042, 0.009).rotate_x(-90).rotate_z(90).move(-B + 0.030, 0.255, -0.024), geom.lathe([[0, -0.004], [0.030, -0.004], [0.030, 0.010], [0.018, 0.016], [0.018, 0.030], [0, 0.030]], 14, 30).rotate_x(-90).move(-B + 0.030, 0.440, -0.025)]), STAHL, "beschlag")
+  return t
+}
+
+/// eine Tür in der Seite des Turms: das Scharnier vorn im Ursprung, das Blatt in der geneigten Wand nach hinten (s = 1: links)
+fn seitentuer(s) {
+  let t = []
+  let lang = F.SEITENTUER[0] - F.SEITENTUER[1]
+  let H = F.SEITENTUER[2]
+  // (gebaut in der xy-Ebene, x nach hinten; die Wand steht 9 mm hinter dem Scharnier)
+  let hin = fn(m) { let q = m.rotate_x(-F.SEITE_W).rotate_y(90); return s > 0 ? q : q.mirror("x") }
+  let add = fn(m, mat, name) { t.push(teil(hin(m), mat, name)) }
+  let a = 0.020
+  add(kiste(a + 0.004, 0.004, -0.040, a + lang - 0.004, H - 0.004, 0.004).bevel(0.008, 1), TARN, "blatt")
+  add(geom.merge(kiste(a + 0.070, 0.080, 0.000, a + lang - 0.070, 0.350, 0.018).bevel(0.007, 1), kiste(a + 0.070, 0.420, 0.000, a + lang - 0.070, H - 0.080, 0.018).bevel(0.007, 1)), TARN, "sicken")
+  add(kiste(a + 0.044, 0.044, -0.058, a + lang - 0.044, H - 0.044, -0.036).bevel(0.005, 1), INNEN, "innen")
+  let b = [geom.cylinder(0.018, 0.080, 12).move(0, y, 0.0) for y in [0.036, 0.436]] + [kiste(0.002, y + 0.006, -0.006, 0.090, y + 0.074, 0.014).bevel(0.004, 1) for y in [0.036, 0.436]]
+  b += [griff(0.18, 0.046, 0.010).rotate_x(90).rotate_z(90).move(a + lang - 0.040, 0.385, 0.002), geom.lathe([[0, -0.004], [0.032, -0.004], [0.032, 0.010], [0.020, 0.016], [0.020, 0.032], [0, 0.032]], 14, 30).rotate_x(90).move(a + lang - 0.042, 0.560, 0.003), kiste(a + lang - 0.200, 0.550, 0.028, a + lang - 0.036, 0.572, 0.040).bevel(0.005, 1)]
+  b += [schraube(0.010, 0.009).rotate_x(90).move(x, y, 0.017) for x in [a + 0.100, a + lang - 0.100] for y in [0.110, 0.320, 0.450, H - 0.110]]
+  add(geom.merge(b), STAHL, "beschlag")
+  // innen die Riegel
+  add(geom.merge([kiste(a + lang - 0.150, y, -0.074, a + lang - 0.012, y + 0.030, -0.054).bevel(0.005, 1) for y in [0.140, 0.600]]), STAHL, "riegel")
+  return t
+}
+
+/// der Deckel der Luke des Richtschützen: das Scharnier im Ursprung (entlang x), die Mitte bei z = 0,340
+fn lukendeckel() {
+  return [teil(geom.lathe([[0, 0.0], [0.330, 0.0], [0.330, 0.020], [0.306, 0.036], [0.18, 0.048], [0, 0.050]], 32, 40).move(0, -0.006, 0.340), TARN, "deckel"),
+    teil(geom.lathe([[0, -0.030], [0.240, -0.030], [0.258, -0.022], [0.258, 0.001], [0, 0.001]], 32, 35).move(0, -0.006, 0.340), "leder_schwarz", "polster"),
+    teil(geom.merge(geom.cylinder(0.018, 0.21, 12).rotate_z(-90).move(-0.105, 0.0, 0), kiste(-0.045, -0.006, -0.005, 0.045, 0.026, 0.14).bevel(0.005, 1), griff(0.15, 0.040).move(0, 0.032, 0.47)), STAHL, "beschlag")]
+}
+
+/// die Schwenkluke des Fahrers: sie dreht sich um ihren Zapfen rechts neben dem Rahmen nach hinten
+fn fahrerluke() {
+  let x = F.FAHRER[0] - M.GELENKE[7].ort[0]
+  let z = F.FAHRER[1] - M.GELENKE[7].ort[2]
+  let u = fn(e) { return runde(x - 0.325 + e, z - 0.295 + e, x + 0.325 - e, z + 0.295 - e, 0.11 - e * 0.5, 5) }
+  return [teil(geom.merge(platte([u(0.0)], 0.001, 0.024, 0.008), kiste(-0.052, 0.001, -0.052, 0.12, 0.022, 0.052).bevel(0.006, 1)), TARN, "deckel"),
+    teil(geom.merge(geom.lathe([[0, 0.018], [0.036, 0.018], [0.036, 0.030], [0.028, 0.035], [0, 0.035]], 16, 30), griff(0.13, 0.012, 0.005).rotate_y(90).move(x + 0.20, 0.023, z), geom.merge([schraube(0.010, 0.008).move(x + p[0], 0.024, z + p[1]) for p in [[-0.26, -0.23], [0.26, -0.23], [-0.26, 0.23], [0.26, 0.23]]])), STAHL, "beschlag"),
+    teil(platte([u(0.030)], -0.0015, 0.004, 0.001), GUMMI, "dichtung")]
+}
+
+/// die Teile eines Gelenks
+fn gelenk(name) {
+  let t = []
+  if name == "rohrstuetze" { t = rohrstuetze() }
+  if name == "ladeband" { t = ladeband() }
+  if name == "ladeband unten" { t = ladeband_unten() }
+  if name == "ladeklappe" { t = ladeklappe() }
+  if name == "turmtuer links" { t = seitentuer(1) }
+  if name == "turmtuer rechts" { t = seitentuer(-1) }
+  if name == "luke richtschuetze" { t = lukendeckel() }
+  if name == "luke fahrer" { t = fahrerluke() }
+  assert(len(t) > 0, "kein Gelenk ${name}")
+  return [teil(p.m, p.mat, "gelenk ${name} ${p.name}") for p in t]
+}
