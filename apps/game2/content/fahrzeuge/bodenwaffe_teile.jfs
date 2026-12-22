@@ -1,0 +1,152 @@
+// (Munster) Was die Waffen auf einem Gestell teilen (Spike LR2, Kornet-EM, der 120-mm-Mörser): Beine zum Ausziehen mit Gabel, Schelle und Fuß,
+// Drehknöpfe und Handräder, Kabel, Griffe, die Libelle; für die Wracks der Brand, aufgerissene Rohre, das Umkippen auf den Boden.
+let ht = import("../stilprobe/haus_teile.jfs")
+let rt = import("rohr_teile.jfs")
+let W = import("jeep_werkzeug.jfs")
+
+let teil = ht.teil
+let kiste = rt.kiste
+let dreh = rt.dreh
+
+let GRUEN = "boden_gruen"
+let OLIV = "boden_oliv"
+let SCHWARZ = "boden_schwarz"
+let KUNST = "boden_kunststoff"
+let STAHL = "boden_stahl"
+let BLANK = "boden_blank"
+let GUSS = "boden_guss"
+let ERDE = "boden_erde"
+let GUMMI = "panzer_gummi"
+let DUNKEL = "panzer_dunkel"
+let OPTIK = "panzer_optik"
+let SENG = "boden_angesengt"
+let ANGEBRANNT = "boden_angebrannt"
+let BRAND = "boden_ausgebrannt"
+let STAHLB = "boden_stahl_brand"
+let ASCHE = "boden_asche"
+let RUSS = "panzer_russ"
+
+// ---- Formen
+
+/// ein Drehkörper [[r, y], ...] um die senkrechte Achse durch (x, z)
+fn stehend(p, n = 24, x = 0.0, z = 0.0, falte = 30) { return geom.lathe(p, n, falte).move(x, 0, z) }
+
+/// ein geriffelter Knopf entlang x von x0 nach außen (s = 1 links, -1 rechts), r sein Halbmesser, b seine Breite
+fn knopf(r, x0, b, y, z, s, n = 10) {
+  let k = geom.merge(rt.walze_x(r * 0.45, x0 - 0.004, x0 + b * 0.35, y, z, 10), rt.walze_x(r * 0.92, x0 + b * 0.30, x0 + b, y, z, 18),
+    geom.merge([kiste(x0 + b * 0.34, r * 0.86, -r * 0.10, x0 + b * 0.94, r, r * 0.10).rotate_x(360.0 * i / n).move(0, y, z) for i in 0..n]))
+  return s > 0 ? k : k.mirror("x")
+}
+
+/// ein Handrad quer zu x: der Kranz, drei Speichen, die Nabe von x0 an, der Knauf nach außen
+fn handrad(r, x0, y, z, s) {
+  let weg = [[0.0, r * math.cos_deg(18.0 * i), r * math.sin_deg(18.0 * i)] for i in 0..21]
+  let k = geom.merge(geom.sweep(profile.circle(r * 0.10, 8), weg, false, 40), geom.merge([kiste(-r * 0.05, 0.0, -r * 0.08, r * 0.05, r * 0.97, r * 0.08).rotate_x(120.0 * i + 30.0) for i in 0..3]))
+  let m = geom.merge(k.move(x0 + 0.020, y, z), rt.walze_x(r * 0.22, x0 - 0.004, x0 + 0.028, y, z, 14), rt.walze_x(r * 0.13, x0 + 0.018, x0 + 0.020 + r * 0.85, y + r * 0.62, z + r * 0.72, 10))
+  return s > 0 ? m : m.mirror("x")
+}
+
+/// ein Kabel entlang Punkten, rund gebogen
+fn kabel(p, r = 0.0045, ecke = 0.03) { return geom.sweep(profile.circle(r, 7), W.rund(p, ecke, 4), false, 40) }
+
+/// eine Dosenlibelle auf y = 0 -> [Fassung, Glas]
+fn libelle(x, y, z) {
+  return [geom.lathe([[0, 0.0], [0.0110, 0.0], [0.0110, 0.0060], [0.0085, 0.0070], [0.0085, 0.0052], [0, 0.0052]], 16, 30).move(x, y, z), geom.lathe([[0, 0.0045], [0.0083, 0.0045], [0.0083, 0.0060], [0, 0.0064]], 14, 30).move(x, y, z)]
+}
+
+/// die Gabel eines Beins am Kopf: zwei Ohren mit Bolzen, h ihre Höhe, rh ihr Abstand von der Mitte, winkel wohin das Bein zeigt
+fn gabel(h, rh, winkel, d = 0.014) {
+  let i = d + 0.0030
+  let ohr = kiste(i, h - 0.0210, rh - 0.0450, i + 0.0090, h + 0.0200, rh + 0.0190).bevel(0.0028, 1)
+  return geom.merge(ohr, ohr.mirror("x"), rt.walze_x(0.0060, -i - 0.0140, i + 0.0140, h, rh, 8), kiste(-i - 0.0010, h - 0.0190, rh - 0.0480, i + 0.0010, h + 0.0160, rh - 0.0210)).rotate_y(winkel)
+}
+
+/// ein Bein im Bezug seines Gelenks (Ursprung im Bolzen, beim Wert 0 steht der Fuß auf dem Boden): h die Höhe des Bolzens, r wie weit der Fuß außen
+/// steht, d sein Halbmesser, winkel wohin es zeigt -> Teile mit dem Namen "NAME ..."
+fn bein(name, h, r, winkel, d = 0.0140, fuss = 0.036) {
+  let hk = h - 0.0260
+  let l = math.hypot(hk, r)
+  let w = math.atan2(hk, r) * 180.0 / math.pi
+  let hin = fn(m) { return m.rotate_x(w).rotate_y(winkel) }
+  let t = []
+  t.push(teil(geom.merge(hin(dreh([[0, 0.0100], [d * 0.92, 0.0100], [d, 0.0140], [d, l * 0.56], [0, l * 0.56]], 0.0, 16)), rt.walze_x(d + 0.0010, -d - 0.0020, d + 0.0020, 0.0, 0.0, 14).rotate_y(winkel)), GRUEN, "${name} rohr"))
+  t.push(teil(hin(dreh([[0, l * 0.50], [d * 0.72, l * 0.50], [d * 0.72, l - 0.0060], [0, l - 0.0060]], 0.0, 14)), SCHWARZ, "${name} auszug"))
+  // die Schelle mit dem Spannhebel oben
+  t.push(teil(hin(geom.merge(rt.band(d, l * 0.51, l * 0.51 + 0.0260, 0.0042, 16), kiste(-0.0060, d - 0.0010, l * 0.51 + 0.0030, 0.0060, d + 0.0120, l * 0.51 + 0.0190).bevel(0.0016, 1), kiste(-0.0045, d + 0.0080, l * 0.51 - 0.0260, 0.0045, d + 0.0125, l * 0.51 + 0.0140).bevel(0.0014, 1), rt.walze_x(0.0026, -0.0085, 0.0085, d + 0.0080, l * 0.51 + 0.0110, 8), rt.band(d, 0.0420, 0.0500, 0.0022, 16))), SCHWARZ, "${name} schelle"))
+  // der Fuß: die Kugel, der Teller mit Rippen, zwei Klauen
+  let teller = geom.lathe([[0, 0.0], [fuss * 0.90, 0.0], [fuss, 0.0030], [fuss * 0.96, 0.0075], [fuss * 0.42, 0.0120], [fuss * 0.38, 0.0200], [0, 0.0200]], 18, 30)
+  let rippen = geom.merge([kiste(-0.0020, 0.0050, 0.0050, 0.0020, 0.0130, fuss * 0.90).bevel(0.0010, 1).rotate_y(60.0 * i) for i in 0..6])
+  t.push(teil(geom.merge(teller, rippen).rotate_y(winkel).move(r * math.sin_deg(winkel), -h, r * math.cos_deg(winkel)), ERDE, "${name} teller"))
+  t.push(teil(hin(dreh([[0, l - 0.0150], [0.0090, l - 0.0130], [0.0130, l - 0.0060], [0.0140, l], [0.0110, l + 0.0080], [0, l + 0.0110]], 0.0, 14)), STAHL, "${name} kugel"))
+  return t
+}
+
+// ---- für die Wracks
+
+let bewegt = W.bewegt
+
+/// ein Teil an seinem Gelenk g beim Wert w (nur was unmittelbar an der wanne oder am turm hängt)
+fn am_gelenk(g, w, teile) { return bewegt(teile, fn(m) { return (g.art == "schub" ? m.move(g.achse[0] * w, g.achse[1] * w, g.achse[2] * w) : m.rotate(w, vec(g.achse))).move(g.ort[0], g.ort[1], g.ort[2]) }) }
+/// das Gelenk mit diesem Namen
+fn finde(M, name) { for g in M.GELENKE { if g.name == name { return g } }; assert(false, "kein Gelenk ${name}") }
+
+/// was der Brand übrig lässt: Gummi, Kunststoff, Gurt und Farbe verschwinden, Metall wird rostig und rußig
+let _BRAND = {boden_gruen: BRAND, boden_oliv: BRAND, boden_schwarz: STAHLB, boden_stahl: STAHLB, boden_blank: STAHLB, boden_guss: STAHLB, boden_erde: BRAND, panzer_dunkel: RUSS, panzer_optik: RUSS, waffe_gelb: BRAND, waffe_weiss: BRAND}
+fn verbrannt(liste) {
+  let l = []
+  for t in liste { let m = _BRAND.get(t.mat, ""); if m != "" { l.push(teil(t.m, m, t.name)) } }
+  return l
+}
+/// blind geworden: Glas dunkel, die gelben und weißen Marken angesengt, das Grün rußig
+fn angesengt(liste, auch_gruen = true) {
+  return [teil(t.m, t.mat == OPTIK ? DUNKEL : auch_gruen && (t.mat == GRUEN || t.mat == OLIV) ? ANGEBRANNT : t.mat, t.name) for t in liste]
+}
+
+/// der aufgerissene Rand eines Rohrs bei z: n Zungen, nach außen gebogen (nach +z; für das andere Ende spiegeln)
+fn zacken(r, d, z, n, saat, lang = 0.07) {
+  let t = []
+  for i in 0..n {
+    let h = lang * W.zufall(saat + i, 0.35, 1.0)
+    let b = math.pi * r / n * 1.10
+    let o = W.zufall(saat + 40 + i, -0.5, 0.5) * b
+    let w = W.zufall(saat + 80 + i, 4.0, 46.0)
+    t.push(geom.region([[[-b, 0.0], [b, 0.0], [b * 0.80 + o * 0.3, h * 0.60], [b * 0.25 + o, h], [-b * 0.20 + o, h * 0.92], [-b * 0.78 + o * 0.3, h * 0.50]]], d, {}).move(0, -0.0030, 0).rotate_x(90.0 + w).move(0, -r + d, z).rotate_z(360.0 * i / n))
+  }
+  return geom.merge(t)
+}
+
+/// so weit um die Achse a durch p gekippt, dass alles auf dem Boden liegt: der Winkel, bei dem der tiefste Punkt der Teile y = 0 erreicht (bis: so
+/// weit höchstens) -> die Funktion, die ein Netz dorthin bringt
+fn kippt(teile, p, a, bis) {
+  let g = geom.merge([t.m for t in teile])
+  let lage = fn(m, w) { return m.move(-p[0], -p[1], -p[2]).rotate(w, vec(a)).move(p[0], p[1], p[2]) }
+  let u = 0.0
+  let o = float(bis)
+  for i in 0..14 {
+    let w = (u + o) / 2
+    if lage(g, w).bounds().min.y > 0.0 { u = w } else { o = w }
+  }
+  let w = u
+  return fn(m) { return lage(m, w) }
+}
+
+/// das Gestell so gekippt; die Teller seiner Beine bleiben flach auf dem Boden (ihre Kugel gibt nach)
+fn gestell_kippt(teile, lage) { return [teil(t.name.ends_with(" teller") && t.name.starts_with("gelenk") ? t.m : lage(t.m), t.mat, t.name) for t in teile] }
+
+/// Teile so gehoben, dass sie auf dem Boden liegen
+let auf_boden = W.auf_boden
+/// ein Bein, das abgerissen daliegt: h seine Höhe am Bolzen, r seine Länge am Boden, winkel wohin es im Gestell zeigte; dann gier und der Ort
+fn liegt(teile, h, r, winkel, gier, x, z) {
+  let w = math.atan2(h, r) * 180.0 / math.pi
+  return auf_boden(bewegt(teile, fn(m) { return m.rotate_y(-winkel).rotate_x(-w).rotate_z(35.0).rotate_y(gier).move(x, 0.0, z) }))
+}
+/// Splitter um einen Punkt am Boden, kleiner als die eines Fahrzeugs
+fn splitter(n, weit, x, z, saat) {
+  let l = []
+  for i in 0..n {
+    let a = W.zufall(saat + i, 0.0, 360.0)
+    let q = weit * math.sqrt(W.zufall(saat + i + 40, 0.05, 1.0))
+    l.push(geom.box(W.zufall(saat + i + 80, 0.012, 0.050), W.zufall(saat + i + 90, 0.003, 0.010), W.zufall(saat + i + 70, 0.010, 0.036)).rotate_y(a * 3.0).move(x + q * math.cos_deg(a), 0, z + q * math.sin_deg(a)))
+  }
+  return geom.merge(l)
+}

@@ -1,10 +1,26 @@
-// (Munster) Was die Rohre auf der Schulter teilen (RGW 90, RPG-29, Igla-S): das hohle Rohr, Bänder, kantige Stoßringe an den Enden, Schellen mit
-// Spannschrauben, der Trageriemen mit seinen Ösen, der farbige Ring, der Kasten eines Zielfernrohrs.  Alles im Bezug des Rohrs: seine Achse liegt
-// auf z, außen einfache, gefaste Formen.
-let ww = import("waffe_werkzeug.jfs")
+// (Munster) Was die Rohre auf der Schulter (RGW 90, RPG-29, Igla-S) und die auf einem Gestell am Boden (bodenwaffe_teile.jfs) teilen: das hohle Rohr,
+// Bänder, kantige Stoßringe an den Enden, Schellen mit Spannschrauben, der Trageriemen mit seinen Ösen, der farbige Ring.  Alles im Bezug des Rohrs:
+// seine Achse liegt auf z.  Es steht hier und nicht bei den Waffen, weil die Fahrzeuge von dort nichts laden dürfen (importe.txt).
+let ht = import("../stilprobe/haus_teile.jfs")
+let wz = import("panzer_werkzeug.jfs")
 
-let kiste = ww.kiste
-let dreh = ww.dreh
+// ---- die einfachen Formen, wie in waffen/waffe_werkzeug.jfs
+let teil = ht.teil
+let kiste = ht.kiste
+let runde = wz.runde
+let kreis = wz.kreis
+/// ein Drehkörper [[r, z], ...] um die Achse entlang z durch (x, y); eine Walze entlang z, eine entlang x
+fn dreh(p, y, n = 16, x = 0) { return wz.um_z(p, n).move(x, y, 0) }
+fn walze(r, z0, z1, y, n = 14, x = 0) { return wz.um_z([[0, z0], [r, z0], [r, z1], [0, z1]], n).move(x, y, 0) }
+fn walze_x(r, x0, x1, y, z, n = 10) { return wz.um_x([[0, x0], [r, x0], [r, x1], [0, x1]], n).move(0, y, z) }
+/// eine Seitenansicht aus Umrissen [[z, y], ...] von x bis x + d, außen gefast; dieselbe b breit um x = 0, beide Seiten gefast
+fn flanke(umrisse, x, d, fase = 0.002) { return geom.region([[[-p[0], p[1]] for p in u] for u in umrisse], d, {bevel: fase}).rotate_y(90).move(x, 0, 0) }
+fn profil(u, b, fase = 0.002) { let l = flanke([u], 0, b / 2, fase); return geom.merge(l, l.mirror("x")) }
+/// ein konvexer Querschnitt [[x, y], ...] entlang z von z0 bis z1, gefast
+fn laengs(q, z0, z1, fase = 0) { let m = geom.extrude(q, z1 - z0).move(0, 0, (z0 + z1) / 2); return fase > 0 ? m.bevel(fase, 1) : m }
+/// ein Bolzen quer durch die Breite b bei (y, z), die Köpfe stehen k vor; ein Netz auf beiden Seiten
+fn bolzen(r, b, y, z, k = 0.0007) { return walze_x(r, -b / 2 - k, b / 2 + k, y, z, 8) }
+fn seiten(m) { return geom.merge(m, m.mirror("x")) }
 
 /// der gelbe Ring (die Kennfarbe am Rohr) und die weißen Marken: matt, wenig abgenutzt
 fn material() {
@@ -56,7 +72,7 @@ fn stossring(h, r, z0, z1, rippen = 3) {
 /// eine Schelle um das Rohr r von z0 bis z1: das Band, unten links und rechts die Ohren mit der Spannschraube
 fn schelle(r, z0, z1, d = 0.0040, winkel = 0.0) {
   let m = (z0 + z1) / 2
-  let ohr = geom.merge(kiste(-0.0085, -r - d - 0.0100, z0 + 0.0015, -0.0020, -r + 0.0015, z1 - 0.0015).bevel(0.0012, 1), kiste(0.0020, -r - d - 0.0100, z0 + 0.0015, 0.0085, -r + 0.0015, z1 - 0.0015).bevel(0.0012, 1), ww.walze_x(0.0028, -0.0110, 0.0110, -r - d - 0.0045, m, 6))
+  let ohr = geom.merge(kiste(-0.0085, -r - d - 0.0100, z0 + 0.0015, -0.0020, -r + 0.0015, z1 - 0.0015).bevel(0.0012, 1), kiste(0.0020, -r - d - 0.0100, z0 + 0.0015, 0.0085, -r + 0.0015, z1 - 0.0015).bevel(0.0012, 1), walze_x(0.0028, -0.0110, 0.0110, -r - d - 0.0045, m, 6))
   return geom.merge(band(r, z0, z1, d), winkel == 0.0 ? ohr : ohr.rotate_z(winkel))
 }
 

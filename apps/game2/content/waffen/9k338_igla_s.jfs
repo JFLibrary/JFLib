@@ -6,7 +6,7 @@ let wm = import("waffe_material.jfs")
 let bau = import("waffe_bau.jfs")
 let ww = import("waffe_werkzeug.jfs")
 let ar = import("ar_teile.jfs")
-let rt = import("rohr_teile.jfs")
+let rt = import("../fahrzeuge/rohr_teile.jfs")
 let M = import("9k338_igla_s_masse.jfs")
 
 pm.all()
