@@ -1,0 +1,41 @@
+// (Munster) Das L85A3 mit Schalldämpfer (l85a3_masse.jfs; die GELENKE sind dieselben): was WAFFE.md für jede Waffe verlangt.  Nur Zahlen, Texte, Listen und Maps: das
+// Spiel liest die Datei selbst.  Der Bezug: Meter, y nach oben, vorn +z, +x links, der Ursprung oben in der Mitte des Pistolengriffs.
+let NAME = "L85A3 SD"
+let ART = "Sturmgewehr"
+let KALIBER = "5,56 × 45 mm"
+let LAENGE = 0.95                 // m, mit Schalldämpfer (ohne ihn 0,78)
+let MASSE = 5.1                   // kg, mit Zielfernrohr, leerem Magazin und Schalldämpfer (0,5 kg)
+let MAGAZIN = 30
+let FEUER = ["sicher", "einzel", "dauer"]
+let SICHERUNG = [0, 45, 90]       // der Hebel links hinter dem Schacht: vorn gesichert, dann nach oben
+let KADENZ = 700
+let V0 = 930
+let NACHLADEN = [2.8, 3.6]        // s: mit einer Patrone im Lauf, leergeschossen (das Magazin sitzt weit hinten)
+let VORRAT = 6                    // Magazine am Mann außer dem in der Waffe
+let STREUUNG = 0.35               // mrad: so weit streut die Waffe selbst, eingespannt
+
+let SCHALLDAEMPFER = true         // der Schuss klingt gedämpft, kein Mündungsfeuer
+
+// ---- die Punkte (im Bezug der Waffe)
+let HAND_R = [0.0, 0.0, 0.0]
+let GRIFF_NEIGUNG = 18
+let HAND_L = [0.0, 0.024, 0.190]  // unten am Handschutz
+let SCHULTER = [0.0, 0.018, -0.358]
+let MUENDUNG = [0.0, 0.050, 0.592]
+let AUSWURF = [-0.0170, 0.050, -0.121]
+let AUSWURF_RICHTUNG = [-0.85, 0.35, 0.30]
+// das Zielfernrohr (vierfach) weit hinten über dem Griff, darauf das kleine Rotpunktvisier
+let VISIERE = [{name: "Zielfernrohr", auge: [0.0, 0.1300, -0.182], ziel: [0.0, 0.1300, 0.033], vergroesserung: 4.0},
+  {name: "Rotpunkt", auge: [0.0, 0.1660, -0.182], ziel: [0.0, 0.1660, -0.023], vergroesserung: 1.0}]
+let HALTEN = [-0.105, -0.185, 0.330]
+
+// ---- was sich bewegt (WAFFE.md).  Der Ladehebel sitzt rechts fest am Verschlussträger und geht mit ihm (sein eigener Weg ist nur das Spiel
+// des Hebels)
+let GELENKE = [
+  {name: "verschluss", an: "waffe", ort: [0.0, 0.050, -0.090], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.062, tempo: 0.6, tief: 0.10},
+  {name: "ladehebel", an: "verschluss", ort: [-0.0146, 0.0142, 0.0240], achse: [0, 0, -1], art: "schub", von: 0, bis: 0.002, tempo: 0.6, tief: 0.01},
+  {name: "fang", an: "waffe", ort: [0.0172, 0.0240, -0.1500], achse: [1, 0, 0], art: "dreh", von: 0, bis: 10, tempo: 120, tief: 0.020},
+  {name: "abzug", an: "waffe", ort: [0.0, 0.0100, 0.0360], achse: [1, 0, 0], art: "dreh", von: 0, bis: 12, tempo: 200, tief: 0.012},
+  {name: "sicherung", an: "waffe", ort: [0.0, 0.0160, -0.2160], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 90, tempo: 400, tief: 0.020},
+  {name: "magazin", an: "waffe", ort: [0.0, -0.0310, -0.1550], achse: [0, -1, 0], art: "schub", von: 0, bis: 0.030, tempo: 0.4, tief: 0.07},
+]
