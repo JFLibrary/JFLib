@@ -12,6 +12,11 @@ First release on crates.io.
 
 ### Added
 
+- `Chat`: a client's voice chat: push to talk, voice activation or an open microphone, 64 channels,
+  who speaks, and for each speaker mute, volume, a place in stereo and a filter of the app's own
+- `Relay` and the trait `Hearing`: the server's side: rooms, who may speak where, who hears whom and
+  how loud, the loudest voices for each listener, an allowance for each speaker, mute by the server;
+  what is under way when somebody changes rooms is heard in neither of them
 - `codec`: speech at 16 kHz in packets of 20 ms and a constant 20 to 80 bytes (8 to 32 kbit/s), lost
   packets covered, version 1 of its bit stream
 - `front`: level control and voice activation for a microphone; `jitter`: the jitter buffer; `mix`:
