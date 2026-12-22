@@ -909,7 +909,7 @@ fn bruecke_zwei(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 
 pub fn bilder(dir: &str) -> i32 {
     // (the jet's are in their own file)
-    crate::t_schiessbahn_bilder::bilder(dir).or_else(|| crate::t_pegasus_bilder::bilder(dir)).or_else(|| crate::t_awacs_bilder::bilder(dir)).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_raeumen_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
+    crate::t_mast_bilder::bilder(dir).or_else(|| crate::t_schiessbahn_bilder::bilder(dir)).or_else(|| crate::t_pegasus_bilder::bilder(dir)).or_else(|| crate::t_awacs_bilder::bilder(dir)).or_else(|| crate::t_abwurf_bilder::bilder(dir)).or_else(|| crate::t_raeumen_bilder::bilder(dir)).or_else(|| crate::t_jet_bilder::bilder(dir)).unwrap_or_else(|| uebrige(dir))
 }
 
 pub fn uebrige(dir: &str) -> i32 {

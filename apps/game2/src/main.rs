@@ -188,6 +188,7 @@ mod t_panzer;
 mod t_fahrwerk;
 mod t_fernglas;
 mod t_mast;
+mod t_mast_bilder;
 mod t_passanten;
 mod t_rauch;
 mod t_reparatur;

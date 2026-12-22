@@ -208,7 +208,8 @@ impl Panzer {
         self.gelenke[t.hub] = hin(self.gelenke[t.hub], soll, g[t.hub].tempo * DT);
         // (somebody at its screen: where he looks, level; else home)
         let q = if m.besetzt && (m.selbst || m.gewollt) {
-            let k = kurs(l) + m.blick[0];
+            // (the bearing it had before the step: the car has turned under it since)
+            let k = m.kurs.unwrap_or_else(|| kurs(l)) + m.blick[0];
             im_rumpf(l, dreh([k, m.blick[1]]).rotate(VORN))
         } else {
             [0.0; 2]

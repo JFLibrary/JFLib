@@ -44,7 +44,7 @@ pub fn run(c: &mut Ctx) {
 }
 
 /// the yaw that looks from one place to the other
-fn richtung(a: [f64; 2], b: [f64; 2]) -> f64 {
+pub fn richtung(a: [f64; 2], b: [f64; 2]) -> f64 {
     atan2(b[0] - a[0], b[1] - a[1])
 }
 
@@ -136,7 +136,7 @@ fn auge_noetig(g: &Gelaende, a: [f64; 2], b: [f64; 2]) -> (f64, f64) {
 }
 
 /// two open places of the heath so far apart with what is asked of the way between them
-fn paar(g: &Gelaende, weit: f64, gut: &dyn Fn(f64, f64) -> bool) -> Option<([f64; 2], [f64; 2])> {
+pub fn paar(g: &Gelaende, weit: f64, gut: &dyn Fn(f64, f64) -> bool) -> Option<([f64; 2], [f64; 2])> {
     let offen = |p: [f64; 2]| p[0].abs() < 940.0 && p[1].abs() < 940.0 && [[0.0, 0.0], [16.0, 0.0], [-16.0, 0.0], [0.0, 16.0], [0.0, -16.0]].iter().all(|q| wald(p[0] + q[0], p[1] + q[1]) < 0.02);
     // (level enough for a car to stand upright)
     let eben = |p: [f64; 2]| {
@@ -161,6 +161,12 @@ fn paar(g: &Gelaende, weit: f64, gut: &dyn Fn(f64, f64) -> bool) -> Option<([f64
         }
     }
     None
+}
+
+/// a place where a rise hides the car and its retracted head from a place beyond, and not the head on its mast; that place.  (An eye 2.4 m
+/// up does not see it, one 3.0 m up does: the retracted head's is at 2.2 m, on the mast at 3.4)
+pub fn kuppe_ort(g: &Gelaende) -> Option<([f64; 2], [f64; 2])> {
+    [620.0, 700.0, 540.0, 780.0].into_iter().find_map(|w| paar(g, w, &|h, holz| h > 2.42 && h < 2.95 && holz == 0.0))
 }
 
 fn technik(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
@@ -309,8 +315,7 @@ fn blick(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 }
 
 fn kuppe(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    // (an eye 2.4 m up does not see it, one 3.0 m up does: the retracted head stands at 2.2 m, on the mast at 3.3)
-    let (a, b) = [620.0, 700.0, 540.0, 780.0].into_iter().find_map(|w| paar(g, w, &|h, holz| h > 2.42 && h < 2.95 && holz == 0.0)).ok_or("auf der Heide liegt keine Kuppe, über die nur der Mast schaut")?;
+    let (a, b) = kuppe_ort(g).ok_or("auf der Heide liegt keine Kuppe, über die nur der Mast schaut")?;
     let mut s = neu(g, a, b, &[(Art::T90M, b, 1)])?;
     setz(&mut s, 3);
     let ziel = mitte(&s, 1)?;
