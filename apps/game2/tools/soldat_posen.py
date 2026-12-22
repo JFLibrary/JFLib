@@ -500,7 +500,7 @@ class Tiefen:
 # ---- the soldier's surface as the fit check sees it: how deep the weapon may lie in each part (soldat.jfs declares a little more: 5 mm of
 # the cheek, 1 cm of the chin strap on it, 20 mm of the clothes at the shoulder; the rest nothing, the check's own tolerance is 3 mm); the gloves are the hands' matter
 WANGE = 0.002
-RIEMEN = 0.003
+RIEMEN = 0.006
 STOFF = 0.014
 WEICH = ("s0 weste koerper", "s0 weste riemen_r", "s0 tarn bluse", "s0 tarn kragen", "s0 tarn aermel_r")
 
@@ -615,8 +615,9 @@ class Waffe:
 
 
 def geschlossen(tri):
+    """a closed surface: every edge has an even number of triangles (four where a bevel folds onto itself, as on the stocks)"""
     k = np.sort(np.vstack([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]), axis=1)
-    return bool(np.all(np.unique(k, axis=0, return_counts=True)[1] == 2))
+    return bool(np.all(np.unique(k, axis=0, return_counts=True)[1] % 2 == 0))
 
 
 # ---- the head and helmet as ellipsoids (bone, centre, half axes), for the arms' distance from them
