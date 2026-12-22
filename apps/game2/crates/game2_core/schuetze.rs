@@ -30,7 +30,7 @@ use physics::{Filter, Vec3};
 
 use crate::handwaffen::{Gelenk, Handwaffe};
 use crate::spiel::{Eingabe, Modus, Spiel, DT};
-use crate::waffen::{Flug, Waffe, PATRONE_46, PATRONE_556, PATRONE_762};
+use crate::waffen::{Flug, Waffe, PATRONE_46, PATRONE_545, PATRONE_556, PATRONE_762, PATRONE_762R, PATRONE_9, SCHROT_12};
 use crate::welt::{EBENE_AUTO, EBENE_PANZER, EBENE_WELT};
 use crate::werfer::{geschoss, Fang};
 
@@ -77,6 +77,11 @@ pub fn patrone(w: &Handwaffe) -> Option<(Waffe, f64, f64)> {
         "5,56 × 45 mm" => Some((PATRONE_556, 0.0040, 300.0)),
         "4,6 × 30 mm" => Some((PATRONE_46, 0.0020, 100.0)),
         "7,62 × 51 mm" => Some((PATRONE_762, 0.0095, 300.0)),
+        "5,45 × 39 mm" => Some((PATRONE_545, 0.0034, 300.0)),
+        "7,62 × 54 mm R" => Some((PATRONE_762R, 0.0096, 300.0)),
+        "9 × 19 mm" => Some((PATRONE_9, 0.0080, 25.0)),
+        // (nine balls of 3.5 g: the kick is the whole shot's)
+        "12/70" => Some((SCHROT_12, 0.0315, 25.0)),
         _ => None,
     }
 }
@@ -360,7 +365,10 @@ impl Schuetze {
         if let Some(f) = self.faecher[k].filter(|_| self.bereit() && (e.zuruecksetzen || e.nachladen) && feuert) {
             if f.vorrat > 0 && f.magazin < w.magazin {
                 let leer = !f.lauf && !w.gurt;
-                self.laden = Some(Laden { seit: 0.0, dauer: w.nachladen[usize::from(leer)], leer });
+                // (a tube is filled cartridge by cartridge: as long as there are some missing; the first and the last movement 0.6 s)
+                let fehlt = (w.magazin - f.magazin).min(f.vorrat);
+                let dauer = if w.je_patrone > 0.0 { 0.6 + w.je_patrone * fehlt as f64 + if leer { 0.6 } else { 0.0 } } else { w.nachladen[usize::from(leer)] };
+                self.laden = Some(Laden { seit: 0.0, dauer, leer });
             }
         }
         if let Some(l) = self.laden.as_mut() {
@@ -442,6 +450,9 @@ impl Schuetze {
         // (0 .. 1 .. 0 over a cycle after the shot)
         let hin_her = if self.seit < zyklus { sin(core::f64::consts::PI * self.seit / zyklus) } else { 0.0 };
         let phase = self.laden.map(|l| l.seit / l.dauer);
+        // (a pump gun: the fore-end back and forward by hand after the shot, the bolt with it; after a reload from empty once more)
+        let pumpe = w.gelenk("vorderschaft").is_some();
+        let pumpt = if self.seit < 0.75 && self.schuesse > 0 { sin(core::f64::consts::PI * clamp((self.seit - 0.2) / 0.5, 0.0, 1.0)) } else { 0.0 };
         // (a value between two points of a reload: 0 before a, 1 after b)
         let rampe = |a: f64, b: f64| phase.map_or(0.0, |p| clamp((p - a) / (b - a), 0.0, 1.0));
         let offen = !w.gurt && !f.lauf && f.magazin == 0 && patrone(w).is_some();
@@ -454,6 +465,13 @@ impl Schuetze {
         w.gelenke
             .iter()
             .map(|g| match g.name.as_str() {
+                "verschluss" | "vorderschaft" if pumpe => {
+                    let laedt = self.laden.filter(|l| l.leer && l.dauer - l.seit < 0.55).map_or(0.0, |l| sin(core::f64::consts::PI * clamp((l.dauer - l.seit) / 0.5, 0.0, 1.0)));
+                    g.bis * pumpt.max(laedt)
+                }
+                // (the flap under a tube swings up while cartridges go in; a hammer stands cocked over a loaded chamber)
+                "ladeklappe" if self.laden.is_some() => g.bis,
+                "schlagstueck" if f.lauf => g.bis,
                 // (empty, a closed bolt stays back on its catch until the charging handle lets it go)
                 "verschluss" if offen || self.laden.is_some_and(|l| l.leer) => g.bis * (1.0 - rampe(0.82, 0.9)),
                 "verschluss" => g.bis * hin_her,
@@ -632,8 +650,20 @@ impl Spiel {
             let ziel = sch.fang.filter(|f| f.fest(&w)).map(|f| f.ziel);
             if let Some(g) = self.gefecht.as_mut() {
                 match rund {
-                    Some(r) => g.abfeuern(Waffe { v0: w.v0, ..r.waffe }, ort, d * w.v0, false, ziel),
-                    None => g.abfeuern(Waffe { v0: w.v0, ..kugel }, ort, d * w.v0, leucht, None),
+                    Some(r) => {
+                        g.abfeuern(Waffe { v0: w.v0, ..r.waffe }, ort, d * w.v0, false, ziel);
+                    }
+                    // (buckshot: its balls about the middle of the shot, their dice the shot's number too)
+                    None if w.schrot > 0 => {
+                        for _ in 0..w.schrot {
+                            let (r, a) = (w.schrot_streuung * sqrt(wurf.f64()), core::f64::consts::TAU * wurf.f64());
+                            let (sa, ca) = sincos(a);
+                            g.abfeuern(Waffe { v0: w.v0, ..kugel }, ort, (d + quer * (r * ca) + auf * (r * sa)).normalize_or_zero() * w.v0, false, None);
+                        }
+                    }
+                    None => {
+                        g.abfeuern(Waffe { v0: w.v0, ..kugel }, ort, d * w.v0, leucht, None);
+                    }
                 };
             }
             sch.fang = None;

@@ -224,6 +224,12 @@ pub const LENKBOMBE_2: Waffe = Waffe { magazin: 2, vorrat: 2, ..LENKBOMBE };
 pub const PATRONE_556: Waffe = Waffe { name: "5,56 × 45 mm", munition: Munition::Voll, kaliber: 5.56, durchschlag: 7.0, abfall: 5.0, v0: 900.0, splitter: 0.05, wirkung: 0.015, ..LEER };
 pub const PATRONE_46: Waffe = Waffe { name: "4,6 × 30 mm", kaliber: 4.6, durchschlag: 5.0, abfall: 8.0, v0: 720.0, wirkung: 0.01, ..PATRONE_556 };
 pub const PATRONE_762: Waffe = Waffe { name: "7,62 × 51 mm", kaliber: 7.62, durchschlag: 9.0, abfall: 6.0, v0: 820.0, splitter: 0.08, wirkung: 0.02, ..PATRONE_556 };
+// (the model list)
+pub const PATRONE_545: Waffe = Waffe { name: "5,45 × 39 mm", kaliber: 5.45, v0: 900.0, ..PATRONE_556 };
+pub const PATRONE_762R: Waffe = Waffe { name: "7,62 × 54 mm R", v0: 825.0, ..PATRONE_762 };
+pub const PATRONE_9: Waffe = Waffe { name: "9 × 19 mm", kaliber: 9.0, durchschlag: 2.0, abfall: 10.0, v0: 350.0, wirkung: 0.01, ..PATRONE_556 };
+/// one ball of a buckshot cartridge
+pub const SCHROT_12: Waffe = Waffe { name: "12/70", kaliber: 8.4, durchschlag: 1.0, abfall: 20.0, v0: 400.0, splitter: 0.02, wirkung: 0.004, ..PATRONE_556 };
 
 // ---- rockets and guided missiles
 

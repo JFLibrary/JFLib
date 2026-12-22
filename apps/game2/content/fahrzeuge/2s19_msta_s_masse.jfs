@@ -44,8 +44,8 @@ let KUPPEL_Y = 1.800
 let LUKE = [-0.780, 1.804, -0.690, 0, 108]
 let ANTENNEN = [[1.180, 1.606, -2.520]]
 let ANTENNEN_AM_TURM = true
-// vor dem mittleren Winkelspiegel des Fahrers (in der Mitte vorn), vor dem Fenster des Direktzielfernrohrs links an der Wiege
-let SEHSCHLITZ = [0.000, 1.462, 2.375]
+// über dem Bug vor der Rohrstütze (dahinter läge sie dem Fahrer quer im Blick), vor dem Fenster des Direktzielfernrohrs links an der Wiege
+let SEHSCHLITZ = [0.000, 1.720, 2.960]
 let OPTIK = [0.440, 0.030, 1.560]
 // das 12,7-mm-MG auf der Kuppel des Kommandanten: seine Mündung bei Höhe 0 des Rohrs
 let TURM_MG = [-0.345, 1.330, 0.260]

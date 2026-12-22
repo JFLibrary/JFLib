@@ -43,9 +43,11 @@ pub fn run(c: &mut Ctx) {
 fn liste(c: &mut Ctx) {
     let w = militaer::waffen();
     let ids: Vec<&str> = w.iter().map(|x| x.id).collect();
-    c.check(ids == ["g95", "g36", "m4a1", "mp7a2", "mg5", "g28", "hk69a1", "panzerfaust_3", "fim_92_stinger"], || format!("die Waffen: {ids:?}"));
+    // (all the weapons there are, in the inventory's order)
+    let alle: Vec<&str> = game2_core::handwaffen::DATEIEN.iter().map(|d| d.0).collect();
+    c.check(ids == alle && ids[..3] == ["g95", "g36", "m4a1"], || format!("die Waffen: {ids:?}"));
     for x in &w {
-        c.check(!x.name.is_empty() && !x.art.is_empty() && !x.munition.is_empty() && x.laenge > 0.3, || format!("{}: {x:?}", x.id));
+        c.check(!x.name.is_empty() && !x.art.is_empty() && !x.munition.is_empty() && x.laenge > if x.art == "Pistole" { 0.15 } else { 0.3 }, || format!("{}: {x:?}", x.id));
     }
     let neu = Wahl::default();
     c.check(neu.haupt == "g95" && neu.zweit == "panzerfaust_3" && neu.standort == Standort::Hof, || format!("ein neuer Spieler: {neu:?}"));
