@@ -245,6 +245,8 @@ pub struct Leine {
     u: f64,
     /// seconds since the rocket came down
     faellt: f64,
+    /// the vehicle drove away from under it: its rope slipped out of the box
+    los: bool,
     /// the rocket's frame as it left, where the line is tied to it
     rot: Quat,
     d0: Vec3,
@@ -302,7 +304,7 @@ impl Leine {
         let ziel = l.transform_point(w.austritt) + quer + flach * WEIT;
         let ziel_y = unter(sim, Vec3::new(ziel.x, ab.y, ziel.z), 30.0, 90.0).unwrap_or(ab.y - 2.0);
         let steigt = clamp(d0.y / sqrt(d0.x * d0.x + d0.z * d0.z).max(0.2), 0.45, 1.0);
-        Leine { nr, von: p.nr, werfer, phase: Phase::Flug, seit: 0.0, rakete, unten: false, punkte: alloc::vec![ab, ab], alt: alloc::vec![ab, ab], ab, richtung: flach, quer, steigt, ziel_y, u: 0.0, faellt: 0.0, rot: rakete.rot, d0, heck: w.heck, geraeumt: 0 }
+        Leine { nr, von: p.nr, werfer, phase: Phase::Flug, seit: 0.0, rakete, unten: false, punkte: alloc::vec![ab, ab], alt: alloc::vec![ab, ab], ab, richtung: flach, quer, steigt, ziel_y, u: 0.0, faellt: 0.0, los: false, rot: rakete.rot, d0, heck: w.heck, geraeumt: 0 }
     }
 
     /// the arc: where the rocket's tail is, where it points
@@ -321,27 +323,35 @@ impl Leine {
         (VORLAUF..=VORLAUF + LADUNG).rev()
     }
 
+    /// a tick for those of its points from `ab` on that lie or fall, the last one tied to the vehicle until that drives away
+    fn fallen(&mut self, sim: &Simulation, austritt: Vec3, ab: usize) {
+        let n = self.punkte.len();
+        self.los |= (austritt - self.punkte[n - 2]).length() > 3.0 * GLIED;
+        if !self.los {
+            (self.punkte[n - 1], self.alt[n - 1]) = (austritt, austritt);
+        }
+        for i in ab..n - usize::from(!self.los) {
+            let (p, a) = (self.punkte[i], self.alt[i]);
+            let v = (p.y - a.y) * LUFT - 9.81 * DT * DT;
+            // (falling it goes a little to both sides: it is longer than the way it lies)
+            let k = i as f64;
+            let seite = if self.faellt < WELLT { (0.20 * sin(0.83 * k + self.nr as f64) + 0.09 * sin(1.9 * k)) * DT / WELLT } else { 0.0 };
+            let mut q = p + Vec3::new(-self.richtung.z * seite, v, self.richtung.x * seite);
+            self.alt[i] = p;
+            if let Some(y) = unter(sim, Vec3::new(q.x, p.y, q.z), 0.6, 0.06 - v.min(0.0)).map(|y| y + 0.05).filter(|&y| y > q.y) {
+                // (it lies)
+                q = Vec3::new(p.x, y, p.z);
+                self.alt[i] = q;
+            }
+            self.punkte[i] = q;
+        }
+    }
+
     /// a tick in the air: behind the rocket the line follows the way it flew and hangs through; when the rocket is down every point falls
     fn fliegen(&mut self, sim: &Simulation, austritt: Vec3) {
         self.seit += DT;
         if self.unten {
-            let n = self.punkte.len();
-            for i in 1..n - 1 {
-                let (p, a) = (self.punkte[i], self.alt[i]);
-                let v = (p.y - a.y) * LUFT - 9.81 * DT * DT;
-                // (falling it goes a little to both sides: it is longer than the way it lies)
-                let k = i as f64;
-                let seite = if self.faellt < WELLT { (0.20 * sin(0.83 * k + self.nr as f64) + 0.09 * sin(1.9 * k)) * DT / WELLT } else { 0.0 };
-                let mut q = p + Vec3::new(-self.richtung.z * seite, v, self.richtung.x * seite);
-                self.alt[i] = p;
-                if let Some(y) = unter(sim, Vec3::new(q.x, p.y, q.z), 0.6, 0.06 - v.min(0.0)).map(|y| y + 0.05).filter(|&y| y > q.y) {
-                    // (it lies)
-                    q = Vec3::new(p.x, y, p.z);
-                    self.alt[i] = q;
-                }
-                self.punkte[i] = q;
-            }
-            self.punkte[n - 1] = austritt;
+            self.fallen(sim, austritt, 1);
             self.faellt += DT;
             return;
         }
@@ -428,10 +438,14 @@ impl Gefecht {
 
     /// -> it is still there
     fn leine_tick(&mut self, sim: &mut Simulation, l: &mut Leine, laute: &mut Vec<Laut>) -> bool {
+        let p = &self.panzer[l.von];
+        let austritt = p.lage(sim).transform_point(p.bau.schnur[l.werfer].austritt);
+        if l.phase != Phase::Flug {
+            // (the rope: over the vehicle's roof as long as that stands there, then on the ground)
+            l.fallen(sim, austritt, VORLAUF + LADUNG + 1);
+        }
         match l.phase {
             Phase::Flug => {
-                let p = &self.panzer[l.von];
-                let austritt = p.lage(sim).transform_point(p.bau.schnur[l.werfer].austritt);
                 l.fliegen(sim, austritt);
                 // (what hangs somewhere for good goes off there)
                 if l.liegt(sim) || l.seit > FLUGZEIT + 5.0 {

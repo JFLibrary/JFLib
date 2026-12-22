@@ -4,6 +4,7 @@
 //               line before the second field; 10 more: before the field for the plough; 20 more: the Leopard at that line in its place
 //   bilder      the pictures without the window: the lane from above and from its start; for both tanks the launcher up, the rocket going, the
 //               line in the air, on the ground, going off, the lane behind it, the Leopard in it; the plough at work and its furrow
+//   kosten      what the mines, a line and its going off add to the GPU's time of a frame (`--nur raeumen_kosten`)
 
 use alloc::format;
 use alloc::string::String;
@@ -14,7 +15,7 @@ use game2_core::raeumschnur::Phase;
 use game2_core::spiel::{Eingabe, Modus, Spiel};
 use physics::Vec3;
 
-use crate::bilder::{aufloesung, Studio};
+use crate::bilder::{ansicht, aufloesung, Studio};
 use crate::out;
 use crate::szene::Wetter;
 use crate::t_jet_bilder::{zeit, Foto};
@@ -100,6 +101,56 @@ fn vom_boden(f: &mut Foto, st: &mut Studio, name: &str, auge: [f64; 3], ziel: [f
     f.von(st, name, a, b, fov)
 }
 
+/// what the picture of the lane costs (`--nur raeumen_kosten`): over the second field with its mines and without them, with a line over it, while
+/// it goes off; the quarter of the frames that took least
+fn kosten(st: &mut Studio) -> Result<(), String> {
+    let (ruhe, halten) = (Eingabe::default(), Eingabe { schnur: true, ..Eingabe::default() });
+    stellen(&mut st.s, 0)?;
+    let x = rb::SPUREN[0];
+    let (auge, ziel) = (auf(&st.s, x + 5.0, rb::SCHNUR[0] + 5.0, 2.6), auf(&st.s, x, rb::SCHNUR[0] - 14.0, 0.0));
+    st.sz.bild.im_panzer = false;
+    let ts = st.dev.create_timestamps(2).map_err(|e| format!("{e}"))?;
+    let messen = |st: &mut Studio, e: &Eingabe, n: usize| -> Result<Vec<f64>, String> {
+        let mut je = Vec::new();
+        for k in 0..n {
+            st.s.tick(e);
+            st.bild(zeit());
+            st.sz.bild.im_panzer = false;
+            st.sz.bild.ansicht = ansicht(auge, ziel);
+            let t = st.off.frame_gpu(&st.dev, &mut st.sz, &ts).map_err(|e| format!("{e}"))?;
+            if k >= 6 {
+                je.push(t);
+            }
+        }
+        Ok(je)
+    };
+    let viertel = |mut v: Vec<f64>| {
+        v.sort_unstable_by(f64::total_cmp);
+        v.get(v.len() / 4).copied().unwrap_or(0.0)
+    };
+    let (mut mit, mut ohne) = (Vec::new(), Vec::new());
+    for _ in 0..6 {
+        mit.extend(messen(st, &ruhe, 30)?);
+        let weg = st.s.gefecht.as_mut().map(|g| {
+            g.raeumen.stand += 1;
+            core::mem::take(&mut g.raeumen.minen)
+        });
+        ohne.extend(messen(st, &ruhe, 30)?);
+        if let (Some(g), Some(m)) = (st.s.gefecht.as_mut(), weg) {
+            g.raeumen.stand += 1;
+            g.raeumen.minen = m;
+        }
+    }
+    still(st, halten, |s| phase(s).is_some())?;
+    still(st, ruhe, |s| phase(s).is_some_and(|p| p.1 > 1.5))?;
+    let luft = messen(st, &ruhe, 60)?;
+    still(st, ruhe, |s| phase(s).is_some_and(|p| matches!(p.0, Phase::Zuendung(_))))?;
+    let knall = messen(st, &ruhe, 120)?;
+    let teuerstes = knall.iter().copied().fold(0.0, f64::max);
+    crate::out(&format!("  die Räumbahn, GPU: mit Minen {:.2} ms, ohne {:.2}; eine Schnur in der Luft {:.2}; Zündung {:.2}, das teuerste Bild {teuerstes:.2}\n", viertel(mit), viertel(ohne), viertel(luft), viertel(knall)));
+    Ok(())
+}
+
 fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
     let (w, h) = aufloesung();
     let mut st = Studio::munster(w, h)?;
@@ -117,6 +168,9 @@ fn folge(dir: &str, nur: &[String]) -> Result<u32, String> {
         for (n, auge, ziel, fov) in v {
             f.von(&mut st, &format!("raeumen_bahn_{n}"), auge, ziel, fov)?;
         }
+    }
+    if f.will("raeumen_kosten") {
+        kosten(&mut st)?;
     }
     for (k, datei) in RAEUMER.into_iter().enumerate() {
         let x = rb::SPUREN[k];

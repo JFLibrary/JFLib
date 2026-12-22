@@ -299,6 +299,12 @@ fn schnur(c: &mut Ctx, g: &Arc<Gelaende>, n: &str, spur: usize) -> Result<(), St
     hin(&mut s, 1, x + 60.0, 700.0);
     einsteigen(&mut s, 0);
     feuern(c, &mut s, n)?;
+    // (he backs away from under it: the rope stays behind on the ground, nothing of it hangs in the air)
+    lauf(&mut s, 60 * 4, &Eingabe { vor: -1.0, ..NICHTS });
+    let l = r(&s).leinen.last().ok_or("keine Leine")?;
+    let ueber = l.punkte.iter().skip(1).map(|q| q.y - s.karte.as_ref().map_or(0.0, |k| k.hoehe(q.x, q.z))).fold(0.0, f64::max);
+    let weit = l.punkte.windows(2).map(|w| (w[1] - w[0]).length()).fold(0.0, f64::max);
+    c.check(ueber < 0.12 && weit < 5.0 && p(&s).fahrt < -1.0, || format!("{n}: er fährt mit {:.1} m/s zurück, das Seil hängt {ueber:.2} m über dem Boden, ein Stück ist {weit:.1} m lang", p(&s).fahrt));
     zuenden(&mut s);
     lauf(&mut s, 60 * 8, &NICHTS);
     lauf(&mut s, 60 * 8, &Eingabe { schnur: true, ..NICHTS });
