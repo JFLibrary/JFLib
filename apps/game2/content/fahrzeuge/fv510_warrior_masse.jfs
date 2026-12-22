@@ -1,0 +1,74 @@
+// (Munster) Die Maße des Schützenpanzers FV510 Warrior: was PANZER.md und FAHRZEUG.md verlangen, dazu ein paar Zahlen nur für das Modell.  Nur
+// Zahlen, Texte und Listen: das Spiel liest die Datei selbst.  Der Bezug: Boden y = 0, vorn +z, +x links, z = 0 die Mitte der aufliegenden Kette.
+// Das Vorbild: 6,34 m lang mit den Staukästen am Heck, 3,03 m breit, das Dach der Wanne auf 1,93 m, die Visiere auf 2,80 m; Bodenfreiheit 0,49 m,
+// Auflage der Kette 3,82 m, Kette 460 mm breit; Triebrad vorn, Leitrad hinten, drei Stützrollen.
+let NAME = "Warrior"
+let ANTRIEB = "kette"
+
+// ---- das Laufwerk: sechs Doppelrollen je Seite an Drehstäben
+let ACHSEN_Z = [1.910, 1.146, 0.382, -0.382, -1.146, -1.910]
+let ROLLEN_ART = ["a", "a", "a", "a", "a", "a"]
+let ROLLE_R = 0.320
+let ROLLE_Y = 0.395
+let AUS = 0.13
+let EIN = 0.19
+let SPUR = 1.255
+let ARM = 0.360
+let ARM_X = 1.036
+let ARM_Y = 0.560
+let ARM_NACH = [1, 1, 1, 1, 1, 1]
+let ARM_GEGEN = false
+
+// ---- die Kette: ein Bolzen je Glied, der Führungszahn in der Mitte, Gummipolster
+let GLIEDER = 81
+let TEILUNG = 0.1530
+let KETTENBREITE = 0.460
+let BOLZEN_Y = 0.045
+let AUF_ROLLE = 0.030
+let DURCHHANG = 0.012
+let ZAEHNE = 11
+let TRIEB = [2.620, 0.790]
+let LEIT = [-2.590, 0.680]
+let LEIT_R = 0.250
+let STUETZROLLEN = [[1.560, 0.880, 0.085], [0.000, 0.880, 0.085], [-1.560, 0.870, 0.085]]
+
+// ---- Wanne, Turm, Rohr
+let DACH = 1.930
+let TURM_X = 0.090
+let TURM_Z = 0.020
+let ZAPFEN = [0.360, 0.600]
+let MUENDUNG = 2.420
+let MUENDUNGEN = [[0.0, 0.0, 2.420]]
+let RUECKLAUF = 0.090
+let KUPPEL = [-0.440, -0.330]
+let KUPPEL_Y = 0.752
+let LUKE = [-0.440, 0.756, -0.635, 0, 97]
+let ANTENNEN = [[0.700, 0.690, -0.840], [-0.700, 0.690, -0.840]]
+let ANTENNEN_AM_TURM = true
+let SEHSCHLITZ = [0.700, 1.978, 1.680]
+// (das Visier sitzt fest auf dem Dach, das Auge dreht sich mit dem Rohr: so weit vor seinem Fenster bleibt es bis 45 Grad vor ihm und hat freie Sicht)
+let OPTIK = [0.490, 0.440, 0.260]
+let TURM_MG = [0.215, 0.010, 0.620]
+let BUG_MG = nil
+let WANNE_MITTE = [0.0, 1.220, -0.070]
+let WANNE_HALB = [1.500, 0.690, 3.120]
+let TURM_MITTE = [0.0, 0.420, -0.160]
+let TURM_HALB = [1.080, 0.370, 1.180]
+
+// ---- die Gelenke: die eine Tür im Heck (ihr Scharnier rechts), die zwei Klappen der großen Dachluke über dem Kampfraum, die Luken von Fahrer und
+// Richtschütze (die des Kommandanten ist luke)
+let GELENKE = [
+  {name: "hecktuer", an: "wanne", ort: [-0.560, 0.640, -2.990], achse: [0, 1, 0], art: "dreh", von: 0, bis: 95, ruhe: 0, tempo: 60, nutzen: "tuer"},
+  {name: "dachklappe links", an: "wanne", ort: [0.655, 1.972, -2.150], achse: [0, 0, -1], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 70, nutzen: "luke"},
+  {name: "dachklappe rechts", an: "wanne", ort: [-0.655, 1.972, -2.150], achse: [0, 0, 1], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 70, nutzen: "luke"},
+  {name: "luke fahrer", an: "wanne", ort: [1.015, 1.958, 1.300], achse: [0, 0, -1], art: "dreh", von: 0, bis: 100, ruhe: 0, tempo: 90, nutzen: "luke"},
+  {name: "luke richtschuetze", an: "turm", ort: [0.440, 0.744, -0.620], achse: [-1, 0, 0], art: "dreh", von: 0, bis: 97, ruhe: 0, tempo: 90, nutzen: "luke"},
+]
+let RAKETEN = []
+let RAKETEN_AN = "turm"
+let NEBEL = [[0.660, 0.300, 0.957, 25, 38], [0.789, 0.300, 0.845, 45, 38], [0.571, 0.430, 0.855, 25, 38], [0.700, 0.430, 0.743, 45, 38],
+  [-0.660, 0.300, 0.957, -25, 38], [-0.789, 0.300, 0.845, -45, 38], [-0.571, 0.430, 0.855, -25, 38], [-0.700, 0.430, 0.743, -45, 38]]
+let INSASSEN = []
+
+// ---- nur für das Modell: x der beiden Zahnkränze neben der Mitte der Kette
+let KRANZ = 0.112
