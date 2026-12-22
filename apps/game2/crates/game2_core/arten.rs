@@ -736,6 +736,17 @@ impl Art {
         matches!(self.datei(), "lkw_man_hx" | "pionierpanzer_dachs" | "bergepanzer_bueffel" | "brueckenleger_leguan")
     }
 
+    /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as
+    /// even as they were). The player can drive every one of them, also in the fight
+    pub fn wartet(self) -> bool {
+        self.jet().is_some() || self.aus_der_liste()
+    }
+
+    /// everything after the Pegasus in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their numbers)
+    pub fn aus_der_liste(self) -> bool {
+        self.nr() > Self::Pegasus.nr()
+    }
+
     /// who stops beside it gets ammunition; is mended
     pub fn bringt_munition(self) -> bool {
         self.datei() == "lkw_man_hx"

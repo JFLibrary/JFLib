@@ -276,7 +276,7 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
     let mut mehr: Vec<(Art, usize)> = Vec::new();
     let boden = Art::ALLE.into_iter().filter(|a| hat(*a) && auf_dem_hof(*a)).count();
     let nord = |n: usize, fliegt: bool| (-470.0 + 64.0 * n as f64, if fliegt { -1060.0 } else { -960.0 }, core::f64::consts::PI);
-    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !matches!(a, Art::Feldhaubitze | Art::C160 | Art::Pegasus)) {
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && !a.aus_der_liste() && !matches!(a, Art::Feldhaubitze | Art::C160 | Art::Pegasus)) {
         // Each aircraft waits in front of its hangar, also while the others fight.
         if art.jet().is_some() {
             let [x, z, gier] = game2_core::flugplatz::STAND;
@@ -360,6 +360,23 @@ pub fn munster_hinstellen(s: &mut Spiel, hat: impl Fn(Art) -> bool) {
         let [x, _, gier] = game2_core::flugplatz::STAND;
         let o = (Vec3::new(x, y, game2_core::pegasus::STAND_Z), gier);
         s.panzer_dazu(Art::Pegasus, o, o);
+    }
+    // ---- the model list (2026-12-22), after all the others for the same reason: they stay where they stand, also in the fight
+    for art in Art::ALLE.into_iter().filter(|a| hat(*a) && a.aus_der_liste()) {
+        let o = if art.fliegt() {
+            let p = PADS[luft % PADS.len()];
+            luft += 1;
+            [p[0], p[1]]
+        } else {
+            am_boden += 1;
+            stellplatz(am_boden - 1, boden)
+        };
+        let o = (Vec3::new(o[0], y, o[1]), 0.0);
+        s.panzer_dazu(art, o, o);
+        if let Some(g) = s.gefecht.as_mut() {
+            // (all that stands on the park is blue, militaer.rs `seite`)
+            g.partei(0);
+        }
     }
 }
 

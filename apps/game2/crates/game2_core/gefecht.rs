@@ -309,8 +309,8 @@ impl Gefecht {
                 ort.y = h.point.y + 0.02;
             }
             // (a helicopter begins the fight in the air: on the ground it would be a target)
-            // (a jet waits for its pilot)
-            let luft = kampf && self.bau[art.nr()].luft.as_ref().is_some_and(|f| f.jet.is_none());
+            // (a jet waits for its pilot, so does what came with the model list)
+            let luft = kampf && !art.wartet() && self.bau[art.nr()].luft.is_some();
             if luft {
                 ort.y += 38.0;
             }
@@ -401,8 +401,8 @@ impl Gefecht {
                     let geschosse = &self.geschosse;
                     self.zielflug.as_mut().map(|z| z.auftrag(&mut self.panzer[i], sim, geschosse))
                 }
-                // (no crew of its own flies a jet)
-                None if self.an && !self.panzer[i].zerstoert() && self.panzer[i].jet().is_none() => {
+                // (no crew of its own flies a jet or takes what only waits on the park)
+                None if self.an && !self.panzer[i].zerstoert() && !self.panzer[i].bau.art.wartet() => {
                     let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: &self.strassen, wolken: &wolken, uhr: self.uhr, hinweise: if self.panzer[i].seite == self.seite { &hinweise } else { &[] } };
                     Some(self.ki[i].tick(&bild))
                 }
@@ -476,8 +476,8 @@ impl Gefecht {
         self.fliegen(sim, laute);
         // ---- who is left
         if self.an && self.sieger.is_none() {
-            // (an empty jet at its place does not fight)
-            let lebt = |s: u8| self.panzer.iter().enumerate().any(|(i, p)| p.seite == s && !p.zerstoert() && (p.jet().is_none() || spieler.is_some() && i == self.mein));
+            // (an empty jet at its place does not fight, nor does what waits on the park)
+            let lebt = |s: u8| self.panzer.iter().enumerate().any(|(i, p)| p.seite == s && !p.zerstoert() && (!p.bau.art.wartet() || spieler.is_some() && i == self.mein));
             match (lebt(0), lebt(1)) {
                 (true, false) => self.sieger = Some(0),
                 (false, true) => self.sieger = Some(1),
