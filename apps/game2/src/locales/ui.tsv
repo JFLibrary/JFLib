@@ -562,6 +562,9 @@ In die Rafale steigen	Get into the Rafale
 In die Il-76MD steigen	Get into the Il-76MD
 In die Su-35S steigen	Get into the Su-35S
 In die F-16AM steigen	Get into the F-16AM
+An die Stugna-P treten	Step up to the Stugna-P
+An die Akeron MP treten	Step up to the Akeron MP
+An die Mistral 3 treten	Step up to the Mistral 3
 In den Eurofighter steigen	Get into the Eurofighter
 In die A400M steigen	Get into the A400M
 A400M	A400M
@@ -678,6 +681,9 @@ Rafale	Rafale
 Il-76MD	Il-76MD
 Su-35S	Su-35S
 F-16AM	F-16AM
+Stugna-P	Stugna-P
+Akeron MP	Akeron MP
+Mistral 3	Mistral 3
 Eurofighter	Eurofighter
 Noch einmal E: Schleudersitz.	E once more: ejection seat.
 Schleudersitz! Der Fallschirm öffnet sich von selbst.	Ejected! The parachute opens by itself.
@@ -727,6 +733,9 @@ Zweitwaffe	Second weapon
 keine	none
 Zu Fuß: 1 und 2 die Waffen, 3 die Hände, R nachladen. Die Wahl wird gespeichert.	On foot: 1 and 2 the weapons, 3 the hands, R reloads. The choice is kept.
 Waffenkammer	Armoury
+Mit Schalldämpfer	Suppressed
+ein Klick: als Hauptwaffe	a click: as main weapon
+ein Klick: als Zweitwaffe	a click: as second weapon
 Soldat	Soldier
 Schütze	Rifleman
 Helm, Weste, Magazintaschen	Helmet, vest, magazine pouches

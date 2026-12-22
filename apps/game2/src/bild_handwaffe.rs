@@ -374,14 +374,12 @@ impl Teile {
         Ok(())
     }
 
-    /// one of each in the armoury's shelter (waffenausgabe.rs), its joints at rest
+    /// one of each in the armoury's two shelters (waffenausgabe.rs), its joints at rest
     fn auslegen(&self, s: &mut Scene, gel: &Gelaende) -> gpu::Result<()> {
-        let da = game2_core::waffenausgabe::lage(gel);
-        for (name, l) in game2_core::waffenausgabe::waffen() {
+        for (name, l) in game2_core::waffenausgabe::waffen(gel) {
             let Some(k) = self.waffen.iter().position(|w| w.datei == name) else { continue };
             let Some(m) = self.modelle[k].as_ref() else { continue };
             let f = gruppen(&self.waffen[k], &[]);
-            let l = da.mul(&l);
             for (i, teile) in m.stoffe.iter().enumerate() {
                 let t = match m.gelenk[i] {
                     Some(j) if !f[j].1 => continue,

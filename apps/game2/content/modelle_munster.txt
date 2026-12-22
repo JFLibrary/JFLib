@@ -77,6 +77,7 @@ munster_drohne_mavic fahrzeuge/mavic_3.jfs
 munster_drohne_lancet fahrzeuge/lancet_3.jfs
 munster_drohne_fpv fahrzeuge/fpv_drohne.jfs
 munster_waffenausgabe munster/waffenausgabe.jfs
+munster_waffenkammer munster/waffenausgabe.jfs art=kammer
 munster_igel munster/igel.jfs
 munster_zaun munster/zaun.jfs
 munster_uebungshaus_a munster/uebungshaus_a.jfs
@@ -159,6 +160,45 @@ munster_waffe_mp7sd waffen/mp7sd.jfs teile=1 tex=256
 munster_waffe_rgw_90 waffen/rgw_90.jfs teile=1 tex=256
 munster_waffe_rpg_29 waffen/rpg_29.jfs teile=1 tex=256
 munster_waffe_9k338_igla_s waffen/9k338_igla_s.jfs teile=1 tex=256
+munster_waffe_hk416_f waffen/hk416_f.jfs teile=1 tex=256
+munster_waffe_ak_74m waffen/ak_74m.jfs teile=1 tex=256
+munster_waffe_l85a3 waffen/l85a3.jfs teile=1 tex=256
+munster_waffe_hk416_f_sd waffen/hk416_f_sd.jfs teile=1 tex=256
+munster_waffe_m4a1_sd waffen/m4a1_sd.jfs teile=1 tex=256
+munster_waffe_ak_12_sd waffen/ak_12_sd.jfs teile=1 tex=256
+munster_waffe_l85a3_sd waffen/l85a3_sd.jfs teile=1 tex=256
+munster_waffe_maljuk_sd waffen/maljuk_sd.jfs teile=1 tex=256
+munster_waffe_mk_18_cqbr waffen/mk_18_cqbr.jfs teile=1 tex=256
+munster_waffe_pp_2000 waffen/pp_2000.jfs teile=1 tex=256
+munster_waffe_aks_74u waffen/aks_74u.jfs teile=1 tex=256
+munster_waffe_l22a2 waffen/l22a2.jfs teile=1 tex=256
+munster_waffe_hk416_f_c waffen/hk416_f_c.jfs teile=1 tex=256
+munster_waffe_m240b waffen/m240b.jfs teile=1 tex=256
+munster_waffe_pkm waffen/pkm.jfs teile=1 tex=256
+munster_waffe_l7a2_gpmg waffen/l7a2_gpmg.jfs teile=1 tex=256
+munster_waffe_mag_58 waffen/mag_58.jfs teile=1 tex=256
+munster_waffe_m110a1 waffen/m110a1.jfs teile=1 tex=256
+munster_waffe_swdm waffen/swdm.jfs teile=1 tex=256
+munster_waffe_uar_10 waffen/uar_10.jfs teile=1 tex=256
+munster_waffe_l129a1 waffen/l129a1.jfs teile=1 tex=256
+munster_waffe_scar_h_pr waffen/scar_h_pr.jfs teile=1 tex=256
+munster_waffe_saiga_12k waffen/saiga_12k.jfs teile=1 tex=256
+munster_waffe_m17 waffen/m17.jfs teile=1 tex=256
+munster_waffe_mp_443_gratsch waffen/mp_443_gratsch.jfs teile=1 tex=256
+munster_waffe_fort_17 waffen/fort_17.jfs teile=1 tex=256
+munster_waffe_l131a1 waffen/l131a1.jfs teile=1 tex=256
+munster_waffe_glock_17_fr waffen/glock_17_fr.jfs teile=1 tex=256
+munster_waffe_m320_glm waffen/m320_glm.jfs teile=1 tex=256
+munster_waffe_l123a3 waffen/l123a3.jfs teile=1 tex=256
+munster_waffe_hk269_f waffen/hk269_f.jfs teile=1 tex=256
+munster_waffe_gp_34 waffen/gp_34.jfs teile=1 tex=256
+munster_waffe_gp_25 waffen/gp_25.jfs teile=1 tex=256
+munster_waffe_at4_cs waffen/at4_cs.jfs teile=1 tex=256
+munster_waffe_fgm_148_javelin waffen/fgm_148_javelin.jfs teile=1 tex=256
+munster_waffe_rpg_7w waffen/rpg_7w.jfs teile=1 tex=256
+munster_waffe_nlaw waffen/nlaw.jfs teile=1 tex=256
+munster_waffe_piorun waffen/piorun.jfs teile=1 tex=256
+munster_waffe_starstreak_hvm waffen/starstreak_hvm.jfs teile=1 tex=256
 # (military wave 2) the player on foot: the soldier on the skeleton of the town's people (content/militaer/soldat.jfs)
 munster_soldat militaer/soldat.jfs tex=512
 # (the model list) the soldier in his side's uniform with his outfit (militaer.rs ROLLEN)
@@ -456,3 +496,12 @@ su_35s_wrack2 fahrzeuge/su_35s.jfs teile=1 zustand=ausgebrannt
 f_16am fahrzeuge/f_16am.jfs teile=1
 f_16am_wrack1 fahrzeuge/f_16am.jfs teile=1 zustand=beschaedigt
 f_16am_wrack2 fahrzeuge/f_16am.jfs teile=1 zustand=ausgebrannt
+stugna_p fahrzeuge/stugna_p.jfs teile=1
+stugna_p_wrack1 fahrzeuge/stugna_p.jfs teile=1 zustand=beschaedigt
+stugna_p_wrack2 fahrzeuge/stugna_p.jfs teile=1 zustand=ausgebrannt
+akeron_mp fahrzeuge/akeron_mp.jfs teile=1
+akeron_mp_wrack1 fahrzeuge/akeron_mp.jfs teile=1 zustand=beschaedigt
+akeron_mp_wrack2 fahrzeuge/akeron_mp.jfs teile=1 zustand=ausgebrannt
+mistral_3 fahrzeuge/mistral_3.jfs teile=1
+mistral_3_wrack1 fahrzeuge/mistral_3.jfs teile=1 zustand=beschaedigt
+mistral_3_wrack2 fahrzeuge/mistral_3.jfs teile=1 zustand=ausgebrannt

@@ -11,7 +11,7 @@ surfaces and the soldier's from modeltool, and checked by modeltool's motion and
 again, tamer or further from the body.
 
     python apps/game2/tools/soldat_posen.py [--jobs 6] [--modeltool build/win/modeltool.exe]   write both files (about an hour and a half)
-    python apps/game2/tools/soldat_posen.py --nur mg5,g28     only these weapons' poses, the others as the last run left them
+    python apps/game2/tools/soldat_posen.py --nur mg5,g28     only these weapons' poses, the others as the last run left them (--weiter: go on where it broke off)
     python apps/game2/tools/soldat_posen.py --pruefen  only modeltool's checks of the 54 poses as they are written: 0 findings
     python apps/game2/tools/soldat_posen.py --zeigen   only print each key's contacts (what touches the ground) and the searches
 """
@@ -334,20 +334,25 @@ WAFFEN = ["g95", "g36", "m4a1", "mp7a2", "mg5", "g28", "hk69a1", "panzerfaust_3"
           # (the model list)
           "ak_12", "pkp_petscheneg", "m870", "m1014", "g95sd", "mp7sd", "p8", "rgw_90", "rpg_29", "9k338_igla_s",
           "hk416_f", "ak_74m", "l85a3", "hk416_f_sd", "m4a1_sd", "ak_12_sd", "l85a3_sd", "maljuk_sd",
-          "mk_18_cqbr", "pp_2000", "aks_74u", "l22a2", "hk416_f_c", "m240b", "pkm", "l7a2_gpmg", "mag_58"]
+          "mk_18_cqbr", "pp_2000", "aks_74u", "l22a2", "hk416_f_c", "m240b", "pkm", "l7a2_gpmg", "mag_58",
+          "m110a1", "swdm", "uar_10", "l129a1", "scar_h_pr", "saiga_12k", "m17", "mp_443_gratsch", "fort_17", "l131a1", "glock_17_fr",
+          "m320_glm", "l123a3", "hk269_f", "gp_34", "gp_25", "at4_cs", "fgm_148_javelin", "rpg_7w", "nlaw", "piorun", "starstreak_hvm"]
 # a weapon held like another one: its search begins at that one's poses (one start, near it) instead of the general starts; where all the
 # points of the hold are the same (a suppressor before the same rifle), it takes that one's poses as they are.  The checks are the same for
 # all, and a pose they find something in is searched from the general starts
 WIE = {"hk416_f": "m4a1", "ak_74m": "ak_12", "hk416_f_sd": "hk416_f", "m4a1_sd": "m4a1", "ak_12_sd": "ak_12", "l85a3_sd": "l85a3", "maljuk_sd": "l85a3",
        "mk_18_cqbr": "m4a1", "pp_2000": "mp7a2", "aks_74u": "ak_74m", "hk416_f_c": "hk416_f", "pkm": "pkp_petscheneg", "l7a2_gpmg": "pkp_petscheneg",
-       "mag_58": "l7a2_gpmg"}
+       "mag_58": "l7a2_gpmg", "m110a1": "g28", "swdm": "g28", "uar_10": "g28", "l129a1": "g28", "scar_h_pr": "g28", "saiga_12k": "ak_74m",
+       "m17": "p8", "mp_443_gratsch": "p8", "fort_17": "p8", "l131a1": "p8", "glock_17_fr": "l131a1",
+       "m320_glm": "hk69a1", "l123a3": "hk69a1", "hk269_f": "m320_glm", "gp_34": "ak_12", "gp_25": "ak_74m", "at4_cs": "rgw_90",
+       "fgm_148_javelin": "panzerfaust_3", "rpg_7w": "panzerfaust_3", "nlaw": "at4_cs", "piorun": "9k338_igla_s", "starstreak_hvm": "9k338_igla_s"}
 ZIEL_W = ROOT / "apps/game2/content/militaer/waffenhaltung.jfs"
 AUGE_R = np.array([-0.034, 1.664 - DK, 0.095])
-ROHRE = ("panzerfaust_3", "fim_92_stinger", "rgw_90", "rpg_29", "9k338_igla_s")
+ROHRE = ("panzerfaust_3", "fim_92_stinger", "rgw_90", "rpg_29", "9k338_igla_s", "at4_cs", "fgm_148_javelin", "rpg_7w", "nlaw", "piorun", "starstreak_hvm")
 # (the left hand round a grip that stands down from the weapon, not under a handguard)
-SENKRECHT = ("mp7a2", "mp7sd", "panzerfaust_3", "rgw_90", "pp_2000", "l22a2")
+SENKRECHT = ("mp7a2", "mp7sd", "panzerfaust_3", "rgw_90", "pp_2000", "l22a2", "m320_glm", "hk269_f", "gp_34", "gp_25", "fgm_148_javelin")
 # (no stock: before the eye with the arms stretched, both hands round the grip; not aimed before the belly, the muzzle down)
-PISTOLEN = ("p8",)
+PISTOLEN = ("p8", "m17", "mp_443_gratsch", "fort_17", "l131a1", "glock_17_fr")
 VORM_BAUCH = np.array([-0.01, 1.20, 0.29])
 # aiming the stock's pad lies here, on the vest before the right shoulder's joint; a tube's support on top of the shoulder (spine_03)
 TASCHE = np.array([-0.115, 1.425, 0.095])
@@ -856,9 +861,9 @@ def parameter(name, haltung, zielt, zahm=0):
     m = masse(name)
     # (the MG5's sight sits 30 cm before its pad: aiming, the body bends further over it, lying it turns further; its head and
     # the G28's turn further to the stock)
-    weit_vorn = name in ("mg5", "rpg_29") and zielt
+    weit_vorn = name in ("mg5", "rpg_29", "m240b") and zielt
     # (tubes with their sight far out beside them: lying, the head leans away from it, the body turns further)
-    seitlich = name in ("rgw_90", "rpg_29") and haltung == "liegen"
+    seitlich = name in ("rgw_90", "rpg_29", "at4_cs", "fgm_148_javelin", "rpg_7w", "nlaw", "piorun", "starstreak_hvm") and haltung == "liegen"
     p = [("dreh", 15.0, 0.0, 45.0, 0.003), ("links", 0.0, -45.0, 45.0, 0.0005)]
     p += [("ellbogen_r", 0.0, -60.0, 60.0, 0.0004), ("ellbogen_l", 0.0, -60.0, 60.0, 0.0004)]
     if haltung == "liegen":
@@ -872,7 +877,7 @@ def parameter(name, haltung, zielt, zahm=0):
         p += [("beugen", 4.0, 0.0, 22.0 if weit_vorn else 15.0, 0.006), ("becken", 0.0, 0.0, 15.0, 0.004 if haltung == "hocken" else 0.012)]
         nick0 = 0.0
     if zielt:
-        p += [("nick", nick0 + 8.0, nick0 - 10.0, nick0 + 24.0, 0.012), ("roll", 0.0, -30.0 if seitlich else -20.0, 10.0, 0.004) if rohr else ("roll", 12.0, 0.0, 26.0, 0.004), ("gier", 0.0, -12.0, 20.0 if name in ("mg5", "g28") else 12.0, 0.01), ("vor", 10.0, 0.0, 20.0, 0.003),
+        p += [("nick", nick0 + 8.0, nick0 - 10.0, nick0 + 24.0, 0.012), ("roll", 0.0, -30.0 if seitlich else -20.0, 10.0, 0.004) if rohr else ("roll", 12.0, 0.0, 26.0, 0.004), ("gier", 0.0, -12.0, 20.0 if name in ("mg5", "g28", "m240b", "m110a1", "swdm", "uar_10", "l129a1", "scar_h_pr") else 12.0, 0.01), ("vor", 10.0, 0.0, 20.0, 0.003),
               ("hinten", -0.07, -0.22 if haltung == "liegen" else -0.085, -0.06, 0.0) if name in PISTOLEN else ("hinten", 0.02, 0.0, 0.05, 0.0) if m["fernrohr"] else ("hinten", 0.05, 0.0, 0.14, 0.0)]
     else:
         p += [("nick", nick0 + 4.0, nick0 - 5.0, nick0 + 12.0, 0.01), ("roll", -8.0, -25.0, 0.0, 0.004) if seitlich else ("roll", 0.0, 0.0, 0.0, 0.0)]
@@ -1218,7 +1223,8 @@ def schreiben_waffen(schreiben_ok):
     """the file of the weapons' poses: the searches side by side (--jobs N, default 6); then modeltool's checks, and the poses they find
     something in searched again, at most three times each: tamer where the skin suffers, further from the body where the weapon is in it;
     of a pose's tries the one with the least depth found stays.
-    --nur NAME,NAME: only these weapons, the others as the last run left them (build/soldat_posen/stand.json)"""
+    --nur NAME,NAME: only these weapons, the others as the last run left them (build/soldat_posen/stand.json)
+    --weiter: of these, what the last run found for the same points and shape is not searched again, only checked"""
     import json
     from concurrent.futures import ProcessPoolExecutor
     jobs = int(argument("--jobs", "6"))
@@ -1233,7 +1239,10 @@ def schreiben_waffen(schreiben_ok):
     assert all(a in alt or a in aufgaben for a in alle_posen()), "--nur braucht einen ganzen Lauf davor"
     fertig = {a: tuple(v) for a, v in alt.items() if a not in aufgaben}
     stufe = {a: (0, 0) for a in aufgaben}
-    offen = list(aufgaben)
+    if "--weiter" in sys.argv:
+        fertig.update({a: tuple(alt[a]) for a in aufgaben if a in alt and alt[a][3] == fuer(a[0])})
+    offen = [a for a in aufgaben if a not in fertig]
+    erste = True
     texte = []
     beste = {}
 
@@ -1242,7 +1251,8 @@ def schreiben_waffen(schreiben_ok):
         import re
         meine = [t for t in texte if t.startswith(" ".join(a) + ":") or f"waffe_{'_'.join(a)}:" in t]
         return sum(1.0 + max([float(m) for m in re.findall(r"([\d.]+) mm", t)] or [5.0]) for t in meine)
-    while offen:
+    while offen or erste:
+        erste = False
         with ProcessPoolExecutor(max_workers=jobs) as ex:
             rest = list(offen)
             while rest:

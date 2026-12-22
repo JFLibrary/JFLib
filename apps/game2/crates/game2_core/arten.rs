@@ -909,6 +909,14 @@ const SU_35S: Werte = Werte { masse: 25_300.0, vor: 400.0, anzug: 9.0, waffen: &
 /// one engine, small and nimble
 const F_16AM: Werte = Werte { masse: 11_500.0, vor: 395.0, anzug: 9.0, waffen: &[M61_20, AIM_9, AIM_120_2, LENKBOMBE], ..EUROFIGHTER };
 
+/// the gunner sits a few steps away at a screen
+const STUGNA_P: Werte = Werte { waffen: &[STUGNA], ..SPIKE_LR2 };
+
+const AKERON_MP: Werte = Werte { waffen: &[AKERON], ..SPIKE_LR2 };
+
+/// against what flies, one man at the pole
+const MISTRAL_3: Werte = Werte { turm_tempo: 60.0 * GRAD, rohr_tempo: 40.0 * GRAD, waffen: &[MISTRAL_1], ..SPIKE_LR2 };
+
 struct Eintrag {
     datei: &'static str,
     name: &'static str,
@@ -1036,6 +1044,9 @@ arten! {
     Il76 "il_76md" "Il-76MD" "In die Il-76MD steigen" 0 IL_76MD;
     Su35S "su_35s" "Su-35S" "In die Su-35S steigen" 1 SU_35S;
     F16AM "f_16am" "F-16AM" "In die F-16AM steigen" 0 F_16AM;
+    StugnaP "stugna_p" "Stugna-P" "An die Stugna-P treten" 0 STUGNA_P;
+    AkeronMp "akeron_mp" "Akeron MP" "An die Akeron MP treten" 0 AKERON_MP;
+    Mistral3 "mistral_3" "Mistral 3" "An die Mistral 3 treten" 0 MISTRAL_3;
 }
 
 impl Art {
@@ -1083,7 +1094,7 @@ impl Art {
 
     /// a gun or a missile on the ground: it has no engine, men or a lorry move it
     pub fn gezogen(self) -> bool {
-        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120")
+        matches!(self.datei(), "feldhaubitze" | "versorgungsanhaenger" | "flak_35_gdf" | "spike_lr2" | "kornet_em" | "moerser_120" | "stugna_p" | "akeron_mp" | "mistral_3")
     }
 
     pub fn repariert(self) -> bool {

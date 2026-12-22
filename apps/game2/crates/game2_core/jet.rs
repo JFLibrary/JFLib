@@ -250,7 +250,7 @@ pub const IL_76MD: Jetwerte = Jetwerte {
     auftrieb: [5.7, 2.2],
     alpha: 16.0 * GRAD,
     induziert: 0.048,
-    cw: 0.036,
+    cw: 0.040,
     cw_fahrwerk: 0.022,
     cw_klappe: 0.055,
     schirm: 0.0,

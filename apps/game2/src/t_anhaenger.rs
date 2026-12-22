@@ -659,7 +659,7 @@ fn schaden(c: &mut Ctx) -> Result<(), String> {
 /// a missile on its tripod (the model list): it stands still, the gunner lays it by his keys, it goes up to the tank and hits it; the lorry does not
 /// take it on its hook
 fn dreibein(c: &mut Ctx) -> Result<(), String> {
-    for (art, gegner) in [(Art::SpikeLr2, Art::T90M), (Art::Kornet, Art::Leopard)] {
+    for (art, gegner) in [(Art::SpikeLr2, Art::T90M), (Art::Kornet, Art::Leopard), (Art::StugnaP, Art::T90M), (Art::AkeronMp, Art::T90M)] {
         let n = art.name();
         let mut s = ebene()?;
         let o = (Vec3::new(X, 0.05, 0.0), 0.0);

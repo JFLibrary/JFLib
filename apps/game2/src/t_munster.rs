@@ -1053,6 +1053,10 @@ fn lauf_bilder(dir: &str) -> Result<u32, String> {
         for (k, von, nach, fov) in [("", [6.5, 2.0, 9.5], [0.5, 1.2, 0.0], 58.0), ("_tisch", [-3.6, 1.75, 3.1], [-1.2, 0.9, 0.6], 60.0), ("_tisch2", [3.4, 1.75, 3.1], [1.6, 0.9, 0.6], 60.0), ("_wand", [-1.0, 1.7, 0.2], [-1.0, 1.55, -2.6], 78.0), ("_granaten", [-4.0, 1.75, -0.9], [-4.0, 0.95, -2.0], 66.0), ("_geschosse", [0.6, 1.8, -0.5], [0.8, 0.95, -2.0], 70.0), ("_geraet", [3.4, 1.75, -0.8], [3.5, 0.95, -2.0], 62.0), ("_pioniere", [4.7, 1.75, -0.8], [4.9, 0.95, -2.0], 62.0), ("_bomben", [9.9, 2.6, 6.2], [9.9, 0.3, 0.0], 62.0), ("_trage", [7.2, 1.9, 3.9], [6.6, 0.2, 0.3], 56.0)] {
             foto(&mut st, &format!("ausgabe{k}"), a(von[0], von[1], von[2]), a(nach[0], nach[1], nach[2]), fov)?;
         }
+        let o = g.ort(game2_core::waffenausgabe::KAMMER[0], game2_core::waffenausgabe::KAMMER[1]);
+        for (k, von, nach, fov) in [("", [6.5, 2.0, 9.5], [0.5, 1.2, 0.0], 58.0), ("_vorn", [-3.6, 1.75, 3.1], [-1.2, 0.9, 0.6], 60.0), ("_vorn2", [3.4, 1.75, 3.1], [1.6, 0.9, 0.6], 60.0), ("_hinten", [0.0, 1.8, 0.4], [0.0, 0.9, -2.0], 75.0)] {
+            foto(&mut st, &format!("kammer{k}"), o + Vec3::new(von[0], von[1], von[2]), o + Vec3::new(nach[0], nach[1], nach[2]), fov)?;
+        }
     }
     // ---- the drones on their stands at the apron's edge, each and the row
     if will("drohne") {

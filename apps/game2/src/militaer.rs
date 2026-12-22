@@ -41,6 +41,8 @@ pub struct Waffe {
     pub art: String,
     pub munition: String,
     pub laenge: f64,
+    /// its shelf in the armoury (a text of the window): its kind, those with a suppressor together
+    pub fach: String,
 }
 
 /// the weapons in the inventory's order, as their files say (none if a file is broken: game2 --test waffen finds that)
@@ -48,7 +50,7 @@ pub fn waffen() -> Vec<Waffe> {
     game2_core::handwaffen::Handwaffe::alle()
         .unwrap_or_default()
         .into_iter()
-        .map(|w| Waffe { id: w.datei, name: w.name, art: w.art, munition: w.kaliber, laenge: w.laenge })
+        .map(|w| Waffe { id: w.datei, name: w.name, fach: if w.gedaempft { String::from("Mit Schalldämpfer") } else { w.art.clone() }, art: w.art, munition: w.kaliber, laenge: w.laenge })
         .collect()
 }
 
@@ -80,6 +82,7 @@ pub fn texte() -> Vec<String> {
     let mut v: Vec<String> = Vec::new();
     for w in waffen() {
         v.push(w.art.clone());
+        v.push(w.fach.clone());
         if let (_, Some(x)) = kaliber(&w.munition) {
             v.push(String::from(x));
         }
@@ -481,10 +484,13 @@ const ID_HAUPT: u32 = 200;
 const ID_ZWEIT: u32 = 201;
 const ID_KARTE: u32 = 202;
 const ID_ROLLE: u32 = 203;
+const ID_FACH: u32 = 204;
 const ID_ORT: u32 = 210;
 const ID_FAHRZEUG: u32 = 220;
 pub const ID_STARTEN: u32 = 230;
 const ID_ZURUECK: u32 = 231;
+/// the armoury's weapons, by their number in the list
+const ID_WAFFE: u32 = 400;
 /// the rows in their order for the arrows and the pad's cross
 const REIHE: [u32; 13] = [ID_ROLLE, ID_HAUPT, ID_ZWEIT, ID_KARTE, ID_ORT, ID_ORT + 1, ID_ORT + 2, ID_ORT + 3, ID_ORT + 4, ID_ORT + 5, ID_FAHRZEUG, ID_ZURUECK, ID_STARTEN];
 
@@ -513,6 +519,9 @@ pub struct Heim {
     pub wahl: Wahl,
     datei: &'static str,
     liste: Vec<Waffe>,
+    /// the armoury's shelf that is open (Waffe::fach), and whether a click there is for the second weapon
+    fach: String,
+    zweit: bool,
     /// the vehicles the training area has
     pub fahrzeuge: Vec<Art>,
     /// the map's picture, its version; where the places are on it
@@ -522,7 +531,9 @@ pub struct Heim {
 
 impl Heim {
     pub fn neu(datei: &'static str) -> Heim {
-        Heim { wahl: Wahl::laden(datei), datei, liste: waffen(), fahrzeuge: Vec::new(), vorschau: None, orte: None }
+        let (wahl, liste) = (Wahl::laden(datei), waffen());
+        let fach = liste.iter().find(|w| w.id == wahl.haupt).map_or(String::new(), |w| w.fach.clone());
+        Heim { wahl, datei, liste, fach, zweit: false, fahrzeuge: Vec::new(), vorschau: None, orte: None }
     }
 
     /// the vehicles there are (the baked ones); the one chosen stays if it is among them
@@ -568,7 +579,69 @@ impl Heim {
             }
         }
         let neu = String::from(ids[k as usize]);
-        if zweit { self.wahl.zweit = neu } else { self.wahl.haupt = neu }
+        self.nehmen(zweit, neu);
+    }
+
+    /// a weapon into a slot, its shelf open; the one the other slot has: the two change places
+    fn nehmen(&mut self, zweit: bool, id: String) {
+        if let Some(w) = self.liste.iter().find(|w| w.id == id) {
+            self.fach = w.fach.clone();
+        }
+        self.zweit = zweit;
+        let (hier, dort) = if zweit { (&mut self.wahl.zweit, &mut self.wahl.haupt) } else { (&mut self.wahl.haupt, &mut self.wahl.zweit) };
+        if *dort == id && !(hier.is_empty() && zweit) {
+            core::mem::swap(hier, dort);
+        } else if *dort != id || id.is_empty() {
+            *hier = id;
+        }
+    }
+
+    /// the armoury in the rest of the first card: one shelf at a time, its weapons to click -> whether something was taken
+    fn kammer(&mut self, ui: &mut Ui, [x, y, b, h]: [i32; 4]) -> bool {
+        let mut faecher: Vec<&str> = Vec::new();
+        for w in &self.liste {
+            if !faecher.contains(&w.fach.as_str()) {
+                faecher.push(&w.fach);
+            }
+        }
+        // (as many columns as it takes; the fullest shelf says how many, so that nothing moves from one to the next)
+        let zh = ui.dp(22);
+        let kopf = ui.dp(20) + ui.dp(32);
+        let meiste = faecher.iter().map(|f| self.liste.iter().filter(|w| w.fach == *f).count()).max().unwrap_or(0);
+        let zeilen = ((h - kopf) / zh).max(0) as usize;
+        if zeilen == 0 || meiste.div_ceil(zeilen) > 3 || faecher.is_empty() {
+            return false;
+        }
+        let spalten = meiste.div_ceil(zeilen).max(1);
+        schrift(ui, x, y + ui.dp(13), &t("Waffenkammer"), ui.dp(12), true, SCHRIFT2);
+        let wohin = t(if self.zweit { "ein Klick: als Zweitwaffe" } else { "ein Klick: als Hauptwaffe" });
+        let breit = crate::app::text_w(&wohin, ui.dp(12));
+        schrift(ui, x + b - breit, y + ui.dp(13), &wohin, ui.dp(12), false, SCHRIFT2);
+        let nr = faecher.iter().position(|f| *f == self.fach).unwrap_or(0);
+        let name = t(faecher[nr]);
+        let (_, um) = waehler(ui, ID_FACH, &format!("{}: {}", t("Waffenkammer"), name), [x, y + ui.dp(20), b, ui.dp(28)], &name, "", false);
+        let offen = String::from(faecher[(nr as i32 + um).rem_euclid(faecher.len() as i32) as usize]);
+        let sb = b / spalten as i32;
+        let mut genommen = None;
+        for (i, (k, wf)) in self.liste.iter().enumerate().filter(|(_, w)| w.fach == faecher[nr]).enumerate() {
+            let r = [x + (i / zeilen) as i32 * sb, y + kopf + (i % zeilen) as i32 * zh, sb - ui.dp(4), zh - ui.dp(3)];
+            let marke = if wf.id == self.wahl.haupt { "1" } else if wf.id == self.wahl.zweit { "2" } else { "" };
+            let ev = platz(ui, ID_WAFFE + k as u32, &wf.name, r, true);
+            zeile_malen(ui, r, ev, !marke.is_empty());
+            if !marke.is_empty() {
+                schrift(ui, r[0] + ui.dp(5), r[1] + ui.dp(14), marke, ui.dp(12), true, AMBER);
+            }
+            schrift(ui, r[0] + ui.dp(18), r[1] + ui.dp(14), &wf.name, ui.dp(if spalten < 3 { 13 } else { 12 }), !marke.is_empty(), SCHRIFT);
+            if ev & EV_ACT != 0 {
+                genommen = Some(String::from(wf.id));
+            }
+        }
+        self.fach = offen;
+        if let Some(id) = genommen {
+            self.nehmen(self.zweit, id);
+            return true;
+        }
+        false
     }
 
     fn rolle_weiter(&mut self, um: i32) {
@@ -599,7 +672,7 @@ impl Heim {
         let pad_x = ui.dp(16);
         // (the cards as high as the highest content, the map's picture as wide as its card; all of it in the middle of the window's height)
         let (kopf, fuss) = (ui.dp(76), ui.dp(52));
-        let noetig = ui.dp(520).max(ui.dp(148) + kb - 2 * pad_x).max(ui.dp(464));
+        let noetig = ui.dp(560).max(ui.dp(148) + kb - 2 * pad_x).max(ui.dp(464));
         let kh = noetig.min(h - 2 * rand - kopf - ui.dp(14) - fuss).max(ui.dp(200));
         let anfang = ((h - kopf - kh - ui.dp(14) - fuss) / 2).max(rand);
         // ---- the head
@@ -649,29 +722,8 @@ impl Heim {
         ui.next_rect_px(x0 + pad_x + ui.dp(12), y, iw - ui.dp(12), nh);
         ui.text(TS_CAPTION | TX_WRAP, &note);
         y += nh + ui.dp(14);
-        // every weapon at a glance, the chosen ones marked
-        // (in as many columns as it takes; more than one: the names alone)
-        let zh = ui.dp(20);
-        let zeilen = ((oben + kh - ui.dp(10) - y - ui.dp(20)) / zh).max(0) as usize;
-        let spalten = if zeilen == 0 { 9 } else { self.liste.len().div_ceil(zeilen) };
-        if spalten <= 3 {
-            let sb = iw / spalten as i32;
-            schrift(ui, x0 + pad_x, y + ui.dp(13), &t("Waffenkammer"), ui.dp(12), true, SCHRIFT2);
-            y += ui.dp(20);
-            for (i, wf) in self.liste.iter().enumerate() {
-                let (yy, xx) = (y + (i % zeilen) as i32 * zh, x0 + pad_x + (i / zeilen) as i32 * sb);
-                let marke = if wf.id == self.wahl.haupt { "1" } else if wf.id == self.wahl.zweit { "2" } else { "" };
-                if !marke.is_empty() {
-                    ui.draw_color(0x30FF_B347);
-                    ui.draw_rect(xx, yy + ui.dp(2), sb - ui.dp(4), zh - ui.dp(3));
-                    schrift(ui, xx + ui.dp(4), yy + ui.dp(15), marke, ui.dp(12), true, AMBER);
-                }
-                schrift(ui, xx + ui.dp(if spalten == 1 { 24 } else { 16 }), yy + ui.dp(15), &wf.name, ui.dp(if spalten < 3 { 13 } else { 12 }), !marke.is_empty(), SCHRIFT);
-                if spalten == 1 {
-                    schrift(ui, x0 + pad_x + ui.dp(140).min(iw / 2 - ui.dp(10)), yy + ui.dp(15), &t(&wf.art), ui.dp(12), false, SCHRIFT2);
-                }
-            }
-        }
+        // the armoury below, as much of the card as is left
+        geaendert |= self.kammer(ui, [x0 + pad_x, y, iw, oben + kh - ui.dp(10) - y]);
         // KARTE
         let kx = x0 + kb + spalt;
         let mut y = karte(ui, [kx, oben, kb, kh], &t("Karte"));

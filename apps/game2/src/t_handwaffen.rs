@@ -112,6 +112,45 @@ fn voll(c: &mut Ctx) {
         ("rgw_90", 1, 1, &["sicher", "einzel"], 0.0),
         ("rpg_29", 1, 1, &["sicher", "einzel"], 0.0),
         ("9k338_igla_s", 1, 1, &["sicher", "einzel"], 0.0),
+        ("hk416_f", 30, 6, &["sicher", "einzel", "dauer"], 850.0),
+        ("ak_74m", 30, 6, &["sicher", "einzel", "dauer"], 650.0),
+        ("l85a3", 30, 6, &["sicher", "einzel", "dauer"], 700.0),
+        ("hk416_f_sd", 30, 6, &["sicher", "einzel", "dauer"], 850.0),
+        ("m4a1_sd", 30, 6, &["sicher", "einzel", "dauer"], 800.0),
+        ("ak_12_sd", 30, 6, &["sicher", "einzel", "dauer"], 700.0),
+        ("l85a3_sd", 30, 6, &["sicher", "einzel", "dauer"], 700.0),
+        ("maljuk_sd", 30, 6, &["sicher", "einzel", "dauer"], 660.0),
+        ("mk_18_cqbr", 30, 4, &["sicher", "einzel", "dauer"], 850.0),
+        ("pp_2000", 44, 4, &["sicher", "einzel", "dauer"], 700.0),
+        ("aks_74u", 30, 4, &["sicher", "einzel", "dauer"], 700.0),
+        ("l22a2", 30, 4, &["sicher", "einzel", "dauer"], 700.0),
+        ("hk416_f_c", 30, 4, &["sicher", "einzel", "dauer"], 850.0),
+        ("m240b", 100, 3, &["sicher", "dauer"], 650.0),
+        ("pkm", 100, 3, &["sicher", "dauer"], 700.0),
+        ("l7a2_gpmg", 100, 3, &["sicher", "dauer"], 750.0),
+        ("mag_58", 100, 3, &["sicher", "dauer"], 800.0),
+        ("m110a1", 20, 5, &["sicher", "einzel"], 60.0),
+        ("swdm", 10, 8, &["sicher", "einzel"], 60.0),
+        ("uar_10", 20, 5, &["sicher", "einzel"], 60.0),
+        ("l129a1", 20, 6, &["sicher", "einzel"], 60.0),
+        ("scar_h_pr", 20, 5, &["sicher", "einzel"], 60.0),
+        ("saiga_12k", 8, 4, &["sicher", "einzel"], 240.0),
+        ("m17", 17, 2, &["sicher", "einzel"], 300.0),
+        ("mp_443_gratsch", 17, 2, &["sicher", "einzel"], 300.0),
+        ("fort_17", 13, 2, &["sicher", "einzel"], 300.0),
+        ("l131a1", 17, 2, &["sicher", "einzel"], 300.0),
+        ("glock_17_fr", 17, 2, &["sicher", "einzel"], 300.0),
+        ("m320_glm", 1, 11, &["sicher", "einzel"], 7.0),
+        ("l123a3", 1, 11, &["sicher", "einzel"], 7.0),
+        ("hk269_f", 1, 11, &["sicher", "einzel"], 7.0),
+        ("gp_34", 1, 10, &["sicher", "einzel"], 5.0),
+        ("gp_25", 1, 10, &["sicher", "einzel"], 5.0),
+        ("at4_cs", 1, 1, &["sicher", "einzel"], 0.0),
+        ("fgm_148_javelin", 1, 1, &["sicher", "einzel"], 0.0),
+        ("rpg_7w", 1, 3, &["sicher", "einzel"], 5.0),
+        ("nlaw", 1, 1, &["sicher", "einzel"], 0.0),
+        ("piorun", 1, 1, &["sicher", "einzel"], 0.0),
+        ("starstreak_hvm", 1, 1, &["sicher", "einzel"], 0.0),
     ];
     for &(datei, magazin, vorrat, feuer, kadenz) in soll {
         let s = Schuetze::neu(waffen.clone(), [datei, ""]);
@@ -174,7 +213,9 @@ fn ziehen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
 }
 
 fn kadenz(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
-    let dauer = [("g95", true), ("g36", true), ("m4a1", true), ("mp7a2", true), ("mg5", false), ("g28", false), ("ak_12", true), ("pkp_petscheneg", false), ("p8", false), ("m870", false), ("m1014", false), ("g95sd", true), ("mp7sd", true)];
+    let dauer = [("g95", true), ("g36", true), ("m4a1", true), ("mp7a2", true), ("mg5", false), ("g28", false), ("ak_12", true), ("pkp_petscheneg", false), ("p8", false), ("m870", false), ("m1014", false), ("g95sd", true), ("mp7sd", true),
+        ("hk416_f", true), ("ak_74m", true), ("l85a3", true), ("hk416_f_sd", true), ("m4a1_sd", true), ("ak_12_sd", true), ("l85a3_sd", true), ("maljuk_sd", true), ("mk_18_cqbr", true), ("pp_2000", true), ("aks_74u", true), ("l22a2", true), ("hk416_f_c", true), ("m240b", false), ("pkm", false), ("l7a2_gpmg", false), ("mag_58", false),
+        ("m110a1", false), ("swdm", false), ("uar_10", false), ("l129a1", false), ("scar_h_pr", false), ("saiga_12k", false), ("m17", false), ("mp_443_gratsch", false), ("fort_17", false), ("l131a1", false), ("glock_17_fr", false)];
     for (datei, zweite) in dauer {
         let mut s = spiel(g, datei, "")?;
         in_der_hand(&mut s, 0);

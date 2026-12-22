@@ -32,9 +32,13 @@ pub const HALTUNGEN_JFS: &str = include_str!("../../content/militaer/haltungen.j
 pub const WAFFENHALTUNG_JFS: &str = include_str!("../../content/militaer/waffenhaltung.jfs");
 
 /// the weapons the soldier can hold, in the order of the files (tools/soldat_posen.py WAFFEN)
-pub const WAFFEN: [&str; 19] = [
+pub const WAFFEN: [&str; 58] = [
     "g95", "g36", "m4a1", "mp7a2", "mg5", "g28", "hk69a1", "panzerfaust_3", "fim_92_stinger", // the model list
     "ak_12", "pkp_petscheneg", "m870", "m1014", "g95sd", "mp7sd", "p8", "rgw_90", "rpg_29", "9k338_igla_s",
+    "hk416_f", "ak_74m", "l85a3", "hk416_f_sd", "m4a1_sd", "ak_12_sd", "l85a3_sd", "maljuk_sd",
+    "mk_18_cqbr", "pp_2000", "aks_74u", "l22a2", "hk416_f_c", "m240b", "pkm", "l7a2_gpmg", "mag_58",
+    "m110a1", "swdm", "uar_10", "l129a1", "scar_h_pr", "saiga_12k", "m17", "mp_443_gratsch", "fort_17", "l131a1", "glock_17_fr",
+    "m320_glm", "l123a3", "hk269_f", "gp_34", "gp_25", "at4_cs", "fgm_148_javelin", "rpg_7w", "nlaw", "piorun", "starstreak_hvm",
 ];
 /// the stances' clips: kneeling, walking crouched, lying, crawling, lying down from standing and from kneeling
 const CLIPS: [&str; 6] = ["hocken", "hockgang", "liegen", "kriechen", "hinlegen", "hocken_liegen"];

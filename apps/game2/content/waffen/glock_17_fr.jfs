@@ -12,6 +12,10 @@ wm.all()
 
 let o = {kunst: "waffe_sand_kunststoff", mulden: false, riefen: true, beidseitig: true, trichter: true}
 
-bau.bauen(M, {waffe: fn() { return gt.waffe(M, o) }, gelenk: fn(n) { return gt.gelenk(M, o, n) }})
+fn waffe() { return gt.waffe(M, o) }
+
+fn gelenk(n) { return gt.gelenk(M, o, n) }
+
+bau.bauen(M, {waffe: waffe, gelenk: gelenk})
 bau.kameras(M)
 bau.budget(8000)
