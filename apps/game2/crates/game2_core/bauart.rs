@@ -198,6 +198,9 @@ pub enum Nutzen {
     Leuchte,
     /// a low-loader's ramps and their feet (tieflader.rs)
     Auffahrt,
+    /// an observation head's mast, the head on it (mast.rs)
+    Mast,
+    Kopf,
 }
 
 /// a part that moves on a joint (FAHRZEUG.md)
@@ -367,9 +370,13 @@ pub struct Bauart {
     pub raketen: Vec<Vec3>,
     pub raketen_an: An,
     pub nebel: Vec<(Vec3, f64, f64)>,
+    /// they sit on the hull and do not turn with the turret (NEBEL_AN: "wanne")
+    pub nebel_fest: bool,
     pub insassen: Vec<(Vec3, f64)>,
     /// the eyes of somebody who stands in it and looks round (BEOBACHTER; panzer.rs: Platz::Beobachter)
     pub beobachter: Option<Vec3>,
+    /// an observation head on a mast (MAST_AUGE: its eye): the observer looks through it (mast.rs)
+    pub mast: Option<crate::mast::Technik>,
     /// where a recovery vehicle's rope comes out
     pub seil: Option<Vec3>,
     /// what moves earth: the joint, the middle of its edge in that joint's frame, how wide it is, a blade (else a bucket)
@@ -714,6 +721,8 @@ impl Bauart {
                 "kran" => Nutzen::Kran,
                 "leuchte" => Nutzen::Leuchte,
                 "auffahrt" => Nutzen::Auffahrt,
+                "mast" => Nutzen::Mast,
+                "kopf" => Nutzen::Kopf,
                 a => return Err(format!("GELENKE {i}: nutzen {a}")),
             };
             let k = if art == Bewegung::Schub { 1.0 } else { GRAD };
@@ -833,7 +842,7 @@ impl Bauart {
         });
         let winden = reihe("WINDEN", 3)?.iter().map(|v| Vec3::new(v[0], v[1], v[2])).collect();
         let tiefbett = crate::tieflader::Tiefbett::lesen(&d, &gelenke)?;
-        let b = Bauart {
+        let mut b = Bauart {
             art,
             w,
             antrieb,
@@ -892,8 +901,10 @@ impl Bauart {
             raketen,
             raketen_an,
             nebel,
+            nebel_fest: matches!(d.get("NEBEL_AN"), Some(Wert::Text(t)) if t == "wanne"),
             insassen,
             beobachter: d.get("BEOBACHTER").and_then(|v| v.zahlen::<3>()).map(v3),
+            mast: None,
             werkzeuge,
             haken: d.get("HAKEN").and_then(|v| v.zahlen::<3>()).map(v3),
             gezogen,
@@ -925,6 +936,9 @@ impl Bauart {
             daempfer,
             ruhe,
         };
+        if let Some(auge) = d.get("MAST_AUGE").and_then(|v| v.zahlen::<3>()).map(v3) {
+            b.mast = Some(crate::mast::Technik::aus(&b, auge)?);
+        }
         if (b.rolle_y - b.bolzen_y - b.auf_rolle - b.rolle_r).abs() > 2e-3 {
             return Err(format!("ROLLE_Y ist {}, BOLZEN_Y + AUF_ROLLE + ROLLE_R sind {}", b.rolle_y, b.bolzen_y + b.auf_rolle + b.rolle_r));
         }

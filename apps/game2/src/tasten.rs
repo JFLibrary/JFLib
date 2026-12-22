@@ -274,6 +274,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
             }
             kurz.push(zoom);
             alle.extend(kurz.iter().cloned());
+            alle.extend(p.mast.as_ref().map(|m| Griff::neu("B", "kreuz-h", if m.gewollt { "Mast einfahren" } else { "Mast ausfahren" })));
         }
         alle.push(raus);
     } else {
@@ -281,7 +282,11 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
         if platz == Platz::Fahrer && p.bau.bug_mg.is_some() {
             kurz.push(Griff::neu("maus-r", "LB", "Bug-MG"));
         }
-        if platz == Platz::Beobachter {
+        let mast = p.mast.as_ref().map(|m| Griff::neu("B", "kreuz-h", if m.gewollt { "Mast einfahren" } else { "Mast ausfahren" }));
+        if let Some(m) = mast.clone().filter(|_| platz == Platz::Beobachter) {
+            art = if p.mast_haelt() { " mast" } else { " kopf" };
+            kurz = alloc::vec![m, Griff::neu("maus", "RS", "Kopf schwenken"), zoom, Griff::neu("N", "LS_drücken", "Wärmebild"), Griff::neu("W A S D", "RT LT LS", "fahren")];
+        } else if platz == Platz::Beobachter {
             if s.glas.gewollt {
                 art = " fernglas";
                 kurz = am_glas();
@@ -290,6 +295,7 @@ fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
                 kurz.push(Griff::neu("N", "LS_drücken", "Fernglas"));
             }
         }
+        kurz.extend(mast.filter(|_| platz != Platz::Beobachter));
         kurz.push(raus);
         alle.extend(kurz.iter().cloned());
         alle.push(Griff::neu("Leertaste", "B", "bremsen"));

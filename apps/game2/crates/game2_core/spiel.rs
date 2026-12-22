@@ -847,6 +847,7 @@ impl Spiel {
             auf: e.auf,
             schnur: e.schnur,
             kran: e.kran,
+            waerme: e.fernglas,
         };
         if let Some(j) = g.panzer.get_mut(g.mein).filter(|_| jet).and_then(|p| p.flug.as_mut()).and_then(|f| f.jet.as_mut()) {
             j.abstand = self.kamera.distance;
@@ -1359,6 +1360,7 @@ impl Spiel {
         // (4c)
         self.panzer_tick(e);
         self.fernglas_schauen();
+        self.mast_schauen();
         self.schiessbahn_tick();
         // (5) the physics; the steering wheel follows the vehicle's steering
         self.sim.step(DT);

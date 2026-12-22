@@ -95,6 +95,8 @@ pub mod ladung;
 pub mod kran;
 pub mod fallschirm;
 pub mod fernglas;
+/// (Munster) a scout car's observation head on its mast
+pub mod mast;
 pub mod fahrwerk;
 /// (Munster) what the Pegasus finds: directions, finds, the desks
 pub mod aufklaerung;

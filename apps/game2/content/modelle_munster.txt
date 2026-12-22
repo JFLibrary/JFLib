@@ -529,3 +529,6 @@ slt_mammut_wrack2 fahrzeuge/slt_mammut.jfs teile=1 zustand=ausgebrannt
 slt_tieflader fahrzeuge/slt_tieflader.jfs teile=1
 slt_tieflader_wrack1 fahrzeuge/slt_tieflader.jfs teile=1 zustand=beschaedigt
 slt_tieflader_wrack2 fahrzeuge/slt_tieflader.jfs teile=1 zustand=ausgebrannt
+fennek fahrzeuge/fennek.jfs teile=1
+fennek_wrack1 fahrzeuge/fennek.jfs teile=1 zustand=beschaedigt
+fennek_wrack2 fahrzeuge/fennek.jfs teile=1 zustand=ausgebrannt

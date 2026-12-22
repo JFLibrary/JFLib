@@ -1716,6 +1716,24 @@ In die E-3A steigen	Board the E-3A
 E-3A AWACS	E-3A AWACS
 E-3A: neuer Fund auf der Karte (M).	E-3A: new contact on the map (M).
 E-3A: Luftziel auf dem Radar, es steht auf der Karte (M).	E-3A: aircraft on the radar, it is on the map (M).
+Fennek	Fennek
+In den Fennek steigen	Get into the Fennek
+Zum Ausfahren des Masts langsamer fahren.	Drive more slowly to raise the mast.
+Der Mast fährt aus.	The mast is going up.
+Der Mast fährt ein.	The mast is coming down.
+Der Beobachter meldet: {} in {} m.	The observer reports: {} at {} m.
+Der Fennek meldet: {}. Auf der Karte (M).	The Fennek reports: {}. On the map (M).
+Kein Bild: Der Kopf ist zerstört.	No picture: the head is destroyed.
+Wärmebild	Thermal picture
+Tagbild	Day picture
+Mast {} m	Mast {} m
+Mast draußen	Mast up
+Mast fährt aus	Mast going up
+Mast fährt ein	Mast coming down
+Mit dem Mast draußen nur im Schritt.	At a walk only while the mast is up.
+Mast einfahren	lower the mast
+Mast ausfahren	raise the mast
+Kopf schwenken	turn the head
 Flugzeug	Aircraft
 Radarkontakt	Radar contact
 Luftlage	Air picture

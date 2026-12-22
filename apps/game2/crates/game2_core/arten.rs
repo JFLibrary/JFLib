@@ -879,6 +879,9 @@ const M_SHORAD: Werte = Werte { masse: 20_500.0, vor: 26.9, zurueck: 6.0, anzug:
 /// the small French scout car: low, light, quick
 const VBL: Werte = Werte { masse: 3_600.0, vor: 26.4, anzug: 3.6, kraft: 21.0, drehzahl: [750.0, 4000.0], waffen: &[M2_127], ..HMMWV };
 
+/// the German scout car: low and wide, quick, the machine gun on a station fired from inside, behind it the observation head on its mast (mast.rs)
+const FENNEK: Werte = Werte { masse: 10_300.0, vor: 31.9, zurueck: 7.5, anzug: 3.6, kraft: 17.2, drehzahl: [700.0, 2800.0], turm_tempo: 70.0 * GRAD, turm_auf: 4.0, rohr_tempo: 45.0 * GRAD, rohr_auf: 3.0, rohr: [-15.0 * GRAD, 55.0 * GRAD], stabil: Stabil::Ganz, zoom: [1.5, 4.0, 10.0], zoom_tempo: [0.55, 0.22, 0.08], rechner: true, waffen: &[M2_127], loescher: 1, ..HMMWV };
+
 /// a howitzer on a lorry's bed: it only swings a little to each side, the lorry turns for the rest, its spade goes down when it stands
 const CAESAR: Werte = Werte { masse: 17_700.0, vor: 25.0, zurueck: 5.0, anzug: 2.5, kraft: 14.0, drehzahl: [600.0, 2300.0], schwenk: 17.0 * GRAD, turm_tempo: 8.0 * GRAD, rohr_tempo: 8.0 * GRAD, rohr: [0.0, 66.0 * GRAD], waffen: &[CAESAR_155], gurt: 0, mg_vorrat: 0, ..PZH_2000 };
 
@@ -1068,6 +1071,7 @@ arten! {
     KranLeicht "kran_leicht" "Kranwagen, leicht" "In den Kranwagen steigen" 0 KRAN_LEICHT;
     SltMammut "slt_mammut" "SLT Mammut" "In den SLT Mammut steigen" 0 SLT_MAMMUT;
     SltTieflader "slt_tieflader" "Tieflader" "An den Tieflader treten" 0 SLT_TIEFLADER;
+    Fennek "fennek" "Fennek" "In den Fennek steigen" 0 FENNEK;
 }
 
 impl Art {
@@ -1108,9 +1112,10 @@ impl Art {
         matches!(self, Self::SltMammut | Self::SltTieflader)
     }
 
-    /// everything after the supply trailer in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their numbers)
+    /// everything after the supply trailer in the table: the model list of 2026-12-22 (app.rs puts them up last, so that the others keep their
+    /// numbers); not the flying radar and the Fennek, whose crews take part
     pub fn aus_der_liste(self) -> bool {
-        self.nr() > Self::Versorgungsanhaenger.nr() && self != Self::E3A && !self.slt()
+        self.nr() > Self::Versorgungsanhaenger.nr() && !matches!(self, Self::E3A && !self.slt() | Self::Fennek)
     }
 
     /// who stops beside it gets ammunition; is mended

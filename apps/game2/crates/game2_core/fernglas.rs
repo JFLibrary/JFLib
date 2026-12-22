@@ -110,7 +110,7 @@ impl Fernglas {
 }
 
 /// a wood between two places hides what is behind it: the line of sight below its tops for more than WALD metres
-fn wald_dazwischen(g: &Gelaende, a: Vec3, b: Vec3) -> bool {
+pub(crate) fn wald_dazwischen(g: &Gelaende, a: Vec3, b: Vec3) -> bool {
     let d = b - a;
     let l = sqrt(d.x * d.x + d.z * d.z).max(1.0);
     let schritt = (l / 160.0).max(9.0);
@@ -133,7 +133,8 @@ impl Spiel {
     fn fernglas_geht(&self) -> bool {
         match self.modus {
             Modus::ZuFuss => self.karte.is_some() && self.schirm.is_none() && self.gespraech.is_none(),
-            Modus::ImPanzer => self.platz() == Some(Platz::Beobachter),
+            // (a head on a mast is there instead of them: mast.rs)
+            Modus::ImPanzer => self.platz() == Some(Platz::Beobachter) && self.panzer().is_some_and(|p| p.mast.is_none()),
             Modus::ImAuto => false,
         }
     }
