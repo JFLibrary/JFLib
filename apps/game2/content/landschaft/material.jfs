@@ -38,11 +38,8 @@ let _DEFS = {
   portal_dunkel: {color: "#050505", roughness: 1.0},
   portal_wiese: {texture: "drygrass", color: "#7d9050", color2: "#5f7a38", tile: 2.0, wear: 0.15, relief: 0.6, seed: 5},
   // (dieselben wie in der Stadt: farben.jfs; hier abgeschrieben, damit nicht jede Änderung dort das Tal neu backt)
-  kies: {texture: "granite", color: "#ab977a", tile: 0.6, seed: 3},
-  schotter: {texture: "granite", color: "#8b8378", tile: 0.4, seed: 24},
   schwelle: {texture: "oak", color: "#3a281b", tile: 1.0, wear: 0.45, seed: 5},
   schiene: {texture: "zinc", color: "#76726c", tile: 1.0, wear: 0.6, seed: 2},
-  flusswasser: {texture: "glass", color: "#33545a", tile: 3.0, wear: 0.1, alpha: 0.82, seed: 26},
   stein_weiss: {texture: "paint", color: "#dcd8cc", tile: 1.0, wear: 0.7, seed: 34},
   eiche: {texture: "oak", color: "#6a5238", tile: 1.0, wear: 0.6, seed: 35},
   lack_rot: {texture: "paint", color: "#9c3426", tile: 1.0, wear: 0.6, seed: 36},

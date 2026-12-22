@@ -2,7 +2,7 @@
 //
 //   das_tal   the valley worked out once, its rows on every core; the collision takes the same one (landstrasse.rs)
 //   Teile     the ground (render3d's terrain: meadow, corn, field, wood by their weights, each place in its own colour), the roads, the
-//             ballast with its sleepers and rails, the river outside the town, the mouths of the tunnels, the trees and bushes with their far
+//             ballast with its sleepers and rails, the river, the mouths of the tunnels, the trees and bushes with their far
 //             pictures, pieces of wood on the hills beyond, reeds; grass, flowers, corn and roots as fields (render3d's plants)
 //
 // The models are content/landschaft (content/modelle.txt: tal_*); what is not baked yet is left out, the ground gets plain colours.
@@ -24,6 +24,7 @@ use crate::bild_belag;
 use crate::bild_munster::{fernbild, Netz};
 use crate::fuhrpark::{roh_lesen, Fertig, Gruppierung, Modell, Vorrat};
 use crate::kraut;
+use crate::luft::Wetter;
 use crate::welt::Welt;
 
 fn fehler(x: gpu::GpuError) -> String {
@@ -92,8 +93,9 @@ fn probe<const K: usize>(name: &str, sonst: [f64; K]) -> [f64; K] {
     aus
 }
 
-/// so much more light the eyes let in deep in a wood
+/// so much more light the eyes let in deep in a wood; in fog, whose light comes from everywhere, it is less dark under the trees
 const IM_WALD: f64 = 2.7;
+const IM_NEBELWALD: f64 = 1.7;
 
 /// the ground's layers: their names in tal_boden, metres a tile, what their colours are multiplied by, plain colours without a bake
 const SCHICHTEN: [(&str, f32, [f32; 3]); 4] = [
@@ -103,8 +105,9 @@ const SCHICHTEN: [(&str, f32, [f32; 3]); 4] = [
     ("boden wald", 6.0, [0.160, 0.125, 0.070]),
 ];
 
-/// metres a tile of the bands' materials (content/landschaft/material.jfs)
-const KACHEL: [(&str, f64); 5] = [("kies", 0.6), ("schotter", 1.5), ("schwelle", 1.0), ("schiene", 1.0), ("flusswasser", 7.0)];
+/// metres a tile of the ballast and of the water
+const KACHEL_SCHOTTER: f64 = 1.5;
+const KACHEL_WASSER: f64 = 7.0;
 
 /// a kind of tree: its models, the colours its leaves come in, below which share of the view's height its far picture takes over, how
 /// much darker that is than its leaves (what a crown shades itself)
@@ -163,7 +166,7 @@ const WEG: f32 = 0.0032;
 
 /// the parts of tal_boden and tal_stoffe
 const BODEN: &[&str] = &["boden wiese", "boden korn", "boden acker", "boden wald"];
-const STOFFE: &[&str] = &["stoff kies", "stoff schotter", "stoff schwelle", "stoff schiene", "stoff flusswasser"];
+const STOFFE: &[&str] = &["stoff schwelle", "stoff schiene"];
 
 /// what is worked out without the GPU, on every core at once: the models read, the far pictures, the gravel and the water
 #[derive(Default)]
@@ -247,7 +250,6 @@ impl Holer<'_> {
     fn stoff(&mut self, doc: &gltf::Document, k: usize, ton: [f32; 3]) -> Result<MaterialId, String> {
         self.v.stoff(self.r, &doc.materials[k], ton).map_err(fehler)
     }
-
 
     /// the far picture takes a tree's place below `unter`: it belongs to its largest part, the others end there (as bild_munster.rs does it)
     fn fern(&mut self, teile: &[MeshId], imp: MeshId, unter: f32) -> Result<(), String> {
@@ -572,37 +574,25 @@ impl Teile {
         s.set_terrain(Some(&d.for_class(q.class))).map_err(fehler)?;
         zeit("Boden");
         // ---- the roads, the ballast, the river; sleepers and rails; the tunnels' mouths
-        let mut baender = Vec::new();
-        match h.modell("stoffe", STOFFE)? {
-            Some((doc, g)) if g.iter().all(|n| !n.is_empty()) => {
-                for n in &g {
-                    baender.push(h.stoff(&doc, n[0].1, [1.0; 3])?);
-                }
-            }
-            _ => {
-                for c in [[0.42, 0.34, 0.24], [0.24, 0.23, 0.22], [0.10, 0.07, 0.05], [0.30, 0.28, 0.27], [0.05, 0.07, 0.06]] {
-                    baender.push(h.r.add_material(&Material { roughness: 0.9, ..Material::color(c[0], c[1], c[2]) }).map_err(fehler)?);
-                }
-            }
-        }
-        // (the gravel of the roads and the railway and the water: their own, content/ has no such ones)
-        if let Some(b) = h.vor.belag.take() {
-            [baender[0], baender[1], baender[4]] = b.stoffe(h.r).map_err(fehler)?;
-        }
+        let einfach = |r: &mut Renderer, c: [f32; 3]| r.add_material(&Material { roughness: 0.9, ..Material::color(c[0], c[1], c[2]) }).map_err(fehler);
+        let [kies, schotter, wasser] = match h.vor.belag.take() {
+            Some(b) => b.stoffe(h.r).map_err(fehler)?,
+            None => [einfach(h.r, [0.42, 0.34, 0.24])?, einfach(h.r, [0.24, 0.23, 0.22])?, einfach(h.r, [0.05, 0.07, 0.06])?],
+        };
         for b in t.baender() {
-            let k = match b.stoff {
-                Bandstoff::Kies => 0,
-                Bandstoff::Schotter => 1,
-                Bandstoff::Fluss => 4,
-            };
             // (a road's map lies once across it)
-            let (kachel, u0) = match b.stoff {
-                Bandstoff::Kies => (bild_belag::strasse_kachel(b.punkte[6].1[0]), 0.5),
-                _ => (KACHEL[k].1, 0.0),
+            let (stoff, kachel, stueck) = match b.stoff {
+                Bandstoff::Kies => (kies, [bild_belag::strasse_kachel(b.punkte[6].1[0]), 0.5], 30),
+                Bandstoff::Schotter => (schotter, [KACHEL_SCHOTTER, 0.0], 30),
+                Bandstoff::Fluss => (wasser, [KACHEL_WASSER, 0.0], 6),
             };
-            band(h.r, s, &b, baender[k], [kachel, u0], if b.stoff == Bandstoff::Fluss { 6 } else { 30 }).map_err(fehler)?;
+            band(h.r, s, &b, stoff, kachel, stueck).map_err(fehler)?;
         }
-        gleise(h.r, s, &t.werk, baender[2], baender[3]).map_err(fehler)?;
+        let [schwelle, schiene] = match h.modell("stoffe", STOFFE)? {
+            Some((doc, g)) if g.iter().all(|n| !n.is_empty()) => [h.stoff(&doc, g[0][0].1, [1.0; 3])?, h.stoff(&doc, g[1][0].1, [1.0; 3])?],
+            _ => [einfach(h.r, [0.10, 0.07, 0.05])?, einfach(h.r, [0.30, 0.28, 0.27])?],
+        };
+        gleise(h.r, s, &t.werk, schwelle, schiene).map_err(fehler)?;
         if let Some((doc, g)) = h.modell("portal", &[])? {
             for p in &t.werk.portale {
                 let gier = physics::math::atan2(p.hin * p.schraeg, p.hin);
@@ -741,13 +731,13 @@ impl Teile {
     }
 
     /// after the camera is set, before the scene is prepared
-    pub fn boden(&mut self, s: &mut Scene, auge: Vec3) -> gpu::Result<()> {
+    pub fn boden(&mut self, s: &mut Scene, auge: Vec3, wetter: Wetter) -> gpu::Result<()> {
         // (the eyes get used to the dusk under the trees: by the place alone, so a picture is the same however one came to it)
         if s.exposure() != self.licht[1] {
             self.licht[0] = s.exposure();
         }
         let wald = self.quelle.0.waldtiefe(auge);
-        self.licht[1] = (self.licht[0] as f64 * (1.0 + (IM_WALD - 1.0) * wald)) as f32;
+        self.licht[1] = (self.licht[0] as f64 * (1.0 + (if wetter == Wetter::Nebel { IM_NEBELWALD } else { IM_WALD } - 1.0) * wald)) as f32;
         s.set_exposure(self.licht[1]);
         s.set_mask_first(self.zwei);
         s.update_terrain(&self.quelle).map(|_| ())

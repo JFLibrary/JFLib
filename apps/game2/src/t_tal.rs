@@ -22,7 +22,7 @@ use physics::{Filter, Simulation, Vec3};
 use crate::Ctx;
 
 /// the sum of the valley as it is meant to be (a change of tal.rs, of the heights or of land.bin changes it: look at the pictures, then here)
-const SUMME: u64 = 0xe128_b559_8026_0931;
+const SUMME: u64 = 0xe5bf_f286_1d00_94b5;
 
 fn in_zelle(x: f64, z: f64, rand: f64) -> bool {
     ZELLEN.iter().any(|k| x > k[0] - rand && z > k[1] - rand && x < k[2] + rand && z < k[3] + rand)
@@ -203,7 +203,7 @@ fn gewaechse(c: &mut Ctx, t: &Arc<Tal>) {
         wasser += (b.art != Art::Schilf && w.ufer_ab(x, z) < 0.0) as u32;
         haus += matches!(w.stadt(x, z), Some(tal::GEBAUT | tal::FAHRBAHN | tal::BAHN)) as u32;
     }
-    c.note(&format!("{} Gewächse: {}", t.gewaechse.len(), Art::ALLE.iter().zip(zahl).map(|(a, n)| format!("{a:?} {n}")).collect::<Vec<_>>().join(", ")));
+    c.note(&format!("{} Gewächse, dahinter {} Waldstücke: {}", t.gewaechse.len(), w.waldstuecke().len(), Art::ALLE.iter().zip(zahl).map(|(a, n)| format!("{a:?} {n}")).collect::<Vec<_>>().join(", ")));
     c.check(weg + gleis + wasser + haus == 0, || format!("Gewächse: {weg} auf einer Straße, {gleis} am Gleis, {wasser} im Fluss, {haus} in der Stadt"));
     // (a road that leaves the world is closed there)
     let hinaus = w.wege.iter().filter(|w| w.art == Wegart::Strasse && w.punkte.iter().any(|p| p[0].abs().max(p[1].abs()) > GRENZE)).count();
@@ -242,6 +242,22 @@ fn rand(c: &mut Ctx, t: &Arc<Tal>, sim: &Simulation) {
         }
     }
     c.check(offen == 0, || format!("die Grenze der Welt ist an {offen} Stellen offen"));
+    // ---- and nobody gets into the river outside the town: from its middle both ways there is something before the bank
+    let mut offen = 0;
+    let [ua, ub] = t.werk.gelaende().stadtufer;
+    for i in 0..380 {
+        let z = i as f64 * 7.7 - 1470.0;
+        if (ua - 1.0..ub + 1.0).contains(&z) {
+            continue;
+        }
+        let (x, halb, schraeg) = t.werk.fluss(z);
+        let weit = (halb - 1.3) * physics::math::sqrt(1.0 + schraeg * schraeg) + 0.3;
+        for r in [Vec3::X, Vec3::new(-1.0, 0.0, 0.0)] {
+            let h = sim.world().ray_cast(Vec3::new(x, t.werk.gelaende().wasser(z) + 1.5, z), r, 60.0, &Filter::mask(EBENE_WELT));
+            offen += !h.is_some_and(|(_, h)| (h.point.x - x).abs() < weit) as u32;
+        }
+    }
+    c.check(offen == 0, || format!("in den Fluss kommt man an {offen} Stellen"));
 }
 
 fn summe(c: &mut Ctx, t: &Arc<Tal>) {

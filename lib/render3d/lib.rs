@@ -290,6 +290,7 @@ pub const FS_LOOK_SPLIT_IMPOSTOR_SPV: &[u32] = spv::FS_LOOK_SPLIT_IMPOSTOR;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_IMPOSTOR_COVER_SPV: &[u32] = spv::FS_LOOK_IMPOSTOR_COVER;
 /// (GAME2, the terrain wave) look.wgsl's fs_look_mask_cover: what a MASK list covers, without the light
+#[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_MASK_COVER_SPV: &[u32] = spv::FS_LOOK_MASK_COVER;
 #[cfg(not(target_arch = "wasm32"))]
 pub const FS_LOOK_MASK_SPV: &[u32] = spv::FS_LOOK_MASK;
