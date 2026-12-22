@@ -266,7 +266,7 @@ fn ladetest(c: &mut Ctx, trager: Art, raum: &Laderaum) -> Result<(), String> {
             leicht.w.masse = 0.5 * raum.nutzlast;
             let zweiter = raum.grund(&leicht, 0.0);
             c.check(!klein || matches!(zweiter, Some(Grund::Breit(..) | Grund::Hoch(..))), || format!("{n}: {} wäre es leichter: {zweiter:?}", art.name()));
-            c.check(crate::panzer_hud::laden(&s).is_some_and(|z| z.contains(&crate::texte::t(n)) && !z.contains("{}")), || format!("{n}: der Hinweis für {}: {:?}", art.name(), crate::panzer_hud::laden(&s)));
+            c.check(crate::panzer_hud::laden(&s).map(|g| crate::hud::satz(&g, false)).is_some_and(|z| z.contains(&crate::texte::t(n)) && !z.contains("{}")), || format!("{n}: der Hinweis für {}: {:?}", art.name(), crate::panzer_hud::laden(&s)));
             continue;
         }
         c.check(grund.is_none(), || format!("{n}: {} passt hinein und liest {grund:?}", art.name()));

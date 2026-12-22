@@ -1,0 +1,330 @@
+// tasten -- (Munster) what the keys, the mouse and a pad do where the player sits now: the few he needs at once (shown for some seconds when he
+// comes to the seat) and all of them (Tab held); ecken.rs draws both.  A kind of vehicle is never asked for by its name: what it has decides.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use game2_core::anhaenger::Stellung;
+use game2_core::bauart::Nutzen;
+use game2_core::panzer::{Panzer, Platz};
+use game2_core::spiel::{Modus, Spiel};
+
+use crate::hud::Griff;
+use crate::texte::t;
+
+/// the keys of a seat
+pub struct Blatt {
+    /// which seat and work it is: another one shows its first keys again
+    pub rolle: String,
+    pub titel: String,
+    pub kurz: Vec<Griff>,
+    pub alle: Vec<Griff>,
+}
+
+/// the keys 1 to n
+fn ziffern(n: usize) -> &'static str {
+    ["", "1", "1 2", "1 2 3", "1 2 3 4", "1 2 3 4 5", "1 … 6", "1 … 7", "1 … 8"].get(n).copied().unwrap_or("1 … 9")
+}
+
+/// what a vehicle's seats are called in the order of their keys (F1, F2, F3, ...; "" where there is none)
+pub fn plaetze(p: &Panzer) -> Vec<&'static str> {
+    drei(p).to_vec()
+}
+
+/// the three every vehicle may have
+fn drei(p: &Panzer) -> [&'static str; 3] {
+    if p.pegasus().is_some() {
+        return crate::pegasus_hud::PLAETZE;
+    }
+    if p.bau.lastanhaenger() {
+        return ["", "", "Von außen"];
+    }
+    if p.flug.is_some() {
+        return ["Pilot", if p.jet().is_some() { "" } else { "Waffenoffizier" }, "Von außen"];
+    }
+    if p.zug.is_some() {
+        return ["Geschützführer", "Richtschütze", "Von außen"];
+    }
+    // (who has no gun to lay sees it from outside, and nobody is a commander there)
+    if p.bau.gabel.is_some() {
+        return ["Fahrer", "", "Von außen"];
+    }
+    ["Fahrer", "Richtschütze", "Kommandant"]
+}
+
+pub fn blatt(s: &Spiel) -> Blatt {
+    let mut b = match s.panzer().filter(|_| s.modus == Modus::ImPanzer) {
+        Some(p) => im_fahrzeug(s, p),
+        None => zu_fuss(s),
+    };
+    // ---- what goes everywhere
+    let g = s.gefecht.as_ref();
+    if s.karte.is_some() {
+        b.alle.push(Griff::neu("M", "Zurück", "Karte"));
+    }
+    match g {
+        Some(g) if !g.an => b.alle.push(Griff::neu("G", "", "Gefecht beginnen")),
+        // (on foot with a weapon the key reloads it)
+        Some(_) if s.modus == Modus::ImPanzer || s.schuetze.as_ref().is_none_or(|w| w.waffe().is_none()) => b.alle.push(Griff::neu("R", "", "alle neu aufstellen")),
+        _ => {}
+    }
+    b.alle.push(Griff::neu("Esc", "Start", "Pause"));
+    b
+}
+
+fn zu_fuss(s: &Spiel) -> Blatt {
+    let waffe = s.schuetze.as_ref().and_then(|w| w.waffe());
+    let mut alle = alloc::vec![Griff::neu("W A S D", "LS", "gehen"), Griff::neu("maus", "RS", "umsehen"), Griff::neu("Strg", "", "laufen"), Griff::neu("Umschalt", "RS_drücken", "knien"), Griff::neu("Z", "kreuz-u", "hinlegen, aufstehen"), Griff::neu("Leertaste", "B", "springen")];
+    let ein = Griff::neu("Bild_ab", "", "gleich in ein Fahrzeug");
+    let (rolle, kurz) = match (waffe, s.schuetze.as_ref()) {
+        (Some(w), Some(sch)) => {
+            let zielen = Griff::neu("maus-r", "LT", if w.aufschalten > 0.0 { "zielen und aufschalten" } else { "zielen" });
+            let laden = Griff::neu("R", "X", if w.rueckstrahl.is_some() { "neues Rohr" } else { "nachladen" });
+            alle.extend([Griff::neu("maus-l", "RT", "Feuer"), zielen.clone(), laden.clone(), Griff::neu("B", "", "Feuerart")]);
+            if sch.klappvisier().is_some() {
+                alle.push(Griff::neu("maus-rad", "", "beim Zielen: Entfernung"));
+            } else if w.visiere.len() > 1 {
+                alle.push(Griff::neu("maus-rad", "", "beim Zielen: anderes Visier"));
+            }
+            (format!("waffe {}", w.datei), alloc::vec![zielen, laden, Griff::neu("B", "", "Feuerart")])
+        }
+        _ => (String::from("hand"), alloc::vec![ein.clone(), Griff::neu("Strg", "", "laufen"), Griff::neu("Umschalt", "RS_drücken", "knien"), Griff::neu("Z", "kreuz-u", "hinlegen, aufstehen")]),
+    };
+    if s.schuetze.is_some() {
+        alle.push(Griff::neu("1 2 3", "Y", "Waffe wechseln"));
+        alle.push(Griff::neu("4 5", "", "Granate werfen"));
+        alle.push(Griff::neu("F1 F3", "", "Sicht: Auge, Schulter"));
+    }
+    alle.push(Griff::neu("E", "A", "einsteigen, benutzen"));
+    alle.push(ein);
+    Blatt { rolle, titel: t("Zu Fuß"), kurz, alle }
+}
+
+fn im_fahrzeug(s: &Spiel, p: &Panzer) -> Blatt {
+    let platz = p.platz;
+    let luft = p.flug.as_ref().is_some_and(|f| f.luft);
+    let jet = p.jet();
+    let aussen = platz == Platz::Kommandant;
+    let raus = Griff::neu("E", "A", "aussteigen");
+    let umsehen = Griff::neu("maus", "RS", "umsehen");
+    let feuer = Griff::neu("maus-l", "RB", "Feuer");
+    let zoom = Griff::neu("maus-rad", "kreuz-v", "Zoom");
+    let viele = p.waffen.len() > 1;
+    let mut titel = t(plaetze(p).get(platz.nr()).copied().unwrap_or(""));
+    let mut art = "";
+    let mut kurz: Vec<Griff>;
+    let mut alle: Vec<Griff> = Vec::new();
+    let mut nebel = true;
+    if let Some((_, k)) = p.pegasus() {
+        nebel = platz != Platz::Richtschuetze && !k.bahn.an;
+        if platz == Platz::Richtschuetze {
+            kurz = alloc::vec![Griff::neu("W S", "", "Fund wählen"), Griff::neu("maus-l", "RB", "halten: abhören"), Griff::neu("1 2 3", "", "benennen"), Griff::neu("B", "", "auf die Karte")];
+            alle.extend(kurz.iter().cloned());
+            alle.extend([Griff::neu("T", "LS_drücken", "Funk, Radar"), Griff::neu("A D", "", "Himmelsviertel"), Griff::neu("V", "Y", "Kreis, Rennbahn"), Griff::neu("F2", "", "nächstes Pult")]);
+        } else if p.kreist() {
+            art = " kreist";
+            titel = t("Autopilot");
+            kurz = alloc::vec![Griff::neu("V", "Y", "selbst fliegen"), Griff::neu("F2", "X", "ans Pult")];
+            alle.extend([Griff::neu("W S", "RT LT", "Höhe"), Griff::neu("A D", "LS", "Radius"), umsehen]);
+            alle.extend(kurz.iter().cloned());
+            alle.push(Griff::neu("M", "Zurück", "den Kreis auf die Karte setzen"));
+        } else {
+            kurz = fliegen();
+            kurz.push(Griff::neu("V", "Y", "Autopilot"));
+            alle.extend(kurz.iter().cloned());
+            alle.extend([Griff::neu("Leertaste", "B", "bremsen"), Griff::neu("T", "LS_drücken", "Fahrwerk; am Boden Tür und Treppe"), Griff::neu("B", "", "Anflughilfe"), Griff::neu("maus-r", "LB", "umsehen"), Griff::neu("E", "A", "aufstehen")]);
+        }
+    } else if let Some(j) = jet {
+        if p.laderaum().is_some() && luft {
+            art = " luft";
+            kurz = fliegen();
+            kurz.push(Griff::neu("V", "Y", "Rampe"));
+            alle.extend(kurz.iter().cloned());
+            alle.extend([Griff::neu("maus-l", "RB", "Last abwerfen, gehalten: alle nacheinander"), Griff::neu("Leertaste", "B", "bremsen"), Griff::neu("T", "LS_drücken", "Fahrwerk"), Griff::neu("B", "", "Anflughilfe")]);
+        } else if j.schweben {
+            art = " schwebt";
+            kurz = alloc::vec![
+                Griff::neu("Leertaste", "B", "steigen"),
+                Griff::neu("Umschalt", "LB", "sinken"),
+                Griff::neu("W S", "RT LT", "vor, zurück"),
+                Griff::neu("A D", "LS", "seitwärts"),
+                Griff::neu("V", "Y", "weiterfliegen"),
+            ];
+            alle.extend(kurz.iter().cloned());
+            alle.extend([Griff::neu("maus", "RS", "wohin die Nase zeigt"), feuer, Griff::neu("T", "LS_drücken", "Fahrwerk; am Boden Haube")]);
+        } else {
+            kurz = fliegen();
+            if !p.waffen.is_empty() {
+                kurz.push(feuer);
+            }
+            alle.extend(kurz.iter().cloned());
+            alle.push(Griff::neu("Leertaste", "B", "bremsen"));
+            alle.push(Griff::neu("T", "LS_drücken", if p.waffen.is_empty() { "Fahrwerk; am Boden Rampe und Türen" } else { "Fahrwerk; am Boden Haube" }));
+            alle.push(Griff::neu("B", "", "Anflughilfe"));
+            if j.w.schwebt {
+                alle.push(Griff::neu("V", "Y", "schweben"));
+            } else if j.schirm_da {
+                alle.push(Griff::neu("V", "Y", "Bremsschirm"));
+            }
+            if !luft {
+                kurz.push(raus.clone());
+            }
+        }
+        // (hanging on the nozzle the pad's LB lets it down)
+        alle.extend([Griff::neu("maus-r", if j.schweben { "" } else { "LB" }, "umsehen"), if luft { Griff::neu("E", "A", "zweimal: Schleudersitz") } else { raus }]);
+        if luft && p.waffen.is_empty() {
+            alle.pop();
+        }
+    } else if p.flug.is_some() {
+        if platz == Platz::Richtschuetze {
+            kurz = alloc::vec![Griff::neu("W A S D", "LS", "Visier"), feuer, zoom];
+            alle.extend(kurz.iter().cloned());
+            alle.extend([Griff::neu("Leertaste", "B", "steigen"), Griff::neu("Umschalt", "LB", "sinken")]);
+        } else {
+            kurz = alloc::vec![Griff::neu("Leertaste", "B", "steigen"), Griff::neu("Umschalt", "LB", "sinken"), Griff::neu("W S", "RT LT", "vor, zurück"), Griff::neu("A D", "LS", "drehen")];
+            alle.extend(kurz.iter().cloned());
+            alle.extend([Griff::neu("maus", "RS", "zielen"), feuer]);
+        }
+        alle.push(raus);
+        if s.gefecht.as_ref().is_some_and(|g| g.an) {
+            alle.push(Griff::wort(t("Unter 20 m entdeckt der Gegner einen erst aus der Nähe.")));
+        }
+    } else if let Some(z) = &p.zug {
+        art = match (z.an.is_some(), z.stellung) {
+            _ if p.bau.lastanhaenger() => " pritsche",
+            (true, _) => " haken",
+            (_, Stellung::Feuer) => " feuer",
+            (_, Stellung::Fahrt) => " fahrt",
+            _ => " wechselt",
+        };
+        let weg = Griff::neu("E", "A", "weggehen");
+        kurz = match art {
+            " pritsche" => {
+                let mut v = alloc::vec![Griff::neu("T", "LS_drücken", "Bordwände")];
+                if z.an.is_some() {
+                    v.push(Griff::neu("V", "Y", "abhängen"));
+                }
+                v
+            }
+            " haken" => alloc::vec![Griff::neu("V", "Y", "abhängen")],
+            " feuer" if platz == Platz::Richtschuetze => geschuetz(p),
+            " feuer" => alloc::vec![Griff::neu("B", "", "Feuerleitkarte"), Griff::neu("A D", "LS", "das Geschütz drehen"), Griff::neu("T", "LS_drücken", "fahrbereit machen")],
+            " fahrt" => alloc::vec![Griff::neu("T", "LS_drücken", "in Stellung gehen"), Griff::neu("A D", "LS", "das Geschütz drehen")],
+            _ => Vec::new(),
+        };
+        if platz != Platz::Richtschuetze || art != " feuer" {
+            kurz.push(weg.clone());
+            alle.extend(kurz.iter().cloned());
+            alle.push(umsehen);
+        } else {
+            alle.extend(kurz.iter().cloned());
+            alle.extend(auf_fund(s, p));
+            alle.push(weg);
+        }
+        if z.an.is_none() && matches!(art, " pritsche" | " fahrt") {
+            alle.push(Griff::wort(t("Zum Anhängen mit einem Lkw davor fahren, dann V.")));
+        }
+    } else if p.arbeitet {
+        art = " arm";
+        titel = t(if p.bau.gabel.is_some() { "Gabel" } else { "Am Arm" });
+        kurz = if p.bau.gabel.is_some() {
+            alloc::vec![Griff::neu("W S", "RT LT", "das gewählte Gelenk"), Griff::neu("A D", "LS", "Gabel zur Seite"), Griff::neu("1", "", "heben"), Griff::neu("2", "", "neigen"), Griff::neu("3", "", "Zinken"), Griff::neu("B", "", "wieder fahren")]
+        } else {
+            alloc::vec![Griff::neu("W S", "RT LT", "das gewählte Gelenk"), Griff::neu("A D", "LS", "drehen"), Griff::neu(ziffern(p.arme().len()), "kreuz-h", "Gelenk wählen"), Griff::neu("B", "", "wieder fahren")]
+        };
+        alle.extend(kurz.iter().cloned());
+        alle.push(umsehen);
+    } else if platz == Platz::Richtschuetze {
+        if p.bau.w.haubitze {
+            kurz = geschuetz(p);
+            alle.extend(kurz.iter().cloned());
+            alle.extend(auf_fund(s, p));
+        } else {
+            kurz = alloc::vec![Griff::neu("W A S D", "LS", "zielen")];
+            if !p.waffen.is_empty() {
+                kurz.push(feuer);
+            }
+            if p.bau.w.mg_vorrat > 0 {
+                kurz.push(Griff::neu("maus-r", "LB", "Turm-MG"));
+            }
+            kurz.push(zoom);
+            alle.extend(kurz.iter().cloned());
+        }
+        alle.push(raus);
+    } else {
+        kurz = alloc::vec![Griff::neu("W A S D", "RT LT LS", "fahren"), umsehen];
+        if platz == Platz::Fahrer && p.bau.bug_mg.is_some() {
+            kurz.push(Griff::neu("maus-r", "LB", "Bug-MG"));
+        }
+        kurz.push(raus);
+        alle.extend(kurz.iter().cloned());
+        alle.push(Griff::neu("Leertaste", "B", "bremsen"));
+        if platz == Platz::Fahrer && p.bau.bug_mg.is_some() {
+            alle.push(Griff::neu("maus-rad", "kreuz-v", "Zielfernrohr des MGs"));
+        }
+        if p.bau.gabel.is_some() {
+            kurz.insert(2, Griff::neu("B", "", "Gabel bewegen"));
+            alle.push(Griff::neu("B", "", "Gabel bewegen"));
+        } else if !p.arme().is_empty() {
+            alle.push(Griff::neu("B", "", "am Arm arbeiten"));
+        }
+        if p.bau.seil.is_some() || p.bau.haken.is_some() {
+            alle.push(Griff::neu("V", "Y", "anhängen, abhängen"));
+        }
+        if p.bau.bruecke.is_some() {
+            alle.push(Griff::neu("V", "Y", "Brücke ablegen, aufnehmen"));
+        }
+        if p.bau.w.haubitze {
+            alle.push(Griff::neu("B", "", "Feuerleitkarte"));
+        }
+        if p.bau.gelenke.iter().any(|g| g.nutzen == Nutzen::Auf) {
+            alle.push(Griff::neu("T", "LS_drücken", "Türen und Luken"));
+        }
+    }
+    // ---- what of it every seat has
+    if viele && !p.arbeitet && (platz == Platz::Richtschuetze || p.flug.is_some()) {
+        alle.push(Griff::neu(ziffern(p.waffen.len()), "kreuz-h", "Waffe wechseln"));
+    }
+    if p.nebel > 0 && nebel && (!p.bau.nebel.is_empty() || jet.is_some()) {
+        alle.push(Griff::neu("X", "RS_drücken", if jet.is_some() { "Täuschkörper" } else { "Nebel" }));
+    }
+    if aussen && p.flug.is_none() {
+        alle.push(Griff::neu("maus-rad", "kreuz-v", "Abstand"));
+    }
+    let sitze: Vec<usize> = plaetze(p).iter().enumerate().filter(|(_, n)| !n.is_empty()).map(|(i, _)| i).collect();
+    if let Some(k) = match sitze.as_slice() {
+        [0, 1, 2, 3] => Some("F1 F2 F3 F4"),
+        [0, 1, 2] => Some("F1 F2 F3"),
+        [0, 2] => Some("F1 F3"),
+        _ => None,
+    } {
+        alle.push(Griff::neu(k, "X", "Platz wechseln"));
+    }
+    if aussen && !luft && s.gefecht.as_ref().is_some_and(|g| g.panzer.len() > 1) {
+        alle.push(Griff::neu("Bild_auf Bild_ab", "", "anderes Fahrzeug"));
+    }
+    Blatt { rolle: format!("{} {}{art}", p.bau.art.nr(), platz.nr()), titel: format!("{}  ·  {titel}", t(p.bau.art.name())), kurz, alle }
+}
+
+/// a plane's stick and throttle
+fn fliegen() -> Vec<Griff> {
+    alloc::vec![Griff::neu("maus", "RS", "wohin es fliegt"), Griff::neu("W S", "RT LT", "Schub"), Griff::neu("A D", "LS", "rollen")]
+}
+
+/// a howitzer's gunner, at the barrel or over the map
+fn geschuetz(p: &Panzer) -> Vec<Griff> {
+    let karte = p.feuerleit.is_some();
+    alloc::vec![
+        Griff::neu("maus-l", "RB", "Feuer"),
+        Griff::neu("W A S D", "LS", if karte { "Ziel verschieben" } else { "Rohr richten" }),
+        Griff::neu("maus-rad", "kreuz-v", "Zoom"),
+        Griff::neu("B", "", if karte { "Karte schließen" } else { "Feuerleitkarte" }),
+    ]
+}
+
+/// (over the map) the digits lay it on what the Pegasus found
+fn auf_fund(s: &Spiel, p: &Panzer) -> Option<Griff> {
+    let n = crate::pegasus_hud::ziffern(s);
+    (p.feuerleit.is_some() && n > 0).then(|| Griff::neu(ziffern(n), "", "auf einen Fund richten"))
+}

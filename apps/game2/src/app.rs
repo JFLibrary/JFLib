@@ -116,6 +116,8 @@ pub const CMD_ZIEL: u32 = 27;
 pub const CMD_ABWURF: u32 = 28;
 /// (Munster) the vehicle the player sits in, with what its forks carry, so many metres behind the C-5's ramp, looking into its hold
 pub const CMD_HECK: u32 = 32;
+/// (Munster) the vehicle the player sits in whole, hurt, hit, on fire, lost: what the display shows of it, as t_hud::stellen puts it
+pub const CMD_ANZEIGE: u32 = 33;
 
 static CMDS: [Command; 1] = [Command::new(CMD_QUIT, "&Beenden", 0, MOD_CTRL, b'Q' as u32, 0)];
 
@@ -168,8 +170,17 @@ struct PadEingabe {
     schublade: bool,
     auf: bool,
     aufziehen: bool,
-    /// ((military wave 2, the soldier on foot) the right stick pressed: kneel or stand up)
+    /// ((military wave 2, the soldier on foot) the right stick pressed: kneel or stand up); (Munster) in a vehicle it is X, smoke or flares;
+    /// the left one pressed is T: the gear, the doors, the ramp
     knien: bool,
+    tuer: bool,
+}
+
+impl PadEingabe {
+    /// something on it is pressed or pushed
+    fn beruehrt(&self) -> bool {
+        *self != PadEingabe::default()
+    }
 }
 
 fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
@@ -198,6 +209,7 @@ fn pad_lesen(pads: &[ui::Gamepad]) -> PadEingabe {
         auf: down(plat::PAD_B),
         aufziehen: down(plat::PAD_Y),
         knien: down(plat::PAD_RS),
+        tuer: down(plat::PAD_LS),
     }
 }
 
@@ -497,7 +509,6 @@ pub struct App2 {
     /// (military wave 2) the pad's X on foot: reload
     nachladen: bool,
     /// (military wave 2) the picture of a scope
-    absehen: crate::handwaffe_hud::Absehen,
     /// its machine gun held, the seat asked for, the frames of its sight and its visor
     mg: bool,
     platz: Option<u8>,
@@ -513,7 +524,9 @@ pub struct App2 {
     arbeit: bool,
     /// the rope, the bridge
     kuppeln: bool,
-    optik: crate::panzer_hud::Optik,
+    ecken: crate::ecken::Ecken,
+    /// the pad was used last (the display names its buttons), not the keys or the mouse
+    pad_zuletzt: bool,
     antwort: Option<u8>,
     blick: (f64, f64),
     zoom: f64,
@@ -629,7 +642,6 @@ impl App2 {
             abzug: false,
             gedrueckt: false,
             nachladen: false,
-            absehen: crate::handwaffe_hud::Absehen::default(),
             mg: false,
             platz: None,
             gefecht: false,
@@ -640,7 +652,8 @@ impl App2 {
             nebel: false,
             arbeit: false,
             kuppeln: false,
-            optik: crate::panzer_hud::Optik::default(),
+            ecken: crate::ecken::Ecken::default(),
+            pad_zuletzt: false,
             antwort: None,
             blick: (0.0, 0.0),
             zoom: 0.0,
@@ -773,6 +786,7 @@ impl App2 {
         // ((military wave 2) with the weapons chosen there)
         s.bewaffnen(&self.heim.wahl.haupt, &self.heim.wahl.zweit).unwrap_or_else(|e| panic!("{e}"));
         self.spielerkarte.neues_spiel();
+        self.ecken.neues_spiel();
         self.zk = Zellkoerper::neu();
         self.vorher = Some(Moment::von(&s));
         self.jetzt = self.vorher;
@@ -1028,7 +1042,7 @@ impl App2 {
         let transporter = self.spiel.as_ref().and_then(|s| s.panzer()).is_some_and(|p| p.laderaum().is_some());
         let halten = (self.gedrueckt || !im_auto && p.gas > 0.5 || transporter && p.haelt) && self.zustand == Zustand::Spielen;
         let mg = self.mg || !im_auto && p.bremse > 0.5 && self.zustand == Zustand::Spielen;
-        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C), nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, nachladen: self.nachladen, bank: Bankeingabe::default(), ducken: self.heide && (umschalt || self.pad_knien), hinlegen: self.heide && self.hinlegen };
+        let e = Eingabe { vor, seite, laufen, blick_x: dx, blick_y: dy, umsehen, zoom: self.zoom, benutzen: self.benutzen, antwort: self.antwort, weiter: self.weiter, bremse, springen: self.springen && !im_auto, hupe: self.hupe, feuer: self.feuer, mg, platz: self.platz, gefecht: self.gefecht, wechsel: self.wechsel, zuruecksetzen: self.neu_aufstellen, halten, waffe: self.waffe, auf: self.auf, sinken: self.halt(plat::KC_SHIFT_LEFT) || self.halt(plat::KC_C) || p.mg, nebel: self.nebel, arbeit: self.arbeit, kuppeln: self.kuppeln, nachladen: self.nachladen, bank: Bankeingabe::default(), ducken: self.heide && (umschalt || self.pad_knien), hinlegen: self.heide && self.hinlegen };
         self.blick = (0.0, 0.0);
         self.zoom = 0.0;
         self.benutzen = false;
@@ -1456,10 +1470,11 @@ impl App2 {
         if s.am_werk() {
             return;
         }
-        // (Munster) the training area has no money and no quests: the range's count instead
-        if let Some(k) = &s.karte {
-            crate::panzer_hud::bahn(ui, w, s, k);
-        } else {
+        // (Munster) the training area has its own display (ecken.rs)
+        if s.karte.is_some() {
+            self.munster_hud(ui, w, h);
+            return;
+        }
         // the money and the pockets
         let mut links = alloc::vec![geld(s.geld())];
         for (name, n) in s.inventar() {
@@ -1470,18 +1485,8 @@ impl App2 {
         if let Some((titel, schritt)) = s.auftrag() {
             App2::block(ui, w - m, m, 2, &[t(&titel), t(&schritt)], true);
         }
-        }
         // the car's speed and gear
-        let mut unten = h - m - ui.dp(44);
-        // ((military wave 2) on foot on the training area: the weapons' bar, their marks and keys; the hints go above them)
-        if s.karte.is_some() && s.modus == Modus::ZuFuss && s.schuetze.is_some() {
-            let (st, ansicht, fov) = {
-                let sz = self.szene.borrow();
-                (sz.bild.leben.waffe.clone(), sz.bild.ansicht, sz.bild.fov)
-            };
-            let hoch = crate::handwaffe_hud::zeichnen(ui, &mut self.absehen, w, h, s, &st, &ansicht, fov);
-            unten = h - hoch - ui.dp(52);
-        }
+        let unten = h - m - ui.dp(44);
         if s.modus == Modus::ImAuto {
             let kmh = (s.auto_tempo().abs() * 3.6 + 0.5) as i64;
             let gang = match s.wagen.gang {
@@ -1490,13 +1495,6 @@ impl App2 {
                 g => crate::texte::fuell(&t("Gang {}"), &[format!("{g}")]),
             };
             App2::block(ui, m, unten, 0, &[format!("{}  ·  {}", crate::texte::fuell(&t("{} km/h"), &[format!("{kmh}")]), gang)], true);
-        }
-        // (Munster) in the Tiger: the frame of the seat, its weapons, the crew
-        if s.modus == Modus::ImPanzer {
-            let sicht = self.szene.borrow();
-            if let Some(st) = sicht.bild.leben.gefecht.meiner() {
-                crate::panzer_hud::zeichnen(ui, &mut self.optik, w, h, s, st, &sicht.bild.ansicht, sicht.bild.fov);
-            }
         }
         // the message and the hint
         if let Some(me) = &s.meldung {
@@ -1507,21 +1505,6 @@ impl App2 {
         if s.gespraech.is_none() {
             if let Some(hw) = &s.hinweis {
                 App2::block(ui, w / 2, unten, 1, &[format!("[E]  {}", t(&hw.text))], true);
-            } else if s.karte.is_some() && s.modus == Modus::ZuFuss {
-                // (Munster) the training area is wide, its vehicles many
-                // ((military wave 2) and how he kneels, lies and runs)
-                // (with a weapon in his hands its bar names its keys: here only the pad's stances, above it)
-                let mut zeilen = if s.schuetze.is_some() { Vec::new() } else { vec![t("Bild ab: gleich in ein Fahrzeug, noch einmal: in das nächste.  Oder zu Fuß hingehen und mit E einsteigen.  M: Karte."), t("Umschalt halten: knien.  Z: hinlegen, noch einmal: aufstehen.  Strg: laufen.")] };
-                if self.pad_da {
-                    zeilen.push(t("Pad: rechten Stick drücken: knien und wieder auf.  Kreuz unten: hinlegen, noch einmal: aufstehen."));
-                }
-                if !zeilen.is_empty() {
-                    App2::block(ui, w / 2, unten, 1, &zeilen, false);
-                }
-            }
-            // (Munster) the hook of a lorry, the eye of what it pulls
-            if let Some(z) = s.karte.as_ref().and_then(|_| crate::panzer_hud::laden(s).or_else(|| crate::pegasus_hud::tuer(s)).or_else(|| crate::geschuetz_hud::kuppeln(s))) {
-                App2::block(ui, w / 2, unten - ui.dp(if s.modus == Modus::ZuFuss { 44 } else { 100 }), 1, &[z], true);
             }
         }
         if !self.szene.borrow().bereit() {
@@ -1532,8 +1515,40 @@ impl App2 {
         if self.scripted {
             let zeiger = if ui.cursor_at(self.zeiger.0, self.zeiger.1) == CUR_NONE || self.gefangen { "Zeiger: verborgen" } else { "Zeiger: sichtbar" };
             App2::block(ui, w - m, unten, 2, &[String::from(kamera_lage(s)), String::from(zeiger)], false);
-            App2::block(ui, w - m, m + ui.dp(120), 2, &crate::pegasus_hud::skript(s), false);
         }
+    }
+
+    /// (Munster) the training area's display; under the open map and in the pause nothing of it
+    fn munster_hud(&mut self, ui: &mut Ui, w: i32, h: i32) {
+        let Some(s) = &self.spiel else { return };
+        if self.scripted {
+            // (told to the scripts without a word in the picture)
+            let zeiger = if ui.cursor_at(self.zeiger.0, self.zeiger.1) == CUR_NONE || self.gefangen { "Zeiger: verborgen" } else { "Zeiger: sichtbar" };
+            for z in [String::from(kamera_lage(s)), String::from(zeiger)].into_iter().chain(crate::pegasus_hud::skript(s)) {
+                ui.sem_rect(K_TEXT, 0, [0, 0, w, h], Some(&z), 0);
+            }
+        }
+        if self.spielerkarte.offen || self.zustand != Zustand::Spielen {
+            return;
+        }
+        let sz = self.szene.borrow();
+        if !sz.bereit() {
+            App2::block(ui, w / 2, h / 2, 1, &[t("Das Gelände wird geladen …")], true);
+        }
+        let u = crate::ecken::Umfeld {
+            s,
+            welt: self.welt.as_deref(),
+            karte: &mut self.spielerkarte,
+            sicht: &sz.bild.ansicht,
+            fov: sz.bild.fov,
+            stand: sz.bild.leben.gefecht.meiner(),
+            hand: &sz.bild.leben.waffe,
+            meldung: s.meldung.as_ref().map(|me| meldung(&me.text, &me.werte)),
+            pad: self.pad_zuletzt,
+            tab: self.tasten.contains(&plat::KC_TAB),
+            warten: self.scripted,
+        };
+        self.ecken.zeichnen(ui, w, h, u);
     }
 
     /// (wave 5, klang) the bench: the tools and the drawers at the bottom, what is wanted, a line at the chosen part, the spare
@@ -1752,6 +1767,7 @@ fn taste(k: &KeyEvent) -> u32 {
         VK_ESCAPE => plat::KC_ESCAPE,
         VK_RETURN => plat::KC_ENTER,
         VK_SPACE => plat::KC_SPACE,
+        VK_TAB => plat::KC_TAB,
         VK_LEFT => plat::KC_LEFT,
         VK_RIGHT => plat::KC_RIGHT,
         VK_UP => plat::KC_UP,
@@ -1862,6 +1878,7 @@ impl App for App2 {
             while let Some(k) = ui.key_event_take() {
                 let code = taste(&k);
                 if k.down {
+                    self.pad_zuletzt = false;
                     if !self.tasten.contains(&code) {
                         self.tasten.push(code);
                     }
@@ -1953,6 +1970,7 @@ impl App for App2 {
         }
         // the first pad (synthetic in a script's run: `pad ...`): A uses or goes on, Start pauses, the rest in eingabe()
         self.pad = pad_lesen(ui.gamepads());
+        self.pad_zuletzt = (self.pad_zuletzt || self.pad.beruehrt()) && inp.btn == 0 && self.blick == (0.0, 0.0);
         self.pad_da = ui.gamepads().iter().any(|p| p.connected && p.mapped);
         // ((military wave 1) Back opens and closes the map; while it is open the pad moves it, B closes it, A sets a marker, X the next kind)
         if self.heide && self.zustand == Zustand::Spielen && (self.pad.zurueck || karte_offen && self.pad.auf) {
@@ -1978,8 +1996,19 @@ impl App for App2 {
             if zeile { self.weiter = true } else { self.benutzen = true }
         }
         self.hupe |= self.pad.hupe && self.zustand == Zustand::Spielen;
-        // (a transport has no horn: Y is its ramp in the air, on the ground the vehicle at the ramp)
-        self.kuppeln |= self.pad.hupe && self.zustand == Zustand::Spielen && self.spiel.as_ref().and_then(|s| s.panzer()).is_some_and(|p| p.laderaum().is_some());
+        // (Munster: a vehicle there has no horn: Y is V, the hook, the ramp, the autopilot; the cross to the sides the next weapon or joint, the
+        // sticks pressed X and T)
+        if self.heide && self.zustand == Zustand::Spielen && !karte_offen {
+            self.auf |= self.pad.tuer;
+            if let Some(p) = self.spiel.as_ref().filter(|s| s.modus == Modus::ImPanzer).and_then(|s| s.panzer()) {
+                self.kuppeln |= self.pad.hupe;
+                self.nebel |= self.pad.knien;
+                let (n, jetzt) = if p.arbeitet { (p.arme().len(), p.griff) } else { (p.waffen.len(), p.wahl) };
+                if self.pad.kreuz.0 != 0 && n > 1 {
+                    self.waffe = Some((jetzt as i32 + i32::from(self.pad.kreuz.0)).rem_euclid(n as i32) as u8);
+                }
+            }
+        }
         // ((military wave 2) on foot on the training area the pad's Y is the next weapon, as the wheel)
         if self.pad.hupe && self.zustand == Zustand::Spielen && self.spiel.as_ref().is_some_and(|s| s.modus == Modus::ZuFuss && s.schuetze.is_some()) {
             self.zoom -= 1.0;
@@ -2066,7 +2095,7 @@ impl App for App2 {
                 self.gespraech(ui, w, h);
                 if self.spielerkarte.offen && self.heide {
                     if let (Some(s), Some(g)) = (self.spiel.as_ref(), self.gelaende.clone()) {
-                        if self.spielerkarte.zeichnen(ui, w, h, s, &g, self.scripted) {
+                        if self.spielerkarte.zeichnen(ui, &mut self.ecken.lager, self.pad_zuletzt, w, h, s, &g, self.scripted) {
                             self.spielerkarte.offen = false;
                             ui.focus(ID_VIEW);
                         }
@@ -2205,6 +2234,11 @@ impl App for App2 {
                     self.jetzt = self.vorher;
                 }
                 ui.focus(ID_VIEW);
+            }
+            CMD_ANZEIGE if self.scripted => {
+                if let Some(s) = self.spiel.as_mut() {
+                    crate::t_hud::stellen(s, arg as usize);
+                }
             }
             CMD_PEGASUS if self.scripted => {
                 if let Some(s) = self.spiel.as_mut() {

@@ -4916,3 +4916,49 @@ sehen nicht hindurch. Geprüft in `--test werfer` (`wuerfe`: Weite, Liegen, Zün
 **Der Soldat hält sie.** `tools/soldat_posen.py` sucht für jede Waffe die sechs Haltungen (stehen, hocken, liegen; gehalten und gezielt). Neu ist der
 Fall ohne Schaft (`PISTOLEN`): beide Hände um den Griff, die Arme gestreckt, die Waffe vor dem Auge; gehalten zeigt die Mündung vor dem Bauch nach
 unten. Namen, die mit einer Ziffer beginnen (`9k338_igla_s`), stehen in den Datendateien in Anführungszeichen (`daten.rs`).
+
+## Munster: Die Anzeige (Stand 22.12.2026)
+
+Der Nutzer fand die Anzeige im Spiel „furchtbar und verbuggt“ und wollte alles neu. Aus drei Entwürfen (`Documents\JFLib-wip-archiv\hud-entwuerfe`) hat er C „Vier Ecken“
+gewählt, ohne Teile der anderen: Auch im Flug stehen Tempo und Höhe unten links beim Flugzeug. Die Stadt von 1912 behält ihre Anzeige.
+
+**Jede Ecke beantwortet eine Frage** (`src/ecken.rs`):
+
+| Ort | Frage | was dort steht |
+|---|---|---|
+| oben links | Wo bin ich? | die Karte um den Spieler, Norden, Blickrichtung in Grad, Planquadrat; wer sehr schnell oder außerhalb des Platzes ist, sieht einen größeren Ausschnitt |
+| oben rechts | Was ist los? | Gefecht „66 gegen 16“ oder, nur nahe der Schießbahn, die Treffer; darunter 5 s lang, was gerade geschah |
+| unten links | Wie geht es mir? | das Fahrzeug von oben mit Turm, Rohr, eigenem Sitz und Schaden, Tempo (Flugzeuge: und Höhe über Grund), was beschädigt (gelb) und was ausgefallen ist (rot, durchkreuzt), die Sitze |
+| unten rechts | Womit schieße ich? | die gewählte Waffe groß mit Schuss, Ladebalken und Geschoss, darüber die anderen; am Arm oder an der Gabel die Gelenke, im Laderaum eines Transporters Rampe und Lasten |
+| Mitte | | nur Zielmarken; ein roter Bogen zeigt, woher der Treffer kam; Dringendes („Feuer!“, „Hochziehen!“) unter einem roten Strich |
+| unten Mitte | | genau ein Hinweis: was eine Taste hier bewirkt, sonst 7 s lang die ersten Tasten des Platzes (dreimal je Platz und Spiel), danach nur „Tab Tasten“ |
+
+**Tab** gehalten zeigt alle Tasten des Platzes und ihre Knöpfe auf dem Pad (`src/tasten.rs`). Der Hinweis unten nennt, was zuletzt benutzt wurde: Tasten oder Pad. Unter der offenen
+Karte und in der Pause steht nichts von der Anzeige im Bild.
+
+**Kein Teil fragt nach der Art eines Fahrzeugs.** Was es hat (Waffen, Gelenke, Laderaum, Sitze, Module), sagt, was gezeigt wird; ein neues Fahrzeug braucht keinen Eintrag. Das Bild von
+oben und die Bilder der Waffen und Lasten von der Seite rechnet `src/hud_mini.rs` beim ersten Mal aus dem Modell selbst, in einem eigenen Thread. Schaden liegt dort, wo die Module
+in den `_masse.jfs` liegen.
+
+**Das Maß** (`src/hud.rs`): 1080 Einheiten sind die Höhe des Fensters, bei 4K ist also alles doppelt so groß wie bei 1080 Zeilen. In kleinen Fenstern bleibt die Schrift lesbar und die Platten
+werden schmaler. Breiten kommen aus dem gemessenen Text. Was nicht passt, wird erst kleiner und bricht dann um.
+
+**Auf dem Pad neu:** Y hängt an und löst (in jedem Fahrzeug), Kreuz links und rechts wechselt Waffe oder Gelenk, rechter Stick gedrückt wirft Täuschkörper, linker Stick gedrückt bedient
+Rampe, Tür und Fahrwerk, LB lässt den Hubschrauber sinken.
+
+**Dabei behoben** (unter anderem): Die Anzeige wuchs nicht mit dem Fenster, bei 4K war sie winzig, bei 1280 × 720 verdeckte sie das halbe rechte Bild. Die Hilfe lief aus ihrem Kasten,
+weil Breiten geschätzt waren. Tempo und Höhe standen im Flugzeug mehrmals da und widersprachen sich. Fahrzeuge nur mit MG nannten eine „Kanone“. Die Abwurfmarke lag auf dem Kompass. Bei Flugzeugen mit vier Triebwerken hieß es „Beide Triebwerke aus“, sobald links und
+rechts je eines fehlte; jetzt wird gezählt, auch bei der F-35 mit ihrem einen. Beim Schweben warnt nichts mehr „Zu langsam!“. Der Stapler hatte einen „Kommandanten“.
+
+**Platz für mehr.** Drei Stellen nehmen ohne Umbau weitere Zeilen auf. Bis zu vier Sitze: Was `tasten.rs` `plaetze` nennt, steht in der Reihe über der Ecke unten links (F1 bis F4). Was ein
+Fahrzeug außer seinen Waffen mitführt (`ecken.rs` `vorrat`: Nebel, Täuschkörper, später Räumschnüre), steht am Fuß dieser Ecke, eine Zeile je Art. Was der Spieler zu Fuß außer den zwei
+Waffen hat (`handwaffen`: Handgranaten mit 4 und 5), steht über der Waffe in seiner Hand; beim Wurf steht die Granate selbst groß dort. Mit einem vierten Sitz in jedem Fahrzeug, einer
+zweiten Vorratszeile und einem Fernglas passte alles in alle sechs Fenster (ein Probebau, nicht im Spiel). Die F-35B zeigt beim Schweben ihre eigenen Tasten.
+
+**Prüfen:** `game2 --test hud` (rund 41 000 Prüfungen, 15 s, ohne Fenster) zeichnet jede Art auf jedem Platz heil, am Arm, in der Luft, mit allem Schaden zugleich, verloren und mit Tab, dazu
+jede Handwaffe, in sechs Fenstern (640 × 400 bis 3840 × 2160) deutsch und englisch. Keine Platte liegt auf einer anderen oder reicht aus dem Fenster, kein Text aus seiner Platte oder auf
+einem anderen, keiner ist abgeschnitten. Jedes Modul hat bei Schaden seine Zeile und seine Stelle am Fahrzeug, keine Taste steht zweimal im Blatt, Hinweise und Meldungen gehen von
+selbst. `tests/munster/anzeige.uis` prüft im laufenden Spiel Tab, Karte, Pause, Schaden, Ende und die Größen, `schweben.uis` die Handgranaten und die schwebende F-35B; `cmd 33 K` (nur in Skripten) stellt das eigene Fahrzeug dafür hin (0 heil,
+1 beschädigt, 2 eben getroffen und in Brand, 3 alles ausgefallen, 4 verloren).
+
+**Zeit:** Die ganze Anzeige kostet 20 bis 50 µs CPU je Bild (Prüfgruppe `hud`, Leopard 2, nebenan liefen andere Programme).

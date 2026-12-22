@@ -614,6 +614,19 @@ impl Fertig {
         teile.flat_map(|t| t.voll.ix.chunks_exact(3).map(|i| [t.voll.p[i[0] as usize], t.voll.p[i[1] as usize], t.voll.p[i[2] as usize]])).collect()
     }
 
+    /// (the display's small pictures, hud_mini.rs) the triangles of a group (None: of all) at full detail: the material's name, the corners,
+    /// the normal
+    pub fn je_dreieck(&self, name: Option<&str>, f: &mut dyn FnMut(&str, [[f32; 3]; 3], [f32; 3])) {
+        for t in self.gruppen.iter().filter(|g| name.is_none_or(|n| g.0 == n)).flat_map(|g| &g.1) {
+            let stoff = self.doc.materials.get(t.voll.stoff).map_or("", |m| m.name.as_str());
+            for i in t.voll.ix.chunks_exact(3) {
+                let k = [i[0] as usize, i[1] as usize, i[2] as usize];
+                let n = core::array::from_fn(|a| (t.voll.n[k[0]][a] + t.voll.n[k[1]][a] + t.voll.n[k[2]][a]) / 3.0);
+                f(stoff, k.map(|k| t.voll.p[k]), n);
+            }
+        }
+    }
+
     /// (Munster) another group: one's mirror image, front to back
     pub fn spiegeln(&mut self, von: &str, name: &str) {
         let Some(g) = self.gruppen.iter().find(|g| g.0 == von) else { return };

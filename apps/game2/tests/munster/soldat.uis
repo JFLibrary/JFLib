@@ -239,11 +239,17 @@ wait 100
 # the weapon in his hands over the shoulder: 1 draws the G95, F3 over the shoulder; standing, kneeling (Shift held), lying (Z)
 key 1
 wait 1500
-# (the pad's line for its stances stands over the weapons' bar too, only while a pad is there)
-expect text:"Pad: rechten Stick drücken: knien und wieder auf.  Kreuz unten: hinlegen, noch einmal: aufstehen." missing
+# (the hint names what he holds: the keys, and once a button of the pad was pressed the pad's)
+expect text:"rechte Maustaste: zielen  ·  R: nachladen  ·  B: Feuerart" exists
 pad connect 0 xbox Testpad
 wait 200
-expect text:"Pad: rechten Stick drücken: knien und wieder auf.  Kreuz unten: hinlegen, noch einmal: aufstehen." exists
+expect text:"rechte Maustaste: zielen  ·  R: nachladen  ·  B: Feuerart" exists
+pad press 0 lb
+wait 50
+pad release 0 lb
+wait 100
+expect text:"LT: zielen  ·  X: nachladen" exists
+expect text:"rechte Maustaste: zielen  ·  R: nachladen  ·  B: Feuerart" missing
 shot build/soldat_pad_waffe.png
 wait 16
 shot build/soldat_pad_waffe.png

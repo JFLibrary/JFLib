@@ -1,0 +1,89 @@
+#!args --welt build/game2-stadt
+#!timeout 900
+# (Munster) the training area's display, headless: the first keys of a seat go after some seconds, Tab shows all of them and nothing of the
+# corners; under the open map and in the pause nothing of it stands there; hurt, hit, on fire and lost (`cmd 33 K`: t_hud.rs stellen) it says
+# so and offers the way out; in a small, a wide and a large window.  Pictures build/anzeige_*.png
+size 1280 720
+wait 100
+click "Militär"
+wait 300
+click "Starten"
+wait 9000
+cmd 16 2
+wait 600
+key e
+wait 900
+# ---- the first keys, then only the way to all of them
+expect text:"W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen" exists
+expect text:"F3  Kommandant" exists
+expect text:"120-mm-Kanone  ·  bereit" exists
+wait 7500
+expect text:"W A S D: fahren  ·  Maus: umsehen  ·  E: aussteigen" missing
+expect text:"Tab: Tasten" exists
+shot build/anzeige_ruhe.png
+keydown tab
+wait 100
+expect text:"Mausrad: Abstand" exists
+expect text:"120-mm-Kanone  ·  bereit" missing
+expect text:"Tab: Tasten" missing
+shot build/anzeige_tasten.png
+keyup tab
+wait 100
+expect text:"120-mm-Kanone  ·  bereit" exists
+# ---- the open map, the pause: nothing of the corners
+key m
+wait 600
+expect text:"120-mm-Kanone  ·  bereit" missing
+expect text:"F3  Kommandant" missing
+key m
+wait 300
+expect text:"120-mm-Kanone  ·  bereit" exists
+key esc
+wait 300
+expect text:"120-mm-Kanone  ·  bereit" missing
+expect text:"F3  Kommandant" missing
+key esc
+wait 300
+expect text:"F3  Kommandant" exists
+# ---- hurt
+cmd 33 1
+wait 200
+expect text:"62 %" exists
+expect text:"Linke Kette gerissen" exists
+expect text:"Motor: fertig in 16 s" exists
+shot build/anzeige_schaden_1280.png
+# ---- hit from the right, on fire, in the fight
+size 1920 1080
+wait 200
+cmd 33 2
+wait 300
+expect text:"Feuer! Die Besatzung löscht." exists
+shot build/anzeige_getroffen_1920.png
+key f2
+wait 900
+cmd 33 2
+wait 300
+shot build/anzeige_getroffen_optik_1920.png
+# ---- lost: what became of it and the way out, nothing of the vehicle's corner
+key f3
+wait 600
+cmd 33 4
+wait 300
+expect text:"Leopard 2: ausgebrannt" exists
+expect text:"E: aussteigen  ·  R: alle neu aufstellen" exists
+expect text:"F3  Kommandant" missing
+shot build/anzeige_verloren_1920.png
+cmd 33 0
+wait 300
+expect text:"F3  Kommandant" exists
+expect text:"100 %" exists
+expect text:"Leopard 2: ausgebrannt" missing
+# ---- a wide window, one with 4K
+size 2560 1080
+wait 400
+expect text:"F3  Kommandant" exists
+shot build/anzeige_breit_2560.png
+size 3840 2160
+wait 500
+expect text:"120-mm-Kanone  ·  bereit" exists
+shot build/anzeige_3840.png
