@@ -31,7 +31,7 @@ fn tourniquet() {
   let t = [teil(geom.merge(lage(B.schlaufe(_oval(0.168, 0.0180, 0.0100), 0.0380, 0.0020)), lage(B.schlaufe(_oval(0.150, 0.0110, 0.0100), 0.0380, 0.0020))), "geraet_gurt_schwarz", "koerper band")]
   t.push(teil(geom.merge(block(-0.0560, 0.0185, -0.0195, 0.0440, 0.0225, 0.0195, 0.0014), block(-0.0800, 0.0030, -0.0230, -0.0730, 0.0215, 0.0230, 0.0016)), "geraet_kunststoff", "koerper platte"))
   // der Halter: zwei Bügel, die oben offen sind; der Dreiecksring gegenüber
-  t.push(teil(geom.merge([B.band([[-0.0110, 0.0215], [-0.0110, 0.0350], [-0.0040, 0.0400]], 0.0140, 0.0024, 0.0330), B.band([[0.0110, 0.0215], [0.0110, 0.0350], [0.0040, 0.0400]], 0.0140, 0.0024, 0.0330)]), "geraet_kunststoff", "koerper halter"))
+  t.push(teil(geom.merge([B.band([[-0.0110, 0.0215], [-0.0110, 0.0330], [-0.0040, 0.0374]], 0.0140, 0.0024, 0.0330), B.band([[0.0110, 0.0215], [0.0110, 0.0330], [0.0040, 0.0374]], 0.0140, 0.0024, 0.0330)]), "geraet_kunststoff", "koerper halter"))
   t.push(teil(block(0.0268, 0.0385, -0.0190, 0.0392, 0.0402, 0.0190, 0.0006), "geraet_verband", "koerper zeitstreifen"))
   t.push(teil(B.schrift_oben("ZEIT", 0.0052, 0.0330, 0.0403, 0, 90), "geraet_schrift_dunkel", "koerper schrift"))
   t.push(teil(kiste(0.0560, 0.0188, -0.0190, 0.0720, 0.0202, 0.0190), "geraet_rot", "koerper bandende"))
