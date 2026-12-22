@@ -500,6 +500,11 @@ fn stadt(w: u32, h: u32) -> Result<Vec<(String, Vec<Bild>)>, String> {
         if welt.ganze_stadt(&orte) && !crate::flag("--ohne-leben") {
             let mut s = crate::t_spiel::nachbau_spiel()?;
             s.beleben_mit(crate::bild_leute::zahlen());
+            // (wave 5, the story) with its people, as in the window (--ohne-geschichte: without, what they cost)
+            if !crate::flag("--ohne-geschichte") {
+                s.erzaehlen(Arc::new(game2_core::erzaehlung::Erzaehlung::eingebaut()?));
+                s.am_markt();
+            }
             for _ in 0..1800 {
                 lebt(&mut s, p0);
             }

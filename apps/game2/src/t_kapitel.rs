@@ -829,7 +829,8 @@ pub fn run(c: &mut Ctx) {
         c.note(&format!("die Summe des Durchlaufs {h:016x}"));
     }
     alt(c);
-    let n = if c.quick { 4 } else { 24 };
+    // (some five seconds each in the debug build)
+    let n = if c.quick { 2 } else if crate::flag("--ganz") { 24 } else { 6 };
     let mut dinge = Vec::new();
     for k in 0..n {
         match wirr(0x1912 + k) {

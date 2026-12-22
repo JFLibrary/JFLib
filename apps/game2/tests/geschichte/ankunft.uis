@@ -7,8 +7,9 @@ click "Neues Spiel"
 wait 1500
 expect text:"Gerbersheim an der Kalme, im Juni 1912." exists
 expect text:"Ankunft" missing
+wait 3000
 shot build/geschichte_ankunft_gleis.png
-wait 18500
+wait 15500
 expect text:"Gerbersheim! Alles aussteigen, wer bleiben will!" exists
 shot build/geschichte_ankunft_bahnsteig.png
 wait 8000

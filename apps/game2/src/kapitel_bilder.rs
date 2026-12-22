@@ -1,6 +1,6 @@
-// kapitel_bilder -- (wave 5, the story) pictures of the story offscreen: game2 --kapitel-bilder DIR [--nur NAME,..] [--res WxH]
-//
-//   --blicke "NAME:ex,ey,ez,zx,zy,zz[,fov];.."   the town from these eyes to these points (metres), morning: to look a place up
+// kapitel_bilder -- (wave 5, the story) the town from free places, to look a place of the story up:
+//   game2 --kapitel-bilder DIR --blicke "NAME:ex,ey,ez,zx,zy,zz[,fov];.." [--res WxH]
+// each a picture (morning) from the eye e to the point z, in metres; DIR has to exist
 
 use alloc::format;
 use alloc::string::String;

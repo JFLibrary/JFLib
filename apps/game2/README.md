@@ -177,7 +177,7 @@ the pause, without the window's focus, in every script and test, and where there
 | `game2_core`: `reparatur.rs`, `geraete.rs` | (wave 5) the bench's state and hands, the customers; the devices' data (`content/spiel/geraete/geraete.jfs`: parts with what lies over them and their tool, wheels with their teeth, faults with their spare parts' notes) and the customers' (`kunden.jfs`) |
 | `game2_core`: `kapitel.rs`, `erzaehlung.rs`, `zug.rs` | (wave 5, the story) the chapters: what starts them, the people of the story and where they stand, customers who come into the shop, the notebook, the cash book, the cutscenes tick by tick, their share of the save and the checksum; the reader of their data; the arrival's train on its track |
 | `src/zwischen.rs`, `src/bild_zug.rs` | (wave 5, the story) the cutscenes' bars, subtitles and titles, the notebook, the cash book's pages, the loupe; the train, the suitcase, smoke and steam |
-| `src/t_kapitel.rs`, `t_kapitel_stadt.rs`, `kapitel_text.rs`, `kapitel_bilder.rs` | (wave 5, the story) its tests in the replica and in the whole town, `--kapitel-text FILE` (every text in the order of play), `--kapitel-bilder DIR` |
+| `src/t_kapitel.rs`, `t_kapitel_stadt.rs`, `kapitel_text.rs`, `kapitel_bilder.rs` | (wave 5, the story) its tests in the replica and in the whole town, `--kapitel-text FILE` (every text in the order of play), `--kapitel-bilder DIR --blicke "NAME:ex,ey,ez,zx,zy,zz;.."` (the town from free places) |
 | `src/klang.rs`, `src/klang/` | (wave 5) the sound: `synth.rs` (the bank of computed sounds), `quellen.rs` (what sounds on: motors, wheels, wind, water, clocks, birds, murmur), `misch.rs` (the desk: voices by importance, the room, the ceiling), `karte.rs` (what is under the foot, from `content/klang/boden.karte`; the town's places from `orte.txt`), `regie.rs` (what is to be heard now), `dateien.rs` (`--klang`) |
 | `src/bild_bank.rs` | (wave 5) the bench in the scene: the devices' parts from one baked model (`modelle/geraete`), tools, spare parts, the counter and the shelf |
 | `game2_core`: `munster.rs`, `arten.rs`, `bauart.rs`, `panzer.rs`, `anhaenger.rs`, `flug.rs`, `waffen.rs`, `beschuss.rs`, `gefecht.rs`, `panzer_ki.rs` | the training area: its ground and ranges; the kinds of vehicles with their numbers, what their model's data files say, one of them driving (tracks, wheels, joints) and flying, what a lorry pulls (the hook, the gun, its crew), weapons, what a shell does to armour, the fight, the crews |
@@ -257,7 +257,7 @@ tram left standing before a cart that crosses the rails), `kapitel` (wave 5, the
 played from the arrival to its end by a scripted player and by players who take its free parts in random order, a save in
 every chapter, saves from before; with `--welt build/game2-stadt` every person and place against the baked town, every tick of the
 first cutscene, the ways on foot between the people, chapter 1 by inputs alone, customers who walk in, also round a player who
-stands in the way; `--quick`, `--nur-stadt`, `--teil orte|film|wege|kapitel1|besuch`). The window's
+stands in the way; six random players, `--quick`: two, `--ganz`: 24; `--nur-stadt`, `--teil orte|film|wege|kapitel1|besuch`). The window's
 scripts (headless, never a real window, never the pointer): `start.uis` (the menus, a new game, the HUD, save and load),
 `dialog.uis` (the coachman: lines, answers, the quest in the HUD), `werkstatt.uis` (the door, inside, the bench, evening),
 `auto.uis` (in, drive, handbrake, out), `springen.uis` (the menu, the loading

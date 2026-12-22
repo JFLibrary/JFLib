@@ -38,7 +38,7 @@ node keil
 
 node plan
   onkel: "Mit dem Bein komme ich nicht die Treppe hinunter. Du schon. Sechs Dinge fehlen."
-  onkel: "Meine letzte Kiste steht auf dem Lindenhof. Sommer hat den Spruch, Pfeiffer das Maß der Nische. Wendt hat Gold, der Hirschwirt eine Winde."
+  onkel: "Meine letzte Kiste steht auf dem Lindenhof. Sommer hat den Spruch, Pfeiffer das Maß der Nische. Frau Wendt hat Gold, der Hirschwirt eine Winde."
   onkel: "Und miss die Liesel noch einmal. Im März war sie eins vierzehn. Ich fürchte, sie hat sich nicht daran gehalten."
   do set onkel.plan; set onkel.zug
   onkel: "Und wenn Du Hagedorn siehst: Springer nach f6. Mehr nicht."
