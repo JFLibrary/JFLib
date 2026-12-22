@@ -461,13 +461,15 @@ impl Gefecht {
                     self.zielflug.as_mut().map(|z| z.auftrag(&mut self.panzer[i], sim, geschosse))
                 }
                 // (no crew of its own flies a jet or takes what only waits on the park)
-                None if self.an && !self.panzer[i].zerstoert() && !self.panzer[i].bau.art.wartet() => {
+                None if self.an && !self.panzer[i].zerstoert() && !self.panzer[i].wasser.verloren() && !self.panzer[i].bau.art.wartet() => {
                     let bild = Lagebild { sim, ziele: &ziele, panzer: &self.panzer, hindernisse, strassen: &self.strassen, wolken: &wolken, uhr: self.uhr, hinweise: if self.panzer[i].seite == self.seite { &hinweise } else { &[] } };
                     Some(self.ki[i].tick(&bild))
                 }
                 None if !self.an => self.uebungsfahrt(sim, i),
                 None => None,
             };
+            // (waten.rs) no crew drives into water too deep for it
+            let auftrag = auftrag.map(|a| crate::waten::meiden(a, &self.panzer[i]));
             let hand = match (ich, &auftrag) {
                 (Some(b), _) => Hand::Spieler(b),
                 (None, Some(a)) => Hand::Besatzung(a),
@@ -538,7 +540,7 @@ impl Gefecht {
         // ---- who is left
         if self.an && self.sieger.is_none() {
             // (an empty jet at its place does not fight, nor does what waits on the park)
-            let lebt = |s: u8| self.panzer.iter().enumerate().any(|(i, p)| p.seite == s && !p.zerstoert() && (!p.bau.art.wartet() || spieler.is_some() && i == self.mein));
+            let lebt = |s: u8| self.panzer.iter().enumerate().any(|(i, p)| p.seite == s && !p.zerstoert() && !p.wasser.verloren() && (!p.bau.art.wartet() || spieler.is_some() && i == self.mein));
             match (lebt(0), lebt(1)) {
                 (true, false) => self.sieger = Some(0),
                 (false, true) => self.sieger = Some(1),
