@@ -118,7 +118,7 @@ fn _visier_unten(a, k, nation) {
   } else {
     // (der Knopf in der Mitte, zwei Bänder zum Nacken)
     T.rein(a, "schnalle", HE.geneigt(T.eins("m", HE.fleck(k, 0, 1.784, 0.022, 0.016, 0.009, 0.0, 0.002)))["m"][0])
-    for e in [1, -1] { T.rein(a, "gurt", HE.geneigt(T.eins("m", T.gurt([k.am(e * w, 1.77 - 0.0006 * (w - 60), 0.0008) for w in [58, 80, 102, 124, 146, 168]], 0.003, 0.012)))["m"][0]) }
+    for e in [1, -1] { T.rein(a, "gurt", HE.geneigt(T.eins("m", T.gurt([k.am(e * w, 1.77 - 0.0006 * (w - 60), 0.0014) for w in list.linspace(58, 178, 13)], 0.004, 0.012)))["m"][0]) }
   }
 }
 
@@ -206,9 +206,10 @@ fn fliegerweste(g, nation) {
   T.rein(q, "metall", T.kl(0.02, 0.02, 0.005, 0.002).move(0, 0, 0.0095))
   T.auf(f, "v", 0, 1.062, q, -0.0015, {}, s)
   for e in [1, -1] {
-    // (der zweite einen Millimeter höher)
-    let vor = e > 0 ? 0.0052 : 0.0066
-    T.rein(s, "gurt", T.gurt([[e * x, 1.105 + (x + 0.092) * 1.42, -T.weit(f, "h", e * x, 1.105 + (x + 0.092) * 1.42) - vor] for x in list.linspace(-0.092, 0.092, 9)], 0.024, 0.004))
+    // (der zweite anderthalb Millimeter höher; quer gezogen steht bei einem Gurt die Dicke vor der Breite)
+    let vor = e > 0 ? 0.0066 : 0.0082
+    let b = T.gurt([[x, 1.105 + (x + 0.092) * 1.42, -T.weit(f, "h", x, 1.105 + (x + 0.092) * 1.42) - vor] for x in list.linspace(-0.092, 0.092, 13)], 0.0055, 0.024)
+    T.rein(s, "gurt", e > 0 ? b : b.mirror("x"))
   }
   T.teile(g, "fliegerweste", s, "rumpfblatt")
   // die Taschen, das Funkgerät, der rote Griff zum Aufblasen
