@@ -4943,7 +4943,7 @@ zweiten Vorratszeile und einem Fernglas passte alles in alle sechs Fenster (ein 
 **Prüfen:** `game2 --test hud` (rund 41 000 Prüfungen, 15 s, ohne Fenster) zeichnet jede Art auf jedem Platz heil, am Arm, in der Luft, mit allem Schaden zugleich, verloren und mit Tab, dazu
 jede Handwaffe, in sechs Fenstern (640 × 400 bis 3840 × 2160) deutsch und englisch. Keine Platte liegt auf einer anderen oder reicht aus dem Fenster, kein Text aus seiner Platte oder auf
 einem anderen, keiner ist abgeschnitten. Jedes Modul hat bei Schaden seine Zeile und seine Stelle am Fahrzeug, keine Taste steht zweimal im Blatt, Hinweise und Meldungen gehen von
-selbst. `tests/munster/anzeige.uis` prüft im laufenden Spiel Tab, Karte, Pause, Schaden, Ende, die Größen, die Handgranaten und das Schweben; `cmd 33 K` (nur in Skripten) stellt das eigene Fahrzeug dafür hin (0 heil,
+selbst. `tests/munster/anzeige.uis` prüft im laufenden Spiel Tab, Karte, Pause, Schaden, Ende und die Größen, `schweben.uis` die Handgranaten und die schwebende F-35B; `cmd 33 K` (nur in Skripten) stellt das eigene Fahrzeug dafür hin (0 heil,
 1 beschädigt, 2 eben getroffen und in Brand, 3 alles ausgefallen, 4 verloren).
 
 **Zeit:** Die ganze Anzeige kostet 20 bis 50 µs CPU je Bild (Prüfgruppe `hud`, Leopard 2, nebenan liefen andere Programme).
