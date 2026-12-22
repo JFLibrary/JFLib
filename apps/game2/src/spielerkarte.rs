@@ -420,7 +420,7 @@ pub fn zeichen(a: Art) -> Option<Zeichen> {
         "skyranger_35" | "flakpanzer_gepard" | "flak_35_gdf" | "panzir_s1" | "stormer_hvm" => Zeichen::Flugabwehr,
         "spike_lr2" | "kornet_em" => Zeichen::Panzerabwehr,
         "pzh_2000" | "feldhaubitze" | "2s19_msta_s" | "moerser_120" | "as90" | "m109a7_paladin" => Zeichen::Artillerie,
-        "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" => Zeichen::Pionier,
+        "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "keiler" => Zeichen::Pionier,
         "bergepanzer_bueffel" | "brem_1m" | "crarrv" | "m88a2_hercules" | "leclerc_dng" => Zeichen::Bergung,
         "lkw_man_hx" | "stapler" | "versorgungsanhaenger" | "man_sv" | "kamaz_5350" => Zeichen::Versorgung,
         _ if a.jet().is_some() => Zeichen::Flugzeug,
@@ -859,7 +859,7 @@ impl Spielerkarte {
             ui.draw_image(&q.bild, q.ver, ox + q.i * KANTE as i32, oy + q.k * KANTE as i32, KANTE as i32, KANTE as i32);
         }
         // ---- the names of the places
-        let namen: [(&str, f64, f64); 9] = [
+        let namen: [(&str, f64, f64); 10] = [
             ("Kaserne", 0.0, 990.0),
             ("Heliport", 545.0, 905.0),
             ("Flugplatz", -985.0, 700.0),
@@ -869,6 +869,7 @@ impl Spielerkarte {
             ("Panzergraben", 0.5 * (GRABEN[0] + GRABEN[1]), GRABEN[2] + 26.0),
             ("Übungsdorf", 720.0, -680.0),
             ("Höhenzug", -300.0, -880.0),
+            ("Räumbahn", game2_core::raeumbahn::X, game2_core::raeumbahn::ZIEL - 14.0),
         ];
         for (name, x, z) in namen {
             let p = self.punkt([x, z]);
@@ -885,6 +886,7 @@ impl Spielerkarte {
         let (selbst, andere): (Vec<Einheit>, Vec<Einheit>) = alle.into_iter().partition(|u| u.meiner);
         for (schicht, liste) in [andere, selbst].iter().enumerate() {
             if schicht == 1 {
+                crate::raeum_hud::karte(ui, &|o| self.punkt(o), s, e);
                 crate::abwurf_hud::karte(ui, &|o| self.punkt(o), f, s, e);
                 for mk in &self.marken {
                     let p = self.punkt(mk.ort);

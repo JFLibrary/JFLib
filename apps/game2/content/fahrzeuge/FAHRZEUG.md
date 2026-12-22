@@ -308,6 +308,19 @@ let PRITSCHE = [1.320, -3.500, 3.420, 1.160]   // ein Anhänger für Lasten: Hö
 ```
 
 Ein Gelenk mit `nutzen: "mit"` bewegt niemand: `wie: "heben"` nennt das Gelenk, dem es folgt (der innere Mast dem Gabelträger, der zweite Zinken dem ersten).
+Drehen sich beide, läuft es im selben Verhältnis: Ist das andere auf halbem Weg, ist es das auch (die Flügel des Pflugs vom Keiler).
+
+Ein Minenräumpanzer hat Werfer für Räumschnüre. Alles daran sind Gelenke mit `nutzen: "schnur"`, die das Spiel bewegt (`raeumschnur.rs`):
+
+```js
+let RAEUMSCHNUR = [
+  {folge: ["klappe links", "werfer links"], // was nacheinander aufgeht, bevor die Rakete geht, und rückwärts wieder zu
+   rakete: "rakete links",                  // sie läuft auf ihrer Schiene davon (schub) und ist dann fort
+   leine: "leine links",                    // die gefaltete Schnur im Kasten: ist sie fort, zeichnet das Bild sie nicht (auch eine Liste von Namen)
+   heck: [0, 0, 0.02],                      // wo die Schnur an der Rakete sitzt, im Bezug der Rakete
+   austritt: [0.590, 2.440, -1.300]},       // wo sie aus dem Kasten kommt, im Bezug der Wanne
+]
+```
 Die Wände eines Anhängers mit `PRITSCHE` sind Gelenke mit `nutzen: "bordwand"`; ein Anhänger ohne Waffe lässt `MARSCH_TURM`, `MARSCH_ROHR` und
 `SCHWENK_ROHR` weg (das Vorbild ist `versorgungsanhaenger*.jfs`).
 

@@ -139,6 +139,8 @@ pub struct Befehl {
     pub kuppeln: bool,
     /// (a jet in the air) its gear
     pub auf: bool,
+    /// an engineers' tank: the key for its clearing line, held (raeumschnur.rs)
+    pub schnur: bool,
 }
 
 /// who the player is
@@ -411,6 +413,8 @@ pub struct Panzer {
     pub bruecke_weg: bool,
     pub legen: Legen,
     pub erde: f64,
+    /// its clearing lines (raeumschnur.rs)
+    pub raeumt: crate::raeumschnur::Geraet,
     /// where the bucket dug last
     pub grub: Vec3,
     /// a trailer's state (anhaenger.rs); what hangs on its hook (kg)
@@ -539,6 +543,7 @@ impl Panzer {
             bruecke_weg: false,
             legen: Legen::Nichts,
             erde: 0.0,
+            raeumt: Default::default(),
             grub: Vec3::ZERO,
             turm: 0.0,
             turm_tempo: 0.0,
@@ -849,13 +854,14 @@ impl Panzer {
         self.stellung_tick(sim, &hand, &l);
         self.arbeiten(b);
         self.kuppelt = b.is_some_and(|b| b.kuppeln);
+        self.raeumt.haelt = b.is_some_and(|b| b.schnur);
         // (nobody drives while the player is the gunner: it rolls out)
         let faehrt = match hand {
             Hand::Niemand => None,
             // (a helicopter keeps its height and stands in the air; up and down the gunner may ask for)
             Hand::Spieler(b) if self.platz == Platz::Richtschuetze => Some(Befehl { bremse: b.bremse && self.flug.is_some() || self.am_pult().is_some() && self.jet().is_some_and(|j| j.boden), sinken: b.sinken, ..Befehl::default() }),
             // (who works with the arm does not drive)
-            Hand::Spieler(_) if self.arbeitet || self.legen != Legen::Nichts => Some(Befehl { bremse: true, ..Befehl::default() }),
+            Hand::Spieler(_) if self.arbeitet || self.legen != Legen::Nichts || self.raeumt.an.is_some() => Some(Befehl { bremse: true, ..Befehl::default() }),
             Hand::Spieler(b) => Some(*b),
             Hand::Besatzung(a) => Some(Befehl { vor: a.vor, seite: a.seite, bremse: if self.flug.is_some() { a.hoch > 0 } else { a.bremse }, sinken: a.hoch < 0, ..Befehl::default() }),
         };
@@ -1295,7 +1301,9 @@ impl Panzer {
         }
         for (k, x) in g.gelenke.iter().enumerate() {
             if let Some(w) = x.wie {
-                self.gelenke[k] = self.gelenke[w];
+                // (what turns goes as far of its own way as the other one of its: a plough's wings unfold while it comes down)
+                let v = &g.gelenke[w];
+                self.gelenke[k] = if x.art == Bewegung::Dreh && v.art == Bewegung::Dreh { x.von + (self.gelenke[w] - v.von) / (v.bis - v.von) * (x.bis - x.von) } else { self.gelenke[w] };
             }
         }
     }
@@ -1584,6 +1592,7 @@ impl Panzer {
             *w = hin(*w, soll, g.tempo * DT);
         }
         self.legen_tick();
+        self.schnur_tick();
         // a torn track falls, a mended one comes up again
         for (l, k) in self.schaden.liegt.iter_mut().zip(self.schaden.kette) {
             *l = hin(*l, if k > 0.0 { 1.0 } else { 0.0 }, DT / KETTE_FAELLT);
@@ -1622,6 +1631,7 @@ impl Panzer {
             self.nebel += 1;
             fehlt = true;
         }
+        fehlt |= self.raeumt.nachladen(&self.bau, &mut self.gelenke);
         fehlt
     }
 

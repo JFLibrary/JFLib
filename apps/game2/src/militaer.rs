@@ -6,7 +6,7 @@
 //   Waffe, waffen   what one can take along: the weapons' own files (game2_core handwaffen.rs, Handwaffe::alle); carrying and firing them
 //                   on foot: game2_core schuetze.rs (military wave 2)
 //   Wahl            what the player chose, kept in config://militaer.ini (a script's run: mem://) as lines "key=value": haupt and zweit the
-//                   weapons' ids (zweit=keine: none), karte, standort (hof flugplatz heliport waldrand fahrzeug gegenseite), fahrzeug the
+//                   weapons' ids (zweit=keine: none), karte, standort (hof flugplatz heliport waldrand fahrzeug gegenseite raeumbahn), fahrzeug the
 //                   model's name of the vehicle (arten.rs)
 //   ROLLEN          (the model list) what he is: his outfit (content/militaer/soldat.jfs rolle=); the uniform is his side's
 //   Standort        where a game begins: the barracks yard, beside the jet on the airfield, between the helicopters, at a forest's edge, in a
@@ -109,19 +109,21 @@ pub enum Standort {
     Waldrand,
     Fahrzeug,
     Gegenseite,
+    /// (military round 3) the clearing lane, between the two tanks that clear it
+    Raeumbahn,
 }
 
 impl Standort {
-    pub const ALLE: [Standort; 6] = [Standort::Hof, Standort::Flugplatz, Standort::Heliport, Standort::Waldrand, Standort::Fahrzeug, Standort::Gegenseite];
+    pub const ALLE: [Standort; 7] = [Standort::Hof, Standort::Flugplatz, Standort::Heliport, Standort::Waldrand, Standort::Fahrzeug, Standort::Gegenseite, Standort::Raeumbahn];
 
     /// its word in the file
     pub fn wort(self) -> &'static str {
-        ["hof", "flugplatz", "heliport", "waldrand", "fahrzeug", "gegenseite"][self as usize]
+        ["hof", "flugplatz", "heliport", "waldrand", "fahrzeug", "gegenseite", "raeumbahn"][self as usize]
     }
 
     /// its name and the line under it (German keys)
     pub fn name(self) -> &'static str {
-        ["Kasernenhof", "Flugplatz", "Hubschrauberlandeplatz", "Waldrand", "Im Fahrzeug", "Gegenseite"][self as usize]
+        ["Kasernenhof", "Flugplatz", "Hubschrauberlandeplatz", "Waldrand", "Im Fahrzeug", "Gegenseite", "Räumbahn"][self as usize]
     }
 
     pub fn text(self) -> &'static str {
@@ -132,6 +134,7 @@ impl Standort {
             "Zu Fuß am Rand eines Kiefernwalds",
             "Gleich in dem Fahrzeug, das unten gewählt ist",
             "Bei den roten Fahrzeugen im Norden: Sie spielen Rot",
+            "Zwischen den Minenräumpanzern, vor sich zwei Felder mit Übungsminen",
         ][self as usize]
     }
 }
@@ -301,6 +304,10 @@ pub fn aufstellen(s: &mut Spiel, wahl: &Wahl) {
                 s.benutzen(&format!("panzer:{n}"));
             }
         }
+        Standort::Raeumbahn => {
+            let [x, z, _] = game2_core::raeumbahn::FUSS;
+            hinstellen(s, boden(x, z), auge(boden(x, game2_core::raeumbahn::START)));
+        }
         Standort::Gegenseite => {
             // (south of the red vehicles that stand in the north, the middle of their row before him)
             let rot: Vec<Vec3> = s.gefecht.as_ref().map_or(Vec::new(), |gf| gf.panzer.iter().filter(|p| p.seite == 1 && p.flug.is_none()).map(|p| p.lage(&s.sim).pos).filter(|o| o.z < 0.0).collect());
@@ -314,10 +321,10 @@ pub fn aufstellen(s: &mut Spiel, wahl: &Wahl) {
 }
 
 /// where each place is on the map (in a vehicle: the barracks, where the vehicles stand), for the home screen's picture
-pub fn orte(g: &Gelaende) -> [[f64; 2]; 6] {
+pub fn orte(g: &Gelaende) -> [[f64; 2]; 7] {
     let [x, z, _] = game2_core::flugplatz::STAND;
     let (a, b) = (PADS[1], PADS[7]);
-    [[-8.0, 742.0], [x + 4.0, z + 14.0], [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])], waldrand(g).0, [0.5 * (HOF[0] + HOF[2]), 0.5 * (HOF[1] + HOF[3])], [100.0, -936.0]]
+    [[-8.0, 742.0], [x + 4.0, z + 14.0], [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])], waldrand(g).0, [0.5 * (HOF[0] + HOF[2]), 0.5 * (HOF[1] + HOF[3])], [100.0, -936.0], [game2_core::raeumbahn::FUSS[0], game2_core::raeumbahn::FUSS[1]]]
 }
 
 // ---- the buttons of the military screens
@@ -517,7 +524,7 @@ pub struct Heim {
     pub fahrzeuge: Vec<Art>,
     /// the map's picture, its version; where the places are on it
     vorschau: Option<(Rc<Surface>, u32)>,
-    orte: Option<[[f64; 2]; 6]>,
+    orte: Option<[[f64; 2]; 7]>,
 }
 
 impl Heim {
@@ -719,7 +726,7 @@ impl Heim {
         // STANDORT
         let sx = kx + kb + spalt;
         let mut y = karte(ui, [sx, oben, kb, kh], &t("Standort"));
-        let zh = ui.dp(48).min((kh - ui.dp(48) - ui.dp(130)) / 6).max(ui.dp(38));
+        let zh = ui.dp(48).min((kh - ui.dp(48) - ui.dp(130)) / Standort::ALLE.len() as i32).max(ui.dp(38));
         for (i, o) in Standort::ALLE.into_iter().enumerate() {
             if auswahl(ui, ID_ORT + i as u32, [sx + pad_x, y, iw, zh - ui.dp(4)], &t(o.name()), &t(o.text()), self.wahl.standort == o) & EV_ACT != 0 && self.wahl.standort != o {
                 self.wahl.standort = o;

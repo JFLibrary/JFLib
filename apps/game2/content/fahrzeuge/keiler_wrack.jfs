@@ -1,0 +1,10 @@
+// (Munster) Die zwei Wracks des Keiler NG (vorläufig: nur das Fahrgestell mit dem Aufbau)
+let ht = import("../stilprobe/haus_teile.jfs")
+let fw = import("leopard2_fahrwerk_wrack.jfs")
+let au = import("keiler_aufbau.jfs")
+let wa = import("keiler_waffe.jfs")
+fn wrack(zustand) {
+  let b = zustand == "beschaedigt"
+  let w = b ? fw.beschaedigt({ohne: au.OHNE}) + au.teile() : fw.ausgebrannt({ohne: au.OHNE}) + au.teile()
+  return {wanne: fw.umbenannt(w, "wanne"), turm: fw.umbenannt(wa.turm(), "turm")}
+}

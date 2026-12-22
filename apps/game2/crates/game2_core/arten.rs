@@ -777,6 +777,9 @@ const TITAN: Werte = Werte { masse: 62_500.0, vor: 16.4, zurueck: 8.0, anzug: 2.
 /// the Abrams's hull with a plough across its whole width and two launchers for clearing lines
 const M1150_ABV: Werte = Werte { masse: 65_000.0, vor: 18.0, zurueck: 8.0, anzug: 2.4, kraft: 19.0, wenden: 0.62, rohr: [-8.0 * GRAD, 30.0 * GRAD], waffen: &[M2_127], ..DIENST };
 
+/// the Leopard 2's hull with a mine plough, a crane and two clearing lines, a machine gun on a remote station
+const KEILER: Werte = Werte { masse: 64_000.0, vor: 17.5, zurueck: 8.0, anzug: 2.6, kraft: 19.5, wenden: 0.62, rohr: [-10.0 * GRAD, 45.0 * GRAD], waffen: &[M2_127], ..DIENST };
+
 /// the British infantry fighting vehicle: a gun loaded by clips of three, slow and exact
 const WARRIOR: Werte = Werte { masse: 28_000.0, vor: 20.8, zurueck: 11.0, anzug: 3.0, kraft: 15.5, wenden: 0.90, turm_tempo: 45.0 * GRAD, rohr_tempo: 35.0 * GRAD, rohr: [-10.0 * GRAD, 45.0 * GRAD], waffen: &[RARDEN_30], mg_vorrat: 2000, ..BRADLEY };
 
@@ -919,6 +922,7 @@ arten! {
     Kamaz5350 "kamaz_5350" "KamAZ-5350" "In den KamAZ steigen" 1 KAMAZ_5350;
     TigrM "tigr_m" "Tigr-M" "In den Tigr steigen" 1 TIGR_M;
     StormerHvm "stormer_hvm" "Stormer HVM" "In den Stormer steigen" 0 STORMER_HVM;
+    Keiler "keiler" "Keiler" "In den Keiler steigen" 0 KEILER;
 }
 
 impl Art {
@@ -945,7 +949,7 @@ impl Art {
 
     /// it works rather than fights: a lorry, a recovery tank, an engineer tank, a bridge layer
     pub fn dienst(self) -> bool {
-        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab")
+        self.repariert() || self.bringt_munition() || matches!(self.datei(), "pionierpanzer_dachs" | "brueckenleger_leguan" | "imr_3" | "stapler" | "versorgungsanhaenger" | "mtu_90" | "trojan" | "titan" | "m1150_abv" | "m1074_jab" | "keiler")
     }
 
     /// it stands on its place, empty, while the others fight: a jet, and what came to the park with the model list (so the two sides stay as

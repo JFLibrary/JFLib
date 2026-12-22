@@ -47,6 +47,8 @@ pub enum Was {
     Austritt,
     /// a shell, a rocket, a missile bursts (Vorfall::mass: how far)
     Sprengung,
+    /// a piece of a clearing line goes off (Vorfall::richtung: the way it runs; raeumschnur.rs)
+    Raeumung,
     /// a track tore (0 left, 1 right), is on its wheels again
     KetteRiss(u8),
     KetteGanz(u8),
@@ -179,6 +181,8 @@ pub struct Gefecht {
     pub bruecken: Vec<Bruecke>,
     /// pallets, boxes, drums (ladung.rs)
     pub ladung: crate::ladung::Ladung,
+    /// clearing lines on their way, the practice mines (raeumschnur.rs, minen.rs)
+    pub raeumen: crate::raeumschnur::Raeumen,
     pub ansage: Option<&'static str>,
     /// what the player's vehicle is getting beside another: 1 ammunition, 2 repairs, 3 both
     hilfe: u8,
@@ -261,6 +265,7 @@ impl Gefecht {
             seil: None,
             bruecken: Vec::new(),
             ladung: crate::ladung::Ladung::default(),
+            raeumen: Default::default(),
             ansage: None,
             hilfe: 0,
             nebel: Vec::new(),
@@ -351,6 +356,7 @@ impl Gefecht {
         self.schirme = Default::default();
         self.aufklaerung = Default::default();
         self.seil = None;
+        self.raeumen.legen();
         for b in self.bruecken.drain(..) {
             sim.remove(b.koerper);
         }
@@ -385,7 +391,12 @@ impl Gefecht {
         self.panzer.iter().map(|p| p.als_ziel(sim)).collect()
     }
 
-    fn melden(&mut self, was: Was, ort: Vec3, normal: Vec3, richtung: Vec3, panzer: Option<usize>) {
+    /// the number of the last thing that happened
+    pub(crate) fn vorfall_nr(&self) -> u32 {
+        self.vorfall
+    }
+
+    pub(crate) fn melden(&mut self, was: Was, ort: Vec3, normal: Vec3, richtung: Vec3, panzer: Option<usize>) {
         self.vorfall += 1;
         if self.vorfaelle.len() >= VORFAELLE {
             self.vorfaelle.remove(0);
@@ -482,6 +493,8 @@ impl Gefecht {
         self.kuppeln(sim);
         self.laden(sim, spieler.is_some());
         self.legen(sim);
+        self.schnur_tick(sim, laute);
+        self.minen_tick(sim, laute);
         if self.uhr.is_multiple_of(60) {
             self.versorgen(sim);
         }

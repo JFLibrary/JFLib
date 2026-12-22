@@ -107,6 +107,8 @@ pub struct Gefechtsbild {
     /// the loads on their way down; those tied down in a plane that flies (they stand on their platforms), half their size
     pub abwuerfe: Vec<Abwurf>,
     pub verzurrt: Vec<(Wer, Vec3)>,
+    /// the rockets that pull a clearing line (bild_raeumen.rs)
+    pub raketen: Vec<crate::bild_raeumen::Rakete>,
 }
 
 impl Gefechtsbild {
@@ -126,6 +128,7 @@ impl Gefechtsbild {
             schirm: s.schirm.map(|p| (p, g.panzer.get(p.jet).map_or(0, |x| x.bau.art.nr()))),
             abwuerfe: g.schirme.abwuerfe.clone(),
             verzurrt: g.palettiert(),
+            raketen: crate::bild_raeumen::Rakete::alle(s),
         }
     }
 
@@ -158,6 +161,7 @@ impl Gefechtsbild {
             }),
             abwuerfe: b.abwuerfe.iter().map(|y| a.abwuerfe.iter().find(|x| x.nr == y.nr).map_or_else(|| y.clone(), |x| Abwurf::zwischen(x, y, k))).collect(),
             verzurrt: b.verzurrt.clone(),
+            raketen: crate::bild_raeumen::Rakete::zwischen(&a.raketen, &b.raketen, k),
         }
     }
 
@@ -311,6 +315,7 @@ pub struct Teile {
     /// and its smoke
     flieger: Vec<((usize, Option<usize>), Stueck)>,
     schweife: Vec<(u32, Vec3, [Source; 2])>,
+    schnurraketen: crate::bild_raeumen::Schweife,
     /// what the jets share
     jet: crate::bild_jet::Teile,
     /// the canopies and platforms of dropped loads
@@ -569,6 +574,7 @@ impl Teile {
             flecken: flecken(r).map_err(e)?,
             flieger: Vec::new(),
             schweife: Vec::new(),
+            schnurraketen: Default::default(),
             scheibe: scheibe(r).map_err(e)?,
             schirme: Vec::new(),
             jet: crate::bild_jet::Teile::neu(r, s).map_err(e)?,
@@ -785,6 +791,12 @@ impl Teile {
             let b = self.bau[st.art].clone();
             self.eins[i].setzen(s, &b, st, optik, &mut self.plaetze, takt)?;
         }
+        // (a clearing line's rocket in the air: its joint's model, there)
+        for r in &g.raketen {
+            if let Some(t) = self.eins.get(r.von).filter(|e| !e.fort).and_then(|e| e.gelenke.get(r.gelenk)) {
+                leg(s, t, &r.lage)?;
+            }
+        }
         // ---- the bridges that lie
         while self.bruecken.len() > g.bruecken.len() || self.bruecken.iter().zip(&g.bruecken).any(|(a, b)| (a.0, a.1) != (b.0, b.1)) {
             for id in self.bruecken.pop().map(|x| x.2).unwrap_or_default() {
@@ -954,6 +966,7 @@ impl Teile {
             }
         }
         self.schweife.retain(|x| g.geschosse.iter().any(|f| f.nr == x.0));
+        self.schnurraketen.setzen(s, &mut self.rauch, &g.raketen, dt)?;
         // ---- the smoke
         self.schirme.retain(|x| g.nebel.iter().any(|n| n.0 == x.0));
         for (o, t) in &g.nebel {
@@ -1055,6 +1068,7 @@ impl Teile {
                     fx.once(s, Effect::Explosion, &nah(Dose::new(o)).sized(gross))
                 }
             }
+            Was::Raeumung => crate::bild_raeumen::zuendung(s, &mut self.rauch, v.ort, unten, ton, v.nr),
             Was::Abpraller => fx.once(s, Effect::Steel, &Dose::towards(o, r).sized(0.9).strong(0.7 + 0.5 * mass)),
             Was::Gestoppt => fx.once(s, Effect::Steel, &Dose::towards(o, n).strong(0.9 + 0.6 * mass)),
             Was::Durchschlag => fx.once(s, Effect::Steel, &Dose::towards(o, n).sized(1.25).strong(1.0 + 0.6 * mass)),
@@ -1216,7 +1230,7 @@ impl Eins {
         // ---- what moves on joints, the missiles that still hang there
         for (k, t) in self.gelenke.iter().enumerate() {
             // (the pilot of a jet has gone with its canopy and his seat)
-            let fort = st.bruecke_weg && b.teil_der_bruecke(k) || st.jet.is_some_and(|j| j.leer) && matches!(b.gelenke[k].name.as_str(), "haube" | "sitz");
+            let fort = st.bruecke_weg && b.teil_der_bruecke(k) || b.schnur_fort(k, st.gelenke[k]) || st.jet.is_some_and(|j| j.leer) && matches!(b.gelenke[k].name.as_str(), "haube" | "sitz");
             leg(s, t, &if fort { Iso::at(Vec3::new(0.0, -60.0, 0.0)) } else { gelenk_iso(b, &l, st.turm, st.rohr, &st.gelenke, k) })?;
         }
         if !self.raketen.is_empty() {
