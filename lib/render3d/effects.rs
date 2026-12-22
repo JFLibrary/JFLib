@@ -65,11 +65,23 @@ pub enum Effect {
     Blow,
     /// once: a small blow on stone or wood: a puff of dust, splinters (a bullet's; Dose::tint: the colour)
     Chip,
+    /// (2026-12-22) the thick black column over a burning wreck, of oil and rubber: it shoots up, bends over and trails off far downwind (a tank's;
+    /// Fire beside it for its flames).  With Scene::set_gusts it sways
+    Pyre,
+    /// (2026-12-22) once: what a blast leaves standing in the air, thinning out for ten seconds (3 m across; Dose::tint: smoke's or dust's colour)
+    Pall,
+    /// (2026-12-22) once: the thick smoke of a gun that hangs before it and drifts off, along its direction (a calibre of 0.1 m; Muzzle for its flash)
+    Fume,
+    /// (2026-12-22) the cloud of dust a vehicle leaves hanging behind it (a track; Dust for what it throws up; Dose::tint: the ground's colour)
+    Wake,
+    /// (2026-12-22) a smoke screen's cloud that goes with the wind and tears as its source weakens (a grenade's, about 8 m across)
+    Wall,
 }
 
 impl Effect {
-    pub const ALL: [Effect; 19] = [Effect::Chimney, Effect::Fire, Effect::Smoke, Effect::Steam, Effect::Dust, Effect::Exhaust, Effect::Spray, Effect::Screen, Effect::Trail, Effect::Jet, Effect::Wash,
-                                   Effect::Flare, Effect::Explosion, Effect::Muzzle, Effect::Shot, Effect::Earth, Effect::Steel, Effect::Blow, Effect::Chip];
+    pub const ALL: [Effect; 24] = [Effect::Chimney, Effect::Fire, Effect::Smoke, Effect::Steam, Effect::Dust, Effect::Exhaust, Effect::Spray, Effect::Screen, Effect::Trail, Effect::Jet, Effect::Wash,
+                                   Effect::Flare, Effect::Explosion, Effect::Muzzle, Effect::Shot, Effect::Earth, Effect::Steel, Effect::Blow, Effect::Chip,
+                                   Effect::Pyre, Effect::Pall, Effect::Fume, Effect::Wake, Effect::Wall];
 }
 
 /// (engine wave 1) where and how much of an effect.  Made with `new` and changed field by field (it may grow)
@@ -387,6 +399,8 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
                 e.color = [[0.56, 0.49, 0.38, 0.55], [0.58, 0.52, 0.42, 0.0]];
                 (p.grow, p.fade, p.thin, p.swirl, p.shade, p.through) = (0.6, [0.12, 0.35], 0.4, [0.6, 1.4], 0.3, 1.2);
                 p.turn = [0.2, 1.0];
+                // (the air that drives it is what a Stir there would be)
+                p.stirred = false;
             }));
         }
         Effect::Flare => {
@@ -565,6 +579,53 @@ fn recipe(x: Effect) -> (Vec<Layer>, Option<Glow>) {
                 (e.life, e.speed, e.spread, e.radius, e.stretch) = ([0.06, 0.22], [4.0, 15.0], 0.8, 0.01, 0.010);
                 (e.size, e.gravity, e.drag) = ([0.018, 0.010], 9.8, 1.0);
                 e.color = [[12.0, 6.0, 1.8, 1.0], [4.0, 1.0, 0.1, 0.0]];
+            }));
+        }
+        Effect::Pyre => {
+            // (little drag: it goes up before it goes along, the wind higher up draws it out)
+            add(Many::Second(3.6), Way::Up, 0.3, true, puff(s, Sheet::Smoke, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([11.0, 19.0], [5.0, 8.0], 0.14, 0.7);
+                (e.size, e.gravity, e.drag) = ([2.2, 15.0], -0.42, 0.26);
+                e.color = [rgba(SMOKE_BLACK[0], 0.95), [0.17, 0.16, 0.15, 0.0]];
+                (p.grow, p.fade, p.thin, p.swirl, p.shade) = (0.7, [0.03, 0.42], 0.30, [1.6, 0.35], 0.6);
+                p.turn = [0.03, 0.2];
+            }));
+        }
+        Effect::Pall => {
+            add(Many::Once(11.0), Way::Up, 0.8, true, puff(s, Sheet::Smoke, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([7.0, 15.0], [0.6, 3.6], 1.2, 1.1);
+                (e.size, e.gravity, e.drag) = ([3.2, 11.0], -0.22, 0.6);
+                e.color = [[0.23, 0.21, 0.185, 0.62], [0.30, 0.28, 0.25, 0.0]];
+                (p.grow, p.fade, p.thin, p.swirl, p.shade) = (0.5, [0.06, 0.30], 0.35, [1.2, 0.5], 0.5);
+                p.turn = [0.02, 0.25];
+            }));
+        }
+        Effect::Fume => {
+            add(Many::Once(9.0), Way::Along, 1.0, true, puff(s, Sheet::Smoke, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([2.4, 5.5], [2.0, 13.0], 0.30, 0.25);
+                (e.size, e.gravity, e.drag) = ([1.3, 5.6], -0.12, 2.4);
+                e.color = [[0.64, 0.62, 0.59, 0.50], [0.68, 0.67, 0.65, 0.0]];
+                (p.grow, p.fade, p.thin, p.swirl, p.shade, p.through) = (0.45, [0.04, 0.20], 0.45, [0.5, 1.1], 0.35, 1.2);
+                p.turn = [0.1, 0.7];
+            }));
+            v[0].long = 3.0;
+        }
+        Effect::Wake => {
+            add(Many::Second(6.0), Way::Along, 0.0, true, puff(s, Sheet::Dust, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([3.5, 8.5], [0.5, 2.4], 0.8, 0.5);
+                (e.size, e.gravity, e.drag) = ([1.3, 6.4], -0.10, 1.2);
+                e.color = [[0.56, 0.49, 0.38, 0.42], [0.58, 0.52, 0.42, 0.0]];
+                (p.grow, p.fade, p.thin, p.swirl, p.shade, p.through) = (0.55, [0.12, 0.25], 0.40, [0.7, 0.7], 0.35, 1.3);
+                p.turn = [0.05, 0.35];
+            }));
+        }
+        Effect::Wall => {
+            add(Many::Second(6.0), Way::Up, 0.0, true, puff(s, Sheet::Smoke, |e, p| {
+                (e.life, e.speed, e.spread, e.radius) = ([6.2, 9.65], [0.3, 3.2], 1.5, 2.6);
+                (e.size, e.gravity, e.drag) = ([4.2, 11.5], -0.198, 0.55);
+                e.color = [[0.80, 0.80, 0.79, 0.94], [0.84, 0.84, 0.84, 0.0]];
+                (p.grow, p.fade, p.thin, p.swirl, p.shade, p.through, p.wind) = (0.55, [0.07, 0.42], 0.35, [1.1, 0.5], 0.5, 1.3, 0.9);
+                p.turn = [0.02, 0.2];
             }));
         }
     }

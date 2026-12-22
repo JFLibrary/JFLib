@@ -1,6 +1,8 @@
 // pufftest -- (engine wave 1) the test group `smoke`: render3d's puffs (smoke.rs, smoke_sheet.rs) and ready-made effects (effects.rs) against
 // references of its own (docs/RENDER3D.md "Rauch, Staub, Feuer"), on Voll and Basis:
 //   the motion   gravity, drag and wind stepped on the CPU (Runge and Kutta), the swirl and the ground's edge laid on
+//   the wind     (2026-12-22) more of it higher up and its gusts against the same, stepped with the wind there and then; what stirs the air: the hole
+//                it makes, what does not feel it, the motion it gives the puffs
 //   the picture  one puff half in a wall: its pictures read back, blended along their motion, lit from six sides by sun, ambient light and
 //                lamps, faded by how much of its ball lies before the surface, its heat; pixel by pixel
 //   the order    the list holds what is in the view, the farthest first; the same calls give the same picture
@@ -16,7 +18,7 @@ use alloc::vec::Vec;
 
 use gpu::*;
 use render3d::effects::{Dose, Effect, Effects, Source};
-use render3d::{Antialias, Camera, Emission, Emitter, Instance, Light, Material, ParticleShape, Puff, Renderer, Scene, Sheet, SmokeDetail, Sun, Tonemap, Transform};
+use render3d::{Antialias, Camera, Emission, Emitter, Gusts, Instance, Light, Material, ParticleShape, Puff, Renderer, Scene, Sheet, SmokeDetail, Stir, Sun, Tonemap, Transform};
 
 use crate::common::{Off, cube, diff, linear_desc};
 use crate::cpu;
@@ -133,6 +135,8 @@ fn seen(t: &mut T, dev: &Device, s: &Scene) -> Option<Seen> {
 pub fn smoke(t: &mut T) {
     on_levels(t, &mut |t, dev, level| {
         let _ = motion_on(t, dev, level);
+        let _ = wind_on(t, dev, level);
+        let _ = stirs_on(t, dev, level);
         let _ = picture_on(t, dev, level);
         let _ = order_on(t, dev, level);
         let _ = nothing_on(t, dev, level);
@@ -224,6 +228,166 @@ fn motion_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
         t.ok(n == 120 && worst < 5e-3 && under == 0, &format!("{level}: a puff {what}: {n} places of the GPU's against the motion stepped on the CPU, at most {:.2} mm off; {under} under the ground", worst * 1e3));
         t.res(x.s.remove_emitter(id), "remove_emitter")?;
     }
+    Some(())
+}
+
+/// the gusts' periods (s), their share of the wind and where they begin, along the wind and across it: the test's own numbers
+const ALONG: [[f64; 3]; 3] = [[21.053761, 0.20, 0.0], [11.302546, 0.15, 1.9], [6.100806, 0.10, 4.1]];
+const ACROSS: [[f64; 3]; 3] = [[16.976155, 0.20, 0.7], [8.694266, 0.15, 3.0], [4.897340, 0.09, 5.2]];
+
+/// the wind's gusts at a moment of their clock, as shares of it: along it, across it
+fn gust(t: f64) -> [f64; 2] {
+    [ALONG, ACROSS].map(|v| v.iter().map(|w| w[1] * cpu::sincos(2.0 * core::f64::consts::PI * t / w[0] + w[2]).1).sum())
+}
+
+/// puffs in a wind that grows with the height and comes in gusts
+fn wind_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
+    let wind = [2.5f64, -1.5];
+    let (drag, down) = (0.75, -0.9);
+    // (how much more wind a metre higher, how restless, the gusts' clock ahead of the scene's)
+    for (what, rise, strength, clock) in [("more wind higher up", 0.0625, 0.0, 0.0), ("gusts", 0.0, 1.5, 0.0), ("both, by another clock", 0.0625, 1.0, 9001.25)] {
+        let mut x = set(t, dev)?;
+        x.s.set_camera(&Camera::look_at([0.0, 6.0, 90.0], [0.0, 6.0, 0.0], [0.0, 1.0, 0.0], 1.0, W as f64 / H as f64, 0.1, f64::INFINITY));
+        x.s.set_wind(wind.map(|v| v as f32));
+        let mut g = Gusts::new();
+        (g.rise, g.strength, g.clock) = (rise as f32, strength as f32, clock);
+        t.res(x.s.set_gusts(Some(&g)), "set_gusts")?;
+        let mut e = Emitter::new(78);
+        (e.life, e.speed, e.spread, e.radius) = ([9.0, 9.0], [1.0, 4.0], 0.8, 2.0);
+        (e.size, e.drag, e.gravity, e.color) = ([0.5, 2.0], drag as f32, down as f32, [[0.5, 0.5, 0.5, 0.9]; 2]);
+        let mut p = Puff::new(Sheet::Dust);
+        (p.grow, p.fade) = (1.0, [0.0, 1.0]);
+        e.puff = Some(p);
+        let id = t.res(x.s.add_emitter(&e), "add_emitter")?;
+        let (mut worst, mut n, mut moved, mut plain) = (0.0f64, 0, 0.0f64, 0.0f64);
+        // (two births at different moments, far from each other: the gusts come to them at different times)
+        let t0 = x.s.time() + 1.0;
+        let places = [[-9.0, 1.0, 4.0], [12.0, 2.0, -30.0]];
+        for (k, at) in places.iter().enumerate() {
+            x.s.set_time(t0 + 1.5 * k as f64);
+            t.res(x.s.emit(id, *at, [0.0, 1.0, 0.0], 20), "emit")?;
+        }
+        for after in [2.0, 4.5, 8.0] {
+            x.s.set_time(t0 + after);
+            shot(t, dev, &mut x, what)?;
+            let z = seen(t, dev, &x.s)?;
+            for l in &z.list {
+                let (rec, r) = (&z.recs[l[1] as usize], &z.ready[l[1] as usize]);
+                let f = |k: usize| f32::from_bits(rec[k]) as f64;
+                let age = z.age(rec);
+                let (from, v) = ([f(0), f(1), f(2)], [f(4), f(5), f(6)]);
+                // (which of the two it is; the gusts travel with the wind, slanting across it)
+                let k = usize::from(from[2] < -15.0);
+                let v2 = wind[0] * wind[0] + wind[1] * wind[1];
+                let later = (places[k][0] * wind[0] + places[k][2] * wind[1] + 0.6 * (places[k][2] * wind[0] - places[k][0] * wind[1])) / v2;
+                let born = t0 + 1.5 * k as f64 + clock - later;
+                let mut at = higher(from, v, drag, wind, down, rise, age);
+                // (how far the gusts blew since its birth: Simpson's rule over what they are at each moment)
+                let steps = 400;
+                let h = age / steps as f64;
+                let mut far = [0.0f64; 2];
+                for i in 0..=steps {
+                    let w = if i == 0 || i == steps { 1.0 } else if i % 2 == 1 { 4.0 } else { 2.0 } * h / 3.0;
+                    let g = gust(born + i as f64 * h);
+                    far = [far[0] + w * g[0], far[1] + w * g[1]];
+                }
+                let lets = strength * (1.0 - cpu::exp(-drag * age));
+                let by = [lets * (wind[0] * far[0] - wind[1] * far[1]), 0.0, lets * (wind[1] * far[0] + wind[0] * far[1])];
+                at = add(at, by, 1.0);
+                let even = stepped(from, v, drag, [wind[0], 0.0, wind[1]], down, age);
+                for c in 0..3 {
+                    worst = worst.max((r[c] as f64 - at[c]).abs());
+                    moved = moved.max((r[c] as f64 - even[c]).abs());
+                }
+                let cpu_side = render3d::smoke::place(rec, age);
+                plain = plain.max((0..3).map(|c| (cpu_side[c] - r[c] as f64).abs()).fold(0.0, f64::max));
+                n += 1;
+            }
+        }
+        // (the gusts' clock at a place is kept to 33 ms of its 71 minutes: a few millimetres)
+        t.ok(n == 120 && worst < 0.12 && moved > 2.0 && plain < 0.01,
+             &format!("{level}: {what}: {n} places of the GPU's against the motion stepped on the CPU, at most {:.1} mm off; up to {moved:.1} m from where an even wind takes them; the library's own closed form {:.2} mm", worst * 1e3, plain * 1e3));
+    }
+    Some(())
+}
+
+/// v' = -k (v - wind (1 + rise (y - y0))) - g, stepped (Runge and Kutta, 2 ms)
+fn higher(from: V3, mut v: V3, k: f64, wind: [f64; 2], down: f64, rise: f64, age: f64) -> V3 {
+    let mut at = from;
+    let acc = |at: V3, v: V3| {
+        let more = 1.0 + rise * (at[1] - from[1]);
+        [-k * (v[0] - wind[0] * more), -k * v[1] - down, -k * (v[2] - wind[1] * more)]
+    };
+    let steps = cpu::floor(age / 2e-3) as usize + 1;
+    let h = age / steps as f64;
+    for _ in 0..steps {
+        let (x1, k1) = (v, acc(at, v));
+        let x2 = add(v, k1, 0.5 * h);
+        let k2 = acc(add(at, x1, 0.5 * h), x2);
+        let x3 = add(v, k2, 0.5 * h);
+        let k3 = acc(add(at, x2, 0.5 * h), x3);
+        let x4 = add(v, k3, h);
+        let k4 = acc(add(at, x3, h), x4);
+        at = add(add(add(add(at, x1, h / 6.0), x2, h / 3.0), x3, h / 3.0), x4, h / 6.0);
+        v = add(add(add(add(v, k1, h / 6.0), k2, h / 3.0), k3, h / 3.0), k4, h / 6.0);
+    }
+    at
+}
+
+/// what stirs the air: a hole of 3 m in a cloud of 4
+fn stirs_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
+    let mut x = set(t, dev)?;
+    x.s.set_camera(&Camera::look_at([0.0, 3.0, 40.0], [0.0, 1.0, 0.0], [0.0, 1.0, 0.0], 1.0, W as f64 / H as f64, 0.1, f64::INFINITY));
+    let mut e = Emitter::new(79);
+    (e.life, e.speed, e.radius, e.size, e.color) = ([9.0, 9.0], [0.0, 0.0], 4.0, [0.4, 0.4], [[0.5, 0.5, 0.5, 0.9]; 2]);
+    let mut p = Puff::new(Sheet::Dust);
+    p.fade = [0.0, 1.0];
+    e.puff = Some(p);
+    let id = t.res(x.s.add_emitter(&e), "add_emitter")?;
+    p.stirred = false;
+    e.puff = Some(p);
+    let steady = t.res(x.s.add_emitter(&e), "add_emitter")?;
+    x.s.set_time(1.0);
+    t.res(x.s.emit(id, [0.0, 2.0, 0.0], [0.0, 1.0, 0.0], 200), "emit")?;
+    t.res(x.s.emit(steady, [0.0, 2.0, 0.0], [0.0, 1.0, 0.0], 50), "emit")?;
+    x.s.set_time(1.5);
+    let calm = shot(t, dev, &mut x, "calm air")?;
+    let still = seen(t, dev, &x.s)?;
+    let mut hole = Stir::new([0.5, -1.0, 0.25], 3.0);
+    (hole.height, hole.spin, hole.lift, hole.along) = (12.0, 0.5, 0.25, [0.5, -0.25]);
+    t.res(x.s.set_stirs(&[hole]), "set_stirs")?;
+    let first = shot(t, dev, &mut x, "stirred")?;
+    let z = seen(t, dev, &x.s)?;
+    let near = |r: &[f32; 40]| { let d = [r[0] as f64 - 0.5, r[2] as f64 - 0.25]; cpu::sqrt(d[0] * d[0] + d[1] * d[1]) };
+    let (mut worst, mut core, mut core_before, mut kept, mut n) = (0.0f64, 0, 0, 0.0f64, 0);
+    for l in &z.list {
+        let k = l[1] as usize;
+        let (a, b, rec) = (&still.ready[k], &z.ready[k], &z.recs[k]);
+        if rec[14] & 64 != 0 {
+            kept = kept.max((0..3).map(|c| (a[c] - b[c]).abs() as f64).fold(0.0, f64::max));
+            continue;
+        }
+        // (its area is kept: what was within r is out to the root of r2 + R2; the hole closes towards its top)
+        let d = [a[0] as f64 - 0.5, a[1] as f64 + 1.0, a[2] as f64 - 0.25];
+        let h = (d[1] / 12.0).clamp(0.0, 1.0);
+        let r2 = 9.0 * pow(1.0 - h * h, 2.0);
+        let f2 = d[0] * d[0] + d[2] * d[2];
+        let w = r2 / (f2 + r2);
+        let (si, co) = cpu::sincos(0.5 * w);
+        let k = cpu::sqrt((f2 + r2) / f2);
+        let want = [0.5 + (d[0] * co - d[2] * si) * k + 0.5 * w, a[1] as f64 + 0.25 * w, 0.25 + (d[0] * si + d[2] * co) * k - 0.25 * w];
+        worst = worst.max((0..3).map(|c| (b[c] as f64 - want[c]).abs()).fold(0.0, f64::max));
+        core += u32::from(near(b) < 1.6);
+        core_before += u32::from(near(a) < 1.6);
+        n += 1;
+    }
+    let again = shot(t, dev, &mut x, "stirred, again")? == first;
+    t.res(x.s.set_stirs(&[]), "set_stirs")?;
+    shot(t, dev, &mut x, "calm again")?;
+    let back = shot(t, dev, &mut x, "calm again")? == calm;
+    let (differ, _) = diff(&calm, &first);
+    t.ok(n == 200 && worst < 5e-3 && core == 0 && core_before > 15 && kept == 0.0 && again && back && differ > 500,
+         &format!("{level}: stirred air: {n} puffs at most {:.2} mm off the hole worked out on the CPU, {core} of {core_before} left within 1.6 m; those that do not feel it stay ({kept} m); the same twice ({again}); without it the calm picture again ({back})", worst * 1e3));
     Some(())
 }
 
@@ -654,6 +818,13 @@ fn refusals_on(t: &mut T, dev: &Device, level: &str) -> Option<()> {
     let mut d = SmokeDetail::new();
     d.tile = 100;
     let tile = bad(x.s.set_smoke(Some(&d)));
+    let gust = |f: &dyn Fn(&mut Gusts)| { let mut g = Gusts::new(); f(&mut g); g };
+    let wild = [gust(&|g| g.strength = 5.0), gust(&|g| g.rise = -0.1), gust(&|g| g.clock = f64::NAN)].iter().filter(|g| bad(x.s.set_gusts(Some(g)))).count();
+    let mut flat = Stir::new([0.0; 3], 1.0);
+    flat.height = 0.0;
+    let one = Stir::new([0.0; 3], 1.0);
+    let stirs = bad(x.s.set_stirs(&[flat])) && bad(x.s.set_stirs(&vec![one; render3d::smoke::STIRS_MAX + 1])) && x.s.stirs().is_empty() && x.s.gusts().is_none();
+    t.ok(wild == 3 && stirs, &format!("{level}: refused: {wild} of 3 winds with values out of range, a hole without a height, more than {} of them ({stirs})", render3d::smoke::STIRS_MAX));
     let mut fx = t.res(Effects::new(&mut x.s, Some(&small(true)), &[Effect::Fire]), "Effects::new")?;
     let unknown = bad(fx.once(&mut x.s, Effect::Steel, &Dose::new([0.0; 3])));
     x.s.set_camera(&Camera::ortho_at([0.0, 0.0, 8.0], [0.0; 3], [0.0, 1.0, 0.0], 6.0, W as f64 / H as f64, 0.1, 50.0));

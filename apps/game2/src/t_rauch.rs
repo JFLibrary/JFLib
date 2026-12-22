@@ -4,11 +4,12 @@
 //
 //   the training area: knall (a tank's ammunition goes up), brand (a wreck burns), schuss and schuss_optik (the gun from outside and through
 //   the sight), mg, einschlag (a shell in the earth), sprengung (a bursting shell), platte (a shell on armour), fahrt (dust behind the
-//   tracks), rotor (a helicopter's wash), nebel and nebel_innen (a smoke screen from outside and from within)
+//   tracks), rotor (a helicopter's wash), nebel and nebel_innen (a smoke screen from outside and from within); (2026-12-22) wand (a tank's own
+//   launchers, as the one sees it that aims at it), heli (a helicopter takes off among smoke), fern (three wrecks burn far off over the heath)
 //   the town (--welt must be all of it): kamin (a smoking chimney), daecher (the roofs from the market), strasse (a car on a road of gravel),
 //   brunnen (the fountain's splashes)
-//   game2 --rauch-bilder DIR --kosten [--nur stadt,schlacht,nebel]: no pictures but what the smoke costs the GPU: the same places drawn without
-//   it, with the layer at half the picture's size and at its own, by turns
+//   game2 --rauch-bilder DIR --kosten [--nur stadt,schlacht,nebel,schlimm]: no pictures but what the smoke costs the GPU: the same places drawn
+//   without it, with the layer at half the picture's size and at its own, by turns (schlimm: ten wrecks burn round the camera, among sixteen clouds)
 
 use alloc::format;
 use alloc::string::String;
@@ -121,6 +122,20 @@ impl Lauf {
         self.st.s.sim.set_iso(koerper, Iso::new(o.transform_point(mitte), o.rot));
         self.st.s.sim.set_velocity(koerper, Vec3::ZERO, Vec3::ZERO);
         Ok(o)
+    }
+
+    /// so many vehicles that drive
+    fn zu_land(&self, n: usize) -> Vec<usize> {
+        self.st.s.gefecht.as_ref().map_or(Vec::new(), |g| g.panzer.iter().enumerate().filter(|(_, p)| p.flug.is_none() && !p.zerstoert() && p.bau.w.waffen.first().is_some_and(|w| w.kaliber > 60.0)).map(|(i, _)| i).take(n).collect())
+    }
+
+    /// vehicle number i burns out there
+    fn brennen(&mut self, i: usize, x: f64, z: f64) -> Result<(), String> {
+        self.stellen(i, x, z, 0.0, 0.7 * i as f64)?;
+        if let Some(g) = self.st.s.gefecht.as_mut() {
+            g.beenden(&mut self.st.s.sim, i, Ende::Ausgebrannt, false);
+        }
+        Ok(())
     }
 
     fn nummer(&self, art: &str) -> Result<usize, String> {
@@ -251,8 +266,54 @@ fn munster(l: &mut Lauf) -> Result<(), String> {
             l.ruhe(60 * 5, k)?;
             l.reihe("nebel_innen", k, &gleich(0.0, 5.5), &nichts)?;
         }
+        if let Some(g) = l.st.s.gefecht.as_mut() {
+            g.nebel.clear();
+        }
+        l.ruhe(60 * 12, k)?;
+    }
+    if l.will("wand") {
+        // (it looks at the eye, 110 m off, and throws its grenades)
+        l.stellen(leo, px, pz, 0.0, 0.0)?;
+        l.st.s.benutzen(&format!("panzer:{leo}"));
+        let k = Some((hier(4.0, 2.3, 110.0), hier(0.0, 1.8, 0.0), 24.0));
+        l.ruhe(150, k)?;
+        l.reihe("wand", k, &dicht(0.4, 26.0), &|t| Eingabe { nebel: t == 0, ..Eingabe::default() })?;
+        l.st.s.tick(&Eingabe { benutzen: true, ..Eingabe::default() });
+    }
+    if l.will("heli") {
+        if let Some(i) = l.st.s.gefecht.as_ref().and_then(|g| g.panzer.iter().position(|p| p.flug.is_some())) {
+            let (x, z) = (px + 40.0, pz - 60.0);
+            let o = l.stellen(i, x, z, 0.0, 0.5)?;
+            l.st.s.benutzen(&format!("panzer:{i}"));
+            let a = |x: f64, y: f64, z: f64| o.transform_point(Vec3::new(x, y, z));
+            let k = Some((a(-26.0, 7.0, 30.0), a(0.0, 2.5, 0.0), 58.0));
+            l.ruhe(60 * 2, k)?;
+            // (seven clouds upwind, their smoke goes over it)
+            for j in 0..7 {
+                nebeln(l, g.ort(x - 14.0 + 4.0 * (j % 2) as f64 - 2.0 * j as f64, z - 24.0 + 6.0 * j as f64));
+            }
+            l.ruhe(60 * 4, k)?;
+            l.reihe("heli", k, &gleich(0.0, 11.0), &|t| Eingabe { bremse: t > 300, ..Eingabe::default() })?;
+            l.st.s.tick(&Eingabe { benutzen: true, ..Eingabe::default() });
+        }
+    }
+    if l.will("fern") {
+        let wracks = l.zu_land(3);
+        for (j, i) in wracks.into_iter().enumerate() {
+            l.brennen(i, px - 60.0 + 75.0 * j as f64, pz - 230.0 + 60.0 * (j % 2) as f64)?;
+        }
+        let k = Some((hier(0.0, 2.6, 0.0), hier(20.0, 24.0, -230.0), 55.0));
+        l.ruhe(60 * 16, k)?;
+        l.reihe("fern", k, &gleich(0.0, 22.0), &nichts)?;
     }
     Ok(())
+}
+
+/// a smoke grenade has just burst there
+fn nebeln(l: &mut Lauf, o: Vec3) {
+    if let Some(g) = l.st.s.gefecht.as_mut() {
+        g.nebel.push((o, 0.0));
+    }
 }
 
 /// the GPU's time of a place without smoke, with it, with its layer as large as the picture: by turns over the game's next ticks
@@ -299,6 +360,25 @@ fn kosten_munster(l: &mut Lauf) -> Result<(), String> {
         }
         if let Some(g) = l.st.s.gefecht.as_mut() {
             g.nebel.clear();
+        }
+    }
+    if l.will("schlimm") {
+        // (all of it upwind of the camera within fifty metres: its smoke goes over it)
+        let (px, pz) = (PLATZ[0], PLATZ[1]);
+        for (j, i) in l.zu_land(10).into_iter().enumerate() {
+            l.brennen(i, px - 46.0 + 9.0 * (j % 4) as f64, pz - 40.0 + 9.0 * j as f64)?;
+        }
+        let g = l.st.s.karte.as_ref().map(|k| k.gelaende.clone()).ok_or("kein Gelände")?;
+        let hier = |x: f64, y: f64, z: f64| g.ort(px + x, pz + z) + Vec3::new(0.0, y, 0.0);
+        for (name, ziel) in [("zehn Wracks und sechzehn Nebelwolken, gegen den Wind", hier(-40.0, 4.0, -20.0)), ("quer dazu", hier(-16.0, 4.0, 40.0)), ("aus 200 m", hier(0.0, 0.0, 0.0))] {
+            let auge = if name == "aus 200 m" { hier(150.0, 2.4, -130.0) } else { hier(0.0, 1.8, 0.0) };
+            let k = Some((auge, ziel, 60.0));
+            l.ruhe(60 * 9, k)?;
+            for j in 0..16 {
+                nebeln(l, hier(-34.0 + 9.0 * (j % 4) as f64, 0.0, -30.0 + 14.0 * (j / 4) as f64 + 3.0 * (j % 2) as f64));
+            }
+            l.ruhe(60 * 5, k)?;
+            kosten_hier(l, name, k)?;
         }
     }
     if l.will("schlacht") {
