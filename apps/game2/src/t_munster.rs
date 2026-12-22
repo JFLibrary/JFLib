@@ -367,6 +367,10 @@ fn versorgen(c: &mut Ctx, g: &Arc<Gelaende>) -> Result<(), String> {
         for (art, x) in [(Art::Leopard, 0.0), (helfer, weit)] {
             let o = (g.ort(20.0 + x, 770.0) + Vec3::new(0.0, 0.05, 0.0), 0.0);
             s.panzer_dazu(art, o, o);
+            // (all that stands on the park is on one side, whoever built it)
+            if let Some(g) = s.gefecht.as_mut() {
+                g.partei(0);
+            }
         }
         lauf(&mut s, 60, &Eingabe::default());
         if let Some(p) = s.gefecht.as_mut().and_then(|g| g.panzer.get_mut(0)) {
