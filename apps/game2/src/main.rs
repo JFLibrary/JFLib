@@ -160,6 +160,7 @@ mod t_munster;
 mod t_kaserne;
 mod t_schiessbahn;
 mod t_schiessbahn_bilder;
+mod t_nebel;
 mod t_panzer;
 mod t_fahrwerk;
 mod t_fernglas;
@@ -248,7 +249,7 @@ const FENSTER: &[&str] = &["--welt", "--abend", "--beobachten", "--ohne-leben", 
     "--size", "--scale", "--text-scale", "--theme", "--theme-file", "--contrast", "--accent", "--anim", "--lang", "--ltr", "--rtl", "--shot", "--auto-close", "--inspect", "--dump",
     "--log-events", "--threads", "--simd", "--agent", "--agent-json", "--agent-mcp", "--register", "--register-replace", "--unregister"];
 
-pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "raeumen", "kaserne", "visiere", "hud"];
+pub const ALL: &[&str] = &["daten", "gang", "spiel", "kamera", "speichern", "welt", "menu", "bild", "grenzen", "tausch", "verkehr", "passanten", "reparatur", "klang", "boden", "auto", "takt", "leben", "panzer", "fahrwerk", "fernglas", "flug", "jet", "munster", "schiessbahn", "pegasus", "kabine", "aufklaerung", "awacs", "luftlage", "anhaenger", "militaer", "waffen", "handwaffen", "soldat", "werfer", "abwurf", "lasten", "c5", "ladung", "versorgung", "nebel", "raeumen", "kaserne", "visiere", "hud"];
 
 fn run_groups(names: &[&str], quick: bool) -> i32 {
     let (mut checks, mut failed) = (0u64, 0u64);
@@ -318,6 +319,8 @@ fn run_groups(names: &[&str], quick: bool) -> i32 {
             "hud" => t_hud::run(&mut c),
             // (military round 3) every seat's view, every weapon against its sight
             "visiere" => t_visiere::run(&mut c),
+            // (2026-12-22) the smoke hides as it looks
+            "nebel" => t_nebel::run(&mut c),
             _ => bilder::test(&mut c),
         }
         let ms = (plat::time_us() - t0) / 1000;

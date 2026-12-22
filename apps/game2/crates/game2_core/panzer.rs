@@ -385,8 +385,8 @@ pub struct Panzer {
     pub nebel: u8,
     pub nebel_laedt: f64,
     pub wirft: bool,
-    /// the clouds there are (their middles, their radii): nobody locks on to what is behind them
-    pub wolken: Vec<(Vec3, f64)>,
+    /// the smoke there is (nebel.rs): nobody locks on to what is behind it
+    pub wolken: Arc<crate::nebel::Nebelbild>,
     /// what is heard of this tick
     pub laute: Vec<Laut>,
     /// what the Pegasus' crew tells the player in this tick (pegasus.rs)
@@ -540,7 +540,7 @@ impl Panzer {
             nebel: if bau.art.jet().is_some() { crate::jet::FACKELN } else { NEBEL_LADUNGEN },
             nebel_laedt: 0.0,
             wirft: false,
-            wolken: Vec::new(),
+            wolken: Arc::default(),
             laute: Vec::new(),
             sagt: None,
             koerper,
@@ -1337,7 +1337,7 @@ impl Panzer {
             // (an aircraft's: rather one of the other side)
             let rang = c + if eigen.is_some() && z.seite != self.seite { 0.03 } else { 0.0 };
             // (12 degrees about the middle, 2.5 km, nothing of the town before it)
-            if verdeckt(&self.wolken, o, z.wanne_mitte()) {
+            if self.wolken.verdeckt(o, z.wanne_mitte()) {
                 continue;
             }
             // (the radar looks wider)
@@ -1902,16 +1902,6 @@ pub fn streuen(r: Vec3, nr: u32, um: f64) -> Vec3 {
     let quer = r.any_perpendicular();
     let hoch = r.cross(quer);
     (r + quer * (z(0) * um) + hoch * (z(1) * um)).normalize_or_zero()
-}
-
-/// a cloud of smoke lies between two places
-pub fn verdeckt(wolken: &[(Vec3, f64)], a: Vec3, b: Vec3) -> bool {
-    let w = b - a;
-    let l2 = w.dot(w).max(1e-9);
-    wolken.iter().any(|&(m, r)| {
-        let t = clamp((m - a).dot(w) / l2, 0.0, 1.0);
-        (a + w * t - m).length() < r
-    })
 }
 
 /// the bow machine gun's muzzle and where it points

@@ -103,7 +103,7 @@ impl Gefecht {
                     laute.push(Laut { art: LautArt::Gedaempft, ort: w.ort });
                 }
                 w.wolken += 1;
-                self.nebel.push((w.ort, 0.0));
+                self.nebel.push(crate::nebel::Nebelwolke::neu(w.ort));
             }
             self.wuerfe[k] = if aus { None } else { Some(w) };
         }

@@ -5224,3 +5224,38 @@ letzte Stufe, die leere Maschine als Ziel, ein Strahl, der überall zugleich ist
 am Pult in der Luft 4,22. Im Takt der Regeln (1 bis 2 ms) ist sie nicht zu messen. Die Luftlage neu zu malen kostet den Faden 28 ms (Entwicklungsbau).
 
 **Offen**: Von Hand geflogen und gespielt hat es noch niemand. In der Luft wechselt man in der Kabine nur die Plätze, umhergehen kann man dort nicht.
+
+## Rauch auf dem Übungsplatz, zweite Fassung (22.12.2026)
+
+Größer, dichter, vom Wind bewegt; was der Rauch im Bild verdeckt, verdeckt er auch für die Besatzungen.
+
+**Der Wind** steht an einer Stelle, `game2_core/nebel.rs` (`WIND`, `STEIGT`, `BOEEN`): 3,2 und 1,6 m/s am Boden, mit der Höhe mehr, in Böen, die mit ihm
+über die Heide ziehen. `bild_rauch.rs` (`wetter`) gibt ihn an render3d weiter (`Scene::set_gusts`), mit der Uhr der Regeln: Bild und Regel haben dieselbe Böe
+zur selben Zeit. In der Stadt weht es schwächer; ihre Schornsteine ziehen etwas mehr, dichter ist dort nichts geworden.
+
+**Was es gibt** (`bild_panzer.rs`): Über einem Wrack steht eine Säule (`Effect::Pyre`), die sich umbiegt und eine Fahne zieht, je nach Größe des Fahrzeugs, eine
+Minute voll und danach drei Minuten schwächer. Einschläge und Sprengungen lassen eine Wolke stehen (`Pall`), das Geschütz eine vor der Mündung (`Fume`), Ketten und
+Räder eine lange Staubfahne (`Wake`). Nebelgranaten geben Wolken (`Wall`), die mit dem Wind ziehen; jede brennt ungleichmäßig und verschieden lang (11 bis 18 s), also
+reißt eine Wand nach gut dreizehn Sekunden hier auf, während sie dort noch steht. Durch die eigene Optik sieht man vom eigenen Schuss wie bisher keinen Rauch.
+
+**Eine Salve** (`nebel::salve`): Wer Rohre nach beiden Seiten hat, wirft acht Wolken gleichmäßig über den Bogen, den sie erreichen, höchstens 45 Grad nach jeder
+Seite. Vorher flogen sie, wohin die Rohre gerade zeigten, und bei manchem Fahrzeug blieb genau vorn eine Lücke.
+
+**Die Sicht** (`Nebelbild`): Jede Wolke und jede Säule ist eine Reihe von Kugeln, die mit derselben Formel ziehen wie die Bälle im Bild. `dichte(a, b)` ist die
+optische Tiefe zwischen zwei Orten, ab `ZU` sieht niemand hindurch: keine Besatzung, kein Suchkopf. Das gilt in beide Richtungen und für Wände, Handgranaten und die
+Säulen der Wracks. Kurzer Rauch (Schuss, Einschlag, Staub) verdeckt nur im Bild: Er ist nach wenigen Sekunden verweht. Alles rechnet mit `physics::math`, also
+überall gleich.
+
+**Was ihn rührt** (`Wirbelfeld`): Unter einem Rotor öffnet sich ein Loch, ein Fahrzeug zieht eine Gasse; beides schließt sich, wenn die Luft sich legt. Auch das gilt
+für Bild und Regel.
+
+**Was es kostet** (RTX 2070 SUPER, 1080p, das ruhigste Zehntel der Bilder, vorher -> nachher): acht Nebelwolken von außen 0,58 -> 1,24 ms, mitten darin 0,52 -> 0,34;
+zehn Wracks und sechzehn Wolken um die Kamera 1,39 -> 1,38 bis 1,58, quer dazu 1,18 -> 1,09, aus 200 m 0,33 -> 0,57; eine große Schlacht 0,25 bis 0,33 -> 0,46 bis 0,78, in ihrem dichtesten
+Augenblick 1,71 -> 1,91; die Stadt 0,25 wie vorher. Die Regel rechnet im schlimmsten Fall (24 Säulen, 40 Wolken, 24 Wirbel) eine halbe Millisekunde im Takt, ein Blick
+0,6 µs. Der Platz für Teilchen (`bild_panzer.rs` `TEILCHEN`) ist sechsmal so groß (31 MB mehr auf der GPU): In einer großen Schlacht werden bis 6600 in der Sekunde geboren, mit dem alten Platz
+wären die Säulen nach wenigen Sekunden abgerissen.
+
+**Geprüft** in `--test nebel` (für den Vergleich mit dem Bild zusätzlich `--munster WELT --welt STADT`): die Formeln gegen die von render3d; eine Wand, die verdeckt und aufreißt;
+jede Salve gegen den Blick von vorn; Rotor und Durchfahrt; zwei Besatzungen mit einer Wand dazwischen; und das Bild selbst: Vor einer Schachbrettwand wird gemessen, wie viel an
+12 000 Stellen durch den Rauch kommt, gegen `dichte`. `--werte` schreibt die Messwerte heraus, `--tafel DIR` die Bilder. Bilderserien: `--rauch-bilder` mit `wand`, `heli`, `fern`; Kosten:
+`--kosten --nur schlimm` (zehn Wracks und sechzehn Wolken um die Kamera).

@@ -503,7 +503,7 @@ impl Teile {
             let (ton, _) = crate::bild_rauch::boden_staub(gel, x, z);
             let unten = gel.hoehe(x, z);
             fx.once(s, Effect::Blow, &Dose::new([x, unten + 0.1, z]).over_ground(unten).tinted(ton).sized(1.4))?;
-            fx.once(s, Effect::Dust, &Dose::towards([x, unten + 0.2, z], d.to_array()).over_ground(unten).tinted(ton).sized(1.4))?;
+            fx.once(s, Effect::Pall, &Dose::new([x, unten + 0.2, z]).over_ground(unten).tinted(ton.map(|v| 1.7 * v)).sized(0.75).strong(0.6))?;
         }
         self.strahl = Some(st.rueckstrahl.map_or(self.strahl.unwrap_or(0), |r| r.0));
         // ---- the rounds in the air: a tube's warhead or missile along its way (the grenade is too small and quick to see)

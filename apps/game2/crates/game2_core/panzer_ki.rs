@@ -23,7 +23,7 @@ use base::rng::Pcg32;
 use crate::bauart::Gruppe;
 use crate::beschuss::{beschuss, strahl, Anflug, Ausgang, Ziel};
 use crate::gefecht::weite;
-use crate::panzer::{im_rumpf, turm_iso, verdeckt, Auftrag, Panzer, FANG};
+use crate::panzer::{im_rumpf, turm_iso, Auftrag, Panzer, FANG};
 use crate::spiel::{gier_von_iso, DT};
 use crate::umfeld::{Art as Hinderart, Hindernis};
 use crate::waffen::{Flug, Munition};
@@ -162,8 +162,8 @@ pub struct Lagebild<'a> {
     pub panzer: &'a [Panzer],
     pub hindernisse: &'a [Hindernis],
     pub strassen: &'a Strassen,
-    /// the clouds of smoke: their middles, their radii
-    pub wolken: &'a [(Vec3, f64)],
+    /// the clouds of smoke
+    pub wolken: &'a crate::nebel::Nebelbild,
     pub uhr: u64,
     /// what the Pegasus found for this crew's side: whose vehicle, where it probably is (none without it: aufklaerung.rs)
     pub hinweise: &'a [(usize, Vec3)],
@@ -172,7 +172,7 @@ pub struct Lagebild<'a> {
 impl Lagebild<'_> {
     /// one place can be seen from another
     fn frei(&self, a: Vec3, b: Vec3, luft: f64) -> bool {
-        !verdeckt(self.wolken, a, b) && Ki::frei(self.sim, a, b, luft)
+        !self.wolken.verdeckt(a, b) && Ki::frei(self.sim, a, b, luft)
     }
 }
 

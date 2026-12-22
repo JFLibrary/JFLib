@@ -115,7 +115,7 @@ pub use particles::{Emitter, EmitterId, ParticleBlend, ParticleShape};
 pub use look::{Ao, AutoExposure, Bloom, Detail, Grade, Lut, SkyLight, SoftShadows};
 pub use post::{Antialias, Outline};
 pub use quality::{GpuClass, Quality};
-pub use smoke::{Emission, Puff, SmokeDetail};
+pub use smoke::{Emission, Gusts, Puff, SmokeDetail, Stir};
 pub use smoke_sheet::Sheet;
 pub use temporal::{Temporal, TemporalStats};
 pub use terrain::{TERRAIN_BLOCK_MAX, TERRAIN_BLOCK_MIN, TERRAIN_LAYERS, TERRAIN_LEVELS_MAX, TerrainDesc, TerrainInfo, TerrainLayer, TerrainSource, TerrainUpdate};

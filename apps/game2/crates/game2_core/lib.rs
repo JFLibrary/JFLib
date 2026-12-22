@@ -88,6 +88,8 @@ pub mod pegasus;
 /// (Munster) the flying radar E-3A: its cabin, its ears, its radar
 pub mod awacs;
 pub mod gefecht;
+/// (Munster) the smoke that hides: the clouds of the smoke grenades, for the crews' eyes and for the picture
+pub mod nebel;
 pub mod handwaffen;
 /// (military round 3) the infantry's range beside the fuel depot
 pub mod schiessbahn;
